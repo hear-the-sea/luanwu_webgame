@@ -9,13 +9,13 @@ def test_default_daily_donation_limits_match_guild_rules():
     expected_rates = {"silver": 1, "grain": 1, "gold_bar": 800}
     expected_troop_rates = {"0": 1, "1": 1, "3": 2, "5": 4, "7": 6}
     assert DEFAULT_GUILD_RULES["contribution"]["daily_limits"] == {
-        "silver": 500_000,
-        "grain": 500_000,
+        "silver": 1_000_000,
+        "grain": 1_000_000,
         "gold_bar": 5,
     }
     assert load_guild_rules()["contribution"]["daily_limits"] == {
-        "silver": 500_000,
-        "grain": 500_000,
+        "silver": 1_000_000,
+        "grain": 1_000_000,
         "gold_bar": 5,
     }
     assert DEFAULT_GUILD_RULES["contribution"]["rates"] == expected_rates

@@ -60,7 +60,7 @@ def test_all_production_nodes_reach_warehouse_once_per_date(guild_world, monkeyp
     starting_resources = _fund_guild_technology_production(guild)
     expected = Counter()
     daily_expected = Counter()
-    interval_expected = Counter()
+    interval_expected_by_days: dict[int, Counter] = {}
     contribution_cost = 0
     for key in PRODUCTION_TECH_KEYS:
         effective = min(level, TECHNOLOGY_NODE_BY_KEY[key]["max_level"])
@@ -70,10 +70,11 @@ def test_all_production_nodes_reach_warehouse_once_per_date(guild_world, monkeyp
         output = {item.item_key: item.quantity for item in outputs}
         expected.update(output)
         contribution_cost += sum(item.quantity * item.contribution_cost for item in outputs)
-        if TECHNOLOGY_NODE_BY_KEY[key]["production_interval_days"] == 1:
+        interval_days = TECHNOLOGY_NODE_BY_KEY[key]["production_interval_days"]
+        if interval_days == 1:
             daily_expected.update(output)
         else:
-            interval_expected.update(output)
+            interval_expected_by_days.setdefault(interval_days, Counter()).update(output)
     now = timezone.now()
     monkeypatch.setattr("guilds.tasks.timezone.now", lambda: now)
     process_single_guild_production.run(guild.pk)
@@ -98,7 +99,12 @@ def test_all_production_nodes_reach_warehouse_once_per_date(guild_world, monkeyp
     monkeypatch.setattr("guilds.tasks.timezone.now", lambda: now + timedelta(days=5))
     process_single_guild_production.run(guild.pk)
     expected.update(daily_expected)
-    expected.update(interval_expected)
+    expected.update(interval_expected_by_days.get(5, ()))
+    assert _produced_warehouse_quantities(guild) == dict(expected)
+    monkeypatch.setattr("guilds.tasks.timezone.now", lambda: now + timedelta(days=7))
+    process_single_guild_production.run(guild.pk)
+    expected.update(daily_expected)
+    expected.update(interval_expected_by_days.get(7, ()))
     assert _produced_warehouse_quantities(guild) == dict(expected)
 
 

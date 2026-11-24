@@ -55,6 +55,7 @@ class AttackLogEntry(TypedDict):
     counter_effect: NotRequired[str]
     counter_kills: NotRequired[int]
     counter_defeated: NotRequired[bool]
+    counter_status_inflicted: NotRequired[List[str]]
     attack_type: NotRequired[AttackType]
     actor_defeated: NotRequired[bool]
     actor_guest_id: NotRequired[int | None]
@@ -121,6 +122,7 @@ class _DamageApplication:
     counter: _UnitDamageApplication
     reflect_effect: str = ""
     counter_effect: str = ""
+    counter_status_inflicted: tuple[str, ...] = ()
 
     @property
     def display_damage(self) -> int:

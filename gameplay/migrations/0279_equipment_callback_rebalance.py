@@ -239,13 +239,10 @@ def apply_equipment_callback_rebalance(apps: Any, schema_editor: Any) -> None:
         template.extra_stats = new_stats
         template.save(using=database, update_fields=["extra_stats"])
 
+    from guests.guest_rules import compute_guest_max_hp
+
     for pk, guest in guests.items():
-        maximum_hp = max(
-            int(GUEST.MIN_HP_FLOOR),
-            int(guest.template.base_hp)
-            + int(guest.hp_bonus)
-            + int(GUEST.DEFENSE_TO_HP_MULTIPLIER) * int(guest.defense_stat),
-        ) + max(0, int(guest.level) - 1) * int(GUEST.LEVEL_HP_GAIN)
+        maximum_hp = compute_guest_max_hp(guest)
         if guest.current_hp > maximum_hp:
             guest.current_hp = maximum_hp
             updates[pk].add("current_hp")

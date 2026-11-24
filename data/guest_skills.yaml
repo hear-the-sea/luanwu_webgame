@@ -498,14 +498,14 @@ skills:
     base_probability: 0.75
     kind: active
     damage_formula:
-      base: 2040
+      base: 1895
       ally:
-        force: 1.32
-        intellect: 14.5
-        agility: 1.08
+        force: 0.6
+        intellect: 13.7
+        agility: 1.2
       enemy:
         defense: 0.35
-        intellect: 0.25
+        intellect: 0.3
     required_level: 70
     required_intellect: 380
     required_agility: 160
@@ -518,12 +518,10 @@ skills:
     base_probability: 0.75
     kind: active
     damage_formula:
-      base: 1295
+      base: 3500
       ally_min:
         stats: [force, intellect]
-        coefficient: 21.6
-      enemy:
-        defense: 0.3
+        coefficient: 23
     required_level: 80
     required_force: 400
     required_intellect: 400
@@ -661,9 +659,9 @@ skills:
       enemy:
         defense: 0.3
         agility: 0.25
-    required_level: 55
-    required_force: 290
-    required_agility: 145
+    required_level: 50
+    required_force: 265
+    required_agility: 135
     targets: 1
 
   - key: city_felling_strike
@@ -696,15 +694,15 @@ skills:
     damage_formula:
       base: 1440
       ally:
-        force: 2.9
-        agility: 5.45
+        force: 8.2
+        agility: 2.4
         luck: 0.72
       enemy:
         defense: 0.2
         agility: 0.25
     required_level: 38
-    required_force: 120
-    required_agility: 180
+    required_force: 180
+    required_agility: 120
     targets: 1
 
   - key: hell_instant_formation
@@ -754,9 +752,9 @@ skills:
     base_power: 260
     base_probability: 0.8
     damage_formula:
-      base: 1050
+      base: 835
       ally:
-        force: 7.5
+        force: 6.1
         intellect: 0.4
         agility: 0.3
         luck: 0.3
@@ -1209,6 +1207,6 @@ skills:
               log_name: 同袍号令
               message: 全体门客伤害↑
             - type: modify_outgoing_damage
-              value: 1.15
+              value: 1.10
               target_scope: allies
               target_kind_is: guest

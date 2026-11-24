@@ -644,12 +644,12 @@ def test_default_guild_mission_templates_use_guild_specific_enemy_templates():
         "guild_bloodflag_escort_master",
     ]
     assert escort.enemy_troops == {
-        "qiang_ba": 1180,
-        "jian_hao": 980,
-        "divine_archer": 1080,
-        "quan_wang": 860,
+        "qiang_ba": 960,
+        "jian_hao": 800,
+        "divine_archer": 880,
+        "quan_wang": 700,
     }
-    assert escort.enemy_technology == {"level": 10, "guest_level": 102, "guest_bonus": 0.62}
+    assert escort.enemy_technology == {"level": 9, "guest_level": 96, "guest_bonus": 0.48}
     assert escort.weekly_limit == 3
     assert assault_keys == [
         "guild_blackwind_gate_general",
@@ -676,13 +676,13 @@ def test_default_guild_mission_templates_use_guild_specific_enemy_templates():
         "guild_blackwind_spear_soldier",
     ]
     assert assault.enemy_troops == {
-        "qiang_wang": 1700,
-        "jian_sheng": 1450,
-        "arrow_god": 1620,
-        "quan_sheng": 980,
-        "dao_sheng": 930,
+        "qiang_wang": 900,
+        "jian_sheng": 800,
+        "arrow_god": 900,
+        "quan_sheng": 600,
+        "dao_sheng": 600,
     }
-    assert assault.enemy_technology == {"level": 12, "guest_level": 108, "guest_bonus": 0.96}
+    assert assault.enemy_technology == {"level": 10, "guest_level": 96, "guest_bonus": 0.50}
     assert assault.weekly_limit == 3
 
     guest_keys = set(patrol_keys + escort_keys + assault_keys)

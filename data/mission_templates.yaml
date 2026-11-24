@@ -1003,7 +1003,7 @@ missions:
     enemy_technology:
       level: 10
       guest_level: 100
-      guest_bonus: 0.62
+      guest_bonus: 0.64
 
     drop_table:
       silver: 100000
@@ -1144,7 +1144,7 @@ missions:
     enemy_technology:
       level: 10
       guest_level: 100
-      guest_bonus: 0.68
+      guest_bonus: 0.92
 
     drop_table:
       silver: 120000
@@ -1206,11 +1206,11 @@ missions:
         label: 吕布
 
     enemy_troops:
-      dao_sheng: 1500
-      qiang_wang: 1500
-      jian_sheng: 1300
-      quan_sheng: 1000
-      arrow_god: 1300
+      dao_sheng: 1200
+      qiang_wang: 1200
+      jian_sheng: 1000
+      quan_sheng: 800
+      arrow_god: 1000
 
     enemy_technology:
       level: 10
@@ -1256,16 +1256,16 @@ missions:
         label: 臧霸
 
     enemy_troops:
-      dao_sheng: 1800
-      qiang_wang: 1700
-      jian_sheng: 1600
-      quan_sheng: 1200
-      arrow_god: 1500
+      dao_sheng: 1200
+      qiang_wang: 1100
+      jian_sheng: 1000
+      quan_sheng: 900
+      arrow_god: 1000
 
     enemy_technology:
       level: 10
       guest_level: 100
-      guest_bonus: 0.8
+      guest_bonus: 0.75
 
     drop_table:
       silver: 180000
@@ -1641,7 +1641,7 @@ missions:
     enemy_technology:
       level: 9
       guest_level: 94
-      guest_bonus: 0.46
+      guest_bonus: 0.72
     drop_table:
       silver: 120000
       grain: 150000
@@ -1671,13 +1671,13 @@ missions:
       - key: task_zhanlong_tiebeixiong
         label: 燕山寨主·铁背熊
     enemy_troops:
-      dao_sheng: 500
-      qiang_wang: 500
+      dao_sheng: 600
+      qiang_wang: 600
       arrow_god: 3800
     enemy_technology:
       level: 10
       guest_level: 92
-      guest_bonus: 0.58
+      guest_bonus: 0.62
     drop_table:
       silver: 90000
       mission_chest_v3_zhanlong_yanshan_shizi: 1
@@ -1796,7 +1796,7 @@ missions:
     enemy_technology:
       level: 10
       guest_level: 100
-      guest_bonus: 0.78
+      guest_bonus: 0.72
     drop_table:
       silver: 180000
       mission_chest_v3_zhanlong_wuhu_shizhen: 1
@@ -1828,7 +1828,7 @@ missions:
     enemy_technology:
       level: 10
       guest_level: 100
-      guest_bonus: 0.68
+      guest_bonus: 0.80
     drop_table:
       silver: 280000
       grain: 350000

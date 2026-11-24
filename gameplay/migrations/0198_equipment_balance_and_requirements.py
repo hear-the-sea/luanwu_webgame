@@ -2589,10 +2589,9 @@ def _sync_existing_gear(apps, database, items):
         _add_stats(guest, current_bonus, SET_FIELDS, +1, updates[pk])
         guest.gear_set_bonus = current_bonus
         updates[pk].add("gear_set_bonus")
-        max_hp = max(
-            200,
-            int(guest.template.base_hp) + int(guest.hp_bonus) + int(guest.defense_stat) * 50,
-        )
+        from guests.guest_rules import compute_guest_max_hp
+
+        max_hp = compute_guest_max_hp(guest)
         if guest.current_hp > max_hp:
             guest.current_hp = max_hp
             updates[pk].add("current_hp")

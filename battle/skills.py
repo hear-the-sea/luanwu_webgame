@@ -3,6 +3,8 @@ from __future__ import annotations
 import random
 from typing import Dict, List
 
+from core.game_data.equipment_value import skill_trigger_chance
+
 from .utils.battle_calculator import calculate_skill_bonus
 from .utils.status_effects import CONTROL_STATUS_EFFECTS, apply_status_effect, get_status_label
 
@@ -13,31 +15,27 @@ def trigger_skills(attacker, rng: random.Random) -> List[Dict]:
 
     Ensures at most one active skill fires per turn while passives accumulate.
 
-    触发率公式：chance = 0.95 * (luck / 300) ^ 0.85，上限95%，下限5%
+    触发率公式：chance = 0.95 * (luck * 660) / (300 * (luck + 360))，上限95%，下限5%
     - 主动技能默认按运势触发，可通过 trigger_chance 覆盖
     - 被动技能始终生效
-    - 运势50（武将典型）：20.2% 触发率
-    - 运势100：36.2% 触发率
-    - 运势150（文官典型）：52.6% 触发率
-    - 运势180：60.8% 触发率
+    - 运势50（蓝武裸装）：25.5% 触发率
+    - 运势100：45.4% 触发率
+    - 运势120（蓝文裸装）：52.3% 触发率
+    - 运势145：60.0% 触发率
+    - 运势165（橙文裸装）：65.7% 触发率
     - 运势300及以上：达到95%上限
 
     设计理念：
-    - 武将依赖普攻和兵力优势，技能为辅助
-    - 文官通过高运势获得频繁技能释放，弥补武力不足
-    - 文官触发率约为武将的3倍，体现职业差异
+    - 前期堆运势收益更明显，后期边际收益平缓递减
+    - 武将依赖普攻和兵力优势，穿运势装可明显改善主动技能手感
+    - 文官仍凭借高基础运势与前期高斜率保持明显触发率领先
     """
     triggered: List[Dict] = []
     triggered_active: List[Dict] = []
 
     # 运势决定默认触发率；主动技能可通过 trigger_chance 单独覆盖
-    # 幂函数公式：低运势差距大，高运势收敛到95%上限
-    # 安全修复：设置最小触发率5%，防止luck=1时触发率过低(0.03%)
-    MIN_SKILL_CHANCE = 0.05  # 最小触发率5%
-    MAX_SKILL_CHANCE = 0.95  # 最大触发率95%
     luck = max(1, getattr(attacker, "luck", 50))  # 防止负数或零导致数学错误
-    base_chance = MAX_SKILL_CHANCE * pow(luck / 300, 0.85)
-    chance = max(MIN_SKILL_CHANCE, min(MAX_SKILL_CHANCE, base_chance))
+    chance = skill_trigger_chance(luck)
 
     for skill in attacker.skills:
         if not _is_active_skill(skill):

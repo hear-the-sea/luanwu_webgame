@@ -537,18 +537,8 @@ hero_blue_purple_pill:
     1:
       - item_key: blue_to_purple_pill
         quantity: 1
-        contribution_cost: 600
-        weekly_personal_limit: 2
-    2:
-      - item_key: blue_to_purple_pill
-        quantity: 2
-        contribution_cost: 600
-        weekly_personal_limit: 4
-    3:
-      - item_key: blue_to_purple_pill
-        quantity: 3
-        contribution_cost: 600
-        weekly_personal_limit: 6
+        contribution_cost: 10000
+        weekly_personal_limit: 1
 
 hero_reset_card:
   levels:

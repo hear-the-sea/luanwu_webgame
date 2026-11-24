@@ -27,6 +27,14 @@ merged_rules = import_module("gameplay.migrations.0235_bridge_roar_without_dust_
 progression_rules = import_module("gameplay.migrations.0240_zhanlong_progressive_difficulty")
 copy_rules = import_module("gameplay.migrations.0242_player_facing_mission_item_copy")
 progression_token_rules = import_module("gameplay.migrations.0273_direct_mission_progression_tokens")
+calibration_275 = import_module("gameplay.migrations.0275_equipment_balance_calibration")
+luck_278 = import_module("gameplay.migrations.0278_equipment_luck_progression")
+callback_279 = import_module("gameplay.migrations.0279_equipment_callback_rebalance")
+travel_time_282 = import_module("gameplay.migrations.0282_unify_mission_base_travel_time")
+luck_rebalance_284 = import_module("gameplay.migrations.0284_equipment_luck_rebalance")
+tier_rebalance_287 = import_module("gameplay.migrations.0287_equipment_tier_and_standalone_rebalance")
+slot_rebalance_288 = import_module("gameplay.migrations.0288_equipment_slot_role_rebalance")
+mission_rebalance_289 = import_module("gameplay.migrations.0289_high_difficulty_mission_rebalance")
 DATA = Path(__file__).resolve().parents[1] / "data"
 
 
@@ -49,6 +57,8 @@ def test_frozen_migration_matches_current_chain_and_skill_configuration():
                 final_defaults.update(assault_rules.MISSION_UPDATES.get(key, {}))
                 final_defaults.update(progression_rules.MISSION_UPDATES.get(key, {}))
                 final_defaults.update(copy_rules.MISSION_UPDATES.get(key, {}))
+                final_defaults["base_travel_time"] = travel_time_282.UNIFIED_MISSION_BASE_TRAVEL_TIME
+                final_defaults.update(mission_rebalance_289.MISSION_UPDATES.get(key, {}))
                 token_key = progression_token_rules.PROGRESSION_DROPS.get(key)
                 if token_key:
                     final_defaults = {
@@ -91,6 +101,25 @@ def test_frozen_migration_matches_current_chain_and_skill_configuration():
             final_defaults["effect_payload"] = payload
             if "description" in text_update:
                 final_defaults["description"] = text_update["description"]
+        if key in calibration_275.EQUIPMENT_PAYLOADS:
+            final_defaults["effect_payload"] = dict(calibration_275.EQUIPMENT_PAYLOADS[key])
+        if key in luck_278.EQUIPMENT_PAYLOAD_OVERRIDES:
+            final_defaults["effect_payload"] = {
+                **final_defaults["effect_payload"],
+                **luck_278.EQUIPMENT_PAYLOAD_OVERRIDES[key],
+            }
+        if key in callback_279.EQUIPMENT_PAYLOADS:
+            final_defaults["effect_payload"] = dict(callback_279.EQUIPMENT_PAYLOADS[key])
+        if key in luck_rebalance_284.EQUIPMENT_PAYLOADS:
+            final_defaults["effect_payload"] = dict(luck_rebalance_284.EQUIPMENT_PAYLOADS[key])
+        if key in tier_rebalance_287.EQUIPMENT_STAT_UPDATES:
+            final_defaults["effect_payload"] = tier_rebalance_287.merge_stat_payload(
+                final_defaults["effect_payload"], tier_rebalance_287.EQUIPMENT_STAT_UPDATES[key]
+            )
+        if key in slot_rebalance_288.EQUIPMENT_STAT_UPDATES:
+            final_defaults["effect_payload"] = slot_rebalance_288.merge_stat_payload(
+                final_defaults["effect_payload"], slot_rebalance_288.EQUIPMENT_STAT_UPDATES[key]
+            )
         assert expected == final_defaults
     for source in rules.IMAGE_SOURCES.values():
         assert (DATA / "images" / source).is_file()

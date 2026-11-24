@@ -234,10 +234,51 @@ def _collect_counter_candidates(
                 "use_defense": bool(source.get("use_defense", False)),
                 "max_per_action": source.get("max_per_action"),
                 "name": str(source.get("name") or ""),
+                "status_effect": str(source.get("status_effect") or "").strip(),
+                "status_probability": float(source.get("status_probability") or 0),
+                "status_duration": int(source.get("status_duration") or 0),
             }
         )
     candidates.sort(key=lambda item: float(item["chance"]), reverse=True)
     return candidates
+
+
+def _apply_counter_status(
+    actor: "Combatant",
+    target: "Combatant",
+    chosen: dict[str, Any],
+    rng: random.Random,
+    *,
+    battle_engine_version: str,
+) -> tuple[str, ...]:
+    status_effect = str(chosen.get("status_effect") or "").strip()
+    status_probability = float(chosen.get("status_probability") or 0)
+    status_duration = int(chosen.get("status_duration") or 0)
+    if not status_effect or status_probability <= 0 or status_duration <= 0 or actor.hp <= 0:
+        return ()
+
+    from ..utils.status_effects import CONTROL_STATUS_EFFECTS, apply_status_effect, get_status_label
+    from .damage_calculation import _status_chance_multiplier
+
+    # 被动受击反击不属于先攻主动控场，不叠加防守方先攻折减，仅按进攻方智力抗控折算。
+    chance_mult = max(
+        0.0,
+        float(
+            _status_chance_multiplier(
+                target,
+                actor,
+                battle_engine_version,
+                include_preemptive_penalty=False,
+            )
+        ),
+    )
+    if chance_mult <= 0 or rng.random() >= min(1.0, status_probability * chance_mult):
+        return ()
+
+    resolved_status = "weakened" if actor.kind == "troop" and status_effect in CONTROL_STATUS_EFFECTS else status_effect
+    # 攻击者正在执行本次行动，使用 defer=True 使状态顺延至其下次行动整回合生效，避免多目标中途重复扣减。
+    apply_status_effect(actor, resolved_status, status_duration, defer=True)
+    return (get_status_label(resolved_status),)
 
 
 def _apply_counter_with_effect(
@@ -249,11 +290,11 @@ def _apply_counter_with_effect(
     *,
     ranged_attack: bool,
     battle_engine_version: str = CURRENT_BATTLE_ENGINE_VERSION,
-) -> tuple[_UnitDamageApplication, str]:
+) -> tuple[_UnitDamageApplication, str, tuple[str, ...]]:
     """Apply counter secondary damage without normal-attack multipliers."""
 
     if ranged_attack and target.troop_class == "qiang":
-        return _snapshot_zero_damage(actor, troop_unit_hp_fn), ""
+        return _snapshot_zero_damage(actor, troop_unit_hp_fn), "", ()
 
     limited_counter = (
         battle_engine_version in DEFERRED_QIANG_WANG_COUNTER_ENGINE_VERSIONS
@@ -262,15 +303,15 @@ def _apply_counter_with_effect(
     )
     if limited_counter:
         if actor.hp <= 0 or target.hp <= 0:
-            return _snapshot_zero_damage(actor, troop_unit_hp_fn), ""
+            return _snapshot_zero_damage(actor, troop_unit_hp_fn), "", ()
         pending = actor.battle_state.get(_DEFERRED_QIANG_WANG_COUNTERS_KEY)
         if isinstance(pending, list):
             if not any(unit is target for unit in pending):
                 pending.append(target)
-            return _snapshot_zero_damage(actor, troop_unit_hp_fn), ""
+            return _snapshot_zero_damage(actor, troop_unit_hp_fn), "", ()
 
     if target.hp <= 0:
-        return _snapshot_zero_damage(actor, troop_unit_hp_fn), ""
+        return _snapshot_zero_damage(actor, troop_unit_hp_fn), "", ()
 
     candidates = _collect_counter_candidates(target, ranged_attack=ranged_attack)
     chosen = None
@@ -279,12 +320,12 @@ def _apply_counter_with_effect(
             chosen = candidate
             break
     if chosen is None:
-        return _snapshot_zero_damage(actor, troop_unit_hp_fn), ""
+        return _snapshot_zero_damage(actor, troop_unit_hp_fn), "", ()
 
     if limited_counter and not _claim_qiang_wang_counter_attempt(actor, target):
-        return _snapshot_zero_damage(actor, troop_unit_hp_fn), ""
+        return _snapshot_zero_damage(actor, troop_unit_hp_fn), "", ()
     if rng.random() >= float(chosen["chance"]):
-        return _snapshot_zero_damage(actor, troop_unit_hp_fn), ""
+        return _snapshot_zero_damage(actor, troop_unit_hp_fn), "", ()
 
     counter_mult = float(chosen["damage_multiplier"])
     if chosen["scale_stat"] == "force":
@@ -306,7 +347,13 @@ def _apply_counter_with_effect(
         )
         counter_damage *= 1.0 - damage_reduction
 
-    return _apply_unit_damage(actor, counter_damage, troop_unit_hp_fn), str(chosen["name"] or "")
+    application = _apply_unit_damage(actor, counter_damage, troop_unit_hp_fn)
+    statuses = (
+        _apply_counter_status(actor, target, chosen, rng, battle_engine_version=battle_engine_version)
+        if application.raw_damage > 0
+        else ()
+    )
+    return application, str(chosen["name"] or ""), statuses
 
 
 def _apply_counter(
@@ -319,7 +366,7 @@ def _apply_counter(
     ranged_attack: bool,
     battle_engine_version: str = CURRENT_BATTLE_ENGINE_VERSION,
 ) -> _UnitDamageApplication:
-    application, _effect_name = _apply_counter_with_effect(
+    application, _effect_name, _statuses = _apply_counter_with_effect(
         actor,
         target,
         rng,
@@ -391,7 +438,7 @@ def apply_damage_results(
         target_hp_before=target_application.hp_before,
         troop_unit_hp_fn=troop_unit_hp,
     )
-    counter_application, counter_effect_name = _apply_counter_with_effect(
+    counter_application, counter_effect_name, counter_statuses = _apply_counter_with_effect(
         actor,
         target,
         rng,
@@ -417,4 +464,5 @@ def apply_damage_results(
             else ""
         ),
         counter_effect=counter_effect_name if counter_application.raw_damage > 0 else "",
+        counter_status_inflicted=counter_statuses if counter_application.raw_damage > 0 else (),
     )

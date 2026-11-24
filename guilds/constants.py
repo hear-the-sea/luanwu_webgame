@@ -40,7 +40,7 @@ DEFAULT_GUILD_RULES: dict[str, Any] = {
     "contribution": {
         "units": {"silver": 1000, "grain": 2000, "gold_bar": 1},
         "rates": {"silver": 1, "grain": 1, "gold_bar": 800},
-        "daily_limits": {"silver": 500000, "grain": 500000, "gold_bar": 5},
+        "daily_limits": {"silver": 1000000, "grain": 1000000, "gold_bar": 5},
         "troop_rates": {"0": 1, "1": 1, "3": 2, "5": 4, "7": 6},
         "daily_troop_contribution_limit": 300,
         "min_donation_amount": 1,

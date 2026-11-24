@@ -72,8 +72,9 @@ GUEST_VS_GUEST_DAMAGE_MULTIPLIER = 15.0
 V11_GUEST_VS_GUEST_DAMAGE_MULTIPLIER = 13.0
 
 # 门客对门客的技能额外伤害倍率
-# 普通攻击与技能额外伤害分开结算：15N + 2B
+# 普通攻击与技能额外伤害分开结算：历史版本 15N + 2B，版本 11 起 13N + 1.6B
 GUEST_SKILL_VS_GUEST_MULTIPLIER = 2.0
+V11_GUEST_SKILL_VS_GUEST_MULTIPLIER = 1.60
 
 # ============ 战斗数值常数 ============
 
@@ -90,9 +91,9 @@ V11_PREEMPTIVE_DAMAGE_REDUCTION = 0.7
 # 版本 11：门客先攻回合的状态施加概率折减，防止高速控制队开局零互动锁死对手
 PREEMPTIVE_STATUS_CHANCE_MULTIPLIER = 0.7
 
-# 版本 11：智力「策防」——减免门客受到的主动技能额外伤害：min(0.45, intellect / (intellect + 860))（约 704 智封顶）
-INTELLECT_SKILL_DR_CONSTANT = 860.0
-INTELLECT_SKILL_DR_HARDCAP = 0.45
+# 版本 11：智力「策防」——减免门客受到的主动技能额外伤害：min(0.32, intellect / (intellect + 1200))（约 565 智封顶）
+INTELLECT_SKILL_DR_CONSTANT = 1200.0
+INTELLECT_SKILL_DR_HARDCAP = 0.32
 
 # 版本 11：智力「抗控」——降低门客被技能施加负面状态的概率：min(0.30, intellect / (intellect + 1600))（约 686 智封顶）
 INTELLECT_STATUS_RESIST_CONSTANT = 1600.0

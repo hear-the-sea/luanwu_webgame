@@ -111,14 +111,14 @@ TECHNOLOGY_ROUTES: tuple[dict[str, Any], ...] = (
             _node(
                 "hero_blue_purple_pill",
                 "门客转生丸·蓝转紫",
-                "暂未开放，不可研究且不产出，不计入英雄系路线完成条件。",
-                3,
+                "每 7 天产出 1 个蓝色门客转生为紫色门客所需的转生丸。",
+                1,
                 2,
                 requires=("hero_green_blue_pill",),
                 cost={"silver": 150000, "grain": 100000, "red_ruby": 8},
-                effect="每日产出蓝转紫转生丸",
+                effect="每 7 天产出 1 个蓝转紫转生丸",
                 production=True,
-                enabled=False,
+                production_interval_days=7,
             ),
             _node(
                 "hero_reset_card",

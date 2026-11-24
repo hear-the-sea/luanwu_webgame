@@ -262,7 +262,7 @@ def test_comrade_command_skill_config_targets_guests_only():
 
     assert effect == {
         "type": "modify_outgoing_damage",
-        "value": 1.15,
+        "value": 1.10,
         "target_scope": "allies",
         "target_kind_is": "guest",
     }

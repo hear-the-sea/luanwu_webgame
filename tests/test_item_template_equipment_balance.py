@@ -49,12 +49,12 @@ SLOT_CAPACITY = {
     "device": 3,
 }
 MAX_DIRECT_TROOP_CAPACITY = 500
-# 2026-11-22 理顺蓝/紫/橙运势梯度与跨阶倒挂后，11 槽最高直接运势为 218。
+# 2026-11-23 收敛运势槽位（主产饰品、副产坐骑/器械、少量武器与护甲，头/鞋清零）后，11 槽最高直接运势为 220。
 MAX_DIRECT_LUCK = 220
 # 摇光铠甲强化先手属性；当前装备组合最高直接敏捷为285。
 MAX_DIRECT_AGILITY = 285
-# 无前缀、无套装的生命+50×防御最高15922；带防御前缀的极端值反而下降。
-MAX_DIRECT_EFFECTIVE_HP = 16000
+# 按当前 DEFENSE_TO_HP_MULTIPLIER=40 计算，无前缀、无套装的 11 槽最高直接有效生命为 17770。
+MAX_DIRECT_EFFECTIVE_HP = 18000
 MAX_ORANGE_NON_HP_ATTRIBUTE_SUM = 130
 ALL_DEVICE_TROOP_CLASSES = ("dao", "qiang", "jian", "quan", "gong", "scout")
 DEVICE_TROOP_BONUS_DESIGN = {
@@ -718,11 +718,10 @@ def test_tuwujian_is_orange_anti_sorcery_sword():
     assert tuwujian["price"] == 52000
     assert tuwujian["storage_space"] == 200
     assert tuwujian["effect_payload"] == {
-        "hp": 160,
-        "defense": 3,
-        "force": 78,
-        "intellect": 6,
-        "agility": 10,
-        "luck": 3,
+        "hp": 180,
+        "defense": 6,
+        "force": 72,
+        "intellect": 10,
+        "agility": 14,
         "required_level": 65,
     }

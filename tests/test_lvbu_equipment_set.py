@@ -586,6 +586,17 @@ def test_0276_lvbu_equipment_set_migration_syncs_items_affixes_and_chests_idempo
     lvbu_276.apply_lvbu_equipment_set(apps, SimpleNamespace(connection=connection))
     lvbu_277.apply_concise_lvbu_effect_description(apps, SimpleNamespace(connection=connection))
     lvbu_277.apply_concise_lvbu_effect_description(apps, SimpleNamespace(connection=connection))
+    luck_rebalance_284 = import_module("gameplay.migrations.0284_equipment_luck_rebalance")
+    luck_rebalance_284.apply_equipment_luck_rebalance(apps, SimpleNamespace(connection=connection))
+    luck_rebalance_284.apply_equipment_luck_rebalance(apps, SimpleNamespace(connection=connection))
+    lvbu_weaken_286 = import_module("gameplay.migrations.0286_lvbu_set_counter_weaken")
+    lvbu_weaken_286.apply_lvbu_set_counter_weaken(apps, SimpleNamespace(connection=connection))
+    lvbu_weaken_286.apply_lvbu_set_counter_weaken(apps, SimpleNamespace(connection=connection))
+    tier_rebalance_287 = import_module("gameplay.migrations.0287_equipment_tier_and_standalone_rebalance")
+    tier_rebalance_287.apply_equipment_tier_and_standalone_rebalance(apps, SimpleNamespace(connection=connection))
+    slot_rebalance_288 = import_module("gameplay.migrations.0288_equipment_slot_role_rebalance")
+    slot_rebalance_288.apply_equipment_slot_role_rebalance(apps, SimpleNamespace(connection=connection))
+    slot_rebalance_288.apply_equipment_slot_role_rebalance(apps, SimpleNamespace(connection=connection))
 
     for key in LVBU_SET_KEYS:
         item = ItemTemplate.objects.get(key=key)
@@ -600,7 +611,10 @@ def test_0276_lvbu_equipment_set_migration_syncs_items_affixes_and_chests_idempo
 
     affix_halberd.refresh_from_db()
     assert affix_halberd.effect_payload["set_key"] == "lvbu_set"
-    assert affix_halberd.effect_payload["set_bonus"]["effect_description"] == "近战受击有40%概率以6.5倍武力反击"
+    assert (
+        affix_halberd.effect_payload["set_bonus"]["effect_description"]
+        == "近战受击有40%概率以6.5倍武力反击，反击时有30%概率造成虚弱（1回合）"
+    )
     assert GearTemplate.objects.get(key=affix_halberd.key).set_key == "lvbu_set"
 
     for chest_key in (
@@ -670,4 +684,148 @@ def test_lvbu_set_warehouse_and_guild_hero_pool_render_effect_description(client
             "skill_slots": [],
         },
     )
-    assert "4件套属性：近战受击有40%概率以6.5倍武力反击" in guild_detail_html
+    assert "4件套属性：近战受击有40%概率以6.5倍武力反击，反击时有30%概率造成虚弱（1回合）" in guild_detail_html
+
+
+@pytest.mark.django_db
+def test_lvbu_set_counter_weaken_triggers_on_counter_hit_and_reduces_next_round_damage():
+    from battle.status_manager import prepare_combatants_for_round
+    from battle.utils.status_effects import capture_active_status_effects, consume_active_status_effects
+
+    User = get_user_model()
+    user = User.objects.create_user(username="lvbu_weaken_user", password="pw")
+    manor = ensure_manor(user)
+    _setup_lvbu_templates()
+    warrior_tpl = GuestTemplate.objects.create(
+        key="lvbu_weaken_tpl",
+        name="吕布虚弱测试将",
+        rarity=GuestRarity.ORANGE,
+        archetype=GuestArchetype.MILITARY,
+        base_hp=1200,
+    )
+    guest = Guest.objects.create(
+        manor=manor,
+        template=warrior_tpl,
+        level=80,
+        force=420,
+        intellect=100,
+        defense_stat=320,
+        agility=150,
+        luck=90,
+        current_hp=30000,
+    )
+    for key in ("equip_shufazijinkuan", "equip_lvbuzhanxue", "equip_fangtianhuaji", "equip_chituma"):
+        equip_guest(GearItem.objects.create(manor=manor, template=GearTemplate.objects.get(key=key)), guest)
+    guest.refresh_from_db()
+
+    defender = build_guest_combatants([guest], "defender")[0]
+    run_passives_for_timing(
+        "battle_start",
+        actor=defender,
+        target=None,
+        attacker_team=[],
+        defender_team=[defender],
+        round_no=1,
+        event_sink=[],
+        rng=_SequenceRng([]),
+    )
+
+    def _make_attacker(hp: int = 30000) -> Combatant:
+        return Combatant(
+            name="敌方先锋",
+            attack=400,
+            defense=420,
+            hp=hp,
+            max_hp=hp,
+            side="attacker",
+            rarity="orange",
+            luck=80,
+            agility=100,
+            priority=0,
+            kind="guest",
+            troop_strength=0,
+            template_key="enemy_vanguard",
+            force_attr=350,
+            defense_attr=420,
+        )
+
+    # 1) 未触发反击：不施加虚弱。
+    attacker_miss = _make_attacker()
+    ev_no_counter = perform_attack(attacker_miss, [attacker_miss], [defender], _SequenceRng([0.99, 0.99, 0.99, 0.55]))
+    assert ev_no_counter["counter_damage"] == 0
+    assert "weakened" not in attacker_miss.status_effects
+    assert "counter_status_inflicted" not in ev_no_counter
+
+    # 2) 触发反击但 30% 状态掷骰未中（0.90）：有反击伤害但无虚弱。
+    attacker_resist = _make_attacker()
+    ev_no_weaken = perform_attack(
+        attacker_resist, [attacker_resist], [defender], _SequenceRng([0.99, 0.99, 0.99, 0.20, 0.90])
+    )
+    assert ev_no_weaken["counter_damage"] > 0
+    assert "weakened" not in attacker_resist.status_effects
+    assert "counter_status_inflicted" not in ev_no_weaken
+
+    # 3) 触发反击且 30% 状态掷骰命中（0.10）：挂 pending=1 的 weakened，并输出战报提示。
+    attacker = _make_attacker()
+    defender.hp = defender.max_hp
+    ev_weaken = perform_attack(attacker, [attacker], [defender], _SequenceRng([0.99, 0.99, 0.99, 0.20, 0.10]))
+    assert ev_weaken["counter_damage"] > 0
+    assert ev_weaken["counter_effect"] == "无双反击"
+    assert ev_weaken["counter_status_inflicted"] == ["士气低落"]
+    assert attacker.status_effects["weakened"] == {"active": 0, "pending": 1}
+
+    display = build_rounds_display([{"events": [ev_weaken]}], {})[0]
+    html = render_to_string(
+        "battle/partials/round_event_list.html",
+        {"events": display["attacker_events"], "my_side": "attacker"},
+    )
+    rendered = "".join(strip_tags(html).split())
+    assert "爆发无双反击" in rendered
+    assert "使敌方先锋陷入士气低落" in rendered
+
+    # 4) 下一回合提升为 active=1，攻击伤害降低 30%，行动结束后消耗归零。
+    baseline_attacker = _make_attacker()
+    defender.hp = defender.max_hp
+    baseline_ev = perform_attack(
+        baseline_attacker, [baseline_attacker], [defender], _SequenceRng([0.99, 0.99, 0.99, 0.99])
+    )
+
+    prepare_combatants_for_round([attacker], [defender], round_no=2, promote_pending=True)
+    assert attacker.status_effects["weakened"] == {"active": 1, "pending": 0}
+    active_at_start = capture_active_status_effects(attacker)
+    defender.hp = defender.max_hp
+    weakened_ev = perform_attack(attacker, [attacker], [defender], _SequenceRng([0.99, 0.99, 0.99, 0.99]))
+    consume_active_status_effects(attacker, active_at_start)
+
+    assert weakened_ev["damage"] == pytest.approx(baseline_ev["damage"] * 0.7, abs=2)
+    assert "weakened" not in attacker.status_effects
+
+    # 5) 反击直接击杀攻击者时不挂虚弱状态。
+    fragile_attacker = _make_attacker(hp=100)
+    ev_kill = perform_attack(
+        fragile_attacker, [fragile_attacker], [defender], _SequenceRng([0.99, 0.99, 0.99, 0.20, 0.01])
+    )
+    assert ev_kill["counter_defeated"] is True
+    assert "weakened" not in fragile_attacker.status_effects
+    assert "counter_status_inflicted" not in ev_kill
+
+    # 6) 防守方本身具有先攻标签（priority=-1）时，被动反击的虚弱概率不受先攻 0.7x 折减；
+    #    但高智攻击者仍正常触发智力抗控。
+    defender.priority = -1
+    defender.hp = defender.max_hp
+    vanguard_victim = _make_attacker()
+    ev_vanguard_counter = perform_attack(
+        vanguard_victim, [vanguard_victim], [defender], _SequenceRng([0.99, 0.99, 0.99, 0.20, 0.25])
+    )
+    assert ev_vanguard_counter["counter_damage"] > 0
+    assert ev_vanguard_counter["counter_status_inflicted"] == ["士气低落"]
+
+    defender.hp = defender.max_hp
+    high_int_attacker = _make_attacker()
+    high_int_attacker.intellect_attr = 700  # 约 30% 智力抗控 -> 0.30 * 0.70 = 0.21
+    ev_int_resist = perform_attack(
+        high_int_attacker, [high_int_attacker], [defender], _SequenceRng([0.99, 0.99, 0.99, 0.20, 0.25])
+    )
+    assert ev_int_resist["counter_damage"] > 0
+    assert "weakened" not in high_int_attacker.status_effects
+    assert "counter_status_inflicted" not in ev_int_resist

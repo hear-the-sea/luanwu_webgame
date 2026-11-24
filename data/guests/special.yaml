@@ -76,7 +76,7 @@ heroes:
         defense: 128
         agility: 72
         luck: 36
-        base_hp: 15680
+        base_hp: 17640
     - key: task_orchard_wraith
       name: 孤魂野鬼
       avatar: monkey/任务/孤魂野鬼.png
@@ -329,7 +329,7 @@ heroes:
         defense: 146
         agility: 132
         luck: 78
-        base_hp: 9650
+        base_hp: 10850
       skills:
         - flower_rain
     - key: task_heaven_cave_sentinel
@@ -346,7 +346,7 @@ heroes:
         defense: 176
         agility: 118
         luck: 70
-        base_hp: 120000
+        base_hp: 135000
     - key: guild_wulinzhai_zhai_zhu
       name: 乌鳞寨寨主
       archetype: military
@@ -362,7 +362,7 @@ heroes:
         defense: 176
         agility: 142
         luck: 76
-        base_hp: 19840
+        base_hp: 22320
     - key: guild_wulinzhai_junshi
       name: 乌鳞寨军师
       archetype: civil
@@ -691,7 +691,7 @@ heroes:
         defense: 51
         agility: 42
         luck: 169
-        base_hp: 64000
+        base_hp: 72000
     - key: task_simian_chuge_pengyue_boss
       name: 彭越·垓下
       avatar: monkey/秦汉/彭越.png
@@ -707,7 +707,7 @@ heroes:
         defense: 51
         agility: 42
         luck: 162
-        base_hp: 64000
+        base_hp: 72000
     - key: task_simian_chuge_yingbu_boss
       name: 英布·垓下
       avatar: monkey/秦汉/英布.png
@@ -723,7 +723,7 @@ heroes:
         defense: 51
         agility: 42
         luck: 162
-        base_hp: 64000
+        base_hp: 72000
   red:
     - key: task_barbarian_vanguard
       name: 蛮族先锋统领
@@ -978,7 +978,7 @@ heroes:
         defense: 254
         agility: 204
         luck: 142
-        base_hp: 4300
+        base_hp: 26000
     - key: task_wanxian_nanji_xianweng
       name: 南极仙翁
       avatar: monkey/任务/南极仙翁.png
@@ -995,7 +995,7 @@ heroes:
         defense: 286
         agility: 176
         luck: 156
-        base_hp: 4520
+        base_hp: 26000
     - key: task_wanxian_jiang_ziya
       name: 姜子牙
       flavor: "姜子牙持封神榜立于天门之前，金光铺开，榜上神名随敕命齐鸣。他手中的榜页，系着即将落定的封神大势；门前未散的碧游残火，却仍在为榜外之命燃烧。此刻他所执行的敕命，正与夺榜改命的兵锋相对。"
@@ -1011,7 +1011,7 @@ heroes:
         defense: 246
         agility: 198
         luck: 168
-        base_hp: 4400
+        base_hp: 30000
     - key: task_wanxian_dashenbian
       name: 打神鞭
       avatar: monkey/任务/打神鞭.png
@@ -1027,7 +1027,7 @@ heroes:
         defense: 238
         agility: 252
         luck: 130
-        base_hp: 4100
+        base_hp: 22000
     - key: task_wanxian_bangshangming
       name: 榜上名
       avatar: monkey/任务/榜上名.png
@@ -1043,7 +1043,7 @@ heroes:
         defense: 250
         agility: 210
         luck: 160
-        base_hp: 4200
+        base_hp: 22000
     - key: task_wanxian_yuxu_tianfa
       name: 玉虚天罚
       avatar: monkey/任务/玉虚天罚.png
@@ -1059,7 +1059,7 @@ heroes:
         defense: 318
         agility: 238
         luck: 180
-        base_hp: 5200
+        base_hp: 34000
     - key: task_kasukabe_patrol_captain
       name: 春日部巡逻队长
       avatar: monkey/任务/春日部巡逻队长.png
@@ -1241,7 +1241,7 @@ heroes:
         defense: 202
         agility: 142
         luck: 220
-        base_hp: 80000
+        base_hp: 90000
     - key: task_guandu_yuanshao
       name: 袁绍
       flavor: "四世三公之后，坐拥河北四州之众。袁绍挟盛大军势压向官渡，粮甲充足，锋芒正盛，对面曹军却已面临粮道危急的困局。乌巢渐成整场交锋的关键，而他所倚仗的河北军势，也将迎来决定胜负的考验。"
@@ -1269,7 +1269,7 @@ heroes:
         defense: 388
         agility: 348
         luck: 158
-        base_hp: 7600
+        base_hp: 160000
     - key: task_sishui_huaxiong
       name: 华雄
       flavor: "华雄在汜水关前连挫联军先锋，凭一身勇力压住阵脚。关楼上大斧敲响，他频频邀战，仿佛关外已无人可应。军帐中那份战报尚未传出，西凉军的威势也仍在；飞将浮沉的故事，便从这位守关武将的锋芒开始。"
@@ -1303,7 +1303,7 @@ heroes:
         defense: 420
         agility: 360
         luck: 188
-        base_hp: 8600
+        base_hp: 115000
     - key: task_baimenlou_gaoshun
       name: 高顺
       flavor: "下邳被围，高顺仍在白门楼下整顿军伍，与吕布旧部共同支撑最后的阵地。飞将尚盼再度冲阵，城内诸将也各寻出路。合围越收越紧，城下军阵却仍未散去；他守在旧部之间，等待飞将尚不肯认输的最后一战。"
@@ -1320,7 +1320,7 @@ heroes:
         defense: 430
         agility: 228
         luck: 132
-        base_hp: 6500
+        base_hp: 58000
     - key: task_baimenlou_zhangliao
       name: 张辽
       flavor: "白门楼风声渐紧，张辽在曹军合围之中寻找退路。吕布仍想以冲阵改变局势，高顺整军，陈宫筹谋，而他也与旧部一道置身这场最后的抉择。城楼前的兵锋尚未停歇，乱世中的下一条路便仍未定下。"
@@ -1337,7 +1337,7 @@ heroes:
         defense: 356
         agility: 338
         luck: 168
-        base_hp: 6400
+        base_hp: 48000
     - key: task_baimenlou_chengong
       name: 陈宫
       flavor: "下邳被围，白门楼已近末路，陈宫仍在推演一条不必投降的路。吕布盼着再次冲阵，旧部各自支撑危局，他则试着从合围中寻出另一种可能。暗中流转的招贤帖尚未落定，飞将的最后一段故事也仍存变数。"
@@ -1354,7 +1354,7 @@ heroes:
         defense: 300
         agility: 268
         luck: 220
-        base_hp: 5800
+        base_hp: 40000
     - key: task_baimenlou_zangba
       name: 臧霸
       flavor: "白门楼风声最紧时，臧霸仍守着最后的旧部。曹军已经围住下邳，吕布尚信冲阵能够翻盘，众将则在危局中各寻出路。他与吕布、高顺、张辽、陈宫同列阵中，带着旧部支撑眼前战局，等待未定的去向。"
@@ -1371,7 +1371,7 @@ heroes:
         defense: 382
         agility: 270
         luck: 148
-        base_hp: 6400
+        base_hp: 48000
     - key: task_huashan_huang_shang
       name: 黄裳
       avatar: monkey/任务/黄裳.png
@@ -1388,4 +1388,4 @@ heroes:
         defense: 340
         agility: 280
         luck: 180
-        base_hp: 6500
+        base_hp: 85000

@@ -21,7 +21,10 @@ bridge_rules = import_module("gameplay.migrations.0233_bridge_zhangfei_fury")
 assault_rules = import_module("gameplay.migrations.0234_zhaoyun_dragon_assault")
 progression_rules = import_module("gameplay.migrations.0240_zhanlong_progressive_difficulty")
 copy_rules = import_module("gameplay.migrations.0242_player_facing_mission_item_copy")
-boss_hp_rebalance = import_module("gameplay.migrations.0280_boss_hp_rebalance")
+direct_token_rules = import_module("gameplay.migrations.0273_direct_mission_progression_tokens")
+travel_time_rules = import_module("gameplay.migrations.0282_unify_mission_base_travel_time")
+boss_hp_rebalance = import_module("gameplay.migrations.0283_boss_hp_callback")
+mission_rebalance_289 = import_module("gameplay.migrations.0289_high_difficulty_mission_rebalance")
 DATA = Path(__file__).resolve().parents[1] / "data"
 STAT_FIELDS = {
     "force": "base_attack",
@@ -42,6 +45,10 @@ def test_final_migration_profiles_match_all_four_missions_and_ten_guest_template
         final.update(assault_rules.MISSION_UPDATES.get(key, {}))
         final.update(progression_rules.MISSION_UPDATES.get(key, {}))
         final.update(copy_rules.MISSION_UPDATES.get(key, {}))
+        if key in direct_token_rules.PROGRESSION_DROPS:
+            final["drop_table"] = {**final["drop_table"], direct_token_rules.PROGRESSION_DROPS[key]: 1}
+        final["base_travel_time"] = travel_time_rules.UNIFIED_MISSION_BASE_TRAVEL_TIME
+        final.update(mission_rebalance_289.MISSION_UPDATES.get(key, {}))
         assert {field: missions[key].get(field) for field in final} == final
     all_defaults = {**base.ENEMY_DEFAULTS, **exchange.GUEST_DEFAULTS}
     changed = {}
@@ -62,6 +69,8 @@ def test_final_migration_profiles_match_all_four_missions_and_ten_guest_template
                 final.update(progression_rules.GUEST_UPDATES.get(hero["key"], {}))
                 if hero["key"] in boss_hp_rebalance.BOSS_BASE_HP_UPDATES:
                     final["base_hp"] = boss_hp_rebalance.BOSS_BASE_HP_UPDATES[hero["key"]][1]
+                if hero["key"] in mission_rebalance_289.BOSS_BASE_HP_UPDATES:
+                    final["base_hp"] = mission_rebalance_289.BOSS_BASE_HP_UPDATES[hero["key"]][1]
                 assert {stat: final[field] for stat, field in STAT_FIELDS.items()} == hero["custom_stats"]
     final_updates = {key: dict(value) for key, value in rules.GUEST_UPDATES.items()}
     for key, updates in bridge_rules.GUEST_UPDATES.items():
@@ -69,6 +78,9 @@ def test_final_migration_profiles_match_all_four_missions_and_ten_guest_template
     for key, updates in progression_rules.GUEST_UPDATES.items():
         final_updates.setdefault(key, {}).update(updates)
     for key, (_old_hp, new_hp) in boss_hp_rebalance.BOSS_BASE_HP_UPDATES.items():
+        if key in all_defaults:
+            final_updates.setdefault(key, {})["base_hp"] = new_hp
+    for key, (_old_hp, new_hp) in mission_rebalance_289.BOSS_BASE_HP_UPDATES.items():
         if key in all_defaults:
             final_updates.setdefault(key, {})["base_hp"] = new_hp
     final_updates = {

@@ -58,7 +58,7 @@ def test_surname_li_content_matches_snapshot_and_current_balance_overrides():
                     "attribute_weights": {"force": 10, "intellect": 45, "defense": 20, "agility": 25},
                 },
                 "hero_heishan_laoyao": {"growth_range": [6, 12]},
-                "task_surname_li_elai": {"base_hp": 240000},
+                "task_surname_li_elai": {"base_hp": 270000},
             }
             snapshot = {**rules.GUEST_DEFAULTS[entry["key"]], **overrides.get(entry["key"], {})}
             for field in ("name", "archetype", "recruitable", "default_gender", "flavor"):
@@ -165,6 +165,7 @@ def test_forward_balance_migrations_match_yaml_and_preserve_player_data(surname_
     for _ in range(2):
         balance_rules.sync_current_mission_balance(apps, schema_editor)
         import_module("gameplay.migrations.0280_boss_hp_rebalance").apply_boss_hp_rebalance(apps, schema_editor)
+        import_module("gameplay.migrations.0283_boss_hp_callback").apply_boss_hp_callback(apps, schema_editor)
         import_module("gameplay.migrations.0282_unify_mission_base_travel_time").apply_unified_mission_base_travel_time(
             apps, schema_editor
         )

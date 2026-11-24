@@ -195,7 +195,7 @@ def test_civil_intellect_outweighs_force_and_model_is_strictly_monotonic_across_
         defense=140,
         defense_stat=140,
         agility=150,
-        luck=80,
+        luck=140,
         hp_bonus=1200,
         base_hp=700,
         level=45,

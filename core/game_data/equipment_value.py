@@ -45,6 +45,7 @@ Scenario = Literal["pvp", "pve"]
 POWER_POINTS_PER_HP = 10
 DEFENSE_HP_PER_POINT = float(GUEST.DEFENSE_TO_HP_MULTIPLIER)
 LUCK_HARD_CAP = 300.0
+LUCK_TRIGGER_CURVE_K = 360.0
 
 # Real combat constants mirrored from battle/simulation/constants.py to avoid
 # importing battle/Django models inside core.game_data.
@@ -53,10 +54,10 @@ _PVE_DEFENSE_CONSTANT = 300.0
 _DEFENSE_SOFTCAP_THRESHOLD = 0.50
 _DEFENSE_HARDCAP = 0.75
 _PVP_NORMAL_ATTACK_MULTIPLIER = 13.0
-_PVP_SKILL_BONUS_MULTIPLIER = 2.0
+_PVP_SKILL_BONUS_MULTIPLIER = 1.60
 _PVE_SKILL_BONUS_MULTIPLIER = 1.4
-_INTELLECT_SKILL_DR_CONSTANT = 860.0
-_INTELLECT_SKILL_DR_HARDCAP = 0.45
+_INTELLECT_SKILL_DR_CONSTANT = 1200.0
+_INTELLECT_SKILL_DR_HARDCAP = 0.32
 _INTELLECT_STATUS_RESIST_CONSTANT = 1600.0
 _INTELLECT_STATUS_RESIST_HARDCAP = 0.30
 _PVP_SKILL_DAMAGE_SHARE = 0.48
@@ -219,10 +220,18 @@ def defense_damage_reduction(defense: int | float, *, scenario: Scenario = "pvp"
 
 
 def skill_trigger_chance(luck: int | float) -> float:
-    """Return exact per-skill active trigger chance from battle/skills.py."""
+    """Return canonical per-skill active trigger chance for ``luck``.
+
+    Uses a hyperbolic saturation curve (``K=360``, capped at ``300 -> 95%``,
+    floor ``5%``) so early luck investment feels noticeable while high-luck
+    gains flatten smoothly.
+    """
 
     clamped_luck = max(1.0, float(luck))
-    chance = _MAX_SKILL_TRIGGER_CHANCE * ((clamped_luck / LUCK_HARD_CAP) ** 0.85)
+    normalized = (clamped_luck * (LUCK_HARD_CAP + LUCK_TRIGGER_CURVE_K)) / (
+        LUCK_HARD_CAP * (clamped_luck + LUCK_TRIGGER_CURVE_K)
+    )
+    chance = _MAX_SKILL_TRIGGER_CHANCE * normalized
     return max(_MIN_SKILL_TRIGGER_CHANCE, min(_MAX_SKILL_TRIGGER_CHANCE, chance))
 
 

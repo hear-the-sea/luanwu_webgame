@@ -58,7 +58,7 @@ TECH_RARE_RESOURCE_STAGE_PERCENTAGES = {
 }
 TECH_PREMIUM_RARE_RESOURCE_PERCENTAGES = {
     "hero_marrow_pill": (150, 175, 200),
-    "hero_blue_purple_pill": (150, 175, 200),
+    "hero_blue_purple_pill": (150,),
     "wolf_golden_white_horse": (150, 175, 200),
     "wolf_soul_container": (150, 175, 200),
     "sheep_wrath": (200,),

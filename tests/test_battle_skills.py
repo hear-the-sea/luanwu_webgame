@@ -73,14 +73,14 @@ class _SkillCollection:
 def test_trigger_skills_allows_only_one_active():
     """
     测试技能触发规则：
-    - 所有技能的触发率由运势决定：0.95 * (luck/300)^0.85，上限95%
+    - 所有技能的触发率由运势决定：0.95 * (luck * 660) / (300 * (luck + 360))，上限95%
     - 主动技能最多触发1个
     - 被动技能可以全部触发
 
     使用 luck=300 确保触发率达到95%上限，配合固定种子保证测试稳定性。
     """
     attacker = make_unit(
-        luck=300,  # 高运势确保95%触发率：0.95 * (300/300)^0.85 = 95%
+        luck=300,  # 高运势确保95%触发率：0.95 * (300 * 660) / (300 * 660) = 95%
         skills=[
             {"name": "Active A", "kind": "active"},
             {"name": "Active B", "kind": "active"},
@@ -95,6 +95,46 @@ def test_trigger_skills_allows_only_one_active():
     passives = [skill for skill in triggered if skill["kind"] == "passive"]
     assert len(actives) == 1  # 最多1个主动技能
     assert len(passives) == 1  # 被动技能触发
+
+
+def test_skill_trigger_chance_hyperbolic_curve_anchors_and_diminishing_returns():
+    from core.game_data.equipment_value import skill_trigger_chance
+
+    # 下限与上限
+    assert skill_trigger_chance(0) == pytest.approx(0.05)
+    assert skill_trigger_chance(1) == pytest.approx(0.05)
+    assert skill_trigger_chance(300) == pytest.approx(0.95)
+    assert skill_trigger_chance(500) == pytest.approx(0.95)
+
+    # 关键锚点（K=360，300 封顶 95%）
+    assert skill_trigger_chance(50) == pytest.approx(0.95 * (50 * 660) / (300 * 410))
+    assert skill_trigger_chance(120) == pytest.approx(0.5225)
+    assert skill_trigger_chance(145) == pytest.approx(0.95 * (145 * 660) / (300 * 505))
+
+    # 前期边际收益严格大于中期与后期
+    gain_early = skill_trigger_chance(70) - skill_trigger_chance(50)
+    gain_mid = skill_trigger_chance(160) - skill_trigger_chance(140)
+    gain_late = skill_trigger_chance(280) - skill_trigger_chance(260)
+    assert gain_early > gain_mid > gain_late > 0
+
+
+def test_trigger_skills_uses_canonical_luck_curve():
+    from core.game_data.equipment_value import skill_trigger_chance
+
+    class _ThresholdRng:
+        def __init__(self, value: float):
+            self._value = value
+
+        def random(self) -> float:
+            return self._value
+
+        def choice(self, seq):
+            return seq[0]
+
+    attacker = make_unit(luck=120, skills=[{"name": "Active A", "kind": "active"}])
+    expected = skill_trigger_chance(120)
+    assert len(trigger_skills(attacker, _ThresholdRng(expected - 1e-6))) == 1
+    assert trigger_skills(attacker, _ThresholdRng(expected + 1e-6)) == []
 
 
 def test_serialize_skills_preserves_passive_config_for_template_skills():
@@ -182,7 +222,7 @@ def test_minimum_formula_uses_unit_defense_and_target_specific_skill_multiplier(
     }
     defense = 2.5 if kind == "troop" else 10000
     result = calculate_attack_damage(actor, target, skills=[skill], rng=FixedRng(), round_priority=0)
-    skill_multiplier = 1.4 if kind == "troop" else 2
+    skill_multiplier = 1.4 if kind == "troop" else 1.60
     assert result.damage == int((5000 + 15 * 400 - 0.3 * defense) * skill_multiplier)
 
 

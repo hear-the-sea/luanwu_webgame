@@ -29,7 +29,8 @@ MISSIONS = {
 
 
 def test_folk_legends_reference_existing_skills_and_match_importer_and_migration():
-    boss_hp_rebalance = import_module("gameplay.migrations.0280_boss_hp_rebalance")
+    boss_hp_rebalance = import_module("gameplay.migrations.0283_boss_hp_callback")
+    mission_rebalance_289 = import_module("gameplay.migrations.0289_high_difficulty_mission_rebalance")
     skills = {row["key"] for row in yaml.safe_load((DATA / "guest_skills.yaml").read_text())["skills"]}
     heroes = yaml.safe_load((DATA / "guests/folk_legends.yaml").read_text())["heroes"]
     assert set(MISSIONS) == set(PERSONAL_GUILD_MISSION_KEYS) == set(rules.MISSION_DEFAULTS)
@@ -45,7 +46,12 @@ def test_folk_legends_reference_existing_skills_and_match_importer_and_migration
             assert {key: imported[key] for key in expected} == expected
             assert imported["recruitable"] is False
     for key, mission in MISSIONS.items():
-        expected = {**rules.MISSION_DEFAULTS[key], "name": names.MISSION_NAMES[key], "base_travel_time": 2400}
+        expected = {
+            **rules.MISSION_DEFAULTS[key],
+            "name": names.MISSION_NAMES[key],
+            "base_travel_time": 2400,
+            **mission_rebalance_289.MISSION_UPDATES.get(key, {}),
+        }
         assert {field: value for field, value in mission.items() if field != "key"} == expected
         assert mission["guest_only"] and mission["mission_card_daily_limit"] == 0
         for enemy in mission["enemy_guests"]:

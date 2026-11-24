@@ -25,9 +25,8 @@ def test_shenyi_poxu_config_has_balanced_single_target_formula_and_learning_gate
     assert row["required_level"] == 80
     assert row["required_force"] == row["required_intellect"] == 400
     assert row["damage_formula"] == {
-        "base": 1295,
-        "ally_min": {"stats": ["force", "intellect"], "coefficient": 21.6},
-        "enemy": {"defense": 0.3},
+        "base": 3500,
+        "ally_min": {"stats": ["force", "intellect"], "coefficient": 23},
     }
 
 
@@ -162,3 +161,40 @@ def test_shenyi_poxu_retains_purple_book_non_equipment_70_percent_gate(
         assert not GuestSkill.objects.filter(guest=guest, skill=skill).exists()
     inventory.refresh_from_db()
     assert inventory.quantity == (1 if allowed else 2)
+
+
+@pytest.mark.django_db
+def test_0103_skill_rebalance_migration_matches_yaml_and_syncs_all_six_skills():
+    from django.apps import apps
+    from django.db import connection
+
+    from guests.models import Skill
+
+    rebalance_103 = importlib.import_module("guests.migrations.0103_shenyi_poxu_formula_rebalance")
+    yaml_skills = {row["key"]: row for row in yaml.safe_load((ROOT / "data/guest_skills.yaml").read_text())["skills"]}
+
+    for key, updates in rebalance_103.SKILL_FIELD_UPDATES.items():
+        row = yaml_skills[key]
+        for field, expected in updates.items():
+            assert row[field] == expected, (key, field)
+        Skill.objects.update_or_create(
+            key=key,
+            defaults={
+                "name": row["name"],
+                "kind": row.get("kind", "active"),
+                "rarity": row["rarity"],
+                "damage_formula": {"base": 1},
+                "passive_config": {},
+                "required_level": 1,
+                "required_force": 1,
+                "required_agility": 1,
+            },
+        )
+
+    rebalance_103.update_shenyi_poxu_formula(apps, SimpleNamespace(connection=connection))
+    rebalance_103.update_shenyi_poxu_formula(apps, SimpleNamespace(connection=connection))
+
+    for key, updates in rebalance_103.SKILL_FIELD_UPDATES.items():
+        skill = Skill.objects.get(key=key)
+        for field, expected in updates.items():
+            assert getattr(skill, field) == expected, (key, field)

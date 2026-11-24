@@ -8,9 +8,11 @@ import copy
 import hashlib
 import json
 import math
+import multiprocessing
 import random
 import sys
 import time
+from concurrent.futures import ProcessPoolExecutor
 from fractions import Fraction
 from functools import lru_cache
 from pathlib import Path
@@ -184,7 +186,7 @@ def build_player(index, side, guest_only, seed):
     with patch(
         "battle.combatants_pkg.ai_generator.allocate_ai_attribute_points",
         side_effect=lambda guest, total_points, *, rng: {
-            "intellect" if guest.archetype == "civil" else "agility": total_points
+            "intellect" if guest.archetype == "civil" else "force": total_points
         },
     ):
         guests = build_named_ai_guests(
@@ -195,7 +197,14 @@ def build_player(index, side, guest_only, seed):
     for guest in guests:
         naked = dict(force=guest.force, intellect=guest.intellect, defense=guest.defense_stat, agility=guest.agility)
         attacks = (
-            ("meteor_pierce_moon", "fatal_chain_sword", "thunder_control", "ice_curse")
+            (
+                "city_felling_strike",
+                "prison_break_blade",
+                "meteor_pierce_moon",
+                "fatal_chain_sword",
+                "thunder_control",
+                "ice_curse",
+            )
             if guest.archetype == "military"
             else ("brahma_true_fire", "five_thunder_descent", "thunder_nine_heavens", "flower_rain", "ice_curse")
         )
@@ -355,14 +364,38 @@ def export_ratings(report, report_path, ratings_output):
         rating = ratings[row["key"]]
         note = "最高基准仍未达70%" if rating["ceiling_exceeded"] else ""
         lines.append(f"| {row['name']} | {rating['value']} | {rating['label']} | {rating['win_rate']:.1%} | {note} |")
+    report_filename = Path(report_path).name
+    markdown_name = report_filename.replace("simulation", "ratings").replace(".json", ".md")
     lines += [
         "",
-        "完整数据：[模拟报告](mission_difficulty_simulation_20261021.json)。",
+        f"完整数据：[模拟报告]({report_filename})。",
         "",
         f"复现：`python scripts/analysis/rate_mission_difficulty.py --seeds {report['seeds']} --seed-start {report['seed_start']}`。脚本仅使用独立内存 SQLite，不连接生产数据库。",
         "",
     ]
-    (ROOT / "reports/mission_difficulty_ratings_20261021.md").write_text("\n".join(lines))
+    (ROOT / "reports" / markdown_name).write_text("\n".join(lines))
+
+
+def _evaluate_mission_worker(task: tuple[dict, tuple[int, ...], int, int]) -> dict:
+    mission, indices, seeds, seed_start = task
+    from django.conf import settings
+
+    if not settings.configured:
+        bootstrap()
+    measurements = []
+    for index in indices:
+        trials = [evaluate(mission, index, seed_start + offset) for offset in range(seeds)]
+        measurements.append(
+            dict(
+                profile=index + 1,
+                trials=seeds,
+                wins=sum(row["win"] for row in trials),
+                win_rate=mean(row["win"] for row in trials),
+                mean_rounds=round(mean(row["rounds"] for row in trials), 2),
+                mean_survivors=round(mean(row["survivors"] for row in trials), 2),
+            )
+        )
+    return dict(key=mission["key"], name=mission["name"], measurements=measurements)
 
 
 def main():
@@ -371,7 +404,8 @@ def main():
     parser.add_argument("--seed-start", type=int, default=410000)
     parser.add_argument("--pilot", action="store_true")
     parser.add_argument("--mission", action="append")
-    parser.add_argument("--output", default="reports/mission_difficulty_simulation_20261021.json")
+    parser.add_argument("--workers", type=int, default=1)
+    parser.add_argument("--output", default="reports/mission_difficulty_simulation_20261124.json")
     parser.add_argument("--from-report", action="store_true")
     parser.add_argument("--ratings-output", default="data/mission_difficulty_ratings.json")
     args = parser.parse_args()
@@ -385,25 +419,15 @@ def main():
     from battle.random_context import CURRENT_BATTLE_ENGINE_VERSION, CURRENT_RNG_VERSION
 
     started = time.monotonic()
-    rows = []
-    indices = (0, 5, 10) if args.pilot else range(len(PROFILES))
+    indices = (0, 5, 10) if args.pilot else tuple(range(len(PROFILES)))
     seeds = 1 if args.pilot else args.seeds
-    for mission in missions:
-        measurements = []
-        for index in indices:
-            trials = [evaluate(mission, index, args.seed_start + offset) for offset in range(seeds)]
-            measurements.append(
-                dict(
-                    profile=index + 1,
-                    trials=seeds,
-                    wins=sum(row["win"] for row in trials),
-                    win_rate=mean(row["win"] for row in trials),
-                    mean_rounds=round(mean(row["rounds"] for row in trials), 2),
-                    mean_survivors=round(mean(row["survivors"] for row in trials), 2),
-                )
-            )
-        row = dict(key=mission["key"], name=mission["name"], measurements=measurements)
-        rows.append(row)
+    tasks = [(mission, indices, seeds, args.seed_start) for mission in missions]
+    if args.workers > 1 and len(tasks) > 1:
+        with ProcessPoolExecutor(max_workers=args.workers, mp_context=multiprocessing.get_context("spawn")) as executor:
+            rows = list(executor.map(_evaluate_mission_worker, tasks))
+    else:
+        rows = [_evaluate_mission_worker(task) for task in tasks]
+    for row in rows:
         print(json.dumps(row, ensure_ascii=False), flush=True)
     output = ROOT / args.output
     sources = [

@@ -67,11 +67,11 @@ def test_enrage_persists_after_healing_and_round_cleanup_and_never_stacks():
 
 def test_luck_bonus_changes_real_skill_trigger_and_selects_three_distinct_targets():
     actor = commander(hp=29999)
-    assert not any(s["kind"] == "active" for s in trigger_skills(actor, FixedRng(0.5)))
+    assert not any(s["kind"] == "active" for s in trigger_skills(actor, FixedRng(0.6)))
     passives("action_before", actor, [actor], [])
-    assert any(s["kind"] == "active" for s in trigger_skills(actor, FixedRng(0.5)))
+    assert any(s["kind"] == "active" for s in trigger_skills(actor, FixedRng(0.6)))
     enemies = [unit(side="defender", name=f"敌将{i}") for i in range(4)]
-    selection = select_attack_targets(actor, [actor], enemies, FixedRng(0.5), trigger_skills)
+    selection = select_attack_targets(actor, [actor], enemies, FixedRng(0.6), trigger_skills)
     assert len(selection.engaged_targets) == len({id(t) for t in selection.engaged_targets}) == 3
 
 

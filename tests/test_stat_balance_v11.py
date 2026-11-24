@@ -77,12 +77,12 @@ def test_v11_intellect_reduces_skill_burst_damage_and_preserves_v10_replay():
 
     assert CURRENT_BATTLE_ENGINE_VERSION == "11"
     assert _intellect_skill_damage_reduction(high_int_target, "10") == 0.0
-    assert _intellect_skill_damage_reduction(high_int_target, "11") == pytest.approx(400 / 1260)
-    # 约 704 智触及 45% 上限
-    capped_target = _make_guest(name="极智门客", side="defender", intellect=704)
-    assert _intellect_skill_damage_reduction(capped_target, "11") == pytest.approx(0.45)
+    assert _intellect_skill_damage_reduction(high_int_target, "11") == pytest.approx(400 / 1600)
+    # 约 565 智触及 32% 上限
+    capped_target = _make_guest(name="极智门客", side="defender", intellect=565)
+    assert _intellect_skill_damage_reduction(capped_target, "11") == pytest.approx(0.32)
 
-    # 版本 10 历史回放不受智力策防影响
+    # 版本 10 历史回放不受智力策防影响，保持 2.0x PvP 技能额外伤害倍率
     v10_low = calculate_attack_damage(
         attacker,
         low_int_target,
@@ -103,7 +103,7 @@ def test_v11_intellect_reduces_skill_burst_damage_and_preserves_v10_replay():
     )
     assert v10_low.damage == v10_high.damage
 
-    # 版本 11 高智目标受到的技能额外伤害显著降低（400 智减伤 400/1260）
+    # 版本 11 PvP 技能额外伤害倍率为 1.60x，且高智目标按 400/1600 减免
     v11_low = calculate_attack_damage(
         attacker,
         low_int_target,
@@ -122,8 +122,29 @@ def test_v11_intellect_reduces_skill_burst_damage_and_preserves_v10_replay():
         battle_engine_version="11",
         damage_component="burst",
     )
-    assert v11_low.damage == pytest.approx(v10_low.damage, abs=1)
-    assert v11_high.damage == pytest.approx(v11_low.damage * (1.0 - 400 / 1260), abs=2)
+    assert v11_low.damage == pytest.approx(v10_low.damage * (1.60 / 2.0), abs=1)
+    assert v11_high.damage == pytest.approx(v11_low.damage * (1.0 - 400 / 1600), abs=2)
+
+    # combined 分支同样遵循版本 11 的 1.60x 技能额外伤害倍率与智力策防
+    combined_v11_no_skill = calculate_attack_damage(
+        attacker,
+        low_int_target,
+        [],
+        _FixedRng(0.9),
+        round_priority=0,
+        battle_engine_version="11",
+        damage_component="combined",
+    )
+    combined_v11_with_skill = calculate_attack_damage(
+        attacker,
+        low_int_target,
+        skill,
+        _FixedRng(0.9),
+        round_priority=0,
+        battle_engine_version="11",
+        damage_component="combined",
+    )
+    assert combined_v11_with_skill.damage - combined_v11_no_skill.damage == pytest.approx(2000 * 1.60, abs=2)
 
 
 def test_v11_preemptive_damage_and_status_chance_are_scaled_with_intellect_resist():

@@ -1898,12 +1898,9 @@ def apply_equipment_balance_calibration(apps, schema_editor):
                 guest.gear_set_bonus = new_set
                 updates[pk].add("gear_set_bonus")
 
-            maximum_hp = max(
-                int(GUEST.MIN_HP_FLOOR),
-                int(guest.template.base_hp)
-                + int(guest.hp_bonus)
-                + int(GUEST.DEFENSE_TO_HP_MULTIPLIER) * int(guest.defense_stat),
-            ) + max(0, int(guest.level) - 1) * int(GUEST.LEVEL_HP_GAIN)
+            from guests.guest_rules import compute_guest_max_hp
+
+            maximum_hp = compute_guest_max_hp(guest)
             if guest.current_hp > maximum_hp:
                 guest.current_hp = maximum_hp
                 updates[pk].add("current_hp")

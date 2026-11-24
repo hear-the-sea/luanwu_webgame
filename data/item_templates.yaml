@@ -3760,10 +3760,10 @@ items:
     storage_space: 100
     image: equip_action_mask.png
     effect_payload:
-      hp: 300
-      defense: 5
-      force: 18
-      agility: 15
+      hp: 260
+      defense: 4
+      force: 13
+      agility: 13
       set_key: kasukabe_defense_set
       set_description: 春日部防卫队
       set_bonus:
@@ -3787,9 +3787,9 @@ items:
     storage_space: 100
     image: equip_shiro_leash.png
     effect_payload:
-      hp: 300
-      defense: 14
-      force: 5
+      hp: 240
+      defense: 11
+      force: 4
       luck: 10
       set_key: kasukabe_defense_set
       set_description: 春日部防卫队
@@ -3814,9 +3814,9 @@ items:
     storage_space: 100
     image: equip_kasukabe_satchel.png
     effect_payload:
-      hp: 400
-      defense: 20
-      agility: 10
+      hp: 340
+      defense: 18
+      agility: 8
       luck: 10
       set_key: kasukabe_defense_set
       set_description: 春日部防卫队
@@ -3841,8 +3841,8 @@ items:
     storage_space: 100
     image: equip_action_beam_glove.png
     effect_payload:
-      force: 44
-      agility: 15
+      force: 38
+      agility: 14
       set_key: kasukabe_defense_set
       set_description: 春日部防卫队
       set_bonus:
@@ -3866,23 +3866,22 @@ items:
     storage_space: 100
     image: equip_nohara_pan.png
     effect_payload:
-      hp: 200
-      defense: 14
+      hp: 230
+      defense: 13
       force: 28
-      agility: 8
-      luck: 8
+      agility: 7
       set_key: kasukabe_defense_set
       set_description: 春日部防卫队
       set_bonus:
-        - pieces: 2
-          bonus:
-            defense: 15
-            attack: 20
-        - pieces: 4
-          bonus:
-            hp: 400
-            agility: 15
-            luck: 10
+      - pieces: 2
+        bonus:
+          defense: 15
+          attack: 20
+      - pieces: 4
+        bonus:
+          hp: 400
+          agility: 15
+          luck: 10
       required_level: 25
   - key: equip_caomao
     name: 斗笠
@@ -3891,9 +3890,9 @@ items:
     image: equip_caomao.png
     rarity: black
     effect_payload:
-      hp: 250
-      defense: 10
-      force: 5
+      hp: 210
+      defense: 9
+      force: 4
       set_key: starter_cloth_set
       set_description: 一蓑烟雨
       set_bonus:
@@ -3914,10 +3913,10 @@ items:
     effect_type: equip_armor
     rarity: black
     effect_payload:
-      hp: 100
-      defense: 10
-      force: 5
-      agility: 5
+      hp: 80
+      defense: 9
+      force: 4
+      agility: 4
       set_key: starter_cloth_set
       set_description: 一蓑烟雨
       set_bonus:
@@ -3940,9 +3939,9 @@ items:
     rarity: black
     image: equip_caoxie.png
     effect_payload:
-      hp: 200
-      defense: 5
-      agility: 10
+      hp: 170
+      defense: 4
+      agility: 9
       set_key: starter_cloth_set
       set_description: 一蓑烟雨
       set_bonus:
@@ -3964,8 +3963,8 @@ items:
     rarity: black
     image: equip_tiejian.png
     effect_payload:
-      defense: 5
-      force: 15
+      defense: 3
+      force: 13
       set_key: starter_cloth_set
       set_description: 一蓑烟雨
       set_bonus:
@@ -3994,10 +3993,10 @@ items:
     storage_space: 50
     image: equip_bumao.png
     effect_payload:
-      hp: 100
-      defense: 5
-      intellect: 8
-      agility: 5
+      hp: 90
+      defense: 4
+      intellect: 6
+      agility: 4
       required_level: 1
 
   - key: equip_niupimao
@@ -4010,10 +4009,10 @@ items:
     storage_space: 50
     image: equip_niupimao.png
     effect_payload:
-      hp: 100
-      defense: 10
-      force: 5
-      agility: 5
+      hp: 90
+      defense: 9
+      force: 4
+      agility: 4
       required_level: 10
 
   - key: equip_tieyekui
@@ -4026,9 +4025,9 @@ items:
     storage_space: 75
     image: equip_tieyekui.png
     effect_payload:
-      hp: 220
-      defense: 16
-      force: 12
+      hp: 190
+      defense: 14
+      force: 9
       required_level: 10
 
   - key: equip_yulindin
@@ -4041,10 +4040,10 @@ items:
     storage_space: 75
     image: equip_yulindin.png
     effect_payload:
-      hp: 250
-      defense: 12
+      hp: 220
+      defense: 10
       force: 1
-      agility: 4
+      agility: 3
       required_level: 10
 
   - key: equip_baihongkui
@@ -4057,10 +4056,10 @@ items:
     storage_space: 75
     image: equip_baihongkui.png
     effect_payload:
-      hp: 160
-      defense: 12
-      force: 4
-      troop_capacity: 10
+      hp: 140
+      defense: 10
+      force: 3
+      troop_capacity: 9
       required_level: 10
 
   - key: equip_zhubiankui
@@ -4073,8 +4072,8 @@ items:
     storage_space: 50
     image: equip_zhubiankui.png
     effect_payload:
-      hp: 300
-      defense: 15
+      hp: 260
+      defense: 13
       required_level: 10
 
   # ---------- 头盔 - 绿色品质（成长期）----------
@@ -4088,9 +4087,9 @@ items:
     storage_space: 75
     image: equip_yemantoukie.png
     effect_payload:
-      hp: 140
+      hp: 130
       defense: 8
-      force: 20
+      force: 15
       set_key: yeman_set
       set_description: 野蛮套装
       set_bonus:
@@ -4110,12 +4109,10 @@ items:
     storage_space: 75
     image: equip_huwenkui.png
     effect_payload:
-      hp: 200
-      defense: 14
-      force: 16
-      luck: 6
+      hp: 210
+      defense: 15
+      force: 15
       required_level: 20
-
   - key: equip_baoutoukui
     name: 豹头盔
     description: 豹首造型的头盔，相传为豹子头林冲年轻时所佩。
@@ -4126,9 +4123,9 @@ items:
     storage_space: 75
     image: equip_baoutoukui.png
     effect_payload:
-      hp: 200
-      defense: 18
-      agility: 12
+      hp: 170
+      defense: 16
+      agility: 10
       required_level: 20
 
   - key: equip_yanlingmao
@@ -4141,12 +4138,10 @@ items:
     storage_space: 75
     image: equip_yanlingmao.png
     effect_payload:
-      hp: 160
+      hp: 170
       defense: 12
-      agility: 12
-      luck: 6
+      agility: 13
       required_level: 20
-
   - key: equip_qingtengguan
     name: 青藤冠
     description: 以藤蔓与玉扣编织而成，据说出自某位隐居山林的高人之手。
@@ -4157,12 +4152,10 @@ items:
     storage_space: 75
     image: equip_qingtengguan.png
     effect_payload:
-      hp: 200
-      defense: 10
-      intellect: 15
-      luck: 5
+      hp: 190
+      defense: 11
+      intellect: 14
       required_level: 15
-
   # ---------- 头盔 - 蓝色品质（发展期）----------
   - key: equip_xiaoweitoukui
     name: 校尉头盔
@@ -4175,10 +4168,9 @@ items:
     image: equip_xiaoweitoukui.png
     effect_payload:
       hp: 300
-      defense: 20
-      force: 15
-      luck: 6
-      troop_capacity: 15
+      defense: 19
+      force: 14
+      troop_capacity: 13
       set_key: xiaowei_set
       set_description: 校尉套装
       set_bonus:
@@ -4199,10 +4191,9 @@ items:
     storage_space: 100
     image: equip_jiaodoushitoukui.png
     effect_payload:
-      hp: 300
-      defense: 25
-      force: 18
-      luck: 8
+      hp: 320
+      defense: 26
+      force: 16
       set_key: jiaodoushi_set
       set_description: 角斗士套装
       set_bonus:
@@ -4223,9 +4214,9 @@ items:
     storage_space: 100
     image: equip_xuantiekui.png
     effect_payload:
-      hp: 340
-      defense: 32
-      force: 10
+      hp: 300
+      defense: 28
+      force: 7
       required_level: 40
 
   - key: equip_qinglongkui
@@ -4238,9 +4229,6 @@ items:
     storage_space: 100
     image: equip_qinglongkui.png
     effect_payload:
-      hp: 300
-      defense: 20
-      intellect: 22
       set_key: sixiang_set
       set_description: 四象套装
       set_bonus:
@@ -4251,6 +4239,9 @@ items:
           intellect: 25
           agility: 15
       required_level: 35
+      hp: 280
+      intellect: 16
+      defense: 20
   - key: equip_hantiekui
     name: 寒铁盔
     description: 以极北寒铁铸就，触之冰凉入骨，常年不受寒侵。
@@ -4262,11 +4253,9 @@ items:
     image: equip_hantiekui.png
     effect_payload:
       hp: 280
-      defense: 24
-      intellect: 12
-      luck: 6
+      defense: 25
+      intellect: 13
       required_level: 40
-
   - key: equip_langyakui
     name: 狼牙盔
     description: 草原狼王的头骨所制，盔缘嵌有狼牙，凶悍异常。
@@ -4277,10 +4266,10 @@ items:
     storage_space: 100
     image: equip_langyakui.png
     effect_payload:
-      hp: 280
-      defense: 18
-      force: 18
-      agility: 12
+      hp: 250
+      defense: 16
+      force: 13
+      agility: 10
       required_level: 40
 
   - key: equip_feiyukui
@@ -4294,11 +4283,9 @@ items:
     image: equip_feiyukui.png
     effect_payload:
       hp: 300
-      defense: 15
-      agility: 15
-      luck: 10
+      defense: 16
+      agility: 16
       required_level: 35
-
   - key: equip_yunwenkui
     name: 云纹盔
     description: 盔面云纹如行云流水，出自名匠"云中子"之手。
@@ -4310,11 +4297,9 @@ items:
     image: equip_yunwenkui.png
     effect_payload:
       hp: 300
-      defense: 15
-      intellect: 22
-      luck: 10
+      defense: 16
+      intellect: 24
       required_level: 30
-
   # ---------- 头盔 - 紫色品质（成熟期）----------
   - key: equip_qilinkui
     name: 麒麟盔
@@ -4326,10 +4311,6 @@ items:
     storage_space: 150
     image: equip_qilinkui.png
     effect_payload:
-      hp: 340
-      defense: 28
-      force: 26
-      luck: 8
       set_key: qilin_set
       set_description: 麒麟套装
       set_bonus:
@@ -4340,6 +4321,9 @@ items:
           agility: 12
           luck: 20
       required_level: 55
+      hp: 340
+      force: 23
+      defense: 28
   - key: equip_fenglingguan
     name: 凤翎冠
     description: 以凤凰翎羽点缀的华冠，曾是后宫贵妃所赐之物。
@@ -4350,10 +4334,6 @@ items:
     storage_space: 150
     image: equip_fenglingguan.png
     effect_payload:
-      hp: 360
-      defense: 22
-      intellect: 34
-      luck: 12
       set_key: fengling_set
       set_description: 凤翎套装
       set_bonus:
@@ -4362,6 +4342,10 @@ items:
           intellect: 40
           luck: 20
       required_level: 55
+      hp: 340
+      intellect: 27
+      defense: 21
+      agility: 5
   - key: equip_bawangkui
     name: 霸王盔
     description: 相传为西楚霸王项羽的遗物，气势撼人，威压四方。
@@ -4372,12 +4356,11 @@ items:
     storage_space: 150
     image: equip_bawangkui.png
     effect_payload:
-      hp: 360
-      defense: 30
-      force: 24
-      troop_capacity: 15
       required_level: 60
-
+      hp: 340
+      force: 21
+      defense: 27
+      troop_capacity: 14
   - key: equip_xuanwukui
     name: 玄武盔
     description: 仿玄武之形锻造，背负龟壳纹样，象征长寿与坚固。
@@ -4388,10 +4371,6 @@ items:
     storage_space: 150
     image: equip_xuanwukui.png
     effect_payload:
-      hp: 480
-      defense: 40
-      intellect: 6
-      luck: 10
       set_key: xuanwu_set
       set_description: 玄武套装
       set_bonus:
@@ -4401,6 +4380,9 @@ items:
           defense: 40
           force: 12
       required_level: 55
+      hp: 390
+      intellect: 17
+      defense: 34
   - key: equip_pojunkui
     name: 破军盔
     description: 破军星位所铸，据传戴者必成一方悍将。
@@ -4411,11 +4393,11 @@ items:
     storage_space: 150
     image: equip_pojunkui.png
     effect_payload:
-      hp: 320
-      defense: 24
-      force: 26
-      agility: 11
-      troop_capacity: 14
+      hp: 290
+      defense: 21
+      force: 20
+      agility: 10
+      troop_capacity: 12
       required_level: 55
 
   - key: equip_tianjiguan
@@ -4428,12 +4410,11 @@ items:
     storage_space: 150
     image: equip_tianjiguan.png
     effect_payload:
-      hp: 300
-      defense: 18
-      intellect: 32
-      agility: 12
       required_level: 45
-
+      hp: 300
+      intellect: 29
+      defense: 18
+      agility: 12
   # ---------- 头盔 - 橙色品质（巅峰期）----------
   - key: equip_longhuangguan
     name: 龙皇冠
@@ -4445,14 +4426,12 @@ items:
     storage_space: 200
     image: equip_longhuangguan.png
     effect_payload:
-      hp: 360
-      defense: 22
-      intellect: 34
-      agility: 15
-      luck: 12
-      troop_capacity: 40
+      hp: 380
+      defense: 25
+      intellect: 33
+      agility: 13
+      troop_capacity: 36
       required_level: 65
-
   - key: equip_diwangkui
     name: 帝王盔
     description: 历代帝王御用的铠甲头盔，象征至高无上的权威。
@@ -4463,14 +4442,12 @@ items:
     storage_space: 200
     image: equip_diwangkui.png
     effect_payload:
-      hp: 420
-      defense: 36
-      force: 44
-      agility: 10
-      luck: 10
-      troop_capacity: 20
+      hp: 430
+      defense: 34
+      force: 41
+      agility: 9
+      troop_capacity: 18
       required_level: 80
-
   - key: equip_taixudiguan
     name: 太虚帝冠
     description: 传说为太虚剑宗创派祖师所佩，内藏太虚真意。
@@ -4481,12 +4458,12 @@ items:
     storage_space: 200
     image: equip_taixudiguan.png
     effect_payload:
-      hp: 400
-      defense: 26
-      intellect: 52
-      luck: 18
       required_level: 75
-
+      hp: 430
+      defense: 32
+      intellect: 48
+      agility: 16
+      troop_capacity: 18
   - key: equip_shufazijinkuan
     name: 束发紫金冠
     description: 三叉紫金冠配双尾雉鸡翎，昔年温侯驰骋虎牢关时所戴宝冠，威仪与锐气兼具。
@@ -4497,27 +4474,29 @@ items:
     storage_space: 200
     image: equip_shufazijinkuan.png
     effect_payload:
-      hp: 300
-      defense: 18
-      force: 44
-      agility: 12
+      hp: 320
+      defense: 17
+      force: 35
+      agility: 11
       set_key: lvbu_set
       set_description: 吕布套装
       set_bonus:
         pieces: 4
         bonus: {}
         combat_effects:
-          - type: set_counter
-            chance: 0.4
-            damage_multiplier: 6.5
-            scale_stat: force
-            use_defense: true
-            melee_only: true
-            max_per_action: 1
-            log_name: 无双反击
-        effect_description: 近战受击有40%概率以6.5倍武力反击
+        - type: set_counter
+          chance: 0.4
+          damage_multiplier: 6.5
+          scale_stat: force
+          use_defense: true
+          melee_only: true
+          max_per_action: 1
+          log_name: 无双反击
+          status_effect: weakened
+          status_probability: 0.3
+          status_duration: 1
+        effect_description: 近战受击有40%概率以6.5倍武力反击，反击时有30%概率造成虚弱（1回合）
       required_level: 75
-
   # ══════════════════════════════════════════════════════════════════════════════
   #                         装备类 - 护甲
   # ══════════════════════════════════════════════════════════════════════════════
@@ -4531,9 +4510,9 @@ items:
     storage_space: 50
     image: equip_bupao.png
     effect_payload:
-      hp: 160
-      defense: 10
-      intellect: 12
+      hp: 130
+      defense: 9
+      intellect: 8
       required_level: 1
 
   - key: equip_shengpijia
@@ -4546,9 +4525,9 @@ items:
     storage_space: 50
     image: equip_shengpijia.png
     effect_payload:
-      hp: 160
-      defense: 12
-      force: 4
+      hp: 130
+      defense: 10
+      force: 3
       required_level: 5
 
   - key: equip_housipao
@@ -4561,10 +4540,10 @@ items:
     storage_space: 75
     image: equip_housipao.png
     effect_payload:
-      hp: 240
-      defense: 16
-      intellect: 12
-      agility: 6
+      hp: 200
+      defense: 14
+      intellect: 9
+      agility: 5
       required_level: 10
 
   - key: equip_shapijia
@@ -4577,12 +4556,11 @@ items:
     storage_space: 75
     image: equip_shapijia.png
     effect_payload:
-      hp: 200
-      defense: 14
-      force: 8
-      luck: 4
+      hp: 170
+      defense: 12
+      force: 6
+      agility: 3
       required_level: 10
-
   - key: equip_cubujia
     name: 粗布甲
     description: 多层粗布压缝而成，出自军中后勤的批量制作。
@@ -4593,9 +4571,9 @@ items:
     storage_space: 50
     image: equip_cubujia.png
     effect_payload:
-      hp: 160
-      defense: 12
-      troop_capacity: 6
+      hp: 130
+      defense: 10
+      troop_capacity: 5
       required_level: 10
 
   # ---------- 护甲 - 绿色品质（成长期）----------
@@ -4609,9 +4587,9 @@ items:
     storage_space: 75
     image: equip_suozijia.png
     effect_payload:
-      hp: 300
-      defense: 20
-      agility: 8
+      hp: 250
+      defense: 17
+      agility: 7
       required_level: 20
 
   - key: equip_xuantiejia
@@ -4624,8 +4602,8 @@ items:
     storage_space: 75
     image: equip_xuantiejia.png
     effect_payload:
-      hp: 540
-      defense: 22
+      hp: 460
+      defense: 19
       required_level: 20
 
   - key: equip_shanwenjia
@@ -4638,9 +4616,9 @@ items:
     storage_space: 75
     image: equip_shanwenjia.png
     effect_payload:
-      hp: 420
-      defense: 20
-      force: 10
+      hp: 350
+      defense: 17
+      force: 7
       required_level: 15
 
   - key: equip_qingzhujia
@@ -4653,10 +4631,10 @@ items:
     storage_space: 75
     image: equip_qingzhujia.png
     effect_payload:
-      hp: 200
-      defense: 20
-      force: 5
-      agility: 10
+      hp: 170
+      defense: 17
+      force: 4
+      agility: 8
       required_level: 15
 
   - key: equip_tiexianjia
@@ -4669,10 +4647,10 @@ items:
     storage_space: 75
     image: equip_tiexianjia.png
     effect_payload:
-      hp: 320
-      defense: 16
-      force: 12
-      troop_capacity: 8
+      hp: 270
+      defense: 14
+      force: 9
+      troop_capacity: 7
       required_level: 15
 
   - key: equip_nichangyuyi
@@ -4685,9 +4663,9 @@ items:
     storage_space: 75
     image: equip_nichangyuyi.png
     effect_payload:
-      hp: 50
-      defense: 15
-      intellect: 15
+      hp: 40
+      defense: 13
+      intellect: 11
       luck: 8
       set_key: nichang_set
       set_description: 霓裳
@@ -4709,10 +4687,10 @@ items:
     storage_space: 100
     image: equip_xiaoweikaijia.png
     effect_payload:
-      hp: 400
-      defense: 25
-      force: 10
-      troop_capacity: 20
+      hp: 340
+      defense: 22
+      force: 7
+      troop_capacity: 17
       set_key: xiaowei_set
       set_description: 校尉套装
       set_bonus:
@@ -4733,9 +4711,9 @@ items:
     storage_space: 100
     image: equip_jiaodoushixiongjia.png
     effect_payload:
-      hp: 400
-      defense: 28
-      force: 18
+      hp: 340
+      defense: 25
+      force: 13
       set_key: jiaodoushi_set
       set_description: 角斗士套装
       set_bonus:
@@ -4756,10 +4734,10 @@ items:
     storage_space: 100
     image: equip_qinglongjia.png
     effect_payload:
-      hp: 350
-      defense: 24
-      force: 15
-      intellect: 18
+      hp: 300
+      defense: 21
+      force: 11
+      intellect: 13
       set_key: sixiang_set
       set_description: 四象套装
       set_bonus:
@@ -4780,12 +4758,10 @@ items:
     storage_space: 100
     image: equip_wujinjia.png
     effect_payload:
-      hp: 340
+      hp: 330
       defense: 22
-      force: 20
-      luck: 6
+      force: 18
       required_level: 30
-
   - key: equip_linwenzhanjia
     name: 鳞纹战甲
     description: 仿龙鳞锻造的战甲，据传灵感来自某位铸甲师的梦境。
@@ -4796,9 +4772,9 @@ items:
     storage_space: 100
     image: equip_linwenzhanjia.png
     effect_payload:
-      hp: 440
-      defense: 32
-      force: 8
+      hp: 380
+      defense: 28
+      force: 6
       required_level: 35
 
   - key: equip_yunwenfayi
@@ -4811,12 +4787,10 @@ items:
     storage_space: 100
     image: equip_yunwenfayi.png
     effect_payload:
-      hp: 350
-      defense: 10
+      hp: 360
+      defense: 13
       intellect: 25
-      luck: 10
       required_level: 25
-
   - key: equip_xuanjiazhanbao
     name: 玄甲战袍
     description: 外观如袍内藏甲片，是江湖刺客常用的隐蔽战衣。
@@ -4827,10 +4801,10 @@ items:
     storage_space: 100
     image: equip_xuanjiazhanbao.png
     effect_payload:
-      hp: 320
-      defense: 22
-      intellect: 20
-      agility: 10
+      hp: 280
+      defense: 19
+      intellect: 15
+      agility: 8
       required_level: 40
 
   # ---------- 护甲 - 紫色品质（成熟期）----------
@@ -4844,10 +4818,6 @@ items:
     storage_space: 150
     image: equip_huxianpao.png
     effect_payload:
-      hp: 420
-      defense: 20
-      intellect: 32
-      agility: 12
       set_key: huxian_set
       set_description: 狐仙套装
       set_bonus:
@@ -4857,6 +4827,10 @@ items:
           intellect: 45
           luck: 15
       required_level: 50
+      hp: 350
+      intellect: 22
+      defense: 17
+      agility: 9
   - key: equip_qilinjia
     name: 麒麟甲
     description: 仿麒麟鳞甲锻造，相传曾是某位麒麟卫统领的战甲。
@@ -4867,10 +4841,6 @@ items:
     storage_space: 150
     image: equip_qilinjia.png
     effect_payload:
-      hp: 440
-      defense: 30
-      force: 22
-      luck: 8
       set_key: qilin_set
       set_description: 麒麟套装
       set_bonus:
@@ -4881,6 +4851,9 @@ items:
           agility: 12
           luck: 20
       required_level: 55
+      hp: 420
+      force: 19
+      defense: 29
   - key: equip_xuanwujia
     name: 玄武甲
     description: 以玄武为形铸造，龟纹蛇鳞交织，出自玄武山庄。
@@ -4891,9 +4864,6 @@ items:
     storage_space: 150
     image: equip_xuanwujia.png
     effect_payload:
-      hp: 580
-      defense: 40
-      intellect: 22
       set_key: xuanwu_set
       set_description: 玄武套装
       set_bonus:
@@ -4903,6 +4873,9 @@ items:
           defense: 40
           force: 12
       required_level: 55
+      hp: 470
+      intellect: 15
+      defense: 34
   - key: equip_tiancanbaoyi
     name: 天蚕宝衣
     description: 以雪域天蚕丝织就，轻若无物却刀枪不入。
@@ -4914,11 +4887,9 @@ items:
     image: equip_tiancanbaoyi.png
     effect_payload:
       hp: 440
-      defense: 24
+      defense: 26
       agility: 15
-      luck: 8
       required_level: 60
-
   - key: equip_pojunzhanjia
     name: 破军战甲
     description: 破军星君法相所铸，据传曾助某位将军连破七城。
@@ -4929,10 +4900,10 @@ items:
     storage_space: 150
     image: equip_pojunzhanjia.png
     effect_payload:
-      hp: 500
-      defense: 29
-      force: 22
-      troop_capacity: 20
+      hp: 440
+      defense: 26
+      force: 16
+      troop_capacity: 17
       required_level: 55
 
   - key: equip_tianjidaopao
@@ -4945,12 +4916,12 @@ items:
     storage_space: 150
     image: equip_tianjidaopao.png
     effect_payload:
-      hp: 380
-      defense: 20
-      intellect: 30
-      luck: 14
       required_level: 45
-
+      hp: 400
+      intellect: 37
+      defense: 18
+      agility: 8
+      troop_capacity: 7
   # ---------- 护甲 - 橙色品质（巅峰期）----------
   - key: equip_tianshukaijia
     name: 天枢铠甲
@@ -4962,12 +4933,10 @@ items:
     storage_space: 150
     image: equip_tianshukaijia.png
     effect_payload:
-      hp: 680
-      defense: 36
-      force: 14
-      luck: 4
+      hp: 610
+      defense: 34
+      force: 12
       required_level: 55
-
   - key: equip_tianxuankaijia
     name: 天璇铠甲
     description: 逐鹿战场流传的北斗七星铠甲之一。甲肩便于挥刃发力，偏重武力进攻。
@@ -4978,10 +4947,10 @@ items:
     storage_space: 150
     image: equip_tianxuankaijia.png
     effect_payload:
-      hp: 400
-      defense: 24
-      force: 44
-      agility: 4
+      hp: 350
+      defense: 21
+      force: 33
+      agility: 3
       required_level: 55
 
   - key: equip_tianjikaijia
@@ -4994,10 +4963,10 @@ items:
     storage_space: 150
     image: equip_tianjikaijia.png
     effect_payload:
-      hp: 480
-      defense: 26
-      intellect: 38
-      agility: 6
+      hp: 420
+      defense: 23
+      intellect: 28
+      agility: 5
       required_level: 55
 
   - key: equip_yaoguangkaijia
@@ -5010,10 +4979,10 @@ items:
     storage_space: 150
     image: equip_yaoguangkaijia.png
     effect_payload:
-      hp: 440
-      defense: 24
-      force: 10
-      agility: 18
+      hp: 380
+      defense: 21
+      force: 7
+      agility: 15
       required_level: 55
 
   - key: equip_tianquankaijia
@@ -5026,11 +4995,10 @@ items:
     storage_space: 150
     image: equip_tianquankaijia.png
     effect_payload:
-      hp: 680
-      defense: 48
-      luck: 6
+      hp: 590
+      defense: 43
+      troop_capacity: 12
       required_level: 55
-
   - key: equip_yuhengkaijia
     name: 玉衡铠甲
     description: 逐鹿战场流传的北斗七星铠甲之一。甲重分布均匀，武力、智力与防护兼顾。
@@ -5041,13 +5009,11 @@ items:
     storage_space: 150
     image: equip_yuhengkaijia.png
     effect_payload:
-      hp: 480
-      defense: 28
-      force: 16
-      intellect: 16
-      luck: 6
       required_level: 55
-
+      hp: 470
+      force: 18
+      intellect: 18
+      defense: 29
   - key: equip_kaiyangkaijia
     name: 开阳铠甲
     description: 逐鹿战场流传的北斗七星铠甲之一。甲上星纹明亮，偏重运势并兼顾基本防护。
@@ -5058,12 +5024,11 @@ items:
     storage_space: 150
     image: equip_kaiyangkaijia.png
     effect_payload:
-      hp: 450
-      defense: 25
-      force: 10
-      luck: 18
       required_level: 55
-
+      hp: 400
+      force: 10
+      defense: 25
+      luck: 18
   - key: equip_chiyoujia
     name: 蚩尤甲
     description: 熔铸七曜星甲与九黎战意的兵主重甲，厚甲承锋而不损攻势，兼具顶尖的护身与破阵之力。
@@ -5074,11 +5039,11 @@ items:
     storage_space: 200
     image: equip_chiyoujia.png
     effect_payload:
-      hp: 640
-      defense: 48
+      hp: 680
+      defense: 50
       force: 36
       intellect: 12
-      agility: 14
+      agility: 15
       luck: 15
       required_level: 80
 
@@ -5093,13 +5058,11 @@ items:
     image: equip_chiyouzhanxue.png
     effect_payload:
       hp: 220
-      defense: 20
-      force: 28
-      agility: 34
-      luck: 8
-      troop_capacity: 22
+      defense: 21
+      force: 26
+      agility: 31
+      troop_capacity: 19
       required_level: 75
-
   - key: blueprint_chiyoujia
     name: 蚩尤甲图纸
     description: 蚩尤甲锻造图，锻造技达到10级后，可在铁匠铺消耗七种北斗铠甲各一件与本图纸，合成一件蚩尤甲。
@@ -5121,13 +5084,12 @@ items:
     storage_space: 200
     image: equip_shuduanbaijinpao.png
     effect_payload:
-      hp: 460
-      defense: 22
-      force: 24
-      agility: 22
-      luck: 12
+      hp: 400
+      defense: 20
+      force: 20
+      agility: 17
+      luck: 16
       required_level: 75
-
   - key: equip_longdanqiang
     name: 龙胆枪
     description: 亮银枪锋如龙牙，青杆白缨映寒光，出枪凌厉而回转轻捷，是子龙破阵护身的名器。
@@ -5138,11 +5100,11 @@ items:
     storage_space: 200
     image: equip_longdanqiang.png
     effect_payload:
-      hp: 200
-      defense: 12
-      force: 54
-      agility: 20
-      troop_capacity: 20
+      hp: 170
+      defense: 9
+      force: 48
+      agility: 19
+      troop_capacity: 18
       required_level: 75
 
   - key: equip_longlinzhanjia
@@ -5155,28 +5117,30 @@ items:
     storage_space: 200
     image: equip_longlinzhanjia.png
     effect_payload:
-      hp: 520
-      defense: 32
-      force: 34
-      agility: 14
-      troop_capacity: 26
+      hp: 460
+      defense: 29
+      force: 26
+      agility: 12
+      troop_capacity: 23
       set_key: lvbu_set
       set_description: 吕布套装
       set_bonus:
         pieces: 4
         bonus: {}
         combat_effects:
-          - type: set_counter
-            chance: 0.4
-            damage_multiplier: 6.5
-            scale_stat: force
-            use_defense: true
-            melee_only: true
-            max_per_action: 1
-            log_name: 无双反击
-        effect_description: 近战受击有40%概率以6.5倍武力反击
+        - type: set_counter
+          chance: 0.4
+          damage_multiplier: 6.5
+          scale_stat: force
+          use_defense: true
+          melee_only: true
+          max_per_action: 1
+          log_name: 无双反击
+          status_effect: weakened
+          status_probability: 0.3
+          status_duration: 1
+        effect_description: 近战受击有40%概率以6.5倍武力反击，反击时有30%概率造成虚弱（1回合）
       required_level: 75
-
   - key: equip_jinsirujia
     name: 金丝软甲
     description: 以金丝编织的软甲，相传出自波斯国的神秘工坊。
@@ -5187,12 +5151,11 @@ items:
     storage_space: 200
     image: equip_jinsirujia.png
     effect_payload:
-      hp: 540
-      defense: 24
-      agility: 20
-      luck: 20
+      hp: 460
+      defense: 22
+      agility: 17
+      luck: 24
       required_level: 70
-
   - key: equip_hundunlongpao
     name: 混沌龙袍
     description: 以混沌之气淬炼的龙袍，来历成谜，据说出自上古。
@@ -5203,13 +5166,11 @@ items:
     storage_space: 200
     image: equip_hundunlongpao.png
     effect_payload:
-      hp: 540
-      defense: 24
-      intellect: 54
-      agility: 12
-      luck: 18
       required_level: 65
-
+      hp: 560
+      defense: 34
+      intellect: 50
+      agility: 17
   - key: equip_ruanweijia
     name: 软猬甲
     description: 以千年老刺猬皮制成，来自五毒教的邪门手艺。
@@ -5220,12 +5181,11 @@ items:
     storage_space: 200
     image: equip_ruanweijia.png
     effect_payload:
-      hp: 620
-      defense: 48
+      hp: 600
+      defense: 43
+      force: 10
       agility: 10
-      luck: 10
       required_level: 80
-
   # ══════════════════════════════════════════════════════════════════════════════
   #                         装备类 - 鞋子
   # ══════════════════════════════════════════════════════════════════════════════
@@ -5239,10 +5199,10 @@ items:
     storage_space: 50
     image: equip_buxie.png
     effect_payload:
-      hp: 80
-      defense: 4
-      intellect: 4
-      agility: 6
+      hp: 70
+      defense: 3
+      intellect: 3
+      agility: 5
       required_level: 5
 
   - key: equip_yangpixue
@@ -5255,10 +5215,10 @@ items:
     storage_space: 50
     image: equip_yangpixue.png
     effect_payload:
-      hp: 120
+      hp: 100
       defense: 2
-      force: 4
-      agility: 8
+      force: 3
+      agility: 7
       required_level: 1
 
   - key: equip_gangpianxue
@@ -5271,10 +5231,10 @@ items:
     storage_space: 75
     image: equip_gangpianxue.png
     effect_payload:
-      hp: 200
-      defense: 8
-      force: 4
-      agility: 10
+      hp: 170
+      defense: 7
+      force: 3
+      agility: 9
       required_level: 10
 
   - key: equip_yanyuxue
@@ -5287,10 +5247,10 @@ items:
     storage_space: 75
     image: equip_yanyuxue.png
     effect_payload:
-      hp: 140
-      defense: 6
-      force: 4
-      agility: 16
+      hp: 120
+      defense: 5
+      force: 3
+      agility: 14
       required_level: 10
 
   - key: equip_mabuxue
@@ -5303,10 +5263,10 @@ items:
     storage_space: 50
     image: equip_mabuxue.png
     effect_payload:
-      hp: 150
-      defense: 8
-      intellect: 5
-      agility: 6
+      hp: 130
+      defense: 7
+      intellect: 4
+      agility: 5
       required_level: 10
 
   # ---------- 鞋子 - 绿色品质（成长期）----------
@@ -5320,10 +5280,10 @@ items:
     storage_space: 75
     image: equip_hupixue.png
     effect_payload:
-      hp: 220
-      defense: 6
-      force: 12
-      agility: 12
+      hp: 190
+      defense: 5
+      force: 9
+      agility: 11
       required_level: 10
 
   - key: equip_tayunxue
@@ -5337,11 +5297,10 @@ items:
     image: equip_tayunxue.png
     effect_payload:
       hp: 100
-      intellect: 12
-      agility: 18
-      luck: 4
+      defense: 2
+      intellect: 11
+      agility: 16
       required_level: 15
-
   - key: equip_jifengxue
     name: 疾风靴
     description: 神行太保戴宗的弟子所制，暗藏甲马神行之术。
@@ -5352,9 +5311,9 @@ items:
     storage_space: 75
     image: equip_jifengxue.png
     effect_payload:
-      hp: 160
-      defense: 6
-      agility: 24
+      hp: 140
+      defense: 5
+      agility: 21
       required_level: 20
 
   - key: equip_youxiaxue
@@ -5367,13 +5326,11 @@ items:
     storage_space: 75
     image: equip_youxiaxue.png
     effect_payload:
-      hp: 180
+      hp: 190
       defense: 4
-      force: 6
-      agility: 20
-      luck: 4
+      force: 7
+      agility: 19
       required_level: 20
-
   - key: equip_zhuyelu
     name: 竹叶履
     description: 以翠竹叶片装饰的轻履，是竹林隐士的标志之物。
@@ -5384,12 +5341,10 @@ items:
     storage_space: 75
     image: equip_zhuyelu.png
     effect_payload:
-      hp: 100
-      defense: 5
-      agility: 20
-      luck: 8
+      hp: 140
+      defense: 9
+      agility: 19
       required_level: 15
-
   - key: equip_nichangwuxie
     name: 霓裳舞鞋
     description: 鞋底柔韧而稳，鞋面缀有彩羽流纹，既便于腾挪闪转，也能稳住长途奔袭时的气息。
@@ -5400,10 +5355,10 @@ items:
     storage_space: 75
     image: equip_nichangwuxie.png
     effect_payload:
-      hp: 150
-      defense: 5
-      intellect: 10
-      agility: 20
+      hp: 130
+      defense: 4
+      intellect: 7
+      agility: 18
       set_key: nichang_set
       set_description: 霓裳
       set_bonus:
@@ -5424,11 +5379,11 @@ items:
     storage_space: 100
     image: equip_xiaoweichangxue.png
     effect_payload:
-      hp: 200
-      defense: 14
-      force: 5
-      agility: 20
-      troop_capacity: 10
+      hp: 170
+      defense: 12
+      force: 4
+      agility: 18
+      troop_capacity: 9
       set_key: xiaowei_set
       set_description: 校尉套装
       set_bonus:
@@ -5449,10 +5404,10 @@ items:
     storage_space: 100
     image: equip_jiaodoushizhixue.png
     effect_payload:
-      hp: 200
-      defense: 14
-      force: 12
-      agility: 24
+      hp: 170
+      defense: 12
+      force: 9
+      agility: 22
       set_key: jiaodoushi_set
       set_description: 角斗士套装
       set_bonus:
@@ -5473,11 +5428,11 @@ items:
     storage_space: 100
     image: equip_qinglongxue.png
     effect_payload:
-      hp: 200
-      defense: 10
-      force: 12
-      intellect: 12
-      agility: 20
+      hp: 170
+      defense: 9
+      force: 9
+      intellect: 9
+      agility: 18
       set_key: sixiang_set
       set_description: 四象套装
       set_bonus:
@@ -5498,9 +5453,9 @@ items:
     storage_space: 100
     image: equip_lingboxie.png
     effect_payload:
-      hp: 180
-      defense: 8
-      agility: 30
+      hp: 160
+      defense: 7
+      agility: 27
       required_level: 30
 
   - key: equip_zhuifengxue
@@ -5513,10 +5468,10 @@ items:
     storage_space: 100
     image: equip_zhuifengxue.png
     effect_payload:
-      hp: 160
-      defense: 6
-      force: 8
-      agility: 24
+      hp: 140
+      defense: 5
+      force: 6
+      agility: 22
       required_level: 25
 
   - key: equip_pojunxue
@@ -5529,11 +5484,11 @@ items:
     storage_space: 100
     image: equip_pojunxue.png
     effect_payload:
-      hp: 180
-      defense: 10
-      force: 16
-      agility: 20
-      troop_capacity: 10
+      hp: 160
+      defense: 9
+      force: 12
+      agility: 18
+      troop_capacity: 9
       required_level: 30
 
   - key: equip_yingxingxue
@@ -5546,12 +5501,12 @@ items:
     storage_space: 100
     image: equip_yingxingxue.png
     effect_payload:
-      hp: 140
-      defense: 6
-      agility: 28
-      luck: 8
+      hp: 190
+      defense: 3
+      force: 6
+      intellect: 7
+      agility: 27
       required_level: 25
-
   - key: equip_jinlinxue
     name: 金鳞靴
     description: 以金色鳞片装饰的战靴，出自龙门镖局的镖头遗物。
@@ -5562,13 +5517,11 @@ items:
     storage_space: 100
     image: equip_jinlinxue.png
     effect_payload:
-      hp: 220
+      hp: 240
       defense: 16
-      force: 14
-      agility: 20
-      luck: 6
+      force: 13
+      agility: 19
       required_level: 40
-
   # ---------- 鞋子 - 紫色品质（成熟期）----------
   - key: equip_huxianxie
     name: 狐仙鞋
@@ -5580,11 +5533,6 @@ items:
     storage_space: 150
     image: equip_huxianxie.png
     effect_payload:
-      hp: 220
-      defense: 10
-      intellect: 24
-      agility: 22
-      luck: 10
       set_key: huxian_set
       set_description: 狐仙套装
       set_bonus:
@@ -5594,6 +5542,10 @@ items:
           intellect: 45
           luck: 15
       required_level: 50
+      hp: 230
+      intellect: 24
+      defense: 11
+      agility: 20
   - key: equip_qilinxue
     name: 麒麟靴
     description: 仿麒麟蹄形锻造，相传是麒麟卫的标志装备。
@@ -5604,10 +5556,10 @@ items:
     storage_space: 150
     image: equip_qilinxue.png
     effect_payload:
-      hp: 280
-      defense: 22
-      force: 20
-      agility: 20
+      hp: 240
+      defense: 19
+      force: 15
+      agility: 18
       set_key: qilin_set
       set_description: 麒麟套装
       set_bonus:
@@ -5628,9 +5580,9 @@ items:
     storage_space: 150
     image: equip_xuanwuxue.png
     effect_payload:
-      hp: 400
-      defense: 32
-      agility: 20
+      hp: 350
+      defense: 27
+      agility: 17
       set_key: xuanwu_set
       set_description: 玄武套装
       set_bonus:
@@ -5650,9 +5602,9 @@ items:
     storage_space: 150
     image: equip_zhurixue.png
     effect_payload:
-      hp: 200
-      defense: 16
-      agility: 36
+      hp: 170
+      defense: 14
+      agility: 33
       required_level: 60
 
   - key: equip_tianjilu
@@ -5665,13 +5617,12 @@ items:
     storage_space: 150
     image: equip_tianjilu.png
     effect_payload:
-      hp: 260
-      defense: 18
-      intellect: 24
-      agility: 20
-      troop_capacity: 10
       required_level: 55
-
+      hp: 230
+      defense: 12
+      intellect: 28
+      agility: 18
+      troop_capacity: 7
   - key: equip_liekongxue
     name: 裂空靴
     description: 据传穿上可踏破虚空，是某位飞行高手的遗物。
@@ -5682,13 +5633,11 @@ items:
     storage_space: 150
     image: equip_liekongxue.png
     effect_payload:
-      hp: 180
-      defense: 8
-      force: 22
+      hp: 230
+      defense: 10
+      force: 23
       agility: 24
-      luck: 10
       required_level: 45
-
   # ---------- 鞋子 - 橙色品质（巅峰期）----------
   - key: equip_tatianxue
     name: 踏天靴
@@ -5700,13 +5649,11 @@ items:
     storage_space: 200
     image: equip_tatianxue.png
     effect_payload:
-      hp: 280
+      hp: 300
       defense: 12
-      force: 36
-      agility: 30
-      luck: 12
+      force: 30
+      agility: 33
       required_level: 70
-
   - key: equip_shenxingxue
     name: 神行靴
     description: 神行太保戴宗的亲传之物，内藏神行甲马。
@@ -5717,13 +5664,11 @@ items:
     storage_space: 200
     image: equip_shenxingxue.png
     effect_payload:
-      hp: 240
-      defense: 14
-      force: 10
-      agility: 46
-      luck: 14
+      hp: 320
+      defense: 19
+      force: 15
+      agility: 42
       required_level: 80
-
   - key: equip_wujixingxue
     name: 无极行靴
     description: 无极门祖师的遗物，暗合太极阴阳之理。
@@ -5734,13 +5679,12 @@ items:
     storage_space: 200
     image: equip_wujixingxue.png
     effect_payload:
-      hp: 320
-      defense: 16
-      intellect: 38
-      agility: 30
-      luck: 10
       required_level: 75
-
+      hp: 330
+      defense: 19
+      intellect: 35
+      agility: 36
+      troop_capacity: 14
   - key: equip_lvbuzhanxue
     name: 吕布战靴
     description: 乌金龙鳞护胫配上翘云纹靴头，以红丝络束紧，步履迅疾沉稳，专为冲阵斗将所制。
@@ -5751,27 +5695,29 @@ items:
     storage_space: 200
     image: equip_lvbuzhanxue.png
     effect_payload:
-      hp: 260
-      defense: 18
-      force: 42
-      agility: 16
+      hp: 230
+      defense: 16
+      force: 32
+      agility: 17
       set_key: lvbu_set
       set_description: 吕布套装
       set_bonus:
         pieces: 4
         bonus: {}
         combat_effects:
-          - type: set_counter
-            chance: 0.4
-            damage_multiplier: 6.5
-            scale_stat: force
-            use_defense: true
-            melee_only: true
-            max_per_action: 1
-            log_name: 无双反击
-        effect_description: 近战受击有40%概率以6.5倍武力反击
+        - type: set_counter
+          chance: 0.4
+          damage_multiplier: 6.5
+          scale_stat: force
+          use_defense: true
+          melee_only: true
+          max_per_action: 1
+          log_name: 无双反击
+          status_effect: weakened
+          status_probability: 0.3
+          status_duration: 1
+        effect_description: 近战受击有40%概率以6.5倍武力反击，反击时有30%概率造成虚弱（1回合）
       required_level: 75
-
   # ══════════════════════════════════════════════════════════════════════════════
   #                         装备类 - 武器（剑）
   # ══════════════════════════════════════════════════════════════════════════════
@@ -5785,10 +5731,10 @@ items:
     storage_space: 50
     image: duanjian.png
     effect_payload:
-      hp: 60
-      force: 6
-      intellect: 6
-      agility: 6
+      hp: 50
+      force: 5
+      intellect: 5
+      agility: 5
       required_level: 1
 
   - key: equip_changjian
@@ -5802,10 +5748,10 @@ items:
     image: changjian.png
     effect_payload:
       hp: 100
-      force: 14
-      luck: 4
+      force: 12
+      intellect: 3
+      agility: 2
       required_level: 5
-
   - key: equip_qingmangjian
     name: 青芒剑
     description: 当代名师铸的宝剑，剑锋有青光透出。
@@ -5816,11 +5762,11 @@ items:
     storage_space: 75
     image: equip_qingmangjian.png
     effect_payload:
-      defense: 4
-      force: 16
-      agility: 5
       required_level: 15
-
+      hp: 100
+      defense: 4
+      force: 14
+      agility: 4
   - key: equip_duanmajian
     name: 断马剑
     description: 特长特厚的刀刃，一击甚至可以将马斩断。
@@ -5831,8 +5777,8 @@ items:
     storage_space: 75
     image: equip_duanmajian.png
     effect_payload:
-      force: 20
-      agility: 8
+      force: 17
+      agility: 7
       required_level: 10
 
   # ══════════════════════════════════════════════════════════════════════════════
@@ -5848,9 +5794,9 @@ items:
     storage_space: 50
     image: equip_duandao.png
     effect_payload:
-      hp: 60
-      defense: 2
-      force: 12
+      hp: 50
+      defense: 1
+      force: 10
       agility: 2
       required_level: 1
 
@@ -5864,8 +5810,8 @@ items:
     storage_space: 50
     image: equip_dakandao.png
     effect_payload:
-      hp: 80
-      force: 16
+      hp: 60
+      force: 13
       required_level: 5
 
   - key: equip_tongchangdao
@@ -5878,12 +5824,11 @@ items:
     storage_space: 75
     image: equip_tongchangdao.png
     effect_payload:
-      hp: 140
+      hp: 130
       defense: 6
-      force: 20
-      luck: 4
+      force: 16
+      intellect: 3
       required_level: 20
-
   - key: equip_jingtiedao
     name: 精铁刀
     description: 上好精铁打造而成，锋利无比。
@@ -5894,11 +5839,11 @@ items:
     storage_space: 75
     image: jingtiedao.png
     effect_payload:
-      hp: 80
-      force: 22
-      luck: 6
+      hp: 110
+      defense: 2
+      force: 19
+      agility: 3
       required_level: 15
-
   # ══════════════════════════════════════════════════════════════════════════════
   #                         装备类 - 武器（枪）
   # ══════════════════════════════════════════════════════════════════════════════
@@ -5912,12 +5857,10 @@ items:
     storage_space: 50
     image: changqiang.png
     effect_payload:
-      hp: 160
-      defense: 0
-      force: 9
-      troop_capacity: 15
+      hp: 130
+      force: 8
+      troop_capacity: 13
       required_level: 1
-
   - key: equip_baoweiqiang
     name: 豹尾枪
     description: 头有兽尾为饰，看来稍微华贵些。
@@ -5928,9 +5871,9 @@ items:
     storage_space: 50
     image: equip_baoweiqiang.png
     effect_payload:
-      defense: 4
-      force: 8
-      troop_capacity: 12
+      defense: 3
+      force: 7
+      troop_capacity: 10
       required_level: 10
 
   - key: equip_hutoumao
@@ -5943,9 +5886,9 @@ items:
     storage_space: 75
     image: equip_hutoumao.png
     effect_payload:
-      defense: 4
-      force: 16
-      troop_capacity: 15
+      defense: 3
+      force: 15
+      troop_capacity: 14
       required_level: 10
 
   - key: equip_pansheqiang
@@ -5958,9 +5901,9 @@ items:
     storage_space: 75
     image: equip_pansheqiang.png
     effect_payload:
-      force: 16
+      force: 14
       agility: 4
-      troop_capacity: 20
+      troop_capacity: 18
       required_level: 10
 
   # ══════════════════════════════════════════════════════════════════════════════
@@ -5976,8 +5919,8 @@ items:
     storage_space: 50
     image: changgong.png
     effect_payload:
-      force: 10
-      agility: 6
+      force: 8
+      agility: 5
       required_level: 1
 
   - key: equip_fanqugong
@@ -5990,9 +5933,9 @@ items:
     storage_space: 50
     image: fanqugong.png
     effect_payload:
-      defense: 4
-      force: 14
-      agility: 6
+      defense: 3
+      force: 12
+      agility: 5
       required_level: 5
 
   - key: equip_tietaigong
@@ -6005,9 +5948,9 @@ items:
     storage_space: 75
     image: equip_tietaigong.png
     effect_payload:
-      defense: 4
-      force: 12
-      agility: 9
+      defense: 3
+      force: 10
+      agility: 8
       required_level: 15
 
   - key: equip_shenbigong
@@ -6020,8 +5963,8 @@ items:
     storage_space: 75
     image: shenbigong.png
     effect_payload:
-      force: 16
-      agility: 12
+      force: 14
+      agility: 11
       required_level: 10
 
   # ══════════════════════════════════════════════════════════════════════════════
@@ -6037,8 +5980,8 @@ items:
     storage_space: 50
     image: changbian.png
     effect_payload:
-      force: 8
-      agility: 8
+      force: 7
+      agility: 7
       luck: 4
       required_level: 10
 
@@ -6052,8 +5995,8 @@ items:
     storage_space: 50
     image: niupibian.png
     effect_payload:
-      hp: 40
-      force: 12
+      hp: 30
+      force: 10
       agility: 4
       luck: 6
       required_level: 10
@@ -6068,7 +6011,7 @@ items:
     storage_space: 75
     image: jicibian.png
     effect_payload:
-      force: 16
+      force: 14
       agility: 4
       luck: 8
       required_level: 10
@@ -6083,9 +6026,9 @@ items:
     storage_space: 75
     image: jiulonggangbian.png
     effect_payload:
-      defense: 4
-      force: 14
-      agility: 10
+      defense: 3
+      force: 12
+      agility: 9
       luck: 4
       required_level: 10
 
@@ -6099,9 +6042,9 @@ items:
     storage_space: 75
     image: equip_mingshejiebian.png
     effect_payload:
-      hp: 60
-      force: 10
-      agility: 6
+      hp: 50
+      force: 8
+      agility: 5
       luck: 12
       required_level: 15
 
@@ -6117,7 +6060,7 @@ items:
     storage_space: 75
     image: equip_yemankandao.png
     effect_payload:
-      force: 40
+      force: 34
       set_key: yeman_set
       set_description: 野蛮套装
       set_bonus:
@@ -6137,9 +6080,9 @@ items:
     storage_space: 75
     image: equip_tiegugun.png
     effect_payload:
-      hp: 100
-      defense: 14
-      force: 18
+      hp: 80
+      defense: 10
+      force: 15
       required_level: 20
 
   - key: equip_tongshanchui
@@ -6152,9 +6095,9 @@ items:
     storage_space: 75
     image: equip_tongshanchui.png
     effect_payload:
-      hp: 180
-      defense: 8
-      force: 26
+      hp: 150
+      defense: 6
+      force: 22
       required_level: 20
 
   - key: equip_pofengji
@@ -6167,9 +6110,9 @@ items:
     storage_space: 75
     image: equip_pofengji.png
     effect_payload:
-      force: 25
+      force: 21
       agility: 5
-      troop_capacity: 15
+      troop_capacity: 13
       required_level: 20
 
   - key: equip_shushengzhesan
@@ -6182,8 +6125,8 @@ items:
     storage_space: 75
     image: equip_shushengzhesan.png
     effect_payload:
-      force: 5
-      intellect: 25
+      force: 4
+      intellect: 21
       luck: 10
       required_level: 20
 
@@ -6198,9 +6141,9 @@ items:
     storage_space: 100
     image: equip_xiaoweichangjian.png
     effect_payload:
-      hp: 72
-      force: 45
-      troop_capacity: 25
+      hp: 60
+      force: 39
+      troop_capacity: 23
       set_key: xiaowei_set
       set_description: 校尉套装
       set_bonus:
@@ -6221,9 +6164,9 @@ items:
     storage_space: 100
     image: equip_nichangjian.png
     effect_payload:
-      force: 10
-      intellect: 35
-      agility: 15
+      force: 9
+      intellect: 30
+      agility: 14
       set_key: nichang_set
       set_description: 霓裳
       set_bonus:
@@ -6244,9 +6187,9 @@ items:
     storage_space: 100
     image: equip_jiaodoushizhichui.png
     effect_payload:
-      hp: 260
-      defense: 14
-      force: 42
+      hp: 210
+      defense: 10
+      force: 36
       set_key: jiaodoushi_set
       set_description: 角斗士套装
       set_bonus:
@@ -6267,13 +6210,11 @@ items:
     storage_space: 100
     image: junzijian.png
     effect_payload:
-      hp: 140
-      defense: 8
+      hp: 160
+      defense: 7
       force: 22
       intellect: 34
-      luck: 8
       required_level: 40
-
   - key: equip_qinglongdao
     name: 青龙刀
     description: 刀身雕有青龙图腾，相传是青龙堂镇堂之宝的仿品。
@@ -6285,9 +6226,9 @@ items:
     image: qinglongdao.png
     effect_payload:
       hp: 300
+      defense: 3
       force: 30
       intellect: 25
-      luck: 8
       set_key: sixiang_set
       set_description: 四象套装
       set_bonus:
@@ -6308,11 +6249,11 @@ items:
     storage_space: 100
     image: pozhenqiang.png
     effect_payload:
-      hp: 140
-      defense: 6
-      force: 32
-      agility: 8
-      troop_capacity: 32
+      hp: 120
+      defense: 4
+      force: 28
+      agility: 7
+      troop_capacity: 29
       required_level: 30
 
   - key: equip_chuanyungong
@@ -6325,8 +6266,8 @@ items:
     storage_space: 100
     image: chuanyungong.png
     effect_payload:
-      force: 34
-      agility: 24
+      force: 29
+      agility: 22
       required_level: 25
 
   - key: equip_hanyuejian
@@ -6339,9 +6280,9 @@ items:
     storage_space: 100
     image: hanyuejian.png
     effect_payload:
-      defense: 10
-      force: 35
-      agility: 15
+      defense: 7
+      force: 30
+      agility: 14
       required_level: 35
 
   - key: equip_lieyandao
@@ -6354,8 +6295,8 @@ items:
     storage_space: 100
     image: equip_lieyandao.png
     effect_payload:
-      hp: 160
-      force: 50
+      hp: 130
+      force: 43
       required_level: 25
 
   - key: equip_duanhunbian
@@ -6368,8 +6309,8 @@ items:
     storage_space: 100
     image: equip_duanhunbian.png
     effect_payload:
-      force: 34
-      agility: 16
+      force: 29
+      agility: 15
       luck: 10
       required_level: 35
 
@@ -6383,9 +6324,9 @@ items:
     storage_space: 100
     image: equip_zhenyuechui.png
     effect_payload:
-      hp: 340
-      defense: 22
-      force: 28
+      hp: 280
+      defense: 16
+      force: 24
       required_level: 40
 
   - key: equip_xuanbinggong
@@ -6398,9 +6339,9 @@ items:
     storage_space: 100
     image: equip_xuanbinggong.png
     effect_payload:
-      defense: 12
-      force: 28
-      agility: 22
+      defense: 8
+      force: 24
+      agility: 18
       required_level: 35
 
   - key: equip_xingluoshan
@@ -6413,7 +6354,7 @@ items:
     storage_space: 100
     image: equip_xingluoshan.png
     effect_payload:
-      intellect: 40
+      intellect: 34
       luck: 15
       required_level: 30
 
@@ -6428,11 +6369,6 @@ items:
     storage_space: 150
     image: equip_huxianjian.png
     effect_payload:
-      hp: 240
-      defense: 8
-      force: 36
-      intellect: 54
-      agility: 10
       set_key: huxian_set
       set_description: 狐仙套装
       set_bonus:
@@ -6442,6 +6378,11 @@ items:
           intellect: 45
           luck: 15
       required_level: 50
+      hp: 180
+      force: 28
+      intellect: 45
+      defense: 6
+      agility: 8
   - key: equip_bawangqiang
     name: 霸王枪
     description: 仿西楚霸王项羽的虎头鲛皮枪所铸，气势雄浑。
@@ -6452,10 +6393,10 @@ items:
     storage_space: 150
     image: equip_bawangqiang.png
     effect_payload:
-      hp: 280
-      defense: 12
-      force: 48
-      troop_capacity: 46
+      hp: 230
+      defense: 9
+      force: 42
+      troop_capacity: 42
       required_level: 45
 
   - key: equip_qilindao
@@ -6468,10 +6409,6 @@ items:
     storage_space: 150
     image: equip_qilindao.png
     effect_payload:
-      hp: 320
-      defense: 14
-      force: 58
-      luck: 10
       set_key: qilin_set
       set_description: 麒麟套装
       set_bonus:
@@ -6482,6 +6419,9 @@ items:
           agility: 12
           luck: 20
       required_level: 55
+      hp: 300
+      force: 50
+      defense: 14
   - key: equip_xuanwuchui
     name: 玄武锤
     description: 锤头铸成玄武形状，是玄武山庄的传承之物。
@@ -6492,9 +6432,6 @@ items:
     storage_space: 150
     image: equip_xuanwuchui.png
     effect_payload:
-      hp: 420
-      defense: 30
-      force: 46
       set_key: xuanwu_set
       set_description: 玄武套装
       set_bonus:
@@ -6504,6 +6441,9 @@ items:
           defense: 40
           force: 12
       required_level: 55
+      hp: 340
+      force: 37
+      defense: 20
   - key: equip_fenglingshan
     name: 凤翎扇
     description: 以凤凰翎羽装饰的雅扇，传说是某位宫廷术士的遗物。
@@ -6514,10 +6454,6 @@ items:
     storage_space: 150
     image: fenglingshan.png
     effect_payload:
-      hp: 200
-      defense: 10
-      intellect: 58
-      luck: 18
       set_key: fengling_set
       set_description: 凤翎套装
       set_bonus:
@@ -6526,6 +6462,11 @@ items:
           intellect: 40
           luck: 20
       required_level: 55
+      hp: 160
+      intellect: 40
+      defense: 7
+      agility: 6
+      luck: 14
   - key: equip_qixingjian
     name: 七星剑
     description: 剑身铸有北斗七星纹路，是道门镇压邪祟的法器。
@@ -6536,14 +6477,12 @@ items:
     storage_space: 150
     image: equip_qixingjian.png
     effect_payload:
-      hp: 220
-      defense: 14
-      force: 20
-      intellect: 48
-      agility: 8
-      luck: 10
+      hp: 230
+      defense: 13
+      force: 21
+      intellect: 49
+      agility: 7
       required_level: 45
-
   - key: equip_tulongdao
     name: 屠龙刀
     description: 传说中斩龙的神兵，刀身隐隐有龙吟之声回荡。
@@ -6554,11 +6493,10 @@ items:
     storage_space: 150
     image: equip_tulongdao.png
     effect_payload:
-      hp: 220
-      force: 70
-      luck: 14
       required_level: 60
-
+      hp: 380
+      force: 66
+      defense: 4
   - key: equip_tianjizhang
     name: 天机杖
     description: 天机门掌门的法杖，杖身刻有天干地支与八卦符文。
@@ -6569,10 +6507,10 @@ items:
     storage_space: 150
     image: equip_tianjizhang.png
     effect_payload:
-      hp: 260
-      defense: 14
-      intellect: 52
-      agility: 14
+      hp: 220
+      defense: 10
+      intellect: 45
+      agility: 13
       required_level: 60
 
   - key: equip_baguadao
@@ -6585,10 +6523,10 @@ items:
     storage_space: 100
     image: equip_baguadao.png
     effect_payload:
-      hp: 200
-      defense: 5
-      force: 40
-      intellect: 20
+      hp: 160
+      defense: 4
+      force: 34
+      intellect: 17
       required_level: 40
 
   - key: equip_pojunji
@@ -6601,10 +6539,10 @@ items:
     storage_space: 150
     image: pojunji.png
     effect_payload:
-      hp: 160
-      force: 42
-      agility: 12
-      troop_capacity: 38
+      hp: 130
+      force: 37
+      agility: 11
+      troop_capacity: 35
       required_level: 45
 
   - key: equip_shuanghuagong
@@ -6617,10 +6555,10 @@ items:
     storage_space: 150
     image: equip_shuanghuagong.png
     effect_payload:
-      hp: 100
-      defense: 10
-      force: 40
-      agility: 20
+      hp: 80
+      defense: 7
+      force: 35
+      agility: 19
       required_level: 50
 
   - key: equip_jinshejian
@@ -6633,10 +6571,10 @@ items:
     storage_space: 150
     image: equip_jinshejian.png
     effect_payload:
-      hp: 240
-      defense: 20
-      force: 42
-      agility: 10
+      hp: 200
+      defense: 15
+      force: 37
+      agility: 8
       required_level: 50
 
   - key: equip_duomingfeidao
@@ -6649,9 +6587,9 @@ items:
     storage_space: 150
     image: equip_duomingfeidao.png
     effect_payload:
-      hp: 80
-      force: 40
-      agility: 18
+      hp: 70
+      force: 35
+      agility: 17
       luck: 12
       required_level: 55
 
@@ -6665,12 +6603,11 @@ items:
     storage_space: 150
     image: equip_ziweiruanjian.png
     effect_payload:
-      hp: 120
-      force: 40
-      intellect: 16
-      agility: 22
       required_level: 55
-
+      hp: 130
+      force: 37
+      intellect: 16
+      agility: 20
   - key: equip_yuxiao
     name: 玉箫
     description: 以昆仑玉雕刻的乐器，相传是某位琴魔的心爱之物。
@@ -6681,12 +6618,10 @@ items:
     storage_space: 150
     image: equip_yuxiao.png
     effect_payload:
-      hp: 180
-      intellect: 54
-      agility: 16
-      luck: 10
+      hp: 200
+      intellect: 56
+      agility: 17
       required_level: 60
-
   - key: equip_jinlun
     name: 金轮
     description: 以黄金铸成的法轮，据传源自西域密宗高僧的法器。
@@ -6697,11 +6632,11 @@ items:
     storage_space: 150
     image: equip_jinlun.png
     effect_payload:
-      hp: 280
-      defense: 14
-      force: 54
-      intellect: 24
-      agility: 8
+      hp: 230
+      defense: 10
+      force: 47
+      intellect: 21
+      agility: 7
       required_level: 60
 
   - key: equip_xuedao
@@ -6714,11 +6649,10 @@ items:
     storage_space: 150
     image: equip_xuedao.png
     effect_payload:
-      hp: 320
-      force: 60
-      agility: 12
       required_level: 50
-
+      hp: 260
+      force: 56
+      agility: 12
   - key: equip_yuanyangdao
     name: 鸳鸯刀
     description: 成双成对的鸳鸯刀，相传是某对侠侣的定情之物。
@@ -6729,13 +6663,11 @@ items:
     storage_space: 150
     image: equip_yuanyangdao.png
     effect_payload:
-      hp: 260
-      force: 40
-      intellect: 24
-      agility: 8
-      luck: 18
+      hp: 270
+      force: 47
+      intellect: 31
+      agility: 11
       required_level: 60
-
   - key: equip_jinshezui
     name: 金蛇锥
     description: 锥身如蛇盘绕，是西域某刺客组织的标志性暗器。
@@ -6746,13 +6678,11 @@ items:
     storage_space: 150
     image: equip_jinshezui.png
     effect_payload:
-      hp: 100
-      force: 32
-      intellect: 30
-      agility: 20
-      luck: 8
       required_level: 55
-
+      hp: 150
+      force: 35
+      intellect: 33
+      agility: 19
   - key: equip_wuqiaojian
     name: 乌鞘剑
     description: 剑入乌木鞘中，剑身雪亮如霜，来历不详。
@@ -6763,10 +6693,10 @@ items:
     storage_space: 150
     image: equip_wuqiaojian.png
     effect_payload:
-      hp: 120
-      force: 58
-      agility: 12
-      troop_capacity: 18
+      hp: 100
+      force: 51
+      agility: 11
+      troop_capacity: 16
       required_level: 50
 
   - key: equip_biyudao
@@ -6779,11 +6709,11 @@ items:
     storage_space: 150
     image: equip_biyudao.png
     effect_payload:
-      hp: 200
-      force: 36
-      agility: 8
+      hp: 170
+      force: 31
+      agility: 7
       luck: 18
-      troop_capacity: 20
+      troop_capacity: 18
       required_level: 55
 
   - key: equip_libiegou
@@ -6796,13 +6726,11 @@ items:
     storage_space: 150
     image: equip_libiegou.png
     effect_payload:
-      hp: 120
-      defense: 8
+      hp: 150
+      defense: 9
       force: 42
-      agility: 12
-      luck: 10
+      agility: 14
       required_level: 50
-
   - key: equip_duoqinghuan
     name: 多情环
     description: 环环相扣的奇门兵器，据传是某位痴情剑客的遗物。
@@ -6813,14 +6741,12 @@ items:
     storage_space: 150
     image: equip_duoqinghuan.png
     effect_payload:
-      hp: 240
-      defense: 16
-      force: 40
-      intellect: 36
+      hp: 250
+      defense: 13
+      force: 38
+      intellect: 37
       agility: 6
-      luck: 8
       required_level: 45
-
   - key: equip_xiuhuazhen
     name: 绣花针
     description: 细如绣针的暗器，传说是某位女侠的独门兵刃。
@@ -6831,12 +6757,10 @@ items:
     storage_space: 150
     image: equip_xiuhuazhen.png
     effect_payload:
-      hp: 60
-      force: 26
-      agility: 24
-      luck: 12
       required_level: 55
-
+      hp: 130
+      force: 31
+      agility: 26
   # ---------- 武器 - 橙色品质（巅峰期）----------
   - key: equip_yitianjian
     name: 倚天剑
@@ -6848,15 +6772,13 @@ items:
     storage_space: 200
     image: equip_yitianjian.png
     effect_payload:
-      hp: 300
-      defense: 18
-      force: 58
+      hp: 320
+      defense: 14
+      force: 55
       intellect: 30
-      agility: 14
-      luck: 8
-      troop_capacity: 12
+      agility: 13
+      troop_capacity: 11
       required_level: 65
-
   - key: equip_tuwujian
     name: 屠巫剑
     description: 剑身赤金如烬，刃纹似符火游走。相传此剑专破巫祝妖术，出鞘时有焚符断咒之声。
@@ -6867,14 +6789,12 @@ items:
     storage_space: 200
     image: equip_tuwujian.png
     effect_payload:
-      hp: 160
-      defense: 3
-      force: 78
-      intellect: 6
-      agility: 10
-      luck: 3
       required_level: 65
-
+      hp: 180
+      force: 72
+      intellect: 10
+      defense: 6
+      agility: 14
   - key: equip_fangtianhuaji
     name: 方天画戟
     description: 仿吕布方天画戟所铸的神兵，戟身绘有繁复图案。
@@ -6885,28 +6805,30 @@ items:
     storage_space: 200
     image: equip_fangtianhuaji.png
     effect_payload:
-      hp: 240
-      defense: 10
-      force: 55
+      hp: 200
+      defense: 7
+      force: 48
       agility: 8
-      troop_capacity: 70
+      troop_capacity: 64
       set_key: lvbu_set
       set_description: 吕布套装
       set_bonus:
         pieces: 4
         bonus: {}
         combat_effects:
-          - type: set_counter
-            chance: 0.4
-            damage_multiplier: 6.5
-            scale_stat: force
-            use_defense: true
-            melee_only: true
-            max_per_action: 1
-            log_name: 无双反击
-        effect_description: 近战受击有40%概率以6.5倍武力反击
+        - type: set_counter
+          chance: 0.4
+          damage_multiplier: 6.5
+          scale_stat: force
+          use_defense: true
+          melee_only: true
+          max_per_action: 1
+          log_name: 无双反击
+          status_effect: weakened
+          status_probability: 0.3
+          status_duration: 1
+        effect_description: 近战受击有40%概率以6.5倍武力反击，反击时有30%概率造成虚弱（1回合）
       required_level: 75
-
   - key: equip_xuanyuanjian
     name: 轩辕剑
     description: 相传为黄帝轩辕所铸的圣剑，是华夏始祖的象征之物。
@@ -6917,15 +6839,13 @@ items:
     storage_space: 200
     image: equip_xuanyuanjian.png
     effect_payload:
-      hp: 300
-      defense: 14
-      force: 22
-      intellect: 56
-      agility: 14
-      luck: 12
-      troop_capacity: 36
+      hp: 320
+      defense: 13
+      force: 58
+      intellect: 23
+      agility: 13
+      troop_capacity: 33
       required_level: 80
-
   - key: equip_panlonggun
     name: 盘龙棍
     description: 棍身盘龙雕刻栩栩如生，据传是丐帮某代帮主的法杖。
@@ -6936,14 +6856,12 @@ items:
     storage_space: 200
     image: equip_panlonggun.png
     effect_payload:
-      hp: 400
-      defense: 28
-      force: 68
+      hp: 390
+      defense: 22
+      force: 65
       agility: 4
-      luck: 8
-      troop_capacity: 34
+      troop_capacity: 31
       required_level: 65
-
   - key: equip_zhuxianjian
     name: 诛仙剑
     description: 传说中诛杀万仙的神剑，出自上古剑仙的遗藏。
@@ -6954,13 +6872,11 @@ items:
     storage_space: 200
     image: zhuxianjian.png
     effect_payload:
-      hp: 200
-      defense: 8
-      intellect: 90
-      agility: 10
-      luck: 14
       required_level: 80
-
+      hp: 300
+      defense: 9
+      intellect: 82
+      agility: 19
   - key: equip_qiankunshengong
     name: 乾坤神弓
     description: 以乾坤二气铸成的神弓，据传可射日月星辰。
@@ -6971,9 +6887,9 @@ items:
     storage_space: 200
     image: equip_qiankunshengong.png
     effect_payload:
-      hp: 180
-      defense: 12
-      force: 58
+      hp: 150
+      defense: 6
+      force: 50
       agility: 26
       required_level: 75
 
@@ -6987,9 +6903,9 @@ items:
     storage_space: 200
     image: equip_xuantiechongjian.png
     effect_payload:
-      hp: 420
-      defense: 32
-      force: 92
+      hp: 350
+      defense: 22
+      force: 80
       required_level: 80
 
   - key: equip_dagoubang
@@ -7002,13 +6918,11 @@ items:
     storage_space: 200
     image: equip_dagoubang.png
     effect_payload:
-      hp: 260
-      defense: 24
-      force: 46
-      agility: 18
-      luck: 12
+      hp: 290
+      defense: 22
+      force: 48
+      agility: 16
       required_level: 70
-
   - key: equip_xiaolifeidao
     name: 小李飞刀
     description: 传说中"例无虚发"的神奇飞刀，出自飞刀世家李氏。
@@ -7019,9 +6933,9 @@ items:
     storage_space: 200
     image: equip_xiaolifeidao.png
     effect_payload:
-      hp: 120
-      force: 38
-      agility: 34
+      hp: 100
+      force: 33
+      agility: 32
       luck: 16
       required_level: 75
 
@@ -7035,13 +6949,13 @@ items:
     storage_space: 200
     image: equip_kongquelin.png
     effect_payload:
-      hp: 160
-      force: 18
-      intellect: 56
-      agility: 22
-      luck: 18
       required_level: 80
-
+      hp: 250
+      defense: 10
+      force: 16
+      intellect: 51
+      agility: 21
+      luck: 18
   - key: equip_tianyamingyuedao
     name: 天涯明月刀
     description: 刀名取自"天涯明月"，相传是某位孤独刀客的佩刀。
@@ -7052,9 +6966,9 @@ items:
     storage_space: 200
     image: equip_tianyamingyuedao.png
     effect_payload:
-      hp: 200
-      defense: 14
-      force: 60
+      hp: 170
+      defense: 10
+      force: 53
       agility: 8
       luck: 24
       required_level: 70
@@ -7069,12 +6983,12 @@ items:
     storage_space: 200
     image: equip_yuanyuewandao.png
     effect_payload:
-      hp: 140
-      force: 50
-      agility: 20
-      luck: 18
       required_level: 80
-
+      hp: 290
+      defense: 7
+      force: 55
+      intellect: 21
+      agility: 30
   - key: equip_changshengjian
     name: 长生剑
     description: 剑名长生，传说是某位追求长生的剑仙所铸。
@@ -7085,13 +6999,12 @@ items:
     storage_space: 200
     image: equip_changshengjian.png
     effect_payload:
-      hp: 420
-      defense: 28
-      intellect: 54
-      agility: 10
-      luck: 10
       required_level: 80
-
+      hp: 420
+      defense: 23
+      intellect: 56
+      agility: 17
+      troop_capacity: 15
   # ══════════════════════════════════════════════════════════════════════════════
   #                         装备类 - 饰品
   # ══════════════════════════════════════════════════════════════════════════════
@@ -7102,11 +7015,11 @@ items:
     rarity: purple
     image: equip_zhuyuye.png
     effect_payload:
-      hp: 280
-      defense: 18
-      force: 14
-      luck: 16
       required_level: 55
+      hp: 240
+      force: 14
+      defense: 16
+      luck: 16
     tradeable: false
     price: 0
     storage_space: 150
@@ -7125,7 +7038,7 @@ items:
     storage_space: 75
     image: equip_tongling.png
     effect_payload:
-      agility: 10
+      agility: 5
       luck: 16
       required_level: 10
 
@@ -7139,11 +7052,10 @@ items:
     storage_space: 75
     image: equip_yupei.png
     effect_payload:
-      hp: 100
-      troop_capacity: 28
+      hp: 140
+      defense: 5
+      troop_capacity: 26
       required_level: 15
-      luck: 10
-
   - key: equip_hushenfu
     name: 护身符
     description: 寺庙高僧开光的平安符，以黄纸朱砂绘制。
@@ -7154,12 +7066,10 @@ items:
     storage_space: 75
     image: equip_hushenfu.png
     effect_payload:
-      hp: 100
-      defense: 14
-      force: 5
-      luck: 5
+      hp: 120
+      defense: 13
+      force: 6
       required_level: 20
-
   - key: equip_taomupai
     name: 桃木牌
     description: 以桃木雕刻的辟邪牌，据传源自茅山道士的法器。
@@ -7170,8 +7080,8 @@ items:
     storage_space: 75
     image: equip_taomupai.png
     effect_payload:
-      defense: 14
-      intellect: 5
+      defense: 11
+      intellect: 4
       luck: 10
       required_level: 20
 
@@ -7185,8 +7095,8 @@ items:
     storage_space: 75
     image: equip_fudai.png
     effect_payload:
-      hp: 100
-      defense: 5
+      hp: 80
+      defense: 4
       luck: 16
       required_level: 10
 
@@ -7200,8 +7110,8 @@ items:
     storage_space: 75
     image: equip_tiehufu.png
     effect_payload:
-      hp: 200
-      defense: 14
+      hp: 150
+      defense: 11
       required_level: 20
       luck: 10
 
@@ -7215,10 +7125,10 @@ items:
     storage_space: 75
     image: equip_tanmunianzhu.png
     effect_payload:
-      defense: 5
-      force: 5
-      intellect: 15
-      troop_capacity: 15
+      defense: 4
+      force: 4
+      intellect: 11
+      troop_capacity: 10
       luck: 10
       required_level: 20
 
@@ -7232,10 +7142,10 @@ items:
     storage_space: 75
     image: equip_yiqiyaopai.png
     effect_payload:
-      hp: 100
-      defense: 5
-      force: 20
-      troop_capacity: 20
+      hp: 80
+      defense: 4
+      force: 15
+      troop_capacity: 16
       required_level: 20
 
   # ---------- 饰品 - 蓝色品质 ----------
@@ -7249,12 +7159,11 @@ items:
     storage_space: 100
     image: equip_longwenyupei.png
     effect_payload:
-      hp: 100
-      force: 12
-      troop_capacity: 36
-      luck: 15
+      hp: 160
+      defense: 6
+      force: 15
+      troop_capacity: 33
       required_level: 30
-
   - key: equip_fengyuzan
     name: 凤羽簪
     description: 以凤凰羽毛装饰的发簪，是宫廷贵妃的饰物。
@@ -7265,9 +7174,9 @@ items:
     storage_space: 100
     image: equip_fengyuzan.png
     effect_payload:
-      hp: 120
-      intellect: 20
-      agility: 10
+      hp: 90
+      intellect: 15
+      agility: 8
       luck: 14
       required_level: 25
 
@@ -7281,11 +7190,10 @@ items:
     storage_space: 100
     image: equip_huyaxianglian.png
     effect_payload:
-      hp: 220
+      hp: 240
       force: 26
-      luck: 10
+      agility: 4
       required_level: 25
-
   - key: equip_linghuzhui
     name: 灵狐坠
     description: 以狐狸形玉石雕成的坠饰，传说出自涂山狐族。
@@ -7296,9 +7204,9 @@ items:
     storage_space: 100
     image: equip_linghuzhui.png
     effect_payload:
-      hp: 150
-      intellect: 25
-      agility: 15
+      hp: 120
+      intellect: 19
+      agility: 12
       required_level: 30
 
   - key: equip_xingshashouchuan
@@ -7311,9 +7219,9 @@ items:
     storage_space: 100
     image: equip_xingshashouchuan.png
     effect_payload:
-      hp: 180
-      defense: 8
-      intellect: 18
+      hp: 140
+      defense: 6
+      intellect: 13
       luck: 18
       required_level: 30
 
@@ -7327,9 +7235,9 @@ items:
     storage_space: 100
     image: equip_xueyuzhuo.png
     effect_payload:
-      hp: 340
-      force: 22
-      troop_capacity: 22
+      hp: 270
+      force: 16
+      troop_capacity: 18
       required_level: 25
 
   - key: equip_xuantiejie
@@ -7342,11 +7250,10 @@ items:
     storage_space: 100
     image: equip_xuantiejie.png
     effect_payload:
-      hp: 300
-      defense: 14
-      force: 15
       required_level: 40
-
+      hp: 250
+      force: 13
+      defense: 12
   - key: equip_liuyunpei
     name: 流云佩
     description: 雕有流云纹路的玉佩，是逍遥派弟子的标志饰物。
@@ -7357,9 +7264,9 @@ items:
     storage_space: 100
     image: equip_liuyunpei.png
     effect_payload:
-      hp: 150
-      intellect: 9
-      agility: 15
+      hp: 120
+      intellect: 7
+      agility: 12
       luck: 15
       required_level: 30
 
@@ -7374,8 +7281,8 @@ items:
     storage_space: 150
     image: equip_qilinzui.png
     effect_payload:
-      hp: 240
-      force: 34
+      hp: 180
+      force: 23
       luck: 24
       set_key: qilin_set
       set_description: 麒麟套装
@@ -7397,10 +7304,6 @@ items:
     storage_space: 150
     image: equip_fenghuangyu.png
     effect_payload:
-      hp: 180
-      defense: 10
-      intellect: 40
-      luck: 18
       set_key: fengling_set
       set_description: 凤翎套装
       set_bonus:
@@ -7409,6 +7312,11 @@ items:
           intellect: 40
           luck: 20
       required_level: 55
+      hp: 140
+      intellect: 26
+      defense: 8
+      agility: 3
+      luck: 14
   - key: equip_longjingzhu
     name: 龙睛珠
     description: 据传是真龙眼中凝结的宝珠，内有流光转动。
@@ -7419,12 +7327,11 @@ items:
     storage_space: 150
     image: equip_longjingzhu.png
     effect_payload:
-      hp: 220
-      force: 20
+      required_level: 45
+      hp: 190
+      force: 18
       agility: 10
       luck: 16
-      required_level: 45
-
   - key: equip_xuanwuyufu
     name: 玄武玉符
     description: 以玄武形雕刻的玉符，是玄武山庄弟子的信物。
@@ -7435,12 +7342,10 @@ items:
     storage_space: 150
     image: equip_xuanwuyufu.png
     effect_payload:
-      hp: 500
-      defense: 36
-      intellect: 16
-      luck: 6
+      hp: 400
+      defense: 29
+      intellect: 20
       required_level: 60
-
   - key: equip_tianjiyupei
     name: 天机玉佩
     description: 刻有八卦图案的玉佩，是天机门传承之物。
@@ -7451,12 +7356,11 @@ items:
     storage_space: 150
     image: equip_tianjiyupei.png
     effect_payload:
-      hp: 200
-      intellect: 30
-      agility: 10
-      troop_capacity: 30
       required_level: 45
-
+      hp: 170
+      intellect: 26
+      agility: 9
+      troop_capacity: 26
   - key: equip_pojunhufu
     name: 破军虎符
     description: 仿古代虎符铸造的令牌，据传曾是某位将军的兵符。
@@ -7467,10 +7371,10 @@ items:
     storage_space: 150
     image: equip_pojunhufu.png
     effect_payload:
-      hp: 260
-      force: 26
-      agility: 12
-      troop_capacity: 58
+      hp: 210
+      force: 20
+      agility: 10
+      troop_capacity: 48
       required_level: 55
 
   - key: equip_guiyuanzhu
@@ -7483,11 +7387,10 @@ items:
     storage_space: 150
     image: equip_guiyuanzhu.png
     effect_payload:
-      hp: 460
-      defense: 16
-      luck: 24
       required_level: 45
-
+      hp: 380
+      defense: 14
+      luck: 24
   - key: equip_shenghuoling
     name: 圣火令
     description: 明教的至高圣物，据传可召唤圣火降世。
@@ -7498,12 +7401,11 @@ items:
     storage_space: 150
     image: equip_shenghuoling.png
     effect_payload:
-      hp: 260
-      intellect: 28
-      luck: 16
-      troop_capacity: 58
+      hp: 250
+      defense: 6
+      intellect: 30
+      troop_capacity: 48
       required_level: 50
-
   # ---------- 饰品 - 橙色品质 ----------
   - key: equip_heshibi
     name: 和氏璧
@@ -7515,12 +7417,12 @@ items:
     storage_space: 200
     image: equip_heshibi.png
     effect_payload:
-      hp: 460
-      defense: 28
-      intellect: 30
-      luck: 28
       required_level: 65
-
+      hp: 370
+      defense: 22
+      intellect: 24
+      agility: 9
+      luck: 26
   - key: equip_chuanguoyuxi
     name: 传国玉玺
     description: 仿秦始皇传国玉玺所铸，象征至高权威。
@@ -7531,12 +7433,12 @@ items:
     storage_space: 200
     image: equip_chuanguoyuxi.png
     effect_payload:
-      hp: 360
-      defense: 12
-      force: 22
-      intellect: 22
+      hp: 290
+      defense: 10
+      force: 17
+      intellect: 17
       luck: 20
-      troop_capacity: 92
+      troop_capacity: 77
       required_level: 80
 
   - key: equip_qiankunzhu
@@ -7549,10 +7451,10 @@ items:
     storage_space: 200
     image: equip_qiankunzhu.png
     effect_payload:
-      hp: 360
-      defense: 24
-      force: 34
-      agility: 10
+      hp: 290
+      defense: 19
+      force: 26
+      agility: 8
       luck: 18
       required_level: 70
 
@@ -7566,10 +7468,10 @@ items:
     storage_space: 200
     image: equip_businiaoyu.png
     effect_payload:
-      hp: 560
-      defense: 14
-      force: 50
-      agility: 14
+      hp: 450
+      defense: 11
+      force: 38
+      agility: 11
       required_level: 65
 
   - key: equip_jianghuling
@@ -7582,11 +7484,11 @@ items:
     storage_space: 200
     image: equip_jianghuling.png
     effect_payload:
-      hp: 340
-      force: 20
-      intellect: 20
-      agility: 18
-      troop_capacity: 68
+      hp: 270
+      force: 15
+      intellect: 15
+      agility: 15
+      troop_capacity: 57
       required_level: 75
 
   - key: equip_shangshanfaeling
@@ -7599,14 +7501,12 @@ items:
     storage_space: 200
     image: equip_shangshanfaeling.png
     effect_payload:
-      hp: 260
-      defense: 16
-      force: 34
+      hp: 270
+      defense: 18
+      force: 35
       agility: 10
-      luck: 18
-      troop_capacity: 32
+      troop_capacity: 27
       required_level: 70
-
   # ══════════════════════════════════════════════════════════════════════════════
   #                         装备类 - 器械
   # ══════════════════════════════════════════════════════════════════════════════
@@ -7616,11 +7516,11 @@ items:
     effect_type: equip_device
     rarity: purple
     effect_payload:
-      hp: 450
-      defense: 15
-      force: 18
-      intellect: 24
-      luck: 10
+      hp: 390
+      defense: 10
+      force: 16
+      intellect: 16
+      luck: 20
       troop_stat_bonus:
         dao:
           attack_pct: 0.0025
@@ -7666,11 +7566,10 @@ items:
     storage_space: 75
     image: equip_taomujian.png
     effect_payload:
-      defense: 10
-      intellect: 15
-      luck: 5
+      hp: 50
+      defense: 9
+      intellect: 14
       required_level: 15
-
   - key: equip_tongjing
     name: 铜镜
     description: 常见的铜镜器物，可用以照面亦可镇邪。
@@ -7681,9 +7580,9 @@ items:
     storage_space: 75
     image: equip_tongjing.png
     effect_payload:
-      hp: 250
-      defense: 14
-      intellect: 5
+      hp: 190
+      defense: 11
+      intellect: 4
       required_level: 15
 
   - key: equip_luopan
@@ -7696,8 +7595,8 @@ items:
     storage_space: 75
     image: equip_luopan.png
     effect_payload:
-      intellect: 20
-      agility: 5
+      intellect: 15
+      agility: 4
       luck: 5
       required_level: 10
 
@@ -7711,9 +7610,9 @@ items:
     storage_space: 75
     image: equip_zhujian.png
     effect_payload:
-      hp: 100
-      intellect: 24
-      troop_capacity: 12
+      hp: 80
+      intellect: 18
+      troop_capacity: 10
       required_level: 15
 
   - key: equip_moyuyan
@@ -7726,9 +7625,9 @@ items:
     storage_space: 75
     image: equip_moyuyan.png
     effect_payload:
-      hp: 220
-      defense: 8
-      intellect: 24
+      hp: 170
+      defense: 6
+      intellect: 18
       required_level: 15
 
   - key: equip_qingtongsuanchou
@@ -7741,7 +7640,7 @@ items:
     storage_space: 75
     image: equip_qingtongsuanchou.png
     effect_payload:
-      intellect: 20
+      intellect: 15
       luck: 15
       required_level: 10
 
@@ -7755,9 +7654,9 @@ items:
     storage_space: 75
     image: equip_xiaoxingjiguanshu.png
     effect_payload:
-      hp: 400
-      force: 12
-      agility: 12
+      hp: 340
+      force: 10
+      agility: 10
       troop_stat_bonus:
         dao:
           hp_pct: 0.005
@@ -7783,10 +7682,10 @@ items:
     storage_space: 75
     image: equip_tongchanjiguan.png
     effect_payload:
-      hp: 200
-      agility: 12
-      force: 12
-      intellect: 5
+      hp: 170
+      agility: 10
+      force: 10
+      intellect: 4
       troop_stat_bonus:
         dao:
           attack_pct: 0.005
@@ -7813,8 +7712,8 @@ items:
     storage_space: 100
     image: equip_zhaoyaojing.png
     effect_payload:
-      hp: 300
-      force: 22
+      hp: 240
+      force: 16
       luck: 15
       required_level: 35
 
@@ -7828,9 +7727,9 @@ items:
     storage_space: 100
     image: equip_qiankunquan.png
     effect_payload:
-      defense: 10
-      force: 22
-      agility: 12
+      defense: 8
+      force: 16
+      agility: 10
       required_level: 40
 
   - key: equip_tianjiluopan
@@ -7843,8 +7742,8 @@ items:
     storage_space: 100
     image: equip_tianjiluopan.png
     effect_payload:
-      intellect: 25
-      agility: 5
+      intellect: 19
+      agility: 4
       luck: 18
       required_level: 40
 
@@ -7858,12 +7757,10 @@ items:
     storage_space: 100
     image: equip_lingwenyubi.png
     effect_payload:
-      hp: 220
-      defense: 8
-      intellect: 28
-      luck: 10
+      hp: 200
+      defense: 10
+      intellect: 26
       required_level: 30
-
   - key: equip_guanxingdeng
     name: 观星灯
     description: 点燃后可观星推演的法灯，灯火不灭，光晕如星。
@@ -7874,11 +7771,10 @@ items:
     storage_space: 100
     image: equip_guanxingdeng.png
     effect_payload:
-      hp: 120
-      intellect: 14
+      hp: 300
+      intellect: 13
       luck: 18
       required_level: 35
-
   - key: equip_jixiemao
     name: 机械猫
     description: 相传为鲁班暮年所制，以精铜为骨，绢丝为毛，栩栩如生，能自行走动觅食。
@@ -7889,10 +7785,10 @@ items:
     storage_space: 100
     image: equip_jixiemao.png
     effect_payload:
-      hp: 400
-      intellect: 10
-      agility: 10
-      force: 18
+      hp: 340
+      intellect: 9
+      agility: 9
+      force: 15
       troop_stat_bonus:
         gong:
           hp_pct: 0.01
@@ -7908,9 +7804,9 @@ items:
     storage_space: 100
     image: equip_jiguanchuniao.png
     effect_payload:
-      hp: 400
-      force: 15
-      agility: 16
+      hp: 340
+      force: 13
+      agility: 14
       troop_stat_bonus:
         gong:
           attack_pct: 0.01
@@ -7926,15 +7822,14 @@ items:
     storage_space: 100
     image: equip_kuileimuren.png
     effect_payload:
-      hp: 150
-      defense: 5
-      force: 18
-      intellect: 18
+      hp: 280
+      defense: 10
+      force: 17
+      intellect: 17
       troop_stat_bonus:
         qiang:
           hp_pct: 0.01
       required_level: 40
-
   - key: equip_qingji
     name: 庆忌
     description: 庆忌者，其状若人，其长四寸，衣黄衣，冠黄冠，戴黄盖，乘小马，好急驰。
@@ -7945,13 +7840,12 @@ items:
     storage_space: 100
     image: equip_qingji.png
     effect_payload:
-      agility: 16
-      luck: 8
+      agility: 14
+      luck: 12
       troop_stat_bonus:
         jian:
           attack_pct: 0.01
       required_level: 25
-
   # ---------- 器械 - 紫色品质 ----------
   - key: equip_baguajing
     name: 八卦镜
@@ -7963,10 +7857,10 @@ items:
     storage_space: 150
     image: equip_baguajing.png
     effect_payload:
-      hp: 360
-      defense: 16
-      force: 16
-      intellect: 24
+      hp: 290
+      defense: 13
+      force: 12
+      intellect: 18
       luck: 14
       required_level: 50
 
@@ -7980,10 +7874,10 @@ items:
     storage_space: 150
     image: equip_hunyuansan.png
     effect_payload:
-      hp: 420
-      defense: 24
-      force: 36
-      agility: 4
+      hp: 330
+      defense: 19
+      force: 27
+      agility: 3
       required_level: 60
 
   - key: equip_zijinhulu
@@ -7996,12 +7890,11 @@ items:
     storage_space: 150
     image: equip_zijinhulu.png
     effect_payload:
-      hp: 280
-      defense: 22
-      intellect: 42
-      agility: 6
       required_level: 55
-
+      hp: 250
+      intellect: 32
+      defense: 17
+      agility: 7
   - key: equip_tianyinguqin
     name: 天音古琴
     description: 伏羲以梧桐木斫制的古琴，琴弦为凤凰尾羽所化。
@@ -8012,12 +7905,10 @@ items:
     storage_space: 150
     image: equip_tianyinguqin.png
     effect_payload:
-      hp: 220
-      intellect: 32
-      agility: 10
-      luck: 10
       required_level: 45
-
+      hp: 220
+      intellect: 35
+      agility: 14
   - key: equip_xuanmingdeng
     name: 玄冥灯
     description: 传说是冥府判官的引魂灯，灯火永不熄灭。
@@ -8028,12 +7919,11 @@ items:
     storage_space: 150
     image: equip_xuanmingdeng.png
     effect_payload:
-      hp: 200
-      intellect: 50
-      agility: 6
-      luck: 12
       required_level: 55
-
+      hp: 240
+      intellect: 39
+      defense: 10
+      agility: 9
   - key: equip_jiguanxiong
     name: 机关熊
     description: 蜀中工匠依照山中黑熊制作，内藏齿轮发条，力大无穷。
@@ -8044,14 +7934,14 @@ items:
     storage_space: 150
     image: equip_jiguanxiong.png
     effect_payload:
-      hp: 450
-      defense: 15
-      force: 24
       troop_stat_bonus:
         quan:
           attack_pct: 0.01
       required_level: 50
-
+      hp: 390
+      force: 26
+      defense: 13
+      agility: 7
   - key: equip_muniuliuma
     name: 木牛流马
     description: 诸葛武侯北伐时所创，不食草料而能行走，曾运粮于蜀道险峻之处。
@@ -8062,10 +7952,6 @@ items:
     storage_space: 150
     image: equip_muniuliuma.png
     effect_payload:
-      hp: 300
-      intellect: 24
-      agility: 12
-      luck: 10
       troop_stat_bonus:
         dao:
           hp_pct: 0.005
@@ -8080,7 +7966,11 @@ items:
         scout:
           hp_pct: 0.005
       required_level: 45
-
+      hp: 260
+      intellect: 21
+      defense: 5
+      agility: 11
+      luck: 16
   - key: equip_kuileiren
     name: 傀儡人
     description: 机关傀儡人，内藏机括与符纹，可攻可守，行止如生。
@@ -8091,17 +7981,16 @@ items:
     storage_space: 150
     image: equip_kuileiren.png
     effect_payload:
-      hp: 179
-      defense: 10
-      intellect: 24
-      agility: 12
       troop_stat_bonus:
         jian:
           attack_pct: 0.005
           defense_pct: 0.005
           hp_pct: 0.005
       required_level: 45
-
+      hp: 260
+      intellect: 24
+      defense: 10
+      agility: 11
   - key: equip_xuanwujigui
     name: 玄武机龟
     description: 以玄武为形的机关造物，龟壳刻有北方星宿图，据说可镇一方水土。
@@ -8112,16 +8001,16 @@ items:
     storage_space: 150
     image: equip_xuanwujigui.png
     effect_payload:
-      hp: 450
-      defense: 18
-      luck: 10
       troop_stat_bonus:
         qiang:
           attack_pct: 0.005
           defense_pct: 0.005
           hp_pct: 0.005
       required_level: 60
-
+      hp: 390
+      force: 12
+      defense: 16
+      agility: 9
   # ---------- 器械 - 橙色品质 ----------
   - key: equip_fengshenbang
     name: 封神榜
@@ -8133,13 +8022,12 @@ items:
     storage_space: 200
     image: equip_fengshenbang.png
     effect_payload:
-      hp: 360
-      defense: 10
-      intellect: 56
-      agility: 10
-      troop_capacity: 50
       required_level: 70
-
+      hp: 300
+      defense: 8
+      intellect: 44
+      agility: 11
+      troop_capacity: 39
   - key: equip_shanheshejitu
     name: 山河社稷图
     description: 女娲娘娘的至宝，图中自成一界，山川河流一应俱全。
@@ -8150,13 +8038,12 @@ items:
     storage_space: 200
     image: equip_shanheshejitu.png
     effect_payload:
-      hp: 350
-      intellect: 34
-      agility: 14
-      luck: 16
-      troop_capacity: 56
+      hp: 300
+      defense: 11
+      intellect: 27
+      agility: 11
+      troop_capacity: 50
       required_level: 75
-
   - key: equip_zhoutianxingpan
     name: 周天星盘
     description: 周天星象凝聚的星盘，可推演命数与气运走向。
@@ -8167,9 +8054,9 @@ items:
     storage_space: 200
     image: equip_zhoutianxingpan.png
     effect_payload:
-      hp: 200
-      defense: 26
-      agility: 14
+      hp: 160
+      defense: 21
+      agility: 11
       luck: 32
       required_level: 75
 
@@ -8183,12 +8070,12 @@ items:
     storage_space: 200
     image: equip_taiqingyuce.png
     effect_payload:
-      hp: 240
-      intellect: 54
-      agility: 14
-      luck: 18
       required_level: 65
-
+      hp: 270
+      defense: 11
+      intellect: 40
+      agility: 12
+      luck: 18
   - key: equip_feiyuan
     name: 飞鸢
     description: 墨子削竹木为鸢，三年而成，飞三日不下，是机关术的开山之作。
@@ -8199,10 +8086,6 @@ items:
     storage_space: 200
     image: equip_feiyuan.png
     effect_payload:
-      hp: 450
-      intellect: 26
-      agility: 12
-      luck: 12
       troop_stat_bonus:
         dao:
           attack_pct: 0.005
@@ -8217,7 +8100,11 @@ items:
         scout:
           attack_pct: 0.005
       required_level: 65
-
+      hp: 400
+      defense: 10
+      intellect: 28
+      agility: 12
+      luck: 22
   - key: equip_chixiaojifeng
     name: 赤霄机凤
     description: 仿南方朱雀所制的机关神兽，以赤铜为羽，展翅时灿若朝霞。
@@ -8228,15 +8115,14 @@ items:
     storage_space: 200
     image: equip_chixiaojifeng.png
     effect_payload:
-      hp: 300
-      force: 26
-      agility: 12
-      luck: 12
       troop_stat_bonus:
         gong:
           attack_pct: 0.015
       required_level: 75
-
+      hp: 400
+      defense: 10
+      force: 36
+      agility: 11
   - key: equip_mojiajiguanren
     name: 墨家机关人
     description: 墨家巨子亲手打造的绝世之作，内藏百道机关，可攻可守，几近通灵。
@@ -8247,12 +8133,12 @@ items:
     storage_space: 200
     image: equip_mojiajiguanren.png
     effect_payload:
-      hp: 450
-      defense: 12
-      force: 25
-      intellect: 25
-      agility: 12
-      luck: 12
+      hp: 400
+      defense: 10
+      force: 22
+      intellect: 22
+      agility: 10
+      luck: 18
       troop_stat_bonus:
         dao:
           attack_pct: 0.005
@@ -8279,7 +8165,6 @@ items:
           defense_pct: 0.005
           hp_pct: 0.005
       required_level: 80
-
   # ---------- 竞技场兑换器械 ----------
   - key: equip_qingtongzhijiaodoushi
     name: 青铜之角斗士
@@ -8291,10 +8176,10 @@ items:
     storage_space: 75
     image: equip_qingtongzhijiaodoushi.png
     effect_payload:
-      hp: 300
-      defense: 8
-      force: 12
-      agility: 8
+      hp: 250
+      defense: 7
+      force: 10
+      agility: 7
       troop_stat_bonus:
         quan:
           attack_pct: 0.005
@@ -8310,10 +8195,11 @@ items:
     storage_space: 100
     image: equip_baiyinzhijiaodoushi.png
     effect_payload:
-      hp: 400
-      defense: 10
-      force: 18
-      agility: 12
+      hp: 310
+      defense: 7
+      force: 12
+      agility: 7
+      luck: 8
       troop_stat_bonus:
         quan:
           attack_pct: 0.01
@@ -8329,10 +8215,11 @@ items:
     storage_space: 150
     image: equip_huangjinzhijiaodoushi.png
     effect_payload:
-      hp: 450
-      defense: 15
-      force: 24
-      agility: 12
+      hp: 330
+      defense: 10
+      force: 18
+      agility: 7
+      luck: 10
       troop_stat_bonus:
         quan:
           attack_pct: 0.01
@@ -8352,10 +8239,10 @@ items:
     storage_space: 75
     image: equip_zaohongma.png
     effect_payload:
-      hp: 40
-      defense: 4
-      force: 4
-      agility: 9
+      hp: 30
+      defense: 3
+      force: 3
+      agility: 8
       required_level: 1
 
   - key: equip_huangbiaoma
@@ -8368,9 +8255,9 @@ items:
     storage_space: 75
     image: equip_huangbiaoma.png
     effect_payload:
-      hp: 160
-      defense: 8
-      agility: 12
+      hp: 130
+      defense: 7
+      agility: 10
       required_level: 10
 
   - key: equip_dawanma
@@ -8383,9 +8270,9 @@ items:
     storage_space: 100
     image: equip_dawanma.png
     effect_payload:
-      hp: 260
-      defense: 12
-      agility: 20
+      hp: 220
+      defense: 10
+      agility: 18
       required_level: 10
 
   # ---------- 坐骑 - 扩展 ----------
@@ -8400,10 +8287,10 @@ items:
     storage_space: 75
     image: equip_qingcongma.png
     effect_payload:
-      hp: 140
-      defense: 4
-      intellect: 6
-      agility: 12
+      hp: 120
+      defense: 3
+      intellect: 5
+      agility: 10
       required_level: 10
 
   - key: equip_xiaomaolv
@@ -8416,12 +8303,11 @@ items:
     storage_space: 75
     image: equip_xiaomaolv.png
     effect_payload:
-      hp: 80
-      defense: 5
-      agility: 10
-      luck: 5
+      hp: 70
+      defense: 4
+      agility: 9
+      luck: 6
       required_level: 5
-
   # ---------- 坐骑 - 绿色品质（成长期）----------
   - key: equip_xiliangma
     name: 西凉马
@@ -8433,10 +8319,10 @@ items:
     storage_space: 100
     image: equip_xiliangma.png
     effect_payload:
-      hp: 180
-      defense: 5
-      force: 8
-      agility: 25
+      hp: 150
+      defense: 4
+      force: 6
+      agility: 22
       required_level: 20
 
   - key: equip_mengguma
@@ -8449,11 +8335,11 @@ items:
     storage_space: 100
     image: equip_mengguma.png
     effect_payload:
-      hp: 240
-      defense: 12
-      force: 6
-      agility: 14
-      troop_capacity: 8
+      hp: 200
+      defense: 10
+      force: 5
+      agility: 12
+      troop_capacity: 7
       required_level: 15
 
   - key: equip_taxuema
@@ -8466,11 +8352,10 @@ items:
     storage_space: 100
     image: equip_taxuema.png
     effect_payload:
-      defense: 5
-      agility: 26
-      luck: 8
+      defense: 4
+      agility: 20
+      luck: 12
       required_level: 10
-
   - key: equip_qingzongma
     name: 青鬃马
     description: 鬃毛青亮如丝的骏马，是官府驿站的上等马匹。
@@ -8481,10 +8366,10 @@ items:
     storage_space: 100
     image: equip_qingzongma.png
     effect_payload:
-      hp: 160
-      defense: 6
-      agility: 24
-      troop_capacity: 10
+      hp: 140
+      defense: 5
+      agility: 21
+      troop_capacity: 9
       required_level: 20
 
   - key: equip_chibiao
@@ -8497,10 +8382,10 @@ items:
     storage_space: 100
     image: equip_chibiao.png
     effect_payload:
-      hp: 200
-      defense: 10
-      force: 10
-      agility: 16
+      hp: 170
+      defense: 8
+      force: 8
+      agility: 14
       required_level: 10
 
   # ---------- 坐骑 - 蓝色品质（发展期）----------
@@ -8514,11 +8399,11 @@ items:
     storage_space: 125
     image: equip_feiyunzui.png
     effect_payload:
-      hp: 220
-      defense: 8
-      agility: 26
       required_level: 25
-
+      hp: 200
+      defense: 10
+      intellect: 11
+      agility: 18
   - key: equip_zhaoyeyushizi
     name: 照夜玉狮子
     description: 通体雪白如狮子般威武的骏马，据传是赵云的坐骑遗种。
@@ -8529,11 +8414,11 @@ items:
     storage_space: 125
     image: equip_zhaoyeyushizi.png
     effect_payload:
-      hp: 240
-      defense: 12
-      force: 12
-      agility: 26
-      troop_capacity: 12
+      hp: 210
+      defense: 10
+      force: 9
+      agility: 23
+      troop_capacity: 11
       required_level: 40
 
   - key: equip_juanmaochitu
@@ -8546,10 +8431,10 @@ items:
     storage_space: 125
     image: equip_juanmaochitu.png
     effect_payload:
-      hp: 220
-      defense: 8
-      force: 20
-      agility: 22
+      hp: 190
+      defense: 7
+      force: 16
+      agility: 20
       required_level: 30
 
   - key: equip_qianliju
@@ -8562,10 +8447,10 @@ items:
     storage_space: 125
     image: equip_qianliju.png
     effect_payload:
-      hp: 260
-      defense: 14
-      agility: 26
-      troop_capacity: 10
+      hp: 220
+      defense: 12
+      agility: 23
+      troop_capacity: 9
       required_level: 25
 
   - key: equip_zhuidian
@@ -8578,12 +8463,11 @@ items:
     storage_space: 125
     image: equip_zhuidian_centered.png
     effect_payload:
-      hp: 220
-      defense: 6
+      hp: 210
+      defense: 5
+      force: 8
       agility: 24
-      luck: 8
       required_level: 40
-
   - key: equip_bailongju
     name: 白龙驹
     description: 通体雪白的神骏，据传是白龙马的后代。
@@ -8594,12 +8478,11 @@ items:
     storage_space: 125
     image: equip_bailongju_centered.png
     effect_payload:
-      hp: 220
-      defense: 16
-      agility: 19
-      luck: 12
+      hp: 190
+      defense: 14
+      agility: 16
+      luck: 18
       required_level: 35
-
   - key: equip_shandianqiulongju
     name: 闪电虬龙驹
     description: 身形矫健如电、鬃毛似龙的战驹，嘶鸣时仿佛有惊雷相随。侧重敏捷与武力，适合追求先手和进攻的门客。
@@ -8611,12 +8494,10 @@ items:
     image: equip_zhuidian_centered.png
     effect_payload:
       hp: 300
-      defense: 12
-      force: 28
-      agility: 38
-      luck: 6
+      defense: 11
+      force: 26
+      agility: 37
       required_level: 80
-
   - key: equip_jinjingbailongju
     name: 金睛白龙驹
     description: 通体银白、双目金黄的珍稀龙驹，传闻能踏云越岭、日行千里。侧重防御、运势与带兵，适合兼顾生存和统率的门客。
@@ -8627,13 +8508,12 @@ items:
     storage_space: 250
     image: equip_bailongju_centered.png
     effect_payload:
-      hp: 320
-      defense: 24
-      agility: 22
-      luck: 14
-      troop_capacity: 40
+      hp: 250
+      defense: 19
+      agility: 18
+      luck: 24
+      troop_capacity: 37
       required_level: 80
-
   # ---------- 坐骑 - 紫色品质（成熟期）----------
   - key: equip_wuzhuima
     name: 乌骓马
@@ -8645,10 +8525,10 @@ items:
     storage_space: 175
     image: equip_wuzhuima.png
     effect_payload:
-      hp: 340
-      defense: 18
-      force: 38
-      agility: 16
+      hp: 300
+      defense: 16
+      force: 30
+      agility: 15
       required_level: 45
 
   - key: equip_jueying
@@ -8661,13 +8541,11 @@ items:
     storage_space: 175
     image: equip_jueying.png
     effect_payload:
-      hp: 260
-      defense: 12
-      force: 8
+      hp: 300
+      defense: 14
+      force: 11
       agility: 26
-      luck: 12
       required_level: 45
-
   - key: equip_zhaohuangfeidian
     name: 爪黄飞电
     description: 蹄如金爪的神骏，据传是曹操赐予曹洪的坐骑遗种。
@@ -8680,11 +8558,9 @@ items:
     effect_payload:
       hp: 260
       defense: 12
-      force: 18
-      agility: 27
-      luck: 6
+      force: 19
+      agility: 26
       required_level: 50
-
   - key: equip_dilu
     name: 的卢
     description: 刘备的救命神驹后代，额上有白斑如流星。
@@ -8695,12 +8571,11 @@ items:
     storage_space: 175
     image: equip_dilu.png
     effect_payload:
-      hp: 400
-      defense: 30
-      agility: 16
-      luck: 14
+      hp: 310
+      defense: 24
+      agility: 12
+      luck: 22
       required_level: 60
-
   - key: equip_qingshuanglu
     name: 青霜鹿
     description: 通体如霜的灵鹿，据传来自仙山之中，性情温驯。
@@ -8711,13 +8586,12 @@ items:
     storage_space: 175
     image: equip_qingshuanglu.png
     effect_payload:
-      hp: 240
-      defense: 10
-      intellect: 24
-      agility: 20
-      luck: 14
       required_level: 55
-
+      hp: 260
+      intellect: 21
+      defense: 12
+      agility: 21
+      luck: 22
   - key: equip_xuanjiazhanju
     name: 玄甲战驹
     description: 披有玄铁甲胄的战马，是玄甲军的专属坐骑。
@@ -8728,11 +8602,11 @@ items:
     storage_space: 175
     image: equip_xuanjiazhanju.png
     effect_payload:
-      hp: 300
-      defense: 22
-      force: 18
-      agility: 18
-      troop_capacity: 28
+      hp: 260
+      defense: 19
+      force: 14
+      agility: 16
+      troop_capacity: 26
       required_level: 60
 
   # ---------- 坐骑 - 橙色品质（巅峰期）----------
@@ -8746,28 +8620,30 @@ items:
     storage_space: 250
     image: equip_chituma.png
     effect_payload:
-      hp: 340
-      defense: 18
-      force: 38
-      agility: 24
-      troop_capacity: 36
+      hp: 300
+      defense: 16
+      force: 30
+      agility: 22
+      troop_capacity: 33
       set_key: lvbu_set
       set_description: 吕布套装
       set_bonus:
         pieces: 4
         bonus: {}
         combat_effects:
-          - type: set_counter
-            chance: 0.4
-            damage_multiplier: 6.5
-            scale_stat: force
-            use_defense: true
-            melee_only: true
-            max_per_action: 1
-            log_name: 无双反击
-        effect_description: 近战受击有40%概率以6.5倍武力反击
+        - type: set_counter
+          chance: 0.4
+          damage_multiplier: 6.5
+          scale_stat: force
+          use_defense: true
+          melee_only: true
+          max_per_action: 1
+          log_name: 无双反击
+          status_effect: weakened
+          status_probability: 0.3
+          status_duration: 1
+        effect_description: 近战受击有40%概率以6.5倍武力反击，反击时有30%概率造成虚弱（1回合）
       required_level: 80
-
   - key: equip_hanxuebaoma
     name: 汗血宝马
     description: 大宛国进贡的神骏，奔跑时汗出如血，故而得名。
@@ -8778,12 +8654,11 @@ items:
     storage_space: 250
     image: equip_hanxuebaoma.png
     effect_payload:
-      hp: 420
-      defense: 18
-      agility: 30
-      troop_capacity: 18
       required_level: 70
-
+      hp: 390
+      defense: 18
+      agility: 31
+      troop_capacity: 18
   - key: equip_qilin
     name: 麒麟
     description: 传说中的瑞兽，龙头马身，见之者必有祥瑞降临。
@@ -8794,14 +8669,12 @@ items:
     storage_space: 250
     image: equip_qilin.png
     effect_payload:
-      hp: 420
-      defense: 28
-      intellect: 24
-      agility: 18
-      luck: 22
-      troop_capacity: 15
       required_level: 65
-
+      hp: 370
+      defense: 25
+      intellect: 22
+      agility: 22
+      luck: 28
   - key: equip_qingluan
     name: 青鸾
     description: 传说中的神鸟，与凤凰齐名，通体青色，翱翔九天。
@@ -8812,12 +8685,11 @@ items:
     storage_space: 250
     image: equip_qingluan.png
     effect_payload:
-      hp: 320
-      defense: 12
-      intellect: 38
-      agility: 30
       required_level: 75
-
+      hp: 330
+      intellect: 34
+      defense: 16
+      agility: 31
   - key: equip_shendiao
     name: 神雕
     description: 传说中通人性的巨雕，曾栖于终南山古墓之旁。
@@ -8828,12 +8700,11 @@ items:
     storage_space: 250
     image: equip_shendiao.png
     effect_payload:
-      hp: 300
-      defense: 10
-      force: 20
-      agility: 28
-      luck: 16
       required_level: 80
+      hp: 350
+      force: 32
+      defense: 19
+      agility: 24
   # ---------- 个人任务专属宝箱：银两之外的奖励统一在仓库开启 ----------
   - key: mission_chest_mid_autumn_moon_palace_trial
     name: 广寒宫试炼宝箱

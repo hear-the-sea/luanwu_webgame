@@ -222,7 +222,7 @@ def test_enemy_migration_creates_independent_profiles_and_real_avatar_files(sett
 def test_enemy_yaml_reimport_preserves_independent_profiles():
     from guests.management.commands.load_guest_templates import Command
 
-    boss_hp_rebalance = import_module("gameplay.migrations.0280_boss_hp_rebalance")
+    boss_hp_rebalance = import_module("gameplay.migrations.0283_boss_hp_callback")
     command = Command()
     payload = yaml.safe_load((DATA / "guests/cultivation.yaml").read_text())
     for rarity, rows in payload["heroes"].items():

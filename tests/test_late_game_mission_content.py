@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
 import yaml
 
 from tests.mission_reward_content_helpers import assert_fixed_reward, assert_random_group, mission_reward_payload
@@ -180,5 +181,61 @@ def test_single_bosses_use_task_only_orange_hp_profiles():
         "defense": 388,
         "agility": 348,
         "luck": 158,
-        "base_hp": 7600,
+        "base_hp": 160000,
     }
+
+
+@pytest.mark.django_db
+def test_0289_high_difficulty_mission_rebalance_syncs_and_reverts_idempotently():
+    from importlib import import_module
+    from types import SimpleNamespace
+
+    from django.apps import apps
+    from django.db import connection
+
+    from gameplay.models import MissionTemplate
+    from guests.models import GuestTemplate
+    from guilds.models import GuildMissionTemplate
+
+    migration_289 = import_module("gameplay.migrations.0289_high_difficulty_mission_rebalance")
+
+    boss, _ = GuestTemplate.objects.update_or_create(
+        key="task_hulao_lvbu",
+        defaults={"name": "吕布", "base_hp": 7600, "recruitable": False},
+    )
+    mission, _ = MissionTemplate.objects.update_or_create(
+        key="baimenlou_mingyun_jueze",
+        defaults={
+            "name": "白门楼",
+            "enemy_troops": {"dao_sheng": 1800},
+            "enemy_technology": {"level": 10, "guest_level": 100, "guest_bonus": 0.8},
+        },
+    )
+    guild_mission, _ = GuildMissionTemplate.objects.update_or_create(
+        key="guild_blackwind_assault",
+        defaults={
+            "name": "黑风关总攻",
+            "enemy_troops": {"qiang_wang": 1700},
+            "enemy_technology": {"level": 12, "guest_level": 108, "guest_bonus": 0.96},
+        },
+    )
+
+    for _ in range(2):
+        migration_289.apply_high_difficulty_mission_rebalance(apps, SimpleNamespace(connection=connection))
+
+    boss.refresh_from_db()
+    mission.refresh_from_db()
+    guild_mission.refresh_from_db()
+    assert boss.base_hp == 160000
+    assert mission.enemy_technology == {"level": 10, "guest_level": 100, "guest_bonus": 0.75}
+    assert mission.enemy_troops == migration_289.MISSION_UPDATES["baimenlou_mingyun_jueze"]["enemy_troops"]
+    assert guild_mission.enemy_technology == {"level": 10, "guest_level": 96, "guest_bonus": 0.50}
+    assert guild_mission.enemy_troops == migration_289.GUILD_MISSION_UPDATES["guild_blackwind_assault"]["enemy_troops"]
+
+    migration_289.revert_high_difficulty_mission_rebalance(apps, SimpleNamespace(connection=connection))
+    boss.refresh_from_db()
+    mission.refresh_from_db()
+    guild_mission.refresh_from_db()
+    assert boss.base_hp == 7600
+    assert mission.enemy_technology == {"level": 10, "guest_level": 100, "guest_bonus": 0.8}
+    assert guild_mission.enemy_technology == {"level": 12, "guest_level": 108, "guest_bonus": 0.96}

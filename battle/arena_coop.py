@@ -30,7 +30,7 @@ ARENA_COOP_ENEMY_FINAL_STATS: dict[str, dict[str, int]] = {
         "defense_stat": 670,
         "agility": 300,
         "luck": 160,
-        "final_hp": 176000,
+        "final_hp": 178200,
     },
     ARENA_COOP_YANG_XIAO_TEMPLATE_KEY: {
         "level": 85,
@@ -39,7 +39,7 @@ ARENA_COOP_ENEMY_FINAL_STATS: dict[str, dict[str, int]] = {
         "defense_stat": 536,
         "agility": 240,
         "luck": 115,
-        "final_hp": 132000,
+        "final_hp": 148500,
     },
     ARENA_COOP_WEI_YIXIAO_TEMPLATE_KEY: {
         "level": 85,
@@ -48,7 +48,7 @@ ARENA_COOP_ENEMY_FINAL_STATS: dict[str, dict[str, int]] = {
         "defense_stat": 484,
         "agility": 310,
         "luck": 130,
-        "final_hp": 132000,
+        "final_hp": 148500,
     },
     ARENA_COOP_FIVE_FLAGS_FRONT_TEMPLATE_KEY: {
         "level": 85,
@@ -57,7 +57,7 @@ ARENA_COOP_ENEMY_FINAL_STATS: dict[str, dict[str, int]] = {
         "defense_stat": 440,
         "agility": 190,
         "luck": 100,
-        "final_hp": 96000,
+        "final_hp": 108000,
     },
     ARENA_COOP_FIVE_FLAGS_REAR_TEMPLATE_KEY: {
         "level": 85,
@@ -66,7 +66,7 @@ ARENA_COOP_ENEMY_FINAL_STATS: dict[str, dict[str, int]] = {
         "defense_stat": 440,
         "agility": 200,
         "luck": 100,
-        "final_hp": 96000,
+        "final_hp": 108000,
     },
 }
 

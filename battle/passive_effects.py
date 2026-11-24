@@ -350,6 +350,9 @@ def apply_effect(effect: dict[str, Any], context: dict[str, Any]) -> None:
                 "melee_only": bool(effect.get("melee_only", False)),
                 "max_per_action": (int(effect["max_per_action"]) if effect.get("max_per_action") is not None else None),
                 "name": str(effect.get("log_name") or ""),
+                "status_effect": str(effect.get("status_effect") or "").strip(),
+                "status_probability": float(effect.get("status_probability") or 0),
+                "status_duration": int(effect.get("status_duration") or 0),
             }
             register_modifier_source(
                 target_unit, scope=str(modifier_scope), container_key="counter_sources", source_key=scoped_source_key

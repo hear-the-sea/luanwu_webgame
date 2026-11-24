@@ -25,6 +25,9 @@ progression_token_rules = import_module("gameplay.migrations.0273_direct_mission
 calibration_275 = import_module("gameplay.migrations.0275_equipment_balance_calibration")
 luck_278 = import_module("gameplay.migrations.0278_equipment_luck_progression")
 callback_279 = import_module("gameplay.migrations.0279_equipment_callback_rebalance")
+luck_rebalance_284 = import_module("gameplay.migrations.0284_equipment_luck_rebalance")
+tier_rebalance_287 = import_module("gameplay.migrations.0287_equipment_tier_and_standalone_rebalance")
+slot_rebalance_288 = import_module("gameplay.migrations.0288_equipment_slot_role_rebalance")
 DATA = Path(__file__).resolve().parents[1] / "data"
 
 
@@ -80,6 +83,16 @@ def test_reward_migration_freezes_current_equipment_and_recipe():
             }
         if key in callback_279.EQUIPMENT_PAYLOADS:
             final_defaults["effect_payload"] = dict(callback_279.EQUIPMENT_PAYLOADS[key])
+        if key in luck_rebalance_284.EQUIPMENT_PAYLOADS:
+            final_defaults["effect_payload"] = dict(luck_rebalance_284.EQUIPMENT_PAYLOADS[key])
+        if key in tier_rebalance_287.EQUIPMENT_STAT_UPDATES:
+            final_defaults["effect_payload"] = tier_rebalance_287.merge_stat_payload(
+                final_defaults["effect_payload"], tier_rebalance_287.EQUIPMENT_STAT_UPDATES[key]
+            )
+        if key in slot_rebalance_288.EQUIPMENT_STAT_UPDATES:
+            final_defaults["effect_payload"] = slot_rebalance_288.merge_stat_payload(
+                final_defaults["effect_payload"], slot_rebalance_288.EQUIPMENT_STAT_UPDATES[key]
+            )
         assert final_defaults == expected
     recipes = yaml.safe_load((DATA / "forge_blueprints.yaml").read_text())["recipes"]
     assert rules.ARMOR_RECIPE == next(row for row in recipes if row["blueprint_key"] == "blueprint_chiyoujia")

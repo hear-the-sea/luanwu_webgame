@@ -94,7 +94,7 @@ def test_huashan_lunjian_is_daily_advanced_guest_mission_with_guaranteed_chest()
     assert mission["guest_only"] is True
     assert mission["daily_limit"] == 1
     assert mission["base_travel_time"] == 2400
-    assert mission["enemy_technology"] == {"level": 10, "guest_level": 100, "guest_bonus": 0.68}
+    assert mission["enemy_technology"] == {"level": 10, "guest_level": 100, "guest_bonus": 0.92}
     assert [(row["key"], row["label"]) for row in mission["enemy_guests"]] == EXPECTED_GUESTS
     assert mission["drop_table"] == {"silver": 120000, "mission_chest_v3_huashan_lunjian_advanced": 1}
 
