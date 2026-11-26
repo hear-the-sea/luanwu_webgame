@@ -1,69 +1,186 @@
-/* 游戏攻略：按章节切换，用轻松的文字把玩法说清楚。 */
+/* 游戏攻略：扁平古风手札，清晰层次、无渐变阴影，按章节切换并支持速查。 */
 .guide-page {
-  max-width: 940px;
+  max-width: 1000px;
   margin: 0 auto;
-  padding: clamp(20px, 3vw, 36px);
-  border: 1px solid var(--border-light, #d4b78c);
-  border-top: 4px solid #96653a;
-  border-radius: 10px;
-  box-shadow: 0 8px 26px rgba(91, 57, 25, 0.08);
-  background: var(--bg-panel, #fff8e7);
-  color: var(--text-secondary, #6b4b2b);
-  font-size: 0.95rem;
-  line-height: 1.8;
+  padding: 16px 24px 12px;
+  border: 1px solid #dfd0b8;
+  border-radius: 4px;
+  background: #fffaf0;
+  color: var(--text-secondary, #5d4126);
+  font-family: "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+  font-size: 0.93rem;
+  line-height: 1.75;
   overflow-wrap: anywhere;
 }
 
 .guide-page [id] {
-  scroll-margin-top: 20px;
+  scroll-margin-top: 16px;
 }
 
+.guide-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* 顶部标题与速查栏 */
 .guide-header {
-  width: min(100%, 760px);
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px 20px;
+  width: min(100%, 860px);
   margin: 0 auto;
-  padding-bottom: 18px;
+  padding-bottom: 12px;
+}
+
+.guide-header-brand {
+  min-width: 0;
+  flex: 1 1 auto;
 }
 
 .guide-kicker {
-  display: block;
-  margin-bottom: 6px;
-  color: #987143;
-  font-size: 0.73rem;
-  letter-spacing: 0.18em;
-}
-
-.guide-header h1 {
-  margin: 0 0 8px;
-  color: var(--text-primary, #4b2e18);
-  font-size: 1.85rem;
-  line-height: 1.25;
+  display: inline-block;
+  margin-bottom: 2px;
+  color: #9b7346;
+  font-size: 0.74rem;
   letter-spacing: 0.12em;
 }
 
-.guide-header p {
-  margin: 0;
-  max-width: 60ch;
-  color: var(--text-muted, #8b7355);
-  font-size: 0.88rem;
-  line-height: 1.75;
+.guide-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  margin-bottom: 4px;
 }
 
+.guide-header h1 {
+  margin: 0;
+  color: var(--text-primary, #3f230e);
+  font-family: "STKaiti", "KaiTi", "Noto Serif SC", "Songti SC", "SimSun", serif;
+  font-size: 1.56rem;
+  line-height: 1.2;
+  letter-spacing: 0.08em;
+}
+
+.guide-edition-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 3px;
+  background: #f3e6d0;
+  color: #874422;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+}
+
+.guide-header-brand p {
+  margin: 0;
+  color: var(--text-muted, #856b4c);
+  font-size: 0.84rem;
+  line-height: 1.55;
+}
+
+/* 速查搜索框 */
+.guide-search {
+  flex: 0 0 280px;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.guide-search-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.guide-search-input {
+  width: 100%;
+  min-height: 36px;
+  padding: 6px 32px 6px 11px;
+  border: 1px solid #dccbb0;
+  border-radius: 4px;
+  background: #fffdf8;
+  color: var(--text-primary, #3f230e);
+  font-family: inherit;
+  font-size: 0.84rem;
+  line-height: 1.4;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.guide-search-input::placeholder {
+  color: #a68c6b;
+}
+
+.guide-search-input:focus {
+  outline: none;
+  border-color: #8f5c2e;
+  background: #ffffff;
+}
+
+.guide-search-clear {
+  position: absolute;
+  right: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: #efe3ce;
+  color: #6b4423;
+  font-size: 0.96rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.guide-search-clear[hidden] {
+  display: none;
+}
+
+.guide-search-clear:hover {
+  background: #e3d0b0;
+  color: #3f230e;
+}
+
+.guide-search-status {
+  margin: 4px 2px 0;
+  color: #8b5a2b;
+  font-size: 0.75rem;
+  line-height: 1.35;
+  text-align: right;
+}
+
+.guide-search-status[hidden] {
+  display: none;
+}
+
+/* 扁平下划线式章节导航 */
 .guide-index {
   display: grid;
-  width: min(100%, 760px);
+  width: min(100%, 860px);
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 6px;
+  gap: 4px;
   margin: 0 auto;
-  padding: 4px;
-  border: 1px solid #ddc6a5;
-  border-radius: 9px;
-  background: #f0e2c9;
+  padding: 0;
+  border-bottom: 1px solid #e2d3ba;
+  background: transparent;
 }
 
 .guide-page a {
   color: var(--text-primary, #6b4423);
   text-decoration: underline;
-  text-decoration-color: var(--border-primary, #b38b5d);
+  text-decoration-color: #c7ab82;
   text-underline-offset: 4px;
 }
 
@@ -76,72 +193,122 @@
   align-items: center;
   justify-content: center;
   gap: 4px;
-  min-height: 40px;
-  padding: 5px 8px;
-  border: 1px solid transparent;
-  border-radius: 5px;
-  color: #7b5835;
-  font-weight: 700;
-  font-size: 0.86rem;
-  line-height: 1.3;
+  min-width: 0;
+  min-height: 38px;
+  margin-bottom: -1px;
+  padding: 6px 8px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 4px 4px 0 0;
+  color: #7c5c3c;
+  font-weight: 600;
+  font-size: 0.87rem;
+  line-height: 1.25;
   text-decoration: none;
-  transition: background-color 0.15s ease, color 0.15s ease;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
 }
 
 .guide-index a:hover {
-  background: #fff6e4;
+  background: #f5ebd8;
+  color: #4b2b12;
 }
 
 .guide-index a.active {
-  border-color: #68401f;
-  background: #754b28;
-  color: #fff5dd;
-  box-shadow: 0 2px 5px rgba(80, 45, 19, 0.15);
+  border-bottom-color: #7d4a22;
+  background: #f4e8d3;
+  color: #3f230e;
+  font-weight: 700;
+}
+
+.guide-index a.is-muted:not(.active) {
+  opacity: 0.45;
 }
 
 .guide-tab-number {
-  font-size: 0.68rem;
-  font-weight: 400;
-  opacity: 0.7;
+  font-size: 0.7rem;
+  font-weight: 500;
+  opacity: 0.65;
 }
 
+.guide-tab-label {
+  white-space: nowrap;
+}
+
+.guide-tab-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 5px;
+  border-radius: 3px;
+  background: #c0432b;
+  color: #fffaf0;
+  font-size: 0.68rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.guide-tab-count[hidden] {
+  display: none;
+}
+
+.guide-index a.active .guide-tab-count {
+  background: #7d4a22;
+  color: #fffaf0;
+}
+
+/* 章节正文滚动区 */
 .guide-reader {
-  width: min(100%, 760px);
-  max-width: 760px;
+  width: min(100%, 860px);
+  max-width: 860px;
   flex: 1 1 auto;
   min-height: 0;
   max-height: none;
-  margin: 10px auto 0;
-  padding: 0 14px 0 4px;
+  margin: 0 auto;
+  padding: 0 12px 4px 2px;
   overflow-y: auto;
   overscroll-behavior-y: contain;
   scrollbar-gutter: stable;
   scrollbar-width: thin;
-  scrollbar-color: #b48a58 #f0e2c9;
-  border-bottom: 1px solid var(--border-light, #d4b78c);
+  scrollbar-color: #c5a67c transparent;
+  border-bottom: 1px solid #e5d7bf;
 }
 
 .guide-reader::-webkit-scrollbar {
-  width: 7px;
+  width: 6px;
 }
 
 .guide-reader::-webkit-scrollbar-track {
-  background: #f0e2c9;
-  border-radius: 8px;
+  background: transparent;
 }
 
 .guide-reader::-webkit-scrollbar-thumb {
-  background: #b48a58;
-  border-radius: 8px;
+  background: #cbb089;
+  border-radius: 3px;
 }
 
 .guide-reader::-webkit-scrollbar-thumb:hover {
-  background: #96653a;
+  background: #a98354;
 }
 
 .guide-reader:focus-visible {
   outline: 2px solid var(--accent-gold, #ac7a36);
-  outline-offset: 3px;
+  outline-offset: 2px;
+}
+
+.guide-empty-state {
+  margin: 18px 0;
+  padding: 14px 16px;
+  border-radius: 4px;
+  background: #f6ecd9;
+  color: #7a5634;
+  font-size: 0.87rem;
+  text-align: center;
+}
+
+.guide-empty-state[hidden] {
+  display: none;
 }
 
 /* 攻略页占满游戏视口，章节正文是唯一的纵向滚动区域。 */
@@ -161,19 +328,27 @@ body:has(#guide-page) {
   overflow: hidden;
 }
 
-#page-shell.full-layout:has(#guide-page) {
+#page-shell:has(#guide-page) {
+  display: flex;
+  flex-direction: column;
   flex: 1 1 0%;
   min-height: 0;
   overflow: hidden;
 }
 
 .content-area:has(#guide-page) {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
   flex: 1 1 0%;
   min-height: 0;
   overflow: hidden;
 }
 
 .content-area:has(#guide-page) > .dashboard {
+  display: flex;
+  flex-direction: column;
   flex: 1 1 0%;
   min-height: 0;
   overflow: hidden;
@@ -181,17 +356,19 @@ body:has(#guide-page) {
 
 .guide-page {
   display: flex;
+  flex: 1 1 0%;
   width: 100%;
   min-height: 0;
   flex-direction: column;
   overflow: hidden;
 }
 
+/* 单章布局 */
 .guide-section {
   width: 100%;
-  max-width: 760px;
+  max-width: 860px;
   margin: 0 auto;
-  padding: 24px 0 28px;
+  padding: 16px 0 22px;
 }
 
 .guide-section[hidden] {
@@ -200,110 +377,366 @@ body:has(#guide-page) {
 
 .guide-section h2 {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: 10px;
-  margin: 0 0 16px;
-  padding-bottom: 12px;
-  border-bottom: 1px solid #e5d3b6;
-  color: var(--text-primary, #4b2e18);
-  font-size: 1.25rem;
-  line-height: 1.35;
+  gap: 8px 10px;
+  margin: 0 0 14px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #eadcc6;
+  color: var(--text-primary, #3f230e);
+  font-family: "STKaiti", "KaiTi", "Noto Serif SC", "Songti SC", "SimSun", serif;
+  font-size: 1.26rem;
+  line-height: 1.3;
 }
 
 .guide-section h2 span {
   padding: 2px 7px;
-  border: 1px solid #dbc19b;
-  border-radius: 4px;
-  background: #f3e6d0;
-  color: #986a38;
-  font-size: 0.75rem;
-  font-weight: 400;
+  border-radius: 3px;
+  background: #f2e5ce;
+  color: #875529;
+  font-family: inherit;
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+
+.guide-section-sub {
+  margin-left: auto;
+  color: #967856;
+  font-family: "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+  font-size: 0.77rem;
+  font-weight: 500;
+  letter-spacing: 0.03em;
 }
 
 .guide-page p {
-  margin: 0 0 14px;
+  margin: 0 0 11px;
 }
 
 .guide-page p:last-child {
   margin-bottom: 0;
 }
 
+.guide-prose {
+  margin-bottom: 14px;
+}
+
 .guide-page strong,
 .guide-definitions dt {
-  color: var(--text-primary, #4b2e18);
+  color: var(--text-primary, #3f230e);
   font-weight: 700;
 }
 
-.guide-definitions {
-  margin: 18px 0 20px;
-  padding: 10px 14px;
-  border: 1px solid #e5d3b6;
-  border-radius: 6px;
-  background: #f8efdf;
+/* 扁平提示条与机制说明区 */
+.guide-callout {
+  margin: 0 0 14px;
+  padding: 12px 14px;
+  border-left: 3px solid #a8763e;
+  border-radius: 0 4px 4px 0;
+  background: #f7eedc;
   font-size: 0.9rem;
+}
+
+.guide-callout p {
+  margin-bottom: 8px;
+}
+
+.guide-note {
+  padding: 10px 13px;
+  border-left: 3px solid #c58b3b;
+  border-radius: 0 4px 4px 0;
+  background: #f9f1df;
+  font-size: 0.89rem;
+}
+
+/* 扁平属性双列网格 */
+.guide-definitions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 14px 0 16px;
+  padding: 0;
+  font-size: 0.88rem;
 }
 
 .guide-definitions > div {
   display: grid;
-  grid-template-columns: 2.5em minmax(0, 1fr);
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: start;
   gap: 10px;
-  margin: 8px 0;
+  margin: 0;
+  padding: 9px 11px;
+  border-radius: 4px;
+  background: #f7efdf;
+}
+
+.guide-definitions > div:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+
+.guide-definitions dt {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 3em;
+  padding: 2px 7px;
+  border-radius: 3px;
+  background: #eadbc0;
+  color: #5f3615;
+  font-size: 0.82rem;
+  line-height: 1.35;
 }
 
 .guide-definitions dd {
   margin: 0;
+  color: #5d4126;
+  line-height: 1.6;
 }
 
+/* 兵种克制循环横幅 */
 .guide-counter-cycle {
-  color: var(--text-primary, #4b2e18);
+  margin: 10px 0 12px;
+  padding: 10px 14px;
+  border-radius: 4px;
+  background: #f4e8d2;
+  color: var(--text-primary, #4b2a10);
+  font-family: "STKaiti", "KaiTi", "Noto Serif SC", "Songti SC", "SimSun", serif;
+  font-size: 1.05rem;
   font-weight: 700;
+  letter-spacing: 0.12em;
+  text-align: center;
 }
 
+/* 扁平化避坑与进阶机制区 */
+.guide-tips {
+  margin: 16px 0;
+  padding: 14px 16px;
+  border-radius: 4px;
+  background: #f7efe0;
+  font-size: 0.89rem;
+}
+
+.guide-tips h3 {
+  margin: 0 0 10px;
+  color: var(--text-primary, #3f230e);
+  font-family: "STKaiti", "KaiTi", "Noto Serif SC", "Songti SC", "SimSun", serif;
+  font-size: 1.04rem;
+  line-height: 1.35;
+  letter-spacing: 0.04em;
+}
+
+.guide-tips h4 {
+  margin: 14px 0 8px;
+  padding-bottom: 5px;
+  border-bottom: 1px solid #e4d4b9;
+  color: #7c4f26;
+  font-size: 0.82rem;
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: 0.04em;
+}
+
+.guide-tips h3 + h4 {
+  margin-top: 2px;
+}
+
+.guide-tips ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.guide-tip-card {
+  margin: 0;
+  padding: 10px 12px;
+  border: 0;
+  border-left: 3px solid #8c6239;
+  border-radius: 0 3px 3px 0;
+  background: #fffdf8;
+  overflow-wrap: anywhere;
+  transition: background-color 0.15s ease;
+}
+
+.guide-tip-card:hover {
+  background: #fffaf0;
+}
+
+.guide-tip-card--danger {
+  border-left-color: #c0432b;
+  background: #fffbf9;
+}
+
+.guide-tip-card--warn {
+  border-left-color: #c67e27;
+  background: #fffdf7;
+}
+
+.guide-tip-card--info {
+  border-left-color: #2f735e;
+  background: #fafdfb;
+}
+
+.guide-tip-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  margin-bottom: 4px;
+  line-height: 1.45;
+}
+
+.guide-tip-head strong {
+  font-size: 0.91rem;
+}
+
+.guide-tip-tag {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 2px;
+  padding: 1px 6px;
+  border-radius: 3px;
+  background: #efe2cb;
+  color: #6b431f;
+  font-size: 0.71rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.guide-tip-card--danger .guide-tip-tag {
+  background: #f7dfd8;
+  color: #9e2c18;
+}
+
+.guide-tip-card--warn .guide-tip-tag {
+  background: #f7e8cd;
+  color: #8b5312;
+}
+
+.guide-tip-card--info .guide-tip-tag {
+  background: #dff0e8;
+  color: #235a49;
+}
+
+.guide-tip-desc {
+  margin: 0;
+  color: #5b4025;
+  font-size: 0.87rem;
+  line-height: 1.68;
+}
+
+/* 搜索高亮与过滤状态 */
+[data-guide-search-hidden="true"] {
+  display: none !important;
+}
+
+.is-search-match {
+  background: #fff6dc;
+  outline: 1px solid #cfa050;
+}
+
+/* 章节底部快捷入口 */
 .guide-links {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
   padding-top: 4px;
-  font-size: 0.85rem;
+  font-size: 0.84rem;
 }
 
 .guide-links a {
   display: inline-flex;
   align-items: center;
+  gap: 4px;
   min-height: 34px;
-  padding: 3px 9px;
-  font-size: 0.8rem;
-  border: 1px solid #d8bd96;
-  border-radius: 5px;
-  background: #f5e7cf;
+  padding: 4px 12px;
+  border-radius: 4px;
+  background: #f2e5ce;
+  color: #5a3518;
+  font-size: 0.82rem;
+  font-weight: 600;
   text-decoration: none;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.guide-links a::after {
+  content: "→";
+  font-size: 0.8em;
+  opacity: 0.68;
 }
 
 .guide-links a:hover {
-  background: #ecd7b5;
+  background: #e7d4b3;
+  color: #3f230e;
 }
 
+/* 底部翻页与返回栏 */
 .guide-footer {
   display: flex;
-  width: min(100%, 760px);
+  width: min(100%, 860px);
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px 14px;
   margin: 0 auto;
-  padding-top: 14px;
-  border-top: 1px solid #e5d3b6;
-  color: var(--text-muted, #8b7355);
-  font-size: 0.86rem;
+  padding-top: 10px;
+  color: var(--text-muted, #856b4c);
+  font-size: 0.83rem;
 }
 
-.guide-footer p {
+.guide-pager {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.guide-pager-btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 4px;
+  background: #f2e5ce;
+  color: #5e3819;
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1.25;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.guide-pager-btn:hover:not(:disabled) {
+  background: #e6d2b0;
+}
+
+.guide-pager-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.guide-footer-motto {
   margin: 0;
+  min-width: 0;
+  flex: 1 1 auto;
+  text-align: center;
+  font-size: 0.8rem;
 }
 
-.guide-page a:focus-visible {
+.guide-back-link {
+  flex-shrink: 0;
+  font-size: 0.82rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.guide-page a:focus-visible,
+.guide-pager-btn:focus-visible,
+.guide-search-clear:focus-visible {
   outline: 2px solid var(--accent-gold, #ac7a36);
-  outline-offset: 4px;
+  outline-offset: 2px;
 }
 
 .guide-skip-link {
@@ -315,30 +748,89 @@ body:has(#guide-page) {
   position: static;
 }
 
+/* 中等及移动端适配 */
+@media (max-width: 768px) {
+  .guide-header {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    padding-bottom: 10px;
+  }
+
+  .guide-search {
+    flex: 0 0 auto;
+    width: 100%;
+  }
+
+  .guide-search-status {
+    text-align: left;
+  }
+
+  .guide-footer-motto {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .guide-definitions {
+    grid-template-columns: 1fr;
+  }
+
+  .guide-section-sub {
+    margin-left: 0;
+    width: 100%;
+  }
+}
+
 @media (max-width: 480px) {
   .guide-page {
-    padding: 20px 16px;
-    font-size: 0.9rem;
-    line-height: 1.75;
+    padding: 12px 12px 10px;
+    font-size: 0.89rem;
+    line-height: 1.7;
+  }
+
+  .guide-kicker {
+    display: none;
+  }
+
+  .guide-header h1 {
+    font-size: 1.36rem;
+  }
+
+  .guide-header-brand p {
+    font-size: 0.8rem;
   }
 
   .guide-section {
-    padding: 20px 0 24px;
+    padding: 14px 0 18px;
   }
 
   .guide-index {
-    gap: 4px;
-    padding: 3px;
+    gap: 2px;
   }
 
   .guide-index a {
-    min-height: 38px;
+    min-height: 36px;
     padding: 4px 2px;
-    font-size: 0.84rem;
+    font-size: 0.8rem;
+    gap: 2px;
   }
 
   .guide-tab-number {
     display: none;
+  }
+
+  .guide-tips {
+    padding: 12px 10px;
+  }
+
+  .guide-tip-card {
+    padding: 9px 10px;
+  }
+
+  .guide-counter-cycle {
+    font-size: 0.92rem;
+    letter-spacing: 0.06em;
   }
 
   .guide-links a {
@@ -346,12 +838,23 @@ body:has(#guide-page) {
   }
 
   .guide-footer {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 4px;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding-top: 8px;
+  }
+
+  .guide-pager-btn {
+    padding: 4px 8px;
+    font-size: 0.78rem;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .guide-index a { transition: none; }
+  .guide-index a,
+  .guide-tip-card,
+  .guide-links a,
+  .guide-pager-btn,
+  .guide-search-input {
+    transition: none;
+  }
 }

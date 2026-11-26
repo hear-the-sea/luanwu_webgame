@@ -329,6 +329,34 @@ def test_sync_active_session_state_updates_authoritative_record(django_user_mode
 
 
 @pytest.mark.django_db
+def test_sync_active_session_state_evicts_cached_db_session_cache(django_user_model, settings):
+    from importlib import import_module
+
+    settings.SESSION_ENGINE = "django.contrib.sessions.backends.cached_db"
+    user = django_user_model.objects.create_user(username="cached_db_evict_user", password="pass123")
+    engine = import_module(settings.SESSION_ENGINE)
+
+    old_store = engine.SessionStore()
+    old_store["_auth_user_id"] = str(user.id)
+    old_store.save()
+    old_session_key = old_store.session_key
+    assert engine.SessionStore(session_key=old_session_key).load().get("_auth_user_id") == str(user.id)
+
+    UserActiveSession.objects.create(user=user, session_key=old_session_key)
+
+    account_utils._sync_active_session_state(
+        user.id,
+        "fresh-cached-db-session-key",
+        f"{account_utils.USER_SESSION_CACHE_PREFIX}{user.id}",
+    )
+
+    assert UserActiveSession.objects.get(user=user).session_key == "fresh-cached-db-session-key"
+    assert Session.objects.filter(session_key=old_session_key).exists() is False
+    # 确认 Redis/cache 内的旧 session 缓存也已同步失效，而非只删了数据库行
+    assert engine.SessionStore(session_key=old_session_key).load() == {}
+
+
+@pytest.mark.django_db
 def test_login_signal_records_active_session(client, django_user_model):
     user = django_user_model.objects.create_user(username="signal_login_user", password="pass123")
 

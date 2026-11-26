@@ -20,6 +20,11 @@ from core.utils.time_scale import scale_duration
 
 from ...constants import PVPConstants
 from ...models import Manor, PlayerTroop, ScoutCooldown, ScoutRecord
+from ..expedition_limits import (
+    ACTIVE_SCOUT_STATUSES,
+    get_active_personal_expedition_count,
+    get_personal_expedition_limit,
+)
 from ..manor.troop_capacity import ensure_manor_troop_capacity_locked
 from ..technology import get_player_technology_level
 from . import scout_finalize as scout_finalize_command
@@ -176,6 +181,8 @@ def start_scout(attacker: Manor, defender: Manor) -> ScoutRecord:
         player_troop_model=PlayerTroop,
         scout_record_model=ScoutRecord,
         scout_troop_key=PVPConstants.SCOUT_TROOP_KEY,
+        get_active_expedition_count_fn=get_active_personal_expedition_count,
+        max_concurrent_expeditions=get_personal_expedition_limit(),
     )
     return record
 
@@ -274,9 +281,7 @@ def refresh_scout_records(manor: Manor, *, prefer_async: bool = False) -> int:
 def get_active_scouts(manor: Manor) -> List[ScoutRecord]:
     """获取进行中的侦察列表（包括去程和返程）"""
     return list(
-        ScoutRecord.objects.filter(
-            attacker=manor, status__in=[ScoutRecord.Status.SCOUTING, ScoutRecord.Status.RETURNING]
-        )
+        ScoutRecord.objects.filter(attacker=manor, status__in=ACTIVE_SCOUT_STATUSES)
         .select_related("defender")
         .order_by("-started_at")
     )

@@ -14,9 +14,11 @@ from guests.services.status import persist_guest_status_transitions
 
 
 def load_selected_registration_guests_locked(locked_manor: Manor, selected_guest_ids: Iterable[int]) -> list[Guest]:
+    from core.utils.db_locks import self_lock_targets
+
     requested_guest_ids = [int(guest_id) for guest_id in selected_guest_ids]
     all_selected_guests = list(
-        Guest.objects.select_for_update()
+        Guest.objects.select_for_update(of=self_lock_targets())
         .filter(manor=locked_manor, id__in=requested_guest_ids)
         .select_related("template")
         .prefetch_related("skills")
@@ -72,8 +74,10 @@ def create_arena_entry_with_guests_locked(
 
 
 def collect_cancelable_recruiting_entries_locked(locked_manor: Manor) -> tuple[list[ArenaEntry], list[int]]:
+    from core.utils.db_locks import self_lock_targets
+
     recruiting_entries = list(
-        ArenaEntry.objects.select_for_update()
+        ArenaEntry.objects.select_for_update(of=self_lock_targets())
         .select_related("tournament")
         .filter(
             manor=locked_manor,

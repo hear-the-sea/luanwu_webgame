@@ -252,9 +252,34 @@ def test_arena_exchange_page_view_renders(arena_client):
     assert "随机紫色装备图纸" in second_body
     assert "武林宝箱" in first_body
     assert "周限 2" in first_body
+    assert "绿转蓝丸子" in second_body
+    assert "6000 币" in second_body
+    assert "每 30 天限 1" in second_body
+    assert "蓝转紫丸子" in second_body
+    assert "20000 币" in second_body
+    assert "每 60 天限 1" in second_body
     assert "查看随机奖励概率" not in first_body + second_body
     assert "48%" not in first_body + second_body
     assert "30%" not in first_body + second_body
+
+    # 兑换 1 次后应展示 60 天冷却状态并禁用兑换按钮
+    from gameplay.models import ArenaExchangeRecord
+
+    ArenaExchangeRecord.objects.create(
+        manor=_manor,
+        reward_key="blue_to_purple_pill_exchange",
+        reward_name="蓝转紫丸子",
+        cost_coins=20000,
+        quantity=1,
+        payload={},
+    )
+    _manor.arena_coins = 30000
+    _manor.save(update_fields=["arena_coins"])
+    cooldown_page = client.get(reverse("gameplay:arena_exchange_page"), {"page": 2})
+    assert cooldown_page.status_code == 200
+    cooldown_body = cooldown_page.content.decode("utf-8")
+    assert "后可再兑" in cooldown_body
+    assert "冷却中" in cooldown_body
 
 
 @pytest.mark.django_db
@@ -575,3 +600,24 @@ def test_arena_exchange_view_hides_unknown_reward_item_key(arena_client, monkeyp
 
     assert response.status_code == 200
     assert "本次抽到：未知物品×1" in response.content.decode("utf-8")
+
+
+@pytest.mark.django_db
+def test_arena_registration_queries_idle_guests_once_across_all_modes(arena_client):
+    from django.db import connection
+    from django.test.utils import CaptureQueriesContext
+
+    from gameplay.selectors.arena.registration import get_arena_registration_context
+
+    _client, manor = arena_client
+    tpl = _build_guest_template("arena_reg_single_idle_query")
+    _build_guest(manor, tpl, "1")
+
+    with CaptureQueriesContext(connection) as captured:
+        ctx = get_arena_registration_context(manor)
+
+    guest_queries = [q["sql"] for q in captured.captured_queries if 'from "guests_guest"' in q["sql"].lower()]
+    assert len(guest_queries) == 1
+    assert len(ctx["available_guests"]) == 1
+    assert len(ctx["arena_coop_available_guests"]) == 1
+    assert len(ctx["arena_wheel_available_guests"]) == 1

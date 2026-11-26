@@ -269,20 +269,21 @@ def test_get_active_listings_executes_real_ordering_fields_without_field_error(d
     assert list(market_service.get_active_listings(order_by="price"))
 
 
-def test_get_active_listings_treats_loot_box_as_tool_category():
-    """Tool-category filtering should include loot_box templates."""
+def test_get_active_listings_filters_by_canonical_category_and_subcategory():
+    """Active listings should filter by unified category/subcategory Q clauses."""
+    from gameplay.item_categories import build_item_category_q
+
     with patch.object(market_service.MarketListing, "objects") as mock_qs:
         mock_filter = MagicMock()
         mock_qs.filter.return_value.select_related.return_value = mock_filter
         mock_filter.filter.return_value = mock_filter
         mock_filter.order_by.return_value = mock_filter
 
-        market_service.get_active_listings(category="tool")
+        market_service.get_active_listings(category="chest_supply", subcategory="mission_chest")
 
         mock_filter.filter.assert_called_once_with(
-            item_template__effect_type__in=market_service.LEGACY_TOOL_EFFECT_TYPES
+            build_item_category_q("chest_supply", "mission_chest", prefix="item_template__")
         )
-        assert "loot_box" in market_service.LEGACY_TOOL_EFFECT_TYPES
 
 
 # ============ purchase_listing validation tests ============

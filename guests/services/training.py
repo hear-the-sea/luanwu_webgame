@@ -170,10 +170,15 @@ def apply_training_locked(
         raise RuntimeError("apply_training_locked must be called inside transaction.atomic()")
     if not isinstance(rng, random.Random):
         raise TypeError("rng must be random.Random")
+    from core.utils.db_locks import self_lock_targets
+
     locked_guest = (
         _locked_guest
         if _locked_guest is not None
-        else Guest.objects.select_for_update().select_related("template").filter(pk=guest_id, manor=manor).first()
+        else Guest.objects.select_for_update(of=self_lock_targets())
+        .select_related("template")
+        .filter(pk=guest_id, manor=manor)
+        .first()
     )
     if locked_guest is None or int(locked_guest.id) != int(guest_id) or int(locked_guest.manor_id) != int(manor.id):
         raise GuestOwnershipError(message="门客不存在或不属于该庄园")
@@ -512,10 +517,11 @@ def _reschedule_guest_training_if_needed(
 
 
 def _load_locked_experience_item(manor: Manor, item_id: int) -> InventoryItem:
+    from core.utils.db_locks import self_lock_targets
     from gameplay.models import InventoryItem, ItemTemplate
 
     locked_item = (
-        InventoryItem.objects.select_for_update()
+        InventoryItem.objects.select_for_update(of=self_lock_targets())
         .select_related("template")
         .filter(
             pk=item_id,
@@ -547,12 +553,18 @@ def use_experience_item_for_guest(manor: Manor, guest: Guest, item_id: int, redu
         contract_name="guest training reduce_seconds",
     )
 
+    from core.utils.db_locks import self_lock_targets
     from gameplay.models import Manor as ManorModel
 
     ManorModel.objects.select_for_update().get(pk=manor.pk)
     locked_item = _load_locked_experience_item(manor, item_id)
 
-    locked_guest = Guest.objects.select_for_update().select_related("template").filter(pk=guest.pk, manor=manor).first()
+    locked_guest = (
+        Guest.objects.select_for_update(of=self_lock_targets())
+        .select_related("template")
+        .filter(pk=guest.pk, manor=manor)
+        .first()
+    )
     if not locked_guest:
         raise GuestOwnershipError(message="门客不存在或不属于您的庄园")
     if locked_guest.status != GuestStatus.IDLE:
@@ -749,8 +761,12 @@ def finalize_guest_training(guest: Guest, now: datetime | None = None) -> bool:
     if not getattr(guest, "pk", None):
         return False
 
+    from core.utils.db_locks import self_lock_targets
+
     with transaction.atomic():
-        locked_guest = Guest.objects.select_for_update().select_related("manor", "template").get(pk=guest.pk)
+        locked_guest = (
+            Guest.objects.select_for_update(of=self_lock_targets()).select_related("manor", "template").get(pk=guest.pk)
+        )
         if locked_guest.status != GuestStatus.IDLE:
             if locked_guest.training_complete_at:
                 pause_guest_training(locked_guest, now=now)

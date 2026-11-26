@@ -144,6 +144,8 @@ def _variant_defaults(base: ItemTemplate, affix: str, payload: dict[str, Any]) -
         "name": f"{AFFIX_LABELS[affix]}{base.name}",
         "description": base.description,
         "effect_type": base.effect_type,
+        "category": base.resolved_category,
+        "subcategory": base.resolved_subcategory,
         "effect_payload": payload,
         "icon": base.icon,
         "image": base.image.name if base.image else "",

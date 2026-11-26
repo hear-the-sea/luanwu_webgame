@@ -9,6 +9,7 @@ from django.conf import settings
 from django.utils import timezone
 
 import gameplay.services.arena.coop_core as arena_coop_core
+import gameplay.services.arena.trial_core as arena_trial_core
 import gameplay.services.arena.wheel_core as arena_wheel_core
 from core.utils.infrastructure import DATABASE_INFRASTRUCTURE_EXCEPTIONS
 from gameplay.services.arena.core import cleanup_expired_tournaments, run_due_arena_rounds, start_ready_tournaments
@@ -34,6 +35,12 @@ def scan_arena_rings() -> dict[str, int]:
     from gameplay.services.arena.ring import refresh_due_rings
 
     return {"expired_tenures": refresh_due_rings()}
+
+
+@shared_task(name="gameplay.settle_arena_trial_cycles")
+def settle_arena_trial_cycles_task() -> dict[str, int]:
+    """结算已到期的单人演武秘境双周周期。"""
+    return {"settled_cycles": arena_trial_core.settle_due_arena_trial_cycles()}
 
 
 @shared_task(name="gameplay.scan_arena_tournaments")

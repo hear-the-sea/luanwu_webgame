@@ -9,6 +9,8 @@ from core.utils.infrastructure import (
     combine_infrastructure_exceptions,
 )
 
+from ...expedition_limits import format_personal_expedition_limit_message
+
 RAID_START_MESSAGE_EXCEPTIONS: InfrastructureExceptions = combine_infrastructure_exceptions(
     MessageError,
     infrastructure_exceptions=DATABASE_INFRASTRUCTURE_EXCEPTIONS,
@@ -51,7 +53,7 @@ def start_raid(
 
         active_count = get_active_raid_count(attacker_locked)
         if active_count >= raid_max_concurrent:
-            raise RaidStartError(f"同时最多进行 {raid_max_concurrent} 次出征")
+            raise RaidStartError(format_personal_expedition_limit_message(raid_max_concurrent))
 
         try:
             consume_action_points(attacker_locked)

@@ -41,7 +41,7 @@
                 </form>
             </article>
             {% for reward in reward_rows %}
-            <article class="tw-arena-reward-card {% if not reward.can_afford %}tw-arena-reward-card--disabled{% endif %}">
+            <article class="tw-arena-reward-card {% if not reward.can_afford or reward.period_limit_reached %}tw-arena-reward-card--disabled{% endif %}">
                 <div class="tw-arena-reward-head">
                     <div class="tw-arena-reward-identity">
                         {% if reward.display_image_url %}
@@ -63,6 +63,9 @@
                 {% endif %}
                 {% if reward.weekly_limit %}
                 <p class="tw-arena-reward-limit">周限 {{ reward.weekly_limit }}</p>
+                {% endif %}
+                {% if reward.period_days and reward.period_limit %}
+                <p class="tw-arena-reward-limit">每 {{ reward.period_days }} 天限 {{ reward.period_limit }}{% if reward.period_limit_reached and reward.period_next_available_label %}（{{ reward.period_next_available_label }} 后可再兑）{% elif reward.period_limit_reached %}（已达上限）{% endif %}</p>
                 {% endif %}
                 <section aria-label="兑换内容">
                     <ul class="tw-arena-reward-list">
@@ -106,9 +109,9 @@
                     <input type="hidden" name="reward_key" value="{{ reward.key }}">
                     <input type="hidden" name="next" value="{{ request.get_full_path }}">
                     <label class="sr-only" for="arena-reward-quantity-{{ reward.key }}">兑换{{ reward.name }}数量</label>
-                    <input id="arena-reward-quantity-{{ reward.key }}" type="number" name="quantity" value="1" min="1" max="99" step="1" inputmode="numeric" autocomplete="off" class="tw-arena-qty-input">
-                    <button type="submit" class="tw-btn-secondary tw-btn-sm" {% if not reward.can_afford %}disabled{% endif %}>
-                        兑换
+                    <input id="arena-reward-quantity-{{ reward.key }}" type="number" name="quantity" value="1" min="1" max="{% if reward.period_limit %}{{ reward.period_limit }}{% else %}99{% endif %}" step="1" inputmode="numeric" autocomplete="off" class="tw-arena-qty-input" {% if reward.period_limit_reached %}disabled{% endif %}>
+                    <button type="submit" class="tw-btn-secondary tw-btn-sm" {% if not reward.can_afford or reward.period_limit_reached %}disabled{% endif %}>
+                        {% if reward.period_limit_reached %}冷却中{% else %}兑换{% endif %}
                     </button>
                 </form>
             </article>

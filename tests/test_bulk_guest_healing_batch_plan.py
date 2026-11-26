@@ -269,40 +269,66 @@ def test_sql_cost_does_not_grow_with_bottle_count(manor_with_user):
 
 
 @pytest.mark.parametrize("count", [20, 100])
-def test_high_hp_roster_saves_once_per_guest_and_consumes_once_per_stack(manor_with_user, monkeypatch, count):
+def test_high_hp_roster_bulk_updates_guests_and_consumes_once_per_stack(manor_with_user, monkeypatch, count):
     manor, _ = manor_with_user
-    guests = [guest(manor, hp=1, maximum=1_000_001) for _ in range(count)]
+    guests = [guest(manor, hp=1, maximum=1_000_001, status=GuestStatus.INJURED) for _ in range(count)]
     item = medicine(manor, hp=1, quantity=count * 1_000_000 + 3)
-    calls = {"heal": 0, "consume": 0}
-    original_heal = health.heal_guest
+    calls = {"bulk_update": 0, "consume": 0}
+    original_bulk_update = Guest.objects.bulk_update
     original_consume = inventory_core.consume_inventory_item_locked
 
-    def heal(*args, **kwargs):
-        calls["heal"] += 1
-        return original_heal(*args, **kwargs)
+    def bulk_update(*args, **kwargs):
+        calls["bulk_update"] += 1
+        return original_bulk_update(*args, **kwargs)
 
     def consume(*args, **kwargs):
         calls["consume"] += 1
         return original_consume(*args, **kwargs)
 
-    monkeypatch.setattr(health, "heal_guest", heal)
+    monkeypatch.setattr(Guest.objects, "bulk_update", bulk_update)
     monkeypatch.setattr(inventory_core, "consume_inventory_item_locked", consume)
     started = perf_counter()
-    result = health.heal_all_guests_with_medicine(manor)
+    with CaptureQueriesContext(connection) as captured:
+        result = health.heal_all_guests_with_medicine(manor)
     elapsed = perf_counter() - started
-    assert calls == {"heal": count, "consume": 1}
+    assert calls == {"bulk_update": 1, "consume": 1}
+    # 无论 20 还是 100 名重伤门客，SQL 条数都应保持常量级，不随门客数线性增长。
+    assert len(captured) <= 12, [q["sql"] for q in captured]
     assert result["healed_count"] == count
     assert result["consumed_item_count"] == count * 1_000_000
     assert (
-        list(Guest.objects.filter(pk__in=[row.pk for row in guests]).values_list("current_hp", flat=True))
-        == [1_000_001] * count
+        list(Guest.objects.filter(pk__in=[row.pk for row in guests]).values_list("current_hp", "status"))
+        == [(1_000_001, GuestStatus.IDLE)] * count
     )
     item.refresh_from_db()
     assert item.quantity == 3
-    print(f"batch healing {count} guests / {count * 1_000_000} bottles: {elapsed:.4f}s, calls={calls}")
+    print(
+        f"batch healing {count} injured guests / {count * 1_000_000} bottles: {elapsed:.4f}s, sql={len(captured)}, calls={calls}"
+    )
 
 
-@pytest.mark.parametrize("failure", ["guest_save", "inventory_consume"])
+def test_no_medicine_returns_early_without_locking_guests(manor_with_user):
+    manor, _ = manor_with_user
+    patients = [guest(manor, hp=100, maximum=1_000, status=GuestStatus.INJURED) for _ in range(5)]
+    with CaptureQueriesContext(connection) as captured:
+        result = health.heal_all_guests_with_medicine(manor)
+    assert result == {
+        "requested_count": 5,
+        "healed_count": 0,
+        "partial_count": 0,
+        "unhealed_count": 5,
+        "consumed_item_count": 0,
+        "healed_hp": 0,
+    }
+    assert not any(q["sql"].lstrip().upper().startswith("UPDATE") for q in captured)
+    guest_queries = [q["sql"].upper() for q in captured if "GUESTS_GUEST" in q["sql"].upper()]
+    assert len(guest_queries) == 1
+    assert "COUNT(" in guest_queries[0]
+    assert "FOR UPDATE" not in guest_queries[0]
+    assert all(Guest.objects.get(pk=p.pk).current_hp == 100 for p in patients)
+
+
+@pytest.mark.parametrize("failure", ["guest_bulk_update", "inventory_consume"])
 def test_late_database_failure_rolls_back_all_guests_and_stock(manor_with_user, monkeypatch, failure):
     manor, _ = manor_with_user
     guests = [guest(manor, hp=101, maximum=201, status=GuestStatus.INJURED) for _ in range(2)]
@@ -311,17 +337,15 @@ def test_late_database_failure_rolls_back_all_guests_and_stock(manor_with_user, 
     before_items = list(InventoryItem.objects.filter(pk__in=[item.pk for item in items]).values())
     calls = 0
 
-    if failure == "guest_save":
-        original = Guest.save
+    if failure == "guest_bulk_update":
 
-        def failing_save(instance, *args, **kwargs):
+        def failing_bulk_update(*args, **kwargs):
             nonlocal calls
             calls += 1
-            if calls == 2:
-                raise DatabaseError("late guest write failed")
-            return original(instance, *args, **kwargs)
+            raise DatabaseError("late guest write failed")
 
-        monkeypatch.setattr(Guest, "save", failing_save)
+        monkeypatch.setattr(Guest.objects, "bulk_update", failing_bulk_update)
+        expected_calls = 1
     else:
         original = inventory_core.consume_inventory_item_locked
 
@@ -333,8 +357,9 @@ def test_late_database_failure_rolls_back_all_guests_and_stock(manor_with_user, 
             return original(*args, **kwargs)
 
         monkeypatch.setattr(inventory_core, "consume_inventory_item_locked", failing_consume)
+        expected_calls = 2
     with pytest.raises(DatabaseError, match="late .* write failed"):
         health.heal_all_guests_with_medicine(manor)
-    assert calls == 2
+    assert calls == expected_calls
     assert list(Guest.objects.filter(pk__in=[row.pk for row in guests]).values()) == before_guests
     assert list(InventoryItem.objects.filter(pk__in=[item.pk for item in items]).values()) == before_items

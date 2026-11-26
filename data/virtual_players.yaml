@@ -143,34 +143,34 @@ projection:
     balanced:
       building_upgrade: 1.0
       technology_upgrade: 1.0
-      training: 1.0
+      training: 1.35
       equipment_equip: 1.0
-      skill_learning: 1.0
-      inventory_acquisition: 1.0
+      skill_learning: 1.35
+      inventory_acquisition: 0.65
       troop_recruitment: 1.0
     rich:
       building_upgrade: 1.35
       technology_upgrade: 1.15
-      training: 0.9
+      training: 1.1
       equipment_equip: 0.9
-      skill_learning: 0.9
-      inventory_acquisition: 1.1
+      skill_learning: 1.1
+      inventory_acquisition: 0.85
       troop_recruitment: 1.0
     dojo:
       building_upgrade: 0.9
       technology_upgrade: 1.0
-      training: 1.35
+      training: 1.55
       equipment_equip: 1.25
-      skill_learning: 1.25
-      inventory_acquisition: 0.85
+      skill_learning: 1.45
+      inventory_acquisition: 0.6
       troop_recruitment: 0.9
     guard:
       building_upgrade: 1.1
       technology_upgrade: 1.35
-      training: 1.0
+      training: 1.25
       equipment_equip: 1.05
-      skill_learning: 0.9
-      inventory_acquisition: 0.85
+      skill_learning: 1.15
+      inventory_acquisition: 0.65
       troop_recruitment: 1.3
     abandoned:
       building_upgrade: 0.65
@@ -184,7 +184,7 @@ projection:
     balanced:
       schema_version: 1
       slot_interval_minutes: [10, 15]
-      max_parallel_training: 1
+      max_parallel_training: 2
       building_targets: [tax_office, latrine, tavern, bathhouse, farm, granary, silver_vault]
       technology_targets: [architecture, farming]
       recruitment_pool_weights: {dianshi: 1, xiangshi: 1, cunmu: 1}
@@ -205,7 +205,7 @@ projection:
     guard:
       schema_version: 1
       slot_interval_minutes: [11, 14]
-      max_parallel_training: 1
+      max_parallel_training: 2
       building_targets: [tax_office, silver_vault, bathhouse, latrine, tavern, farm, granary]
       technology_targets: [architecture, farming]
       recruitment_pool_weights: {dianshi: 2, xiangshi: 1, cunmu: 3}
@@ -273,8 +273,8 @@ bot_development_v2:
     ttl_days: 2
   arena_training_policy:
     schema_version: 2
-    version: 2
-    checksum: "731a3e98ea38a7d9fec5b92df25cf486b0e6e27080ca02a0adc858ef93ebe7df"
+    version: 3
+    checksum: "05c397d595fb5f039a5a9610ec0fa063e4789bdefbc7c2b55d4181d735b3e640"
     envelopes:
       newbie:
         ready_power_range: [0, 1499]
@@ -283,22 +283,22 @@ bot_development_v2:
         ready_power_range: [1500, 2499]
         supply_prestige_band_priority: [junior, middle, newbie, senior, veteran, elite, legend, mythic]
       middle:
-        ready_power_range: [2500, 3499]
+        ready_power_range: [2500, 4999]
         supply_prestige_band_priority: [middle, senior, junior, veteran, newbie, elite, legend, mythic]
       senior:
-        ready_power_range: [3500, 4499]
+        ready_power_range: [5000, 11999]
         supply_prestige_band_priority: [senior, veteran, middle, elite, junior, legend, newbie, mythic]
       veteran:
-        ready_power_range: [4500, 5499]
+        ready_power_range: [12000, 24999]
         supply_prestige_band_priority: [veteran, elite, senior, legend, middle, mythic, junior, newbie]
       elite:
-        ready_power_range: [5500, 6499]
+        ready_power_range: [25000, 49999]
         supply_prestige_band_priority: [elite, legend, veteran, mythic, senior, middle, junior, newbie]
       legend:
-        ready_power_range: [6500, 7499]
+        ready_power_range: [50000, 99999]
         supply_prestige_band_priority: [legend, mythic, elite, veteran, senior, middle, junior, newbie]
       mythic:
-        ready_power_range: [7500, null]
+        ready_power_range: [100000, null]
         supply_prestige_band_priority: [mythic, legend, elite, veteran, senior, middle, junior, newbie]
   policies:
     "2": &virtual_player_policy_v2

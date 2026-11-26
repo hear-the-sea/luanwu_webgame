@@ -781,13 +781,23 @@
       });
     }
 
-    const categorySelect = root.getElementById ? root.getElementById("category") : document.getElementById("category");
-    if (categorySelect && categorySelect.dataset.boundChange !== "1") {
-      categorySelect.dataset.boundChange = "1";
-      categorySelect.addEventListener("change", () => {
-        categorySelect.form?.submit();
+    const bindAutoSubmitControl = (control) => {
+      if (!control || control.dataset.boundChange === "1") {
+        return;
+      }
+      control.dataset.boundChange = "1";
+      control.addEventListener("change", () => {
+        if (typeof control.form?.requestSubmit === "function") {
+          control.form.requestSubmit();
+          return;
+        }
+        control.form?.submit();
       });
-    }
+    };
+
+    const categorySelect = root.getElementById ? root.getElementById("category") : document.getElementById("category");
+    bindAutoSubmitControl(categorySelect);
+    root.querySelectorAll(".js-warehouse-auto-submit").forEach(bindAutoSubmitControl);
   };
 
   const bindGuestModalSelection = (root = document) => {

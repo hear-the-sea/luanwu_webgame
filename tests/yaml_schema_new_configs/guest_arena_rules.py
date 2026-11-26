@@ -462,3 +462,27 @@ def test_arena_rewards_rejects_random_blueprint_pool_without_matching_forge_blue
     result = validate_arena_rewards(data, forge_blueprint_rarities={"blue"})
 
     assert_invalid(result, substring="no valid forge blueprint")
+
+
+def test_arena_rewards_validates_period_limit_fields():
+    incomplete = {
+        "rewards": [{"key": "pill", "name": "蓝转紫丸子", "cost_coins": 20000, "period_days": 60}],
+    }
+    assert_invalid(validate_arena_rewards(incomplete), substring="must be configured together")
+
+    invalid_bool = {
+        "rewards": [
+            {"key": "pill", "name": "蓝转紫丸子", "cost_coins": 20000, "period_days": 60, "period_limit": True}
+        ],
+    }
+    assert_invalid(validate_arena_rewards(invalid_bool), substring="period_limit")
+
+    invalid_zero = {
+        "rewards": [{"key": "pill", "name": "蓝转紫丸子", "cost_coins": 20000, "period_days": 0, "period_limit": 1}],
+    }
+    assert_invalid(validate_arena_rewards(invalid_zero), substring="period_days")
+
+    valid = {
+        "rewards": [{"key": "pill", "name": "蓝转紫丸子", "cost_coins": 20000, "period_days": 60, "period_limit": 1}],
+    }
+    assert validate_arena_rewards(valid).is_valid

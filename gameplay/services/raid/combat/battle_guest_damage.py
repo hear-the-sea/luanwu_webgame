@@ -49,7 +49,7 @@ def apply_guest_damage_from_report(
     guest_status: Any,
     now: Any,
 ) -> None:
-    attacker_hp_updates, attacker_defeated_ids = extract_side_guest_state(report, "attacker")
+    attacker_hp_updates, _ = extract_side_guest_state(report, "attacker")
     defender_hp_updates, defender_defeated_ids = extract_side_guest_state(report, "defender")
 
     target_ids = (attacker_guest_ids | defender_guest_ids) & (
@@ -63,10 +63,12 @@ def apply_guest_damage_from_report(
         return
 
     dirty_guests = []
+    any_injured = False
     for guest in guests:
         if guest.id in attacker_guest_ids:
             hp = attacker_hp_updates.get(guest.id)
-            is_defeated = guest.id in attacker_defeated_ids
+            # 进攻门客在返程阶段保持出征状态，归队结算时再按战报转为重伤并启动忠诚度衰减。
+            is_defeated = False
         else:
             hp = defender_hp_updates.get(guest.id)
             is_defeated = guest.id in defender_defeated_ids
@@ -78,19 +80,19 @@ def apply_guest_damage_from_report(
         if is_defeated:
             prepare_guest_status_transition(guest, guest_status.INJURED, now=now)
             start_injury_loyalty_decay(guest, now=now)
+            any_injured = True
         dirty_guests.append(guest)
 
     if dirty_guests:
-        guest_model.objects.bulk_update(
-            dirty_guests,
-            list(
+        update_fields = ["current_hp", "last_hp_recovery_at"]
+        if any_injured:
+            update_fields = list(
                 dict.fromkeys(
                     [
-                        "current_hp",
-                        "last_hp_recovery_at",
+                        *update_fields,
                         "injury_loyalty_processed_at",
                         *GUEST_STATUS_UPDATE_FIELDS,
                     ]
                 )
-            ),
-        )
+            )
+        guest_model.objects.bulk_update(dirty_guests, update_fields)

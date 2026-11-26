@@ -7,6 +7,13 @@ from typing import Any
 
 import yaml
 
+_SAFE_YAML_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+
+
+def safe_load_yaml(stream: Any) -> Any:
+    """Safe YAML loader preferring libyaml's CSafeLoader when available."""
+    return yaml.load(stream, Loader=_SAFE_YAML_LOADER)
+
 
 def load_yaml_data(
     path: str | Path,
@@ -25,7 +32,7 @@ def load_yaml_data(
     resolved_path = Path(path)
     try:
         with resolved_path.open("r", encoding="utf-8") as f:
-            data = yaml.safe_load(f)
+            data = safe_load_yaml(f)
     except FileNotFoundError:
         if raise_on_error:
             raise

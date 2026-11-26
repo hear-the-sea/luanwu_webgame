@@ -45,6 +45,27 @@ def test_locked_daphne_keeps_twisted_tls_extra_and_its_dependencies(filename):
 
 
 @pytest.mark.parametrize("filename", ["requirements.lock.txt", "requirements-dev.lock.txt"])
+def test_locked_uvicorn_keeps_standard_extra_and_its_dependencies(filename):
+    requirements = {
+        canonicalize_name(req.name): req
+        for raw in (ROOT / filename).read_text().splitlines()
+        if raw.strip() and not raw.startswith("#")
+        for req in [Requirement(raw)]
+    }
+    assert "standard" in requirements["uvicorn"].extras
+    for expected in ("h11", "httptools", "uvloop", "websockets"):
+        assert expected in requirements
+    environment = {**default_environment(), "extra": "standard"}
+    for raw in metadata.distribution("uvicorn").requires or []:
+        dependency = Requirement(raw)
+        if dependency.marker and not dependency.marker.evaluate(environment):
+            continue
+        assert canonicalize_name(dependency.name) in requirements
+        locked = requirements[canonicalize_name(dependency.name)]
+        assert dependency.specifier.contains(next(iter(locked.specifier)).version)
+
+
+@pytest.mark.parametrize("filename", ["requirements.lock.txt", "requirements-dev.lock.txt"])
 def test_locked_redis_is_supported_by_celery_transport(filename):
     requirements = {
         req.name.lower(): req

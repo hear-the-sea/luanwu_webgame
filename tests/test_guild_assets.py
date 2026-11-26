@@ -141,3 +141,67 @@ def test_only_current_guild_members_can_view_assets(asset_world, client):
     response = client.get(reverse("guilds:warehouse"))
     assert response.status_code == 302
     assert response.url == reverse("guilds:hall")
+
+
+def test_guild_troop_assets_does_not_fetch_heavy_battle_report_logs(asset_world):
+    from django.db import connection
+    from django.test.utils import CaptureQueriesContext
+
+    guild, member, manor, opponent, _dao, _qiang = asset_world
+    now = timezone.now()
+    report = BattleReport.objects.create(
+        manor=manor,
+        opponent_name="重战报对手",
+        winner="attacker",
+        starts_at=now,
+        completed_at=now,
+        losses={"attacker": {"casualties": [{"key": "qiang_ke", "lost": 2}]}},
+    )
+    GuildRaidRun.objects.create(
+        attacker_guild=guild,
+        defender_guild=opponent,
+        troop_loadout={"qiang_ke": 10},
+        status=GuildRaidRun.Status.RETURNING,
+        battle_report=report,
+    )
+    cavalry = get_guild_cavalry_recruitment_state(guild, member)
+    with CaptureQueriesContext(connection) as captured:
+        data = get_guild_troop_assets(guild, cavalry=cavalry)
+
+    assert data["deployed"] == 8
+    report_sqls = [q["sql"].lower() for q in captured.captured_queries if "battle_battlereport" in q["sql"].lower()]
+    assert report_sqls
+    assert all('"losses"' in sql and '"rounds"' not in sql and '"summary"' not in sql for sql in report_sqls)
+
+
+def test_guild_warehouse_view_applies_gentle_page_get_rate_limit(asset_world, client, settings):
+    from django.core.cache import cache
+
+    cache.clear()
+    _guild, member, _manor, _opponent, _dao, _qiang = asset_world
+    client.force_login(member.user)
+    settings.HEAVY_PAGE_GET_RATE_LIMIT_ENABLED = True
+    settings.HEAVY_PAGE_GET_USER_LIMIT = 2
+    settings.HEAVY_PAGE_GET_IP_LIMIT = 10
+    settings.HEAVY_PAGE_GET_WINDOW_SECONDS = 60
+
+    url = reverse("guilds:warehouse")
+    assert client.get(url).status_code == 200
+    assert client.get(url).status_code == 200
+    limited = client.get(url)
+    assert limited.status_code == 429
+    assert limited["Retry-After"] == "5"
+
+
+def test_yaml_loader_uses_safe_loader_equivalently(tmp_path):
+    import logging
+
+    import yaml
+
+    from core.utils.yaml_loader import load_yaml_data, safe_load_yaml
+
+    sample = tmp_path / "sample.yaml"
+    sample.write_text("items:\n  - key: grain\n    price: 10\n", encoding="utf-8")
+    loaded = load_yaml_data(sample, logger=logging.getLogger(__name__), context="test", default={})
+    assert loaded == yaml.safe_load(sample.read_text(encoding="utf-8"))
+    assert safe_load_yaml("a: [1, 2]\n") == {"a": [1, 2]}

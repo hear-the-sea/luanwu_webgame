@@ -465,6 +465,12 @@
     if (!form) {
       return;
     }
+    if (control.name === "category" && typeof form.querySelector === "function") {
+      const subcategorySelect = form.querySelector('select[name="subcategory"]');
+      if (subcategorySelect) {
+        subcategorySelect.value = "all";
+      }
+    }
     if (typeof form.requestSubmit === "function") {
       form.requestSubmit();
       return;

@@ -252,3 +252,77 @@ def test_guest_roster_places_batch_healing_button_next_to_salary_controls(manor_
     assert response.status_code == 200
     assert 'id="heal-all-guests-form"' in response.content.decode()
     assert "一键疗伤 (1人)" in response.content.decode()
+
+
+@pytest.mark.django_db
+def test_bulk_guest_healing_view_applies_rate_limit(manor_with_user):
+    from django.core.cache import cache
+
+    manor, client = manor_with_user
+    cache.clear()
+    url = reverse("guests:heal_all_guests")
+    for _ in range(15):
+        resp = client.post(url)
+        assert resp.status_code == 302
+
+    blocked = client.post(url)
+    assert blocked.status_code == 302
+    assert blocked.url == reverse("guests:roster")
+    feedback = [str(message) for message in get_messages(blocked.wsgi_request)]
+    assert any("操作过于频繁" in message for message in feedback)
+    cache.clear()
+
+
+@pytest.mark.django_db
+def test_guest_roster_salary_totals_include_vacation_guests(manor_with_user):
+    manor, client = manor_with_user
+    template = _guest_template()
+    Guest.objects.create(manor=manor, template=template, status=GuestStatus.IDLE)
+    Guest.objects.create(manor=manor, template=template, status=GuestStatus.VACATION)
+
+    response = client.get(reverse("guests:roster"))
+
+    assert response.status_code == 200
+    assert len(response.context["guests"]) == 1
+    assert response.context["unpaid_count"] == 2
+    assert response.context["total_unpaid_salary"] > 0
+
+
+@pytest.mark.django_db
+def test_bulk_guest_healing_view_falls_back_to_local_limiter_when_cache_down(manor_with_user, monkeypatch):
+    from django.core.cache import cache
+    from redis.exceptions import RedisError
+
+    from core.utils.rate_limit import clear_local_rate_limit_fallback
+
+    manor, client = manor_with_user
+    clear_local_rate_limit_fallback()
+    monkeypatch.setattr(cache, "add", lambda *_a, **_k: (_ for _ in ()).throw(RedisError("redis down")))
+    template = _guest_template()
+    guest = Guest.objects.create(
+        manor=manor,
+        template=template,
+        defense_stat=0,
+        status=GuestStatus.INJURED,
+        current_hp=100,
+    )
+    _medicine(manor, heal_amount=900, quantity=1)
+    url = reverse("guests:heal_all_guests")
+
+    try:
+        first = client.post(url)
+        assert first.status_code == 302
+        guest.refresh_from_db()
+        assert guest.current_hp == guest.max_hp
+        assert guest.status == GuestStatus.IDLE
+
+        for _ in range(14):
+            resp = client.post(url)
+            assert resp.status_code == 302
+
+        blocked = client.post(url)
+        assert blocked.status_code == 302
+        feedback = [str(message) for message in get_messages(blocked.wsgi_request)]
+        assert any("操作过于频繁" in message for message in feedback)
+    finally:
+        clear_local_rate_limit_fallback()

@@ -40,7 +40,9 @@
       }
       button.addEventListener("click", () => {
         form.action = button.dataset.rejectUrl || "";
-        target.textContent = `确认拒绝 ${button.dataset.applicantName || "该玩家"} 的申请吗？`;
+        target.textContent =
+          button.dataset.rejectSummary ||
+          `确认拒绝 ${button.dataset.applicantName || "该玩家"} 的申请吗？`;
         openModal(modal, button);
       });
     });

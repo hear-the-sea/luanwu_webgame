@@ -6,14 +6,16 @@ import re
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.shortcuts import redirect, render
+from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_POST
 
 from core.utils import safe_int, sanitize_error_message
-from core.utils.rate_limit import rate_limit_redirect
+from core.utils.rate_limit import rate_limit_page_get, rate_limit_redirect
 
 from ..decorators import require_guild_manager, require_guild_member
+from ..models import GuildExchangeRequest
+from ..services import exchange_requests as exchange_request_service
 from ..services import warehouse as warehouse_service
 from ..services.assets import get_guild_troop_assets
 from ..services.cavalry import (
@@ -29,21 +31,29 @@ ITEM_KEY_PATTERN = re.compile(r"^[a-z0-9_]+$")
 
 @login_required
 @require_guild_member
+@rate_limit_page_get("page_guild_warehouse_get")
 def warehouse(request):
-    """帮会资产：护院详情、物品与贡献兑换。"""
+    """帮会资产：护院详情、物品与领用申请。"""
     member = request.guild_member
     finalize_guild_cavalry_training(member.guild_id)
 
     # 获取分页参数
     page = safe_int(request.GET.get("page", 1), default=1, min_val=1)
 
-    # 获取仓库物品列表（分页）
-    warehouse_data = warehouse_service.get_warehouse_items(member.guild, page=page, per_page=8, member=member)
     cavalry = get_guild_cavalry_recruitment_state(member.guild, member)
+    # 获取仓库物品列表（分页），复用已加载的铁骑状态避免重复查询
+    warehouse_data = warehouse_service.get_warehouse_items(
+        member.guild, page=page, per_page=8, member=member, cavalry_state=cavalry
+    )
+    guild_pending, my_pending = exchange_request_service.get_pending_exchange_request_counts(member.guild, member)
     context = build_guild_member_context(
         member,
         warehouse_items=warehouse_data["items"],
         pagination=warehouse_data,
+        reserved_contribution=warehouse_data["reserved_contribution"],
+        available_contribution=warehouse_data["available_contribution"],
+        pending_exchange_request_count=guild_pending,
+        my_pending_exchange_request_count=my_pending,
         cavalry=cavalry,
         troop_assets=get_guild_troop_assets(member.guild, cavalry=cavalry),
     )
@@ -90,11 +100,12 @@ def exchange_item(request, item_key):
         if item_key == "bloodthirsty_cavalry"
         else safe_int(request.POST.get("quantity", 1), default=1, min_val=1, max_val=max_quantity)
     )
+    note = request.POST.get("note", "").strip()
 
     execute_guild_action(
         request,
-        action=lambda: warehouse_service.exchange_item(member, item_key, quantity),
-        success_message="兑换成功！",
+        action=lambda: warehouse_service.submit_exchange_request(member, item_key, quantity, note),
+        success_message="已提交领用申请，请等待帮主或管理员审批",
         error_message_formatter=sanitize_error_message,
     )
 
@@ -103,12 +114,95 @@ def exchange_item(request, item_key):
 
 @login_required
 @require_guild_member
+def exchange_request_list(request):
+    """领用审批列表（管理员查看全帮待审，成员查看本人申请）。"""
+    member = request.guild_member
+    finalize_guild_cavalry_training(member.guild_id)
+    page_data = exchange_request_service.load_exchange_requests_page_data(member.guild, member)
+    context = build_guild_member_context(
+        member,
+        pending_requests=page_data["pending_requests"],
+        history_requests=page_data["history_requests"],
+        pending_count=page_data["pending_count"],
+    )
+    return render(request, "guilds/exchange_requests.html", context)
+
+
+@login_required
+@require_guild_manager
+@require_POST
+@rate_limit_redirect("guild_exchange_approve", limit=20, window_seconds=60)
+def approve_exchange_request_view(request, request_id):
+    """审核通过领用申请。"""
+    member = request.guild_member
+    exchange_request = get_object_or_404(
+        GuildExchangeRequest.objects.select_related("member__user__manor"),
+        id=request_id,
+        guild=member.guild,
+    )
+    execute_guild_action(
+        request,
+        action=lambda: exchange_request_service.approve_exchange_request(exchange_request, request.user),
+        success_message=lambda _result: f"已通过{exchange_request.member.user.manor.display_name}的领用申请",
+        error_message_formatter=sanitize_error_message,
+    )
+    return redirect("guilds:exchange_requests")
+
+
+@login_required
+@require_guild_manager
+@require_POST
+@rate_limit_redirect("guild_exchange_reject", limit=20, window_seconds=60)
+def reject_exchange_request_view(request, request_id):
+    """驳回领用申请。"""
+    member = request.guild_member
+    exchange_request = get_object_or_404(
+        GuildExchangeRequest.objects.select_related("member__user__manor"),
+        id=request_id,
+        guild=member.guild,
+    )
+    note = request.POST.get("note", "").strip()
+    execute_guild_action(
+        request,
+        action=lambda: exchange_request_service.reject_exchange_request(exchange_request, request.user, note),
+        success_message=lambda _result: f"已拒绝{exchange_request.member.user.manor.display_name}的领用申请",
+        error_message_formatter=sanitize_error_message,
+    )
+    return redirect("guilds:exchange_requests")
+
+
+@login_required
+@require_guild_member
+@require_POST
+@rate_limit_redirect("guild_exchange_cancel", limit=20, window_seconds=60)
+def cancel_exchange_request_view(request, request_id):
+    """申请人撤回自己的待审申请。"""
+    member = request.guild_member
+    exchange_request = get_object_or_404(
+        GuildExchangeRequest,
+        id=request_id,
+        guild=member.guild,
+    )
+    execute_guild_action(
+        request,
+        action=lambda: exchange_request_service.cancel_exchange_request(exchange_request, request.user),
+        success_message="已撤回领用申请",
+        error_message_formatter=sanitize_error_message,
+    )
+    return redirect("guilds:exchange_requests")
+
+
+@login_required
+@require_guild_member
 def exchange_logs(request):
     """兑换日志"""
     member = request.guild_member
+    guild_pending, my_pending = exchange_request_service.get_pending_exchange_request_counts(member.guild, member)
     context = build_guild_member_context(
         member,
         logs=warehouse_service.get_exchange_logs(member.guild, 50),
+        pending_exchange_request_count=guild_pending,
+        my_pending_exchange_request_count=my_pending,
     )
 
     return render(request, "guilds/exchange_logs.html", context)

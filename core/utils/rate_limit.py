@@ -2,13 +2,17 @@ from __future__ import annotations
 
 import hashlib
 import logging
+import threading
+import time
 from functools import wraps
 from typing import Callable
 
+from django.conf import settings
 from django.contrib import messages
 from django.core.cache import cache
-from django.http import HttpRequest
+from django.http import HttpRequest, HttpResponse
 from django.shortcuts import redirect
+from django.utils.html import escape
 
 from core.utils.http import is_json_request
 from core.utils.network import get_client_ip
@@ -20,6 +24,36 @@ logger = logging.getLogger(__name__)
 
 _SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
 _MEMCACHE_KEY_LIMIT = 250
+_LOCAL_FALLBACK_MAX_KEYS = 4096
+_local_fallback_lock = threading.Lock()
+_local_fallback_buckets: dict[str, tuple[int, float]] = {}
+
+
+def clear_local_rate_limit_fallback() -> None:
+    """清空进程内限流降级计数（供测试隔离使用）。"""
+    with _local_fallback_lock:
+        _local_fallback_buckets.clear()
+
+
+def _increment_local_fallback_counter(cache_key: str, window_seconds: int) -> int:
+    """缓存不可用时的有界进程内固定窗口计数器。"""
+    now = time.monotonic()
+    with _local_fallback_lock:
+        entry = _local_fallback_buckets.get(cache_key)
+        if entry is None or entry[1] <= now:
+            if len(_local_fallback_buckets) >= _LOCAL_FALLBACK_MAX_KEYS:
+                expired_keys = [
+                    key for key, (_count, expires_at) in _local_fallback_buckets.items() if expires_at <= now
+                ]
+                for key in expired_keys:
+                    _local_fallback_buckets.pop(key, None)
+                if len(_local_fallback_buckets) >= _LOCAL_FALLBACK_MAX_KEYS:
+                    _local_fallback_buckets.pop(next(iter(_local_fallback_buckets)), None)
+            _local_fallback_buckets[cache_key] = (1, now + window_seconds)
+            return 1
+        next_count = entry[0] + 1
+        _local_fallback_buckets[cache_key] = (next_count, entry[1])
+        return next_count
 
 
 def _cache_error_response(is_json: bool, error_message: str, request: HttpRequest, redirect_url: str | None = None):
@@ -158,11 +192,13 @@ def rate_limit_redirect(
     error_message: str = "操作过于频繁，请稍后再试",
     redirect_url: str | None = None,
     include_safe_methods: bool = False,
+    fallback_to_local: bool = False,
 ) -> Callable:
     """
     Lightweight, cache-backed rate limiting for redirect-based views.
 
-    Returns a safe redirect with error message if cache is unavailable.
+    Returns a safe redirect with error message if cache is unavailable unless
+    ``fallback_to_local=True`` is enabled for non-critical anti-spam throttles.
     """
     _validate_rate_limit_options(limit, window_seconds)
 
@@ -177,14 +213,128 @@ def rate_limit_redirect(
             cache_key = _build_cache_key(scope, identifier)
             count = _get_rate_limit_count(cache_key, window_seconds, "Rate limit redirect")
             if count is None:
-                if wants_json:
+                if fallback_to_local:
+                    count = _increment_local_fallback_counter(cache_key, window_seconds)
+                elif wants_json:
                     return json_error("系统繁忙，请稍后再试", status=503)
-                return _cache_error_response(False, "系统繁忙，请稍后再试", request, redirect_url)
+                else:
+                    return _cache_error_response(False, "系统繁忙，请稍后再试", request, redirect_url)
 
             if count > limit:
                 if wants_json:
                     return json_error(error_message, status=429)
                 return _cache_error_response(False, error_message, request, redirect_url)
+            return view_func(request, *args, **kwargs)
+
+        return wrapped
+
+    return decorator
+
+
+def _get_rate_limit_count_with_local_fallback(cache_key: str, window_seconds: int, log_prefix: str) -> int:
+    count = _get_rate_limit_count(cache_key, window_seconds, log_prefix)
+    if count is None:
+        return _increment_local_fallback_counter(cache_key, window_seconds)
+    return count
+
+
+def _too_many_requests_page_response(
+    request: HttpRequest, error_message: str, retry_after_seconds: int
+) -> HttpResponse:
+    retry_after = str(max(1, int(retry_after_seconds)))
+    if is_json_request(request):
+        json_response = json_error(error_message, status=429)
+        json_response["Retry-After"] = retry_after
+        return json_response
+
+    escaped_message = escape(error_message)
+    body = (
+        "<!DOCTYPE html>"
+        '<html lang="zh-CN"><head><meta charset="utf-8"><title>请求过于频繁</title></head>'
+        '<body style="font-family:sans-serif;max-width:480px;margin:4rem auto;padding:0 1rem;text-align:center;">'
+        f"<h2>{escaped_message}</h2>"
+        f"<p>当前页面访问频率过高，请等待约 {retry_after} 秒后再刷新重试。</p>"
+        "</body></html>"
+    )
+    response = HttpResponse(body, status=429, content_type="text/html; charset=utf-8")
+    response["Retry-After"] = retry_after
+    return response
+
+
+def rate_limit_page_get(
+    scope: str,
+    *,
+    user_limit: int | None = None,
+    ip_limit: int | None = None,
+    window_seconds: int | None = None,
+    retry_after_seconds: int = 5,
+    error_message: str = "页面访问过于频繁，请稍后再试",
+    enabled_setting: str = "HEAVY_PAGE_GET_RATE_LIMIT_ENABLED",
+    user_limit_setting: str = "HEAVY_PAGE_GET_USER_LIMIT",
+    ip_limit_setting: str = "HEAVY_PAGE_GET_IP_LIMIT",
+    window_setting: str = "HEAVY_PAGE_GET_WINDOW_SECONDS",
+) -> Callable:
+    """
+    Gentle dual-dimension (per-user + per-IP) rate limiter for heavy GET/HEAD pages.
+
+    Returns HTTP 429 with ``Retry-After`` instead of redirecting back to the same URL,
+    skips staff/superusers, and falls back to bounded in-process counters if Redis is
+    unavailable so read-only page loads degrade gracefully.
+    """
+    if user_limit is not None and user_limit < 0:
+        raise AssertionError("rate_limit_page_get requires non-negative user_limit")
+    if ip_limit is not None and ip_limit < 0:
+        raise AssertionError("rate_limit_page_get requires non-negative ip_limit")
+    if window_seconds is not None and window_seconds <= 0:
+        raise AssertionError("rate_limit_page_get requires positive window_seconds")
+
+    def decorator(view_func: Callable) -> Callable:
+        @wraps(view_func)
+        def wrapped(request: HttpRequest, *args, **kwargs):
+            if request.method not in {"GET", "HEAD"}:
+                return view_func(request, *args, **kwargs)
+            if not getattr(settings, enabled_setting, True):
+                return view_func(request, *args, **kwargs)
+            if _should_bypass_rate_limit(request, include_safe_methods=True):
+                return view_func(request, *args, **kwargs)
+
+            effective_window = (
+                window_seconds if window_seconds is not None else max(1, int(getattr(settings, window_setting, 60)))
+            )
+            effective_user_limit = (
+                user_limit if user_limit is not None else max(0, int(getattr(settings, user_limit_setting, 30)))
+            )
+            effective_ip_limit = (
+                ip_limit if ip_limit is not None else max(0, int(getattr(settings, ip_limit_setting, 90)))
+            )
+
+            checks: list[tuple[str, str, int]] = []
+            user = getattr(request, "user", None)
+            if effective_user_limit > 0 and user and getattr(user, "is_authenticated", False):
+                checks.append(("user", f"user:{user.pk}", effective_user_limit))
+            if effective_ip_limit > 0:
+                client_ip = get_client_ip(request, trust_proxy=True)
+                checks.append(("ip", f"ip:{client_ip}", effective_ip_limit))
+
+            for dimension, identifier, limit in checks:
+                cache_key = _build_cache_key(f"{scope}:{dimension}", identifier)
+                count = _get_rate_limit_count_with_local_fallback(
+                    cache_key,
+                    effective_window,
+                    "Rate limit page GET",
+                )
+                if count > limit:
+                    logger.warning(
+                        "Heavy page GET rate limited: scope=%s dimension=%s identifier=%s count=%s limit=%s window=%ss",
+                        scope,
+                        dimension,
+                        identifier,
+                        count,
+                        limit,
+                        effective_window,
+                    )
+                    return _too_many_requests_page_response(request, error_message, retry_after_seconds)
+
             return view_func(request, *args, **kwargs)
 
         return wrapped

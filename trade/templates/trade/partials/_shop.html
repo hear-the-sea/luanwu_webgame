@@ -3,20 +3,16 @@
 <div class="shop-section">
     <!-- 购买区域 -->
     <div id="shop-buy-section" class="tw-trade-card {% if shop_view == 'sell' %}tw-shop-section-hidden{% endif %}">
+        {% include "trade/partials/_shop_category_filter.html" with filter_view="buy" filter_id="shop-category" other_page_name="sell_page" other_page_number=shop_sell_page_obj.number %}
         <div class="tw-shop-table-wrapper">
-        <table class="tw-shop-table tw-table-with-header-filter">
+        <table class="tw-shop-table">
             <thead>
                 <tr>
                     <th>物品</th>
                     <th>类别</th>
                     <th>价格</th>
                     <th>库存</th>
-                    <th class="tw-filter-th">
-                        <div class="tw-table-filter-heading">
-                            <span>操作</span>
-                            {% include "trade/partials/_shop_category_filter.html" with filter_view="buy" filter_id="shop-category" other_page_name="sell_page" other_page_number=shop_sell_page_obj.number %}
-                        </div>
-                    </th>
+                    <th>操作</th>
                 </tr>
             </thead>
             <tbody>
@@ -34,7 +30,7 @@
                             <span class="tw-item-name rarity-{{ item.rarity }}">{{ item.name }}</span>
                             <div class="tw-item-tooltip">
                                 <div class="tw-tooltip-header rarity-{{ item.rarity }}">{{ item.name }}</div>
-                                <div class="tw-tooltip-category">{{ item.category }}</div>
+                                <div class="tw-tooltip-category">{{ item.full_category|default:item.category }}</div>
                                 {% if item.description %}
                                 <div class="tw-tooltip-desc">{{ item.description }}</div>
                                 {% endif %}
@@ -107,13 +103,13 @@
         {% if shop_buy_page_obj.has_other_pages %}
         <nav class="tw-pagination">
             {% if shop_buy_page_obj.has_previous %}
-            <a href="?tab=shop&view=buy&category={{ selected_category }}&buy_page=1&sell_page={{ shop_sell_page_obj.number }}" class="tw-btn-secondary tw-btn-sm">首页</a>
-            <a href="?tab=shop&view=buy&category={{ selected_category }}&buy_page={{ shop_buy_page_obj.previous_page_number }}&sell_page={{ shop_sell_page_obj.number }}" class="tw-btn-secondary tw-btn-sm">上一页</a>
+            <a href="?tab=shop&view=buy&{{ shop_filter_query|default:"category=all" }}&buy_page=1&sell_page={{ shop_sell_page_obj.number }}" class="tw-btn-secondary tw-btn-sm">首页</a>
+            <a href="?tab=shop&view=buy&{{ shop_filter_query|default:"category=all" }}&buy_page={{ shop_buy_page_obj.previous_page_number }}&sell_page={{ shop_sell_page_obj.number }}" class="tw-btn-secondary tw-btn-sm">上一页</a>
             {% endif %}
             <span class="tw-page-info">第 {{ shop_buy_page_obj.number }} / {{ shop_buy_page_obj.paginator.num_pages }} 页</span>
             {% if shop_buy_page_obj.has_next %}
-            <a href="?tab=shop&view=buy&category={{ selected_category }}&buy_page={{ shop_buy_page_obj.next_page_number }}&sell_page={{ shop_sell_page_obj.number }}" class="tw-btn-secondary tw-btn-sm">下一页</a>
-            <a href="?tab=shop&view=buy&category={{ selected_category }}&buy_page={{ shop_buy_page_obj.paginator.num_pages }}&sell_page={{ shop_sell_page_obj.number }}" class="tw-btn-secondary tw-btn-sm">末页</a>
+            <a href="?tab=shop&view=buy&{{ shop_filter_query|default:"category=all" }}&buy_page={{ shop_buy_page_obj.next_page_number }}&sell_page={{ shop_sell_page_obj.number }}" class="tw-btn-secondary tw-btn-sm">下一页</a>
+            <a href="?tab=shop&view=buy&{{ shop_filter_query|default:"category=all" }}&buy_page={{ shop_buy_page_obj.paginator.num_pages }}&sell_page={{ shop_sell_page_obj.number }}" class="tw-btn-secondary tw-btn-sm">末页</a>
             {% endif %}
         </nav>
         {% endif %}
@@ -121,19 +117,15 @@
 
     <!-- 出售区域 -->
     <div id="shop-sell-section" class="tw-trade-card {% if shop_view != 'sell' %}tw-shop-section-hidden{% endif %}">
+        {% include "trade/partials/_shop_category_filter.html" with filter_view="sell" filter_id="shop-sell-category" other_page_name="buy_page" other_page_number=shop_buy_page_obj.number %}
         <div class="tw-shop-table-wrapper">
-        <table class="tw-shop-table tw-table-with-header-filter">
+        <table class="tw-shop-table">
             <thead>
                 <tr>
                     <th>物品</th>
                     <th>拥有数量</th>
                     <th>回收价格</th>
-                    <th class="tw-filter-th">
-                        <div class="tw-table-filter-heading">
-                            <span>操作</span>
-                            {% include "trade/partials/_shop_category_filter.html" with filter_view="sell" filter_id="shop-sell-category" other_page_name="buy_page" other_page_number=shop_buy_page_obj.number %}
-                        </div>
-                    </th>
+                    <th>操作</th>
                 </tr>
             </thead>
             <tbody>
@@ -151,6 +143,7 @@
                             <span class="tw-item-name rarity-{{ item.inventory_item.template.rarity }}">{{ item.inventory_item.template.name }}</span>
                             <div class="tw-item-tooltip">
                                 <div class="tw-tooltip-header rarity-{{ item.inventory_item.template.rarity }}">{{ item.inventory_item.template.name }}</div>
+                                {% if item.inventory_item.template.full_category_display or item.inventory_item.template.category_display %}<div class="tw-tooltip-category">{{ item.inventory_item.template.full_category_display|default:item.inventory_item.template.category_display }}</div>{% endif %}
                                 {% if item.inventory_item.template.description %}
                                 <div class="tw-tooltip-desc">{{ item.inventory_item.template.description }}</div>
                                 {% endif %}
@@ -228,13 +221,13 @@
         {% if shop_sell_page_obj.has_other_pages %}
         <nav class="tw-pagination">
             {% if shop_sell_page_obj.has_previous %}
-            <a href="?tab=shop&view=sell&category={{ selected_category }}&buy_page={{ shop_buy_page_obj.number }}&sell_page=1" class="tw-btn-secondary tw-btn-sm">首页</a>
-            <a href="?tab=shop&view=sell&category={{ selected_category }}&buy_page={{ shop_buy_page_obj.number }}&sell_page={{ shop_sell_page_obj.previous_page_number }}" class="tw-btn-secondary tw-btn-sm">上一页</a>
+            <a href="?tab=shop&view=sell&{{ shop_filter_query|default:"category=all" }}&buy_page={{ shop_buy_page_obj.number }}&sell_page=1" class="tw-btn-secondary tw-btn-sm">首页</a>
+            <a href="?tab=shop&view=sell&{{ shop_filter_query|default:"category=all" }}&buy_page={{ shop_buy_page_obj.number }}&sell_page={{ shop_sell_page_obj.previous_page_number }}" class="tw-btn-secondary tw-btn-sm">上一页</a>
             {% endif %}
             <span class="tw-page-info">第 {{ shop_sell_page_obj.number }} / {{ shop_sell_page_obj.paginator.num_pages }} 页</span>
             {% if shop_sell_page_obj.has_next %}
-            <a href="?tab=shop&view=sell&category={{ selected_category }}&buy_page={{ shop_buy_page_obj.number }}&sell_page={{ shop_sell_page_obj.next_page_number }}" class="tw-btn-secondary tw-btn-sm">下一页</a>
-            <a href="?tab=shop&view=sell&category={{ selected_category }}&buy_page={{ shop_buy_page_obj.number }}&sell_page={{ shop_sell_page_obj.paginator.num_pages }}" class="tw-btn-secondary tw-btn-sm">末页</a>
+            <a href="?tab=shop&view=sell&{{ shop_filter_query|default:"category=all" }}&buy_page={{ shop_buy_page_obj.number }}&sell_page={{ shop_sell_page_obj.next_page_number }}" class="tw-btn-secondary tw-btn-sm">下一页</a>
+            <a href="?tab=shop&view=sell&{{ shop_filter_query|default:"category=all" }}&buy_page={{ shop_buy_page_obj.number }}&sell_page={{ shop_sell_page_obj.paginator.num_pages }}" class="tw-btn-secondary tw-btn-sm">末页</a>
             {% endif %}
         </nav>
         {% endif %}

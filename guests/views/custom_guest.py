@@ -13,6 +13,7 @@ from django.contrib.auth.decorators import login_required
 from django.core import signing
 from django.core.cache import cache
 from django.db import DatabaseError, transaction
+from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_http_methods
@@ -48,17 +49,27 @@ def _service():
 
 
 def _equipment_rows(manor):
+    service = _service()
     rows = []
-    for item in manor.inventory_items.select_related("template").filter(
+    queryset = manor.inventory_items.select_related("template").filter(
+        Q(
+            template__effect_type__startswith="equip_",
+            template__rarity__in=["blue", "purple", "orange"],
+        )
+        | Q(
+            template__effect_type="tool",
+            template__effect_payload__action=service.CUSTOM_GUEST_DEVOUR_ACTION,
+        ),
         storage_location=InventoryItem.StorageLocation.WAREHOUSE,
         quantity__gt=0,
-        template__effect_type__startswith="equip_",
-        template__rarity__in=["blue", "purple", "orange"],
-    ):
+    )
+    for item in queryset:
         try:
-            stat, gain = _service().custom_equipment_weight_gain(item.template)
+            stat, gain = service.custom_equipment_weight_gain(item.template)
         except GameError:
             continue
+        is_devour_tool = service.is_custom_guest_devour_tool(item.template)
+        consumes_daily_feed = service.consumes_daily_feed_limit(item.template)
         for mode, quantity in (("bound", item.bound_quantity), ("unbound", item.unbound_quantity)):
             if quantity:
                 rows.append(
@@ -69,9 +80,12 @@ def _equipment_rows(manor):
                         "stat": stat,
                         "label": WEIGHT_LABELS[stat],
                         "gain": gain,
+                        "is_devour_tool": is_devour_tool,
+                        "consumes_daily_feed": consumes_daily_feed,
                         "value": f"{item.pk}:{mode}",
                     }
                 )
+    rows.sort(key=lambda row: (not row["is_devour_tool"], -row["gain"], row["item"].pk, row["mode"]))
     return rows
 
 
@@ -81,11 +95,25 @@ def get_custom_guest_panel_context(manor, guest):
         return {}
     context = service.get_custom_guest_context(guest)
     total = context["total_weight"]
+    weight_remaining = max(0, service.WEIGHT_CAP - total)
     context["weight_rows"] = [
         {"label": label, "value": context["weights"][stat], "percent": round(context["weights"][stat] * 100 / total, 1)}
         for stat, label in WEIGHT_LABELS.items()
     ]
-    context["equipment_rows"] = _equipment_rows(manor)
+    equipment_rows = _equipment_rows(manor)
+    for row in equipment_rows:
+        max_by_weight = (weight_remaining + row["gain"] - 1) // row["gain"] if weight_remaining > 0 else 0
+        row["max_quantity"] = (
+            min(row["quantity"], context["feeding_remaining"], max_by_weight)
+            if row["consumes_daily_feed"]
+            else min(row["quantity"], max_by_weight)
+        )
+    context["equipment_rows"] = equipment_rows
+    context["has_free_devour_items"] = any(not row["consumes_daily_feed"] for row in equipment_rows)
+    context["max_consume_quantity"] = max(
+        (row["max_quantity"] for row in equipment_rows),
+        default=context["feeding_remaining"],
+    )
     context["has_resettable_weights"] = any(value != 500 for value in context["weights"].values())
     context["material_quantity"] = sum(
         manor.inventory_items.filter(template__key="yijinjing", storage_location="warehouse").values_list(
@@ -163,9 +191,9 @@ def _parameters(request, action):
                 inventory_id=int(inventory_id), binding_mode=mode, quantity=int(request.POST.get("quantity", "1"))
             )
         except (ValueError, TypeError):
-            raise GameError("请选择装备和吞噬数量") from None
+            raise GameError("请选择吞噬物品和数量") from None
         if params["quantity"] <= 0 or mode not in {"bound", "unbound"}:
-            raise GameError("请选择装备和吞噬数量")
+            raise GameError("请选择吞噬物品和数量")
     elif action not in {"advance", "reset"}:
         raise GameError("不支持此操作")
     return params
@@ -187,8 +215,6 @@ def _preview(manor, guest, params, card_id):
         }
     context = _service().get_custom_guest_context(guest)
     if action == "consume":
-        if params["quantity"] > context["feeding_remaining"]:
-            raise GameError(f"今日还可吞噬{context['feeding_remaining']}件装备")
         row = next(
             (
                 row
@@ -197,8 +223,12 @@ def _preview(manor, guest, params, card_id):
             ),
             None,
         )
-        if not row or params["quantity"] > row["quantity"]:
-            raise GameError("可用装备数量不足")
+        if not row:
+            raise GameError("可用吞噬物品数量不足")
+        if row["consumes_daily_feed"] and params["quantity"] > context["feeding_remaining"]:
+            raise GameError(f"今日还可吞噬{context['feeding_remaining']}件")
+        if params["quantity"] > row["quantity"]:
+            raise GameError("可用吞噬物品数量不足")
         gain = min(params["quantity"] * row["gain"], 25000 - context["total_weight"])
         if gain <= 0:
             raise GameError("成长权重已达上限")
@@ -206,12 +236,18 @@ def _preview(manor, guest, params, card_id):
             raise GameError("吞噬数量超过剩余权重所需数量")
         old = context["weights"][row["stat"]]
         total = context["total_weight"]
+        item_kind = "道具" if row.get("is_devour_tool") else "装备"
+        daily_feed_hint = (
+            f"完成后今日还可吞噬{context['feeding_remaining'] - params['quantity']}件。"
+            if row["consumes_daily_feed"]
+            else "不消耗今日吞噬装备次数。"
+        )
         return {
-            "title": "吞噬装备",
+            "title": f"吞噬{item_kind}",
             "summary": f"{row['item'].template.name} × {params['quantity']}",
             "detail": (
                 f"{row['label']}权重 +{gain}，成长分配占比 {old / total:.1%} → {(old + gain) / (total + gain):.1%}。"
-                f"装备将被消耗，完成后今日还可吞噬{context['feeding_remaining'] - params['quantity']}件。"
+                f"{item_kind}将被消耗，{daily_feed_hint}"
             ),
         }
     if action == "reset":

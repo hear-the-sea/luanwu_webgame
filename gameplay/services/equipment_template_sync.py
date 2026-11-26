@@ -4,9 +4,12 @@ from collections import defaultdict
 from dataclasses import dataclass
 from typing import Iterable
 
+from django.core.cache import cache
 from django.db import transaction
 
+from core.utils.infrastructure import CACHE_INFRASTRUCTURE_EXCEPTIONS
 from gameplay.models import InventoryItem, ItemTemplate, Manor
+from gameplay.services.equipment_affixes import BASE_KEY_FIELD, BASE_NAME_FIELD
 from guests.models import GearItem, GearTemplate, Guest
 from guests.services.equipment_payloads import build_gear_template_defaults, normalize_active_set_bonus, require_string
 from guests.services.equipment_stats import apply_template_stats_to_guest
@@ -15,6 +18,88 @@ from guests.utils.equipment_utils import EQUIP_SLOT_MAP, SET_STAT_FIELD_MAP, com
 LEGACY_EQUIPMENT_KEY_ALIASES = {
     "equip_xiaoweitoukie": "equip_xiaoweitoukui",
 }
+GEAR_SET_CATALOG_CACHE_KEY = "gameplay:gear_set_catalog:v1"
+GEAR_SET_CATALOG_CACHE_TTL_SECONDS = 300
+
+
+def invalidate_gear_set_catalog_cache() -> None:
+    try:
+        cache.delete(GEAR_SET_CATALOG_CACHE_KEY)
+    except CACHE_INFRASTRUCTURE_EXCEPTIONS:
+        pass
+
+
+def get_gear_set_catalog() -> tuple[dict[str, dict[str, object]], dict[str, str]]:
+    """读取并缓存静态装备套装目录，避免门客详情页每次执行 JSON_EXTRACT 全表扫描。"""
+    try:
+        cached = cache.get(GEAR_SET_CATALOG_CACHE_KEY)
+    except CACHE_INFRASTRUCTURE_EXCEPTIONS:
+        cached = None
+    if isinstance(cached, tuple) and len(cached) == 2:
+        cached_sets, cached_base_keys = cached
+        if isinstance(cached_sets, dict) and isinstance(cached_base_keys, dict):
+            return cached_sets, cached_base_keys
+
+    catalog_templates = list(
+        ItemTemplate.objects.filter(effect_type__startswith="equip_")
+        .only("id", "key", "name", "effect_type", "effect_payload", "rarity")
+        .order_by("effect_type", "key")
+    )
+    templates_by_set: dict[str, dict[str, tuple[ItemTemplate, dict[str, object]]]] = {}
+    catalog_base_keys: dict[str, str] = {}
+    for tpl in catalog_templates:
+        payload = tpl.effect_payload
+        if not isinstance(payload, dict):
+            continue
+        set_key = payload.get("set_key")
+        if not isinstance(set_key, str) or not set_key:
+            continue
+        raw_base = payload.get(BASE_KEY_FIELD) or tpl.key
+        member_key = LEGACY_EQUIPMENT_KEY_ALIASES.get(str(raw_base), str(raw_base))
+        catalog_base_keys[tpl.key] = member_key
+        members = templates_by_set.setdefault(set_key, {})
+        if member_key not in members or tpl.key == member_key:
+            members[member_key] = (tpl, payload)
+
+    sets_by_key: dict[str, dict[str, object]] = {}
+    for set_key in sorted(templates_by_set):
+        sorted_members = sorted(
+            templates_by_set[set_key].items(),
+            key=lambda entry: (entry[1][0].effect_type, entry[0]),
+        )
+        if not sorted_members:
+            continue
+        first_payload = sorted_members[0][1][1]
+        bonus = first_payload.get("set_bonus") or {}
+        pieces = None
+        if isinstance(bonus, dict):
+            pieces = bonus.get("pieces")
+        elif isinstance(bonus, list) and bonus and isinstance(bonus[0], dict):
+            pieces = bonus[0].get("pieces")
+        members_meta = tuple(
+            {
+                "id": tpl.id,
+                "key": member_key,
+                "name": member_payload.get(BASE_NAME_FIELD) or tpl.name,
+                "effect_type": tpl.effect_type,
+                "rarity": tpl.rarity,
+            }
+            for member_key, (tpl, member_payload) in sorted_members
+        )
+        sets_by_key[set_key] = {
+            "description": first_payload.get("set_description") or "",
+            "pieces": pieces,
+            "bonus": bonus,
+            "members": members_meta,
+        }
+
+    result = (sets_by_key, catalog_base_keys)
+    try:
+        cache.set(GEAR_SET_CATALOG_CACHE_KEY, result, GEAR_SET_CATALOG_CACHE_TTL_SECONDS)
+    except CACHE_INFRASTRUCTURE_EXCEPTIONS:
+        pass
+    return result
+
 
 _GEAR_TEMPLATE_SYNC_FIELDS = (
     "name",
@@ -333,4 +418,6 @@ def synchronize_equipment_templates(
         )
         if dry_run:
             transaction.set_rollback(True)
+        else:
+            transaction.on_commit(invalidate_gear_set_catalog_cache, robust=True)
         return report

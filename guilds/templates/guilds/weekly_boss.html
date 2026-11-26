@@ -1,0 +1,257 @@
+{% extends "guilds/base.html" %}
+{% load static %}
+
+{% block title %}帮会周常讨伐{% endblock %}
+
+{% block guild_extra_head %}
+<link rel="stylesheet" href="{% static 'css/guild-weekly-boss.css' %}">
+{% endblock %}
+
+{% block guild_content %}
+<section class="dashboard gwb-page">
+    <div class="gwb-split">
+        <section class="tw-card">
+            <h2 class="text-base font-bold mb-2">本帮成员输出榜</h2>
+            {% if member_ranking_rows %}
+            <table class="tw-mission-table">
+                <thead>
+                    <tr>
+                        <th>名次</th>
+                        <th>成员</th>
+                        <th class="text-center">出刀</th>
+                        <th class="text-center">伤害</th>
+                        <th class="text-center">占比</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in member_ranking_rows %}
+                    <tr>
+                        <td>#{{ row.rank }}</td>
+                        <td>{{ row.manor__name }}{% if row.is_me %} <span class="tw-chip">我</span>{% endif %}</td>
+                        <td class="text-center">{{ row.attack_count }}</td>
+                        <td class="text-center">{{ row.total_damage }}</td>
+                        <td class="text-center">{{ row.share_percent }}%</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <p class="text-sm text-text-muted">本周暂无出刀记录。</p>
+            {% endif %}
+        </section>
+
+        <section class="tw-card">
+            <h2 class="text-base font-bold mb-2">全服帮会竞速榜</h2>
+            {% if weekly_race_reward_rows %}
+            <div class="gwb-race-rewards">
+                <p class="gwb-race-rewards-note">每周一结算，全服前三且至少击破 1 阶段的帮会获帮会仓库奖励：</p>
+                <div class="gwb-race-reward-list">
+                    {% for reward in weekly_race_reward_rows %}
+                    <div class="gwb-race-reward-item{% if reward.is_current_rank %} is-current{% endif %}">
+                        <strong>{{ reward.rank_label }}</strong>
+                        <span>{{ reward.reward_summary }}</span>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+            {% if guild_race_rows %}
+            <table class="tw-mission-table">
+                <thead>
+                    <tr>
+                        <th>名次</th>
+                        <th>帮会</th>
+                        <th class="text-center">阶段</th>
+                        <th class="text-center">总伤害</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in guild_race_rows %}
+                    <tr>
+                        <td>#{{ row.rank }}</td>
+                        <td>{{ row.guild_name }}{% if row.is_mine %} <span class="tw-chip">本帮</span>{% endif %}</td>
+                        <td class="text-center">{{ row.cleared_stages }} / 3</td>
+                        <td class="text-center">{{ row.total_damage_dealt }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <p class="text-sm text-text-muted">本周暂无全服竞速记录。</p>
+            {% endif %}
+        </section>
+    </div>
+
+    <section class="tw-card">
+        {% if boss_all_cleared %}
+        <p class="text-sm font-semibold">本周讨伐首领三阶段已全部击破！破阶奖励已入帮会仓库，周一将统一结算竞速奖与分红。</p>
+        {% else %}
+        <div class="gwb-hp-head">
+            <strong>第 {{ boss_instance.current_stage }} 阶段 · {{ current_stage_cfg.name }}</strong>
+            <span>剩余血量 {{ boss_instance.stage_remaining_hp }} / {{ boss_instance.stage_max_hp }}（{{ stage_hp_percent }}%）</span>
+        </div>
+        <div class="gwb-hp-bar">
+            <div class="gwb-hp-fill" style="width: {{ stage_hp_percent }}%;"></div>
+        </div>
+        <p class="text-xs text-text-muted mt-2">
+            {{ current_stage_cfg.mechanism }}
+            {% if current_stage_cfg.recommend_troops %}
+            · <strong>推荐携带护院破阵（会产生真实战损）</strong>
+            {% elif current_stage_cfg.allow_troops %}
+            · 允许携带护院协战（会产生真实战损）
+            {% else %}
+            · 本阶段禁止携带护院
+            {% endif %}
+        </p>
+        {% endif %}
+
+        <div class="gwb-stage-strip">
+            {% for card in stage_cards %}
+            <div class="gwb-stage-item {% if card.is_current %}is-current{% elif card.is_cleared %}is-cleared{% endif %}">
+                <div>
+                    <strong>第 {{ card.stage }} 阶段 · {{ card.name }}</strong>
+                    <span class="tw-chip ml-1">{% if card.is_cleared %}已击破{% elif card.is_current %}当前{% else %}未开启{% endif %}</span>
+                </div>
+                <div class="gwb-enemy-list">
+                    {% for enemy in card.enemies %}
+                    <span class="gwb-enemy-entry">
+                        <span class="gwb-enemy-avatar">
+                            {% if enemy.avatar %}
+                            <img src="{{ enemy.avatar }}" width="26" height="26" alt="{{ enemy.name }}" loading="lazy" decoding="async">
+                            {% else %}
+                            <span class="tw-avatar-placeholder">{{ enemy.name|slice:":1" }}</span>
+                            {% endif %}
+                        </span>
+                        <span>{{ enemy.name }}</span>
+                    </span>
+                    {% endfor %}
+                    {% for etroop in card.enemy_troops %}
+                    <span class="gwb-enemy-entry">
+                        <span class="gwb-enemy-avatar">
+                            {% if etroop.avatar %}
+                            <img src="{{ etroop.avatar }}" width="26" height="26" alt="{{ etroop.name }}" loading="lazy" decoding="async">
+                            {% else %}
+                            <span class="tw-avatar-placeholder">{{ etroop.name|slice:":1" }}</span>
+                            {% endif %}
+                        </span>
+                        <span>{{ etroop.name }} ×{{ etroop.count }}</span>
+                    </span>
+                    {% endfor %}
+                </div>
+                <div class="text-text-muted">血量 {{ card.stage_max_hp }} · 破阵奖：{{ card.clear_parts|join:"、" }}</div>
+            </div>
+            {% endfor %}
+        </div>
+    </section>
+
+    {% if not boss_all_cleared %}
+        {% if remaining_attempts <= 0 %}
+        <section class="tw-card">
+            <p class="text-sm text-text-muted">今日 {{ max_attempts }} 次讨伐次数已用完，明日 00:00 重置次数与门客锁定。</p>
+        </section>
+        {% elif available_guests %}
+        <form method="post" action="{% url 'guilds:weekly_boss_attack' %}" id="weekly-boss-attack-form" data-max-guests="{{ max_guests }}">
+            {% csrf_token %}
+            <div class="{% if current_stage_cfg.allow_troops and player_troop_rows %}tw-raid-loadout-grid{% else %}grid gap-4 mb-4{% endif %}">
+                <section class="tw-panel tw-raid-guests-panel">
+                    <header class="tw-raid-panel-heading">
+                        <div>
+                            <h2>选择门客（最多 {{ max_guests }} 名）</h2>
+                            <p><strong id="boss-guest-summary">已选 0 / {{ max_guests }} 名 · 带兵上限 0</strong>（同日门客锁定，真实战损）</p>
+                        </div>
+                        <div class="tw-raid-panel-actions">
+                            <button type="button" id="boss-autofill-guests" class="tw-btn-secondary tw-btn-sm">自动勾选</button>
+                        </div>
+                    </header>
+                    <div class="tw-panel-content tw-raid-panel-body gwb-scroll">
+                        <div class="tw-raid-guest-grid">
+                            {% for row in available_guests %}
+                            <label class="tw-raid-guest-option">
+                                <input type="checkbox" name="guest_ids" value="{{ row.guest.id }}" class="boss-guest-checkbox" data-capacity="{{ row.troop_capacity }}"{% if row.used_today %} data-locked-today="1"{% endif %}{% if row.disabled %} disabled data-unavailable="1"{% endif %}>
+                                <span class="tw-raid-guest-card">
+                                    <span class="tw-guest-avatar">
+                                        {% if row.guest.avatar_url %}
+                                        <img src="{{ row.guest.avatar_url }}" width="34" height="34" alt="{{ row.guest.display_name }}" loading="lazy" decoding="async">
+                                        {% else %}
+                                        <span class="tw-avatar-placeholder">{{ row.guest.display_name|slice:":1" }}</span>
+                                        {% endif %}
+                                    </span>
+                                    <span class="tw-guest-details">
+                                        <span class="tw-guest-info-row">
+                                            <span class="tw-guest-name-sm rarity-text-{{ row.guest.template.rarity|lower }}">{{ row.guest.display_name }}</span>
+                                            <span class="tw-guest-level-sm">Lv.{{ row.guest.level }}</span>
+                                        </span>
+                                        <span class="tw-raid-guest-stats">
+                                            {% if row.unavailable_reason %}{{ row.unavailable_reason }}{% else %}带兵 {{ row.troop_capacity }} · 血 {{ row.guest.current_hp }}/{{ row.guest.max_hp }}{% endif %}
+                                        </span>
+                                    </span>
+                                    <span class="tw-raid-guest-check" aria-hidden="true">✓</span>
+                                </span>
+                            </label>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </section>
+
+                {% if current_stage_cfg.allow_troops and player_troop_rows %}
+                <section class="tw-panel tw-raid-troops-panel">
+                    <header class="tw-raid-panel-heading">
+                        <div>
+                            <h2>携带护院（真实战损）</h2>
+                            <p><strong id="boss-troop-summary" class="gwb-summary-pill">已配置兵力：0</strong>（含钱庄可用兵力）</p>
+                        </div>
+                        <div class="tw-raid-panel-actions">
+                            <button type="button" id="boss-clear-troops" class="tw-btn-secondary tw-btn-sm">全部清零</button>
+                        </div>
+                    </header>
+                    <div class="tw-panel-content tw-raid-panel-body gwb-scroll">
+                        <div class="tw-raid-troop-list">
+                            {% for troop in player_troop_rows %}
+                            <div class="tw-raid-troop-row" data-boss-troop-row data-troop-max="{{ troop.count }}">
+                                <div class="tw-troop-info">
+                                    <div class="tw-troop-avatar">
+                                        {% if troop.avatar %}
+                                        <img src="{{ troop.avatar }}" width="34" height="34" alt="{{ troop.name }}" loading="lazy" decoding="async">
+                                        {% else %}
+                                        <div class="tw-avatar-placeholder">{{ troop.name|slice:":1" }}</div>
+                                        {% endif %}
+                                    </div>
+                                    <div class="tw-troop-details">
+                                        <span class="tw-troop-name">{{ troop.name }}</span>
+                                        <span class="tw-troop-count">可用 {{ troop.count }}（庄园 {{ troop.manor_count }} / 钱庄 {{ troop.bank_count }}）</span>
+                                    </div>
+                                </div>
+                                <div class="tw-raid-troop-controls">
+                                    <button type="button" class="tw-raid-step-btn" data-boss-adjust="-100">-100</button>
+                                    <button type="button" class="tw-raid-step-btn" data-boss-adjust="-10">-10</button>
+                                    <input type="number" name="troop_{{ troop.key }}" min="0" max="{{ troop.count }}" value="0" class="tw-raid-troop-input boss-troop-input" inputmode="numeric">
+                                    <button type="button" class="tw-raid-step-btn" data-boss-adjust="10">+10</button>
+                                    <button type="button" class="tw-raid-step-btn" data-boss-adjust="100">+100</button>
+                                    <button type="button" class="tw-raid-step-btn tw-raid-fill-btn" data-boss-fill>拉满</button>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </section>
+                {% endif %}
+            </div>
+
+            <p id="boss-form-error" class="gwb-error" role="alert" hidden></p>
+
+            <div class="flex justify-end">
+                <button type="submit" id="boss-submit-btn" class="tw-btn-primary">出征（{{ remaining_attempts }}/{{ max_attempts }}）</button>
+            </div>
+        </form>
+        {% else %}
+        <section class="tw-card">
+            <p class="text-sm text-text-muted">当前暂无可出战门客。</p>
+        </section>
+        {% endif %}
+    {% endif %}
+</section>
+{% endblock %}
+
+{% block guild_extra_scripts %}
+<script src="{% static 'js/guild-weekly-boss.js' %}"></script>
+{% endblock %}

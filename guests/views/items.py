@@ -17,6 +17,7 @@ from django.views.decorators.http import require_POST
 
 from core.exceptions import GameError
 from core.utils import is_ajax_request, json_error, json_success, safe_positive_int
+from core.utils.rate_limit import rate_limit_redirect
 from core.utils.validation import safe_redirect_url, sanitize_error_message
 
 from ..models import Guest
@@ -167,6 +168,13 @@ def use_medicine_item_view(request, pk: int):
 
 @login_required
 @require_POST
+@rate_limit_redirect(
+    "guest_heal_all",
+    limit=15,
+    window_seconds=60,
+    redirect_url="guests:roster",
+    fallback_to_local=True,
+)
 def heal_all_guests_view(request):
     """一键使用仓库药品，按优先级治疗所有可治疗的受伤门客。"""
 

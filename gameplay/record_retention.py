@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from django.apps import apps
 from django.db import transaction
 from django.db.models import Q, Subquery
+from django.utils import timezone
 
 from common.constants.retention import MAX_RECORD_RETENTION_DAYS
 
@@ -143,10 +144,29 @@ def delete_eligible_record_batch(model_path: str, *, cutoff: datetime, record_id
         return int(deleted)
 
 
+def eligible_arena_exchange_records(*, cutoff: datetime, now: datetime | None = None):
+    """Return ArenaExchangeRecord rows older than cutoff that are not guarding an active multi-day cooldown."""
+    from gameplay.services.arena.rewards import get_arena_exchange_protected_period_days
+
+    model = _get_model("gameplay.ArenaExchangeRecord")
+    queryset = model.objects.filter(created_at__lt=cutoff)
+    protected_periods = get_arena_exchange_protected_period_days()
+    if not protected_periods:
+        return queryset
+
+    reference_now = now or timezone.now()
+    for reward_key, period_days in protected_periods.items():
+        period_cutoff = reference_now - timedelta(days=period_days)
+        if period_cutoff < cutoff:
+            queryset = queryset.exclude(reward_key=reward_key, created_at__gte=period_cutoff)
+    return queryset
+
+
 __all__ = [
     "MAX_RECORD_RETENTION_DAYS",
     "TERMINAL_RECORD_TIME_FIELDS",
     "bounded_retention_days",
     "delete_eligible_record_batch",
+    "eligible_arena_exchange_records",
     "eligible_record_queryset",
 ]

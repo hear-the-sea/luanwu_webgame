@@ -169,10 +169,15 @@ def guild_detail(request: Any, guild_id: int) -> HttpResponse:
         "guild_upgrade_cost": guild_service.calculate_guild_upgrade_cost(guild.level),
     }
     if is_member and member is not None:
+        from ..services.exchange_requests import get_pending_exchange_request_counts
+
         manor = get_object_or_404(Manor, user=request.user)
         context.update(build_guild_resource_context(member, manor=manor))
         context["guild_material_balances"] = get_guild_material_balances(member.guild)
         context["tech_production_daily_upkeep"] = get_guild_technology_daily_upkeep(member.guild)
+        if member.can_manage:
+            guild_pending, _my_pending = get_pending_exchange_request_counts(member.guild, member)
+            context["pending_exchange_request_count"] = guild_pending
 
     return render(request, "guilds/detail.html", context)
 

@@ -53,14 +53,18 @@ class GuestStatusTransition:
     resumed_training: bool
 
 
-def status_after_injury_recovery(guest: Guest) -> str:
-    """重伤治愈后，仍在出征队伍中的门客继续占用至归队。"""
-    if not guest.pk:
-        return GuestStatus.IDLE
+def collect_injury_recovery_occupied_guest_ids(
+    manor_id: int,
+    guest_ids: Iterable[int],
+) -> set[int]:
+    """批量查询重伤治愈后仍被出征队伍占用的门客 ID（1 条 SQL 代替逐门客查询）。"""
+    ids = list(dict.fromkeys(int(guest_id) for guest_id in guest_ids if guest_id))
+    if not ids:
+        return set()
     from gameplay.models import MissionRun, RaidRun, SeasonExpedition
 
     raids = RaidRun.objects.filter(
-        attacker_id=OuterRef("manor_id"),
+        attacker_id=manor_id,
         guests__pk=OuterRef("pk"),
         status__in=(
             RaidRun.Status.MARCHING,
@@ -69,19 +73,24 @@ def status_after_injury_recovery(guest: Guest) -> str:
             RaidRun.Status.RETREATED,
         ),
     )
-    missions = MissionRun.objects.filter(
-        manor_id=OuterRef("manor_id"), status=MissionRun.Status.ACTIVE, guests__pk=OuterRef("pk")
-    )
+    missions = MissionRun.objects.filter(manor_id=manor_id, status=MissionRun.Status.ACTIVE, guests__pk=OuterRef("pk"))
     expeditions = SeasonExpedition.objects.exclude(status="completed").filter(
-        member__manor_id=OuterRef("manor_id"), guests__pk=OuterRef("pk")
+        member__manor_id=manor_id, guests__pk=OuterRef("pk")
     )
-    occupied = (
-        Guest.objects.filter(pk=guest.pk)
+    return set(
+        Guest.objects.filter(pk__in=ids, manor_id=manor_id)
         .alias(_active_raid=Exists(raids), _active_mission=Exists(missions), _active_season=Exists(expeditions))
         .filter(Q(_active_raid=True) | Q(_active_mission=True) | Q(_active_season=True))
-        .exists()
+        .values_list("pk", flat=True)
     )
-    return GuestStatus.DEPLOYED if occupied else GuestStatus.IDLE
+
+
+def status_after_injury_recovery(guest: Guest) -> str:
+    """重伤治愈后，仍在出征队伍中的门客继续占用至归队。"""
+    if not guest.pk or not guest.manor_id:
+        return GuestStatus.IDLE
+    occupied = collect_injury_recovery_occupied_guest_ids(int(guest.manor_id), [int(guest.pk)])
+    return GuestStatus.DEPLOYED if int(guest.pk) in occupied else GuestStatus.IDLE
 
 
 def active_raid_guest_ids(guest_ids: Iterable[int], *, exclude_run_id: int | None = None) -> set[int]:

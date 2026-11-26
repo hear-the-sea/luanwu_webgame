@@ -556,20 +556,18 @@ def project_maintenance_action_intent(
     if not isinstance(strength_before, StrengthSummary) or not isinstance(strength_after, StrengthSummary):
         raise MaintenanceActionSpecError("strength_before and strength_after must be StrengthSummary values")
 
-    if isinstance(
-        spec,
-        (SkillLearningActionSpec, InventoryAcquisitionActionSpec),
-    ):
+    if isinstance(spec, InventoryAcquisitionActionSpec):
         if strength_after != strength_before:
             raise MaintenanceActionSpecError(f"{spec.action_kind} must not change frozen strength")
-    elif isinstance(spec, EquipmentEquipActionSpec):
+    elif isinstance(spec, (EquipmentEquipActionSpec, SkillLearningActionSpec)):
         _validate_component_changes(
             strength_before,
             strength_after,
             allowed=frozenset({"arena_lineup_power"}),
         )
         if strength_after.components["arena_lineup_power"] < strength_before.components["arena_lineup_power"]:
-            raise MaintenanceActionSpecError("equipment maintenance must not reduce arena lineup power")
+            action_label = "equipment" if isinstance(spec, EquipmentEquipActionSpec) else "skill learning"
+            raise MaintenanceActionSpecError(f"{action_label} maintenance must not reduce arena lineup power")
     elif isinstance(spec, BuildingUpgradeActionSpec):
         _validate_component_changes(
             strength_before,

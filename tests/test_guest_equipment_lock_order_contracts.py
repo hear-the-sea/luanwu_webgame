@@ -21,7 +21,7 @@ def _lock_targets_in_order(function_name: str) -> list[str]:
         if len(statement.targets) != 1 or not isinstance(statement.targets[0], ast.Name):
             continue
         rendered = ast.unparse(statement.value)
-        if "select_for_update()" not in rendered:
+        if "select_for_update(" not in rendered:
             continue
         targets.append(statement.targets[0].id)
     return targets

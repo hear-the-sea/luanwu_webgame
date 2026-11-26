@@ -2,14 +2,29 @@
 
 from __future__ import annotations
 
+from collections import defaultdict
+from collections.abc import Mapping, Sequence
+
 from django.conf import settings
 
 from gameplay.models import Building, Manor
 from gameplay.services.virtual_player_core.contracts import ArenaGrowthObjective
-from guests.models import Guest
+from guests.models import Guest, GuestSkill
 
 from .projection import StrengthSummary, calculate_guest_arena_power
 from .reference_snapshots import CORE_BUILDING_KEYS, build_strength_summary
+
+
+def guest_skill_keys_by_guest_id(guest_skills: Sequence[GuestSkill]) -> dict[int, tuple[str, ...]]:
+    """Group already-loaded GuestSkill rows into deterministic per-guest skill_key tuples."""
+
+    grouped: dict[int, list[str]] = defaultdict(list)
+    for guest_skill in guest_skills:
+        skill = getattr(guest_skill, "skill", None)
+        skill_key = str(getattr(skill, "key", "") or "").strip()
+        if skill_key:
+            grouped[int(guest_skill.guest_id)].append(skill_key)
+    return {guest_id: tuple(dict.fromkeys(keys)) for guest_id, keys in grouped.items()}
 
 
 def guest_arena_power(
@@ -20,6 +35,7 @@ def guest_arena_power(
     defense: int,
     agility: int,
     level: int | None = None,
+    skill_keys: Sequence[str] | None = None,
 ) -> int:
     """Calculate arena power from already-loaded guest and template values."""
 
@@ -36,6 +52,7 @@ def guest_arena_power(
         luck=int(getattr(guest, "luck", 0) or 0),
         troop_capacity=int(getattr(guest, "troop_capacity", 0) or 0),
         attack_bonus=int(getattr(guest, "attack_bonus", 0) or 0),
+        skill_keys=skill_keys,
         formula_version=int(getattr(settings, "ARENA_POWER_FORMULA_VERSION", 1)),
     )
 
@@ -43,6 +60,8 @@ def guest_arena_power(
 def arena_growth_priority_guests(
     guests: tuple[Guest, ...],
     objective: ArenaGrowthObjective | None,
+    *,
+    guest_skill_keys_by_guest: Mapping[int, Sequence[str]] | None = None,
 ) -> tuple[Guest, ...]:
     """Return the strongest guests selected for an arena growth objective."""
 
@@ -64,6 +83,11 @@ def arena_growth_priority_guests(
                     intellect=int(guest.intellect),
                     defense=int(guest.defense_stat),
                     agility=int(guest.agility),
+                    skill_keys=(
+                        None
+                        if guest_skill_keys_by_guest is None
+                        else tuple(guest_skill_keys_by_guest.get(int(guest.id), ()))
+                    ),
                 ),
                 int(guest.id),
             ),
@@ -77,6 +101,7 @@ def build_locked_snapshot_strength(
     guests: tuple[Guest, ...],
     buildings: tuple[Building, ...],
     troop_total: int,
+    guest_skill_keys_by_guest: Mapping[int, Sequence[str]] | None = None,
 ) -> StrengthSummary:
     """Build strength from the locked in-memory rows without issuing queries."""
 
@@ -92,6 +117,7 @@ def build_locked_snapshot_strength(
             default=0,
         ),
         troop_total=troop_total,
+        guest_skill_keys_by_guest=guest_skill_keys_by_guest,
     )
 
 
@@ -101,6 +127,7 @@ def build_strength_summary_from_locked_values(
     guests: tuple[Guest, ...],
     core_building_level: int,
     troop_total: int,
+    guest_skill_keys_by_guest: Mapping[int, Sequence[str]] | None = None,
 ) -> StrengthSummary:
     """Build the maintenance strength summary from an immutable read set."""
 
@@ -116,6 +143,11 @@ def build_strength_summary_from_locked_values(
                 intellect=int(guest.intellect or 0),
                 defense=int(guest.defense_stat or 0),
                 agility=int(guest.agility or 0),
+                skill_keys=(
+                    None
+                    if guest_skill_keys_by_guest is None
+                    else tuple(guest_skill_keys_by_guest.get(int(guest.id), ()))
+                ),
             )
             for guest in guests
         ),
@@ -128,4 +160,5 @@ __all__ = [
     "build_locked_snapshot_strength",
     "build_strength_summary_from_locked_values",
     "guest_arena_power",
+    "guest_skill_keys_by_guest_id",
 ]

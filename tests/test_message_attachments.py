@@ -15,8 +15,10 @@ from gameplay.services.manor.core import ensure_manor
 from gameplay.services.utils import messages as message_service
 from gameplay.services.utils.cache import CacheKeys
 from gameplay.services.utils.messages import (
+    MessageBulkClaimResult,
     MessageDeleteResult,
     bulk_create_messages,
+    claim_all_message_attachments,
     claim_message_attachments,
     cleanup_old_messages,
     create_message,
@@ -973,3 +975,172 @@ def test_local_cleanup_fallback_evicts_enough_to_respect_max_size(monkeypatch):
     allowed = message_service._allow_cleanup_via_local_fallback(6, interval_seconds=120)
     assert allowed is True
     assert len(message_service._LOCAL_CLEANUP_FALLBACK) <= message_service._LOCAL_CLEANUP_FALLBACK_MAX_SIZE
+
+
+@pytest.mark.django_db
+def test_claim_all_message_attachments_aggregates_assets_and_is_idempotent():
+    user = User.objects.create_user(username="mail_user_claim_all", password="pass123")
+    other_user = User.objects.create_user(username="mail_user_claim_all_other", password="pass123")
+    manor = ensure_manor(user)
+    other_manor = ensure_manor(other_user)
+    initial_silver = manor.silver
+
+    ItemTemplate.objects.create(key="claim_all_scroll", name="群发秘笈")
+    msg_a = create_message(
+        manor,
+        Message.Kind.REWARD,
+        "奖励一",
+        attachments={"resources": {"silver": 100}, "items": {"claim_all_scroll": 2}},
+    )
+    msg_b = create_message(
+        manor,
+        Message.Kind.REWARD,
+        "奖励二",
+        attachments={"resources": {"silver": 250}, "bound_items": {"claim_all_scroll": 3}},
+    )
+    already_claimed = Message.objects.create(
+        manor=manor,
+        kind=Message.Kind.REWARD,
+        title="已领取",
+        attachments={"resources": {"silver": 999}},
+        is_claimed=True,
+        is_read=True,
+    )
+    plain = create_message(manor, Message.Kind.SYSTEM, "普通通知")
+    other_msg = create_message(
+        other_manor,
+        Message.Kind.REWARD,
+        "他人奖励",
+        attachments={"resources": {"silver": 500}},
+    )
+
+    assert unread_message_count(manor) == 3
+
+    result = claim_all_message_attachments(manor)
+
+    assert isinstance(result, MessageBulkClaimResult)
+    assert result.claimed_count == 2
+    assert result.failed_count == 0
+    assert result.claimed_summary == {
+        "silver": 350,
+        "item_claim_all_scroll": 2,
+        "bound_item_claim_all_scroll": 3,
+    }
+    manor.refresh_from_db()
+    assert manor.silver == initial_silver + 350
+    inv = InventoryItem.objects.get(manor=manor, template__key="claim_all_scroll")
+    assert inv.quantity == 5
+    assert inv.bound_quantity == 3
+    for msg in (msg_a, msg_b):
+        msg.refresh_from_db()
+        assert msg.is_claimed is True
+        assert msg.is_read is True
+        assert msg.is_deletion_protected is False
+    already_claimed.refresh_from_db()
+    plain.refresh_from_db()
+    other_msg.refresh_from_db()
+    assert plain.is_read is False
+    assert other_msg.is_claimed is False
+    assert unread_message_count(manor) == 1
+
+    second = claim_all_message_attachments(manor)
+    assert second == MessageBulkClaimResult(claimed_count=0, claimed_summary={}, failed_count=0, first_error="")
+
+
+@pytest.mark.django_db
+def test_claim_all_message_attachments_isolates_invalid_message():
+    user = User.objects.create_user(username="mail_user_claim_all_partial", password="pass123")
+    manor = ensure_manor(user)
+    initial_silver = manor.silver
+
+    valid = create_message(
+        manor,
+        Message.Kind.REWARD,
+        "正常奖励",
+        attachments={"resources": {"silver": 120}},
+    )
+    broken = create_message(
+        manor,
+        Message.Kind.REWARD,
+        "损坏附件",
+        attachments={"items": {"nonexistent_claim_all_item": 1}},
+    )
+
+    result = claim_all_message_attachments(manor)
+
+    assert result.claimed_count == 1
+    assert result.failed_count == 1
+    assert "不存在" in result.first_error
+    assert result.claimed_summary == {"silver": 120}
+    manor.refresh_from_db()
+    valid.refresh_from_db()
+    broken.refresh_from_db()
+    assert manor.silver == initial_silver + 120
+    assert valid.is_claimed is True
+    assert broken.is_claimed is False
+    assert broken.is_deletion_protected is True
+
+
+@pytest.mark.django_db
+def test_claim_all_message_attachments_uses_constant_queries_for_many_messages():
+    from django.db import connection
+    from django.test.utils import CaptureQueriesContext
+
+    user = User.objects.create_user(username="mail_user_claim_all_batch_sql", password="pass123")
+    manor = ensure_manor(user)
+    initial_silver = manor.silver
+    ItemTemplate.objects.create(key="batch_claim_token", name="批量令牌")
+    for idx in range(30):
+        create_message(
+            manor,
+            Message.Kind.REWARD,
+            f"批量奖励{idx}",
+            attachments={"resources": {"silver": 10}, "bound_items": {"batch_claim_token": 2}},
+        )
+    # 混入大量无附件普通邮件，验证不会被逐封读取或更新。
+    for idx in range(30):
+        create_message(manor, Message.Kind.SYSTEM, f"普通通知{idx}")
+
+    with CaptureQueriesContext(connection) as captured:
+        result = claim_all_message_attachments(manor)
+
+    assert result.claimed_count == 30
+    assert result.failed_count == 0
+    assert result.claimed_summary == {"silver": 300, "bound_item_batch_claim_token": 60}
+    assert len(captured) <= 18, [q["sql"] for q in captured]
+    manor.refresh_from_db()
+    assert manor.silver == initial_silver + 300
+    inv = InventoryItem.objects.get(manor=manor, template__key="batch_claim_token")
+    assert (inv.quantity, inv.bound_quantity) == (60, 60)
+
+
+@pytest.mark.django_db
+def test_claim_all_message_attachments_isolates_malformed_non_integer_amounts():
+    user = User.objects.create_user(username="mail_user_claim_all_bad_qty", password="pass123")
+    manor = ensure_manor(user)
+    initial_silver = manor.silver
+    valid = create_message(
+        manor,
+        Message.Kind.REWARD,
+        "正常奖励",
+        attachments={"resources": {"silver": 80}},
+    )
+    malformed = Message.objects.create(
+        manor=manor,
+        kind=Message.Kind.REWARD,
+        title="脏数据邮件",
+        attachments={"resources": {"silver": "not-an-int"}},
+    )
+
+    result = claim_all_message_attachments(manor)
+
+    assert result.claimed_count == 1
+    assert result.failed_count == 1
+    assert "格式无效" in result.first_error
+    assert result.claimed_summary == {"silver": 80}
+    manor.refresh_from_db()
+    valid.refresh_from_db()
+    malformed.refresh_from_db()
+    assert manor.silver == initial_silver + 80
+    assert valid.is_claimed is True
+    assert malformed.is_claimed is False

@@ -12,7 +12,7 @@ from django.http import HttpResponse
 from django.test import RequestFactory, TestCase
 from redis.exceptions import RedisError
 
-from core.utils.rate_limit import rate_limit_redirect
+from core.utils.rate_limit import clear_local_rate_limit_fallback, rate_limit_page_get, rate_limit_redirect
 
 User = get_user_model()
 
@@ -208,3 +208,168 @@ def test_rate_limit_failure_keeps_safe_return_context(monkeypatch, count, next_u
 
     assert response.status_code == 302
     assert response.url == expected
+
+
+@pytest.mark.django_db
+def test_rate_limit_redirect_fallback_to_local_when_cache_down(monkeypatch):
+    from types import SimpleNamespace
+
+    clear_local_rate_limit_fallback()
+
+    @rate_limit_redirect(
+        "local_fallback_scope",
+        limit=2,
+        window_seconds=60,
+        redirect_url="/fallback",
+        fallback_to_local=True,
+    )
+    def fallback_view(_request):
+        return HttpResponse("ok")
+
+    def raise_redis_error(*_args, **_kwargs):
+        raise RedisError("cache unavailable")
+
+    monkeypatch.setattr(cache, "add", raise_redis_error)
+    factory = RequestFactory()
+    user = SimpleNamespace(is_authenticated=True, pk=99, is_staff=False, is_superuser=False)
+
+    try:
+        for _ in range(2):
+            request = factory.post("/action")
+            request.user = user
+            _attach_session_and_messages(request)
+            response = fallback_view(request)
+            assert response.status_code == 200
+
+        blocked_request = factory.post("/action")
+        blocked_request.user = user
+        _attach_session_and_messages(blocked_request)
+        blocked = fallback_view(blocked_request)
+        assert blocked.status_code == 302
+        assert blocked.url == "/fallback"
+        assert [str(message) for message in get_messages(blocked_request)] == ["操作过于频繁，请稍后再试"]
+    finally:
+        clear_local_rate_limit_fallback()
+
+
+@pytest.mark.django_db
+def test_rate_limit_page_get_enforces_user_and_ip_dimensions_and_sets_retry_after(settings):
+    from types import SimpleNamespace
+
+    cache.clear()
+    settings.HEAVY_PAGE_GET_RATE_LIMIT_ENABLED = True
+    settings.HEAVY_PAGE_GET_USER_LIMIT = 2
+    settings.HEAVY_PAGE_GET_IP_LIMIT = 3
+    settings.HEAVY_PAGE_GET_WINDOW_SECONDS = 60
+
+    @rate_limit_page_get("test_heavy_page_get", retry_after_seconds=7)
+    def heavy_page(_request):
+        return HttpResponse("ok")
+
+    factory = RequestFactory()
+    user_a = SimpleNamespace(is_authenticated=True, pk=101, is_staff=False, is_superuser=False)
+    user_b = SimpleNamespace(is_authenticated=True, pk=102, is_staff=False, is_superuser=False)
+
+    # 同一账号前 2 次放行，第 3 次触发账号维度 429
+    for _ in range(2):
+        req = factory.get("/manor/warehouse/", REMOTE_ADDR="10.0.0.10")
+        req.user = user_a
+        assert heavy_page(req).status_code == 200
+
+    req_user_limited = factory.get("/manor/warehouse/", REMOTE_ADDR="10.0.0.10")
+    req_user_limited.user = user_a
+    resp_user_limited = heavy_page(req_user_limited)
+    assert resp_user_limited.status_code == 429
+    assert resp_user_limited["Retry-After"] == "7"
+    assert "页面访问过于频繁" in resp_user_limited.content.decode("utf-8")
+
+    # 另一账号同 IP：前 1 次仍在 IP 额度内（此前仅 2 次走到 IP 维度），第 2 次触发 IP 维度 429
+    req_b1 = factory.get("/manor/warehouse/", REMOTE_ADDR="10.0.0.10")
+    req_b1.user = user_b
+    assert heavy_page(req_b1).status_code == 200
+
+    req_b2 = factory.get(
+        "/manor/warehouse/",
+        REMOTE_ADDR="10.0.0.10",
+        HTTP_X_REQUESTED_WITH="XMLHttpRequest",
+        HTTP_ACCEPT="application/json",
+    )
+    req_b2.user = user_b
+    resp_ip_limited = heavy_page(req_b2)
+    assert resp_ip_limited.status_code == 429
+    assert resp_ip_limited["Retry-After"] == "7"
+    assert json.loads(resp_ip_limited.content.decode("utf-8"))["success"] is False
+
+
+@pytest.mark.django_db
+def test_rate_limit_page_get_skips_staff_and_disabled_setting_and_falls_back_locally(settings, monkeypatch):
+    from types import SimpleNamespace
+
+    cache.clear()
+    clear_local_rate_limit_fallback()
+    settings.HEAVY_PAGE_GET_RATE_LIMIT_ENABLED = True
+    settings.HEAVY_PAGE_GET_USER_LIMIT = 1
+    settings.HEAVY_PAGE_GET_IP_LIMIT = 1
+    settings.HEAVY_PAGE_GET_WINDOW_SECONDS = 60
+
+    @rate_limit_page_get("test_heavy_page_fallback")
+    def heavy_page(_request):
+        return HttpResponse("ok")
+
+    factory = RequestFactory()
+    staff = SimpleNamespace(is_authenticated=True, pk=201, is_staff=True, is_superuser=False)
+    for _ in range(3):
+        req = factory.get("/trade/", REMOTE_ADDR="10.0.0.20")
+        req.user = staff
+        assert heavy_page(req).status_code == 200
+
+    settings.HEAVY_PAGE_GET_RATE_LIMIT_ENABLED = False
+    normal = SimpleNamespace(is_authenticated=True, pk=202, is_staff=False, is_superuser=False)
+    for _ in range(3):
+        req = factory.get("/trade/", REMOTE_ADDR="10.0.0.21")
+        req.user = normal
+        assert heavy_page(req).status_code == 200
+
+    # Redis 异常时走本地降级限速（返回 200 -> 429，不返回 503）
+    settings.HEAVY_PAGE_GET_RATE_LIMIT_ENABLED = True
+    monkeypatch.setattr(cache, "add", lambda *_a, **_kw: (_ for _ in ()).throw(RedisError("redis down")))
+    try:
+        req1 = factory.get("/trade/", REMOTE_ADDR="10.0.0.22")
+        req1.user = normal
+        assert heavy_page(req1).status_code == 200
+
+        req2 = factory.get("/trade/", REMOTE_ADDR="10.0.0.22")
+        req2.user = normal
+        resp2 = heavy_page(req2)
+        assert resp2.status_code == 429
+        assert resp2["Retry-After"] == "5"
+    finally:
+        clear_local_rate_limit_fallback()
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "url_name",
+    ["gameplay:warehouse", "trade:trade", "guests:roster", "gameplay:tasks"],
+)
+def test_heavy_page_views_apply_gentle_page_get_rate_limit(client, django_user_model, settings, url_name):
+    from django.urls import reverse
+
+    from gameplay.services.manor.core import ensure_manor
+
+    cache.clear()
+    user = django_user_model.objects.create_user(username=f"rl_{url_name.replace(':', '_')}", password="pass123")
+    ensure_manor(user)
+    client.force_login(user)
+
+    settings.HEAVY_PAGE_GET_RATE_LIMIT_ENABLED = True
+    settings.HEAVY_PAGE_GET_USER_LIMIT = 2
+    settings.HEAVY_PAGE_GET_IP_LIMIT = 10
+    settings.HEAVY_PAGE_GET_WINDOW_SECONDS = 60
+
+    url = reverse(url_name)
+    assert client.get(url).status_code == 200
+    assert client.get(url).status_code == 200
+    limited = client.get(url)
+    assert limited.status_code == 429
+    assert limited["Retry-After"] == "5"

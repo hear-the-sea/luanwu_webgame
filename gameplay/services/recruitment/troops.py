@@ -102,10 +102,12 @@ def apply_defender_troop_losses(defender: "Manor", report: object) -> None:
     if not troops_lost:
         return
 
+    from core.utils.db_locks import self_lock_targets
+
     # 1次查询获取所有需要更新的护院记录
     troops = {
         t.troop_template.key: t
-        for t in PlayerTroop.objects.select_for_update()
+        for t in PlayerTroop.objects.select_for_update(of=self_lock_targets())
         .filter(manor=defender, troop_template__key__in=troops_lost.keys())
         .select_related("troop_template")
     }

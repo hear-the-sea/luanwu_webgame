@@ -52,8 +52,10 @@ def build_ring_lineup(
     maximum = load_ring_rules()["max_guests"]
     if len(ids) > maximum:
         raise ArenaRingError(f"最多上阵 {maximum} 名门客")
+    from core.utils.db_locks import self_lock_targets
+
     guests = list(
-        Guest.objects.select_for_update()
+        Guest.objects.select_for_update(of=self_lock_targets())
         .filter(manor=manor, pk__in=ids)
         .select_related("template")
         .prefetch_related("skills")

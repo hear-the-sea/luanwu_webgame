@@ -8,6 +8,7 @@ from core.exceptions import RaidStartError
 from guests.models import Guest, GuestStatus
 
 from ....models import Manor
+from ...expedition_limits import format_personal_expedition_limit_message, get_active_personal_expedition_count
 from .config import PVPConstants
 from .travel import get_active_raid_count
 
@@ -17,7 +18,9 @@ def _get_active_raid_count(attacker: Manor) -> int:
     from . import runs as combat_runs
 
     active_count_fn = getattr(combat_runs, "get_active_raid_count", get_active_raid_count)
-    return active_count_fn(attacker)
+    if active_count_fn is not get_active_raid_count:
+        return int(active_count_fn(attacker))
+    return get_active_personal_expedition_count(attacker)
 
 
 def _validate_and_normalize_raid_inputs(
@@ -34,7 +37,7 @@ def _validate_and_normalize_raid_inputs(
 
     active_count = _get_active_raid_count(attacker)
     if active_count >= PVPConstants.RAID_MAX_CONCURRENT:
-        raise RaidStartError(f"同时最多进行 {PVPConstants.RAID_MAX_CONCURRENT} 次出征")
+        raise RaidStartError(format_personal_expedition_limit_message(PVPConstants.RAID_MAX_CONCURRENT))
 
     if not guest_ids:
         raise RaidStartError("请选择至少一名门客")

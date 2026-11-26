@@ -316,6 +316,9 @@ def disband_guild(guild, operator):
             is_active=False,
             left_at=disbanded_at,
         )
+        from .exchange_requests import cancel_pending_exchange_requests_for_guild_locked
+
+        cancel_pending_exchange_requests_for_guild_locked(guild_locked, now=disbanded_at)
         GuildHeroPoolEntry.objects.filter(guild=guild_locked).delete()
 
     user_to_manor = {m.user_id: m for m in Manor.objects.filter(user_id__in=member_user_ids)}

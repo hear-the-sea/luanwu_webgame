@@ -66,14 +66,15 @@ def test_get_trade_context_shop_builds_categories_and_filters(monkeypatch, djang
     context = get_trade_context(manor=manor, params=build_trade_request_params(request))
 
     assert context["current_tab"] == "shop"
-    assert context["selected_category"] == "tool"
+    assert context["selected_category"] == "utility_item"
+    assert context["selected_subcategory"] == "manor_utility"
     assert [item.key for item in context["shop_items"]] == ["tool_item"]
-    assert captured["categories"] == [None, "tool"]
+    assert captured["categories"] == [None, "utility_item"]
 
     category_keys = [category["key"] for category in context["categories"]]
     assert "all" in category_keys
-    assert "tool" in category_keys
-    assert "medicine" in category_keys
+    assert "utility_item" in category_keys
+    assert "guest_growth" in category_keys
     assert len(context["inventory"]) == 1
 
 
@@ -96,13 +97,18 @@ def test_get_trade_context_shop_filters_sell_inventory_before_pagination(monkeyp
             quantity=1,
         )
 
-    request = RequestFactory().get("/trade", {"tab": "shop", "view": "sell", "category": "tool"})
+    request = RequestFactory().get("/trade", {"tab": "shop", "view": "sell", "category": "chest_supply"})
     context = get_trade_context(manor=manor, params=build_trade_request_params(request))
 
     assert context["shop_view"] == "sell"
-    assert {category["key"] for category in context["categories"]} >= {"all", "medicine", "tool"}
-    assert context["shop_sell_page_obj"].paginator.count == 2
-    assert {row.inventory_item.template.key for row in context["inventory"]} == {"sell_tool", "sell_loot_box"}
+    assert {category["key"] for category in context["categories"]} >= {
+        "all",
+        "chest_supply",
+        "guest_growth",
+        "utility_item",
+    }
+    assert context["shop_sell_page_obj"].paginator.count == 1
+    assert {row.inventory_item.template.key for row in context["inventory"]} == {"sell_loot_box"}
 
 
 @pytest.mark.django_db
@@ -131,7 +137,7 @@ def test_get_trade_context_shop_shows_grain_first_before_sell_pagination(monkeyp
 
 
 @pytest.mark.django_db
-def test_get_trade_context_shop_treats_loot_box_as_tool_category(monkeypatch, django_user_model):
+def test_get_trade_context_shop_groups_loot_box_under_chest_supply_category(monkeypatch, django_user_model):
     manor = create_manor(django_user_model, username="trade_ctx_shop_loot_box")
 
     shop_items = [
@@ -146,9 +152,11 @@ def test_get_trade_context_shop_treats_loot_box_as_tool_category(monkeypatch, dj
             icon="",
             image_url="",
             effect_type="loot_box",
-            category="道具",
+            category="帮会打工箱",
             rarity="green",
             effect_payload={},
+            category_key="chest_supply",
+            subcategory_key="guild_work_chest",
         ),
         ShopItemDisplay(
             key="med_item",
@@ -161,21 +169,23 @@ def test_get_trade_context_shop_treats_loot_box_as_tool_category(monkeypatch, dj
             icon="",
             image_url="",
             effect_type="medicine",
-            category="药品",
+            category="药品经验",
             rarity="black",
             effect_payload={},
+            category_key="guest_growth",
+            subcategory_key="medicine_exp",
         ),
     ]
 
     monkeypatch.setattr("trade.selectors.get_shop_items_for_display", lambda: list(shop_items))
     monkeypatch.setattr("trade.selectors.get_sellable_inventory", lambda *_args, **_kwargs: [])
 
-    request = RequestFactory().get("/trade", {"tab": "shop", "category": "tool"})
+    request = RequestFactory().get("/trade", {"tab": "shop", "category": "chest_supply"})
     context = get_trade_context(manor=manor, params=build_trade_request_params(request))
 
-    assert context["selected_category"] == "tool"
+    assert context["selected_category"] == "chest_supply"
     assert [item.key for item in context["shop_items"]] == ["work_chest_small"]
-    assert context["shop_items"][0].category == "道具"
+    assert context["shop_items"][0].category == "帮会打工箱"
 
 
 @pytest.mark.django_db

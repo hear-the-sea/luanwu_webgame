@@ -16,6 +16,7 @@ from gameplay.selectors.arena.rings import (
     get_ring_event_detail_context,
     get_ring_inspection_context,
 )
+from gameplay.services.arena.ring_availability import arena_ring_enabled
 from gameplay.services.manor.core import get_manor
 
 from .arena import (
@@ -28,9 +29,23 @@ from .arena import (
 )
 
 logger = logging.getLogger(__name__)
+ARENA_RING_CLOSED_MESSAGE = "演武台暂时关闭，敬请期待"
 
 
-class ArenaRingsView(BaseArenaView):
+def _arena_ring_closed_for(request: HttpRequest) -> bool:
+    """关闭时普通玩家不可访问演武台页面；管理员保留只读查看以便检查数据。"""
+    return not arena_ring_enabled() and not request.user.is_staff
+
+
+class _BaseArenaRingView(BaseArenaView):
+    def dispatch(self, request: HttpRequest, *args, **kwargs):
+        if request.user.is_authenticated and _arena_ring_closed_for(request):
+            messages.info(request, ARENA_RING_CLOSED_MESSAGE)
+            return redirect("gameplay:arena")
+        return super().dispatch(request, *args, **kwargs)
+
+
+class ArenaRingsView(_BaseArenaRingView):
     active_tab = ARENA_TAB_RING
     template_name = "gameplay/arena/rings.html"
     show_arena_hero_card = False
@@ -39,7 +54,7 @@ class ArenaRingsView(BaseArenaView):
         return get_arena_rings_context(manor)
 
 
-class ArenaRingEventDetailView(BaseArenaView):
+class ArenaRingEventDetailView(_BaseArenaRingView):
     active_tab = ARENA_TAB_EVENTS
     template_name = "gameplay/arena/ring_detail.html"
     show_arena_hero_card = False
@@ -53,7 +68,7 @@ class ArenaRingEventDetailView(BaseArenaView):
         return context
 
 
-class ArenaRingInspectionView(BaseArenaView):
+class ArenaRingInspectionView(_BaseArenaRingView):
     active_tab = ARENA_TAB_RING
     template_name = "gameplay/arena/ring_inspection.html"
     show_arena_hero_card = False
@@ -69,6 +84,11 @@ class ArenaRingInspectionView(BaseArenaView):
 @require_POST
 @rate_limit_redirect("arena_ring_action", limit=20, window_seconds=60)
 def arena_ring_action_view(request: HttpRequest, ring_key: str) -> HttpResponse:
+    # 关闭期间管理员也仅保留只读访问，禁止通过操作接口产生登台、挑战或侦察写入。
+    if not arena_ring_enabled():
+        messages.info(request, ARENA_RING_CLOSED_MESSAGE)
+        return redirect("gameplay:arena")
+
     from gameplay.services.arena import ring as ring_core
 
     manor = get_manor(request.user)

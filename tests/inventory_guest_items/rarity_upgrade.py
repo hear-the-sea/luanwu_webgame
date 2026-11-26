@@ -126,12 +126,12 @@ def test_green_to_blue_pill_creates_reusable_blue_template_and_uses_blue_standar
         name="待转化门客",
         archetype="civil",
         rarity="green",
-        base_attack=80,
-        base_intellect=75,
-        base_defense=70,
-        base_agility=65,
-        base_luck=50,
-        base_hp=1200,
+        base_attack=29,
+        base_intellect=32,
+        base_defense=15,
+        base_agility=33,
+        base_luck=112,
+        base_hp=400,
         growth_range=[3, 7],
         attribute_weights={"force": 20, "intellect": 40, "defense": 20, "agility": 20},
     )
@@ -144,7 +144,7 @@ def test_green_to_blue_pill_creates_reusable_blue_template_and_uses_blue_standar
         intellect=280,
         defense_stat=180,
         agility=170,
-        luck=60,
+        luck=112,
         status=GuestStatus.IDLE,
     )
     item_template = ItemTemplate.objects.create(
@@ -169,13 +169,19 @@ def test_green_to_blue_pill_creates_reusable_blue_template_and_uses_blue_standar
     assert converted_template.name == green_template.name
     assert converted_template.growth_range == []
     assert converted_template.attribute_weights == green_template.attribute_weights
+    # 基础属性面板提升至蓝色文门客标准面板（36/40/19/42/120, base_hp=600）
     assert (
-        guest.initial_force + guest.initial_intellect + guest.initial_defense + guest.initial_agility
-        == green_template.base_attack
-        + green_template.base_intellect
-        + green_template.base_defense
-        + green_template.base_agility
+        converted_template.base_attack,
+        converted_template.base_intellect,
+        converted_template.base_defense,
+        converted_template.base_agility,
+        converted_template.base_luck,
+        converted_template.base_hp,
+    ) == (36, 40, 19, 42, 120, 600)
+    assert guest.initial_force + guest.initial_intellect + guest.initial_defense + guest.initial_agility == (
+        36 + 40 + 19 + 42
     )
+    assert guest.current_hp == guest.max_hp
     assert guest.level == 1
     assert guest.experience == 0
     assert guest.training_target_level == 2
@@ -188,11 +194,25 @@ def test_green_to_blue_pill_creates_reusable_blue_template_and_uses_blue_standar
     allocate_level_up_attributes(guest, levels=1, rng=spy_rng)
     assert spy_rng.last_range == (5, 9)
 
+    # 若存量转换模板还停留在旧绿将基础面板，复用时应自动校正到目标蓝色标准面板
+    converted_template.base_attack = 29
+    converted_template.base_hp = 400
+    converted_template.save(update_fields=["base_attack", "base_hp"])
+
     second_guest = Guest.objects.create(manor=manor, template=green_template, status=GuestStatus.IDLE)
     second_item = item_template.inventory_entries.get(manor=manor)
     second_result = use_guest_rarity_upgrade_item(manor, second_item, second_guest.id)
     second_guest.refresh_from_db()
+    converted_template.refresh_from_db()
     assert second_guest.template_id == converted_template.id
+    assert (converted_template.base_attack, converted_template.base_hp) == (36, 600)
+    assert (
+        second_guest.initial_force
+        + second_guest.initial_intellect
+        + second_guest.initial_defense
+        + second_guest.initial_agility
+        == 36 + 40 + 19 + 42
+    )
     assert second_result["new_rarity"] == "蓝"
 
 
@@ -201,14 +221,23 @@ def test_blue_to_purple_pill_resets_initial_attributes_and_uses_purple_standard_
     manor, guest, item, blue_template, _mapped_purple = _prepare_rarity_upgrade_blue_to_purple_case(
         django_user_model, "pill"
     )
-    blue_template.base_attack = 80
-    blue_template.base_intellect = 75
-    blue_template.base_defense = 70
-    blue_template.base_agility = 65
+    blue_template.base_attack = 51
+    blue_template.base_intellect = 15
+    blue_template.base_defense = 44
+    blue_template.base_agility = 37
     blue_template.base_luck = 50
+    blue_template.base_hp = 600
     blue_template.recruitable = True
     blue_template.save(
-        update_fields=["base_attack", "base_intellect", "base_defense", "base_agility", "base_luck", "recruitable"]
+        update_fields=[
+            "base_attack",
+            "base_intellect",
+            "base_defense",
+            "base_agility",
+            "base_luck",
+            "base_hp",
+            "recruitable",
+        ]
     )
     item.template.effect_payload = {
         "action": "upgrade_guest_rarity",
@@ -225,18 +254,19 @@ def test_blue_to_purple_pill_resets_initial_attributes_and_uses_purple_standard_
     assert guest.rarity_pill_used is True
     assert converted_template.name == blue_template.name
     assert converted_template.growth_range == []
-    assert converted_template.base_attack == blue_template.base_attack
-    assert converted_template.base_intellect == blue_template.base_intellect
-    assert converted_template.base_defense == blue_template.base_defense
-    assert converted_template.base_agility == blue_template.base_agility
-    assert converted_template.base_luck == blue_template.base_luck
+    # 基础属性面板提升至紫色武门客标准面板（59/17/51/42/62, base_hp=800）
     assert (
-        guest.initial_force + guest.initial_intellect + guest.initial_defense + guest.initial_agility
-        == blue_template.base_attack
-        + blue_template.base_intellect
-        + blue_template.base_defense
-        + blue_template.base_agility
+        converted_template.base_attack,
+        converted_template.base_intellect,
+        converted_template.base_defense,
+        converted_template.base_agility,
+        converted_template.base_luck,
+        converted_template.base_hp,
+    ) == (59, 17, 51, 42, 62, 800)
+    assert guest.initial_force + guest.initial_intellect + guest.initial_defense + guest.initial_agility == (
+        59 + 17 + 51 + 42
     )
+    assert guest.current_hp == guest.max_hp
     assert guest.level == 1
     assert guest.experience == 0
     assert result["old_rarity"] == "蓝"
@@ -246,6 +276,80 @@ def test_blue_to_purple_pill_resets_initial_attributes_and_uses_purple_standard_
     spy_rng = _RangeSpyRng()
     allocate_level_up_attributes(guest, levels=1, rng=spy_rng)
     assert spy_rng.last_range == (6, 11)
+
+
+@pytest.mark.django_db
+def test_migration_0104_syncs_legacy_rarity_conversion_templates_and_guests_idempotently(django_user_model):
+    from importlib import import_module
+    from types import SimpleNamespace
+
+    from django.apps import apps
+    from django.db import connection
+
+    user = django_user_model.objects.create_user(username="mig0104_user", password="pass123")
+    manor = ensure_manor(user)
+    legacy_purple = GuestTemplate.objects.create(
+        key="guest_rarity_conversion_purple_99999",
+        name="存量紫化武门客",
+        archetype="military",
+        rarity="purple",
+        base_attack=51,
+        base_intellect=15,
+        base_defense=44,
+        base_agility=37,
+        base_luck=50,
+        base_hp=600,
+        recruitable=False,
+        growth_range=[],
+    )
+    guest = Guest.objects.create(
+        manor=manor,
+        template=legacy_purple,
+        level=50,
+        force=210,
+        intellect=75,
+        defense_stat=144,
+        agility=137,
+        luck=52,
+        initial_force=51,
+        initial_intellect=15,
+        initial_defense=44,
+        initial_agility=37,
+        rarity_pill_used=True,
+        status=GuestStatus.IDLE,
+    )
+    guest.restore_full_hp()
+    old_max_hp = guest.max_hp
+    assert guest.current_hp == old_max_hp
+
+    migration = import_module("guests.migrations.0104_sync_rarity_conversion_base_stats")
+    for _ in range(2):
+        migration.sync_rarity_conversion_base_stats(apps, SimpleNamespace(connection=connection))
+        legacy_purple.refresh_from_db()
+        guest.refresh_from_db()
+        assert (
+            legacy_purple.base_attack,
+            legacy_purple.base_intellect,
+            legacy_purple.base_defense,
+            legacy_purple.base_agility,
+            legacy_purple.base_luck,
+            legacy_purple.base_hp,
+        ) == (59, 17, 51, 42, 62, 800)
+        assert (guest.force, guest.intellect, guest.defense_stat, guest.agility, guest.luck) == (
+            218,
+            77,
+            151,
+            142,
+            64,
+        )
+        assert (
+            guest.initial_force,
+            guest.initial_intellect,
+            guest.initial_defense,
+            guest.initial_agility,
+        ) == (59, 17, 51, 42)
+        assert guest.current_hp == guest.max_hp
+        assert guest.max_hp > old_max_hp
 
 
 @pytest.mark.django_db

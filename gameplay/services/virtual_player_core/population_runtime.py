@@ -2061,6 +2061,39 @@ def _retire_unsupported_v2_profiles(
         return retired_count
 
 
+def _retire_excess_v2_population_cells(
+    *,
+    config: dict[str, Any],
+    now: datetime,
+    max_retire: int,
+) -> int:
+    """在每小时人口滚动阶段按有界批量退役超配单元格中的非受保护虚拟玩家，释放全局配额。"""
+    bounded_retire = max(0, min(100, int(max_retire)))
+    if bounded_retire == 0 or not _prestige_bands(config):
+        return 0
+    if not _v2_bootstrap_routing_is_active():
+        return 0
+    with _population_ownership() as ownership_guard:
+        if ownership_guard is None:
+            return 0
+        population_plan = _build_population_plan(
+            config,
+            now=now,
+            target_based_membership=True,
+            required_engine_version=2,
+        )
+        if not any(int(cell.excess) > 0 for cell in population_plan.cells):
+            return 0
+        return _retire_excess_population_cells(
+            population_plan,
+            config=config,
+            now=now,
+            ownership_guard=ownership_guard,
+            required_engine_version=2,
+            max_retire=bounded_retire,
+        )
+
+
 def _retire_excess_population_cells(
     population_plan: PopulationPlan,
     *,
@@ -2068,15 +2101,27 @@ def _retire_excess_population_cells(
     now,
     ownership_guard: Callable[[], None] | None = None,
     required_engine_version: int = 2,
+    max_retire: int | None = None,
 ) -> int:
     retired_count = 0
     total_excess = 0
+    remaining_budget = None if max_retire is None else max(0, int(max_retire))
+    if remaining_budget == 0:
+        return 0
     bands = _prestige_bands(config)
     target_based = _uses_regional_population_planning()
-    for cell in population_plan.cells:
+    # 优先清理无活跃真人且超配最严重的低需求单元格，为高段位活跃真人/竞技场补位腾出全局配额。
+    ordered_cells = sorted(
+        population_plan.cells,
+        key=lambda item: (item.active_real > 0, -int(item.excess), item.region, item.prestige_band),
+    )
+    for cell in ordered_cells:
+        if remaining_budget is not None and remaining_budget <= 0:
+            break
         excess = int(cell.excess)
         if excess <= 0 or cell.prestige_band not in bands:
             continue
+        slice_limit = excess if remaining_budget is None else min(excess, remaining_budget)
         membership_filter = _population_cell_membership_filter(
             cell.prestige_band,
             config=config,
@@ -2102,7 +2147,7 @@ def _retire_excess_population_cells(
                 )
                 .exclude(manor_id__in=protected_manor_ids)
                 .order_by("last_planned_at", "created_at", "id")
-                .values_list("id", flat=True)[:excess]
+                .values_list("id", flat=True)[:slice_limit]
             )
             if not stale_ids:
                 continue
@@ -2117,6 +2162,8 @@ def _retire_excess_population_cells(
             )
         retired_count += updated
         total_excess += excess
+        if remaining_budget is not None:
+            remaining_budget = max(0, remaining_budget - updated)
 
     if retired_count > 0:
         logger.info(
@@ -2317,6 +2364,11 @@ def _roll_virtual_player_population_v2(
     _retire_unsupported_v2_profiles(
         now=current_time,
         limit=normalized_limit,
+    )
+    _retire_excess_v2_population_cells(
+        config=config,
+        now=current_time,
+        max_retire=max(normalized_limit, 24),
     )
     retirement_finished_at = monotonic()
 

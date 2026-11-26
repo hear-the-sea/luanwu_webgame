@@ -76,6 +76,10 @@ print(
             },
             "warehouse_items": items,
             "pagination": {"total_count": len(items), "page": 1, "total_pages": 1},
+            "reserved_contribution": 0,
+            "available_contribution": 100,
+            "pending_exchange_request_count": 0,
+            "my_pending_exchange_request_count": 0,
             "csrf_token": "browser-test-token",
         },
     )

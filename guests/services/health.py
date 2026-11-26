@@ -10,7 +10,7 @@ from datetime import datetime, timedelta
 from fractions import Fraction
 from typing import TYPE_CHECKING, Any, Dict
 
-from django.db import connection, transaction
+from django.db import transaction
 from django.utils import timezone
 
 from core.exceptions import (
@@ -22,6 +22,7 @@ from core.exceptions import (
     InsufficientStockError,
     InvalidHealAmountError,
 )
+from core.utils.db_locks import self_lock_targets
 from core.utils.time_scale import scale_value
 from gameplay.services.inventory import core as inventory_core
 
@@ -32,6 +33,7 @@ from ..query_utils import guest_max_hp_expression
 from .loyalty import apply_injury_loyalty_decay, clear_injury_loyalty_decay
 from .status import (
     GUEST_STATUS_UPDATE_FIELDS,
+    collect_injury_recovery_occupied_guest_ids,
     prepare_guest_status_transition,
     schedule_resumed_guest_training,
     status_after_injury_recovery,
@@ -333,6 +335,66 @@ def recover_guest_hp_for_guest(
     return after_state != before_state
 
 
+@dataclass(frozen=True, slots=True)
+class PreparedGuestHeal:
+    healed: int
+    new_hp: int
+    injury_cured: bool
+    resumed_training: bool
+    update_fields: tuple[str, ...]
+
+
+def prepare_guest_heal_in_memory(
+    guest: Guest,
+    heal_amount: int,
+    *,
+    now: datetime,
+    recovery_status: str | None = None,
+) -> PreparedGuestHeal:
+    """在内存中计算单名门客的疗伤结果，供单人写入与批量 bulk_update 共用。"""
+    if guest.status not in {GuestStatus.IDLE, GuestStatus.INJURED}:
+        raise GuestNotIdleError(guest)
+    if heal_amount <= 0:
+        raise InvalidHealAmountError()
+    if guest.current_hp >= guest.max_hp:
+        raise GuestFullHpError(guest)
+
+    injury_decay_intervals = apply_injury_loyalty_decay(guest, now=now)
+    old_hp = guest.current_hp
+    new_hp = min(guest.max_hp, guest.current_hp + heal_amount)
+    healed = new_hp - old_hp
+
+    guest.current_hp = new_hp
+    guest.last_hp_recovery_at = now
+
+    update_fields = ["current_hp", "last_hp_recovery_at"]
+    if injury_decay_intervals > 0:
+        update_fields.extend(["loyalty", "injury_loyalty_processed_at"])
+    injury_cured = False
+    resumed_training = False
+
+    # 检查是否解除重伤状态
+    if guest.status == GuestStatus.INJURED and _guest_health_rules.should_clear_injured_status(
+        current_hp=new_hp, max_hp=guest.max_hp
+    ):
+        target_status = recovery_status if recovery_status is not None else status_after_injury_recovery(guest)
+        transition = prepare_guest_status_transition(guest, target_status, now=now)
+        resumed_training = transition.resumed_training
+        update_fields.extend(GUEST_STATUS_UPDATE_FIELDS)
+        clear_injury_loyalty_decay(guest)
+        if "injury_loyalty_processed_at" not in update_fields:
+            update_fields.append("injury_loyalty_processed_at")
+        injury_cured = True
+
+    return PreparedGuestHeal(
+        healed=healed,
+        new_hp=new_hp,
+        injury_cured=injury_cured,
+        resumed_training=resumed_training,
+        update_fields=tuple(dict.fromkeys(update_fields)),
+    )
+
+
 def heal_guest(guest: Guest, heal_amount: int, *, now: datetime | None = None) -> dict:
     """
     为门客治疗，恢复生命值。
@@ -353,55 +415,25 @@ def heal_guest(guest: Guest, heal_amount: int, *, now: datetime | None = None) -
         InvalidHealAmountError: 治疗量无效
         GuestFullHpError: 门客已满血
     """
-    if guest.status not in {GuestStatus.IDLE, GuestStatus.INJURED}:
-        raise GuestNotIdleError(guest)
-    if heal_amount <= 0:
-        raise InvalidHealAmountError()
-    if guest.current_hp >= guest.max_hp:
-        raise GuestFullHpError(guest)
-
-    now = now or timezone.now()
-    injury_decay_intervals = apply_injury_loyalty_decay(guest, now=now)
-    old_hp = guest.current_hp
-    new_hp = min(guest.max_hp, guest.current_hp + heal_amount)
-    healed = new_hp - old_hp
-
-    guest.current_hp = new_hp
-    guest.last_hp_recovery_at = now
-
-    update_fields = ["current_hp", "last_hp_recovery_at"]
-    if injury_decay_intervals > 0:
-        update_fields.extend(["loyalty", "injury_loyalty_processed_at"])
-    injury_cured = False
-
-    # 检查是否解除重伤状态
-    resumed_training = False
-    if guest.status == GuestStatus.INJURED:
-        if _guest_health_rules.should_clear_injured_status(current_hp=new_hp, max_hp=guest.max_hp):
-            transition = prepare_guest_status_transition(guest, status_after_injury_recovery(guest), now=now)
-            resumed_training = transition.resumed_training
-            update_fields.extend(GUEST_STATUS_UPDATE_FIELDS)
-            clear_injury_loyalty_decay(guest)
-            if "injury_loyalty_processed_at" not in update_fields:
-                update_fields.append("injury_loyalty_processed_at")
-            injury_cured = True
-
-    guest.save(update_fields=list(dict.fromkeys(update_fields)))
-    if resumed_training:
+    current_time = now or timezone.now()
+    prepared = prepare_guest_heal_in_memory(guest, heal_amount, now=current_time)
+    guest.save(update_fields=list(prepared.update_fields))
+    if prepared.resumed_training:
         schedule_resumed_guest_training(guest, source="injury_heal")
 
     return {
-        "healed": healed,
-        "new_hp": new_hp,
-        "injury_cured": injury_cured,
+        "healed": prepared.healed,
+        "new_hp": prepared.new_hp,
+        "injury_cured": prepared.injury_cured,
     }
 
 
 def _load_locked_medicine_item(manor: Manor, item_id: int) -> InventoryItem:
+    from core.utils.db_locks import self_lock_targets
     from gameplay.models import InventoryItem, ItemTemplate
 
     locked_item = (
-        InventoryItem.objects.select_for_update()
+        InventoryItem.objects.select_for_update(of=self_lock_targets())
         .select_related("template")
         .filter(
             pk=item_id,
@@ -446,8 +478,15 @@ def apply_medicine_item_for_guest_locked(
     ):
         raise GuestItemConfigurationError("药品使用条件已变化，请重试")
 
+    from core.utils.db_locks import self_lock_targets
+
     locked_item = _load_locked_medicine_item(manor, item_id)
-    locked_guest = Guest.objects.select_for_update().select_related("template").filter(pk=guest_id, manor=manor).first()
+    locked_guest = (
+        Guest.objects.select_for_update(of=self_lock_targets())
+        .select_related("template")
+        .filter(pk=guest_id, manor=manor)
+        .first()
+    )
     if not locked_guest:
         raise GuestOwnershipError(message="门客不存在或不属于您的庄园")
 
@@ -662,26 +701,70 @@ def _plan_batch_healing(guests: list[Guest], stocks: list[_MedicineStock]) -> _B
 def _apply_batch_healing_plan(
     guests: list[Guest], stocks: list[_MedicineStock], plan: _BatchHealingPlan, *, now: datetime
 ) -> None:
-    """从原始锁定对象的副本提交，保存点失败不会污染重试输入。"""
-    for guest in sorted(guests, key=_batch_healing_guest_sort_key):
-        amount = plan.guest_healing.get(int(guest.pk), 0)
-        if not amount:
-            continue
+    """从原始锁定对象的副本批量提交，保存点失败不会污染重试输入。"""
+    planned_pairs = [
+        (guest, amount)
+        for guest in sorted(guests, key=_batch_healing_guest_sort_key)
+        if (amount := plan.guest_healing.get(int(guest.pk), 0)) > 0
+    ]
+    if not planned_pairs:
+        return
+
+    cured_candidate_ids = [
+        int(guest.pk)
+        for guest, amount in planned_pairs
+        if guest.status == GuestStatus.INJURED
+        and _guest_health_rules.should_clear_injured_status(
+            current_hp=min(int(guest.max_hp), int(guest.current_hp) + amount),
+            max_hp=int(guest.max_hp),
+        )
+    ]
+    occupied_ids = (
+        collect_injury_recovery_occupied_guest_ids(int(planned_pairs[0][0].manor_id), cured_candidate_ids)
+        if cured_candidate_ids
+        else set()
+    )
+
+    updated_guests: list[Guest] = []
+    resumed_guests: list[Guest] = []
+    bulk_fields: list[str] = []
+    seen_fields: set[str] = set()
+
+    for guest, amount in planned_pairs:
         attempted = copy(guest)
-        result = heal_guest(attempted, amount, now=now)
-        healed = _normalize_non_negative_health_int(result.get("healed"), contract_name="batch medicine healed")
         new_hp = int(guest.current_hp) + amount
         injury_cured = guest.status == GuestStatus.INJURED and _guest_health_rules.should_clear_injured_status(
             current_hp=new_hp, max_hp=int(guest.max_hp)
         )
-        expected_status = status_after_injury_recovery(guest) if injury_cured else guest.status
+        expected_status = (
+            (GuestStatus.DEPLOYED if int(guest.pk) in occupied_ids else GuestStatus.IDLE)
+            if injury_cured
+            else guest.status
+        )
+        prepared = prepare_guest_heal_in_memory(
+            attempted,
+            amount,
+            now=now,
+            recovery_status=expected_status if injury_cured else None,
+        )
+        healed = _normalize_non_negative_health_int(prepared.healed, contract_name="batch medicine healed")
         if (
             healed != amount
             or int(attempted.current_hp) != new_hp
             or attempted.status != expected_status
-            or bool(result.get("injury_cured", False)) != injury_cured
+            or bool(prepared.injury_cured) != injury_cured
         ):
             raise AssertionError("batch medicine application differed from its plan")
+        updated_guests.append(attempted)
+        for field in prepared.update_fields:
+            if field not in seen_fields:
+                seen_fields.add(field)
+                bulk_fields.append(field)
+        if prepared.resumed_training:
+            resumed_guests.append(attempted)
+
+    Guest.objects.bulk_update(updated_guests, bulk_fields, batch_size=100)
+
     for stock in stocks:
         amount = plan.item_consumption.get(int(stock.item.pk), 0)
         if amount:
@@ -693,6 +776,9 @@ def _apply_batch_healing_plan(
                 0, int(stock.item.bound_quantity) - amount
             ):
                 raise AssertionError("batch medicine consumption differed from its plan")
+
+    for resumed_guest in resumed_guests:
+        schedule_resumed_guest_training(resumed_guest, source="injury_heal")
 
 
 def _heal_locked_guests_one_dose_at_a_time(
@@ -773,7 +859,7 @@ def _heal_locked_guests_one_dose_at_a_time(
 
 @transaction.atomic
 def heal_all_guests_with_medicine(manor: Manor) -> dict[str, int]:
-    """按既有优先级配药，正常路径每门客写一次、每库存扣一次。
+    """按既有优先级配药，正常路径批量更新门客（bulk_update）、每库存扣一次。
 
     Manor -> InventoryItem -> Guest 的锁序与单人疗伤一致。疗伤、绑定药
     扣减和恢复训练仍在同一事务完成；库存发生可恢复错误时，回滚本轮
@@ -785,7 +871,7 @@ def heal_all_guests_with_medicine(manor: Manor) -> dict[str, int]:
     locked_manor = ManorModel.objects.select_for_update().get(pk=manor.pk)
     now = timezone.now()
     # 关联模板只读；支持 OF 的数据库仅锁库存/门客，避免不同庄园争用共享模板。
-    lock_targets = ("self",) if connection.features.has_select_for_update_of else ()
+    lock_targets = self_lock_targets()
     items = list(
         InventoryItem.objects.select_for_update(of=lock_targets)
         .select_related("template")
@@ -797,8 +883,30 @@ def heal_all_guests_with_medicine(manor: Manor) -> dict[str, int]:
         )
         .order_by("template__key", "id")
     )
+    stocks = []
+    for item in items:
+        try:
+            amount = resolve_medicine_heal_amount(item)
+        except GuestItemConfigurationError:
+            continue
+        stocks.append(_MedicineStock(item, amount))
     # 与 Guest.max_hp 的规则一致，在数据库中排除满血门客，缩小锁范围。
     max_hp = guest_max_hp_expression()
+    if not stocks:
+        # 仓库无可用药品时无需锁门客表，仅统计待治疗人数即可快速返回。
+        requested_count = Guest.objects.filter(
+            manor_id=locked_manor.pk,
+            status__in=[GuestStatus.IDLE, GuestStatus.INJURED],
+            current_hp__lt=max_hp,
+        ).count()
+        return {
+            "requested_count": requested_count,
+            "healed_count": 0,
+            "partial_count": 0,
+            "unhealed_count": requested_count,
+            "consumed_item_count": 0,
+            "healed_hp": 0,
+        }
     guests = list(
         Guest.objects.select_for_update(of=lock_targets)
         .select_related("template")
@@ -809,13 +917,6 @@ def heal_all_guests_with_medicine(manor: Manor) -> dict[str, int]:
         )
         .order_by("id")
     )
-    stocks = []
-    for item in items:
-        try:
-            amount = resolve_medicine_heal_amount(item)
-        except GuestItemConfigurationError:
-            continue
-        stocks.append(_MedicineStock(item, amount))
     plan = _plan_batch_healing(guests, stocks)
     if not plan.guest_healing:
         return plan.summary

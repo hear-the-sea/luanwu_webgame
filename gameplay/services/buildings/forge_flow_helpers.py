@@ -118,10 +118,13 @@ def consume_forging_materials_locked(
     consume_inventory_item_locked: Callable[[InventoryItem, int], int],
     quantity: int,
 ) -> int:
+    from core.utils.db_locks import self_lock_targets
+
+    lock_targets = self_lock_targets()
     bound_craft_count = 0
     for mat_key, total_amount in total_costs.items():
         item = (
-            inventory_item_model.objects.select_for_update()
+            inventory_item_model.objects.select_for_update(of=lock_targets)
             .select_related("template", "manor")
             .filter(
                 manor=locked_manor,

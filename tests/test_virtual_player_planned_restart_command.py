@@ -99,3 +99,30 @@ def test_planned_restart_service_uses_v2_active_compare_and_set_fence(monkeypatc
             "apply": True,
         }
     ]
+
+
+def test_planned_restart_command_waits_for_in_flight_drain(monkeypatch) -> None:
+    from gameplay.management.commands import prepare_virtual_player_planned_restart as cmd_mod
+
+    monkeypatch.setattr(
+        runtime_configs,
+        "prepare_virtual_player_planned_restart_operation",
+        lambda **_kw: _summary(),
+    )
+    drain_states = iter([(1, 1), (0, 0)])
+    monkeypatch.setattr(cmd_mod, "_count_in_flight_virtual_player_work", lambda **_kw: next(drain_states))
+    monkeypatch.setattr(cmd_mod, "sleep", lambda _s: None)
+
+    out = StringIO()
+    call_command(
+        "prepare_virtual_player_planned_restart",
+        expected_revision=7,
+        apply=True,
+        wait_drain_seconds=5,
+        stdout=out,
+        verbosity=0,
+    )
+    text = out.getvalue()
+    assert "drained=true" in text
+    assert "in_flight_claims=0" in text
+    assert "unpaired_started=0" in text

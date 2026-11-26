@@ -55,13 +55,14 @@ def use_magnifying_glass_for_candidates(manor: Manor, item_id: int) -> int:
     - 任一步失败都会整体回滚，避免“显现成功但扣道具失败”导致可重复白嫖
     - 锁顺序统一为 Manor -> InventoryItem -> RecruitmentCandidate
     """
+    from core.utils.db_locks import self_lock_targets
     from gameplay.models import InventoryItem
     from gameplay.models import Manor as ManorModel
 
     ManorModel.objects.select_for_update().get(pk=manor.pk)
 
     locked_item = (
-        InventoryItem.objects.select_for_update()
+        InventoryItem.objects.select_for_update(of=self_lock_targets())
         .select_related("template")
         .filter(
             pk=item_id,
@@ -293,10 +294,15 @@ def finalize_guest_recruitment(
     candidate_count = 0
 
     with transaction.atomic():
+        from core.utils.db_locks import self_lock_targets
         from gameplay.models import Manor as ManorModel
 
+        manor_id = GuestRecruitment.objects.filter(pk=recruitment_id).values_list("manor_id", flat=True).first()
+        if manor_id is None:
+            return False
+        ManorModel.objects.select_for_update().filter(pk=manor_id).exists()
         locked = (
-            GuestRecruitment.objects.select_for_update()
+            GuestRecruitment.objects.select_for_update(of=self_lock_targets())
             .select_related("manor", "manor__user", "pool")
             .filter(pk=recruitment_id)
             .first()
@@ -308,7 +314,6 @@ def finalize_guest_recruitment(
         if not locked.pool_id:
             _mark_recruitment_failed_locked(locked, current_time=current_time, reason="招募卡池不存在")
             return False
-        ManorModel.objects.select_for_update().filter(pk=locked.manor_id).exists()
         locked_pool = locked.pool
         if locked_pool is None:
             _mark_recruitment_failed_locked(locked, current_time=current_time, reason="招募卡池不存在")

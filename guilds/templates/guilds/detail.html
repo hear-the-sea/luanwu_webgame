@@ -125,6 +125,7 @@
                 <a href="{% url 'guilds:announcements' %}" class="tw-btn-secondary">帮会公告</a>
                 {% if member.can_manage %}
                     <a href="{% url 'guilds:applications' %}" class="tw-btn-secondary">成员申请</a>
+                    <a href="{% url 'guilds:exchange_requests' %}" class="tw-btn-secondary">领用审批{% if pending_exchange_request_count %} ({{ pending_exchange_request_count }}){% endif %}</a>
                 {% endif %}
             </div>
         </section>

@@ -114,12 +114,15 @@ def reference_snapshots(entry: ArenaEntry | ArenaCoopEntry) -> list[dict]:
 
 
 def median_entry(entries: Sequence[ArenaEntry | ArenaCoopEntry]) -> ArenaEntry | ArenaCoopEntry:
-    return sorted(
+    formula_version = current_arena_power_formula_version()
+    ordered = sorted(
         entries,
-        key=lambda entry: lineup_power(
-            reference_snapshots(entry), formula_version=current_arena_power_formula_version()
+        key=lambda entry: (
+            lineup_power(reference_snapshots(entry), formula_version=formula_version),
+            int(getattr(entry, "id", 0) or 0),
         ),
-    )[len(entries) // 2]
+    )
+    return ordered[(len(ordered) - 1) // 2]
 
 
 def reference_entries_for_demand(demand: ArenaVirtualDemand) -> tuple[ArenaEntry | ArenaCoopEntry, ...]:

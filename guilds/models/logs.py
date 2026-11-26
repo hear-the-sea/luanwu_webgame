@@ -17,6 +17,14 @@ class GuildExchangeLog(models.Model):
     item_key = models.CharField(max_length=100, verbose_name="物品key")
     quantity = models.PositiveIntegerField(default=1, verbose_name="兑换数量")
     contribution_cost = models.PositiveIntegerField(verbose_name="消耗贡献")
+    reviewed_by = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="reviewed_guild_exchange_logs",
+        verbose_name="审批人",
+    )
     exchanged_at = models.DateTimeField(auto_now_add=True, verbose_name="兑换时间")
 
     class Meta:

@@ -1871,11 +1871,11 @@
 
   .tw-raid-guest-grid {
     @apply grid gap-2;
-    grid-template-columns: repeat(auto-fit, minmax(225px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
   }
 
   .tw-raid-guest-option {
-    @apply relative cursor-pointer min-w-0;
+    @apply relative block cursor-pointer min-w-0;
   }
 
   .tw-raid-guest-option > input {
@@ -1886,7 +1886,7 @@
   }
 
   .tw-raid-guest-card {
-    @apply relative flex items-center gap-2.5 min-h-[64px] p-2.5 pr-9
+    @apply relative flex items-center gap-2 h-full min-h-[56px] px-2 py-2
            rounded-md border-2 border-border-light bg-bg-hover;
     transition: background-color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
   }
@@ -1907,17 +1907,34 @@
   }
 
   .tw-raid-guest-card .tw-guest-avatar {
-    width: 2.75rem;
-    height: 2.75rem;
+    width: 2.25rem;
+    height: 2.25rem;
+  }
+
+  .tw-raid-guest-card .tw-guest-info-row {
+    padding-right: 0.95rem;
+  }
+
+  .tw-raid-guest-card .tw-guest-name-sm {
+    font-size: 0.8125rem;
+    line-height: 1.25;
+  }
+
+  .tw-raid-guest-card .tw-guest-level-sm {
+    padding: 0.05rem 0.3rem;
+    font-size: 0.6875rem;
+    line-height: 1.2;
   }
 
   .tw-raid-guest-stats {
     @apply flex flex-wrap gap-x-2 gap-y-0.5 text-xs text-text-secondary;
+    font-size: 0.7rem;
+    line-height: 1.25;
   }
 
   .tw-raid-guest-check {
-    @apply absolute top-2 right-2 inline-flex items-center justify-center
-           w-5 h-5 text-xs font-bold text-text-light rounded-full opacity-0;
+    @apply absolute top-1.5 right-1.5 inline-flex items-center justify-center
+           w-4 h-4 text-[10px] font-bold text-text-light rounded-full opacity-0;
     background: var(--border-primary);
     transform: scale(0.75);
     transition: opacity 0.16s ease, transform 0.16s ease;
@@ -2098,8 +2115,55 @@
       @apply w-full justify-start;
     }
 
+    .tw-raid-panel-body {
+      @apply p-2;
+    }
+
     .tw-raid-guest-grid {
-      grid-template-columns: minmax(0, 1fr);
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.375rem;
+    }
+
+    .tw-raid-guest-card {
+      min-height: 52px;
+      padding: 0.375rem 0.45rem;
+      gap: 0.4rem;
+    }
+
+    .tw-raid-guest-card .tw-guest-avatar {
+      width: 2rem;
+      height: 2rem;
+    }
+
+    .tw-raid-guest-card .tw-guest-info-row {
+      flex-wrap: wrap;
+      gap: 0.15rem 0.25rem;
+      padding-right: 0.85rem;
+    }
+
+    .tw-raid-guest-card .tw-guest-name-sm {
+      font-size: 0.75rem;
+      line-height: 1.25;
+    }
+
+    .tw-raid-guest-card .tw-guest-level-sm {
+      padding: 0.05rem 0.28rem;
+      font-size: 0.625rem;
+      line-height: 1.2;
+    }
+
+    .tw-raid-guest-stats {
+      gap: 0.05rem 0.35rem;
+      font-size: 0.65rem;
+      line-height: 1.25;
+    }
+
+    .tw-raid-guest-check {
+      top: 0.25rem;
+      right: 0.25rem;
+      width: 0.9rem;
+      height: 0.9rem;
+      font-size: 0.58rem;
     }
 
     .tw-raid-troop-controls {
@@ -2295,6 +2359,10 @@
   .guest-interface-page:focus-visible {
     outline: 2px solid var(--border-primary);
     outline-offset: 2px;
+  }
+
+  .tw-arena-page .tw-troop-subtab {
+    white-space: nowrap;
   }
 
   @media (max-width: 768px) {
@@ -2596,7 +2664,7 @@
   .tw-arena-guest-grid {
     display: grid;
     gap: 0.5rem;
-    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(165px, 1fr));
   }
 
   .tw-arena-guest-option {
@@ -2637,7 +2705,13 @@
     }
 
     .tw-arena-guest-grid {
-      grid-template-columns: 1fr;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.375rem;
+    }
+
+    .tw-arena-guest-option {
+      padding: 0.45rem 0.55rem;
+      gap: 0.35rem;
     }
   }
 
@@ -3070,6 +3144,147 @@
 
   .tw-market-buy-filters .tw-filter-select {
     @apply w-full min-w-0 max-w-full;
+    min-height: 44px;
+  }
+
+  .tw-filter-input {
+    @apply px-2.5 py-1.5 text-sm rounded min-w-0 flex-1
+           border border-border-primary bg-bg-card text-text-primary
+           placeholder:text-text-muted focus:outline-none focus:border-accent-gold;
+  }
+
+  /* ========== 物品两级分类与检索工具栏（仓库 / 交易） ========== */
+  .tw-item-taxonomy-bar {
+    @apply flex flex-col gap-3 mb-4 pb-3 border-b border-border-primary min-w-0 max-w-full;
+  }
+
+  .tw-item-category-tabs {
+    @apply flex flex-wrap items-center gap-2 min-w-0;
+  }
+
+  .tw-item-category-tabs .tw-tab-item {
+    @apply inline-flex items-center gap-1.5 px-3 py-1.5 text-sm rounded-md
+           bg-bg-secondary text-text-secondary no-underline transition-colors;
+    border: 1px solid var(--border-primary);
+  }
+
+  .tw-item-category-tabs .tw-tab-item:hover {
+    @apply text-text-primary bg-bg-hover;
+    border-color: var(--accent-gold);
+  }
+
+  .tw-item-category-tabs .tw-tab-item.active {
+    @apply text-text-light font-semibold;
+    background: linear-gradient(180deg, #8B4513 0%, #6B3410 100%);
+    border-color: #5A2D0C;
+  }
+
+  .tw-item-category-tabs .tw-tab-item.is-empty {
+    @apply opacity-60;
+  }
+
+  .tw-tab-count {
+    @apply inline-flex items-center justify-center px-1.5 py-0.5 text-xs rounded-full
+           bg-bg-card text-text-muted font-medium leading-none;
+  }
+
+  .tw-item-category-tabs .tw-tab-item.active .tw-tab-count {
+    background: rgba(255, 248, 231, 0.22);
+    color: var(--text-light);
+  }
+
+  .tw-item-subcategory-tabs {
+    @apply flex flex-wrap items-center gap-1.5 min-w-0;
+  }
+
+  .tw-subtab-chip {
+    @apply inline-flex items-center gap-1 px-2.5 py-1 text-xs rounded-full
+           bg-bg-card text-text-secondary no-underline transition-colors;
+    border: 1px solid var(--border-primary);
+  }
+
+  .tw-subtab-chip:hover {
+    @apply text-text-primary;
+    border-color: var(--accent-gold);
+  }
+
+  .tw-subtab-chip.active {
+    @apply text-text-primary font-semibold;
+    background: rgba(218, 165, 32, 0.2);
+    border-color: var(--accent-gold);
+  }
+
+  .tw-subtab-chip.active .tw-tab-count {
+    background: rgba(139, 69, 19, 0.16);
+    color: var(--text-primary);
+  }
+
+  .tw-subtab-chip.is-empty {
+    @apply opacity-60;
+  }
+
+  .tw-warehouse-toolbar {
+    @apply flex flex-wrap items-center gap-2 min-w-0 max-w-full;
+  }
+
+  .tw-warehouse-search-group {
+    @apply flex items-center gap-1.5 min-w-0 flex-1;
+    min-width: 180px;
+    max-width: 300px;
+  }
+
+  .tw-warehouse-filter-group {
+    @apply flex items-center min-w-0;
+  }
+
+  .tw-warehouse-toolbar .tw-filter-select {
+    @apply min-w-[112px];
+  }
+
+  .tw-filter-toggle {
+    @apply inline-flex items-center gap-1.5 px-2.5 py-1.5 text-sm rounded cursor-pointer
+           border border-border-primary bg-bg-secondary text-text-secondary select-none;
+  }
+
+  .tw-filter-toggle input[type="checkbox"] {
+    @apply m-0 cursor-pointer;
+  }
+
+  .tw-filter-reset {
+    @apply whitespace-nowrap;
+  }
+
+  .tw-trade-filter-bar {
+    @apply flex flex-wrap items-end gap-3 mb-4 min-w-0 max-w-full;
+  }
+
+  .tw-trade-filter-field {
+    @apply flex flex-col gap-1 min-w-0;
+  }
+
+  .tw-trade-filter-field--search {
+    @apply flex-1;
+    min-width: 180px;
+  }
+
+  .tw-trade-search-row {
+    @apply flex items-center gap-1.5 min-w-0 max-w-full;
+  }
+
+  .tw-trade-search-row .tw-filter-input {
+    @apply w-full min-w-0 max-w-full;
+  }
+
+  .tw-market-filter-field--search {
+    grid-column: 1 / -1;
+  }
+
+  .tw-market-buy-filters .tw-filter-input {
+    min-height: 44px;
+  }
+
+  .tw-market-buy-filters .tw-trade-search-row .tw-btn-secondary {
+    @apply shrink-0 whitespace-nowrap;
     min-height: 44px;
   }
 
@@ -3931,8 +4146,20 @@
 }
 
 @media (max-width: 780px) {
+  .tw-arena-page .tw-troop-subtabs {
+    gap: 4px;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  .tw-arena-page .tw-troop-subtabs::-webkit-scrollbar {
+    display: none;
+  }
+
   .warehouse-page .tw-storage-tabs .tw-storage-tab,
   .work-page .tw-work-subtabs .tw-troop-subtab,
+  .tw-arena-page .tw-troop-subtabs .tw-troop-subtab,
   .player-tasks-page .tw-mission-tabs .tw-trade-tab,
   .tw-trade-tabs .tw-trade-tab,
   .tw-trade-header .tw-mode-switch .tw-mode-btn {
@@ -3942,6 +4169,11 @@
     font-size: 12px;
     line-height: 1.25rem;
     text-align: center;
+  }
+
+  .tw-arena-page .tw-troop-subtabs .tw-troop-subtab {
+    flex: 1 0 0%;
+    min-width: max-content;
   }
 }
 
@@ -4321,6 +4553,41 @@
 
   .tw-market-filter-field:first-of-type {
     grid-column: 1 / -1;
+  }
+
+  .tw-warehouse-toolbar {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+
+  .tw-warehouse-search-group {
+    grid-column: 1 / -1;
+    min-width: 0;
+    max-width: none;
+  }
+
+  .tw-warehouse-toolbar .tw-filter-select {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .tw-trade-filter-bar {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+
+  .tw-trade-filter-field--search {
+    grid-column: 1 / -1;
+    min-width: 0;
+  }
+
+  .tw-trade-filter-bar .tw-filter-select {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
   }
 
   #market-buy-section .tw-shop-table-wrapper {

@@ -3,6 +3,7 @@ from django.db import models
 from django.utils import timezone
 
 from .base import Guild
+from .member import GuildMember
 
 User = get_user_model()
 
@@ -100,6 +101,60 @@ class GuildWarehouse(models.Model):
     def is_available(self):
         """是否有库存"""
         return self.quantity > 0
+
+
+class GuildExchangeRequest(models.Model):
+    """帮会仓库领用/兑换审批申请。"""
+
+    STATUS_CHOICES = [
+        ("pending", "待审批"),
+        ("approved", "已通过"),
+        ("rejected", "已拒绝"),
+        ("cancelled", "已撤回"),
+    ]
+
+    guild = models.ForeignKey(
+        Guild, on_delete=models.CASCADE, related_name="exchange_requests", verbose_name="所属帮会"
+    )
+    member = models.ForeignKey(
+        GuildMember, on_delete=models.CASCADE, related_name="exchange_requests", verbose_name="申请成员"
+    )
+    item_key = models.CharField(max_length=100, verbose_name="物品key")
+    quantity = models.PositiveIntegerField(default=1, verbose_name="申请数量")
+    contribution_cost = models.PositiveIntegerField(default=0, verbose_name="预估贡献")
+    note = models.CharField(max_length=120, blank=True, default="", verbose_name="领用说明")
+    status = models.CharField(max_length=10, choices=STATUS_CHOICES, default="pending", verbose_name="状态")
+    reviewed_by = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="reviewed_guild_exchange_requests",
+        verbose_name="审批人",
+    )
+    reviewed_at = models.DateTimeField(null=True, blank=True, verbose_name="审批时间")
+    review_note = models.CharField(max_length=200, blank=True, default="", verbose_name="审批备注")
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name="申请时间")
+
+    class Meta:
+        db_table = "guild_exchange_requests"
+        verbose_name = "领用审批"
+        verbose_name_plural = "领用审批"
+        ordering = ["-created_at", "-id"]
+        indexes = [
+            models.Index(fields=["guild", "status", "created_at"], name="gexreq_guild_sts_cr_idx"),
+            models.Index(fields=["member", "status", "created_at"], name="gexreq_mem_sts_cr_idx"),
+        ]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["guild", "member", "item_key"],
+                condition=models.Q(status="pending"),
+                name="uniq_pending_guild_exchange_req",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.member.user.username} -> {self.item_key} x{self.quantity} ({self.get_status_display()})"
 
 
 class GuildApplication(models.Model):

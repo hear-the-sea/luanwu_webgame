@@ -522,3 +522,103 @@ class TestMessageViews:
 
         with pytest.raises(RuntimeError, match="boom"):
             client.post(reverse("gameplay:claim_attachment", kwargs={"pk": message.pk}))
+
+    def test_messages_header_places_claim_all_button_next_to_mark_all_read(self, manor_with_user):
+        _manor, client = manor_with_user
+
+        response = client.get(reverse("gameplay:messages"))
+
+        assert response.status_code == 200
+        soup = BeautifulSoup(response.content.decode("utf-8"), "html.parser")
+        header_buttons = [
+            (form.get("action"), form.find("button").get_text(strip=True))
+            for form in soup.select(".msg-header-actions form")
+        ]
+        assert header_buttons == [
+            (reverse("gameplay:mark_all_messages_read"), "全部已读"),
+            (reverse("gameplay:claim_all_attachments"), "全部领取"),
+            (reverse("gameplay:delete_all_messages"), "清空全部"),
+        ]
+
+    def test_claim_all_attachments_html_empty_and_success(self, manor_with_user):
+        manor, client = manor_with_user
+        initial_silver = manor.silver
+
+        empty_resp = client.post(reverse("gameplay:claim_all_attachments"), follow=True)
+        assert empty_resp.redirect_chain == [(reverse("gameplay:messages"), 302)]
+        assert [str(m) for m in get_messages(empty_resp.wsgi_request)] == ["暂无可领取的附件"]
+
+        ItemTemplate.objects.create(key="view_claim_all_item", name="一键秘籍")
+        m1 = Message.objects.create(
+            manor=manor,
+            kind=Message.Kind.REWARD,
+            title="奖励1",
+            attachments={"resources": {"silver": 80}, "items": {"view_claim_all_item": 2}},
+        )
+        m2 = Message.objects.create(
+            manor=manor,
+            kind=Message.Kind.REWARD,
+            title="奖励2",
+            attachments={"resources": {"silver": 120}, "bound_items": {"view_claim_all_item": 1}},
+        )
+
+        resp = client.post(reverse("gameplay:claim_all_attachments"))
+        assert resp.status_code == 302
+        assert resp.url == reverse("gameplay:messages")
+        feedback = [str(m) for m in get_messages(resp.wsgi_request)]
+        assert len(feedback) == 1
+        assert "已领取 2 条消息附件" in feedback[0]
+        assert "银两×200" in feedback[0]
+        assert "一键秘籍×2" in feedback[0]
+        assert "一键秘籍（绑定）×1" in feedback[0]
+        manor.refresh_from_db()
+        assert manor.silver == initial_silver + 200
+        m1.refresh_from_db()
+        m2.refresh_from_db()
+        assert m1.is_claimed is True and m2.is_claimed is True
+
+    def test_claim_all_attachments_json_and_partial_failure(self, manor_with_user):
+        manor, client = manor_with_user
+        Message.objects.create(
+            manor=manor,
+            kind=Message.Kind.REWARD,
+            title="正常附件",
+            attachments={"resources": {"silver": 50}},
+        )
+        Message.objects.create(
+            manor=manor,
+            kind=Message.Kind.REWARD,
+            title="异常附件",
+            attachments={"items": {"missing_view_claim_all_item": 1}},
+        )
+
+        response = client.post(reverse("gameplay:claim_all_attachments"), HTTP_ACCEPT="application/json")
+        assert response.status_code == 200
+        payload = response.json()
+        assert payload["success"] is True
+        assert payload["claimed_count"] == 1
+        assert payload["failed_count"] == 1
+        assert "银两×50" in payload["summary"]
+        assert payload["unread_count"] == 1
+
+    def test_claim_all_attachments_database_error_and_programming_error(self, manor_with_user, monkeypatch):
+        _manor, client = manor_with_user
+
+        monkeypatch.setattr(
+            "gameplay.views.messages.claim_all_message_attachments",
+            lambda *_args, **_kwargs: (_ for _ in ()).throw(DatabaseError("db down")),
+        )
+        html_resp = client.post(reverse("gameplay:claim_all_attachments"))
+        assert html_resp.status_code == 302
+        assert any("操作失败，请稍后重试" in str(m) for m in get_messages(html_resp.wsgi_request))
+
+        json_resp = client.post(reverse("gameplay:claim_all_attachments"), HTTP_ACCEPT="application/json")
+        assert json_resp.status_code == 500
+        assert json_resp.json()["success"] is False
+
+        monkeypatch.setattr(
+            "gameplay.views.messages.claim_all_message_attachments",
+            lambda *_args, **_kwargs: (_ for _ in ()).throw(RuntimeError("boom")),
+        )
+        with pytest.raises(RuntimeError, match="boom"):
+            client.post(reverse("gameplay:claim_all_attachments"))

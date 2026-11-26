@@ -503,11 +503,15 @@ def collect_real_player_growth_samples(
         strength = strengths.get(int(manor.id))
         if strength is None:
             continue
+        composite_strength = int(round(strength.composite))
+        if composite_strength <= 0:
+            # 过滤刚注册零建筑/零门客的空号，避免 0 战力样本拉低同段位 P50/P75 基准。
+            continue
         samples.append(
             RealPlayerGrowthSample(
                 region=str(manor.region),
                 prestige_band=str(band),
-                strength=max(0, int(round(strength.composite))),
+                strength=composite_strength,
                 components={key: int(round(value)) for key, value in strength.components.items()},
             )
         )

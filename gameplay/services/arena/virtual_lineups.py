@@ -13,7 +13,43 @@ from guests.guest_combat_stats import snapshot_effective_combat_stats
 
 MIN_LINEUP_POWER_PERCENT = 80
 MAX_LINEUP_POWER_PERCENT = 120
+TOURNAMENT_MIN_LINEUP_POWER_PERCENT = 80
+TOURNAMENT_MAX_LINEUP_POWER_PERCENT = 110
+TOURNAMENT_PREFERRED_MIN_POWER_PERCENT = 82
+TOURNAMENT_PREFERRED_MAX_POWER_PERCENT = 100
+COOP_MIN_LINEUP_POWER_PERCENT = 88
+COOP_MAX_LINEUP_POWER_PERCENT = 118
+COOP_PREFERRED_MIN_POWER_PERCENT = 95
+COOP_PREFERRED_MAX_POWER_PERCENT = 115
 MAX_RANDOM_LINEUP_COMBINATIONS = 64
+
+
+def lineup_power_bounds(mode: str | None = None) -> tuple[int, int]:
+    """Return the canonical (min%, max%) lineup power band for an arena mode."""
+
+    normalized_mode = str(mode or "").strip().lower()
+    if normalized_mode == "tournament":
+        return (TOURNAMENT_MIN_LINEUP_POWER_PERCENT, TOURNAMENT_MAX_LINEUP_POWER_PERCENT)
+    if normalized_mode == "coop":
+        return (COOP_MIN_LINEUP_POWER_PERCENT, COOP_MAX_LINEUP_POWER_PERCENT)
+    return (MIN_LINEUP_POWER_PERCENT, MAX_LINEUP_POWER_PERCENT)
+
+
+def lineup_power_window(
+    target_team_power: int,
+    *,
+    mode: str | None = None,
+    min_power_percent: int | None = None,
+    max_power_percent: int | None = None,
+) -> tuple[int, int]:
+    """Return inclusive (lower, upper) power bounds for ``target_team_power``."""
+
+    default_min, default_max = lineup_power_bounds(mode)
+    resolved_min = default_min if min_power_percent is None else max(1, int(min_power_percent))
+    resolved_max = default_max if max_power_percent is None else max(resolved_min, int(max_power_percent))
+    lower = (int(target_team_power) * resolved_min + 99) // 100
+    upper = (int(target_team_power) * resolved_max) // 100
+    return lower, upper
 
 
 @dataclass(frozen=True)
@@ -144,12 +180,58 @@ def compare_power_formulas(snapshots: Sequence[dict]) -> dict[str, int]:
     }
 
 
+def _deterministic_seed_lineup_indexes(
+    *,
+    guest_powers: Sequence[int],
+    lineup_size: int,
+    combination_budget: int,
+) -> list[tuple[int, ...]]:
+    """Seed power-ordered sliding and balanced windows before random sampling."""
+
+    guest_count = len(guest_powers)
+    if guest_count < lineup_size or lineup_size <= 0 or combination_budget <= 0:
+        return []
+    ordered_by_power = sorted(range(guest_count), key=lambda idx: (-int(guest_powers[idx]), idx))
+    seeds: list[tuple[int, ...]] = []
+    seen: set[tuple[int, ...]] = set()
+
+    def _add(raw_indexes: Sequence[int]) -> None:
+        candidate = tuple(sorted(raw_indexes))
+        if candidate not in seen and len(seeds) < combination_budget:
+            seen.add(candidate)
+            seeds.append(candidate)
+
+    # Sweep contiguous windows across power-sorted guests (strongest -> mid -> weakest).
+    window_count = guest_count - lineup_size + 1
+    for start in range(window_count):
+        _add(ordered_by_power[start : start + lineup_size])
+
+    # Add alternating strong+weak mixes to cover mid-range targets with high dispersion.
+    if len(seeds) < combination_budget and guest_count > lineup_size:
+        balanced: list[int] = []
+        left = 0
+        right = guest_count - 1
+        take_left = True
+        while len(balanced) < lineup_size and left <= right:
+            if take_left:
+                balanced.append(ordered_by_power[left])
+                left += 1
+            else:
+                balanced.append(ordered_by_power[right])
+                right -= 1
+            take_left = not take_left
+        if len(balanced) == lineup_size:
+            _add(balanced)
+    return seeds
+
+
 def _random_lineup_indexes(
     *,
     guest_count: int,
     lineup_size: int,
     rng: random.Random,
     max_combinations: int = MAX_RANDOM_LINEUP_COMBINATIONS,
+    guest_powers: Sequence[int] | None = None,
 ) -> list[tuple[int, ...]]:
     total_combinations = comb(guest_count, lineup_size)
     combination_budget = max(1, int(max_combinations))
@@ -161,15 +243,24 @@ def _random_lineup_indexes(
 
     indexes = []
     seen: set[tuple[int, ...]] = set()
+    if guest_powers is not None and len(guest_powers) == guest_count:
+        for candidate in _deterministic_seed_lineup_indexes(
+            guest_powers=guest_powers,
+            lineup_size=lineup_size,
+            combination_budget=combination_budget,
+        ):
+            if candidate not in seen:
+                seen.add(candidate)
+                indexes.append(candidate)
     max_attempts = combination_budget * 8
     for _attempt in range(max_attempts):
+        if len(indexes) >= combination_budget:
+            break
         candidate = tuple(sorted(rng.sample(range(guest_count), lineup_size)))
         if candidate in seen:
             continue
         seen.add(candidate)
         indexes.append(candidate)
-        if len(indexes) >= combination_budget:
-            break
     return indexes
 
 
@@ -181,6 +272,8 @@ def evaluate_lineup_snapshots(
     target_team_power: int,
     preferred_guest_count: int | None = None,
     power_formula_version: int = 1,
+    min_power_percent: int | None = None,
+    max_power_percent: int | None = None,
 ) -> BotLineupEvaluation:
     """Choose a deterministic, legal-size lineup, then normalize health.
 
@@ -191,6 +284,19 @@ def evaluate_lineup_snapshots(
     """
     if target_guest_count <= 0 or target_team_power <= 0 or not snapshots:
         return BotLineupEvaluation((), 0, False)
+
+    default_min_percent, default_max_percent = lineup_power_bounds(context.mode)
+    resolved_min_percent = default_min_percent if min_power_percent is None else max(1, int(min_power_percent))
+    resolved_max_percent = (
+        default_max_percent if max_power_percent is None else max(resolved_min_percent, int(max_power_percent))
+    )
+    normalized_mode = str(context.mode or "").strip().lower()
+    preferred_band: tuple[int, int] | None = None
+    if min_power_percent is None and max_power_percent is None:
+        if normalized_mode == "tournament":
+            preferred_band = (TOURNAMENT_PREFERRED_MIN_POWER_PERCENT, TOURNAMENT_PREFERRED_MAX_POWER_PERCENT)
+        elif normalized_mode == "coop":
+            preferred_band = (COOP_PREFERRED_MIN_POWER_PERCENT, COOP_PREFERRED_MAX_POWER_PERCENT)
 
     maximum_lineup_size = len(snapshots)
     if context.max_lineup_size is not None:
@@ -213,16 +319,18 @@ def evaluate_lineup_snapshots(
         lineup_sizes.remove(reference_size)
         if preferred_size != reference_size:
             lineup_sizes.remove(preferred_size)
-        rng.shuffle(lineup_sizes)
+        # Prefer roster sizes close to preferred_size instead of arbitrary zerg sizes.
+        lineup_sizes.sort(key=lambda size: (abs(size - preferred_size), rng.random()))
         if preferred_size != reference_size:
             lineup_sizes.insert(0, preferred_size)
         lineup_sizes.append(reference_size)
 
-    best_below: tuple[tuple[dict, ...], int] | None = None
+    guest_powers = [snapshot_power(snapshot, formula_version=power_formula_version) for snapshot in snapshots]
+    best_below: tuple[tuple[int, ...], int] | None = None
     reference_size_index = len(lineup_sizes) - 1
     remaining_variable_budget = MAX_RANDOM_LINEUP_COMBINATIONS
     for size_index, lineup_size in enumerate(lineup_sizes):
-        rows: list[tuple[tuple[dict, ...], int]] = []
+        rows: list[tuple[tuple[int, ...], int]] = []
         if size_index == reference_size_index:
             # Preserve the old fallback coverage for the real-player reference size.
             size_budget = MAX_RANDOM_LINEUP_COMBINATIONS
@@ -234,29 +342,38 @@ def evaluate_lineup_snapshots(
             lineup_size=lineup_size,
             rng=rng,
             max_combinations=size_budget,
+            guest_powers=guest_powers,
         )
         if size_index != reference_size_index:
             remaining_variable_budget = max(0, remaining_variable_budget - len(sampled_indexes))
         for indexes in sampled_indexes:
-            lineup = tuple(deepcopy(snapshots[index]) for index in indexes)
-            rows.append((lineup, lineup_power(lineup, formula_version=power_formula_version)))
+            rows.append((indexes, sum(guest_powers[index] for index in indexes)))
 
         ready = [
             row
             for row in rows
-            if target_team_power * MIN_LINEUP_POWER_PERCENT
-            <= row[1] * 100
-            <= target_team_power * MAX_LINEUP_POWER_PERCENT
+            if target_team_power * resolved_min_percent <= row[1] * 100 <= target_team_power * resolved_max_percent
         ]
         if ready:
-            lineup, power = rng.choice(ready)
+            pool = ready
+            if preferred_band is not None:
+                preferred_min_pct, preferred_max_pct = preferred_band
+                preferred_ready = [
+                    row
+                    for row in ready
+                    if target_team_power * preferred_min_pct <= row[1] * 100 <= target_team_power * preferred_max_pct
+                ]
+                if preferred_ready:
+                    pool = preferred_ready
+            selected_indexes, power = rng.choice(pool)
+            lineup = tuple(deepcopy(snapshots[index]) for index in selected_indexes)
             return BotLineupEvaluation(
                 normalize_virtual_lineup_snapshots(lineup),
                 power,
                 has_required_guest_count,
             )
 
-        below = [row for row in rows if row[1] * 100 < target_team_power * MIN_LINEUP_POWER_PERCENT]
+        below = [row for row in rows if row[1] * 100 < target_team_power * resolved_min_percent]
         if below:
             candidate = max(below, key=lambda row: row[1])
             if best_below is None or candidate[1] > best_below[1]:
@@ -264,7 +381,8 @@ def evaluate_lineup_snapshots(
 
     if best_below is None:
         return BotLineupEvaluation((), 0, False)
-    lineup, power = best_below
+    selected_indexes, power = best_below
+    lineup = tuple(deepcopy(snapshots[index]) for index in selected_indexes)
     return BotLineupEvaluation(
         normalize_virtual_lineup_snapshots(lineup),
         power,
@@ -275,11 +393,19 @@ def evaluate_lineup_snapshots(
 __all__ = [
     "ArenaReferenceTarget",
     "BotLineupEvaluation",
+    "COOP_MAX_LINEUP_POWER_PERCENT",
+    "COOP_MIN_LINEUP_POWER_PERCENT",
     "InvalidVirtualLineupSnapshot",
     "LineupSelectionContext",
+    "MAX_LINEUP_POWER_PERCENT",
+    "MIN_LINEUP_POWER_PERCENT",
+    "TOURNAMENT_MAX_LINEUP_POWER_PERCENT",
+    "TOURNAMENT_MIN_LINEUP_POWER_PERCENT",
     "compare_power_formulas",
     "evaluate_lineup_snapshots",
     "lineup_power",
+    "lineup_power_bounds",
+    "lineup_power_window",
     "normalize_virtual_lineup_snapshots",
     "snapshot_power",
     "validate_full_health_virtual_lineup_snapshots",

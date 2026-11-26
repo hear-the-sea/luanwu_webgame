@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from datetime import timedelta
 from types import SimpleNamespace
 
 import pytest
@@ -137,7 +138,7 @@ def test_configured_middle_envelope_uses_ordered_all_band_supply() -> None:
     decision = resolve_configured_arena_training_policy(target_team_power=3_354)
 
     assert decision.available is True
-    assert decision.policy_version == 2
+    assert decision.policy_version == 3
     assert decision.required_ready_power == 2_684
     assert decision.strength_segment == "middle"
     assert decision.supply_prestige_band == "middle"
@@ -151,6 +152,66 @@ def test_configured_middle_envelope_uses_ordered_all_band_supply() -> None:
         "legend",
         "mythic",
     )
+
+
+@pytest.mark.parametrize(
+    ("target_team_power", "expected_segment", "expected_primary_band"),
+    [
+        (1_200, "newbie", "newbie"),
+        (2_500, "junior", "junior"),
+        (5_500, "middle", "middle"),
+        (10_000, "senior", "senior"),
+        (22_000, "veteran", "veteran"),
+        (32_878, "elite", "elite"),
+        (93_814, "legend", "legend"),
+        (220_807, "mythic", "mythic"),
+    ],
+)
+def test_configured_v3_envelopes_separate_high_band_v2_power_tiers(
+    target_team_power: int,
+    expected_segment: str,
+    expected_primary_band: str,
+) -> None:
+    decision = resolve_configured_arena_training_policy(target_team_power=target_team_power)
+
+    assert decision.available is True
+    assert decision.policy_version == 3
+    assert decision.strength_segment == expected_segment
+    assert decision.supply_prestige_band == expected_primary_band
+    assert decision.supply_prestige_band_priority[0] == expected_primary_band
+
+
+def test_pre_fill_growth_interval_tightens_as_virtual_fill_approaches() -> None:
+    now = timezone.now()
+
+    def _demand(fill_at):
+        return SimpleNamespace(
+            tournament_id=1,
+            tournament=SimpleNamespace(virtual_fill_at=fill_at),
+            coop_event_id=None,
+            coop_event=None,
+        )
+
+    assert virtual_reserve_pool._growth_interval_for_demand(
+        _demand(now + timedelta(hours=2)),
+        now=now,
+    ) == timedelta(hours=1)
+    assert virtual_reserve_pool._growth_interval_for_demand(
+        _demand(now + timedelta(minutes=25)),
+        now=now,
+    ) == timedelta(minutes=25)
+    assert virtual_reserve_pool._growth_interval_for_demand(
+        _demand(now + timedelta(minutes=8)),
+        now=now,
+    ) == timedelta(minutes=8)
+    assert virtual_reserve_pool._growth_interval_for_demand(
+        _demand(now + timedelta(minutes=2)),
+        now=now,
+    ) == timedelta(minutes=5)
+    assert virtual_reserve_pool._growth_interval_for_demand(
+        _demand(now - timedelta(minutes=1)),
+        now=now,
+    ) == timedelta(minutes=15)
 
 
 @pytest.mark.django_db
@@ -312,3 +373,44 @@ def test_v2_scheduled_maintenance_skips_a_lease_and_resumes_after_release(monkey
     started = [event for event in new_events if event.endswith(":started")]
     assert len(started) == 1
     assert started[0].removesuffix(":started") + ":terminal" in new_events
+
+
+@pytest.mark.django_db
+def test_cross_band_training_subsidy_is_rejected_beyond_adjacent_band_while_ready_handoff_allowed(
+    monkeypatch,
+) -> None:
+    from gameplay.services.arena.virtual_lineups import BotLineupEvaluation
+
+    demand = _priority_demand(priority=["mythic", "legend", "elite", "newbie"])
+    newbie_profile = _profile_in_band(username="arena_cross_band_newbie", band="newbie")
+    legend_profile = _profile_in_band(username="arena_cross_band_legend", band="legend")
+
+    # Distant band (newbie -> mythic, distance 7 > 1) cannot receive free TRAINING subsidy.
+    newbie_reach = virtual_reserve_pool._arena_growth_reachability(
+        demand=demand,
+        profile=newbie_profile,
+        selected_power=500,
+    )
+    assert newbie_reach.reachable is False
+    assert newbie_reach.reason == "arena_cross_band_training_disallowed"
+
+    # Adjacent band (legend -> mythic, distance 1 <= 1) is not blocked by the cross-band guard.
+    legend_reach = virtual_reserve_pool._arena_growth_reachability(
+        demand=demand,
+        profile=legend_profile,
+        selected_power=500,
+    )
+    assert legend_reach.reason != "arena_cross_band_training_disallowed"
+
+    # A distant-band profile that is already READY still qualifies for direct handoff.
+    monkeypatch.setattr(
+        virtual_reserve_pool,
+        "_evaluate_profile_for_demand",
+        lambda *_args, **_kwargs: BotLineupEvaluation(
+            snapshots=({"display_name": "ready", "attack": 100, "defense": 100, "max_hp": 1000, "current_hp": 1000},),
+            selected_power=int(demand.target_team_power),
+            is_ready=True,
+        ),
+    )
+    assessment = virtual_reserve_pool.assess_arena_reserve_candidate(demand, newbie_profile)
+    assert assessment.disposition is virtual_reserve_pool.ArenaReserveCandidateDisposition.READY

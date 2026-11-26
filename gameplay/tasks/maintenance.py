@@ -16,6 +16,7 @@ from gameplay.record_retention import (
     MAX_RECORD_RETENTION_DAYS,
     bounded_retention_days,
     delete_eligible_record_batch,
+    eligible_arena_exchange_records,
     eligible_record_queryset,
 )
 from gameplay.services.jail import (
@@ -56,30 +57,26 @@ def _batched_delete_before(
     time_field: str,
     cutoff,
     batch_size: int | None = None,
+    base_queryset=None,
 ) -> int:
     """Drain expired rows in small transactions within a per-table work budget."""
     effective_batch_size = CLEANUP_HISTORY_BATCH_SIZE if batch_size is None else batch_size
     max_batches = max(1, int(getattr(settings, "CLEANUP_TASK_MAX_BATCHES", 240)))
     deadline = time.monotonic() + max(0.01, float(getattr(settings, "CLEANUP_TASK_BUDGET_SECONDS", 5.0)))
     filter_kwargs = {f"{time_field}__lt": cutoff}
+    queryset = base_queryset if base_queryset is not None else model.objects.filter(**filter_kwargs)
     total_deleted = 0
     for _ in range(max_batches):
-        ids_to_delete = list(
-            model.objects.filter(**filter_kwargs)
-            .order_by(time_field, "pk")
-            .values_list("pk", flat=True)[:effective_batch_size]
-        )
+        ids_to_delete = list(queryset.order_by(time_field, "pk").values_list("pk", flat=True)[:effective_batch_size])
         if not ids_to_delete:
             return total_deleted
-        deleted, _ = model.objects.filter(pk__in=ids_to_delete, **filter_kwargs).delete()
+        deleted, _ = queryset.filter(pk__in=ids_to_delete).delete()
         total_deleted += int(deleted)
         if not deleted or len(ids_to_delete) < effective_batch_size:
             return total_deleted
         if time.monotonic() >= deadline:
             break
-    oldest_remaining = (
-        model.objects.filter(**filter_kwargs).order_by(time_field, "pk").values_list(time_field, flat=True).first()
-    )
+    oldest_remaining = queryset.order_by(time_field, "pk").values_list(time_field, flat=True).first()
     if oldest_remaining is not None:
         logger.warning(
             "Retention work budget reached: model=%s deleted=%s oldest_expired=%s",
@@ -119,7 +116,10 @@ def cleanup_old_data_task():
 
     resource_deleted = _batched_delete_before(ResourceEvent, time_field="created_at", cutoff=resource_cutoff)
     arena_exchange_deleted = _batched_delete_before(
-        ArenaExchangeRecord, time_field="created_at", cutoff=arena_exchange_cutoff
+        ArenaExchangeRecord,
+        time_field="created_at",
+        cutoff=arena_exchange_cutoff,
+        base_queryset=eligible_arena_exchange_records(cutoff=arena_exchange_cutoff, now=now),
     )
     battle_report_deleted = _batched_delete_before(BattleReport, time_field="created_at", cutoff=battle_report_cutoff)
     message_result = delete_expired_messages(

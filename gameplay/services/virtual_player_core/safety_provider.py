@@ -30,7 +30,11 @@ SAFETY_MAX_DIMENSIONS = 8
 SAFETY_MAX_SNAPSHOT_BYTES = 65_536
 SAFETY_MAX_SNAPSHOT_DEPTH = 8
 SAFETY_MAX_SNAPSHOT_NODES = 2_048
-SAFETY_SNAPSHOT_FLOAT_SIGNIFICANT_DIGITS = 16
+# Keep 12 significant digits (matching SAFETY_METRIC_VALUE_QUANTUM=1e-12) so
+# every finite float survives MySQL JSON double<->text serialization without
+# 1-ULP drift at the 16th digit (e.g. 3/813 rounding to ...004 vs ...003).
+SAFETY_SNAPSHOT_FLOAT_SIGNIFICANT_DIGITS = 12
+LEGACY_SAFETY_SNAPSHOT_FLOAT_SIGNIFICANT_DIGITS = 16
 HARD_VIOLATION_METRIC_NAME = "virtual_player_safety_hard_violation"
 
 _IDENTIFIER_RE = re.compile(r"^[a-z][a-z0-9_]{0,127}$")
@@ -775,8 +779,12 @@ def _validate_snapshot_node(value: object, *, depth: int, state: list[int]) -> N
     raise InvalidSafetyMetricError("snapshot must contain finite canonical JSON values")
 
 
-def _normalize_snapshot_digest_value(value: object) -> object:
-    """Normalize floats before hashing so JSON database round-trips are stable."""
+def _normalize_snapshot_digest_value(
+    value: object,
+    *,
+    significant_digits: int = SAFETY_SNAPSHOT_FLOAT_SIGNIFICANT_DIGITS,
+) -> object:
+    """Normalize floats before hashing/persisting so JSON DB round-trips are exact."""
 
     if isinstance(value, bool) or value is None:
         return value
@@ -787,18 +795,19 @@ def _normalize_snapshot_digest_value(value: object) -> object:
     if isinstance(value, float):
         if not math.isfinite(value):
             raise InvalidSafetyMetricError("snapshot must contain finite canonical JSON values")
-        return float(format(value, f".{SAFETY_SNAPSHOT_FLOAT_SIGNIFICANT_DIGITS}g"))
+        return float(format(value, f".{significant_digits}g"))
     if isinstance(value, Mapping):
-        return {key: _normalize_snapshot_digest_value(item) for key, item in value.items()}
+        return {
+            key: _normalize_snapshot_digest_value(item, significant_digits=significant_digits)
+            for key, item in value.items()
+        }
     if isinstance(value, list):
-        return [_normalize_snapshot_digest_value(item) for item in value]
+        return [_normalize_snapshot_digest_value(item, significant_digits=significant_digits) for item in value]
     raise InvalidSafetyMetricError("snapshot must contain finite canonical JSON values")
 
 
-def canonical_safety_snapshot_digest(value: object) -> str:
-    """Hash a JSON snapshot using a float profile stable across DB JSON codecs."""
-
-    normalized = _normalize_snapshot_digest_value(value)
+def _snapshot_digest_for_digits(value: object, *, significant_digits: int) -> str:
+    normalized = _normalize_snapshot_digest_value(value, significant_digits=significant_digits)
     try:
         encoded = json.dumps(
             normalized,
@@ -812,10 +821,21 @@ def canonical_safety_snapshot_digest(value: object) -> str:
     return sha256(encoded).hexdigest()
 
 
+def canonical_safety_snapshot_digest(value: object) -> str:
+    """Hash a JSON snapshot using a float profile stable across DB JSON codecs."""
+
+    return _snapshot_digest_for_digits(value, significant_digits=SAFETY_SNAPSHOT_FLOAT_SIGNIFICANT_DIGITS)
+
+
 def safety_snapshot_digest_matches(value: object, expected_digest: str) -> bool:
-    """Verify current or exact legacy JSON evidence without rewriting its digest."""
+    """Verify current (12-digit) or exact legacy (16-digit / raw) JSON evidence."""
 
     if canonical_safety_snapshot_digest(value) == expected_digest:
+        return True
+    if (
+        _snapshot_digest_for_digits(value, significant_digits=LEGACY_SAFETY_SNAPSHOT_FLOAT_SIGNIFICANT_DIGITS)
+        == expected_digest
+    ):
         return True
     # Previously finalized windows used the unrounded canonical JSON bytes.
     # Only accept that exact hash; do not infer or repair lost float precision.
@@ -833,9 +853,13 @@ def _canonical_snapshot(value: object) -> tuple[dict[str, Any], str]:
     if not isinstance(value, Mapping):
         raise InvalidSafetyMetricError("snapshot must be a mapping")
     _validate_snapshot_node(value, depth=0, state=[0])
+    normalized_input = _normalize_snapshot_digest_value(
+        value,
+        significant_digits=SAFETY_SNAPSHOT_FLOAT_SIGNIFICANT_DIGITS,
+    )
     try:
         encoded = json.dumps(
-            value,
+            normalized_input,
             sort_keys=True,
             separators=(",", ":"),
             ensure_ascii=True,
@@ -846,7 +870,7 @@ def _canonical_snapshot(value: object) -> tuple[dict[str, Any], str]:
     if len(encoded) > SAFETY_MAX_SNAPSHOT_BYTES:
         raise InvalidSafetyMetricError(f"snapshot may contain at most {SAFETY_MAX_SNAPSHOT_BYTES} bytes")
     normalized = json.loads(encoded.decode("ascii"))
-    return normalized, canonical_safety_snapshot_digest(normalized)
+    return normalized, sha256(encoded).hexdigest()
 
 
 def _window_finalize_result(
@@ -891,11 +915,11 @@ def finalize_safety_metric_window(
         window = _lock_window_rows((spec,))[0]
         if window.finalized_at is not None:
             try:
-                stored_snapshot, stored_digest = _canonical_snapshot(window.snapshot)
+                _stored_snapshot, stored_digest = _canonical_snapshot(window.snapshot)
             except InvalidSafetyMetricError:
-                stored_snapshot, stored_digest = None, ""
+                stored_digest = ""
             if stored_digest == snapshot_digest and safety_snapshot_digest_matches(
-                stored_snapshot, window.snapshot_digest
+                window.snapshot, window.snapshot_digest
             ):
                 return _window_finalize_result(window, newly_finalized=False)
             conflict = True

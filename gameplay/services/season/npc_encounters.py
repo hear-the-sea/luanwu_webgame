@@ -97,7 +97,7 @@ def snapshot_npc_encounter(season: Any, node_key: str, kind: str) -> dict[str, A
         return {}
     snapshot = {"version": 1, "category": category, "base_level": level, "pools": deepcopy(value["pools"]), **spec}
     # 出征前核对全部可能用到的敌军，避免战至后期才发现数据缺失。
-    from battle.combatants_pkg.cache import get_all_guest_templates
+    from battle.combatants_pkg.cache import get_guest_templates_by_keys
     from core.exceptions import GameError
     from guests.models import Skill
 
@@ -106,8 +106,9 @@ def snapshot_npc_encounter(season: Any, node_key: str, kind: str) -> dict[str, A
         rows = spec["waves"][: wave_rules.get("max_waves", len(spec["waves"]))]
     else:
         rows = [spec]
-    templates = get_all_guest_templates()
     rarities = {row["rarity"] for row in rows}
+    required_keys = [key for rarity in rarities for key in snapshot["pools"][rarity]]
+    templates = get_guest_templates_by_keys(required_keys)
     if any(
         key not in templates or templates[key].rarity != rarity
         for rarity in rarities

@@ -21,6 +21,7 @@ from guests.models import CustomGuestProgress, Guest, GuestStatus, GuestTemplate
 
 CUSTOM_GUEST_TEMPLATE_KEYS = frozenset(f"custom_guest_{rarity}" for rarity in ("green", "blue", "purple", "orange"))
 CUSTOM_GUEST_CARD_KEY = "custom_guest_card"
+CUSTOM_GUEST_DEVOUR_ACTION = "custom_guest_devour"
 WEIGHT_CAP = 25000
 WEIGHT_GAINS = {"blue": 15, "purple": 50, "orange": 100}
 DAILY_FEED_LIMIT = 50
@@ -112,8 +113,15 @@ def _appearance(name: object, avatar_key: object) -> tuple[str, str]:
 
 
 def _lock_guest(manor: Manor, guest_id: int) -> tuple[Manor, Guest, CustomGuestProgress]:
+    from core.utils.db_locks import self_lock_targets
+
     manor = Manor.objects.select_for_update().get(pk=manor.pk)
-    guest = Guest.objects.select_for_update().select_related("template").filter(manor=manor, pk=guest_id).first()
+    guest = (
+        Guest.objects.select_for_update(of=self_lock_targets())
+        .select_related("template")
+        .filter(manor=manor, pk=guest_id)
+        .first()
+    )
     if guest is None or not is_custom_guest(guest):
         raise GameError("专属门客不存在")
     if guest.status != GuestStatus.IDLE:
@@ -124,8 +132,10 @@ def _lock_guest(manor: Manor, guest_id: int) -> tuple[Manor, Guest, CustomGuestP
 
 
 def _inventory(manor: Manor, *, inventory_id: int | None = None, key: str | None = None) -> InventoryItem:
+    from core.utils.db_locks import self_lock_targets
+
     query = (
-        InventoryItem.objects.select_for_update()
+        InventoryItem.objects.select_for_update(of=self_lock_targets())
         .select_related("template")
         .filter(manor=manor, storage_location=InventoryItem.StorageLocation.WAREHOUSE)
     )
@@ -190,15 +200,42 @@ def create_custom_guest(manor: Manor, inventory_id: int, name: str, avatar_key: 
     return {"guest_id": guest.pk, "message": f"{name}已加入庄园"}
 
 
+def is_custom_guest_devour_tool(template: ItemTemplate) -> bool:
+    payload = template.effect_payload
+    return (
+        template.effect_type == ItemTemplate.EffectType.TOOL
+        and isinstance(payload, dict)
+        and payload.get("action") == CUSTOM_GUEST_DEVOUR_ACTION
+    )
+
+
+def consumes_daily_feed_limit(template: ItemTemplate) -> bool:
+    if is_custom_guest_devour_tool(template):
+        payload = template.effect_payload
+        return isinstance(payload, dict) and payload.get("consumes_daily_feed") is True
+    return True
+
+
 def custom_equipment_weight_gain(template: ItemTemplate) -> tuple[str, int]:
     payload = template.effect_payload
+    if is_custom_guest_devour_tool(template):
+        stat = payload.get("weight_stat")
+        gain = payload.get("weight_gain")
+        if (
+            stat not in default_custom_guest_weights()
+            or isinstance(gain, bool)
+            or not isinstance(gain, int)
+            or gain <= 0
+        ):
+            raise GameError("此道具不能用于吞噬")
+        return stat, gain
     if (
         template.rarity not in WEIGHT_GAINS
         or template.effect_type
         not in {"equip_weapon", "equip_helmet", "equip_armor", "equip_shoes", "equip_mount", "equip_ornament"}
         or not isinstance(payload, dict)
     ):
-        raise GameError("只能吞噬蓝色及以上的带前缀装备")
+        raise GameError("只能吞噬蓝色及以上的带前缀装备或专属吞噬道具")
     stat = payload.get("equipment_affix")
     if stat not in default_custom_guest_weights() or str(payload.get("equipment_base_key", template.key)).startswith(
         "soulorn_"
@@ -214,12 +251,13 @@ def consume_custom_guest_equipment(
     if isinstance(quantity, bool) or not isinstance(quantity, int) or quantity < 1:
         raise GameError("吞噬数量须为正整数")
     manor, guest, progress = _lock_guest(manor, guest_id)
-    today = timezone.localdate()
-    used = progress.feeding_count if progress.feeding_date == today else 0
-    if quantity > DAILY_FEED_LIMIT - used:
-        raise GameError(f"今日还可吞噬{max(0, DAILY_FEED_LIMIT - used)}件装备")
     item = _inventory(manor, inventory_id=inventory_id)
     stat, gain = custom_equipment_weight_gain(item.template)
+    consumes_daily_feed = consumes_daily_feed_limit(item.template)
+    today = timezone.localdate()
+    used = progress.feeding_count if progress.feeding_date == today else 0
+    if consumes_daily_feed and quantity > DAILY_FEED_LIMIT - used:
+        raise GameError(f"今日还可吞噬{max(0, DAILY_FEED_LIMIT - used)}件")
     remaining = WEIGHT_CAP - sum(progress.weights.values())
     if remaining <= 0:
         raise GameError("成长权重已达上限")
@@ -229,9 +267,12 @@ def consume_custom_guest_equipment(
     validate_inventory_item_group(item, quantity, binding_mode)
     actual_gain = min(remaining, quantity * gain)
     progress.weights = {**progress.weights, stat: progress.weights[stat] + actual_gain}
-    progress.feeding_date = today
-    progress.feeding_count = used + quantity
-    progress.save(update_fields=["weights", "feeding_date", "feeding_count"])
+    update_fields = ["weights"]
+    if consumes_daily_feed:
+        progress.feeding_date = today
+        progress.feeding_count = used + quantity
+        update_fields.extend(["feeding_date", "feeding_count"])
+    progress.save(update_fields=update_fields)
     consume_inventory_item_locked(item, quantity, binding_mode=binding_mode)
     return {"stat": stat, "gain": actual_gain, "quantity": quantity, "message": f"吞噬成功，成长权重增加{actual_gain}"}
 

@@ -599,3 +599,94 @@ def test_debugger_choices_exclude_custom_guests(manor, custom, settings, monkeyp
     assert response.status_code == 200
     assert any(guest.key == normal.key for guest in captured["guests"])
     assert all(not guest.key.startswith("custom_guest_") for guest in captured["guests"])
+
+
+@pytest.mark.parametrize(
+    "item_key,stat",
+    [
+        ("dark_sword_force", "force"),
+        ("dark_sword_intellect", "intellect"),
+        ("dark_sword_defense", "defense"),
+        ("dark_sword_agility", "agility"),
+    ],
+)
+def test_swallow_dark_sword_grants_200_weight_and_respects_binding(manor, custom, item_key, stat):
+    template = ItemTemplate.objects.get(key=item_key)
+    item = InventoryItem.objects.create(manor=manor, template=template, quantity=3, bound_quantity=1)
+    result = consume_custom_guest_equipment(manor, custom.pk, item.pk, 2, binding_mode="unbound")
+    item.refresh_from_db()
+    custom.refresh_from_db()
+    assert result["stat"] == stat
+    assert result["gain"] == 400
+    assert item.quantity == item.bound_quantity == 1
+    assert custom.custom_progress.weights[stat] == 900
+    assert custom.custom_progress.feeding_count == 0
+    assert custom.custom_progress.feeding_date is None
+
+
+def test_swallow_dark_sword_does_not_consume_or_depend_on_daily_equipment_limit(manor, custom):
+    equip_template = ItemTemplate.objects.create(
+        key="daily_limit_check_equip",
+        name="力量之长枪",
+        rarity="blue",
+        effect_type="equip_weapon",
+        effect_payload={"equipment_affix": "force"},
+    )
+    equip = InventoryItem.objects.create(manor=manor, template=equip_template, quantity=51)
+    sword = stock(manor, "dark_sword_force", 60)
+
+    # 先吞噬漆黑之剑（单次超过每日装备上限 50）不应占用每日装备吞噬次数。
+    first = consume_custom_guest_equipment(manor, custom.pk, sword.pk, 55)
+    assert first["gain"] == 11000
+    custom.refresh_from_db()
+    assert custom.custom_progress.feeding_count == 0
+    assert custom.custom_progress.feeding_date is None
+    assert get_custom_guest_context(custom)["feeding_remaining"] == 50
+
+    # 当日仍拥有完整的 50 件装备吞噬次数。
+    consume_custom_guest_equipment(manor, custom.pk, equip.pk, 50)
+    custom.refresh_from_db()
+    assert custom.custom_progress.feeding_count == 50
+    assert get_custom_guest_context(custom)["feeding_remaining"] == 0
+    with pytest.raises(GameError, match="今日还可吞噬0件"):
+        consume_custom_guest_equipment(manor, custom.pk, equip.pk, 1)
+
+    # 装备吞噬次数耗尽后，仍可继续吞噬漆黑之剑，且计数保持 50 不变。
+    after_limit = consume_custom_guest_equipment(manor, custom.pk, sword.pk, 5)
+    assert after_limit["gain"] == 1000
+    assert not InventoryItem.objects.filter(pk=sword.pk).exists()
+    custom.refresh_from_db()
+    assert custom.custom_progress.feeding_count == 50
+    assert custom.custom_progress.weights["force"] == 500 + 11000 + 750 + 1000
+
+
+def test_swallow_dark_sword_enforces_cap_and_rejects_invalid_devour_tool(manor, custom):
+    weight(custom, force=23350)
+    sword = stock(manor, "dark_sword_force", 3)
+    # 剩余权重 150，单把 +200，最多只能吞 1 把（不允许整批溢出）。
+    with pytest.raises(GameError, match="剩余权重"):
+        consume_custom_guest_equipment(manor, custom.pk, sword.pk, 2)
+    result = consume_custom_guest_equipment(manor, custom.pk, sword.pk, 1)
+    assert result["gain"] == 150
+    sword.refresh_from_db()
+    assert sword.quantity == 2
+
+    for idx, payload in enumerate(
+        [
+            {"action": "custom_guest_devour", "weight_stat": "luck", "weight_gain": 200},
+            {"action": "custom_guest_devour", "weight_stat": "force", "weight_gain": 0},
+            {"action": "custom_guest_devour", "weight_stat": "force", "weight_gain": True},
+            {"action": "advance_custom_guest", "weight_stat": "force", "weight_gain": 200},
+        ]
+    ):
+        bad_template = ItemTemplate.objects.create(
+            key=f"bad_devour_tool_{idx}",
+            name="无效吞噬道具",
+            rarity="orange",
+            effect_type="tool",
+            effect_payload=payload,
+        )
+        bad_item = InventoryItem.objects.create(manor=manor, template=bad_template, quantity=1)
+        with pytest.raises(GameError):
+            consume_custom_guest_equipment(manor, custom.pk, bad_item.pk, 1)
+        assert InventoryItem.objects.get(pk=bad_item.pk).quantity == 1

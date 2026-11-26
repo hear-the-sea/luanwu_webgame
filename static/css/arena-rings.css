@@ -6,7 +6,6 @@
   --ring-paper: #fff9ec;
   color: var(--ring-ink);
 }
-.dashboard:has(.arena-rings) .tw-troop-subtab { white-space: nowrap; }
 
 .ring-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
 .ring-tags { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -110,7 +109,7 @@ dialog.ring-loadout-modal:not([open]) { display: none; }
 .ring-loadout-overlay { --ring-accent: #315f59; position: fixed; inset: 0; z-index: 9500; align-items: center; justify-content: center; background: rgba(25, 22, 17, .58); }
 .ring-loadout-modal .tw-modal-header { flex-shrink: 0; padding: 14px 18px; }
 .ring-loadout-modal .tw-modal-body { min-height: 0; padding: 16px 18px; overscroll-behavior: contain; }
-.ring-loadout-modal .tw-raid-guest-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ring-loadout-modal .tw-raid-guest-grid { grid-template-columns: repeat(auto-fill, minmax(185px, 1fr)); }
 .ring-loadout-modal .tw-raid-troop-row { flex-wrap: wrap; gap: 10px; }
 .ring-loadout-modal .tw-raid-troop-controls { flex-wrap: nowrap; }
 .ring-modal-footer { flex-shrink: 0; padding: 10px 18px 16px; border-top: 1px solid var(--ring-line); }
@@ -150,8 +149,6 @@ dialog.ring-loadout-modal:not([open]) { display: none; }
 .ring-inspection > a { display: inline-block; margin-top: 20px; color: #875027; font-size: 13px; }
 
 @media (max-width: 780px) {
-  .dashboard:has(.arena-rings) .tw-troop-subtabs { gap: 5px; }
-  .dashboard:has(.arena-rings) .tw-troop-subtab { flex: 1; padding: 9px 6px; font-size: 12px; text-align: center; }
   .ring-stage-grid { grid-template-columns: 1fr; gap: 16px; }
   .ring-stage-art { height: 160px; }
   .ring-tags span { font-size: 10px; padding: 3px 6px; }
@@ -167,9 +164,13 @@ dialog.ring-loadout-modal:not([open]) { display: none; }
 }
 
 @media (max-width: 480px) {
-  .ring-loadout-modal .tw-raid-guest-grid { grid-template-columns: 1fr; }
+  .ring-loadout-modal .tw-raid-guest-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .ring-loadout-modal .tw-modal-header, .ring-loadout-modal .tw-modal-body, .ring-modal-footer { padding-left: 12px; padding-right: 12px; }
   .ring-loadout-modal .tw-raid-troop-controls { width: 100%; justify-content: space-between; gap: 4px; }
   .ring-loadout-modal .tw-raid-troop-input { width: 64px; min-width: 0; }
   .ring-loadout-modal .tw-raid-step-btn { padding: 5px; min-width: 32px; }
+}
+
+@media (max-width: 340px) {
+  .ring-loadout-modal .tw-raid-guest-grid { grid-template-columns: 1fr; }
 }

@@ -37,7 +37,7 @@
   const STORAGE_POS_KEY = "chat:world:pos";
   const STORAGE_UNREAD_KEY = "chat:world:unread";
   const MAX_DOM_MESSAGES = 260;
-  const MESSAGE_TTL_MS = 24 * 60 * 60 * 1000;
+  const MESSAGE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
   let pruneTimer = null;
 
   let isOpen = false;

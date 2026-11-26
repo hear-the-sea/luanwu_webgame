@@ -13,12 +13,14 @@ from django.db import DatabaseError, transaction
 from django.db.models import Prefetch
 from django.shortcuts import get_object_or_404, redirect
 from django.utils import timezone
+from django.utils.decorators import method_decorator
 from django.views.decorators.http import require_POST
 from django.views.generic import TemplateView
 
 from core.config import GUEST
 from core.exceptions import GameError
 from core.utils import sanitize_error_message
+from core.utils.rate_limit import rate_limit_page_get
 
 from ..forms import AllocateSkillPointsForm
 from ..models import GearItem, GearSlot, GuestSkill, GuestStatus, Skill
@@ -113,9 +115,9 @@ def _load_guest_detail(manor, guest_pk: int):
 
 
 def _build_gear_set_context(gear_items):
-    from gameplay.models import ItemTemplate
-    from gameplay.services.equipment_affixes import BASE_KEY_FIELD, BASE_NAME_FIELD
-    from gameplay.services.equipment_template_sync import LEGACY_EQUIPMENT_KEY_ALIASES
+    from copy import deepcopy
+
+    from gameplay.services.equipment_template_sync import LEGACY_EQUIPMENT_KEY_ALIASES, get_gear_set_catalog
 
     def base_key(key):
         return LEGACY_EQUIPMENT_KEY_ALIASES.get(key, key)
@@ -127,56 +129,36 @@ def _build_gear_set_context(gear_items):
     if not set_keys:
         return gear_sets, gear_set_map
 
-    catalog_templates = list(
-        ItemTemplate.objects.filter(effect_type__startswith="equip_", effect_payload__set_key__in=set_keys)
-        .only("id", "key", "name", "effect_type", "effect_payload", "rarity")
-        .order_by("effect_type", "key")
-    )
-    templates_by_set = {}
-    catalog_base_keys = {}
-    for tpl in catalog_templates:
-        payload = tpl.effect_payload
-        if not isinstance(payload, dict):
-            continue
-        set_key = payload.get("set_key")
-        if set_key in set_keys:
-            # 词缀变体和历史别名属于同一成员，优先使用基础模板展示。
-            member_key = base_key(payload.get(BASE_KEY_FIELD) or tpl.key)
-            catalog_base_keys[tpl.key] = member_key
-            members = templates_by_set.setdefault(set_key, {})
-            if member_key not in members or tpl.key == member_key:
-                members[member_key] = (tpl, payload)
+    sets_by_key, catalog_base_keys = get_gear_set_catalog()
     equipped_keys = {
         base_key(getattr(tpl, "base_key", "") or catalog_base_keys.get(tpl.key, tpl.key)) for tpl in equipped_templates
     }
     slot_labels = dict(GearSlot.choices)
-    for set_key in sorted(templates_by_set):
-        members = sorted(templates_by_set[set_key].items(), key=lambda entry: (entry[1][0].effect_type, entry[0]))
-        if not members:
+    for set_key in sorted(set_keys):
+        cached_set = sets_by_key.get(set_key)
+        if not cached_set:
             continue
-        first_payload = members[0][1][1]
-        bonus = first_payload.get("set_bonus") or {}
-        pieces = None
-        if isinstance(bonus, dict):
-            pieces = bonus.get("pieces")
-        elif isinstance(bonus, list) and bonus and isinstance(bonus[0], dict):
-            pieces = bonus[0].get("pieces")
+        cached_members = cached_set["members"]
+        if not isinstance(cached_members, tuple) or not cached_members:
+            continue
         members_payload = [
             {
-                "id": tpl.id,
-                "key": member_key,
-                "name": member_payload.get(BASE_NAME_FIELD) or tpl.name,
-                "slot": slot_labels.get(tpl.effect_type.removeprefix("equip_"), tpl.effect_type),
-                "rarity": tpl.rarity,
-                "equipped": member_key in equipped_keys,
+                "id": member["id"],
+                "key": member["key"],
+                "name": member["name"],
+                "slot": slot_labels.get(
+                    str(member["effect_type"]).removeprefix("equip_"),
+                    str(member["effect_type"]),
+                ),
+                "rarity": member["rarity"],
+                "equipped": member["key"] in equipped_keys,
             }
-            for member_key, (tpl, member_payload) in members
+            for member in cached_members
         ]
-        set_desc = first_payload.get("set_description") or ""
         payload = {
-            "description": set_desc,
-            "pieces": pieces,
-            "bonus": bonus,
+            "description": cached_set["description"],
+            "pieces": cached_set["pieces"],
+            "bonus": deepcopy(cached_set["bonus"]),
             "members": members_payload,
         }
         gear_sets.append({"key": set_key, **payload})
@@ -265,12 +247,13 @@ def _build_slot_panels(slots, equipped, slot_capacity):
     return slot_panels
 
 
+@method_decorator(rate_limit_page_get("page_guests_roster_get"), name="get")
 class RosterView(LoginRequiredMixin, TemplateView):
     template_name = "guests/roster.html"
 
     def get_context_data(self, **kwargs):
         from gameplay.models import InventoryItem, ItemTemplate
-        from guests.services.salary import bulk_check_salary_paid, get_guest_salary, get_unpaid_guests
+        from guests.services.salary import bulk_check_salary_paid, get_guest_salary
 
         context = super().get_context_data(**kwargs)
         manor, guests = get_prepared_guest_roster_for_read(
@@ -292,15 +275,25 @@ class RosterView(LoginRequiredMixin, TemplateView):
             )
         )
 
-        # 添加工资相关信息（优化 N+1：批量查询已支付状态）
+        # 合并非归闲与归闲门客 ID，单次批量查询今日工资支付状态（与 pay_all_salaries 语义一致）。
         today = timezone.localdate()
-        guest_ids = [g.id for g in guests]
-        paid_ids = bulk_check_salary_paid(guest_ids, today)
+        vacation_guests = list(
+            manor.guests.filter(status=GuestStatus.VACATION)
+            .select_related("template")
+            .only("id", "template_id", "template__rarity")
+        )
+        all_guest_ids = [g.id for g in guests] + [g.id for g in vacation_guests]
+        paid_ids = bulk_check_salary_paid(all_guest_ids, today)
 
         guests_with_salary = []
+        unpaid_count = 0
+        total_unpaid_salary = 0
         for guest in guests:
             guest_salary = get_guest_salary(guest)
             guest_paid = guest.id in paid_ids
+            if not guest_paid:
+                unpaid_count += 1
+                total_unpaid_salary += guest_salary
             guests_with_salary.append(
                 {
                     "guest": guest,
@@ -309,8 +302,10 @@ class RosterView(LoginRequiredMixin, TemplateView):
                 }
             )
 
-        unpaid_guests = get_unpaid_guests(manor, today)
-        total_unpaid_salary = sum(get_guest_salary(g) for g in unpaid_guests)
+        for guest in vacation_guests:
+            if guest.id not in paid_ids:
+                unpaid_count += 1
+                total_unpaid_salary += get_guest_salary(guest)
         healable_count = sum(
             1
             for guest in guests
@@ -321,7 +316,7 @@ class RosterView(LoginRequiredMixin, TemplateView):
         context["manor"] = manor
         context["guests"] = guests
         context["guests_with_salary"] = guests_with_salary
-        context["unpaid_count"] = len(unpaid_guests)
+        context["unpaid_count"] = unpaid_count
         context["total_unpaid_salary"] = total_unpaid_salary
         context["healable_count"] = healable_count
         context["medicine_quantity"] = medicine_quantity

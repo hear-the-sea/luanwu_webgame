@@ -378,3 +378,116 @@ def test_exchange_arena_reward_runtime_marker_error_bubbles_up(monkeypatch):
 
     with pytest.raises(RuntimeError, match="message backend down"):
         exchange_arena_reward(manor, "grain_pack_small", quantity=1)
+
+
+@pytest.mark.django_db
+def test_exchange_arena_reward_blue_to_purple_pill_respects_60_day_limit():
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    user = User.objects.create_user(
+        username="arena_exchange_blue_to_purple",
+        password="pass123",
+        email="arena_exchange_blue_to_purple@test.local",
+    )
+    manor = ensure_manor(user)
+    ItemTemplate.objects.get_or_create(
+        key="blue_to_purple_pill",
+        defaults={
+            "name": "蓝转紫丸子",
+            "effect_type": ItemTemplate.EffectType.TOOL,
+            "rarity": "purple",
+            "tradeable": True,
+            "is_usable": True,
+        },
+    )
+    manor.arena_coins = 50000
+    manor.save(update_fields=["arena_coins"])
+
+    reward = get_arena_reward_definition("blue_to_purple_pill_exchange")
+    assert reward is not None
+    assert reward.cost_coins == 20000
+    assert reward.period_days == 60
+    assert reward.period_limit == 1
+
+    # 一次兑换 2 个应直接被 60 天限购拦截且不扣币
+    with pytest.raises(ArenaRewardLimitError, match="蓝转紫丸子 每 60 天最多可兑换 1 次"):
+        exchange_arena_reward(manor, "blue_to_purple_pill_exchange", quantity=2)
+    manor.refresh_from_db()
+    assert manor.arena_coins == 50000
+
+    # 首次兑换成功
+    result = exchange_arena_reward(manor, "blue_to_purple_pill_exchange", quantity=1)
+    manor.refresh_from_db()
+    assert result.total_cost == 20000
+    assert manor.arena_coins == 30000
+    assert result.granted_items == {"blue_to_purple_pill": 1}
+    assert InventoryItem.objects.filter(manor=manor, template__key="blue_to_purple_pill", quantity=1).exists()
+
+    # 当日及第 59 天内再次兑换均被拦截
+    with pytest.raises(ArenaRewardLimitError, match="蓝转紫丸子 每 60 天最多可兑换 1 次"):
+        exchange_arena_reward(manor, "blue_to_purple_pill_exchange", quantity=1)
+
+    record = ArenaExchangeRecord.objects.get(manor=manor, reward_key="blue_to_purple_pill_exchange")
+    ArenaExchangeRecord.objects.filter(pk=record.pk).update(created_at=timezone.now() - timedelta(days=59))
+    with pytest.raises(ArenaRewardLimitError, match="蓝转紫丸子 每 60 天最多可兑换 1 次"):
+        exchange_arena_reward(manor, "blue_to_purple_pill_exchange", quantity=1)
+
+    # 满 60 天后恢复可兑换
+    ArenaExchangeRecord.objects.filter(pk=record.pk).update(created_at=timezone.now() - timedelta(days=60, minutes=1))
+    second_result = exchange_arena_reward(manor, "blue_to_purple_pill_exchange", quantity=1)
+    manor.refresh_from_db()
+    assert second_result.total_cost == 20000
+    assert manor.arena_coins == 10000
+    assert InventoryItem.objects.get(manor=manor, template__key="blue_to_purple_pill").quantity == 2
+
+
+@pytest.mark.django_db
+def test_exchange_arena_reward_green_to_blue_pill_respects_30_day_limit():
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    user = User.objects.create_user(
+        username="arena_exchange_green_to_blue",
+        password="pass123",
+        email="arena_exchange_green_to_blue@test.local",
+    )
+    manor = ensure_manor(user)
+    ItemTemplate.objects.get_or_create(
+        key="green_to_blue_pill",
+        defaults={
+            "name": "绿转蓝丸子",
+            "effect_type": ItemTemplate.EffectType.TOOL,
+            "rarity": "blue",
+            "tradeable": True,
+            "is_usable": True,
+        },
+    )
+    manor.arena_coins = 15000
+    manor.save(update_fields=["arena_coins"])
+
+    reward = get_arena_reward_definition("green_to_blue_pill_exchange")
+    assert reward is not None
+    assert reward.cost_coins == 6000
+    assert reward.period_days == 30
+    assert reward.period_limit == 1
+
+    result = exchange_arena_reward(manor, "green_to_blue_pill_exchange", quantity=1)
+    manor.refresh_from_db()
+    assert result.total_cost == 6000
+    assert manor.arena_coins == 9000
+    assert result.granted_items == {"green_to_blue_pill": 1}
+
+    record = ArenaExchangeRecord.objects.get(manor=manor, reward_key="green_to_blue_pill_exchange")
+    ArenaExchangeRecord.objects.filter(pk=record.pk).update(created_at=timezone.now() - timedelta(days=29))
+    with pytest.raises(ArenaRewardLimitError, match="绿转蓝丸子 每 30 天最多可兑换 1 次"):
+        exchange_arena_reward(manor, "green_to_blue_pill_exchange", quantity=1)
+
+    ArenaExchangeRecord.objects.filter(pk=record.pk).update(created_at=timezone.now() - timedelta(days=30, minutes=1))
+    second_result = exchange_arena_reward(manor, "green_to_blue_pill_exchange", quantity=1)
+    manor.refresh_from_db()
+    assert second_result.total_cost == 6000
+    assert manor.arena_coins == 3000
+    assert InventoryItem.objects.get(manor=manor, template__key="green_to_blue_pill").quantity == 2

@@ -6,12 +6,14 @@ from celery import current_app
 from django.conf import settings
 from django.db import transaction
 from django.db.backends.signals import connection_created
-from django.db.models.signals import post_save
+from django.db.models.signals import post_delete, post_save
 from django.dispatch import receiver
 
 from accounts.register_runtime import PUBLIC_REAL_USER_REGISTRATION_MARKER
 from common.utils.celery import safe_apply_async
 
+from .models import ItemTemplate
+from .services.equipment_template_sync import invalidate_gear_set_catalog_cache
 from .services.manor.core import bootstrap_manor
 from .services.manor.prestige import prestige_change_committed
 from .services.virtual_player_core.population_runtime import (
@@ -140,3 +142,12 @@ def create_manor_for_user(sender, instance, created, **kwargs):
         )
 
     transaction.on_commit(_merge_and_queue_after_commit, robust=True)
+
+
+@receiver(post_save, sender=ItemTemplate, dispatch_uid="gameplay.invalidate_gear_set_catalog_on_save")
+@receiver(post_delete, sender=ItemTemplate, dispatch_uid="gameplay.invalidate_gear_set_catalog_on_delete")
+def invalidate_gear_set_catalog_on_item_template_change(sender, instance, **kwargs) -> None:
+    if kwargs.get("raw"):
+        return
+    invalidate_gear_set_catalog_cache()
+    transaction.on_commit(invalidate_gear_set_catalog_cache, robust=True)

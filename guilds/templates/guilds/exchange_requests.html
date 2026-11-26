@@ -1,0 +1,198 @@
+{% extends "guilds/base.html" %}
+{% load static gameplay_extras %}
+
+{% block title %}领用审批 - {{ guild.name }}{% endblock %}
+
+{% block guild_content %}
+<section class="dashboard">
+    <div class="tw-section-header">
+        <div>
+            <h1>{% if member.can_manage %}领用审批{% else %}我的领用申请{% endif %}</h1>
+            <p class="caption">
+                {{ guild.name }} · 待审批：{{ pending_count }}
+                {% if not member.can_manage %}
+                    · 审核通过后将自动扣除贡献并发放至庄园
+                {% endif %}
+            </p>
+        </div>
+        <div class="flex gap-2">
+            <a href="{% url 'guilds:warehouse' %}" class="tw-btn-secondary">返回帮会资产</a>
+            <a href="{% url 'guilds:exchange_logs' %}" class="tw-btn-secondary">兑换记录</a>
+        </div>
+    </div>
+
+    <section class="tw-guild-section">
+        <h2>{% if member.can_manage %}待审批领用申请{% else %}我的待审批申请{% endif %}</h2>
+        {% if pending_requests %}
+            <div class="flex flex-col gap-4">
+                {% for req in pending_requests %}
+                <article class="tw-guild-application-card" data-exchange-request-id="{{ req.id }}">
+                    <div class="tw-guild-application-header">
+                        <div class="tw-guild-exchange-req-item">
+                            <div class="tw-item-icon tw-guild-exchange-icon rarity-{{ req.item_display_rarity }}" aria-hidden="true">
+                                {% if req.item_key == "bloodthirsty_cavalry" %}
+                                    <img src="{% static 'images/guild_technology/shixuetieqi.png' %}" alt="" width="56" height="56" loading="lazy" decoding="async">
+                                {% else %}
+                                    {% item_icon req.item_key req.item_display_image_url req.item_display_name req.item_display_icon %}
+                                {% endif %}
+                            </div>
+                            <div class="min-w-0">
+                                <h3 class="m-0 mb-1 text-lg">
+                                    {{ req.item_display_name }} ×{{ req.quantity }}
+                                    <span class="tw-guild-exchange-cost ml-2">{{ req.contribution_cost|floatformat:0 }} 贡献</span>
+                                </h3>
+                                <p class="tw-muted m-0">
+                                    申请人：<strong>{{ req.member.user.manor.display_name }}</strong>（{{ req.member.get_position_display }}）
+                                    · 申请时间：{{ req.created_at|date:"Y-m-d H:i" }}
+                                    · 当前库存：{{ req.current_stock }}
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="tw-guild-application-actions">
+                            {% if member.can_manage %}
+                                <form method="post" action="{% url 'guilds:approve_exchange_request' req.id %}">
+                                    {% csrf_token %}
+                                    <button
+                                        type="submit"
+                                        class="tw-btn-primary"
+                                        {% if not req.can_approve %}disabled title="库存不足，暂时无法通过"{% endif %}
+                                    >
+                                        通过
+                                    </button>
+                                </form>
+                                <button
+                                    type="button"
+                                    class="tw-btn-secondary js-reject-application"
+                                    data-reject-url="{% url 'guilds:reject_exchange_request' req.id %}"
+                                    data-applicant-name="{{ req.member.user.manor.display_name }}"
+                                    data-reject-summary="确认拒绝 {{ req.member.user.manor.display_name }} 领用 {{ req.item_display_name }} ×{{ req.quantity }} 的申请吗？"
+                                >
+                                    拒绝
+                                </button>
+                            {% endif %}
+                            {% if req.can_cancel %}
+                                <form method="post" action="{% url 'guilds:cancel_exchange_request' req.id %}">
+                                    {% csrf_token %}
+                                    <button type="submit" class="tw-btn-secondary">撤回</button>
+                                </form>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    {% if req.note %}
+                        <div class="tw-guild-application-message">
+                            领用说明：“{{ req.note }}”
+                        </div>
+                    {% endif %}
+
+                    {% if not req.stock_sufficient %}
+                        <div class="tw-guild-warning mt-3 p-2">
+                            <p class="m-0">当前库存不足（现有 {{ req.current_stock }}，申请 {{ req.quantity }}），暂无法审核通过。</p>
+                        </div>
+                    {% endif %}
+                </article>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="tw-guild-empty-state">
+                <strong>{% if member.can_manage %}暂无待审批的领用申请{% else %}您暂无待审批的领用申请{% endif %}</strong>
+                <p>成员在帮会资产提交兑换申请后，会显示在这里等待帮主或管理员审核。</p>
+            </div>
+        {% endif %}
+    </section>
+
+    <section class="tw-card tw-guild-section-spacing">
+        <h2>{% if member.can_manage %}最近审批记录{% else %}我的历史申请{% endif %}</h2>
+        {% if history_requests %}
+            <div class="tw-guild-table-wrap">
+                <table class="tw-table">
+                    <thead>
+                        <tr>
+                            <th>申请人</th>
+                            <th>物品</th>
+                            <th>数量</th>
+                            <th>贡献</th>
+                            <th>状态</th>
+                            <th>审批人</th>
+                            <th>备注</th>
+                            <th>处理时间</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for req in history_requests %}
+                        <tr {% if req.member.user == user %}class="tw-guild-table-highlight"{% endif %}>
+                            <td>
+                                {{ req.member.user.manor.display_name }}
+                                {% if req.member.user == user %}
+                                    <span class="tw-badge-gold">我</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ req.item_display_name }}</td>
+                            <td>{{ req.quantity }}</td>
+                            <td class="tw-guild-cost-value">{{ req.contribution_cost|floatformat:0 }}</td>
+                            <td>
+                                {% if req.status == "approved" %}
+                                    <span class="tw-guild-status-positive">已通过</span>
+                                {% elif req.status == "rejected" %}
+                                    <span class="tw-guild-status-rejected">已拒绝</span>
+                                {% else %}
+                                    <span class="tw-guild-status-waiting">{{ req.get_status_display }}</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if req.reviewed_by %}
+                                    {{ req.reviewed_by.manor.display_name|default:req.reviewed_by.username }}
+                                {% else %}
+                                    <span class="tw-muted">-</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if req.review_note %}
+                                    {{ req.review_note }}
+                                {% elif req.note %}
+                                    <span class="tw-muted">说明：{{ req.note }}</span>
+                                {% else %}
+                                    <span class="tw-muted">-</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <span class="tw-muted">{{ req.reviewed_at|default:req.created_at|date:"Y-m-d H:i" }}</span>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="tw-guild-empty-state">
+                <strong>暂无审批历史记录</strong>
+                <p>已通过、已拒绝或已撤回的领用申请会保留在这里便于追溯。</p>
+            </div>
+        {% endif %}
+    </section>
+</section>
+
+<!-- 拒绝领用申请模态框 -->
+<div class="tw-modal-overlay" id="reject-modal" style="display: none;" role="dialog" aria-modal="false" aria-hidden="true" aria-labelledby="reject-modal-title" data-guild-modal-backdrop-close>
+    <div class="tw-modal-content">
+        <div class="tw-modal-header">
+            <h3 id="reject-modal-title">拒绝领用申请</h3>
+            <button type="button" class="tw-modal-close" data-guild-modal-close aria-label="关闭拒绝申请窗口">&times;</button>
+        </div>
+        <div class="tw-modal-body">
+            <form method="post" id="reject-form" action="">
+                {% csrf_token %}
+                <p id="reject-target" class="mb-4 font-bold"></p>
+                <div class="tw-form-field">
+                    <label for="note">驳回原因（选填）</label>
+                    <textarea id="note" name="note" rows="3" maxlength="200" placeholder="可说明暂缓或驳回原因..." class="tw-input"></textarea>
+                </div>
+                <div class="flex justify-end gap-2 mt-4">
+                    <button type="submit" class="tw-btn-primary">确认拒绝</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

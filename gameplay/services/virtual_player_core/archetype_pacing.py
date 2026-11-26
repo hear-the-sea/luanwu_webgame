@@ -151,7 +151,7 @@ DEFAULT_ARCHETYPE_PACING: dict[str, ArchetypePacing] = {
     "balanced": ArchetypePacing(
         archetype="balanced",
         slot_interval_minutes=(10, 15),
-        max_parallel_training=1,
+        max_parallel_training=2,
         building_targets=("tax_office", "latrine", "tavern", "bathhouse", "farm", "granary", "silver_vault"),
         technology_targets=("architecture", "farming"),
         recruitment_pool_weights=(
@@ -179,7 +179,7 @@ DEFAULT_ARCHETYPE_PACING: dict[str, ArchetypePacing] = {
     "guard": ArchetypePacing(
         archetype="guard",
         slot_interval_minutes=(11, 14),
-        max_parallel_training=1,
+        max_parallel_training=2,
         building_targets=("tax_office", "silver_vault", "bathhouse", "latrine", "tavern", "farm", "granary"),
         technology_targets=("architecture", "farming"),
         recruitment_pool_weights=(("dianshi", 2), ("xiangshi", 1), ("cunmu", 3)),

@@ -10,7 +10,9 @@ from typing import Any, Dict, List, Mapping, Sequence
 from guests.models import Guest
 from guests.services.custom_guest import CUSTOM_GUEST_TEMPLATE_KEYS
 
-from .cache import get_all_guest_templates
+from .cache import get_all_guest_templates, get_guest_templates_by_keys
+
+_DEFAULT_GET_ALL_GUEST_TEMPLATES = get_all_guest_templates
 
 
 def _normalize_ai_guest_level(level: int) -> int:
@@ -117,8 +119,11 @@ def build_named_ai_guests(
         else:
             raise AssertionError(f"invalid ai guest config entry: {entry!r}")
 
-    all_templates = get_all_guest_templates()
-    templates = {key: all_templates[key] for key in template_keys_to_fetch if key in all_templates}
+    if get_all_guest_templates is _DEFAULT_GET_ALL_GUEST_TEMPLATES:
+        templates = get_guest_templates_by_keys(template_keys_to_fetch)
+    else:
+        all_templates = get_all_guest_templates()
+        templates = {key: all_templates[key] for key in template_keys_to_fetch if key in all_templates}
     guests: List[Guest] = []
 
     for config in parsed_configs:
@@ -174,6 +179,73 @@ def build_named_ai_guests(
 
         guests.append(dummy_guest)
 
+    return guests
+
+
+def _apply_attr_scales_to_guest(guest: Guest, scales: Mapping[str, Any] | None) -> None:
+    if not isinstance(scales, Mapping) or not scales:
+        return
+    field_map = {
+        "force": "force",
+        "intellect": "intellect",
+        "defense": "defense_stat",
+        "defense_stat": "defense_stat",
+        "agility": "agility",
+        "luck": "luck",
+    }
+    for raw_key, raw_mult in scales.items():
+        field = field_map.get(str(raw_key).strip())
+        if not field or raw_mult is None:
+            continue
+        mult = max(0.1, float(raw_mult))
+        if mult != 1.0:
+            current = int(getattr(guest, field, 1) or 1)
+            setattr(guest, field, max(1, int(round(current * mult))))
+
+
+def build_scaled_ai_guests(
+    guest_keys: Sequence[str | Mapping[str, Any]],
+    *,
+    level: int = 50,
+    stat_scale: float = 1.0,
+    hp_scale: float = 1.0,
+    attr_scales: Mapping[str, float] | None = None,
+    rng: random.Random,
+) -> List[Guest]:
+    """Build named AI guests scaled by attribute and HP multipliers (with per-entry overrides)."""
+
+    guests = build_named_ai_guests(guest_keys, level=level, rng=rng)
+    default_stat_mult = max(0.01, float(stat_scale))
+    default_hp_mult = max(0.01, float(hp_scale))
+    for slot_index, (entry, guest) in enumerate(zip(guest_keys, guests)):
+        entry_mapping = entry if isinstance(entry, Mapping) else {}
+        raw_entry_stat = entry_mapping.get("stat_scale")
+        stat_mult = max(0.01, float(raw_entry_stat)) if raw_entry_stat is not None else default_stat_mult
+        if stat_mult != 1.0:
+            guest.force = max(1, int(round(guest.force * stat_mult)))
+            guest.intellect = max(1, int(round(guest.intellect * stat_mult)))
+            guest.defense_stat = max(1, int(round(guest.defense_stat * stat_mult)))
+            guest.agility = max(1, int(round(guest.agility * stat_mult)))
+            guest.luck = max(1, int(round(guest.luck * stat_mult)))
+
+        _apply_attr_scales_to_guest(guest, attr_scales)
+        _apply_attr_scales_to_guest(guest, entry_mapping.get("attr_scales"))
+
+        base_hp = int(guest.max_hp)
+        raw_target_hp = entry_mapping.get("target_hp")
+        if raw_target_hp is not None and int(raw_target_hp) > 0:
+            target_hp = max(100, min(999999, int(raw_target_hp)))
+            guest.hp_bonus = target_hp - base_hp
+        else:
+            raw_entry_hp = entry_mapping.get("hp_scale")
+            hp_mult = max(0.01, float(raw_entry_hp)) if raw_entry_hp is not None else default_hp_mult
+            if hp_mult != 1.0:
+                target_hp = max(100, min(999999, int(round(base_hp * hp_mult))))
+                guest.hp_bonus = target_hp - base_hp
+        guest.current_hp = max(100, min(999999, int(guest.max_hp)))
+        setattr(guest, "_combatant_slot", slot_index)
+        if entry_mapping.get("is_boss"):
+            setattr(guest, "_is_boss", True)
     return guests
 
 

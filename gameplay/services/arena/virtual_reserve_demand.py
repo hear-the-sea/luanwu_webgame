@@ -617,7 +617,10 @@ def reconcile_tournament_demand_state_locked(
         target_team_power=target_team_power,
         missing_entry_count=missing,
         population_region=str(reference_entry.manor.region),
-        arena_training=resolve_configured_arena_training_policy(target_team_power=target_team_power),
+        arena_training=resolve_configured_arena_training_policy(
+            target_team_power=target_team_power,
+            mode="tournament",
+        ),
         now=current_time,
     )
 
@@ -650,7 +653,10 @@ def reconcile_coop_demand_state_locked(
         target_team_power=target_team_power,
         missing_entry_count=missing,
         population_region=str(reference_entry.manor.region),
-        arena_training=resolve_configured_arena_training_policy(target_team_power=target_team_power),
+        arena_training=resolve_configured_arena_training_policy(
+            target_team_power=target_team_power,
+            mode="coop",
+        ),
         now=current_time,
     )
 

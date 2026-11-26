@@ -45,6 +45,9 @@ for (const width of [320, 390, 1280]) {
       await expect(guide.locator('.guide-section:visible')).toHaveCount(1);
       await expect(guide.locator('[role="tab"][aria-selected="true"]')).toHaveAttribute("aria-controls", id);
       await expect(guide.locator('[role="tabpanel"]:visible')).toHaveAttribute("id", id);
+      const chapterOverflow = await page.locator(`#${id}`).locator("p, .guide-definitions dd, .guide-tips h4, .guide-tips li, .guide-tip-head").evaluateAll(elements =>
+        elements.filter(el => el.scrollWidth > el.clientWidth + 1).map(el => el.textContent.slice(0, 40)));
+      expect(chapterOverflow).toEqual([]);
     }
     await links.last().press("ArrowRight");
     await expect(links.first()).toBeFocused();
@@ -56,7 +59,7 @@ for (const width of [320, 390, 1280]) {
     await expect(page.locator("#combat")).toContainText("20%");
     await expect(page.locator("#guests")).toContainText("黑、灰、绿、红（暂未开放）、蓝、紫、橙");
     await expect(page.locator("#wealth")).toContainText("不会自动变成银两");
-    const overflow = await guide.locator("p, .guide-definitions dd, .guide-index").evaluateAll(elements =>
+    const overflow = await guide.locator("p, .guide-definitions dd, .guide-tips h4, .guide-tips li, .guide-tip-head, .guide-index").evaluateAll(elements =>
       elements.filter(el => el.scrollWidth > el.clientWidth + 1).map(el => el.textContent.slice(0, 40)));
     expect(overflow).toEqual([]);
     const box = await guide.boundingBox();
@@ -67,9 +70,45 @@ for (const width of [320, 390, 1280]) {
       await page.locator("#guests").screenshot({ path: `/tmp/game-guide-guests-${width}.png` });
       await page.locator(".guide-header").scrollIntoViewIfNeeded();
       await page.screenshot({ path: `/tmp/game-guide-simple-${width}.png`, fullPage: true });
+      await reader.evaluate(el => { el.scrollTop = 360; });
+      await page.screenshot({ path: `/tmp/game-guide-tips-${width}.png`, fullPage: true });
     }
   });
 }
+
+test("guide quick search filters across chapters and pager switches chapters", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.setContent(html);
+  for (const css of ["style", "tailwind", "guide"]) {
+    await page.addStyleTag({ path: path.join(root, "static/css", `${css}.css`) });
+  }
+  await page.addScriptTag({ path: path.join(root, "static/js/guide-page.js") });
+
+  const prevBtn = page.locator("[data-guide-prev]");
+  const nextBtn = page.locator("[data-guide-next]");
+  await expect(prevBtn).toBeDisabled();
+  await expect(nextBtn).toContainText("护院");
+  await nextBtn.click();
+  await expect(page.locator("#troops")).toBeVisible();
+  await expect(prevBtn).toBeEnabled();
+  await prevBtn.click();
+  await expect(page.locator("#guests")).toBeVisible();
+
+  const searchInput = page.locator("[data-guide-search]");
+  const clearBtn = page.locator("[data-guide-search-clear]");
+  const status = page.locator("[data-guide-search-status]");
+  await searchInput.fill("拍卖行");
+  await expect(clearBtn).toBeVisible();
+  await expect(status).toContainText("找到");
+  await expect(page.locator("#economy")).toBeVisible();
+  await expect(page.locator("#economy .guide-tip-card.is-search-match")).toHaveCount(2);
+
+  await clearBtn.click();
+  await expect(searchInput).toHaveValue("");
+  await expect(status).toBeHidden();
+  await expect(page.locator("#economy .guide-tip-card")).toHaveCount(6);
+  await expect(page.locator("#economy .guide-tip-card:visible")).toHaveCount(6);
+});
 
 test("guide tabs initialize after leaving and returning through partial navigation", async ({ page }) => {
   await page.setContent(html);

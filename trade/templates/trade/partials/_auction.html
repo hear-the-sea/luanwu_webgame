@@ -52,35 +52,72 @@
     <div id="auction-browse-section" class="tw-trade-card">
         {% if auction_stats.current_round %}
         <!-- 筛选区域 -->
-        <div class="flex flex-wrap gap-4 items-center mb-4">
-            <form method="get" class="tw-filter-form">
+        <div class="mb-4">
+            <form method="get" class="tw-trade-filter-bar">
                 <input type="hidden" name="tab" value="auction">
                 <input type="hidden" name="view" value="browse">
 
-                <label class="tw-filter-label">类别：</label>
-                <select name="category" class="tw-filter-select" data-trade-auto-submit>
-                    {% for cat in categories %}
-                    <option value="{{ cat.key }}" {% if selected_category == cat.key %}selected{% endif %}>
-                        {{ cat.label }}
-                    </option>
-                    {% endfor %}
-                </select>
+                <div class="tw-trade-filter-field">
+                    <label for="auction-category" class="tw-filter-label">类别</label>
+                    <select id="auction-category" name="category" class="tw-filter-select" data-trade-auto-submit>
+                        {% for cat in categories %}
+                        <option value="{{ cat.key }}" {% if selected_category == cat.key %}selected{% endif %}>
+                            {{ cat.label }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
 
-                <label class="tw-filter-label ml-4">稀有度：</label>
-                <select name="rarity" class="tw-filter-select" data-trade-auto-submit>
-                    <option value="all">全部</option>
-                    <option value="orange" {% if selected_rarity == 'orange' %}selected{% endif %}>橙色</option>
-                    <option value="purple" {% if selected_rarity == 'purple' %}selected{% endif %}>紫色</option>
-                    <option value="blue" {% if selected_rarity == 'blue' %}selected{% endif %}>蓝色</option>
-                </select>
+                {% if subcategories %}
+                <div class="tw-trade-filter-field">
+                    <label for="auction-subcategory" class="tw-filter-label">细分</label>
+                    <select id="auction-subcategory" name="subcategory" class="tw-filter-select" data-trade-auto-submit>
+                        {% for sub in subcategories %}
+                        <option value="{{ sub.key }}" {% if selected_subcategory == sub.key %}selected{% endif %}>
+                            {{ sub.label }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                {% endif %}
 
-                <label class="tw-filter-label ml-4">排序：</label>
-                <select name="order_by" class="tw-filter-select" data-trade-auto-submit>
-                    <option value="-current_price" {% if selected_order == '-current_price' %}selected{% endif %}>价格↓</option>
-                    <option value="current_price" {% if selected_order == 'current_price' %}selected{% endif %}>价格↑</option>
-                    <option value="-bid_count" {% if selected_order == '-bid_count' %}selected{% endif %}>出价次数↓</option>
-                    <option value="bid_count" {% if selected_order == 'bid_count' %}selected{% endif %}>出价次数↑</option>
-                </select>
+                <div class="tw-trade-filter-field">
+                    <label for="auction-rarity" class="tw-filter-label">稀有度</label>
+                    <select id="auction-rarity" name="rarity" class="tw-filter-select" data-trade-auto-submit>
+                        <option value="all" {% if selected_rarity == 'all' or not selected_rarity %}selected{% endif %}>全部</option>
+                        <option value="orange" {% if selected_rarity == 'orange' %}selected{% endif %}>橙色</option>
+                        <option value="purple" {% if selected_rarity == 'purple' %}selected{% endif %}>紫色</option>
+                        <option value="blue" {% if selected_rarity == 'blue' %}selected{% endif %}>蓝色</option>
+                        <option value="green" {% if selected_rarity == 'green' %}selected{% endif %}>绿色</option>
+                        <option value="common" {% if selected_rarity == 'common' or selected_rarity == 'black' or selected_rarity == 'gray' %}selected{% endif %}>普通</option>
+                    </select>
+                </div>
+
+                <div class="tw-trade-filter-field">
+                    <label for="auction-order" class="tw-filter-label">排序</label>
+                    <select id="auction-order" name="order_by" class="tw-filter-select" data-trade-auto-submit>
+                        <option value="-current_price" {% if selected_order == '-current_price' %}selected{% endif %}>价格↓</option>
+                        <option value="current_price" {% if selected_order == 'current_price' %}selected{% endif %}>价格↑</option>
+                        <option value="-bid_count" {% if selected_order == '-bid_count' %}selected{% endif %}>出价次数↓</option>
+                        <option value="bid_count" {% if selected_order == 'bid_count' %}selected{% endif %}>出价次数↑</option>
+                    </select>
+                </div>
+
+                <div class="tw-trade-filter-field tw-trade-filter-field--search">
+                    <label for="auction-search" class="tw-filter-label">名称</label>
+                    <div class="tw-trade-search-row">
+                        <input
+                            id="auction-search"
+                            type="search"
+                            name="q"
+                            value="{{ search_query|default:'' }}"
+                            class="tw-filter-input"
+                            placeholder="搜索拍品名称…"
+                            autocomplete="off"
+                        >
+                        <button type="submit" class="tw-btn-secondary tw-btn-sm">搜索</button>
+                    </div>
+                </div>
             </form>
         </div>
 
@@ -121,6 +158,7 @@
                             </span>
                             <div class="tw-item-tooltip">
                                 <div class="tw-tooltip-header rarity-{{ slot.item_template.rarity }}">{{ slot.item_template.name }}</div>
+                                {% if slot.item_template.full_category_display or slot.item_template.category_display %}<div class="tw-tooltip-category">{{ slot.item_template.full_category_display|default:slot.item_template.category_display }}</div>{% endif %}
                                 {% if slot.item_template.description %}
                                 <div class="tw-tooltip-desc">{{ slot.item_template.description }}</div>
                                 {% endif %}
@@ -180,7 +218,7 @@
         {% if page_obj.has_other_pages %}
         <nav class="tw-pagination">
             {% if page_obj.has_previous %}
-            <a href="?tab=auction&view=browse&category={{ selected_category }}&rarity={{ selected_rarity }}&order_by={{ selected_order }}&page={{ page_obj.previous_page_number }}" class="tw-btn-secondary tw-btn-sm">上一页</a>
+            <a href="?{{ pagination_query|default:"tab=auction&view=browse" }}&page={{ page_obj.previous_page_number }}" class="tw-btn-secondary tw-btn-sm">上一页</a>
             {% else %}
             <button class="tw-btn-secondary tw-btn-sm" disabled>上一页</button>
             {% endif %}
@@ -188,7 +226,7 @@
             <span class="tw-page-info">第 {{ page_obj.number }} / {{ page_obj.paginator.num_pages }} 页</span>
 
             {% if page_obj.has_next %}
-            <a href="?tab=auction&view=browse&category={{ selected_category }}&rarity={{ selected_rarity }}&order_by={{ selected_order }}&page={{ page_obj.next_page_number }}" class="tw-btn-secondary tw-btn-sm">下一页</a>
+            <a href="?{{ pagination_query|default:"tab=auction&view=browse" }}&page={{ page_obj.next_page_number }}" class="tw-btn-secondary tw-btn-sm">下一页</a>
             {% else %}
             <button class="tw-btn-secondary tw-btn-sm" disabled>下一页</button>
             {% endif %}

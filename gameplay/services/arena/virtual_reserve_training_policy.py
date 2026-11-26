@@ -14,7 +14,7 @@ from gameplay.services.virtual_player_core.config import (
 )
 from gameplay.services.virtual_player_core.random_context import canonical_json_bytes
 
-from .virtual_lineups import MIN_LINEUP_POWER_PERCENT
+from .virtual_lineups import lineup_power_bounds
 
 ARENA_TRAINING_POLICY_SCHEMA_VERSION = 2
 
@@ -115,9 +115,10 @@ def _non_negative_int(value: object, *, field: str) -> int:
     return int(value)
 
 
-def _required_ready_power(target_team_power: int) -> int:
+def _required_ready_power(target_team_power: int, *, mode: str | None = None) -> int:
     target = _positive_int(target_team_power, field="target_team_power")
-    return (target * MIN_LINEUP_POWER_PERCENT + 99) // 100
+    min_percent, _max_percent = lineup_power_bounds(mode)
+    return (target * min_percent + 99) // 100
 
 
 def parse_arena_training_policy(
@@ -212,8 +213,12 @@ def parse_arena_training_policy(
     )
 
 
-def resolve_configured_arena_training_policy(*, target_team_power: int) -> ArenaTrainingPolicyDecision:
-    required_ready_power = _required_ready_power(target_team_power)
+def resolve_configured_arena_training_policy(
+    *,
+    target_team_power: int,
+    mode: str | None = None,
+) -> ArenaTrainingPolicyDecision:
+    required_ready_power = _required_ready_power(target_team_power, mode=mode)
     config = load_virtual_player_v2_config()
     if config is None or config.arena_training_policy is None:
         return ArenaTrainingPolicyDecision(

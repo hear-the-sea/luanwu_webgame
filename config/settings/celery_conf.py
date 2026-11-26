@@ -90,6 +90,16 @@ HEALTH_CHECK_CELERY_WORKERS = (
     )
     == "1"
 )
+# Celery broadcast inspect.ping() blocks for the full timeout window (~1s) on every
+# readiness probe. Keep it opt-in now that per-queue Redis execution heartbeats and
+# celery_roundtrip already verify live worker consumption without stalling web workers.
+HEALTH_CHECK_CELERY_INSPECT_PING = (
+    env(
+        "DJANGO_HEALTH_CHECK_CELERY_INSPECT_PING",
+        "0",
+    )
+    == "1"
+)
 HEALTH_CHECK_CELERY_BEAT = (
     env(
         "DJANGO_HEALTH_CHECK_CELERY_BEAT",
@@ -175,6 +185,7 @@ CELERY_TIMER_MAINTENANCE_TASKS = frozenset(
         "gameplay.scan_virtual_player_population_demands",
         "gameplay.scan_virtual_player_growth_control",
         "gameplay.cleanup_virtual_player_safety_metrics",
+        "gameplay.probe_virtual_player_quarantines",
         "gameplay.cleanup_virtual_player_jail",
         "gameplay.cleanup_expired_jail_prisoners",
         "gameplay.backfill_global_mail_campaign",
@@ -183,10 +194,12 @@ CELERY_TIMER_MAINTENANCE_TASKS = frozenset(
         "guilds.cleanup_invalid_hero_pool",
         "guilds.reset_weekly_stats",
         "guilds.cleanup_old_logs",
+        "guilds.settle_weekly_boss_cycles",
         "trade.refresh_shop_stock",
         "trade.settle_auction_round",
         "trade.create_auction_round",
         "gameplay.cleanup_arena_wheel_events",
+        "gameplay.settle_arena_trial_cycles",
     }
 )
 
@@ -379,6 +392,14 @@ CELERY_BEAT_SCHEDULE = {
         "task": "gameplay.scan_arena_rings",
         "schedule": crontab(minute="*/1"),
     },
+    "settle-arena-trial-cycles": {
+        "task": "gameplay.settle_arena_trial_cycles",
+        "schedule": crontab(minute="*/5"),
+    },
+    "settle-guild-weekly-boss-cycles": {
+        "task": "guilds.settle_weekly_boss_cycles",
+        "schedule": crontab(minute="*/5"),
+    },
     "settle-seasons": {
         "task": "gameplay.settle_seasons",
         "schedule": crontab(minute="*/1"),
@@ -480,6 +501,10 @@ CELERY_BEAT_SCHEDULE = {
     "cleanup-virtual-player-safety-metrics": {
         "task": "gameplay.cleanup_virtual_player_safety_metrics",
         "schedule": crontab(minute=40),
+    },
+    "probe-virtual-player-quarantines": {
+        "task": "gameplay.probe_virtual_player_quarantines",
+        "schedule": crontab(minute=45),
     },
     "cleanup-virtual-player-jail": {
         "task": "gameplay.cleanup_virtual_player_jail",

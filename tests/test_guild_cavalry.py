@@ -15,6 +15,7 @@ from guilds.models import (
     Guild,
     GuildCavalryTraining,
     GuildExchangeLog,
+    GuildExchangeRequest,
     GuildMember,
     GuildResourceLog,
     GuildTechnology,
@@ -207,8 +208,12 @@ def test_recruitment_state_matches_resources_and_permissions(cavalry_world):
     assert not get_guild_cavalry_recruitment_state(guild, member)["can_recruit"]
 
 
-def test_technology_popup_training_and_warehouse_exchange_flow(cavalry_world, client):
+def test_technology_popup_training_and_warehouse_exchange_flow(cavalry_world, client, django_user_model):
     guild, member, manor, template = cavalry_world
+    admin_user = django_user_model.objects.create_user(username="cavalry_admin")
+    ensure_manor(admin_user)
+    GuildMember.objects.create(guild=guild, user=admin_user, position="admin", is_active=True)
+
     client.force_login(member.user)
     response = client.get(reverse("guilds:warehouse"))
     assert response.status_code == 200 and "训练人数" not in response.content.decode()
@@ -229,6 +234,13 @@ def test_technology_popup_training_and_warehouse_exchange_flow(cavalry_world, cl
     assert GuildWarehouse.objects.get(guild=guild, item_key=CAVALRY_ITEM_KEY).quantity == 2
     response = client.post(reverse("guilds:exchange_item", args=[CAVALRY_ITEM_KEY]), {"quantity": "2"})
     assert response.status_code == 302
+    req = GuildExchangeRequest.objects.get(guild=guild, member=member, item_key=CAVALRY_ITEM_KEY)
+    assert req.status == "pending" and req.quantity == 2
+    assert not PlayerTroop.objects.filter(manor=manor, troop_template=template).exists()
+
+    client.force_login(admin_user)
+    approve_response = client.post(reverse("guilds:approve_exchange_request", args=[req.id]))
+    assert approve_response.status_code == 302
     assert PlayerTroop.objects.get(manor=manor, troop_template=template).count == 2
 
 

@@ -92,22 +92,17 @@ def test_plum_does_not_consume_when_no_one_needs_healing(manor_with_user, has_fu
     assert (item.quantity, item.bound_quantity) == (2, 1)
 
 
-@pytest.mark.parametrize("failure_stage", ["second_guest", "consume"])
+@pytest.mark.parametrize("failure_stage", ["bulk_update", "consume"])
 def test_plum_rolls_back_every_guest_and_inventory_on_failure(manor_with_user, monkeypatch, failure_stage):
     manor, _ = manor_with_user
     guests = [_guest(manor), _guest(manor)]
     item = _item(manor)
-    if failure_stage == "second_guest":
-        from gameplay.services.inventory import manor_healing
+    if failure_stage == "bulk_update":
 
-        original = manor_healing.heal_guest
+        def fail_bulk_update(*args, **kwargs):
+            raise RuntimeError("healing failure")
 
-        def fail_second(guest, *args, **kwargs):
-            if guest.pk == guests[1].pk:
-                raise RuntimeError("healing failure")
-            return original(guest, *args, **kwargs)
-
-        monkeypatch.setattr(manor_healing, "heal_guest", fail_second)
+        monkeypatch.setattr(Guest.objects, "bulk_update", fail_bulk_update)
     else:
 
         def fail_consume(*args, **kwargs):

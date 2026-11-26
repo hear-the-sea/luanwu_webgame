@@ -66,6 +66,39 @@ def test_snapshot_digest_is_stable_across_float_json_round_trip() -> None:
 
     assert canonical_safety_snapshot_digest(precise) == canonical_safety_snapshot_digest(mysql_round_trip)
 
+    # MySQL 8.4 JSON codec can truncate 3/813 = 0.0036900369003690036 to ...003
+    # at the 16th significant digit; 12-digit canonicalization stays identical.
+    precise_3_813 = {"metrics": {"maintenance_failure_rate": 3 / 813}}
+    mysql_truncated_3_813 = {"metrics": {"maintenance_failure_rate": 0.003690036900369003}}
+    assert canonical_safety_snapshot_digest(precise_3_813) == canonical_safety_snapshot_digest(mysql_truncated_3_813)
+
+
+@pytest.mark.django_db
+def test_finalize_persists_normalized_float_and_legacy_16_digit_digest_stays_valid() -> None:
+    from gameplay.services.virtual_player_core.safety_provider import (
+        LEGACY_SAFETY_SNAPSHOT_FLOAT_SIGNIFICANT_DIGITS,
+        _snapshot_digest_for_digits,
+        safety_snapshot_digest_matches,
+    )
+
+    result = finalize_safety_metric_window(
+        window_kind="hourly",
+        window_start_at=HOURLY_START,
+        snapshot={"schema_version": 1, "metrics": {"maintenance_failure_rate": 3 / 813}},
+        finalized_at=HOURLY_END + timedelta(minutes=5),
+    )
+    window = BotSafetyMetricWindow.objects.get(window_id=result.window_id)
+    assert window.snapshot["metrics"]["maintenance_failure_rate"] == float(format(3 / 813, ".12g"))
+    assert safety_snapshot_digest_matches(window.snapshot, window.snapshot_digest) is True
+
+    # Previously finalized windows using 16-digit digests remain accepted.
+    legacy_16_snapshot = {"schema_version": 1, "metrics": {"rate": 0.01176470588235294}}
+    legacy_16_digest = _snapshot_digest_for_digits(
+        legacy_16_snapshot,
+        significant_digits=LEGACY_SAFETY_SNAPSHOT_FLOAT_SIGNIFICANT_DIGITS,
+    )
+    assert safety_snapshot_digest_matches(legacy_16_snapshot, legacy_16_digest) is True
+
 
 def _seed_finalized_event(clock: list[datetime]) -> tuple[str, str]:
     clock[0] = DAILY_END + timedelta(minutes=5)

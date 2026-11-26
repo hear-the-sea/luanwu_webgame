@@ -58,6 +58,9 @@ def build_troop_combatants(
     Returns:
         Troop combatant list
     """
+    if not loadout or not any(count > 0 for count in loadout.values()):
+        return []
+
     from core.game_data.technology import get_troop_class_for_key, get_troop_stat_bonuses_from_levels
 
     templates = load_troop_templates()

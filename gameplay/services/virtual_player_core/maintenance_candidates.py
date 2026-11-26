@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from collections import defaultdict
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Any
 
@@ -265,6 +265,7 @@ def build_skill_learning_candidates(
     guest_ids = tuple(int(guest.id) for guest in candidate_guests)
     guest_id_set = set(guest_ids)
     learned_by_guest: dict[int, set[int]] = defaultdict(set)
+    learned_keys_by_guest: dict[int, list[str]] = defaultdict(list)
     kind_counts_by_guest: dict[int, dict[str, int]] = defaultdict(lambda: defaultdict(int))
     loaded_guest_skills = (
         tuple(
@@ -284,6 +285,9 @@ def build_skill_learning_candidates(
     for guest_skill in loaded_guest_skills:
         guest_id = int(guest_skill.guest_id)
         learned_by_guest[guest_id].add(int(guest_skill.skill_id))
+        skill_key = str(getattr(guest_skill.skill, "key", "") or "").strip()
+        if skill_key:
+            learned_keys_by_guest[guest_id].append(skill_key)
         kind_counts_by_guest[guest_id][str(guest_skill.skill.kind)] += 1
 
     books = (
@@ -338,11 +342,31 @@ def build_skill_learning_candidates(
             if gear.guest_id is not None:
                 equipped_by_guest[int(gear.guest_id)].append(gear)
     needs_non_equipment = any(has_non_equipment_skill_requirements(skill) for skill in skills_by_key.values())
+    formula_version = arena_power_formula_version()
+    lineup_power_before = float(strength_before.components["arena_lineup_power"])
+    troop_total = float(strength_before.components["troop_total"])
     for guest in candidate_guests:
         guest_id = int(guest.id)
         learned_skill_ids = learned_by_guest[guest_id]
         if len(learned_skill_ids) >= MAX_GUEST_SKILL_SLOTS:
             continue
+        learned_keys = tuple(dict.fromkeys(learned_keys_by_guest.get(guest_id, ())))
+        guest_power_before = calculate_guest_arena_power(
+            force=int(guest.force),
+            intellect=int(guest.intellect),
+            defense=int(guest.defense_stat) + int(guest.defense_bonus),
+            defense_stat=int(guest.defense_stat),
+            agility=int(guest.agility),
+            hp_bonus=int(guest.hp_bonus),
+            archetype=str(guest.template.archetype),
+            base_hp=int(guest.template.base_hp),
+            level=int(guest.level),
+            luck=int(guest.luck),
+            attack_bonus=int(guest.attack_bonus),
+            troop_capacity=int(guest.troop_capacity),
+            skill_keys=learned_keys,
+            formula_version=formula_version,
+        )
         non_equipment_attributes = (
             collect_non_equipment_skill_attributes(
                 guest, gear_items=(equipped_by_guest[guest_id] if gear_items is not None else None)
@@ -381,12 +405,39 @@ def build_skill_learning_candidates(
             utility_score = (
                 max(1, int(skill.base_power or 0)) * preference * role_fit * (1.0 + 0.1 * kind_gap) / scarcity_cost
             )
+            guest_power_after = calculate_guest_arena_power(
+                force=int(guest.force),
+                intellect=int(guest.intellect),
+                defense=int(guest.defense_stat) + int(guest.defense_bonus),
+                defense_stat=int(guest.defense_stat),
+                agility=int(guest.agility),
+                hp_bonus=int(guest.hp_bonus),
+                archetype=str(guest.template.archetype),
+                base_hp=int(guest.template.base_hp),
+                level=int(guest.level),
+                luck=int(guest.luck),
+                attack_bonus=int(guest.attack_bonus),
+                troop_capacity=int(guest.troop_capacity),
+                skill_keys=(*learned_keys, str(skill.key)),
+                formula_version=formula_version,
+            )
+            power_gain = max(0, guest_power_after - guest_power_before)
+            if power_gain > 0:
+                lineup_power_after = lineup_power_before + power_gain
+                components_after = dict(strength_before.components)
+                components_after["arena_lineup_power"] = lineup_power_after
+                strength_after = StrengthSummary(
+                    composite=lineup_power_after + 2.0 * troop_total,
+                    components=components_after,
+                )
+            else:
+                strength_after = strength_before
             intent = project_maintenance_action_intent(
                 spec=spec,
                 source_prestige_band=prestige_band,
                 target_prestige_band=prestige_band,
                 strength_before=strength_before,
-                strength_after=strength_before,
+                strength_after=strength_after,
                 utility_score=utility_score,
             )
             candidates.append(intent)
@@ -405,6 +456,7 @@ def build_equipment_equip_candidates(
     guests: tuple[Guest, ...],
     gear_items: tuple[GearItem, ...] | None = None,
     warehouse_items: tuple[InventoryItem, ...] | None = None,
+    guest_skill_keys_by_guest: Mapping[int, Sequence[str]] | None = None,
 ) -> tuple[
     tuple[DevelopmentIntent, ...],
     dict[str, MaintenanceActionSpec],
@@ -510,6 +562,9 @@ def build_equipment_equip_candidates(
     for guest in candidate_guests:
         guest_id = int(guest.id)
         equipped = gear_by_guest[guest_id]
+        guest_skill_keys = (
+            None if guest_skill_keys_by_guest is None else tuple(guest_skill_keys_by_guest.get(guest_id, ()))
+        )
         guest_power_before = calculate_guest_arena_power(
             force=int(guest.force),
             intellect=int(guest.intellect),
@@ -523,6 +578,7 @@ def build_equipment_equip_candidates(
             luck=int(guest.luck),
             attack_bonus=int(guest.attack_bonus),
             troop_capacity=int(guest.troop_capacity),
+            skill_keys=guest_skill_keys,
             formula_version=arena_power_formula_version(),
         )
         persisted_state = {field: int(getattr(guest, field) or 0) for field in _PROJECTED_GUEST_FIELDS}
@@ -582,6 +638,7 @@ def build_equipment_equip_candidates(
                 luck=int(projected_state.get("luck", 0)),
                 attack_bonus=int(projected_state.get("attack_bonus", 0)),
                 troop_capacity=_projected_troop_capacity(guest, projected_state),
+                skill_keys=guest_skill_keys,
                 formula_version=arena_power_formula_version(),
             )
             power_gain = guest_power_after - guest_power_before

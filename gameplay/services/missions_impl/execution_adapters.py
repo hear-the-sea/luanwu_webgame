@@ -32,8 +32,10 @@ def load_locked_mission_run(*, mission_run_model: Any, run_pk: int):
     if manor_id is None:
         return None
     Manor.objects.select_for_update().get(pk=manor_id)
+    from core.utils.db_locks import self_lock_targets
+
     return (
-        mission_run_model.objects.select_for_update()
+        mission_run_model.objects.select_for_update(of=self_lock_targets())
         .select_related("mission", "manor", "battle_report")
         .prefetch_related("guests")
         .filter(pk=run_pk)

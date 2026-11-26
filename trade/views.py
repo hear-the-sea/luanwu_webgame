@@ -5,12 +5,13 @@ from typing import Any
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.http import HttpRequest, HttpResponse, HttpResponseRedirect
+from django.utils.decorators import method_decorator
 from django.views.decorators.http import require_POST
 from django.views.generic import TemplateView
 
 import trade.services.market_service as market_service
 import trade.view_helpers as trade_view_helpers
-from core.utils.rate_limit import rate_limit_redirect
+from core.utils.rate_limit import rate_limit_page_get, rate_limit_redirect
 from gameplay.models import Manor
 from gameplay.services.manor import troop_bank as troop_bank_service
 from trade.page_context import build_trade_page_context
@@ -30,6 +31,7 @@ def _allowed_market_durations() -> frozenset[int]:
     return market_service.get_allowed_listing_durations()
 
 
+@method_decorator(rate_limit_page_get("page_trade_get"), name="get")
 class TradeView(LoginRequiredMixin, TemplateView):
     """交易主页面"""
 

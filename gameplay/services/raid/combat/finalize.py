@@ -6,8 +6,18 @@ from typing import Any, Callable
 from django.db import transaction
 from django.utils import timezone
 
-from guests.models import GuestStatus
-from guests.services.status import guests_available_after_raid, persist_guest_status_transitions
+from core.utils.db_locks import self_lock_targets
+from guests import guest_health_rules
+from guests.models import Guest, GuestStatus
+from guests.services.loyalty import start_injury_loyalty_decay
+from guests.services.status import (
+    GUEST_STATUS_UPDATE_FIELDS,
+    guests_available_after_raid,
+    persist_guest_status_transitions,
+    prepare_guest_status_transition,
+)
+
+from .battle_guest_damage import extract_side_guest_state
 
 logger = logging.getLogger(__name__)
 
@@ -36,12 +46,41 @@ def finalize_raid(
         if locked_run.return_at is not None and locked_run.return_at > now:
             return False
 
-        guests = list(locked_run.guests.select_for_update())
-        persist_guest_status_transitions(
-            guests_available_after_raid(guests, run_id=locked_run.pk),
-            GuestStatus.IDLE,
-            source="raid_finalize",
+        guests = list(
+            locked_run.guests.select_for_update(of=self_lock_targets()).select_related("template").order_by("id")
         )
+        available_guests = guests_available_after_raid(guests, run_id=locked_run.pk)
+        _, defeated_attacker_ids = (
+            extract_side_guest_state(locked_run.battle_report, "attacker")
+            if locked_run.status == locked_run.Status.RETURNING and locked_run.battle_report
+            else ({}, set())
+        )
+        idle_guests = []
+        injured_guests = []
+        for guest in available_guests:
+            if guest.id in defeated_attacker_ids and not guest_health_rules.should_clear_injured_status(
+                current_hp=int(guest.current_hp),
+                max_hp=int(guest.max_hp),
+            ):
+                injured_guests.append(guest)
+            else:
+                idle_guests.append(guest)
+
+        if idle_guests:
+            persist_guest_status_transitions(
+                idle_guests,
+                GuestStatus.IDLE,
+                now=now,
+                source="raid_finalize",
+            )
+        if injured_guests:
+            for guest in injured_guests:
+                prepare_guest_status_transition(guest, GuestStatus.INJURED, now=now)
+                start_injury_loyalty_decay(guest, now=now)
+            Guest.objects.bulk_update(
+                injured_guests,
+                list(dict.fromkeys([*GUEST_STATUS_UPDATE_FIELDS, "injury_loyalty_processed_at"])),
+            )
 
         return_surviving_troops(locked_run)
 

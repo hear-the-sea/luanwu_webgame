@@ -1,11 +1,44 @@
-<form method="get" class="tw-filter-form">
+<form method="get" class="tw-trade-filter-bar" aria-label="商店物品筛选">
     <input type="hidden" name="tab" value="shop">
     <input type="hidden" name="view" value="{{ filter_view }}">
     <input type="hidden" name="{{ other_page_name }}" value="{{ other_page_number }}">
-    <label for="{{ filter_id }}" class="tw-filter-label">筛选</label>
-    <select id="{{ filter_id }}" name="category" class="tw-filter-select" data-trade-auto-submit>
-        {% for opt in categories %}
-        <option value="{{ opt.key }}" {% if selected_category == opt.key %}selected{% endif %}>{{ opt.label }}</option>
-        {% endfor %}
-    </select>
+
+    <div class="tw-trade-filter-field">
+        <label for="{{ filter_id }}" class="tw-filter-label">分类</label>
+        <select id="{{ filter_id }}" name="category" class="tw-filter-select" data-trade-auto-submit>
+            {% for opt in categories %}
+            <option value="{{ opt.key }}" {% if selected_category == opt.key %}selected{% endif %}>{{ opt.label }}</option>
+            {% endfor %}
+        </select>
+    </div>
+
+    {% if subcategories %}
+    <div class="tw-trade-filter-field">
+        <label for="{{ filter_id }}-sub" class="tw-filter-label">细分</label>
+        <select id="{{ filter_id }}-sub" name="subcategory" class="tw-filter-select" data-trade-auto-submit>
+            {% for sub in subcategories %}
+            <option value="{{ sub.key }}" {% if selected_subcategory == sub.key %}selected{% endif %}>{{ sub.label }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    {% endif %}
+
+    <div class="tw-trade-filter-field tw-trade-filter-field--search">
+        <label for="{{ filter_id }}-search" class="tw-filter-label">搜索</label>
+        <div class="tw-trade-search-row">
+            <input
+                id="{{ filter_id }}-search"
+                type="search"
+                name="q"
+                value="{{ search_query|default:'' }}"
+                class="tw-filter-input"
+                placeholder="输入物品名称…"
+                autocomplete="off"
+            >
+            <button type="submit" class="tw-btn-secondary tw-btn-sm">搜索</button>
+            {% if selected_category != 'all' or search_query %}
+            <a href="?tab=shop&view={{ filter_view }}" class="tw-btn-secondary tw-btn-sm">重置</a>
+            {% endif %}
+        </div>
+    </div>
 </form>

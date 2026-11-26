@@ -22,6 +22,7 @@ from core.utils.side_effects import schedule_best_effort_after_commit
 from guests.models import Guest
 
 from ....models import Manor, RaidRun
+from ...expedition_limits import ACTIVE_RAID_STATUSES
 from ...pvp_runtime.lifecycle import TravelTimeline
 from ...pvp_runtime.messages import build_blocked_target_body
 from ...pvp_runtime.travel import calculate_pvp_travel_time
@@ -129,12 +130,7 @@ def get_active_raid_count(manor: Manor) -> int:
     """获取当前进行中的踢馆数量"""
     return RaidRun.objects.filter(
         attacker=manor,
-        status__in=[
-            RaidRun.Status.MARCHING,
-            RaidRun.Status.BATTLING,
-            RaidRun.Status.RETURNING,
-            RaidRun.Status.RETREATED,
-        ],
+        status__in=ACTIVE_RAID_STATUSES,
     ).count()
 
 

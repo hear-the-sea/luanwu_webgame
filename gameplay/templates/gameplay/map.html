@@ -20,6 +20,9 @@
                 （{{ manor.coordinate_x }}, {{ manor.coordinate_y }}）
                 | 声望：<strong>{{ manor.prestige }}</strong>
                 | 探子：<strong>{{ scout_count }}</strong>
+                {% if max_expeditions %}
+                | 出征部队：<strong data-personal-expedition-usage>{{ active_expedition_count }} / {{ max_expeditions }}</strong>
+                {% endif %}
             </p>
         </div>
     </div>
@@ -28,6 +31,12 @@
     {% if scout_count == 0 %}
     <div class="tw-alert-warning">
         <strong>探子不足</strong> - 你目前没有探子，无法进行侦察。请先在练功场招募探子。
+    </div>
+    {% endif %}
+
+    {% if expedition_limit_reached %}
+    <div class="tw-alert-warning" data-expedition-limit-alert>
+        <strong>出征部队已达上限（{{ active_expedition_count }} / {{ max_expeditions }}）</strong> - 个人任务、踢馆与侦察共享同时出征上限，请等待现有部队归队后再发起新行动。
     </div>
     {% endif %}
 

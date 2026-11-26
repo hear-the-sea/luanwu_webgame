@@ -242,6 +242,7 @@ from .maintenance_read_models import (
     build_strength_summary_from_locked_values as _build_strength_summary_from_locked_values,
 )
 from .maintenance_read_models import guest_arena_power as _guest_arena_power
+from .maintenance_read_models import guest_skill_keys_by_guest_id as _guest_skill_keys_by_guest_id
 from .maintenance_resources import (
     VIRTUAL_PLAYER_SALARY_SCALE,
     ResourcePlanningError,
@@ -264,6 +265,7 @@ from .maintenance_upgrade_candidates import (
     build_technology_upgrade_candidates,
 )
 from .policy_registry import PolicyRegistryError, get_policy_release
+from .power_version import arena_power_formula_version
 from .prestige_targets import VirtualPrestigeTargetPolicyError, virtual_juxianzhuang_level_for_prestige_band
 from .projection import (
     PRESTIGE_BANDS,
@@ -2795,7 +2797,11 @@ def _apply_inventory_acquisition_locked(
     return acquisition_grants
 
 
-def _guest_investment_tiers(guests: tuple[Guest, ...]) -> dict[int, str]:
+def _guest_investment_tiers(
+    guests: tuple[Guest, ...],
+    *,
+    guest_skill_keys_by_guest: Mapping[int, Sequence[str]] | None = None,
+) -> dict[int, str]:
     if not guests:
         return {}
     power_by_id = {
@@ -2805,6 +2811,9 @@ def _guest_investment_tiers(guests: tuple[Guest, ...]) -> dict[int, str]:
             intellect=int(guest.intellect),
             defense=int(guest.defense_stat),
             agility=int(guest.agility),
+            skill_keys=(
+                None if guest_skill_keys_by_guest is None else tuple(guest_skill_keys_by_guest.get(int(guest.id), ()))
+            ),
         )
         for guest in guests
     }
@@ -2830,11 +2839,15 @@ def _guest_healing_candidate(
     context: RandomContext,
     guests: tuple[Guest, ...],
     medicine_items: tuple[InventoryItem, ...],
+    guest_skill_keys_by_guest: Mapping[int, Sequence[str]] | None = None,
 ) -> tuple[DevelopmentIntent | None, Guest | None, MedicineUseQuote | None]:
     healable = _healable_guests(guests)
     if not healable or not medicine_items:
         return None, None, None
-    investment_tiers = _guest_investment_tiers(guests)
+    investment_tiers = _guest_investment_tiers(
+        guests,
+        guest_skill_keys_by_guest=guest_skill_keys_by_guest,
+    )
     candidates: list[GuestHealingCandidate] = []
     metadata: dict[str, tuple[Guest, MedicineUseQuote]] = {}
     for guest in healable:
@@ -2945,8 +2958,9 @@ def _quantity_phase_guest_template(
     context: RandomContext,
     current_guest_count: int,
     recruitment_rarity_cap: str | None,
+    prefer_cap_rarity: bool = False,
 ) -> tuple[GuestTemplate, bool] | None:
-    """Select a low-rarity template without turning quantity growth into quality growth."""
+    """Select a quantity-phase template; prefer cap-tier uniques during arena replenishment."""
 
     base_queryset = GuestTemplate.objects.filter(recruitable=True, is_hermit=False)
     if recruitment_rarity_cap is not None:
@@ -2959,9 +2973,28 @@ def _quantity_phase_guest_template(
         "key",
         "id",
     )
-    repeatable = tuple(base_queryset.filter(rarity__in=_QUANTITY_PHASE_REPEATABLE_RARITIES))
-    candidates = repeatable
+    candidates: tuple[GuestTemplate, ...] = ()
     is_repeatable = True
+    max_repeatable_rank = max(_GUEST_RARITY_RANK[rarity] for rarity in _QUANTITY_PHASE_REPEATABLE_RARITIES)
+    if (
+        prefer_cap_rarity
+        and recruitment_rarity_cap is not None
+        and _GUEST_RARITY_RANK[recruitment_rarity_cap] > max_repeatable_rank
+    ):
+        owned_template_ids = tuple(manor.guests.values_list("template_id", flat=True))
+        quality_pool = tuple(
+            base_queryset.exclude(id__in=owned_template_ids).exclude(rarity__in=_QUANTITY_PHASE_REPEATABLE_RARITIES)
+        )
+        if quality_pool:
+            highest_rank = max(_GUEST_RARITY_RANK[str(candidate.rarity)] for candidate in quality_pool)
+            candidates = tuple(
+                candidate for candidate in quality_pool if _GUEST_RARITY_RANK[str(candidate.rarity)] == highest_rank
+            )
+            is_repeatable = False
+    if not candidates:
+        repeatable = tuple(base_queryset.filter(rarity__in=_QUANTITY_PHASE_REPEATABLE_RARITIES))
+        candidates = repeatable
+        is_repeatable = True
     if not candidates:
         owned_template_ids = tuple(manor.guests.values_list("template_id", flat=True))
         candidates = tuple(base_queryset.exclude(id__in=owned_template_ids))
@@ -2999,6 +3032,7 @@ def _guest_recruitment_candidate(
     guests: tuple[Guest, ...],
     max_quantity: int | None = None,
     allow_instant_recruitment: bool = False,
+    prefer_cap_rarity: bool = False,
 ) -> tuple[
     DevelopmentIntent | None,
     GuestRecruitmentActionSpec | None,
@@ -3021,6 +3055,7 @@ def _guest_recruitment_candidate(
         context=context,
         current_guest_count=current_guest_count,
         recruitment_rarity_cap=recruitment_rarity_cap,
+        prefer_cap_rarity=prefer_cap_rarity,
     )
     if selected is None:
         return None, None, ()
@@ -3064,6 +3099,7 @@ def _guest_recruitment_candidate(
             intellect=int(projected.intellect),
             defense=int(projected.defense_stat),
             agility=int(projected.agility),
+            skill_keys=(),
         )
         projected_guest_powers.append(projected_power)
         added_power += projected_power
@@ -3107,6 +3143,9 @@ def _training_candidates(
     guests: tuple[Guest, ...] | None = None,
     defer_completion: bool = False,
     free_subsidy: bool = False,
+    allow_exceed_minimum_level: bool = False,
+    max_power_gain: int | None = None,
+    guest_skill_keys_by_guest: Mapping[int, Sequence[str]] | None = None,
 ) -> tuple[
     tuple[DevelopmentIntent, ...],
     dict[str, tuple[Guest, int, int, tuple[tuple[str, int], ...]]],
@@ -3141,6 +3180,9 @@ def _training_candidates(
             intellect=int(guest.intellect),
             defense=int(guest.defense_stat),
             agility=int(guest.agility),
+            skill_keys=(
+                None if guest_skill_keys_by_guest is None else tuple(guest_skill_keys_by_guest.get(int(guest.id), ()))
+            ),
         )
         for guest in candidate_guests
     }
@@ -3157,7 +3199,9 @@ def _training_candidates(
         if minimum_guest_level is not None:
             target_gap = max(0, minimum_guest_level - current_level)
             if target_gap == 0:
-                continue
+                if not allow_exceed_minimum_level:
+                    continue
+                target_gap = max(1, int(max_guest_level_step) if max_guest_level_step is not None else 1)
         else:
             target_gap = 1
         max_levels = min(
@@ -3210,6 +3254,11 @@ def _training_candidates(
                 defense=completion.defense_stat,
                 agility=completion.agility,
                 level=completion.level,
+                skill_keys=(
+                    None
+                    if guest_skill_keys_by_guest is None
+                    else tuple(guest_skill_keys_by_guest.get(int(guest.id), ()))
+                ),
             )
             normalized_cost = max(
                 1,
@@ -3245,6 +3294,8 @@ def _training_candidates(
             if free_subsidy:
                 resource_costs = ()
             smallest_projected = (intent, levels, rng_seed, resource_costs)
+            if max_power_gain is not None and not defer_completion and (power_after - power_before) > max_power_gain:
+                continue
             selected = (intent, levels, rng_seed, resource_costs)
             break
         if selected is None:
@@ -3723,9 +3774,12 @@ def _build_v2_maintenance_plan_from_profile(
     rare_inventory_quantity_today = 0
     if planning_snapshot is None:
         guests = tuple(Guest.objects.filter(manor_id=manor.id).select_related("template").order_by("id"))
+        guest_skills = _guest_skills_for_guests(guests)
+        guest_skill_keys_by_guest = _guest_skill_keys_by_guest_id(guest_skills)
         strength_before = load_manor_strength_summary(
             manor_id=manor.id,
             guests=guests,
+            guest_skill_keys_by_guest=guest_skill_keys_by_guest,
         )
         gear_items = _equipped_gear_items(
             int(manor.id),
@@ -3749,7 +3803,6 @@ def _build_v2_maintenance_plan_from_profile(
             if _healable_guests(guests)
             else ()
         )
-        guest_skills = _guest_skills_for_guests(guests)
         skills = None
         inventory_templates = _inventory_templates_for_profile(profile)
     else:
@@ -3763,6 +3816,7 @@ def _build_v2_maintenance_plan_from_profile(
         paid_guest_ids = set(planning_snapshot.paid_guest_ids)
         medicine_items = planning_snapshot.medicine_items
         guest_skills = planning_snapshot.guest_skills
+        guest_skill_keys_by_guest = _guest_skill_keys_by_guest_id(guest_skills)
         skills = planning_snapshot.skills
         warehouse_items = planning_snapshot.warehouse_items
         inventory_templates = planning_snapshot.inventory_templates
@@ -3851,7 +3905,11 @@ def _build_v2_maintenance_plan_from_profile(
         context=context,
         guests=guests,
         medicine_items=medicine_items,
+        guest_skill_keys_by_guest=guest_skill_keys_by_guest,
     )
+    # Arena acceleration without a durable reserve objective must not receive
+    # the replenishment-only instant/free rules.
+    arena_replenishment = bool(arena_acceleration and virtual_asset_policy and arena_growth_objective is not None)
     (
         guest_recruitment_intent,
         guest_recruitment_spec,
@@ -3867,12 +3925,10 @@ def _build_v2_maintenance_plan_from_profile(
         guests=guests,
         max_quantity=(1 if int(profile.policy_version) == 2 and arena_acceleration else None),
         allow_instant_recruitment=arena_acceleration,
+        prefer_cap_rarity=arena_replenishment,
     )
     quantity_target_pending = minimum_guest_count is not None and len(guests) < int(minimum_guest_count)
     quantity_phase = quantity_target_pending and guest_recruitment_intent is not None
-    # Arena acceleration without a durable reserve objective must not receive
-    # the replenishment-only instant/free rules.
-    arena_replenishment = bool(arena_acceleration and virtual_asset_policy and arena_growth_objective is not None)
     # Policy v2 treats healing as an independent roster sweep.  It must never
     # occupy a scheduled or arena action slot.
     if virtual_asset_policy and (trigger_policy.trigger is MaintenanceTrigger.SCHEDULED or arena_acceleration):
@@ -3914,6 +3970,7 @@ def _build_v2_maintenance_plan_from_profile(
         _arena_growth_priority_guests(
             tuple(guest for guest in guests if guest.status == GuestStatus.IDLE),
             arena_growth_objective,
+            guest_skill_keys_by_guest=guest_skill_keys_by_guest,
         )
         if arena_acceleration
         else guests
@@ -4037,6 +4094,21 @@ def _build_v2_maintenance_plan_from_profile(
         tuple[DevelopmentIntent, ...],
         dict[str, tuple[Guest, int, int, tuple[tuple[str, int], ...]]],
     ]:
+        arena_below_power_floor = bool(
+            arena_replenishment
+            and arena_growth_objective is not None
+            and int(arena_growth_objective.selected_power_before)
+            < int(arena_growth_objective.selected_power_lower_bound)
+        )
+        arena_max_power_gain = (
+            max(
+                0,
+                int(arena_growth_objective.selected_power_upper_bound)
+                - int(arena_growth_objective.selected_power_before),
+            )
+            if arena_below_power_floor and arena_growth_objective is not None
+            else None
+        )
         return _training_candidates(
             manor=manor,
             prestige_band=str(profile.current_prestige_band),
@@ -4049,6 +4121,9 @@ def _build_v2_maintenance_plan_from_profile(
             guests=tuple(guest for guest in growth_guests if int(guest.id) not in excluded_training_guest_ids),
             defer_completion=(virtual_asset_policy and not arena_replenishment),
             free_subsidy=arena_replenishment,
+            allow_exceed_minimum_level=arena_below_power_floor,
+            max_power_gain=arena_max_power_gain,
+            guest_skill_keys_by_guest=guest_skill_keys_by_guest,
         )
 
     def _build_skill_stage() -> tuple[tuple[DevelopmentIntent, ...], dict[str, MaintenanceActionSpec]]:
@@ -4093,6 +4168,8 @@ def _build_v2_maintenance_plan_from_profile(
                     equipped_items=gear_items,
                     growth_stage=effective_growth_stage,
                     rarity_stage_caps=projection_config.get("gear_max_rarity_by_stage") or {},
+                    minimum_rarity_cap=(guest_rarity_cap if arena_replenishment else None),
+                    guest_skill_keys_by_guest=guest_skill_keys_by_guest,
                 )
             except VirtualCandidatePoolError as exc:
                 raise V2MaintenanceError(str(exc)) from exc
@@ -4106,6 +4183,7 @@ def _build_v2_maintenance_plan_from_profile(
             guests=growth_guests,
             gear_items=gear_items,
             warehouse_items=warehouse_items,
+            guest_skill_keys_by_guest=guest_skill_keys_by_guest,
         )
 
     def _build_building_stage() -> tuple[
@@ -4828,6 +4906,7 @@ def _build_v2_maintenance_plan_from_profile(
                 intellect=int(guest.intellect),
                 defense=int(guest.defense_stat),
                 agility=int(guest.agility),
+                skill_keys=tuple(guest_skill_keys_by_guest.get(int(guest.id), ())),
             ),
         )
         for guest in guests
@@ -4862,6 +4941,7 @@ def _build_v2_maintenance_plan_from_profile(
                 intellect=int(healing_guest.intellect),
                 defense=int(healing_guest.defense_stat),
                 agility=int(healing_guest.agility),
+                skill_keys=tuple(guest_skill_keys_by_guest.get(int(healing_guest.id), ())),
             )
             if medicine_quote.status_after == str(GuestStatus.IDLE):
                 projected_row = (int(healing_guest.id), healed_power)
@@ -4877,6 +4957,7 @@ def _build_v2_maintenance_plan_from_profile(
                 intellect=int(training_guest.intellect),
                 defense=int(training_guest.defense_stat),
                 agility=int(training_guest.agility),
+                skill_keys=tuple(guest_skill_keys_by_guest.get(int(training_guest.id), ())),
             )
             projected_delta = int(
                 candidate.strength_after.components["arena_lineup_power"]
@@ -4897,6 +4978,7 @@ def _build_v2_maintenance_plan_from_profile(
                 intellect=int(equipment_guest.intellect),
                 defense=int(equipment_guest.defense_stat),
                 agility=int(equipment_guest.agility),
+                skill_keys=tuple(guest_skill_keys_by_guest.get(int(equipment_guest.id), ())),
             )
             projected_delta = int(
                 candidate.strength_after.components["arena_lineup_power"]
@@ -4917,6 +4999,7 @@ def _build_v2_maintenance_plan_from_profile(
                 intellect=int(skill_guest.intellect),
                 defense=int(skill_guest.defense_stat),
                 agility=int(skill_guest.agility),
+                skill_keys=tuple(guest_skill_keys_by_guest.get(int(skill_guest.id), ())),
             )
             projected_delta = int(
                 candidate.strength_after.components["arena_lineup_power"]
@@ -6674,11 +6757,15 @@ def execute_virtual_player_v2_maintenance_plan(
                 MaintenanceOutcome.BUSY,
                 "resource_snapshot_changed",
             )
+        revalidation_guest_skill_keys: dict[int, tuple[str, ...]] | None = _guest_skill_keys_by_guest_id(
+            planning_snapshot.guest_skills
+        )
         revalidation_strength = _build_strength_summary_from_locked_values(
             manor=manor,
             guests=revalidation_guests,
             core_building_level=int(getattr(manor, "maintenance_core_building_level", 0) or 0),
             troop_total=int(getattr(manor, "maintenance_troop_total", 0) or 0),
+            guest_skill_keys_by_guest=revalidation_guest_skill_keys,
         )
         if revalidation_strength != plan.strength_before:
             raise _V2MaintenanceOutcomeError(
@@ -6721,9 +6808,15 @@ def execute_virtual_player_v2_maintenance_plan(
         revalidation_technology_levels = {
             str(technology.tech_key): int(technology.level) for technology in revalidation_technologies
         }
+        revalidation_guest_skill_keys = (
+            _guest_skill_keys_by_guest_id(_guest_skills_for_guests(revalidation_guests))
+            if arena_power_formula_version() >= 2
+            else None
+        )
         revalidation_strength = load_manor_strength_summary(
             manor_id=manor.id,
             guests=revalidation_guests,
+            guest_skill_keys_by_guest=revalidation_guest_skill_keys,
         )
         production_basis = (
             load_resource_production_basis(
@@ -7030,6 +7123,7 @@ def execute_virtual_player_v2_maintenance_plan(
                         final_strength_guests = revalidation_guests
                         final_strength_buildings = revalidation_buildings
                         final_troop_total = int(revalidation_strength.components.get("troop_total", 0))
+                        final_guest_skill_keys = revalidation_guest_skill_keys
                         if plan.action_kind == "training":
                             assert plan.target_id is not None
                             assert plan.rng_seed is not None
@@ -7377,6 +7471,15 @@ def execute_virtual_player_v2_maintenance_plan(
                                     plan.action_spec.inventory_item_id,
                                     expected_skill_id=plan.action_spec.skill_id,
                                 )
+                            if final_guest_skill_keys is not None:
+                                updated_skill_keys = dict(final_guest_skill_keys)
+                                existing_keys = tuple(updated_skill_keys.get(int(locked_guest.id), ()))
+                                if plan.action_spec.skill_key not in existing_keys:
+                                    updated_skill_keys[int(locked_guest.id)] = (
+                                        *existing_keys,
+                                        plan.action_spec.skill_key,
+                                    )
+                                final_guest_skill_keys = updated_skill_keys
                         elif plan.action_kind == InventoryAcquisitionActionSpec.action_kind:
                             assert isinstance(
                                 plan.action_spec,
@@ -7427,6 +7530,7 @@ def execute_virtual_player_v2_maintenance_plan(
                             guests=final_strength_guests,
                             buildings=final_strength_buildings,
                             troop_total=final_troop_total,
+                            guest_skill_keys_by_guest=final_guest_skill_keys,
                         )
                         if final_strength != plan.intent.strength_after:
                             action_label = {
@@ -9242,6 +9346,15 @@ def maintain_virtual_player_v2(
             terminal_batch=_safety_terminal_batch,
         )
         raise
+    except BaseException:
+        # Celery worker 优雅/强制停机时可能抛出 SystemExit / Terminated，
+        # 必须补写 terminal(paused) 收口，避免留下落单 started 事件误触发永久停机。
+        _finish_or_defer_safety_attempt(
+            safety_attempt,
+            result=MaintenanceAttemptResult.PAUSED,
+            terminal_batch=_safety_terminal_batch,
+        )
+        raise
     _finish_or_defer_safety_attempt(
         safety_attempt,
         result=result,
@@ -9632,9 +9745,13 @@ def _scheduled_planning_snapshots(
         if salary_guest_ids
         else ()
     )
+    all_preloaded_guest_skills = tuple(
+        guest_skill for guest_skills in guest_skills_mutable.values() for guest_skill in guest_skills
+    )
     strengths = load_manor_strength_summaries(
         manor_ids=manor_ids,
         guests_by_manor=guests_by_manor,
+        guest_skill_keys_by_guest=_guest_skill_keys_by_guest_id(all_preloaded_guest_skills),
     )
     buildings_by_manor_mutable: dict[int, list[Building]] = defaultdict(list)
     for building in (

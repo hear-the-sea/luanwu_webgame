@@ -1097,8 +1097,13 @@ def use_inventory_item(
         # 如果提供了manor，校验物品归属
         query_filter["manor"] = locked_source_manor
 
+    from core.utils.db_locks import self_lock_targets
+
     locked_item = (
-        InventoryItem.objects.select_for_update().select_related("template", "manor").filter(**query_filter).first()
+        InventoryItem.objects.select_for_update(of=self_lock_targets())
+        .select_related("template", "manor")
+        .filter(**query_filter)
+        .first()
     )
     if not locked_item:
         if manor is not None:

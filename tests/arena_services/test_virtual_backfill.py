@@ -673,7 +673,12 @@ def test_coop_backfill_builds_reference_snapshot_from_live_guest_when_snapshot_i
     guest = create_guest(real_manor, create_guest_template("arena_coop_backfill_live_guest_tpl"), "A")
     real_entry = ArenaCoopEntry.objects.create(event=event, manor=real_manor)
     ArenaCoopEntryGuest.objects.create(entry=real_entry, guest=guest, slot_index=0, snapshot={})
-    profile = _create_bot_profile("arena_coop_backfill_live_guest_bot", guest_stats=[(180, 120, 150)])
+    profile = _create_bot_profile(
+        "arena_coop_backfill_live_guest_bot",
+        guest_stats=[(180, 120, 150)],
+        guest_agility=130,
+    )
+    Guest.objects.filter(manor=profile.manor).update(hp_bonus=0)
 
     created = backfill_coop_event_locked(event)
 
@@ -856,3 +861,137 @@ def test_due_tournament_backfill_rolls_back_all_virtual_entries_when_snapshot_wr
     assert tournament.status == ArenaTournament.Status.RECRUITING
     assert tournament.virtual_fill_completed is False
     assert tournament.entries.filter(source=ArenaEntry.Source.VIRTUAL).count() == 0
+
+
+@pytest.mark.django_db
+def test_lock_eligible_bot_lineups_forwards_power_formula_version(monkeypatch):
+    from gameplay.services.arena import virtual_reserve_fill
+
+    bot = _create_bot_profile("arena_lock_formula_forward")
+    seen_formula_versions: list[int | None] = []
+
+    def capture_select(profile, **kwargs):
+        seen_formula_versions.append(kwargs.get("power_formula_version"))
+        return [{"attack": 200, "defense": 200, "max_hp": 2000, "agility": 100, "current_hp": 2000}]
+
+    monkeypatch.setattr(virtual_reserve_fill, "_select_bot_lineup", capture_select)
+
+    with transaction.atomic():
+        selected = virtual_reserve_fill._lock_eligible_bot_lineups(
+            profile_ids=[bot.id],
+            excluded_manor_ids=set(),
+            needed=1,
+            mode="tournament",
+            event_id=7,
+            target_guest_count=1,
+            target_team_power=600,
+            power_formula_version=2,
+        )
+
+    assert len(selected) == 1
+    assert seen_formula_versions == [2]
+
+
+@pytest.mark.django_db
+def test_lock_candidates_prefetches_skills_and_gear_items_without_extra_snapshot_queries():
+    from django.db import connection
+    from django.test.utils import CaptureQueriesContext
+
+    from gameplay.services.arena import virtual_reserve_fill
+    from gameplay.services.arena.snapshots import build_entry_guest_snapshot
+
+    bot = _create_bot_profile("arena_lock_prefetch_bot")
+
+    with transaction.atomic():
+        locked = list(
+            virtual_reserve_fill._lock_candidates(
+                profile_ids=[bot.id],
+                excluded_manor_ids=set(),
+                limit=1,
+            )
+        )
+        assert len(locked) == 1
+        idle_guests = list(getattr(locked[0].manor, "arena_idle_guests", []))
+        assert idle_guests
+        with CaptureQueriesContext(connection) as captured:
+            snapshots = [build_entry_guest_snapshot(guest) for guest in idle_guests]
+
+    assert len(snapshots) == len(idle_guests)
+    assert len(captured) == 0
+
+
+@pytest.mark.django_db
+def test_overtime_relaxed_fill_uses_near_ready_training_member_without_lifting_upper_cap():
+    from gameplay.models import ArenaVirtualReserveMember
+    from gameplay.services.arena import virtual_reserve_fill
+    from gameplay.services.arena.virtual_reserve_reconcile import reconcile_tournament_demand
+
+    fill_at = timezone.now() - timedelta(minutes=10)
+    tournament = ArenaTournament.objects.create(
+        status=ArenaTournament.Status.RECRUITING,
+        player_limit=2,
+        virtual_fill_at=fill_at,
+    )
+    # Real reference power (v1): attack=300 + defense=300 + max_hp/10(300) + agility(100) = 1000.
+    _add_real_arena_entry(
+        tournament,
+        "arena_overtime_real",
+        attack=300,
+        defense=300,
+        max_hp=3_000,
+        agility=100,
+    )
+    demand = reconcile_tournament_demand(tournament.id, now=fill_at)
+    assert demand is not None
+    assert demand.target_team_power == 1_000
+
+    # 74% near-ready TRAINING bot: attack=140 + defense=100 + max_hp/10(400) + agility(100) = 740.
+    near_ready_bot = _create_bot_profile(
+        "arena_overtime_near_ready",
+        guest_stats=[(150, 117, 100)],
+        guest_agility=100,
+    )
+    # 115% over-cap TRAINING bot: attack=270 + defense=230 + max_hp/10(550) + agility(100) = 1150.
+    over_cap_bot = _create_bot_profile(
+        "arena_overtime_over_cap",
+        guest_stats=[(280, 247, 230)],
+        guest_agility=100,
+    )
+    Guest.objects.filter(manor=near_ready_bot.manor).update(hp_bonus=0)
+    near_guest = near_ready_bot.manor.guests.get()
+    near_guest.hp_bonus = 4_000 - near_guest.max_hp
+    near_guest.save(update_fields=["hp_bonus"])
+    Guest.objects.filter(manor=over_cap_bot.manor).update(hp_bonus=0)
+    over_guest = over_cap_bot.manor.guests.get()
+    over_guest.hp_bonus = 5_500 - over_guest.max_hp
+    over_guest.save(update_fields=["hp_bonus"])
+
+    ArenaVirtualReserveMember.objects.create(
+        demand=demand,
+        profile=over_cap_bot,
+        state=ArenaVirtualReserveMember.State.TRAINING,
+        evaluated_version=demand.version,
+        current_lineup_power=1_150,
+    )
+    ArenaVirtualReserveMember.objects.create(
+        demand=demand,
+        profile=near_ready_bot,
+        state=ArenaVirtualReserveMember.State.TRAINING,
+        evaluated_version=demand.version,
+        current_lineup_power=740,
+    )
+
+    # Before the 30-minute overtime grace window, strict READY is still enforced.
+    assert virtual_reserve_fill.fill_due_tournament_reserve(tournament.id, now=fill_at + timedelta(minutes=10)) == 0
+    tournament.refresh_from_db()
+    assert tournament.status == ArenaTournament.Status.RECRUITING
+
+    # After 30 minutes overtime, the 74% TRAINING member fills while the 115% over-cap bot stays rejected.
+    filled = virtual_reserve_fill.fill_due_tournament_reserve(tournament.id, now=fill_at + timedelta(minutes=31))
+    assert filled == 1
+    tournament.refresh_from_db()
+    demand.refresh_from_db()
+    assert tournament.status == ArenaTournament.Status.RUNNING
+    assert demand.status == ArenaVirtualDemand.Status.SATISFIED
+    virtual_entry = tournament.entries.get(source=ArenaEntry.Source.VIRTUAL)
+    assert virtual_entry.manor_id == near_ready_bot.manor_id

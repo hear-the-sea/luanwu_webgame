@@ -681,6 +681,43 @@
   font-size: 0.8rem;
 }
 
+.tw-guild-exchange-note {
+  grid-column: 1 / -1;
+  width: 100%;
+  min-width: 0;
+  height: 2rem;
+  padding: 0 0.55rem;
+  border: 1px solid var(--border-light);
+  border-radius: 4px;
+  background: var(--bg-panel);
+  color: var(--text-primary);
+  font-size: 0.78rem;
+}
+
+.tw-guild-exchange-facts li.tw-guild-exchange-pending-pill {
+  border-color: rgba(152, 115, 38, 0.45);
+  background: var(--guild-brass-soft);
+  color: #755716;
+  font-weight: 700;
+}
+
+.tw-guild-exchange-req-item {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  min-width: 0;
+}
+
+.tw-guild-status-rejected {
+  display: inline-block;
+  padding: 0.24rem 0.5rem;
+  border-radius: 3px;
+  background: var(--guild-cinnabar-soft);
+  color: #7f352b;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
 .tw-guild-exchange-quantity:focus {
   border-color: var(--accent-gold);
   outline: none;

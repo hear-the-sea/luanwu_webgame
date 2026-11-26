@@ -9,6 +9,7 @@ test("chat widget page lifecycle suspends and restores its connection and prunin
   const intervals = new Map();
   let nextInterval = 1;
   const calls = { connect: 0, suspend: 0, resume: 0 };
+  let rendererConfig = null;
   const elements = new Map();
   for (const id of [
     "chat-widget", "chat-fab", "chat-fab-badge", "chat-panel", "chat-status",
@@ -41,7 +42,10 @@ test("chat widget page lifecycle suspends and restores its connection and prunin
       addEventListener(type, listener) { listeners.set(type, listener); },
       WorldChatWidgetCore: { buildWebSocketUrl() { return "wss://example.test/ws/chat/world/"; } },
       WorldChatWidgetRenderer: {
-        createRenderer() { return { pruneOldMessages() {} }; },
+        createRenderer(config) {
+          rendererConfig = config;
+          return { pruneOldMessages() {} };
+        },
       },
       WorldChatWidgetLayout: {
         createLayoutController() { return { loadWidgetPos() {} }; },
@@ -61,6 +65,7 @@ test("chat widget page lifecycle suspends and restores its connection and prunin
     fs.readFileSync(path.resolve(__dirname, "..", "chat_widget.js"), "utf8"),
     context,
   );
+  assert.equal(rendererConfig.messageTtlMs, 7 * 24 * 60 * 60 * 1000);
   assert.equal(calls.connect, 1);
   assert.equal(intervals.size, 1);
   assert.equal(listeners.has("visibilitychange"), false);

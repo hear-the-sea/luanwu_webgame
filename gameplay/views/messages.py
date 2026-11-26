@@ -31,6 +31,7 @@ from gameplay.services.resources import project_resource_production_for_read
 from gameplay.services.scout_reports import split_scout_report_details
 from gameplay.services.utils.messages import (
     MessageDeleteResult,
+    claim_all_message_attachments,
     claim_message_attachments,
     delete_all_messages,
     delete_messages,
@@ -384,6 +385,65 @@ def mark_all_messages_read_view(request: HttpRequest) -> HttpResponse:
     manor = get_manor(request.user)
     mark_all_messages_read(manor)
     messages.success(request, "已全部标记为已读")
+    return _messages_list_redirect()
+
+
+@login_required
+@require_POST
+def claim_all_attachments_view(request: HttpRequest) -> HttpResponse:
+    """一键领取全部未领取的消息附件。"""
+    manor = get_manor(request.user)
+    is_json = is_json_request(request)
+
+    try:
+        result = claim_all_message_attachments(manor)
+    except DatabaseError as exc:
+        unread_count = _safe_unread_message_count(manor)
+        log_message = "Unexpected error in claim_all_attachments_view: manor_id=%s user_id=%s"
+        log_args = (getattr(manor, "id", None), getattr(request.user, "id", None))
+        if is_json:
+            return json_error_response_for_exception(
+                exc,
+                log_message=log_message,
+                log_args=log_args,
+                logger_instance=logger,
+                unread_count=unread_count,
+            )
+        flash_view_error(
+            request,
+            exc,
+            log_message=log_message,
+            log_args=log_args,
+            logger_instance=logger,
+        )
+        return _messages_list_redirect()
+
+    unread_count = _safe_unread_message_count(manor)
+    if result.claimed_count > 0:
+        summary_text, claimed_payload = _format_claimed_summary(result.claimed_summary)
+    else:
+        summary_text, claimed_payload = "", []
+
+    if is_json:
+        return json_success(
+            claimed_count=result.claimed_count,
+            failed_count=result.failed_count,
+            summary=summary_text,
+            claimed=claimed_payload,
+            unread_count=unread_count,
+        )
+
+    if result.claimed_count == 0 and result.failed_count == 0:
+        messages.info(request, "暂无可领取的附件")
+    elif result.claimed_count > 0 and result.failed_count == 0:
+        messages.success(request, f"已领取 {result.claimed_count} 条消息附件：{summary_text}")
+    elif result.claimed_count > 0:
+        messages.warning(
+            request,
+            f"已领取 {result.claimed_count} 条消息附件：{summary_text}，另有 {result.failed_count} 条附件领取失败",
+        )
+    else:
+        messages.error(request, result.first_error or f"{result.failed_count} 条消息附件领取失败")
     return _messages_list_redirect()
 
 

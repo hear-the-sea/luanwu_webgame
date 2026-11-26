@@ -31,6 +31,7 @@ from gameplay.tasks.arena import (
     scan_arena_rings,
     scan_arena_tournaments,
     scan_arena_virtual_reserves,
+    settle_arena_trial_cycles_task,
     wake_active_arena_demands_for_population_region_task,
 )
 
@@ -93,6 +94,7 @@ from gameplay.tasks.virtual_players import (
     heartbeat_virtual_player_maintenance_attempt_emitter_task,
     monitor_virtual_player_safety_task,
     plan_virtual_players_task,
+    probe_virtual_player_quarantines_task,
     reconcile_external_strength_reconciliation_task,
     reconcile_virtual_player_maintenance_completion_task,
     reconcile_virtual_player_population_cell_task,
@@ -128,6 +130,7 @@ __all__ = [
     "scan_arena_coop_events",
     "scan_arena_rings",
     "scan_arena_tournaments",
+    "settle_arena_trial_cycles_task",
     "reconcile_arena_virtual_reserve",
     "wake_active_arena_demands_for_population_region_task",
     "retry_arena_shortage_metric",
@@ -175,6 +178,7 @@ __all__ = [
     "heartbeat_virtual_player_h01_callback_attempt_emitter_task",
     "heartbeat_virtual_player_maintenance_attempt_emitter_task",
     "monitor_virtual_player_safety_task",
+    "probe_virtual_player_quarantines_task",
     "reconcile_external_strength_reconciliation_task",
     "reconcile_virtual_player_maintenance_completion_task",
     "reconcile_virtual_player_population_cell_task",

@@ -252,6 +252,33 @@ test("raid config submission exposes a typographic loading state", async () => {
   assert.equal(harness.submitButton.textContent, "发起进攻");
 });
 
+test("initRaidConfigPage keeps submit disabled and blocks submission when expedition limit is reached", async () => {
+  const harness = createRaidHarness();
+  harness.root.dataset.expeditionLimitReached = "1";
+  let fetched = false;
+  let errorMessage = "";
+
+  raidConfigPage.initRaidConfigPage(harness.documentObj, {
+    fetch: async () => {
+      fetched = true;
+      return { json: async () => ({ success: true }) };
+    },
+    gameDialog: {
+      error: async (message) => {
+        errorMessage = message;
+      },
+    },
+  });
+
+  harness.guestInputs[0].checked = true;
+  harness.guestInputs[0].on_change();
+  assert.equal(harness.submitButton.disabled, true);
+
+  await harness.root.on_submit({ preventDefault() {} });
+  assert.equal(fetched, false);
+  assert.match(errorMessage, /出征部队已达上限/);
+});
+
 test("raid config template keeps controls and images accessible and layout-stable", () => {
   assert.match(template, /<h2 class="tw-raid-eyebrow" id="raid-target-heading">目标庄园<\/h2>/);
   assert.match(template, /<img[^>]+width="44"[^>]+height="44"[^>]+alt="{{ guest\.display_name }}"/);

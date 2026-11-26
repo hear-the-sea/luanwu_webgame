@@ -355,13 +355,16 @@ def _warehouse_item_id_for_template_key(manor: Manor, template_key: str) -> int 
 @transaction.atomic
 def equip_guest(gear: str | GearItem, guest: Guest, *, slot: str | None = None) -> GearItem:
     """为门客装备道具。"""
+    from core.utils.db_locks import self_lock_targets
+
+    lock_targets = self_lock_targets()
     locked_manor = Manor.objects.select_for_update().get(pk=guest.manor_id)
-    locked_guest = Guest.objects.select_for_update().select_related("template").get(pk=guest.pk)
+    locked_guest = Guest.objects.select_for_update(of=lock_targets).select_related("template").get(pk=guest.pk)
     if locked_guest.manor_id != locked_manor.pk:
         raise GuestOwnershipError(message="门客不存在或不属于该庄园")
 
     if isinstance(gear, GearItem):
-        locked_gear = GearItem.objects.select_for_update().select_related("template").get(pk=gear.pk)
+        locked_gear = GearItem.objects.select_for_update(of=lock_targets).select_related("template").get(pk=gear.pk)
         return _apply_gear_to_locked_guest(locked_manor, locked_guest, locked_gear)
 
     if not isinstance(gear, str):
@@ -372,7 +375,7 @@ def equip_guest(gear: str | GearItem, guest: Guest, *, slot: str | None = None) 
 
     if raw_choice.isdigit():
         locked_numeric_gear = (
-            locked_manor.gears.select_for_update()
+            locked_manor.gears.select_for_update(of=lock_targets)
             .select_related("template")
             .filter(pk=int(raw_choice), guest__isnull=True)
             .first()

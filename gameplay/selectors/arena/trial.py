@@ -1,0 +1,291 @@
+"""单人演武秘境页面选择器：汇总双周主题、35层进度、最佳回合、单层战报与非Bot排行榜。"""
+
+from __future__ import annotations
+
+from typing import Any
+
+from django.db.models import Max
+from django.utils import timezone
+
+from battle.models import TroopTemplate
+from gameplay.models import ArenaTrialAttempt, ArenaTrialProgress, Manor
+from gameplay.selectors.arena.common import build_common_context, build_summary_metrics
+from gameplay.services.action_points import get_current_action_points
+from gameplay.services.arena.trial_core import ARENA_TRIAL_ACTION_POINT_COST, get_or_create_active_trial_cycle
+from gameplay.services.arena.trial_rules import get_trial_floor_config, get_trial_theme_config, load_arena_trial_rules
+from gameplay.utils.template_loader import resolve_item_display_names_by_keys
+from guests.models import Guest, GuestTemplate
+
+
+def _safe_avatar_url(template: Any) -> str:
+    avatar = getattr(template, "avatar", None)
+    if not avatar:
+        return ""
+    try:
+        return str(avatar.url)
+    except (OSError, ValueError):
+        return ""
+
+
+def _normalize_report_ids(raw_ids: Any, primary_id: int | None) -> list[int]:
+    normalized: list[int] = []
+    if isinstance(raw_ids, list):
+        for val in raw_ids:
+            try:
+                parsed = int(val)
+            except (TypeError, ValueError):
+                continue
+            if parsed > 0:
+                normalized.append(parsed)
+    if not normalized and primary_id and int(primary_id) > 0:
+        normalized.append(int(primary_id))
+    return normalized
+
+
+def _format_reward_summary(
+    reward_cfg: dict[str, Any] | None,
+    item_names: dict[str, str],
+) -> list[str]:
+    if not isinstance(reward_cfg, dict) or not reward_cfg:
+        return []
+    parts: list[str] = []
+    coins = int(reward_cfg.get("arena_coins") or 0)
+    silver = int(reward_cfg.get("silver") or 0)
+    if coins > 0:
+        parts.append(f"角斗币×{coins}")
+    if silver > 0:
+        parts.append(f"银两×{silver:,}")
+    for key, qty in (reward_cfg.get("bound_items") or {}).items():
+        if int(qty or 0) > 0:
+            parts.append(f"{item_names.get(key, '未知物品')}×{int(qty)}")
+    return parts
+
+
+def get_arena_trial_page_context(
+    manor: Manor,
+    *,
+    selected_floor: int | None = None,
+    now=None,
+) -> dict[str, Any]:
+    current_now = now or timezone.now()
+    cycle = get_or_create_active_trial_cycle(now=current_now)
+    rules = cycle.rules_snapshot or load_arena_trial_rules()
+    floors_cfg = list(rules.get("floors") or [])
+    total_floors = len(floors_cfg)
+    default_max_guests_per_team = max(1, int((rules.get("cycle") or {}).get("max_guests_per_team") or 5))
+    trial_theme_cfg = get_trial_theme_config(cycle.theme_key, rules=rules)
+
+    progress = ArenaTrialProgress.objects.filter(cycle=cycle, manor=manor).first()
+    highest_cleared = int(progress.highest_cleared_floor) if progress is not None else 0
+    all_cleared = total_floors > 0 and highest_cleared >= total_floors
+    max_unlocked = min(total_floors, highest_cleared + 1) if total_floors > 0 else 1
+
+    default_target = total_floors if all_cleared else max_unlocked
+    if selected_floor is not None and 1 <= int(selected_floor) <= max_unlocked:
+        target_floor = int(selected_floor)
+    else:
+        target_floor = default_target
+
+    target_floor_cfg = get_trial_floor_config(target_floor, rules=rules) or {}
+    required_teams = max(1, int(target_floor_cfg.get("required_teams") or 1))
+    best_rounds_map = dict(progress.floor_best_rounds or {}) if progress is not None else {}
+
+    latest_attempt_ids = list(
+        ArenaTrialAttempt.objects.filter(cycle=cycle, manor=manor)
+        .values("floor")
+        .annotate(latest_id=Max("id"))
+        .values_list("latest_id", flat=True)
+    )
+    all_attempt_rows = (
+        list(
+            ArenaTrialAttempt.objects.filter(pk__in=latest_attempt_ids)
+            .order_by("-created_at", "-id")
+            .values(
+                "id",
+                "floor",
+                "passed",
+                "total_rounds",
+                "battle_report_ids",
+                "primary_battle_report_id",
+                "reward_summary",
+                "created_at",
+            )
+        )
+        if latest_attempt_ids
+        else []
+    )
+    latest_attempt_by_floor: dict[int, dict[str, Any]] = {}
+    for att in all_attempt_rows:
+        floor_num = int(att["floor"])
+        if floor_num in latest_attempt_by_floor:
+            continue
+        report_ids = _normalize_report_ids(att.get("battle_report_ids"), att.get("primary_battle_report_id"))
+        latest_attempt_by_floor[floor_num] = {
+            "id": int(att["id"]),
+            "floor": floor_num,
+            "passed": bool(att["passed"]),
+            "total_rounds": int(att["total_rounds"] or 0),
+            "report_ids": report_ids,
+            "primary_battle_report_id": report_ids[0] if report_ids else None,
+            "reward_summary": att.get("reward_summary") or {},
+            "created_at": att["created_at"],
+        }
+
+    all_item_keys: set[str] = set()
+    target_enemy_keys: set[str] = set()
+    target_troop_keys: set[str] = set()
+    for f_cfg in floors_cfg:
+        first_clear = f_cfg.get("first_clear_rewards") or {}
+        all_item_keys.update((first_clear.get("bound_items") or {}).keys())
+    for wave in target_floor_cfg.get("waves") or []:
+        target_troop_keys.update((wave.get("defender_troops") or {}).keys())
+        for entry in wave.get("guests") or []:
+            if isinstance(entry, dict) and entry.get("key"):
+                target_enemy_keys.add(str(entry["key"]))
+    for tier in rules.get("ranking_rewards") or []:
+        all_item_keys.update((tier.get("bound_items") or {}).keys())
+
+    item_names = resolve_item_display_names_by_keys(all_item_keys)
+    troop_names = (
+        dict(TroopTemplate.objects.filter(key__in=target_troop_keys).values_list("key", "name"))
+        if target_troop_keys
+        else {}
+    )
+    guest_templates = (
+        {tpl.key: tpl for tpl in GuestTemplate.objects.filter(key__in=target_enemy_keys).only("key", "name", "avatar")}
+        if target_enemy_keys
+        else {}
+    )
+
+    target_waves_display = []
+    for wave in target_floor_cfg.get("waves") or []:
+        enemies: list[dict[str, str]] = []
+        for entry in wave.get("guests") or []:
+            if isinstance(entry, dict):
+                key = str(entry.get("key") or "")
+                tpl = guest_templates.get(key)
+                label = str(entry.get("label") or (tpl.name if tpl else key))
+                enemies.append({"name": label, "avatar": _safe_avatar_url(tpl)})
+        defender_troops = [
+            {"key": str(k), "name": troop_names.get(str(k), str(k)), "count": int(v)}
+            for k, v in (wave.get("defender_troops") or {}).items()
+            if int(v or 0) > 0
+        ]
+        target_waves_display.append(
+            {
+                "name": str(wave.get("name") or "守关阵容"),
+                "enemies": enemies,
+                "defender_troops": defender_troops,
+                "level": int(wave.get("enemy_level") or 1),
+            }
+        )
+
+    floor_rows: list[dict[str, Any]] = []
+    for f_cfg in floors_cfg:
+        floor_no = int(f_cfg["floor"])
+        reward_parts = _format_reward_summary(f_cfg.get("first_clear_rewards"), item_names)
+        raw_best = best_rounds_map.get(str(floor_no))
+        best_rounds = int(raw_best) if raw_best is not None else None
+        floor_max_guests = int(f_cfg.get("max_guests_per_team") or default_max_guests_per_team)
+        raw_max_rounds = f_cfg.get("max_rounds")
+        floor_max_rounds = int(raw_max_rounds) if raw_max_rounds is not None and int(raw_max_rounds) > 0 else None
+        floor_rows.append(
+            {
+                "floor": floor_no,
+                "title": str(f_cfg.get("title") or f"第{floor_no}层"),
+                "feature_tag": str(f_cfg.get("feature_tag") or "").strip(),
+                "mechanic_summary": str(f_cfg.get("mechanic_summary") or "").strip(),
+                "counter_tip": str(f_cfg.get("counter_tip") or "").strip(),
+                "max_guests_per_team": floor_max_guests,
+                "max_rounds": floor_max_rounds,
+                "is_boss_floor": bool(f_cfg.get("is_boss_floor")),
+                "required_teams": int(f_cfg.get("required_teams") or 1),
+                "cleared": floor_no <= highest_cleared,
+                "unlocked": floor_no <= max_unlocked,
+                "is_current_target": floor_no == target_floor,
+                "is_selected": floor_no == target_floor,
+                "best_rounds": best_rounds,
+                "latest_attempt": latest_attempt_by_floor.get(floor_no),
+                "waves": target_waves_display if floor_no == target_floor else [],
+                "reward_parts": reward_parts,
+            }
+        )
+
+    target_floor_row: dict[str, Any] = {}
+    for row in floor_rows:
+        if row["floor"] == target_floor:
+            target_floor_row = row
+            break
+
+    target_max_guests = int(target_floor_row.get("max_guests_per_team") or default_max_guests_per_team)
+
+    available_guests = list(Guest.objects.filter(manor=manor).select_related("template").order_by("-level", "id"))
+
+    leaderboard_qs = (
+        ArenaTrialProgress.objects.filter(
+            cycle=cycle,
+            highest_cleared_floor__gt=0,
+            manor__bot_profile__isnull=True,
+        )
+        .select_related("manor__user")
+        .order_by("-highest_cleared_floor", "total_clear_rounds", "best_cleared_at", "manor_id")[:20]
+    )
+    leaderboard_rows = [
+        {
+            "rank": idx,
+            "manor_name": row.manor.name,
+            "username": row.manor.user.username,
+            "highest_cleared_floor": int(row.highest_cleared_floor),
+            "total_clear_rounds": int(row.total_clear_rounds),
+            "is_me": row.manor_id == manor.pk,
+        }
+        for idx, row in enumerate(leaderboard_qs, start=1)
+    ]
+
+    ranking_tiers = []
+    for tier in rules.get("ranking_rewards") or []:
+        min_rank = int(tier.get("min_rank") or 1)
+        max_rank = int(tier.get("max_rank") or min_rank)
+        label = f"第 {min_rank} 名" if min_rank == max_rank else f"第 {min_rank}-{max_rank} 名"
+        ranking_tiers.append(
+            {
+                "label": label,
+                "min_floor": int(tier.get("min_floor") or 1),
+                "rewards": _format_reward_summary(tier, item_names),
+            }
+        )
+
+    current_action_points = get_current_action_points(manor, now=current_now)
+    context = build_common_context(manor)
+    context.update(
+        {
+            "trial_cycle": cycle,
+            "trial_theme_cfg": trial_theme_cfg,
+            "trial_progress": progress,
+            "highest_cleared": highest_cleared,
+            "total_floors": total_floors,
+            "all_cleared": all_cleared,
+            "target_floor": target_floor,
+            "target_floor_cfg": target_floor_cfg,
+            "target_floor_row": target_floor_row,
+            "target_latest_attempt": target_floor_row.get("latest_attempt"),
+            "target_waves": target_waves_display,
+            "required_teams": required_teams,
+            "team_slots": list(range(1, required_teams + 1)),
+            "max_guests_per_team": target_max_guests,
+            "default_max_guests_per_team": default_max_guests_per_team,
+            "trial_action_point_cost": ARENA_TRIAL_ACTION_POINT_COST,
+            "current_action_points": current_action_points,
+            "floor_rows": floor_rows,
+            "available_guests": available_guests,
+            "leaderboard_rows": leaderboard_rows,
+            "ranking_tiers": ranking_tiers,
+            "trial_summary_metrics": build_summary_metrics(
+                ("本期主题", cycle.theme_name),
+                ("通关进度", f"{highest_cleared} / {total_floors} 层"),
+                ("挑战消耗", f"每次 {ARENA_TRIAL_ACTION_POINT_COST} 行动力 · 零兵损零伤势"),
+                ("结算周期", "双周结算角斗币与榜单"),
+            ),
+        }
+    )
+    return context

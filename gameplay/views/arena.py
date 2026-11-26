@@ -28,6 +28,7 @@ from gameplay.selectors.arena.details import (
 )
 from gameplay.selectors.arena.events import get_arena_events_context
 from gameplay.selectors.arena.registration import get_arena_exchange_context, get_arena_registration_context
+from gameplay.services.arena.ring_availability import arena_ring_enabled
 from gameplay.services.manor.core import get_manor, project_manor_activity_for_read
 from gameplay.utils.template_loader import get_item_template_names_by_keys
 from gameplay.views.read_helpers import get_prepared_manor_for_read
@@ -40,6 +41,7 @@ ARENA_TAB_REGISTRATION = "registration"
 ARENA_TAB_EVENTS = "events"
 ARENA_TAB_EXCHANGE = "exchange"
 ARENA_TAB_RING = "ring"
+ARENA_TAB_TRIAL = "trial"
 ARENA_EXCHANGE_REWARD_PAGE_SIZE = 11  # 固定春秋币兑换卡占一格，凑满每页 12 个展示位。
 
 
@@ -92,6 +94,10 @@ def _resolve_safe_next_url(request: HttpRequest, *, default_view_name: str) -> s
     return reverse(default_view_name)
 
 
+def _can_view_arena_ring(user: object) -> bool:
+    return arena_ring_enabled() or bool(getattr(user, "is_staff", False))
+
+
 class BaseArenaView(LoginRequiredMixin, TemplateView):
     active_tab = ARENA_TAB_REGISTRATION
     template_name = "gameplay/arena/registration.html"
@@ -101,32 +107,46 @@ class BaseArenaView(LoginRequiredMixin, TemplateView):
         raise NotImplementedError
 
     def _build_tabs(self):
-        return [
+        tabs = [
             {
                 "key": ARENA_TAB_REGISTRATION,
                 "label": "赛事报名",
                 "url": reverse("gameplay:arena"),
                 "active": self.active_tab == ARENA_TAB_REGISTRATION,
             },
-            {
-                "key": ARENA_TAB_RING,
-                "label": "演武台",
-                "url": reverse("gameplay:arena_rings"),
-                "active": self.active_tab == ARENA_TAB_RING,
-            },
-            {
-                "key": ARENA_TAB_EVENTS,
-                "label": "赛事查看",
-                "url": reverse("gameplay:arena_events"),
-                "active": self.active_tab == ARENA_TAB_EVENTS,
-            },
-            {
-                "key": ARENA_TAB_EXCHANGE,
-                "label": "奖励兑换",
-                "url": reverse("gameplay:arena_exchange_page"),
-                "active": self.active_tab == ARENA_TAB_EXCHANGE,
-            },
         ]
+        if _can_view_arena_ring(self.request.user):
+            tabs.append(
+                {
+                    "key": ARENA_TAB_RING,
+                    "label": "演武台",
+                    "url": reverse("gameplay:arena_rings"),
+                    "active": self.active_tab == ARENA_TAB_RING,
+                }
+            )
+        tabs.extend(
+            [
+                {
+                    "key": ARENA_TAB_TRIAL,
+                    "label": "演武秘境",
+                    "url": reverse("gameplay:arena_trial"),
+                    "active": self.active_tab == ARENA_TAB_TRIAL,
+                },
+                {
+                    "key": ARENA_TAB_EVENTS,
+                    "label": "赛事查看",
+                    "url": reverse("gameplay:arena_events"),
+                    "active": self.active_tab == ARENA_TAB_EVENTS,
+                },
+                {
+                    "key": ARENA_TAB_EXCHANGE,
+                    "label": "奖励兑换",
+                    "url": reverse("gameplay:arena_exchange_page"),
+                    "active": self.active_tab == ARENA_TAB_EXCHANGE,
+                },
+            ]
+        )
+        return tabs
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -157,10 +177,13 @@ class ArenaEventsView(BaseArenaView):
     show_arena_hero_card = False
 
     def _build_page_context(self, manor):
-        from gameplay.selectors.arena.rings import get_ring_event_rows
-
         context = get_arena_events_context(manor)
-        context.update(get_ring_event_rows(manor, self.request.GET))
+        if arena_ring_enabled():
+            from gameplay.selectors.arena.rings import get_ring_event_rows
+
+            context.update(get_ring_event_rows(manor, self.request.GET))
+        else:
+            context["ring_history_groups"] = []
         completed_rows = context["completed_event_card_rows"]
         completed_rows.sort(key=lambda row: row["meta_datetime"], reverse=True)
         event_page = Paginator(completed_rows, 30).get_page(self.request.GET.get("page", 1))
@@ -472,10 +495,11 @@ def refresh_arena_activity_api(request: HttpRequest) -> JsonResponse:
     manor = get_manor(request.user)
 
     def refresh_all_arena_activity():
-        from gameplay.services.arena.ring import refresh_due_rings
-
         result = arena_core.refresh_arena_activity(manor)
-        refresh_due_rings()
+        if arena_ring_enabled():
+            from gameplay.services.arena.ring import refresh_due_rings
+
+            refresh_due_rings()
         return result
 
     return run_refresh_api(

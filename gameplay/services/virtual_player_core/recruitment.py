@@ -12,6 +12,7 @@ import hashlib
 import json
 import logging
 import random
+from contextvars import ContextVar
 from copy import deepcopy
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
@@ -97,7 +98,7 @@ VIRTUAL_RECRUITMENT_RARITY_ADJUSTMENTS: tuple[tuple[str, int, int], ...] = (
 VIRTUAL_RECRUITMENT_SCHEDULE_POLICY_VERSION = 2
 VIRTUAL_RECRUITMENT_PRESTIGE_THRESHOLD = 10_000
 VIRTUAL_RECRUITMENT_SCAN_BATCH_SIZE = 200
-VIRTUAL_RECRUITMENT_SCAN_BUDGET_SECONDS = 15.0
+VIRTUAL_RECRUITMENT_SCAN_BUDGET_SECONDS = 8.0
 VIRTUAL_RECRUITMENT_POOL_PLAN: tuple[str, ...] = (
     "dianshi",
     "xiangshi",
@@ -159,6 +160,7 @@ class VirtualRecruitmentResult:
     operation_id: str | None = None
     recruitment_ids: tuple[int, ...] = ()
     deferred_slots: int = 0
+    hint_updated: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -185,6 +187,80 @@ _SnapshotDrawContext = tuple[
     dict[int, GuestTemplate],
     list[SimpleNamespace],
 ]
+
+_STANDARD_VIRTUAL_POOL_KEYS: tuple[str, ...] = ("dianshi", "xiangshi", "cunmu")
+
+
+@dataclass(slots=True)
+class _VirtualRecruitmentScanContext:
+    """Read-through batch cache scoped strictly to one recruitment scan call."""
+
+    quota_date: date
+    tomorrow_date: date
+    profile_rows: dict[int, tuple[int, Any]]
+    used_ordinals_by_profile_date: dict[tuple[int, date], set[int]]
+    pools_by_key: dict[str, RecruitmentPool | None] | None = None
+    rarity_distribution: tuple[int, tuple[tuple[str, int], ...]] | None = None
+    recruitable_templates_by_rarity: dict[str, list[GuestTemplate]] | None = None
+    hermit_templates: list[GuestTemplate] | None = None
+    snapshot_templates_by_id: dict[int, GuestTemplate] | None = None
+
+    def get_pool(self, pool_key: str) -> RecruitmentPool | None:
+        if self.pools_by_key is None:
+            loaded: dict[str, RecruitmentPool | None] = {key: None for key in _STANDARD_VIRTUAL_POOL_KEYS}
+            for pool in RecruitmentPool.objects.filter(key__in=_STANDARD_VIRTUAL_POOL_KEYS).prefetch_related(
+                "entries__template"
+            ):
+                loaded[str(pool.key)] = pool
+            self.pools_by_key = loaded
+        if pool_key not in self.pools_by_key:
+            self.pools_by_key[pool_key] = (
+                RecruitmentPool.objects.filter(key=pool_key).prefetch_related("entries__template").first()
+            )
+        return self.pools_by_key[pool_key]
+
+    def get_rarity_distribution(self) -> tuple[int, tuple[tuple[str, int], ...]]:
+        if self.rarity_distribution is None:
+            self.rarity_distribution = _virtual_recruitment_rarity_distribution()
+        return self.rarity_distribution
+
+    def get_template_pools(self) -> tuple[dict[str, list[GuestTemplate]], list[GuestTemplate]]:
+        if self.recruitable_templates_by_rarity is None or self.hermit_templates is None:
+            self.recruitable_templates_by_rarity = _get_recruitable_templates_by_rarity()
+            self.hermit_templates = _get_hermit_templates()
+        return self.recruitable_templates_by_rarity, self.hermit_templates
+
+    def get_snapshot_templates(self, all_ids: set[int]) -> dict[int, GuestTemplate] | None:
+        if self.snapshot_templates_by_id is None:
+            self.snapshot_templates_by_id = {
+                int(template.id): template
+                for template in GuestTemplate.objects.filter(recruitable=True).prefetch_related("initial_skills")
+            }
+        if not all_ids.issubset(self.snapshot_templates_by_id):
+            return None
+        return {template_id: self.snapshot_templates_by_id[template_id] for template_id in all_ids}
+
+    def get_used_ordinals(self, profile_id: int, quota_date: date) -> set[int] | None:
+        if profile_id not in self.profile_rows or quota_date not in {self.quota_date, self.tomorrow_date}:
+            return None
+        return set(self.used_ordinals_by_profile_date.get((profile_id, quota_date), ()))
+
+    def mark_ordinals_used(self, profile_id: int, quota_date: date, ordinals: Sequence[int]) -> None:
+        if profile_id not in self.profile_rows or quota_date not in {self.quota_date, self.tomorrow_date}:
+            return
+        bucket = self.used_ordinals_by_profile_date.setdefault((profile_id, quota_date), set())
+        bucket.update(int(ordinal) for ordinal in ordinals)
+
+    def update_profile_snapshot(self, profile_id: int, snapshot: dict[str, Any]) -> None:
+        existing = self.profile_rows.get(profile_id)
+        if existing is not None:
+            self.profile_rows[profile_id] = (existing[0], snapshot)
+
+
+_SCAN_CONTEXT: ContextVar[_VirtualRecruitmentScanContext | None] = ContextVar(
+    "virtual_recruitment_scan_context",
+    default=None,
+)
 
 
 class VirtualRecruitmentError(RecruitmentError):
@@ -533,8 +609,30 @@ def iter_virtual_recruitment_schedule(
 
     current_time = _normalize_now(now)
     quota_date = timezone.localdate(current_time)
+    normalized_profile_id = int(profile_id)
+    scan_ctx = _SCAN_CONTEXT.get()
+    if scan_ctx is not None and pacing is not None and normalized_profile_id in scan_ctx.profile_rows:
+        cached_prestige, cached_snapshot = scan_ctx.profile_rows[normalized_profile_id]
+        existing_snapshot = _valid_daily_schedule_snapshot(cached_snapshot, quota_date=quota_date)
+        snapshot = (
+            existing_snapshot
+            if existing_snapshot is not None
+            else _build_daily_schedule_snapshot(
+                quota_date=quota_date,
+                prestige=int(cached_prestige),
+                pacing=pacing,
+            )
+        )
+        return _schedule_rows_from_snapshot(
+            profile_id=normalized_profile_id,
+            now=current_time,
+            pacing=pacing,
+            snapshot=snapshot,
+        )
     profile = (
-        BotProfile.objects.select_related("manor").filter(pk=int(profile_id)).first() if int(profile_id) > 0 else None
+        BotProfile.objects.select_related("manor").filter(pk=normalized_profile_id).first()
+        if normalized_profile_id > 0
+        else None
     )
     resolved_pacing = pacing or resolve_archetype_pacing(
         load_virtual_player_config(),
@@ -547,7 +645,7 @@ def iter_virtual_recruitment_schedule(
         pacing=resolved_pacing,
     )
     return _schedule_rows_from_snapshot(
-        profile_id=int(profile_id),
+        profile_id=normalized_profile_id,
         now=current_time,
         pacing=resolved_pacing,
         snapshot=snapshot,
@@ -652,17 +750,28 @@ def _snapshot_field_label(field: str) -> str:
 
 
 def _build_pool_snapshot(*, pool: RecruitmentPool, manor: Manor, captured_at: datetime) -> dict[str, Any]:
-    total_weight, rarity_distribution = _virtual_recruitment_rarity_distribution()
-    templates_by_rarity = _get_recruitable_templates_by_rarity()
-    hermit_templates = _get_hermit_templates()
+    scan_ctx = _SCAN_CONTEXT.get()
+    if scan_ctx is not None:
+        total_weight, rarity_distribution = scan_ctx.get_rarity_distribution()
+        templates_by_rarity, hermit_templates = scan_ctx.get_template_pools()
+    else:
+        total_weight, rarity_distribution = _virtual_recruitment_rarity_distribution()
+        templates_by_rarity = _get_recruitable_templates_by_rarity()
+        hermit_templates = _get_hermit_templates()
     template_ids_by_rarity = {
         str(rarity): [int(template.id) for template in templates]
         for rarity, templates in sorted(templates_by_rarity.items())
     }
     template_ids_by_rarity[HERMIT_RARITY] = [int(template.id) for template in hermit_templates]
 
+    prefetched_entries = getattr(pool, "_prefetched_objects_cache", {}).get("entries")
+    pool_entries = (
+        sorted(prefetched_entries, key=lambda entry: int(entry.id))
+        if prefetched_entries is not None
+        else list(pool.entries.select_related("template").order_by("id"))
+    )
     entries: list[dict[str, Any]] = []
-    for entry in pool.entries.select_related("template").order_by("id"):
+    for entry in pool_entries:
         entries.append(
             {
                 "id": int(entry.id),
@@ -725,12 +834,15 @@ def _snapshot_templates(snapshot: Mapping[str, Any]) -> tuple[dict[str, list[Gue
             all_ids.add(template_id)
         ids_by_rarity[str(raw_rarity)] = ids
 
-    templates = {
-        int(template.id): template
-        for template in GuestTemplate.objects.filter(id__in=all_ids, recruitable=True).prefetch_related(
-            "initial_skills"
-        )
-    }
+    scan_ctx = _SCAN_CONTEXT.get()
+    templates = scan_ctx.get_snapshot_templates(all_ids) if scan_ctx is not None else None
+    if templates is None:
+        templates = {
+            int(template.id): template
+            for template in GuestTemplate.objects.filter(id__in=all_ids, recruitable=True).prefetch_related(
+                "initial_skills"
+            )
+        }
     missing_ids = all_ids - set(templates)
     if missing_ids:
         raise VirtualRecruitmentError("冻结的虚拟招募门客模板已不可招募")
@@ -882,27 +994,42 @@ def _candidate_sort_key(candidate: _DrawnGuest) -> tuple[int, int, int]:
     return rarity_rank, _guest_power(candidate.guest), -int(candidate.template_id)
 
 
+def _arena_history_guest_ids(guest_ids: Sequence[int]) -> set[int]:
+    normalized = tuple(dict.fromkeys(int(guest_id) for guest_id in guest_ids if int(guest_id) > 0))
+    if not normalized:
+        return set()
+    blocked: set[int] = set(ArenaEntryGuest.objects.filter(guest_id__in=normalized).values_list("guest_id", flat=True))
+    remaining = [guest_id for guest_id in normalized if guest_id not in blocked]
+    if remaining:
+        blocked.update(ArenaCoopEntryGuest.objects.filter(guest_id__in=remaining).values_list("guest_id", flat=True))
+        remaining = [guest_id for guest_id in remaining if guest_id not in blocked]
+    if remaining:
+        blocked.update(
+            ArenaReserveTrainingAssignment.objects.filter(guest_id__in=remaining).values_list("guest_id", flat=True)
+        )
+    return blocked
+
+
 def _has_arena_history(guest_id: int) -> bool:
-    return (
-        ArenaEntryGuest.objects.filter(guest_id=int(guest_id)).exists()
-        or ArenaCoopEntryGuest.objects.filter(guest_id=int(guest_id)).exists()
-        or ArenaReserveTrainingAssignment.objects.filter(guest_id=int(guest_id)).exists()
-    )
+    return bool(_arena_history_guest_ids((int(guest_id),)))
 
 
 def _replacement_guest(*, guests: list[Guest], candidate: _DrawnGuest) -> Guest | None:
     rarity_order = ("black", "gray", "green", "red", "blue", "purple", "orange")
     rarity_rank = {rarity: index for index, rarity in enumerate(rarity_order)}
-    candidates: list[tuple[int, int, Guest]] = []
+    candidate_rank = rarity_rank.get(str(candidate.rarity), -1)
+    eligible: list[tuple[int, int, Guest]] = []
     for guest in guests:
         if guest.status != GuestStatus.IDLE:
             continue
-        if _has_arena_history(int(guest.id)):
-            continue
         guest_rank = rarity_rank.get(str(guest.rarity), -1)
-        if rarity_rank.get(str(candidate.rarity), -1) <= guest_rank:
+        if candidate_rank <= guest_rank:
             continue
-        candidates.append((guest_rank, int(guest.id), guest))
+        eligible.append((guest_rank, int(guest.id), guest))
+    if not eligible:
+        return None
+    blocked_ids = _arena_history_guest_ids([guest_id for _rank, guest_id, _guest in eligible])
+    candidates = [row for row in eligible if row[1] not in blocked_ids]
     if not candidates:
         return None
     return min(candidates, key=lambda row: (row[0], row[1]))[-1]
@@ -1173,6 +1300,7 @@ def _start_virtual_recruitment_batch_locked(
         profile.recruitment_schedule_snapshot,
         quota_date=quota_date,
     )
+    scan_ctx = _SCAN_CONTEXT.get()
     if schedule_snapshot is None:
         schedule_snapshot = _snapshot_from_schedule_rows(schedules=schedules, pacing=resolved_pacing)
         if schedule_snapshot is None:
@@ -1183,6 +1311,8 @@ def _start_virtual_recruitment_batch_locked(
             )
         profile.recruitment_schedule_snapshot = schedule_snapshot
         profile.save(update_fields=["recruitment_schedule_snapshot", "updated_at"])
+        if scan_ctx is not None:
+            scan_ctx.update_profile_snapshot(int(profile.id), schedule_snapshot)
     frozen_schedules = _schedule_rows_from_snapshot(
         profile_id=int(profile.id),
         now=now,
@@ -1239,7 +1369,11 @@ def _start_virtual_recruitment_batch_locked(
     for schedule in pending_schedules:
         pool = pools_by_key.get(schedule.pool_key)
         if schedule.pool_key not in pools_by_key:
-            pool = RecruitmentPool.objects.filter(key=schedule.pool_key).prefetch_related("entries__template").first()
+            pool = (
+                scan_ctx.get_pool(schedule.pool_key)
+                if scan_ctx is not None
+                else RecruitmentPool.objects.filter(key=schedule.pool_key).prefetch_related("entries__template").first()
+            )
             pools_by_key[schedule.pool_key] = pool
         if pool is None:
             defer_slot(schedule, "pool_missing")
@@ -1419,6 +1553,16 @@ def _start_virtual_recruitment_batch_locked(
                 )
             completed_ids_by_operation[schedule.operation_id] = int(audit.id)
 
+        if scan_ctx is not None:
+            scan_ctx.mark_ordinals_used(
+                int(profile.id),
+                pending_schedules[0].quota_date,
+                [
+                    schedule.quota_ordinal
+                    for schedule in pending_schedules
+                    if schedule.operation_id in completed_ids_by_operation
+                ],
+            )
         next_schedule = _next_unconsumed_schedule(
             int(profile.id),
             now=now,
@@ -1443,6 +1587,7 @@ def _start_virtual_recruitment_batch_locked(
             ),
             operation_id=preferred_operation_id or batch_operation_id,
             recruitment_ids=ordered_completed_ids,
+            hint_updated=True,
         )
 
     if not accepted_any:
@@ -1459,6 +1604,16 @@ def _start_virtual_recruitment_batch_locked(
 
     if accepted_any:
         invalidate_recruitment_hall_cache(getattr(manor, "id", None))
+        if scan_ctx is not None:
+            scan_ctx.mark_ordinals_used(
+                int(profile.id),
+                pending_schedules[0].quota_date,
+                [
+                    schedule.quota_ordinal
+                    for schedule in pending_schedules
+                    if schedule.operation_id in completed_ids_by_operation
+                ],
+            )
 
     ordered_completed_ids = tuple(
         completed_ids_by_operation[schedule.operation_id]
@@ -1488,6 +1643,13 @@ def _start_virtual_recruitment_batch_locked(
             deferred_slots=len(deferred_reasons),
         )
 
+    next_schedule = _next_unconsumed_schedule(
+        int(profile.id),
+        now=now,
+        pacing=resolved_pacing,
+    )
+    profile.next_recruitment_at = None if next_schedule is None else next_schedule.due_at
+    profile.save(update_fields=["next_recruitment_at", "updated_at"])
     return VirtualRecruitmentResult(
         VirtualRecruitmentStatus.STARTED,
         "batch_completed",
@@ -1499,6 +1661,7 @@ def _start_virtual_recruitment_batch_locked(
         operation_id=preferred_operation_id or batch_operation_id,
         recruitment_ids=ordered_completed_ids,
         deferred_slots=len(deferred_reasons),
+        hint_updated=True,
     )
 
 
@@ -1567,6 +1730,22 @@ def _next_due_schedule(
     )
 
 
+def _used_virtual_recruitment_ordinals(profile_id: int, *, quota_date: date) -> set[int]:
+    scan_ctx = _SCAN_CONTEXT.get()
+    cached_used = scan_ctx.get_used_ordinals(int(profile_id), quota_date) if scan_ctx is not None else None
+    if cached_used is not None:
+        return cached_used
+    return {
+        int(ordinal)
+        for ordinal in GuestRecruitment.objects.filter(
+            bot_profile_id=int(profile_id),
+            source=GuestRecruitment.Source.VIRTUAL,
+            quota_date=quota_date,
+        ).values_list("quota_ordinal", flat=True)
+        if ordinal is not None
+    }
+
+
 def _next_daily_batch_schedule(
     profile_id: int,
     *,
@@ -1604,13 +1783,7 @@ def _next_daily_batch_schedule(
         )
     if not schedules or schedules[0].due_at > now:
         return ()
-    used_ordinals = set(
-        GuestRecruitment.objects.filter(
-            bot_profile_id=int(profile_id),
-            source=GuestRecruitment.Source.VIRTUAL,
-            quota_date=schedules[0].quota_date,
-        ).values_list("quota_ordinal", flat=True)
-    )
+    used_ordinals = _used_virtual_recruitment_ordinals(int(profile_id), quota_date=schedules[0].quota_date)
     return tuple(schedule for schedule in schedules if schedule.quota_ordinal not in used_ordinals)
 
 
@@ -1632,13 +1805,7 @@ def _next_unconsumed_schedule(
         schedules = iter_virtual_recruitment_schedule(profile_id, now=schedule_now, pacing=pacing)
         if not schedules:
             continue
-        used_ordinals = set(
-            GuestRecruitment.objects.filter(
-                bot_profile_id=int(profile_id),
-                source=GuestRecruitment.Source.VIRTUAL,
-                quota_date=schedules[0].quota_date,
-            ).values_list("quota_ordinal", flat=True)
-        )
+        used_ordinals = _used_virtual_recruitment_ordinals(int(profile_id), quota_date=schedules[0].quota_date)
         for schedule in schedules:
             if schedule.quota_ordinal not in used_ordinals:
                 return schedule
@@ -1718,31 +1885,68 @@ def schedule_due_virtual_recruitments(
         # intentionally initialized after known due rows so a large batch of
         # newly-created profiles cannot starve profiles whose slot is already
         # overdue.
-        .order_by(F("next_recruitment_at").asc(nulls_last=True), "id").values("id", "archetype")[:normalized_limit]
+        .order_by(F("next_recruitment_at").asc(nulls_last=True), "id").values(
+            "id",
+            "archetype",
+            "manor__prestige",
+            "recruitment_schedule_snapshot",
+        )[:normalized_limit]
+    )
+    if not profiles:
+        return 0
+
+    quota_date = timezone.localdate(current_time)
+    tomorrow_date = timezone.localdate(current_time + timedelta(days=1))
+    profile_rows = {
+        int(row["id"]): (int(row["manor__prestige"] or 0), row["recruitment_schedule_snapshot"]) for row in profiles
+    }
+    used_ordinals_by_profile_date: dict[tuple[int, date], set[int]] = {}
+    for row_profile_id, row_quota_date, row_ordinal in GuestRecruitment.objects.filter(
+        bot_profile_id__in=tuple(profile_rows),
+        source=GuestRecruitment.Source.VIRTUAL,
+        quota_date__in=(quota_date, tomorrow_date),
+    ).values_list("bot_profile_id", "quota_date", "quota_ordinal"):
+        if row_profile_id is None or row_quota_date is None or row_ordinal is None:
+            continue
+        used_ordinals_by_profile_date.setdefault((int(row_profile_id), row_quota_date), set()).add(int(row_ordinal))
+
+    scan_ctx = _VirtualRecruitmentScanContext(
+        quota_date=quota_date,
+        tomorrow_date=tomorrow_date,
+        profile_rows=profile_rows,
+        used_ordinals_by_profile_date=used_ordinals_by_profile_date,
     )
     started = 0
     config = load_virtual_player_config()
-    for profile in profiles:
-        if monotonic() - scan_started_at >= VIRTUAL_RECRUITMENT_SCAN_BUDGET_SECONDS:
-            break
-        pacing = resolve_archetype_pacing(config, str(profile["archetype"]))
-        result = start_next_due_virtual_recruitment(int(profile["id"]), now=current_time, pacing=pacing)
-        if result.status is VirtualRecruitmentStatus.SAFETY_BLOCKED:
-            break
-        if result.status is VirtualRecruitmentStatus.STARTED:
-            started += 1
-        _refresh_recruitment_due_hint(
-            int(profile["id"]),
-            now=current_time,
-            pacing=pacing,
-            retry=result.status
-            in {
-                VirtualRecruitmentStatus.DEFERRED,
-                VirtualRecruitmentStatus.NOT_ELIGIBLE,
-                VirtualRecruitmentStatus.MISSING_POOL,
-            }
-            or result.reason == "batch_partial_deferred",
-        )
+    token = _SCAN_CONTEXT.set(scan_ctx)
+    try:
+        for profile in profiles:
+            if monotonic() - scan_started_at >= VIRTUAL_RECRUITMENT_SCAN_BUDGET_SECONDS:
+                break
+            pacing = resolve_archetype_pacing(config, str(profile["archetype"]))
+            result = start_next_due_virtual_recruitment(int(profile["id"]), now=current_time, pacing=pacing)
+            if result.status is VirtualRecruitmentStatus.SAFETY_BLOCKED:
+                break
+            if result.status is VirtualRecruitmentStatus.STARTED:
+                started += 1
+            should_retry = (
+                result.status
+                in {
+                    VirtualRecruitmentStatus.DEFERRED,
+                    VirtualRecruitmentStatus.NOT_ELIGIBLE,
+                    VirtualRecruitmentStatus.MISSING_POOL,
+                }
+                or result.reason == "batch_partial_deferred"
+            )
+            if should_retry or not result.hint_updated:
+                _refresh_recruitment_due_hint(
+                    int(profile["id"]),
+                    now=current_time,
+                    pacing=pacing,
+                    retry=should_retry,
+                )
+    finally:
+        _SCAN_CONTEXT.reset(token)
     return started
 
 

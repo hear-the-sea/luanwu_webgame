@@ -88,9 +88,18 @@ def _normalize_override_keys(guest: Guest, override_keys: Any) -> list[str]:
     return [str(key) for key in raw_keys if key]
 
 
-def _serialize_override_skills(guest: Guest, override_keys: list[str]) -> list[dict] | None:
+def _serialize_override_skills(
+    guest: Guest,
+    override_keys: list[str],
+    *,
+    preloaded_override_skills: list[tuple[str, dict]] | None = None,
+) -> list[dict] | None:
     if not override_keys:
         return None
+
+    if preloaded_override_skills is not None:
+        key_set = set(override_keys)
+        return [dict(payload) for skill_key, payload in preloaded_override_skills if skill_key in key_set]
 
     try:
         return [_serialize_skill(skill) for skill in Skill.objects.filter(key__in=override_keys)]
@@ -103,6 +112,64 @@ def _serialize_override_skills(guest: Guest, override_keys: list[str]) -> list[d
             },
             exc_info=True,
         )
+        return None
+
+
+def _preload_override_skills(
+    guests: list[Guest],
+    override_skill_keys: Optional[List[str]],
+) -> list[tuple[str, dict]] | None:
+    all_keys: list[str] = []
+    seen: set[str] = set()
+    for guest in guests:
+        guest_override = getattr(guest, "_override_skills", None)
+        effective = guest_override if guest_override is not None else override_skill_keys
+        for key in _normalize_override_keys(guest, effective):
+            if key not in seen:
+                seen.add(key)
+                all_keys.append(key)
+    if not all_keys:
+        return None
+    try:
+        return [(skill.key, _serialize_skill(skill)) for skill in Skill.objects.filter(key__in=all_keys)]
+    except DatabaseError:
+        logger.warning(
+            "Failed to batch load override skills; falling back to per-guest lookup",
+            extra={"override_skills_count": len(all_keys)},
+            exc_info=True,
+        )
+        return None
+
+
+def _preload_legacy_snapshot_gear_items(guests: list[Guest]) -> dict[int, list[Any]] | None:
+    legacy_guest_ids: list[int] = []
+    seen: set[int] = set()
+    for guest in guests:
+        if isinstance(getattr(guest, "_set_combat_effects", None), list):
+            continue
+        if isinstance(getattr(guest, "_override_gear_items", None), (list, tuple)):
+            continue
+        guest_pk = getattr(guest, "pk", None)
+        if (
+            getattr(guest, "is_battle_snapshot_proxy", False) is True
+            and isinstance(guest_pk, int)
+            and not isinstance(guest_pk, bool)
+            and guest_pk > 0
+            and guest_pk not in seen
+        ):
+            seen.add(guest_pk)
+            legacy_guest_ids.append(guest_pk)
+    if not legacy_guest_ids:
+        return None
+    from guests.models import GearItem
+
+    try:
+        grouped: dict[int, list[Any]] = {gid: [] for gid in legacy_guest_ids}
+        for item in GearItem.objects.filter(guest_id__in=legacy_guest_ids).select_related("template"):
+            if item.guest_id is not None:
+                grouped.setdefault(int(item.guest_id), []).append(item)
+        return grouped
+    except DatabaseError:
         return None
 
 
@@ -154,19 +221,38 @@ def _resolve_guest_gear_items(guest: Guest) -> list[Any]:
     return []
 
 
-def resolve_guest_set_combat_effects(guest: Any) -> list[dict[str, Any]]:
+def resolve_guest_set_combat_effects(
+    guest: Any,
+    *,
+    preloaded_gear_items_by_guest: dict[int, list[Any]] | None = None,
+) -> list[dict[str, Any]]:
     import copy
 
     precomputed = getattr(guest, "_set_combat_effects", None)
     if isinstance(precomputed, list):
         return copy.deepcopy(precomputed)
-    gear_items = _resolve_guest_gear_items(guest)
+    guest_pk = getattr(guest, "pk", None)
+    if (
+        preloaded_gear_items_by_guest is not None
+        and getattr(guest, "is_battle_snapshot_proxy", False) is True
+        and isinstance(guest_pk, int)
+        and guest_pk in preloaded_gear_items_by_guest
+    ):
+        gear_items = preloaded_gear_items_by_guest[guest_pk]
+    else:
+        gear_items = _resolve_guest_gear_items(guest)
     if not gear_items:
         return []
     return compute_set_combat_effects(gear_items)
 
 
-def serialize_skills(guest: Guest, override_skill_keys: Optional[List[str]] = None) -> List[dict]:
+def serialize_skills(
+    guest: Guest,
+    override_skill_keys: Optional[List[str]] = None,
+    *,
+    preloaded_override_skills: list[tuple[str, dict]] | None = None,
+    preloaded_gear_items_by_guest: dict[int, list[Any]] | None = None,
+) -> List[dict]:
     """
     Serialize guest skills to battle system format.
 
@@ -180,7 +266,11 @@ def serialize_skills(guest: Guest, override_skill_keys: Optional[List[str]] = No
     guest_override_skills = getattr(guest, "_override_skills", None)
     effective_override = guest_override_skills if guest_override_skills is not None else override_skill_keys
     normalized_override_keys = _normalize_override_keys(guest, effective_override)
-    override_data = _serialize_override_skills(guest, normalized_override_keys)
+    override_data = _serialize_override_skills(
+        guest,
+        normalized_override_keys,
+        preloaded_override_skills=preloaded_override_skills,
+    )
     if override_data is not None:
         base_skills = override_data
     elif getattr(guest, "pk", None) is not None and isinstance(guest, Guest):
@@ -188,7 +278,10 @@ def serialize_skills(guest: Guest, override_skill_keys: Optional[List[str]] = No
     else:
         base_skills = _serialize_guest_template_skills(guest)
 
-    set_passives = resolve_guest_set_combat_effects(guest)
+    set_passives = resolve_guest_set_combat_effects(
+        guest,
+        preloaded_gear_items_by_guest=preloaded_gear_items_by_guest,
+    )
     if set_passives:
         return [*base_skills, *set_passives]
     return base_skills
@@ -249,7 +342,11 @@ def build_guest_combatants(
 
     MAX_STAT_VALUE = 999999
 
-    for guest in guests[:use_limit]:
+    selected_guests = guests[:use_limit]
+    preloaded_override_skills = _preload_override_skills(selected_guests, override_skill_keys)
+    preloaded_gear_items = _preload_legacy_snapshot_gear_items(selected_guests)
+
+    for guest in selected_guests:
         stats = resolve_guest_combat_stats(guest)
         attributes, battle_attack, battle_defense = apply_custom_guest_low_loyalty_penalty(guest, stats)
 
@@ -292,7 +389,12 @@ def build_guest_combatants(
                 owner_entry_id=getattr(guest, "_owner_entry_id", None),
                 combatant_slot=getattr(guest, "_combatant_slot", None),
                 is_boss=bool(getattr(guest, "_is_boss", False)),
-                skills=serialize_skills(guest, override_skill_keys=override_skill_keys),
+                skills=serialize_skills(
+                    guest,
+                    override_skill_keys=override_skill_keys,
+                    preloaded_override_skills=preloaded_override_skills,
+                    preloaded_gear_items_by_guest=preloaded_gear_items,
+                ),
                 force_attr=attributes["force"],
                 intellect_attr=attributes["intellect"],
                 defense_attr=attributes["defense_stat"],

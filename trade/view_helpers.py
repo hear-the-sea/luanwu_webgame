@@ -58,7 +58,11 @@ def trade_redirect(tab: str | None = None, view: str | None = None, troop_catego
         for key in page_keys:
             if key in request.POST:
                 params[key] = safe_int(request.POST.get(key), default=1, min_val=1)
-        filter_keys = ("category",) if tab == "shop" else ("category", "rarity", "order_by", "status")
+        filter_keys = (
+            ("category", "subcategory", "q")
+            if tab == "shop"
+            else ("category", "subcategory", "q", "rarity", "order_by", "status")
+        )
         for key in filter_keys:
             value = (request.POST.get(key) or "").strip()
             if value:

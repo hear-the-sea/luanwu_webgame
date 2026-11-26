@@ -317,7 +317,7 @@ def test_all_current_and_legacy_task_chests_display_task_chest_category():
         assert InventoryItem(template=template).category_display == "任务宝箱"
     for key in ["work_chest_small", "work_chest_medium", "work_chest_large"]:
         template = ItemTemplate(key=key, effect_type=ITEMS[key]["effect_type"])
-        assert InventoryItem(template=template).category_display == "道具"
+        assert InventoryItem(template=template).category_display == "帮会打工箱"
 
 
 def test_chest_preview_sorts_across_groups_by_actual_probability_without_showing_it():

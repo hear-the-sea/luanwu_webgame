@@ -262,6 +262,10 @@
                 {% csrf_token %}
                 <button type="submit" class="btn-secondary btn-small">全部已读</button>
             </form>
+            <form method="post" action="{% url 'gameplay:claim_all_attachments' %}">
+                {% csrf_token %}
+                <button type="submit" class="btn-primary btn-small">全部领取</button>
+            </form>
             <form method="post" action="{% url 'gameplay:delete_all_messages' %}" id="delete-all-form">
                 {% csrf_token %}
                 <button type="submit" class="btn-danger btn-small">清空全部</button>

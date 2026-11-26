@@ -216,13 +216,66 @@ def recruit_guild_cavalry(guild: Guild, operator: Any, quantity: int) -> dict[st
     }
 
 
-def exchange_guild_cavalry(member: GuildMember, quantity: int = 1) -> None:
-    """贡献兑换直接发放护院；与普通仓库共用每日次数和兑换日志。"""
+def execute_cavalry_exchange_locked(
+    manor_locked: Manor,
+    guild_locked: Guild,
+    member_locked: GuildMember,
+    quantity: int,
+    *,
+    reviewed_by: Any = None,
+) -> int:
+    """在已持 Manor -> Guild -> GuildMember 锁的事务内发放嗜血铁骑。"""
     from .warehouse import _validate_weekly_personal_limit
 
     _validate_quantity(quantity, operation_label="兑换")
     unit_cost = get_cavalry_recruitment_config()["contribution_per_unit"]
     total_cost = quantity * unit_cost
+    _validate_guild(guild_locked)
+    _finalize_cavalry_training_locked(guild_locked, timezone.now())
+    member_locked.reset_daily_limits()
+    if member_locked.daily_exchange_count >= guild_constants.DAILY_EXCHANGE_LIMIT:
+        raise GuildWarehouseError(f"今日兑换次数已达上限（{guild_constants.DAILY_EXCHANGE_LIMIT}次）")
+    _validate_weekly_personal_limit(member_locked, CAVALRY_ITEM_KEY, quantity)
+
+    stock = GuildWarehouse.objects.select_for_update().filter(guild=guild_locked, item_key=CAVALRY_ITEM_KEY).first()
+    if stock is None or stock.quantity < quantity:
+        raise GuildWarehouseError(f"嗜血铁骑库存不足，剩余{stock.quantity if stock else 0}名")
+    if member_locked.current_contribution < total_cost:
+        raise GuildWarehouseError(f"贡献度不足，需要{total_cost}贡献")
+    if not TroopTemplate.objects.filter(key=CAVALRY_ITEM_KEY).exists():
+        raise GuildWarehouseError("嗜血铁骑暂时无法兑换，请稍后再试")
+    try:
+        ensure_manor_troop_capacity_locked(manor_locked, quantity)
+    except TroopCapacityFullError as exc:
+        raise GuildWarehouseError(str(exc)) from exc
+
+    GuildMember.objects.filter(pk=member_locked.pk).update(
+        current_contribution=F("current_contribution") - total_cost,
+        daily_exchange_count=F("daily_exchange_count") + 1,
+    )
+    updated = GuildWarehouse.objects.filter(pk=stock.pk, quantity__gte=quantity).update(
+        quantity=F("quantity") - quantity,
+        contribution_cost=unit_cost,
+        total_exchanged=F("total_exchanged") + quantity,
+    )
+    if not updated:
+        raise GuildWarehouseError("嗜血铁骑库存不足，兑换失败")
+    _add_troops_batch(manor_locked, {CAVALRY_ITEM_KEY: quantity}, enforce_capacity=False)
+    GuildWarehouse.objects.filter(pk=stock.pk, quantity=0).delete()
+    GuildExchangeLog.objects.create(
+        guild=guild_locked,
+        member=member_locked,
+        item_key=CAVALRY_ITEM_KEY,
+        quantity=quantity,
+        contribution_cost=total_cost,
+        reviewed_by=reviewed_by,
+    )
+    return total_cost
+
+
+def exchange_guild_cavalry(member: GuildMember, quantity: int = 1, *, reviewed_by: Any = None) -> None:
+    """贡献兑换直接发放护院；与普通仓库共用每日次数和兑换日志。"""
+    _validate_quantity(quantity, operation_label="兑换")
     with transaction.atomic():
         # Manor 是护院容量的共享锁；后续锁顺序与帮会捐献一致。
         manor_locked = Manor.objects.select_for_update().get(user_id=member.user_id)
@@ -231,42 +284,10 @@ def exchange_guild_cavalry(member: GuildMember, quantity: int = 1) -> None:
             member_locked = lock_active_member_for_guild(member)
         except GuildMembershipError as exc:
             raise GuildWarehouseError(str(exc)) from exc
-        _validate_guild(guild_locked)
-        _finalize_cavalry_training_locked(guild_locked, timezone.now())
-        member_locked.reset_daily_limits()
-        if member_locked.daily_exchange_count >= guild_constants.DAILY_EXCHANGE_LIMIT:
-            raise GuildWarehouseError(f"今日兑换次数已达上限（{guild_constants.DAILY_EXCHANGE_LIMIT}次）")
-        _validate_weekly_personal_limit(member_locked, CAVALRY_ITEM_KEY, quantity)
-
-        stock = GuildWarehouse.objects.select_for_update().filter(guild=guild_locked, item_key=CAVALRY_ITEM_KEY).first()
-        if stock is None or stock.quantity < quantity:
-            raise GuildWarehouseError(f"嗜血铁骑库存不足，剩余{stock.quantity if stock else 0}名")
-        if member_locked.current_contribution < total_cost:
-            raise GuildWarehouseError(f"贡献度不足，需要{total_cost}贡献")
-        if not TroopTemplate.objects.filter(key=CAVALRY_ITEM_KEY).exists():
-            raise GuildWarehouseError("嗜血铁骑暂时无法兑换，请稍后再试")
-        try:
-            ensure_manor_troop_capacity_locked(manor_locked, quantity)
-        except TroopCapacityFullError as exc:
-            raise GuildWarehouseError(str(exc)) from exc
-
-        GuildMember.objects.filter(pk=member_locked.pk).update(
-            current_contribution=F("current_contribution") - total_cost,
-            daily_exchange_count=F("daily_exchange_count") + 1,
-        )
-        updated = GuildWarehouse.objects.filter(pk=stock.pk, quantity__gte=quantity).update(
-            quantity=F("quantity") - quantity,
-            contribution_cost=unit_cost,
-            total_exchanged=F("total_exchanged") + quantity,
-        )
-        if not updated:
-            raise GuildWarehouseError("嗜血铁骑库存不足，兑换失败")
-        _add_troops_batch(manor_locked, {CAVALRY_ITEM_KEY: quantity}, enforce_capacity=False)
-        GuildWarehouse.objects.filter(pk=stock.pk, quantity=0).delete()
-        GuildExchangeLog.objects.create(
-            guild=guild_locked,
-            member=member_locked,
-            item_key=CAVALRY_ITEM_KEY,
-            quantity=quantity,
-            contribution_cost=total_cost,
+        execute_cavalry_exchange_locked(
+            manor_locked,
+            guild_locked,
+            member_locked,
+            quantity,
+            reviewed_by=reviewed_by,
         )

@@ -14,7 +14,7 @@ from django.utils.decorators import method_decorator
 from django.views.decorators.http import require_POST
 from django.views.generic import TemplateView
 
-from core.utils.rate_limit import rate_limit_json
+from core.utils.rate_limit import rate_limit_json, rate_limit_page_get
 from gameplay.models import ScoutRecord
 from gameplay.services import missions as mission_service
 from gameplay.services import raid as raid_service
@@ -39,6 +39,7 @@ def _refresh_mission_runtime(manor: Any) -> int:
     return mission_service.refresh_mission_runs(manor)
 
 
+@method_decorator(rate_limit_page_get("page_tasks_get"), name="get")
 class TaskBoardView(LoginRequiredMixin, TemplateView):
     """任务面板页面"""
 

@@ -1507,6 +1507,16 @@ def reload_runtime_configs() -> dict[str, int]:
     clear_ring_rules_cache()
     load_ring_rules()
 
+    from .arena.trial_rules import clear_arena_trial_rules_cache, load_arena_trial_rules
+
+    clear_arena_trial_rules_cache()
+    arena_trial_rules = load_arena_trial_rules()
+
+    from guilds.services.weekly_boss_rules import clear_guild_weekly_boss_rules_cache, load_guild_weekly_boss_rules
+
+    clear_guild_weekly_boss_rules_cache()
+    guild_weekly_boss_rules = load_guild_weekly_boss_rules()
+
     clear_trade_market_rules_cache()
     trade_market_rules = load_trade_market_rules()
 
@@ -1536,6 +1546,8 @@ def reload_runtime_configs() -> dict[str, int]:
         "arena_rewards": len(arena_rewards),
         "arena_rank_rules": len((arena_rules.get("rewards") or {}).get("rank_bonus_coins", {})),
         "arena_coop_rank_rules": len((arena_coop_rules.get("rewards") or {}).get("rank_rewards", {})),
+        "arena_trial_floors": len(arena_trial_rules.get("floors") or []),
+        "guild_weekly_bosses": len(guild_weekly_boss_rules.get("bosses") or []),
         "trade_listing_durations": len((trade_market_rules.get("listing_fees") or {})),
         "guild_tech_rules": len((guild_rules.get("technology") or {}).get("upgrade_costs", {})),
         "virtual_players": len((virtual_players.get("prestige_bands") or {})),
@@ -1560,6 +1572,8 @@ def format_runtime_config_summary(summary: dict[str, Any]) -> str:
         "arena_rewards",
         "arena_rank_rules",
         "arena_coop_rank_rules",
+        "arena_trial_floors",
+        "guild_weekly_bosses",
         "trade_listing_durations",
         "guild_tech_rules",
         "virtual_players",

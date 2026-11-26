@@ -55,6 +55,8 @@ def test_testing_settings_force_in_memory_backends(monkeypatch: pytest.MonkeyPat
     assert module.HEALTH_CHECK_CELERY_WORKERS is False
     assert module.HEALTH_CHECK_CELERY_BEAT is False
     assert module.HEALTH_CHECK_CELERY_ROUNDTRIP is False
+    assert module.HEALTH_CHECK_CELERY_INSPECT_PING is False
+    assert module.HEAVY_PAGE_GET_RATE_LIMIT_ENABLED is False
     assert module.SINGLE_SESSION_FAIL_OPEN is False
 
 

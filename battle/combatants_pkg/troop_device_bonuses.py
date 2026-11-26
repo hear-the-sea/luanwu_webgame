@@ -51,16 +51,31 @@ def _add_bonus_numbers(current: int | float, increment: int | float) -> int | fl
 
 
 def _collect_equipped_template_keys_by_guest(guests: Iterable[Any]) -> dict[int, list[str]]:
-    guest_ids = [guest.pk for guest in guests if is_live_guest_model(guest) and getattr(guest, "pk", None)]
-    if not guest_ids:
+    live_guests = [guest for guest in guests if is_live_guest_model(guest) and getattr(guest, "pk", None)]
+    if not live_guests:
         return {}
 
-    keys_by_guest: dict[int, list[str]] = {int(guest_id): [] for guest_id in guest_ids}
-    for guest_id, template_key in (
-        GearItem.objects.filter(guest_id__in=guest_ids).order_by("id").values_list("guest_id", "template__key")
-    ):
-        if template_key:
-            keys_by_guest.setdefault(int(guest_id), []).append(template_key)
+    keys_by_guest: dict[int, list[str]] = {}
+    unprefetched_ids: list[int] = []
+    for guest in live_guests:
+        guest_id = int(guest.pk)
+        prefetched = getattr(guest, "_prefetched_objects_cache", None) or {}
+        if "gear_items" in prefetched:
+            items = sorted(guest.gear_items.all(), key=lambda item: item.id or 0)
+            if all(getattr(item, "_state", None) is None or "template" in item._state.fields_cache for item in items):
+                keys_by_guest[guest_id] = [item.template.key for item in items if getattr(item.template, "key", None)]
+                continue
+        keys_by_guest[guest_id] = []
+        unprefetched_ids.append(guest_id)
+
+    if unprefetched_ids:
+        for guest_id, template_key in (
+            GearItem.objects.filter(guest_id__in=unprefetched_ids)
+            .order_by("id")
+            .values_list("guest_id", "template__key")
+        ):
+            if template_key:
+                keys_by_guest.setdefault(int(guest_id), []).append(template_key)
     return keys_by_guest
 
 

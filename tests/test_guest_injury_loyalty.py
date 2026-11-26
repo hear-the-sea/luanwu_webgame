@@ -191,23 +191,32 @@ def test_mission_battle_defeat_starts_injury_loyalty_clock(django_user_model):
 
 @pytest.mark.django_db
 def test_raid_battle_defeat_starts_injury_loyalty_clock(django_user_model):
-    guest = _create_guest(django_user_model, username="injury_loyalty_raid")
+    attacker_guest = _create_guest(django_user_model, username="injury_loyalty_raid_attacker")
+    defender_guest = _create_guest(django_user_model, username="injury_loyalty_raid_defender")
+    attacker_guest.status = GuestStatus.DEPLOYED
+    attacker_guest.save(update_fields=["status"])
     now = timezone.now()
     report = SimpleNamespace(
-        attacker_team=[{"guest_id": guest.id, "remaining_hp": 0}],
-        defender_team=[],
+        attacker_team=[{"guest_id": attacker_guest.id, "remaining_hp": 0}],
+        defender_team=[{"guest_id": defender_guest.id, "remaining_hp": 0}],
         losses={},
     )
 
     apply_guest_damage_from_report(
         report,
-        attacker_guest_ids={guest.id},
-        defender_guest_ids=set(),
+        attacker_guest_ids={attacker_guest.id},
+        defender_guest_ids={defender_guest.id},
         guest_model=Guest,
         guest_status=GuestStatus,
         now=now,
     )
 
-    guest.refresh_from_db()
-    assert guest.status == GuestStatus.INJURED
-    assert guest.injury_loyalty_processed_at == now
+    attacker_guest.refresh_from_db()
+    defender_guest.refresh_from_db()
+    # 防守门客留在庄园内，战败后立即进入重伤并启动忠诚度衰减计时；
+    assert defender_guest.status == GuestStatus.INJURED
+    assert defender_guest.injury_loyalty_processed_at == now
+    # 进攻门客返程途中保持出征状态，归队后再转为重伤。
+    assert attacker_guest.current_hp == 1
+    assert attacker_guest.status == GuestStatus.DEPLOYED
+    assert attacker_guest.injury_loyalty_processed_at is None

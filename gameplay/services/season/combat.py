@@ -148,11 +148,11 @@ def pve_lineup(
                 key: min(3000, amount * count // encounter["guests_per_player"])
                 for key, amount in encounter["troops_per_player"].items()
             }
-        from battle.combatants_pkg.cache import get_all_guest_templates
+        from battle.combatants_pkg.cache import get_guest_templates_by_keys
         from guests.models import Skill
 
-        available = get_all_guest_templates()
         pool = encounter["pools"][rarity]
+        available = get_guest_templates_by_keys(pool)
         if any(key not in available or available[key].rarity != rarity for key in pool):
             raise GameError("赛季中立守军门客模板未加载或品质不匹配，请联系管理员")
         all_skills = {skill for group in (skill_sets if skill_sets is not None else [skills]) for skill in group}

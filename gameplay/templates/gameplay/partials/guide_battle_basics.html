@@ -1,9 +1,56 @@
-<div id="combat">
+<div id="combat" class="guide-callout">
     <p>战斗有个先来后到：先是<strong>远程回合</strong>，学了“凤舞九天”的弓系护院可以率先出手；接着是<strong>先锋回合</strong>，把双方门客放在一起按敏捷排名，前 <strong>20%</strong> 先上（向下取整，至少 1 人），有先攻能力的护院也能参加；之后进入<strong>普通回合</strong>。</p>
     <p>普通回合里，护院先动，门客随后，各组再按敏捷排顺序。别看自己的门客跑得快，就以为一定能抢在所有护院前面哦。</p>
 </div>
-<p><strong>兵种有相克，练兵也得动点脑筋。</strong>攻击被克制的兵种时，攻击获得 50% 加成。记住下面这一圈，箭头表示“克制”：</p>
-<p class="guide-counter-cycle">拳 → 弓 → 枪 → 刀 → 剑 → 拳</p>
-<p>想以少胜多，最好先派探子看看对手，再决定练什么兵。人数、门客、技能都得一起算，别只看到“克制”两个字，就兴冲冲地冲过去。</p>
-<p><strong>钱庄还能藏兵。</strong>寄存的护院不会被侦察到，也不会自动参加守城，可以留作后备；要用来守家，记得在开战前取回来。出征时则可以直接选用钱庄护院。存进去以后照样要吃粮，可不是包吃包住的免费客栈呀。</p>
+<div class="guide-prose">
+    <p><strong>兵种有相克，练兵也得动点脑筋。</strong>攻击被克制的兵种时，攻击获得 50% 加成。记住下面这一圈，箭头表示“克制”：</p>
+    <p class="guide-counter-cycle">拳 → 弓 → 枪 → 刀 → 剑 → 拳</p>
+    <p>想以少胜多，最好先派探子看看对手，再决定练什么兵。人数、门客、技能都得一起算，别只看到“克制”两个字，就兴冲冲地冲过去。</p>
+    <p class="guide-note"><strong>钱庄还能藏兵。</strong>寄存的护院不会被侦察到，也不会自动参加守城，可以留作后备；要用来守家，记得在开战前取回来。出征时则可以直接选用钱庄护院。存进去以后照样要吃粮，可不是包吃包住的免费客栈呀。</p>
+</div>
+<aside class="guide-tips" aria-label="出征与防守避坑小贴士">
+    <h3>战斗避坑与进阶机制</h3>
+    <h4>出征队列、行军与撤退</h4>
+    <ul>
+        <li class="guide-tip-card guide-tip-card--warn">
+            <div class="guide-tip-head"><span class="guide-tip-tag">注意</span><strong>个人任务、踢馆、侦察共享 5 支部队上限</strong></div>
+            <p class="guide-tip-desc">这三种个人行动（含个人帮会任务）<strong>合计最多同时在外 5 支</strong>，返程和撤退途中也占用名额；<strong>防守任务不占用同时出征上限</strong>，但同一名门客不可同时参加两场出征。准备抢攻或打高难任务前，记得预留空位。</p>
+        </li>
+        <li class="guide-tip-card guide-tip-card--danger">
+            <div class="guide-tip-head"><span class="guide-tip-tag">防坑</span><strong>只有「去程」能撤退，且次数与行动力不退</strong></div>
+            <p class="guide-tip-desc">一旦开战或进入返程便无法撤退。去程撤退可保住门客与护院（侦察撤退也会归还探子），但<strong>已扣的行动力、入场信物和当日任务次数不会退还</strong>，发兵前请先核对阵容。</p>
+        </li>
+        <li class="guide-tip-card guide-tip-card--info">
+            <div class="guide-tip-head"><span class="guide-tip-tag">机制</span><strong>行军快慢看敏捷、兵力与是否跨洲</strong></div>
+            <p class="guide-tip-desc">踢馆基础单程 30 分钟且随距离递增；出征门客平均敏捷越高行军越快，携带的门客和护院越多越慢，<strong>跨洲进攻还会额外乘以 1.5 倍行军时间</strong>。单支队伍初始最多派 <strong>5 名</strong>门客，升级<strong>游侠宝塔</strong>每级 +1 人，满级 15 级封顶 <strong>20 人</strong>。</p>
+        </li>
+        <li class="guide-tip-card guide-tip-card--warn">
+            <div class="guide-tip-head"><span class="guide-tip-tag">注意</span><strong>侦察机制与探子损耗</strong></div>
+            <p class="guide-tip-desc">侦察成功率基础 <strong>50%</strong>，按双方侦察术等级差每级修正 1%（上下限 1%～95%），对同一目标冷却 <strong>10 分钟</strong>。侦察成功探子返程归还，<strong>失败则损失探子并会向对方发出警报</strong>。</p>
+        </li>
+    </ul>
+    <h4>保护规则、掠夺上限与城防</h4>
+    <ul>
+        <li class="guide-tip-card guide-tip-card--info">
+            <div class="guide-tip-head"><span class="guide-tip-tag">机制</span><strong>新手保护、声望差保护与连打保护</strong></div>
+            <p class="guide-tip-desc">新庄园享有 <strong>7 天</strong>新手保护（期间不可被攻也不能主动踢馆，但可侦察）；双方较低声望低于 5000 / 10000 / 15000 / 20000 时，仅可挑战声望差在 ±1000 / ±2000 / ±3000 / ±4000 内的对手，<strong>双方均满 20000 声望后取消声望差保护</strong>。6 小时内连续遭踢馆时，从第 2 场起防守方开战前自动回满血量。</p>
+        </li>
+        <li class="guide-tip-card guide-tip-card--danger">
+            <div class="guide-tip-head"><span class="guide-tip-tag">防坑</span><strong>踢馆战败有 10% 概率被俘，且装备会消失</strong></div>
+            <p class="guide-tip-desc">进攻或防守战败且对方监牢有空位时，单场有 <strong>10%</strong> 概率被俘 1 名门客，<strong>被俘门客穿戴的装备会直接消失</strong>；重要主力记得去结义林结义防俘。另外，<strong>有踢馆队伍在外、有敌军来袭，或庄园持有全服唯一门客时，均无法开启免战牌</strong>。</p>
+        </li>
+        <li class="guide-tip-card guide-tip-card--info">
+            <div class="guide-tip-head"><span class="guide-tip-tag">机制</span><strong>掠夺搬运上限与装备回收</strong></div>
+            <p class="guide-tip-desc">踢馆可掠夺对方 <strong>10%～30%</strong> 资源（单种上限 <strong>200 万</strong>），满编搬运基准为 <strong>18 名门客与 3600 名护院</strong>，低配出征或战损过高都会压低实际可带回的战利品上限；战后还有 <strong>20%</strong> 概率触发装备回收。</p>
+        </li>
+        <li class="guide-tip-card guide-tip-card--warn">
+            <div class="guide-tip-head"><span class="guide-tip-tag">注意</span><strong>城墙箭塔自动修复，迁城有 30 天冷却</strong></div>
+            <p class="guide-tip-desc">城墙（满级 30000 血）和箭塔（满级 15000 血，最多同时攻击 3 目标）受损后每小时自动恢复 <strong>5%</strong> 最大血量，也可按 <strong>1 银两 / 1 点血</strong>直接修复。庄园迁移冷却 <strong>30 天</strong>，需无踢馆队伍在外且无敌袭，按资产档位消耗 <strong>1 / 3 / 6 / 10 根金条</strong>。</p>
+        </li>
+        <li class="guide-tip-card guide-tip-card--info">
+            <div class="guide-tip-head"><span class="guide-tip-tag">技巧</span><strong>帮会战与赛季战的部队额度独立</strong></div>
+            <p class="guide-tip-desc">帮会对战与帮会任务各自同时限 1 支；赛季战役同时最多 <strong>2 支</strong>（拆为 <strong>1 出征位 + 1 驻防位</strong>），且赛季兵力来自阵营公共兵库，<strong>完全不消耗庄园护院</strong>。</p>
+        </li>
+    </ul>
+</aside>
 <p class="guide-links"><a href="{% url 'gameplay:map' %}">去地图看看</a><a href="{% url 'gameplay:tasks' %}">挑个任务试身手</a></p>

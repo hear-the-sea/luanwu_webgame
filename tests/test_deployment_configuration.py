@@ -169,7 +169,7 @@ def test_prod_compose_declares_8gb_memory_guardrails_and_single_child_baseline()
     expected_memory = {
         "redis": ("${REDIS_MEMORY_LIMIT:-512m}", "${REDIS_MEMORY_RESERVATION:-128m}"),
         "db": ("${MYSQL_MEMORY_LIMIT:-2048m}", "${MYSQL_MEMORY_RESERVATION:-1024m}"),
-        "web": ("${WEB_MEMORY_LIMIT:-384m}", "${WEB_MEMORY_RESERVATION:-256m}"),
+        "web": ("${WEB_MEMORY_LIMIT:-1024m}", "${WEB_MEMORY_RESERVATION:-512m}"),
         "worker": ("${CELERY_WORKER_MEMORY_LIMIT:-256m}", "${CELERY_WORKER_MEMORY_RESERVATION:-160m}"),
         "worker_battle": (
             "${CELERY_WORKER_MEMORY_LIMIT:-256m}",
@@ -248,7 +248,17 @@ def test_prod_env_example_matches_8gb_memory_and_queue_baseline() -> None:
     assert values["CELERY_TIMER_SAFETY_MAX_MEMORY_PER_CHILD"] == "400000"
     assert values["CELERY_PERSISTENT_ETA_MAX_SECONDS"] == "300"
     assert values["CELERY_GUEST_TRAINING_ETA_MAX_SECONDS"] == "300"
-    assert values["DAPHNE_HTTP_TIMEOUT"] == "60"
+    assert values["WEB_CONCURRENCY"] == "2"
+    assert values["UVICORN_TIMEOUT_KEEP_ALIVE"] == "60"
+    assert values["UVICORN_TIMEOUT_GRACEFUL_SHUTDOWN"] == "60"
+    assert values["DJANGO_HTTP_ADMISSION_MAX_CONCURRENCY"] == "12"
+    assert values["DJANGO_SESSION_ENGINE"] == "django.contrib.sessions.backends.cached_db"
+    assert values["DJANGO_HEALTH_CHECK_CACHE_TTL_SECONDS"] == "10"
+    assert values["DJANGO_HEALTH_CHECK_CELERY_INSPECT_PING"] == "0"
+    assert values["DJANGO_HEAVY_PAGE_GET_RATE_LIMIT_ENABLED"] == "1"
+    assert values["DJANGO_HEAVY_PAGE_GET_USER_LIMIT"] == "30"
+    assert values["DJANGO_HEAVY_PAGE_GET_IP_LIMIT"] == "90"
+    assert values["DJANGO_HEAVY_PAGE_GET_WINDOW_SECONDS"] == "60"
     assert values["DJANGO_DB_CONNECT_TIMEOUT"] == "5"
     assert values["DJANGO_DB_READ_TIMEOUT"] == "60"
     assert values["DJANGO_DB_WRITE_TIMEOUT"] == "60"
@@ -281,7 +291,7 @@ def test_prod_env_example_matches_8gb_memory_and_queue_baseline() -> None:
             memory[field] = int(fallback[:-1])
             totals[field] += memory[field]
         assert 0 < memory["mem_reservation"] <= memory["mem_limit"]
-    assert totals == {"mem_limit": 6464, "mem_reservation": 3296}
+    assert totals == {"mem_limit": 7104, "mem_reservation": 3552}
 
 
 def test_prod_env_requires_a_non_empty_redis_password() -> None:
@@ -309,8 +319,14 @@ def test_prod_compose_waits_for_dependency_and_application_readiness() -> None:
     web_healthcheck = services["web"]["healthcheck"]
     assert web_healthcheck["test"] == ["CMD", "python", "scripts/check_web_readiness.py"]
     assert web_healthcheck["timeout"] == "12s"
-    assert "--http-timeout" in services["web"]["command"]
-    assert "${DAPHNE_HTTP_TIMEOUT:-60}" in services["web"]["command"]
+    web_command = services["web"]["command"]
+    assert "uvicorn" in web_command
+    assert "--workers" in web_command
+    assert "${WEB_CONCURRENCY:-2}" in web_command
+    assert "--timeout-keep-alive" in web_command
+    assert "${UVICORN_TIMEOUT_KEEP_ALIVE:-60}" in web_command
+    assert "--timeout-graceful-shutdown" in web_command
+    assert "${UVICORN_TIMEOUT_GRACEFUL_SHUTDOWN:-60}" in web_command
 
 
 def test_prod_env_declares_explicit_healthcheck_host() -> None:

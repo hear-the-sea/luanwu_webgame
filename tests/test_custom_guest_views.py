@@ -245,3 +245,98 @@ def test_orange_confirmation_keeps_level_and_reports_new_growth(client, owner, c
     custom.refresh_from_db()
     assert custom.level == 80
     assert custom.custom_progress.enhancement_level == 1
+
+
+def test_dark_sword_appears_in_panel_and_confirms_devour(client, owner, custom, equipment):
+    sword_template = ItemTemplate.objects.get(key="dark_sword_force")
+    sword = InventoryItem.objects.create(manor=owner, template=sword_template, quantity=3, bound_quantity=1)
+
+    detail = client.get(reverse("guests:detail", args=[custom.pk]))
+    assert detail.status_code == 200
+    rows = detail.context["custom_guest"]["equipment_rows"]
+    sword_rows = [row for row in rows if row["item"].pk == sword.pk]
+    assert [
+        (row["mode"], row["quantity"], row["stat"], row["gain"], row["consumes_daily_feed"]) for row in sword_rows
+    ] == [
+        ("bound", 1, "force", 200, False),
+        ("unbound", 2, "force", 200, False),
+    ]
+    # 专属吞噬道具应排在普通装备前面，方便玩家直接选取。
+    assert rows[0]["item"].pk == sword.pk
+    body = detail.content.decode("utf-8")
+    assert "漆黑之剑（武）" in body
+    assert "不计每日次数" in body
+
+    url = reverse("guests:custom_consume", args=[custom.pk])
+    preview = client.post(
+        url,
+        {"equipment": f"{sword.pk}:unbound", "quantity": 2},
+        HTTP_X_REQUESTED_WITH="XMLHttpRequest",
+    )
+    assert preview.status_code == 200
+    data = preview.json()
+    assert data["success"]
+    assert data["preview"]["title"] == "吞噬道具"
+    assert data["preview"]["summary"] == "漆黑之剑（武） × 2"
+    assert "武力权重 +400" in data["preview"]["detail"]
+    assert "不消耗今日吞噬装备次数" in data["preview"]["detail"]
+    sword.refresh_from_db()
+    assert sword.quantity == 3
+
+    client.post(url, {"confirmation": data["confirmation"]})
+    client.post(url, {"confirmation": data["confirmation"]})
+    sword.refresh_from_db()
+    assert sword.quantity == 1
+    assert sword.bound_quantity == 1
+    progress = CustomGuestProgress.objects.get(manor=owner)
+    assert progress.weights["force"] == 900
+    assert progress.feeding_count == 0
+
+
+def test_dark_sword_still_devourable_via_view_when_daily_equipment_limit_exhausted(client, owner, custom, equipment):
+    from django.utils import timezone
+
+    progress = custom.custom_progress
+    progress.feeding_date = timezone.localdate()
+    progress.feeding_count = 50
+    progress.save(update_fields=["feeding_date", "feeding_count"])
+
+    # 仅有普通装备且次数已满时，吞噬按钮禁用、预览拒绝普通装备。
+    detail_only_equip = client.get(reverse("guests:detail", args=[custom.pk]))
+    assert detail_only_equip.context["custom_guest"]["feeding_remaining"] == 0
+    assert detail_only_equip.context["custom_guest"]["has_free_devour_items"] is False
+    url = reverse("guests:custom_consume", args=[custom.pk])
+    blocked = client.post(
+        url,
+        {"equipment": f"{equipment.pk}:unbound", "quantity": 1},
+        HTTP_X_REQUESTED_WITH="XMLHttpRequest",
+    )
+    assert blocked.status_code == 400
+    assert "今日还可吞噬0件" in str(blocked.json())
+
+    # 持有漆黑之剑时，即便今日装备次数已用尽且单次超过50把，也能正常预览并确认吞噬。
+    sword_template = ItemTemplate.objects.get(key="dark_sword_intellect")
+    sword = InventoryItem.objects.create(manor=owner, template=sword_template, quantity=55)
+    detail = client.get(reverse("guests:detail", args=[custom.pk]))
+    assert detail.context["custom_guest"]["has_free_devour_items"] is True
+    assert detail.context["custom_guest"]["max_consume_quantity"] == 55
+    html = detail.content.decode("utf-8")
+    assert 'id="custom-quantity" min="1" max="55"' in html
+    assert '<button class="tw-btn-primary" type="submit" >吞噬</button>' in html
+
+    preview = client.post(
+        url,
+        {"equipment": f"{sword.pk}:unbound", "quantity": 55},
+        HTTP_X_REQUESTED_WITH="XMLHttpRequest",
+    )
+    assert preview.status_code == 200
+    data = preview.json()
+    assert data["success"]
+    assert "智力权重 +11000" in data["preview"]["detail"]
+    assert "不消耗今日吞噬装备次数" in data["preview"]["detail"]
+
+    client.post(url, {"confirmation": data["confirmation"]})
+    assert not InventoryItem.objects.filter(pk=sword.pk).exists()
+    progress.refresh_from_db()
+    assert progress.weights["intellect"] == 11500
+    assert progress.feeding_count == 50

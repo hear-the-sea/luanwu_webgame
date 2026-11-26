@@ -132,6 +132,7 @@ class ArenaGuestSnapshotProxy:
         snapshot = normalize_entry_guest_snapshot(snapshot)
         self.pk = None
         self.id = None
+        self.is_battle_snapshot_proxy = True
         self._owner_entry_id: int | None = None
         self._combatant_slot: int | None = None
         self.template = SimpleNamespace(
@@ -205,9 +206,7 @@ def build_entry_guest_snapshot(guest) -> dict[str, Any]:
         "current_hp": current_hp,
         "skill_keys": serialize_guest_skill_keys(guest),
     }
-    set_combat_effects = resolve_guest_set_combat_effects(guest)
-    if set_combat_effects:
-        payload["set_combat_effects"] = set_combat_effects
+    payload["set_combat_effects"] = resolve_guest_set_combat_effects(guest)
     if has_custom_guest_low_loyalty_penalty(guest):
         payload["low_loyalty_penalty"] = True
     if has_guest_avatar_override(guest):

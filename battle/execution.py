@@ -548,6 +548,11 @@ def prepare_snapshot_battle_teams(
     )
 
 
+def is_unsaved_ai_guest(guest: Any) -> bool:
+    """判断是否为无数据库主键的纯内存 AI 门客（不会对持久化门客产生写副作用）。"""
+    return is_live_guest_model(guest) and getattr(guest, "pk", None) is None
+
+
 def _validate_snapshot_options(
     options: BattleOptions, guests: List[Guest], *, allow_empty_defenders: bool = False
 ) -> None:
@@ -562,9 +567,10 @@ def _validate_snapshot_options(
         or options.defender_manor is not None
         or not guests
         or (not options.defender_guests and not allow_empty_defenders)
+        or any(is_live_guest_model(guest) or not getattr(guest, "is_battle_snapshot_proxy", False) for guest in guests)
         or any(
-            is_live_guest_model(guest) or not getattr(guest, "is_battle_snapshot_proxy", False)
-            for guest in [*guests, *(options.defender_guests or [])]
+            not getattr(guest, "is_battle_snapshot_proxy", False) and not is_unsaved_ai_guest(guest)
+            for guest in (options.defender_guests or [])
         )
     ):
         raise ValueError("prepared battle teams require side-effect-free snapshot combat")

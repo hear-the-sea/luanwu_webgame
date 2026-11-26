@@ -49,28 +49,108 @@
         </div>
         {% endif %}
 
+        {% if categories %}
+        <div class="tw-item-taxonomy-bar">
+            <nav class="tw-item-category-tabs" aria-label="物品分类">
+                {% for cat in categories %}
+                <a
+                    href="{% if cat.url %}{{ cat.url }}{% else %}?tab={{ current_tab }}&category={{ cat.key }}{% endif %}"
+                    class="tw-tab-item {% if selected_category == cat.key %}active{% endif %}{% if cat.count == 0 and cat.key != 'all' %} is-empty{% endif %}"
+                >
+                    <span>{{ cat.label }}</span>
+                    {% if cat.count is not None %}<span class="tw-tab-count">{{ cat.count }}</span>{% endif %}
+                </a>
+                {% endfor %}
+            </nav>
+
+            {% if subcategories %}
+            <nav class="tw-item-subcategory-tabs" aria-label="物品细分分类">
+                {% for sub in subcategories %}
+                <a
+                    href="{% if sub.url %}{{ sub.url }}{% else %}?tab={{ current_tab }}&category={{ selected_category }}&subcategory={{ sub.key }}{% endif %}"
+                    class="tw-subtab-chip {% if selected_subcategory == sub.key %}active{% endif %}{% if sub.count == 0 and sub.key != 'all' %} is-empty{% endif %}"
+                >
+                    <span>{{ sub.label }}</span>
+                    {% if sub.count is not None %}<span class="tw-tab-count">{{ sub.count }}</span>{% endif %}
+                </a>
+                {% endfor %}
+            </nav>
+            {% endif %}
+
+            <form method="get" class="tw-warehouse-toolbar" aria-label="仓库筛选与排序">
+                <input type="hidden" name="tab" value="{{ current_tab }}">
+                <input type="hidden" name="category" value="{{ selected_category|default:'all' }}">
+                <input type="hidden" name="subcategory" value="{{ selected_subcategory|default:'all' }}">
+
+                <div class="tw-warehouse-search-group">
+                    <label for="warehouse-search" class="sr-only">搜索物品名称</label>
+                    <input
+                        id="warehouse-search"
+                        type="search"
+                        name="q"
+                        value="{{ search_query|default:'' }}"
+                        class="tw-filter-input"
+                        placeholder="搜索物品名称…"
+                        autocomplete="off"
+                    >
+                    <button type="submit" class="tw-btn-secondary tw-btn-sm">搜索</button>
+                </div>
+
+                {% if rarity_options %}
+                <div class="tw-warehouse-filter-group">
+                    <label for="warehouse-rarity" class="sr-only">按品质筛选</label>
+                    <select id="warehouse-rarity" name="rarity" class="tw-filter-select js-warehouse-auto-submit">
+                        {% for opt in rarity_options %}
+                        <option value="{{ opt.key }}" {% if selected_rarity == opt.key %}selected{% endif %}>{{ opt.label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                {% endif %}
+
+                {% if binding_options %}
+                <div class="tw-warehouse-filter-group">
+                    <label for="warehouse-binding" class="sr-only">按绑定状态筛选</label>
+                    <select id="warehouse-binding" name="binding" class="tw-filter-select js-warehouse-auto-submit">
+                        {% for opt in binding_options %}
+                        <option value="{{ opt.key }}" {% if binding_filter == opt.key %}selected{% endif %}>{{ opt.label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                {% endif %}
+
+                {% if sort_options %}
+                <div class="tw-warehouse-filter-group">
+                    <label for="warehouse-sort" class="sr-only">排序方式</label>
+                    <select id="warehouse-sort" name="sort" class="tw-filter-select js-warehouse-auto-submit">
+                        {% for opt in sort_options %}
+                        <option value="{{ opt.key }}" {% if sort_by == opt.key %}selected{% endif %}>{{ opt.label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                {% endif %}
+
+                {% if current_tab == 'warehouse' %}
+                <label class="tw-filter-toggle">
+                    <input type="checkbox" name="usable" value="1" class="js-warehouse-auto-submit" {% if usable_only %}checked{% endif %}>
+                    <span>仅看可使用</span>
+                </label>
+                {% endif %}
+
+                {% if has_active_filters %}
+                <a href="{{ reset_filters_url|default:'?tab=' }}" class="tw-btn-secondary tw-btn-sm tw-filter-reset">重置</a>
+                {% endif %}
+            </form>
+        </div>
+        {% endif %}
+
         <div class="tw-table-wrapper">
-        <table class="tw-warehouse-table tw-table-with-header-filter">
+        <table class="tw-warehouse-table">
             <thead>
                 <tr>
                     <th>物品</th>
                     <th>种类</th>
                     <th>数量</th>
-                    <th class="tw-filter-th">
-                        <div class="tw-table-filter-heading">
-                            <span>操作</span>
-                            <form method="get" class="tw-filter-form">
-                                <input type="hidden" name="tab" value="{{ current_tab }}">
-                                <label for="category" class="tw-filter-label">筛选</label>
-                                <select id="category" name="category" class="tw-filter-select">
-                                    <option value="all" {% if selected_category == 'all' %}selected{% endif %}>全部</option>
-                                    {% for cat in categories %}
-                                    <option value="{{ cat.key }}" {% if selected_category == cat.key %}selected{% endif %}>{{ cat.label }}</option>
-                                    {% endfor %}
-                                </select>
-                            </form>
-                        </div>
-                    </th>
+                    <th>操作</th>
                 </tr>
             </thead>
             <tbody>
@@ -84,7 +164,7 @@
                             <span class="tw-item-name rarity-{{ entry.template.rarity|default:'black' }}">{{ entry.template.name }}{% if entry.display_is_bound %}（绑定）{% endif %}</span>
                             <div class="tw-item-tooltip">
                                 <div class="tw-tooltip-header rarity-{{ entry.template.rarity|default:'black' }}">{{ entry.template.name }}</div>
-                                <div class="tw-tooltip-category">{{ entry.category_display }}</div>
+                                <div class="tw-tooltip-category">{{ entry.full_category_display|default:entry.category_display }}</div>
                                 {% if entry.template.description %}
                                 <div class="tw-tooltip-desc">{{ entry.template.description }}</div>
                                 {% endif %}
@@ -216,7 +296,15 @@
                 </tr>
                 {% empty %}
                 <tr class="tw-empty-row">
-                    <td colspan="4" class="tw-empty-hint">{% if current_tab == 'treasury' %}藏宝阁为空{% else %}仓库为空，先通过战斗或任务获取物品吧。{% endif %}</td>
+                    <td colspan="4" class="tw-empty-hint">
+                        {% if has_active_filters %}
+                        当前筛选条件下暂无物品。
+                        {% elif current_tab == 'treasury' %}
+                        藏宝阁为空
+                        {% else %}
+                        仓库为空，先通过战斗或任务获取物品吧。
+                        {% endif %}
+                    </td>
                 </tr>
                 {% endfor %}
             </tbody>
@@ -227,8 +315,8 @@
         {% if pagination.total_pages > 1 %}
         <nav class="tw-pagination mt-4">
             {% if pagination.has_previous %}
-                <a href="?tab={{ current_tab }}&category={{ selected_category }}&page=1" class="tw-btn-secondary tw-btn-sm">首页</a>
-                <a href="?tab={{ current_tab }}&category={{ selected_category }}&page={{ pagination.previous_page }}" class="tw-btn-secondary tw-btn-sm">上一页</a>
+                <a href="?{{ pagination_query|default:'tab=warehouse' }}&page=1" class="tw-btn-secondary tw-btn-sm">首页</a>
+                <a href="?{{ pagination_query|default:'tab=warehouse' }}&page={{ pagination.previous_page }}" class="tw-btn-secondary tw-btn-sm">上一页</a>
             {% else %}
                 <span class="tw-btn-secondary tw-btn-sm disabled">首页</span>
                 <span class="tw-btn-secondary tw-btn-sm disabled">上一页</span>
@@ -237,8 +325,8 @@
             <span class="tw-pagination-info">{{ pagination.page }} / {{ pagination.total_pages }}</span>
 
             {% if pagination.has_next %}
-                <a href="?tab={{ current_tab }}&category={{ selected_category }}&page={{ pagination.next_page }}" class="tw-btn-secondary tw-btn-sm">下一页</a>
-                <a href="?tab={{ current_tab }}&category={{ selected_category }}&page={{ pagination.total_pages }}" class="tw-btn-secondary tw-btn-sm">末页</a>
+                <a href="?{{ pagination_query|default:'tab=warehouse' }}&page={{ pagination.next_page }}" class="tw-btn-secondary tw-btn-sm">下一页</a>
+                <a href="?{{ pagination_query|default:'tab=warehouse' }}&page={{ pagination.total_pages }}" class="tw-btn-secondary tw-btn-sm">末页</a>
             {% else %}
                 <span class="tw-btn-secondary tw-btn-sm disabled">下一页</span>
                 <span class="tw-btn-secondary tw-btn-sm disabled">末页</span>
@@ -321,7 +409,7 @@
                 <div class="tw-avatar-disguise-section">
                     <div class="tw-avatar-disguise-label">选择要易容的门客</div>
                     <div class="tw-guest-list">
-                        {% for guest in guests_for_disguise %}
+                        {% for guest in guests_for_avatar_disguise %}
                         <button type="button" class="tw-guest-option" data-guest-id="{{ guest.id }}">
                             <span class="tw-guest-info">
                                 <span class="tw-guest-name rarity-text-{{ guest.template.rarity }}">{{ guest.display_name }}</span>

@@ -478,9 +478,11 @@ def start_smelting_production(manor: Manor, metal_key: str, quantity: int = 1) -
                     message=f"{cost_name}不足，需要{total_cost}{cost_name}",
                 ) from exc
         else:
+            from core.utils.db_locks import self_lock_targets
+
             # 扣除物品（铜、锡等）
             item = (
-                InventoryItem.objects.select_for_update()
+                InventoryItem.objects.select_for_update(of=self_lock_targets())
                 .select_related("template", "manor")
                 .filter(
                     manor=locked_manor,

@@ -3937,11 +3937,12 @@
 .tw-raid-guest-grid {
   display: grid;
   gap: 0.5rem;
-  grid-template-columns: repeat(auto-fit, minmax(225px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
 }
 
 .tw-raid-guest-option {
   position: relative;
+  display: block;
   min-width: 0px;
   cursor: pointer;
 }
@@ -3963,15 +3964,18 @@
 .tw-raid-guest-card {
   position: relative;
   display: flex;
-  min-height: 64px;
+  height: 100%;
+  min-height: 56px;
   align-items: center;
-  gap: 0.625rem;
+  gap: 0.5rem;
   border-radius: 0.375rem;
   border-width: 2px;
   border-color: var(--border-light);
   background-color: var(--bg-hover);
-  padding: 0.625rem;
-  padding-right: 2.25rem;
+  padding-left: 0.5rem;
+  padding-right: 0.5rem;
+  padding-top: 0.5rem;
+  padding-bottom: 0.5rem;
   transition: background-color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
 }
 
@@ -3992,8 +3996,23 @@
 }
 
 .tw-raid-guest-card .tw-guest-avatar {
-  width: 2.75rem;
-  height: 2.75rem;
+  width: 2.25rem;
+  height: 2.25rem;
+}
+
+.tw-raid-guest-card .tw-guest-info-row {
+  padding-right: 0.95rem;
+}
+
+.tw-raid-guest-card .tw-guest-name-sm {
+  font-size: 0.8125rem;
+  line-height: 1.25;
+}
+
+.tw-raid-guest-card .tw-guest-level-sm {
+  padding: 0.05rem 0.3rem;
+  font-size: 0.6875rem;
+  line-height: 1.2;
 }
 
 @media (max-width: 640px) {
@@ -4009,23 +4028,23 @@
   -moz-column-gap: 0.5rem;
        column-gap: 0.5rem;
   row-gap: 0.125rem;
-  font-size: 0.75rem;
   line-height: 1rem;
   color: var(--text-secondary);
+  font-size: 0.7rem;
+  line-height: 1.25;
 }
 
 .tw-raid-guest-check {
   position: absolute;
-  top: 0.5rem;
-  right: 0.5rem;
+  top: 0.375rem;
+  right: 0.375rem;
   display: inline-flex;
-  height: 1.25rem;
-  width: 1.25rem;
+  height: 1rem;
+  width: 1rem;
   align-items: center;
   justify-content: center;
   border-radius: 9999px;
-  font-size: 0.75rem;
-  line-height: 1rem;
+  font-size: 10px;
   font-weight: 700;
   color: var(--text-light);
   opacity: 0;
@@ -4354,8 +4373,55 @@
     justify-content: flex-start;
   }
 
+  .tw-raid-panel-body {
+    padding: 0.5rem;
+  }
+
   .tw-raid-guest-grid {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.375rem;
+  }
+
+  .tw-raid-guest-card {
+    min-height: 52px;
+    padding: 0.375rem 0.45rem;
+    gap: 0.4rem;
+  }
+
+  .tw-raid-guest-card .tw-guest-avatar {
+    width: 2rem;
+    height: 2rem;
+  }
+
+  .tw-raid-guest-card .tw-guest-info-row {
+    flex-wrap: wrap;
+    gap: 0.15rem 0.25rem;
+    padding-right: 0.85rem;
+  }
+
+  .tw-raid-guest-card .tw-guest-name-sm {
+    font-size: 0.75rem;
+    line-height: 1.25;
+  }
+
+  .tw-raid-guest-card .tw-guest-level-sm {
+    padding: 0.05rem 0.28rem;
+    font-size: 0.625rem;
+    line-height: 1.2;
+  }
+
+  .tw-raid-guest-stats {
+    gap: 0.05rem 0.35rem;
+    font-size: 0.65rem;
+    line-height: 1.25;
+  }
+
+  .tw-raid-guest-check {
+    top: 0.25rem;
+    right: 0.25rem;
+    width: 0.9rem;
+    height: 0.9rem;
+    font-size: 0.58rem;
   }
 
   .tw-raid-troop-controls {
@@ -4675,6 +4741,10 @@ body:has(.tw-arena-page),
   outline-offset: 2px;
 }
 
+.tw-arena-page .tw-troop-subtab {
+  white-space: nowrap;
+}
+
 @media (max-width: 768px) {
   .game-container:has(.tw-arena-page),
     .game-container:has(.guest-interface-page) {
@@ -4976,7 +5046,7 @@ body:has(.tw-arena-page),
 .tw-arena-guest-grid {
   display: grid;
   gap: 0.5rem;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(165px, 1fr));
 }
 
 .tw-arena-guest-option {
@@ -5017,7 +5087,13 @@ body:has(.tw-arena-page),
   }
 
   .tw-arena-guest-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.375rem;
+  }
+
+  .tw-arena-guest-option {
+    padding: 0.45rem 0.55rem;
+    gap: 0.35rem;
   }
 }
 
@@ -5785,6 +5861,373 @@ body:has(.tw-arena-page),
   width: 100%;
   min-width: 0px;
   max-width: 100%;
+  min-height: 44px;
+}
+
+.tw-filter-input {
+  min-width: 0px;
+  flex: 1 1 0%;
+  border-radius: 0.25rem;
+  border-width: 1px;
+  border-color: var(--border-primary);
+  background-color: var(--bg-card);
+  padding-left: 0.625rem;
+  padding-right: 0.625rem;
+  padding-top: 0.375rem;
+  padding-bottom: 0.375rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  color: var(--text-primary);
+}
+
+.tw-filter-input::-moz-placeholder {
+  color: var(--text-muted);
+}
+
+.tw-filter-input::placeholder {
+  color: var(--text-muted);
+}
+
+.tw-filter-input:focus {
+  border-color: var(--accent-gold);
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+}
+
+/* ========== 物品两级分类与检索工具栏（仓库 / 交易） ========== */
+
+@media (max-width: 640px) {
+  .tw-work-card .tw-card-actions > .tw-item-taxonomy-bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+.tw-item-taxonomy-bar {
+  margin-bottom: 1rem;
+  display: flex;
+  min-width: 0px;
+  max-width: 100%;
+  flex-direction: column;
+  gap: 0.75rem;
+  border-bottom-width: 1px;
+  border-color: var(--border-primary);
+  padding-bottom: 0.75rem;
+}
+
+@media (max-width: 640px) {
+  .tw-work-card .tw-card-actions > .tw-item-category-tabs {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+.tw-item-category-tabs {
+  display: flex;
+  min-width: 0px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.tw-item-category-tabs .tw-tab-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  border-radius: 0.375rem;
+  background-color: var(--bg-secondary);
+  padding-left: 0.75rem;
+  padding-right: 0.75rem;
+  padding-top: 0.375rem;
+  padding-bottom: 0.375rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  color: var(--text-secondary);
+  text-decoration-line: none;
+  transition-property: color, background-color, border-color, text-decoration-color, fill, stroke;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  transition-duration: 150ms;
+  border: 1px solid var(--border-primary);
+}
+
+.tw-item-category-tabs .tw-tab-item:hover {
+  background-color: var(--bg-hover);
+  color: var(--text-primary);
+  border-color: var(--accent-gold);
+}
+
+.tw-item-category-tabs .tw-tab-item.active {
+  font-weight: 600;
+  color: var(--text-light);
+}
+
+.tw-item-category-tabs .tw-tab-item.\!active {
+  font-weight: 600;
+  color: var(--text-light);
+}
+
+.tw-item-category-tabs .tw-tab-item.active {
+  background: linear-gradient(180deg, #8B4513 0%, #6B3410 100%);
+  border-color: #5A2D0C;
+}
+
+.tw-item-category-tabs .tw-tab-item.\!active {
+  background: linear-gradient(180deg, #8B4513 0%, #6B3410 100%) !important;
+  border-color: #5A2D0C !important;
+}
+
+.tw-item-category-tabs .tw-tab-item.is-empty {
+  opacity: 0.6;
+}
+
+.tw-tab-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  background-color: var(--bg-card);
+  padding-left: 0.375rem;
+  padding-right: 0.375rem;
+  padding-top: 0.125rem;
+  padding-bottom: 0.125rem;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 500;
+  line-height: 1;
+  color: var(--text-muted);
+}
+
+.tw-item-category-tabs .tw-tab-item.active .tw-tab-count {
+  background: rgba(255, 248, 231, 0.22);
+  color: var(--text-light);
+}
+
+.tw-item-category-tabs .tw-tab-item.\!active .tw-tab-count {
+  background: rgba(255, 248, 231, 0.22) !important;
+  color: var(--text-light) !important;
+}
+
+@media (max-width: 640px) {
+  .tw-work-card .tw-card-actions > .tw-item-subcategory-tabs {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+.tw-item-subcategory-tabs {
+  display: flex;
+  min-width: 0px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.tw-subtab-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  border-radius: 9999px;
+  background-color: var(--bg-card);
+  padding-left: 0.625rem;
+  padding-right: 0.625rem;
+  padding-top: 0.25rem;
+  padding-bottom: 0.25rem;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  color: var(--text-secondary);
+  text-decoration-line: none;
+  transition-property: color, background-color, border-color, text-decoration-color, fill, stroke;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  transition-duration: 150ms;
+  border: 1px solid var(--border-primary);
+}
+
+.tw-subtab-chip:hover {
+  color: var(--text-primary);
+  border-color: var(--accent-gold);
+}
+
+.tw-subtab-chip.active {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.tw-subtab-chip.\!active {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.tw-subtab-chip.active {
+  background: rgba(218, 165, 32, 0.2);
+  border-color: var(--accent-gold);
+}
+
+.tw-subtab-chip.\!active {
+  background: rgba(218, 165, 32, 0.2) !important;
+  border-color: var(--accent-gold) !important;
+}
+
+.tw-subtab-chip.active .tw-tab-count {
+  background: rgba(139, 69, 19, 0.16);
+  color: var(--text-primary);
+}
+
+.tw-subtab-chip.\!active .tw-tab-count {
+  background: rgba(139, 69, 19, 0.16) !important;
+  color: var(--text-primary) !important;
+}
+
+.tw-subtab-chip.is-empty {
+  opacity: 0.6;
+}
+
+@media (max-width: 640px) {
+  .tw-work-card .tw-card-actions > .tw-warehouse-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+.tw-warehouse-toolbar {
+  display: flex;
+  min-width: 0px;
+  max-width: 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+@media (max-width: 640px) {
+  .tw-work-card .tw-card-actions > .tw-warehouse-search-group {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+.tw-warehouse-search-group {
+  display: flex;
+  flex: 1 1 0%;
+  align-items: center;
+  gap: 0.375rem;
+  min-width: 180px;
+  max-width: 300px;
+}
+
+@media (max-width: 640px) {
+  .tw-work-card .tw-card-actions > .tw-warehouse-filter-group {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+.tw-warehouse-filter-group {
+  display: flex;
+  min-width: 0px;
+  align-items: center;
+}
+
+.tw-warehouse-toolbar .tw-filter-select {
+  min-width: 112px;
+}
+
+.tw-filter-toggle {
+  display: inline-flex;
+  cursor: pointer;
+  -webkit-user-select: none;
+     -moz-user-select: none;
+          user-select: none;
+  align-items: center;
+  gap: 0.375rem;
+  border-radius: 0.25rem;
+  border-width: 1px;
+  border-color: var(--border-primary);
+  background-color: var(--bg-secondary);
+  padding-left: 0.625rem;
+  padding-right: 0.625rem;
+  padding-top: 0.375rem;
+  padding-bottom: 0.375rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  color: var(--text-secondary);
+}
+
+.tw-filter-toggle input[type="checkbox"] {
+  margin: 0px;
+  cursor: pointer;
+}
+
+.tw-filter-reset {
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  .tw-work-card .tw-card-actions > .tw-trade-filter-bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+.tw-trade-filter-bar {
+  margin-bottom: 1rem;
+  display: flex;
+  min-width: 0px;
+  max-width: 100%;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem;
+}
+
+@media (max-width: 640px) {
+  .tw-work-card .tw-card-actions > .tw-trade-filter-field {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+.tw-trade-filter-field {
+  display: flex;
+  min-width: 0px;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.tw-trade-filter-field--search {
+  flex: 1 1 0%;
+  min-width: 180px;
+}
+
+@media (max-width: 640px) {
+  .tw-work-card .tw-card-actions > .tw-trade-search-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+.tw-trade-search-row {
+  display: flex;
+  min-width: 0px;
+  max-width: 100%;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.tw-trade-search-row .tw-filter-input {
+  width: 100%;
+  min-width: 0px;
+  max-width: 100%;
+}
+
+.tw-market-filter-field--search {
+  grid-column: 1 / -1;
+}
+
+.tw-market-buy-filters .tw-filter-input {
+  min-height: 44px;
+}
+
+.tw-market-buy-filters .tw-trade-search-row .tw-btn-secondary {
+  flex-shrink: 0;
+  white-space: nowrap;
   min-height: 44px;
 }
 
@@ -7285,16 +7728,16 @@ body:has(.tw-arena-page),
   right: -0.125rem;
 }
 
-.right-2 {
-  right: 0.5rem;
+.right-1\.5 {
+  right: 0.375rem;
 }
 
 .top-0 {
   top: 0px;
 }
 
-.top-2 {
-  top: 0.5rem;
+.top-1\.5 {
+  top: 0.375rem;
 }
 
 .isolate {
@@ -7392,10 +7835,6 @@ body:has(.tw-arena-page),
 
 .ml-2 {
   margin-left: 0.5rem;
-}
-
-.ml-4 {
-  margin-left: 1rem;
 }
 
 .mr-3 {
@@ -7498,10 +7937,6 @@ body:has(.tw-arena-page),
   height: 1rem;
 }
 
-.h-5 {
-  height: 1.25rem;
-}
-
 .h-6 {
   height: 1.5rem;
 }
@@ -7538,8 +7973,8 @@ body:has(.tw-arena-page),
   min-height: 2rem;
 }
 
-.min-h-\[64px\] {
-  min-height: 64px;
+.min-h-\[56px\] {
+  min-height: 56px;
 }
 
 .w-0 {
@@ -7574,10 +8009,6 @@ body:has(.tw-arena-page),
   width: 1rem;
 }
 
-.w-5 {
-  width: 1.25rem;
-}
-
 .w-6 {
   width: 1.5rem;
 }
@@ -7604,6 +8035,10 @@ body:has(.tw-arena-page),
 
 .min-w-\[100px\] {
   min-width: 100px;
+}
+
+.min-w-\[112px\] {
+  min-width: 112px;
 }
 
 .min-w-\[120px\] {
@@ -7786,10 +8221,6 @@ body:has(.tw-arena-page),
 
 .gap-2 {
   gap: 0.5rem;
-}
-
-.gap-2\.5 {
-  gap: 0.625rem;
 }
 
 .gap-3 {
@@ -8215,10 +8646,6 @@ body:has(.tw-arena-page),
   padding-left: 1.5rem;
 }
 
-.pr-9 {
-  padding-right: 2.25rem;
-}
-
 .pt-0 {
   padding-top: 0px;
 }
@@ -8251,6 +8678,10 @@ body:has(.tw-arena-page),
 .text-3xl {
   font-size: 1.875rem;
   line-height: 2.25rem;
+}
+
+.text-\[10px\] {
+  font-size: 10px;
 }
 
 .text-base {
@@ -8479,8 +8910,20 @@ body:has(.tw-arena-page),
 }
 
 @media (max-width: 780px) {
+  .tw-arena-page .tw-troop-subtabs {
+    gap: 4px;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  .tw-arena-page .tw-troop-subtabs::-webkit-scrollbar {
+    display: none;
+  }
+
   .warehouse-page .tw-storage-tabs .tw-storage-tab,
   .work-page .tw-work-subtabs .tw-troop-subtab,
+  .tw-arena-page .tw-troop-subtabs .tw-troop-subtab,
   .player-tasks-page .tw-mission-tabs .tw-trade-tab,
   .tw-trade-tabs .tw-trade-tab,
   .tw-trade-header .tw-mode-switch .tw-mode-btn {
@@ -8490,6 +8933,12 @@ body:has(.tw-arena-page),
     font-size: 12px;
     line-height: 1.25rem;
     text-align: center;
+  }
+
+  .tw-arena-page .tw-troop-subtabs .tw-troop-subtab {
+    flex: 1 0 0%;
+    min-width: -moz-max-content;
+    min-width: max-content;
   }
 }
 
@@ -8873,6 +9322,41 @@ body:has(.tw-arena-page),
     grid-column: 1 / -1;
   }
 
+  .tw-warehouse-toolbar {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+
+  .tw-warehouse-search-group {
+    grid-column: 1 / -1;
+    min-width: 0;
+    max-width: none;
+  }
+
+  .tw-warehouse-toolbar .tw-filter-select {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .tw-trade-filter-bar {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+
+  .tw-trade-filter-field--search {
+    grid-column: 1 / -1;
+    min-width: 0;
+  }
+
+  .tw-trade-filter-bar .tw-filter-select {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+  }
+
   #market-buy-section .tw-shop-table-wrapper {
     min-height: 0;
   }
@@ -8993,6 +9477,14 @@ body:has(.tw-arena-page),
   .tw-bid-item-card {
     padding: 0.875rem;
   }
+}
+
+.placeholder\:text-text-muted::-moz-placeholder {
+  color: var(--text-muted);
+}
+
+.placeholder\:text-text-muted::placeholder {
+  color: var(--text-muted);
 }
 
 .hover\:border-text-secondary:hover {

@@ -1458,11 +1458,79 @@ def monitor_finalized_safety_windows(
         conflict_count += conflicts
         current_routing = routing_result.snapshot
 
+    _notify_admins_on_non_recoverable_pause(
+        current_routing,
+        window_id=decisions[-1].window_id if decisions else "",
+    )
     return SafetyMonitorRunResult(
         decisions=tuple(decisions),
         routing_results=tuple(routing_results),
         cas_conflicts=conflict_count,
     )
+
+
+NON_RECOVERABLE_PAUSE_ALERT_COOLDOWN_SECONDS = 6 * 3600
+
+
+def _notify_admins_on_non_recoverable_pause(
+    routing: runtime_configs.RuntimeRoutingSnapshot,
+    *,
+    window_id: str = "",
+) -> bool:
+    """不可自动恢复的 v2_paused 状态下，按 6 小时节流向超级管理员发送站内信与错误告警。"""
+    if routing.maintenance_mode is not MaintenanceMode.V2_PAUSED:
+        return False
+    reason = str(routing.pause_reason or "").strip()
+    if not reason or runtime_configs.is_recoverable_safety_pause_reason(reason):
+        return False
+
+    from django.contrib.auth import get_user_model
+    from django.core.cache import cache
+
+    from core.utils.infrastructure import DATABASE_CACHE_INFRASTRUCTURE_EXCEPTIONS
+    from gameplay.models import Manor, Message
+    from gameplay.services.utils.messages import create_message
+
+    reason_digest = sha256(reason.encode("utf-8", "replace")).hexdigest()[:16]
+    alert_cache_key = f"virtual_player:non_recoverable_pause_alert:{reason_digest}"
+    try:
+        if not cache.add(alert_cache_key, 1, timeout=NON_RECOVERABLE_PAUSE_ALERT_COOLDOWN_SECONDS):
+            return False
+        logger.error(
+            "Virtual player maintenance routing is in non-recoverable v2_paused state: revision=%s reason=%s window=%s",
+            routing.revision,
+            reason,
+            window_id or routing.last_pause_window_id,
+            extra={
+                "event": "virtual_player_non_recoverable_pause_alert",
+                "revision": routing.revision,
+                "pause_reason": reason,
+                "window_id": window_id or routing.last_pause_window_id,
+            },
+        )
+        User = get_user_model()
+        admin_user_ids = list(User.objects.filter(is_superuser=True, is_active=True).values_list("id", flat=True)[:20])
+        if not admin_user_ids:
+            return True
+        admin_manors = list(Manor.objects.filter(user_id__in=admin_user_ids, bot_profile__isnull=True).only("id"))
+        title = "【系统告警】虚拟玩家维护已进入不可自动恢复暂停状态"
+        body = (
+            f"虚拟玩家运行路由当前处于 v2_paused（revision={routing.revision}），"
+            f"触发窗口：{window_id or routing.last_pause_window_id or '未知'}。\n"
+            f"暂停原因：{reason}\n"
+            "该原因不会自动恢复，请核查后使用 transition_virtual_player_routing --resume-paused 恢复。"
+        )
+        for manor in admin_manors:
+            create_message(
+                manor=manor,
+                kind=Message.Kind.SYSTEM,
+                title=title,
+                body=body,
+            )
+        return True
+    except DATABASE_CACHE_INFRASTRUCTURE_EXCEPTIONS:
+        logger.warning("Failed to send virtual-player non-recoverable pause admin alert", exc_info=True)
+        return False
 
 
 def run_safety_monitor(

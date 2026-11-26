@@ -17,15 +17,23 @@ def test_archetype_pacing_is_typed_and_archetype_specific() -> None:
     config = load_virtual_player_config()
 
     balanced = resolve_archetype_pacing(config, "balanced")
+    guard = resolve_archetype_pacing(config, "guard")
     dojo = resolve_archetype_pacing(config, "dojo")
     abandoned = resolve_archetype_pacing(config, "abandoned")
 
     assert balanced.slot_interval_minutes == (10, 15)
+    assert balanced.max_parallel_training == 2
+    assert guard.max_parallel_training == 2
     assert dojo.max_parallel_training == 2
     assert dojo.technology_targets == ("architecture", "farming")
     assert abandoned.max_parallel_training == 0
     assert abandoned.slot_interval_minutes == (14, 15)
     assert balanced.recruitment_pool_weights != dojo.recruitment_pool_weights
+
+    bias = config["projection"]["daily_action_bias"]
+    assert bias["balanced"]["training"] > bias["balanced"]["inventory_acquisition"]
+    assert bias["balanced"]["skill_learning"] > bias["balanced"]["inventory_acquisition"]
+    assert bias["dojo"]["training"] > bias["dojo"]["inventory_acquisition"]
 
 
 @pytest.mark.parametrize("archetype", ["balanced", "rich", "dojo", "guard"])

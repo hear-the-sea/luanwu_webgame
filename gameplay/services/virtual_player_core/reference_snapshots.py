@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import hmac
 import random
+from collections import defaultdict
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import timedelta
@@ -16,7 +17,7 @@ from django.utils import timezone
 from core.config import GUEST
 from gameplay.constants import BuildingKeys
 from gameplay.models import BotProfile, Building, Manor, PlayerTroop
-from guests.models import Guest
+from guests.models import Guest, GuestSkill
 
 from .config import load_virtual_player_config
 from .contracts import BotProjectionConfig
@@ -240,12 +241,42 @@ def _human_reference_business_key(*, manor_id: int, snapshot_version: int) -> st
     return f"human-ref-v{snapshot_version}:{digest}"
 
 
-def _guest_arena_power(row: Mapping[str, Any]) -> int:
+def _load_guest_skill_keys_by_guest(
+    guest_ids: Sequence[int],
+    *,
+    formula_version: int,
+) -> dict[int, tuple[str, ...]] | None:
+    if int(formula_version) < 2:
+        return None
+    normalized_ids = tuple(dict.fromkeys(int(guest_id) for guest_id in guest_ids if guest_id is not None))
+    if not normalized_ids:
+        return {}
+    grouped: dict[int, list[str]] = defaultdict(list)
+    for guest_id, skill_key in (
+        GuestSkill.objects.filter(guest_id__in=normalized_ids)
+        .values_list("guest_id", "skill__key")
+        .order_by("guest_id", "skill_id")
+    ):
+        normalized_key = str(skill_key or "").strip()
+        if normalized_key:
+            grouped[int(guest_id)].append(normalized_key)
+    return {guest_id: tuple(dict.fromkeys(keys)) for guest_id, keys in grouped.items()}
+
+
+def _guest_arena_power(
+    row: Mapping[str, Any],
+    *,
+    skill_keys: Sequence[str] | None = None,
+    formula_version: int | None = None,
+) -> int:
     level = int(row["level"] or 1)
     capacity = int(GUEST.BASE_TROOP_CAPACITY)
     if level >= int(GUEST.TROOP_CAPACITY_LEVEL_THRESHOLD):
         capacity += int(GUEST.BONUS_TROOP_CAPACITY)
     capacity += int(row.get("troop_capacity_bonus") or 0)
+    resolved_version = (
+        int(getattr(settings, "ARENA_POWER_FORMULA_VERSION", 1)) if formula_version is None else int(formula_version)
+    )
     return calculate_guest_arena_power(
         force=int(row["force"] or 0),
         intellect=int(row["intellect"] or 0),
@@ -259,7 +290,8 @@ def _guest_arena_power(row: Mapping[str, Any]) -> int:
         luck=int(row.get("luck") or 0),
         attack_bonus=int(row.get("attack_bonus") or 0),
         troop_capacity=capacity,
-        formula_version=int(getattr(settings, "ARENA_POWER_FORMULA_VERSION", 1)),
+        skill_keys=skill_keys,
+        formula_version=resolved_version,
     )
 
 
@@ -304,25 +336,38 @@ def _load_human_reference_snapshots(
     guest_summaries: dict[int, dict[str, int]] = {
         manor_id: {"count": 0, "max_level": 0, "arena_power": 0} for manor_id in manor_ids
     }
-    for guest_row in Guest.objects.filter(manor_id__in=manor_ids).values(
-        "manor_id",
-        "level",
-        "force",
-        "intellect",
-        "defense_stat",
-        "defense_bonus",
-        "agility",
-        "luck",
-        "hp_bonus",
-        "attack_bonus",
-        "troop_capacity_bonus",
-        "template__archetype",
-        "template__base_hp",
-    ):
+    formula_version = int(getattr(settings, "ARENA_POWER_FORMULA_VERSION", 1))
+    guest_rows = tuple(
+        Guest.objects.filter(manor_id__in=manor_ids).values(
+            "id",
+            "manor_id",
+            "level",
+            "force",
+            "intellect",
+            "defense_stat",
+            "defense_bonus",
+            "agility",
+            "luck",
+            "hp_bonus",
+            "attack_bonus",
+            "troop_capacity_bonus",
+            "template__archetype",
+            "template__base_hp",
+        )
+    )
+    skill_keys_by_guest = _load_guest_skill_keys_by_guest(
+        [int(row["id"]) for row in guest_rows],
+        formula_version=formula_version,
+    )
+    for guest_row in guest_rows:
         summary = guest_summaries[int(guest_row["manor_id"])]
         summary["count"] += 1
         summary["max_level"] = max(summary["max_level"], int(guest_row["level"] or 0))
-        summary["arena_power"] += _guest_arena_power(guest_row)
+        summary["arena_power"] += _guest_arena_power(
+            guest_row,
+            skill_keys=(None if skill_keys_by_guest is None else skill_keys_by_guest.get(int(guest_row["id"]), ())),
+            formula_version=formula_version,
+        )
 
     snapshots: list[HumanReferenceSnapshot] = []
     for manor_row in rows:
@@ -511,10 +556,12 @@ def load_manor_strength_summaries(
     *,
     manor_ids: Sequence[int],
     guests_by_manor: Mapping[int, Sequence[Guest]] | None = None,
+    guest_skill_keys_by_guest: Mapping[int, Sequence[str]] | None = None,
 ) -> dict[int, StrengthSummary]:
     normalized_ids = tuple(dict.fromkeys(int(manor_id) for manor_id in manor_ids))
     if not normalized_ids:
         return {}
+    formula_version = int(getattr(settings, "ARENA_POWER_FORMULA_VERSION", 1))
     building_level = (
         Building.objects.filter(
             manor_id=OuterRef("pk"),
@@ -555,29 +602,61 @@ def load_manor_strength_summaries(
     )
     guest_summaries = {manor_id: {"count": 0, "max_level": 0, "arena_power": 0} for manor_id in normalized_ids}
     if guests_by_manor is None:
-        for guest_row in Guest.objects.filter(manor_id__in=normalized_ids).values(
-            "manor_id",
-            "level",
-            "force",
-            "intellect",
-            "defense_stat",
-            "defense_bonus",
-            "agility",
-            "luck",
-            "hp_bonus",
-            "attack_bonus",
-            "troop_capacity_bonus",
-            "template__archetype",
-            "template__base_hp",
-        ):
+        guest_rows = tuple(
+            Guest.objects.filter(manor_id__in=normalized_ids).values(
+                "id",
+                "manor_id",
+                "level",
+                "force",
+                "intellect",
+                "defense_stat",
+                "defense_bonus",
+                "agility",
+                "luck",
+                "hp_bonus",
+                "attack_bonus",
+                "troop_capacity_bonus",
+                "template__archetype",
+                "template__base_hp",
+            )
+        )
+        resolved_skill_keys = (
+            guest_skill_keys_by_guest
+            if guest_skill_keys_by_guest is not None
+            else _load_guest_skill_keys_by_guest(
+                [int(row["id"]) for row in guest_rows],
+                formula_version=formula_version,
+            )
+        )
+        for guest_row in guest_rows:
             summary = guest_summaries[int(guest_row["manor_id"])]
             summary["count"] += 1
             summary["max_level"] = max(
                 summary["max_level"],
                 int(guest_row["level"] or 0),
             )
-            summary["arena_power"] += _guest_arena_power(guest_row)
+            summary["arena_power"] += _guest_arena_power(
+                guest_row,
+                skill_keys=(
+                    None if resolved_skill_keys is None else tuple(resolved_skill_keys.get(int(guest_row["id"]), ()))
+                ),
+                formula_version=formula_version,
+            )
     else:
+        resolved_skill_keys = (
+            guest_skill_keys_by_guest
+            if guest_skill_keys_by_guest is not None
+            else _load_guest_skill_keys_by_guest(
+                [
+                    int(guest.id)
+                    for manor_id, guests in guests_by_manor.items()
+                    if int(manor_id) in guest_summaries
+                    for guest in guests
+                    if guest.id is not None
+                ],
+                formula_version=formula_version,
+            )
+        )
         for manor_id, guests in guests_by_manor.items():
             normalized_manor_id = int(manor_id)
             if normalized_manor_id not in guest_summaries:
@@ -604,7 +683,10 @@ def load_manor_strength_summaries(
                     luck=int(guest.luck or 0),
                     attack_bonus=int(guest.attack_bonus or 0),
                     troop_capacity=int(guest.troop_capacity),
-                    formula_version=int(getattr(settings, "ARENA_POWER_FORMULA_VERSION", 1)),
+                    skill_keys=(
+                        None if resolved_skill_keys is None else tuple(resolved_skill_keys.get(int(guest.id), ()))
+                    ),
+                    formula_version=formula_version,
                 )
 
     return {
@@ -624,11 +706,13 @@ def load_manor_strength_summary(
     *,
     manor_id: int,
     guests: Sequence[Guest] | None = None,
+    guest_skill_keys_by_guest: Mapping[int, Sequence[str]] | None = None,
 ) -> StrengthSummary:
     normalized_manor_id = int(manor_id)
     summaries = load_manor_strength_summaries(
         manor_ids=(normalized_manor_id,),
         guests_by_manor=(None if guests is None else {normalized_manor_id: tuple(guests)}),
+        guest_skill_keys_by_guest=guest_skill_keys_by_guest,
     )
     try:
         return summaries[normalized_manor_id]

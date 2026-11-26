@@ -3,10 +3,13 @@
 
 {% block extra_head %}
 {{ block.super }}
+{% if ring_history_groups %}
 <link rel="stylesheet" href="{% static 'css/arena-rings.css' %}">
+{% endif %}
 {% endblock %}
 
 {% block arena_body %}
+{% if ring_history_groups %}
 <section class="arena-rings ring-history" aria-label="演武台守擂记录">
     <div class="ring-history-caption"><span>演武台守擂记录</span><small>最近 24 小时</small></div>
     {% for group in ring_history_groups %}
@@ -39,6 +42,7 @@
     </details>
     {% endfor %}
 </section>
+{% endif %}
 {% if running_tournament_card_rows or running_coop_card_rows or running_wheel_card_rows %}
 <section class="tw-panel">
     <div class="tw-panel-header">进行中的赛事</div>
@@ -69,6 +73,12 @@
         </div>
         {% include "gameplay/arena/partials/event_pagination.html" %}
     </div>
+</section>
+{% endif %}
+{% if not ring_history_groups and not running_tournament_card_rows and not running_coop_card_rows and not running_wheel_card_rows and not completed_event_card_rows %}
+<section class="tw-panel">
+    <div class="tw-panel-header">赛事查看</div>
+    <div class="tw-panel-content text-sm text-text-muted">当前暂无进行中或最近 24 小时结束的赛事。</div>
 </section>
 {% endif %}
 {% endblock %}

@@ -389,6 +389,11 @@ PREVIOUS_SEASON_REWARD_CACHE_TTL_SECONDS = int(env("DJANGO_PREVIOUS_SEASON_REWAR
 SEASON_GAMEPLAY_ENABLED = (
     env("DJANGO_SEASON_GAMEPLAY_ENABLED", "0").strip().lower() in {"1", "true", "yes", "on"} or RUNNING_TESTS
 )
+# 演武台总开关：关闭时对普通玩家隐藏页签与守擂记录，拦截页面与操作请求；管理员保留只读查看。
+# 测试环境统一开放，关闭行为由专项用例 override_settings 验证。
+ARENA_RING_ENABLED = (
+    env("DJANGO_ARENA_RING_ENABLED", "0").strip().lower() in {"1", "true", "yes", "on"} or RUNNING_TESTS
+)
 # Bounded wait for another worker to fill the market stats cache. Keep this
 # independently tunable because increasing it trades duplicate queries for tail latency.
 MARKET_STATS_CACHE_LOCK_WAIT_SECONDS = max(
@@ -422,8 +427,18 @@ HEALTH_CHECK_CHANNEL_LAYER = (
     == "1"
 )
 HEALTH_CHECK_CHANNEL_LAYER_TIMEOUT_SECONDS = env_float("DJANGO_HEALTH_CHECK_CHANNEL_LAYER_TIMEOUT_SECONDS", 1.0)
-HEALTH_CHECK_CACHE_TTL_SECONDS = int(env("DJANGO_HEALTH_CHECK_CACHE_TTL_SECONDS", "0" if DEBUG else "3"))
+HEALTH_CHECK_CACHE_TTL_SECONDS = int(env("DJANGO_HEALTH_CHECK_CACHE_TTL_SECONDS", "0" if DEBUG else "10"))
 HEALTH_CHECK_INCLUDE_DETAILS = env("DJANGO_HEALTH_CHECK_INCLUDE_DETAILS", "1" if DEBUG else "0") == "1"
+
+# Gentle rate limits for heavy read-only HTML pages (warehouse, trade, guest roster, tasks).
+# Applied on both per-user and per-IP dimensions so normal players are unaffected while
+# high-frequency polling scripts cannot saturate single-host CPU.
+HEAVY_PAGE_GET_RATE_LIMIT_ENABLED = env(
+    "DJANGO_HEAVY_PAGE_GET_RATE_LIMIT_ENABLED", "0" if RUNNING_TESTS else "1"
+).strip().lower() in {"1", "true", "yes", "on"}
+HEAVY_PAGE_GET_USER_LIMIT = max(0, int(env("DJANGO_HEAVY_PAGE_GET_USER_LIMIT", "30")))
+HEAVY_PAGE_GET_IP_LIMIT = max(0, int(env("DJANGO_HEAVY_PAGE_GET_IP_LIMIT", "90")))
+HEAVY_PAGE_GET_WINDOW_SECONDS = max(1, int(env("DJANGO_HEAVY_PAGE_GET_WINDOW_SECONDS", "60")))
 HEALTH_CHECK_CELERY_BROKER = (
     env(
         "DJANGO_HEALTH_CHECK_CELERY_BROKER",

@@ -86,13 +86,24 @@
   });
 
   document.addEventListener("change", (event) => {
-    const input = event.target;
-    if (!(input instanceof HTMLInputElement) || input.name !== "avatar_choice") return;
-    const form = input.closest("form[data-custom-guest-action]");
+    const target = event.target;
+    if (target instanceof HTMLSelectElement && target.id === "custom-equipment") {
+      const form = target.closest("form[data-custom-guest-action]");
+      const quantityInput = form?.querySelector("#custom-quantity");
+      const option = target.selectedOptions[0];
+      if (quantityInput instanceof HTMLInputElement && option?.dataset.maxQuantity !== undefined) {
+        const parsedMax = Number(option.dataset.maxQuantity);
+        // 至少保持 max>=1，避免选中次数耗尽的装备时触发浏览器 min=1/max=0 原生校验报错，交由服务端提示清晰文案。
+        quantityInput.max = String(Number.isFinite(parsedMax) && parsedMax > 0 ? parsedMax : 1);
+      }
+      return;
+    }
+    if (!(target instanceof HTMLInputElement) || target.name !== "avatar_choice") return;
+    const form = target.closest("form[data-custom-guest-action]");
     if (!form) return;
-    form.querySelector('input[name="avatar_key"]').value = input.value;
+    form.querySelector('input[name="avatar_key"]').value = target.value;
     form.querySelector("[data-avatar-error]").hidden = true;
-    const selectedGroup = input.closest("[data-avatar-group]");
+    const selectedGroup = target.closest("[data-avatar-group]");
     for (const group of form.querySelectorAll("[data-avatar-group]")) {
       group.querySelector("[data-avatar-selected]").hidden = group !== selectedGroup;
     }

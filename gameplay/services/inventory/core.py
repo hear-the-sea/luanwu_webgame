@@ -611,8 +611,10 @@ def consume_inventory_item_for_manor_locked(
     consume_amount = int(amount or 1)
     if consume_amount <= 0:
         return 0
+    from core.utils.db_locks import self_lock_targets
+
     locked = (
-        InventoryItem.objects.select_for_update()
+        InventoryItem.objects.select_for_update(of=self_lock_targets())
         .select_related("template", "manor")
         .filter(
             manor=locked_manor,
@@ -701,8 +703,14 @@ def consume_inventory_item(item_or_manor, item_key_or_amount=1, amount: int = 1)
             raise ItemNotFoundError()
         with transaction.atomic():
             Manor.objects.select_for_update().get(pk=item_or_manor.manor_id)
+            from core.utils.db_locks import self_lock_targets
+
             try:
-                locked = InventoryItem.objects.select_for_update().select_related("template", "manor").get(pk=item_id)
+                locked = (
+                    InventoryItem.objects.select_for_update(of=self_lock_targets())
+                    .select_related("template", "manor")
+                    .get(pk=item_id)
+                )
             except InventoryItem.DoesNotExist:
                 raise InsufficientStockError(item_name, consume_amount, 0)
             consume_inventory_item_locked(locked, consume_amount)

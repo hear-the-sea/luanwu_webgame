@@ -14,12 +14,13 @@ from django.db import DatabaseError
 from django.http import HttpRequest, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404
 from django.urls import reverse
+from django.utils.decorators import method_decorator
 from django.views.decorators.http import require_POST
 from django.views.generic import TemplateView
 
 from core.exceptions import GameError, ItemResourceOverflowConfirmationRequired
 from core.utils import is_ajax_request, json_error, safe_int, safe_positive_int
-from core.utils.rate_limit import rate_limit_json, rate_limit_redirect
+from core.utils.rate_limit import rate_limit_json, rate_limit_page_get, rate_limit_redirect
 from gameplay.constants import UIConstants
 from gameplay.models import InventoryItem
 from gameplay.selectors.recruitment import get_recruitment_hall_context
@@ -207,6 +208,7 @@ def refresh_recruitment_hall_api(request: HttpRequest) -> JsonResponse:
     )
 
 
+@method_decorator(rate_limit_page_get("page_warehouse_get"), name="get")
 class WarehouseView(LoginRequiredMixin, TemplateView):
     """仓库页面"""
 
@@ -228,8 +230,27 @@ class WarehouseView(LoginRequiredMixin, TemplateView):
 
         current_tab = self.request.GET.get("tab", "warehouse")
         selected_category = self.request.GET.get("category", "all")
+        selected_subcategory = self.request.GET.get("subcategory", "all")
+        search_query = self.request.GET.get("q", "")
+        selected_rarity = self.request.GET.get("rarity", "all")
+        binding_filter = self.request.GET.get("binding", "all")
+        usable_only = (self.request.GET.get("usable") or "").strip().lower() in {"1", "true", "on"}
+        sort_by = self.request.GET.get("sort", "default")
         page = safe_int(self.request.GET.get("page", 1), default=1, min_val=1) or 1
-        context.update(get_warehouse_context(manor, current_tab, selected_category, page))
+        context.update(
+            get_warehouse_context(
+                manor,
+                current_tab,
+                selected_category,
+                page,
+                selected_subcategory=selected_subcategory,
+                search_query=search_query,
+                selected_rarity=selected_rarity,
+                binding_filter=binding_filter,
+                usable_only=usable_only,
+                sort_by=sort_by,
+            )
+        )
         return context
 
 

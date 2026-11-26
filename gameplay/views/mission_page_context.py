@@ -6,6 +6,7 @@ from typing import Any
 from django.http import HttpRequest
 
 from gameplay.models import MissionTemplate, ResourceType
+from gameplay.services.expedition_limits import get_personal_expedition_usage
 from gameplay.services.inventory.core import get_item_quantity
 from gameplay.services.manor.core import project_manor_activity_for_read
 from gameplay.services.mission_difficulty import load_mission_difficulty_ratings
@@ -152,9 +153,14 @@ def build_task_board_context(request: HttpRequest) -> dict[str, Any]:
         get_mission_card_daily_limit(selected_mission) if selected_mission else MISSION_CARD_DAILY_LIMIT_PER_MISSION
     )
     troop_templates, config_items = build_troop_config()
+    expedition_usage = get_personal_expedition_usage(manor)
 
     context: dict[str, Any] = {
         "manor": manor,
+        "expedition_usage": expedition_usage,
+        "active_expedition_count": expedition_usage.total,
+        "max_expeditions": expedition_usage.limit,
+        "expedition_limit_reached": expedition_usage.is_full,
         "missions": missions,
         "attempts_today": attempts,
         "mission_data": mission_data,

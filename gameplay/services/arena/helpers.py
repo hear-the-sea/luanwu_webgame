@@ -71,6 +71,14 @@ def current_week_bounds(*, now=None):
     return start, end
 
 
+def rolling_days_bounds(days: int, *, now=None):
+    current_time = now or timezone.now()
+    window_days = max(1, int(days))
+    start = current_time - timedelta(days=window_days)
+    end = current_time + timedelta(seconds=1)
+    return start, end
+
+
 def today_local_date(*, now=None):
     return timezone.localdate(now or timezone.now())
 

@@ -1,0 +1,128 @@
+---
+name: remote-deploy
+description: >-
+  Use this skill when the user asks to build, push, deploy, update, verify, or
+  roll back web_game_v5 Docker images on the remote production server, or when
+  performing read-only production health checks and controlled data operations.
+---
+
+# 远端服务器部署与运维指南（web_game_v5）
+
+本技能沉淀 `web_game_v5` 通过本地构建 `linux/amd64` Docker 镜像并发布到远端生产服务器的标准流程、验证清单与实战避坑经验。
+
+> **安全边界**：本文件位于 `.agents/skills/`（可能被 Git 追踪），**严禁写入任何 SSH 密码、数据库密码、Token 或其他敏感凭据**。非交互 SSH / SCP 连接统一复用受 `.gitignore` 忽略的本机辅助脚本 `.claude/skills/remote-deploy/remote.sh`（`source` 后使用 `remote_ssh` / `remote_scp`），且不得在日志或回复中输出任何凭据。
+
+---
+
+## 一、发布前只读检查
+
+1. **本地代码与配置核对**：
+   - `git status --short`、`git log -1 --oneline`
+   - 运行本次改动相关 `pytest` 套件与 `python3 manage.py check`
+   - 若修改了 Tailwind / `src/input.css`：先执行 `npm run build:css`（`Dockerfile` 不执行前端构建）
+   - 若修改了 JS：执行 `node --check <file>`
+2. **远端现状与回滚点核对（只读）**：
+   ```bash
+   source .claude/skills/remote-deploy/remote.sh
+   remote_ssh 'docker images --format "{{.Repository}}:{{.Tag}}\t{{.ID}}\t{{.CreatedAt}}\t{{.Size}}" | head -20'
+   remote_ssh "grep -E '^(WEBGAME_IMAGE|DJANGO_RUN_MIGRATIONS|DJANGO_COLLECTSTATIC|DJANGO_SYNC_GUEST_TEMPLATES|CADDY_SITE_ADDRESS)=' /root/code/.env.docker"
+   remote_ssh 'docker inspect code-web-1 --format "{{index .Config.Labels \"com.docker.compose.project.config_files\"}}"'
+   remote_ssh 'df -h / /data 2>/dev/null; cd /root/code && docker compose --env-file .env.docker -f docker-compose.prod.yml ps'
+   remote_ssh 'cd /root/code && docker compose --env-file .env.docker -f docker-compose.prod.yml exec -T web python manage.py showmigrations | grep "\[ \]" || echo NO_UNAPPLIED'
+   ```
+   - 记录当前运行中的 `WEBGAME_IMAGE` 作为**回滚镜像**。
+   - 核对 `docker inspect` 中的 Compose 配置文件清单，避免漏掉额外叠加文件。
+3. **高风险操作确认**：
+   - 在执行线上镜像替换、容器重建或数据库写入前，必须向用户清晰说明新旧镜像 tag、涉及服务、迁移/数据改动与回滚方案，获得明确确认后再动手。
+
+---
+
+## 二、本地构建与传输加载
+
+镜像 tag 统一按日期递增（如 `webgame:update-YYYYMMDD-1`、`webgame:update-YYYYMMDD-2`），**禁止覆盖复用旧 tag**。
+
+1. **构建 `linux/amd64` 镜像**（WSL2 / Docker Desktop 必须显式指定平台）：
+   ```bash
+   TAG="webgame:update-$(date +%Y%m%d)-1"
+   docker buildx build --platform linux/amd64 -t "$TAG" --load /home/daniel/code/web_game_v5
+   docker image inspect "$TAG" --format '{{.Id}} {{.Architecture}} {{.Size}}'
+   ```
+2. **导出到 `/tmp/`、传输并在远端加载后立即清理临时包**：
+   ```bash
+   TAR="/tmp/webgame_${TAG##*:}.tar.gz"
+   docker save "$TAG" | gzip > "$TAR"
+   source .claude/skills/remote-deploy/remote.sh
+   remote_scp "$TAR" "${REMOTE_USER}@${REMOTE_HOST}:${REMOTE_DIR}/"
+   rm -f "$TAR"
+   remote_ssh "cd ${REMOTE_DIR} && docker load -i webgame_${TAG##*:}.tar.gz && rm -f webgame_${TAG##*:}.tar.gz"
+   ```
+   - 必须核对 `docker load` 输出的**完整镜像名**与下一步写入 `.env.docker` 的 `WEBGAME_IMAGE` 完全一致。
+
+---
+
+## 三、备份配置、迁移与重建容器
+
+1. **备份 `.env.docker` 并更新 `WEBGAME_IMAGE`**（单条命令直接传参，不混用可能吞 stdin 的 heredoc）：
+   ```bash
+   remote_ssh "set -euo pipefail; cd /root/code; cp -a .env.docker .env.docker.bak-\$(date +%Y%m%d%H%M%S); chmod 600 .env.docker*; sed -i 's|^WEBGAME_IMAGE=.*|WEBGAME_IMAGE=${TAG}|' .env.docker; grep '^WEBGAME_IMAGE=' .env.docker; docker compose --env-file .env.docker -f docker-compose.prod.yml config >/dev/null && echo COMPOSE_CONFIG_OK"
+   ```
+2. **停后台 → 迁移 → 重建应用容器**：
+   - 若虚拟玩家处于 `v2_active`，推荐先用 `prepare_virtual_player_planned_restart --expected-revision <REV> --apply --wait-drain-seconds 30` 打上计划重启围栏并等待在途维护/储备成长排空，再停止后台容器，避免停机中断在途任务。
+   ```bash
+   remote_ssh "set -euo pipefail; cd /root/code; docker compose --env-file .env.docker -f docker-compose.prod.yml stop beat worker worker_battle worker_timer worker_timer_scan worker_timer_safety worker_timer_maintenance"
+
+   remote_ssh "set -euo pipefail; cd /root/code; docker compose --env-file .env.docker -f docker-compose.prod.yml run --rm -T -e DJANGO_COLLECTSTATIC=0 web python manage.py migrate --noinput"
+
+   # 若有门客/任务/物品等模板数据变更，按需执行（或定向更新受影响字段）：
+   # remote_ssh "set -euo pipefail; cd /root/code; docker compose --env-file .env.docker -f docker-compose.prod.yml run --rm -T -e DJANGO_COLLECTSTATIC=0 web python manage.py bootstrap_game_data --skip-images"
+
+   remote_ssh "set -euo pipefail; cd /root/code; docker compose --env-file .env.docker -f docker-compose.prod.yml up -d --force-recreate --no-deps web worker worker_battle worker_timer worker_timer_scan worker_timer_safety worker_timer_maintenance beat"
+   ```
+   - **只改应用代码时严禁重建** `db`、`redis`、`redis_runtime`、`caddy`。
+   - **严禁使用 `docker compose down -v`** 或随意附加 `--remove-orphans`（`code-redis_runtime-1` 属于独立 runtime Redis 容器，Compose 仅用 `-f docker-compose.prod.yml` 时会将其提示为 orphan，绝不可误删）。
+
+---
+
+## 四、部署后必做验证（6 件套）
+
+```bash
+remote_ssh 'set -euo pipefail; cd /root/code;
+docker compose --env-file .env.docker -f docker-compose.prod.yml ps;
+docker inspect code-web-1 code-worker-1 code-worker_battle-1 code-worker_timer-1 code-worker_timer_scan-1 code-worker_timer_safety-1 code-worker_timer_maintenance-1 code-beat-1 --format "{{.Name}} image={{.Config.Image}} status={{.State.Status}} health={{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}} restarts={{.RestartCount}} oom={{.State.OOMKilled}}";
+docker compose --env-file .env.docker -f docker-compose.prod.yml exec -T web python scripts/check_web_readiness.py && echo WEB_READY_OK;
+curl -fsS http://127.0.0.1/health/live && echo;
+curl -fsS http://127.0.0.1/health/ready && echo;
+docker compose --env-file .env.docker -f docker-compose.prod.yml exec -T web python manage.py showmigrations | grep "\[ \]" || echo NO_UNAPPLIED_MIGRATIONS;
+docker compose --env-file .env.docker -f docker-compose.prod.yml exec -T worker celery -A config inspect ping -t 10'
+```
+
+再抽查日志与本次改动功能：
+- `docker compose --env-file .env.docker -f docker-compose.prod.yml logs --tail=60 web`
+- `docker compose --env-file .env.docker -f docker-compose.prod.yml logs --tail=30 worker_timer_scan worker_timer_safety worker_timer_maintenance beat`
+- 核对要点：
+  - 全部 8 个应用容器（`web`、`beat`、6 个 `worker*`）镜像均为新 tag，`restarts=0`、`oom=false`，`code-web-1` 为 `healthy`。
+  - Celery ping 返回 **6 nodes online**（刚重启头几秒可能出现短暂 `missed heartbeat`，随后应立即恢复并有定时任务 `succeeded`）。
+  - `showmigrations` 无 `[ ]` 未应用项；日志无 traceback、manifest 错误或 OOM。
+  - 在 `code-web-1` 中用只读 `exec -T web python -c ...` 抽查本次核心业务逻辑或数据变更已真实生效。
+
+---
+
+## 五、实战避坑经验（重要）
+
+1. **`docker compose run` / `exec` 必须带 `-T`，切忌在 `ssh bash -s <<EOF` heredoc 中串联多个命令**：
+   - 未加 `-T` 时，`docker compose run --rm` 会抢占并消费掉后续 stdin，导致同一 heredoc 里排在 `migrate` 之后的脚本和 `up -d` 被静默跳过（退出码却仍为 `0`！）。
+   - 务必对每条 `docker compose run/exec` 显式加 `-T`，且关键阶段拆分为独立 `remote_ssh` 调用或非 stdin 参数字符串，并检查显式完成标记（如 `echo DEPLOY_RECREATE_DONE`）。
+2. **临时容器跳过重复 `collectstatic`**：
+   - 远端 `.env.docker` 通常配置了 `DJANGO_COLLECTSTATIC=1`。执行 `run --rm web python manage.py migrate ...` 时应附加 `-e DJANGO_COLLECTSTATIC=0`，避免每个一次性命令都重复执行静态收集，统一由最终 `up -d web` 启动时自动完成一次即可。
+3. **已执行迁移的文案/数据微调不会自动重跑**：
+   - 如果某条迁移（例如 `0293_custom_guest_dark_swords`）已在上一版上线时应用（`[X]`），后续修改了该迁移文件里的描述文案或配置，`migrate --noinput` 会返回 `No migrations to apply.`。
+   - 发布前务必先查远端 `showmigrations`，确认是否需要新建迁移或在发布步骤中做幂等定向字段更新（只改目标字段，不动图标及其他状态）。
+4. **不要对 `code-redis_runtime-1` 执行 `--remove-orphans`**：
+   - 生产环境通过独立 compose 启用了 `code-redis_runtime-1`，使用 `-f docker-compose.prod.yml` 时 Docker 会输出 `Found orphan containers ([code-redis_runtime-1])` 警告——这是正常现象，切勿加 `--remove-orphans`。
+5. **临时 tar 包放 `/tmp/` 且即用即删**：
+   - 700MB+ 的镜像压缩包不要放在仓库根目录，避免被误打进下一次 `docker build` 上下文或污染 `git status`；传输并 `docker load` 成功后立刻删除本地与远端 `.tar.gz`。
+6. **回滚原则**：
+   - 将 `.env.docker` 的 `WEBGAME_IMAGE` 改回发布前记录的旧 tag，执行 `up -d --force-recreate --no-deps` 重建 8 个应用容器。
+   - 若新版本已执行不可逆数据库迁移，先评估备份恢复，切勿仅切回旧镜像。
+7. **生产数据定向操作规范**：
+   - 查人时必须同时核对 `manor.pk`、`manor.name`、`user.pk`、`user.username`，谨防同名小号误匹配；先只读列出精确主号并经用户确认（含发放方式与绑定状态），再在事务内复用项目服务函数执行并回查验证。

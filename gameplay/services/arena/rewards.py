@@ -48,6 +48,8 @@ class ArenaRewardDefinition:
     description: str = ""
     rotating_blueprint_pool: ArenaRotatingBlueprintPool | None = None
     random_blueprint_pool: ArenaRandomBlueprintPool | None = None
+    period_days: int | None = None
+    period_limit: int | None = None
 
 
 def _to_positive_int(raw: Any, *, default: int = 0) -> int:
@@ -196,6 +198,16 @@ def load_arena_reward_catalog() -> dict[str, ArenaRewardDefinition]:
         daily_limit = daily_limit_value if daily_limit_value > 0 else None
         weekly_limit_value = _to_positive_int(entry.get("weekly_limit"))
         weekly_limit = weekly_limit_value if weekly_limit_value > 0 else None
+        period_days_value = _to_positive_int(entry.get("period_days"))
+        period_limit_value = _to_positive_int(entry.get("period_limit"))
+        if period_days_value > 0 and period_limit_value > 0:
+            period_days: int | None = period_days_value
+            period_limit: int | None = period_limit_value
+        else:
+            if period_days_value > 0 or period_limit_value > 0:
+                logger.warning("skip incomplete period limit config for arena reward: %s", key)
+            period_days = None
+            period_limit = None
 
         catalog[key] = ArenaRewardDefinition(
             key=key,
@@ -209,9 +221,20 @@ def load_arena_reward_catalog() -> dict[str, ArenaRewardDefinition]:
             description=str(entry.get("description") or ""),
             rotating_blueprint_pool=rotating_blueprint_pool,
             random_blueprint_pool=random_blueprint_pool,
+            period_days=period_days,
+            period_limit=period_limit,
         )
 
     return catalog
+
+
+def get_arena_exchange_protected_period_days() -> dict[str, int]:
+    """Return {reward_key: period_days} for rewards with multi-day exchange cooldown limits."""
+    return {
+        reward.key: reward.period_days
+        for reward in load_arena_reward_catalog().values()
+        if reward.period_days and reward.period_limit
+    }
 
 
 def get_arena_reward_definition(reward_key: str) -> ArenaRewardDefinition | None:

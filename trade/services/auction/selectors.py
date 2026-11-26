@@ -7,8 +7,8 @@ from typing import Dict, List
 from django.db.models import QuerySet
 
 from core.utils import safe_int
+from gameplay.item_categories import build_item_category_q, build_item_rarity_q
 from gameplay.models import Manor
-from gameplay.models.items import LEGACY_TOOL_EFFECT_TYPES
 from trade.models import AuctionBid, AuctionSlot
 from trade.services.auction.bidding import get_cutoff_price, get_slot_ranking, is_in_winning_range
 from trade.services.auction.constants import ALLOWED_AUCTION_ORDER_BY
@@ -22,7 +22,9 @@ def _get_winner_count(slot: AuctionSlot) -> int:
 
 def get_active_slots(
     category: str = None,
+    subcategory: str = None,
     rarity: str = None,
+    search_query: str = None,
     order_by: str = "-current_price",
 ) -> QuerySet:
     """获取当前活跃的拍卖位列表。"""
@@ -34,14 +36,17 @@ def get_active_slots(
         "item_template", "highest_bidder", "round"
     )
 
-    if category and category != "all":
-        if category in LEGACY_TOOL_EFFECT_TYPES:
-            queryset = queryset.filter(item_template__effect_type__in=LEGACY_TOOL_EFFECT_TYPES)
-        else:
-            queryset = queryset.filter(item_template__effect_type=category)
+    category_q = build_item_category_q(category or "all", subcategory or "all", prefix="item_template__")
+    if category_q:
+        queryset = queryset.filter(category_q)
 
-    if rarity and rarity != "all":
-        queryset = queryset.filter(item_template__rarity=rarity)
+    rarity_q = build_item_rarity_q(rarity, prefix="item_template__")
+    if rarity_q:
+        queryset = queryset.filter(rarity_q)
+
+    normalized_search = str(search_query or "").strip()[:64]
+    if normalized_search:
+        queryset = queryset.filter(item_template__name__icontains=normalized_search)
 
     if not order_by or not isinstance(order_by, str):
         order_by = "-current_price"

@@ -580,10 +580,14 @@ def _apply_guest_damage_from_report(
 def _execute_raid_battle(run: RaidRun) -> Any:
     """执行踢馆战斗"""
     from battle.services import simulate_report
+    from core.utils.db_locks import self_lock_targets
 
+    lock_targets = self_lock_targets()
     attacker = run.attacker
     defender = run.defender
-    attacker_guests = list(run.guests.select_for_update().select_related("template").prefetch_related("skills"))
+    attacker_guests = list(
+        run.guests.select_for_update(of=lock_targets).select_related("template").prefetch_related("skills")
+    )
     loadout = validate_battle_troop_loadout(run.troop_loadout)
     attacker_guest_ids = {guest.id for guest in attacker_guests}
 
@@ -602,7 +606,9 @@ def _execute_raid_battle(run: RaidRun) -> Any:
 
     defender_troops: Dict[str, int] = {}
     for troop in (
-        PlayerTroop.objects.select_for_update().filter(manor=defender, count__gt=0).select_related("troop_template")
+        PlayerTroop.objects.select_for_update(of=lock_targets)
+        .filter(manor=defender, count__gt=0)
+        .select_related("troop_template")
     ):
         defender_troops[troop.troop_template.key] = troop.count
     defender_guest_ids = {guest.id for guest in defender_guests}

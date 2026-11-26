@@ -31,6 +31,12 @@
                 <dt>预计行军</dt>
                 <dd data-raid-intel-travel>{{ target_info.travel_time }} 秒</dd>
             </div>
+            {% if max_expeditions %}
+            <div class="tw-raid-intel-item">
+                <dt>出征部队</dt>
+                <dd data-personal-expedition-usage>{{ active_expedition_count }} / {{ max_expeditions }}</dd>
+            </div>
+            {% endif %}
             {% if target_info.is_protected %}
             <div class="tw-raid-intel-item">
                 <dt>状态</dt>
@@ -43,6 +49,10 @@
         <div class="tw-alert-danger tw-raid-intel-alert">
             <strong>无法进攻：</strong>{{ attack_reason }}
         </div>
+        {% elif expedition_limit_reached %}
+        <div class="tw-alert-warning tw-raid-intel-alert" data-expedition-limit-alert>
+            <strong>出征部队已达上限（{{ active_expedition_count }} / {{ max_expeditions }}）：</strong>个人任务、踢馆与侦察共享同时出征上限，请等待现有部队归队后再发起进攻。
+        </div>
         {% endif %}
     </section>
 
@@ -52,6 +62,7 @@
           data-raid-api-url="{% url 'gameplay:start_raid_api' %}"
           data-target-id="{{ target_manor.id }}"
           data-max-squad-size="{{ max_squad_size }}"
+          data-expedition-limit-reached="{% if expedition_limit_reached %}1{% else %}0{% endif %}"
           data-pvp-route-seconds="{{ target_info.travel_route_seconds|unlocalize }}"
           data-pvp-region-factor="{{ target_info.travel_region_factor|unlocalize }}"
           data-pvp-time-scale="{{ pvp_time_scale_multiplier|unlocalize }}"

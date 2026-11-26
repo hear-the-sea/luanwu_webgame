@@ -140,3 +140,33 @@ test("trade filters submit through the delegated change handler", () => {
 
   assert.equal(harness.filterSubmitCount(), 1);
 });
+
+test("changing trade category resets sibling subcategory before submitting", () => {
+  const harness = createTradePageHarness();
+  const changeHandler = harness.listeners.get("change");
+  const subcategorySelect = { value: "equip_weapon" };
+  let submitted = 0;
+  const form = {
+    querySelector(selector) {
+      return selector === 'select[name="subcategory"]' ? subcategorySelect : null;
+    },
+    requestSubmit() {
+      submitted += 1;
+    },
+  };
+  const categoryControl = {
+    name: "category",
+    form,
+    matches(selector) {
+      return selector === "[data-trade-auto-submit]";
+    },
+    closest() {
+      return form;
+    },
+  };
+
+  changeHandler({ target: categoryControl });
+
+  assert.equal(subcategorySelect.value, "all");
+  assert.equal(submitted, 1);
+});

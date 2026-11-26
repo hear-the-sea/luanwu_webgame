@@ -1,0 +1,658 @@
+"""帮会周常多阶段讨伐首领核心服务：三阶段共享血池、每日2刀同日门客锁定、护院与门客真实战损、阶段及周结分红。"""
+
+from __future__ import annotations
+
+import copy
+import random
+from datetime import datetime
+from typing import Any
+
+from django.db import IntegrityError, transaction
+from django.db.models import F, Sum
+from django.utils import timezone
+
+from battle.combatants_pkg import build_scaled_ai_guests
+from battle.execution import BattleOptions, execute_battle
+from battle.random_context import MAX_PERSISTED_SEED
+from battle.report_events import iter_damage_events
+from core.exceptions import GuildMembershipError, GuildValidationError
+from gameplay.models import Manor, Message
+from gameplay.services.battle_snapshots import validate_battle_troop_loadout
+from gameplay.services.recruitment.troops import (
+    _build_troops_lost,
+    _extract_casualties_for_loadout,
+    _return_surviving_troops_batch,
+)
+from gameplay.services.resources import grant_resources_locked
+from gameplay.utils.template_loader import ensure_item_templates_from_yaml
+from guests.guest_rules import compute_guest_troop_capacity
+from guests.models import Guest, GuestStatus
+from guests.services.status import active_raid_guest_ids
+
+from ..models import Guild, GuildMember, GuildWeeklyBossAttack, GuildWeeklyBossCycle, GuildWeeklyBossInstance
+from .contribution import MAX_CONTRIBUTION
+from .guild_missions import get_guild_mission_week_bounds
+from .utils import lock_active_member_for_guild
+from .warehouse import add_item_to_warehouse
+from .weekly_boss_rules import get_boss_stage_config, load_guild_weekly_boss_rules
+
+
+def _filter_existing_bound_items(raw_items: dict[str, Any] | None) -> dict[str, int]:
+    if not isinstance(raw_items, dict) or not raw_items:
+        return {}
+    cleaned = {str(k).strip(): int(v) for k, v in raw_items.items() if str(k).strip() and int(v or 0) > 0}
+    if not cleaned:
+        return {}
+    templates = ensure_item_templates_from_yaml(cleaned.keys())
+    return {k: v for k, v in cleaned.items() if k in templates}
+
+
+def _select_boss_for_week(week_start: datetime, *, rules: dict[str, Any]) -> dict[str, Any]:
+    bosses = rules.get("bosses") or []
+    iso_year, iso_week, _ = week_start.isocalendar()
+    index = (iso_year * 53 + iso_week) % len(bosses)
+    return copy.deepcopy(bosses[index])
+
+
+def _allocate_proportional_shares(
+    totals_by_member: list[tuple[int, int]],
+    *,
+    pool_amount: int,
+    min_amount: int,
+) -> dict[int, int]:
+    """按伤害占比瓜分分红池并保留保底，尾差按最高伤害递补。"""
+    if not totals_by_member or pool_amount <= 0:
+        return {}
+    grand_total = sum(max(0, dmg) for _uid, dmg in totals_by_member)
+    allocations: dict[int, int] = {}
+    for uid, dmg in totals_by_member:
+        share = (
+            (pool_amount * max(0, dmg) // grand_total) if grand_total > 0 else (pool_amount // len(totals_by_member))
+        )
+        allocations[uid] = max(min_amount, share)
+    return allocations
+
+
+def settle_due_weekly_boss_cycles(*, now: datetime | None = None) -> int:
+    """结算所有已跨周的帮会周常讨伐周期（帮会竞速奖 + 帮内按伤害占比分红）。"""
+
+    settled_at = now or timezone.now()
+    due_cycle_ids = list(
+        GuildWeeklyBossCycle.objects.filter(status=GuildWeeklyBossCycle.Status.ACTIVE, ends_at__lte=settled_at)
+        .order_by("ends_at", "id")
+        .values_list("pk", flat=True)
+    )
+    if not due_cycle_ids:
+        return 0
+
+    settled_count = 0
+    for cycle_id in due_cycle_ids:
+        with transaction.atomic():
+            cycle = GuildWeeklyBossCycle.objects.select_for_update().filter(pk=cycle_id).first()
+            if cycle is None or cycle.status != GuildWeeklyBossCycle.Status.ACTIVE or cycle.ends_at > settled_at:
+                continue
+
+            rules = cycle.rules_snapshot or load_guild_weekly_boss_rules()
+            race_rewards = list(rules.get("weekly_race_rewards") or [])
+            dividend_cfg = rules.get("member_dividend_pools") or {}
+            by_stages = dividend_cfg.get("by_cleared_stages") or {}
+            top_bonus_cfg = dividend_cfg.get("top_member_bonus_items") or {}
+
+            instances = list(
+                GuildWeeklyBossInstance.objects.select_for_update(of=("self",))
+                .select_related("guild")
+                .filter(cycle=cycle, total_damage_dealt__gt=0)
+                .order_by("-cleared_stages", F("cleared_at").asc(nulls_last=True), "-total_damage_dealt", "guild_id")
+            )
+
+            for rank_idx, instance in enumerate(instances, start=1):
+                if instance.dividend_settled:
+                    continue
+                instance.final_rank = rank_idx
+
+                # 1. 帮会周竞速排名奖励进帮会仓库
+                for tier in race_rewards:
+                    min_r = int(tier.get("min_rank") or 1)
+                    max_r = int(tier.get("max_rank") or min_r)
+                    min_stages = int(tier.get("min_cleared_stages") or 0)
+                    if min_r <= rank_idx <= max_r and instance.cleared_stages >= min_stages:
+                        ruby = max(0, int(tier.get("guild_red_ruby") or 0))
+                        if ruby > 0:
+                            add_item_to_warehouse(instance.guild, "red_ruby", ruby, 0, count_as_production=False)
+                        warehouse_items = tier.get("warehouse_items") or {}
+                        if isinstance(warehouse_items, dict) and warehouse_items:
+                            templates = ensure_item_templates_from_yaml(warehouse_items.keys())
+                            for item_key, item_meta in warehouse_items.items():
+                                qty = max(0, int((item_meta or {}).get("quantity") or 0))
+                                cost = max(0, int((item_meta or {}).get("contribution_cost") or 0))
+                                if qty > 0 and item_key in templates:
+                                    add_item_to_warehouse(
+                                        instance.guild, item_key, qty, cost, count_as_production=False
+                                    )
+                        break
+
+                # 2. 帮内参与成员按伤害占比分红（邮件发放银两/道具 + 角斗币直接入账）
+                damage_rows = list(
+                    GuildWeeklyBossAttack.objects.filter(instance=instance)
+                    .values("manor_id", "user_id")
+                    .annotate(dmg=Sum("damage_dealt"))
+                    .order_by("-dmg", "user_id")
+                )
+                if damage_rows:
+                    stage_pool = by_stages.get(str(instance.cleared_stages)) or by_stages.get("0") or {}
+                    pairs = [(int(row["manor_id"]), int(row["dmg"] or 0)) for row in damage_rows]
+                    coin_shares = _allocate_proportional_shares(
+                        pairs,
+                        pool_amount=int(stage_pool.get("pool_coins") or 200),
+                        min_amount=int(stage_pool.get("min_coins") or 30),
+                    )
+                    silver_shares = _allocate_proportional_shares(
+                        pairs,
+                        pool_amount=int(stage_pool.get("pool_silver") or 150000),
+                        min_amount=int(stage_pool.get("min_silver") or 20000),
+                    )
+                    manors_map = {
+                        m.pk: m for m in Manor.objects.filter(pk__in=[row["manor_id"] for row in damage_rows])
+                    }
+                    messages_payload: list[dict[str, Any]] = []
+                    for member_rank, row in enumerate(damage_rows, start=1):
+                        manor_obj = manors_map.get(int(row["manor_id"]))
+                        if manor_obj is None:
+                            continue
+                        coins = coin_shares.get(manor_obj.pk, 0)
+                        silver = silver_shares.get(manor_obj.pk, 0)
+                        if coins > 0:
+                            Manor.objects.filter(pk=manor_obj.pk).update(arena_coins=F("arena_coins") + coins)
+                        bonus_items = (
+                            _filter_existing_bound_items(top_bonus_cfg.get(str(member_rank)))
+                            if instance.cleared_stages >= 1
+                            else {}
+                        )
+                        attachments: dict[str, Any] = {}
+                        if silver > 0:
+                            attachments["resources"] = {"silver": silver}
+                        if bonus_items:
+                            attachments["bound_items"] = bonus_items
+                        messages_payload.append(
+                            {
+                                "manor": manor_obj,
+                                "kind": Message.Kind.REWARD,
+                                "title": f"帮会周常讨伐周结分红（{cycle.boss_name}）",
+                                "body": (
+                                    f"本周帮会击破 {instance.cleared_stages}/3 阶段，全服竞速第 {rank_idx} 名；"
+                                    f"你在帮内输出排第 {member_rank} 名（伤害 {int(row['dmg'] or 0):,}），"
+                                    f"获角斗币×{coins}（已入账）及分红附件。"
+                                ),
+                                "attachments": attachments,
+                            }
+                        )
+                    if messages_payload:
+                        from gameplay.services.utils.messages import bulk_create_messages
+
+                        bulk_create_messages(messages_payload)
+
+                instance.dividend_settled = True
+                instance.save(update_fields=["final_rank", "dividend_settled"])
+
+            cycle.status = GuildWeeklyBossCycle.Status.SETTLED
+            cycle.settled_at = settled_at
+            cycle.save(update_fields=["status", "settled_at"])
+            settled_count += 1
+    return settled_count
+
+
+def get_or_create_active_weekly_boss_cycle(*, now: datetime | None = None) -> GuildWeeklyBossCycle:
+    current_now = now or timezone.now()
+    settle_due_weekly_boss_cycles(now=current_now)
+
+    week_start, week_end = get_guild_mission_week_bounds(now=current_now)
+    iso_year, iso_week, _ = week_start.isocalendar()
+    week_key = f"{iso_year}-W{iso_week:02d}"
+    existing = GuildWeeklyBossCycle.objects.filter(week_key=week_key).first()
+    if existing is not None:
+        return existing
+
+    rules = load_guild_weekly_boss_rules()
+    boss_cfg = _select_boss_for_week(week_start, rules=rules)
+    snapshot = {**copy.deepcopy(rules), "active_boss": boss_cfg}
+    try:
+        with transaction.atomic():
+            cycle, _created = GuildWeeklyBossCycle.objects.get_or_create(
+                week_key=week_key,
+                defaults={
+                    "boss_key": str(boss_cfg["key"]),
+                    "boss_name": str(boss_cfg["name"]),
+                    "starts_at": week_start,
+                    "ends_at": week_end,
+                    "status": GuildWeeklyBossCycle.Status.ACTIVE,
+                    "rules_snapshot": snapshot,
+                },
+            )
+            return cycle
+    except IntegrityError:
+        return GuildWeeklyBossCycle.objects.get(week_key=week_key)
+
+
+def get_or_create_guild_weekly_boss_instance(guild: Guild, *, now: datetime | None = None) -> GuildWeeklyBossInstance:
+    cycle = get_or_create_active_weekly_boss_cycle(now=now)
+    existing = GuildWeeklyBossInstance.objects.select_related("cycle", "guild").filter(cycle=cycle, guild=guild).first()
+    if existing is not None:
+        return existing
+
+    boss_cfg = (cycle.rules_snapshot or {}).get("active_boss") or {}
+    stage1 = get_boss_stage_config(boss_cfg, 1)
+    stage_hp = max(1, int(stage1.get("stage_max_hp") or 8000000))
+    try:
+        with transaction.atomic():
+            instance, _created = GuildWeeklyBossInstance.objects.get_or_create(
+                cycle=cycle,
+                guild=guild,
+                defaults={
+                    "current_stage": 1,
+                    "cleared_stages": 0,
+                    "stage_max_hp": stage_hp,
+                    "stage_remaining_hp": stage_hp,
+                },
+            )
+            return instance
+    except IntegrityError:
+        return GuildWeeklyBossInstance.objects.select_related("cycle", "guild").get(cycle=cycle, guild=guild)
+
+
+def _sum_attacker_applied_damage(report: Any) -> int:
+    total = 0
+    for event in iter_damage_events(getattr(report, "rounds", None) or []):
+        if event.get("side") != "attacker":
+            continue
+        dmg = int(event.get("applied_damage", event.get("damage")) or 0)
+        if dmg > 0:
+            total += dmg
+    return total
+
+
+def _build_stage_defenders(stage_cfg: dict[str, Any], *, seed: int) -> tuple[list[Any], dict[str, Any]]:
+    defenders = build_scaled_ai_guests(
+        list(stage_cfg.get("guests") or []),
+        level=int(stage_cfg.get("enemy_level") or 95),
+        stat_scale=float(stage_cfg.get("stat_scale") or 1.0),
+        hp_scale=float(stage_cfg.get("hp_scale") or 1.0),
+        rng=random.Random(seed),
+    )
+    defender_setup: dict[str, Any] = {}
+    troops = {str(k): int(v) for k, v in (stage_cfg.get("troops") or {}).items() if int(v or 0) > 0}
+    if troops:
+        defender_setup["troop_loadout"] = troops
+    tech = stage_cfg.get("technology") or {}
+    if isinstance(tech, dict) and tech:
+        defender_setup["technology"] = copy.deepcopy(tech)
+    return defenders, defender_setup
+
+
+def _reward_stage_clear(
+    *,
+    locked_guild: Guild,
+    cycle: GuildWeeklyBossCycle,
+    stage_number: int,
+    stage_name: str,
+    rules: dict[str, Any],
+) -> None:
+    clear_cfg = (rules.get("stage_clear_rewards") or {}).get(stage_number) or (
+        rules.get("stage_clear_rewards") or {}
+    ).get(str(stage_number))
+    if not isinstance(clear_cfg, dict):
+        return
+
+    ruby = max(0, int(clear_cfg.get("guild_red_ruby") or 0))
+    if ruby > 0:
+        add_item_to_warehouse(locked_guild, "red_ruby", ruby, 0, count_as_production=False)
+    added_labels: list[str] = []
+    if ruby > 0:
+        added_labels.append(f"红宝石×{ruby}")
+    warehouse_items = clear_cfg.get("warehouse_items") or {}
+    if isinstance(warehouse_items, dict) and warehouse_items:
+        templates = ensure_item_templates_from_yaml(warehouse_items.keys())
+        for item_key, item_meta in warehouse_items.items():
+            qty = max(0, int((item_meta or {}).get("quantity") or 0))
+            cost = max(0, int((item_meta or {}).get("contribution_cost") or 0))
+            if qty > 0 and item_key in templates:
+                add_item_to_warehouse(locked_guild, item_key, qty, cost, count_as_production=False)
+                added_labels.append(f"{templates[item_key].name}×{qty}")
+
+    if not added_labels:
+        return
+    manor_ids = list(
+        GuildMember.objects.filter(guild=locked_guild, is_active=True).values_list("user__manor__id", flat=True)
+    )
+    valid_manors = list(Manor.objects.filter(pk__in=[mid for mid in manor_ids if mid]))
+    if not valid_manors:
+        return
+    reward_summary = "、".join(added_labels)
+    guild_id = locked_guild.pk
+    boss_name = cycle.boss_name
+
+    def _send_notice() -> None:
+        from gameplay.services.utils.messages import bulk_create_messages
+
+        rows = [
+            {
+                "manor": manor_obj,
+                "kind": Message.Kind.SYSTEM,
+                "title": f"帮会周常破阶喜报（{stage_name}）",
+                "body": f"本帮已击破「{boss_name} · {stage_name}」，帮会资产入库：{reward_summary}。",
+            }
+            for manor_obj in Manor.objects.filter(pk__in=[m.pk for m in valid_manors])
+        ]
+        bulk_create_messages(rows)
+
+    _ = guild_id
+    transaction.on_commit(_send_notice)
+
+
+def _send_attack_report_message(
+    *,
+    manor_id: int,
+    boss_name: str,
+    stage_name: str,
+    effective_damage: int,
+    contribution_reward: int,
+    silver_reward: int,
+    killed_stage: bool,
+    troops_lost: dict[str, int],
+    report_id: int,
+) -> None:
+    from battle.models import BattleReport
+    from gameplay.services.utils.messages import create_message
+
+    manor_obj = Manor.objects.filter(pk=manor_id).first()
+    report_obj = BattleReport.objects.filter(pk=report_id).first()
+    if manor_obj is None or report_obj is None:
+        return
+
+    lost_total = sum(max(0, int(val or 0)) for val in (troops_lost or {}).values())
+    parts = [
+        f"对「{boss_name} · {stage_name}」造成有效伤害 {effective_damage:,}。",
+        f"即时奖励：帮贡 +{contribution_reward}、银两 +{silver_reward:,}。",
+    ]
+    if lost_total > 0:
+        parts.append(f"本次护院阵亡合计 {lost_total:,} 人。")
+    if killed_stage:
+        parts.append("恭喜！本刀成功击破当前阶段！")
+
+    create_message(
+        manor=manor_obj,
+        kind=Message.Kind.BATTLE,
+        title=f"帮会周常讨伐战报（{boss_name} · {stage_name}）",
+        body="".join(parts),
+        battle_report=report_obj,
+    )
+
+
+def execute_weekly_boss_attack(
+    *,
+    member: GuildMember,
+    guest_ids: list[int],
+    troop_loadout: dict[str, int] | None = None,
+    now: datetime | None = None,
+) -> GuildWeeklyBossAttack:
+    """执行一次帮会周常多阶段讨伐出刀：护院与门客真实战损、同日门客锁定。"""
+
+    current_now = now or timezone.now()
+    today = timezone.localtime(current_now).date()
+    week_start, _week_end = get_guild_mission_week_bounds(now=current_now)
+    week_start_date = timezone.localtime(week_start).date()
+
+    cycle = get_or_create_active_weekly_boss_cycle(now=current_now)
+    rules = cycle.rules_snapshot or load_guild_weekly_boss_rules()
+    max_attempts = int(rules.get("daily_attempts_per_member") or 2)
+    max_guests = int(rules.get("max_guests_per_attack") or 5)
+
+    # 先清理传入兵力字典
+    raw_loadout = {
+        str(k).strip(): int(v) for k, v in (troop_loadout or {}).items() if str(k).strip() and int(v or 0) > 0
+    }
+    validated_loadout = validate_battle_troop_loadout(raw_loadout) if raw_loadout else {}
+
+    normalized_guest_ids: list[int] = []
+    seen_guest_ids: set[int] = set()
+    for gid in guest_ids:
+        if gid <= 0 or gid in seen_guest_ids:
+            continue
+        seen_guest_ids.add(gid)
+        normalized_guest_ids.append(gid)
+    if not normalized_guest_ids:
+        raise GuildValidationError("请至少选择 1 名出战门客")
+    if len(normalized_guest_ids) > max_guests:
+        raise GuildValidationError(f"每次讨伐最多派遣 {max_guests} 名门客")
+
+    with transaction.atomic():
+        # 严格保持锁序：Manor -> Guild -> GuildMember -> GuildWeeklyBossInstance
+        locked_manor = Manor.objects.select_for_update().get(user_id=member.user_id)
+        locked_guild = Guild.objects.select_for_update().filter(pk=member.guild_id, is_active=True).first()
+        if locked_guild is None:
+            raise GuildMembershipError("帮会不存在或已解散")
+        locked_member = lock_active_member_for_guild(member, model=GuildMember)
+
+        # 确保本周实例存在后再加行锁
+        instance_obj = GuildWeeklyBossInstance.objects.filter(cycle=cycle, guild=locked_guild).first()
+        if instance_obj is None:
+            boss_cfg_init = (cycle.rules_snapshot or {}).get("active_boss") or {}
+            stage1_init = get_boss_stage_config(boss_cfg_init, 1)
+            instance_obj = GuildWeeklyBossInstance.objects.create(
+                cycle=cycle,
+                guild=locked_guild,
+                current_stage=1,
+                cleared_stages=0,
+                stage_max_hp=max(1, int(stage1_init.get("stage_max_hp") or 8000000)),
+                stage_remaining_hp=max(1, int(stage1_init.get("stage_max_hp") or 8000000)),
+            )
+        from core.utils.db_locks import self_lock_targets
+
+        lock_targets = self_lock_targets()
+        locked_instance = (
+            GuildWeeklyBossInstance.objects.select_for_update(of=lock_targets)
+            .select_related("cycle")
+            .get(pk=instance_obj.pk)
+        )
+        if locked_instance.cleared_stages >= 3 or locked_instance.stage_remaining_hp <= 0:
+            raise GuildValidationError("本周帮会讨伐首领已被全数击破")
+
+        today_attacks = list(
+            GuildWeeklyBossAttack.objects.filter(
+                instance=locked_instance,
+                user_id=locked_member.user_id,
+                attack_date=today,
+            ).values_list("guest_ids", flat=True)
+        )
+        if len(today_attacks) >= max_attempts:
+            raise GuildValidationError(f"今日讨伐次数已达上限（{max_attempts} 次）")
+
+        locked_guest_ids_today = {int(gid) for row in today_attacks for gid in (row or [])}
+        if locked_guest_ids_today.intersection(normalized_guest_ids):
+            raise GuildValidationError("所选门客中包含今日已出战的门客，明日重置后可再次上阵")
+
+        guest_map = {
+            g.pk: g
+            for g in Guest.objects.select_for_update(of=lock_targets)
+            .select_related("template")
+            .prefetch_related("skills", "gear_items__template")
+            .filter(manor=locked_manor, pk__in=normalized_guest_ids)
+            .order_by("id")
+        }
+        if len(guest_map) != len(normalized_guest_ids):
+            raise GuildValidationError("只能选择本庄园的门客")
+
+        selected_guests = [guest_map[gid] for gid in normalized_guest_ids]
+        if any(g.status == GuestStatus.INJURED for g in selected_guests):
+            raise GuildValidationError("所选门客中包含重伤门客，请先疗伤后再出战")
+        if any(g.status != GuestStatus.IDLE for g in selected_guests):
+            raise GuildValidationError("所选门客中包含非空闲门客，请等待空闲后再出战")
+        if active_raid_guest_ids(g.pk for g in selected_guests):
+            raise GuildValidationError("所选门客仍在踢馆队伍中，请等待归队后再出战")
+
+        boss_cfg = (cycle.rules_snapshot or {}).get("active_boss") or {}
+        stage_number = int(locked_instance.current_stage)
+        stage_cfg = get_boss_stage_config(boss_cfg, stage_number)
+        stage_name = str(stage_cfg.get("name") or f"第{stage_number}阶段")
+
+        if validated_loadout:
+            if not stage_cfg.get("allow_troops", True):
+                raise GuildValidationError("本阶段禁止派遣护院")
+            total_cap = sum(compute_guest_troop_capacity(g) for g in selected_guests)
+            total_troops = sum(validated_loadout.values())
+            if total_troops > total_cap:
+                raise GuildValidationError(f"派遣护院总数（{total_troops}）超出所选门客带兵上限（{total_cap}）")
+            from gameplay.services.manor.troop_dispatch import deduct_dispatch_troops_locked
+
+            deduct_dispatch_troops_locked(locked_manor, validated_loadout)
+
+        seed_basis = abs(
+            hash((cycle.week_key, locked_guild.pk, locked_member.user_id, stage_number, current_now.timestamp()))
+        )
+        attack_seed = (seed_basis % MAX_PERSISTED_SEED) or 1
+        defenders, defender_setup = _build_stage_defenders(stage_cfg, seed=attack_seed)
+
+        report = execute_battle(
+            locked_manor,
+            selected_guests,
+            selected_guests,
+            BattleOptions(
+                battle_type="guild_boss",
+                seed=attack_seed,
+                troop_loadout=validated_loadout,
+                fill_default_troops=False,
+                defender_guests=defenders,
+                defender_setup=defender_setup,
+                limit=len(selected_guests),
+                defender_limit=max(1, len(defenders)),
+                opponent_name=f"{cycle.boss_name} · {stage_name}",
+                auto_reward=False,
+                send_message=False,
+                apply_damage=True,
+                apply_victory_loyalty=False,
+                recover_live_guest_hp=True,
+                validate_attacker_troop_capacity=False,
+            ),
+        )
+
+        # 真实护院战损结算并归还幸存护院
+        troops_lost: dict[str, int] = {}
+        if validated_loadout:
+            casualties = _extract_casualties_for_loadout(validated_loadout, report)
+            troops_lost = _build_troops_lost(validated_loadout, casualties)
+            _return_surviving_troops_batch(locked_manor, validated_loadout, report)
+
+        raw_damage = _sum_attacker_applied_damage(report)
+        effective_damage = min(int(locked_instance.stage_remaining_hp), max(0, raw_damage))
+
+        atk_reward_cfg = rules.get("attack_rewards") or {}
+        contrib_step = max(1, int(atk_reward_cfg.get("damage_contribution_step") or 20000))
+        silver_step = max(1, int(atk_reward_cfg.get("damage_silver_step") or 15000))
+        contribution_reward = int(atk_reward_cfg.get("base_contribution") or 150) + min(
+            int(atk_reward_cfg.get("max_bonus_contribution") or 250),
+            effective_damage // contrib_step * 25,
+        )
+        silver_reward = int(atk_reward_cfg.get("base_silver") or 25000) + min(
+            int(atk_reward_cfg.get("max_bonus_silver") or 35000),
+            effective_damage // silver_step * 2500,
+        )
+
+        # 个人即时帮贡与银两到账
+        weekly_base = (
+            0
+            if (locked_member.weekly_reset_at is None or locked_member.weekly_reset_at < week_start_date)
+            else int(locked_member.weekly_contribution or 0)
+        )
+        new_total = min(MAX_CONTRIBUTION, int(locked_member.total_contribution or 0) + contribution_reward)
+        new_current = min(MAX_CONTRIBUTION, int(locked_member.current_contribution or 0) + contribution_reward)
+        new_weekly = min(MAX_CONTRIBUTION, weekly_base + contribution_reward)
+        GuildMember.objects.filter(pk=locked_member.pk).update(
+            total_contribution=new_total,
+            current_contribution=new_current,
+            weekly_contribution=new_weekly,
+            weekly_reset_at=(
+                today
+                if locked_member.weekly_reset_at is None or locked_member.weekly_reset_at < week_start_date
+                else locked_member.weekly_reset_at
+            ),
+        )
+        grant_resources_locked(locked_manor, {"silver": silver_reward}, note=f"帮会周常讨伐（{stage_name}）")
+
+        # 扣减阶段共享血池并判断是否破阶
+        new_remaining = max(0, int(locked_instance.stage_remaining_hp) - effective_damage)
+        killed_stage = new_remaining == 0
+        locked_instance.total_damage_dealt = int(locked_instance.total_damage_dealt) + effective_damage
+        locked_instance.stage_remaining_hp = new_remaining
+
+        if killed_stage:
+            flags = dict(locked_instance.stage_rewarded_flags or {})
+            if str(stage_number) not in flags:
+                flags[str(stage_number)] = True
+                locked_instance.stage_rewarded_flags = flags
+                _reward_stage_clear(
+                    locked_guild=locked_guild,
+                    cycle=cycle,
+                    stage_number=stage_number,
+                    stage_name=stage_name,
+                    rules=rules,
+                )
+            locked_instance.cleared_stages = max(int(locked_instance.cleared_stages), stage_number)
+            if stage_number < 3:
+                next_stage = stage_number + 1
+                next_cfg = get_boss_stage_config(boss_cfg, next_stage)
+                next_hp = max(1, int(next_cfg.get("stage_max_hp") or 10000000))
+                locked_instance.current_stage = next_stage
+                locked_instance.stage_max_hp = next_hp
+                locked_instance.stage_remaining_hp = next_hp
+            else:
+                locked_instance.cleared_at = current_now
+
+        locked_instance.save(
+            update_fields=[
+                "current_stage",
+                "cleared_stages",
+                "stage_max_hp",
+                "stage_remaining_hp",
+                "total_damage_dealt",
+                "stage_rewarded_flags",
+                "cleared_at",
+            ]
+        )
+
+        attack = GuildWeeklyBossAttack.objects.create(
+            instance=locked_instance,
+            member=locked_member,
+            user_id=locked_member.user_id,
+            manor=locked_manor,
+            attack_date=today,
+            stage_number=stage_number,
+            guest_ids=normalized_guest_ids,
+            guest_names=[g.display_name for g in selected_guests],
+            troop_loadout=validated_loadout,
+            troops_lost=troops_lost,
+            damage_dealt=effective_damage,
+            killed_stage=killed_stage,
+            contribution_reward=contribution_reward,
+            silver_reward=silver_reward,
+            battle_report=report,
+        )
+
+        if report.pk:
+            manor_id = locked_manor.pk
+            report_id = report.pk
+            boss_name = cycle.boss_name
+            lost_snapshot = dict(troops_lost)
+            transaction.on_commit(
+                lambda: _send_attack_report_message(
+                    manor_id=manor_id,
+                    boss_name=boss_name,
+                    stage_name=stage_name,
+                    effective_damage=effective_damage,
+                    contribution_reward=contribution_reward,
+                    silver_reward=silver_reward,
+                    killed_stage=killed_stage,
+                    troops_lost=lost_snapshot,
+                    report_id=report_id,
+                )
+            )
+
+        return attack

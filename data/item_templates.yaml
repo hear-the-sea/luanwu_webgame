@@ -27,6 +27,8 @@ items:
     name: 明教圣火令
     description: 圣火不熄，故人有约。通关围攻光明顶时有机会获得；集齐12个明教圣火令与1000火种后，在仓库使用小昭招募卷轴，可邀紫色门客「小昭」入庄。不可交易。
     effect_type: tool
+    category: guest_growth
+    subcategory: guest_summon
     rarity: purple
     tradeable: false
     default_bound: true
@@ -39,6 +41,8 @@ items:
     name: 火种
     description: 光明顶上留存的一缕圣火，微光虽小，但星星之火可以燎原。与明教圣火令一同用于招募小昭，不可交易。
     effect_type: tool
+    category: guest_growth
+    subcategory: guest_summon
     rarity: blue
     tradeable: false
     default_bound: true
@@ -51,6 +55,8 @@ items:
     name: 小昭招募卷轴
     description: 仓库中使用并消耗12个明教圣火令与1000火种后，可获得紫色门客「小昭」。若庄园已拥有该门客，则无法再次获得。
     effect_type: tool
+    category: guest_growth
+    subcategory: guest_summon
     rarity: purple
     tradeable: true
     price: 6000000
@@ -71,6 +77,8 @@ items:
     name: 李子
     description: 李树结下的紫色甘果。每次使用一颗，为本庄园全体门客各回复5000点生命值，不超过各自生命上限；无人需要治疗时不消耗。
     effect_type: tool
+    category: guest_growth
+    subcategory: medicine_exp
     rarity: purple
     tradeable: false
     price: 0
@@ -85,6 +93,8 @@ items:
     name: 李氏卡
     description: 记录李氏传承的信物。集齐50张后使用，可兑换紫色门客「李利贞」；每个庄园限拥有一位，已拥有时不消耗卡片。
     effect_type: tool
+    category: guest_growth
+    subcategory: guest_summon
     rarity: purple
     tradeable: false
     price: 0
@@ -104,6 +114,8 @@ items:
     name: 恶人卡
     description: 凝聚恶煞气息的信物。集齐300张后使用，可兑换紫色门客「黑山老妖」；每个庄园限拥有一位，已拥有时不消耗卡片。
     effect_type: tool
+    category: guest_growth
+    subcategory: guest_summon
     rarity: purple
     tradeable: false
     price: 0
@@ -123,6 +135,8 @@ items:
     name: 李氏宝箱
     description: 守护李氏传承所得的宝箱。开启后获得李子×2，并有机会获得李氏卡、恶人卡。
     effect_type: loot_box
+    category: chest_supply
+    subcategory: mission_chest
     rarity: purple
     tradeable: false
     price: 0
@@ -163,6 +177,8 @@ items:
     name: 粮食
     description: 粮食是庄园发展的基本物资，可用于日常供给与庄园生产，也可出售换取银两。
     effect_type: resource
+    category: material_token
+    subcategory: currency_supply
     rarity: black
     tradeable: true
     price: 1
@@ -174,6 +190,8 @@ items:
     name: 铜
     description: 常见的金属原料，可用于装备锻造与冶炼。
     effect_type: resource
+    category: material_token
+    subcategory: crafting_material
     rarity: black
     tradeable: true
     price: 50
@@ -185,6 +203,8 @@ items:
     name: 锡
     description: 铜可以换取锡，锡是各种装备锻造的原材料。
     effect_type: resource
+    category: material_token
+    subcategory: crafting_material
     rarity: black
     tradeable: true
     price: 150
@@ -196,6 +216,8 @@ items:
     name: 铁
     description: 锡可以换取铁，铁是锻造高级装备的重要原材料。
     effect_type: resource
+    category: material_token
+    subcategory: crafting_material
     rarity: black
     tradeable: true
     price: 500
@@ -207,6 +229,8 @@ items:
     name: 金条
     description: 纯金炼制的金条，价值连城。
     effect_type: resource
+    category: material_token
+    subcategory: currency_supply
     tradeable: true
     price: 800000
     image: golden.png
@@ -218,6 +242,8 @@ items:
     name: 红宝石
     description: 帮会扩容科技升级所需的稀有宝石。
     effect_type: resource
+    category: material_token
+    subcategory: currency_supply
     rarity: blue
     tradeable: true
     price: 500000
@@ -229,6 +255,8 @@ items:
     name: 春秋币
     description: 流传于春秋旧世的珍稀货币，价值非凡，是少数势力才能掌握的高级资源。
     effect_type: resource
+    category: material_token
+    subcategory: currency_supply
     rarity: blue
     tradeable: true
     price: 500000
@@ -240,6 +268,8 @@ items:
     name: 好人卡
     description: 乱舞最有囤积价值的道具之一，是成为好人的重要证明。
     effect_type: resource
+    category: material_token
+    subcategory: currency_supply
     rarity: green
     tradeable: true
     price: 1000
@@ -254,6 +284,8 @@ items:
     name: 帮会银两补给包
     description: 帮会资源补给科技生产的银两包，使用后获得5000银两，超出银库上限的部分不会入账。
     effect_type: resource_pack
+    category: chest_supply
+    subcategory: resource_pack
     rarity: green
     tradeable: false
     price: 0
@@ -267,6 +299,8 @@ items:
     name: 帮会粮食补给包
     description: 帮会资源补给科技生产的粮食包，使用后获得5000粮食，超出粮仓上限的部分不会入账。
     effect_type: resource_pack
+    category: chest_supply
+    subcategory: resource_pack
     rarity: green
     tradeable: false
     price: 0
@@ -280,6 +314,8 @@ items:
     name: 帮会混合补给包
     description: 帮会资源补给科技生产的混合资源包，使用后获得5000银两和5000粮食，超出容量上限的部分不会入账。
     effect_type: resource_pack
+    category: chest_supply
+    subcategory: resource_pack
     rarity: blue
     tradeable: false
     price: 0
@@ -294,6 +330,8 @@ items:
     name: 帮会高级补给包
     description: 帮会资源补给科技生产的高级资源包，使用后获得12000银两和8000粮食，超出容量上限的部分不会入账。
     effect_type: resource_pack
+    category: chest_supply
+    subcategory: resource_pack
     rarity: purple
     tradeable: false
     price: 0
@@ -309,6 +347,8 @@ items:
     name: 木质精华
     description: 经林间灵气缓慢凝成的晶质碎片，色泽温润如新木，握在掌心时会透出淡淡草木清香与细微暖意。
     effect_type: resource
+    category: material_token
+    subcategory: crafting_material
     rarity: green
     tradeable: true
     price: 800
@@ -320,6 +360,8 @@ items:
     name: 铜质精华
     description: 由高纯铜矿反复凝练而成，表面泛着柔和赤金色光泽，轻轻敲击时会发出清亮短促的金鸣之声。
     effect_type: resource
+    category: material_token
+    subcategory: crafting_material
     rarity: green
     tradeable: true
     price: 1200
@@ -331,6 +373,8 @@ items:
     name: 铁质精华
     description: 精炼铁华沉淀后的核心结晶，质地沉稳厚重，边缘隐约泛冷光，入手便能感到一股坚实而安定的力量。
     effect_type: resource
+    category: material_token
+    subcategory: crafting_material
     rarity: blue
     tradeable: true
     price: 3000
@@ -342,6 +386,8 @@ items:
     name: 玄铁精华
     description: 取自深层玄铁矿脉的稀有精华，色泽幽暗却内蕴微芒，静置时如夜色沉水，细看又有星点般流光游走。
     effect_type: resource
+    category: material_token
+    subcategory: crafting_material
     rarity: blue
     tradeable: true
     price: 5000
@@ -353,6 +399,8 @@ items:
     name: 火焰之石
     description: 蕴含炽烈火元之力的矿石，触手微烫，石纹间常有赤红光泽流转，靠近时仿佛能听见细碎火星噼啪作响。
     effect_type: resource
+    category: material_token
+    subcategory: crafting_material
     rarity: blue
     tradeable: true
     price: 4000
@@ -364,6 +412,8 @@ items:
     name: 纯水之石
     description: 蕴有澄澈水元之力的矿石，触感清凉如晨露，石心常见淡蓝纹理，仿佛能映出静水涟漪般的光影。
     effect_type: resource
+    category: material_token
+    subcategory: crafting_material
     rarity: blue
     tradeable: true
     price: 4000
@@ -375,6 +425,8 @@ items:
     name: 大地之石
     description: 承载厚重大地气息的矿石，纹路粗朴而古拙，置于案上自有沉稳气场，仿佛山岳余脉被凝进了石中。
     effect_type: resource
+    category: material_token
+    subcategory: crafting_material
     rarity: blue
     tradeable: true
     price: 4000
@@ -386,6 +438,8 @@ items:
     name: 空气之石
     description: 汇聚流动风元之力而生的矿石，质地轻灵通透，转动时可见细微银线游移，如同风痕在石面悄然掠过。
     effect_type: resource
+    category: material_token
+    subcategory: crafting_material
     rarity: blue
     tradeable: true
     price: 4000
@@ -397,6 +451,8 @@ items:
     name: 紫檀木
     description: 质地致密、纹理细腻的名贵硬木，是打造高阶装备木质结构的优质原料。
     effect_type: resource
+    category: material_token
+    subcategory: crafting_material
     rarity: green
     tradeable: true
     price: 900
@@ -408,6 +464,8 @@ items:
     name: 黑原石
     description: 含有高密度矿质的粗矿原石，常用于锻造核心部件的初步冶炼。
     effect_type: resource
+    category: material_token
+    subcategory: crafting_material
     rarity: green
     tradeable: true
     price: 950
@@ -419,6 +477,8 @@ items:
     name: 金刚煤
     description: 耐烧且热值极高的燃料煤块，可稳定提供高温锻造所需火力。
     effect_type: resource
+    category: material_token
+    subcategory: crafting_material
     rarity: green
     tradeable: true
     price: 1200
@@ -430,6 +490,8 @@ items:
     name: 铁木
     description: 兼具韧性与强度的特种木材，适合制作承力结构与复合装备框架。
     effect_type: resource
+    category: material_token
+    subcategory: crafting_material
     rarity: green
     tradeable: true
     price: 850
@@ -441,6 +503,8 @@ items:
     name: 水曲木
     description: 富有弹性且易加工的木材，常用于中阶装备的柄部与护件制作。
     effect_type: resource
+    category: material_token
+    subcategory: crafting_material
     rarity: black
     tradeable: true
     price: 300
@@ -452,6 +516,8 @@ items:
     name: 刨子
     description: 木工精修常用工具，可用于处理木材表面与接缝，提高部件契合度。
     effect_type: resource
+    category: material_token
+    subcategory: crafting_material
     rarity: black
     tradeable: true
     price: 320
@@ -463,6 +529,8 @@ items:
     name: 凿子
     description: 用于开槽与雕刻金石结构的基础工具，是装备细部加工的必备用具。
     effect_type: resource
+    category: material_token
+    subcategory: crafting_material
     rarity: black
     tradeable: true
     price: 350
@@ -474,6 +542,8 @@ items:
     name: 高炉
     description: 小型锻造高炉组件，可用于高温熔炼与进阶装备制作流程。
     effect_type: resource
+    category: material_token
+    subcategory: crafting_material
     rarity: blue
     tradeable: true
     price: 5000
@@ -488,6 +558,8 @@ items:
     name: 鸡
     description: 家养土鸡，在市面上非常受欢迎。
     effect_type: resource
+    category: material_token
+    subcategory: ranch_produce
     rarity: black
     tradeable: true
     price: 100
@@ -499,6 +571,8 @@ items:
     name: 鸭
     description: 家养肉鸭，生长迅速、饲养简单，肉质鲜美。
     effect_type: resource
+    category: material_token
+    subcategory: ranch_produce
     rarity: black
     tradeable: true
     price: 200
@@ -510,6 +584,8 @@ items:
     name: 鹅
     description: 江山白鹅，羽毛洁白，肉质细嫩，也常被农家用来看家护院。
     effect_type: resource
+    category: material_token
+    subcategory: ranch_produce
     rarity: black
     tradeable: true
     price: 400
@@ -521,6 +597,8 @@ items:
     name: 猪
     description: 高老庄大肥猪，要致富，先养猪。
     effect_type: resource
+    category: material_token
+    subcategory: ranch_produce
     rarity: black
     tradeable: true
     price: 800
@@ -532,6 +610,8 @@ items:
     name: 牛
     description: 老子山大青牛，身躯庞大，角似镰刀，快如奔马。
     effect_type: resource
+    category: material_token
+    subcategory: ranch_produce
     rarity: green
     tradeable: true
     price: 1500
@@ -547,6 +627,8 @@ items:
     name: 止血散
     description: 廉价的疗伤药物，效果也很一般。
     effect_type: medicine
+    category: guest_growth
+    subcategory: medicine_exp
     rarity: black
     tradeable: true
     price: 100
@@ -559,6 +641,8 @@ items:
     name: 金创药
     description: 常见的疗伤药，口袋不鼓时的最佳选择。
     effect_type: medicine
+    category: guest_growth
+    subcategory: medicine_exp
     rarity: black
     tradeable: true
     price: 200
@@ -571,6 +655,8 @@ items:
     name: 白芨丸
     description: 昂贵的止血药，平民是不敢问津的。
     effect_type: medicine
+    category: guest_growth
+    subcategory: medicine_exp
     rarity: black
     tradeable: true
     price: 400
@@ -583,6 +669,8 @@ items:
     name: 白草丹
     description: 百草炼制而成，非常珍贵。
     effect_type: medicine
+    category: guest_growth
+    subcategory: medicine_exp
     rarity: black
     tradeable: true
     price: 800
@@ -595,6 +683,8 @@ items:
     name: 补血丹
     description: 多种草药制作而成的伤药。
     effect_type: medicine
+    category: guest_growth
+    subcategory: medicine_exp
     effect_payload:
       hp: 500
     rarity: black
@@ -607,6 +697,8 @@ items:
     name: 丁香丹
     description: 提炼极其复杂，香味厚重，是珍贵的疗伤珍品。
     effect_type: medicine
+    category: guest_growth
+    subcategory: medicine_exp
     rarity: green
     tradeable: true
     price: 1500
@@ -619,6 +711,8 @@ items:
     name: 天香玉露丸
     description: 入手清凉，沁人心脾，如霜似玉，功效非凡。
     effect_type: medicine
+    category: guest_growth
+    subcategory: medicine_exp
     rarity: green
     tradeable: true
     price: 3000
@@ -635,6 +729,8 @@ items:
     name: 经验果
     description: 使用后可减少指定门客1小时的升级时间。
     effect_type: experience_items
+    category: guest_growth
+    subcategory: medicine_exp
     rarity: green
     tradeable: true
     price: 50
@@ -648,6 +744,8 @@ items:
     name: 经验桃子
     description: 减少门客升级时间8小时。
     effect_type: experience_items
+    category: guest_growth
+    subcategory: medicine_exp
     rarity: green
     effect_payload:
       time: 28800
@@ -660,6 +758,8 @@ items:
     name: 经验菠萝
     description: 减少门客升级时间16小时。
     effect_type: experience_items
+    category: guest_growth
+    subcategory: medicine_exp
     rarity: blue
     effect_payload:
       time: 57600
@@ -672,6 +772,8 @@ items:
     name: 经验西瓜
     description: 减少门客升级时间24小时。
     effect_type: experience_items
+    category: guest_growth
+    subcategory: medicine_exp
     rarity: purple
     effect_payload:
       time: 86400
@@ -686,6 +788,8 @@ items:
     name: 经验桃子合成图纸
     description: 使用后消耗1张图纸和16个经验果，合成1个经验桃子。
     effect_type: tool
+    category: blueprint_fragment
+    subcategory: synthesis_recipe
     rarity: green
     tradeable: true
     price: 1000
@@ -706,6 +810,8 @@ items:
     name: 经验菠萝合成图纸
     description: 使用后消耗1张图纸和32个经验果，合成1个经验菠萝。
     effect_type: tool
+    category: blueprint_fragment
+    subcategory: synthesis_recipe
     rarity: blue
     tradeable: true
     price: 3000
@@ -726,6 +832,8 @@ items:
     name: 经验西瓜合成图纸
     description: 使用后消耗1张图纸和48个经验果，合成1个经验西瓜。
     effect_type: tool
+    category: blueprint_fragment
+    subcategory: synthesis_recipe
     rarity: purple
     tradeable: true
     price: 12000
@@ -750,6 +858,8 @@ items:
     name: 初级门客卡
     description: 初入江湖的招贤信物，使用后随机招募一名普通文门客或武门客。
     effect_type: tool
+    category: guest_growth
+    subcategory: guest_summon
     rarity: black
     tradeable: true
     price: 1000
@@ -768,6 +878,8 @@ items:
     name: 放大镜
     description: 用于查看招募门客的稀有度。
     effect_type: tool
+    category: utility_item
+    subcategory: manor_utility
     rarity: green
     tradeable: true
     price: 2000
@@ -778,6 +890,8 @@ items:
     name: 行动力药水
     description: 使用后恢复200点行动力，行动力不会超过上限1000点。
     effect_type: tool
+    category: utility_item
+    subcategory: manor_utility
     rarity: blue
     tradeable: true
     price: 2000
@@ -795,6 +909,8 @@ items:
     name: 庄园命名卡
     description: 使用后可为庄园更换名称，名称需唯一且符合规范。
     effect_type: tool
+    category: utility_item
+    subcategory: manor_utility
     rarity: blue
     tradeable: true
     price: 5000
@@ -808,6 +924,8 @@ items:
     name: 校尉头盔图纸
     description: 军中校尉制式头盔的锻造图，持有后方可在铁匠铺合成校尉头盔，且每次合成都会消耗1张。
     effect_type: tool
+    category: blueprint_fragment
+    subcategory: forge_blueprint
     rarity: blue
     tradeable: true
     price: 2000
@@ -819,6 +937,8 @@ items:
     name: 校尉铠甲图纸
     description: 军中校尉制式铠甲的锻造图，持有后方可在铁匠铺合成校尉铠甲，且每次合成都会消耗1张。
     effect_type: tool
+    category: blueprint_fragment
+    subcategory: forge_blueprint
     rarity: blue
     tradeable: true
     price: 2000
@@ -830,6 +950,8 @@ items:
     name: 校尉长靴图纸
     description: 军中校尉制式长靴的锻造图，持有后方可在铁匠铺合成校尉长靴，且每次合成都会消耗1张。
     effect_type: tool
+    category: blueprint_fragment
+    subcategory: forge_blueprint
     rarity: blue
     tradeable: true
     price: 2000
@@ -841,6 +963,8 @@ items:
     name: 校尉长剑图纸
     description: 军中校尉制式长剑的锻造图，持有后方可在铁匠铺合成校尉长剑，且每次合成都会消耗1张。
     effect_type: tool
+    category: blueprint_fragment
+    subcategory: forge_blueprint
     rarity: blue
     tradeable: true
     price: 2000
@@ -852,6 +976,8 @@ items:
     name: 青龙盔图纸
     description: 四象套装头盔部件的铸造图，持有后方可在铁匠铺合成青龙盔，且每次合成都会消耗1张。
     effect_type: tool
+    category: blueprint_fragment
+    subcategory: forge_blueprint
     rarity: blue
     tradeable: true
     price: 2000
@@ -863,6 +989,8 @@ items:
     name: 青龙甲图纸
     description: 四象套装护甲部件的铸造图，持有后方可在铁匠铺合成青龙甲，且每次合成都会消耗1张。
     effect_type: tool
+    category: blueprint_fragment
+    subcategory: forge_blueprint
     rarity: blue
     tradeable: true
     price: 2000
@@ -874,6 +1002,8 @@ items:
     name: 青龙靴图纸
     description: 四象套装战靴部件的铸造图，持有后方可在铁匠铺合成青龙靴，且每次合成都会消耗1张。
     effect_type: tool
+    category: blueprint_fragment
+    subcategory: forge_blueprint
     rarity: blue
     tradeable: true
     price: 2000
@@ -885,6 +1015,8 @@ items:
     name: 青龙刀图纸
     description: 四象套装武器部件的铸造图，持有后方可在铁匠铺合成青龙刀，且每次合成都会消耗1张。
     effect_type: tool
+    category: blueprint_fragment
+    subcategory: forge_blueprint
     rarity: blue
     tradeable: true
     price: 2000
@@ -896,6 +1028,8 @@ items:
     name: 狐仙袍图纸
     description: 狐仙套装法袍的织炼图，持有后方可在铁匠铺合成狐仙袍，且每次合成都会消耗1张。
     effect_type: tool
+    category: blueprint_fragment
+    subcategory: forge_blueprint
     rarity: purple
     tradeable: true
     price: 6000
@@ -907,6 +1041,8 @@ items:
     name: 狐仙鞋图纸
     description: 狐仙套装战鞋的织炼图，持有后方可在铁匠铺合成狐仙鞋，且每次合成都会消耗1张。
     effect_type: tool
+    category: blueprint_fragment
+    subcategory: forge_blueprint
     rarity: purple
     tradeable: true
     price: 6000
@@ -918,6 +1054,8 @@ items:
     name: 狐仙剑图纸
     description: 狐仙套装宝剑的铸造图，持有后方可在铁匠铺合成狐仙剑，且每次合成都会消耗1张。
     effect_type: tool
+    category: blueprint_fragment
+    subcategory: forge_blueprint
     rarity: purple
     tradeable: true
     price: 6000
@@ -929,6 +1067,8 @@ items:
     name: 麒麟盔图纸
     description: 麒麟套装头盔部件的铸造图，持有后方可在铁匠铺合成麒麟盔，且每次合成都会消耗1张。
     effect_type: tool
+    category: blueprint_fragment
+    subcategory: forge_blueprint
     rarity: purple
     tradeable: true
     price: 6000
@@ -940,6 +1080,8 @@ items:
     name: 麒麟甲图纸
     description: 麒麟套装护甲部件的铸造图，持有后方可在铁匠铺合成麒麟甲，且每次合成都会消耗1张。
     effect_type: tool
+    category: blueprint_fragment
+    subcategory: forge_blueprint
     rarity: purple
     tradeable: true
     price: 6000
@@ -951,6 +1093,8 @@ items:
     name: 麒麟靴图纸
     description: 麒麟套装战靴部件的铸造图，持有后方可在铁匠铺合成麒麟靴，且每次合成都会消耗1张。
     effect_type: tool
+    category: blueprint_fragment
+    subcategory: forge_blueprint
     rarity: purple
     tradeable: true
     price: 6000
@@ -962,6 +1106,8 @@ items:
     name: 麒麟刀图纸
     description: 麒麟套装武器部件的铸造图，持有后方可在铁匠铺合成麒麟刀，且每次合成都会消耗1张。
     effect_type: tool
+    category: blueprint_fragment
+    subcategory: forge_blueprint
     rarity: purple
     tradeable: true
     price: 6000
@@ -973,6 +1119,8 @@ items:
     name: 玄武盔图纸
     description: 玄武套装头盔部件的铸造图，持有后方可在铁匠铺合成玄武盔，且每次合成都会消耗1张。
     effect_type: tool
+    category: blueprint_fragment
+    subcategory: forge_blueprint
     rarity: purple
     tradeable: true
     price: 6000
@@ -984,6 +1132,8 @@ items:
     name: 玄武甲图纸
     description: 玄武套装护甲部件的铸造图，持有后方可在铁匠铺合成玄武甲，且每次合成都会消耗1张。
     effect_type: tool
+    category: blueprint_fragment
+    subcategory: forge_blueprint
     rarity: purple
     tradeable: true
     price: 6000
@@ -995,6 +1145,8 @@ items:
     name: 玄武靴图纸
     description: 玄武套装战靴部件的铸造图，持有后方可在铁匠铺合成玄武靴，且每次合成都会消耗1张。
     effect_type: tool
+    category: blueprint_fragment
+    subcategory: forge_blueprint
     rarity: purple
     tradeable: true
     price: 6000
@@ -1006,6 +1158,8 @@ items:
     name: 玄武锤图纸
     description: 玄武套装武器部件的铸造图，持有后方可在铁匠铺合成玄武锤，且每次合成都会消耗1张。
     effect_type: tool
+    category: blueprint_fragment
+    subcategory: forge_blueprint
     rarity: purple
     tradeable: true
     price: 6000
@@ -1017,6 +1171,8 @@ items:
     name: 凤翎冠图纸
     description: 凤翎套装头部部件的锻制图，持有后方可在铁匠铺合成凤翎冠，且每次合成都会消耗1张。
     effect_type: tool
+    category: blueprint_fragment
+    subcategory: forge_blueprint
     rarity: purple
     tradeable: true
     price: 6000
@@ -1028,6 +1184,8 @@ items:
     name: 凤翎扇图纸
     description: 凤翎套装武器部件的锻制图，持有后方可在铁匠铺合成凤翎扇，且每次合成都会消耗1张。
     effect_type: tool
+    category: blueprint_fragment
+    subcategory: forge_blueprint
     rarity: purple
     tradeable: true
     price: 6000
@@ -1039,6 +1197,8 @@ items:
     name: 凤凰羽图纸
     description: 凤翎套装饰品部件的锻制图，持有后方可在铁匠铺合成凤凰羽，且每次合成都会消耗1张。
     effect_type: tool
+    category: blueprint_fragment
+    subcategory: forge_blueprint
     rarity: purple
     tradeable: true
     price: 6000
@@ -1050,6 +1210,8 @@ items:
     name: 小型机关鼠图纸
     description: 小型机关鼠的构造图，持有后方可在铁匠铺合成小型机关鼠，且每次合成都会消耗1张。
     effect_type: tool
+    category: blueprint_fragment
+    subcategory: forge_blueprint
     rarity: green
     tradeable: true
     price: 18000
@@ -1061,6 +1223,8 @@ items:
     name: 铜蝉机关图纸
     description: 铜蝉机关的构造图，持有后方可在铁匠铺合成铜蝉机关，且每次合成都会消耗1张。
     effect_type: tool
+    category: blueprint_fragment
+    subcategory: forge_blueprint
     rarity: green
     tradeable: true
     price: 18000
@@ -1072,6 +1236,8 @@ items:
     name: 机械猫图纸
     description: 机械猫的锻造图，持有后方可在铁匠铺合成机械猫，且每次合成都会消耗1张。
     effect_type: tool
+    category: blueprint_fragment
+    subcategory: forge_blueprint
     rarity: blue
     tradeable: true
     price: 2000
@@ -1083,6 +1249,8 @@ items:
     name: 机关雏鸟图纸
     description: 机关雏鸟的锻造图，持有后方可在铁匠铺合成机关雏鸟，且每次合成都会消耗1张。
     effect_type: tool
+    category: blueprint_fragment
+    subcategory: forge_blueprint
     rarity: blue
     tradeable: true
     price: 2000
@@ -1094,6 +1262,8 @@ items:
     name: 傀儡木人图纸
     description: 傀儡木人的锻造图，持有后方可在铁匠铺合成傀儡木人，且每次合成都会消耗1张。
     effect_type: tool
+    category: blueprint_fragment
+    subcategory: forge_blueprint
     rarity: blue
     tradeable: true
     price: 2000
@@ -1105,6 +1275,8 @@ items:
     name: 庆忌图纸
     description: 庆忌的锻造图，持有后方可在铁匠铺合成庆忌，且每次合成都会消耗1张。
     effect_type: tool
+    category: blueprint_fragment
+    subcategory: forge_blueprint
     rarity: blue
     tradeable: true
     price: 2000
@@ -1116,6 +1288,8 @@ items:
     name: 饕餮鼎图纸
     description: 饕餮鼎的铸造图，持有后方可在铁匠铺合成饕餮鼎，且每次合成都会消耗1张。
     effect_type: tool
+    category: blueprint_fragment
+    subcategory: forge_blueprint
     rarity: purple
     tradeable: true
     price: 6000
@@ -1127,6 +1301,8 @@ items:
     name: 机关熊图纸
     description: 机关熊的铸造图，持有后方可在铁匠铺合成机关熊，且每次合成都会消耗1张。
     effect_type: tool
+    category: blueprint_fragment
+    subcategory: forge_blueprint
     rarity: purple
     tradeable: true
     price: 6000
@@ -1138,6 +1314,8 @@ items:
     name: 木牛流马图纸
     description: 木牛流马的铸造图，持有后方可在铁匠铺合成木牛流马，且每次合成都会消耗1张。
     effect_type: tool
+    category: blueprint_fragment
+    subcategory: forge_blueprint
     rarity: purple
     tradeable: true
     price: 6000
@@ -1149,6 +1327,8 @@ items:
     name: 傀儡人图纸
     description: 傀儡人的铸造图，持有后方可在铁匠铺合成傀儡人，且每次合成都会消耗1张。
     effect_type: tool
+    category: blueprint_fragment
+    subcategory: forge_blueprint
     rarity: purple
     tradeable: true
     price: 6000
@@ -1160,6 +1340,8 @@ items:
     name: 玄武机龟图纸
     description: 玄武机龟的铸造图，持有后方可在铁匠铺合成玄武机龟，且每次合成都会消耗1张。
     effect_type: tool
+    category: blueprint_fragment
+    subcategory: forge_blueprint
     rarity: purple
     tradeable: true
     price: 6000
@@ -1171,6 +1353,8 @@ items:
     name: 飞鸢图纸
     description: 飞鸢的锻造图，持有后方可在铁匠铺合成飞鸢，且每次合成都会消耗1张。
     effect_type: tool
+    category: blueprint_fragment
+    subcategory: forge_blueprint
     rarity: orange
     tradeable: true
     price: 20000
@@ -1182,6 +1366,8 @@ items:
     name: 赤霄机凤图纸
     description: 赤霄机凤的锻造图，持有后方可在铁匠铺合成赤霄机凤，且每次合成都会消耗1张。
     effect_type: tool
+    category: blueprint_fragment
+    subcategory: forge_blueprint
     rarity: orange
     tradeable: true
     price: 20000
@@ -1193,6 +1379,8 @@ items:
     name: 墨家机关人图纸
     description: 墨家机关人的锻造图，持有后方可在铁匠铺合成墨家机关人，且每次合成都会消耗1张。
     effect_type: tool
+    category: blueprint_fragment
+    subcategory: forge_blueprint
     rarity: orange
     tradeable: true
     price: 20000
@@ -1206,6 +1394,8 @@ items:
     name: 封神装备箱
     description: 封榜天门中截取的天命宝匣，封着碧游宫、玉虚宫与太清道统的遗宝。打开后可随机获得一件封神遗宝。
     effect_type: loot_box
+    category: chest_supply
+    subcategory: mission_chest
     rarity: purple
     tradeable: true
     price: 40000
@@ -1236,6 +1426,8 @@ items:
     name: 武林宝箱
     description: 华山绝巅论剑留下的武林秘匣，打开后可从历代名器与奇珍中随机获得一件装备或器械图纸。
     effect_type: loot_box
+    category: chest_supply
+    subcategory: mission_chest
     rarity: purple
     tradeable: true
     price: 100000
@@ -1312,6 +1504,8 @@ items:
     name: 月饼
     description: 广寒宫试炼中获得的中秋月饼，使用后可获得银两、粮食、药品与经验道具，并有机会得到装备、技能书及其他常用物品。
     effect_type: loot_box
+    category: chest_supply
+    subcategory: mission_chest
     rarity: green
     tradeable: true
     price: 10000
@@ -1445,6 +1639,8 @@ items:
     name: 玉兔召唤卷轴
     description: 记有月宫药杵印记的召唤卷轴。使用时消耗卷轴与5个月饼，可招募绿色门客「玉兔」；庄园已拥有玉兔时无法再次招募。
     effect_type: tool
+    category: guest_growth
+    subcategory: guest_summon
     rarity: green
     tradeable: true
     price: 30000
@@ -1465,6 +1661,8 @@ items:
     name: 吴刚召唤卷轴
     description: 留有月桂斧痕的召唤卷轴。使用时消耗卷轴与60个月饼，可招募蓝色门客「吴刚」；庄园已拥有吴刚时无法再次招募。
     effect_type: tool
+    category: guest_growth
+    subcategory: guest_summon
     rarity: blue
     tradeable: true
     price: 60000
@@ -1485,6 +1683,8 @@ items:
     name: 嫦娥召唤卷轴
     description: 浸润广寒月华的召唤卷轴。使用时消耗卷轴与120个月饼，可招募紫色门客「嫦娥」；庄园已拥有嫦娥时无法再次招募。
     effect_type: tool
+    category: guest_growth
+    subcategory: guest_summon
     rarity: purple
     tradeable: true
     price: 120000
@@ -1505,6 +1705,8 @@ items:
     name: 蒲巴乙门客卡
     description: 使用后有概率招募到绿色或蓝色门客「蒲巴乙」。
     effect_type: tool
+    category: guest_growth
+    subcategory: guest_summon
     rarity: blue
     tradeable: true
     price: 2000
@@ -1523,6 +1725,8 @@ items:
     name: 潘凤门客卡
     description: 使用后可直接招募绿色门客「潘凤」。
     effect_type: tool
+    category: guest_growth
+    subcategory: guest_summon
     rarity: green
     tradeable: true
     price: 20000
@@ -1543,6 +1747,8 @@ items:
     name: 邢道荣门客卡
     description: 使用后可直接招募绿色门客「邢道荣」。
     effect_type: tool
+    category: guest_growth
+    subcategory: guest_summon
     rarity: green
     tradeable: true
     price: 20000
@@ -1563,6 +1769,8 @@ items:
     name: 祝英台门客合成卷轴
     description: 仓库中使用后消耗360张好人卡，可获得紫色门客「祝英台」。若庄园已拥有该门客，则无法再次获得。
     effect_type: tool
+    category: guest_growth
+    subcategory: guest_summon
     rarity: purple
     tradeable: true
     price: 6000000
@@ -1583,6 +1791,8 @@ items:
     name: 梁山伯门客合成卷轴
     description: 仓库中使用后消耗210张好人卡，可获得蓝色门客「梁山伯」。若庄园已拥有该门客，则无法再次获得。
     effect_type: tool
+    category: guest_growth
+    subcategory: guest_summon
     rarity: blue
     tradeable: true
     price: 3000000
@@ -1603,6 +1813,8 @@ items:
     name: 蓝色爱德华召唤卷轴
     description: 来自异域的炼金术卷轴，封存着战斗炼金术士爱德华的召唤印记。仓库中使用后消耗50根金条，可获得蓝色门客「爱德华」。
     effect_type: tool
+    category: guest_growth
+    subcategory: guest_summon
     rarity: blue
     tradeable: true
     price: 3000000
@@ -1624,6 +1836,8 @@ items:
     name: 紫色爱德华召唤卷轴
     description: 以高阶炼金术刻印而成的珍贵卷轴，蕴含更强的召唤共鸣。仓库中使用后消耗150根金条，可获得紫色门客「爱德华」。
     effect_type: tool
+    category: guest_growth
+    subcategory: guest_summon
     rarity: purple
     tradeable: true
     price: 5000000
@@ -1645,6 +1859,8 @@ items:
     name: 马文才门客合成卷轴
     description: 仓库中使用后消耗90张好人卡，可获得绿色门客「马文才」。若庄园已拥有该门客，则无法再次获得。
     effect_type: tool
+    category: guest_growth
+    subcategory: guest_summon
     rarity: green
     tradeable: true
     price: 1500000
@@ -1665,6 +1881,8 @@ items:
     name: 吕布招募卷轴
     description: 从白门楼决战中寻得的名将卷轴。使用后可直接招募橙色门客「吕布」；吕布全服仅有一名，使用卷轴时会显示其当前状态，若已被其他玩家持有则卷轴不会消耗。
     effect_type: tool
+    category: guest_growth
+    subcategory: guest_summon
     rarity: orange
     tradeable: true
     price: 8000000
@@ -1683,6 +1901,8 @@ items:
     name: 蚩尤卡
     description: 逐鹿中原蚩尤宝箱中取得的招贤信物。集齐100张后，可选择招募紫色门客「杨铮」或「狄青麟」中的一位。两位门客各自全服唯一，若所选门客已被其他庄园招募，则无法兑换且不消耗蚩尤卡。
     effect_type: tool
+    category: guest_growth
+    subcategory: guest_summon
     rarity: purple
     tradeable: false
     price: 0
@@ -1709,6 +1929,8 @@ items:
     name: 赵云招募卷轴
     description: 使用后可直接招募橙色门客「赵云」；若庄园已拥有该门客，则无法再次招募。
     effect_type: tool
+    category: guest_growth
+    subcategory: guest_summon
     rarity: orange
     tradeable: false
     price: 8000000
@@ -1727,6 +1949,8 @@ items:
     name: 貂蝉招募卷轴
     description: 从白门楼决战中寻得的名将卷轴。使用后可直接招募紫色门客「貂蝉」；若庄园已拥有该门客，则无法再次招募。
     effect_type: tool
+    category: guest_growth
+    subcategory: guest_summon
     rarity: purple
     tradeable: true
     price: 8000000
@@ -1745,6 +1969,8 @@ items:
     name: 《上将的自我修养》残卷1
     description: 上将也得读书！可将潘凤或邢道荣升为蓝色品质。升阶后回到1级，属性重新生成，技能清空，装备退回仓库。
     effect_type: tool
+    category: guest_growth
+    subcategory: guest_cultivation
     rarity: blue
     tradeable: true
     price: 50000
@@ -1764,6 +1990,8 @@ items:
     name: 《上将的自我修养》残卷2
     description: 上将进修第二课！可将蓝色的潘凤或邢道荣升为紫色品质。升阶后回到1级，属性重新生成，技能清空，装备退回仓库。
     effect_type: tool
+    category: guest_growth
+    subcategory: guest_cultivation
     rarity: purple
     tradeable: true
     price: 200000
@@ -1783,6 +2011,8 @@ items:
     name: 绿转蓝丸子
     description: 吃颗丸子，潜力更上一层。仅可将可招募的绿色门客升为蓝色品质。每名门客只能使用一次绿转蓝或蓝转紫丸子，不能连续升阶。升阶后回到1级，属性重新生成，技能清空，装备退回仓库。
     effect_type: tool
+    category: guest_growth
+    subcategory: guest_cultivation
     rarity: blue
     tradeable: true
     price: 50000
@@ -1798,6 +2028,8 @@ items:
     name: 蓝转紫丸子
     description: 吃颗丸子，向高手再迈一步。仅可将可招募的蓝色门客升为紫色品质。每名门客只能使用一次绿转蓝或蓝转紫丸子，不能连续升阶。升阶后回到1级，属性重新生成，技能清空，装备退回仓库。
     effect_type: tool
+    category: guest_growth
+    subcategory: guest_cultivation
     rarity: purple
     tradeable: true
     price: 200000
@@ -1813,6 +2045,8 @@ items:
     name: 小喇叭
     description: 在世界频道发言时消耗，让你的声音传遍江湖。
     effect_type: tool
+    category: utility_item
+    subcategory: manor_utility
     rarity: green
     tradeable: true
     price: 100
@@ -1826,6 +2060,8 @@ items:
     name: 免战牌·小
     description: 使用后获得8小时保护，期间无法被侦察和踢馆，也无法侦察和踢馆他人。
     effect_type: tool
+    category: utility_item
+    subcategory: manor_utility
     rarity: green
     tradeable: true
     price: 500
@@ -1839,6 +2075,8 @@ items:
     name: 免战牌·中
     description: 使用后获得24小时保护，期间无法被侦察和踢馆，也无法侦察和踢馆他人。
     effect_type: tool
+    category: utility_item
+    subcategory: manor_utility
     rarity: blue
     tradeable: true
     price: 1500
@@ -1852,6 +2090,8 @@ items:
     name: 免战牌·大
     description: 使用后获得3天保护，期间无法被侦察和踢馆，也无法侦察和踢馆他人。
     effect_type: tool
+    category: utility_item
+    subcategory: manor_utility
     rarity: purple
     tradeable: true
     price: 4000
@@ -1867,6 +2107,8 @@ items:
     name: 任务卡
     description: 使用后可为指定任务增加1次今日挑战次数。在任务详情页面使用。
     effect_type: tool
+    category: utility_item
+    subcategory: manor_utility
     rarity: blue
     tradeable: true
     price: 1000
@@ -1880,6 +2122,8 @@ items:
     name: 招募卡
     description: 给聚贤庄递张请帖，再请一位豪杰！在聚贤庄使用，为所选招募增加1次今日次数。
     effect_type: tool
+    category: utility_item
+    subcategory: manor_utility
     rarity: blue
     tradeable: true
     price: 1000
@@ -1898,6 +2142,8 @@ items:
     effect_payload:
       action: create_custom_guest
     effect_type: tool
+    category: guest_growth
+    subcategory: guest_summon
     image: custom_guest_card.png
     price: 0
     storage_space: 1
@@ -1911,6 +2157,8 @@ items:
     effect_payload:
       action: advance_custom_guest
     effect_type: tool
+    category: guest_growth
+    subcategory: guest_cultivation
     image: yijinjing.png
     price: 0
     storage_space: 1
@@ -1924,7 +2172,77 @@ items:
     effect_payload:
       action: reset_custom_guest_weights
     effect_type: tool
+    category: guest_growth
+    subcategory: guest_cultivation
     image: millennium_zhuguo.png
+    price: 0
+    storage_space: 1
+    is_usable: false
+  - key: dark_sword_force
+    name: 漆黑之剑（武）
+    description: 通体漆黑的古朴长剑，剑意凌厉。在专属门客吞噬修行中使用，吞噬后可为专属门客增加200点武力成长权重，不消耗每日吞噬装备次数。
+    rarity: orange
+    tradeable: true
+    default_bound: false
+    effect_payload:
+      action: custom_guest_devour
+      weight_stat: force
+      weight_gain: 200
+    effect_type: tool
+    category: guest_growth
+    subcategory: guest_cultivation
+    image: dark_sword_force.png
+    price: 0
+    storage_space: 1
+    is_usable: false
+  - key: dark_sword_intellect
+    name: 漆黑之剑（智）
+    description: 通体漆黑的清雅文剑，剑气澄明。在专属门客吞噬修行中使用，吞噬后可为专属门客增加200点智力成长权重，不消耗每日吞噬装备次数。
+    rarity: orange
+    tradeable: true
+    default_bound: false
+    effect_payload:
+      action: custom_guest_devour
+      weight_stat: intellect
+      weight_gain: 200
+    effect_type: tool
+    category: guest_growth
+    subcategory: guest_cultivation
+    image: dark_sword_intellect.png
+    price: 0
+    storage_space: 1
+    is_usable: false
+  - key: dark_sword_defense
+    name: 漆黑之剑（防）
+    description: 通体漆黑的厚重古剑，剑势沉稳。在专属门客吞噬修行中使用，吞噬后可为专属门客增加200点防御成长权重，不消耗每日吞噬装备次数。
+    rarity: orange
+    tradeable: true
+    default_bound: false
+    effect_payload:
+      action: custom_guest_devour
+      weight_stat: defense
+      weight_gain: 200
+    effect_type: tool
+    category: guest_growth
+    subcategory: guest_cultivation
+    image: dark_sword_defense.png
+    price: 0
+    storage_space: 1
+    is_usable: false
+  - key: dark_sword_agility
+    name: 漆黑之剑（敏）
+    description: 通体漆黑的轻灵细剑，剑影如风。在专属门客吞噬修行中使用，吞噬后可为专属门客增加200点敏捷成长权重，不消耗每日吞噬装备次数。
+    rarity: orange
+    tradeable: true
+    default_bound: false
+    effect_payload:
+      action: custom_guest_devour
+      weight_stat: agility
+      weight_gain: 200
+    effect_type: tool
+    category: guest_growth
+    subcategory: guest_cultivation
+    image: dark_sword_agility.png
     price: 0
     storage_space: 1
     is_usable: false
@@ -1935,6 +2253,8 @@ items:
     name: 门客重生卡
     description: 使用后将指定门客重生至1级，属性点重置，可重新分配成长方向。已学技能全部清空，已穿戴装备全部卸下并归还仓库。
     effect_type: tool
+    category: guest_growth
+    subcategory: guest_cultivation
     rarity: purple
     tradeable: true
     price: 50000
@@ -1950,6 +2270,8 @@ items:
     name: 超级门客易容卡
     description: 使用后可将任意门客的显示形象替换为吕布，并使其生命+800、武力+20、敏捷+20。效果不会重复叠加。
     effect_type: tool
+    category: guest_growth
+    subcategory: guest_cultivation
     rarity: orange
     tradeable: true
     price: 200000
@@ -1969,6 +2291,8 @@ items:
     name: 超级门客召唤卡
     description: 使用后从所有可通过招募获得的橙色门客中，随机召唤一名庄园尚未拥有的门客；橙色门客全部获得后无法使用且不会消耗道具。
     effect_type: tool
+    category: guest_growth
+    subcategory: guest_summon
     rarity: orange
     tradeable: true
     price: 8000000
@@ -1984,6 +2308,8 @@ items:
     name: 门客易容卡
     description: 使用后可为指定门客重新选择显示形象，只改变显示形象，不改变门客属性。
     effect_type: tool
+    category: guest_growth
+    subcategory: guest_cultivation
     rarity: purple
     tradeable: true
     price: 50000
@@ -2003,6 +2329,8 @@ items:
     name: 洗髓丹
     description: 珍贵的灵丹，可重新随机门客升级获得的成长点数。新的成长点数保证不低于当前值，有机会获得更高的属性成长。
     effect_type: tool
+    category: guest_growth
+    subcategory: guest_cultivation
     rarity: orange
     tradeable: true
     price: 200000
@@ -2018,6 +2346,8 @@ items:
     name: 洗点卡
     description: 使用后可重置指定门客的属性点分配，已分配的属性点将全部返还，可重新分配。
     effect_type: tool
+    category: guest_growth
+    subcategory: guest_cultivation
     rarity: blue
     tradeable: true
     price: 10000
@@ -2033,6 +2363,8 @@ items:
     name: 灵魂容器
     description: 可将一名30级及以上、处于空闲或休假状态的绿色、蓝色或紫色门客融合为不可交易的饰品，饰品属性随原门客而定。融合后该门客消失，原装备卸下保留；专属门客与全服唯一门客不可融合。
     effect_type: tool
+    category: guest_growth
+    subcategory: guest_cultivation
     rarity: orange
     tradeable: true
     price: 350000
@@ -2053,6 +2385,8 @@ items:
     name: 奴隶卡
     description: 对可攻击的目标庄园使用，使一名空闲门客被占用1小时。同一庄园1小时内最多受到一张奴隶卡影响。
     effect_type: tool
+    category: utility_item
+    subcategory: pvp_strategy
     rarity: blue
     tradeable: true
     default_bound: false
@@ -2067,6 +2401,8 @@ items:
     name: 抢夺卡
     description: 对可攻击的目标庄园使用，随机夺取仓库中一件可交易、未绑定的蓝色及以上物品。同一庄园1小时内最多受到一张抢夺卡影响。
     effect_type: tool
+    category: utility_item
+    subcategory: pvp_strategy
     rarity: blue
     tradeable: true
     default_bound: false
@@ -2081,6 +2417,8 @@ items:
     name: 重伤卡
     description: 对可攻击的目标庄园使用，使一名门客重伤并将生命降至1。同一庄园1小时内最多受到一张重伤卡影响。
     effect_type: tool
+    category: utility_item
+    subcategory: pvp_strategy
     rarity: blue
     tradeable: true
     default_bound: false
@@ -2095,6 +2433,8 @@ items:
     name: 均粮卡
     description: 对可攻击的目标庄园使用，将双方现有粮食相加后平分，双方各取平均值（向下取整）；超出我方粮仓上限的部分直接丢弃。同一庄园1小时内最多受到一张均粮卡影响。
     effect_type: tool
+    category: utility_item
+    subcategory: pvp_strategy
     rarity: blue
     tradeable: true
     default_bound: false
@@ -2109,6 +2449,8 @@ items:
     name: 均贫卡
     description: 对可攻击的目标庄园使用，将双方现有银两相加后平分，双方各取平均值（向下取整）；超出我方银库上限的部分直接丢弃。同一庄园1小时内最多受到一张均贫卡影响。
     effect_type: tool
+    category: utility_item
+    subcategory: pvp_strategy
     rarity: blue
     tradeable: true
     default_bound: false
@@ -2123,6 +2465,8 @@ items:
     name: 羊的愤怒
     description: 对可攻击的目标庄园使用，消耗使用者10根金条，使目标全部门客重伤并降至1点生命，同时清空目标庄园的银两和粮食。同一庄园1小时内最多受到一次羊的愤怒影响。
     effect_type: tool
+    category: utility_item
+    subcategory: pvp_strategy
     rarity: purple
     tradeable: true
     default_bound: false
@@ -2139,6 +2483,8 @@ items:
     name: 文系技能宝箱
     description: 从蛮族营帐中缴获的秘卷宝箱，打开后可随机获得一本蓝色或更高品质的文系技能书。
     effect_type: loot_box
+    category: chest_supply
+    subcategory: mission_chest
     rarity: blue
     tradeable: true
     price: 30000
@@ -2167,6 +2513,8 @@ items:
     name: 被动技能宝箱
     description: 垓下遗落的修行秘卷，打开随机获得一本被动技能书。
     effect_type: loot_box
+    category: chest_supply
+    subcategory: mission_chest
     rarity: purple
     tradeable: true
     price: 50000
@@ -2195,6 +2543,8 @@ items:
     name: 塞外装备箱
     description: 从单于败军辎重中缴获的塞外宝箱，打开后必定获得一件紫色或橙色装备。
     effect_type: loot_box
+    category: chest_supply
+    subcategory: mission_chest
     rarity: purple
     tradeable: true
     price: 40000
@@ -2229,6 +2579,8 @@ items:
     name: 打工宝箱（小）
     description: 打工获得的小型宝箱，打开后获得5000～10000银两，并有机会获得锻造材料、装备、技能书等物品。
     effect_type: loot_box
+    category: chest_supply
+    subcategory: guild_work_chest
     image: small.png
     rarity: green
     tradeable: true
@@ -2308,6 +2660,8 @@ items:
     name: 打工宝箱（中）
     description: 打工获得的中型宝箱，打开后获得10000～20000银两及锻造材料，并有机会获得装备、技能书等物品。
     effect_type: loot_box
+    category: chest_supply
+    subcategory: guild_work_chest
     rarity: blue
     image: middle.png
     tradeable: true
@@ -2408,6 +2762,8 @@ items:
     name: 打工宝箱（大）
     description: 打工获得的大型宝箱，打开后获得20000～40000银两及锻造材料，并有机会获得春秋币、装备、技能书等物品。
     effect_type: loot_box
+    category: chest_supply
+    subcategory: guild_work_chest
     rarity: purple
     image: large.png
     tradeable: true
@@ -2529,6 +2885,8 @@ items:
     name: 帮会基础护院箱
     description: 帮会军备库提供的基础护院装备箱，可开出招募低阶护院所需装备。
     effect_type: loot_box
+    category: chest_supply
+    subcategory: guild_work_chest
     rarity: green
     tradeable: false
     price: 0
@@ -2559,6 +2917,8 @@ items:
     name: 帮会进阶护院箱
     description: 帮会军备库提供的进阶护院装备箱，可开出招募中阶护院所需装备。
     effect_type: loot_box
+    category: chest_supply
+    subcategory: guild_work_chest
     rarity: blue
     tradeable: false
     price: 0
@@ -2589,6 +2949,8 @@ items:
     name: 帮会精锐护院箱
     description: 帮会军备库提供的精锐护院装备箱，可开出招募高阶护院所需装备。
     effect_type: loot_box
+    category: chest_supply
+    subcategory: guild_work_chest
     rarity: blue
     tradeable: false
     price: 0
@@ -2619,6 +2981,8 @@ items:
     name: 帮会精制护院箱
     description: 帮会军备库提供的精制护院装备箱，偏向高阶护院招募装备。
     effect_type: loot_box
+    category: chest_supply
+    subcategory: guild_work_chest
     rarity: purple
     tradeable: false
     price: 0
@@ -2649,6 +3013,8 @@ items:
     name: 帮会宗师护院匣
     description: 军备库的压箱底，打开随机获得一件绿色护院装备。
     effect_type: loot_box
+    category: chest_supply
+    subcategory: guild_work_chest
     rarity: purple
     tradeable: false
     price: 0
@@ -2679,6 +3045,8 @@ items:
     name: 帮会初级技能书箱
     description: 帮会藏书阁整理的初级技能书箱，可开出一本绿色技能书。
     effect_type: loot_box
+    category: chest_supply
+    subcategory: guild_work_chest
     rarity: green
     tradeable: false
     price: 0
@@ -2707,6 +3075,8 @@ items:
     name: 帮会中级技能书箱
     description: 帮会藏书阁整理的进阶书箱，必得1本蓝色或紫色技能书，紫色概率约14.15%。
     effect_type: loot_box
+    category: chest_supply
+    subcategory: guild_work_chest
     rarity: blue
     tradeable: false
     price: 0
@@ -2735,6 +3105,8 @@ items:
     name: 帮会高级技能书箱
     description: 必得1本紫色技能书，不再开出蓝色技能书。
     effect_type: loot_box
+    category: chest_supply
+    subcategory: guild_work_chest
     rarity: purple
     tradeable: false
     price: 0
@@ -2763,6 +3135,8 @@ items:
     name: 帮会精研技能书箱
     description: 精研秘籍，独立抽取2本紫色技能书，每本均为紫色，可能重复。
     effect_type: loot_box
+    category: chest_supply
+    subcategory: guild_work_chest
     rarity: purple
     tradeable: false
     price: 0
@@ -2810,6 +3184,8 @@ items:
     name: 帮会宗师技能秘匣
     description: 宗师秘藏，独立抽取3本紫色技能书，含神意破虚、奇策突袭等高阶秘籍，可能重复。
     effect_type: loot_box
+    category: chest_supply
+    subcategory: guild_work_chest
     rarity: purple
     tradeable: false
     price: 0
@@ -2889,6 +3265,8 @@ items:
     name: 帮会绿装箱
     description: 帮会锻造坊打造的基础装备箱，可开出一件绿色装备。
     effect_type: loot_box
+    category: chest_supply
+    subcategory: guild_work_chest
     rarity: green
     tradeable: false
     price: 0
@@ -2919,6 +3297,8 @@ items:
     name: 帮会蓝装箱
     description: 帮会锻造坊打造的进阶装备箱，可开出一件蓝色装备。
     effect_type: loot_box
+    category: chest_supply
+    subcategory: guild_work_chest
     rarity: blue
     tradeable: false
     price: 0
@@ -2949,6 +3329,8 @@ items:
     name: 帮会紫装箱
     description: 帮会锻造坊打造的高阶装备箱，可开出一件紫色装备。
     effect_type: loot_box
+    category: chest_supply
+    subcategory: guild_work_chest
     rarity: purple
     tradeable: false
     price: 0
@@ -2981,6 +3363,8 @@ items:
     name: 帮会精铸装备箱
     description: 随机获得1件装备，紫色概率80%、橙色概率20%；橙装不含任务专属和收集兑换装备。
     effect_type: loot_box
+    category: chest_supply
+    subcategory: guild_work_chest
     rarity: purple
     tradeable: false
     price: 0
@@ -3031,6 +3415,8 @@ items:
     name: 帮会宗师秘匣
     description: 独立抽取2件装备，每件紫色概率70%、橙色概率30%，至少获得1件橙装的概率为51%；可能重复，不含任务专属和收集兑换装备。
     effect_type: loot_box
+    category: chest_supply
+    subcategory: guild_work_chest
     rarity: purple
     tradeable: false
     price: 0
@@ -3120,6 +3506,8 @@ items:
     name: 帮会机关兽图纸宝箱·初阶
     description: 打开后随机获得一张绿色机关兽图纸。
     effect_type: loot_box
+    category: chest_supply
+    subcategory: guild_work_chest
     rarity: green
     tradeable: false
     price: 0
@@ -3141,6 +3529,8 @@ items:
     name: 帮会机关兽图纸宝箱·进阶
     description: 打开后有90%概率获得一张绿色机关兽图纸，10%概率获得一张蓝色机关兽图纸。
     effect_type: loot_box
+    category: chest_supply
+    subcategory: guild_work_chest
     rarity: green
     tradeable: false
     price: 0
@@ -3171,6 +3561,8 @@ items:
     name: 帮会机关兽图纸宝箱·精锐
     description: 打开后有90%概率获得一张蓝色机关兽图纸，10%概率获得一张紫色机关兽图纸。
     effect_type: loot_box
+    category: chest_supply
+    subcategory: guild_work_chest
     rarity: blue
     tradeable: false
     price: 0
@@ -3207,6 +3599,8 @@ items:
     name: 帮会机关兽图纸宝箱·珍藏
     description: 打开后随机获得一张紫色机关兽图纸。
     effect_type: loot_box
+    category: chest_supply
+    subcategory: guild_work_chest
     rarity: purple
     tradeable: false
     price: 0
@@ -3234,6 +3628,8 @@ items:
     name: 帮会机关兽图纸宝箱·宗师
     description: 打开后有90%概率获得一张紫色机关兽图纸，10%概率获得一张橙色机关兽图纸。
     effect_type: loot_box
+    category: chest_supply
+    subcategory: guild_work_chest
     rarity: purple
     tradeable: false
     price: 0
@@ -3273,6 +3669,8 @@ items:
     name: 《龙吟破阵》秘术
     description: 以龙吟之势震慑敌军的绝学。
     effect_type: skill_book
+    category: guest_growth
+    subcategory: skill_book
     image: skill3.png
     rarity: purple
     effect_payload:
@@ -3286,6 +3684,8 @@ items:
     name: 《奇策突袭》秘术
     description: 随机对敌人造成高额伤害并可能眩晕的武学秘籍。
     effect_type: skill_book
+    category: guest_growth
+    subcategory: skill_book
     image: skill3.png
     rarity: purple
     effect_payload:
@@ -3299,6 +3699,8 @@ items:
     name: 《破狱狂刀》秘术
     description: 记载霸烈刀势的绝学秘本，一刀既出如破狱开山。
     effect_type: skill_book
+    category: guest_growth
+    subcategory: skill_book
     image: skill3.png
     rarity: purple
     effect_payload:
@@ -3312,6 +3714,8 @@ items:
     name: 《倾城一击》秘术
     description: 凝全身劲力于一点的绝世杀招，讲求一击倾城。
     effect_type: skill_book
+    category: guest_growth
+    subcategory: skill_book
     image: skill3.png
     rarity: purple
     effect_payload:
@@ -3326,6 +3730,8 @@ items:
     name: 《夺命连环剑》秘术
     description: 讲究连绵快剑与身法衔接的敏捷系剑谱。
     effect_type: skill_book
+    category: guest_growth
+    subcategory: skill_book
     image: skill2.png
     rarity: blue
     effect_payload:
@@ -3339,6 +3745,8 @@ items:
     name: 《流星贯月》秘术
     description: 以极致突进穿透敌阵的身法剑术秘籍。
     effect_type: skill_book
+    category: guest_growth
+    subcategory: skill_book
     image: skill2.png
     rarity: purple
     effect_payload:
@@ -3353,6 +3761,8 @@ items:
     name: 《寒冰咒》秘术
     description: 记载玄冰咒语的古籍，习得后可召唤寒气侵袭敌人。
     effect_type: skill_book
+    category: guest_growth
+    subcategory: skill_book
     image: skill1.png
     rarity: green
     effect_payload:
@@ -3366,6 +3776,8 @@ items:
     name: 《驭雷术》秘术
     description: 道家秘传的引雷之法，可借天雷之力攻敌。
     effect_type: skill_book
+    category: guest_growth
+    subcategory: skill_book
     image: skill1.png
     rarity: green
     effect_payload:
@@ -3379,6 +3791,8 @@ items:
     name: 《破龙咒》秘术
     description: 专破护甲坚固之敌的咒法秘籍。
     effect_type: skill_book
+    category: guest_growth
+    subcategory: skill_book
     image: skill1.png
     rarity: green
     effect_payload:
@@ -3392,6 +3806,8 @@ items:
     name: 《唧唧歪歪》秘术
     description: 以言语扰乱敌心的奇门心法，令人又爱又恨。
     effect_type: skill_book
+    category: guest_growth
+    subcategory: skill_book
     image: skill1.png
     rarity: green
     effect_payload:
@@ -3405,6 +3821,8 @@ items:
     name: 《太乙生风》秘术
     description: 太乙门不传之秘，可化真气为狂风席卷战场。
     effect_type: skill_book
+    category: guest_growth
+    subcategory: skill_book
     image: skill1.png
     rarity: green
     effect_payload:
@@ -3419,6 +3837,8 @@ items:
     name: 《静水筹谋》秘术
     description: 记载临阵静观与借势放大的心法，适合智谋型门客研习。
     effect_type: skill_book
+    category: guest_growth
+    subcategory: skill_book
     image: skill1.png
     rarity: green
     effect_payload:
@@ -3432,6 +3852,8 @@ items:
     name: 《铁壁心法》秘术
     description: 讲究稳守中宫、卸去冲击的护身心法，适合防御扎实的门客。
     effect_type: skill_book
+    category: guest_growth
+    subcategory: skill_book
     image: skill1.png
     rarity: green
     effect_payload:
@@ -3446,6 +3868,8 @@ items:
     name: 《天花乱坠》秘术
     description: 佛门辩经绝学，口吐莲花，舌灿生辉。
     effect_type: skill_book
+    category: guest_growth
+    subcategory: skill_book
     image: skill2.png
     rarity: blue
     effect_payload:
@@ -3459,6 +3883,8 @@ items:
     name: 《销魂蚀骨》秘术
     description: 阴毒法术秘籍，可侵蚀敌人精魄。
     effect_type: skill_book
+    category: guest_growth
+    subcategory: skill_book
     image: skill2.png
     rarity: blue
     effect_payload:
@@ -3472,6 +3898,8 @@ items:
     name: 《红莲之舞》秘术
     description: 记载业火红莲召唤之法的珍贵典籍。
     effect_type: skill_book
+    category: guest_growth
+    subcategory: skill_book
     image: skill2.png
     rarity: blue
     effect_payload:
@@ -3486,6 +3914,8 @@ items:
     name: 《困兽犹斗》秘术
     description: 记载绝境反扑与逆势爆发的武道心法。
     effect_type: skill_book
+    category: guest_growth
+    subcategory: skill_book
     image: skill3.png
     rarity: purple
     effect_payload:
@@ -3499,6 +3929,8 @@ items:
     name: 《绝处逢生》秘术
     description: 记录险境中强行回气、稳住生机的保命法门。
     effect_type: skill_book
+    category: guest_growth
+    subcategory: skill_book
     image: skill2.png
     rarity: blue
     effect_payload:
@@ -3512,6 +3944,8 @@ items:
     name: 《嗜血狂怒》秘术
     description: 以血催火、燃尽气机的狂怒秘术。
     effect_type: skill_book
+    category: guest_growth
+    subcategory: skill_book
     image: skill3.png
     rarity: purple
     effect_payload:
@@ -3525,6 +3959,8 @@ items:
     name: 《招锋引敌》秘术
     description: 吸引对手出手攻击自己的诱敌法门。
     effect_type: skill_book
+    category: guest_growth
+    subcategory: skill_book
     image: skill2.png
     rarity: blue
     effect_payload:
@@ -3539,6 +3975,8 @@ items:
     name: 《雷动九天》秘术
     description: 九天神雷的召唤秘法，威力惊天动地。
     effect_type: skill_book
+    category: guest_growth
+    subcategory: skill_book
     image: skill3.png
     rarity: blue
     effect_payload:
@@ -3552,6 +3990,8 @@ items:
     name: 《唐僧说禅》秘术
     description: 据说是唐三藏亲传的念经心法，令听者昏昏欲睡。
     effect_type: skill_book
+    category: guest_growth
+    subcategory: skill_book
     image: skill3.png
     rarity: blue
     effect_payload:
@@ -3565,6 +4005,8 @@ items:
     name: 《五雷降世》秘术
     description: 道家至高雷法，召唤五行雷霆同时降临。
     effect_type: skill_book
+    category: guest_growth
+    subcategory: skill_book
     image: skill3.png
     rarity: purple
     effect_payload:
@@ -3578,6 +4020,8 @@ items:
     name: 《梵天真火》秘术
     description: 传说中的梵天圣火召唤之法，烈焰滔天。
     effect_type: skill_book
+    category: guest_growth
+    subcategory: skill_book
     image: skill3.png
     rarity: purple
     effect_payload:
@@ -3591,6 +4035,8 @@ items:
     name: 《神意破虚》秘笈
     description: 记载神意与内劲相合的破敌之法，可供门客研习「神意破虚」。
     effect_type: skill_book
+    category: guest_growth
+    subcategory: skill_book
     image: skill3.png
     rarity: purple
     effect_payload:
@@ -3606,6 +4052,8 @@ items:
     name: 《同袍号令》秘术
     description: 统合队伍节奏的号令秘卷，可让同袍攻势更为齐整。
     effect_type: skill_book
+    category: guest_growth
+    subcategory: skill_book
     image: skill3.png
     rarity: purple
     effect_payload:
@@ -3620,6 +4068,8 @@ items:
     name: 《瞬狱杀阵》秘术
     description: 记载高速幻身与连环杀阵的禁招残卷。
     effect_type: skill_book
+    category: guest_growth
+    subcategory: skill_book
     image: skill3.png
     rarity: purple
     effect_payload:
@@ -3634,6 +4084,8 @@ items:
     name: 万仙阵旗残片
     description: 万仙阵门破碎后遗落的阵旗残片，仍残留碧游宫聚众成阵的气息。
     effect_type: resource
+    category: material_token
+    subcategory: quest_token
     rarity: blue
     tradeable: false
     price: 0
@@ -3645,6 +4097,8 @@ items:
     name: 玉虚碎印
     description: 十二道玉虚仙印破碎后凝成的残片，可短暂撬开封榜天门的禁制。
     effect_type: resource
+    category: material_token
+    subcategory: quest_token
     rarity: purple
     tradeable: false
     price: 0
@@ -3656,6 +4110,8 @@ items:
     name: 小新的蜡笔
     description: 春日部大作战中回收的神奇蜡笔。集齐150个后可在仓库中使用，招募紫色武门客「蜡笔小新」。
     effect_type: tool
+    category: guest_growth
+    subcategory: guest_summon
     rarity: blue
     tradeable: true
     price: 30000
@@ -3679,6 +4135,8 @@ items:
     name: 白马银枪令
     description: 燕山相识的白袍小将所赠信物，凭此可赴长坂接应赵云，进入战龙在野第二关时消耗一枚。
     effect_type: resource
+    category: material_token
+    subcategory: quest_token
     rarity: blue
     tradeable: false
     price: 0
@@ -3690,6 +4148,8 @@ items:
     name: 长坂护主令
     description: 长坂接应队伍传递的护主军令，凭此可前往长坂桥，进入战龙在野第三关时消耗一枚。
     effect_type: resource
+    category: material_token
+    subcategory: quest_token
     rarity: purple
     tradeable: false
     price: 0
@@ -3701,6 +4161,8 @@ items:
     name: 当阳义勇书
     description: 记录当阳义勇事迹的荐书，凭此可赴蜀营演武之约，进入战龙在野第四关时消耗一封。
     effect_type: resource
+    category: material_token
+    subcategory: quest_token
     rarity: purple
     tradeable: false
     price: 0
@@ -3712,6 +4174,8 @@ items:
     name: 汜水关战报
     description: 击败华雄后从汜水关军帐中取得的战报，记录着通往虎牢关的军情与暗号，是继续追击董卓军的凭证。
     effect_type: resource
+    category: material_token
+    subcategory: quest_token
     rarity: blue
     tradeable: false
     price: 0
@@ -3723,6 +4187,8 @@ items:
     name: 虎牢关战旗
     description: 从吕布出阵后的虎牢关战场上夺下的残旗，旗中仍凝着并州铁骑的战意，可作为前往白门楼的军令。
     effect_type: resource
+    category: material_token
+    subcategory: quest_token
     rarity: purple
     tradeable: false
     price: 0
@@ -3734,6 +4200,8 @@ items:
     name: 白门楼命印
     description: 白门楼决战后留下的碎裂玉印，裂痕记录着吕布一生的荣辱，也见证了这场乱世抉择的终局。
     effect_type: resource
+    category: material_token
+    subcategory: quest_token
     rarity: orange
     tradeable: false
     price: 0
@@ -3754,6 +4222,8 @@ items:
     name: 动感超人面具
     description: 春日部防卫队收藏的英雄面具，戴上后总觉得出拳更有气势。
     effect_type: equip_helmet
+    category: equipment
+    subcategory: equip_helmet
     rarity: blue
     tradeable: true
     price: 6000
@@ -3781,6 +4251,8 @@ items:
     name: 小白的散步绳
     description: 看似普通的牵绳，却能在混战中稳住阵脚，守住不该乱跑的人。
     effect_type: equip_ornament
+    category: equipment
+    subcategory: equip_ornament
     rarity: blue
     tradeable: true
     price: 5600
@@ -3808,6 +4280,8 @@ items:
     name: 春日部小书包
     description: 塞满点心、画纸和奇怪作战计划的小书包，防护意外地可靠。
     effect_type: equip_armor
+    category: equipment
+    subcategory: equip_armor
     rarity: blue
     tradeable: true
     price: 6200
@@ -3835,6 +4309,8 @@ items:
     name: 动感光波手套
     description: 模仿动感超人招式制作的手套，挥动时能带出夸张的战斗节奏。
     effect_type: equip_weapon
+    category: equipment
+    subcategory: equip_weapon
     rarity: blue
     tradeable: true
     price: 7000
@@ -3860,6 +4336,8 @@ items:
     name: 野原家的平底锅
     description: 厨房里磨炼出的实战兵器，攻守兼备，敲起来声势惊人。
     effect_type: equip_weapon
+    category: equipment
+    subcategory: equip_weapon
     rarity: blue
     tradeable: true
     price: 6800
@@ -3887,6 +4365,8 @@ items:
     name: 斗笠
     description: 由棕叶编织而成的宽边帽，可以简单遮蔽风雨。
     effect_type: equip_helmet
+    category: equipment
+    subcategory: equip_helmet
     image: equip_caomao.png
     rarity: black
     effect_payload:
@@ -3911,6 +4391,8 @@ items:
     name: 蓑衣
     description: 以莎草编织而成，劳动人民遮风避雨的必需品。
     effect_type: equip_armor
+    category: equipment
+    subcategory: equip_armor
     rarity: black
     effect_payload:
       hp: 80
@@ -3936,6 +4418,8 @@ items:
     name: 草鞋
     description: 由稻草编织而成的鞋子，透水但也透气。
     effect_type: equip_shoes
+    category: equipment
+    subcategory: equip_shoes
     rarity: black
     image: equip_caoxie.png
     effect_payload:
@@ -3960,6 +4444,8 @@ items:
     name: 铁剑
     description: 一柄简朴耐用的铁剑，适合初入江湖之人防身。
     effect_type: equip_weapon
+    category: equipment
+    subcategory: equip_weapon
     rarity: black
     image: equip_tiejian.png
     effect_payload:
@@ -3987,6 +4473,8 @@ items:
     name: 布帽
     description: 一般老百姓戴的帽子，遮风遮日用。
     effect_type: equip_helmet
+    category: equipment
+    subcategory: equip_helmet
     rarity: black
     tradeable: true
     price: 100
@@ -4003,6 +4491,8 @@ items:
     name: 牛皮帽
     description: 既能御寒，又能稍微保护脑袋。
     effect_type: equip_helmet
+    category: equipment
+    subcategory: equip_helmet
     rarity: black
     tradeable: true
     price: 300
@@ -4019,6 +4509,8 @@ items:
     name: 铁叶盔
     description: 有不错的保护效果，但是太过沉重，压着脑袋很难受。
     effect_type: equip_helmet
+    category: equipment
+    subcategory: equip_helmet
     rarity: green
     tradeable: true
     price: 800
@@ -4034,6 +4526,8 @@ items:
     name: 鱼鳞顶
     description: 鱼鳞状的铜片编成，轻便而坚固。
     effect_type: equip_helmet
+    category: equipment
+    subcategory: equip_helmet
     rarity: green
     tradeable: true
     price: 1500
@@ -4050,6 +4544,8 @@ items:
     name: 白虹盔
     description: 精钢铸就，盔顶白缨飘飘，威武不凡。
     effect_type: equip_helmet
+    category: equipment
+    subcategory: equip_helmet
     rarity: green
     tradeable: true
     price: 3000
@@ -4066,6 +4562,8 @@ items:
     name: 竹编盔
     description: 终南山道士所编，取材自千年古竹林，轻巧透气。
     effect_type: equip_helmet
+    category: equipment
+    subcategory: equip_helmet
     rarity: black
     tradeable: true
     price: 200
@@ -4081,6 +4579,8 @@ items:
     name: 野蛮头盔
     description: 北方蛮族的战利品，以兽皮与铁铆拼制，带有异域风格。
     effect_type: equip_helmet
+    category: equipment
+    subcategory: equip_helmet
     rarity: green
     tradeable: true
     price: 2000
@@ -4103,6 +4603,8 @@ items:
     name: 虎纹盔
     description: 据说是某位虎将的遗物，虎纹威猛，煞气逼人。
     effect_type: equip_helmet
+    category: equipment
+    subcategory: equip_helmet
     rarity: green
     tradeable: true
     price: 2500
@@ -4117,6 +4619,8 @@ items:
     name: 豹头盔
     description: 豹首造型的头盔，相传为豹子头林冲年轻时所佩。
     effect_type: equip_helmet
+    category: equipment
+    subcategory: equip_helmet
     rarity: green
     tradeable: true
     price: 2800
@@ -4132,6 +4636,8 @@ items:
     name: 雁翎帽
     description: 以雁翎装饰的轻帽，是江湖侠客间广为流传的款式。
     effect_type: equip_helmet
+    category: equipment
+    subcategory: equip_helmet
     rarity: green
     tradeable: true
     price: 2200
@@ -4146,6 +4652,8 @@ items:
     name: 青藤冠
     description: 以藤蔓与玉扣编织而成，据说出自某位隐居山林的高人之手。
     effect_type: equip_helmet
+    category: equipment
+    subcategory: equip_helmet
     rarity: green
     tradeable: true
     price: 2600
@@ -4161,6 +4669,8 @@ items:
     name: 校尉头盔
     description: 军中校尉制式头盔，上有龙纹标识，象征军阶与荣誉。
     effect_type: equip_helmet
+    category: equipment
+    subcategory: equip_helmet
     rarity: blue
     tradeable: true
     price: 5000
@@ -4185,6 +4695,8 @@ items:
     name: 角斗士头盔
     description: 角斗场老兵常用的重盔，面甲刻有胜场纹记，兼顾防护与压迫感。
     effect_type: equip_helmet
+    category: equipment
+    subcategory: equip_helmet
     rarity: blue
     tradeable: true
     price: 6200
@@ -4208,6 +4720,8 @@ items:
     name: 玄铁盔
     description: 以罕见玄铁锻成，据传耗费了三位铁匠十年心血。
     effect_type: equip_helmet
+    category: equipment
+    subcategory: equip_helmet
     rarity: blue
     tradeable: true
     price: 6000
@@ -4223,6 +4737,8 @@ items:
     name: 青龙盔
     description: 青龙纹路盘绕其上，相传是东方青龙庙镇殿之物。
     effect_type: equip_helmet
+    category: equipment
+    subcategory: equip_helmet
     rarity: blue
     tradeable: true
     price: 5500
@@ -4246,6 +4762,8 @@ items:
     name: 寒铁盔
     description: 以极北寒铁铸就，触之冰凉入骨，常年不受寒侵。
     effect_type: equip_helmet
+    category: equipment
+    subcategory: equip_helmet
     rarity: blue
     tradeable: true
     price: 6500
@@ -4260,6 +4778,8 @@ items:
     name: 狼牙盔
     description: 草原狼王的头骨所制，盔缘嵌有狼牙，凶悍异常。
     effect_type: equip_helmet
+    category: equipment
+    subcategory: equip_helmet
     rarity: blue
     tradeable: true
     price: 5800
@@ -4276,6 +4796,8 @@ items:
     name: 飞羽盔
     description: 以百鸟之羽装饰的轻盔，据说曾是某位神箭手的心爱之物。
     effect_type: equip_helmet
+    category: equipment
+    subcategory: equip_helmet
     rarity: blue
     tradeable: true
     price: 5600
@@ -4290,6 +4812,8 @@ items:
     name: 云纹盔
     description: 盔面云纹如行云流水，出自名匠"云中子"之手。
     effect_type: equip_helmet
+    category: equipment
+    subcategory: equip_helmet
     rarity: blue
     tradeable: true
     price: 6200
@@ -4305,6 +4829,8 @@ items:
     name: 麒麟盔
     description: 仿麒麟头颅锻造，相传是某位开国将军的传家之宝。
     effect_type: equip_helmet
+    category: equipment
+    subcategory: equip_helmet
     rarity: purple
     tradeable: true
     price: 15000
@@ -4328,6 +4854,8 @@ items:
     name: 凤翎冠
     description: 以凤凰翎羽点缀的华冠，曾是后宫贵妃所赐之物。
     effect_type: equip_helmet
+    category: equipment
+    subcategory: equip_helmet
     rarity: purple
     tradeable: true
     price: 14000
@@ -4350,6 +4878,8 @@ items:
     name: 霸王盔
     description: 相传为西楚霸王项羽的遗物，气势撼人，威压四方。
     effect_type: equip_helmet
+    category: equipment
+    subcategory: equip_helmet
     rarity: purple
     tradeable: true
     price: 18000
@@ -4365,6 +4895,8 @@ items:
     name: 玄武盔
     description: 仿玄武之形锻造，背负龟壳纹样，象征长寿与坚固。
     effect_type: equip_helmet
+    category: equipment
+    subcategory: equip_helmet
     rarity: purple
     tradeable: true
     price: 16000
@@ -4387,6 +4919,8 @@ items:
     name: 破军盔
     description: 破军星位所铸，据传戴者必成一方悍将。
     effect_type: equip_helmet
+    category: equipment
+    subcategory: equip_helmet
     rarity: purple
     tradeable: true
     price: 15500
@@ -4404,6 +4938,8 @@ items:
     name: 天机冠
     description: 以天机门秘法打造，冠中暗藏机括，可察天象变化。
     effect_type: equip_helmet
+    category: equipment
+    subcategory: equip_helmet
     rarity: purple
     tradeable: true
     price: 14500
@@ -4420,6 +4956,8 @@ items:
     name: 龙皇冠
     description: 相传为远古龙皇遗落人间的宝物，冠身隐有龙吟。
     effect_type: equip_helmet
+    category: equipment
+    subcategory: equip_helmet
     rarity: orange
     tradeable: true
     price: 50000
@@ -4436,6 +4974,8 @@ items:
     name: 帝王盔
     description: 历代帝王御用的铠甲头盔，象征至高无上的权威。
     effect_type: equip_helmet
+    category: equipment
+    subcategory: equip_helmet
     rarity: orange
     tradeable: true
     price: 48000
@@ -4452,6 +4992,8 @@ items:
     name: 太虚帝冠
     description: 传说为太虚剑宗创派祖师所佩，内藏太虚真意。
     effect_type: equip_helmet
+    category: equipment
+    subcategory: equip_helmet
     rarity: orange
     tradeable: true
     price: 55000
@@ -4468,6 +5010,8 @@ items:
     name: 束发紫金冠
     description: 三叉紫金冠配双尾雉鸡翎，昔年温侯驰骋虎牢关时所戴宝冠，威仪与锐气兼具。
     effect_type: equip_helmet
+    category: equipment
+    subcategory: equip_helmet
     rarity: orange
     tradeable: true
     price: 48000
@@ -4504,6 +5048,8 @@ items:
     name: 布袍
     description: 普通老百姓穿的衣服，所谓布衣。
     effect_type: equip_armor
+    category: equipment
+    subcategory: equip_armor
     rarity: black
     tradeable: true
     price: 100
@@ -4519,6 +5065,8 @@ items:
     name: 生皮甲
     description: 没经过硝制的动物皮做成的护甲，防御力很弱。
     effect_type: equip_armor
+    category: equipment
+    subcategory: equip_armor
     rarity: black
     tradeable: true
     price: 300
@@ -4534,6 +5082,8 @@ items:
     name: 厚丝袍
     description: 用油浸泡过的粗丝织成，又软又轻，但却能抵挡普通刀剑。
     effect_type: equip_armor
+    category: equipment
+    subcategory: equip_armor
     rarity: green
     tradeable: true
     price: 800
@@ -4550,6 +5100,8 @@ items:
     name: 鲨皮甲
     description: 鲨鱼皮做成的铠甲，是轻便铠甲中最坚固的。
     effect_type: equip_armor
+    category: equipment
+    subcategory: equip_armor
     rarity: green
     tradeable: true
     price: 1500
@@ -4565,6 +5117,8 @@ items:
     name: 粗布甲
     description: 多层粗布压缝而成，出自军中后勤的批量制作。
     effect_type: equip_armor
+    category: equipment
+    subcategory: equip_armor
     rarity: black
     tradeable: true
     price: 200
@@ -4581,6 +5135,8 @@ items:
     name: 锁子甲
     description: 西域工匠的杰作，环环相扣，传入中原已逾百年。
     effect_type: equip_armor
+    category: equipment
+    subcategory: equip_armor
     rarity: green
     tradeable: true
     price: 2000
@@ -4596,6 +5152,8 @@ items:
     name: 玄铁甲
     description: 以稀有玄铁锻造的重甲，据传出自"铁胆神侯"之手。
     effect_type: equip_armor
+    category: equipment
+    subcategory: equip_armor
     rarity: green
     tradeable: true
     price: 2500
@@ -4610,6 +5168,8 @@ items:
     name: 山纹甲
     description: 甲面刻有五岳山纹，相传是五岳派镇派之物。
     effect_type: equip_armor
+    category: equipment
+    subcategory: equip_armor
     rarity: green
     tradeable: true
     price: 2800
@@ -4625,6 +5185,8 @@ items:
     name: 青竹甲
     description: 以蜀中翠竹片编织而成，是巴蜀匠人的独门手艺。
     effect_type: equip_armor
+    category: equipment
+    subcategory: equip_armor
     rarity: green
     tradeable: true
     price: 2200
@@ -4641,6 +5203,8 @@ items:
     name: 铁线甲
     description: 以铁线缠织加固的战甲，源自北方军中的改良工艺。
     effect_type: equip_armor
+    category: equipment
+    subcategory: equip_armor
     rarity: green
     tradeable: true
     price: 3000
@@ -4657,6 +5221,8 @@ items:
     name: 霓裳羽衣
     description: 以流霞丝与细甲片缀成的羽衣，轻灵不失护身之力，文武门客都能穿出从容气度。
     effect_type: equip_armor
+    category: equipment
+    subcategory: equip_armor
     rarity: green
     tradeable: true
     price: 2800
@@ -4681,6 +5247,8 @@ items:
     name: 校尉铠甲
     description: 军中校尉的制式铠甲，胸口铸有军阶徽记。
     effect_type: equip_armor
+    category: equipment
+    subcategory: equip_armor
     rarity: blue
     tradeable: true
     price: 6000
@@ -4705,6 +5273,8 @@ items:
     name: 角斗士胸甲
     description: 胸甲以整片锻钢打造，常见于斗技场前排猛士，抗冲击能力出众。
     effect_type: equip_armor
+    category: equipment
+    subcategory: equip_armor
     rarity: blue
     tradeable: true
     price: 7600
@@ -4728,6 +5298,8 @@ items:
     name: 青龙甲
     description: 甲身绘有青龙图腾，相传曾是青龙堂护法所穿。
     effect_type: equip_armor
+    category: equipment
+    subcategory: equip_armor
     rarity: blue
     tradeable: true
     price: 6500
@@ -4752,6 +5324,8 @@ items:
     name: 乌金甲
     description: 以乌金铸就的战甲，出自西域某个神秘的铸甲世家。
     effect_type: equip_armor
+    category: equipment
+    subcategory: equip_armor
     rarity: blue
     tradeable: true
     price: 7000
@@ -4766,6 +5340,8 @@ items:
     name: 鳞纹战甲
     description: 仿龙鳞锻造的战甲，据传灵感来自某位铸甲师的梦境。
     effect_type: equip_armor
+    category: equipment
+    subcategory: equip_armor
     rarity: blue
     tradeable: true
     price: 7500
@@ -4781,6 +5357,8 @@ items:
     name: 云纹法衣
     description: 道门高功法师的礼服，袍面云纹暗合天地之道。
     effect_type: equip_armor
+    category: equipment
+    subcategory: equip_armor
     rarity: blue
     tradeable: true
     price: 6200
@@ -4795,6 +5373,8 @@ items:
     name: 玄甲战袍
     description: 外观如袍内藏甲片，是江湖刺客常用的隐蔽战衣。
     effect_type: equip_armor
+    category: equipment
+    subcategory: equip_armor
     rarity: blue
     tradeable: true
     price: 8000
@@ -4812,6 +5392,8 @@ items:
     name: 狐仙袍
     description: 相传为涂山狐族遗物，袍上隐有狐狸图纹。
     effect_type: equip_armor
+    category: equipment
+    subcategory: equip_armor
     rarity: purple
     tradeable: true
     price: 15000
@@ -4835,6 +5417,8 @@ items:
     name: 麒麟甲
     description: 仿麒麟鳞甲锻造，相传曾是某位麒麟卫统领的战甲。
     effect_type: equip_armor
+    category: equipment
+    subcategory: equip_armor
     rarity: purple
     tradeable: true
     price: 18000
@@ -4858,6 +5442,8 @@ items:
     name: 玄武甲
     description: 以玄武为形铸造，龟纹蛇鳞交织，出自玄武山庄。
     effect_type: equip_armor
+    category: equipment
+    subcategory: equip_armor
     rarity: purple
     tradeable: true
     price: 20000
@@ -4880,6 +5466,8 @@ items:
     name: 天蚕宝衣
     description: 以雪域天蚕丝织就，轻若无物却刀枪不入。
     effect_type: equip_armor
+    category: equipment
+    subcategory: equip_armor
     rarity: purple
     tradeable: true
     price: 16000
@@ -4894,6 +5482,8 @@ items:
     name: 破军战甲
     description: 破军星君法相所铸，据传曾助某位将军连破七城。
     effect_type: equip_armor
+    category: equipment
+    subcategory: equip_armor
     rarity: purple
     tradeable: true
     price: 19000
@@ -4910,6 +5500,8 @@ items:
     name: 天机道袍
     description: 天机门祖师的旧物，袍内暗藏机关纹路。
     effect_type: equip_armor
+    category: equipment
+    subcategory: equip_armor
     rarity: purple
     tradeable: true
     price: 17000
@@ -4927,6 +5519,8 @@ items:
     name: 天枢铠甲
     description: 逐鹿战场流传的北斗七星铠甲之一。厚实甲叶护住要害，偏重生命与正面承伤。
     effect_type: equip_armor
+    category: equipment
+    subcategory: equip_armor
     rarity: purple
     tradeable: true
     price: 19000
@@ -4941,6 +5535,8 @@ items:
     name: 天璇铠甲
     description: 逐鹿战场流传的北斗七星铠甲之一。甲肩便于挥刃发力，偏重武力进攻。
     effect_type: equip_armor
+    category: equipment
+    subcategory: equip_armor
     rarity: purple
     tradeable: true
     price: 19000
@@ -4957,6 +5553,8 @@ items:
     name: 天玑铠甲
     description: 逐鹿战场流传的北斗七星铠甲之一。甲内刻有观星纹路，偏重智力与术法发挥。
     effect_type: equip_armor
+    category: equipment
+    subcategory: equip_armor
     rarity: purple
     tradeable: true
     price: 19000
@@ -4973,6 +5571,8 @@ items:
     name: 摇光铠甲
     description: 逐鹿战场流传的北斗七星铠甲之一。轻巧甲片随身舒展，偏重敏捷与抢先行动。
     effect_type: equip_armor
+    category: equipment
+    subcategory: equip_armor
     rarity: purple
     tradeable: true
     price: 19000
@@ -4989,6 +5589,8 @@ items:
     name: 天权铠甲
     description: 逐鹿战场流传的北斗七星铠甲之一。层叠护甲环抱周身，偏重防御与稳守阵线。
     effect_type: equip_armor
+    category: equipment
+    subcategory: equip_armor
     rarity: purple
     tradeable: true
     price: 19000
@@ -5003,6 +5605,8 @@ items:
     name: 玉衡铠甲
     description: 逐鹿战场流传的北斗七星铠甲之一。甲重分布均匀，武力、智力与防护兼顾。
     effect_type: equip_armor
+    category: equipment
+    subcategory: equip_armor
     rarity: purple
     tradeable: true
     price: 19000
@@ -5018,6 +5622,8 @@ items:
     name: 开阳铠甲
     description: 逐鹿战场流传的北斗七星铠甲之一。甲上星纹明亮，偏重运势并兼顾基本防护。
     effect_type: equip_armor
+    category: equipment
+    subcategory: equip_armor
     rarity: purple
     tradeable: true
     price: 19000
@@ -5033,6 +5639,8 @@ items:
     name: 蚩尤甲
     description: 熔铸七曜星甲与九黎战意的兵主重甲，厚甲承锋而不损攻势，兼具顶尖的护身与破阵之力。
     effect_type: equip_armor
+    category: equipment
+    subcategory: equip_armor
     rarity: orange
     tradeable: true
     price: 68000
@@ -5051,6 +5659,8 @@ items:
     name: 蚩尤战靴
     description: 逐鹿沙场遗留的兵主战靴，步履稳健，兼顾行军速度与近身搏战。
     effect_type: equip_shoes
+    category: equipment
+    subcategory: equip_shoes
     rarity: orange
     tradeable: true
     price: 50000
@@ -5067,6 +5677,8 @@ items:
     name: 蚩尤甲图纸
     description: 蚩尤甲锻造图，锻造技达到10级后，可在铁匠铺消耗七种北斗铠甲各一件与本图纸，合成一件蚩尤甲。
     effect_type: tool
+    category: blueprint_fragment
+    subcategory: forge_blueprint
     rarity: orange
     tradeable: true
     price: 6000
@@ -5078,6 +5690,8 @@ items:
     name: 蜀缎白锦袍
     description: 以蜀中白锦裁成的轻战袍，银线暗绣云龙，护身而不碍腾挪，尽显白袍银枪的英姿。
     effect_type: equip_armor
+    category: equipment
+    subcategory: equip_armor
     rarity: orange
     tradeable: true
     price: 60000
@@ -5094,6 +5708,8 @@ items:
     name: 龙胆枪
     description: 亮银枪锋如龙牙，青杆白缨映寒光，出枪凌厉而回转轻捷，是子龙破阵护身的名器。
     effect_type: equip_weapon
+    category: equipment
+    subcategory: equip_weapon
     rarity: orange
     tradeable: true
     price: 65000
@@ -5111,6 +5727,8 @@ items:
     name: 龙鳞战甲
     description: 以真龙脱落之鳞锻造，极为稀有，世间仅存数件。
     effect_type: equip_armor
+    category: equipment
+    subcategory: equip_armor
     rarity: orange
     tradeable: true
     price: 60000
@@ -5145,6 +5763,8 @@ items:
     name: 金丝软甲
     description: 以金丝编织的软甲，相传出自波斯国的神秘工坊。
     effect_type: equip_armor
+    category: equipment
+    subcategory: equip_armor
     rarity: orange
     tradeable: true
     price: 55000
@@ -5160,6 +5780,8 @@ items:
     name: 混沌龙袍
     description: 以混沌之气淬炼的龙袍，来历成谜，据说出自上古。
     effect_type: equip_armor
+    category: equipment
+    subcategory: equip_armor
     rarity: orange
     tradeable: true
     price: 65000
@@ -5175,6 +5797,8 @@ items:
     name: 软猬甲
     description: 以千年老刺猬皮制成，来自五毒教的邪门手艺。
     effect_type: equip_armor
+    category: equipment
+    subcategory: equip_armor
     rarity: orange
     tradeable: true
     price: 58000
@@ -5193,6 +5817,8 @@ items:
     name: 布鞋
     description: 手工缝制的布鞋，价格和质量一样低劣。
     effect_type: equip_shoes
+    category: equipment
+    subcategory: equip_shoes
     rarity: black
     tradeable: true
     price: 100
@@ -5209,6 +5835,8 @@ items:
     name: 羊皮靴
     description: 羔皮做的短靴，看来相当结实。
     effect_type: equip_shoes
+    category: equipment
+    subcategory: equip_shoes
     rarity: black
     tradeable: true
     price: 300
@@ -5225,6 +5853,8 @@ items:
     name: 钢片靴
     description: 缀有薄钢片的短靴，虽然笨重些，却牢固了不少。
     effect_type: equip_shoes
+    category: equipment
+    subcategory: equip_shoes
     rarity: green
     tradeable: true
     price: 800
@@ -5241,6 +5871,8 @@ items:
     name: 燕羽靴
     description: 非常轻快的薄底靴，有燕子样轻灵的感觉。
     effect_type: equip_shoes
+    category: equipment
+    subcategory: equip_shoes
     rarity: green
     tradeable: true
     price: 1500
@@ -5257,6 +5889,8 @@ items:
     name: 麻布靴
     description: 军中士卒的标配鞋履，耐穿且易于大量制作。
     effect_type: equip_shoes
+    category: equipment
+    subcategory: equip_shoes
     rarity: black
     tradeable: true
     price: 200
@@ -5274,6 +5908,8 @@ items:
     name: 虎皮靴
     description: 以猛虎皮革制成，相传是某位打虎英雄的战利品。
     effect_type: equip_shoes
+    category: equipment
+    subcategory: equip_shoes
     rarity: green
     tradeable: true
     price: 2000
@@ -5290,6 +5926,8 @@ items:
     name: 踏云靴
     description: 道门弟子修行所穿，相传踏云子祖师曾穿此靴登仙。
     effect_type: equip_shoes
+    category: equipment
+    subcategory: equip_shoes
     rarity: green
     tradeable: true
     price: 2200
@@ -5305,6 +5943,8 @@ items:
     name: 疾风靴
     description: 神行太保戴宗的弟子所制，暗藏甲马神行之术。
     effect_type: equip_shoes
+    category: equipment
+    subcategory: equip_shoes
     rarity: green
     tradeable: true
     price: 2500
@@ -5320,6 +5960,8 @@ items:
     name: 游侠靴
     description: 江湖侠客们偏爱的款式，在各地驿站都能见到。
     effect_type: equip_shoes
+    category: equipment
+    subcategory: equip_shoes
     rarity: green
     tradeable: true
     price: 2300
@@ -5335,6 +5977,8 @@ items:
     name: 竹叶履
     description: 以翠竹叶片装饰的轻履，是竹林隐士的标志之物。
     effect_type: equip_shoes
+    category: equipment
+    subcategory: equip_shoes
     rarity: green
     tradeable: true
     price: 2100
@@ -5349,6 +5993,8 @@ items:
     name: 霓裳舞鞋
     description: 鞋底柔韧而稳，鞋面缀有彩羽流纹，既便于腾挪闪转，也能稳住长途奔袭时的气息。
     effect_type: equip_shoes
+    category: equipment
+    subcategory: equip_shoes
     rarity: green
     tradeable: true
     price: 2400
@@ -5373,6 +6019,8 @@ items:
     name: 校尉长靴
     description: 军中校尉的制式长靴，靴筒刻有军阶标识。
     effect_type: equip_shoes
+    category: equipment
+    subcategory: equip_shoes
     rarity: blue
     tradeable: true
     price: 5000
@@ -5398,6 +6046,8 @@ items:
     name: 角斗士之靴
     description: 靴底嵌有防滑钢钉，专为近身缠斗设计，步法稳定且爆发力更强。
     effect_type: equip_shoes
+    category: equipment
+    subcategory: equip_shoes
     rarity: blue
     tradeable: true
     price: 6000
@@ -5422,6 +6072,8 @@ items:
     name: 青龙靴
     description: 绣有青龙纹样的战靴，相传曾是青龙门弟子所穿。
     effect_type: equip_shoes
+    category: equipment
+    subcategory: equip_shoes
     rarity: blue
     tradeable: true
     price: 5500
@@ -5447,6 +6099,8 @@ items:
     name: 凌波鞋
     description: 据传是凌波微步的配套之物，出自逍遥派遗藏。
     effect_type: equip_shoes
+    category: equipment
+    subcategory: equip_shoes
     rarity: blue
     tradeable: true
     price: 6000
@@ -5462,6 +6116,8 @@ items:
     name: 追风靴
     description: 相传某位追风少年穿此靴日行千里，名动江湖。
     effect_type: equip_shoes
+    category: equipment
+    subcategory: equip_shoes
     rarity: blue
     tradeable: true
     price: 5200
@@ -5478,6 +6134,8 @@ items:
     name: 破军靴
     description: 破军星位所铸，是一套破军战甲的配套之一。
     effect_type: equip_shoes
+    category: equipment
+    subcategory: equip_shoes
     rarity: blue
     tradeable: true
     price: 5800
@@ -5495,6 +6153,8 @@ items:
     name: 影行靴
     description: 刺客组织"影楼"的秘制战靴，穿上后行走无声。
     effect_type: equip_shoes
+    category: equipment
+    subcategory: equip_shoes
     rarity: blue
     tradeable: true
     price: 5600
@@ -5511,6 +6171,8 @@ items:
     name: 金鳞靴
     description: 以金色鳞片装饰的战靴，出自龙门镖局的镖头遗物。
     effect_type: equip_shoes
+    category: equipment
+    subcategory: equip_shoes
     rarity: blue
     tradeable: true
     price: 6200
@@ -5527,6 +6189,8 @@ items:
     name: 狐仙鞋
     description: 涂山狐族遗留人间的宝物，轻巧灵动如狐步。
     effect_type: equip_shoes
+    category: equipment
+    subcategory: equip_shoes
     rarity: purple
     tradeable: true
     price: 14000
@@ -5550,6 +6214,8 @@ items:
     name: 麒麟靴
     description: 仿麒麟蹄形锻造，相传是麒麟卫的标志装备。
     effect_type: equip_shoes
+    category: equipment
+    subcategory: equip_shoes
     rarity: purple
     tradeable: true
     price: 16000
@@ -5574,6 +6240,8 @@ items:
     name: 玄武靴
     description: 玄武山庄的传承之物，靴底刻有玄武阵图。
     effect_type: equip_shoes
+    category: equipment
+    subcategory: equip_shoes
     rarity: purple
     tradeable: true
     price: 17000
@@ -5596,6 +6264,8 @@ items:
     name: 逐日靴
     description: 相传夸父逐日时所穿，后来落入人间被重新锻造。
     effect_type: equip_shoes
+    category: equipment
+    subcategory: equip_shoes
     rarity: purple
     tradeable: true
     price: 15000
@@ -5611,6 +6281,8 @@ items:
     name: 天机履
     description: 天机门的秘传之物，履底暗藏机关可助行。
     effect_type: equip_shoes
+    category: equipment
+    subcategory: equip_shoes
     rarity: purple
     tradeable: true
     price: 15500
@@ -5627,6 +6299,8 @@ items:
     name: 裂空靴
     description: 据传穿上可踏破虚空，是某位飞行高手的遗物。
     effect_type: equip_shoes
+    category: equipment
+    subcategory: equip_shoes
     rarity: purple
     tradeable: true
     price: 16500
@@ -5643,6 +6317,8 @@ items:
     name: 踏天靴
     description: 相传可踏天而行，是凌霄宫遗落凡间的神物。
     effect_type: equip_shoes
+    category: equipment
+    subcategory: equip_shoes
     rarity: orange
     tradeable: true
     price: 50000
@@ -5658,6 +6334,8 @@ items:
     name: 神行靴
     description: 神行太保戴宗的亲传之物，内藏神行甲马。
     effect_type: equip_shoes
+    category: equipment
+    subcategory: equip_shoes
     rarity: orange
     tradeable: true
     price: 48000
@@ -5673,6 +6351,8 @@ items:
     name: 无极行靴
     description: 无极门祖师的遗物，暗合太极阴阳之理。
     effect_type: equip_shoes
+    category: equipment
+    subcategory: equip_shoes
     rarity: orange
     tradeable: true
     price: 55000
@@ -5689,6 +6369,8 @@ items:
     name: 吕布战靴
     description: 乌金龙鳞护胫配上翘云纹靴头，以红丝络束紧，步履迅疾沉稳，专为冲阵斗将所制。
     effect_type: equip_shoes
+    category: equipment
+    subcategory: equip_shoes
     rarity: orange
     tradeable: true
     price: 48000
@@ -5725,6 +6407,8 @@ items:
     name: 短剑
     description: 粗钢打造的剑，勉强够防身用。
     effect_type: equip_weapon
+    category: equipment
+    subcategory: equip_weapon
     rarity: black
     tradeable: true
     price: 100
@@ -5741,6 +6425,8 @@ items:
     name: 长剑
     description: 兵器铺必备的东西，行走江湖时可用来防身和装潇洒。
     effect_type: equip_weapon
+    category: equipment
+    subcategory: equip_weapon
     rarity: black
     tradeable: true
     price: 300
@@ -5756,6 +6442,8 @@ items:
     name: 青芒剑
     description: 当代名师铸的宝剑，剑锋有青光透出。
     effect_type: equip_weapon
+    category: equipment
+    subcategory: equip_weapon
     rarity: green
     tradeable: true
     price: 800
@@ -5771,6 +6459,8 @@ items:
     name: 断马剑
     description: 特长特厚的刀刃，一击甚至可以将马斩断。
     effect_type: equip_weapon
+    category: equipment
+    subcategory: equip_weapon
     rarity: green
     tradeable: true
     price: 1500
@@ -5788,6 +6478,8 @@ items:
     name: 短刀
     description: 粗钢打造的刀，勉强够防身用。
     effect_type: equip_weapon
+    category: equipment
+    subcategory: equip_weapon
     rarity: black
     tradeable: true
     price: 100
@@ -5804,6 +6496,8 @@ items:
     name: 大砍刀
     description: 江湖豪客常用的刀，相当好使。
     effect_type: equip_weapon
+    category: equipment
+    subcategory: equip_weapon
     rarity: black
     tradeable: true
     price: 300
@@ -5818,6 +6512,8 @@ items:
     name: 铜长刀
     description: 使用铜和钢混合打造，看起来闪闪发亮。
     effect_type: equip_weapon
+    category: equipment
+    subcategory: equip_weapon
     rarity: green
     tradeable: true
     price: 800
@@ -5833,6 +6529,8 @@ items:
     name: 精铁刀
     description: 上好精铁打造而成，锋利无比。
     effect_type: equip_weapon
+    category: equipment
+    subcategory: equip_weapon
     rarity: green
     tradeable: true
     price: 1500
@@ -5851,6 +6549,8 @@ items:
     name: 长枪
     description: 普通的红缨点钢枪，士兵常使的武器。
     effect_type: equip_weapon
+    category: equipment
+    subcategory: equip_weapon
     rarity: black
     tradeable: true
     price: 100
@@ -5865,6 +6565,8 @@ items:
     name: 豹尾枪
     description: 头有兽尾为饰，看来稍微华贵些。
     effect_type: equip_weapon
+    category: equipment
+    subcategory: equip_weapon
     rarity: black
     tradeable: true
     price: 300
@@ -5880,6 +6582,8 @@ items:
     name: 虎头矛
     description: 矛头上刻有虎头吞刃，让人望而生畏。
     effect_type: equip_weapon
+    category: equipment
+    subcategory: equip_weapon
     rarity: green
     tradeable: true
     price: 800
@@ -5895,6 +6599,8 @@ items:
     name: 盘蛇枪
     description: 枪身柔性十足，在高手手中如出洞毒蛇般狠辣。
     effect_type: equip_weapon
+    category: equipment
+    subcategory: equip_weapon
     rarity: green
     tradeable: true
     price: 1500
@@ -5913,6 +6619,8 @@ items:
     name: 长弓
     description: 白木制的弓，随处可见的东西。
     effect_type: equip_weapon
+    category: equipment
+    subcategory: equip_weapon
     rarity: black
     tradeable: true
     price: 100
@@ -5927,6 +6635,8 @@ items:
     name: 反曲弓
     description: 以干角筋胶丝漆六材制成的弓，相当精致。
     effect_type: equip_weapon
+    category: equipment
+    subcategory: equip_weapon
     rarity: black
     tradeable: true
     price: 300
@@ -5942,6 +6652,8 @@ items:
     name: 铁胎弓
     description: 弓身以钢片加固，得有相当的臂力才能拉开。
     effect_type: equip_weapon
+    category: equipment
+    subcategory: equip_weapon
     rarity: green
     tradeable: true
     price: 800
@@ -5957,6 +6669,8 @@ items:
     name: 神臂弓
     description: 机括击发的弩机，力可穿透铁甲。
     effect_type: equip_weapon
+    category: equipment
+    subcategory: equip_weapon
     rarity: green
     tradeable: true
     price: 1500
@@ -5974,6 +6688,8 @@ items:
     name: 长鞭
     description: 细藤搓成的鞭子，通常只能用来赶羊。
     effect_type: equip_weapon
+    category: equipment
+    subcategory: equip_weapon
     rarity: black
     tradeable: true
     price: 100
@@ -5989,6 +6705,8 @@ items:
     name: 牛皮鞭
     description: 生牛皮编制的长鞭，相当难用。
     effect_type: equip_weapon
+    category: equipment
+    subcategory: equip_weapon
     rarity: black
     tradeable: true
     price: 300
@@ -6005,6 +6723,8 @@ items:
     name: 棘刺鞭
     description: 鞭身带有荆棘倒刺，抽人可不是一般的痛。
     effect_type: equip_weapon
+    category: equipment
+    subcategory: equip_weapon
     rarity: green
     tradeable: true
     price: 800
@@ -6020,6 +6740,8 @@ items:
     name: 九龙钢鞭
     description: 钢鞭分九节，铸有九龙盘身，精光耀眼。
     effect_type: equip_weapon
+    category: equipment
+    subcategory: equip_weapon
     rarity: green
     tradeable: true
     price: 1500
@@ -6036,6 +6758,8 @@ items:
     name: 冥蛇节鞭
     description: 鞭身乌黑，做蛇形蠕动噬人。
     effect_type: equip_weapon
+    category: equipment
+    subcategory: equip_weapon
     rarity: green
     tradeable: true
     price: 3000
@@ -6054,6 +6778,8 @@ items:
     name: 野蛮砍刀
     description: 北方蛮族的战利品，刀身带有异域纹饰，做工粗犷。
     effect_type: equip_weapon
+    category: equipment
+    subcategory: equip_weapon
     rarity: green
     tradeable: true
     price: 2000
@@ -6074,6 +6800,8 @@ items:
     name: 铁骨棍
     description: 以精铁为芯、硬木为皮的哨棍，是少林护法僧的常用兵器。
     effect_type: equip_weapon
+    category: equipment
+    subcategory: equip_weapon
     rarity: green
     tradeable: true
     price: 2000
@@ -6089,6 +6817,8 @@ items:
     name: 铜山锤
     description: 仿照铜山形状铸造的重锤，据说是某位力士的心爱之物。
     effect_type: equip_weapon
+    category: equipment
+    subcategory: equip_weapon
     rarity: green
     tradeable: true
     price: 2000
@@ -6104,6 +6834,8 @@ items:
     name: 破风戟
     description: 戟刃锋利可破风声，相传是仿照吕布方天画戟所铸。
     effect_type: equip_weapon
+    category: equipment
+    subcategory: equip_weapon
     rarity: green
     tradeable: true
     price: 2000
@@ -6119,6 +6851,8 @@ items:
     name: 书生折扇
     description: 看似文人雅物，扇骨却以精钢铸成，是文人侠客的专属。
     effect_type: equip_weapon
+    category: equipment
+    subcategory: equip_weapon
     rarity: green
     tradeable: true
     price: 2000
@@ -6135,6 +6869,8 @@ items:
     name: 校尉长剑
     description: 军中校尉的制式配剑，剑柄刻有军阶徽记。
     effect_type: equip_weapon
+    category: equipment
+    subcategory: equip_weapon
     rarity: blue
     tradeable: true
     price: 6000
@@ -6158,6 +6894,8 @@ items:
     name: 霓裳剑
     description: 剑身修长如舞袖起落，出招时既能借势压人，也适合以灵思与节奏带动战局。
     effect_type: equip_weapon
+    category: equipment
+    subcategory: equip_weapon
     rarity: blue
     tradeable: true
     price: 6000
@@ -6181,6 +6919,8 @@ items:
     name: 角斗士之锤
     description: 角斗场常见的重型战锤，锤头配重厚实，擅长正面破防压制。
     effect_type: equip_weapon
+    category: equipment
+    subcategory: equip_weapon
     rarity: blue
     tradeable: true
     price: 6500
@@ -6204,6 +6944,8 @@ items:
     name: 君子剑
     description: 传说是某位儒门宗师以仁义为剑名所铸，剑身刻有《论语》句。
     effect_type: equip_weapon
+    category: equipment
+    subcategory: equip_weapon
     rarity: blue
     tradeable: true
     price: 6000
@@ -6219,6 +6961,8 @@ items:
     name: 青龙刀
     description: 刀身雕有青龙图腾，相传是青龙堂镇堂之宝的仿品。
     effect_type: equip_weapon
+    category: equipment
+    subcategory: equip_weapon
     rarity: blue
     tradeable: true
     price: 6000
@@ -6243,6 +6987,8 @@ items:
     name: 破阵枪
     description: 岳家军破阵用的制式长枪，枪头带有倒钩设计。
     effect_type: equip_weapon
+    category: equipment
+    subcategory: equip_weapon
     rarity: blue
     tradeable: true
     price: 6000
@@ -6260,6 +7006,8 @@ items:
     name: 穿云弓
     description: 传说某位神箭手以此弓射穿云雾中的飞鹰，因而得名。
     effect_type: equip_weapon
+    category: equipment
+    subcategory: equip_weapon
     rarity: blue
     tradeable: true
     price: 6000
@@ -6274,6 +7022,8 @@ items:
     name: 寒月剑
     description: 剑身泛着寒光如月，相传是某位刺客组织头目的佩剑。
     effect_type: equip_weapon
+    category: equipment
+    subcategory: equip_weapon
     rarity: blue
     tradeable: true
     price: 6000
@@ -6289,6 +7039,8 @@ items:
     name: 烈焰刀
     description: 刀身铸入火焰纹路，据传以地底熔岩为淬火之水。
     effect_type: equip_weapon
+    category: equipment
+    subcategory: equip_weapon
     rarity: blue
     tradeable: true
     price: 6000
@@ -6303,6 +7055,8 @@ items:
     name: 断魂鞭
     description: 江湖暗杀组织"断魂谷"的标志性兵器，来历神秘。
     effect_type: equip_weapon
+    category: equipment
+    subcategory: equip_weapon
     rarity: blue
     tradeable: true
     price: 6000
@@ -6318,6 +7072,8 @@ items:
     name: 镇岳锤
     description: 仿五岳之形铸造的重锤，据传曾镇压过山中精怪。
     effect_type: equip_weapon
+    category: equipment
+    subcategory: equip_weapon
     rarity: blue
     tradeable: true
     price: 6000
@@ -6333,6 +7089,8 @@ items:
     name: 玄冰弓
     description: 以北极寒冰封存的弓身，传说出自极北雪域的神秘部落。
     effect_type: equip_weapon
+    category: equipment
+    subcategory: equip_weapon
     rarity: blue
     tradeable: true
     price: 6000
@@ -6348,6 +7106,8 @@ items:
     name: 星罗扇
     description: 扇面绘有星罗棋布图案，是钦天监术士的法器。
     effect_type: equip_weapon
+    category: equipment
+    subcategory: equip_weapon
     rarity: blue
     tradeable: true
     price: 6000
@@ -6363,6 +7123,8 @@ items:
     name: 狐仙剑
     description: 相传是涂山狐族遗落人间的宝剑，剑身隐有狐影流转。
     effect_type: equip_weapon
+    category: equipment
+    subcategory: equip_weapon
     rarity: purple
     tradeable: true
     price: 16000
@@ -6387,6 +7149,8 @@ items:
     name: 霸王枪
     description: 仿西楚霸王项羽的虎头鲛皮枪所铸，气势雄浑。
     effect_type: equip_weapon
+    category: equipment
+    subcategory: equip_weapon
     rarity: purple
     tradeable: true
     price: 16000
@@ -6403,6 +7167,8 @@ items:
     name: 麒麟刀
     description: 刀柄雕有麒麟头颅，是麒麟卫统领的佩刀。
     effect_type: equip_weapon
+    category: equipment
+    subcategory: equip_weapon
     rarity: purple
     tradeable: true
     price: 16000
@@ -6426,6 +7192,8 @@ items:
     name: 玄武锤
     description: 锤头铸成玄武形状，是玄武山庄的传承之物。
     effect_type: equip_weapon
+    category: equipment
+    subcategory: equip_weapon
     rarity: purple
     tradeable: true
     price: 16000
@@ -6448,6 +7216,8 @@ items:
     name: 凤翎扇
     description: 以凤凰翎羽装饰的雅扇，传说是某位宫廷术士的遗物。
     effect_type: equip_weapon
+    category: equipment
+    subcategory: equip_weapon
     rarity: purple
     tradeable: true
     price: 16000
@@ -6471,6 +7241,8 @@ items:
     name: 七星剑
     description: 剑身铸有北斗七星纹路，是道门镇压邪祟的法器。
     effect_type: equip_weapon
+    category: equipment
+    subcategory: equip_weapon
     rarity: purple
     tradeable: true
     price: 16000
@@ -6487,6 +7259,8 @@ items:
     name: 屠龙刀
     description: 传说中斩龙的神兵，刀身隐隐有龙吟之声回荡。
     effect_type: equip_weapon
+    category: equipment
+    subcategory: equip_weapon
     rarity: purple
     tradeable: true
     price: 16000
@@ -6501,6 +7275,8 @@ items:
     name: 天机杖
     description: 天机门掌门的法杖，杖身刻有天干地支与八卦符文。
     effect_type: equip_weapon
+    category: equipment
+    subcategory: equip_weapon
     rarity: purple
     tradeable: true
     price: 16000
@@ -6517,6 +7293,8 @@ items:
     name: 八卦刀
     description: 刀脊镌有八卦方位与阴阳回纹，挥斩之间善借转势破局，越在乱阵中越显锋芒。
     effect_type: equip_weapon
+    category: equipment
+    subcategory: equip_weapon
     rarity: blue
     tradeable: true
     price: 6000
@@ -6533,6 +7311,8 @@ items:
     name: 破军戟
     description: 以破军星位锻造的神戟，据传持有者必成一方悍将。
     effect_type: equip_weapon
+    category: equipment
+    subcategory: equip_weapon
     rarity: purple
     tradeable: true
     price: 16000
@@ -6549,6 +7329,8 @@ items:
     name: 霜华弓
     description: 弓身覆有永不消融的霜华，据传出自上古冰神遗藏。
     effect_type: equip_weapon
+    category: equipment
+    subcategory: equip_weapon
     rarity: purple
     tradeable: true
     price: 16000
@@ -6565,6 +7347,8 @@ items:
     name: 金蛇剑
     description: 剑身如蛇般柔韧，传说是以千年金蛇筋骨铸成。
     effect_type: equip_weapon
+    category: equipment
+    subcategory: equip_weapon
     rarity: purple
     tradeable: true
     price: 16000
@@ -6581,6 +7365,8 @@ items:
     name: 夺命飞刀
     description: 江湖传说中的夺命暗器，据说出自"飞刀门"的独门铸造。
     effect_type: equip_weapon
+    category: equipment
+    subcategory: equip_weapon
     rarity: purple
     tradeable: true
     price: 16000
@@ -6597,6 +7383,8 @@ items:
     name: 紫薇软剑
     description: 剑身长约三尺紫光闪烁，极其柔软发出一片如烟如雾的紫气。断金如泥，锐不可当，剑柄上用金丝盘着两个篆文乃是“紫薇”两字。
     effect_type: equip_weapon
+    category: equipment
+    subcategory: equip_weapon
     rarity: purple
     tradeable: true
     price: 16000
@@ -6612,6 +7400,8 @@ items:
     name: 玉箫
     description: 以昆仑玉雕刻的乐器，相传是某位琴魔的心爱之物。
     effect_type: equip_weapon
+    category: equipment
+    subcategory: equip_weapon
     rarity: purple
     tradeable: true
     price: 16000
@@ -6626,6 +7416,8 @@ items:
     name: 金轮
     description: 以黄金铸成的法轮，据传源自西域密宗高僧的法器。
     effect_type: equip_weapon
+    category: equipment
+    subcategory: equip_weapon
     rarity: purple
     tradeable: true
     price: 16000
@@ -6643,6 +7435,8 @@ items:
     name: 血刀
     description: 刀身暗红如染血，传说以九十九人之血淬炼而成。
     effect_type: equip_weapon
+    category: equipment
+    subcategory: equip_weapon
     rarity: purple
     tradeable: true
     price: 16000
@@ -6657,6 +7451,8 @@ items:
     name: 鸳鸯刀
     description: 成双成对的鸳鸯刀，相传是某对侠侣的定情之物。
     effect_type: equip_weapon
+    category: equipment
+    subcategory: equip_weapon
     rarity: purple
     tradeable: true
     price: 16000
@@ -6672,6 +7468,8 @@ items:
     name: 金蛇锥
     description: 锥身如蛇盘绕，是西域某刺客组织的标志性暗器。
     effect_type: equip_weapon
+    category: equipment
+    subcategory: equip_weapon
     rarity: purple
     tradeable: true
     price: 16000
@@ -6687,6 +7485,8 @@ items:
     name: 乌鞘剑
     description: 剑入乌木鞘中，剑身雪亮如霜，来历不详。
     effect_type: equip_weapon
+    category: equipment
+    subcategory: equip_weapon
     rarity: purple
     tradeable: true
     price: 16000
@@ -6703,6 +7503,8 @@ items:
     name: 碧玉刀
     description: 刀柄以碧玉雕成，据传是某位富家公子的佩刀。
     effect_type: equip_weapon
+    category: equipment
+    subcategory: equip_weapon
     rarity: purple
     tradeable: true
     price: 16000
@@ -6720,6 +7522,8 @@ items:
     name: 离别钩
     description: 钩刃形如弯月，传说是某位浪子临别时所铸，寄托离情。
     effect_type: equip_weapon
+    category: equipment
+    subcategory: equip_weapon
     rarity: purple
     tradeable: true
     price: 16000
@@ -6735,6 +7539,8 @@ items:
     name: 多情环
     description: 环环相扣的奇门兵器，据传是某位痴情剑客的遗物。
     effect_type: equip_weapon
+    category: equipment
+    subcategory: equip_weapon
     rarity: purple
     tradeable: true
     price: 16000
@@ -6751,6 +7557,8 @@ items:
     name: 绣花针
     description: 细如绣针的暗器，传说是某位女侠的独门兵刃。
     effect_type: equip_weapon
+    category: equipment
+    subcategory: equip_weapon
     rarity: purple
     tradeable: true
     price: 16000
@@ -6766,6 +7574,8 @@ items:
     name: 倚天剑
     description: 传说中的神兵之一，与屠龙刀齐名，"倚天不出，谁与争锋"。
     effect_type: equip_weapon
+    category: equipment
+    subcategory: equip_weapon
     rarity: orange
     tradeable: true
     price: 52000
@@ -6783,6 +7593,8 @@ items:
     name: 屠巫剑
     description: 剑身赤金如烬，刃纹似符火游走。相传此剑专破巫祝妖术，出鞘时有焚符断咒之声。
     effect_type: equip_weapon
+    category: equipment
+    subcategory: equip_weapon
     rarity: orange
     tradeable: true
     price: 52000
@@ -6799,6 +7611,8 @@ items:
     name: 方天画戟
     description: 仿吕布方天画戟所铸的神兵，戟身绘有繁复图案。
     effect_type: equip_weapon
+    category: equipment
+    subcategory: equip_weapon
     rarity: orange
     tradeable: true
     price: 52000
@@ -6833,6 +7647,8 @@ items:
     name: 轩辕剑
     description: 相传为黄帝轩辕所铸的圣剑，是华夏始祖的象征之物。
     effect_type: equip_weapon
+    category: equipment
+    subcategory: equip_weapon
     rarity: orange
     tradeable: true
     price: 52000
@@ -6850,6 +7666,8 @@ items:
     name: 盘龙棍
     description: 棍身盘龙雕刻栩栩如生，据传是丐帮某代帮主的法杖。
     effect_type: equip_weapon
+    category: equipment
+    subcategory: equip_weapon
     rarity: orange
     tradeable: true
     price: 52000
@@ -6866,6 +7684,8 @@ items:
     name: 诛仙剑
     description: 传说中诛杀万仙的神剑，出自上古剑仙的遗藏。
     effect_type: equip_weapon
+    category: equipment
+    subcategory: equip_weapon
     rarity: orange
     tradeable: true
     price: 52000
@@ -6881,6 +7701,8 @@ items:
     name: 乾坤神弓
     description: 以乾坤二气铸成的神弓，据传可射日月星辰。
     effect_type: equip_weapon
+    category: equipment
+    subcategory: equip_weapon
     rarity: orange
     tradeable: true
     price: 52000
@@ -6897,6 +7719,8 @@ items:
     name: 玄铁重剑
     description: 以玄铁铸成的重剑，剑身无锋，"重剑无锋，大巧不工"。
     effect_type: equip_weapon
+    category: equipment
+    subcategory: equip_weapon
     rarity: orange
     tradeable: true
     price: 52000
@@ -6912,6 +7736,8 @@ items:
     name: 打狗棒
     description: 丐帮历代帮主的信物，以翠竹削成，其貌不扬却地位尊崇。
     effect_type: equip_weapon
+    category: equipment
+    subcategory: equip_weapon
     rarity: orange
     tradeable: true
     price: 52000
@@ -6927,6 +7753,8 @@ items:
     name: 小李飞刀
     description: 传说中"例无虚发"的神奇飞刀，出自飞刀世家李氏。
     effect_type: equip_weapon
+    category: equipment
+    subcategory: equip_weapon
     rarity: orange
     tradeable: true
     price: 52000
@@ -6943,6 +7771,8 @@ items:
     name: 孔雀翎
     description: 暗器之王，据传以孔雀尾羽铸成，华美而致命。
     effect_type: equip_weapon
+    category: equipment
+    subcategory: equip_weapon
     rarity: orange
     tradeable: true
     price: 52000
@@ -6960,6 +7790,8 @@ items:
     name: 天涯明月刀
     description: 刀名取自"天涯明月"，相传是某位孤独刀客的佩刀。
     effect_type: equip_weapon
+    category: equipment
+    subcategory: equip_weapon
     rarity: orange
     tradeable: true
     price: 52000
@@ -6977,6 +7809,8 @@ items:
     name: 圆月弯刀
     description: 刀身弯如圆月，上面刻着七个字：小楼昨夜听春雨。
     effect_type: equip_weapon
+    category: equipment
+    subcategory: equip_weapon
     rarity: orange
     tradeable: true
     price: 52000
@@ -6993,6 +7827,8 @@ items:
     name: 长生剑
     description: 剑名长生，传说是某位追求长生的剑仙所铸。
     effect_type: equip_weapon
+    category: equipment
+    subcategory: equip_weapon
     rarity: orange
     tradeable: true
     price: 52000
@@ -7012,6 +7848,8 @@ items:
     name: 茱萸叶
     description: 佩戴茱萸叶，象征着防止灾祸和祈求健康平安。
     effect_type: equip_ornament
+    category: equipment
+    subcategory: equip_ornament
     rarity: purple
     image: equip_zhuyuye.png
     effect_payload:
@@ -7032,6 +7870,8 @@ items:
     name: 铜铃
     description: 道观门前悬挂的风铃，铃音清脆可驱邪避厄。
     effect_type: equip_ornament
+    category: equipment
+    subcategory: equip_ornament
     rarity: green
     tradeable: true
     price: 2000
@@ -7046,6 +7886,8 @@ items:
     name: 玉佩
     description: 温润的随身玉佩，是江南大户人家子弟的常见饰物。
     effect_type: equip_ornament
+    category: equipment
+    subcategory: equip_ornament
     rarity: green
     tradeable: true
     price: 2000
@@ -7060,6 +7902,8 @@ items:
     name: 护身符
     description: 寺庙高僧开光的平安符，以黄纸朱砂绘制。
     effect_type: equip_ornament
+    category: equipment
+    subcategory: equip_ornament
     rarity: green
     tradeable: true
     price: 2000
@@ -7074,6 +7918,8 @@ items:
     name: 桃木牌
     description: 以桃木雕刻的辟邪牌，据传源自茅山道士的法器。
     effect_type: equip_ornament
+    category: equipment
+    subcategory: equip_ornament
     rarity: green
     tradeable: true
     price: 2000
@@ -7089,6 +7935,8 @@ items:
     name: 福袋
     description: 绣有"福"字的红布袋，装着平安符与铜钱，是民间习俗之物。
     effect_type: equip_ornament
+    category: equipment
+    subcategory: equip_ornament
     rarity: green
     tradeable: true
     price: 2000
@@ -7104,6 +7952,8 @@ items:
     name: 铁护符
     description: 以精铁铸成的护身符，是军中将士的护身之物。
     effect_type: equip_ornament
+    category: equipment
+    subcategory: equip_ornament
     rarity: green
     tradeable: true
     price: 2000
@@ -7119,6 +7969,8 @@ items:
     name: 檀木念珠
     description: 以檀香木制成的佛珠，是僧人日常修持之物。
     effect_type: equip_ornament
+    category: equipment
+    subcategory: equip_ornament
     rarity: green
     tradeable: true
     price: 2000
@@ -7136,6 +7988,8 @@ items:
     name: 义气腰牌
     description: 江湖义气堂的信物，佩戴者可在各地驿站通行。
     effect_type: equip_ornament
+    category: equipment
+    subcategory: equip_ornament
     rarity: green
     tradeable: true
     price: 2000
@@ -7153,6 +8007,8 @@ items:
     name: 龙纹玉佩
     description: 雕有龙纹的上等玉佩，据传是某位王爷的旧物。
     effect_type: equip_ornament
+    category: equipment
+    subcategory: equip_ornament
     rarity: blue
     tradeable: true
     price: 6000
@@ -7168,6 +8024,8 @@ items:
     name: 凤羽簪
     description: 以凤凰羽毛装饰的发簪，是宫廷贵妃的饰物。
     effect_type: equip_ornament
+    category: equipment
+    subcategory: equip_ornament
     rarity: blue
     tradeable: true
     price: 6000
@@ -7184,6 +8042,8 @@ items:
     name: 虎牙项链
     description: 以猛虎獠牙串成的项链，是猎虎人的战利品。
     effect_type: equip_ornament
+    category: equipment
+    subcategory: equip_ornament
     rarity: blue
     tradeable: true
     price: 6000
@@ -7198,6 +8058,8 @@ items:
     name: 灵狐坠
     description: 以狐狸形玉石雕成的坠饰，传说出自涂山狐族。
     effect_type: equip_ornament
+    category: equipment
+    subcategory: equip_ornament
     rarity: blue
     tradeable: true
     price: 6000
@@ -7213,6 +8075,8 @@ items:
     name: 星砂手串
     description: 以沙漠流星石串成的手链，是西域商人带来的奇物。
     effect_type: equip_ornament
+    category: equipment
+    subcategory: equip_ornament
     rarity: blue
     tradeable: true
     price: 6000
@@ -7229,6 +8093,8 @@ items:
     name: 血玉镯
     description: 以血玉雕成的手镯，据传玉中封存着某位将军的精血。
     effect_type: equip_ornament
+    category: equipment
+    subcategory: equip_ornament
     rarity: blue
     tradeable: true
     price: 6000
@@ -7244,6 +8110,8 @@ items:
     name: 玄铁戒
     description: 以玄铁铸成的戒指，是某位隐世铁匠的心血之作。
     effect_type: equip_ornament
+    category: equipment
+    subcategory: equip_ornament
     rarity: blue
     tradeable: true
     price: 6000
@@ -7258,6 +8126,8 @@ items:
     name: 流云佩
     description: 雕有流云纹路的玉佩，是逍遥派弟子的标志饰物。
     effect_type: equip_ornament
+    category: equipment
+    subcategory: equip_ornament
     rarity: blue
     tradeable: true
     price: 6000
@@ -7275,6 +8145,8 @@ items:
     name: 麒麟坠
     description: 以麒麟形玉石雕成的坠饰，是麒麟卫的身份标识。
     effect_type: equip_ornament
+    category: equipment
+    subcategory: equip_ornament
     rarity: purple
     tradeable: true
     price: 16000
@@ -7298,6 +8170,8 @@ items:
     name: 凤凰羽
     description: 传说中凤凰脱落的羽毛，通体金红，价值连城。
     effect_type: equip_ornament
+    category: equipment
+    subcategory: equip_ornament
     rarity: purple
     tradeable: true
     price: 16000
@@ -7321,6 +8195,8 @@ items:
     name: 龙睛珠
     description: 据传是真龙眼中凝结的宝珠，内有流光转动。
     effect_type: equip_ornament
+    category: equipment
+    subcategory: equip_ornament
     rarity: purple
     tradeable: true
     price: 16000
@@ -7336,6 +8212,8 @@ items:
     name: 玄武玉符
     description: 以玄武形雕刻的玉符，是玄武山庄弟子的信物。
     effect_type: equip_ornament
+    category: equipment
+    subcategory: equip_ornament
     rarity: purple
     tradeable: true
     price: 16000
@@ -7350,6 +8228,8 @@ items:
     name: 天机玉佩
     description: 刻有八卦图案的玉佩，是天机门传承之物。
     effect_type: equip_ornament
+    category: equipment
+    subcategory: equip_ornament
     rarity: purple
     tradeable: true
     price: 16000
@@ -7365,6 +8245,8 @@ items:
     name: 破军虎符
     description: 仿古代虎符铸造的令牌，据传曾是某位将军的兵符。
     effect_type: equip_ornament
+    category: equipment
+    subcategory: equip_ornament
     rarity: purple
     tradeable: true
     price: 16000
@@ -7381,6 +8263,8 @@ items:
     name: 归元珠
     description: 传说可使真气归元的宝珠，是道门至宝。
     effect_type: equip_ornament
+    category: equipment
+    subcategory: equip_ornament
     rarity: purple
     tradeable: true
     price: 16000
@@ -7395,6 +8279,8 @@ items:
     name: 圣火令
     description: 明教的至高圣物，据传可召唤圣火降世。
     effect_type: equip_ornament
+    category: equipment
+    subcategory: equip_ornament
     rarity: purple
     tradeable: true
     price: 16000
@@ -7411,6 +8297,8 @@ items:
     name: 和氏璧
     description: 相传为卞和所献的绝世美玉，历经多朝流传至今。
     effect_type: equip_ornament
+    category: equipment
+    subcategory: equip_ornament
     rarity: orange
     tradeable: true
     price: 52000
@@ -7427,6 +8315,8 @@ items:
     name: 传国玉玺
     description: 仿秦始皇传国玉玺所铸，象征至高权威。
     effect_type: equip_ornament
+    category: equipment
+    subcategory: equip_ornament
     rarity: orange
     tradeable: true
     price: 52000
@@ -7445,6 +8335,8 @@ items:
     name: 乾坤珠
     description: 据传内藏乾坤二气的宝珠，是上古仙人的遗物。
     effect_type: equip_ornament
+    category: equipment
+    subcategory: equip_ornament
     rarity: orange
     tradeable: true
     price: 52000
@@ -7462,6 +8354,8 @@ items:
     name: 不死鸟羽
     description: 传说中不死鸟脱落的羽毛，据说可使人涅槃重生。
     effect_type: equip_ornament
+    category: equipment
+    subcategory: equip_ornament
     rarity: orange
     tradeable: true
     price: 52000
@@ -7478,6 +8372,8 @@ items:
     name: 江湖令
     description: 武林盟主的信物，持此令者可号令江湖。
     effect_type: equip_ornament
+    category: equipment
+    subcategory: equip_ornament
     rarity: orange
     tradeable: true
     price: 52000
@@ -7495,6 +8391,8 @@ items:
     name: 赏善罚恶令
     description: 六扇门的执法令牌，见令如见官，可赏善罚恶。
     effect_type: equip_ornament
+    category: equipment
+    subcategory: equip_ornament
     rarity: orange
     tradeable: true
     price: 52000
@@ -7514,6 +8412,8 @@ items:
     name: 饕餮鼎
     description: 因鼎身上的饕餮纹饰而得名，象征着权力和财富，常用于祭祀或重要场合。
     effect_type: equip_device
+    category: equipment
+    subcategory: equip_device
     rarity: purple
     effect_payload:
       hp: 390
@@ -7560,6 +8460,8 @@ items:
     name: 桃木剑
     description: 以桃木制成的辟邪法器，常为文士与道门弟子所用。
     effect_type: equip_ornament
+    category: equipment
+    subcategory: equip_ornament
     rarity: green
     tradeable: true
     price: 2000
@@ -7574,6 +8476,8 @@ items:
     name: 铜镜
     description: 常见的铜镜器物，可用以照面亦可镇邪。
     effect_type: equip_ornament
+    category: equipment
+    subcategory: equip_ornament
     rarity: green
     tradeable: true
     price: 2000
@@ -7589,6 +8493,8 @@ items:
     name: 罗盘
     description: 用于辨别方位与风水格局的器物，是术数之士的随身之物。
     effect_type: equip_ornament
+    category: equipment
+    subcategory: equip_ornament
     rarity: green
     tradeable: true
     price: 2000
@@ -7604,6 +8510,8 @@ items:
     name: 竹简
     description: 记载典籍的竹简，墨迹犹新，似仍留有旧主的气息。
     effect_type: equip_ornament
+    category: equipment
+    subcategory: equip_ornament
     rarity: green
     tradeable: true
     price: 2000
@@ -7619,6 +8527,8 @@ items:
     name: 墨玉砚
     description: 以墨玉雕成的砚台，质地温润，是文士案头的雅物。
     effect_type: equip_ornament
+    category: equipment
+    subcategory: equip_ornament
     rarity: green
     tradeable: true
     price: 2000
@@ -7634,6 +8544,8 @@ items:
     name: 青铜算筹
     description: 青铜制的算筹，适合推演算术与机关术，是匠门入门之物。
     effect_type: equip_ornament
+    category: equipment
+    subcategory: equip_ornament
     rarity: green
     tradeable: true
     price: 2000
@@ -7648,6 +8560,8 @@ items:
     name: 小型机关鼠
     description: 鲁班传人所制的入门之作，以铜丝为须，机簧为心，可自行奔走。
     effect_type: equip_device
+    category: equipment
+    subcategory: equip_device
     rarity: green
     tradeable: true
     price: 2000
@@ -7676,6 +8590,8 @@ items:
     name: 铜蝉机关
     description: 战国时期的墨家遗物，薄翼振动时发出蝉鸣，可传声数里之外。
     effect_type: equip_device
+    category: equipment
+    subcategory: equip_device
     rarity: green
     tradeable: true
     price: 2000
@@ -7706,6 +8622,8 @@ items:
     name: 照妖镜
     description: 据说可照出妖邪真形的宝镜，镜面寒光摄人。
     effect_type: equip_ornament
+    category: equipment
+    subcategory: equip_ornament
     rarity: blue
     tradeable: true
     price: 6000
@@ -7721,6 +8639,8 @@ items:
     name: 乾坤圈
     description: 乾坤之力凝成的法器圆环，攻守兼备。
     effect_type: equip_ornament
+    category: equipment
+    subcategory: equip_ornament
     rarity: blue
     tradeable: true
     price: 6000
@@ -7736,6 +8656,8 @@ items:
     name: 天机罗盘
     description: 天机门秘制罗盘，可推演天机，指针转动间暗合星象。
     effect_type: equip_ornament
+    category: equipment
+    subcategory: equip_ornament
     rarity: blue
     tradeable: true
     price: 6000
@@ -7751,6 +8673,8 @@ items:
     name: 灵纹玉笔
     description: 雕刻灵纹的玉笔，可书符画阵，是文修与术士的趁手器物。
     effect_type: equip_ornament
+    category: equipment
+    subcategory: equip_ornament
     rarity: blue
     tradeable: true
     price: 6000
@@ -7765,6 +8689,8 @@ items:
     name: 观星灯
     description: 点燃后可观星推演的法灯，灯火不灭，光晕如星。
     effect_type: equip_ornament
+    category: equipment
+    subcategory: equip_ornament
     rarity: blue
     tradeable: true
     price: 6000
@@ -7779,6 +8705,8 @@ items:
     name: 机械猫
     description: 相传为鲁班暮年所制，以精铜为骨，绢丝为毛，栩栩如生，能自行走动觅食。
     effect_type: equip_device
+    category: equipment
+    subcategory: equip_device
     rarity: blue
     tradeable: true
     price: 6000
@@ -7798,6 +8726,8 @@ items:
     name: 机关雏鸟
     description: 墨家弟子仿飞禽所造，翅以薄铜片制成，可借风力滑翔数里。
     effect_type: equip_device
+    category: equipment
+    subcategory: equip_device
     rarity: blue
     tradeable: true
     price: 6000
@@ -7816,6 +8746,8 @@ items:
     name: 傀儡木人
     description: 以桐木雕刻的简易木偶，内含简单机括，是练习傀儡术的常用器物。
     effect_type: equip_device
+    category: equipment
+    subcategory: equip_device
     rarity: blue
     tradeable: true
     price: 6000
@@ -7834,6 +8766,8 @@ items:
     name: 庆忌
     description: 庆忌者，其状若人，其长四寸，衣黄衣，冠黄冠，戴黄盖，乘小马，好急驰。
     effect_type: equip_device
+    category: equipment
+    subcategory: equip_device
     rarity: blue
     tradeable: true
     price: 6000
@@ -7851,6 +8785,8 @@ items:
     name: 八卦镜
     description: 按先天八卦方位铸造的铜镜，背刻河图洛书，是道门镇宅之宝。
     effect_type: equip_ornament
+    category: equipment
+    subcategory: equip_ornament
     rarity: purple
     tradeable: true
     price: 16000
@@ -7868,6 +8804,8 @@ items:
     name: 混元伞
     description: 混元宝伞，可护身御敌，伞骨隐有符纹流转。
     effect_type: equip_ornament
+    category: equipment
+    subcategory: equip_ornament
     rarity: purple
     tradeable: true
     price: 16000
@@ -7884,6 +8822,8 @@ items:
     name: 紫金葫芦
     description: 传说是太上老君炼丹所用的葫芦，内里自成天地。
     effect_type: equip_ornament
+    category: equipment
+    subcategory: equip_ornament
     rarity: purple
     tradeable: true
     price: 16000
@@ -7899,6 +8839,8 @@ items:
     name: 天音古琴
     description: 伏羲以梧桐木斫制的古琴，琴弦为凤凰尾羽所化。
     effect_type: equip_ornament
+    category: equipment
+    subcategory: equip_ornament
     rarity: purple
     tradeable: true
     price: 16000
@@ -7913,6 +8855,8 @@ items:
     name: 玄冥灯
     description: 传说是冥府判官的引魂灯，灯火永不熄灭。
     effect_type: equip_ornament
+    category: equipment
+    subcategory: equip_ornament
     rarity: purple
     tradeable: true
     price: 16000
@@ -7928,6 +8872,8 @@ items:
     name: 机关熊
     description: 蜀中工匠依照山中黑熊制作，内藏齿轮发条，力大无穷。
     effect_type: equip_device
+    category: equipment
+    subcategory: equip_device
     rarity: purple
     tradeable: true
     price: 16000
@@ -7946,6 +8892,8 @@ items:
     name: 木牛流马
     description: 诸葛武侯北伐时所创，不食草料而能行走，曾运粮于蜀道险峻之处。
     effect_type: equip_device
+    category: equipment
+    subcategory: equip_device
     rarity: purple
     tradeable: true
     price: 16000
@@ -7975,6 +8923,8 @@ items:
     name: 傀儡人
     description: 机关傀儡人，内藏机括与符纹，可攻可守，行止如生。
     effect_type: equip_device
+    category: equipment
+    subcategory: equip_device
     rarity: purple
     tradeable: true
     price: 16000
@@ -7995,6 +8945,8 @@ items:
     name: 玄武机龟
     description: 以玄武为形的机关造物，龟壳刻有北方星宿图，据说可镇一方水土。
     effect_type: equip_device
+    category: equipment
+    subcategory: equip_device
     rarity: purple
     tradeable: true
     price: 16000
@@ -8016,6 +8968,8 @@ items:
     name: 封神榜
     description: 姜子牙封神时所用的天书，记载三百六十五位正神之名。
     effect_type: equip_ornament
+    category: equipment
+    subcategory: equip_ornament
     rarity: orange
     tradeable: true
     price: 52000
@@ -8032,6 +8986,8 @@ items:
     name: 山河社稷图
     description: 女娲娘娘的至宝，图中自成一界，山川河流一应俱全。
     effect_type: equip_ornament
+    category: equipment
+    subcategory: equip_ornament
     rarity: orange
     tradeable: true
     price: 52000
@@ -8048,6 +9004,8 @@ items:
     name: 周天星盘
     description: 周天星象凝聚的星盘，可推演命数与气运走向。
     effect_type: equip_ornament
+    category: equipment
+    subcategory: equip_ornament
     rarity: orange
     tradeable: true
     price: 52000
@@ -8064,6 +9022,8 @@ items:
     name: 太清玉册
     description: 太上老君亲书的道藏精要，以白玉为简，金粉为墨。
     effect_type: equip_ornament
+    category: equipment
+    subcategory: equip_ornament
     rarity: orange
     tradeable: true
     price: 52000
@@ -8080,6 +9040,8 @@ items:
     name: 飞鸢
     description: 墨子削竹木为鸢，三年而成，飞三日不下，是机关术的开山之作。
     effect_type: equip_device
+    category: equipment
+    subcategory: equip_device
     rarity: orange
     tradeable: true
     price: 52000
@@ -8109,6 +9071,8 @@ items:
     name: 赤霄机凤
     description: 仿南方朱雀所制的机关神兽，以赤铜为羽，展翅时灿若朝霞。
     effect_type: equip_device
+    category: equipment
+    subcategory: equip_device
     rarity: orange
     tradeable: true
     price: 52000
@@ -8127,6 +9091,8 @@ items:
     name: 墨家机关人
     description: 墨家巨子亲手打造的绝世之作，内藏百道机关，可攻可守，几近通灵。
     effect_type: equip_device
+    category: equipment
+    subcategory: equip_device
     rarity: orange
     tradeable: true
     price: 52000
@@ -8170,6 +9136,8 @@ items:
     name: 青铜之角斗士
     description: 青铜甲片与机簧拼装的角斗士机关偶，持剑护卫冲锋阵线。
     effect_type: equip_device
+    category: equipment
+    subcategory: equip_device
     rarity: green
     tradeable: true
     price: 2000
@@ -8189,6 +9157,8 @@ items:
     name: 白银之角斗士
     description: 白银甲胄与精钢关节制成的角斗士机关偶，盾矛并举。
     effect_type: equip_device
+    category: equipment
+    subcategory: equip_device
     rarity: blue
     tradeable: true
     price: 6000
@@ -8209,6 +9179,8 @@ items:
     name: 黄金之角斗士
     description: 鎏金精钢打造的角斗士机关偶，以耀日战盾护阵，以短剑破敌。
     effect_type: equip_device
+    category: equipment
+    subcategory: equip_device
     rarity: purple
     tradeable: true
     price: 16000
@@ -8233,6 +9205,8 @@ items:
     name: 枣红马
     description: 体形高大的良马，背脊宽厚，鬃毛紫红，四蹄粗壮，奔行迅捷且善于负重。
     effect_type: equip_mount
+    category: equipment
+    subcategory: equip_mount
     rarity: black
     tradeable: true
     price: 620
@@ -8249,6 +9223,8 @@ items:
     name: 黄膘马
     description: 蒙古马系列，体形并非太高大，但四肢却有力，骨骼结实，经过调训后，在战场上临危不惧，是理想的战马。
     effect_type: equip_mount
+    category: equipment
+    subcategory: equip_mount
     rarity: black
     tradeable: true
     price: 975
@@ -8264,6 +9240,8 @@ items:
     name: 大宛马
     description: 产自中亚费尔干纳盆地的稀有马种，其纯血种也称为汗血马，耐力奇佳，但育种饲养难度极大。
     effect_type: equip_mount
+    category: equipment
+    subcategory: equip_mount
     rarity: green
     tradeable: true
     price: 1500
@@ -8281,6 +9259,8 @@ items:
     name: 青骢马
     description: 毛色青白相间的良驹，常见于江南水乡的驿站马厩。
     effect_type: equip_mount
+    category: equipment
+    subcategory: equip_mount
     rarity: black
     tradeable: true
     price: 800
@@ -8297,6 +9277,8 @@ items:
     name: 小毛驴
     description: 农家常见的代步牲口，性情温顺，脚程稳健。
     effect_type: equip_mount
+    category: equipment
+    subcategory: equip_mount
     rarity: black
     tradeable: true
     price: 600
@@ -8313,6 +9295,8 @@ items:
     name: 西凉马
     description: 产自西凉边塞的战马，历经风沙磨砺，耐力惊人。
     effect_type: equip_mount
+    category: equipment
+    subcategory: equip_mount
     rarity: green
     tradeable: true
     price: 2000
@@ -8329,6 +9313,8 @@ items:
     name: 蒙古马
     description: 草原民族世代相传的马种，矮小精悍，耐寒耐饥。
     effect_type: equip_mount
+    category: equipment
+    subcategory: equip_mount
     rarity: green
     tradeable: true
     price: 2000
@@ -8346,6 +9332,8 @@ items:
     name: 踏雪马
     description: 毛色雪白的骏马，据传可在雪地上飞奔如履平地。
     effect_type: equip_mount
+    category: equipment
+    subcategory: equip_mount
     rarity: green
     tradeable: true
     price: 2000
@@ -8360,6 +9348,8 @@ items:
     name: 青鬃马
     description: 鬃毛青亮如丝的骏马，是官府驿站的上等马匹。
     effect_type: equip_mount
+    category: equipment
+    subcategory: equip_mount
     rarity: green
     tradeable: true
     price: 2000
@@ -8376,6 +9366,8 @@ items:
     name: 赤骠
     description: 通体枣红的战马，据传是某位将军征战沙场的坐骑。
     effect_type: equip_mount
+    category: equipment
+    subcategory: equip_mount
     rarity: green
     tradeable: true
     price: 2000
@@ -8393,6 +9385,8 @@ items:
     name: 飞云锥
     description: 奔跑时如云飞逝的骏马，是镖局押运的首选坐骑。
     effect_type: equip_mount
+    category: equipment
+    subcategory: equip_mount
     rarity: blue
     tradeable: true
     price: 6000
@@ -8408,6 +9402,8 @@ items:
     name: 照夜玉狮子
     description: 通体雪白如狮子般威武的骏马，据传是赵云的坐骑遗种。
     effect_type: equip_mount
+    category: equipment
+    subcategory: equip_mount
     rarity: blue
     tradeable: true
     price: 6000
@@ -8425,6 +9421,8 @@ items:
     name: 卷毛赤兔
     description: 鬃毛卷曲的赤红骏马，据传与赤兔马同出一源。
     effect_type: equip_mount
+    category: equipment
+    subcategory: equip_mount
     rarity: blue
     tradeable: true
     price: 6000
@@ -8441,6 +9439,8 @@ items:
     name: 千里驹
     description: 日行千里的骏马，是古代驿站八百里加急的专用马匹。
     effect_type: equip_mount
+    category: equipment
+    subcategory: equip_mount
     rarity: blue
     tradeable: true
     price: 6000
@@ -8457,6 +9457,8 @@ items:
     name: 追电
     description: 奔跑时快如闪电的骏马，据传曾是某位刺客的坐骑。
     effect_type: equip_mount
+    category: equipment
+    subcategory: equip_mount
     rarity: blue
     tradeable: true
     price: 6000
@@ -8472,6 +9474,8 @@ items:
     name: 白龙驹
     description: 通体雪白的神骏，据传是白龙马的后代。
     effect_type: equip_mount
+    category: equipment
+    subcategory: equip_mount
     rarity: blue
     tradeable: true
     price: 6000
@@ -8487,6 +9491,8 @@ items:
     name: 闪电虬龙驹
     description: 身形矫健如电、鬃毛似龙的战驹，嘶鸣时仿佛有惊雷相随。侧重敏捷与武力，适合追求先手和进攻的门客。
     effect_type: equip_mount
+    category: equipment
+    subcategory: equip_mount
     rarity: orange
     tradeable: true
     price: 65000
@@ -8502,6 +9508,8 @@ items:
     name: 金睛白龙驹
     description: 通体银白、双目金黄的珍稀龙驹，传闻能踏云越岭、日行千里。侧重防御、运势与带兵，适合兼顾生存和统率的门客。
     effect_type: equip_mount
+    category: equipment
+    subcategory: equip_mount
     rarity: orange
     tradeable: true
     price: 65000
@@ -8519,6 +9527,8 @@ items:
     name: 乌骓马
     description: 西楚霸王项羽的坐骑遗种，通体乌黑，性烈难驯。
     effect_type: equip_mount
+    category: equipment
+    subcategory: equip_mount
     rarity: purple
     tradeable: true
     price: 16000
@@ -8535,6 +9545,8 @@ items:
     name: 绝影
     description: 曹操的名驹后代，据传奔跑时连影子都追不上。
     effect_type: equip_mount
+    category: equipment
+    subcategory: equip_mount
     rarity: purple
     tradeable: true
     price: 16000
@@ -8550,6 +9562,8 @@ items:
     name: 爪黄飞电
     description: 蹄如金爪的神骏，据传是曹操赐予曹洪的坐骑遗种。
     effect_type: equip_mount
+    category: equipment
+    subcategory: equip_mount
     rarity: purple
     tradeable: true
     price: 16000
@@ -8565,6 +9579,8 @@ items:
     name: 的卢
     description: 刘备的救命神驹后代，额上有白斑如流星。
     effect_type: equip_mount
+    category: equipment
+    subcategory: equip_mount
     rarity: purple
     tradeable: true
     price: 16000
@@ -8580,6 +9596,8 @@ items:
     name: 青霜鹿
     description: 通体如霜的灵鹿，据传来自仙山之中，性情温驯。
     effect_type: equip_mount
+    category: equipment
+    subcategory: equip_mount
     rarity: purple
     tradeable: true
     price: 16000
@@ -8596,6 +9614,8 @@ items:
     name: 玄甲战驹
     description: 披有玄铁甲胄的战马，是玄甲军的专属坐骑。
     effect_type: equip_mount
+    category: equipment
+    subcategory: equip_mount
     rarity: purple
     tradeable: true
     price: 16000
@@ -8614,6 +9634,8 @@ items:
     name: 赤兔马
     description: 传说中的千里神驹，曾为吕布、关羽所乘，名震天下。
     effect_type: equip_mount
+    category: equipment
+    subcategory: equip_mount
     rarity: orange
     tradeable: true
     price: 52000
@@ -8648,6 +9670,8 @@ items:
     name: 汗血宝马
     description: 大宛国进贡的神骏，奔跑时汗出如血，故而得名。
     effect_type: equip_mount
+    category: equipment
+    subcategory: equip_mount
     rarity: orange
     tradeable: true
     price: 52000
@@ -8663,6 +9687,8 @@ items:
     name: 麒麟
     description: 传说中的瑞兽，龙头马身，见之者必有祥瑞降临。
     effect_type: equip_mount
+    category: equipment
+    subcategory: equip_mount
     rarity: orange
     tradeable: true
     price: 52000
@@ -8679,6 +9705,8 @@ items:
     name: 青鸾
     description: 传说中的神鸟，与凤凰齐名，通体青色，翱翔九天。
     effect_type: equip_mount
+    category: equipment
+    subcategory: equip_mount
     rarity: orange
     tradeable: true
     price: 52000
@@ -8694,6 +9722,8 @@ items:
     name: 神雕
     description: 传说中通人性的巨雕，曾栖于终南山古墓之旁。
     effect_type: equip_mount
+    category: equipment
+    subcategory: equip_mount
     rarity: orange
     tradeable: true
     price: 52000
@@ -8710,6 +9740,8 @@ items:
     name: 广寒宫试炼宝箱
     description: 月宫打包的小惊喜，嫦娥说别偷吃。
     effect_type: loot_box
+    category: chest_supply
+    subcategory: mission_chest
     rarity: blue
     tradeable: false
     price: 0
@@ -8788,6 +9820,8 @@ items:
     name: 春日部大作战宝箱
     description: 小新的神秘收藏，打开前先喊一声：动感光波！
     effect_type: loot_box
+    category: chest_supply
+    subcategory: mission_chest
     rarity: blue
     tradeable: false
     price: 0
@@ -8895,6 +9929,8 @@ items:
     name: 华山论贱宝箱
     description: 嘴上论贱，手里论宝。打开看看谁更有料！
     effect_type: loot_box
+    category: chest_supply
+    subcategory: mission_chest
     rarity: green
     tradeable: false
     price: 0
@@ -8946,6 +9982,8 @@ items:
     name: 瓦岗寨的逆袭宝箱
     description: 守住了庄园，也守住了这箱好东西。
     effect_type: loot_box
+    category: chest_supply
+    subcategory: mission_chest
     rarity: blue
     tradeable: false
     price: 0
@@ -9026,6 +10064,8 @@ items:
     name: 景阳冈宝箱
     description: 打虎归来，喝口酒，开个箱！
     effect_type: loot_box
+    category: chest_supply
+    subcategory: mission_chest
     rarity: green
     tradeable: false
     price: 0
@@ -9070,6 +10110,8 @@ items:
     name: 乌龙山宝箱
     description: 山贼攒了半年的家当，今天归你开箱。
     effect_type: loot_box
+    category: chest_supply
+    subcategory: mission_chest
     rarity: green
     tradeable: false
     price: 0
@@ -9125,6 +10167,8 @@ items:
     name: 瓦岗寨宝箱
     description: 瓦岗好汉的私房宝贝，别告诉程咬金。
     effect_type: loot_box
+    category: chest_supply
+    subcategory: mission_chest
     rarity: green
     tradeable: false
     price: 0
@@ -9183,6 +10227,8 @@ items:
     name: 富贵山庄宝箱
     description: 富贵人家的小收藏，连箱子都透着阔气。
     effect_type: loot_box
+    category: chest_supply
+    subcategory: mission_chest
     rarity: green
     tradeable: false
     price: 0
@@ -9238,6 +10284,8 @@ items:
     name: 十字坡黑店宝箱
     description: 掌柜说这是贵客专享，开箱时记得留个心眼。
     effect_type: loot_box
+    category: chest_supply
+    subcategory: mission_chest
     rarity: blue
     tradeable: false
     price: 0
@@ -9305,6 +10353,8 @@ items:
     name: 山海关宝箱
     description: 守关将士的压箱底，够硬气，也够惊喜。
     effect_type: loot_box
+    category: chest_supply
+    subcategory: mission_chest
     rarity: blue
     tradeable: false
     price: 0
@@ -9388,6 +10438,8 @@ items:
     name: 十人道场宝箱
     description: 十个人的考验，一箱子的修行心得。
     effect_type: loot_box
+    category: chest_supply
+    subcategory: mission_chest
     rarity: blue
     tradeable: false
     price: 0
@@ -9452,6 +10504,8 @@ items:
     name: 机关兽初现宝箱
     description: 咔哒咔哒，机关师的小秘密都在里面。
     effect_type: loot_box
+    category: chest_supply
+    subcategory: mission_chest
     rarity: green
     tradeable: false
     price: 0
@@ -9614,6 +10668,8 @@ items:
     name: 比武招亲宝箱
     description: 擂台赢了，宝箱拿了。姻缘嘛，再说！
     effect_type: loot_box
+    category: chest_supply
+    subcategory: mission_chest
     rarity: green
     tradeable: false
     price: 0
@@ -9723,6 +10779,8 @@ items:
     name: 天蓬地窖一层宝箱
     description: 天蓬偷偷藏的家底，轻点开，别惊动他。
     effect_type: loot_box
+    category: chest_supply
+    subcategory: mission_chest
     rarity: blue
     tradeable: false
     price: 0
@@ -9785,6 +10843,8 @@ items:
     name: 天蓬地窖二层宝箱
     description: 藏得越深，越舍不得给人看。嘘，快开！
     effect_type: loot_box
+    category: chest_supply
+    subcategory: mission_chest
     rarity: purple
     tradeable: false
     price: 0
@@ -9854,6 +10914,8 @@ items:
     name: 机关雏鸟宝箱
     description: 小机关，大梦想。开箱给你的巧手添点灵感！
     effect_type: loot_box
+    category: chest_supply
+    subcategory: mission_chest
     rarity: blue
     tradeable: false
     price: 0
@@ -10093,6 +11155,8 @@ items:
     name: 洞天福地宝箱
     description: 洞里一天，箱里惊喜。修行也要偶尔拆个礼物。
     effect_type: loot_box
+    category: chest_supply
+    subcategory: mission_chest
     rarity: purple
     tradeable: false
     price: 0
@@ -10167,6 +11231,8 @@ items:
     name: 九峰匪患宝箱
     description: 翻过九座山，总得带点好东西回去。
     effect_type: loot_box
+    category: chest_supply
+    subcategory: mission_chest
     rarity: blue
     tradeable: false
     price: 0
@@ -10283,6 +11349,8 @@ items:
     name: 分桃宝箱
     description: 桃子分你一半，快乐可不止一半！
     effect_type: loot_box
+    category: chest_supply
+    subcategory: mission_chest
     rarity: green
     tradeable: false
     price: 0
@@ -10339,6 +11407,8 @@ items:
     name: 四面楚歌宝箱
     description: 楚歌唱得响，霸王的家底藏得深。
     effect_type: loot_box
+    category: chest_supply
+    subcategory: mission_chest
     rarity: purple
     tradeable: false
     price: 0
@@ -10412,6 +11482,8 @@ items:
     name: 蛮族入侵宝箱
     description: 来时气势汹汹，走时留下满箱战利品。
     effect_type: loot_box
+    category: chest_supply
+    subcategory: mission_chest
     rarity: purple
     tradeable: false
     price: 0
@@ -10473,6 +11545,8 @@ items:
     name: 追击蛮族宝箱
     description: 追得够快，宝贝就来不及被带走！
     effect_type: loot_box
+    category: chest_supply
+    subcategory: mission_chest
     rarity: purple
     tradeable: false
     price: 0
@@ -10545,6 +11619,8 @@ items:
     name: 梁山伯与祝英台宝箱
     description: 一箱情意，几分缘分。好人也有好礼收！
     effect_type: loot_box
+    category: chest_supply
+    subcategory: mission_chest
     rarity: blue
     tradeable: false
     price: 0
@@ -10611,6 +11687,8 @@ items:
     name: 碧游残灯宝箱
     description: 灯还没灭，仙家藏的好东西先归你瞧瞧。
     effect_type: loot_box
+    category: chest_supply
+    subcategory: mission_chest
     rarity: purple
     tradeable: false
     price: 0
@@ -10694,6 +11772,8 @@ items:
     name: 十二仙印宝箱
     description: 十二道仙印封着的小秘密，轮到你揭开了。
     effect_type: loot_box
+    category: chest_supply
+    subcategory: mission_chest
     rarity: purple
     tradeable: false
     price: 0
@@ -10760,6 +11840,8 @@ items:
     name: 封榜天门宝箱
     description: 天门已开，仙家宝库也该分你一份！
     effect_type: loot_box
+    category: chest_supply
+    subcategory: mission_chest
     rarity: purple
     tradeable: false
     price: 0
@@ -11044,6 +12126,8 @@ items:
     name: 逐鹿中原宝箱
     description: 逐鹿归来，开箱看看上古英雄的收藏。
     effect_type: loot_box
+    category: chest_supply
+    subcategory: mission_chest
     rarity: purple
     tradeable: false
     price: 0
@@ -11308,6 +12392,8 @@ items:
     name: 官渡之战宝箱
     description: 曹军的压箱底，这回不用借东风也能拿。
     effect_type: loot_box
+    category: chest_supply
+    subcategory: mission_chest
     rarity: purple
     tradeable: false
     price: 0
@@ -11379,6 +12465,8 @@ items:
     name: 华山论剑宝箱
     description: 论剑论到最后，高手们把私藏也交出来了。
     effect_type: loot_box
+    category: chest_supply
+    subcategory: mission_chest
     rarity: purple
     tradeable: false
     price: 0
@@ -11525,6 +12613,8 @@ items:
     name: 汜水关宝箱
     description: 华雄守关没守住，倒替你看好了这箱宝贝。
     effect_type: loot_box
+    category: chest_supply
+    subcategory: mission_chest
     rarity: purple
     tradeable: false
     price: 0
@@ -11588,6 +12678,8 @@ items:
     name: 虎牢关宝箱
     description: 打过虎牢关，开箱也得有点英雄气！
     effect_type: loot_box
+    category: chest_supply
+    subcategory: mission_chest
     rarity: purple
     tradeable: false
     price: 0
@@ -11656,6 +12748,8 @@ items:
     name: 白门楼宝箱
     description: 故事到了白门楼，箱里的缘分还没结束。
     effect_type: loot_box
+    category: chest_supply
+    subcategory: mission_chest
     rarity: purple
     tradeable: false
     price: 0
@@ -11768,6 +12862,8 @@ items:
     name: 虎牢画戟战魂
     description: 虎牢关的战意未散，画戟正等着新主人。集齐40个，在仓库使用可兑换方天画戟。
     effect_type: tool
+    category: blueprint_fragment
+    subcategory: equip_fragment
     rarity: orange
     tradeable: false
     price: 0
@@ -11789,6 +12885,8 @@ items:
     name: 轩辕剑意
     description: 一缕轩辕剑意，离神剑又近一步。集齐40个，在仓库使用可兑换轩辕剑。
     effect_type: tool
+    category: blueprint_fragment
+    subcategory: equip_fragment
     rarity: orange
     tradeable: false
     price: 0
@@ -11810,6 +12908,8 @@ items:
     name: 白门楼盘龙战魂
     description: 龙吟藏在战魂里，攒够便能唤出盘龙棍。集齐40个，在仓库使用可兑换盘龙棍。
     effect_type: tool
+    category: blueprint_fragment
+    subcategory: equip_fragment
     rarity: orange
     tradeable: false
     price: 0
@@ -11831,6 +12931,8 @@ items:
     name: 官渡帝王战章
     description: 官渡一战的功勋，攒够换顶威风的盔。集齐40个，在仓库使用可兑换帝王盔。
     effect_type: tool
+    category: blueprint_fragment
+    subcategory: equip_fragment
     rarity: orange
     tradeable: false
     price: 0
@@ -11852,6 +12954,8 @@ items:
     name: 华山重剑心得
     description: 重剑无锋，高手的心得也得慢慢攒。集齐40个，在仓库使用可兑换玄铁重剑。
     effect_type: tool
+    category: blueprint_fragment
+    subcategory: equip_fragment
     rarity: orange
     tradeable: false
     price: 0
@@ -11873,6 +12977,8 @@ items:
     name: 诛仙剑意
     description: 仙剑余威未散，攒够便能请它出山。集齐30个，在仓库使用可兑换诛仙剑。
     effect_type: tool
+    category: blueprint_fragment
+    subcategory: equip_fragment
     rarity: orange
     tradeable: false
     price: 0
@@ -11894,6 +13000,8 @@ items:
     name: 广寒宫试炼宝箱
     description: 月宫打包的小惊喜，嫦娥说别偷吃。
     effect_type: loot_box
+    category: chest_supply
+    subcategory: mission_chest
     rarity: blue
     tradeable: false
     price: 0
@@ -11970,6 +13078,8 @@ items:
     name: 春日部大作战宝箱
     description: 小新的神秘收藏，打开前先喊一声：动感光波！
     effect_type: loot_box
+    category: chest_supply
+    subcategory: mission_chest
     rarity: blue
     tradeable: false
     price: 0
@@ -12075,6 +13185,8 @@ items:
     name: 华山论贱宝箱
     description: 嘴上论贱，手里论宝。打开看看谁更有料！
     effect_type: loot_box
+    category: chest_supply
+    subcategory: mission_chest
     rarity: green
     tradeable: false
     price: 0
@@ -12124,6 +13236,8 @@ items:
     name: 瓦岗寨的逆袭宝箱
     description: 守住了庄园，也守住了这箱好东西。
     effect_type: loot_box
+    category: chest_supply
+    subcategory: mission_chest
     rarity: blue
     tradeable: false
     price: 0
@@ -12202,6 +13316,8 @@ items:
     name: 景阳冈宝箱
     description: 打虎归来，喝口酒，开个箱！
     effect_type: loot_box
+    category: chest_supply
+    subcategory: mission_chest
     rarity: green
     tradeable: false
     price: 0
@@ -12244,6 +13360,8 @@ items:
     name: 乌龙山宝箱
     description: 山贼攒了半年的家当，今天归你开箱。
     effect_type: loot_box
+    category: chest_supply
+    subcategory: mission_chest
     rarity: green
     tradeable: false
     price: 0
@@ -12297,6 +13415,8 @@ items:
     name: 瓦岗寨宝箱
     description: 瓦岗好汉的私房宝贝，别告诉程咬金。
     effect_type: loot_box
+    category: chest_supply
+    subcategory: mission_chest
     rarity: green
     tradeable: false
     price: 0
@@ -12353,6 +13473,8 @@ items:
     name: 富贵山庄宝箱
     description: 富贵人家的小收藏，连箱子都透着阔气。
     effect_type: loot_box
+    category: chest_supply
+    subcategory: mission_chest
     rarity: green
     tradeable: false
     price: 0
@@ -12406,6 +13528,8 @@ items:
     name: 十字坡黑店宝箱
     description: 掌柜说这是贵客专享，开箱时记得留个心眼。
     effect_type: loot_box
+    category: chest_supply
+    subcategory: mission_chest
     rarity: blue
     tradeable: false
     price: 0
@@ -12471,6 +13595,8 @@ items:
     name: 山海关宝箱
     description: 守关将士的压箱底，够硬气，也够惊喜。
     effect_type: loot_box
+    category: chest_supply
+    subcategory: mission_chest
     rarity: blue
     tradeable: false
     price: 0
@@ -12552,6 +13678,8 @@ items:
     name: 十人道场宝箱
     description: 十个人的考验，一箱子的修行心得。
     effect_type: loot_box
+    category: chest_supply
+    subcategory: mission_chest
     rarity: blue
     tradeable: false
     price: 0
@@ -12614,6 +13742,8 @@ items:
     name: 机关兽初现宝箱
     description: 咔哒咔哒，机关师的小秘密都在里面。
     effect_type: loot_box
+    category: chest_supply
+    subcategory: mission_chest
     rarity: green
     tradeable: false
     price: 0
@@ -12774,6 +13904,8 @@ items:
     name: 比武招亲宝箱
     description: 擂台赢了，宝箱拿了。姻缘嘛，再说！
     effect_type: loot_box
+    category: chest_supply
+    subcategory: mission_chest
     rarity: green
     tradeable: false
     price: 0
@@ -12881,6 +14013,8 @@ items:
     name: 天蓬地窖一层宝箱
     description: 天蓬偷偷藏的家底，轻点开，别惊动他。
     effect_type: loot_box
+    category: chest_supply
+    subcategory: mission_chest
     rarity: blue
     tradeable: false
     price: 0
@@ -12941,6 +14075,8 @@ items:
     name: 天蓬地窖二层宝箱
     description: 藏得越深，越舍不得给人看。嘘，快开！
     effect_type: loot_box
+    category: chest_supply
+    subcategory: mission_chest
     rarity: purple
     tradeable: false
     price: 0
@@ -13008,6 +14144,8 @@ items:
     name: 机关雏鸟宝箱
     description: 小机关，大梦想。开箱给你的巧手添点灵感！
     effect_type: loot_box
+    category: chest_supply
+    subcategory: mission_chest
     rarity: blue
     tradeable: false
     price: 0
@@ -13245,6 +14383,8 @@ items:
     name: 洞天福地宝箱
     description: 洞里一天，箱里惊喜。修行也要偶尔拆个礼物。
     effect_type: loot_box
+    category: chest_supply
+    subcategory: mission_chest
     rarity: purple
     tradeable: false
     price: 0
@@ -13317,6 +14457,8 @@ items:
     name: 九峰匪患宝箱
     description: 翻过九座山，总得带点好东西回去。
     effect_type: loot_box
+    category: chest_supply
+    subcategory: mission_chest
     rarity: blue
     tradeable: false
     price: 0
@@ -13431,6 +14573,8 @@ items:
     name: 分桃宝箱
     description: 桃子分你一半，快乐可不止一半！
     effect_type: loot_box
+    category: chest_supply
+    subcategory: mission_chest
     rarity: green
     tradeable: false
     price: 0
@@ -13485,6 +14629,8 @@ items:
     name: 四面楚歌宝箱
     description: 楚歌唱得响，霸王的家底藏得深。
     effect_type: loot_box
+    category: chest_supply
+    subcategory: mission_chest
     rarity: purple
     tradeable: false
     price: 0
@@ -13556,6 +14702,8 @@ items:
     name: 蛮族入侵宝箱
     description: 来时气势汹汹，走时留下满箱战利品。
     effect_type: loot_box
+    category: chest_supply
+    subcategory: mission_chest
     rarity: purple
     tradeable: false
     price: 0
@@ -13615,6 +14763,8 @@ items:
     name: 追击蛮族宝箱
     description: 追得够快，宝贝就来不及被带走！
     effect_type: loot_box
+    category: chest_supply
+    subcategory: mission_chest
     rarity: purple
     tradeable: false
     price: 0
@@ -13685,6 +14835,8 @@ items:
     name: 梁山伯与祝英台宝箱
     description: 一箱情意，几分缘分。好人也有好礼收！
     effect_type: loot_box
+    category: chest_supply
+    subcategory: mission_chest
     rarity: blue
     tradeable: false
     price: 0
@@ -13749,6 +14901,8 @@ items:
     name: 碧游残灯宝箱
     description: 灯还没灭，仙家藏的好东西先归你瞧瞧。
     effect_type: loot_box
+    category: chest_supply
+    subcategory: mission_chest
     rarity: purple
     tradeable: false
     price: 0
@@ -13827,6 +14981,8 @@ items:
     name: 十二仙印宝箱
     description: 十二道仙印封着的小秘密，轮到你揭开了。
     effect_type: loot_box
+    category: chest_supply
+    subcategory: mission_chest
     rarity: purple
     tradeable: false
     price: 0
@@ -13888,6 +15044,8 @@ items:
     name: 封榜天门宝箱
     description: 天门已开，仙家宝库也该分你一份！
     effect_type: loot_box
+    category: chest_supply
+    subcategory: mission_chest
     rarity: purple
     tradeable: false
     price: 0
@@ -14170,6 +15328,8 @@ items:
     name: 蚩尤宝箱
     description: 逐鹿之战的兵主宝箱，必得一张蚩尤卡与一缕轩辕剑意，再从七星铠甲、蚩尤甲图纸、蚩尤战靴与春秋币中额外抽取一项奖励。
     effect_type: loot_box
+    category: chest_supply
+    subcategory: mission_chest
     rarity: purple
     tradeable: false
     price: 0
@@ -14233,6 +15393,8 @@ items:
     name: 官渡之战宝箱
     description: 曹军的压箱底，这回不用借东风也能拿。
     effect_type: loot_box
+    category: chest_supply
+    subcategory: mission_chest
     rarity: purple
     tradeable: false
     price: 0
@@ -14302,6 +15464,8 @@ items:
     name: 华山论剑宝箱
     description: 论剑论到最后，高手们把私藏也交出来了。
     effect_type: loot_box
+    category: chest_supply
+    subcategory: mission_chest
     rarity: purple
     tradeable: false
     price: 0
@@ -14446,6 +15610,8 @@ items:
     name: 燕山识龙宝箱
     description: 燕山护民之行的任务宝箱，内有行军补给。
     effect_type: loot_box
+    category: chest_supply
+    subcategory: mission_chest
     rarity: purple
     tradeable: false
     price: 0
@@ -14499,6 +15665,8 @@ items:
     name: 长坂突围宝箱
     description: 长坂接应之行的任务宝箱，有机会获得照夜玉狮子。
     effect_type: loot_box
+    category: chest_supply
+    subcategory: mission_chest
     rarity: purple
     tradeable: false
     price: 0
@@ -14573,6 +15741,8 @@ items:
     name: 当阳试胆宝箱
     description: 长坂桥头较量的任务宝箱，内有行军补给。
     effect_type: loot_box
+    category: chest_supply
+    subcategory: mission_chest
     rarity: purple
     tradeable: false
     price: 0
@@ -14627,6 +15797,8 @@ items:
     name: 五虎演武宝箱
     description: 五虎齐聚，演武馈赠。开启可获得演武补给，并有机会额外收获珍稀装备、图纸及赵云招募卷轴。
     effect_type: loot_box
+    category: chest_supply
+    subcategory: mission_chest
     rarity: purple
     tradeable: false
     price: 0
@@ -14848,6 +16020,8 @@ items:
     name: 汜水关宝箱
     description: 华雄守关没守住，倒替你看好了这箱宝贝。
     effect_type: loot_box
+    category: chest_supply
+    subcategory: mission_chest
     rarity: purple
     tradeable: false
     price: 0
@@ -14906,6 +16080,8 @@ items:
     name: 虎牢关宝箱
     description: 打过虎牢关，开箱也得有点英雄气！
     effect_type: loot_box
+    category: chest_supply
+    subcategory: mission_chest
     rarity: purple
     tradeable: false
     price: 0
@@ -14969,6 +16145,8 @@ items:
     name: 白门楼宝箱
     description: 故事到了白门楼，箱里的缘分还没结束。
     effect_type: loot_box
+    category: chest_supply
+    subcategory: mission_chest
     rarity: purple
     tradeable: false
     price: 0
@@ -15080,6 +16258,8 @@ items:
     name: 药庐护经宝箱
     description: 打开必得易筋经×1，另有机会获得洗髓丹、千年朱果及一本初级技能书。
     effect_type: loot_box
+    category: chest_supply
+    subcategory: mission_chest
     rarity: green
     tradeable: false
     default_bound: false
@@ -15137,6 +16317,8 @@ items:
     name: 洗髓幽谷宝箱
     description: 打开必得易筋经×2，另有机会获得洗髓丹、千年朱果及一本中级技能书。
     effect_type: loot_box
+    category: chest_supply
+    subcategory: mission_chest
     rarity: blue
     tradeable: false
     default_bound: false
@@ -15198,6 +16380,8 @@ items:
     name: 易筋秘境宝箱
     description: 打开必得易筋经×4，另有机会获得洗髓丹、千年朱果及一本中级技能书。
     effect_type: loot_box
+    category: chest_supply
+    subcategory: mission_chest
     rarity: purple
     tradeable: false
     default_bound: false

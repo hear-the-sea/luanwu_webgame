@@ -54,6 +54,19 @@ def test_get_warehouse_context_guest_lists_filter_and_order():
         xisuidan_used=0,
         allocated_force=5,
     )
+    for key, name, action in (
+        ("ws_rebirth_card", "重生卡", "rebirth_guest"),
+        ("ws_xisuidan", "洗髓丹", "reroll_growth"),
+        ("ws_xidianka", "洗点卡", "reset_allocation"),
+    ):
+        tool_tpl = ItemTemplate.objects.create(
+            key=key,
+            name=name,
+            effect_type=ItemTemplate.EffectType.TOOL,
+            is_usable=True,
+            effect_payload={"action": action},
+        )
+        InventoryItem.objects.create(manor=manor, template=tool_tpl, quantity=1)
 
     context = get_warehouse_context(manor, current_tab="warehouse", selected_category="all", page=1)
 
@@ -180,16 +193,19 @@ def test_warehouse_categories_prioritize_equipment_then_common_items():
     context = get_warehouse_context(manor, current_tab="warehouse", selected_category="all", page=1)
 
     assert [category["key"] for category in context["categories"]] == [
-        "equip_weapon",
-        "equip_armor",
-        "equip_helmet",
-        ItemTemplate.EffectType.MEDICINE,
-        ItemTemplate.EffectType.EXPERIENCE_ITEM,
-        ItemTemplate.EffectType.SKILL_BOOK,
-        "mission_chest",
-        "tool",
-        ItemTemplate.EffectType.RESOURCE,
+        "all",
+        "chest_supply",
+        "equipment",
+        "guest_growth",
+        "blueprint_fragment",
+        "utility_item",
+        "material_token",
     ]
+    counts = {category["key"]: category["count"] for category in context["categories"]}
+    assert counts["equipment"] == 3
+    assert counts["guest_growth"] >= 3
+    assert counts["utility_item"] == 1
+    assert counts["material_token"] == 1
 
 
 @pytest.mark.django_db
@@ -199,12 +215,105 @@ def test_get_warehouse_context_queries_guest_table_once():
     template = GuestTemplate.objects.create(key="ws_query_tpl", name="QueryGuest", rarity="gray", archetype="civil")
     Guest.objects.create(manor=manor, template=template, status=GuestStatus.IDLE, level=10)
     Guest.objects.create(manor=manor, template=template, status=GuestStatus.INJURED, level=20)
+    for key, name, action in (
+        ("ws_query_rebirth", "查询重生卡", "rebirth_guest"),
+        ("ws_query_xisuidan", "查询洗髓丹", "reroll_growth"),
+        ("ws_query_disguise", "查询易容卡", "disguise_guest_avatar"),
+    ):
+        tool_tpl = ItemTemplate.objects.create(
+            key=key,
+            name=name,
+            effect_type=ItemTemplate.EffectType.TOOL,
+            is_usable=True,
+            effect_payload={"action": action},
+        )
+        InventoryItem.objects.create(manor=manor, template=tool_tpl, quantity=1)
 
     with CaptureQueriesContext(connection) as captured:
         get_warehouse_context(manor, current_tab="warehouse", selected_category="all", page=1)
 
     guest_queries = [q for q in captured.captured_queries if 'from "guests_guest"' in q["sql"].lower()]
     assert len(guest_queries) == 1
+
+
+@pytest.mark.django_db
+def test_get_warehouse_context_skips_guest_query_when_page_has_no_guest_modal_tools():
+    user = User.objects.create_user(username="warehouse_no_guest_tools_user", password="pass123")
+    manor = ensure_manor(user)
+    template = GuestTemplate.objects.create(
+        key="ws_no_tool_guest", name="NoToolGuest", rarity="blue", archetype="civil"
+    )
+    Guest.objects.create(manor=manor, template=template, status=GuestStatus.IDLE, level=100, allocated_force=5)
+    for idx in range(21):
+        weapon_tpl = ItemTemplate.objects.create(
+            key=f"ws_no_tool_weapon_{idx:02d}",
+            name=f"00_武器_{idx:02d}",
+            effect_type="equip_weapon",
+            rarity="orange",
+        )
+        InventoryItem.objects.create(manor=manor, template=weapon_tpl, quantity=1)
+    # 排在第二页的洗髓丹不应触发第一页查门客表
+    offpage_tool = ItemTemplate.objects.create(
+        key="ws_offpage_xisuidan",
+        name="zzz_二页洗髓丹",
+        effect_type=ItemTemplate.EffectType.TOOL,
+        rarity="gray",
+        is_usable=True,
+        effect_payload={"action": "reroll_growth"},
+    )
+    InventoryItem.objects.create(manor=manor, template=offpage_tool, quantity=1)
+
+    with CaptureQueriesContext(connection) as captured:
+        ctx = get_warehouse_context(manor, current_tab="warehouse", selected_category="all", page=1)
+
+    guest_queries = [q for q in captured.captured_queries if 'from "guests_guest"' in q["sql"].lower()]
+    assert guest_queries == []
+    assert ctx["guests_for_rebirth"] == []
+    assert ctx["guests_for_xisuidan"] == []
+    assert ctx["guests_for_xidianka"] == []
+    assert ctx["guests_for_soul_fusion"] == []
+    assert ctx["guests_for_rarity_upgrade"] == []
+    assert ctx["guests_for_disguise"] == []
+    assert ctx["guests_for_avatar_disguise"] == []
+    assert ctx["guest_disguise_avatar_options"] == []
+
+    # 藏宝阁页同样不查门客表
+    with CaptureQueriesContext(connection) as treasury_captured:
+        treasury_ctx = get_warehouse_context(manor, current_tab="treasury", selected_category="all", page=1)
+    treasury_guest_queries = [
+        q for q in treasury_captured.captured_queries if 'from "guests_guest"' in q["sql"].lower()
+    ]
+    assert treasury_guest_queries == []
+    assert treasury_ctx["guests_for_rebirth"] == []
+
+
+@pytest.mark.django_db
+def test_get_warehouse_context_only_populates_guest_lists_for_tools_on_current_page():
+    user = User.objects.create_user(username="warehouse_only_needed_list_user", password="pass123")
+    manor = ensure_manor(user)
+    guest_tpl = GuestTemplate.objects.create(
+        key="ws_only_needed_guest", name="OnlyNeeded", rarity="blue", archetype="civil"
+    )
+    guest = Guest.objects.create(manor=manor, template=guest_tpl, status=GuestStatus.IDLE, level=100, allocated_force=3)
+    xisuidan_tpl = ItemTemplate.objects.create(
+        key="ws_only_needed_xisuidan",
+        name="洗髓丹",
+        effect_type=ItemTemplate.EffectType.TOOL,
+        is_usable=True,
+        effect_payload={"action": "reroll_growth"},
+    )
+    InventoryItem.objects.create(manor=manor, template=xisuidan_tpl, quantity=1)
+
+    ctx = get_warehouse_context(manor, current_tab="warehouse", selected_category="all", page=1)
+
+    assert [g.id for g in ctx["guests_for_xisuidan"]] == [guest.id]
+    assert ctx["guests_for_rebirth"] == []
+    assert ctx["guests_for_xidianka"] == []
+    assert ctx["guests_for_soul_fusion"] == []
+    assert ctx["guests_for_rarity_upgrade"] == []
+    assert ctx["guests_for_disguise"] == []
+    assert ctx["guests_for_avatar_disguise"] == []
+    assert ctx["guest_disguise_avatar_options"] == []
 
 
 @pytest.mark.django_db
@@ -239,6 +348,14 @@ def test_get_warehouse_context_rarity_upgrade_list_only_contains_supported_idle_
     guest_idle_supported_b = Guest.objects.create(manor=manor, template=supported_b, status=GuestStatus.IDLE, level=40)
     Guest.objects.create(manor=manor, template=supported_a, status=GuestStatus.INJURED, level=50)
     Guest.objects.create(manor=manor, template=unsupported, status=GuestStatus.IDLE, level=60)
+    upgrade_token = ItemTemplate.objects.create(
+        key="warehouse_default_rarity_upgrade_token",
+        name="默认升阶残卷",
+        effect_type=ItemTemplate.EffectType.TOOL,
+        is_usable=True,
+        effect_payload={"action": "upgrade_guest_rarity"},
+    )
+    InventoryItem.objects.create(manor=manor, template=upgrade_token, quantity=1)
 
     context = get_warehouse_context(manor, current_tab="warehouse", selected_category="all", page=1)
     assert [guest.id for guest in context["guests_for_rarity_upgrade"]] == [
@@ -549,7 +666,7 @@ def test_get_warehouse_context_paginates_items_to_twenty(current_tab, storage_lo
 
 
 @pytest.mark.django_db
-def test_get_warehouse_context_groups_loot_box_and_resource_pack_under_tool_category():
+def test_get_warehouse_context_groups_loot_box_and_resource_pack_under_chest_supply():
     user = User.objects.create_user(username="warehouse_loot_box_tool_category", password="pass123")
     manor = ensure_manor(user)
 
@@ -575,16 +692,22 @@ def test_get_warehouse_context_groups_loot_box_and_resource_pack_under_tool_cate
         page=1,
     )
 
-    assert [item.template.key for item in context["inventory_items"]] == [
+    assert [item.template.key for item in context["inventory_items"]] == ["warehouse_resource_pack"]
+    assert context["inventory_items"][0].category_display == "资源补给包"
+    assert context["selected_category"] == "chest_supply"
+    assert context["selected_subcategory"] == "resource_pack"
+
+    all_chests = get_warehouse_context(
+        manor,
+        current_tab="warehouse",
+        selected_category="chest_supply",
+        page=1,
+    )
+    assert {item.template.key for item in all_chests["inventory_items"]} == {
         "warehouse_work_chest",
-        "custom_guest_card",
         "warehouse_resource_pack",
-    ]
-    assert all(item.category_display == "道具" for item in context["inventory_items"])
-    assert context["selected_category"] == "tool"
-    assert any(category["key"] == "tool" for category in context["categories"])
-    assert all(category["key"] != ItemTemplate.EffectType.LOOT_BOX for category in context["categories"])
-    assert all(category["key"] != ItemTemplate.EffectType.RESOURCE_PACK for category in context["categories"])
+    }
+    assert any(category["key"] == "chest_supply" for category in all_chests["categories"])
 
 
 @pytest.mark.django_db
@@ -611,15 +734,13 @@ def test_task_chest_category_separates_versions_and_preserves_pagination(storage
         chest_keys.add(key)
         template = ItemTemplate.objects.create(key=key, name=key, effect_type="loot_box", is_usable=True)
         InventoryItem.objects.create(manor=manor, template=template, quantity=1, storage_location=storage_location)
-    tool_keys = {
+    work_box_keys = {
         "work_chest_small",
         "work_chest_medium",
         "work_chest_large",
         "guild_gear_box_master",
-        "category_resource_pack",
-        "mission_chest_not_a_box",
     }
-    for key in tool_keys:
+    for key in work_box_keys | {"category_resource_pack", "mission_chest_not_a_box"}:
         effect_type = (
             ItemTemplate.EffectType.RESOURCE_PACK
             if key == "category_resource_pack"
@@ -635,15 +756,22 @@ def test_task_chest_category_separates_versions_and_preserves_pagination(storage
     displayed = first["inventory_items"] + second["inventory_items"]
     assert {item.template.key for item in displayed} == chest_keys
     assert all(item.category_display == "任务宝箱" and item.template.is_usable for item in displayed)
-    assert first["selected_category"] == "mission_chest"
+    assert first["selected_category"] == "chest_supply"
+    assert first["selected_subcategory"] == "mission_chest"
     assert first["pagination"]["total_count"] == 27
     assert len(first["inventory_items"]) == 20 and len(second["inventory_items"]) == 7
-    assert {"key": "mission_chest", "label": "任务宝箱"} in first["categories"]
-    expected_tool_keys = tool_keys | ({"custom_guest_card"} if storage_location == "warehouse" else set())
-    for category in ["tool", "tools", "loot_box", "resource_pack"]:
-        tools = get_warehouse_context(manor, storage_location, category)
-        assert {item.template.key for item in tools["inventory_items"]} == expected_tool_keys
-        assert all(item.category_display == "道具" for item in tools["inventory_items"])
+    assert any(sub["key"] == "mission_chest" and sub["label"] == "任务宝箱" for sub in first["subcategories"])
+
+    work_boxes = get_warehouse_context(manor, storage_location, "chest_supply", selected_subcategory="guild_work_chest")
+    assert {item.template.key for item in work_boxes["inventory_items"]} == work_box_keys
+    assert all(item.category_display == "帮会打工箱" for item in work_boxes["inventory_items"])
+
+    resource_packs = get_warehouse_context(manor, storage_location, "resource_pack")
+    assert {item.template.key for item in resource_packs["inventory_items"]} == {"category_resource_pack"}
+    assert all(item.category_display == "资源补给包" for item in resource_packs["inventory_items"])
+
+    utility_items = get_warehouse_context(manor, storage_location, "utility_item")
+    assert {item.template.key for item in utility_items["inventory_items"]} == {"mission_chest_not_a_box"}
 
 
 @pytest.mark.django_db
@@ -656,8 +784,66 @@ def test_empty_task_chest_category_stays_selected_without_changing_inventory(cli
     count_before = InventoryItem.objects.filter(manor=manor).count()
     response = client.get(reverse("gameplay:warehouse"), {"category": "mission_chest"})
     assert response.status_code == 200
-    assert response.context["selected_category"] == "mission_chest"
+    assert response.context["selected_category"] == "chest_supply"
+    assert response.context["selected_subcategory"] == "mission_chest"
     assert not response.context["inventory_items"]
     assert response.context["pagination"]["total_count"] == 0
-    assert '<option value="mission_chest" selected>任务宝箱</option>' in response.content.decode()
+    body = response.content.decode()
+    assert "宝箱补给" in body
+    assert "任务宝箱" in body
     assert InventoryItem.objects.filter(manor=manor).count() == count_before
+
+
+@pytest.mark.django_db
+def test_get_warehouse_context_all_category_skips_distinct_and_offpage_choice_queries(django_user_model):
+    user = django_user_model.objects.create_user(username="warehouse_query_budget_user", password="pass123")
+    manor = ensure_manor(user)
+    grain_tpl, _ = ItemTemplate.objects.get_or_create(
+        key="grain",
+        defaults={"name": "粮食", "effect_type": ItemTemplate.EffectType.RESOURCE},
+    )
+    InventoryItem.objects.create(
+        manor=manor,
+        template=grain_tpl,
+        quantity=500,
+        storage_location=InventoryItem.StorageLocation.WAREHOUSE,
+    )
+    for idx in range(25):
+        tpl = ItemTemplate.objects.create(
+            key=f"wb_filler_{idx:02d}",
+            name=f"00_武器_{idx:02d}",
+            effect_type="equip_weapon",
+            rarity="orange",
+        )
+        InventoryItem.objects.create(
+            manor=manor,
+            template=tpl,
+            quantity=1,
+            storage_location=InventoryItem.StorageLocation.WAREHOUSE,
+        )
+    # 排在第二页的自选卡：加载第一页时不应额外查 GuestTemplate
+    choice_tpl = ItemTemplate.objects.create(
+        key="wb_offpage_choice_card",
+        name="zzz_二页自选卡",
+        effect_type=ItemTemplate.EffectType.TOOL,
+        rarity="gray",
+        effect_payload={
+            "action": "summon_guest",
+            "player_choice": True,
+            "choices": [{"template_key": "nonexistent_offpage_guest"}],
+        },
+    )
+    InventoryItem.objects.create(
+        manor=manor,
+        template=choice_tpl,
+        quantity=1,
+        storage_location=InventoryItem.StorageLocation.WAREHOUSE,
+    )
+
+    with CaptureQueriesContext(connection) as captured:
+        ctx = get_warehouse_context(manor, current_tab="warehouse", selected_category="all", page=1)
+
+    sqls = [q["sql"].lower() for q in captured.captured_queries]
+    assert ctx["warehouse_grain_quantity"] == 500
+    assert not any("distinct" in sql and "gameplay_inventoryitem" in sql for sql in sqls)
+    assert not any('from "guests_guesttemplate"' in sql for sql in sqls)

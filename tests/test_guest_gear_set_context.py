@@ -146,3 +146,44 @@ def test_gear_set_context_merges_legacy_alias_and_keeps_distinct_same_slot_membe
         "equip_xiaoweitoukui": True,
         "equip_other_helmet": False,
     }
+
+
+@pytest.mark.django_db
+def test_gear_set_context_caches_catalog_and_invalidates_on_template_change():
+    from django.db import connection
+    from django.test.utils import CaptureQueriesContext
+
+    payload = {"set_key": "cache_test_set", "set_description": "缓存测试套装", "set_bonus": {"pieces": 2}}
+    ItemTemplate.objects.create(
+        key="equip_cache_helmet",
+        name="缓存头盔",
+        effect_type="equip_helmet",
+        rarity="blue",
+        effect_payload=payload,
+    )
+    equipped = SimpleNamespace(key="equip_cache_helmet", set_key="cache_test_set")
+
+    # 首次加载填充缓存
+    gear_sets_1, set_map_1 = _build_gear_set_context([SimpleNamespace(template=equipped)])
+    assert len(gear_sets_1) == 1
+    # 模拟调用方改动返回值，不应污染缓存中的只读目录
+    gear_sets_1[0]["bonus"]["pieces"] = 999
+    set_map_1["cache_test_set"]["members"][0]["equipped"] = False
+
+    # 二次调用命中缓存：0 SQL 且返回未污染的新结构
+    with CaptureQueriesContext(connection) as cached_queries:
+        gear_sets_2, set_map_2 = _build_gear_set_context([SimpleNamespace(template=equipped)])
+    assert len(cached_queries) == 0
+    assert gear_sets_2[0]["bonus"]["pieces"] == 2
+    assert set_map_2["cache_test_set"]["members"][0]["equipped"] is True
+
+    # 新增套装成员后信号自动失效缓存，立即可见新成员
+    ItemTemplate.objects.create(
+        key="equip_cache_armor",
+        name="缓存战甲",
+        effect_type="equip_armor",
+        rarity="blue",
+        effect_payload=payload,
+    )
+    _gear_sets_3, set_map_3 = _build_gear_set_context([SimpleNamespace(template=equipped)])
+    assert [m["key"] for m in set_map_3["cache_test_set"]["members"]] == ["equip_cache_armor", "equip_cache_helmet"]

@@ -45,15 +45,28 @@
                     </select>
                 </div>
 
+                {% if subcategories %}
+                <div class="tw-market-filter-field">
+                    <label for="market-buy-subcategory" class="tw-filter-label">细分</label>
+                    <select id="market-buy-subcategory" name="subcategory" class="tw-filter-select" data-trade-auto-submit>
+                        {% for sub in subcategories %}
+                        <option value="{{ sub.key }}" {% if selected_subcategory == sub.key %}selected{% endif %}>
+                            {{ sub.label }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                {% endif %}
+
                 <div class="tw-market-filter-field">
                     <label for="market-buy-rarity" class="tw-filter-label">稀有度</label>
                     <select id="market-buy-rarity" name="rarity" class="tw-filter-select" data-trade-auto-submit>
-                        <option value="all">全部</option>
+                        <option value="all" {% if selected_rarity == 'all' or not selected_rarity %}selected{% endif %}>全部</option>
                         <option value="orange" {% if selected_rarity == 'orange' %}selected{% endif %}>橙色</option>
                         <option value="purple" {% if selected_rarity == 'purple' %}selected{% endif %}>紫色</option>
                         <option value="blue" {% if selected_rarity == 'blue' %}selected{% endif %}>蓝色</option>
                         <option value="green" {% if selected_rarity == 'green' %}selected{% endif %}>绿色</option>
-                        <option value="gray" {% if selected_rarity == 'gray' %}selected{% endif %}>灰色</option>
+                        <option value="common" {% if selected_rarity == 'common' or selected_rarity == 'black' or selected_rarity == 'gray' %}selected{% endif %}>普通</option>
                     </select>
                 </div>
 
@@ -65,6 +78,22 @@
                         <option value="-unit_price" {% if selected_order == '-unit_price' %}selected{% endif %}>价格↓</option>
                         <option value="expires_at" {% if selected_order == 'expires_at' %}selected{% endif %}>即将过期</option>
                     </select>
+                </div>
+
+                <div class="tw-market-filter-field tw-market-filter-field--search">
+                    <label for="market-buy-search" class="tw-filter-label">名称</label>
+                    <div class="tw-trade-search-row">
+                        <input
+                            id="market-buy-search"
+                            type="search"
+                            name="q"
+                            value="{{ search_query|default:'' }}"
+                            class="tw-filter-input"
+                            placeholder="搜索物品名称…"
+                            autocomplete="off"
+                        >
+                        <button type="submit" class="tw-btn-secondary tw-btn-sm">搜索</button>
+                    </div>
                 </div>
             </form>
         </div>
@@ -108,7 +137,7 @@
                                     <div class="tw-tooltip-header rarity-{{ listing.item_template.rarity }}">
                                         {{ listing.item_template.name }}
                                     </div>
-                                    <div class="tw-tooltip-category">{{ listing.item_template.category_display }}</div>
+                                    <div class="tw-tooltip-category">{{ listing.item_template.full_category_display|default:listing.item_template.category_display }}</div>
                                     {% if listing.item_template.description %}
                                     <div class="tw-tooltip-desc">{{ listing.item_template.description }}</div>
                                     {% endif %}
@@ -155,13 +184,13 @@
         {% if page_obj.has_other_pages %}
         <nav class="tw-pagination">
             {% if page_obj.has_previous %}
-            <a href="?tab=market&view=buy&category={{ selected_category }}&rarity={{ selected_rarity }}&order_by={{ selected_order }}&page=1" class="tw-btn-secondary tw-btn-sm">首页</a>
-            <a href="?tab=market&view=buy&category={{ selected_category }}&rarity={{ selected_rarity }}&order_by={{ selected_order }}&page={{ page_obj.previous_page_number }}" class="tw-btn-secondary tw-btn-sm">上一页</a>
+            <a href="?{{ pagination_query|default:'tab=market&view=buy' }}&page=1" class="tw-btn-secondary tw-btn-sm">首页</a>
+            <a href="?{{ pagination_query|default:'tab=market&view=buy' }}&page={{ page_obj.previous_page_number }}" class="tw-btn-secondary tw-btn-sm">上一页</a>
             {% endif %}
             <span class="tw-page-info">第 {{ page_obj.number }} / {{ page_obj.paginator.num_pages }} 页</span>
             {% if page_obj.has_next %}
-            <a href="?tab=market&view=buy&category={{ selected_category }}&rarity={{ selected_rarity }}&order_by={{ selected_order }}&page={{ page_obj.next_page_number }}" class="tw-btn-secondary tw-btn-sm">下一页</a>
-            <a href="?tab=market&view=buy&category={{ selected_category }}&rarity={{ selected_rarity }}&order_by={{ selected_order }}&page={{ page_obj.paginator.num_pages }}" class="tw-btn-secondary tw-btn-sm">末页</a>
+            <a href="?{{ pagination_query|default:'tab=market&view=buy' }}&page={{ page_obj.next_page_number }}" class="tw-btn-secondary tw-btn-sm">下一页</a>
+            <a href="?{{ pagination_query|default:'tab=market&view=buy' }}&page={{ page_obj.paginator.num_pages }}" class="tw-btn-secondary tw-btn-sm">末页</a>
             {% endif %}
         </nav>
         {% endif %}
@@ -179,19 +208,62 @@
         <h3>上架物品</h3>
 
         <!-- 分类筛选 -->
-        <div class="flex flex-wrap gap-4 items-center mb-4">
-            <form method="get" class="tw-filter-form">
+        <div class="mb-4">
+            <form method="get" class="tw-trade-filter-bar">
                 <input type="hidden" name="tab" value="market">
                 <input type="hidden" name="view" value="sell">
 
-                <label for="market-sell-category" class="tw-filter-label">类别：</label>
-                <select id="market-sell-category" name="category" class="tw-filter-select" data-trade-auto-submit>
-                    {% for cat in categories %}
-                    <option value="{{ cat.key }}" {% if selected_category == cat.key %}selected{% endif %}>
-                        {{ cat.label }}
-                    </option>
-                    {% endfor %}
-                </select>
+                <div class="tw-trade-filter-field">
+                    <label for="market-sell-category" class="tw-filter-label">类别</label>
+                    <select id="market-sell-category" name="category" class="tw-filter-select" data-trade-auto-submit>
+                        {% for cat in categories %}
+                        <option value="{{ cat.key }}" {% if selected_category == cat.key %}selected{% endif %}>
+                            {{ cat.label }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                {% if subcategories %}
+                <div class="tw-trade-filter-field">
+                    <label for="market-sell-subcategory" class="tw-filter-label">细分</label>
+                    <select id="market-sell-subcategory" name="subcategory" class="tw-filter-select" data-trade-auto-submit>
+                        {% for sub in subcategories %}
+                        <option value="{{ sub.key }}" {% if selected_subcategory == sub.key %}selected{% endif %}>
+                            {{ sub.label }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                {% endif %}
+
+                <div class="tw-trade-filter-field">
+                    <label for="market-sell-rarity" class="tw-filter-label">稀有度</label>
+                    <select id="market-sell-rarity" name="rarity" class="tw-filter-select" data-trade-auto-submit>
+                        <option value="all" {% if selected_rarity == 'all' or not selected_rarity %}selected{% endif %}>全部</option>
+                        <option value="orange" {% if selected_rarity == 'orange' %}selected{% endif %}>橙色</option>
+                        <option value="purple" {% if selected_rarity == 'purple' %}selected{% endif %}>紫色</option>
+                        <option value="blue" {% if selected_rarity == 'blue' %}selected{% endif %}>蓝色</option>
+                        <option value="green" {% if selected_rarity == 'green' %}selected{% endif %}>绿色</option>
+                        <option value="common" {% if selected_rarity == 'common' or selected_rarity == 'black' or selected_rarity == 'gray' %}selected{% endif %}>普通</option>
+                    </select>
+                </div>
+
+                <div class="tw-trade-filter-field tw-trade-filter-field--search">
+                    <label for="market-sell-search" class="tw-filter-label">名称</label>
+                    <div class="tw-trade-search-row">
+                        <input
+                            id="market-sell-search"
+                            type="search"
+                            name="q"
+                            value="{{ search_query|default:'' }}"
+                            class="tw-filter-input"
+                            placeholder="搜索物品名称…"
+                            autocomplete="off"
+                        >
+                        <button type="submit" class="tw-btn-secondary tw-btn-sm">搜索</button>
+                    </div>
+                </div>
             </form>
         </div>
 
@@ -253,13 +325,13 @@
         {% if page_obj.has_other_pages %}
         <nav class="tw-pagination">
             {% if page_obj.has_previous %}
-            <a href="?tab=market&view=sell&category={{ selected_category }}&page=1" class="tw-btn-secondary tw-btn-sm">首页</a>
-            <a href="?tab=market&view=sell&category={{ selected_category }}&page={{ page_obj.previous_page_number }}" class="tw-btn-secondary tw-btn-sm">上一页</a>
+            <a href="?{{ pagination_query|default:'tab=market&view=sell' }}&page=1" class="tw-btn-secondary tw-btn-sm">首页</a>
+            <a href="?{{ pagination_query|default:'tab=market&view=sell' }}&page={{ page_obj.previous_page_number }}" class="tw-btn-secondary tw-btn-sm">上一页</a>
             {% endif %}
             <span class="tw-page-info">第 {{ page_obj.number }} / {{ page_obj.paginator.num_pages }} 页</span>
             {% if page_obj.has_next %}
-            <a href="?tab=market&view=sell&category={{ selected_category }}&page={{ page_obj.next_page_number }}" class="tw-btn-secondary tw-btn-sm">下一页</a>
-            <a href="?tab=market&view=sell&category={{ selected_category }}&page={{ page_obj.paginator.num_pages }}" class="tw-btn-secondary tw-btn-sm">末页</a>
+            <a href="?{{ pagination_query|default:'tab=market&view=sell' }}&page={{ page_obj.next_page_number }}" class="tw-btn-secondary tw-btn-sm">下一页</a>
+            <a href="?{{ pagination_query|default:'tab=market&view=sell' }}&page={{ page_obj.paginator.num_pages }}" class="tw-btn-secondary tw-btn-sm">末页</a>
             {% endif %}
         </nav>
         {% endif %}

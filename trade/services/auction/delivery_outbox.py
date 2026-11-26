@@ -71,9 +71,11 @@ def process_auction_delivery(
     message_delivery_exceptions: tuple[type[BaseException], ...] = AUCTION_MESSAGE_DELIVERY_EXCEPTIONS,
 ) -> bool:
     """Process one pending delivery. Returns True only when this call delivered it."""
+    from core.utils.db_locks import self_lock_targets
+
     with transaction.atomic():
         delivery = (
-            AuctionDelivery.objects.select_for_update()
+            AuctionDelivery.objects.select_for_update(of=self_lock_targets())
             .select_related("slot__round", "item_template", "manor")
             .filter(pk=delivery_id)
             .first()

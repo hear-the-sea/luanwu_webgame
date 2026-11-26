@@ -82,6 +82,13 @@ def _load_guild_raid_run_for_report(report: "BattleReport"):
     return GuildRaidRun.objects.filter(battle_report=report).first()
 
 
+def _load_guild_weekly_boss_attack_for_report(report: "BattleReport"):
+    if not getattr(report, "pk", None):
+        return None
+    GuildWeeklyBossAttack = apps.get_model("guilds", "GuildWeeklyBossAttack")
+    return GuildWeeklyBossAttack.objects.filter(battle_report=report).first()
+
+
 def _load_report_message_for_manor(report: "BattleReport", *, manor_id: int):
     report_id = getattr(report, "pk", None)
     if not report_id:
@@ -141,32 +148,59 @@ def _extract_raid_item_drops(raid_run: Any) -> dict[str, int]:
     }
 
 
-def resolve_report_runtime_context(report: "BattleReport", *, manor_id: int) -> dict[str, Any]:
-    if getattr(report, "battle_type", "") == "season":
-        # 赛季流水保留参战身份，门客叛逃、归队或队伍后续换战报不改变历史视角。
-        if report.manor_id == manor_id:
-            return {"player_side": "attacker", "raid_run": None}
-        from gameplay.models import SeasonAction
-
-        action_results = list(
-            SeasonAction.objects.filter(report=report, member__manor_id=manor_id).values_list("result", flat=True)
+def _build_arena_wheel_context(arena_wheel_bout: Any, *, manor_id: int) -> dict[str, Any]:
+    team_a_entry = arena_wheel_bout.team_a_entry
+    team_b_entry = arena_wheel_bout.team_b_entry
+    attacker_entry = team_a_entry if arena_wheel_bout.team_a_is_attacker else team_b_entry
+    defender_entry = team_b_entry if arena_wheel_bout.team_a_is_attacker else team_a_entry
+    entries = list(
+        arena_wheel_bout.event.entries.select_related("manor")
+        .filter(team__in=["A", "B"])
+        .exclude(status="cancelled")
+        .order_by("team", "team_order", "id")
+    )
+    viewer_team = next((entry.team for entry in entries if entry.manor_id == manor_id), None)
+    if viewer_team == attacker_entry.team:
+        player_side = "attacker"
+    elif viewer_team == defender_entry.team:
+        player_side = "defender"
+    else:
+        player_side = "spectator"
+    teams = []
+    for team, active_entry, name in (("A", team_a_entry, "甲队"), ("B", team_b_entry, "乙队")):
+        label = ("我方队伍" if team == viewer_team else "敌方队伍") if viewer_team else name
+        teams.append(
+            {
+                "label": f"{label}（{name}）" if viewer_team else label,
+                "members": "、".join(entry.manor.display_name for entry in entries if entry.team == team),
+                "active_player": active_entry.manor.display_name,
+            }
         )
-        for result in action_results:
-            combat_side = result.get("combat_side") if isinstance(result, dict) else None
-            if combat_side in ("attacker", "defender"):
-                return {"player_side": combat_side, "raid_run": None}
-        if action_results:
-            return {"player_side": "defender", "raid_run": None}
+    if viewer_team == "B":
+        teams.reverse()
+    return {
+        "player_side": player_side,
+        "raid_run": None,
+        "arena_wheel_bout": arena_wheel_bout,
+        "arena_wheel_teams": teams,
+    }
 
-    mission_run = _load_mission_run_for_report(report)
-    if mission_run and mission_run.mission.is_defense:
-        return {"player_side": "defender", "raid_run": None}
 
-    raid_run = _load_raid_run_for_report(report)
-    if raid_run:
-        side = "defender" if raid_run.defender_id == manor_id else "attacker"
-        return {"player_side": side, "raid_run": raid_run}
+def _resolve_guild_raid_context(guild_raid_run: Any, *, report: "BattleReport", manor_id: int) -> dict[str, Any]:
+    guild_raid_player_side = _resolve_guild_raid_player_side(guild_raid_run, report=report, manor_id=manor_id)
+    if guild_raid_player_side is None:
+        guild_raid_player_side = infer_side_from_guest_ownership(report, manor_id)
+    if guild_raid_player_side is None:
+        if report.manor_id == manor_id:
+            guild_raid_player_side = "attacker"
+        elif report.messages.filter(manor_id=manor_id).exists():
+            guild_raid_player_side = "defender"
+        else:
+            guild_raid_player_side = "attacker"
+    return {"player_side": guild_raid_player_side, "raid_run": guild_raid_run}
 
+
+def _resolve_arena_runtime_context(report: "BattleReport", *, manor_id: int) -> dict[str, Any] | None:
     arena_match = _load_arena_match_for_report(report)
     if arena_match:
         if arena_match.defender_entry_id and getattr(arena_match.defender_entry, "manor_id", None) == manor_id:
@@ -177,41 +211,7 @@ def resolve_report_runtime_context(report: "BattleReport", *, manor_id: int) -> 
 
     arena_wheel_bout = _load_arena_wheel_bout_for_report(report)
     if arena_wheel_bout:
-        team_a_entry = arena_wheel_bout.team_a_entry
-        team_b_entry = arena_wheel_bout.team_b_entry
-        attacker_entry = team_a_entry if arena_wheel_bout.team_a_is_attacker else team_b_entry
-        defender_entry = team_b_entry if arena_wheel_bout.team_a_is_attacker else team_a_entry
-        entries = list(
-            arena_wheel_bout.event.entries.select_related("manor")
-            .filter(team__in=["A", "B"])
-            .exclude(status="cancelled")
-            .order_by("team", "team_order", "id")
-        )
-        viewer_team = next((entry.team for entry in entries if entry.manor_id == manor_id), None)
-        if viewer_team == attacker_entry.team:
-            player_side = "attacker"
-        elif viewer_team == defender_entry.team:
-            player_side = "defender"
-        else:
-            player_side = "spectator"
-        teams = []
-        for team, active_entry, name in (("A", team_a_entry, "甲队"), ("B", team_b_entry, "乙队")):
-            label = ("我方队伍" if team == viewer_team else "敌方队伍") if viewer_team else name
-            teams.append(
-                {
-                    "label": f"{label}（{name}）" if viewer_team else label,
-                    "members": "、".join(entry.manor.display_name for entry in entries if entry.team == team),
-                    "active_player": active_entry.manor.display_name,
-                }
-            )
-        if viewer_team == "B":
-            teams.reverse()
-        return {
-            "player_side": player_side,
-            "raid_run": None,
-            "arena_wheel_bout": arena_wheel_bout,
-            "arena_wheel_teams": teams,
-        }
+        return _build_arena_wheel_context(arena_wheel_bout, manor_id=manor_id)
 
     # Preserve the recipient's team perspective after expired wheel events are cleaned up.
     if getattr(report, "battle_type", "") == "arena":
@@ -239,31 +239,94 @@ def resolve_report_runtime_context(report: "BattleReport", *, manor_id: int) -> 
         side = "attacker" if arena_coop_event.entries.filter(manor_id=manor_id).exists() else "spectator"
         return {"player_side": side, "raid_run": None}
 
-    guild_mission_run = _load_guild_mission_run_for_report(report)
-    if guild_mission_run:
+    return None
+
+
+def resolve_report_runtime_context(report: "BattleReport", *, manor_id: int) -> dict[str, Any]:
+    battle_type = str(getattr(report, "battle_type", "") or "").strip()
+
+    if battle_type == "season":
+        # 赛季流水保留参战身份，门客叛逃、归队或队伍后续换战报不改变历史视角。
+        if report.manor_id == manor_id:
+            return {"player_side": "attacker", "raid_run": None}
+        from gameplay.models import SeasonAction
+
+        action_results = list(
+            SeasonAction.objects.filter(report=report, member__manor_id=manor_id).values_list("result", flat=True)
+        )
+        for result in action_results:
+            combat_side = result.get("combat_side") if isinstance(result, dict) else None
+            if combat_side in ("attacker", "defender"):
+                return {"player_side": combat_side, "raid_run": None}
+        if action_results:
+            return {"player_side": "defender", "raid_run": None}
+
+    if battle_type in {"arena_trial", "guild_boss"}:
         return {"player_side": "attacker", "raid_run": None}
 
-    guild_raid_run = _load_guild_raid_run_for_report(report)
-    if guild_raid_run:
-        guild_raid_player_side = _resolve_guild_raid_player_side(guild_raid_run, report=report, manor_id=manor_id)
-        if guild_raid_player_side is None:
-            guild_raid_player_side = infer_side_from_guest_ownership(report, manor_id)
-        if guild_raid_player_side is None:
-            if report.manor_id == manor_id:
-                guild_raid_player_side = "attacker"
-            elif report.messages.filter(manor_id=manor_id).exists():
-                guild_raid_player_side = "defender"
-            else:
-                guild_raid_player_side = "attacker"
-        return {"player_side": guild_raid_player_side, "raid_run": guild_raid_run}
-
-    # Raid and arena reports belong to the attacker; historical guest ownership
-    # may have changed through capture since the battle took place.
-    if getattr(report, "battle_type", "") in {"raid", "arena"}:
+    if battle_type == "raid":
+        raid_run = _load_raid_run_for_report(report)
+        if raid_run:
+            side = "defender" if raid_run.defender_id == manor_id else "attacker"
+            return {"player_side": side, "raid_run": raid_run}
         if report.manor_id == manor_id:
             return {"player_side": "attacker", "raid_run": None}
         if report.messages.filter(manor_id=manor_id).exists():
             return {"player_side": "defender", "raid_run": None}
+        return {"player_side": "attacker", "raid_run": None}
+
+    if battle_type == "arena_coop":
+        arena_coop_event = _load_arena_coop_event_for_report(report)
+        if arena_coop_event:
+            side = "attacker" if arena_coop_event.entries.filter(manor_id=manor_id).exists() else "spectator"
+            return {"player_side": side, "raid_run": None}
+
+    if battle_type == "arena":
+        arena_ctx = _resolve_arena_runtime_context(report, manor_id=manor_id)
+        if arena_ctx is not None:
+            return arena_ctx
+        if report.manor_id == manor_id:
+            return {"player_side": "attacker", "raid_run": None}
+        if report.messages.filter(manor_id=manor_id).exists():
+            return {"player_side": "defender", "raid_run": None}
+        return {"player_side": "attacker", "raid_run": None}
+
+    if battle_type == "guild_raid":
+        guild_raid_run = _load_guild_raid_run_for_report(report)
+        if guild_raid_run:
+            return _resolve_guild_raid_context(guild_raid_run, report=report, manor_id=manor_id)
+
+    if battle_type == "guild_mission":
+        if _load_guild_mission_run_for_report(report):
+            return {"player_side": "attacker", "raid_run": None}
+
+    mission_run = _load_mission_run_for_report(report)
+    if mission_run:
+        return {
+            "player_side": "defender" if mission_run.mission.is_defense else "attacker",
+            "raid_run": None,
+        }
+
+    # 兼容历史/自定义 battle_type 战报的兜底查找链。
+    raid_run = _load_raid_run_for_report(report)
+    if raid_run:
+        side = "defender" if raid_run.defender_id == manor_id else "attacker"
+        return {"player_side": side, "raid_run": raid_run}
+
+    arena_ctx = _resolve_arena_runtime_context(report, manor_id=manor_id)
+    if arena_ctx is not None:
+        return arena_ctx
+
+    guild_mission_run = _load_guild_mission_run_for_report(report)
+    if guild_mission_run:
+        return {"player_side": "attacker", "raid_run": None}
+
+    if _load_guild_weekly_boss_attack_for_report(report):
+        return {"player_side": "attacker", "raid_run": None}
+
+    guild_raid_run = _load_guild_raid_run_for_report(report)
+    if guild_raid_run:
+        return _resolve_guild_raid_context(guild_raid_run, report=report, manor_id=manor_id)
 
     inferred_side = infer_side_from_guest_ownership(report, manor_id)
     if inferred_side:
@@ -329,7 +392,7 @@ def load_avatar_map(template_keys: set[str]) -> dict[str, str]:
     if not template_keys:
         return avatar_map
 
-    for template in GuestTemplate.objects.filter(key__in=template_keys):
+    for template in GuestTemplate.objects.filter(key__in=template_keys).only("key", "avatar"):
         if template.avatar:
             avatar_map[template.key] = template.avatar.url
     return avatar_map
@@ -715,6 +778,12 @@ def build_report_title(report: "BattleReport", *, player_side: str, viewer_manor
     if player_side == "defender" and report.manor_id != viewer_manor_id:
         attacker_name = getattr(report.manor, "display_name", "") or ""
         return f"{attacker_name or report.opponent_name} 战报"
+    battle_type = str(getattr(report, "battle_type", "") or "").strip()
+    if battle_type == "arena_trial":
+        return (report.opponent_name or "").strip() or "演武秘境战报"
+    if battle_type == "guild_boss":
+        base_name = (report.opponent_name or "").strip() or "帮会周常讨伐"
+        return f"{base_name} 讨伐战报"
     return f"{report.opponent_name} 战报"
 
 

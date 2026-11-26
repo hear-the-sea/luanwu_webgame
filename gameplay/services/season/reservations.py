@@ -75,7 +75,13 @@ def create_reservation_locked(member: SeasonMember, payload: dict[str, Any], now
         or len(set(ids)) != len(ids)
     ):
         raise GameError(f"请选择1—{limit}名不同的空闲门客")
-    guests = list(Guest.objects.select_for_update().filter(manor=member.manor, pk__in=ids).select_related("template"))
+    from core.utils.db_locks import self_lock_targets
+
+    guests = list(
+        Guest.objects.select_for_update(of=self_lock_targets())
+        .filter(manor=member.manor, pk__in=ids)
+        .select_related("template")
+    )
     if len(guests) != len(ids) or any(guest.status != GuestStatus.IDLE for guest in guests):
         raise GameError("预约门客必须属于你的庄园且处于空闲状态")
     from .quotas import enforce_guest_daily_limit

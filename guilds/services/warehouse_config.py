@@ -135,9 +135,16 @@ def get_warehouse_production() -> Dict[str, TechProduction]:
     return _load_warehouse_production_cached()
 
 
+_DERIVED_CACHE_SOURCE: Dict[str, TechProduction] | None = None
+_DERIVED_ITEM_KEYS: frozenset[str] = frozenset()
+_DERIVED_WEEKLY_LIMITS: dict[str, int] = {}
+
+
 def reload_warehouse_production() -> None:
     """重新加载配置（清除缓存）"""
+    global _DERIVED_CACHE_SOURCE
     _load_warehouse_production_cached.cache_clear()
+    _DERIVED_CACHE_SOURCE = None
 
 
 def get_tech_production(tech_key: str) -> TechProduction | None:
@@ -170,15 +177,33 @@ def get_technology_production_items(tech_key: str, level: int) -> List[Productio
     return get_production_items(production_config_key, level)
 
 
+def _get_derived_production_index() -> tuple[frozenset[str], dict[str, int]]:
+    global _DERIVED_CACHE_SOURCE, _DERIVED_ITEM_KEYS, _DERIVED_WEEKLY_LIMITS
+    production = get_warehouse_production()
+    if _DERIVED_CACHE_SOURCE is production:
+        return _DERIVED_ITEM_KEYS, _DERIVED_WEEKLY_LIMITS
+
+    item_keys: set[str] = set()
+    limits: dict[str, int] = {}
+    for tech in production.values():
+        for items in tech.levels.values():
+            for item in items:
+                if not item.item_key:
+                    continue
+                item_keys.add(item.item_key)
+                if item.weekly_personal_limit > limits.get(item.item_key, 0):
+                    limits[item.item_key] = item.weekly_personal_limit
+    frozen_keys = frozenset(item_keys)
+    _DERIVED_ITEM_KEYS = frozen_keys
+    _DERIVED_WEEKLY_LIMITS = limits
+    _DERIVED_CACHE_SOURCE = production
+    return frozen_keys, limits
+
+
 def get_warehouse_production_item_keys() -> frozenset[str]:
     """获取帮会仓库产出与兼容兑换物品键。"""
-    return frozenset(
-        item.item_key
-        for production in get_warehouse_production().values()
-        for items in production.levels.values()
-        for item in items
-        if item.item_key
-    )
+    item_keys, _limits = _get_derived_production_index()
+    return item_keys
 
 
 def get_weekly_personal_limit(item_key: str) -> int:
@@ -186,10 +211,5 @@ def get_weekly_personal_limit(item_key: str) -> int:
     normalized_key = str(item_key or "").strip()
     if not normalized_key:
         return 0
-    limits: list[int] = []
-    for production in get_warehouse_production().values():
-        for items in production.levels.values():
-            for item in items:
-                if item.item_key == normalized_key and item.weekly_personal_limit > 0:
-                    limits.append(item.weekly_personal_limit)
-    return max(limits, default=0)
+    _item_keys, limits = _get_derived_production_index()
+    return limits.get(normalized_key, 0)

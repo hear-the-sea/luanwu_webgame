@@ -22,9 +22,11 @@ logger = logging.getLogger(__name__)
 
 
 def load_selected_guests_locked(locked_manor: Manor, selected_guest_ids: Iterable[int]) -> list[Guest]:
+    from core.utils.db_locks import self_lock_targets
+
     requested_guest_ids = [int(guest_id) for guest_id in selected_guest_ids]
     all_selected_guests = list(
-        Guest.objects.select_for_update()
+        Guest.objects.select_for_update(of=self_lock_targets())
         .filter(manor=locked_manor, id__in=requested_guest_ids)
         .select_related("template")
         .prefetch_related("skills")

@@ -15,6 +15,8 @@ from guilds.constants import DAILY_DONATION_LIMITS
 from guilds.models import (
     Guild,
     GuildApplication,
+    GuildExchangeLog,
+    GuildExchangeRequest,
     GuildMember,
     GuildTechnology,
     GuildTroopDonationLog,
@@ -264,13 +266,19 @@ def test_guild_warehouse_page_projects_guild_resources_without_writing_guild_war
 
 
 @pytest.mark.django_db
-def test_guild_resource_exchange_view_accepts_quantity_larger_than_ordinary_item_limit(guild_member_client):
+def test_guild_resource_exchange_view_accepts_quantity_larger_than_ordinary_item_limit(
+    guild_member_client, django_user_model
+):
     client, guild, member, manor = guild_member_client
     manor.grain = 0
     manor.save(update_fields=["grain"])
     member.current_contribution = 10
     member.save(update_fields=["current_contribution"])
     GuildWarehouse.objects.create(guild=guild, item_key="grain", quantity=4_000, contribution_cost=1)
+
+    leader_user = django_user_model.objects.create_user(username="resource_view_leader", password="pass12345")
+    ensure_manor(leader_user)
+    GuildMember.objects.create(guild=guild, user=leader_user, position="leader", is_active=True)
 
     response = client.post(
         reverse("guilds:exchange_item", args=["grain"]),
@@ -279,12 +287,27 @@ def test_guild_resource_exchange_view_accepts_quantity_larger_than_ordinary_item
     )
 
     assert response.status_code == 302
+    req = GuildExchangeRequest.objects.get(guild=guild, member=member, item_key="grain")
+    assert req.quantity == 2_000
+    assert req.status == "pending"
+    assert GuildWarehouse.objects.get(guild=guild, item_key="grain").quantity == 4_000
+
+    leader_client = Client()
+    assert leader_client.login(username="resource_view_leader", password="pass12345")
+    approve_response = leader_client.post(reverse("guilds:approve_exchange_request", args=[req.id]), follow=False)
+    assert approve_response.status_code == 302
+
     member.refresh_from_db()
     manor.refresh_from_db()
+    req.refresh_from_db()
     grain_row = GuildWarehouse.objects.get(guild=guild, item_key="grain")
+    assert req.status == "approved"
     assert grain_row.quantity == 2_000
     assert manor.grain == 2_000
     assert member.current_contribution == 9
+    assert GuildExchangeLog.objects.filter(
+        guild=guild, member=member, item_key="grain", reviewed_by=leader_user
+    ).exists()
 
 
 @pytest.mark.django_db

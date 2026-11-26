@@ -10,6 +10,7 @@ from django.core.management.base import BaseCommand, CommandError
 
 from core.utils.image_utils import compress_and_resize_image
 from core.utils.yaml_loader import ensure_mapping, load_yaml_data
+from gameplay.item_categories import resolve_item_taxonomy
 from gameplay.models import ItemTemplate
 from gameplay.services.equipment_template_sync import synchronize_equipment_templates
 from gameplay.services.inventory.core import GRAIN_ITEM_KEY
@@ -38,11 +39,22 @@ def _load_payload(file_path: Path):
 def _build_item_defaults(entry: dict) -> dict:
     if not isinstance(entry.get("default_bound", False), bool):
         raise CommandError("default_bound 必须为布尔值")
+    effect_type = entry.get("effect_type", ItemTemplate.EffectType.RESOURCE_PACK)
+    effect_payload = entry.get("effect_payload") or {}
+    category, subcategory = resolve_item_taxonomy(
+        category=entry.get("category"),
+        subcategory=entry.get("subcategory"),
+        key=str(entry.get("key") or ""),
+        effect_type=effect_type,
+        effect_payload=effect_payload if isinstance(effect_payload, dict) else None,
+    )
     return {
         "name": entry.get("name"),
         "description": entry.get("description", ""),
-        "effect_type": entry.get("effect_type", ItemTemplate.EffectType.RESOURCE_PACK),
-        "effect_payload": entry.get("effect_payload") or {},
+        "effect_type": effect_type,
+        "category": category,
+        "subcategory": subcategory,
+        "effect_payload": effect_payload,
         "icon": entry.get("icon", ""),
         "rarity": entry.get("rarity", "gray"),
         "tradeable": entry.get("tradeable", False),

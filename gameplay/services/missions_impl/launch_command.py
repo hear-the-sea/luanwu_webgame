@@ -8,6 +8,7 @@ from django.utils import timezone
 
 from core.exceptions import (
     BattlePreparationError,
+    MissionConcurrentLimitError,
     MissionDailyLimitError,
     MissionGuestSelectionError,
     MissionSquadSizeExceededError,
@@ -18,6 +19,11 @@ from core.exceptions import (
 from ...models import Manor, MissionRun, MissionTemplate
 from ..action_points import consume_action_points_for_expedition
 from ..battle_snapshots import build_guest_battle_snapshots
+from ..expedition_limits import (
+    format_personal_expedition_limit_message,
+    get_active_personal_expedition_count,
+    get_personal_expedition_limit,
+)
 from .attempts import get_mission_daily_limit, mission_attempts_today
 from .loadout import normalize_mission_loadout, travel_time_seconds
 
@@ -92,6 +98,17 @@ def validate_mission_attempts(manor: Manor, mission: MissionTemplate) -> None:
         raise MissionDailyLimitError()
 
 
+def validate_personal_expedition_capacity(
+    manor: Manor,
+    mission: MissionTemplate | None = None,
+) -> None:
+    if mission is not None and mission.is_defense:
+        return
+    limit = get_personal_expedition_limit()
+    if get_active_personal_expedition_count(manor) >= limit:
+        raise MissionConcurrentLimitError(limit, format_personal_expedition_limit_message(limit))
+
+
 def prepare_offense_launch_inputs(
     manor: Manor,
     mission: MissionTemplate,
@@ -99,12 +116,16 @@ def prepare_offense_launch_inputs(
     troop_loadout: dict[str, int],
 ) -> tuple[list[Any], dict[str, int], int]:
     from battle.services import validate_troop_capacity
+    from core.utils.db_locks import self_lock_targets
     from guests.models import GuestStatus
 
     from ..recruitment.troops import _deduct_troops_batch
 
     guests = list(
-        manor.guests.select_for_update().filter(id__in=guest_ids).select_related("template").prefetch_related("skills")
+        manor.guests.select_for_update(of=self_lock_targets())
+        .filter(id__in=guest_ids)
+        .select_related("template")
+        .prefetch_related("skills")
     )
     if len(guests) != len(set(guest_ids)):
         raise MissionGuestSelectionError("部分门客不可用或已离开庄园")
@@ -209,6 +230,7 @@ def launch_mission(
     with transaction.atomic():
         locked_manor = Manor.objects.select_for_update().get(pk=manor.pk)
         validate_mission_attempts(locked_manor, mission)
+        validate_personal_expedition_capacity(locked_manor, mission)
         consume_action_points_for_expedition(locked_manor)
         consume_entry_cost_if_needed(locked_manor, mission)
 

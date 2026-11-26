@@ -107,7 +107,39 @@ _CIRCUIT_SCOPE_BY_PATH = {
     "population_cell": BotMaintenanceRecovery.Scope.POPULATION_CELL,
     "arena_member": BotMaintenanceRecovery.Scope.ARENA_MEMBER,
     "arena_demand": BotMaintenanceRecovery.Scope.ARENA_DEMAND,
+    "guest": BotMaintenanceRecovery.Scope.GUEST,
 }
+
+DEFAULT_QUARANTINE_PROBE_AFTER = timedelta(hours=24)
+DEFAULT_QUARANTINE_MAX_AUTO_PROBES = 3
+
+
+def _preserved_probe_metadata(
+    row: BotMaintenanceRecovery | None,
+    *,
+    failure_digest: str,
+) -> dict[str, Any]:
+    """保留同一错误摘要下的半开探测计数，避免反复隔离→探测形成死循环。"""
+    if row is None:
+        return {}
+    if row.last_success_at is not None and row.last_success_at >= row.last_failed_at:
+        return {}
+    payload = row.payload if isinstance(row.payload, dict) else {}
+    if str(payload.get("auto_probe_digest") or "") != failure_digest:
+        return {}
+    try:
+        probe_count = int(payload.get("auto_probe_count") or 0)
+    except (TypeError, ValueError):
+        return {}
+    if probe_count <= 0:
+        return {}
+    preserved: dict[str, Any] = {
+        "auto_probe_count": probe_count,
+        "auto_probe_digest": failure_digest,
+    }
+    if payload.get("last_auto_probe_at"):
+        preserved["last_auto_probe_at"] = str(payload["last_auto_probe_at"])
+    return preserved
 
 
 def _circuit_scope_for_path(path: str, *, fallback_scope: str) -> str:
@@ -177,6 +209,7 @@ def _record_path_circuit_locked(
     )
     if created:
         return
+    preserved_probe = _preserved_probe_metadata(circuit, failure_digest=failure_digest)
     circuit.status = BotMaintenanceRecovery.Status.QUARANTINED
     circuit.failure_code = "circuit_breaker"
     circuit.failure_digest = failure_digest
@@ -185,7 +218,7 @@ def _record_path_circuit_locked(
     circuit.last_failed_at = now
     circuit.next_retry_at = None
     circuit.quarantined_at = now
-    circuit.payload = circuit_payload
+    circuit.payload = {**circuit_payload, **preserved_probe}
     circuit.save(
         update_fields=[
             "status",
@@ -248,6 +281,8 @@ def record_recovery_failure(
             first_failed_at = current_time
         age_exceeded = same_failure and current_time - first_failed_at >= policy.maximum_recovery_age
         quarantined = streak >= policy.quarantine_after_failures or age_exceeded
+        preserved_probe = _preserved_probe_metadata(row, failure_digest=failure_digest)
+        merged_payload = {**dict(payload or {}), **preserved_probe}
         updates = {
             "failure_code": normalized_code,
             "failure_digest": failure_digest,
@@ -257,14 +292,14 @@ def record_recovery_failure(
             "next_retry_at": None if quarantined else _retry_at(current_time, streak, policy),
             "quarantined_at": current_time if quarantined else None,
             "last_operation_id": str(operation_id or ""),
-            "payload": dict(payload or {}),
+            "payload": merged_payload,
             "status": (
                 BotMaintenanceRecovery.Status.QUARANTINED if quarantined else BotMaintenanceRecovery.Status.RETRY
             ),
         }
         if age_exceeded:
             updates["payload"] = {
-                **dict(payload or {}),
+                **merged_payload,
                 "quarantine_reason": "maximum_recovery_age_exceeded",
             }
         if row is None:
@@ -336,7 +371,12 @@ def requeue_recovery(
         row.requeued_at = current_time
         row.quarantined_at = None
         row.failure_streak = 0
-        row.payload = {**(row.payload or {}), "requeue_reason": str(reason)}
+        cleaned_payload = {
+            k: v
+            for k, v in (row.payload or {}).items()
+            if k not in {"auto_probe_count", "auto_probe_digest", "last_auto_probe_at"}
+        }
+        row.payload = {**cleaned_payload, "requeue_reason": str(reason)}
         row.save(
             update_fields=[
                 "status",
@@ -349,6 +389,77 @@ def requeue_recovery(
             ]
         )
         return row
+
+
+def probe_stale_quarantined_recoveries(
+    *,
+    now: datetime | None = None,
+    probe_after: timedelta = DEFAULT_QUARANTINE_PROBE_AFTER,
+    max_auto_probes: int = DEFAULT_QUARANTINE_MAX_AUTO_PROBES,
+    limit: int = 20,
+) -> list[BotMaintenanceRecovery]:
+    """对超过冷却期的陈旧隔离项执行有界半开探测（Half-Open Probe）。
+
+    - 仅放行隔离时长达到 ``probe_after`` 且同一错误摘要自动探测次数未达上限的记录。
+    - 探测放行后由正常业务执行验证：成功时通过 ``clear_recovery_failure`` 彻底自愈；
+      若缺陷仍在，则重新隔离并累计探测次数，达到上限后停止自动探测交由人工介入。
+    """
+    current_time = now or timezone.now()
+    if timezone.is_naive(current_time):
+        raise ValueError("probe timestamp must be timezone-aware")
+    if probe_after <= timedelta(0):
+        raise ValueError("probe_after must be positive")
+    normalized_max_probes = max(0, int(max_auto_probes))
+    normalized_limit = max(0, int(limit))
+    if normalized_max_probes <= 0 or normalized_limit <= 0:
+        return []
+
+    cutoff = current_time - probe_after
+    probed: list[BotMaintenanceRecovery] = []
+    with transaction.atomic():
+        candidates = list(
+            BotMaintenanceRecovery.objects.select_for_update()
+            .filter(
+                status=BotMaintenanceRecovery.Status.QUARANTINED,
+                quarantined_at__isnull=False,
+                quarantined_at__lte=cutoff,
+            )
+            .order_by("quarantined_at", "id")[:normalized_limit]
+        )
+        for row in candidates:
+            payload = dict(row.payload or {})
+            same_digest = str(payload.get("auto_probe_digest") or "") == str(row.failure_digest or "")
+            try:
+                prev_probes = int(payload.get("auto_probe_count") or 0) if same_digest else 0
+            except (TypeError, ValueError):
+                prev_probes = 0
+            if prev_probes >= normalized_max_probes:
+                continue
+            row.status = BotMaintenanceRecovery.Status.REQUEUED
+            row.next_retry_at = current_time
+            row.requeued_at = current_time
+            row.quarantined_at = None
+            row.failure_streak = 0
+            row.payload = {
+                **payload,
+                "requeue_reason": "half_open_probe",
+                "auto_probe_count": prev_probes + 1,
+                "auto_probe_digest": str(row.failure_digest or ""),
+                "last_auto_probe_at": current_time.isoformat(),
+            }
+            row.save(
+                update_fields=[
+                    "status",
+                    "next_retry_at",
+                    "requeued_at",
+                    "quarantined_at",
+                    "failure_streak",
+                    "payload",
+                    "updated_at",
+                ]
+            )
+            probed.append(row)
+    return probed
 
 
 def recovery_is_due(
@@ -443,6 +554,8 @@ def exclude_blocked_entity_recoveries(
 
 
 __all__ = [
+    "DEFAULT_QUARANTINE_MAX_AUTO_PROBES",
+    "DEFAULT_QUARANTINE_PROBE_AFTER",
     "RecoveryFailureClass",
     "RecoveryPolicy",
     "classify_failure",
@@ -450,6 +563,7 @@ __all__ = [
     "digest_failure",
     "exclude_blocked_entity_recoveries",
     "exclude_blocked_profile_recoveries",
+    "probe_stale_quarantined_recoveries",
     "record_recovery_failure",
     "recovery_circuit_is_open",
     "recovery_is_blocked",

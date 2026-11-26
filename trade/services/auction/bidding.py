@@ -84,7 +84,14 @@ def _get_player_active_bid(ranking: list[AuctionBid], manor: Manor) -> AuctionBi
 
 
 def _load_locked_slot(slot_id: int) -> AuctionSlot:
-    slot = AuctionSlot.objects.select_for_update().select_related("round", "item_template").filter(id=slot_id).first()
+    from core.utils.db_locks import self_lock_targets
+
+    slot = (
+        AuctionSlot.objects.select_for_update(of=self_lock_targets())
+        .select_related("round", "item_template")
+        .filter(id=slot_id)
+        .first()
+    )
     if not slot:
         raise TradeValidationError("拍卖位不存在")
     return slot

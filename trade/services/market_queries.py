@@ -5,6 +5,8 @@ from typing import Any, Collection
 
 from django.utils import timezone
 
+from gameplay.item_categories import build_item_category_q, build_item_rarity_q
+
 
 def get_active_listings_queryset(
     *,
@@ -12,11 +14,14 @@ def get_active_listings_queryset(
     now: Any,
     order_by: str,
     allowed_order_by: set[str],
-    legacy_tool_effect_types: Collection[str],
+    legacy_tool_effect_types: Collection[str] = (),
     item_template_id: int | None = None,
     category: str | None = None,
+    subcategory: str | None = None,
     rarity: str | None = None,
+    search_query: str | None = None,
 ):
+    del legacy_tool_effect_types
     queryset = market_listing_model.objects.filter(
         status=market_listing_model.Status.ACTIVE,
         expires_at__gt=now,
@@ -25,14 +30,17 @@ def get_active_listings_queryset(
     if item_template_id:
         queryset = queryset.filter(item_template_id=item_template_id)
 
-    if category and category != "all":
-        if category in legacy_tool_effect_types:
-            queryset = queryset.filter(item_template__effect_type__in=legacy_tool_effect_types)
-        else:
-            queryset = queryset.filter(item_template__effect_type=category)
+    category_q = build_item_category_q(category or "all", subcategory or "all", prefix="item_template__")
+    if category_q:
+        queryset = queryset.filter(category_q)
 
-    if rarity and rarity != "all":
-        queryset = queryset.filter(item_template__rarity=rarity)
+    rarity_q = build_item_rarity_q(rarity, prefix="item_template__")
+    if rarity_q:
+        queryset = queryset.filter(rarity_q)
+
+    normalized_search = str(search_query or "").strip()[:64]
+    if normalized_search:
+        queryset = queryset.filter(item_template__name__icontains=normalized_search)
 
     safe_order_by = order_by if order_by in allowed_order_by else "-listed_at"
     # Keep pagination deterministic when multiple listings share the same sort timestamp/value.

@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from typing import Any, Dict, Iterable, List
 
 from django.db import transaction
-from django.db.models import Case, F, IntegerField, When
+from django.db.models import Case, F, IntegerField, Q, When
 
 from core.exceptions import (
     InsufficientResourceError,
@@ -21,13 +21,9 @@ from core.exceptions import (
 )
 from core.game_data.troop_device_bonus_display import format_raw_troop_device_bonus
 from core.utils import safe_int, safe_non_negative_int
+from gameplay.item_categories import build_item_category_q, normalize_category_filter
 from gameplay.models import InventoryItem, ItemTemplate, Manor, ResourceEvent
-from gameplay.models.items import (
-    ITEM_EFFECT_TYPE_LABELS,
-    LEGACY_TOOL_EFFECT_TYPES,
-    get_item_effect_type_label,
-    normalize_item_effect_type,
-)
+from gameplay.models.items import ITEM_EFFECT_TYPE_LABELS, get_item_effect_type_label, normalize_item_effect_type
 from gameplay.services.inventory.core import add_item_to_inventory_locked, consume_inventory_item_locked
 from gameplay.services.resources import grant_resources_locked, spend_resources_locked
 from gameplay.utils.template_loader import get_item_templates_by_keys
@@ -59,6 +55,9 @@ class ShopItemDisplay:
     category: str  # 种类显示名称
     rarity: str  # 稀有度
     effect_payload: dict  # 效果数据（装备属性、套装等）
+    category_key: str = ""  # 一级展示分类键
+    subcategory_key: str = ""  # 二级展示分类键
+    full_category: str = ""  # 完整分类名称（一级 · 二级）
 
     @property
     def troop_stat_bonus_summary(self) -> str:
@@ -156,9 +155,12 @@ def get_shop_items_for_display() -> List[ShopItemDisplay]:
                 icon=template.icon or "",
                 image_url=template.image.url if template.image else "",
                 effect_type=_normalize_effect_type(template.effect_type or ""),
-                category=_get_category(template.effect_type or ""),
+                category=template.category_display,
                 rarity=template.rarity or "black",
                 effect_payload=_normalize_mapping(template.effect_payload),
+                category_key=template.resolved_category,
+                subcategory_key=template.resolved_subcategory,
+                full_category=template.full_category_display,
             )
         )
 
@@ -177,7 +179,12 @@ def _build_sell_price_overrides() -> dict[str, int]:
     return overrides
 
 
-def get_sellable_inventory_queryset(manor: Manor, category: str = None):
+def get_sellable_inventory_queryset(
+    manor: Manor,
+    category: str | None = None,
+    subcategory: str | None = None,
+    search_query: str = "",
+):
     """
     获取玩家可出售物品的查询集。
 
@@ -185,20 +192,22 @@ def get_sellable_inventory_queryset(manor: Manor, category: str = None):
 
     Args:
         manor: 庄园对象
-        category: 分类筛选（可选），使用 normalized effect_type
+        category: 一级分类筛选（可选，兼容旧版 effect_type 参数）
+        subcategory: 二级分类筛选（可选）
+        search_query: 名称关键字筛选（可选）
     """
     items = manor.inventory_items.select_related("template").filter(
         quantity__gt=F("bound_quantity"), storage_location=InventoryItem.StorageLocation.WAREHOUSE
     )
 
-    # 数据库层面的分类筛选
-    normalized_category = _normalize_effect_type(category or "all")
-    if normalized_category and normalized_category != "all":
-        tool_effect_types = LEGACY_TOOL_EFFECT_TYPES
-        if normalized_category in tool_effect_types:
-            items = items.filter(template__effect_type__in=tool_effect_types)
-        else:
-            items = items.filter(template__effect_type=normalized_category)
+    normalized_category, normalized_subcategory = normalize_category_filter(category or "all", subcategory or "all")
+    category_q = build_item_category_q(normalized_category, normalized_subcategory, prefix="template__")
+    if category_q:
+        items = items.filter(category_q)
+
+    normalized_search = str(search_query or "").strip()[:64]
+    if normalized_search:
+        items = items.filter(Q(template__name__icontains=normalized_search))
 
     return items.order_by(Case(When(template__key="grain", then=0), default=1, output_field=IntegerField()), "pk")
 
@@ -218,7 +227,12 @@ def build_sellable_inventory_display_rows(items: Iterable[InventoryItem]) -> Lis
     return result
 
 
-def get_sellable_inventory(manor: Manor, category: str = None) -> List[SellableItemDisplay]:
+def get_sellable_inventory(
+    manor: Manor,
+    category: str | None = None,
+    subcategory: str | None = None,
+    search_query: str = "",
+) -> List[SellableItemDisplay]:
     """
     获取玩家可出售的物品列表
 
@@ -226,9 +240,16 @@ def get_sellable_inventory(manor: Manor, category: str = None) -> List[SellableI
 
     Args:
         manor: 庄园对象
-        category: 分类筛选（可选），使用 normalized effect_type
+        category: 一级分类筛选（可选）
+        subcategory: 二级分类筛选（可选）
+        search_query: 名称关键字筛选（可选）
     """
-    items = get_sellable_inventory_queryset(manor, category=category)
+    items = get_sellable_inventory_queryset(
+        manor,
+        category=category,
+        subcategory=subcategory,
+        search_query=search_query,
+    )
 
     return build_sellable_inventory_display_rows(items)
 

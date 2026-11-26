@@ -19,6 +19,8 @@ def build_trade_request_params(request: HttpRequest) -> dict[str, str]:
         "tab": (request.GET.get("tab") or "shop").strip() or "shop",
         "view": (request.GET.get("view") or "").strip(),
         "category": (request.GET.get("category") or "all").strip() or "all",
+        "subcategory": (request.GET.get("subcategory") or "all").strip() or "all",
+        "q": (request.GET.get("q") or "").strip()[:64],
         "rarity": (request.GET.get("rarity") or "all").strip() or "all",
         "order_by": (request.GET.get("order_by") or "").strip(),
         "page": (request.GET.get("page") or "1").strip() or "1",

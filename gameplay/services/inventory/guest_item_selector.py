@@ -15,6 +15,18 @@ from .soul_fusion_helpers import (
     get_soul_fusion_requirements,
 )
 
+GUEST_MODAL_TOOL_ACTIONS: frozenset[str] = frozenset(
+    {
+        "rebirth_guest",
+        "disguise_guest",
+        "disguise_guest_avatar",
+        "soul_fusion",
+        "reroll_growth",
+        "reset_allocation",
+        "upgrade_guest_rarity",
+    }
+)
+
 
 @dataclass(frozen=True)
 class GuestItemSelectionContext:
@@ -24,6 +36,7 @@ class GuestItemSelectionContext:
     guests_for_soul_fusion: list[Guest]
     guests_for_rarity_upgrade: list[Guest]
     guests_for_disguise: list[Guest] = field(default_factory=list)
+    guests_for_avatar_disguise: list[Guest] = field(default_factory=list)
     has_guest_avatar_disguise_card: bool = False
 
 
@@ -91,70 +104,109 @@ def build_guest_item_selection_context(
     eligible_guests: list[Guest],
     disguise_guests: list[Guest] | None = None,
     soul_fusion_guests: list[Guest] | None = None,
+    tool_payloads: Iterable[object] | None = None,
+    required_actions: Iterable[str] | None = None,
 ) -> GuestItemSelectionContext:
-    payloads = _load_guest_tool_payloads(manor)
-    has_guest_avatar_disguise_card = any(
+    active_actions = (
+        GUEST_MODAL_TOOL_ACTIONS
+        if required_actions is None
+        else frozenset(str(action) for action in required_actions) & GUEST_MODAL_TOOL_ACTIONS
+    )
+    if not active_actions:
+        return GuestItemSelectionContext(
+            guests_for_rebirth=[],
+            guests_for_xisuidan=[],
+            guests_for_xidianka=[],
+            guests_for_soul_fusion=[],
+            guests_for_rarity_upgrade=[],
+            guests_for_disguise=[],
+            guests_for_avatar_disguise=[],
+            has_guest_avatar_disguise_card=False,
+        )
+
+    payloads = list(tool_payloads) if tool_payloads is not None else _load_guest_tool_payloads(manor)
+    has_guest_avatar_disguise_card = "disguise_guest_avatar" in active_actions and any(
         isinstance(payload, dict) and payload.get("action") == "disguise_guest_avatar" for payload in payloads
     )
-    soul_fusion_min_level, soul_fusion_allowed_rarities = _collect_soul_fusion_requirements(payloads)
-    rarity_upgrade_source_keys = _collect_rarity_upgrade_source_keys(payloads)
-    rarity_upgrade_source_rarities = _collect_rarity_upgrade_source_rarities(payloads)
 
     from guests.services.custom_guest import is_custom_guest
 
-    guests_for_xisuidan = [
-        guest
-        for guest in eligible_guests
-        if guest.level == 100 and (guest.xisuidan_used < 10 or is_custom_guest(guest))
-    ]
-    guests_for_xisuidan.sort(key=lambda guest: (guest.xisuidan_used, guest.template.name, guest.id))
+    guests_for_rebirth = eligible_guests if "rebirth_guest" in active_actions else []
 
-    guests_for_xidianka = [
-        guest
-        for guest in eligible_guests
-        if (
-            guest.allocated_force != 0
-            or guest.allocated_intellect != 0
-            or guest.allocated_defense != 0
-            or guest.allocated_agility != 0
-        )
-    ]
+    guests_for_xisuidan: list[Guest] = []
+    if "reroll_growth" in active_actions:
+        guests_for_xisuidan = [
+            guest
+            for guest in eligible_guests
+            if guest.level == 100 and (guest.xisuidan_used < 10 or is_custom_guest(guest))
+        ]
+        guests_for_xisuidan.sort(key=lambda guest: (guest.xisuidan_used, guest.template.name, guest.id))
 
-    soul_fusion_candidates = soul_fusion_guests if soul_fusion_guests is not None else eligible_guests
-    guests_for_soul_fusion = [
-        guest
-        for guest in soul_fusion_candidates
-        if not is_custom_guest(guest)
-        and guest_is_eligible_for_soul_fusion(
-            guest,
-            min_level=soul_fusion_min_level,
-            allowed_rarities=soul_fusion_allowed_rarities,
-        )
-    ]
+    guests_for_xidianka: list[Guest] = []
+    if "reset_allocation" in active_actions:
+        guests_for_xidianka = [
+            guest
+            for guest in eligible_guests
+            if (
+                guest.allocated_force != 0
+                or guest.allocated_intellect != 0
+                or guest.allocated_defense != 0
+                or guest.allocated_agility != 0
+            )
+        ]
 
-    guests_for_rarity_upgrade = [
-        guest
-        for guest in eligible_guests
-        if not is_custom_guest(guest)
-        and guest.status == GuestStatus.IDLE
-        and (
-            guest.template.key in rarity_upgrade_source_keys or guest.template.rarity in rarity_upgrade_source_rarities
-        )
-    ]
-    for guest in guests_for_rarity_upgrade:
-        setattr(guest, "rarity_upgrade_block_reason", get_rarity_conversion_block_reason(guest))
+    guests_for_soul_fusion: list[Guest] = []
+    if "soul_fusion" in active_actions:
+        soul_fusion_min_level, soul_fusion_allowed_rarities = _collect_soul_fusion_requirements(payloads)
+        soul_fusion_candidates = soul_fusion_guests if soul_fusion_guests is not None else eligible_guests
+        guests_for_soul_fusion = [
+            guest
+            for guest in soul_fusion_candidates
+            if not is_custom_guest(guest)
+            and guest_is_eligible_for_soul_fusion(
+                guest,
+                min_level=soul_fusion_min_level,
+                allowed_rarities=soul_fusion_allowed_rarities,
+            )
+        ]
 
-    disguise_candidates = disguise_guests if disguise_guests is not None else eligible_guests
-    guests_for_disguise = [
-        guest for guest in disguise_candidates if not guest.super_disguise_applied and not guest.avatar_override_key
-    ]
+    guests_for_rarity_upgrade: list[Guest] = []
+    if "upgrade_guest_rarity" in active_actions:
+        rarity_upgrade_source_keys = _collect_rarity_upgrade_source_keys(payloads)
+        rarity_upgrade_source_rarities = _collect_rarity_upgrade_source_rarities(payloads)
+        guests_for_rarity_upgrade = [
+            guest
+            for guest in eligible_guests
+            if not is_custom_guest(guest)
+            and guest.status == GuestStatus.IDLE
+            and (
+                guest.template.key in rarity_upgrade_source_keys
+                or guest.template.rarity in rarity_upgrade_source_rarities
+            )
+        ]
+        for guest in guests_for_rarity_upgrade:
+            setattr(guest, "rarity_upgrade_block_reason", get_rarity_conversion_block_reason(guest))
+
+    need_super_disguise = "disguise_guest" in active_actions
+    need_avatar_disguise = "disguise_guest_avatar" in active_actions
+    if need_super_disguise or need_avatar_disguise:
+        disguise_candidates = disguise_guests if disguise_guests is not None else eligible_guests
+        eligible_disguise_guests = [
+            guest for guest in disguise_candidates if not guest.super_disguise_applied and not guest.avatar_override_key
+        ]
+    else:
+        eligible_disguise_guests = []
+
+    guests_for_disguise = eligible_disguise_guests if need_super_disguise else []
+    guests_for_avatar_disguise = eligible_disguise_guests if need_avatar_disguise else []
 
     return GuestItemSelectionContext(
-        guests_for_rebirth=eligible_guests,
+        guests_for_rebirth=guests_for_rebirth,
         guests_for_xisuidan=guests_for_xisuidan,
         guests_for_xidianka=guests_for_xidianka,
         guests_for_soul_fusion=guests_for_soul_fusion,
         guests_for_rarity_upgrade=guests_for_rarity_upgrade,
         guests_for_disguise=guests_for_disguise,
+        guests_for_avatar_disguise=guests_for_avatar_disguise,
         has_guest_avatar_disguise_card=has_guest_avatar_disguise_card,
     )

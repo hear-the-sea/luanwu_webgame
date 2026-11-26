@@ -19,6 +19,14 @@ def grant_custom_guest_card_on_login(sender, request, user, **kwargs):
     grant_custom_guest_card_on_entry(user)
 
 
+@receiver(user_logged_in)
+def sync_manor_activity_on_login(sender, request, user, **kwargs):
+    del sender, request, kwargs
+    from gameplay.services.manor.activity import touch_real_manor_activity
+
+    touch_real_manor_activity(user, throttled=False)
+
+
 def _record_session_sync_failure(user_id: int, detail: str) -> None:
     record_degradation(
         SESSION_SYNC_FAILURE,

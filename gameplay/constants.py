@@ -57,6 +57,9 @@ BUILDING_MAX_LEVELS = {
 MAX_CONCURRENT_BUILDING_UPGRADES = 3
 MAX_CONCURRENT_TECH_UPGRADES = 3
 
+# 个人出征部队并发上限（个人任务、个人踢馆、个人侦察共享，防守任务不占名额）
+MAX_CONCURRENT_PERSONAL_EXPEDITIONS = 5
+
 
 # 资源类型
 # 游戏平衡参数
@@ -121,7 +124,9 @@ class PVPConstants:
         (20_000, 4_000),  # 双方较低声望 < 20000：允许差值 ±4000
     )
     RAID_PRESTIGE_PROTECTION_CUTOFF = 20000  # 双方声望均达到该值后，不再受声望差保护
-    RAID_MAX_CONCURRENT = 3  # 同时最多3次出征
+    RAID_MAX_CONCURRENT = (
+        MAX_CONCURRENT_PERSONAL_EXPEDITIONS  # 个人任务、踢馆、侦察共享同时最多5支部队（防守任务不占名额）
+    )
     RAID_BASE_TRAVEL_TIME = 30 * 60  # 基础单程行军时间30分钟
     RAID_TRAVEL_TIME_PER_DISTANCE = 15  # 每单位距离增加15秒
     RAID_CROSS_REGION_MULTIPLIER = 1.5  # 跨区系数

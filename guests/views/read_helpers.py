@@ -23,12 +23,15 @@ def get_prepared_guest_roster_for_read(
         source=source,
     )
     guests = list(available_guests_fn(manor))
+    if not guests:
+        return manor, guests
 
     # 返程中的门客仍被出征记录占用。读取旧数据或状态同步延迟时，
     # 以未归队的踢馆、赛季派遣作为展示边界，避免把他们误列为空闲。
     from gameplay.models import RaidRun, SeasonExpedition
     from guests.models import GuestStatus
 
+    guest_ids = [guest.pk for guest in guests]
     active_raid_guest_ids = set(
         RaidRun.objects.filter(
             attacker=manor,
@@ -39,11 +42,11 @@ def get_prepared_guest_roster_for_read(
                 RaidRun.Status.RETREATED,
             ),
             guests__isnull=False,
-            guests__in=[guest.pk for guest in guests],
+            guests__in=guest_ids,
         ).values_list("guests__pk", flat=True)
     )
     active_raid_guest_ids.update(
-        SeasonExpedition.objects.filter(member__manor=manor, guests__in=[guest.pk for guest in guests])
+        SeasonExpedition.objects.filter(member__manor=manor, guests__in=guest_ids)
         .exclude(status="completed")
         .values_list("guests__pk", flat=True)
     )

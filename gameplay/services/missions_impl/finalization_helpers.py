@@ -32,12 +32,14 @@ def build_defense_report_if_needed(
     if report or locked_run.is_retreating or not locked_run.mission.is_defense:
         return report
 
+    from core.utils.db_locks import self_lock_targets
     from guests.models import GuestStatus
 
     from ...models import PlayerTroop
 
+    lock_targets = self_lock_targets()
     defender_guests = list(
-        locked_run.manor.guests.select_for_update()
+        locked_run.manor.guests.select_for_update(of=lock_targets)
         .filter(status=GuestStatus.IDLE)
         .select_related("template")
         .prefetch_related("skills")
@@ -47,7 +49,7 @@ def build_defense_report_if_needed(
     defender_loadout = {
         troop.troop_template.key: troop.count
         for troop in (
-            PlayerTroop.objects.select_for_update()
+            PlayerTroop.objects.select_for_update(of=lock_targets)
             .filter(manor=locked_run.manor, count__gt=0)
             .select_related("troop_template")
         )

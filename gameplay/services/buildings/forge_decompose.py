@@ -136,10 +136,12 @@ def decompose_equipment(
 
     supported_rarities = set(config["supported_rarities"])
 
+    from core.utils.db_locks import self_lock_targets
+
     with transaction.atomic():
         locked_manor = ManorModel.objects.select_for_update().get(pk=manor.pk)
         locked_item = (
-            InventoryItem.objects.select_for_update()
+            InventoryItem.objects.select_for_update(of=self_lock_targets())
             .select_related("template")
             .filter(
                 manor=locked_manor,

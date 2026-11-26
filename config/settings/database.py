@@ -163,6 +163,17 @@ _validate_production_infrastructure(
     redis_urls=(REDIS_URL, REDIS_BROKER_URL, REDIS_RESULT_URL, REDIS_CHANNEL_URL, REDIS_CACHE_URL),
 )
 
+# Use write-through cached_db sessions in production so read-heavy HTTP requests
+# hit Redis instead of querying django_session in MySQL on every page load while
+# keeping database persistence across Redis restarts.
+_default_session_engine = (
+    "django.contrib.sessions.backends.cached_db"
+    if not DEBUG and not RUNNING_TESTS
+    else "django.contrib.sessions.backends.db"
+)
+SESSION_ENGINE = env("DJANGO_SESSION_ENGINE", _default_session_engine)
+SESSION_CACHE_ALIAS = env("DJANGO_SESSION_CACHE_ALIAS", "default")
+
 # Channel layers
 CHANNEL_LAYERS = {
     "default": {

@@ -13,6 +13,15 @@ from django.dispatch import receiver
 
 from core.fields import WebPImageField
 from core.game_data.troop_device_bonus_display import format_raw_troop_device_bonus
+from gameplay.item_categories import (
+    ITEM_CATEGORY_CHOICES,
+    ITEM_SUBCATEGORY_CHOICES,
+    LEGACY_MISSION_CHEST_ITEM_KEYS,
+    get_category_label,
+    get_full_category_label,
+    get_subcategory_label,
+    resolve_item_taxonomy,
+)
 from guests.utils.set_bonus_parser import (
     format_set_bonus_entry_texts,
     iter_set_bonus_stat_pairs,
@@ -101,6 +110,22 @@ class ItemTemplate(models.Model):
     name = models.CharField(max_length=64)
     description = models.TextField(blank=True)
     effect_type = models.CharField(max_length=32, choices=EffectType.choices, default=EffectType.RESOURCE_PACK)
+    category = models.CharField(
+        "一级分类",
+        max_length=32,
+        choices=ITEM_CATEGORY_CHOICES,
+        default="",
+        blank=True,
+        db_index=True,
+    )
+    subcategory = models.CharField(
+        "二级分类",
+        max_length=32,
+        choices=ITEM_SUBCATEGORY_CHOICES,
+        default="",
+        blank=True,
+        db_index=True,
+    )
     effect_payload = models.JSONField(default=dict, blank=True)
     icon = models.CharField(max_length=32, blank=True)
     image = WebPImageField(
@@ -120,9 +145,75 @@ class ItemTemplate(models.Model):
     class Meta:
         verbose_name = "物品模板"
         verbose_name_plural = "物品模板"
+        indexes = [
+            models.Index(fields=["category", "subcategory"], name="item_tpl_cat_subcat_idx"),
+        ]
+
+    def save(self, *args, **kwargs):
+        update_fields = kwargs.get("update_fields")
+        if update_fields is not None:
+            update_fields = set(update_fields)
+            kwargs["update_fields"] = update_fields
+        needs_taxonomy_sync = not self.category or not self.subcategory
+        if needs_taxonomy_sync and (
+            update_fields is None
+            or bool({"category", "subcategory", "effect_type", "effect_payload"}.intersection(update_fields))
+        ):
+            resolved_cat, resolved_sub = resolve_item_taxonomy(
+                category=self.category,
+                subcategory=self.subcategory,
+                key=self.key or "",
+                effect_type=self.effect_type,
+                effect_payload=self.effect_payload if isinstance(self.effect_payload, dict) else None,
+            )
+            self.category = resolved_cat
+            self.subcategory = resolved_sub
+            if update_fields is not None:
+                update_fields.update({"category", "subcategory"})
+        super().save(*args, **kwargs)
 
     def __str__(self) -> str:
         return self.name
+
+    @property
+    def resolved_category(self) -> str:
+        resolved_cat, _resolved_sub = resolve_item_taxonomy(
+            category=self.category,
+            subcategory=self.subcategory,
+            key=self.key or "",
+            effect_type=self.effect_type,
+            effect_payload=self.effect_payload if isinstance(self.effect_payload, dict) else None,
+        )
+        return resolved_cat
+
+    @property
+    def resolved_subcategory(self) -> str:
+        _resolved_cat, resolved_sub = resolve_item_taxonomy(
+            category=self.category,
+            subcategory=self.subcategory,
+            key=self.key or "",
+            effect_type=self.effect_type,
+            effect_payload=self.effect_payload if isinstance(self.effect_payload, dict) else None,
+        )
+        return resolved_sub
+
+    @property
+    def category_label(self) -> str:
+        return get_category_label(self.resolved_category)
+
+    @property
+    def subcategory_label(self) -> str:
+        return get_subcategory_label(self.resolved_subcategory)
+
+    @property
+    def category_display(self) -> str:
+        """获取面向玩家的精简种类名称（二级细分标签）。"""
+        return self.subcategory_label
+
+    @property
+    def full_category_display(self) -> str:
+        """获取面向玩家的完整分类名称（一级 · 二级）。"""
+        return get_full_category_label(self.resolved_category, self.resolved_subcategory)
 
     @property
     def troop_stat_bonus_summary(self) -> str:
@@ -140,16 +231,7 @@ class ItemTemplate(models.Model):
 MISSION_CHEST_CATEGORY_KEY = "mission_chest"
 MISSION_CHEST_KEY_PREFIX = "mission_chest_"
 # 宝箱化之前由任务直接发放的奖励容器，兼容玩家仓库中的历史物品。
-LEGACY_MISSION_CHEST_KEYS = frozenset(
-    {
-        "mid_autumn_mooncake",
-        "passive_skill_book_box",
-        "civil_skill_book_box",
-        "saiwai_equipment_box",
-        "fengshen_equipment_box",
-        "huashan_wulin_chest",
-    }
-)
+LEGACY_MISSION_CHEST_KEYS = LEGACY_MISSION_CHEST_ITEM_KEYS
 
 LEGACY_TOOL_EFFECT_TYPES = {
     "tool",
@@ -375,11 +457,12 @@ class InventoryItem(models.Model):
     @property
     def category_display(self) -> str:
         """获取物品种类显示名称"""
-        if self.template.effect_type == ItemTemplate.EffectType.LOOT_BOX and (
-            self.template.key.startswith(MISSION_CHEST_KEY_PREFIX) or self.template.key in LEGACY_MISSION_CHEST_KEYS
-        ):
-            return get_item_effect_type_label(MISSION_CHEST_CATEGORY_KEY)
-        return get_item_effect_type_label(self.template.effect_type)
+        return self.template.category_display
+
+    @property
+    def full_category_display(self) -> str:
+        """获取物品完整分类名称（一级 · 二级）"""
+        return self.template.full_category_display
 
 
 AttachmentBucket = dict[str, Any]

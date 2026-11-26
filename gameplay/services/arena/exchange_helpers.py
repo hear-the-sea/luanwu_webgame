@@ -277,6 +277,18 @@ def exchange_arena_reward(manor: Manor, reward_key: str, quantity: int = 1) -> A
         period_start=week_start,
         period_end=week_end,
     )
+    if reward.period_days and reward.period_limit:
+        period_start, period_end = _arena_helpers.rolling_days_bounds(reward.period_days)
+        ensure_exchange_limit(
+            arena_exchange_record_model=ArenaExchangeRecord,
+            locked_manor=locked_manor,
+            reward=reward,
+            normalized_quantity=normalized_quantity,
+            limit=reward.period_limit,
+            period=f"每 {reward.period_days} 天",
+            period_start=period_start,
+            period_end=period_end,
+        )
 
     random_context = BattleRandomContext.create()
     rotating_blueprint_grants = resolve_rotating_blueprint_grants(reward, normalized_quantity)

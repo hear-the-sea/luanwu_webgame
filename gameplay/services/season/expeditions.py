@@ -166,8 +166,10 @@ def dispatch_locked(
     )
     if not isinstance(ids, list) or not ids or len(set(ids)) != len(ids) or len(ids) > guest_limit:
         raise GameError(f"请选择 1—{guest_limit} 名不同的空闲门客")
+    from core.utils.db_locks import self_lock_targets
+
     guests = list(
-        Guest.objects.select_for_update()
+        Guest.objects.select_for_update(of=self_lock_targets())
         .filter(manor=manor, pk__in=ids)
         .select_related("template")
         .prefetch_related("skills")
@@ -636,8 +638,10 @@ def recall_locked(member: SeasonMember, run_id: int, now: datetime) -> dict[str,
 
 
 def _guests(run: SeasonExpedition) -> list[Guest]:
+    from core.utils.db_locks import self_lock_targets
+
     return list(
-        Guest.objects.select_for_update()
+        Guest.objects.select_for_update(of=self_lock_targets())
         .filter(pk__in=run.guest_ids, manor=run.member.manor)
         .select_related("template")
         .order_by("id")

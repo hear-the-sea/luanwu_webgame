@@ -4,6 +4,8 @@ import random
 from datetime import UTC, timedelta
 
 import pytest
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
 from gameplay.constants import BuildingKeys
@@ -733,3 +735,49 @@ def test_virtual_recruitment_due_index_prioritizes_known_due_rows_over_uninitial
         bot_profile_id=uninitialized.id,
         source=GuestRecruitment.Source.VIRTUAL,
     ).exists()
+
+
+@pytest.mark.django_db
+def test_virtual_recruitment_batch_scan_reuses_catalog_and_avoids_second_hint_transaction(
+    django_user_model,
+    load_guest_data,
+    monkeypatch,
+):
+    profiles = [
+        _create_v2_profile(
+            django_user_model,
+            username=f"virtual_recruit_batch_opt_{index}",
+            prestige=VIRTUAL_RECRUITMENT_PRESTIGE_THRESHOLD,
+        )
+        for index in range(3)
+    ]
+    schedule_now = timezone.now() + timedelta(days=1)
+    scan_now = max(
+        iter_virtual_recruitment_schedule(profile.id, now=schedule_now)[0].due_at for profile in profiles
+    ) + timedelta(seconds=1)
+    _seed_healthy_recruitment_runtime(scan_now)
+
+    refresh_hint_calls: list[int] = []
+    original_refresh = virtual_recruitment._refresh_recruitment_due_hint
+
+    def _track_refresh(profile_id, **kwargs):
+        refresh_hint_calls.append(int(profile_id))
+        return original_refresh(profile_id, **kwargs)
+
+    monkeypatch.setattr(virtual_recruitment, "_refresh_recruitment_due_hint", _track_refresh)
+
+    with CaptureQueriesContext(connection) as captured:
+        started = schedule_due_virtual_recruitments(now=scan_now, limit=3)
+
+    assert started == 3
+    assert refresh_hint_calls == []
+    pool_queries = [
+        row["sql"]
+        for row in captured
+        if "guests_recruitmentpool" in row["sql"] and "guests_recruitmentpoolentry" not in row["sql"]
+    ]
+    assert len(pool_queries) == 1
+    for profile in profiles:
+        profile.refresh_from_db()
+        assert profile.next_recruitment_at is not None
+        assert profile.next_recruitment_at > scan_now

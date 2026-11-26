@@ -166,3 +166,23 @@ rewards:
     rewards:
       items:
         peerless_general_upgrade_token_2: 1
+
+  - key: green_to_blue_pill_exchange
+    name: 绿转蓝丸子
+    description: 兑换后获得「绿转蓝丸子」，可将可招募的绿色门客升为蓝色品质。每 30 天限兑 1 次。
+    cost_coins: 6000
+    period_days: 30
+    period_limit: 1
+    rewards:
+      items:
+        green_to_blue_pill: 1
+
+  - key: blue_to_purple_pill_exchange
+    name: 蓝转紫丸子
+    description: 兑换后获得「蓝转紫丸子」，可将可招募的蓝色门客升为紫色品质。每 60 天限兑 1 次。
+    cost_coins: 20000
+    period_days: 60
+    period_limit: 1
+    rewards:
+      items:
+        blue_to_purple_pill: 1

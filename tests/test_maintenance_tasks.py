@@ -149,6 +149,74 @@ def test_cleanup_old_data_task_cleans_old_rows_and_keeps_recent(django_user_mode
 
 
 @pytest.mark.django_db
+def test_cleanup_old_data_task_protects_active_60_day_arena_exchange_limit_records(django_user_model):
+    user = django_user_model.objects.create_user(
+        username="cleanup_60d_exchange_user",
+        password="pass123",
+        email="cleanup_60d_exchange_user@test.local",
+    )
+    manor = ensure_manor(user)
+    now = timezone.now()
+
+    active_60d = ArenaExchangeRecord.objects.create(
+        manor=manor,
+        reward_key="blue_to_purple_pill_exchange",
+        reward_name="蓝转紫丸子",
+        cost_coins=20000,
+        quantity=1,
+        payload={},
+    )
+    expired_60d = ArenaExchangeRecord.objects.create(
+        manor=manor,
+        reward_key="blue_to_purple_pill_exchange",
+        reward_name="蓝转紫丸子",
+        cost_coins=20000,
+        quantity=1,
+        payload={},
+    )
+    active_30d = ArenaExchangeRecord.objects.create(
+        manor=manor,
+        reward_key="green_to_blue_pill_exchange",
+        reward_name="绿转蓝丸子",
+        cost_coins=6000,
+        quantity=1,
+        payload={},
+    )
+    expired_30d = ArenaExchangeRecord.objects.create(
+        manor=manor,
+        reward_key="green_to_blue_pill_exchange",
+        reward_name="绿转蓝丸子",
+        cost_coins=6000,
+        quantity=1,
+        payload={},
+    )
+    old_regular = ArenaExchangeRecord.objects.create(
+        manor=manor,
+        reward_key="grain_pack_small",
+        reward_name="粮草补给",
+        cost_coins=80,
+        quantity=1,
+        payload={},
+    )
+
+    ArenaExchangeRecord.objects.filter(pk=active_60d.pk).update(created_at=now - timedelta(days=30))
+    ArenaExchangeRecord.objects.filter(pk=expired_60d.pk).update(created_at=now - timedelta(days=61))
+    ArenaExchangeRecord.objects.filter(pk=active_30d.pk).update(created_at=now - timedelta(days=20))
+    ArenaExchangeRecord.objects.filter(pk=expired_30d.pk).update(created_at=now - timedelta(days=31))
+    ArenaExchangeRecord.objects.filter(pk=old_regular.pk).update(
+        created_at=now - timedelta(days=ARENA_EXCHANGE_RETENTION_DAYS + 1)
+    )
+
+    cleanup_old_data_task.run()
+
+    assert ArenaExchangeRecord.objects.filter(pk=active_60d.pk).exists() is True
+    assert ArenaExchangeRecord.objects.filter(pk=expired_60d.pk).exists() is False
+    assert ArenaExchangeRecord.objects.filter(pk=active_30d.pk).exists() is True
+    assert ArenaExchangeRecord.objects.filter(pk=expired_30d.pk).exists() is False
+    assert ArenaExchangeRecord.objects.filter(pk=old_regular.pk).exists() is False
+
+
+@pytest.mark.django_db
 def test_cleanup_old_data_task_deletes_only_published_terminal_fill_evidence_and_old_audits(caplog):
     now = timezone.now()
     old_at = now - timedelta(days=ARENA_FILL_SERVICE_RETENTION_DAYS + 1)

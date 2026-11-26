@@ -499,3 +499,16 @@ def cleanup_invalid_guild_hero_pool(self):
     except DATABASE_INFRASTRUCTURE_EXCEPTIONS as exc:
         logger.exception("Failed to cleanup invalid guild hero pool entries: %s", exc)
         raise self.retry(exc=exc)
+
+
+@shared_task(name="guilds.settle_weekly_boss_cycles", bind=True, max_retries=2, default_retry_delay=60)
+def settle_weekly_boss_cycles_task(self):
+    """结算跨周的帮会周常多阶段讨伐首领（竞速奖 + 帮内伤害占比分红）。"""
+    from .services.weekly_boss import settle_due_weekly_boss_cycles
+
+    try:
+        settled = settle_due_weekly_boss_cycles()
+        return f"settled {settled} weekly boss cycles"
+    except DATABASE_INFRASTRUCTURE_EXCEPTIONS as exc:
+        logger.exception("Failed to settle guild weekly boss cycles: %s", exc)
+        raise self.retry(exc=exc)

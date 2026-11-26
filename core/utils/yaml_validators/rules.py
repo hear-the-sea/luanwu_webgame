@@ -331,6 +331,21 @@ def validate_arena_rewards(
                     weekly_limit, result=result, file=file, path=path, field_name="weekly_limit", allow_zero=False
                 )
 
+        period_days = entry.get("period_days")
+        period_limit = entry.get("period_limit")
+        if (period_days is None) != (period_limit is None):
+            result.add(file, path, "fields 'period_days' and 'period_limit' must be configured together")
+        for period_field, period_value in (("period_days", period_days), ("period_limit", period_limit)):
+            if period_value is None:
+                continue
+            if isinstance(period_value, bool):
+                result.add(file, path, f"field '{period_field}' expected int, got bool")
+            else:
+                _check_type(period_value, int, result=result, file=file, path=path, field_name=period_field)
+                _check_positive(
+                    period_value, result=result, file=file, path=path, field_name=period_field, allow_zero=False
+                )
+
         reward_data = entry.get("rewards")
         if reward_data is not None and not isinstance(reward_data, dict):
             result.add(file, path, "field 'rewards' expected a mapping")

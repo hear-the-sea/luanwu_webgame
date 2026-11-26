@@ -4,19 +4,30 @@ import logging
 from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any, Callable
+from urllib.parse import urlencode
 
 from django.core.paginator import Paginator
 from django.db.models import QuerySet
 
 from core.utils import safe_int, safe_ordering
 from core.utils.infrastructure import DATABASE_INFRASTRUCTURE_EXCEPTIONS
-from gameplay.models.items import LEGACY_TOOL_EFFECT_TYPES, normalize_item_effect_type
-from trade.services.shop_service import EFFECT_TYPE_CATEGORY
+from gameplay.item_categories import (
+    ITEM_RARITY_FILTER_OPTIONS,
+    build_item_category_q,
+    build_item_rarity_q,
+    category_rank_case,
+    normalize_category_filter,
+    normalize_rarity_filter,
+    primary_category_options,
+    rarity_rank_case,
+    resolve_item_taxonomy,
+    subcategory_options,
+    subcategory_rank_case,
+)
 
 logger = logging.getLogger(__name__)
 
 TRADE_ITEM_PAGE_SIZE = 20
-_TOOL_EFFECT_TYPES = LEGACY_TOOL_EFFECT_TYPES
 
 
 @dataclass(frozen=True)
@@ -41,54 +52,116 @@ def record_trade_issue(context: dict[str, Any], *, section: str, message: str) -
 
 
 def effect_type_category_options() -> list[dict[str, str]]:
-    return [{"key": "all", "label": "全部"}] + [
-        {"key": category_key, "label": EFFECT_TYPE_CATEGORY.get(category_key, "其他")}
-        for category_key in sorted(EFFECT_TYPE_CATEGORY.keys())
-    ]
+    """返回规范顺序的一级展示分类选项（供集市与拍卖行共用）。"""
+    return primary_category_options(include_all=True)
 
 
 def normalize_effect_type(effect_type: str | None) -> str:
-    normalized_effect_type = normalize_item_effect_type(effect_type or "")
-    if not normalized_effect_type:
-        return "other"
-    return normalized_effect_type
+    """将分类请求参数规范化为一级分类键，兼容旧版 effect_type 别名。"""
+    normalized_cat, _normalized_sub = normalize_category_filter(effect_type or "all")
+    return normalized_cat
 
 
-def _iter_sellable_effect_types(sellable_items: Any) -> list[str]:
+def _normalize_search_query(raw_query: str | None) -> str:
+    return str(raw_query or "").strip()[:64]
+
+
+def _build_query_string(params: Mapping[str, Any]) -> str:
+    cleaned = {k: str(v) for k, v in params.items() if v is not None and str(v) != ""}
+    return urlencode(cleaned)
+
+
+def _resolve_display_item_taxonomy(item: Any) -> tuple[str, str]:
+    category_key = getattr(item, "category_key", "") or ""
+    subcategory_key = getattr(item, "subcategory_key", "") or ""
+    if category_key and subcategory_key:
+        return resolve_item_taxonomy(category=category_key, subcategory=subcategory_key)
+    return resolve_item_taxonomy(
+        key=str(getattr(item, "key", "") or ""),
+        effect_type=getattr(item, "effect_type", None),
+        effect_payload=getattr(item, "effect_payload", None),
+    )
+
+
+def _iter_sellable_taxonomies(sellable_items: Any) -> list[tuple[str, str]]:
     if hasattr(sellable_items, "values_list"):
-        return list(sellable_items.values_list("template__effect_type", flat=True).distinct())
+        pairs = list(sellable_items.order_by().values_list("template__category", "template__subcategory").distinct())
+        return [(str(cat or ""), str(sub or "")) for cat, sub in pairs if cat and sub]
 
-    effect_types: list[str] = []
+    taxonomies: list[tuple[str, str]] = []
     for item in sellable_items:
-        effect_type = getattr(getattr(getattr(item, "inventory_item", None), "template", None), "effect_type", "")
-        if not effect_type:
-            effect_type = getattr(getattr(item, "template", None), "effect_type", "")
-        effect_types.append(str(effect_type or ""))
-    return effect_types
+        template = getattr(getattr(item, "inventory_item", None), "template", None) or getattr(item, "template", None)
+        if template is None:
+            continue
+        taxonomies.append(
+            resolve_item_taxonomy(
+                category=getattr(template, "category", None),
+                subcategory=getattr(template, "subcategory", None),
+                key=str(getattr(template, "key", "") or ""),
+                effect_type=getattr(template, "effect_type", None),
+                effect_payload=getattr(template, "effect_payload", None),
+            )
+        )
+    return taxonomies
 
 
-def _build_shop_category_options(shop_items: Any, sellable_items: Any) -> list[dict[str, str]]:
-    categories = {"all"}
-    categories.update(normalize_effect_type(item.effect_type or "other") for item in shop_items)
-    categories.update(normalize_effect_type(effect_type) for effect_type in _iter_sellable_effect_types(sellable_items))
+def _build_shop_taxonomy_options(
+    shop_items: Any,
+    sellable_items: Any,
+    *,
+    selected_category: str,
+    selected_subcategory: str,
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    available_categories: set[str] = set()
+    available_subcategories: set[str] = set()
 
-    return [{"key": "all", "label": "全部"}] + [
-        {"key": category_key, "label": EFFECT_TYPE_CATEGORY.get(category_key, "其他")}
-        for category_key in sorted(key for key in categories if key and key != "all")
-    ]
+    for item in shop_items:
+        cat, sub = _resolve_display_item_taxonomy(item)
+        available_categories.add(cat)
+        available_subcategories.add(sub)
+    for cat, sub in _iter_sellable_taxonomies(sellable_items):
+        available_categories.add(cat)
+        available_subcategories.add(sub)
+
+    categories = primary_category_options(
+        include_all=True,
+        only_keys=available_categories,
+        keep_selected=selected_category if selected_category != "all" else None,
+    )
+    subcategories = (
+        subcategory_options(
+            selected_category,
+            include_all=True,
+            only_keys=available_subcategories,
+            keep_selected=selected_subcategory if selected_subcategory != "all" else None,
+        )
+        if selected_category != "all"
+        else []
+    )
+    return categories, subcategories
 
 
 def _load_sellable_inventory_source(
     manor: Any,
     *,
     category: str | None = None,
+    subcategory: str | None = None,
+    search_query: str = "",
     get_sellable_inventory: Callable[..., Any],
     get_sellable_inventory_queryset: Callable[..., Any],
     original_get_sellable_inventory: Callable[..., Any],
 ) -> Any:
     if get_sellable_inventory is not original_get_sellable_inventory:
-        return get_sellable_inventory(manor, category=category)
-    return get_sellable_inventory_queryset(manor, category=category)
+        try:
+            return get_sellable_inventory(manor, category=category, subcategory=subcategory, search_query=search_query)
+        except TypeError:
+            return get_sellable_inventory(manor, category=category)
+    return get_sellable_inventory_queryset(
+        manor,
+        category=category,
+        subcategory=subcategory,
+        search_query=search_query,
+    )
 
 
 def _build_inventory_display_rows(
@@ -106,15 +179,36 @@ def _build_inventory_display_rows(
 
 
 def _filter_tradeable_inventory(
-    manor: Any, category: str, *, get_tradeable_inventory: Callable[..., QuerySet[Any]]
+    manor: Any,
+    *,
+    category: str,
+    subcategory: str,
+    rarity: str,
+    search_query: str,
+    get_tradeable_inventory: Callable[..., QuerySet[Any]],
 ) -> Any:
     tradeable_qs = get_tradeable_inventory(manor)
-    if category == "all":
+    if not hasattr(tradeable_qs, "filter"):
         return tradeable_qs
 
-    if category in _TOOL_EFFECT_TYPES:
-        return tradeable_qs.filter(template__effect_type__in=_TOOL_EFFECT_TYPES)
-    return tradeable_qs.filter(template__effect_type=category)
+    category_q = build_item_category_q(category, subcategory, prefix="template__")
+    if category_q:
+        tradeable_qs = tradeable_qs.filter(category_q)
+
+    rarity_q = build_item_rarity_q(rarity, prefix="template__")
+    if rarity_q:
+        tradeable_qs = tradeable_qs.filter(rarity_q)
+
+    if search_query:
+        tradeable_qs = tradeable_qs.filter(template__name__icontains=search_query)
+
+    if hasattr(tradeable_qs, "annotate"):
+        tradeable_qs = tradeable_qs.annotate(
+            _cat_rank=category_rank_case("template__category"),
+            _sub_rank=subcategory_rank_case("template__subcategory"),
+            _rarity_rank=rarity_rank_case("template__rarity"),
+        ).order_by("_cat_rank", "_sub_rank", "-_rarity_rank", "template__name", "id")
+    return tradeable_qs
 
 
 def build_auction_trade_context(
@@ -133,8 +227,12 @@ def build_auction_trade_context(
     context["auction_view"] = auction_view
 
     if auction_view == "browse":
-        category = params.get("category", "all")
-        rarity = params.get("rarity", "all")
+        selected_category, selected_subcategory = normalize_category_filter(
+            params.get("category", "all"),
+            params.get("subcategory", "all"),
+        )
+        rarity = normalize_rarity_filter(params.get("rarity", "all"))
+        search_query = _normalize_search_query(params.get("q", ""))
         order_by = safe_ordering(
             params.get("order_by", "-current_price"),
             "-current_price",
@@ -143,8 +241,10 @@ def build_auction_trade_context(
         page = safe_int(params.get("page", 1), 1, min_val=1)
         slots = _safe_call(
             get_active_slots,
-            category=category,
+            category=selected_category,
+            subcategory=selected_subcategory,
             rarity=rarity,
+            search_query=search_query,
             order_by=order_by,
             default=[],
             log_message="load active auction slots failed",
@@ -161,14 +261,32 @@ def build_auction_trade_context(
         for slot in slots_list:
             slot.bid_info = bid_info_map.get(slot.id, {})
 
+        pagination_query = _build_query_string(
+            {
+                "tab": "auction",
+                "view": "browse",
+                "category": selected_category,
+                "subcategory": selected_subcategory if selected_subcategory != "all" else "",
+                "rarity": rarity,
+                "q": search_query,
+                "order_by": order_by,
+            }
+        )
         context.update(
             {
                 "auction_slots": slots_list,
                 "page_obj": page_obj,
-                "selected_category": category,
+                "selected_category": selected_category,
+                "selected_subcategory": selected_subcategory,
                 "selected_rarity": rarity,
+                "search_query": search_query,
                 "selected_order": order_by,
                 "categories": effect_type_category_options(),
+                "subcategories": (
+                    subcategory_options(selected_category, include_all=True) if selected_category != "all" else []
+                ),
+                "rarity_options": ITEM_RARITY_FILTER_OPTIONS,
+                "pagination_query": pagination_query,
             }
         )
         return
@@ -210,9 +328,11 @@ def build_shop_trade_context(
     shop_view = params.get("view", "buy")
     if shop_view not in {"buy", "sell"}:
         shop_view = "buy"
-    selected_category = params.get("category", "all")
-    if selected_category != "all":
-        selected_category = normalize_effect_type(selected_category)
+    selected_category, selected_subcategory = normalize_category_filter(
+        params.get("category", "all"),
+        params.get("subcategory", "all"),
+    )
+    search_query = _normalize_search_query(params.get("q", ""))
     buy_page = safe_int(params.get("buy_page", 1), 1, min_val=1)
     sell_page = safe_int(params.get("sell_page", 1), 1, min_val=1)
 
@@ -226,16 +346,34 @@ def build_shop_trade_context(
         default=[],
         log_message="load sellable inventory failed",
     )
-    category_options = _build_shop_category_options(shop_items, sellable_inventory_source)
+    category_options, subcategory_opts = _build_shop_taxonomy_options(
+        shop_items,
+        sellable_inventory_source,
+        selected_category=selected_category,
+        selected_subcategory=selected_subcategory,
+    )
 
-    if selected_category != "all":
-        shop_items = [
-            item for item in shop_items if normalize_effect_type(item.effect_type or "other") == selected_category
-        ]
+    has_filters = selected_category != "all" or selected_subcategory != "all" or bool(search_query)
+    if has_filters:
+        filtered_shop_items = []
+        search_lower = search_query.lower()
+        for item in shop_items:
+            cat, sub = _resolve_display_item_taxonomy(item)
+            if selected_category != "all" and cat != selected_category:
+                continue
+            if selected_subcategory != "all" and sub != selected_subcategory:
+                continue
+            if search_lower and search_lower not in (getattr(item, "name", "") or "").lower():
+                continue
+            filtered_shop_items.append(item)
+        shop_items = filtered_shop_items
+
         sellable_inventory_source = _safe_call(
             _load_sellable_inventory_source,
             manor,
             category=selected_category,
+            subcategory=selected_subcategory,
+            search_query=search_query,
             get_sellable_inventory=get_sellable_inventory,
             get_sellable_inventory_queryset=get_sellable_inventory_queryset,
             original_get_sellable_inventory=original_get_sellable_inventory,
@@ -255,6 +393,14 @@ def build_shop_trade_context(
         log_message="build sellable inventory display failed",
     )
 
+    shop_filter_query = _build_query_string(
+        {
+            "category": selected_category,
+            "subcategory": selected_subcategory if selected_subcategory != "all" else "",
+            "q": search_query,
+        }
+    )
+
     context.update(
         {
             "shop_view": shop_view,
@@ -263,7 +409,11 @@ def build_shop_trade_context(
             "shop_buy_page_obj": shop_buy_page_obj,
             "shop_sell_page_obj": shop_sell_page_obj,
             "categories": category_options,
+            "subcategories": subcategory_opts,
             "selected_category": selected_category,
+            "selected_subcategory": selected_subcategory,
+            "search_query": search_query,
+            "shop_filter_query": shop_filter_query,
         }
     )
 
@@ -283,8 +433,12 @@ def build_market_trade_context(
     context["market_view"] = market_view
 
     if market_view == "buy":
-        category = params.get("category", "all")
-        rarity = params.get("rarity", "all")
+        selected_category, selected_subcategory = normalize_category_filter(
+            params.get("category", "all"),
+            params.get("subcategory", "all"),
+        )
+        rarity = normalize_rarity_filter(params.get("rarity", "all"))
+        search_query = _normalize_search_query(params.get("q", ""))
         order_by = safe_ordering(
             params.get("order_by", "-listed_at"),
             "-listed_at",
@@ -293,34 +447,60 @@ def build_market_trade_context(
         listings = _safe_call(
             get_active_listings,
             order_by=order_by,
-            category=category,
+            category=selected_category,
+            subcategory=selected_subcategory,
             rarity=rarity,
+            search_query=search_query,
             default=[],
             log_message="load market active listings failed",
         )
         page = safe_int(params.get("page", 1), 1, min_val=1)
         page_obj = Paginator(listings, TRADE_ITEM_PAGE_SIZE).get_page(page)
+        pagination_query = _build_query_string(
+            {
+                "tab": "market",
+                "view": "buy",
+                "category": selected_category,
+                "subcategory": selected_subcategory if selected_subcategory != "all" else "",
+                "rarity": rarity,
+                "q": search_query,
+                "order_by": order_by,
+            }
+        )
         context.update(
             {
                 "listings": page_obj,
                 "page_obj": page_obj,
-                "selected_category": category,
+                "selected_category": selected_category,
+                "selected_subcategory": selected_subcategory,
                 "selected_rarity": rarity,
+                "search_query": search_query,
                 "selected_order": order_by,
                 "categories": effect_type_category_options(),
+                "subcategories": (
+                    subcategory_options(selected_category, include_all=True) if selected_category != "all" else []
+                ),
+                "rarity_options": ITEM_RARITY_FILTER_OPTIONS,
+                "pagination_query": pagination_query,
             }
         )
         return
 
     if market_view == "sell":
-        category = params.get("category", "all")
-        if category != "all":
-            category = normalize_effect_type(category)
+        selected_category, selected_subcategory = normalize_category_filter(
+            params.get("category", "all"),
+            params.get("subcategory", "all"),
+        )
+        rarity = normalize_rarity_filter(params.get("rarity", "all"))
+        search_query = _normalize_search_query(params.get("q", ""))
         page = safe_int(params.get("page", 1), 1, min_val=1)
         tradeable_qs = _safe_call(
             _filter_tradeable_inventory,
             manor,
-            category,
+            category=selected_category,
+            subcategory=selected_subcategory,
+            rarity=rarity,
+            search_query=search_query,
             get_tradeable_inventory=get_tradeable_inventory,
             default=[],
             log_message="load market sell inventory failed",
@@ -337,12 +517,30 @@ def build_market_trade_context(
             )
             for item in page_obj.object_list
         ]
+        pagination_query = _build_query_string(
+            {
+                "tab": "market",
+                "view": "sell",
+                "category": selected_category,
+                "subcategory": selected_subcategory if selected_subcategory != "all" else "",
+                "rarity": rarity,
+                "q": search_query,
+            }
+        )
         context.update(
             {
                 "tradeable_items": page_obj,
                 "page_obj": page_obj,
-                "selected_category": category,
+                "selected_category": selected_category,
+                "selected_subcategory": selected_subcategory,
+                "selected_rarity": rarity,
+                "search_query": search_query,
                 "categories": effect_type_category_options(),
+                "subcategories": (
+                    subcategory_options(selected_category, include_all=True) if selected_category != "all" else []
+                ),
+                "rarity_options": ITEM_RARITY_FILTER_OPTIONS,
+                "pagination_query": pagination_query,
             }
         )
         return

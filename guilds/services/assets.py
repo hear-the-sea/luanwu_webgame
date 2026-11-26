@@ -21,22 +21,28 @@ def get_guild_troop_assets(guild: Guild, *, cavalry: dict[str, Any]) -> dict[str
     ):
         counts[key]["stationed"] += count
 
-    missions = GuildMissionRun.objects.filter(guild=guild, status=GuildMissionRun.Status.ACTIVE).select_related(
-        "battle_report"
+    missions = (
+        GuildMissionRun.objects.filter(guild=guild, status=GuildMissionRun.Status.ACTIVE)
+        .select_related("battle_report")
+        .only("id", "troop_loadout", "battle_report_id", "battle_report__losses")
     )
     for mission in missions:
         for key, count in calculate_surviving_guild_troops(mission.troop_loadout, mission.battle_report).items():
             counts[key]["deployed"] += count
-    raids = GuildRaidRun.objects.filter(
-        attacker_guild=guild,
-        status__in=[
-            GuildRaidRun.Status.MARCHING,
-            GuildRaidRun.Status.BATTLING,
-            GuildRaidRun.Status.RETURNING,
-            GuildRaidRun.Status.RETREATED,
-        ],
-        completed_at__isnull=True,
-    ).select_related("battle_report")
+    raids = (
+        GuildRaidRun.objects.filter(
+            attacker_guild=guild,
+            status__in=[
+                GuildRaidRun.Status.MARCHING,
+                GuildRaidRun.Status.BATTLING,
+                GuildRaidRun.Status.RETURNING,
+                GuildRaidRun.Status.RETREATED,
+            ],
+            completed_at__isnull=True,
+        )
+        .select_related("battle_report")
+        .only("id", "status", "troop_loadout", "battle_report_id", "battle_report__losses")
+    )
     for raid in raids:
         report = None if raid.status == GuildRaidRun.Status.RETREATED else raid.battle_report
         for key, count in calculate_surviving_guild_troops(raid.troop_loadout, report).items():

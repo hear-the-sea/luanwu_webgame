@@ -1,0 +1,2684 @@
+cycle:
+  anchor_date: '2026-11-16'
+  duration_days: 14
+  max_guests_per_team: 5
+  themes:
+  - key: iron_bastion
+    name: 玄铁演武
+    summary: 我方文门客智力+18%、运势+25%，武门客气血+15%、防御+12%。
+    defender_attr_scales:
+      defense: 1.2
+      agility: 0.9
+    attacker_bonuses:
+      civil:
+        intellect: 1.18
+        luck: 1.25
+      military:
+        hp: 1.15
+        defense: 1.12
+  - key: gale_vanguard
+    name: 疾风演武
+    summary: 我方全员敏捷+20%、武力与智力+12%、防御-10%。
+    defender_attr_scales:
+      agility: 1.22
+      defense: 0.85
+    attacker_bonuses:
+      all:
+        agility: 1.2
+        force: 1.12
+        intellect: 1.12
+        defense: 0.9
+  - key: arcane_storm
+    name: 天机演武
+    summary: 我方武门客武力+20%、运势+20%，文门客智力+15%、气血+12%。
+    defender_attr_scales:
+      intellect: 1.25
+      luck: 1.2
+    attacker_bonuses:
+      military:
+        force: 1.2
+        luck: 1.2
+      civil:
+        intellect: 1.15
+        hp: 1.12
+ranking_rewards:
+- min_rank: 1
+  max_rank: 1
+  min_floor: 1
+  arena_coins: 1200
+  silver: 500000
+  bound_items:
+    chunqiu_coin: 20
+    xisuidan: 5
+    xidianka: 5
+    guest_rebirth_card: 2
+    super_guest_disguise_card: 1
+- min_rank: 2
+  max_rank: 3
+  min_floor: 1
+  arena_coins: 800
+  silver: 350000
+  bound_items:
+    xisuidan: 2
+    chunqiu_coin: 10
+    xidianka: 3
+- min_rank: 4
+  max_rank: 10
+  min_floor: 1
+  arena_coins: 500
+  silver: 220000
+  bound_items:
+    xisuidan: 1
+    experience_watermelon: 5
+    chunqiu_coin: 5
+    xidianka: 1
+- min_rank: 11
+  max_rank: 30
+  min_floor: 5
+  arena_coins: 300
+  silver: 120000
+  bound_items:
+    experience_pineapple: 5
+    chunqiu_coin: 3
+    mission_card: 3
+- min_rank: 31
+  max_rank: 50
+  min_floor: 5
+  arena_coins: 150
+  silver: 60000
+  bound_items:
+    mission_card: 3
+    experience_peach: 5
+    chunqiu_coin: 1
+floors:
+- floor: 1
+  title: 初窥演武·哨卡试剑
+  required_teams: 1
+  is_boss_floor: false
+  waves:
+  - name: 初阵巡哨
+    enemy_level: 32
+    hp_scale: 1.0
+    stat_scale: 0.54
+    guests:
+    - key: task_cultivation_road_blade
+      label: 秘境刀客
+      skills:
+      - dragon_roar
+      target_hp: 5500
+    - key: task_cultivation_valley_swordsman
+      label: 秘境剑客
+      skills:
+      - fatal_chain_sword
+      target_hp: 5500
+    - key: task_cultivation_valley_healer
+      label: 秘境药师
+      skills:
+      - ice_curse
+      target_hp: 5500
+  first_clear_rewards:
+    arena_coins: 30
+    silver: 15000
+  feature_tag: 基础试炼
+  mechanic_summary: 标准 5 人演武阵列，无额外词缀限制。
+  counter_tip: 派遣主力 5 人小队即可轻松拿下首胜。
+- floor: 2
+  title: 初窥演武·双锋交错
+  required_teams: 1
+  is_boss_floor: false
+  waves:
+  - name: 山道守卫
+    enemy_level: 36
+    hp_scale: 1.0
+    stat_scale: 0.57
+    guests:
+    - key: task_cultivation_road_blade
+      label: 秘境重刀
+      skills:
+      - dragon_roar
+      - iron_wall_heart
+      target_hp: 7500
+    - key: task_cultivation_valley_swordsman
+      label: 秘境游侠
+      skills:
+      - fatal_chain_sword
+      target_hp: 7500
+    - key: task_cultivation_bandit_leader
+      label: 哨卡头目
+      skills:
+      - prison_break_blade
+      target_hp: 7500
+  first_clear_rewards:
+    arena_coins: 35
+    silver: 18000
+  feature_tag: 武勇共鸣
+  mechanic_summary: 山道近战交锋，我方武门客武力+12%、运势+10%。
+  counter_tip: 可多带武门客输出，压低回合数抢先建立竞速优势。
+  attacker_bonuses:
+    military:
+      force: 1.12
+      luck: 1.1
+- floor: 3
+  title: 初窥演武·连弩伏兵
+  required_teams: 1
+  is_boss_floor: false
+  waves:
+  - name: 林间伏阵
+    enemy_level: 40
+    hp_scale: 1.0
+    stat_scale: 0.61
+    guests:
+    - key: task_legend_crane_attendant
+      label: 秘境鹤童
+      skills:
+      - flower_rain
+      - steadfast_planning
+      target_hp: 9500
+    - key: task_legend_deer_attendant
+      label: 秘境鹿童
+      skills:
+      - meteor_pierce_moon
+      target_hp: 9500
+    - key: task_cultivation_road_blade
+      label: 秘境守卒
+      skills:
+      - iron_wall_heart
+      - dragon_roar
+      target_hp: 9500
+  first_clear_rewards:
+    arena_coins: 40
+    silver: 22000
+    bound_items:
+      experience_fruit: 3
+  feature_tag: 策攻破阵
+  mechanic_summary: 伏阵重甲严防，我方文门客智力+15%、运势+12%。
+  counter_tip: 带 1~2 名高智文门客施放计谋可更高效击穿伏兵护甲。
+  attacker_bonuses:
+    civil:
+      intellect: 1.15
+      luck: 1.12
+  defender_attr_scales:
+    defense: 1.15
+- floor: 4
+  title: 初窥演武·三合破阵
+  required_teams: 1
+  is_boss_floor: false
+  waves:
+  - name: 铁甲前锋
+    enemy_level: 39
+    hp_scale: 1.0
+    stat_scale: 0.44
+    guests:
+    - key: task_legend_shrimp_vanguard
+      label: 秘境先锋
+      skills:
+      - prison_break_blade
+      - draw_enemy_blades
+      target_hp: 5800
+    - key: task_legend_crab_general
+      label: 秘境甲将
+      skills:
+      - iron_wall_heart
+      - dragon_roar
+      target_hp: 5800
+    - key: task_cultivation_valley_healer
+      label: 秘境策士
+      skills:
+      - thunder_nine_heavens
+      target_hp: 5800
+    - key: task_cultivation_valley_swordsman
+      label: 秘境剑卫
+      skills:
+      - fatal_chain_sword
+      target_hp: 5800
+  first_clear_rewards:
+    arena_coins: 45
+    silver: 26000
+    bound_items:
+      fangdajing: 5
+  feature_tag: 精锐3人
+  mechanic_summary: 狭路三合擂台，本层每队最多出战 3 名门客。
+  counter_tip: 挑选最强的 3 名核心主力上阵，以少胜多。
+  max_guests_per_team: 3
+- floor: 5
+  title: 秘境首领·乌鳞寨主
+  required_teams: 1
+  is_boss_floor: true
+  waves:
+  - name: 乌鳞寨本阵
+    enemy_level: 48
+    hp_scale: 1.0
+    stat_scale: 0.68
+    guests:
+    - key: guild_wulinzhai_zhai_zhu
+      label: 秘境首领·乌鳞寨主
+      skills:
+      - guild_wulinzhai_night_signal
+      - prison_break_blade
+      - iron_wall_heart
+      target_hp: 12500
+      is_boss: true
+    - key: task_cultivation_road_blade
+      label: 寨主刀卫
+      skills:
+      - dragon_roar
+      - draw_enemy_blades
+      target_hp: 10000
+    - key: task_cultivation_valley_swordsman
+      label: 寨主剑卫
+      skills:
+      - fatal_chain_sword
+      target_hp: 10000
+    - key: task_legend_crane_attendant
+      label: 随军方士
+      skills:
+      - flower_rain
+      - five_thunder_descent
+      target_hp: 10000
+  first_clear_rewards:
+    arena_coins: 100
+    silver: 45000
+    bound_items:
+      experience_peach: 2
+      recruitment_card: 2
+  feature_tag: 首领·夜袭
+  mechanic_summary: 乌鳞寨主擅长抢夺先手，首通必得里程碑奖励。
+  counter_tip: 用高敏前锋抢夺先攻或前排扛住首轮夜袭后反击。
+  defender_attr_scales:
+    agility: 1.12
+- floor: 6
+  title: 进阶试炼·护法初现
+  required_teams: 1
+  is_boss_floor: false
+  waves:
+  - name: 幽谷守门
+    enemy_level: 52
+    hp_scale: 1.0
+    stat_scale: 0.68
+    guests:
+    - key: task_cultivation_vajra_guard
+      label: 秘境金刚
+      skills:
+      - iron_wall_heart
+      - dragon_roar
+      target_hp: 12000
+    - key: task_cultivation_mind_guard
+      label: 秘境明心
+      skills:
+      - five_thunder_descent
+      - steadfast_planning
+      target_hp: 12000
+    - key: task_cultivation_demon_guard
+      label: 秘境伏魔
+      skills:
+      - prison_break_blade
+      - fatal_chain_sword
+      target_hp: 12000
+    - key: task_cultivation_valley_healer
+      label: 幽谷秘医
+      skills:
+      - thunder_nine_heavens
+      target_hp: 12000
+  first_clear_rewards:
+    arena_coins: 55
+    silver: 30000
+    bound_items:
+      book_thunder_control: 1
+  feature_tag: 速杀≤8回合
+  mechanic_summary: 限时速战：需在 8 回合内清场（我方全员武力与智力+8%）。
+  counter_tip: 优先上阵高爆发群体输出门客，压缩通关回合。
+  max_rounds: 8
+  attacker_bonuses:
+    all:
+      force: 1.08
+      intellect: 1.08
+- floor: 7
+  title: 进阶试炼·东海潮音
+  required_teams: 1
+  is_boss_floor: false
+  waves:
+  - name: 龙宫巡军
+    enemy_level: 55
+    hp_scale: 1.0
+    stat_scale: 0.68
+    guests:
+    - key: task_legend_crab_general
+      label: 巡海蟹将
+      skills:
+      - iron_wall_heart
+      - draw_enemy_blades
+      target_hp: 13500
+    - key: task_legend_shrimp_vanguard
+      label: 急袭虾将
+      skills:
+      - city_felling_strike
+      - fatal_chain_sword
+      target_hp: 13500
+    - key: task_legend_crane_attendant
+      label: 灵霄道童
+      skills:
+      - brahma_true_fire
+      target_hp: 13500
+    - key: task_legend_deer_attendant
+      label: 踏云武童
+      skills:
+      - meteor_pierce_moon
+      target_hp: 13500
+  first_clear_rewards:
+    arena_coins: 60
+    silver: 35000
+    bound_items:
+      action_point_potion: 1
+  feature_tag: 天机策阵
+  mechanic_summary: 龙宫法阵以计谋见长，我方文门客智力+15%、防御+10%。
+  counter_tip: 带上智力见长的文门客稳住策攻对拼并打出高额法伤。
+  attacker_bonuses:
+    civil:
+      intellect: 1.15
+      defense: 1.1
+  defender_attr_scales:
+    intellect: 1.15
+- floor: 8
+  title: 进阶试炼·西凉铁骑阵
+  required_teams: 1
+  is_boss_floor: false
+  waves:
+  - name: 铁骑前哨
+    enemy_level: 59
+    hp_scale: 1.0
+    stat_scale: 0.68
+    guests:
+    - key: guild_blackwind_assault_blade
+      label: 破阵重刀
+      skills:
+      - prison_break_blade
+      - bloodthirsty_fury
+      target_hp: 15000
+    - key: guild_blackwind_bow_captain
+      label: 铁壁弓督
+      skills:
+      - guild_blackwind_arrow_barrage
+      target_hp: 15000
+    - key: guild_blackwind_iron_guard
+      label: 铁卫护盾
+      skills:
+      - iron_wall_heart
+      - draw_enemy_blades
+      target_hp: 15000
+    - key: task_cultivation_mind_guard
+      label: 随军文吏
+      skills:
+      - five_thunder_descent
+      - shenyi_poxu
+      target_hp: 15000
+    defender_troops:
+      bloodthirsty_cavalry: 15
+  first_clear_rewards:
+    arena_coins: 65
+    silver: 40000
+    bound_items:
+      book_dragon_break_curse: 1
+  feature_tag: 铁骑军阵
+  mechanic_summary: 守军携带 15 名嗜血铁骑督战先攻（我方依然零兵损）。
+  counter_tip: 多配范围伤害技能，快速清掉铁骑随从后集火守将。
+- floor: 9
+  title: 进阶试炼·梅山啸林
+  required_teams: 1
+  is_boss_floor: false
+  waves:
+  - name: 梅山精锐
+    enemy_level: 62
+    hp_scale: 1.0
+    stat_scale: 0.5
+    guests:
+    - key: task_legend_meishan_guard
+      label: 梅山铁卫
+      skills:
+      - iron_wall_heart
+      - prison_break_blade
+      target_hp: 13000
+    - key: task_legend_celestial_hound
+      label: 哮天疾影
+      skills:
+      - city_felling_strike
+      - bloodthirsty_fury
+      target_hp: 13000
+    - key: task_baimenlou_gaoshun
+      label: 陷阵精锐
+      skills:
+      - comrade_command
+      - prison_break_blade
+      target_hp: 13000
+  first_clear_rewards:
+    arena_coins: 70
+    silver: 45000
+    bound_items:
+      mission_card: 2
+  feature_tag: 精锐3人·疾风
+  mechanic_summary: 梅山 3v3 精锐擂台，最多出战 3 人，我方全员敏捷+15%。
+  counter_tip: 精挑 3 名高爆发主力借助先手优势快速点杀。
+  max_guests_per_team: 3
+  attacker_bonuses:
+    all:
+      agility: 1.15
+- floor: 10
+  title: 秘境首领·燕山铁背熊
+  required_teams: 1
+  is_boss_floor: true
+  waves:
+  - name: 燕山铁寨阵
+    enemy_level: 66
+    hp_scale: 1.0
+    stat_scale: 0.68
+    guests:
+    - key: task_zhanlong_tiebeixiong
+      label: 秘境首领·铁背熊
+      skills:
+      - zhanlong_iron_hammer
+      - iron_wall_heart
+      - desperate_beast
+      target_hp: 21000
+      is_boss: true
+    - key: guild_bloodflag_head_escort
+      label: 秘境镖头
+      skills:
+      - guild_bloodflag_pressing_blade
+      - comrade_command
+      target_hp: 17000
+    - key: task_baimenlou_zangba
+      label: 燕山副将
+      skills:
+      - meteor_pierce_moon
+      - fatal_chain_sword
+      target_hp: 17000
+    - key: task_cultivation_mind_guard
+      label: 秘境祭酒
+      skills:
+      - brahma_true_fire
+      target_hp: 17000
+  first_clear_rewards:
+    arena_coins: 150
+    silver: 75000
+    bound_items:
+      experience_peach: 4
+      xidianka: 1
+      work_chest_small: 1
+  feature_tag: 首领·铁壁
+  mechanic_summary: 铁背熊领衔厚甲守阵，我方文门客智力与运势+15%。
+  counter_tip: 搭配高破防武技或高智文门客技能击穿厚甲阵型。
+  attacker_bonuses:
+    civil:
+      intellect: 1.15
+      luck: 1.15
+  defender_attr_scales:
+    defense: 1.2
+- floor: 11
+  title: 群雄试剑·陷阵高顺
+  required_teams: 1
+  is_boss_floor: false
+  waves:
+  - name: 陷阵军
+    enemy_level: 69
+    hp_scale: 1.0
+    stat_scale: 0.58
+    guests:
+    - key: task_baimenlou_gaoshun
+      label: 陷阵统领·高顺
+      skills:
+      - iron_wall_heart
+      - comrade_command
+      - prison_break_blade
+      target_hp: 14000
+    - key: task_baimenlou_zangba
+      label: 泰山悍将·臧霸
+      skills:
+      - city_felling_strike
+      - bloodthirsty_fury
+      target_hp: 14000
+    - key: task_cultivation_vajra_guard
+      label: 护阵金刚
+      skills:
+      - draw_enemy_blades
+      - dragon_roar
+      target_hp: 14000
+    - key: task_baimenlou_chengong
+      label: 随军参谋
+      skills:
+      - shenyi_poxu
+      - five_thunder_descent
+      target_hp: 14000
+    - key: task_cultivation_demon_guard
+      label: 破军刀校
+      skills:
+      - hell_instant_formation
+      target_hp: 14000
+    defender_troops:
+      qiang_ba: 30
+  first_clear_rewards:
+    arena_coins: 80
+    silver: 50000
+    bound_items:
+      book_steadfast_planning: 1
+  feature_tag: 枪盾军阵
+  mechanic_summary: 陷阵高顺率 30 名枪霸结阵迎战，我方武门客武力+12%。
+  counter_tip: 利用范围溅射技能清理枪兵阵线，再斩高顺。
+  attacker_bonuses:
+    military:
+      force: 1.12
+- floor: 12
+  title: 群雄试剑·血旗合围
+  required_teams: 1
+  is_boss_floor: false
+  waves:
+  - name: 血旗护镖阵
+    enemy_level: 71
+    hp_scale: 1.0
+    stat_scale: 0.66
+    guests:
+    - key: guild_bloodflag_head_escort
+      label: 血旗统领
+      skills:
+      - guild_bloodflag_convoy_command
+      - guild_bloodflag_pressing_blade
+      - bloodthirsty_fury
+      target_hp: 21000
+    - key: guild_blackwind_gate_overseer
+      label: 监军术士
+      skills:
+      - guild_blackwind_overseer_order
+      - brahma_true_fire
+      target_hp: 21000
+    - key: guild_blackwind_iron_guard
+      label: 铁盾卫
+      skills:
+      - iron_wall_heart
+      - draw_enemy_blades
+      target_hp: 21000
+    - key: guild_blackwind_bow_captain
+      label: 强弓校尉
+      skills:
+      - guild_blackwind_arrow_barrage
+      target_hp: 21000
+    - key: task_zhanlong_huangzhong
+      label: 老将射手
+      skills:
+      - zhanlong_hundred_pace_shot
+      target_hp: 21000
+  first_clear_rewards:
+    arena_coins: 85
+    silver: 55000
+    bound_items:
+      experience_pineapple: 2
+  feature_tag: 速杀≤5回合
+  mechanic_summary: 合围死战：限时 5 回合内破敌，我方全员武力与智力+10%。
+  counter_tip: 全员拉满输出位，力争 3~5 回合内解决战斗。
+  max_rounds: 5
+  attacker_bonuses:
+    all:
+      force: 1.1
+      intellect: 1.1
+  defender_attr_scales:
+    agility: 1.1
+- floor: 13
+  title: 群雄试剑·龙宫御阵
+  required_teams: 1
+  is_boss_floor: false
+  waves:
+  - name: 龙宫禁军
+    enemy_level: 74
+    hp_scale: 1.0
+    stat_scale: 0.6
+    guests:
+    - key: task_legend_east_sea_dragon
+      label: 东海龙王
+      skills:
+      - dragon_roar
+      - hell_instant_formation
+      - iron_wall_heart
+      target_hp: 17500
+    - key: task_legend_erlang_shen
+      label: 显圣真君
+      skills:
+      - shenyi_poxu
+      - wanxian_yuxu_tianfa
+      - steadfast_planning
+      target_hp: 17500
+    - key: task_legend_celestial_hound
+      label: 哮天猛将
+      skills:
+      - city_felling_strike
+      - bloodthirsty_fury
+      target_hp: 17500
+    - key: task_legend_meishan_guard
+      label: 梅山卫士
+      skills:
+      - draw_enemy_blades
+      - prison_break_blade
+      target_hp: 17500
+    - key: task_legend_crane_attendant
+      label: 秘境星官
+      skills:
+      - brahma_true_fire
+      target_hp: 17500
+  first_clear_rewards:
+    arena_coins: 90
+    silver: 60000
+  feature_tag: 策武齐鸣
+  mechanic_summary: 我方文门客智力与运势+15%，武门客武力与敏捷+10%。
+  counter_tip: 文武混编各展所长，武门客先手压血、文门客收割。
+  attacker_bonuses:
+    civil:
+      intellect: 1.15
+      luck: 1.15
+    military:
+      force: 1.1
+      agility: 1.1
+- floor: 14
+  title: 群雄试剑·西凉神速
+  required_teams: 1
+  is_boss_floor: false
+  waves:
+  - name: 锦马超急袭阵
+    enemy_level: 76
+    hp_scale: 1.0
+    stat_scale: 0.5
+    guests:
+    - key: task_zhanlong_machao
+      label: 锦马超
+      skills:
+      - zhanlong_xiliang_charge
+      - comrade_command
+      - bloodthirsty_fury
+      target_hp: 15000
+    - key: task_zhanlong_zhangfei
+      label: 万人敌张飞
+      skills:
+      - zhanlong_tiger_dragon_roar
+      - iron_wall_heart
+      target_hp: 15000
+    - key: task_huashan_huang_shang
+      label: 随军宗师
+      skills:
+      - shenyi_poxu
+      - brahma_true_fire
+      target_hp: 15000
+  first_clear_rewards:
+    arena_coins: 95
+    silver: 68000
+    bound_items:
+      book_iron_wall_heart: 1
+  feature_tag: 精锐3人·抢速
+  mechanic_summary: 西凉 3v3 精锐对决，每队最多出战 3 人；我方全员武力与智力+12%、运势+10%。
+  counter_tip: 选 3 名高敏高爆发核心门客抢节奏硬拼输出。
+  max_guests_per_team: 3
+  attacker_bonuses:
+    all:
+      force: 1.12
+      intellect: 1.12
+      luck: 1.1
+  defender_attr_scales:
+    agility: 1.18
+- floor: 15
+  title: 秘境首领·白门楼张辽
+  required_teams: 1
+  is_boss_floor: true
+  waves:
+  - name: 白门楼死战阵
+    enemy_level: 79
+    hp_scale: 1.0
+    stat_scale: 0.59
+    guests:
+    - key: task_baimenlou_zhangliao
+      label: 秘境首领·张辽
+      skills:
+      - hell_instant_formation
+      - city_felling_strike
+      - desperate_beast
+      target_hp: 23500
+      is_boss: true
+    - key: task_baimenlou_gaoshun
+      label: 陷阵高顺
+      skills:
+      - iron_wall_heart
+      - draw_enemy_blades
+      - prison_break_blade
+      target_hp: 18500
+    - key: task_baimenlou_chengong
+      label: 智囊陈宫
+      skills:
+      - shenyi_poxu
+      - wanxian_fengbang_zhiming
+      target_hp: 18500
+    - key: task_baimenlou_zangba
+      label: 悍将臧霸
+      skills:
+      - meteor_pierce_moon
+      - bloodthirsty_fury
+      target_hp: 18500
+    - key: guild_blackwind_gate_overseer
+      label: 督阵军师
+      skills:
+      - guild_blackwind_overseer_order
+      - brahma_true_fire
+      target_hp: 18500
+  first_clear_rewards:
+    arena_coins: 220
+    silver: 110000
+    bound_items:
+      experience_pineapple: 3
+      green_to_blue_pill: 1
+      xidianka: 1
+  feature_tag: 首领·突袭
+  mechanic_summary: 白门死战突袭之阵，我方全员气血+10%。
+  counter_tip: 稳住血线后依靠群体战法逐步瓦解高顺张辽联防。
+  attacker_bonuses:
+    all:
+      hp: 1.1
+  defender_attr_scales:
+    agility: 1.15
+- floor: 16
+  title: 双阵连关·黑风前哨
+  required_teams: 2
+  is_boss_floor: false
+  waves:
+  - name: 前锋阵
+    enemy_level: 79
+    hp_scale: 1.0
+    stat_scale: 0.62
+    guests:
+    - key: guild_blackwind_assault_blade
+      label: 前锋刀校
+      skills:
+      - prison_break_blade
+      - bloodthirsty_fury
+      target_hp: 23500
+    - key: guild_blackwind_iron_guard
+      label: 前锋铁盾
+      skills:
+      - iron_wall_heart
+      - draw_enemy_blades
+      target_hp: 23500
+    - key: guild_blackwind_bow_captain
+      label: 前锋箭手
+      skills:
+      - guild_blackwind_arrow_barrage
+      target_hp: 23500
+    - key: task_cultivation_mind_guard
+      label: 前锋术士
+      skills:
+      - five_thunder_descent
+      target_hp: 23500
+  - name: 中军阵
+    enemy_level: 74
+    hp_scale: 1.0
+    stat_scale: 0.57
+    guests:
+    - key: guild_blackwind_gate_overseer
+      label: 中军监军
+      skills:
+      - guild_blackwind_overseer_order
+      - shenyi_poxu
+      target_hp: 20000
+    - key: guild_blackwind_gate_general
+      label: 中军副帅
+      skills:
+      - guild_blackwind_battle_standard
+      - guild_blackwind_countercharge
+      target_hp: 20000
+    - key: task_cultivation_vajra_guard
+      label: 护阵金刚
+      skills:
+      - iron_wall_heart
+      - dragon_roar
+      target_hp: 20000
+    - key: task_cultivation_demon_guard
+      label: 断后伏魔
+      skills:
+      - hell_instant_formation
+      target_hp: 20000
+  first_clear_rewards:
+    arena_coins: 110
+    silver: 75000
+  feature_tag: 双阵接力
+  mechanic_summary: 首道双阵接力关：需派遣 2 支不重复的 5 人队伍连破两阵。
+  counter_tip: 前锋阵迎敌较强，建议 1 队放主核、2 队放次主力。
+- floor: 17
+  title: 双阵连关·水陆并进
+  required_teams: 2
+  is_boss_floor: false
+  waves:
+  - name: 前锋阵
+    enemy_level: 78
+    hp_scale: 1.0
+    stat_scale: 0.58
+    guests:
+    - key: task_legend_shrimp_vanguard
+      label: 破浪先锋
+      skills:
+      - city_felling_strike
+      - comrade_command
+      target_hp: 22500
+    - key: task_legend_crab_general
+      label: 重甲蟹将
+      skills:
+      - iron_wall_heart
+      - draw_enemy_blades
+      target_hp: 22500
+    - key: task_legend_crane_attendant
+      label: 踏浪灵童
+      skills:
+      - brahma_true_fire
+      - steadfast_planning
+      target_hp: 22500
+    - key: task_legend_deer_attendant
+      label: 灵鹿游侠
+      skills:
+      - meteor_pierce_moon
+      target_hp: 22500
+    defender_troops:
+      dao_ba: 35
+  - name: 中军阵
+    enemy_level: 72
+    hp_scale: 1.0
+    stat_scale: 0.53
+    guests:
+    - key: task_legend_east_sea_dragon
+      label: 东海敖广
+      skills:
+      - dragon_roar
+      - desperate_beast
+      - hell_instant_formation
+      target_hp: 19000
+    - key: task_legend_erlang_shen
+      label: 清源妙道
+      skills:
+      - shenyi_poxu
+      - wanxian_yuxu_tianfa
+      target_hp: 19000
+    - key: task_legend_celestial_hound
+      label: 天犬护法
+      skills:
+      - city_felling_strike
+      - bloodthirsty_fury
+      target_hp: 19000
+    - key: task_legend_meishan_guard
+      label: 梅山御卫
+      skills:
+      - iron_wall_heart
+      - prison_break_blade
+      target_hp: 19000
+  first_clear_rewards:
+    arena_coins: 115
+    silver: 82000
+    bound_items:
+      chunqiu_coin: 3
+  feature_tag: 刀兵军阵
+  mechanic_summary: 前锋阵携 35 名刀霸助战，中军龙王法阵；我方文门客智力与运势+12%。
+  counter_tip: 前锋阵注重群伤清刀兵，中军阵可派强力单点或文门客收割。
+  attacker_bonuses:
+    civil:
+      intellect: 1.12
+      luck: 1.12
+- floor: 18
+  title: 双阵连关·虎豹两翼
+  required_teams: 2
+  is_boss_floor: false
+  waves:
+  - name: 前锋阵
+    enemy_level: 79
+    hp_scale: 1.0
+    stat_scale: 0.58
+    guests:
+    - key: task_zhanlong_tiebeixiong
+      label: 先锋铁熊
+      skills:
+      - zhanlong_iron_hammer
+      - iron_wall_heart
+      target_hp: 24000
+    - key: task_baimenlou_zangba
+      label: 轻骑副将
+      skills:
+      - city_felling_strike
+      - comrade_command
+      target_hp: 24000
+    - key: task_cultivation_demon_guard
+      label: 突击精兵
+      skills:
+      - prison_break_blade
+      - bloodthirsty_fury
+      target_hp: 24000
+    - key: task_cultivation_mind_guard
+      label: 督战文吏
+      skills:
+      - five_thunder_descent
+      - steadfast_planning
+      target_hp: 24000
+  - name: 中军阵
+    enemy_level: 73
+    hp_scale: 1.0
+    stat_scale: 0.54
+    guests:
+    - key: task_zhanlong_caochun
+      label: 虎豹都督
+      skills:
+      - zhanlong_cavalry_command
+      - zhanlong_cavalry_assault
+      - bloodthirsty_fury
+      target_hp: 20500
+    - key: task_zhanlong_huangzhong
+      label: 神箭老将
+      skills:
+      - zhanlong_hundred_pace_shot
+      - desperate_beast
+      target_hp: 20500
+    - key: task_baimenlou_gaoshun
+      label: 铁盾督卫
+      skills:
+      - iron_wall_heart
+      - draw_enemy_blades
+      target_hp: 20500
+    - key: task_baimenlou_chengong
+      label: 奇策谋主
+      skills:
+      - shenyi_poxu
+      - brahma_true_fire
+      target_hp: 20500
+    defender_troops:
+      bloodthirsty_cavalry: 25
+  first_clear_rewards:
+    arena_coins: 120
+    silver: 90000
+    bound_items:
+      book_fatal_chain_sword: 1
+  feature_tag: 虎豹铁骑
+  mechanic_summary: 中军虎豹督军携 25 名嗜血铁骑突袭；我方武门客防御+12%、武力+10%。
+  counter_tip: 中军阵安排坦度足够的武门客扛住嗜血铁骑先攻后反杀。
+  attacker_bonuses:
+    military:
+      defense: 1.12
+      force: 1.1
+- floor: 19
+  title: 双阵连关·五虎分兵
+  required_teams: 2
+  is_boss_floor: false
+  waves:
+  - name: 前锋阵
+    enemy_level: 80
+    hp_scale: 1.0
+    stat_scale: 0.53
+    guests:
+    - key: task_zhanlong_machao
+      label: 西凉前锋·马超
+      skills:
+      - zhanlong_xiliang_charge
+      - bloodthirsty_fury
+      - comrade_command
+      target_hp: 22000
+    - key: task_zhanlong_huangzhong
+      label: 神射后援·黄忠
+      skills:
+      - zhanlong_hundred_pace_shot
+      - desperate_beast
+      target_hp: 22000
+    - key: task_baimenlou_zhangliao
+      label: 疾风张辽
+      skills:
+      - hell_instant_formation
+      - city_felling_strike
+      target_hp: 22000
+    - key: task_cultivation_vajra_guard
+      label: 金刚护盾
+      skills:
+      - iron_wall_heart
+      - draw_enemy_blades
+      target_hp: 22000
+  - name: 中军阵
+    enemy_level: 74
+    hp_scale: 1.0
+    stat_scale: 0.49
+    guests:
+    - key: task_zhanlong_guanyu
+      label: 武圣关羽
+      skills:
+      - zhanlong_azure_dragon_slash
+      - desperate_beast
+      - iron_wall_heart
+      target_hp: 19000
+    - key: task_zhanlong_zhangfei
+      label: 桓侯张飞
+      skills:
+      - zhanlong_tiger_dragon_roar
+      - draw_enemy_blades
+      target_hp: 19000
+    - key: task_huashan_huang_shang
+      label: 九阴宗师
+      skills:
+      - shenyi_poxu
+      - wanxian_shier_xianyin
+      target_hp: 19000
+    - key: task_baimenlou_chengong
+      label: 中军祭酒
+      skills:
+      - brahma_true_fire
+      - steadfast_planning
+      target_hp: 19000
+  first_clear_rewards:
+    arena_coins: 125
+    silver: 98000
+    bound_items:
+      guest_rebirth_card: 1
+  feature_tag: 精锐4人·速杀≤9
+  mechanic_summary: 每阵限编 4 名门客且两阵合计限时 9 回合，我方全员武力与智力+10%。
+  counter_tip: 考验 8 名主力精锐质量，尽量提升两阵爆发效率。
+  max_guests_per_team: 4
+  max_rounds: 9
+  attacker_bonuses:
+    all:
+      force: 1.1
+      intellect: 1.1
+- floor: 20
+  title: 秘境首领·光明双使与教主
+  required_teams: 2
+  is_boss_floor: true
+  waves:
+  - name: 前锋阵
+    enemy_level: 82
+    hp_scale: 1.0
+    stat_scale: 0.59
+    guests:
+    - key: arena_gl_top_yang_xiao_guard
+      label: 光明左使·杨逍
+      skills:
+      - shenyi_poxu
+      - meteor_pierce_moon
+      - steadfast_planning
+      target_hp: 33000
+    - key: arena_gl_top_wei_yixiao_guard
+      label: 青翼蝠王·韦一笑
+      skills:
+      - city_felling_strike
+      - hell_instant_formation
+      - bloodthirsty_fury
+      target_hp: 26000
+    - key: task_cultivation_vajra_guard
+      label: 圣火护卫
+      skills:
+      - iron_wall_heart
+      - draw_enemy_blades
+      target_hp: 26000
+    - key: task_cultivation_mind_guard
+      label: 五散人·说不得
+      skills:
+      - brahma_true_fire
+      - five_thunder_descent
+      target_hp: 26000
+  - name: 中军阵
+    enemy_level: 76
+    hp_scale: 1.0
+    stat_scale: 0.54
+    guests:
+    - key: arena_gl_top_zhang_wuji_boss
+      label: 秘境首领·张无忌
+      skills:
+      - zhanlong_dragon_guard
+      - hell_instant_formation
+      - desperate_beast
+      target_hp: 28500
+      is_boss: true
+    - key: arena_gl_top_yang_xiao_guard
+      label: 护法杨逍
+      skills:
+      - shenyi_poxu
+      - wanxian_yuxu_tianfa
+      target_hp: 22500
+    - key: task_huashan_huang_shang
+      label: 圣教前贤
+      skills:
+      - wanxian_randeng_dengyan
+      - steadfast_planning
+      target_hp: 22500
+    - key: task_baimenlou_gaoshun
+      label: 锐金旗主
+      skills:
+      - iron_wall_heart
+      - comrade_command
+      target_hp: 22500
+  first_clear_rewards:
+    arena_coins: 300
+    silver: 160000
+    bound_items:
+      experience_watermelon: 2
+      recruitment_card: 3
+      work_chest_large: 1
+  feature_tag: 首领·圣火
+  mechanic_summary: 光明双使与教主联手镇守，我方全员气血+10%。
+  counter_tip: 注意第 1 阵杨逍韦一笑先手爆发，中军阵集中火力击杀教主。
+  attacker_bonuses:
+    all:
+      hp: 1.1
+  defender_attr_scales:
+    intellect: 1.15
+- floor: 21
+  title: 双阵连关·黑风总镇
+  required_teams: 2
+  is_boss_floor: false
+  waves:
+  - name: 前锋阵
+    enemy_level: 83
+    hp_scale: 1.0
+    stat_scale: 0.76
+    guests:
+    - key: guild_blackwind_assault_blade
+      label: 破城重刃
+      skills:
+      - prison_break_blade
+      - hell_instant_formation
+      - bloodthirsty_fury
+      target_hp: 33000
+    - key: guild_blackwind_bow_captain
+      label: 连弩校尉
+      skills:
+      - guild_blackwind_arrow_barrage
+      - comrade_command
+      target_hp: 33000
+    - key: guild_blackwind_iron_guard
+      label: 铁甲统领
+      skills:
+      - iron_wall_heart
+      - draw_enemy_blades
+      target_hp: 33000
+    - key: guild_blackwind_gate_overseer
+      label: 前线监军
+      skills:
+      - guild_blackwind_overseer_order
+      - brahma_true_fire
+      target_hp: 33000
+    defender_troops:
+      quan_wang: 35
+  - name: 中军阵
+    enemy_level: 77
+    hp_scale: 1.0
+    stat_scale: 0.7
+    guests:
+    - key: guild_blackwind_gate_general
+      label: 黑风总镇
+      skills:
+      - guild_blackwind_battle_standard
+      - guild_blackwind_gate_breaker
+      - desperate_beast
+      target_hp: 28500
+    - key: guild_blackwind_gate_overseer
+      label: 内城监军
+      skills:
+      - guild_blackwind_overseer_order
+      - shenyi_poxu
+      target_hp: 28500
+    - key: task_surname_li_elai
+      label: 镇关恶来
+      skills:
+      - surname_li_elai_last_stand
+      - surname_li_elai_crushing_blow
+      target_hp: 28500
+    - key: task_baimenlou_gaoshun
+      label: 亲卫统领
+      skills:
+      - iron_wall_heart
+      - draw_enemy_blades
+      target_hp: 28500
+  first_clear_rewards:
+    arena_coins: 140
+    silver: 105000
+    bound_items:
+      book_flower_rain: 1
+  feature_tag: 拳甲军阵
+  mechanic_summary: 黑风总镇重甲死守，前锋阵配 35 名拳王护阵。
+  counter_tip: 前锋阵高输出快速突破拳王护盾，再与总镇周旋。
+  defender_attr_scales:
+    defense: 1.12
+- floor: 22
+  title: 双阵连关·九阴论剑
+  required_teams: 2
+  is_boss_floor: false
+  waves:
+  - name: 前锋阵
+    enemy_level: 84
+    hp_scale: 1.0
+    stat_scale: 0.54
+    guests:
+    - key: task_legend_erlang_shen
+      label: 仙神真君
+      skills:
+      - shenyi_poxu
+      - wanxian_shier_xianyin
+      - steadfast_planning
+      target_hp: 23000
+    - key: task_legend_celestial_hound
+      label: 疾风天犬
+      skills:
+      - city_felling_strike
+      - bloodthirsty_fury
+      target_hp: 23000
+    - key: task_legend_meishan_guard
+      label: 铁壁守将
+      skills:
+      - iron_wall_heart
+      - draw_enemy_blades
+      target_hp: 23000
+  - name: 中军阵
+    enemy_level: 78
+    hp_scale: 1.0
+    stat_scale: 0.5
+    guests:
+    - key: task_huashan_huang_shang
+      label: 华山宗师·黄裳
+      skills:
+      - shenyi_poxu
+      - wanxian_fengbang_zhiming
+      - steadfast_planning
+      target_hp: 20000
+    - key: task_zhanlong_zhaoyun
+      label: 常胜子龙
+      skills:
+      - zhanlong_dragon_guard
+      - zhanlong_dragon_assault
+      - last_chance_revival
+      target_hp: 20000
+    - key: task_zhanlong_zhangfei
+      label: 怒吼张飞
+      skills:
+      - zhanlong_tiger_dragon_roar
+      - iron_wall_heart
+      target_hp: 20000
+  first_clear_rewards:
+    arena_coins: 145
+    silver: 112000
+    bound_items:
+      experience_watermelon: 2
+  feature_tag: 精锐3人
+  mechanic_summary: 华山双阵 3v3 精锐论剑，每阵最多 3 人；我方文门客智力与运势+15%，武门客武力+12%、运势+10%。
+  counter_tip: 选最强的 6 名主力分成两组 3 人精锐出击。
+  max_guests_per_team: 3
+  attacker_bonuses:
+    civil:
+      intellect: 1.15
+      luck: 1.15
+    military:
+      force: 1.12
+      luck: 1.1
+- floor: 23
+  title: 双阵连关·姓氏恶来
+  required_teams: 2
+  is_boss_floor: false
+  waves:
+  - name: 前锋阵
+    enemy_level: 86
+    hp_scale: 1.0
+    stat_scale: 0.64
+    guests:
+    - key: task_zhanlong_caochun
+      label: 虎豹都督
+      skills:
+      - zhanlong_cavalry_command
+      - zhanlong_cavalry_assault
+      - bloodthirsty_fury
+      target_hp: 30500
+    - key: task_zhanlong_machao
+      label: 锦马超
+      skills:
+      - zhanlong_xiliang_charge
+      - desperate_beast
+      target_hp: 30500
+    - key: task_baimenlou_zhangliao
+      label: 破阵张辽
+      skills:
+      - hell_instant_formation
+      - city_felling_strike
+      target_hp: 30500
+    - key: task_cultivation_vajra_guard
+      label: 护军金刚
+      skills:
+      - iron_wall_heart
+      - draw_enemy_blades
+      target_hp: 30500
+  - name: 中军阵
+    enemy_level: 80
+    hp_scale: 1.0
+    stat_scale: 0.58
+    guests:
+    - key: task_surname_li_elai
+      label: 古之恶来
+      skills:
+      - surname_li_elai_last_stand
+      - surname_li_elai_crushing_blow
+      - bloodthirsty_fury
+      target_hp: 26000
+    - key: task_zhanlong_guanyu
+      label: 忠义关羽
+      skills:
+      - zhanlong_azure_dragon_slash
+      - desperate_beast
+      target_hp: 26000
+    - key: task_huashan_huang_shang
+      label: 玄门宗师
+      skills:
+      - shenyi_poxu
+      - wanxian_dashenbian
+      target_hp: 26000
+    - key: task_baimenlou_gaoshun
+      label: 陷阵铁盾
+      skills:
+      - iron_wall_heart
+      - comrade_command
+      target_hp: 26000
+  first_clear_rewards:
+    arena_coins: 150
+    silver: 120000
+    bound_items:
+      book_last_chance_revival: 1
+  feature_tag: 狂战重击
+  mechanic_summary: 恶来与虎豹猛将强袭迎战，我方全员防御+15%。
+  counter_tip: 高防增益下前排更耐打，第 2 阵注意防止残血被恶来反杀。
+  attacker_bonuses:
+    all:
+      defense: 1.15
+  defender_attr_scales:
+    force: 1.15
+- floor: 24
+  title: 双阵连关·无双门神
+  required_teams: 2
+  is_boss_floor: false
+  waves:
+  - name: 前锋阵
+    enemy_level: 87
+    hp_scale: 1.0
+    stat_scale: 0.6
+    guests:
+    - key: task_baimenlou_zhangliao
+      label: 威震逍遥·张辽
+      skills:
+      - hell_instant_formation
+      - city_felling_strike
+      - bloodthirsty_fury
+      target_hp: 31000
+    - key: task_baimenlou_gaoshun
+      label: 死战陷阵·高顺
+      skills:
+      - iron_wall_heart
+      - draw_enemy_blades
+      - desperate_beast
+      target_hp: 31000
+    - key: task_baimenlou_zangba
+      label: 青州悍将·臧霸
+      skills:
+      - meteor_pierce_moon
+      - comrade_command
+      target_hp: 31000
+    - key: task_baimenlou_chengong
+      label: 死志陈宫
+      skills:
+      - shenyi_poxu
+      - wanxian_randeng_dengyan
+      target_hp: 31000
+  - name: 中军阵
+    enemy_level: 81
+    hp_scale: 1.0
+    stat_scale: 0.55
+    guests:
+    - key: task_baimenlou_lvbu
+      label: 白门战神·吕布
+      skills:
+      - hell_instant_formation
+      - surname_li_elai_crushing_blow
+      - bloodthirsty_fury
+      target_hp: 26500
+    - key: task_zhanlong_zhangfei_bridge
+      label: 当阳桥·张飞
+      skills:
+      - zhanlong_bridge_tiger_dragon_roar
+      - zhanlong_dust_ruse
+      - iron_wall_heart
+      target_hp: 26500
+    - key: arena_gl_top_zhang_wuji_boss
+      label: 九阳乾坤·张无忌
+      skills:
+      - zhanlong_dragon_guard
+      - desperate_beast
+      target_hp: 26500
+    - key: task_huashan_huang_shang
+      label: 圣手黄裳
+      skills:
+      - shenyi_poxu
+      - wanxian_yuxu_tianfa
+      target_hp: 26500
+  first_clear_rewards:
+    arena_coins: 160
+    silver: 130000
+    bound_items:
+      chunqiu_coin: 5
+  feature_tag: 速杀≤8回合
+  mechanic_summary: 白门无双限时竞速：两阵累计需在 8 回合内破敌，我方全员武力与智力+12%、敏捷+8%。
+  counter_tip: 两阵均需快速清理吕布与张辽核心，避免陷入拉锯。
+  max_rounds: 8
+  attacker_bonuses:
+    all:
+      force: 1.12
+      intellect: 1.12
+      agility: 1.08
+- floor: 25
+  title: 秘境首领·龙胆常胜赵云
+  required_teams: 2
+  is_boss_floor: true
+  waves:
+  - name: 精骑卫阵
+    enemy_level: 88
+    hp_scale: 1.0
+    stat_scale: 0.575
+    guests:
+    - key: task_zhanlong_guanyu
+      label: 武圣关羽
+      skills:
+      - zhanlong_azure_dragon_slash
+      - desperate_beast
+      - iron_wall_heart
+      target_hp: 29000
+    - key: task_zhanlong_machao
+      label: 锦马超
+      skills:
+      - zhanlong_xiliang_charge
+      - bloodthirsty_fury
+      - comrade_command
+      target_hp: 23500
+    - key: task_zhanlong_huangzhong
+      label: 神箭黄忠
+      skills:
+      - zhanlong_hundred_pace_shot
+      - last_chance_revival
+      target_hp: 23500
+    - key: task_baimenlou_chengong
+      label: 随军谋士
+      skills:
+      - shenyi_poxu
+      - brahma_true_fire
+      target_hp: 23500
+    - key: task_zhanlong_zhangfei
+      label: 悍将张飞
+      skills:
+      - zhanlong_tiger_dragon_roar
+      - draw_enemy_blades
+      target_hp: 23500
+  - name: 常胜中军
+    enemy_level: 82
+    hp_scale: 1.0
+    stat_scale: 0.535
+    guests:
+    - key: task_zhanlong_zhaoyun
+      label: 秘境首领·赵云
+      skills:
+      - zhanlong_dragon_guard
+      - zhanlong_dragon_assault
+      - last_chance_revival
+      target_hp: 31000
+      is_boss: true
+    - key: task_zhanlong_zhangfei_bridge
+      label: 断桥张飞
+      skills:
+      - zhanlong_bridge_tiger_dragon_roar
+      - iron_wall_heart
+      target_hp: 24500
+    - key: task_surname_li_elai
+      label: 护阵恶来
+      skills:
+      - surname_li_elai_last_stand
+      - surname_li_elai_crushing_blow
+      target_hp: 24500
+    - key: task_huashan_huang_shang
+      label: 军师黄裳
+      skills:
+      - shenyi_poxu
+      - wanxian_fengbang_zhiming
+      target_hp: 24500
+    defender_troops:
+      bloodthirsty_cavalry: 30
+  first_clear_rewards:
+    arena_coins: 380
+    silver: 220000
+    bound_items:
+      experience_watermelon: 3
+      xisuidan: 1
+      yijinjing: 1
+  feature_tag: 首领·精骑
+  mechanic_summary: 常胜中军携 30 名嗜血铁骑与赵云镇守，战局节奏极快。
+  counter_tip: 中军阵需兼具坦度与群伤，先扫清铁骑再集火赵云不屈。
+  defender_attr_scales:
+    agility: 1.15
+- floor: 26
+  title: 三军接力·白门群雄
+  required_teams: 3
+  is_boss_floor: false
+  waves:
+  - name: 破阵先锋
+    enemy_level: 86
+    hp_scale: 1.0
+    stat_scale: 0.67
+    guests:
+    - key: task_baimenlou_zangba
+      label: 先锋臧霸
+      skills:
+      - city_felling_strike
+      - bloodthirsty_fury
+      target_hp: 34500
+    - key: task_baimenlou_gaoshun
+      label: 铁盾高顺
+      skills:
+      - iron_wall_heart
+      - draw_enemy_blades
+      target_hp: 34500
+    - key: guild_blackwind_bow_captain
+      label: 强弓校尉
+      skills:
+      - guild_blackwind_arrow_barrage
+      target_hp: 34500
+    - key: task_cultivation_mind_guard
+      label: 先锋策士
+      skills:
+      - five_thunder_descent
+      target_hp: 34500
+  - name: 中军护法
+    enemy_level: 80
+    hp_scale: 1.0
+    stat_scale: 0.62
+    guests:
+    - key: task_baimenlou_zhangliao
+      label: 中军张辽
+      skills:
+      - hell_instant_formation
+      - comrade_command
+      target_hp: 30500
+    - key: task_baimenlou_chengong
+      label: 中军陈宫
+      skills:
+      - shenyi_poxu
+      - wanxian_shier_xianyin
+      target_hp: 30500
+    - key: guild_blackwind_iron_guard
+      label: 护法铁卫
+      skills:
+      - iron_wall_heart
+      - desperate_beast
+      target_hp: 30500
+    - key: guild_bloodflag_head_escort
+      label: 护法悍将
+      skills:
+      - guild_bloodflag_pressing_blade
+      target_hp: 30500
+  - name: 秘境主将
+    enemy_level: 74
+    hp_scale: 1.0
+    stat_scale: 0.57
+    guests:
+    - key: task_baimenlou_lvbu
+      label: 战神吕布
+      skills:
+      - hell_instant_formation
+      - surname_li_elai_crushing_blow
+      - bloodthirsty_fury
+      target_hp: 33500
+    - key: arena_gl_top_yang_xiao_guard
+      label: 随阵左使
+      skills:
+      - shenyi_poxu
+      - wanxian_randeng_dengyan
+      target_hp: 33500
+    - key: task_surname_li_elai
+      label: 亲卫恶来
+      skills:
+      - surname_li_elai_last_stand
+      - dragon_roar
+      target_hp: 33500
+  first_clear_rewards:
+    arena_coins: 175
+    silver: 140000
+  feature_tag: 三军接力
+  mechanic_summary: 首道三军接力试炼：需 3 支不重复队伍（最多 15 人）连克三阵。
+  counter_tip: 第 1 阵最厚重，主队打 1 阵、次主队打 3 阵、替补稳守 2 阵。
+- floor: 27
+  title: 三军接力·天门封榜
+  required_teams: 3
+  is_boss_floor: false
+  waves:
+  - name: 破阵先锋
+    enemy_level: 88
+    hp_scale: 1.0
+    stat_scale: 0.55
+    guests:
+    - key: task_legend_crab_general
+      label: 天门前卫
+      skills:
+      - iron_wall_heart
+      - draw_enemy_blades
+      target_hp: 33500
+    - key: task_legend_shrimp_vanguard
+      label: 疾锋虾将
+      skills:
+      - city_felling_strike
+      - meteor_pierce_moon
+      target_hp: 33500
+    - key: task_legend_crane_attendant
+      label: 玉虚道童
+      skills:
+      - brahma_true_fire
+      - steadfast_planning
+      target_hp: 33500
+    - key: task_legend_deer_attendant
+      label: 玉虚武童
+      skills:
+      - prison_break_blade
+      target_hp: 33500
+  - name: 中军护法
+    enemy_level: 82
+    hp_scale: 1.0
+    stat_scale: 0.52
+    guests:
+    - key: task_legend_east_sea_dragon
+      label: 四海龙王
+      skills:
+      - dragon_roar
+      - desperate_beast
+      target_hp: 29500
+    - key: task_legend_celestial_hound
+      label: 哮天猛将
+      skills:
+      - city_felling_strike
+      - bloodthirsty_fury
+      target_hp: 29500
+    - key: task_legend_meishan_guard
+      label: 梅山铁卫
+      skills:
+      - iron_wall_heart
+      - comrade_command
+      target_hp: 29500
+    - key: task_cultivation_mind_guard
+      label: 护法天师
+      skills:
+      - wanxian_qingsuan_fuzhao
+      target_hp: 29500
+  - name: 秘境主将
+    enemy_level: 76
+    hp_scale: 1.0
+    stat_scale: 0.48
+    guests:
+    - key: task_legend_erlang_shen
+      label: 封榜真君
+      skills:
+      - shenyi_poxu
+      - wanxian_fengbang_zhiming
+      - steadfast_planning
+      target_hp: 32500
+    - key: task_huashan_huang_shang
+      label: 玄门道尊
+      skills:
+      - wanxian_yuxu_tianfa
+      - wanxian_dashenbian
+      target_hp: 32500
+    - key: task_zhanlong_zhaoyun
+      label: 护道子龙
+      skills:
+      - zhanlong_dragon_guard
+      - last_chance_revival
+      target_hp: 32500
+  first_clear_rewards:
+    arena_coins: 185
+    silver: 150000
+    bound_items:
+      yijinjing: 1
+      xidianka: 1
+  feature_tag: 玄门法阵
+  mechanic_summary: 天门法阵仙神齐聚，我方文门客智力与运势+15%。
+  counter_tip: 将高智文门客分散编入第 2、3 阵可大幅提升法阵对攻效率。
+  attacker_bonuses:
+    civil:
+      intellect: 1.15
+      luck: 1.15
+  defender_attr_scales:
+    intellect: 1.15
+- floor: 28
+  title: 三军接力·虎牢三关
+  required_teams: 3
+  is_boss_floor: false
+  waves:
+  - name: 破阵先锋
+    enemy_level: 89
+    hp_scale: 1.0
+    stat_scale: 0.72
+    guests:
+    - key: guild_blackwind_assault_blade
+      label: 关前锐士
+      skills:
+      - prison_break_blade
+      - bloodthirsty_fury
+      target_hp: 40500
+    - key: guild_blackwind_bow_captain
+      label: 关楼神射
+      skills:
+      - guild_blackwind_arrow_barrage
+      - comrade_command
+      target_hp: 40500
+    - key: task_zhanlong_tiebeixiong
+      label: 铁甲先登
+      skills:
+      - zhanlong_iron_hammer
+      - iron_wall_heart
+      target_hp: 40500
+    - key: task_cultivation_demon_guard
+      label: 陷阵刀客
+      skills:
+      - hell_instant_formation
+      target_hp: 40500
+    defender_troops:
+      dao_sheng: 35
+  - name: 中军护法
+    enemy_level: 83
+    hp_scale: 1.0
+    stat_scale: 0.66
+    guests:
+    - key: task_zhanlong_caochun
+      label: 虎豹都督
+      skills:
+      - zhanlong_cavalry_command
+      - zhanlong_cavalry_assault
+      target_hp: 35000
+    - key: task_zhanlong_machao
+      label: 锦马超
+      skills:
+      - zhanlong_xiliang_charge
+      - desperate_beast
+      target_hp: 35000
+    - key: task_zhanlong_huangzhong
+      label: 老将黄忠
+      skills:
+      - zhanlong_hundred_pace_shot
+      target_hp: 35000
+    - key: task_baimenlou_chengong
+      label: 中军谋主
+      skills:
+      - shenyi_poxu
+      - brahma_true_fire
+      target_hp: 35000
+    defender_troops:
+      arrow_god: 35
+  - name: 秘境主将
+    enemy_level: 77
+    hp_scale: 1.0
+    stat_scale: 0.62
+    guests:
+    - key: task_hulao_lvbu
+      label: 虎牢战神·吕布
+      skills:
+      - hell_instant_formation
+      - surname_li_elai_crushing_blow
+      - bloodthirsty_fury
+      target_hp: 38000
+    - key: task_zhanlong_guanyu
+      label: 护军关羽
+      skills:
+      - zhanlong_azure_dragon_slash
+      - iron_wall_heart
+      target_hp: 38000
+    - key: task_zhanlong_zhangfei
+      label: 护军张飞
+      skills:
+      - zhanlong_tiger_dragon_roar
+      - draw_enemy_blades
+      target_hp: 38000
+    defender_troops:
+      bloodthirsty_cavalry: 35
+  first_clear_rewards:
+    arena_coins: 195
+    silver: 165000
+  feature_tag: 三军军阵
+  mechanic_summary: 虎牢三关守军分别配有刀圣、箭神与嗜血铁骑助阵，我方全员武力与智力+10%。
+  counter_tip: 三阵皆带精锐护院（零我方兵损），务必携带群攻技能清兵。
+  attacker_bonuses:
+    all:
+      force: 1.1
+      intellect: 1.1
+- floor: 29
+  title: 三军接力·五虎围城
+  required_teams: 3
+  is_boss_floor: false
+  waves:
+  - name: 破阵先锋
+    enemy_level: 90
+    hp_scale: 1.0
+    stat_scale: 0.7
+    guests:
+    - key: task_baimenlou_zhangliao
+      label: 奇袭张辽
+      skills:
+      - hell_instant_formation
+      - city_felling_strike
+      - bloodthirsty_fury
+      target_hp: 40000
+    - key: arena_gl_top_wei_yixiao_guard
+      label: 青翼蝠王
+      skills:
+      - meteor_pierce_moon
+      - desperate_beast
+      target_hp: 40000
+    - key: task_baimenlou_gaoshun
+      label: 铁盾高顺
+      skills:
+      - iron_wall_heart
+      - draw_enemy_blades
+      target_hp: 40000
+    - key: task_cultivation_mind_guard
+      label: 秘境术师
+      skills:
+      - wanxian_qingsuan_fuzhao
+      - five_thunder_descent
+      target_hp: 40000
+  - name: 中军护法
+    enemy_level: 84
+    hp_scale: 1.0
+    stat_scale: 0.65
+    guests:
+    - key: task_zhanlong_guanyu
+      label: 武圣关羽
+      skills:
+      - zhanlong_azure_dragon_slash
+      - desperate_beast
+      target_hp: 35000
+    - key: task_zhanlong_zhangfei_bridge
+      label: 怒吼张飞
+      skills:
+      - zhanlong_bridge_tiger_dragon_roar
+      - iron_wall_heart
+      target_hp: 35000
+    - key: task_zhanlong_machao
+      label: 猛将马超
+      skills:
+      - zhanlong_xiliang_charge
+      - comrade_command
+      target_hp: 35000
+    - key: task_zhanlong_huangzhong
+      label: 神箭黄忠
+      skills:
+      - zhanlong_hundred_pace_shot
+      target_hp: 35000
+  - name: 秘境主将
+    enemy_level: 78
+    hp_scale: 1.0
+    stat_scale: 0.6
+    guests:
+    - key: task_zhanlong_zhaoyun
+      label: 银枪子龙
+      skills:
+      - zhanlong_dragon_guard
+      - zhanlong_dragon_assault
+      - last_chance_revival
+      target_hp: 38000
+    - key: arena_gl_top_zhang_wuji_boss
+      label: 乾坤张无忌
+      skills:
+      - shenyi_poxu
+      - desperate_beast
+      target_hp: 38000
+    - key: task_surname_li_elai
+      label: 绝世恶来
+      skills:
+      - surname_li_elai_last_stand
+      - surname_li_elai_crushing_blow
+      target_hp: 38000
+  first_clear_rewards:
+    arena_coins: 210
+    silver: 180000
+    bound_items:
+      xisuidan: 1
+      chunqiu_coin: 5
+  feature_tag: 速杀≤12回合
+  mechanic_summary: 五虎合围竞速：三阵累计需在 12 回合内击败敌军，我方全员武力与智力+12%、敏捷+10%。
+  counter_tip: 三支队伍都要保持足够火力密度，避免第 2、3 阵回合拖长。
+  max_rounds: 12
+  attacker_bonuses:
+    all:
+      force: 1.12
+      intellect: 1.12
+      agility: 1.1
+- floor: 30
+  title: 秘境绝巅·战神吕布三阵终试
+  required_teams: 3
+  is_boss_floor: true
+  waves:
+  - name: 破阵先锋
+    enemy_level: 92
+    hp_scale: 1.0
+    stat_scale: 0.66
+    guests:
+    - key: guild_blackwind_gate_general
+      label: 先锋总镇
+      skills:
+      - guild_blackwind_battle_standard
+      - guild_blackwind_gate_breaker
+      - iron_wall_heart
+      target_hp: 46000
+    - key: task_zhanlong_caochun
+      label: 虎豹精骑
+      skills:
+      - zhanlong_cavalry_command
+      - zhanlong_cavalry_assault
+      - bloodthirsty_fury
+      target_hp: 37500
+    - key: task_baimenlou_zhangliao
+      label: 逍遥张辽
+      skills:
+      - hell_instant_formation
+      - city_felling_strike
+      target_hp: 37500
+    - key: arena_gl_top_yang_xiao_guard
+      label: 光明左使
+      skills:
+      - shenyi_poxu
+      - wanxian_shier_xianyin
+      target_hp: 37500
+  - name: 中军护法
+    enemy_level: 86
+    hp_scale: 1.0
+    stat_scale: 0.62
+    guests:
+    - key: task_zhanlong_zhaoyun
+      label: 龙胆赵云
+      skills:
+      - zhanlong_dragon_guard
+      - zhanlong_dragon_assault
+      - last_chance_revival
+      target_hp: 39500
+    - key: task_zhanlong_guanyu
+      label: 威震关羽
+      skills:
+      - zhanlong_azure_dragon_slash
+      - desperate_beast
+      target_hp: 32500
+    - key: task_huashan_huang_shang
+      label: 九阴黄裳
+      skills:
+      - shenyi_poxu
+      - wanxian_fengbang_zhiming
+      - steadfast_planning
+      target_hp: 32500
+    - key: task_legend_erlang_shen
+      label: 显圣真君
+      skills:
+      - wanxian_yuxu_tianfa
+      - wanxian_dashenbian
+      target_hp: 32500
+  - name: 秘境主将
+    enemy_level: 80
+    hp_scale: 1.0
+    stat_scale: 0.59
+    guests:
+    - key: task_hulao_lvbu
+      label: 秘境至尊·吕布
+      skills:
+      - hell_instant_formation
+      - surname_li_elai_crushing_blow
+      - bloodthirsty_fury
+      target_hp: 37500
+      is_boss: true
+    - key: task_surname_li_elai
+      label: 死战恶来
+      skills:
+      - surname_li_elai_last_stand
+      - draw_enemy_blades
+      - iron_wall_heart
+      target_hp: 29500
+    - key: arena_gl_top_zhang_wuji_boss
+      label: 乾坤宗师·张无忌
+      skills:
+      - zhanlong_dragon_guard
+      - wanxian_randeng_dengyan
+      - desperate_beast
+      target_hp: 29500
+    - key: task_baimenlou_chengong
+      label: 鬼谋陈宫
+      skills:
+      - shenyi_poxu
+      - brahma_true_fire
+      target_hp: 29500
+    defender_troops:
+      bloodthirsty_cavalry: 48
+  first_clear_rewards:
+    arena_coins: 550
+    silver: 350000
+    bound_items:
+      yijinjing: 2
+      xisuidan: 1
+      passive_skill_book_box: 1
+  feature_tag: 终焉·三阵决战
+  mechanic_summary: 终极三阵战神试炼，吕布本阵率 48 名嗜血铁骑镇守，我方全员武力、智力与气血+8%。
+  counter_tip: 最强核心迎战第 1 阵总镇，第 3 阵留高爆发群伤直取无双吕布！
+  attacker_bonuses:
+    all:
+      force: 1.08
+      intellect: 1.08
+      hp: 1.08
+  defender_attr_scales:
+    force: 1.1
+    defense: 1.08
+- floor: 31
+  title: 漆黑剑试·破军武极
+  required_teams: 3
+  is_boss_floor: false
+  waves:
+  - name: 轻骑诱阵（替补可破）
+    enemy_level: 88
+    hp_scale: 1.0
+    stat_scale: 0.68
+    defender_attr_scales:
+      agility: 1.2
+    guests:
+    - key: task_baimenlou_zangba
+      label: 诱敌臧霸
+      skills:
+      - city_felling_strike
+      - bloodthirsty_fury
+      target_hp: 36000
+    - key: arena_gl_top_wei_yixiao_guard
+      label: 疾风蝠王
+      skills:
+      - meteor_pierce_moon
+      - desperate_beast
+      target_hp: 33000
+    - key: guild_blackwind_bow_captain
+      label: 游骑神射
+      skills:
+      - guild_blackwind_arrow_barrage
+      - comrade_command
+      target_hp: 33000
+  - name: 镇岳重武（高法抗克文）
+    enemy_level: 100
+    hp_scale: 1.0
+    stat_scale: 0.88
+    defender_attr_scales:
+      intellect: 3.1
+      defense: 0.82
+      force: 1.08
+    defender_troops:
+      qiang_wang: 58
+    guests:
+    - key: task_hulao_lvbu
+      label: 破军吕布
+      skills:
+      - hell_instant_formation
+      - surname_li_elai_crushing_blow
+      - bloodthirsty_fury
+      target_hp: 65000
+    - key: task_surname_li_elai
+      label: 镇岳恶来
+      skills:
+      - surname_li_elai_last_stand
+      - iron_wall_heart
+      - draw_enemy_blades
+      target_hp: 55000
+    - key: task_zhanlong_guanyu
+      label: 武圣关羽
+      skills:
+      - zhanlong_azure_dragon_slash
+      - desperate_beast
+      target_hp: 55000
+    - key: task_baimenlou_zhangliao
+      label: 陷阵张辽
+      skills:
+      - hell_instant_formation
+      - city_felling_strike
+      target_hp: 55000
+  - name: 玄冥铁壁（高物防克武）
+    enemy_level: 98
+    hp_scale: 1.0
+    stat_scale: 0.87
+    defender_attr_scales:
+      defense: 3.5
+      intellect: 0.68
+      force: 1.05
+    guests:
+    - key: task_huashan_huang_shang
+      label: 玄冥黄裳
+      skills:
+      - shenyi_poxu
+      - wanxian_fengbang_zhiming
+      - steadfast_planning
+      target_hp: 62000
+    - key: guild_blackwind_iron_guard
+      label: 玄铁法卫
+      skills:
+      - iron_wall_heart
+      - draw_enemy_blades
+      target_hp: 56000
+    - key: task_legend_erlang_shen
+      label: 法阵真君
+      skills:
+      - wanxian_yuxu_tianfa
+      - wanxian_dashenbian
+      target_hp: 56000
+    - key: task_baimenlou_chengong
+      label: 鬼谋陈宫
+      skills:
+      - shenyi_poxu
+      - brahma_true_fire
+      target_hp: 56000
+  first_clear_rewards:
+    arena_coins: 360
+    silver: 240000
+    bound_items:
+      dark_sword_force: 1
+  feature_tag: 田忌赛马·破法重武
+  mechanic_summary: 三阵强弱倒置且文武分阵（1阵轻骑探路、2阵高法抗重武、3阵高物防铁壁）；三阵统一增益：我方武门客武力+12%、气血+10%，文门客智力+12%、运势+12%。
+  counter_tip: 切忌把最强主力浪费在1阵！替补破1阵，最强纯武主力硬刚2阵高法抗重武，次强文门客队收官破3阵铁壁。
+  attacker_bonuses:
+    military:
+      force: 1.12
+      hp: 1.1
+    civil:
+      intellect: 1.12
+      luck: 1.12
+- floor: 32
+  title: 漆黑剑试·天机玄阵
+  required_teams: 3
+  is_boss_floor: false
+  max_rounds: 11
+  waves:
+  - name: 玄铁盾阵（超高防御）
+    enemy_level: 100
+    hp_scale: 1.0
+    stat_scale: 0.87
+    guests:
+    - key: guild_blackwind_gate_general
+      label: 铁壁总镇
+      skills:
+      - guild_blackwind_battle_standard
+      - iron_wall_heart
+      - draw_enemy_blades
+      target_hp: 70000
+    - key: task_baimenlou_gaoshun
+      label: 陷阵铁盾
+      skills:
+      - iron_wall_heart
+      - comrade_command
+      target_hp: 61000
+    - key: task_zhanlong_tiebeixiong
+      label: 铁背重甲
+      skills:
+      - zhanlong_iron_hammer
+      - iron_wall_heart
+      target_hp: 61000
+    - key: task_cultivation_vajra_guard
+      label: 金刚法盾
+      skills:
+      - dragon_roar
+      - desperate_beast
+      target_hp: 61000
+  - name: 天罡策阵（奇袭护核）
+    enemy_level: 98
+    hp_scale: 1.0
+    stat_scale: 0.83
+    guests:
+    - key: task_legend_erlang_shen
+      label: 天罡真君
+      skills:
+      - wanxian_yuxu_tianfa
+      - wanxian_fengbang_zhiming
+      target_hp: 58000
+    - key: task_huashan_huang_shang
+      label: 九阴宗师
+      skills:
+      - shenyi_poxu
+      - steadfast_planning
+      target_hp: 54000
+    - key: arena_gl_top_yang_xiao_guard
+      label: 明教左使
+      skills:
+      - shenyi_poxu
+      - wanxian_shier_xianyin
+      target_hp: 54000
+    - key: task_zhanlong_zhaoyun
+      label: 穿阵子龙
+      skills:
+      - zhanlong_dragon_guard
+      - zhanlong_dragon_assault
+      target_hp: 54000
+  - name: 玄门双尊（破壁终局）
+    enemy_level: 95
+    hp_scale: 1.0
+    stat_scale: 0.81
+    guests:
+    - key: arena_gl_top_zhang_wuji_boss
+      label: 乾坤剑尊
+      skills:
+      - zhanlong_dragon_guard
+      - wanxian_randeng_dengyan
+      - desperate_beast
+      target_hp: 60000
+    - key: task_baimenlou_chengong
+      label: 鬼谋法主
+      skills:
+      - shenyi_poxu
+      - brahma_true_fire
+      - steadfast_planning
+      target_hp: 53000
+    - key: task_legend_east_sea_dragon
+      label: 镇海龙尊
+      skills:
+      - dragon_roar
+      - iron_wall_heart
+      target_hp: 53000
+  first_clear_rewards:
+    arena_coins: 380
+    silver: 260000
+    bound_items:
+      dark_sword_intellect: 1
+  feature_tag: 超高防·文策速破≤11回合
+  mechanic_summary: 三阵皆立玄铁厚甲壁垒，累计限时 11 回合；我方文门客智力+12%、运势+12%。
+  counter_tip: 纯武或普通混编在此层极易刮痧超时！应以高智文门客为主力核心穿透高防，第 2 阵可搭 1 名高防前排防奇袭。
+  attacker_bonuses:
+    civil:
+      intellect: 1.12
+      luck: 1.12
+  defender_attr_scales:
+    defense: 4.3
+    intellect: 0.68
+    force: 1.08
+- floor: 33
+  title: 漆黑剑试·不动山岳
+  required_teams: 3
+  max_guests_per_team: 4
+  is_boss_floor: false
+  waves:
+  - name: 铁骑突袭（先手齐射）
+    enemy_level: 95
+    hp_scale: 1.0
+    stat_scale: 0.625
+    defender_troops:
+      bloodthirsty_cavalry: 90
+    guests:
+    - key: task_zhanlong_caochun
+      label: 虎豹都督
+      skills:
+      - zhanlong_cavalry_command
+      - zhanlong_cavalry_assault
+      - bloodthirsty_fury
+      target_hp: 24000
+    - key: task_zhanlong_machao
+      label: 西凉马超
+      skills:
+      - zhanlong_xiliang_charge
+      - bloodthirsty_fury
+      target_hp: 21000
+    - key: task_zhanlong_huangzhong
+      label: 百步黄忠
+      skills:
+      - zhanlong_hundred_pace_shot
+      - last_chance_revival
+      target_hp: 21000
+    - key: task_baimenlou_zhangliao
+      label: 突袭张辽
+      skills:
+      - hell_instant_formation
+      - city_felling_strike
+      target_hp: 21000
+    - key: arena_gl_top_wei_yixiao_guard
+      label: 先手蝠王
+      skills:
+      - meteor_pierce_moon
+      - bloodthirsty_fury
+      target_hp: 21000
+  - name: 狂澜强袭（五核压阵）
+    enemy_level: 92
+    hp_scale: 1.0
+    stat_scale: 0.595
+    defender_troops:
+      bloodthirsty_cavalry: 80
+    guests:
+    - key: task_hulao_lvbu
+      label: 狂澜吕布
+      skills:
+      - hell_instant_formation
+      - surname_li_elai_crushing_blow
+      - bloodthirsty_fury
+      target_hp: 23000
+    - key: task_zhanlong_guanyu
+      label: 青龙关羽
+      skills:
+      - zhanlong_azure_dragon_slash
+      - desperate_beast
+      target_hp: 20000
+    - key: task_legend_erlang_shen
+      label: 天罚真君
+      skills:
+      - wanxian_yuxu_tianfa
+      - shenyi_poxu
+      target_hp: 20000
+    - key: task_zhanlong_zhangfei_bridge
+      label: 雷吼张飞
+      skills:
+      - zhanlong_bridge_tiger_dragon_roar
+      - desperate_beast
+      target_hp: 20000
+    - key: task_baimenlou_zangba
+      label: 猛袭臧霸
+      skills:
+      - city_felling_strike
+      - bloodthirsty_fury
+      target_hp: 20000
+  - name: 箭雨绝阵（先制压血）
+    enemy_level: 88
+    hp_scale: 1.0
+    stat_scale: 0.565
+    defender_troops:
+      arrow_god: 90
+    guests:
+    - key: task_zhanlong_zhaoyun
+      label: 龙胆赵云
+      skills:
+      - zhanlong_dragon_guard
+      - zhanlong_dragon_assault
+      - last_chance_revival
+      target_hp: 23000
+    - key: task_surname_li_elai
+      label: 重锤恶来
+      skills:
+      - surname_li_elai_last_stand
+      - surname_li_elai_crushing_blow
+      target_hp: 20000
+    - key: guild_blackwind_bow_captain
+      label: 箭雨都头
+      skills:
+      - guild_blackwind_arrow_barrage
+      - comrade_command
+      target_hp: 20000
+    - key: arena_gl_top_yang_xiao_guard
+      label: 疾雷左使
+      skills:
+      - shenyi_poxu
+      - wanxian_shier_xianyin
+      target_hp: 20000
+  first_clear_rewards:
+    arena_coins: 400
+    silver: 280000
+    bound_items:
+      dark_sword_defense: 1
+  feature_tag: 限4人·抗爆铁壁
+  mechanic_summary: 每阵限派 4 名门客，守军携精锐铁骑与箭神先制猛攻；我方全员防御+15%、气血+15%。
+  counter_tip: 脆皮纯输出与常规低防配置无法抢过先手，首轮极易减员溃败！务必上阵高防御、高气血与带铁壁/稳守被动的硬核门客硬扛先手核爆再反打。
+  attacker_bonuses:
+    all:
+      defense: 1.15
+      hp: 1.15
+  defender_attr_scales:
+    agility: 1.95
+    force: 1.68
+    intellect: 1.58
+    defense: 0.66
+- floor: 34
+  title: 漆黑剑试·疾风逐电
+  required_teams: 3
+  is_boss_floor: false
+  max_rounds: 9
+  waves:
+  - name: 逐电先锋（双先锋抢速）
+    enemy_level: 99
+    hp_scale: 1.0
+    stat_scale: 0.82
+    guests:
+    - key: arena_gl_top_wei_yixiao_guard
+      label: 逐电蝠王
+      skills:
+      - meteor_pierce_moon
+      - bloodthirsty_fury
+      target_hp: 26500
+    - key: task_baimenlou_zhangliao
+      label: 闪击张辽
+      skills:
+      - hell_instant_formation
+      - city_felling_strike
+      target_hp: 26500
+    - key: task_baimenlou_chengong
+      label: 先手陈宫
+      skills:
+      - stratagem_burst
+      - shenyi_poxu
+      target_hp: 25000
+    - key: task_zhanlong_machao
+      label: 疾锋马超
+      skills:
+      - zhanlong_xiliang_charge
+      - bloodthirsty_fury
+      target_hp: 26500
+    - key: task_baimenlou_zangba
+      label: 疾刃臧霸
+      skills:
+      - city_felling_strike
+      - bloodthirsty_fury
+      target_hp: 25000
+  - name: 追风中军（连环断势）
+    enemy_level: 97
+    hp_scale: 1.0
+    stat_scale: 0.79
+    guests:
+    - key: task_zhanlong_zhaoyun
+      label: 疾影赵云
+      skills:
+      - zhanlong_dragon_guard
+      - zhanlong_dragon_assault
+      target_hp: 25500
+    - key: arena_gl_top_yang_xiao_guard
+      label: 疾风左使
+      skills:
+      - stratagem_burst
+      - wanxian_shier_xianyin
+      target_hp: 24000
+    - key: task_zhanlong_huangzhong
+      label: 速射黄忠
+      skills:
+      - zhanlong_hundred_pace_shot
+      - bloodthirsty_fury
+      target_hp: 24000
+    - key: task_huashan_huang_shang
+      label: 灵动黄裳
+      skills:
+      - shenyi_poxu
+      - five_thunder_descent
+      target_hp: 24000
+    - key: guild_blackwind_bow_captain
+      label: 疾风箭卫
+      skills:
+      - guild_blackwind_arrow_barrage
+      - bloodthirsty_fury
+      target_hp: 24000
+  - name: 掠影终阵（极速收官）
+    enemy_level: 95
+    hp_scale: 1.0
+    stat_scale: 0.76
+    guests:
+    - key: task_hulao_lvbu
+      label: 无双疾影·吕布
+      skills:
+      - hell_instant_formation
+      - surname_li_elai_crushing_blow
+      target_hp: 26500
+    - key: task_legend_erlang_shen
+      label: 疾雷真君
+      skills:
+      - wanxian_yuxu_tianfa
+      - stratagem_burst
+      target_hp: 24000
+    - key: arena_gl_top_zhang_wuji_boss
+      label: 游龙无忌
+      skills:
+      - wanxian_randeng_dengyan
+      - desperate_beast
+      target_hp: 24000
+    - key: task_zhanlong_guanyu
+      label: 追风关羽
+      skills:
+      - zhanlong_azure_dragon_slash
+      - bloodthirsty_fury
+      target_hp: 24000
+    - key: task_baimenlou_gaoshun
+      label: 疾突高顺
+      skills:
+      - city_felling_strike
+      - desperate_beast
+      target_hp: 23500
+  first_clear_rewards:
+    arena_coins: 420
+    silver: 300000
+    bound_items:
+      dark_sword_agility: 1
+  feature_tag: 先手夺锋≤9回合
+  mechanic_summary: 极速先手对决，三阵累计限时 9 回合；我方全员敏捷+15%、武力与智力+10%。
+  counter_tip: 三阵必须 9 回合内速决！敌方满编双先锋极易抢占先手直接秒人，低敏慢肉与常规配点非死即超时，三阵均需上阵高敏捷先手主力抢回先锋位一举秒杀。
+  attacker_bonuses:
+    all:
+      agility: 1.15
+      force: 1.1
+      intellect: 1.1
+  defender_attr_scales:
+    agility: 1.52
+    force: 1.9
+    intellect: 1.82
+    defense: 0.65
+- floor: 35
+  title: 秘境终极·漆黑剑域四象终试
+  required_teams: 3
+  is_boss_floor: true
+  max_rounds: 12
+  waves:
+  - name: 锋锐破军阵（武敏专精）
+    enemy_level: 97
+    hp_scale: 1.0
+    stat_scale: 0.81
+    defender_attr_scales:
+      agility: 1.38
+      intellect: 2.65
+      defense: 0.88
+      force: 1.16
+    defender_troops:
+      bloodthirsty_cavalry: 56
+    guests:
+    - key: task_zhanlong_caochun
+      label: 剑域骑帅
+      skills:
+      - zhanlong_cavalry_command
+      - zhanlong_cavalry_assault
+      - bloodthirsty_fury
+      target_hp: 49000
+    - key: task_baimenlou_zhangliao
+      label: 剑域先锋
+      skills:
+      - hell_instant_formation
+      - city_felling_strike
+      target_hp: 43000
+    - key: task_zhanlong_machao
+      label: 剑域猛骑
+      skills:
+      - zhanlong_xiliang_charge
+      - desperate_beast
+      target_hp: 43000
+    - key: arena_gl_top_wei_yixiao_guard
+      label: 剑域影卫
+      skills:
+      - meteor_pierce_moon
+      - bloodthirsty_fury
+      target_hp: 43000
+  - name: 玄铁天机阵（文策破壁）
+    enemy_level: 97
+    hp_scale: 1.0
+    stat_scale: 0.82
+    defender_attr_scales:
+      defense: 3.55
+      intellect: 0.72
+      force: 1.1
+    guests:
+    - key: task_legend_erlang_shen
+      label: 天机真君
+      skills:
+      - wanxian_yuxu_tianfa
+      - wanxian_fengbang_zhiming
+      - steadfast_planning
+      target_hp: 50000
+    - key: task_huashan_huang_shang
+      label: 玄壁黄裳
+      skills:
+      - shenyi_poxu
+      - wanxian_dashenbian
+      - iron_wall_heart
+      target_hp: 45000
+    - key: guild_blackwind_iron_guard
+      label: 玄铁法盾
+      skills:
+      - iron_wall_heart
+      - draw_enemy_blades
+      target_hp: 45000
+    - key: task_baimenlou_chengong
+      label: 天机谋主
+      skills:
+      - shenyi_poxu
+      - brahma_true_fire
+      target_hp: 45000
+  - name: 漆黑剑尊本阵（四象终战）
+    enemy_level: 100
+    hp_scale: 1.0
+    stat_scale: 0.86
+    defender_attr_scales:
+      force: 1.34
+      defense: 1.24
+      agility: 1.28
+      intellect: 1.2
+    defender_troops:
+      arrow_god: 62
+    guests:
+    - key: task_hulao_lvbu
+      label: 漆黑剑尊·吕布
+      is_boss: true
+      skills:
+      - hell_instant_formation
+      - surname_li_elai_crushing_blow
+      - bloodthirsty_fury
+      target_hp: 70000
+    - key: task_zhanlong_zhaoyun
+      label: 护剑龙胆·赵云
+      skills:
+      - zhanlong_dragon_guard
+      - zhanlong_dragon_assault
+      - last_chance_revival
+      target_hp: 51000
+    - key: task_surname_li_elai
+      label: 镇域恶来
+      skills:
+      - surname_li_elai_last_stand
+      - iron_wall_heart
+      - draw_enemy_blades
+      target_hp: 51000
+    - key: arena_gl_top_zhang_wuji_boss
+      label: 乾坤剑影·张无忌
+      skills:
+      - zhanlong_dragon_guard
+      - wanxian_randeng_dengyan
+      - desperate_beast
+      target_hp: 51000
+  first_clear_rewards:
+    arena_coins: 800
+    silver: 500000
+    bound_items:
+      dark_sword_force: 1
+      dark_sword_intellect: 1
+      dark_sword_defense: 1
+      dark_sword_agility: 1
+  feature_tag: 四象终试≤12回合
+  mechanic_summary: 终极三阵四象大考（累计限时 12 回合）：1阵武敏破军、2阵玄铁法壁、3阵漆黑剑尊携箭神压阵；三阵统一增益：我方全员武力、智力、防御与气血+8%。
+  counter_tip: 三阵严禁混编乱序：1阵派次主高敏纯武速杀，2阵派高智文门客破铁壁，3阵留最强高防高爆王牌直面漆黑剑尊！
+  attacker_bonuses:
+    all:
+      force: 1.08
+      intellect: 1.08
+      defense: 1.08
+      hp: 1.08

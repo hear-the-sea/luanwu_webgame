@@ -1,0 +1,256 @@
+/* 帮会周常多阶段讨伐：紧凑门客与护院头像卡 + 双栏出征面板，完全继承全站默认字体。 */
+.gwb-page {
+  display: grid;
+  gap: 14px;
+}
+
+.gwb-page .gwb-hp-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-size: 14px;
+}
+
+.gwb-page .gwb-hp-bar {
+  width: 100%;
+  height: 10px;
+  overflow: hidden;
+  border: 1px solid var(--border-light);
+  border-radius: 999px;
+  background: var(--bg-secondary);
+}
+
+.gwb-page .gwb-hp-fill {
+  height: 100%;
+  background: var(--text-highlight);
+}
+
+.gwb-page .gwb-stage-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.gwb-page .gwb-stage-item {
+  padding: 8px 10px;
+  border: 1px solid var(--border-light);
+  border-radius: 4px;
+  background: var(--bg-panel);
+  font-size: 12px;
+  display: grid;
+  gap: 5px;
+}
+
+.gwb-page .gwb-stage-item.is-current {
+  border-color: var(--border-primary);
+  background: var(--bg-hover);
+}
+
+.gwb-page .gwb-stage-item.is-cleared {
+  opacity: 0.82;
+}
+
+.gwb-page .gwb-enemy-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.gwb-page .gwb-enemy-entry {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 6px 2px 2px;
+  border: 1px solid var(--border-light);
+  border-radius: 4px;
+  background: var(--bg-card);
+  font-size: 11px;
+}
+
+.gwb-page .gwb-enemy-avatar {
+  width: 26px;
+  height: 26px;
+  flex-shrink: 0;
+  border-radius: 3px;
+  overflow: hidden;
+  background: var(--bg-secondary);
+}
+
+.gwb-page .gwb-enemy-avatar img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.gwb-page .tw-raid-loadout-grid {
+  align-items: stretch;
+}
+
+.gwb-page .tw-raid-guests-panel,
+.gwb-page .tw-raid-troops-panel {
+  display: flex;
+  flex-direction: column;
+  max-height: 26rem;
+}
+
+.gwb-page .tw-raid-panel-heading {
+  flex-shrink: 0;
+}
+
+.gwb-page .gwb-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+
+/* 紧凑型门客和护院头像卡片 */
+.gwb-page .tw-raid-guest-grid {
+  grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+  gap: 6px;
+}
+
+.gwb-page .tw-raid-guest-card {
+  min-height: 46px;
+  padding: 5px 24px 5px 7px;
+  gap: 7px;
+  border-width: 1px;
+}
+
+.gwb-page .tw-raid-guest-card .tw-guest-info-row {
+  padding-right: 0;
+}
+
+.gwb-page .tw-raid-guest-card .tw-guest-avatar,
+.gwb-page .tw-troop-avatar {
+  width: 34px;
+  height: 34px;
+}
+
+.gwb-page .tw-raid-guest-check {
+  top: 50%;
+  right: 6px;
+  width: 16px;
+  height: 16px;
+  font-size: 10px;
+  margin-top: -8px;
+}
+
+.gwb-page .tw-raid-guest-option > input:disabled + .tw-raid-guest-card {
+  opacity: 0.46;
+  border-style: dashed;
+  cursor: not-allowed;
+}
+
+.gwb-page .tw-raid-troop-row {
+  padding: 6px 8px;
+  gap: 6px;
+}
+
+.gwb-page .tw-raid-troop-controls {
+  grid-template-columns: 42px 36px minmax(52px, 1fr) 36px 42px 48px;
+}
+
+.gwb-page .gwb-summary-pill.is-over {
+  color: var(--text-highlight);
+  font-weight: 600;
+}
+
+.gwb-page .gwb-error {
+  margin-top: 8px;
+  padding: 6px 10px;
+  border: 1px solid var(--accent-red);
+  border-radius: 4px;
+  background: var(--bg-panel);
+  color: var(--text-highlight);
+  font-size: 12px;
+}
+
+.gwb-page .gwb-split {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.gwb-page .gwb-race-rewards {
+  margin-bottom: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--border-light);
+  border-radius: 4px;
+  background: var(--bg-panel);
+  font-size: 12px;
+}
+
+.gwb-page .gwb-race-rewards-note {
+  margin: 0 0 6px;
+  color: var(--text-muted);
+}
+
+.gwb-page .gwb-race-reward-list {
+  display: grid;
+  gap: 4px;
+}
+
+.gwb-page .gwb-race-reward-item {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 6px;
+  padding: 3px 6px;
+  border-radius: 3px;
+}
+
+.gwb-page .gwb-race-reward-item.is-current {
+  background: var(--bg-hover);
+  color: var(--text-highlight);
+}
+
+@media (max-width: 900px) {
+  .gwb-page .gwb-stage-strip,
+  .gwb-page .gwb-split,
+  .gwb-page .tw-raid-loadout-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .gwb-page .tw-raid-guests-panel,
+  .gwb-page .tw-raid-troops-panel {
+    max-height: none;
+  }
+
+  .gwb-page .gwb-scroll {
+    max-height: 20rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .gwb-page .tw-raid-guest-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .gwb-page .tw-raid-guest-card {
+    min-height: 44px;
+    padding: 5px 20px 5px 6px;
+    gap: 6px;
+  }
+
+  .gwb-page .tw-raid-guest-card .tw-guest-avatar {
+    width: 30px;
+    height: 30px;
+  }
+
+  .gwb-page .tw-raid-guest-check {
+    right: 5px;
+    width: 15px;
+    height: 15px;
+    margin-top: -7.5px;
+    font-size: 9px;
+  }
+}

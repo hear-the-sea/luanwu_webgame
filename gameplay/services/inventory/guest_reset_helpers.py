@@ -19,6 +19,7 @@ from core.exceptions import (
 from gameplay.models import InventoryItem, ItemTemplate, Manor
 from guests.avatar import prepare_guest_avatar_asset, uses_instance_avatar_generation
 from guests.constants import RARITY_CONVERSION_TEMPLATE_KEY_PREFIX
+from guests.growth_rules import get_rarity_base_attribute_profile
 from guests.models import Guest, GuestRarity, GuestStatus, GuestTemplate
 from guests.rarity import GUEST_RARITY_ORDER
 
@@ -83,8 +84,11 @@ def validate_guest_item_use(
     if not item.pk:
         raise ItemNotFoundError()
 
+    from core.utils.db_locks import self_lock_targets
+
+    lock_targets = self_lock_targets()
     locked_item = (
-        InventoryItem.objects.select_for_update()
+        InventoryItem.objects.select_for_update(of=lock_targets)
         .select_related("template", "manor")
         .filter(pk=item.pk, manor=manor)
         .first()
@@ -106,7 +110,12 @@ def validate_guest_item_use(
         binding_mode == "bound" if binding_mode is not None else locked_item.bound_quantity > 0,
     )
 
-    guest = Guest.objects.select_for_update().select_related("template").filter(id=guest_id, manor=manor).first()
+    guest = (
+        Guest.objects.select_for_update(of=lock_targets)
+        .select_related("template")
+        .filter(id=guest_id, manor=manor)
+        .first()
+    )
     if not guest:
         raise GuestOwnershipError(message="门客不存在或不属于您的庄园")
     eligible_statuses = set(allowed_statuses) if allowed_statuses is not None else {GuestStatus.IDLE}
@@ -209,6 +218,36 @@ def _require_higher_rarity(source_rarity: str, target_rarity: str) -> None:
         raise GuestItemConfigurationError("目标稀有度必须高于来源稀有度")
 
 
+RARITY_CONVERSION_BASE_STAT_FIELDS = (
+    "base_attack",
+    "base_intellect",
+    "base_defense",
+    "base_agility",
+    "base_luck",
+    "base_hp",
+)
+
+
+def _resolve_rarity_conversion_base_stats(source_template: GuestTemplate, *, target_rarity: str) -> dict[str, int]:
+    """Resolve target rarity standard base attributes for rarity-pill conversion."""
+    profile = get_rarity_base_attribute_profile(target_rarity, source_template.archetype)
+    if profile is not None:
+        return profile
+    return {field: int(getattr(source_template, field) or 0) for field in RARITY_CONVERSION_BASE_STAT_FIELDS}
+
+
+def _sync_conversion_template_base_stats(template: GuestTemplate, base_stats: dict[str, int]) -> GuestTemplate:
+    changed_fields: list[str] = []
+    for field in RARITY_CONVERSION_BASE_STAT_FIELDS:
+        target_value = int(base_stats[field])
+        if int(getattr(template, field) or 0) != target_value:
+            setattr(template, field, target_value)
+            changed_fields.append(field)
+    if changed_fields:
+        template.save(update_fields=changed_fields)
+    return template
+
+
 def _get_or_create_rarity_conversion_template(guest: Guest, *, target_rarity: str) -> GuestTemplate:
     """Create one non-recruitable target template per source template and target rarity.
 
@@ -219,12 +258,13 @@ def _get_or_create_rarity_conversion_template(guest: Guest, *, target_rarity: st
     source_rarity = _normalize_guest_rarity(source_template.rarity, field_name="来源稀有度")
     normalized_target_rarity = _normalize_guest_rarity(target_rarity, field_name="目标稀有度")
     _require_higher_rarity(source_rarity, normalized_target_rarity)
+    target_base_stats = _resolve_rarity_conversion_base_stats(source_template, target_rarity=normalized_target_rarity)
     conversion_key = f"{RARITY_CONVERSION_TEMPLATE_KEY_PREFIX}{normalized_target_rarity}_{source_template.pk}"
     target_template = GuestTemplate.objects.select_for_update().filter(key=conversion_key).first()
     if target_template:
         if target_template.rarity != normalized_target_rarity:
             raise GuestItemConfigurationError("目标稀有度模板配置错误")
-        return target_template
+        return _sync_conversion_template_base_stats(target_template, target_base_stats)
 
     source_avatar = source_template.avatar.name if source_template.avatar else ""
     source_attribute_weights = source_template.attribute_weights
@@ -240,12 +280,12 @@ def _get_or_create_rarity_conversion_template(guest: Guest, *, target_rarity: st
                 name=source_template.name,
                 archetype=source_template.archetype,
                 rarity=normalized_target_rarity,
-                base_attack=source_template.base_attack,
-                base_intellect=source_template.base_intellect,
-                base_defense=source_template.base_defense,
-                base_agility=source_template.base_agility,
-                base_luck=source_template.base_luck,
-                base_hp=source_template.base_hp,
+                base_attack=target_base_stats["base_attack"],
+                base_intellect=target_base_stats["base_intellect"],
+                base_defense=target_base_stats["base_defense"],
+                base_agility=target_base_stats["base_agility"],
+                base_luck=target_base_stats["base_luck"],
+                base_hp=target_base_stats["base_hp"],
                 avatar=source_avatar,
                 flavor=source_template.flavor,
                 default_gender=source_template.default_gender,
@@ -263,7 +303,7 @@ def _get_or_create_rarity_conversion_template(guest: Guest, *, target_rarity: st
             raise
         if existing.rarity != normalized_target_rarity:
             raise GuestItemConfigurationError("目标稀有度模板配置错误")
-        return existing
+        return _sync_conversion_template_base_stats(existing, target_base_stats)
 
 
 def get_rarity_conversion_block_reason(guest: Guest) -> str | None:

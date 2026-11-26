@@ -13,7 +13,7 @@ from websocket.consumers.world_chat import WorldChatInfrastructureError
 
 HISTORY_KEY = "chat:world:history"
 HISTORY_LIMIT = 200
-HISTORY_TTL_SECONDS = 24 * 60 * 60
+HISTORY_TTL_SECONDS = 7 * 24 * 60 * 60
 
 
 class _FakePipeline:
@@ -831,3 +831,45 @@ def test_world_chat_get_display_name_runtime_marker_cache_error_bubbles_up(monke
 
     with pytest.raises(RuntimeError, match="cache down"):
         consumer._get_display_name.__wrapped__(consumer, 1)
+
+
+def test_world_chat_consumer_history_keeps_within_7_days_and_prunes_older(monkeypatch):
+    fake = _FakeRedis()
+    consumer = _build_consumer(fake)
+    now_seconds = 10 * 24 * 60 * 60
+    monkeypatch.setattr("websocket.consumers.time.time", lambda: float(now_seconds))
+
+    within_week = {
+        "type": "message",
+        "id": "within-week",
+        "ts": int((now_seconds - (6 * 24 * 60 * 60)) * 1000),
+        "text": "six days ago",
+    }
+    expired = {
+        "type": "message",
+        "id": "expired",
+        "ts": int((now_seconds - (7 * 24 * 60 * 60) - 1) * 1000),
+        "text": "over one week ago",
+    }
+
+    append_history_sync(
+        expired,
+        fake,
+        history_key=HISTORY_KEY,
+        delivery_marker_key="chat:world:delivery:expired-boundary",
+        history_limit=HISTORY_LIMIT,
+        history_message_ttl_seconds=HISTORY_TTL_SECONDS,
+    )
+    append_history_sync(
+        within_week,
+        fake,
+        history_key=HISTORY_KEY,
+        delivery_marker_key="chat:world:delivery:within-week-boundary",
+        history_limit=HISTORY_LIMIT,
+        history_message_ttl_seconds=HISTORY_TTL_SECONDS,
+    )
+
+    assert fake._expirations[HISTORY_KEY] == (7 * 24 * 60 * 60) + 60
+    messages = consumer._get_history_sync()
+    assert messages == [within_week]
+    assert [json.loads(raw)["id"] for raw in fake._lists[HISTORY_KEY]] == ["within-week"]

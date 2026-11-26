@@ -1,3 +1,20 @@
+const resetHealAllSubmittingState = (form) => {
+  if (!form) {
+    return;
+  }
+  delete form.dataset.submitting;
+  const submitButton = form.querySelector('button[type="submit"]');
+  if (!submitButton) {
+    return;
+  }
+  if (submitButton.dataset.originalText) {
+    submitButton.textContent = submitButton.dataset.originalText;
+  }
+  if (submitButton.dataset.originallyDisabled !== "1") {
+    submitButton.disabled = false;
+  }
+};
+
 const initGuestRosterPage = () => {
   const rosterRoot = document.querySelector(".dashboard");
   if (!rosterRoot) {
@@ -195,8 +212,17 @@ const initGuestRosterPage = () => {
 
   const healAllForm = document.getElementById("heal-all-guests-form");
   if (healAllForm) {
+    const submitButton = healAllForm.querySelector('button[type="submit"]');
+    if (submitButton) {
+      submitButton.dataset.originalText = submitButton.textContent || "";
+      submitButton.dataset.originallyDisabled = submitButton.disabled ? "1" : "0";
+    }
     healAllForm.addEventListener("submit", async (event) => {
       event.preventDefault();
+      if (healAllForm.dataset.submitting === "1") {
+        return;
+      }
+      healAllForm.dataset.submitting = "1";
       const guestCount = healAllForm.dataset.count || "0";
       const medicineQuantity = healAllForm.dataset.medicineQuantity || "0";
       const confirmHandler =
@@ -208,10 +234,17 @@ const initGuestRosterPage = () => {
           `将按重伤优先、缺血比例优先的顺序治疗 ${guestCount} 位门客，最多消耗 ${medicineQuantity} 个疗伤道具。确认继续？`,
           { title: "一键疗伤" },
         );
-        if (confirmed) {
-          healAllForm.submit();
+        if (!confirmed) {
+          resetHealAllSubmittingState(healAllForm);
+          return;
         }
+        if (submitButton) {
+          submitButton.disabled = true;
+          submitButton.textContent = "疗伤中…";
+        }
+        healAllForm.submit();
       } catch (error) {
+        resetHealAllSubmittingState(healAllForm);
         console.error("一键疗伤确认失败:", error);
       }
     });
@@ -368,3 +401,9 @@ const initGuestRosterPage = () => {
 
 document.addEventListener("DOMContentLoaded", initGuestRosterPage);
 document.addEventListener("partial-nav:loaded", initGuestRosterPage);
+window.addEventListener?.("pageshow", (event) => {
+  if (!event?.persisted) {
+    return;
+  }
+  resetHealAllSubmittingState(document.getElementById("heal-all-guests-form"));
+});

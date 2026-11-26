@@ -41,6 +41,39 @@ def test_all_queue_probes_are_required_and_record_actual_execution(responsive_wo
     assert health._check_celery_workers_ready()[0] is False
 
 
+@override_settings(
+    CELERY_WORKER_HEALTH_QUEUES=("default", "timer"),
+    HEALTH_CHECK_CELERY_INSPECT_PING=False,
+)
+def test_worker_health_skips_blocking_inspect_ping_by_default(monkeypatch):
+    from config.celery import app
+
+    def _forbidden_inspect(**_kwargs):
+        raise AssertionError("inspect.ping() must not be invoked when HEALTH_CHECK_CELERY_INSPECT_PING is False")
+
+    monkeypatch.setattr(app.control, "inspect", _forbidden_inspect)
+    tasks.record_worker_queue_heartbeat.run("default")
+    tasks.record_worker_queue_heartbeat.run("timer")
+
+    assert health._check_celery_workers_ready() == (True, None)
+
+
+@override_settings(
+    CELERY_WORKER_HEALTH_QUEUES=("default",),
+    HEALTH_CHECK_CELERY_INSPECT_PING=True,
+    DEBUG=True,
+)
+def test_worker_health_runs_inspect_ping_when_explicitly_enabled(monkeypatch):
+    from config.celery import app
+
+    monkeypatch.setattr(app.control, "inspect", lambda **_kwargs: SimpleNamespace(ping=lambda: {}))
+    tasks.record_worker_queue_heartbeat.run("default")
+
+    ok, error = health._check_celery_workers_ready()
+    assert not ok
+    assert "ping" in error
+
+
 @override_settings(CELERY_WORKER_HEALTH_QUEUES=("timer",))
 def test_unknown_queue_cannot_write_a_health_probe():
     with pytest.raises(ValueError, match="Unknown worker heartbeat queue"):

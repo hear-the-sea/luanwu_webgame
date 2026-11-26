@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections import defaultdict
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from copy import copy
 from types import SimpleNamespace
 from typing import Any, cast
@@ -254,6 +254,7 @@ def _guest_power(
     intellect: int | None = None,
     defense: int | None = None,
     agility: int | None = None,
+    skill_keys: Sequence[str] | None = None,
 ) -> int:
     return calculate_guest_arena_power(
         force=int(guest.force if force is None else force),
@@ -268,6 +269,7 @@ def _guest_power(
         luck=int(getattr(guest, "luck", 0) or 0),
         attack_bonus=int(getattr(guest, "attack_bonus", 0) or 0),
         troop_capacity=int(getattr(guest, "troop_capacity", 0) or 0),
+        skill_keys=skill_keys,
         formula_version=arena_power_formula_version(),
     )
 
@@ -306,9 +308,19 @@ def build_virtual_skill_learning_candidates(
             raise VirtualCandidatePoolError("virtual skill book resolved to a skill without a key")
         books_by_skill.setdefault(skill_key, template)
 
+    skills_by_id = {int(skill.id): str(skill.key) for skill in skills}
     learned_by_guest: dict[int, set[int]] = defaultdict(set)
+    learned_keys_by_guest: dict[int, list[str]] = defaultdict(list)
     for guest_skill in guest_skills:
-        learned_by_guest[int(guest_skill.guest_id)].add(int(guest_skill.skill_id))
+        guest_id = int(guest_skill.guest_id)
+        learned_by_guest[guest_id].add(int(guest_skill.skill_id))
+        resolved_key = skills_by_id.get(int(guest_skill.skill_id))
+        if resolved_key is None:
+            related_skill = getattr(guest_skill, "skill", None)
+            if related_skill is not None and getattr(related_skill, "key", None):
+                resolved_key = str(related_skill.key)
+        if resolved_key:
+            learned_keys_by_guest[guest_id].append(resolved_key)
     candidates: list[DevelopmentIntent] = []
     specs: dict[str, MaintenanceActionSpec] = {}
     preferred_kinds = set(development_plan.preferred_skill_kinds)
@@ -326,6 +338,8 @@ def build_virtual_skill_learning_candidates(
         learned = learned_by_guest[int(guest.id)]
         if len(learned) >= MAX_GUEST_SKILL_SLOTS:
             continue
+        learned_keys = tuple(dict.fromkeys(learned_keys_by_guest.get(int(guest.id), ())))
+        before_power = _guest_power(guest, skill_keys=learned_keys)
         non_equipment_attributes = (
             collect_non_equipment_skill_attributes(
                 guest, gear_items=(equipped_by_guest[int(guest.id)] if gear_items is not None else None)
@@ -348,6 +362,8 @@ def build_virtual_skill_learning_candidates(
                 assert_guest_meets_skill_requirements(guest, skill, non_equipment_attributes=non_equipment_attributes)
             except GuestNotRequirementError:
                 continue
+            after_power = _guest_power(guest, skill_keys=(*learned_keys, skill_key))
+            power_gain = max(0, after_power - before_power)
             spec = SkillLearningActionSpec(
                 guest_id=int(guest.id),
                 inventory_item_id=0,
@@ -363,7 +379,9 @@ def build_virtual_skill_learning_candidates(
                 source_prestige_band=prestige_band,
                 target_prestige_band=prestige_band,
                 strength_before=strength_before,
-                strength_after=strength_before,
+                strength_after=(
+                    strength_before if power_gain == 0 else _strength_after_lineup(strength_before, power_gain)
+                ),
                 utility_score=skill_candidate_weight(
                     skill=skill,
                     guest=guest,
@@ -447,6 +465,8 @@ def build_virtual_equipment_candidates(
     equipped_items: tuple[GearItem, ...] = (),
     growth_stage: int,
     rarity_stage_caps: Mapping[int | str, str] | None = None,
+    minimum_rarity_cap: str | None = None,
+    guest_skill_keys_by_guest: Mapping[int, Sequence[str]] | None = None,
 ) -> tuple[tuple[DevelopmentIntent, ...], dict[str, MaintenanceActionSpec]]:
     """Build role/slot/power weighted equipment actions from a virtual pool."""
 
@@ -455,6 +475,10 @@ def build_virtual_equipment_candidates(
         growth_stage=growth_stage,
         stage_caps=rarity_stage_caps,
     )
+    if minimum_rarity_cap is not None:
+        normalized_floor = str(minimum_rarity_cap).strip().lower()
+        if normalized_floor in RARITY_RANK:
+            rarity_cap = max(rarity_cap, RARITY_RANK[normalized_floor])
     equipped_by_guest: dict[int, list[GearItem]] = defaultdict(list)
     for gear in equipped_items:
         if gear.guest_id is not None:
@@ -465,7 +489,10 @@ def build_virtual_equipment_candidates(
     for guest in sorted(guests, key=lambda item: int(item.id)):
         if guest.status != GuestStatus.IDLE or guest.training_complete_at is not None:
             continue
-        before_power = _guest_power(guest)
+        guest_skill_keys = (
+            None if guest_skill_keys_by_guest is None else tuple(guest_skill_keys_by_guest.get(int(guest.id), ()))
+        )
+        before_power = _guest_power(guest, skill_keys=guest_skill_keys)
         for template in sorted(gear_templates, key=lambda item: (str(item.slot), str(item.key), int(item.id))):
             if guest.level < template.required_level:
                 continue
@@ -491,6 +518,7 @@ def build_virtual_equipment_candidates(
                 luck=int(getattr(projected_guest, "luck", 0) or 0),
                 attack_bonus=int(getattr(projected_guest, "attack_bonus", 0) or 0),
                 troop_capacity=int(getattr(projected_guest, "troop_capacity", 0) or 0),
+                skill_keys=guest_skill_keys,
                 formula_version=arena_power_formula_version(),
             )
             power_gain = max(0, after_power - before_power)

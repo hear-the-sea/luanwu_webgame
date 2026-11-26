@@ -31,7 +31,17 @@ from .views.membership import (
 from .views.missions import donate_troops, launch_mission, missions, refresh_mission_runs_api, retreat_mission
 from .views.pvp import launch_guild_raid, pvp_page, refresh_pvp_activity_api, retreat_guild_raid
 from .views.technology import reset_technology_route, select_technology_route, technology_list, upgrade_technology
-from .views.warehouse import exchange_item, exchange_logs, recruit_cavalry, warehouse
+from .views.warehouse import (
+    approve_exchange_request_view,
+    cancel_exchange_request_view,
+    exchange_item,
+    exchange_logs,
+    exchange_request_list,
+    recruit_cavalry,
+    reject_exchange_request_view,
+    warehouse,
+)
+from .views.weekly_boss import attack_weekly_boss, weekly_boss_page
 
 app_name = "guilds"
 
@@ -67,6 +77,8 @@ urlpatterns = [
     path("hero-pool/lineup/remove/", lineup_remove, name="lineup_remove"),
     # 帮会任务与护院池
     path("missions/", missions, name="missions"),
+    path("boss/", weekly_boss_page, name="weekly_boss"),
+    path("boss/attack/", attack_weekly_boss, name="weekly_boss_attack"),
     path("api/missions/refresh/", refresh_mission_runs_api, name="refresh_mission_runs_api"),
     path("missions/launch/", launch_mission, name="mission_launch"),
     path("missions/retreat/", retreat_mission, name="mission_retreat"),
@@ -89,6 +101,22 @@ urlpatterns = [
     path("technology/<str:tech_key>/upgrade/", upgrade_technology, name="upgrade_tech"),
     # 仓库与兑换
     path("warehouse/", warehouse, name="warehouse"),
+    path("warehouse/approvals/", exchange_request_list, name="exchange_requests"),
+    path(
+        "warehouse/approvals/<int:request_id>/approve/",
+        approve_exchange_request_view,
+        name="approve_exchange_request",
+    ),
+    path(
+        "warehouse/approvals/<int:request_id>/reject/",
+        reject_exchange_request_view,
+        name="reject_exchange_request",
+    ),
+    path(
+        "warehouse/approvals/<int:request_id>/cancel/",
+        cancel_exchange_request_view,
+        name="cancel_exchange_request",
+    ),
     path("warehouse/cavalry/recruit/", recruit_cavalry, name="recruit_cavalry"),
     path("warehouse/<str:item_key>/exchange/", exchange_item, name="exchange_item"),
     path("warehouse/logs/", exchange_logs, name="exchange_logs"),

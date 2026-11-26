@@ -9,7 +9,7 @@ import gameplay.services.arena.coop_core as arena_coop_core
 import gameplay.services.arena.core as arena_core
 from common.constants.resources import ResourceType
 from core.utils.time_scale import scale_duration
-from gameplay.models import ArenaCoopEntry, ArenaEntry, ArenaTournament, ItemTemplate, Manor
+from gameplay.models import ArenaCoopEntry, ArenaEntry, ArenaExchangeRecord, ArenaTournament, ItemTemplate, Manor
 from gameplay.services.arena.rewards import load_arena_reward_catalog, select_weekly_blueprint_key
 
 ARENA_RANDOM_REWARD_CHEST_KEY = "huashan_wulin_chest"
@@ -78,8 +78,49 @@ def build_reward_rows(manor: Manor) -> list[dict]:
         template = item_templates.get(key)
         return template.name if template and template.name else "未知物品"
 
+    period_rewards = [r for r in catalog.values() if r.period_days and r.period_limit]
+    period_records_by_key: dict[str, list[tuple[int, Any]]] = {}
+    now = timezone.now()
+    if period_rewards:
+        max_period_days = max(int(r.period_days or 0) for r in period_rewards)
+        period_keys = [r.key for r in period_rewards]
+        for rkey, qty, created_at in (
+            ArenaExchangeRecord.objects.filter(
+                manor=manor,
+                reward_key__in=period_keys,
+                created_at__gte=now - timedelta(days=max_period_days),
+            )
+            .order_by("created_at")
+            .values_list("reward_key", "quantity", "created_at")
+        ):
+            period_records_by_key.setdefault(rkey, []).append((int(qty or 0), created_at))
+
     rows: list[dict] = []
     for reward in catalog.values():
+        period_remaining = None
+        period_limit_reached = False
+        period_next_available_label = ""
+        if reward.period_days and reward.period_limit:
+            window_start = now - timedelta(days=reward.period_days)
+            window_records = [
+                (qty, created_at)
+                for qty, created_at in period_records_by_key.get(reward.key, [])
+                if created_at >= window_start
+            ]
+            exchanged_in_period = sum(qty for qty, _ in window_records)
+            period_remaining = max(0, reward.period_limit - exchanged_in_period)
+            period_limit_reached = period_remaining <= 0
+            if period_limit_reached and window_records:
+                accumulated = 0
+                unlock_at = None
+                for qty, created_at in reversed(window_records):
+                    accumulated += qty
+                    if accumulated >= reward.period_limit:
+                        unlock_at = created_at + timedelta(days=reward.period_days)
+                        break
+                if unlock_at is not None:
+                    period_next_available_label = timezone.localtime(unlock_at).strftime("%Y-%m-%d")
+
         rotating_blueprint_image_url = ""
         rotating_blueprint_row = None
         if reward.rotating_blueprint_pool is not None:
@@ -139,6 +180,11 @@ def build_reward_rows(manor: Manor) -> list[dict]:
                 "cost_coins": reward.cost_coins,
                 "daily_limit": reward.daily_limit,
                 "weekly_limit": reward.weekly_limit,
+                "period_days": reward.period_days,
+                "period_limit": reward.period_limit,
+                "period_remaining": period_remaining,
+                "period_limit_reached": period_limit_reached,
+                "period_next_available_label": period_next_available_label,
                 "resources": reward.resources,
                 "items": reward.items,
                 "resource_rows": resource_rows,

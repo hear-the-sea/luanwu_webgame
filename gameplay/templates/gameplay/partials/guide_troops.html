@@ -1,4 +1,39 @@
-<p>门客再能打，也少不了护院帮忙。招募时剩下的乡民，可以录用为<strong>家丁</strong>。他们平时能干活、要吃粮，但还不能直接上阵，得先到练功场训练成护院，才能跟着门客去做任务、踢馆。</p>
-<p>练兵要有对应的<strong>造兵术、家丁和装备</strong>。衣甲、兵器可以自己生产，也可以去市场买。建议先打开练功场，把材料清单看明白再去采购，免得买了一仓库杂货，回来才发现少了最要紧的那把刀。</p>
-<p>养兵之前也看看粮仓，别光顾着把队伍拉起来，回头发现大家都在等饭吃。另外，标记为“门客”的任务不能带护院，出发前记得看一眼。</p>
+<div class="guide-prose">
+    <p>门客再能打，也少不了护院帮忙。招募时剩下的乡民，可以录用为<strong>家丁</strong>。他们平时能干活、要吃粮，但还不能直接上阵，得先到练功场训练成护院，才能跟着门客去做任务、踢馆。</p>
+    <p>练兵要有对应的<strong>造兵术、家丁和装备</strong>。衣甲、兵器可以自己生产，也可以去市场买。建议先打开练功场，把材料清单看明白再去采购，免得买了一仓库杂货，回来才发现少了最要紧的那把刀。</p>
+    <p class="guide-note">养兵之前也看看粮仓，别光顾着把队伍拉起来，回头发现大家都在等饭吃。另外，标记为“门客”的任务不能带护院，出发前记得看一眼。</p>
+</div>
+<aside class="guide-tips" aria-label="练兵与护院小贴士">
+    <h3>练兵避坑与战损小贴士</h3>
+    <h4>募兵队列与容量规则</h4>
+    <ul>
+        <li class="guide-tip-card guide-tip-card--danger">
+            <div class="guide-tip-head"><span class="guide-tip-tag">防坑</span><strong>绑定装备不能用于募兵</strong></div>
+            <p class="guide-tip-desc">训练护院只消耗<strong>非绑定</strong>的兵种装备，仓库里带“绑定”标记的同类装备无法拿来练兵，市场采购或开箱备货时记得看清绑定状态。</p>
+        </li>
+        <li class="guide-tip-card guide-tip-card--warn">
+            <div class="guide-tip-head"><span class="guide-tip-tag">注意</span><strong>练功场同时只能练 1 批兵</strong></div>
+            <p class="guide-tip-desc">同一时间只能进行一种募兵队列，升级<strong>练功场</strong>可提升训练速度（满级 10 级提速 <strong>30%</strong>）。想搭配多种兵种时建议合理拆分每批数量，避免一大批把队列卡太久。</p>
+        </li>
+        <li class="guide-tip-card guide-tip-card--warn">
+            <div class="guide-tip-head"><span class="guide-tip-tag">注意</span><strong>留意庄园与钱庄的护院上限</strong></div>
+            <p class="guide-tip-desc">庄园内最多容纳 <strong>8000 名</strong>护院（正在募兵中的数量也会提前占位），钱庄最多另存 <strong>5000 名</strong>；快满时可先把后备护院存进钱庄腾空位。升级<strong>家丁房</strong>可提高家丁容量（满级 30 级 3050 位）。</p>
+        </li>
+        <li class="guide-tip-card guide-tip-card--info">
+            <div class="guide-tip-head"><span class="guide-tip-tag">机制</span><strong>募兵装备不会误分解，出征数量看门客带兵上限</strong></div>
+            <p class="guide-tip-desc">练兵专用装备在铁匠铺默认不可分解；实际能带多少护院出门取决于出战门客的带兵总量，别忘了搭配升级<strong>游侠宝塔</strong>增加出战人数。</p>
+        </li>
+    </ul>
+    <h4>战损差异与帮会捐赠</h4>
+    <ul>
+        <li class="guide-tip-card guide-tip-card--danger">
+            <div class="guide-tip-head"><span class="guide-tip-tag">防坑</span><strong>个人任务战损低于踢馆 PVP</strong></div>
+            <p class="guide-tip-desc">战斗中被击倒的护院并非全部永久阵亡——个人任务中倒下护院的实际阵亡概率为 <strong>50%</strong>，而踢馆等常规 PVP 战斗的基础阵亡概率高达 <strong>80%</strong>，踢馆前务必核算补兵成本。</p>
+        </li>
+        <li class="guide-tip-card guide-tip-card--info">
+            <div class="guide-tip-head"><span class="guide-tip-tag">技巧</span><strong>帮会护院捐赠有每日贡献上限</strong></div>
+            <p class="guide-tip-desc">向帮会捐赠护院可换取贡献（不同科技等级兵种单人给 1～6 点贡献），每名成员每日通过捐兵最多获得 <strong>300 点</strong>贡献；此外帮会解锁狼系科技后还能统一训练特殊骑兵供成员用贡献兑换。</p>
+        </li>
+    </ul>
+</aside>
 <p class="guide-links"><a href="{% url 'gameplay:troop_recruitment' %}">去练功场</a><a href="{% url 'trade:trade' %}">去市场备货</a></p>

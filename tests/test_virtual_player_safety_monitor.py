@@ -1147,3 +1147,89 @@ def test_monitor_has_no_direct_safety_model_dml() -> None:
         )
         == ()
     )
+
+
+@pytest.mark.django_db
+def test_non_recoverable_pause_notifies_superusers_with_cooldown(django_user_model) -> None:
+    from django.core.cache import cache
+
+    from gameplay.models import Manor, Message
+    from gameplay.services.virtual_player_core.safety_monitor import _notify_admins_on_non_recoverable_pause
+
+    cache.clear()
+    admin = django_user_model.objects.create_user(
+        username="vp_alert_admin",
+        password="pass",
+        is_superuser=True,
+        is_staff=True,
+    )
+    admin_manor = Manor.objects.get(user=admin)
+
+    state = _routing_state()
+    state.maintenance_mode = BotRuntimeRoutingState.MaintenanceMode.V2_PAUSED
+    state.pause_reason = "duplicate_or_partial_commit"
+    state.paused_from_maintenance_mode = BotRuntimeRoutingState.MaintenanceMode.V2_ACTIVE
+    state.save(update_fields=["maintenance_mode", "pause_reason", "paused_from_maintenance_mode", "updated_at"])
+
+    routing = runtime_configs.read_virtual_player_routing()
+    # 首次进入不可自动恢复暂停，应向超管庄园发送 1 条系统告警
+    assert _notify_admins_on_non_recoverable_pause(routing, window_id="hourly:20261125T140000Z") is True
+    assert (
+        Message.objects.filter(manor=admin_manor, kind=Message.Kind.SYSTEM, title__contains="虚拟玩家维护").count() == 1
+    )
+
+    # 6 小时冷却期内重复触发不再刷屏
+    assert _notify_admins_on_non_recoverable_pause(routing, window_id="hourly:20261125T150000Z") is False
+    assert (
+        Message.objects.filter(manor=admin_manor, kind=Message.Kind.SYSTEM, title__contains="虚拟玩家维护").count() == 1
+    )
+
+    # 可自动恢复原因（planned_restart）不触发不可恢复告警
+    state.pause_reason = runtime_configs.PLANNED_RESTART_PAUSE_REASON
+    state.save(update_fields=["pause_reason", "updated_at"])
+    recoverable_routing = runtime_configs.read_virtual_player_routing()
+    assert _notify_admins_on_non_recoverable_pause(recoverable_routing, window_id="hourly:20261125T160000Z") is False
+
+
+@pytest.mark.django_db
+def test_maintenance_attempt_closes_terminal_on_base_exception_interrupt(monkeypatch) -> None:
+    from types import SimpleNamespace
+
+    from gameplay.models import BotSafetyMetricEvent
+    from gameplay.services.virtual_player_core import maintenance
+    from gameplay.services.virtual_player_core.contracts import MaintenanceTrigger
+    from gameplay.services.virtual_player_core.safety_metrics import (
+        MAINTENANCE_ATTEMPT_METRIC,
+        MaintenanceAttemptResult,
+    )
+
+    monkeypatch.setattr(
+        maintenance,
+        "check_v2_development_write_preflight",
+        lambda **_kw: SimpleNamespace(allowed=True, reason=""),
+    )
+    monkeypatch.setattr(
+        maintenance,
+        "_run_v2_maintenance_attempt",
+        lambda **_kw: (_ for _ in ()).throw(SystemExit(15)),
+    )
+
+    with pytest.raises(SystemExit):
+        maintenance.maintain_virtual_player_v2(
+            999999,
+            trigger=MaintenanceTrigger.ARENA_ACCELERATION,
+            operation_id="arena-growth-sigterm-test",
+            attempt_ordinal=1,
+            now=timezone.now(),
+        )
+
+    events = {
+        e.event_id: e.dimensions
+        for e in BotSafetyMetricEvent.objects.filter(
+            metric_name=MAINTENANCE_ATTEMPT_METRIC,
+            event_id__startswith="maintenance:arena-growth-sigterm-test:1:",
+        )
+    }
+    assert "maintenance:arena-growth-sigterm-test:1:started" in events
+    assert "maintenance:arena-growth-sigterm-test:1:terminal" in events
+    assert events["maintenance:arena-growth-sigterm-test:1:terminal"]["result"] == MaintenanceAttemptResult.PAUSED.value

@@ -1,4 +1,6 @@
 <input type="hidden" name="category" value="{{ selected_category|default:'all' }}">
+{% if selected_subcategory and selected_subcategory != 'all' %}<input type="hidden" name="subcategory" value="{{ selected_subcategory }}">{% endif %}
+{% if search_query %}<input type="hidden" name="q" value="{{ search_query }}">{% endif %}
 {% if current_tab == 'shop' %}
 <input type="hidden" name="buy_page" value="{{ shop_buy_page_obj.number|default:1 }}">
 <input type="hidden" name="sell_page" value="{{ shop_sell_page_obj.number|default:1 }}">

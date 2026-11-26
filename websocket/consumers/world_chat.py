@@ -18,6 +18,7 @@ from core.utils.infrastructure import DATABASE_INFRASTRUCTURE_EXCEPTIONS
 from gameplay.services.manor.bootstrap import ManorNotFoundError
 from gameplay.services.utils.cache_exceptions import CACHE_INFRASTRUCTURE_EXCEPTIONS
 from gameplay.services.world_chat_delivery import (
+    WORLD_CHAT_HISTORY_TTL_SECONDS,
     WorldChatOperationConflictError,
     WorldChatValidationError,
     create_world_chat_attempt,
@@ -53,7 +54,7 @@ class WorldChatConsumer(SingleSessionWebSocketMixin, AsyncJsonWebsocketConsumer)
     HISTORY_KEY = "chat:world:history"
     HISTORY_LIMIT = 200
     HISTORY_ON_CONNECT = 60
-    HISTORY_MESSAGE_TTL_SECONDS = 24 * 60 * 60
+    HISTORY_MESSAGE_TTL_SECONDS = WORLD_CHAT_HISTORY_TTL_SECONDS
     RATE_LIMIT_WINDOW_SECONDS = 8
     RATE_LIMIT_MAX_MESSAGES = 6
     DISPLAY_NAME_CACHE_TTL = 300

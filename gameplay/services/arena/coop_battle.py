@@ -119,29 +119,28 @@ def build_defender_guest_pool(locked_event: ArenaCoopEvent, *, rng: random.Rando
     return defender_guests
 
 
-def run_coop_battle_locked(locked_event: ArenaCoopEvent, now: datetime) -> BattleReport:
-    del now
-    random_context = replay_context(locked_event)
-    registered_entries = list(
-        locked_event.entries.filter(status=ArenaCoopEntry.Status.REGISTERED)
-        .select_related("manor")
-        .order_by("joined_at", "id")
-    )
+def _simulate_coop_battle(
+    event: ArenaCoopEvent,
+    registered_entries: list[ArenaCoopEntry],
+    *,
+    persist_report: bool,
+) -> BattleReport:
+    random_context = replay_context(event)
     attacker_guests = build_attacker_guest_pool(
         registered_entries,
-        guest_limit_per_entry=locked_event.guest_limit_per_entry,
+        guest_limit_per_entry=event.guest_limit_per_entry,
     )
     defender_guests = build_defender_guest_pool(
-        locked_event,
+        event,
         rng=random_context.rng(RNG_STREAM_AI_GROWTH),
     )
     report_manor = registered_entries[0].manor
     return simulate_report(
         report_manor,
         battle_type="arena_coop",
-        seed=locked_event.base_seed,
-        rng_version=locked_event.rng_version,
-        battle_engine_version=locked_event.battle_engine_version,
+        seed=event.base_seed,
+        rng_version=event.rng_version,
+        battle_engine_version=event.battle_engine_version,
         troop_loadout={},
         fill_default_troops=False,
         attacker_guests=attacker_guests,
@@ -152,5 +151,24 @@ def run_coop_battle_locked(locked_event: ArenaCoopEvent, now: datetime) -> Battl
         send_message=False,
         apply_damage=False,
         use_lock=False,
-        opponent_name=locked_event.boss_name,
+        persist_report=persist_report,
+        opponent_name=event.boss_name,
     )
+
+
+def simulate_coop_battle_off_lock(
+    event: ArenaCoopEvent,
+    registered_entries: list[ArenaCoopEntry],
+) -> BattleReport:
+    """锁外基于已冻结报名快照运行共斗纯内存模拟，返回未持久化战报。"""
+    return _simulate_coop_battle(event, registered_entries, persist_report=False)
+
+
+def run_coop_battle_locked(locked_event: ArenaCoopEvent, now: datetime) -> BattleReport:
+    del now
+    registered_entries = list(
+        locked_event.entries.filter(status=ArenaCoopEntry.Status.REGISTERED)
+        .select_related("manor")
+        .order_by("joined_at", "id")
+    )
+    return _simulate_coop_battle(locked_event, registered_entries, persist_report=True)

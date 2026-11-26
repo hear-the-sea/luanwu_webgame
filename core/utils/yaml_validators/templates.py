@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import math
 
+from gameplay.item_categories import SUBCATEGORY_TO_CATEGORY, VALID_ITEM_CATEGORIES, VALID_ITEM_SUBCATEGORIES
+
 from .base import ValidationResult, _check_in, _check_positive, _check_required_fields, _check_type, _check_unique_keys
 
 # ---------------------------------------------------------------------------
@@ -26,6 +28,9 @@ VALID_ITEM_EFFECT_TYPES = {
     "equip_ornament",
     "equip_device",
 }
+
+_VALID_ITEM_CATEGORY_SET = set(VALID_ITEM_CATEGORIES)
+_VALID_ITEM_SUBCATEGORY_SET = set(VALID_ITEM_SUBCATEGORIES)
 
 VALID_ITEM_RARITIES = {"black", "gray", "green", "red", "blue", "purple", "orange"}
 
@@ -65,6 +70,32 @@ def validate_item_templates(data: dict, *, file: str = "item_templates.yaml") ->
             _check_in(
                 effect_type, VALID_ITEM_EFFECT_TYPES, result=result, file=file, path=path, field_name="effect_type"
             )
+
+        category = item.get("category")
+        if category is not None:
+            _check_in(category, _VALID_ITEM_CATEGORY_SET, result=result, file=file, path=path, field_name="category")
+
+        subcategory = item.get("subcategory")
+        if subcategory is not None:
+            _check_in(
+                subcategory, _VALID_ITEM_SUBCATEGORY_SET, result=result, file=file, path=path, field_name="subcategory"
+            )
+            if (
+                category is not None
+                and category in VALID_ITEM_CATEGORIES
+                and subcategory in VALID_ITEM_SUBCATEGORIES
+                and SUBCATEGORY_TO_CATEGORY[subcategory] != category
+            ):
+                result.add(
+                    file,
+                    f"{path}.subcategory",
+                    f"subcategory '{subcategory}' belongs to category '{SUBCATEGORY_TO_CATEGORY[subcategory]}', not '{category}'",
+                )
+        elif category is not None:
+            result.add(file, path, "field 'subcategory' is required when 'category' is specified")
+
+        if category is None and subcategory is not None:
+            result.add(file, path, "field 'category' is required when 'subcategory' is specified")
 
         rarity = item.get("rarity")
         if rarity is not None:

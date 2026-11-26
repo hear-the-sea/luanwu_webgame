@@ -11,6 +11,15 @@
             <p class="caption">{{ guild.name }}</p>
         </div>
         <div class="flex gap-2">
+            {% if member.can_manage %}
+                <a href="{% url 'guilds:exchange_requests' %}" class="tw-btn-secondary">
+                    领用审批{% if pending_exchange_request_count %} ({{ pending_exchange_request_count }}){% endif %}
+                </a>
+            {% else %}
+                <a href="{% url 'guilds:exchange_requests' %}" class="tw-btn-secondary">
+                    我的申请{% if my_pending_exchange_request_count %} ({{ my_pending_exchange_request_count }}){% endif %}
+                </a>
+            {% endif %}
             <a href="{% url 'guilds:warehouse' %}" class="tw-btn-secondary">返回帮会资产</a>
         </div>
     </div>
@@ -26,6 +35,7 @@
                         <th>物品</th>
                         <th>数量</th>
                         <th>消耗贡献</th>
+                        <th>审批人</th>
                         <th>兑换时间</th>
                     </tr>
                 </thead>
@@ -41,6 +51,13 @@
                         <td>{{ log.item_display_name }}</td>
                         <td>{{ log.quantity }}</td>
                         <td class="tw-guild-cost-value">{{ log.contribution_cost|floatformat:0 }}</td>
+                        <td>
+                            {% if log.reviewed_by %}
+                                {{ log.reviewed_by.manor.display_name|default:log.reviewed_by.username }}
+                            {% else %}
+                                <span class="tw-muted">-</span>
+                            {% endif %}
+                        </td>
                         <td>
                             <span class="tw-muted">{{ log.exchanged_at|date:"Y-m-d H:i" }}</span>
                         </td>

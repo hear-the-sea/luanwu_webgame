@@ -5,7 +5,7 @@
 
 {% block extra_head %}
 {{ block.super }}
-<link rel="stylesheet" href="{% static 'css/guide.css' %}?v=layout-7">
+<link rel="stylesheet" href="{% static 'css/guide.css' %}?v=layout-11">
 {% endblock %}
 
 {% block content %}
@@ -13,45 +13,65 @@
     <article class="guide-page" id="guide-page">
         <a class="guide-skip-link" href="#guests">跳到攻略正文</a>
         <header class="guide-header">
-            <span class="guide-kicker">庄园小册 · 入门篇</span>
-            <h1>游戏攻略</h1>
-            <p>庄主大人，欢迎入庄！招几个门客，养一队护院，再慢慢把日子过富裕。</p>
+            <div class="guide-header-brand">
+                <span class="guide-kicker">庄园小册 · 进阶手札</span>
+                <div class="guide-title-row">
+                    <h1>游戏攻略</h1>
+                    <span class="guide-edition-badge">五章机制 · 防坑速查</span>
+                </div>
+                <p>庄主大人，欢迎入庄！招几个门客，养一队护院，摸清规则少走弯路，把日子稳稳过富裕。</p>
+            </div>
+            <div class="guide-search" role="search" aria-label="攻略关键词速查">
+                <label class="guide-sr-only" for="guide-search-input">搜索攻略关键词</label>
+                <div class="guide-search-box">
+                    <input type="search" id="guide-search-input" class="guide-search-input" data-guide-search placeholder="速查：重生卡 / 战损 / 绑定 / 免战…" autocomplete="off">
+                    <button type="button" class="guide-search-clear" data-guide-search-clear aria-label="清空搜索" hidden>×</button>
+                </div>
+                <p class="guide-search-status" data-guide-search-status aria-live="polite" hidden></p>
+            </div>
         </header>
 
         <nav class="guide-index" data-guide-nav role="tablist" aria-label="攻略章节导航">
-            <a id="guide-tab-guests" role="tab" href="#guests" aria-controls="guests" aria-selected="true" tabindex="0" class="active"><span class="guide-tab-number" aria-hidden="true">01</span>门客</a>
-            <a id="guide-tab-troops" role="tab" href="#troops" aria-controls="troops" aria-selected="false" tabindex="-1"><span class="guide-tab-number" aria-hidden="true">02</span>护院</a>
-            <a id="guide-tab-work" role="tab" href="#work" aria-controls="work" aria-selected="false" tabindex="-1"><span class="guide-tab-number" aria-hidden="true">03</span>打工</a>
-            <a id="guide-tab-expeditions" role="tab" href="#expeditions" aria-controls="expeditions" aria-selected="false" tabindex="-1"><span class="guide-tab-number" aria-hidden="true">04</span>战斗</a>
-            <a id="guide-tab-economy" role="tab" href="#economy" aria-controls="economy" aria-selected="false" tabindex="-1"><span class="guide-tab-number" aria-hidden="true">05</span>致富</a>
+            <a id="guide-tab-guests" role="tab" href="#guests" aria-controls="guests" aria-selected="true" tabindex="0" class="active"><span class="guide-tab-number" aria-hidden="true">01</span><span class="guide-tab-label">门客</span><span class="guide-tab-count" data-guide-tab-count aria-hidden="true" hidden></span></a>
+            <a id="guide-tab-troops" role="tab" href="#troops" aria-controls="troops" aria-selected="false" tabindex="-1"><span class="guide-tab-number" aria-hidden="true">02</span><span class="guide-tab-label">护院</span><span class="guide-tab-count" data-guide-tab-count aria-hidden="true" hidden></span></a>
+            <a id="guide-tab-work" role="tab" href="#work" aria-controls="work" aria-selected="false" tabindex="-1"><span class="guide-tab-number" aria-hidden="true">03</span><span class="guide-tab-label">打工</span><span class="guide-tab-count" data-guide-tab-count aria-hidden="true" hidden></span></a>
+            <a id="guide-tab-expeditions" role="tab" href="#expeditions" aria-controls="expeditions" aria-selected="false" tabindex="-1"><span class="guide-tab-number" aria-hidden="true">04</span><span class="guide-tab-label">战斗</span><span class="guide-tab-count" data-guide-tab-count aria-hidden="true" hidden></span></a>
+            <a id="guide-tab-economy" role="tab" href="#economy" aria-controls="economy" aria-selected="false" tabindex="-1"><span class="guide-tab-number" aria-hidden="true">05</span><span class="guide-tab-label">致富</span><span class="guide-tab-count" data-guide-tab-count aria-hidden="true" hidden></span></a>
         </nav>
 
         <div class="guide-reader" tabindex="0" role="region" aria-label="攻略正文，可滚动阅读">
+            <div class="guide-empty-state" data-guide-empty hidden>
+                当前章节没有匹配该关键词的内容，可以点击上方带数字角标的章节，或清空搜索查看全文。
+            </div>
             <section class="guide-section" id="guests" role="tabpanel" aria-labelledby="guide-tab-guests">
-                <h2 id="guide-guests-title"><span>01</span> 门客</h2>
+                <h2 id="guide-guests-title"><span>01</span> 门客 <small class="guide-section-sub">招募 · 养成 · 防俘</small></h2>
                 {% include "gameplay/partials/guide_guest_basics.html" %}
             </section>
             <section class="guide-section" id="troops" role="tabpanel" aria-labelledby="guide-tab-troops" hidden>
-                <h2 id="guide-troops-title"><span>02</span> 护院</h2>
+                <h2 id="guide-troops-title"><span>02</span> 护院 <small class="guide-section-sub">募兵 · 容量 · 战损</small></h2>
                 {% include "gameplay/partials/guide_troops.html" %}
             </section>
             <section class="guide-section" id="work" role="tabpanel" aria-labelledby="guide-tab-work" hidden>
-                <h2 id="guide-work-title"><span>03</span> 打工</h2>
+                <h2 id="guide-work-title"><span>03</span> 打工 <small class="guide-section-sub">行动力 · 差事 · 零战损日常</small></h2>
                 {% include "gameplay/partials/guide_work.html" %}
             </section>
             <section class="guide-section" id="expeditions" role="tabpanel" aria-labelledby="guide-tab-expeditions" hidden>
-                <h2 id="guide-battle-title"><span>04</span> 战斗</h2>
+                <h2 id="guide-battle-title"><span>04</span> 战斗 <small class="guide-section-sub">出手 · 克制 · 踢馆与城防</small></h2>
                 {% include "gameplay/partials/guide_battle_basics.html" %}
             </section>
             <section class="guide-section" id="economy" role="tabpanel" aria-labelledby="guide-tab-economy" hidden>
-                <h2 id="guide-economy-title"><span>05</span> 致富</h2>
+                <h2 id="guide-economy-title"><span>05</span> 致富 <small class="guide-section-sub">基建 · 集市 · 拍卖与绑定</small></h2>
                 {% include "gameplay/partials/guide_wealth.html" %}
             </section>
         </div>
 
         <footer class="guide-footer">
-            <p>庄园是慢慢养起来的，今天比昨天多赚一点、多强一点，就挺好。</p>
-            <a href="{% url 'gameplay:dashboard' %}">回庄园看看 →</a>
+            <div class="guide-pager" aria-label="章节翻页">
+                <button type="button" class="guide-pager-btn" data-guide-prev disabled>← 上一章</button>
+                <button type="button" class="guide-pager-btn" data-guide-next>下一章 →</button>
+            </div>
+            <p class="guide-footer-motto">庄园是慢慢养起来的，今天比昨天多赚一点、多强一点，就挺好。</p>
+            <a class="guide-back-link" href="{% url 'gameplay:dashboard' %}">回庄园看看 →</a>
         </footer>
     </article>
 </section>
@@ -59,5 +79,5 @@
 
 {% block extra_scripts %}
 {{ block.super }}
-<script src="{% static 'js/guide-page.js' %}?v=chapters-3"></script>
+<script src="{% static 'js/guide-page.js' %}?v=chapters-4"></script>
 {% endblock %}

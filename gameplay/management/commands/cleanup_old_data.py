@@ -26,6 +26,7 @@ from gameplay.record_retention import (
     MAX_RECORD_RETENTION_DAYS,
     TERMINAL_RECORD_TIME_FIELDS,
     delete_eligible_record_batch,
+    eligible_arena_exchange_records,
     eligible_record_queryset,
 )
 from gameplay.services.arena.fill_service_retention import (
@@ -191,7 +192,8 @@ class Command(BaseCommand):
             self.stdout.write(self.style.WARNING(f"[跳过] {model_path}: {e}"))
             return 0
 
-        cutoff = timezone.now() - timedelta(days=days)
+        now = timezone.now()
+        cutoff = now - timedelta(days=days)
 
         if model_path == "gameplay.Message":
             from gameplay.services.utils.messages import delete_expired_messages
@@ -217,11 +219,14 @@ class Command(BaseCommand):
                 self.stdout.write(self.style.SUCCESS(message))
             return deleted_count
 
-        queryset = (
-            eligible_record_queryset(model_path, cutoff=cutoff)
-            if terminal_only
-            else model.objects.filter(**{f"{time_field}__lt": cutoff})
-        )
+        def _build_eligible_queryset():
+            if terminal_only:
+                return eligible_record_queryset(model_path, cutoff=cutoff)
+            if model_path == "gameplay.ArenaExchangeRecord":
+                return eligible_arena_exchange_records(cutoff=cutoff, now=now)
+            return model.objects.filter(**{f"{time_field}__lt": cutoff})
+
+        queryset = _build_eligible_queryset()
         count = queryset.count()
 
         if count == 0:
@@ -236,10 +241,7 @@ class Command(BaseCommand):
         deleted_total = 0
         while True:
             # 获取一批要删除的 ID
-            if terminal_only:
-                eligible = eligible_record_queryset(model_path, cutoff=cutoff)
-            else:
-                eligible = model.objects.filter(**{f"{time_field}__lt": cutoff})
+            eligible = _build_eligible_queryset()
             ids_to_delete = list(eligible.order_by(time_field, "pk").values_list("pk", flat=True)[:batch_size])
             if not ids_to_delete:
                 break

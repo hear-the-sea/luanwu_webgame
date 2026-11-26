@@ -18,6 +18,7 @@ from .views.arena import (
     refresh_arena_activity_api,
 )
 from .views.arena_ring import ArenaRingEventDetailView, ArenaRingInspectionView, ArenaRingsView, arena_ring_action_view
+from .views.arena_trial import ArenaTrialView, arena_trial_challenge_view
 from .views.buildings import (
     RepairCityDefenseView,
     UpgradeBuildingView,
@@ -75,6 +76,7 @@ from .views.map import (
 )
 from .views.messages import (
     MessageListView,
+    claim_all_attachments_view,
     claim_attachment_view,
     delete_all_messages_view,
     delete_messages_view,
@@ -144,6 +146,8 @@ urlpatterns = [
     path("arena/", ArenaView.as_view(), name="arena"),
     path("arena/events/", ArenaEventsView.as_view(), name="arena_events"),
     path("arena/rings/", ArenaRingsView.as_view(), name="arena_rings"),
+    path("arena/trial/", ArenaTrialView.as_view(), name="arena_trial"),
+    path("arena/trial/challenge/", arena_trial_challenge_view, name="arena_trial_challenge"),
     path("arena/rings/events/<int:tenure_id>/", ArenaRingEventDetailView.as_view(), name="arena_ring_event_detail"),
     path(
         "arena/rings/inspections/<int:inspection_id>/", ArenaRingInspectionView.as_view(), name="arena_ring_inspection"
@@ -165,6 +169,7 @@ urlpatterns = [
     path("messages/", MessageListView.as_view(), name="messages"),
     path("messages/view/<int:pk>/", view_message, name="view_message"),
     path("messages/<int:pk>/claim/", claim_attachment_view, name="claim_attachment"),
+    path("messages/claim-all/", claim_all_attachments_view, name="claim_all_attachments"),
     path("messages/delete/", delete_messages_view, name="delete_messages"),
     path("messages/delete-all/", delete_all_messages_view, name="delete_all_messages"),
     path("messages/mark/", mark_messages_read_view, name="mark_messages_read"),

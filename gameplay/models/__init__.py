@@ -13,6 +13,7 @@ from .arena_coop import ArenaCoopContribution, ArenaCoopEntry, ArenaCoopEntryGue
 from .arena_fill_service import ArenaFillServiceEpisode, ArenaFillServiceOutcome
 from .arena_ring import ArenaRing, ArenaRingAction, ArenaRingDaily, ArenaRingInspection, ArenaRingMatch, ArenaRingTenure
 from .arena_runtime_budget import ArenaRuntimeBudget
+from .arena_trial import ArenaTrialAttempt, ArenaTrialCycle, ArenaTrialProgress
 from .arena_virtual import ArenaReserveTrainingAssignment, ArenaVirtualDemand, ArenaVirtualReserveMember
 from .arena_wheel import ArenaWheelBout, ArenaWheelEntry, ArenaWheelEntryGuest, ArenaWheelEvent
 from .bots import (
@@ -106,6 +107,9 @@ __all__ = [
     "ArenaRingDaily",
     "ArenaRingAction",
     "ArenaRingInspection",
+    "ArenaTrialCycle",
+    "ArenaTrialProgress",
+    "ArenaTrialAttempt",
     # manor/buildings
     "ResourceType",
     "Manor",

@@ -29,3 +29,12 @@ def test_service_unavailable_close_is_safe_after_protocol_already_closed():
     protocol.serverClose(code=SERVICE_UNAVAILABLE_CLOSE_CODE)
 
     protocol.log.debug.assert_called_once_with("ignoring sendCloseFrame since connection already closed")
+
+
+@pytest.mark.parametrize("close_code", APPLICATION_CLOSE_CODES)
+def test_application_close_codes_are_accepted_by_uvicorn_websockets(close_code):
+    import websockets.frames
+
+    payload = websockets.frames.Close(close_code, "").serialize()
+    parsed = websockets.frames.Close.parse(payload)
+    assert parsed.code == close_code

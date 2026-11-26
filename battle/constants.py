@@ -33,6 +33,18 @@ BATTLE_TYPES: Dict[str, dict] = {
         "loot_pool": {},
         "max_rounds": 24,
     },
+    "arena_trial": {
+        "name": "演武秘境",
+        "description": "单人多队接力演武试炼，零兵损零伤势",
+        "loot_pool": {},
+        "max_rounds": 32,
+    },
+    "guild_boss": {
+        "name": "帮会周常讨伐",
+        "description": "帮会三阶段共享血池首领讨伐战",
+        "loot_pool": {},
+        "max_rounds": 24,
+    },
 }
 
 

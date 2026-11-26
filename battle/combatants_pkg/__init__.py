@@ -13,10 +13,16 @@ This package contains modules for building combat units:
 from __future__ import annotations
 
 # AI generator
-from .ai_generator import allocate_ai_attribute_points, build_ai_guests, build_named_ai_guests, generate_ai_loadout
+from .ai_generator import (
+    allocate_ai_attribute_points,
+    build_ai_guests,
+    build_named_ai_guests,
+    build_scaled_ai_guests,
+    generate_ai_loadout,
+)
 
 # Cache management
-from .cache import clear_guest_template_cache, get_all_guest_templates
+from .cache import clear_guest_template_cache, get_all_guest_templates, get_guest_templates_by_keys
 
 # Core data classes
 from .core import BattleSimulationResult, Combatant
@@ -45,6 +51,7 @@ __all__ = [
     # Cache
     "clear_guest_template_cache",
     "get_all_guest_templates",
+    "get_guest_templates_by_keys",
     # Tech effects
     "build_tech_effects",
     # Guest builder
@@ -62,5 +69,6 @@ __all__ = [
     "allocate_ai_attribute_points",
     "build_ai_guests",
     "build_named_ai_guests",
+    "build_scaled_ai_guests",
     "generate_ai_loadout",
 ]

@@ -80,20 +80,28 @@ services:
       [
         "bash",
         "/app/docker/entrypoint.sh",
-        "daphne",
-        "-b",
-        "0.0.0.0",
-        "-p",
-        "8000",
-        "--http-timeout",
-        "${DAPHNE_HTTP_TIMEOUT:-60}",
+        "uvicorn",
         "config.asgi:application",
+        "--host",
+        "0.0.0.0",
+        "--port",
+        "8000",
+        "--workers",
+        "${WEB_CONCURRENCY:-2}",
+        "--timeout-keep-alive",
+        "${UVICORN_TIMEOUT_KEEP_ALIVE:-60}",
+        "--timeout-graceful-shutdown",
+        "${UVICORN_TIMEOUT_GRACEFUL_SHUTDOWN:-60}",
+        "--no-access-log",
+        "--proxy-headers",
+        "--forwarded-allow-ips",
+        "*",
       ]
     volumes:
       - ./runtime/media:/app/media
       - ./runtime/staticfiles:/app/staticfiles
-    mem_limit: ${WEB_MEMORY_LIMIT:-384m}
-    mem_reservation: ${WEB_MEMORY_RESERVATION:-256m}
+    mem_limit: ${WEB_MEMORY_LIMIT:-1024m}
+    mem_reservation: ${WEB_MEMORY_RESERVATION:-512m}
     depends_on:
       db:
         condition: service_healthy

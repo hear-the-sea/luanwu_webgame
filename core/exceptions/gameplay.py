@@ -24,6 +24,17 @@ class MissionDailyLimitError(MissionError):
     default_message = "今日该任务次数已耗尽"
 
 
+class MissionConcurrentLimitError(MissionError):
+    """个人出征部队并发上限已满"""
+
+    error_code = "MISSION_CONCURRENT_LIMIT"
+
+    def __init__(self, limit: int, message: str | None = None):
+        if message is None:
+            message = f"同时最多进行 {limit} 次出征（个人任务、踢馆、侦察共享上限）"
+        super().__init__(message, limit=limit)
+
+
 class MissionGuestSelectionError(MissionError):
     """任务门客选择错误"""
 
@@ -234,7 +245,12 @@ class ArenaRewardLimitError(ArenaExchangeError):
     def __init__(self, reward_name: str, limit: int, message: str | None = None, *, period: str = "今日"):
         if message is None:
             message = f"{reward_name} {period}最多可兑换 {limit} 次"
-        limit_context = {"daily_limit": limit} if period == "今日" else {"weekly_limit": limit}
+        if period == "今日":
+            limit_context = {"daily_limit": limit}
+        elif period == "本周":
+            limit_context = {"weekly_limit": limit}
+        else:
+            limit_context = {"period_limit": limit}
         super().__init__(message, reward_name=reward_name, limit=limit, period=period, **limit_context)
 
 

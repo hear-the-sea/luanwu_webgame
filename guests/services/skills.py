@@ -183,8 +183,10 @@ def learn_guest_skill_locked(
             message=f"{locked_guest.display_name} 当前非空闲状态，无法学习技能",
         )
 
+    from core.utils.db_locks import self_lock_targets
+
     locked_item = (
-        InventoryItem.objects.select_for_update()
+        InventoryItem.objects.select_for_update(of=self_lock_targets())
         .select_related("template")
         .filter(
             pk=inventory_item_id,
@@ -303,8 +305,15 @@ def learn_guest_skill(
 
 
 def forget_guest_skill(guest: Guest, guest_skill_id: int) -> str:
+    from core.utils.db_locks import self_lock_targets
+
     with transaction.atomic():
-        locked_guest = Guest.objects.select_for_update().select_related("template").filter(pk=guest.pk).first()
+        locked_guest = (
+            Guest.objects.select_for_update(of=self_lock_targets())
+            .select_related("template")
+            .filter(pk=guest.pk)
+            .first()
+        )
         if locked_guest is None:
             raise GuestNotFoundError()
         if locked_guest.status != GuestStatus.IDLE:

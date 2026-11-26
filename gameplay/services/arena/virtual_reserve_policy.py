@@ -207,6 +207,9 @@ def assess_reserve_admission(
     )
 
 
+VIRTUAL_ROSTER_MAX_OVERFLOW_ABOVE_REFERENCE = 2
+
+
 def virtual_roster_target_count(
     *,
     reference_guest_count: int,
@@ -215,18 +218,20 @@ def virtual_roster_target_count(
     event_id: int,
     profile_id: int,
 ) -> int:
-    """Choose one stable virtual roster target above the human reference when possible.
+    """Choose one stable virtual roster target tightly above the human reference.
 
-    The human roster remains the lower bound for fairness. The target is persisted
-    by the reserve member, so retries and demand scans never redraw a profile's
-    roster size. The hard cap mirrors the arena rule instead of creating a second
-    unbounded source of strength.
+    The human roster remains the lower bound for fairness, while capping the
+    overflow to at most ``VIRTUAL_ROSTER_MAX_OVERFLOW_ABOVE_REFERENCE`` prevents
+    low-per-guest zerg lineups when the arena allows many more slots than the
+    real player fielded. The target is persisted by the reserve member, so
+    retries and demand scans never redraw a profile's roster size.
     """
 
     upper = min(VIRTUAL_ROSTER_HARD_CAP, max(1, int(max_lineup_size)))
     lower = min(upper, max(1, int(reference_guest_count)))
-    if upper <= lower:
+    effective_upper = min(upper, lower + VIRTUAL_ROSTER_MAX_OVERFLOW_ABOVE_REFERENCE)
+    if effective_upper <= lower:
         return lower
-    payload = f"{str(mode)}:{int(event_id)}:{int(profile_id)}:{lower}:{upper}".encode("utf-8")
+    payload = f"{str(mode)}:{int(event_id)}:{int(profile_id)}:{lower}:{effective_upper}".encode("utf-8")
     bucket = int.from_bytes(blake2b(payload, digest_size=8).digest(), "big")
-    return lower + 1 + bucket % (upper - lower)
+    return lower + 1 + bucket % (effective_upper - lower)

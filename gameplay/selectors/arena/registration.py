@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from collections.abc import Callable
+
 from django.db.models import Count, Q
 
 import gameplay.services.arena.coop_core as arena_coop_core
@@ -14,9 +16,18 @@ from gameplay.models import (
     Manor,
 )
 from gameplay.services.arena.currency_exchange import get_arena_currency_exchange_status
-from guests.models import GuestStatus
+from guests.models import Guest, GuestStatus
 
 from .common import build_common_context, build_reward_rows, build_summary_metrics, today_coop_participation_stats
+
+
+def _extract_entry_guest_ids(entry) -> set[int]:
+    """优先复用已 prefetch 的 entry_guests，避免 values_list 再次触发 SQL。"""
+    return {link.guest_id for link in entry.entry_guests.all() if link.guest_id is not None}
+
+
+def _load_idle_guests_for_registration(manor: Manor) -> list[Guest]:
+    return list(manor.guests.select_related("template").filter(status=GuestStatus.IDLE).order_by("-level", "id"))
 
 
 def get_active_entry(manor: Manor) -> ArenaEntry | None:
@@ -53,17 +64,21 @@ def get_active_coop_entry(manor: Manor):
     )
 
 
-def get_arena_coop_summary_context(manor: Manor) -> dict:
+def get_arena_coop_summary_context(
+    manor: Manor,
+    *,
+    idle_guests_loader: Callable[[], list[Guest]] | None = None,
+) -> dict:
     coop_today_participations, coop_remaining_daily = today_coop_participation_stats(manor)
     active_entry = get_active_coop_entry(manor)
-    available_guests = manor.guests.none()
+    available_guests: list[Guest] = []
     selected_guest_ids: set[int] = set()
 
     if active_entry:
-        selected_guest_ids = set(active_entry.entry_guests.values_list("guest_id", flat=True))
+        selected_guest_ids = _extract_entry_guest_ids(active_entry)
     elif coop_remaining_daily > 0:
         available_guests = (
-            manor.guests.select_related("template").filter(status=GuestStatus.IDLE).order_by("-level", "id")
+            idle_guests_loader() if idle_guests_loader is not None else _load_idle_guests_for_registration(manor)
         )
 
     recruiting_event = (
@@ -121,10 +136,18 @@ def get_arena_coop_summary_context(manor: Manor) -> dict:
 
 
 def get_arena_registration_context(manor: Manor) -> dict:
+    cached_idle_guests: list[Guest] | None = None
+
+    def load_idle_guests() -> list[Guest]:
+        nonlocal cached_idle_guests
+        if cached_idle_guests is None:
+            cached_idle_guests = _load_idle_guests_for_registration(manor)
+        return cached_idle_guests
+
     context = build_common_context(manor)
     context["arena_registration_layout"] = True
-    context.update(get_arena_coop_summary_context(manor))
-    context.update(get_arena_wheel_summary_context(manor))
+    context.update(get_arena_coop_summary_context(manor, idle_guests_loader=load_idle_guests))
+    context.update(get_arena_wheel_summary_context(manor, idle_guests_loader=load_idle_guests))
     active_entry = get_active_entry(manor)
 
     context["active_entry"] = active_entry
@@ -136,21 +159,23 @@ def get_arena_registration_context(manor: Manor) -> dict:
     )
     context["recruiting_tournament"] = recruiting_tournament
     selected_guest_ids: set[int] = set()
-    available_guests = manor.guests.none()
+    available_guests: list[Guest] = []
 
     if active_entry:
-        selected_guest_ids = set(active_entry.entry_guests.values_list("guest_id", flat=True))
+        selected_guest_ids = _extract_entry_guest_ids(active_entry)
     elif context["remaining_daily"] > 0:
-        available_guests = (
-            manor.guests.select_related("template").filter(status=GuestStatus.IDLE).order_by("-level", "id")
-        )
+        available_guests = load_idle_guests()
 
     context["available_guests"] = available_guests
     context["selected_guest_ids"] = selected_guest_ids
     return context
 
 
-def get_arena_wheel_summary_context(manor: Manor) -> dict:
+def get_arena_wheel_summary_context(
+    manor: Manor,
+    *,
+    idle_guests_loader: Callable[[], list[Guest]] | None = None,
+) -> dict:
     from datetime import timedelta
 
     from django.utils import timezone
@@ -192,13 +217,13 @@ def get_arena_wheel_summary_context(manor: Manor) -> dict:
         )
         .first()
     )
-    available_guests = manor.guests.none()
+    available_guests: list[Guest] = []
     selected_guest_ids: set[int] = set()
     if active_entry:
-        selected_guest_ids = set(active_entry.entry_guests.values_list("guest_id", flat=True))
+        selected_guest_ids = _extract_entry_guest_ids(active_entry)
     elif remaining_daily > 0:
         available_guests = (
-            manor.guests.select_related("template").filter(status=GuestStatus.IDLE).order_by("-level", "id")
+            idle_guests_loader() if idle_guests_loader is not None else _load_idle_guests_for_registration(manor)
         )
 
     return {

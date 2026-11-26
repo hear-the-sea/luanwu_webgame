@@ -3,6 +3,7 @@ from __future__ import annotations
 import logging
 import time
 import uuid
+from importlib import import_module
 from threading import Lock
 
 from django.conf import settings
@@ -93,8 +94,28 @@ def _safe_set_cached_session_key(cache_key: str, session_key: str) -> None:
         logger.debug("Failed to write active session cache for key=%s", cache_key, exc_info=True)
 
 
+def _safe_evict_session_cache(session_key: str | None) -> None:
+    """清除 cached_db/cache session 后端中残留的旧会话缓存条目。"""
+    if not session_key:
+        return
+    try:
+        session_engine = import_module(settings.SESSION_ENGINE)
+        store = session_engine.SessionStore(session_key=session_key)
+        store_cache = getattr(store, "_cache", None)
+        cache_key = getattr(store, "cache_key", None)
+        if store_cache is not None and cache_key:
+            store_cache.delete(cache_key)
+    except CACHE_INFRASTRUCTURE_EXCEPTIONS:
+        logger.debug(
+            "Failed to evict cached session %s...",
+            _session_key_prefix(session_key),
+            exc_info=True,
+        )
+
+
 def _sync_active_session_state(user_id: int, current_session_key: str, cache_key: str) -> None:
     user_model = get_user_model()
+    evicted_session_key: str | None = None
 
     with transaction.atomic():
         locked_user = user_model.objects.select_for_update().filter(pk=user_id).only("pk").first()
@@ -106,6 +127,7 @@ def _sync_active_session_state(user_id: int, current_session_key: str, cache_key
 
         if old_session_key and old_session_key != current_session_key:
             Session.objects.filter(session_key=old_session_key).delete()
+            evicted_session_key = old_session_key
 
         if session_record is None:
             UserActiveSession.objects.create(user_id=user_id, session_key=current_session_key)
@@ -113,6 +135,8 @@ def _sync_active_session_state(user_id: int, current_session_key: str, cache_key
             session_record.session_key = current_session_key
             session_record.save(update_fields=["session_key", "updated_at"])
 
+    if evicted_session_key:
+        _safe_evict_session_cache(evicted_session_key)
     _safe_set_cached_session_key(cache_key, current_session_key)
 
 
@@ -135,6 +159,7 @@ def _purge_sessions_fallback(user_id: int, current_session_key: str) -> None:
             if session.session_key == current_session_key:
                 continue
             session.delete()
+            _safe_evict_session_cache(session.session_key)
             deleted_count += 1
         except (ValueError, KeyError, TypeError) as exc:
             logger.debug(

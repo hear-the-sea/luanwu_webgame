@@ -5,7 +5,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
-from django.db import transaction
+from django.db import DatabaseError, transaction
 from django.utils import timezone
 
 from battle.replay_audit import audit_battle_replay_metadata
@@ -13,14 +13,17 @@ from core.exceptions import (
     ArenaCancellationError,
     ArenaEntryStateError,
     ArenaParticipationLimitError,
+    GameError,
     InvalidBattleSnapshotError,
 )
+from core.utils.db_locks import self_lock_targets
 from gameplay.models import ArenaCoopEntry, ArenaCoopEvent, Manor
 from gameplay.services.utils.messages import create_message
 
 from . import helpers as _arena_helpers
 from .coop_battle import resolve_boss_initial_hp
 from .coop_battle import run_coop_battle_locked as _run_coop_battle_locked
+from .coop_battle import simulate_coop_battle_off_lock
 from .coop_lifecycle import (
     deduct_registration_silver_locked,
     get_or_create_recruiting_event_locked,
@@ -42,6 +45,7 @@ from .virtual_reserve_pool import release_virtual_reserve_member_for_manor
 from .virtual_reserve_reconcile import reconcile_coop_demand_locked
 
 logger = logging.getLogger(__name__)
+_DEFAULT_RUN_COOP_BATTLE_LOCKED = _run_coop_battle_locked
 
 _load_positive_int_setting = _arena_helpers.load_positive_int_setting
 _normalize_guest_ids = _arena_helpers.normalize_guest_ids
@@ -392,10 +396,40 @@ def run_due_arena_coop_events(*, now: datetime | None = None, limit: int = 20) -
         .values_list("id", flat=True)[: max(1, int(limit))]
     )
     processed = 0
+    can_presimulate = _run_coop_battle_locked is _DEFAULT_RUN_COOP_BATTLE_LOCKED
 
     for event_id in candidate_ids:
         if not ensure_coop_event_replay_metadata(event_id):
             continue
+
+        # 锁外预模拟：利用已冻结的报名快照与已持久化的 base_seed 跑完战斗，
+        # 避免持 5 名玩家 Manor 行锁执行完整模拟。
+        pre_simulated_report = None
+        expected_entry_ids: list[int] | None = None
+        if can_presimulate:
+            pre_event = ArenaCoopEvent.objects.filter(pk=event_id).first()
+            if (
+                pre_event is not None
+                and pre_event.status == ArenaCoopEvent.Status.PREPARING
+                and pre_event.prepare_ends_at
+                and pre_event.prepare_ends_at <= current_time
+            ):
+                pre_entries = list(
+                    pre_event.entries.filter(status=ArenaCoopEntry.Status.REGISTERED)
+                    .select_related("manor")
+                    .order_by("joined_at", "id")
+                )
+                if len(pre_entries) >= pre_event.player_limit:
+                    try:
+                        pre_simulated_report = simulate_coop_battle_off_lock(pre_event, pre_entries)
+                        expected_entry_ids = [entry.pk for entry in pre_entries]
+                    except (InvalidBattleSnapshotError, GameError, DatabaseError):
+                        logger.debug(
+                            "arena coop off-lock presimulation skipped for event_id=%s", event_id, exc_info=True
+                        )
+                        pre_simulated_report = None
+                        expected_entry_ids = None
+
         with transaction.atomic():
             manor_ids = list(
                 ArenaCoopEntry.objects.filter(
@@ -415,7 +449,7 @@ def run_due_arena_coop_events(*, now: datetime | None = None, limit: int = 20) -
                 continue
 
             registered_entries = list(
-                locked_event.entries.select_for_update()
+                locked_event.entries.select_for_update(of=self_lock_targets())
                 .filter(status=ArenaCoopEntry.Status.REGISTERED)
                 .select_related("manor")
                 .order_by("joined_at", "id")
@@ -437,7 +471,16 @@ def run_due_arena_coop_events(*, now: datetime | None = None, limit: int = 20) -
             locked_event.started_at = current_time
             locked_event.save(update_fields=["status", "started_at", "updated_at"])
 
-            report = _run_coop_battle_locked(locked_event, current_time)
+            if (
+                pre_simulated_report is not None
+                and expected_entry_ids is not None
+                and [entry.pk for entry in registered_entries] == expected_entry_ids
+            ):
+                pre_simulated_report.manor = registered_entries[0].manor
+                pre_simulated_report.save(force_insert=True)
+                report = pre_simulated_report
+            else:
+                report = _run_coop_battle_locked(locked_event, current_time)
             audit_battle_replay_metadata(
                 locked_event,
                 report,

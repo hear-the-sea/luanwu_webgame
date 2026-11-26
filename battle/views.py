@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING, Any
 
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.db.models import Q, QuerySet
+from django.http import Http404
 from django.utils import timezone
 from django.views.generic import DetailView
 
@@ -56,50 +57,122 @@ class BattleReportDetailView(LoginRequiredMixin, DetailView):
         return self._request_manor
 
     def get_queryset(self) -> QuerySet[BattleReport]:
-        manor = self._get_request_manor()
-        if manor is None:
-            return BattleReport.objects.none()
+        return BattleReport.objects.select_related("manor")
+
+    def _can_view_report(self, report: BattleReport, manor: Manor) -> bool:
+        # 1) 战报归属方直接放行（覆盖绝大多数请求，0 额外 SQL）。
+        if report.manor_id == manor.pk:
+            return True
+
+        from gameplay.models import ArenaCoopEvent, ArenaMatch, ArenaRingMatch, ArenaWheelBout, Message, SeasonAction
+        from guilds.models import GuildWeeklyBossAttack
+
+        # 2) 站内信收件人直接放行（单表索引 EXISTS）。
+        if Message.objects.filter(battle_report_id=report.pk, manor_id=manor.pk).exists():
+            return True
+
         import gameplay.services.arena.coop_core as arena_coop_core
         import gameplay.services.arena.core as arena_core
         import gameplay.services.arena.wheel_core as arena_wheel_core
 
         now = timezone.now()
-        # 允许查看：
-        # 1) 自己作为战报归属方（report.manor）
-        # 2) 通过站内信收到的战报（Message.battle_report）
-        # 3) 进行中或结束后保留期内的竞技场公开战报
-        # 4) 自己实际参与的赛季战报，以持久贡献流水保留历史访问权
-        return (
-            BattleReport.objects.select_related("manor")
-            .filter(
-                Q(manor=manor)
-                | Q(messages__manor=manor)
-                | Q(arena_matches__tournament__status="running")
-                | Q(
-                    arena_matches__tournament__status__in=["completed", "cancelled"],
-                    arena_matches__tournament__ended_at__gte=now
-                    - timedelta(seconds=arena_core.ARENA_COMPLETED_RETENTION_SECONDS),
+        report_id = report.pk
+
+        def _check_arena_match() -> bool:
+            return (
+                ArenaMatch.objects.filter(battle_report_id=report_id)
+                .filter(
+                    Q(tournament__status="running")
+                    | Q(
+                        tournament__status__in=["completed", "cancelled"],
+                        tournament__ended_at__gte=now - timedelta(seconds=arena_core.ARENA_COMPLETED_RETENTION_SECONDS),
+                    )
                 )
-                | Q(arena_coop_events__entries__manor=manor)
-                | Q(arena_ring_matches__tenure__ended_at__isnull=True, arena_ring_matches__isnull=False)
-                | Q(arena_ring_matches__tenure__ended_at__gt=now - timedelta(hours=24))
-                | Q(arena_ring_matches__defender=manor)
-                | Q(seasonaction__member__manor=manor)
-                | Q(arena_coop_events__status__in=["preparing", "running"])
-                | Q(
-                    arena_coop_events__status__in=["completed", "cancelled"],
-                    arena_coop_events__ended_at__gte=now
-                    - timedelta(seconds=arena_coop_core.ARENA_COOP_COMPLETED_RETENTION_SECONDS),
-                )
-                | Q(arena_wheel_bouts__event__status__in=["preparing", "running"])
-                | Q(
-                    arena_wheel_bouts__event__status__in=["completed", "cancelled"],
-                    arena_wheel_bouts__event__ended_at__gte=now
-                    - timedelta(seconds=arena_wheel_core.ARENA_WHEEL_COMPLETED_RETENTION_SECONDS),
-                )
+                .exists()
             )
-            .distinct()
-        )
+
+        def _check_arena_coop() -> bool:
+            return (
+                ArenaCoopEvent.objects.filter(battle_report_id=report_id)
+                .filter(
+                    Q(entries__manor=manor)
+                    | Q(status__in=["preparing", "running"])
+                    | Q(
+                        status__in=["completed", "cancelled"],
+                        ended_at__gte=now - timedelta(seconds=arena_coop_core.ARENA_COOP_COMPLETED_RETENTION_SECONDS),
+                    )
+                )
+                .exists()
+            )
+
+        def _check_arena_ring() -> bool:
+            return (
+                ArenaRingMatch.objects.filter(battle_report_id=report_id)
+                .filter(
+                    Q(tenure__ended_at__isnull=True)
+                    | Q(tenure__ended_at__gt=now - timedelta(hours=24))
+                    | Q(defender=manor)
+                )
+                .exists()
+            )
+
+        def _check_arena_wheel() -> bool:
+            return (
+                ArenaWheelBout.objects.filter(battle_report_id=report_id)
+                .filter(
+                    Q(event__status__in=["preparing", "running"])
+                    | Q(
+                        event__status__in=["completed", "cancelled"],
+                        event__ended_at__gte=now
+                        - timedelta(seconds=arena_wheel_core.ARENA_WHEEL_COMPLETED_RETENTION_SECONDS),
+                    )
+                )
+                .exists()
+            )
+
+        def _check_season() -> bool:
+            return SeasonAction.objects.filter(report_id=report_id, member__manor_id=manor.pk).exists()
+
+        def _check_guild_boss() -> bool:
+            user_id = getattr(self.request.user, "pk", None)
+            if user_id is None:
+                return False
+            return GuildWeeklyBossAttack.objects.filter(
+                battle_report_id=report_id,
+                instance__guild__members__user_id=int(user_id),
+                instance__guild__members__is_active=True,
+            ).exists()
+
+        checks_by_name = {
+            "arena_match": _check_arena_match,
+            "arena_coop": _check_arena_coop,
+            "arena_ring": _check_arena_ring,
+            "arena_wheel": _check_arena_wheel,
+            "season": _check_season,
+            "guild_boss": _check_guild_boss,
+        }
+        battle_type = str(getattr(report, "battle_type", "") or "").strip()
+        priority_map = {
+            "season": ("season",),
+            "guild_boss": ("guild_boss",),
+            "arena_coop": ("arena_coop",),
+            "arena": ("arena_match", "arena_wheel", "arena_ring", "arena_coop"),
+        }
+        ordered_names = list(priority_map.get(battle_type, ())) + [
+            name for name in checks_by_name if name not in priority_map.get(battle_type, ())
+        ]
+        return any(checks_by_name[name]() for name in ordered_names)
+
+    def get_object(self, queryset: QuerySet[BattleReport] | None = None) -> BattleReport:
+        manor = self._get_request_manor()
+        if manor is None:
+            raise Http404("战报不存在")
+        pk = self.kwargs.get(self.pk_url_kwarg)
+        qs = self.get_queryset() if queryset is None else queryset
+        report = qs.filter(pk=pk).first()
+        if report is None or not self._can_view_report(report, manor):
+            raise Http404("战报不存在")
+        return report
 
     def get_context_data(self, **kwargs: Any) -> dict[str, Any]:
         context = super().get_context_data(**kwargs)

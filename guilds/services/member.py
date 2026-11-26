@@ -240,6 +240,13 @@ def _leave_guild_state(member):
         member_locked.left_at = left_at
         member_locked.save(update_fields=["is_active", "left_at"])
         invalidate_member_hero_pool(member_locked)
+        from .exchange_requests import cancel_pending_exchange_requests_for_member_locked
+
+        cancel_pending_exchange_requests_for_member_locked(
+            member_locked,
+            now=left_at,
+            reason="成员已离开帮会",
+        )
 
         return guild_locked, member_locked.user_id, guild_locked.name
 
@@ -287,6 +294,13 @@ def _kick_member_state(target_member, operator):
         target_locked.left_at = left_at
         target_locked.save(update_fields=["is_active", "left_at"])
         invalidate_member_hero_pool(target_locked)
+        from .exchange_requests import cancel_pending_exchange_requests_for_member_locked
+
+        cancel_pending_exchange_requests_for_member_locked(
+            target_locked,
+            now=left_at,
+            reason="成员已被移出帮会",
+        )
 
         return guild_locked, target_locked.user_id, guild_locked.name
 

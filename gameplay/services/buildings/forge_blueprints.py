@@ -231,10 +231,12 @@ def synthesize_equipment_with_blueprint(
     template_map = {tpl.key: tpl for tpl in ItemTemplate.objects.filter(key__in=consume_requirements)}
     aliases = _equipment_material_aliases(template_map, set(recipe["costs"]))
 
+    from core.utils.db_locks import self_lock_targets
+
     with transaction.atomic():
         locked_manor = ManorModel.objects.select_for_update().get(pk=manor.pk)
         locked_items = list(
-            InventoryItem.objects.select_for_update()
+            InventoryItem.objects.select_for_update(of=self_lock_targets())
             .select_related("template")
             .filter(
                 manor=locked_manor,

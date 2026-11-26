@@ -48,6 +48,7 @@ from gameplay.services.virtual_player_core.population_runtime import (
     reactivate_retired_virtual_player_with_capacity,
     reactivate_virtual_player_profile,
 )
+from gameplay.services.virtual_player_core.projection import PRESTIGE_BANDS
 from gameplay.services.virtual_player_core.recovery import (
     RecoveryFailureClass,
     classify_failure,
@@ -63,7 +64,7 @@ from gameplay.services.virtual_player_state_policy import (
     VIRTUAL_PROFILE_ARENA_ELIGIBLE_STATES,
     is_virtual_profile_arena_eligible,
 )
-from guests.models import Guest, GuestRarity, GuestStatus, GuestTemplate, Skill
+from guests.models import GearItem, Guest, GuestRarity, GuestStatus, GuestTemplate, Skill
 from guests.rarity import GUEST_RARITY_ORDER
 
 from .coop_rules import load_arena_coop_rules
@@ -76,12 +77,11 @@ from .low_population_budget import (
 from .low_population_policy import growth_batch_limits, growth_interval, low_population_enabled
 from .rules import load_arena_rules
 from .virtual_lineups import (
-    MAX_LINEUP_POWER_PERCENT,
-    MIN_LINEUP_POWER_PERCENT,
     BotLineupEvaluation,
     InvalidVirtualLineupSnapshot,
     LineupSelectionContext,
     evaluate_lineup_snapshots,
+    lineup_power_window,
 )
 from .virtual_protection import is_virtual_profile_arena_match_eligible, with_arena_reconciliation_state
 from .virtual_reserve_growth_budget import (
@@ -114,7 +114,11 @@ from .virtual_reserve_read_models import occupied_arena_manor_ids as _occupied_a
 from .virtual_reserve_read_models import supply_band_priority_for_demand as _supply_band_priority_for_demand
 from .virtual_reserve_read_models import target_population_cell_for_demand as _target_population_cell_for_demand
 from .virtual_reserve_references import reference_snapshots_for_demand
-from .virtual_reserve_training_policy import demand_supply_prestige_band_priority, demand_uses_arena_training_policy
+from .virtual_reserve_training_policy import (
+    demand_supply_prestige_band,
+    demand_supply_prestige_band_priority,
+    demand_uses_arena_training_policy,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -180,6 +184,7 @@ EXHAUSTED_LEASE_GRACE = timedelta(minutes=30)
 ARENA_MAX_GUEST_LEVEL_STEP = 10
 PRE_FILL_GROWTH_INTERVAL = timedelta(hours=1)
 POST_FILL_GROWTH_INTERVAL = timedelta(minutes=15)
+PRE_FILL_APPROACHING_MIN_INTERVAL = timedelta(minutes=5)
 GROWTH_CLAIM_LEASE = timedelta(minutes=5)
 GROWTH_RETRY_MAX_DELAY = timedelta(hours=1)
 ARENA_REARM_JITTER_MAX = timedelta(seconds=45)
@@ -189,8 +194,11 @@ BUSY_RETRY_INITIAL_DELAY = timedelta(minutes=5)
 DEMAND_RETRY_INITIAL = timedelta(minutes=5)
 DEMAND_RETRY_MAX = timedelta(hours=1)
 _GUEST_RARITY_RANK = {rarity.value: index for index, rarity in enumerate(GuestRarity)}
+TRAINING_SUBSIDY_MAX_BAND_DISTANCE = 1
+_PRESTIGE_BAND_INDEX = {band: index for index, band in enumerate(PRESTIGE_BANDS)}
 _ADMISSION_STALL_EXPLICIT_REASONS = frozenset(
     {
+        "arena_cross_band_training_disallowed",
         "arena_strength_envelope_mismatch",
         "arena_strength_segment_mismatch",
         "arena_training_policy_unavailable",
@@ -398,7 +406,8 @@ def _arena_snapshot_guest_queryset():
         Guest.objects.filter(status=GuestStatus.IDLE)
         .select_related("template")
         .prefetch_related(
-            Prefetch("skills", queryset=Skill.objects.only("id", "key"), to_attr="_arena_snapshot_skills")
+            Prefetch("skills", queryset=Skill.objects.only("id", "key"), to_attr="_arena_snapshot_skills"),
+            Prefetch("gear_items", queryset=GearItem.objects.select_related("template")),
         )
         .order_by("id")
     )
@@ -441,6 +450,8 @@ def evaluate_bot_lineup(
     max_lineup_size: int | None = None,
     preferred_guest_count: int | None = None,
     power_formula_version: int = 1,
+    min_power_percent: int | None = None,
+    max_power_percent: int | None = None,
 ) -> BotLineupEvaluation:
     if max_lineup_size is None:
         if str(mode) == "tournament":
@@ -459,7 +470,17 @@ def evaluate_bot_lineup(
         target_team_power=int(target_team_power),
         preferred_guest_count=preferred_guest_count,
         power_formula_version=int(power_formula_version),
+        min_power_percent=min_power_percent,
+        max_power_percent=max_power_percent,
     )
+
+
+def _demand_lineup_mode(demand: object) -> str | None:
+    if getattr(demand, "tournament_id", None) is not None:
+        return "tournament"
+    if getattr(demand, "coop_event_id", None) is not None:
+        return "coop"
+    return None
 
 
 def _max_lineup_size_for_demand(demand: ArenaVirtualDemand) -> int:
@@ -710,13 +731,17 @@ def _growth_target_for_demand(
         minimum_guest_count,
         int(roster_target_count or minimum_guest_count),
     )
+    lower_bound, upper_bound = lineup_power_window(
+        int(demand.target_team_power),
+        mode=_demand_lineup_mode(demand),
+    )
     return ArenaVirtualGrowthTarget(
         critical_guest_count=minimum_guest_count,
         preferred_guest_count=preferred_guest_count,
         minimum_guest_level=max(guest_levels, default=1),
         recruitment_rarity_cap=rarity_cap,
-        selected_power_lower_bound=(int(demand.target_team_power) * MIN_LINEUP_POWER_PERCENT + 99) // 100,
-        selected_power_upper_bound=(int(demand.target_team_power) * MAX_LINEUP_POWER_PERCENT) // 100,
+        selected_power_lower_bound=lower_bound,
+        selected_power_upper_bound=upper_bound,
     )
 
 
@@ -742,6 +767,22 @@ def _arena_growth_reachability(
             max_selected_power=selected_power,
             reason="arena_strength_envelope_mismatch",
         )
+    primary_band = demand_supply_prestige_band(demand)
+    if primary_band is not None and primary_band in _PRESTIGE_BAND_INDEX:
+        profile_band = profile_target_prestige_band(profile)
+        if (
+            profile_band in _PRESTIGE_BAND_INDEX
+            and abs(_PRESTIGE_BAND_INDEX[profile_band] - _PRESTIGE_BAND_INDEX[primary_band])
+            > TRAINING_SUBSIDY_MAX_BAND_DISTANCE
+        ):
+            # READY direct handoff still accepts any band in supply_band_priority,
+            # but subsidized TRAINING must stay within adjacent prestige bands so
+            # low-band bots are never permanently inflated into high-band outliers.
+            return _ArenaReachabilityAssessment(
+                False,
+                max_selected_power=selected_power,
+                reason="arena_cross_band_training_disallowed",
+            )
     target = growth_target or _growth_target_for_demand(
         demand,
         roster_target_count=_roster_target_for_member(
@@ -871,8 +912,14 @@ def _demand_fill_is_due(demand: ArenaVirtualDemand, *, now) -> bool:
 
 
 def _growth_interval_for_demand(demand: ArenaVirtualDemand, *, now) -> timedelta:
-    normal = POST_FILL_GROWTH_INTERVAL if _demand_fill_is_due(demand, now=now) else PRE_FILL_GROWTH_INTERVAL
-    return growth_interval(fill_at=_demand_fill_at(demand), now=now, normal=normal)
+    fill_at = _demand_fill_at(demand)
+    if fill_at is not None and fill_at <= now:
+        normal = POST_FILL_GROWTH_INTERVAL
+    elif fill_at is not None and fill_at - now < PRE_FILL_GROWTH_INTERVAL:
+        normal = max(PRE_FILL_APPROACHING_MIN_INTERVAL, fill_at - now)
+    else:
+        normal = PRE_FILL_GROWTH_INTERVAL
+    return growth_interval(fill_at=fill_at, now=now, normal=normal)
 
 
 def _arena_rearm_jitter(*, member_id: int, round_ordinal: int, action_ordinal: int) -> timedelta:
@@ -1513,7 +1560,10 @@ def reevaluate_existing_members(
                 "updated_at",
             ]
         )
-        ready_lower_bound = (int(demand.target_team_power) * MIN_LINEUP_POWER_PERCENT + 99) // 100
+        ready_lower_bound, _ready_upper_bound = lineup_power_window(
+            int(demand.target_team_power),
+            mode=_demand_lineup_mode(demand),
+        )
         gap_before = max(0, ready_lower_bound - previous_power)
         gap_after = max(0, ready_lower_bound - int(evaluation.selected_power))
         if (previous_state != ArenaVirtualReserveMember.State.READY and evaluation.is_ready) or gap_after < gap_before:
@@ -3114,7 +3164,10 @@ def _finalize_virtual_reserve_growth(
         return True
 
     eligible_guest_count_after = _eligible_guest_count_for_profile(member.profile)
-    ready_lower_bound = (int(demand.target_team_power) * MIN_LINEUP_POWER_PERCENT + 99) // 100
+    ready_lower_bound, _ready_upper_bound = lineup_power_window(
+        int(demand.target_team_power),
+        mode=_demand_lineup_mode(demand),
+    )
     selected_lineup_gap_before = max(0, ready_lower_bound - power_before)
     selected_lineup_gap_after = max(
         0,

@@ -16,7 +16,7 @@ from typing import Callable, Dict
 from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.db import transaction
-from django.db.models import QuerySet
+from django.db.models import Q, QuerySet
 from django.db.models.deletion import ProtectedError
 from django.utils import timezone
 
@@ -28,6 +28,7 @@ from core.exceptions import (
     MessageNotFoundError,
     NoAttachmentError,
 )
+from core.utils.db_locks import self_lock_targets
 from gameplay.record_retention import MAX_RECORD_RETENTION_DAYS
 from gameplay.services.utils.cache_exceptions import CACHE_INFRASTRUCTURE_EXCEPTIONS
 
@@ -59,6 +60,14 @@ _MESSAGE_DELETE_BATCH_SIZE = 1000
 class MessageDeleteResult:
     deleted_count: int
     protected_count: int
+
+
+@dataclass(frozen=True)
+class MessageBulkClaimResult:
+    claimed_count: int
+    claimed_summary: dict[str, int]
+    failed_count: int = 0
+    first_error: str = ""
 
 
 def _safe_cache_get(key: str, default=None):
@@ -488,9 +497,20 @@ def claim_message_attachments(message: Message) -> Dict:
         NoAttachmentError: 消息无附件时抛出
         AttachmentAlreadyClaimedError: 附件已领取时抛出
     """
-    # CRITICAL: Use select_for_update to acquire row lock and prevent concurrent claims
-    # This must be the first database operation in the transaction
-    locked_message = Message.objects.select_for_update().select_related("manor").filter(pk=message.pk).first()
+    # 严格按 Manor -> Message 锁序加锁，与一键批量领取保持一致，避免并发死锁。
+    manor_id = getattr(message, "manor_id", None)
+    if manor_id is None:
+        manor_id = Message.objects.filter(pk=message.pk).values_list("manor_id", flat=True).first()
+    if manor_id is None:
+        raise MessageNotFoundError()
+
+    manor = Manor.objects.select_for_update().filter(pk=manor_id).first()
+    if manor is None:
+        raise MessageNotFoundError()
+
+    locked_message = (
+        Message.objects.select_for_update(of=self_lock_targets()).filter(pk=message.pk, manor_id=manor.pk).first()
+    )
 
     if locked_message is None:
         raise MessageNotFoundError()
@@ -501,8 +521,6 @@ def claim_message_attachments(message: Message) -> Dict:
     # Check claim status AFTER acquiring lock
     if locked_message.is_claimed:
         raise AttachmentAlreadyClaimedError()
-
-    manor = Manor.objects.select_for_update().get(pk=locked_message.manor_id)
     attachments = dict(locked_message.attachments or {})
     claimed_summary = {}
     resources, items = normalize_message_attachment_buckets(attachments)
@@ -583,3 +601,200 @@ def claim_message_attachments(message: Message) -> Dict:
     _invalidate_unread_count_cache(manor.id)
 
     return claimed_summary
+
+
+def claim_all_message_attachments(manor: Manor) -> MessageBulkClaimResult:
+    """单事务聚合批量领取庄园全部未领取的消息附件，避免逐封开事务与重复写库。"""
+    claimable_filter = Q(is_deletion_protected=True) | ~Q(attachments={})
+    if not manor.messages.filter(is_claimed=False).filter(claimable_filter).exists():
+        return MessageBulkClaimResult(claimed_count=0, claimed_summary={}, failed_count=0, first_error="")
+
+    with transaction.atomic():
+        locked_manor = Manor.objects.select_for_update().get(pk=manor.pk)
+        # 先非锁读筛出候选主键，再按主键精确加记录锁（Record Lock），
+        # 避免在 MySQL InnoDB (manor_id, is_claimed) 二级索引上产生范围 Gap Lock
+        # 阻塞同庄园并发 create_message 写入或锁定无关普通战报行。
+        candidate_ids = list(
+            Message.objects.filter(manor_id=locked_manor.pk, is_claimed=False)
+            .filter(claimable_filter)
+            .order_by("id")
+            .values_list("id", flat=True)
+        )
+        if not candidate_ids:
+            return MessageBulkClaimResult(claimed_count=0, claimed_summary={}, failed_count=0, first_error="")
+        # 仅按 pk__in 精确锁主键（强制走 PRIMARY range，仅加 X,REC_NOT_GAP，
+        # 不在 (manor_id, is_read/is_claimed) 二级索引上加锁，也不产生 filesort），
+        # 锁后再复核归属、领取状态与附件有效性，避免阻塞同庄园普通消息的删除与已读。
+        locked_messages = [
+            msg
+            for msg in Message.objects.select_for_update().filter(pk__in=candidate_ids).order_by("id")
+            if msg.manor_id == locked_manor.pk and not msg.is_claimed and msg.has_attachments
+        ]
+        if not locked_messages:
+            return MessageBulkClaimResult(claimed_count=0, claimed_summary={}, failed_count=0, first_error="")
+
+        parsed_entries: list[tuple[Message, dict, dict[str, int], dict[str, int], dict[str, int]]] = []
+        all_item_keys: set[str] = set()
+        failed_count = 0
+        first_error = ""
+
+        for msg in locked_messages:
+            attachments = dict(msg.attachments or {})
+            resources, items = normalize_message_attachment_buckets(attachments)
+            try:
+                _validate_attachment_bucket(attachments.get("bound_items", {}), "bound_items")
+                bound_items = {key: int(amount) for key, amount in normalize_bound_message_items(attachments).items()}
+                clean_items = {
+                    key: int(qty) for key, qty in items.items() if not isinstance(qty, bool) and int(qty) > 0
+                }
+                clean_resources = {
+                    key: int(qty) for key, qty in resources.items() if not isinstance(qty, bool) and int(qty) > 0
+                }
+            except (ValidationError, TypeError, ValueError) as exc:
+                failed_count += 1
+                err_msg = (
+                    "绑定附件配置无效，请联系管理员"
+                    if isinstance(exc, ValidationError)
+                    else "附件配置格式无效，请联系管理员"
+                )
+                if not first_error:
+                    first_error = err_msg
+                logger.warning(
+                    "claim_all_message_attachments skipped invalid message: manor_id=%s message_id=%s error=%s",
+                    locked_manor.id,
+                    msg.id,
+                    exc,
+                )
+                continue
+            all_item_keys.update(clean_items.keys())
+            all_item_keys.update(bound_items.keys())
+            parsed_entries.append((msg, attachments, clean_resources, clean_items, bound_items))
+
+        item_templates_map = (
+            {tpl.key: tpl for tpl in ItemTemplate.objects.filter(key__in=all_item_keys)} if all_item_keys else {}
+        )
+
+        valid_entries: list[tuple[Message, dict, dict[str, int], dict[str, int], dict[str, int]]] = []
+        aggregated_resources: dict[str, int] = {}
+        aggregated_items: dict[str, int] = {}
+        aggregated_bound_items: dict[str, int] = {}
+
+        for msg, attachments, clean_resources, clean_items, bound_items in parsed_entries:
+            missing_bound = set(bound_items) - set(item_templates_map)
+            if missing_bound:
+                failed_count += 1
+                err = ItemNotFoundError("绑定附件物品不存在，请联系管理员", item_key=sorted(missing_bound)[0])
+                if not first_error:
+                    first_error = str(err)
+                logger.warning(
+                    "claim_all_message_attachments skipped invalid message: manor_id=%s message_id=%s error=%s",
+                    locked_manor.id,
+                    msg.id,
+                    err,
+                )
+                continue
+            missing_items = set(clean_items) - set(item_templates_map)
+            if missing_items:
+                failed_count += 1
+                err = ItemNotFoundError("附件物品不存在，请联系管理员", item_key=sorted(missing_items)[0])
+                if not first_error:
+                    first_error = str(err)
+                logger.warning(
+                    "claim_all_message_attachments skipped invalid message: manor_id=%s message_id=%s error=%s",
+                    locked_manor.id,
+                    msg.id,
+                    err,
+                )
+                continue
+
+            valid_entries.append((msg, attachments, clean_resources, clean_items, bound_items))
+            for key, amount in clean_resources.items():
+                aggregated_resources[key] = aggregated_resources.get(key, 0) + amount
+            for key, amount in clean_items.items():
+                aggregated_items[key] = aggregated_items.get(key, 0) + amount
+            for key, amount in bound_items.items():
+                aggregated_bound_items[key] = aggregated_bound_items.get(key, 0) + amount
+
+        if not valid_entries:
+            return MessageBulkClaimResult(
+                claimed_count=0,
+                claimed_summary={},
+                failed_count=failed_count,
+                first_error=first_error,
+            )
+
+        total_summary: dict[str, int] = {}
+        claimed_resources_pool: dict[str, int] = {}
+        if aggregated_resources:
+            note = (
+                f"邮件附件：{valid_entries[0][0].title}"
+                if len(valid_entries) == 1
+                else f"一键领取邮件附件（{len(valid_entries)}封）"
+            )
+            claimed_resources_pool, _overflow = grant_resources_locked(
+                locked_manor,
+                aggregated_resources,
+                note=note,
+                reason=ResourceEvent.Reason.ADMIN_ADJUST,
+                sync_production=False,
+            )
+            for key, amount in claimed_resources_pool.items():
+                if amount:
+                    total_summary[key] = total_summary.get(key, 0) + int(amount)
+
+        for item_key, total_qty in sorted(aggregated_items.items()):
+            add_item_to_inventory_locked(
+                locked_manor,
+                item_key,
+                total_qty,
+                template=item_templates_map[item_key],
+                is_bound=False,
+            )
+            total_summary[f"item_{item_key}"] = total_summary.get(f"item_{item_key}", 0) + total_qty
+
+        for item_key, total_qty in sorted(aggregated_bound_items.items()):
+            add_item_to_inventory_locked(
+                locked_manor,
+                item_key,
+                total_qty,
+                template=item_templates_map[item_key],
+                is_bound=True,
+            )
+            total_summary[f"bound_item_{item_key}"] = total_summary.get(f"bound_item_{item_key}", 0) + total_qty
+
+        remaining_claimed_resources = dict(claimed_resources_pool)
+        messages_to_update: list[Message] = []
+        for msg, attachments, clean_resources, clean_items, bound_items in valid_entries:
+            msg_claimed_resources: dict[str, int] = {}
+            for key, requested_qty in clean_resources.items():
+                avail = remaining_claimed_resources.get(key, 0)
+                granted = min(requested_qty, avail)
+                if granted > 0:
+                    msg_claimed_resources[key] = granted
+                    remaining_claimed_resources[key] = avail - granted
+            msg.is_claimed = True
+            msg.is_deletion_protected = False
+            msg.is_read = True
+            attachments["claimed"] = {
+                "resources": msg_claimed_resources,
+                "items": clean_items,
+            }
+            if bound_items:
+                attachments["claimed"]["bound_items"] = bound_items
+            msg.attachments = attachments
+            messages_to_update.append(msg)
+
+        Message.objects.bulk_update(
+            messages_to_update,
+            ["is_claimed", "is_deletion_protected", "is_read", "attachments"],
+            batch_size=200,
+        )
+        transaction.on_commit(partial(_invalidate_unread_count_cache, locked_manor.id), robust=True)
+
+    _invalidate_unread_count_cache(manor.id)
+    return MessageBulkClaimResult(
+        claimed_count=len(valid_entries),
+        claimed_summary=total_summary,
+        failed_count=failed_count,
+        first_error=first_error,
+    )

@@ -13,16 +13,16 @@
     <div class="custom-cultivation-actions">
         <form method="post" action="{% url 'guests:custom_consume' guest.id %}" class="custom-consume-form" data-custom-guest-action>
             {% csrf_token %}
-            <label for="custom-equipment">吞噬装备</label>
-            <span class="tw-muted">今日已吞噬 {{ custom_guest.feeding_used }}/{{ custom_guest.feeding_limit }} 件</span>
+            <label for="custom-equipment">吞噬装备/道具</label>
+            <span class="tw-muted">今日已吞噬装备 {{ custom_guest.feeding_used }}/{{ custom_guest.feeding_limit }} 件</span>
             <select name="equipment" id="custom-equipment" required {% if not custom_guest.equipment_rows %}disabled{% endif %}>
-                <option value="">选择带前缀装备</option>
+                <option value="">选择装备或吞噬道具</option>
                 {% for row in custom_guest.equipment_rows %}
-                <option value="{{ row.value }}">{{ row.item.template.name }}{% if row.mode == 'bound' %}（绑定）{% endif %} · {{ row.quantity }}件 · {{ row.label }}权重+{{ row.gain }}/件</option>
+                <option value="{{ row.value }}" data-max-quantity="{% if row.max_quantity == 0 %}0{% else %}{{ row.max_quantity|default:custom_guest.feeding_remaining }}{% endif %}" data-consumes-daily-feed="{% if row.consumes_daily_feed == False %}0{% else %}1{% endif %}">{{ row.item.template.name }}{% if row.mode == 'bound' %}（绑定）{% endif %} · {{ row.quantity }}件 · {{ row.label }}权重+{{ row.gain }}/件{% if row.consumes_daily_feed == False %} · 不计每日次数{% endif %}</option>
                 {% endfor %}
             </select>
-            <label class="custom-quantity-label" for="custom-quantity">数量</label><input type="number" name="quantity" id="custom-quantity" min="1" max="{{ custom_guest.feeding_remaining }}" value="1" required>
-            <button class="tw-btn-primary" type="submit" {% if not custom_guest.equipment_rows or not custom_guest.feeding_remaining or custom_guest.total_weight >= 25000 or guest.status != 'idle' %}disabled{% endif %}>吞噬</button>
+            <label class="custom-quantity-label" for="custom-quantity">数量</label><input type="number" name="quantity" id="custom-quantity" min="1" max="{{ custom_guest.max_consume_quantity|default:custom_guest.feeding_remaining|default:1 }}" value="1" required>
+            <button class="tw-btn-primary" type="submit" {% if not custom_guest.equipment_rows or not custom_guest.feeding_remaining and not custom_guest.has_free_devour_items or custom_guest.total_weight >= 25000 or guest.status != 'idle' %}disabled{% endif %}>吞噬</button>
         </form>
         <div class="custom-advance">
             {% if custom_guest.next_stage %}

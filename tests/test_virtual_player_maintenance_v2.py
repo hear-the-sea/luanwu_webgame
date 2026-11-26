@@ -1433,6 +1433,11 @@ def _isolate_training_candidates(monkeypatch) -> None:
     )
     monkeypatch.setattr(
         maintenance,
+        "build_virtual_equipment_candidates",
+        lambda **_kwargs: ((), {}),
+    )
+    monkeypatch.setattr(
+        maintenance,
         "_building_upgrade_quotes",
         lambda **_kwargs: (),
     )
@@ -4440,3 +4445,305 @@ def test_v2_unexpected_troop_failure_rolls_back_entire_maintenance_cycle(
         reason=ResourceEvent.Reason.PRODUCE,
     ).exists()
     assert not SalaryPayment.objects.filter(manor_id=plan.manor_id).exists()
+
+
+@pytest.mark.django_db
+def test_arena_replenishment_equipment_lifts_stage_rarity_cap_to_objective_cap(
+    active_v2_profile,
+    permissive_reference,
+) -> None:
+    guest = active_v2_profile.manor.guests.select_related("template").order_by("id").first()
+    assert guest is not None
+    guest.level = 30
+    guest.status = GuestStatus.IDLE
+    guest.training_complete_at = None
+    guest.save(update_fields=["level", "status", "training_complete_at"])
+
+    purple_gear = GearTemplate.objects.create(
+        key=f"v2_arena_purple_weapon_{active_v2_profile.id}",
+        name="演武紫刃",
+        slot=GearSlot.WEAPON,
+        rarity="purple",
+        required_level=20,
+        attack_bonus=180,
+    )
+    high_level_gear = GearTemplate.objects.create(
+        key=f"v2_arena_locked_purple_weapon_{active_v2_profile.id}",
+        name="演武高阶紫刃",
+        slot=GearSlot.WEAPON,
+        rarity="purple",
+        required_level=60,
+        attack_bonus=420,
+    )
+    guests = tuple(active_v2_profile.manor.guests.select_related("template").order_by("id"))
+    selected_power_before = sum(
+        maintenance._guest_arena_power(
+            item,
+            force=int(item.force),
+            intellect=int(item.intellect),
+            defense=int(item.defense_stat),
+            agility=int(item.agility),
+        )
+        for item in guests
+    )
+    objective = ArenaGrowthObjective(
+        critical_guest_count=len(guests),
+        preferred_guest_count=len(guests),
+        selected_power_lower_bound=selected_power_before + 5000,
+        selected_power_upper_bound=selected_power_before + 20000,
+        selected_power_before=selected_power_before,
+        target_team_power=selected_power_before + 10000,
+        lineup_mode="tournament",
+        lineup_event_id=91,
+        lineup_max_size=len(guests),
+        minimum_guest_level=20,
+        recruitment_rarity_cap=GuestRarity.PURPLE,
+        max_guest_level_step=5,
+    )
+
+    plan = maintenance.build_virtual_player_v2_maintenance_plan(
+        active_v2_profile.id,
+        trigger=MaintenanceTrigger.ARENA_ACCELERATION,
+        now=FIXED_NOW,
+        arena_growth_objective=objective,
+    )
+
+    equip_keys = {
+        assessment.intent.business_key
+        for assessment in plan.candidate_assessments
+        if assessment.intent.action_kind == EquipmentEquipActionSpec.action_kind
+    }
+    assert any(purple_gear.key in key for key in equip_keys)
+    assert all(high_level_gear.key not in key for key in equip_keys)
+
+
+@pytest.mark.django_db
+def test_arena_replenishment_training_continues_above_minimum_level_when_power_below_floor(
+    active_v2_profile,
+    permissive_reference,
+) -> None:
+    guests = tuple(active_v2_profile.manor.guests.select_related("template").order_by("id"))
+    assert guests
+    for guest in guests:
+        guest.level = 20
+        guest.status = GuestStatus.IDLE
+        guest.training_complete_at = None
+        guest.current_hp = guest.max_hp
+        guest.save(update_fields=["level", "status", "training_complete_at", "current_hp"])
+
+    selected_power_before = sum(
+        maintenance._guest_arena_power(
+            item,
+            force=int(item.force),
+            intellect=int(item.intellect),
+            defense=int(item.defense_stat),
+            agility=int(item.agility),
+        )
+        for item in guests
+    )
+    objective = ArenaGrowthObjective(
+        critical_guest_count=len(guests),
+        preferred_guest_count=len(guests),
+        selected_power_lower_bound=selected_power_before + 2000,
+        selected_power_upper_bound=selected_power_before + 15000,
+        selected_power_before=selected_power_before,
+        target_team_power=selected_power_before + 5000,
+        lineup_mode="tournament",
+        lineup_event_id=92,
+        lineup_max_size=len(guests),
+        minimum_guest_level=20,
+        recruitment_rarity_cap=GuestRarity.BLUE,
+        max_guest_level_step=5,
+    )
+
+    plan = maintenance.build_virtual_player_v2_maintenance_plan(
+        active_v2_profile.id,
+        trigger=MaintenanceTrigger.ARENA_ACCELERATION,
+        now=FIXED_NOW,
+        arena_growth_objective=objective,
+    )
+
+    training_assessments = tuple(
+        assessment for assessment in plan.candidate_assessments if assessment.intent.action_kind == "training"
+    )
+    assert training_assessments
+    assert any(not assessment.rejection_reasons for assessment in training_assessments)
+    assert any(
+        int(assessment.intent.strength_after.components["max_guest_level"]) > 20 for assessment in training_assessments
+    )
+
+
+@pytest.mark.django_db
+def test_arena_replenishment_quantity_recruitment_prefers_cap_tier_unique_templates(
+    active_v2_profile,
+    permissive_reference,
+) -> None:
+    GuestTemplate.objects.create(
+        key=f"v2_arena_qty_black_{active_v2_profile.id}",
+        name="演武黑门客",
+        archetype=GuestArchetype.MILITARY,
+        rarity=GuestRarity.BLACK,
+        base_attack=60,
+        base_intellect=60,
+        base_defense=60,
+        base_hp=600,
+    )
+    purple_template = GuestTemplate.objects.create(
+        key=f"v2_arena_qty_purple_{active_v2_profile.id}",
+        name="演武紫门客",
+        archetype=GuestArchetype.MILITARY,
+        rarity=GuestRarity.PURPLE,
+        base_attack=420,
+        base_intellect=320,
+        base_defense=360,
+        base_hp=4200,
+    )
+    GuestTemplate.objects.create(
+        key=f"v2_arena_qty_orange_{active_v2_profile.id}",
+        name="演武超上限橙门客",
+        archetype=GuestArchetype.MILITARY,
+        rarity=GuestRarity.ORANGE,
+        base_attack=700,
+        base_intellect=700,
+        base_defense=700,
+        base_hp=7000,
+    )
+    owned_template_ids = set(
+        Guest.objects.filter(manor_id=active_v2_profile.manor_id).values_list("template_id", flat=True)
+    )
+    current_guest_count = Guest.objects.filter(manor_id=active_v2_profile.manor_id).count()
+    objective = ArenaGrowthObjective(
+        critical_guest_count=current_guest_count + 1,
+        preferred_guest_count=current_guest_count + 1,
+        selected_power_lower_bound=10000,
+        selected_power_upper_bound=20000,
+        selected_power_before=1000,
+        target_team_power=15000,
+        lineup_mode="tournament",
+        lineup_event_id=93,
+        lineup_max_size=current_guest_count + 1,
+        minimum_guest_level=30,
+        recruitment_rarity_cap=GuestRarity.PURPLE,
+        max_guest_level_step=5,
+    )
+
+    plan = maintenance.build_virtual_player_v2_maintenance_plan(
+        active_v2_profile.id,
+        trigger=MaintenanceTrigger.ARENA_ACCELERATION,
+        now=FIXED_NOW,
+        arena_growth_objective=objective,
+    )
+
+    assert plan.action_kind == GuestRecruitmentActionSpec.action_kind
+    assert isinstance(plan.action_spec, GuestRecruitmentActionSpec)
+    assert plan.action_spec.rarity == GuestRarity.PURPLE
+    assert plan.action_spec.template_id not in owned_template_ids
+    assert plan.action_spec.quantity == 1
+    assert purple_template.id is not None
+
+
+@pytest.mark.django_db
+def test_v2_skill_learning_models_arena_power_gain_and_matches_committed_strength(
+    active_v2_profile,
+    permissive_reference,
+    settings,
+    monkeypatch,
+) -> None:
+    from gameplay.services.arena.snapshots import build_entry_guest_snapshot
+    from gameplay.services.arena.virtual_lineups import snapshot_power
+
+    settings.ARENA_POWER_FORMULA_VERSION = 2
+    guest = active_v2_profile.manor.guests.select_related("template").order_by("id").first()
+    assert guest is not None
+    GuestSkill.objects.filter(guest_id=guest.id).delete()
+    guest.level = 30
+    guest.force = 260
+    guest.intellect = 260
+    guest.defense_stat = 240
+    guest.agility = 200
+    guest.luck = 160
+    guest.status = GuestStatus.IDLE
+    guest.training_complete_at = None
+    guest.current_hp = guest.max_hp
+    guest.save(
+        update_fields=[
+            "level",
+            "force",
+            "intellect",
+            "defense_stat",
+            "agility",
+            "luck",
+            "status",
+            "training_complete_at",
+            "current_hp",
+        ]
+    )
+    skill, _ = Skill.objects.get_or_create(
+        key="thunder_control",
+        defaults={
+            "name": "雷霆掌控",
+            "rarity": "blue",
+            "kind": "active",
+            "base_power": 180,
+            "required_force": 1,
+            "required_intellect": 1,
+            "required_defense": 1,
+            "required_agility": 1,
+        },
+    )
+    skill.required_force = 1
+    skill.required_intellect = 1
+    skill.required_defense = 1
+    skill.required_agility = 1
+    skill.save(update_fields=["required_force", "required_intellect", "required_defense", "required_agility"])
+    ItemTemplate.objects.get_or_create(
+        key="v2_test_skill_book_thunder_control",
+        defaults={
+            "name": "雷霆掌控技能书",
+            "rarity": "blue",
+            "effect_type": ItemTemplate.EffectType.SKILL_BOOK,
+            "effect_payload": {"skill_key": "thunder_control"},
+            "price": 100,
+            "tradeable": True,
+        },
+    )
+
+    monkeypatch.setattr(maintenance, "_training_candidates", lambda **_kwargs: ((), {}))
+    monkeypatch.setattr(maintenance, "build_virtual_equipment_candidates", lambda **_kwargs: ((), {}))
+    monkeypatch.setattr(maintenance, "build_virtual_inventory_batch_candidate", lambda **_kwargs: (None, None))
+    monkeypatch.setattr(maintenance, "build_virtual_troop_candidates", lambda **_kwargs: ((), {}))
+    monkeypatch.setattr(maintenance, "build_building_upgrade_candidates", lambda **_kwargs: ((), {}))
+    monkeypatch.setattr(maintenance, "build_technology_upgrade_candidates", lambda **_kwargs: ((), {}))
+
+    plan = maintenance.build_virtual_player_v2_maintenance_plan(
+        active_v2_profile.id,
+        trigger=MaintenanceTrigger.SCHEDULED,
+        now=FIXED_NOW,
+    )
+
+    assert plan.action_kind == maintenance.SkillLearningActionSpec.action_kind
+    assert isinstance(plan.action_spec, maintenance.SkillLearningActionSpec)
+    assert (
+        plan.intent.strength_after.components["arena_lineup_power"]
+        > plan.intent.strength_before.components["arena_lineup_power"]
+    )
+
+    result = maintenance.execute_virtual_player_v2_maintenance_plan(plan)
+
+    assert result.outcome is MaintenanceOutcome.APPLIED
+    assert result.action_kind == maintenance.SkillLearningActionSpec.action_kind
+    assert load_manor_strength_summary(manor_id=plan.manor_id) == plan.intent.strength_after
+
+    refreshed_guest = Guest.objects.select_related("template").get(pk=plan.action_spec.guest_id)
+    learned_keys = tuple(
+        GuestSkill.objects.filter(guest_id=refreshed_guest.id).values_list("skill__key", flat=True).order_by("skill_id")
+    )
+    arena_snapshot = build_entry_guest_snapshot(refreshed_guest)
+    assert snapshot_power(arena_snapshot, formula_version=2) == maintenance._guest_arena_power(
+        refreshed_guest,
+        force=int(refreshed_guest.force),
+        intellect=int(refreshed_guest.intellect),
+        defense=int(refreshed_guest.defense_stat),
+        agility=int(refreshed_guest.agility),
+        skill_keys=learned_keys,
+    )

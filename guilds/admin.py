@@ -10,6 +10,7 @@ from .models import (
     GuildBattleLineupEntry,
     GuildDonationLog,
     GuildExchangeLog,
+    GuildExchangeRequest,
     GuildHeroPoolEntry,
     GuildMember,
     GuildMissionRun,
@@ -27,6 +28,7 @@ apply_common_field_labels(
     GuildMember,
     GuildTechnology,
     GuildWarehouse,
+    GuildExchangeRequest,
     GuildExchangeLog,
     GuildApplication,
     GuildAnnouncement,
@@ -94,10 +96,28 @@ class GuildWarehouseAdmin(admin.ModelAdmin):
 
 @admin.register(GuildExchangeLog)
 class GuildExchangeLogAdmin(admin.ModelAdmin):
-    list_display = ["guild", "member", "item_key", "quantity", "contribution_cost", "exchanged_at"]
+    list_display = ["guild", "member", "item_key", "quantity", "contribution_cost", "reviewed_by", "exchanged_at"]
     list_filter = ["exchanged_at"]
     search_fields = ["guild__name", "member__user__username", "item_key"]
     readonly_fields = ["exchanged_at"]
+
+
+@admin.register(GuildExchangeRequest)
+class GuildExchangeRequestAdmin(admin.ModelAdmin):
+    list_display = [
+        "guild",
+        "member",
+        "item_key",
+        "quantity",
+        "contribution_cost",
+        "status",
+        "reviewed_by",
+        "created_at",
+        "reviewed_at",
+    ]
+    list_filter = ["status", "created_at"]
+    search_fields = ["guild__name", "member__user__username", "item_key"]
+    readonly_fields = ["created_at", "reviewed_at"]
 
 
 @admin.register(GuildApplication)

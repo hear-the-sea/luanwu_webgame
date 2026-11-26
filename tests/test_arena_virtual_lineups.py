@@ -173,3 +173,116 @@ def test_locked_write_validation_rejects_noncanonical_health(current_hp) -> None
         match="must be normalized to full health",
     ):
         validate_full_health_virtual_lineup_snapshots([_snapshot(current_hp=current_hp, max_hp=1)])
+
+
+def test_mode_specific_power_bounds_separate_tournament_and_coop() -> None:
+    from gameplay.services.arena.virtual_lineups import lineup_power_bounds
+
+    assert lineup_power_bounds("tournament") == (80, 110)
+    assert lineup_power_bounds("coop") == (88, 118)
+    assert lineup_power_bounds(None) == (80, 120)
+
+    # 114% of 1000 is too strong for tournament (cap 110%) but ready for coop (cap 118%).
+    strong_only = [{**_snapshot(), "power_override": 1_140}]
+    tournament_strong = evaluate_lineup_snapshots(
+        strong_only,
+        context=LineupSelectionContext(mode="tournament", event_id=21, profile_id=5, max_lineup_size=1),
+        target_guest_count=1,
+        target_team_power=1_000,
+    )
+    coop_strong = evaluate_lineup_snapshots(
+        strong_only,
+        context=LineupSelectionContext(mode="coop", event_id=21, profile_id=5, max_lineup_size=1),
+        target_guest_count=1,
+        target_team_power=1_000,
+    )
+    assert tournament_strong.is_ready is False
+    assert coop_strong.is_ready is True
+
+    # 84% of 1000 is ready for tournament (floor 80%) but too weak for coop (floor 88%).
+    weak_only = [{**_snapshot(), "power_override": 840}]
+    tournament_weak = evaluate_lineup_snapshots(
+        weak_only,
+        context=LineupSelectionContext(mode="tournament", event_id=22, profile_id=6, max_lineup_size=1),
+        target_guest_count=1,
+        target_team_power=1_000,
+    )
+    coop_weak = evaluate_lineup_snapshots(
+        weak_only,
+        context=LineupSelectionContext(mode="coop", event_id=22, profile_id=6, max_lineup_size=1),
+        target_guest_count=1,
+        target_team_power=1_000,
+    )
+    assert tournament_weak.is_ready is True
+    assert coop_weak.is_ready is False
+
+
+def test_tournament_selection_prefers_fair_sweet_spot_over_upper_edge() -> None:
+    snapshots = [
+        {**_snapshot(), "display_name": "fair", "power_override": 920},
+        {**_snapshot(), "display_name": "edge", "power_override": 1_060},
+    ]
+    for event_id in range(1, 20):
+        result = evaluate_lineup_snapshots(
+            snapshots,
+            context=LineupSelectionContext(mode="tournament", event_id=event_id, profile_id=7, max_lineup_size=1),
+            target_guest_count=1,
+            target_team_power=1_000,
+        )
+        assert result.is_ready is True
+        assert result.selected_power == 920
+
+
+def test_coop_selection_prefers_strong_teammate_sweet_spot_over_floor() -> None:
+    snapshots = [
+        {**_snapshot(), "display_name": "floor", "power_override": 890},
+        {**_snapshot(), "display_name": "reliable", "power_override": 1_050},
+    ]
+    for event_id in range(1, 20):
+        result = evaluate_lineup_snapshots(
+            snapshots,
+            context=LineupSelectionContext(mode="coop", event_id=event_id, profile_id=8, max_lineup_size=1),
+            target_guest_count=1,
+            target_team_power=1_000,
+        )
+        assert result.is_ready is True
+        assert result.selected_power == 1_050
+
+
+def test_hybrid_search_deterministically_finds_valid_lineup_on_large_roster() -> None:
+    # C(14, 4) = 1001 >> 64 random budget; only the top-4 strongest guests reach 4000.
+    snapshots = [{**_snapshot(), "display_name": f"core-{index}", "power_override": 1_000} for index in range(4)] + [
+        {**_snapshot(), "display_name": f"bench-{index}", "power_override": 100} for index in range(10)
+    ]
+
+    result = evaluate_lineup_snapshots(
+        snapshots,
+        context=LineupSelectionContext(mode="tournament", event_id=99, profile_id=42, max_lineup_size=4),
+        target_guest_count=4,
+        target_team_power=4_000,
+    )
+
+    assert result.is_ready is True
+    assert len(result.snapshots) == 4
+    assert result.selected_power == 4_000
+
+
+def test_median_entry_uses_lower_median_for_even_player_counts() -> None:
+    from types import SimpleNamespace
+
+    from gameplay.services.arena.virtual_reserve_references import median_entry
+
+    def _entry(entry_id: int, power: int):
+        return SimpleNamespace(
+            id=entry_id,
+            entry_guests=SimpleNamespace(all=lambda: [SimpleNamespace(snapshot={"power_override": power}, guest=None)]),
+        )
+
+    low_entry = _entry(1, 30_000)
+    whale_entry = _entry(2, 220_000)
+    mid_entry = _entry(3, 80_000)
+
+    # Even count (2): picks lower-median (30_000) rather than whale outlier (220_000).
+    assert median_entry([whale_entry, low_entry]) is low_entry
+    # Odd count (3): unchanged true median (80_000).
+    assert median_entry([whale_entry, low_entry, mid_entry]) is mid_entry

@@ -22,7 +22,7 @@ from gameplay.models import (
 )
 from gameplay.services.virtual_player_core.profile_store import record_arena_participation
 from gameplay.services.virtual_player_state_policy import VIRTUAL_PROFILE_ARENA_ELIGIBLE_STATES
-from guests.models import Guest, GuestStatus
+from guests.models import GearItem, Guest, GuestStatus, Skill
 
 from .coop_rules import load_arena_coop_rules
 from .lifecycle_helpers import move_coop_event_to_preparing_locked, start_tournament_locked
@@ -30,7 +30,7 @@ from .power_settings import current_arena_power_formula_version
 from .rules import load_arena_rules
 from .virtual_backfill import backfill_coop_event_locked, backfill_tournament_locked
 from .virtual_fill_service import observe_fill_service_locked
-from .virtual_lineups import lineup_power
+from .virtual_lineups import lineup_power, lineup_power_bounds
 from .virtual_protection import is_virtual_profile_arena_match_eligible, with_arena_reconciliation_state
 from .virtual_reserve_observability import log_demand_event
 from .virtual_reserve_policy import virtual_roster_target_count
@@ -46,6 +46,8 @@ from .virtual_reserve_references import median_entry, reference_snapshots
 logger = logging.getLogger(__name__)
 
 PARTICIPATION_COOLDOWN = timedelta(hours=24)
+OVERTIME_RELAXED_FILL_GRACE = timedelta(minutes=30)
+OVERTIME_RELAXED_MIN_POWER_DROP_PERCENT = 10
 CANDIDATE_SCAN_CHUNK_SIZE = 100
 CANDIDATE_LOCK_BATCH_SIZE = 100
 
@@ -83,6 +85,20 @@ def _log_backfill_deferred(
     )
 
 
+def _arena_fill_idle_guests_prefetch() -> Prefetch:
+    return Prefetch(
+        "manor__guests",
+        queryset=Guest.objects.filter(status=GuestStatus.IDLE)
+        .select_related("template")
+        .prefetch_related(
+            Prefetch("skills", queryset=Skill.objects.only("id", "key"), to_attr="_arena_snapshot_skills"),
+            Prefetch("gear_items", queryset=GearItem.objects.select_related("template")),
+        )
+        .order_by("id"),
+        to_attr="arena_idle_guests",
+    )
+
+
 def _candidates(
     excluded_manor_ids: Iterable[int],
     *,
@@ -96,13 +112,7 @@ def _candidates(
         )
         .exclude(manor_id__in=set(excluded_manor_ids))
         .select_related("manor")
-        .prefetch_related(
-            Prefetch(
-                "manor__guests",
-                queryset=Guest.objects.filter(status=GuestStatus.IDLE).select_related("template").order_by("id"),
-                to_attr="arena_idle_guests",
-            )
-        )
+        .prefetch_related(_arena_fill_idle_guests_prefetch())
         .order_by("id")
     )
     queryset = with_arena_reconciliation_state(queryset)
@@ -127,13 +137,7 @@ def _lock_candidates(
         )
         .exclude(manor_id__in=set(excluded_manor_ids))
         .select_related("manor")
-        .prefetch_related(
-            Prefetch(
-                "manor__guests",
-                queryset=Guest.objects.filter(status=GuestStatus.IDLE).select_related("template").order_by("id"),
-                to_attr="arena_idle_guests",
-            )
-        )
+        .prefetch_related(_arena_fill_idle_guests_prefetch())
         .order_by("id")
     )
     return with_arena_reconciliation_state(queryset)[: max(0, int(limit))]
@@ -148,6 +152,8 @@ def _select_bot_lineup(
     target_team_power: int,
     max_lineup_size: int | None = None,
     power_formula_version: int | None = None,
+    min_power_percent: int | None = None,
+    max_power_percent: int | None = None,
 ) -> list[dict]:
     resolved_max_lineup_size = max_lineup_size
     if resolved_max_lineup_size is None:
@@ -174,6 +180,8 @@ def _select_bot_lineup(
         power_formula_version=(
             current_arena_power_formula_version() if power_formula_version is None else int(power_formula_version)
         ),
+        min_power_percent=min_power_percent,
+        max_power_percent=max_power_percent,
     )
     return list(evaluation.snapshots) if evaluation.is_ready else []
 
@@ -188,6 +196,8 @@ def _eligible_bot_profile_ids(
     candidate_profile_ids: Sequence[int] | None = None,
     max_lineup_size: int | None = None,
     power_formula_version: int | None = None,
+    min_power_percent: int | None = None,
+    max_power_percent: int | None = None,
     now=None,
 ) -> list[int]:
     current_time = now or timezone.now()
@@ -209,6 +219,8 @@ def _eligible_bot_profile_ids(
             target_team_power=target_team_power,
             max_lineup_size=max_lineup_size,
             power_formula_version=power_formula_version,
+            min_power_percent=min_power_percent,
+            max_power_percent=max_power_percent,
         )
         if not lineup:
             continue
@@ -227,6 +239,8 @@ def _lock_eligible_bot_lineups(
     target_team_power: int,
     max_lineup_size: int | None = None,
     power_formula_version: int | None = None,
+    min_power_percent: int | None = None,
+    max_power_percent: int | None = None,
     now=None,
 ) -> list[tuple[BotProfile, list[dict]]]:
     current_time = now or timezone.now()
@@ -261,6 +275,9 @@ def _lock_eligible_bot_lineups(
                     target_guest_count=target_guest_count,
                     target_team_power=target_team_power,
                     max_lineup_size=max_lineup_size,
+                    power_formula_version=power_formula_version,
+                    min_power_percent=min_power_percent,
+                    max_power_percent=max_power_percent,
                 )
                 if lineup:
                     selected.append((profile, lineup))
@@ -499,22 +516,51 @@ def _ordered_ready_members(
     return fresh + recent
 
 
+def _ordered_overtime_training_members(
+    demand: ArenaVirtualDemand,
+    *,
+    excluded_profile_ids: set[int],
+) -> list[ArenaVirtualReserveMember]:
+    members = list(
+        demand.reserve_members.filter(
+            state=ArenaVirtualReserveMember.State.TRAINING,
+            growth_claim_token__isnull=True,
+        )
+        .exclude(profile_id__in=excluded_profile_ids)
+        .select_related("profile", "profile__manor")
+    )
+    mode = "tournament" if demand.tournament_id is not None else "coop"
+    event_id = int(demand.tournament_id or demand.coop_event_id or 0)
+    members.sort(
+        key=lambda member: (
+            -int(member.current_lineup_power or 0),
+            _stable_member_rank(
+                mode=mode,
+                event_id=event_id,
+                version=demand.version,
+                profile_id=member.profile_id,
+            ),
+        )
+    )
+    return members
+
+
 def _lock_selected_ready_members(
     demand: ArenaVirtualDemand,
     *,
     selected_members: Sequence[ArenaVirtualReserveMember],
+    allowed_state: str = ArenaVirtualReserveMember.State.READY,
+    require_unclaimed: bool = False,
 ) -> list[ArenaVirtualReserveMember]:
     selected_ids = [int(member.id) for member in selected_members]
-    locked = list(
-        ArenaVirtualReserveMember.objects.select_for_update(skip_locked=True)
-        .filter(
-            id__in=selected_ids,
-            demand=demand,
-            state=ArenaVirtualReserveMember.State.READY,
-        )
-        .select_related("profile", "profile__manor")
-        .order_by("id")
+    queryset = ArenaVirtualReserveMember.objects.select_for_update(skip_locked=True).filter(
+        id__in=selected_ids,
+        demand=demand,
+        state=allowed_state,
     )
+    if require_unclaimed:
+        queryset = queryset.filter(growth_claim_token__isnull=True)
+    locked = list(queryset.select_related("profile", "profile__manor").order_by("id"))
     locked_by_id = {int(member.id): member for member in locked}
     if set(locked_by_id) != set(selected_ids):
         return []
@@ -526,6 +572,8 @@ def _lock_ready_member_lineups(
     *,
     members: Sequence[ArenaVirtualReserveMember],
     now=None,
+    min_power_percent: int | None = None,
+    max_power_percent: int | None = None,
 ) -> list[tuple[BotProfile, list[dict]]]:
     current_time = now or timezone.now()
     mode = "tournament" if demand.tournament_id is not None else "coop"
@@ -549,6 +597,8 @@ def _lock_ready_member_lineups(
         max_lineup_size=max_lineup_size,
         candidate_profile_ids=profile_ids,
         power_formula_version=int(demand.power_formula_version),
+        min_power_percent=min_power_percent,
+        max_power_percent=max_power_percent,
         now=current_time,
     )
     if set(eligible_profile_ids) != set(profile_ids):
@@ -563,6 +613,8 @@ def _lock_ready_member_lineups(
         target_team_power=int(demand.target_team_power),
         max_lineup_size=max_lineup_size,
         power_formula_version=int(demand.power_formula_version),
+        min_power_percent=min_power_percent,
+        max_power_percent=max_power_percent,
         now=current_time,
     )
 
@@ -597,6 +649,7 @@ def _complete_demand_fill(
     profile_ids: list[int] | tuple[int, ...],
     now,
     used_cooldown: bool = False,
+    relaxed_fallback_count: int = 0,
 ) -> None:
     wait_seconds = max(0.0, (now - demand.created_at).total_seconds())
     record_arena_participation(profile_ids, participated_at=now)
@@ -646,6 +699,7 @@ def _complete_demand_fill(
         message="arena virtual fill completed",
         selected_profile_ids=[int(profile_id) for profile_id in profile_ids],
         used_cooldown=bool(used_cooldown),
+        relaxed_fallback_count=int(relaxed_fallback_count),
         wait_seconds=wait_seconds,
     )
 
@@ -691,7 +745,10 @@ def _fill_due_reserve(
         return 0
 
     ordered_members = _ordered_ready_members(demand, now=now)
-    if len(ordered_members) < gap:
+    overtime_relaxed_allowed = bool(
+        event.virtual_fill_at is not None and now >= event.virtual_fill_at + OVERTIME_RELAXED_FILL_GRACE
+    )
+    if len(ordered_members) < gap and not overtime_relaxed_allowed:
         if not retry_deferred:
             record_demand_failure_locked(demand, reason="insufficient_ready_members", now=now)
         log_demand_event(
@@ -713,7 +770,50 @@ def _fill_due_reserve(
             locked_lineups.extend(lineups)
         if len(locked_lineups) == gap:
             break
+
+    relaxed_fallback_count = 0
+    if len(locked_lineups) < gap and overtime_relaxed_allowed:
+        default_min_percent, default_max_percent = lineup_power_bounds(mode)
+        relaxed_min_percent = max(50, default_min_percent - OVERTIME_RELAXED_MIN_POWER_DROP_PERCENT)
+        chosen_profile_ids = {int(profile.id) for profile, _lineup in locked_lineups}
+        overtime_members = _ordered_overtime_training_members(
+            demand,
+            excluded_profile_ids=chosen_profile_ids,
+        )
+        for training_member in overtime_members:
+            locked_training = _lock_selected_ready_members(
+                demand,
+                selected_members=[training_member],
+                allowed_state=ArenaVirtualReserveMember.State.TRAINING,
+                require_unclaimed=True,
+            )
+            if not locked_training:
+                continue
+            lineups = _lock_ready_member_lineups(
+                demand,
+                members=locked_training,
+                now=now,
+                min_power_percent=relaxed_min_percent,
+                max_power_percent=default_max_percent,
+            )
+            if lineups:
+                locked_lineups.extend(lineups)
+                relaxed_fallback_count += len(lineups)
+            if len(locked_lineups) == gap:
+                break
+
     if len(locked_lineups) != gap:
+        if len(ordered_members) < gap:
+            if not retry_deferred:
+                record_demand_failure_locked(demand, reason="insufficient_ready_members", now=now)
+            log_demand_event(
+                "arena_virtual_fill_deferred",
+                demand,
+                message="arena virtual fill deferred",
+                level=logging.WARNING,
+                failure_reason="insufficient_ready_members",
+            )
+            return 0
         raise _AtomicFillAborted(demand.id, "ready_member_revalidation_failed")
 
     cooldown_cutoff = now - PARTICIPATION_COOLDOWN
@@ -748,6 +848,7 @@ def _fill_due_reserve(
         profile_ids=profile_ids,
         now=now,
         used_cooldown=used_cooldown,
+        relaxed_fallback_count=relaxed_fallback_count,
     )
     observe_fill_service_locked(event=event, mode=mode, now=now, phase="postfill")
     return filled

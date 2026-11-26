@@ -371,6 +371,12 @@ class BattleGuestSnapshotProxy:
 
 
 def _serialize_guest_skill_keys(guest: Any) -> list[str]:
+    prefetched = getattr(guest, "_prefetched_objects_cache", None) or {}
+    if "skills" in prefetched:
+        return _normalize_serialized_skill_keys(
+            [skill.key for skill in guest.skills.all()],
+            field_name="skill_keys",
+        )
     skills = getattr(guest, "skills", None)
     values_list = getattr(skills, "values_list", None)
     if callable(values_list):
@@ -418,9 +424,7 @@ def build_guest_battle_snapshot(
         "troop_device_bonus_sources": list(troop_device_bonus_sources),
         "skill_keys": _serialize_guest_skill_keys(guest),
     }
-    set_combat_effects = resolve_guest_set_combat_effects(guest)
-    if set_combat_effects:
-        payload["set_combat_effects"] = set_combat_effects
+    payload["set_combat_effects"] = resolve_guest_set_combat_effects(guest)
     archetype = getattr(guest, "archetype", "")
     if isinstance(archetype, str) and archetype.strip():
         payload["archetype"] = archetype.strip()
@@ -474,6 +478,20 @@ def build_guest_snapshot_proxies(
         payload = dict(snapshot)
         proxies.append(BattleGuestSnapshotProxy(payload, include_guest_identity=include_guest_identity))
     return proxies
+
+
+def build_full_hp_guest_snapshot_proxies(
+    guests: Iterable[Any],
+    *,
+    include_guest_identity: bool = True,
+) -> list[BattleGuestSnapshotProxy]:
+    """构建满血只读门客战斗快照，确保零兵损/零伤势玩法不扣减门客真实血量。"""
+
+    snapshots = build_guest_battle_snapshots(guests, include_identity=include_guest_identity)
+    for snapshot in snapshots:
+        snapshot["current_hp"] = int(snapshot["max_hp"])
+        snapshot["status"] = "idle"
+    return build_guest_snapshot_proxies(snapshots, include_guest_identity=include_guest_identity)
 
 
 def validate_battle_troop_loadout(raw: Any) -> dict[str, int]:

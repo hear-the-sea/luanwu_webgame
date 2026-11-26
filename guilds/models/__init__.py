@@ -1,6 +1,13 @@
 from .base import Guild, GuildManager
 from .blueprint_rewards import GuildBlueprintRewardClaim
-from .business import GuildAnnouncement, GuildApplication, GuildTechnology, GuildTechnologyAbilityUse, GuildWarehouse
+from .business import (
+    GuildAnnouncement,
+    GuildApplication,
+    GuildExchangeRequest,
+    GuildTechnology,
+    GuildTechnologyAbilityUse,
+    GuildWarehouse,
+)
 from .cavalry import GuildCavalryTraining
 from .hero_pool import GuildBattleLineupEntry, GuildHeroPoolEntry
 from .logs import GuildDonationLog, GuildExchangeLog, GuildResourceLog
@@ -13,6 +20,7 @@ from .missions import (
     GuildTroopStorage,
 )
 from .pvp import GuildRaidRun
+from .weekly_boss import GuildWeeklyBossAttack, GuildWeeklyBossCycle, GuildWeeklyBossInstance
 
 __all__ = [
     # Base
@@ -25,6 +33,7 @@ __all__ = [
     "GuildTechnology",
     "GuildTechnologyAbilityUse",
     "GuildWarehouse",
+    "GuildExchangeRequest",
     "GuildCavalryTraining",
     "GuildApplication",
     "GuildAnnouncement",
@@ -36,6 +45,9 @@ __all__ = [
     "GuildTroopStorage",
     "GuildTroopDonationLog",
     "GuildRaidRun",
+    "GuildWeeklyBossCycle",
+    "GuildWeeklyBossInstance",
+    "GuildWeeklyBossAttack",
     # Logs
     "GuildExchangeLog",
     "GuildDonationLog",

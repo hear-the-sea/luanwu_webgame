@@ -1,0 +1,286 @@
+{% extends "gameplay/arena/base.html" %}
+{% load static %}
+
+{% block extra_head %}
+{{ block.super }}
+<link rel="stylesheet" href="{% static 'css/arena-trial.css' %}">
+{% endblock %}
+
+{% block arena_body %}
+<div class="arena-trial">
+    <div class="at-split">
+        <section class="tw-panel at-board-panel">
+            <div class="tw-panel-header at-panel-header-row">
+                <span>本服双周竞速榜</span>
+                <span class="at-header-meta">截止 {{ trial_cycle.ends_at|date:"m-d H:i" }}</span>
+            </div>
+            <div class="tw-panel-content at-panel-table-body">
+                {% if leaderboard_rows %}
+                <div class="at-table-wrap at-leaderboard-scroll">
+                    <table class="tw-mission-table at-leaderboard-table">
+                        <thead>
+                            <tr>
+                                <th class="at-col-rank text-center">名次</th>
+                                <th class="at-col-manor">庄园</th>
+                                <th class="at-col-floor-num text-center">最高层</th>
+                                <th class="at-col-rounds text-center">累计回合</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for row in leaderboard_rows %}
+                            <tr{% if row.is_me %} class="at-row-me"{% endif %}>
+                                <td class="at-col-rank text-center">
+                                    <span class="at-rank-badge{% if row.rank <= 3 %} at-rank-{{ row.rank }}{% endif %}">{{ row.rank }}</span>
+                                </td>
+                                <td class="at-col-manor">
+                                    <div class="at-manor-main">
+                                        <span class="at-manor-name">{{ row.manor_name }}</span>
+                                        {% if row.is_me %}<span class="at-badge at-badge-me">我</span>{% endif %}
+                                    </div>
+                                    <div class="at-manor-user">{{ row.username }}</div>
+                                </td>
+                                <td class="at-col-floor-num text-center">
+                                    <span class="at-floor-pill">第 {{ row.highest_cleared_floor }} 层</span>
+                                </td>
+                                <td class="at-col-rounds text-center">{{ row.total_clear_rounds }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="at-empty-note">本期暂无人通关。</div>
+                {% endif %}
+            </div>
+        </section>
+
+        <section class="tw-panel at-board-panel">
+            <div class="tw-panel-header at-panel-header-row">
+                <span>{{ total_floors }} 层秘境关卡、最佳成绩与最近战报</span>
+                <span class="at-header-meta">已通 {{ highest_cleared }}/{{ total_floors }} 层</span>
+            </div>
+            <div class="tw-panel-content at-panel-table-body at-floors-panel-body">
+                <div class="at-floors-scroll">
+                    <table class="tw-mission-table at-floors-table">
+                        <thead>
+                            <tr>
+                                <th>层数</th>
+                                <th>关卡与特性</th>
+                                <th class="text-center">最佳成绩</th>
+                                <th class="text-center">最近战报</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for row in floor_rows %}
+                            <tr class="{% if row.is_boss_floor %}at-row-boss{% endif %}{% if row.is_selected %} at-row-selected{% endif %}{% if not row.unlocked %} at-row-locked{% endif %}">
+                                <td class="at-col-floor">
+                                    <div class="at-floor-cell">
+                                        <span class="at-floor-num">第 {{ row.floor }} 层</span>
+                                        {% if row.is_boss_floor %}<span class="at-badge at-badge-boss">首领</span>{% endif %}
+                                    </div>
+                                </td>
+                                <td class="at-col-stage">
+                                    <div class="at-stage-head">
+                                        {% if row.is_selected %}
+                                        <strong class="at-stage-title">{{ row.title }}</strong>
+                                        <span class="at-badge at-badge-selected">当前</span>
+                                        {% elif row.unlocked %}
+                                        <a href="{% url 'gameplay:arena_trial' %}?floor={{ row.floor }}" class="at-stage-link">{{ row.title }}</a>
+                                        {% else %}
+                                        <strong class="at-stage-title">{{ row.title }}</strong>
+                                        <span class="at-locked-text">未解锁</span>
+                                        {% endif %}
+                                        {% if row.feature_tag %}<span class="at-badge at-badge-tag">{{ row.feature_tag }}</span>{% endif %}
+                                    </div>
+                                    {% if row.reward_parts %}
+                                    <div class="at-stage-reward">首通：{{ row.reward_parts|join:"、" }}</div>
+                                    {% endif %}
+                                </td>
+                                <td class="at-col-best text-center" data-label="最佳">{% if row.best_rounds %}{{ row.best_rounds }} 回合{% elif row.cleared %}已通关{% else %}<span class="at-dash">—</span>{% endif %}</td>
+                                <td class="at-col-report text-center" data-label="最近">
+                                    {% if row.latest_attempt %}
+                                        <div class="at-attempt-status {% if row.latest_attempt.passed %}at-status-pass{% elif row.latest_attempt.reward_summary.timeout %}at-status-timeout{% else %}at-status-fail{% endif %}">{% if row.latest_attempt.passed %}通关（{{ row.latest_attempt.total_rounds }}回合）{% elif row.latest_attempt.reward_summary.timeout %}超时（{{ row.latest_attempt.total_rounds }}/{{ row.latest_attempt.reward_summary.max_rounds }}）{% else %}未破{% endif %}</div>
+                                        {% if row.latest_attempt.report_ids %}
+                                        <div class="at-report-links">
+                                            {% for rid in row.latest_attempt.report_ids %}
+                                            <a href="{% url 'battle:report_detail' rid %}" class="tw-btn-secondary tw-btn-sm at-mini-btn">{% if row.latest_attempt.report_ids|length > 1 %}阵{{ forloop.counter }}{% else %}战报{% endif %}</a>
+                                            {% endfor %}
+                                        </div>
+                                        {% endif %}
+                                    {% else %}
+                                        <span class="at-dash">—</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <section class="tw-panel at-challenge-panel">
+        <div class="tw-panel-header at-target-header">
+            <div class="at-target-title">
+                <span>第 {{ target_floor }} 层 · {{ target_floor_cfg.title }}</span>
+                {% if target_floor_cfg.is_boss_floor %}<span class="at-badge at-badge-boss">首领层</span>{% endif %}
+                {% if target_floor_row.feature_tag %}<span class="at-badge at-badge-tag">{{ target_floor_row.feature_tag }}</span>{% endif %}
+                {% if target_floor_row.max_rounds %}<span class="at-badge at-badge-meta">限时 ≤ {{ target_floor_row.max_rounds }} 回合</span>{% endif %}
+                {% if max_guests_per_team < default_max_guests_per_team %}<span class="at-badge at-badge-meta">限 {{ max_guests_per_team }} 人/队</span>{% endif %}
+                {% if target_floor_row.best_rounds %}<span class="at-badge at-badge-selected">最佳 {{ target_floor_row.best_rounds }} 回合</span>{% endif %}
+            </div>
+        </div>
+        <div class="tw-panel-content">
+            {% if target_floor_row.mechanic_summary or target_latest_attempt or target_floor_row.reward_parts %}
+            <div class="at-mechanic-bar">
+                <div class="at-mechanic-copy">
+                    {% if target_floor_row.mechanic_summary %}
+                    <div><strong>关卡特性：</strong>{{ target_floor_row.mechanic_summary }}</div>
+                    {% endif %}
+                    {% if target_floor_row.counter_tip %}
+                    <div class="text-text-muted"><strong>破阵建议：</strong>{{ target_floor_row.counter_tip }}</div>
+                    {% endif %}
+                    {% if target_floor_row.reward_parts %}
+                    <div{% if target_floor_row.cleared %} class="text-text-muted"{% endif %}><strong>首通奖励：</strong>{{ target_floor_row.reward_parts|join:"、" }}{% if target_floor_row.cleared %}（已领取）{% endif %}</div>
+                    {% endif %}
+                </div>
+                {% if target_latest_attempt %}
+                <div class="at-floor-latest">
+                    <span class="text-xs">
+                        本层最近：{% if target_latest_attempt.passed %}通关（{{ target_latest_attempt.total_rounds }} 回合）{% elif target_latest_attempt.reward_summary.timeout %}超时（{{ target_latest_attempt.total_rounds }}/{{ target_latest_attempt.reward_summary.max_rounds }} 回合）{% else %}未通关{% endif %}
+                    </span>
+                    {% if target_latest_attempt.report_ids %}
+                    <span class="at-report-links">
+                        {% for rid in target_latest_attempt.report_ids %}
+                        <a href="{% url 'battle:report_detail' rid %}" class="tw-btn-secondary tw-btn-sm at-mini-btn">{% if target_latest_attempt.report_ids|length > 1 %}第{{ forloop.counter }}阵战报{% else %}最近战报{% endif %}</a>
+                        {% endfor %}
+                    </span>
+                    {% endif %}
+                </div>
+                {% endif %}
+            </div>
+            {% endif %}
+
+            <div class="at-wave-list">
+                {% for wave in target_waves %}
+                <div class="at-wave-row">
+                    <span class="at-wave-label"><strong>{% if required_teams > 1 %}第 {{ forloop.counter }} 阵{% else %}守军阵容{% endif %} · {{ wave.name }}</strong><span class="text-text-muted">（Lv.{{ wave.level }}）</span></span>
+                    <div class="at-enemy-list">
+                        {% for enemy in wave.enemies %}
+                        <span class="at-enemy-chip">
+                            <span class="at-enemy-avatar">
+                                {% if enemy.avatar %}
+                                <img src="{{ enemy.avatar }}" width="28" height="28" alt="{{ enemy.name }}" loading="lazy" decoding="async">
+                                {% else %}
+                                <span class="tw-avatar-placeholder">{{ enemy.name|slice:":1" }}</span>
+                                {% endif %}
+                            </span>
+                            <span>{{ enemy.name }}</span>
+                        </span>
+                        {% endfor %}
+                        {% for troop in wave.defender_troops %}
+                        <span class="at-troop-badge">助阵护院：{{ troop.name }}×{{ troop.count }}</span>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+
+            {% if available_guests %}
+            <form method="post" action="{% url 'gameplay:arena_trial_challenge' %}" id="trial-challenge-form" data-required-teams="{{ required_teams }}" data-max-per-team="{{ max_guests_per_team }}">
+                {% csrf_token %}
+                <div class="at-toolbar">
+                    <label for="trial-floor-select" class="at-toolbar-label"><strong>挑战层数：</strong></label>
+                    <select id="trial-floor-select" name="floor" class="at-select">
+                        {% for row in floor_rows %}
+                        {% if row.unlocked %}
+                        <option value="{{ row.floor }}" data-floor-url="{% url 'gameplay:arena_trial' %}?floor={{ row.floor }}" data-required-teams="{{ row.required_teams }}" data-max-per-team="{{ row.max_guests_per_team }}" {% if row.is_selected %}selected{% endif %}>
+                            第 {{ row.floor }} 层 - {{ row.title }}{% if row.feature_tag %} · {{ row.feature_tag }}{% endif %}（{{ row.required_teams }}队/{{ row.max_guests_per_team }}人）{% if row.best_rounds %} [最佳 {{ row.best_rounds }} 回合]{% elif row.cleared %} [已通关]{% endif %}
+                        </option>
+                        {% endif %}
+                        {% endfor %}
+                    </select>
+                    <div class="at-toolbar-actions">
+                        <button type="button" id="trial-autofill-btn" class="at-tool-btn">自动布阵</button>
+                        <button type="button" id="trial-clear-btn" class="at-tool-btn">清空</button>
+                    </div>
+                    <span id="trial-selection-status" class="at-status-note"></span>
+                </div>
+
+                {% for team_no in team_slots %}
+                <div class="at-team-block trial-team-box" data-team-index="{{ team_no }}">
+                    <div class="at-team-head">
+                        <span>{% if required_teams > 1 %}第 {{ team_no }} 阵门客（每队最多 {{ max_guests_per_team }} 名，跨队不重复）{% else %}出战门客（最多 {{ max_guests_per_team }} 名）{% endif %}</span>
+                        <span class="at-badge at-badge-meta trial-team-count" data-team-count="{{ team_no }}">0 / {{ max_guests_per_team }}</span>
+                    </div>
+                    <div class="at-guest-scroll">
+                        <div class="tw-raid-guest-grid">
+                            {% for guest in available_guests %}
+                            <label class="tw-raid-guest-option">
+                                <input type="checkbox" name="team_{{ team_no }}_guests" value="{{ guest.id }}" class="trial-guest-checkbox" data-team="{{ team_no }}" data-guest-id="{{ guest.id }}">
+                                <span class="tw-raid-guest-card">
+                                    <span class="tw-guest-avatar">
+                                        {% if guest.avatar_url %}
+                                        <img src="{{ guest.avatar_url }}" width="34" height="34" alt="{{ guest.display_name }}" loading="lazy" decoding="async">
+                                        {% else %}
+                                        <span class="tw-avatar-placeholder">{{ guest.display_name|slice:":1" }}</span>
+                                        {% endif %}
+                                    </span>
+                                    <span class="tw-guest-details">
+                                        <span class="tw-guest-info-row">
+                                            <span class="tw-guest-name-sm rarity-text-{{ guest.template.rarity|lower }}">{{ guest.display_name }}</span>
+                                            <span class="tw-guest-level-sm">Lv.{{ guest.level }}</span>
+                                        </span>
+                                    </span>
+                                    <span class="tw-raid-guest-check" aria-hidden="true">✓</span>
+                                </span>
+                            </label>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+
+                <div class="at-submit-row">
+                    <span class="text-xs text-text-muted">提示：每次挑战消耗 {{ trial_action_point_cost|default:10 }} 行动力（当前 {{ current_action_points|default:0 }}）；重打已通关层数可刷新最低回合数（提升双周竞速榜名次），不重复发首通奖励。</span>
+                    <button type="submit" class="at-submit-btn">{% if target_floor_row.cleared %}重战第 {{ target_floor }} 层{% else %}挑战第 {{ target_floor }} 层{% endif %}（-{{ trial_action_point_cost|default:10 }}行动力）</button>
+                </div>
+            </form>
+            {% else %}
+            <p class="text-sm text-text-muted">当前暂无可出战门客。</p>
+            {% endif %}
+        </div>
+    </section>
+
+    <details class="at-details">
+        <summary>查看双周排名结算奖励</summary>
+        <div class="at-details-body">
+            <div class="at-table-wrap">
+                <table class="tw-mission-table at-ranking-table">
+                    <thead>
+                        <tr>
+                            <th class="at-col-tier">名次档位</th>
+                            <th class="at-col-min-floor text-center">最低层数</th>
+                            <th class="at-col-reward">结算奖励</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for tier in ranking_tiers %}
+                        <tr>
+                            <td class="at-col-tier">{{ tier.label }}</td>
+                            <td class="at-col-min-floor text-center">第 {{ tier.min_floor }} 层</td>
+                            <td class="at-col-reward">{{ tier.rewards|join:" · " }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </details>
+</div>
+{% endblock %}
+
+{% block arena_scripts %}
+<script src="{% static 'js/arena-trial.js' %}"></script>
+{% endblock %}

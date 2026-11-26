@@ -204,15 +204,45 @@ def test_skill_and_inventory_projection_must_be_strength_neutral() -> None:
         assert intent.business_key == spec.business_key
         assert intent.action_kind == spec.action_kind
 
-        with pytest.raises(MaintenanceActionSpecError, match="frozen strength"):
-            project_maintenance_action_intent(
-                spec=spec,
-                source_prestige_band="settler",
-                target_prestige_band="settler",
-                strength_before=BASE_STRENGTH,
-                strength_after=_strength(arena_lineup_power=101),
-                utility_score=1.0,
-            )
+    with pytest.raises(MaintenanceActionSpecError, match="frozen strength"):
+        project_maintenance_action_intent(
+            spec=inventory,
+            source_prestige_band="settler",
+            target_prestige_band="settler",
+            strength_before=BASE_STRENGTH,
+            strength_after=_strength(arena_lineup_power=101),
+            utility_score=1.0,
+        )
+
+    skill_gain_intent = project_maintenance_action_intent(
+        spec=skill,
+        source_prestige_band="settler",
+        target_prestige_band="settler",
+        strength_before=BASE_STRENGTH,
+        strength_after=_strength(arena_lineup_power=140),
+        utility_score=1.0,
+    )
+    assert skill_gain_intent.strength_after.components["arena_lineup_power"] == 140
+
+    with pytest.raises(MaintenanceActionSpecError, match="must not reduce arena lineup power"):
+        project_maintenance_action_intent(
+            spec=skill,
+            source_prestige_band="settler",
+            target_prestige_band="settler",
+            strength_before=BASE_STRENGTH,
+            strength_after=_strength(arena_lineup_power=99),
+            utility_score=1.0,
+        )
+
+    with pytest.raises(MaintenanceActionSpecError, match="unsupported strength components"):
+        project_maintenance_action_intent(
+            spec=skill,
+            source_prestige_band="settler",
+            target_prestige_band="settler",
+            strength_before=BASE_STRENGTH,
+            strength_after=_strength(prestige=101),
+            utility_score=1.0,
+        )
 
 
 def test_guest_recruitment_projection_freezes_a_bounded_quantity_action() -> None:

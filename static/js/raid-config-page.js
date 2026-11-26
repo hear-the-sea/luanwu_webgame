@@ -57,6 +57,7 @@
     const mapUrl = form.dataset.mapUrl || "";
     const targetId = Number.parseInt(form.dataset.targetId || "", 10);
     const maxSquadSize = parseNonNegativeInt(form.dataset.maxSquadSize);
+    const expeditionLimitReached = form.dataset.expeditionLimitReached === "1";
     const routeSeconds = Number(form.dataset.pvpRouteSeconds || 0);
     const regionFactor = Number(form.dataset.pvpRegionFactor || 1);
     const timeScale = Number(form.dataset.pvpTimeScale || 1);
@@ -174,7 +175,7 @@
       }
       capacityStatus.classList.toggle("is-over-limit", state.isOverCapacity);
       capacityStatus.setAttribute("role", state.isOverCapacity ? "alert" : "status");
-      submitBtn.disabled = !state.canSubmit || isSubmitting;
+      submitBtn.disabled = expeditionLimitReached || !state.canSubmit || isSubmitting;
       return state;
     }
 
@@ -292,6 +293,10 @@
 
     form.addEventListener("submit", async (event) => {
       event.preventDefault();
+      if (expeditionLimitReached) {
+        await showError("当前出征部队已达上限，请等待现有部队归队后再试", { title: "出征限制" });
+        return;
+      }
       const state = readState();
       const selectedGuestIds = checkedGuests().map((input) => Number.parseInt(input.value, 10));
       if (!selectedGuestIds.length) {

@@ -516,6 +516,19 @@ class TestCoreViews:
         assert "js/guide-page.js" in body
         assert 'class="dashboard"' in body
         assert body.count('class="guide-section"') == 5
+        assert body.count('class="guide-tips"') == 5
+        assert "洗髓效果与洗髓丹次数清空" in body
+        assert "50 级及以上不能再吃经验果" in body
+        assert "每 3 小时掉 1 点忠诚度" in body
+        assert "绑定装备不能用于募兵" in body
+        assert "基础阵亡概率高达" in body
+        assert "中途召回既没奖励也不退行动力" in body
+        assert "阵容快照" in body
+        assert "个人任务、踢馆、侦察共享 5 支部队上限" in body
+        assert "1.5 倍行军时间" in body
+        assert "10% 交易税" in body
+        assert "冻结对应金条" in body
+        assert "合成装备时" in body
         assert "guide-summary" not in body
         assert "guide-tile" not in body
 

@@ -8,7 +8,9 @@ from django.utils import timezone
 
 from core.exceptions import ScoutStartError
 
+from ...constants import PVPConstants
 from ...models import PlayerTroop, ScoutCooldown, ScoutRecord
+from ..expedition_limits import format_personal_expedition_limit_message
 from ..scout_intel_rules import SCOUT_INTEL_SCHEMA_VERSION, normalize_scout_level
 
 
@@ -36,6 +38,8 @@ def start_scout_command(
     player_troop_model: Any = PlayerTroop,
     scout_record_model: Any = ScoutRecord,
     scout_troop_key: str,
+    get_active_expedition_count_fn: Callable[[Any], int] | None = None,
+    max_concurrent_expeditions: int = PVPConstants.RAID_MAX_CONCURRENT,
 ) -> Any:
     can_attack, reason = can_attack_target_fn(
         attacker,
@@ -75,6 +79,11 @@ def start_scout_command(
         if cooldown_locked:
             remaining_locked = int((cooldown_locked.cooldown_until - current_time).total_seconds())
             raise ScoutStartError(format_scout_cooldown_message(remaining_locked))
+
+        if get_active_expedition_count_fn is not None:
+            active_expeditions = get_active_expedition_count_fn(attacker_locked)
+            if active_expeditions >= max_concurrent_expeditions:
+                raise ScoutStartError(format_personal_expedition_limit_message(max_concurrent_expeditions))
 
         success_rate = calculate_success_rate_fn(attacker_locked, defender_locked)
         travel_time = calculate_travel_time_fn(attacker_locked, defender_locked)

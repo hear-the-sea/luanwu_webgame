@@ -53,7 +53,7 @@ def test_guild_exchange_retains_current_page(guild_member_client, monkeypatch, r
         if rejected:
             raise GuildWarehouseError("贡献不足")
 
-    monkeypatch.setattr("guilds.views.warehouse.warehouse_service.exchange_item", exchange)
+    monkeypatch.setattr("guilds.views.warehouse.warehouse_service.submit_exchange_request", exchange)
     response = client.post(reverse("guilds:exchange_item", args=["experience_fruit"]), {"quantity": 1, "page": 3})
     assert response.status_code == 302
     assert response.url == f"{reverse('guilds:warehouse')}?page=3"

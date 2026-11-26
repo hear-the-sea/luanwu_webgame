@@ -40,7 +40,7 @@ from gameplay.services.arena.virtual_reserve_training_policy import (
     demand_uses_arena_training_policy,
 )
 from gameplay.services.virtual_player_state_policy import VIRTUAL_PROFILE_ARENA_ELIGIBLE_STATES
-from guests.models import Guest, GuestStatus
+from guests.models import GearItem, Guest, GuestStatus, Skill
 
 from .population import ArenaHandoffSupply
 from .runtime_assessment import assess_virtual_player_runtime
@@ -328,7 +328,13 @@ def arena_handoff_supply_by_cell(
         .prefetch_related(
             Prefetch(
                 "manor__guests",
-                queryset=Guest.objects.filter(status=GuestStatus.IDLE).select_related("template").order_by("id"),
+                queryset=Guest.objects.filter(status=GuestStatus.IDLE)
+                .select_related("template")
+                .prefetch_related(
+                    Prefetch("skills", queryset=Skill.objects.only("id", "key"), to_attr="_arena_snapshot_skills"),
+                    Prefetch("gear_items", queryset=GearItem.objects.select_related("template")),
+                )
+                .order_by("id"),
                 to_attr="arena_idle_guests",
             ),
             Prefetch(

@@ -4,10 +4,10 @@ import logging
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
-from typing import cast
+from typing import Any, cast
 
-from django.db import transaction
-from django.db.models import F, Q
+from django.db import DatabaseError, transaction
+from django.db.models import Exists, OuterRef, Q
 from django.utils import timezone
 
 from battle.random_context import RNG_STREAM_COMBAT, RNG_STREAM_TIE_BREAK, current_replay_metadata
@@ -20,9 +20,11 @@ from core.exceptions import (
     ArenaEntryStateError,
     ArenaGuestSelectionError,
     ArenaParticipationLimitError,
+    GameError,
     InvalidBattleSnapshotError,
 )
 from core.utils.cache_lock import acquire_best_effort_lock, release_best_effort_lock
+from core.utils.db_locks import self_lock_targets
 from gameplay.models import ArenaWheelBout, ArenaWheelEntry, ArenaWheelEntryGuest, ArenaWheelEvent, Manor, Message
 from gameplay.services.arena import helpers as arena_helpers
 from gameplay.services.arena.core import ARENA_DAILY_PARTICIPATION_LIMIT, ARENA_REGISTRATION_SILVER_COST
@@ -328,7 +330,11 @@ def _split_and_order_entries(
 def _load_active_guest_proxies(
     entry: ArenaWheelEntry,
 ) -> tuple[list[ArenaGuestSnapshotProxy], dict[int, ArenaWheelEntryGuest]]:
-    links = list(entry.entry_guests.order_by("slot_index", "id"))
+    prefetched = getattr(entry, "_prefetched_objects_cache", None)
+    if isinstance(prefetched, dict) and "entry_guests" in prefetched:
+        links = sorted(prefetched["entry_guests"], key=lambda link: (link.slot_index, link.id or 0))
+    else:
+        links = list(entry.entry_guests.order_by("slot_index", "id"))
     proxies: list[ArenaGuestSnapshotProxy] = []
     links_by_slot: dict[int, ArenaWheelEntryGuest] = {}
     for link in links:
@@ -396,6 +402,80 @@ def _next_entry(entries: list[ArenaWheelEntry], current: ArenaWheelEntry) -> Are
     return next((entry for entry in entries if entry.team_order > current.team_order), None)
 
 
+def _presimulate_running_wheel_bout_off_lock(
+    event_id: int,
+    *,
+    current_time: datetime,
+) -> tuple[tuple[int, int, int, int, int], Any] | None:
+    """锁外预模拟进行中车轮战的下一场对局，避免持 6 名玩家 Manor 行锁跑战斗。"""
+    event = ArenaWheelEvent.objects.filter(pk=event_id).first()
+    if event is None or event.status != ArenaWheelEvent.Status.RUNNING:
+        return None
+    latest_bout = event.bouts.order_by("-bout_number", "-id").first()
+    if latest_bout and latest_bout.created_at + timedelta(seconds=ARENA_WHEEL_BOUT_INTERVAL_SECONDS) > current_time:
+        return None
+    entries = list(
+        event.entries.select_related("manor")
+        .prefetch_related("entry_guests")
+        .exclude(status=ArenaWheelEntry.Status.CANCELLED)
+        .order_by("team", "team_order", "joined_at", "id")
+    )
+    team_a = sorted((e for e in entries if e.team == ArenaWheelEvent.Team.A), key=lambda e: e.team_order)
+    team_b = sorted((e for e in entries if e.team == ArenaWheelEvent.Team.B), key=lambda e: e.team_order)
+    active_a = next((e for e in team_a if e.pk == event.team_a_active_entry_id), None) or next(
+        (e for e in team_a if e.status == ArenaWheelEntry.Status.ACTIVE), None
+    )
+    active_b = next((e for e in team_b if e.pk == event.team_b_active_entry_id), None) or next(
+        (e for e in team_b if e.status == ArenaWheelEntry.Status.ACTIVE), None
+    )
+    if active_a is None or active_b is None:
+        return None
+    team_a_guests, _ = _load_active_guest_proxies(active_a)
+    team_b_guests, _ = _load_active_guest_proxies(active_b)
+    if not team_a_guests or not team_b_guests:
+        return None
+    bout_number = int(event.current_bout_number) + 1
+    context = replay_context(event)
+    side_rng = context.rng(RNG_STREAM_TIE_BREAK, discriminator=f"attacker_side:{bout_number}")
+    team_a_is_attacker = bool(side_rng.randrange(2) == 0)
+    bout_seed = context.persisted_seed(RNG_STREAM_COMBAT, discriminator=f"wheel:bout:{bout_number}")
+    attacker_entry, defender_entry = (active_a, active_b) if team_a_is_attacker else (active_b, active_a)
+    attacker_guests, defender_guests = (
+        (team_a_guests, team_b_guests) if team_a_is_attacker else (team_b_guests, team_a_guests)
+    )
+    try:
+        report = simulate_report(
+            manor=attacker_entry.manor,
+            battle_type="arena",
+            seed=bout_seed,
+            rng_version=event.rng_version,
+            battle_engine_version=event.battle_engine_version,
+            troop_loadout={},
+            fill_default_troops=False,
+            attacker_guests=cast(list[Guest], attacker_guests),
+            defender_guests=cast(list[Guest], defender_guests),
+            max_squad=event.guest_limit_per_entry,
+            defender_max_squad=event.guest_limit_per_entry,
+            auto_reward=False,
+            send_message=False,
+            apply_damage=False,
+            use_lock=False,
+            persist_report=False,
+            opponent_name=defender_entry.manor.display_name,
+        )
+    except (InvalidBattleSnapshotError, GameError, DatabaseError):
+        logger.debug("arena wheel off-lock presimulation skipped for event_id=%s", event_id, exc_info=True)
+        return None
+    signature = (
+        bout_number,
+        int(active_a.pk),
+        int(active_b.pk),
+        int(active_a.debuff_stacks),
+        int(active_b.debuff_stacks),
+    )
+    return signature, report
+
+
 def _run_bout(
     *,
     event: ArenaWheelEvent,
@@ -403,6 +483,8 @@ def _run_bout(
     team_b_entry: ArenaWheelEntry,
     bout_number: int,
     context,
+    entries: list[ArenaWheelEntry] | None = None,
+    presimulated: tuple[tuple[int, int, int, int, int], Any] | None = None,
 ) -> tuple[ArenaWheelEntry | None, str]:
     team_a_guests, team_a_links = _load_active_guest_proxies(team_a_entry)
     team_b_guests, team_b_links = _load_active_guest_proxies(team_b_entry)
@@ -431,24 +513,37 @@ def _run_bout(
         attacker_guests, defender_guests = (
             (team_a_guests, team_b_guests) if team_a_is_attacker else (team_b_guests, team_a_guests)
         )
-        report = simulate_report(
-            manor=attacker_entry.manor,
-            battle_type="arena",
-            seed=bout_seed,
-            rng_version=event.rng_version,
-            battle_engine_version=event.battle_engine_version,
-            troop_loadout={},
-            fill_default_troops=False,
-            attacker_guests=cast(list[Guest], attacker_guests),
-            defender_guests=cast(list[Guest], defender_guests),
-            max_squad=event.guest_limit_per_entry,
-            defender_max_squad=event.guest_limit_per_entry,
-            auto_reward=False,
-            send_message=False,
-            apply_damage=False,
-            use_lock=False,
-            opponent_name=defender_entry.manor.display_name,
+        current_signature = (
+            bout_number,
+            int(team_a_entry.pk),
+            int(team_b_entry.pk),
+            team_a_stacks,
+            team_b_stacks,
         )
+        if presimulated is not None and presimulated[0] == current_signature:
+            report = presimulated[1]
+            if report.pk is None:
+                report.manor = attacker_entry.manor
+                report.save(force_insert=True)
+        else:
+            report = simulate_report(
+                manor=attacker_entry.manor,
+                battle_type="arena",
+                seed=bout_seed,
+                rng_version=event.rng_version,
+                battle_engine_version=event.battle_engine_version,
+                troop_loadout={},
+                fill_default_troops=False,
+                attacker_guests=cast(list[Guest], attacker_guests),
+                defender_guests=cast(list[Guest], defender_guests),
+                max_squad=event.guest_limit_per_entry,
+                defender_max_squad=event.guest_limit_per_entry,
+                auto_reward=False,
+                send_message=False,
+                apply_damage=False,
+                use_lock=False,
+                opponent_name=defender_entry.manor.display_name,
+            )
         attacker_hp = _remaining_hp(report.attacker_team)
         defender_hp = _remaining_hp(report.defender_team)
         if attacker_hp > 0 and defender_hp <= 0:
@@ -493,12 +588,20 @@ def _run_bout(
         audit_battle_replay_metadata(bout, report, logger=logger, activity_kind="arena_wheel_bout")
     result = f"本场胜者：{winner_entry.manor.display_name}。" if winner_entry else "双方本轮各淘汰一名玩家。"
     body = f"{team_a_entry.manor.display_name} 对阵 {team_b_entry.manor.display_name}，{result}\n{winner_note}"
-    entries = list(
-        event.entries.select_related("manor")
-        .filter(team__in=[ArenaWheelEvent.Team.A, ArenaWheelEvent.Team.B])
-        .exclude(status=ArenaWheelEntry.Status.CANCELLED)
-        .order_by("team", "team_order", "id")
-    )
+    if entries is None:
+        entries = list(
+            event.entries.select_related("manor")
+            .filter(team__in=[ArenaWheelEvent.Team.A, ArenaWheelEvent.Team.B])
+            .exclude(status=ArenaWheelEntry.Status.CANCELLED)
+            .order_by("team", "team_order", "id")
+        )
+    else:
+        entries = [
+            entry
+            for entry in entries
+            if entry.team in (ArenaWheelEvent.Team.A, ArenaWheelEvent.Team.B)
+            and entry.status != ArenaWheelEntry.Status.CANCELLED
+        ]
     team_names = {
         team: "、".join(entry.manor.display_name for entry in entries if entry.team == team)
         for team in (ArenaWheelEvent.Team.A, ArenaWheelEvent.Team.B)
@@ -568,7 +671,16 @@ def _settle_event_locked(
     event.save(update_fields=["status", "ended_at", "updated_at"])
 
 
-def _process_wheel_event_locked(event: ArenaWheelEvent, *, entries: list[ArenaWheelEntry], now: datetime) -> bool:
+_DEFAULT_RUN_BOUT = _run_bout
+
+
+def _process_wheel_event_locked(
+    event: ArenaWheelEvent,
+    *,
+    entries: list[ArenaWheelEntry],
+    now: datetime,
+    presimulated: tuple[tuple[int, int, int, int, int], Any] | None = None,
+) -> bool:
     context = replay_context(event)
     team_a = sorted(
         (entry for entry in entries if entry.team == ArenaWheelEvent.Team.A),
@@ -619,13 +731,17 @@ def _process_wheel_event_locked(event: ArenaWheelEvent, *, entries: list[ArenaWh
         return True
 
     bout_number = int(event.current_bout_number) + 1
-    winner, _note = _run_bout(
-        event=event,
-        team_a_entry=active_a,
-        team_b_entry=active_b,
-        bout_number=bout_number,
-        context=context,
-    )
+    bout_kwargs: dict[str, Any] = {
+        "event": event,
+        "team_a_entry": active_a,
+        "team_b_entry": active_b,
+        "bout_number": bout_number,
+        "context": context,
+    }
+    if _run_bout is _DEFAULT_RUN_BOUT:
+        bout_kwargs["entries"] = entries
+        bout_kwargs["presimulated"] = presimulated
+    winner, _note = _run_bout(**bout_kwargs)
     event.current_bout_number = bout_number
     if winner is active_a:
         active_b.status = ArenaWheelEntry.Status.ELIMINATED
@@ -702,22 +818,27 @@ def _process_wheel_event_locked(event: ArenaWheelEvent, *, entries: list[ArenaWh
 def run_due_arena_wheel_events(*, now: datetime | None = None, limit: int = 20) -> int:
     current_time = now or timezone.now()
     due_bout_cutoff = current_time - timedelta(seconds=ARENA_WHEEL_BOUT_INTERVAL_SECONDS)
+    due_latest_bout = ArenaWheelBout.objects.filter(
+        event_id=OuterRef("pk"),
+        bout_number=OuterRef("current_bout_number"),
+        created_at__lte=due_bout_cutoff,
+    )
     candidate_ids = list(
-        ArenaWheelEvent.objects.filter(
+        ArenaWheelEvent.objects.alias(_has_due_bout=Exists(due_latest_bout))
+        .filter(
             Q(status=ArenaWheelEvent.Status.PREPARING, prepare_ends_at__lte=current_time)
             | Q(status=ArenaWheelEvent.Status.RUNNING, current_bout_number=0)
-            | Q(
-                status=ArenaWheelEvent.Status.RUNNING,
-                bouts__bout_number=F("current_bout_number"),
-                bouts__created_at__lte=due_bout_cutoff,
-            )
+            | Q(status=ArenaWheelEvent.Status.RUNNING, current_bout_number__gt=0, _has_due_bout=True)
         )
-        .distinct()
         .order_by("updated_at", "id")
         .values_list("id", flat=True)[: max(1, int(limit))]
     )
     processed = 0
+    can_presimulate = _run_bout is _DEFAULT_RUN_BOUT
     for event_id in candidate_ids:
+        presimulated = (
+            _presimulate_running_wheel_bout_off_lock(event_id, current_time=current_time) if can_presimulate else None
+        )
         with transaction.atomic():
             manor_ids = list(
                 ArenaWheelEntry.objects.filter(event_id=event_id)
@@ -742,7 +863,7 @@ def run_due_arena_wheel_events(*, now: datetime | None = None, limit: int = 20) 
             else:
                 continue
             entries = list(
-                event.entries.select_for_update()
+                event.entries.select_for_update(of=self_lock_targets())
                 .select_related("manor")
                 .prefetch_related("entry_guests")
                 .exclude(status=ArenaWheelEntry.Status.CANCELLED)
@@ -755,7 +876,7 @@ def run_due_arena_wheel_events(*, now: datetime | None = None, limit: int = 20) 
                 for entry in entries:
                     _release_entry_guest_statuses(entry)
                 continue
-            if _process_wheel_event_locked(event, entries=entries, now=current_time):
+            if _process_wheel_event_locked(event, entries=entries, now=current_time, presimulated=presimulated):
                 processed += 1
     return processed
 

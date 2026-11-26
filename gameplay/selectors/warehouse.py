@@ -1,51 +1,103 @@
 from __future__ import annotations
 
 from copy import copy
+from urllib.parse import urlencode
 
 from django.core.paginator import Paginator
-from django.db.models import Q
+from django.db.models import Count, F, Q
 
+from gameplay.item_categories import (
+    CATEGORY_RANK,
+    ITEM_RARITY_FILTER_OPTIONS,
+    ITEM_RARITY_RANK,
+    SUBCATEGORY_RANK,
+    build_item_category_q,
+    build_item_rarity_q,
+    normalize_category_filter,
+    normalize_rarity_filter,
+    primary_category_options,
+    subcategory_options,
+)
 from guests.avatar import get_guest_disguise_avatar_options
 from guests.models import GuestStatus, GuestTemplate
 from guests.services.world_unique import WORLD_UNIQUE_LUBU_SCROLL_ITEM_KEY, get_world_unique_guest_status
 
 from ..models import InventoryItem, ItemTemplate
-from ..models.items import (
-    LEGACY_MISSION_CHEST_KEYS,
-    LEGACY_TOOL_EFFECT_TYPES,
-    MISSION_CHEST_CATEGORY_KEY,
-    MISSION_CHEST_KEY_PREFIX,
-    get_item_effect_type_label,
-)
 from ..services.inventory.core import get_warehouse_grain_quantity
-from ..services.inventory.guest_item_selector import build_guest_item_selection_context
+from ..services.inventory.guest_item_selector import GUEST_MODAL_TOOL_ACTIONS, build_guest_item_selection_context
 from ..services.manor.treasury import get_treasury_capacity, get_treasury_deposit_block_reason, get_treasury_used_space
 
 # 每页显示的物品数量
 WAREHOUSE_PAGE_SIZE = 20
 GRAIN_ITEM_KEY = "grain"
-WAREHOUSE_CATEGORY_ORDER = (
-    "equip_weapon",
-    "equip_armor",
-    "equip_helmet",
-    "equip_shoes",
-    "equip_ornament",
-    "equip_mount",
-    "equip_device",
-    ItemTemplate.EffectType.MEDICINE,
-    ItemTemplate.EffectType.EXPERIENCE_ITEM,
-    ItemTemplate.EffectType.SKILL_BOOK,
-    MISSION_CHEST_CATEGORY_KEY,
-    "tool",
-    ItemTemplate.EffectType.RESOURCE,
-    "other",
+
+WAREHOUSE_SORT_OPTIONS: tuple[dict[str, str], ...] = (
+    {"key": "default", "label": "默认（分类与品质）"},
+    {"key": "recent", "label": "最近变动"},
+    {"key": "rarity", "label": "品质从高到低"},
+    {"key": "quantity", "label": "数量从多到少"},
+    {"key": "price", "label": "参考价从高到低"},
 )
-WAREHOUSE_CATEGORY_RANK = {key: rank for rank, key in enumerate(WAREHOUSE_CATEGORY_ORDER)}
+VALID_WAREHOUSE_SORTS: frozenset[str] = frozenset(option["key"] for option in WAREHOUSE_SORT_OPTIONS)
+
+WAREHOUSE_BINDING_OPTIONS: tuple[dict[str, str], ...] = (
+    {"key": "all", "label": "全部状态"},
+    {"key": "unbound", "label": "仅看未绑定"},
+    {"key": "bound", "label": "仅看已绑定"},
+)
+VALID_WAREHOUSE_BINDINGS: frozenset[str] = frozenset(option["key"] for option in WAREHOUSE_BINDING_OPTIONS)
 
 
 def _distinct_effect_types(items):
     """Return distinct effect types without inheriting potentially expensive/invalid ordering."""
     return items.order_by().values_list("template__effect_type", flat=True).distinct()
+
+
+def _normalize_warehouse_tab(raw_tab: str | None) -> str:
+    return "treasury" if str(raw_tab or "").strip() == "treasury" else "warehouse"
+
+
+def _normalize_warehouse_sort(raw_sort: str | None) -> str:
+    sort_key = str(raw_sort or "default").strip()
+    return sort_key if sort_key in VALID_WAREHOUSE_SORTS else "default"
+
+
+def _normalize_binding_filter(raw_binding: str | None) -> str:
+    binding_key = str(raw_binding or "all").strip()
+    return binding_key if binding_key in VALID_WAREHOUSE_BINDINGS else "all"
+
+
+def _normalize_search_query(raw_query: str | None) -> str:
+    return str(raw_query or "").strip()[:64]
+
+
+def _build_warehouse_url(
+    *,
+    tab: str,
+    category: str = "all",
+    subcategory: str = "all",
+    search_query: str = "",
+    rarity: str = "all",
+    binding: str = "all",
+    usable_only: bool = False,
+    sort_by: str = "default",
+) -> str:
+    params: dict[str, str] = {"tab": tab}
+    if category != "all":
+        params["category"] = category
+    if subcategory != "all":
+        params["subcategory"] = subcategory
+    if search_query:
+        params["q"] = search_query
+    if rarity != "all":
+        params["rarity"] = rarity
+    if binding != "all":
+        params["binding"] = binding
+    if usable_only and tab == "warehouse":
+        params["usable"] = "1"
+    if sort_by != "default":
+        params["sort"] = sort_by
+    return f"?{urlencode(params)}"
 
 
 def _build_legacy_grain_item(manor, quantity: int):
@@ -63,39 +115,85 @@ def _build_legacy_grain_item(manor, quantity: int):
     return legacy_item
 
 
-def _ensure_warehouse_grain_item(items, manor, *, current_tab: str, selected_category: str):
+def _matches_warehouse_filters(
+    item: InventoryItem,
+    *,
+    selected_category: str,
+    selected_subcategory: str,
+    search_query: str,
+    selected_rarity: str,
+    binding_filter: str,
+    usable_only: bool,
+) -> bool:
+    template = item.template
+    if selected_category != "all" and template.resolved_category != selected_category:
+        return False
+    if selected_subcategory != "all" and template.resolved_subcategory != selected_subcategory:
+        return False
+    if search_query and search_query.lower() not in (template.name or "").lower():
+        return False
+    if selected_rarity != "all":
+        rarity = (template.rarity or "").lower()
+        if selected_rarity == "common":
+            if rarity not in {"black", "gray"}:
+                return False
+        elif rarity != selected_rarity:
+            return False
+    if usable_only and not template.is_usable:
+        return False
+    if binding_filter == "bound" and item.bound_quantity <= 0:
+        return False
+    if binding_filter == "unbound" and item.unbound_quantity <= 0:
+        return False
+    return True
+
+
+def _ensure_warehouse_grain_item(
+    items,
+    manor,
+    *,
+    current_tab: str,
+    selected_category: str,
+    selected_subcategory: str,
+    search_query: str,
+    selected_rarity: str,
+    binding_filter: str,
+    usable_only: bool,
+):
     items_list = list(items)
     if current_tab != "warehouse":
-        return items_list, None
+        return items_list, None, None, False
 
     grain_item = next((item for item in items_list if item.template.key == GRAIN_ITEM_KEY), None)
+    resolved_grain_quantity: int | None = None
+    injected_legacy_grain = False
     if grain_item is None:
-        warehouse_grain = get_warehouse_grain_quantity(manor)
-        if warehouse_grain > 0:
-            legacy_item = _build_legacy_grain_item(manor, warehouse_grain)
+        resolved_grain_quantity = get_warehouse_grain_quantity(manor)
+        if resolved_grain_quantity > 0:
+            legacy_item = _build_legacy_grain_item(manor, resolved_grain_quantity)
             if legacy_item is not None:
-                effect_type = legacy_item.template.effect_type
-                if selected_category in {"all", effect_type}:
+                injected_legacy_grain = True
+                if _matches_warehouse_filters(
+                    legacy_item,
+                    selected_category=selected_category,
+                    selected_subcategory=selected_subcategory,
+                    search_query=search_query,
+                    selected_rarity=selected_rarity,
+                    binding_filter=binding_filter,
+                    usable_only=usable_only,
+                ):
                     items_list.append(legacy_item)
-                    items_list.sort(key=lambda item: (item.template.name, item.id or 0))
                     grain_item = legacy_item
     if grain_item is None:
-        return items_list, None
+        return items_list, None, resolved_grain_quantity, injected_legacy_grain
 
-    setattr(grain_item, "display_quantity", max(0, int(getattr(grain_item, "quantity", 0) or 0)))
-    return items_list, grain_item
-
-
-def _append_missing_category_option(
-    categories: list[dict], *, effect_type: str | None, tool_effect_types, tool_category_key
-):
-    key = effect_type or "other"
-    if key in tool_effect_types:
-        if not any(item["key"] == tool_category_key for item in categories):
-            categories.append({"key": tool_category_key, "label": "道具"})
-        return
-    if not any(item["key"] == key for item in categories):
-        categories.append({"key": key, "label": get_item_effect_type_label(key)})
+    display_qty = max(0, int(getattr(grain_item, "quantity", 0) or 0))
+    setattr(grain_item, "display_quantity", display_qty)
+    if resolved_grain_quantity is None:
+        resolved_grain_quantity = (
+            get_warehouse_grain_quantity(manor) if hasattr(manor, "warehouse_grain_quantity") else display_qty
+        )
+    return items_list, grain_item, resolved_grain_quantity, injected_legacy_grain
 
 
 def _annotate_world_unique_scroll_use_status(items: list) -> None:
@@ -165,11 +263,20 @@ def _annotate_player_choice_guest_cards(items: list) -> None:
         item.player_choice_has_available_guest = any(option["is_available"] for option in options)
 
 
-def _split_inventory_display_rows(items: list, *, frozen_gold: int) -> list:
+def _split_inventory_display_rows(items: list, *, frozen_gold: int, binding_filter: str = "all") -> list:
     """按绑定状态投影仓库行，保留同一库存 ID，不修改库存账本。"""
     rows = []
     for item in items:
-        for binding_mode, quantity in (("bound", item.bound_quantity), ("unbound", item.unbound_quantity)):
+        modes = (
+            (("bound", item.bound_quantity),)
+            if binding_filter == "bound"
+            else (
+                (("unbound", item.unbound_quantity),)
+                if binding_filter == "unbound"
+                else (("bound", item.bound_quantity), ("unbound", item.unbound_quantity))
+            )
+        )
+        for binding_mode, quantity in modes:
             if quantity <= 0:
                 continue
             row = copy(item)
@@ -184,53 +291,179 @@ def _split_inventory_display_rows(items: list, *, frozen_gold: int) -> list:
     return rows
 
 
-def get_warehouse_context(manor, current_tab: str, selected_category: str, page: int = 1) -> dict:
+def _sort_warehouse_rows(rows: list, *, sort_by: str) -> list:
+    def _rarity_score(row) -> int:
+        return ITEM_RARITY_RANK.get(str(row.template.rarity or "").lower(), -1)
+
+    def _cat_rank(row) -> int:
+        return CATEGORY_RANK.get(row.template.resolved_category, len(CATEGORY_RANK))
+
+    def _sub_rank(row) -> int:
+        return SUBCATEGORY_RANK.get(row.template.resolved_subcategory, len(SUBCATEGORY_RANK))
+
+    def _updated_ts(row) -> float:
+        updated_at = getattr(row, "updated_at", None)
+        return updated_at.timestamp() if updated_at is not None else 0.0
+
+    def _binding_order(row) -> int:
+        return 0 if getattr(row, "display_is_bound", False) else 1
+
+    if sort_by == "recent":
+        return sorted(
+            rows,
+            key=lambda row: (
+                -_updated_ts(row),
+                -_rarity_score(row),
+                row.template.name,
+                _binding_order(row),
+                row.id or 0,
+            ),
+        )
+    if sort_by == "rarity":
+        return sorted(
+            rows,
+            key=lambda row: (
+                -_rarity_score(row),
+                _cat_rank(row),
+                _sub_rank(row),
+                row.template.name,
+                _binding_order(row),
+                row.id or 0,
+            ),
+        )
+    if sort_by == "quantity":
+        return sorted(
+            rows,
+            key=lambda row: (
+                -int(getattr(row, "display_quantity", 0) or 0),
+                -_rarity_score(row),
+                row.template.name,
+                _binding_order(row),
+                row.id or 0,
+            ),
+        )
+    if sort_by == "price":
+        return sorted(
+            rows,
+            key=lambda row: (
+                -int(getattr(row.template, "price", 0) or 0),
+                -_rarity_score(row),
+                row.template.name,
+                _binding_order(row),
+                row.id or 0,
+            ),
+        )
+    return sorted(
+        rows,
+        key=lambda row: (
+            _cat_rank(row),
+            _sub_rank(row),
+            -_rarity_score(row),
+            0 if row.template.is_usable else 1,
+            row.template.name,
+            _binding_order(row),
+            row.id or 0,
+        ),
+    )
+
+
+def _compute_taxonomy_counts(
+    *,
+    all_items,
+    warehouse_items: list,
+    has_item_filters: bool,
+    injected_legacy_grain: bool,
+    current_tab: str,
+    manor,
+) -> tuple[dict[str, int], dict[str, int]]:
+    category_counts: dict[str, int] = {}
+    subcategory_counts: dict[str, int] = {}
+
+    if not has_item_filters:
+        for item in warehouse_items:
+            cat = item.template.resolved_category
+            sub = item.template.resolved_subcategory
+            category_counts[cat] = category_counts.get(cat, 0) + 1
+            subcategory_counts[sub] = subcategory_counts.get(sub, 0) + 1
+        return category_counts, subcategory_counts
+
+    grouped_rows = (
+        all_items.order_by().values("template__category", "template__subcategory").annotate(row_count=Count("id"))
+    )
+    for row in grouped_rows:
+        cat = str(row["template__category"] or "")
+        sub = str(row["template__subcategory"] or "")
+        count = int(row["row_count"] or 0)
+        if not cat or not sub:
+            continue
+        category_counts[cat] = category_counts.get(cat, 0) + count
+        subcategory_counts[sub] = subcategory_counts.get(sub, 0) + count
+
+    if current_tab == "warehouse" and injected_legacy_grain:
+        grain_tpl = (
+            ItemTemplate.objects.filter(key=GRAIN_ITEM_KEY).only("category", "subcategory", "effect_type").first()
+        )
+        if grain_tpl is not None:
+            cat = grain_tpl.resolved_category
+            sub = grain_tpl.resolved_subcategory
+            category_counts[cat] = category_counts.get(cat, 0) + 1
+            subcategory_counts[sub] = subcategory_counts.get(sub, 0) + 1
+
+    return category_counts, subcategory_counts
+
+
+def _collect_page_guest_modal_tools(items: list) -> tuple[set[str], list[object]]:
+    """收集当前页实际展示且可在仓库中打开门客选择弹窗的道具 action 与 payload。"""
+    actions: set[str] = set()
+    payloads: list[object] = []
+    for item in items:
+        if not getattr(item, "can_use_in_warehouse", False):
+            continue
+        payload = item.template.effect_payload
+        if not isinstance(payload, dict):
+            continue
+        action = payload.get("action")
+        if isinstance(action, str) and action in GUEST_MODAL_TOOL_ACTIONS:
+            actions.add(action)
+            payloads.append(payload)
+    return actions, payloads
+
+
+def get_warehouse_context(
+    manor,
+    current_tab: str,
+    selected_category: str = "all",
+    page: int = 1,
+    *,
+    selected_subcategory: str = "all",
+    search_query: str = "",
+    selected_rarity: str = "all",
+    binding_filter: str = "all",
+    usable_only: bool = False,
+    sort_by: str = "default",
+) -> dict:
     # Get frozen gold bars for display adjustment
     from trade.services.auction_service import get_frozen_gold_bars
+
+    normalized_tab = _normalize_warehouse_tab(current_tab)
+    normalized_category, normalized_subcategory = normalize_category_filter(selected_category, selected_subcategory)
+    normalized_search = _normalize_search_query(search_query)
+    normalized_rarity = normalize_rarity_filter(selected_rarity)
+    normalized_binding = _normalize_binding_filter(binding_filter)
+    normalized_usable_only = bool(usable_only) and normalized_tab == "warehouse"
+    normalized_sort = _normalize_warehouse_sort(sort_by)
 
     context = {
         "manor": manor,
         "frozen_gold_bars": get_frozen_gold_bars(manor),
-        "current_tab": current_tab,
+        "current_tab": normalized_tab,
     }
 
-    # Load guests once, then preserve the existing eligible subset for legacy tools while
-    # allowing the disguise card to target any guest that still belongs to the manor.
-    all_guests = list(manor.guests.select_related("template").order_by("-level", "template__name", "id"))
-    eligible_guests = [guest for guest in all_guests if guest.status in {GuestStatus.IDLE, GuestStatus.INJURED}]
-    guest_item_selection = build_guest_item_selection_context(
-        manor,
-        eligible_guests=eligible_guests,
-        disguise_guests=all_guests,
-        soul_fusion_guests=all_guests,
-    )
-    context["guests_for_rebirth"] = guest_item_selection.guests_for_rebirth
-    context["guests_for_xisuidan"] = guest_item_selection.guests_for_xisuidan
-    context["guests_for_xidianka"] = guest_item_selection.guests_for_xidianka
-    context["guests_for_soul_fusion"] = guest_item_selection.guests_for_soul_fusion
-    context["guests_for_rarity_upgrade"] = guest_item_selection.guests_for_rarity_upgrade
-    context["guests_for_disguise"] = guest_item_selection.guests_for_disguise
-    context["guest_disguise_avatar_options"] = (
-        get_guest_disguise_avatar_options()
-        if (
-            current_tab == "warehouse"
-            and guest_item_selection.has_guest_avatar_disguise_card
-            and guest_item_selection.guests_for_disguise
-        )
-        else []
-    )
-
-    tool_effect_types = LEGACY_TOOL_EFFECT_TYPES
-    tool_category_key = "tool"
-    if selected_category == "tools":  # 兼容旧参数
-        selected_category = tool_category_key
-
-    if current_tab == "treasury":
-        items = (
-            manor.inventory_items.filter(storage_location=InventoryItem.StorageLocation.TREASURY, quantity__gt=0)
-            .select_related("template")
-            .order_by("template__name")
-        )
+    if normalized_tab == "treasury":
+        all_items = manor.inventory_items.filter(
+            storage_location=InventoryItem.StorageLocation.TREASURY,
+            quantity__gt=0,
+        ).select_related("template")
 
         treasury_capacity = get_treasury_capacity(manor)
         treasury_used = get_treasury_used_space(manor)
@@ -243,83 +476,177 @@ def get_warehouse_context(manor, current_tab: str, selected_category: str, page:
             min(100, int(treasury_used * 100 / treasury_capacity)) if treasury_capacity > 0 else 0
         )
     else:
-        items = (
-            manor.inventory_items.filter(storage_location=InventoryItem.StorageLocation.WAREHOUSE, quantity__gt=0)
-            .select_related("template")
-            .order_by("template__name")
+        all_items = manor.inventory_items.filter(
+            storage_location=InventoryItem.StorageLocation.WAREHOUSE,
+            quantity__gt=0,
+        ).select_related("template")
+
+    items = all_items
+    if normalized_category != "all" or normalized_subcategory != "all":
+        items = items.filter(build_item_category_q(normalized_category, normalized_subcategory, prefix="template__"))
+    if normalized_search:
+        items = items.filter(Q(template__name__icontains=normalized_search))
+    if normalized_rarity != "all":
+        items = items.filter(build_item_rarity_q(normalized_rarity, prefix="template__"))
+    if normalized_usable_only:
+        items = items.filter(template__is_usable=True)
+    if normalized_binding == "bound":
+        items = items.filter(bound_quantity__gt=0)
+    elif normalized_binding == "unbound":
+        items = items.filter(quantity__gt=F("bound_quantity"))
+
+    has_item_filters = any(
+        (
+            normalized_category != "all",
+            normalized_subcategory != "all",
+            bool(normalized_search),
+            normalized_rarity != "all",
+            normalized_usable_only,
+            normalized_binding != "all",
+        )
+    )
+
+    frozen_gold = context["frozen_gold_bars"] if normalized_tab == "warehouse" else 0
+
+    warehouse_items, _warehouse_grain_item, resolved_grain_quantity, injected_legacy_grain = (
+        _ensure_warehouse_grain_item(
+            items,
+            manor,
+            current_tab=normalized_tab,
+            selected_category=normalized_category,
+            selected_subcategory=normalized_subcategory,
+            search_query=normalized_search,
+            selected_rarity=normalized_rarity,
+            binding_filter=normalized_binding,
+            usable_only=normalized_usable_only,
+        )
+    )
+
+    category_counts, subcategory_counts = _compute_taxonomy_counts(
+        all_items=all_items,
+        warehouse_items=warehouse_items,
+        has_item_filters=has_item_filters,
+        injected_legacy_grain=injected_legacy_grain,
+        current_tab=normalized_tab,
+        manor=manor,
+    )
+
+    categories = primary_category_options(include_all=True, counts=category_counts)
+    for cat in categories:
+        cat["url"] = _build_warehouse_url(
+            tab=normalized_tab,
+            category=cat["key"],
+            subcategory="all",
+            search_query=normalized_search,
+            rarity=normalized_rarity,
+            binding=normalized_binding,
+            usable_only=normalized_usable_only,
+            sort_by=normalized_sort,
         )
 
-    all_items = items
-    mission_chest_filter = Q(template__effect_type=ItemTemplate.EffectType.LOOT_BOX) & (
-        Q(template__key__startswith=MISSION_CHEST_KEY_PREFIX) | Q(template__key__in=LEGACY_MISSION_CHEST_KEYS)
+    subcategories = (
+        subcategory_options(normalized_category, include_all=True, counts=subcategory_counts)
+        if normalized_category != "all"
+        else []
     )
-    if selected_category != "all":
-        if selected_category == MISSION_CHEST_CATEGORY_KEY:
-            items = items.filter(mission_chest_filter)
-        elif selected_category in tool_effect_types:
-            selected_category = tool_category_key
-            items = items.filter(template__effect_type__in=tool_effect_types).exclude(mission_chest_filter)
-        else:
-            items = items.filter(template__effect_type=selected_category)
+    for sub in subcategories:
+        sub["url"] = _build_warehouse_url(
+            tab=normalized_tab,
+            category=normalized_category,
+            subcategory=sub["key"],
+            search_query=normalized_search,
+            rarity=normalized_rarity,
+            binding=normalized_binding,
+            usable_only=normalized_usable_only,
+            sort_by=normalized_sort,
+        )
 
-    # 使用 values + distinct 只查询 effect_type，避免加载全部对象
-    # 并清除既有排序，避免 PostgreSQL 下 DISTINCT + 非选择列 ORDER BY 的兼容性问题。
-    effect_types = _distinct_effect_types(all_items.exclude(mission_chest_filter))
-
-    # 始终保留任务宝箱入口，空分类也能维持所选筛选项。
-    categories = [{"key": MISSION_CHEST_CATEGORY_KEY, "label": get_item_effect_type_label(MISSION_CHEST_CATEGORY_KEY)}]
-    has_tools = False
-    for effect_type in effect_types:
-        key = effect_type or "other"
-        if key in tool_effect_types:
-            has_tools = True
-            continue
-        label = get_item_effect_type_label(key)
-        categories.append({"key": key, "label": label})
-    if has_tools:
-        categories.append({"key": tool_category_key, "label": "道具"})
-
-    frozen_gold = context["frozen_gold_bars"] if current_tab == "warehouse" else 0
-
-    # 分页处理
-    warehouse_items, warehouse_grain_item = _ensure_warehouse_grain_item(
-        items,
-        manor,
-        current_tab=current_tab,
-        selected_category=selected_category,
+    warehouse_rows = _split_inventory_display_rows(
+        warehouse_items,
+        frozen_gold=frozen_gold,
+        binding_filter=normalized_binding,
     )
-    if current_tab == "warehouse":
-        _annotate_world_unique_scroll_use_status(warehouse_items)
-        _annotate_player_choice_guest_cards(warehouse_items)
-    for item in warehouse_items:
+    warehouse_rows = _sort_warehouse_rows(warehouse_rows, sort_by=normalized_sort)
+
+    paginator = Paginator(warehouse_rows, WAREHOUSE_PAGE_SIZE)
+    page_obj = paginator.get_page(page)
+    items_list = list(page_obj)
+    if normalized_tab == "warehouse":
+        _annotate_world_unique_scroll_use_status(items_list)
+        _annotate_player_choice_guest_cards(items_list)
+    for item in items_list:
         deposit_block_reason = get_treasury_deposit_block_reason(item.template)
         item.treasury_deposit_blocked = deposit_block_reason is not None
         item.treasury_deposit_hint = deposit_block_reason
 
-    if warehouse_grain_item is not None:
-        _append_missing_category_option(
-            categories,
-            effect_type=warehouse_grain_item.template.effect_type,
-            tool_effect_types=tool_effect_types,
-            tool_category_key=tool_category_key,
-        )
-    categories.sort(
-        key=lambda category: (
-            WAREHOUSE_CATEGORY_RANK.get(category["key"], len(WAREHOUSE_CATEGORY_RANK)),
-            category["label"],
-            category["key"],
-        )
+    # 仅在当前页实际存在需要选择门客的道具时，才查询门客表并构建对应的弹窗候选列表，
+    # 避免无门客道具的普通仓库页/藏宝阁页额外查表并渲染上百 KB 隐藏弹窗 HTML。
+    page_guest_actions, page_tool_payloads = (
+        _collect_page_guest_modal_tools(items_list) if normalized_tab == "warehouse" else (set(), [])
     )
+    if page_guest_actions:
+        all_guests = list(manor.guests.select_related("template").order_by("-level", "template__name", "id"))
+        eligible_guests = [guest for guest in all_guests if guest.status in {GuestStatus.IDLE, GuestStatus.INJURED}]
+        guest_item_selection = build_guest_item_selection_context(
+            manor,
+            eligible_guests=eligible_guests,
+            disguise_guests=all_guests,
+            soul_fusion_guests=all_guests,
+            tool_payloads=page_tool_payloads,
+            required_actions=page_guest_actions,
+        )
+        context["guests_for_rebirth"] = guest_item_selection.guests_for_rebirth
+        context["guests_for_xisuidan"] = guest_item_selection.guests_for_xisuidan
+        context["guests_for_xidianka"] = guest_item_selection.guests_for_xidianka
+        context["guests_for_soul_fusion"] = guest_item_selection.guests_for_soul_fusion
+        context["guests_for_rarity_upgrade"] = guest_item_selection.guests_for_rarity_upgrade
+        context["guests_for_disguise"] = guest_item_selection.guests_for_disguise
+        context["guests_for_avatar_disguise"] = guest_item_selection.guests_for_avatar_disguise
+        context["guest_disguise_avatar_options"] = (
+            get_guest_disguise_avatar_options()
+            if (guest_item_selection.has_guest_avatar_disguise_card and guest_item_selection.guests_for_avatar_disguise)
+            else []
+        )
+    else:
+        context["guests_for_rebirth"] = []
+        context["guests_for_xisuidan"] = []
+        context["guests_for_xidianka"] = []
+        context["guests_for_soul_fusion"] = []
+        context["guests_for_rarity_upgrade"] = []
+        context["guests_for_disguise"] = []
+        context["guests_for_avatar_disguise"] = []
+        context["guest_disguise_avatar_options"] = []
 
-    warehouse_rows = _split_inventory_display_rows(warehouse_items, frozen_gold=frozen_gold)
-    paginator = Paginator(warehouse_rows, WAREHOUSE_PAGE_SIZE)
-    page_obj = paginator.get_page(page)
-    items_list = list(page_obj)
+    base_filter_query = _build_warehouse_url(
+        tab=normalized_tab,
+        category=normalized_category,
+        subcategory=normalized_subcategory,
+        search_query=normalized_search,
+        rarity=normalized_rarity,
+        binding=normalized_binding,
+        usable_only=normalized_usable_only,
+        sort_by=normalized_sort,
+    ).lstrip("?")
 
     context["inventory_items"] = items_list
-    context["warehouse_grain_quantity"] = get_warehouse_grain_quantity(manor)
+    context["warehouse_grain_quantity"] = (
+        resolved_grain_quantity if resolved_grain_quantity is not None else get_warehouse_grain_quantity(manor)
+    )
     context["categories"] = categories
-    context["selected_category"] = selected_category
+    context["subcategories"] = subcategories
+    context["selected_category"] = normalized_category
+    context["selected_subcategory"] = normalized_subcategory
+    context["search_query"] = normalized_search
+    context["selected_rarity"] = normalized_rarity
+    context["rarity_options"] = ITEM_RARITY_FILTER_OPTIONS
+    context["binding_filter"] = normalized_binding
+    context["binding_options"] = WAREHOUSE_BINDING_OPTIONS
+    context["usable_only"] = normalized_usable_only
+    context["sort_by"] = normalized_sort
+    context["sort_options"] = WAREHOUSE_SORT_OPTIONS
+    context["has_active_filters"] = has_item_filters or normalized_sort != "default"
+    context["reset_filters_url"] = f"?tab={normalized_tab}"
+    context["pagination_query"] = base_filter_query
 
     # 分页信息
     context["pagination"] = {

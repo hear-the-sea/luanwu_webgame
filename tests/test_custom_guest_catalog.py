@@ -4,16 +4,19 @@ from pathlib import Path
 import yaml
 from PIL import Image
 
+from gameplay.item_categories import resolve_item_taxonomy
+
 ROOT = Path(__file__).resolve().parents[1]
 rules = import_module("gameplay.migrations.0202_custom_guest_items_and_templates")
 base_rules = import_module("gameplay.migrations.0203_custom_guest_orange_civil_base")
 copy_rules = import_module("gameplay.migrations.0242_player_facing_mission_item_copy")
+dark_sword_rules = import_module("gameplay.migrations.0293_custom_guest_dark_swords")
 
 
 def test_custom_guest_catalog_matches_migration_and_generated_images():
     items = {row["key"]: row for row in yaml.safe_load((ROOT / "data/item_templates.yaml").read_text())["items"]}
     for key, defaults in rules.ITEM_DEFAULTS.items():
-        expected = {
+        merged = {
             "key": key,
             **defaults,
             "effect_type": "tool",
@@ -23,6 +26,12 @@ def test_custom_guest_catalog_matches_migration_and_generated_images():
             "is_usable": key == "custom_guest_card",
             **copy_rules.ITEM_UPDATES.get(key, {}),
         }
+        category, subcategory = resolve_item_taxonomy(
+            key=key,
+            effect_type=merged["effect_type"],
+            effect_payload=merged.get("effect_payload"),
+        )
+        expected = {**merged, "category": category, "subcategory": subcategory}
         assert items[key] == expected
         with Image.open(ROOT / "data/images/items" / expected["image"]) as image:
             image.verify()
@@ -64,3 +73,30 @@ def test_custom_guest_template_catalog_matches_migration_and_standard_hp():
         for key, field in mapping.items():
             assert row["custom_stats"][key] == defaults[field]
         assert defaults["base_hp"] == {"green": 400, "blue": 600, "purple": 800, "orange": 1000}[rarity]
+
+
+def test_dark_sword_devour_items_match_migration():
+    items = {row["key"]: row for row in yaml.safe_load((ROOT / "data/item_templates.yaml").read_text())["items"]}
+    assert set(dark_sword_rules.ITEM_DEFAULTS) == {
+        "dark_sword_force",
+        "dark_sword_intellect",
+        "dark_sword_defense",
+        "dark_sword_agility",
+    }
+    for key, defaults in dark_sword_rules.ITEM_DEFAULTS.items():
+        merged = {
+            "key": key,
+            **defaults,
+            "effect_type": "tool",
+            "image": f"{key}.png",
+            "price": 0,
+            "storage_space": 1,
+            "is_usable": False,
+        }
+        category, subcategory = resolve_item_taxonomy(
+            key=key,
+            effect_type=merged["effect_type"],
+            effect_payload=merged.get("effect_payload"),
+        )
+        expected = {**merged, "category": category, "subcategory": subcategory}
+        assert items[key] == expected

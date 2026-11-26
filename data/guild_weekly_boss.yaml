@@ -1,0 +1,362 @@
+daily_attempts_per_member: 2
+max_guests_per_attack: 5
+attack_rewards:
+  base_contribution: 150
+  damage_contribution_step: 15000
+  max_bonus_contribution: 250
+  base_silver: 25000
+  damage_silver_step: 12000
+  max_bonus_silver: 35000
+stage_clear_rewards:
+  1:
+    guild_red_ruby: 20
+  2:
+    guild_red_ruby: 30
+  3:
+    guild_red_ruby: 50
+weekly_race_rewards:
+- min_rank: 1
+  max_rank: 1
+  min_cleared_stages: 1
+  guild_red_ruby: 60
+  warehouse_items:
+    soul_container:
+      quantity: 1
+      contribution_cost: 5000
+- min_rank: 2
+  max_rank: 2
+  min_cleared_stages: 1
+  guild_red_ruby: 45
+  warehouse_items:
+    xisuidan:
+      quantity: 2
+      contribution_cost: 3000
+- min_rank: 3
+  max_rank: 3
+  min_cleared_stages: 1
+  guild_red_ruby: 30
+  warehouse_items:
+    xisuidan:
+      quantity: 1
+      contribution_cost: 3000
+member_dividend_pools:
+  by_cleared_stages:
+    '0':
+      min_coins: 30
+      pool_coins: 200
+      min_silver: 20000
+      pool_silver: 150000
+    '1':
+      min_coins: 60
+      pool_coins: 500
+      min_silver: 40000
+      pool_silver: 400000
+    '2':
+      min_coins: 100
+      pool_coins: 900
+      min_silver: 70000
+      pool_silver: 750000
+    '3':
+      min_coins: 150
+      pool_coins: 1500
+      min_silver: 100000
+      pool_silver: 1200000
+  top_member_bonus_items:
+    '1':
+      xisuidan: 1
+    '2':
+      experience_watermelon: 2
+    '3':
+      experience_watermelon: 2
+bosses:
+- key: blackwind_trilogy
+  name: 黑风铁壁·三关总攻
+  description: 黑风关外围前哨可由全帮携护院齐攻，内寨护法互为犄角，终章则需全帮高战接力斩落守将。
+  stages:
+  - stage: 1
+    name: 一阶段·破兵海
+    mechanism: 外围守关前哨，全帮新手与主力皆可携护院协战消血；单场敌军血量有限，需全帮持续接力破阵。
+    stage_max_hp: 8000000
+    allow_troops: true
+    recommend_troops: true
+    enemy_level: 50
+    hp_scale: 1.0
+    stat_scale: 0.52
+    guests:
+    - key: guild_blackwind_assault_blade
+      label: 破阵刀头目
+      target_hp: 200000
+      skills:
+      - prison_break_blade
+      - bloodthirsty_fury
+    - key: guild_blackwind_bow_captain
+      label: 关楼弓都头
+      target_hp: 150000
+      skills:
+      - guild_blackwind_arrow_barrage
+      - comrade_command
+    - key: guild_blackwind_iron_guard
+      label: 铁盾卫长
+      target_hp: 150000
+      skills:
+      - iron_wall_heart
+      - draw_enemy_blades
+    troops:
+      qiang_hao: 300
+      jian_hao: 280
+      divine_archer: 300
+      dao_jie: 240
+    technology:
+      level: 4
+      guest_level: 50
+      guest_bonus: 0.05
+  - stage: 2
+    name: 二阶段·破护法
+    mechanism: 纯门客破阵（禁止携带护院）。护法精锐结阵自守，需靠中后期主力门客持续集火拔除。
+    stage_max_hp: 10000000
+    allow_troops: false
+    recommend_troops: false
+    enemy_level: 76
+    hp_scale: 1.0
+    stat_scale: 0.78
+    guests:
+    - key: guild_blackwind_gate_overseer
+      label: 黑风监军
+      target_hp: 175000
+      skills:
+      - guild_blackwind_overseer_order
+      - shenyi_poxu
+      - steadfast_planning
+    - key: guild_blackwind_iron_guard
+      label: 玄铁护法
+      target_hp: 140000
+      skills:
+      - iron_wall_heart
+      - draw_enemy_blades
+    - key: task_cultivation_vajra_guard
+      label: 金刚护法
+      target_hp: 140000
+      skills:
+      - dragon_roar
+      - desperate_beast
+    - key: task_cultivation_mind_guard
+      label: 明心护法
+      target_hp: 140000
+      skills:
+      - brahma_true_fire
+      - five_thunder_descent
+    troops: {}
+    technology: {}
+  - stage: 3
+    name: 三阶段·斩主将
+    mechanism: 纯门客终极总攻（禁止携带护院）。黑风守将亲自压阵，血厚攻烈，需全帮高战连日接力斩杀。
+    stage_max_hp: 16000000
+    allow_troops: false
+    recommend_troops: false
+    enemy_level: 96
+    hp_scale: 1.0
+    stat_scale: 1.12
+    guests:
+    - key: guild_blackwind_gate_general
+      label: 黑风关总帅
+      is_boss: true
+      target_hp: 500000
+      skills:
+      - guild_blackwind_battle_standard
+      - guild_blackwind_gate_breaker
+      - desperate_beast
+    - key: guild_blackwind_gate_overseer
+      label: 随帅监军
+      target_hp: 260000
+      skills:
+      - guild_blackwind_overseer_order
+      - shenyi_poxu
+    troops: {}
+    technology: {}
+- key: changban_cavalry_trilogy
+  name: 长坂虎豹·连环破阵
+  description: 虎豹前锋携轻骑守关可由全帮齐攻，随后名将纯门客迎战，终章正面对决常胜将军与虎豹都督。
+  stages:
+  - stage: 1
+    name: 一阶段·破精骑兵海
+    mechanism: 外围轻骑前哨，全帮新手与主力皆可携枪系与重装护院正面承伤、合力削减血池。
+    stage_max_hp: 8000000
+    allow_troops: true
+    recommend_troops: true
+    enemy_level: 52
+    hp_scale: 1.0
+    stat_scale: 0.58
+    guests:
+    - key: task_zhanlong_tiebeixiong
+      label: 先登铁背熊
+      target_hp: 260000
+      skills:
+      - zhanlong_iron_hammer
+      - iron_wall_heart
+    - key: task_baimenlou_zangba
+      label: 轻骑副统领
+      target_hp: 220000
+      skills:
+      - city_felling_strike
+      - comrade_command
+    troops:
+      bloodthirsty_cavalry: 240
+      qiang_hao: 340
+      divine_archer: 340
+    technology:
+      level: 4
+      guest_level: 52
+      guest_bonus: 0.05
+  - stage: 2
+    name: 二阶段·破名将护阵
+    mechanism: 纯门客破阵（禁止携带护院）。三名骁将各怀绝技轮番强攻，考验中后期主力门客成色。
+    stage_max_hp: 10000000
+    allow_troops: false
+    recommend_troops: false
+    enemy_level: 74
+    hp_scale: 1.0
+    stat_scale: 0.53
+    guests:
+    - key: task_zhanlong_guanyu
+      label: 镇阵关羽
+      target_hp: 220000
+      skills:
+      - zhanlong_azure_dragon_slash
+      - desperate_beast
+    - key: task_zhanlong_zhangfei
+      label: 断喝张飞
+      target_hp: 180000
+      skills:
+      - zhanlong_tiger_dragon_roar
+      - iron_wall_heart
+    - key: task_zhanlong_machao
+      label: 西凉马超
+      target_hp: 180000
+      skills:
+      - zhanlong_xiliang_charge
+      - bloodthirsty_fury
+    troops: {}
+    technology: {}
+  - stage: 3
+    name: 三阶段·斩虎豹主将
+    mechanism: 纯门客终极总攻（禁止携带护院）。曹纯与赵云联手守阵，需全帮高战连日集火斩将。
+    stage_max_hp: 16000000
+    allow_troops: false
+    recommend_troops: false
+    enemy_level: 92
+    hp_scale: 1.0
+    stat_scale: 0.62
+    guests:
+    - key: task_zhanlong_caochun
+      label: 虎豹都督·曹纯
+      is_boss: true
+      target_hp: 500000
+      skills:
+      - zhanlong_cavalry_command
+      - zhanlong_cavalry_assault
+      - bloodthirsty_fury
+    - key: task_zhanlong_zhaoyun
+      label: 龙胆赵云
+      target_hp: 260000
+      skills:
+      - zhanlong_dragon_guard
+      - zhanlong_dragon_assault
+    troops: {}
+    technology: {}
+- key: hulao_wushuang_trilogy
+  name: 虎牢无双·群英讨伐
+  description: 先携护院破外围陷阵军，再纯门客闯文武双护，终章全帮连日集火正面对决无双战神吕布。
+  stages:
+  - stage: 1
+    name: 一阶段·破陷阵兵海
+    mechanism: 高顺与张辽统领外围守军列阵，全帮新手与主力皆可携护院协战推进进度。
+    stage_max_hp: 8000000
+    allow_troops: true
+    recommend_troops: true
+    enemy_level: 52
+    hp_scale: 1.0
+    stat_scale: 0.54
+    guests:
+    - key: task_baimenlou_gaoshun
+      label: 陷阵高顺
+      target_hp: 260000
+      skills:
+      - iron_wall_heart
+      - comrade_command
+    - key: task_baimenlou_zhangliao
+      label: 锐骑张辽
+      target_hp: 220000
+      skills:
+      - hell_instant_formation
+      - city_felling_strike
+    troops:
+      dao_jie: 320
+      qiang_hao: 320
+      divine_archer: 280
+      quan_ba: 240
+    technology:
+      level: 4
+      guest_level: 52
+      guest_bonus: 0.05
+  - stage: 2
+    name: 二阶段·破文武双护
+    mechanism: 纯门客破阵（禁止携带护院）。敌阵兼顾策攻强控与重装肉盾，适合均衡主力阵容接力应对。
+    stage_max_hp: 10000000
+    allow_troops: false
+    recommend_troops: false
+    enemy_level: 66
+    hp_scale: 1.0
+    stat_scale: 0.36
+    guests:
+    - key: task_baimenlou_chengong
+      label: 鬼谋陈宫
+      target_hp: 175000
+      skills:
+      - shenyi_poxu
+      - wanxian_fengbang_zhiming
+    - key: task_baimenlou_zangba
+      label: 悍将臧霸
+      target_hp: 140000
+      skills:
+      - meteor_pierce_moon
+      - bloodthirsty_fury
+    - key: task_legend_east_sea_dragon
+      label: 镇坛龙将
+      target_hp: 140000
+      skills:
+      - dragon_roar
+      - iron_wall_heart
+    - key: task_legend_erlang_shen
+      label: 显圣真君
+      target_hp: 140000
+      skills:
+      - wanxian_yuxu_tianfa
+      - steadfast_planning
+    troops: {}
+    technology: {}
+  - stage: 3
+    name: 三阶段·斩无双战神
+    mechanism: 纯门客终极总攻（禁止携带护院）。吕布坐镇虎牢关楼，靠全帮成员每日接力将其斩落马下。
+    stage_max_hp: 16000000
+    allow_troops: false
+    recommend_troops: false
+    enemy_level: 94
+    hp_scale: 1.0
+    stat_scale: 0.66
+    guests:
+    - key: task_hulao_lvbu
+      label: 无双战神·吕布
+      is_boss: true
+      target_hp: 500000
+      skills:
+      - hell_instant_formation
+      - surname_li_elai_crushing_blow
+      - bloodthirsty_fury
+    - key: task_baimenlou_lvbu
+      label: 虎牢副影·吕布
+      target_hp: 260000
+      skills:
+      - surname_li_elai_last_stand
+      - desperate_beast
+    troops: {}
+    technology: {}

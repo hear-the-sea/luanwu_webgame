@@ -33,6 +33,7 @@ from gameplay.services.virtual_player_core.population_runtime import (
     roll_virtual_player_population,
     scan_virtual_player_population_demands,
 )
+from gameplay.services.virtual_player_core.recovery import probe_stale_quarantined_recoveries
 from gameplay.services.virtual_player_core.recruitment import (
     VIRTUAL_RECRUITMENT_SCAN_BATCH_SIZE,
     schedule_due_virtual_recruitments,
@@ -311,6 +312,26 @@ def cleanup_virtual_player_safety_metrics_task(
         "windows_deleted": result.windows_deleted,
         "event_cutoff": result.event_cutoff.isoformat(),
         "window_cutoff": result.window_cutoff.isoformat(),
+    }
+
+
+@shared_task(name="gameplay.probe_virtual_player_quarantines")
+def probe_virtual_player_quarantines_task(limit: int = 20) -> dict[str, object]:
+    """对超过冷却期的陈旧虚拟玩家隔离项执行有界半开探测。"""
+    probed = probe_stale_quarantined_recoveries(limit=limit)
+    if probed:
+        logger.info(
+            "Half-open probed %d stale quarantined virtual-player recovery rows",
+            len(probed),
+            extra={
+                "event": "virtual_player_quarantine_half_open_probed",
+                "probed_count": len(probed),
+                "probed_keys": [f"{row.scope}:{row.entity_key}" for row in probed],
+            },
+        )
+    return {
+        "probed_count": len(probed),
+        "probed_keys": [f"{row.scope}:{row.entity_key}" for row in probed],
     }
 
 

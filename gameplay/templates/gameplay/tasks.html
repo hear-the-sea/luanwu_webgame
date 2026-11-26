@@ -9,6 +9,12 @@
 
 {% block content %}
 <section class="dashboard player-tasks-page" data-player-tasks-page>
+    {% if max_expeditions %}
+    <div class="flex items-center justify-between flex-wrap gap-2 mb-3">
+        <span class="tw-chip" data-personal-expedition-usage>出征部队 {{ active_expedition_count }} / {{ max_expeditions }}{% if expedition_limit_reached %}（已满）{% endif %}</span>
+        <span class="tw-muted text-sm">个人任务、踢馆、侦察共享同时出征上限（防守任务不占名额）</span>
+    </div>
+    {% endif %}
     <nav class="tw-mission-tabs">
         <button class="tw-trade-tab{% if active_tab == 'junior' %} active{% endif %}" data-tab="junior">初级任务</button>
         <button class="tw-trade-tab{% if active_tab == 'intermediate' %} active{% endif %}" data-tab="intermediate">中级任务</button>
@@ -217,8 +223,12 @@
                 {% endif %}
                 {% if selected_mission.is_defense %}
                     <span class="tw-chip">自动使用空闲门客</span>
+                    <span class="tw-chip">不占出征上限</span>
                 {% else %}
                     <span class="tw-chip">队伍上限 {{ max_squad }}</span>
+                    {% if max_expeditions %}
+                        <span class="tw-chip" data-modal-expedition-usage>出征部队 {{ active_expedition_count }} / {{ max_expeditions }}</span>
+                    {% endif %}
                 {% endif %}
             </div>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
@@ -317,7 +327,7 @@
                                 </h4>
                                 {% if not selected_mission.is_defense %}
                                 <button type="button" class="tw-btn-primary shrink-0" data-task-quick-launch
-                                        {% if selected_is_guild_mission and not selected_guild_has_membership or selected_is_guild_mission and selected_guild_weekly_remaining <= 0 or not selected_is_guild_mission and selected_attempts >= selected_daily_limit or not can_afford_entry_cost or not available_guests %}disabled{% endif %}>快速出征</button>
+                                        {% if expedition_limit_reached or selected_is_guild_mission and not selected_guild_has_membership or selected_is_guild_mission and selected_guild_weekly_remaining <= 0 or not selected_is_guild_mission and selected_attempts >= selected_daily_limit or not can_afford_entry_cost or not available_guests %}disabled{% endif %}>快速出征</button>
                                 {% endif %}
                             </div>
                             {% if selected_mission.is_defense %}
@@ -453,6 +463,10 @@
                                 {% elif not can_afford_entry_cost %}
                                     <button type="submit" class="tw-btn-secondary" disabled>
                                         信物不足
+                                    </button>
+                                {% elif expedition_limit_reached and not selected_mission.is_defense %}
+                                    <button type="submit" class="tw-btn-secondary" disabled>
+                                        出征部队已满（{{ active_expedition_count }}/{{ max_expeditions }}）
                                     </button>
                                 {% elif not available_guests and not selected_mission.is_defense %}
                                     <button type="submit" class="tw-btn-secondary" disabled>

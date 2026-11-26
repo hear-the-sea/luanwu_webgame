@@ -13,15 +13,21 @@ from core.exceptions import InsufficientStockError
 from gameplay.models import InventoryItem, ItemTemplate, WorldChatSendAttempt
 from gameplay.services.manor.bootstrap import ManorNotFoundError
 from gameplay.services.manor.core import ensure_manor
-from gameplay.services.world_chat_delivery import WorldChatOperationConflictError, WorldChatValidationError
+from gameplay.services.world_chat_delivery import (
+    WORLD_CHAT_HISTORY_TTL_SECONDS,
+    WorldChatOperationConflictError,
+    WorldChatValidationError,
+)
 from websocket.consumers import WorldChatConsumer
 from websocket.consumers.session_guard import WebSocketSessionValidationResult
 from websocket.consumers.world_chat import WorldChatInfrastructureError
 
 
 class WorldChatConsumerTests(SimpleTestCase):
-    def test_history_ttl_is_24_hours(self):
-        self.assertEqual(WorldChatConsumer.HISTORY_MESSAGE_TTL_SECONDS, 24 * 60 * 60)
+    def test_history_ttl_is_7_days(self):
+        expected_ttl_seconds = 7 * 24 * 60 * 60
+        self.assertEqual(WORLD_CHAT_HISTORY_TTL_SECONDS, expected_ttl_seconds)
+        self.assertEqual(WorldChatConsumer.HISTORY_MESSAGE_TTL_SECONDS, expected_ttl_seconds)
 
     def _build_consumer(self) -> WorldChatConsumer:
         consumer = WorldChatConsumer()

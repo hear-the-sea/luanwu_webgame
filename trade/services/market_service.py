@@ -304,7 +304,9 @@ def get_active_listings(
     item_template_id: int = None,
     order_by: str = "-listed_at",
     category: str = None,
+    subcategory: str = None,
     rarity: str = None,
+    search_query: str = None,
 ) -> QuerySet:
     """
     获取在售挂单列表
@@ -312,8 +314,10 @@ def get_active_listings(
     Args:
         item_template_id: 物品模板ID（可选）
         order_by: 排序字段
-        category: 物品类别筛选
+        category: 一级物品类别筛选
+        subcategory: 二级物品类别筛选
         rarity: 稀有度筛选
+        search_query: 物品名称关键字筛选
 
     Returns:
         挂单查询集
@@ -326,7 +330,9 @@ def get_active_listings(
         allowed_order_by=ALLOWED_LISTING_ORDER_BY,
         legacy_tool_effect_types=LEGACY_TOOL_EFFECT_TYPES,
         category=category,
+        subcategory=subcategory,
         rarity=rarity,
+        search_query=search_query,
     )
 
 

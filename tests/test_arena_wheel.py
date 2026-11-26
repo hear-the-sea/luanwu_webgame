@@ -361,6 +361,9 @@ def test_registration_failure_does_not_release_replaced_creation_lock(wheel_regi
 
 
 def test_wheel_defense_debuff_reduces_max_hp_from_defense_loss():
+    from core.config import GUEST
+
+    hp_per_defense = int(GUEST.DEFENSE_TO_HP_MULTIPLIER)
     assert wheel_core.get_arena_wheel_debuffed_defense_and_max_hp(
         defense_stat=100,
         max_hp=6000,
@@ -370,12 +373,12 @@ def test_wheel_defense_debuff_reduces_max_hp_from_defense_loss():
         defense_stat=100,
         max_hp=6000,
         debuff_stacks=1,
-    ) == (95, 5850)
+    ) == (95, 6000 - 5 * hp_per_defense)
     assert wheel_core.get_arena_wheel_debuffed_defense_and_max_hp(
         defense_stat=100,
         max_hp=6000,
         debuff_stacks=2,
-    ) == (90, 5700)
+    ) == (90, 6000 - 10 * hp_per_defense)
 
 
 def test_real_wheel_bout_persists_report_and_remaining_guest_hp(manor_factory):

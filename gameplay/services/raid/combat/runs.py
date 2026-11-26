@@ -18,6 +18,7 @@ from gameplay.services.resources import grant_resources_locked
 from guests.models import Guest, GuestStatus
 
 from ....models import Manor, RaidRun, ResourceEvent
+from ...expedition_limits import get_active_personal_expedition_count
 from ...utils.messages import create_message
 from .config import PVPConstants
 from .finalize import finalize_raid as _finalize_raid_command
@@ -55,7 +56,8 @@ from .run_side_effects import (
     send_raid_incoming_message,
 )
 from .start import start_raid as _start_raid_command
-from .travel import calculate_raid_travel_time, get_active_raid_count
+from .travel import calculate_raid_travel_time
+from .travel import get_active_raid_count as _travel_get_active_raid_count
 
 # Import troop management helpers (moved to troop_ops, re-exported for callers).
 from .troop_ops import (  # noqa: F401
@@ -69,6 +71,9 @@ from .troop_ops import (  # noqa: F401
 
 # Import normalization helpers from the troops sub-module (still used in this file).
 from .troops import _normalize_mapping, _normalize_positive_int_mapping  # noqa: F401
+
+# 兼容旧调用与单测 monkeypatch 点；默认未打桩时按个人任务+踢馆+侦察共享上限计数。
+get_active_raid_count = _travel_get_active_raid_count
 
 logger = logging.getLogger(__name__)
 
@@ -162,6 +167,12 @@ def _load_locked_attacker(attacker_id: int) -> Manor:
     return load_locked_attacker(manor_model=Manor, attacker_id=attacker_id)
 
 
+def _get_active_expedition_count(attacker: Manor) -> int:
+    if get_active_raid_count is not _travel_get_active_raid_count:
+        return int(get_active_raid_count(attacker))
+    return get_active_personal_expedition_count(attacker)
+
+
 def start_raid(
     attacker: Manor, defender: Manor, guest_ids: List[int], troop_loadout: Dict[str, int], seed: Optional[int] = None
 ) -> RaidRun:
@@ -193,7 +204,7 @@ def start_raid(
         lock_manor_pair=_lock_manor_pair,
         now_func=timezone.now,
         recheck_can_attack_target=_recheck_can_attack_target,
-        get_active_raid_count=get_active_raid_count,
+        get_active_raid_count=_get_active_expedition_count,
         raid_max_concurrent=PVPConstants.RAID_MAX_CONCURRENT,
         consume_action_points=_consume_raid_action_points,
         load_and_validate_attacker_guests=_load_and_validate_attacker_guests,

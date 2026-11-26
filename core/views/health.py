@@ -229,12 +229,16 @@ def _check_celery_broker_ready() -> tuple[bool, str | None]:
 
 def _check_celery_workers_ready() -> tuple[bool, str | None]:
     try:
-        from config.celery import app as celery_app
+        inspect_ping_enabled = bool(getattr(settings, "HEALTH_CHECK_CELERY_INSPECT_PING", False))
+        if inspect_ping_enabled:
+            from config.celery import app as celery_app
 
-        responses = celery_app.control.inspect(timeout=1.0).ping() or {}
-        if not responses:
-            raise HealthCheckFailure("no Celery workers responded to ping")
+            responses = celery_app.control.inspect(timeout=1.0).ping() or {}
+            if not responses:
+                raise HealthCheckFailure("no Celery workers responded to ping")
         queues = getattr(settings, "CELERY_WORKER_HEALTH_QUEUES", ())
+        if not queues and not inspect_ping_enabled:
+            raise HealthCheckFailure("no Celery worker health queues configured")
         max_age = max(60, int(getattr(settings, "HEALTH_CHECK_WORKER_QUEUE_MAX_AGE_SECONDS", 180)))
         now = timezone.now().timestamp()
         missing = []

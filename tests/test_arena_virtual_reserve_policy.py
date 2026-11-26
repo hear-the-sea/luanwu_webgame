@@ -186,9 +186,9 @@ def test_virtual_roster_target_is_stable_and_varies_above_human_reference() -> N
     second = virtual_roster_target_count(**kwargs)
 
     assert first == second
-    assert 4 <= first <= 10
+    assert 4 <= first <= 5
     targets = {virtual_roster_target_count(**{**kwargs, "profile_id": profile_id}) for profile_id in range(1, 51)}
-    assert targets <= set(range(4, 11))
+    assert targets == {4, 5}
     assert len(targets) > 1
 
 
