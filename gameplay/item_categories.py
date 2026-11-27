@@ -185,10 +185,13 @@ LEGACY_MISSION_CHEST_ITEM_KEYS: frozenset[str] = frozenset(
         "saiwai_equipment_box",
         "fengshen_equipment_box",
         "huashan_wulin_chest",
+        "arena_trial_relic_chest",
+        "guild_boss_relic_chest",
+        "auction_ancient_relic_chest",
     }
 )
-GUEST_SUMMON_TOKEN_KEYS: frozenset[str] = frozenset({"mingjiao_holy_fire_token", "mingjiao_fire_seed"})
-CURRENCY_SUPPLY_KEYS: frozenset[str] = frozenset({"grain", "gold_bar", "chunqiu_coin", "red_ruby", "haorenka"})
+GUEST_SUMMON_TOKEN_KEYS: frozenset[str] = frozenset({"mingjiao_holy_fire_token", "mingjiao_fire_seed", "haorenka"})
+CURRENCY_SUPPLY_KEYS: frozenset[str] = frozenset({"grain", "gold_bar", "chunqiu_coin", "red_ruby"})
 RANCH_PRODUCE_KEYS: frozenset[str] = frozenset({"ji", "ya", "e", "zhu", "niu"})
 QUEST_TOKEN_KEYS: frozenset[str] = frozenset(
     {
@@ -293,6 +296,8 @@ def infer_item_taxonomy(
         return ItemCategoryKey.GUEST_GROWTH, ItemSubcategoryKey.MEDICINE_EXP
 
     if normalized_et == "resource":
+        if normalized_key in GUEST_SUMMON_TOKEN_KEYS:
+            return ItemCategoryKey.GUEST_GROWTH, ItemSubcategoryKey.GUEST_SUMMON
         if normalized_key in CURRENCY_SUPPLY_KEYS:
             return ItemCategoryKey.MATERIAL_TOKEN, ItemSubcategoryKey.CURRENCY_SUPPLY
         if normalized_key in RANCH_PRODUCE_KEYS:

@@ -2,6 +2,221 @@
 # skills/skill_books 由 load_guest_templates 导入。
 
 skills:
+  # ---------- 昆仑封天坛：太古六圣专属技能 ----------
+  - key: kunlun_xuanyuan_sword
+    name: 轩辕圣剑
+    rarity: orange
+    kind: active
+    description: 人皇轩辕以42%固定概率挥出人道剑气横斩三敌，有65%概率震碎护甲（2回合）；龙脉护体触发后转为同时斩击四人。
+    targets: 3
+    damage_formula:
+      base: 1400
+      ally: {force: 4.3, defense: 1.4}
+      enemy: {defense: 0.22}
+    status_effect: armor_broken
+    status_probability: 0.65
+    status_duration: 2
+    passive_config:
+      active:
+        trigger_chance: 0.42
+
+  - key: kunlun_xuanyuan_dragon_pulse
+    name: 龙脉护体
+    rarity: orange
+    kind: passive
+    description: 生命低于35%时引动九州龙脉，运势增加120，轩辕圣剑改为同时斩击四名敌人，每场战斗仅触发一次，持续至战斗结束。
+    passive_config:
+      triggers:
+        - timing: hit_taken
+          conditions:
+            hp_ratio_lt: 0.35
+          effects: &kunlun_xuanyuan_dragon_pulse_effects
+            - type: enrage
+              luck_bonus: 120
+              skill_key: kunlun_xuanyuan_sword
+              targets: 4
+              log_name: 龙脉护体
+              message: 人皇轩辕引动九州龙脉，运势大增，轩辕圣剑转为同时斩击四人！
+        - timing: action_before
+          conditions:
+            hp_ratio_lt: 0.35
+          effects: *kunlun_xuanyuan_dragon_pulse_effects
+
+  - key: kunlun_fuxi_bagua
+    name: 八卦天衍
+    rarity: orange
+    kind: active
+    description: 先天伏羲以42%固定概率推演八卦灵象侵袭三敌，有65%概率使其士气低落（2回合）。
+    targets: 3
+    damage_formula:
+      base: 1300
+      ally: {intellect: 4.1, agility: 1.6}
+      enemy: {intellect: 0.2, defense: 0.12}
+    status_effect: weakened
+    status_probability: 0.65
+    status_duration: 2
+    passive_config:
+      active:
+        trigger_chance: 0.42
+
+  - key: kunlun_fuxi_mirror
+    name: 先天八卦阵
+    rarity: orange
+    kind: passive
+    description: 每回合展开先天八卦护体，将所受伤害的26%反震予攻击者（单次反震上限25000）。
+    passive_config:
+      triggers:
+        - timing: round_start
+          conditions:
+            state_absent: kunlun_fuxi_mirror_announced
+          effects:
+            - type: set_state
+              key: kunlun_fuxi_mirror_announced
+              value: true
+            - type: emit_log
+              log_name: 先天八卦阵
+              message: 先天伏羲展开八卦护体，来袭攻势将受反震之力！
+        - timing: round_start
+          effects:
+            - type: set_reflect
+              ratio: 0.26
+              cap: 25000
+              target_scope: self
+              log_name: 先天八卦阵
+
+  - key: kunlun_nvwa_mend
+    name: 五色补天
+    rarity: orange
+    kind: passive
+    description: 每回合以五色神石为己方诸圣分摊超过24000的单次伤害（超出部分仅生效40%），并在生命低于35%时自行回复35%最大生命一次。
+    passive_config:
+      triggers:
+        - timing: round_start
+          effects:
+            - type: set_softcap
+              threshold: 24000
+              overflow_ratio: 0.4
+              target_scope: allies
+              target_kind_is: guest
+        - timing: action_before
+          conditions:
+            hp_ratio_lt: 0.35
+            state_absent: kunlun_nvwa_mend_used
+          effects:
+            - type: set_state
+              key: kunlun_nvwa_mend_used
+              value: true
+            - type: emit_log
+              log_name: 五色补天
+              message: 补天女娲凝炼五色石光，气血大复！
+            - type: heal_ratio
+              value: 0.35
+              max_hp_based: true
+              log: true
+              log_name: 五色补天
+
+  - key: kunlun_shennong_blight
+    name: 百草噬灵
+    rarity: orange
+    kind: active
+    description: 百草神农以40%固定概率催动异草秘毒侵袭两名敌人，有65%概率使其士气低落（2回合）。
+    targets: 2
+    damage_formula:
+      base: 1050
+      ally: {intellect: 3.2, defense: 1.8}
+      enemy: {defense: 0.22, intellect: 0.14}
+    status_effect: weakened
+    status_probability: 0.65
+    status_duration: 2
+    passive_config:
+      active:
+        trigger_chance: 0.4
+
+  - key: kunlun_lier_seal
+    name: 太清玄禁
+    rarity: orange
+    kind: active
+    description: 道祖李耳以38%固定概率施展太清玄禁封锁两名敌人，有50%概率使其眩晕（1回合）。
+    targets: 2
+    damage_formula:
+      base: 1150
+      ally: {intellect: 3.8, agility: 1.8}
+      enemy: {intellect: 0.22, agility: 0.12}
+    status_effect: stunned
+    status_probability: 0.5
+    status_duration: 1
+    passive_config:
+      active:
+        trigger_chance: 0.38
+
+  - key: kunlun_sunwu_art_of_war
+    name: 兵法十三篇
+    rarity: orange
+    kind: passive
+    description: 兵圣孙武在阵时，每回合令己方全体护院伤害提高25%、所受伤害降低18%；兵圣阵亡后下回合增益消散。
+    passive_config:
+      triggers:
+        - timing: round_start
+          conditions:
+            state_absent: kunlun_sunwu_announced
+          effects:
+            - type: set_state
+              key: kunlun_sunwu_announced
+              value: true
+            - type: emit_log
+              log_name: 兵法十三篇
+              message: 兵圣孙武运筹帷幄，全体天兵护院攻防威势大涨！
+        - timing: round_start
+          effects:
+            - type: modify_outgoing_damage
+              value: 1.25
+              target_scope: allies
+              target_kind_is: troop
+            - type: modify_incoming_damage
+              value: 0.82
+              target_scope: allies
+              target_kind_is: troop
+
+  # ---------- 九九重阳斗瘟神：汝河瘟神专属技能 ----------
+  - key: chongyang_plague_miasma
+    name: 瘟瘴侵蚀
+    rarity: orange
+    kind: active
+    description: 汝河瘟神以35%固定概率挥散疫瘴，侵袭两名敌人并有65%概率使其士气低落（下次行动伤害降低30%）。疫气弥漫触发后改为侵袭三名敌人。
+    targets: 2
+    damage_formula:
+      base: 720
+      ally: {force: 2.2, intellect: 2.8}
+      enemy: {defense: 0.28, intellect: 0.15}
+    status_effect: weakened
+    status_probability: 0.65
+    status_duration: 1
+    passive_config:
+      active:
+        trigger_chance: 0.35
+
+  - key: chongyang_plague_aura
+    name: 疫气弥漫
+    rarity: orange
+    kind: passive
+    description: 生命低于35%时引动汝河残瘴，瘟瘴侵蚀改为同时侵袭三名敌人，每场战斗仅触发一次，持续至战斗结束。
+    passive_config:
+      triggers:
+        - timing: hit_taken
+          conditions:
+            hp_ratio_lt: 0.35
+          effects: &chongyang_plague_aura_effects
+            - type: enrage
+              luck_bonus: 0
+              skill_key: chongyang_plague_miasma
+              targets: 3
+              log_name: 疫气弥漫
+              message: 汝河瘟神催动漫天疫瘴，瘟瘴侵蚀转为同时侵袭三人！
+        - timing: action_before
+          conditions:
+            hp_ratio_lt: 0.35
+          effects: *chongyang_plague_aura_effects
+
   # ---------- 姓氏传说之李：恶来专属技能 ----------
   - key: surname_li_elai_crushing_blow
     name: 崩山裂甲
@@ -41,6 +256,46 @@ skills:
           conditions:
             hp_ratio_lt: 0.3
           effects: *surname_li_elai_last_stand_effects
+
+  # ---------- 姓氏传说之张：凿齿专属技能 ----------
+  - key: surname_zhang_zaochi_chisel_cleave
+    name: 凿牙崩盾
+    rarity: orange
+    kind: active
+    description: 凿齿以35%固定概率挥戈撞盾，攻击两名敌人并有75%概率使其士气低落（下次行动伤害降低30%）。凶牙狂潮触发后改为攻击三名敌人。
+    targets: 2
+    damage_formula:
+      base: 740
+      ally: {force: 3.6, agility: 1.6}
+      enemy: {defense: 0.28}
+    status_effect: weakened
+    status_probability: 0.75
+    status_duration: 1
+    passive_config:
+      active:
+        trigger_chance: 0.35
+
+  - key: surname_zhang_zaochi_fierce_tide
+    name: 凶牙狂潮
+    rarity: orange
+    kind: passive
+    description: 生命低于35%时凶性大发，凿牙崩盾改为同时攻击三名敌人，每场战斗仅触发一次，持续至战斗结束。
+    passive_config:
+      triggers:
+        - timing: hit_taken
+          conditions:
+            hp_ratio_lt: 0.35
+          effects: &surname_zhang_zaochi_fierce_tide_effects
+            - type: enrage
+              luck_bonus: 0
+              skill_key: surname_zhang_zaochi_chisel_cleave
+              targets: 3
+              log_name: 凶牙狂潮
+              message: 凿齿厉啸震野，凿牙崩盾转为同时攻击三人！
+        - timing: action_before
+          conditions:
+            hp_ratio_lt: 0.35
+          effects: *surname_zhang_zaochi_fierce_tide_effects
 
   # ---------- 战龙在野任务专属技能 ----------
   - key: zhanlong_iron_hammer
@@ -521,7 +776,7 @@ skills:
       base: 3500
       ally_min:
         stats: [force, intellect]
-        coefficient: 23
+        coefficient: 24
     required_level: 80
     required_force: 400
     required_intellect: 400

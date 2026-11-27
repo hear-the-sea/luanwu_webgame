@@ -22,6 +22,7 @@ from guests.models import Guest, GuestTemplate, Skill
 rules = import_module("gameplay.migrations.0237_surname_li_mission")
 name_rules = import_module("gameplay.migrations.0238_surname_li_simplified_name")
 balance_rules = import_module("gameplay.migrations.0241_current_mission_balance")
+surname_drop_rules = import_module("gameplay.migrations.0305_rebalance_surname_mission_drops")
 DATA = Path(__file__).resolve().parents[1] / "data"
 EXCHANGES = [("li_clan_card", 50, "hero_li_lizhen"), ("villain_card", 300, "hero_heishan_laoyao")]
 
@@ -40,14 +41,38 @@ def test_surname_li_content_matches_snapshot_and_current_balance_overrides():
             "name": "姓氏传说之“李”",
             "display_order": 1000,
             "base_travel_time": 2400,
-            "enemy_troops": {"dao_sheng": 800, "qiang_wang": 400},
-            "enemy_technology": {"level": 10, "guest_level": 100, "guest_bonus": 0.25},
+            "drop_table": {"silver": 40000, "mission_chest_v3_surname_legend_li": 1},
+            "enemy_troops": {"dao_sheng": 950, "qiang_wang": 500},
+            "enemy_technology": {"level": 10, "guest_level": 100, "guest_bonus": 0.35},
         }
         assert {field: missions[key][field] for field in snapshot} == expected
+    chest_expected_overrides = {
+        "mission_chest_v3_surname_legend_li": {
+            "description": "守护李氏传承所得的宝箱。开启后获得李子×2，并有机会获得李氏卡、恶人卡以及青霜鹿、龙睛珠。",
+            "effect_payload": {
+                **rules.ITEM_DEFAULTS["mission_chest_v3_surname_legend_li"]["effect_payload"],
+                "reward_theme": "木子传承：李子、李氏卡、恶人卡与青霜鹿/龙睛珠",
+                "random_item_groups": [
+                    *rules.ITEM_DEFAULTS["mission_chest_v3_surname_legend_li"]["effect_payload"]["random_item_groups"],
+                    {
+                        "label": "木子紫珍",
+                        "chance": 0.15,
+                        "min_quantity": 1,
+                        "max_quantity": 1,
+                        "choices": [
+                            {"item_key": "equip_qingshuanglu", "weight": 1},
+                            {"item_key": "equip_longjingzhu", "weight": 1},
+                        ],
+                    },
+                ],
+            },
+        }
+    }
     for key, snapshot in rules.ITEM_DEFAULTS.items():
         current = deepcopy(items[key])
         current["image"] = "items/" + current["image"]
-        assert {field: current[field] for field in snapshot} == snapshot
+        expected_item = {**snapshot, **chest_expected_overrides.get(key, {})}
+        assert {field: current[field] for field in snapshot} == expected_item
     for key, snapshot in rules.SKILL_DEFAULTS.items():
         assert {field: skills[key][field] for field in snapshot} == snapshot
     for rarity, entries in _yaml("guests/surname_li.yaml")["heroes"].items():
@@ -69,7 +94,10 @@ def test_surname_li_content_matches_snapshot_and_current_balance_overrides():
             assert snapshot["attribute_weights"] == entry.get("attribute_weights", {})
             assert snapshot["default_morality"] == entry.get("default_morality", 70)
             assert not snapshot["is_hermit"] and not snapshot["is_world_unique"]
-            assert rules.GUEST_SKILLS[entry["key"]] == entry["skills"]
+            if entry["key"] in surname_drop_rules.CLEARED_INITIAL_SKILL_GUEST_KEYS:
+                assert not entry.get("skills")
+            else:
+                assert rules.GUEST_SKILLS[entry["key"]] == entry["skills"]
             for field, value in entry["custom_stats"].items():
                 target = "base_attack" if field == "force" else field if field == "base_hp" else "base_" + field
                 assert snapshot[target] == value
@@ -170,6 +198,18 @@ def test_forward_balance_migrations_match_yaml_and_preserve_player_data(surname_
             apps, schema_editor
         )
 
+    cellar.refresh_from_db()
+    assert cellar.enemy_technology == {
+        "level": 9,
+        "guest_level": 100,
+        "guest_bonus": 0.2,
+        "levels": {"wolf_hp": 3},
+    }
+    plan_a_rules = import_module("gameplay.migrations.0302_rebalance_mission_difficulty_plan_a")
+    for _ in range(2):
+        plan_a_rules.apply_plan_a_difficulty(apps, schema_editor)
+        surname_drop_rules.sync_surname_mission_drops(apps, schema_editor)
+
     mission = MissionTemplate.objects.get(key="surname_legend_li")
     mission_yaml = next(row for row in _yaml("mission_templates.yaml")["missions"] if row["key"] == mission.key)
     for field in rules.MISSION_DEFAULTS[mission.key]:
@@ -180,18 +220,16 @@ def test_forward_balance_migrations_match_yaml_and_preserve_player_data(surname_
             for field in balance_rules.GUEST_UPDATES[entry["key"]]:
                 expected = entry["custom_stats"][field] if field == "base_hp" else entry[field]
                 assert getattr(template, field) == expected
+            expected_skills = (
+                []
+                if template.key in surname_drop_rules.CLEARED_INITIAL_SKILL_GUEST_KEYS
+                else templates_before[template.key][2]
+            )
             assert (
                 str(template.avatar),
                 template.flavor,
                 list(template.initial_skills.values_list("key", flat=True)),
-            ) == templates_before[template.key]
-    cellar.refresh_from_db()
-    assert cellar.enemy_technology == {
-        "level": 9,
-        "guest_level": 100,
-        "guest_bonus": 0.2,
-        "levels": {"wolf_hp": 3},
-    }
+            ) == (templates_before[template.key][0], templates_before[template.key][1], expected_skills)
     unrelated.refresh_from_db()
     assert unrelated.enemy_technology == {"guest_level": 17}
     assert Guest.objects.filter(pk=guest.pk).values().get() == guest_before
@@ -266,6 +304,7 @@ def _cards(manor, key, quantity):
 def test_surname_cards_exchange_exact_total_for_purple_guest_in_each_manor(
     surname_li_content, django_user_model, card_key, required, guest_key
 ):
+    surname_drop_rules.sync_surname_mission_drops(apps, SimpleNamespace(connection=connection))
     for index in range(2):
         manor = ensure_manor(django_user_model.objects.create_user(username=f"surname_exchange_{index}"))
         cards = _cards(manor, card_key, required)
@@ -273,7 +312,7 @@ def test_surname_cards_exchange_exact_total_for_purple_guest_in_each_manor(
         assert not InventoryItem.objects.filter(pk=cards.pk).exists()
         guest = Guest.objects.get(manor=manor, template__key=guest_key)
         assert guest.template.rarity == "purple"
-        assert set(guest.skills.values_list("key", flat=True)) >= set(rules.GUEST_SKILLS[guest_key])
+        assert list(guest.skills.values_list("key", flat=True)) == []
 
 
 @pytest.mark.django_db

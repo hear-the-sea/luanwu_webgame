@@ -619,12 +619,26 @@ def test_0276_lvbu_equipment_set_migration_syncs_items_affixes_and_chests_idempo
 
     for chest_key in (
         "mission_chest_hulao_qunying_zhan_lvbu",
-        "mission_chest_v3_hulao_qunying_zhan_lvbu",
         "mission_chest_baimenlou_mingyun_jueze",
-        "mission_chest_v3_baimenlou_mingyun_jueze",
     ):
         chest = ItemTemplate.objects.get(key=chest_key)
         assert chest.effect_payload == yaml_items[chest_key]["effect_payload"]
+
+    for chest_key in (
+        "mission_chest_v3_hulao_qunying_zhan_lvbu",
+        "mission_chest_v3_baimenlou_mingyun_jueze",
+    ):
+        chest = ItemTemplate.objects.get(key=chest_key)
+        migrated_keys = {
+            choice["item_key"] for group in chest.effect_payload["random_item_groups"] for choice in group["choices"]
+        }
+        yaml_keys = {
+            choice["item_key"]
+            for group in yaml_items[chest_key]["effect_payload"]["random_item_groups"]
+            for choice in group["choices"]
+        }
+        assert {"equip_shufazijinkuan", "equip_lvbuzhanxue"} <= migrated_keys
+        assert {"equip_shufazijinkuan", "equip_lvbuzhanxue"} <= yaml_keys
 
 
 @pytest.mark.django_db

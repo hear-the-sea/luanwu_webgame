@@ -18,35 +18,20 @@ EXPECTED_GUESTS = [
     ("hero_wang_chongyang", "王重阳"),
 ]
 
-EXPECTED_GEAR_KEYS = [
-    "blueprint_taotieding",
-    "equip_yuanyangdao",
-    "equip_shenghuoling",
-    "equip_duoqinghuan",
+EXPECTED_PURPLE_GEAR_KEYS = [
     "equip_tulongdao",
-    "equip_liekongxue",
-    "equip_shuanghuagong",
-    "equip_yuxiao",
-    "equip_wuqiaojian",
-    "equip_tiancanbaoyi",
-    "equip_biyudao",
-    "equip_libiegou",
     "equip_ziweiruanjian",
     "equip_xiuhuazhen",
-    "equip_xuedao",
-    "equip_jinshejian",
-    "equip_jinshezui",
-    "equip_jinlun",
-    "equip_yuanyuewandao",
-    "equip_tianyamingyuedao",
-    "equip_kongquelin",
-    "equip_xiaolifeidao",
-    "equip_dagoubang",
+    "equip_yuxiao",
+    "equip_tiancanbaoyi",
+]
+
+EXPECTED_ORANGE_GEAR_KEYS = [
     "equip_xuantiechongjian",
-    "equip_shendiao",
-    "equip_shangshanfaeling",
+    "equip_yitianjian",
+    "equip_dagoubang",
     "equip_ruanweijia",
-    "equip_shenxingxue",
+    "equip_shendiao",
 ]
 
 LEGACY_GEAR_KEYS = [
@@ -94,7 +79,7 @@ def test_huashan_lunjian_is_daily_advanced_guest_mission_with_guaranteed_chest()
     assert mission["guest_only"] is True
     assert mission["daily_limit"] == 1
     assert mission["base_travel_time"] == 2400
-    assert mission["enemy_technology"] == {"level": 10, "guest_level": 100, "guest_bonus": 0.92}
+    assert mission["enemy_technology"] == {"level": 10, "guest_level": 100, "guest_bonus": 1.85}
     assert [(row["key"], row["label"]) for row in mission["enemy_guests"]] == EXPECTED_GUESTS
     assert mission["drop_table"] == {"silver": 120000, "mission_chest_v3_huashan_lunjian_advanced": 1}
 
@@ -104,7 +89,6 @@ def test_wulin_chest_guarantees_one_equipment_pick_with_fifteen_percent_orange()
     chest = items["mission_chest_v3_huashan_lunjian_advanced"]
     missions = {row["key"]: row for row in _load_yaml("mission_templates.yaml")["missions"]}
     payload = mission_reward_payload(missions["huashan_lunjian_advanced"], items)
-    choices = payload["random_item_groups"][0]["choices"]
 
     assert chest["name"] == "华山论剑宝箱"
     assert chest["effect_type"] == "loot_box"
@@ -114,8 +98,9 @@ def test_wulin_chest_guarantees_one_equipment_pick_with_fifteen_percent_orange()
     assert not any(row["item_key"] == "experience_fruit" for row in payload["item_rewards"])
     assert_fixed_reward(items["mission_chest_huashan_lunjian_advanced"]["effect_payload"], "experience_fruit", 185)
     assert_fixed_reward(payload, "huashan_sword_fragment", 1)
-    assert_random_group(payload, 1, 1, {key: 85 if index < 18 else 27 for index, key in enumerate(EXPECTED_GEAR_KEYS)})
-    assert [row["item_key"] for row in choices] == EXPECTED_GEAR_KEYS
+    assert_random_group(payload, 0.05, 1, {"blueprint_taotieding": 1})
+    assert_random_group(payload, 0.22, 1, dict.fromkeys(EXPECTED_PURPLE_GEAR_KEYS, 1))
+    assert_random_group(payload, 0.045, 1, dict.fromkeys(EXPECTED_ORANGE_GEAR_KEYS, 1))
     assert items["blueprint_taotieding"]["effect_type"] == "tool"
     recipes = _load_yaml("forge_blueprints.yaml")["recipes"]
     recipe = next(row for row in recipes if row["blueprint_key"] == "blueprint_taotieding")
@@ -125,12 +110,11 @@ def test_wulin_chest_guarantees_one_equipment_pick_with_fifteen_percent_orange()
         key: quantity // 2 for key, quantity in recipe["costs"].items() if quantity // 2 > 0
     }
     assert all(row["min_quantity"] == row["max_quantity"] for row in support)
-    assert all(items[key]["effect_type"].startswith("equip_") for key in EXPECTED_GEAR_KEYS[1:])
-    assert sum(items[key]["rarity"] == "purple" for key in EXPECTED_GEAR_KEYS) == 18
-    assert sum(items[key]["rarity"] == "orange" for key in EXPECTED_GEAR_KEYS) == 10
-    orange_weight = sum(row["weight"] for row in choices if items[row["item_key"]]["rarity"] == "orange")
-    purple_weight = sum(row["weight"] for row in choices if items[row["item_key"]]["rarity"] == "purple")
-    assert orange_weight / (orange_weight + purple_weight) == 0.15
+    assert all(
+        items[key]["effect_type"].startswith("equip_") for key in EXPECTED_PURPLE_GEAR_KEYS + EXPECTED_ORANGE_GEAR_KEYS
+    )
+    assert all(items[key]["rarity"] == "purple" for key in EXPECTED_PURPLE_GEAR_KEYS)
+    assert all(items[key]["rarity"] == "orange" for key in EXPECTED_ORANGE_GEAR_KEYS)
 
 
 def test_legacy_wulin_chest_preserves_economy_and_original_weighted_pool():

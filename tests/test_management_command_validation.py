@@ -210,15 +210,15 @@ def test_default_mission_templates_define_junior_mission_tiering():
     expected_enemy_technology = {
         "huashan_lunjian": {
             "difficulty": "junior",
-            "enemy_technology": {"level": 2, "guest_level": 12, "guest_bonus": 0},
+            "enemy_technology": {"level": 2, "guest_level": 20, "guest_bonus": 0.08},
         },
         "jingyanggang": {
             "difficulty": "junior",
-            "enemy_technology": {"level": 3, "guest_level": 15, "guest_bonus": 0.02},
+            "enemy_technology": {"level": 1, "guest_level": 8, "guest_bonus": 0.0},
         },
         "wulongshan": {
             "difficulty": "junior",
-            "enemy_technology": {"level": 4, "guest_level": 20, "guest_bonus": 0.04},
+            "enemy_technology": {"level": 4, "guest_level": 26, "guest_bonus": 0.08},
         },
         "fugui_shanzhuang": {
             "difficulty": "junior",
@@ -226,71 +226,71 @@ def test_default_mission_templates_define_junior_mission_tiering():
         },
         "biwu_zhaoqin": {
             "difficulty": "junior",
-            "enemy_technology": {"level": 4, "guest_level": 55, "guest_bonus": 0.2},
+            "enemy_technology": {"level": 4, "guest_level": 86, "guest_bonus": 0.52},
         },
         "taozi_fenban": {
             "difficulty": "junior",
-            "enemy_technology": {"level": 3, "guest_level": 40, "guest_bonus": 0.06},
+            "enemy_technology": {"level": 3, "guest_level": 36, "guest_bonus": 0.23},
         },
         "wagangzhai": {
             "difficulty": "junior",
-            "enemy_technology": {"level": 5, "guest_level": 35, "guest_bonus": 0.1},
+            "enemy_technology": {"level": 5, "guest_level": 38, "guest_bonus": 0.14},
         },
         "wagangzhai_nixi": {
             "difficulty": "intermediate",
-            "enemy_technology": {"level": 10, "guest_level": 100, "guest_bonus": 0.3},
+            "enemy_technology": {"level": 6, "guest_level": 68, "guest_bonus": 0.1},
         },
         "shizipo_heidian": {
             "difficulty": "intermediate",
-            "enemy_technology": {"level": 6, "guest_level": 70, "guest_bonus": 0.1},
+            "enemy_technology": {"level": 7, "guest_level": 86, "guest_bonus": 0.3},
         },
         "shanhaiguan": {
             "difficulty": "intermediate",
-            "enemy_technology": {"level": 7, "guest_level": 70, "guest_bonus": 0.18},
+            "enemy_technology": {"level": 8, "guest_level": 88, "guest_bonus": 0.38},
         },
         "shiren_daochang": {
             "difficulty": "intermediate",
-            "enemy_technology": {"level": 6, "guest_level": 55, "guest_bonus": 0.08},
+            "enemy_technology": {"level": 7, "guest_level": 68, "guest_bonus": 0.26},
         },
         "jiguanshou_chuxian": {
             "difficulty": "junior",
-            "enemy_technology": {"level": 7, "guest_level": 35, "guest_bonus": 0.12},
+            "enemy_technology": {"level": 3, "guest_level": 25, "guest_bonus": 0.06},
         },
         "tianpeng_dijiao_1": {
             "difficulty": "intermediate",
-            "enemy_technology": {"level": 8, "guest_level": 50, "guest_bonus": 0.12},
+            "enemy_technology": {"level": 8, "guest_level": 66, "guest_bonus": 0.32},
         },
         "jiguan_chuniao": {
             "difficulty": "intermediate",
-            "enemy_technology": {"level": 7, "guest_level": 60, "guest_bonus": 0.1},
+            "enemy_technology": {"level": 8, "guest_level": 72, "guest_bonus": 0.24},
         },
         "jiufeng_feihuan": {
             "difficulty": "intermediate",
-            "enemy_technology": {"level": 6, "guest_level": 58, "guest_bonus": 0.12},
+            "enemy_technology": {"level": 7, "guest_level": 68, "guest_bonus": 0.24},
         },
         "liangshanbo_zhuyingtai": {
             "difficulty": "intermediate",
-            "enemy_technology": {"level": 5, "guest_level": 60, "guest_bonus": 0.16},
+            "enemy_technology": {"level": 7, "guest_level": 78, "guest_bonus": 0.38},
         },
         "tianpeng_dijiao_2": {
             "difficulty": "advanced",
-            "enemy_technology": {"level": 9, "guest_level": 100, "guest_bonus": 0.2},
+            "enemy_technology": {"level": 10, "guest_level": 100, "guest_bonus": 1.38},
         },
         "dongtian_fudi": {
             "difficulty": "advanced",
-            "enemy_technology": {"level": 9, "guest_level": 80, "guest_bonus": 0.26},
+            "enemy_technology": {"level": 9, "guest_level": 88, "guest_bonus": 0.36},
         },
         "simian_chuge": {
             "difficulty": "advanced",
-            "enemy_technology": {"level": 10, "guest_level": 100, "guest_bonus": 0.28},
+            "enemy_technology": {"level": 10, "guest_level": 100, "guest_bonus": 0.82},
         },
         "manzu_ruqin": {
             "difficulty": "advanced",
-            "enemy_technology": {"level": 10, "guest_level": 100, "guest_bonus": 0.5},
+            "enemy_technology": {"level": 10, "guest_level": 100, "guest_bonus": 0.95},
         },
         "zhuiji_manzu": {
             "difficulty": "advanced",
-            "enemy_technology": {"level": 10, "guest_level": 100, "guest_bonus": 0.26},
+            "enemy_technology": {"level": 10, "guest_level": 100, "guest_bonus": 0.36},
         },
     }
 
@@ -305,7 +305,6 @@ def test_default_mission_templates_define_junior_mission_tiering():
     huashan = MissionTemplate.objects.get(key="huashan_lunjian")
     assert huashan.enemy_guests == [
         {"key": "task_huashan_jianwang", "label": "贱王之王"},
-        {"key": "task_huashan_jianjing", "label": "顶级贱精"},
         {"key": "task_huashan_jianjing", "label": "顶级贱精"},
         {"key": "task_huashan_audience_a", "label": "观众甲"},
     ]
@@ -442,8 +441,9 @@ def test_default_mission_templates_import_tianpeng_dijiao_2_as_huxian_blueprints
 
     tianpeng = MissionTemplate.objects.get(key="tianpeng_dijiao_2")
     payload = mission_reward_payload(tianpeng)
-    for key, chance in (("blueprint_huxianjian", 0.05), ("blueprint_huxianpao", 0.1), ("blueprint_huxianxie", 0.1)):
-        assert_random_group(payload, chance, 1, {key: 1})
+    assert_random_group(
+        payload, 0.15, 1, dict.fromkeys(["blueprint_huxianpao", "blueprint_huxianxie", "blueprint_huxianjian"], 1)
+    )
     assert not {"equip_huxianjian", "equip_huxianpao", "equip_huxianxie"}.intersection(reward_item_keys(payload))
 
 
@@ -463,21 +463,26 @@ def test_default_mission_templates_import_wanxian_niming_chain():
     assert "wanyin_flag_fragment" not in reward_item_keys(biyou_payload)
     assert_random_group(
         biyou_payload,
-        0.35,
+        0.26,
         1,
         dict.fromkeys(
-            ["equip_xiaoweitoukui", "equip_xiaoweikaijia", "equip_xiaoweichangxue", "equip_xiaoweichangjian"], 1
+            [
+                "equip_baguajing",
+                "equip_qixingjian",
+                "equip_guiyuanzhu",
+                "equip_tianyinguqin",
+                "equip_xuanmingdeng",
+            ],
+            1,
         ),
     )
-    assert_random_group(
-        biyou_payload, 0.1, 1, dict.fromkeys(["blueprint_huxianpao", "blueprint_huxianxie", "blueprint_huxianjian"], 1)
-    )
+    assert_random_group(biyou_payload, 0.10, 1, dict.fromkeys(["blueprint_kuileiren", "blueprint_muniuliuma"], 1))
     assert not {"blueprint_advanced_blue", "blueprint_advanced_purple"}.intersection(reward_item_keys(biyou_payload))
 
     shanhaiguan = MissionTemplate.objects.get(key="shanhaiguan")
     assert_random_group(
         mission_reward_payload(shanhaiguan),
-        0.35,
+        0.22,
         1,
         dict.fromkeys(
             [
@@ -512,8 +517,19 @@ def test_default_mission_templates_import_wanxian_niming_chain():
     fengbang_payload = mission_reward_payload(fengbang)
     assert "fengbang_torn_page" not in reward_item_keys(fengbang_payload)
     assert_random_group(
-        fengbang_payload, 0.15, 1, {"equip_taiqingyuce": 1, "equip_fengshenbang": 1, "equip_zhuxianjian": 1}
+        fengbang_payload,
+        0.06,
+        1,
+        {
+            "equip_zhuxianjian": 1,
+            "equip_fengshenbang": 1,
+            "equip_shanheshejitu": 1,
+            "equip_qiankunshengong": 1,
+            "equip_taiqingyuce": 1,
+            "equip_hundunlongpao": 1,
+        },
     )
+    assert "equip_zhoutianxingpan" not in reward_item_keys(fengbang_payload)
     assert_fixed_reward(fengbang_payload, "zhuxian_sword_intent", 1)
 
 
@@ -544,23 +560,26 @@ def test_default_mission_templates_import_zhuolu_zhongyuan():
         "arrow_god": 900,
     }
     assert mission.enemy_technology == {"level": 10, "guest_level": 100, "guest_bonus": 0.62}
-    assert mission.drop_table == {"silver": 100000, "mission_chest_v3_zhuolu_zhongyuan": 1}
+    assert mission.drop_table == {"silver": 130000, "mission_chest_v3_zhuolu_zhongyuan": 1}
     payload = mission_reward_payload(mission)
     assert_random_group(
         payload,
         1,
         1,
         {
-            "equip_tianshukaijia": 10,
-            "equip_tianxuankaijia": 10,
-            "equip_tianjikaijia": 10,
-            "equip_yaoguangkaijia": 10,
-            "equip_tianquankaijia": 10,
-            "equip_yuhengkaijia": 10,
-            "equip_kaiyangkaijia": 10,
-            "blueprint_chiyoujia": 5,
-            "equip_chiyouzhanxue": 5,
-            "chunqiu_coin": 20,
+            "equip_tianshukaijia": 95,
+            "equip_tianxuankaijia": 95,
+            "equip_tianjikaijia": 95,
+            "equip_yaoguangkaijia": 95,
+            "equip_tianquankaijia": 95,
+            "equip_yuhengkaijia": 95,
+            "equip_kaiyangkaijia": 95,
+            "blueprint_chiyoujia": 20,
+            "equip_chiyouzhanxue": 15,
+            "equip_tuwujian": 10,
+            "equip_xuanyuanjian": 5,
+            "equip_longhuangguan": 4,
+            "chunqiu_coin": 281,
         },
     )
     assert_fixed_reward(payload, "chiyou_card", 1)

@@ -599,36 +599,36 @@ wolf_lightning_horse:
     1:
       - item_key: equip_shandianqiulongju
         quantity: 1
-        contribution_cost: 1800
-        weekly_personal_limit: 2
+        contribution_cost: 6000
+        weekly_personal_limit: 1
     2:
       - item_key: equip_shandianqiulongju
-        quantity: 2
-        contribution_cost: 1800
-        weekly_personal_limit: 3
+        quantity: 1
+        contribution_cost: 6000
+        weekly_personal_limit: 1
     3:
       - item_key: equip_shandianqiulongju
-        quantity: 3
-        contribution_cost: 1800
-        weekly_personal_limit: 4
+        quantity: 2
+        contribution_cost: 6000
+        weekly_personal_limit: 1
 
 wolf_golden_white_horse:
   levels:
     1:
       - item_key: equip_jinjingbailongju
         quantity: 1
-        contribution_cost: 3500
+        contribution_cost: 10000
         weekly_personal_limit: 1
     2:
       - item_key: equip_jinjingbailongju
-        quantity: 2
-        contribution_cost: 3500
-        weekly_personal_limit: 2
+        quantity: 1
+        contribution_cost: 10000
+        weekly_personal_limit: 1
     3:
       - item_key: equip_jinjingbailongju
-        quantity: 3
-        contribution_cost: 3500
-        weekly_personal_limit: 3
+        quantity: 1
+        contribution_cost: 10000
+        weekly_personal_limit: 1
 
 wolf_soul_container:
   levels:
@@ -735,9 +735,9 @@ forging_mechanism_blueprint:
         weekly_personal_limit: 5
     5:
       - item_key: guild_mechanism_blueprint_box_5
-        quantity: 2
+        quantity: 1
         contribution_cost: 2000
-        weekly_personal_limit: 3
+        weekly_personal_limit: 1
       - item_key: guild_mechanism_blueprint_box_4
         quantity: 1
         contribution_cost: 1000

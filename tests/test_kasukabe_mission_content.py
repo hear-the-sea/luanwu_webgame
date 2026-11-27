@@ -75,7 +75,7 @@ def test_kasukabe_mission_rewards_crayons_and_blue_gear():
     assert mission["name"] == "春日部大作战"
     assert mission["available_weekdays"] == [2, 4, 6, 7]
     assert mission["difficulty"] == "intermediate"
-    assert mission["enemy_technology"] == {"level": 7, "guest_level": 60, "guest_bonus": 0.12}
+    assert mission["enemy_technology"] == {"level": 8, "guest_level": 78, "guest_bonus": 0.34}
     assert_fixed_reward(payload, "kasukabe_crayon", 1)
     for chance, quantity in ((0.55, 1), (0.25, 2), (0.08, 4), (0.015, 10)):
         assert_random_group(payload, chance, quantity, {"kasukabe_crayon": 1})

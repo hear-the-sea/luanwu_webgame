@@ -2053,6 +2053,7 @@ floors:
       yijinjing: 2
       xisuidan: 1
       passive_skill_book_box: 1
+      arena_trial_relic_chest: 1
   feature_tag: 终焉·三阵决战
   mechanic_summary: 终极三阵战神试炼，吕布本阵率 48 名嗜血铁骑镇守，我方全员武力、智力与气血+8%。
   counter_tip: 最强核心迎战第 1 阵总镇，第 3 阵留高爆发群伤直取无双吕布！
@@ -2673,6 +2674,7 @@ floors:
       dark_sword_intellect: 1
       dark_sword_defense: 1
       dark_sword_agility: 1
+      arena_trial_relic_chest: 1
   feature_tag: 四象终试≤12回合
   mechanic_summary: 终极三阵四象大考（累计限时 12 回合）：1阵武敏破军、2阵玄铁法壁、3阵漆黑剑尊携箭神压阵；三阵统一增益：我方全员武力、智力、防御与气血+8%。
   counter_tip: 三阵严禁混编乱序：1阵派次主高敏纯武速杀，2阵派高智文门客破铁壁，3阵留最强高防高爆王牌直面漆黑剑尊！

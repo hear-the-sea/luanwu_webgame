@@ -128,7 +128,7 @@ def test_mechanism_blueprint_production_keeps_current_cumulative_box_config():
         5: {
             "guild_mechanism_blueprint_box_3": (1, 500, 4),
             "guild_mechanism_blueprint_box_4": (1, 1000, 4),
-            "guild_mechanism_blueprint_box_5": (2, 2000, 3),
+            "guild_mechanism_blueprint_box_5": (1, 2000, 1),
         },
     }
 

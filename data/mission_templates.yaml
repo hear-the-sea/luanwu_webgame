@@ -148,14 +148,15 @@ missions:
       - key: task_surname_li_elai
         label: 恶来
     enemy_troops:
-      dao_sheng: 800
-      qiang_wang: 400
+      dao_sheng: 950
+      qiang_wang: 500
     enemy_technology:
       level: 10
       guest_level: 100
-      guest_bonus: 0.25
+      guest_bonus: 0.35
     entry_cost: {}
     drop_table:
+      silver: 40000
       mission_chest_v3_surname_legend_li: 1
     probability_drop_table: {}
     available_weekdays: []
@@ -163,42 +164,167 @@ missions:
     daily_limit: 3
     mission_card_daily_limit: 5
 
+  - key: surname_legend_zhang
+    name: 姓氏传说之“张”
+    display_order: 1000
+    difficulty: advanced
+    description: |
+      相传上古时期，黄帝之孙挥公夜观天象，见弧矢九星宛若弯弓引箭，由此悟出制弓造矢之法，受封“弓正”，获赐“张”姓。神弓既成，人族得以远猎御敌，偏偏惊动了盘踞荒原的凶悍大敌——凿齿。
+
+      凿齿长牙如凿、手执青铜重盾与古戈，唯恐弓阵普及断其劫掠之路，遂率箭神与枪王精锐夜袭弓正营地，妄图焚毁弓坊、抢夺造弓秘法。其绝技「凿牙崩盾」可同时压制多名对手士气，血线危急时更会触发「凶牙狂潮」横扫三人。还请庄园主率领门客与护院驰援营地，击退凿齿，护住初成神弓，让这段“弓长成张”的传说流传后世。
+    battle_type: task1
+    is_defense: false
+    guest_only: false
+    enemy_guests:
+      - key: task_surname_zhang_zaochi
+        label: 凿齿
+    enemy_troops:
+      arrow_god: 600
+      qiang_wang: 700
+    enemy_technology:
+      level: 10
+      guest_level: 100
+      guest_bonus: 0.36
+    entry_cost: {}
+    drop_table:
+      silver: 40000
+      mission_chest_v3_surname_legend_zhang: 1
+    probability_drop_table: {}
+    available_weekdays: []
+    base_travel_time: 2400
+    daily_limit: 3
+    mission_card_daily_limit: 5
+
+  # ========================================
+  # 终极双皇冠副本：昆仑封天坛
+  # ========================================
+  - key: kunlun_fengtian_tan
+    name: 昆仑封天坛
+    display_order: 1000
+    difficulty: advanced
+    available_weekdays: []
+    description: |
+      封神榜归位、蚩尤伏诛之后，中原龙脉与先天八卦遥相呼应，昆仑绝巅云雾散尽，现出一座尘封万古的「封天古坛」。人皇轩辕、先天伏羲、补天女娲、百草神农携道祖李耳与兵圣孙武显化圣影，坐镇坛上，并调动七千六百天兵精锐结成太古圣阵，检验天下庄园主的终极成色。
+
+      坛中六圣各掌一脉法则：神农招锋护阵、女娲以五色补天化解单次绝杀并可绝境回气、伏羲展开先天八卦反震来袭攻势、李耳凭绝顶身法抢先封禁眩晕、孙武督战令全军护院攻守倍增，轩辕更会在血线告急时引动九州龙脉横扫四方。唯有人马齐备、洗髓精良、神兵器械与帮会科技皆至大成者，方有一战破坛之望。胜者可得「昆仑封天宝箱」，必得洗髓丹与春秋币，并有机会斩获传国玉玺、麒麟、青鸾、周天星盘、成品蚩尤甲、绝版神驹神令、漆黑之剑、灵魂容器与《神意破虚》秘笈。
+    battle_type: task1
+    is_defense: false
+    guest_only: false
+    enemy_guests:
+    - key: task_kunlun_xuanyuan
+      label: 人皇·轩辕
+    - key: task_kunlun_fuxi
+      label: 先天·伏羲
+    - key: task_kunlun_nvwa
+      label: 补天·女娲
+    - key: task_kunlun_shennong
+      label: 百草·神农
+    - key: task_kunlun_lier
+      label: 道祖·李耳
+    - key: task_kunlun_sunwu
+      label: 兵圣·孙武
+    enemy_troops:
+      dao_sheng: 1350
+      qiang_wang: 1350
+      jian_sheng: 1230
+      quan_sheng: 1060
+      arrow_god: 1230
+      bloodthirsty_cavalry: 1380
+    enemy_technology:
+      level: 10
+      levels:
+        wolf_force: 10
+        wolf_defense: 10
+        wolf_hp: 10
+        wolf_agility: 10
+        wolf_berserk: 5
+      guest_level: 100
+      guest_bonus: 0.95
+    entry_cost: {}
+    drop_table:
+      silver: 300000
+      mission_chest_v3_kunlun_fengtian_tan: 1
+    probability_drop_table: {}
+    base_travel_time: 2400
+    daily_limit: 1
+    mission_card_daily_limit: 0
+
+  # ========================================
+  # 重阳活动：九九重阳斗瘟神
+  # ========================================
+  - key: chongyang_plague_god
+    name: 九九重阳斗瘟神
+    display_order: 1000
+    difficulty: advanced
+    available_weekdays:
+    - 2
+    - 4
+    - 6
+    - 7
+    description: |
+      九九重阳将至，汝河水面忽起阴雾，盘踞深潭的瘟神乘气节异变卷土重来，沿途毒瘴漫野，村镇人心惶惶。汝南侠士恒景谨遵仙人费长房昔日所嘱，已将乡邻妥善安置上山，分佩茱萸叶、共饮菊花酒以避灾厄；而他自己则披甲持枪独守山麓，迎战出水的瘟神与麾下疫军。
+
+      瘟神擅以「瘟瘴侵蚀」削弱来敌攻势，待其生命低于三成半时，更会引动「疫气弥漫」，同时侵袭多名门客。还请庄园主率门客与精锐护院驰援山麓，助恒景破除瘴阵、击退瘟神，护得一方百姓安宁。战后可获「重阳除瘟宝箱」，内含随机数量好人卡，并有机会收获紫色饰品「茱萸叶」与「恒景召唤卷轴」。
+    battle_type: task1
+    is_defense: false
+    guest_only: false
+    enemy_guests:
+    - key: task_chongyang_plague_god
+      label: 汝河瘟神
+    enemy_troops:
+      dao_sheng: 780
+      qiang_wang: 780
+      arrow_god: 600
+    enemy_technology:
+      level: 10
+      guest_level: 98
+      guest_bonus: 0.54
+    entry_cost: {}
+    drop_table:
+      silver: 55000
+      mission_chest_v3_chongyang_plague_god: 1
+    probability_drop_table: {}
+    base_travel_time: 2400
+    daily_limit: 3
+    mission_card_daily_limit: 3
+
   # ========================================
   # 中秋活动：广寒宫试炼
   # ========================================
   - key: mid_autumn_moon_palace_trial
     name: 广寒宫试炼
     difficulty: intermediate
-    available_weekdays: [2, 4, 6, 7]
+    available_weekdays:
+    - 2
+    - 4
+    - 6
+    - 7
     description: |
       中秋将近，广寒宫外的月桂忽然枝叶疯长，遮蔽月华，连玉兔捣药的石臼也被散落的桂枝掩埋。吴刚日夜挥斧仍无法遏止异变，嫦娥只得向人间庄园主发出月宫请帖。
 
       受邀者需穿过桂影迷阵，协助玉兔收集药材，并通过吴刚与嫦娥设下的月宫试炼。完成试炼者可带回月饼，也有机会获得三位月宫门客留下的召唤卷轴。
     battle_type: task1
     base_travel_time: 2400
-
     enemy_guests:
-      - key: myth_moon_jade_rabbit
-        label: 玉兔
-      - key: myth_moon_wu_gang
-        label: 吴刚
-      - key: hist_xianqin_0413
-        label: 嫦娥
-
+    - key: myth_moon_jade_rabbit
+      label: 玉兔
+    - key: myth_moon_wu_gang
+      label: 吴刚
+    - key: hist_xianqin_0413
+      label: 嫦娥
     enemy_troops:
-      quan_wang: 300
-      jian_hao: 300
-      divine_archer: 200
-
+      quan_wang: 420
+      jian_hao: 420
+      divine_archer: 300
     enemy_technology:
-      level: 7
-      guest_level: 60
-      guest_bonus: 0.12
-
+      level: 8
+      guest_level: 72
+      guest_bonus: 0.25
     drop_table:
       silver: 40000
       mission_chest_v3_mid_autumn_moon_palace_trial: 1
     daily_limit: 3
+    mission_card_daily_limit: 3
 
   # ========================================
   # 联名任务：春日部大作战
@@ -206,39 +332,40 @@ missions:
   - key: kasukabe_daisakusen
     name: 春日部大作战
     difficulty: intermediate
-    available_weekdays: [2, 4, 6, 7]
+    available_weekdays:
+    - 2
+    - 4
+    - 6
+    - 7
     description: |
       庄园附近突然出现一支自称“春日部防卫队”的神秘队伍。他们本是追查被妖怪夺走的神奇蜡笔，却不慎把庄园周边画成了临时游乐战场：粮仓墙上长出大象鼻子，演武场地面变成蹦床，护院巡逻路线也被涂鸦迷宫搅得七零八落。
 
       为了平息这场哭笑不得的混乱，庄主需要进入春日部游乐战场，突破玩具机关、恶作剧陷阱和防卫队试炼，击败被蜡笔力量影响的涂鸦大魔王，回收“小新的蜡笔”。集齐150个蜡笔后，可在仓库中招募紫色武门客「蜡笔小新」。
     battle_type: task1
-
     enemy_guests:
-      - key: task_kasukabe_patrol_captain
-        label: 春日部巡逻队长
-      - key: task_kasukabe_toy_crocodile
-        label: 玩具机关鳄鱼
-      - key: task_kasukabe_defense_member
-        label: 迷路的防卫队员
-      - key: task_kasukabe_crayon_clone
-        label: 蜡笔恶作剧分身
-      - key: task_kasukabe_doodle_boss
-        label: 涂鸦大魔王
-
+    - key: task_kasukabe_patrol_captain
+      label: 春日部巡逻队长
+    - key: task_kasukabe_toy_crocodile
+      label: 玩具机关鳄鱼
+    - key: task_kasukabe_defense_member
+      label: 迷路的防卫队员
+    - key: task_kasukabe_crayon_clone
+      label: 蜡笔恶作剧分身
+    - key: task_kasukabe_doodle_boss
+      label: 涂鸦大魔王
     enemy_troops:
-      quan_wang: 300
-      archer: 300
-      dao_ba: 200
-
+      quan_wang: 490
+      archer: 490
+      dao_ba: 380
     enemy_technology:
-      level: 7
-      guest_level: 60
-      guest_bonus: 0.12
-
+      level: 8
+      guest_level: 78
+      guest_bonus: 0.34
     drop_table:
       silver: 40000
       mission_chest_v3_kasukabe_daisakusen: 1
     daily_limit: 3
+    mission_card_daily_limit: 3
 
   # ========================================
   # 门客任务：华山论贱
@@ -251,26 +378,22 @@ missions:
       中原大地，经过无数年的风吹雨打，各大贱派均元气大伤，数百年的休养调整使各大贱客高手知耻后勇，不断创新各种贱术秘籍，停办经年的贱客比武大赛将顺应民意在华山之巅重新开启，各路英雄贱客可在此大展身手，争当新一届人见人爱、花见花开的贱客之王，在此和谐社会留下自己奋斗的印记。
     battle_type: task1
     guest_only: true
-
     enemy_guests:
-      - key: task_huashan_jianwang
-        label: 贱王之王
-      - key: task_huashan_jianjing
-        label: 顶级贱精
-      - key: task_huashan_jianjing
-        label: 顶级贱精
-      - key: task_huashan_audience_a
-        label: 观众甲
-
+    - key: task_huashan_jianwang
+      label: 贱王之王
+    - key: task_huashan_jianjing
+      label: 顶级贱精
+    - key: task_huashan_audience_a
+      label: 观众甲
     enemy_technology:
       level: 2
-      guest_level: 12
-      guest_bonus: 0
-
+      guest_level: 20
+      guest_bonus: 0.08
     drop_table:
-      silver: 8000
+      silver: 9000
       mission_chest_v3_huashan_lunjian: 1
     daily_limit: 3
+    mission_card_daily_limit: 3
 
   # ========================================
   # 防守任务：瓦岗寨的逆袭
@@ -283,35 +406,31 @@ missions:
     battle_type: task1
     is_defense: true
     display_order: 1000
-
     enemy_guests:
-      - key: hist_suitang_0162_zhairang
-        skills:
-          - tangseng_sermon
-      - key: hero_qin_shubao
-        skills:
-          - brahma_true_fire
-      - hist_suitang_0164_shanxiongxin
-      - hist_suitang_0165_wangbodang
-      - hero_luo_cheng
-      - hero_cheng_yaojin
-
+    - key: hist_suitang_0162_zhairang
+      skills:
+      - tangseng_sermon
+    - key: hero_qin_shubao
+      skills:
+      - brahma_true_fire
+    - hist_suitang_0164_shanxiongxin
+    - hist_suitang_0165_wangbodang
+    - hero_luo_cheng
+    - hero_cheng_yaojin
     enemy_technology:
-      level: 10               # 10级科技
-      guest_level: 100        # 100级门客
-      guest_bonus: 0.3       # +30%属性加成
-
+      level: 6
+      guest_level: 68
+      guest_bonus: 0.1
     enemy_troops:
       arrow_god: 800
       quan_sheng: 800
       qiang_wang: 800
-
     drop_table:
-      silver: 40000
+      silver: 50000
       mission_chest_v3_wagangzhai_nixi: 1
     base_travel_time: 2400
     daily_limit: 3
-
+    mission_card_daily_limit: 3
 
   # ========================================
   # 任务系统指南导入
@@ -324,20 +443,18 @@ missions:
       景阳冈上有只吊睛白额大虫伤人性命，官府多次派猎户擒捉，均未成功。往来客商只能在巳、午、未三个时辰结伴过冈，其余时分禁止通行，独行客人更不敢贸然上山。请庄园主率门客除去猛虎，还山道一片安宁。（注意别晚上出门哦）
     battle_type: task1
     guest_only: true
-
     enemy_guests:
-      - key: task_jingyang_tiger
-        label: 猛虎
-
+    - key: task_jingyang_tiger
+      label: 猛虎
     enemy_technology:
-      level: 3
-      guest_level: 15
-      guest_bonus: 0.02
-
+      level: 1
+      guest_level: 8
+      guest_bonus: 0.0
     drop_table:
-      silver: 7000
+      silver: 8000
       mission_chest_v3_jingyanggang: 1
     daily_limit: 3
+    mission_card_daily_limit: 3
 
   - key: wulongshan
     name: 乌龙山
@@ -346,25 +463,22 @@ missions:
     description: |
       湘黔边界的乌龙山鲜有人迹，一帮强盗盘踞于此，以山寨为大本营。他们趁乱世四处行凶，烧杀掳掠，无恶不作，种种罪行令人发指。朝野上下为之震动，朝廷号召各方能人尽快剿灭这帮流寇。
     battle_type: task1
-
     enemy_guests:
-      - key: task_wulong_bandit_chief_zuanshanbao
-        label: 钻山豹
-      - key: task_wulong_bandit_chief_zuoshandiao
-        label: 座山雕
-
+    - key: task_wulong_bandit_chief_zuanshanbao
+      label: 钻山豹
+    - key: task_wulong_bandit_chief_zuoshandiao
+      label: 座山雕
     enemy_technology:
       level: 4
-      guest_level: 20
-      guest_bonus: 0.04
-
+      guest_level: 26
+      guest_bonus: 0.08
     enemy_troops:
-      qiang_ke: 200
-
+      qiang_ke: 260
     drop_table:
-      silver: 15000
+      silver: 16000
       mission_chest_v3_wulongshan: 1
     daily_limit: 3
+    mission_card_daily_limit: 3
 
   - key: wagangzhai
     name: 瓦岗寨
@@ -373,23 +487,20 @@ missions:
     description: |
       瓦岗寨原来的寨主翟让被程咬金击败后让出寨主之位。程咬金自号“大魔国混世魔王”，带领瓦岗军四处踢馆打劫，引得各地庄园主怨声载道。大家决定联手攻打瓦岗寨，保卫家园。
     battle_type: task1
-
     enemy_guests:
-      - hero_cheng_yaojin
-      - hist_suitang_0162_zhairang
-
+    - hero_cheng_yaojin
+    - hist_suitang_0162_zhairang
     enemy_troops:
-      jian_xia: 400
-
+      jian_xia: 450
     enemy_technology:
       level: 5
-      guest_level: 35
-      guest_bonus: 0.10
-
+      guest_level: 38
+      guest_bonus: 0.14
     drop_table:
       silver: 20000
       mission_chest_v3_wagangzhai: 1
     daily_limit: 3
+    mission_card_daily_limit: 3
 
   - key: fugui_shanzhuang
     name: 富贵山庄
@@ -399,20 +510,18 @@ missions:
       富贵山庄景致甲天下，财力亦闻名江湖。庄主张富贵为人好客，但凡江湖中人有难，他都愿伸出援手，解人燃眉之急，素有“雪中送炭”的美名。落魄之士若想求得张庄主帮助，须先证明自己的才识。通过庄中武师的考验，便可得到庄主赏识，获赠谢礼。
     battle_type: task1
     guest_only: true
-
     enemy_guests:
-      - key: task_fugui_instructor
-        label: 武师教头
-
+    - key: task_fugui_instructor
+      label: 武师教头
     enemy_technology:
       level: 3
       guest_level: 40
       guest_bonus: 0.05
-
     drop_table:
       silver: 14000
       mission_chest_v3_fugui_shanzhuang: 1
     daily_limit: 3
+    mission_card_daily_limit: 3
 
   - key: shizipo_heidian
     name: 十字坡黑店
@@ -421,27 +530,24 @@ missions:
     description: |
       孙二娘和张青在十字坡开酒店，常用蒙汗药蒙翻过往行人。他们将行人杀死后，大块好肉当作黄牛肉卖，零碎小肉，做馅包馒头。江湖有传言说："大树十字坡，客人谁敢那里过？肥的切做馒头馅，瘦的却丢去填河。"
     battle_type: task1
-
     enemy_guests:
-      - key: task_shizipo_sun_erniang
-        label: 孙二娘
-      - key: task_shizipo_zhang_qing
-        label: 张青
-
+    - key: task_shizipo_sun_erniang
+      label: 孙二娘
+    - key: task_shizipo_zhang_qing
+      label: 张青
     enemy_troops:
-      quan_wang: 300
-      divine_archer: 300
-      dao_ba: 100
-
+      quan_wang: 460
+      divine_archer: 460
+      dao_ba: 240
     enemy_technology:
-      level: 6
-      guest_level: 70
-      guest_bonus: 0.10
-
+      level: 7
+      guest_level: 86
+      guest_bonus: 0.3
     drop_table:
       silver: 30000
       mission_chest_v3_shizipo_heidian: 1
     daily_limit: 3
+    mission_card_daily_limit: 3
 
   - key: shanhaiguan
     name: 山海关
@@ -450,25 +556,22 @@ missions:
     description: |
       山海关扼守华北通向东北的要道，地势险要，是一座极其重要的军事重镇。镇守关城的吴三桂却意图勾结关外势力，引兵入关。请庄园主率众破敌，阻止这场祸乱。
     battle_type: task1
-
     enemy_guests:
-      - hist_mingqing_0230
-      - hist_mingqing_0054
-
+    - hist_mingqing_0230
+    - hist_mingqing_0054
     enemy_troops:
-      jian_sheng: 500
-      quan_wang: 500
-      qiang_ba: 500
-
+      jian_sheng: 780
+      quan_wang: 780
+      qiang_ba: 780
     enemy_technology:
-      level: 7
-      guest_level: 70
-      guest_bonus: 0.18
-
+      level: 8
+      guest_level: 88
+      guest_bonus: 0.38
     drop_table:
       silver: 40000
       mission_chest_v3_shanhaiguan: 1
     daily_limit: 3
+    mission_card_daily_limit: 3
 
   - key: shiren_daochang
     name: 十人道场
@@ -477,32 +580,30 @@ missions:
     description: |
       十人道场是江湖中一处险要的试炼之地，由恶人谷十大恶人驻守。率门客迎战各路恶人，磨炼武艺，通过考验后便可带回试炼宝箱。
     battle_type: task1
-
     enemy_guests:
-      - hero_du_sha
-      - hero_li_dazui
-      - hero_hahaer
-      - hero_tu_jiaojiao
-      - hero_yin_jiuyou
-      - key: task_shiren_xiaomimi
-        label: 萧咪咪
-      - key: task_shiren_xuanyuansanguang
-        label: 轩辕三光
-      - key: task_shiren_tiezhan
-        label: 铁战
-      - hero_bai_kaixin
-      - key: task_shiren_luoshixiongdi
-        label: 罗氏兄弟
-
+    - hero_du_sha
+    - hero_li_dazui
+    - hero_hahaer
+    - hero_tu_jiaojiao
+    - hero_yin_jiuyou
+    - key: task_shiren_xiaomimi
+      label: 萧咪咪
+    - key: task_shiren_xuanyuansanguang
+      label: 轩辕三光
+    - key: task_shiren_tiezhan
+      label: 铁战
+    - hero_bai_kaixin
+    - key: task_shiren_luoshixiongdi
+      label: 罗氏兄弟
     enemy_technology:
-      level: 6
-      guest_level: 55
-      guest_bonus: 0.08
-
+      level: 7
+      guest_level: 68
+      guest_bonus: 0.26
     drop_table:
-      silver: 20000
+      silver: 28000
       mission_chest_v3_shiren_daochang: 1
     daily_limit: 3
+    mission_card_daily_limit: 3
 
   - key: jiguanshou_chuxian
     name: 机关兽初现
@@ -511,32 +612,29 @@ missions:
     description: |
       乔家村以制作灵活轻巧、栩栩如生的「机械猫」闻名于天下。「机械猫」又称「钟离猫」，相传墨家子弟孙钟离路过此地时，恰逢村中鼠患肆虐，便取当地木材，仿照猫形制成机关，帮助村民除鼠。经历代村民不断改良，「机械猫」已生出几分灵性，也成为日常劳作的好帮手。某日，铁匠乔大牛家中被盗，八只刚制成的「机械猫」趁房门未锁逃离村子，在附近肆虐作乱，搅得村民苦不堪言。
     battle_type: task1
-
     enemy_guests:
-      - key: task_mechanism_cat
-        label: 改装机械猫
-      - key: task_mechanism_cat
-        label: 改装机械猫
-      - key: task_mechanism_cat
-        label: 改装机械猫
-      - key: task_mechanism_cat
-        label: 改装机械猫
-      - key: task_mechanism_cat
-        label: 改装机械猫
-      - key: task_mechanism_cat
-        label: 改装机械猫
-      - key: task_mechanism_cat
-        label: 改装机械猫
-      - key: task_mechanism_cat
-        label: 改装机械猫
-
+    - key: task_mechanism_cat
+      label: 改装机械猫
+    - key: task_mechanism_cat
+      label: 改装机械猫
+    - key: task_mechanism_cat
+      label: 改装机械猫
+    - key: task_mechanism_cat
+      label: 改装机械猫
+    - key: task_mechanism_cat
+      label: 改装机械猫
+    - key: task_mechanism_cat
+      label: 改装机械猫
+    - key: task_mechanism_cat
+      label: 改装机械猫
+    - key: task_mechanism_cat
+      label: 改装机械猫
     enemy_technology:
-      level: 7
-      guest_level: 35
-      guest_bonus: 0.12
-
+      level: 3
+      guest_level: 25
+      guest_bonus: 0.06
     drop_table:
-      silver: 24000
+      silver: 22000
       mission_chest_v3_jiguanshou_chuxian: 1
     daily_limit: 2
     mission_card_daily_limit: 1
@@ -549,20 +647,18 @@ missions:
       苏州首富杜万年之女杜莞尔芳龄二八，登门求亲者络绎不绝。杜老爷既不想得罪朝廷中人，也不愿把女儿嫁给草莽之士，于是想出一招比武招亲。奇就奇在代杜千金出战的并非真人，而是一只机关熊。此熊周身关节灵活，体内机关重重，力大无穷。比武当天，众人接连败阵，最终竟由穷小子管无介拔得头筹。原来小姐早已对他芳心暗许，只因父亲拘泥于门第，才迟迟不能成婚。管无介在众人帮助下得到铸熊大师珍藏的图纸，找准机关熊的要害，一击制胜。杜老爷当着众人的面无法食言，只得将女儿许配给他，一对有情人终成眷属。
     battle_type: task1
     guest_only: true
-
     enemy_guests:
-      - key: task_matchmaking_bear
-        label: 机关熊
-
+    - key: task_matchmaking_bear
+      label: 机关熊
     enemy_technology:
       level: 4
-      guest_level: 55
-      guest_bonus: 0.2
-
+      guest_level: 86
+      guest_bonus: 0.52
     drop_table:
       silver: 20000
       mission_chest_v3_biwu_zhaoqin: 1
     daily_limit: 3
+    mission_card_daily_limit: 3
 
   - key: tianpeng_dijiao_1
     name: 天蓬元帅的地窖（第一层）
@@ -573,34 +669,32 @@ missions:
 
       如今地窖的消息传遍江湖，寻宝者纷至沓来，八名守卫却把入口看得严严实实。请庄园主率门客闯过第一层，试试能否从守卫手中赢得宝藏。
     battle_type: task1
-
     enemy_guests:
-      - key: task_cellar_guard
-        label: 守卫
-      - key: task_cellar_guard
-        label: 守卫
-      - key: task_cellar_guard
-        label: 守卫
-      - key: task_cellar_guard
-        label: 守卫
-      - key: task_cellar_guard
-        label: 守卫
-      - key: task_cellar_guard
-        label: 守卫
-      - key: task_cellar_guard
-        label: 守卫
-      - key: task_cellar_guard
-        label: 守卫
-
+    - key: task_cellar_guard
+      label: 守卫
+    - key: task_cellar_guard
+      label: 守卫
+    - key: task_cellar_guard
+      label: 守卫
+    - key: task_cellar_guard
+      label: 守卫
+    - key: task_cellar_guard
+      label: 守卫
+    - key: task_cellar_guard
+      label: 守卫
+    - key: task_cellar_guard
+      label: 守卫
+    - key: task_cellar_guard
+      label: 守卫
     enemy_technology:
       level: 8
-      guest_level: 50
-      guest_bonus: 0.12
-
+      guest_level: 66
+      guest_bonus: 0.32
     drop_table:
-      silver: 50000
+      silver: 45000
       mission_chest_v3_tianpeng_dijiao_1: 1
     daily_limit: 3
+    mission_card_daily_limit: 3
 
   - key: tianpeng_dijiao_2
     name: 天蓬元帅的地窖（第二层）
@@ -616,33 +710,32 @@ missions:
 
       消息不胫而走，各庄园主在尝过了菠萝的甜头后，将目光投向了小狐仙的藏宝库。小狐仙，等着接招吧……
     battle_type: task1
-
     enemy_guests:
-      - key: task_fox_spirit_keeper
-        label: 小狐仙
-      - key: task_fox_spirit_keeper
-        label: 小狐仙
-      - key: task_fox_spirit_keeper
-        label: 小狐仙
-      - key: task_fox_spirit_keeper
-        label: 小狐仙
-      - key: task_fox_spirit_keeper
-        label: 小狐仙
-      - key: task_fox_spirit_keeper
-        label: 小狐仙
-      - key: task_fox_spirit_keeper
-        label: 小狐仙
-      - key: task_fox_spirit_keeper
-        label: 小狐仙
-
+    - key: task_fox_spirit_keeper
+      label: 小狐仙
+    - key: task_fox_spirit_keeper
+      label: 小狐仙
+    - key: task_fox_spirit_keeper
+      label: 小狐仙
+    - key: task_fox_spirit_keeper
+      label: 小狐仙
+    - key: task_fox_spirit_keeper
+      label: 小狐仙
+    - key: task_fox_spirit_keeper
+      label: 小狐仙
+    - key: task_fox_spirit_keeper
+      label: 小狐仙
+    - key: task_fox_spirit_keeper
+      label: 小狐仙
     enemy_technology:
-      level: 9
+      level: 10
       guest_level: 100
-      guest_bonus: 0.20
-
+      guest_bonus: 1.38
     drop_table:
+      silver: 55000
       mission_chest_v3_tianpeng_dijiao_2: 1
     daily_limit: 3
+    mission_card_daily_limit: 2
 
   - key: jiguan_chuniao
     name: 机关雏鸟
@@ -653,30 +746,27 @@ missions:
 
       如今黑衣人又率兵来到堡外，江家堡再度告急。请庄园主率众击退来敌，护住堡中百姓与机关技艺。
     battle_type: task1
-
     enemy_guests:
-      - key: task_mechanism_bird
-        label: 黑衣人
-      - key: task_mechanism_bird
-        label: 黑衣人
-      - key: task_mechanism_bird
-        label: 黑衣人
-      - key: task_mechanism_bird
-        label: 黑衣人
-
+    - key: task_mechanism_bird
+      label: 黑衣人
+    - key: task_mechanism_bird
+      label: 黑衣人
+    - key: task_mechanism_bird
+      label: 黑衣人
+    - key: task_mechanism_bird
+      label: 黑衣人
     enemy_troops:
-      qiang_wang: 300
-      jian_sheng: 300
-
+      qiang_wang: 420
+      jian_sheng: 420
     enemy_technology:
-      level: 7
-      guest_level: 60
-      guest_bonus: 0.10
-
+      level: 8
+      guest_level: 72
+      guest_bonus: 0.24
     drop_table:
-      silver: 30000
+      silver: 32000
       mission_chest_v3_jiguan_chuniao: 1
     daily_limit: 3
+    mission_card_daily_limit: 3
 
   - key: dongtian_fudi
     name: 洞天福地
@@ -684,26 +774,23 @@ missions:
     description: |
       传说“洞天福地”位于西部大雪山之巅，当年丘真人携唯一的弟子在此闭关修炼，洞内集日月精华，奇珍异宝不计其数。百年后一场雪崩覆盖了洞口，道家秘籍与记载炼丹点金之术的典籍也遭雪掩埋，从此不传于世。多年后各大门派竞相寻找此地，盼能寻得求仙的捷径。然而洞内机关重重、关卡玄妙，至今闯入禁区者无人生还。要想寻找财富，除了勇气，还需过人的智慧和强健的体魄才行。
     battle_type: task1
-
     enemy_guests:
-      - key: task_heaven_cave_sentinel
-        label: 金甲神兵
-      - key: task_heaven_cave_sentinel
-        label: 金甲神兵
-
+    - key: task_heaven_cave_sentinel
+      label: 金甲神兵
+    - key: task_heaven_cave_sentinel
+      label: 金甲神兵
     enemy_troops:
-      arrow_god: 300
-      quan_sheng: 700
-
+      arrow_god: 450
+      quan_sheng: 1020
     enemy_technology:
       level: 9
-      guest_level: 80
-      guest_bonus: 0.26
-
+      guest_level: 88
+      guest_bonus: 0.36
     drop_table:
-      silver: 50000
+      silver: 55000
       mission_chest_v3_dongtian_fudi: 1
     daily_limit: 3
+    mission_card_daily_limit: 2
 
   - key: jiufeng_feihuan
     name: 九峰匪患
@@ -716,28 +803,25 @@ missions:
 
       村民决定合力反抗，请木匠赵牛将平日耕田、拉磨的机关牛改造成守村武器。赵牛日夜赶工，为机关牛装上厚甲与利刃，村长也向各地庄园发出求援信。请庄园主率众迎击三名匪首和麾下喽啰，守住九峰村。
     battle_type: task1
-
     enemy_guests:
-      - key: task_nine_peaks_bandit
-        label: 土匪
-      - key: task_nine_peaks_bandit
-        label: 土匪
-      - key: task_nine_peaks_bandit
-        label: 土匪
-
+    - key: task_nine_peaks_bandit
+      label: 土匪
+    - key: task_nine_peaks_bandit
+      label: 土匪
+    - key: task_nine_peaks_bandit
+      label: 土匪
     enemy_troops:
-      quan_sheng: 500
-      arrow_god: 100
-
+      quan_sheng: 650
+      arrow_god: 200
     enemy_technology:
-      level: 6
-      guest_level: 58
-      guest_bonus: 0.12
-
+      level: 7
+      guest_level: 68
+      guest_bonus: 0.24
     drop_table:
-      silver: 20000
+      silver: 28000
       mission_chest_v3_jiufeng_feihuan: 1
     daily_limit: 3
+    mission_card_daily_limit: 3
 
   - key: taozi_fenban
     name: 我的桃子分你一半
@@ -750,30 +834,23 @@ missions:
 
       众多孤魂野鬼也盯上了这片桃林，企图占据道士们取材制剑的地方。道士几次驱逐妖怪，皆因寡不敌众败下阵来，只得向各大庄园发信求援。请庄园主率门客清除林中鬼魅，护住桃林。作为回报，道士们备下了分桃宝箱，开启后可获得15个经验桃子。
     battle_type: task1
-
     enemy_guests:
-      - key: task_orchard_wraith
-        label: 孤魂野鬼
-      - key: task_orchard_wraith
-        label: 孤魂野鬼
-      - key: task_orchard_wraith
-        label: 孤魂野鬼
-      - key: task_orchard_wraith
-        label: 孤魂野鬼
-      - key: task_orchard_wraith
-        label: 孤魂野鬼
-      - key: task_orchard_wraith
-        label: 孤魂野鬼
-      - key: task_orchard_wraith
-        label: 孤魂野鬼
-      - key: task_orchard_wraith
-        label: 孤魂野鬼
-
+    - key: task_orchard_wraith
+      label: 孤魂野鬼
+    - key: task_orchard_wraith
+      label: 孤魂野鬼
+    - key: task_orchard_wraith
+      label: 孤魂野鬼
+    - key: task_orchard_wraith
+      label: 孤魂野鬼
+    - key: task_orchard_wraith
+      label: 孤魂野鬼
+    - key: task_orchard_wraith
+      label: 孤魂野鬼
     enemy_technology:
       level: 3
-      guest_level: 40
-      guest_bonus: 0.06
-
+      guest_level: 36
+      guest_bonus: 0.23
     drop_table:
       mission_chest_v3_taozi_fenban: 1
     daily_limit: 1
@@ -787,32 +864,29 @@ missions:
 
       张良又命围困项羽的各营兵士吹奏楚乐，楚兵闻之，顿时涌起思乡之情，军心涣散。项羽疑心汉军已尽占楚地，与虞姬对饮帐中，慷慨悲歌，虞姬随声相和，帐中将士无不落泪。诀别之后，项羽跨上乌骓，率八百骑突围而去，至乌江时身边仅余二十六人。楚军危在旦夕，庄园主可愿发兵相助，为他们争得一线生机？
     battle_type: task1
-
     enemy_guests:
-      - key: task_simian_chuge_hanxin_boss
-        label: 韩信
-        skills:
-          - stratagem_burst
-      - key: task_simian_chuge_pengyue_boss
-        skills:
-          - city_felling_strike
-      - key: task_simian_chuge_yingbu_boss
-        skills:
-          - city_felling_strike
-
+    - key: task_simian_chuge_hanxin_boss
+      label: 韩信
+      skills:
+      - stratagem_burst
+    - key: task_simian_chuge_pengyue_boss
+      skills:
+      - city_felling_strike
+    - key: task_simian_chuge_yingbu_boss
+      skills:
+      - city_felling_strike
     enemy_troops:
-      dao_sheng: 500
-      qiang_wang: 500
-
+      dao_sheng: 1150
+      qiang_wang: 1150
     enemy_technology:
       level: 10
       guest_level: 100
-      guest_bonus: 0.28
-
+      guest_bonus: 0.82
     drop_table:
-      silver: 50000
+      silver: 70000
       mission_chest_v3_simian_chuge: 1
     daily_limit: 3
+    mission_card_daily_limit: 2
 
   - key: manzu_ruqin
     name: 蛮族入侵
@@ -823,23 +897,22 @@ missions:
       话说那日，他为参加“村有好男儿”的比赛，正在山坡上练歌，刚唱了一句就被人一棍打晕。醒来时，他和村里的许多壮丁已经身在军营。想到中原百姓即将遭受兵灾，他再也坐不住了，决心赶去报信，让庄主们早作准备。于是，他偷了一匹马，趁着夜色逃出军营，向中原疾驰而去。
     battle_type: task1
     is_defense: true
-
     enemy_guests:
-      - key: task_barbarian_chanyu
-        label: 单于
-
+    - key: task_barbarian_chanyu
+      label: 单于
     enemy_technology:
       level: 10
       guest_level: 100
-      guest_bonus: 0.5
-
+      guest_bonus: 0.95
     enemy_troops:
-      qiang_wang: 1500
-
+      qiang_wang: 2500
+      arrow_god: 2000
+      bloodthirsty_cavalry: 2000
     drop_table:
-      silver: 50000
+      silver: 85000
       mission_chest_v3_manzu_ruqin: 1
     daily_limit: 3
+    mission_card_daily_limit: 2
 
   - key: zhuiji_manzu
     name: 追击蛮族
@@ -851,55 +924,54 @@ missions:
 
       一天夜里，庄主们趁敌军松懈，率兵突袭军营。守军猝不及防，转眼溃不成军，大胡子单于也带着残兵仓皇北逃。如今敌军阵脚未稳，正是乘胜追击的时机。请庄园主率军截住他们的退路，扫清边境的后患。
     battle_type: task1
-
     enemy_guests:
-      - key: task_barbarian_chanyu
-        label: 单于
-
+    - key: task_barbarian_chanyu
+      label: 单于
     enemy_troops:
-      qiang_wang: 1000
-
+      qiang_wang: 1200
     enemy_technology:
       level: 10
       guest_level: 100
-      guest_bonus: 0.26
-
+      guest_bonus: 0.36
     drop_table:
-      silver: 40000
+      silver: 55000
       mission_chest_v3_zhuiji_manzu: 1
     daily_limit: 3
+    mission_card_daily_limit: 2
 
   - key: liangshanbo_zhuyingtai
     name: 梁山伯与祝英台
     difficulty: intermediate
-    available_weekdays: [1, 3, 5, 6, 7]
+    available_weekdays:
+    - 1
+    - 3
+    - 5
+    - 6
+    - 7
     description: |
       红罗山书院的书生梁山伯与女扮男装求学的祝英台在求学途中偶然相遇，二人一见如故，当下结为兄弟。三载同窗，情意在书声与山色间日渐深厚；待到英台学成归家，山伯一路相送十八里，英台屡借草木禽鸟暗寄芳心，山伯却迟迟未解。直到祝家厅前，英台换回红妆、手奉香茗，山伯方知“九弟即九妹”，二人遂私订终身。
 
       奈何祝家已受北马庄恶霸马文才蛊惑，应下婚约。待山伯依约前来议婚，只换得英台一腔泪语，道是姻缘已晚。山伯素来为人端方，交游甚广，诸多义士闻讯赶来，誓要助这对有情人冲破门第与礼法。他们细细勘定迎亲路线，在沿途埋下伏兵，又备足暗器，只待花轿启行时奋力抢亲。一场满载义气与正心的夺亲之战，即将打响。
     battle_type: task1
-
     enemy_guests:
-      - key: orig_ma_wencai
-        label: 马文才
-        skills:
-          - stratagem_burst
-
+    - key: orig_ma_wencai
+      label: 马文才
+      skills:
+      - stratagem_burst
     enemy_troops:
-      qiang_wang: 200
-      arrow_god: 200
-      dao_sheng: 200
-
+      qiang_wang: 360
+      arrow_god: 360
+      dao_sheng: 360
     enemy_technology:
-      level: 5
-      guest_level: 60
-      guest_bonus: 0.16
-
+      level: 7
+      guest_level: 78
+      guest_bonus: 0.38
     drop_table:
-      silver: 10000
+      silver: 22000
       mission_chest_v3_liangshanbo_zhuyingtai: 1
     base_travel_time: 2400
     daily_limit: 3
+    mission_card_daily_limit: 3
 
   - key: biyou_candeng
     name: 封神之战：碧游残灯
@@ -909,31 +981,28 @@ missions:
 
       庄园门客踏入阵门，从周营清剿军、玉虚巡阵者与失控剑痕之间杀出一条路。阵门之上，清算符诏仍在一笔一笔抹去榜外残名；阵门之下，碧游残灯只剩最后一线火光。若此战得胜，截教反攻便从这一点残火开始。
     battle_type: task1
-
     enemy_guests:
-      - task_wanxian_nangong_lie
-      - task_wanxian_lu_xuanqing
-      - task_wanxian_baihe_fushi
-      - task_wanxian_zhuxian_canfeng
-      - task_wanxian_yuzhu
-      - task_wanxian_qingsuan_fuzhao
-
+    - task_wanxian_nangong_lie
+    - task_wanxian_lu_xuanqing
+    - task_wanxian_baihe_fushi
+    - task_wanxian_zhuxian_canfeng
+    - task_wanxian_yuzhu
+    - task_wanxian_qingsuan_fuzhao
     enemy_troops:
-      dao_sheng: 700
-      qiang_wang: 650
-      arrow_god: 500
-
+      dao_sheng: 860
+      qiang_wang: 800
+      arrow_god: 640
     enemy_technology:
       level: 10
-      guest_level: 88
-      guest_bonus: 0.34
-
+      guest_level: 94
+      guest_bonus: 0.48
     drop_table:
-      silver: 60000
+      silver: 75000
       mission_chest_v3_biyou_candeng: 1
       wanyin_flag_fragment: 1
     base_travel_time: 2400
     daily_limit: 3
+    mission_card_daily_limit: 2
 
   - key: shier_xianyin
     name: 封神之战：十二仙印
@@ -945,34 +1014,31 @@ missions:
     battle_type: task1
     entry_cost:
       wanyin_flag_fragment: 1
-
     enemy_guests:
-      - task_wanxian_nezha
-      - task_wanxian_yangjian
-      - task_wanxian_taiyi
-      - task_wanxian_guangchengzi
-      - task_wanxian_chijingzi
-      - task_wanxian_cihang
-      - task_wanxian_juliusun
-      - task_wanxian_shier_xianyin
-
+    - task_wanxian_nezha
+    - task_wanxian_yangjian
+    - task_wanxian_taiyi
+    - task_wanxian_guangchengzi
+    - task_wanxian_chijingzi
+    - task_wanxian_cihang
+    - task_wanxian_juliusun
+    - task_wanxian_shier_xianyin
     enemy_troops:
       jian_sheng: 850
       arrow_god: 800
       qiang_wang: 750
       quan_sheng: 500
-
     enemy_technology:
       level: 10
       guest_level: 94
       guest_bonus: 0.46
-
     drop_table:
-      silver: 80000
+      silver: 100000
       mission_chest_v3_shier_xianyin: 1
       yuxu_broken_seal: 1
     base_travel_time: 2400
     daily_limit: 2
+    mission_card_daily_limit: 2
 
   - key: fengbang_tianmen
     name: 封神之战：封榜天门
@@ -984,32 +1050,29 @@ missions:
     battle_type: task1
     entry_cost:
       yuxu_broken_seal: 1
-
     enemy_guests:
-      - task_wanxian_randeng
-      - task_wanxian_nanji_xianweng
-      - task_wanxian_jiang_ziya
-      - task_wanxian_dashenbian
-      - task_wanxian_bangshangming
-      - task_wanxian_yuxu_tianfa
-
+    - task_wanxian_randeng
+    - task_wanxian_nanji_xianweng
+    - task_wanxian_jiang_ziya
+    - task_wanxian_dashenbian
+    - task_wanxian_bangshangming
+    - task_wanxian_yuxu_tianfa
     enemy_troops:
       dao_sheng: 1000
       jian_sheng: 1000
       arrow_god: 900
       qiang_wang: 900
       quan_sheng: 700
-
     enemy_technology:
       level: 10
       guest_level: 100
       guest_bonus: 0.64
-
     drop_table:
-      silver: 100000
+      silver: 180000
       mission_chest_v3_fengbang_tianmen: 1
     base_travel_time: 2400
     daily_limit: 1
+    mission_card_daily_limit: 1
 
   - key: zhuolu_zhongyuan
     name: 逐鹿中原
@@ -1019,32 +1082,29 @@ missions:
 
       轩辕剑光在梦中示警：此战若败，中原龙脉将被九黎战旗夺走，人间秩序也会重新落入上古兵争。庄园主须率门客入阵，与蚩尤正面逐鹿，镇住中原气运。
     battle_type: task1
-
     enemy_guests:
-      - task_zhuolu_chiyou
-      - task_zhuolu_fengbo
-      - task_zhuolu_yushi
-      - task_zhuolu_shitieshou
-      - task_zhuolu_shitieshou
-      - task_zhuolu_shitieshou
-
+    - task_zhuolu_chiyou
+    - task_zhuolu_fengbo
+    - task_zhuolu_yushi
+    - task_zhuolu_shitieshou
+    - task_zhuolu_shitieshou
+    - task_zhuolu_shitieshou
     enemy_troops:
       dao_sheng: 1000
       qiang_wang: 1000
       jian_sheng: 1000
       quan_sheng: 900
       arrow_god: 900
-
     enemy_technology:
       level: 10
       guest_level: 100
       guest_bonus: 0.62
-
     drop_table:
-      silver: 100000
+      silver: 130000
       mission_chest_v3_zhuolu_zhongyuan: 1
     base_travel_time: 2400
     daily_limit: 1
+    mission_card_daily_limit: 2
 
   - key: guandu_zhizhan
     name: 官渡之战
@@ -1054,30 +1114,27 @@ missions:
 
       袁绍亲率重兵镇守大营，庄园主须率军直面这位四世三公之后，冲破河北军阵，夺下官渡之战的胜局。战后有望从袁军遗库中寻得橙色装备。
     battle_type: task1
-
     enemy_guests:
-      - key: task_guandu_yuanshao
-        label: 袁绍
-
+    - key: task_guandu_yuanshao
+      label: 袁绍
     enemy_troops:
       dao_sheng: 1400
       qiang_wang: 1400
       jian_sheng: 1200
       quan_sheng: 1000
       arrow_god: 1200
-
     enemy_technology:
       level: 10
       guest_level: 100
       guest_bonus: 0.68
       guest_skills:
-        - stratagem_burst
-
+      - stratagem_burst
     drop_table:
       silver: 120000
       mission_chest_v3_guandu_zhizhan: 1
     base_travel_time: 2400
     daily_limit: 1
+    mission_card_daily_limit: 2
 
   # ========================================
   # 华山论剑
@@ -1096,61 +1153,59 @@ missions:
       此战只许门客登场。庄园主若能胜过九位高手，便可赢得封存已久的武林宝箱。至于箱中是震动江湖的神兵奇珍，还是某位醉仙留下的压箱底玩意儿，只有最后站着的人，才有资格亲手打开。
     battle_type: task1
     guest_only: true
-
     enemy_guests:
-      - key: hero_sao_di_seng
-        label: 扫地僧
-        skills:
-          - iron_wall_heart
-          - last_chance_revival
-      - key: hero_zhang_sanfeng
-        label: 张三丰
-        skills:
-          - taiyi_wind
-          - draw_enemy_blades
-      - key: hero_dugu_qiubai
-        label: 独孤求败
-        skills:
-          - fatal_chain_sword
-          - prison_break_blade
-      - key: hero_dongfang_bubai
-        label: 东方不败
-        skills:
-          - flower_rain
-          - meteor_pierce_moon
-      - key: hero_shi_zhongjian
-        label: 石破天
-        skills:
-          - dragon_roar
-          - desperate_beast
-      - key: task_huashan_huang_shang
-        label: 黄裳
-      - key: hero_a_qing
-        label: 阿青
-        skills:
-          - city_felling_strike
-          - meteor_pierce_moon
-      - key: hero_xiaoyao_zi
-        label: 逍遥子
-        skills:
-          - taiyi_wind
-          - soul_erode
-      - key: hero_wang_chongyang
-        label: 王重阳
-        skills:
-          - thunder_nine_heavens
-          - comrade_command
-
+    - key: hero_sao_di_seng
+      label: 扫地僧
+      skills:
+      - iron_wall_heart
+      - last_chance_revival
+    - key: hero_zhang_sanfeng
+      label: 张三丰
+      skills:
+      - taiyi_wind
+      - draw_enemy_blades
+    - key: hero_dugu_qiubai
+      label: 独孤求败
+      skills:
+      - fatal_chain_sword
+      - prison_break_blade
+    - key: hero_dongfang_bubai
+      label: 东方不败
+      skills:
+      - flower_rain
+      - meteor_pierce_moon
+    - key: hero_shi_zhongjian
+      label: 石破天
+      skills:
+      - dragon_roar
+      - desperate_beast
+    - key: task_huashan_huang_shang
+      label: 黄裳
+    - key: hero_a_qing
+      label: 阿青
+      skills:
+      - city_felling_strike
+      - meteor_pierce_moon
+    - key: hero_xiaoyao_zi
+      label: 逍遥子
+      skills:
+      - taiyi_wind
+      - soul_erode
+    - key: hero_wang_chongyang
+      label: 王重阳
+      skills:
+      - thunder_nine_heavens
+      - comrade_command
     enemy_technology:
       level: 10
       guest_level: 100
-      guest_bonus: 0.92
-
+      guest_bonus: 1.85
     drop_table:
       silver: 120000
       mission_chest_v3_huashan_lunjian_advanced: 1
     base_travel_time: 2400
     daily_limit: 1
+    mission_card_daily_limit: 2
 
   # ========================================
   # 虎牢关群英战吕布：第一关
@@ -1164,27 +1219,24 @@ missions:
 
       庄园主必须带门客杀穿西凉军，给这位“汜水关话事人”一个正式答复。击败华雄后，夺走军帐中的汜水关战报；那张薄薄的纸，记录着虎牢关布防，也记录着华雄从“逞威”到“闭嘴”的全过程。
     battle_type: task1
-
     enemy_guests:
-      - key: task_sishui_huaxiong
-        label: 华雄
-
+    - key: task_sishui_huaxiong
+      label: 华雄
     enemy_troops:
-      dao_sheng: 1200
-      qiang_wang: 1100
-      arrow_god: 900
-
+      dao_sheng: 1860
+      qiang_wang: 1720
+      arrow_god: 1410
     enemy_technology:
       level: 10
-      guest_level: 92
-      guest_bonus: 0.58
-
+      guest_level: 100
+      guest_bonus: 0.92
     drop_table:
-      silver: 90000
+      silver: 85000
       mission_chest_v3_sishui_huaxiong_chengwei: 1
       sishui_battle_report: 1
     base_travel_time: 2400
     daily_limit: 1
+    mission_card_daily_limit: 2
 
   # ========================================
   # 虎牢关群英战吕布：第二关
@@ -1200,31 +1252,28 @@ missions:
     battle_type: task1
     entry_cost:
       sishui_battle_report: 1
-
     enemy_guests:
-      - key: task_hulao_lvbu
-        label: 吕布
-
+    - key: task_hulao_lvbu
+      label: 吕布
     enemy_troops:
       dao_sheng: 1200
       qiang_wang: 1200
       jian_sheng: 1000
       quan_sheng: 800
       arrow_god: 1000
-
     enemy_technology:
       level: 10
       guest_level: 100
       guest_bonus: 0.72
       guest_skills:
-        - dragon_roar
-
+      - dragon_roar
     drop_table:
       silver: 110000
       mission_chest_v3_hulao_qunying_zhan_lvbu: 1
       hulao_war_banner: 1
     base_travel_time: 2400
     daily_limit: 1
+    mission_card_daily_limit: 2
 
   # ========================================
   # 虎牢关群英战吕布：第三关
@@ -1242,36 +1291,33 @@ missions:
     battle_type: task1
     entry_cost:
       hulao_war_banner: 1
-
     enemy_guests:
-      - key: task_baimenlou_lvbu
-        label: 吕布
-      - key: task_baimenlou_gaoshun
-        label: 高顺
-      - key: task_baimenlou_zhangliao
-        label: 张辽
-      - key: task_baimenlou_chengong
-        label: 陈宫
-      - key: task_baimenlou_zangba
-        label: 臧霸
-
+    - key: task_baimenlou_lvbu
+      label: 吕布
+    - key: task_baimenlou_gaoshun
+      label: 高顺
+    - key: task_baimenlou_zhangliao
+      label: 张辽
+    - key: task_baimenlou_chengong
+      label: 陈宫
+    - key: task_baimenlou_zangba
+      label: 臧霸
     enemy_troops:
       dao_sheng: 1200
       qiang_wang: 1100
       jian_sheng: 1000
       quan_sheng: 900
       arrow_god: 1000
-
     enemy_technology:
       level: 10
       guest_level: 100
       guest_bonus: 0.75
-
     drop_table:
       silver: 180000
       mission_chest_v3_baimenlou_mingyun_jueze: 1
     base_travel_time: 2400
     daily_limit: 1
+    mission_card_daily_limit: 1
 
   # ========================================
   # 示例2：简单新手任务（已注释，可取消注释使用）
@@ -1479,9 +1525,9 @@ missions:
       label: 劫经匪首
     enemy_troops: {}
     enemy_technology:
-      level: 7
-      guest_level: 35
-      guest_bonus: 0.12
+      level: 4
+      guest_level: 32
+      guest_bonus: 0.15
     entry_cost: {}
     drop_table:
       mission_chest_v3_yaolu_hujing: 1
@@ -1491,6 +1537,7 @@ missions:
     base_travel_time: 2400
     daily_limit: 2
     mission_card_daily_limit: 0
+
   - key: xisui_yougu
     name: 洗髓幽谷
     difficulty: intermediate
@@ -1528,13 +1575,13 @@ missions:
       - steadfast_planning
       label: 幽谷药师
     enemy_troops:
-      arrow_god: 800
-      qiang_wang: 800
-      quan_sheng: 800
+      archer: 670
+      qiang_hao: 670
+      quan_ba: 670
     enemy_technology:
-      level: 10
-      guest_level: 85
-      guest_bonus: 0.3
+      level: 8
+      guest_level: 78
+      guest_bonus: 0.32
     entry_cost: {}
     drop_table:
       mission_chest_v3_xisui_yougu: 1
@@ -1544,6 +1591,7 @@ missions:
     base_travel_time: 2400
     daily_limit: 2
     mission_card_daily_limit: 0
+
   - key: yijin_mijing
     name: 易筋秘境
     difficulty: advanced
@@ -1567,12 +1615,13 @@ missions:
       skills:
       - meteor_pierce_moon
     enemy_troops:
-      arrow_god: 300
-      quan_sheng: 700
+      arrow_god: 850
+      quan_sheng: 1500
+      qiang_wang: 1050
     enemy_technology:
       level: 9
-      guest_level: 80
-      guest_bonus: 0.26
+      guest_level: 97
+      guest_bonus: 0.6
     entry_cost: {}
     drop_table:
       mission_chest_v3_yijin_mijing: 1
@@ -1601,9 +1650,9 @@ missions:
         label: 鹿童
         skills: [iron_wall_heart]
     enemy_technology:
-      level: 7
-      guest_level: 80
-      guest_bonus: 0.28
+      level: 5
+      guest_level: 40
+      guest_bonus: 0.0
     drop_table:
       silver: 40000
       grain: 50000
@@ -1668,24 +1717,24 @@ missions:
       山道狭窄，伏兵将成。还请庄园主率门客抢攻坡口，击溃拦路匪众，助这位素未谋面的白袍小将解开眼前危局。坡上三千八百箭神蓄势待发，拳系护院可凭护身功夫抵住开场箭雨，伺机逼近弓阵；门客则须牵制寨主，提防迎面砸下的重锤。
     battle_type: task1
     enemy_guests:
-      - key: task_zhanlong_tiebeixiong
-        label: 燕山寨主·铁背熊
+    - key: task_zhanlong_tiebeixiong
+      label: 燕山寨主·铁背熊
     enemy_troops:
-      dao_sheng: 600
-      qiang_wang: 600
+      dao_sheng: 250
+      qiang_wang: 250
       arrow_god: 3800
     enemy_technology:
       level: 10
       guest_level: 92
-      guest_bonus: 0.62
+      guest_bonus: 0.5
     drop_table:
-      silver: 90000
+      silver: 110000
       mission_chest_v3_zhanlong_yanshan_shizi: 1
       zhanlong_white_horse_token: 1
     available_weekdays: []
     base_travel_time: 2400
     daily_limit: 1
-    mission_card_daily_limit: 5
+    mission_card_daily_limit: 2
 
   - key: zhanlong_changban_tuwei
     name: 战龙在野第二关：龙战长坂七进七出
@@ -1701,8 +1750,8 @@ missions:
     entry_cost:
       zhanlong_white_horse_token: 1
     enemy_guests:
-      - key: task_zhanlong_caochun
-        label: 曹纯
+    - key: task_zhanlong_caochun
+      label: 曹纯
     enemy_troops:
       bloodthirsty_cavalry: 4400
     enemy_technology:
@@ -1716,13 +1765,13 @@ missions:
       guest_level: 96
       guest_bonus: 0.66
     drop_table:
-      silver: 110000
+      silver: 130000
       mission_chest_v3_zhanlong_changban_tuwei: 1
       zhanlong_changban_guard_token: 1
     available_weekdays: []
     base_travel_time: 2400
     daily_limit: 1
-    mission_card_daily_limit: 5
+    mission_card_daily_limit: 2
 
   - key: zhanlong_changban_duanqiao
     name: 战龙在野第三关：长坂桥张飞断水流
@@ -1738,8 +1787,8 @@ missions:
     entry_cost:
       zhanlong_changban_guard_token: 1
     enemy_guests:
-      - key: task_zhanlong_zhangfei_bridge
-        label: 张飞
+    - key: task_zhanlong_zhangfei_bridge
+      label: 张飞
     enemy_troops:
       bloodthirsty_cavalry: 5400
     enemy_troops_display:
@@ -1755,13 +1804,13 @@ missions:
       guest_level: 100
       guest_bonus: 0.74
     drop_table:
-      silver: 130000
+      silver: 150000
       mission_chest_v3_zhanlong_changban_duanqiao: 1
       zhanlong_dangyang_valor_letter: 1
     available_weekdays: []
     base_travel_time: 2400
     daily_limit: 1
-    mission_card_daily_limit: 5
+    mission_card_daily_limit: 2
 
   - key: zhanlong_wuhu_shizhen
     name: 战龙在野第四关：谁人德行服赵云
@@ -1777,16 +1826,16 @@ missions:
     entry_cost:
       zhanlong_dangyang_valor_letter: 1
     enemy_guests:
-      - key: task_zhanlong_guanyu
-        label: 关羽
-      - key: task_zhanlong_zhangfei
-        label: 张飞
-      - key: task_zhanlong_zhaoyun
-        label: 赵云
-      - key: task_zhanlong_machao
-        label: 马超
-      - key: task_zhanlong_huangzhong
-        label: 黄忠
+    - key: task_zhanlong_guanyu
+      label: 关羽
+    - key: task_zhanlong_zhangfei
+      label: 张飞
+    - key: task_zhanlong_zhaoyun
+      label: 赵云
+    - key: task_zhanlong_machao
+      label: 马超
+    - key: task_zhanlong_huangzhong
+      label: 黄忠
     enemy_troops:
       dao_sheng: 900
       qiang_wang: 900
@@ -1803,7 +1852,7 @@ missions:
     available_weekdays: []
     base_travel_time: 2400
     daily_limit: 1
-    mission_card_daily_limit: 5
+    mission_card_daily_limit: 1
 
   - key: guild_personal_yanziwu_secret_letter
     name: 沉香劈山救母
@@ -1828,7 +1877,7 @@ missions:
     enemy_technology:
       level: 10
       guest_level: 100
-      guest_bonus: 0.80
+      guest_bonus: 1.05
     drop_table:
       silver: 280000
       grain: 350000

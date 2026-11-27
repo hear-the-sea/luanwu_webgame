@@ -45,12 +45,12 @@ heroes:
       default_gender: male
       avatar: monkey/任务/猛虎.png
       custom_stats:
-        force: 55
+        force: 34
         intellect: 46
-        defense: 30
-        agility: 50
+        defense: 18
+        agility: 32
         luck: 42
-        base_hp: 1000
+        base_hp: 420
     - key: task_fugui_instructor
       name: 武师教头
       archetype: military

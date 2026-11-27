@@ -26,6 +26,7 @@ from trade.services.market_service import MARKET_MIN_PRESTIGE
 
 DATA_DIR = Path(__file__).resolve().parents[1] / "data"
 migration_0297 = import_module("gameplay.migrations.0297_item_template_categories")
+migration_0298 = import_module("gameplay.migrations.0298_recategorize_haorenka_guest_summon")
 
 
 def test_all_yaml_items_have_explicit_valid_two_tier_categories():
@@ -34,20 +35,60 @@ def test_all_yaml_items_have_explicit_valid_two_tier_categories():
     assert validation.is_valid, [str(err) for err in validation.errors]
 
     items = raw["items"]
-    assert len(items) == 562
+    assert len(items) == 570
     for entry in items:
         assert entry.get("category"), f"{entry['key']} missing explicit category"
         assert entry.get("subcategory"), f"{entry['key']} missing explicit subcategory"
+
+    by_key = {entry["key"]: entry for entry in items}
+    assert (by_key["haorenka"]["category"], by_key["haorenka"]["subcategory"]) == (
+        ItemCategoryKey.GUEST_GROWTH,
+        ItemSubcategoryKey.GUEST_SUMMON,
+    )
+    assert (by_key["zhang_clan_card"]["category"], by_key["zhang_clan_card"]["subcategory"]) == (
+        ItemCategoryKey.GUEST_GROWTH,
+        ItemSubcategoryKey.GUEST_SUMMON,
+    )
+    assert (
+        by_key["mission_chest_v3_surname_legend_zhang"]["category"],
+        by_key["mission_chest_v3_surname_legend_zhang"]["subcategory"],
+    ) == (
+        ItemCategoryKey.CHEST_SUPPLY,
+        ItemSubcategoryKey.MISSION_CHEST,
+    )
+    assert (by_key["hengjing_guest_scroll"]["category"], by_key["hengjing_guest_scroll"]["subcategory"]) == (
+        ItemCategoryKey.GUEST_GROWTH,
+        ItemSubcategoryKey.GUEST_SUMMON,
+    )
+    assert (
+        by_key["mission_chest_v3_chongyang_plague_god"]["category"],
+        by_key["mission_chest_v3_chongyang_plague_god"]["subcategory"],
+    ) == (
+        ItemCategoryKey.CHEST_SUPPLY,
+        ItemSubcategoryKey.MISSION_CHEST,
+    )
+    assert (
+        by_key["mission_chest_v3_kunlun_fengtian_tan"]["category"],
+        by_key["mission_chest_v3_kunlun_fengtian_tan"]["subcategory"],
+    ) == (
+        ItemCategoryKey.CHEST_SUPPLY,
+        ItemSubcategoryKey.MISSION_CHEST,
+    )
+    for relic_key in ("arena_trial_relic_chest", "guild_boss_relic_chest", "auction_ancient_relic_chest"):
+        assert (by_key[relic_key]["category"], by_key[relic_key]["subcategory"]) == (
+            ItemCategoryKey.CHEST_SUPPLY,
+            ItemSubcategoryKey.MISSION_CHEST,
+        )
 
     counts_by_cat: dict[str, int] = {}
     for entry in items:
         counts_by_cat[entry["category"]] = counts_by_cat.get(entry["category"], 0) + 1
     assert counts_by_cat == {
         ItemCategoryKey.EQUIPMENT: 280,
-        ItemCategoryKey.CHEST_SUPPLY: 105,
-        ItemCategoryKey.GUEST_GROWTH: 79,
+        ItemCategoryKey.CHEST_SUPPLY: 111,
+        ItemCategoryKey.GUEST_GROWTH: 82,
         ItemCategoryKey.BLUEPRINT_FRAGMENT: 46,
-        ItemCategoryKey.MATERIAL_TOKEN: 37,
+        ItemCategoryKey.MATERIAL_TOKEN: 36,
         ItemCategoryKey.UTILITY_ITEM: 15,
     }
 
@@ -116,6 +157,7 @@ def test_item_template_auto_resolves_categories_and_migration_backfill_is_idempo
     blueprint = ItemTemplate.objects.create(key="blueprint_auto_sword", name="测试图纸", effect_type="tool")
     ranch_item = ItemTemplate.objects.create(key="ji", name="鸡", effect_type="resource")
     quest_token = ItemTemplate.objects.create(key="hulao_war_banner", name="虎牢关战旗", effect_type="resource")
+    haorenka = ItemTemplate.objects.create(key="haorenka", name="好人卡", effect_type="resource")
 
     assert (weapon.category, weapon.subcategory) == (ItemCategoryKey.EQUIPMENT, ItemSubcategoryKey.EQUIP_WEAPON)
     assert weapon.category_display == "武器"
@@ -137,9 +179,13 @@ def test_item_template_auto_resolves_categories_and_migration_backfill_is_idempo
         ItemCategoryKey.MATERIAL_TOKEN,
         ItemSubcategoryKey.QUEST_TOKEN,
     )
+    assert (haorenka.category, haorenka.subcategory) == (
+        ItemCategoryKey.GUEST_GROWTH,
+        ItemSubcategoryKey.GUEST_SUMMON,
+    )
 
     # Clear stored categories directly in DB and verify migration backfill restores them idempotently.
-    ItemTemplate.objects.filter(pk__in=[weapon.pk, chest.pk, ranch_item.pk, quest_token.pk]).update(
+    ItemTemplate.objects.filter(pk__in=[weapon.pk, chest.pk, ranch_item.pk, quest_token.pk, haorenka.pk]).update(
         category="", subcategory=""
     )
     for _ in range(2):
@@ -149,6 +195,7 @@ def test_item_template_auto_resolves_categories_and_migration_backfill_is_idempo
     chest.refresh_from_db()
     ranch_item.refresh_from_db()
     quest_token.refresh_from_db()
+    haorenka.refresh_from_db()
     assert (weapon.category, weapon.subcategory) == (ItemCategoryKey.EQUIPMENT, ItemSubcategoryKey.EQUIP_WEAPON)
     assert (chest.category, chest.subcategory) == (ItemCategoryKey.CHEST_SUPPLY, ItemSubcategoryKey.MISSION_CHEST)
     assert (ranch_item.category, ranch_item.subcategory) == (
@@ -158,6 +205,34 @@ def test_item_template_auto_resolves_categories_and_migration_backfill_is_idempo
     assert (quest_token.category, quest_token.subcategory) == (
         ItemCategoryKey.MATERIAL_TOKEN,
         ItemSubcategoryKey.QUEST_TOKEN,
+    )
+    assert (haorenka.category, haorenka.subcategory) == (
+        ItemCategoryKey.GUEST_GROWTH,
+        ItemSubcategoryKey.GUEST_SUMMON,
+    )
+
+    # Verify targeted migration 0298 moves legacy haorenka rows into guest_summon cleanly and reversibly.
+    ItemTemplate.objects.filter(pk=haorenka.pk).update(
+        category=ItemCategoryKey.MATERIAL_TOKEN,
+        subcategory=ItemSubcategoryKey.CURRENCY_SUPPLY,
+    )
+    migration_0298.recategorize_haorenka_forward(apps, SimpleNamespace(connection=connection))
+    haorenka.refresh_from_db()
+    assert (haorenka.category, haorenka.subcategory) == (
+        ItemCategoryKey.GUEST_GROWTH,
+        ItemSubcategoryKey.GUEST_SUMMON,
+    )
+    migration_0298.recategorize_haorenka_reverse(apps, SimpleNamespace(connection=connection))
+    haorenka.refresh_from_db()
+    assert (haorenka.category, haorenka.subcategory) == (
+        ItemCategoryKey.MATERIAL_TOKEN,
+        ItemSubcategoryKey.CURRENCY_SUPPLY,
+    )
+    migration_0298.recategorize_haorenka_forward(apps, SimpleNamespace(connection=connection))
+    haorenka.refresh_from_db()
+    assert (haorenka.category, haorenka.subcategory) == (
+        ItemCategoryKey.GUEST_GROWTH,
+        ItemSubcategoryKey.GUEST_SUMMON,
     )
 
 

@@ -32,8 +32,8 @@ METHODOLOGY = {
     "icons": "4星=1月亮，4月亮=1太阳，4太阳=1皇冠；允许不同图标混合显示，128分=双皇冠",
     "players": "标准品质成长，2武1文循环，合法技能，装备按四维等额属性补正建模",
     "troops": "遵守各梯度带兵容量；仅门客任务禁用护院；己方科技独立于敌方科技",
-    "defense": "保留攻守侧翻转，使用同档固定守军，不计城墙与箭塔；正式防守可使用全体闲置门客和库存护院",
-    "player_bonuses": "玩家采用基准科技，不计器械及帮会科技加成；装备按四维等额属性补正建模",
+    "defense": "保留攻守侧翻转并计入与梯度科技同级的满血城墙与箭塔，守军按同档常规规模保守估算；正式防守可使用全体闲置门客和库存护院",
+    "player_bonuses": "玩家采用基准科技，不计器械及帮会科技加成；装备按四维等额属性补正建模（11档满配补正+160）",
     "limitations": "相对难度参考；不承诺特定实际门客、装备或技能搭配必定通关",
 }
 
@@ -80,7 +80,7 @@ PROFILES = (
     (12, 80, "orange", 65, 8, 3000),
     (15, 90, "orange", 75, 9, 3750),
     (18, 100, "orange", 85, 10, 4500),
-    (20, 100, "orange", 100, 10, 5000),
+    (20, 100, "orange", 160, 10, 5000),
 )
 
 
@@ -239,6 +239,83 @@ def build_player(index, side, guest_only, seed):
     return units
 
 
+def build_city_defense_benchmark(level, side="defender"):
+    """按正式城防公式构造满血基准城墙与箭塔（level=0 时为空）。"""
+    if level <= 0:
+        return []
+    from battle.city_defense import (
+        ARROW_TOWER_MAX_ATTACK,
+        ARROW_TOWER_MAX_DEFENSE,
+        WALL_INTERCEPT_CHANCE,
+        WALL_MAX_DEFENSE,
+        _scale,
+        _tower_targets,
+        city_defense_max_hp_for_key,
+    )
+    from battle.combatants_pkg.core import Combatant
+    from core.config import BUILDING_KEYS
+
+    wall_hp = city_defense_max_hp_for_key(BUILDING_KEYS.WALL, level)
+    wall_defense = _scale(WALL_MAX_DEFENSE, level)
+    tower_hp = city_defense_max_hp_for_key(BUILDING_KEYS.ARROW_TOWER, level)
+    tower_attack = _scale(ARROW_TOWER_MAX_ATTACK, level)
+    tower_defense = _scale(ARROW_TOWER_MAX_DEFENSE, level)
+    return [
+        Combatant(
+            name="城墙",
+            attack=0,
+            defense=wall_defense,
+            hp=wall_hp,
+            max_hp=wall_hp,
+            side=side,
+            rarity="city_defense",
+            luck=0,
+            agility=0,
+            priority=0,
+            kind="city_defense",
+            troop_strength=1,
+            initial_troop_strength=1,
+            initial_hp=wall_hp,
+            unit_attack=0,
+            unit_defense=wall_defense,
+            unit_hp=wall_hp,
+            template_key=BUILDING_KEYS.WALL,
+            level=level,
+            battle_modifiers={
+                "skip_turn": True,
+                "wall_intercept_chance": WALL_INTERCEPT_CHANCE,
+                "recovered_before_battle": 0,
+            },
+        ),
+        Combatant(
+            name="箭塔",
+            attack=tower_attack,
+            defense=tower_defense,
+            hp=tower_hp,
+            max_hp=tower_hp,
+            side=side,
+            rarity="city_defense",
+            luck=0,
+            agility=0,
+            priority=0,
+            kind="city_defense",
+            troop_strength=1,
+            initial_troop_strength=1,
+            initial_hp=tower_hp,
+            unit_attack=tower_attack,
+            unit_defense=tower_defense,
+            unit_hp=tower_hp,
+            template_key=BUILDING_KEYS.ARROW_TOWER,
+            level=level,
+            battle_modifiers={
+                "city_defense_attack_targets": _tower_targets(level),
+                "fixed_first": True,
+                "recovered_before_battle": 0,
+            },
+        ),
+    ]
+
+
 def evaluate(mission, index, seed):
     from battle.combatants_pkg import (
         assign_agility_based_priorities,
@@ -252,8 +329,11 @@ def evaluate(mission, index, seed):
     from core.game_data.technology import get_guest_stat_bonuses, resolve_enemy_tech_levels
 
     context = BattleRandomContext.create(seed)
-    player_side, enemy_side = ("defender", "attacker") if mission.get("is_defense") else ("attacker", "defender")
+    is_defense = bool(mission.get("is_defense"))
+    player_side, enemy_side = ("defender", "attacker") if is_defense else ("attacker", "defender")
     player = copy.deepcopy(build_player(index, player_side, mission.get("guest_only", False), seed))
+    if is_defense:
+        player += build_city_defense_benchmark(PROFILES[index][4], side=player_side)
     technology = mission.get("enemy_technology") or {}
     enemies = build_named_ai_guests(
         mission.get("enemy_guests", []),
@@ -305,14 +385,21 @@ def export_ratings(report, report_path, ratings_output):
     report["methodology"] = METHODOLOGY
     (ROOT / report_path).write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n")
     ratings = {}
+    mission_inputs = report.get("mission_inputs") or {}
     for row in report["rows"]:
         passed = next((cell for cell in row["measurements"] if cell["win_rate"] >= 0.7), None)
         index = passed["profile"] - 1 if passed else len(PROFILES) - 1
         value = calculate_difficulty_score(row["measurements"])
+        is_defense = bool((mission_inputs.get(row["key"]) or {}).get("is_defense"))
+        summary = (
+            "4颗星＝1个月亮，4个月亮＝1个太阳，4个太阳＝1个皇冠。防守评级已计入同档城墙与箭塔，守军按同档常规规模保守估算；正式防守可使用全庄园闲置门客与库存护院。"
+            if is_defense
+            else "4颗星＝1个月亮，4个月亮＝1个太阳，4个太阳＝1个皇冠。评级来自战斗模拟，阵容与技能搭配会影响实战。"
+        )
         ratings[row["key"]] = {
             "value": value,
             "label": describe_difficulty(value),
-            "summary": "4颗星＝1个月亮，4个月亮＝1个太阳，4个太阳＝1个皇冠。评级来自战斗模拟，阵容与技能搭配会影响实战。",
+            "summary": summary,
             "profile": index + 1,
             "win_rate": passed["win_rate"] if passed else row["measurements"][-1]["win_rate"],
             "ceiling_exceeded": passed is None,
@@ -342,7 +429,7 @@ def export_ratings(report, report_path, ratings_output):
         "",
         "图标按四进制累计：4 星＝1 月亮，4 月亮＝1 太阳，4 太阳＝1 皇冠。不同图标可以混合显示，例如 5 分＝1 月亮＋1 星，21 分＝1 太阳＋1 月亮＋1 星，128 分＝双皇冠。",
         "",
-        "玩家采用基准科技，不计器械、帮会科技、城墙与箭塔。防守任务按同档固定守军比较；正式防守可使用全体闲置门客和库存护院，因此实际守军更充足时通关压力会降低。装备按四维属性补正建模；基准不是特定真实门客或装备推荐，评级仅供相对比较。",
+        "玩家采用基准科技，不计器械与帮会科技。进攻任务不计城防；防守任务额外计入与当前梯度科技同级的满血城墙与箭塔，守军人数与护院仍按同档常规规模保守估算（正式防守可使用全体闲置门客和库存护院，留守更充足时通关压力更低）。装备按四维属性补正建模；基准不是特定真实门客或装备推荐，评级仅供相对比较。",
         "",
         "| 梯度 | 人数 | 等级 | 品质 | 四维补正 | 科技 | 护院数 | 难度 |",
         "| --- | ---: | ---: | --- | ---: | ---: | ---: | --- |",
@@ -437,6 +524,7 @@ def main():
         "data/guest_growth_rules.yaml",
         "data/troop_templates.yaml",
         "data/technology_templates.yaml",
+        "gameplay/services/city_defense_rules.py",
     ]
     sources += [str(path.relative_to(ROOT)) for path in sorted((ROOT / "data/guests").glob("*.yaml"))]
     sources += [str(path.relative_to(ROOT)) for path in sorted((ROOT / "battle").rglob("*.py"))]

@@ -52,15 +52,30 @@ def test_baimenlou_has_the_requested_five_bosses_and_final_rewards():
         "lvbu_guest_scroll",
         "super_guest_disguise_card",
         "diaochan_guest_scroll",
-        "equip_panlonggun",
         "book_dragon_roar",
         "book_stratagem_burst",
         "book_prison_break_blade",
     } <= reward_item_keys(mission_reward_payload(mission))
+    assert "equip_panlonggun" not in reward_item_keys(mission_reward_payload(mission))
     payload = mission_reward_payload(mission)
-    assert_random_group(payload, 0.1, 1, {"equip_panlonggun": 1})
-    assert_random_group(payload, 0.35, 1, {"equip_pojunzhanjia": 1, "equip_tianjiguan": 1})
-    assert_random_group(payload, 0.08, 1, {"equip_shufazijinkuan": 1, "equip_lvbuzhanxue": 1})
+    assert_random_group(
+        payload,
+        0.20,
+        1,
+        {"equip_pojunzhanjia": 1, "equip_pojunkui": 1, "equip_dilu": 1, "equip_xuanjiazhanju": 1},
+    )
+    assert_random_group(
+        payload,
+        0.06,
+        1,
+        {
+            "equip_fangtianhuaji": 1,
+            "equip_longlinzhanjia": 1,
+            "equip_chituma": 1,
+            "equip_shufazijinkuan": 1,
+            "equip_lvbuzhanxue": 1,
+        },
+    )
     assert_fixed_reward(payload, "baimenlou_dragon_fragment", 1)
 
 
@@ -69,15 +84,21 @@ def test_hulao_replaces_recruitment_scrolls_with_lvbu_equipment():
     payload = mission_reward_payload(missions["hulao_qunying_zhan_lvbu"])
     assert_random_group(
         payload,
-        0.1,
+        0.22,
         1,
-        {"equip_fangtianhuaji": 1, "equip_longlinzhanjia": 1, "equip_chituma": 1},
+        {"equip_pojunkui": 1, "equip_pojunzhanjia": 1, "equip_pojunji": 1, "equip_qilinzui": 1},
     )
     assert_random_group(
         payload,
-        0.06,
+        0.045,
         1,
-        {"equip_shufazijinkuan": 1, "equip_lvbuzhanxue": 1},
+        {
+            "equip_fangtianhuaji": 1,
+            "equip_longlinzhanjia": 1,
+            "equip_chituma": 1,
+            "equip_shufazijinkuan": 1,
+            "equip_lvbuzhanxue": 1,
+        },
     )
     assert_fixed_reward(payload, "hulao_halberd_fragment", 1)
     assert not {"lvbu_guest_scroll", "zhaoyun_guest_scroll", "diaochan_guest_scroll"} & reward_item_keys(payload)

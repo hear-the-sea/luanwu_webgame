@@ -13,6 +13,13 @@ PRIORITY_TARGET_WEIGHT = 0.60
 # 护院原本选中门客，且门客一方仍有护院时，改攻护院的概率。
 TROOP_SCREENING_CHANCE = 0.75
 
+# 版本 12 保守锁敌加权参数：
+# 护院作为目标时的相对吸引权重为 (min(1, troop_strength / ref_strength)) ** V12_TROOP_TARGET_WEIGHT_EXPONENT，
+# 其中 ref_strength = max(V12_TROOP_TARGET_REFERENCE_FLOOR, 对手阵营最大存活护院兵力)。
+# 五行克制优先概率亦按克制系存活总兵力相对 ref_strength 做同幂次温和衰减。
+V12_TROOP_TARGET_WEIGHT_EXPONENT = 0.40
+V12_TROOP_TARGET_REFERENCE_FLOOR = 100
+
 # 同一种护院每满 1000 名，当前行动增加一次分队攻击。
 TROOP_EXTRA_ATTACK_INTERVAL = 1000
 # 历史分队伤害加成；战斗引擎版本 10 起不再使用，仅保留旧战报回放。

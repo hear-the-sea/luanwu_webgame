@@ -105,7 +105,7 @@ def test_cavalry_stages_have_correct_counts_and_all_five_maxed_technologies(monk
     mission = next(m for m in missions if m["key"] == mission_key)
     count = progression_rules.MISSION_UPDATES[mission_key]["enemy_troops"]["bloodthirsty_cavalry"]
     assert mission["enemy_troops"] == {"bloodthirsty_cavalry": count}
-    assert (mission["daily_limit"], mission["mission_card_daily_limit"]) == (1, 5)
+    assert (mission["daily_limit"], mission["mission_card_daily_limit"]) == (1, 2)
     levels = resolve_enemy_tech_levels(mission["enemy_technology"])
     assert {key: levels[key] for key in mission["enemy_technology"]["levels"]} == {
         "wolf_force": 10,

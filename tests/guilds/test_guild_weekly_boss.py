@@ -490,15 +490,24 @@ def test_guild_weekly_boss_race_rewards_top3_warehouse_only(django_user_model) -
     assert GuildWarehouse.objects.filter(
         guild=guilds_list[0], item_key="soul_container", quantity=1, contribution_cost=5000
     ).exists()
+    assert GuildWarehouse.objects.filter(
+        guild=guilds_list[0], item_key="guild_boss_relic_chest", quantity=2, contribution_cost=3500
+    ).exists()
     assert not GuildWarehouse.objects.filter(guild=guilds_list[0], item_key="blue_to_purple_pill").exists()
     assert GuildWarehouse.objects.filter(guild=guilds_list[1], item_key="red_ruby", quantity=45).exists()
     assert GuildWarehouse.objects.filter(
         guild=guilds_list[1], item_key="xisuidan", quantity=2, contribution_cost=3000
     ).exists()
+    assert GuildWarehouse.objects.filter(
+        guild=guilds_list[1], item_key="guild_boss_relic_chest", quantity=1, contribution_cost=3500
+    ).exists()
     assert not GuildWarehouse.objects.filter(guild=guilds_list[1], item_key="guild_mechanism_blueprint_box_5").exists()
     assert GuildWarehouse.objects.filter(guild=guilds_list[2], item_key="red_ruby", quantity=30).exists()
     assert GuildWarehouse.objects.filter(
         guild=guilds_list[2], item_key="xisuidan", quantity=1, contribution_cost=3000
+    ).exists()
+    assert GuildWarehouse.objects.filter(
+        guild=guilds_list[2], item_key="guild_boss_relic_chest", quantity=1, contribution_cost=3500
     ).exists()
     assert not GuildWarehouse.objects.filter(guild=guilds_list[2], item_key="guild_mechanism_blueprint_box_4").exists()
     # 第 4 名不发放全服竞速仓库奖励
@@ -715,9 +724,18 @@ def test_0045_sync_weekly_boss_race_rewards_idempotently() -> None:
         settled_cycle.refresh_from_db()
         race_rewards = active_cycle.rules_snapshot["weekly_race_rewards"]
         assert [r["warehouse_items"] for r in race_rewards] == [
-            {"soul_container": {"quantity": 1, "contribution_cost": 5000}},
-            {"xisuidan": {"quantity": 2, "contribution_cost": 3000}},
-            {"xisuidan": {"quantity": 1, "contribution_cost": 3000}},
+            {
+                "soul_container": {"quantity": 1, "contribution_cost": 5000},
+                "guild_boss_relic_chest": {"quantity": 2, "contribution_cost": 3500},
+            },
+            {
+                "xisuidan": {"quantity": 2, "contribution_cost": 3000},
+                "guild_boss_relic_chest": {"quantity": 1, "contribution_cost": 3500},
+            },
+            {
+                "xisuidan": {"quantity": 1, "contribution_cost": 3000},
+                "guild_boss_relic_chest": {"quantity": 1, "contribution_cost": 3500},
+            },
         ]
         assert active_cycle.rules_snapshot["stage_clear_rewards"] == {"1": {"guild_red_ruby": 20}}
         assert settled_cycle.rules_snapshot["weekly_race_rewards"] == legacy_race_rewards

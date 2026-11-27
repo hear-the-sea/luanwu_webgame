@@ -1,0 +1,606 @@
+"""姓氏传说之“张”任务、凿齿专属技能、张氏宝箱与张挥集卡兑换回归测试。"""
+
+from __future__ import annotations
+
+import json
+from importlib import import_module
+from pathlib import Path
+from random import Random
+from types import SimpleNamespace
+
+import pytest
+import yaml
+from django.apps import apps
+from django.core.files.storage import FileSystemStorage
+from django.db import connection
+from PIL import Image
+
+from battle.combatants_pkg import (
+    assign_agility_based_priorities,
+    build_guest_combatants,
+    build_named_ai_guests,
+    build_troop_combatants,
+    clear_guest_template_cache,
+)
+from battle.combatants_pkg.guest_builder import _serialize_skill
+from battle.simulation.battle_flow import simulate_battle
+from battle.simulation.target_selection import select_attack_targets
+from battle.skills import apply_skill_statuses, trigger_skills
+from battle.utils.status_effects import capture_active_status_effects, consume_active_status_effects, get_damage_penalty
+from core.exceptions import GuestAlreadyOwnedError, GuestCapacityFullError, InsufficientStockError
+from core.game_data.technology import get_guest_stat_bonuses, resolve_enemy_tech_levels
+from core.utils.yaml_validators import validate_guest_skills
+from gameplay.item_categories import ItemCategoryKey, ItemSubcategoryKey
+from gameplay.models import InventoryItem, ItemTemplate, Manor, MissionTemplate
+from gameplay.services.inventory.random_source import inventory_random
+from gameplay.services.inventory.use import use_inventory_item
+from gameplay.services.manor.core import ensure_manor
+from guests.models import Guest, GuestTemplate, Skill
+from tests.mission_reward_content_helpers import (
+    assert_fixed_reward,
+    assert_random_group,
+    mission_reward_payload,
+    reward_item_keys,
+)
+from tests.test_zhanlong_boss_skills import CATALOG, FixedRng, passives, unit
+
+DATA = Path(__file__).resolve().parents[1] / "data"
+migration_0304 = import_module("gameplay.migrations.0304_surname_zhang_mission")
+migration_0305 = import_module("gameplay.migrations.0305_rebalance_surname_mission_drops")
+
+
+def _yaml(relative_path: str) -> dict:
+    return yaml.safe_load((DATA / relative_path).read_text(encoding="utf-8"))
+
+
+def _zaochi_skill(suffix: str) -> dict:
+    payload = next(entry for entry in CATALOG["skills"] if entry["key"] == "surname_zhang_zaochi_" + suffix)
+    payload = json.loads(json.dumps(payload))
+    fields = {field.name for field in Skill._meta.fields}
+    return _serialize_skill(Skill(**{key: value for key, value in payload.items() if key in fields}))
+
+
+def _zaochi_boss(**overrides):
+    return unit(
+        skills=[_zaochi_skill("chisel_cleave"), _zaochi_skill("fierce_tide")],
+        **overrides,
+    )
+
+
+def test_surname_zhang_yaml_and_difficulty_contract():
+    result = validate_guest_skills(CATALOG)
+    assert result.is_valid, result
+
+    missions = {row["key"]: row for row in _yaml("mission_templates.yaml")["missions"]}
+    items = {row["key"]: row for row in _yaml("item_templates.yaml")["items"]}
+    guests = _yaml("guests/surname_zhang.yaml")["heroes"]
+    ratings = json.loads((DATA / "mission_difficulty_ratings.json").read_text(encoding="utf-8"))["ratings"]
+
+    mission = missions["surname_legend_zhang"]
+    assert mission["name"] == "姓氏传说之“张”"
+    assert mission["difficulty"] == "advanced"
+    assert mission["display_order"] == 1000
+    assert mission["available_weekdays"] == []
+    assert mission["daily_limit"] == 3
+    assert mission["mission_card_daily_limit"] == 5
+    assert mission["base_travel_time"] == 2400
+    assert mission["battle_type"] == "task1"
+    assert mission["enemy_guests"] == [{"key": "task_surname_zhang_zaochi", "label": "凿齿"}]
+    assert mission["drop_table"] == {
+        "silver": 40000,
+        "mission_chest_v3_surname_legend_zhang": 1,
+    }
+    assert missions["surname_legend_li"]["drop_table"] == {
+        "silver": 40000,
+        "mission_chest_v3_surname_legend_li": 1,
+    }
+
+    # 难度与“李”接近且略高一点点（19 -> 21）
+    assert ratings["surname_legend_li"]["value"] == 19
+    assert ratings["surname_legend_zhang"]["value"] == 21
+    assert ratings["surname_legend_zhang"]["label"] == "1个太阳＋1个月亮＋1颗星"
+    assert ratings["surname_legend_zhang"]["value"] > ratings["surname_legend_li"]["value"]
+
+    payload = mission_reward_payload(mission, items)
+    assert_fixed_reward(payload, "experience_pineapple", 1)
+    assert_random_group(payload, 0.1, 1, {"zhang_clan_card": 1})
+    assert_random_group(payload, 0.5, 1, {"villain_card": 1})
+    assert_random_group(payload, 0.025, 1, {"book_comrade_command": 1})
+    assert_random_group(payload, 0.15, 1, {"equip_shuanghuagong": 1, "equip_liekongxue": 1})
+
+    li_payload = mission_reward_payload(missions["surname_legend_li"], items)
+    assert_fixed_reward(li_payload, "li_plum", 2)
+    assert_random_group(li_payload, 0.15, 1, {"equip_qingshuanglu": 1, "equip_longjingzhu": 1})
+
+    # 原副本对应紫装与《同袍号令》已移出瘦身
+    dongtian_keys = reward_item_keys(mission_reward_payload(missions["dongtian_fudi"], items))
+    assert "equip_qingshuanglu" not in dongtian_keys
+    assert "equip_longjingzhu" not in dongtian_keys
+    simian_keys = reward_item_keys(mission_reward_payload(missions["simian_chuge"], items))
+    assert "book_comrade_command" not in simian_keys
+    assert "equip_liekongxue" not in simian_keys
+    sishui_keys = reward_item_keys(mission_reward_payload(missions["sishui_huaxiong_chengwei"], items))
+    assert "equip_shuanghuagong" not in sishui_keys
+    yanshan_keys = reward_item_keys(mission_reward_payload(missions["zhanlong_yanshan_shizi"], items))
+    assert "equip_shuanghuagong" in yanshan_keys
+
+    assert "zhang_hushi_token" not in items
+
+    card = items["zhang_clan_card"]
+    assert card["name"] == "张氏卡"
+    assert card["effect_type"] == "tool"
+    assert (card["category"], card["subcategory"]) == ("guest_growth", "guest_summon")
+    assert card["rarity"] == "purple"
+    assert card["tradeable"] is False
+    assert card["effect_payload"] == {
+        "action": "summon_guest",
+        "required_items": {"zhang_clan_card": 49},
+        "exclusive_template_keys": ["hero_zhang_hui"],
+        "choices": [{"template_key": "hero_zhang_hui", "weight": 1}],
+    }
+
+    zhang_hui = next(row for row in guests["purple"] if row["key"] == "hero_zhang_hui")
+    assert zhang_hui["name"] == "张挥"
+    assert zhang_hui["archetype"] == "military"
+    assert zhang_hui["recruitable"] is False
+    assert not zhang_hui.get("skills")
+    assert zhang_hui["growth_range"] == [6, 12]
+    assert len(zhang_hui["flavor"]) >= 120
+
+    zaochi = next(row for row in guests["orange"] if row["key"] == "task_surname_zhang_zaochi")
+    assert zaochi["name"] == "凿齿"
+    assert zaochi["recruitable"] is False
+    assert zaochi["skills"] == [
+        "surname_zhang_zaochi_chisel_cleave",
+        "surname_zhang_zaochi_fierce_tide",
+    ]
+    assert len(zaochi["flavor"]) >= 100
+
+
+@pytest.mark.parametrize("luck", [1, 100, 300, 999])
+def test_chisel_cleave_has_fixed_probability_after_serialization(luck):
+    actor = _zaochi_boss(luck=luck)
+    assert actor.skills[0]["trigger_chance"] == 0.35
+    assert any(s["kind"] == "active" for s in trigger_skills(actor, FixedRng(0.349)))
+    assert not any(s["kind"] == "active" for s in trigger_skills(actor, FixedRng(0.351)))
+
+
+def test_chisel_cleave_weakens_target_for_one_action():
+    target = unit(side="defender")
+    assert apply_skill_statuses([_zaochi_skill("chisel_cleave")], target, FixedRng(0.74)) == ["士气低落"]
+    assert get_damage_penalty(target) == pytest.approx(0.3)
+    consume_active_status_effects(target, capture_active_status_effects(target))
+    assert get_damage_penalty(target) == 0.0
+    assert apply_skill_statuses([_zaochi_skill("chisel_cleave")], target, FixedRng(0.76)) == []
+
+
+@pytest.mark.parametrize("hp,enraged", [(35001, False), (35000, False), (34999, True), (1, True), (0, False)])
+@pytest.mark.parametrize("timing", ["hit_taken", "action_before"])
+def test_fierce_tide_only_triggers_alive_and_strictly_below_35_percent(hp, enraged, timing):
+    actor = _zaochi_boss(hp=hp)
+    events = passives(timing, actor, [actor], [])
+    assert actor.skills[0]["targets"] == (3 if enraged else 2)
+    assert actor.luck == 60
+    assert len(events) == int(enraged)
+
+
+def test_fierce_tide_persists_once_without_mutating_other_units():
+    actor, other = _zaochi_boss(hp=34999), _zaochi_boss()
+    other.skills = actor.skills
+    events = []
+    for hp in [34999, 90000, 1]:
+        actor.hp = hp
+        for timing in ["hit_taken", "action_before"]:
+            passives(timing, actor, [actor], [], events)
+    assert len(events) == 1
+    assert actor.skills[0]["targets"] == 3
+    assert other.skills[0]["targets"] == 2
+
+
+@pytest.mark.parametrize(
+    "enraged,remaining,expected",
+    [(False, 4, 2), (True, 4, 3), (True, 2, 2), (True, 1, 1)],
+)
+def test_chisel_cleave_selects_distinct_living_targets(enraged, remaining, expected):
+    actor = _zaochi_boss(hp=1 if enraged else 100000)
+    passives("action_before", actor, [actor], [])
+    enemies = [unit(side="defender", name=f"敌人{i}") for i in range(remaining)]
+    enemies.append(unit(side="defender", hp=0))
+    selection = select_attack_targets(actor, [actor], enemies, FixedRng(0.1), trigger_skills)
+    assert len(selection.engaged_targets) == expected
+    assert len({id(target) for target in selection.engaged_targets}) == expected
+    assert all(target.hp > 0 for target in selection.engaged_targets)
+
+
+@pytest.fixture
+def surname_zhang_content(db, tmp_path, monkeypatch):
+    storage = FileSystemStorage(location=tmp_path / "media")
+    monkeypatch.setattr(migration_0304, "default_storage", storage)
+    items = {row["key"]: row for row in _yaml("item_templates.yaml")["items"]}
+    for key in (
+        "experience_pineapple",
+        "villain_card",
+        "book_comrade_command",
+        "equip_shuanghuagong",
+        "equip_liekongxue",
+    ):
+        entry = items[key]
+        ItemTemplate.objects.update_or_create(
+            key=key,
+            defaults={
+                "name": entry["name"],
+                "description": entry.get("description", ""),
+                "effect_type": entry["effect_type"],
+                "rarity": entry.get("rarity", "purple"),
+                "tradeable": bool(entry.get("tradeable", False)),
+                "price": int(entry.get("price") or 0),
+                "storage_space": int(entry.get("storage_space") or 1),
+                "is_usable": bool(entry.get("is_usable", False)),
+                "effect_payload": entry.get("effect_payload") or {},
+            },
+        )
+    migration_0304.sync_surname_zhang_mission(apps, SimpleNamespace(connection=connection))
+    return storage
+
+
+@pytest.mark.django_db
+def test_0304_migration_is_idempotent_stores_webp_and_preserves_unrelated(
+    surname_zhang_content,
+):
+    unrelated = MissionTemplate.objects.create(key="surname_zhang_unrelated", name="保留任务", daily_limit=11)
+    custom_skill, _ = Skill.objects.update_or_create(
+        key="meteor_pierce_moon", defaults={"name": "已定制流星贯月", "base_power": 987}
+    )
+    counts = (
+        MissionTemplate.objects.count(),
+        ItemTemplate.objects.count(),
+        GuestTemplate.objects.count(),
+        Skill.objects.count(),
+    )
+    for _ in range(2):
+        migration_0304.sync_surname_zhang_mission(apps, SimpleNamespace(connection=connection))
+
+    assert counts == (
+        MissionTemplate.objects.count(),
+        ItemTemplate.objects.count(),
+        GuestTemplate.objects.count(),
+        Skill.objects.count(),
+    )
+    unrelated.refresh_from_db()
+    custom_skill.refresh_from_db()
+    assert (unrelated.name, unrelated.daily_limit) == ("保留任务", 11)
+    assert (custom_skill.name, custom_skill.base_power) == ("已定制流星贯月", 987)
+
+    zhang_hui = GuestTemplate.objects.get(key="hero_zhang_hui")
+    zaochi = GuestTemplate.objects.get(key="task_surname_zhang_zaochi")
+    card = ItemTemplate.objects.get(key="zhang_clan_card")
+    chest = ItemTemplate.objects.get(key="mission_chest_v3_surname_legend_zhang")
+    assert not ItemTemplate.objects.filter(key="zhang_hushi_token").exists()
+
+    assert list(zhang_hui.initial_skills.values_list("key", flat=True)) == []
+    assert set(zaochi.initial_skills.values_list("key", flat=True)) == {
+        "surname_zhang_zaochi_chisel_cleave",
+        "surname_zhang_zaochi_fierce_tide",
+    }
+    assert (card.category, card.subcategory) == (
+        ItemCategoryKey.GUEST_GROWTH,
+        ItemSubcategoryKey.GUEST_SUMMON,
+    )
+    assert (chest.category, chest.subcategory) == (
+        ItemCategoryKey.CHEST_SUPPLY,
+        ItemSubcategoryKey.MISSION_CHEST,
+    )
+
+    for stored_path in (
+        str(zhang_hui.avatar),
+        str(zaochi.avatar),
+        str(card.image),
+        str(chest.image),
+    ):
+        assert stored_path.endswith(".webp")
+        with (
+            surname_zhang_content.open(stored_path, "rb") as stream,
+            Image.open(stream) as image,
+        ):
+            assert image.format == "WEBP"
+            image.verify()
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "zhang_roll,villain_roll,expected_zhang,expected_villain",
+    [(0.099, 0.499, 1, 1), (0.1, 0.499, 0, 1), (0.099, 0.5, 1, 0), (0.1, 0.5, 0, 0)],
+)
+def test_zhang_chest_real_use_has_fixed_pineapple_and_independent_card_boundaries(
+    surname_zhang_content,
+    manor_with_user,
+    monkeypatch,
+    zhang_roll,
+    villain_roll,
+    expected_zhang,
+    expected_villain,
+):
+    manor, _ = manor_with_user
+    box = InventoryItem.objects.create(
+        manor=manor,
+        template=ItemTemplate.objects.get(key="mission_chest_v3_surname_legend_zhang"),
+        quantity=1,
+        bound_quantity=1,
+    )
+    rolls = iter([zhang_roll, villain_roll, 0.99, 0.99])
+    monkeypatch.setattr(inventory_random, "random", lambda: next(rolls))
+    monkeypatch.setattr(inventory_random, "uniform", lambda low, high: low)
+
+    use_inventory_item(box, manor)
+    assert not InventoryItem.objects.filter(pk=box.pk).exists()
+    for key, expected in [
+        ("experience_pineapple", 1),
+        ("zhang_clan_card", expected_zhang),
+        ("villain_card", expected_villain),
+        ("book_comrade_command", 0),
+    ]:
+        stock = InventoryItem.objects.filter(manor=manor, template__key=key).first()
+        assert (stock.quantity if stock else 0) == expected
+        assert (stock.bound_quantity if stock else 0) == expected
+    assert next(rolls, None) is None
+
+
+@pytest.mark.django_db
+def test_zhang_chest_real_use_grants_comrade_command_and_bow_purple_gear(
+    surname_zhang_content, manor_with_user, monkeypatch
+):
+    manor, _ = manor_with_user
+    box = InventoryItem.objects.create(
+        manor=manor,
+        template=ItemTemplate.objects.get(key="mission_chest_v3_surname_legend_zhang"),
+        quantity=1,
+        bound_quantity=1,
+    )
+    rolls = iter([0.99, 0.99, 0.024, 0.14])
+    monkeypatch.setattr(inventory_random, "random", lambda: next(rolls, 0.9))
+    monkeypatch.setattr(inventory_random, "uniform", lambda low, high: low)
+
+    use_inventory_item(box, manor)
+    assert next(rolls, None) is None
+    assert not InventoryItem.objects.filter(pk=box.pk).exists()
+    book_stock = InventoryItem.objects.get(manor=manor, template__key="book_comrade_command")
+    assert (book_stock.quantity, book_stock.bound_quantity) == (1, 1)
+    gear_rows = [
+        row
+        for row in InventoryItem.objects.filter(manor=manor).select_related("template")
+        if row.template.key in {"equip_shuanghuagong", "equip_liekongxue"}
+        or row.template.effect_payload.get("equipment_base_key") in {"equip_shuanghuagong", "equip_liekongxue"}
+    ]
+    assert sum(row.quantity for row in gear_rows) == 1
+    assert sum(row.bound_quantity for row in gear_rows) == 1
+
+
+@pytest.mark.django_db
+def test_zhang_clan_card_exchange_flow_and_guards(surname_zhang_content, django_user_model, monkeypatch):
+    card_tpl = ItemTemplate.objects.get(key="zhang_clan_card")
+
+    # 1. 缺一张张氏卡时拦截且不消耗
+    manor = ensure_manor(django_user_model.objects.create_user(username="zhang_exchange_guard"))
+    short_cards = InventoryItem.objects.create(manor=manor, template=card_tpl, quantity=49, bound_quantity=49)
+    with pytest.raises(InsufficientStockError):
+        use_inventory_item(short_cards, manor)
+    short_cards.refresh_from_db()
+    assert (short_cards.quantity, short_cards.bound_quantity) == (49, 49)
+    assert not Guest.objects.filter(manor=manor, template__key="hero_zhang_hui").exists()
+
+    # 2. 满员时拦截且不消耗
+    short_cards.quantity = 50
+    short_cards.bound_quantity = 50
+    short_cards.save(update_fields=["quantity", "bound_quantity"])
+    monkeypatch.setattr(Manor, "guest_capacity", property(lambda _manor: 0))
+    with pytest.raises(GuestCapacityFullError):
+        use_inventory_item(short_cards, manor)
+    short_cards.refresh_from_db()
+    assert (short_cards.quantity, short_cards.bound_quantity) == (50, 50)
+    monkeypatch.undo()
+
+    # 3. 50 张张氏卡兑换紫色武门客张挥（无自带初始技能）
+    use_inventory_item(short_cards, manor)
+    assert not InventoryItem.objects.filter(pk=short_cards.pk).exists()
+    guest = Guest.objects.get(manor=manor, template__key="hero_zhang_hui")
+    assert guest.template.rarity == "purple"
+    assert guest.template.archetype == "military"
+    assert list(guest.skills.values_list("key", flat=True)) == []
+
+    # 4. 已拥有张挥时再次使用拦截且不消耗
+    extra_cards = InventoryItem.objects.create(manor=manor, template=card_tpl, quantity=50, bound_quantity=50)
+    with pytest.raises(GuestAlreadyOwnedError):
+        use_inventory_item(extra_cards, manor)
+    extra_cards.refresh_from_db()
+    assert (extra_cards.quantity, extra_cards.bound_quantity) == (50, 50)
+    assert Guest.objects.filter(manor=manor, template__key="hero_zhang_hui").count() == 1
+
+
+@pytest.mark.django_db
+def test_zaochi_mission_builds_real_troops_and_triggers_enrage_and_weaken(
+    surname_zhang_content,
+):
+    clear_guest_template_cache()
+    mission = MissionTemplate.objects.get(key="surname_legend_zhang")
+    tech = mission.enemy_technology
+    enemies = build_named_ai_guests(mission.enemy_guests, level=tech["guest_level"], rng=Random(13))
+    boss_units = build_guest_combatants(enemies, "defender", stat_bonuses=get_guest_stat_bonuses(tech))
+    assert len(boss_units) == 1
+    boss = boss_units[0]
+    assert boss.template_key == "task_surname_zhang_zaochi"
+    assert {skill["key"] for skill in boss.skills} == {
+        "surname_zhang_zaochi_chisel_cleave",
+        "surname_zhang_zaochi_fierce_tide",
+    }
+
+    troop_defenders = build_troop_combatants(
+        mission.enemy_troops, "defender", tech_levels=resolve_enemy_tech_levels(tech)
+    )
+    assert sum(unit.initial_troop_strength for unit in troop_defenders) == 1300
+
+    # 验证张挥与凿齿在正式引擎中交战，并触发凶牙狂潮（35%血线转为3目标）与士气低落
+    boss.hp = int(boss.max_hp * 0.40)
+    players = build_named_ai_guests([{"key": "hero_zhang_hui"}] * 5, level=80, rng=Random(23))
+    attackers = build_guest_combatants(players, "attacker")
+    for idx, attacker in enumerate(attackers):
+        attacker.name = f"张挥{idx}"
+        attacker.hp = 120000
+        attacker.max_hp = 120000
+    assign_agility_based_priorities(attackers, [boss])
+    result = simulate_battle(attackers, [boss], Random(7), seed=7, travel_seconds=0, config={}, max_rounds=15)
+    assert result.rounds
+    all_events = [event for round_row in result.rounds for event in round_row.get("events", [])]
+    passive_effects = [event.get("effect") for event in all_events if event.get("type") == "passive"]
+    for event in all_events:
+        for hit in (event, *(event.get("additional_targets") or [])):
+            for nested in hit.get("passive_events_after") or []:
+                passive_effects.append(nested.get("effect"))
+    assert "凶牙狂潮" in passive_effects
+    cleave_skill = next(s for s in boss.skills if s["key"] == "surname_zhang_zaochi_chisel_cleave")
+    assert cleave_skill["targets"] == 3
+    cleave_hits = [
+        event for event in all_events if event.get("actor") == boss.name and "凿牙崩盾" in (event.get("skills") or [])
+    ]
+    assert cleave_hits
+    assert any(1 + len(event.get("additional_targets") or []) == 3 for event in cleave_hits)
+    inflicted_statuses = [
+        status
+        for event in cleave_hits
+        for hit in (event, *(event.get("additional_targets") or []))
+        for status in (hit.get("status_inflicted") or [])
+    ]
+    assert "士气低落" in inflicted_statuses
+
+
+@pytest.mark.django_db
+def test_0305_rebalance_surname_drops_syncs_chests_clears_skills_and_preserves_images(
+    surname_zhang_content, manor_with_user, monkeypatch
+):
+    items = {row["key"]: row for row in _yaml("item_templates.yaml")["items"]}
+    manor, _ = manor_with_user
+
+    # 预置旧版李氏任务/宝箱、三个待瘦身副本宝箱、所需紫装和带旧初始技能的召唤门客
+    li_mission, _ = MissionTemplate.objects.update_or_create(
+        key="surname_legend_li",
+        defaults={
+            "name": "姓氏传说之“李”",
+            "drop_table": {"mission_chest_v3_surname_legend_li": 1},
+        },
+    )
+    zhang_mission = MissionTemplate.objects.get(key="surname_legend_zhang")
+    zhang_mission.drop_table = {"mission_chest_v3_surname_legend_zhang": 1}
+    zhang_mission.save(update_fields=["drop_table"])
+    unrelated = MissionTemplate.objects.create(
+        key="surname_0305_unrelated", name="保留任务", drop_table={"silver": 123}
+    )
+
+    for key in ("li_plum", "li_clan_card", "equip_qingshuanglu", "equip_longjingzhu"):
+        entry = items[key]
+        ItemTemplate.objects.update_or_create(
+            key=key,
+            defaults={
+                "name": entry["name"],
+                "effect_type": entry["effect_type"],
+                "rarity": entry.get("rarity", "purple"),
+                "is_usable": bool(entry.get("is_usable", False)),
+                "effect_payload": entry.get("effect_payload") or {},
+            },
+        )
+
+    preserved_images = {
+        "mission_chest_v3_surname_legend_li": "items/preserved_li_chest.webp",
+        "mission_chest_v3_dongtian_fudi": "items/preserved_dongtian.webp",
+        "mission_chest_v3_simian_chuge": "items/preserved_simian.webp",
+        "mission_chest_v3_sishui_huaxiong_chengwei": "items/preserved_sishui.webp",
+    }
+    for key, image_path in preserved_images.items():
+        ItemTemplate.objects.update_or_create(
+            key=key,
+            defaults={
+                "name": items[key]["name"],
+                "effect_type": "loot_box",
+                "rarity": "purple",
+                "storage_space": 5,
+                "is_usable": True,
+                "image": image_path,
+                "effect_payload": {
+                    "mission_key": items[key]["effect_payload"]["mission_key"],
+                    "item_rewards": [],
+                    "random_item_groups": [],
+                },
+            },
+        )
+
+    old_skill, _ = Skill.objects.update_or_create(
+        key="stratagem_burst", defaults={"name": "奇策突袭", "base_power": 120}
+    )
+    li_tpl, _ = GuestTemplate.objects.update_or_create(
+        key="hero_li_lizhen",
+        defaults={"name": "李利贞", "rarity": "purple", "archetype": "civil"},
+    )
+    heishan_tpl, _ = GuestTemplate.objects.update_or_create(
+        key="hero_heishan_laoyao",
+        defaults={"name": "黑山老妖", "rarity": "purple", "archetype": "military"},
+    )
+    zhang_tpl = GuestTemplate.objects.get(key="hero_zhang_hui")
+    for tpl in (li_tpl, heishan_tpl, zhang_tpl):
+        tpl.initial_skills.set([old_skill])
+
+    owned_guest = Guest.objects.create(manor=manor, template=li_tpl)
+    owned_guest.skills.set([old_skill])
+
+    for _ in range(2):
+        migration_0305.sync_surname_mission_drops(apps, SimpleNamespace(connection=connection))
+
+    li_mission.refresh_from_db()
+    zhang_mission.refresh_from_db()
+    unrelated.refresh_from_db()
+    assert li_mission.drop_table == {
+        "silver": 40000,
+        "mission_chest_v3_surname_legend_li": 1,
+    }
+    assert zhang_mission.drop_table == {
+        "silver": 40000,
+        "mission_chest_v3_surname_legend_zhang": 1,
+    }
+    assert unrelated.drop_table == {"silver": 123}
+
+    for key, image_path in preserved_images.items():
+        chest = ItemTemplate.objects.get(key=key)
+        assert str(chest.image) == image_path
+
+    li_chest = ItemTemplate.objects.get(key="mission_chest_v3_surname_legend_li")
+    assert {"equip_qingshuanglu", "equip_longjingzhu"} <= reward_item_keys(li_chest.effect_payload)
+    dongtian_chest = ItemTemplate.objects.get(key="mission_chest_v3_dongtian_fudi")
+    assert not ({"equip_qingshuanglu", "equip_longjingzhu"} & reward_item_keys(dongtian_chest.effect_payload))
+    simian_chest = ItemTemplate.objects.get(key="mission_chest_v3_simian_chuge")
+    assert not ({"book_comrade_command", "equip_liekongxue"} & reward_item_keys(simian_chest.effect_payload))
+    sishui_chest = ItemTemplate.objects.get(key="mission_chest_v3_sishui_huaxiong_chengwei")
+    assert "equip_shuanghuagong" not in reward_item_keys(sishui_chest.effect_payload)
+
+    # 三位召唤门客模板默认技能已清空，玩家已拥有门客技能和敌将技能保持不变
+    for tpl in (li_tpl, heishan_tpl, zhang_tpl):
+        assert list(tpl.initial_skills.values_list("key", flat=True)) == []
+    assert list(owned_guest.skills.values_list("key", flat=True)) == ["stratagem_burst"]
+    zaochi = GuestTemplate.objects.get(key="task_surname_zhang_zaochi")
+    assert set(zaochi.initial_skills.values_list("key", flat=True)) == {
+        "surname_zhang_zaochi_chisel_cleave",
+        "surname_zhang_zaochi_fierce_tide",
+    }
+
+    # 真实开启更新后的李氏宝箱，验证可产出木子紫珍装备
+    box = InventoryItem.objects.create(manor=manor, template=li_chest, quantity=1, bound_quantity=1)
+    rolls = iter([0.99, 0.99, 0.14])
+    monkeypatch.setattr(inventory_random, "random", lambda: next(rolls, 0.9))
+    monkeypatch.setattr(inventory_random, "uniform", lambda low, high: low)
+    use_inventory_item(box, manor)
+    assert next(rolls, None) is None
+    assert InventoryItem.objects.get(manor=manor, template__key="li_plum").quantity == 2
+    li_gear_rows = [
+        row
+        for row in InventoryItem.objects.filter(manor=manor).select_related("template")
+        if row.template.key in {"equip_qingshuanglu", "equip_longjingzhu"}
+        or row.template.effect_payload.get("equipment_base_key") in {"equip_qingshuanglu", "equip_longjingzhu"}
+    ]
+    assert sum(row.quantity for row in li_gear_rows) == 1
+    assert sum(row.bound_quantity for row in li_gear_rows) == 1

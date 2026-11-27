@@ -23,6 +23,9 @@ weekly_race_rewards:
     soul_container:
       quantity: 1
       contribution_cost: 5000
+    guild_boss_relic_chest:
+      quantity: 2
+      contribution_cost: 3500
 - min_rank: 2
   max_rank: 2
   min_cleared_stages: 1
@@ -31,6 +34,9 @@ weekly_race_rewards:
     xisuidan:
       quantity: 2
       contribution_cost: 3000
+    guild_boss_relic_chest:
+      quantity: 1
+      contribution_cost: 3500
 - min_rank: 3
   max_rank: 3
   min_cleared_stages: 1
@@ -39,6 +45,9 @@ weekly_race_rewards:
     xisuidan:
       quantity: 1
       contribution_cost: 3000
+    guild_boss_relic_chest:
+      quantity: 1
+      contribution_cost: 3500
 member_dividend_pools:
   by_cleared_stages:
     '0':
@@ -64,10 +73,13 @@ member_dividend_pools:
   top_member_bonus_items:
     '1':
       xisuidan: 1
+      guild_boss_relic_chest: 1
     '2':
       experience_watermelon: 2
+      guild_boss_relic_chest: 1
     '3':
       experience_watermelon: 2
+      guild_boss_relic_chest: 1
 bosses:
 - key: blackwind_trilogy
   name: 黑风铁壁·三关总攻

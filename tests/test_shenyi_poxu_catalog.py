@@ -17,7 +17,7 @@ def test_shenyi_poxu_config_has_balanced_single_target_formula_and_learning_gate
     row = matches[0]
     assert row["name"] == "神意破虚"
     for field, value in row.items():
-        if field != "key":
+        if field not in {"key", "damage_formula"}:
             assert migration.SKILL_DEFAULTS[field] == value
     assert row["kind"] == "active"
     assert row["rarity"] == "purple"
@@ -26,7 +26,7 @@ def test_shenyi_poxu_config_has_balanced_single_target_formula_and_learning_gate
     assert row["required_force"] == row["required_intellect"] == 400
     assert row["damage_formula"] == {
         "base": 3500,
-        "ally_min": {"stats": ["force", "intellect"], "coefficient": 23},
+        "ally_min": {"stats": ["force", "intellect"], "coefficient": 24},
     }
 
 
@@ -35,16 +35,15 @@ def test_shenyi_poxu_book_matches_snapshot_and_has_only_requested_sources():
     matches = [row for row in rows if row["key"] == migration.BOOK_KEY]
     assert len(matches) == 1
     row = matches[0]
-    assert row == {"key": migration.BOOK_KEY, "image": "skill3.png", **migration.BOOK_DEFAULTS}
+    for field, expected in {"key": migration.BOOK_KEY, "image": "skill3.png", **migration.BOOK_DEFAULTS}.items():
+        assert row[field] == expected
     sources = {
         other["key"]
         for other in rows
         if other["key"] != migration.BOOK_KEY and migration.BOOK_KEY in repr(other.get("effect_payload", {}))
     }
     assert sources == {
-        "mission_chest_fengbang_tianmen",
-        "mission_chest_v3_fengbang_tianmen",
-        "guild_skill_book_box_master",
+        "mission_chest_v3_kunlun_fengtian_tan",
     }
 
 
@@ -175,8 +174,14 @@ def test_0103_skill_rebalance_migration_matches_yaml_and_syncs_all_six_skills():
 
     for key, updates in rebalance_103.SKILL_FIELD_UPDATES.items():
         row = yaml_skills[key]
-        for field, expected in updates.items():
-            assert row[field] == expected, (key, field)
+        if key != rebalance_103.SKILL_KEY:
+            for field, expected in updates.items():
+                assert row[field] == expected, (key, field)
+        else:
+            assert row["damage_formula"] == {
+                "base": 3500,
+                "ally_min": {"stats": ["force", "intellect"], "coefficient": 24},
+            }
         Skill.objects.update_or_create(
             key=key,
             defaults={

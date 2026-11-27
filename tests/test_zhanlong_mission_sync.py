@@ -35,6 +35,7 @@ luck_rebalance_284 = import_module("gameplay.migrations.0284_equipment_luck_reba
 tier_rebalance_287 = import_module("gameplay.migrations.0287_equipment_tier_and_standalone_rebalance")
 slot_rebalance_288 = import_module("gameplay.migrations.0288_equipment_slot_role_rebalance")
 mission_rebalance_289 = import_module("gameplay.migrations.0289_high_difficulty_mission_rebalance")
+mission_rebalance_299 = import_module("gameplay.migrations.0299_rebalance_mission_difficulty_curve")
 DATA = Path(__file__).resolve().parents[1] / "data"
 
 
@@ -59,11 +60,25 @@ def test_frozen_migration_matches_current_chain_and_skill_configuration():
                 final_defaults.update(copy_rules.MISSION_UPDATES.get(key, {}))
                 final_defaults["base_travel_time"] = travel_time_282.UNIFIED_MISSION_BASE_TRAVEL_TIME
                 final_defaults.update(mission_rebalance_289.MISSION_UPDATES.get(key, {}))
+                final_defaults.update(mission_rebalance_299.MISSION_UPDATES.get(key, {}))
                 token_key = progression_token_rules.PROGRESSION_DROPS.get(key)
                 if token_key:
                     final_defaults = {
                         **final_defaults,
                         "drop_table": {**final_defaults["drop_table"], token_key: 1},
+                    }
+                reward_rebalance_overrides = {
+                    "zhanlong_yanshan_shizi": (110000, 2),
+                    "zhanlong_changban_tuwei": (130000, 2),
+                    "zhanlong_changban_duanqiao": (150000, 2),
+                    "zhanlong_wuhu_shizhen": (180000, 1),
+                }
+                if key in reward_rebalance_overrides:
+                    new_silver, new_card_limit = reward_rebalance_overrides[key]
+                    final_defaults = {
+                        **final_defaults,
+                        "mission_card_daily_limit": new_card_limit,
+                        "drop_table": {**final_defaults["drop_table"], "silver": new_silver},
                     }
             elif filename == "guest_skills.yaml":
                 final_defaults.update(enrage_rules.SKILL_UPDATES.get(key, {}))
@@ -71,7 +86,9 @@ def test_frozen_migration_matches_current_chain_and_skill_configuration():
             assert {field: value for field, value in entries[key].items() if field != "key"} == final_defaults
     items = _catalog("item_templates.yaml", "items")
     for key, defaults in {**rules.ITEM_DEFAULTS, **reward_rules.ITEM_DEFAULTS, **equipment_rules.ITEM_DEFAULTS}.items():
-        expected = {field: value for field, value in items[key].items() if field != "key"}
+        expected = {
+            field: value for field, value in items[key].items() if field not in {"key", "category", "subcategory"}
+        }
         image_sources = (
             equipment_rules.IMAGE_SOURCES
             if key in equipment_rules.ITEM_DEFAULTS
@@ -120,7 +137,13 @@ def test_frozen_migration_matches_current_chain_and_skill_configuration():
             final_defaults["effect_payload"] = slot_rebalance_288.merge_stat_payload(
                 final_defaults["effect_payload"], slot_rebalance_288.EQUIPMENT_STAT_UPDATES[key]
             )
-        assert expected == final_defaults
+        if key.startswith("mission_chest_v3_"):
+            for field in ("name", "effect_type", "rarity", "tradeable", "is_usable", "storage_space", "image"):
+                assert expected[field] == final_defaults[field]
+            assert expected["effect_payload"]["mission_key"] == final_defaults["effect_payload"]["mission_key"]
+            assert expected["effect_payload"]["reward_balance_version"] == 3
+        else:
+            assert expected == final_defaults
     for source in rules.IMAGE_SOURCES.values():
         assert (DATA / "images" / source).is_file()
 

@@ -1,0 +1,43 @@
+# 九九重阳斗瘟神的专属门客与任务敌将。
+heroes:
+  purple:
+    - key: hero_heng_jing
+      name: 恒景
+      archetype: military
+      recruitable: false
+      default_gender: male
+      default_morality: 95
+      avatar: monkey_wu_male6.png
+      flavor: >-
+        相传东汉汝南人恒景自幼随仙人费长房游学，苦练武艺与避灾之道。忽有一日，师父告之九月九日汝河瘟魔将出，祸乱乡里，遂授以茱萸叶与菊花酒之法。重阳当日，恒景先劝乡邻怀揣茱萸、携酒登高避祸，自己则戴银盔、披素甲、执红缨长枪独守山麓，正面迎击破浪而出的瘟魔，终将其斩于枪下，护得一方百姓安康。自此重阳登高、佩茱萸避厄之俗流传后世。入庄之后，他仍念念不忘护民之志，阵前稳健刚毅、进退有度，愿以手中长枪为庄园守住四时平安。
+      growth_range: [7, 12]
+      attribute_weights:
+        force: 42
+        intellect: 8
+        defense: 30
+        agility: 20
+      custom_stats:
+        force: 62
+        intellect: 18
+        defense: 54
+        agility: 44
+        luck: 88
+        base_hp: 800
+  orange:
+    - key: task_chongyang_plague_god
+      name: 汝河瘟神
+      archetype: military
+      recruitable: false
+      default_gender: male
+      default_morality: 10
+      avatar: monkey/任务/阴九幽.png
+      flavor: >-
+        盘踞汝河深潭的古老瘟魔，每逢重阳气节将至便乘阴雾兴波，吐纳毒瘴祸害沿岸村镇。他生性阴鸷残忍，擅以漫天疫气削弱来敌气血与攻势，令寻常兵卒未战先衰；一旦身陷绝境，更会催动汝河残瘴倾巢反扑，波及周遭众人。唯有凭正气与硬实力击破其瘴阵，方能还汝南山水一片清明。
+      skills: [chongyang_plague_miasma, chongyang_plague_aura]
+      custom_stats:
+        force: 350
+        intellect: 320
+        defense: 310
+        agility: 230
+        luck: 112
+        base_hp: 315000

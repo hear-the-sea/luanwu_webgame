@@ -10,17 +10,24 @@ from django.urls import reverse
 from gameplay.models import MissionTemplate
 from gameplay.services.mission_difficulty import load_mission_difficulty_ratings
 from guests.templatetags.guest_extras import attribute_icons
-from scripts.analysis.rate_mission_difficulty import calculate_difficulty_score, describe_difficulty
+from scripts.analysis.rate_mission_difficulty import (
+    build_city_defense_benchmark,
+    calculate_difficulty_score,
+    describe_difficulty,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def test_current_ratings_cover_all_43_missions_and_zhanlong_difficulty_increases():
+def test_current_ratings_cover_all_45_missions_and_zhanlong_difficulty_increases():
     payload = json.loads((ROOT / "data/mission_difficulty_ratings.json").read_text())
     ratings = payload["ratings"]
     missions = yaml.safe_load((ROOT / "data/mission_templates.yaml").read_text())["missions"]
-    assert len(ratings) == len(missions) == 43
+    assert len(ratings) == len(missions) == 46
     assert set(ratings) == {mission["key"] for mission in missions}
+    assert ratings["surname_legend_zhang"]["value"] > ratings["surname_legend_li"]["value"]
+    assert ratings["kunlun_fengtian_tan"]["value"] == 128
+    assert ratings["kunlun_fengtian_tan"]["ceiling_exceeded"] is True
     keys = (
         "zhanlong_yanshan_shizi",
         "zhanlong_changban_tuwei",
@@ -148,3 +155,128 @@ def test_order_reset_migration_only_changes_intermediate_and_advanced_regular_ta
         rules.clear_regular_mission_order(apps, SimpleNamespace(connection=connection))
     for key, _difficulty, _original, expected in cases:
         assert MissionTemplate.objects.get(key=key).display_order == expected
+
+
+def test_defense_benchmark_and_endgame_rating_hierarchy():
+    assert build_city_defense_benchmark(0) == []
+    lv10 = {unit.template_key: unit for unit in build_city_defense_benchmark(10, side="defender")}
+    assert set(lv10) == {"wall", "arrow_tower"}
+    assert lv10["wall"].max_hp == 30_000
+    assert lv10["wall"].battle_modifiers["wall_intercept_chance"] == 0.80
+    assert lv10["arrow_tower"].max_hp == 15_000
+    assert lv10["arrow_tower"].attack == 1_500
+    assert lv10["arrow_tower"].battle_modifiers["city_defense_attack_targets"] == 3
+
+    ratings = load_mission_difficulty_ratings()
+    assert "城墙与箭塔" in ratings["wagangzhai_nixi"]["summary"]
+    assert "城墙与箭塔" in ratings["manzu_ruqin"]["summary"]
+    assert ratings["wagangzhai_nixi"]["value"] <= 12
+    assert ratings["yijin_mijing"]["value"] > ratings["xisui_yougu"]["value"] > ratings["yaolu_hujing"]["value"]
+    assert (
+        ratings["fengbang_tianmen"]["value"]
+        < ratings["baimenlou_mingyun_jueze"]["value"]
+        < ratings["zhanlong_wuhu_shizhen"]["value"]
+    )
+
+
+@pytest.mark.django_db
+def test_0299_mission_difficulty_curve_migration_is_idempotent_and_reversible():
+    from importlib import import_module
+    from types import SimpleNamespace
+
+    from django.apps import apps
+    from django.db import connection
+
+    from guests.models import GuestTemplate
+
+    migration_299 = import_module("gameplay.migrations.0299_rebalance_mission_difficulty_curve")
+    tiger, _ = GuestTemplate.objects.update_or_create(
+        key="task_jingyang_tiger",
+        defaults={
+            "name": "猛虎",
+            "base_attack": 55,
+            "base_defense": 30,
+            "base_agility": 50,
+            "base_hp": 1000,
+            "recruitable": False,
+        },
+    )
+    seeded = {}
+    for key, prev_fields in migration_299.PREVIOUS_MISSION_UPDATES.items():
+        seeded[key], _ = MissionTemplate.objects.update_or_create(
+            key=key,
+            defaults={"name": key, **prev_fields},
+        )
+    unrelated = MissionTemplate.objects.create(
+        key="unrelated_0299_mission",
+        name="保留任务",
+        enemy_technology={"level": 4, "guest_level": 25, "guest_bonus": 0.05},
+    )
+
+    schema = SimpleNamespace(connection=connection)
+    for _ in range(2):
+        migration_299.apply_mission_difficulty_curve(apps, schema)
+
+    tiger.refresh_from_db()
+    assert (tiger.base_attack, tiger.base_defense, tiger.base_agility, tiger.base_hp) == (34, 18, 32, 420)
+    for key, fields in migration_299.MISSION_UPDATES.items():
+        mission = MissionTemplate.objects.get(key=key)
+        for field, expected in fields.items():
+            assert getattr(mission, field) == expected
+    unrelated.refresh_from_db()
+    assert unrelated.enemy_technology == {"level": 4, "guest_level": 25, "guest_bonus": 0.05}
+
+    migration_299.revert_mission_difficulty_curve(apps, schema)
+    tiger.refresh_from_db()
+    assert (tiger.base_attack, tiger.base_defense, tiger.base_agility, tiger.base_hp) == (55, 30, 50, 1000)
+    for key, prev_fields in migration_299.PREVIOUS_MISSION_UPDATES.items():
+        mission = MissionTemplate.objects.get(key=key)
+        for field, expected in prev_fields.items():
+            assert getattr(mission, field) == expected
+
+
+@pytest.mark.django_db
+def test_0302_plan_a_mission_difficulty_migration_is_idempotent_and_reversible():
+    from importlib import import_module
+    from types import SimpleNamespace
+
+    from django.apps import apps
+    from django.db import connection
+
+    migration_302 = import_module("gameplay.migrations.0302_rebalance_mission_difficulty_plan_a")
+    yaml_missions = {
+        row["key"]: row
+        for row in yaml.safe_load((ROOT / "data/mission_templates.yaml").read_text(encoding="utf-8"))["missions"]
+    }
+    assert set(migration_302.MISSION_UPDATES) == set(migration_302.PREVIOUS_MISSION_UPDATES)
+    assert len(migration_302.MISSION_UPDATES) == 25
+
+    for key, prev_fields in migration_302.PREVIOUS_MISSION_UPDATES.items():
+        MissionTemplate.objects.update_or_create(key=key, defaults={"name": key, **prev_fields})
+        for field, expected in migration_302.MISSION_UPDATES[key].items():
+            assert yaml_missions[key][field] == expected
+
+    unrelated = MissionTemplate.objects.create(
+        key="unrelated_0302_mission",
+        name="保留任务",
+        enemy_troops={"dao_sheng": 77},
+        enemy_technology={"level": 5, "guest_level": 42, "guest_bonus": 0.15},
+    )
+
+    schema = SimpleNamespace(connection=connection)
+    for _ in range(2):
+        migration_302.apply_plan_a_difficulty(apps, schema)
+
+    for key, fields in migration_302.MISSION_UPDATES.items():
+        mission = MissionTemplate.objects.get(key=key)
+        for field, expected in fields.items():
+            assert getattr(mission, field) == expected
+    unrelated.refresh_from_db()
+    assert unrelated.enemy_troops == {"dao_sheng": 77}
+    assert unrelated.enemy_technology == {"level": 5, "guest_level": 42, "guest_bonus": 0.15}
+
+    migration_302.revert_plan_a_difficulty(apps, schema)
+    for key, prev_fields in migration_302.PREVIOUS_MISSION_UPDATES.items():
+        mission = MissionTemplate.objects.get(key=key)
+        for field, expected in prev_fields.items():
+            assert getattr(mission, field) == expected

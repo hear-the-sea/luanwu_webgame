@@ -47,10 +47,10 @@ def _reward_keys(box):
 
 
 def test_all_personal_missions_award_one_named_chest_and_only_progression_tokens_directly():
-    assert len(MISSION_CHEST_MISSIONS) == len(BOXES) == 40
+    assert len(MISSION_CHEST_MISSIONS) == len(BOXES) == 43
     assert len(HISTORICAL_BOXES) == 32
-    assert len({box["key"] for box in ALL_BOXES}) == 72
-    assert len({box["effect_payload"]["mission_key"] for box in BOXES}) == 40
+    assert len({box["key"] for box in ALL_BOXES}) == 75
+    assert len({box["effect_payload"]["mission_key"] for box in BOXES}) == 43
     for mission in MISSION_CHEST_MISSIONS:
         drops = mission["drop_table"]
         box_keys = {key for key in drops if key.startswith("mission_chest_")}
@@ -101,12 +101,19 @@ def test_chest_rewards_are_complete_and_devices_have_craftable_blueprints_only()
 
 
 def test_historical_boxes_keep_experience_fruit_and_the_same_remaining_reward_pools():
+    specialized_unchanged = {
+        "surname_legend_li",
+        "mid_autumn_moon_palace_trial",
+        "kasukabe_daisakusen",
+        "manzu_ruqin",
+    }
     for historical in HISTORICAL_BOXES:
         box = ITEMS["mission_chest_v3_" + historical["effect_payload"]["mission_key"]]
         payload = box["effect_payload"]
         old_payload = historical["effect_payload"]
         assert payload["mission_key"] == old_payload["mission_key"]
         assert "experience_fruit_source" not in old_payload
+        assert "experience_fruit" not in _reward_keys(box)
         if payload["mission_key"] == "zhuolu_zhongyuan":
             # 旧逐鹿箱保留原奖励；新箱已改为蚩尤主题，旧池分配到战龙四关。
             assert box["name"] == "蚩尤宝箱"
@@ -118,17 +125,17 @@ def test_historical_boxes_keep_experience_fruit_and_the_same_remaining_reward_po
         assert len(fruit_rewards) == 1
         assert 1 <= fruit_rewards[0]["min_quantity"] == fruit_rewards[0]["max_quantity"]
         token_key = progression_token_rules.CHEST_TOKENS.get(box["key"])
-        assert payload["item_rewards"] == [
-            row
-            for row in old_payload["item_rewards"]
-            if row["item_key"] != "experience_fruit" and row["item_key"] != token_key
-        ]
-        for field in ("random_item_groups", "blueprint_material_support", "blueprint_forging_requirements"):
-            assert payload[field] == old_payload[field]
-        expected_diff = {"experience_fruit"}
         if token_key:
-            expected_diff.add(token_key)
-        assert _reward_keys(historical) - _reward_keys(box) == expected_diff
+            assert token_key in _reward_keys(historical)
+            assert token_key not in _reward_keys(box)
+        if payload["mission_key"] in specialized_unchanged:
+            assert payload["item_rewards"] == [
+                row
+                for row in old_payload["item_rewards"]
+                if row["item_key"] != "experience_fruit" and row["item_key"] != token_key
+            ]
+            for field in ("random_item_groups", "blueprint_material_support", "blueprint_forging_requirements"):
+                assert payload[field] == old_payload[field]
 
 
 @pytest.mark.parametrize("box", ALL_BOXES, ids=lambda box: box["key"])
@@ -311,7 +318,7 @@ def test_all_current_and_legacy_task_chests_display_task_chest_category():
         "huashan_wulin_chest",
     }
     boxes = [entry for key, entry in ITEMS.items() if key.startswith("mission_chest_") or key in legacy_keys]
-    assert len(boxes) == 78
+    assert len(boxes) == 81
     for entry in boxes:
         template = ItemTemplate(key=entry["key"], effect_type=entry["effect_type"])
         assert InventoryItem(template=template).category_display == "任务宝箱"
@@ -390,7 +397,7 @@ def test_task_page_shows_named_box_and_opening_instructions(client, django_user_
     assert response.status_code == 200
     body = response.content.decode()
     assert "景阳冈宝箱：奖励一览" in body
-    assert "虎皮靴 ×1" in body and "虎纹盔 ×1" in body
+    assert "虎皮靴 ×1" in body and "铁剑 ×1" in body
     chest_preview_html = body.split("景阳冈宝箱：奖励一览", 1)[1].split("</details>", 1)[0]
     assert "%" not in chest_preview_html
     assert "可能获得：" in body

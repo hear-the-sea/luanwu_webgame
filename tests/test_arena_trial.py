@@ -184,6 +184,7 @@ def test_arena_trial_yaml_catalog_integrity() -> None:
             "dark_sword_intellect": 1,
             "dark_sword_defense": 1,
             "dark_sword_agility": 1,
+            "arena_trial_relic_chest": 1,
         },
     }
 
@@ -235,7 +236,10 @@ def test_arena_trial_yaml_catalog_integrity() -> None:
                 "yijinjing": 2,
                 "xisuidan": 1,
                 "passive_skill_book_box": 1,
+                "arena_trial_relic_chest": 1,
             }
+        elif floor_no != 35:
+            assert "arena_trial_relic_chest" not in bound_items_map
 
         for item_key in bound_items_map.keys():
             assert not item_key.startswith("guild_mechanism_blueprint_box_"), f"unexpected guild box {item_key!r}"
@@ -872,12 +876,19 @@ def test_arena_trial_floors_31_35_dark_sword_rewards_and_migration_0294(manor_fa
         "dark_sword_intellect": 1,
         "dark_sword_defense": 1,
         "dark_sword_agility": 1,
+        "arena_trial_relic_chest": 1,
     }
     msg35 = Message.objects.get(manor=manor, kind=Message.Kind.REWARD, title__contains="第 35 层首领首通里程碑")
-    for label in ("漆黑之剑（武）×1", "漆黑之剑（智）×1", "漆黑之剑（防）×1", "漆黑之剑（敏）×1"):
+    for label in ("漆黑之剑（武）×1", "漆黑之剑（智）×1", "漆黑之剑（防）×1", "漆黑之剑（敏）×1", "演武玄境秘匣×1"):
         assert label in msg35.body
     claim_message_attachments(msg35)
-    for key in ("dark_sword_force", "dark_sword_intellect", "dark_sword_defense", "dark_sword_agility"):
+    for key in (
+        "dark_sword_force",
+        "dark_sword_intellect",
+        "dark_sword_defense",
+        "dark_sword_agility",
+        "arena_trial_relic_chest",
+    ):
         assert InventoryItem.objects.filter(manor=manor, template__key=key, bound_quantity=1, quantity=1).exists()
 
     # 迁移 0294 幂等同步旧活跃周期快照至 35 层

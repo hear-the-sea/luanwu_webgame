@@ -37,10 +37,10 @@ def test_zhanlong_chain_guarantees_each_next_entry_and_allows_five_cards_per_mis
     for index, mission in enumerate(chain):
         assert mission["name"].startswith(f"战龙在野第{'一二三四'[index]}关")
         assert mission["daily_limit"] == 1
-        assert mission["mission_card_daily_limit"] == 5
+        assert mission["mission_card_daily_limit"] == [2, 2, 2, 1][index]
         assert mission["battle_type"] == "task1"
         chest_key = "mission_chest_v3_" + mission["key"]
-        expected_drops = {"silver": [90000, 110000, 130000, 180000][index], chest_key: 1}
+        expected_drops = {"silver": [110000, 130000, 150000, 180000][index], chest_key: 1}
         token_key = TOKEN_KEYS[index] if index < len(TOKEN_KEYS) else None
         if token_key:
             expected_drops[token_key] = 1
@@ -116,9 +116,12 @@ def test_zhanlong_chests_resolve_rewards_and_keep_scroll_roll_independent():
             assert 0 < group["chance"] <= 1
             assert all(choice["item_key"] in items for choice in group["choices"])
     second = items["mission_chest_v3_" + MISSION_KEYS[1]]["effect_payload"]
-    mount_group = next(group for group in second["random_item_groups"] if group["label"] == "equip_zhaoyeyushizi")
-    assert mount_group["chance"] == 0.1
-    assert mount_group["choices"] == [{"item_key": "equip_zhaoyeyushizi", "weight": 1}]
+    mount_group = next(group for group in second["random_item_groups"] if group["label"] == "长坂橙珍")
+    assert mount_group["chance"] == 0.04
+    assert mount_group["choices"] == [
+        {"item_key": "equip_hanxuebaoma", "weight": 1},
+        {"item_key": "equip_shuduanbaijinpao", "weight": 1},
+    ]
     final = items["mission_chest_v3_" + MISSION_KEYS[3]]["effect_payload"]
     scroll_group = next(group for group in final["random_item_groups"] if group["label"] == "zhaoyun_guest_scroll")
     assert scroll_group["chance"] == 0.01

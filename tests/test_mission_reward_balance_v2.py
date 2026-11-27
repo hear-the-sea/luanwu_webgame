@@ -25,7 +25,7 @@ TOKENS = [x for x in ITEMS.values() if x.get("effect_payload", {}).get("collecti
 
 
 def test_v2_has_daily_fengshen_progression_and_bounded_collection_goals():
-    assert len(BOXES) == 40 and len(TOKENS) == 6
+    assert len(BOXES) == 43 and len(TOKENS) == 6
     assert len(HISTORICAL_BOXES) == 32
     assert all(x["effect_payload"]["reward_balance_version"] == 3 for x in BOXES)
     assert all(x["effect_payload"]["reward_balance_version"] == 2 for x in HISTORICAL_BOXES)
@@ -42,7 +42,7 @@ def test_v2_has_daily_fengshen_progression_and_bounded_collection_goals():
     for token in TOKENS:
         p = token["effect_payload"]
         assert p["required_items"] == {token["key"]: p["collection_cost"] - 1}
-        assert 30 <= p["collection_cost"] <= 40
+        assert p["collection_cost"] == 60
         assert token["tradeable"] is False
         assert ITEMS[p["result_item_key"]]["rarity"] == "orange"
         assert ITEMS[p["result_item_key"]]["effect_type"] != "equip_device"

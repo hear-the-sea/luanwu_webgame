@@ -1,0 +1,110 @@
+# 昆仑封天坛终极副本：太古圣皇与先贤投影敌将（仅限副本使用，不进入招募池）。
+heroes:
+  orange:
+    - key: task_kunlun_xuanyuan
+      name: 人皇·轩辕
+      archetype: military
+      recruitable: false
+      default_gender: male
+      default_morality: 98
+      avatar: monkey/orange/轩辕.png
+      flavor: >-
+        轩辕黄帝平定蚩尤、一统华夏之后，留下一缕人道龙脉意志镇守昆仑封天坛。此刻显化的并非凡俗帝王之躯，而是凝聚历代人间正统与征伐威仪的圣皇法相。他手持轩辕圣剑压阵中军，剑气纵横三路、专破坚甲；一旦战至白热、气血跌落三成半，九州龙脉便会随之共鸣，运势暴涨，圣剑化作四道煌煌剑光横扫全阵，唯有百炼之师方能正面承受人皇威压。
+      skills: [kunlun_xuanyuan_sword, kunlun_xuanyuan_dragon_pulse]
+      custom_stats:
+        force: 559
+        intellect: 274
+        defense: 473
+        agility: 385
+        luck: 190
+        base_hp: 250000
+
+    - key: task_kunlun_fuxi
+      name: 先天·伏羲
+      archetype: civil
+      recruitable: false
+      default_gender: male
+      default_morality: 96
+      avatar: monkey/orange/伏羲.png
+      flavor: >-
+        仰观象于天、俯观法于地的先天人祖伏羲，于昆仑绝巅以先天八卦演成天衍大阵。他身负清光，既能催动八卦天衍重创多名来敌、动摇敌阵军心，又常驻先天八卦护体之势，将来袭攻势按比例反震回去。面对伏羲之阵，只顾堆叠爆发的脆皮强攻极易自损折戟，唯有攻守兼备、气血扎实的精锐之师方能稳步破局。
+      skills: [kunlun_fuxi_bagua, kunlun_fuxi_mirror]
+      custom_stats:
+        force: 239
+        intellect: 553
+        defense: 439
+        agility: 363
+        luck: 211
+        base_hp: 220000
+
+    - key: task_kunlun_nvwa
+      name: 补天·女娲
+      archetype: civil
+      recruitable: false
+      default_gender: female
+      default_morality: 99
+      avatar: monkey/orange/女娲.png
+      flavor: >-
+        昔年炼五色石以补苍天的圣母女娲，于封天坛中执掌造化与守护法则。每逢回合伊始，五色石光笼罩六圣全阵，削减过于猛烈的单次斩杀伤害，使寻常速杀之策难以奏效；当自身气血危及三成半时，更会凝炼补天灵光一举恢复三成半气血，同时以梵天真火反焚敌阵，是整个昆仑圣阵最坚韧的定海神针。
+      skills: [kunlun_nvwa_mend, brahma_true_fire]
+      custom_stats:
+        force: 217
+        intellect: 519
+        defense: 490
+        agility: 320
+        luck: 201
+        base_hp: 238000
+
+    - key: task_kunlun_shennong
+      name: 百草·神农
+      archetype: civil
+      recruitable: false
+      default_gender: male
+      default_morality: 99
+      avatar: monkey/orange/神农.png
+      flavor: >-
+        尝遍百草、以身试毒的炎帝神农，在封天古坛中化作巍然不动的前排厚土屏障。他一身气血深不可测，凭招锋引敌主动揽下四面火力，再以铁壁心法稳固阵脚，令来敌难以直取后排诸圣；同时挥洒异草秘毒百草噬灵，持续削弱敌方主将威势，将战局拖入考验续航与阵容厚度的拉锯死战。
+      skills: [draw_enemy_blades, iron_wall_heart, kunlun_shennong_blight]
+      custom_stats:
+        force: 228
+        intellect: 450
+        defense: 542
+        agility: 271
+        luck: 180
+        base_hp: 299000
+
+    - key: task_kunlun_lier
+      name: 道祖·李耳
+      archetype: civil
+      recruitable: false
+      default_gender: male
+      default_morality: 95
+      avatar: monkey/orange/李耳.png
+      flavor: >-
+        骑青牛出函谷、留五千言传世的道祖李耳，于昆仑封天坛中执掌先手玄禁之道。他身法飘逸敏捷，常在众将尚未起势前先行出手，以无为清气施展太清玄禁，精准封锁两名敌方主将并概率使其陷入眩晕失措；辅以静水筹谋常驻高血线增伤，专门惩罚节奏迟缓、缺少先手与容错的挑战阵容。
+      skills: [kunlun_lier_seal, steadfast_planning]
+      custom_stats:
+        force: 205
+        intellect: 530
+        defense: 405
+        agility: 482
+        luck: 216
+        base_hp: 207000
+
+    - key: task_kunlun_sunwu
+      name: 兵圣·孙武
+      archetype: military
+      recruitable: false
+      default_gender: male
+      default_morality: 92
+      avatar: monkey/orange/孙武.png
+      flavor: >-
+        著《孙子兵法》十三篇、被后世尊为百世兵家之师的孙武，坐镇封天坛下统御七千六百天兵精锐。只要兵圣仍在阵中，每轮皆会发动兵法十三篇大幅提升己方全部护院的攻伐威势与守御韧性，将五系十阶护院与嗜血铁骑拧成密不透风的钢铁洪流；其本人亦怀倾城一击绝技，稍有疏忽便会被其趁势斩将破军。
+      skills: [kunlun_sunwu_art_of_war, city_felling_strike]
+      custom_stats:
+        force: 507
+        intellect: 359
+        defense: 450
+        agility: 396
+        luck: 185
+        base_hp: 226000

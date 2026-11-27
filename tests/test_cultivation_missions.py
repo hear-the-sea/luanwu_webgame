@@ -14,6 +14,8 @@ rules = import_module("gameplay.migrations.0204_cultivation_missions")
 book_rules = import_module("gameplay.migrations.0205_cultivation_skill_book_tiers")
 enemy_rules = import_module("gameplay.migrations.0207_cultivation_enemy_profiles")
 alignment_rules = import_module("gameplay.migrations.0208_align_cultivation_difficulty")
+curve_rebalance_299 = import_module("gameplay.migrations.0299_rebalance_mission_difficulty_curve")
+plan_a_302 = import_module("gameplay.migrations.0302_rebalance_mission_difficulty_plan_a")
 DATA = Path(__file__).resolve().parents[1] / "data"
 ITEMS = {row["key"]: row for row in yaml.safe_load((DATA / "item_templates.yaml").read_text())["items"]}
 MISSIONS = {row["key"]: row for row in yaml.safe_load((DATA / "mission_templates.yaml").read_text())["missions"]}
@@ -29,6 +31,13 @@ def test_cultivation_rewards_and_frozen_migration_match(key, limit, books, wash,
     expected_mission["base_travel_time"] = 2400
     if key in ("xisui_yougu", "yijin_mijing"):
         expected_mission["display_order"] = 1000
+    if key == "yaolu_hujing":
+        expected_mission["enemy_technology"] = {"level": 3, "guest_level": 20, "guest_bonus": 0.0}
+    elif key == "xisui_yougu":
+        expected_mission["enemy_troops"] = {"archer": 400, "qiang_hao": 400, "quan_ba": 400}
+        expected_mission["enemy_technology"] = {"level": 6, "guest_level": 58, "guest_bonus": 0.1}
+    expected_mission.update(curve_rebalance_299.MISSION_UPDATES.get(key, {}))
+    expected_mission.update(plan_a_302.MISSION_UPDATES.get(key, {}))
     assert {k: v for k, v in mission.items() if k != "key"} == expected_mission
     assert mission["daily_limit"] == limit
     assert mission["mission_card_daily_limit"] == 0
@@ -38,7 +47,7 @@ def test_cultivation_rewards_and_frozen_migration_match(key, limit, books, wash,
     chest_key = "mission_chest_v3_" + key
     assert mission["drop_table"] == {chest_key: 1}
     chest = ITEMS[chest_key]
-    defaults = {k: v for k, v in chest.items() if k != "key"}
+    defaults = {k: v for k, v in chest.items() if k not in {"key", "category", "subcategory"}}
     defaults["image"] = "items/" + defaults["image"]
     expected = deepcopy(rules.CHEST_DEFAULTS[chest_key])
     expected["description"] = book_rules.CHEST_BOOK_REWARDS[chest_key]["description"]

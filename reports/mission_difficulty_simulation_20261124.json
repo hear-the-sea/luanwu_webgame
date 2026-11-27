@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "engine": "11",
+  "engine": "12",
   "rng_version": 1,
   "seed_start": 410000,
   "seeds": 40,
@@ -89,7 +89,7 @@
       20,
       100,
       "orange",
-      100,
+      160,
       10,
       5000
     ]
@@ -112,7 +112,7 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 3.75,
+          "mean_rounds": 3.73,
           "mean_survivors": 0
         },
         {
@@ -120,7 +120,7 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 4.58,
+          "mean_rounds": 4.65,
           "mean_survivors": 0
         },
         {
@@ -128,7 +128,7 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 5.05,
+          "mean_rounds": 5,
           "mean_survivors": 0
         },
         {
@@ -136,47 +136,47 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 6.4,
+          "mean_rounds": 6.05,
           "mean_survivors": 0
         },
         {
           "profile": 6,
           "trials": 40,
-          "wins": 1,
-          "win_rate": 0.025,
-          "mean_rounds": 10.1,
-          "mean_survivors": 0.05
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 8.57,
+          "mean_survivors": 0
         },
         {
           "profile": 7,
           "trials": 40,
-          "wins": 37,
-          "win_rate": 0.925,
-          "mean_rounds": 10.28,
-          "mean_survivors": 7.4
+          "wins": 26,
+          "win_rate": 0.65,
+          "mean_rounds": 12.7,
+          "mean_survivors": 4.08
         },
         {
           "profile": 8,
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 5.42,
-          "mean_survivors": 11.88
+          "mean_rounds": 5.97,
+          "mean_survivors": 11.8
         },
         {
           "profile": 9,
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 4.7,
-          "mean_survivors": 15
+          "mean_rounds": 5,
+          "mean_survivors": 14.97
         },
         {
           "profile": 10,
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 4,
+          "mean_rounds": 4.08,
           "mean_survivors": 17.98
         },
         {
@@ -190,6 +190,194 @@
       ]
     },
     {
+      "key": "kunlun_fengtian_tan",
+      "name": "昆仑封天坛",
+      "measurements": [
+        {
+          "profile": 1,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 2,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 2,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 2,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 3,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 2,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 4,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 2,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 5,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 2.67,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 6,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 3,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 7,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 3,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 8,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 4,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 9,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 4.65,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 10,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 5.65,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 11,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 6.33,
+          "mean_survivors": 0
+        }
+      ]
+    },
+    {
+      "key": "chongyang_plague_god",
+      "name": "九九重阳斗瘟神",
+      "measurements": [
+        {
+          "profile": 1,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 2,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 2,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 3,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 3,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 3.98,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 4,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 4,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 5,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 4.72,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 6,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 6.42,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 7,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 8.6,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 8,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 8.05,
+          "mean_survivors": 11.2
+        },
+        {
+          "profile": 9,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 6.12,
+          "mean_survivors": 14.78
+        },
+        {
+          "profile": 10,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 5.2,
+          "mean_survivors": 17.95
+        },
+        {
+          "profile": 11,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 4.85,
+          "mean_survivors": 19.98
+        }
+      ]
+    },
+    {
       "key": "mid_autumn_moon_palace_trial",
       "name": "广寒宫试炼",
       "measurements": [
@@ -198,7 +386,7 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 2.67,
+          "mean_rounds": 2.05,
           "mean_survivors": 0
         },
         {
@@ -206,7 +394,7 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 3.85,
+          "mean_rounds": 3.12,
           "mean_survivors": 0
         },
         {
@@ -214,7 +402,7 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 5.2,
+          "mean_rounds": 4.28,
           "mean_survivors": 0
         },
         {
@@ -222,23 +410,23 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 6.7,
+          "mean_rounds": 5.17,
           "mean_survivors": 0
         },
         {
           "profile": 5,
           "trials": 40,
-          "wins": 40,
-          "win_rate": 1,
-          "mean_rounds": 5.2,
-          "mean_survivors": 5
+          "wins": 36,
+          "win_rate": 0.9,
+          "mean_rounds": 7.88,
+          "mean_survivors": 3.45
         },
         {
           "profile": 6,
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 3.75,
+          "mean_rounds": 4.35,
           "mean_survivors": 8
         },
         {
@@ -246,7 +434,7 @@
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 3,
+          "mean_rounds": 3.5,
           "mean_survivors": 10
         },
         {
@@ -262,7 +450,7 @@
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 2.98,
+          "mean_rounds": 3,
           "mean_survivors": 15
         },
         {
@@ -270,7 +458,7 @@
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 2.83,
+          "mean_rounds": 3,
           "mean_survivors": 18
         },
         {
@@ -278,7 +466,7 @@
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 2.6,
+          "mean_rounds": 2.98,
           "mean_survivors": 20
         }
       ]
@@ -292,7 +480,7 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 2.98,
+          "mean_rounds": 2.75,
           "mean_survivors": 0
         },
         {
@@ -308,7 +496,7 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 4,
+          "mean_rounds": 3.23,
           "mean_survivors": 0
         },
         {
@@ -316,7 +504,7 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 4.05,
+          "mean_rounds": 3.98,
           "mean_survivors": 0
         },
         {
@@ -324,40 +512,40 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 5.95,
+          "mean_rounds": 4.83,
           "mean_survivors": 0
         },
         {
           "profile": 6,
           "trials": 40,
-          "wins": 40,
-          "win_rate": 1,
-          "mean_rounds": 5.1,
-          "mean_survivors": 7.22
+          "wins": 8,
+          "win_rate": 0.2,
+          "mean_rounds": 7.75,
+          "mean_survivors": 0.62
         },
         {
           "profile": 7,
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 4.05,
-          "mean_survivors": 9.85
+          "mean_rounds": 5.05,
+          "mean_survivors": 9.22
         },
         {
           "profile": 8,
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 3.02,
-          "mean_survivors": 12
+          "mean_rounds": 3.88,
+          "mean_survivors": 11.95
         },
         {
           "profile": 9,
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 3,
-          "mean_survivors": 15
+          "mean_rounds": 3.12,
+          "mean_survivors": 14.97
         },
         {
           "profile": 10,
@@ -384,17 +572,17 @@
         {
           "profile": 1,
           "trials": 40,
-          "wins": 39,
-          "win_rate": 0.975,
-          "mean_rounds": 5.78,
-          "mean_survivors": 2.45
+          "wins": 22,
+          "win_rate": 0.55,
+          "mean_rounds": 6.67,
+          "mean_survivors": 0.95
         },
         {
           "profile": 2,
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 3.4,
+          "mean_rounds": 3.6,
           "mean_survivors": 3
         },
         {
@@ -402,7 +590,7 @@
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 2.27,
+          "mean_rounds": 2.25,
           "mean_survivors": 5
         },
         {
@@ -410,7 +598,7 @@
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 2.08,
+          "mean_rounds": 2.05,
           "mean_survivors": 5
         },
         {
@@ -426,7 +614,7 @@
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 1.98,
+          "mean_rounds": 1.9,
           "mean_survivors": 8
         },
         {
@@ -434,7 +622,7 @@
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 1.93,
+          "mean_rounds": 1.9,
           "mean_survivors": 10
         },
         {
@@ -442,7 +630,7 @@
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 1.15,
+          "mean_rounds": 1,
           "mean_survivors": 12
         },
         {
@@ -450,7 +638,7 @@
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 1.2,
+          "mean_rounds": 1.05,
           "mean_survivors": 15
         },
         {
@@ -480,7 +668,7 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 2.02,
+          "mean_rounds": 2.5,
           "mean_survivors": 0
         },
         {
@@ -488,7 +676,7 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 3,
+          "mean_rounds": 3.83,
           "mean_survivors": 0
         },
         {
@@ -496,7 +684,7 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 3,
+          "mean_rounds": 4.3,
           "mean_survivors": 0
         },
         {
@@ -504,7 +692,7 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 3.35,
+          "mean_rounds": 4.97,
           "mean_survivors": 0
         },
         {
@@ -512,39 +700,39 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 4.03,
+          "mean_rounds": 6.12,
           "mean_survivors": 0
         },
         {
           "profile": 6,
           "trials": 40,
-          "wins": 0,
-          "win_rate": 0,
-          "mean_rounds": 5.08,
-          "mean_survivors": 0
+          "wins": 32,
+          "win_rate": 0.8,
+          "mean_rounds": 9.47,
+          "mean_survivors": 4.62
         },
         {
           "profile": 7,
           "trials": 40,
-          "wins": 4,
-          "win_rate": 0.1,
-          "mean_rounds": 8.93,
-          "mean_survivors": 0.42
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 5.72,
+          "mean_survivors": 9.93
         },
         {
           "profile": 8,
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 4.95,
-          "mean_survivors": 11.85
+          "mean_rounds": 4,
+          "mean_survivors": 12
         },
         {
           "profile": 9,
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 4,
+          "mean_rounds": 3.62,
           "mean_survivors": 15
         },
         {
@@ -552,7 +740,7 @@
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 3.9,
+          "mean_rounds": 3,
           "mean_survivors": 18
         },
         {
@@ -560,7 +748,7 @@
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 3.5,
+          "mean_rounds": 3,
           "mean_survivors": 20
         }
       ]
@@ -574,7 +762,7 @@
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 3,
+          "mean_rounds": 2,
           "mean_survivors": 3
         },
         {
@@ -582,7 +770,7 @@
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 2.05,
+          "mean_rounds": 1.85,
           "mean_survivors": 3
         },
         {
@@ -590,7 +778,7 @@
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 2,
+          "mean_rounds": 1.62,
           "mean_survivors": 5
         },
         {
@@ -598,7 +786,7 @@
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 2,
+          "mean_rounds": 1.77,
           "mean_survivors": 5
         },
         {
@@ -606,7 +794,7 @@
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 1.68,
+          "mean_rounds": 1.02,
           "mean_survivors": 5
         },
         {
@@ -614,7 +802,7 @@
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 1.73,
+          "mean_rounds": 1.07,
           "mean_survivors": 8
         },
         {
@@ -668,24 +856,24 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 3.1,
+          "mean_rounds": 3,
           "mean_survivors": 0
         },
         {
           "profile": 2,
           "trials": 40,
-          "wins": 1,
-          "win_rate": 0.025,
-          "mean_rounds": 7.03,
-          "mean_survivors": 0.07
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 6.22,
+          "mean_survivors": 0
         },
         {
           "profile": 3,
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 4.1,
-          "mean_survivors": 4.92
+          "mean_rounds": 4.75,
+          "mean_survivors": 4.72
         },
         {
           "profile": 4,
@@ -693,7 +881,7 @@
           "wins": 40,
           "win_rate": 1,
           "mean_rounds": 4,
-          "mean_survivors": 5
+          "mean_survivors": 4.95
         },
         {
           "profile": 5,
@@ -708,7 +896,7 @@
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 2.95,
+          "mean_rounds": 3,
           "mean_survivors": 8
         },
         {
@@ -716,7 +904,7 @@
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 2.4,
+          "mean_rounds": 2.73,
           "mean_survivors": 10
         },
         {
@@ -724,7 +912,7 @@
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 2.08,
+          "mean_rounds": 2.2,
           "mean_survivors": 12
         },
         {
@@ -762,7 +950,7 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 2.15,
+          "mean_rounds": 2.02,
           "mean_survivors": 0
         },
         {
@@ -770,7 +958,7 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 6,
+          "mean_rounds": 5.45,
           "mean_survivors": 0
         },
         {
@@ -778,15 +966,15 @@
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 4.75,
-          "mean_survivors": 4.97
+          "mean_rounds": 5.08,
+          "mean_survivors": 4.95
         },
         {
           "profile": 4,
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 4.05,
+          "mean_rounds": 4.28,
           "mean_survivors": 5
         },
         {
@@ -794,7 +982,7 @@
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 3,
+          "mean_rounds": 3.1,
           "mean_survivors": 5
         },
         {
@@ -810,7 +998,7 @@
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 2.9,
+          "mean_rounds": 2.92,
           "mean_survivors": 10
         },
         {
@@ -818,7 +1006,7 @@
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 2.23,
+          "mean_rounds": 2.33,
           "mean_survivors": 12
         },
         {
@@ -856,23 +1044,23 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 6.88,
+          "mean_rounds": 7,
           "mean_survivors": 0
         },
         {
           "profile": 2,
           "trials": 40,
-          "wins": 40,
-          "win_rate": 1,
-          "mean_rounds": 4.35,
-          "mean_survivors": 2.25
+          "wins": 39,
+          "win_rate": 0.975,
+          "mean_rounds": 4.53,
+          "mean_survivors": 2.33
         },
         {
           "profile": 3,
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 2.62,
+          "mean_rounds": 2.55,
           "mean_survivors": 5
         },
         {
@@ -904,7 +1092,7 @@
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 1.55,
+          "mean_rounds": 1.45,
           "mean_survivors": 10
         },
         {
@@ -912,7 +1100,7 @@
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 1.35,
+          "mean_rounds": 1.27,
           "mean_survivors": 12
         },
         {
@@ -920,7 +1108,7 @@
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 1,
+          "mean_rounds": 1.02,
           "mean_survivors": 15
         },
         {
@@ -950,7 +1138,7 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 2.9,
+          "mean_rounds": 2,
           "mean_survivors": 0
         },
         {
@@ -958,7 +1146,7 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 3.92,
+          "mean_rounds": 3.42,
           "mean_survivors": 0
         },
         {
@@ -966,7 +1154,7 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 5.08,
+          "mean_rounds": 4.08,
           "mean_survivors": 0
         },
         {
@@ -974,31 +1162,31 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 6.55,
+          "mean_rounds": 4.9,
           "mean_survivors": 0
         },
         {
           "profile": 5,
           "trials": 40,
-          "wins": 40,
-          "win_rate": 1,
-          "mean_rounds": 5.03,
-          "mean_survivors": 4.83
+          "wins": 18,
+          "win_rate": 0.45,
+          "mean_rounds": 7.85,
+          "mean_survivors": 1.7
         },
         {
           "profile": 6,
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 3.7,
-          "mean_survivors": 8
+          "mean_rounds": 4.4,
+          "mean_survivors": 7.95
         },
         {
           "profile": 7,
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 3,
+          "mean_rounds": 3.75,
           "mean_survivors": 10
         },
         {
@@ -1022,7 +1210,7 @@
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 2.83,
+          "mean_rounds": 3,
           "mean_survivors": 18
         },
         {
@@ -1030,7 +1218,7 @@
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 2.5,
+          "mean_rounds": 3,
           "mean_survivors": 20
         }
       ]
@@ -1052,7 +1240,7 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 3.88,
+          "mean_rounds": 3.83,
           "mean_survivors": 0
         },
         {
@@ -1060,7 +1248,7 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 4.62,
+          "mean_rounds": 4.1,
           "mean_survivors": 0
         },
         {
@@ -1068,39 +1256,39 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 4.95,
+          "mean_rounds": 4.4,
           "mean_survivors": 0
         },
         {
           "profile": 5,
           "trials": 40,
-          "wins": 4,
-          "win_rate": 0.1,
-          "mean_rounds": 7.8,
-          "mean_survivors": 0.28
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 5.15,
+          "mean_survivors": 0
         },
         {
           "profile": 6,
           "trials": 40,
-          "wins": 40,
-          "win_rate": 1,
-          "mean_rounds": 5.08,
-          "mean_survivors": 7.9
+          "wins": 27,
+          "win_rate": 0.675,
+          "mean_rounds": 8.43,
+          "mean_survivors": 3.15
         },
         {
           "profile": 7,
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 4,
-          "mean_survivors": 10
+          "mean_rounds": 5.22,
+          "mean_survivors": 9.78
         },
         {
           "profile": 8,
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 3,
+          "mean_rounds": 3.52,
           "mean_survivors": 12
         },
         {
@@ -1146,7 +1334,7 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 3.9,
+          "mean_rounds": 3.05,
           "mean_survivors": 0
         },
         {
@@ -1154,7 +1342,7 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 5,
+          "mean_rounds": 4.38,
           "mean_survivors": 0
         },
         {
@@ -1162,23 +1350,23 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 6.15,
+          "mean_rounds": 5.03,
           "mean_survivors": 0
         },
         {
           "profile": 5,
           "trials": 40,
-          "wins": 40,
-          "win_rate": 1,
-          "mean_rounds": 5.4,
-          "mean_survivors": 4.9
+          "wins": 22,
+          "win_rate": 0.55,
+          "mean_rounds": 8.47,
+          "mean_survivors": 1.4
         },
         {
           "profile": 6,
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 4,
+          "mean_rounds": 4.7,
           "mean_survivors": 8
         },
         {
@@ -1186,7 +1374,7 @@
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 3.15,
+          "mean_rounds": 3.98,
           "mean_survivors": 10
         },
         {
@@ -1218,7 +1406,7 @@
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 2.6,
+          "mean_rounds": 3,
           "mean_survivors": 20
         }
       ]
@@ -1246,25 +1434,25 @@
         {
           "profile": 3,
           "trials": 40,
-          "wins": 0,
-          "win_rate": 0,
-          "mean_rounds": 5.75,
-          "mean_survivors": 0
+          "wins": 10,
+          "win_rate": 0.25,
+          "mean_rounds": 7.38,
+          "mean_survivors": 0.62
         },
         {
           "profile": 4,
           "trials": 40,
-          "wins": 17,
-          "win_rate": 0.425,
-          "mean_rounds": 7.75,
-          "mean_survivors": 1.12
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 6.12,
+          "mean_survivors": 4.53
         },
         {
           "profile": 5,
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 4.65,
+          "mean_rounds": 4.1,
           "mean_survivors": 5
         },
         {
@@ -1272,7 +1460,7 @@
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 3.65,
+          "mean_rounds": 3.08,
           "mean_survivors": 8
         },
         {
@@ -1296,7 +1484,7 @@
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 3,
+          "mean_rounds": 2.95,
           "mean_survivors": 15
         },
         {
@@ -1304,7 +1492,7 @@
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 2.88,
+          "mean_rounds": 2.7,
           "mean_survivors": 18
         },
         {
@@ -1312,7 +1500,7 @@
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 2.27,
+          "mean_rounds": 2,
           "mean_survivors": 20
         }
       ]
@@ -1326,7 +1514,7 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 5.25,
+          "mean_rounds": 3.25,
           "mean_survivors": 0
         },
         {
@@ -1334,31 +1522,31 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 7.4,
+          "mean_rounds": 5.05,
           "mean_survivors": 0
         },
         {
           "profile": 3,
           "trials": 40,
-          "wins": 40,
-          "win_rate": 1,
-          "mean_rounds": 4.88,
-          "mean_survivors": 4.72
+          "wins": 17,
+          "win_rate": 0.425,
+          "mean_rounds": 8.85,
+          "mean_survivors": 1.18
         },
         {
           "profile": 4,
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 4.08,
-          "mean_survivors": 5
+          "mean_rounds": 5.92,
+          "mean_survivors": 4.28
         },
         {
           "profile": 5,
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 2.83,
+          "mean_rounds": 3.52,
           "mean_survivors": 5
         },
         {
@@ -1366,7 +1554,7 @@
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 2.02,
+          "mean_rounds": 2.52,
           "mean_survivors": 8
         },
         {
@@ -1374,7 +1562,7 @@
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 2,
+          "mean_rounds": 2.02,
           "mean_survivors": 10
         },
         {
@@ -1390,7 +1578,7 @@
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 1.73,
+          "mean_rounds": 2,
           "mean_survivors": 15
         },
         {
@@ -1398,7 +1586,7 @@
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 1.62,
+          "mean_rounds": 1.93,
           "mean_survivors": 18
         },
         {
@@ -1406,7 +1594,7 @@
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 1.32,
+          "mean_rounds": 1.68,
           "mean_survivors": 20
         }
       ]
@@ -1444,7 +1632,7 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 4.53,
+          "mean_rounds": 4,
           "mean_survivors": 0
         },
         {
@@ -1452,31 +1640,31 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 6.03,
+          "mean_rounds": 5.08,
           "mean_survivors": 0
         },
         {
           "profile": 6,
           "trials": 40,
-          "wins": 40,
-          "win_rate": 1,
-          "mean_rounds": 5.25,
-          "mean_survivors": 6.85
+          "wins": 7,
+          "win_rate": 0.175,
+          "mean_rounds": 8.47,
+          "mean_survivors": 0.33
         },
         {
           "profile": 7,
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 4.05,
-          "mean_survivors": 9.97
+          "mean_rounds": 5,
+          "mean_survivors": 9.05
         },
         {
           "profile": 8,
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 3.02,
+          "mean_rounds": 3.7,
           "mean_survivors": 12
         },
         {
@@ -1530,7 +1718,7 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 3.38,
+          "mean_rounds": 3,
           "mean_survivors": 0
         },
         {
@@ -1538,7 +1726,7 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 3.88,
+          "mean_rounds": 3.12,
           "mean_survivors": 0
         },
         {
@@ -1546,7 +1734,7 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 4.78,
+          "mean_rounds": 4,
           "mean_survivors": 0
         },
         {
@@ -1554,48 +1742,48 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 6.53,
+          "mean_rounds": 5,
           "mean_survivors": 0
         },
         {
           "profile": 7,
           "trials": 40,
-          "wins": 35,
-          "win_rate": 0.875,
-          "mean_rounds": 7.85,
-          "mean_survivors": 2.92
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 6.12,
+          "mean_survivors": 0
         },
         {
           "profile": 8,
           "trials": 40,
-          "wins": 40,
-          "win_rate": 1,
-          "mean_rounds": 4.08,
-          "mean_survivors": 11.68
+          "wins": 26,
+          "win_rate": 0.65,
+          "mean_rounds": 10.68,
+          "mean_survivors": 0.9
         },
         {
           "profile": 9,
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 3.98,
-          "mean_survivors": 15
+          "mean_rounds": 5.58,
+          "mean_survivors": 12.5
         },
         {
           "profile": 10,
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 3.05,
-          "mean_survivors": 18
+          "mean_rounds": 4.83,
+          "mean_survivors": 17.57
         },
         {
           "profile": 11,
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 3,
-          "mean_survivors": 20
+          "mean_rounds": 4.05,
+          "mean_survivors": 19.98
         }
       ]
     },
@@ -1616,7 +1804,7 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 3.73,
+          "mean_rounds": 3.35,
           "mean_survivors": 0
         },
         {
@@ -1624,7 +1812,7 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 4.33,
+          "mean_rounds": 4,
           "mean_survivors": 0
         },
         {
@@ -1632,39 +1820,39 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 5,
+          "mean_rounds": 4.3,
           "mean_survivors": 0
         },
         {
           "profile": 5,
           "trials": 40,
-          "wins": 11,
-          "win_rate": 0.275,
-          "mean_rounds": 7.78,
-          "mean_survivors": 0.68
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 5.92,
+          "mean_survivors": 0
         },
         {
           "profile": 6,
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 4.72,
-          "mean_survivors": 7.9
+          "mean_rounds": 5.8,
+          "mean_survivors": 7.42
         },
         {
           "profile": 7,
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 3.83,
-          "mean_survivors": 9.97
+          "mean_rounds": 4.35,
+          "mean_survivors": 9.93
         },
         {
           "profile": 8,
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 3,
+          "mean_rounds": 3.08,
           "mean_survivors": 12
         },
         {
@@ -1710,7 +1898,7 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 3.17,
+          "mean_rounds": 3,
           "mean_survivors": 0
         },
         {
@@ -1718,7 +1906,7 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 3.88,
+          "mean_rounds": 3.48,
           "mean_survivors": 0
         },
         {
@@ -1726,7 +1914,7 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 4.17,
+          "mean_rounds": 3.67,
           "mean_survivors": 0
         },
         {
@@ -1734,7 +1922,7 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 5.92,
+          "mean_rounds": 4.8,
           "mean_survivors": 0
         },
         {
@@ -1742,39 +1930,39 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 8.85,
+          "mean_rounds": 7.17,
           "mean_survivors": 0
         },
         {
           "profile": 7,
           "trials": 40,
-          "wins": 40,
-          "win_rate": 1,
-          "mean_rounds": 9.05,
-          "mean_survivors": 7.7
+          "wins": 7,
+          "win_rate": 0.175,
+          "mean_rounds": 11.12,
+          "mean_survivors": 0.9
         },
         {
           "profile": 8,
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 5.12,
-          "mean_survivors": 11.88
+          "mean_rounds": 5.88,
+          "mean_survivors": 11.72
         },
         {
           "profile": 9,
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 4.2,
-          "mean_survivors": 15
+          "mean_rounds": 4.92,
+          "mean_survivors": 14.97
         },
         {
           "profile": 10,
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 4,
+          "mean_rounds": 4.05,
           "mean_survivors": 18
         },
         {
@@ -1782,7 +1970,7 @@
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 3.95,
+          "mean_rounds": 4,
           "mean_survivors": 20
         }
       ]
@@ -1796,7 +1984,7 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 3,
+          "mean_rounds": 2.45,
           "mean_survivors": 0
         },
         {
@@ -1804,7 +1992,7 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 4,
+          "mean_rounds": 3.7,
           "mean_survivors": 0
         },
         {
@@ -1812,7 +2000,7 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 5.38,
+          "mean_rounds": 4.78,
           "mean_survivors": 0
         },
         {
@@ -1820,32 +2008,32 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 6.1,
+          "mean_rounds": 5.35,
           "mean_survivors": 0
         },
         {
           "profile": 5,
           "trials": 40,
-          "wins": 40,
-          "win_rate": 1,
-          "mean_rounds": 6.9,
-          "mean_survivors": 4.35
+          "wins": 6,
+          "win_rate": 0.15,
+          "mean_rounds": 8.72,
+          "mean_survivors": 0.42
         },
         {
           "profile": 6,
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 4.17,
-          "mean_survivors": 8
+          "mean_rounds": 5.1,
+          "mean_survivors": 7.85
         },
         {
           "profile": 7,
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 3.42,
-          "mean_survivors": 10
+          "mean_rounds": 4,
+          "mean_survivors": 9.97
         },
         {
           "profile": 8,
@@ -1876,7 +2064,7 @@
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 2.98,
+          "mean_rounds": 3,
           "mean_survivors": 20
         }
       ]
@@ -1906,31 +2094,31 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 5.6,
+          "mean_rounds": 6.1,
           "mean_survivors": 0
         },
         {
           "profile": 4,
           "trials": 40,
-          "wins": 0,
-          "win_rate": 0,
-          "mean_rounds": 6.85,
-          "mean_survivors": 0
+          "wins": 24,
+          "win_rate": 0.6,
+          "mean_rounds": 8.18,
+          "mean_survivors": 1.15
         },
         {
           "profile": 5,
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 4.8,
-          "mean_survivors": 4.97
+          "mean_rounds": 4.3,
+          "mean_survivors": 5
         },
         {
           "profile": 6,
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 3.8,
+          "mean_rounds": 3.08,
           "mean_survivors": 8
         },
         {
@@ -1946,7 +2134,7 @@
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 3,
+          "mean_rounds": 2.98,
           "mean_survivors": 12
         },
         {
@@ -1954,7 +2142,7 @@
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 3,
+          "mean_rounds": 2.65,
           "mean_survivors": 15
         },
         {
@@ -1962,7 +2150,7 @@
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 2.88,
+          "mean_rounds": 2.42,
           "mean_survivors": 18
         },
         {
@@ -1970,7 +2158,7 @@
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 2.45,
+          "mean_rounds": 2.02,
           "mean_survivors": 20
         }
       ]
@@ -1992,7 +2180,7 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 3.12,
+          "mean_rounds": 3,
           "mean_survivors": 0
         },
         {
@@ -2000,7 +2188,7 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 3.98,
+          "mean_rounds": 3.45,
           "mean_survivors": 0
         },
         {
@@ -2008,7 +2196,7 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 4.05,
+          "mean_rounds": 3.83,
           "mean_survivors": 0
         },
         {
@@ -2016,7 +2204,7 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 5.03,
+          "mean_rounds": 4,
           "mean_survivors": 0
         },
         {
@@ -2024,48 +2212,48 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 6.75,
+          "mean_rounds": 5.05,
           "mean_survivors": 0
         },
         {
           "profile": 7,
           "trials": 40,
-          "wins": 12,
-          "win_rate": 0.3,
-          "mean_rounds": 10,
-          "mean_survivors": 1.18
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 6.22,
+          "mean_survivors": 0
         },
         {
           "profile": 8,
           "trials": 40,
-          "wins": 40,
-          "win_rate": 1,
-          "mean_rounds": 4.97,
-          "mean_survivors": 11.72
+          "wins": 37,
+          "win_rate": 0.925,
+          "mean_rounds": 8.8,
+          "mean_survivors": 6.83
         },
         {
           "profile": 9,
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 4.05,
-          "mean_survivors": 14.93
+          "mean_rounds": 5.78,
+          "mean_survivors": 14
         },
         {
           "profile": 10,
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 3.98,
-          "mean_survivors": 18
+          "mean_rounds": 4.97,
+          "mean_survivors": 17.9
         },
         {
           "profile": 11,
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 3.85,
-          "mean_survivors": 20
+          "mean_rounds": 4.2,
+          "mean_survivors": 19.98
         }
       ]
     },
@@ -2078,7 +2266,7 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 1.07,
+          "mean_rounds": 1,
           "mean_survivors": 0
         },
         {
@@ -2086,7 +2274,7 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 3.08,
+          "mean_rounds": 2.1,
           "mean_survivors": 0
         },
         {
@@ -2094,7 +2282,7 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 3.77,
+          "mean_rounds": 3,
           "mean_survivors": 0
         },
         {
@@ -2102,7 +2290,7 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 4.12,
+          "mean_rounds": 3,
           "mean_survivors": 0
         },
         {
@@ -2110,7 +2298,7 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 4.78,
+          "mean_rounds": 3.67,
           "mean_survivors": 0
         },
         {
@@ -2118,48 +2306,48 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 6.2,
+          "mean_rounds": 4.5,
           "mean_survivors": 0
         },
         {
           "profile": 7,
           "trials": 40,
-          "wins": 1,
-          "win_rate": 0.025,
-          "mean_rounds": 7.8,
-          "mean_survivors": 0.1
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 5.28,
+          "mean_survivors": 0
         },
         {
           "profile": 8,
           "trials": 40,
-          "wins": 40,
-          "win_rate": 1,
-          "mean_rounds": 4.85,
-          "mean_survivors": 11.05
+          "wins": 5,
+          "win_rate": 0.125,
+          "mean_rounds": 9.35,
+          "mean_survivors": 0.7
         },
         {
           "profile": 9,
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 4.03,
-          "mean_survivors": 14.75
+          "mean_rounds": 6.67,
+          "mean_survivors": 11
         },
         {
           "profile": 10,
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 3.8,
-          "mean_survivors": 18
+          "mean_rounds": 5.1,
+          "mean_survivors": 16.73
         },
         {
           "profile": 11,
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 3.27,
-          "mean_survivors": 19.98
+          "mean_rounds": 4.92,
+          "mean_survivors": 19.45
         }
       ]
     },
@@ -2180,7 +2368,7 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 3.15,
+          "mean_rounds": 3.1,
           "mean_survivors": 0
         },
         {
@@ -2188,7 +2376,7 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 4.17,
+          "mean_rounds": 4,
           "mean_survivors": 0
         },
         {
@@ -2196,7 +2384,7 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 4.4,
+          "mean_rounds": 4.1,
           "mean_survivors": 0
         },
         {
@@ -2204,7 +2392,7 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 5.47,
+          "mean_rounds": 4.92,
           "mean_survivors": 0
         },
         {
@@ -2212,39 +2400,39 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 7.4,
+          "mean_rounds": 6.78,
           "mean_survivors": 0
         },
         {
           "profile": 7,
           "trials": 40,
-          "wins": 39,
-          "win_rate": 0.975,
-          "mean_rounds": 6.38,
-          "mean_survivors": 7.17
+          "wins": 27,
+          "win_rate": 0.675,
+          "mean_rounds": 8.28,
+          "mean_survivors": 2.85
         },
         {
           "profile": 8,
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 4,
-          "mean_survivors": 11.93
+          "mean_rounds": 4.15,
+          "mean_survivors": 11.88
         },
         {
           "profile": 9,
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 3.55,
-          "mean_survivors": 14.97
+          "mean_rounds": 3.9,
+          "mean_survivors": 15
         },
         {
           "profile": 10,
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 3.02,
+          "mean_rounds": 3.2,
           "mean_survivors": 18
         },
         {
@@ -2266,7 +2454,7 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 3,
+          "mean_rounds": 2.55,
           "mean_survivors": 0
         },
         {
@@ -2274,7 +2462,7 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 4.03,
+          "mean_rounds": 3.9,
           "mean_survivors": 0
         },
         {
@@ -2282,39 +2470,39 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 6.28,
+          "mean_rounds": 4.78,
           "mean_survivors": 0
         },
         {
           "profile": 4,
           "trials": 40,
-          "wins": 33,
-          "win_rate": 0.825,
-          "mean_rounds": 7.62,
-          "mean_survivors": 3.15
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 5.08,
+          "mean_survivors": 0
         },
         {
           "profile": 5,
           "trials": 40,
-          "wins": 40,
-          "win_rate": 1,
-          "mean_rounds": 4.3,
-          "mean_survivors": 5
+          "wins": 36,
+          "win_rate": 0.9,
+          "mean_rounds": 7.62,
+          "mean_survivors": 3.52
         },
         {
           "profile": 6,
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 3.05,
-          "mean_survivors": 8
+          "mean_rounds": 4.3,
+          "mean_survivors": 7.97
         },
         {
           "profile": 7,
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 3,
+          "mean_rounds": 3.67,
           "mean_survivors": 10
         },
         {
@@ -2330,7 +2518,7 @@
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 2.67,
+          "mean_rounds": 3,
           "mean_survivors": 15
         },
         {
@@ -2338,7 +2526,7 @@
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 2.5,
+          "mean_rounds": 3,
           "mean_survivors": 18
         },
         {
@@ -2346,7 +2534,7 @@
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 2,
+          "mean_rounds": 3,
           "mean_survivors": 20
         }
       ]
@@ -2392,7 +2580,7 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 3.7,
+          "mean_rounds": 3.52,
           "mean_survivors": 0
         },
         {
@@ -2400,7 +2588,7 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 4.6,
+          "mean_rounds": 4.33,
           "mean_survivors": 0
         },
         {
@@ -2408,40 +2596,40 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 5.7,
+          "mean_rounds": 5.1,
           "mean_survivors": 0
         },
         {
           "profile": 8,
           "trials": 40,
-          "wins": 40,
-          "win_rate": 1,
-          "mean_rounds": 5.08,
-          "mean_survivors": 10.5
+          "wins": 39,
+          "win_rate": 0.975,
+          "mean_rounds": 6.1,
+          "mean_survivors": 8.25
         },
         {
           "profile": 9,
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 4.05,
-          "mean_survivors": 14.72
+          "mean_rounds": 4.65,
+          "mean_survivors": 14.32
         },
         {
           "profile": 10,
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 3.98,
-          "mean_survivors": 17.9
+          "mean_rounds": 4.03,
+          "mean_survivors": 17.85
         },
         {
           "profile": 11,
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 3.65,
-          "mean_survivors": 19.93
+          "mean_rounds": 4,
+          "mean_survivors": 19.95
         }
       ]
     },
@@ -2462,7 +2650,7 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 2.65,
+          "mean_rounds": 2.7,
           "mean_survivors": 0
         },
         {
@@ -2494,7 +2682,7 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 3.48,
+          "mean_rounds": 3.4,
           "mean_survivors": 0
         },
         {
@@ -2502,7 +2690,7 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 4.05,
+          "mean_rounds": 4.03,
           "mean_survivors": 0
         },
         {
@@ -2510,32 +2698,32 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 6,
+          "mean_rounds": 6.2,
           "mean_survivors": 0
         },
         {
           "profile": 9,
           "trials": 40,
-          "wins": 37,
-          "win_rate": 0.925,
-          "mean_rounds": 6.95,
-          "mean_survivors": 6.4
+          "wins": 34,
+          "win_rate": 0.85,
+          "mean_rounds": 7.25,
+          "mean_survivors": 6.17
         },
         {
           "profile": 10,
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 4.9,
-          "mean_survivors": 15.43
+          "mean_rounds": 4.92,
+          "mean_survivors": 15.68
         },
         {
           "profile": 11,
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 4.28,
-          "mean_survivors": 19.07
+          "mean_rounds": 4.08,
+          "mean_survivors": 19.8
         }
       ]
     },
@@ -2556,7 +2744,7 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 2.3,
+          "mean_rounds": 2.52,
           "mean_survivors": 0
         },
         {
@@ -2564,7 +2752,7 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 2.4,
+          "mean_rounds": 2.45,
           "mean_survivors": 0
         },
         {
@@ -2572,7 +2760,7 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 2.35,
+          "mean_rounds": 2.4,
           "mean_survivors": 0
         },
         {
@@ -2580,7 +2768,7 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 3,
+          "mean_rounds": 2.95,
           "mean_survivors": 0
         },
         {
@@ -2604,7 +2792,7 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 4.5,
+          "mean_rounds": 4.55,
           "mean_survivors": 0
         },
         {
@@ -2612,24 +2800,24 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 5.7,
+          "mean_rounds": 5.58,
           "mean_survivors": 0
         },
         {
           "profile": 10,
           "trials": 40,
-          "wins": 6,
-          "win_rate": 0.15,
-          "mean_rounds": 7.92,
-          "mean_survivors": 0.62
+          "wins": 4,
+          "win_rate": 0.1,
+          "mean_rounds": 7.72,
+          "mean_survivors": 0.47
         },
         {
           "profile": 11,
           "trials": 40,
-          "wins": 26,
-          "win_rate": 0.65,
-          "mean_rounds": 8,
-          "mean_survivors": 5.42
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 6.2,
+          "mean_survivors": 12.57
         }
       ]
     },
@@ -2650,7 +2838,7 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 2.92,
+          "mean_rounds": 2.98,
           "mean_survivors": 0
         },
         {
@@ -2658,7 +2846,7 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 2.98,
+          "mean_rounds": 2.95,
           "mean_survivors": 0
         },
         {
@@ -2682,7 +2870,7 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 3.12,
+          "mean_rounds": 3.27,
           "mean_survivors": 0
         },
         {
@@ -2698,32 +2886,32 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 5.33,
+          "mean_rounds": 5.28,
           "mean_survivors": 0
         },
         {
           "profile": 9,
           "trials": 40,
-          "wins": 8,
-          "win_rate": 0.2,
-          "mean_rounds": 8.32,
-          "mean_survivors": 1.27
+          "wins": 7,
+          "win_rate": 0.175,
+          "mean_rounds": 7.97,
+          "mean_survivors": 1.35
         },
         {
           "profile": 10,
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 5.85,
-          "mean_survivors": 14.95
+          "mean_rounds": 5.8,
+          "mean_survivors": 14.53
         },
         {
           "profile": 11,
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 5.03,
-          "mean_survivors": 17.88
+          "mean_rounds": 5,
+          "mean_survivors": 18.95
         }
       ]
     },
@@ -2784,40 +2972,40 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 4.22,
+          "mean_rounds": 4.25,
           "mean_survivors": 0
         },
         {
           "profile": 8,
           "trials": 40,
-          "wins": 1,
-          "win_rate": 0.025,
-          "mean_rounds": 7.42,
-          "mean_survivors": 0.05
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 7.45,
+          "mean_survivors": 0
         },
         {
           "profile": 9,
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 6.2,
-          "mean_survivors": 12.9
+          "mean_rounds": 6.17,
+          "mean_survivors": 12.43
         },
         {
           "profile": 10,
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 5,
-          "mean_survivors": 17.5
+          "mean_rounds": 4.97,
+          "mean_survivors": 17.3
         },
         {
           "profile": 11,
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 4.4,
-          "mean_survivors": 19.57
+          "mean_rounds": 4.12,
+          "mean_survivors": 19.85
         }
       ]
     },
@@ -2870,7 +3058,7 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 2.52,
+          "mean_rounds": 2.05,
           "mean_survivors": 0
         },
         {
@@ -2878,7 +3066,7 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 3.05,
+          "mean_rounds": 2.98,
           "mean_survivors": 0
         },
         {
@@ -2886,32 +3074,32 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 4.22,
+          "mean_rounds": 3.42,
           "mean_survivors": 0
         },
         {
           "profile": 9,
           "trials": 40,
-          "wins": 30,
-          "win_rate": 0.75,
-          "mean_rounds": 6.92,
-          "mean_survivors": 7.1
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 4.8,
+          "mean_survivors": 0
         },
         {
           "profile": 10,
           "trials": 40,
-          "wins": 40,
-          "win_rate": 1,
-          "mean_rounds": 4.95,
-          "mean_survivors": 16.4
+          "wins": 20,
+          "win_rate": 0.5,
+          "mean_rounds": 8.62,
+          "mean_survivors": 4.28
         },
         {
           "profile": 11,
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 4.22,
-          "mean_survivors": 19.2
+          "mean_rounds": 5.67,
+          "mean_survivors": 17.18
         }
       ]
     },
@@ -2948,7 +3136,7 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 3.17,
+          "mean_rounds": 3,
           "mean_survivors": 0
         },
         {
@@ -2956,7 +3144,7 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 3.98,
+          "mean_rounds": 3.12,
           "mean_survivors": 0
         },
         {
@@ -2964,7 +3152,7 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 4.9,
+          "mean_rounds": 4.05,
           "mean_survivors": 0
         },
         {
@@ -2972,46 +3160,140 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 7.25,
+          "mean_rounds": 5.03,
           "mean_survivors": 0
         },
         {
           "profile": 8,
           "trials": 40,
-          "wins": 40,
-          "win_rate": 1,
-          "mean_rounds": 4.83,
-          "mean_survivors": 11.12
+          "wins": 25,
+          "win_rate": 0.625,
+          "mean_rounds": 8.32,
+          "mean_survivors": 3.75
         },
         {
           "profile": 9,
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 4,
-          "mean_survivors": 14.82
+          "mean_rounds": 5.2,
+          "mean_survivors": 13.2
         },
         {
           "profile": 10,
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 3.83,
-          "mean_survivors": 17.88
+          "mean_rounds": 4.3,
+          "mean_survivors": 16.98
         },
         {
           "profile": 11,
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 3.33,
-          "mean_survivors": 19.93
+          "mean_rounds": 4,
+          "mean_survivors": 19.52
         }
       ]
     },
     {
       "key": "hulao_qunying_zhan_lvbu",
       "name": "飞将浮沉录：虎牢关群英战吕布",
+      "measurements": [
+        {
+          "profile": 1,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 2,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 2,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 2,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 3,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 2.48,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 4,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 3,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 5,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 3,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 6,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 3.98,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 7,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 4.62,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 8,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 7.28,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 9,
+          "trials": 40,
+          "wins": 39,
+          "win_rate": 0.975,
+          "mean_rounds": 7.53,
+          "mean_survivors": 11
+        },
+        {
+          "profile": 10,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 5.53,
+          "mean_survivors": 17.15
+        },
+        {
+          "profile": 11,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 4.97,
+          "mean_survivors": 19.77
+        }
+      ]
+    },
+    {
+      "key": "baimenlou_mingyun_jueze",
+      "name": "飞将浮沉录：白门楼命运抉择",
       "measurements": [
         {
           "profile": 1,
@@ -3034,7 +3316,7 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 2.58,
+          "mean_rounds": 2.2,
           "mean_survivors": 0
         },
         {
@@ -3042,7 +3324,7 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 3,
+          "mean_rounds": 2.4,
           "mean_survivors": 0
         },
         {
@@ -3058,7 +3340,7 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 4,
+          "mean_rounds": 3,
           "mean_survivors": 0
         },
         {
@@ -3066,7 +3348,7 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 4.58,
+          "mean_rounds": 3.9,
           "mean_survivors": 0
         },
         {
@@ -3074,126 +3356,32 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 7.22,
+          "mean_rounds": 5,
           "mean_survivors": 0
         },
         {
           "profile": 9,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 6.3,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 10,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 9.12,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 11,
           "trials": 40,
           "wins": 39,
           "win_rate": 0.975,
-          "mean_rounds": 7.88,
-          "mean_survivors": 11.38
-        },
-        {
-          "profile": 10,
-          "trials": 40,
-          "wins": 40,
-          "win_rate": 1,
-          "mean_rounds": 5.45,
-          "mean_survivors": 17.32
-        },
-        {
-          "profile": 11,
-          "trials": 40,
-          "wins": 40,
-          "win_rate": 1,
-          "mean_rounds": 5.08,
-          "mean_survivors": 19.52
-        }
-      ]
-    },
-    {
-      "key": "baimenlou_mingyun_jueze",
-      "name": "飞将浮沉录：白门楼命运抉择",
-      "measurements": [
-        {
-          "profile": 1,
-          "trials": 40,
-          "wins": 0,
-          "win_rate": 0,
-          "mean_rounds": 2,
-          "mean_survivors": 0
-        },
-        {
-          "profile": 2,
-          "trials": 40,
-          "wins": 0,
-          "win_rate": 0,
-          "mean_rounds": 2,
-          "mean_survivors": 0
-        },
-        {
-          "profile": 3,
-          "trials": 40,
-          "wins": 0,
-          "win_rate": 0,
-          "mean_rounds": 2.12,
-          "mean_survivors": 0
-        },
-        {
-          "profile": 4,
-          "trials": 40,
-          "wins": 0,
-          "win_rate": 0,
-          "mean_rounds": 2.3,
-          "mean_survivors": 0
-        },
-        {
-          "profile": 5,
-          "trials": 40,
-          "wins": 0,
-          "win_rate": 0,
-          "mean_rounds": 3,
-          "mean_survivors": 0
-        },
-        {
-          "profile": 6,
-          "trials": 40,
-          "wins": 0,
-          "win_rate": 0,
-          "mean_rounds": 3,
-          "mean_survivors": 0
-        },
-        {
-          "profile": 7,
-          "trials": 40,
-          "wins": 0,
-          "win_rate": 0,
-          "mean_rounds": 3.92,
-          "mean_survivors": 0
-        },
-        {
-          "profile": 8,
-          "trials": 40,
-          "wins": 0,
-          "win_rate": 0,
-          "mean_rounds": 5.03,
-          "mean_survivors": 0
-        },
-        {
-          "profile": 9,
-          "trials": 40,
-          "wins": 0,
-          "win_rate": 0,
-          "mean_rounds": 6.35,
-          "mean_survivors": 0
-        },
-        {
-          "profile": 10,
-          "trials": 40,
-          "wins": 0,
-          "win_rate": 0,
-          "mean_rounds": 8.82,
-          "mean_survivors": 0
-        },
-        {
-          "profile": 11,
-          "trials": 40,
-          "wins": 27,
-          "win_rate": 0.675,
-          "mean_rounds": 10.45,
-          "mean_survivors": 4.88
+          "mean_rounds": 8.32,
+          "mean_survivors": 11.18
         }
       ]
     },
@@ -3222,23 +3410,23 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 6.05,
+          "mean_rounds": 6,
           "mean_survivors": 0
         },
         {
           "profile": 4,
           "trials": 40,
-          "wins": 14,
-          "win_rate": 0.35,
-          "mean_rounds": 7.97,
-          "mean_survivors": 0.62
+          "wins": 17,
+          "win_rate": 0.425,
+          "mean_rounds": 8.12,
+          "mean_survivors": 0.93
         },
         {
           "profile": 5,
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 4.9,
+          "mean_rounds": 4.95,
           "mean_survivors": 5
         },
         {
@@ -3246,7 +3434,7 @@
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 3.75,
+          "mean_rounds": 3.65,
           "mean_survivors": 8
         },
         {
@@ -3270,7 +3458,7 @@
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 3,
+          "mean_rounds": 2.98,
           "mean_survivors": 15
         },
         {
@@ -3278,7 +3466,7 @@
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 2.77,
+          "mean_rounds": 2.8,
           "mean_survivors": 18
         },
         {
@@ -3286,7 +3474,7 @@
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 2.48,
+          "mean_rounds": 2.3,
           "mean_survivors": 20
         }
       ]
@@ -3300,7 +3488,7 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 2.05,
+          "mean_rounds": 2.17,
           "mean_survivors": 0
         },
         {
@@ -3316,7 +3504,7 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 3.05,
+          "mean_rounds": 3.15,
           "mean_survivors": 0
         },
         {
@@ -3324,7 +3512,7 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 3.35,
+          "mean_rounds": 3.95,
           "mean_survivors": 0
         },
         {
@@ -3332,39 +3520,39 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 4,
+          "mean_rounds": 4.85,
           "mean_survivors": 0
         },
         {
           "profile": 6,
           "trials": 40,
-          "wins": 0,
-          "win_rate": 0,
-          "mean_rounds": 5.03,
-          "mean_survivors": 0
+          "wins": 31,
+          "win_rate": 0.775,
+          "mean_rounds": 7.12,
+          "mean_survivors": 4.28
         },
         {
           "profile": 7,
           "trials": 40,
-          "wins": 0,
-          "win_rate": 0,
-          "mean_rounds": 8.2,
-          "mean_survivors": 0
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 4.75,
+          "mean_survivors": 9.88
         },
         {
           "profile": 8,
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 4.92,
-          "mean_survivors": 11.93
+          "mean_rounds": 3.4,
+          "mean_survivors": 12
         },
         {
           "profile": 9,
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 4,
+          "mean_rounds": 3,
           "mean_survivors": 15
         },
         {
@@ -3372,7 +3560,7 @@
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 3.73,
+          "mean_rounds": 3,
           "mean_survivors": 18
         },
         {
@@ -3380,7 +3568,7 @@
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 3.38,
+          "mean_rounds": 3,
           "mean_survivors": 20
         }
       ]
@@ -3402,7 +3590,7 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 3.1,
+          "mean_rounds": 3,
           "mean_survivors": 0
         },
         {
@@ -3410,7 +3598,7 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 3.92,
+          "mean_rounds": 3,
           "mean_survivors": 0
         },
         {
@@ -3418,7 +3606,7 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 4.1,
+          "mean_rounds": 3.12,
           "mean_survivors": 0
         },
         {
@@ -3426,7 +3614,7 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 5.62,
+          "mean_rounds": 3.88,
           "mean_survivors": 0
         },
         {
@@ -3434,47 +3622,47 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 8.47,
+          "mean_rounds": 4.92,
           "mean_survivors": 0
         },
         {
           "profile": 7,
           "trials": 40,
-          "wins": 36,
-          "win_rate": 0.9,
-          "mean_rounds": 10.43,
-          "mean_survivors": 6.25
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 6.08,
+          "mean_survivors": 0
         },
         {
           "profile": 8,
           "trials": 40,
-          "wins": 40,
-          "win_rate": 1,
-          "mean_rounds": 5.25,
-          "mean_survivors": 11.95
+          "wins": 27,
+          "win_rate": 0.675,
+          "mean_rounds": 11.28,
+          "mean_survivors": 5
         },
         {
           "profile": 9,
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 4.58,
-          "mean_survivors": 15
+          "mean_rounds": 6.88,
+          "mean_survivors": 14.2
         },
         {
           "profile": 10,
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 4,
-          "mean_survivors": 18
+          "mean_rounds": 5.55,
+          "mean_survivors": 17.95
         },
         {
           "profile": 11,
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 4,
+          "mean_rounds": 5,
           "mean_survivors": 20
         }
       ]
@@ -3488,7 +3676,7 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 2.5,
+          "mean_rounds": 3.3,
           "mean_survivors": 0
         },
         {
@@ -3496,7 +3684,7 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 2.8,
+          "mean_rounds": 3.95,
           "mean_survivors": 0
         },
         {
@@ -3504,7 +3692,7 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 5.22,
+          "mean_rounds": 7.38,
           "mean_survivors": 0
         },
         {
@@ -3512,39 +3700,39 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 6.33,
+          "mean_rounds": 9.38,
           "mean_survivors": 0
         },
         {
           "profile": 5,
           "trials": 40,
-          "wins": 0,
-          "win_rate": 0,
-          "mean_rounds": 8.22,
-          "mean_survivors": 0
+          "wins": 39,
+          "win_rate": 0.975,
+          "mean_rounds": 8.6,
+          "mean_survivors": 3.95
         },
         {
           "profile": 6,
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 6.6,
-          "mean_survivors": 7.42
+          "mean_rounds": 4.78,
+          "mean_survivors": 8
         },
         {
           "profile": 7,
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 4.85,
-          "mean_survivors": 9.95
+          "mean_rounds": 3.62,
+          "mean_survivors": 10
         },
         {
           "profile": 8,
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 3.35,
+          "mean_rounds": 2.7,
           "mean_survivors": 12
         },
         {
@@ -3552,7 +3740,7 @@
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 2.88,
+          "mean_rounds": 2.17,
           "mean_survivors": 15
         },
         {
@@ -3560,7 +3748,7 @@
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 2.33,
+          "mean_rounds": 2,
           "mean_survivors": 18
         },
         {
@@ -3568,7 +3756,7 @@
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 2.12,
+          "mean_rounds": 2,
           "mean_survivors": 20
         }
       ]
@@ -3636,34 +3824,34 @@
         {
           "profile": 8,
           "trials": 40,
-          "wins": 2,
-          "win_rate": 0.05,
-          "mean_rounds": 11.32,
-          "mean_survivors": 0.23
+          "wins": 3,
+          "win_rate": 0.075,
+          "mean_rounds": 11.18,
+          "mean_survivors": 0.42
         },
         {
           "profile": 9,
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 8.6,
-          "mean_survivors": 12.6
+          "mean_rounds": 8.7,
+          "mean_survivors": 12.68
         },
         {
           "profile": 10,
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 6.72,
-          "mean_survivors": 17.48
+          "mean_rounds": 6.67,
+          "mean_survivors": 17.4
         },
         {
           "profile": 11,
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 5.92,
-          "mean_survivors": 19.82
+          "mean_rounds": 5.53,
+          "mean_survivors": 19.9
         }
       ]
     },
@@ -3700,7 +3888,7 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 2.33,
+          "mean_rounds": 2.38,
           "mean_survivors": 0
         },
         {
@@ -3716,7 +3904,7 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 3.95,
+          "mean_rounds": 4,
           "mean_survivors": 0
         },
         {
@@ -3724,7 +3912,7 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 4.92,
+          "mean_rounds": 5.1,
           "mean_survivors": 0
         },
         {
@@ -3732,32 +3920,32 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 8.65,
+          "mean_rounds": 10.88,
           "mean_survivors": 0
         },
         {
           "profile": 9,
           "trials": 40,
-          "wins": 31,
-          "win_rate": 0.775,
-          "mean_rounds": 12.38,
-          "mean_survivors": 7.5
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 9.78,
+          "mean_survivors": 13.65
         },
         {
           "profile": 10,
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 8.3,
-          "mean_survivors": 17.18
+          "mean_rounds": 7.53,
+          "mean_survivors": 17.45
         },
         {
           "profile": 11,
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 7.38,
-          "mean_survivors": 19.68
+          "mean_rounds": 6.35,
+          "mean_survivors": 20
         }
       ]
     },
@@ -3778,7 +3966,7 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 2.6,
+          "mean_rounds": 2.35,
           "mean_survivors": 0
         },
         {
@@ -3818,7 +4006,7 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 4.95,
+          "mean_rounds": 4.92,
           "mean_survivors": 0
         },
         {
@@ -3826,32 +4014,32 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 8.43,
+          "mean_rounds": 8.47,
           "mean_survivors": 0
         },
         {
           "profile": 9,
           "trials": 40,
-          "wins": 6,
-          "win_rate": 0.15,
-          "mean_rounds": 14.55,
-          "mean_survivors": 1.23
+          "wins": 5,
+          "win_rate": 0.125,
+          "mean_rounds": 14.82,
+          "mean_survivors": 0.57
         },
         {
           "profile": 10,
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 9.43,
-          "mean_survivors": 14.55
+          "mean_rounds": 9.3,
+          "mean_survivors": 14.57
         },
         {
           "profile": 11,
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 8.18,
-          "mean_survivors": 18
+          "mean_rounds": 7.8,
+          "mean_survivors": 18.75
         }
       ]
     },
@@ -3904,7 +4092,7 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 3.48,
+          "mean_rounds": 3.45,
           "mean_survivors": 0
         },
         {
@@ -3912,7 +4100,7 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 4.38,
+          "mean_rounds": 4.3,
           "mean_survivors": 0
         },
         {
@@ -3920,7 +4108,7 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 7.17,
+          "mean_rounds": 7.4,
           "mean_survivors": 0
         },
         {
@@ -3928,24 +4116,24 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 10.65,
+          "mean_rounds": 10.55,
           "mean_survivors": 0
         },
         {
           "profile": 10,
           "trials": 40,
-          "wins": 37,
-          "win_rate": 0.925,
-          "mean_rounds": 12.6,
-          "mean_survivors": 8.97
+          "wins": 34,
+          "win_rate": 0.85,
+          "mean_rounds": 13.53,
+          "mean_survivors": 7.6
         },
         {
           "profile": 11,
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 9.65,
-          "mean_survivors": 14.53
+          "mean_rounds": 8.82,
+          "mean_survivors": 16.32
         }
       ]
     },
@@ -3974,7 +4162,7 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 2.95,
+          "mean_rounds": 2.92,
           "mean_survivors": 0
         },
         {
@@ -3982,7 +4170,7 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 2.98,
+          "mean_rounds": 3,
           "mean_survivors": 0
         },
         {
@@ -3998,7 +4186,7 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 3.25,
+          "mean_rounds": 3.2,
           "mean_survivors": 0
         },
         {
@@ -4014,7 +4202,7 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 5.3,
+          "mean_rounds": 5.4,
           "mean_survivors": 0
         },
         {
@@ -4022,7 +4210,7 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 7.1,
+          "mean_rounds": 7.25,
           "mean_survivors": 0
         },
         {
@@ -4030,16 +4218,16 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 11.1,
+          "mean_rounds": 10.93,
           "mean_survivors": 0
         },
         {
           "profile": 11,
           "trials": 40,
-          "wins": 5,
-          "win_rate": 0.125,
-          "mean_rounds": 16.27,
-          "mean_survivors": 0.17
+          "wins": 30,
+          "win_rate": 0.75,
+          "mean_rounds": 14.05,
+          "mean_survivors": 4.2
         }
       ]
     },
@@ -4076,7 +4264,7 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 2.48,
+          "mean_rounds": 2.4,
           "mean_survivors": 0
         },
         {
@@ -4084,7 +4272,7 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 3.12,
+          "mean_rounds": 3,
           "mean_survivors": 0
         },
         {
@@ -4092,7 +4280,7 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 4.4,
+          "mean_rounds": 4.22,
           "mean_survivors": 0
         },
         {
@@ -4100,7 +4288,7 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 6,
+          "mean_rounds": 5.6,
           "mean_survivors": 0
         },
         {
@@ -4108,7 +4296,7 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 8.53,
+          "mean_rounds": 8.03,
           "mean_survivors": 0
         },
         {
@@ -4116,24 +4304,24 @@
           "trials": 40,
           "wins": 0,
           "win_rate": 0,
-          "mean_rounds": 12.03,
+          "mean_rounds": 11.03,
           "mean_survivors": 0
         },
         {
           "profile": 10,
           "trials": 40,
-          "wins": 22,
-          "win_rate": 0.55,
-          "mean_rounds": 15.8,
-          "mean_survivors": 4.17
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 16.02,
+          "mean_survivors": 0
         },
         {
           "profile": 11,
           "trials": 40,
           "wins": 40,
           "win_rate": 1,
-          "mean_rounds": 11.95,
-          "mean_survivors": 14.35
+          "mean_rounds": 12.68,
+          "mean_survivors": 13.78
         }
       ]
     }
@@ -4155,13 +4343,13 @@
         }
       ],
       "enemy_troops": {
-        "dao_sheng": 800,
-        "qiang_wang": 400
+        "dao_sheng": 950,
+        "qiang_wang": 500
       },
       "enemy_technology": {
         "level": 10,
         "guest_level": 100,
-        "guest_bonus": 0.25
+        "guest_bonus": 0.35
       },
       "entry_cost": {},
       "drop_table": {
@@ -4172,6 +4360,113 @@
       "base_travel_time": 2400,
       "daily_limit": 3,
       "mission_card_daily_limit": 5
+    },
+    "kunlun_fengtian_tan": {
+      "key": "kunlun_fengtian_tan",
+      "name": "昆仑封天坛",
+      "display_order": 1000,
+      "difficulty": "advanced",
+      "available_weekdays": [],
+      "description": "封神榜归位、蚩尤伏诛之后，中原龙脉与先天八卦遥相呼应，昆仑绝巅云雾散尽，现出一座尘封万古的「封天古坛」。人皇轩辕、先天伏羲、补天女娲、百草神农携道祖李耳与兵圣孙武显化圣影，坐镇坛上，并调动七千六百天兵精锐结成太古圣阵，检验天下庄园主的终极成色。\n\n坛中六圣各掌一脉法则：神农招锋护阵、女娲以五色补天化解单次绝杀并可绝境回气、伏羲展开先天八卦反震来袭攻势、李耳凭绝顶身法抢先封禁眩晕、孙武督战令全军护院攻守倍增，轩辕更会在血线告急时引动九州龙脉横扫四方。唯有人马齐备、洗髓精良、神兵器械与帮会科技皆至大成者，方有一战破坛之望。胜者可得「昆仑封天宝箱」，必得洗髓丹与春秋币，并有机会斩获传国玉玺、麒麟、青鸾、周天星盘、成品蚩尤甲、绝版神驹神令、漆黑之剑、灵魂容器与《神意破虚》秘笈。\n",
+      "battle_type": "task1",
+      "is_defense": false,
+      "guest_only": false,
+      "enemy_guests": [
+        {
+          "key": "task_kunlun_xuanyuan",
+          "label": "人皇·轩辕"
+        },
+        {
+          "key": "task_kunlun_fuxi",
+          "label": "先天·伏羲"
+        },
+        {
+          "key": "task_kunlun_nvwa",
+          "label": "补天·女娲"
+        },
+        {
+          "key": "task_kunlun_shennong",
+          "label": "百草·神农"
+        },
+        {
+          "key": "task_kunlun_lier",
+          "label": "道祖·李耳"
+        },
+        {
+          "key": "task_kunlun_sunwu",
+          "label": "兵圣·孙武"
+        }
+      ],
+      "enemy_troops": {
+        "dao_sheng": 1350,
+        "qiang_wang": 1350,
+        "jian_sheng": 1230,
+        "quan_sheng": 1060,
+        "arrow_god": 1230,
+        "bloodthirsty_cavalry": 1380
+      },
+      "enemy_technology": {
+        "level": 10,
+        "levels": {
+          "wolf_force": 10,
+          "wolf_defense": 10,
+          "wolf_hp": 10,
+          "wolf_agility": 10,
+          "wolf_berserk": 5
+        },
+        "guest_level": 100,
+        "guest_bonus": 0.95
+      },
+      "entry_cost": {},
+      "drop_table": {
+        "silver": 300000,
+        "mission_chest_v3_kunlun_fengtian_tan": 1
+      },
+      "probability_drop_table": {},
+      "base_travel_time": 2400,
+      "daily_limit": 1,
+      "mission_card_daily_limit": 0
+    },
+    "chongyang_plague_god": {
+      "key": "chongyang_plague_god",
+      "name": "九九重阳斗瘟神",
+      "display_order": 1000,
+      "difficulty": "advanced",
+      "available_weekdays": [
+        2,
+        4,
+        6,
+        7
+      ],
+      "description": "九九重阳将至，汝河水面忽起阴雾，盘踞深潭的瘟神乘气节异变卷土重来，沿途毒瘴漫野，村镇人心惶惶。汝南侠士恒景谨遵仙人费长房昔日所嘱，已将乡邻妥善安置上山，分佩茱萸叶、共饮菊花酒以避灾厄；而他自己则披甲持枪独守山麓，迎战出水的瘟神与麾下疫军。\n\n瘟神擅以「瘟瘴侵蚀」削弱来敌攻势，待其生命低于三成半时，更会引动「疫气弥漫」，同时侵袭多名门客。还请庄园主率门客与精锐护院驰援山麓，助恒景破除瘴阵、击退瘟神，护得一方百姓安宁。战后可获「重阳除瘟宝箱」，内含随机数量好人卡，并有机会收获紫色饰品「茱萸叶」与「恒景召唤卷轴」。\n",
+      "battle_type": "task1",
+      "is_defense": false,
+      "guest_only": false,
+      "enemy_guests": [
+        {
+          "key": "task_chongyang_plague_god",
+          "label": "汝河瘟神"
+        }
+      ],
+      "enemy_troops": {
+        "dao_sheng": 780,
+        "qiang_wang": 780,
+        "arrow_god": 600
+      },
+      "enemy_technology": {
+        "level": 10,
+        "guest_level": 98,
+        "guest_bonus": 0.54
+      },
+      "entry_cost": {},
+      "drop_table": {
+        "silver": 55000,
+        "mission_chest_v3_chongyang_plague_god": 1
+      },
+      "probability_drop_table": {},
+      "base_travel_time": 2400,
+      "daily_limit": 3,
+      "mission_card_daily_limit": 3
     },
     "mid_autumn_moon_palace_trial": {
       "key": "mid_autumn_moon_palace_trial",
@@ -4201,20 +4496,21 @@
         }
       ],
       "enemy_troops": {
-        "quan_wang": 300,
-        "jian_hao": 300,
-        "divine_archer": 200
+        "quan_wang": 420,
+        "jian_hao": 420,
+        "divine_archer": 300
       },
       "enemy_technology": {
-        "level": 7,
-        "guest_level": 60,
-        "guest_bonus": 0.12
+        "level": 8,
+        "guest_level": 72,
+        "guest_bonus": 0.25
       },
       "drop_table": {
         "silver": 40000,
         "mission_chest_v3_mid_autumn_moon_palace_trial": 1
       },
-      "daily_limit": 3
+      "daily_limit": 3,
+      "mission_card_daily_limit": 3
     },
     "kasukabe_daisakusen": {
       "key": "kasukabe_daisakusen",
@@ -4251,20 +4547,21 @@
         }
       ],
       "enemy_troops": {
-        "quan_wang": 300,
-        "archer": 300,
-        "dao_ba": 200
+        "quan_wang": 490,
+        "archer": 490,
+        "dao_ba": 380
       },
       "enemy_technology": {
-        "level": 7,
-        "guest_level": 60,
-        "guest_bonus": 0.12
+        "level": 8,
+        "guest_level": 78,
+        "guest_bonus": 0.34
       },
       "drop_table": {
         "silver": 40000,
         "mission_chest_v3_kasukabe_daisakusen": 1
       },
-      "daily_limit": 3
+      "daily_limit": 3,
+      "mission_card_daily_limit": 3
     },
     "huashan_lunjian": {
       "key": "huashan_lunjian",
@@ -4284,24 +4581,21 @@
           "label": "顶级贱精"
         },
         {
-          "key": "task_huashan_jianjing",
-          "label": "顶级贱精"
-        },
-        {
           "key": "task_huashan_audience_a",
           "label": "观众甲"
         }
       ],
       "enemy_technology": {
         "level": 2,
-        "guest_level": 12,
-        "guest_bonus": 0
+        "guest_level": 20,
+        "guest_bonus": 0.08
       },
       "drop_table": {
-        "silver": 8000,
+        "silver": 9000,
         "mission_chest_v3_huashan_lunjian": 1
       },
-      "daily_limit": 3
+      "daily_limit": 3,
+      "mission_card_daily_limit": 3
     },
     "wagangzhai_nixi": {
       "key": "wagangzhai_nixi",
@@ -4330,9 +4624,9 @@
         "hero_cheng_yaojin"
       ],
       "enemy_technology": {
-        "level": 10,
-        "guest_level": 100,
-        "guest_bonus": 0.3
+        "level": 6,
+        "guest_level": 68,
+        "guest_bonus": 0.1
       },
       "enemy_troops": {
         "arrow_god": 800,
@@ -4340,11 +4634,12 @@
         "qiang_wang": 800
       },
       "drop_table": {
-        "silver": 40000,
+        "silver": 50000,
         "mission_chest_v3_wagangzhai_nixi": 1
       },
       "base_travel_time": 2400,
-      "daily_limit": 3
+      "daily_limit": 3,
+      "mission_card_daily_limit": 3
     },
     "jingyanggang": {
       "key": "jingyanggang",
@@ -4361,15 +4656,16 @@
         }
       ],
       "enemy_technology": {
-        "level": 3,
-        "guest_level": 15,
-        "guest_bonus": 0.02
+        "level": 1,
+        "guest_level": 8,
+        "guest_bonus": 0.0
       },
       "drop_table": {
-        "silver": 7000,
+        "silver": 8000,
         "mission_chest_v3_jingyanggang": 1
       },
-      "daily_limit": 3
+      "daily_limit": 3,
+      "mission_card_daily_limit": 3
     },
     "wulongshan": {
       "key": "wulongshan",
@@ -4390,17 +4686,18 @@
       ],
       "enemy_technology": {
         "level": 4,
-        "guest_level": 20,
-        "guest_bonus": 0.04
+        "guest_level": 26,
+        "guest_bonus": 0.08
       },
       "enemy_troops": {
-        "qiang_ke": 200
+        "qiang_ke": 260
       },
       "drop_table": {
-        "silver": 15000,
+        "silver": 16000,
         "mission_chest_v3_wulongshan": 1
       },
-      "daily_limit": 3
+      "daily_limit": 3,
+      "mission_card_daily_limit": 3
     },
     "wagangzhai": {
       "key": "wagangzhai",
@@ -4414,18 +4711,19 @@
         "hist_suitang_0162_zhairang"
       ],
       "enemy_troops": {
-        "jian_xia": 400
+        "jian_xia": 450
       },
       "enemy_technology": {
         "level": 5,
-        "guest_level": 35,
-        "guest_bonus": 0.1
+        "guest_level": 38,
+        "guest_bonus": 0.14
       },
       "drop_table": {
         "silver": 20000,
         "mission_chest_v3_wagangzhai": 1
       },
-      "daily_limit": 3
+      "daily_limit": 3,
+      "mission_card_daily_limit": 3
     },
     "fugui_shanzhuang": {
       "key": "fugui_shanzhuang",
@@ -4450,7 +4748,8 @@
         "silver": 14000,
         "mission_chest_v3_fugui_shanzhuang": 1
       },
-      "daily_limit": 3
+      "daily_limit": 3,
+      "mission_card_daily_limit": 3
     },
     "shizipo_heidian": {
       "key": "shizipo_heidian",
@@ -4470,20 +4769,21 @@
         }
       ],
       "enemy_troops": {
-        "quan_wang": 300,
-        "divine_archer": 300,
-        "dao_ba": 100
+        "quan_wang": 460,
+        "divine_archer": 460,
+        "dao_ba": 240
       },
       "enemy_technology": {
-        "level": 6,
-        "guest_level": 70,
-        "guest_bonus": 0.1
+        "level": 7,
+        "guest_level": 86,
+        "guest_bonus": 0.3
       },
       "drop_table": {
         "silver": 30000,
         "mission_chest_v3_shizipo_heidian": 1
       },
-      "daily_limit": 3
+      "daily_limit": 3,
+      "mission_card_daily_limit": 3
     },
     "shanhaiguan": {
       "key": "shanhaiguan",
@@ -4497,20 +4797,21 @@
         "hist_mingqing_0054"
       ],
       "enemy_troops": {
-        "jian_sheng": 500,
-        "quan_wang": 500,
-        "qiang_ba": 500
+        "jian_sheng": 780,
+        "quan_wang": 780,
+        "qiang_ba": 780
       },
       "enemy_technology": {
-        "level": 7,
-        "guest_level": 70,
-        "guest_bonus": 0.18
+        "level": 8,
+        "guest_level": 88,
+        "guest_bonus": 0.38
       },
       "drop_table": {
         "silver": 40000,
         "mission_chest_v3_shanhaiguan": 1
       },
-      "daily_limit": 3
+      "daily_limit": 3,
+      "mission_card_daily_limit": 3
     },
     "shiren_daochang": {
       "key": "shiren_daochang",
@@ -4544,15 +4845,16 @@
         }
       ],
       "enemy_technology": {
-        "level": 6,
-        "guest_level": 55,
-        "guest_bonus": 0.08
+        "level": 7,
+        "guest_level": 68,
+        "guest_bonus": 0.26
       },
       "drop_table": {
-        "silver": 20000,
+        "silver": 28000,
         "mission_chest_v3_shiren_daochang": 1
       },
-      "daily_limit": 3
+      "daily_limit": 3,
+      "mission_card_daily_limit": 3
     },
     "jiguanshou_chuxian": {
       "key": "jiguanshou_chuxian",
@@ -4596,12 +4898,12 @@
         }
       ],
       "enemy_technology": {
-        "level": 7,
-        "guest_level": 35,
-        "guest_bonus": 0.12
+        "level": 3,
+        "guest_level": 25,
+        "guest_bonus": 0.06
       },
       "drop_table": {
-        "silver": 24000,
+        "silver": 22000,
         "mission_chest_v3_jiguanshou_chuxian": 1
       },
       "daily_limit": 2,
@@ -4623,14 +4925,15 @@
       ],
       "enemy_technology": {
         "level": 4,
-        "guest_level": 55,
-        "guest_bonus": 0.2
+        "guest_level": 86,
+        "guest_bonus": 0.52
       },
       "drop_table": {
         "silver": 20000,
         "mission_chest_v3_biwu_zhaoqin": 1
       },
-      "daily_limit": 3
+      "daily_limit": 3,
+      "mission_card_daily_limit": 3
     },
     "tianpeng_dijiao_1": {
       "key": "tianpeng_dijiao_1",
@@ -4675,14 +4978,15 @@
       ],
       "enemy_technology": {
         "level": 8,
-        "guest_level": 50,
-        "guest_bonus": 0.12
+        "guest_level": 66,
+        "guest_bonus": 0.32
       },
       "drop_table": {
-        "silver": 50000,
+        "silver": 45000,
         "mission_chest_v3_tianpeng_dijiao_1": 1
       },
-      "daily_limit": 3
+      "daily_limit": 3,
+      "mission_card_daily_limit": 3
     },
     "tianpeng_dijiao_2": {
       "key": "tianpeng_dijiao_2",
@@ -4725,14 +5029,16 @@
         }
       ],
       "enemy_technology": {
-        "level": 9,
+        "level": 10,
         "guest_level": 100,
-        "guest_bonus": 0.2
+        "guest_bonus": 1.38
       },
       "drop_table": {
+        "silver": 55000,
         "mission_chest_v3_tianpeng_dijiao_2": 1
       },
-      "daily_limit": 3
+      "daily_limit": 3,
+      "mission_card_daily_limit": 2
     },
     "jiguan_chuniao": {
       "key": "jiguan_chuniao",
@@ -4760,19 +5066,20 @@
         }
       ],
       "enemy_troops": {
-        "qiang_wang": 300,
-        "jian_sheng": 300
+        "qiang_wang": 420,
+        "jian_sheng": 420
       },
       "enemy_technology": {
-        "level": 7,
-        "guest_level": 60,
-        "guest_bonus": 0.1
+        "level": 8,
+        "guest_level": 72,
+        "guest_bonus": 0.24
       },
       "drop_table": {
-        "silver": 30000,
+        "silver": 32000,
         "mission_chest_v3_jiguan_chuniao": 1
       },
-      "daily_limit": 3
+      "daily_limit": 3,
+      "mission_card_daily_limit": 3
     },
     "dongtian_fudi": {
       "key": "dongtian_fudi",
@@ -4791,19 +5098,20 @@
         }
       ],
       "enemy_troops": {
-        "arrow_god": 300,
-        "quan_sheng": 700
+        "arrow_god": 450,
+        "quan_sheng": 1020
       },
       "enemy_technology": {
         "level": 9,
-        "guest_level": 80,
-        "guest_bonus": 0.26
+        "guest_level": 88,
+        "guest_bonus": 0.36
       },
       "drop_table": {
-        "silver": 50000,
+        "silver": 55000,
         "mission_chest_v3_dongtian_fudi": 1
       },
-      "daily_limit": 3
+      "daily_limit": 3,
+      "mission_card_daily_limit": 2
     },
     "jiufeng_feihuan": {
       "key": "jiufeng_feihuan",
@@ -4827,19 +5135,20 @@
         }
       ],
       "enemy_troops": {
-        "quan_sheng": 500,
-        "arrow_god": 100
+        "quan_sheng": 650,
+        "arrow_god": 200
       },
       "enemy_technology": {
-        "level": 6,
-        "guest_level": 58,
-        "guest_bonus": 0.12
+        "level": 7,
+        "guest_level": 68,
+        "guest_bonus": 0.24
       },
       "drop_table": {
-        "silver": 20000,
+        "silver": 28000,
         "mission_chest_v3_jiufeng_feihuan": 1
       },
-      "daily_limit": 3
+      "daily_limit": 3,
+      "mission_card_daily_limit": 3
     },
     "taozi_fenban": {
       "key": "taozi_fenban",
@@ -4872,20 +5181,12 @@
         {
           "key": "task_orchard_wraith",
           "label": "孤魂野鬼"
-        },
-        {
-          "key": "task_orchard_wraith",
-          "label": "孤魂野鬼"
-        },
-        {
-          "key": "task_orchard_wraith",
-          "label": "孤魂野鬼"
         }
       ],
       "enemy_technology": {
         "level": 3,
-        "guest_level": 40,
-        "guest_bonus": 0.06
+        "guest_level": 36,
+        "guest_bonus": 0.23
       },
       "drop_table": {
         "mission_chest_v3_taozi_fenban": 1
@@ -4921,19 +5222,20 @@
         }
       ],
       "enemy_troops": {
-        "dao_sheng": 500,
-        "qiang_wang": 500
+        "dao_sheng": 1150,
+        "qiang_wang": 1150
       },
       "enemy_technology": {
         "level": 10,
         "guest_level": 100,
-        "guest_bonus": 0.28
+        "guest_bonus": 0.82
       },
       "drop_table": {
-        "silver": 50000,
+        "silver": 70000,
         "mission_chest_v3_simian_chuge": 1
       },
-      "daily_limit": 3
+      "daily_limit": 3,
+      "mission_card_daily_limit": 2
     },
     "manzu_ruqin": {
       "key": "manzu_ruqin",
@@ -4951,16 +5253,19 @@
       "enemy_technology": {
         "level": 10,
         "guest_level": 100,
-        "guest_bonus": 0.5
+        "guest_bonus": 0.95
       },
       "enemy_troops": {
-        "qiang_wang": 1500
+        "qiang_wang": 2500,
+        "arrow_god": 2000,
+        "bloodthirsty_cavalry": 2000
       },
       "drop_table": {
-        "silver": 50000,
+        "silver": 85000,
         "mission_chest_v3_manzu_ruqin": 1
       },
-      "daily_limit": 3
+      "daily_limit": 3,
+      "mission_card_daily_limit": 2
     },
     "zhuiji_manzu": {
       "key": "zhuiji_manzu",
@@ -4975,18 +5280,19 @@
         }
       ],
       "enemy_troops": {
-        "qiang_wang": 1000
+        "qiang_wang": 1200
       },
       "enemy_technology": {
         "level": 10,
         "guest_level": 100,
-        "guest_bonus": 0.26
+        "guest_bonus": 0.36
       },
       "drop_table": {
-        "silver": 40000,
+        "silver": 55000,
         "mission_chest_v3_zhuiji_manzu": 1
       },
-      "daily_limit": 3
+      "daily_limit": 3,
+      "mission_card_daily_limit": 2
     },
     "liangshanbo_zhuyingtai": {
       "key": "liangshanbo_zhuyingtai",
@@ -5011,21 +5317,22 @@
         }
       ],
       "enemy_troops": {
-        "qiang_wang": 200,
-        "arrow_god": 200,
-        "dao_sheng": 200
+        "qiang_wang": 360,
+        "arrow_god": 360,
+        "dao_sheng": 360
       },
       "enemy_technology": {
-        "level": 5,
-        "guest_level": 60,
-        "guest_bonus": 0.16
+        "level": 7,
+        "guest_level": 78,
+        "guest_bonus": 0.38
       },
       "drop_table": {
-        "silver": 10000,
+        "silver": 22000,
         "mission_chest_v3_liangshanbo_zhuyingtai": 1
       },
       "base_travel_time": 2400,
-      "daily_limit": 3
+      "daily_limit": 3,
+      "mission_card_daily_limit": 3
     },
     "biyou_candeng": {
       "key": "biyou_candeng",
@@ -5042,22 +5349,23 @@
         "task_wanxian_qingsuan_fuzhao"
       ],
       "enemy_troops": {
-        "dao_sheng": 700,
-        "qiang_wang": 650,
-        "arrow_god": 500
+        "dao_sheng": 860,
+        "qiang_wang": 800,
+        "arrow_god": 640
       },
       "enemy_technology": {
         "level": 10,
-        "guest_level": 88,
-        "guest_bonus": 0.34
+        "guest_level": 94,
+        "guest_bonus": 0.48
       },
       "drop_table": {
-        "silver": 60000,
+        "silver": 75000,
         "mission_chest_v3_biyou_candeng": 1,
         "wanyin_flag_fragment": 1
       },
       "base_travel_time": 2400,
-      "daily_limit": 3
+      "daily_limit": 3,
+      "mission_card_daily_limit": 2
     },
     "shier_xianyin": {
       "key": "shier_xianyin",
@@ -5090,12 +5398,13 @@
         "guest_bonus": 0.46
       },
       "drop_table": {
-        "silver": 80000,
+        "silver": 100000,
         "mission_chest_v3_shier_xianyin": 1,
         "yuxu_broken_seal": 1
       },
       "base_travel_time": 2400,
-      "daily_limit": 2
+      "daily_limit": 2,
+      "mission_card_daily_limit": 2
     },
     "fengbang_tianmen": {
       "key": "fengbang_tianmen",
@@ -5127,11 +5436,12 @@
         "guest_bonus": 0.64
       },
       "drop_table": {
-        "silver": 100000,
+        "silver": 180000,
         "mission_chest_v3_fengbang_tianmen": 1
       },
       "base_travel_time": 2400,
-      "daily_limit": 1
+      "daily_limit": 1,
+      "mission_card_daily_limit": 1
     },
     "zhuolu_zhongyuan": {
       "key": "zhuolu_zhongyuan",
@@ -5160,11 +5470,12 @@
         "guest_bonus": 0.62
       },
       "drop_table": {
-        "silver": 100000,
+        "silver": 130000,
         "mission_chest_v3_zhuolu_zhongyuan": 1
       },
       "base_travel_time": 2400,
-      "daily_limit": 1
+      "daily_limit": 1,
+      "mission_card_daily_limit": 2
     },
     "guandu_zhizhan": {
       "key": "guandu_zhizhan",
@@ -5198,7 +5509,8 @@
         "mission_chest_v3_guandu_zhizhan": 1
       },
       "base_travel_time": 2400,
-      "daily_limit": 1
+      "daily_limit": 1,
+      "mission_card_daily_limit": 2
     },
     "huashan_lunjian_advanced": {
       "key": "huashan_lunjian_advanced",
@@ -5281,14 +5593,15 @@
       "enemy_technology": {
         "level": 10,
         "guest_level": 100,
-        "guest_bonus": 0.92
+        "guest_bonus": 1.85
       },
       "drop_table": {
         "silver": 120000,
         "mission_chest_v3_huashan_lunjian_advanced": 1
       },
       "base_travel_time": 2400,
-      "daily_limit": 1
+      "daily_limit": 1,
+      "mission_card_daily_limit": 2
     },
     "sishui_huaxiong_chengwei": {
       "key": "sishui_huaxiong_chengwei",
@@ -5304,22 +5617,23 @@
         }
       ],
       "enemy_troops": {
-        "dao_sheng": 1200,
-        "qiang_wang": 1100,
-        "arrow_god": 900
+        "dao_sheng": 1860,
+        "qiang_wang": 1720,
+        "arrow_god": 1410
       },
       "enemy_technology": {
         "level": 10,
-        "guest_level": 92,
-        "guest_bonus": 0.58
+        "guest_level": 100,
+        "guest_bonus": 0.92
       },
       "drop_table": {
-        "silver": 90000,
+        "silver": 85000,
         "mission_chest_v3_sishui_huaxiong_chengwei": 1,
         "sishui_battle_report": 1
       },
       "base_travel_time": 2400,
-      "daily_limit": 1
+      "daily_limit": 1,
+      "mission_card_daily_limit": 2
     },
     "hulao_qunying_zhan_lvbu": {
       "key": "hulao_qunying_zhan_lvbu",
@@ -5358,7 +5672,8 @@
         "hulao_war_banner": 1
       },
       "base_travel_time": 2400,
-      "daily_limit": 1
+      "daily_limit": 1,
+      "mission_card_daily_limit": 2
     },
     "baimenlou_mingyun_jueze": {
       "key": "baimenlou_mingyun_jueze",
@@ -5409,7 +5724,8 @@
         "mission_chest_v3_baimenlou_mingyun_jueze": 1
       },
       "base_travel_time": 2400,
-      "daily_limit": 1
+      "daily_limit": 1,
+      "mission_card_daily_limit": 1
     },
     "yaolu_hujing": {
       "key": "yaolu_hujing",
@@ -5470,9 +5786,9 @@
       ],
       "enemy_troops": {},
       "enemy_technology": {
-        "level": 7,
-        "guest_level": 35,
-        "guest_bonus": 0.12
+        "level": 4,
+        "guest_level": 32,
+        "guest_bonus": 0.15
       },
       "entry_cost": {},
       "drop_table": {
@@ -5542,14 +5858,14 @@
         }
       ],
       "enemy_troops": {
-        "arrow_god": 800,
-        "qiang_wang": 800,
-        "quan_sheng": 800
+        "archer": 670,
+        "qiang_hao": 670,
+        "quan_ba": 670
       },
       "enemy_technology": {
-        "level": 10,
-        "guest_level": 85,
-        "guest_bonus": 0.3
+        "level": 8,
+        "guest_level": 78,
+        "guest_bonus": 0.32
       },
       "entry_cost": {},
       "drop_table": {
@@ -5596,13 +5912,14 @@
         }
       ],
       "enemy_troops": {
-        "arrow_god": 300,
-        "quan_sheng": 700
+        "arrow_god": 850,
+        "quan_sheng": 1500,
+        "qiang_wang": 1050
       },
       "enemy_technology": {
         "level": 9,
-        "guest_level": 80,
-        "guest_bonus": 0.26
+        "guest_level": 97,
+        "guest_bonus": 0.6
       },
       "entry_cost": {},
       "drop_table": {
@@ -5640,9 +5957,9 @@
         }
       ],
       "enemy_technology": {
-        "level": 7,
-        "guest_level": 80,
-        "guest_bonus": 0.28
+        "level": 5,
+        "guest_level": 40,
+        "guest_bonus": 0.0
       },
       "drop_table": {
         "silver": 40000,
@@ -5729,24 +6046,24 @@
         }
       ],
       "enemy_troops": {
-        "dao_sheng": 600,
-        "qiang_wang": 600,
+        "dao_sheng": 250,
+        "qiang_wang": 250,
         "arrow_god": 3800
       },
       "enemy_technology": {
         "level": 10,
         "guest_level": 92,
-        "guest_bonus": 0.62
+        "guest_bonus": 0.5
       },
       "drop_table": {
-        "silver": 90000,
+        "silver": 110000,
         "mission_chest_v3_zhanlong_yanshan_shizi": 1,
         "zhanlong_white_horse_token": 1
       },
       "available_weekdays": [],
       "base_travel_time": 2400,
       "daily_limit": 1,
-      "mission_card_daily_limit": 5
+      "mission_card_daily_limit": 2
     },
     "zhanlong_changban_tuwei": {
       "key": "zhanlong_changban_tuwei",
@@ -5780,14 +6097,14 @@
         "guest_bonus": 0.66
       },
       "drop_table": {
-        "silver": 110000,
+        "silver": 130000,
         "mission_chest_v3_zhanlong_changban_tuwei": 1,
         "zhanlong_changban_guard_token": 1
       },
       "available_weekdays": [],
       "base_travel_time": 2400,
       "daily_limit": 1,
-      "mission_card_daily_limit": 5
+      "mission_card_daily_limit": 2
     },
     "zhanlong_changban_duanqiao": {
       "key": "zhanlong_changban_duanqiao",
@@ -5824,14 +6141,14 @@
         "guest_bonus": 0.74
       },
       "drop_table": {
-        "silver": 130000,
+        "silver": 150000,
         "mission_chest_v3_zhanlong_changban_duanqiao": 1,
         "zhanlong_dangyang_valor_letter": 1
       },
       "available_weekdays": [],
       "base_travel_time": 2400,
       "daily_limit": 1,
-      "mission_card_daily_limit": 5
+      "mission_card_daily_limit": 2
     },
     "zhanlong_wuhu_shizhen": {
       "key": "zhanlong_wuhu_shizhen",
@@ -5884,7 +6201,7 @@
       "available_weekdays": [],
       "base_travel_time": 2400,
       "daily_limit": 1,
-      "mission_card_daily_limit": 5
+      "mission_card_daily_limit": 1
     },
     "guild_personal_yanziwu_secret_letter": {
       "key": "guild_personal_yanziwu_secret_letter",
@@ -5923,7 +6240,7 @@
       "enemy_technology": {
         "level": 10,
         "guest_level": 100,
-        "guest_bonus": 0.8
+        "guest_bonus": 1.05
       },
       "drop_table": {
         "silver": 280000,
@@ -5950,21 +6267,23 @@
     "icons": "4星=1月亮，4月亮=1太阳，4太阳=1皇冠；允许不同图标混合显示，128分=双皇冠",
     "players": "标准品质成长，2武1文循环，合法技能，装备按四维等额属性补正建模",
     "troops": "遵守各梯度带兵容量；仅门客任务禁用护院；己方科技独立于敌方科技",
-    "defense": "保留攻守侧翻转，使用同档固定守军，不计城墙与箭塔；正式防守可使用全体闲置门客和库存护院",
-    "player_bonuses": "玩家采用基准科技，不计器械及帮会科技加成；装备按四维等额属性补正建模",
+    "defense": "保留攻守侧翻转并计入与梯度科技同级的满血城墙与箭塔，守军按同档常规规模保守估算；正式防守可使用全体闲置门客和库存护院",
+    "player_bonuses": "玩家采用基准科技，不计器械及帮会科技加成；装备按四维等额属性补正建模（11档满配补正+160）",
     "limitations": "相对难度参考；不承诺特定实际门客、装备或技能搭配必定通关"
   },
-  "total_battles": 18920,
-  "elapsed_seconds": 68.11,
+  "total_battles": 19800,
+  "elapsed_seconds": 127.34,
   "source_sha256": {
-    "data/mission_templates.yaml": "8820ac09a00f88f0eb5aacaaff3c8c76afb44ac52b81e52d196ffd13204aece5",
-    "data/guest_skills.yaml": "040520381d330d83513522e22f14f23f4b1fafd24aba138a89dd7ccce6b298cc",
+    "data/mission_templates.yaml": "c6f22703c1f2aafae9ed64c0ee6d2363e72781cbb7a6375f213dcb24a34ae718",
+    "data/guest_skills.yaml": "c186c57da7cc3516f6a9c3b0cecc3d9f55e49c72663ca3e4b437ea208fb96649",
     "data/guest_templates.yaml": "f1f2dc9f7848ff459f04cfd94b24d649d7952e28e456378dc45401ee775eba0b",
     "data/guest_growth_rules.yaml": "c3ac24912ae8a63e14668fbc12c74935e75a9998835c5a62305e79d329a6da7f",
     "data/troop_templates.yaml": "2a9364ba494f1c1f86f96035b02008be3c3a0e7c77d258cce1f4f43af94868d8",
     "data/technology_templates.yaml": "d79018fcfcf2752660d691ff73cff547481b79d5476c53d7f57c6fb3110bdb9b",
+    "gameplay/services/city_defense_rules.py": "2a4a55a11827357eeb84d2b36a77261e00c32ced8deab474e71ac222cf942c16",
     "data/guests/base.yaml": "c8486b98a686039b97b132e8306a1b603590bced63b49b545a74610cafa39b94",
     "data/guests/chiyou_exchange.yaml": "2980bbb6b4a15f78c722a193863700f4d5b61a2765e68545db134cb5ac77a65b",
+    "data/guests/chongyang.yaml": "719a29a34dffeb91d823dc8e0c15003783dd03e9bee688c8256c98640ec4b640",
     "data/guests/cultivation.yaml": "89f00cc04c688b6bd1719e4501cceb959abf7d1e6f6a3d905b41c92ec4e667d0",
     "data/guests/custom.yaml": "148ddf784361cdadb4f1d158b64f9bf746da1fc6e1dc5e3994d08151e4bfac83",
     "data/guests/fengyun.yaml": "210b5067f205306055477be28e0d20bf070426a2838392c820d397ac50cab65b",
@@ -6043,11 +6362,12 @@
     "data/guests/huangyi_ilrock_01.yaml": "aabac78fd8fde353b4903c3084a8d4d96ecf93fc73b6733d6229a46e31dbf5cc",
     "data/guests/jinyong.yaml": "b5b0a65af4a17ccbffdadf7e0af96a5f20f81ca439ae665ebe52411a44974120",
     "data/guests/kunlun.yaml": "6d40b7f60529964685f012d52655b3448011c5995222f2b65b3d5abbd8cb066d",
+    "data/guests/kunlun_fengtian.yaml": "df008fdd5c0d4c25e5243fdc7561f0e50cfe2aeb5ef19076f92b60b358c0763c",
     "data/guests/liangyshen.yaml": "d6caa94a8a4a1c8ee0cceac86a494acf3a9eeadc3466d21312641dcf429965b2",
     "data/guests/original.yaml": "3bb0495d1de9df1285f7637aee39b065bc47a612bb27bf2099e5c7bd3d149ed5",
     "data/guests/sanguoyanyi.yaml": "6eada58fe32148dfd2dcb3e13b51b7ae32e8d4a5b39e8ca2faad6f1533729155",
     "data/guests/shuihu.yaml": "4e2e9003c47977105e88c1f16925928504d0a840820e235d3caba0c100876f74",
-    "data/guests/special.yaml": "4bbfeba7e213494871b0c036b36a4247ed96bd261f522e63a6cffca1bb887cf9",
+    "data/guests/special.yaml": "0836e8de45230a93a8e421fb242ac0191dfd76656caa85abd7448aed250c8f06",
     "data/guests/suitang.yaml": "045ea5b241777a0a8efceceb3ab367037389ad684d3a8d7ba451f1d4ab0afe93",
     "data/guests/surname_li.yaml": "1019b3777566923c88d227d6af4b124d72c698ec7ae5ad01d394756f8234431a",
     "data/guests/wenruian.yaml": "b9f36530e885ed5dbd56e3b1ef45c587d773deaa389a26bfb34853a9730dbe18",
@@ -6059,18 +6379,18 @@
     "battle/arena_coop.py": "b5bb8f12bd6a583c6f9c764eb7e15b362955139434d73fdebc185719cfceb5de",
     "battle/city_defense.py": "bfde6044f4b22a21b6366dcacd660be50666accf6f79362db3a5156e1924b115",
     "battle/combat_math.py": "48f16e8840cef279ed9f5fcc3a168ba040c73f2f4fce5bc11ad1c5f230ef8426",
-    "battle/combatants_pkg/__init__.py": "1186e316deb07d61e812b99e8cb5be6030270e30435ae92d4159f388edd7d896",
-    "battle/combatants_pkg/ai_generator.py": "7d40b304e24c71998050273f165888981ec7ab874b164bad8172bf725f9100de",
-    "battle/combatants_pkg/cache.py": "ec7dcdae5692a7a4a625e8ac0bb9234105049d6ae200ed5063fae6e34c56fc11",
+    "battle/combatants_pkg/__init__.py": "d870c7965ff86009c3b8cad155e4aa98cfccda424e0e886928396f612993807d",
+    "battle/combatants_pkg/ai_generator.py": "9214e89538312e3c4f00e2d58091c6379986e1a77b8fde88412b1ed7e5f4d7cd",
+    "battle/combatants_pkg/cache.py": "eaf4cb24f83bae70547727d7eb988a426253b7cc470d8ff2d9fcf4b96c5a86a5",
     "battle/combatants_pkg/core.py": "7eca10b8b77c390ac2d4133ffff3dad1abd20ed5fe8a98032476ce790838f27c",
-    "battle/combatants_pkg/guest_builder.py": "581d9489c9fa3c54cef20c0bc03f5b4488e18fb9d5b68cae0f9f6e681dd8959f",
+    "battle/combatants_pkg/guest_builder.py": "ed820812b5ed585aea917c27cdd8a978d9464dbdac31f736f74477af72fa9ebf",
     "battle/combatants_pkg/tech_effects.py": "1af7bfdd909041bbbb9a09b1837b97af1f4cd1ab7844a1e37efaf97a60849691",
-    "battle/combatants_pkg/troop_builder.py": "a18a8d39153e6492a0702f02b0343fcf055608e8a24574c4e725d3f8cac262c6",
-    "battle/combatants_pkg/troop_device_bonuses.py": "cad488d3fcb3f8adb260acd3bee31cc4bc50b63618903cd41fb0ac55306a7151",
-    "battle/constants.py": "9d41897d654bd554ca1e966935dc58f5716cb6340bca7da4292e5ca5baf7dfa6",
+    "battle/combatants_pkg/troop_builder.py": "507e13f8c02ca76669de34b1f54ef4bdec179f06ff607ed83fd2ba7225b32d4d",
+    "battle/combatants_pkg/troop_device_bonuses.py": "15a2d2a050cd356b0087faf10717aa9bfec2df0f27ad9ae9960555904a1eb36e",
+    "battle/constants.py": "57316535bc6ced1e708a802d50e390daa186bf46f2ead6adfcd8ed3784e393c9",
     "battle/defender_setup.py": "b93f228b62a1c1fd912d29bafb5922fa3cfbfe398ad378dcc463fdcf7a05736d",
     "battle/deployment.py": "9cae42e00ce72300c448ed25376379699d999e9947deae49f014f2ecb5b20dd8",
-    "battle/execution.py": "877077b2831647db25b6d84e13430cecceaeb47932e24c1167d213d558ef537d",
+    "battle/execution.py": "7e972de31dc0056dd87b7a72b9b4d3a3af0dfea67ce415ca488d7d6db10ca2fd",
     "battle/locking.py": "b83b6aa7bd1038b1f1361b1655bfd2e48d7219a204d80cf6eea2a6c2e196a3df",
     "battle/management/__init__.py": "f30630e579b863d91669f602abaf846c85b916565b8f8dc6617264cef40b6d37",
     "battle/management/commands/__init__.py": "6d267f8114e57cdc126e4925a0c2e4c0581a8a4a71e598eb09cad5c3bf3026cc",
@@ -6098,22 +6418,22 @@
     "battle/passive_effects.py": "06e511af41ee1d6b8ca73aaf3893b922c8c9d04041e331e6e8c4ffe51b163150",
     "battle/passive_transformations.py": "6ebff31ebc92261f92c49b7456d0c5346f6adf5cd04d90c0eb629c45e34cbacb",
     "battle/passives.py": "44ab245a2ae27959acbbb94627bef938897ffa5a6825c7b23f024dd2a8ec1ffb",
-    "battle/random_context.py": "d71d42f27641e8e57f93e4da2cbce787b6a95ebbeffa3e935080f70b16a1f2c1",
+    "battle/random_context.py": "420457c456da868febbb98e83bf16ae45f4ced138da1c137ad7aa875bb6fffc3",
     "battle/replay_audit.py": "8f66287e54d95bae0e76e0a8e995f073292306f83b1b48a3c73487dd34a225b8",
     "battle/report_events.py": "17cf5f216b624dc5f6dd42298060113d4c71a8e8380975dc51426cc590d84f57",
     "battle/rewards.py": "f5fa57e7da3a4d276f50c41b4b2f7f2932a9b5508b066af2a22e432a157c091b",
     "battle/season_outcome.py": "30502cd017eb0c4ef7927c34c21698b73e6f1ad2e4efb9d7835994a87e5d3ba5",
-    "battle/services.py": "71de9e00c83ebe29719b3bcf4fd8503bff7178a0a6115db0bd319056ca47f139",
+    "battle/services.py": "9694cb41ab99265669015b1edf843934cbce475131cdee90f5194aa02a2fd1b7",
     "battle/setup.py": "3cc1d383c08eae88f302e858b1d8c1bf61d26b50984d036f6dd4eaaa9b9a364c",
     "battle/signals.py": "33b33f2b6a52b75ee1d1605a48bff3d3b440fb93b813c40c758b2089a43932a5",
     "battle/simulation/__init__.py": "b0f1ca23b720bd02c14ccd48a4a826fda6c26d5a62f15ed934ebc425a47bf6e0",
     "battle/simulation/attack_execution.py": "86912a6b5be8b67dad0cc8ea7d9739448b59629dd1652b6011ec9afb1e04308b",
     "battle/simulation/battle_flow.py": "cb55b1592f4c6d4ab76286d6e9bc73c19eda26f83b8a11d492ea9cbb6f6b211d",
-    "battle/simulation/constants.py": "c3833add3c06870b9a6a5f88b0bdaca885a0b6faf857683b41eeed7be3a89f24",
-    "battle/simulation/damage_application.py": "867e8b2f935e14c75e126f6d5ff5f8a466b53feb2a3b063b2e8168ac36219452",
+    "battle/simulation/constants.py": "942f27c0e49aaa43de588e8b02623015c90f73df3b0eb07e8e13963749a7a0dd",
+    "battle/simulation/damage_application.py": "414a349a9de27c590d46bf245a070d5e7f109a50bdf863c84b1502d1461e1345",
     "battle/simulation/damage_calculation.py": "6cb29fbc9579b88d9f072c9df0505c1173b582045149ead714d4ac24a29adaeb",
     "battle/simulation/report_state.py": "41fdd5f206aa0404129a08aa4afde72e346703e86130541ef4e46bf5e8f53827",
-    "battle/simulation/target_selection.py": "b88a5fc44b711005d92282d3ed20ae1c3ec66003ccc5f4ccb5624840288f9cfd",
+    "battle/simulation/target_selection.py": "4fc02793bcf586a47233cff86468d12feed887aaa99b7ba267df8819a5a4a49a",
     "battle/simulation/turn_order.py": "c2260a8a435b0043cbb7113c221428c2b867446b8ec0f17e8123c3c83ad96c37",
     "battle/simulation/types.py": "1ddeeabe28b8611295e3cac20b9fd66e5d528251b55f8cf3ff79191d10fda51c",
     "battle/simulation/utils.py": "dfe01787e974dca7339f1897e334eaff602cd5fadd00828fe63756adff19f965",
@@ -6128,7 +6448,7 @@
     "battle/utils/__init__.py": "8db6342fd36a154f30141933e730a59405016170cc1b31fcb300334c70badb03",
     "battle/utils/battle_calculator.py": "2d7447a9769d895e1db1407fd383166cde30e05183d482dcfff1ada5579e9a8e",
     "battle/utils/status_effects.py": "1a4a36e5348876043155911a9bdacae59f0d51558f22ac224c05a2d581945682",
-    "battle/view_helpers.py": "768a79b90b639eeb8084ec0584e48127cfc276e555fd931a2c4ffdab817c8f8a",
-    "battle/views.py": "553ff5774a373db304fbce6d81c0aa973179c2ab6938e1b97add74530cdef067"
+    "battle/view_helpers.py": "7d3ca54d6d4f9468b2481d4d4f283957d9563f7435206757bc4b5a7c2826b273",
+    "battle/views.py": "bceeea719808057a72c8b6f71f3e7b17fb35ee4579696884d6e063848ad91e8b"
   }
 }

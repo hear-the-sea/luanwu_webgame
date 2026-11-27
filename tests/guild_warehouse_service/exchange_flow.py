@@ -54,7 +54,7 @@ def test_exchange_item_rejects_non_positive_quantity(guild_member_with_warehouse
 
 @pytest.mark.parametrize(
     "item_key, unit_cost",
-    [("experience_fruit", 1), ("blueprint_taotieding", 2500), ("equip_shandianqiulongju", 1800)],
+    [("experience_fruit", 1), ("blueprint_taotieding", 2500), ("equip_shandianqiulongju", 6000)],
 )
 @pytest.mark.django_db
 def test_configured_rewards_can_be_exchanged_without_direct_use(guild_member_with_warehouse_item, item_key, unit_cost):

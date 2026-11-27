@@ -10,12 +10,33 @@ from tests.mission_reward_content_helpers import assert_fixed_reward, assert_ran
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 
 GUANDU_GEAR_WEIGHTS = {
-    "equip_taixudiguan": 120,
-    "equip_hundunlongpao": 120,
-    "equip_diwangkui": 120,
-    "equip_panlonggun": 96,
-    "equip_qiankunshengong": 96,
-    "equip_changshengjian": 36,
+    "equip_diwangkui": 1,
+    "equip_shangshanfaeling": 1,
+    "equip_heshibi": 1,
+}
+
+GUANDU_PURPLE_GEAR_KEYS = {
+    "equip_jueying",
+    "equip_zhaohuangfeidian",
+    "equip_xuanjiazhanju",
+    "equip_pojunkui",
+}
+
+FENGSHEN_PURPLE_POOL_KEYS = {
+    "equip_hunyuansan",
+    "equip_xuanwuyufu",
+    "equip_zhurixue",
+    "equip_xuanmingdeng",
+    "equip_zijinhulu",
+}
+
+FENGSHEN_ORANGE_POOL_KEYS = {
+    "equip_zhuxianjian",
+    "equip_fengshenbang",
+    "equip_shanheshejitu",
+    "equip_qiankunshengong",
+    "equip_taiqingyuce",
+    "equip_hundunlongpao",
 }
 
 FENGSHEN_EQUIPMENT_BOX_GEAR_KEYS = {
@@ -88,10 +109,9 @@ def test_guandu_is_a_single_yuanshao_endgame_boss_with_orange_gear_drops():
 
     payload = mission_reward_payload(mission, items)
     assert all(items[key]["rarity"] == "orange" for key in GUANDU_GEAR_WEIGHTS)
-    assert_random_group(payload, 0.15, 1, GUANDU_GEAR_WEIGHTS)
-    horse_keys = {"equip_jueying", "equip_zhaohuangfeidian"}
-    assert all(items[key]["rarity"] == "purple" for key in horse_keys)
-    assert_random_group(payload, 0.25, 1, dict.fromkeys(horse_keys, 1))
+    assert_random_group(payload, 0.04, 1, GUANDU_GEAR_WEIGHTS)
+    assert all(items[key]["rarity"] == "purple" for key in GUANDU_PURPLE_GEAR_KEYS)
+    assert_random_group(payload, 0.22, 1, dict.fromkeys(GUANDU_PURPLE_GEAR_KEYS, 1))
     assert_fixed_reward(payload, "guandu_emperor_fragment", 1)
 
 
@@ -99,10 +119,10 @@ def test_fengbang_drops_a_random_fengshen_equipment_box():
     mission = _missions()["fengbang_tianmen"]
     items = _items()
     box = items["fengshen_equipment_box"]
+    payload = mission_reward_payload(mission, items)
 
-    assert_random_group(
-        mission_reward_payload(mission, items), 0.08, 1, dict.fromkeys(FENGSHEN_EQUIPMENT_BOX_GEAR_KEYS, 1)
-    )
+    assert_random_group(payload, 0.20, 1, dict.fromkeys(FENGSHEN_PURPLE_POOL_KEYS, 1))
+    assert_random_group(payload, 0.06, 1, dict.fromkeys(FENGSHEN_ORANGE_POOL_KEYS, 1))
     assert box["effect_type"] == "loot_box"
     assert box["rarity"] == "purple"
     assert box["is_usable"] is True

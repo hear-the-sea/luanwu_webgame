@@ -180,30 +180,26 @@ def test_wulin_chest_config_has_requested_rewards_and_probability_tiers():
     purple_keys = {
         "equip_duoqinghuan",
         "equip_libiegou",
-        "equip_duomingfeidao",
-        "equip_tulongdao",
         "equip_biyudao",
-        "equip_ziweiruanjian",
-        "equip_xiuhuazhen",
+        "equip_duomingfeidao",
         "equip_xuedao",
         "equip_jinshejian",
+        "equip_jinshezui",
         "equip_yuanyangdao",
         "equip_shenghuoling",
     }
     orange_keys = {
-        "equip_ruanweijia",
-        "equip_yitianjian",
+        "equip_kongquelin",
+        "equip_xiaolifeidao",
         "equip_yuanyuewandao",
         "equip_tianyamingyuedao",
-        "equip_kongquelin",
-        "equip_dagoubang",
-        "equip_xuantiechongjian",
         "equip_shangshanfaeling",
+        "equip_jianghuling",
     }
 
     assert set(options) == {"chunqiu_coin", *purple_keys, *orange_keys}
     assert sum(option.weight for option in options.values()) == 100
-    assert (options["chunqiu_coin"].weight, options["chunqiu_coin"].amount) == (48, 10)
+    assert (options["chunqiu_coin"].weight, options["chunqiu_coin"].amount) == (58, 10)
     assert all(options[key].weight == 4 and options[key].amount == 1 for key in purple_keys)
     assert all(options[key].weight == 1 and options[key].amount == 1 for key in orange_keys)
 

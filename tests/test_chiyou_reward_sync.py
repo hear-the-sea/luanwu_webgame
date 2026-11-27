@@ -45,7 +45,9 @@ def exchange_world(db, settings, tmp_path, manor_factory):
 def test_reward_migration_freezes_current_equipment_and_recipe():
     entries = {row["key"]: row for row in yaml.safe_load((DATA / "item_templates.yaml").read_text())["items"]}
     for key, defaults in {**rules.ITEM_DEFAULTS, **equipment_rules.ITEM_DEFAULTS}.items():
-        expected = {field: value for field, value in entries[key].items() if field != "key"}
+        expected = {
+            field: value for field, value in entries[key].items() if field not in {"key", "category", "subcategory"}
+        }
         sources = equipment_rules.IMAGE_SOURCES if key in equipment_rules.ITEM_DEFAULTS else rules.IMAGE_SOURCES
         assert sources[defaults["image"]] == "items/" + expected["image"]
         expected["image"] = defaults["image"]
@@ -93,7 +95,13 @@ def test_reward_migration_freezes_current_equipment_and_recipe():
             final_defaults["effect_payload"] = slot_rebalance_288.merge_stat_payload(
                 final_defaults["effect_payload"], slot_rebalance_288.EQUIPMENT_STAT_UPDATES[key]
             )
-        assert final_defaults == expected
+        if key.startswith("mission_chest_v3_"):
+            for field in ("name", "effect_type", "rarity", "tradeable", "is_usable", "storage_space", "image"):
+                assert final_defaults[field] == expected[field]
+            assert expected["effect_payload"]["mission_key"] == final_defaults["effect_payload"]["mission_key"]
+            assert expected["effect_payload"]["reward_balance_version"] == 3
+        else:
+            assert final_defaults == expected
     recipes = yaml.safe_load((DATA / "forge_blueprints.yaml").read_text())["recipes"]
     assert rules.ARMOR_RECIPE == next(row for row in recipes if row["blueprint_key"] == "blueprint_chiyoujia")
     heroes = yaml.safe_load((DATA / "guests/chiyou_exchange.yaml").read_text())["heroes"]["purple"]

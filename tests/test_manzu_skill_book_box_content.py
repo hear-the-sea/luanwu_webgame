@@ -43,15 +43,24 @@ def test_zhuiji_manzu_uses_chase_themed_rewards():
     drop_table = missions["zhuiji_manzu"]["drop_table"]
     payload = mission_reward_payload(missions["zhuiji_manzu"])
 
-    assert drop_table["silver"] == 40000
-    assert_random_group(payload, 0.8, 10, {"experience_pineapple": 1})
+    assert drop_table["silver"] == 55000
+    assert_random_group(payload, 0.8, 12, {"experience_pineapple": 1})
     assert_random_group(
         payload,
         0.24,
         1,
-        {**dict.fromkeys(SAIWAI_PURPLE_GEAR_KEYS, 10), **dict.fromkeys(SAIWAI_ORANGE_GEAR_KEYS, 2)},
+        dict.fromkeys(
+            {
+                "equip_xuanwukui",
+                "equip_xuanwujia",
+                "equip_xuanwuxue",
+                "equip_xuanwuchui",
+                "equip_tiancanbaoyi",
+            },
+            1,
+        ),
     )
-    assert_random_group(payload, 0.006, 1, {"book_dragon_roar": 1})
+    assert_random_group(payload, 0.01, 1, {"book_dragon_roar": 1})
 
 
 def test_saiwai_equipment_box_is_purple_with_a_rare_orange_gear_layer():

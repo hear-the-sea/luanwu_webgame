@@ -16,6 +16,8 @@ EXCLUSIVE_GUESTS = {
     "hero_di_qinglin": ("狄青麟", "chiyou_exchange.yaml"),
     "hero_heishan_laoyao": ("黑山老妖", "surname_li.yaml"),
     "hero_li_lizhen": ("李利贞", "surname_li.yaml"),
+    "hero_zhang_hui": ("张挥", "surname_zhang.yaml"),
+    "hero_heng_jing": ("恒景", "chongyang.yaml"),
     "hist_sljnbc_0012": ("赵云", "history_sljnbc_01.yaml"),
 }
 
@@ -91,4 +93,4 @@ def test_bulk_recruitment_rejects_exclusive_guests_and_keeps_ordinary_candidate(
     assert [guest.template_id for guest in guests] == [ordinary.pk]
     assert {c.pk for c in failed} == {c.pk for c in blocked}
     assert Guest.objects.filter(manor=manor).count() == 1
-    assert RecruitmentCandidate.objects.filter(manor=manor).count() == 6
+    assert RecruitmentCandidate.objects.filter(manor=manor).count() == len(EXCLUSIVE_GUESTS)

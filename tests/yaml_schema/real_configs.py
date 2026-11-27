@@ -277,12 +277,20 @@ class TestRealConfigsPassValidation:
             "green_to_blue_pill",
             "xidianka",
             "soul_container",
+            "auction_ancient_relic_chest",
+        }
+        expected_pricing = {
+            "xisuidan": (1, 1),
+            "guest_rebirth_card": (1, 1),
+            "green_to_blue_pill": (1, 1),
+            "xidianka": (1, 1),
+            "soul_container": (1, 1),
+            "auction_ancient_relic_chest": (50, 5),
         }
         assert all(
             item["slots"] == 1
             and item["quantity_per_slot"] == 1
-            and item["starting_price"] == 1
-            and item["min_increment"] == 1
+            and (item["starting_price"], item["min_increment"]) == expected_pricing[item["item_key"]]
             and item["enabled"] is True
             for item in auction_data["items"]
         )

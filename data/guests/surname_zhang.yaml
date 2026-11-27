@@ -1,0 +1,37 @@
+# 姓氏传说之张的专属门客与任务敌将。
+heroes:
+  purple:
+    - key: hero_zhang_hui
+      name: 张挥
+      archetype: military
+      recruitable: false
+      default_gender: male
+      default_morality: 90
+      avatar: surname_zhang/zhang_hui.webp
+      flavor: 夜观弧矢九星而悟曲木绷弦之理，削桑为弓、削竹为矢，自此人族得以远狩猛兽、御敌千里，黄帝乃封其为“弓正”，赐姓曰“张”。张挥出身轩辕一脉，却无半分贵胄骄气，平日最喜在林泉工坊间试弦校羽，细察风向草动与木性刚柔。他性情沉毅笃实，临危不乱，总能在兽潮与强敌迫近前抢先看破阵脚破绽，一箭破空既稳住人心，又唤起同袍并肩齐进的斗志。历经荒原守夜与护族恶战之后，他深知神弓利箭非为逞凶，而是为了让远方炊烟无惧风雪与恶兽。入庄之后，愿以弓正法度辅佐庄主，引弧矢穿云之锋、振弓正御敌之势，护住一方安宁，让“弓长成张”的传奇在弦歌不绝间代代相传。
+      growth_range: [6, 12]
+      attribute_weights: {force: 35, intellect: 10, defense: 15, agility: 40}
+      custom_stats:
+        force: 56
+        intellect: 22
+        defense: 34
+        agility: 58
+        luck: 126
+        base_hp: 800
+  orange:
+    - key: task_surname_zhang_zaochi
+      name: 凿齿
+      archetype: military
+      recruitable: false
+      default_gender: male
+      default_morality: 10
+      avatar: surname_zhang/zaochi.webp
+      flavor: 上古荒原凶名赫赫的悍将，长牙如凿，左持青铜重盾、右执古戈，惯以暴戾威势横行四野。闻知张挥观弧矢星制出神弓利箭，凿齿唯恐远程弓阵断其劫掠之路，遂率荒原精锐夜袭弓正营地，妄图毁弓夺艺。他身法迅猛，挥戈砸盾间常以「凿牙崩盾」震慑来敌士气；一旦血线跌落三成半，更会催动「凶牙狂潮」，同时猛攻三名对手。唯有正面破其凶阵，方能护住初成的神弓与张氏传承。
+      skills: [surname_zhang_zaochi_chisel_cleave, surname_zhang_zaochi_fierce_tide]
+      custom_stats:
+        force: 370
+        intellect: 88
+        defense: 315
+        agility: 210
+        luck: 105
+        base_hp: 280000

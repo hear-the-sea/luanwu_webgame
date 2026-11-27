@@ -62,7 +62,7 @@ def test_screening_threshold_applies_to_both_sides(side, roll, screened):
     opponent_side = "defender" if side == "attacker" else "attacker"
     actor = unit(kind="troop", side=side)
     guest = unit(side=opponent_side)
-    guard = unit("护院", "troop", opponent_side)
+    guard = unit("护院", "troop", opponent_side, troop_strength=100, initial_troop_strength=100)
     rng = FixedRng(roll)
 
     selected = select_target_with_priority(actor, [guest, guard], rng)
@@ -109,8 +109,8 @@ def test_screening_does_not_change_guest_targeting_or_wall_interception():
 def test_redirect_preserves_counter_priority():
     actor = unit(kind="troop", side="attacker", troop_class="qiang")
     guest = unit()
-    ordinary = unit("剑兵", "troop", troop_class="jian")
-    countered = unit("刀兵", "troop", troop_class="dao")
+    ordinary = unit("剑兵", "troop", troop_class="jian", troop_strength=100, initial_troop_strength=100)
+    countered = unit("刀兵", "troop", troop_class="dao", troop_strength=100, initial_troop_strength=100)
     # 原选敌走随机分支并选中门客；掩护成功后，重新优先选择被克制的刀兵。
     rng = FixedRng(0.99, 0.0, 0.0)
 
@@ -121,8 +121,20 @@ def test_redirect_preserves_counter_priority():
 def test_redirect_preserves_troop_target_weights():
     actor = unit(kind="troop", side="attacker")
     guest = unit()
-    light = unit("低权重护院", "troop", battle_modifiers={"target_weight_multiplier": 0.1})
-    heavy = unit("高权重护院", "troop", battle_modifiers={"target_weight_multiplier": 0.9})
+    light = unit(
+        "低权重护院",
+        "troop",
+        troop_strength=100,
+        initial_troop_strength=100,
+        battle_modifiers={"target_weight_multiplier": 0.1},
+    )
+    heavy = unit(
+        "高权重护院",
+        "troop",
+        troop_strength=100,
+        initial_troop_strength=100,
+        battle_modifiers={"target_weight_multiplier": 0.9},
+    )
 
     assert select_target_with_priority(actor, [guest, light, heavy], FixedRng(0.0, 0.0, 0.9)) is heavy
 
@@ -161,7 +173,7 @@ def test_last_guard_can_only_screen_until_defeated_during_split_attacks():
         initial_hp=10,
     )
 
-    event = perform_attack(actor, [actor], [guest, guard], FixedRng(0.0))
+    event = perform_attack(actor, [actor], [guest, guard], FixedRng(0.0, 0.0))
 
     assert event is not None
     assert [hit["target"] for hit in [event, *event["additional_attacks"]]] == [guard.name, guest.name]
@@ -179,6 +191,7 @@ def test_last_guard_can_only_screen_until_defeated_during_split_attacks():
         ("5", 20, 3),
         ("10", 20, 3),
         ("11", 15, 1.4),
+        ("12", 15, 1.4),
     ],
 )
 @pytest.mark.parametrize(
@@ -237,5 +250,5 @@ def test_debugger_clear_override_still_works_with_versioned_damage(version):
 
 
 def test_new_battles_persist_current_version():
-    assert CURRENT_BATTLE_ENGINE_VERSION == "11"
-    assert current_replay_metadata(123)["battle_engine_version"] == "11"
+    assert CURRENT_BATTLE_ENGINE_VERSION == "12"
+    assert current_replay_metadata(123)["battle_engine_version"] == "12"

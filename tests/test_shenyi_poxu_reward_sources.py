@@ -15,28 +15,19 @@ CHESTS = (*rules.MISSION_CHESTS, rules.GUILD_CHEST)
 
 
 @pytest.mark.parametrize("key", CHESTS)
-def test_reward_config_matches_migration_and_preserves_existing_rewards(key):
+def test_legacy_reward_sources_removed_from_current_yaml_and_only_kunlun_drops_book(key):
     payload = ITEMS[key]["effect_payload"]
-    original = deepcopy(payload)
-    if key in rules.MISSION_CHESTS:
-        groups = original["random_item_groups"]
-        added = [group for group in groups if group.get("label") == rules.BOOK_KEY]
-        assert added == [rules.MISSION_REWARD]
-        original["random_item_groups"] = [group for group in groups if group not in added]
-        updated = rules.add_reward_source(key, original)
-        assert updated["random_item_groups"][-1] == rules.MISSION_REWARD
-        updated["random_item_groups"].pop()
-    else:
-        choices = original["skill_book_choices"]
-        added = [choice for choice in choices if choice["item_key"] == rules.BOOK_KEY]
-        assert added == [rules.GUILD_REWARD]
-        assert payload["skill_book_chance"] == 1
-        assert 22 / sum(choice["weight"] for choice in choices) == pytest.approx(22 / 168)
-        original["skill_book_choices"] = [choice for choice in choices if choice not in added]
-        updated = rules.add_reward_source(key, original)
-        assert updated["skill_book_choices"].pop() == rules.GUILD_REWARD
-    assert updated == original
-    assert rules.add_reward_source(key, payload) == payload
+    # 0303 已将《神意破虚》秘笈收敛为昆仑封天坛独占产出，封榜天门与帮会宗师秘匣不再产出
+    assert rules.BOOK_KEY not in repr(payload)
+    # 0201 历史迁移辅助函数本身仍保持幂等
+    added = rules.add_reward_source(key, deepcopy(payload))
+    assert rules.add_reward_source(key, deepcopy(added)) == added
+    sources = {
+        item["key"]
+        for item in ITEMS.values()
+        if item["key"] != rules.BOOK_KEY and rules.BOOK_KEY in repr(item.get("effect_payload", {}))
+    }
+    assert sources == {"mission_chest_v3_kunlun_fengtian_tan"}
 
 
 @pytest.mark.django_db
@@ -78,6 +69,10 @@ def test_chests_can_grant_the_new_book_bound_to_source(django_user_model, monkey
         payload["item_rewards"] = []
         payload["random_item_groups"] = [rules.MISSION_REWARD]
         payload["blueprint_material_support"] = {}
+    else:
+        payload = rules.add_reward_source(key, payload)
+        for group in payload.get("random_item_groups") or []:
+            group["choices"] = [rules.GUILD_REWARD]
     chest = ItemTemplate.objects.create(
         key=key, name="测试宝箱", effect_type="loot_box", is_usable=True, effect_payload=payload
     )
