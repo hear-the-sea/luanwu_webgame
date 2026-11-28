@@ -729,3 +729,28 @@ def test_tuwujian_is_orange_anti_sorcery_sword():
         "agility": 14,
         "required_level": 65,
     }
+
+
+def test_huihugong_is_entry_level_orange_bow_below_qiankunshengong():
+    items = _load_item_templates()
+
+    huihugong = items["equip_huihugong"]
+
+    assert huihugong["name"] == "挥弧弓"
+    assert huihugong["effect_type"] == "equip_weapon"
+    assert huihugong["rarity"] == "orange"
+    assert huihugong["tradeable"] is True
+    assert huihugong["price"] == 48000
+    assert huihugong["storage_space"] == 200
+    assert huihugong["effect_payload"] == {
+        "required_level": 65,
+        "hp": 120,
+        "defense": 5,
+        "force": 35,
+        "agility": 20,
+        "troop_capacity": 30,
+    }
+    huihu_score = _equipment_score(huihugong["effect_payload"])
+    shuanghua_score = _equipment_score(items["equip_shuanghuagong"]["effect_payload"])
+    qiankun_score = _equipment_score(items["equip_qiankunshengong"]["effect_payload"])
+    assert shuanghua_score < huihu_score < qiankun_score

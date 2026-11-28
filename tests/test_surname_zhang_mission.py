@@ -35,7 +35,7 @@ from gameplay.models import InventoryItem, ItemTemplate, Manor, MissionTemplate
 from gameplay.services.inventory.random_source import inventory_random
 from gameplay.services.inventory.use import use_inventory_item
 from gameplay.services.manor.core import ensure_manor
-from guests.models import Guest, GuestTemplate, Skill
+from guests.models import GearTemplate, Guest, GuestTemplate, Skill
 from tests.mission_reward_content_helpers import (
     assert_fixed_reward,
     assert_random_group,
@@ -47,6 +47,7 @@ from tests.test_zhanlong_boss_skills import CATALOG, FixedRng, passives, unit
 DATA = Path(__file__).resolve().parents[1] / "data"
 migration_0304 = import_module("gameplay.migrations.0304_surname_zhang_mission")
 migration_0305 = import_module("gameplay.migrations.0305_rebalance_surname_mission_drops")
+migration_0307 = import_module("gameplay.migrations.0307_surname_zhang_huihugong")
 
 
 def _yaml(relative_path: str) -> dict:
@@ -107,6 +108,26 @@ def test_surname_zhang_yaml_and_difficulty_contract():
     assert_random_group(payload, 0.5, 1, {"villain_card": 1})
     assert_random_group(payload, 0.025, 1, {"book_comrade_command": 1})
     assert_random_group(payload, 0.15, 1, {"equip_shuanghuagong": 1, "equip_liekongxue": 1})
+    assert_random_group(payload, 0.02, 1, {"equip_huihugong": 1})
+
+    huihugong = items["equip_huihugong"]
+    assert huihugong["name"] == "挥弧弓"
+    assert huihugong["effect_type"] == "equip_weapon"
+    assert (huihugong["category"], huihugong["subcategory"]) == ("equipment", "equip_weapon")
+    assert huihugong["rarity"] == "orange"
+    assert huihugong["tradeable"] is True
+    assert huihugong["price"] == 48000
+    assert huihugong["storage_space"] == 200
+    assert huihugong["image"] == "surname_zhang/equip_huihugong.webp"
+    assert (DATA / "images" / "items" / huihugong["image"]).is_file()
+    assert huihugong["effect_payload"] == {
+        "required_level": 65,
+        "hp": 120,
+        "defense": 5,
+        "force": 35,
+        "agility": 20,
+        "troop_capacity": 30,
+    }
 
     li_payload = mission_reward_payload(missions["surname_legend_li"], items)
     assert_fixed_reward(li_payload, "li_plum", 2)
@@ -327,7 +348,7 @@ def test_zhang_chest_real_use_has_fixed_pineapple_and_independent_card_boundarie
         quantity=1,
         bound_quantity=1,
     )
-    rolls = iter([zhang_roll, villain_roll, 0.99, 0.99])
+    rolls = iter([zhang_roll, villain_roll, 0.99, 0.99, 0.99])
     monkeypatch.setattr(inventory_random, "random", lambda: next(rolls))
     monkeypatch.setattr(inventory_random, "uniform", lambda low, high: low)
 
@@ -338,6 +359,7 @@ def test_zhang_chest_real_use_has_fixed_pineapple_and_independent_card_boundarie
         ("zhang_clan_card", expected_zhang),
         ("villain_card", expected_villain),
         ("book_comrade_command", 0),
+        ("equip_huihugong", 0),
     ]:
         stock = InventoryItem.objects.filter(manor=manor, template__key=key).first()
         assert (stock.quantity if stock else 0) == expected
@@ -356,7 +378,7 @@ def test_zhang_chest_real_use_grants_comrade_command_and_bow_purple_gear(
         quantity=1,
         bound_quantity=1,
     )
-    rolls = iter([0.99, 0.99, 0.024, 0.14])
+    rolls = iter([0.99, 0.99, 0.024, 0.14, 0.99])
     monkeypatch.setattr(inventory_random, "random", lambda: next(rolls, 0.9))
     monkeypatch.setattr(inventory_random, "uniform", lambda low, high: low)
 
@@ -373,6 +395,86 @@ def test_zhang_chest_real_use_grants_comrade_command_and_bow_purple_gear(
     ]
     assert sum(row.quantity for row in gear_rows) == 1
     assert sum(row.bound_quantity for row in gear_rows) == 1
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("bow_roll,expected_count", [(0.019, 1), (0.02, 0)])
+def test_0307_migration_syncs_huihugong_gear_template_webp_and_chest_drop(
+    surname_zhang_content, manor_with_user, monkeypatch, bow_roll, expected_count
+):
+    manor, _ = manor_with_user
+    monkeypatch.setattr(migration_0307, "default_storage", surname_zhang_content)
+
+    # 预置旧版张氏宝箱（尚未包含挥弧弓，并带既有图标路径）及无关道具
+    chest = ItemTemplate.objects.get(key="mission_chest_v3_surname_legend_zhang")
+    preserved_chest_image = "items/preserved_zhang_chest.webp"
+    old_payload = dict(chest.effect_payload)
+    old_payload["random_item_groups"] = [
+        group for group in old_payload.get("random_item_groups", []) if group.get("label") != "弓正橙弓"
+    ]
+    chest.image = preserved_chest_image
+    chest.effect_payload = old_payload
+    chest.save(update_fields=["image", "effect_payload"])
+    unrelated = ItemTemplate.objects.create(
+        key="surname_0307_unrelated",
+        name="保留道具",
+        effect_payload={"keep": 1},
+    )
+
+    for _ in range(2):
+        migration_0307.sync_surname_zhang_huihugong(apps, SimpleNamespace(connection=connection))
+
+    chest.refresh_from_db()
+    unrelated.refresh_from_db()
+    assert str(chest.image) == preserved_chest_image
+    assert "equip_huihugong" in reward_item_keys(chest.effect_payload)
+    assert "挥弧弓" in chest.description
+    assert unrelated.effect_payload == {"keep": 1}
+
+    weapon = ItemTemplate.objects.get(key="equip_huihugong")
+    gear = GearTemplate.objects.get(key="equip_huihugong")
+    assert weapon.name == "挥弧弓"
+    assert weapon.rarity == "orange"
+    assert weapon.price == 48000
+    assert weapon.storage_space == 200
+    assert (weapon.category, weapon.subcategory) == (
+        ItemCategoryKey.EQUIPMENT,
+        ItemSubcategoryKey.EQUIP_WEAPON,
+    )
+    assert (gear.slot, gear.rarity, gear.required_level) == ("weapon", "orange", 65)
+    assert gear.extra_stats == {
+        "hp": 120,
+        "defense": 5,
+        "force": 35,
+        "agility": 20,
+        "troop_capacity": 30,
+    }
+    assert str(weapon.image).endswith(".webp")
+    with (
+        surname_zhang_content.open(str(weapon.image), "rb") as stream,
+        Image.open(stream) as image,
+    ):
+        assert image.format == "WEBP"
+        assert max(image.size) <= 200
+        image.verify()
+
+    # 真实开启张氏宝箱验证 2% 独立掉落边界与绑定继承
+    box = InventoryItem.objects.create(manor=manor, template=chest, quantity=1, bound_quantity=1)
+    rolls = iter([0.99, 0.99, 0.99, 0.99, bow_roll])
+    monkeypatch.setattr(inventory_random, "random", lambda: next(rolls, 0.9))
+    monkeypatch.setattr(inventory_random, "uniform", lambda low, high: low)
+
+    use_inventory_item(box, manor)
+    assert next(rolls, None) is None
+    assert not InventoryItem.objects.filter(pk=box.pk).exists()
+    bow_rows = [
+        row
+        for row in InventoryItem.objects.filter(manor=manor).select_related("template")
+        if row.template.key == "equip_huihugong"
+        or row.template.effect_payload.get("equipment_base_key") == "equip_huihugong"
+    ]
+    assert sum(row.quantity for row in bow_rows) == expected_count
+    assert sum(row.bound_quantity for row in bow_rows) == expected_count
 
 
 @pytest.mark.django_db

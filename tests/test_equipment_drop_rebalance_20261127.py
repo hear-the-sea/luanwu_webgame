@@ -92,7 +92,7 @@ def test_all_orange_and_purple_equipment_have_active_obtainable_sources():
 
     orange_equips = {k for k, v in items.items() if v["effect_type"].startswith("equip_") and v["rarity"] == "orange"}
     purple_equips = {k for k, v in items.items() if v["effect_type"].startswith("equip_") and v["rarity"] == "purple"}
-    assert len(orange_equips) == 50
+    assert len(orange_equips) == 51
     assert len(purple_equips) == 74
     assert orange_equips - obtainable == set()
     assert purple_equips - obtainable == set()

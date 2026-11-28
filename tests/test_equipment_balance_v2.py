@@ -30,6 +30,7 @@ def test_static_config_matches_immutable_approved_snapshot():
     tier_rebalance_287 = importlib.import_module("gameplay.migrations.0287_equipment_tier_and_standalone_rebalance")
     slot_rebalance_288 = importlib.import_module("gameplay.migrations.0288_equipment_slot_role_rebalance")
     device_luck_290 = importlib.import_module("gameplay.migrations.0290_device_luck_rebalance")
+    surname_zhang_307 = importlib.import_module("gameplay.migrations.0307_surname_zhang_huihugong")
     feature_equipment = {
         key: item["effect_payload"]
         for migration in (chiyou, zhaoyun)
@@ -58,7 +59,8 @@ def test_static_config_matches_immutable_approved_snapshot():
         expected[key] = slot_rebalance_288.merge_stat_payload(expected[key], new_stats)
     for key, new_stats in device_luck_290.EQUIPMENT_STAT_UPDATES.items():
         expected[key] = device_luck_290.merge_stat_payload(expected[key], new_stats)
-    assert len(equipment) == 280
+    expected.update(surname_zhang_307.EQUIPMENT_PAYLOADS)
+    assert len(equipment) == 281
     assert equipment == expected
 
 

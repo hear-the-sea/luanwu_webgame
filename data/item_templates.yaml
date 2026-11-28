@@ -204,7 +204,7 @@ items:
 
   - key: mission_chest_v3_surname_legend_zhang
     name: 张氏宝箱
-    description: 守护张氏传承所得的宝箱。开启后获得经验菠萝×1，并有机会获得张氏卡、恶人卡、《同袍号令》秘术以及霜华弓、裂空靴。
+    description: 守护张氏传承所得的宝箱。开启后获得经验菠萝×1，并有机会获得张氏卡、恶人卡、《同袍号令》秘术、霜华弓、裂空靴，以及橙色名器挥弧弓。
     effect_type: loot_box
     category: chest_supply
     subcategory: mission_chest
@@ -217,7 +217,7 @@ items:
     effect_payload:
       mission_reward_version: 1
       mission_key: surname_legend_zhang
-      reward_theme: 弓长传承：经验菠萝、张氏卡、恶人卡、同袍号令与霜华弓/裂空靴
+      reward_theme: 弓长传承：经验菠萝、张氏卡、恶人卡、同袍号令、霜华弓/裂空靴与挥弧弓
       reward_balance_version: 3
       show_reward_probabilities: true
       item_rewards:
@@ -254,6 +254,13 @@ items:
             - item_key: equip_shuanghuagong
               weight: 1
             - item_key: equip_liekongxue
+              weight: 1
+        - label: 弓正橙弓
+          chance: 0.02
+          min_quantity: 1
+          max_quantity: 1
+          choices:
+            - item_key: equip_huihugong
               weight: 1
       blueprint_material_support: {}
       blueprint_forging_requirements: {}
@@ -3433,7 +3440,7 @@ items:
 
   - key: guild_gear_box_purple
     name: 帮会紫装箱
-    description: 帮会锻造坊打造的高阶装备箱，可开出一件紫色装备。
+    description: 帮会锻造坊打造的高阶装备箱，可开出一件非套装紫色装备。
     effect_type: loot_box
     category: chest_supply
     subcategory: guild_work_chest
@@ -3446,28 +3453,26 @@ items:
     effect_payload:
       gear_chance: 1
       gear_choices:
-        - item_key: equip_qilinkui
-          weight: 16
-        - item_key: equip_qilinjia
-          weight: 16
-        - item_key: equip_qilinxue
-          weight: 16
-        - item_key: equip_qixingjian
+        - item_key: equip_pojunkui
+          weight: 13
+        - item_key: equip_pojunzhanjia
+          weight: 13
+        - item_key: equip_liekongxue
           weight: 13
         - item_key: equip_bawangqiang
           weight: 13
-        - item_key: equip_qilindao
+        - item_key: equip_qixingjian
           weight: 13
-        - item_key: equip_qilinzui
-          weight: 13
-        - item_key: equip_huxianjian
-          weight: 13
-        - item_key: equip_huxianpao
-          weight: 13
+        - item_key: equip_pojunhufu
+          weight: 12
+        - item_key: equip_baguajing
+          weight: 12
+        - item_key: equip_tiancanbaoyi
+          weight: 11
 
   - key: guild_gear_box_refined_purple
     name: 帮会精铸装备箱
-    description: 随机获得1件装备，紫色概率80%、橙色概率20%；橙装不含任务专属和收集兑换装备。
+    description: 随机获得1件装备，非套装紫装概率90%、帮会橙装（金丝软甲/神行靴/盘龙棍）概率10%；不含套装成品、任务专属和收集兑换装备。
     effect_type: loot_box
     category: chest_supply
     subcategory: guild_work_chest
@@ -3480,46 +3485,32 @@ items:
     effect_payload:
       gear_chance: 1
       gear_choices:
-        - item_key: equip_qilinkui
-          weight: 10
-        - item_key: equip_qilinjia
-          weight: 10
-        - item_key: equip_qilinxue
-          weight: 10
+        - item_key: equip_bawangkui
+          weight: 27
+        - item_key: equip_pojunkui
+          weight: 27
+        - item_key: equip_tiancanbaoyi
+          weight: 27
+        - item_key: equip_pojunzhanjia
+          weight: 27
+        - item_key: equip_zhurixue
+          weight: 27
+        - item_key: equip_jinlun
+          weight: 27
         - item_key: equip_qixingjian
-          weight: 10
-        - item_key: equip_bawangqiang
-          weight: 10
-        - item_key: equip_qilindao
-          weight: 10
-        - item_key: equip_huxianxie
-          weight: 10
-        - item_key: equip_huxianpao
-          weight: 10
-        - item_key: equip_taixudiguan
-          weight: 2
-        - item_key: equip_longlinzhanjia
-          weight: 2
-        - item_key: equip_hundunlongpao
-          weight: 2
+          weight: 27
+        - item_key: equip_xuanwuyufu
+          weight: 27
         - item_key: equip_jinsirujia
-          weight: 2
-        - item_key: equip_ruanweijia
-          weight: 2
-        - item_key: equip_tatianxue
-          weight: 2
+          weight: 8
         - item_key: equip_shenxingxue
-          weight: 2
-        - item_key: equip_wujixingxue
-          weight: 2
-        - item_key: equip_yitianjian
-          weight: 2
-        - item_key: equip_tianyamingyuedao
-          weight: 2
+          weight: 8
+        - item_key: equip_panlonggun
+          weight: 8
 
   - key: guild_gear_box_master
     name: 帮会宗师秘匣
-    description: 独立抽取2件装备，每件紫色概率70%、橙色概率30%，至少获得1件橙装的概率为51%；可能重复，不含任务专属和收集兑换装备。
+    description: 独立抽取2件装备，每件非套装紫装概率88%、帮会橙装（金丝软甲/神行靴/盘龙棍）概率12%，至少获得1件橙装的概率为22.56%；可能重复，不含套装成品、任务专属和收集兑换装备。
     effect_type: loot_box
     category: chest_supply
     subcategory: guild_work_chest
@@ -3532,79 +3523,55 @@ items:
     effect_payload:
       gear_chance: 1
       gear_choices:
-        - item_key: equip_qilinjia
-          weight: 10
-        - item_key: equip_qilinkui
-          weight: 10
-        - item_key: equip_qilinxue
-          weight: 10
+        - item_key: equip_bawangkui
+          weight: 11
+        - item_key: equip_pojunkui
+          weight: 11
+        - item_key: equip_tiancanbaoyi
+          weight: 11
+        - item_key: equip_pojunzhanjia
+          weight: 11
+        - item_key: equip_zhurixue
+          weight: 11
+        - item_key: equip_jinlun
+          weight: 11
         - item_key: equip_qixingjian
-          weight: 10
-        - item_key: equip_bawangqiang
-          weight: 10
-        - item_key: equip_qilindao
-          weight: 10
-        - item_key: equip_qilinzui
-          weight: 10
-        - item_key: equip_taixudiguan
-          weight: 3
-        - item_key: equip_longlinzhanjia
-          weight: 3
-        - item_key: equip_hundunlongpao
-          weight: 3
+          weight: 11
+        - item_key: equip_xuanwuyufu
+          weight: 11
         - item_key: equip_jinsirujia
-          weight: 3
-        - item_key: equip_ruanweijia
-          weight: 3
-        - item_key: equip_tatianxue
-          weight: 3
+          weight: 4
         - item_key: equip_shenxingxue
-          weight: 3
-        - item_key: equip_wujixingxue
-          weight: 3
-        - item_key: equip_yitianjian
-          weight: 3
-        - item_key: equip_tianyamingyuedao
-          weight: 3
+          weight: 4
+        - item_key: equip_panlonggun
+          weight: 4
       random_item_groups:
         - chance: 1
           min_quantity: 1
           max_quantity: 1
           choices:
-            - item_key: equip_qilinjia
-              weight: 10
-            - item_key: equip_qilinkui
-              weight: 10
-            - item_key: equip_qilinxue
-              weight: 10
+            - item_key: equip_bawangkui
+              weight: 11
+            - item_key: equip_pojunkui
+              weight: 11
+            - item_key: equip_tiancanbaoyi
+              weight: 11
+            - item_key: equip_pojunzhanjia
+              weight: 11
+            - item_key: equip_zhurixue
+              weight: 11
+            - item_key: equip_jinlun
+              weight: 11
             - item_key: equip_qixingjian
-              weight: 10
-            - item_key: equip_bawangqiang
-              weight: 10
-            - item_key: equip_qilindao
-              weight: 10
-            - item_key: equip_qilinzui
-              weight: 10
-            - item_key: equip_taixudiguan
-              weight: 3
-            - item_key: equip_longlinzhanjia
-              weight: 3
-            - item_key: equip_hundunlongpao
-              weight: 3
+              weight: 11
+            - item_key: equip_xuanwuyufu
+              weight: 11
             - item_key: equip_jinsirujia
-              weight: 3
-            - item_key: equip_ruanweijia
-              weight: 3
-            - item_key: equip_tatianxue
-              weight: 3
+              weight: 4
             - item_key: equip_shenxingxue
-              weight: 3
-            - item_key: equip_wujixingxue
-              weight: 3
-            - item_key: equip_yitianjian
-              weight: 3
-            - item_key: equip_tianyamingyuedao
-              weight: 3
+              weight: 4
+            - item_key: equip_panlonggun
+              weight: 4
 
   # ---------- 帮会机关兽图纸箱 ----------
 
@@ -7820,6 +7787,25 @@ items:
       force: 50
       agility: 26
       required_level: 75
+
+  - key: equip_huihugong
+    name: 挥弧弓
+    description: 相传挥公夜观弧矢九星，削老桑为干、合筋角为臂所制之古弓。弓臂错金微缀星列，弦劲轻灵而利于统领弓阵，虽无毁天灭地之威，却是弓正一脉传世的破空名器。
+    effect_type: equip_weapon
+    category: equipment
+    subcategory: equip_weapon
+    rarity: orange
+    tradeable: true
+    price: 48000
+    storage_space: 200
+    image: surname_zhang/equip_huihugong.webp
+    effect_payload:
+      required_level: 65
+      hp: 120
+      defense: 5
+      force: 35
+      agility: 20
+      troop_capacity: 30
 
   - key: equip_xuantiechongjian
     name: 玄铁重剑
