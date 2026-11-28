@@ -250,7 +250,10 @@ def test_tasks_map_and_raid_config_pages_display_shared_expedition_usage(manor_w
     assert tasks_resp.context["max_expeditions"] == 5
     assert tasks_resp.context["expedition_limit_reached"] is True
     tasks_body = tasks_resp.content.decode("utf-8")
-    assert "出征部队 5 / 5（已满）" in tasks_body
+    assert "data-personal-expedition-usage" not in tasks_body
+    assert "data-modal-expedition-usage" not in tasks_body
+    assert "出征部队 5 / 5" not in tasks_body
+    assert "个人任务、踢馆、侦察共享同时出征上限" not in tasks_body
     assert "出征部队已满（5/5）" in tasks_body
 
     # 防守任务详情弹窗在 5/5 满额时仍允许直接接受任务

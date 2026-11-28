@@ -9,12 +9,6 @@
 
 {% block content %}
 <section class="dashboard player-tasks-page" data-player-tasks-page>
-    {% if max_expeditions %}
-    <div class="flex items-center justify-between flex-wrap gap-2 mb-3">
-        <span class="tw-chip" data-personal-expedition-usage>出征部队 {{ active_expedition_count }} / {{ max_expeditions }}{% if expedition_limit_reached %}（已满）{% endif %}</span>
-        <span class="tw-muted text-sm">个人任务、踢馆、侦察共享同时出征上限（防守任务不占名额）</span>
-    </div>
-    {% endif %}
     <nav class="tw-mission-tabs">
         <button class="tw-trade-tab{% if active_tab == 'junior' %} active{% endif %}" data-tab="junior">初级任务</button>
         <button class="tw-trade-tab{% if active_tab == 'intermediate' %} active{% endif %}" data-tab="intermediate">中级任务</button>
@@ -226,9 +220,6 @@
                     <span class="tw-chip">不占出征上限</span>
                 {% else %}
                     <span class="tw-chip">队伍上限 {{ max_squad }}</span>
-                    {% if max_expeditions %}
-                        <span class="tw-chip" data-modal-expedition-usage>出征部队 {{ active_expedition_count }} / {{ max_expeditions }}</span>
-                    {% endif %}
                 {% endif %}
             </div>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-8">

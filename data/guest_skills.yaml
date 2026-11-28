@@ -7,18 +7,18 @@ skills:
     name: 轩辕圣剑
     rarity: orange
     kind: active
-    description: 人皇轩辕以42%固定概率挥出人道剑气横斩三敌，有65%概率震碎护甲（2回合）；龙脉护体触发后转为同时斩击四人。
+    description: 人皇轩辕以34%固定概率挥出人道剑气横斩三敌，有55%概率震碎护甲（2回合）；龙脉护体触发后转为同时斩击四人。
     targets: 3
     damage_formula:
-      base: 1400
-      ally: {force: 4.3, defense: 1.4}
+      base: 1050
+      ally: {force: 3.25, defense: 1.05}
       enemy: {defense: 0.22}
     status_effect: armor_broken
-    status_probability: 0.65
+    status_probability: 0.55
     status_duration: 2
     passive_config:
       active:
-        trigger_chance: 0.42
+        trigger_chance: 0.34
 
   - key: kunlun_xuanyuan_dragon_pulse
     name: 龙脉护体
@@ -46,24 +46,24 @@ skills:
     name: 八卦天衍
     rarity: orange
     kind: active
-    description: 先天伏羲以42%固定概率推演八卦灵象侵袭三敌，有65%概率使其士气低落（2回合）。
+    description: 先天伏羲以34%固定概率推演八卦灵象侵袭三敌，有55%概率使其士气低落（2回合）。
     targets: 3
     damage_formula:
-      base: 1300
-      ally: {intellect: 4.1, agility: 1.6}
+      base: 1000
+      ally: {intellect: 3.1, agility: 1.2}
       enemy: {intellect: 0.2, defense: 0.12}
     status_effect: weakened
-    status_probability: 0.65
+    status_probability: 0.55
     status_duration: 2
     passive_config:
       active:
-        trigger_chance: 0.42
+        trigger_chance: 0.34
 
   - key: kunlun_fuxi_mirror
     name: 先天八卦阵
     rarity: orange
     kind: passive
-    description: 每回合展开先天八卦护体，将所受伤害的26%反震予攻击者（单次反震上限25000）。
+    description: 每回合展开先天八卦护体，将所受伤害的15%反震予攻击者（单次反震上限18000）。
     passive_config:
       triggers:
         - timing: round_start
@@ -79,8 +79,8 @@ skills:
         - timing: round_start
           effects:
             - type: set_reflect
-              ratio: 0.26
-              cap: 25000
+              ratio: 0.15
+              cap: 18000
               target_scope: self
               log_name: 先天八卦阵
 
@@ -88,14 +88,14 @@ skills:
     name: 五色补天
     rarity: orange
     kind: passive
-    description: 每回合以五色神石为己方诸圣分摊超过24000的单次伤害（超出部分仅生效40%），并在生命低于35%时自行回复35%最大生命一次。
+    description: 每回合以五色神石为己方诸圣分摊超过26000的单次伤害（超出部分仅生效50%），并在生命低于35%时自行回复20%最大生命一次。
     passive_config:
       triggers:
         - timing: round_start
           effects:
             - type: set_softcap
-              threshold: 24000
-              overflow_ratio: 0.4
+              threshold: 26000
+              overflow_ratio: 0.5
               target_scope: allies
               target_kind_is: guest
         - timing: action_before
@@ -110,7 +110,7 @@ skills:
               log_name: 五色补天
               message: 补天女娲凝炼五色石光，气血大复！
             - type: heal_ratio
-              value: 0.35
+              value: 0.2
               max_hp_based: true
               log: true
               log_name: 五色补天
@@ -119,41 +119,41 @@ skills:
     name: 百草噬灵
     rarity: orange
     kind: active
-    description: 百草神农以40%固定概率催动异草秘毒侵袭两名敌人，有65%概率使其士气低落（2回合）。
+    description: 百草神农以32%固定概率催动异草秘毒侵袭两名敌人，有55%概率使其士气低落（2回合）。
     targets: 2
     damage_formula:
-      base: 1050
-      ally: {intellect: 3.2, defense: 1.8}
+      base: 800
+      ally: {intellect: 2.45, defense: 1.35}
       enemy: {defense: 0.22, intellect: 0.14}
     status_effect: weakened
-    status_probability: 0.65
+    status_probability: 0.55
     status_duration: 2
     passive_config:
       active:
-        trigger_chance: 0.4
+        trigger_chance: 0.32
 
   - key: kunlun_lier_seal
     name: 太清玄禁
     rarity: orange
     kind: active
-    description: 道祖李耳以38%固定概率施展太清玄禁封锁两名敌人，有50%概率使其眩晕（1回合）。
+    description: 道祖李耳以30%固定概率施展太清玄禁封锁两名敌人，有42%概率使其眩晕（1回合）。
     targets: 2
     damage_formula:
-      base: 1150
-      ally: {intellect: 3.8, agility: 1.8}
+      base: 850
+      ally: {intellect: 2.9, agility: 1.35}
       enemy: {intellect: 0.22, agility: 0.12}
     status_effect: stunned
-    status_probability: 0.5
+    status_probability: 0.42
     status_duration: 1
     passive_config:
       active:
-        trigger_chance: 0.38
+        trigger_chance: 0.3
 
   - key: kunlun_sunwu_art_of_war
     name: 兵法十三篇
     rarity: orange
     kind: passive
-    description: 兵圣孙武在阵时，每回合令己方全体护院伤害提高25%、所受伤害降低18%；兵圣阵亡后下回合增益消散。
+    description: 兵圣孙武在阵时，每回合令己方全体护院伤害提高12%、所受伤害降低8%；兵圣阵亡后下回合增益消散。
     passive_config:
       triggers:
         - timing: round_start
@@ -169,11 +169,11 @@ skills:
         - timing: round_start
           effects:
             - type: modify_outgoing_damage
-              value: 1.25
+              value: 1.12
               target_scope: allies
               target_kind_is: troop
             - type: modify_incoming_damage
-              value: 0.82
+              value: 0.92
               target_scope: allies
               target_kind_is: troop
 

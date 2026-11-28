@@ -37,6 +37,7 @@ from tests.mission_reward_content_helpers import (
 
 DATA = Path(__file__).resolve().parents[1] / "data"
 migration_0303 = import_module("gameplay.migrations.0303_kunlun_fengtian_tan_mission")
+migration_0306 = import_module("gameplay.migrations.0306_rebalance_kunlun_fengtian_tan")
 
 
 def _yaml(relative_path: str) -> dict:
@@ -58,8 +59,8 @@ def test_kunlun_fengtian_tan_yaml_and_migrated_relic_exclusivity():
     assert mission["base_travel_time"] == 2400
     assert mission["battle_type"] == "task1"
     assert [row["key"] for row in mission["enemy_guests"]] == list(migration_0303.GUEST_KEYS)
-    assert sum(mission["enemy_troops"].values()) == 7600
-    assert mission["enemy_technology"]["guest_bonus"] == 0.95
+    assert sum(mission["enemy_troops"].values()) == 4600
+    assert mission["enemy_technology"] == {"level": 10, "guest_level": 100, "guest_bonus": 0.58}
     assert mission["drop_table"] == {
         "silver": 300000,
         "mission_chest_v3_kunlun_fengtian_tan": 1,
@@ -316,7 +317,7 @@ def test_kunlun_six_sages_mechanics_fire_in_real_battle(kunlun_content):
     troop_defenders = build_troop_combatants(
         mission.enemy_troops, "defender", tech_levels=resolve_enemy_tech_levels(tech)
     )
-    assert sum(unit.initial_troop_strength for unit in troop_defenders) == 7600
+    assert sum(unit.initial_troop_strength for unit in troop_defenders) == 4600
 
     # 将轩辕与女娲压至低血线以验证龙脉护体狂暴与五色补天回血，同时验证先天八卦反震与兵法十三篇
     xuanyuan = next(u for u in boss_units if u.template_key == "task_kunlun_xuanyuan")
@@ -346,3 +347,34 @@ def test_kunlun_six_sages_mechanics_fire_in_real_battle(kunlun_content):
     assert {"先天八卦阵", "兵法十三篇", "五色补天", "龙脉护体"} <= passive_effects
     sword_skill = next(s for s in xuanyuan.skills if s["key"] == "kunlun_xuanyuan_sword")
     assert sword_skill["targets"] == 4
+
+
+@pytest.mark.django_db
+def test_0306_rebalance_migration_updates_existing_rows_idempotently(kunlun_content):
+    mission = MissionTemplate.objects.get(key="kunlun_fengtian_tan")
+    shennong = GuestTemplate.objects.get(key="task_kunlun_shennong")
+    sunwu_skill = Skill.objects.get(key="kunlun_sunwu_art_of_war")
+    original_avatar = str(shennong.avatar)
+
+    # 模拟旧版 0303 线上数据，验证 0306 能正确下调并保持幂等、不破坏头像与掉落
+    mission.enemy_troops = {"dao_sheng": 1350, "qiang_wang": 1350}
+    mission.enemy_technology = {"level": 10, "guest_level": 100, "guest_bonus": 0.95, "levels": {"wolf_force": 10}}
+    mission.save(update_fields=["enemy_troops", "enemy_technology"])
+    shennong.base_hp = 299000
+    shennong.save(update_fields=["base_hp"])
+    sunwu_skill.passive_config = {"triggers": []}
+    sunwu_skill.save(update_fields=["passive_config"])
+
+    for _ in range(2):
+        migration_0306.rebalance_kunlun_fengtian_tan(apps, SimpleNamespace(connection=connection))
+
+    mission.refresh_from_db()
+    shennong.refresh_from_db()
+    sunwu_skill.refresh_from_db()
+    assert sum(mission.enemy_troops.values()) == 4600
+    assert mission.enemy_technology == {"level": 10, "guest_level": 100, "guest_bonus": 0.58}
+    assert "四千六百天兵精锐" in mission.description
+    assert mission.drop_table == {"silver": 300000, "mission_chest_v3_kunlun_fengtian_tan": 1}
+    assert shennong.base_hp == 126000
+    assert str(shennong.avatar) == original_avatar
+    assert "12%" in sunwu_skill.description
