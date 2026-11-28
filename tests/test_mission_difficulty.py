@@ -28,7 +28,6 @@ def test_current_ratings_cover_all_45_missions_and_zhanlong_difficulty_increases
     assert ratings["surname_legend_zhang"]["value"] > ratings["surname_legend_li"]["value"]
     assert ratings["kunlun_fengtian_tan"]["value"] == 128
     assert ratings["kunlun_fengtian_tan"]["ceiling_exceeded"] is True
-    assert ratings["kunlun_fengtian_tan"]["win_rate"] >= 0.6
     keys = (
         "zhanlong_yanshan_shizi",
         "zhanlong_changban_tuwei",

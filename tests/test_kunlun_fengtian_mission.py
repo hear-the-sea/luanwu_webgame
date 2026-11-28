@@ -38,6 +38,7 @@ from tests.mission_reward_content_helpers import (
 DATA = Path(__file__).resolve().parents[1] / "data"
 migration_0303 = import_module("gameplay.migrations.0303_kunlun_fengtian_tan_mission")
 migration_0306 = import_module("gameplay.migrations.0306_rebalance_kunlun_fengtian_tan")
+migration_0308 = import_module("gameplay.migrations.0308_tune_kunlun_endgame_difficulty")
 
 
 def _yaml(relative_path: str) -> dict:
@@ -59,8 +60,19 @@ def test_kunlun_fengtian_tan_yaml_and_migrated_relic_exclusivity():
     assert mission["base_travel_time"] == 2400
     assert mission["battle_type"] == "task1"
     assert [row["key"] for row in mission["enemy_guests"]] == list(migration_0303.GUEST_KEYS)
-    assert sum(mission["enemy_troops"].values()) == 4600
-    assert mission["enemy_technology"] == {"level": 10, "guest_level": 100, "guest_bonus": 0.58}
+    assert sum(mission["enemy_troops"].values()) == 5800
+    assert mission["enemy_technology"] == {
+        "level": 10,
+        "levels": {
+            "wolf_force": 5,
+            "wolf_defense": 5,
+            "wolf_hp": 5,
+            "wolf_agility": 5,
+            "wolf_berserk": 2,
+        },
+        "guest_level": 100,
+        "guest_bonus": 0.70,
+    }
     assert mission["drop_table"] == {
         "silver": 300000,
         "mission_chest_v3_kunlun_fengtian_tan": 1,
@@ -317,7 +329,7 @@ def test_kunlun_six_sages_mechanics_fire_in_real_battle(kunlun_content):
     troop_defenders = build_troop_combatants(
         mission.enemy_troops, "defender", tech_levels=resolve_enemy_tech_levels(tech)
     )
-    assert sum(unit.initial_troop_strength for unit in troop_defenders) == 4600
+    assert sum(unit.initial_troop_strength for unit in troop_defenders) == 5800
 
     # 将轩辕与女娲压至低血线以验证龙脉护体狂暴与五色补天回血，同时验证先天八卦反震与兵法十三篇
     xuanyuan = next(u for u in boss_units if u.template_key == "task_kunlun_xuanyuan")
@@ -371,10 +383,67 @@ def test_0306_rebalance_migration_updates_existing_rows_idempotently(kunlun_cont
     mission.refresh_from_db()
     shennong.refresh_from_db()
     sunwu_skill.refresh_from_db()
-    assert sum(mission.enemy_troops.values()) == 4600
-    assert mission.enemy_technology == {"level": 10, "guest_level": 100, "guest_bonus": 0.58}
-    assert "四千六百天兵精锐" in mission.description
+    assert sum(mission.enemy_troops.values()) == 5800
+    assert mission.enemy_technology == {
+        "level": 10,
+        "levels": {
+            "wolf_force": 5,
+            "wolf_defense": 5,
+            "wolf_hp": 5,
+            "wolf_agility": 5,
+            "wolf_berserk": 2,
+        },
+        "guest_level": 100,
+        "guest_bonus": 0.70,
+    }
+    assert "五千八百天兵精锐" in mission.description
     assert mission.drop_table == {"silver": 300000, "mission_chest_v3_kunlun_fengtian_tan": 1}
-    assert shennong.base_hp == 126000
+    assert shennong.base_hp == 161000
     assert str(shennong.avatar) == original_avatar
     assert "12%" in sunwu_skill.description
+
+
+@pytest.mark.django_db
+def test_0308_tune_kunlun_endgame_difficulty_is_idempotent(kunlun_content):
+    mission = MissionTemplate.objects.get(key="kunlun_fengtian_tan")
+    shennong = GuestTemplate.objects.get(key="task_kunlun_shennong")
+    sunwu = GuestTemplate.objects.get(key="task_kunlun_sunwu")
+    original_avatar = str(shennong.avatar)
+    original_attack = shennong.base_attack
+
+    # 模拟线上已执行 0306 的数据，验证 0308 能幂等回调至 A3.5 严苛毕业档且不破坏头像、四维与掉落
+    mission.enemy_troops = {"dao_sheng": 780, "qiang_wang": 780}
+    mission.enemy_technology = {"level": 10, "guest_level": 100, "guest_bonus": 0.58}
+    mission.description = "旧文案：四千六百天兵精锐"
+    mission.save(update_fields=["enemy_troops", "enemy_technology", "description"])
+    shennong.base_hp = 126000
+    shennong.save(update_fields=["base_hp"])
+    sunwu.base_hp = 108000
+    sunwu.save(update_fields=["base_hp"])
+
+    for _ in range(2):
+        migration_0308.tune_kunlun_endgame_difficulty(apps, SimpleNamespace(connection=connection))
+
+    mission.refresh_from_db()
+    shennong.refresh_from_db()
+    sunwu.refresh_from_db()
+    assert sum(mission.enemy_troops.values()) == 5800
+    assert mission.enemy_technology == {
+        "level": 10,
+        "levels": {
+            "wolf_force": 5,
+            "wolf_defense": 5,
+            "wolf_hp": 5,
+            "wolf_agility": 5,
+            "wolf_berserk": 2,
+        },
+        "guest_level": 100,
+        "guest_bonus": 0.70,
+    }
+    assert "五千八百天兵精锐" in mission.description
+    assert "五千八百天兵精锐" in sunwu.flavor
+    assert mission.drop_table == {"silver": 300000, "mission_chest_v3_kunlun_fengtian_tan": 1}
+    assert shennong.base_hp == 161000
+    assert sunwu.base_hp == 138000
+    assert shennong.base_attack == original_attack
+    assert str(shennong.avatar) == original_avatar

@@ -17,7 +17,7 @@ heroes:
         defense: 398
         agility: 324
         luck: 190
-        base_hp: 120000
+        base_hp: 154000
 
     - key: task_kunlun_fuxi
       name: 先天·伏羲
@@ -35,7 +35,7 @@ heroes:
         defense: 369
         agility: 305
         luck: 211
-        base_hp: 106000
+        base_hp: 136000
 
     - key: task_kunlun_nvwa
       name: 补天·女娲
@@ -53,7 +53,7 @@ heroes:
         defense: 412
         agility: 269
         luck: 201
-        base_hp: 114000
+        base_hp: 146000
 
     - key: task_kunlun_shennong
       name: 百草·神农
@@ -71,7 +71,7 @@ heroes:
         defense: 455
         agility: 228
         luck: 180
-        base_hp: 126000
+        base_hp: 161000
 
     - key: task_kunlun_lier
       name: 道祖·李耳
@@ -89,7 +89,7 @@ heroes:
         defense: 340
         agility: 405
         luck: 216
-        base_hp: 100000
+        base_hp: 128000
 
     - key: task_kunlun_sunwu
       name: 兵圣·孙武
@@ -99,7 +99,7 @@ heroes:
       default_morality: 92
       avatar: monkey/orange/孙武.png
       flavor: >-
-        著《孙子兵法》十三篇、被后世尊为百世兵家之师的孙武，坐镇封天坛下统御四千六百天兵精锐。只要兵圣仍在阵中，每轮皆会发动兵法十三篇大幅提升己方全部护院的攻伐威势与守御韧性，将五系十阶护院与嗜血铁骑拧成密不透风的钢铁洪流；其本人亦怀倾城一击绝技，稍有疏忽便会被其趁势斩将破军。
+        著《孙子兵法》十三篇、被后世尊为百世兵家之师的孙武，坐镇封天坛下统御五千八百天兵精锐。只要兵圣仍在阵中，每轮皆会发动兵法十三篇大幅提升己方全部护院的攻伐威势与守御韧性，将五系十阶护院与嗜血铁骑拧成密不透风的钢铁洪流；其本人亦怀倾城一击绝技，稍有疏忽便会被其趁势斩将破军。
       skills: [kunlun_sunwu_art_of_war, city_felling_strike]
       custom_stats:
         force: 426
@@ -107,4 +107,4 @@ heroes:
         defense: 378
         agility: 333
         luck: 185
-        base_hp: 108000
+        base_hp: 138000
