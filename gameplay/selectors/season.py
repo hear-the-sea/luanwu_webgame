@@ -918,6 +918,17 @@ def get_season_context(manor: Any, season_id: int | None = None) -> dict[str, An
                     else MODE_NAMES.get(run.kind, run.kind)
                 ),
                 "guest_names": "、".join(row.get("display_name", "门客") for row in run.lineup.get("guests", [])),
+                "guest_items": [
+                    {
+                        "name": row.get("display_name", "门客"),
+                        "rarity_key": (
+                            portrait_guests[row.get("guest_id")].rarity
+                            if row.get("guest_id") in portrait_guests
+                            else (row.get("rarity") or "")
+                        ),
+                    }
+                    for row in run.lineup.get("guests", [])
+                ],
                 "troop_count": sum(run.troops.values()),
                 "garrison_merit_preview": garrison_merit_preview(run, now) if run.status == "stationed" else 0,
                 "collection": collection,

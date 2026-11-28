@@ -63,7 +63,7 @@
 .season-party-slot>small{display:block;font-size:10px;color:#7d6241;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;margin-top:6px}
 .season-portrait{position:relative;display:inline-block;width:58px;height:66px;flex-shrink:0;background:#e9d4ad;border:2px solid #ae8b55;border-radius:6px;overflow:hidden;vertical-align:middle;box-shadow:0 2px 0 #6e49231a}
 .season-portrait>img{position:relative;display:block;width:100%;height:100%;object-fit:cover;object-position:50% 22%}
-.season-portrait--blue{border-color:#668d98}.season-portrait--purple{border-color:#8d779e}.season-portrait--orange{border-color:#c28a3f}.season-portrait--red{border-color:#a45742}
+.season-portrait--green{border-color:#4f7d5b}.season-portrait--blue{border-color:#668d98}.season-portrait--purple{border-color:#8d779e}.season-portrait--orange{border-color:#c28a3f}.season-portrait--red{border-color:#a45742}
 .season-portrait-silhouette{position:absolute!important;display:block!important;inset:0;background:radial-gradient(ellipse at 50% 90%,#ad9067 0 34%,transparent 35%),radial-gradient(ellipse at 50% 40%,#ad9067 0 20%,transparent 21%)}
 .season-portrait-silhouette:before{content:"";position:absolute;top:15%;left:37%;width:27%;height:17%;border-radius:70% 50% 10% 10%;background:#967b55}
 .season-open-slot{display:grid;place-items:center;width:58px;height:66px;border:1px dashed #bfa371;border-radius:6px;background:#efe1c4;color:#b09261;font-size:27px}

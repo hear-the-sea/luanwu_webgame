@@ -282,6 +282,7 @@ test("initRaidConfigPage keeps submit disabled and blocks submission when expedi
 test("raid config template keeps controls and images accessible and layout-stable", () => {
   assert.match(template, /<h2 class="tw-raid-eyebrow" id="raid-target-heading">目标庄园<\/h2>/);
   assert.match(template, /<img[^>]+width="44"[^>]+height="44"[^>]+alt="{{ guest\.display_name }}"/);
+  assert.match(template, /tw-guest-name-sm[^"]*rarity-text-/);
   assert.match(template, /<img[^>]+width="40"[^>]+height="40"[^>]+alt="{{ troop\.name }}"/);
   assert.match(template, /<input type="number"[\s\S]*?autocomplete="off"[\s\S]*?data-raid-troop/);
   assert.match(template, /data-agility="{{ guest\.agility }}"/);

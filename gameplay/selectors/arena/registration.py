@@ -33,7 +33,7 @@ def _load_idle_guests_for_registration(manor: Manor) -> list[Guest]:
 def get_active_entry(manor: Manor) -> ArenaEntry | None:
     return (
         ArenaEntry.objects.select_related("tournament")
-        .prefetch_related("entry_guests__guest")
+        .prefetch_related("entry_guests__guest__template")
         .filter(
             manor=manor,
             tournament__status__in=[
@@ -49,7 +49,7 @@ def get_active_entry(manor: Manor) -> ArenaEntry | None:
 def get_active_coop_entry(manor: Manor):
     return (
         ArenaCoopEntry.objects.select_related("event")
-        .prefetch_related("entry_guests__guest")
+        .prefetch_related("entry_guests__guest__template")
         .filter(
             manor=manor,
             status=ArenaCoopEntry.Status.REGISTERED,
@@ -194,7 +194,7 @@ def get_arena_wheel_summary_context(
     remaining_daily = max(0, wheel_core.ARENA_DAILY_PARTICIPATION_LIMIT - today_count)
     active_entry = (
         ArenaWheelEntry.objects.select_related("event")
-        .prefetch_related("entry_guests__guest")
+        .prefetch_related("entry_guests__guest__template")
         .filter(
             manor=manor,
             status__in=[ArenaWheelEntry.Status.REGISTERED, ArenaWheelEntry.Status.ACTIVE],

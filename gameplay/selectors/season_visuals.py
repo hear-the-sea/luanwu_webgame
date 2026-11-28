@@ -11,7 +11,7 @@ def expedition_portraits(run: Any, guests: dict[int, Any]) -> list[dict[str, Any
             {
                 "name": snapshot.get("display_name", "门客"),
                 "avatar": snapshot.get("avatar_url") or (guest.avatar_url if guest else ""),
-                "rarity_key": guest.rarity if guest else "black",
+                "rarity_key": guest.rarity if guest else (snapshot.get("rarity") or "black"),
             }
         )
     return result
