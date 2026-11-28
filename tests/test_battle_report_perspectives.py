@@ -364,13 +364,42 @@ def test_public_arena_page_for_all_viewers_and_results(client, django_user_model
             assert not bars
             assert "我方" not in _text(doc.select_one(".battle-report-page"))
             assert "敌方" not in _text(doc.select_one(".battle-report-page"))
+            assert response.context["round_left_title"] == "进攻方"
+            assert response.context["round_right_title"] == "防守方"
+            assert response.context["equipment_left_bonuses"][0]["name"] == "进攻机关"
+            assert response.context["equipment_right_bonuses"][0]["name"] == "防守机关"
+            assert response.context["loss_left_casualties"][0]["label"] == "进攻损失单位"
+            assert response.context["loss_right_casualties"][0]["label"] == "防守损失单位"
+        elif viewer == "defender":
+            assert len(bars) == 1
+            assert all(node["data-unit-state-side"] == viewer for node in bars)
+            assert response.context["round_left_title"] == "我方（防守方）"
+            assert response.context["round_right_title"] == "敌方（进攻方）"
+            assert response.context["equipment_left_bonuses"][0]["name"] == "防守机关"
+            assert response.context["equipment_right_bonuses"][0]["name"] == "进攻机关"
+            assert response.context["loss_left_casualties"][0]["label"] == "防守损失单位"
+            assert response.context["loss_right_casualties"][0]["label"] == "进攻损失单位"
+            assert response.context["report_matchup_display"] == {
+                "left_label": "我方（防守方）",
+                "left_name": manors["defender"].display_name,
+                "right_label": "敌方（进攻方）",
+                "right_name": manors["attacker"].display_name,
+            }
         else:
             assert len(bars) == 1
             assert all(node["data-unit-state-side"] == viewer for node in bars)
-        assert response.context["equipment_left_bonuses"][0]["name"] == "进攻机关"
-        assert response.context["equipment_right_bonuses"][0]["name"] == "防守机关"
-        assert response.context["loss_left_casualties"][0]["label"] == "进攻损失单位"
-        assert response.context["loss_right_casualties"][0]["label"] == "防守损失单位"
+            assert response.context["round_left_title"] == "我方（进攻方）"
+            assert response.context["round_right_title"] == "敌方（防守方）"
+            assert response.context["equipment_left_bonuses"][0]["name"] == "进攻机关"
+            assert response.context["equipment_right_bonuses"][0]["name"] == "防守机关"
+            assert response.context["loss_left_casualties"][0]["label"] == "进攻损失单位"
+            assert response.context["loss_right_casualties"][0]["label"] == "防守损失单位"
+            assert response.context["report_matchup_display"] == {
+                "left_label": "我方（进攻方）",
+                "left_name": manors["attacker"].display_name,
+                "right_label": "敌方（防守方）",
+                "right_name": manors["defender"].display_name,
+            }
         if winner == "draw":
             assert "不分胜负" in _text(doc.select_one(".battle-result"))
             assert "战斗失败" not in _text(doc.select_one(".battle-settlement-card"))

@@ -571,7 +571,13 @@ def build_battle_prelude(rounds: Iterable[dict[str, Any]], template_keys: set[st
     return ""
 
 
-def build_rounds_display(rounds: Iterable[dict[str, Any]], avatar_map: dict[str, str]) -> list[dict[str, Any]]:
+def build_rounds_display(
+    rounds: Iterable[dict[str, Any]],
+    avatar_map: dict[str, str],
+    *,
+    left_side: str = "attacker",
+) -> list[dict[str, Any]]:
+    resolved_left_side = "defender" if left_side == "defender" else "attacker"
     display_rounds: list[dict[str, Any]] = []
     for raw_round in rounds:
         if not isinstance(raw_round, dict):
@@ -579,6 +585,8 @@ def build_rounds_display(rounds: Iterable[dict[str, Any]], avatar_map: dict[str,
         raw_lineups = raw_round.get("lineups")
         has_lineup_snapshot = isinstance(raw_lineups, dict) and "attacker" in raw_lineups and "defender" in raw_lineups
         lineups = raw_lineups if isinstance(raw_lineups, dict) else {}
+        attacker_lineup = _normalize_round_lineup_side(lineups.get("attacker"), avatar_map)
+        defender_lineup = _normalize_round_lineup_side(lineups.get("defender"), avatar_map)
         events = group_action_recovery_events(
             prepare_passive_display_events(
                 event
@@ -586,16 +594,32 @@ def build_rounds_display(rounds: Iterable[dict[str, Any]], avatar_map: dict[str,
                 if isinstance(event, dict) and not _is_dust_ruse_event(event)
             )
         )
+        attacker_events = [event for event in events if report_event_side(event) == "attacker"]
+        defender_events = [event for event in events if report_event_side(event) == "defender"]
+        left_lineup, right_lineup = (
+            (defender_lineup, attacker_lineup)
+            if resolved_left_side == "defender"
+            else (attacker_lineup, defender_lineup)
+        )
+        left_events, right_events = (
+            (defender_events, attacker_events)
+            if resolved_left_side == "defender"
+            else (attacker_events, defender_events)
+        )
         display_rounds.append(
             {
                 **raw_round,
                 "has_lineup_snapshot": has_lineup_snapshot,
                 "lineups": {
-                    "attacker": _normalize_round_lineup_side(lineups.get("attacker"), avatar_map),
-                    "defender": _normalize_round_lineup_side(lineups.get("defender"), avatar_map),
+                    "attacker": attacker_lineup,
+                    "defender": defender_lineup,
                 },
-                "attacker_events": [event for event in events if report_event_side(event) == "attacker"],
-                "defender_events": [event for event in events if report_event_side(event) == "defender"],
+                "left_lineup": left_lineup,
+                "right_lineup": right_lineup,
+                "attacker_events": attacker_events,
+                "defender_events": defender_events,
+                "left_events": left_events,
+                "right_events": right_events,
                 "unassigned_events": [event for event in events if not report_event_side(event)],
             }
         )
@@ -847,13 +871,49 @@ def build_raid_matchup_context(report: "BattleReport", *, raid_run: Any = None) 
     }
 
 
+def build_matchup_display(
+    matchup: Mapping[str, str] | None,
+    *,
+    player_side: str,
+) -> dict[str, str] | None:
+    """将对阵双方名称按观看者视角排布：非旁观者当事方始终位于左侧。"""
+    if not matchup:
+        return None
+    attacker_name = str(matchup.get("attacker_name") or "").strip() or "进攻方"
+    defender_name = str(matchup.get("defender_name") or "").strip() or "防守方"
+    if player_side == "spectator":
+        return {
+            "left_label": "进攻方",
+            "left_name": attacker_name,
+            "right_label": "防守方",
+            "right_name": defender_name,
+        }
+    if player_side == "defender":
+        return {
+            "left_label": "我方（防守方）",
+            "left_name": defender_name,
+            "right_label": "敌方（进攻方）",
+            "right_name": attacker_name,
+        }
+    return {
+        "left_label": "我方（进攻方）",
+        "left_name": attacker_name,
+        "right_label": "敌方（防守方）",
+        "right_name": defender_name,
+    }
+
+
 def build_side_labels(*, player_side: str, winner: str | None) -> dict[str, Any]:
     is_spectator = player_side == "spectator"
+    left_side = "defender" if player_side == "defender" else "attacker"
+    right_side = "attacker" if left_side == "defender" else "defender"
     context: dict[str, Any] = {
         "player_side": player_side,
         "is_spectator": is_spectator,
         "player_won": (winner == player_side) if not is_spectator else False,
         "my_side": "attacker" if is_spectator else player_side,
+        "left_side": left_side,
+        "right_side": right_side,
         "is_attacker": player_side == "attacker",
         "is_defender": player_side == "defender",
     }
@@ -865,6 +925,8 @@ def build_side_labels(*, player_side: str, winner: str | None) -> dict[str, Any]
                 "right_team_title": "防守方",
                 "equipment_left_title": "进攻方",
                 "equipment_right_title": "防守方",
+                "round_left_title": "进攻方",
+                "round_right_title": "防守方",
                 "left_loss_title": "进攻方损失",
                 "right_loss_title": "防守方损失",
                 "spectator_result": (
@@ -880,10 +942,12 @@ def build_side_labels(*, player_side: str, winner: str | None) -> dict[str, Any]
         {
             "left_team_title": "我方",
             "right_team_title": "敌方",
-            "equipment_left_title": "敌方" if player_side == "defender" else "我方",
-            "equipment_right_title": "我方" if player_side == "defender" else "敌方",
-            "left_loss_title": "敌方损失" if player_side == "defender" else "我方损失",
-            "right_loss_title": "我方损失" if player_side == "defender" else "敌方损失",
+            "equipment_left_title": "我方",
+            "equipment_right_title": "敌方",
+            "round_left_title": "我方（防守方）" if player_side == "defender" else "我方（进攻方）",
+            "round_right_title": "敌方（进攻方）" if player_side == "defender" else "敌方（防守方）",
+            "left_loss_title": "我方损失",
+            "right_loss_title": "敌方损失",
         }
     )
     return context

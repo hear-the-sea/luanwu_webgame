@@ -84,6 +84,6 @@ items:
 
   - key: device_blueprint
     name: 机关图纸宝箱
-    description: 随机获得一张器械图纸，有机会合成各类强力器械装备。
+    description: 随机获得一张绿/蓝/紫品质器械图纸（绿50%、蓝35%、紫15%，不含橙色图纸），可在铁匠铺合成对应器械。
     price: 10
     reward_type: random_device_blueprint

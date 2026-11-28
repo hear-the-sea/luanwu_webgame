@@ -37,6 +37,9 @@ def test_high_skill_boxes_guarantee_increasing_numbers_of_purple_books():
 
 
 def test_equipment_boxes_have_exact_orange_odds_and_exclude_exclusive_rewards():
+    recipes = yaml.safe_load((DATA / "forge_blueprints.yaml").read_text())["recipes"]
+    blueprint_results = {recipe["result_item_key"] for recipe in recipes}
+    guild_orange_pool = {"equip_jinsirujia", "equip_shenxingxue", "equip_panlonggun"}
     excluded = {
         item["effect_payload"]["result_item_key"]
         for item in ITEMS.values()
@@ -44,8 +47,8 @@ def test_equipment_boxes_have_exact_orange_odds_and_exclude_exclusive_rewards():
     } | {"equip_chiyoujia", "equip_chiyouzhanxue", "equip_longdanqiang", "equip_longhuangguan"}
     for key, count, orange_chance in [
         ("guild_gear_box_purple", 1, Fraction(0)),
-        ("guild_gear_box_refined_purple", 1, Fraction(1, 5)),
-        ("guild_gear_box_master", 2, Fraction(3, 10)),
+        ("guild_gear_box_refined_purple", 1, Fraction(1, 10)),
+        ("guild_gear_box_master", 2, Fraction(3, 25)),
     ]:
         draws = _draws(key, "gear_choices")
         assert len(draws) == count
@@ -53,9 +56,14 @@ def test_equipment_boxes_have_exact_orange_odds_and_exclude_exclusive_rewards():
             total = sum(entry["weight"] for entry in draw)
             orange = sum(entry["weight"] for entry in draw if ITEMS[entry["item_key"]]["rarity"] == "orange")
             assert Fraction(orange, total) == orange_chance
-            assert not {entry["item_key"] for entry in draw} & excluded
-            assert all(ITEMS[entry["item_key"]]["rarity"] in {"purple", "orange"} for entry in draw)
-    assert 1 - (1 - Fraction(3, 10)) ** 2 == Fraction(51, 100)
+            draw_keys = {entry["item_key"] for entry in draw}
+            assert not draw_keys & excluded
+            assert not draw_keys & blueprint_results
+            assert all(ITEMS[item_key]["rarity"] in {"purple", "orange"} for item_key in draw_keys)
+            assert all(not (ITEMS[item_key].get("effect_payload") or {}).get("set_key") for item_key in draw_keys)
+            orange_keys = {item_key for item_key in draw_keys if ITEMS[item_key]["rarity"] == "orange"}
+            assert orange_keys == (guild_orange_pool if orange_chance > 0 else set())
+    assert 1 - (1 - Fraction(3, 25)) ** 2 == Fraction(2256, 10000)
 
 
 @pytest.mark.django_db
@@ -107,3 +115,38 @@ def test_actual_opening_grants_every_draw_and_preserves_binding(
     assert actual == sorted(expected_rarities)
     assert all(row.bound_quantity == (row.quantity if bound else 0) for row in granted)
     assert not InventoryItem.objects.filter(pk=chest.pk).exists()
+
+
+@pytest.mark.django_db
+def test_migration_0047_syncs_existing_guild_gear_boxes_and_preserves_images():
+    from importlib import import_module
+    from types import SimpleNamespace
+
+    from django.apps import apps
+    from django.db import connection
+
+    migration = import_module("guilds.migrations.0047_sync_guild_gear_box_pools")
+    for key in migration.UPDATED_GUILD_GEAR_BOX_KEYS:
+        ItemTemplate.objects.update_or_create(
+            key=key,
+            defaults={
+                "name": "旧帮会箱",
+                "description": "旧文案",
+                "effect_type": ItemTemplate.EffectType.LOOT_BOX,
+                "effect_payload": {
+                    "gear_chance": 1,
+                    "gear_choices": [{"item_key": "equip_longlinzhanjia", "weight": 1}],
+                },
+                "rarity": "purple",
+                "is_usable": True,
+                "image": f"items/custom_{key}.webp",
+            },
+        )
+
+    migration.sync_guild_gear_box_pools(apps, SimpleNamespace(connection=connection))
+
+    for key in migration.UPDATED_GUILD_GEAR_BOX_KEYS:
+        tpl = ItemTemplate.objects.get(key=key)
+        assert tpl.description == ITEMS[key]["description"]
+        assert tpl.effect_payload == ITEMS[key]["effect_payload"]
+        assert tpl.image.name == f"items/custom_{key}.webp"

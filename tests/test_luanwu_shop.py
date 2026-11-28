@@ -200,9 +200,15 @@ def test_luanwu_shop_random_device_blueprint_selects_only_device_blueprints(djan
     manor = ensure_manor(user)
     coin = _create_item_template("chunqiu_coin", "春秋币", effect_type=ItemTemplate.EffectType.RESOURCE)
     blueprint_a = _create_item_template("blueprint_shop_device_a", "机关甲图纸", rarity="green")
-    blueprint_b = _create_item_template("blueprint_shop_device_b", "机关乙图纸", rarity="purple")
+    blueprint_b = _create_item_template("blueprint_shop_device_b", "机关乙图纸", rarity="blue")
+    blueprint_c = _create_item_template("blueprint_shop_device_c", "机关丙图纸", rarity="purple")
+    blueprint_orange = _create_item_template("blueprint_shop_device_orange", "机关丁橙图纸", rarity="orange")
     result_a = _create_item_template("equip_shop_device_a", "机关甲", effect_type="equip_device", rarity="green")
-    result_b = _create_item_template("equip_shop_device_b", "机关乙", effect_type="equip_device", rarity="purple")
+    result_b = _create_item_template("equip_shop_device_b", "机关乙", effect_type="equip_device", rarity="blue")
+    result_c = _create_item_template("equip_shop_device_c", "机关丙", effect_type="equip_device", rarity="purple")
+    result_orange = _create_item_template(
+        "equip_shop_device_orange", "机关丁", effect_type="equip_device", rarity="orange"
+    )
     weapon_result = _create_item_template(
         "equip_shop_weapon",
         "测试长剑",
@@ -226,6 +232,18 @@ def test_luanwu_shop_random_device_blueprint_selects_only_device_blueprints(djan
                 result_key=result_b.key,
                 result_rarity=result_b.rarity,
             ),
+            blueprint_c.key: BlueprintCatalogEntry(
+                key=blueprint_c.key,
+                rarity=blueprint_c.rarity,
+                result_key=result_c.key,
+                result_rarity=result_c.rarity,
+            ),
+            blueprint_orange.key: BlueprintCatalogEntry(
+                key=blueprint_orange.key,
+                rarity=blueprint_orange.rarity,
+                result_key=result_orange.key,
+                result_rarity=result_orange.rarity,
+            ),
             "blueprint_shop_weapon": BlueprintCatalogEntry(
                 key="blueprint_shop_weapon",
                 rarity="blue",
@@ -235,22 +253,68 @@ def test_luanwu_shop_random_device_blueprint_selects_only_device_blueprints(djan
         },
     )
 
-    class FixedChoice:
-        def choice(self, values):
-            assert values == [blueprint_a.key, blueprint_b.key]
-            return blueprint_b.key
+    assert {tpl.key for tpl in luanwu_shop.get_device_blueprint_templates()} == {
+        blueprint_a.key,
+        blueprint_b.key,
+        blueprint_c.key,
+    }
+    keys, weights = luanwu_shop._get_weighted_device_blueprint_pool()
+    assert keys == [blueprint_a.key, blueprint_b.key, blueprint_c.key]
+    assert weights == [50, 35, 15]
+
+    class FixedUniform:
+        def uniform(self, low, high):
+            assert (low, high) == (0, 100)
+            return 90.0
 
     result = luanwu_shop.purchase_luanwu_shop_item(
         manor,
         "device_blueprint",
-        rng=FixedChoice(),
+        rng=FixedUniform(),
     )
 
     assert result["total_cost"] == 10
-    assert result["granted_items"] == {blueprint_b.key: 1}
+    assert result["granted_items"] == {blueprint_c.key: 1}
     assert not InventoryItem.objects.filter(manor=manor, template=coin).exists()
-    assert InventoryItem.objects.get(manor=manor, template=blueprint_b).quantity == 1
+    assert InventoryItem.objects.get(manor=manor, template=blueprint_c).quantity == 1
     assert not InventoryItem.objects.filter(manor=manor, template=blueprint_a).exists()
+    assert not InventoryItem.objects.filter(manor=manor, template=blueprint_orange).exists()
+
+
+@pytest.mark.django_db
+def test_luanwu_shop_weighted_device_pool_preserves_exact_rarity_ratios(monkeypatch):
+    entries = {}
+    specs = [
+        ("green", 2),
+        ("blue", 4),
+        ("purple", 5),
+        ("orange", 3),
+    ]
+    for rarity, count in specs:
+        for idx in range(count):
+            bp_key = f"blueprint_ratio_{rarity}_{idx}"
+            res_key = f"equip_ratio_{rarity}_{idx}"
+            _create_item_template(bp_key, f"{rarity}图纸{idx}", rarity=rarity)
+            _create_item_template(res_key, f"{rarity}器械{idx}", effect_type="equip_device", rarity=rarity)
+            entries[bp_key] = BlueprintCatalogEntry(
+                key=bp_key,
+                rarity=rarity,
+                result_key=res_key,
+                result_rarity=rarity,
+            )
+    monkeypatch.setattr(luanwu_shop, "load_blueprint_catalog", lambda: entries)
+
+    keys, weights = luanwu_shop._get_weighted_device_blueprint_pool()
+    assert len(keys) == 11
+    assert all("orange" not in key for key in keys)
+    total = sum(weights)
+    by_rarity = {
+        rarity: sum(weight for key, weight in zip(keys, weights) if entries[key].rarity == rarity)
+        for rarity in ("green", "blue", "purple")
+    }
+    assert by_rarity["green"] * 100 == total * 50
+    assert by_rarity["blue"] * 100 == total * 35
+    assert by_rarity["purple"] * 100 == total * 15
 
 
 @pytest.mark.django_db

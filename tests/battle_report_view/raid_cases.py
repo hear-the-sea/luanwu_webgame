@@ -72,35 +72,46 @@ def test_raid_report_without_run_relation_uses_defender_perspective_from_message
     assert response.status_code == 200
     assert response.context["player_side"] == "defender"
     assert response.context["my_side"] == "defender"
+    assert response.context["left_side"] == "defender"
+    assert response.context["right_side"] == "attacker"
     assert response.context["attacker_team_display"][0]["name"] == "D"
     assert response.context["defender_team_display"][0]["name"] == "A"
     assert response.context["attacker_equipment_bonuses"][0]["name"] == "机械猫"
     assert response.context["defender_equipment_bonuses"][0]["name"] == "机关雏鸟"
-    assert response.context["equipment_left_title"] == "敌方"
-    assert response.context["equipment_right_title"] == "我方"
-    assert response.context["equipment_left_bonuses"][0]["name"] == "机关雏鸟"
-    assert response.context["equipment_right_bonuses"][0]["name"] == "机械猫"
-    assert response.context["left_loss_title"] == "敌方损失"
-    assert response.context["right_loss_title"] == "我方损失"
-    assert response.context["loss_left"]["casualties"][0]["label"] == "进攻方护院"
-    assert response.context["loss_right"]["casualties"][0]["label"] == "防守方护院"
+    assert response.context["equipment_left_title"] == "我方"
+    assert response.context["equipment_right_title"] == "敌方"
+    assert response.context["equipment_left_bonuses"][0]["name"] == "机械猫"
+    assert response.context["equipment_right_bonuses"][0]["name"] == "机关雏鸟"
+    assert response.context["round_left_title"] == "我方（防守方）"
+    assert response.context["round_right_title"] == "敌方（进攻方）"
+    assert response.context["left_loss_title"] == "我方损失"
+    assert response.context["right_loss_title"] == "敌方损失"
+    assert response.context["loss_left"]["casualties"][0]["label"] == "防守方护院"
+    assert response.context["loss_right"]["casualties"][0]["label"] == "进攻方护院"
     assert response.context["report_title"] == "踢馆战报 - 防守失败"
     assert response.context["report_matchup"] == {
         "attacker_name": attacker_manor.display_name,
         "defender_name": defender_manor.display_name,
     }
+    assert response.context["report_matchup_display"] == {
+        "left_label": "我方（防守方）",
+        "left_name": defender_manor.display_name,
+        "right_label": "敌方（进攻方）",
+        "right_name": attacker_manor.display_name,
+    }
     body = response.content.decode("utf-8")
     assert 'aria-label="踢馆对战双方"' in body
-    assert body.index(f"<strong>{attacker_manor.display_name}</strong>") < body.index(
-        f"<strong>{defender_manor.display_name}</strong>"
+    matchup_html = body.split('<div class="battle-report-matchup"', 1)[1].split("</div>\n        </div>", 1)[0]
+    assert matchup_html.index("我方（防守方）") < matchup_html.index("敌方（进攻方）")
+    assert matchup_html.index(f"<strong>{defender_manor.display_name}</strong>") < matchup_html.index(
+        f"<strong>{attacker_manor.display_name}</strong>"
     )
     overview_html = body.split('<section class="battle-overview-table"', 1)[1].split("</section>", 1)[0]
-    assert "我方" in overview_html
-    assert "敌方" in overview_html
-    assert overview_html.index("机关雏鸟") < overview_html.index("机械猫")
+    assert overview_html.index("我方") < overview_html.index("敌方")
+    assert overview_html.index("机械猫") < overview_html.index("机关雏鸟")
     settlement_html = body.split('<div class="battle-settlement-table"', 1)[1].split("</section>", 1)[0]
-    assert settlement_html.index("敌方损失") < settlement_html.index("我方损失")
-    assert settlement_html.index("进攻方护院 × 2") < settlement_html.index("防守方护院 × 1")
+    assert settlement_html.index("我方损失") < settlement_html.index("敌方损失")
+    assert settlement_html.index("防守方护院 × 1") < settlement_html.index("进攻方护院 × 2")
 
 
 @pytest.mark.django_db
@@ -188,6 +199,12 @@ def test_raid_defender_failure_shows_pvp_loss_items(client, django_user_model):
         "attacker_name": attacker_manor.display_name,
         "defender_name": defender_manor.display_name,
     }
+    assert response.context["report_matchup_display"] == {
+        "left_label": "我方（防守方）",
+        "left_name": defender_manor.display_name,
+        "right_label": "敌方（进攻方）",
+        "right_name": attacker_manor.display_name,
+    }
     assert 'aria-label="踢馆对战双方"' in body
     assert "战斗损失" in body
     assert "银两 -321" in body
@@ -200,6 +217,12 @@ def test_raid_defender_failure_shows_pvp_loss_items(client, django_user_model):
     client.force_login(attacker_user)
     attacker_response = client.get(reverse("battle:report_detail", kwargs={"pk": report.pk}))
     assert attacker_response.context["report_matchup"] == response.context["report_matchup"]
+    assert attacker_response.context["report_matchup_display"] == {
+        "left_label": "我方（进攻方）",
+        "left_name": attacker_manor.display_name,
+        "right_label": "敌方（防守方）",
+        "right_name": defender_manor.display_name,
+    }
 
 
 @pytest.mark.django_db

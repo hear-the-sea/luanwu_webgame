@@ -15,16 +15,16 @@
             {% for team in arena_wheel_teams %}
                 <p><strong>{{ team.label }}</strong>：{{ team.members }}（本轮出战：{{ team.active_player }}）</p>
             {% endfor %}
-            {% if report_matchup %}
+            {% if report_matchup_display %}
                 <div class="battle-report-matchup" aria-label="{% if report.battle_type == 'raid' %}踢馆{% else %}竞技场{% endif %}对战双方">
-                    <div class="battle-report-side-name attacker">
-                        <span>进攻方</span>
-                        <strong>{{ report_matchup.attacker_name }}</strong>
+                    <div class="battle-report-side-name attacker" data-side="{{ left_side }}">
+                        <span>{{ report_matchup_display.left_label }}</span>
+                        <strong>{{ report_matchup_display.left_name }}</strong>
                     </div>
                     <span class="battle-report-matchup-vs" aria-hidden="true">对阵</span>
-                    <div class="battle-report-side-name defender">
-                        <span>防守方</span>
-                        <strong>{{ report_matchup.defender_name }}</strong>
+                    <div class="battle-report-side-name defender" data-side="{{ right_side }}">
+                        <span>{{ report_matchup_display.right_label }}</span>
+                        <strong>{{ report_matchup_display.right_name }}</strong>
                     </div>
                 </div>
             {% endif %}
@@ -90,20 +90,20 @@
                     </header>
                     <div class="battle-round-table-wrap">
                         <div class="battle-round-table">
-                            <div class="round-side-heading attacker">
+                            <div class="round-side-heading attacker" data-side="{{ left_side }}">
                                 <span class="round-side-dot" aria-hidden="true"></span>
-                                <strong>进攻方</strong>
+                                <strong>{{ round_left_title }}</strong>
                             </div>
-                            <div class="round-side-heading defender">
+                            <div class="round-side-heading defender" data-side="{{ right_side }}">
                                 <span class="round-side-dot" aria-hidden="true"></span>
-                                <strong>防守方</strong>
+                                <strong>{{ round_right_title }}</strong>
                             </div>
 
-                            <div class="round-roster-cell attacker">
+                            <div class="round-roster-cell attacker" data-side="{{ left_side }}">
                                 <span class="round-row-label">门客</span>
                                 {% if round.has_lineup_snapshot %}
-                                    <ul class="round-guest-list" aria-label="进攻方剩余门客">
-                                        {% for guest in round.lineups.attacker.guests %}
+                                    <ul class="round-guest-list" aria-label="{{ round_left_title }}剩余门客">
+                                        {% for guest in round.left_lineup.guests %}
                                             <li class="round-guest" title="{{ guest.name }}">
                                                 {% if guest.avatar_url %}
                                                     <img class="round-guest-avatar" src="{{ guest.avatar_url }}" alt="{{ guest.name }}" width="48" height="48" loading="lazy" decoding="async">
@@ -119,11 +119,11 @@
                                     <span class="round-snapshot-unavailable">旧战报未记录回合阵容</span>
                                 {% endif %}
                             </div>
-                            <div class="round-roster-cell defender">
+                            <div class="round-roster-cell defender" data-side="{{ right_side }}">
                                 <span class="round-row-label">门客</span>
                                 {% if round.has_lineup_snapshot %}
-                                    <ul class="round-guest-list" aria-label="防守方剩余门客">
-                                        {% for guest in round.lineups.defender.guests %}
+                                    <ul class="round-guest-list" aria-label="{{ round_right_title }}剩余门客">
+                                        {% for guest in round.right_lineup.guests %}
                                             <li class="round-guest" title="{{ guest.name }}">
                                                 {% if guest.avatar_url %}
                                                     <img class="round-guest-avatar" src="{{ guest.avatar_url }}" alt="{{ guest.name }}" width="48" height="48" loading="lazy" decoding="async">
@@ -140,17 +140,17 @@
                                 {% endif %}
                             </div>
 
-                            <div class="round-roster-cell attacker">
+                            <div class="round-roster-cell attacker" data-side="{{ left_side }}">
                                 <span class="round-row-label">护院</span>
                                 {% if round.has_lineup_snapshot %}
-                                    <ul class="round-troop-list" aria-label="进攻方剩余护院">
-                                        {% for defense in round.lineups.attacker.city_defenses %}
+                                    <ul class="round-troop-list" aria-label="{{ round_left_title }}剩余护院">
+                                        {% for defense in round.left_lineup.city_defenses %}
                                             <li class="round-city-defense"><span>{{ defense.display_name }}</span></li>
                                         {% endfor %}
-                                        {% for troop in round.lineups.attacker.troops %}
+                                        {% for troop in round.left_lineup.troops %}
                                             <li><span>{{ troop.name }}</span>:<strong>{{ troop.count }}</strong></li>
                                         {% endfor %}
-                                        {% if not round.lineups.attacker.city_defenses and not round.lineups.attacker.troops %}
+                                        {% if not round.left_lineup.city_defenses and not round.left_lineup.troops %}
                                             <li class="round-roster-empty">被歼灭</li>
                                         {% endif %}
                                     </ul>
@@ -158,17 +158,17 @@
                                     <span class="round-snapshot-unavailable">旧战报未记录回合阵容</span>
                                 {% endif %}
                             </div>
-                            <div class="round-roster-cell defender">
+                            <div class="round-roster-cell defender" data-side="{{ right_side }}">
                                 <span class="round-row-label">护院</span>
                                 {% if round.has_lineup_snapshot %}
-                                    <ul class="round-troop-list" aria-label="防守方剩余护院">
-                                        {% for defense in round.lineups.defender.city_defenses %}
+                                    <ul class="round-troop-list" aria-label="{{ round_right_title }}剩余护院">
+                                        {% for defense in round.right_lineup.city_defenses %}
                                             <li class="round-city-defense"><span>{{ defense.display_name }}</span></li>
                                         {% endfor %}
-                                        {% for troop in round.lineups.defender.troops %}
+                                        {% for troop in round.right_lineup.troops %}
                                             <li><span>{{ troop.name }}</span>:<strong>{{ troop.count }}</strong></li>
                                         {% endfor %}
-                                        {% if not round.lineups.defender.city_defenses and not round.lineups.defender.troops %}
+                                        {% if not round.right_lineup.city_defenses and not round.right_lineup.troops %}
                                             <li class="round-roster-empty">被歼灭</li>
                                         {% endif %}
                                     </ul>
@@ -177,11 +177,11 @@
                                 {% endif %}
                             </div>
 
-                            <div class="round-action-cell attacker" aria-label="进攻方行动记录">
-                                {% include "battle/partials/round_event_list.html" with events=round.attacker_events event_list_class="attacker" %}
+                            <div class="round-action-cell attacker" data-side="{{ left_side }}" aria-label="{{ round_left_title }}行动记录">
+                                {% include "battle/partials/round_event_list.html" with events=round.left_events event_list_class=left_side %}
                             </div>
-                            <div class="round-action-cell defender" aria-label="防守方行动记录">
-                                {% include "battle/partials/round_event_list.html" with events=round.defender_events event_list_class="defender" %}
+                            <div class="round-action-cell defender" data-side="{{ right_side }}" aria-label="{{ round_right_title }}行动记录">
+                                {% include "battle/partials/round_event_list.html" with events=round.right_events event_list_class=right_side %}
                             </div>
                             {% if round.unassigned_events %}
                                 <div class="round-action-cell unassigned" aria-label="阵营未记录的行动">

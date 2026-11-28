@@ -8,6 +8,7 @@
 from __future__ import annotations
 
 import logging
+import math
 from dataclasses import dataclass
 from functools import lru_cache
 from random import SystemRandom
@@ -16,6 +17,7 @@ from typing import Any
 from django.conf import settings
 from django.db import transaction
 
+from common.utils.random_utils import weighted_random_choice
 from core.exceptions import GameError, ItemNotFoundError
 from core.utils.yaml_loader import load_yaml_data
 from gameplay.models import InventoryItem, ItemTemplate, Manor
@@ -31,6 +33,11 @@ logger = logging.getLogger(__name__)
 CHUNQIU_COIN_ITEM_KEY = "chunqiu_coin"
 LUANWU_SHOP_MAX_PURCHASE_QUANTITY = 100
 LUANWU_SHOP_CONFIG_PATH = settings.BASE_DIR / "data" / "luanwu_shop.yaml"
+DEVICE_BLUEPRINT_RARITY_WEIGHTS: dict[str, int] = {
+    "green": 50,
+    "blue": 35,
+    "purple": 15,
+}
 DEFAULT_LUANWU_SHOP_CONFIG = {
     "currency_item_key": CHUNQIU_COIN_ITEM_KEY,
     "items": [],
@@ -207,12 +214,12 @@ def get_luanwu_shop_product(product_key: str) -> LuanwuShopProductConfig | None:
     )
 
 
-def _get_device_blueprint_keys() -> list[str]:
-    """返回所有能合成器械的图纸 key。"""
+def _get_device_blueprint_buckets() -> dict[str, list[str]]:
+    """按允许抽取的品质分组返回可合成器械的图纸 key（不含橙色图纸）。"""
 
     catalog = load_blueprint_catalog()
     if not catalog:
-        return []
+        return {}
 
     result_keys = {entry.result_key for entry in catalog.values()}
     device_result_keys = set(
@@ -222,11 +229,41 @@ def _get_device_blueprint_keys() -> list[str]:
         ).values_list("key", flat=True)
     )
     blueprint_keys = set(ItemTemplate.objects.filter(key__in=catalog.keys()).values_list("key", flat=True))
-    return sorted(
-        blueprint_key
-        for blueprint_key, entry in catalog.items()
-        if blueprint_key in blueprint_keys and entry.result_key in device_result_keys
-    )
+    buckets: dict[str, list[str]] = {}
+    for rarity in DEVICE_BLUEPRINT_RARITY_WEIGHTS:
+        keys = sorted(
+            blueprint_key
+            for blueprint_key, entry in catalog.items()
+            if blueprint_key in blueprint_keys and entry.result_key in device_result_keys and entry.rarity == rarity
+        )
+        if keys:
+            buckets[rarity] = keys
+    return buckets
+
+
+def _get_device_blueprint_keys() -> list[str]:
+    """返回乱舞商城可抽取的绿/蓝/紫器械图纸 key。"""
+
+    buckets = _get_device_blueprint_buckets()
+    return sorted(key for keys in buckets.values() for key in keys)
+
+
+def _get_weighted_device_blueprint_pool() -> tuple[list[str], list[int]]:
+    """构建按品质加权的器械图纸抽取池（同品质内等权）。"""
+
+    buckets = _get_device_blueprint_buckets()
+    if not buckets:
+        return [], []
+
+    scale = math.lcm(*(len(keys) for keys in buckets.values()))
+    blueprint_keys: list[str] = []
+    weights: list[int] = []
+    for rarity, keys in buckets.items():
+        per_item_weight = DEVICE_BLUEPRINT_RARITY_WEIGHTS[rarity] * (scale // len(keys))
+        for blueprint_key in keys:
+            blueprint_keys.append(blueprint_key)
+            weights.append(per_item_weight)
+    return blueprint_keys, weights
 
 
 def get_device_blueprint_templates() -> list[ItemTemplate]:
@@ -246,17 +283,17 @@ def get_device_blueprint_templates() -> list[ItemTemplate]:
 
 
 def select_random_device_blueprint_key(*, rng: Any | None = None) -> str:
-    """从当前有效的器械图纸池中随机选择一张图纸。"""
+    """按绿/蓝/紫品质权重从当前有效的器械图纸池中随机选择一张图纸。"""
 
     try:
-        blueprint_keys = _get_device_blueprint_keys()
+        blueprint_keys, weights = _get_weighted_device_blueprint_pool()
     except (AssertionError, AttributeError, KeyError, TypeError, ValueError) as exc:
         logger.error("Invalid luanwu shop blueprint pool: %s", exc, exc_info=True)
         raise GameError("机关图纸配置异常，请联系管理员") from exc
     if not blueprint_keys:
         raise GameError("机关图纸暂无可兑换的器械图纸，请联系管理员")
     random_source = rng or SystemRandom()
-    return str(random_source.choice(blueprint_keys))
+    return str(weighted_random_choice(blueprint_keys, weights, random_source))
 
 
 def _normalize_purchase_quantity(quantity: int) -> int:

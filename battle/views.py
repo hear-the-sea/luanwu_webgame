@@ -15,6 +15,7 @@ from .view_helpers import (
     attach_avatar_urls,
     build_arena_matchup_context,
     build_battle_prelude,
+    build_matchup_display,
     build_raid_matchup_context,
     build_report_title,
     build_reward_context,
@@ -183,6 +184,7 @@ class BattleReportDetailView(LoginRequiredMixin, DetailView):
 
         report_runtime = resolve_report_runtime_context(report, manor_id=viewer_manor_id)
         player_side = str(report_runtime["player_side"])
+        side_context = build_side_labels(player_side=player_side, winner=report.winner)
         context["arena_wheel_teams"] = report_runtime.get("arena_wheel_teams", [])
 
         attacker_team = report.attacker_team or []
@@ -191,7 +193,11 @@ class BattleReportDetailView(LoginRequiredMixin, DetailView):
         avatar_map = load_avatar_map(template_keys)
         attach_avatar_urls(attacker_team, avatar_map)
         attach_avatar_urls(defender_team, avatar_map)
-        context["battle_rounds"] = build_rounds_display(report.rounds or [], avatar_map)
+        context["battle_rounds"] = build_rounds_display(
+            report.rounds or [],
+            avatar_map,
+            left_side=str(side_context["left_side"]),
+        )
         context["battle_prelude"] = build_battle_prelude(report.rounds or [], template_keys)
 
         my_team, enemy_team, my_troops_raw, enemy_troops_raw, my_loss, enemy_loss = resolve_perspective(
@@ -200,16 +206,6 @@ class BattleReportDetailView(LoginRequiredMixin, DetailView):
         )
         my_city_defenses_raw, enemy_city_defenses_raw = resolve_city_defense_perspective(report, player_side)
         my_equipment_bonuses, enemy_equipment_bonuses = resolve_equipment_bonus_perspective(report, player_side)
-        if player_side == "defender":
-            equipment_left_bonuses = enemy_equipment_bonuses
-            equipment_right_bonuses = my_equipment_bonuses
-            loss_left = enemy_loss
-            loss_right = my_loss
-        else:
-            equipment_left_bonuses = my_equipment_bonuses
-            equipment_right_bonuses = enemy_equipment_bonuses
-            loss_left = my_loss
-            loss_right = enemy_loss
 
         context["attacker_team_display"] = my_team
         context["defender_team_display"] = enemy_team
@@ -219,16 +215,15 @@ class BattleReportDetailView(LoginRequiredMixin, DetailView):
         context["defender_city_defenses"] = serialize_city_defense_rows(enemy_city_defenses_raw)
         context["attacker_equipment_bonuses"] = my_equipment_bonuses
         context["defender_equipment_bonuses"] = enemy_equipment_bonuses
-        context["equipment_left_bonuses"] = equipment_left_bonuses
-        context["equipment_right_bonuses"] = equipment_right_bonuses
+        context["equipment_left_bonuses"] = my_equipment_bonuses
+        context["equipment_right_bonuses"] = enemy_equipment_bonuses
         context["attacker_loss"] = my_loss
         context["defender_loss"] = enemy_loss
-        context["loss_left"] = loss_left
-        context["loss_right"] = loss_right
-        context["loss_left_casualties"] = serialize_casualty_rows(loss_left)
-        context["loss_right_casualties"] = serialize_casualty_rows(loss_right)
+        context["loss_left"] = my_loss
+        context["loss_right"] = enemy_loss
+        context["loss_left_casualties"] = serialize_casualty_rows(my_loss)
+        context["loss_right_casualties"] = serialize_casualty_rows(enemy_loss)
 
-        side_context = build_side_labels(player_side=player_side, winner=report.winner)
         from .season_outcome import season_guard_wave_cleared
 
         context["season_guard_wave_cleared"] = season_guard_wave_cleared(report)
@@ -243,6 +238,10 @@ class BattleReportDetailView(LoginRequiredMixin, DetailView):
         context["report_matchup"] = context["arena_matchup"] or build_raid_matchup_context(
             report,
             raid_run=report_runtime.get("raid_run"),
+        )
+        context["report_matchup_display"] = build_matchup_display(
+            context["report_matchup"],
+            player_side=player_side,
         )
         context.update(side_context)
 
