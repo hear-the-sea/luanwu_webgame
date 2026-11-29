@@ -8,6 +8,7 @@ from hashlib import sha256
 from typing import Any
 
 from django.db import transaction
+from django.db.models import Q
 
 from battle.models import TroopTemplate
 from gameplay.constants import BUILDING_MAX_LEVELS, BuildingKeys
@@ -21,6 +22,7 @@ from .skill_policy import is_virtual_player_skill_allowed
 
 ALL_TEMPLATE_SENTINEL = "__all__"
 ALL_TRADEABLE_TEMPLATE_SENTINEL = "__all_tradeable__"
+DYNAMIC_RUNTIME_TEMPLATE_KEY_PREFIXES = ("soulorn_", "affix_")
 CORE_BUILDING_KEYS = (
     BuildingKeys.SILVER_VAULT,
     BuildingKeys.GRANARY,
@@ -167,6 +169,14 @@ def _configured_values(config: Mapping[str, Any], field: str) -> tuple[str, ...]
     if len(normalized) != len(set(normalized)):
         raise BootstrapCatalogError(f"projection.{field} contains duplicate keys")
     return normalized
+
+
+def _exclude_dynamic_runtime_templates(queryset):
+    """排除玩家运行时动态生成的魂饰与词缀变体模板，避免污染静态目录摘要或引发无关行锁。"""
+    dynamic_filter = Q()
+    for prefix in DYNAMIC_RUNTIME_TEMPLATE_KEY_PREFIXES:
+        dynamic_filter |= Q(key__startswith=prefix)
+    return queryset.exclude(dynamic_filter)
 
 
 def _selected_keys(
@@ -376,8 +386,12 @@ def _load_bootstrap_catalog_uncached(
         for row in selected_guest_rows
     )
 
+    configured_gear_keys = _configured_values(config, "gear_template_keys")
+    gear_queryset = GearTemplate.objects.order_by("key")
+    if ALL_TEMPLATE_SENTINEL in configured_gear_keys:
+        gear_queryset = _exclude_dynamic_runtime_templates(gear_queryset)
     gear_rows = list(
-        _queryset_for_lock(GearTemplate.objects.order_by("key"), lock=lock).values(
+        _queryset_for_lock(gear_queryset, lock=lock).values(
             "key",
             "slot",
             "rarity",
@@ -391,7 +405,7 @@ def _load_bootstrap_catalog_uncached(
     )
     available_gear_keys = {str(row["key"]) for row in gear_rows}
     selected_gear_keys = _selected_keys(
-        configured=_configured_values(config, "gear_template_keys"),
+        configured=configured_gear_keys,
         available=available_gear_keys,
         all_sentinels=frozenset({ALL_TEMPLATE_SENTINEL}),
         field="gear_template_keys",
@@ -462,9 +476,20 @@ def _load_bootstrap_catalog_uncached(
         missing_classes = sorted(entry.key for entry in troops if not entry.troop_class)
         raise BootstrapCatalogError("bootstrap troops are missing class mappings: " + ", ".join(missing_classes))
 
+    configured_item_keys = tuple(
+        dict.fromkeys(
+            (
+                *_configured_values(config, "item_template_keys"),
+                *_configured_values(config, "loot_item_template_keys"),
+            )
+        )
+    )
+    item_queryset = ItemTemplate.objects.filter(tradeable=True).order_by("key")
+    if set(configured_item_keys) & {ALL_TEMPLATE_SENTINEL, ALL_TRADEABLE_TEMPLATE_SENTINEL}:
+        item_queryset = _exclude_dynamic_runtime_templates(item_queryset)
     item_rows = list(
         _queryset_for_lock(
-            ItemTemplate.objects.filter(tradeable=True).order_by("key"),
+            item_queryset,
             lock=lock,
         ).values(
             "key",
@@ -477,14 +502,6 @@ def _load_bootstrap_catalog_uncached(
         )
     )
     available_item_keys = {str(row["key"]) for row in item_rows}
-    configured_item_keys = tuple(
-        dict.fromkeys(
-            (
-                *_configured_values(config, "item_template_keys"),
-                *_configured_values(config, "loot_item_template_keys"),
-            )
-        )
-    )
     selected_item_keys = _selected_keys(
         configured=configured_item_keys,
         available=available_item_keys,

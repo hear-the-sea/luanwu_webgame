@@ -22,9 +22,10 @@ from core.exceptions import GameError, ItemResourceOverflowConfirmationRequired
 from core.utils import is_ajax_request, json_error, safe_int, safe_positive_int
 from core.utils.rate_limit import rate_limit_json, rate_limit_page_get, rate_limit_redirect
 from gameplay.constants import UIConstants
-from gameplay.models import InventoryItem
+from gameplay.models import InventoryItem, ItemTemplate
 from gameplay.selectors.recruitment import get_recruitment_hall_context
 from gameplay.selectors.warehouse import get_warehouse_context
+from gameplay.services.inventory.core import get_warehouse_grain_quantity
 from gameplay.services.inventory.guest_items import (
     use_guest_disguise_card,
     use_guest_rarity_upgrade_item,
@@ -34,7 +35,7 @@ from gameplay.services.inventory.guest_items import (
     use_xidianka,
     use_xisuidan,
 )
-from gameplay.services.inventory.use import use_inventory_item
+from gameplay.services.inventory.use import MAX_LOOT_BOX_BATCH_OPEN, use_inventory_item
 from gameplay.services.manor.core import get_manor, project_manor_activity_for_read
 from gameplay.services.manor.treasury import move_item_to_treasury, move_item_to_warehouse
 from gameplay.services.resources import project_resource_production_for_read
@@ -254,6 +255,53 @@ class WarehouseView(LoginRequiredMixin, TemplateView):
         return context
 
 
+_IN_PLACE_USE_EFFECT_TYPES = frozenset(
+    {
+        ItemTemplate.EffectType.LOOT_BOX,
+        ItemTemplate.EffectType.RESOURCE_PACK,
+    }
+)
+
+
+def _build_in_place_use_response_data(
+    manor: Any,
+    *,
+    item_id: int,
+    effect_type: str,
+    binding_mode: str | None,
+) -> dict[str, Any] | None:
+    if effect_type not in _IN_PLACE_USE_EFFECT_TYPES:
+        return None
+    refreshed_item = InventoryItem.objects.filter(pk=item_id, manor=manor).only("quantity", "bound_quantity").first()
+    if refreshed_item is None:
+        remaining_quantity = 0
+    elif binding_mode == "bound":
+        remaining_quantity = int(refreshed_item.bound_quantity)
+    elif binding_mode == "unbound":
+        remaining_quantity = refreshed_item.unbound_quantity
+    else:
+        remaining_quantity = int(refreshed_item.quantity)
+
+    manor.refresh_from_db(fields=["silver", "silver_capacity", "grain", "grain_capacity"])
+    grain_quantity = get_warehouse_grain_quantity(manor)
+    max_batch_quantity = (
+        min(remaining_quantity, MAX_LOOT_BOX_BATCH_OPEN)
+        if effect_type == ItemTemplate.EffectType.LOOT_BOX
+        else (1 if remaining_quantity > 0 else 0)
+    )
+    return {
+        "in_place_update": True,
+        "item_id": item_id,
+        "binding_mode": binding_mode or "",
+        "remaining_quantity": remaining_quantity,
+        "max_batch_quantity": max_batch_quantity,
+        "sidebar": {
+            "grain_label": f"{grain_quantity}/{manor.grain_capacity}",
+            "silver_label": f"{manor.silver}/{manor.silver_capacity}",
+        },
+    }
+
+
 @login_required
 @require_POST
 @rate_limit_redirect("use_item", limit=50, window_seconds=60)
@@ -264,26 +312,42 @@ def use_item_view(request: HttpRequest, pk: int) -> HttpResponse:
     is_ajax = is_ajax_request(request)
     try:
         binding_mode = request.POST.get("binding_mode")
+        quantity = parse_positive_quantity(request.POST.get("quantity"), default=1)
+        if quantity is None:
+            return inventory_error_response(request, is_ajax, "使用数量必须为正整数")
         target_manor_id: int | None = None
         raw_target_manor_id = request.POST.get("target_manor_id", "").strip()
         if raw_target_manor_id:
             target_manor_id = safe_positive_int(raw_target_manor_id, default=None)
             if target_manor_id is None:
                 return inventory_error_response(request, is_ajax, "目标庄园参数无效")
-        payload = use_inventory_item(
-            item,
-            manor=manor,
-            binding_mode=binding_mode,
-            target_manor_id=target_manor_id,
-            guest_template_key=request.POST.get("guest_template_key"),
-            resource_overflow_confirmation=_load_resource_overflow_confirmation(
+        use_kwargs: dict[str, Any] = {
+            "manor": manor,
+            "binding_mode": binding_mode,
+            "target_manor_id": target_manor_id,
+            "guest_template_key": request.POST.get("guest_template_key"),
+            "resource_overflow_confirmation": _load_resource_overflow_confirmation(
                 request.POST.get("resource_overflow_confirmation", "")
             ),
+        }
+        if quantity != 1:
+            use_kwargs["quantity"] = quantity
+        payload = use_inventory_item(item, **use_kwargs)
+        extra_data = (
+            _build_in_place_use_response_data(
+                manor,
+                item_id=item.pk,
+                effect_type=item.template.effect_type,
+                binding_mode=binding_mode,
+            )
+            if is_ajax
+            else None
         )
         return success_response(
             request,
             is_ajax=is_ajax,
             message=build_inventory_use_success_message(payload, item_name=item.template.name),
+            extra_data=extra_data,
         )
     except ItemResourceOverflowConfirmationRequired as exc:
         if is_ajax:

@@ -7,6 +7,7 @@ through ``combat_runs`` remain in ``runs.py`` and import from here.
 from __future__ import annotations
 
 import logging
+from collections import defaultdict
 from datetime import datetime
 from typing import TYPE_CHECKING, Any, Dict
 
@@ -91,6 +92,69 @@ def _calculate_surviving_raid_troops(
         if surviving > 0:
             surviving_troops[troop_key] = surviving
     return surviving_troops
+
+
+def _allocate_group_proportionally(group: Dict[str, int], capacity: int) -> Dict[str, int]:
+    """Deterministically allocate capacity across same-tier troops via largest remainder."""
+    total = sum(group.values())
+    if capacity <= 0 or total <= 0:
+        return {}
+    if total <= capacity:
+        return dict(group)
+
+    allocations: Dict[str, int] = {}
+    remainders: list[tuple[int, int, str]] = []
+    allocated_total = 0
+    for key, count in group.items():
+        numerator = count * capacity
+        share = numerator // total
+        remainder = numerator % total
+        allocations[key] = share
+        allocated_total += share
+        remainders.append((remainder, count, key))
+
+    leftover = capacity - allocated_total
+    remainders.sort(key=lambda item: (-item[0], -item[1], item[2]))
+    for _remainder, _count, key in remainders[:leftover]:
+        allocations[key] += 1
+
+    return {key: count for key, count in allocations.items() if count > 0}
+
+
+def trim_troop_loadout_to_capacity(
+    troop_loadout: Any,
+    max_capacity: int,
+) -> tuple[Dict[str, int], Dict[str, int]]:
+    """按带兵上限确定性裁减护院编队，优先保留高阶兵种，返回 (保留编队, 退还超限编队)。"""
+    from ...recruitment.templates import get_recruit_config
+
+    normalized = _normalize_positive_int_mapping(troop_loadout)
+    remaining_capacity = max(0, int(max_capacity))
+    if not normalized or sum(normalized.values()) <= remaining_capacity:
+        return dict(normalized), {}
+    if remaining_capacity == 0:
+        return {}, dict(normalized)
+
+    by_level: dict[int, Dict[str, int]] = defaultdict(dict)
+    for key, count in normalized.items():
+        recruit = get_recruit_config(key) or {}
+        by_level[int(recruit.get("tech_level", 0))][key] = count
+
+    kept: Dict[str, int] = {}
+    for level in sorted(by_level, reverse=True):
+        group = by_level[level]
+        group_count = sum(group.values())
+        if group_count <= remaining_capacity:
+            kept.update(group)
+            remaining_capacity -= group_count
+        else:
+            kept.update(_allocate_group_proportionally(group, remaining_capacity))
+            remaining_capacity = 0
+        if remaining_capacity <= 0:
+            break
+
+    excess = {key: count - kept.get(key, 0) for key, count in normalized.items() if count > kept.get(key, 0)}
+    return kept, excess
 
 
 def _collect_troop_upserts(

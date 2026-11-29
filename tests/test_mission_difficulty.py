@@ -244,6 +244,7 @@ def test_0302_plan_a_mission_difficulty_migration_is_idempotent_and_reversible()
     from django.db import connection
 
     migration_302 = import_module("gameplay.migrations.0302_rebalance_mission_difficulty_plan_a")
+    migration_310 = import_module("gameplay.migrations.0310_rebalance_mission_counter_troops")
     yaml_missions = {
         row["key"]: row
         for row in yaml.safe_load((ROOT / "data/mission_templates.yaml").read_text(encoding="utf-8"))["missions"]
@@ -254,7 +255,8 @@ def test_0302_plan_a_mission_difficulty_migration_is_idempotent_and_reversible()
     for key, prev_fields in migration_302.PREVIOUS_MISSION_UPDATES.items():
         MissionTemplate.objects.update_or_create(key=key, defaults={"name": key, **prev_fields})
         for field, expected in migration_302.MISSION_UPDATES[key].items():
-            assert yaml_missions[key][field] == expected
+            final_expected = migration_310.MISSION_UPDATES.get(key, {}).get(field, expected)
+            assert yaml_missions[key][field] == final_expected
 
     unrelated = MissionTemplate.objects.create(
         key="unrelated_0302_mission",

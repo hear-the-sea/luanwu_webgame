@@ -202,7 +202,7 @@
                         </div>
                     </td>
                     <td><span class="tw-category-tag">{{ entry.category_display }}</span></td>
-                    <td>{{ entry.display_quantity }}</td>
+                    <td data-warehouse-quantity-cell>{{ entry.display_quantity }}</td>
                     <td class="tw-warehouse-actions">
                         {% if current_tab == 'warehouse' %}
                         {% if entry.treasury_deposit_blocked %}
@@ -252,6 +252,7 @@
                                     <form
                                         method="post"
                                         action="{% url 'gameplay:use_item' entry.id %}"
+                                        {% if entry.loot_box_batch_max|default:1 > 1 %}class="tw-use-batch-form"{% endif %}
                                         {% if entry.world_unique_use_status_summary %}
                                         data-world-unique-guest-name="{{ entry.world_unique_use_guest_name }}"
                                         data-world-unique-status-summary="{{ entry.world_unique_use_status_summary }}"
@@ -264,7 +265,27 @@
                                     >
                                         {% csrf_token %}
                                         <input type="hidden" name="binding_mode" value="{{ entry.binding_mode }}">
+                                        {% if entry.loot_box_batch_max|default:1 > 1 %}
+                                        <input
+                                            type="number"
+                                            name="quantity"
+                                            value="1"
+                                            min="1"
+                                            max="{{ entry.loot_box_batch_max }}"
+                                            inputmode="numeric"
+                                            autocomplete="off"
+                                            class="tw-quantity-input tw-use-quantity-input"
+                                            aria-label="开启数量"
+                                        >
+                                        {% endif %}
                                         <button type="submit" class="tw-btn-primary tw-btn-sm" {% if entry.quantity <= 0 %}disabled{% endif %}>使用</button>
+                                        {% if entry.loot_box_batch_max|default:1 > 1 %}
+                                        <button
+                                            type="button"
+                                            class="tw-btn-secondary tw-btn-sm js-batch-open-max"
+                                            data-batch-max="{{ entry.loot_box_batch_max }}"
+                                        >开{{ entry.loot_box_batch_max }}个</button>
+                                        {% endif %}
                                     </form>
                                     {% endif %}
                                     {% endwith %}

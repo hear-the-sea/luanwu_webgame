@@ -604,6 +604,66 @@ def test_v2_materialization_rejects_catalog_drift_before_creating_a_user(
         BotProfile.objects.count(),
     ) == counts_before
 
+    # Clearing the stale cache on drift ensures subsequent planning in the same
+    # worker process self-heals immediately instead of failing permanently.
+    recovered_plan = bootstrap.build_virtual_player_v2_bootstrap_plan(
+        "north",
+        "middle",
+        BotProfile.Archetype.BALANCED,
+        993_002,
+        FIXED_NOW,
+    )
+    recovered_profile = _materialize_v2_plan(recovered_plan)
+    assert recovered_profile.pk is not None
+
+
+@pytest.mark.django_db
+def test_bootstrap_catalog_ignores_dynamic_soulorn_and_affix_templates_created_after_planning(
+    released_v2_policy,
+    game_data,
+) -> None:
+    clear_bootstrap_catalog_cache()
+    plan = bootstrap.build_virtual_player_v2_bootstrap_plan(
+        "north",
+        "middle",
+        BotProfile.Archetype.BALANCED,
+        993_003,
+        FIXED_NOW,
+    )
+
+    # Simulate live players forging a soul ornament and dropping a new affix variant
+    # while this worker process still holds its cached unlocked bootstrap catalog.
+    GearTemplate.objects.create(
+        key="soulorn_runtime_test_0001",
+        name="动态魂饰",
+        slot="jewelry",
+        rarity="orange",
+    )
+    GearTemplate.objects.create(
+        key="affix_force__equip_runtime_test_0001",
+        name="力量之动态装备",
+        slot="weapon",
+        rarity="blue",
+    )
+    ItemTemplate.objects.create(
+        key="affix_force__equip_runtime_test_0001",
+        name="力量之动态装备",
+        effect_type=ItemTemplate.EffectType.TOOL,
+        rarity="blue",
+        tradeable=True,
+        price=100,
+        storage_space=1,
+    )
+
+    profile = _materialize_v2_plan(plan)
+    assert profile.pk is not None
+
+    clear_bootstrap_catalog_cache()
+    refreshed = load_bootstrap_catalog(load_virtual_player_config())
+    assert "soulorn_runtime_test_0001" not in {entry.key for entry in refreshed.gear}
+    assert "affix_force__equip_runtime_test_0001" not in {entry.key for entry in refreshed.gear}
+    assert "affix_force__equip_runtime_test_0001" not in {entry.key for entry in refreshed.inventory}
+
 
 @pytest.mark.django_db
 def test_v2_materialization_rolls_back_when_gear_exceeds_slot_capacity(

@@ -421,7 +421,9 @@ def build_skill_learning_candidates(
                 skill_keys=(*learned_keys, str(skill.key)),
                 formula_version=formula_version,
             )
-            power_gain = max(0, guest_power_after - guest_power_before)
+            power_gain = guest_power_after - guest_power_before
+            if power_gain < 0:
+                continue
             if power_gain > 0:
                 lineup_power_after = lineup_power_before + power_gain
                 components_after = dict(strength_before.components)

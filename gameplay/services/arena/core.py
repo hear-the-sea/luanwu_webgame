@@ -225,7 +225,11 @@ def register_arena_entry(manor: Manor, guest_ids: Iterable[int]) -> ArenaRegistr
 
     entry_count = tournament.entries.count()
     current_time = timezone.now()
-    demand = reconcile_tournament_demand_locked(tournament, now=current_time)
+    demand = reconcile_tournament_demand_locked(
+        tournament,
+        now=current_time,
+        reevaluate_members=False,
+    )
     observe_fill_service_locked(event=tournament, mode="tournament", now=current_time, phase="registration")
     auto_started = False
     if entry_count >= tournament.player_limit:
@@ -271,7 +275,11 @@ def cancel_arena_entry(manor: Manor) -> int:
         id__in=tournament_ids,
         status=ArenaTournament.Status.RECRUITING,
     ):
-        reconcile_tournament_demand_locked(tournament, now=current_time)
+        reconcile_tournament_demand_locked(
+            tournament,
+            now=current_time,
+            reevaluate_members=False,
+        )
         observe_fill_service_locked(event=tournament, mode="tournament", now=current_time, phase="cancellation")
         transaction.on_commit(partial(queue_virtual_reserve_reconcile, "tournament", tournament.id))
     return len(entry_ids)

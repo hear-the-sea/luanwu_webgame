@@ -56,6 +56,23 @@ WEBSOCKET_CAPACITY_EXCEPTIONS: tuple[type[Exception], ...] = (
     WebSocketConnectionLimitUnavailable,
     *INFRASTRUCTURE_EXCEPTIONS,
 )
+_CLOSED_ASGI_WEBSOCKET_MESSAGES = (
+    "Unexpected ASGI message 'websocket.send'",
+    "Unexpected ASGI message 'websocket.close'",
+    "Unexpected ASGI message 'websocket.accept'",
+)
+_CLOSED_ASGI_WEBSOCKET_REASONS = (
+    "after sending 'websocket.close'",
+    "response already completed",
+)
+
+
+def _is_closed_websocket_runtime_error(exc: RuntimeError) -> bool:
+    """Identify Uvicorn's closed-WebSocket ASGI protocol race without hiding generic RuntimeErrors."""
+    message = str(exc)
+    return any(prefix in message for prefix in _CLOSED_ASGI_WEBSOCKET_MESSAGES) and any(
+        reason in message for reason in _CLOSED_ASGI_WEBSOCKET_REASONS
+    )
 
 
 def is_websocket_session_valid(scope: dict) -> bool:
@@ -117,7 +134,14 @@ class SingleSessionWebSocketMixin:
         if self._websocket_closing:
             return
         self._websocket_closing = True
-        await super().close(code=code, reason=reason)  # type: ignore[misc]
+        try:
+            await super().close(code=code, reason=reason)  # type: ignore[misc]
+        except Disconnected:
+            return
+        except RuntimeError as exc:
+            if _is_closed_websocket_runtime_error(exc):
+                return
+            raise
 
     async def send(self, text_data: str | None = None, bytes_data: bytes | None = None, close: bool = False) -> None:
         if self._websocket_closing:
@@ -127,6 +151,11 @@ class SingleSessionWebSocketMixin:
         except Disconnected:
             # 客户端关闭可能早于 disconnect 消息；只处理协议已断开的竞争。
             self._websocket_closing = True
+        except RuntimeError as exc:
+            if _is_closed_websocket_runtime_error(exc):
+                self._websocket_closing = True
+                return
+            raise
 
     async def send_json(self, content: Any, close: bool = False) -> None:
         if self._websocket_closing:
@@ -301,6 +330,8 @@ class SingleSessionWebSocketMixin:
         try:
             while True:
                 await asyncio.sleep(interval)
+                if self._websocket_closing:
+                    return
                 refresh_now = self._session_validation_now()
                 refreshed = True
                 ip_refreshed = True
@@ -424,7 +455,16 @@ class SingleSessionWebSocketMixin:
         if close_code is None:
             close_code = self._session_rejection_close_code()
         if message_type == "websocket.connect" and close_code is not None:
-            await self.accept()  # type: ignore[attr-defined]
+            try:
+                await self.accept()  # type: ignore[attr-defined]
+            except Disconnected:
+                self._websocket_closing = True
+                return
+            except RuntimeError as exc:
+                if _is_closed_websocket_runtime_error(exc):
+                    self._websocket_closing = True
+                    return
+                raise
         if close_code is None:
             await self.close()  # type: ignore[attr-defined]
         else:

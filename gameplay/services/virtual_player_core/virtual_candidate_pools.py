@@ -363,7 +363,9 @@ def build_virtual_skill_learning_candidates(
             except GuestNotRequirementError:
                 continue
             after_power = _guest_power(guest, skill_keys=(*learned_keys, skill_key))
-            power_gain = max(0, after_power - before_power)
+            power_gain = after_power - before_power
+            if power_gain < 0:
+                continue
             spec = SkillLearningActionSpec(
                 guest_id=int(guest.id),
                 inventory_item_id=0,

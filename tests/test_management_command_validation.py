@@ -553,11 +553,7 @@ def test_default_mission_templates_import_zhuolu_zhongyuan():
         "task_zhuolu_shitieshou",
     ]
     assert mission.enemy_troops == {
-        "dao_sheng": 1000,
-        "qiang_wang": 1000,
-        "jian_sheng": 1000,
-        "quan_sheng": 900,
-        "arrow_god": 900,
+        "quan_sheng": 4800,
     }
     assert mission.enemy_technology == {"level": 10, "guest_level": 100, "guest_bonus": 0.62}
     assert mission.drop_table == {"silver": 130000, "mission_chest_v3_zhuolu_zhongyuan": 1}

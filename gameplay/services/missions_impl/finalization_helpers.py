@@ -184,9 +184,10 @@ def return_attacker_troops_after_mission(locked_run: Any, report: Any, *, logger
     if locked_run.mission.is_defense:
         return
 
-    from ..recruitment.troops import _return_surviving_troops_batch
+    from ..recruitment.troops import _extract_positive_troop_loadout, _return_surviving_troops_batch
 
-    loadout = _require_mapping_payload(getattr(locked_run, "troop_loadout", None), field_name="troop_loadout")
+    raw_loadout = _require_mapping_payload(getattr(locked_run, "troop_loadout", None), field_name="troop_loadout")
+    loadout = _extract_positive_troop_loadout(raw_loadout)
     if not loadout:
         return
 

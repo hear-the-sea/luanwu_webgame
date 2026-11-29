@@ -132,6 +132,23 @@ def _deduct_troops_batch(manor: "Manor", loadout: Dict[str, int]) -> None:
     deduct_dispatch_troops_locked(manor, loadout)
 
 
+def _extract_positive_troop_loadout(loadout: Optional[Dict[str, int]]) -> Dict[str, int]:
+    """过滤掉数量为 0 或无效的兵种条目，仅保留实际出征的正数兵力。"""
+    if not loadout:
+        return {}
+    positive_loadout: Dict[str, int] = {}
+    for key, raw_count in loadout.items():
+        if isinstance(raw_count, bool):
+            continue
+        try:
+            count = int(raw_count or 0)
+        except (TypeError, ValueError):
+            continue
+        if count > 0:
+            positive_loadout[key] = count
+    return positive_loadout
+
+
 def _return_surviving_troops_batch(
     manor: "Manor",
     loadout: Dict[str, int],
@@ -145,7 +162,8 @@ def _return_surviving_troops_batch(
         loadout: 原始出征护院配置 {troop_key: count}
         report: 战报对象（可选，用于计算伤亡）
     """
-    if not loadout:
+    positive_loadout = _extract_positive_troop_loadout(loadout)
+    if not positive_loadout:
         return
 
     from ..manor.troop_bank import return_troops_to_manor_or_bank_locked
@@ -155,12 +173,12 @@ def _return_surviving_troops_batch(
 
     if not report:
         # 没有战报（撤退等情况），全部归还
-        return_troops_to_manor_or_bank_locked(manor, loadout, add_to_manor=_restore_troops)
+        return_troops_to_manor_or_bank_locked(manor, positive_loadout, add_to_manor=_restore_troops)
         return
 
-    casualties = _extract_casualties_for_loadout(loadout, report)
-    troops_lost = _build_troops_lost(loadout, casualties)
-    surviving_troops = _calculate_surviving_troops(manor, loadout, troops_lost)
+    casualties = _extract_casualties_for_loadout(positive_loadout, report)
+    troops_lost = _build_troops_lost(positive_loadout, casualties)
+    surviving_troops = _calculate_surviving_troops(manor, positive_loadout, troops_lost)
 
     # 批量归还
     if surviving_troops:
@@ -175,9 +193,9 @@ def _return_surviving_troops_batch(
         logger.warning(
             "没有存活护院需要归还: manor_id=%s, loadout=%s, troops_lost=%s",
             manor.id,
-            loadout,
+            positive_loadout,
             troops_lost,
-            extra={"manor_id": manor.id, "loadout": loadout, "troops_lost": troops_lost},
+            extra={"manor_id": manor.id, "loadout": positive_loadout, "troops_lost": troops_lost},
         )
 
 

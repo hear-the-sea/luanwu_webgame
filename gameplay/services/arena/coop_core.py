@@ -185,7 +185,11 @@ def register_arena_coop_entry(manor: Manor, guest_ids: Iterable[int]) -> ArenaCo
     entry = upsert_entry_with_snapshots_locked(event, locked_manor, selected_guests)
     entry_count = event.entries.filter(status=ArenaCoopEntry.Status.REGISTERED).count()
     current_time = timezone.now()
-    demand = reconcile_coop_demand_locked(event, now=current_time)
+    demand = reconcile_coop_demand_locked(
+        event,
+        now=current_time,
+        reevaluate_members=False,
+    )
     observe_fill_service_locked(event=event, mode="coop", now=current_time, phase="registration")
     moved_to_preparing = False
     if entry_count >= event.player_limit:
@@ -262,7 +266,7 @@ def cancel_arena_coop_entry(manor: Manor) -> int:
         today_local_date_fn=_today_local_date,
         today_bounds_fn=_today_bounds,
     )
-    reconcile_coop_demand_locked(event, now=current_time)
+    reconcile_coop_demand_locked(event, now=current_time, reevaluate_members=False)
     observe_fill_service_locked(event=event, mode="coop", now=current_time, phase="cancellation")
     transaction.on_commit(lambda: queue_virtual_reserve_reconcile("coop", event.id))
     return 1

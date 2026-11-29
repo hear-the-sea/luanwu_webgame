@@ -20,6 +20,7 @@ def _apply_reconcile_transition(
     *,
     now,
     emit_shortage_observation: bool,
+    reevaluate_members: bool = True,
 ) -> ArenaVirtualDemand | None:
     if transition.closed_demand is not None:
         released_member_count = release_virtual_reserve_members_for_demand(transition.closed_demand)
@@ -36,7 +37,7 @@ def _apply_reconcile_transition(
     demand = transition.active_demand
     if demand is None:
         return None
-    if transition.reevaluate_members:
+    if reevaluate_members and transition.reevaluate_members:
         reevaluate_existing_members(demand, now=now)
     merge_arena_population_activation(transition, now=now)
     log_demand_event(
@@ -59,6 +60,7 @@ def reconcile_tournament_demand_locked(
     *,
     now=None,
     emit_shortage_observation: bool = True,
+    reevaluate_members: bool = True,
 ) -> ArenaVirtualDemand | None:
     current_time = now or timezone.now()
     transition = reconcile_tournament_demand_state_locked(tournament, now=current_time)
@@ -66,6 +68,7 @@ def reconcile_tournament_demand_locked(
         transition,
         now=current_time,
         emit_shortage_observation=emit_shortage_observation,
+        reevaluate_members=reevaluate_members,
     )
 
 
@@ -74,6 +77,7 @@ def reconcile_coop_demand_locked(
     *,
     now=None,
     emit_shortage_observation: bool = True,
+    reevaluate_members: bool = True,
 ) -> ArenaVirtualDemand | None:
     current_time = now or timezone.now()
     transition = reconcile_coop_demand_state_locked(event, now=current_time)
@@ -81,6 +85,7 @@ def reconcile_coop_demand_locked(
         transition,
         now=current_time,
         emit_shortage_observation=emit_shortage_observation,
+        reevaluate_members=reevaluate_members,
     )
 
 

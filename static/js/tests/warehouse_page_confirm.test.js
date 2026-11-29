@@ -354,3 +354,332 @@ test("warehouse page asks again when the server refreshes a stale overflow snaps
   assert.equal(env.calls.success.length, 1);
   assert.equal(env.calls.reload, 1);
 });
+
+function createInPlaceWarehouseEnv({
+  initialQuantity = 14,
+  initialBatchMax = 10,
+  fetchResponses = [],
+} = {}) {
+  const source = readScript("warehouse-page.js");
+  const listeners = new Map();
+  const calls = {
+    fetch: [],
+    success: [],
+    error: [],
+    reload: 0,
+  };
+
+  let rowRemoved = false;
+  let qtyInputRemoved = false;
+  let batchBtnRemoved = false;
+  const appendedEmptyRows = [];
+
+  const quantityCell = { textContent: String(initialQuantity) };
+  const treasuryInput = { value: "10", max: String(initialQuantity) };
+  const useQtyInput = {
+    value: "8",
+    max: String(initialBatchMax),
+    remove() {
+      qtyInputRemoved = true;
+    },
+  };
+  const submitButton = { textContent: "使用", disabled: false };
+  const batchMaxButton = {
+    textContent: `开${initialBatchMax}个`,
+    disabled: false,
+    dataset: { batchMax: String(initialBatchMax) },
+    addEventListener(type, handler) {
+      listeners.set(`batchBtn:${type}`, handler);
+    },
+    remove() {
+      batchBtnRemoved = true;
+    },
+  };
+  const sidebarGrain = { textContent: "100/5000" };
+  const sidebarSilver = { textContent: "200/50000" };
+  const formClasses = new Set(initialBatchMax > 1 ? ["tw-use-batch-form"] : []);
+
+  const tbody = {
+    querySelectorAll(selector) {
+      if (selector === "tr:not(.tw-empty-row)") {
+        return rowRemoved ? [] : [row];
+      }
+      return [];
+    },
+    appendChild(node) {
+      appendedEmptyRows.push(node);
+    },
+  };
+
+  const row = {
+    parentElement: tbody,
+    remove() {
+      rowRemoved = true;
+    },
+    querySelector(selector) {
+      if (selector === "[data-warehouse-quantity-cell]") {
+        return quantityCell;
+      }
+      if (selector === '.tw-action-treasury input[name="quantity"]') {
+        return treasuryInput;
+      }
+      return null;
+    },
+  };
+
+  const form = {
+    action: "/warehouse/use/9/",
+    dataset: {},
+    classList: {
+      remove(cls) {
+        formClasses.delete(cls);
+      },
+      has(cls) {
+        return formClasses.has(cls);
+      },
+    },
+    closest(selector) {
+      return selector === "tr" ? row : null;
+    },
+    querySelector(selector) {
+      if (selector === 'button[type="submit"]') {
+        return submitButton;
+      }
+      if (selector === ".tw-use-quantity-input") {
+        return qtyInputRemoved ? null : useQtyInput;
+      }
+      if (selector === ".js-batch-open-max") {
+        return batchBtnRemoved ? null : batchMaxButton;
+      }
+      return null;
+    },
+    addEventListener(type, handler) {
+      listeners.set(`form:${type}`, handler);
+    },
+  };
+
+  const document = {
+    documentElement: { scrollTop: 0 },
+    addEventListener(type, handler) {
+      listeners.set(type, handler);
+    },
+    createElement(tag) {
+      return {
+        tagName: tag.toUpperCase(),
+        className: "",
+        textContent: "",
+        children: [],
+        appendChild(child) {
+          this.children.push(child);
+        },
+      };
+    },
+    querySelector(selector) {
+      if (selector === ".tw-warehouse-card") return { dataset: {} };
+      if (selector === "[data-sidebar-grain]") return sidebarGrain;
+      if (selector === "[data-sidebar-silver]") return sidebarSilver;
+      return null;
+    },
+    querySelectorAll(selector) {
+      if (selector === ".tw-warehouse-actions form, .tw-action-return-form, #target-item-use-form, .js-player-choice-use-form") {
+        return [form];
+      }
+      return [];
+    },
+    getElementById() {
+      return null;
+    },
+  };
+
+  const sessionStorage = {
+    getItem() { return null; },
+    setItem() {},
+    removeItem() {},
+  };
+
+  const windowObject = {
+    WarehousePageCore: {
+      formatSoulFusionRequirementHint() { return ""; },
+      buildWarehouseFilterState() { return {}; },
+      shouldGuestMatchWarehouseFilter() { return true; },
+    },
+    gameDialog: {
+      success(message) {
+        calls.success.push(message);
+        return Promise.resolve();
+      },
+      error(message) {
+        calls.error.push(message);
+        return Promise.resolve();
+      },
+    },
+    location: {
+      reload() {
+        calls.reload += 1;
+      },
+    },
+    scrollY: 0,
+    scrollTo() {},
+  };
+
+  const context = {
+    window: windowObject,
+    document,
+    sessionStorage,
+    FormData: function FakeFormData(target) {
+      this.target = target;
+      this.values = new Map();
+      this.set = (key, value) => this.values.set(key, String(value));
+      this.get = (key) => this.values.get(key) ?? null;
+      this.append = (key, value) => this.values.set(key, String(value));
+    },
+    fetch(url, options) {
+      const idx = calls.fetch.length;
+      calls.fetch.push({ url, options });
+      const spec = fetchResponses[idx] || fetchResponses[fetchResponses.length - 1];
+      if (spec instanceof Error) {
+        return Promise.reject(spec);
+      }
+      if (spec.nonJsonStatus) {
+        return Promise.resolve({
+          status: spec.nonJsonStatus,
+          json: () => Promise.reject(new SyntaxError("Unexpected token <")),
+        });
+      }
+      return Promise.resolve({
+        status: spec.status || 200,
+        json: () => Promise.resolve(spec.payload),
+      });
+    },
+    alert() {},
+    console,
+    setTimeout,
+    clearTimeout,
+  };
+
+  vm.runInNewContext(source, context, { filename: "warehouse-page.js" });
+  listeners.get("DOMContentLoaded")();
+
+  return {
+    appendedEmptyRows,
+    batchMaxButton,
+    calls,
+    clickBatchMax: () => listeners.get("batchBtn:click")(),
+    dispatchSubmit: () => listeners.get("form:submit")({ preventDefault() {} }),
+    formClasses,
+    isBatchBtnRemoved: () => batchBtnRemoved,
+    isQtyInputRemoved: () => qtyInputRemoved,
+    isRowRemoved: () => rowRemoved,
+    quantityCell,
+    sidebarGrain,
+    sidebarSilver,
+    submitButton,
+    treasuryInput,
+    useQtyInput,
+  };
+}
+
+test("warehouse loot box batch open updates row and sidebar in place without reloading", async () => {
+  const env = createInPlaceWarehouseEnv({
+    initialQuantity: 14,
+    initialBatchMax: 10,
+    fetchResponses: [
+      {
+        payload: {
+          success: true,
+          in_place_update: true,
+          message: "演武宝箱 使用成功：开启 10 个宝箱获得：银两+1000",
+          remaining_quantity: 4,
+          max_batch_quantity: 4,
+          sidebar: {
+            grain_label: "250/5000",
+            silver_label: "1200/50000",
+          },
+        },
+      },
+      {
+        payload: {
+          success: true,
+          in_place_update: true,
+          message: "演武宝箱 使用成功：开启 3 个宝箱获得：银两+300",
+          remaining_quantity: 1,
+          max_batch_quantity: 1,
+          sidebar: {
+            grain_label: "250/5000",
+            silver_label: "1500/50000",
+          },
+        },
+      },
+      {
+        payload: {
+          success: true,
+          in_place_update: true,
+          message: "演武宝箱 使用成功：打开宝箱获得：银两+100",
+          remaining_quantity: 0,
+          max_batch_quantity: 0,
+          sidebar: {
+            grain_label: "250/5000",
+            silver_label: "1600/50000",
+          },
+        },
+      },
+    ],
+  });
+
+  // 1) 点击「开10个」
+  await env.clickBatchMax();
+  assert.equal(env.calls.reload, 0);
+  assert.equal(env.calls.fetch[0].options.body.get("quantity"), "10");
+  assert.equal(env.quantityCell.textContent, "4");
+  assert.equal(env.useQtyInput.max, "4");
+  assert.equal(env.useQtyInput.value, "4");
+  assert.equal(env.batchMaxButton.dataset.batchMax, "4");
+  assert.equal(env.batchMaxButton.textContent, "开4个");
+  assert.equal(env.treasuryInput.max, "4");
+  assert.equal(env.treasuryInput.value, "4");
+  assert.equal(env.sidebarGrain.textContent, "250/5000");
+  assert.equal(env.sidebarSilver.textContent, "1200/50000");
+  assert.equal(env.submitButton.disabled, false);
+  assert.equal(env.submitButton.textContent, "使用");
+  assert.equal(env.batchMaxButton.disabled, false);
+
+  // 2) 剩余降至 1 个时移除批量控件，保留单次使用按钮
+  await env.dispatchSubmit();
+  assert.equal(env.calls.reload, 0);
+  assert.equal(env.quantityCell.textContent, "1");
+  assert.equal(env.isQtyInputRemoved(), true);
+  assert.equal(env.isBatchBtnRemoved(), true);
+  assert.equal(env.formClasses.has("tw-use-batch-form"), false);
+  assert.equal(env.submitButton.disabled, false);
+
+  // 3) 剩余归零时移除行并插入空状态提示，仍然不整页刷新
+  await env.dispatchSubmit();
+  assert.equal(env.calls.reload, 0);
+  assert.equal(env.isRowRemoved(), true);
+  assert.equal(env.appendedEmptyRows.length, 1);
+  assert.equal(env.sidebarSilver.textContent, "1600/50000");
+  assert.equal(env.calls.success.length, 3);
+});
+
+test("warehouse action form shows friendly error on 429 HTML or network error without reloading", async () => {
+  const env = createInPlaceWarehouseEnv({
+    initialQuantity: 5,
+    initialBatchMax: 5,
+    fetchResponses: [
+      { nonJsonStatus: 429 },
+      new Error("network down"),
+    ],
+  });
+
+  await env.dispatchSubmit();
+  assert.equal(env.calls.reload, 0);
+  assert.equal(env.calls.error[0], "操作过于频繁，请稍后再试");
+  assert.equal(env.submitButton.disabled, false);
+  assert.equal(env.submitButton.textContent, "使用");
+
+  await env.dispatchSubmit();
+  assert.equal(env.calls.reload, 0);
+  assert.equal(env.calls.error[1], "网络请求失败，请稍后重试");
+  assert.equal(env.submitButton.disabled, false);
+  assert.equal(env.submitButton.textContent, "使用");
+});

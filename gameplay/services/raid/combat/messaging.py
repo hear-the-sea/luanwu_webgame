@@ -13,6 +13,7 @@ from .loot import (
     _format_capture_description,
     _format_loot_description,
     _format_unique_guest_loss_description,
+    _format_unique_guest_march_impact_notice,
 )
 from .troops import _normalize_mapping, _normalize_positive_int_mapping
 
@@ -179,10 +180,14 @@ def _send_raid_battle_messages(run: RaidRun) -> None:
     _send_raid_capture_messages(run, battle_rewards.get("capture"))
     if unique_guest_loss_desc:
         loser_manor = run.defender if run.is_attacker_victory else run.attacker
+        march_impact = _format_unique_guest_march_impact_notice(battle_rewards.get("unique_guest_loss"))
+        body = f"本次踢馆中，{unique_guest_loss_desc}。吕布已回归在野，其他玩家可再次使用专属召唤卷轴招募。"
+        if march_impact:
+            body = f"{body}\n\n{march_impact}"
         create_message(
             manor=loser_manor,
             kind="battle",
             title="唯一门客失去通知",
-            body=f"本次踢馆中，{unique_guest_loss_desc}。吕布已回归在野，其他玩家可再次使用专属召唤卷轴招募。",
+            body=body,
             battle_report=run.battle_report,
         )

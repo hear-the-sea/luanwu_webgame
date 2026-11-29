@@ -153,6 +153,34 @@ def test_return_attacker_troops_after_mission_rejects_invalid_troop_loadout():
         )
 
 
+def test_return_attacker_troops_after_mission_and_batch_skip_all_zero_loadout_without_warning(caplog):
+    from gameplay.services.recruitment import troops as recruitment_troops
+
+    warnings: list[str] = []
+    locked_run = SimpleNamespace(
+        mission=SimpleNamespace(is_defense=False),
+        troop_loadout={"scout": 0, "archer": 0, "arrow_god": 0},
+        is_retreating=False,
+        manor=SimpleNamespace(id=1),
+        id=12,
+    )
+
+    with caplog.at_level("WARNING", logger=recruitment_troops.logger.name):
+        return_attacker_troops_after_mission(
+            locked_run,
+            report=SimpleNamespace(losses={"attacker": {"casualties": []}}),
+            logger=SimpleNamespace(warning=lambda msg, *_a, **_k: warnings.append(msg)),
+        )
+        recruitment_troops._return_surviving_troops_batch(
+            SimpleNamespace(id=1),
+            {"scout": 0, "archer": 0, "arrow_god": 0},
+            report=SimpleNamespace(losses={"attacker": {"casualties": []}}),
+        )
+
+    assert warnings == []
+    assert "没有存活护院需要归还" not in caplog.text
+
+
 def test_build_mission_drops_with_salvage_rejects_invalid_report_drops():
     locked_run = SimpleNamespace(mission=SimpleNamespace(is_defense=False, drop_table={}), id=12)
     report = SimpleNamespace(drops="bad-drops")

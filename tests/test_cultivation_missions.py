@@ -16,6 +16,7 @@ enemy_rules = import_module("gameplay.migrations.0207_cultivation_enemy_profiles
 alignment_rules = import_module("gameplay.migrations.0208_align_cultivation_difficulty")
 curve_rebalance_299 = import_module("gameplay.migrations.0299_rebalance_mission_difficulty_curve")
 plan_a_302 = import_module("gameplay.migrations.0302_rebalance_mission_difficulty_plan_a")
+counter_troops_310 = import_module("gameplay.migrations.0310_rebalance_mission_counter_troops")
 DATA = Path(__file__).resolve().parents[1] / "data"
 ITEMS = {row["key"]: row for row in yaml.safe_load((DATA / "item_templates.yaml").read_text())["items"]}
 MISSIONS = {row["key"]: row for row in yaml.safe_load((DATA / "mission_templates.yaml").read_text())["missions"]}
@@ -38,6 +39,7 @@ def test_cultivation_rewards_and_frozen_migration_match(key, limit, books, wash,
         expected_mission["enemy_technology"] = {"level": 6, "guest_level": 58, "guest_bonus": 0.1}
     expected_mission.update(curve_rebalance_299.MISSION_UPDATES.get(key, {}))
     expected_mission.update(plan_a_302.MISSION_UPDATES.get(key, {}))
+    expected_mission.update(counter_troops_310.MISSION_UPDATES.get(key, {}))
     assert {k: v for k, v in mission.items() if k != "key"} == expected_mission
     assert mission["daily_limit"] == limit
     assert mission["mission_card_daily_limit"] == 0

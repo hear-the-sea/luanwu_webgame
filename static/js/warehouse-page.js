@@ -428,6 +428,207 @@
     }
   };
 
+  const parseJsonResponse = async (response) => {
+    try {
+      return await response.json();
+    } catch (_error) {
+      if (response?.status === 429) {
+        return { success: false, error: "操作过于频繁，请稍后再试" };
+      }
+      return { success: false, error: "请求失败，请稍后重试" };
+    }
+  };
+
+  const updateSidebarResources = (sidebar) => {
+    if (!sidebar || typeof sidebar !== "object") {
+      return;
+    }
+    if (typeof sidebar.grain_label === "string") {
+      const grainElement = document.querySelector("[data-sidebar-grain]");
+      if (grainElement) {
+        grainElement.textContent = sidebar.grain_label;
+      }
+    }
+    if (typeof sidebar.silver_label === "string") {
+      const silverElement = document.querySelector("[data-sidebar-silver]");
+      if (silverElement) {
+        silverElement.textContent = sidebar.silver_label;
+      }
+    }
+  };
+
+  const applyInPlaceWarehouseUpdate = (form, data) => {
+    updateSidebarResources(data.sidebar);
+    const row = typeof form.closest === "function" ? form.closest("tr") : null;
+    const rawRemaining = Number(data.remaining_quantity);
+    const remaining = Number.isFinite(rawRemaining) ? Math.max(0, rawRemaining) : 0;
+
+    if (!row) {
+      return;
+    }
+
+    if (remaining <= 0) {
+      const tbody = row.parentElement || (typeof row.closest === "function" ? row.closest("tbody") : null);
+      if (typeof row.remove === "function") {
+        row.remove();
+      }
+      if (
+        tbody
+        && typeof tbody.querySelectorAll === "function"
+        && tbody.querySelectorAll("tr:not(.tw-empty-row)").length === 0
+        && typeof document.createElement === "function"
+      ) {
+        const emptyRow = document.createElement("tr");
+        emptyRow.className = "tw-empty-row";
+        const emptyCell = document.createElement("td");
+        emptyCell.colSpan = 4;
+        emptyCell.className = "tw-empty-hint";
+        emptyCell.textContent = "当前页物品已全部使用，切换分类或刷新页面可查看最新物品。";
+        emptyRow.appendChild(emptyCell);
+        tbody.appendChild(emptyRow);
+      }
+      return;
+    }
+
+    const quantityCell = row.querySelector("[data-warehouse-quantity-cell]");
+    if (quantityCell) {
+      quantityCell.textContent = String(remaining);
+    }
+
+    const rawMaxBatch = Number(data.max_batch_quantity);
+    const maxBatch = Number.isFinite(rawMaxBatch) ? Math.max(0, rawMaxBatch) : 1;
+    const useQtyInput = form.querySelector(".tw-use-quantity-input");
+    const batchMaxBtn = form.querySelector(".js-batch-open-max");
+    if (maxBatch > 1) {
+      if (useQtyInput) {
+        useQtyInput.max = String(maxBatch);
+        const currentVal = Number.parseInt(useQtyInput.value, 10);
+        if (!Number.isFinite(currentVal) || currentVal < 1) {
+          useQtyInput.value = "1";
+        } else if (currentVal > maxBatch) {
+          useQtyInput.value = String(maxBatch);
+        }
+      }
+      if (batchMaxBtn) {
+        batchMaxBtn.dataset.batchMax = String(maxBatch);
+        batchMaxBtn.textContent = `开${maxBatch}个`;
+      }
+    } else {
+      if (useQtyInput && typeof useQtyInput.remove === "function") {
+        useQtyInput.remove();
+      }
+      if (batchMaxBtn && typeof batchMaxBtn.remove === "function") {
+        batchMaxBtn.remove();
+      }
+      form.classList?.remove("tw-use-batch-form");
+    }
+
+    const treasuryInput = row.querySelector('.tw-action-treasury input[name="quantity"]');
+    if (treasuryInput) {
+      treasuryInput.max = String(remaining);
+      const currentTransfer = Number.parseInt(treasuryInput.value, 10);
+      if (Number.isFinite(currentTransfer) && currentTransfer > remaining) {
+        treasuryInput.value = String(remaining);
+      }
+    }
+  };
+
+  const submitWarehouseActionForm = async (form, { overrideQuantity = null } = {}) => {
+    if (form.dataset.submitting === "1") {
+      return;
+    }
+
+    const submitBtn = form.querySelector('button[type="submit"]');
+    const batchMaxBtn = form.querySelector(".js-batch-open-max");
+    const originalText = submitBtn?.textContent || "";
+
+    const confirmed = await confirmWarehouseUseForm(form);
+    if (!confirmed) {
+      return;
+    }
+
+    const restoreButtons = () => {
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = originalText;
+      }
+      const liveBatchBtn = form.querySelector(".js-batch-open-max");
+      if (liveBatchBtn) {
+        liveBatchBtn.disabled = false;
+      }
+    };
+
+    form.dataset.submitting = "1";
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = "处理中...";
+    }
+    if (batchMaxBtn) {
+      batchMaxBtn.disabled = true;
+    }
+
+    try {
+      const formData = new FormData(form);
+      if (overrideQuantity !== null && overrideQuantity !== "") {
+        formData.set("quantity", String(overrideQuantity));
+      }
+      let response = await fetch(form.action, {
+        method: "POST",
+        body: formData,
+        headers: { "X-Requested-With": "XMLHttpRequest" },
+      });
+      let data = await parseJsonResponse(response);
+
+      while (data.requires_confirmation && data.confirmation_type === "resource_overflow") {
+        const confirmationToken = data.confirmation_token;
+        if (typeof confirmationToken !== "string" || !confirmationToken) {
+          await showErrorDialog("资源确认信息已失效，请重新操作");
+          restoreButtons();
+          return;
+        }
+
+        const overflowConfirmed = await confirmResourceOverflow(data);
+        if (!overflowConfirmed) {
+          restoreButtons();
+          return;
+        }
+
+        formData.set("resource_overflow_confirmation", confirmationToken);
+        response = await fetch(form.action, {
+          method: "POST",
+          body: formData,
+          headers: { "X-Requested-With": "XMLHttpRequest" },
+        });
+        data = await parseJsonResponse(response);
+      }
+
+      if (data.success) {
+        if (data.in_place_update === true) {
+          applyInPlaceWarehouseUpdate(form, data);
+          restoreButtons();
+          if (data.message) {
+            await showSuccessDialog(data.message);
+          }
+          return;
+        }
+        saveScrollPosition();
+        if (data.message) {
+          await showSuccessDialog(data.message);
+        }
+        window.location.reload();
+        return;
+      }
+
+      await showErrorDialog(data.error || "操作失败");
+      restoreButtons();
+    } catch (_error) {
+      await showErrorDialog("网络请求失败，请稍后重试");
+      restoreButtons();
+    } finally {
+      delete form.dataset.submitting;
+    }
+  };
+
   const bindWarehouseActionForms = (root = document) => {
     root.querySelectorAll(".tw-warehouse-actions form, .tw-action-return-form, #target-item-use-form, .js-player-choice-use-form").forEach((form) => {
       if (form.dataset.ajaxBound === "1") {
@@ -436,76 +637,19 @@
       form.dataset.ajaxBound = "1";
       form.addEventListener("submit", async (event) => {
         event.preventDefault();
-        const submitBtn = form.querySelector('button[type="submit"]');
-        const originalText = submitBtn?.textContent || "";
-
-        const confirmed = await confirmWarehouseUseForm(form);
-        if (!confirmed) {
-          return;
-        }
-
-        if (submitBtn) {
-          submitBtn.disabled = true;
-          submitBtn.textContent = "处理中...";
-        }
-
-        try {
-          const formData = new FormData(form);
-          let response = await fetch(form.action, {
-            method: "POST",
-            body: formData,
-            headers: { "X-Requested-With": "XMLHttpRequest" },
-          });
-          let data = await response.json();
-
-          while (data.requires_confirmation && data.confirmation_type === "resource_overflow") {
-            const confirmationToken = data.confirmation_token;
-            if (typeof confirmationToken !== "string" || !confirmationToken) {
-              await showErrorDialog("资源确认信息已失效，请重新操作");
-              if (submitBtn) {
-                submitBtn.disabled = false;
-                submitBtn.textContent = originalText;
-              }
-              return;
-            }
-
-            const overflowConfirmed = await confirmResourceOverflow(data);
-            if (!overflowConfirmed) {
-              if (submitBtn) {
-                submitBtn.disabled = false;
-                submitBtn.textContent = originalText;
-              }
-              return;
-            }
-
-            formData.set("resource_overflow_confirmation", confirmationToken);
-            response = await fetch(form.action, {
-              method: "POST",
-              body: formData,
-              headers: { "X-Requested-With": "XMLHttpRequest" },
-            });
-            data = await response.json();
-          }
-
-          if (data.success) {
-            saveScrollPosition();
-            if (data.message) {
-              await showSuccessDialog(data.message);
-            }
-            window.location.reload();
+        await submitWarehouseActionForm(form);
+      });
+      const batchMaxBtn = form.querySelector(".js-batch-open-max");
+      if (batchMaxBtn && batchMaxBtn.dataset.boundBatchClick !== "1") {
+        batchMaxBtn.dataset.boundBatchClick = "1";
+        batchMaxBtn.addEventListener("click", async () => {
+          const batchMax = batchMaxBtn.dataset.batchMax || "";
+          if (!batchMax) {
             return;
           }
-
-          await showErrorDialog(data.error || "操作失败");
-          if (submitBtn) {
-            submitBtn.disabled = false;
-            submitBtn.textContent = originalText;
-          }
-        } catch (_error) {
-          saveScrollPosition();
-          window.location.reload();
-        }
-      });
+          await submitWarehouseActionForm(form, { overrideQuantity: batchMax });
+        });
+      }
     });
   };
 

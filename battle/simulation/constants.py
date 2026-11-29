@@ -91,7 +91,7 @@ BASE_CRIT_CHANCE = 0.05
 # 暴击伤害倍率
 CRIT_DAMAGE_MULTIPLIER = 1.5
 
-# 先手伤害衰减比例（门客先手时的伤害降低；历史版本 0.8，版本 11 起 0.7）
+# 先手伤害衰减比例（门客先手时的伤害降低；历史版本全程 0.8，版本 11-12 全程 0.7，版本 13 起仅先攻回合 0.8）
 PREEMPTIVE_DAMAGE_REDUCTION = 0.8
 V11_PREEMPTIVE_DAMAGE_REDUCTION = 0.7
 

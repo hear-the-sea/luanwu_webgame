@@ -7,30 +7,32 @@ from dataclasses import dataclass
 from typing import Any, cast
 
 CURRENT_RNG_VERSION = 1
-CURRENT_BATTLE_ENGINE_VERSION = "12"
+CURRENT_BATTLE_ENGINE_VERSION = "13"
 # 保留既有版本 2 兼容入口；版本 3 的规则另按下面的版本集合启用。
 PREVIOUS_BATTLE_ENGINE_VERSION = "2"
 # 后续版本继续保留分队攻击、远程与攻城规则，以及版本 4 的护院优先行动。
-GROUPED_ATTACK_ENGINE_VERSIONS = frozenset({"3", "4", "5", "6", "7", "8", "9", "10", "11", "12"})
-TROOP_FIRST_ENGINE_VERSIONS = frozenset({"4", "5", "6", "7", "8", "9", "10", "11", "12"})
+GROUPED_ATTACK_ENGINE_VERSIONS = frozenset({"3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13"})
+TROOP_FIRST_ENGINE_VERSIONS = frozenset({"4", "5", "6", "7", "8", "9", "10", "11", "12", "13"})
 # 版本 5 引入护院掩护与门客清兵 20/3，旧战报保留原规则和随机数消耗。
-GUEST_TROOP_BALANCE_ENGINE_VERSIONS = frozenset({"5", "6", "7", "8", "9", "10", "11", "12"})
+GUEST_TROOP_BALANCE_ENGINE_VERSIONS = frozenset({"5", "6", "7", "8", "9", "10", "11", "12", "13"})
 # 版本 6 的门客先结算技能增量，再独立选敌普攻，仍属于一次行动。
-GUEST_BURST_ENGINE_VERSIONS = frozenset({"6", "7", "8", "9", "10", "11", "12"})
+GUEST_BURST_ENGINE_VERSIONS = frozenset({"6", "7", "8", "9", "10", "11", "12", "13"})
 # 版本 7 的枪王在攻击者行动结束后，每回合对同一战斗对象仅判定一次反击。
-DEFERRED_QIANG_WANG_COUNTER_ENGINE_VERSIONS = frozenset({"7", "8", "9", "10", "11", "12"})
+DEFERRED_QIANG_WANG_COUNTER_ENGINE_VERSIONS = frozenset({"7", "8", "9", "10", "11", "12", "13"})
 # 版本 8 修复技能暴击标记、无技能追加伤害的被动次数及阵亡后普通回血。
-GUEST_ACTION_CONSISTENCY_ENGINE_VERSIONS = frozenset({"8", "9", "10", "11", "12"})
+GUEST_ACTION_CONSISTENCY_ENGINE_VERSIONS = frozenset({"8", "9", "10", "11", "12", "13"})
 # 版本 9 将先锋比例调整为 20%；旧版本继续使用 25%。
-VANGUARD_20_PERCENT_ENGINE_VERSIONS = frozenset({"9", "10", "11", "12"})
+VANGUARD_20_PERCENT_ENGINE_VERSIONS = frozenset({"9", "10", "11", "12", "13"})
 # 版本 10 取消分队伤害的 1.2 倍加成；旧战报继续按原规则回放。
 TROOP_GROUP_DAMAGE_BONUS_ENGINE_VERSIONS = frozenset({"3", "4", "5", "6", "7", "8", "9"})
 # 版本 10 起，弓系护院近战基础伤害按 50% 计算；旧战报保持原倍率。
-GONG_MELEE_BASE_RATIO_ENGINE_VERSIONS = frozenset({"10", "11", "12"})
-# 版本 11 起，智力提供门客技能减伤（策防）与抗控，同时门客先攻伤害与控制概率均折减至 70%。
-STAT_BALANCE_V11_ENGINE_VERSIONS = frozenset({"11", "12"})
+GONG_MELEE_BASE_RATIO_ENGINE_VERSIONS = frozenset({"10", "11", "12", "13"})
+# 版本 11 起，智力提供门客技能减伤（策防）与抗控，同时门客先攻控制概率折减至 70%（版本 11-12 先攻伤害全程 70%）。
+STAT_BALANCE_V11_ENGINE_VERSIONS = frozenset({"11", "12", "13"})
 # 版本 12 起，锁敌、五行克制优先率与多目标扩展按护院兵力体量温和加权，遏制极少兵力炮灰过度吸伤；旧战报保持原规则。
-TROOP_WEIGHTED_TARGETING_V12_ENGINE_VERSIONS = frozenset({"12"})
+TROOP_WEIGHTED_TARGETING_V12_ENGINE_VERSIONS = frozenset({"12", "13"})
+# 版本 13 起，先攻门客仅在先攻回合（round_priority == -1）承受 0.8 倍伤害衰减，普通回合恢复全额；旧战报保持原规则。
+PREEMPTIVE_PHASE_ONLY_DAMAGE_V13_ENGINE_VERSIONS = frozenset({"13"})
 LEGACY_RNG_VERSION = 0
 LEGACY_BATTLE_ENGINE_VERSION = "legacy"
 MAX_PERSISTED_SEED = 2_147_483_647

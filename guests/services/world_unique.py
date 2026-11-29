@@ -320,23 +320,27 @@ def _release_world_unique_guest(
     # 测试环境可能存在历史脏数据，清理旧结义关系，避免删除时残留业务关系。
     OathBond.objects.filter(guest_id=guest.pk).delete()
 
-    # 出征快照独立于门客实例；移除未开战队伍中的吕布，避免战败释放后仍由快照参战。
+    returned_troop_count = 0
+    recalled_raid_count = 0
+    from gameplay.services.raid.combat.troop_ops import reconcile_marching_raid_after_guest_removal
+
+    # 出征快照独立于门客实例；移除未开战队伍中的吕布并同步裁减返还超限护院，
+    # 若吕布为该队唯一门客则直接撤回并全额返还护院，避免开战时超带兵上限卡死。
     for run in (
         RaidRun.objects.select_for_update()
         .filter(attacker_id=locked_loser.pk, status=RaidRun.Status.MARCHING)
         .order_by("pk")
     ):
-        snapshots = run.guest_snapshots
-        if not isinstance(snapshots, list):
+        sync_result = reconcile_marching_raid_after_guest_removal(
+            run,
+            attacker=locked_loser,
+            removed_guest_id=guest.pk,
+        )
+        if not sync_result["changed"]:
             continue
-        remaining = [
-            snapshot
-            for snapshot in snapshots
-            if not (isinstance(snapshot, dict) and str(snapshot.get("guest_id")) == str(guest.pk))
-        ]
-        if len(remaining) != len(snapshots):
-            run.guest_snapshots = remaining
-            run.save(update_fields=["guest_snapshots"])
+        returned_troop_count += sum(sync_result["returned_troops"].values())
+        if sync_result["recalled"]:
+            recalled_raid_count += 1
 
     state.status = WorldUniqueGuest.Status.WILD
     state.owner_manor_id = None
@@ -345,13 +349,18 @@ def _release_world_unique_guest(
     state.save(update_fields=["status", "owner_manor", "owner_guest", "version", "updated_at"])
     guest.delete()
 
-    return {
+    payload: dict[str, Any] = {
         "guest_name": guest_name,
         "template_key": template_key,
         "from": source,
         "returned_gear_count": returned_gear_count,
         "into": WorldUniqueGuest.Status.WILD,
     }
+    if returned_troop_count > 0:
+        payload["returned_troop_count"] = returned_troop_count
+    if recalled_raid_count > 0:
+        payload["recalled_raid_count"] = recalled_raid_count
+    return payload
 
 
 def release_world_unique_guest_after_raid(

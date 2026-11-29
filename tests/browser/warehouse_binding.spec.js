@@ -65,3 +65,67 @@ test("ordinary item forms carry each row's binding group", async ({ page }) => {
     await expect(page.locator(`tr[data-binding-mode="${mode}"] form[action*="/use/"] input[name="binding_mode"]`)).toHaveValue(mode);
   }
 });
+
+test("loot box batch button submits requested quantity and updates row in place without reloading", async ({ page }) => {
+  await prepare(page);
+  await page.evaluate(() => {
+    window.captured = [];
+    window.dialogMessages = [];
+    window.gameDialog = {
+      success: async (msg) => {
+        window.dialogMessages.push(msg);
+      },
+      error: async (msg) => {
+        window.dialogMessages.push(`ERR:${msg}`);
+      },
+    };
+    window.fetch = async (url, options) => {
+      const payload = Object.fromEntries(options.body);
+      window.captured.push({ url, data: payload });
+      if (window.captured.length === 1) {
+        return {
+          status: 200,
+          json: async () => ({
+            success: true,
+            in_place_update: true,
+            message: "宝箱 使用成功：开启 4 个宝箱获得：银两+400",
+            remaining_quantity: 1,
+            max_batch_quantity: 1,
+            sidebar: { grain_label: "120/5000", silver_label: "900/50000" },
+          }),
+        };
+      }
+      return {
+        status: 200,
+        json: async () => ({
+          success: true,
+          in_place_update: true,
+          message: "宝箱 使用成功：打开宝箱获得：银两+100",
+          remaining_quantity: 0,
+          max_batch_quantity: 0,
+          sidebar: { grain_label: "120/5000", silver_label: "1000/50000" },
+        }),
+      };
+    };
+  });
+  await page.addScriptTag({ path: path.join(root, "static/js/warehouse_page_core.js") });
+  await page.addScriptTag({ path: path.join(root, "static/js/warehouse-page.js") });
+  await page.evaluate(() => document.dispatchEvent(new Event("partial-nav:loaded")));
+
+  const unboundBoxRow = page.locator(".tw-warehouse-table tbody tr").nth(3);
+  await expect(unboundBoxRow.locator(".js-batch-open-max")).toHaveText("开4个");
+  await unboundBoxRow.locator(".js-batch-open-max").click();
+
+  await expect.poll(() => page.evaluate(() => window.captured.length)).toBe(1);
+  expect(await page.evaluate(() => window.captured[0].data)).toMatchObject({
+    binding_mode: "unbound",
+    quantity: "4",
+  });
+  await expect(unboundBoxRow.locator("[data-warehouse-quantity-cell]")).toHaveText("1");
+  await expect(unboundBoxRow.locator(".js-batch-open-max")).toHaveCount(0);
+  await expect(unboundBoxRow.locator(".tw-use-quantity-input")).toHaveCount(0);
+
+  await unboundBoxRow.locator('form[action*="/use/"] button[type="submit"]').click();
+  await expect.poll(() => page.evaluate(() => window.captured.length)).toBe(2);
+  await expect(page.locator(".tw-warehouse-table tbody tr")).toHaveCount(3);
+});

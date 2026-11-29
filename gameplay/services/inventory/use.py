@@ -52,6 +52,8 @@ logger = logging.getLogger(__name__)
 
 ItemEffectHandler = Callable[[InventoryItem], dict[str, Any]]
 
+MAX_LOOT_BOX_BATCH_OPEN = 10
+
 RESOURCE_LABELS = dict(ResourceType.choices)
 
 # 不在仓库使用的物品提示信息
@@ -766,8 +768,8 @@ def _grant_blueprint_material_support(
     quantity: int,
     support: dict[str, list[dict[str, Any]]],
     templates: dict[str, ItemTemplate],
-    rewards: list[str],
-) -> None:
+    rewards: list[str] | None,
+) -> dict[str, int]:
     entries = support.get(reward_key, [])
     grants: dict[str, int] = {}
     for entry in entries:
@@ -782,31 +784,34 @@ def _grant_blueprint_material_support(
             templates=templates,
             is_bound=inventory_use_source_is_bound(item),
         )
-        rewards.append(
-            "图纸配套材料：" + "、".join(f"{templates[key].name}×{amount}" for key, amount in grants.items())
-        )
+        if rewards is not None:
+            rewards.append(
+                "图纸配套材料：" + "、".join(f"{templates[key].name}×{amount}" for key, amount in grants.items())
+            )
+    return {templates[key].name: amount for key, amount in grants.items()}
 
 
-def _apply_loot_box(item: InventoryItem) -> Dict[str, Any]:
-    """使用宝箱类物品，按配置发放多种奖励。"""
+def _parse_loot_box_config(item: InventoryItem) -> dict[str, Any]:
+    """解析并校验宝箱配置，批量开启时仅校验和预加载模板一次。"""
     payload = _require_effect_payload_dict(item)
     if not payload:
         raise ItemNotConfiguredError()
 
-    manor = item.manor
-    rewards: List[str] = []
-    skipped_bonus_items: List[str] = []
     blueprint_support = _normalize_blueprint_material_support(payload)
-    reward_templates: dict[str, ItemTemplate] = {}
+    strict_rewards = payload.get("mission_reward_version") == 1 or bool(blueprint_support)
+    resources = _normalize_resource_reward_mapping(payload.get("resources"), field_name="resources")
+    item_rewards = _normalize_item_reward_entries(payload.get("item_rewards"), field_name="item_rewards")
+    random_item_groups = _normalize_random_item_groups(
+        payload.get("random_item_groups"),
+        field_name="random_item_groups",
+    )
 
+    reward_templates: dict[str, ItemTemplate] = {}
     # 专属任务宝箱不可静默丢失奖励。先校验全部候选，缺模板时
     # 保留整箱等待配置修复；普通历史宝箱维持原有兼容策略。
-    if payload.get("mission_reward_version") == 1 or blueprint_support:
-        configured_keys = {
-            str(reward["item_key"])
-            for reward in _normalize_item_reward_entries(payload.get("item_rewards"), field_name="item_rewards")
-        }
-        for group in _normalize_random_item_groups(payload.get("random_item_groups"), field_name="random_item_groups"):
+    if strict_rewards:
+        configured_keys = {str(reward["item_key"]) for reward in item_rewards}
+        for group in random_item_groups:
             configured_keys.update(str(choice["item_key"]) for choice in group["choices"])
         configured_keys.update(blueprint_support)
         configured_keys.update(str(entry["item_key"]) for entries in blueprint_support.values() for entry in entries)
@@ -815,21 +820,104 @@ def _apply_loot_box(item: InventoryItem) -> Dict[str, Any]:
         if not configured_keys or configured_keys - available_keys:
             raise ItemNotConfiguredError("宝箱奖励配置尚未完整同步，宝箱已保留，请稍后再试")
 
+    silver_min: int | None = None
+    silver_max: int | None = None
+    silver_min_raw = payload.get("silver_min")
+    silver_max_raw = payload.get("silver_max")
+    if silver_min_raw is not None or silver_max_raw is not None:
+        if isinstance(silver_min_raw, bool) or isinstance(silver_max_raw, bool):
+            raise ItemNotConfiguredError("silver_min/silver_max 配置异常")
+        try:
+            silver_min = int(silver_min_raw if silver_min_raw is not None else 0)
+            silver_max = int(silver_max_raw if silver_max_raw is not None else silver_min)
+        except (TypeError, ValueError):
+            raise ItemNotConfiguredError("silver_min/silver_max 配置异常")
+
+        if silver_min < 0 or silver_max < 0 or silver_max < silver_min:
+            raise ItemNotConfiguredError("silver_min/silver_max 配置异常")
+
+    gear_keys_raw = payload.get("gear_keys")
+    gear_keys = (
+        _normalize_non_empty_string_list(gear_keys_raw, field_name="gear_keys") if gear_keys_raw is not None else []
+    )
+    gear_choices_raw = payload.get("gear_choices")
+    gear_choices = (
+        _normalize_weighted_item_choices(gear_choices_raw, field_name="gear_choices")
+        if gear_choices_raw is not None
+        else []
+    )
+    gear_chance = _normalize_probability(payload.get("gear_chance"), field_name="gear_chance")
+
+    skill_book_chance = _normalize_probability(payload.get("skill_book_chance"), field_name="skill_book_chance")
+    skill_book_keys_raw = payload.get("skill_book_keys")
+    skill_book_keys = (
+        _normalize_non_empty_string_list(skill_book_keys_raw, field_name="skill_book_keys")
+        if skill_book_keys_raw is not None
+        else []
+    )
+    skill_book_choices_raw = payload.get("skill_book_choices")
+    skill_book_choices = (
+        _normalize_weighted_item_choices(skill_book_choices_raw, field_name="skill_book_choices")
+        if skill_book_choices_raw is not None
+        else []
+    )
+
+    return {
+        "blueprint_support": blueprint_support,
+        "strict_rewards": strict_rewards,
+        "reward_templates": reward_templates,
+        "resources": resources,
+        "item_rewards": item_rewards,
+        "random_item_groups": random_item_groups,
+        "silver_min": silver_min,
+        "silver_max": silver_max,
+        "gear_keys": gear_keys,
+        "gear_choices": gear_choices,
+        "gear_chance": gear_chance,
+        "skill_book_chance": skill_book_chance,
+        "skill_book_keys": skill_book_keys,
+        "skill_book_choices": skill_book_choices,
+    }
+
+
+def _roll_and_grant_single_loot_box(
+    item: InventoryItem,
+    config: dict[str, Any],
+    *,
+    single_rewards: list[str] | None,
+    skipped_bonus_items: list[str],
+    total_resources: dict[str, int],
+    total_items: dict[str, int],
+    total_blueprint_materials: dict[str, int],
+    total_gears: dict[str, int],
+    total_skill_books: dict[str, int],
+) -> int:
+    """执行单次宝箱掷骰与发放，返回本次随机银两实际入账值。"""
+    manor = item.manor
+    strict_rewards: bool = config["strict_rewards"]
+    blueprint_support: dict[str, list[dict[str, Any]]] = config["blueprint_support"]
+    reward_templates: dict[str, ItemTemplate] = config["reward_templates"]
+    source_is_bound = inventory_use_source_is_bound(item)
+    granted_random_silver = 0
+
     # 1. 固定资源掉落（可选）
-    resources = _normalize_resource_reward_mapping(payload.get("resources"), field_name="resources")
+    resources: dict[str, int] = config["resources"]
     if resources:
         result, _overflow = _grant_item_resources(
             manor,
             resources,
             item.template.name,
-            is_bound=inventory_use_source_is_bound(item),
+            is_bound=source_is_bound,
         )
-        parts = _format_resource_parts(result)
-        rewards.append("资源：" + "、".join(parts))
+        for res_key, amount in result.items():
+            if amount > 0:
+                total_resources[res_key] = total_resources.get(res_key, 0) + amount
+        if single_rewards is not None:
+            parts = _format_resource_parts(result)
+            single_rewards.append("资源：" + "、".join(parts))
 
     # 2. 普通物品掉落（随机数量，可选）
-    item_rewards = _normalize_item_reward_entries(payload.get("item_rewards"), field_name="item_rewards")
-    for reward in item_rewards:
+    for reward in config["item_rewards"]:
         item_key = str(reward["item_key"])
         quantity = inventory_random.randint(int(reward["min_quantity"]), int(reward["max_quantity"]))
         if quantity <= 0:
@@ -838,13 +926,19 @@ def _apply_loot_box(item: InventoryItem) -> Dict[str, Any]:
             actual_items, actual_templates = roll_equipment_reward_items_locked(
                 {item_key: quantity}, rng=inventory_random
             )
-            add_items_to_inventory_locked(
-                manor, actual_items, templates=actual_templates, is_bound=inventory_use_source_is_bound(item)
+            add_items_to_inventory_locked(manor, actual_items, templates=actual_templates, is_bound=source_is_bound)
+            for key, amount in actual_items.items():
+                name = actual_templates[key].name
+                total_items[name] = total_items.get(name, 0) + amount
+                if single_rewards is not None:
+                    single_rewards.append(f"物品【{name}】×{amount}")
+            support_grants = _grant_blueprint_material_support(
+                item, item_key, quantity, blueprint_support, reward_templates, single_rewards
             )
-            rewards.extend(f"物品【{actual_templates[key].name}】×{amount}" for key, amount in actual_items.items())
-            _grant_blueprint_material_support(item, item_key, quantity, blueprint_support, reward_templates, rewards)
+            for name, amount in support_grants.items():
+                total_blueprint_materials[name] = total_blueprint_materials.get(name, 0) + amount
         except ItemNotFoundError as exc:
-            if payload.get("mission_reward_version") == 1 or blueprint_support:
+            if strict_rewards:
                 raise ItemNotConfiguredError("宝箱奖励配置异常，宝箱已保留") from exc
             logger.warning(
                 "loot box item reward grant skipped: manor_id=%s loot_box_item_id=%s reward_item_key=%s error=%s",
@@ -856,11 +950,7 @@ def _apply_loot_box(item: InventoryItem) -> Dict[str, Any]:
             skipped_bonus_items.append(item_key)
 
     # 3. 独立概率物品组（每组命中后按权重选择一种物品）
-    random_item_groups = _normalize_random_item_groups(
-        payload.get("random_item_groups"),
-        field_name="random_item_groups",
-    )
-    for group in random_item_groups:
+    for group in config["random_item_groups"]:
         if inventory_random.random() >= float(group["chance"]):
             continue
         choices = group["choices"]
@@ -885,13 +975,19 @@ def _apply_loot_box(item: InventoryItem) -> Dict[str, Any]:
             actual_items, actual_templates = roll_equipment_reward_items_locked(
                 {item_key: quantity}, rng=inventory_random
             )
-            add_items_to_inventory_locked(
-                manor, actual_items, templates=actual_templates, is_bound=inventory_use_source_is_bound(item)
+            add_items_to_inventory_locked(manor, actual_items, templates=actual_templates, is_bound=source_is_bound)
+            for key, amount in actual_items.items():
+                name = actual_templates[key].name
+                total_items[name] = total_items.get(name, 0) + amount
+                if single_rewards is not None:
+                    single_rewards.append(f"物品【{name}】×{amount}")
+            support_grants = _grant_blueprint_material_support(
+                item, item_key, quantity, blueprint_support, reward_templates, single_rewards
             )
-            rewards.extend(f"物品【{actual_templates[key].name}】×{amount}" for key, amount in actual_items.items())
-            _grant_blueprint_material_support(item, item_key, quantity, blueprint_support, reward_templates, rewards)
+            for name, amount in support_grants.items():
+                total_blueprint_materials[name] = total_blueprint_materials.get(name, 0) + amount
         except ItemNotFoundError as exc:
-            if payload.get("mission_reward_version") == 1 or blueprint_support:
+            if strict_rewards:
                 raise ItemNotConfiguredError("宝箱奖励配置异常，宝箱已保留") from exc
             logger.warning(
                 "loot box random item group grant skipped: manor_id=%s loot_box_item_id=%s reward_item_key=%s error=%s",
@@ -903,22 +999,9 @@ def _apply_loot_box(item: InventoryItem) -> Dict[str, Any]:
             skipped_bonus_items.append(item_key)
 
     # 4. 随机银两（可选）
-    silver_min_raw = payload.get("silver_min")
-    silver_max_raw = payload.get("silver_max")
-    if silver_min_raw is not None or silver_max_raw is not None:
-        if isinstance(silver_min_raw, bool) or isinstance(silver_max_raw, bool):
-            raise ItemNotConfiguredError("silver_min/silver_max 配置异常")
-        try:
-            silver_min = int(silver_min_raw if silver_min_raw is not None else 0)
-            silver_max = int(silver_max_raw if silver_max_raw is not None else silver_min)
-        except (TypeError, ValueError):
-            raise ItemNotConfiguredError("silver_min/silver_max 配置异常")
-
-        if silver_min < 0 or silver_max < 0:
-            raise ItemNotConfiguredError("silver_min/silver_max 配置异常")
-        if silver_max < silver_min:
-            raise ItemNotConfiguredError("silver_min/silver_max 配置异常")
-
+    silver_min = config["silver_min"]
+    silver_max = config["silver_max"]
+    if silver_min is not None and silver_max is not None:
         rolled_silver = inventory_random.randint(silver_min, silver_max)
         if rolled_silver > 0:
             silver_result, _overflow = _grant_item_resources(
@@ -926,20 +1009,14 @@ def _apply_loot_box(item: InventoryItem) -> Dict[str, Any]:
                 {"silver": rolled_silver},
                 item.template.name,
             )
-            granted_silver = silver_result.get("silver", 0)
-            if granted_silver > 0:
-                rewards.append(f"银两+{granted_silver}")
+            granted_random_silver = silver_result.get("silver", 0)
+            if granted_random_silver > 0 and single_rewards is not None:
+                single_rewards.append(f"银两+{granted_random_silver}")
 
     # 5. 装备掉落（概率，随机一件）
-    gear_keys_raw = payload.get("gear_keys")
-    gear_keys: list[str] = []
-    if gear_keys_raw is not None:
-        gear_keys = _normalize_non_empty_string_list(gear_keys_raw, field_name="gear_keys")
-    gear_choices_raw = payload.get("gear_choices")
-    gear_choices: list[dict[str, int | str]] = []
-    if gear_choices_raw is not None:
-        gear_choices = _normalize_weighted_item_choices(gear_choices_raw, field_name="gear_choices")
-    gear_chance = _normalize_probability(payload.get("gear_chance"), field_name="gear_chance")
+    gear_chance: float = config["gear_chance"]
+    gear_choices: list[dict[str, int | str]] = config["gear_choices"]
+    gear_keys: list[str] = config["gear_keys"]
     if gear_chance > 0 and (gear_choices or gear_keys) and inventory_random.random() < gear_chance:
         from guests.models import GearTemplate
         from guests.services.equipment import give_gear
@@ -957,30 +1034,29 @@ def _apply_loot_box(item: InventoryItem) -> Dict[str, Any]:
             actual_items, actual_templates = roll_equipment_reward_items_locked(
                 {gear_key: 1}, templates={gear_key: item_template}, rng=inventory_random
             )
-            add_items_to_inventory_locked(
-                manor, actual_items, templates=actual_templates, is_bound=inventory_use_source_is_bound(item)
-            )
-            rewards.extend(f"装备【{actual_templates[key].name}】" for key in actual_items)
+            add_items_to_inventory_locked(manor, actual_items, templates=actual_templates, is_bound=source_is_bound)
+            for key, amount in actual_items.items():
+                name = actual_templates[key].name
+                total_gears[name] = total_gears.get(name, 0) + amount
+                if single_rewards is not None:
+                    single_rewards.append(f"装备【{name}】")
         else:
             gear_template = GearTemplate.objects.filter(key=gear_key).first()
             if gear_template:
                 # Keep supporting legacy gear-only keys that do not have an
                 # ItemTemplate representation in the warehouse.
-                gear = give_gear(manor, gear_template, is_bound=inventory_use_source_is_bound(item))
-                rewards.append(f"装备【{gear.template.name}】")
+                gear = give_gear(manor, gear_template, is_bound=source_is_bound)
+                name = gear.template.name
+                total_gears[name] = total_gears.get(name, 0) + 1
+                if single_rewards is not None:
+                    single_rewards.append(f"装备【{name}】")
             else:
                 skipped_bonus_items.append(gear_key)
 
     # 6. 技能书掉落（概率，随机一本）
-    skill_book_chance = _normalize_probability(payload.get("skill_book_chance"), field_name="skill_book_chance")
-    skill_book_keys_raw = payload.get("skill_book_keys")
-    skill_book_keys: list[str] = []
-    if skill_book_keys_raw is not None:
-        skill_book_keys = _normalize_non_empty_string_list(skill_book_keys_raw, field_name="skill_book_keys")
-    skill_book_choices_raw = payload.get("skill_book_choices")
-    skill_book_choices: list[dict[str, int | str]] = []
-    if skill_book_choices_raw is not None:
-        skill_book_choices = _normalize_weighted_item_choices(skill_book_choices_raw, field_name="skill_book_choices")
+    skill_book_chance: float = config["skill_book_chance"]
+    skill_book_choices: list[dict[str, int | str]] = config["skill_book_choices"]
+    skill_book_keys: list[str] = config["skill_book_keys"]
     if (
         skill_book_chance > 0
         and (skill_book_choices or skill_book_keys)
@@ -993,10 +1069,12 @@ def _apply_loot_box(item: InventoryItem) -> Dict[str, Any]:
         else:
             book_key = inventory_random.choice(skill_book_keys)
         try:
-            add_item_to_inventory(manor, book_key, 1, is_bound=inventory_use_source_is_bound(item))
+            add_item_to_inventory(manor, book_key, 1, is_bound=source_is_bound)
             book_template = ItemTemplate.objects.filter(key=book_key).first()
             book_name = book_template.name if book_template else "未知技能书"
-            rewards.append(f"技能书【{book_name}】")
+            total_skill_books[book_name] = total_skill_books.get(book_name, 0) + 1
+            if single_rewards is not None:
+                single_rewards.append(f"技能书【{book_name}】")
         except ItemNotFoundError as exc:
             logger.warning(
                 "loot box bonus item grant skipped: manor_id=%s loot_box_item_id=%s bonus_item_key=%s error=%s",
@@ -1007,12 +1085,83 @@ def _apply_loot_box(item: InventoryItem) -> Dict[str, Any]:
             )
             skipped_bonus_items.append(book_key)
 
-    reward_text = "、".join(rewards) if rewards else "空"
+    return granted_random_silver
+
+
+def _apply_loot_box_batch(item: InventoryItem, quantity: int = 1) -> Dict[str, Any]:
+    """使用一个或多个宝箱类物品，批量开启时聚合展示总奖励。"""
+    config = _parse_loot_box_config(item)
+    single_rewards: list[str] | None = [] if quantity == 1 else None
+    skipped_bonus_items: list[str] = []
+    total_resources: dict[str, int] = {}
+    total_items: dict[str, int] = {}
+    total_blueprint_materials: dict[str, int] = {}
+    total_gears: dict[str, int] = {}
+    total_skill_books: dict[str, int] = {}
+    total_random_silver = 0
+
+    binding_mode = getattr(item, "_use_binding_mode", None)
+    initial_bound_quantity = int(item.bound_quantity)
+    initial_source_is_bound = inventory_use_source_is_bound(item)
+    try:
+        for roll_index in range(quantity):
+            if quantity > 1 and binding_mode is None:
+                setattr(item, "_use_source_is_bound", roll_index < initial_bound_quantity)
+            total_random_silver += _roll_and_grant_single_loot_box(
+                item,
+                config,
+                single_rewards=single_rewards,
+                skipped_bonus_items=skipped_bonus_items,
+                total_resources=total_resources,
+                total_items=total_items,
+                total_blueprint_materials=total_blueprint_materials,
+                total_gears=total_gears,
+                total_skill_books=total_skill_books,
+            )
+    finally:
+        setattr(item, "_use_source_is_bound", initial_source_is_bound)
+
+    if quantity == 1:
+        rewards = single_rewards if single_rewards is not None else []
+        reward_text = "、".join(rewards) if rewards else "空"
+        return {
+            "rewards": rewards,
+            "skipped_bonus_items": skipped_bonus_items,
+            "_message": f"打开宝箱获得：{reward_text}",
+        }
+
+    aggregated_rewards: list[str] = []
+    if total_resources:
+        merged_resources = dict(total_resources)
+        if total_random_silver > 0:
+            merged_resources["silver"] = merged_resources.get("silver", 0) + total_random_silver
+        aggregated_rewards.append("资源：" + "、".join(_format_resource_parts(merged_resources)))
+    elif total_random_silver > 0:
+        aggregated_rewards.append(f"银两+{total_random_silver}")
+
+    for name, amount in total_items.items():
+        aggregated_rewards.append(f"物品【{name}】×{amount}")
+    if total_blueprint_materials:
+        aggregated_rewards.append(
+            "图纸配套材料：" + "、".join(f"{name}×{amount}" for name, amount in total_blueprint_materials.items())
+        )
+    for name, amount in total_gears.items():
+        aggregated_rewards.append(f"装备【{name}】" if amount == 1 else f"装备【{name}】×{amount}")
+    for name, amount in total_skill_books.items():
+        aggregated_rewards.append(f"技能书【{name}】" if amount == 1 else f"技能书【{name}】×{amount}")
+
+    reward_text = "、".join(aggregated_rewards) if aggregated_rewards else "空"
     return {
-        "rewards": rewards,
+        "rewards": aggregated_rewards,
         "skipped_bonus_items": skipped_bonus_items,
-        "_message": f"打开宝箱获得：{reward_text}",
+        "opened_count": quantity,
+        "_message": f"开启 {quantity} 个宝箱获得：{reward_text}",
     }
+
+
+def _apply_loot_box(item: InventoryItem) -> Dict[str, Any]:
+    """使用单个宝箱类物品，按配置发放多种奖励。"""
+    return _apply_loot_box_batch(item, quantity=1)
 
 
 ITEM_EFFECT_HANDLERS: dict[str, ItemEffectHandler] = {
@@ -1027,6 +1176,7 @@ def use_inventory_item(
     item: InventoryItem,
     manor: Manor | None = None,
     *,
+    quantity: int = 1,
     resource_overflow_confirmation: dict[str, object] | None = None,
     binding_mode: str | None = None,
     target_manor_id: int | None = None,
@@ -1038,6 +1188,7 @@ def use_inventory_item(
     Args:
         item: 要使用的物品实例
         manor: 庄园实例（可选，用于安全校验）
+        quantity: 使用数量（仅宝箱支持大于 1 的批量开启）
         resource_overflow_confirmation: 已确认的资源发放快照
 
     Returns:
@@ -1052,6 +1203,9 @@ def use_inventory_item(
 
     if not item.pk:
         raise ItemNotFoundError()
+    if isinstance(quantity, bool) or not isinstance(quantity, int) or quantity <= 0:
+        raise ItemNotUsableError(item.template.name, message="使用数量必须为正整数")
+    normalized_quantity = quantity
 
     # 对目标卡按庄园 ID 稳定顺序同时加锁，避免双方互相使用目标卡时反向加锁。
     # 普通背包物品仍保持 Manor -> InventoryItem 的原有顺序。
@@ -1108,12 +1262,22 @@ def use_inventory_item(
     if not locked_item:
         if manor is not None:
             raise ItemNotFoundError("物品不存在或不属于您的庄园")
-        raise InsufficientStockError(item.template.name, 1, 0)
+        raise InsufficientStockError(item.template.name, normalized_quantity, 0)
     setattr(locked_item, "_use_target_manor", locked_target_manor)
-    if locked_item.quantity <= 0:
-        raise InsufficientStockError(locked_item.template.name, 1, locked_item.quantity)
 
-    validate_inventory_item_group(locked_item, 1, binding_mode)
+    template = locked_item.template
+    if not template.is_usable:
+        raise ItemNotUsableError(template.name, "not_warehouse_usable")
+    if normalized_quantity > 1:
+        if template.effect_type != ItemTemplate.EffectType.LOOT_BOX:
+            raise ItemNotUsableError(template.name, message="该物品不支持批量使用")
+        if normalized_quantity > MAX_LOOT_BOX_BATCH_OPEN:
+            raise ItemNotUsableError(template.name, message=f"单次最多同时开启 {MAX_LOOT_BOX_BATCH_OPEN} 个宝箱")
+
+    if locked_item.quantity < normalized_quantity:
+        raise InsufficientStockError(locked_item.template.name, normalized_quantity, locked_item.quantity)
+
+    validate_inventory_item_group(locked_item, normalized_quantity, binding_mode)
     setattr(locked_item, "_use_binding_mode", binding_mode)
     setattr(locked_item, "_selected_guest_template_key", guest_template_key)
     setattr(
@@ -1121,9 +1285,6 @@ def use_inventory_item(
         "_use_source_is_bound",
         binding_mode == "bound" if binding_mode is not None else locked_item.bound_quantity > 0,
     )
-    template = locked_item.template
-    if not template.is_usable:
-        raise ItemNotUsableError(template.name, "not_warehouse_usable")
     if normalized_target_manor_id is not None:
         locked_payload = template.effect_payload
         locked_action = locked_payload.get("action") if isinstance(locked_payload, dict) else None
@@ -1164,7 +1325,10 @@ def use_inventory_item(
                             overflow=overflow_resources,
                         ),
                     )
-        effect_summary = handler(locked_item)
+        if template.effect_type == ItemTemplate.EffectType.LOOT_BOX:
+            effect_summary = _apply_loot_box_batch(locked_item, quantity=normalized_quantity)
+        else:
+            effect_summary = handler(locked_item)
     else:
         effect_type = template.effect_type or ""
         if effect_type.startswith("equip_"):
@@ -1175,5 +1339,5 @@ def use_inventory_item(
         raise ItemNotUsableError(template.name, "unknown_effect")
 
     locked_item.refresh_from_db(fields=["quantity", "bound_quantity"])
-    consume_inventory_item_locked(locked_item, 1, binding_mode=binding_mode)
+    consume_inventory_item_locked(locked_item, normalized_quantity, binding_mode=binding_mode)
     return effect_summary

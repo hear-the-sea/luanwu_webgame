@@ -50,6 +50,7 @@ from gameplay.services.virtual_player_core.safety_metrics import (
     record_h01_retirement_recommendation,
 )
 from gameplay.services.virtual_player_loot_limits import clamp_bot_loot_resources, resource_loot_amounts
+from guests.guest_combat_stats import resolve_guest_combat_stats
 from guests.models import Guest, GuestStatus
 
 from ....models import Manor, PlayerTroop, RaidRun
@@ -84,6 +85,7 @@ from .travel import (
     _get_defender_battle_block_reason,
     _retreat_raid_run_due_to_blocked_target,
 )
+from .troop_ops import reconcile_raid_troop_loadout_to_capacity
 from .troops import _normalize_mapping, _normalize_positive_int_mapping
 from .validation import raid_failure_reason_for_snapshot_error, validate_raid_run_battle_payload
 
@@ -597,6 +599,34 @@ def _execute_raid_battle(run: RaidRun) -> Any:
     attacker_combat_guests: list[Any] = build_guest_snapshot_proxies(attacker_snapshots, include_guest_identity=True)
     if not attacker_combat_guests:
         attacker_combat_guests = attacker_guests  # type: ignore[assignment]
+
+    if attacker_combat_guests and loadout:
+        attacker_capacity = sum(resolve_guest_combat_stats(guest).troop_capacity for guest in attacker_combat_guests)
+        if sum(loadout.values()) > attacker_capacity:
+            refunded_excess = reconcile_raid_troop_loadout_to_capacity(
+                run,
+                attacker=attacker,
+                max_capacity=attacker_capacity,
+                save=hasattr(run, "save"),
+            )
+            if refunded_excess:
+                loadout = validate_battle_troop_loadout(run.troop_loadout)
+                logger.warning(
+                    "raid_troop_loadout_trimmed_before_battle: run_id=%s attacker_id=%s "
+                    "capacity=%s refunded=%s remaining=%s",
+                    getattr(run, "id", None),
+                    getattr(attacker, "pk", None),
+                    attacker_capacity,
+                    refunded_excess,
+                    loadout,
+                    extra={
+                        "component": "raid_battle_capacity_guard",
+                        "run_id": getattr(run, "id", None),
+                        "attacker_id": getattr(attacker, "pk", None),
+                        "capacity": attacker_capacity,
+                        "refunded_troops": refunded_excess,
+                    },
+                )
 
     defender_guests = select_player_defender_lineup(defender)
     battle_now = timezone.now()

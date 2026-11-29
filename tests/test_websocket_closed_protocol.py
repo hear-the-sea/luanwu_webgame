@@ -125,3 +125,62 @@ def test_closed_connection_does_not_suppress_another_clients_push():
     asyncio.run(scenario())
     assert active._websocket_closing is False
     assert active.base_send.await_args.args[0]["type"] == "websocket.send"
+
+
+@pytest.mark.parametrize("consumer_type", [NotificationConsumer, OnlineStatsConsumer, WorldChatConsumer])
+def test_uvicorn_closed_send_runtime_error_stops_pushes_and_preserves_disconnect_cleanup(consumer_type):
+    consumer = consumer_type()
+    consumer.base_send = AsyncMock(
+        side_effect=RuntimeError(
+            "Unexpected ASGI message 'websocket.send', after sending 'websocket.close' or response already completed."
+        )
+    )
+    consumer._ensure_valid_session = AsyncMock()
+    consumer._release_connection_slot = AsyncMock()
+
+    async def scenario():
+        with patch("channels.consumer.AsyncConsumer.dispatch", new_callable=AsyncMock) as dispatch:
+            await consumer.send_json({"online_count": 1})
+            await consumer.send_json({"online_count": 2})
+            await consumer.dispatch({"type": "stats_update", "stats": {"online_count": 3}})
+            assert consumer._websocket_closing is True
+            assert consumer.base_send.await_count == 1
+            dispatch.assert_not_awaited()
+            consumer._ensure_valid_session.assert_not_awaited()
+            await consumer.dispatch({"type": "websocket.disconnect", "code": 1006})
+            consumer._release_connection_slot.assert_awaited_once()
+
+    asyncio.run(scenario())
+
+
+@pytest.mark.parametrize("consumer_type", [NotificationConsumer, OnlineStatsConsumer, WorldChatConsumer])
+def test_uvicorn_closed_close_runtime_error_is_suppressed_without_hiding_other_runtime_errors(consumer_type):
+    consumer = consumer_type()
+    consumer.base_send = AsyncMock(
+        side_effect=RuntimeError(
+            "Unexpected ASGI message 'websocket.close', after sending 'websocket.close' or response already completed."
+        )
+    )
+    asyncio.run(consumer.close(code=4503))
+    assert consumer._websocket_closing is True
+    assert consumer.base_send.await_count == 1
+
+    broken = consumer_type()
+    broken.base_send = AsyncMock(side_effect=RuntimeError("unexpected close failure"))
+    with pytest.raises(RuntimeError, match="unexpected close failure"):
+        asyncio.run(broken.close(code=4503))
+
+
+def test_reject_websocket_session_ignores_closed_accept_runtime_error():
+    consumer = OnlineStatsConsumer()
+    consumer.scope = {"user": None}
+    consumer.base_send = AsyncMock(
+        side_effect=RuntimeError(
+            "Unexpected ASGI message 'websocket.accept', after sending 'websocket.close' or response already completed."
+        )
+    )
+
+    asyncio.run(consumer._reject_websocket_session(message_type="websocket.connect", close_code=4429))
+
+    assert consumer._websocket_closing is True
+    assert consumer.base_send.await_count == 1

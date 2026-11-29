@@ -54,7 +54,9 @@ def _snapshot(event, mode, demand, phase):
 
         from .virtual_reserve_references import median_entry
 
-        reference = median_entry(list(entries.filter(source="player").select_related("manor")))
+        reference = median_entry(
+            list(entries.filter(source="player").select_related("manor").prefetch_related("entry_guests"))
+        )
         config = load_virtual_player_v2_config()
         if config is not None:
             population_band = config.band_for_prestige(int(reference.manor.prestige)).name

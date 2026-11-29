@@ -21,7 +21,12 @@ from guests.models import GearItem, Guest
 
 from . import profile_store
 from .bootstrap_assets import BootstrapAssetPlanningError, build_bootstrap_asset_targets
-from .bootstrap_catalog import BootstrapCatalog, BootstrapCatalogError, load_bootstrap_catalog
+from .bootstrap_catalog import (
+    BootstrapCatalog,
+    BootstrapCatalogError,
+    clear_bootstrap_catalog_cache,
+    load_bootstrap_catalog,
+)
 from .bootstrap_materializer import BootstrapMaterializationError, materialize_bootstrap_assets
 from .config import (
     DEFAULT_VIRTUAL_PLAYER_CONFIG,
@@ -701,6 +706,7 @@ def create_virtual_player_v2(
     except BootstrapCatalogError as exc:
         raise V2BootstrapError(f"V2 bootstrap catalog revalidation failed: {exc}") from exc
     if catalog.digest != plan.blueprint.assets.catalog_digest:
+        clear_bootstrap_catalog_cache()
         raise V2BootstrapError("V2 bootstrap catalog changed after planning")
     try:
         profile = _materialize_virtual_player_v2(

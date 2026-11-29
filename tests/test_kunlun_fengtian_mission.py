@@ -39,6 +39,7 @@ DATA = Path(__file__).resolve().parents[1] / "data"
 migration_0303 = import_module("gameplay.migrations.0303_kunlun_fengtian_tan_mission")
 migration_0306 = import_module("gameplay.migrations.0306_rebalance_kunlun_fengtian_tan")
 migration_0308 = import_module("gameplay.migrations.0308_tune_kunlun_endgame_difficulty")
+migration_0309 = import_module("gameplay.migrations.0309_tune_kunlun_v13_agility_and_bonus")
 
 
 def _yaml(relative_path: str) -> dict:
@@ -60,18 +61,11 @@ def test_kunlun_fengtian_tan_yaml_and_migrated_relic_exclusivity():
     assert mission["base_travel_time"] == 2400
     assert mission["battle_type"] == "task1"
     assert [row["key"] for row in mission["enemy_guests"]] == list(migration_0303.GUEST_KEYS)
-    assert sum(mission["enemy_troops"].values()) == 5800
+    assert mission["enemy_troops"] == {"dao_sheng": 5800}
     assert mission["enemy_technology"] == {
         "level": 10,
-        "levels": {
-            "wolf_force": 5,
-            "wolf_defense": 5,
-            "wolf_hp": 5,
-            "wolf_agility": 5,
-            "wolf_berserk": 2,
-        },
         "guest_level": 100,
-        "guest_bonus": 0.70,
+        "guest_bonus": 0.60,
     }
     assert mission["drop_table"] == {
         "silver": 300000,
@@ -163,12 +157,21 @@ def test_kunlun_fengtian_tan_yaml_and_migrated_relic_exclusivity():
     assert "equip_chuanguoyuxi" not in guandu_keys
     assert "equip_shangshanfaeling" in guandu_keys
 
-    # 六圣敌将模板全部非招募、头像文件存在且文案完整
+    # 六圣敌将模板全部非招募、头像文件存在且文案完整，基础敏捷已适配 v13
     assert len(guests) == 6
+    expected_agility = {
+        "task_kunlun_xuanyuan": 240,
+        "task_kunlun_fuxi": 224,
+        "task_kunlun_nvwa": 195,
+        "task_kunlun_shennong": 162,
+        "task_kunlun_lier": 310,
+        "task_kunlun_sunwu": 248,
+    }
     for hero in guests:
         assert hero["recruitable"] is False
         assert len(hero["flavor"]) >= 100
         assert (DATA / "images" / "guests" / hero["avatar"]).is_file()
+        assert hero["custom_stats"]["agility"] == expected_agility[hero["key"]]
 
 
 @pytest.fixture
@@ -386,15 +389,8 @@ def test_0306_rebalance_migration_updates_existing_rows_idempotently(kunlun_cont
     assert sum(mission.enemy_troops.values()) == 5800
     assert mission.enemy_technology == {
         "level": 10,
-        "levels": {
-            "wolf_force": 5,
-            "wolf_defense": 5,
-            "wolf_hp": 5,
-            "wolf_agility": 5,
-            "wolf_berserk": 2,
-        },
         "guest_level": 100,
-        "guest_bonus": 0.70,
+        "guest_bonus": 0.60,
     }
     assert "五千八百天兵精锐" in mission.description
     assert mission.drop_table == {"silver": 300000, "mission_chest_v3_kunlun_fengtian_tan": 1}
@@ -430,6 +426,34 @@ def test_0308_tune_kunlun_endgame_difficulty_is_idempotent(kunlun_content):
     assert sum(mission.enemy_troops.values()) == 5800
     assert mission.enemy_technology == {
         "level": 10,
+        "guest_level": 100,
+        "guest_bonus": 0.60,
+    }
+    assert "五千八百天兵精锐" in mission.description
+    assert "五千八百天兵精锐" in sunwu.flavor
+    assert mission.drop_table == {"silver": 300000, "mission_chest_v3_kunlun_fengtian_tan": 1}
+    assert shennong.base_hp == 161000
+    assert sunwu.base_hp == 138000
+    assert shennong.base_attack == original_attack
+    assert str(shennong.avatar) == original_avatar
+
+
+@pytest.mark.django_db
+def test_0309_tune_kunlun_v13_agility_and_bonus_is_idempotent(kunlun_content):
+    mission = MissionTemplate.objects.get(key="kunlun_fengtian_tan")
+    lier = GuestTemplate.objects.get(key="task_kunlun_lier")
+    sunwu = GuestTemplate.objects.get(key="task_kunlun_sunwu")
+    xuanyuan = GuestTemplate.objects.get(key="task_kunlun_xuanyuan")
+    fuxi = GuestTemplate.objects.get(key="task_kunlun_fuxi")
+    nvwa = GuestTemplate.objects.get(key="task_kunlun_nvwa")
+    shennong = GuestTemplate.objects.get(key="task_kunlun_shennong")
+    original_avatar = str(lier.avatar)
+    original_lier_hp = lier.base_hp
+    original_xuanyuan_attack = xuanyuan.base_attack
+
+    # 模拟线上已执行 0308 的旧数值，验证 0309 幂等回调至方案 A 且不破坏血量、头像、天兵与掉落
+    mission.enemy_technology = {
+        "level": 10,
         "levels": {
             "wolf_force": 5,
             "wolf_defense": 5,
@@ -440,10 +464,47 @@ def test_0308_tune_kunlun_endgame_difficulty_is_idempotent(kunlun_content):
         "guest_level": 100,
         "guest_bonus": 0.70,
     }
-    assert "五千八百天兵精锐" in mission.description
-    assert "五千八百天兵精锐" in sunwu.flavor
+    mission.save(update_fields=["enemy_technology"])
+    old_agilities = {
+        lier: 405,
+        sunwu: 333,
+        xuanyuan: 324,
+        fuxi: 305,
+        nvwa: 269,
+        shennong: 228,
+    }
+    for obj, old_agi in old_agilities.items():
+        obj.base_agility = old_agi
+        obj.save(update_fields=["base_agility"])
+
+    for _ in range(2):
+        migration_0309.tune_kunlun_v13_agility_and_bonus(apps, SimpleNamespace(connection=connection))
+
+    mission.refresh_from_db()
+    for obj in old_agilities:
+        obj.refresh_from_db()
+
+    assert sum(mission.enemy_troops.values()) == 5800
+    assert mission.enemy_technology == {
+        "level": 10,
+        "guest_level": 100,
+        "guest_bonus": 0.60,
+    }
     assert mission.drop_table == {"silver": 300000, "mission_chest_v3_kunlun_fengtian_tan": 1}
-    assert shennong.base_hp == 161000
-    assert sunwu.base_hp == 138000
-    assert shennong.base_attack == original_attack
-    assert str(shennong.avatar) == original_avatar
+    assert lier.base_agility == 310
+    assert sunwu.base_agility == 248
+    assert xuanyuan.base_agility == 240
+    assert fuxi.base_agility == 224
+    assert nvwa.base_agility == 195
+    assert shennong.base_agility == 162
+    assert (
+        lier.base_agility
+        > sunwu.base_agility
+        > xuanyuan.base_agility
+        > fuxi.base_agility
+        > nvwa.base_agility
+        > shennong.base_agility
+    )
+    assert lier.base_hp == original_lier_hp
+    assert xuanyuan.base_attack == original_xuanyuan_attack
+    assert str(lier.avatar) == original_avatar

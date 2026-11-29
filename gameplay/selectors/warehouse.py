@@ -25,6 +25,7 @@ from guests.services.world_unique import WORLD_UNIQUE_LUBU_SCROLL_ITEM_KEY, get_
 from ..models import InventoryItem, ItemTemplate
 from ..services.inventory.core import get_warehouse_grain_quantity
 from ..services.inventory.guest_item_selector import GUEST_MODAL_TOOL_ACTIONS, build_guest_item_selection_context
+from ..services.inventory.use import MAX_LOOT_BOX_BATCH_OPEN
 from ..services.manor.treasury import get_treasury_capacity, get_treasury_deposit_block_reason, get_treasury_used_space
 
 # 每页显示的物品数量
@@ -578,6 +579,16 @@ def get_warehouse_context(
         deposit_block_reason = get_treasury_deposit_block_reason(item.template)
         item.treasury_deposit_blocked = deposit_block_reason is not None
         item.treasury_deposit_hint = deposit_block_reason
+        display_qty = int(getattr(item, "display_quantity", 0) or 0)
+        if (
+            normalized_tab == "warehouse"
+            and getattr(item, "can_use_in_warehouse", False)
+            and item.template.effect_type == ItemTemplate.EffectType.LOOT_BOX
+            and display_qty > 1
+        ):
+            item.loot_box_batch_max = min(display_qty, MAX_LOOT_BOX_BATCH_OPEN)
+        else:
+            item.loot_box_batch_max = 1
 
     # 仅在当前页实际存在需要选择门客的道具时，才查询门客表并构建对应的弹窗候选列表，
     # 避免无门客道具的普通仓库页/藏宝阁页额外查表并渲染上百 KB 隐藏弹窗 HTML。

@@ -15,7 +15,7 @@ heroes:
         force: 470
         intellect: 230
         defense: 398
-        agility: 324
+        agility: 240
         luck: 190
         base_hp: 154000
 
@@ -33,7 +33,7 @@ heroes:
         force: 200
         intellect: 465
         defense: 369
-        agility: 305
+        agility: 224
         luck: 211
         base_hp: 136000
 
@@ -51,7 +51,7 @@ heroes:
         force: 182
         intellect: 436
         defense: 412
-        agility: 269
+        agility: 195
         luck: 201
         base_hp: 146000
 
@@ -69,7 +69,7 @@ heroes:
         force: 192
         intellect: 378
         defense: 455
-        agility: 228
+        agility: 162
         luck: 180
         base_hp: 161000
 
@@ -87,7 +87,7 @@ heroes:
         force: 172
         intellect: 445
         defense: 340
-        agility: 405
+        agility: 310
         luck: 216
         base_hp: 128000
 
@@ -99,12 +99,12 @@ heroes:
       default_morality: 92
       avatar: monkey/orange/孙武.png
       flavor: >-
-        著《孙子兵法》十三篇、被后世尊为百世兵家之师的孙武，坐镇封天坛下统御五千八百天兵精锐。只要兵圣仍在阵中，每轮皆会发动兵法十三篇大幅提升己方全部护院的攻伐威势与守御韧性，将五系十阶护院与嗜血铁骑拧成密不透风的钢铁洪流；其本人亦怀倾城一击绝技，稍有疏忽便会被其趁势斩将破军。
+        著《孙子兵法》十三篇、被后世尊为百世兵家之师的孙武，坐镇封天坛下统御五千八百天兵精锐。只要兵圣仍在阵中，每轮皆会发动兵法十三篇大幅提升己方全部护院的攻伐威势与守御韧性，将五千八百刀圣精锐拧成密不透风的钢铁洪流；其本人亦怀倾城一击绝技，稍有疏忽便会被其趁势斩将破军。
       skills: [kunlun_sunwu_art_of_war, city_felling_strike]
       custom_stats:
         force: 426
         intellect: 302
         defense: 378
-        agility: 333
+        agility: 248
         luck: 185
         base_hp: 138000

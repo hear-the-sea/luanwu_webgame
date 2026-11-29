@@ -13,6 +13,7 @@ from ..random_context import (
     GONG_MELEE_BASE_RATIO_ENGINE_VERSIONS,
     GUEST_ACTION_CONSISTENCY_ENGINE_VERSIONS,
     GUEST_TROOP_BALANCE_ENGINE_VERSIONS,
+    PREEMPTIVE_PHASE_ONLY_DAMAGE_V13_ENGINE_VERSIONS,
     STAT_BALANCE_V11_ENGINE_VERSIONS,
 )
 from .constants import (
@@ -244,12 +245,16 @@ def _apply_round_and_tech_damage_modifiers(
     battle_engine_version: str = CURRENT_BATTLE_ENGINE_VERSION,
 ) -> float:
     if actor.kind == "guest" and actor.priority == -1:
-        preemptive_mult = (
-            V11_PREEMPTIVE_DAMAGE_REDUCTION
-            if battle_engine_version in STAT_BALANCE_V11_ENGINE_VERSIONS
-            else PREEMPTIVE_DAMAGE_REDUCTION
-        )
-        damage = damage * preemptive_mult
+        if battle_engine_version in PREEMPTIVE_PHASE_ONLY_DAMAGE_V13_ENGINE_VERSIONS:
+            if round_priority == -1:
+                damage = damage * PREEMPTIVE_DAMAGE_REDUCTION
+        else:
+            preemptive_mult = (
+                V11_PREEMPTIVE_DAMAGE_REDUCTION
+                if battle_engine_version in STAT_BALANCE_V11_ENGINE_VERSIONS
+                else PREEMPTIVE_DAMAGE_REDUCTION
+            )
+            damage = damage * preemptive_mult
 
     if actor.troop_class == "jian" and round_priority == -1:
         preempt_mult = actor.tech_effects.get("preemptive_damage", 0)

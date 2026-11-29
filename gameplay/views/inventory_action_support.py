@@ -107,8 +107,9 @@ def success_response(
     is_ajax: bool,
     message: str,
     redirect_url: str = "gameplay:warehouse",
+    extra_data: Mapping[str, Any] | None = None,
 ) -> HttpResponse:
     if is_ajax:
-        return json_success(message=message)
+        return json_success(message=message, **(dict(extra_data) if extra_data else {}))
     messages.success(request, message)
     return redirect(redirect_url)

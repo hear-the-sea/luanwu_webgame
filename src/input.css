@@ -956,11 +956,19 @@
   }
 
   .tw-action-row {
-    @apply flex items-center justify-between min-w-[320px];
+    @apply flex items-center justify-between min-w-[320px] gap-3;
   }
 
   .tw-action-use {
-    @apply flex-none w-24 flex justify-start items-center;
+    @apply flex-none min-w-[6rem] flex justify-start items-center;
+  }
+
+  .tw-action-use form.tw-use-batch-form {
+    @apply flex items-center gap-1.5 flex-wrap;
+  }
+
+  .tw-action-use .tw-use-quantity-input {
+    @apply w-14;
   }
 
   .tw-action-treasury {
@@ -4294,6 +4302,16 @@
   .tw-action-use {
     width: 100%;
     justify-content: flex-start;
+  }
+
+  .tw-action-use form.tw-use-batch-form {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .tw-action-use .tw-use-quantity-input {
+    width: 3.5rem;
+    flex: 0 0 auto;
   }
 
   .tw-action-treasury {

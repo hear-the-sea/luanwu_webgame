@@ -204,7 +204,7 @@ missions:
     difficulty: advanced
     available_weekdays: []
     description: |
-      封神榜归位、蚩尤伏诛之后，中原龙脉与先天八卦遥相呼应，昆仑绝巅云雾散尽，现出一座尘封万古的「封天古坛」。人皇轩辕、先天伏羲、补天女娲、百草神农携道祖李耳与兵圣孙武显化圣影，坐镇坛上，并调动五千八百天兵精锐结成太古圣阵，检验天下庄园主的终极成色。
+      封神榜归位、蚩尤伏诛之后，中原龙脉与先天八卦遥相呼应，昆仑绝巅云雾散尽，现出一座尘封万古的「封天古坛」。人皇轩辕、先天伏羲、补天女娲、百草神农携道祖李耳与兵圣孙武显化圣影，坐镇坛上，并调动五千八百天兵精锐结成霸道刀圣古阵，检验天下庄园主的终极成色。
 
       坛中六圣各掌一脉法则：神农招锋护阵、女娲以五色补天化解单次绝杀并可绝境回气、伏羲展开先天八卦反震来袭攻势、李耳凭绝顶身法抢先封禁眩晕、孙武督战令全军护院攻守倍增，轩辕更会在血线告急时引动九州龙脉横扫四方。唯有人马齐备、洗髓精良、神兵器械与帮会科技皆至大成者，方有一战破坛之望。胜者可得「昆仑封天宝箱」，必得洗髓丹与春秋币，并有机会斩获传国玉玺、麒麟、青鸾、周天星盘、成品蚩尤甲、绝版神驹神令、漆黑之剑、灵魂容器与《神意破虚》秘笈。
     battle_type: task1
@@ -224,22 +224,11 @@ missions:
     - key: task_kunlun_sunwu
       label: 兵圣·孙武
     enemy_troops:
-      dao_sheng: 980
-      qiang_wang: 980
-      jian_sheng: 930
-      quan_sheng: 860
-      arrow_god: 980
-      bloodthirsty_cavalry: 1070
+      dao_sheng: 5800
     enemy_technology:
       level: 10
-      levels:
-        wolf_force: 5
-        wolf_defense: 5
-        wolf_hp: 5
-        wolf_agility: 5
-        wolf_berserk: 2
       guest_level: 100
-      guest_bonus: 0.70
+      guest_bonus: 0.60
     entry_cost: {}
     drop_table:
       silver: 300000
@@ -1024,10 +1013,7 @@ missions:
     - task_wanxian_juliusun
     - task_wanxian_shier_xianyin
     enemy_troops:
-      jian_sheng: 850
-      arrow_god: 800
-      qiang_wang: 750
-      quan_sheng: 500
+      jian_sheng: 2900
     enemy_technology:
       level: 10
       guest_level: 94
@@ -1058,11 +1044,7 @@ missions:
     - task_wanxian_bangshangming
     - task_wanxian_yuxu_tianfa
     enemy_troops:
-      dao_sheng: 1000
-      jian_sheng: 1000
-      arrow_god: 900
-      qiang_wang: 900
-      quan_sheng: 700
+      jian_sheng: 4500
     enemy_technology:
       level: 10
       guest_level: 100
@@ -1090,11 +1072,7 @@ missions:
     - task_zhuolu_shitieshou
     - task_zhuolu_shitieshou
     enemy_troops:
-      dao_sheng: 1000
-      qiang_wang: 1000
-      jian_sheng: 1000
-      quan_sheng: 900
-      arrow_god: 900
+      quan_sheng: 4800
     enemy_technology:
       level: 10
       guest_level: 100
@@ -1118,11 +1096,7 @@ missions:
     - key: task_guandu_yuanshao
       label: 袁绍
     enemy_troops:
-      dao_sheng: 1400
-      qiang_wang: 1400
-      jian_sheng: 1200
-      quan_sheng: 1000
-      arrow_god: 1200
+      arrow_god: 8500
     enemy_technology:
       level: 10
       guest_level: 100
@@ -1256,11 +1230,7 @@ missions:
     - key: task_hulao_lvbu
       label: 吕布
     enemy_troops:
-      dao_sheng: 1200
-      qiang_wang: 1200
-      jian_sheng: 1000
-      quan_sheng: 800
-      arrow_god: 1000
+      qiang_wang: 4000
     enemy_technology:
       level: 10
       guest_level: 100
@@ -1303,11 +1273,7 @@ missions:
     - key: task_baimenlou_zangba
       label: 臧霸
     enemy_troops:
-      dao_sheng: 1200
-      qiang_wang: 1100
-      jian_sheng: 1000
-      quan_sheng: 900
-      arrow_god: 1000
+      arrow_god: 5200
     enemy_technology:
       level: 10
       guest_level: 100
@@ -1575,9 +1541,7 @@ missions:
       - steadfast_planning
       label: 幽谷药师
     enemy_troops:
-      archer: 670
-      qiang_hao: 670
-      quan_ba: 670
+      quan_ba: 2010
     enemy_technology:
       level: 8
       guest_level: 78
@@ -1615,9 +1579,7 @@ missions:
       skills:
       - meteor_pierce_moon
     enemy_troops:
-      arrow_god: 850
-      quan_sheng: 1500
-      qiang_wang: 1050
+      quan_sheng: 3400
     enemy_technology:
       level: 9
       guest_level: 97
@@ -1837,11 +1799,7 @@ missions:
     - key: task_zhanlong_huangzhong
       label: 黄忠
     enemy_troops:
-      dao_sheng: 900
-      qiang_wang: 900
-      jian_sheng: 900
-      quan_sheng: 700
-      arrow_god: 900
+      qiang_wang: 4100
     enemy_technology:
       level: 10
       guest_level: 100

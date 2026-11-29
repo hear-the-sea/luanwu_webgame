@@ -31,6 +31,7 @@ def row(item_id, name, mode, quantity, action=None):
         treasury_deposit_blocked=False,
         category_display="道具",
         can_use_in_warehouse=True,
+        loot_box_batch_max=min(quantity, 10) if not action and quantity > 1 else 1,
     )
 
 

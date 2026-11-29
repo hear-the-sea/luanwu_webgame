@@ -453,6 +453,24 @@ def _format_unique_guest_loss_description(unique_guest_payload: Any) -> str:
     return f"{name}（战败后回归在野，{gear_text}）"
 
 
+def _format_unique_guest_march_impact_notice(unique_guest_payload: Any) -> str:
+    """格式化仅发送给失去者的行军兵力调整/自动撤回说明，避免向对手泄露行军信息。"""
+    if not isinstance(unique_guest_payload, dict):
+        return ""
+    returned_troop_count = safe_positive_int(unique_guest_payload.get("returned_troop_count", 0), 0)
+    recalled_raid_count = safe_positive_int(unique_guest_payload.get("recalled_raid_count", 0), 0)
+    if recalled_raid_count > 0 and returned_troop_count > 0:
+        return (
+            f"其单独带队的 {recalled_raid_count} 支行军队伍已自动撤回，"
+            f"涉及的 {returned_troop_count} 名护院已返还庄园或钱庄。"
+        )
+    if recalled_raid_count > 0:
+        return f"其单独带队的 {recalled_raid_count} 支行军队伍已自动撤回。"
+    if returned_troop_count > 0:
+        return f"出征途中超限的 {returned_troop_count} 名护院已自动返还庄园或钱庄，其余部队将继续行军。"
+    return ""
+
+
 def _grant_loot_items(manor: Manor, items: Dict[str, int]) -> None:
     """批量发放掠夺的物品"""
     if not transaction.get_connection().in_atomic_block:
