@@ -221,7 +221,8 @@ test("特殊营寨展示产出归属，失守后仍可领取已有铁骑", async
   await expect(camp).toContainText("本阵营库存 35");
   await expect(camp).toContainText("默认满科技");
   await expect(camp).toContainText("默认满科技");
-  await expect(camp.locator('input[name="troop_bloodthirsty_cavalry"]')).toHaveAttribute("max", "35");
+  await expect(camp.locator('form:has(input[name="action"][value="rally_create"]) input[name="troop_bloodthirsty_cavalry"]')).toHaveAttribute("max", "35");
+  await expect(camp.locator('form:has(input[name="action"][value="dispatch"]) input[name="troop_bloodthirsty_cavalry"]')).toHaveAttribute("max", "35");
   await expect(camp.locator('form:has(input[name="action"][value="rally_create"]) select[name="mode"] option')).toHaveText(["集结攻坚"]);
   await page.keyboard.press("Escape");
   await page.locator('[data-season-building="forest:camp"]').scrollIntoViewIfNeeded();
@@ -407,7 +408,7 @@ test("精简版攻城只留一个入口，仓库接订单、集市调剂公共�
   await expect(warehouse.locator('select[name="target_site_key"] option')).toContainText(["请选择有需求的己方据点", "青石关"]);
   await expect(warehouse.getByRole("button", { name: "派遣补给队", exact: true })).toBeEnabled();
   await expect(warehouse.locator('[data-season-travel-note]')).toHaveText('基础单程 15 分钟');
-  await expect(warehouse).toContainText('满额最高90贡献');
+  await expect(warehouse).toContainText('满额最高50贡献');
   await expect(warehouse).toContainText('停留45 分钟');
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await warehouse.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);

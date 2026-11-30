@@ -18,8 +18,14 @@
       windowLeft: window.scrollX || 0,
     };
   };
+  const setScrollRestoration = (mode) => {
+    if (window.history && "scrollRestoration" in window.history) {
+      window.history.scrollRestoration = mode;
+    }
+  };
   const saveScrollPosition = (position) => {
     try {
+      setScrollRestoration("manual");
       window.sessionStorage.setItem(scrollStorageKey, JSON.stringify(position));
     } catch (error) {
       // 浏览器禁用存储时，仍允许正常提交操作。
@@ -33,6 +39,7 @@
         return;
       }
       const position = JSON.parse(stored);
+      setScrollRestoration("manual");
       const applyPosition = () => {
         const content = document.querySelector(".content-area");
         if (content) {
@@ -45,8 +52,30 @@
           behavior: "instant",
         });
       };
+      const finishRestoration = () => {
+        applyPosition();
+        setScrollRestoration("auto");
+      };
       applyPosition();
-      window.requestAnimationFrame(applyPosition);
+      if (typeof window.requestAnimationFrame === "function") {
+        window.requestAnimationFrame(applyPosition);
+      }
+      if (typeof window.addEventListener === "function" && document.readyState !== "complete") {
+        window.addEventListener(
+          "load",
+          () => {
+            applyPosition();
+            if (typeof window.requestAnimationFrame === "function") {
+              window.requestAnimationFrame(finishRestoration);
+            } else {
+              finishRestoration();
+            }
+          },
+          { once: true }
+        );
+      } else {
+        setScrollRestoration("auto");
+      }
     } catch (error) {
       // 无可用记录时保持浏览器默认的滚动行为。
     }

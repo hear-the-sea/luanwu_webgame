@@ -4,6 +4,7 @@ import os
 from types import SimpleNamespace
 
 import django
+import pytest  # noqa: F401 - 采用隔离测试配置。
 from django.template.loader import render_to_string
 
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings")

@@ -3,6 +3,7 @@ from types import SimpleNamespace
 
 import pytest
 from django.db import transaction
+from django.test import override_settings
 from django.utils import timezone
 
 from gameplay.models import (
@@ -25,12 +26,12 @@ pytestmark = pytest.mark.django_db
 def _reserved_training(*, finalize_busy=True):
     now = timezone.now()
     demand = _create_tournament_demand()
-    profile = _create_bot_profile(f"terminal_assignment_{demand.id}", guest_stats=[(150, 150, 25)])
+    profile = _create_bot_profile(f"terminal_assignment_{demand.id}", guest_stats=[(80, 80, 15)])
     member = ArenaVirtualReserveMember.objects.create(
         demand=demand,
         profile=profile,
         state=ArenaVirtualReserveMember.State.TRAINING,
-        current_lineup_power=450,
+        current_lineup_power=370,
         next_acceleration_at=now - timedelta(minutes=1),
     )
     claim = virtual_reserve_pool._claim_due_virtual_reserve_growth(
@@ -141,3 +142,12 @@ def test_protected_old_assignment_does_not_starve_a_completed_busy_spare():
     assert ArenaVirtualReserveMember.objects.filter(pk=protected.id).exists()
     assert not ArenaVirtualReserveMember.objects.filter(pk=releasable.id).exists()
     assert ArenaVirtualDemand.objects.get(pk=releasable.demand_id).status == ArenaVirtualDemand.Status.SATISFIED
+
+
+@override_settings(ARENA_POWER_FORMULA_VERSION=2)
+def test_reserved_training_issues_growth_claim_under_v2_power_formula():
+    member, claim, now = _reserved_training()
+    assert claim.operation_id
+    cleanup_at = _complete_and_expire(member, now)
+    assert virtual_reserve_pool.release_expired_exhausted_virtual_reserve_members(now=cleanup_at, limit=1) == 1
+    assert not ArenaVirtualReserveMember.objects.filter(profile_id=member.profile_id).exists()
