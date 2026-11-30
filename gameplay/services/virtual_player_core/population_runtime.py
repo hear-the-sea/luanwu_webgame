@@ -9,11 +9,11 @@ from datetime import UTC, datetime, timedelta
 from enum import Enum
 from hashlib import sha256
 from threading import Event, Thread
-from time import monotonic
+from time import monotonic, sleep
 from typing import Any, Iterator
 from uuid import UUID, uuid4
 
-from django.db import DatabaseError, connection, transaction
+from django.db import DatabaseError, OperationalError, connection, transaction
 from django.db.models import Case, CharField, Count, F, IntegerField, Q, Value, When
 from django.utils import timezone
 
@@ -206,6 +206,18 @@ def _population_demand_claim_from_model(
     )
 
 
+_MYSQL_PRESTIGE_TRANSITION_DEADLOCK_RETRY_DELAYS = (0.01, 0.03, 0.06)
+
+
+def _is_mysql_deadlock_error(error: OperationalError) -> bool:
+    """Return whether MySQL aborted the transaction with ER_LOCK_DEADLOCK (1213)."""
+    for candidate in (error, getattr(error, "__cause__", None), getattr(error, "__context__", None)):
+        error_args = getattr(candidate, "args", ())
+        if error_args and isinstance(error_args[0], int) and int(error_args[0]) == 1213:
+            return True
+    return False
+
+
 def _merge_normalized_population_recompute_demands_locked(
     normalized: tuple[tuple[str, str], ...],
     *,
@@ -213,6 +225,9 @@ def _merge_normalized_population_recompute_demands_locked(
 ) -> tuple[BotPopulationRecomputeDemand, ...]:
     if not normalized:
         return ()
+    # Align inserts and row locks with the unique index B-tree order (region, prestige_band)
+    # so concurrent inserts never invert InnoDB next-key gap locks across adjacent bands.
+    index_ordered_cells = tuple(sorted(normalized))
     BotPopulationRecomputeDemand.objects.bulk_create(
         [
             BotPopulationRecomputeDemand(
@@ -220,22 +235,17 @@ def _merge_normalized_population_recompute_demands_locked(
                 prestige_band=prestige_band,
                 available_at=current_time,
             )
-            for region, prestige_band in normalized
+            for region, prestige_band in index_ordered_cells
         ],
         ignore_conflicts=True,
     )
     cell_filter = Q()
-    for region, prestige_band in normalized:
+    for region, prestige_band in index_ordered_cells:
         cell_filter |= Q(region=region, prestige_band=prestige_band)
-    band_order = Case(
-        *(When(prestige_band=prestige_band, then=ordinal) for prestige_band, ordinal in _V2_BAND_ORDINAL.items()),
-        default=len(_V2_BAND_ORDINAL),
-        output_field=IntegerField(),
-    )
     locked_demands = tuple(
         BotPopulationRecomputeDemand.objects.select_for_update()
         .filter(cell_filter)
-        .order_by("region", band_order, "id")
+        .order_by("region", "prestige_band", "id")
     )
     if len(locked_demands) != len(normalized):
         raise RuntimeError("population recompute demand cells disappeared while locking")
@@ -248,7 +258,8 @@ def _merge_normalized_population_recompute_demands_locked(
         locked_demands,
         ["requested_revision", "updated_at"],
     )
-    return locked_demands
+    demands_by_cell = {(str(demand.region), str(demand.prestige_band)): demand for demand in locked_demands}
+    return tuple(demands_by_cell[cell] for cell in normalized)
 
 
 @transaction.atomic
@@ -380,26 +391,37 @@ def try_merge_already_classified_mysql_prestige_transition_cells(
     class _StalePrestigeTransition(Exception):
         """Rollback a partially applied transition if its source stops matching."""
 
-    try:
-        with transaction.atomic():
-            with connection.cursor() as cursor:
-                for index, (_region, prestige_band) in enumerate(cells):
-                    cursor.execute(
-                        sql,
-                        [
-                            prestige_band,
-                            manor_id,
-                            after_band,
-                            after_prestige,
-                            normalized_region,
-                        ],
-                    )
-                    if cursor.rowcount == 0:
-                        if index == 0:
-                            return None
-                        raise _StalePrestigeTransition
-    except _StalePrestigeTransition:
-        return None
+    # Execute upserts in unique-index B-tree ascending order (region, prestige_band)
+    # so inserting the second cell never targets a gap already locked before the first.
+    index_ordered_cells = tuple(sorted(cells))
+    max_attempts = len(_MYSQL_PRESTIGE_TRANSITION_DEADLOCK_RETRY_DELAYS) + 1
+    can_retry_deadlock = not connection.in_atomic_block
+    for attempt in range(max_attempts):
+        try:
+            with transaction.atomic():
+                with connection.cursor() as cursor:
+                    for index, (_region, prestige_band) in enumerate(index_ordered_cells):
+                        cursor.execute(
+                            sql,
+                            [
+                                prestige_band,
+                                manor_id,
+                                after_band,
+                                after_prestige,
+                                normalized_region,
+                            ],
+                        )
+                        if cursor.rowcount == 0:
+                            if index == 0:
+                                return None
+                            raise _StalePrestigeTransition
+            return cells
+        except _StalePrestigeTransition:
+            return None
+        except OperationalError as exc:
+            if not can_retry_deadlock or not _is_mysql_deadlock_error(exc) or attempt + 1 >= max_attempts:
+                raise
+            sleep(_MYSQL_PRESTIGE_TRANSITION_DEADLOCK_RETRY_DELAYS[attempt])
     return cells
 
 

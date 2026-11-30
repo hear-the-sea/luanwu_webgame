@@ -454,3 +454,94 @@ def test_transition_handoff_rejects_invalid_identity_even_for_same_band(
         merge_committed_prestige_transition_population_demands(**kwargs)
 
     assert not BotPopulationRecomputeDemand.objects.exists()
+
+
+def test_mysql_fast_prestige_transition_executes_in_unique_index_order_and_retries_deadlock(
+    monkeypatch,
+) -> None:
+    from contextlib import nullcontext
+
+    from django.db import OperationalError
+
+    executed_bands: list[str] = []
+    attempts = {"count": 0}
+    sleep_calls: list[float] = []
+
+    class _FakeCursor:
+        def __init__(self) -> None:
+            self.rowcount = 1
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_args):
+            return False
+
+        def execute(self, _sql: str, params: list[object]) -> None:
+            band = str(params[0])
+            executed_bands.append(band)
+            if attempts["count"] == 1 and band == "newbie":
+                raise OperationalError(1213, "Deadlock found when trying to get lock; try restarting transaction")
+
+    class _FakeConnection:
+        vendor = "mysql"
+        in_atomic_block = False
+        ops = SimpleNamespace(quote_name=lambda name: f"`{name}`")
+
+        def cursor(self) -> _FakeCursor:
+            attempts["count"] += 1
+            return _FakeCursor()
+
+    monkeypatch.setattr(population_runtime, "connection", _FakeConnection())
+    monkeypatch.setattr(population_runtime.transaction, "atomic", nullcontext)
+    monkeypatch.setattr(population_runtime, "sleep", sleep_calls.append)
+
+    merged = population_runtime.try_merge_already_classified_mysql_prestige_transition_cells(
+        manor_id=42,
+        region="north",
+        before_prestige=499,
+        after_prestige=500,
+    )
+
+    assert merged == (("north", "newbie"), ("north", "junior"))
+    assert executed_bands == ["junior", "newbie", "junior", "newbie"]
+    assert sleep_calls == [population_runtime._MYSQL_PRESTIGE_TRANSITION_DEADLOCK_RETRY_DELAYS[0]]
+
+
+def test_mysql_fast_prestige_transition_does_not_swallow_non_deadlock_errors(
+    monkeypatch,
+) -> None:
+    from contextlib import nullcontext
+
+    from django.db import OperationalError
+
+    class _FailingCursor:
+        rowcount = 0
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_args):
+            return False
+
+        def execute(self, _sql: str, _params: list[object]) -> None:
+            raise OperationalError(2006, "MySQL server has gone away")
+
+    class _FakeConnection:
+        vendor = "mysql"
+        in_atomic_block = False
+        ops = SimpleNamespace(quote_name=lambda name: f"`{name}`")
+
+        def cursor(self) -> _FailingCursor:
+            return _FailingCursor()
+
+    monkeypatch.setattr(population_runtime, "connection", _FakeConnection())
+    monkeypatch.setattr(population_runtime.transaction, "atomic", nullcontext)
+
+    with pytest.raises(OperationalError, match="MySQL server has gone away"):
+        population_runtime.try_merge_already_classified_mysql_prestige_transition_cells(
+            manor_id=42,
+            region="north",
+            before_prestige=499,
+            after_prestige=500,
+        )
