@@ -282,9 +282,14 @@ def test_profile_and_population_phases_commit_cross_band_result_exactly_once(
         now=committed_at + timedelta(seconds=3),
     )
     assert repeated.status == external_reconciliation.NO_WORK_STATUS
-    assert list(BotPopulationRecomputeDemand.objects.values_list("prestige_band", "requested_revision")) == [
-        ("newbie", 1),
+    assert list(
+        BotPopulationRecomputeDemand.objects.order_by("prestige_band").values_list(
+            "prestige_band",
+            "requested_revision",
+        )
+    ) == [
         ("junior", 1),
+        ("newbie", 1),
     ]
 
 
