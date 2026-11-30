@@ -18,7 +18,7 @@ from accounts.models import User
 from gameplay.models import BotProfile, Manor
 from gameplay.services.arena import snapshots
 from gameplay.services.arena import virtual_reserve_pool as pool
-from guests.models import Guest, GuestSkill, GuestStatus, Skill
+from guests.models import GearItem, Guest, GuestSkill, GuestStatus, Skill
 from tests.arena_services.support import create_guest, create_guest_template
 
 pytestmark = pytest.mark.django_db
@@ -36,7 +36,10 @@ def _previous_guest_prefetches():
     return (
         Prefetch(
             "manor__guests",
-            queryset=Guest.objects.filter(status=GuestStatus.IDLE).select_related("template").order_by("id"),
+            queryset=Guest.objects.filter(status=GuestStatus.IDLE)
+            .select_related("template")
+            .prefetch_related(Prefetch("gear_items", queryset=GearItem.objects.select_related("template")))
+            .order_by("id"),
             to_attr="arena_idle_guests",
         ),
         Prefetch(
@@ -124,8 +127,8 @@ def test_arena_skill_prefetch_preserves_complete_candidate_snapshots_and_query_c
         current = _candidate_snapshots()
     assert current == previous
     multi_count = sum(pattern[index % len(pattern)] > 1 for index in range(len(world.guests)))
-    assert len(old_queries) == 3 + len(world.guests)
-    assert len(new_queries) == 4 + multi_count
+    assert len(old_queries) == 4 + len(world.guests)
+    assert len(new_queries) == 5 + multi_count
     # Empty/single-key caches remove per-guest reads; every multi-key guest
     # retains exactly the previous values_list SQL, including implicit order.
     old_skill_sql = [query["sql"] for query in old_queries if "guests_skill" in query["sql"]]
@@ -176,8 +179,8 @@ def test_arena_skill_prefetch_candidate_iterator_batches_skill_reads(arena_skill
         current = collect()
     multi_count = sum(pattern[index % len(pattern)] > 1 for index in range(len(world.guests)))
     assert current == previous
-    assert len(previous_queries) == 1 + 2 * 2 + len(world.guests)
-    assert len(current_queries) == 1 + 2 * 3 + multi_count
+    assert len(previous_queries) == 1 + 2 * 3 + len(world.guests)
+    assert len(current_queries) == 1 + 2 * 4 + multi_count
 
 
 @pytest.mark.parametrize("skill_count", [0, 1, 3])
@@ -272,8 +275,8 @@ def test_arena_skill_snapshot_prefetch_benchmark(arena_skill_world, monkeypatch,
             counts[name].append(len(queries))
         assert results["current"] == results["previous"]
     multi_count = sum(pattern[index % len(pattern)] > 1 for index in range(len(world.guests)))
-    assert counts["previous"] == [3 + len(world.guests)] * 5
-    assert counts["current"] == [4 + multi_count] * 5
+    assert counts["previous"] == [4 + len(world.guests)] * 5
+    assert counts["current"] == [5 + multi_count] * 5
     print(
         json.dumps(
             {

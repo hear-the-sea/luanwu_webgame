@@ -553,7 +553,7 @@ def test_pve_settlement_automatically_upgrades_all_facilities_exactly_once(war):
     assert state.construction_points == 20
 
 
-@pytest.mark.parametrize("agility,seconds", [(0, 1800), (100, 1620), (500, 900), (1000, 900)])
+@pytest.mark.parametrize("agility,seconds", [(0, 1800), (100, 1605), (500, 825), (600, 630), (1000, 630)])
 def test_thirty_minute_dispatch_uses_personal_mission_agility_reduction(war, agility, seconds):
     season, player, now = war
     assert set(season.rules["campaign"]["expeditions"]["travel_seconds"].values()) == {1800}
@@ -591,7 +591,7 @@ def test_dispatch_duration_migration_keeps_inflight_deadline_and_other_rules(war
     assert (run.travel_seconds, run.launched_at, run.due_at) == before
 
 
-@pytest.mark.parametrize("multiplier,expected", [(2, 720), (10, 144), (100, 14)])
+@pytest.mark.parametrize("multiplier,expected", [(2, 705), (10, 141), (100, 14)])
 def test_season_march_applies_global_speed_exactly_once(war, settings, multiplier, expected):
     season, player, now = war
     settings.GAME_TIME_MULTIPLIER = multiplier

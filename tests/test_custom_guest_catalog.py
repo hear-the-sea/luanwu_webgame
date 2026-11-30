@@ -35,12 +35,20 @@ def test_custom_guest_catalog_matches_migration_and_generated_images():
         assert items[key] == expected
         with Image.open(ROOT / "data/images/items" / expected["image"]) as image:
             image.verify()
-    approved_sources = {
-        "mission_chest_v3_yaolu_hujing",
-        "mission_chest_v3_xisui_yougu",
-        "mission_chest_v3_yijin_mijing",
+    approved_sources_by_material = {
+        "yijinjing": {
+            "mission_chest_v3_yaolu_hujing",
+            "mission_chest_v3_xisui_yougu",
+            "mission_chest_v3_yijin_mijing",
+        },
+        "millennium_zhuguo": {
+            "mission_chest_v3_yaolu_hujing",
+            "mission_chest_v3_xisui_yougu",
+            "mission_chest_v3_yijin_mijing",
+            "mission_chest_v3_kunlun_fengtian_tan",
+        },
     }
-    for material in ("yijinjing", "millennium_zhuguo"):
+    for material, approved_sources in approved_sources_by_material.items():
         sources = {
             item["key"]
             for item in items.values()

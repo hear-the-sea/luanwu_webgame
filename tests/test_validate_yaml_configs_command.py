@@ -32,7 +32,9 @@ def test_supported_yaml_configs_include_recent_runtime_and_template_files():
 
     assert "arena_coop_rules.yaml" in supported
     assert "arena_coop_special_skills.yaml" in supported
+    assert "arena_trial.yaml" in supported
     assert "guild_mission_templates.yaml" in supported
+    assert "guild_weekly_boss.yaml" in supported
     assert "jail_persuasion_profiles.yaml" in supported
     assert "luanwu_shop.yaml" in supported
 

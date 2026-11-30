@@ -19,15 +19,22 @@ migration = importlib.import_module("gameplay.migrations.0214_guild_orange_mount
 previous = importlib.import_module("gameplay.migrations.0211_equipment_specialization")
 calibration_275 = importlib.import_module("gameplay.migrations.0275_equipment_balance_calibration")
 callback_279 = importlib.import_module("gameplay.migrations.0279_equipment_callback_rebalance")
+luck_284 = importlib.import_module("gameplay.migrations.0284_equipment_luck_rebalance")
+slot_role_288 = importlib.import_module("gameplay.migrations.0288_equipment_slot_role_rebalance")
 
 
 def test_orange_mount_catalog_has_distinct_roles_and_matches_migration():
     catalog = yaml.safe_load((Path(__file__).resolve().parents[1] / "data/item_templates.yaml").read_text())
     items = {item["key"]: item for item in catalog["items"]}
-    current_payloads = {
-        key: callback_279.EQUIPMENT_PAYLOADS.get(key, calibration_275.EQUIPMENT_PAYLOADS.get(key, payload))
-        for key, payload in migration.EQUIPMENT_PAYLOADS.items()
-    }
+    current_payloads = {}
+    for key, payload in migration.EQUIPMENT_PAYLOADS.items():
+        resolved = luck_284.EQUIPMENT_PAYLOADS.get(
+            key,
+            callback_279.EQUIPMENT_PAYLOADS.get(key, calibration_275.EQUIPMENT_PAYLOADS.get(key, payload)),
+        )
+        if key in slot_role_288.EQUIPMENT_STAT_UPDATES:
+            resolved = slot_role_288.merge_stat_payload(resolved, slot_role_288.EQUIPMENT_STAT_UPDATES[key])
+        current_payloads[key] = resolved
     for key, payload in current_payloads.items():
         item = items[key]
         assert item["effect_payload"] == payload
@@ -44,7 +51,7 @@ def test_orange_mount_catalog_has_distinct_roles_and_matches_migration():
     lightning = current_payloads["equip_shandianqiulongju"]
     assert white.get("defense", 0) > lightning.get("defense", 0)
     assert white.get("luck", 0) > lightning.get("luck", 0)
-    assert white["troop_capacity"] == 40
+    assert white["troop_capacity"] == 37
     assert lightning.get("troop_capacity", 0) == 0
     assert lightning.get("agility", 0) > white.get("agility", 0)
     assert lightning.get("force", 0) > white.get("force", 0)

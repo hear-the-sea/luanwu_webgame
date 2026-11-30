@@ -21,6 +21,7 @@ from guests.services.training import apply_training_locked, project_training_com
 def _guest_arena_power(
     guest: Guest, *, force: int, intellect: int, defense: int, agility: int, level: int | None = None
 ) -> int:
+    formula_version = arena_power_formula_version()
     return calculate_guest_arena_power(
         force=force,
         intellect=intellect,
@@ -34,7 +35,8 @@ def _guest_arena_power(
         luck=int(guest.luck),
         attack_bonus=int(guest.attack_bonus),
         troop_capacity=int(guest.troop_capacity),
-        formula_version=arena_power_formula_version(),
+        skill_keys=tuple(guest.skills.values_list("key", flat=True)) if formula_version >= 2 else None,
+        formula_version=formula_version,
     )
 
 

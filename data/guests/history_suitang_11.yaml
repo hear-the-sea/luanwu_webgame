@@ -1,19 +1,4 @@
 heroes:
-  purple:
-  - key: hist_suitang_0601
-    name: 程知节
-    avatar: monkey/隋唐与五代/程知节.png
-    default_gender: male
-    archetype: military
-    flavor: （589年—665年）唐初开国名将，原名咬金，后更名知节，字义贞，济州东阿人。隋末聚众保乡里，先后归附瓦岗李密与王世充，后携秦琼率众投唐，隶属秦王李世民帐下。他善使马槊，作战勇猛无匹，参与破宋金刚、窦建德、王世充诸役及玄武门之变，位列凌烟阁二十四功臣，封卢国公，历仕高祖、太宗、高宗三朝。
-    growth_range:
-    - 6
-    - 11
-    attribute_weights:
-      force: 46
-      intellect: 14
-      defense: 24
-      agility: 16
   blue:
   - key: hist_suitang_0605
     name: 娄师德

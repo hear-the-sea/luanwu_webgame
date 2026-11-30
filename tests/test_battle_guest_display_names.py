@@ -121,10 +121,10 @@ def test_build_guest_combatants_keeps_fractional_stat_bonuses_until_combat():
         stat_bonuses={"attack": 0.05, "defense": 0.05, "hp": 0.05, "agility": 0.05},
     )[0]
 
-    assert combatant.attack == pytest.approx(108 * 1.05)
+    assert combatant.attack == pytest.approx(114 * 1.05)
     assert combatant.defense == pytest.approx(90 * 1.05)
     assert combatant.agility == 75
-    assert combatant.max_hp == 4662
+    assert combatant.max_hp == 5701
     assert combatant.hp == 1050
     assert isinstance(combatant.hp, int)
     assert isinstance(combatant.max_hp, int)

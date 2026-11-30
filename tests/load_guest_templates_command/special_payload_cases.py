@@ -225,7 +225,7 @@ def test_default_arena_coop_special_skills_include_passive_configs() -> None:
     assert all(any(effect["type"] == "emit_log" for effect in trigger["effects"]) for trigger in mingjiao_triggers)
     assert any(effect["type"] == "emit_log" for effect in qiankun["passive_config"]["triggers"][0]["effects"])
     holy_flame_triggers = holy_flame["passive_config"]["triggers"]
-    assert [trigger["effects"][-1]["value"] for trigger in holy_flame_triggers] == [1.2, 1.4]
+    assert [trigger["effects"][-1]["value"] for trigger in holy_flame_triggers] == [1.25, 1.5]
     assert all(trigger["effects"][-1]["scope"] == "round" for trigger in holy_flame_triggers)
     assert all(
         not any(effect["type"] == "set_softcap" for effect in trigger["effects"]) for trigger in holy_flame_triggers

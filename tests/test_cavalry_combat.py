@@ -161,6 +161,7 @@ def test_berserk_does_not_switch_to_single_target_bonus_mid_attack(monkeypatch):
     actor = build_troop_combatants({"bloodthirsty_cavalry": 100}, "attacker", tech_levels={"wolf_berserk": 5})[0]
     targets = [build_troop_combatants({"dao_sheng": 10000}, "defender", tech_levels={})[0] for _ in range(2)]
     targets[0].hp = targets[0].troop_strength = 1
+    targets[0].battle_modifiers["target_weight_multiplier"] = 1000
     normal_actor = build_troop_combatants({"bloodthirsty_cavalry": 100}, "attacker", tech_levels={})[0]
     normal_target = build_troop_combatants({"dao_sheng": 10000}, "defender", tech_levels={})[0]
     normal = perform_attack(normal_actor, [normal_actor], [normal_target], FixedRng(0.25))

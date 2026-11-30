@@ -135,6 +135,7 @@ RESOURCE_PACK_STORAGE = {
 STRATEGIC_ITEM_STORAGE = {
     "li_plum": 25,
     "li_clan_card": 25,
+    "zhang_clan_card": 25,
     "villain_card": 25,
     "custom_guest_card": 1,
     "chiyou_card": 25,

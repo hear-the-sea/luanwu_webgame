@@ -39,7 +39,7 @@ def test_transport_freezes_fifteen_minute_base_and_scaled_forty_five_minute_wind
     settings.GAME_TIME_MULTIPLIER = 10
     season, _, clock = resource_campaign
     _, _, run = convoy(resource_campaign)
-    assert run.travel_seconds == 41  # 15分钟 × 敏捷减半 ÷ 10倍速，再享己方关隘减时10%。
+    assert run.travel_seconds == 28  # 15分钟 × 敏捷最高减时65% ÷ 10倍速，再享己方关隘减时10%。
     assert run.result["transport_seconds"] == 270
     policy = run.result["activity"]["delivery_reward"]
     assert policy == {
@@ -65,7 +65,7 @@ def test_interception_credits_real_battle_and_loot_and_mails_total_once(resource
     original = dict(target.cargo)
     raider, guest = player("fiction")
     run = issue(raider, guest, clock, mode="intercept", node="river:docks", target_run_id=target.pk)
-    assert run.travel_seconds == 450
+    assert run.travel_seconds == 315
     advance_resource_run(run, clock)
     assert run.status == "transporting" and not run.report_id
     advance_resource_run(target, clock)

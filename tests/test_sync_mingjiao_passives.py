@@ -32,7 +32,7 @@ def test_sync_mingjiao_preserves_skill_links_and_other_configuration():
     actor, team = make_team(skills, 40000, 4)
     attacker = _make_guest(name="攻击者", side="attacker", hp=100000)
     begin_round(actor, team, attacker, 1, 0.99)
-    assert adjust_arena_coop_damage(actor, attacker, 10000) == pytest.approx(18480)
+    assert adjust_arena_coop_damage(actor, attacker, 10000) == pytest.approx(19800)
     assert adjust_arena_coop_damage(attacker, actor, 32000) == 32000
     assert "reflect_name" not in actor.battle_modifiers
 

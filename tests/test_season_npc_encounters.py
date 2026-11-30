@@ -42,18 +42,20 @@ def npc_data():
     config = deepcopy(load_campaign_rules()["npc_encounters"])
     for rarity, keys in config["pools"].items():
         for key in keys:
-            GuestTemplate.objects.create(
+            GuestTemplate.objects.update_or_create(
                 key=key,
-                name=key,
-                rarity=rarity,
-                archetype="military",
-                base_attack=41,
-                base_intellect=12,
-                base_defense=35,
-                base_agility=29,
-                base_luck=47,
-                base_hp=400,
-                growth_range=[3, 7],
+                defaults={
+                    "name": key,
+                    "rarity": rarity,
+                    "archetype": "military",
+                    "base_attack": 41,
+                    "base_intellect": 12,
+                    "base_defense": 35,
+                    "base_agility": 29,
+                    "base_luck": 47,
+                    "base_hp": 400,
+                    "growth_range": [3, 7],
+                },
             )
     raw = yaml.safe_load((Path(__file__).resolve().parents[1] / "data/guest_skills.yaml").read_text())
     fields = {field.name for field in Skill._meta.concrete_fields}
@@ -66,7 +68,10 @@ def npc_data():
             "prison_break_blade",
             "meteor_pierce_moon",
         }:
-            Skill.objects.create(**{key: value for key, value in row.items() if key in fields})
+            Skill.objects.update_or_create(
+                key=row["key"],
+                defaults={key: value for key, value in row.items() if key in fields and key != "key"},
+            )
     clear_guest_template_cache()
     yield config
     clear_guest_template_cache()

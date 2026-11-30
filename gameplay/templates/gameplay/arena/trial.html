@@ -12,7 +12,7 @@
         <section class="tw-panel at-board-panel">
             <div class="tw-panel-header at-panel-header-row">
                 <span>本服双周竞速榜</span>
-                <span class="at-header-meta">截止 {{ trial_cycle.ends_at|date:"m-d H:i" }}</span>
+                <span class="at-header-meta">通关第 {{ ranking_min_floor|default:30 }} 层上榜 · 截止 {{ trial_cycle.ends_at|date:"m-d H:i" }}</span>
             </div>
             <div class="tw-panel-content at-panel-table-body">
                 {% if leaderboard_rows %}
@@ -49,7 +49,7 @@
                     </table>
                 </div>
                 {% else %}
-                <div class="at-empty-note">本期暂无人通关。</div>
+                <div class="at-empty-note">本期暂无人通关第 {{ ranking_min_floor|default:30 }} 层。</div>
                 {% endif %}
             </div>
         </section>
@@ -165,7 +165,7 @@
             <div class="at-wave-list">
                 {% for wave in target_waves %}
                 <div class="at-wave-row">
-                    <span class="at-wave-label"><strong>{% if required_teams > 1 %}第 {{ forloop.counter }} 阵{% else %}守军阵容{% endif %} · {{ wave.name }}</strong><span class="text-text-muted">（Lv.{{ wave.level }}）</span></span>
+                    <span class="at-wave-label"><strong>{% if required_teams > 1 %}第 {{ forloop.counter }} 阵{% else %}守军阵容{% endif %} · {{ wave.name }}</strong><span class="text-text-muted">（等级 {{ wave.level }}）</span></span>
                     <div class="at-enemy-list">
                         {% for enemy in wave.enemies %}
                         <span class="at-enemy-chip">
@@ -230,7 +230,7 @@
                                     <span class="tw-guest-details">
                                         <span class="tw-guest-info-row">
                                             <span class="tw-guest-name-sm rarity-text-{{ guest.template.rarity|lower }}">{{ guest.display_name }}</span>
-                                            <span class="tw-guest-level-sm">Lv.{{ guest.level }}</span>
+                                            <span class="tw-guest-level-sm">等级 {{ guest.level }}</span>
                                         </span>
                                     </span>
                                     <span class="tw-raid-guest-check" aria-hidden="true">✓</span>
@@ -243,7 +243,7 @@
                 {% endfor %}
 
                 <div class="at-submit-row">
-                    <span class="text-xs text-text-muted">提示：每次挑战消耗 {{ trial_action_point_cost|default:10 }} 行动力（当前 {{ current_action_points|default:0 }}）；重打已通关层数可刷新最低回合数（提升双周竞速榜名次），不重复发首通奖励。</span>
+                    <span class="text-xs text-text-muted">提示：每次挑战消耗 {{ trial_action_point_cost|default:10 }} 行动力（当前 {{ current_action_points|default:0 }}）；重打已通关层数可刷新最低回合数（通关第 {{ ranking_min_floor|default:30 }} 层后计入双周竞速榜），不重复发首通奖励。</span>
                     <button type="submit" class="at-submit-btn">{% if target_floor_row.cleared %}重战第 {{ target_floor }} 层{% else %}挑战第 {{ target_floor }} 层{% endif %}（-{{ trial_action_point_cost|default:10 }}行动力）</button>
                 </div>
             </form>

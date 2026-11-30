@@ -177,7 +177,7 @@ def settle_due_arena_trial_cycles(*, now: datetime | None = None) -> int:
                             manor=progress.manor,
                             kind=Message.Kind.REWARD,
                             title=f"演武秘境第 {index} 名周期结算奖励",
-                            body=f"{cycle.theme_name}（{cycle.cycle_key}）已结算：{'，'.join(parts)}。",
+                            body=f"本周期「{cycle.theme_name}」已结算：{'，'.join(parts)}。",
                             attachments=attachments,
                         )
                 progress.ranking_reward_settled = True

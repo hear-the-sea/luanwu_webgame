@@ -179,7 +179,7 @@
                                     <span class="tw-guest-details">
                                         <span class="tw-guest-info-row">
                                             <span class="tw-guest-name-sm rarity-text-{{ row.guest.template.rarity|lower }}">{{ row.guest.display_name }}</span>
-                                            <span class="tw-guest-level-sm">Lv.{{ row.guest.level }}</span>
+                                            <span class="tw-guest-level-sm">等级 {{ row.guest.level }}</span>
                                         </span>
                                         <span class="tw-raid-guest-stats">
                                             {% if row.unavailable_reason %}{{ row.unavailable_reason }}{% else %}带兵 {{ row.troop_capacity }} · 血 {{ row.guest.current_hp }}/{{ row.guest.max_hp }}{% endif %}

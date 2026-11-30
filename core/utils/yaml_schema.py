@@ -6,6 +6,7 @@ This module is kept for backward compatibility only.
 
 from __future__ import annotations
 
+from core.utils.yaml_validators.activities import validate_arena_trial, validate_guild_weekly_boss
 from core.utils.yaml_validators.base import ValidationError, ValidationResult
 from core.utils.yaml_validators.gear import (
     validate_forge_blueprints,
@@ -66,11 +67,13 @@ __all__ = [
     "validate_arena_rules",
     "validate_arena_ring_rules",
     "validate_arena_coop_rules",
+    "validate_arena_trial",
     "validate_arena_rewards",
     "validate_trade_market_rules",
     "validate_warehouse_production",
     "validate_auction_items",
     "validate_guild_rules",
+    "validate_guild_weekly_boss",
     "validate_recruitment_rarity_weights",
     # production
     "validate_ranch_production",

@@ -270,7 +270,7 @@ def test_load_locked_mission_run_locks_manor_before_run(monkeypatch):
         def filter(self, **_kwargs):
             return _IdentityQuery()
 
-        def select_for_update(self):
+        def select_for_update(self, *, of=()):
             calls.append("run")
             return _LockedRunQuery()
 
@@ -318,7 +318,7 @@ def test_load_locked_raid_run_locks_manors_before_run(monkeypatch):
         def filter(self, **_kwargs):
             return _IdentityQuery()
 
-        def select_for_update(self):
+        def select_for_update(self, *, of=()):
             calls.append("run")
             return _LockedRunQuery()
 
@@ -516,7 +516,7 @@ def test_prepare_raid_battle_locks_manors_before_run(monkeypatch):
         def filter(self, **_kwargs):
             return _IdentityQuery()
 
-        def select_for_update(self):
+        def select_for_update(self, *, of=()):
             calls.append("run")
             return _LockedRunQuery()
 

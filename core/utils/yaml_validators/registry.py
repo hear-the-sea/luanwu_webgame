@@ -7,6 +7,7 @@ from pathlib import Path
 
 from core.utils.yaml_loader import load_yaml_data
 
+from .activities import validate_arena_trial, validate_guild_weekly_boss
 from .base import ValidationResult
 from .gear import (
     validate_forge_blueprints,
@@ -60,6 +61,7 @@ SUPPORTED_YAML_CONFIGS = (
     "arena_rules.yaml",
     "arena_ring_rules.yaml",
     "arena_coop_rules.yaml",
+    "arena_trial.yaml",
     "trade_market_rules.yaml",
     "warehouse_production.yaml",
     "auction_items.yaml",
@@ -76,6 +78,7 @@ SUPPORTED_YAML_CONFIGS = (
     "guest_growth_rules.yaml",
     "technology_templates.yaml",
     "guild_mission_templates.yaml",
+    "guild_weekly_boss.yaml",
     "virtual_players.yaml",
     "jail_persuasion_profiles.yaml",
     "season_rules.yaml",
@@ -147,6 +150,7 @@ def validate_all_configs(data_dir: str | Path) -> ValidationResult:
     arena_data = _load("arena_rules.yaml")
     arena_ring_data = _load("arena_ring_rules.yaml")
     arena_coop_data = _load("arena_coop_rules.yaml")
+    arena_trial_data = _load("arena_trial.yaml")
     trade_data = _load("trade_market_rules.yaml")
     warehouse_data = _load("warehouse_production.yaml")
     auction_data = _load("auction_items.yaml")
@@ -163,6 +167,7 @@ def validate_all_configs(data_dir: str | Path) -> ValidationResult:
     growth_data = _load("guest_growth_rules.yaml")
     tech_data = _load("technology_templates.yaml")
     guild_mission_data = _load("guild_mission_templates.yaml")
+    guild_weekly_boss_data = _load("guild_weekly_boss.yaml")
     virtual_players_data = _load("virtual_players.yaml")
     jail_persuasion_data = _load("jail_persuasion_profiles.yaml")
     season_rules_data = _load("season_rules.yaml")
@@ -232,6 +237,9 @@ def validate_all_configs(data_dir: str | Path) -> ValidationResult:
     if arena_coop_data is not None:
         result.merge(validate_arena_coop_rules(arena_coop_data))
 
+    if arena_trial_data is not None:
+        result.merge(validate_arena_trial(arena_trial_data, item_keys=item_keys, troop_keys=troop_keys))
+
     if trade_data is not None:
         result.merge(validate_trade_market_rules(trade_data))
 
@@ -285,6 +293,9 @@ def validate_all_configs(data_dir: str | Path) -> ValidationResult:
 
     if guild_mission_data is not None:
         result.merge(validate_guild_mission_templates(guild_mission_data))
+
+    if guild_weekly_boss_data is not None:
+        result.merge(validate_guild_weekly_boss(guild_weekly_boss_data, item_keys=item_keys, troop_keys=troop_keys))
 
     if virtual_players_data is not None:
         result.merge(validate_virtual_players(virtual_players_data))

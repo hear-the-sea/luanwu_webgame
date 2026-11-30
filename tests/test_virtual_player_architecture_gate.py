@@ -128,6 +128,7 @@ BOT_PROFILE_DIRECT_IMPORTS = {
     "gameplay/services/virtual_player_core/runtime_preflight.py": "read-only V2 release, routing, and schema preflight",
     "scripts/simulate_virtual_players.py": "isolated simulation population setup, lifecycle snapshots, and audit reads",
     "guests/services/loyalty.py": "exclude virtual-player guests from loyalty mutations while keeping the guest service boundary explicit",
+    "guests/services/template_reconciliation.py": "read-only virtual manor exclusion when sending guest rarity downgrade compensation messages",
 }
 
 BOT_PROFILE_RELATION_READERS = {
@@ -135,12 +136,16 @@ BOT_PROFILE_RELATION_READERS = {
     "gameplay/services/virtual_player_core/recruitment.py": "exclude pending virtual recruitment through the Manor profile relation",
     "gameplay/management/commands/audit_virtual_player_baseline.py": "exclude virtual profiles from real samples",
     "gameplay/management/commands/send_custom_guest_release_gifts.py": "exclude virtual profiles from the existing real-player release gift snapshot",
+    "gameplay/selectors/arena/trial.py": "exclude virtual profiles from arena trial leaderboards",
     "gameplay/selectors/stats.py": "exclude virtual profiles from real-player activity counts",
+    "gameplay/services/arena/trial_core.py": "exclude virtual profiles from arena trial cycle ranking settlement",
+    "gameplay/services/manor/activity.py": "exclude virtual manors when touching real-player manor activity timestamps",
     "gameplay/services/raid/map_search.py": "apply virtual-profile map visibility states",
     "gameplay/services/ranking.py": "exclude virtual profiles from real-player rankings",
     "gameplay/services/virtual_player_core/growth_control.py": "scope growth-control aggregation to real-player relations",
     "gameplay/services/virtual_player_core/population_runtime.py": "separate real activity from virtual population",
     "gameplay/services/virtual_player_core/reference_snapshots.py": "exclude virtual profiles from real reference cohorts",
+    "gameplay/services/virtual_player_core/safety_monitor.py": "exclude virtual manors when notifying real superusers of non-recoverable safety pauses",
     "gameplay/services/virtual_player_core/selectors.py": "identify real manors and virtual profiles",
     "gameplay/services/virtual_player_loot_limits.py": "identify Raid runs against virtual defenders",
     "gameplay/views/map.py": "apply virtual-profile map visibility states",

@@ -8,7 +8,7 @@ from battle.services import BATTLE_ORPHANED_DEPLOYED_RECOVERY_COUNTER, recover_o
 from core.exceptions import GuestNotIdleError
 from gameplay.models import ArenaEntry, ArenaEntryGuest, ArenaTournament, MissionRun, MissionTemplate, RaidRun
 from gameplay.services.manor.core import ensure_manor
-from guests.models import GuestStatus
+from guests.models import Guest, GuestStatus
 from guests.services.health import INJURY_RECOVERY_THRESHOLD, heal_guest
 from tests.battle.support import recruit_frontline
 
@@ -275,7 +275,17 @@ def test_serialize_skills_bubbles_up_programming_value_error():
         def all():
             raise ValueError("broken skills manager")
 
-    guest = type("_BrokenGuest", (), {"pk": 1, "skills": _BrokenSkills()})()
+    class _BrokenGuest(Guest):
+        class Meta:
+            proxy = True
+            app_label = "guests"
+
+        @property
+        def skills(self):
+            return _BrokenSkills()
+
+    guest = object.__new__(_BrokenGuest)
+    guest.id = 1
 
     with pytest.raises(ValueError, match="broken skills manager"):
         serialize_skills(guest)

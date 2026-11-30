@@ -94,8 +94,8 @@ def test_normal_reselects_even_when_burst_target_survives():
 
     assert event["attack_phase"] == "burst"
     assert event["target"] == "甲"
-    assert event["damage"] == 200
-    assert first.hp == 9800
+    assert event["damage"] == 160
+    assert first.hp == 9840
     assert normal_segment(event)["target"] == "乙"
     assert second.hp == 8700
     assert rng.skill_choices == 1
@@ -108,9 +108,9 @@ def test_reselection_can_choose_same_target_without_duplicating_base_damage():
 
     event = attack(actor, [enemy])
 
-    assert event["damage"] == 200
+    assert event["damage"] == 160
     assert normal_segment(event)["damage"] == 1300
-    assert enemy.hp == 8500
+    assert enemy.hp == 8540
 
 
 def test_untriggered_skill_only_performs_one_normal_attack():
@@ -134,9 +134,9 @@ def test_multitarget_skill_deals_pure_bonus_then_one_normal_attack():
 
     burst_hits = [event, *event["additional_targets"]]
     assert [hit["attack_phase"] for hit in burst_hits] == ["burst"] * 3
-    assert [hit["damage"] for hit in burst_hits] == [200] * 3
+    assert [hit["damage"] for hit in burst_hits] == [160] * 3
     assert normal_segment(event)["target"] == "乙"
-    assert [enemy.hp for enemy in enemies] == [9800, 8500, 9800]
+    assert [enemy.hp for enemy in enemies] == [9840, 8540, 9840]
 
 
 def test_burst_kill_reselects_from_surviving_enemies():
@@ -236,9 +236,9 @@ def test_permanent_and_pending_true_damage_only_apply_in_normal_segment():
 
     event = attack(actor, [enemy])
 
-    assert event["damage"] == 200
+    assert event["damage"] == 160
     assert normal_segment(event)["damage"] == 1600
-    assert enemy.hp == 8200
+    assert enemy.hp == 8240
     assert "_pending_extra_target_true_damage" not in actor.battle_state
 
 
@@ -265,9 +265,9 @@ def test_each_actual_hit_triggers_defender_hit_taken_passive():
 
     event = attack(actor, [enemy])
 
-    assert event["target_hp_after"] == 4800
-    assert normal_segment(event)["target_hp_before"] == 5800
-    assert enemy.hp == 5500
+    assert event["target_hp_after"] == 4840
+    assert normal_segment(event)["target_hp_before"] == 5840
+    assert enemy.hp == 5540
 
 
 def test_skill_specific_lowest_hp_targeting_is_not_inherited_by_normal_attack():
@@ -292,11 +292,11 @@ def test_pending_true_damage_selects_extra_target_after_normal_reselection():
     event = attack(actor, [first, second], rng=DirectedRng(targets=["甲", "乙", "甲"]))
 
     normal = normal_segment(event)
-    assert event["damage"] == 200
+    assert event["damage"] == 160
     assert normal["damage"] == 1300
     assert normal["additional_targets"][0]["target"] == "甲"
     assert normal["additional_targets"][0]["damage"] == 200
-    assert [first.hp, second.hp] == [9600, 8700]
+    assert [first.hp, second.hp] == [9640, 8700]
 
 
 def test_flow_runs_action_before_and_end_only_once_for_burst_and_normal():
@@ -314,7 +314,7 @@ def test_flow_runs_action_before_and_end_only_once_for_burst_and_normal():
     assert actor.hp == 299
 
 
-@pytest.mark.parametrize("damage_multiplier,expected_burst", [(2.0, 3000), (3.0, 5800)])
+@pytest.mark.parametrize("damage_multiplier,expected_burst", [(2.0, 2400), (3.0, 4640)])
 def test_skill_multiplier_increment_includes_extra_base_only_in_burst(damage_multiplier, expected_burst):
     actor = unit("门客", "attacker", skills=[burst_skill(damage_multiplier=damage_multiplier)])
     enemy = unit(hp=100000, max_hp=100000)

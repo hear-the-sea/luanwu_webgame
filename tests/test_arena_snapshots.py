@@ -52,6 +52,7 @@ def test_build_entry_guest_snapshot_clamps_hp_and_serializes_skill_keys():
         "max_hp": 900,
         "current_hp": 900,
         "skill_keys": ["skill_a", "skill_b"],
+        "set_combat_effects": [],
     }
 
 

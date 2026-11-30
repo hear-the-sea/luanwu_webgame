@@ -1,0 +1,436 @@
+"""Validators for arena trial and guild weekly boss YAML configs."""
+
+from __future__ import annotations
+
+from datetime import date
+from typing import Any
+
+from .base import ValidationResult, _check_positive, _check_required_fields, _check_type, _check_unique_keys
+
+
+def _is_int(value: Any) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
+def _check_positive_int(
+    value: Any,
+    *,
+    result: ValidationResult,
+    file: str,
+    path: str,
+    field_name: str,
+    allow_zero: bool = False,
+) -> bool:
+    if not _is_int(value):
+        result.add(file, path, f"field '{field_name}' expected int, got {type(value).__name__}")
+        return False
+    return _check_positive(value, result=result, file=file, path=path, field_name=field_name, allow_zero=allow_zero)
+
+
+def _check_item_quantity_map(
+    mapping: Any,
+    *,
+    item_keys: set[str] | None,
+    result: ValidationResult,
+    file: str,
+    path: str,
+) -> None:
+    if not isinstance(mapping, dict):
+        result.add(file, path, "expected a mapping")
+        return
+    for item_key, qty in mapping.items():
+        if not isinstance(item_key, str) or not item_key.strip():
+            result.add(file, path, f"invalid item key: {item_key!r}")
+            continue
+        if item_keys is not None and item_key not in item_keys:
+            result.add(file, f"{path}.{item_key}", f"unknown item_key '{item_key}'")
+        _check_positive_int(qty, result=result, file=file, path=path, field_name=item_key, allow_zero=False)
+
+
+def _check_troop_quantity_map(
+    mapping: Any,
+    *,
+    troop_keys: set[str] | None,
+    result: ValidationResult,
+    file: str,
+    path: str,
+) -> None:
+    if not isinstance(mapping, dict):
+        result.add(file, path, "expected a mapping")
+        return
+    for troop_key, count in mapping.items():
+        if not isinstance(troop_key, str) or not troop_key.strip():
+            result.add(file, path, f"invalid troop key: {troop_key!r}")
+            continue
+        if troop_keys is not None and troop_key not in troop_keys:
+            result.add(file, f"{path}.{troop_key}", f"unknown troop_key '{troop_key}'")
+        _check_positive_int(count, result=result, file=file, path=path, field_name=troop_key, allow_zero=False)
+
+
+def _check_rank_tier(
+    entry: Any,
+    *,
+    result: ValidationResult,
+    file: str,
+    path: str,
+) -> bool:
+    if not isinstance(entry, dict):
+        result.add(file, path, "expected a mapping")
+        return False
+    if not _check_required_fields(entry, ["min_rank", "max_rank"], result=result, file=file, path=path):
+        return False
+    min_ok = _check_positive_int(entry["min_rank"], result=result, file=file, path=path, field_name="min_rank")
+    max_ok = _check_positive_int(entry["max_rank"], result=result, file=file, path=path, field_name="max_rank")
+    if min_ok and max_ok and entry["min_rank"] > entry["max_rank"]:
+        result.add(file, path, f"min_rank ({entry['min_rank']}) must be <= max_rank ({entry['max_rank']})")
+        return False
+    return min_ok and max_ok
+
+
+# ---------------------------------------------------------------------------
+# Schema: arena_trial.yaml
+# ---------------------------------------------------------------------------
+
+
+def validate_arena_trial(
+    data: Any,
+    *,
+    item_keys: set[str] | None = None,
+    troop_keys: set[str] | None = None,
+    file: str = "arena_trial.yaml",
+) -> ValidationResult:
+    result = ValidationResult()
+    if not isinstance(data, dict):
+        result.add(file, "<root>", "expected a mapping at root level")
+        return result
+
+    _check_required_fields(data, ["cycle", "ranking_rewards", "floors"], result=result, file=file, path="<root>")
+
+    cycle = data.get("cycle")
+    if cycle is not None:
+        if not isinstance(cycle, dict):
+            result.add(file, "cycle", "expected a mapping")
+        else:
+            _check_required_fields(
+                cycle,
+                ["anchor_date", "duration_days", "max_guests_per_team", "themes"],
+                result=result,
+                file=file,
+                path="cycle",
+            )
+            anchor_date = cycle.get("anchor_date")
+            if anchor_date is not None:
+                if not isinstance(anchor_date, str) or not anchor_date.strip():
+                    result.add(file, "cycle", "field 'anchor_date' must be a non-empty ISO date string")
+                else:
+                    try:
+                        date.fromisoformat(anchor_date)
+                    except ValueError:
+                        result.add(file, "cycle", f"invalid ISO date in 'anchor_date': {anchor_date!r}")
+            for int_field in ("duration_days", "max_guests_per_team", "ranking_min_floor"):
+                if int_field in cycle and cycle[int_field] is not None:
+                    _check_positive_int(cycle[int_field], result=result, file=file, path="cycle", field_name=int_field)
+            themes = cycle.get("themes")
+            if themes is not None:
+                if not isinstance(themes, list) or not themes:
+                    result.add(file, "cycle.themes", "expected a non-empty list")
+                else:
+                    _check_unique_keys(themes, "key", result=result, file=file, context="cycle.themes")
+                    for idx, theme in enumerate(themes):
+                        tpath = f"cycle.themes[{idx}]"
+                        if not isinstance(theme, dict):
+                            result.add(file, tpath, "expected a mapping")
+                            continue
+                        _check_required_fields(theme, ["key", "name"], result=result, file=file, path=tpath)
+
+    ranking_rewards = data.get("ranking_rewards")
+    if ranking_rewards is not None:
+        if not isinstance(ranking_rewards, list):
+            result.add(file, "ranking_rewards", "expected a list")
+        else:
+            for idx, tier in enumerate(ranking_rewards):
+                rpath = f"ranking_rewards[{idx}]"
+                if not _check_rank_tier(tier, result=result, file=file, path=rpath):
+                    continue
+                for int_field in ("arena_coins", "silver"):
+                    if int_field in tier and tier[int_field] is not None:
+                        _check_positive_int(
+                            tier[int_field],
+                            result=result,
+                            file=file,
+                            path=rpath,
+                            field_name=int_field,
+                            allow_zero=True,
+                        )
+                if "bound_items" in tier and tier["bound_items"] is not None:
+                    _check_item_quantity_map(
+                        tier["bound_items"],
+                        item_keys=item_keys,
+                        result=result,
+                        file=file,
+                        path=f"{rpath}.bound_items",
+                    )
+
+    floors = data.get("floors")
+    if floors is not None:
+        if not isinstance(floors, list) or not floors:
+            result.add(file, "floors", "expected a non-empty list")
+        else:
+            _check_unique_keys(floors, "floor", result=result, file=file, context="floors")
+            for idx, floor_cfg in enumerate(floors):
+                fpath = f"floors[{idx}]"
+                if not isinstance(floor_cfg, dict):
+                    result.add(file, fpath, "expected a mapping")
+                    continue
+                _check_required_fields(
+                    floor_cfg,
+                    ["floor", "title", "required_teams", "waves"],
+                    result=result,
+                    file=file,
+                    path=fpath,
+                )
+                if "floor" in floor_cfg and floor_cfg["floor"] is not None:
+                    _check_positive_int(floor_cfg["floor"], result=result, file=file, path=fpath, field_name="floor")
+                req_teams = floor_cfg.get("required_teams")
+                req_teams_ok = req_teams is not None and _check_positive_int(
+                    req_teams, result=result, file=file, path=fpath, field_name="required_teams"
+                )
+                waves = floor_cfg.get("waves")
+                if waves is not None:
+                    if not isinstance(waves, list) or not waves:
+                        result.add(file, f"{fpath}.waves", "expected a non-empty list")
+                    else:
+                        if req_teams_ok and len(waves) != req_teams:
+                            result.add(
+                                file,
+                                f"{fpath}.waves",
+                                f"wave count ({len(waves)}) must match required_teams ({req_teams})",
+                            )
+                        for widx, wave in enumerate(waves):
+                            wpath = f"{fpath}.waves[{widx}]"
+                            if not isinstance(wave, dict):
+                                result.add(file, wpath, "expected a mapping")
+                                continue
+                            _check_required_fields(
+                                wave, ["name", "enemy_level", "guests"], result=result, file=file, path=wpath
+                            )
+                            if "enemy_level" in wave and wave["enemy_level"] is not None:
+                                _check_positive_int(
+                                    wave["enemy_level"],
+                                    result=result,
+                                    file=file,
+                                    path=wpath,
+                                    field_name="enemy_level",
+                                )
+                            guests = wave.get("guests")
+                            if guests is not None:
+                                if not isinstance(guests, list) or not guests:
+                                    result.add(file, f"{wpath}.guests", "expected a non-empty list")
+                                else:
+                                    for gidx, guest in enumerate(guests):
+                                        gpath = f"{wpath}.guests[{gidx}]"
+                                        if not isinstance(guest, dict):
+                                            result.add(file, gpath, "expected a mapping")
+                                            continue
+                                        _check_required_fields(guest, ["key"], result=result, file=file, path=gpath)
+                                        if "target_hp" in guest and guest["target_hp"] is not None:
+                                            _check_positive_int(
+                                                guest["target_hp"],
+                                                result=result,
+                                                file=file,
+                                                path=gpath,
+                                                field_name="target_hp",
+                                            )
+                            if "defender_troops" in wave and wave["defender_troops"] is not None:
+                                _check_troop_quantity_map(
+                                    wave["defender_troops"],
+                                    troop_keys=troop_keys,
+                                    result=result,
+                                    file=file,
+                                    path=f"{wpath}.defender_troops",
+                                )
+                first_clear = floor_cfg.get("first_clear_rewards")
+                if first_clear is not None:
+                    if not isinstance(first_clear, dict):
+                        result.add(file, f"{fpath}.first_clear_rewards", "expected a mapping")
+                    elif "bound_items" in first_clear and first_clear["bound_items"] is not None:
+                        _check_item_quantity_map(
+                            first_clear["bound_items"],
+                            item_keys=item_keys,
+                            result=result,
+                            file=file,
+                            path=f"{fpath}.first_clear_rewards.bound_items",
+                        )
+
+    return result
+
+
+# ---------------------------------------------------------------------------
+# Schema: guild_weekly_boss.yaml
+# ---------------------------------------------------------------------------
+
+
+def validate_guild_weekly_boss(
+    data: Any,
+    *,
+    item_keys: set[str] | None = None,
+    troop_keys: set[str] | None = None,
+    file: str = "guild_weekly_boss.yaml",
+) -> ValidationResult:
+    result = ValidationResult()
+    if not isinstance(data, dict):
+        result.add(file, "<root>", "expected a mapping at root level")
+        return result
+
+    _check_required_fields(
+        data,
+        [
+            "daily_attempts_per_member",
+            "max_guests_per_attack",
+            "attack_rewards",
+            "stage_clear_rewards",
+            "weekly_race_rewards",
+            "member_dividend_pools",
+            "bosses",
+        ],
+        result=result,
+        file=file,
+        path="<root>",
+    )
+
+    for int_field in ("daily_attempts_per_member", "max_guests_per_attack"):
+        if int_field in data and data[int_field] is not None:
+            _check_positive_int(data[int_field], result=result, file=file, path="<root>", field_name=int_field)
+
+    for dict_section in ("attack_rewards", "stage_clear_rewards", "member_dividend_pools"):
+        if dict_section in data and data[dict_section] is not None:
+            _check_type(data[dict_section], dict, result=result, file=file, path="<root>", field_name=dict_section)
+
+    race_rewards = data.get("weekly_race_rewards")
+    if race_rewards is not None:
+        if not isinstance(race_rewards, list):
+            result.add(file, "weekly_race_rewards", "expected a list")
+        else:
+            for idx, tier in enumerate(race_rewards):
+                rpath = f"weekly_race_rewards[{idx}]"
+                if not _check_rank_tier(tier, result=result, file=file, path=rpath):
+                    continue
+                warehouse_items = tier.get("warehouse_items")
+                if warehouse_items is not None:
+                    if not isinstance(warehouse_items, dict):
+                        result.add(file, f"{rpath}.warehouse_items", "expected a mapping")
+                    else:
+                        for item_key, cfg in warehouse_items.items():
+                            ipath = f"{rpath}.warehouse_items.{item_key}"
+                            if item_keys is not None and item_key not in item_keys:
+                                result.add(file, ipath, f"unknown item_key '{item_key}'")
+                            if not isinstance(cfg, dict):
+                                result.add(file, ipath, "expected a mapping")
+                                continue
+                            _check_required_fields(
+                                cfg, ["quantity", "contribution_cost"], result=result, file=file, path=ipath
+                            )
+                            if "quantity" in cfg and cfg["quantity"] is not None:
+                                _check_positive_int(
+                                    cfg["quantity"], result=result, file=file, path=ipath, field_name="quantity"
+                                )
+                            if "contribution_cost" in cfg and cfg["contribution_cost"] is not None:
+                                _check_positive_int(
+                                    cfg["contribution_cost"],
+                                    result=result,
+                                    file=file,
+                                    path=ipath,
+                                    field_name="contribution_cost",
+                                    allow_zero=True,
+                                )
+
+    dividends = data.get("member_dividend_pools")
+    if isinstance(dividends, dict):
+        top_bonus = dividends.get("top_member_bonus_items")
+        if top_bonus is not None:
+            if not isinstance(top_bonus, dict):
+                result.add(file, "member_dividend_pools.top_member_bonus_items", "expected a mapping")
+            else:
+                for rank_key, item_map in top_bonus.items():
+                    _check_item_quantity_map(
+                        item_map,
+                        item_keys=item_keys,
+                        result=result,
+                        file=file,
+                        path=f"member_dividend_pools.top_member_bonus_items.{rank_key}",
+                    )
+
+    bosses = data.get("bosses")
+    if bosses is not None:
+        if not isinstance(bosses, list) or not bosses:
+            result.add(file, "bosses", "expected a non-empty list")
+        else:
+            _check_unique_keys(bosses, "key", result=result, file=file, context="bosses")
+            for idx, boss in enumerate(bosses):
+                bpath = f"bosses[{idx}]"
+                if not isinstance(boss, dict):
+                    result.add(file, bpath, "expected a mapping")
+                    continue
+                _check_required_fields(boss, ["key", "name", "stages"], result=result, file=file, path=bpath)
+                stages = boss.get("stages")
+                if stages is None:
+                    continue
+                if not isinstance(stages, list) or len(stages) != 3:
+                    result.add(file, f"{bpath}.stages", "expected a list with exactly 3 stages")
+                    continue
+                stage_numbers: set[int] = set()
+                for sidx, stage in enumerate(stages):
+                    spath = f"{bpath}.stages[{sidx}]"
+                    if not isinstance(stage, dict):
+                        result.add(file, spath, "expected a mapping")
+                        continue
+                    _check_required_fields(
+                        stage,
+                        ["stage", "name", "stage_max_hp", "enemy_level", "guests"],
+                        result=result,
+                        file=file,
+                        path=spath,
+                    )
+                    if "stage" in stage and stage["stage"] is not None:
+                        if _check_positive_int(
+                            stage["stage"], result=result, file=file, path=spath, field_name="stage"
+                        ):
+                            stage_numbers.add(int(stage["stage"]))
+                    for int_field in ("stage_max_hp", "enemy_level"):
+                        if int_field in stage and stage[int_field] is not None:
+                            _check_positive_int(
+                                stage[int_field], result=result, file=file, path=spath, field_name=int_field
+                            )
+                    guests = stage.get("guests")
+                    if guests is not None:
+                        if not isinstance(guests, list) or not guests:
+                            result.add(file, f"{spath}.guests", "expected a non-empty list")
+                        else:
+                            for gidx, guest in enumerate(guests):
+                                gpath = f"{spath}.guests[{gidx}]"
+                                if not isinstance(guest, dict):
+                                    result.add(file, gpath, "expected a mapping")
+                                    continue
+                                _check_required_fields(guest, ["key"], result=result, file=file, path=gpath)
+                                if "target_hp" in guest and guest["target_hp"] is not None:
+                                    _check_positive_int(
+                                        guest["target_hp"],
+                                        result=result,
+                                        file=file,
+                                        path=gpath,
+                                        field_name="target_hp",
+                                    )
+                    if "troops" in stage and stage["troops"] is not None:
+                        _check_troop_quantity_map(
+                            stage["troops"],
+                            troop_keys=troop_keys,
+                            result=result,
+                            file=file,
+                            path=f"{spath}.troops",
+                        )
+                if stage_numbers != {1, 2, 3}:
+                    result.add(
+                        file, f"{bpath}.stages", f"stage numbers must be {{1, 2, 3}}, got {sorted(stage_numbers)}"
+                    )
+
+    return result

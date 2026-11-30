@@ -143,6 +143,7 @@ def build_task_board_context(request: HttpRequest) -> dict[str, Any]:
             "template__name",
             "template__avatar",
             "template__rarity",
+            "template__archetype",
             "template__base_hp",
         )
     )

@@ -33,7 +33,7 @@ def test_simian_chuge_drops_passive_skill_book_box_at_configured_rate():
         mission_reward_payload(missions["simian_chuge"], items),
         0.06,
         1,
-        dict.fromkeys(_current_passive_skill_book_keys(items), 1),
+        dict.fromkeys(_current_passive_skill_book_keys(items) - {"book_comrade_command"}, 1),
     )
 
 

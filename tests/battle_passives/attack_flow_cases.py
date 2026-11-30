@@ -167,6 +167,7 @@ def test_perform_attack_runs_hit_taken_passives(monkeypatch):
             counter_damage=0,
             counter_kills=0,
             counter_defeated=False,
+            counter_status_inflicted=(),
             actor_defeated=False,
         ),
     )
@@ -275,6 +276,7 @@ def test_perform_attack_exposes_attack_timing_passive_events(monkeypatch):
             counter_damage=0,
             counter_kills=0,
             counter_defeated=False,
+            counter_status_inflicted=(),
             actor_defeated=False,
         ),
     )
@@ -357,6 +359,7 @@ def test_perform_attack_only_exposes_active_skills_in_attack_log(monkeypatch):
             counter_damage=0,
             counter_kills=0,
             counter_defeated=False,
+            counter_status_inflicted=(),
             actor_defeated=False,
         ),
     )
@@ -439,6 +442,7 @@ def test_perform_attack_keeps_independent_state_snapshots_for_multiple_targets(m
             counter_damage=0,
             counter_kills=0,
             counter_defeated=False,
+            counter_status_inflicted=(),
             actor_defeated=False,
         ),
     )
