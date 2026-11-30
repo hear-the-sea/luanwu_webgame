@@ -12,6 +12,7 @@ from battle.models import BattleReport, TroopTemplate
 from core.exceptions import TroopCapacityFullError
 from gameplay.models import Manor, MissionRun, MissionTemplate, PlayerTroop, TroopBankStorage
 from gameplay.services.manor.core import ensure_manor
+from gameplay.services.manor.troop_capacity import TROOP_BANK_CAPACITY
 from gameplay.services.missions import refresh_mission_runs
 from gameplay.services.missions_impl.finalization_helpers import return_attacker_troops_after_mission
 from gameplay.services.raid.combat.troop_ops import _add_troops_batch as add_raid_troops_batch
@@ -88,6 +89,10 @@ def test_returned_troops_over_manor_capacity_use_troop_bank(django_user_model, r
     assert TroopBankStorage.objects.get(manor=manor, troop_template=template).count == 520
 
 
+def test_troop_bank_capacity_constant():
+    assert TROOP_BANK_CAPACITY == 20000
+
+
 @pytest.mark.django_db
 def test_returned_troops_use_available_space_then_discard_overflow(django_user_model):
     user = django_user_model.objects.create_user(username="troop_return_bank_full", password="pass123")
@@ -98,7 +103,7 @@ def test_returned_troops_use_available_space_then_discard_overflow(django_user_m
     TroopBankStorage.objects.create(
         manor=manor,
         troop_template=bank_template,
-        count=4990,
+        count=TROOP_BANK_CAPACITY - 10,
     )
 
     with transaction.atomic():
@@ -112,7 +117,7 @@ def test_returned_troops_use_available_space_then_discard_overflow(django_user_m
         )
 
     assert PlayerTroop.objects.get(manor=manor, troop_template=return_template).count == 8000
-    assert sum(TroopBankStorage.objects.filter(manor=manor).values_list("count", flat=True)) == 5000
+    assert sum(TroopBankStorage.objects.filter(manor=manor).values_list("count", flat=True)) == TROOP_BANK_CAPACITY
     assert TroopBankStorage.objects.get(manor=manor, troop_template=return_template).count == 10
 
 

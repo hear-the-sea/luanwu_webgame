@@ -12,7 +12,7 @@ from django.utils import timezone
 from battle.models import TroopTemplate
 from gameplay.models import PlayerTroop, TroopBankStorage, TroopRecruitment
 from gameplay.services.manor.core import ensure_manor
-from gameplay.services.manor.troop_capacity import MANOR_TROOP_CAPACITY
+from gameplay.services.manor.troop_capacity import MANOR_TROOP_CAPACITY, TROOP_BANK_CAPACITY
 
 pytestmark = pytest.mark.django_db
 
@@ -77,7 +77,11 @@ def test_bulk_bank_view_transfers_only_selected_category_and_preserves_redirect(
 def test_bulk_bank_view_reports_partial_transfer_from_current_capacity(bank_player):
     manor, client, templates = bank_player
     PlayerTroop.objects.create(manor=manor, troop_template=templates["dao_ke"], count=20)
-    TroopBankStorage.objects.create(manor=manor, troop_template=templates["gong_shou"], count=4997)
+    TroopBankStorage.objects.create(
+        manor=manor,
+        troop_template=templates["gong_shou"],
+        count=TROOP_BANK_CAPACITY - 3,
+    )
 
     response = client.post(reverse("trade:deposit_all_troops_to_bank"), {"troop_category": "all", "quantity": "999999"})
 
@@ -134,7 +138,11 @@ def test_bulk_bank_view_handles_database_errors(bank_player, monkeypatch, route,
 def test_bank_page_limits_manual_and_bulk_quantities_to_remaining_capacity(bank_player):
     manor, client, templates = bank_player
     PlayerTroop.objects.create(manor=manor, troop_template=templates["dao_ke"], count=MANOR_TROOP_CAPACITY - 5)
-    TroopBankStorage.objects.create(manor=manor, troop_template=templates["dao_ke"], count=4990)
+    TroopBankStorage.objects.create(
+        manor=manor,
+        troop_template=templates["dao_ke"],
+        count=TROOP_BANK_CAPACITY - 10,
+    )
 
     response = client.get(reverse("trade:trade"), {"tab": "bank", "troop_category": "dao"})
 
@@ -181,7 +189,7 @@ def test_bank_page_disables_withdrawals_when_pending_recruitment_reserves_all_sp
 def test_bank_page_disables_deposits_when_bank_is_full(bank_player):
     manor, client, templates = bank_player
     PlayerTroop.objects.create(manor=manor, troop_template=templates["dao_ke"], count=10)
-    TroopBankStorage.objects.create(manor=manor, troop_template=templates["dao_ke"], count=5000)
+    TroopBankStorage.objects.create(manor=manor, troop_template=templates["dao_ke"], count=TROOP_BANK_CAPACITY)
 
     response = client.get(reverse("trade:trade"), {"tab": "bank"})
 

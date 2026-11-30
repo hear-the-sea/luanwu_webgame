@@ -5,6 +5,7 @@ from django.template.loader import render_to_string
 from django.utils.html import strip_tags
 
 from gameplay.selectors import troop_recruitment as selector
+from gameplay.services.manor.troop_capacity import MANOR_TROOP_CAPACITY, TROOP_BANK_CAPACITY
 from gameplay.services.recruitment.recruitment import calculate_recruitment_duration
 
 
@@ -24,9 +25,9 @@ def test_recruitment_time_reduction_matches_actual_duration(monkeypatch, trainin
         "get_active_recruitments": [],
         "get_player_troops": [],
         "get_manor_troop_used_space": 0,
-        "get_manor_troop_remaining_space": 5000,
+        "get_manor_troop_remaining_space": MANOR_TROOP_CAPACITY,
         "get_troop_bank_used_space": 0,
-        "get_troop_bank_remaining_space": 5000,
+        "get_troop_bank_remaining_space": TROOP_BANK_CAPACITY,
     }.items():
         monkeypatch.setattr(selector, name, lambda _manor, value=value: value)
     monkeypatch.setattr(

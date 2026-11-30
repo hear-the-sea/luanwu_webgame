@@ -3,7 +3,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any, Callable
 
-from gameplay.services.manor.troop_capacity import MANOR_TROOP_CAPACITY
+from gameplay.services.manor.troop_capacity import MANOR_TROOP_CAPACITY, TROOP_BANK_CAPACITY
 from gameplay.services.technology import get_troop_class_for_key
 from trade.selector_builders import _safe_call, record_trade_issue
 
@@ -83,12 +83,12 @@ def build_bank_trade_context(
     context["troop_bank_capacity"] = _safe_call(
         get_troop_bank_capacity,
         manor,
-        default=5000,
+        default=TROOP_BANK_CAPACITY,
         log_message=f"load troop bank capacity failed: manor_id={manor_id}",
     )
     context["troop_bank_used"], context["troop_bank_remaining"] = _safe_call(
         lambda: (get_troop_bank_used_space(manor), get_troop_bank_remaining_space(manor)),
-        default=(0, 5000),
+        default=(0, TROOP_BANK_CAPACITY),
         log_message=f"load troop bank usage failed: manor_id={manor_id}",
     )
     troop_bank_rows = _safe_call(

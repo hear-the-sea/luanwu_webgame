@@ -12,6 +12,7 @@ from django.urls import reverse
 
 from gameplay.models import Manor
 from gameplay.services.manor.core import ensure_manor
+from gameplay.services.manor.troop_capacity import TROOP_BANK_CAPACITY
 from trade.page_context import build_trade_page_context
 from trade.services.auction.access import AUCTION_MIN_PRESTIGE
 from trade.services.market_service import MARKET_MIN_PRESTIGE
@@ -127,9 +128,9 @@ def test_trade_view_renders_bank_degraded_banner_and_disables_exchange(monkeypat
                 "gold_bar_max_price": 0,
                 "exchange_available": False,
             },
-            "troop_bank_capacity": 5000,
+            "troop_bank_capacity": TROOP_BANK_CAPACITY,
             "troop_bank_used": 0,
-            "troop_bank_remaining": 5000,
+            "troop_bank_remaining": TROOP_BANK_CAPACITY,
             "troop_bank_rows": [],
             "troop_bank_categories": [{"key": "all", "name": "全部"}],
             "troop_bank_current_category": "all",

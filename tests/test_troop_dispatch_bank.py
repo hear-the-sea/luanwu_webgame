@@ -12,6 +12,7 @@ from core.exceptions import RaidStartError, TroopLoadoutError
 from gameplay.models import Manor, PlayerTroop, RaidRun, TroopBankStorage, TroopRecruitment
 from gameplay.services.manor import troop_bank
 from gameplay.services.manor.core import ensure_manor
+from gameplay.services.manor.troop_capacity import TROOP_BANK_CAPACITY
 from gameplay.services.raid.combat import troop_ops
 from gameplay.services.raid.combat.failure import fail_raid_run_and_release_resources
 from gameplay.services.recruitment import troops as mission_troops
@@ -112,8 +113,9 @@ def test_query_includes_bank_only_types_only_when_requested(inventory):
 @pytest.mark.django_db
 def test_return_respects_recruitment_reservation_and_discards_lowest_tier(inventory, monkeypatch):
     manor, templates = inventory
+    existing_bank = TROOP_BANK_CAPACITY - 5
     PlayerTroop.objects.create(manor=manor, troop_template=templates["bank_other"], count=7990)
-    TroopBankStorage.objects.create(manor=manor, troop_template=templates["bank_other"], count=4995)
+    TroopBankStorage.objects.create(manor=manor, troop_template=templates["bank_other"], count=existing_bank)
     TroopRecruitment.objects.create(
         manor=manor,
         troop_key="bank_other",
@@ -139,7 +141,7 @@ def test_return_respects_recruitment_reservation_and_discards_lowest_tier(invent
         )
     assert result == {"manor": {"bank_high": 2}, "bank": {"bank_high": 4, "bank_low": 1}, "discarded": {"bank_low": 5}}
     assert _counts(manor, PlayerTroop) == {"bank_other": 7990, "bank_high": 2}
-    assert _counts(manor, TroopBankStorage) == {"bank_other": 4995, "bank_high": 4, "bank_low": 1}
+    assert _counts(manor, TroopBankStorage) == {"bank_other": existing_bank, "bank_high": 4, "bank_low": 1}
 
 
 @pytest.mark.parametrize("capacity", [1, 7])
@@ -184,13 +186,14 @@ def test_return_wrappers_restore_only_survivors_to_bank(inventory, monkeypatch, 
 def test_failed_raid_release_settles_full_storage_once(inventory, django_user_model):
     manor, templates = inventory
     defender = ensure_manor(django_user_model.objects.create_user(username="dispatch_bank_defender"))
+    existing_bank = TROOP_BANK_CAPACITY - 2
     PlayerTroop.objects.create(manor=manor, troop_template=templates["bank_other"], count=8000)
-    TroopBankStorage.objects.create(manor=manor, troop_template=templates["bank_other"], count=4998)
+    TroopBankStorage.objects.create(manor=manor, troop_template=templates["bank_other"], count=existing_bank)
     run = RaidRun.objects.create(attacker=manor, defender=defender, troop_loadout={"bank_high": 10})
     assert fail_raid_run_and_release_resources(run.pk, failure_reason=RaidRun.FailureReason.INVALID_GUEST_SNAPSHOT)
     run.refresh_from_db()
     assert run.status == RaidRun.Status.FAILED
     assert run.resources_released
-    assert _counts(manor, TroopBankStorage) == {"bank_other": 4998, "bank_high": 2}
+    assert _counts(manor, TroopBankStorage) == {"bank_other": existing_bank, "bank_high": 2}
     assert not fail_raid_run_and_release_resources(run.pk, failure_reason=RaidRun.FailureReason.INVALID_GUEST_SNAPSHOT)
-    assert _counts(manor, TroopBankStorage) == {"bank_other": 4998, "bank_high": 2}
+    assert _counts(manor, TroopBankStorage) == {"bank_other": existing_bank, "bank_high": 2}
