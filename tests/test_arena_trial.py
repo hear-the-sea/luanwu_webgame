@@ -277,6 +277,20 @@ def test_arena_trial_yaml_catalog_integrity() -> None:
             assert item_key in all_item_names
             assert all_item_names[item_key] and all_item_names[item_key] != item_key
 
+    # 角斗币首通曲线保持非降平滑递增，避免高楼层断层膨胀
+    normal_coins = [
+        int((f.get("first_clear_rewards") or {}).get("arena_coins") or 0) for f in floors if not f.get("is_boss_floor")
+    ]
+    boss_coins = [
+        int((f.get("first_clear_rewards") or {}).get("arena_coins") or 0) for f in floors if f.get("is_boss_floor")
+    ]
+    assert normal_coins == sorted(normal_coins)
+    assert boss_coins == sorted(boss_coins)
+    assert sum(normal_coins) + sum(boss_coins) == 3100
+    assert int(rules["cycle"]["ranking_min_floor"]) == 30
+    assert all(int(t.get("min_floor") or 0) == 30 for t in rules["ranking_rewards"])
+    assert [int(t.get("arena_coins") or 0) for t in rules["ranking_rewards"]] == [600, 400, 250, 150, 80]
+
 
 def test_arena_trial_progression_zero_injury_reclear_and_multiteam(manor_factory) -> None:
     _seed_trial_templates()
@@ -354,10 +368,13 @@ def test_arena_trial_progression_zero_injury_reclear_and_multiteam(manor_factory
 
 
 def test_arena_trial_biweekly_settlement_excludes_bots_and_is_idempotent(manor_factory) -> None:
+    from gameplay.selectors.arena.trial import get_arena_trial_page_context
+
     _seed_trial_templates()
     now = timezone.now()
     real_top, _ = manor_factory(username="trial_real_1")
     real_second, _ = manor_factory(username="trial_real_2")
+    real_below, _ = manor_factory(username="trial_real_below_30")
     bot_manor, _ = manor_factory(username="trial_bot_1")
 
     BotProfile.objects.create(
@@ -370,18 +387,27 @@ def test_arena_trial_biweekly_settlement_excludes_bots_and_is_idempotent(manor_f
     )
 
     cycle = get_or_create_active_trial_cycle(now=now)
+    ArenaTrialProgress.objects.create(
+        cycle=cycle, manor=bot_manor, highest_cleared_floor=35, total_clear_rounds=30, best_cleared_at=now
+    )
+    ArenaTrialProgress.objects.create(
+        cycle=cycle, manor=real_top, highest_cleared_floor=32, total_clear_rounds=65, best_cleared_at=now
+    )
+    ArenaTrialProgress.objects.create(
+        cycle=cycle, manor=real_second, highest_cleared_floor=30, total_clear_rounds=62, best_cleared_at=now
+    )
+    ArenaTrialProgress.objects.create(
+        cycle=cycle, manor=real_below, highest_cleared_floor=29, total_clear_rounds=40, best_cleared_at=now
+    )
+
+    # 页面排行榜同样仅展示通关第 30 层及以上的真人玩家，29 层与 Bot 不上榜
+    page_ctx = get_arena_trial_page_context(real_below, now=now)
+    assert page_ctx["ranking_min_floor"] == 30
+    assert [row["username"] for row in page_ctx["leaderboard_rows"]] == ["trial_real_1", "trial_real_2"]
+    assert all(tier["min_floor"] == 30 for tier in page_ctx["ranking_tiers"])
+
     cycle.ends_at = now - timedelta(minutes=5)
     cycle.save(update_fields=["ends_at"])
-
-    ArenaTrialProgress.objects.create(
-        cycle=cycle, manor=bot_manor, highest_cleared_floor=30, total_clear_rounds=30, best_cleared_at=now
-    )
-    ArenaTrialProgress.objects.create(
-        cycle=cycle, manor=real_top, highest_cleared_floor=20, total_clear_rounds=45, best_cleared_at=now
-    )
-    ArenaTrialProgress.objects.create(
-        cycle=cycle, manor=real_second, highest_cleared_floor=10, total_clear_rounds=22, best_cleared_at=now
-    )
 
     settled = settle_due_arena_trial_cycles(now=now)
     assert settled == 1
@@ -391,19 +417,24 @@ def test_arena_trial_biweekly_settlement_excludes_bots_and_is_idempotent(manor_f
 
     p_top = ArenaTrialProgress.objects.get(cycle=cycle, manor=real_top)
     p_sec = ArenaTrialProgress.objects.get(cycle=cycle, manor=real_second)
+    p_below = ArenaTrialProgress.objects.get(cycle=cycle, manor=real_below)
     p_bot = ArenaTrialProgress.objects.get(cycle=cycle, manor=bot_manor)
 
-    # Bot 被排除出榜单；real_top 第 1 名，real_second 第 2 名
+    # Bot 与未通关第 30 层玩家均被排除出榜单；real_top 第 1 名，real_second 第 2 名
     assert p_top.final_rank == 1 and p_top.ranking_reward_settled is True
     assert p_sec.final_rank == 2 and p_sec.ranking_reward_settled is True
+    assert p_below.final_rank is None and p_below.ranking_reward_settled is False
     assert p_bot.final_rank is None and p_bot.ranking_reward_settled is False
 
     real_top.refresh_from_db()
     real_second.refresh_from_db()
+    real_below.refresh_from_db()
     coins_top = int(real_top.arena_coins)
     coins_sec = int(real_second.arena_coins)
-    assert coins_top == 1200
-    assert coins_sec == 800
+    assert coins_top == 600
+    assert coins_sec == 400
+    assert int(real_below.arena_coins) == 0
+    assert Message.objects.filter(manor=real_below).count() == 0
     top_msg = Message.objects.get(manor=real_top, title__contains="第 1 名周期结算奖励")
     assert top_msg.attachments["bound_items"] == {
         "chunqiu_coin": 20,

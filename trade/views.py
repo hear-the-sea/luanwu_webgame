@@ -71,10 +71,15 @@ def shop_sell_view(request: HttpRequest) -> HttpResponse:
     if isinstance(parsed, HttpResponseRedirect):
         return parsed
 
+    raw_binding_mode = (request.POST.get("binding_mode") or "").strip()
+    binding_mode = raw_binding_mode or "unbound"
+    if binding_mode not in {"unbound", "bound"}:
+        return trade_view_helpers.trade_input_error(request, "物品绑定类型无效", tab="shop", view="sell")
+
     return _execute_manor_trade_action_and_redirect(
         request,
         op="shop_sell",
-        action_factory=lambda manor: sell_item(manor, parsed.item_key, parsed.quantity),
+        action_factory=lambda manor: sell_item(manor, parsed.item_key, parsed.quantity, binding_mode=binding_mode),
         success_message=lambda result: (
             f"成功出售 {result['item_name']} ×{result['quantity']}，获得 {result['total_income']} 银两"
         ),

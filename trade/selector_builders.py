@@ -384,14 +384,15 @@ def build_shop_trade_context(
     shop_buy_page_obj = Paginator(shop_items, TRADE_ITEM_PAGE_SIZE).get_page(buy_page)
     if isinstance(sellable_inventory_source, QuerySet) and not sellable_inventory_source.ordered:
         sellable_inventory_source = sellable_inventory_source.order_by("pk")
-    shop_sell_page_obj = Paginator(sellable_inventory_source, TRADE_ITEM_PAGE_SIZE).get_page(sell_page)
-    inventory_rows = _safe_call(
+    sellable_display_rows = _safe_call(
         _build_inventory_display_rows,
-        shop_sell_page_obj.object_list,
+        sellable_inventory_source,
         build_sellable_inventory_display_rows=build_sellable_inventory_display_rows,
         default=[],
         log_message="build sellable inventory display failed",
     )
+    shop_sell_page_obj = Paginator(sellable_display_rows, TRADE_ITEM_PAGE_SIZE).get_page(sell_page)
+    inventory_rows = list(shop_sell_page_obj.object_list)
 
     shop_filter_query = _build_query_string(
         {

@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import logging
+from collections.abc import Iterable
 
 from django.core.cache import cache
 from django.db import connection, transaction
@@ -25,6 +26,7 @@ from gameplay.services.inventory import core as inventory_core
 from gameplay.services.utils.cache_exceptions import CACHE_INFRASTRUCTURE_EXCEPTIONS
 
 from ..models import GearItem, GearSlot, GearTemplate, Guest, GuestStatus
+from ..utils.equipment_utils import EQUIP_SLOT_MAP
 from .equipment_inventory import (
     consume_warehouse_item_for_gear,
     ensure_inventory_gears,
@@ -55,6 +57,7 @@ __all__ = [
     "list_available_equippable_gear_options",
     "resolve_equippable_gear",
     "return_guest_gear_to_inventory_locked",
+    "schedule_gear_options_cache_clear_for_effect_types",
     "unequip_guest_item",
 ]
 
@@ -92,6 +95,13 @@ def _best_effort_clear_gear_options_cache(manor_id: int, *, slots: set[str] | No
 def _schedule_gear_options_cache_clear(manor_id: int, *, slots: set[str] | None = None) -> None:
     scheduled_slots = set(slots) if slots else None
     transaction.on_commit(lambda: _best_effort_clear_gear_options_cache(manor_id, slots=scheduled_slots))
+
+
+def schedule_gear_options_cache_clear_for_effect_types(manor_id: int, effect_types: Iterable[str]) -> None:
+    """按装备道具 effect_type 在事务提交后清理对应槽位的装备选项缓存。"""
+    slots = {EQUIP_SLOT_MAP[effect_type] for effect_type in effect_types if effect_type in EQUIP_SLOT_MAP}
+    if slots:
+        _schedule_gear_options_cache_clear(manor_id, slots=slots)
 
 
 @transaction.atomic

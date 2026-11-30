@@ -584,7 +584,7 @@ def _build_defection_message_payload(guest) -> dict:
 
 def _process_defection_batch(guest_ids: list[int], *, create_message: Callable) -> int:
     from gameplay.models import Manor, SeasonExpedition
-    from guests.models import Guest, GuestDefection
+    from guests.models import GearItem, Guest, GuestDefection
 
     defection_count = 0
     for guest_id in guest_ids:
@@ -638,6 +638,8 @@ def _process_defection_batch(guest_ids: list[int], *, create_message: Callable) 
                         defection.id,
                     )
 
+                # 门客叛逃时销毁其身上穿戴的装备，避免触发 SET_NULL 留下仓库不可见的孤儿装备。
+                GearItem.objects.filter(guest_id=guest.pk).delete()
                 guest.delete()
                 processed = True
 

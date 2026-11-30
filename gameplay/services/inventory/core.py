@@ -7,7 +7,7 @@ lives in `gameplay.services.inventory.use`.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from typing import Any, Callable, Dict
 
 from django.db import transaction
@@ -26,6 +26,18 @@ _TRANSIENT_GRAIN_PROJECTION_UNSET = object()
 def _require_atomic_block(name: str) -> None:
     if not transaction.get_connection().in_atomic_block:
         raise RuntimeError(f"{name} must be called inside transaction.atomic()")
+
+
+def schedule_warehouse_gear_options_cache_clear(manor_id: int | None, effect_types: Iterable[str]) -> None:
+    """仓库装备库存变动后，在事务提交时清理对应槽位的门客装备选项缓存。"""
+    if not manor_id:
+        return
+    equip_effect_types = {str(et) for et in effect_types if isinstance(et, str) and et.startswith("equip_")}
+    if not equip_effect_types:
+        return
+    from guests.services.equipment import schedule_gear_options_cache_clear_for_effect_types
+
+    schedule_gear_options_cache_clear_for_effect_types(int(manor_id), equip_effect_types)
 
 
 def _resolve_grain_template(
@@ -443,6 +455,12 @@ def add_items_to_inventory_locked(
                 updated_at=Now(),
             )
 
+    if storage_location == InventoryItem.StorageLocation.WAREHOUSE:
+        schedule_warehouse_gear_options_cache_clear(
+            manor.pk,
+            (template.effect_type for template in resolved_templates.values()),
+        )
+
     rows = InventoryItem.objects.select_related("template").filter(
         manor=manor,
         template__key__in=tuple(normalized_grants),
@@ -577,6 +595,9 @@ def consume_inventory_item_locked(
             setattr(loaded_manor, "warehouse_grain_quantity", locked_manor.grain)
         return bound_used
 
+    manor_id = locked_item.manor_id
+    storage_location = locked_item.storage_location
+    effect_type = locked_item.template.effect_type
     if new_qty <= 0:
         locked_item.delete()
     else:
@@ -585,6 +606,8 @@ def consume_inventory_item_locked(
         )
         locked_item.quantity = new_qty
         locked_item.bound_quantity = new_bound
+    if storage_location == InventoryItem.StorageLocation.WAREHOUSE:
+        schedule_warehouse_gear_options_cache_clear(manor_id, (effect_type,))
     return bound_used
 
 

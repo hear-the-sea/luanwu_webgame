@@ -179,3 +179,45 @@ def test_shop_sell_view_rejects_missing_item_key_without_service_call(monkeypatc
     msgs = [m.message for m in get_messages(resp.wsgi_request)]
     assert any("请选择商品" in m for m in msgs)
     assert called["count"] == 0
+
+
+@pytest.mark.django_db
+def test_shop_sell_view_passes_bound_binding_mode(monkeypatch, client, django_user_model):
+    captured: dict[str, object] = {}
+
+    def _fake_sell(_manor, item_key, quantity, *, binding_mode="unbound"):
+        captured.update({"item_key": item_key, "quantity": quantity, "binding_mode": binding_mode})
+        return {"item_name": "测试装备（绑定）", "quantity": quantity, "total_income": 10}
+
+    monkeypatch.setattr("trade.views.sell_item", _fake_sell)
+
+    user = django_user_model.objects.create_user(username="shop_sell_bound_mode", password="pass12345")
+    _ = ensure_manor(user)
+    client.force_login(user)
+
+    resp = client.post(reverse("trade:shop_sell"), {"item_key": "k", "quantity": "2", "binding_mode": "bound"})
+    assert resp.status_code == 302
+    assert captured == {"item_key": "k", "quantity": 2, "binding_mode": "bound"}
+    msgs = [m.message for m in get_messages(resp.wsgi_request)]
+    assert any("测试装备（绑定） ×2，获得 10 银两" in m for m in msgs)
+
+
+@pytest.mark.django_db
+def test_shop_sell_view_rejects_invalid_binding_mode_without_service_call(monkeypatch, client, django_user_model):
+    called = {"count": 0}
+
+    def _unexpected_sell(*_args, **_kwargs):
+        called["count"] += 1
+        return {"item_name": "测试物品", "quantity": 1, "total_income": 1}
+
+    monkeypatch.setattr("trade.views.sell_item", _unexpected_sell)
+
+    user = django_user_model.objects.create_user(username="shop_sell_invalid_binding", password="pass12345")
+    _ = ensure_manor(user)
+    client.force_login(user)
+
+    resp = client.post(reverse("trade:shop_sell"), {"item_key": "k", "quantity": "1", "binding_mode": "invalid"})
+    assert resp.status_code == 302
+    msgs = [m.message for m in get_messages(resp.wsgi_request)]
+    assert any("物品绑定类型无效" in m for m in msgs)
+    assert called["count"] == 0

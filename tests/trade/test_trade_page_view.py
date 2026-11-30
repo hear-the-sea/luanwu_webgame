@@ -263,6 +263,48 @@ def test_shop_tooltips_render_direct_stats_and_multi_tier_set_bonuses():
 
 
 @pytest.mark.django_db
+def test_shop_sell_renders_bound_row_with_label_binding_mode_and_tenth_price_hint():
+    sell_template = SimpleNamespace(
+        key="bound_sword",
+        name="玄铁剑",
+        description="绑定装备测试",
+        image=None,
+        rarity="purple",
+        effect_payload={},
+        troop_stat_bonus_summary="",
+    )
+    bound_row = SimpleNamespace(
+        inventory_item=SimpleNamespace(template=sell_template, quantity=3, bound_quantity=3),
+        quantity=3,
+        sell_price=15,
+        binding_mode="bound",
+        is_bound=True,
+    )
+    request = RequestFactory().get("/trade", {"tab": "shop", "view": "sell"})
+    request.user = AnonymousUser()
+    html = render_to_string(
+        "trade/partials/_shop.html",
+        {
+            "shop_view": "sell",
+            "shop_items": [],
+            "inventory": [bound_row],
+            "categories": [],
+            "selected_category": "all",
+            "shop_buy_page_obj": Paginator([], 20).page(1),
+            "shop_sell_page_obj": Paginator([bound_row], 20).page(1),
+            "manor": SimpleNamespace(silver=0),
+        },
+        request=request,
+    )
+
+    assert 'data-binding-mode="bound"' in html
+    assert "玄铁剑（绑定）" in html
+    assert "回收价：15 银两（绑定物品 1/10 回收）" in html
+    assert '<input type="hidden" name="binding_mode" value="bound">' in html
+    assert 'data-item-name="玄铁剑（绑定）"' in html
+
+
+@pytest.mark.django_db
 def test_shop_filter_is_available_in_both_views_when_results_are_empty():
     request = RequestFactory().get("/trade")
     request.user = AnonymousUser()

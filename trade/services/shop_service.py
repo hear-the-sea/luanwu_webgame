@@ -31,6 +31,7 @@ from trade.models import ShopPurchaseLog, ShopSellLog, ShopStock
 from trade.services.auction.constants import GOLD_BAR_ITEM_KEY
 from trade.services.auction.gold_bars import consume_available_gold_bars_locked
 from trade.services.shop_config import (
+    calculate_bound_sell_price,
     calculate_buy_price,
     get_sell_price_by_template,
     get_shop_config,
@@ -72,9 +73,16 @@ class SellableItemDisplay:
 
     inventory_item: InventoryItem
     sell_price: int
+    binding_mode: str = "unbound"
+
+    @property
+    def is_bound(self) -> bool:
+        return self.binding_mode == "bound"
 
     @property
     def quantity(self) -> int:
+        if self.is_bound:
+            return max(0, int(self.inventory_item.bound_quantity))
         return self.inventory_item.unbound_quantity
 
 
@@ -197,7 +205,7 @@ def get_sellable_inventory_queryset(
         search_query: 名称关键字筛选（可选）
     """
     items = manor.inventory_items.select_related("template").filter(
-        quantity__gt=F("bound_quantity"), storage_location=InventoryItem.StorageLocation.WAREHOUSE
+        quantity__gt=0, storage_location=InventoryItem.StorageLocation.WAREHOUSE
     )
 
     normalized_category, normalized_subcategory = normalize_category_filter(category or "all", subcategory or "all")
@@ -213,16 +221,26 @@ def get_sellable_inventory_queryset(
 
 
 def build_sellable_inventory_display_rows(items: Iterable[InventoryItem]) -> List[SellableItemDisplay]:
-    """将库存行转换为可出售展示行。"""
+    """将库存行按绑定状态拆分为可出售展示行（绑定物品按原价 1/10 回收）。"""
     sell_price_overrides = _build_sell_price_overrides()
-    result = []
+    result: List[SellableItemDisplay] = []
 
     for item in items:
+        if item.template.key == "custom_guest_card":
+            continue
         sell_price = sell_price_overrides.get(item.template.key)
         if sell_price is None:
             sell_price = safe_non_negative_int(item.template.price, 0)
-        if sell_price > 0 and item.unbound_quantity > 0:
-            result.append(SellableItemDisplay(inventory_item=item, sell_price=sell_price))
+        if sell_price <= 0:
+            continue
+        if item.unbound_quantity > 0:
+            result.append(SellableItemDisplay(inventory_item=item, sell_price=sell_price, binding_mode="unbound"))
+        if item.bound_quantity > 0:
+            bound_sell_price = calculate_bound_sell_price(sell_price)
+            if bound_sell_price > 0:
+                result.append(
+                    SellableItemDisplay(inventory_item=item, sell_price=bound_sell_price, binding_mode="bound")
+                )
 
     return result
 
@@ -343,7 +361,7 @@ def buy_item(manor: Manor, item_key: str, quantity: int) -> Dict:
 
 
 @transaction.atomic
-def sell_item(manor: Manor, item_key: str, quantity: int) -> Dict:
+def sell_item(manor: Manor, item_key: str, quantity: int, *, binding_mode: str = "unbound") -> Dict:
     """
     出售物品
 
@@ -354,6 +372,7 @@ def sell_item(manor: Manor, item_key: str, quantity: int) -> Dict:
         manor: 庄园对象
         item_key: 物品 key
         quantity: 出售数量
+        binding_mode: 出售库存分组，"unbound"（默认，原价）或 "bound"（原价 1/10）
 
     Returns:
         出售结果字典
@@ -364,25 +383,31 @@ def sell_item(manor: Manor, item_key: str, quantity: int) -> Dict:
     quantity = safe_int(quantity, 0)
     if quantity <= 0:
         raise ShopValidationError(action="sell")
+    if not isinstance(binding_mode, str) or binding_mode not in {"unbound", "bound"}:
+        raise ShopValidationError(action="sell", message="物品绑定类型无效")
     if item_key == "custom_guest_card":
         raise ItemNotConfiguredError("自定义门客卡不可出售")
 
     # 获取物品模板
     try:
-        template = ItemTemplate.objects.only("id", "key", "name", "price").get(key=item_key)
+        template = ItemTemplate.objects.only("id", "key", "name", "price", "effect_type").get(key=item_key)
     except ItemTemplate.DoesNotExist:
         raise ItemNotFoundError("物品不存在")
 
-    # 计算回收价
-    unit_price = get_sell_price_by_template(template)
-    if unit_price <= 0:
+    # 计算回收价（绑定物品按原回收价的 1/10 向下取整）
+    base_price = get_sell_price_by_template(template)
+    if base_price <= 0:
         raise ItemNotConfiguredError("该物品无法出售")
+    is_bound_sale = binding_mode == "bound"
+    unit_price = calculate_bound_sell_price(base_price) if is_bound_sale else base_price
+    if unit_price <= 0:
+        raise ItemNotConfiguredError("该绑定物品无法出售")
 
     total_income = unit_price * quantity
 
     # 锁定庄园并发放银两（并发安全）
     locked_manor = Manor.objects.select_for_update().get(pk=manor.pk)
-    if template.key == GOLD_BAR_ITEM_KEY:
+    if template.key == GOLD_BAR_ITEM_KEY and not is_bound_sale:
         consume_available_gold_bars_locked(locked_manor, quantity, allow_bound=False)
     else:
         inventory_item = (
@@ -396,20 +421,34 @@ def sell_item(manor: Manor, item_key: str, quantity: int) -> Dict:
         )
         if inventory_item is None:
             raise ItemInsufficientError(template.name, quantity, 0, message="您没有该物品")
-        if inventory_item.unbound_quantity < quantity:
+        if is_bound_sale:
+            if inventory_item.bound_quantity < quantity:
+                raise ItemInsufficientError(
+                    template.name,
+                    quantity,
+                    inventory_item.bound_quantity,
+                    message="绑定物品数量不足",
+                )
+        elif inventory_item.unbound_quantity < quantity:
             raise ItemInsufficientError(
                 template.name,
                 quantity,
                 inventory_item.unbound_quantity,
-                message="非绑定物品数量不足，绑定物品不可出售",
+                message="非绑定物品数量不足，请切换至绑定条目出售绑定物品",
             )
         inventory_item.template = template
-        consume_inventory_item_locked(inventory_item, quantity, allow_bound=False)
+        consume_inventory_item_locked(
+            inventory_item,
+            quantity,
+            allow_bound=is_bound_sale,
+            binding_mode=binding_mode,
+        )
 
+    display_name = f"{template.name}（绑定）" if is_bound_sale else template.name
     _credited, overflow = grant_resources_locked(
         locked_manor,
         {"silver": total_income},
-        f"出售 {template.name} ×{quantity}",
+        f"出售 {display_name} ×{quantity}",
         ResourceEvent.Reason.SHOP_SELL,
         sync_production=False,
     )
@@ -426,7 +465,7 @@ def sell_item(manor: Manor, item_key: str, quantity: int) -> Dict:
     )
 
     return {
-        "item_name": template.name,
+        "item_name": display_name,
         "quantity": quantity,
         "total_income": total_income,
     }

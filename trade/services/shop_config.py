@@ -18,6 +18,7 @@ logger = logging.getLogger(__name__)
 
 # 从 core.config 导入配置
 BUY_PRICE_MULTIPLIER = TRADE.BUY_PRICE_MULTIPLIER
+BOUND_SELL_PRICE_DIVISOR = 10
 
 
 @dataclass
@@ -185,3 +186,11 @@ def get_sell_price_by_template(template: ItemTemplate) -> int:
     if config and config.price is not None:
         return max(0, safe_int(config.price, 0))
     return max(0, safe_int(template.price, 0))
+
+
+def calculate_bound_sell_price(base_price: Any) -> int:
+    """按原回收价的 1/10（向下取整）计算绑定物品的商铺回收价。"""
+    parsed = safe_int(base_price, default=0)
+    if parsed <= 0:
+        return 0
+    return parsed // BOUND_SELL_PRICE_DIVISOR

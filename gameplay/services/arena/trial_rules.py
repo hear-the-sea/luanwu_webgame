@@ -16,6 +16,7 @@ logger = logging.getLogger(__name__)
 ARENA_TRIAL_RULES_PATH = settings.BASE_DIR / "data" / "arena_trial.yaml"
 
 ALLOWED_BONUS_SCOPES = ("all", "civil", "military")
+DEFAULT_ARENA_TRIAL_RANKING_MIN_FLOOR = 30
 
 
 def clear_arena_trial_rules_cache() -> None:
@@ -135,11 +136,26 @@ def load_arena_trial_rules() -> dict[str, Any]:
             "anchor_date": str(cycle.get("anchor_date") or "2026-11-16"),
             "duration_days": max(1, int(cycle.get("duration_days") or 14)),
             "max_guests_per_team": max(1, int(cycle.get("max_guests_per_team") or 5)),
+            "ranking_min_floor": max(1, int(cycle.get("ranking_min_floor") or DEFAULT_ARENA_TRIAL_RANKING_MIN_FLOOR)),
             "themes": normalized_themes,
         },
         "floors": normalized_floors,
         "ranking_rewards": copy.deepcopy(ranking_rewards),
     }
+
+
+def get_trial_ranking_min_floor(*, rules: dict[str, Any] | None = None) -> int:
+    """返回演武秘境计入双周竞速榜与周期排名结算的最低通关层数。"""
+    resolved = rules or load_arena_trial_rules()
+    cycle_cfg = resolved.get("cycle") if isinstance(resolved, Mapping) else None
+    raw_min_floor = cycle_cfg.get("ranking_min_floor") if isinstance(cycle_cfg, Mapping) else None
+    if raw_min_floor is None:
+        return DEFAULT_ARENA_TRIAL_RANKING_MIN_FLOOR
+    try:
+        parsed = int(raw_min_floor)
+    except (TypeError, ValueError):
+        return DEFAULT_ARENA_TRIAL_RANKING_MIN_FLOOR
+    return max(1, parsed)
 
 
 def get_trial_floor_config(floor: int, *, rules: dict[str, Any] | None = None) -> dict[str, Any] | None:

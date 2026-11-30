@@ -8,7 +8,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
-from django.db.models import Count, Exists, Min, OuterRef, Q
+from django.db.models import Count, Min, Q
 
 from core.exceptions import EquipmentError, ItemNotFoundError
 from core.game_data.troop_device_bonus_display import format_raw_troop_device_bonus
@@ -53,26 +53,55 @@ def attach_troop_device_bonus_summaries(templates: Iterable[GearTemplate]) -> No
         setattr(template, "troop_stat_bonus_summary", summaries_by_key.get(template.key, ""))
 
 
-def list_free_gear_options(manor: Manor, *, slot: str) -> list[dict[str, Any]]:
-    warehouse_stock = InventoryItem.objects.filter(
-        manor_id=manor.pk,
-        template__key=OuterRef("template__key"),
-        storage_location=InventoryItem.StorageLocation.WAREHOUSE,
-        quantity__gt=0,
-    )
-    rows = (
-        # Inventory-backed gear is only a materialized projection of warehouse
-        # stock.  Requiring matching positive stock here prevents stale options
-        # after another flow consumes the warehouse item (for example troop
-        # recruitment), while preserving real free gear without inventory.
+def _list_free_gear_option_records(manor: Manor, *, slot: str) -> list[tuple[dict[str, Any], int]]:
+    rows = list(
         manor.gears.filter(guest__isnull=True, template__slot=slot)
-        .annotate(has_warehouse_stock=Exists(warehouse_stock))
-        .filter(Q(inventory_backed=False) | Q(has_warehouse_stock=True))
         .values("template_id", "template__key")
-        .annotate(count=Count("id"), gear_id=Min("id"))
+        .annotate(
+            standalone_count=Count("id", filter=Q(inventory_backed=False)),
+            projected_count=Count("id", filter=Q(inventory_backed=True)),
+            standalone_gear_id=Min("id", filter=Q(inventory_backed=False)),
+            projected_gear_id=Min("id", filter=Q(inventory_backed=True)),
+        )
         .order_by("template__name", "template_id")
     )
-    template_ids = [row["template_id"] for row in rows]
+    if not rows:
+        return []
+
+    projected_keys = [row["template__key"] for row in rows if row["projected_count"] > 0]
+    warehouse_quantities: dict[str, int] = {}
+    if projected_keys:
+        warehouse_quantities = {
+            key: require_int(quantity, field_name="warehouse gear quantity", minimum=0)
+            for key, quantity in InventoryItem.objects.filter(
+                manor_id=manor.pk,
+                template__key__in=projected_keys,
+                storage_location=InventoryItem.StorageLocation.WAREHOUSE,
+                quantity__gt=0,
+            ).values_list("template__key", "quantity")
+        }
+
+    eligible_rows: list[tuple[dict[str, Any], int, int, int]] = []
+    for row in rows:
+        standalone_count = require_int(row["standalone_count"], field_name="standalone gear count", minimum=0)
+        projected_count = require_int(row["projected_count"], field_name="projected gear count", minimum=0)
+        # Inventory-backed gear rows are only materialized projections of
+        # warehouse stock.  Deriving their count from warehouse quantity avoids
+        # over-reporting when stale projection rows outnumber remaining stock,
+        # while preserving real free gear without inventory.
+        warehouse_count = warehouse_quantities.get(row["template__key"], 0) if projected_count > 0 else 0
+        total_count = standalone_count + warehouse_count
+        if total_count <= 0:
+            continue
+        gear_id = row["standalone_gear_id"] if standalone_count > 0 else row["projected_gear_id"]
+        if gear_id is None:
+            continue
+        eligible_rows.append((row, standalone_count, total_count, gear_id))
+
+    if not eligible_rows:
+        return []
+
+    template_ids = [row["template_id"] for row, _standalone_count, _total_count, _gear_id in eligible_rows]
     templates = {
         template.id: template
         for template in GearTemplate.objects.filter(id__in=template_ids).only(
@@ -94,20 +123,27 @@ def list_free_gear_options(manor: Manor, *, slot: str) -> list[dict[str, Any]]:
     }
     attach_troop_device_bonus_summaries(templates.values())
 
-    options: list[dict[str, Any]] = []
-    for row in rows:
+    records: list[tuple[dict[str, Any], int]] = []
+    for row, standalone_count, total_count, gear_id in eligible_rows:
         template = templates.get(row["template_id"])
         if template is None:
             continue
-        options.append(
-            {
-                "id": row["gear_id"],
-                "template_key": row["template__key"],
-                "count": row["count"],
-                "template": template,
-            }
+        records.append(
+            (
+                {
+                    "id": gear_id,
+                    "template_key": row["template__key"],
+                    "count": total_count,
+                    "template": template,
+                },
+                standalone_count,
+            )
         )
-    return options
+    return records
+
+
+def list_free_gear_options(manor: Manor, *, slot: str) -> list[dict[str, Any]]:
+    return [entry for entry, _standalone_count in _list_free_gear_option_records(manor, slot=slot)]
 
 
 def list_available_inventory_gear_options(manor: Manor, *, slot: str) -> list[dict[str, Any]]:
@@ -143,9 +179,12 @@ def list_available_inventory_gear_options(manor: Manor, *, slot: str) -> list[di
 
 def list_available_equippable_gear_options(manor: Manor, *, slot: str) -> list[dict[str, Any]]:
     merged: dict[str, dict[str, Any]] = {}
+    standalone_counts: dict[str, int] = {}
 
-    for entry in list_free_gear_options(manor, slot=slot):
-        merged[entry["template_key"]] = entry
+    for entry, standalone_count in _list_free_gear_option_records(manor, slot=slot):
+        template_key = entry["template_key"]
+        merged[template_key] = entry
+        standalone_counts[template_key] = standalone_count
 
     for entry in list_available_inventory_gear_options(manor, slot=slot):
         template_key = entry["template_key"]
@@ -156,9 +195,8 @@ def list_available_equippable_gear_options(manor: Manor, *, slot: str) -> list[d
                 **entry,
             }
             continue
-        existing_count = require_int(existing.get("count"), field_name="gear option count", minimum=0)
         entry_count = require_int(entry.get("count"), field_name="gear option count", minimum=0)
-        existing["count"] = max(existing_count, entry_count)
+        existing["count"] = standalone_counts.get(template_key, 0) + entry_count
 
     return sorted(merged.values(), key=lambda entry: (getattr(entry["template"], "name", ""), str(entry["id"])))
 

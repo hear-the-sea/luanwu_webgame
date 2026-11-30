@@ -192,3 +192,44 @@ def test_process_defection_batch_skips_lubu_even_when_unique_flag_is_stale(djang
     assert count == 0
     assert Guest.objects.filter(pk=guest.pk).exists()
     assert not GuestDefection.objects.filter(guest_id=guest.pk).exists()
+
+
+@pytest.mark.django_db
+def test_process_defection_batch_destroys_equipped_gear_without_leaving_orphan_free_gear(django_user_model):
+    from gameplay.models import InventoryItem, ItemTemplate
+    from guests.models import GearItem, GearSlot
+    from guests.services.equipment import equip_guest, list_available_equippable_gear_options
+
+    guest = _create_guest_for_defection(django_user_model, username="defection_destroy_gear")
+    manor = guest.manor
+    item_template = ItemTemplate.objects.create(
+        key="defection_destroy_sword",
+        name="叛逃销毁测试剑",
+        effect_type="equip_weapon",
+        rarity="blue",
+        effect_payload={"force": 18},
+    )
+    InventoryItem.objects.create(
+        manor=manor,
+        template=item_template,
+        quantity=2,
+        storage_location=InventoryItem.StorageLocation.WAREHOUSE,
+    )
+    equipped_gear = equip_guest(item_template.key, guest, slot=GearSlot.WEAPON)
+
+    count = guest_tasks._process_defection_batch([guest.id], create_message=lambda **_kwargs: None)
+
+    assert count == 1
+    assert not Guest.objects.filter(pk=guest.pk).exists()
+    assert not GearItem.objects.filter(pk=equipped_gear.pk).exists()
+    assert not GearItem.objects.filter(manor=manor, guest__isnull=True, inventory_backed=False).exists()
+    warehouse_item = InventoryItem.objects.get(
+        manor=manor,
+        template=item_template,
+        storage_location=InventoryItem.StorageLocation.WAREHOUSE,
+    )
+    assert warehouse_item.quantity == 1
+    options = list_available_equippable_gear_options(manor, slot=GearSlot.WEAPON)
+    assert len(options) == 1
+    assert options[0]["template_key"] == item_template.key
+    assert options[0]["count"] == 1

@@ -12,7 +12,12 @@ from gameplay.models import ArenaTrialAttempt, ArenaTrialProgress, Manor
 from gameplay.selectors.arena.common import build_common_context, build_summary_metrics
 from gameplay.services.action_points import get_current_action_points
 from gameplay.services.arena.trial_core import ARENA_TRIAL_ACTION_POINT_COST, get_or_create_active_trial_cycle
-from gameplay.services.arena.trial_rules import get_trial_floor_config, get_trial_theme_config, load_arena_trial_rules
+from gameplay.services.arena.trial_rules import (
+    get_trial_floor_config,
+    get_trial_ranking_min_floor,
+    get_trial_theme_config,
+    load_arena_trial_rules,
+)
 from gameplay.utils.template_loader import resolve_item_display_names_by_keys
 from guests.models import Guest, GuestTemplate
 
@@ -221,10 +226,11 @@ def get_arena_trial_page_context(
 
     available_guests = list(Guest.objects.filter(manor=manor).select_related("template").order_by("-level", "id"))
 
+    ranking_min_floor = get_trial_ranking_min_floor(rules=rules)
     leaderboard_qs = (
         ArenaTrialProgress.objects.filter(
             cycle=cycle,
-            highest_cleared_floor__gt=0,
+            highest_cleared_floor__gte=ranking_min_floor,
             manor__bot_profile__isnull=True,
         )
         .select_related("manor__user")
@@ -250,7 +256,7 @@ def get_arena_trial_page_context(
         ranking_tiers.append(
             {
                 "label": label,
-                "min_floor": int(tier.get("min_floor") or 1),
+                "min_floor": max(ranking_min_floor, int(tier.get("min_floor") or ranking_min_floor)),
                 "rewards": _format_reward_summary(tier, item_names),
             }
         )
@@ -279,6 +285,7 @@ def get_arena_trial_page_context(
             "floor_rows": floor_rows,
             "available_guests": available_guests,
             "leaderboard_rows": leaderboard_rows,
+            "ranking_min_floor": ranking_min_floor,
             "ranking_tiers": ranking_tiers,
             "trial_summary_metrics": build_summary_metrics(
                 ("本期主题", cycle.theme_name),

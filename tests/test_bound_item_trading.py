@@ -145,14 +145,99 @@ def test_npc_selling_rejects_bound_and_preserves_it_when_selling_unbound(seller_
     assert (stock.quantity, stock.bound_quantity) == (3, 3)
 
 
-def test_npc_sell_list_exposes_only_unbound_quantity(seller_manor, tradeable_item_template):
+def test_npc_sell_list_splits_unbound_and_bound_rows_with_tenth_price(seller_manor, tradeable_item_template):
+    tradeable_item_template.price = 105
+    tradeable_item_template.save(update_fields=["price"])
     stock = _set_mixed_stock(seller_manor, tradeable_item_template)
-    rows = get_sellable_inventory(seller_manor)
-    row = next(item for item in rows if item.inventory_item.pk == stock.pk)
-    assert row.quantity == 10
-    assert row.inventory_item.quantity == 100
+    rows = [item for item in get_sellable_inventory(seller_manor) if item.inventory_item.pk == stock.pk]
+    by_mode = {row.binding_mode: row for row in rows}
+    assert set(by_mode) == {"unbound", "bound"}
+    assert by_mode["unbound"].quantity == 10
+    assert by_mode["unbound"].sell_price == 105
+    assert by_mode["unbound"].is_bound is False
+    assert by_mode["bound"].quantity == 90
+    assert by_mode["bound"].sell_price == 10
+    assert by_mode["bound"].is_bound is True
+
     InventoryItem.objects.filter(pk=stock.pk).update(bound_quantity=100)
-    assert not any(item.inventory_item.pk == stock.pk for item in get_sellable_inventory(seller_manor))
+    bound_only_rows = [item for item in get_sellable_inventory(seller_manor) if item.inventory_item.pk == stock.pk]
+    assert len(bound_only_rows) == 1
+    assert bound_only_rows[0].binding_mode == "bound"
+    assert bound_only_rows[0].quantity == 100
+    assert bound_only_rows[0].sell_price == 10
+
+
+@pytest.mark.parametrize(
+    ("item_key", "effect_type", "base_price", "expected_unit_price"),
+    [
+        ("bound_sell_equip_weapon", "equip_weapon", 75, 7),
+        ("bound_sell_prop_tool", ItemTemplate.EffectType.TOOL, 100, 10),
+        ("gold_bar", ItemTemplate.EffectType.TOOL, 1000, 100),
+    ],
+)
+def test_npc_selling_bound_items_pays_one_tenth_and_preserves_unbound_and_frozen_gold(
+    seller_manor, item_key, effect_type, base_price, expected_unit_price
+):
+    from trade.models import ShopSellLog
+
+    template, _ = ItemTemplate.objects.update_or_create(
+        key=item_key,
+        defaults={"name": f"绑定测试_{item_key}", "effect_type": effect_type, "price": base_price},
+    )
+    stock = _set_mixed_stock(seller_manor, template, quantity=5, bound_quantity=3)
+    if item_key == "gold_bar":
+        FrozenGoldBar.objects.create(manor=seller_manor, amount=2, is_frozen=True)
+
+    seller_manor.silver = 0
+    seller_manor.silver_capacity = 100_000
+    seller_manor.save(update_fields=["silver", "silver_capacity"])
+
+    with pytest.raises(ItemInsufficientError, match="绑定物品数量不足"):
+        sell_item(seller_manor, item_key, 4, binding_mode="bound")
+
+    result = sell_item(seller_manor, item_key, 2, binding_mode="bound")
+    assert result == {
+        "item_name": f"{template.name}（绑定）",
+        "quantity": 2,
+        "total_income": expected_unit_price * 2,
+    }
+    seller_manor.refresh_from_db()
+    stock.refresh_from_db()
+    assert seller_manor.silver == expected_unit_price * 2
+    assert (stock.quantity, stock.bound_quantity) == (3, 1)
+
+    log = ShopSellLog.objects.filter(manor=seller_manor, item_key=item_key).latest("id")
+    assert log.unit_price == expected_unit_price
+    assert log.total_income == expected_unit_price * 2
+
+    # 卖光最后 1 件绑定物品，未绑定的 2 件保持不动
+    sell_item(seller_manor, item_key, 1, binding_mode="bound")
+    stock.refresh_from_db()
+    assert (stock.quantity, stock.bound_quantity) == (2, 0)
+
+
+def test_npc_selling_bound_item_rejects_zero_tenth_price_and_custom_guest_card(seller_manor):
+    from core.exceptions import ItemNotConfiguredError
+
+    grain_template, _ = ItemTemplate.objects.update_or_create(
+        key="grain",
+        defaults={"name": "粮食", "effect_type": ItemTemplate.EffectType.RESOURCE, "price": 1},
+    )
+    _set_mixed_stock(seller_manor, grain_template, quantity=5, bound_quantity=5)
+    assert not any(row.inventory_item.template.key == "grain" for row in get_sellable_inventory(seller_manor))
+    with pytest.raises(ItemNotConfiguredError, match="无法出售"):
+        sell_item(seller_manor, "grain", 1, binding_mode="bound")
+
+    custom_card, _ = ItemTemplate.objects.update_or_create(
+        key="custom_guest_card",
+        defaults={"name": "自定义门客卡", "effect_type": ItemTemplate.EffectType.TOOL, "price": 1000},
+    )
+    _set_mixed_stock(seller_manor, custom_card, quantity=1, bound_quantity=1)
+    assert not any(
+        row.inventory_item.template.key == "custom_guest_card" for row in get_sellable_inventory(seller_manor)
+    )
+    with pytest.raises(ItemNotConfiguredError, match="不可出售"):
+        sell_item(seller_manor, "custom_guest_card", 1, binding_mode="bound")
 
 
 def test_raid_preserves_bound_gold_and_auction_collateral(seller_manor):

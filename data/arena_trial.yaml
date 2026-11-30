@@ -2,6 +2,7 @@ cycle:
   anchor_date: '2026-11-16'
   duration_days: 14
   max_guests_per_team: 5
+  ranking_min_floor: 30
   themes:
   - key: iron_bastion
     name: 玄铁演武
@@ -44,8 +45,8 @@ cycle:
 ranking_rewards:
 - min_rank: 1
   max_rank: 1
-  min_floor: 1
-  arena_coins: 1200
+  min_floor: 30
+  arena_coins: 600
   silver: 500000
   bound_items:
     chunqiu_coin: 20
@@ -55,8 +56,8 @@ ranking_rewards:
     super_guest_disguise_card: 1
 - min_rank: 2
   max_rank: 3
-  min_floor: 1
-  arena_coins: 800
+  min_floor: 30
+  arena_coins: 400
   silver: 350000
   bound_items:
     xisuidan: 2
@@ -64,8 +65,8 @@ ranking_rewards:
     xidianka: 3
 - min_rank: 4
   max_rank: 10
-  min_floor: 1
-  arena_coins: 500
+  min_floor: 30
+  arena_coins: 250
   silver: 220000
   bound_items:
     xisuidan: 1
@@ -74,8 +75,8 @@ ranking_rewards:
     xidianka: 1
 - min_rank: 11
   max_rank: 30
-  min_floor: 5
-  arena_coins: 300
+  min_floor: 30
+  arena_coins: 150
   silver: 120000
   bound_items:
     experience_pineapple: 5
@@ -83,8 +84,8 @@ ranking_rewards:
     mission_card: 3
 - min_rank: 31
   max_rank: 50
-  min_floor: 5
-  arena_coins: 150
+  min_floor: 30
+  arena_coins: 80
   silver: 60000
   bound_items:
     mission_card: 3
@@ -117,7 +118,7 @@ floors:
       - ice_curse
       target_hp: 5500
   first_clear_rewards:
-    arena_coins: 30
+    arena_coins: 15
     silver: 15000
   feature_tag: 基础试炼
   mechanic_summary: 标准 5 人演武阵列，无额外词缀限制。
@@ -149,7 +150,7 @@ floors:
       - prison_break_blade
       target_hp: 7500
   first_clear_rewards:
-    arena_coins: 35
+    arena_coins: 20
     silver: 18000
   feature_tag: 武勇共鸣
   mechanic_summary: 山道近战交锋，我方武门客武力+12%、运势+10%。
@@ -186,7 +187,7 @@ floors:
       - dragon_roar
       target_hp: 9500
   first_clear_rewards:
-    arena_coins: 40
+    arena_coins: 20
     silver: 22000
     bound_items:
       experience_fruit: 3
@@ -232,7 +233,7 @@ floors:
       - fatal_chain_sword
       target_hp: 5800
   first_clear_rewards:
-    arena_coins: 45
+    arena_coins: 25
     silver: 26000
     bound_items:
       fangdajing: 5
@@ -276,7 +277,7 @@ floors:
       - five_thunder_descent
       target_hp: 10000
   first_clear_rewards:
-    arena_coins: 100
+    arena_coins: 60
     silver: 45000
     bound_items:
       experience_peach: 2
@@ -320,7 +321,7 @@ floors:
       - thunder_nine_heavens
       target_hp: 12000
   first_clear_rewards:
-    arena_coins: 55
+    arena_coins: 30
     silver: 30000
     bound_items:
       book_thunder_control: 1
@@ -365,7 +366,7 @@ floors:
       - meteor_pierce_moon
       target_hp: 13500
   first_clear_rewards:
-    arena_coins: 60
+    arena_coins: 35
     silver: 35000
     bound_items:
       action_point_potion: 1
@@ -414,7 +415,7 @@ floors:
     defender_troops:
       bloodthirsty_cavalry: 15
   first_clear_rewards:
-    arena_coins: 65
+    arena_coins: 35
     silver: 40000
     bound_items:
       book_dragon_break_curse: 1
@@ -450,7 +451,7 @@ floors:
       - prison_break_blade
       target_hp: 13000
   first_clear_rewards:
-    arena_coins: 70
+    arena_coins: 40
     silver: 45000
     bound_items:
       mission_card: 2
@@ -497,7 +498,7 @@ floors:
       - brahma_true_fire
       target_hp: 17000
   first_clear_rewards:
-    arena_coins: 150
+    arena_coins: 80
     silver: 75000
     bound_items:
       experience_peach: 4
@@ -555,7 +556,7 @@ floors:
     defender_troops:
       qiang_ba: 30
   first_clear_rewards:
-    arena_coins: 80
+    arena_coins: 45
     silver: 50000
     bound_items:
       book_steadfast_planning: 1
@@ -605,7 +606,7 @@ floors:
       - zhanlong_hundred_pace_shot
       target_hp: 21000
   first_clear_rewards:
-    arena_coins: 85
+    arena_coins: 50
     silver: 55000
     bound_items:
       experience_pineapple: 2
@@ -661,7 +662,7 @@ floors:
       - brahma_true_fire
       target_hp: 17500
   first_clear_rewards:
-    arena_coins: 90
+    arena_coins: 50
     silver: 60000
   feature_tag: 策武齐鸣
   mechanic_summary: 我方文门客智力与运势+15%，武门客武力与敏捷+10%。
@@ -703,7 +704,7 @@ floors:
       - brahma_true_fire
       target_hp: 15000
   first_clear_rewards:
-    arena_coins: 95
+    arena_coins: 55
     silver: 68000
     bound_items:
       book_iron_wall_heart: 1
@@ -762,7 +763,7 @@ floors:
       - brahma_true_fire
       target_hp: 18500
   first_clear_rewards:
-    arena_coins: 220
+    arena_coins: 110
     silver: 110000
     bound_items:
       experience_pineapple: 3
@@ -837,7 +838,7 @@ floors:
       - hell_instant_formation
       target_hp: 20000
   first_clear_rewards:
-    arena_coins: 110
+    arena_coins: 60
     silver: 75000
   feature_tag: 双阵接力
   mechanic_summary: 首道双阵接力关：需派遣 2 支不重复的 5 人队伍连破两阵。
@@ -908,7 +909,7 @@ floors:
       - prison_break_blade
       target_hp: 19000
   first_clear_rewards:
-    arena_coins: 115
+    arena_coins: 65
     silver: 82000
     bound_items:
       chunqiu_coin: 3
@@ -986,7 +987,7 @@ floors:
     defender_troops:
       bloodthirsty_cavalry: 25
   first_clear_rewards:
-    arena_coins: 120
+    arena_coins: 65
     silver: 90000
     bound_items:
       book_fatal_chain_sword: 1
@@ -1063,7 +1064,7 @@ floors:
       - steadfast_planning
       target_hp: 19000
   first_clear_rewards:
-    arena_coins: 125
+    arena_coins: 70
     silver: 98000
     bound_items:
       guest_rebirth_card: 1
@@ -1144,7 +1145,7 @@ floors:
       - comrade_command
       target_hp: 22500
   first_clear_rewards:
-    arena_coins: 300
+    arena_coins: 140
     silver: 160000
     bound_items:
       experience_watermelon: 2
@@ -1226,7 +1227,7 @@ floors:
       - draw_enemy_blades
       target_hp: 28500
   first_clear_rewards:
-    arena_coins: 140
+    arena_coins: 75
     silver: 105000
     bound_items:
       book_flower_rain: 1
@@ -1290,7 +1291,7 @@ floors:
       - iron_wall_heart
       target_hp: 20000
   first_clear_rewards:
-    arena_coins: 145
+    arena_coins: 80
     silver: 112000
     bound_items:
       experience_watermelon: 2
@@ -1371,7 +1372,7 @@ floors:
       - comrade_command
       target_hp: 26000
   first_clear_rewards:
-    arena_coins: 150
+    arena_coins: 80
     silver: 120000
     bound_items:
       book_last_chance_revival: 1
@@ -1451,7 +1452,7 @@ floors:
       - wanxian_yuxu_tianfa
       target_hp: 26500
   first_clear_rewards:
-    arena_coins: 160
+    arena_coins: 85
     silver: 130000
     bound_items:
       chunqiu_coin: 5
@@ -1540,7 +1541,7 @@ floors:
     defender_troops:
       bloodthirsty_cavalry: 30
   first_clear_rewards:
-    arena_coins: 380
+    arena_coins: 180
     silver: 220000
     bound_items:
       experience_watermelon: 3
@@ -1636,7 +1637,7 @@ floors:
       - dragon_roar
       target_hp: 33500
   first_clear_rewards:
-    arena_coins: 175
+    arena_coins: 95
     silver: 140000
   feature_tag: 三军接力
   mechanic_summary: 首道三军接力试炼：需 3 支不重复队伍（最多 15 人）连克三阵。
@@ -1727,7 +1728,7 @@ floors:
       - last_chance_revival
       target_hp: 32500
   first_clear_rewards:
-    arena_coins: 185
+    arena_coins: 100
     silver: 150000
     bound_items:
       yijinjing: 1
@@ -1833,7 +1834,7 @@ floors:
     defender_troops:
       bloodthirsty_cavalry: 35
   first_clear_rewards:
-    arena_coins: 195
+    arena_coins: 105
     silver: 165000
   feature_tag: 三军军阵
   mechanic_summary: 虎牢三关守军分别配有刀圣、箭神与嗜血铁骑助阵，我方全员武力与智力+10%。
@@ -1930,7 +1931,7 @@ floors:
       - surname_li_elai_crushing_blow
       target_hp: 38000
   first_clear_rewards:
-    arena_coins: 210
+    arena_coins: 110
     silver: 180000
     bound_items:
       xisuidan: 1
@@ -2047,7 +2048,7 @@ floors:
     defender_troops:
       bloodthirsty_cavalry: 48
   first_clear_rewards:
-    arena_coins: 550
+    arena_coins: 240
     silver: 350000
     bound_items:
       yijinjing: 2
@@ -2167,7 +2168,7 @@ floors:
       - brahma_true_fire
       target_hp: 56000
   first_clear_rewards:
-    arena_coins: 360
+    arena_coins: 125
     silver: 240000
     bound_items:
       dark_sword_force: 1
@@ -2272,7 +2273,7 @@ floors:
       - iron_wall_heart
       target_hp: 53000
   first_clear_rewards:
-    arena_coins: 380
+    arena_coins: 135
     silver: 260000
     bound_items:
       dark_sword_intellect: 1
@@ -2402,7 +2403,7 @@ floors:
       - wanxian_shier_xianyin
       target_hp: 20000
   first_clear_rewards:
-    arena_coins: 400
+    arena_coins: 145
     silver: 280000
     bound_items:
       dark_sword_defense: 1
@@ -2530,7 +2531,7 @@ floors:
       - desperate_beast
       target_hp: 23500
   first_clear_rewards:
-    arena_coins: 420
+    arena_coins: 155
     silver: 300000
     bound_items:
       dark_sword_agility: 1
@@ -2667,7 +2668,7 @@ floors:
       - desperate_beast
       target_hp: 51000
   first_clear_rewards:
-    arena_coins: 800
+    arena_coins: 320
     silver: 500000
     bound_items:
       dark_sword_force: 1

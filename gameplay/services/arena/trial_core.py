@@ -32,6 +32,7 @@ from guests.models import Guest
 
 from .trial_rules import (
     get_trial_floor_config,
+    get_trial_ranking_min_floor,
     get_trial_theme_config,
     load_arena_trial_rules,
     merge_trial_combat_modifiers,
@@ -75,12 +76,18 @@ def _select_theme_for_cycle(cycle_index: int, *, rules: dict[str, Any]) -> dict[
 
 
 def _match_ranking_reward_tier(
-    rank: int, highest_floor: int, ranking_rewards: list[dict[str, Any]]
+    rank: int,
+    highest_floor: int,
+    ranking_rewards: list[dict[str, Any]],
+    *,
+    ranking_min_floor: int = 1,
 ) -> dict[str, Any] | None:
+    if highest_floor < ranking_min_floor:
+        return None
     for tier in ranking_rewards:
         min_rank = int(tier.get("min_rank") or 1)
         max_rank = int(tier.get("max_rank") or min_rank)
-        min_floor = int(tier.get("min_floor") or 1)
+        min_floor = max(ranking_min_floor, int(tier.get("min_floor") or ranking_min_floor))
         if min_rank <= rank <= max_rank and highest_floor >= min_floor:
             return tier
     return None
@@ -117,12 +124,17 @@ def settle_due_arena_trial_cycles(*, now: datetime | None = None) -> int:
 
             rules = cycle.rules_snapshot or load_arena_trial_rules()
             ranking_rewards = list(rules.get("ranking_rewards") or [])
+            ranking_min_floor = get_trial_ranking_min_floor(rules=rules)
             lock_targets = self_lock_targets()
 
             ranked_progresses = list(
                 ArenaTrialProgress.objects.select_for_update(of=lock_targets)
                 .select_related("manor")
-                .filter(cycle=cycle, highest_cleared_floor__gt=0, manor__bot_profile__isnull=True)
+                .filter(
+                    cycle=cycle,
+                    highest_cleared_floor__gte=ranking_min_floor,
+                    manor__bot_profile__isnull=True,
+                )
                 .order_by("-highest_cleared_floor", "total_clear_rounds", "best_cleared_at", "manor_id")
             )
 
@@ -130,7 +142,12 @@ def settle_due_arena_trial_cycles(*, now: datetime | None = None) -> int:
                 if progress.ranking_reward_settled:
                     continue
                 progress.final_rank = index
-                tier = _match_ranking_reward_tier(index, progress.highest_cleared_floor, ranking_rewards)
+                tier = _match_ranking_reward_tier(
+                    index,
+                    progress.highest_cleared_floor,
+                    ranking_rewards,
+                    ranking_min_floor=ranking_min_floor,
+                )
                 if tier:
                     coins = max(0, int(tier.get("arena_coins") or 0))
                     silver = max(0, int(tier.get("silver") or 0))

@@ -360,3 +360,56 @@ def test_dismiss_guest_view_invalidates_cached_gear_options_after_returning_equi
     assert len(payload["options"]) == 1
     assert payload["options"][0]["template_key"] == template.key
     assert payload["options"][0]["count"] == 1
+
+
+@pytest.mark.django_db(transaction=True)
+def test_gear_options_view_stays_accurate_and_invalidates_cache_after_unequip_and_warehouse_consume(
+    game_data, django_user_model
+):
+    from gameplay.services.inventory.core import add_item_to_inventory, consume_inventory_item
+    from guests.models import Guest
+    from guests.services.equipment import equip_guest, unequip_guest_item
+
+    cache.clear()
+    manor, guest_a, client = bootstrap_guest_client(
+        game_data,
+        django_user_model,
+        username="view_gear_options_projected_consume",
+    )
+    guest_b = Guest.objects.create(manor=manor, template=guest_a.template, level=guest_a.level, status="idle")
+    template = ItemTemplate.objects.create(
+        key=f"view_gear_options_projected_consume_{manor.id}",
+        name="双人穿卸测试刀",
+        effect_type="equip_weapon",
+        rarity="blue",
+        effect_payload={"force": 16},
+    )
+
+    empty_resp = client.get(reverse("guests:gear_options"), {"slot": GearSlot.WEAPON})
+    assert empty_resp.status_code == 200
+    assert empty_resp.json()["options"] == []
+
+    # 新增仓库装备应立即失效缓存
+    add_item_to_inventory(manor, template.key, 2)
+    after_add = client.get(reverse("guests:gear_options"), {"slot": GearSlot.WEAPON})
+    assert after_add.status_code == 200
+    assert after_add.json()["options"][0]["count"] == 2
+
+    # 两名门客同时穿戴后全部卸下，留下两条 inventory_backed=True 投影行
+    gear_a = equip_guest(template.key, guest_a, slot=GearSlot.WEAPON)
+    gear_b = equip_guest(template.key, guest_b, slot=GearSlot.WEAPON)
+    unequip_guest_item(gear_a, guest_a)
+    unequip_guest_item(gear_b, guest_b)
+
+    after_unequip = client.get(reverse("guests:gear_options"), {"slot": GearSlot.WEAPON})
+    assert after_unequip.status_code == 200
+    assert after_unequip.json()["options"][0]["count"] == 2
+
+    # 仓库消耗 1 件后，不手动清缓存也应立即返回 1 件而非残留投影行的 2 件
+    consume_inventory_item(manor, template.key, 1)
+    after_consume = client.get(reverse("guests:gear_options"), {"slot": GearSlot.WEAPON})
+    assert after_consume.status_code == 200
+    payload = after_consume.json()
+    assert len(payload["options"]) == 1
+    assert payload["options"][0]["template_key"] == template.key
+    assert payload["options"][0]["count"] == 1

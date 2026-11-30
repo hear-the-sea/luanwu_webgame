@@ -137,6 +137,98 @@ def test_inventory_module_attaches_device_bonus_to_existing_free_gear(django_use
 
 
 @pytest.mark.django_db
+def test_inventory_module_caps_projected_gear_count_to_warehouse_stock(django_user_model):
+    from guests.services.equipment import equip_guest
+
+    user = django_user_model.objects.create_user(username="split_projected_cap", password="pass123")
+    manor = ensure_manor(user)
+    guest_template = GuestTemplate.objects.create(
+        key="split_projected_cap_guest",
+        name="投影计数门客",
+        archetype=GuestArchetype.MILITARY,
+        rarity=GuestRarity.BLUE,
+    )
+    guest = Guest.objects.create(manor=manor, template=guest_template, status="idle")
+    item_template = ItemTemplate.objects.create(
+        key="split_projected_cap_weapon",
+        name="青锋剑",
+        effect_type="equip_weapon",
+        rarity=GuestRarity.BLUE,
+        effect_payload={"force": 15},
+    )
+    gear_template = GearTemplate.objects.create(
+        key=item_template.key,
+        name=item_template.name,
+        slot=GearSlot.WEAPON,
+        rarity=GuestRarity.BLUE,
+        extra_stats={"force": 15},
+    )
+    InventoryItem.objects.create(
+        manor=manor,
+        template=item_template,
+        quantity=1,
+        storage_location=InventoryItem.StorageLocation.WAREHOUSE,
+    )
+    GearItem.objects.create(manor=manor, template=gear_template, guest=None, inventory_backed=True)
+    GearItem.objects.create(manor=manor, template=gear_template, guest=None, inventory_backed=True)
+
+    options = list_available_equippable_gear_options(manor, slot=GearSlot.WEAPON)
+
+    assert len(options) == 1
+    assert options[0]["template_key"] == item_template.key
+    assert options[0]["count"] == 1
+
+    equip_guest(str(options[0]["id"]), guest, slot=GearSlot.WEAPON)
+
+    assert list_available_equippable_gear_options(manor, slot=GearSlot.WEAPON) == []
+
+
+@pytest.mark.django_db
+def test_inventory_module_sums_standalone_free_gear_with_warehouse_stock(django_user_model):
+    user = django_user_model.objects.create_user(username="split_standalone_plus_warehouse", password="pass123")
+    manor = ensure_manor(user)
+    item_template = ItemTemplate.objects.create(
+        key="split_standalone_plus_warehouse_weapon",
+        name="龙渊剑",
+        effect_type="equip_weapon",
+        rarity=GuestRarity.PURPLE,
+        effect_payload={"force": 20},
+    )
+    gear_template = GearTemplate.objects.create(
+        key=item_template.key,
+        name=item_template.name,
+        slot=GearSlot.WEAPON,
+        rarity=GuestRarity.PURPLE,
+        extra_stats={"force": 20},
+    )
+    standalone_gear = GearItem.objects.create(
+        manor=manor,
+        template=gear_template,
+        guest=None,
+        inventory_backed=False,
+    )
+    InventoryItem.objects.create(
+        manor=manor,
+        template=item_template,
+        quantity=1,
+        storage_location=InventoryItem.StorageLocation.WAREHOUSE,
+    )
+
+    options_without_projection = list_available_equippable_gear_options(manor, slot=GearSlot.WEAPON)
+    assert len(options_without_projection) == 1
+    assert options_without_projection[0]["id"] == standalone_gear.id
+    assert options_without_projection[0]["count"] == 2
+
+    GearItem.objects.create(manor=manor, template=gear_template, guest=None, inventory_backed=True)
+    GearItem.objects.create(manor=manor, template=gear_template, guest=None, inventory_backed=True)
+
+    options_with_projections = list_available_equippable_gear_options(manor, slot=GearSlot.WEAPON)
+    assert len(options_with_projections) == 1
+    assert options_with_projections[0]["id"] == standalone_gear.id
+    assert options_with_projections[0]["count"] == 2
+
+
+@pytest.mark.django_db
 def test_stats_module_apply_set_bonuses_rejects_invalid_previous_payload(django_user_model):
     user = django_user_model.objects.create_user(username="split_stats_payload", password="pass123")
     manor = ensure_manor(user)

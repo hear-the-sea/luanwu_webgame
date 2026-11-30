@@ -708,6 +708,13 @@ def _consume_equipment_costs_for_recruitment(
     if to_update:
         InventoryItem.objects.bulk_update(to_update, ["quantity"])
 
+    from ..inventory.core import schedule_warehouse_gear_options_cache_clear
+
+    schedule_warehouse_gear_options_cache_clear(
+        manor.pk,
+        (item.template.effect_type for item in locked_items.values()),
+    )
+
     return equipment_costs
 
 
