@@ -9,11 +9,19 @@ from django.utils import timezone
 from battle.combat_math import effective_attack_value, effective_defense_value, troop_unit_hp
 from battle.combatants_pkg import build_troop_combatants
 from battle.combatants_pkg.troop_device_bonuses import (
+    ALLOWED_TROOP_CLASSES,
     apply_troop_device_bonus,
     build_troop_device_bonus_summary,
     build_troop_device_bonuses,
+    extract_all_troop_device_bonuses,
 )
-from battle.execution import BattleOptions, _build_attacker_units, _finalize_battle_results, execute_battle
+from battle.execution import (
+    BattleOptions,
+    _build_attacker_units,
+    _build_defender_units,
+    _finalize_battle_results,
+    execute_battle,
+)
 from gameplay.models import InventoryItem, ItemTemplate
 from gameplay.services.battle_snapshots import build_guest_battle_snapshots, build_guest_snapshot_proxies
 from gameplay.services.manor.core import ensure_manor
@@ -736,3 +744,200 @@ def test_battle_snapshot_freezes_device_bonus_when_item_template_changes(django_
     proxies = build_guest_snapshot_proxies(snapshots, include_guest_identity=True)
 
     assert build_troop_device_bonuses(proxies) == {"gong": {"hp": {"flat": 0, "pct": 0.01}}}
+
+
+@pytest.mark.django_db
+def test_all_troop_device_bonuses_apply_to_bloodthirsty_cavalry_without_mixing_single_class_devices(django_user_model):
+    user = django_user_model.objects.create_user(username="device_bonus_cavalry_mixed", password="pass123")
+    manor = ensure_manor(user)
+    guest_a = _create_guest(manor, suffix="cav_a")
+    guest_b = _create_guest(manor, suffix="cav_b")
+
+    all_troop_payload = {
+        "troop_stat_bonus": {
+            troop_class: {"attack_pct": 0.005, "defense_pct": 0.005, "hp_pct": 0.005}
+            for troop_class in ALLOWED_TROOP_CLASSES
+        }
+    }
+    all_attack_payload = {
+        "troop_stat_bonus": {troop_class: {"attack_pct": 0.005} for troop_class in ALLOWED_TROOP_CLASSES}
+    }
+    single_gong_payload = {"troop_stat_bonus": {"gong": {"hp_pct": 0.01}}}
+    single_qiang_payload = {"troop_stat_bonus": {"qiang": {"attack_pct": 0.005, "defense_pct": 0.005, "hp_pct": 0.005}}}
+
+    _attach_gear(
+        guest_a, key="equip_cav_mohist", slot=GearSlot.DEVICE, effect_type="equip_device", payload=all_troop_payload
+    )
+    _attach_gear(
+        guest_a, key="equip_cav_cat", slot=GearSlot.DEVICE, effect_type="equip_device", payload=single_gong_payload
+    )
+    _attach_gear(
+        guest_b, key="equip_cav_feiyuan", slot=GearSlot.DEVICE, effect_type="equip_device", payload=all_attack_payload
+    )
+    _attach_gear(
+        guest_b, key="equip_cav_turtle", slot=GearSlot.DEVICE, effect_type="equip_device", payload=single_qiang_payload
+    )
+
+    summary = build_troop_device_bonus_summary([guest_a, guest_b])
+    assert summary.all_troop_bonuses == {
+        "attack": {"flat": 0, "pct": 0.01},
+        "defense": {"flat": 0, "pct": 0.005},
+        "hp": {"flat": 0, "pct": 0.005},
+    }
+
+    tech_levels = {
+        "wolf_force": 10,
+        "wolf_defense": 10,
+        "wolf_hp": 10,
+        "wolf_agility": 10,
+        "qiang_attack": 10,
+        "qiang_defense": 10,
+        "qiang_hp": 10,
+    }
+    options = BattleOptions(
+        troop_loadout={"bloodthirsty_cavalry": 1000, "qiang_wang": 1000},
+        fill_default_troops=False,
+        attacker_tech_levels=tech_levels,
+        attacker_manor=None,
+    )
+    _, troops, _ = _build_attacker_units(
+        [guest_a, guest_b],
+        [guest_a, guest_b],
+        {"bloodthirsty_cavalry": 1000, "qiang_wang": 1000},
+        options,
+        manor,
+    )
+    troops_by_key = {troop.template_key: troop for troop in troops}
+
+    cavalry = troops_by_key["bloodthirsty_cavalry"]
+    assert cavalry.troop_class == ""
+    assert cavalry.unit_attack == pytest.approx(17 * 1.01 * 2.0)
+    assert cavalry.unit_defense == pytest.approx(10 * 1.005 * 2.0)
+    assert cavalry.unit_hp == pytest.approx(72 * 1.005 * 2.0)
+    assert cavalry.max_hp == 144720
+    assert cavalry.agility == pytest.approx(28 * 1.5)
+
+    qiang = troops_by_key["qiang_wang"]
+    assert qiang.troop_class == "qiang"
+    # qiang gets all-troop (atk +1%, def +0.5%, hp +0.5%) + turtle (atk/def/hp +0.5%), no double count
+    assert qiang.unit_attack == pytest.approx(22 * 1.015 * 2.0)
+    assert qiang.unit_defense == pytest.approx(10 * 1.01 * 2.0)
+    assert qiang.unit_hp == pytest.approx(72 * 1.01 * 2.0)
+    assert qiang.max_hp == 145440
+
+
+@pytest.mark.django_db
+def test_six_separate_single_class_devices_do_not_grant_all_troop_bonus_to_cavalry(django_user_model):
+    user = django_user_model.objects.create_user(username="device_bonus_six_separate", password="pass123")
+    manor = ensure_manor(user)
+    guests = []
+    for index, troop_class in enumerate(sorted(ALLOWED_TROOP_CLASSES)):
+        guest = _create_guest(manor, suffix=f"single_{index}")
+        _attach_gear(
+            guest,
+            key=f"equip_single_only_{troop_class}",
+            slot=GearSlot.DEVICE,
+            effect_type="equip_device",
+            payload={"troop_stat_bonus": {troop_class: {"hp_pct": 0.01}}},
+        )
+        guests.append(guest)
+
+    summary = build_troop_device_bonus_summary(guests)
+    assert summary.all_troop_bonuses == {}
+
+    options = BattleOptions(
+        troop_loadout={"bloodthirsty_cavalry": 100},
+        fill_default_troops=False,
+        attacker_tech_levels={},
+        attacker_manor=None,
+    )
+    _, troops, _ = _build_attacker_units(guests, guests, {"bloodthirsty_cavalry": 100}, options, manor)
+    cavalry = troops[0]
+    assert cavalry.unit_hp == 72
+    assert cavalry.max_hp == 7200
+
+
+@pytest.mark.django_db
+def test_all_troop_device_five_copy_cap_and_snapshot_v2_preserve_cavalry_bonus(django_user_model):
+    user = django_user_model.objects.create_user(username="device_bonus_cavalry_cap", password="pass123")
+    manor = ensure_manor(user)
+    guests = [_create_guest(manor, suffix=f"cav_cap_{index}") for index in range(7)]
+    all_troop_payload = {
+        "troop_stat_bonus": {
+            troop_class: {"attack_pct": 0.005, "defense_pct": 0.005, "hp_pct": 0.005}
+            for troop_class in ALLOWED_TROOP_CLASSES
+        }
+    }
+    for guest in guests:
+        _attach_gear(
+            guest,
+            key="equip_cav_all_five_cap",
+            slot=GearSlot.DEVICE,
+            effect_type="equip_device",
+            payload=all_troop_payload,
+        )
+
+    snapshots = build_guest_battle_snapshots(guests, include_identity=True)
+    proxies = build_guest_snapshot_proxies(snapshots, include_guest_identity=True)
+    summary = build_troop_device_bonus_summary(proxies)
+
+    assert summary.all_troop_bonuses == {
+        "attack": {"flat": 0, "pct": 0.025},
+        "defense": {"flat": 0, "pct": 0.025},
+        "hp": {"flat": 0, "pct": 0.025},
+    }
+
+    options = BattleOptions(
+        troop_loadout={"bloodthirsty_cavalry": 1000},
+        fill_default_troops=False,
+        attacker_tech_levels={"wolf_force": 10, "wolf_defense": 10, "wolf_hp": 10},
+        attacker_manor=None,
+    )
+    _, attacker_troops, _ = _build_attacker_units(proxies, proxies, {"bloodthirsty_cavalry": 1000}, options, manor)
+    assert attacker_troops[0].unit_attack == pytest.approx(17 * 1.025 * 2.0)
+    assert attacker_troops[0].unit_defense == pytest.approx(10 * 1.025 * 2.0)
+    assert attacker_troops[0].max_hp == 147600
+
+    defender_options = BattleOptions(
+        defender_guests=proxies,
+        defender_limit=len(proxies),
+        defender_setup={
+            "troop_loadout": {"bloodthirsty_cavalry": 1000},
+            "technology": {"levels": {"wolf_force": 10, "wolf_defense": 10, "wolf_hp": 10}},
+        },
+        fill_default_troops=False,
+        recover_live_guest_hp=False,
+    )
+    _, defender_troops, _, _, _ = _build_defender_units(defender_options, None, timezone.now())
+    assert defender_troops[0].unit_attack == pytest.approx(17 * 1.025 * 2.0)
+    assert defender_troops[0].unit_defense == pytest.approx(10 * 1.025 * 2.0)
+    assert defender_troops[0].max_hp == 147600
+
+
+@pytest.mark.django_db
+def test_extract_all_troop_device_bonuses_and_direct_build_fallback():
+    all_bonuses = {
+        troop_class: {"hp": {"flat": 0, "pct": 0.005}, "attack": {"flat": 0, "pct": 0.01}}
+        for troop_class in ALLOWED_TROOP_CLASSES
+    }
+    assert extract_all_troop_device_bonuses(all_bonuses) == {
+        "hp": {"flat": 0, "pct": 0.005},
+        "attack": {"flat": 0, "pct": 0.01},
+    }
+
+    uneven_bonuses = {
+        **all_bonuses,
+        "gong": {"hp": {"flat": 0, "pct": 0.015}, "attack": {"flat": 0, "pct": 0.01}},
+    }
+    assert extract_all_troop_device_bonuses(uneven_bonuses) == {
+        "attack": {"flat": 0, "pct": 0.01},
+    }
+
+    cavalry = build_troop_combatants(
+        {"bloodthirsty_cavalry": 100},
+        side="attacker",
+        device_bonuses=all_bonuses,
+    )[0]
+    assert cavalry.unit_attack == pytest.approx(17 * 1.01)
+    assert cavalry.unit_hp == pytest.approx(72 * 1.005)
+    assert cavalry.max_hp == 7236

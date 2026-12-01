@@ -261,6 +261,7 @@ def _build_attacker_units(
         manor=attacker_manor,
         tech_levels=options.attacker_tech_levels,
         device_bonuses=attacker_device_summary.bonuses,
+        all_troop_device_bonuses=attacker_device_summary.all_troop_bonuses,
     )
     return attacker_guests_comb, attacker_troops, attacker_device_summary
 
@@ -294,6 +295,7 @@ def _build_defender_units(
         manor=options.defender_manor,
         tech_levels=defender_tech_levels or None,
         device_bonuses=defender_device_summary.bonuses,
+        all_troop_device_bonuses=defender_device_summary.all_troop_bonuses,
     )
     defender_city_defenses = build_city_defense_combatants(options.defender_manor, side="defender")
     return defender_guests_comb, defender_troops, defender_city_defenses, defender_loadout, defender_device_summary

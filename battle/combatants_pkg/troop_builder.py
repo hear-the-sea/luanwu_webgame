@@ -4,8 +4,9 @@ Troop combatant builder.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from decimal import Decimal
-from typing import Dict, List, Optional
+from typing import Any, Dict, List, Optional
 
 from battle.troops import default_troop_loadout, load_troop_templates
 from core.game_data.cavalry import CAVALRY_PREEMPT_PRIORITY
@@ -45,6 +46,7 @@ def build_troop_combatants(
     manor=None,
     tech_levels: Optional[Dict[str, int]] = None,
     device_bonuses: TroopStatBonuses | None = None,
+    all_troop_device_bonuses: Mapping[str, Mapping[str, Any]] | None = None,
 ) -> List[Combatant]:
     """
     Build troop combatant list.
@@ -93,12 +95,14 @@ def build_troop_combatants(
             troop_class=troop_class,
             stat="attack",
             device_bonuses=device_bonuses,
+            all_troop_device_bonuses=all_troop_device_bonuses,
         )
         base_defense = apply_troop_device_bonus(
             base_value=definition.get("base_defense", 20),
             troop_class=troop_class,
             stat="defense",
             device_bonuses=device_bonuses,
+            all_troop_device_bonuses=all_troop_device_bonuses,
         )
         # Device bonuses intentionally never affect agility/turn order.
         base_agility = definition.get("speed_bonus", 0)
@@ -116,6 +120,7 @@ def build_troop_combatants(
             troop_class=troop_class,
             stat="hp",
             device_bonuses=device_bonuses,
+            all_troop_device_bonuses=all_troop_device_bonuses,
         )
         # HP is stateful: use decimal math for the new device path, then truncate once
         # at the group boundary. Keep the legacy no-device path byte-for-byte stable.
@@ -125,6 +130,7 @@ def build_troop_combatants(
                 troop_class=troop_class,
                 stat="hp",
                 device_bonuses=device_bonuses,
+                all_troop_device_bonuses=all_troop_device_bonuses,
             )
             hp_tech_bonus = round(float(bonuses.get("hp", 0)), 12)
             unit_hp_decimal = base_hp_decimal * (1 + Decimal(str(hp_tech_bonus)))
