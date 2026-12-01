@@ -7,7 +7,7 @@ from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 from PIL import Image
 
-from core.utils.image_utils import compress_and_resize_image
+from core.utils.image_utils import compress_and_resize_image, resolve_image_source_path
 from core.utils.yaml_loader import load_yaml_data
 from gameplay.models import ItemTemplate
 
@@ -53,11 +53,12 @@ class Command(BaseCommand):
                 unresolved += 1
                 self.stdout.write(self.style.WARNING(f"[UNRESOLVED] {item.key}: 未配置源图"))
                 continue
-            source = source_root / source_filename
-            if not source.resolve().is_relative_to(source_root.resolve()):
+            raw_source = source_root / source_filename
+            if not raw_source.resolve().is_relative_to(source_root.resolve()):
                 unresolved += 1
                 self.stdout.write(self.style.WARNING(f"[UNRESOLVED] {item.key}: 源图路径越界"))
                 continue
+            source = resolve_image_source_path(source_root, source_filename) or raw_source
             target = f"items/{source.stem}.webp"
             try:
                 reuse = storage.exists(target)

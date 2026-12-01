@@ -36,7 +36,7 @@
                            aria-label="查看 {{ guest.display_name }} 详情">
                             <div class="guest-avatar">
                                 {% if guest.avatar_url %}
-                                <img src="{{ guest.avatar_url }}" alt="{{ guest.display_name }}" loading="lazy" width="48" height="48">
+                                <img src="{{ guest.avatar_url }}" alt="{{ guest.display_name }}" loading="{% if forloop.counter <= 8 %}eager{% else %}lazy{% endif %}" decoding="async" width="48" height="48">
                                 {% else %}
                                 {{ guest.display_name|first|default:"?" }}
                                 {% endif %}

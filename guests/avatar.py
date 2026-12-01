@@ -13,7 +13,7 @@ from django.conf import settings
 from django.core.files.storage import default_storage
 from django.core.paginator import Paginator
 
-from core.utils.image_utils import compress_and_resize_image
+from core.utils.image_utils import compress_and_resize_image, resolve_image_source_path
 
 from .constants import GUEST_DISGUISE_AVATAR_PREFIXES, SUPER_GUEST_DISGUISE_AVATAR_KEY, SUPER_GUEST_DISGUISE_AVATAR_PATH
 
@@ -137,11 +137,11 @@ def get_guest_avatar_asset_name(source_filename: str) -> str:
 def ensure_guest_avatar_asset(source_filename: str) -> str:
     """将头像源图压缩到媒体目录并返回受控的存储路径。"""
     source_dir = Path(settings.BASE_DIR) / "data" / "images" / "guests"
-    source_path = source_dir / source_filename
     relative_path = Path(source_filename)
     if relative_path.parent not in {Path("."), CUSTOM_GUEST_AVATAR_DIRECTORY, CUSTOM_GUEST_PIG_AVATAR_DIRECTORY}:
         return ""
-    if not source_path.is_file() or not source_path.resolve().is_relative_to(source_dir.resolve()):
+    source_path = resolve_image_source_path(source_dir, source_filename)
+    if source_path is None:
         return ""
 
     target_name = get_guest_avatar_asset_name(source_filename)

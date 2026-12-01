@@ -11,9 +11,11 @@ from config.api_docs import (
     SettingsAwareSpectacularSwaggerView,
 )
 from core.views.health import health_live, health_ready
+from core.views.pwa import service_worker_view
 from gameplay.views.core import HomeView
 
 urlpatterns = [
+    path("sw.js", service_worker_view, name="service_worker"),
     path("health/live", health_live, name="health_live"),
     path("health/live/", health_live),
     path("health/ready", health_ready, name="health_ready"),

@@ -28,6 +28,15 @@
 		respond 204
 	}
 
+	@service_worker path /sw.js
+	handle @service_worker {
+		rewrite * /js/sw.js
+		root * /srv/staticfiles
+		header Cache-Control "no-cache"
+		header Service-Worker-Allowed "/"
+		file_server
+	}
+
 	@hashed_static path_regexp hashed_static ^/static/.+\.[0-9a-f]{12}\..+$
 	handle @hashed_static {
 		uri strip_prefix /static
@@ -48,7 +57,7 @@
 	handle_path /media/* {
 		root * /srv/media
 		try_files {path}.webp {path}
-		header Cache-Control "public, max-age=86400"
+		header Cache-Control "public, max-age=604800, stale-while-revalidate=2592000"
 		file_server
 	}
 

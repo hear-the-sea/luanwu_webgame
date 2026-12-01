@@ -84,7 +84,7 @@ fi
 
 if [[ "${DJANGO_COLLECTSTATIC:-0}" == "1" ]]; then
   python manage.py collectstatic --noinput
-  python -m scripts.prepare_webp_images --root staticfiles --root media --apply
+  python -m scripts.prepare_webp_images --root staticfiles --root media --apply --auto-resize
 fi
 
 exec "$@"

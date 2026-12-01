@@ -15,7 +15,7 @@
                     aria-controls="tw-tech-panel-public"
                     aria-selected="{% if technology_routes %}false{% else %}true{% endif %}"
                     data-route-tab="public">
-                <span class="tw-tech-route-tab-mark" aria-hidden="true"><img src="{% static 'images/guild_technology/route_public.png' %}" alt="" width="256" height="256"></span>
+                <span class="tw-tech-route-tab-mark" aria-hidden="true"><img src="{% static 'images/guild_technology/route_public.webp' %}" alt="" width="128" height="128" decoding="async"></span>
                 <span class="tw-tech-route-tab-copy">
                     <strong>公共科技</strong>
                     <small>独立升级</small>
@@ -47,7 +47,7 @@
                      data-route-panel="public"
                      {% if technology_routes %}hidden{% endif %}>
                 <header class="tw-tech-route-header">
-                    <div class="tw-tech-route-mark" aria-hidden="true"><img src="{% static 'images/guild_technology/route_public.png' %}" alt="" width="256" height="256"></div>
+                    <div class="tw-tech-route-mark" aria-hidden="true"><img src="{% static 'images/guild_technology/route_public.webp' %}" alt="" width="128" height="128" decoding="async"></div>
                     <div class="tw-tech-route-copy">
                         <div class="tw-tech-route-overline"><span>全系共通 · 独立升级</span></div>
                         <h3>公共科技</h3>
@@ -154,7 +154,7 @@
                                 aria-label="{{ node.name }}，等级 {{ node.level }} / {{ node.max_level }}，点击查看详情">
                             <span class="tw-tech-node-icon-wrap">
                                 {% if node.key == 'wolf_bloodthirsty_cavalry' %}
-                                <img class="tw-tech-node-art" src="{% static 'images/guild_technology/shixuetieqi.png' %}" alt="" width="512" height="512" loading="lazy" decoding="async">
+                                <img class="tw-tech-node-art" src="{% static 'images/guild_technology/shixuetieqi.webp' %}" alt="" width="256" height="256" loading="lazy" decoding="async">
                                 {% elif node.key == 'sheep_wrath' %}
                                 <img class="tw-tech-node-art tw-tech-node-art--illustration" src="{% static 'images/guild_item_icons/guild_sheep_wrath.webp' %}" alt="" width="256" height="256" loading="lazy" decoding="async">
                                 {% elif node.key == 'hero_marrow_pill' and xisuidan_image_url %}

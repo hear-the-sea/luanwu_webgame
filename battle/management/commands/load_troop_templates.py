@@ -8,7 +8,7 @@ from django.core.management.base import BaseCommand, CommandError
 
 from battle.models import TroopTemplate
 from core.utils import safe_int
-from core.utils.image_utils import compress_and_resize_image
+from core.utils.image_utils import compress_and_resize_image, resolve_image_source_path
 from core.utils.yaml_loader import ensure_list, ensure_mapping, load_yaml_data
 from gameplay.services.utils.template_cache import clear_troop_template_caches
 
@@ -47,9 +47,13 @@ def _load_avatar_for_troop(
     if not avatar_filename:
         return
 
-    avatar_path = image_source_dir / avatar_filename
-    if not avatar_path.exists():
-        _log_info(command, verbosity, command.style.WARNING(f"  [NOT FOUND] Avatar not found: {avatar_path}"))
+    avatar_path = resolve_image_source_path(image_source_dir, avatar_filename)
+    if avatar_path is None:
+        _log_info(
+            command,
+            verbosity,
+            command.style.WARNING(f"  [NOT FOUND] Avatar not found: {image_source_dir / avatar_filename}"),
+        )
         return
 
     try:

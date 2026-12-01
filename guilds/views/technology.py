@@ -184,7 +184,7 @@ def technology_list(request: Any) -> HttpResponse:
                 "ready_to_complete": active_route == route["key"] and active_route_completed,
                 "resettable": active_route == route["key"] and not active_route_completed,
                 "is_default": route["key"] == default_route_key,
-                "icon_asset": f"images/guild_technology/route_{route['key']}.png",
+                "icon_asset": f"images/guild_technology/route_{route['key']}.webp",
                 "cost_multiplier": route_multiplier,
             }
         )

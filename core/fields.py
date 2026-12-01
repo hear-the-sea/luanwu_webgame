@@ -8,7 +8,7 @@ from typing import Any, cast
 from django.core.files.base import File
 from django.db.models.fields.files import ImageField, ImageFieldFile
 
-from core.utils.image_utils import convert_image_content_to_webp
+from core.utils.image_utils import convert_image_content_to_webp, resolve_preferred_webp_storage_name
 
 
 class WebPImageFieldFile(ImageFieldFile):
@@ -23,6 +23,14 @@ class WebPImageFieldFile(ImageFieldFile):
             quality=field.quality,
         )
         super().save(converted_name, converted_content, save=save)
+
+    @property
+    def url(self) -> str:
+        if self.name:
+            preferred_name = resolve_preferred_webp_storage_name(self.storage, self.name)
+            if preferred_name != self.name:
+                return self.storage.url(preferred_name)
+        return super().url
 
 
 class WebPImageField(ImageField):

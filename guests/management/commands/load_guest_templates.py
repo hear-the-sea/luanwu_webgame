@@ -14,7 +14,7 @@ from django.utils import timezone
 
 from battle.combatants_pkg.cache import clear_guest_template_cache
 from core.config import GUEST
-from core.utils.image_utils import compress_and_resize_image
+from core.utils.image_utils import compress_and_resize_image, resolve_image_source_path
 from core.utils.yaml_loader import ensure_mapping, load_yaml_data
 from guests.avatar import (
     build_guest_avatar_catalog,
@@ -396,10 +396,12 @@ class Command(BaseCommand):
         if not avatar_filename:
             return fallback_count
 
-        avatar_path = image_source_dir / avatar_filename
-        if not avatar_path.exists():
+        avatar_path = resolve_image_source_path(image_source_dir, avatar_filename)
+        if avatar_path is None:
             if verbosity >= 1:
-                self.stdout.write(self.style.WARNING(f"  [NOT FOUND] Avatar not found: {avatar_path}"))
+                self.stdout.write(
+                    self.style.WARNING(f"  [NOT FOUND] Avatar not found: {image_source_dir / avatar_filename}")
+                )
             return fallback_count
 
         try:

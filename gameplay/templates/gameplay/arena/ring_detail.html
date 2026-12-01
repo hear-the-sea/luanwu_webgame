@@ -15,7 +15,7 @@
             <a href="{% url 'gameplay:arena_rings' %}#ring-{{ ring_tenure.ring.key }}">返回擂台 →</a>
             {% if ring_is_mine %}<details class="ring-own-lineup"><summary>我的守擂阵容</summary><div>{% include "gameplay/arena/partials/ring_lineup.html" with lineup=ring_own_lineup %}</div></details>{% endif %}
         </div>
-        <img src="{% static ring_image %}" alt="{{ ring_tenure.ring.name }}" width="1672" height="941" decoding="async">
+        <img src="{% static ring_image %}" alt="{{ ring_tenure.ring.name }}" width="959" height="540" loading="eager" fetchpriority="high" decoding="async">
     </section>
     <section class="ring-records">
         <h3>挑战记录</h3>

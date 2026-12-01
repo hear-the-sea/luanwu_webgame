@@ -2,13 +2,17 @@
 
 import hashlib
 from io import BytesIO
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Any, BinaryIO, Protocol, Tuple, cast
 
 from django.core.files.base import ContentFile
 from PIL import Image, ImageSequence
 
 DEFAULT_TRANSPARENT_BACKGROUND_COLOR = (248, 248, 232)
+BITMAP_CONVERTIBLE_EXTENSIONS = frozenset({".png", ".jpg", ".jpeg", ".gif", ".bmp", ".tif", ".tiff"})
+_SOURCE_FALLBACK_EXTENSIONS = (".webp", ".png", ".jpg", ".jpeg")
+_PREFERRED_WEBP_CACHE_LIMIT = 4096
+_PREFERRED_WEBP_STORAGE_CACHE: dict[tuple[str, str], str] = {}
 
 
 class SeekableBinaryFile(Protocol):
@@ -148,3 +152,70 @@ def get_image_info(image_path: Path) -> dict:
             "mode": img.mode,
             "size_bytes": image_path.stat().st_size,
         }
+
+
+def resolve_image_source_path(source_root: Path, configured_name: str) -> Path | None:
+    """解析 YAML/配置中的图片路径：优先命中原文件，找不到时自动在 WebP 与常见位图格式间回退。"""
+    cleaned = str(configured_name or "").strip()
+    if not cleaned:
+        return None
+    try:
+        resolved_root = source_root.resolve()
+    except OSError:
+        return None
+
+    direct = source_root / cleaned
+    candidates: list[Path] = [direct]
+    suffix = direct.suffix.lower()
+    if suffix in BITMAP_CONVERTIBLE_EXTENSIONS:
+        candidates.append(direct.with_suffix(".webp"))
+        candidates.append(direct.with_name(direct.name + ".webp"))
+    elif suffix == ".webp":
+        for ext in _SOURCE_FALLBACK_EXTENSIONS:
+            if ext != ".webp":
+                candidates.append(direct.with_suffix(ext))
+
+    for candidate in candidates:
+        try:
+            resolved_candidate = candidate.resolve()
+        except OSError:
+            continue
+        if not resolved_candidate.is_relative_to(resolved_root):
+            continue
+        if candidate.is_file():
+            return candidate
+    return None
+
+
+def clear_preferred_webp_cache() -> None:
+    """清空运行期 WebP 优先解析缓存（主要用于测试或批量迁移后刷新）。"""
+    _PREFERRED_WEBP_STORAGE_CACHE.clear()
+
+
+def resolve_preferred_webp_storage_name(storage: Any, name: str) -> str:
+    """读取历史非 WebP 媒体路径时，自动优先返回已存在的同源缩略 WebP。"""
+    if not name:
+        return name
+    posix_name = name.replace("\\", "/")
+    suffix = PurePosixPath(posix_name).suffix.lower()
+    if suffix == ".webp" or suffix not in BITMAP_CONVERTIBLE_EXTENSIONS:
+        return name
+
+    storage_key = str(getattr(storage, "location", id(storage)))
+    cache_key = (storage_key, posix_name)
+    cached = _PREFERRED_WEBP_STORAGE_CACHE.get(cache_key)
+    if cached is not None:
+        return cached
+
+    sibling_webp = str(PurePosixPath(posix_name).with_suffix(".webp"))
+    companion_webp = f"{posix_name}.webp"
+    for candidate in (sibling_webp, companion_webp):
+        try:
+            if storage.exists(candidate):
+                if len(_PREFERRED_WEBP_STORAGE_CACHE) >= _PREFERRED_WEBP_CACHE_LIMIT:
+                    _PREFERRED_WEBP_STORAGE_CACHE.clear()
+                _PREFERRED_WEBP_STORAGE_CACHE[cache_key] = candidate
+                return candidate
+        except (OSError, ValueError):
+            continue
+    return name

@@ -8,7 +8,7 @@ from django.conf import settings
 from django.core.management import call_command
 from django.core.management.base import BaseCommand, CommandError
 
-from core.utils.image_utils import compress_and_resize_image
+from core.utils.image_utils import compress_and_resize_image, resolve_image_source_path
 from core.utils.yaml_loader import ensure_mapping, load_yaml_data
 from gameplay.item_categories import resolve_item_taxonomy
 from gameplay.models import ItemTemplate
@@ -70,9 +70,11 @@ def _load_item_image(command: BaseCommand, obj: ItemTemplate, entry: dict, image
     if not image_filename:
         return
 
-    image_path = image_source_dir / image_filename
-    if not image_path.exists():
-        command.stdout.write(command.style.WARNING(f"  [NOT FOUND] Image not found: {image_path}"))
+    image_path = resolve_image_source_path(image_source_dir, image_filename)
+    if image_path is None:
+        command.stdout.write(
+            command.style.WARNING(f"  [NOT FOUND] Image not found: {image_source_dir / image_filename}")
+        )
         return
 
     try:

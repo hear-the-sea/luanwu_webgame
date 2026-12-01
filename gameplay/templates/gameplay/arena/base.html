@@ -24,10 +24,11 @@
                 <img
                     src="{% static 'images/buildings/竞技场.webp' %}"
                     alt="竞技场"
-                    loading="lazy"
+                    loading="eager"
+                    fetchpriority="high"
                     decoding="async"
-                    width="512"
-                    height="512"
+                    width="768"
+                    height="419"
                 >
             </div>
             {% if arena_registration_layout %}

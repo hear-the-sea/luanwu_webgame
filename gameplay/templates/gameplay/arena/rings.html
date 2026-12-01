@@ -18,7 +18,7 @@
     {% for row in ring_rows %}
     <article class="ring-stage ring-stage--{{ row.ring.key }}" id="ring-{{ row.ring.key }}">
         <div class="ring-stage-art">
-            <img src="{% static row.image %}" alt="{{ row.ring.name }}" width="1672" height="941" decoding="async" loading="lazy">
+            <img src="{% static row.image %}" alt="{{ row.ring.name }}" width="959" height="540" decoding="async" loading="eager"{% if forloop.first %} fetchpriority="high"{% endif %}>
             <span class="ring-status">{% if row.is_mine %}你是擂主{% elif row.tenure %}等你挑战{% else %}虚位以待{% endif %}</span>
             <div class="ring-stage-title"><h3>{{ row.ring.name }}</h3><p>{{ row.description }}</p></div>
         </div>

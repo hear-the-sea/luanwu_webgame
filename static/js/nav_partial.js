@@ -18,6 +18,10 @@
   const SECTION_IDS = ["main-nav", "info-bar", PAGE_SHELL_ID];
   const EXTRA_HEAD_START_MARKER = "PAGE_EXTRA_HEAD_START";
   const EXTRA_HEAD_END_MARKER = "PAGE_EXTRA_HEAD_END";
+  const PREFETCH_DELAY_MS = 150;
+  const PREFETCH_TTL_MS = 6000;
+  const PREFETCH_MAX_ENTRIES = 2;
+  const PREWARM_IMAGE_LIMIT = 6;
   const partialNavCore = window.PartialNavCore;
   const allowedPaths = new Set(
     Array.from(document.querySelectorAll(NAV_LINK_SELECTOR))
@@ -33,6 +37,12 @@
 
   let requestSeq = 0;
   let activeNavigationController = null;
+  const prefetchCache = new Map();
+  let activePrefetchController = null;
+  let activePrefetchHref = "";
+  let activePrefetchPromise = null;
+  let prefetchHoverTimer = null;
+  let prefetchHoverHref = "";
   const loadedScriptUrls = new Set(
     Array.from(document.querySelectorAll("script[src]"))
       .map((scriptEl) => {
@@ -266,6 +276,154 @@
     window.scrollTo({ top: 0, left: 0, behavior: "auto" });
   }
 
+  function shouldAllowPrefetch() {
+    if (typeof navigator !== "undefined" && navigator && navigator.connection) {
+      const conn = navigator.connection;
+      if (conn.saveData || conn.effectiveType === "slow-2g" || conn.effectiveType === "2g") {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  function clearPrefetchHoverTimer() {
+    if (prefetchHoverTimer !== null && typeof clearTimeout === "function") {
+      clearTimeout(prefetchHoverTimer);
+    }
+    prefetchHoverTimer = null;
+    prefetchHoverHref = "";
+  }
+
+  function abortActivePrefetch() {
+    if (activePrefetchController) {
+      activePrefetchController.abort();
+    }
+    activePrefetchController = null;
+    activePrefetchHref = "";
+    activePrefetchPromise = null;
+  }
+
+  function consumePrefetch(href) {
+    const entry = prefetchCache.get(href);
+    if (!entry) {
+      return null;
+    }
+    prefetchCache.delete(href);
+    if (entry.expiresAt <= Date.now()) {
+      return null;
+    }
+    return entry.fetchResult;
+  }
+
+  function storePrefetch(href, fetchResult) {
+    if (prefetchCache.size >= PREFETCH_MAX_ENTRIES && !prefetchCache.has(href)) {
+      const oldestKey = prefetchCache.keys().next().value;
+      if (oldestKey !== undefined) {
+        prefetchCache.delete(oldestKey);
+      }
+    }
+    prefetchCache.set(href, {
+      fetchResult,
+      expiresAt: Date.now() + PREFETCH_TTL_MS,
+    });
+  }
+
+  function prewarmDocumentImages(nextDocument) {
+    if (typeof Image !== "function" || !nextDocument) {
+      return;
+    }
+    const shell = nextDocument.getElementById(PAGE_SHELL_ID);
+    if (!shell || typeof shell.querySelectorAll !== "function") {
+      return;
+    }
+    const imgs = Array.from(shell.querySelectorAll("img[src]"));
+    const eager = imgs.filter((img) => img.getAttribute("loading") !== "lazy");
+    const chosen = (eager.length > 0 ? eager : imgs).slice(0, PREWARM_IMAGE_LIMIT);
+    const seen = new Set();
+    chosen.forEach((img) => {
+      const rawSrc = img.getAttribute("src");
+      if (!rawSrc) return;
+      let resolved;
+      try {
+        resolved = new URL(rawSrc, window.location.href);
+      } catch (_err) {
+        return;
+      }
+      if (resolved.origin !== window.location.origin || seen.has(resolved.href)) {
+        return;
+      }
+      seen.add(resolved.href);
+      const loader = new Image();
+      loader.decoding = "async";
+      loader.src = resolved.href;
+    });
+  }
+
+  function isEligiblePrefetchTarget(link) {
+    if (!link) return false;
+    if (link.target && link.target.toLowerCase() !== "_self") return false;
+    if (link.hasAttribute("download")) return false;
+    const rawHref = link.getAttribute("href");
+    if (!rawHref || rawHref.startsWith("#")) return false;
+    if (!isSameOrigin(link.href) || !isAllowedPartialUrl(link.href)) return false;
+
+    const currentUrl = new URL(window.location.href);
+    const targetUrl = new URL(link.href, window.location.href);
+    if (sameRequestLocation(targetUrl, currentUrl)) return false;
+    return true;
+  }
+
+  function startPrefetch(href) {
+    if (!shouldAllowPrefetch() || activeNavigationController) {
+      return;
+    }
+    let targetUrl;
+    try {
+      targetUrl = new URL(href, window.location.href);
+    } catch (_err) {
+      return;
+    }
+    const canonicalHref = targetUrl.href;
+    const existing = prefetchCache.get(canonicalHref);
+    if (existing && existing.expiresAt > Date.now()) {
+      return;
+    }
+    if (activePrefetchHref === canonicalHref && activePrefetchPromise) {
+      return;
+    }
+
+    abortActivePrefetch();
+    const controller = new window.AbortController();
+    activePrefetchController = controller;
+    activePrefetchHref = canonicalHref;
+
+    const promise = fetchDocument(canonicalHref, controller.signal)
+      .then((fetchResult) => {
+        if (controller.signal.aborted) {
+          return null;
+        }
+        if (responseHardNavigationUrl(targetUrl, fetchResult)) {
+          return null;
+        }
+        if (!isAuthenticatedDocument(fetchResult.document)) {
+          return null;
+        }
+        storePrefetch(canonicalHref, fetchResult);
+        prewarmDocumentImages(fetchResult.document);
+        return fetchResult;
+      })
+      .catch(() => null)
+      .finally(() => {
+        if (activePrefetchController === controller) {
+          activePrefetchController = null;
+          activePrefetchHref = "";
+          activePrefetchPromise = null;
+        }
+      });
+
+    activePrefetchPromise = promise;
+  }
+
   async function navigate(url, options) {
     const targetUrl = new URL(url, window.location.href);
     if (targetUrl.origin !== window.location.origin) {
@@ -277,6 +435,13 @@
       return;
     }
 
+    clearPrefetchHoverTimer();
+    const reusablePrefetchPromise =
+      activePrefetchHref === targetUrl.href && activePrefetchPromise ? activePrefetchPromise : null;
+    if (!reusablePrefetchPromise) {
+      abortActivePrefetch();
+    }
+
     document.dispatchEvent(new CustomEvent("partial-nav:started", { detail: { url: targetUrl.href } }));
     if (activeNavigationController) {
       activeNavigationController.abort();
@@ -286,7 +451,17 @@
     const { signal } = navigationController;
     const currentRequestSeq = ++requestSeq;
     try {
-      const fetchResult = await fetchDocument(targetUrl.href, signal);
+      let fetchResult = consumePrefetch(targetUrl.href);
+      if (!fetchResult && reusablePrefetchPromise) {
+        const prefetched = await reusablePrefetchPromise;
+        if (currentRequestSeq !== requestSeq || signal.aborted) {
+          return;
+        }
+        fetchResult = consumePrefetch(targetUrl.href) || prefetched;
+      }
+      if (!fetchResult) {
+        fetchResult = await fetchDocument(targetUrl.href, signal);
+      }
       if (currentRequestSeq !== requestSeq) {
         return;
       }
@@ -345,6 +520,44 @@
 
     event.preventDefault();
     navigate(link.href, { pushState: true });
+  });
+
+  document.addEventListener("pointerover", (event) => {
+    if (!event || event.pointerType === "touch" || typeof setTimeout !== "function") {
+      return;
+    }
+    if (!event.target || typeof event.target.closest !== "function") {
+      return;
+    }
+    const link = event.target.closest(NAV_LINK_SELECTOR);
+    if (!isEligiblePrefetchTarget(link)) {
+      return;
+    }
+    const targetHref = new URL(link.href, window.location.href).href;
+    if (prefetchHoverHref === targetHref) {
+      return;
+    }
+    clearPrefetchHoverTimer();
+    prefetchHoverHref = targetHref;
+    prefetchHoverTimer = setTimeout(() => {
+      prefetchHoverTimer = null;
+      startPrefetch(targetHref);
+    }, PREFETCH_DELAY_MS);
+  });
+
+  document.addEventListener("pointerout", (event) => {
+    if (!prefetchHoverHref || !event || !event.target || typeof event.target.closest !== "function") {
+      return;
+    }
+    const link = event.target.closest(NAV_LINK_SELECTOR);
+    if (!link) {
+      return;
+    }
+    const related = event.relatedTarget;
+    if (related && typeof link.contains === "function" && link.contains(related)) {
+      return;
+    }
+    clearPrefetchHoverTimer();
   });
 
   window.addEventListener("popstate", () => {

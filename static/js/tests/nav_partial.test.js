@@ -161,6 +161,8 @@ function createPartialNavHarness({
     "https://example.com/manor/warehouse/",
   ],
   runPageScripts = null,
+  navigatorObj = undefined,
+  enableTimers = false,
 } = {}) {
   const scriptPath = path.resolve(__dirname, "..", "nav_partial.js");
   const scriptSource = fs.readFileSync(scriptPath, "utf8");
@@ -186,6 +188,8 @@ function createPartialNavHarness({
 
   const context = {
     AbortController,
+    ...(enableTimers ? { setTimeout, clearTimeout } : {}),
+    ...(navigatorObj !== undefined ? { navigator: navigatorObj } : {}),
     console: {
       error(...args) {
         consoleErrors.push(args);
@@ -252,6 +256,8 @@ function createPartialNavHarness({
 
   const clickListener = currentDocument._listeners.get("click");
   assert.ok(clickListener, "expected nav_partial.js to register a click listener");
+  const pointerOverListener = currentDocument._listeners.get("pointerover");
+  const pointerOutListener = currentDocument._listeners.get("pointerout");
 
   return {
     consoleErrors,
@@ -259,6 +265,32 @@ function createPartialNavHarness({
     fetchCalls,
     historyCalls,
     location,
+    hover(href, { pointerType = "mouse" } = {}) {
+      const link = createNavLink(href);
+      if (pointerOverListener) {
+        pointerOverListener({
+          pointerType,
+          target: {
+            closest(selector) {
+              return selector === '.game-nav a.nav-tab[data-partial-nav="1"]' ? link : null;
+            },
+          },
+        });
+      }
+      return link;
+    },
+    leave(link) {
+      if (pointerOutListener) {
+        pointerOutListener({
+          relatedTarget: null,
+          target: {
+            closest(selector) {
+              return selector === '.game-nav a.nav-tab[data-partial-nav="1"]' ? link : null;
+            },
+          },
+        });
+      }
+    },
     makeResponse(nextDocument, {
       redirected = false,
       responseUrl = "",
@@ -485,4 +517,43 @@ test("new navigation aborts the stale page script signal before it can add side 
 
   assert.equal(staleSideEffects, 0);
   assert.deepEqual(harness.historyCalls, ["https://example.com/manor/warehouse/"]);
+});
+
+test("debounced hover prefetch reuses fetched document on click without duplicate request", async () => {
+  const harness = createPartialNavHarness({ enableTimers: true });
+  const targetUrl = "https://example.com/manor/guests/";
+  harness.queueResponse(harness.makeResponse(createDocument({ csrfContent: "prefetched-token" })));
+
+  harness.hover(targetUrl);
+  await new Promise((resolve) => setTimeout(resolve, 180));
+  assert.deepEqual(harness.fetchCalls, [targetUrl]);
+
+  harness.navigate(targetUrl);
+  await flushAsyncWork();
+
+  assert.deepEqual(harness.fetchCalls, [targetUrl]);
+  assert.deepEqual(harness.historyCalls, [targetUrl]);
+  assert.equal(harness.currentDocument._csrfMeta.getAttribute("content"), "prefetched-token");
+});
+
+test("leaving nav tab before debounce delay cancels prefetch", async () => {
+  const harness = createPartialNavHarness({ enableTimers: true });
+  const targetUrl = "https://example.com/manor/guests/";
+
+  const link = harness.hover(targetUrl);
+  harness.leave(link);
+  await new Promise((resolve) => setTimeout(resolve, 180));
+
+  assert.deepEqual(harness.fetchCalls, []);
+});
+
+test("saveData network setting skips hover prefetch", async () => {
+  const harness = createPartialNavHarness({
+    enableTimers: true,
+    navigatorObj: { connection: { saveData: true } },
+  });
+  harness.hover("https://example.com/manor/guests/");
+  await new Promise((resolve) => setTimeout(resolve, 180));
+
+  assert.deepEqual(harness.fetchCalls, []);
 });

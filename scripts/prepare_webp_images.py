@@ -6,7 +6,8 @@ import argparse
 import hashlib
 import json
 import os
-from pathlib import Path
+from pathlib import Path, PurePosixPath
+from typing import Any
 
 from PIL import Image, ImageSequence
 
@@ -15,10 +16,72 @@ from core.utils.image_utils import prepare_webp_frame
 SOURCE_EXTENSIONS = frozenset({".png", ".jpg", ".jpeg", ".gif", ".bmp", ".tif", ".tiff"})
 
 
-def prepare_image(source: Path, *, apply: bool = False, quality: int = 85) -> dict:
+def resolve_auto_max_size(root: Path, source: Path) -> tuple[int, int] | None:
+    """按目录约定返回副本像素上限；保留赛季图层等需逐像素轮廓检测的原尺寸资源。"""
+    try:
+        relative = PurePosixPath(source.relative_to(root).as_posix())
+    except ValueError:
+        return None
+
+    parts = relative.parts
+    if not parts:
+        return None
+
+    root_name = root.name.lower()
+    if root_name == "media":
+        top = parts[0].lower()
+        if top == "items":
+            return (200, 200)
+        if top == "guests":
+            return (400, 400)
+        if top == "troops":
+            return (300, 300)
+        return None
+
+    # 静态目录：跳过需要像素级透明遮罩检测的赛季素材
+    top = parts[0].lower()
+    if top in {"season-assets", "season-troops"}:
+        return None
+    if top == "items":
+        return (200, 200)
+    if len(parts) >= 2 and top == "images":
+        sub = parts[1].lower()
+        filename = parts[-1].lower()
+        if sub == "buildings":
+            return (960, 960)
+        if sub == "works":
+            return (440, 440)
+        if sub == "guild_technology":
+            if filename.startswith("route_"):
+                return (128, 128)
+            if filename.startswith("shixuetieqi"):
+                return (256, 256)
+    return None
+
+
+def _resize_frame(frame: Image.Image, max_size: tuple[int, int]) -> Image.Image:
+    if frame.width <= max_size[0] and frame.height <= max_size[1]:
+        return frame
+    resized = frame.copy()
+    if resized.mode == "RGBA":
+        resized = resized.convert("RGBa")
+    resized.thumbnail(max_size, Image.Resampling.LANCZOS)
+    if resized.mode == "RGBa":
+        resized = resized.convert("RGBA")
+    return resized
+
+
+def prepare_image(
+    source: Path,
+    *,
+    apply: bool = False,
+    quality: int = 85,
+    max_size: tuple[int, int] | None = None,
+) -> dict:
     destination = source.with_name(source.name + ".webp")
-    result = {"path": str(source), "source_bytes": source.stat().st_size}
-    fingerprint = f"webgame-webp-v3-q{quality}-alpha:" + hashlib.sha256(source.read_bytes()).hexdigest()
+    result: dict = {"path": str(source), "source_bytes": source.stat().st_size}
+    size_tag = f"-max{max_size[0]}x{max_size[1]}" if max_size is not None else ""
+    fingerprint = f"webgame-webp-v3-q{quality}-alpha{size_tag}:" + hashlib.sha256(source.read_bytes()).hexdigest()
     if destination.exists():
         with Image.open(destination) as previous:
             if previous.format == "WEBP" and previous.getexif().get(270) == fingerprint:
@@ -30,10 +93,16 @@ def prepare_image(source: Path, *, apply: bool = False, quality: int = 85) -> di
     temporary = destination.with_name(destination.name + f".{os.getpid()}.tmp")
     try:
         with Image.open(source) as image:
-            frames = [prepare_webp_frame(frame) for frame in ImageSequence.Iterator(image)]
+            frames = []
+            for frame in ImageSequence.Iterator(image):
+                prepared = prepare_webp_frame(frame)
+                if max_size is not None:
+                    prepared = _resize_frame(prepared, max_size)
+                frames.append(prepared)
+            expected_size = frames[0].size
             metadata = Image.Exif()
             metadata[270] = fingerprint
-            options = {"format": "WEBP", "quality": quality, "method": 6, "exif": metadata}
+            options: dict[str, Any] = {"format": "WEBP", "quality": quality, "method": 6, "exif": metadata}
             if len(frames) > 1:
                 options.update(
                     save_all=True,
@@ -43,7 +112,7 @@ def prepare_image(source: Path, *, apply: bool = False, quality: int = 85) -> di
                 )
             frames[0].save(temporary, **options)
             with Image.open(temporary) as check:
-                assert check.format == "WEBP" and check.size == image.size
+                assert check.format == "WEBP" and check.size == expected_size
                 assert getattr(check, "n_frames", 1) == len(frames)
                 check.load()
         temporary.replace(destination)
@@ -56,6 +125,11 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", action="append", type=Path, required=True)
     parser.add_argument("--apply", action="store_true", help="Write WebP files; otherwise only report the plan.")
+    parser.add_argument(
+        "--auto-resize",
+        action="store_true",
+        help="Apply directory-based max display dimensions when generating WebP companions.",
+    )
     args = parser.parse_args()
     os.nice(10)
     rows = []
@@ -64,7 +138,8 @@ def main() -> int:
             parser.error(f"Image root does not exist: {root}")
         for source in sorted(root.rglob("*")):
             if source.is_file() and not source.is_symlink() and source.suffix.lower() in SOURCE_EXTENSIONS:
-                rows.append(prepare_image(source, apply=args.apply))
+                max_size = resolve_auto_max_size(root, source) if args.auto_resize else None
+                rows.append(prepare_image(source, apply=args.apply, max_size=max_size))
     print(json.dumps({"images": rows}, ensure_ascii=False, indent=2))
     return 0
 

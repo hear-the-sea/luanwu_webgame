@@ -29,7 +29,8 @@
                         <img
                             src="{{ building_image_url }}"
                             alt="{{ building.building_type.name }}"
-                            loading="lazy"
+                            loading="{% if forloop.counter <= 4 %}eager{% else %}lazy{% endif %}"
+                            {% if forloop.first %}fetchpriority="high"{% endif %}
                             decoding="async"
                             width="512"
                             height="512"

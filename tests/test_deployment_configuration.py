@@ -494,7 +494,7 @@ def test_caddyfile_preserves_static_media_and_proxy_behavior() -> None:
     assert r"^/static/.+\.[0-9a-f]{12}\..+$" in caddyfile
     assert 'Cache-Control "public, max-age=31536000, immutable"' in caddyfile
     assert 'Cache-Control "public, max-age=3600"' in caddyfile
-    assert 'Cache-Control "public, max-age=86400"' in caddyfile
+    assert 'Cache-Control "public, max-age=604800, stale-while-revalidate=2592000"' in caddyfile
     assert "root * /srv/staticfiles" in caddyfile
     assert "root * /srv/media" in caddyfile
     assert "reverse_proxy web:8000" in caddyfile

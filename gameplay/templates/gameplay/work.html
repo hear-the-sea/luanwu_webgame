@@ -37,7 +37,7 @@
                             <span class="tw-corner-piece tw-corner-tr" aria-hidden="true"></span>
                             <span class="tw-corner-piece tw-corner-bl" aria-hidden="true"></span>
                             <span class="tw-corner-piece tw-corner-br" aria-hidden="true"></span>
-                            <img src="{{ work_image_url }}" alt="{{ work.name }}" loading="lazy" decoding="async" width="512" height="512">
+                            <img src="{{ work_image_url }}" alt="{{ work.name }}" loading="{% if forloop.counter <= 4 %}eager{% else %}lazy{% endif %}"{% if forloop.first %} fetchpriority="high"{% endif %} decoding="async" width="440" height="440">
                         </div>
                     </div>
                     {% endwith %}
