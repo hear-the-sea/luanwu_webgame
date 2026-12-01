@@ -53,7 +53,7 @@ SUPPORTED_SAFETY_SNAPSHOT_SCHEMA_VERSIONS: Final = (
     SAFETY_SNAPSHOT_SCHEMA_VERSION_V2,
     SAFETY_SNAPSHOT_SCHEMA_VERSION,
 )
-HEARTBEAT_MAX_GAP: Final = timedelta(seconds=120)
+HEARTBEAT_MAX_GAP: Final = timedelta(seconds=300)
 MAINTENANCE_FAILURE_RATE_THRESHOLD: Final = Decimal("0.01")
 H01_DEGRADED_RATE_THRESHOLD: Final = Decimal("0.001")
 ARENA_SHORTAGE_INCREASE_THRESHOLD: Final = Decimal("0.02")
@@ -1240,6 +1240,126 @@ def _missing_window_decision(
     )
 
 
+_DAILY_HOURLY_COVERED_EXACT_REASONS: Final = frozenset(
+    {
+        "duplicate_or_partial_commit",
+        "hard_constraint_violation",
+        "economy_cap_breach",
+    }
+)
+_DAILY_HOURLY_COVERED_REASON_PREFIXES: Final = (
+    "heartbeat_incomplete:",
+    "aggregation_error:",
+)
+
+
+def _is_hourly_covered_incident_reason(reason: str) -> bool:
+    return reason in _DAILY_HOURLY_COVERED_EXACT_REASONS or reason.startswith(_DAILY_HOURLY_COVERED_REASON_PREFIXES)
+
+
+def _hourly_window_incident_reasons(window: BotSafetyMetricWindow) -> frozenset[str]:
+    facts = _parse_window_facts(window)
+    reasons: set[str] = set()
+    reasons.update(f"aggregation_error:{reason}" for reason in facts.aggregation_errors)
+    reasons.update(f"heartbeat_incomplete:{stream}" for stream in facts.incomplete_heartbeat_streams)
+    if facts.metrics["hard_constraint_violation_count"] >= 1:
+        reasons.add("hard_constraint_violation")
+    if facts.metrics["economy_cap_breach_count"] >= 1:
+        reasons.add("economy_cap_breach")
+    if facts.metrics["duplicate_or_partial_commit_count"] >= 1:
+        reasons.add("duplicate_or_partial_commit")
+    return frozenset(reasons)
+
+
+def _deduplicate_daily_hourly_covered_reasons(
+    decision: SafetyWindowDecision,
+    *,
+    window: BotSafetyMetricWindow,
+    routing: runtime_configs.RuntimeRoutingSnapshot,
+    batch_window_ids: frozenset[str],
+) -> SafetyWindowDecision:
+    """Suppress daily re-pauses for incident reasons already covered by all 24 hourly windows.
+
+    Hourly windows evaluate every UTC hour in real time and handle immediate
+    incidents. Without deduplication, the daily rollup at UTC 00:05 re-triggers
+    already-handled or operator-reviewed hourly incidents and pins recovery to
+    daily windows (72h+). Daily-only signals such as ``distribution_breach`` and
+    any uncovered/boundary-only incidents remain fail-closed.
+    """
+    if (
+        window.kind != BotSafetyMetricWindow.Kind.DAILY
+        or not decision.should_pause
+        or not any(_is_hourly_covered_incident_reason(reason) for reason in decision.pause_reasons)
+    ):
+        return decision
+
+    day_start = window.window_start_at.astimezone(UTC)
+    day_end = window.window_end_at.astimezone(UTC)
+    hourly_windows = tuple(
+        BotSafetyMetricWindow.objects.filter(
+            kind=BotSafetyMetricWindow.Kind.HOURLY,
+            finalized_at__isnull=False,
+            window_start_at__gte=day_start,
+            window_end_at__lte=day_end,
+        ).order_by("window_start_at")
+    )
+    if len(hourly_windows) != 24:
+        return decision
+
+    hourly_cursor = (
+        routing.last_hourly_safety_window_end_at.astimezone(UTC)
+        if routing.last_hourly_safety_window_end_at is not None
+        else None
+    )
+    covered_reasons: set[str] = set()
+    for index, hourly_window in enumerate(hourly_windows):
+        expected_start = day_start + timedelta(hours=index)
+        hourly_start = hourly_window.window_start_at.astimezone(UTC)
+        hourly_end = hourly_window.window_end_at.astimezone(UTC)
+        if hourly_start != expected_start or hourly_end != expected_start + timedelta(hours=1):
+            return decision
+        is_consumed_or_in_batch = hourly_window.window_id in batch_window_ids or (
+            hourly_cursor is not None and hourly_end <= hourly_cursor
+        )
+        if not is_consumed_or_in_batch:
+            return decision
+        try:
+            covered_reasons.update(_hourly_window_incident_reasons(hourly_window))
+        except InvalidSafetySnapshotError:
+            return decision
+
+    remaining_reasons = tuple(
+        reason
+        for reason in decision.pause_reasons
+        if not (_is_hourly_covered_incident_reason(reason) and reason in covered_reasons)
+    )
+    if remaining_reasons == decision.pause_reasons:
+        return decision
+
+    suppressed = tuple(reason for reason in decision.pause_reasons if reason not in remaining_reasons)
+    logger.info(
+        "daily safety window deduplicated hourly-covered reasons: window_id=%s suppressed=%s remaining=%s",
+        decision.window_id,
+        suppressed,
+        remaining_reasons,
+        extra={
+            "event": "daily_safety_reasons_deduplicated_by_hourly_windows",
+            "window_id": decision.window_id,
+            "suppressed_reasons": suppressed,
+            "remaining_reasons": remaining_reasons,
+        },
+    )
+    return SafetyWindowDecision(
+        window_id=decision.window_id,
+        window_kind=decision.window_kind,
+        window_start_at=decision.window_start_at,
+        window_end_at=decision.window_end_at,
+        should_pause=bool(remaining_reasons),
+        pause_reasons=remaining_reasons,
+        warning_reasons=decision.warning_reasons,
+    )
+
+
 def _allow_planned_restart_gap(
     decision: SafetyWindowDecision,
     *,
@@ -1358,6 +1478,7 @@ def monitor_finalized_safety_windows(
     routing_results: list[runtime_configs.SafetyRoutingDecisionResult] = []
     conflict_count = 0
     current_routing = routing
+    batch_window_ids = frozenset(window.window_id for window in windows)
     for window in windows:
         cursor = (
             current_routing.last_hourly_safety_window_end_at
@@ -1407,6 +1528,12 @@ def monitor_finalized_safety_windows(
                     window,
                     reason=f"invalid_safety_snapshot:{exc}",
                 )
+        decision = _deduplicate_daily_hourly_covered_reasons(
+            decision,
+            window=window,
+            routing=current_routing,
+            batch_window_ids=batch_window_ids,
+        )
         decision = _allow_planned_restart_gap(decision, routing=current_routing)
 
         routing_result, conflicts = _apply_with_cas_retry(

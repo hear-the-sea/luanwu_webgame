@@ -6,7 +6,7 @@ import hashlib
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from enum import StrEnum
-from typing import Any
+from typing import Any, Final
 
 from django.db import DatabaseError, IntegrityError, OperationalError, connections, transaction
 from django.db.models import CharField, Exists, Func, OuterRef, Q
@@ -23,6 +23,21 @@ class RecoveryFailureClass(StrEnum):
     COMMIT_UNCERTAIN = "commit_uncertain"
     PROGRAMMER_ERROR = "programmer_error"
     INFRASTRUCTURE = "infrastructure"
+
+
+TRANSIENT_MYSQL_ROLLBACK_ERROR_CODES: Final = frozenset({1205, 1213, 3572})
+
+
+def is_transient_mysql_rollback_error(error: BaseException | None) -> bool:
+    """Return whether MySQL explicitly aborted and rolled back due to lock contention."""
+
+    if not isinstance(error, DatabaseError):
+        return False
+    for candidate in (error, getattr(error, "__cause__", None), getattr(error, "__context__", None)):
+        error_args = getattr(candidate, "args", ())
+        if error_args and isinstance(error_args[0], int) and int(error_args[0]) in TRANSIENT_MYSQL_ROLLBACK_ERROR_CODES:
+            return True
+    return False
 
 
 @dataclass(frozen=True, slots=True)
@@ -558,11 +573,13 @@ __all__ = [
     "DEFAULT_QUARANTINE_PROBE_AFTER",
     "RecoveryFailureClass",
     "RecoveryPolicy",
+    "TRANSIENT_MYSQL_ROLLBACK_ERROR_CODES",
     "classify_failure",
     "clear_recovery_failure",
     "digest_failure",
     "exclude_blocked_entity_recoveries",
     "exclude_blocked_profile_recoveries",
+    "is_transient_mysql_rollback_error",
     "probe_stale_quarantined_recoveries",
     "record_recovery_failure",
     "recovery_circuit_is_open",

@@ -281,6 +281,42 @@ def test_admitted_chunk_marks_remaining_attempts_terminal_after_database_failure
     assert all(event.removesuffix(":started") + ":terminal" in new_events for event in started)
 
 
+@pytest.mark.django_db
+def test_admitted_chunk_isolates_transient_mysql_lock_rollback_without_aborting_peers(
+    active_v2_profile,
+    monkeypatch,
+):
+    from gameplay.models import BotMaintenanceRecovery
+    from gameplay.services.virtual_player_core.recovery import RecoveryFailureClass
+
+    peer = _create_v2_profile(seed=995_094)
+    profiles = (active_v2_profile, peer)
+    seen: list[int] = []
+
+    def _fake_maintain(profile_id, **_kwargs):
+        seen.append(int(profile_id))
+        if int(profile_id) == int(active_v2_profile.pk):
+            raise OperationalError(1213, "Deadlock found when trying to get lock; try restarting transaction")
+        return SimpleNamespace(outcome=MaintenanceOutcome.APPLIED)
+
+    monkeypatch.setattr(maintenance, "maintain_virtual_player_v2", _fake_maintain)
+
+    maintained = maintenance._execute_scheduled_maintenance_chunk(
+        profiles,
+        current_time=FIXED_NOW,
+        routing=maintenance.read_virtual_player_routing(),
+        database_clock=FIXED_NOW,
+    )
+
+    assert seen == [int(active_v2_profile.pk), int(peer.pk)]
+    assert maintained == 1
+    recovery = BotMaintenanceRecovery.objects.get(
+        scope=BotMaintenanceRecovery.Scope.PROFILE,
+        entity_key=str(active_v2_profile.pk),
+    )
+    assert recovery.failure_code == RecoveryFailureClass.INFRASTRUCTURE.value
+
+
 @pytest.fixture
 def idle_v2_guests(active_v2_profile) -> None:
     # Bootstrap starts automatic training. These scenarios need idle guests

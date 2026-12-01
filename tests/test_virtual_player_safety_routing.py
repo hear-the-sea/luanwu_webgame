@@ -217,6 +217,7 @@ def test_safety_decision_rejects_revision_conflict_for_new_window() -> None:
     "pause_reason",
     [
         "planned_restart",
+        "maintenance_failure_rate",
         "arena_shortage_baseline_missing:tournament:newbie",
         "arena_shortage_baseline_expired:tournament:newbie",
         (
@@ -383,6 +384,8 @@ def test_hard_violation_resets_daily_recovery_progress() -> None:
     [
         "missing_finalized_hourly_window",
         "missing_finalized_daily_window",
+        "maintenance_failure_rate",
+        "maintenance_failure_rate,heartbeat_incomplete:safety_monitor",
         "arena_shortage_baseline_missing:tournament:newbie",
         "arena_shortage_baseline_expired:tournament:newbie",
         "heartbeat_incomplete:maintenance_attempt_emitter",
@@ -396,26 +399,29 @@ def test_recoverable_pause_reasons_are_recoverable(reason: str) -> None:
 
 
 @pytest.mark.django_db
-def test_non_arena_pause_is_never_auto_resumed() -> None:
+@pytest.mark.parametrize("pause_reason", ["hard_constraint_violation", "duplicate_or_partial_commit"])
+def test_hard_safety_pause_is_never_auto_resumed(pause_reason: str) -> None:
     state = _routing_state(
         maintenance_mode=BotRuntimeRoutingState.MaintenanceMode.V2_PAUSED,
         revision=4,
     )
-    state.pause_reason = "maintenance_failure_rate"
-    state.save(update_fields=["pause_reason", "updated_at"])
+    state.pause_reason = pause_reason
+    state.paused_from_maintenance_mode = BotRuntimeRoutingState.MaintenanceMode.V2_ACTIVE
+    state.safety_clean_window_kind = "hourly"
+    state.save(update_fields=["pause_reason", "paused_from_maintenance_mode", "safety_clean_window_kind", "updated_at"])
 
-    result = runtime_configs.apply_virtual_player_safety_decision(
-        expected_revision=4,
-        window_id="hourly:2026-07-28T09:00:00Z",
-        window_kind="hourly",
-        window_end_at=datetime(2026, 7, 28, 9, 0, tzinfo=UTC),
-        should_pause=False,
-        resume_if_healthy=True,
-        expected_pause_reason="maintenance_failure_rate",
-    )
-
-    assert result.resumed is False
-    assert result.snapshot.maintenance_mode is runtime_configs.MaintenanceMode.V2_PAUSED
+    for index, hour in enumerate((9, 10, 11), start=1):
+        result = runtime_configs.apply_virtual_player_safety_decision(
+            expected_revision=4 + index - 1,
+            window_id=f"hourly:2026-07-28T{hour:02d}:00:00Z",
+            window_kind="hourly",
+            window_end_at=datetime(2026, 7, 28, hour, 0, tzinfo=UTC),
+            should_pause=False,
+            resume_if_healthy=True,
+            expected_pause_reason=pause_reason,
+        )
+        assert result.resumed is False
+        assert result.snapshot.maintenance_mode is runtime_configs.MaintenanceMode.V2_PAUSED
 
 
 @pytest.mark.django_db

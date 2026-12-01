@@ -290,6 +290,7 @@ from .recovery import (
     classify_failure,
     clear_recovery_failure,
     exclude_blocked_profile_recoveries,
+    is_transient_mysql_rollback_error,
     record_recovery_failure,
     recovery_circuit_is_open,
 )
@@ -9295,11 +9296,9 @@ def maintain_virtual_player_v2(
             else None
         )
     )
-    cycle_transaction = (
-        transaction.atomic()
-        if trigger_policy.trigger is MaintenanceTrigger.SCHEDULED and int(policy_version or 0) == 2
-        else nullcontext()
-    )
+    manages_outer_transaction = trigger_policy.trigger is MaintenanceTrigger.SCHEDULED and int(policy_version or 0) == 2
+    cycle_transaction = transaction.atomic() if manages_outer_transaction else nullcontext()
+    entered_commit = False
     try:
         with cycle_transaction:
             scheduled_cycle, plan, result = _run_v2_maintenance_attempt(
@@ -9332,12 +9331,25 @@ def maintain_virtual_player_v2(
                 arena_action_ordinal=_arena_action_ordinal,
                 arena_slot_attempt_ordinal=_arena_slot_attempt_ordinal,
             )
-    except DatabaseError:
+            if manages_outer_transaction:
+                entered_commit = True
+    except DatabaseError as exc:
+        # 1205/1213/3572 由 MySQL 保证回滚；外层事务尚未进入 COMMIT 阶段就抛错也必未提交。
+        # 仅当 COMMIT 阶段发生未知数据库/断连异常时才记为 COMMIT_UNCERTAIN。
+        commit_known_rolled_back = is_transient_mysql_rollback_error(exc) or (
+            manages_outer_transaction and not entered_commit
+        )
         _finish_or_defer_safety_attempt(
             safety_attempt,
-            result=MaintenanceAttemptResult.COMMIT_UNCERTAIN,
+            result=(
+                MaintenanceAttemptResult.FAILED
+                if commit_known_rolled_back
+                else MaintenanceAttemptResult.COMMIT_UNCERTAIN
+            ),
             terminal_batch=_safety_terminal_batch,
         )
+        if commit_known_rolled_back:
+            setattr(exc, "_vp_commit_known_rolled_back", True)
         raise
     except Exception:
         _finish_or_defer_safety_attempt(
@@ -10108,11 +10120,14 @@ def _execute_scheduled_maintenance_chunk(
                     _scheduled_cycle_open_known=bool(getattr(profile, "scheduled_cycle_open_at_selection", False)),
                 )
             except DatabaseError as exc:
+                is_lock_rollback = is_transient_mysql_rollback_error(exc)
+                commit_uncertain = not (is_lock_rollback or bool(getattr(exc, "_vp_commit_known_rolled_back", False)))
+                failure_code = classify_failure(exc, commit_uncertain=commit_uncertain)
                 with record_maintenance_stage(STAGE_RECOVERY_STATE):
                     record_recovery_failure(
                         scope="profile",
                         entity_key=str(profile_id),
-                        failure_code=classify_failure(exc, commit_uncertain=True),
+                        failure_code=failure_code,
                         error=exc,
                         operation_id=safety_attempt.operation_id,
                         payload={"trigger": MaintenanceTrigger.SCHEDULED.value},
@@ -10123,9 +10138,11 @@ def _execute_scheduled_maintenance_chunk(
                     extra={
                         "event": "virtual_player_v2_maintenance_profile_database_failure",
                         "profile_id": int(profile_id),
-                        "failure_class": RecoveryFailureClass.COMMIT_UNCERTAIN.value,
+                        "failure_class": failure_code.value,
                     },
                 )
+                if is_lock_rollback:
+                    continue
                 raise
             except Exception as exc:
                 with record_maintenance_stage(STAGE_RECOVERY_STATE):

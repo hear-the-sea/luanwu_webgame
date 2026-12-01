@@ -415,3 +415,17 @@ def test_half_open_probe_requeues_stale_quarantines_with_bounded_budget() -> Non
     )
     task_res = gameplay_tasks.probe_virtual_player_quarantines_task.run(limit=10)
     assert task_res == {"probed_count": 0, "probed_keys": []}
+
+
+def test_is_transient_mysql_rollback_error_classifies_only_lock_contention_codes() -> None:
+    from django.db import DatabaseError, OperationalError
+
+    from gameplay.services.virtual_player_core.recovery import is_transient_mysql_rollback_error
+
+    assert is_transient_mysql_rollback_error(OperationalError(1213, "Deadlock")) is True
+    assert is_transient_mysql_rollback_error(OperationalError(1205, "Lock wait timeout")) is True
+    assert is_transient_mysql_rollback_error(OperationalError(3572, "NOWAIT")) is True
+    assert is_transient_mysql_rollback_error(OperationalError(2006, "MySQL server has gone away")) is False
+    assert is_transient_mysql_rollback_error(OperationalError(2013, "Lost connection to server during query")) is False
+    assert is_transient_mysql_rollback_error(DatabaseError("generic")) is False
+    assert is_transient_mysql_rollback_error(RuntimeError(1213, "not db error")) is False

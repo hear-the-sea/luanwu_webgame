@@ -234,11 +234,15 @@ def _event(
     )
 
 
-def _heartbeat_events(*, gap_stream: str | None = None) -> list[BotSafetyMetricEvent]:
+def _heartbeat_events(
+    *,
+    gap_stream: str | None = None,
+    skip_offsets: tuple[int, ...] = (120,),
+) -> list[BotSafetyMetricEvent]:
     events: list[BotSafetyMetricEvent] = []
     for stream in REQUIRED_HEARTBEAT_STREAMS:
         for offset in range(0, 3600, 120):
-            if stream == gap_stream and offset == 120:
+            if stream == gap_stream and offset in skip_offsets:
                 continue
             occurred_at = HOURLY_START + timedelta(seconds=offset)
             events.append(
@@ -337,8 +341,17 @@ def test_aggregator_separates_safety_provider_failures_from_gameplay_hard_constr
 
 
 @pytest.mark.django_db
-def test_aggregator_marks_heartbeat_gap_over_120_seconds_incomplete() -> None:
-    BotSafetyMetricEvent.objects.bulk_create(_heartbeat_events(gap_stream="safety_monitor"))
+def test_aggregator_tolerates_240s_gap_and_marks_gap_over_300_seconds_incomplete() -> None:
+    tolerated_snapshot = build_safety_window_snapshot(
+        window_kind="hourly",
+        window_start_at=HOURLY_START,
+        _events=_heartbeat_events(gap_stream="safety_monitor", skip_offsets=(120,)),
+    )
+    assert tolerated_snapshot["heartbeat"]["complete"] is True
+    assert tolerated_snapshot["heartbeat"]["max_allowed_gap_seconds"] == 300
+    assert tolerated_snapshot["heartbeat"]["streams"]["safety_monitor"]["max_gap_seconds"] == 240
+
+    BotSafetyMetricEvent.objects.bulk_create(_heartbeat_events(gap_stream="safety_monitor", skip_offsets=(120, 240)))
 
     snapshot = build_safety_window_snapshot(
         window_kind="hourly",
@@ -347,7 +360,7 @@ def test_aggregator_marks_heartbeat_gap_over_120_seconds_incomplete() -> None:
 
     assert snapshot["heartbeat"]["complete"] is False
     assert snapshot["heartbeat"]["incomplete_streams"] == ["safety_monitor"]
-    assert snapshot["heartbeat"]["streams"]["safety_monitor"]["max_gap_seconds"] == 240
+    assert snapshot["heartbeat"]["streams"]["safety_monitor"]["max_gap_seconds"] == 360
 
 
 @pytest.mark.django_db
@@ -1233,3 +1246,152 @@ def test_maintenance_attempt_closes_terminal_on_base_exception_interrupt(monkeyp
     assert "maintenance:arena-growth-sigterm-test:1:started" in events
     assert "maintenance:arena-growth-sigterm-test:1:terminal" in events
     assert events["maintenance:arena-growth-sigterm-test:1:terminal"]["result"] == MaintenanceAttemptResult.PAUSED.value
+
+
+@pytest.mark.django_db
+def test_daily_window_deduplicates_incidents_already_covered_by_all_24_hourly_windows() -> None:
+    day_start = datetime(2026, 7, 27, 0, 0, tzinfo=UTC)
+    day_end = day_start + timedelta(days=1)
+    for hour in range(24):
+        hour_start = day_start + timedelta(hours=hour)
+        if hour == 2:
+            _window(start_at=hour_start, metrics={"duplicate_or_partial_commit_count": 1})
+        elif hour == 3:
+            _window(start_at=hour_start, incomplete_streams=("safety_monitor",))
+        else:
+            _window(start_at=hour_start)
+
+    _window(
+        kind="daily",
+        start_at=day_start,
+        metrics={"duplicate_or_partial_commit_count": 1},
+        incomplete_streams=("safety_monitor",),
+    )
+    # 00:00..22:00 小时窗口已消费且人工恢复为 v2_active；23:00 小时窗口与 daily 窗口在本次同批消费。
+    state = _routing_state(
+        hourly_cursor=day_end - timedelta(hours=1),
+        daily_cursor=day_start,
+    )
+
+    result = monitor_finalized_safety_windows(now=day_end + timedelta(minutes=5))
+
+    assert result.paused is False
+    assert [decision.window_kind for decision in result.decisions] == ["daily", "hourly"]
+    assert result.decisions[0].should_pause is False
+    assert result.decisions[0].pause_reasons == ()
+    state.refresh_from_db()
+    assert state.maintenance_mode == BotRuntimeRoutingState.MaintenanceMode.V2_ACTIVE
+    assert state.last_daily_safety_window_end_at == day_end
+    assert state.last_hourly_safety_window_end_at == day_end
+
+
+@pytest.mark.django_db
+def test_daily_window_keeps_uncovered_or_incomplete_hourly_day_fail_closed() -> None:
+    day_start = datetime(2026, 7, 27, 0, 0, tzinfo=UTC)
+    day_end = day_start + timedelta(days=1)
+    # 24 个小时窗口全部干净，未覆盖 daily 自身的 duplicate_or_partial_commit；仍须 fail-closed。
+    for hour in range(24):
+        _window(start_at=day_start + timedelta(hours=hour))
+    _window(
+        kind="daily",
+        start_at=day_start,
+        metrics={"duplicate_or_partial_commit_count": 1},
+    )
+    state = _routing_state(
+        hourly_cursor=day_end,
+        daily_cursor=day_start,
+    )
+
+    result = monitor_finalized_safety_windows(now=day_end + timedelta(minutes=5))
+
+    assert result.paused is True
+    assert result.decisions[0].pause_reasons == ("duplicate_or_partial_commit",)
+    state.refresh_from_db()
+    assert state.maintenance_mode == BotRuntimeRoutingState.MaintenanceMode.V2_PAUSED
+
+
+@pytest.mark.django_db
+def test_maintenance_pre_commit_and_lock_rollback_database_errors_record_failed_not_commit_uncertain(
+    monkeypatch,
+) -> None:
+    from types import SimpleNamespace
+
+    from django.db import OperationalError
+
+    from gameplay.models import BotSafetyMetricEvent
+    from gameplay.services.virtual_player_core import maintenance
+    from gameplay.services.virtual_player_core.contracts import MaintenanceTrigger
+    from gameplay.services.virtual_player_core.safety_metrics import (
+        MAINTENANCE_ATTEMPT_METRIC,
+        MaintenanceAttemptResult,
+    )
+
+    monkeypatch.setattr(
+        maintenance,
+        "check_v2_development_write_preflight",
+        lambda **_kw: SimpleNamespace(allowed=True, reason=""),
+    )
+    monkeypatch.setattr(
+        maintenance,
+        "_run_v2_maintenance_attempt",
+        lambda **_kw: (_ for _ in ()).throw(OperationalError(2013, "Lost connection to server during query")),
+    )
+    planning_snapshot = SimpleNamespace(
+        profile=SimpleNamespace(policy_version=2),
+        policy_release=None,
+        grain_template=None,
+    )
+
+    # SCHEDULED policy-2 在 outer transaction.atomic() 提交前抛 2013：事务必未提交，应记 FAILED。
+    with pytest.raises(OperationalError) as scheduled_exc:
+        maintenance.maintain_virtual_player_v2(
+            999991,
+            trigger=MaintenanceTrigger.SCHEDULED,
+            operation_id="sched-pre-commit-2013",
+            attempt_ordinal=1,
+            now=timezone.now(),
+            _planning_snapshot=planning_snapshot,
+        )
+    assert getattr(scheduled_exc.value, "_vp_commit_known_rolled_back", False) is True
+    sched_terminal = BotSafetyMetricEvent.objects.get(
+        metric_name=MAINTENANCE_ATTEMPT_METRIC,
+        event_id="maintenance:sched-pre-commit-2013:1:terminal",
+    )
+    assert sched_terminal.dimensions["result"] == MaintenanceAttemptResult.FAILED.value
+
+    # ARENA_ACCELERATION 无外层 atomic() 时，2013 仍保持 COMMIT_UNCERTAIN。
+    with pytest.raises(OperationalError):
+        maintenance.maintain_virtual_player_v2(
+            999992,
+            trigger=MaintenanceTrigger.ARENA_ACCELERATION,
+            operation_id="arena-uncertain-2013",
+            attempt_ordinal=1,
+            now=timezone.now(),
+        )
+    arena_uncertain = BotSafetyMetricEvent.objects.get(
+        metric_name=MAINTENANCE_ATTEMPT_METRIC,
+        event_id="maintenance:arena-uncertain-2013:1:terminal",
+    )
+    assert arena_uncertain.dimensions["result"] == MaintenanceAttemptResult.COMMIT_UNCERTAIN.value
+
+    # MySQL 1213 死锁由 InnoDB 保证回滚，即使在 ARENA_ACCELERATION 也记 FAILED 而非 COMMIT_UNCERTAIN。
+    monkeypatch.setattr(
+        maintenance,
+        "_run_v2_maintenance_attempt",
+        lambda **_kw: (_ for _ in ()).throw(
+            OperationalError(1213, "Deadlock found when trying to get lock; try restarting transaction")
+        ),
+    )
+    with pytest.raises(OperationalError):
+        maintenance.maintain_virtual_player_v2(
+            999993,
+            trigger=MaintenanceTrigger.ARENA_ACCELERATION,
+            operation_id="arena-deadlock-1213",
+            attempt_ordinal=1,
+            now=timezone.now(),
+        )
+    arena_deadlock = BotSafetyMetricEvent.objects.get(
+        metric_name=MAINTENANCE_ATTEMPT_METRIC,
+        event_id="maintenance:arena-deadlock-1213:1:terminal",
+    )
+    assert arena_deadlock.dimensions["result"] == MaintenanceAttemptResult.FAILED.value

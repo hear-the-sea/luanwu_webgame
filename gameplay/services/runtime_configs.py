@@ -1055,6 +1055,20 @@ def _normalize_safety_window_contract(
     )
 
 
+def _is_single_recoverable_safety_pause_reason(part: str) -> bool:
+    return (
+        part == PLANNED_RESTART_PAUSE_REASON
+        or (part.startswith("heartbeat_incomplete:") and bool(part.partition(":")[2].strip()))
+        or part.startswith(("arena_shortage_baseline_missing:", "arena_shortage_baseline_expired:"))
+        or part
+        in {
+            "missing_finalized_hourly_window",
+            "missing_finalized_daily_window",
+            "maintenance_failure_rate",
+        }
+    )
+
+
 def is_recoverable_safety_pause_reason(reason: str) -> bool:
     """Return whether a pause can recover after consecutive complete safety windows."""
     normalized = str(reason).strip()
@@ -1072,23 +1086,9 @@ def is_recoverable_safety_pause_reason(reason: str) -> bool:
     if safety_policy_mode() == "scoped" and any(arena_warning_scope(part) for part in reasons):
         return False
 
-    # One scheduler outage can make every heartbeat stream incomplete in the
-    # same window. Keep that operational pause recoverable as a unit, while
-    # refusing to auto-resume when any independent safety reason is present.
-    if all(part.startswith("heartbeat_incomplete:") and bool(part.partition(":")[2].strip()) for part in reasons):
-        return True
-
-    if len(reasons) != 1:
-        return False
-    return (
-        reasons[0] == PLANNED_RESTART_PAUSE_REASON
-        or reasons[0].startswith(("arena_shortage_baseline_missing:", "arena_shortage_baseline_expired:"))
-        or reasons[0]
-        in {
-            "missing_finalized_hourly_window",
-            "missing_finalized_daily_window",
-        }
-    )
+    # Every present reason must independently be recoverable; any hard or
+    # unknown safety reason keeps the pause fail-closed for explicit review.
+    return all(_is_single_recoverable_safety_pause_reason(part) for part in reasons)
 
 
 def is_planned_restart_pause_reason(reason: str) -> bool:

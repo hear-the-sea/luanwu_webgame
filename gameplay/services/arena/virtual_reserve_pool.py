@@ -53,6 +53,7 @@ from gameplay.services.virtual_player_core.recovery import (
     RecoveryFailureClass,
     classify_failure,
     clear_recovery_failure,
+    is_transient_mysql_rollback_error,
     record_recovery_failure,
     recovery_circuit_is_open,
     recovery_is_blocked,
@@ -3451,10 +3452,11 @@ def _grow_due_virtual_reserves_once(
             continue
         except (DatabaseError, SafetyProviderError) as exc:
             diagnostic_operation_id = f"arena-growth-claim-{uuid4().hex}"
+            is_lock_rollback = is_transient_mysql_rollback_error(exc)
             record_recovery_failure(
                 scope="arena_member",
                 entity_key=f"member:{int(member_id)}",
-                failure_code=classify_failure(exc, commit_uncertain=True),
+                failure_code=classify_failure(exc, commit_uncertain=not is_lock_rollback),
                 error=exc,
                 operation_id=diagnostic_operation_id,
                 payload={"demand_id": int(demand_id), "profile_id": int(profile_id), "phase": "claim"},
@@ -3467,6 +3469,8 @@ def _grow_due_virtual_reserves_once(
                 operation_id=diagnostic_operation_id,
                 phase="claim_database_failure",
             )
+            if is_lock_rollback:
+                continue
             raise
         except Exception as exc:
             diagnostic_operation_id = f"arena-growth-claim-{uuid4().hex}"
@@ -3527,10 +3531,11 @@ def _grow_due_virtual_reserves_once(
             growth_outcome = AcceleratedGrowthOutcome.NO_ACTION
             retry_reason = _GROWTH_BUSINESS_ERROR_REASON
         except (DatabaseError, SafetyProviderError) as exc:
+            is_lock_rollback = is_transient_mysql_rollback_error(exc)
             record_recovery_failure(
                 scope="arena_member",
                 entity_key=f"member:{int(claim.member_id)}",
-                failure_code=classify_failure(exc, commit_uncertain=True),
+                failure_code=classify_failure(exc, commit_uncertain=not is_lock_rollback),
                 error=exc,
                 operation_id=claim.operation_id,
                 payload={"demand_id": int(claim.demand_id), "profile_id": int(claim.profile_id), "phase": "execute"},
@@ -3571,10 +3576,11 @@ def _grow_due_virtual_reserves_once(
                 now=lease_check_at,
             )
         except (DatabaseError, SafetyProviderError) as exc:
+            is_lock_rollback = is_transient_mysql_rollback_error(exc)
             record_recovery_failure(
                 scope="arena_member",
                 entity_key=f"member:{int(claim.member_id)}",
-                failure_code=classify_failure(exc, commit_uncertain=True),
+                failure_code=classify_failure(exc, commit_uncertain=not is_lock_rollback),
                 error=exc,
                 operation_id=claim.operation_id,
                 payload={
