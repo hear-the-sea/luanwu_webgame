@@ -75,8 +75,8 @@ def build_weekly_boss_page_context(member: GuildMember, *, now=None) -> dict[str
     guild = member.guild
     manor = member.user.manor
 
-    cycle = weekly_boss_service.get_or_create_active_weekly_boss_cycle(now=current_now)
-    instance = weekly_boss_service.get_or_create_guild_weekly_boss_instance(guild, now=current_now)
+    cycle = weekly_boss_service.get_active_weekly_boss_cycle_for_read(now=current_now)
+    instance = weekly_boss_service.get_guild_weekly_boss_instance_for_read(guild, cycle=cycle, now=current_now)
     rules = cycle.rules_snapshot or load_guild_weekly_boss_rules()
     boss_cfg = rules.get("active_boss") or {}
     stage_clear_rewards = rules.get("stage_clear_rewards") or {}
@@ -84,12 +84,18 @@ def build_weekly_boss_page_context(member: GuildMember, *, now=None) -> dict[str
     max_attempts = int(rules.get("daily_attempts_per_member") or 2)
     max_guests = int(rules.get("max_guests_per_attack") or 5)
 
-    today_attacks = list(
-        GuildWeeklyBossAttack.objects.filter(
-            instance=instance,
-            user_id=member.user_id,
-            attack_date=today,
+    cycle_persisted = cycle.pk is not None
+    instance_persisted = instance.pk is not None
+    today_attacks = (
+        list(
+            GuildWeeklyBossAttack.objects.filter(
+                instance__cycle=cycle,
+                user_id=member.user_id,
+                attack_date=today,
+            )
         )
+        if cycle_persisted
+        else []
     )
     used_attempts = len(today_attacks)
     remaining_attempts = max(0, max_attempts - used_attempts)
@@ -191,11 +197,15 @@ def build_weekly_boss_page_context(member: GuildMember, *, now=None) -> dict[str
 
     player_troop_rows = get_player_troops(manor, include_bank=True)
 
-    member_ranking_rows = list(
-        GuildWeeklyBossAttack.objects.filter(instance=instance)
-        .values("user_id", "user__username", "manor__name")
-        .annotate(total_damage=Sum("damage_dealt"), attack_count=Count("id"))
-        .order_by("-total_damage", "user_id")
+    member_ranking_rows = (
+        list(
+            GuildWeeklyBossAttack.objects.filter(instance=instance)
+            .values("user_id", "user__username", "manor__name")
+            .annotate(total_damage=Sum("damage_dealt"), attack_count=Count("id"))
+            .order_by("-total_damage", "user_id")
+        )
+        if instance_persisted
+        else []
     )
     guild_total_dmg = max(1, int(instance.total_damage_dealt or 0))
     for idx, row in enumerate(member_ranking_rows, start=1):
@@ -206,9 +216,11 @@ def build_weekly_boss_page_context(member: GuildMember, *, now=None) -> dict[str
         row["is_me"] = int(row["user_id"]) == int(member.user_id)
 
     guild_race_qs = (
-        GuildWeeklyBossInstance.objects.filter(cycle=cycle, total_damage_dealt__gt=0)
+        GuildWeeklyBossInstance.objects.filter(cycle=cycle, guild__is_active=True, total_damage_dealt__gt=0)
         .select_related("guild")
         .order_by("-cleared_stages", F("cleared_at").asc(nulls_last=True), "-total_damage_dealt", "guild_id")[:20]
+        if cycle_persisted
+        else []
     )
     guild_race_rows: list[dict[str, Any]] = []
     my_guild_rank: int | None = None

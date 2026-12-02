@@ -322,8 +322,8 @@ def arena_cancel_view(request: HttpRequest) -> HttpResponse:
 def arena_coop_register_view(request: HttpRequest) -> HttpResponse:
     manor = get_manor(request.user)
     redirect_target = _resolve_safe_next_url(request, default_view_name="gameplay:arena")
-    guest_ids = _parse_guest_ids(request.POST.getlist("guest_ids"))
     try:
+        guest_ids = _parse_guest_ids(request.POST.getlist("guest_ids"))
         result = arena_coop_core.register_arena_coop_entry(manor, guest_ids)
         if result.moved_to_preparing:
             messages.success(request, "报名成功！共斗人数已满，已进入开战准备期。")

@@ -43,16 +43,38 @@
     return window.confirm(message);
   }
 
+  let seasonEventIntervalId = null;
+  let seasonEventController = null;
+  let seasonEventRunSeq = 0;
+
+  function clearSeasonEventInterval() {
+    seasonEventRunSeq += 1;
+    if (seasonEventController) {
+      seasonEventController.abort();
+      seasonEventController = null;
+    }
+    if (seasonEventIntervalId !== null) {
+      if (typeof window.clearInterval === "function") {
+        window.clearInterval(seasonEventIntervalId);
+      }
+      seasonEventIntervalId = null;
+    }
+  }
+
   function initMobileCollapses() {
     const isMobile = () => window.innerWidth <= 768;
     const states = getCollapseStates();
 
     document.querySelectorAll('[data-toggle="collapse"]').forEach((trigger) => {
+      if (trigger.dataset.collapseBound === "1") {
+        return;
+      }
       const targetId = trigger.dataset.target;
       const target = targetId ? document.getElementById(targetId) : null;
       if (!target) {
         return;
       }
+      trigger.dataset.collapseBound = "1";
 
       if (isMobile()) {
         const shouldCollapse = states[targetId] !== undefined ? states[targetId] : true;
@@ -77,6 +99,10 @@
 
   function initScoutRetreatForms() {
     document.querySelectorAll(".scout-retreat-form").forEach((form) => {
+      if (form.dataset.scoutRetreatBound === "1") {
+        return;
+      }
+      form.dataset.scoutRetreatBound = "1";
       form.addEventListener("submit", async (event) => {
         event.preventDefault();
         form.dataset.confirming = "true";
@@ -101,9 +127,11 @@
   }
 
   function initRaidRetreatButtons() {
-    const csrfToken = getCSRFToken();
-
     document.querySelectorAll("[data-retreat-raid]").forEach((button) => {
+      if (button.dataset.raidRetreatBound === "1") {
+        return;
+      }
+      button.dataset.raidRetreatBound = "1";
       button.addEventListener("click", async () => {
         const retreatUrl = button.dataset.retreatUrl;
         if (!retreatUrl) {
@@ -126,6 +154,7 @@
         button.textContent = "撤退中...";
 
         try {
+          const csrfToken = getCSRFToken();
           const response = await fetch(retreatUrl, {
             method: "POST",
             headers: csrfToken ? { "X-CSRFToken": csrfToken } : {},
@@ -150,24 +179,40 @@
   }
 
   function initSeasonEventUpdates() {
+    clearSeasonEventInterval();
+    // 首次局部导航执行页面脚本时尚未 pushState，等待 partial-nav:loaded 后按新 URL 初始化。
+    if (document.documentElement && document.documentElement.dataset && document.documentElement.dataset.partialNavPending === "1") {
+      return;
+    }
+    if (!document.querySelectorAll("[data-season-home-event]").length) {
+      return;
+    }
+    const runSeq = seasonEventRunSeq;
     let inFlight = false;
     async function updateDueEvents() {
-      if (inFlight || document.visibilityState === "hidden") return;
-      const dueRows = Array.from(document.querySelectorAll("[data-season-home-event]"))
-        .filter((row) => {
-          const deadline = Date.parse(row.dataset.seasonDeadline || "");
-          return Number.isFinite(deadline) && deadline <= Date.now();
-        });
+      if (runSeq !== seasonEventRunSeq || inFlight || document.visibilityState === "hidden") return;
+      const allRows = Array.from(document.querySelectorAll("[data-season-home-event]"));
+      if (!allRows.length) {
+        clearSeasonEventInterval();
+        return;
+      }
+      const dueRows = allRows.filter((row) => {
+        const deadline = Date.parse(row.dataset.seasonDeadline || "");
+        return Number.isFinite(deadline) && deadline <= Date.now();
+      });
       if (!dueRows.length) return;
       inFlight = true;
       const controller = new AbortController();
+      seasonEventController = controller;
       const timeout = window.setTimeout(() => controller.abort(), 10000);
       try {
         const response = await fetch(window.location.href, {
           credentials: "same-origin", cache: "no-store", signal: controller.signal,
         });
-        if (!response.ok || response.redirected) return;
-        const page = new DOMParser().parseFromString(await response.text(), "text/html");
+        if (runSeq !== seasonEventRunSeq || !response.ok || response.redirected) return;
+        const html = await response.text();
+        if (runSeq !== seasonEventRunSeq) return;
+        const page = new DOMParser().parseFromString(html, "text/html");
         for (const row of dueRows) {
           if (!row.isConnected || row.contains(document.activeElement) || row.querySelector("[data-action-pending='1']")) continue;
           const id = row.dataset.seasonHomeEvent;
@@ -190,18 +235,34 @@
           }
         }
       } catch (error) {
-        console.warn("更新赛季队伍状态失败:", error);
+        if (runSeq === seasonEventRunSeq && (!error || error.name !== "AbortError")) {
+          console.warn("更新赛季队伍状态失败:", error);
+        }
       } finally {
         window.clearTimeout(timeout);
+        if (seasonEventController === controller) {
+          seasonEventController = null;
+        }
         inFlight = false;
+        if (runSeq === seasonEventRunSeq && !document.querySelectorAll("[data-season-home-event]").length) {
+          clearSeasonEventInterval();
+        }
       }
     }
-    window.setInterval(updateDueEvents, 5000);
+    seasonEventIntervalId = window.setInterval(updateDueEvents, 5000);
     updateDueEvents();
   }
 
-  initMobileCollapses();
-  initScoutRetreatForms();
-  initRaidRetreatButtons();
-  initSeasonEventUpdates();
+  function initLandingPage() {
+    initMobileCollapses();
+    initScoutRetreatForms();
+    initRaidRetreatButtons();
+    initSeasonEventUpdates();
+  }
+
+  initLandingPage();
+  if (typeof document.addEventListener === "function") {
+    document.addEventListener("partial-nav:started", clearSeasonEventInterval);
+    document.addEventListener("partial-nav:loaded", initLandingPage);
+  }
 })();

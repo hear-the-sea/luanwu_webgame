@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from django.core.exceptions import ValidationError
 from django.db import models
 from django.db.models import Q
 from django.utils import timezone
@@ -125,6 +126,16 @@ class WorkAssignment(models.Model):
 
     # 报酬记录
     reward_claimed = models.BooleanField(default=False, verbose_name="已领取报酬")
+    working_lock_token = models.GeneratedField(
+        expression=models.Case(
+            models.When(status="working", then=models.Value(1)),
+            default=models.Value(None),
+        ),
+        output_field=models.SmallIntegerField(null=True),
+        db_persist=True,
+        editable=False,
+        verbose_name="打工中唯一锁列",
+    )
 
     class Meta:
         verbose_name = "打工记录"
@@ -138,11 +149,26 @@ class WorkAssignment(models.Model):
         ]
         constraints = [
             models.UniqueConstraint(
-                fields=["manor", "work_template"],
-                condition=Q(status="working"),
+                fields=("manor", "work_template", "working_lock_token"),
                 name="uniq_working_assignment_per_work",
             ),
         ]
+
+    def clean(self) -> None:
+        super().clean()
+        if (
+            self.status == self.Status.WORKING
+            and self.manor_id
+            and self.work_template_id
+            and WorkAssignment.objects.filter(
+                manor_id=self.manor_id,
+                work_template_id=self.work_template_id,
+                status=self.Status.WORKING,
+            )
+            .exclude(pk=self.pk)
+            .exists()
+        ):
+            raise ValidationError("该庄园在同一打工地点已有进行中的打工记录。")
 
     def __str__(self) -> str:
         return f"{self.guest.display_name} - {self.work_template.name}"
@@ -391,6 +417,16 @@ class TroopRecruitment(models.Model):
     started_at = models.DateTimeField("开始时间", auto_now_add=True)
     complete_at = models.DateTimeField("完成时间")
     finished_at = models.DateTimeField("实际完成时间", null=True, blank=True)
+    recruiting_lock_token = models.GeneratedField(
+        expression=models.Case(
+            models.When(status="recruiting", then=models.Value(1)),
+            default=models.Value(None),
+        ),
+        output_field=models.SmallIntegerField(null=True),
+        db_persist=True,
+        editable=False,
+        verbose_name="募兵中唯一锁列",
+    )
 
     class Meta:
         verbose_name = "护院募兵"
@@ -401,8 +437,7 @@ class TroopRecruitment(models.Model):
         ]
         constraints = [
             models.UniqueConstraint(
-                fields=["manor"],
-                condition=Q(status="recruiting"),
+                fields=("manor", "recruiting_lock_token"),
                 name="uniq_active_troop_recruitment_per_manor",
             ),
         ]

@@ -60,6 +60,9 @@ PY
 
 if [[ "${DJANGO_RUN_MIGRATIONS:-0}" == "1" ]]; then
   python manage.py migrate --noinput
+fi
+
+if [[ "${DJANGO_REPAIR_ITEM_IMAGES:-${DJANGO_RUN_MIGRATIONS:-0}}" == "1" && "${1:-}" != "celery" ]]; then
   python manage.py repair_item_images
 fi
 
@@ -84,7 +87,7 @@ fi
 
 if [[ "${DJANGO_COLLECTSTATIC:-0}" == "1" ]]; then
   python manage.py collectstatic --noinput
-  python -m scripts.prepare_webp_images --root staticfiles --root media --apply --auto-resize
+  python -m scripts.prepare_webp_images --root staticfiles --apply --auto-resize
 fi
 
 exec "$@"

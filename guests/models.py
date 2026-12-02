@@ -605,6 +605,16 @@ class GuestRecruitment(models.Model):
     finished_at = models.DateTimeField("实际完成时间", null=True, blank=True)
     result_count = models.PositiveIntegerField("实际生成候选", default=0)
     error_message = models.CharField("失败原因", max_length=255, blank=True, default="")
+    pending_lock_token = models.GeneratedField(
+        expression=models.Case(
+            models.When(status="pending", then=models.Value(1)),
+            default=models.Value(None),
+        ),
+        output_field=models.SmallIntegerField(null=True),
+        db_persist=True,
+        editable=False,
+        verbose_name="待完成唯一锁列",
+    )
 
     class Meta:
         verbose_name = "门客招募队列"
@@ -613,15 +623,10 @@ class GuestRecruitment(models.Model):
         indexes = [
             models.Index(fields=["manor", "status", "complete_at"], name="guest_recruit_msc_idx"),
             models.Index(fields=["status", "complete_at"], name="guest_recruit_sc_idx"),
-            models.Index(
-                fields=["bot_profile", "source", "quota_date", "quota_ordinal"],
-                name="guest_recruit_vp_quota_idx",
-            ),
         ]
         constraints = [
             models.UniqueConstraint(
-                fields=["manor"],
-                condition=models.Q(status="pending"),
+                fields=("manor", "pending_lock_token"),
                 name="uniq_pending_guest_recruitment_per_manor",
             ),
             models.CheckConstraint(
@@ -645,13 +650,7 @@ class GuestRecruitment(models.Model):
                 name="guest_recruit_source_contract",
             ),
             models.UniqueConstraint(
-                fields=["bot_profile", "source", "quota_date", "quota_ordinal"],
-                condition=(
-                    models.Q(source="virtual")
-                    & models.Q(bot_profile__isnull=False)
-                    & models.Q(quota_date__isnull=False)
-                    & models.Q(quota_ordinal__isnull=False)
-                ),
+                fields=("bot_profile", "source", "quota_date", "quota_ordinal"),
                 name="uniq_virtual_guest_recruitment_quota_slot",
             ),
         ]

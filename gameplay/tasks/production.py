@@ -13,7 +13,7 @@ from core.utils.infrastructure import (
     combine_infrastructure_exceptions,
 )
 
-from ._scheduled import DEFAULT_TASK_DEDUP_TIMEOUT, count_finalized_records, maybe_reschedule_for_future
+from ._scheduled import DEFAULT_TASK_DEDUP_TIMEOUT, maybe_reschedule_for_future, scan_finalized_records
 
 logger = logging.getLogger(__name__)
 
@@ -82,13 +82,12 @@ def scan_horse_productions(limit: int = 200):
     from gameplay.services.buildings.stable import finalize_horse_production
 
     now = timezone.now()
-    qs = (
-        HorseProduction.objects.select_related("manor", "manor__user")
-        .filter(status=HorseProduction.Status.PRODUCING, complete_at__lte=now)
-        .order_by("complete_at")[:limit]
+    qs = HorseProduction.objects.select_related("manor", "manor__user").filter(
+        status=HorseProduction.Status.PRODUCING, complete_at__lte=now
     )
-    return count_finalized_records(
+    return scan_finalized_records(
         qs,
+        limit=limit,
         finalize=lambda production: finalize_horse_production(production, send_notification=True),
         logger=logger,
         error_message="Failed to finalize horse production %s: %s",
@@ -149,13 +148,12 @@ def scan_livestock_productions(limit: int = 200):
     from gameplay.services.buildings.ranch import finalize_livestock_production
 
     now = timezone.now()
-    qs = (
-        LivestockProduction.objects.select_related("manor", "manor__user")
-        .filter(status=LivestockProduction.Status.PRODUCING, complete_at__lte=now)
-        .order_by("complete_at")[:limit]
+    qs = LivestockProduction.objects.select_related("manor", "manor__user").filter(
+        status=LivestockProduction.Status.PRODUCING, complete_at__lte=now
     )
-    return count_finalized_records(
+    return scan_finalized_records(
         qs,
+        limit=limit,
         finalize=lambda production: finalize_livestock_production(production, send_notification=True),
         logger=logger,
         error_message="Failed to finalize livestock production %s: %s",
@@ -216,13 +214,12 @@ def scan_smelting_productions(limit: int = 200):
     from gameplay.services.buildings.smithy import finalize_smelting_production
 
     now = timezone.now()
-    qs = (
-        SmeltingProduction.objects.select_related("manor", "manor__user")
-        .filter(status=SmeltingProduction.Status.PRODUCING, complete_at__lte=now)
-        .order_by("complete_at")[:limit]
+    qs = SmeltingProduction.objects.select_related("manor", "manor__user").filter(
+        status=SmeltingProduction.Status.PRODUCING, complete_at__lte=now
     )
-    return count_finalized_records(
+    return scan_finalized_records(
         qs,
+        limit=limit,
         finalize=lambda production: finalize_smelting_production(production, send_notification=True),
         logger=logger,
         error_message="Failed to finalize smelting production %s: %s",
@@ -283,13 +280,12 @@ def scan_equipment_forgings(limit: int = 200):
     from gameplay.services.buildings.forge import finalize_equipment_forging
 
     now = timezone.now()
-    qs = (
-        EquipmentProduction.objects.select_related("manor", "manor__user")
-        .filter(status=EquipmentProduction.Status.FORGING, complete_at__lte=now)
-        .order_by("complete_at")[:limit]
+    qs = EquipmentProduction.objects.select_related("manor", "manor__user").filter(
+        status=EquipmentProduction.Status.FORGING, complete_at__lte=now
     )
-    return count_finalized_records(
+    return scan_finalized_records(
         qs,
+        limit=limit,
         finalize=lambda production: finalize_equipment_forging(production, send_notification=True),
         logger=logger,
         error_message="Failed to finalize equipment forging %s: %s",

@@ -1,14 +1,35 @@
 from django.contrib.auth import get_user_model
 from django.core.validators import MaxLengthValidator, MinLengthValidator
 from django.db import models
-from django.db.models import Count, Q
+from django.db.models import Count, Prefetch, Q
 from django.utils import timezone
 
 User = get_user_model()
 
 
+class GuildQuerySet(models.QuerySet):
+    """Guild 自定义 QuerySet，支持链式预加载成员数与帮主（消除列表/搜索页 N+1）。"""
+
+    def with_member_count(self):
+        return self.annotate(_member_count=Count("members", filter=Q(members__is_active=True)))
+
+    def with_leader(self):
+        from .member import GuildMember
+
+        return self.prefetch_related(
+            Prefetch(
+                "members",
+                queryset=GuildMember.objects.filter(is_active=True, position="leader").select_related("user__manor"),
+                to_attr="_prefetched_active_leaders",
+            )
+        )
+
+
 class GuildManager(models.Manager):
     """Guild 自定义管理器，提供性能优化查询方法"""
+
+    def get_queryset(self):
+        return GuildQuerySet(self.model, using=self._db)
 
     def with_member_count(self):
         """
@@ -22,7 +43,11 @@ class GuildManager(models.Manager):
             for guild in guilds:
                 print(guild.current_member_count)  # 无额外查询
         """
-        return self.annotate(_member_count=Count("members", filter=Q(members__is_active=True)))
+        return self.get_queryset().with_member_count()
+
+    def with_leader(self):
+        """预加载活跃帮主（含 user__manor），配合 get_leader() 消除模板循环 N+1。"""
+        return self.get_queryset().with_leader()
 
 
 class Guild(models.Model):
@@ -110,7 +135,10 @@ class Guild(models.Model):
         return self.current_member_count >= self.member_capacity
 
     def get_leader(self):
-        """获取帮主"""
+        """获取帮主（若已通过 with_leader() 预加载则零额外查询）。"""
+        prefetched = getattr(self, "_prefetched_active_leaders", None)
+        if prefetched is not None:
+            return prefetched[0] if prefetched else None
         return self.members.filter(is_active=True, position="leader").select_related("user__manor").first()
 
     def get_admins(self):

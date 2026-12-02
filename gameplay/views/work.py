@@ -20,7 +20,7 @@ from django.views.generic import TemplateView
 from core.decorators import flash_unexpected_view_error
 from core.exceptions import GameError, WorkNotInProgressError
 from core.utils import safe_positive_int, safe_redirect_url, sanitize_error_message
-from core.utils.rate_limit import rate_limit_json
+from core.utils.rate_limit import rate_limit_json, rate_limit_redirect
 from gameplay.models import WorkAssignment, WorkTemplate
 from gameplay.selectors.work import get_work_page_context
 from gameplay.services.manor.core import get_manor, project_manor_activity_for_read
@@ -115,6 +115,7 @@ def refresh_work_assignments_api(request: HttpRequest) -> JsonResponse:
 
 @login_required
 @require_POST
+@rate_limit_redirect("work_assign", limit=30, window_seconds=60)
 def assign_work_view(request: HttpRequest) -> HttpResponse:
     """派遣门客打工"""
     redirect_url = _resolve_work_redirect_url(request)
@@ -159,6 +160,7 @@ def assign_work_view(request: HttpRequest) -> HttpResponse:
 
 @login_required
 @require_POST
+@rate_limit_redirect("work_recall", limit=30, window_seconds=60)
 def recall_work_view(request: HttpRequest, pk: int) -> HttpResponse:
     """召回打工中的门客"""
     redirect_url = _resolve_work_redirect_url(request)
@@ -206,6 +208,7 @@ def recall_work_view(request: HttpRequest, pk: int) -> HttpResponse:
 
 @login_required
 @require_POST
+@rate_limit_redirect("work_claim_reward", limit=30, window_seconds=60)
 def claim_work_reward_view(request: HttpRequest, pk: int) -> HttpResponse:
     """领取打工报酬"""
     redirect_url = _resolve_work_redirect_url(request)

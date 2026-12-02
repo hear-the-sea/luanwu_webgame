@@ -53,7 +53,7 @@ def test_choice_quantity_is_optional_and_does_not_mutate_existing_config():
     assert config == original
 
 
-def test_preview_shows_choice_quantity_and_conditional_weight_probability():
+def test_preview_shows_choice_quantity_sorted_by_probability_without_showing_percentages():
     box = SimpleNamespace(name="蚩尤宝箱", effect_payload=payload())
     templates = {
         "choice_test_card": SimpleNamespace(name="蚩尤卡"),
@@ -63,19 +63,35 @@ def test_preview_shows_choice_quantity_and_conditional_weight_probability():
     }
     preview = build_chest_reward_preview(box, templates)
     assert preview["guaranteed"] == ["蚩尤卡 ×1"]
-    assert preview["possible"] == ["武器 ×1（70%）", "春秋币 ×2（20%）", "铠甲 ×1（10%）"]
+    assert preview["possible"] == ["武器 ×1", "春秋币 ×2", "铠甲 ×1"]
     html = render_to_string("gameplay/includes/mission_chest_preview.html", {"preview": preview})
-    assert "春秋币 ×2（20%）" in html
-    assert "100%" not in html
-    box.effect_payload["show_reward_probabilities"] = False
-    assert "%" not in str(build_chest_reward_preview(box, templates))
+    assert "春秋币 ×2" in html
+    assert "%" not in html
+    assert "％" not in html
 
 
-def test_preview_multiplies_group_chance_by_choice_weight():
-    box = SimpleNamespace(name="概率箱", effect_payload=payload())
-    box.effect_payload["random_item_groups"][0]["chance"] = 0.5
-    preview = build_chest_reward_preview(box, {"choice_test_coin": SimpleNamespace(name="春秋币")})
-    assert "春秋币 ×2（10%）" in preview["possible"]
+def test_preview_sorts_across_groups_by_group_chance_times_choice_weight():
+    box_payload = payload()
+    box_payload["random_item_groups"][0]["chance"] = 0.5
+    box_payload["random_item_groups"].append(
+        {
+            "chance": 0.15,
+            "min_quantity": 1,
+            "max_quantity": 1,
+            "choices": [{"item_key": "choice_test_ring", "weight": 1, "quantity": 1}],
+        }
+    )
+    box = SimpleNamespace(name="概率箱", effect_payload=box_payload)
+    templates = {
+        "choice_test_weapon": SimpleNamespace(name="武器"),
+        "choice_test_ring": SimpleNamespace(name="戒指"),
+        "choice_test_coin": SimpleNamespace(name="春秋币"),
+        "choice_test_armor": SimpleNamespace(name="铠甲"),
+    }
+    preview = build_chest_reward_preview(box, templates)
+    # 实际概率：武器 35% > 戒指 15% > 春秋币 10% > 铠甲 5%
+    assert preview["possible"] == ["武器 ×1", "戒指 ×1", "春秋币 ×2", "铠甲 ×1"]
+    assert "%" not in str(preview)
 
 
 @pytest.fixture

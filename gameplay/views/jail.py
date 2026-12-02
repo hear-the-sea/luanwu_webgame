@@ -21,7 +21,7 @@ from core.utils.locked_actions import (
     build_scoped_action_lock_key,
     release_scoped_action_lock,
 )
-from core.utils.rate_limit import rate_limit_json
+from core.utils.rate_limit import rate_limit_json, rate_limit_redirect
 from gameplay.selectors.jail import (
     build_prisoner_state,
     build_prisoner_states,
@@ -123,26 +123,35 @@ def _recruitment_redirect_response(request: HttpRequest, result: RecruitmentResu
             level=messages.warning,
             message=result.copy_text,
         )
+    level = int(result.starting_level or getattr(result.guest, "level", 1) or 1)
     return message_redirect(
         request,
         "gameplay:jail",
         level=messages.success,
         message=(
-            f"{result.copy_text} " f"{result.guest.display_name} 已成为 1 级门客｜初始忠诚 {result.initial_loyalty}。"
+            f"{result.copy_text} "
+            f"{result.guest.display_name} 已成为 {level} 级门客｜初始忠诚 {result.initial_loyalty}。"
         ).strip(),
     )
 
 
-def _recruitment_json_response(result: RecruitmentResult) -> JsonResponse:
+def _recruitment_json_response(manor: object, result: RecruitmentResult) -> JsonResponse:
+    level = (
+        int(result.starting_level or getattr(result.guest, "level", 1) or 1)
+        if result.recruited and result.guest is not None
+        else None
+    )
     return json_success(
         recruited=result.recruited,
         guest_id=result.guest.id if result.guest is not None else None,
         mode=result.mode,
+        starting_level=level,
         initial_loyalty=result.initial_loyalty,
         gold_cost=result.gold_cost,
         copy_key=result.copy_key,
         copy_params=result.copy_params,
         text=result.copy_text,
+        prisoner=None if result.recruited else build_prisoner_state(manor, result.prisoner),
     )
 
 
@@ -195,6 +204,7 @@ def oath_status_api(request: HttpRequest) -> JsonResponse:
 
 @login_required
 @require_POST
+@rate_limit_redirect("jail_recruit", limit=10, window_seconds=60, redirect_url="gameplay:jail")
 def recruit_prisoner_view(request: HttpRequest, prisoner_id: int) -> HttpResponse:
     manor = get_manor(request.user)
     mode = str(request.POST.get("mode") or "standard").strip()
@@ -216,6 +226,7 @@ def recruit_prisoner_view(request: HttpRequest, prisoner_id: int) -> HttpRespons
 
 @login_required
 @require_POST
+@rate_limit_redirect("jail_draw_pie", limit=30, window_seconds=60, redirect_url="gameplay:jail")
 def draw_pie_view(request: HttpRequest, prisoner_id: int) -> HttpResponse:
     manor = get_manor(request.user)
     return run_locked_redirect_action(
@@ -244,6 +255,7 @@ def draw_pie_view(request: HttpRequest, prisoner_id: int) -> HttpResponse:
 
 @login_required
 @require_POST
+@rate_limit_redirect("jail_release", limit=20, window_seconds=60, redirect_url="gameplay:jail")
 def release_prisoner_view(request: HttpRequest, prisoner_id: int) -> HttpResponse:
     manor = get_manor(request.user)
     return run_locked_redirect_action(
@@ -269,6 +281,7 @@ def release_prisoner_view(request: HttpRequest, prisoner_id: int) -> HttpRespons
 
 @login_required
 @require_POST
+@rate_limit_redirect("oath_add", limit=10, window_seconds=60, redirect_url="gameplay:oath_grove")
 def add_oath_bond_view(request: HttpRequest) -> HttpResponse:
     manor = get_manor(request.user)
     guest_id = safe_positive_int(request.POST.get("guest_id"), default=None)
@@ -298,6 +311,7 @@ def add_oath_bond_view(request: HttpRequest) -> HttpResponse:
 
 @login_required
 @require_POST
+@rate_limit_redirect("oath_remove", limit=10, window_seconds=60, redirect_url="gameplay:oath_grove")
 def remove_oath_bond_view(request: HttpRequest, guest_id: int) -> HttpResponse:
     manor = get_manor(request.user)
     return run_locked_redirect_action(
@@ -338,7 +352,7 @@ def recruit_prisoner_api(request: HttpRequest, prisoner_id: int) -> JsonResponse
         action_name="recruit_api",
         scope=str(prisoner_id),
         operation=lambda: recruit_prisoner(manor, int(prisoner_id), mode=mode),
-        success_response=_recruitment_json_response,
+        success_response=lambda result: _recruitment_json_response(manor, result),
         log_message="Unexpected jail recruit API error: manor_id=%s prisoner_id=%s",
         log_args=(getattr(manor, "id", None), prisoner_id),
         acquire_lock_fn=_acquire_jail_action_lock,
@@ -428,6 +442,7 @@ def interact_prisoner_api(request: HttpRequest, prisoner_id: int) -> JsonRespons
         success_response=lambda result: json_success(
             message="招降交互已结算",
             result=_interaction_result_payload(result),
+            used_speaker_id=getattr(result.log, "speaker_id", None),
             prisoner=build_prisoner_state(manor, result.prisoner),
         ),
         log_message="Unexpected jail interaction API error: manor_id=%s prisoner_id=%s",

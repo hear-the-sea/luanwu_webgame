@@ -4,6 +4,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
 
+const coreModule = require("../jail_page_core.js");
 const source = fs.readFileSync(path.join(__dirname, "..", "jail-page.js"), "utf8");
 
 const flushPromises = () => new Promise((resolve) => setImmediate(resolve));
@@ -590,4 +591,474 @@ test("request failures do not leave a scroll record for a later visit", async ()
   await flushPromises();
   assert.equal(harness.reloadCalls(), 0);
   assert.equal(harness.storage.size, 0);
+});
+
+class FakeElement {
+  constructor(tagName) {
+    this.tagName = String(tagName).toUpperCase();
+    this.children = [];
+    this.parentNode = null;
+    this.dataset = {};
+    this.attributes = new Map();
+    this.style = {};
+    this.disabled = false;
+    this.hidden = false;
+    this.value = "";
+    this.selected = false;
+    this.id = "";
+    this.type = "";
+    this._textContent = "";
+    this._classes = new Set();
+    this.classList = {
+      add: (...names) => names.forEach((n) => this._classes.add(n)),
+      remove: (...names) => names.forEach((n) => this._classes.delete(n)),
+      contains: (name) => this._classes.has(name),
+    };
+  }
+
+  get className() {
+    return Array.from(this._classes).join(" ");
+  }
+
+  set className(value) {
+    this._classes = new Set(String(value || "").split(/\s+/).filter(Boolean));
+  }
+
+  get firstChild() {
+    return this.children[0] || null;
+  }
+
+  get textContent() {
+    if (this.children.length === 0) {
+      return this._textContent;
+    }
+    return this.children.map((child) => child.textContent).join("");
+  }
+
+  set textContent(value) {
+    this.children = [];
+    this._textContent = String(value ?? "");
+  }
+
+  get options() {
+    return this.children.filter((child) => child.tagName === "OPTION");
+  }
+
+  get selectedOptions() {
+    return this.options.filter((option) => option.selected || (this.value && option.value === this.value));
+  }
+
+  setAttribute(name, value) {
+    const str = String(value);
+    this.attributes.set(name, str);
+    if (name === "id") this.id = str;
+    if (name === "type") this.type = str;
+    if (name === "class") this.className = str;
+    if (name.startsWith("data-")) {
+      const camel = name.slice(5).replace(/-([a-z])/g, (_, ch) => ch.toUpperCase());
+      this.dataset[camel] = str;
+    }
+  }
+
+  getAttribute(name) {
+    if (name.startsWith("data-")) {
+      const camel = name.slice(5).replace(/-([a-z])/g, (_, ch) => ch.toUpperCase());
+      if (camel in this.dataset) return this.dataset[camel];
+    }
+    return this.attributes.get(name) ?? null;
+  }
+
+  appendChild(child) {
+    child.parentNode = this;
+    this.children.push(child);
+    return child;
+  }
+
+  removeChild(child) {
+    const idx = this.children.indexOf(child);
+    if (idx >= 0) {
+      this.children.splice(idx, 1);
+      child.parentNode = null;
+    }
+    return child;
+  }
+
+  remove() {
+    if (this.parentNode) {
+      this.parentNode.removeChild(this);
+    }
+  }
+
+  focus() {}
+
+  matches(selector) {
+    const trimmed = selector.trim();
+    if (trimmed === "button") return this.tagName === "BUTTON";
+    if (trimmed === 'button[type="submit"]') return this.tagName === "BUTTON" && this.type === "submit";
+    if (trimmed === 'form[data-jail-release-form] button[type="submit"]') {
+      return this.tagName === "BUTTON" && this.type === "submit" && this.parentNode?.tagName === "FORM" && "jailReleaseForm" in this.parentNode.dataset;
+    }
+    const attrMatches = [...trimmed.matchAll(/\[([^\]=]+)(?:="([^"]*)")?\]/g)];
+    const tagMatch = trimmed.match(/^([a-z]+)/i);
+    if (tagMatch && this.tagName !== tagMatch[1].toUpperCase()) {
+      return false;
+    }
+    if (!attrMatches.length) {
+      return Boolean(tagMatch);
+    }
+    return attrMatches.every(([, attr, expected]) => {
+      const actual = this.getAttribute(attr);
+      if (expected === undefined) return actual !== null;
+      return actual === expected;
+    });
+  }
+
+  closest(selector) {
+    let cur = this;
+    while (cur) {
+      if (cur.matches(selector)) return cur;
+      cur = cur.parentNode;
+    }
+    return null;
+  }
+
+  querySelectorAll(selector) {
+    const results = [];
+    const visit = (node) => {
+      for (const child of node.children) {
+        if (child.matches(selector)) results.push(child);
+        visit(child);
+      }
+    };
+    visit(this);
+    return results;
+  }
+
+  querySelector(selector) {
+    return this.querySelectorAll(selector)[0] || null;
+  }
+}
+
+function createDynamicWorkspace({ fetchPayload, confirmed = true } = {}) {
+  const listeners = {};
+  const successCalls = [];
+  const errorCalls = [];
+  let reloadCalls = 0;
+
+  const root = new FakeElement("section");
+  root.setAttribute("data-jail-root", "1");
+  root.setAttribute("data-jail-capacity", "3");
+  root.addEventListener = (type, handler) => {
+    listeners[type] = handler;
+  };
+
+  const countEl = new FakeElement("strong");
+  countEl.setAttribute("data-jail-count", "");
+  countEl.textContent = "2 / 3";
+  root.appendChild(countEl);
+
+  const listEl = new FakeElement("div");
+  listEl.setAttribute("data-jail-prisoner-list", "");
+  root.appendChild(listEl);
+
+  const emptyEl = new FakeElement("section");
+  emptyEl.setAttribute("data-jail-empty-panel", "");
+  emptyEl.hidden = true;
+  root.appendChild(emptyEl);
+
+  const makeCard = (id, slot) => {
+    const card = new FakeElement("article");
+    card.setAttribute("data-prisoner-id", String(id));
+    card.setAttribute("data-jail-dynamic", "1");
+    card.setAttribute("data-observe-url", `/jail/${id}/observe/api/`);
+    card.setAttribute("data-milestone-url", `/jail/${id}/milestone/api/`);
+
+    const slotLabel = new FakeElement("span");
+    slotLabel.setAttribute("data-jail-slot-label", "");
+    slotLabel.textContent = `牢位 ${slot}`;
+    card.appendChild(slotLabel);
+
+    const historyBtn = new FakeElement("button");
+    historyBtn.setAttribute("data-jail-history-open", "");
+    card.appendChild(historyBtn);
+
+    const releaseForm = new FakeElement("form");
+    releaseForm.setAttribute("data-jail-release-form", "");
+    const releaseBtn = new FakeElement("button");
+    releaseBtn.type = "submit";
+    releaseForm.appendChild(releaseBtn);
+    card.appendChild(releaseForm);
+
+    for (const prefix of ["heart", "affinity"]) {
+      const val = new FakeElement("strong");
+      val.setAttribute(`data-jail-${prefix}-value`, "");
+      val.textContent = "50";
+      const track = new FakeElement("div");
+      track.setAttribute(`data-jail-${prefix}-track`, "");
+      const fill = new FakeElement("span");
+      fill.setAttribute(`data-jail-${prefix}-fill`, "");
+      track.appendChild(fill);
+      card.appendChild(val);
+      card.appendChild(track);
+    }
+
+    const rem = new FakeElement("strong");
+    rem.setAttribute("data-jail-remaining-actions", "");
+    rem.textContent = "2 / 2";
+    card.appendChild(rem);
+
+    const feed = new FakeElement("section");
+    feed.setAttribute("data-jail-dialogue-feed", "");
+    feed.hidden = true;
+    const feedCount = new FakeElement("span");
+    feedCount.setAttribute("data-jail-dialogue-count", "");
+    const feedList = new FakeElement("div");
+    feedList.setAttribute("data-jail-dialogue-list", "");
+    feed.appendChild(feedCount);
+    feed.appendChild(feedList);
+    card.appendChild(feed);
+
+    const milestoneSlot = new FakeElement("div");
+    milestoneSlot.setAttribute("data-jail-milestone-slot", "");
+    card.appendChild(milestoneSlot);
+
+    const clueCount = new FakeElement("span");
+    clueCount.setAttribute("data-jail-clue-count", "");
+    const obsBody = new FakeElement("div");
+    obsBody.setAttribute("data-jail-observation-body", "");
+    card.appendChild(clueCount);
+    card.appendChild(obsBody);
+
+    const methodsRem = new FakeElement("span");
+    methodsRem.setAttribute("data-jail-methods-remaining", "");
+    card.appendChild(methodsRem);
+
+    for (const methodKey of ["kindness", "bribe", "reason", "might"]) {
+      const mCard = new FakeElement("div");
+      mCard.setAttribute("data-method-card", methodKey);
+      const note = new FakeElement("span");
+      note.setAttribute("data-method-note", "");
+      const cost = new FakeElement("span");
+      cost.setAttribute("data-method-cost", "");
+      const streak = new FakeElement("span");
+      streak.setAttribute("data-method-streak", "");
+      streak.hidden = true;
+      const usedToday = new FakeElement("span");
+      usedToday.setAttribute("data-method-used-today", "");
+      usedToday.hidden = true;
+      mCard.appendChild(note);
+      mCard.appendChild(cost);
+      mCard.appendChild(streak);
+      mCard.appendChild(usedToday);
+
+      if (methodKey === "reason" || methodKey === "might") {
+        const select = new FakeElement("select");
+        select.setAttribute("data-speaker-select", methodKey);
+        const opt = new FakeElement("option");
+        opt.value = "42";
+        opt.dataset.speakerName = "纵横客";
+        opt.dataset.speakerArchetype = "文";
+        opt.dataset.speakerAssessment = "略占上风";
+        opt.textContent = "纵横客（文 · 略占上风）";
+        opt.selected = true;
+        select.value = "42";
+        select.appendChild(opt);
+        mCard.appendChild(select);
+      }
+
+      const btn = new FakeElement("button");
+      btn.setAttribute("data-jail-action", "interact");
+      btn.setAttribute("data-method", methodKey);
+      btn.setAttribute("data-action-url", `/jail/${id}/interact/api/`);
+      mCard.appendChild(btn);
+      card.appendChild(mCard);
+    }
+
+    const subtitle = new FakeElement("span");
+    subtitle.setAttribute("data-jail-recruitment-subtitle", "");
+    card.appendChild(subtitle);
+
+    for (const mode of ["standard", "negotiated", "heartfelt"]) {
+      const btn = new FakeElement("button");
+      btn.setAttribute("data-jail-action", "recruit");
+      btn.setAttribute("data-mode", mode);
+      btn.setAttribute("data-action-url", `/jail/${id}/recruit/api/`);
+      const conf = new FakeElement("em");
+      conf.setAttribute("data-offer-confidence", "");
+      const cond = new FakeElement("span");
+      cond.setAttribute("data-offer-condition", "");
+      const reward = new FakeElement("span");
+      reward.setAttribute("data-offer-reward", "");
+      btn.appendChild(conf);
+      btn.appendChild(cond);
+      btn.appendChild(reward);
+      card.appendChild(btn);
+    }
+
+    const historyData = new FakeElement("div");
+    historyData.setAttribute("data-jail-history-data", "");
+    card.appendChild(historyData);
+
+    listEl.appendChild(card);
+    return card;
+  };
+
+  const firstCard = makeCard(1, 1);
+  const secondCard = makeCard(2, 2);
+
+  const windowObject = {
+    scrollY: 300,
+    scrollX: 0,
+    sessionStorage: { getItem: () => null, setItem() {}, removeItem() {} },
+    scrollTo() {},
+    requestAnimationFrame(cb) { cb(); },
+    JailPageCore: coreModule,
+    gameConfirm: async () => confirmed,
+    gameDialog: {
+      success: async (message, options) => { successCalls.push({ message, options }); },
+      error: async (message, options) => { errorCalls.push({ message, options }); },
+      alert: async () => {},
+    },
+    location: {
+      pathname: "/jail/",
+      reload() { reloadCalls += 1; },
+    },
+  };
+  const documentObject = {
+    createElement: (tag) => new FakeElement(tag),
+    querySelector: (selector) => (selector === '[data-jail-root="1"]' ? root : null),
+  };
+
+  vm.runInNewContext(source, {
+    window: windowObject,
+    document: documentObject,
+    Promise,
+    Array,
+    Error,
+    Number,
+    String,
+    Boolean,
+    JSON,
+    fetch: async () => ({
+      ok: true,
+      json: async () => fetchPayload,
+    }),
+  }, { filename: "jail-page.js" });
+
+  return {
+    root,
+    listEl,
+    emptyEl,
+    countEl,
+    firstCard,
+    secondCard,
+    listeners,
+    successCalls,
+    errorCalls,
+    reloadCalls: () => reloadCalls,
+  };
+}
+
+test("dynamic interaction updates dossier in place without reload and syncs used speaker across cards", async () => {
+  const updatedPrisoner = {
+    id: 1,
+    heart: 42,
+    affinity: 38,
+    observed: true,
+    revealed_level: 2,
+    clues: [{ text: "线索一" }, { text: "线索二" }],
+    daily_limit: 2,
+    remaining_actions: 1,
+    can_interact: false,
+    recruitment_attempted_today: false,
+    pending_milestone: {
+      title: "沙盘问势",
+      threshold: 35,
+      prompt: "对方询问下一步取舍。",
+      choices: [
+        { key: "aligned", label: "展开地图", hint: "缓图归心" },
+        { key: "alternative", label: "直断大势", hint: "急破心防" },
+      ],
+    },
+    methods: {
+      kindness: { label: "礼贤下士", cost_text: "80,000 银两", note_status: "untested", note_label: "尚未试探", streak: 0, diminishing_next: false, used_today: false },
+      bribe: { label: "许以重利", cost_text: "1 根金条", note_status: "taboo", note_label: "已踩雷·忌讳", streak: 0, diminishing_next: false, used_today: false },
+      reason: { label: "陈明大势", cost_text: "无额外消耗", note_status: "matched", note_label: "已验证·契合", streak: 2, diminishing_next: true, used_today: true },
+      might: { label: "以武慑服", cost_text: "无额外消耗", note_status: "untested", note_label: "尚未试探", streak: 0, diminishing_next: false, used_today: false },
+    },
+    speaker_options: {
+      reason: [{ id: 42, name: "纵横客", archetype_label: "文", assessment: "略占上风", used_today: true, available: false }],
+      might: [{ id: 42, name: "纵横客", archetype_label: "文", assessment: "难以奏效", used_today: true, available: false }],
+    },
+    recruitment_offers: {
+      standard: { mode: "standard", eligible: false, gold_cost: 1, initial_loyalty: 35, starting_level: 1, reward_summary: "标准随机", confidence_tier: "low", confidence_label: "勉强一试", heart_max: 30, affinity_min: 0 },
+      negotiated: { mode: "negotiated", eligible: false, gold_cost: 1, initial_loyalty: 50, starting_level: 3, reward_summary: "属性择优", confidence_tier: "medium", confidence_label: "五五之数", heart_max: 45, affinity_min: 60 },
+      heartfelt: { mode: "heartfelt", eligible: false, gold_cost: 2, initial_loyalty: 65, starting_level: 5, reward_summary: "属性择优 · 运势保底", confidence_tier: "high", confidence_label: "十拿九稳", heart_max: 100, affinity_min: 100 },
+    },
+    history: [
+      { method_label: "陈明大势", outcome: "matched", outcome_label: "投其所好", text: "对方频频点头。", heart_delta: -6, affinity_delta: 12, speaker_name: "纵横客", speaker_loyalty_delta: 0 },
+    ],
+  };
+  const ws = createDynamicWorkspace({
+    fetchPayload: { success: true, used_speaker_id: 42, result: { text: "对方频频点头。", heart_delta: -6, affinity_delta: 12 }, prisoner: updatedPrisoner },
+  });
+
+  const reasonBtn = ws.firstCard.querySelector('button[data-jail-action="interact"][data-method="reason"]');
+  ws.listeners.click({ target: reasonBtn, preventDefault() {} });
+  await flushPromises();
+  await flushPromises();
+
+  assert.equal(ws.reloadCalls(), 0);
+  assert.equal(ws.successCalls.length, 0);
+  assert.equal(ws.errorCalls.length, 0);
+  assert.equal(ws.firstCard.querySelector("[data-jail-heart-value]").textContent, "42");
+  assert.equal(ws.firstCard.querySelector("[data-jail-affinity-value]").textContent, "38");
+  assert.equal(ws.firstCard.querySelector("[data-jail-dialogue-feed]").hidden, false);
+  assert.match(ws.firstCard.querySelector("[data-jail-dialogue-list]").textContent, /对方频频点头/);
+
+  const milestoneBtns = ws.firstCard.querySelectorAll('button[data-jail-action="milestone"]');
+  assert.equal(milestoneBtns.length, 2);
+  assert.equal(milestoneBtns[0].className, "tw-btn-secondary jail-milestone-choice");
+  assert.equal(milestoneBtns[1].className, "tw-btn-secondary jail-milestone-choice");
+
+  const reasonCard = ws.firstCard.querySelector('[data-method-card="reason"]');
+  assert.equal(reasonCard.querySelector("[data-method-note]").textContent, "已验证·契合");
+  assert.equal(reasonCard.querySelector("[data-method-streak]").hidden, false);
+  assert.equal(reasonCard.querySelector("[data-method-used-today]").hidden, false);
+
+  const otherReasonSelect = ws.secondCard.querySelector('select[data-speaker-select="reason"]');
+  assert.equal(otherReasonSelect.options[0].disabled, true);
+  assert.match(otherReasonSelect.options[0].textContent, /今日已用/);
+  assert.equal(otherReasonSelect.value, "");
+  assert.equal(ws.firstCard.querySelector("button[data-jail-history-open]").disabled, false);
+  assert.equal(ws.firstCard.querySelector('form[data-jail-release-form] button[type="submit"]').disabled, false);
+});
+
+test("dynamic successful recruitment shows starting level and removes card without reload", async () => {
+  const ws = createDynamicWorkspace({
+    fetchPayload: {
+      success: true,
+      recruited: true,
+      guest_id: 99,
+      mode: "heartfelt",
+      starting_level: 5,
+      initial_loyalty: 65,
+      gold_cost: 2,
+      text: "对方推开牢门郑重行礼。",
+      prisoner: null,
+    },
+  });
+
+  const heartfeltBtn = ws.firstCard.querySelector('button[data-jail-action="recruit"][data-mode="heartfelt"]');
+  ws.listeners.click({ target: heartfeltBtn, preventDefault() {} });
+  await flushPromises();
+  await flushPromises();
+
+  assert.equal(ws.reloadCalls(), 0);
+  assert.equal(ws.successCalls.length, 1);
+  assert.equal(ws.successCalls[0].options.title, "归附完成");
+  assert.match(ws.successCalls[0].message, /已成为 5 级门客｜初始忠诚 65/);
+  assert.equal(ws.listEl.children.length, 1);
+  assert.equal(ws.secondCard.querySelector("[data-jail-slot-label]").textContent, "牢位 1");
+  assert.equal(ws.countEl.textContent, "1 / 3");
 });

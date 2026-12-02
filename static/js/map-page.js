@@ -1,8 +1,19 @@
 (function () {
-  const page = document.getElementById("map-page");
-  if (!page) {
-    return;
+  let activeCleanup = null;
+
+  function cleanupMapPage() {
+    if (typeof activeCleanup === "function") {
+      activeCleanup();
+      activeCleanup = null;
+    }
   }
+
+  function initMapPage() {
+    const page = document.getElementById("map-page");
+    if (!page || page.dataset.mapPageBound === "1") {
+      return;
+    }
+    page.dataset.mapPageBound = "1";
 
   const mapApiBase = page.dataset.mapApiBase || "";
   const mapBackfillApiUrl = page.dataset.mapBackfillApiUrl || "";
@@ -374,5 +385,20 @@
     });
   }
 
+  activeCleanup = () => {
+    searchRequestId += 1;
+    if (searchController) {
+      searchController.abort();
+      searchController = null;
+    }
+  };
+
   loadManors(1);
+  }
+
+  initMapPage();
+  if (typeof document.addEventListener === "function") {
+    document.addEventListener("partial-nav:started", cleanupMapPage);
+    document.addEventListener("partial-nav:loaded", initMapPage);
+  }
 })();

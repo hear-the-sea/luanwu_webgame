@@ -218,3 +218,19 @@ def test_profile_rejects_empty_milestone_choice_label():
 
     with pytest.raises(ValueError, match="label 不能为空"):
         normalize_profiles(raw)
+
+
+def test_profile_rejects_empty_milestone_choice_hint():
+    raw = _raw_profiles()
+    raw["milestones"]["kindness_35"]["options"]["alternative"]["hint"] = ""
+
+    with pytest.raises(ValueError, match="hint 不能为空"):
+        normalize_profiles(raw)
+
+
+def test_profile_rejects_non_bool_luck_floor():
+    raw = _raw_profiles()
+    raw["recruitment"]["heartfelt"]["luck_floor_to_template"] = 1
+
+    with pytest.raises(ValueError, match="必须是布尔值"):
+        normalize_profiles(raw)

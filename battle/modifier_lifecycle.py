@@ -113,7 +113,7 @@ def refresh_modifier_projections(modifiers: dict[str, Any]) -> None:
             continue
         total = 1.0
         for value in sources.values():
-            total *= float(value or 1.0)
+            total *= 1.0 if value is None else float(value)
         modifiers[flat_key] = total
 
     reflect_sources = modifiers.get("reflect_sources")

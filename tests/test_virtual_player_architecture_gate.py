@@ -116,7 +116,17 @@ BOT_PROFILE_DIRECT_IMPORTS = {
     "gameplay/services/virtual_player_core/external_reconciliation.py": "reconciliation profile selection and locking boundary",
     "gameplay/services/virtual_player_core/maintenance_cycle.py": "V2 maintenance cycle profile ownership and locking boundary",
     "gameplay/services/virtual_player_core/maintenance_completion.py": "V2 domain completion reconcile profile selection and locking boundary",
-    "gameplay/services/virtual_player_core/maintenance.py": "maintenance selection, locking, and lifecycle boundary",
+    "gameplay/services/virtual_player_core/maintenance_arena_acceleration.py": "arena reserve accelerated growth profile reads",
+    "gameplay/services/virtual_player_core/maintenance_arena_assignments.py": "arena training assignment persistence profile binding",
+    "gameplay/services/virtual_player_core/maintenance_candidate_helpers.py": "domain candidate builder profile type contract",
+    "gameplay/services/virtual_player_core/maintenance_executor.py": "maintenance execution profile lock and revalidation boundary",
+    "gameplay/services/virtual_player_core/maintenance_lifecycle.py": "profile retirement and reactivation lifecycle boundary",
+    "gameplay/services/virtual_player_core/maintenance_models.py": "maintenance plan and snapshot profile data model",
+    "gameplay/services/virtual_player_core/maintenance_orchestration.py": "single-profile maintenance attempt orchestration boundary",
+    "gameplay/services/virtual_player_core/maintenance_planner.py": "single-profile V2 maintenance planning boundary",
+    "gameplay/services/virtual_player_core/maintenance_preconditions.py": "maintenance precondition digest and policy resolution boundary",
+    "gameplay/services/virtual_player_core/maintenance_scheduled_cycles.py": "Policy-2 scheduled cycle persistence and profile schedule update boundary",
+    "gameplay/services/virtual_player_core/maintenance_scheduler.py": "due-profile batch selection and snapshot preloading boundary",
     "gameplay/services/virtual_player_core/policy_alignment.py": "guarded policy release and V2 profile alignment write boundary",
     "gameplay/services/virtual_player_core/population_runtime.py": "population selection and locking before delegated writes",
     "gameplay/services/virtual_player_core/policy_registry.py": "read-only policy retirement reference checks",
@@ -159,7 +169,7 @@ BOT_PROFILE_RELATION_READERS = {
 }
 
 BOT_PROFILE_GATE_A_WRITE_OWNERS = {
-    "gameplay/services/virtual_player_core/maintenance.py",
+    "gameplay/services/virtual_player_core/maintenance_scheduled_cycles.py",
     "gameplay/services/virtual_player_core/policy_alignment.py",
     "gameplay/services/virtual_player_core/profile_store.py",
     "gameplay/services/virtual_player_core/recruitment.py",

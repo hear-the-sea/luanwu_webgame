@@ -20,9 +20,15 @@ __pycache__/
 htmlcov/
 
 .env
-.env.docker
+.env.*
+!.env.example
+!.env.docker.example
+!.env.docker.prod.example
+.aws/
 .local/
+.local_state/
 .local_preview_media/
+test-results/
 config/local_preview_urls.py
 config/settings/local_preview.py
 scripts/guest_avatar_preview.html

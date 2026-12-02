@@ -15,6 +15,7 @@ from django.views.generic import TemplateView
 
 from core.exceptions import GameError
 from core.utils import sanitize_error_message
+from core.utils.rate_limit import rate_limit_redirect
 from gameplay.services.manor.core import get_manor, project_manor_activity_for_read
 from gameplay.views.read_helpers import get_prepared_manor_for_read
 from guests.models import GuestStatus
@@ -48,6 +49,7 @@ class XiaoyaoShanzhuangView(LoginRequiredMixin, TemplateView):
 
 @login_required
 @require_POST
+@rate_limit_redirect("xiaoyao_move_in", limit=20, window_seconds=60)
 def move_guest_to_xiaoyao_view(request: HttpRequest, pk: int) -> HttpResponse:
     try:
         name = move_guest_to_xiaoyao(get_manor(request.user), pk)
@@ -62,6 +64,7 @@ def move_guest_to_xiaoyao_view(request: HttpRequest, pk: int) -> HttpResponse:
 
 @login_required
 @require_POST
+@rate_limit_redirect("xiaoyao_return", limit=20, window_seconds=60)
 def return_guest_from_xiaoyao_view(request: HttpRequest, pk: int) -> HttpResponse:
     try:
         name = return_guest_from_xiaoyao(get_manor(request.user), pk)

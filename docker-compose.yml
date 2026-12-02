@@ -63,7 +63,7 @@ services:
     environment:
       DJANGO_RUN_MIGRATIONS: "1"
       DJANGO_COLLECTSTATIC: "1"
-    command: ["bash", "/app/docker/entrypoint.sh", "python", "manage.py", "runserver", "0.0.0.0:8000"]
+    command: ["python", "manage.py", "runserver", "0.0.0.0:8000"]
     volumes:
       - .:/app
       - media:/app/media
@@ -89,7 +89,7 @@ services:
   worker:
     build: .
     env_file: .env.docker
-    command: ["bash", "/app/docker/entrypoint.sh", "celery", "-A", "config", "worker", "-l", "info"]
+    command: ["celery", "-A", "config", "worker", "-l", "info"]
     volumes:
       - .:/app
       - media:/app/media
@@ -107,8 +107,6 @@ services:
     build: .
     env_file: .env.docker
     command:
-      - bash
-      - /app/docker/entrypoint.sh
       - celery
       - -A
       - config

@@ -8,7 +8,13 @@ from django.core.management.base import BaseCommand, CommandError
 
 from battle.models import TroopTemplate
 from core.utils import safe_int
-from core.utils.image_utils import compress_and_resize_image, resolve_image_source_path
+from core.utils.image_utils import (
+    build_deterministic_webp_asset_name,
+    compress_and_resize_image,
+    is_deterministic_webp_asset_fresh,
+    resolve_image_source_path,
+    save_deterministic_webp_asset,
+)
 from core.utils.yaml_loader import ensure_list, ensure_mapping, load_yaml_data
 from gameplay.services.utils.template_cache import clear_troop_template_caches
 
@@ -56,20 +62,31 @@ def _load_avatar_for_troop(
         )
         return
 
+    target_name = build_deterministic_webp_asset_name("troops/", avatar_filename)
+    storage = obj.avatar.storage
+
     try:
-        compressed_file, new_filename = compress_and_resize_image(
-            avatar_path,
-            max_size=(300, 300),
-            quality=85,
-            convert_to_webp=True,
-        )
-        if obj.avatar:
-            obj.avatar.delete(save=False)
-        obj.avatar.save(new_filename, compressed_file, save=True)
+        if is_deterministic_webp_asset_fresh(storage, target_name, avatar_path):
+            stored_name = target_name
+        else:
+            compressed_file, _new_filename = compress_and_resize_image(
+                avatar_path,
+                max_size=(300, 300),
+                quality=85,
+                convert_to_webp=True,
+            )
+            stored_name = save_deterministic_webp_asset(storage, target_name, compressed_file, overwrite=True)
+
+        old_name = obj.avatar.name if obj.avatar and obj.avatar.name else ""
+        if old_name != stored_name:
+            obj.avatar.name = stored_name
+            obj.save(update_fields=["avatar"])
+            if old_name and not TroopTemplate.objects.filter(avatar=old_name).exclude(pk=obj.pk).exists():
+                storage.delete(old_name)
         _log_info(
             command,
             verbosity,
-            command.style.SUCCESS(f"  [OK] Compressed and loaded avatar: {avatar_filename} -> {new_filename}"),
+            command.style.SUCCESS(f"  [OK] Loaded troop avatar: {avatar_filename} -> {stored_name}"),
         )
     except TROOP_AVATAR_LOAD_RECOVERABLE_EXCEPTIONS as exc:
         _log_info(command, verbosity, command.style.WARNING(f"  [FAIL] Failed to load avatar {avatar_filename}: {exc}"))

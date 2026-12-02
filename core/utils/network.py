@@ -105,15 +105,17 @@ def get_asgi_client_ip(scope: Mapping[str, Any], *, trust_proxy: bool = False) -
     if not _is_trusted_proxy(remote_addr, trusted_proxy_ips):
         return remote_addr
 
-    x_forwarded_for = ""
+    forwarded_parts: list[str] = []
     for raw_name, raw_value in scope.get("headers") or []:
         if bytes(raw_name).lower() != b"x-forwarded-for":
             continue
         try:
-            x_forwarded_for = bytes(raw_value).decode("latin-1")
+            decoded = bytes(raw_value).decode("latin-1").strip()
         except (TypeError, ValueError, UnicodeError):
-            x_forwarded_for = ""
-        break
+            continue
+        if decoded:
+            forwarded_parts.append(decoded)
+    x_forwarded_for = ", ".join(forwarded_parts)
 
     if not x_forwarded_for:
         return remote_addr

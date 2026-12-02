@@ -8,7 +8,7 @@
 {% endblock %}
 
 {% block content %}
-<section class="dashboard production-page jail-workspace" data-jail-root="1">
+<section class="dashboard production-page jail-workspace" data-jail-root="1" data-jail-capacity="{{ jail_capacity }}">
   <form class="jail-csrf" aria-hidden="true">{% csrf_token %}</form>
 
   <header class="production-page-header jail-page-header">
@@ -17,19 +17,24 @@
         <h1>监牢</h1>
       </div>
       <div class="production-page-meta">
-        <span class="production-meta-item">在押名额 <strong>{{ prisoner_states|length }} / {{ jail_capacity }}</strong></span>
+        <span class="production-meta-item">在押名额 <strong data-jail-count>{{ prisoner_states|length }} / {{ jail_capacity }}</strong></span>
       </div>
     </div>
   </header>
 
-  {% if prisoner_states %}
-  <div class="jail-prisoner-list">
+  <div class="jail-prisoner-list" data-jail-prisoner-list{% if not prisoner_states %} hidden{% endif %}>
     {% for p in prisoner_states %}
-    <article class="production-panel jail-cell jail-prisoner-panel" data-prisoner-id="{{ p.id }}">
+    <article
+      class="production-panel jail-cell jail-prisoner-panel"
+      data-prisoner-id="{{ p.id }}"
+      data-jail-dynamic="1"
+      data-observe-url="{% url 'gameplay:observe_prisoner_api' p.id %}"
+      data-milestone-url="{% url 'gameplay:resolve_jail_milestone_api' p.id %}"
+    >
       <header class="production-panel-heading jail-cell-header jail-prisoner-header">
         <div class="jail-prisoner-identity">
           <div class="jail-prisoner-title-row">
-            <span class="production-page-level jail-slot-label">牢位 {{ forloop.counter }}</span>
+            <span class="production-page-level jail-slot-label" data-jail-slot-label>牢位 {{ forloop.counter }}</span>
             <h2>{{ p.name }}</h2>
           </div>
           <div class="jail-prisoner-meta">
@@ -60,79 +65,105 @@
       <div class="production-panel-body jail-cell-content jail-prisoner-content">
         <div class="jail-status-grid">
           <div class="jail-status-item">
-            <div class="jail-status-label"><span>心防</span><strong>{{ p.heart }}</strong></div>
-            <div class="jail-meter-track" role="progressbar" aria-label="{{ p.name }}心防" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ p.heart }}">
-              <span class="jail-meter-fill jail-meter-fill--heart" style="width: {{ p.heart }}%"></span>
+            <div class="jail-status-label"><span>心防</span><strong data-jail-heart-value>{{ p.heart }}</strong></div>
+            <div class="jail-meter-track" data-jail-heart-track role="progressbar" aria-label="{{ p.name }}心防" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ p.heart }}">
+              <span class="jail-meter-fill jail-meter-fill--heart" data-jail-heart-fill style="width: {{ p.heart }}%"></span>
             </div>
           </div>
           <div class="jail-status-item">
-            <div class="jail-status-label"><span>归心</span><strong>{{ p.affinity }}</strong></div>
-            <div class="jail-meter-track" role="progressbar" aria-label="{{ p.name }}归心" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ p.affinity }}">
-              <span class="jail-meter-fill jail-meter-fill--affinity" style="width: {{ p.affinity }}%"></span>
+            <div class="jail-status-label"><span>归心</span><strong data-jail-affinity-value>{{ p.affinity }}</strong></div>
+            <div class="jail-meter-track" data-jail-affinity-track role="progressbar" aria-label="{{ p.name }}归心" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ p.affinity }}">
+              <span class="jail-meter-fill jail-meter-fill--affinity" data-jail-affinity-fill style="width: {{ p.affinity }}%"></span>
             </div>
           </div>
           <div class="jail-status-item jail-status-item--actions">
             <span>今日剩余行动</span>
-            <strong>{{ p.remaining_actions }} / {{ p.daily_limit }}</strong>
+            <strong data-jail-remaining-actions>{{ p.remaining_actions }} / {{ p.daily_limit }}</strong>
           </div>
         </div>
 
-        {% if p.pending_milestone %}
-        <section class="jail-milestone" aria-labelledby="milestone-{{ p.id }}">
-          <div class="jail-section-title jail-section-title--event">
-            <h3 id="milestone-{{ p.id }}">{{ p.pending_milestone.title }}</h3>
-            <span>归心 {{ p.pending_milestone.threshold }}</span>
+        <section class="jail-dialogue-feed" data-jail-dialogue-feed aria-live="polite"{% if not p.history %} hidden{% endif %}>
+          <div class="jail-section-title jail-section-title--compact">
+            <h3>近期对答</h3>
+            <span data-jail-dialogue-count>{% if p.history %}近 {{ p.history|length }} 条记录{% endif %}</span>
           </div>
-          <p>{{ p.pending_milestone.prompt }}</p>
-          <div class="jail-choice-row">
-            {% for choice in p.pending_milestone.choices %}
-            <button
-              type="button"
-              class="{% if choice.key == 'aligned' %}tw-btn-primary{% else %}tw-btn-secondary{% endif %}"
-              data-jail-action="milestone"
-              data-choice="{{ choice.key }}"
-              data-action-url="{% url 'gameplay:resolve_jail_milestone_api' p.id %}"
-            >{{ choice.label }}</button>
+          <div class="jail-dialogue-list" data-jail-dialogue-list>
+            {% for item in p.history|slice:":2" %}
+            <div class="jail-dialogue-entry{% if forloop.first %} jail-dialogue-entry--latest{% endif %}">
+              <div class="jail-dialogue-head">
+                <span class="jail-dialogue-badge jail-dialogue-badge--{{ item.outcome }}">{{ item.method_label }} · {{ item.outcome_label }}</span>
+                <span class="jail-dialogue-delta">心防 {% if item.heart_delta > 0 %}+{% endif %}{{ item.heart_delta }} · 归心 {% if item.affinity_delta > 0 %}+{% endif %}{{ item.affinity_delta }}{% if item.speaker_loyalty_delta %} · {{ item.speaker_name }}忠诚 {{ item.speaker_loyalty_delta }}{% endif %}</span>
+              </div>
+              <p class="jail-dialogue-text">{{ item.text }}</p>
+            </div>
             {% endfor %}
           </div>
         </section>
-        {% endif %}
+
+        <div data-jail-milestone-slot>
+          {% if p.pending_milestone %}
+          <section class="jail-milestone" aria-labelledby="milestone-{{ p.id }}">
+            <div class="jail-section-title jail-section-title--event">
+              <h3 id="milestone-{{ p.id }}">{{ p.pending_milestone.title }}</h3>
+              <span>归心 {{ p.pending_milestone.threshold }} · 策略抉择</span>
+            </div>
+            <p>{{ p.pending_milestone.prompt }}</p>
+            <div class="jail-choice-row">
+              {% for choice in p.pending_milestone.choices %}
+              <button
+                type="button"
+                class="tw-btn-secondary jail-milestone-choice"
+                data-jail-action="milestone"
+                data-choice="{{ choice.key }}"
+                data-action-url="{% url 'gameplay:resolve_jail_milestone_api' p.id %}"
+              ><strong>{{ choice.label }}</strong><span class="jail-choice-hint">{{ choice.hint }}</span></button>
+              {% endfor %}
+            </div>
+          </section>
+          {% endif %}
+        </div>
 
         <div class="jail-operation-grid">
           <section class="jail-subsection jail-observation" aria-labelledby="observation-{{ p.id }}">
             <div class="jail-section-title">
               <h3 id="observation-{{ p.id }}">察言记录</h3>
-              <span>线索 {{ p.revealed_level }}/3</span>
+              <span data-jail-clue-count>线索 {{ p.revealed_level }}/3</span>
             </div>
-            {% if p.observed %}
-              {% if p.clues %}
-              <ol class="jail-clue-list">
-                {% for clue in p.clues %}<li>{{ clue.text }}</li>{% endfor %}
-              </ol>
+            <div data-jail-observation-body>
+              {% if p.observed %}
+                {% if p.clues %}
+                <ol class="jail-clue-list">
+                  {% for clue in p.clues %}<li>{{ clue.text }}</li>{% endfor %}
+                </ol>
+                {% else %}
+                <p class="jail-muted">暂未发现新的线索。</p>
+                {% endif %}
               {% else %}
-              <p class="jail-muted">暂未发现新的线索。</p>
+                <p class="jail-muted">先观察其言行，再决定采用何种手段。</p>
+                <button
+                  type="button"
+                  class="tw-btn-primary jail-observe-btn"
+                  data-jail-action="observe"
+                  data-action-url="{% url 'gameplay:observe_prisoner_api' p.id %}"
+                >察言观色</button>
               {% endif %}
-            {% else %}
-              <p class="jail-muted">先观察其言行，再决定采用何种手段。</p>
-              <button
-                type="button"
-                class="tw-btn-primary jail-observe-btn"
-                data-jail-action="observe"
-                data-action-url="{% url 'gameplay:observe_prisoner_api' p.id %}"
-              >察言观色</button>
-            {% endif %}
+            </div>
           </section>
 
           <section class="jail-subsection jail-methods" aria-labelledby="methods-{{ p.id }}">
             <div class="jail-section-title">
               <h3 id="methods-{{ p.id }}">招降手段</h3>
-              <span>剩余 {{ p.remaining_actions }} 次</span>
+              <span data-jail-methods-remaining>剩余 {{ p.remaining_actions }} 次</span>
             </div>
             <div class="jail-method-grid">
-              <div class="jail-method">
+              <div class="jail-method" data-method-card="kindness">
                 <div>
-                  <strong>{{ p.methods.kindness.label }}</strong>
-                  <span>{{ p.methods.kindness.cost_text }}</span>
+                  <div class="jail-method-title-row">
+                    <strong>{{ p.methods.kindness.label }}</strong>
+                    <span class="jail-method-note jail-method-note--{{ p.methods.kindness.note_status }}" data-method-note>{{ p.methods.kindness.note_label }}</span>
+                  </div>
+                  <span data-method-cost>{{ p.methods.kindness.cost_text }}</span>
+                  <span class="jail-method-warn" data-method-streak{% if not p.methods.kindness.diminishing_next %} hidden{% endif %}>{% if p.methods.kindness.diminishing_next %}连用 {{ p.methods.kindness.streak }} 次 · 再用递减{% endif %}</span>
                 </div>
                 <button
                   type="button"
@@ -143,10 +174,14 @@
                   {% if not p.can_interact %}disabled{% endif %}
                 >礼待</button>
               </div>
-              <div class="jail-method">
+              <div class="jail-method" data-method-card="bribe">
                 <div>
-                  <strong>{{ p.methods.bribe.label }}</strong>
-                  <span>{{ p.methods.bribe.cost_text }}</span>
+                  <div class="jail-method-title-row">
+                    <strong>{{ p.methods.bribe.label }}</strong>
+                    <span class="jail-method-note jail-method-note--{{ p.methods.bribe.note_status }}" data-method-note>{{ p.methods.bribe.note_label }}</span>
+                  </div>
+                  <span data-method-cost>{{ p.methods.bribe.cost_text }}</span>
+                  <span class="jail-method-warn" data-method-streak{% if not p.methods.bribe.diminishing_next %} hidden{% endif %}>{% if p.methods.bribe.diminishing_next %}连用 {{ p.methods.bribe.streak }} 次 · 再用递减{% endif %}</span>
                 </div>
                 <form method="post" action="{% url 'gameplay:draw_pie_view' p.id %}">
                   {% csrf_token %}
@@ -160,21 +195,29 @@
                   >利诱</button>
                 </form>
               </div>
-              <div class="jail-method jail-method--speaker">
+              <div class="jail-method jail-method--speaker" data-method-card="reason">
                 <div>
-                  <strong>{{ p.methods.reason.label }}</strong>
-                  <span>{{ p.methods.reason.cost_text }}</span>
+                  <div class="jail-method-title-row">
+                    <strong>{{ p.methods.reason.label }}</strong>
+                    <span class="jail-method-note jail-method-note--{{ p.methods.reason.note_status }}" data-method-note>{{ p.methods.reason.note_label }}</span>
+                  </div>
+                  <span data-method-cost>{{ p.methods.reason.cost_text }}</span>
+                  <span class="jail-method-warn" data-method-streak{% if not p.methods.reason.diminishing_next %} hidden{% endif %}>{% if p.methods.reason.diminishing_next %}连用 {{ p.methods.reason.streak }} 次 · 再用递减{% endif %}</span>
+                  <span class="jail-method-warn" data-method-used-today{% if not p.methods.reason.used_today %} hidden{% endif %}>{% if p.methods.reason.used_today %}今日已用{% endif %}</span>
                 </div>
                 <label class="jail-speaker-select">
                   <span>选择说客</span>
-                  <select data-speaker-select="reason" aria-label="陈明大势说客" {% if not p.can_interact %}disabled{% endif %}>
+                  <select data-speaker-select="reason" aria-label="陈明大势说客" {% if not p.can_interact or p.methods.reason.used_today %}disabled{% endif %}>
                     <option value="">请选择</option>
                     {% for speaker in p.speaker_options.reason %}
                     <option
                       value="{{ speaker.id }}"
                       data-speaker-name="{{ speaker.name }}"
+                      data-speaker-archetype="{{ speaker.archetype_label }}"
+                      data-speaker-assessment="{{ speaker.assessment }}"
+                      data-speaker-used-today="{% if speaker.used_today %}1{% else %}0{% endif %}"
                       {% if not speaker.available %}disabled{% endif %}
-                    >{{ speaker.name }}{% if speaker.used_today %} · 今日已用{% endif %}</option>
+                    >{{ speaker.name }}（{{ speaker.archetype_label }} · {{ speaker.assessment }}）{% if speaker.used_today %} · 今日已用{% endif %}</option>
                     {% endfor %}
                   </select>
                 </label>
@@ -184,24 +227,32 @@
                   data-jail-action="interact"
                   data-method="reason"
                   data-action-url="{% url 'gameplay:interact_prisoner_api' p.id %}"
-                  {% if not p.can_interact %}disabled{% endif %}
+                  {% if not p.can_interact or p.methods.reason.used_today %}disabled{% endif %}
                 >说服</button>
               </div>
-              <div class="jail-method jail-method--speaker">
+              <div class="jail-method jail-method--speaker" data-method-card="might">
                 <div>
-                  <strong>{{ p.methods.might.label }}</strong>
-                  <span>{{ p.methods.might.cost_text }}</span>
+                  <div class="jail-method-title-row">
+                    <strong>{{ p.methods.might.label }}</strong>
+                    <span class="jail-method-note jail-method-note--{{ p.methods.might.note_status }}" data-method-note>{{ p.methods.might.note_label }}</span>
+                  </div>
+                  <span data-method-cost>{{ p.methods.might.cost_text }}</span>
+                  <span class="jail-method-warn" data-method-streak{% if not p.methods.might.diminishing_next %} hidden{% endif %}>{% if p.methods.might.diminishing_next %}连用 {{ p.methods.might.streak }} 次 · 再用递减{% endif %}</span>
+                  <span class="jail-method-warn" data-method-used-today{% if not p.methods.might.used_today %} hidden{% endif %}>{% if p.methods.might.used_today %}今日已用{% endif %}</span>
                 </div>
                 <label class="jail-speaker-select">
                   <span>选择说客</span>
-                  <select data-speaker-select="might" aria-label="以武慑服说客" {% if not p.can_interact %}disabled{% endif %}>
+                  <select data-speaker-select="might" aria-label="以武慑服说客" {% if not p.can_interact or p.methods.might.used_today %}disabled{% endif %}>
                     <option value="">请选择</option>
                     {% for speaker in p.speaker_options.might %}
                     <option
                       value="{{ speaker.id }}"
                       data-speaker-name="{{ speaker.name }}"
+                      data-speaker-archetype="{{ speaker.archetype_label }}"
+                      data-speaker-assessment="{{ speaker.assessment }}"
+                      data-speaker-used-today="{% if speaker.used_today %}1{% else %}0{% endif %}"
                       {% if not speaker.available %}disabled{% endif %}
-                    >{{ speaker.name }}{% if speaker.used_today %} · 今日已用{% endif %}</option>
+                    >{{ speaker.name }}（{{ speaker.archetype_label }} · {{ speaker.assessment }}）{% if speaker.used_today %} · 今日已用{% endif %}</option>
                     {% endfor %}
                   </select>
                 </label>
@@ -211,7 +262,7 @@
                   data-jail-action="interact"
                   data-method="might"
                   data-action-url="{% url 'gameplay:interact_prisoner_api' p.id %}"
-                  {% if not p.can_interact %}disabled{% endif %}
+                  {% if not p.can_interact or p.methods.might.used_today %}disabled{% endif %}
                 >慑服</button>
               </div>
             </div>
@@ -221,7 +272,7 @@
         <section class="jail-subsection jail-recruitment" aria-labelledby="recruitment-{{ p.id }}">
           <div class="jail-section-title">
             <h3 id="recruitment-{{ p.id }}">归附决断</h3>
-            <span>归附后成为 1 级门客{% if p.recruitment_attempted_today %} · 今日已尝试{% endif %}</span>
+            <span data-jail-recruitment-subtitle>按归附方式继承起步等级与属性择优{% if p.recruitment_attempted_today %} · 今日已尝试{% endif %}</span>
           </div>
           <div class="jail-offer-grid">
             <button
@@ -231,7 +282,11 @@
               data-mode="standard"
               data-action-url="{% url 'gameplay:recruit_prisoner_api' p.id %}"
               {% if not p.recruitment_offers.standard.eligible or p.pending_milestone or p.recruitment_attempted_today %}disabled{% endif %}
-            ><strong>{{ p.recruitment_offers.standard.label }}</strong><span>心防 ≤ {{ p.recruitment_offers.standard.heart_max }} · {{ p.recruitment_offers.standard.gold_cost }} 金条 · 忠诚 {{ p.recruitment_offers.standard.initial_loyalty }}</span></button>
+            >
+              <span class="jail-offer-head"><strong>{{ p.recruitment_offers.standard.label }}</strong><em class="jail-confidence jail-confidence--{{ p.recruitment_offers.standard.confidence_tier }}" data-offer-confidence>{{ p.recruitment_offers.standard.confidence_label }}</em></span>
+              <span data-offer-condition>心防 ≤ {{ p.recruitment_offers.standard.heart_max }} · {{ p.recruitment_offers.standard.gold_cost }} 金条</span>
+              <span class="jail-offer-reward" data-offer-reward>起步 {{ p.recruitment_offers.standard.starting_level }} 级 · 忠诚 {{ p.recruitment_offers.standard.initial_loyalty }} · {{ p.recruitment_offers.standard.reward_summary }}</span>
+            </button>
             <button
               type="button"
               class="jail-offer"
@@ -239,7 +294,11 @@
               data-mode="negotiated"
               data-action-url="{% url 'gameplay:recruit_prisoner_api' p.id %}"
               {% if not p.recruitment_offers.negotiated.eligible or p.pending_milestone or p.recruitment_attempted_today %}disabled{% endif %}
-            ><strong>{{ p.recruitment_offers.negotiated.label }}</strong><span>心防 ≤ {{ p.recruitment_offers.negotiated.heart_max }} · 归心 ≥ {{ p.recruitment_offers.negotiated.affinity_min }} · {{ p.recruitment_offers.negotiated.gold_cost }} 金条 · 忠诚 {{ p.recruitment_offers.negotiated.initial_loyalty }}</span></button>
+            >
+              <span class="jail-offer-head"><strong>{{ p.recruitment_offers.negotiated.label }}</strong><em class="jail-confidence jail-confidence--{{ p.recruitment_offers.negotiated.confidence_tier }}" data-offer-confidence>{{ p.recruitment_offers.negotiated.confidence_label }}</em></span>
+              <span data-offer-condition>心防 ≤ {{ p.recruitment_offers.negotiated.heart_max }} · 归心 ≥ {{ p.recruitment_offers.negotiated.affinity_min }} · {{ p.recruitment_offers.negotiated.gold_cost }} 金条</span>
+              <span class="jail-offer-reward" data-offer-reward>起步 {{ p.recruitment_offers.negotiated.starting_level }} 级 · 忠诚 {{ p.recruitment_offers.negotiated.initial_loyalty }} · {{ p.recruitment_offers.negotiated.reward_summary }}</span>
+            </button>
             <button
               type="button"
               class="jail-offer jail-offer--heartfelt"
@@ -247,11 +306,15 @@
               data-mode="heartfelt"
               data-action-url="{% url 'gameplay:recruit_prisoner_api' p.id %}"
               {% if not p.recruitment_offers.heartfelt.eligible or p.pending_milestone or p.recruitment_attempted_today %}disabled{% endif %}
-            ><strong>{{ p.recruitment_offers.heartfelt.label }}</strong><span>归心 ≥ {{ p.recruitment_offers.heartfelt.affinity_min }} · {{ p.recruitment_offers.heartfelt.gold_cost }} 金条 · 忠诚 {{ p.recruitment_offers.heartfelt.initial_loyalty }}</span></button>
+            >
+              <span class="jail-offer-head"><strong>{{ p.recruitment_offers.heartfelt.label }}</strong><em class="jail-confidence jail-confidence--{{ p.recruitment_offers.heartfelt.confidence_tier }}" data-offer-confidence>{{ p.recruitment_offers.heartfelt.confidence_label }}</em></span>
+              <span data-offer-condition>归心 ≥ {{ p.recruitment_offers.heartfelt.affinity_min }} · {{ p.recruitment_offers.heartfelt.gold_cost }} 金条</span>
+              <span class="jail-offer-reward" data-offer-reward>起步 {{ p.recruitment_offers.heartfelt.starting_level }} 级 · 忠诚 {{ p.recruitment_offers.heartfelt.initial_loyalty }} · {{ p.recruitment_offers.heartfelt.reward_summary }}</span>
+            </button>
           </div>
         </section>
 
-        <div class="jail-history-data" hidden aria-hidden="true">
+        <div class="jail-history-data" data-jail-history-data hidden aria-hidden="true">
           {% for item in p.history %}
           <div data-jail-history-item>
             {{ item.text }}｜心防 {% if item.heart_delta > 0 %}+{% endif %}{{ item.heart_delta }} · 归心 {% if item.affinity_delta > 0 %}+{% endif %}{{ item.affinity_delta }}{% if item.speaker_loyalty_delta %} · {{ item.speaker_name }}忠诚 {{ item.speaker_loyalty_delta }}{% endif %}
@@ -262,8 +325,8 @@
     </article>
     {% endfor %}
   </div>
-  {% else %}
-  <section class="production-panel jail-empty-panel">
+
+  <section class="production-panel jail-empty-panel" data-jail-empty-panel{% if prisoner_states %} hidden{% endif %}>
     <div class="production-panel-heading">
       <h2>牢房空置</h2>
     </div>
@@ -272,7 +335,6 @@
       <p>当前没有在押门客，踢馆获胜后可能俘获对方出战门客。</p>
     </div>
   </section>
-  {% endif %}
 </section>
 {% endblock %}
 

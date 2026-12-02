@@ -157,15 +157,10 @@ def test_real_rejected_consumer_lifecycle_releases_ip_slot_without_registering_u
                 for task in asyncio.all_tasks()
             )
             if consumer_class is OnlineStatsConsumer:
-                # 原有断开流程仍读取并广播统计，但未注册在线人数或发送到被拒绝的连接。
                 assert consumer.heartbeat_task is None
-                read_online.assert_called_once()
-                read_total.assert_called_once()
-                layer.group_send.assert_awaited_once()
-            else:
-                read_online.assert_not_called()
-                read_total.assert_not_called()
-                layer.group_send.assert_not_awaited()
+            read_online.assert_not_called()
+            read_total.assert_not_called()
+            layer.group_send.assert_not_awaited()
 
     asyncio.run(scenario())
 

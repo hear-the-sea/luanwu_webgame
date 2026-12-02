@@ -1,4 +1,5 @@
 from django.contrib.auth import get_user_model
+from django.core.exceptions import ValidationError
 from django.db import models
 from django.utils import timezone
 
@@ -135,6 +136,16 @@ class GuildExchangeRequest(models.Model):
     reviewed_at = models.DateTimeField(null=True, blank=True, verbose_name="审批时间")
     review_note = models.CharField(max_length=200, blank=True, default="", verbose_name="审批备注")
     created_at = models.DateTimeField(auto_now_add=True, verbose_name="申请时间")
+    pending_lock_token = models.GeneratedField(
+        expression=models.Case(
+            models.When(status="pending", then=models.Value(1)),
+            default=models.Value(None),
+        ),
+        output_field=models.SmallIntegerField(null=True),
+        db_persist=True,
+        editable=False,
+        verbose_name="待审批唯一锁列",
+    )
 
     class Meta:
         db_table = "guild_exchange_requests"
@@ -147,11 +158,28 @@ class GuildExchangeRequest(models.Model):
         ]
         constraints = [
             models.UniqueConstraint(
-                fields=["guild", "member", "item_key"],
-                condition=models.Q(status="pending"),
+                fields=("guild", "member", "item_key", "pending_lock_token"),
                 name="uniq_pending_guild_exchange_req",
             ),
         ]
+
+    def clean(self):
+        super().clean()
+        if (
+            self.status == "pending"
+            and self.guild_id
+            and self.member_id
+            and self.item_key
+            and GuildExchangeRequest.objects.filter(
+                guild_id=self.guild_id,
+                member_id=self.member_id,
+                item_key=self.item_key,
+                status="pending",
+            )
+            .exclude(pk=self.pk)
+            .exists()
+        ):
+            raise ValidationError("该成员对该物品已有待审批的领用申请。")
 
     def __str__(self):
         return f"{self.member.user.username} -> {self.item_key} x{self.quantity} ({self.get_status_display()})"
@@ -187,6 +215,16 @@ class GuildApplication(models.Model):
     review_note = models.TextField(max_length=200, blank=True, verbose_name="审批备注")
 
     created_at = models.DateTimeField(auto_now_add=True, verbose_name="申请时间")
+    pending_lock_token = models.GeneratedField(
+        expression=models.Case(
+            models.When(status="pending", then=models.Value(1)),
+            default=models.Value(None),
+        ),
+        output_field=models.SmallIntegerField(null=True),
+        db_persist=True,
+        editable=False,
+        verbose_name="待审批唯一锁列",
+    )
 
     class Meta:
         db_table = "guild_applications"
@@ -198,11 +236,26 @@ class GuildApplication(models.Model):
         ]
         constraints = [
             models.UniqueConstraint(
-                fields=["guild", "applicant"],
-                condition=models.Q(status="pending"),
+                fields=("guild", "applicant", "pending_lock_token"),
                 name="uniq_pending_guild_application",
             ),
         ]
+
+    def clean(self):
+        super().clean()
+        if (
+            self.status == "pending"
+            and self.guild_id
+            and self.applicant_id
+            and GuildApplication.objects.filter(
+                guild_id=self.guild_id,
+                applicant_id=self.applicant_id,
+                status="pending",
+            )
+            .exclude(pk=self.pk)
+            .exists()
+        ):
+            raise ValidationError("该玩家对该帮会已有待审批的入帮申请。")
 
     def __str__(self):
         return f"{self.applicant.username} -> {self.guild.name} ({self.get_status_display()})"

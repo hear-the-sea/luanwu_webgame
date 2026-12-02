@@ -15,6 +15,7 @@ from django.db.models import F, IntegerField, Sum, Value
 from django.db.models.functions import Coalesce, Now
 
 from core.exceptions import GameError, InsufficientStockError, ItemNotFoundError
+from core.utils.validation import require_positive_int
 from gameplay.models import InventoryItem, ItemTemplate, Manor
 
 # 粮食物品模板 key
@@ -542,9 +543,7 @@ def consume_inventory_item_locked(
         raise GameError("绑定物品禁止出售或转移")
     if binding_mode == "unbound":
         allow_bound = False
-    consume_amount = int(amount or 1)
-    if consume_amount <= 0:
-        return 0
+    consume_amount = require_positive_int(amount, contract_name="inventory_consume_amount")
     if not locked_item.pk:
         raise ItemNotFoundError()
 
@@ -612,10 +611,9 @@ def consume_inventory_item_locked(
 
 
 def _get_frozen_gold_bar_quantity(manor: Manor) -> int:
-    from trade.models import FrozenGoldBar
+    from trade.services.auction.gold_bars import get_frozen_gold_bars_locked
 
-    result = FrozenGoldBar.objects.filter(manor=manor, is_frozen=True).aggregate(total=Sum("amount"))
-    return int(result["total"] or 0)
+    return get_frozen_gold_bars_locked(manor)
 
 
 def consume_inventory_item_for_manor_locked(
@@ -630,10 +628,8 @@ def consume_inventory_item_for_manor_locked(
     按物品 key 消耗庄园仓库物品（在事务内先锁 Manor，再锁库存行，不创建新事务块）。
     """
     _require_atomic_block("consume_inventory_item_for_manor_locked")
+    consume_amount = require_positive_int(amount, contract_name="inventory_consume_amount")
     locked_manor = Manor.objects.select_for_update().get(pk=manor.pk)
-    consume_amount = int(amount or 1)
-    if consume_amount <= 0:
-        return 0
     from core.utils.db_locks import self_lock_targets
 
     locked = (
@@ -714,12 +710,9 @@ def consume_inventory_item(item_or_manor, item_key_or_amount=1, amount: int = 1)
     1. consume_inventory_item(item, amount) - 直接传入物品对象
     2. consume_inventory_item(manor, item_key, amount) - 传入庄园和物品key
     """
-    consume_amount = int(item_key_or_amount) if isinstance(item_key_or_amount, int) else int(amount or 1)
-    if consume_amount <= 0:
-        return
-
     # 方式1: consume_inventory_item(item, amount)
     if isinstance(item_or_manor, InventoryItem):
+        consume_amount = require_positive_int(item_key_or_amount, contract_name="inventory_consume_amount")
         item_id = item_or_manor.pk
         item_name = getattr(getattr(item_or_manor, "template", None), "name", "物品")
         if not item_id:
@@ -743,6 +736,7 @@ def consume_inventory_item(item_or_manor, item_key_or_amount=1, amount: int = 1)
     if isinstance(item_or_manor, Manor):
         manor = item_or_manor
         item_key = str(item_key_or_amount)
+        consume_amount = require_positive_int(amount, contract_name="inventory_consume_amount")
         with transaction.atomic():
             consume_inventory_item_for_manor_locked(manor, item_key, consume_amount)
         return

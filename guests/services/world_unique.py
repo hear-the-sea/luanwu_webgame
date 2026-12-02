@@ -142,11 +142,17 @@ def get_world_unique_guest_status(
 
 
 def _get_locked_state(template: GuestTemplate) -> WorldUniqueGuest:
+    from core.utils.db_locks import self_lock_targets
+
     state, _created = WorldUniqueGuest.objects.get_or_create(
         template=template,
         defaults={"status": WorldUniqueGuest.Status.WILD},
     )
-    return WorldUniqueGuest.objects.select_for_update().select_related("template", "owner_manor__user").get(pk=state.pk)
+    return (
+        WorldUniqueGuest.objects.select_for_update(of=self_lock_targets())
+        .select_related("template", "owner_manor__user")
+        .get(pk=state.pk)
+    )
 
 
 def _validate_state_consistency(state: WorldUniqueGuest) -> None:
@@ -294,9 +300,12 @@ def _release_world_unique_guest(
     source: str,
 ) -> dict[str, Any] | None:
     """释放唯一门客并归还装备；调用方需先确认触发场景。"""
+    from core.utils.db_locks import self_lock_targets
+
+    lock_targets = self_lock_targets()
     locked_loser = Manor.objects.select_for_update().get(pk=loser.pk)
     state = (
-        WorldUniqueGuest.objects.select_for_update()
+        WorldUniqueGuest.objects.select_for_update(of=lock_targets)
         .select_related("template")
         .filter(template__key=template_key)
         .first()
@@ -307,7 +316,7 @@ def _release_world_unique_guest(
         return None
 
     guest = (
-        Guest.objects.select_for_update()
+        Guest.objects.select_for_update(of=lock_targets)
         .select_related("template")
         .filter(pk=guest_id, manor_id=locked_loser.pk)
         .first()

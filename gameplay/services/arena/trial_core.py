@@ -190,30 +190,48 @@ def settle_due_arena_trial_cycles(*, now: datetime | None = None) -> int:
     return settled_count
 
 
-def get_or_create_active_trial_cycle(*, now: datetime | None = None) -> ArenaTrialCycle:
-    current_now = now or timezone.now()
-    settle_due_arena_trial_cycles(now=current_now)
-
+def _build_active_trial_cycle_spec(
+    *,
+    now: datetime,
+) -> tuple[str, dict[str, Any]]:
     rules = load_arena_trial_rules()
-    cycle_key, cycle_index, starts_at, ends_at = resolve_trial_cycle_bounds(now=current_now, rules=rules)
+    cycle_key, cycle_index, starts_at, ends_at = resolve_trial_cycle_bounds(now=now, rules=rules)
+    theme = _select_theme_for_cycle(cycle_index, rules=rules)
+    defaults = {
+        "theme_key": theme["key"],
+        "theme_name": theme["name"],
+        "affix_summary": theme["summary"],
+        "starts_at": starts_at,
+        "ends_at": ends_at,
+        "status": ArenaTrialCycle.Status.ACTIVE,
+        "rules_snapshot": copy.deepcopy(rules),
+    }
+    return cycle_key, defaults
+
+
+def get_active_trial_cycle_for_read(*, now: datetime | None = None) -> ArenaTrialCycle:
+    """只读获取当前演武秘境周期：若尚未落库则返回内存视图对象，绝不在 GET 路径写库或触发全服结算。"""
+    current_now = now or timezone.now()
+    cycle_key, defaults = _build_active_trial_cycle_spec(now=current_now)
+    existing = ArenaTrialCycle.objects.filter(cycle_key=cycle_key).first()
+    if existing is not None:
+        return existing
+    return ArenaTrialCycle(cycle_key=cycle_key, **defaults)
+
+
+def get_or_create_active_trial_cycle(*, now: datetime | None = None) -> ArenaTrialCycle:
+    """获取或创建当前演武秘境周期（到期旧周期统一交由 Celery Beat `settle_due_arena_trial_cycles` 结算）。"""
+    current_now = now or timezone.now()
+    cycle_key, defaults = _build_active_trial_cycle_spec(now=current_now)
     existing = ArenaTrialCycle.objects.filter(cycle_key=cycle_key).first()
     if existing is not None:
         return existing
 
-    theme = _select_theme_for_cycle(cycle_index, rules=rules)
     try:
         with transaction.atomic():
             cycle, _created = ArenaTrialCycle.objects.get_or_create(
                 cycle_key=cycle_key,
-                defaults={
-                    "theme_key": theme["key"],
-                    "theme_name": theme["name"],
-                    "affix_summary": theme["summary"],
-                    "starts_at": starts_at,
-                    "ends_at": ends_at,
-                    "status": ArenaTrialCycle.Status.ACTIVE,
-                    "rules_snapshot": copy.deepcopy(rules),
-                },
+                defaults=defaults,
             )
             return cycle
     except IntegrityError:

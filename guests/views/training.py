@@ -20,7 +20,7 @@ from django.views.decorators.http import require_POST
 
 from core.exceptions import GameError, GuestItemConfigurationError
 from core.utils import is_ajax_request, is_json_request, json_error, json_success, safe_positive_int
-from core.utils.rate_limit import rate_limit_json
+from core.utils.rate_limit import rate_limit_json, rate_limit_redirect
 from core.utils.validation import safe_redirect_url, sanitize_error_message
 
 from ..forms import AllocateSkillPointsForm
@@ -81,6 +81,7 @@ def _normalize_experience_item_view_result_datetime(raw_value: object, *, contra
 
 @login_required
 @require_POST
+@rate_limit_redirect("guest_use_exp_item", limit=40, window_seconds=60)
 def use_experience_item_view(request, pk: int):
     """
     使用经验道具视图
@@ -216,6 +217,7 @@ def check_training_view(request, pk: int):
 
 @login_required
 @require_POST
+@rate_limit_redirect("guest_allocate_points", limit=40, window_seconds=60)
 def allocate_points_view(request, pk: int):
     """
     门客属性加点视图

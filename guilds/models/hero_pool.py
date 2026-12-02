@@ -55,8 +55,7 @@ class GuildHeroPoolEntry(models.Model):
                 name="ghp_guild_member_slot_uq",
             ),
             models.UniqueConstraint(
-                fields=["guild", "owner_member", "source_guest"],
-                condition=models.Q(source_guest__isnull=False),
+                fields=("guild", "owner_member", "source_guest"),
                 name="ghp_guild_member_guest_uq",
             ),
         ]

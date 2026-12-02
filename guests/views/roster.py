@@ -20,7 +20,7 @@ from django.views.generic import TemplateView
 from core.config import GUEST
 from core.exceptions import GameError
 from core.utils import sanitize_error_message
-from core.utils.rate_limit import rate_limit_page_get
+from core.utils.rate_limit import rate_limit_page_get, rate_limit_redirect
 
 from ..forms import AllocateSkillPointsForm
 from ..models import GearItem, GearSlot, GuestSkill, GuestStatus, Skill
@@ -389,6 +389,7 @@ class GuestDetailView(LoginRequiredMixin, TemplateView):
 
 @login_required
 @require_POST
+@rate_limit_redirect("guest_switch_avatar", limit=20, window_seconds=60)
 def switch_avatar_view(request, pk: int):
     from gameplay.services.manor.core import get_manor
 
@@ -410,6 +411,7 @@ def switch_avatar_view(request, pk: int):
 
 @login_required
 @require_POST
+@rate_limit_redirect("guest_dismiss", limit=15, window_seconds=60)
 def dismiss_guest_view(request, pk: int):
     from gameplay.services.manor.core import get_manor
 

@@ -63,6 +63,7 @@ def _resolve_medicine_heal_amount(item) -> int:
 
 @login_required
 @require_POST
+@rate_limit_redirect("guest_use_medicine", limit=40, window_seconds=60)
 def use_medicine_item_view(request, pk: int):
     """
     使用药品视图

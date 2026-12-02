@@ -139,6 +139,7 @@ class PVPConstants:
     RAID_CAPTURE_GUEST_RATE = RAID_DEFENDER_DEFEAT_CAPTURE_RATE
     JAIL_MAX_HOLD_DAYS = 30  # 俘虏门客最多关押30天，期满自动释放
     JAIL_LOYALTY_DAILY_DECAY = 5  # 被俘期间每日忠诚度衰减值
+    JAIL_LOYALTY_DECAY_FLOOR = 35  # 被俘期间每日自然衰减下限（略高于普通收编线30）
     JAIL_RECRUIT_LOYALTY_THRESHOLD = 30  # 忠诚度<=该值可招募
     JAIL_RECRUIT_GOLD_BAR_COST = 1  # 招募俘虏消耗金条数量（gold_bar）
     JAIL_PERSUADE_GOLD_BAR_COST = 1  # 劝降消耗金条数量

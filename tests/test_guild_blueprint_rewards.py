@@ -30,13 +30,13 @@ def test_claim_guild_blueprint_reward_uses_member_owned_weekly_cap(monkeypatch, 
     granted = []
     monkeypatch.setattr(
         "guilds.services.blueprint_rewards.add_item_to_inventory_locked",
-        lambda manor, item_key, quantity: granted.append((manor, item_key, quantity)),
+        lambda manor, item_key, quantity, *, is_bound=None: granted.append((manor, item_key, quantity, is_bound)),
     )
 
     claim = claim_guild_blueprint_reward(member, _Blueprint.key)
 
     assert claim.blueprint_key == _Blueprint.key
-    assert granted == [(user.manor, _Blueprint.key, 1)]
+    assert granted == [(user.manor, _Blueprint.key, 1, True)]
 
 
 @pytest.mark.django_db
@@ -56,7 +56,9 @@ def test_claim_guild_blueprint_reward_excludes_claims_before_local_week_start(
         "guilds.services.blueprint_rewards.load_guild_rules",
         lambda: {"blueprint_rewards": {"choices": {"blue": [_Blueprint.key]}}},
     )
-    monkeypatch.setattr("guilds.services.blueprint_rewards.add_item_to_inventory_locked", lambda *_args: None)
+    monkeypatch.setattr(
+        "guilds.services.blueprint_rewards.add_item_to_inventory_locked", lambda *_args, **_kwargs: None
+    )
 
     week_start = timezone.localdate() - timedelta(days=timezone.localdate().weekday())
     week_start_at = timezone.make_aware(datetime.combine(week_start, datetime.min.time()))

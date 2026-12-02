@@ -113,23 +113,34 @@ def test_selector_builds_clues_history_methods_and_recruitment_offers(persuasion
 
 def test_selector_speaker_options_only_expose_actionable_facts(persuasion_world):
     state = build_prisoner_state(persuasion_world.captor, persuasion_world.prisoner)
-    reason_options = {item["id"]: item for item in state["speaker_options"]["reason"]}
+    reason_list = state["speaker_options"]["reason"]
+    reason_options = {item["id"]: item for item in reason_list}
     might_options = {item["id"]: item for item in state["speaker_options"]["might"]}
 
     weak_reason = reason_options[persuasion_world.weak_civil.id]
+    failed_reason = reason_options[persuasion_world.failed_civil.id]
     strong_reason = reason_options[persuasion_world.strong_civil.id]
     assert set(weak_reason) == {
         "id",
         "name",
         "archetype",
+        "archetype_label",
         "speaker_base_value",
+        "assessment",
+        "assessment_tier",
         "used_today",
         "method_used_today",
         "available",
     }
     assert weak_reason["speaker_base_value"] == 50
-    assert strong_reason["speaker_base_value"] == 130
+    assert weak_reason["archetype_label"] == "文"
+    assert (weak_reason["assessment_tier"], weak_reason["assessment"]) == ("danger", "恐遭反噬")
+    assert (failed_reason["assessment_tier"], failed_reason["assessment"]) == ("weak", "难以奏效")
+    assert (strong_reason["assessment_tier"], strong_reason["assessment"]) == ("favorable", "略占上风")
+    assert reason_list[0]["id"] == persuasion_world.strong_civil.id
     assert might_options[persuasion_world.strong_military.id]["speaker_base_value"] == 130
+    assert might_options[persuasion_world.strong_military.id]["archetype_label"] == "武"
+    assert might_options[persuasion_world.strong_military.id]["assessment"] == "略占上风"
     _assert_no_forbidden_public_keys(state)
 
 
@@ -166,10 +177,48 @@ def test_selector_exposes_pending_milestone_without_writing(persuasion_world):
 
     assert state["pending_milestone"]["stage"] == 1
     assert len(state["pending_milestone"]["choices"]) == 2
-    assert all(set(choice) == {"key", "label"} for choice in state["pending_milestone"]["choices"])
+    assert all(set(choice) == {"key", "label", "hint"} for choice in state["pending_milestone"]["choices"])
+    assert all(choice["hint"] for choice in state["pending_milestone"]["choices"])
     _assert_no_forbidden_public_keys(state)
     prisoner.refresh_from_db()
     assert prisoner.milestone_stage == 0
+
+
+def test_selector_method_notes_never_leak_untested_stance_or_taboo(persuasion_world, monkeypatch):
+    observe_prisoner(persuasion_world.captor, persuasion_world.prisoner.id)
+    prisoner = persuasion_world.prisoner
+    prisoner.refresh_from_db()
+    assert prisoner.stance_method
+    assert prisoner.taboo_method
+
+    before = build_prisoner_state(persuasion_world.captor, prisoner)
+    assert all(method["note_status"] == "untested" for method in before["methods"].values())
+    assert all(method["diminishing_next"] is False for method in before["methods"].values())
+
+    monkeypatch.setattr("gameplay.models.Manor.get_building_level", lambda self, key: 5)
+    monkeypatch.setattr("gameplay.services.jail_persuasion.interactions.roll_variations", lambda: (0, 0))
+    interact_prisoner(persuasion_world.captor, prisoner.id, method="kindness")
+    interact_prisoner(persuasion_world.captor, prisoner.id, method="kindness")
+    prisoner.refresh_from_db()
+
+    after = build_prisoner_state(persuasion_world.captor, prisoner)
+    assert after["methods"]["kindness"]["note_status"] in {"matched", "neutral"}
+    assert after["methods"]["kindness"]["streak"] == 2
+    assert after["methods"]["kindness"]["diminishing_next"] is True
+    assert after["methods"][prisoner.taboo_method]["note_status"] == "untested"
+    _assert_no_forbidden_public_keys(after)
+
+
+def test_selector_exposes_qualitative_confidence_and_starting_level_without_odds(persuasion_world):
+    state = build_prisoner_state(persuasion_world.captor, persuasion_world.prisoner)
+    offers = state["recruitment_offers"]
+
+    assert offers["standard"]["starting_level"] == 1
+    assert offers["negotiated"]["starting_level"] == 3
+    assert offers["heartfelt"]["starting_level"] == 5
+    assert offers["heartfelt"]["reward_summary"] == "属性择优 · 运势保底"
+    assert all(offer["confidence_tier"] and offer["confidence_label"] for offer in offers.values())
+    _assert_no_forbidden_public_keys(state)
 
 
 def test_selector_reports_no_recruitment_attempt_without_log(persuasion_world):

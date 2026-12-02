@@ -36,6 +36,70 @@ def guest_hp_before_level_growth(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def _isolate_media_root(tmp_path, settings):
+    """全局隔离测试 MEDIA_ROOT 与 WebP 路径解析缓存，防止用例污染仓库 media/ 目录。"""
+    from core.utils.image_utils import clear_preferred_webp_cache
+
+    settings.MEDIA_ROOT = tmp_path / "media"
+    clear_preferred_webp_cache()
+    yield
+    clear_preferred_webp_cache()
+
+
+@pytest.fixture(autouse=True)
+def _reset_arena_creation_locks():
+    """@pytest.mark.django_db 回滚外层事务时不触发 on_commit，逐测试清理竞技场建赛分布式锁防止串测。"""
+    from django.core.cache import cache
+
+    from gameplay.services.arena.coop_core import ARENA_COOP_RECRUITING_LOCK_KEY
+    from gameplay.services.arena.core import ARENA_RECRUITING_LOCK_KEY
+    from gameplay.services.arena.wheel_core import ARENA_WHEEL_REGISTRATION_LOCK_KEY
+
+    lock_keys = (
+        ARENA_RECRUITING_LOCK_KEY,
+        ARENA_COOP_RECRUITING_LOCK_KEY,
+        ARENA_WHEEL_REGISTRATION_LOCK_KEY,
+    )
+
+    def _clear() -> None:
+        try:
+            cache.delete_many(lock_keys)
+        except Exception:
+            pass
+
+    _clear()
+    yield
+    _clear()
+
+
+@pytest.fixture(autouse=True)
+def _reset_rate_limit_buckets():
+    """逐测试清理进程内限流降级桶及 LocMemCache 中的 rl:* 计数键，避免事务回滚复用 user_id 导致串测。"""
+    from django.core.cache import caches
+    from django.core.cache.backends.locmem import LocMemCache
+
+    from core.utils.rate_limit import clear_local_rate_limit_fallback
+
+    def _clear() -> None:
+        clear_local_rate_limit_fallback()
+        try:
+            backend = caches["default"]
+            if isinstance(backend, LocMemCache):
+                with backend._lock:
+                    rate_limit_keys = [
+                        key for key in list(backend._cache) if ":rl:" in str(key) or str(key).startswith("rl:")
+                    ]
+                    for key in rate_limit_keys:
+                        backend._delete(key)
+        except Exception:
+            pass
+
+    _clear()
+    yield
+    _clear()
+
+
+@pytest.fixture(autouse=True)
 def _reset_bootstrap_catalog_cache():
     from gameplay.services.virtual_player_core.bootstrap_catalog import clear_bootstrap_catalog_cache
 

@@ -35,9 +35,10 @@ def guild_hall(request: Any) -> HttpResponse:
         # 已加入帮会，重定向到帮会详情
         return redirect("guilds:detail", guild_id=user.guild_membership.guild.id)
 
-    # 未加入帮会，显示帮会列表（使用 with_member_count 优化 N+1）
+    # 未加入帮会，显示帮会列表（预加载活跃成员数与帮主，消除模板 N+1）
     guilds = (
         Guild.objects.with_member_count()
+        .with_leader()
         .filter(is_active=True)
         .order_by("-level", "-created_at")[: guild_constants.GUILD_HALL_DISPLAY_LIMIT]
     )
@@ -76,9 +77,10 @@ def guild_search(request: Any) -> HttpResponse:
     query = request.GET.get("q", "")
 
     if query:
-        # 使用 with_member_count 优化 N+1
+        # 预加载活跃成员数与帮主，消除模板 N+1
         guilds = (
             Guild.objects.with_member_count()
+            .with_leader()
             .filter(Q(name__icontains=query) & Q(is_active=True))
             .order_by("-level")[:10]
         )

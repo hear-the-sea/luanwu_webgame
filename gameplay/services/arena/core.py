@@ -1,12 +1,13 @@
 from __future__ import annotations
 
 import logging
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from functools import partial
 from typing import Iterable
 
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.db.models import Count, F, Q
 from django.utils import timezone
 
@@ -130,7 +131,10 @@ def _round_interval_seconds() -> int:
     return _arena_helpers.round_interval_seconds(ARENA_ROUND_INTERVAL_SECONDS)
 
 
-def _get_or_create_recruiting_tournament_locked() -> ArenaTournament:
+def _get_or_create_recruiting_tournament_locked(
+    *,
+    error_cleanup_callbacks: list[Callable[[], None]] | None = None,
+) -> ArenaTournament:
     tournament = (
         ArenaTournament.objects.select_for_update()
         .filter(status=ArenaTournament.Status.RECRUITING)
@@ -151,7 +155,8 @@ def _get_or_create_recruiting_tournament_locked() -> ArenaTournament:
     )
     if not acquired:
         existing = (
-            ArenaTournament.objects.filter(status=ArenaTournament.Status.RECRUITING)
+            ArenaTournament.objects.select_for_update()
+            .filter(status=ArenaTournament.Status.RECRUITING)
             .annotate(entry_count=Count("entries"))
             .filter(entry_count__lt=F("player_limit"))
             .order_by("created_at")
@@ -160,6 +165,15 @@ def _get_or_create_recruiting_tournament_locked() -> ArenaTournament:
         if existing:
             return existing
         raise ArenaBusyError()
+
+    def release_lock() -> None:
+        release_best_effort_lock(
+            ARENA_RECRUITING_LOCK_KEY,
+            from_cache=from_cache,
+            lock_token=lock_token,
+            logger=logger,
+            log_context="arena recruiting tournament lock",
+        )
 
     try:
         existing = (
@@ -171,32 +185,68 @@ def _get_or_create_recruiting_tournament_locked() -> ArenaTournament:
             .first()
         )
         if existing:
+            release_lock()
             return existing
 
-        return ArenaTournament.objects.create(
-            status=ArenaTournament.Status.RECRUITING,
-            player_limit=ARENA_TOURNAMENT_PLAYER_LIMIT,
-            round_interval_seconds=_round_interval_seconds(),
-            virtual_fill_at=timezone.now()
-            + timedelta(seconds=new_event_wait_seconds("tournament", ARENA_VIRTUAL_FILL_WAIT_SECONDS)),
-            **current_replay_metadata(),
-        )
-    finally:
-        release_best_effort_lock(
-            ARENA_RECRUITING_LOCK_KEY,
-            from_cache=from_cache,
-            lock_token=lock_token,
-            logger=logger,
-            log_context="arena recruiting tournament lock",
-        )
+        try:
+            with transaction.atomic():
+                created = ArenaTournament.objects.create(
+                    status=ArenaTournament.Status.RECRUITING,
+                    player_limit=ARENA_TOURNAMENT_PLAYER_LIMIT,
+                    round_interval_seconds=_round_interval_seconds(),
+                    virtual_fill_at=timezone.now()
+                    + timedelta(seconds=new_event_wait_seconds("tournament", ARENA_VIRTUAL_FILL_WAIT_SECONDS)),
+                    **current_replay_metadata(),
+                )
+        except IntegrityError:
+            existing = (
+                ArenaTournament.objects.select_for_update()
+                .filter(status=ArenaTournament.Status.RECRUITING)
+                .annotate(entry_count=Count("entries"))
+                .filter(entry_count__lt=F("player_limit"))
+                .order_by("created_at")
+                .first()
+            )
+            if existing:
+                release_lock()
+                return existing
+            raise ArenaBusyError() from None
+    except BaseException:
+        release_lock()
+        raise
+
+    # 持锁直至外层报名事务提交，与 DB 唯一锁列双层协作避免并发创建多场招募中赛事。
+    transaction.on_commit(release_lock, robust=True)
+    if error_cleanup_callbacks is not None:
+        error_cleanup_callbacks.append(release_lock)
+    return created
 
 
 def _round_interval_delta(tournament: ArenaTournament) -> timedelta:
     return _arena_helpers.round_interval_delta(tournament.round_interval_seconds)
 
 
-@transaction.atomic
 def register_arena_entry(manor: Manor, guest_ids: Iterable[int]) -> ArenaRegistrationResult:
+    error_cleanup_callbacks: list[Callable[[], None]] = []
+    try:
+        with transaction.atomic():
+            return _register_arena_entry_locked(
+                manor,
+                guest_ids,
+                error_cleanup_callbacks=error_cleanup_callbacks,
+            )
+    except BaseException:
+        for cleanup in error_cleanup_callbacks:
+            cleanup()
+        raise
+
+
+def _register_arena_entry_locked(
+    manor: Manor,
+    guest_ids: Iterable[int],
+    *,
+    error_cleanup_callbacks: list[Callable[[], None]],
+) -> ArenaRegistrationResult:
     selected_guest_ids = _normalize_guest_ids(guest_ids)
     locked_manor = Manor.objects.select_for_update().get(pk=manor.pk)
 
@@ -214,7 +264,7 @@ def register_arena_entry(manor: Manor, guest_ids: Iterable[int]) -> ArenaRegistr
 
     selected_guests = load_selected_registration_guests_locked(locked_manor, selected_guest_ids)
     deduct_registration_silver_locked(locked_manor, silver_cost=ARENA_REGISTRATION_SILVER_COST)
-    tournament = _get_or_create_recruiting_tournament_locked()
+    tournament = _get_or_create_recruiting_tournament_locked(error_cleanup_callbacks=error_cleanup_callbacks)
     observe_fill_service_locked(event=tournament, mode="tournament", phase="before_registration")
     entry = create_arena_entry_with_guests_locked(
         tournament=tournament,

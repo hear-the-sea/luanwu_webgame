@@ -10,6 +10,7 @@ from guilds.constants import load_guild_rules
 from guilds.models import GuildBlueprintRewardClaim, GuildMember
 
 WEEKLY_BLUEPRINT_CAPS = {"blue": 5, "purple": 2, "orange": 1}
+_RARITY_LABELS = {"blue": "蓝色", "purple": "紫色", "orange": "橙色"}
 
 
 def current_week_start():
@@ -47,9 +48,10 @@ def claim_guild_blueprint_reward(member: GuildMember, blueprint_key: str) -> Gui
     ).count()
     cap = WEEKLY_BLUEPRINT_CAPS[catalog_entry.rarity]
     if used >= cap:
-        raise ValueError(f"本周{catalog_entry.rarity}图纸领取次数已达上限")
+        rarity_label = _RARITY_LABELS.get(catalog_entry.rarity, "对应品质")
+        raise ValueError(f"本周{rarity_label}图纸领取次数已达上限")
 
-    add_item_to_inventory_locked(locked_manor, catalog_entry.key, 1)
+    add_item_to_inventory_locked(locked_manor, catalog_entry.key, 1, is_bound=True)
     return GuildBlueprintRewardClaim.objects.create(
         member=locked_member,
         blueprint_key=catalog_entry.key,

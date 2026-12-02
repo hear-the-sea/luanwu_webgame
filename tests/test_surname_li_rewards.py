@@ -50,7 +50,11 @@ def test_surname_li_content_matches_snapshot_and_current_balance_overrides():
         "mission_chest_v3_surname_legend_li": {
             "description": "守护李氏传承所得的宝箱。开启后获得李子×2，并有机会获得李氏卡、恶人卡以及青霜鹿、龙睛珠。",
             "effect_payload": {
-                **rules.ITEM_DEFAULTS["mission_chest_v3_surname_legend_li"]["effect_payload"],
+                **{
+                    k: v
+                    for k, v in rules.ITEM_DEFAULTS["mission_chest_v3_surname_legend_li"]["effect_payload"].items()
+                    if k != "show_reward_probabilities"
+                },
                 "reward_theme": "木子传承：李子、李氏卡、恶人卡与青霜鹿/龙睛珠",
                 "random_item_groups": [
                     *rules.ITEM_DEFAULTS["mission_chest_v3_surname_legend_li"]["effect_payload"]["random_item_groups"],

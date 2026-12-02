@@ -14,6 +14,7 @@ from trade.models import AuctionBid, AuctionSlot, FrozenGoldBar
 from trade.services.auction.constants import GOLD_BAR_ITEM_KEY
 from trade.services.auction.gold_bars import (
     consume_frozen_gold_bars,
+    lock_gold_bar_warehouse_item_locked,
     require_frozen_record,
     try_get_frozen_record,
     unfreeze_gold_bars,
@@ -102,7 +103,13 @@ def settle_slot_impl(
         actual_winner_count = len(actual_winners)
         settlement_price = actual_winners[-1].amount
 
-        for winning_bid in actual_winners:
+        # 结算前先按庄园主键升序预锁全部参与庄园（含中标与落选），
+        # 保证全局严格遵守 AuctionSlot -> Manor(pk 升序) -> InventoryItem -> FrozenGoldBar 锁序。
+        ranking_manor_ids = sorted({int(bid.manor_id) for bid in ranking if bid.manor_id})
+        if ranking_manor_ids:
+            list(Manor.objects.select_for_update().filter(pk__in=ranking_manor_ids).order_by("pk"))
+
+        for winning_bid in sorted(actual_winners, key=lambda bid: (bid.manor_id, bid.id)):
             winner = winning_bid.manor
 
             consume_winning_bid_frozen_gold_bars_func(winning_bid, winner, settlement_price)
@@ -155,6 +162,9 @@ def partial_consume_frozen_gold_bars_impl(
         raise RuntimeError(f"partial consume frozen record already unfrozen: bid_id={bid.id}")
 
     with transaction.atomic():
+        # 严格遵循 Manor -> InventoryItem -> FrozenGoldBar 顺序，消除与并发出价/消费金条的 AB-BA 死锁。
+        locked_manor = Manor.objects.select_for_update().get(pk=manor.pk)
+        lock_gold_bar_warehouse_item_locked(locked_manor)
         locked_record = FrozenGoldBar.objects.select_for_update().filter(pk=frozen_record.pk, is_frozen=True).first()
         if not locked_record:
             raise RuntimeError(f"partial consume lock failed for frozen record: bid_id={bid.id}")
@@ -166,7 +176,7 @@ def partial_consume_frozen_gold_bars_impl(
             )
 
         consume_inventory_item_for_manor_locked(
-            manor,
+            locked_manor,
             GOLD_BAR_ITEM_KEY,
             consume_amount,
             allow_frozen_gold_bars=True,

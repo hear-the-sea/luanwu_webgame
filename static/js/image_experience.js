@@ -14,6 +14,12 @@
 
   const SKIP_CONTAINER_SELECTOR = ".season-building";
   const FALLBACK_REVEAL_MS = 10000;
+  const activeFallbackTimers = new Set();
+
+  function clearPendingFallbackTimers() {
+    activeFallbackTimers.forEach((timerId) => clearTimeout(timerId));
+    activeFallbackTimers.clear();
+  }
 
   function clearSkeletonIfIdle(frame) {
     if (!frame || !frame.querySelector) {
@@ -47,9 +53,24 @@
 
     img.setAttribute("data-img-enhanced", "1");
 
-    // 已经命中浏览器缓存并解码完成，直接立显避免闪烁
-    if (img.complete) {
+    // 已经命中浏览器缓存或已开始渐进解码呈现出图像像素时，直接立显避免闪白
+    if (img.complete || (typeof img.naturalWidth === "number" && img.naturalWidth > 0)) {
       return;
+    }
+
+    // 跳过隐藏面板或视口外的懒加载图片，避免批量挂起无意义的 shimmer 动画与 10 秒定时器
+    if (typeof img.closest === "function") {
+      const hiddenAncestor = img.closest("[hidden]");
+      if (hiddenAncestor && (hiddenAncestor.hidden === true || (typeof hiddenAncestor.hasAttribute === "function" && hiddenAncestor.hasAttribute("hidden")))) {
+        return;
+      }
+    }
+    if (img.getAttribute("loading") === "lazy" && typeof img.getBoundingClientRect === "function") {
+      const rect = img.getBoundingClientRect();
+      const viewportHeight = window.innerHeight || 0;
+      if (viewportHeight > 0 && (rect.bottom < -120 || rect.top > viewportHeight + 240)) {
+        return;
+      }
     }
 
     const frame = typeof img.closest === "function" ? img.closest(SKELETON_FRAME_SELECTOR) : null;
@@ -67,6 +88,7 @@
       settled = true;
       if (fallbackTimer !== null) {
         clearTimeout(fallbackTimer);
+        activeFallbackTimers.delete(fallbackTimer);
         fallbackTimer = null;
       }
       revealImage(img, frame);
@@ -77,6 +99,7 @@
 
     // 兜底保护：防止极端情况下图片永久停留在透明态
     fallbackTimer = setTimeout(finish, FALLBACK_REVEAL_MS);
+    activeFallbackTimers.add(fallbackTimer);
 
     if (img.complete) {
       finish();
@@ -116,6 +139,7 @@
 
   function init() {
     enhanceImages(document);
+    document.addEventListener("partial-nav:started", clearPendingFallbackTimers);
     document.addEventListener("partial-nav:loaded", () => {
       enhanceImages(document.getElementById("page-shell") || document);
     });

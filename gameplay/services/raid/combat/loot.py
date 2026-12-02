@@ -363,12 +363,14 @@ def _apply_loot(
             note="踢馆被掠夺",
         )
 
+    from core.utils.db_locks import self_lock_targets
+
     # 扣除物品（按当前库存裁剪）
     for item_key, qty in loot_items.items():
         if qty <= 0:
             continue
         try:
-            item = InventoryItem.objects.select_for_update().get(
+            item = InventoryItem.objects.select_for_update(of=self_lock_targets()).get(
                 manor=manor,
                 template__key=item_key,
                 storage_location=InventoryItem.StorageLocation.WAREHOUSE,
@@ -377,9 +379,9 @@ def _apply_loot(
             continue
         available = item.unbound_quantity
         if item_key == "gold_bar":
-            from trade.services.auction_service import get_frozen_gold_bars
+            from trade.services.auction_service import get_frozen_gold_bars_locked
 
-            available = max(0, available - get_frozen_gold_bars(manor))
+            available = max(0, available - get_frozen_gold_bars_locked(manor))
         deducted = min(available, qty)
         if deducted <= 0:
             continue

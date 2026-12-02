@@ -33,7 +33,7 @@ def _upgrade_guild_and_get_level(member, operator) -> int:
 @rate_limit_redirect("guild_apply", limit=5, window_seconds=60)
 def apply_to_guild(request, guild_id):
     """申请加入帮会"""
-    guild = get_object_or_404(Guild, id=guild_id, is_active=True)
+    guild = get_object_or_404(Guild.objects.with_member_count().with_leader(), id=guild_id, is_active=True)
 
     if request.method == "POST":
         message = request.POST.get("message", "").strip()

@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import logging
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
@@ -140,8 +140,27 @@ class ArenaCoopRegistrationResult:
     entry_count: int
 
 
-@transaction.atomic
 def register_arena_coop_entry(manor: Manor, guest_ids: Iterable[int]) -> ArenaCoopRegistrationResult:
+    error_cleanup_callbacks: list[Callable[[], None]] = []
+    try:
+        with transaction.atomic():
+            return _register_arena_coop_entry_locked(
+                manor,
+                guest_ids,
+                error_cleanup_callbacks=error_cleanup_callbacks,
+            )
+    except BaseException:
+        for cleanup in error_cleanup_callbacks:
+            cleanup()
+        raise
+
+
+def _register_arena_coop_entry_locked(
+    manor: Manor,
+    guest_ids: Iterable[int],
+    *,
+    error_cleanup_callbacks: list[Callable[[], None]],
+) -> ArenaCoopRegistrationResult:
     selected_guest_ids = _normalize_guest_ids(guest_ids, max_guests_per_entry=ARENA_COOP_MAX_GUESTS_PER_ENTRY)
     locked_manor = Manor.objects.select_for_update().get(pk=manor.pk)
 
@@ -180,6 +199,7 @@ def register_arena_coop_entry(manor: Manor, guest_ids: Iterable[int]) -> ArenaCo
         recruiting_lock_timeout=ARENA_COOP_RECRUITING_LOCK_TIMEOUT,
         resolve_boss_initial_hp_fn=resolve_boss_initial_hp,
         virtual_fill_wait_seconds=new_event_wait_seconds("coop", ARENA_COOP_VIRTUAL_FILL_WAIT_SECONDS),
+        error_cleanup_callbacks=error_cleanup_callbacks,
     )
     observe_fill_service_locked(event=event, mode="coop", phase="before_registration")
     entry = upsert_entry_with_snapshots_locked(event, locked_manor, selected_guests)

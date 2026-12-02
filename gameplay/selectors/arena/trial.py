@@ -11,7 +11,7 @@ from battle.models import TroopTemplate
 from gameplay.models import ArenaTrialAttempt, ArenaTrialProgress, Manor
 from gameplay.selectors.arena.common import build_common_context, build_summary_metrics
 from gameplay.services.action_points import get_current_action_points
-from gameplay.services.arena.trial_core import ARENA_TRIAL_ACTION_POINT_COST, get_or_create_active_trial_cycle
+from gameplay.services.arena.trial_core import ARENA_TRIAL_ACTION_POINT_COST, get_active_trial_cycle_for_read
 from gameplay.services.arena.trial_rules import (
     get_trial_floor_config,
     get_trial_ranking_min_floor,
@@ -73,14 +73,15 @@ def get_arena_trial_page_context(
     now=None,
 ) -> dict[str, Any]:
     current_now = now or timezone.now()
-    cycle = get_or_create_active_trial_cycle(now=current_now)
+    cycle = get_active_trial_cycle_for_read(now=current_now)
     rules = cycle.rules_snapshot or load_arena_trial_rules()
     floors_cfg = list(rules.get("floors") or [])
     total_floors = len(floors_cfg)
     default_max_guests_per_team = max(1, int((rules.get("cycle") or {}).get("max_guests_per_team") or 5))
     trial_theme_cfg = get_trial_theme_config(cycle.theme_key, rules=rules)
 
-    progress = ArenaTrialProgress.objects.filter(cycle=cycle, manor=manor).first()
+    cycle_persisted = cycle.pk is not None
+    progress = ArenaTrialProgress.objects.filter(cycle=cycle, manor=manor).first() if cycle_persisted else None
     highest_cleared = int(progress.highest_cleared_floor) if progress is not None else 0
     all_cleared = total_floors > 0 and highest_cleared >= total_floors
     max_unlocked = min(total_floors, highest_cleared + 1) if total_floors > 0 else 1
@@ -95,11 +96,15 @@ def get_arena_trial_page_context(
     required_teams = max(1, int(target_floor_cfg.get("required_teams") or 1))
     best_rounds_map = dict(progress.floor_best_rounds or {}) if progress is not None else {}
 
-    latest_attempt_ids = list(
-        ArenaTrialAttempt.objects.filter(cycle=cycle, manor=manor)
-        .values("floor")
-        .annotate(latest_id=Max("id"))
-        .values_list("latest_id", flat=True)
+    latest_attempt_ids = (
+        list(
+            ArenaTrialAttempt.objects.filter(cycle=cycle, manor=manor)
+            .values("floor")
+            .annotate(latest_id=Max("id"))
+            .values_list("latest_id", flat=True)
+        )
+        if cycle_persisted
+        else []
     )
     all_attempt_rows = (
         list(
@@ -235,6 +240,8 @@ def get_arena_trial_page_context(
         )
         .select_related("manor__user")
         .order_by("-highest_cleared_floor", "total_clear_rounds", "best_cleared_at", "manor_id")[:20]
+        if cycle_persisted
+        else []
     )
     leaderboard_rows = [
         {

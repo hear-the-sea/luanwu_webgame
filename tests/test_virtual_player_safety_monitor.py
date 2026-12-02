@@ -1141,25 +1141,27 @@ def test_monitor_stops_after_bounded_cas_conflicts(monkeypatch) -> None:
 
 
 def test_monitor_has_no_direct_safety_model_dml() -> None:
-    source_path = Path(__file__).resolve().parents[1] / "gameplay/services/virtual_player_core/safety_monitor.py"
-    source = source_path.read_text(encoding="utf-8")
+    core_dir = Path(__file__).resolve().parents[1] / "gameplay/services/virtual_player_core"
+    for filename in ("safety_monitor.py", "safety_monitor_snapshot.py", "safety_monitor_evaluation.py"):
+        source_path = core_dir / filename
+        source = source_path.read_text(encoding="utf-8")
 
-    assert (
-        find_model_dml(
-            source,
-            model_name="BotSafetyMetricEvent",
-            filename=str(source_path),
+        assert (
+            find_model_dml(
+                source,
+                model_name="BotSafetyMetricEvent",
+                filename=str(source_path),
+            )
+            == ()
         )
-        == ()
-    )
-    assert (
-        find_model_dml(
-            source,
-            model_name="BotSafetyMetricWindow",
-            filename=str(source_path),
+        assert (
+            find_model_dml(
+                source,
+                model_name="BotSafetyMetricWindow",
+                filename=str(source_path),
+            )
+            == ()
         )
-        == ()
-    )
 
 
 @pytest.mark.django_db
@@ -1276,9 +1278,9 @@ def test_daily_window_deduplicates_incidents_already_covered_by_all_24_hourly_wi
     result = monitor_finalized_safety_windows(now=day_end + timedelta(minutes=5))
 
     assert result.paused is False
-    assert [decision.window_kind for decision in result.decisions] == ["daily", "hourly"]
-    assert result.decisions[0].should_pause is False
-    assert result.decisions[0].pause_reasons == ()
+    assert [decision.window_kind for decision in result.decisions] == ["hourly", "daily"]
+    assert all(decision.should_pause is False for decision in result.decisions)
+    assert all(decision.pause_reasons == () for decision in result.decisions)
     state.refresh_from_db()
     assert state.maintenance_mode == BotRuntimeRoutingState.MaintenanceMode.V2_ACTIVE
     assert state.last_daily_safety_window_end_at == day_end

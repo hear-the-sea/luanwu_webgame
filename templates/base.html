@@ -36,7 +36,7 @@
             <a href="{% url 'gameplay:technology' %}" data-partial-nav="1"
                 class="nav-tab {% if request.resolver_match.view_name == 'gameplay:technology' %}active{% endif %}">技术</a>
             <a href="{% url 'trade:trade' %}" data-partial-nav="1" class="nav-tab {% if 'trade' in request.path %}active{% endif %}">交易</a>
-            <a href="{% url 'guilds:hall' %}" data-partial-nav="1" class="nav-tab {% if 'guilds' in request.path %}active{% endif %}">帮会</a>
+            <a href="{% url 'guilds:hall' %}" data-partial-nav="1" data-no-prefetch="1" class="nav-tab {% if 'guilds' in request.path %}active{% endif %}">帮会</a>
             <a href="{% url 'gameplay:map' %}" data-partial-nav="1" class="nav-tab {% if 'map' in request.path %}active{% endif %}">地图</a>
             <a href="{% url 'gameplay:arena' %}" data-partial-nav="1" class="nav-tab {% if 'arena' in request.path %}active{% endif %}">竞技场</a>
             <a href="{% url 'gameplay:work' %}" data-partial-nav="1" class="nav-tab {% if 'work' in request.path %}active{% endif %}">打工</a>
@@ -123,7 +123,7 @@
             {% endif %}
 
             <main class="content-area {% if not user.is_authenticated %}content-area--guest{% endif %}">
-                {% if messages or global_announcement %}
+                {% if global_announcement or request.META.HTTP_X_NAV_PREFETCH != '1' and messages %}
                 <ul class="flash-messages">
                     {% if global_announcement %}
                     <li id="global-announcement-banner" class="flash success global-announcement-banner" role="status"
@@ -133,7 +133,7 @@
                         <span class="global-announcement-body">{{ global_announcement.body }}</span>
                     </li>
                     {% endif %}
-                    {% if messages %}
+                    {% if request.META.HTTP_X_NAV_PREFETCH != '1' and messages %}
                     {% for message in messages %}
                     <li class="flash {% if message.tags == 'info' %}success{% else %}{{ message.tags }}{% endif %}">{{ message }}</li>
                     {% endfor %}

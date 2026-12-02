@@ -225,9 +225,10 @@ class WarehouseView(LoginRequiredMixin, TemplateView):
         )
         context["manor"] = manor
 
-        from accounts.custom_guest_grant import grant_custom_guest_card_on_entry
+        if self.request.headers.get("X-Nav-Prefetch") != "1":
+            from accounts.custom_guest_grant import grant_custom_guest_card_on_entry
 
-        grant_custom_guest_card_on_entry(self.request.user, manor=manor)
+            grant_custom_guest_card_on_entry(self.request.user, manor=manor)
 
         current_tab = self.request.GET.get("tab", "warehouse")
         selected_category = self.request.GET.get("category", "all")

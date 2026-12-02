@@ -119,6 +119,440 @@
     return Promise.resolve(window.confirm(message));
   };
 
+  const clearElement = (element) => {
+    if (!element) {
+      return;
+    }
+    while (element.firstChild) {
+      element.removeChild(element.firstChild);
+    }
+  };
+
+  const flashElement = (element) => {
+    if (!element?.classList) {
+      return;
+    }
+    element.classList.remove("jail-flash-update");
+    if (typeof window.requestAnimationFrame === "function") {
+      window.requestAnimationFrame(() => {
+        element.classList.add("jail-flash-update");
+      });
+    } else {
+      element.classList.add("jail-flash-update");
+    }
+  };
+
+  const setHidden = (element, isHidden) => {
+    if (!element) {
+      return;
+    }
+    element.hidden = Boolean(isHidden);
+  };
+
+  const updateMeter = (dossier, prefix, value) => {
+    const numeric = Math.max(0, Math.min(100, Number(value) || 0));
+    const valueEl = dossier.querySelector(`[data-jail-${prefix}-value]`);
+    if (valueEl) {
+      valueEl.textContent = String(numeric);
+    }
+    const trackEl = dossier.querySelector(`[data-jail-${prefix}-track]`);
+    if (trackEl) {
+      trackEl.setAttribute("aria-valuenow", String(numeric));
+    }
+    const fillEl = dossier.querySelector(`[data-jail-${prefix}-fill]`);
+    if (fillEl) {
+      fillEl.style.width = `${numeric}%`;
+    }
+  };
+
+  const renderDialogueFeed = (dossier, history) => {
+    const items = Array.isArray(history) ? history : [];
+    const feed = dossier.querySelector("[data-jail-dialogue-feed]");
+    const countEl = dossier.querySelector("[data-jail-dialogue-count]");
+    const listEl = dossier.querySelector("[data-jail-dialogue-list]");
+    if (feed && listEl) {
+      clearElement(listEl);
+      if (!items.length) {
+        setHidden(feed, true);
+        if (countEl) {
+          countEl.textContent = "";
+        }
+      } else {
+        setHidden(feed, false);
+        if (countEl) {
+          countEl.textContent = `近 ${items.length} 条记录`;
+        }
+        items.slice(0, 2).forEach((item, index) => {
+          const entry = document.createElement("div");
+          entry.className = index === 0 ? "jail-dialogue-entry jail-dialogue-entry--latest" : "jail-dialogue-entry";
+
+          const head = document.createElement("div");
+          head.className = "jail-dialogue-head";
+
+          const badge = document.createElement("span");
+          badge.className = `jail-dialogue-badge jail-dialogue-badge--${item.outcome || "neutral"}`;
+          badge.textContent = `${item.method_label || item.method || ""} · ${item.outcome_label || item.outcome || ""}`;
+
+          const delta = document.createElement("span");
+          delta.className = "jail-dialogue-delta";
+          delta.textContent = core.formatDialogueDelta(item);
+
+          head.appendChild(badge);
+          head.appendChild(delta);
+
+          const text = document.createElement("p");
+          text.className = "jail-dialogue-text";
+          text.textContent = String(item.text || "");
+
+          entry.appendChild(head);
+          entry.appendChild(text);
+          listEl.appendChild(entry);
+        });
+        flashElement(feed);
+      }
+    }
+
+    const historyData = dossier.querySelector("[data-jail-history-data]");
+    if (historyData) {
+      clearElement(historyData);
+      items.forEach((item) => {
+        const div = document.createElement("div");
+        div.setAttribute("data-jail-history-item", "");
+        div.textContent = core.formatHistoryItemText(item);
+        historyData.appendChild(div);
+      });
+    }
+  };
+
+  const renderMilestoneSlot = (dossier, prisoner) => {
+    const slot = dossier.querySelector("[data-jail-milestone-slot]");
+    if (!slot) {
+      return;
+    }
+    clearElement(slot);
+    const milestone = prisoner?.pending_milestone;
+    if (!milestone) {
+      return;
+    }
+
+    const section = document.createElement("section");
+    section.className = "jail-milestone";
+    const headingId = `milestone-${prisoner.id}`;
+    section.setAttribute("aria-labelledby", headingId);
+
+    const titleRow = document.createElement("div");
+    titleRow.className = "jail-section-title jail-section-title--event";
+
+    const heading = document.createElement("h3");
+    heading.id = headingId;
+    heading.textContent = String(milestone.title || "");
+
+    const tag = document.createElement("span");
+    tag.textContent = `归心 ${milestone.threshold} · 策略抉择`;
+
+    titleRow.appendChild(heading);
+    titleRow.appendChild(tag);
+
+    const prompt = document.createElement("p");
+    prompt.textContent = String(milestone.prompt || "");
+
+    const row = document.createElement("div");
+    row.className = "jail-choice-row";
+    const actionUrl = dossier.dataset.milestoneUrl || "";
+    (Array.isArray(milestone.choices) ? milestone.choices : []).forEach((choice) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "tw-btn-secondary jail-milestone-choice";
+      btn.dataset.jailAction = "milestone";
+      btn.dataset.choice = String(choice.key || "");
+      btn.dataset.actionUrl = actionUrl;
+
+      const labelEl = document.createElement("strong");
+      labelEl.textContent = String(choice.label || "");
+
+      const hintEl = document.createElement("span");
+      hintEl.className = "jail-choice-hint";
+      hintEl.textContent = String(choice.hint || "");
+
+      btn.appendChild(labelEl);
+      btn.appendChild(hintEl);
+      row.appendChild(btn);
+    });
+
+    section.appendChild(titleRow);
+    section.appendChild(prompt);
+    section.appendChild(row);
+    slot.appendChild(section);
+    flashElement(section);
+  };
+
+  const renderObservation = (dossier, prisoner) => {
+    const clueCount = dossier.querySelector("[data-jail-clue-count]");
+    if (clueCount) {
+      clueCount.textContent = `线索 ${Number(prisoner?.revealed_level) || 0}/3`;
+    }
+    const body = dossier.querySelector("[data-jail-observation-body]");
+    if (!body) {
+      return;
+    }
+    clearElement(body);
+    if (prisoner?.observed) {
+      const clues = Array.isArray(prisoner.clues) ? prisoner.clues : [];
+      if (clues.length) {
+        const list = document.createElement("ol");
+        list.className = "jail-clue-list";
+        clues.forEach((clue) => {
+          const li = document.createElement("li");
+          li.textContent = String(clue?.text || "");
+          list.appendChild(li);
+        });
+        body.appendChild(list);
+      } else {
+        const empty = document.createElement("p");
+        empty.className = "jail-muted";
+        empty.textContent = "暂未发现新的线索。";
+        body.appendChild(empty);
+      }
+      flashElement(body);
+    } else {
+      const hint = document.createElement("p");
+      hint.className = "jail-muted";
+      hint.textContent = "先观察其言行，再决定采用何种手段。";
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "tw-btn-primary jail-observe-btn";
+      btn.dataset.jailAction = "observe";
+      btn.dataset.actionUrl = dossier.dataset.observeUrl || "";
+      btn.textContent = "察言观色";
+      body.appendChild(hint);
+      body.appendChild(btn);
+    }
+  };
+
+  const renderSpeakerSelect = (select, speakers, disabled) => {
+    if (!select) {
+      return;
+    }
+    const previousValue = select.value;
+    clearElement(select);
+
+    const placeholder = document.createElement("option");
+    placeholder.value = "";
+    placeholder.textContent = "请选择";
+    select.appendChild(placeholder);
+
+    let restored = false;
+    (Array.isArray(speakers) ? speakers : []).forEach((speaker) => {
+      const option = document.createElement("option");
+      const value = String(speaker.id);
+      option.value = value;
+      option.dataset.speakerName = String(speaker.name || "");
+      option.dataset.speakerArchetype = String(speaker.archetype_label || "");
+      option.dataset.speakerAssessment = String(speaker.assessment || "");
+      option.dataset.speakerUsedToday = speaker.used_today ? "1" : "0";
+      option.disabled = !speaker.available;
+      option.textContent = core.formatSpeakerOptionLabel(speaker);
+      if (value === previousValue && speaker.available) {
+        option.selected = true;
+        restored = true;
+      }
+      select.appendChild(option);
+    });
+    if (!restored) {
+      select.value = "";
+    }
+    select.disabled = Boolean(disabled);
+  };
+
+  const renderMethods = (dossier, prisoner) => {
+    const canInteract = Boolean(prisoner?.can_interact);
+    const methods = prisoner?.methods || {};
+    const speakerOptions = prisoner?.speaker_options || {};
+
+    ["kindness", "bribe", "reason", "might"].forEach((methodKey) => {
+      const card = dossier.querySelector(`[data-method-card="${methodKey}"]`);
+      const method = methods[methodKey];
+      if (!card || !method) {
+        return;
+      }
+      const noteEl = card.querySelector("[data-method-note]");
+      if (noteEl) {
+        noteEl.className = `jail-method-note jail-method-note--${method.note_status || "untested"}`;
+        noteEl.textContent = String(method.note_label || "尚未试探");
+      }
+      const costEl = card.querySelector("[data-method-cost]");
+      if (costEl) {
+        costEl.textContent = String(method.cost_text || "");
+      }
+      const streakEl = card.querySelector("[data-method-streak]");
+      if (streakEl) {
+        if (method.diminishing_next) {
+          streakEl.textContent = `连用 ${Number(method.streak) || 2} 次 · 再用递减`;
+          setHidden(streakEl, false);
+        } else {
+          streakEl.textContent = "";
+          setHidden(streakEl, true);
+        }
+      }
+      const usedTodayEl = card.querySelector("[data-method-used-today]");
+      if (usedTodayEl) {
+        if (method.used_today) {
+          usedTodayEl.textContent = "今日已用";
+          setHidden(usedTodayEl, false);
+        } else {
+          usedTodayEl.textContent = "";
+          setHidden(usedTodayEl, true);
+        }
+      }
+
+      const methodDisabled = !canInteract || Boolean(method.used_today);
+      const button = card.querySelector(`button[data-jail-action="interact"][data-method="${methodKey}"]`);
+      if (button) {
+        button.disabled = methodDisabled;
+      }
+      if (methodKey === "reason" || methodKey === "might") {
+        const select = card.querySelector(`[data-speaker-select="${methodKey}"]`);
+        renderSpeakerSelect(select, speakerOptions[methodKey], methodDisabled);
+      }
+    });
+  };
+
+  const renderRecruitment = (dossier, prisoner) => {
+    const subtitle = dossier.querySelector("[data-jail-recruitment-subtitle]");
+    if (subtitle) {
+      subtitle.textContent = prisoner?.recruitment_attempted_today
+        ? "按归附方式继承起步等级与属性择优 · 今日已尝试"
+        : "按归附方式继承起步等级与属性择优";
+    }
+    const offers = prisoner?.recruitment_offers || {};
+    const blocked = Boolean(prisoner?.pending_milestone) || Boolean(prisoner?.recruitment_attempted_today);
+    ["standard", "negotiated", "heartfelt"].forEach((mode) => {
+      const offer = offers[mode];
+      const button = dossier.querySelector(`button[data-jail-action="recruit"][data-mode="${mode}"]`);
+      if (!button || !offer) {
+        return;
+      }
+      button.disabled = !offer.eligible || blocked;
+      const confidenceEl = button.querySelector("[data-offer-confidence]");
+      if (confidenceEl) {
+        confidenceEl.className = `jail-confidence jail-confidence--${offer.confidence_tier || "low"}`;
+        confidenceEl.textContent = String(offer.confidence_label || "");
+      }
+      const conditionEl = button.querySelector("[data-offer-condition]");
+      if (conditionEl) {
+        conditionEl.textContent = core.formatOfferCondition(offer);
+      }
+      const rewardEl = button.querySelector("[data-offer-reward]");
+      if (rewardEl) {
+        rewardEl.textContent = core.formatOfferReward(offer);
+      }
+    });
+  };
+
+  const syncUsedSpeakerAcrossDossiers = (speakerId, sourceDossier) => {
+    if (!speakerId || typeof root.querySelectorAll !== "function") {
+      return;
+    }
+    const targetValue = String(speakerId);
+    root.querySelectorAll("[data-prisoner-id]").forEach((otherDossier) => {
+      if (otherDossier === sourceDossier || typeof otherDossier.querySelectorAll !== "function") {
+        return;
+      }
+      otherDossier.querySelectorAll("select[data-speaker-select]").forEach((select) => {
+        Array.from(select.options || []).forEach((option) => {
+          if (option.value !== targetValue) {
+            return;
+          }
+          option.disabled = true;
+          option.dataset.speakerUsedToday = "1";
+          option.textContent = core.formatSpeakerOptionLabel({
+            name: option.dataset.speakerName || option.textContent,
+            archetype_label: option.dataset.speakerArchetype || "",
+            assessment: option.dataset.speakerAssessment || "",
+            used_today: true,
+          });
+          if (select.value === targetValue) {
+            select.value = "";
+          }
+        });
+      });
+    });
+  };
+
+  const reenableHeaderControls = (dossier) => {
+    const historyBtn = dossier.querySelector("button[data-jail-history-open]");
+    if (historyBtn) {
+      historyBtn.disabled = false;
+    }
+    const releaseBtn = dossier.querySelector('form[data-jail-release-form] button[type="submit"]');
+    if (releaseBtn) {
+      releaseBtn.disabled = false;
+    }
+  };
+
+  const updateDossierInPlace = (dossier, prisoner, payload) => {
+    updateMeter(dossier, "heart", prisoner.heart);
+    updateMeter(dossier, "affinity", prisoner.affinity);
+
+    const remainingEl = dossier.querySelector("[data-jail-remaining-actions]");
+    if (remainingEl) {
+      remainingEl.textContent = `${Number(prisoner.remaining_actions) || 0} / ${Number(prisoner.daily_limit) || 0}`;
+    }
+    const methodsRemainingEl = dossier.querySelector("[data-jail-methods-remaining]");
+    if (methodsRemainingEl) {
+      methodsRemainingEl.textContent = `剩余 ${Number(prisoner.remaining_actions) || 0} 次`;
+    }
+
+    renderDialogueFeed(dossier, prisoner.history);
+    renderMilestoneSlot(dossier, prisoner);
+    renderObservation(dossier, prisoner);
+    renderMethods(dossier, prisoner);
+    renderRecruitment(dossier, prisoner);
+    reenableHeaderControls(dossier);
+
+    if (payload?.used_speaker_id) {
+      syncUsedSpeakerAcrossDossiers(payload.used_speaker_id, dossier);
+    }
+
+    dossier.classList.remove("jail-action-pending");
+    delete dossier.dataset.jailActionPending;
+  };
+
+  const removeRecruitedDossierInPlace = (dossier) => {
+    if (typeof dossier.remove === "function") {
+      dossier.remove();
+    }
+    const remainingCards =
+      typeof root.querySelectorAll === "function" ? Array.from(root.querySelectorAll("[data-prisoner-id]")) : [];
+    remainingCards.forEach((card, index) => {
+      const slotEl = card.querySelector("[data-jail-slot-label]");
+      if (slotEl) {
+        slotEl.textContent = `牢位 ${index + 1}`;
+      }
+    });
+    const countEl = root.querySelector?.("[data-jail-count]");
+    if (countEl) {
+      const capacity = root.dataset.jailCapacity || "0";
+      countEl.textContent = `${remainingCards.length} / ${capacity}`;
+    }
+    const listEl = root.querySelector?.("[data-jail-prisoner-list]");
+    const emptyEl = root.querySelector?.("[data-jail-empty-panel]");
+    if (!remainingCards.length) {
+      setHidden(listEl, true);
+      setHidden(emptyEl, false);
+    }
+  };
+
+  const canUpdateInPlace = (dossier, action, payload) => {
+    if (dossier?.dataset?.jailDynamic !== "1" || typeof document.createElement !== "function") {
+      return false;
+    }
+    if (action === "recruit" && payload?.recruited === true) {
+      return true;
+    }
+    return Boolean(payload?.prisoner && typeof payload.prisoner === "object");
+  };
+
   const confirmRelease = async (form) => {
     const scrollPosition = readScrollPosition();
     const dossier = form.closest("[data-prisoner-id]");
@@ -176,7 +610,7 @@
     return data;
   };
 
-  const finishAndReload = async (payload, speakerName, scrollPosition) => {
+  const buildDialogCopy = (payload, speakerName) => {
     const result = payload?.result;
     const story = result?.text || payload?.text || payload?.message || "操作已完成";
     const summary = result
@@ -189,7 +623,12 @@
         : payload?.recruited === false
           ? "归附未成"
           : "招降结果";
-    await showSuccess(summary ? `${story}\n${summary}` : story, title);
+    return { title, body: summary ? `${story}\n${summary}` : story };
+  };
+
+  const finishAndReload = async (payload, speakerName, scrollPosition) => {
+    const { title, body } = buildDialogCopy(payload, speakerName);
+    await showSuccess(body, title);
     saveScrollPosition(scrollPosition);
     window.location.reload();
   };
@@ -274,6 +713,24 @@
 
       restoreControls = setDossierPending(dossier);
       const result = await postJson(button.dataset.actionUrl, payload);
+      if (canUpdateInPlace(dossier, action, result)) {
+        if (action === "recruit") {
+          if (result.recruited === true) {
+            const { title, body } = buildDialogCopy(result, speakerName);
+            await showSuccess(body, title);
+            removeRecruitedDossierInPlace(dossier);
+          } else {
+            updateDossierInPlace(dossier, result.prisoner, result);
+            const { title, body } = buildDialogCopy(result, speakerName);
+            await showSuccess(body, title);
+          }
+        } else {
+          updateDossierInPlace(dossier, result.prisoner, result);
+        }
+        completed = true;
+        return;
+      }
+
       await finishAndReload(result, speakerName, scrollPosition);
       completed = true;
     } catch (error) {

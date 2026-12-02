@@ -257,9 +257,7 @@
                         {% if run.mission.is_defense %}
                         <strong>防守：{{ run.mission.name }}</strong>
                         <div class="muted-text">
-                            {% if run.is_retreating %}
-                            防守撤销中
-                            {% elif run.is_returning %}
+                            {% if run.is_returning %}
                             战斗结算中
                             {% else %}
                             敌军正在来袭
@@ -288,21 +286,15 @@
                               title="预计{% if run.is_returning %}{% if run.mission.is_defense %}结算{% else %}返回{% endif %}{% else %}{% if run.mission.is_defense %}敌军到达{% else %}到达{% endif %}{% endif %} {{ run.next_state_at|date:'Y-m-d H:i:s' }}">计算中</span>
                     </td>
                     <td>
-                        {% if not run.is_returning %}
+                        {% if run.mission.is_defense %}
+                        <span class="muted-text">{% if run.is_returning %}结算中{% else %}不可撤退{% endif %}</span>
+                        {% elif not run.is_returning %}
                         <form method="post" action="{% url 'gameplay:mission_retreat' run.id %}">
                             {% csrf_token %}
-                            <button type="submit" class="btn-secondary btn-sm" {% if not run.can_retreat %}disabled{% endif %}>
-                                {% if run.mission.is_defense %}取消{% else %}撤退{% endif %}
-                            </button>
+                            <button type="submit" class="btn-secondary btn-sm" {% if not run.can_retreat %}disabled{% endif %}>撤退</button>
                         </form>
                         {% else %}
-                        <span class="muted-text">
-                            {% if run.is_retreating %}
-                                {% if run.mission.is_defense %}取消中{% else %}撤退中{% endif %}
-                            {% else %}
-                                {% if run.mission.is_defense %}结算中{% else %}返程中{% endif %}
-                            {% endif %}
-                        </span>
+                        <span class="muted-text">{% if run.is_retreating %}撤退中{% else %}返程中{% endif %}</span>
                         {% endif %}
                     </td>
                 </tr>

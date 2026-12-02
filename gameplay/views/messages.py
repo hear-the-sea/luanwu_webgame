@@ -21,6 +21,7 @@ from django.views.generic import TemplateView
 
 from core.exceptions import GameError
 from core.utils import is_json_request, json_success
+from core.utils.rate_limit import rate_limit_redirect
 from core.utils.validation import safe_redirect_url
 from core.utils.view_error_mapping import flash_view_error, json_error_response_for_exception
 from gameplay.constants import UIConstants
@@ -390,6 +391,7 @@ def mark_all_messages_read_view(request: HttpRequest) -> HttpResponse:
 
 @login_required
 @require_POST
+@rate_limit_redirect("message_claim_all", limit=15, window_seconds=60, redirect_url="gameplay:messages")
 def claim_all_attachments_view(request: HttpRequest) -> HttpResponse:
     """一键领取全部未领取的消息附件。"""
     manor = get_manor(request.user)
@@ -449,6 +451,7 @@ def claim_all_attachments_view(request: HttpRequest) -> HttpResponse:
 
 @login_required
 @require_POST
+@rate_limit_redirect("message_claim_attachment", limit=40, window_seconds=60, redirect_url="gameplay:messages")
 def claim_attachment_view(request: HttpRequest, pk: int) -> HttpResponse:
     """
     领取消息附件。

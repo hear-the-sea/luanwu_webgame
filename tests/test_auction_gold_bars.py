@@ -128,17 +128,21 @@ def test_freeze_gold_bars_rejects_insufficient():
 
     inventory_item = SimpleNamespace(quantity=50)
 
-    with patch.object(gold_bars.InventoryItem, "objects") as mock_inv_qs:
-        mock_inv_qs.select_for_update.return_value.filter.return_value.select_related.return_value.first.return_value = (
-            inventory_item
-        )
+    with patch.object(gold_bars.Manor, "objects") as mock_manor_qs:
+        mock_manor_qs.select_for_update.return_value.get.return_value = manor
+        with patch.object(gold_bars.InventoryItem, "objects") as mock_inv_qs:
+            mock_inv_qs.select_for_update.return_value.filter.return_value.select_related.return_value.first.return_value = (
+                inventory_item
+            )
 
-        with patch.object(gold_bars.FrozenGoldBar, "objects") as mock_frozen_qs:
-            mock_frozen_qs.filter.return_value.aggregate.return_value = {"total": 30}
+            with patch.object(gold_bars.FrozenGoldBar, "objects") as mock_frozen_qs:
+                (
+                    mock_frozen_qs.select_for_update.return_value.filter.return_value.order_by.return_value.values_list.return_value
+                ) = [30]
 
-            # Available = 50 - 30 = 20, trying to freeze 25
-            with pytest.raises(TradeValidationError, match="可用金条不足"):
-                gold_bars.freeze_gold_bars(manor, 25, bid)
+                # Available = 50 - 30 = 20, trying to freeze 25
+                with pytest.raises(TradeValidationError, match="可用金条不足"):
+                    gold_bars.freeze_gold_bars(manor, 25, bid)
 
 
 # ============ unfreeze_gold_bars tests ============
@@ -185,11 +189,16 @@ def test_consume_frozen_gold_bars_skips_not_found():
     frozen_record.pk = 1
     manor = MagicMock()
 
-    with patch.object(gold_bars.FrozenGoldBar, "objects") as mock_qs:
-        mock_qs.select_for_update.return_value.select_related.return_value.filter.return_value.first.return_value = None
+    with patch.object(gold_bars.Manor, "objects") as mock_manor_qs:
+        mock_manor_qs.select_for_update.return_value.get.return_value = manor
+        with patch.object(gold_bars.InventoryItem, "objects"):
+            with patch.object(gold_bars.FrozenGoldBar, "objects") as mock_qs:
+                mock_qs.select_for_update.return_value.select_related.return_value.filter.return_value.first.return_value = (
+                    None
+                )
 
-        # Should not raise
-        gold_bars.consume_frozen_gold_bars(frozen_record, manor)
+                # Should not raise
+                gold_bars.consume_frozen_gold_bars(frozen_record, manor)
 
 
 def test_consume_frozen_gold_bars_skips_already_unfrozen():
@@ -201,16 +210,19 @@ def test_consume_frozen_gold_bars_skips_already_unfrozen():
     locked_record = MagicMock()
     locked_record.is_frozen = False
 
-    with patch.object(gold_bars.FrozenGoldBar, "objects") as mock_qs:
-        mock_qs.select_for_update.return_value.select_related.return_value.filter.return_value.first.return_value = (
-            locked_record
-        )
+    with patch.object(gold_bars.Manor, "objects") as mock_manor_qs:
+        mock_manor_qs.select_for_update.return_value.get.return_value = manor
+        with patch.object(gold_bars.InventoryItem, "objects"):
+            with patch.object(gold_bars.FrozenGoldBar, "objects") as mock_qs:
+                mock_qs.select_for_update.return_value.select_related.return_value.filter.return_value.first.return_value = (
+                    locked_record
+                )
 
-        # Should not raise
-        gold_bars.consume_frozen_gold_bars(frozen_record, manor)
+                # Should not raise
+                gold_bars.consume_frozen_gold_bars(frozen_record, manor)
 
-        # save should not be called
-        locked_record.save.assert_not_called()
+                # save should not be called
+                locked_record.save.assert_not_called()
 
 
 # ============ try_get_frozen_record tests ============

@@ -54,6 +54,8 @@ class OnlineStatsConsumer(SingleSessionWebSocketMixin, AsyncJsonWebsocketConsume
     user_id: int | None = None
     is_real_user: bool = False
     heartbeat_task: asyncio.Task | None = None
+    _online_connection_registered: bool = False
+    _online_connection_cleaned: bool = False
 
     async def connect(self):
         user = self.scope.get("user")
@@ -85,24 +87,53 @@ class OnlineStatsConsumer(SingleSessionWebSocketMixin, AsyncJsonWebsocketConsume
 
         if self.is_real_user:
             await self.add_online_connection(self.user_id)
+            self._online_connection_registered = True
+            self._online_connection_cleaned = False
             self.heartbeat_task = asyncio.create_task(self._heartbeat_loop())
 
         stats = await self.get_stats()
         await self.send_json(stats)
         await self._broadcast_stats_best_effort(stats)
 
-    async def disconnect(self, close_code):
-        if self.heartbeat_task:
-            self.heartbeat_task.cancel()
-            try:
-                await self.heartbeat_task
-            except asyncio.CancelledError:
-                pass
-            finally:
-                self.heartbeat_task = None
+    async def _cancel_heartbeat_task(self) -> None:
+        task = self.heartbeat_task
+        self.heartbeat_task = None
+        if task is None:
+            return
+        task.cancel()
+        try:
+            await task
+        except asyncio.CancelledError:
+            current_task = asyncio.current_task()
+            if current_task is not None and current_task.cancelling():
+                raise
 
-        if self.is_real_user:
+    async def _remove_online_connection_once(self, *, only_if_registered: bool) -> None:
+        if self._online_connection_cleaned or not self.is_real_user or self.user_id is None:
+            return
+        if only_if_registered and not self._online_connection_registered:
+            return
+        self._online_connection_cleaned = True
+        try:
             await self.remove_online_connection(self.user_id)
+        except CACHE_INFRASTRUCTURE_EXCEPTIONS as exc:
+            logger.warning(
+                "Online stats cleanup failed for user_id=%s: %s",
+                self.user_id,
+                exc,
+            )
+
+    async def _cleanup_on_consumer_exit(self) -> None:
+        await self._cancel_heartbeat_task()
+        await self._remove_online_connection_once(only_if_registered=True)
+
+    async def disconnect(self, close_code):
+        await self._cancel_heartbeat_task()
+
+        if self.user_id is None:
+            return
+
+        await self._remove_online_connection_once(only_if_registered=False)
 
         await self.channel_layer.group_discard(self.STATS_GROUP, self.channel_name)
 

@@ -34,6 +34,16 @@ class ArenaTournament(models.Model):
     )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+    recruiting_lock_token = models.GeneratedField(
+        expression=models.Case(
+            models.When(status="recruiting", then=models.Value(1)),
+            default=models.Value(None),
+        ),
+        output_field=models.SmallIntegerField(null=True),
+        db_persist=True,
+        editable=False,
+        verbose_name="报名态唯一锁列",
+    )
 
     class Meta:
         verbose_name = "竞技场赛事"
@@ -41,8 +51,7 @@ class ArenaTournament(models.Model):
         ordering = ("-created_at",)
         constraints = [
             models.UniqueConstraint(
-                fields=["status"],
-                condition=models.Q(status="recruiting"),
+                fields=("recruiting_lock_token",),
                 name="unique_recruiting_tournament",
             ),
         ]
@@ -50,6 +59,14 @@ class ArenaTournament(models.Model):
             models.Index(fields=["status", "next_round_at"], name="arena_tour_status_next_idx"),
             models.Index(fields=["status", "virtual_fill_at"], name="arena_tour_status_fill_idx"),
         ]
+
+    def clean(self) -> None:
+        super().clean()
+        if (
+            self.status == self.Status.RECRUITING
+            and ArenaTournament.objects.filter(status=self.Status.RECRUITING).exclude(pk=self.pk).exists()
+        ):
+            raise ValidationError({"status": "当前已存在报名中的竞技场赛事。"})
 
     def __str__(self) -> str:
         return f"竞技场#{self.pk} {self.get_status_display()}"

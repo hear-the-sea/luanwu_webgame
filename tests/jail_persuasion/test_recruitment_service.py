@@ -51,11 +51,11 @@ def _gold_quantity(world):
 
 
 @pytest.mark.parametrize(
-    ("mode", "loyalty", "affinity", "stage", "expected_cost", "expected_loyalty"),
+    ("mode", "loyalty", "affinity", "stage", "expected_cost", "expected_loyalty", "expected_level"),
     [
-        ("standard", 30, 0, 0, 1, 35),
-        ("negotiated", 45, 60, 1, 1, 50),
-        ("heartfelt", 80, 100, 2, 3, 65),
+        ("standard", 30, 0, 0, 1, 35, 1),
+        ("negotiated", 45, 60, 1, 1, 50, 3),
+        ("heartfelt", 80, 100, 2, 3, 65, 5),
     ],
 )
 def test_successful_recruitment_returns_public_result_and_audit_log(
@@ -67,6 +67,7 @@ def test_successful_recruitment_returns_public_result_and_audit_log(
     stage,
     expected_cost,
     expected_loyalty,
+    expected_level,
 ):
     prisoner = _set_prisoner(persuasion_world, loyalty=loyalty, affinity=affinity, stage=stage)
     rng = FixedRng(1)
@@ -86,7 +87,20 @@ def test_successful_recruitment_returns_public_result_and_audit_log(
     assert result.guest is not None
     assert granted_skills == [result.guest]
     assert auto_trained_guests == [result.guest]
-    assert result.guest.level == 1
+    assert result.starting_level == expected_level
+    assert result.guest.level == expected_level
+    assert result.guest.current_hp == result.guest.max_hp
+    if expected_level > 1:
+        assert result.guest.attribute_points > 0
+        total_growth = (
+            (result.guest.force - result.guest.initial_force)
+            + (result.guest.intellect - result.guest.initial_intellect)
+            + (result.guest.defense_stat - result.guest.initial_defense)
+            + (result.guest.agility - result.guest.initial_agility)
+        )
+        assert total_growth > 0
+    else:
+        assert result.guest.attribute_points == 0
     assert result.guest.loyalty == expected_loyalty
     assert result.gold_cost == expected_cost
     assert result.initial_loyalty == expected_loyalty
@@ -119,6 +133,27 @@ def test_successful_recruitment_returns_public_result_and_audit_log(
         "success_percent": log.copy_params["success_percent"],
         "roll": 1,
     }
+
+
+def test_negotiated_picks_better_primary_attribute_roll_and_heartfelt_floors_luck(persuasion_world, monkeypatch):
+    prisoner = _set_prisoner(persuasion_world, loyalty=45, affinity=100, stage=2)
+    prisoner.original_level = 1
+    prisoner.save(update_fields=["original_level"])
+    rolls = iter(
+        [
+            {"force": 100, "intellect": 97, "defense": 100, "agility": 83, "luck": 45},
+            {"force": 98, "intellect": 103, "defense": 100, "agility": 79, "luck": 46},
+        ]
+    )
+    monkeypatch.setattr(jail_service, "apply_recruitment_variance", lambda *_args, **_kwargs: next(rolls))
+
+    result = recruit_prisoner(persuasion_world.captor, prisoner.id, mode="heartfelt", rng=FixedRng(1))
+
+    assert result.recruited is True
+    assert result.guest is not None
+    # Prisoner archetype is civil: prefers higher intellect (103 > 97) and floors luck to template base_luck (50).
+    assert result.guest.initial_intellect == 103
+    assert result.guest.luck == prisoner.guest_template.base_luck
 
 
 @pytest.mark.parametrize("rarity_pill_used", [False, True])

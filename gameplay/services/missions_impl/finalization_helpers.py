@@ -192,15 +192,7 @@ def return_attacker_troops_after_mission(locked_run: Any, report: Any, *, logger
         return
 
     if locked_run.is_retreating:
-        if report:
-            logger.warning(
-                "撤退但存在战报，按战报归还护院: run_id=%s",
-                locked_run.id,
-                extra={"run_id": locked_run.id, "manor_id": locked_run.manor.id},
-            )
-            _return_surviving_troops_batch(locked_run.manor, loadout, report)
-            return
-
+        # 撤退未发生实际交战，即使存在出发时预生成的战报也必须全额归还出征护院。
         _return_surviving_troops_batch(locked_run.manor, loadout)
         return
 

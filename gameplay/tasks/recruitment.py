@@ -13,7 +13,7 @@ from core.utils.infrastructure import (
     combine_infrastructure_exceptions,
 )
 
-from ._scheduled import DEFAULT_TASK_DEDUP_TIMEOUT, count_finalized_records, maybe_reschedule_for_future
+from ._scheduled import DEFAULT_TASK_DEDUP_TIMEOUT, maybe_reschedule_for_future, scan_finalized_records
 
 logger = logging.getLogger(__name__)
 
@@ -97,10 +97,8 @@ def scan_troop_recruitments(limit: int = 200):
     from gameplay.services.recruitment.recruitment import finalize_troop_recruitment
 
     now = timezone.now()
-    qs = (
-        TroopRecruitment.objects.select_related("manor", "manor__user")
-        .filter(status=TroopRecruitment.Status.RECRUITING, complete_at__lte=now)
-        .order_by("complete_at")[:limit]
+    qs = TroopRecruitment.objects.select_related("manor", "manor__user").filter(
+        status=TroopRecruitment.Status.RECRUITING, complete_at__lte=now
     )
 
     def _finalize_recruitment(recruitment: TroopRecruitment) -> bool:
@@ -117,8 +115,9 @@ def scan_troop_recruitments(limit: int = 200):
             # Skip recruitments that can't be finalized
             return False
 
-    return count_finalized_records(
+    return scan_finalized_records(
         qs,
+        limit=limit,
         finalize=_finalize_recruitment,
         logger=logger,
         error_message="Failed to finalize troop recruitment %s: %s",

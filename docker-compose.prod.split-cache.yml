@@ -1,0 +1,112 @@
+# 可选生产扩展编排：
+# 1) 独立运行态缓存/锁 Redis（noeviction，无持久化，与 Celery Broker 物理隔离）：
+#    注意：Django CACHES["default"] 同时承载分布式锁、WebSocket worker lease 与限流状态，
+#    严禁配置 LRU 驱逐策略（如需标准运行态拆分亦可使用仓库既有 docker-compose.redis-runtime.yml）。
+#      docker compose --env-file .env.docker -f docker-compose.prod.yml -f docker-compose.prod.split-cache.yml up -d
+# 2) 一次性发布初始化任务（多副本 web 扩容前先单独执行迁移/修复/静态收集，web 侧默认关闭重复 collectstatic）：
+#      docker compose --env-file .env.docker -f docker-compose.prod.yml -f docker-compose.prod.split-cache.yml --profile release run --rm release_init
+
+x-split-cache-env: &split-cache-env
+  REDIS_CACHE_URL: ${REDIS_SPLIT_CACHE_URL:-redis://redis_cache:6379/2}
+
+x-split-cache-depends: &split-cache-depends
+  redis_cache:
+    condition: service_healthy
+
+services:
+  redis_cache:
+    image: redis:7-alpine
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?set REDIS_PASSWORD in .env.docker}
+      REDIS_CACHE_MAXMEMORY: ${REDIS_CACHE_MAXMEMORY:-256mb}
+    command:
+      - sh
+      - -c
+      - |
+        exec redis-server \
+          --appendonly no \
+          --save "" \
+          --maxmemory "$$REDIS_CACHE_MAXMEMORY" \
+          --maxmemory-policy noeviction \
+          --requirepass "$$REDIS_PASSWORD";
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=\"$$REDIS_PASSWORD\" redis-cli ping | grep -q PONG"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    mem_limit: ${REDIS_CACHE_MEMORY_LIMIT:-384m}
+    mem_reservation: ${REDIS_CACHE_MEMORY_RESERVATION:-128m}
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+    restart: unless-stopped
+
+  web:
+    environment:
+      <<: *split-cache-env
+      DJANGO_COLLECTSTATIC: ${WEB_COLLECTSTATIC_WITH_RELEASE_INIT:-0}
+    depends_on: *split-cache-depends
+
+  worker:
+    environment: *split-cache-env
+    depends_on: *split-cache-depends
+
+  worker_battle:
+    environment: *split-cache-env
+    depends_on: *split-cache-depends
+
+  worker_timer:
+    environment: *split-cache-env
+    depends_on: *split-cache-depends
+
+  worker_timer_scan:
+    environment: *split-cache-env
+    depends_on: *split-cache-depends
+
+  worker_timer_safety:
+    environment: *split-cache-env
+    depends_on: *split-cache-depends
+
+  worker_timer_maintenance:
+    environment: *split-cache-env
+    depends_on: *split-cache-depends
+
+  beat:
+    environment: *split-cache-env
+    depends_on: *split-cache-depends
+
+  release_init:
+    profiles:
+      - release
+    image: ${WEBGAME_IMAGE:-webgame:v1}
+    pull_policy: never
+    env_file: ${WEBGAME_ENV_FILE:-.env.docker}
+    environment:
+      <<: *split-cache-env
+      DJANGO_RUN_MIGRATIONS: "1"
+      DJANGO_REPAIR_ITEM_IMAGES: "1"
+      DJANGO_COLLECTSTATIC: "1"
+      DJANGO_SYNC_GUEST_TEMPLATES: "0"
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    command: ["true"]
+    volumes:
+      - ./runtime/media:/app/media
+      - ./runtime/staticfiles:/app/staticfiles
+    mem_limit: ${WEB_MEMORY_LIMIT:-1024m}
+    mem_reservation: ${WEB_MEMORY_RESERVATION:-512m}
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      redis_cache:
+        condition: service_healthy
+    restart: "no"

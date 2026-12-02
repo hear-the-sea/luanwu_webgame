@@ -25,7 +25,6 @@ from ..expedition_limits import (
     get_active_personal_expedition_count,
     get_personal_expedition_limit,
 )
-from ..manor.troop_capacity import ensure_manor_troop_capacity_locked
 from ..technology import get_player_technology_level
 from . import scout_finalize as scout_finalize_command
 from . import scout_followups, scout_intel
@@ -60,7 +59,7 @@ def _restore_scout_troops(attacker: Manor, quantity: int, *, now: datetime | Non
 
     restored_at = now or timezone.now()
     locked_attacker = Manor.objects.select_for_update().get(pk=attacker.pk)
-    ensure_manor_troop_capacity_locked(locked_attacker, quantity)
+    # 归队/撤退的探子属于玩家既有兵力返还，不能被募兵上限硬阻断，否则会永久卡死在 RETURNING 并拖垮巡检队列。
     scout_template, _ = TroopTemplate.objects.get_or_create(
         key=PVPConstants.SCOUT_TROOP_KEY,
         defaults={"name": "探子"},

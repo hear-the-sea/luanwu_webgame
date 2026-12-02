@@ -85,7 +85,7 @@ def _normalize_override_keys(guest: Guest, override_keys: Any) -> list[str]:
         )
         return []
 
-    return [str(key) for key in raw_keys if key]
+    return list(dict.fromkeys(str(key) for key in raw_keys if key))
 
 
 def _serialize_override_skills(
@@ -98,11 +98,14 @@ def _serialize_override_skills(
         return None
 
     if preloaded_override_skills is not None:
-        key_set = set(override_keys)
-        return [dict(payload) for skill_key, payload in preloaded_override_skills if skill_key in key_set]
+        preloaded_map = dict(preloaded_override_skills)
+        return [dict(preloaded_map[key]) for key in override_keys if key in preloaded_map]
 
     try:
-        return [_serialize_skill(skill) for skill in Skill.objects.filter(key__in=override_keys)]
+        skills_by_key = {
+            skill.key: _serialize_skill(skill) for skill in Skill.objects.filter(key__in=override_keys).order_by("key")
+        }
+        return [dict(skills_by_key[key]) for key in override_keys if key in skills_by_key]
     except DatabaseError:
         logger.warning(
             "Failed to load override skills for guest; falling back to default skills",
@@ -131,7 +134,10 @@ def _preload_override_skills(
     if not all_keys:
         return None
     try:
-        return [(skill.key, _serialize_skill(skill)) for skill in Skill.objects.filter(key__in=all_keys)]
+        skills_by_key = {
+            skill.key: _serialize_skill(skill) for skill in Skill.objects.filter(key__in=all_keys).order_by("key")
+        }
+        return [(key, skills_by_key[key]) for key in all_keys if key in skills_by_key]
     except DatabaseError:
         logger.warning(
             "Failed to batch load override skills; falling back to per-guest lookup",

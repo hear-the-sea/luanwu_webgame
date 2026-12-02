@@ -371,6 +371,62 @@ def test_chest_preview_sorts_across_groups_by_actual_probability_without_showing
     assert "%" not in str(preview)
 
 
+def test_all_yaml_mission_chest_previews_hide_probabilities_and_sort_descending():
+    templates = {key: SimpleNamespace(name=entry["name"]) for key, entry in ITEMS.items()}
+    checked = 0
+    for key, entry in ITEMS.items():
+        payload = entry.get("effect_payload") or {}
+        if payload.get("mission_reward_version") != 1:
+            continue
+        checked += 1
+        assert not payload.get("show_reward_probabilities"), f"{key} should not enable show_reward_probabilities"
+        preview = build_chest_reward_preview(SimpleNamespace(name=entry["name"], effect_payload=payload), templates)
+        assert "%" not in str(preview) and "％" not in str(preview), f"{key} preview leaked percentage: {preview}"
+
+    assert checked >= 70
+
+    li_preview = build_chest_reward_preview(
+        SimpleNamespace(
+            name=ITEMS["mission_chest_v3_surname_legend_li"]["name"],
+            effect_payload=ITEMS["mission_chest_v3_surname_legend_li"]["effect_payload"],
+        ),
+        templates,
+    )
+    assert li_preview["possible"] == ["恶人卡 ×1", "李氏卡 ×1", "青霜鹿 ×1", "龙睛珠 ×1"]
+
+    zhang_preview = build_chest_reward_preview(
+        SimpleNamespace(
+            name=ITEMS["mission_chest_v3_surname_legend_zhang"]["name"],
+            effect_payload=ITEMS["mission_chest_v3_surname_legend_zhang"]["effect_payload"],
+        ),
+        templates,
+    )
+    assert zhang_preview["possible"] == [
+        "恶人卡 ×1",
+        "张氏卡 ×1",
+        "霜华弓 ×1",
+        "裂空靴 ×1",
+        "《同袍号令》秘术 ×1",
+        "挥弧弓 ×1",
+    ]
+
+    chiyou_preview = build_chest_reward_preview(
+        SimpleNamespace(
+            name=ITEMS["mission_chest_v3_zhuolu_zhongyuan"]["name"],
+            effect_payload=ITEMS["mission_chest_v3_zhuolu_zhongyuan"]["effect_payload"],
+        ),
+        templates,
+    )
+    assert chiyou_preview["possible"][0] == "春秋币 ×2"
+    assert chiyou_preview["possible"][-5:] == [
+        "蚩尤甲图纸 ×1",
+        "蚩尤战靴 ×1",
+        "屠巫剑 ×1",
+        "轩辕剑 ×1",
+        "龙皇冠 ×1",
+    ]
+
+
 @pytest.mark.django_db
 def test_task_page_shows_named_box_and_opening_instructions(client, django_user_model):
     from django.urls import reverse

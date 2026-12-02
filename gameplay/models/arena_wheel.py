@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from django.core.exceptions import ValidationError
 from django.db import models
 
 
@@ -33,6 +34,16 @@ class ArenaWheelEvent(models.Model):
     winner_team = models.CharField(max_length=1, choices=Team.choices, blank=True, default="", verbose_name="获胜队伍")
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+    recruiting_lock_token = models.GeneratedField(
+        expression=models.Case(
+            models.When(status="recruiting", then=models.Value(1)),
+            default=models.Value(None),
+        ),
+        output_field=models.SmallIntegerField(null=True),
+        db_persist=True,
+        editable=False,
+        verbose_name="报名态唯一锁列",
+    )
 
     class Meta:
         verbose_name = "竞技场车轮战活动"
@@ -40,14 +51,21 @@ class ArenaWheelEvent(models.Model):
         ordering = ("-created_at",)
         constraints = [
             models.UniqueConstraint(
-                fields=["status"],
-                condition=models.Q(status="recruiting"),
+                fields=("recruiting_lock_token",),
                 name="unique_recruiting_arena_wheel_event",
             ),
         ]
         indexes = [
             models.Index(fields=["status", "prepare_ends_at"], name="arena_wheel_status_prep_idx"),
         ]
+
+    def clean(self) -> None:
+        super().clean()
+        if (
+            self.status == self.Status.RECRUITING
+            and ArenaWheelEvent.objects.filter(status=self.Status.RECRUITING).exclude(pk=self.pk).exists()
+        ):
+            raise ValidationError({"status": "当前已存在报名中的竞技场车轮战活动。"})
 
     def __str__(self) -> str:
         return f"金羽擂台#{self.pk} {self.get_status_display()}"

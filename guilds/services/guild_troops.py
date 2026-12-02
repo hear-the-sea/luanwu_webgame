@@ -90,14 +90,18 @@ def get_troop_donation_rate(troop_key: str) -> int:
 
 
 def get_today_troop_contribution(member: GuildMember) -> int:
-    """根据今日护院捐赠日志统计已获得贡献。"""
+    """根据今日在当前帮会入帮后的护院捐赠日志统计已获得贡献（退帮/重入后清零）。"""
     today = timezone.localdate()
     today_start = timezone.make_aware(datetime.combine(today, datetime.min.time()))
     tomorrow_start = timezone.make_aware(datetime.combine(today + timedelta(days=1), datetime.min.time()))
+    window_start = today_start
+    if member.joined_at is not None and member.joined_at > window_start:
+        window_start = member.joined_at
     rows = (
         GuildTroopDonationLog.objects.filter(
+            guild_id=member.guild_id,
             member=member,
-            donated_at__gte=today_start,
+            donated_at__gte=window_start,
             donated_at__lt=tomorrow_start,
         )
         .values("troop_template__key")

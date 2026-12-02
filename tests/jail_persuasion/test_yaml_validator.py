@@ -114,3 +114,24 @@ def test_yaml_validator_rejects_empty_milestone_choice_label():
     result = validate_jail_persuasion_profiles(raw)
 
     assert any("field 'label' expected a non-empty string" in message for message in _messages(result))
+
+
+def test_yaml_validator_rejects_empty_milestone_choice_hint():
+    raw = _raw_profiles()
+    raw["milestones"]["kindness_35"]["options"]["alternative"]["hint"] = ""
+
+    result = validate_jail_persuasion_profiles(raw)
+
+    assert any("field 'hint' expected a non-empty string" in message for message in _messages(result))
+
+
+def test_yaml_validator_rejects_invalid_recruitment_benefit_fields():
+    raw = _raw_profiles()
+    raw["recruitment"]["heartfelt"]["variance_rolls"] = 0
+    raw["recruitment"]["heartfelt"]["luck_floor_to_template"] = "yes"
+
+    result = validate_jail_persuasion_profiles(raw)
+
+    messages = _messages(result)
+    assert any("field 'variance_rolls' must be between 1 and 5, got 0" in message for message in messages)
+    assert any("field 'luck_floor_to_template' expected bool" in message for message in messages)

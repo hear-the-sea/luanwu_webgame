@@ -1,4 +1,11 @@
 (() => {
+  let activeDetailRequestController = null;
+
+  document.addEventListener("partial-nav:started", () => {
+    activeDetailRequestController?.abort();
+    activeDetailRequestController = null;
+  });
+
   const initGuildHeroPool = () => {
     const page = document.querySelector('[data-ghp-page="hero-pool"]');
     if (!page) {
@@ -56,7 +63,9 @@
       detailRequestSerial += 1;
       const requestSerial = detailRequestSerial;
       detailRequestController?.abort();
-      detailRequestController = new AbortController();
+      const requestController = new AbortController();
+      detailRequestController = requestController;
+      activeDetailRequestController = requestController;
       setDetailState("门客情报加载中…");
 
       const opened = typeof window.GuildModal?.open === "function"
@@ -76,11 +85,22 @@
           },
           signal: detailRequestController.signal,
         });
+        if (requestSerial !== detailRequestSerial) {
+          return;
+        }
+        if (response.redirected) {
+          window.location.assign(response.url || detailUrl);
+          return;
+        }
         if (!response.ok) {
           throw new Error(`guest detail request failed: ${response.status}`);
         }
         const html = await response.text();
         if (requestSerial !== detailRequestSerial) {
+          return;
+        }
+        if (/<!doctype|<html[\s>]/i.test(html)) {
+          window.location.assign(response.url || detailUrl);
           return;
         }
         detailBody.innerHTML = html;
@@ -90,6 +110,10 @@
           return;
         }
         setDetailState("门客情报加载失败，请关闭弹窗后刷新门客池再试。", { error: true });
+      } finally {
+        if (activeDetailRequestController === requestController) {
+          activeDetailRequestController = null;
+        }
       }
     };
 

@@ -89,6 +89,7 @@ class TechnologyView(LoginRequiredMixin, TemplateView):
 
 @login_required
 @require_POST
+@rate_limit_redirect("technology_upgrade", limit=20, window_seconds=60)
 def upgrade_technology_view(request: HttpRequest, tech_key: str) -> HttpResponse:
     """升级技术"""
     manor = get_manor(request.user)

@@ -5,6 +5,7 @@ import logging
 from collections.abc import Callable, Iterable
 from datetime import date, datetime, timedelta
 
+from django.db import IntegrityError, transaction
 from django.db.models import Count, F, Q
 from django.utils import timezone
 
@@ -129,6 +130,7 @@ def get_or_create_recruiting_event_locked(
     recruiting_lock_timeout: int,
     resolve_boss_initial_hp_fn: Callable[[str], int],
     virtual_fill_wait_seconds: int,
+    error_cleanup_callbacks: list[Callable[[], None]] | None = None,
 ) -> ArenaCoopEvent:
     event = (
         ArenaCoopEvent.objects.select_for_update()
@@ -155,7 +157,8 @@ def get_or_create_recruiting_event_locked(
     )
     if not acquired:
         existing = (
-            ArenaCoopEvent.objects.filter(status=ArenaCoopEvent.Status.RECRUITING)
+            ArenaCoopEvent.objects.select_for_update()
+            .filter(status=ArenaCoopEvent.Status.RECRUITING)
             .annotate(
                 registered_entry_count=Count(
                     "entries",
@@ -169,6 +172,15 @@ def get_or_create_recruiting_event_locked(
         if existing:
             return existing
         raise ArenaBusyError()
+
+    def release_lock() -> None:
+        release_best_effort_lock(
+            recruiting_lock_key,
+            from_cache=from_cache,
+            lock_token=lock_token,
+            logger=logger,
+            log_context="arena coop recruiting event lock",
+        )
 
     try:
         existing = (
@@ -185,34 +197,56 @@ def get_or_create_recruiting_event_locked(
             .first()
         )
         if existing:
+            release_lock()
             return existing
 
         enemy_snapshot, reward_snapshot, daily_rule_snapshot = build_event_snapshots(base_rules)
         boss_template_key = str(base_rules["enemy"]["boss"]["template_key"])
         boss_initial_hp = resolve_boss_initial_hp_fn(boss_template_key)
-        return ArenaCoopEvent.objects.create(
-            status=ArenaCoopEvent.Status.RECRUITING,
-            player_limit=player_limit,
-            guest_limit_per_entry=guest_limit_per_entry,
-            prepare_duration_seconds=prepare_duration_seconds,
-            virtual_fill_at=timezone.now() + timedelta(seconds=max(1, int(virtual_fill_wait_seconds))),
-            boss_name=str(base_rules["enemy"]["boss"]["display_name"]),
-            boss_template_key=boss_template_key,
-            boss_initial_hp=boss_initial_hp,
-            boss_remaining_hp=boss_initial_hp,
-            enemy_snapshot=enemy_snapshot,
-            reward_snapshot=reward_snapshot,
-            daily_rule_snapshot=daily_rule_snapshot,
-            **current_replay_metadata(),
-        )
-    finally:
-        release_best_effort_lock(
-            recruiting_lock_key,
-            from_cache=from_cache,
-            lock_token=lock_token,
-            logger=logger,
-            log_context="arena coop recruiting event lock",
-        )
+        try:
+            with transaction.atomic():
+                created = ArenaCoopEvent.objects.create(
+                    status=ArenaCoopEvent.Status.RECRUITING,
+                    player_limit=player_limit,
+                    guest_limit_per_entry=guest_limit_per_entry,
+                    prepare_duration_seconds=prepare_duration_seconds,
+                    virtual_fill_at=timezone.now() + timedelta(seconds=max(1, int(virtual_fill_wait_seconds))),
+                    boss_name=str(base_rules["enemy"]["boss"]["display_name"]),
+                    boss_template_key=boss_template_key,
+                    boss_initial_hp=boss_initial_hp,
+                    boss_remaining_hp=boss_initial_hp,
+                    enemy_snapshot=enemy_snapshot,
+                    reward_snapshot=reward_snapshot,
+                    daily_rule_snapshot=daily_rule_snapshot,
+                    **current_replay_metadata(),
+                )
+        except IntegrityError:
+            existing = (
+                ArenaCoopEvent.objects.select_for_update()
+                .filter(status=ArenaCoopEvent.Status.RECRUITING)
+                .annotate(
+                    registered_entry_count=Count(
+                        "entries",
+                        filter=Q(entries__status=ArenaCoopEntry.Status.REGISTERED),
+                    )
+                )
+                .filter(registered_entry_count__lt=F("player_limit"))
+                .order_by("created_at")
+                .first()
+            )
+            if existing:
+                release_lock()
+                return existing
+            raise ArenaBusyError() from None
+    except BaseException:
+        release_lock()
+        raise
+
+    # 持锁直至外层报名事务提交，与 DB 唯一锁列双层协作避免并发创建多场招募中活动。
+    transaction.on_commit(release_lock, robust=True)
+    if error_cleanup_callbacks is not None:
+        error_cleanup_callbacks.append(release_lock)
+    return created
 
 
 def upsert_entry_with_snapshots_locked(

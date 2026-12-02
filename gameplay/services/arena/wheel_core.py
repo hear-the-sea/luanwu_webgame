@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Any, cast
 
-from django.db import DatabaseError, transaction
+from django.db import DatabaseError, IntegrityError, transaction
 from django.db.models import Exists, OuterRef, Q
 from django.utils import timezone
 
@@ -140,14 +140,27 @@ def _get_or_create_recruiting_event_locked(
             .first()
         )
         if event is None:
-            event = ArenaWheelEvent.objects.create(
-                status=ArenaWheelEvent.Status.RECRUITING,
-                player_limit=ARENA_WHEEL_PLAYER_LIMIT,
-                guest_limit_per_entry=ARENA_WHEEL_MAX_GUESTS_PER_ENTRY,
-                prepare_duration_seconds=ARENA_WHEEL_PREPARE_DURATION_SECONDS,
-                **current_replay_metadata(),
-            )
-    except Exception:
+            try:
+                with transaction.atomic():
+                    event = ArenaWheelEvent.objects.create(
+                        status=ArenaWheelEvent.Status.RECRUITING,
+                        player_limit=ARENA_WHEEL_PLAYER_LIMIT,
+                        guest_limit_per_entry=ARENA_WHEEL_MAX_GUESTS_PER_ENTRY,
+                        prepare_duration_seconds=ARENA_WHEEL_PREPARE_DURATION_SECONDS,
+                        **current_replay_metadata(),
+                    )
+            except IntegrityError:
+                event = (
+                    ArenaWheelEvent.objects.select_for_update()
+                    .filter(status=ArenaWheelEvent.Status.RECRUITING)
+                    .order_by("created_at", "id")
+                    .first()
+                )
+                if event is not None:
+                    release_lock()
+                    return event
+                raise ArenaBusyError() from None
+    except BaseException:
         release_lock()
         raise
 
@@ -185,7 +198,7 @@ def register_arena_wheel_entry(manor: Manor, guest_ids: Iterable[int]) -> ArenaW
     try:
         with transaction.atomic():
             return _register_arena_wheel_entry_locked(manor, guest_ids, error_cleanup_callbacks=error_cleanup_callbacks)
-    except Exception:
+    except BaseException:
         # 先完成本次报名事务回滚，再按获取时的 token 释放创建锁。
         for cleanup in error_cleanup_callbacks:
             cleanup()

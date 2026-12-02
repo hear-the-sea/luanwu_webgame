@@ -112,6 +112,16 @@ class GuildMissionRun(models.Model):
     battle_at = models.DateTimeField(null=True, blank=True, verbose_name="开战时间")
     return_at = models.DateTimeField(null=True, blank=True, verbose_name="返程时间")
     completed_at = models.DateTimeField(null=True, blank=True, verbose_name="完成时间")
+    active_lock_token = models.GeneratedField(
+        expression=models.Case(
+            models.When(status="active", then=models.Value(1)),
+            default=models.Value(None),
+        ),
+        output_field=models.SmallIntegerField(null=True),
+        db_persist=True,
+        editable=False,
+        verbose_name="进行中唯一锁列",
+    )
 
     class Meta:
         db_table = "guild_mission_runs"
@@ -120,8 +130,7 @@ class GuildMissionRun(models.Model):
         ordering = ["-started_at", "-id"]
         constraints = [
             models.UniqueConstraint(
-                fields=["guild"],
-                condition=models.Q(status="active"),
+                fields=("guild", "active_lock_token"),
                 name="gmr_one_active_per_guild_uq",
             ),
         ]

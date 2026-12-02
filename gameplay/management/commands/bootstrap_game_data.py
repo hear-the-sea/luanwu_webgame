@@ -16,7 +16,7 @@ class Command(BaseCommand):
         parser.add_argument(
             "--skip-images",
             action="store_true",
-            help="跳过兵种/门客头像处理（适合 CI 或仅做数据同步时）。",
+            help="跳过物品/兵种/门客图片处理与断链修复（适合 CI 或仅做数据同步时）。",
         )
         parser.add_argument(
             "--skip-avatar-assignment",
@@ -68,8 +68,8 @@ class Command(BaseCommand):
         steps: list[tuple[str, StepFunc]] = [
             ("加载建筑模板", _call("load_building_templates")),
             ("加载科技模板", _call("load_technology_templates")),
-            ("加载物品模板", _call("load_item_templates", repair_grain_ledger=True)),
-            ("修复物品图片断链", _call("repair_item_images")),
+            ("加载物品模板", _call("load_item_templates", repair_grain_ledger=True, skip_images=skip_images)),
+            *([] if skip_images else [("修复物品图片断链", _call("repair_item_images"))]),
             ("加载兵种模板", _call("load_troop_templates", skip_images=skip_images)),
             (
                 "加载门客模板",

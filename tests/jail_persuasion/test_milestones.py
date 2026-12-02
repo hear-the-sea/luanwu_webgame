@@ -30,6 +30,7 @@ def test_pending_milestone_uses_stance_and_lower_stage_first(persuasion_world):
     assert event.method == prisoner.stance_method
     assert prisoner.display_name in event.prompt
     assert {choice.key for choice in event.choices} == {"aligned", "alternative"}
+    assert all(choice.hint for choice in event.choices)
 
 
 def test_aligned_stage_one_increases_affinity_reveals_level_three_and_logs(persuasion_world):
@@ -64,13 +65,15 @@ def test_crossing_both_thresholds_requires_stage_one_before_stage_two(persuasion
     assert JailInteractionLog.objects.filter(prisoner=prisoner, method="milestone").count() == 2
 
 
-def test_alternative_choice_applies_configured_small_penalty(persuasion_world):
+def test_alternative_choice_trades_small_affinity_for_major_heart_breakthrough(persuasion_world):
     prisoner = _prepare(persuasion_world, affinity=35)
     event = pending_milestone(prisoner)
     alternative = next(choice for choice in event.choices if choice.key == "alternative")
 
     result = resolve_milestone(persuasion_world.captor, prisoner.id, choice="alternative")
 
+    assert alternative.heart_delta < 0
+    assert alternative.affinity_delta < 0
     assert result.heart_delta == alternative.heart_delta
     assert result.affinity_delta == alternative.affinity_delta
     assert result.prisoner.milestone_stage == 1

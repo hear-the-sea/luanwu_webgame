@@ -5,6 +5,7 @@ from decimal import Decimal
 from math import ceil
 from typing import Any
 
+from core.config import GUEST
 from core.exceptions import JailError
 
 from .profiles import load_jail_persuasion_profiles, round_half_up
@@ -23,6 +24,33 @@ class RecruitmentOffer:
     initial_loyalty: int
     heart_max: int
     affinity_min: int
+    starting_level: int = 1
+    variance_rolls: int = 1
+    luck_floor_to_template: bool = False
+    reward_summary: str = "标准随机"
+
+
+def calculate_recruitment_starting_level(original_level: int, mode: str) -> int:
+    normalized_mode = str(mode or "").strip()
+    if normalized_mode not in RECRUITMENT_MODES:
+        raise JailError("未知的归附方式")
+    rule = load_jail_persuasion_profiles()["recruitment"][normalized_mode]
+    percent = int(rule["level_inherit_percent"])
+    cap = int(rule["level_inherit_cap"])
+    normalized_original = max(1, int(original_level or 1))
+    if percent <= 0 or cap <= 1:
+        return 1
+    inherited = (normalized_original * percent) // 100
+    bounded = max(1, min(normalized_original, cap, inherited))
+    return min(bounded, int(GUEST.MAX_LEVEL))
+
+
+def _reward_summary(variance_rolls: int, luck_floor_to_template: bool) -> str:
+    if variance_rolls > 1 and luck_floor_to_template:
+        return "属性择优 · 运势保底"
+    if variance_rolls > 1:
+        return "属性择优"
+    return "标准随机"
 
 
 def recruitment_offer(prisoner: Any, mode: str) -> RecruitmentOffer:
@@ -44,6 +72,11 @@ def recruitment_offer(prisoner: Any, mode: str) -> RecruitmentOffer:
             gold_cost -= int(rule["milestone_discount"])
         gold_cost = max(1, gold_cost)
 
+    original_level = int(getattr(prisoner, "original_level", 1) or 1)
+    starting_level = calculate_recruitment_starting_level(original_level, normalized_mode)
+    variance_rolls = int(rule["variance_rolls"])
+    luck_floor_to_template = bool(rule["luck_floor_to_template"])
+
     return RecruitmentOffer(
         mode=normalized_mode,
         eligible=eligible,
@@ -51,7 +84,25 @@ def recruitment_offer(prisoner: Any, mode: str) -> RecruitmentOffer:
         initial_loyalty=int(rule["initial_loyalty"]),
         heart_max=int(rule["heart_max"]),
         affinity_min=int(rule["affinity_min"]),
+        starting_level=starting_level,
+        variance_rolls=variance_rolls,
+        luck_floor_to_template=luck_floor_to_template,
+        reward_summary=_reward_summary(variance_rolls, luck_floor_to_template),
     )
+
+
+def recruitment_confidence_tier(prisoner: Any, mode: str) -> tuple[str, str]:
+    """Map internal recruitment odds into a qualitative tier without leaking numbers."""
+    percent = recruitment_success_percent(prisoner, mode)
+    if percent >= 85:
+        return "high", "十拿九稳"
+    if percent >= 65:
+        return "good", "颇有把握"
+    if percent >= 45:
+        return "medium", "五五之数"
+    if percent >= 25:
+        return "low", "勉强一试"
+    return "very_low", "希望渺茫"
 
 
 def recruitment_success_percent(prisoner: Any, mode: str) -> int:

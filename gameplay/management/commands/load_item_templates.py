@@ -8,7 +8,13 @@ from django.conf import settings
 from django.core.management import call_command
 from django.core.management.base import BaseCommand, CommandError
 
-from core.utils.image_utils import compress_and_resize_image, resolve_image_source_path
+from core.utils.image_utils import (
+    build_deterministic_webp_asset_name,
+    compress_and_resize_image,
+    is_deterministic_webp_asset_fresh,
+    resolve_image_source_path,
+    save_deterministic_webp_asset,
+)
 from core.utils.yaml_loader import ensure_mapping, load_yaml_data
 from gameplay.item_categories import resolve_item_taxonomy
 from gameplay.models import ItemTemplate
@@ -77,18 +83,24 @@ def _load_item_image(command: BaseCommand, obj: ItemTemplate, entry: dict, image
         )
         return
 
+    target_name = build_deterministic_webp_asset_name("items/", image_filename)
+    storage = obj.image.storage
+
     try:
-        compressed_file, new_filename = compress_and_resize_image(
-            image_path,
-            max_size=(200, 200),
-            quality=85,
-            convert_to_webp=True,
-        )
-        # 保存成功后才更新路径；旧图可能被其他模板共用，不在导入时删除。
-        obj.image.save(new_filename, compressed_file, save=True)
-        command.stdout.write(
-            command.style.SUCCESS(f"  [OK] Compressed and loaded image: {image_filename} -> {new_filename}")
-        )
+        if is_deterministic_webp_asset_fresh(storage, target_name, image_path):
+            stored_name = target_name
+        else:
+            compressed_file, _new_filename = compress_and_resize_image(
+                image_path,
+                max_size=(200, 200),
+                quality=85,
+                convert_to_webp=True,
+            )
+            stored_name = save_deterministic_webp_asset(storage, target_name, compressed_file, overwrite=True)
+        if obj.image.name != stored_name:
+            obj.image.name = stored_name
+            obj.save(update_fields=["image"])
+        command.stdout.write(command.style.SUCCESS(f"  [OK] Loaded item image: {image_filename} -> {stored_name}"))
     except OSError as exc:
         command.stdout.write(command.style.WARNING(f"  [FAIL] Failed to load image {image_filename}: {exc}"))
 
@@ -102,6 +114,11 @@ class Command(BaseCommand):
             type=str,
             default=str(Path(settings.BASE_DIR) / "data" / "item_templates.yaml"),
             help="Path to YAML/JSON file containing item templates.",
+        )
+        parser.add_argument(
+            "--skip-images",
+            action="store_true",
+            help="跳过物品图片加载与压缩（适合仅做模板数据同步时）。",
         )
         parser.add_argument(
             "--repair-grain-ledger",
@@ -121,6 +138,7 @@ class Command(BaseCommand):
             return
 
         image_source_dir = Path(settings.BASE_DIR) / "data" / "images" / "items"
+        skip_images = bool(options.get("skip_images"))
         imported_keys: list[str] = []
 
         for entry in items:
@@ -132,7 +150,8 @@ class Command(BaseCommand):
 
             obj, created = ItemTemplate.objects.update_or_create(key=key, defaults=_build_item_defaults(entry))
             imported_keys.append(obj.key)
-            _load_item_image(self, obj, entry, image_source_dir)
+            if not skip_images:
+                _load_item_image(self, obj, entry, image_source_dir)
 
             action = "Created" if created else "Updated"
             self.stdout.write(f"{action} item template {obj.key}")

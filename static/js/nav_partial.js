@@ -23,6 +23,7 @@
   const PREFETCH_MAX_ENTRIES = 2;
   const PREWARM_IMAGE_LIMIT = 6;
   const partialNavCore = window.PartialNavCore;
+  let currentRenderedHref = window.location.href;
   const allowedPaths = new Set(
     Array.from(document.querySelectorAll(NAV_LINK_SELECTOR))
       .map((link) => {
@@ -90,18 +91,25 @@
     }
   }
 
-  async function fetchDocument(url, signal) {
+  async function fetchDocument(url, signal, options) {
+    const isPrefetch = Boolean(options && options.prefetch);
+    const headers = {
+      "X-Requested-With": "XMLHttpRequest",
+      "X-Partial-Navigation": "1",
+    };
+    if (isPrefetch) {
+      headers["X-Nav-Prefetch"] = "1";
+    }
     const response = await fetch(url, {
       method: "GET",
       credentials: "same-origin",
-      headers: {
-        "X-Requested-With": "XMLHttpRequest",
-        "X-Partial-Navigation": "1",
-      },
+      headers,
       signal,
     });
     if (!response.ok) {
-      throw new Error("failed to fetch page");
+      const error = new Error("failed to fetch page");
+      error.status = response.status;
+      throw error;
     }
     const contentType = response.headers.get("content-type") || "";
     if (contentType && !contentType.includes("text/html")) {
@@ -361,6 +369,7 @@
 
   function isEligiblePrefetchTarget(link) {
     if (!link) return false;
+    if (link.hasAttribute && link.hasAttribute("data-no-prefetch")) return false;
     if (link.target && link.target.toLowerCase() !== "_self") return false;
     if (link.hasAttribute("download")) return false;
     const rawHref = link.getAttribute("href");
@@ -397,7 +406,7 @@
     activePrefetchController = controller;
     activePrefetchHref = canonicalHref;
 
-    const promise = fetchDocument(canonicalHref, controller.signal)
+    const promise = fetchDocument(canonicalHref, controller.signal, { prefetch: true })
       .then((fetchResult) => {
         if (controller.signal.aborted) {
           return null;
@@ -442,7 +451,6 @@
       abortActivePrefetch();
     }
 
-    document.dispatchEvent(new CustomEvent("partial-nav:started", { detail: { url: targetUrl.href } }));
     if (activeNavigationController) {
       activeNavigationController.abort();
     }
@@ -450,6 +458,16 @@
     activeNavigationController = navigationController;
     const { signal } = navigationController;
     const currentRequestSeq = ++requestSeq;
+    const setNavPendingFlag = (pending) => {
+      if (!document.documentElement || !document.documentElement.dataset) {
+        return;
+      }
+      if (pending) {
+        document.documentElement.dataset.partialNavPending = "1";
+      } else {
+        delete document.documentElement.dataset.partialNavPending;
+      }
+    };
     try {
       let fetchResult = consumePrefetch(targetUrl.href);
       if (!fetchResult && reusablePrefetchPromise) {
@@ -478,6 +496,9 @@
         return;
       }
 
+      // 仅在确认要替换 DOM 时再通知当前页面清理，避免 429 原地留页或中途取消时误毁当前页状态。
+      document.dispatchEvent(new CustomEvent("partial-nav:started", { detail: { url: targetUrl.href } }));
+
       const replaced = replaceCoreSections(nextDocument);
       if (!replaced) {
         window.location.href = targetUrl.href;
@@ -486,7 +507,12 @@
 
       syncExtraHead(nextDocument);
       updatePageMeta(nextDocument);
-      await executePageScripts(nextDocument, signal);
+      setNavPendingFlag(true);
+      try {
+        await executePageScripts(nextDocument, signal);
+      } finally {
+        setNavPendingFlag(false);
+      }
       if (currentRequestSeq !== requestSeq) {
         return;
       }
@@ -494,11 +520,23 @@
       if (!options || options.pushState !== false) {
         window.history.pushState({ partialNav: true }, "", targetUrl.href);
       }
+      currentRenderedHref = targetUrl.href;
 
       restoreScroll(targetUrl);
       document.dispatchEvent(new CustomEvent("partial-nav:loaded", { detail: { url: targetUrl.href } }));
     } catch (error) {
       if (signal.aborted || currentRequestSeq !== requestSeq || (error && error.name === "AbortError")) {
+        return;
+      }
+      if (error && error.status === 429) {
+        if (options && options.pushState === false && currentRenderedHref && currentRenderedHref !== window.location.href) {
+          window.history.pushState({ partialNav: true }, "", currentRenderedHref);
+        }
+        if (window.gameDialog && typeof window.gameDialog.alert === "function") {
+          window.gameDialog.alert("操作过于频繁，请稍后再试。", { title: "请求限流" });
+        } else if (typeof window.alert === "function") {
+          window.alert("操作过于频繁，请稍后再试。");
+        }
         return;
       }
       console.error("[partial-nav] navigation failed", error);
@@ -511,6 +549,12 @@
       }
     }
   }
+
+  document.addEventListener("submit", () => {
+    prefetchCache.clear();
+    clearPrefetchHoverTimer();
+    abortActivePrefetch();
+  });
 
   document.addEventListener("click", (event) => {
     const link = event.target.closest(NAV_LINK_SELECTOR);

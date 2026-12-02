@@ -9,6 +9,7 @@ from django.db.models import Sum
 from django.utils import timezone
 
 from core.exceptions import ItemInsufficientError, TradeValidationError
+from core.utils.db_locks import self_lock_targets
 from gameplay.models import InventoryItem, Manor
 from gameplay.services.inventory.core import (
     consume_inventory_item_for_manor_locked,
@@ -50,6 +51,31 @@ def get_unbound_gold_bars(manor: Manor) -> int:
     return max(0, int(row[0]) - int(row[1])) if row else 0
 
 
+def lock_gold_bar_warehouse_item_locked(manor: Manor) -> Optional[InventoryItem]:
+    """在事务内锁定庄园仓库的金条库存行（须在锁定 Manor 之后、锁定 FrozenGoldBar 之前调用）。"""
+    return (
+        InventoryItem.objects.select_for_update(of=self_lock_targets())
+        .filter(
+            manor=manor,
+            template__key=GOLD_BAR_ITEM_KEY,
+            storage_location=InventoryItem.StorageLocation.WAREHOUSE,
+        )
+        .select_related("template")
+        .first()
+    )
+
+
+def get_frozen_gold_bars_locked(manor: Manor) -> int:
+    """在事务内执行锁定当前读求和，避免 MySQL REPEATABLE READ MVCC 快照穿透。"""
+    amounts = (
+        FrozenGoldBar.objects.select_for_update()
+        .filter(manor=manor, is_frozen=True)
+        .order_by("pk")
+        .values_list("amount", flat=True)
+    )
+    return sum(int(amount or 0) for amount in amounts)
+
+
 def consume_available_gold_bars_locked(manor: Manor, amount: int, *, allow_bound: bool = True) -> None:
     """消耗未被冻结的仓库金条。调用方必须已经在事务中。"""
     if not transaction.get_connection().in_atomic_block:
@@ -58,28 +84,19 @@ def consume_available_gold_bars_locked(manor: Manor, amount: int, *, allow_bound
     if amount <= 0:
         return
 
-    inventory_item = (
-        InventoryItem.objects.select_for_update()
-        .filter(
-            manor=manor,
-            template__key=GOLD_BAR_ITEM_KEY,
-            storage_location=InventoryItem.StorageLocation.WAREHOUSE,
-        )
-        .select_related("template")
-        .first()
-    )
+    # 统一加锁顺序：Manor -> InventoryItem -> FrozenGoldBar(pk)，彻底消除与拍卖结算之间的 AB-BA 死锁。
+    locked_manor = Manor.objects.select_for_update().get(pk=manor.pk)
+    inventory_item = lock_gold_bar_warehouse_item_locked(locked_manor)
     total = int(getattr(inventory_item, "quantity", 0) or 0)
     if not allow_bound:
         total -= int(getattr(inventory_item, "bound_quantity", 0) or 0)
-    frozen = int(
-        FrozenGoldBar.objects.filter(manor=manor, is_frozen=True).aggregate(total=Sum("amount")).get("total") or 0
-    )
+    frozen = get_frozen_gold_bars_locked(locked_manor)
     available = max(0, total - frozen)
     item_name = getattr(getattr(inventory_item, "template", None), "name", "金条")
     if available < amount or inventory_item is None:
         raise ItemInsufficientError(item_name, amount, available)
 
-    consume_inventory_item_locked(inventory_item, amount, allow_bound=allow_bound)
+    consume_inventory_item_locked(inventory_item, amount, allow_frozen_gold_bars=True, allow_bound=allow_bound)
 
 
 def freeze_gold_bars(manor: Manor, amount: int, bid: AuctionBid) -> FrozenGoldBar:
@@ -87,27 +104,18 @@ def freeze_gold_bars(manor: Manor, amount: int, bid: AuctionBid) -> FrozenGoldBa
     if amount <= 0:
         raise TradeValidationError("冻结数量必须大于0")
 
-    inventory_item = (
-        InventoryItem.objects.select_for_update()
-        .filter(
-            manor=manor,
-            template__key=GOLD_BAR_ITEM_KEY,
-            storage_location=InventoryItem.StorageLocation.WAREHOUSE,
-        )
-        .select_related("template")
-        .first()
-    )
+    # 统一加锁顺序：Manor -> InventoryItem -> FrozenGoldBar(pk)。
+    locked_manor = Manor.objects.select_for_update().get(pk=manor.pk)
+    inventory_item = lock_gold_bar_warehouse_item_locked(locked_manor)
     total = int(getattr(inventory_item, "quantity", 0) or 0)
     total -= int(getattr(inventory_item, "bound_quantity", 0) or 0)
-    frozen = int(
-        FrozenGoldBar.objects.filter(manor=manor, is_frozen=True).aggregate(total=Sum("amount")).get("total") or 0
-    )
+    frozen = get_frozen_gold_bars_locked(locked_manor)
     available = max(0, total - frozen)
     if available < amount:
         raise TradeValidationError(f"可用金条不足，当前可用 {available} 根，需要 {amount} 根")
 
     frozen_record = FrozenGoldBar.objects.create(
-        manor=manor,
+        manor=locked_manor,
         amount=amount,
         reason=FrozenGoldBar.Reason.AUCTION_BID,
         auction_bid=bid,
@@ -124,7 +132,10 @@ def unfreeze_gold_bars(frozen_record: FrozenGoldBar) -> None:
     """解冻金条（落选时调用）"""
     with transaction.atomic():
         locked = (
-            FrozenGoldBar.objects.select_for_update().select_related("auction_bid").filter(pk=frozen_record.pk).first()
+            FrozenGoldBar.objects.select_for_update(of=self_lock_targets())
+            .select_related("auction_bid")
+            .filter(pk=frozen_record.pk)
+            .first()
         )
         if not locked or not locked.is_frozen:
             return
@@ -144,14 +155,20 @@ def unfreeze_gold_bars(frozen_record: FrozenGoldBar) -> None:
 def consume_frozen_gold_bars(frozen_record: FrozenGoldBar, manor: Manor) -> None:
     """消耗冻结的金条（中标时调用）"""
     with transaction.atomic():
+        # 严格遵循 Manor -> InventoryItem -> FrozenGoldBar 顺序，避免与并发出价/消费金条形成 AB-BA 死锁。
+        locked_manor = Manor.objects.select_for_update().get(pk=manor.pk)
+        lock_gold_bar_warehouse_item_locked(locked_manor)
         locked = (
-            FrozenGoldBar.objects.select_for_update().select_related("auction_bid").filter(pk=frozen_record.pk).first()
+            FrozenGoldBar.objects.select_for_update(of=self_lock_targets())
+            .select_related("auction_bid")
+            .filter(pk=frozen_record.pk)
+            .first()
         )
         if not locked or not locked.is_frozen:
             return
 
         consume_inventory_item_for_manor_locked(
-            manor,
+            locked_manor,
             GOLD_BAR_ITEM_KEY,
             locked.amount,
             allow_frozen_gold_bars=True,

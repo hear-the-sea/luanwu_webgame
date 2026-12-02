@@ -29,6 +29,16 @@ class ArenaRingTenure(models.Model):
     defenses = models.PositiveIntegerField(default=0)
     version = models.PositiveIntegerField(default=1)
     lineup_updated_at = models.DateTimeField()
+    active_lock_token = models.GeneratedField(
+        expression=models.Case(
+            models.When(ended_at__isnull=True, then=models.Value(1)),
+            default=models.Value(None),
+        ),
+        output_field=models.SmallIntegerField(null=True),
+        db_persist=True,
+        editable=False,
+        verbose_name="占领中唯一锁列",
+    )
 
     def __str__(self):
         return f"占领记录 #{self.pk}"
@@ -36,8 +46,7 @@ class ArenaRingTenure(models.Model):
     class Meta:
         constraints = [
             models.UniqueConstraint(
-                fields=["manor"],
-                condition=models.Q(ended_at__isnull=True),
+                fields=("manor", "active_lock_token"),
                 name="ring_one_active_per_manor",
             )
         ]

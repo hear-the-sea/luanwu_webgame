@@ -78,8 +78,6 @@ services:
       - ALL
     command:
       [
-        "bash",
-        "/app/docker/entrypoint.sh",
         "uvicorn",
         "config.asgi:application",
         "--host",
@@ -93,10 +91,8 @@ services:
         "--timeout-graceful-shutdown",
         "${UVICORN_TIMEOUT_GRACEFUL_SHUTDOWN:-60}",
         "--no-access-log",
-        "--proxy-headers",
-        "--forwarded-allow-ips",
-        "*",
       ]
+    stop_grace_period: 70s
     volumes:
       - ./runtime/media:/app/media
       - ./runtime/staticfiles:/app/staticfiles
@@ -136,8 +132,6 @@ services:
       - ALL
     command:
       [
-        "bash",
-        "/app/docker/entrypoint.sh",
         "celery",
         "-A",
         "config",
@@ -155,6 +149,7 @@ services:
         "--max-memory-per-child",
         "${CELERY_MAX_MEMORY_PER_CHILD:-180000}",
       ]
+    stop_grace_period: 30s
     volumes:
       - ./runtime/media:/app/media
     mem_limit: ${CELERY_WORKER_MEMORY_LIMIT:-256m}
@@ -184,8 +179,6 @@ services:
       - ALL
     command:
       [
-        "bash",
-        "/app/docker/entrypoint.sh",
         "celery",
         "-A",
         "config",
@@ -203,6 +196,7 @@ services:
         "--max-memory-per-child",
         "${CELERY_MAX_MEMORY_PER_CHILD:-180000}",
       ]
+    stop_grace_period: 30s
     volumes:
       - ./runtime/media:/app/media
     mem_limit: ${CELERY_WORKER_MEMORY_LIMIT:-256m}
@@ -232,8 +226,6 @@ services:
       - ALL
     command:
       [
-        "bash",
-        "/app/docker/entrypoint.sh",
         "celery",
         "-A",
         "config",
@@ -251,6 +243,7 @@ services:
         "--max-memory-per-child",
         "${CELERY_TIMER_MAX_MEMORY_PER_CHILD:-500000}",
       ]
+    stop_grace_period: 30s
     volumes:
       - ./runtime/media:/app/media
     mem_limit: ${CELERY_TIMER_WORKER_MEMORY_LIMIT:-1024m}
@@ -280,8 +273,6 @@ services:
       - ALL
     command:
       [
-        "bash",
-        "/app/docker/entrypoint.sh",
         "celery",
         "-A",
         "config",
@@ -299,6 +290,7 @@ services:
         "--max-memory-per-child",
         "${CELERY_MAX_MEMORY_PER_CHILD:-180000}",
       ]
+    stop_grace_period: 30s
     volumes:
       - ./runtime/media:/app/media
     mem_limit: ${CELERY_WORKER_MEMORY_LIMIT:-256m}
@@ -328,8 +320,6 @@ services:
       - ALL
     command:
       [
-        "bash",
-        "/app/docker/entrypoint.sh",
         "celery",
         "-A",
         "config",
@@ -347,6 +337,7 @@ services:
         "--max-memory-per-child",
         "${CELERY_TIMER_SAFETY_MAX_MEMORY_PER_CHILD:-400000}",
       ]
+    stop_grace_period: 30s
     volumes:
       - ./runtime/media:/app/media
     # Keep safety liveness independent from both ordinary timer work and
@@ -378,8 +369,6 @@ services:
       - ALL
     command:
       [
-        "bash",
-        "/app/docker/entrypoint.sh",
         "celery",
         "-A",
         "config",
@@ -397,6 +386,7 @@ services:
         "--max-memory-per-child",
         "${CELERY_MAX_MEMORY_PER_CHILD:-180000}",
       ]
+    stop_grace_period: 30s
     volumes:
       - ./runtime/media:/app/media
     # Budget the parent, prefork child and task peaks together. Keep this
@@ -427,8 +417,6 @@ services:
     cap_drop:
       - ALL
     command:
-      - bash
-      - /app/docker/entrypoint.sh
       - celery
       - -A
       - config
@@ -437,6 +425,7 @@ services:
       - info
       - --schedule
       - /var/run/celerybeat-schedule
+    stop_grace_period: 30s
     volumes:
       - ./runtime/celerybeat:/var/run
     mem_limit: ${CELERY_BEAT_MEMORY_LIMIT:-192m}

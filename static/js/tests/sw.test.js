@@ -4,14 +4,20 @@ const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
 
-function createFakeResponse(body, { status = 200, type = "basic" } = {}) {
+function createFakeResponse(body, { status = 200, type = "basic", contentType = "image/webp", redirected = false } = {}) {
   return {
     body,
     status,
     ok: status >= 200 && status < 300,
     type,
+    redirected,
+    headers: {
+      get(key) {
+        return key.toLowerCase() === "content-type" ? contentType : null;
+      },
+    },
     clone() {
-      return createFakeResponse(body, { status, type });
+      return createFakeResponse(body, { status, type, contentType, redirected });
     },
   };
 }

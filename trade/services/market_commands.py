@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from decimal import ROUND_CEILING, Decimal
+
 from django.db import transaction
 from django.utils import timezone
 
@@ -130,7 +132,10 @@ def purchase_market_listing(
             total_price=purchase_total,
         )
 
-        tax_amount = int(purchase_total * transaction_tax_rate)
+        # 使用 Decimal 向上取整计税，防止拆单小额购买（如 purchase_total <= 9）零税逃税及浮点精度误差。
+        tax_amount = int(
+            (Decimal(purchase_total) * Decimal(str(transaction_tax_rate))).to_integral_value(rounding=ROUND_CEILING)
+        )
         seller_received = purchase_total - tax_amount
 
         if seller_locked is not None:

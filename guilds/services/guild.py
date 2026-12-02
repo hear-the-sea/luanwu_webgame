@@ -78,11 +78,10 @@ def create_guild(user, name, description="", emblem="default"):
         # 庄园是玩家写操作的共同锁锚点，必须先于成员和帮会获取。
         manor = Manor.objects.select_for_update().get(user=user)
         # 并发安全：锁定并校验当前用户的帮会成员记录（OneToOneField 防止重复入帮）
+        # 复用历史非活跃成员行而非硬删除，避免级联清空 GuildBlueprintRewardClaim 等周期领取记录。
         membership = GuildMember.objects.select_for_update().filter(user=user).first()
         if membership and membership.is_active:
             raise GuildMembershipError("您已加入帮会，无法创建新帮会")
-        if membership and not membership.is_active:
-            membership.delete()
 
         # 锁定并扣减未被冻结的金条库存（仓库）
         try:
@@ -109,14 +108,28 @@ def create_guild(user, name, description="", emblem="default"):
             raise GuildValidationError("帮会名称已存在")
 
         # 创建者自动成为帮主
-        try:
-            GuildMember.objects.create(
-                guild=guild,
-                user=user,
-                position="leader",
-            )
-        except IntegrityError:
-            raise GuildMembershipError("您已加入帮会，无法创建新帮会")
+        if membership is not None:
+            from .member import apply_member_exit_reset
+
+            today = timezone.localdate(now)
+            membership.guild = guild
+            membership.position = "leader"
+            membership.is_active = True
+            membership.joined_at = now
+            membership.left_at = None
+            create_update_fields = ["guild", "position", "is_active", "joined_at", "left_at"]
+            # 复用历史非活跃成员行：清零贡献与今日捐献，保留今日兑换次数。
+            create_update_fields.extend(apply_member_exit_reset(membership, today=today))
+            membership.save(update_fields=create_update_fields)
+        else:
+            try:
+                GuildMember.objects.create(
+                    guild=guild,
+                    user=user,
+                    position="leader",
+                )
+            except IntegrityError:
+                raise GuildMembershipError("您已加入帮会，无法创建新帮会")
 
         # 初始化帮会科技（等级0）
         initialize_guild_technologies(guild)
@@ -311,10 +324,13 @@ def disband_guild(guild, operator):
         guild_locked.is_active = False
         guild_locked.save(update_fields=["is_active"])
 
-        # 标记所有成员为离开
+        # 标记所有成员为离开，并清零贡献与今日捐献（保留今日兑换次数）
+        from .member import build_member_exit_reset_updates
+
         guild_locked.members.filter(is_active=True).update(
             is_active=False,
             left_at=disbanded_at,
+            **build_member_exit_reset_updates(today=timezone.localdate(disbanded_at)),
         )
         from .exchange_requests import cancel_pending_exchange_requests_for_guild_locked
 
@@ -361,7 +377,7 @@ def get_guild_list(ordering="-level", search=None, page=1, page_size=20):
         QuerySet (带 _member_count 注解，优化 N+1)
     """
     # 使用自定义管理器预加载成员数（优化模板中的 N+1）
-    queryset = Guild.objects.with_member_count().filter(is_active=True)
+    queryset = Guild.objects.with_member_count().with_leader().filter(is_active=True)
 
     if search:
         queryset = queryset.filter(name__icontains=search)

@@ -372,7 +372,7 @@ def test_cleanup_old_data_task_invalidates_unread_cache_for_each_deleted_message
 
 
 @pytest.mark.django_db
-def test_decay_prisoner_loyalty_floors_unsigned_values_without_underflow(
+def test_decay_prisoner_loyalty_clamps_to_floor_and_preserves_lower_values(
     django_user_model,
 ):
     captor = ensure_manor(django_user_model.objects.create_user(username="loyalty_decay_captor"))
@@ -392,6 +392,56 @@ def test_decay_prisoner_loyalty_floors_unsigned_values_without_underflow(
             original_manor=original,
             guest_template=template,
             original_guest_name=f"衰减测试{index}",
+            original_level=1,
+            loyalty=loyalty,
+            captured_loyalty=loyalty,
+            status=status,
+        )
+        for index, (loyalty, status) in enumerate(
+            (
+                (20, JailPrisoner.Status.HELD),
+                (35, JailPrisoner.Status.HELD),
+                (38, JailPrisoner.Status.HELD),
+                (40, JailPrisoner.Status.HELD),
+                (43, JailPrisoner.Status.HELD),
+                (50, JailPrisoner.Status.RELEASED),
+            )
+        )
+    ]
+
+    assert decay_prisoner_loyalty_task.run() == 3
+    assert list(
+        JailPrisoner.objects.filter(pk__in=[prisoner.pk for prisoner in prisoners])
+        .order_by("pk")
+        .values_list("loyalty", flat=True)
+    ) == [20, 35, 35, 35, 38, 50]
+
+
+@pytest.mark.django_db
+def test_decay_prisoner_loyalty_floors_unsigned_values_without_underflow(
+    django_user_model,
+    monkeypatch,
+):
+    from gameplay.constants import PVPConstants
+
+    monkeypatch.setattr(PVPConstants, "JAIL_LOYALTY_DECAY_FLOOR", 0)
+    captor = ensure_manor(django_user_model.objects.create_user(username="loyalty_decay_zero_captor"))
+    original = ensure_manor(django_user_model.objects.create_user(username="loyalty_decay_zero_original"))
+    template = GuestTemplate.objects.create(
+        key="loyalty_decay_zero_prisoner",
+        name="零下限衰减囚徒",
+        rarity="gray",
+        archetype="civil",
+        base_attack=10,
+        base_intellect=10,
+    )
+
+    prisoners = [
+        JailPrisoner.objects.create(
+            captor=captor,
+            original_manor=original,
+            guest_template=template,
+            original_guest_name=f"零下限测试{index}",
             original_level=1,
             loyalty=loyalty,
             captured_loyalty=loyalty,

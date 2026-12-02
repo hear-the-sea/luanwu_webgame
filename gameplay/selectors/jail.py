@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections import defaultdict
 from typing import Any
 
 from django.utils import timezone
@@ -8,7 +9,12 @@ from gameplay.constants import PVPConstants, get_raid_capture_guest_rate
 from gameplay.models import JailInteractionLog
 from gameplay.services.jail import list_held_prisoners, list_oath_bonds
 from gameplay.services.jail_expiration import prisoner_expires_at
-from gameplay.services.jail_persuasion.eligibility import RECRUITMENT_MODES, recruitment_offer
+from gameplay.services.jail_persuasion.effects import normalize_speaker_ratio
+from gameplay.services.jail_persuasion.eligibility import (
+    RECRUITMENT_MODES,
+    recruitment_confidence_tier,
+    recruitment_offer,
+)
 from gameplay.services.jail_persuasion.interactions import daily_action_limit
 from gameplay.services.jail_persuasion.milestones import pending_milestone
 from gameplay.services.jail_persuasion.profiles import (
@@ -28,6 +34,28 @@ RESOURCE_COST_LABELS = {
     "gold_bar": "根金条",
 }
 RESOURCE_COST_ORDER = ("silver", "grain", "gold_bar")
+ARCHETYPE_LABELS = {
+    "civil": "文",
+    "military": "武",
+}
+METHOD_NOTE_LABELS = {
+    "matched": "已验证·契合",
+    "taboo": "已踩雷·忌讳",
+    "neutral": "已试探·平淡",
+    "backfire": "曾遭反噬",
+    "failed": "曾未奏效",
+    "untested": "尚未试探",
+}
+OUTCOME_LABELS = {
+    "matched": "投其所好",
+    "neutral": "态度松动",
+    "taboo": "触犯忌讳",
+    "failed": "未能奏效",
+    "backfire": "反遭挫败",
+    "event": "归心抉择",
+    "recruited": "归附成功",
+}
+HISTORY_LIMIT = 8
 
 
 def _format_method_cost(cost: dict[str, Any]) -> str:
@@ -40,40 +68,92 @@ def _format_method_cost(cost: dict[str, Any]) -> str:
     return " · ".join(parts) if parts else "无额外消耗"
 
 
-def _speaker_options(manor: Any, prisoner: Any, *, today: Any) -> dict[str, list[dict[str, Any]]]:
-    speakers = list(
-        Guest.objects.filter(manor=manor, status=GuestStatus.IDLE).select_related("template").order_by("id")
+def _speaker_assessment(method: str, speaker: Any, prisoner: Any) -> tuple[str, str, int]:
+    if method == METHOD_REASON:
+        speaker_value = int(speaker.template.base_intellect)
+        prisoner_value = max(1, int(prisoner.guest_template.base_intellect))
+    else:
+        speaker_value = int(speaker.template.base_attack)
+        prisoner_value = max(1, int(prisoner.guest_template.base_attack))
+    ratio = normalize_speaker_ratio(speaker_value / prisoner_value)
+    if ratio >= 1.50:
+        return "dominant", "气势压制", 5
+    if ratio >= 1.15:
+        return "favorable", "略占上风", 4
+    if ratio >= 0.85:
+        return "even", "势均力敌", 3
+    if ratio >= 0.70:
+        return "weak", "难以奏效", 2
+    return "danger", "恐遭反噬", 1
+
+
+def _resolve_method_note(outcomes: set[str]) -> tuple[str, str]:
+    for status in ("matched", "taboo", "neutral", "backfire", "failed"):
+        if status in outcomes:
+            return status, METHOD_NOTE_LABELS[status]
+    return "untested", METHOD_NOTE_LABELS["untested"]
+
+
+def _speaker_options(
+    manor: Any,
+    prisoner: Any,
+    *,
+    today: Any,
+    idle_speakers: list[Any] | None = None,
+    used_speaker_ids: set[int] | None = None,
+    used_methods: set[str] | None = None,
+) -> dict[str, list[dict[str, Any]]]:
+    speakers = (
+        idle_speakers
+        if idle_speakers is not None
+        else list(Guest.objects.filter(manor=manor, status=GuestStatus.IDLE).select_related("template").order_by("id"))
     )
-    used_speaker_ids = set(
-        JailInteractionLog.objects.filter(captor=manor, usage_date=today, speaker__isnull=False).values_list(
-            "speaker_id", flat=True
+    resolved_used_speaker_ids = (
+        used_speaker_ids
+        if used_speaker_ids is not None
+        else set(
+            JailInteractionLog.objects.filter(captor=manor, usage_date=today, speaker__isnull=False).values_list(
+                "speaker_id", flat=True
+            )
         )
     )
-    used_methods = set(
-        JailInteractionLog.objects.filter(
-            prisoner=prisoner,
-            usage_date=today,
-            method__in=[METHOD_REASON, METHOD_MIGHT],
-        ).values_list("method", flat=True)
+    resolved_used_methods = (
+        used_methods
+        if used_methods is not None
+        else set(
+            JailInteractionLog.objects.filter(
+                prisoner=prisoner,
+                usage_date=today,
+                method__in=[METHOD_REASON, METHOD_MIGHT],
+            ).values_list("method", flat=True)
+        )
     )
     result: dict[str, list[dict[str, Any]]] = {METHOD_REASON: [], METHOD_MIGHT: []}
     for method in (METHOD_REASON, METHOD_MIGHT):
+        ranked_entries: list[tuple[tuple[bool, int, int], dict[str, Any]]] = []
         for speaker in speakers:
             if method == METHOD_REASON:
                 speaker_value = int(speaker.template.base_intellect)
             else:
                 speaker_value = int(speaker.template.base_attack)
-            result[method].append(
-                {
-                    "id": int(speaker.id),
-                    "name": speaker.display_name,
-                    "archetype": str(speaker.template.archetype),
-                    "speaker_base_value": speaker_value,
-                    "used_today": speaker.id in used_speaker_ids,
-                    "method_used_today": method in used_methods,
-                    "available": speaker.id not in used_speaker_ids and method not in used_methods,
-                }
-            )
+            tier, assessment, rank = _speaker_assessment(method, speaker, prisoner)
+            available = speaker.id not in resolved_used_speaker_ids and method not in resolved_used_methods
+            archetype = str(speaker.template.archetype)
+            entry = {
+                "id": int(speaker.id),
+                "name": speaker.display_name,
+                "archetype": archetype,
+                "archetype_label": ARCHETYPE_LABELS.get(archetype, archetype),
+                "speaker_base_value": speaker_value,
+                "assessment": assessment,
+                "assessment_tier": tier,
+                "used_today": speaker.id in resolved_used_speaker_ids,
+                "method_used_today": method in resolved_used_methods,
+                "available": available,
+            }
+            ranked_entries.append(((not available, -rank, int(speaker.id)), entry))
+        ranked_entries.sort(key=lambda item: item[0])
+        result[method] = [entry for _, entry in ranked_entries]
     return result
 
 
@@ -92,10 +172,21 @@ def _serialize_pending_milestone(prisoner: Any) -> dict[str, Any] | None:
             {
                 "key": choice.key,
                 "label": choice.label,
+                "hint": choice.hint,
             }
             for choice in event.choices
         ],
     }
+
+
+def _method_label(profile: dict[str, Any], method: str) -> str:
+    if method in profile["methods"]:
+        return str(profile["methods"][method]["label"])
+    if method == "milestone":
+        return "归心事件"
+    if method == "recruitment":
+        return "归附决断"
+    return method
 
 
 def build_prisoner_state(
@@ -104,6 +195,10 @@ def build_prisoner_state(
     *,
     today: Any | None = None,
     known_recruitment_attempted_today: bool | None = None,
+    idle_speakers: list[Any] | None = None,
+    used_speaker_ids: set[int] | None = None,
+    known_method_outcomes: dict[str, set[str]] | None = None,
+    known_used_speaker_methods_today: set[str] | None = None,
 ) -> dict[str, Any]:
     local_date = today or timezone.localdate()
     profile = load_jail_persuasion_profiles()
@@ -125,11 +220,31 @@ def build_prisoner_state(
         else []
     )
     copy_params = {"prisoner_name": prisoner.display_name}
+
+    method_outcomes = known_method_outcomes
+    used_speaker_methods_today = known_used_speaker_methods_today
+    if method_outcomes is None or used_speaker_methods_today is None:
+        method_outcomes = defaultdict(set)
+        used_speaker_methods_today = set()
+        for log_method, log_outcome, log_date in JailInteractionLog.objects.filter(
+            prisoner=prisoner,
+            method__in=METHOD_ORDER,
+        ).values_list("method", "outcome", "usage_date"):
+            method_outcomes[str(log_method)].add(str(log_outcome))
+            if log_date == local_date and log_method in {METHOD_REASON, METHOD_MIGHT}:
+                used_speaker_methods_today.add(str(log_method))
+
     history = [
         {
             "id": int(log.id),
             "method": log.method,
+            "method_label": _method_label(profile, str(log.method)),
             "outcome": log.outcome,
+            "outcome_label": (
+                "归附未成"
+                if log.method == "recruitment" and log.outcome == JailInteractionLog.Outcome.FAILED
+                else OUTCOME_LABELS.get(str(log.outcome), str(log.outcome))
+            ),
             "text": render_copy(log.copy_key, dict(log.copy_params or {})),
             "heart_delta": int(log.heart_after) - int(log.heart_before),
             "affinity_delta": int(log.affinity_after) - int(log.affinity_before),
@@ -141,14 +256,21 @@ def build_prisoner_state(
             ),
             "created_at": log.created_at.isoformat() if log.created_at else "",
         }
-        for log in JailInteractionLog.objects.filter(prisoner=prisoner).order_by("-created_at", "-id")[:3]
+        for log in JailInteractionLog.objects.filter(prisoner=prisoner).order_by("-created_at", "-id")[:HISTORY_LIMIT]
     ]
-    offers = {
-        mode: {
+    offers: dict[str, dict[str, Any]] = {}
+    for mode in RECRUITMENT_MODES:
+        offer = recruitment_offer(prisoner, mode)
+        confidence_tier, confidence_label = recruitment_confidence_tier(prisoner, mode)
+        offers[mode] = {
             "mode": mode,
             "eligible": offer.eligible,
             "gold_cost": offer.gold_cost,
             "initial_loyalty": offer.initial_loyalty,
+            "starting_level": offer.starting_level,
+            "reward_summary": offer.reward_summary,
+            "confidence_tier": confidence_tier,
+            "confidence_label": confidence_label,
             "heart_max": offer.heart_max,
             "affinity_min": offer.affinity_min,
             "label": {
@@ -157,9 +279,6 @@ def build_prisoner_state(
                 "heartfelt": "心悦诚服",
             }[mode],
         }
-        for mode in RECRUITMENT_MODES
-        for offer in [recruitment_offer(prisoner, mode)]
-    }
     pending = _serialize_pending_milestone(prisoner)
     recruitment_attempted_today = known_recruitment_attempted_today
     if recruitment_attempted_today is None:
@@ -168,6 +287,25 @@ def build_prisoner_state(
             usage_date=local_date,
             attempt_scope="recruitment",
         ).exists()
+
+    methods_payload: dict[str, dict[str, Any]] = {}
+    last_method = str(prisoner.last_method or "")
+    last_streak = int(prisoner.same_method_streak or 0)
+    for method in METHOD_ORDER:
+        note_status, note_label = _resolve_method_note(set(method_outcomes.get(method, set())))
+        streak = last_streak if last_method == method else 0
+        methods_payload[method] = {
+            "key": method,
+            "label": profile["methods"][method]["label"],
+            "cost": dict(profile["methods"][method]["cost"]),
+            "cost_text": _format_method_cost(dict(profile["methods"][method]["cost"])),
+            "note_status": note_status,
+            "note_label": note_label,
+            "streak": streak,
+            "diminishing_next": streak >= 2,
+            "used_today": method in used_speaker_methods_today,
+        }
+
     return {
         "id": int(prisoner.id),
         "name": prisoner.display_name,
@@ -192,16 +330,15 @@ def build_prisoner_state(
         "daily_limit": action_limit,
         "interactions_today": interactions_today,
         "remaining_actions": max(0, action_limit - interactions_today),
-        "methods": {
-            method: {
-                "key": method,
-                "label": profile["methods"][method]["label"],
-                "cost": dict(profile["methods"][method]["cost"]),
-                "cost_text": _format_method_cost(dict(profile["methods"][method]["cost"])),
-            }
-            for method in METHOD_ORDER
-        },
-        "speaker_options": _speaker_options(manor, prisoner, today=local_date),
+        "methods": methods_payload,
+        "speaker_options": _speaker_options(
+            manor,
+            prisoner,
+            today=local_date,
+            idle_speakers=idle_speakers,
+            used_speaker_ids=used_speaker_ids,
+            used_methods=used_speaker_methods_today,
+        ),
         "pending_milestone": pending,
         "recruitment_offers": offers,
         "recruitment_attempted_today": recruitment_attempted_today,
@@ -218,6 +355,8 @@ def build_prisoner_states(
 ) -> list[dict[str, Any]]:
     local_date = today or timezone.localdate()
     prisoner_ids = [int(prisoner.id) for prisoner in prisoners]
+    if not prisoner_ids:
+        return []
     attempted_prisoner_ids = set(
         JailInteractionLog.objects.filter(
             prisoner_id__in=prisoner_ids,
@@ -225,12 +364,34 @@ def build_prisoner_states(
             attempt_scope="recruitment",
         ).values_list("prisoner_id", flat=True)
     )
+    idle_speakers = list(
+        Guest.objects.filter(manor=manor, status=GuestStatus.IDLE).select_related("template").order_by("id")
+    )
+    used_speaker_ids = set(
+        JailInteractionLog.objects.filter(captor=manor, usage_date=local_date, speaker__isnull=False).values_list(
+            "speaker_id", flat=True
+        )
+    )
+    outcomes_by_prisoner: dict[int, dict[str, set[str]]] = defaultdict(lambda: defaultdict(set))
+    used_methods_by_prisoner: dict[int, set[str]] = defaultdict(set)
+    for p_id, log_method, log_outcome, log_date in JailInteractionLog.objects.filter(
+        prisoner_id__in=prisoner_ids,
+        method__in=METHOD_ORDER,
+    ).values_list("prisoner_id", "method", "outcome", "usage_date"):
+        pid = int(p_id)
+        outcomes_by_prisoner[pid][str(log_method)].add(str(log_outcome))
+        if log_date == local_date and log_method in {METHOD_REASON, METHOD_MIGHT}:
+            used_methods_by_prisoner[pid].add(str(log_method))
     return [
         build_prisoner_state(
             manor,
             prisoner,
             today=local_date,
             known_recruitment_attempted_today=int(prisoner.id) in attempted_prisoner_ids,
+            idle_speakers=idle_speakers,
+            used_speaker_ids=used_speaker_ids,
+            known_method_outcomes=outcomes_by_prisoner.get(int(prisoner.id), {}),
+            known_used_speaker_methods_today=used_methods_by_prisoner.get(int(prisoner.id), set()),
         )
         for prisoner in prisoners
     ]

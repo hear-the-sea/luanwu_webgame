@@ -27,10 +27,10 @@ def get_current_request_id() -> str:
 def _is_valid_request_id(value: str | None) -> bool:
     if not value:
         return False
+    if "\n" in value or "\r" in value or "\x00" in value:
+        return False
     candidate = value.strip()
     if not candidate or len(candidate) > _MAX_REQUEST_ID_LENGTH:
-        return False
-    if "\n" in candidate or "\r" in candidate or "\x00" in candidate:
         return False
     return bool(_REQUEST_ID_RE.match(candidate))
 
@@ -53,7 +53,7 @@ class RequestIDMiddleware(MiddlewareMixin):
 
         # 如果没有或非法则生成新的
         if _is_valid_request_id(incoming_id) and incoming_id is not None:
-            request_id: str = incoming_id
+            request_id: str = incoming_id.strip()
         else:
             request_id = str(uuid.uuid4())
 

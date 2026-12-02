@@ -71,6 +71,29 @@ def _schedule_followup_after_commit(callback: Callable[[], None]) -> None:
     transaction.on_commit(callback)
 
 
+def build_member_exit_reset_updates(today=None) -> dict:
+    """退帮/被踢/解散/重入时统一清零帮会贡献与今日捐献，保留今日兑换次数。"""
+    reset_date = today if today is not None else timezone.localdate()
+    return {
+        "current_contribution": 0,
+        "total_contribution": 0,
+        "weekly_contribution": 0,
+        "weekly_reset_at": reset_date,
+        "daily_donation_silver": 0,
+        "daily_donation_grain": 0,
+        "daily_donation_gold_bar": 0,
+        "daily_donation_reset_at": reset_date,
+    }
+
+
+def apply_member_exit_reset(member_record: GuildMember, *, today=None) -> list[str]:
+    """清零成员帮会贡献与今日捐献字段（保留今日兑换次数），返回变更字段名列表。"""
+    updates = build_member_exit_reset_updates(today=today)
+    for field_name, value in updates.items():
+        setattr(member_record, field_name, value)
+    return list(updates.keys())
+
+
 def _approve_application_state(application, reviewer, auto=False):
     with transaction.atomic():
         applicant_id, guild_id = GuildApplication.objects.values_list("applicant_id", "guild_id").get(pk=application.pk)
@@ -120,36 +143,14 @@ def _approve_application_state(application, reviewer, auto=False):
         # 由于GuildMember.user是OneToOneField，需要处理已存在的记录
         member_record = GuildMember.objects.select_for_update().filter(user=application_locked.applicant).first()
         if member_record:
-            moved_from_another_guild = member_record.guild_id != guild_locked.id
             member_record.guild = guild_locked
             member_record.position = "member"
             member_record.is_active = True
             member_record.joined_at = joined_at
             member_record.left_at = None
             update_fields = ["guild", "position", "is_active", "joined_at", "left_at"]
-            if moved_from_another_guild:
-                member_record.current_contribution = 0
-                member_record.total_contribution = 0
-                member_record.weekly_contribution = 0
-                member_record.daily_donation_silver = 0
-                member_record.daily_donation_grain = 0
-                member_record.daily_donation_gold_bar = 0
-                member_record.daily_donation_reset_at = timezone.localdate()
-                member_record.daily_exchange_count = 0
-                member_record.daily_exchange_reset_at = timezone.localdate()
-                update_fields.extend(
-                    [
-                        "current_contribution",
-                        "total_contribution",
-                        "weekly_contribution",
-                        "daily_donation_silver",
-                        "daily_donation_grain",
-                        "daily_donation_gold_bar",
-                        "daily_donation_reset_at",
-                        "daily_exchange_count",
-                        "daily_exchange_reset_at",
-                    ]
-                )
+            # 退帮/换帮重入统一清零贡献与今日捐献，保留今日兑换次数防跨帮刷限额。
+            update_fields.extend(apply_member_exit_reset(member_record, today=timezone.localdate(joined_at)))
             member_record.save(update_fields=update_fields)
         else:
             try:
@@ -231,6 +232,8 @@ def _leave_guild_state(member):
         list(Manor.objects.select_for_update().filter(user_id=member.user_id).order_by("pk"))
         guild_locked = Guild.objects.select_for_update().get(pk=guild.pk, is_active=True)
         member_locked = lock_active_member_for_guild(member, error_msg="您不在帮会中")
+        if member_locked.is_leader:
+            raise GuildPermissionError("帮主无法直接退出，请先转让帮主或解散帮会")
         left_at = timezone.now()
         from gameplay.services.resources import settle_resource_production_for_users_locked
 
@@ -238,7 +241,9 @@ def _leave_guild_state(member):
 
         member_locked.is_active = False
         member_locked.left_at = left_at
-        member_locked.save(update_fields=["is_active", "left_at"])
+        leave_update_fields = ["is_active", "left_at"]
+        leave_update_fields.extend(apply_member_exit_reset(member_locked, today=timezone.localdate(left_at)))
+        member_locked.save(update_fields=leave_update_fields)
         invalidate_member_hero_pool(member_locked)
         from .exchange_requests import cancel_pending_exchange_requests_for_member_locked
 
@@ -292,7 +297,9 @@ def _kick_member_state(target_member, operator):
 
         target_locked.is_active = False
         target_locked.left_at = left_at
-        target_locked.save(update_fields=["is_active", "left_at"])
+        kick_update_fields = ["is_active", "left_at"]
+        kick_update_fields.extend(apply_member_exit_reset(target_locked, today=timezone.localdate(left_at)))
+        target_locked.save(update_fields=kick_update_fields)
         invalidate_member_hero_pool(target_locked)
         from .exchange_requests import cancel_pending_exchange_requests_for_member_locked
 

@@ -36,7 +36,8 @@ def _target_weight(unit: "Combatant") -> float:
     modifiers = getattr(unit, "battle_modifiers", None)
     if not isinstance(modifiers, dict):
         return 1.0
-    weight = float(modifiers.get("target_weight_multiplier", 1.0) or 1.0)
+    raw_weight = modifiers.get("target_weight_multiplier", 1.0)
+    weight = 1.0 if raw_weight is None else float(raw_weight)
     return max(0.0, weight)
 
 

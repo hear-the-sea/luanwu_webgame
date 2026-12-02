@@ -30,7 +30,7 @@ from trade.services import market_commands as _market_commands
 from trade.services import market_notification_helpers as _market_notification_helpers
 from trade.services import market_purchase_helpers as _market_purchase_helpers
 from trade.services import market_queries as _market_queries
-from trade.services.auction_service import get_frozen_gold_bars
+from trade.services.auction_service import get_frozen_gold_bars_locked
 from trade.services.market_expiration import expire_listings_queryset as _expire_listings_queryset_impl
 from trade.services.market_listing_helpers import (
     create_listing_record,
@@ -287,7 +287,7 @@ def create_listing(
         get_listing_fee=get_listing_fee,
         charge_listing_fee=charge_listing_fee,
         lock_market_listing_inventory_item=lock_market_listing_inventory_item,
-        get_frozen_gold_bars=get_frozen_gold_bars,
+        get_frozen_gold_bars=get_frozen_gold_bars_locked,
         validate_gold_bar_availability=validate_gold_bar_availability,
         validate_listing_inventory=validate_listing_inventory,
         decrement_market_listing_inventory=decrement_market_listing_inventory,

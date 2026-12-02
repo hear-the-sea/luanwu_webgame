@@ -32,7 +32,7 @@ class TestGuildMembership:
         assert membership.is_active is True
         assert membership.position == "member"
 
-    def test_approve_application_resets_contribution_when_member_moves_to_another_guild(
+    def test_approve_application_resets_contribution_and_donations_but_keeps_exchange_count_across_guilds(
         self, user_with_gold_bars, second_user
     ):
         old_guild = Guild.objects.create(name="旧贡献帮会", founder=user_with_gold_bars, is_active=True)
@@ -63,9 +63,9 @@ class TestGuildMembership:
         assert membership.daily_donation_silver == 0
         assert membership.daily_donation_grain == 0
         assert membership.daily_donation_gold_bar == 0
-        assert membership.daily_exchange_count == 0
+        assert membership.daily_exchange_count == 2
 
-    def test_approve_application_preserves_contribution_when_member_rejoins_same_guild(
+    def test_leave_guild_clears_contribution_and_donations_but_keeps_exchange_count_even_on_same_guild_rejoin(
         self, user_with_gold_bars, second_user
     ):
         guild = guild_service.create_guild(user=user_with_gold_bars, name="原帮重回帮会", description="")
@@ -73,22 +73,38 @@ class TestGuildMembership:
             guild=guild,
             user=second_user,
             position="member",
-            is_active=False,
+            is_active=True,
             current_contribution=900,
             total_contribution=1200,
             weekly_contribution=600,
             daily_donation_silver=500,
+            daily_donation_grain=300,
+            daily_donation_gold_bar=2,
             daily_exchange_count=2,
         )
-        application = member_service.apply_to_guild(second_user, guild, "申请回归")
+        member_service.leave_guild(membership)
 
+        membership.refresh_from_db()
+        assert membership.is_active is False
+        assert membership.current_contribution == 0
+        assert membership.total_contribution == 0
+        assert membership.weekly_contribution == 0
+        assert membership.daily_donation_silver == 0
+        assert membership.daily_donation_grain == 0
+        assert membership.daily_donation_gold_bar == 0
+        assert membership.daily_exchange_count == 2
+
+        application = member_service.apply_to_guild(second_user, guild, "申请回归")
         member_service.approve_application(application, user_with_gold_bars)
 
         membership.refresh_from_db()
-        assert membership.current_contribution == 900
-        assert membership.total_contribution == 1200
-        assert membership.weekly_contribution == 600
-        assert membership.daily_donation_silver == 500
+        assert membership.is_active is True
+        assert membership.current_contribution == 0
+        assert membership.total_contribution == 0
+        assert membership.weekly_contribution == 0
+        assert membership.daily_donation_silver == 0
+        assert membership.daily_donation_grain == 0
+        assert membership.daily_donation_gold_bar == 0
         assert membership.daily_exchange_count == 2
 
     def test_direct_orm_rejects_second_pending_application_for_same_guild_and_user(

@@ -71,6 +71,8 @@ class MissionCannotRetreatError(MissionError):
                 message = "任务已在撤退中"
             elif reason == "returning":
                 message = "已进入返程，无法撤退"
+            elif reason == "defense":
+                message = "防守任务无法撤退"
             else:
                 message = "无法撤退"
         super().__init__(message, reason=reason)

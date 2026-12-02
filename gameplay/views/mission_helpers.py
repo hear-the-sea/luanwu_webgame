@@ -499,15 +499,7 @@ def build_chest_reward_preview(box: Any, reward_templates: dict[str, Any]) -> di
             minimum = choice.get("quantity", group["min_quantity"])
             maximum = choice.get("quantity", group["max_quantity"])
             label = reward_label(choice["item_key"], minimum, maximum)
-            if payload.get("show_reward_probabilities"):
-                percentage = format((probability * 100).normalize(), "f")
-                label = f"{label}（{percentage}%）"
-            possible_rewards.append(
-                (
-                    probability,
-                    label,
-                )
-            )
+            possible_rewards.append((probability, label))
     possible_rewards.sort(key=lambda reward: reward[0], reverse=True)
     return {"name": box.name, "guaranteed": guaranteed, "possible": [label for _, label in possible_rewards]}
 

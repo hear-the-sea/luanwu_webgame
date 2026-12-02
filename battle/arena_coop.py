@@ -147,14 +147,16 @@ def _multiplier_from_sources(modifiers: BattleModifiers, *, flat_key: str, sourc
     if isinstance(sources, dict) and sources:
         total = 1.0
         for value in sources.values():
-            total *= float(value or 1.0)
+            total *= 1.0 if value is None else float(value)
         return total
-    return float(modifiers.get(flat_key, 1.0) or 1.0)
+    flat_value = modifiers.get(flat_key, 1.0)
+    return 1.0 if flat_value is None else float(flat_value)
 
 
 def _apply_softcap_once(damage: float, payload: dict[str, Any]) -> float:
     threshold = int(payload.get("threshold", 0) or 0)
-    overflow_ratio = float(payload.get("overflow_ratio", 1.0) or 1.0)
+    raw_ratio = payload.get("overflow_ratio", 1.0)
+    overflow_ratio = 1.0 if raw_ratio is None else float(raw_ratio)
     if threshold <= 0 or damage <= threshold:
         return damage
     return threshold + (damage - threshold) * overflow_ratio

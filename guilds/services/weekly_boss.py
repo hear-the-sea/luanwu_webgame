@@ -16,6 +16,7 @@ from battle.execution import BattleOptions, execute_battle
 from battle.random_context import MAX_PERSISTED_SEED
 from battle.report_events import iter_damage_events
 from core.exceptions import GuildMembershipError, GuildValidationError
+from core.utils.db_locks import self_lock_targets
 from gameplay.models import Manor, Message
 from gameplay.services.battle_snapshots import validate_battle_troop_loadout
 from gameplay.services.recruitment.troops import (
@@ -99,12 +100,13 @@ def settle_due_weekly_boss_cycles(*, now: datetime | None = None) -> int:
             top_bonus_cfg = dividend_cfg.get("top_member_bonus_items") or {}
 
             instances = list(
-                GuildWeeklyBossInstance.objects.select_for_update(of=("self",))
+                GuildWeeklyBossInstance.objects.select_for_update(of=self_lock_targets())
                 .select_related("guild")
-                .filter(cycle=cycle, total_damage_dealt__gt=0)
+                .filter(cycle=cycle, total_damage_dealt__gt=0, guild__is_active=True)
                 .order_by("-cleared_stages", F("cleared_at").asc(nulls_last=True), "-total_damage_dealt", "guild_id")
             )
 
+            settled_user_ids: set[int] = set()
             for rank_idx, instance in enumerate(instances, start=1):
                 if instance.dividend_settled:
                     continue
@@ -131,13 +133,16 @@ def settle_due_weekly_boss_cycles(*, now: datetime | None = None) -> int:
                                     )
                         break
 
-                # 2. 帮内参与成员按伤害占比分红（邮件发放银两/道具 + 角斗币直接入账）
-                damage_rows = list(
+                # 2. 帮内参与成员按伤害占比分红（邮件发放银两/道具 + 角斗币直接入账；每人每周期仅领一份分红）
+                raw_damage_rows = list(
                     GuildWeeklyBossAttack.objects.filter(instance=instance)
                     .values("manor_id", "user_id")
                     .annotate(dmg=Sum("damage_dealt"))
                     .order_by("-dmg", "user_id")
                 )
+                damage_rows = [row for row in raw_damage_rows if int(row["user_id"]) not in settled_user_ids]
+                for row in damage_rows:
+                    settled_user_ids.add(int(row["user_id"]))
                 if damage_rows:
                     stage_pool = by_stages.get(str(instance.cleared_stages)) or by_stages.get("0") or {}
                     pairs = [(int(row["manor_id"]), int(row["dmg"] or 0)) for row in damage_rows]
@@ -201,32 +206,81 @@ def settle_due_weekly_boss_cycles(*, now: datetime | None = None) -> int:
     return settled_count
 
 
-def get_or_create_active_weekly_boss_cycle(*, now: datetime | None = None) -> GuildWeeklyBossCycle:
-    current_now = now or timezone.now()
-    settle_due_weekly_boss_cycles(now=current_now)
-
-    week_start, week_end = get_guild_mission_week_bounds(now=current_now)
+def _build_active_weekly_boss_cycle_spec(*, now: datetime) -> tuple[str, dict[str, Any]]:
+    week_start, week_end = get_guild_mission_week_bounds(now=now)
     iso_year, iso_week, _ = week_start.isocalendar()
     week_key = f"{iso_year}-W{iso_week:02d}"
+    rules = load_guild_weekly_boss_rules()
+    boss_cfg = _select_boss_for_week(week_start, rules=rules)
+    snapshot = {**copy.deepcopy(rules), "active_boss": boss_cfg}
+    defaults = {
+        "boss_key": str(boss_cfg["key"]),
+        "boss_name": str(boss_cfg["name"]),
+        "starts_at": week_start,
+        "ends_at": week_end,
+        "status": GuildWeeklyBossCycle.Status.ACTIVE,
+        "rules_snapshot": snapshot,
+    }
+    return week_key, defaults
+
+
+def _initial_stage_hp_for_cycle(cycle: GuildWeeklyBossCycle) -> int:
+    boss_cfg = (cycle.rules_snapshot or {}).get("active_boss") or {}
+    stage1 = get_boss_stage_config(boss_cfg, 1)
+    return max(1, int(stage1.get("stage_max_hp") or 8000000))
+
+
+def get_active_weekly_boss_cycle_for_read(*, now: datetime | None = None) -> GuildWeeklyBossCycle:
+    """只读获取本周周常首领周期：未落库时返回内存视图对象，避免 GET 路径写库或触发跨帮结算。"""
+    current_now = now or timezone.now()
+    week_key, defaults = _build_active_weekly_boss_cycle_spec(now=current_now)
+    existing = GuildWeeklyBossCycle.objects.filter(week_key=week_key).first()
+    if existing is not None:
+        return existing
+    return GuildWeeklyBossCycle(week_key=week_key, **defaults)
+
+
+def get_guild_weekly_boss_instance_for_read(
+    guild: Guild,
+    *,
+    cycle: GuildWeeklyBossCycle | None = None,
+    now: datetime | None = None,
+) -> GuildWeeklyBossInstance:
+    """只读获取帮会本周周常首领实例：未落库时返回默认满血 1 阶段内存实例。"""
+    resolved_cycle = cycle if cycle is not None else get_active_weekly_boss_cycle_for_read(now=now)
+    if resolved_cycle.pk is not None:
+        existing = (
+            GuildWeeklyBossInstance.objects.select_related("cycle", "guild")
+            .filter(cycle=resolved_cycle, guild=guild)
+            .first()
+        )
+        if existing is not None:
+            return existing
+    stage_hp = _initial_stage_hp_for_cycle(resolved_cycle)
+    return GuildWeeklyBossInstance(
+        cycle=resolved_cycle,
+        guild=guild,
+        current_stage=1,
+        cleared_stages=0,
+        stage_max_hp=stage_hp,
+        stage_remaining_hp=stage_hp,
+        total_damage_dealt=0,
+    )
+
+
+def get_or_create_active_weekly_boss_cycle(*, now: datetime | None = None) -> GuildWeeklyBossCycle:
+    """获取或创建本周周常首领周期（到期旧周期统一交由 Celery Beat `settle_due_weekly_boss_cycles` 结算）。"""
+    current_now = now or timezone.now()
+    week_key, defaults = _build_active_weekly_boss_cycle_spec(now=current_now)
     existing = GuildWeeklyBossCycle.objects.filter(week_key=week_key).first()
     if existing is not None:
         return existing
 
-    rules = load_guild_weekly_boss_rules()
-    boss_cfg = _select_boss_for_week(week_start, rules=rules)
-    snapshot = {**copy.deepcopy(rules), "active_boss": boss_cfg}
     try:
         with transaction.atomic():
             cycle, _created = GuildWeeklyBossCycle.objects.get_or_create(
                 week_key=week_key,
-                defaults={
-                    "boss_key": str(boss_cfg["key"]),
-                    "boss_name": str(boss_cfg["name"]),
-                    "starts_at": week_start,
-                    "ends_at": week_end,
-                    "status": GuildWeeklyBossCycle.Status.ACTIVE,
-                    "rules_snapshot": snapshot,
-                },
+                defaults=defaults,
             )
             return cycle
     except IntegrityError:
@@ -239,9 +293,7 @@ def get_or_create_guild_weekly_boss_instance(guild: Guild, *, now: datetime | No
     if existing is not None:
         return existing
 
-    boss_cfg = (cycle.rules_snapshot or {}).get("active_boss") or {}
-    stage1 = get_boss_stage_config(boss_cfg, 1)
-    stage_hp = max(1, int(stage1.get("stage_max_hp") or 8000000))
+    stage_hp = _initial_stage_hp_for_cycle(cycle)
     try:
         with transaction.atomic():
             instance, _created = GuildWeeklyBossInstance.objects.get_or_create(
@@ -445,8 +497,6 @@ def execute_weekly_boss_attack(
                 stage_max_hp=max(1, int(stage1_init.get("stage_max_hp") or 8000000)),
                 stage_remaining_hp=max(1, int(stage1_init.get("stage_max_hp") or 8000000)),
             )
-        from core.utils.db_locks import self_lock_targets
-
         lock_targets = self_lock_targets()
         locked_instance = (
             GuildWeeklyBossInstance.objects.select_for_update(of=lock_targets)
@@ -458,7 +508,7 @@ def execute_weekly_boss_attack(
 
         today_attacks = list(
             GuildWeeklyBossAttack.objects.filter(
-                instance=locked_instance,
+                instance__cycle=cycle,
                 user_id=locked_member.user_id,
                 attack_date=today,
             ).values_list("guest_ids", flat=True)

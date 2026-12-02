@@ -16,6 +16,7 @@ from django.views.decorators.http import require_POST
 
 from core.config import GUEST
 from core.exceptions import GameError, GuestItemConfigurationError, GuestSkillNotFoundError
+from core.utils.rate_limit import rate_limit_redirect
 from core.utils.validation import safe_positive_int, safe_redirect_url, sanitize_error_message
 
 from ..models import Guest, GuestStatus, Skill
@@ -86,6 +87,7 @@ def _persist_skill_forget(guest: Guest, guest_skill_id: int) -> str:
 
 @login_required
 @require_POST
+@rate_limit_redirect("guest_skill_learn", limit=30, window_seconds=60)
 def learn_skill_view(request, pk: int):
     """
     学习技能视图
@@ -149,6 +151,7 @@ def learn_skill_view(request, pk: int):
 
 @login_required
 @require_POST
+@rate_limit_redirect("guest_skill_forget", limit=20, window_seconds=60)
 def forget_skill_view(request, pk: int):
     """
     遗忘技能视图

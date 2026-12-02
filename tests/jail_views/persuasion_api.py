@@ -125,6 +125,7 @@ def test_interact_api_returns_backfire_as_success_result(client, persuasion_worl
     assert payload["result"]["outcome"] == "backfire"
     assert payload["result"]["speaker_loyalty_delta"] == -1
     assert payload["result"]["speaker_loyalty"] == 69
+    assert payload["used_speaker_id"] == persuasion_world.weak_civil.id
     assert payload["result"]["copy_params"]["speaker_name"] == persuasion_world.weak_civil.display_name
     assert payload["result"]["text"]
     _assert_no_forbidden_public_keys(payload)
@@ -188,8 +189,10 @@ def test_recruit_api_returns_successful_public_result(client, persuasion_world, 
     assert payload["recruited"] is True
     assert payload["guest_id"] == result.guest.id
     assert payload["mode"] == "negotiated"
+    assert payload["starting_level"] == 3
     assert payload["initial_loyalty"] == 50
     assert payload["gold_cost"] == 1
+    assert payload["prisoner"] is None
     assert payload["copy_key"] == result.copy_key
     assert payload["copy_params"] == {
         "prisoner_name": prisoner.display_name,
@@ -220,8 +223,11 @@ def test_recruit_api_returns_failed_attempt_as_successful_public_result(client, 
     assert payload["recruited"] is False
     assert payload["guest_id"] is None
     assert payload["mode"] == "standard"
+    assert payload["starting_level"] is None
     assert payload["initial_loyalty"] is None
     assert payload["gold_cost"] == 1
+    assert payload["prisoner"]["id"] == prisoner.id
+    assert payload["prisoner"]["recruitment_attempted_today"] is True
     assert payload["copy_key"] == result.copy_key
     assert payload["copy_params"] == result.copy_params
     assert payload["text"] == result.copy_text
@@ -292,13 +298,33 @@ def test_jail_page_renders_complete_persuasion_workspace(client, persuasion_worl
     assert "许以重利" in html
     assert "陈明大势" in html
     assert "以武慑服" in html
-    assert f">{persuasion_world.strong_civil.display_name}</option>" in html
-    assert f">{persuasion_world.strong_military.display_name}</option>" in html
+    assert f">{persuasion_world.strong_civil.display_name}（文 · 略占上风）</option>" in html
+    assert f">{persuasion_world.strong_military.display_name}（武 · 略占上风）</option>" in html
     assert f"智力 {persuasion_world.strong_civil.template.base_intellect}" not in html
     assert f"武力 {persuasion_world.strong_military.template.base_attack}" not in html
+    assert "尚未试探" in html
+    assert "起步 3 级" in html
+    assert "起步 5 级" in html
+    assert "属性择优 · 运势保底" in html
     assert "普通收编" in html
     assert "权宜归附" in html
     assert "心悦诚服" in html
+    assert 'data-jail-dynamic="1"' in html
+
+
+def test_jail_page_renders_milestone_choices_with_equal_styling_and_hints(client, persuasion_world):
+    _login(client, persuasion_world)
+    observe_prisoner(persuasion_world.captor, persuasion_world.prisoner.id)
+    persuasion_world.prisoner.affinity = 35
+    persuasion_world.prisoner.save(update_fields=["affinity"])
+
+    response = client.get(reverse("gameplay:jail"))
+
+    assert response.status_code == 200
+    html = response.content.decode("utf-8")
+    assert html.count('class="tw-btn-secondary jail-milestone-choice"') == 2
+    assert "缓图归心" in html
+    assert "急破心防" in html
     assert f'aria-label="查看 {persuasion_world.prisoner.display_name} 的招降记录"' in html
     assert f'aria-label="释放 {persuasion_world.prisoner.display_name}"' in html
     assert reverse("gameplay:observe_prisoner_api", kwargs={"prisoner_id": persuasion_world.prisoner.id}) in html

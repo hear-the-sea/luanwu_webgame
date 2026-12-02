@@ -448,11 +448,17 @@ def _release_email_verification_resend_cooldown(user_id: int) -> None:
         logger.error("Failed to release email verification resend cooldown", exc_info=True)
 
 
+def _client_ip_rate_limit_identifier(request) -> str:
+    """始终按客户端 IP 生成限流桶标识，避免已登录态回退到 user.pk 绕过 IP 限流。"""
+    return f"ip:{_get_client_ip(request)}"
+
+
 @method_decorator(
     rate_limit_redirect(
         "registration_ip",
         limit=REGISTRATION_IP_LIMIT,
         window_seconds=REGISTRATION_RATE_WINDOW,
+        key_func=_client_ip_rate_limit_identifier,
         redirect_url=cast(str, reverse_lazy("accounts:register")),
         error_message="当前网络的注册请求过于频繁，请稍后再试",
     ),
@@ -558,6 +564,7 @@ class RegisterView(CreateView):
         "email_verification_resend_ip",
         limit=EMAIL_VERIFICATION_RESEND_IP_LIMIT,
         window_seconds=EMAIL_VERIFICATION_RESEND_IP_WINDOW_SECONDS,
+        key_func=_client_ip_rate_limit_identifier,
         redirect_url=cast(str, reverse_lazy("accounts:email_verification_recovery")),
         error_message="验证邮件请求过于频繁，请稍后再试",
     ),
@@ -667,6 +674,7 @@ class EmailVerificationRecoveryView(View):
         "email_verification_resend_ip",
         limit=EMAIL_VERIFICATION_RESEND_IP_LIMIT,
         window_seconds=EMAIL_VERIFICATION_RESEND_IP_WINDOW_SECONDS,
+        key_func=_client_ip_rate_limit_identifier,
         redirect_url=cast(str, reverse_lazy("accounts:register")),
         error_message="验证邮件请求过于频繁，请稍后再试",
     ),

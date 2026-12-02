@@ -4,9 +4,12 @@ Test environment overrides.
 
 from __future__ import annotations
 
+import atexit
 import logging
 import os
+import shutil
 import tempfile
+from pathlib import Path
 
 from django.core.exceptions import AppRegistryNotReady
 
@@ -44,7 +47,15 @@ def _default_sqlite_test_db_path() -> str:
     return os.path.join(tempfile.gettempdir(), f"web_game_v5_test_{worker_id}_{os.getpid()}.sqlite3")
 
 
+def _default_test_media_root() -> Path:
+    worker_id = str(os.environ.get("PYTEST_XDIST_WORKER", "main") or "main")
+    return Path(tempfile.gettempdir()) / f"web_game_v5_test_media_{worker_id}_{os.getpid()}"
+
+
 _SQLITE_TEST_DB_PATH = _default_sqlite_test_db_path()
+_TEST_MEDIA_ROOT = _default_test_media_root()
+MEDIA_ROOT = _TEST_MEDIA_ROOT
+atexit.register(shutil.rmtree, _TEST_MEDIA_ROOT, ignore_errors=True)
 
 DATABASES = {
     "default": {

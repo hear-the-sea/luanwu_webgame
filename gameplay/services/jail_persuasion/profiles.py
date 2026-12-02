@@ -178,6 +178,12 @@ def _require_int(value: Any, *, context: str, minimum: int, maximum: int) -> int
     return value
 
 
+def _require_bool(value: Any, *, context: str) -> bool:
+    if not isinstance(value, bool):
+        raise ValueError(f"{context} 必须是布尔值")
+    return value
+
+
 def _require_number(value: Any, *, context: str, minimum: float, maximum: float) -> float:
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         raise ValueError(f"{context} 必须是数值")
@@ -283,6 +289,7 @@ def normalize_profiles(raw: Any) -> dict[str, Any]:
                 normalized_options[choice] = {
                     **copy,
                     "label": str(option.get("label") or "").strip(),
+                    "hint": str(option.get("hint") or "").strip(),
                     "heart_delta": _require_int(
                         option.get("heart_delta", 0),
                         context=f"milestones.{event_key}.{choice}.heart_delta",
@@ -298,6 +305,8 @@ def normalize_profiles(raw: Any) -> dict[str, Any]:
                 }
                 if not normalized_options[choice]["label"]:
                     raise ValueError(f"milestones.{event_key}.{choice}.label 不能为空")
+                if not normalized_options[choice]["hint"]:
+                    raise ValueError(f"milestones.{event_key}.{choice}.hint 不能为空")
             prompt = _validate_copy_entry(
                 {"key": str(item.get("key") or ""), "text": str(item.get("prompt") or "")},
                 context=f"milestones.{event_key}.prompt",
@@ -387,6 +396,28 @@ def normalize_profiles(raw: Any) -> dict[str, Any]:
             ),
             "initial_loyalty": _require_int(
                 item.get("initial_loyalty"), context=f"recruitment.{mode}.initial_loyalty", minimum=0, maximum=100
+            ),
+            "level_inherit_percent": _require_int(
+                item.get("level_inherit_percent"),
+                context=f"recruitment.{mode}.level_inherit_percent",
+                minimum=0,
+                maximum=100,
+            ),
+            "level_inherit_cap": _require_int(
+                item.get("level_inherit_cap"),
+                context=f"recruitment.{mode}.level_inherit_cap",
+                minimum=1,
+                maximum=100,
+            ),
+            "variance_rolls": _require_int(
+                item.get("variance_rolls"),
+                context=f"recruitment.{mode}.variance_rolls",
+                minimum=1,
+                maximum=5,
+            ),
+            "luck_floor_to_template": _require_bool(
+                item.get("luck_floor_to_template"),
+                context=f"recruitment.{mode}.luck_floor_to_template",
             ),
         }
     heartfelt_raw = _require_mapping(recruitment_rules_raw.get("heartfelt"), context="recruitment.heartfelt")

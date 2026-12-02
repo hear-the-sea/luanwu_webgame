@@ -56,6 +56,7 @@ def _handle_known_building_error(request: HttpRequest, exc: GameError) -> None:
 
 
 @method_decorator(require_POST, name="dispatch")
+@method_decorator(rate_limit_redirect("building_upgrade", limit=20, window_seconds=60), name="post")
 class UpgradeBuildingView(LoginRequiredMixin, TemplateView):
     """建筑升级视图"""
 
@@ -124,6 +125,7 @@ def cancel_building_upgrade_view(request: HttpRequest, pk: int) -> HttpResponse:
 
 
 @method_decorator(require_POST, name="dispatch")
+@method_decorator(rate_limit_redirect("city_defense_repair", limit=20, window_seconds=60), name="post")
 class RepairCityDefenseView(LoginRequiredMixin, TemplateView):
     """城防耐久修复视图"""
 

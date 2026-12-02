@@ -34,6 +34,9 @@ from core.exceptions import (
     WorldUniqueGuestError,
 )
 from guests.constants import UPGRADE_TEMPLATE_FAMILIES
+from guests.growth_engine import allocate_growth_for_profile
+from guests.growth_rules import RARITY_SKILL_POINT_GAINS
+from guests.guest_rules import compute_guest_level_hp_bonus
 from guests.models import Guest, GuestStatus, GuestTemplate
 from guests.services.custom_guest import CUSTOM_GUEST_TEMPLATE_KEYS, is_custom_guest
 from guests.services.recruitment_guests import grant_template_skills
@@ -134,6 +137,50 @@ class RecruitmentResult:
     copy_key: str
     copy_params: dict[str, object]
     copy_text: str
+    starting_level: int | None = None
+
+
+def _recruitment_candidate_rank(attrs: dict[str, int], *, archetype: str) -> tuple[int, int]:
+    normalized_archetype = str(archetype or "").strip()
+    if normalized_archetype == "military":
+        primary = int(attrs.get("force", 0))
+    elif normalized_archetype == "civil":
+        primary = int(attrs.get("intellect", 0))
+    else:
+        primary = max(int(attrs.get("force", 0)), int(attrs.get("intellect", 0)))
+    return primary, int(attrs.get("luck", 0))
+
+
+def _roll_recruited_attributes(
+    template_attrs: dict[str, int],
+    *,
+    rarity: str,
+    archetype: str,
+    variance_rolls: int,
+    luck_floor_to_template: bool,
+    rng: Any,
+) -> dict[str, int]:
+    rolls = max(1, int(variance_rolls))
+    best = apply_recruitment_variance(
+        template_attrs,
+        rarity=rarity,
+        archetype=archetype,
+        rng=rng,
+    )
+    for _ in range(rolls - 1):
+        candidate = apply_recruitment_variance(
+            template_attrs,
+            rarity=rarity,
+            archetype=archetype,
+            rng=rng,
+        )
+        if _recruitment_candidate_rank(candidate, archetype=archetype) > _recruitment_candidate_rank(
+            best, archetype=archetype
+        ):
+            best = candidate
+    if luck_floor_to_template:
+        best = {**best, "luck": max(int(best["luck"]), int(template_attrs["luck"]))}
+    return best
 
 
 PRISONER_RECRUIT_DUPLICATE_TEMPLATE_GROUPS = {
@@ -530,6 +577,7 @@ def _recruit_prisoner(
     affinity_before = int(prisoner.affinity)
     guest: Guest | None = None
 
+    starting_level: int | None = None
     if recruited:
         gender_choice = template.default_gender
         if not gender_choice or gender_choice == "unknown":
@@ -543,17 +591,40 @@ def _recruit_prisoner(
             "agility": template.base_agility,
             "luck": template.base_luck,
         }
-        varied_attrs = apply_recruitment_variance(
+        varied_attrs = _roll_recruited_attributes(
             template_attrs,
             rarity=template.rarity,
             archetype=template.archetype,
+            variance_rolls=offer.variance_rolls,
+            luck_floor_to_template=offer.luck_floor_to_template,
             rng=rng,
         )
+        starting_level = max(1, min(int(offer.starting_level), int(GUEST.MAX_LEVEL)))
+        levels_gained = max(0, starting_level - 1)
+        final_force = int(varied_attrs["force"])
+        final_intellect = int(varied_attrs["intellect"])
+        final_defense = int(varied_attrs["defense"])
+        final_agility = int(varied_attrs["agility"])
+        attribute_points = 0
+        if levels_gained > 0:
+            growth = allocate_growth_for_profile(
+                rarity=str(template.rarity),
+                archetype=str(template.archetype),
+                growth_range=getattr(template, "growth_range", None),
+                attribute_weights=getattr(template, "attribute_weights", None),
+                levels=levels_gained,
+                rng=rng,
+            )
+            final_force += int(growth.get("force", 0))
+            final_intellect += int(growth.get("intellect", 0))
+            final_defense += int(growth.get("defense", 0))
+            final_agility += int(growth.get("agility", 0))
+            attribute_points = int(RARITY_SKILL_POINT_GAINS.get(str(template.rarity), 1)) * levels_gained
 
         initial_hp = max(
             int(GUEST.MIN_HP_FLOOR),
-            template.base_hp + varied_attrs["defense"] * int(GUEST.DEFENSE_TO_HP_MULTIPLIER),
-        )
+            template.base_hp + final_defense * int(GUEST.DEFENSE_TO_HP_MULTIPLIER),
+        ) + compute_guest_level_hp_bonus(starting_level, archetype=str(template.archetype))
 
         custom_name = ""
         prisoner_name = (prisoner.original_guest_name or "").strip()
@@ -563,14 +634,15 @@ def _recruit_prisoner(
         guest = Guest.objects.create(
             manor=locked_manor,
             template=template,
-            level=1,
+            level=starting_level,
             experience=0,
+            attribute_points=attribute_points,
             rarity_pill_used=prisoner.rarity_pill_used,
             custom_name=custom_name,
-            force=varied_attrs["force"],
-            intellect=varied_attrs["intellect"],
-            defense_stat=varied_attrs["defense"],
-            agility=varied_attrs["agility"],
+            force=final_force,
+            intellect=final_intellect,
+            defense_stat=final_defense,
+            agility=final_agility,
             luck=varied_attrs["luck"],
             initial_force=varied_attrs["force"],
             initial_intellect=varied_attrs["intellect"],
@@ -641,4 +713,5 @@ def _recruit_prisoner(
         copy_key=copy_entry["key"],
         copy_params=public_copy_params,
         copy_text=render_copy(copy_entry["key"], public_copy_params),
+        starting_level=starting_level,
     )

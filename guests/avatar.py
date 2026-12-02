@@ -13,7 +13,13 @@ from django.conf import settings
 from django.core.files.storage import default_storage
 from django.core.paginator import Paginator
 
-from core.utils.image_utils import compress_and_resize_image, resolve_image_source_path
+from core.utils.image_utils import (
+    build_deterministic_webp_asset_name,
+    compress_and_resize_image,
+    is_deterministic_webp_asset_fresh,
+    resolve_image_source_path,
+    save_deterministic_webp_asset,
+)
 
 from .constants import GUEST_DISGUISE_AVATAR_PREFIXES, SUPER_GUEST_DISGUISE_AVATAR_KEY, SUPER_GUEST_DISGUISE_AVATAR_PATH
 
@@ -130,8 +136,7 @@ def pick_guest_avatar_filename(
 
 def get_guest_avatar_asset_name(source_filename: str) -> str:
     """保持嵌套素材名称独立，并使用现有头像解析支持的单层存储路径。"""
-    asset_stem = "__".join(Path(source_filename).with_suffix("").parts)
-    return f"{GUEST_AVATAR_STORAGE_PREFIX}{asset_stem}.webp"
+    return build_deterministic_webp_asset_name(GUEST_AVATAR_STORAGE_PREFIX, source_filename)
 
 
 def ensure_guest_avatar_asset(source_filename: str) -> str:
@@ -146,7 +151,7 @@ def ensure_guest_avatar_asset(source_filename: str) -> str:
 
     target_name = get_guest_avatar_asset_name(source_filename)
     try:
-        if default_storage.exists(target_name):
+        if is_deterministic_webp_asset_fresh(default_storage, target_name, source_path):
             return target_name
         compressed_file, _new_filename = compress_and_resize_image(
             source_path,
@@ -154,7 +159,7 @@ def ensure_guest_avatar_asset(source_filename: str) -> str:
             quality=85,
             convert_to_webp=True,
         )
-        return default_storage.save(target_name, compressed_file)
+        return save_deterministic_webp_asset(default_storage, target_name, compressed_file, overwrite=True)
     except OSError as exc:
         logger.warning("Failed to prepare guest avatar %s: %s", source_filename, exc)
         return ""

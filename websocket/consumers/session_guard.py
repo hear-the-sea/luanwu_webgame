@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 import time
 from enum import Enum
@@ -172,27 +173,74 @@ class SingleSessionWebSocketMixin:
     def _remember_session_validation(self) -> None:
         self._single_session_valid_until = self._session_validation_now() + float(self.SESSION_VALIDATION_CACHE_SECONDS)
 
+    async def receive(self, text_data: str | None = None, bytes_data: bytes | None = None, **kwargs: Any) -> None:
+        if bytes_data is not None or not text_data:
+            await self.send_json({"type": "error", "code": "invalid_payload", "message": "消息格式错误"})
+            return
+        try:
+            content = await self.decode_json(text_data)  # type: ignore[attr-defined]
+        except (json.JSONDecodeError, ValueError, TypeError):
+            logger.warning(
+                "Malformed WebSocket payload ignored: consumer=%s user_id=%s path=%s",
+                self.__class__.__name__,
+                getattr(self.scope.get("user"), "id", None),  # type: ignore[attr-defined]
+                self.scope.get("path"),  # type: ignore[attr-defined]
+            )
+            await self.send_json({"type": "error", "code": "invalid_payload", "message": "消息格式错误"})
+            return
+        if not isinstance(content, dict):
+            logger.warning(
+                "Non-object WebSocket payload ignored: consumer=%s user_id=%s path=%s payload_type=%s",
+                self.__class__.__name__,
+                getattr(self.scope.get("user"), "id", None),  # type: ignore[attr-defined]
+                self.scope.get("path"),  # type: ignore[attr-defined]
+                type(content).__name__,
+            )
+            await self.send_json({"type": "error", "code": "invalid_payload", "message": "消息格式错误"})
+            return
+        await self.receive_json(content, **kwargs)  # type: ignore[attr-defined]
+
+    async def _cleanup_on_consumer_exit(self) -> None:
+        """子类可覆写的异步退出清理钩子，确保未触发 disconnect 时也能取消后台任务。"""
+        return None
+
+    async def __call__(self, scope: dict, receive: Any, send: Any) -> Any:
+        try:
+            return await super().__call__(scope, receive, send)  # type: ignore[misc]
+        finally:
+            self._websocket_closing = True
+            try:
+                await self._cleanup_on_consumer_exit()
+            finally:
+                await self._release_connection_slot()
+
     async def dispatch(self, message):
         message_type = str(message.get("type", ""))
         if self._websocket_closing and message_type != "websocket.disconnect":
             return
-        if message_type == "websocket.disconnect":
+        should_cleanup = message_type == "websocket.disconnect"
+        if should_cleanup:
             self._websocket_closing = True
-        if not await self._guard_single_session(message):
-            return
-        if message_type == "websocket.connect" and not await self._guard_connection_capacity():
-            return
-        self._single_session_checked_by_dispatch = True
         try:
+            if not await self._guard_single_session(message):
+                return
+            if message_type == "websocket.connect" and not await self._guard_connection_capacity():
+                return
+            self._single_session_checked_by_dispatch = True
             await super().dispatch(message)
         except BaseException:
-            if message_type == "websocket.connect":
-                await self._release_connection_slot()
+            # 任何阶段（含会话校验/通道层异常/取消）未捕获退出都会终止 consumer 且不再收到
+            # websocket.disconnect，必须清理子类后台任务并释放连接槽位，防止永久泄漏。
+            self._websocket_closing = True
+            should_cleanup = True
             raise
         finally:
             self._single_session_checked_by_dispatch = False
-            if message_type == "websocket.disconnect":
-                await self._release_connection_slot()
+            if should_cleanup:
+                try:
+                    await self._cleanup_on_consumer_exit()
+                finally:
+                    await self._release_connection_slot()
 
     def _connection_slot_redis(self):
         try:

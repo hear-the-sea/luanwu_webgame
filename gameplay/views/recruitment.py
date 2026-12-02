@@ -139,6 +139,7 @@ def _execute_troop_bank_transfer(
 
 @login_required
 @require_POST
+@rate_limit_redirect("troop_recruitment_start", limit=20, window_seconds=60)
 def start_troop_recruitment_view(request: HttpRequest) -> HttpResponse:
     """开始募兵"""
     manor = get_manor(request.user)

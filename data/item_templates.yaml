@@ -148,7 +148,6 @@ items:
       mission_key: surname_legend_li
       reward_theme: 木子传承：李子、李氏卡、恶人卡与青霜鹿/龙睛珠
       reward_balance_version: 3
-      show_reward_probabilities: true
       item_rewards:
         - item_key: li_plum
           min_quantity: 2
@@ -219,7 +218,6 @@ items:
       mission_key: surname_legend_zhang
       reward_theme: 弓长传承：经验菠萝、张氏卡、恶人卡、同袍号令、霜华弓/裂空靴与挥弧弓
       reward_balance_version: 3
-      show_reward_probabilities: true
       item_rewards:
         - item_key: experience_pineapple
           min_quantity: 1
@@ -15523,7 +15521,6 @@ items:
       mission_reward_version: 1
       mission_key: zhuolu_zhongyuan
       reward_theme: 逐鹿蚩尤：蚩尤卡、轩辕剑意、北斗七星甲与上古神兵
-      show_reward_probabilities: true
       item_rewards:
       - item_key: chiyou_card
         min_quantity: 1

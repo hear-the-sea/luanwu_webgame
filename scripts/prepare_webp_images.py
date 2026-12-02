@@ -130,17 +130,47 @@ def main() -> int:
         action="store_true",
         help="Apply directory-based max display dimensions when generating WebP companions.",
     )
+    parser.add_argument(
+        "--verbose",
+        action="store_true",
+        help="Include per-file details in JSON output instead of summary counts only.",
+    )
     args = parser.parse_args()
     os.nice(10)
-    rows = []
+    rows: list[dict] = []
+    counts = {"converted": 0, "current": 0, "planned": 0}
+    total_source_bytes = 0
+    total_webp_bytes = 0
     for root in args.root:
         if not root.is_dir():
             parser.error(f"Image root does not exist: {root}")
-        for source in sorted(root.rglob("*")):
-            if source.is_file() and not source.is_symlink() and source.suffix.lower() in SOURCE_EXTENSIONS:
-                max_size = resolve_auto_max_size(root, source) if args.auto_resize else None
-                rows.append(prepare_image(source, apply=args.apply, max_size=max_size))
-    print(json.dumps({"images": rows}, ensure_ascii=False, indent=2))
+        for dirpath, dirnames, filenames in os.walk(root):
+            dirnames.sort()
+            filenames.sort()
+            current_dir = Path(dirpath)
+            for filename in filenames:
+                source = current_dir / filename
+                if not source.is_symlink() and source.suffix.lower() in SOURCE_EXTENSIONS:
+                    max_size = resolve_auto_max_size(root, source) if args.auto_resize else None
+                    row = prepare_image(source, apply=args.apply, max_size=max_size)
+                    status = str(row.get("status") or "")
+                    if status in counts:
+                        counts[status] += 1
+                    total_source_bytes += int(row.get("source_bytes") or 0)
+                    total_webp_bytes += int(row.get("webp_bytes") or 0)
+                    if args.verbose:
+                        rows.append(row)
+    payload: dict[str, Any] = {
+        "summary": {
+            **counts,
+            "total": sum(counts.values()),
+            "source_bytes": total_source_bytes,
+            "webp_bytes": total_webp_bytes,
+        }
+    }
+    if args.verbose:
+        payload["images"] = rows
+    print(json.dumps(payload, ensure_ascii=False, indent=2))
     return 0
 
 

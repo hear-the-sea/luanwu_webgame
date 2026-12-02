@@ -205,32 +205,37 @@ def decay_prisoner_loyalty_task():
     """
     Daily decay of prisoner loyalty.
 
-    Runs daily, reduces loyalty of all held prisoners by specified amount (default 5).
-    Loyalty cannot go below 0.
+    Runs daily, reduces loyalty of held prisoners above the configured decay floor
+    by specified amount (default 5), clamping at the decay floor (default 35) so
+    passive waiting alone cannot bypass active persuasion while preserving lower
+    values reached via player actions.
     """
     from gameplay.constants import PVPConstants
     from gameplay.models import JailPrisoner
     from gameplay.services.jail_expiration import jail_expiration_cutoff
 
     decay_amount = int(getattr(PVPConstants, "JAIL_LOYALTY_DAILY_DECAY", 5) or 5)
+    decay_floor = max(0, int(getattr(PVPConstants, "JAIL_LOYALTY_DECAY_FLOOR", 35)))
     expiration_cutoff = jail_expiration_cutoff()
 
-    # Keep the subtraction out of the low-loyalty branch. MySQL evaluates
-    # unsigned arithmetic before Greatest(), which can underflow below zero.
+    # Keep the subtraction strictly above the floor so MySQL unsigned arithmetic
+    # never underflows and prisoners already pushed below the floor stay untouched.
     updated = JailPrisoner.objects.filter(
         status=JailPrisoner.Status.HELD,
         captured_at__gt=expiration_cutoff,
+        loyalty__gt=decay_floor,
     ).update(
         loyalty=Case(
-            When(loyalty__lte=decay_amount, then=Value(0)),
+            When(loyalty__lte=decay_floor + decay_amount, then=Value(decay_floor)),
             default=F("loyalty") - decay_amount,
         )
     )
 
     logger.info(
-        "Prisoner loyalty daily decay: updated %d prisoners, each reduced by %d",
+        "Prisoner loyalty daily decay: updated %d prisoners (decay=%d, floor=%d)",
         updated,
         decay_amount,
+        decay_floor,
     )
     return updated
 

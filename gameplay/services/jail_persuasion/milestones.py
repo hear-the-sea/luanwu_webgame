@@ -16,6 +16,7 @@ from .profiles import METHOD_ORDER, clamp, load_jail_persuasion_profiles, render
 class MilestoneChoice:
     key: str
     label: str
+    hint: str
     heart_delta: int
     affinity_delta: int
 
@@ -64,6 +65,7 @@ def pending_milestone(prisoner: JailPrisoner) -> PendingMilestone | None:
         MilestoneChoice(
             key=choice_key,
             label=str(profile["options"][choice_key]["label"]),
+            hint=str(profile["options"][choice_key]["hint"]),
             heart_delta=int(profile["options"][choice_key]["heart_delta"]),
             affinity_delta=int(profile["options"][choice_key]["affinity_delta"]),
         )

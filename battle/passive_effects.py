@@ -206,13 +206,11 @@ def apply_effect(effect: dict[str, Any], context: dict[str, Any]) -> None:
 
     if effect_type == "heal_ratio":
         for target_unit in targets:
-            base_hp = (
-                int(getattr(target_unit, "max_hp", 0) or 0)
-                if effect.get("max_hp_based")
-                else int(getattr(target_unit, "hp", 0) or 0)
-            )
-            healed = max(1, int(base_hp * float(effect.get("value") or 0)))
             current_hp = int(getattr(target_unit, "hp", 0) or 0)
+            if current_hp <= 0:
+                continue
+            base_hp = int(getattr(target_unit, "max_hp", 0) or 0) if effect.get("max_hp_based") else current_hp
+            healed = max(1, int(base_hp * float(effect.get("value") or 0)))
             max_hp = int(getattr(target_unit, "max_hp", 0) or 0)
             healed = min(healed, max(0, max_hp - current_hp))
             target_unit.hp = current_hp + healed
@@ -325,12 +323,14 @@ def apply_effect(effect: dict[str, Any], context: dict[str, Any]) -> None:
         return
 
     if effect_type == "set_softcap":
+        raw_overflow_ratio = effect.get("overflow_ratio")
+        overflow_ratio = 1.0 if raw_overflow_ratio is None else float(raw_overflow_ratio)
         for target_unit in targets:
             _record_softcap_source(
                 target_unit,
                 source_key=source_key,
                 threshold=float(effect.get("threshold") or 0),
-                overflow_ratio=float(effect.get("overflow_ratio") or 1.0),
+                overflow_ratio=overflow_ratio,
                 scope=str(modifier_scope),
             )
         return

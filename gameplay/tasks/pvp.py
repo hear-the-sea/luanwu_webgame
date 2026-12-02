@@ -8,6 +8,7 @@ from django.db.models import Q
 from django.utils import timezone
 
 from common.utils.celery import safe_apply_async_with_dedup
+from core.exceptions import GameError
 from core.utils.infrastructure import (
     DATABASE_INFRASTRUCTURE_EXCEPTIONS,
     InfrastructureExceptions,
@@ -23,6 +24,11 @@ class PvpTaskRetryRequested(RuntimeError):
 
 PVP_TASK_RETRY_EXCEPTIONS: InfrastructureExceptions = combine_infrastructure_exceptions(
     PvpTaskRetryRequested,
+    infrastructure_exceptions=DATABASE_INFRASTRUCTURE_EXCEPTIONS,
+)
+SCOUT_SCAN_HANDLED_EXCEPTIONS: InfrastructureExceptions = combine_infrastructure_exceptions(
+    PvpTaskRetryRequested,
+    GameError,
     infrastructure_exceptions=DATABASE_INFRASTRUCTURE_EXCEPTIONS,
 )
 
@@ -133,35 +139,45 @@ def scan_scout_records(limit: int = 200):
     """
     from gameplay.models import ScoutRecord
     from gameplay.services.raid import finalize_scout, finalize_scout_return
+    from gameplay.tasks._scheduled import scan_finalized_records
 
     now = timezone.now()
-    count = 0
+
+    def _finalize_outbound(record: ScoutRecord) -> bool:
+        finalize_scout(record, now=now)
+        return True
+
+    def _finalize_return(record: ScoutRecord) -> bool:
+        finalize_scout_return(record, now=now)
+        return True
 
     # Handle outbound arrival (SCOUTING -> RETURNING)
-    scouting_qs = (
-        ScoutRecord.objects.select_related("attacker", "defender")
-        .filter(status=ScoutRecord.Status.SCOUTING, complete_at__lte=now)
-        .order_by("complete_at")[:limit]
+    scouting_qs = ScoutRecord.objects.select_related("attacker", "defender").filter(
+        status=ScoutRecord.Status.SCOUTING, complete_at__lte=now
     )
-    for record in scouting_qs:
-        try:
-            finalize_scout(record, now=now)
-            count += 1
-        except PVP_TASK_RETRY_EXCEPTIONS:
-            logger.exception("Failed to finalize scout record %d", record.id)
+    count = scan_finalized_records(
+        scouting_qs,
+        limit=limit,
+        finalize=_finalize_outbound,
+        logger=logger,
+        error_message="Failed to finalize scout record %s: %s",
+        expected_exceptions=SCOUT_SCAN_HANDLED_EXCEPTIONS,
+        ordering_field="complete_at",
+    )
 
     # Handle return complete (RETURNING -> SUCCESS/FAILED)
-    returning_qs = (
-        ScoutRecord.objects.select_related("attacker", "defender")
-        .filter(status=ScoutRecord.Status.RETURNING, return_at__lte=now)
-        .order_by("return_at")[:limit]
+    returning_qs = ScoutRecord.objects.select_related("attacker", "defender").filter(
+        status=ScoutRecord.Status.RETURNING, return_at__lte=now
     )
-    for record in returning_qs:
-        try:
-            finalize_scout_return(record, now=now)
-            count += 1
-        except PVP_TASK_RETRY_EXCEPTIONS:
-            logger.exception("Failed to finalize scout return %d", record.id)
+    count += scan_finalized_records(
+        returning_qs,
+        limit=limit,
+        finalize=_finalize_return,
+        logger=logger,
+        error_message="Failed to finalize scout return %s: %s",
+        expected_exceptions=SCOUT_SCAN_HANDLED_EXCEPTIONS,
+        ordering_field="return_at",
+    )
 
     return count
 
@@ -322,50 +338,64 @@ def scan_raid_runs(limit: int = 200):
     """
     from gameplay.models import RaidRun
     from gameplay.services.raid import finalize_raid, process_raid_battle
+    from gameplay.tasks._scheduled import scan_finalized_records
 
     now = timezone.now()
-    count = 0
+
+    def _process_battle(run: RaidRun) -> bool:
+        process_raid_battle(run, now=now)
+        return True
+
+    def _finalize_raid(run: RaidRun) -> bool:
+        finalize_raid(run, now=now)
+        return True
 
     # A missing battle deadline is an invalid durable state; recover it immediately.
     marching_qs = (
         RaidRun.objects.select_related("attacker", "defender")
         .prefetch_related("guests")
         .filter(Q(battle_at__lte=now) | Q(battle_at__isnull=True), status=RaidRun.Status.MARCHING)
-        .order_by("battle_at")[:limit]
     )
-    for run in marching_qs:
-        try:
-            process_raid_battle(run, now=now)
-            count += 1
-        except PVP_TASK_RETRY_EXCEPTIONS:
-            logger.exception("Failed to process raid battle %d", run.id)
+    count = scan_finalized_records(
+        marching_qs,
+        limit=limit,
+        finalize=_process_battle,
+        logger=logger,
+        error_message="Failed to process raid battle %s: %s",
+        expected_exceptions=PVP_TASK_RETRY_EXCEPTIONS,
+        ordering_field="battle_at",
+    )
 
     # Handle returning but completed
     returning_qs = (
         RaidRun.objects.select_related("attacker", "defender", "battle_report")
         .prefetch_related("guests")
         .filter(Q(return_at__lte=now) | Q(return_at__isnull=True), status=RaidRun.Status.RETURNING)
-        .order_by("return_at")[:limit]
     )
-    for run in returning_qs:
-        try:
-            finalize_raid(run, now=now)
-            count += 1
-        except PVP_TASK_RETRY_EXCEPTIONS:
-            logger.exception("Failed to finalize raid %d", run.id)
+    count += scan_finalized_records(
+        returning_qs,
+        limit=limit,
+        finalize=_finalize_raid,
+        logger=logger,
+        error_message="Failed to finalize raid %s: %s",
+        expected_exceptions=PVP_TASK_RETRY_EXCEPTIONS,
+        ordering_field="return_at",
+    )
 
     # Handle retreated but completed
     retreated_qs = (
         RaidRun.objects.select_related("attacker", "defender")
         .prefetch_related("guests")
         .filter(Q(return_at__lte=now) | Q(return_at__isnull=True), status=RaidRun.Status.RETREATED)
-        .order_by("return_at")[:limit]
     )
-    for run in retreated_qs:
-        try:
-            finalize_raid(run, now=now)
-            count += 1
-        except PVP_TASK_RETRY_EXCEPTIONS:
-            logger.exception("Failed to finalize retreated raid %d", run.id)
+    count += scan_finalized_records(
+        retreated_qs,
+        limit=limit,
+        finalize=_finalize_raid,
+        logger=logger,
+        error_message="Failed to finalize retreated raid %s: %s",
+        expected_exceptions=PVP_TASK_RETRY_EXCEPTIONS,
+        ordering_field="return_at",
+    )
 
     return count

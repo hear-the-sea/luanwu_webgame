@@ -5,14 +5,20 @@ from types import SimpleNamespace
 import pytest
 
 from core.exceptions import JailError
-from gameplay.services.jail_persuasion.eligibility import recruitment_offer, recruitment_success_percent
+from gameplay.services.jail_persuasion.eligibility import (
+    calculate_recruitment_starting_level,
+    recruitment_confidence_tier,
+    recruitment_offer,
+    recruitment_success_percent,
+)
 
 
-def _prisoner(*, loyalty=30, affinity=0, rarity="green", is_hermit=False, milestone_stage=0):
+def _prisoner(*, loyalty=30, affinity=0, rarity="green", is_hermit=False, milestone_stage=0, original_level=20):
     return SimpleNamespace(
         loyalty=loyalty,
         affinity=affinity,
         milestone_stage=milestone_stage,
+        original_level=original_level,
         guest_template=SimpleNamespace(rarity=rarity, is_hermit=is_hermit),
     )
 
@@ -108,3 +114,79 @@ def test_negotiated_recruitment_rounds_half_bonus_up():
 def test_unknown_recruitment_mode_is_rejected():
     with pytest.raises(JailError, match="未知的归附方式"):
         recruitment_offer(_prisoner(), "unknown")
+
+
+@pytest.mark.parametrize(
+    ("mode", "original_level", "expected"),
+    [
+        ("standard", 1, 1),
+        ("standard", 50, 1),
+        ("negotiated", 1, 1),
+        ("negotiated", 10, 1),
+        ("negotiated", 20, 3),
+        ("negotiated", 40, 5),
+        ("negotiated", 80, 5),
+        ("heartfelt", 1, 1),
+        ("heartfelt", 10, 2),
+        ("heartfelt", 20, 5),
+        ("heartfelt", 40, 10),
+        ("heartfelt", 80, 10),
+    ],
+)
+def test_calculate_recruitment_starting_level_scales_and_caps(mode, original_level, expected):
+    assert calculate_recruitment_starting_level(original_level, mode) == expected
+
+
+def test_recruitment_offer_includes_starting_level_and_reward_benefits():
+    standard = recruitment_offer(_prisoner(loyalty=30, original_level=40), "standard")
+    negotiated = recruitment_offer(_prisoner(loyalty=45, affinity=60, original_level=40), "negotiated")
+    heartfelt = recruitment_offer(
+        _prisoner(loyalty=80, affinity=100, original_level=40, milestone_stage=2), "heartfelt"
+    )
+
+    assert (
+        standard.starting_level,
+        standard.variance_rolls,
+        standard.luck_floor_to_template,
+        standard.reward_summary,
+    ) == (
+        1,
+        1,
+        False,
+        "标准随机",
+    )
+    assert (
+        negotiated.starting_level,
+        negotiated.variance_rolls,
+        negotiated.luck_floor_to_template,
+        negotiated.reward_summary,
+    ) == (5, 2, False, "属性择优")
+    assert (
+        heartfelt.starting_level,
+        heartfelt.variance_rolls,
+        heartfelt.luck_floor_to_template,
+        heartfelt.reward_summary,
+    ) == (10, 2, True, "属性择优 · 运势保底")
+
+
+@pytest.mark.parametrize(
+    ("mode", "loyalty", "affinity", "rarity", "is_hermit", "expected_tier", "expected_label"),
+    [
+        ("heartfelt", 50, 100, "green", False, "high", "十拿九稳"),
+        ("negotiated", 0, 100, "green", False, "good", "颇有把握"),
+        ("negotiated", 45, 60, "green", False, "medium", "五五之数"),
+        ("standard", 30, 0, "green", False, "low", "勉强一试"),
+        ("standard", 30, 0, "black", True, "very_low", "希望渺茫"),
+    ],
+)
+def test_recruitment_confidence_tier_maps_without_exposing_numbers(
+    mode,
+    loyalty,
+    affinity,
+    rarity,
+    is_hermit,
+    expected_tier,
+    expected_label,
+):
+    prisoner = _prisoner(loyalty=loyalty, affinity=affinity, rarity=rarity, is_hermit=is_hermit)
+    assert recruitment_confidence_tier(prisoner, mode) == (expected_tier, expected_label)

@@ -14,6 +14,7 @@ from django.shortcuts import get_object_or_404, redirect
 from django.views.decorators.http import require_POST
 
 from core.exceptions import GameError
+from core.utils.rate_limit import rate_limit_redirect
 from core.utils.validation import sanitize_error_message
 from core.utils.view_error_mapping import flash_view_error
 
@@ -24,6 +25,7 @@ logger = logging.getLogger(__name__)
 
 @login_required
 @require_POST
+@rate_limit_redirect("guest_pay_salary", limit=30, window_seconds=60, redirect_url="guests:roster")
 def pay_salary_view(request, pk: int):
     """
     支付单个门客工资
@@ -61,6 +63,7 @@ def pay_salary_view(request, pk: int):
 
 @login_required
 @require_POST
+@rate_limit_redirect("guest_pay_all_salaries", limit=10, window_seconds=60, redirect_url="guests:roster")
 def pay_all_salaries_view(request):
     """
     一键支付所有门客工资

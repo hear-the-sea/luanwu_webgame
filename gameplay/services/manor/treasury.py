@@ -96,9 +96,11 @@ def move_item_to_treasury(manor: Manor, item_id: int, quantity: int) -> None:
     if treasury_capacity == 0:
         raise BuildingNotFoundError(BuildingKeys.TREASURY)
 
+    from core.utils.db_locks import self_lock_targets
+
     # 获取仓库中的物品
     warehouse_item = (
-        InventoryItem.objects.select_for_update()
+        InventoryItem.objects.select_for_update(of=self_lock_targets())
         .filter(id=item_id, manor=manor, storage_location=InventoryItem.StorageLocation.WAREHOUSE)
         .select_related("template")
         .first()
@@ -111,11 +113,11 @@ def move_item_to_treasury(manor: Manor, item_id: int, quantity: int) -> None:
     if deposit_block_reason:
         raise GameError(deposit_block_reason)
 
-    # 金条需要特殊检查：考虑拍卖冻结的金条
+    # 金条需要特殊检查：考虑拍卖冻结的金条（事务内使用锁定当前读，避免 MVCC 快照穿透）
     if warehouse_item.template.key == "gold_bar":
-        from trade.services.auction_service import get_frozen_gold_bars
+        from trade.services.auction_service import get_frozen_gold_bars_locked
 
-        frozen = get_frozen_gold_bars(manor)
+        frozen = get_frozen_gold_bars_locked(manor)
         available = warehouse_item.unbound_quantity - frozen
         if available < quantity:
             raise InsufficientStockError(warehouse_item.template.name, quantity, available)

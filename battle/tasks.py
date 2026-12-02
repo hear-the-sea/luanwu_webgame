@@ -164,15 +164,27 @@ def _attach_report_to_mission_run(run_id: int, report_id: int) -> int | None:
     MissionRun = apps.get_model("gameplay", "MissionRun")
 
     with transaction.atomic():
-        row = MissionRun.objects.select_for_update().filter(pk=run_id).values("battle_report_id").first()
+        row = (
+            MissionRun.objects.select_for_update()
+            .filter(pk=run_id)
+            .values("battle_report_id", "status", "is_retreating")
+            .first()
+        )
         if row is None:
+            return None
+        if row.get("is_retreating") or row.get("status") != MissionRun.Status.ACTIVE:
             return None
 
         existing_report_id = row.get("battle_report_id")
         if existing_report_id:
             return int(existing_report_id)
 
-        updated = MissionRun.objects.filter(pk=run_id, battle_report_id__isnull=True).update(battle_report_id=report_id)
+        updated = MissionRun.objects.filter(
+            pk=run_id,
+            status=MissionRun.Status.ACTIVE,
+            is_retreating=False,
+            battle_report_id__isnull=True,
+        ).update(battle_report_id=report_id)
         if updated:
             return int(report_id)
 
@@ -239,9 +251,20 @@ def generate_report_task(
         if normalized_run_id is not None:
             MissionRun = apps.get_model("gameplay", "MissionRun")
 
-            row = MissionRun.objects.filter(pk=normalized_run_id).values("battle_report_id", "guest_snapshots").first()
+            row = (
+                MissionRun.objects.filter(pk=normalized_run_id)
+                .values("battle_report_id", "guest_snapshots", "status", "is_retreating")
+                .first()
+            )
             if row is None:
                 logger.warning("MissionRun %s not found; skipping battle report generation", normalized_run_id)
+                return None
+            if row.get("is_retreating") or row.get("status") != MissionRun.Status.ACTIVE:
+                logger.info(
+                    "MissionRun %s is retreating or inactive (status=%s); skipping battle report generation",
+                    normalized_run_id,
+                    row.get("status"),
+                )
                 return None
             existing_report_id = row.get("battle_report_id")
             if existing_report_id:

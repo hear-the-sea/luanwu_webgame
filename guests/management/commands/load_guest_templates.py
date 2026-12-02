@@ -14,7 +14,12 @@ from django.utils import timezone
 
 from battle.combatants_pkg.cache import clear_guest_template_cache
 from core.config import GUEST
-from core.utils.image_utils import compress_and_resize_image, resolve_image_source_path
+from core.utils.image_utils import (
+    compress_and_resize_image,
+    is_deterministic_webp_asset_fresh,
+    resolve_image_source_path,
+    save_deterministic_webp_asset,
+)
 from core.utils.yaml_loader import ensure_mapping, load_yaml_data
 from guests.avatar import (
     build_guest_avatar_catalog,
@@ -344,24 +349,28 @@ class Command(BaseCommand):
         if stored_name:
             return stored_name, saved_now
 
-        target_name = f"{avatar_path.stem}.webp"
+        from guests.avatar import get_guest_avatar_asset_name
+
+        target_name = get_guest_avatar_asset_name(avatar_filename)
         storage = obj.avatar.storage
-        if storage.exists(target_name):
+        if is_deterministic_webp_asset_fresh(storage, target_name, avatar_path):
             stored_name = target_name
         else:
-            compressed_file, new_filename = compress_and_resize_image(
+            compressed_file, _new_filename = compress_and_resize_image(
                 avatar_path,
                 max_size=(400, 400),
                 quality=85,
                 convert_to_webp=True,
             )
             old_name = obj.avatar.name if obj.avatar and obj.avatar.name else ""
-            obj.avatar.save(new_filename, compressed_file, save=True)
-            stored_name = obj.avatar.name if obj.avatar and obj.avatar.name else new_filename
-            self._safe_delete_old_avatar(obj, old_name, stored_name)
+            stored_name = save_deterministic_webp_asset(storage, target_name, compressed_file, overwrite=True)
+            if old_name != stored_name:
+                obj.avatar.name = stored_name
+                obj.save(update_fields=["avatar"])
+                self._safe_delete_old_avatar(obj, old_name, stored_name)
             if verbosity >= 1:
                 self.stdout.write(
-                    self.style.SUCCESS(f"  [OK] Compressed and loaded avatar: {avatar_filename} -> {new_filename}")
+                    self.style.SUCCESS(f"  [OK] Compressed and loaded avatar: {avatar_filename} -> {stored_name}")
                 )
             saved_now = True
         avatar_cache[avatar_filename] = stored_name

@@ -172,7 +172,7 @@ def test_service_worker_endpoint_headers_and_etag_304():
     assert response["Cache-Control"] == "no-cache"
     assert response["Service-Worker-Allowed"] == "/"
     assert response.get("ETag")
-    assert b"webgame-img-static-v1" in response.content
+    assert b"webgame-img-static-v2" in response.content
 
     cached_response = client.get("/sw.js", HTTP_IF_NONE_MATCH=response["ETag"])
     assert cached_response.status_code == 304

@@ -196,6 +196,41 @@ def validate_jail_persuasion_profiles(
                 continue
             for field in ("heart_max", "affinity_min", "base_gold_cost", "initial_loyalty"):
                 _int_field(item.get(field), result=result, file=file, path=path, field=field, minimum=0, maximum=100)
+            _int_field(
+                item.get("level_inherit_percent"),
+                result=result,
+                file=file,
+                path=path,
+                field="level_inherit_percent",
+                minimum=0,
+                maximum=100,
+            )
+            _int_field(
+                item.get("level_inherit_cap"),
+                result=result,
+                file=file,
+                path=path,
+                field="level_inherit_cap",
+                minimum=1,
+                maximum=100,
+            )
+            _int_field(
+                item.get("variance_rolls"),
+                result=result,
+                file=file,
+                path=path,
+                field="variance_rolls",
+                minimum=1,
+                maximum=5,
+            )
+            _check_type(
+                item.get("luck_floor_to_template"),
+                bool,
+                result=result,
+                file=file,
+                path=path,
+                field_name="luck_floor_to_template",
+            )
             if mode == "heartfelt":
                 _int_field(
                     item.get("heart_cost_step"),
@@ -375,6 +410,8 @@ def validate_jail_persuasion_profiles(
                             continue
                         if not isinstance(option.get("label"), str) or not option["label"].strip():
                             result.add(file, option_path, "field 'label' expected a non-empty string")
+                        if not isinstance(option.get("hint"), str) or not option["hint"].strip():
+                            result.add(file, option_path, "field 'hint' expected a non-empty string")
                         _copy_list(
                             [option],
                             result=result,

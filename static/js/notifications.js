@@ -231,8 +231,9 @@
         body: `当前等级 ${field("level") ?? "?"}`,
         kind: "system",
       });
-      // 如果在庄园页面，自动刷新
-      if (window.location.pathname.includes("/gameplay/") || window.location.pathname === "/") {
+      // 仅在首页与建筑总览/分类页提示刷新，避免误伤地图/仓库/演武等子页面
+      const buildingPath = window.location.pathname;
+      if (buildingPath === "/" || buildingPath === "/manor/" || buildingPath.startsWith("/manor/buildings/")) {
         scheduleReload();
       }
       return;
@@ -260,9 +261,10 @@
       });
       // 如果在相关页面，自动刷新以显示更新的任务列表和门客状态
       const path = window.location.pathname;
-      if (path.includes("/gameplay/tasks") ||
-          (path.includes("/gameplay/") && path.endsWith("/")) ||
-          path.includes("/guests/roster")) {
+      if (path.includes("/manor/tasks") ||
+          path === "/manor/" ||
+          path === "/" ||
+          path.startsWith("/guests/")) {
         scheduleReload();
       }
       return;
@@ -286,7 +288,7 @@
         body: auctionBody,
         kind: "trade",
       });
-      if (window.location.pathname.includes("/auction")) {
+      if (window.location.pathname.startsWith("/trade/")) {
         scheduleReload();
       }
       return;

@@ -1,6 +1,7 @@
 """图片处理工具"""
 
 import hashlib
+import time
 from io import BytesIO
 from pathlib import Path, PurePosixPath
 from typing import Any, BinaryIO, Protocol, Tuple, cast
@@ -12,7 +13,86 @@ DEFAULT_TRANSPARENT_BACKGROUND_COLOR = (248, 248, 232)
 BITMAP_CONVERTIBLE_EXTENSIONS = frozenset({".png", ".jpg", ".jpeg", ".gif", ".bmp", ".tif", ".tiff"})
 _SOURCE_FALLBACK_EXTENSIONS = (".webp", ".png", ".jpg", ".jpeg")
 _PREFERRED_WEBP_CACHE_LIMIT = 4096
-_PREFERRED_WEBP_STORAGE_CACHE: dict[tuple[str, str], str] = {}
+_PREFERRED_WEBP_CACHE_TTL_SECONDS = 60.0
+_PREFERRED_WEBP_STORAGE_CACHE: dict[tuple[str, str], tuple[str, float]] = {}
+
+
+def normalize_webp_stem(original_name: str) -> str:
+    """剥离末尾 .webp 及双扩展名（如 foo.png.webp -> foo），避免生成重复后缀路径。"""
+    candidate = Path(str(original_name or "")).name
+    if not candidate:
+        return "image"
+    current = Path(candidate)
+    while current.suffix.lower() in BITMAP_CONVERTIBLE_EXTENSIONS or current.suffix.lower() == ".webp":
+        next_stem = current.stem
+        if not next_stem:
+            break
+        current = Path(next_stem)
+    return current.name or "image"
+
+
+def build_deterministic_webp_asset_name(prefix: str, relative_source: str | Path) -> str:
+    """将源图相对路径映射为单层、无子目录冲突的规范 WebP 存储路径。"""
+    source_path = Path(str(relative_source or ""))
+    stem_parts = [*source_path.parent.parts, normalize_webp_stem(source_path.name)]
+    asset_stem = "__".join(part for part in stem_parts if part and part not in {".", "..", "/"})
+    normalized_prefix = prefix if not prefix or prefix.endswith("/") else f"{prefix}/"
+    return f"{normalized_prefix}{asset_stem or 'image'}.webp"
+
+
+def is_deterministic_webp_asset_fresh(storage: Any, target_name: str, source_path: Path) -> bool:
+    """仅当目标文件存在、非空且不早于源图修改时间时允许直接复用。"""
+    if not storage.exists(target_name):
+        return False
+    try:
+        if int(storage.size(target_name)) <= 0:
+            return False
+    except (OSError, ValueError, TypeError, NotImplementedError, AttributeError):
+        return False
+    try:
+        target_mtime = storage.get_modified_time(target_name).timestamp()
+        source_mtime = source_path.stat().st_mtime
+        if source_mtime > target_mtime:
+            return False
+    except (OSError, NotImplementedError, AttributeError):
+        pass
+    return True
+
+
+def save_deterministic_webp_asset(
+    storage: Any,
+    target_name: str,
+    content: ContentFile,
+    *,
+    overwrite: bool = False,
+) -> str:
+    """以确定性路径写入媒体资产；支持源图更新/坏文件覆盖，并回收并发竞态产生的随机后缀副本。"""
+    if storage.exists(target_name):
+        target_empty = False
+        try:
+            target_empty = int(storage.size(target_name)) <= 0
+        except (OSError, ValueError, TypeError, NotImplementedError, AttributeError):
+            target_empty = True
+        if not overwrite and not target_empty:
+            return target_name
+        try:
+            storage.delete(target_name)
+        except OSError:
+            pass
+
+    try:
+        content.seek(0)
+    except (AttributeError, OSError):
+        pass
+
+    saved_name = storage.save(target_name, content)
+    if saved_name != target_name and storage.exists(target_name):
+        try:
+            storage.delete(saved_name)
+        except OSError:
+            pass
+        return target_name
+    return saved_name
 
 
 class SeekableBinaryFile(Protocol):
@@ -47,14 +127,13 @@ def convert_image_content_to_webp(
         image_file.seek(0)
     except (AttributeError, OSError):
         pass
-    output_name = f"{Path(original_name).stem or 'image'}.webp"
+    output_name = f"{normalize_webp_stem(original_name)}.webp"
     with Image.open(cast(BinaryIO, image_file)) as image:
         frame_count = getattr(image, "n_frames", 1)
-        has_transparency = "A" in image.getbands() or "transparency" in image.info
         exceeds_max_size = max_size is not None and (image.width > max_size[0] or image.height > max_size[1])
 
-        # 已经是符合限制的不透明 WebP 时直接复用编码数据，避免无谓的二次有损压缩。
-        if image.format == "WEBP" and frame_count == 1 and not has_transparency and not exceeds_max_size:
+        # 已经是符合尺寸限制的单帧 WebP（含透明通道）时直接复用编码数据，避免无谓的二次有损压缩。
+        if image.format == "WEBP" and frame_count == 1 and not exceeds_max_size:
             image_file.seek(0)
             source_bytes = image_file.read()
             return ContentFile(source_bytes), output_name
@@ -203,19 +282,23 @@ def resolve_preferred_webp_storage_name(storage: Any, name: str) -> str:
 
     storage_key = str(getattr(storage, "location", id(storage)))
     cache_key = (storage_key, posix_name)
+    now = time.monotonic()
     cached = _PREFERRED_WEBP_STORAGE_CACHE.get(cache_key)
-    if cached is not None:
-        return cached
+    if cached is not None and cached[1] > now:
+        return cached[0]
 
     sibling_webp = str(PurePosixPath(posix_name).with_suffix(".webp"))
     companion_webp = f"{posix_name}.webp"
+    resolved = name
     for candidate in (sibling_webp, companion_webp):
         try:
             if storage.exists(candidate):
-                if len(_PREFERRED_WEBP_STORAGE_CACHE) >= _PREFERRED_WEBP_CACHE_LIMIT:
-                    _PREFERRED_WEBP_STORAGE_CACHE.clear()
-                _PREFERRED_WEBP_STORAGE_CACHE[cache_key] = candidate
-                return candidate
+                resolved = candidate
+                break
         except (OSError, ValueError):
             continue
-    return name
+
+    if len(_PREFERRED_WEBP_STORAGE_CACHE) >= _PREFERRED_WEBP_CACHE_LIMIT:
+        _PREFERRED_WEBP_STORAGE_CACHE.clear()
+    _PREFERRED_WEBP_STORAGE_CACHE[cache_key] = (resolved, now + _PREFERRED_WEBP_CACHE_TTL_SECONDS)
+    return resolved

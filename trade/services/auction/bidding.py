@@ -21,7 +21,12 @@ from gameplay.services.utils.messages import create_message
 from gameplay.services.utils.notifications import notify_user
 from trade.models import AuctionBid, AuctionRound, AuctionSlot
 from trade.services.auction.access import require_auction_access
-from trade.services.auction.gold_bars import freeze_gold_bars, require_frozen_record, unfreeze_gold_bars
+from trade.services.auction.gold_bars import (
+    freeze_gold_bars,
+    lock_gold_bar_warehouse_item_locked,
+    require_frozen_record,
+    unfreeze_gold_bars,
+)
 
 logger = logging.getLogger(__name__)
 AUCTION_OUTBID_MESSAGE_EXCEPTIONS: InfrastructureExceptions = combine_infrastructure_exceptions(
@@ -300,13 +305,20 @@ def place_bid(
         ranking_before = get_slot_ranking(slot)
 
         _validate_bid_submission(slot, amount, ranking_before, previous_bid)
-        _replace_previous_bid(previous_bid)
 
         is_first_bid = previous_bid is None
-
         winner_count = _require_valid_winner_count(slot)
-
         player_to_kick = _pick_candidate_to_kick(ranking_before, winner_count)
+
+        # 统一加锁顺序：AuctionSlot -> Manor(pk 升序) -> InventoryItem -> FrozenGoldBar，
+        # 彻底消除加价解冻与跨拍卖位互踢造成的 AB-BA 死锁。
+        manor_ids_to_lock = {manor.id}
+        if player_to_kick is not None and player_to_kick.manor_id:
+            manor_ids_to_lock.add(int(player_to_kick.manor_id))
+        list(Manor.objects.select_for_update().filter(pk__in=sorted(manor_ids_to_lock)).order_by("pk"))
+        lock_gold_bar_warehouse_item_locked(manor)
+
+        _replace_previous_bid(previous_bid)
 
         new_bid = AuctionBid.objects.create(
             slot=slot,

@@ -34,7 +34,7 @@ def test_chiyou_chest_guarantees_card_and_exactly_one_weighted_extra_reward():
     chest = items["mission_chest_v3_zhuolu_zhongyuan"]
     assert chest["name"] == "蚩尤宝箱"
     payload = chest["effect_payload"]
-    assert payload["show_reward_probabilities"] is True
+    assert not payload.get("show_reward_probabilities")
     assert payload["item_rewards"] == [
         {"item_key": "chiyou_card", "min_quantity": 1, "max_quantity": 1},
         {"item_key": "xuanyuan_sword_intent", "min_quantity": 1, "max_quantity": 1},

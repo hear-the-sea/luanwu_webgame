@@ -11,11 +11,16 @@ class GameDialog {
     this.dragOffset = { x: 0, y: 0 };
     this.resolvePromise = null;
     this.rejectPromise = null;
+    this._closeTimer = null;
+    this._pendingClose = null;
 
     // Bind methods
     this._onMouseDown = this._onMouseDown.bind(this);
     this._onMouseMove = this._onMouseMove.bind(this);
     this._onMouseUp = this._onMouseUp.bind(this);
+    this._onTouchStart = this._onTouchStart.bind(this);
+    this._onTouchMove = this._onTouchMove.bind(this);
+    this._onTouchEnd = this._onTouchEnd.bind(this);
     this._onKeyDown = this._onKeyDown.bind(this);
   }
 
@@ -47,10 +52,18 @@ class GameDialog {
     // Body
     const body = document.createElement("div");
     body.className = "game-dialog-body";
-    body.innerHTML = `
-      <p class="game-dialog-message">${this._escapeHtml(message)}</p>
-      ${showInput ? `<input type="text" class="game-dialog-input" value="${this._escapeHtml(inputValue || "")}" autofocus>` : ""}
-    `;
+    const msgEl = document.createElement("p");
+    msgEl.className = "game-dialog-message";
+    msgEl.textContent = message == null ? "" : String(message);
+    body.appendChild(msgEl);
+    if (showInput) {
+      const inputEl = document.createElement("input");
+      inputEl.type = "text";
+      inputEl.className = "game-dialog-input";
+      inputEl.value = inputValue || "";
+      inputEl.autofocus = true;
+      body.appendChild(inputEl);
+    }
 
     // Footer with buttons
     const footer = document.createElement("div");
@@ -82,10 +95,59 @@ class GameDialog {
     return div.innerHTML;
   }
 
+  _unbindDocumentListeners() {
+    document.removeEventListener("keydown", this._onKeyDown);
+    document.removeEventListener("mousemove", this._onMouseMove);
+    document.removeEventListener("mouseup", this._onMouseUp);
+    document.removeEventListener("touchmove", this._onTouchMove);
+    document.removeEventListener("touchend", this._onTouchEnd);
+    document.removeEventListener("touchcancel", this._onTouchEnd);
+  }
+
+  _finalizePendingClose() {
+    if (this._closeTimer) {
+      clearTimeout(this._closeTimer);
+      this._closeTimer = null;
+    }
+    const pending = this._pendingClose;
+    this._pendingClose = null;
+    if (!pending) return;
+
+    this._unbindDocumentListeners();
+    this._endDrag();
+    if (pending.overlay && pending.overlay.parentNode) {
+      pending.overlay.parentNode.removeChild(pending.overlay);
+    }
+    if (this.overlay === pending.overlay) {
+      this.overlay = null;
+      this.dialog = null;
+    }
+    if (pending.resolve) {
+      pending.resolve(pending.result);
+    }
+  }
+
   /**
    * Show dialog and return promise
    */
   _show(options) {
+    this._finalizePendingClose();
+    if (this.overlay) {
+      this._endDrag();
+      this._unbindDocumentListeners();
+      if (this.overlay.parentNode) {
+        this.overlay.parentNode.removeChild(this.overlay);
+      }
+      this.overlay = null;
+      this.dialog = null;
+      if (this.resolvePromise) {
+        const previousResolve = this.resolvePromise;
+        this.resolvePromise = null;
+        this.rejectPromise = null;
+        // 被新弹窗抢占时统一以 null 中止（避免三态 confirm 把 false 误判为“仅用非绑定币确认下单”）。
+        previousResolve(null);
+      }
+    }
     return new Promise((resolve, reject) => {
       this.resolvePromise = resolve;
       this.rejectPromise = reject;
@@ -102,6 +164,7 @@ class GameDialog {
 
       // Show with animation (next frame)
       requestAnimationFrame(() => {
+        if (!this.overlay || !this.dialog || this._pendingClose) return;
         this.overlay.classList.add("visible");
 
         // Focus input or first button
@@ -138,7 +201,7 @@ class GameDialog {
 
     // Drag events
     header.addEventListener("mousedown", this._onMouseDown);
-    header.addEventListener("touchstart", this._onTouchStart.bind(this), {
+    header.addEventListener("touchstart", this._onTouchStart, {
       passive: false,
     });
 
@@ -201,7 +264,7 @@ class GameDialog {
    * Mouse down handler for dragging
    */
   _onMouseDown(e) {
-    if (e.target.closest(".game-dialog-close")) return;
+    if (!this.dialog || this._pendingClose || e.target.closest(".game-dialog-close")) return;
 
     this.isDragging = true;
     const rect = this.dialog.getBoundingClientRect();
@@ -224,7 +287,7 @@ class GameDialog {
    * Touch start handler for mobile dragging
    */
   _onTouchStart(e) {
-    if (e.target.closest(".game-dialog-close")) return;
+    if (!this.dialog || this._pendingClose || e.target.closest(".game-dialog-close")) return;
 
     const touch = e.touches[0];
     this.isDragging = true;
@@ -238,10 +301,11 @@ class GameDialog {
     if (header) header.classList.add("dragging");
     document.body.classList.add("game-dialog-dragging");
 
-    document.addEventListener("touchmove", this._onTouchMove.bind(this), {
+    document.addEventListener("touchmove", this._onTouchMove, {
       passive: false,
     });
-    document.addEventListener("touchend", this._onTouchEnd.bind(this));
+    document.addEventListener("touchend", this._onTouchEnd);
+    document.addEventListener("touchcancel", this._onTouchEnd);
 
     e.preventDefault();
   }
@@ -276,6 +340,7 @@ class GameDialog {
    * Set dialog position with bounds checking
    */
   _setDialogPosition(x, y) {
+    if (!this.dialog) return;
     const rect = this.dialog.getBoundingClientRect();
     const maxX = window.innerWidth - rect.width;
     const maxY = window.innerHeight - rect.height;
@@ -304,6 +369,7 @@ class GameDialog {
     this._endDrag();
     document.removeEventListener("touchmove", this._onTouchMove);
     document.removeEventListener("touchend", this._onTouchEnd);
+    document.removeEventListener("touchcancel", this._onTouchEnd);
   }
 
   /**
@@ -313,7 +379,7 @@ class GameDialog {
     if (!this.isDragging) return;
     this.isDragging = false;
 
-    const header = this.dialog.querySelector(".game-dialog-header");
+    const header = this.dialog ? this.dialog.querySelector(".game-dialog-header") : null;
     if (header) header.classList.remove("dragging");
     document.body.classList.remove("game-dialog-dragging");
   }
@@ -322,27 +388,27 @@ class GameDialog {
    * Close dialog and resolve promise
    */
   _close(result) {
-    if (!this.overlay) return;
+    if (!this.overlay || this._pendingClose) return;
 
-    // Remove keyboard listener
-    document.removeEventListener("keydown", this._onKeyDown);
+    // Remove listeners
+    this._unbindDocumentListeners();
+    this._endDrag();
 
     // Hide with animation
-    this.overlay.classList.remove("visible");
+    const closingOverlay = this.overlay;
+    const pendingResolve = this.resolvePromise;
+    this.resolvePromise = null;
+    this.rejectPromise = null;
+    closingOverlay.classList.remove("visible");
 
-    // Remove after transition
-    setTimeout(() => {
-      if (this.overlay && this.overlay.parentNode) {
-        this.overlay.parentNode.removeChild(this.overlay);
-      }
-      this.overlay = null;
-      this.dialog = null;
-
-      // Resolve promise
-      if (this.resolvePromise) {
-        this.resolvePromise(result);
-        this.resolvePromise = null;
-      }
+    // Track pending close so replacing with _show() flushes DOM removal & resolves the promise
+    this._pendingClose = {
+      overlay: closingOverlay,
+      resolve: pendingResolve,
+      result,
+    };
+    this._closeTimer = setTimeout(() => {
+      this._finalizePendingClose();
     }, 200);
   }
 
