@@ -32,6 +32,7 @@ def run_passives_for_timing(
     round_no: int,
     event_sink: list[dict[str, Any]],
     rng: Any,
+    battle_engine_version: str | None = None,
 ) -> None:
     context = {
         "timing": timing,
@@ -42,6 +43,7 @@ def run_passives_for_timing(
         "round_no": round_no,
         "event_sink": event_sink,
         "rng": rng,
+        "battle_engine_version": battle_engine_version,
     }
 
     for skill in getattr(actor, "skills", []) or []:

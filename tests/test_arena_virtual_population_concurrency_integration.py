@@ -8,6 +8,7 @@ from django.db import close_old_connections, connection, transaction
 from django.utils import timezone
 
 from gameplay.models import (
+    ArenaCoopEvent,
     ArenaTournament,
     ArenaVirtualDemand,
     ArenaVirtualReserveMember,
@@ -21,7 +22,7 @@ from gameplay.services.arena.virtual_reserve_pool import (
     grow_due_virtual_reserves,
     replenish_virtual_reserve,
 )
-from gameplay.services.arena.virtual_reserve_reconcile import reconcile_tournament_demand
+from gameplay.services.arena.virtual_reserve_reconcile import reconcile_coop_demand, reconcile_tournament_demand
 from gameplay.services.virtual_player_core.contracts import AcceleratedGrowthOutcome
 from gameplay.services.virtual_player_core.safety_metrics import record_safety_heartbeat
 from gameplay.services.virtual_players import (
@@ -30,7 +31,7 @@ from gameplay.services.virtual_players import (
     create_virtual_player_with_capacity,
     retire_virtual_player_if_unprotected,
 )
-from tests.arena_services.test_virtual_backfill import _add_real_arena_entry
+from tests.arena_services.test_virtual_backfill import _add_real_arena_entry, _add_real_coop_entry
 from tests.arena_services.test_virtual_backfill import _create_bot_profile as _create_bot_profile_unenrolled
 
 pytestmark = [pytest.mark.integration]
@@ -245,16 +246,21 @@ def test_concurrent_arena_demands_share_last_population_slot(settings):
         )
         for index in range(2)
     ]
-    tournaments = [
-        ArenaTournament.objects.create(
-            status=ArenaTournament.Status.RECRUITING,
-            player_limit=2,
-        )
-        for _index in range(2)
+    tournament = ArenaTournament.objects.create(
+        status=ArenaTournament.Status.RECRUITING,
+        player_limit=2,
+    )
+    _add_real_arena_entry(tournament, "arena_population_reference_0", attack=200, defense=200, max_hp=2_000)
+    coop_event = ArenaCoopEvent.objects.create(
+        status=ArenaCoopEvent.Status.RECRUITING,
+        player_limit=2,
+        guest_limit_per_entry=1,
+    )
+    _add_real_coop_entry(coop_event, "arena_population_reference_1")
+    demands = [
+        reconcile_tournament_demand(tournament.id, now=now),
+        reconcile_coop_demand(coop_event.id, now=now),
     ]
-    for index, tournament in enumerate(tournaments):
-        _add_real_arena_entry(tournament, f"arena_population_reference_{index}", attack=200, defense=200, max_hp=2_000)
-    demands = [reconcile_tournament_demand(tournament.id, now=now) for tournament in tournaments]
     assert all(demand is not None for demand in demands)
     start = threading.Barrier(2)
     outcomes: list[int] = []

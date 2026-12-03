@@ -3,6 +3,7 @@ Pytest 配置和共享 fixtures
 """
 
 import ast
+import itertools
 import os
 from pathlib import Path
 from uuid import uuid4
@@ -35,15 +36,39 @@ def guest_hp_before_level_growth(monkeypatch):
     )
 
 
+_ISOLATED_MEDIA_ROOT_COUNTER = itertools.count(1)
+
+
+def _clear_default_storage_location_cache() -> None:
+    from django.core.files.storage import default_storage
+    from django.utils.functional import empty
+
+    wrapped = default_storage._wrapped
+    if wrapped is not empty:
+        wrapped.__dict__.pop("base_location", None)
+        wrapped.__dict__.pop("location", None)
+
+
 @pytest.fixture(autouse=True)
-def _isolate_media_root(tmp_path, settings):
-    """全局隔离测试 MEDIA_ROOT 与 WebP 路径解析缓存，防止用例污染仓库 media/ 目录。"""
+def _isolate_media_root(tmp_path_factory, monkeypatch):
+    """全局隔离测试 MEDIA_ROOT 与 WebP 路径解析缓存，防止用例污染仓库 media/ 目录。
+
+    避免直接请求 pytest-django 的 ``settings`` fixture（其 override_settings 会在 teardown 中先于
+    ``monkeypatch`` 还原 ``settings._wrapped``），防止使用 ``monkeypatch.setattr(settings, ..., raising=False)``
+    注入未声明配置项的用例在 teardown 阶段抛出 ``AttributeError``；同时按需延迟创建目录并直接清理
+    ``default_storage`` 缓存，避免在全量单测中为不触碰媒体的用例制造目录和广播信号开销。
+    """
     from core.utils.image_utils import clear_preferred_webp_cache
 
-    settings.MEDIA_ROOT = tmp_path / "media"
+    media_root = tmp_path_factory.getbasetemp() / f"isolated-media-{next(_ISOLATED_MEDIA_ROOT_COUNTER)}"
+    monkeypatch.setattr(settings, "MEDIA_ROOT", media_root)
+    _clear_default_storage_location_cache()
     clear_preferred_webp_cache()
-    yield
-    clear_preferred_webp_cache()
+    try:
+        yield
+    finally:
+        _clear_default_storage_location_cache()
+        clear_preferred_webp_cache()
 
 
 @pytest.fixture(autouse=True)

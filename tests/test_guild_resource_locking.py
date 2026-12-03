@@ -10,7 +10,7 @@ from django.utils import timezone
 from core.exceptions import GuildMembershipError
 from gameplay.models import Manor
 from gameplay.services.manor.core import ensure_manor
-from guilds.models import Guild, GuildApplication, GuildMember, GuildTechnology, GuildWarehouse
+from guilds.models import Guild, GuildApplication, GuildDonationLog, GuildMember, GuildTechnology, GuildWarehouse
 from guilds.services import contribution
 from guilds.services import guild as guild_service
 from guilds.services import member as member_service
@@ -160,5 +160,20 @@ def test_donation_can_finish_when_guild_change_waits_for_its_manor(kind, guild_r
         thread.join(15)
     assert not any(thread.is_alive() for thread in threads)
     assert errors == []
+    assert (
+        GuildDonationLog.objects.filter(
+            guild=guild,
+            member=member,
+            resource_type="silver",
+            amount=1000,
+            contribution_gained=1,
+        ).count()
+        == 1
+    )
     member.refresh_from_db()
-    assert member.total_contribution == 1
+    if kind in {"leave", "kick", "disband"}:
+        assert not member.is_active
+        assert member.total_contribution == 0
+    else:
+        assert member.is_active
+        assert member.total_contribution == 1

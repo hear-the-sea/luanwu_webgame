@@ -102,7 +102,7 @@ jobs:
           set -o pipefail
           {
             DJANGO_DB_ENGINE=django.db.backends.mysql DJANGO_DB_NAME=ci_deploy_check REDIS_PASSWORD=ci-test-dummy python manage.py check --deploy
-            python -m coverage run -m pytest -q -m "not integration and not evidence" --durations=30 --timeout=900
+            python scripts/run_parallel_unit_tests.py --workers 4 --coverage -m "not integration and not evidence" --durations=30 --timeout=900
           } 2>&1 | tee /tmp/unit-pytest.log
 
       - name: Unit Coverage

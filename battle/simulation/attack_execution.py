@@ -184,6 +184,7 @@ def _apply_extra_target_true_damage(
             round_no=actor.current_round,
             event_sink=passive_events_after,
             rng=rng,
+            battle_engine_version=battle_engine_version,
         )
 
     extra_entry: AttackLogEntry = {
@@ -497,6 +498,7 @@ def _perform_single_attack(
                 round_no=actor.current_round,
                 event_sink=passive_events_after,
                 rng=rng,
+                battle_engine_version=battle_engine_version,
             )
         if passive_events_after:
             entry["passive_events_after"] = passive_events_after
@@ -658,6 +660,7 @@ def _perform_guest_attack(
             round_no=actor.current_round,
             event_sink=after_events,
             rng=rng,
+            battle_engine_version=battle_engine_version,
         )
     if after_events:
         last_hit = (last_segment.get("additional_targets") or [last_segment])[-1]

@@ -205,9 +205,17 @@ def apply_effect(effect: dict[str, Any], context: dict[str, Any]) -> None:
         return
 
     if effect_type == "heal_ratio":
+        from .random_context import GUEST_ACTION_CONSISTENCY_ENGINE_VERSIONS
+
+        battle_engine_version = context.get("battle_engine_version")
+        allow_legacy_dead_heal = (
+            isinstance(battle_engine_version, str)
+            and bool(battle_engine_version)
+            and battle_engine_version not in GUEST_ACTION_CONSISTENCY_ENGINE_VERSIONS
+        )
         for target_unit in targets:
             current_hp = int(getattr(target_unit, "hp", 0) or 0)
-            if current_hp <= 0:
+            if current_hp <= 0 and not allow_legacy_dead_heal:
                 continue
             base_hp = int(getattr(target_unit, "max_hp", 0) or 0) if effect.get("max_hp_based") else current_hp
             healed = max(1, int(base_hp * float(effect.get("value") or 0)))

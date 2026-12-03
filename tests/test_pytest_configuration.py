@@ -261,3 +261,16 @@ def test_ci_type_check_and_integration_diagnostics_are_pinned():
     assert "pytest-timeout==2.4.0" in requirements_content
     assert "--durations=30" in workflow_content
     assert "--timeout=900" in workflow_content
+
+
+def test_autouse_media_root_isolation_allows_monkeypatching_undeclared_settings(monkeypatch):
+    from django.conf import settings
+    from django.core.files.storage import default_storage
+
+    isolated_media_root = Path(settings.MEDIA_ROOT)
+    assert isolated_media_root != ROOT_DIR / "media"
+    assert not isolated_media_root.exists()
+    assert Path(default_storage.location) == isolated_media_root.resolve()
+
+    monkeypatch.setattr(settings, "UNDECLARED_TEST_SETTING_FOR_TEARDOWN_CHECK", 123, raising=False)
+    assert getattr(settings, "UNDECLARED_TEST_SETTING_FOR_TEARDOWN_CHECK") == 123
