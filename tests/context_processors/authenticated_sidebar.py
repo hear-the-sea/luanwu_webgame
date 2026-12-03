@@ -232,7 +232,7 @@ def test_notifications_non_home_pages_skip_home_sidebar_queries(monkeypatch, dja
 
     monkeypatch.setattr(
         "gameplay.selectors.stats.get_redis_connection",
-        lambda *_args, **_kwargs: (_ for _ in ()).throw(RuntimeError("redis down")),
+        lambda *_args, **_kwargs: (_ for _ in ()).throw(ConnectionError("redis down")),
     )
     monkeypatch.setattr("gameplay.context_processors.unread_message_count", lambda _manor: 2)
     monkeypatch.setattr(
