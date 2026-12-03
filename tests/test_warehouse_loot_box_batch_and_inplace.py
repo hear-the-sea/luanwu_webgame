@@ -164,6 +164,7 @@ def test_use_item_view_loot_box_batch_returns_in_place_payload_and_avoids_page_g
 
     settings.HEAVY_PAGE_GET_RATE_LIMIT_ENABLED = True
     settings.HEAVY_PAGE_GET_USER_LIMIT = 2
+    settings.WAREHOUSE_PAGE_GET_USER_LIMIT = 2
     settings.HEAVY_PAGE_GET_IP_LIMIT = 10
     settings.HEAVY_PAGE_GET_WINDOW_SECONDS = 60
 

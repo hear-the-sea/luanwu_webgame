@@ -6,6 +6,7 @@ from typing import Any, Dict, Iterable, List
 
 from .combat_math import troop_unit_hp
 from .modifier_lifecycle import clear_round_and_action_modifiers
+from .random_context import CURRENT_BATTLE_ENGINE_VERSION, TROOP_BATTLE_HEAL_DECAY_V14_ENGINE_VERSIONS
 from .simulation.report_state import snapshot_unit_state
 from .utils.status_effects import cleanup_status_effects
 
@@ -15,6 +16,21 @@ from .utils.status_effects import cleanup_status_effects
 DEFAULT_BATTLE_HEAL_RATIO = 0.10
 # 防守方拳系【五气朝元】恢复比例（当前生命的13%）
 DEFENDER_QUAN_BATTLE_HEAL_RATIO = 0.13
+# 版本 14 起，护院【五气朝元】大兵力双曲软上限参数：
+# 当前等效兵力 <= 1000 全额计算；超过 1000 后按 1000 + 1000 * excess / (1000 + excess) 递减，
+# 等效上限 2000 名（进攻单次不超过 200 名，防守单次不超过 260 名）。
+BATTLE_HEAL_FULL_STRENGTH_THRESHOLD = 1000.0
+BATTLE_HEAL_EXCESS_DECAY_CONSTANT = 1000.0
+
+
+def effective_battle_heal_strength(equiv_strength: float) -> float:
+    """计算护院五气朝元在大兵力双曲软上限下的等效兵力基数。"""
+    if equiv_strength <= BATTLE_HEAL_FULL_STRENGTH_THRESHOLD:
+        return equiv_strength
+    excess = equiv_strength - BATTLE_HEAL_FULL_STRENGTH_THRESHOLD
+    return BATTLE_HEAL_FULL_STRENGTH_THRESHOLD + (
+        BATTLE_HEAL_EXCESS_DECAY_CONSTANT * excess / (BATTLE_HEAL_EXCESS_DECAY_CONSTANT + excess)
+    )
 
 
 def prepare_combatants_for_round(
@@ -45,6 +61,8 @@ def prepare_combatants_for_round(
 def apply_battle_heal(
     units: Iterable,
     rng: random.Random,
+    *,
+    battle_engine_version: str = CURRENT_BATTLE_ENGINE_VERSION,
 ) -> List[Dict[str, Any]]:
     """
     应用战斗恢复效果（五气朝元）。
@@ -54,7 +72,7 @@ def apply_battle_heal(
     同时允许对手通过集火在敌人回血前将其击杀。
 
     门客：恢复当前生命值的10%
-    小兵：按当前血量恢复兵力（当前HP × 10% / 单位HP = 恢复兵力数）
+    小兵：按当前血量恢复兵力（版本14起当前等效兵力超过1000名后执行双曲软上限衰减，等效上限2000名）
     """
     heals: List[Dict[str, Any]] = []
     for unit in units:
@@ -76,11 +94,19 @@ def apply_battle_heal(
 
             # 小兵：按当前血量恢复兵力
             if getattr(unit, "kind", "") == "troop":
-                # 计算应恢复的HP量
-                heal_hp_amount = int(unit.hp * heal_amount_ratio)
+                # 计算应恢复的HP量（v14起对超过1000名等效兵力执行双曲软上限衰减）
+                per_unit_hp = troop_unit_hp(unit)
+                if battle_engine_version in TROOP_BATTLE_HEAL_DECAY_V14_ENGINE_VERSIONS:
+                    equiv_strength = unit.hp / per_unit_hp
+                    if equiv_strength > BATTLE_HEAL_FULL_STRENGTH_THRESHOLD:
+                        effective_hp = effective_battle_heal_strength(equiv_strength) * per_unit_hp
+                        heal_hp_amount = int(effective_hp * heal_amount_ratio)
+                    else:
+                        heal_hp_amount = int(unit.hp * heal_amount_ratio)
+                else:
+                    heal_hp_amount = int(unit.hp * heal_amount_ratio)
 
                 # 转换为恢复兵力数
-                per_unit_hp = troop_unit_hp(unit)
                 heal_strength = max(1, int(heal_hp_amount / per_unit_hp))
 
                 # 不能超过初始兵力
@@ -137,6 +163,8 @@ def apply_battle_heal(
 def try_trigger_battle_heal_on_action(
     unit,
     rng: random.Random,
+    *,
+    battle_engine_version: str = CURRENT_BATTLE_ENGINE_VERSION,
 ) -> Dict[str, Any] | None:
     """
     尝试在单位行动前触发战斗恢复效果（五气朝元）。
@@ -156,6 +184,7 @@ def try_trigger_battle_heal_on_action(
     Args:
         unit: 战斗单位（门客或护院）
         rng: 随机数生成器
+        battle_engine_version: 战斗引擎版本，用于保持历史战报回放兼容
 
     Returns:
         如果触发回血，返回回血事件字典；否则返回None
@@ -163,5 +192,5 @@ def try_trigger_battle_heal_on_action(
     if not unit or unit.hp <= 0:
         return None
 
-    heal_events = apply_battle_heal([unit], rng)
+    heal_events = apply_battle_heal([unit], rng, battle_engine_version=battle_engine_version)
     return heal_events[0] if heal_events else None

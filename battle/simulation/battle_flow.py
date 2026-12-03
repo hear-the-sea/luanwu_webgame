@@ -252,7 +252,10 @@ def _resolve_standard_round(
         _append_passive_events(events, passive_events)
 
         _append_heal_event(events, try_trigger_arena_coop_pre_action_heal(actor))
-        _append_heal_event(events, try_trigger_battle_heal_on_action(actor, rng))
+        _append_heal_event(
+            events,
+            try_trigger_battle_heal_on_action(actor, rng, battle_engine_version=battle_engine_version),
+        )
         _append_attack_event(
             events,
             _perform_versioned_attack(
@@ -356,7 +359,10 @@ def resolve_priority_phases(
             _append_passive_events(events, passive_events)
             # 未被控制的单位，在行动前尝试触发五气朝元（拳类武艺科技）
             _append_heal_event(events, try_trigger_arena_coop_pre_action_heal(actor))
-            _append_heal_event(events, try_trigger_battle_heal_on_action(actor, rng))
+            _append_heal_event(
+                events,
+                try_trigger_battle_heal_on_action(actor, rng, battle_engine_version=battle_engine_version),
+            )
             _append_attack_event(
                 events,
                 _perform_versioned_attack(

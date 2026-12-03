@@ -24,8 +24,9 @@ V12_TROOP_TARGET_REFERENCE_FLOOR = 100
 TROOP_EXTRA_ATTACK_INTERVAL = 1000
 # 历史分队伤害加成；战斗引擎版本 10 起不再使用，仅保留旧战报回放。
 TROOP_GROUP_DAMAGE_MULTIPLIER = 1.2
-# 弓系护院近战基础伤害倍率；战斗引擎版本 10 起生效，科技加成在此之上叠乘。
+# 弓系护院近战基础伤害倍率；版本 10-13 为 0.5，版本 14 起回调至 0.8，科技加成在此之上叠乘。
 GONG_MELEE_BASE_DAMAGE_RATIO = 0.5
+V14_GONG_MELEE_BASE_DAMAGE_RATIO = 0.8
 
 # ============ 五行相克配置 ============
 

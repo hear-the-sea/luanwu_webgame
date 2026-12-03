@@ -209,7 +209,10 @@ def refresh_recruitment_hall_api(request: HttpRequest) -> JsonResponse:
     )
 
 
-@method_decorator(rate_limit_page_get("page_warehouse_get"), name="get")
+@method_decorator(
+    rate_limit_page_get("page_warehouse_get", user_limit_setting="WAREHOUSE_PAGE_GET_USER_LIMIT"),
+    name="get",
+)
 class WarehouseView(LoginRequiredMixin, TemplateView):
     """仓库页面"""
 
@@ -305,7 +308,7 @@ def _build_in_place_use_response_data(
 
 @login_required
 @require_POST
-@rate_limit_redirect("use_item", limit=50, window_seconds=60)
+@rate_limit_redirect("use_item", limit=120, window_seconds=60)
 def use_item_view(request: HttpRequest, pk: int) -> HttpResponse:
     """使用物品"""
     manor = get_manor(request.user)
@@ -388,7 +391,7 @@ def use_item_view(request: HttpRequest, pk: int) -> HttpResponse:
 
 @login_required
 @require_POST
-@rate_limit_redirect("move_to_treasury", limit=30, window_seconds=60)
+@rate_limit_redirect("move_to_treasury", limit=60, window_seconds=60)
 def move_item_to_treasury_view(request: HttpRequest, pk: int) -> HttpResponse:
     """将物品从仓库移动到藏宝阁"""
     return _move_item_between_storage(
@@ -402,7 +405,7 @@ def move_item_to_treasury_view(request: HttpRequest, pk: int) -> HttpResponse:
 
 @login_required
 @require_POST
-@rate_limit_redirect("move_to_warehouse", limit=30, window_seconds=60)
+@rate_limit_redirect("move_to_warehouse", limit=60, window_seconds=60)
 def move_item_to_warehouse_view(request: HttpRequest, pk: int) -> HttpResponse:
     """将物品从藏宝阁移动到仓库"""
     return _move_item_between_storage(
@@ -416,7 +419,7 @@ def move_item_to_warehouse_view(request: HttpRequest, pk: int) -> HttpResponse:
 
 @login_required
 @require_POST
-@rate_limit_redirect("use_rebirth_card", limit=10, window_seconds=60)
+@rate_limit_redirect("use_rebirth_card", limit=30, window_seconds=60)
 def use_guest_rebirth_card_view(request: HttpRequest, pk: int) -> HttpResponse:
     """
     使用门客重生卡（需要选择目标门客）
@@ -437,7 +440,7 @@ def use_guest_rebirth_card_view(request: HttpRequest, pk: int) -> HttpResponse:
 
 @login_required
 @require_POST
-@rate_limit_redirect("use_super_guest_disguise", limit=10, window_seconds=60)
+@rate_limit_redirect("use_super_guest_disguise", limit=30, window_seconds=60)
 def use_super_guest_disguise_view(request: HttpRequest, pk: int) -> HttpResponse:
     """使用超级门客易容卡（需要选择目标门客）。"""
     return _use_target_guest_item(
@@ -452,7 +455,7 @@ def use_super_guest_disguise_view(request: HttpRequest, pk: int) -> HttpResponse
 
 @login_required
 @require_POST
-@rate_limit_redirect("use_guest_disguise", limit=10, window_seconds=60)
+@rate_limit_redirect("use_guest_disguise", limit=30, window_seconds=60)
 def use_guest_disguise_card_view(request: HttpRequest, pk: int) -> HttpResponse:
     """使用门客易容卡（需要选择目标门客和头像）。"""
     avatar_key = (request.POST.get("avatar_key") or "").strip()
@@ -481,7 +484,7 @@ def use_guest_disguise_card_view(request: HttpRequest, pk: int) -> HttpResponse:
 
 @login_required
 @require_POST
-@rate_limit_redirect("use_guest_rarity_upgrade", limit=10, window_seconds=60)
+@rate_limit_redirect("use_guest_rarity_upgrade", limit=30, window_seconds=60)
 def use_guest_rarity_upgrade_view(request: HttpRequest, pk: int) -> HttpResponse:
     """
     使用门客升阶道具（需要选择目标门客）。
@@ -502,7 +505,7 @@ def use_guest_rarity_upgrade_view(request: HttpRequest, pk: int) -> HttpResponse
 
 @login_required
 @require_POST
-@rate_limit_redirect("use_soul_container", limit=10, window_seconds=60)
+@rate_limit_redirect("use_soul_container", limit=30, window_seconds=60)
 def use_soul_container_view(request: HttpRequest, pk: int) -> HttpResponse:
     """
     使用灵魂容器（需要选择目标门客）。
@@ -523,7 +526,7 @@ def use_soul_container_view(request: HttpRequest, pk: int) -> HttpResponse:
 
 @login_required
 @require_POST
-@rate_limit_redirect("use_xisuidan", limit=10, window_seconds=60)
+@rate_limit_redirect("use_xisuidan", limit=60, window_seconds=60)
 def use_xisuidan_view(request: HttpRequest, pk: int) -> HttpResponse:
     """
     使用洗髓丹（需要选择目标门客）
@@ -544,7 +547,7 @@ def use_xisuidan_view(request: HttpRequest, pk: int) -> HttpResponse:
 
 @login_required
 @require_POST
-@rate_limit_redirect("use_xidianka", limit=10, window_seconds=60)
+@rate_limit_redirect("use_xidianka", limit=60, window_seconds=60)
 def use_xidianka_view(request: HttpRequest, pk: int) -> HttpResponse:
     """
     使用洗点卡（需要选择目标门客）

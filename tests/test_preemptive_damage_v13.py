@@ -77,12 +77,15 @@ def _make_guest(
 
 
 def test_v13_version_registry_preserves_prior_engine_rules():
-    assert CURRENT_BATTLE_ENGINE_VERSION == "13"
+    assert CURRENT_BATTLE_ENGINE_VERSION == "14"
     assert "13" in PREEMPTIVE_PHASE_ONLY_DAMAGE_V13_ENGINE_VERSIONS
+    assert "14" in PREEMPTIVE_PHASE_ONLY_DAMAGE_V13_ENGINE_VERSIONS
     assert "12" not in PREEMPTIVE_PHASE_ONLY_DAMAGE_V13_ENGINE_VERSIONS
     assert "11" not in PREEMPTIVE_PHASE_ONLY_DAMAGE_V13_ENGINE_VERSIONS
     assert "13" in STAT_BALANCE_V11_ENGINE_VERSIONS
+    assert "14" in STAT_BALANCE_V11_ENGINE_VERSIONS
     assert "13" in TROOP_WEIGHTED_TARGETING_V12_ENGINE_VERSIONS
+    assert "14" in TROOP_WEIGHTED_TARGETING_V12_ENGINE_VERSIONS
 
 
 def test_v13_preemptive_penalty_applies_only_in_preemptive_phase_with_08_ratio():

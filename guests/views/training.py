@@ -81,7 +81,7 @@ def _normalize_experience_item_view_result_datetime(raw_value: object, *, contra
 
 @login_required
 @require_POST
-@rate_limit_redirect("guest_use_exp_item", limit=40, window_seconds=60)
+@rate_limit_redirect("guest_use_exp_item", limit=120, window_seconds=60)
 def use_experience_item_view(request, pk: int):
     """
     使用经验道具视图

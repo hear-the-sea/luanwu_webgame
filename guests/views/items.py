@@ -63,7 +63,7 @@ def _resolve_medicine_heal_amount(item) -> int:
 
 @login_required
 @require_POST
-@rate_limit_redirect("guest_use_medicine", limit=40, window_seconds=60)
+@rate_limit_redirect("guest_use_medicine", limit=120, window_seconds=60)
 def use_medicine_item_view(request, pk: int):
     """
     使用药品视图
@@ -171,7 +171,7 @@ def use_medicine_item_view(request, pk: int):
 @require_POST
 @rate_limit_redirect(
     "guest_heal_all",
-    limit=15,
+    limit=30,
     window_seconds=60,
     redirect_url="guests:roster",
     fallback_to_local=True,

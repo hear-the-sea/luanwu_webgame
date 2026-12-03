@@ -193,6 +193,7 @@ def test_last_guard_can_only_screen_until_defeated_during_split_attacks():
         ("11", 15, 1.4),
         ("12", 15, 1.4),
         ("13", 15, 1.4),
+        ("14", 15, 1.4),
     ],
 )
 @pytest.mark.parametrize(
@@ -251,5 +252,5 @@ def test_debugger_clear_override_still_works_with_versioned_damage(version):
 
 
 def test_new_battles_persist_current_version():
-    assert CURRENT_BATTLE_ENGINE_VERSION == "13"
-    assert current_replay_metadata(123)["battle_engine_version"] == "13"
+    assert CURRENT_BATTLE_ENGINE_VERSION == "14"
+    assert current_replay_metadata(123)["battle_engine_version"] == "14"

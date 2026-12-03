@@ -293,7 +293,7 @@ def _execute(manor, guest, card_id, params):
 
 @login_required
 @require_http_methods(["GET", "POST"])
-@rate_limit_redirect("custom_guest_action", limit=30, window_seconds=60)
+@rate_limit_redirect("custom_guest_action", limit=60, window_seconds=60)
 def custom_guest_action_view(request, pk=None, inventory_id=None, action="create"):
     is_ajax = request.headers.get("X-Requested-With") == "XMLHttpRequest"
     manor = get_manor(request.user)

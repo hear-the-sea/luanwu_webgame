@@ -87,7 +87,7 @@ def _persist_skill_forget(guest: Guest, guest_skill_id: int) -> str:
 
 @login_required
 @require_POST
-@rate_limit_redirect("guest_skill_learn", limit=30, window_seconds=60)
+@rate_limit_redirect("guest_skill_learn", limit=60, window_seconds=60)
 def learn_skill_view(request, pk: int):
     """
     学习技能视图

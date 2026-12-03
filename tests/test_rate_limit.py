@@ -364,12 +364,39 @@ def test_heavy_page_views_apply_gentle_page_get_rate_limit(client, django_user_m
 
     settings.HEAVY_PAGE_GET_RATE_LIMIT_ENABLED = True
     settings.HEAVY_PAGE_GET_USER_LIMIT = 2
+    settings.WAREHOUSE_PAGE_GET_USER_LIMIT = 2
     settings.HEAVY_PAGE_GET_IP_LIMIT = 10
     settings.HEAVY_PAGE_GET_WINDOW_SECONDS = 60
 
     url = reverse(url_name)
     assert client.get(url).status_code == 200
     assert client.get(url).status_code == 200
+    limited = client.get(url)
+    assert limited.status_code == 429
+    assert limited["Retry-After"] == "5"
+
+
+@pytest.mark.django_db
+def test_warehouse_page_get_uses_dedicated_relaxed_user_limit(client, django_user_model, settings):
+    from django.urls import reverse
+
+    from gameplay.services.manor.core import ensure_manor
+
+    cache.clear()
+    assert settings.WAREHOUSE_PAGE_GET_USER_LIMIT == 60
+    user = django_user_model.objects.create_user(username="rl_warehouse_dedicated", password="pass123")
+    ensure_manor(user)
+    client.force_login(user)
+
+    settings.HEAVY_PAGE_GET_RATE_LIMIT_ENABLED = True
+    settings.HEAVY_PAGE_GET_USER_LIMIT = 1
+    settings.WAREHOUSE_PAGE_GET_USER_LIMIT = 3
+    settings.HEAVY_PAGE_GET_IP_LIMIT = 10
+    settings.HEAVY_PAGE_GET_WINDOW_SECONDS = 60
+
+    url = reverse("gameplay:warehouse")
+    for _ in range(3):
+        assert client.get(url).status_code == 200
     limited = client.get(url)
     assert limited.status_code == 429
     assert limited["Retry-After"] == "5"

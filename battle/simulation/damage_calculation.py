@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING, Callable, List, Literal, overload
 from ..random_context import (
     CURRENT_BATTLE_ENGINE_VERSION,
     GONG_MELEE_BASE_RATIO_ENGINE_VERSIONS,
+    GONG_MELEE_BASE_RATIO_V14_ENGINE_VERSIONS,
     GUEST_ACTION_CONSISTENCY_ENGINE_VERSIONS,
     GUEST_TROOP_BALANCE_ENGINE_VERSIONS,
     PREEMPTIVE_PHASE_ONLY_DAMAGE_V13_ENGINE_VERSIONS,
@@ -50,6 +51,7 @@ from .constants import (
     V11_GUEST_VS_GUEST_DEFENSE_CONSTANT,
     V11_PREEMPTIVE_DAMAGE_REDUCTION,
     V11_TROOP_VS_GUEST_DEFENSE_CONSTANT,
+    V14_GONG_MELEE_BASE_DAMAGE_RATIO,
 )
 from .target_selection import is_ranged_attack
 from .types import AttackSkill, _DamageCalculation
@@ -97,7 +99,9 @@ def _apply_attack_and_defense_tech_effects(
             defense_value = defense_value * (1 + ranged_def)
 
     if actor.troop_class == "gong" and not ranged_attack:
-        if battle_engine_version in GONG_MELEE_BASE_RATIO_ENGINE_VERSIONS:
+        if battle_engine_version in GONG_MELEE_BASE_RATIO_V14_ENGINE_VERSIONS:
+            attack_value = attack_value * V14_GONG_MELEE_BASE_DAMAGE_RATIO
+        elif battle_engine_version in GONG_MELEE_BASE_RATIO_ENGINE_VERSIONS:
             attack_value = attack_value * GONG_MELEE_BASE_DAMAGE_RATIO
         melee_bonus = actor.tech_effects.get("melee_attack_bonus", 0)
         if melee_bonus > 0:

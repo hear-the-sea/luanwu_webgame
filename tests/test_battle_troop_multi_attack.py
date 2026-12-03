@@ -120,15 +120,19 @@ def test_current_engine_removes_troop_group_damage_bonus(count, expected_damage)
     assert [attack["damage"] for attack in attacks] == expected_damage
 
 
-def test_current_engine_halves_archer_melee_base_damage():
+def test_current_engine_applies_v14_archer_melee_base_damage_and_preserves_legacy():
     actor = make_troop(999, troop_class="gong")
     target = make_target()
 
     melee = perform_attack(actor, [actor], [target], FixedRng(), round_priority=0)
+    v13_melee = perform_attack(actor, [actor], [target], FixedRng(), round_priority=0, battle_engine_version="13")
+    v10_melee = perform_attack(actor, [actor], [target], FixedRng(), round_priority=0, battle_engine_version="10")
     legacy_melee = perform_attack(actor, [actor], [target], FixedRng(), round_priority=0, battle_engine_version="9")
     ranged = perform_attack(actor, [actor], [target], FixedRng(), round_priority=-1)
 
-    assert melee["damage"] == 4995
+    assert melee["damage"] == 7992
+    assert v13_melee["damage"] == 4995
+    assert v10_melee["damage"] == 4995
     assert legacy_melee["damage"] == 9990
     assert ranged["damage"] == 9990
 
@@ -138,10 +142,13 @@ def test_gong_melee_technology_scales_after_base_ratio():
     actor.tech_effects["melee_attack_bonus"] = 1.0
     target = make_target()
 
-    event = perform_attack(actor, [actor], [target], FixedRng(), round_priority=0)
+    v14_event = perform_attack(actor, [actor], [target], FixedRng(), round_priority=0)
+    v13_event = perform_attack(actor, [actor], [target], FixedRng(), round_priority=0, battle_engine_version="13")
 
-    assert event is not None
-    assert event["damage"] == 9990
+    assert v14_event is not None
+    assert v14_event["damage"] == 15984
+    assert v13_event is not None
+    assert v13_event["damage"] == 9990
 
 
 def test_troop_stops_followup_attacks_when_target_is_defeated():

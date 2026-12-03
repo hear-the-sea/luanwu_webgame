@@ -132,7 +132,7 @@ class RecruitView(LoginRequiredMixin, TemplateView):
 
 @login_required
 @require_POST
-@rate_limit_redirect("recruitment_card", limit=30, window_seconds=60)
+@rate_limit_redirect("recruitment_card", limit=60, window_seconds=60)
 def use_recruitment_card_view(request: HttpRequest) -> HttpResponse:
     """为指定招募卡池增加1次今日招募额度。"""
     manor = get_manor(request.user)

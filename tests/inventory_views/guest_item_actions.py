@@ -358,7 +358,7 @@ class TestInventoryGuestItemActions:
         assert payload["message"] == "满额银两包 使用成功：实际获得：银两+100；因容量上限未获得：银两+400"
         assert not InventoryItem.objects.filter(pk=item.pk).exists()
 
-    def test_use_item_allows_fifty_requests_per_minute(self, manor_with_user, monkeypatch):
+    def test_use_item_allows_one_hundred_twenty_requests_per_minute(self, manor_with_user, monkeypatch):
         cache.clear()
         manor, client = manor_with_user
         template = ItemTemplate.objects.create(key="view_use_item_rate_limit", name="限流道具", is_usable=True)
@@ -368,11 +368,52 @@ class TestInventoryGuestItemActions:
 
         url = reverse("gameplay:use_item", kwargs={"pk": item.pk})
         try:
-            for _ in range(50):
+            for _ in range(120):
                 response = client.post(url, HTTP_X_REQUESTED_WITH="XMLHttpRequest")
                 assert response.status_code == 200
 
             response = client.post(url, HTTP_X_REQUESTED_WITH="XMLHttpRequest")
+            assert response.status_code == 429
+            assert "频繁" in response.json()["error"]
+        finally:
+            cache.clear()
+
+    @pytest.mark.parametrize(
+        ("url_name", "action", "service_attr", "expected_limit"),
+        [
+            ("gameplay:use_xisuidan", "reroll_growth", "use_xisuidan", 60),
+            ("gameplay:use_rebirth_card", "rebirth_guest", "use_guest_rebirth_card", 30),
+        ],
+    )
+    def test_target_guest_item_views_enforce_relaxed_rate_limits(
+        self,
+        manor_with_user,
+        monkeypatch,
+        url_name,
+        action,
+        service_attr,
+        expected_limit,
+    ):
+        cache.clear()
+        manor, client = manor_with_user
+        template = ItemTemplate.objects.create(
+            key=f"view_rl_{action}",
+            name=f"限流目标道具_{action}",
+            effect_type=ItemTemplate.EffectType.TOOL,
+            effect_payload={"action": action},
+            is_usable=True,
+        )
+        item = InventoryItem.objects.create(manor=manor, template=template, quantity=1)
+
+        monkeypatch.setattr(f"gameplay.views.inventory.{service_attr}", lambda *_args, **_kwargs: {"_message": "ok"})
+
+        url = reverse(url_name, kwargs={"pk": item.pk})
+        try:
+            for _ in range(expected_limit):
+                response = client.post(url, {"guest_id": "1"}, HTTP_X_REQUESTED_WITH="XMLHttpRequest")
+                assert response.status_code == 200
+
+            response = client.post(url, {"guest_id": "1"}, HTTP_X_REQUESTED_WITH="XMLHttpRequest")
             assert response.status_code == 429
             assert "频繁" in response.json()["error"]
         finally:

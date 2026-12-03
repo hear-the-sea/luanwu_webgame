@@ -363,7 +363,7 @@ technologies:
     name: 五气朝元
     category: martial
     troop_class: quan
-    description: 打着打着血就回来了，神奇不神奇。升级提升回血概率（进攻恢复当前生命10%，防守恢复13%）
+    description: 打着打着血就回来了，神奇不神奇。升级提升回血概率（进攻恢复当前生命10%，防守恢复13%；当前兵力超过1000名后超出部分递减，单次最多按等效2000名护院计算）
     effect_type: battle_heal_chance
     base_heal: 0.10
     effect_per_level: 0.10
