@@ -7,6 +7,7 @@ from django.test.utils import CaptureQueriesContext
 from gameplay.models import InventoryItem, ItemTemplate
 from gameplay.services.buildings import forge as forge_service
 from gameplay.services.buildings.forge_helpers import (
+    DECOMPOSE_CATEGORIES,
     build_blueprint_synthesis_option,
     build_equipment_option,
     build_inventory_quantity_map,
@@ -25,6 +26,10 @@ def test_infer_equipment_category_prefers_config_and_falls_back_to_effect_type()
 
     assert infer_equipment_category("equip_cfg_sword", equipment_config=equipment_config) == "sword"
     assert infer_equipment_category("equip_custom_jian", effect_type="equip_weapon") == "sword"
+    assert infer_equipment_category("equip_xuanwuchui", effect_type="equip_weapon") == "weapon"
+    assert infer_equipment_category("equip_fenglingshan", effect_type="equip_weapon") == "weapon"
+    assert infer_equipment_category("equip_fenghuangyu", effect_type="equip_ornament") == "ornament"
+    assert infer_equipment_category("equip_chituma", effect_type="equip_mount") == "mount"
     assert infer_equipment_category("equip_custom_device", effect_type="equip_device") == "device"
     assert infer_equipment_category("equip_unknown", effect_type="unknown") is None
 
@@ -32,8 +37,41 @@ def test_infer_equipment_category_prefers_config_and_falls_back_to_effect_type()
 def test_to_decompose_category_merges_weapon_categories():
     assert to_decompose_category("sword") == "weapon"
     assert to_decompose_category("dao") == "weapon"
+    assert to_decompose_category("weapon") == "weapon"
+    assert to_decompose_category("ornament") == "ornament"
     assert to_decompose_category("helmet") == "helmet"
     assert to_decompose_category(None) is None
+
+
+def test_all_blueprint_recipes_and_decomposable_equipment_map_to_visible_forge_categories():
+    from pathlib import Path
+
+    import yaml
+    from django.conf import settings
+
+    from gameplay.services.buildings.forge_decompose import NON_DECOMPOSABLE_EQUIPMENT_EFFECT_TYPES
+
+    items_raw = yaml.safe_load((Path(settings.BASE_DIR) / "data" / "item_templates.yaml").read_text(encoding="utf-8"))[
+        "items"
+    ]
+    items_by_key = {item["key"]: item for item in items_raw}
+
+    recipes = forge_service.load_forge_blueprint_config().get("recipes", [])
+    assert recipes
+    for recipe in recipes:
+        result_key = recipe["result_item_key"]
+        item = items_by_key[result_key]
+        category = forge_service.to_decompose_category(
+            forge_service.infer_equipment_category(result_key, item.get("effect_type"))
+        )
+        assert category in DECOMPOSE_CATEGORIES, (recipe["blueprint_key"], result_key, item.get("effect_type"))
+
+    for item in items_raw:
+        effect_type = str(item.get("effect_type") or "")
+        if not effect_type.startswith("equip_") or effect_type in NON_DECOMPOSABLE_EQUIPMENT_EFFECT_TYPES:
+            continue
+        category = forge_service.to_decompose_category(forge_service.infer_equipment_category(item["key"], effect_type))
+        assert category in DECOMPOSE_CATEGORIES, (item["key"], effect_type)
 
 
 def test_collect_recipe_related_keys_and_inventory_quantity_map():

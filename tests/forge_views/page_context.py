@@ -330,6 +330,90 @@ class TestForgePageContext:
         assert "装备属性" in html
         assert "弓系生命+1%" in html
 
+    def test_forge_synthesize_mode_classifies_non_keyword_weapons_and_ornament_blueprints(
+        self, manor_with_user, monkeypatch
+    ):
+        _manor, client = manor_with_user
+
+        monkeypatch.setattr("gameplay.services.buildings.forge.get_equipment_options", lambda *_a, **_k: [])
+        monkeypatch.setattr(
+            "gameplay.services.buildings.forge.get_decomposable_equipment_options", lambda *_a, **_k: []
+        )
+        monkeypatch.setattr(
+            "gameplay.services.buildings.forge.get_blueprint_synthesis_options",
+            lambda *_a, **_k: [
+                {
+                    "blueprint_key": "blueprint_xuanwuchui",
+                    "blueprint_name": "玄武锤图纸",
+                    "blueprint_count": 1,
+                    "result_key": "equip_xuanwuchui",
+                    "result_name": "玄武锤",
+                    "result_effect_type": "equip_weapon",
+                    "result_effect_summary": "",
+                    "result_quantity": 1,
+                    "required_forging": 7,
+                    "description": "",
+                    "costs": [],
+                    "max_synthesis_quantity": 1,
+                    "is_unlocked": True,
+                    "can_afford": True,
+                    "can_synthesize": True,
+                },
+                {
+                    "blueprint_key": "blueprint_fenglingshan",
+                    "blueprint_name": "凤翎扇图纸",
+                    "blueprint_count": 1,
+                    "result_key": "equip_fenglingshan",
+                    "result_name": "凤翎扇",
+                    "result_effect_type": "equip_weapon",
+                    "result_effect_summary": "",
+                    "result_quantity": 1,
+                    "required_forging": 7,
+                    "description": "",
+                    "costs": [],
+                    "max_synthesis_quantity": 1,
+                    "is_unlocked": True,
+                    "can_afford": True,
+                    "can_synthesize": True,
+                },
+                {
+                    "blueprint_key": "blueprint_fenghuangyu",
+                    "blueprint_name": "凤凰羽图纸",
+                    "blueprint_count": 1,
+                    "result_key": "equip_fenghuangyu",
+                    "result_name": "凤凰羽",
+                    "result_effect_type": "equip_ornament",
+                    "result_effect_summary": "",
+                    "result_quantity": 1,
+                    "required_forging": 7,
+                    "description": "",
+                    "costs": [],
+                    "max_synthesis_quantity": 1,
+                    "is_unlocked": True,
+                    "can_afford": True,
+                    "can_synthesize": True,
+                },
+            ],
+        )
+
+        weapon_response = client.get(reverse("gameplay:forge") + "?mode=synthesize&category=weapon")
+        assert weapon_response.status_code == 200
+        assert "ornament" in weapon_response.context["equipment_categories"]
+        weapon_options = weapon_response.context["blueprint_synthesis_options"]
+        assert {opt["blueprint_key"] for opt in weapon_options} == {
+            "blueprint_xuanwuchui",
+            "blueprint_fenglingshan",
+        }
+        assert {opt["result_category"] for opt in weapon_options} == {"weapon"}
+
+        ornament_response = client.get(reverse("gameplay:forge") + "?mode=synthesize&category=ornament")
+        assert ornament_response.status_code == 200
+        assert ornament_response.context["current_category"] == "ornament"
+        ornament_options = ornament_response.context["blueprint_synthesis_options"]
+        assert [opt["blueprint_key"] for opt in ornament_options] == ["blueprint_fenghuangyu"]
+        assert ornament_options[0]["result_category"] == "ornament"
+        assert ornament_options[0]["result_category_name"] == "饰品"
+
     def test_forge_all_category_prioritizes_forgeable_high_requirement(self, manor_with_user, monkeypatch):
         _manor, client = manor_with_user
 

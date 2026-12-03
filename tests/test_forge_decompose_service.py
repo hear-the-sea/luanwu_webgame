@@ -111,17 +111,31 @@ def test_get_decomposable_equipment_options_merges_weapon_categories(django_user
     sword = _create_item_template("equip_custom_jian", "自定义剑", "equip_weapon", "green")
     dao = _create_item_template("equip_custom_dao", "自定义刀", "equip_weapon", "green")
     spear = _create_item_template("equip_custom_qiang", "自定义枪", "equip_weapon", "green")
+    hammer = _create_item_template("equip_xuanwuchui", "玄武锤", "equip_weapon", "orange")
+    ornament = _create_item_template("equip_fenghuangyu", "凤凰羽", "equip_ornament", "orange")
     InventoryItem.objects.create(manor=manor, template=sword, quantity=1)
     InventoryItem.objects.create(manor=manor, template=dao, quantity=1)
     InventoryItem.objects.create(manor=manor, template=spear, quantity=1)
+    InventoryItem.objects.create(manor=manor, template=hammer, quantity=1)
+    InventoryItem.objects.create(manor=manor, template=ornament, quantity=1)
 
     monkeypatch.setattr(forge_service, "get_recruitment_equipment_keys", lambda: set())
 
     options = forge_service.get_decomposable_equipment_options(manor, category="weapon")
 
-    assert len(options) == 3
-    assert {row["key"] for row in options} == {"equip_custom_jian", "equip_custom_dao", "equip_custom_qiang"}
+    assert len(options) == 4
+    assert {row["key"] for row in options} == {
+        "equip_custom_jian",
+        "equip_custom_dao",
+        "equip_custom_qiang",
+        "equip_xuanwuchui",
+    }
     assert {row["category"] for row in options} == {"weapon"}
+
+    ornament_options = forge_service.get_decomposable_equipment_options(manor, category="ornament")
+    assert [row["key"] for row in ornament_options] == ["equip_fenghuangyu"]
+    assert ornament_options[0]["category"] == "ornament"
+    assert ornament_options[0]["category_name"] == "饰品"
 
 
 @pytest.mark.django_db

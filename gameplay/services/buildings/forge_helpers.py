@@ -16,6 +16,7 @@ DECOMPOSE_CATEGORIES: Dict[str, str] = {
     "armor": "衣服",
     "shoes": "鞋子",
     "weapon": "武器",
+    "ornament": "饰品",
     "device": "器械",
 }
 
@@ -46,6 +47,11 @@ def infer_equipment_category(
         for category, keywords in WEAPON_KEYWORD_TO_CATEGORY:
             if any(keyword in key_lower for keyword in keywords):
                 return category
+        return "weapon"
+    if normalized_effect_type == "equip_ornament":
+        return "ornament"
+    if normalized_effect_type == "equip_mount":
+        return "mount"
     if normalized_effect_type == "equip_device":
         return "device"
     return None
