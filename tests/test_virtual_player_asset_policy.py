@@ -24,6 +24,7 @@ def test_virtual_player_building_policy_removes_human_only_buildings() -> None:
 
     assert focuses == ("farm", "tax_office", "juxianzhuang")
     assert is_virtual_player_building_useful("bathhouse")
+    assert is_virtual_player_building_useful("oath_grove")
     assert not is_virtual_player_building_useful("jiadingfang")
     assert not is_virtual_player_building_useful("wall")
 

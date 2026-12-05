@@ -14,7 +14,7 @@ from guests.models import Guest
 
 
 class Command(BaseCommand):
-    help = "Backfill missing base-gray guest portraits; defaults to a read-only preview."
+    help = "Backfill missing base black/gray guest portraits; defaults to a read-only preview."
 
     def add_arguments(self, parser: CommandParser) -> None:
         parser.add_argument("--apply", action="store_true", help="Prepare media assets and persist avatar keys.")
@@ -56,6 +56,7 @@ class Command(BaseCommand):
                 catalog,
                 guest.archetype,
                 guest.gender,
+                template_key=guest.template.key,
                 seed_key=f"guest-avatar-backfill:{guest.pk}",
                 fallback_to_any=False,
             )

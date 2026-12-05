@@ -143,20 +143,24 @@ def test_filter_templates_returns_all_when_no_exclusions():
     assert result == templates
 
 
-def test_build_rarity_search_order_starts_with_target_and_covers_all_rarities():
+def test_build_rarity_search_order_starts_with_target_and_never_escalates_to_orange():
     order = recruitment_template_service._build_rarity_search_order(GuestRarity.BLUE)
 
     assert order[0] == GuestRarity.BLUE
     assert len(order) == len(set(order))
-    assert set(order) >= {
+    assert GuestRarity.ORANGE not in order
+    assert set(order) == {
         GuestRarity.BLACK,
         GuestRarity.GRAY,
         GuestRarity.GREEN,
         GuestRarity.RED,
         GuestRarity.BLUE,
         GuestRarity.PURPLE,
-        GuestRarity.ORANGE,
     }
+
+    orange_order = recruitment_template_service._build_rarity_search_order(GuestRarity.ORANGE, allow_orange=True)
+    assert orange_order[0] == GuestRarity.ORANGE
+    assert orange_order[1] == GuestRarity.PURPLE
 
 
 def test_choose_template_by_rarity_cached_falls_back_to_next_available_rarity():
@@ -186,7 +190,7 @@ def test_choose_template_from_entries_rejects_missing_explicit_template_relation
 def test_choose_template_from_entries_rejects_non_recruitable_explicit_template(monkeypatch):
     template = SimpleNamespace(id=11, key="bad_tpl", rarity=GuestRarity.GREEN, recruitable=False)
     entry = SimpleNamespace(template_id=11, template=template, rarity=None, archetype=None, weight=1)
-    monkeypatch.setattr(recruitment_template_service, "choose_rarity", lambda _rng: GuestRarity.GREEN)
+    monkeypatch.setattr(recruitment_template_service, "choose_rarity", lambda _rng, **_kwargs: GuestRarity.GREEN)
 
     with pytest.raises(AssertionError, match="invalid recruitment pool entry template"):
         recruitment_template_service.choose_template_from_entries([entry], random.Random(1), templates_by_rarity={})
@@ -194,7 +198,7 @@ def test_choose_template_from_entries_rejects_non_recruitable_explicit_template(
 
 def test_choose_template_from_entries_rejects_entry_without_template_or_rarity(monkeypatch):
     entry = SimpleNamespace(template_id=None, template=None, rarity=None, archetype=None, weight=1)
-    monkeypatch.setattr(recruitment_template_service, "choose_rarity", lambda _rng: GuestRarity.GREEN)
+    monkeypatch.setattr(recruitment_template_service, "choose_rarity", lambda _rng, **_kwargs: GuestRarity.GREEN)
 
     with pytest.raises(AssertionError, match="invalid recruitment pool entry rarity"):
         recruitment_template_service.choose_template_from_entries([entry], random.Random(1), templates_by_rarity={})

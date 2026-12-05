@@ -7,7 +7,7 @@ heroes:
     recruitable: false
     default_gender: male
     default_morality: 70
-    avatar: pig/武050.png
+    avatar: cultivation/cultivation_road_blade.webp
     growth_range:
     - 5
     - 9
@@ -24,7 +24,7 @@ heroes:
     recruitable: false
     default_gender: male
     default_morality: 70
-    avatar: pig/武007.png
+    avatar: cultivation/cultivation_bandit_leader.webp
     growth_range:
     - 5
     - 9

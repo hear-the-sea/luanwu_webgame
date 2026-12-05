@@ -118,7 +118,7 @@ def test_virtual_recruitment_cashflow_forecast_reuses_real_pool_prices(load_gues
     )
 
 
-def test_virtual_recruitment_rarity_policy_halves_only_purple_and_orange():
+def test_virtual_recruitment_rarity_policy_scales_down_high_rarities():
     from guests.utils.recruitment_utils import get_recruitment_rarity_distribution
 
     base_total, _base_weights, base_distribution = get_recruitment_rarity_distribution()
@@ -127,15 +127,19 @@ def test_virtual_recruitment_rarity_policy_halves_only_purple_and_orange():
     base_weights = dict(base_distribution)
     adjusted_weights = dict(virtual_distribution)
     assert virtual_total == base_total
-    assert adjusted_weights["purple"] == base_weights["purple"] // 2
-    assert adjusted_weights["orange"] == base_weights["orange"] // 2
-    assert adjusted_weights["black"] == base_weights["black"] + (
-        base_weights["purple"] // 2 + base_weights["orange"] // 2
+    assert adjusted_weights["green"] == base_weights["green"] // 2
+    assert adjusted_weights["blue"] == base_weights["blue"] // 5
+    assert adjusted_weights["hermit"] == base_weights["hermit"] // 5
+    assert adjusted_weights["purple"] == base_weights["purple"] // 10
+    assert adjusted_weights["orange"] == 0
+    removed_total = sum(
+        base_weights[rarity] - adjusted_weights[rarity] for rarity in ("green", "blue", "hermit", "purple", "orange")
     )
+    assert adjusted_weights["black"] == base_weights["black"] + removed_total
     assert all(
         adjusted_weights[rarity] == base_weights[rarity]
         for rarity in base_weights
-        if rarity not in {"purple", "orange", "black"}
+        if rarity not in {"green", "blue", "hermit", "purple", "orange", "black"}
     )
     # The virtual overlay is pure; the real-player cache remains untouched.
     refreshed_total, _refreshed_weights, refreshed_distribution = get_recruitment_rarity_distribution()
@@ -149,6 +153,24 @@ def test_virtual_recruitment_rarity_policy_keeps_legacy_snapshots_usable():
             random.Random(1),
             {
                 "rarity": {
+                    "total_weight": 1,
+                    "distribution": [{"rarity": "black", "weight": 1}],
+                }
+            },
+        )
+        == "black"
+    )
+    # Historical v2 queued snapshots remain settleable after upgrading policy to v3.
+    assert (
+        _frozen_rarity(
+            random.Random(1),
+            {
+                "rarity": {
+                    "policy_version": 2,
+                    "adjustments": {
+                        "purple": {"numerator": 1, "denominator": 2},
+                        "orange": {"numerator": 1, "denominator": 2},
+                    },
                     "total_weight": 1,
                     "distribution": [{"rarity": "black", "weight": 1}],
                 }
@@ -334,21 +356,23 @@ def test_virtual_recruitment_starts_with_snapshot_and_without_action_points(
     rarity_snapshot = recruitment.pool_snapshot["rarity"]
     assert rarity_snapshot["policy_version"] == VIRTUAL_RECRUITMENT_RARITY_POLICY_VERSION
     assert rarity_snapshot["adjustments"] == {
-        "purple": {"numerator": 1, "denominator": 2},
-        "orange": {"numerator": 1, "denominator": 2},
+        "green": {"numerator": 1, "denominator": 2},
+        "blue": {"numerator": 1, "denominator": 5},
+        "hermit": {"numerator": 1, "denominator": 5},
+        "purple": {"numerator": 1, "denominator": 10},
+        "orange": {"numerator": 0, "denominator": 1},
     }
     assert rarity_snapshot["distribution"]
     rarity_weights = {row["rarity"]: row["weight"] for row in rarity_snapshot["distribution"]}
     total_weight, _, base_distribution = get_recruitment_rarity_distribution()
     base_weights = dict(base_distribution)
-    assert rarity_weights["purple"] == base_weights["purple"] // 2
-    assert rarity_weights["orange"] == base_weights["orange"] // 2
-    assert rarity_weights["black"] == (
-        base_weights["black"]
-        + base_weights["purple"]
-        - rarity_weights["purple"]
-        + base_weights["orange"]
-        - rarity_weights["orange"]
+    assert rarity_weights["green"] == base_weights["green"] // 2
+    assert rarity_weights["blue"] == base_weights["blue"] // 5
+    assert rarity_weights["hermit"] == base_weights["hermit"] // 5
+    assert rarity_weights["purple"] == base_weights["purple"] // 10
+    assert rarity_weights["orange"] == 0
+    assert rarity_weights["black"] == base_weights["black"] + sum(
+        base_weights[rarity] - rarity_weights[rarity] for rarity in ("green", "blue", "hermit", "purple", "orange")
     )
     assert sum(rarity_weights.values()) == total_weight
     preview = recruitment.pool_snapshot["candidate_preview"]
@@ -781,3 +805,145 @@ def test_virtual_recruitment_batch_scan_reuses_catalog_and_avoids_second_hint_tr
         profile.refresh_from_db()
         assert profile.next_recruitment_at is not None
         assert profile.next_recruitment_at > scan_now
+
+
+@pytest.mark.django_db
+def test_virtual_recruitment_syncs_oath_bond_for_newly_recruited_purple_guest(
+    django_user_model,
+    load_guest_data,
+    monkeypatch,
+):
+    from gameplay.constants import BuildingKeys
+    from gameplay.models import Building, BuildingType, OathBond
+
+    profile = _create_v2_profile(django_user_model, username="virtual_recruit_oath_sync", juxian_level=3)
+    manor = profile.manor
+    oath_type, _ = BuildingType.objects.get_or_create(key=BuildingKeys.OATH_GROVE, defaults={"name": "结义林"})
+    Building.objects.update_or_create(manor=manor, building_type=oath_type, defaults={"level": 1})
+
+    green_tpl = GuestTemplate.objects.create(
+        key="vr_oath_green",
+        name="旧绿将",
+        archetype="military",
+        rarity="green",
+    )
+    old_green = create_guest_from_template(manor=manor, template=green_tpl, rarity="green")
+    OathBond.objects.create(manor=manor, guest=old_green)
+
+    purple_tpl = GuestTemplate.objects.create(
+        key="vr_oath_purple",
+        name="新紫将",
+        archetype="military",
+        rarity="purple",
+    )
+
+    def _draw_purple(**kwargs):
+        guest = create_guest_from_template(manor=kwargs["manor"], template=purple_tpl, rarity="purple", save=False)
+        return [virtual_recruitment._DrawnGuest(guest=guest, rarity="purple", template_id=purple_tpl.id)]
+
+    monkeypatch.setattr(virtual_recruitment, "_draw_virtual_candidates", _draw_purple)
+
+    now = timezone.now()
+    schedule = iter_virtual_recruitment_schedule(profile.id, now=now)[0]
+    _seed_healthy_recruitment_runtime(schedule.due_at + timedelta(seconds=1))
+    result = start_virtual_recruitment(schedule, now=schedule.due_at + timedelta(seconds=1))
+    assert result.recruitment_id is not None
+
+    bonded_ids = list(OathBond.objects.filter(manor=manor).values_list("guest_id", flat=True))
+    purple_ids = set(Guest.objects.filter(manor=manor, template=purple_tpl).values_list("id", flat=True))
+    # 结义林满额（1级=1人）时，自动把旧绿将替换为新招到的紫将保护。
+    assert len(bonded_ids) == 1
+    assert bonded_ids[0] in purple_ids
+    assert old_green.id not in bonded_ids
+
+
+@pytest.mark.django_db
+def test_virtual_recruitment_excludes_non_unique_orange_and_settles_legacy_v2_snapshot(
+    game_data,
+    django_user_model,
+):
+    profile = _create_v2_profile(django_user_model, username="virtual_legacy_orange_guard", juxian_level=4)
+    manor = profile.manor
+    pool = RecruitmentPool.objects.get(key="cunmu")
+
+    black_tpl = GuestTemplate.objects.create(
+        key="vr_legacy_black",
+        name="旧快照兜底黑",
+        archetype="military",
+        rarity="black",
+        recruitable=True,
+        is_world_unique=False,
+    )
+    non_unique_orange = GuestTemplate.objects.create(
+        key="vr_non_unique_orange",
+        name="老服非唯一橙",
+        archetype="military",
+        rarity="orange",
+        recruitable=True,
+        is_world_unique=False,
+    )
+    unique_orange = GuestTemplate.objects.create(
+        key="vr_now_unique_orange",
+        name="已转唯一橙",
+        archetype="military",
+        rarity="orange",
+        recruitable=True,
+        is_world_unique=True,
+    )
+
+    # 1. 新快照绝不包含任何橙将（即使是非唯一橙）。
+    fresh_snapshot = virtual_recruitment._build_pool_snapshot(pool=pool, manor=manor, captured_at=timezone.now())
+    assert "orange" not in fresh_snapshot["template_ids_by_rarity"]
+
+    # 2. 历史 v2 在途 PENDING 快照里冻结了已转全服唯一的橙将 ID，仍能平滑降级结算而不报 FAILED。
+    now = timezone.now()
+    legacy_snapshot = {
+        "snapshot_version": virtual_recruitment.VIRTUAL_RECRUITMENT_SNAPSHOT_VERSION,
+        "captured_at": now.isoformat(),
+        "pool": {
+            "id": int(pool.id),
+            "key": str(pool.key),
+            "name": str(pool.name),
+            "tier": str(pool.tier),
+            "cost": {"silver": 100},
+            "duration_seconds": 60,
+            "draw_count": 2,
+        },
+        "rarity": {
+            "policy_version": 2,
+            "source": "real_player_default",
+            "total_weight": 1_000_000,
+            "distribution": [
+                {"rarity": "orange", "weight": 1_000_000},
+            ],
+        },
+        "entries": [
+            {"id": 1, "template_id": int(unique_orange.id), "rarity": "orange", "archetype": "military", "weight": 10},
+            {"id": 2, "template_id": None, "rarity": "black", "archetype": None, "weight": 10},
+        ],
+        "template_ids_by_rarity": {
+            "orange": [int(non_unique_orange.id), int(unique_orange.id)],
+            "black": [int(black_tpl.id)],
+            "hermit": [],
+        },
+    }
+    row = GuestRecruitment.objects.create(
+        manor=manor,
+        bot_profile=profile,
+        pool=pool,
+        source=GuestRecruitment.Source.VIRTUAL,
+        seed=42,
+        status=GuestRecruitment.Status.PENDING,
+        complete_at=now - timedelta(seconds=5),
+        operation_id="legacy-v2-orange-snapshot-1",
+        quota_date=timezone.localdate(now),
+        quota_ordinal=1,
+        pool_snapshot=legacy_snapshot,
+    )
+    _seed_healthy_recruitment_runtime(now)
+    ok = finalize_virtual_guest_recruitment(row.id, now=now)
+    assert ok is True
+    row.refresh_from_db()
+    assert row.status == GuestRecruitment.Status.COMPLETED
+    assert not Guest.objects.filter(manor=manor, template__rarity="orange").exists()
+    assert Guest.objects.filter(manor=manor, template=black_tpl).exists()

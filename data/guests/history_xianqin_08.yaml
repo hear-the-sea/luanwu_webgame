@@ -2,7 +2,7 @@ heroes:
   blue:
   - key: hist_xianqin_0366
     name: 曹刿
-    avatar: monkey/其他随机角色/文男.png
+    avatar: pig/武051.png
     default_gender: male
     archetype: military
     flavor: （生卒年不详）春秋鲁国谋士。齐军攻鲁时，曹刿认为当政者目光短浅，主动求见鲁庄公，提出取信于民方可一战。长勺之战中，他建议待齐军三次击鼓、士气衰竭后再反击，鲁军因此大胜；追击前他又观察车辙和军旗，确认齐军不是诈败才下令前进。曹刿论战以“一鼓作气”之说闻名后世，是古代以弱胜强的经典战例。
@@ -16,7 +16,7 @@ heroes:
       agility: 16
   - key: hist_xianqin_0390
     name: 姬诵
-    avatar: monkey_wen_male5.png
+    avatar: monkey_wu_male14.png
     default_gender: male
     archetype: military
     flavor: （？—约前1021年）西周成王，周武王之子。他年幼即位，由叔父周公旦摄政；周公东征平定三监之乱，营建洛邑，稳定了周初局势，随后还政于成王。成王亲政后主持祭祀与诸侯会盟，延续分封制度，与子康王时期合称“成康之治”。他晚年将政务交给太子钊。成王处于周朝由草创走向稳固的阶段，其治世被视为西周盛世的开端。
@@ -30,7 +30,7 @@ heroes:
       agility: 18
   - key: hist_xianqin_0397
     name: 姬静
-    avatar: monkey_wen_male5.png
+    avatar: monkey_wu_male16.png
     default_gender: male
     archetype: military
     flavor: （？—前782年）西周宣王，名静。国人暴动后，他在召穆公等人保护下长大，共和行政结束后即位。宣王任用仲山甫、尹吉甫等大臣，出兵征伐猃狁、淮夷，一度重振周室声威，史称“宣王中兴”。晚年因千亩之战败于姜氏之戎，周军损失惨重，对外征伐也渐露疲态。
@@ -44,7 +44,7 @@ heroes:
       agility: 18
   - key: hist_xianqin_0398
     name: 姬宫涅
-    avatar: monkey_wen_female7.png
+    avatar: monkey_wu_female6.png
     default_gender: female
     archetype: military
     flavor: （？—前771年）西周幽王，名宫涅。他在位时宠爱褒姒，废黜申后和太子宜臼，改立褒姒之子伯服，动摇了王室与申国的关系。申侯随后联合犬戎攻入镐京，诸侯未能及时救援，幽王死于骊山，西周灭亡。后世流传的“烽火戏诸侯”故事对其亡国原因作了戏剧化解释，但细节多属后出传说，难以完全视为史实。
@@ -58,7 +58,7 @@ heroes:
       agility: 22
   - key: hist_xianqin_0399
     name: 姬宜臼
-    avatar: monkey_wen_male5.png
+    avatar: pig/武017.png
     default_gender: male
     archetype: military
     flavor: （？—前720年）东周平王，名宜臼，周幽王之子。幽王死后，他在申侯、郑武公、晋文侯等诸侯支持下即位，并将都城从镐京东迁洛邑，东周由此开始。东迁后，王室控制的土地和兵力大为缩减，对诸侯约束力下降。他在位后期又因政务与郑国产生嫌隙，双方一度交换人质，王室威信进一步受损。平王时期是周王室由盛转衰的转折点。
@@ -72,7 +72,7 @@ heroes:
       agility: 20
   - key: hist_xianqin_0370
     name: 叔孙豹
-    avatar: pig/文016.png
+    avatar: monkey/其他随机角色/文130_男.png
     default_gender: male
     archetype: civil
     flavor: （？—前538年）春秋鲁国大夫，叔孙氏宗主，名豹。他出使晋国时，范宣子问何为“死而不朽”，叔孙豹以“立德、立功、立言”作答，认为唯有这三种成就能使声名长久流传，此说成为后世“三不朽”的出处。他在鲁国任职期间，多次参与鲁国与晋、齐等国的外交事务，是春秋后期鲁国重要的卿大夫之一。
@@ -86,7 +86,7 @@ heroes:
       agility: 14
   - key: hist_xianqin_0381
     name: 孟姜
-    avatar: monkey/其他随机角色/文078_女.png
+    avatar: monkey_wen_female6.png
     default_gender: female
     archetype: civil
     flavor: （生卒年不详）春秋齐国大夫杞梁之妻，姓名失传，后世称孟姜。杞梁随齐庄公伐莒战死后，她迎丧于郊；齐庄公欲在郊外吊唁，她以郊吊非礼为由拒绝，庄公最终依礼改吊于其家。后世将她的故事不断敷演，逐渐与哭倒城墙、秦代修长城等传说合流，形成“孟姜女哭长城”的民间叙事。史籍所载的孟姜与后世传说已有很大距离。
@@ -100,7 +100,7 @@ heroes:
       agility: 16
   - key: hist_xianqin_0383
     name: 柳下惠
-    avatar: pig/文039.png
+    avatar: monkey_wen_male1.png
     default_gender: male
     archetype: civil
     flavor: （约前720年—前621年，一说生卒年不详）春秋鲁国大夫，展氏，名获，字禽，食邑柳下，谥惠，故称柳下惠。据《论语》记载，他担任士师时多次被罢免，却不肯离开鲁国，认为以正道事人，到哪里都难免被罢黜。后世还流传他寒夜收留受冻女子、以衣裹坐而不失礼的故事，“坐怀不乱”即由此而来，但此事多属传说。
@@ -114,7 +114,7 @@ heroes:
       agility: 14
   - key: hist_xianqin_0386
     name: 武庚
-    avatar: monkey/其他随机角色/武047_男.png
+    avatar: pig_wu_male9.png
     default_gender: male
     archetype: military
     flavor: （？—约前1039年）商纣王之子，名武庚，又称禄父。周武王灭商后，为安抚殷遗民，封他于殷地主持商王祭祀，并派管叔、蔡叔、霍叔就近监视。武王去世、周公摄政后，武庚联合三监与东夷诸部起兵反周。周公东征三年平定叛乱，武庚兵败被杀，殷遗民则被迁往他处安置。这场叛乱促使周朝调整分封格局，加强了对东方的控制。
@@ -128,7 +128,7 @@ heroes:
       agility: 18
   - key: hist_xianqin_0395
     name: 共伯和
-    avatar: monkey_wen_male3.png
+    avatar: monkey/其他随机角色/文119_男.png
     default_gender: male
     archetype: civil
     flavor: （生卒年不详）西周晚期共国国君，一说是诸侯。周厉王因国人暴动出奔后，太子静年幼，共伯和受诸侯推举主持朝政，与召穆公等人共同维持王室运转，史称“共和行政”。十四年后厉王去世，太子静即位为周宣王，共伯和还政退居。关于共和行政究竟由共伯和一人摄政，还是由周、召二公共同执政，古籍记载不一，后世仍有争论。
@@ -143,7 +143,7 @@ heroes:
   green:
   - key: hist_xianqin_0350
     name: 薳启强
-    avatar: monkey/其他随机角色/文037_男.png
+    avatar: duck_wen_male3.png
     default_gender: male
     archetype: civil
     flavor: （生卒年不详）薳启强，春秋时期楚国大夫，出自楚国薳氏，曾参与楚国与诸侯的会盟、聘问。
@@ -157,7 +157,7 @@ heroes:
       agility: 16
   - key: hist_xianqin_0351
     name: 子特
-    avatar: monkey/其他随机角色/武044_男_.png
+    avatar: monkey/其他随机角色/武108_男.png
     default_gender: male
     archetype: military
     flavor: （？—前469年）子特，宋昭公，春秋末宋国君主。《史记·宋微子世家》记其为公孙周之子，养于公宫，后继位为君。宋国都商丘，为殷商后裔封国；其在位时公室衰微，卿族势力强盛，君位继承多生变故，前469年宋国发生政变，昭公遇害。
@@ -171,7 +171,7 @@ heroes:
       agility: 20
   - key: hist_xianqin_0352
     name: 子田
-    avatar: pig_wu_male3.png
+    avatar: monkey_wu_male7.png
     default_gender: male
     archetype: military
     flavor: （前395年—前373年）子田，宋休公，战国前期宋国君主。宋为殷商后裔封国，都于商丘。《史记·宋微子世家》对其在位仅存世系与卒年，未载具体政事。其时三家分晋已成，宋国夹在魏、韩之间，须在强邻环伺下维持社稷；宋国公室自春秋以来屡受卿族侵逼，权力继续旁落。
@@ -185,7 +185,7 @@ heroes:
       agility: 20
   - key: hist_xianqin_0353
     name: 子偃
-    avatar: pig/武059.png
+    avatar: monkey_wu_male7.png
     default_gender: male
     archetype: military
     flavor: （？—前286年）子偃，宋康王，宋国末代君主，在位约四十年。他逐兄剔成君自立，后称王，曾东败齐、南败楚、西败魏，与列强结怨，诸侯称之为“桀宋”。连年用兵耗损国力，前286年齐湣王联合魏、楚伐宋，都城商丘陷落，偃出奔，死于温地，宋国灭亡。
@@ -199,7 +199,7 @@ heroes:
       agility: 22
   - key: hist_xianqin_0354
     name: 唐成公
-    avatar: monkey_wu_male3.png
+    avatar: monkey/其他随机角色/武108_男.png
     default_gender: male
     archetype: military
     flavor: （生卒年不详）唐成公，春秋唐国君主。唐国地处随枣走廊，是楚的附庸，国君常随楚军出征。前506年，他与蔡昭侯转而配合吴王阖闾伐楚，吴军五战入郢；次年楚在秦国援助下复国，唐国随即被楚吞并，成公事迹自此失载。
@@ -213,7 +213,7 @@ heroes:
       agility: 20
   - key: hist_xianqin_0355
     name: 姬捷
-    avatar: monkey/其他随机角色/武038_男.png
+    avatar: monkey/其他随机角色/武110_男.png
     default_gender: male
     archetype: military
     flavor: （？—前628年）姬捷，郑文公，郑厉公之子，在位约四十五年。郑国地处中原要冲，为晋、楚争霸所必争。前637年重耳流亡过郑，文公未以礼相待；城濮之战后郑国一度附晋，后又贰于楚，前630年晋、秦联军围郑，赖烛之武夜见秦伯说退秦师。后立公子兰为太子，即郑穆公。
@@ -227,7 +227,7 @@ heroes:
       agility: 20
   - key: hist_xianqin_0356
     name: 姬兰
-    avatar: monkey_wu_male1.png
+    avatar: pig/武061.png
     default_gender: male
     archetype: military
     flavor: （？—前606年）姬兰，郑穆公，郑文公之子。相传其母燕姞梦得兰草而生他，故以“兰”为名，事见《左传·宣公三年》。他在位时郑国夹于晋、楚之间，屡须周旋；其子孙此后形成“七穆”，罕、驷、良、游、国、印、丰七族长期分掌郑国政事。
@@ -241,7 +241,7 @@ heroes:
       agility: 20
   - key: hist_xianqin_0357
     name: 姬赤
-    avatar: pig/武050.png
+    avatar: monkey_wu_male3.png
     default_gender: male
     archetype: military
     flavor: （？—前660年）姬赤，卫懿公，卫惠公之子。相传他好鹤成癖，给鹤加官进禄、以轩车载之，国人因此怨望。前660年狄人攻卫，国人受甲者称“使鹤，鹤实有禄位，余焉能战”，懿公率军迎战于荧泽，兵败身死，卫都朝歌陷落。遗民在宋、齐援助下东迁，另立戴公、文公。
@@ -255,7 +255,7 @@ heroes:
       agility: 24
   - key: hist_xianqin_0358
     name: 姬衎
-    avatar: monkey_wu_male8.png
+    avatar: monkey/其他随机角色/武107_男.png
     default_gender: male
     archetype: military
     flavor: （？—前544年）姬衎，卫献公，卫定公之子。前559年，他因怠慢卿族孙林父、宁殖，被二人驱逐，出奔齐国；前547年在晋国与宁喜支持下复位，随即杀掉宁喜。孙氏、宁氏为卫国世卿，握有封邑与私兵，此后公室与卿族互相倾轧，君权日渐削弱。
@@ -269,7 +269,7 @@ heroes:
       agility: 20
   - key: hist_xianqin_0359
     name: 姬元
-    avatar: monkey/其他随机角色/武037_男.png
+    avatar: pig/武046.png
     default_gender: male
     archetype: military
     flavor: （？—前493年）姬元，卫灵公，卫襄公之子，在位约四十二年，其时长年周旋于晋、齐之间。孔子周游列国时多次至卫，灵公曾与夫人南子同车出游，使孔子为次乘，孔子以为耻而离去。晚年太子蒯聩因南子之故谋刺未遂，出奔他国，卫国从此陷入继承纷争。
@@ -283,7 +283,7 @@ heroes:
       agility: 20
   - key: hist_xianqin_0360
     name: 姬辄
-    avatar: monkey_wu_male3.png
+    avatar: pig_wu_male8.png
     default_gender: male
     archetype: military
     flavor: （？—前456年）姬辄，卫出公，卫灵公之孙、太子蒯聩之子。灵公卒后，他被南子与孔悝立为国君，前后两次在位。前480年，蒯聩在晋国支持下联合浑良夫、孔悝作乱入卫，辄出奔鲁国，子路结缨死于这场变乱；此后卫国父子争位、废立反复。
@@ -297,7 +297,7 @@ heroes:
       agility: 22
   - key: hist_xianqin_0361
     name: 蒯聩
-    avatar: pig/武010.png
+    avatar: monkey/其他随机角色/武108_男.png
     default_gender: male
     archetype: military
     flavor: （？—前478年）蒯聩，卫灵公太子。因夫人南子与宋国公子朝往来，他曾指使家臣刺杀南子，事败出奔宋、晋。前493年灵公卒，其子辄继位；前480年蒯聩在晋国支持下联合浑良夫、孔悝入卫，逐子自立，是为卫庄公。前478年卫国内乱，他出奔后被杀。
@@ -311,7 +311,7 @@ heroes:
       agility: 20
   - key: hist_xianqin_0362
     name: 南子
-    avatar: monkey_wen_female7.png
+    avatar: monkey_wen_female9.png
     default_gender: female
     archetype: civil
     flavor: （？—前478年）南子，宋国公主，卫灵公夫人。她与宋国公子朝素有往来，卫灵公曾应其请召朝至卫，太子蒯聩以此为耻而谋刺她，事败出奔。灵公卒后，她欲立公子郢，郢辞让，遂立蒯聩之子辄。孔子至卫时曾依礼相见，子路不悦，孔子发誓自明，事见《论语·雍也》。
@@ -325,7 +325,7 @@ heroes:
       agility: 18
   - key: hist_xianqin_0363
     name: 子朝
-    avatar: pig/武046.png
+    avatar: pig/武049.png
     default_gender: male
     archetype: military
     flavor: （生卒年不详）子朝，宋国公子，以貌美著称，故又称宋朝。卫灵公夫人南子出身宋国，与他素有往来；相传灵公曾应南子之请召其至卫，太子蒯聩以此为耻，遂谋刺南子，事败出奔。孔子曾以“宋朝之美”与祝鮀之佞并举，感叹处世之难；相关细节带有传闻色彩。
@@ -339,7 +339,7 @@ heroes:
       agility: 22
   - key: hist_xianqin_0364
     name: 姬息姑
-    avatar: pig_wu_male3.png
+    avatar: monkey/其他随机角色/武104_男.png
     default_gender: male
     archetype: military
     flavor: （？—前712年）姬息姑，鲁隐公，鲁惠公之子。因太子允年幼，他摄行国政十一年，始终以太子允为嗣，《春秋》记事即始于隐公元年（前722）。前712年，公子翚（羽父）先请杀太子允，被他拒绝，转而向允进谗，隐公在寪氏家中遇害，允即位为桓公。
@@ -353,7 +353,7 @@ heroes:
       agility: 18
   - key: hist_xianqin_0365
     name: 姬同
-    avatar: pig_wu_male3.png
+    avatar: monkey_wu_male2.png
     default_gender: male
     archetype: military
     flavor: （前706年—前662年）姬同，鲁庄公，鲁桓公之子，在位三十二年。前684年长勺之战，他采纳曹刿之计击败齐军。晚年未定嫡嗣，弟叔牙主张立庆父，季友毒杀叔牙、拥立公子般；庄公死后庆父连弑公子般与闵公，酿成“庆父不死，鲁难未已”之乱。
@@ -367,7 +367,7 @@ heroes:
       agility: 18
   - key: hist_xianqin_0367
     name: 曹沫
-    avatar: pig/武060.png
+    avatar: pig/武070.png
     default_gender: male
     archetype: military
     flavor: （生卒年不详）曹沫，春秋鲁国将领。据《史记·刺客列传》，他率军与齐三战皆败，鲁庄公只得献地求和；后在柯地会盟时持匕首劫持齐桓公，迫其允诺归还鲁国失地，桓公在管仲劝说下履约。此事又见于《公羊传》，作“曹刿劫盟”，与长勺之战的曹刿或为一人，尚无定论。
@@ -381,7 +381,7 @@ heroes:
       agility: 18
   - key: hist_xianqin_0368
     name: 臧文仲
-    avatar: monkey/其他随机角色/文052_男.png
+    avatar: pig_wen_male4.png
     default_gender: male
     archetype: civil
     flavor: （？—前617年）臧文仲，名辰，谥文，鲁国臧氏宗主，鲁庄公至文公时期执政。前639年鲁国大旱，他劝鲁僖公不要焚巫尪，而应修城郭、省用劝分。海鸟爰居止于鲁东门，他使人祭之，被展禽批评为越职；孔子又责其知柳下惠之贤而不举，故有“窃位”之讥。
@@ -395,7 +395,7 @@ heroes:
       agility: 14
   - key: hist_xianqin_0369
     name: 臧宣叔
-    avatar: monkey_wen_male2.png
+    avatar: monkey_wen_male9.png
     default_gender: male
     archetype: civil
     flavor: （生卒年不详）臧宣叔，名许，谥宣，臧文仲之子，春秋鲁国臧氏宗主。臧氏为鲁国世卿，与季氏、孟氏等共掌国政。前589年齐顷公伐鲁，他奉命赴晋乞师，晋郤克率诸侯之师救鲁，在鞍地大败齐军，战后鲁国得以收回汶阳之田。其子臧武仲多智，后因与季武子交恶，出奔邾、齐。
@@ -409,7 +409,7 @@ heroes:
       agility: 16
   - key: hist_xianqin_0371
     name: 季孙行父
-    avatar: monkey_wen_male9.png
+    avatar: monkey/其他随机角色/文130_男.png
     default_gender: male
     archetype: civil
     flavor: （？—前568年）季孙行父，谥文子，鲁国季氏宗主，历仕宣、成、襄三朝，长期执掌国政。史称其生活俭朴，家中妾不衣帛、马不食粟，并以谨言慎行著称。他曾多次出使晋、齐，参与诸侯盟会；孔子评其“三思而后行”，认为再思即可，事见《论语·公冶长》。
@@ -423,7 +423,7 @@ heroes:
       agility: 14
   - key: hist_xianqin_0372
     name: 季孙宿
-    avatar: monkey_wen_male1.png
+    avatar: monkey/其他随机角色/文049_男.png
     default_gender: male
     archetype: civil
     flavor: （？—前535年）季孙宿，谥武子，季文子之子，春秋鲁国正卿。前562年他主持作三军、三分公室，由三桓各领一军；前537年又废中军、四分公室，季氏独取其二。经此两度改制，鲁国公室的土地与兵权大多转入三桓之手，季氏由此成为三桓中实力最强的一支。
@@ -437,7 +437,7 @@ heroes:
       agility: 14
   - key: hist_xianqin_0373
     name: 季孙意如
-    avatar: monkey_wen_male4.png
+    avatar: pig/文038.png
     default_gender: male
     archetype: civil
     flavor: （？—前505年）季孙意如，谥平子，季武子之孙，春秋鲁国正卿。前517年鲁昭公联合郈氏、臧氏进攻季氏，他与叔孙、孟孙联手反击，昭公兵败出奔，流亡齐、晋，死于乾侯。季氏自此独专鲁政；其家臣阳虎在他死后一度囚禁其子季桓子。
@@ -451,7 +451,7 @@ heroes:
       agility: 16
   - key: hist_xianqin_0374
     name: 季孙斯
-    avatar: monkey_wen_male4.png
+    avatar: pig/文041.png
     default_gender: male
     archetype: civil
     flavor: （？—前492年）季孙斯，谥桓子，季平子之子，春秋末年鲁国正卿。前498年他支持孔子堕三都，拆毁费邑城墙；前496年齐国馈赠女乐，他与鲁定公受之，三日不听政，孔子遂离开鲁国，周游列国。临终前，他嘱其子季康子日后务必召回孔子。
@@ -465,7 +465,7 @@ heroes:
       agility: 18
   - key: hist_xianqin_0375
     name: 季孙肥
-    avatar: pig/文042.png
+    avatar: monkey/其他随机角色/文125_男.png
     default_gender: male
     archetype: civil
     flavor: （？—前468年）季孙肥，谥康子，季桓子之子，春秋末年鲁国正卿。前484年齐伐鲁，他任用冉有率师御敌；同年以厚礼迎孔子归鲁。孔子返鲁后，他曾问政，孔子答以“政者，正也”。后推行“以田赋”，按田亩增收军赋，孔子对此持异议。
@@ -479,7 +479,7 @@ heroes:
       agility: 16
   - key: hist_xianqin_0376
     name: 孟孙何忌
-    avatar: monkey_wen_male6.png
+    avatar: monkey/其他随机角色/文111_男.png
     default_gender: male
     archetype: civil
     flavor: （？—前481年）孟孙何忌，谥懿子，春秋鲁国孟氏宗主、三桓之一。他曾向孔子问孝，孔子答以生事、死葬、祭祀皆合于礼。其父孟僖子临终命他与南宫敬叔师事孔子。前498年孔子堕三都，他奉命拆毁孟氏私邑成，成邑宰公敛处父抗命不从，堕成未果。
@@ -493,7 +493,7 @@ heroes:
       agility: 16
   - key: hist_xianqin_0377
     name: 公山弗扰
-    avatar: monkey/其他随机角色/武044_男_.png
+    avatar: monkey/其他随机角色/武113_男.png
     default_gender: male
     archetype: military
     flavor: （生卒年不详）公山弗扰，又作公山不狃，春秋鲁国季氏家臣，任费邑宰。前498年孔子任鲁司寇、推行堕三都，他据费邑起兵袭鲁都，被申句须、乐颀击败，出奔齐国（一说奔吴）。《论语·阳货》载他曾召孔子，孔子一度欲往，为子路所阻。
@@ -507,7 +507,7 @@ heroes:
       agility: 18
   - key: hist_xianqin_0378
     name: 阳货
-    avatar: pig/文042.png
+    avatar: monkey/其他随机角色/文116_男.png
     default_gender: male
     archetype: civil
     flavor: （生卒年不详）阳货，名虎，春秋后期鲁国季氏家臣，一度执掌鲁国国政。前505年，他曾囚禁季桓子，迫其盟誓；前502年谋除三桓失败，先据阳关，后出奔齐，又转投晋国赵简子。《论语·阳货》载他馈孔子豚、劝其出仕，有“日月逝矣，岁不我与”之语。
@@ -521,7 +521,7 @@ heroes:
       agility: 14
   - key: hist_xianqin_0379
     name: 公伯寮
-    avatar: pig_wen_male3.png
+    avatar: pig_wen_male4.png
     default_gender: male
     archetype: civil
     flavor: （生卒年不详）公伯寮，又作公伯缭，字子周，春秋鲁人。他曾向季孙氏诋毁子路，子服景伯欲为之除害，孔子以“道之将行也与，命也”作答，事见《论语·宪问》。其是否列于孔门，《史记·仲尼弟子列传》不载，《孔子家语》则列为弟子，后世孔庙从祀亦有争议。
@@ -535,7 +535,7 @@ heroes:
       agility: 18
   - key: hist_xianqin_0380
     name: 杞梁
-    avatar: pig/武060.png
+    avatar: monkey_wu_male14.png
     default_gender: male
     archetype: military
     flavor: （？—前550年）杞梁，名殖，齐国大夫。齐庄公袭莒之役，他与华周率甲士夜入且于之隧，战死于莒郊。其妻迎丧，庄公欲在郊外吊唁，她以郊吊非礼辞谢，庄公遂亲至其家致哀，事见《左传·襄公二十三年》；后世孟姜女传说即由此附会。
@@ -549,7 +549,7 @@ heroes:
       agility: 18
   - key: hist_xianqin_0382
     name: 颜叔子
-    avatar: monkey_wen_male4.png
+    avatar: pig/文034.png
     default_gender: male
     archetype: civil
     flavor: （生卒年不详）颜叔子，相传为鲁国贤者，生平已不可考。传说他独居时，邻家寡妇因风雨毁屋前来投宿，他让妇人执烛，烛尽又续以薪，通宵不熄，以避嫌疑。后世常与柳下惠“坐怀不乱”并举，同被视为不欺暗室的典范；其事见于《诗经》毛传等注疏，未必实有。
@@ -563,7 +563,7 @@ heroes:
       agility: 14
   - key: hist_xianqin_0384
     name: 展喜
-    avatar: pig/文038.png
+    avatar: monkey_wen_male10.png
     default_gender: male
     archetype: civil
     flavor: （生卒年不详）展喜，春秋鲁国大夫。前634年齐孝公伐鲁，鲁僖公派他出境犒师，行前先向展禽（柳下惠）请教辞令。展喜引周公、太公旧盟与齐桓公尊王之功，说明背盟不祥，齐孝公遂退兵，鲁国因此免于兵祸，事见《左传·僖公二十六年》。
@@ -577,7 +577,7 @@ heroes:
       agility: 14
   - key: hist_xianqin_0385
     name: 子启
-    avatar: monkey_wen_male6.png
+    avatar: pig/文039.png
     default_gender: male
     archetype: civil
     flavor: （生卒年不详）子启，即微子启，商王帝乙之子、帝辛（纣）之兄，封于微。他屡谏纣王不听，遂出走。周公东征平定武庚之乱后，将殷遗民封给他，建宋国，都商丘，以奉商王祭祀。微子启死后，其弟微仲衍继立，孔子即微仲之后；《论语·微子》将他与箕子、比干并称“殷有三仁”。
@@ -591,7 +591,7 @@ heroes:
       agility: 14
   - key: hist_xianqin_0387
     name: 姬鲜
-    avatar: pig/武050.png
+    avatar: monkey_wu_male2.png
     default_gender: male
     archetype: military
     flavor: （？—约前1039年）管叔鲜，名鲜，周文王第三子、周武王之弟，封于管（今河南郑州一带）。武王灭商后，他与蔡叔度、霍叔处同被派往殷地监视武庚。周公摄政时，他联合武庚与东夷起兵，史称三监之乱；周公东征三年平定，管叔兵败被杀，此后周室营建洛邑以加强对东方的控制。
@@ -605,7 +605,7 @@ heroes:
       agility: 20
   - key: hist_xianqin_0388
     name: 姬度
-    avatar: pig/武060.png
+    avatar: pig_wu_male3.png
     default_gender: male
     archetype: military
     flavor: （？—约前1039年）姬度，史称蔡叔度，周文王之子、周武王之弟，封于蔡（今河南上蔡一带）。武王死后，他与管叔鲜、霍叔处同监武庚，后参与三监之乱，失败被周公放逐。其子蔡仲（胡）改行修德，被周公重新封于蔡，蔡国由此延续至春秋。
@@ -619,7 +619,7 @@ heroes:
       agility: 20
   - key: hist_xianqin_0389
     name: 姬处
-    avatar: monkey_wu_male8.png
+    avatar: monkey/其他随机角色/武107_男.png
     default_gender: male
     archetype: military
     flavor: （生卒年不详）姬处，史称霍叔处，周文王之子，封于霍（今山西霍州一带）。武王灭商后，他与管叔鲜、蔡叔度同被派往殷地监视武庚。周公摄政时三人参与叛乱，史称三监之乱，事败后据《史记》记载被废为庶人；霍国至春秋初年为晋献公所灭，故地后为晋国霍邑。
@@ -633,7 +633,7 @@ heroes:
       agility: 20
   - key: hist_xianqin_0391
     name: 姬钊
-    avatar: monkey_wu_male16.png
+    avatar: monkey/其他随机角色/武047_男.png
     default_gender: male
     archetype: military
     flavor: （？—约前996年）姬钊，周康王，周成王之子，在位约二十六年。即位后命毕公高治理成周，作《毕命》；青铜器小盂鼎铭文记其命盂征伐鬼方、献俘告庙。旧史称成康之际天下安宁，刑罚四十余年搁置不用，“成康之治”即由此得名，其子昭王继位后周室渐衰。
@@ -647,7 +647,7 @@ heroes:
       agility: 18
   - key: hist_xianqin_0392
     name: 姬瑕
-    avatar: pig/武050.png
+    avatar: monkey_wu_male6.png
     default_gender: male
     archetype: military
     flavor: （？—约前977年）姬瑕，周昭王，周康王之子。他曾多次南征荆楚，史墙盘铭文称其“广笞楚荆，唯狩南行”。据《史记》与青铜器铭文，昭王十九年南征渡汉水时全军覆没，王亦死于军中，周人讳言此事；胶船解体之说见于后世《帝王世纪》，属传说，难以视为信史。
@@ -661,7 +661,7 @@ heroes:
       agility: 20
   - key: hist_xianqin_0393
     name: 姬满
-    avatar: pig/武010.png
+    avatar: monkey_wu_male16.png
     default_gender: male
     archetype: military
     flavor: （约前1054年—约前949年）姬满，周穆王，周昭王之子，在位约五十五年。他曾西征犬戎，传统史籍称其“得四白狼四白鹿以归”，又命吕侯制定刑书，即《尚书·吕刑》。八骏西行、瑶池会西王母等情节主要见于战国以后成书的《穆天子传》，属于传说。
@@ -675,7 +675,7 @@ heroes:
       agility: 20
   - key: hist_xianqin_0394
     name: 姬胡
-    avatar: monkey_wu_male3.png
+    avatar: monkey_wu_male7.png
     default_gender: male
     archetype: military
     flavor: （？—前828年）姬胡，周厉王，西周君主。他任用荣夷公推行“专利”，将山林川泽之利收归王室，又以卫巫监视议论者，国人敢怒而不敢言，只能“道路以目”。前841年国人暴动，厉王出奔彘（今山西霍州），十四年后死于该地，朝政由共和行政代掌。
@@ -689,7 +689,7 @@ heroes:
       agility: 20
   - key: hist_xianqin_0396
     name: 姬虎
-    avatar: pig/文039.png
+    avatar: pig/文016.png
     default_gender: male
     archetype: civil
     flavor: （生卒年不详）姬虎，谥穆，史称召穆公，召公奭后裔，周厉王、宣王时重臣。其先祖召公奭为周初太保，与周公旦分陕而治。国人暴动时，他将太子静藏于家中，以己子代太子而死；共和行政期间与周定公共同主政。宣王时受命征伐淮夷，《诗经·大雅·江汉》即咏其事。

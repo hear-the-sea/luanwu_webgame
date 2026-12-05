@@ -11,7 +11,7 @@ from django.db import transaction
 from battle.models import TroopTemplate
 from common.constants.virtual_players import VIRTUAL_PLAYER_EXCLUDED_TROOP_KEYS
 from core.config import GUEST
-from gameplay.constants import BuildingKeys
+from gameplay.constants import BUILDING_MAX_LEVELS, BuildingKeys
 from gameplay.models import Building, BuildingType, InventoryItem, ItemTemplate, Manor, PlayerTechnology, PlayerTroop
 from gameplay.models.manor import (
     GUEST_CAPACITY_BASE,
@@ -32,9 +32,16 @@ from guests.services.equipment_stats import apply_set_bonuses, apply_template_st
 from guests.services.recruitment_guests import create_guest_from_template
 from guests.utils.equipment_utils import SET_STAT_FIELD_MAP
 
-from .bootstrap_assets import RARITY_RANK, _configured_max_rarity, guest_random, guest_seed_attributes
+from .bootstrap_assets import (
+    RARITY_RANK,
+    _configured_max_rarity,
+    bootstrap_guest_max_rarity_rank,
+    guest_random,
+    guest_seed_attributes,
+)
 from .bootstrap_catalog import BootstrapCatalog
 from .inventory_budget import apply_inventory_daily_caps
+from .oath_policy import seed_virtual_player_oath_bonds_locked
 from .projection import BootstrapAssetTargets
 from .random_context import RandomContext
 
@@ -273,6 +280,7 @@ def _materialize_guests(
     account_created_at: datetime,
     now: datetime,
     growth_stage: int,
+    prestige_band: str = "",
 ) -> tuple[tuple[Guest, ...], tuple[GearItem, ...], tuple[GuestSkill, ...]]:
     _validate_guest_repeats(assets=assets, catalog=catalog)
     guest_catalog = {entry.key: entry for entry in catalog.guests}
@@ -295,10 +303,10 @@ def _materialize_guests(
         skill_keys,
         label="skill",
     )
-    guest_max_rarity = _configured_max_rarity(
+    guest_max_rarity = bootstrap_guest_max_rarity_rank(
         config,
-        field="guest_max_rarity_by_stage",
         growth_stage=growth_stage,
+        prestige_band=prestige_band,
     )
     gear_max_rarity = _configured_max_rarity(
         config,
@@ -621,6 +629,7 @@ def materialize_bootstrap_assets(
     account_created_at: datetime,
     now: datetime,
     growth_stage: int,
+    prestige_band: str = "",
     virtual_troop_capacity: int | None = None,
 ) -> MaterializedBootstrapAssets:
     _require_atomic()
@@ -665,6 +674,14 @@ def materialize_bootstrap_assets(
         account_created_at=account_created_at,
         now=now,
         growth_stage=growth_stage,
+        prestige_band=prestige_band,
+    )
+    oath_max_level = int(BUILDING_MAX_LEVELS[BuildingKeys.OATH_GROVE])
+    oath_capacity = max(0, min(oath_max_level, int(assets.building_levels.get(BuildingKeys.OATH_GROVE, 0) or 0)))
+    seed_virtual_player_oath_bonds_locked(
+        manor=manor,
+        guests=guests,
+        oath_capacity=oath_capacity,
     )
     troops = _materialize_troops(
         manor=manor,

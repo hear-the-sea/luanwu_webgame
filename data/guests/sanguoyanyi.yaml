@@ -71,7 +71,7 @@ heroes:
     default_gender: female
     default_morality: 82
     recruitable: true
-    avatar: monkey_wu_female4.png
+    avatar: monkey_wu_female3.png
     growth_range:
     - 5
     - 9
@@ -87,7 +87,7 @@ heroes:
     default_gender: male
     default_morality: 45
     recruitable: true
-    avatar: monkey_wen_male5.png
+    avatar: pig_wen_male3.png
     growth_range:
     - 5
     - 9
@@ -103,7 +103,7 @@ heroes:
     default_gender: male
     default_morality: 48
     recruitable: true
-    avatar: monkey_wen_male6.png
+    avatar: pig_wen_male2.png
     growth_range:
     - 5
     - 9
@@ -119,7 +119,7 @@ heroes:
     default_gender: male
     default_morality: 85
     recruitable: true
-    avatar: monkey_wen_male7.png
+    avatar: monkey/其他随机角色/文105_男.png
     growth_range:
     - 5
     - 8
@@ -135,7 +135,7 @@ heroes:
     default_gender: female
     default_morality: 82
     recruitable: true
-    avatar: monkey_wen_female4.png
+    avatar: monkey/三国两晋与南北朝/吴国太.png
     growth_range:
     - 5
     - 9
@@ -151,7 +151,7 @@ heroes:
     default_gender: female
     default_morality: 92
     recruitable: true
-    avatar: monkey_wen_female5.png
+    avatar: monkey_wen_female6.png
     growth_range:
     - 5
     - 8
@@ -167,7 +167,7 @@ heroes:
     default_gender: female
     default_morality: 90
     recruitable: true
-    avatar: monkey_wen_female6.png
+    avatar: monkey/其他随机角色/文084_女.png
     growth_range:
     - 5
     - 8
@@ -183,7 +183,7 @@ heroes:
     default_gender: male
     default_morality: 86
     recruitable: true
-    avatar: monkey_wen_male8.png
+    avatar: monkey/其他随机角色/文161_男.png
     growth_range:
     - 5
     - 9
@@ -199,7 +199,7 @@ heroes:
     default_gender: male
     default_morality: 75
     recruitable: true
-    avatar: monkey_wen_male9.png
+    avatar: monkey/其他随机角色/文126_男.png
     growth_range:
     - 6
     - 9
@@ -215,7 +215,7 @@ heroes:
     default_gender: male
     default_morality: 88
     recruitable: true
-    avatar: pig/武007.png
+    avatar: pig/武058.png
     growth_range:
     - 6
     - 9
@@ -231,7 +231,7 @@ heroes:
     default_gender: male
     default_morality: 45
     recruitable: true
-    avatar: pig/武008.png
+    avatar: monkey_wu_male3.png
     growth_range:
     - 6
     - 9
@@ -247,7 +247,7 @@ heroes:
     default_gender: female
     default_morality: 65
     recruitable: true
-    avatar: monkey_wu_female.png
+    avatar: monkey/其他随机角色/武083_女_.png
     growth_range:
     - 6
     - 9
@@ -263,7 +263,7 @@ heroes:
     default_gender: male
     default_morality: 85
     recruitable: true
-    avatar: pig/武009.png
+    avatar: monkey/其他随机角色/武107_男.png
     growth_range:
     - 5
     - 9
@@ -310,7 +310,7 @@ heroes:
     default_gender: male
     default_morality: 68
     recruitable: true
-    avatar: pig/武017.png
+    avatar: pig/武061.png
     growth_range:
     - 3
     - 7
@@ -326,7 +326,7 @@ heroes:
     default_gender: male
     default_morality: 84
     recruitable: true
-    avatar: monkey_wen_male11.png
+    avatar: pig/文016.png
     growth_range:
     - 3
     - 7
@@ -342,7 +342,7 @@ heroes:
     default_gender: male
     default_morality: 92
     recruitable: true
-    avatar: duck_wen_male1.png
+    avatar: pig/文042.png
     growth_range:
     - 4
     - 7
@@ -358,7 +358,7 @@ heroes:
     default_gender: male
     default_morality: 50
     recruitable: true
-    avatar: pig/武021.png
+    avatar: monkey/其他随机角色/武126_男.png
     growth_range:
     - 3
     - 6
@@ -374,7 +374,7 @@ heroes:
     default_gender: male
     default_morality: 52
     recruitable: true
-    avatar: duck_wen_male2.png
+    avatar: monkey/其他随机角色/文102_男.png
     growth_range:
     - 3
     - 7
@@ -390,7 +390,7 @@ heroes:
     default_gender: male
     default_morality: 48
     recruitable: true
-    avatar: pig/武023.png
+    avatar: monkey_wu_male2.png
     growth_range:
     - 3
     - 6
@@ -406,7 +406,7 @@ heroes:
     default_gender: male
     default_morality: 50
     recruitable: true
-    avatar: pig/武026.png
+    avatar: monkey_wu_male1.png
     growth_range:
     - 3
     - 7
@@ -422,7 +422,7 @@ heroes:
     default_gender: male
     default_morality: 58
     recruitable: true
-    avatar: pig/武028.png
+    avatar: monkey/其他随机角色/武108_男.png
     growth_range:
     - 3
     - 7
@@ -438,7 +438,7 @@ heroes:
     default_gender: male
     default_morality: 58
     recruitable: true
-    avatar: pig/武030.png
+    avatar: monkey_wu_male7.png
     growth_range:
     - 3
     - 7
@@ -454,7 +454,7 @@ heroes:
     default_gender: male
     default_morality: 48
     recruitable: true
-    avatar: pig/武032.png
+    avatar: monkey/其他随机角色/武121_男.png
     growth_range:
     - 3
     - 7
@@ -470,7 +470,7 @@ heroes:
     default_gender: male
     default_morality: 52
     recruitable: true
-    avatar: pig/武046.png
+    avatar: pig/武016.png
     growth_range:
     - 3
     - 6
@@ -486,7 +486,7 @@ heroes:
     default_gender: male
     default_morality: 42
     recruitable: true
-    avatar: pig/武047.png
+    avatar: pig/武017.png
     growth_range:
     - 3
     - 6
@@ -502,7 +502,7 @@ heroes:
     default_gender: male
     default_morality: 45
     recruitable: true
-    avatar: pig/武048.png
+    avatar: monkey/其他随机角色/武121_男.png
     growth_range:
     - 3
     - 6
@@ -518,7 +518,7 @@ heroes:
     default_gender: male
     default_morality: 30
     recruitable: true
-    avatar: pig/武049.png
+    avatar: pig/武008.png
     growth_range:
     - 3
     - 7
@@ -534,7 +534,7 @@ heroes:
     default_gender: male
     default_morality: 28
     recruitable: true
-    avatar: duck_wen_male3.png
+    avatar: monkey_wen_male7.png
     growth_range:
     - 3
     - 6
@@ -550,7 +550,7 @@ heroes:
     default_gender: male
     default_morality: 46
     recruitable: true
-    avatar: pig/武050.png
+    avatar: monkey_wu_male3.png
     growth_range:
     - 3
     - 6
@@ -566,7 +566,7 @@ heroes:
     default_gender: male
     default_morality: 52
     recruitable: true
-    avatar: pig/武051.png
+    avatar: monkey/其他随机角色/武107_男.png
     growth_range:
     - 3
     - 7
@@ -582,7 +582,7 @@ heroes:
     default_gender: male
     default_morality: 52
     recruitable: true
-    avatar: pig/武052.png
+    avatar: monkey/其他随机角色/武121_男.png
     growth_range:
     - 3
     - 7
@@ -598,7 +598,7 @@ heroes:
     default_gender: male
     default_morality: 52
     recruitable: true
-    avatar: pig/武053.png
+    avatar: pig/武048.png
     growth_range:
     - 3
     - 7
@@ -614,7 +614,7 @@ heroes:
     default_gender: male
     default_morality: 52
     recruitable: true
-    avatar: pig/武054.png
+    avatar: pig/武056.png
     growth_range:
     - 3
     - 7
@@ -630,7 +630,7 @@ heroes:
     default_gender: male
     default_morality: 58
     recruitable: true
-    avatar: pig_wen_male1.png
+    avatar: monkey/其他随机角色/文133_男.png
     growth_range:
     - 4
     - 7
@@ -646,7 +646,7 @@ heroes:
     default_gender: male
     default_morality: 50
     recruitable: true
-    avatar: pig_wen_male2.png
+    avatar: monkey/其他随机角色/文101_男.png
     growth_range:
     - 3
     - 6
@@ -662,7 +662,7 @@ heroes:
     default_gender: male
     default_morality: 48
     recruitable: true
-    avatar: pig/武055.png
+    avatar: monkey/其他随机角色/武106_男.png
     growth_range:
     - 3
     - 6
@@ -678,7 +678,7 @@ heroes:
     default_gender: male
     default_morality: 46
     recruitable: true
-    avatar: pig_wen_male3.png
+    avatar: monkey/其他随机角色/文130_男.png
     growth_range:
     - 3
     - 7
@@ -694,7 +694,7 @@ heroes:
     default_gender: male
     default_morality: 35
     recruitable: true
-    avatar: pig/武056.png
+    avatar: pig/武054.png
     growth_range:
     - 3
     - 6
@@ -710,7 +710,7 @@ heroes:
     default_gender: male
     default_morality: 35
     recruitable: true
-    avatar: pig/武057.png
+    avatar: pig_wu_male1.png
     growth_range:
     - 3
     - 6
@@ -722,7 +722,7 @@ heroes:
     flavor: 蔡瑁族弟、蔡中之兄，与弟同受曹操派遣潜入江东诈降。二人自以为演得天衣无缝，实则早被周瑜一眼看穿，不仅成为周瑜向曹操传递黄盖诈降书的绝佳传声筒，出征祭旗之际更被周瑜当场拿下，斩首祭奠东吴大旗。出自《三国演义》。
   - key: hero_sgyy_0147
     name: 管亥
-    avatar: pig/武080.png
+    avatar: pig/武048.png
     archetype: military
     flavor: 青州黄巾军骁将，身长力大，使一口大刀，统率数万黄巾余众围困北海太守孔融，阵前连斩北海悍将宗宝。后太史慈单骑突围请来刘备援军，管亥在阵前与关羽大战数十合，终不敌青龙偃月刀而殒命沙场。出自《三国演义》。
     default_gender: male
@@ -742,7 +742,7 @@ heroes:
     default_gender: male
     default_morality: 48
     recruitable: true
-    avatar: pig/武059.png
+    avatar: pig_wu_male7.png
     growth_range:
     - 3
     - 7
@@ -758,7 +758,7 @@ heroes:
     default_gender: male
     default_morality: 48
     recruitable: true
-    avatar: pig/武060.png
+    avatar: pig_wu_male7.png
     growth_range:
     - 3
     - 7
@@ -774,7 +774,7 @@ heroes:
     default_gender: male
     default_morality: 74
     recruitable: true
-    avatar: pig_wen_male4.png
+    avatar: monkey/其他随机角色/文052_男.png
     growth_range:
     - 3
     - 7
@@ -790,7 +790,7 @@ heroes:
     default_gender: male
     default_morality: 75
     recruitable: true
-    avatar: pig/武010.png
+    avatar: pig/武008.png
     growth_range:
     - 4
     - 7
@@ -806,7 +806,7 @@ heroes:
     default_gender: male
     default_morality: 55
     recruitable: true
-    avatar: pig/武011.png
+    avatar: pig_wu_male5.png
     growth_range:
     - 4
     - 7
@@ -822,7 +822,7 @@ heroes:
     default_gender: male
     default_morality: 45
     recruitable: true
-    avatar: pig/武013.png
+    avatar: monkey/其他随机角色/武118_男.png
     growth_range:
     - 3
     - 7
@@ -838,7 +838,7 @@ heroes:
     default_gender: male
     default_morality: 48
     recruitable: true
-    avatar: pig/武014.png
+    avatar: pig/武013.png
     growth_range:
     - 4
     - 7
@@ -854,7 +854,7 @@ heroes:
     default_gender: male
     default_morality: 68
     recruitable: true
-    avatar: pig/武015.png
+    avatar: pig/武016.png
     growth_range:
     - 4
     - 7
@@ -870,7 +870,7 @@ heroes:
     default_gender: male
     default_morality: 76
     recruitable: true
-    avatar: pig/武016.png
+    avatar: pig/武060.png
     growth_range:
     - 3
     - 7

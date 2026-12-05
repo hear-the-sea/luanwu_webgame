@@ -139,6 +139,26 @@ def recruitment_hall_resolution_error_response(
     )
 
 
+def _format_failed_candidate_message(failed_candidates: list[Any]) -> str:
+    unique_unavailable_count = sum(
+        1
+        for candidate in failed_candidates
+        if getattr(candidate, "_failure_reason", None) == "world_unique_unavailable"
+    )
+    already_owned_count = sum(
+        1 for candidate in failed_candidates if getattr(candidate, "_failure_reason", None) == "already_owned"
+    )
+    other_failed_count = len(failed_candidates) - unique_unavailable_count - already_owned_count
+    parts: list[str] = []
+    if unique_unavailable_count > 0:
+        parts.append(f"{unique_unavailable_count} 名唯一名将已投奔他处")
+    if already_owned_count > 0:
+        parts.append(f"{already_owned_count} 名候选已有同名门客")
+    if other_failed_count > 0:
+        parts.append(f"门客容量不足，{other_failed_count} 名候选未能招募")
+    return "；".join(parts)
+
+
 def candidate_action_success_response(
     request: HttpRequest,
     manor: Any,
@@ -194,10 +214,9 @@ def candidate_action_success_response(
 
     if outcome.succeeded:
         success_message = format_bulk_recruit_success_message(outcome.succeeded, preview_limit=preview_limit)
+        failed_message = _format_failed_candidate_message(outcome.failed) if outcome.failed else ""
         if is_ajax:
-            message = success_message
-            if outcome.failed:
-                message = f"{message}；门客容量不足，{len(outcome.failed)} 名候选未能招募"
+            message = f"{success_message}；{failed_message}" if failed_message else success_message
             return recruitment_hall_response(
                 request,
                 manor,
@@ -206,15 +225,15 @@ def candidate_action_success_response(
                 use_cache=False,
             )
         messages.success(request, success_message)
-        if outcome.failed:
-            messages.warning(request, f"门客容量不足，{len(outcome.failed)} 名候选未能招募")
+        if failed_message:
+            messages.warning(request, failed_message)
         return redirect("gameplay:recruitment_hall")
 
     if outcome.failed:
         return recruitment_hall_response(
             request,
             manor,
-            f"门客容量不足，{len(outcome.failed)} 名候选未能招募",
+            _format_failed_candidate_message(outcome.failed),
             is_ajax=is_ajax,
             status=200,
             message_level="warning",

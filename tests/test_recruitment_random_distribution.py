@@ -5,7 +5,13 @@ from collections import Counter
 
 import pytest
 
-from guests.utils.recruitment_utils import choose_rarity, get_recruitment_rarity_distribution
+from guests.utils.recruitment_utils import (
+    can_recruit_orange_with_prestige,
+    choose_rarity,
+    get_orange_recruitment_min_prestige,
+    get_recruitment_rarity_distribution,
+    resolve_orange_weight_for_prestige,
+)
 
 
 class FixedRoll:
@@ -66,3 +72,49 @@ def test_seed_replays_draws_without_reseeding_each_candidate():
     assert first == draw_batch(20261017)
     assert first != draw_batch(20261018)
     assert len(set(first)) > 1
+
+
+@pytest.mark.parametrize(
+    "prestige, expected_weight",
+    [
+        (0, 0),
+        (1999, 0),
+        (2000, 50),
+        (5000, 75),
+        (8000, 100),
+        (19000, 125),
+        (30000, 150),
+        (45000, 175),
+        (60000, 200),
+        (90000, 225),
+        (120000, 250),
+        (180000, 275),
+        (240000, 300),
+        (500000, 300),
+    ],
+)
+def test_orange_weight_scales_smoothly_with_prestige_and_locks_below_threshold(prestige, expected_weight):
+    assert get_orange_recruitment_min_prestige() == 2000
+    assert resolve_orange_weight_for_prestige(prestige) == expected_weight
+    assert can_recruit_orange_with_prestige(prestige) is (expected_weight > 0)
+
+    total, _, distribution = get_recruitment_rarity_distribution(prestige=prestige)
+    dist_map = dict(distribution)
+    assert total == 1_000_000
+    assert sum(weight for _, weight in distribution) == 1_000_000
+    assert dist_map["orange"] == expected_weight
+    assert dist_map["purple"] == 600
+    assert dist_map["hermit"] == 300
+    assert dist_map["blue"] == 2500
+    assert dist_map["green"] == 7000
+    assert dist_map["gray"] == 50000
+    assert dist_map["black"] == 1_000_000 - (expected_weight + 300 + 600 + 2500 + 7000 + 50000)
+
+
+def test_low_prestige_full_roll_range_never_produces_orange():
+    assert choose_rarity(FixedRoll(1), prestige=1999) == "hermit"
+    assert choose_rarity(FixedRoll(1), prestige=2000) == "orange"
+    assert choose_rarity(FixedRoll(50), prestige=2000) == "orange"
+    assert choose_rarity(FixedRoll(51), prestige=2000) == "hermit"
+    assert choose_rarity(FixedRoll(300), prestige=240000) == "orange"
+    assert choose_rarity(FixedRoll(301), prestige=240000) == "hermit"

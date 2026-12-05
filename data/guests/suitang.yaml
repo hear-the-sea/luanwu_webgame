@@ -180,6 +180,7 @@ heroes:
   - key: hero_suitang_0101
     name: 李元霸
     archetype: military
+    is_world_unique: true
     default_gender: male
     default_morality: 50
     recruitable: true
@@ -200,7 +201,7 @@ heroes:
     default_gender: male
     default_morality: 60
     recruitable: true
-    avatar: monkey_wu_male9.png
+    avatar: monkey_wu_male11.png
     growth_range:
     - 5
     - 9
@@ -216,7 +217,7 @@ heroes:
     default_gender: male
     default_morality: 68
     recruitable: true
-    avatar: monkey_wu_male10.png
+    avatar: monkey/隋唐演义/尚师徒.png
     growth_range:
     - 5
     - 9
@@ -232,7 +233,7 @@ heroes:
     default_gender: male
     default_morality: 50
     recruitable: true
-    avatar: monkey_wu_male11.png
+    avatar: pig/武054.png
     growth_range:
     - 5
     - 9
@@ -248,7 +249,7 @@ heroes:
     default_gender: male
     default_morality: 78
     recruitable: true
-    avatar: monkey_wu_male12.png
+    avatar: monkey_wu_male2.png
     growth_range:
     - 5
     - 9
@@ -264,7 +265,7 @@ heroes:
     default_gender: male
     default_morality: 82
     recruitable: true
-    avatar: monkey_wu_male13.png
+    avatar: monkey_wu_male6.png
     growth_range:
     - 5
     - 8
@@ -280,7 +281,7 @@ heroes:
     default_gender: male
     default_morality: 55
     recruitable: true
-    avatar: monkey_wu_male14.png
+    avatar: pig_wu_male1.png
     growth_range:
     - 5
     - 8
@@ -296,7 +297,7 @@ heroes:
     default_gender: male
     default_morality: 80
     recruitable: true
-    avatar: monkey_wu_male16.png
+    avatar: pig/武053.png
     growth_range:
     - 5
     - 9
@@ -312,7 +313,7 @@ heroes:
     default_gender: male
     default_morality: 72
     recruitable: true
-    avatar: pig_wu_male1.png
+    avatar: monkey/其他随机角色/武107_男.png
     growth_range:
     - 5
     - 8
@@ -328,7 +329,7 @@ heroes:
     default_gender: male
     default_morality: 82
     recruitable: true
-    avatar: pig_wu_male2.png
+    avatar: monkey/其他随机角色/武107_男.png
     growth_range:
     - 5
     - 8
@@ -344,7 +345,7 @@ heroes:
     default_gender: male
     default_morality: 58
     recruitable: true
-    avatar: pig_wu_male3.png
+    avatar: monkey/其他随机角色/武126_男.png
     growth_range:
     - 5
     - 9
@@ -360,7 +361,7 @@ heroes:
     default_gender: male
     default_morality: 65
     recruitable: true
-    avatar: pig_wu_male4.png
+    avatar: pig/武054.png
     growth_range:
     - 5
     - 8
@@ -376,7 +377,7 @@ heroes:
     default_gender: male
     default_morality: 78
     recruitable: true
-    avatar: pig_wu_male5.png
+    avatar: pig/武062.png
     growth_range:
     - 5
     - 9
@@ -388,7 +389,7 @@ heroes:
     flavor: 罗成之子，少年英雄，年仅十六岁便在演武场夺得扫北元帅印，继承祖传罗家枪法，英姿飒爽、锋芒毕露。率军北征突厥，连破敌阵救出被困的李世民，立下不世之功。他性情孤傲重承诺，晚年出征西凉时盘肠大战老将王不超，同归于尽，尽显罗家满门忠烈本色。出自《隋唐演义》。
   - key: hero_suitang_0106
     name: 秦用
-    avatar: monkey_wu_male9.png
+    avatar: pig_wu_male2.png
     archetype: military
     flavor: 大明府黄脸汉将，秦琼义子，位列隋唐四猛之一，号称“铜锤将”。他手使一对八棱梅花亮银锤，勇猛绝伦，曾助瓦岗军大破铜旗阵，更在阵前一锤砸死突厥大将红海，少年英气令敌军闻风丧胆。出自《隋唐演义》。
     default_gender: male
@@ -408,7 +409,7 @@ heroes:
     default_gender: female
     default_morality: 82
     recruitable: true
-    avatar: monkey_wen_female1.png
+    avatar: monkey/其他随机角色/文170_女.png
     growth_range:
     - 5
     - 9
@@ -425,7 +426,7 @@ heroes:
     default_gender: male
     default_morality: 85
     recruitable: true
-    avatar: pig_wu_male7.png
+    avatar: monkey_wu_male8.png
     growth_range:
     - 4
     - 7
@@ -441,7 +442,7 @@ heroes:
     default_gender: male
     default_morality: 78
     recruitable: true
-    avatar: pig_wu_male8.png
+    avatar: pig/武014.png
     growth_range:
     - 4
     - 7
@@ -457,7 +458,7 @@ heroes:
     default_gender: male
     default_morality: 76
     recruitable: true
-    avatar: pig_wu_male9.png
+    avatar: pig/武088.png
     growth_range:
     - 3
     - 7
@@ -473,7 +474,7 @@ heroes:
     default_gender: male
     default_morality: 74
     recruitable: true
-    avatar: duck_wu_male1.png
+    avatar: pig_wu_male4.png
     growth_range:
     - 3
     - 7
@@ -489,7 +490,7 @@ heroes:
     default_gender: female
     default_morality: 68
     recruitable: true
-    avatar: monkey_wu_female2.png
+    avatar: monkey_wu_female3.png
     growth_range:
     - 4
     - 7
@@ -505,7 +506,7 @@ heroes:
     default_gender: male
     default_morality: 65
     recruitable: true
-    avatar: duck_wu_male2.png
+    avatar: pig/武013.png
     growth_range:
     - 4
     - 7
@@ -537,7 +538,7 @@ heroes:
     default_gender: female
     default_morality: 78
     recruitable: true
-    avatar: monkey_wu_female4.png
+    avatar: monkey_wu_female3.png
     growth_range:
     - 3
     - 7
@@ -553,7 +554,7 @@ heroes:
     default_gender: female
     default_morality: 80
     recruitable: true
-    avatar: monkey_wu_female5.png
+    avatar: monkey/其他随机角色/武129_女.png
     growth_range:
     - 3
     - 7
@@ -569,7 +570,7 @@ heroes:
     default_gender: female
     default_morality: 76
     recruitable: true
-    avatar: monkey_wu_female6.png
+    avatar: monkey_wu_female3.png
     growth_range:
     - 3
     - 7
@@ -601,7 +602,7 @@ heroes:
     default_gender: female
     default_morality: 75
     recruitable: true
-    avatar: monkey_wu_female2.png
+    avatar: monkey/其他随机角色/武127_女.png
     growth_range:
     - 3
     - 6
@@ -633,7 +634,7 @@ heroes:
     default_gender: female
     default_morality: 74
     recruitable: true
-    avatar: monkey_wen_female2.png
+    avatar: monkey/其他随机角色/文166_女.png
     growth_range:
     - 3
     - 7
@@ -649,7 +650,7 @@ heroes:
     default_gender: female
     default_morality: 80
     recruitable: true
-    avatar: monkey_wen_female3.png
+    avatar: monkey/其他随机角色/文167_女.png
     growth_range:
     - 3
     - 6
@@ -665,7 +666,7 @@ heroes:
     default_gender: male
     default_morality: 82
     recruitable: true
-    avatar: monkey_wen_male1.png
+    avatar: monkey/其他随机角色/文133_男.png
     growth_range:
     - 4
     - 7
@@ -681,7 +682,7 @@ heroes:
     default_gender: male
     default_morality: 78
     recruitable: true
-    avatar: monkey_wen_male2.png
+    avatar: monkey/其他随机角色/文110_男.png
     growth_range:
     - 3
     - 7
@@ -697,7 +698,7 @@ heroes:
     default_gender: male
     default_morality: 70
     recruitable: true
-    avatar: monkey/其他随机角色/武037_男.png
+    avatar: monkey_wu_male10.png
     growth_range:
     - 3
     - 7
@@ -713,7 +714,7 @@ heroes:
     default_gender: male
     default_morality: 70
     recruitable: true
-    avatar: monkey/其他随机角色/武038_男.png
+    avatar: pig/武054.png
     growth_range:
     - 3
     - 7
@@ -729,7 +730,7 @@ heroes:
     default_gender: male
     default_morality: 92
     recruitable: true
-    avatar: monkey_wen_male3.png
+    avatar: pig_wen_male1.png
     growth_range:
     - 4
     - 7
@@ -745,7 +746,7 @@ heroes:
     default_gender: male
     default_morality: 84
     recruitable: true
-    avatar: monkey/其他随机角色/武044_男_.png
+    avatar: monkey_wu_male2.png
     growth_range:
     - 3
     - 7
@@ -761,7 +762,7 @@ heroes:
     default_gender: male
     default_morality: 72
     recruitable: true
-    avatar: monkey/其他随机角色/武047_男.png
+    avatar: pig/武058.png
     growth_range:
     - 3
     - 7
@@ -777,7 +778,7 @@ heroes:
     default_gender: male
     default_morality: 15
     recruitable: true
-    avatar: monkey_wen_male4.png
+    avatar: monkey/其他随机角色/文107_男.png
     growth_range:
     - 3
     - 6
@@ -793,7 +794,7 @@ heroes:
     default_gender: male
     default_morality: 60
     recruitable: true
-    avatar: monkey/其他随机角色/武052_男.png
+    avatar: pig/武010.png
     growth_range:
     - 3
     - 7
@@ -809,7 +810,7 @@ heroes:
     default_gender: male
     default_morality: 25
     recruitable: true
-    avatar: monkey/其他随机角色/武064_男_.png
+    avatar: pig/武062.png
     growth_range:
     - 3
     - 6
@@ -825,7 +826,7 @@ heroes:
     default_gender: male
     default_morality: 78
     recruitable: true
-    avatar: monkey/其他随机角色/武066_男_.png
+    avatar: pig/武049.png
     growth_range:
     - 3
     - 7
@@ -841,7 +842,7 @@ heroes:
     default_gender: male
     default_morality: 45
     recruitable: true
-    avatar: pig/武005.png
+    avatar: monkey/其他随机角色/武052_男.png
     growth_range:
     - 4
     - 7

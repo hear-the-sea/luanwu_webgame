@@ -2,7 +2,7 @@ heroes:
   blue:
   - key: hist_songliaojinyuan_0273
     name: 耶律德光
-    avatar: monkey_wen_male5.png
+    avatar: monkey_wu_male7.png
     default_gender: male
     archetype: military
     flavor: （902年-947年）辽太宗，辽朝第二位皇帝。他灭后晋，建立大辽国号，推动契丹汉化。他在中原称帝，虽然统治短暂，却开创了北方民族入主中原的先例。耶律德光所作决断并非孤立行为，而是内政派系与外部形势共同作用的产物。
@@ -16,7 +16,7 @@ heroes:
       agility: 16
   - key: hist_songliaojinyuan_0274
     name: 耶律休哥
-    avatar: monkey_wu_male10.png
+    avatar: monkey/其他随机角色/武104_男.png
     default_gender: male
     archetype: military
     flavor: （？—998年）辽朝宗室将领，字逊宁。太平兴国四年，耶律休哥与耶律斜轸在高梁河合击宋军，宋太宗败走；雍熙三年宋军北伐，他率军救援燕京，在岐沟关大败曹彬部；后任南京留守，总领南面边防，统和十六年病逝，追封宋王。
@@ -30,7 +30,7 @@ heroes:
       agility: 16
   - key: hist_songliaojinyuan_0275
     name: 耶律隆绪
-    avatar: pig_wu_male1.png
+    avatar: pig/武016.png
     default_gender: male
     archetype: military
     flavor: （972年—1031年）辽圣宗，名耶律隆绪，辽景宗长子，乾亨四年即位，年幼由母萧太后摄政。统和年间改国号为大契丹，亲政后重用汉臣、整顿部族与赋税，并多次南下与宋交战，最终订立澶渊之盟；太平十一年病逝，在位四十九年。
@@ -44,7 +44,7 @@ heroes:
       agility: 16
   - key: hist_songliaojinyuan_0280
     name: 韩德让
-    avatar: pig/文049.png
+    avatar: monkey/其他随机角色/文男.png
     default_gender: male
     archetype: civil
     flavor: （941年—1011年）辽代大臣，汉人，字致尧，后赐名耶律隆运，蓟州玉田人。韩德让深受萧太后信任，辅佐辽圣宗，任南院枢密使、大丞相，总揽汉地军政，参与对宋作战与澶渊和议；他位兼将相，卒后葬于乾陵附近。
@@ -59,7 +59,7 @@ heroes:
   green:
   - key: hist_songliaojinyuan_0259
     name: 曾几
-    avatar: monkey/其他随机角色/文101_男.png
+    avatar: monkey_wen_male1.png
     default_gender: male
     archetype: civil
     flavor: 曾几（1084—1166），字吉甫，号茶山，祖籍赣州，徙居河南，南宋诗人。早年入仕，因力主抗金触怒秦桧，罢官后隐居上饶茶山；秦桧死后复起，官至敷文阁待制，卒谥文清。陆游曾从其学诗，他论诗重句法锻炼，风格清淡自然，著有《茶山集》。
@@ -73,7 +73,7 @@ heroes:
       agility: 12
   - key: hist_songliaojinyuan_0260
     name: 朱敦儒
-    avatar: pig/文042.png
+    avatar: monkey/其他随机角色/文157_男.png
     default_gender: male
     archetype: civil
     flavor: 朱敦儒（1081—1159），字希真，号岩壑，洛阳人，两宋之交词人。早年在洛阳隐居，屡辞征召，词风清旷疏放；靖康之变后南渡，亲历乱离，笔下转为慷慨悲凉。绍兴初被召入朝，赐进士出身；后因秦桧延其教子，出任鸿胪少卿，为时论所讥。著有《樵歌》。
@@ -87,7 +87,7 @@ heroes:
       agility: 12
   - key: hist_songliaojinyuan_0261
     name: 张元干
-    avatar: pig/文033.png
+    avatar: pig_wen_male4.png
     default_gender: male
     archetype: civil
     flavor: 张元干（1091—约1161），字仲宗，号芦川居士，福州永福人，两宋之交词人。靖康元年金军围汴京，他入李纲幕府，参与守城；南渡后作《贺新郎》寄李纲、送胡铨，词中痛斥和议，触怒秦桧，被削籍下狱。其词早年清丽，后转为慷慨悲凉，著有《芦川词》。
@@ -101,7 +101,7 @@ heroes:
       agility: 12
   - key: hist_songliaojinyuan_0262
     name: 朱淑真
-    avatar: monkey/其他随机角色/文064_女.png
+    avatar: monkey/其他随机角色/文173_女.png
     default_gender: female
     archetype: civil
     flavor: 朱淑真，号幽栖居士，宋代女诗人、词人，相传为钱塘人，出身仕宦之家，自幼聪慧，工诗词而通音律。其生卒年及婚姻旧说纷纭，一般以为所适非偶，相传因情志不遂抑郁而终。传世有《断肠诗集》《断肠词》，多写闺情、春愁与身世之感，笔致婉丽，后世论闺秀词人每以她与李清照并举。
@@ -115,7 +115,7 @@ heroes:
       agility: 12
   - key: hist_songliaojinyuan_0263
     name: 严羽
-    avatar: monkey_wen_male1.png
+    avatar: pig/文042.png
     default_gender: male
     archetype: civil
     flavor: 严羽，字仪卿，一字丹丘，号沧浪逋客，邵武人，南宋诗论家、诗人，生卒年不详。所著《沧浪诗话》分诗辨、诗体、诗法、诗评、考证五门，以禅喻诗，标举妙悟、兴趣，主张师法盛唐，反对以才学、议论为诗；明代格调派论诗多本其说。
@@ -129,7 +129,7 @@ heroes:
       agility: 12
   - key: hist_songliaojinyuan_0264
     name: 戴复古
-    avatar: monkey_wen_male9.png
+    avatar: monkey/其他随机角色/文116_男.png
     default_gender: male
     archetype: civil
     flavor: 戴复古（1167—约1248），字式之，号石屏，台州黄岩人，南宋江湖诗派代表。他少承家学，后从陆游学诗，一生布衣，负书游历江湖数十年，足迹遍及东南；晚年归乡隐居。其诗多写民生疾苦与战乱残破，《淮村兵后》即为传诵之作，著有《石屏集》。
@@ -143,7 +143,7 @@ heroes:
       agility: 12
   - key: hist_songliaojinyuan_0265
     name: 刘辰翁
-    avatar: monkey_wen_male6.png
+    avatar: pig/文041.png
     default_gender: male
     archetype: civil
     flavor: 刘辰翁（1232—1297），字会孟，号须溪，吉州庐陵人，南宋末诗人、词人。景定三年进士，宋末曾任书院山长；宋亡后隐居不仕，词承辛弃疾一派，多寄托亡国之痛。又长于评点，曾评《世说新语》等书，著有《须溪集》。
@@ -157,7 +157,7 @@ heroes:
       agility: 12
   - key: hist_songliaojinyuan_0266
     name: 方岳
-    avatar: pig/文042.png
+    avatar: monkey_wen_male9.png
     default_gender: male
     archetype: civil
     flavor: 方岳（1199—1262），字巨山，号秋崖，徽州祁门人，南宋诗人、词人。绍定五年进士，历任南康军教授及州郡官职，因性格刚直、屡忤权贵而仕途坎坷，多次罢黜。其诗学杨万里，不事雕琢，多写山水田园与民生疾苦，亦工词，著有《秋崖集》。
@@ -171,7 +171,7 @@ heroes:
       agility: 12
   - key: hist_songliaojinyuan_0267
     name: 叶梦得
-    avatar: pig_wen_male4.png
+    avatar: monkey/其他随机角色/文139_男.png
     default_gender: male
     archetype: civil
     flavor: 叶梦得（1077—1148），字少蕴，号石林，苏州吴县人，两宋之际政治家、学者、词人。绍圣四年进士，历仕哲宗、徽宗、钦宗、高宗四朝，南渡后任江东安抚大使、知建康府，主持江防。晚年退居湖州卞山，以藏书、著述自娱；其词早年婉丽，南渡后转向简淡，著有《石林词》《石林诗话》《石林燕语》。
@@ -185,7 +185,7 @@ heroes:
       agility: 12
   - key: hist_songliaojinyuan_0268
     name: 刘一止
-    avatar: monkey_wen_male2.png
+    avatar: monkey/其他随机角色/文125_男.png
     default_gender: male
     archetype: civil
     flavor: 刘一止（1079—1160），字行简，湖州归安人，南宋初文学家、官员。宣和三年进士，历任州县与馆阁之职，官至敷文阁直学士，以议论刚直见称。其词清丽婉约，晨行之作《喜迁莺·晓行》描摹旅次景色，传诵一时，人称“刘晓行”；诗文亦温雅有法，著有《苕溪集》。
@@ -199,7 +199,7 @@ heroes:
       agility: 12
   - key: hist_songliaojinyuan_0269
     name: 汪元量
-    avatar: monkey/其他随机角色/文039_男.png
+    avatar: monkey/其他随机角色/文161_男.png
     default_gender: male
     archetype: civil
     flavor: 汪元量（约1241—约1317），字大有，号水云，钱塘人，南宋末宫廷琴师、诗人。宋亡后随三宫北迁大都，曾到狱中探望文天祥并以诗唱和；后自请为道士南归。其诗多记临安陷落与遗民生活，有《湖山类稿》《水云集》。
@@ -213,7 +213,7 @@ heroes:
       agility: 12
   - key: hist_songliaojinyuan_0270
     name: 林景熙
-    avatar: monkey_wen_male6.png
+    avatar: pig_wen_male4.png
     default_gender: male
     archetype: civil
     flavor: 林景熙（1242—1310），字德旸，号霁山，温州平阳人，南宋遗民诗人。咸淳七年进士，曾任泉州教授；宋亡后隐居不仕，与谢翱、唐珏等遗民交游，相传曾参与收葬宋六陵遗骨。其诗文多寄故国之思，著有《霁山集》。
@@ -227,7 +227,7 @@ heroes:
       agility: 12
   - key: hist_songliaojinyuan_0271
     name: 郑思肖
-    avatar: monkey/其他随机角色/文_男.png
+    avatar: pig/文041.png
     default_gender: male
     archetype: civil
     flavor: 郑思肖（1241—1318），字忆翁，号所南，连江人，南宋遗民诗人、画家。宋亡后改名“思肖”以寓思赵，隐居苏州，坐卧必南向，以示不忘故国；擅画墨兰而不画土根，人问则称“地为番人夺去”。其诗多寄故国之思，《寒菊》传诵，著有《心史》，明末自井中出土。
@@ -241,7 +241,7 @@ heroes:
       agility: 12
   - key: hist_songliaojinyuan_0272
     name: 高翥
-    avatar: monkey/其他随机角色/文_男.png
+    avatar: monkey/其他随机角色/文140_男.png
     default_gender: male
     archetype: civil
     flavor: 高翥（1170—1241），初名公弼，字九万，号菊涧，绍兴余姚人，南宋诗人、画家，江湖诗派中人。他一生未仕，长期漫游江湖，以诗画自给，兼工乐府；《清明日对酒》写祭扫所见，流传甚广。其诗多写江南风物与身世之感，笔调清畅，著有《菊涧集》。
@@ -255,7 +255,7 @@ heroes:
       agility: 12
   - key: hist_songliaojinyuan_0276
     name: 耶律斜轸
-    avatar: pig/武050.png
+    avatar: monkey_wu_male6.png
     default_gender: male
     archetype: military
     flavor: 耶律斜轸（？—999），字韩隐，辽景宗、圣宗时期名将，娶后族之女，为萧太后所倚重。979年高梁河之战，他与耶律休哥分率左右翼夹击宋军，宋太宗败走；986年宋军三路北伐，他任山西路统帅，击退潘美，于陈家谷俘获杨业。后官至北院枢密使，封魏王，统和十七年卒。
@@ -269,7 +269,7 @@ heroes:
       agility: 16
   - key: hist_songliaojinyuan_0277
     name: 耶律倍
-    avatar: monkey_wen_male3.png
+    avatar: monkey_wen_male5.png
     default_gender: male
     archetype: civil
     flavor: 耶律倍（899—937），契丹名图欲，辽太祖耶律阿保机长子，封东丹王、人皇王。他通晓汉学，兼擅诗文、书画与医学，有《射骑图》传世。太祖死后让位于耶律德光，后出奔后唐，赐名李赞华，937年后唐灭亡时遇害。
@@ -283,7 +283,7 @@ heroes:
       agility: 12
   - key: hist_songliaojinyuan_0278
     name: 耶律璟
-    avatar: pig/武050.png
+    avatar: monkey/其他随机角色/武066_男_.png
     default_gender: male
     archetype: military
     flavor: 耶律璟（931—969），即辽穆宗，辽太宗长子，在位十九年。他嗜酒好猎，常昼寝不朝，时人称为“睡王”；又滥用刑罚，近侍多有怨惧，很少临朝听政，军政多委于大臣。应历十九年，他在游猎夜饮后，被近侍小哥等弑杀。
@@ -297,7 +297,7 @@ heroes:
       agility: 16
   - key: hist_songliaojinyuan_0279
     name: 韩延徽
-    avatar: pig/文034.png
+    avatar: monkey/其他随机角色/文131_男.png
     default_gender: male
     archetype: civil
     flavor: 韩延徽（882—959），字藏明，幽州安次人，辽朝汉臣。初为刘守光幕僚，出使契丹被留，辅佐耶律阿保机，建议筑城郭、分市里以安置汉人降众，教其耕垦婚配，又参与创制礼仪；曾一度南归后唐，重返辽廷，太祖赐名“匣列”。历仕太祖、太宗、世宗三朝，官至南府宰相。
@@ -311,7 +311,7 @@ heroes:
       agility: 12
   - key: hist_songliaojinyuan_0281
     name: 室昉
-    avatar: monkey_wen_male7.png
+    avatar: monkey/其他随机角色/文125_男.png
     default_gender: male
     archetype: civil
     flavor: 室昉，字梦奇，辽朝南京人，自幼笃学，会同初年登进士第，历仕太宗至圣宗五朝。景宗临终受遗诏，与韩德让、耶律斜轸同辅年幼的圣宗。统和初年监修国史，与邢抱朴等纂修《辽朝实录》，并参与整顿吏治、减免赋役，官至枢密使，卒年七十五。
@@ -325,7 +325,7 @@ heroes:
       agility: 12
   - key: hist_songliaojinyuan_0282
     name: 萧挞凛
-    avatar: monkey/其他随机角色/文_男123.png
+    avatar: monkey_wu_male1.png
     default_gender: male
     archetype: military
     flavor: 萧挞凛（？—1004），字驼宁，辽朝将领，通晓天文，封兰陵郡王。986年宋军北伐，他随耶律斜轸在山西作战，于陈家谷俘获杨业；后长期主持边防。1004年随辽圣宗、萧太后南下，在澶州城下被宋军床子弩射杀。主帅阵亡使辽军受挫，宋辽随即议和，缔结澶渊之盟。
@@ -339,7 +339,7 @@ heroes:
       agility: 16
   - key: hist_songliaojinyuan_0283
     name: 萧惠
-    avatar: pig/武051.png
+    avatar: monkey_wu_male3.png
     default_gender: male
     archetype: military
     flavor: 萧惠，字伯仁，小字脱古思，辽朝外戚，娶辽圣宗之女秦国长公主，拜驸马都尉。历任西北路招讨使等职，主持辽宋、辽夏边务；1044年辽兴宗亲征西夏，他统率南路军，因轻敌冒进被夏军击败。其女萧挞里为辽兴宗皇后，萧惠以椒房之亲累封魏国王。
@@ -353,7 +353,7 @@ heroes:
       agility: 16
   - key: hist_songliaojinyuan_0284
     name: 萧思温
-    avatar: pig_wen_male4.png
+    avatar: monkey/其他随机角色/文102_男.png
     default_gender: male
     archetype: civil
     flavor: 萧思温，字寅古，辽朝外戚，娶辽太宗之女燕国公主。辽穆宗遇弑后，他与高勋等拥立耶律贤，即辽景宗，官至北院枢密使兼北府宰相。其女萧绰为景宗皇后，即后来的承天太后。970年从景宗游猎时遇刺身亡，后查明为国舅萧海只等指使。
@@ -367,7 +367,7 @@ heroes:
       agility: 12
   - key: hist_songliaojinyuan_0285
     name: 耶律仁先
-    avatar: monkey/其他随机角色/文101_男.png
+    avatar: monkey/其他随机角色/文135_男.png
     default_gender: male
     archetype: civil
     flavor: 耶律仁先（1013—1072），字糺邻，辽朝宗室、名臣。1042年奉使宋朝，与刘六符同宋廷交涉，促成宋增岁币；后随辽兴宗征西夏，出任东京留守。清宁九年耶律重元举兵作乱，他与耶律良等率宿卫讨平，以功加号“于越”，官至北院枢密使，封宋王。
@@ -381,7 +381,7 @@ heroes:
       agility: 12
   - key: hist_songliaojinyuan_0286
     name: 耶律洪基
-    avatar: pig_wu_male1.png
+    avatar: monkey_wu_male7.png
     default_gender: male
     archetype: military
     flavor: 耶律洪基（1032—1101），即辽道宗，辽兴宗长子，在位四十六年。即位初平定耶律重元之乱；中年信用耶律乙辛，皇后萧观音被诬赐死，太子耶律浚遭废被害，朝政由此紊乱。晚年察觉其奸，诛杀乙辛一党。道宗通晓汉文，好诗赋，但辽朝国势自此渐衰。
@@ -395,7 +395,7 @@ heroes:
       agility: 16
   - key: hist_songliaojinyuan_0287
     name: 耶律延禧
-    avatar: pig_wu_male5.png
+    avatar: monkey/其他随机角色/武108_男.png
     default_gender: male
     archetype: military
     flavor: 耶律延禧（1075—1128），即辽天祚帝，辽朝末代皇帝，1101年即位。他喜好游猎，不恤政事；天庆五年亲征女真，在护步答冈大败，此后辽军接连溃退。保大五年在应州被金军俘获，金封其为海滨王，后死于金国。
@@ -409,7 +409,7 @@ heroes:
       agility: 16
   - key: hist_songliaojinyuan_0288
     name: 耶律章奴
-    avatar: monkey_wu_male1.png
+    avatar: monkey/其他随机角色/武104_男.png
     default_gender: male
     archetype: military
     flavor: 耶律章奴（？—1115），辽朝末年宗室。天庆五年天祚帝亲征女真，他随军出征，趁大军在外、后方空虚，于上京起兵，遣使谋立东京留守耶律淳为帝；耶律淳不从，天祚帝闻讯回师。章奴兵败逃亡，不久被捕杀，叛乱前后仅数月，却使辽军对女真的攻势中途瓦解。
@@ -423,7 +423,7 @@ heroes:
       agility: 16
   - key: hist_songliaojinyuan_0289
     name: 耶律淳
-    avatar: monkey/其他随机角色/武044_男_.png
+    avatar: monkey/其他随机角色/武108_男.png
     default_gender: male
     archetype: military
     flavor: 耶律淳（1062—1122），小字涅里，辽兴宗之孙，封秦晋国王，曾任东京留守。1122年金军攻陷中京，天祚帝西逃，他在燕京被汉臣李处温等拥立为帝，号天锡皇帝，改元建福，史称北辽。即位仅数月，在金军压境、内部离心之际病逝，北辽旋告瓦解。
@@ -437,7 +437,7 @@ heroes:
       agility: 16
   - key: hist_songliaojinyuan_0290
     name: 萧奉先
-    avatar: monkey/其他随机角色/文052_男.png
+    avatar: pig/文038.png
     default_gender: male
     archetype: civil
     flavor: 萧奉先（？—1122），辽朝大臣、外戚，天祚帝元妃萧贵哥之兄，官至北院枢密使。他长期把持中枢，先诬耶律余睹谋反，致其降金；又劝天祚帝杀晋王耶律敖卢斡，使辽朝宗室离心。金军逼近时随天祚帝西逃，此后下落史载不一。
@@ -451,7 +451,7 @@ heroes:
       agility: 12
   - key: hist_songliaojinyuan_0291
     name: 萧兀纳
-    avatar: pig/文042.png
+    avatar: monkey_wen_male1.png
     default_gender: male
     archetype: civil
     flavor: 萧兀纳，字特免，辽道宗、天祚帝两朝重臣，以刚直敢言著称。耶律乙辛构陷太子耶律浚时，他力保皇孙耶律延禧；延禧即位为天祚帝后，他屡谏游猎、请整饬政务。天庆二年头鱼宴上，完颜阿骨打不肯起舞，他劝天祚帝及早除之，未被采纳，后出为地方官。
@@ -465,7 +465,7 @@ heroes:
       agility: 12
   - key: hist_songliaojinyuan_0292
     name: 耶律乙辛
-    avatar: pig/文048.png
+    avatar: monkey/其他随机角色/文135_男.png
     default_gender: male
     archetype: civil
     flavor: 耶律乙辛（？—1083），字胡睹衮，辽道宗朝权臣，官至北院枢密使，封赵王。史称其外表恭顺、内怀猜忌。他先诬皇后萧观音与伶人私通，致其被赐死；又构陷太子耶律浚谋反，使其被废。后失势遭贬，因私藏兵甲事发，被缢杀。
@@ -479,7 +479,7 @@ heroes:
       agility: 12
   - key: hist_songliaojinyuan_0294
     name: 萧韩家奴
-    avatar: monkey/其他随机角色/文049_男.png
+    avatar: pig/文016.png
     default_gender: male
     archetype: civil
     flavor: 萧韩家奴，字休坚，辽朝大臣、史学家，出身涅剌部，历仕圣宗、兴宗两朝。少时入南山读书，博览经史；任翰林都林牙，兼修国史，参与编纂辽代实录。兴宗命他删改狩猎遇险的记录，他坚持据实直书。又将《贞观政要》等汉籍译为契丹文进呈，以供鉴戒。
@@ -493,7 +493,7 @@ heroes:
       agility: 12
   - key: hist_songliaojinyuan_0295
     name: 耶律义先
-    avatar: monkey/其他随机角色/武044_男_.png
+    avatar: monkey_wu_male7.png
     default_gender: male
     archetype: military
     flavor: 耶律义先（1011—1052），辽朝宗室、将领，耶律仁先之弟，沉毅有谋，治军严整。1044年随辽兴宗西征西夏，后任殿前都点检、行军都部署。其兄仁先后平重元之乱，兄弟并为辽廷所倚重。
@@ -507,7 +507,7 @@ heroes:
       agility: 16
   - key: hist_songliaojinyuan_0296
     name: 萧图玉
-    avatar: pig/武050.png
+    avatar: monkey/其他随机角色/武106_男.png
     default_gender: male
     archetype: military
     flavor: 萧图玉，辽圣宗时期将领，约活动于统和、开泰年间。统和二十九年（1011年），他建议将归附的阻卜诸部分而治之，各置节度使，获准后负责统辖西北诸部；后改任乌古敌烈部详稳，镇抚边地。辽朝由此加强对漠北诸部的控制，边患一度缓和。
@@ -535,7 +535,7 @@ heroes:
       agility: 12
   - key: hist_songliaojinyuan_0299
     name: 耶律重元
-    avatar: pig/武060.png
+    avatar: monkey/其他随机角色/武106_男.png
     default_gender: male
     archetype: military
     flavor: 耶律重元（？—1063），辽圣宗之子，辽兴宗同母弟。兴宗曾许诺传位于他，道宗即位后尊为皇太叔，任天下兵马大元帅。清宁九年，其子耶律涅鲁古劝他起兵夺位，涅鲁古在交战中被杀，重元兵败逃入大漠后自杀，叛乱仅数日即被耶律仁先等讨平。
@@ -549,7 +549,7 @@ heroes:
       agility: 16
   - key: hist_songliaojinyuan_0300
     name: 耶律李胡
-    avatar: monkey/其他随机角色/武037_男.png
+    avatar: monkey/其他随机角色/武126_男.png
     default_gender: male
     archetype: military
     flavor: 耶律李胡（911—960），又名耶律洪古，辽太祖耶律阿保机第三子，述律太后所生。辽太宗死后，述律太后欲立他为帝，与耶律阮争位，兵败后被安置于祖州；辽世宗时其子耶律喜隐谋反，他受牵连被囚，最终死于狱中。
@@ -563,7 +563,7 @@ heroes:
       agility: 16
   - key: hist_songliaojinyuan_0301
     name: 耶律隆庆
-    avatar: pig/武008.png
+    avatar: monkey/其他随机角色/武124_男.png
     default_gender: male
     archetype: military
     flavor: 耶律隆庆（973—1016），字燕隐，辽景宗与萧绰次子，辽圣宗之弟，封秦晋国王。统和十七年南征时担任先锋，在望都一带击败宋军；开泰初年任天下兵马大元帅，镇守南京十余年，主持对宋防务，整饬边防。开泰五年病逝，年四十四。
@@ -577,7 +577,7 @@ heroes:
       agility: 16
   - key: hist_songliaojinyuan_0302
     name: 萧排押
-    avatar: monkey_wu_male3.png
+    avatar: pig/武046.png
     default_gender: male
     archetype: military
     flavor: 萧排押，辽朝后族将领，国舅少父房出身，娶卫国公主，拜驸马都尉。统和四年宋军三路北伐，他随耶律休哥迎击曹彬所部；此后多次随萧太后、辽圣宗南征，统和末又东征高丽，官至统军要职。其家族世代与辽朝皇室联姻，子弟多任要职。
@@ -591,7 +591,7 @@ heroes:
       agility: 16
   - key: hist_songliaojinyuan_0303
     name: 耶律盆奴
-    avatar: pig/武050.png
+    avatar: pig_wu_male8.png
     default_gender: male
     archetype: military
     flavor: 耶律盆奴，辽朝将领。统和二十八年（1010年）辽圣宗亲征高丽，他任先锋，在铜州大破高丽军并擒获其将康肇，随后随大军进逼开京，迫使高丽显宗南逃。此役是辽朝第二次东征高丽的重要战役，战后他仍参与东陲军事行动。
@@ -605,7 +605,7 @@ heroes:
       agility: 16
   - key: hist_songliaojinyuan_0304
     name: 马得臣
-    avatar: pig_wen_male3.png
+    avatar: monkey_wen_male6.png
     default_gender: male
     archetype: civil
     flavor: 马得臣，辽朝官员、学者，南京人，博学好古，以明经入仕，官至翰林学士承旨。辽圣宗喜好击鞠，他上疏谏止，劝其多读经史、勤习政务，并举唐太宗君臣纳谏为鉴，主张以经史辅政。圣宗嘉纳其言，此疏全文收入《辽史》本传。
@@ -633,7 +633,7 @@ heroes:
       agility: 16
   - key: hist_songliaojinyuan_0306
     name: 耶律昭
-    avatar: pig/文033.png
+    avatar: monkey_wen_male3.png
     default_gender: male
     archetype: civil
     flavor: 耶律昭，字述宁，辽朝宗室、文士，博学善属文，文风雅健。统和年间因兄国留之事获罪，流放西北部；时萧挞凛任西北路招讨使，向他询问边事，他作《答萧挞凛书》，论边地屯戍、用人及休养生息之道，收入《辽史》。
@@ -647,7 +647,7 @@ heroes:
       agility: 12
   - key: hist_songliaojinyuan_0307
     name: 萧阿鲁带
-    avatar: pig/武010.png
+    avatar: monkey/其他随机角色/武104_男.png
     default_gender: male
     archetype: military
     flavor: 萧阿鲁带，辽道宗时期将领。大安年间西北阻卜诸部屡次犯边，他于1093年率军迎击达理得、拔思母等部，夺回被掠牲畜；1095年再度击退拔思母。后任西北路招讨使，封郡公，长期镇守西北边陲，多次击退来犯之敌，边地得以安宁。
@@ -661,7 +661,7 @@ heroes:
       agility: 16
   - key: hist_songliaojinyuan_0308
     name: 耶律余睹
-    avatar: pig/武059.png
+    avatar: monkey/其他随机角色/武106_男.png
     default_gender: male
     archetype: military
     flavor: 耶律余睹（？—1132），辽朝末年宗室、将领。其妻为天祚帝文妃之妹，因萧奉先诬他与晋王耶律敖卢斡通谋，惧祸于1121年率部降金，并为金军引路攻辽，辽朝边防虚实尽为金人所知。后与金朝生隙，1132年谋反事泄，兵败被杀。

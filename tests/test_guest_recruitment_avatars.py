@@ -218,3 +218,121 @@ def test_backfill_does_not_overwrite_concurrent_assignment(avatar_sources, avata
     call_command("backfill_guest_avatars", apply=True, stdout=StringIO())
     guest.refresh_from_db()
     assert guest.avatar_asset_key == "guests/concurrent.webp"
+
+
+def test_base_black_and_gray_avatar_catalog_covers_all_assets_uniquely():
+    import yaml
+
+    from guests.avatar import BASE_GUEST_AVATAR_DIRECTORY, BASE_TEMPLATE_GENDER_AVATARS, INSTANCE_AVATAR_TEMPLATE_KEYS
+
+    base_dir = Path(__file__).resolve().parents[1]
+    base_yaml = yaml.safe_load((base_dir / "data" / "guests" / "base.yaml").read_text(encoding="utf-8"))
+    heroes = base_yaml["heroes"]
+    expected_keys = {entry["key"] for rarity in ("black", "gray") for entry in heroes[rarity]}
+    assert INSTANCE_AVATAR_TEMPLATE_KEYS == expected_keys
+
+    images_root = base_dir / "data" / "images" / "guests"
+    black_dir = images_root / BASE_GUEST_AVATAR_DIRECTORY
+    disk_images = {f"black/{path.name}" for path in black_dir.iterdir() if path.is_file()}
+    assert all(path.endswith(".png") for path in disk_images)
+
+    configured_images: list[str] = []
+    for template_key in expected_keys:
+        for gender in ("male", "female"):
+            entries = BASE_TEMPLATE_GENDER_AVATARS[(template_key, gender)]
+            assert entries
+            for relative_name in entries:
+                configured_images.append(relative_name)
+                image_path = images_root / relative_name
+                assert image_path.is_file()
+                with Image.open(image_path) as image:
+                    image.verify()
+
+    assert len(configured_images) == len(set(configured_images))
+    assert {name for name in configured_images if name.startswith("black/")} == disk_images
+
+    for entry in heroes["black"]:
+        fallback = entry.get("avatar")
+        assert isinstance(fallback, str) and (fallback.startswith("black/") or fallback == "buyi.png")
+        assert (images_root / fallback).is_file()
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    ("template_key", "rarity", "archetype"),
+    [
+        ("base_black_military", "black", "military"),
+        ("base_black_military_2", "black", "military"),
+        ("base_black_military_3", "black", "military"),
+        ("base_black_military_4", "black", "civil"),
+        ("base_black_military_5", "black", "military"),
+        ("base_gray_civil", "gray", "civil"),
+        ("base_gray_military", "gray", "military"),
+    ],
+)
+@pytest.mark.parametrize("gender", ["male", "female"])
+def test_recruitment_assigns_curated_black_folder_avatar_by_template_and_gender(
+    avatar_manor,
+    tmp_path,
+    settings,
+    template_key,
+    rarity,
+    archetype,
+    gender,
+):
+    from urllib.parse import unquote
+
+    from django.core.files.storage import default_storage
+
+    from guests.avatar import BASE_TEMPLATE_GENDER_AVATARS, get_guest_avatar_asset_name
+
+    settings.MEDIA_ROOT = tmp_path / "media"
+    template = GuestTemplate.objects.create(
+        key=template_key,
+        name=template_key,
+        rarity=rarity,
+        archetype=archetype,
+        default_gender=gender,
+        avatar="guests/legacy_buyi.webp" if rarity == "black" else "",
+    )
+    pool = RecruitmentPool.objects.create(key=f"curated_{template_key}_{gender}", name="curated")
+    candidate = RecruitmentCandidate.objects.create(
+        manor=avatar_manor,
+        template=template,
+        pool=pool,
+        rarity=rarity,
+        archetype=archetype,
+    )
+
+    guest = finalize_candidate(candidate)
+    guest.refresh_from_db()
+
+    expected_assets = {
+        get_guest_avatar_asset_name(filename) for filename in BASE_TEMPLATE_GENDER_AVATARS[(template_key, gender)]
+    }
+    assert guest.gender == gender
+    assert guest.avatar_asset_key in expected_assets
+    assert guest.avatar_url == default_storage.url(guest.avatar_asset_key)
+    assert unquote(guest.avatar_url) == f"/media/{guest.avatar_asset_key}"
+    with Image.open(Path(settings.MEDIA_ROOT) / guest.avatar_asset_key) as image:
+        assert image.format == "WEBP"
+
+
+@pytest.mark.django_db
+def test_backfill_supports_black_template_curated_avatar_and_rejects_unlisted_dir(avatar_manor, tmp_path, settings):
+    from guests.avatar import ensure_guest_avatar_asset, get_guest_avatar_asset_name
+
+    settings.MEDIA_ROOT = tmp_path / "media"
+    template = GuestTemplate.objects.create(
+        key="base_black_military",
+        name="布衣百姓",
+        rarity="black",
+        archetype="military",
+    )
+    guest = Guest.objects.create(manor=avatar_manor, template=template, gender="female")
+
+    call_command("backfill_guest_avatars", apply=True, stdout=StringIO())
+    guest.refresh_from_db()
+
+    assert guest.avatar_asset_key == get_guest_avatar_asset_name("black/29-08_女辎重兵.png")
+    assert ensure_guest_avatar_asset("other/29-08_女辎重兵.png") == ""

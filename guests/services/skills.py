@@ -237,6 +237,7 @@ def learn_guest_skill_from_virtual_book_locked(
     *,
     expected_skill_id: int | None = None,
     expected_item_key: str | None = None,
+    replace_guest_skill_id: int | None = None,
 ) -> GuestSkill:
     """Learn from a validated virtual skill-book definition without inventory."""
 
@@ -270,11 +271,21 @@ def learn_guest_skill_from_virtual_book_locked(
     skill = Skill.objects.filter(key=payload["skill_key"].strip()).first()
     if skill is None or (expected_skill_id is not None and int(skill.pk) != int(expected_skill_id)):
         raise GuestItemConfigurationError("技能书配置有误")
-    if locked_guest.guest_skills.count() >= MAX_GUEST_SKILL_SLOTS:
-        raise SkillSlotFullError("技能位已满")
     if locked_guest.guest_skills.filter(skill=skill).exists():
         raise GuestSkillAlreadyLearnedError(locked_guest, skill)
     assert_guest_meets_skill_requirements(locked_guest, skill)
+    current_skill_count = locked_guest.guest_skills.count()
+    if current_skill_count >= MAX_GUEST_SKILL_SLOTS:
+        if replace_guest_skill_id is None:
+            raise SkillSlotFullError("技能位已满")
+        replaced_skill = (
+            GuestSkill.objects.select_for_update().filter(pk=int(replace_guest_skill_id), guest=locked_guest).first()
+        )
+        if replaced_skill is None:
+            raise GuestItemConfigurationError("待替换技能已发生变化")
+        replaced_skill.delete()
+    elif replace_guest_skill_id is not None:
+        raise GuestItemConfigurationError("技能位未满，待替换技能状态已发生变化")
     return GuestSkill.objects.create(
         guest=locked_guest,
         skill=skill,

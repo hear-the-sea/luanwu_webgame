@@ -27,7 +27,7 @@ def test_hall_hides_pity_progress_without_changing_counters(django_user_model):
     assert "recruitment_pity" not in before
 
     pity.purple_misses = RECRUITMENT.PURPLE_PITY_LIMIT
-    pity.orange_misses = RECRUITMENT.ORANGE_PITY_LIMIT
+    pity.orange_misses = 8000
     pity.save()
     after = get_recruitment_hall_context(manor, records_limit=5)
 
@@ -37,7 +37,7 @@ def test_hall_hides_pity_progress_without_changing_counters(django_user_model):
     assert "待兑现" not in html
     pity.refresh_from_db()
     assert pity.purple_misses == RECRUITMENT.PURPLE_PITY_LIMIT
-    assert pity.orange_misses == RECRUITMENT.ORANGE_PITY_LIMIT
+    assert pity.orange_misses == 8000
 
 
 @pytest.mark.django_db

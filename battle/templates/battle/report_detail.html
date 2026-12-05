@@ -80,7 +80,10 @@
     </div>
 
     <section class="tw-card battle-rounds-card">
-        <h2>战斗回合</h2>
+        <div class="battle-rounds-header">
+            <h2>战斗回合</h2>
+            <button type="button" class="battle-passive-toggle-all" data-passive-toggle-all aria-expanded="false" hidden>展开全部被动</button>
+        </div>
         <div class="battle-rounds">
             {% if battle_prelude %}<p class="battle-prelude">{{ battle_prelude }}</p>{% endif %}
             {% for round in battle_rounds %}
@@ -281,4 +284,5 @@
 
 {% block extra_scripts %}
 <script src="{% static 'js/dashboard.js' %}"></script>
+<script src="{% static 'js/battle-report-passives.js' %}"></script>
 {% endblock %}

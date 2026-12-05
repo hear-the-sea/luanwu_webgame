@@ -10,9 +10,12 @@ from django.conf import settings
 from gameplay.models import Building, Manor
 from gameplay.services.virtual_player_core.contracts import ArenaGrowthObjective
 from guests.models import Guest, GuestSkill
+from guests.rarity import GUEST_RARITY_ORDER
 
 from .projection import StrengthSummary, calculate_guest_arena_power
 from .reference_snapshots import CORE_BUILDING_KEYS, build_strength_summary
+
+_RARITY_RANK = {rarity: index for index, rarity in enumerate(GUEST_RARITY_ORDER)}
 
 
 def guest_skill_keys_by_guest_id(guest_skills: Sequence[GuestSkill]) -> dict[int, tuple[str, ...]]:
@@ -67,16 +70,26 @@ def arena_growth_priority_guests(
 
     if objective is None or not guests:
         return guests
-    target_count = min(
-        len(guests),
-        max(objective.critical_guest_count, objective.preferred_guest_count),
-    )
+    below_power_floor = int(objective.selected_power_before) < int(objective.selected_power_lower_bound)
+    if below_power_floor and int(objective.critical_guest_count) > 0:
+        # 冲刺补位战力下限时，只聚焦真正上阵的核心名额（通常为 5 人），避免把宝贵轮次浪费在替补低稀有度门客上。
+        target_count = min(len(guests), int(objective.critical_guest_count))
+    else:
+        target_count = min(
+            len(guests),
+            max(objective.critical_guest_count, objective.preferred_guest_count),
+        )
     if target_count <= 0:
         return guests
+    cap_rarity = str(objective.recruitment_rarity_cap or "").strip().lower()
+    prioritize_high_rarity = bool(
+        below_power_floor and cap_rarity in _RARITY_RANK and _RARITY_RANK[cap_rarity] > _RARITY_RANK["gray"]
+    )
     return tuple(
         sorted(
             guests,
             key=lambda guest: (
+                (-_RARITY_RANK.get(str(guest.rarity).strip().lower(), -1) if prioritize_high_rarity else 0),
                 -guest_arena_power(
                     guest,
                     force=int(guest.force),

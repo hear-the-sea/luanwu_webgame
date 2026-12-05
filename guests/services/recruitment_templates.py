@@ -10,32 +10,42 @@ from core.exceptions import NoTemplateAvailableError
 from gameplay.services.utils.cache import CACHE_TIMEOUT_CONFIG, CacheKeys
 
 from ..models import GuestRarity, GuestTemplate, RecruitmentPoolEntry
-from ..utils.recruitment_utils import HERMIT_RARITY, RARITY_ORDER, choose_rarity, filter_entries, weighted_choice
+from ..utils.recruitment_utils import (
+    HERMIT_RARITY,
+    RARITY_ORDER,
+    can_recruit_orange_with_prestige,
+    choose_rarity,
+    entry_rarity,
+    filter_entries,
+    weighted_choice,
+)
 
 logger = logging.getLogger(__name__)
 
 
-def _get_recruitable_templates_by_rarity() -> Dict[str, List[GuestTemplate]]:
-    """
-    获取所有可招募模板，按稀有度分组缓存。
+_GUEST_TEMPLATES_WITH_WORLD_UNIQUE_CACHE_KEY = f"{CacheKeys.GUEST_TEMPLATES_BY_RARITY}:with_world_unique"
 
-    使用 Django Cache 缓存结果，支持多进程共享。
-    当模板数据变更时，需要调用 clear_template_cache() 刷新。
 
-    Returns:
-        按稀有度分组的模板字典
+def _get_recruitable_templates_by_rarity(*, include_world_unique: bool = False) -> Dict[str, List[GuestTemplate]]:
     """
-    cache_key = str(CacheKeys.GUEST_TEMPLATES_BY_RARITY)
+    获取可招募模板，按稀有度分组缓存。
+
+    默认 include_world_unique=False（供虚拟玩家与历史调用方保持隔离）；
+    真人常规招募与超级召唤卡需显式传入 include_world_unique=True 以包含可招募全服唯一橙客。
+    """
+    cache_key = (
+        _GUEST_TEMPLATES_WITH_WORLD_UNIQUE_CACHE_KEY
+        if include_world_unique
+        else str(CacheKeys.GUEST_TEMPLATES_BY_RARITY)
+    )
     cached = cache.get(cache_key)
     if cached is not None:
         cached_template_ids_by_rarity: Dict[str, List[int]] = cached
         all_template_ids = [template_id for ids in cached_template_ids_by_rarity.values() for template_id in ids]
-        templates_by_id = {
-            template.id: template
-            for template in GuestTemplate.objects.filter(
-                id__in=all_template_ids, recruitable=True, is_world_unique=False
-            )
-        }
+        queryset = GuestTemplate.objects.filter(id__in=all_template_ids, recruitable=True)
+        if not include_world_unique:
+            queryset = queryset.filter(is_world_unique=False)
+        templates_by_id = {template.id: template for template in queryset}
         cached_result: Dict[str, List[GuestTemplate]] = {}
         for rarity, ids in cached_template_ids_by_rarity.items():
             cached_result[rarity] = [
@@ -43,7 +53,10 @@ def _get_recruitable_templates_by_rarity() -> Dict[str, List[GuestTemplate]]:
             ]
         return cached_result
 
-    all_templates = list(GuestTemplate.objects.filter(recruitable=True, is_world_unique=False))
+    queryset = GuestTemplate.objects.filter(recruitable=True)
+    if not include_world_unique:
+        queryset = queryset.filter(is_world_unique=False)
+    all_templates = list(queryset)
     result: Dict[str, List[GuestTemplate]] = {}
     template_ids_by_rarity: Dict[str, List[int]] = {}
 
@@ -94,25 +107,39 @@ def clear_template_cache() -> None:
     cache.delete_many(
         [
             str(CacheKeys.GUEST_TEMPLATES_BY_RARITY),
+            _GUEST_TEMPLATES_WITH_WORLD_UNIQUE_CACHE_KEY,
             str(CacheKeys.HERMIT_TEMPLATES),
         ]
     )
 
 
-def _filter_templates(templates: List[GuestTemplate], excluded_ids: set[int]) -> List[GuestTemplate]:
-    """从模板列表中过滤掉已排除的模板"""
-    if not excluded_ids:
-        return templates
-    return [template for template in templates if template.id not in excluded_ids]
+def _filter_templates(
+    templates: List[GuestTemplate],
+    excluded_ids: set[int],
+    soft_excluded_ids: set[int] | None = None,
+) -> List[GuestTemplate]:
+    """先硬排除不可抽模板；若软避让后仍有可用模板则优先避让他人近期候补。"""
+    available = (
+        [template for template in templates if template.id not in excluded_ids] if excluded_ids else list(templates)
+    )
+    if not available or not soft_excluded_ids:
+        return available
+    preferred = [template for template in available if template.id not in soft_excluded_ids]
+    return preferred or available
 
 
-def _build_rarity_search_order(rarity: str) -> list[str]:
+def _build_rarity_search_order(rarity: str, *, allow_orange: bool = True) -> list[str]:
+    """构建稀有度兜底搜索顺序：优先向下平滑降级，绝不把非橙抽越级兜底到全服唯一橙客。"""
     search_order = [rarity]
     if rarity in RARITY_ORDER:
         idx = RARITY_ORDER.index(rarity)
-        search_order.extend(RARITY_ORDER[idx + 1 :] + RARITY_ORDER[:idx])
+        search_order.extend(list(reversed(RARITY_ORDER[:idx])) + list(RARITY_ORDER[idx + 1 :]))
     else:
         search_order.extend(RARITY_ORDER)
+    # 仅当本次抽卡本身命中橙色且声望达标时，橙色才允许留在搜索序中；非橙抽永不越级放橙。
+    allow_orange_in_order = bool(allow_orange and rarity == GuestRarity.ORANGE)
+    if not allow_orange_in_order:
+        return [option for option in search_order if option != GuestRarity.ORANGE]
     return search_order
 
 
@@ -124,12 +151,14 @@ def _resolve_entry_template(
     templates_by_rarity: Dict[str, List[GuestTemplate]],
     category_cache: Dict[Tuple[str | None, str | None], List[GuestTemplate]],
     rng: random.Random,
+    *,
+    soft_excluded_ids: set[int] | None = None,
 ) -> GuestTemplate | None:
     if entry.template_id:
         template = entry.template
         if template is None:
             raise AssertionError(f"invalid recruitment pool entry template: {entry.template_id!r}")
-        if not template.recruitable or getattr(template, "is_world_unique", False):
+        if not template.recruitable:
             raise AssertionError(f"invalid recruitment pool entry template: {entry.template_id!r}")
         return template
 
@@ -142,7 +171,11 @@ def _resolve_entry_template(
         base_templates = templates_by_rarity.get(rarity_value, [])
         if archetype_key:
             base_templates = [template for template in base_templates if template.archetype == archetype_key]
-        category_cache[cache_key] = _filter_templates(base_templates, explicit_template_ids | excluded_ids)
+        category_cache[cache_key] = _filter_templates(
+            base_templates,
+            explicit_template_ids | excluded_ids,
+            soft_excluded_ids,
+        )
     templates = category_cache[cache_key]
     return rng.choice(templates) if templates else None
 
@@ -155,6 +188,8 @@ def choose_template_from_entries(
     templates_by_rarity: Dict[str, List[GuestTemplate]] | None = None,
     hermit_templates: List[GuestTemplate] | None = None,
     rarity: str | None = None,
+    soft_excluded_ids: set[int] | None = None,
+    prestige: int | None = None,
 ) -> GuestTemplate:
     """
     从卡池条目中随机选择一个门客模板。
@@ -164,7 +199,10 @@ def choose_template_from_entries(
     if excluded_ids is None:
         excluded_ids = set()
 
-    rarity = choose_rarity(rng) if rarity is None else str(rarity)
+    allow_orange = can_recruit_orange_with_prestige(prestige)
+    rarity = choose_rarity(rng, prestige=prestige) if rarity is None else str(rarity)
+    if not allow_orange and rarity == GuestRarity.ORANGE:
+        rarity = GuestRarity.BLACK
 
     if rarity == HERMIT_RARITY:
         loaded_hermit_templates = hermit_templates if hermit_templates is not None else _get_hermit_templates()
@@ -179,9 +217,16 @@ def choose_template_from_entries(
             excluded_ids,
             rng,
             templates_by_rarity=templates_by_rarity,
+            soft_excluded_ids=soft_excluded_ids,
+            allow_orange=allow_orange,
         )
 
-    filtered_entries = [entry for entry in entries if not entry.template_id or entry.template_id not in excluded_ids]
+    filtered_entries = [
+        entry
+        for entry in entries
+        if (not entry.template_id or entry.template_id not in excluded_ids)
+        and (allow_orange or entry_rarity(entry) != GuestRarity.ORANGE)
+    ]
     for entry in filtered_entries:
         if not entry.template_id and not getattr(entry, "rarity", None):
             raise AssertionError("invalid recruitment pool entry rarity: None")
@@ -190,7 +235,7 @@ def choose_template_from_entries(
         templates_by_rarity if templates_by_rarity is not None else _get_recruitable_templates_by_rarity()
     )
     category_cache: Dict[Tuple[str | None, str | None], List[GuestTemplate]] = {}
-    search_order = _build_rarity_search_order(rarity)
+    search_order = _build_rarity_search_order(rarity, allow_orange=allow_orange)
 
     for rarity_option in search_order:
         options = filter_entries(filtered_entries, rarity_option)
@@ -205,6 +250,7 @@ def choose_template_from_entries(
             loaded_templates_by_rarity,
             category_cache,
             rng,
+            soft_excluded_ids=soft_excluded_ids,
         )
         if template:
             return template
@@ -214,6 +260,8 @@ def choose_template_from_entries(
         excluded_ids,
         rng,
         templates_by_rarity=loaded_templates_by_rarity,
+        soft_excluded_ids=soft_excluded_ids,
+        allow_orange=allow_orange,
     )
 
 
@@ -223,6 +271,8 @@ def _choose_template_by_rarity_cached(
     rng: random.Random,
     *,
     templates_by_rarity: Dict[str, List[GuestTemplate]] | None = None,
+    soft_excluded_ids: set[int] | None = None,
+    allow_orange: bool = True,
 ) -> GuestTemplate:
     """
     按稀有度从缓存的模板中随机选择。
@@ -234,34 +284,10 @@ def _choose_template_by_rarity_cached(
         templates_by_rarity if templates_by_rarity is not None else _get_recruitable_templates_by_rarity()
     )
 
-    for rarity_option in _build_rarity_search_order(rarity):
+    for rarity_option in _build_rarity_search_order(rarity, allow_orange=allow_orange):
         templates = loaded_templates_by_rarity.get(rarity_option, [])
-        available = _filter_templates(templates, excluded_ids)
+        available = _filter_templates(templates, excluded_ids, soft_excluded_ids)
         if available:
             return rng.choice(available)
-
-    raise NoTemplateAvailableError()
-
-
-def _choose_template_by_rarity(
-    rarity: str,
-    excluded_ids: set[int],
-    rng: random.Random,
-) -> GuestTemplate:
-    """
-    按稀有度从所有可招募模板中随机选择。
-
-    如果目标稀有度无可用模板，会尝试降级到其他稀有度。
-    """
-    for rarity_option in _build_rarity_search_order(rarity):
-        queryset = GuestTemplate.objects.filter(rarity=rarity_option, recruitable=True)
-        queryset = queryset.filter(is_world_unique=False)
-        if rarity_option == GuestRarity.BLACK:
-            queryset = queryset.filter(is_hermit=False)
-        if excluded_ids:
-            queryset = queryset.exclude(id__in=excluded_ids)
-        templates = list(queryset)
-        if templates:
-            return rng.choice(templates)
 
     raise NoTemplateAvailableError()

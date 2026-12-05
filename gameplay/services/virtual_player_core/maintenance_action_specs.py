@@ -82,6 +82,8 @@ class SkillLearningActionSpec:
     skill_id: int
     skill_key: str
     source: str = "book"
+    replace_guest_skill_id: int | None = None
+    replace_skill_key: str | None = None
 
     def __post_init__(self) -> None:
         for field in ("guest_id", "skill_id"):
@@ -128,6 +130,22 @@ class SkillLearningActionSpec:
             "skill_key",
             _non_empty_string(self.skill_key, field="skill_key"),
         )
+        if (self.replace_guest_skill_id is None) != (self.replace_skill_key is None):
+            raise MaintenanceActionSpecError("replace_guest_skill_id and replace_skill_key must be provided together")
+        if self.replace_guest_skill_id is not None:
+            if source != "virtual":
+                raise MaintenanceActionSpecError("replace_guest_skill_id is only valid for virtual skill learning")
+            object.__setattr__(
+                self,
+                "replace_guest_skill_id",
+                _positive_int(self.replace_guest_skill_id, field="replace_guest_skill_id"),
+            )
+        if self.replace_skill_key is not None:
+            object.__setattr__(
+                self,
+                "replace_skill_key",
+                _non_empty_string(self.replace_skill_key, field="replace_skill_key"),
+            )
 
     @property
     def business_key(self) -> str:
@@ -135,7 +153,7 @@ class SkillLearningActionSpec:
         return f"skill_learning:guest:{self.guest_id}:skill:{self.skill_key}{suffix}"
 
     def to_payload(self) -> dict[str, Any]:
-        payload = {
+        payload: dict[str, Any] = {
             "action_kind": self.action_kind,
             "business_key": self.business_key,
             "guest_id": self.guest_id,
@@ -148,6 +166,10 @@ class SkillLearningActionSpec:
         }
         if self.source != "book":
             payload["source"] = self.source
+        if self.replace_guest_skill_id is not None:
+            payload["replace_guest_skill_id"] = self.replace_guest_skill_id
+        if self.replace_skill_key is not None:
+            payload["replace_skill_key"] = self.replace_skill_key
         return payload
 
 
@@ -162,6 +184,7 @@ class EquipmentEquipActionSpec:
     item_quantity_before: int
     slot: str
     source: str = "inventory"
+    replace_gear_item_id: int | None = None
 
     def __post_init__(self) -> None:
         for field in ("guest_id", "item_template_id"):
@@ -194,6 +217,14 @@ class EquipmentEquipActionSpec:
             "slot",
             _non_empty_string(self.slot, field="slot"),
         )
+        if self.replace_gear_item_id is not None:
+            if source != "virtual":
+                raise MaintenanceActionSpecError("replace_gear_item_id is only valid for virtual equipment equip")
+            object.__setattr__(
+                self,
+                "replace_gear_item_id",
+                _positive_int(self.replace_gear_item_id, field="replace_gear_item_id"),
+            )
 
     @property
     def business_key(self) -> str:
@@ -201,7 +232,7 @@ class EquipmentEquipActionSpec:
         return f"equipment_equip:guest:{self.guest_id}:item:{self.item_key}{suffix}"
 
     def to_payload(self) -> dict[str, Any]:
-        payload = {
+        payload: dict[str, Any] = {
             "action_kind": self.action_kind,
             "business_key": self.business_key,
             "guest_id": self.guest_id,
@@ -213,6 +244,8 @@ class EquipmentEquipActionSpec:
         }
         if self.source != "inventory":
             payload["source"] = self.source
+        if self.replace_gear_item_id is not None:
+            payload["replace_gear_item_id"] = self.replace_gear_item_id
         return payload
 
 

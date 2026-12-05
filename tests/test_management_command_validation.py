@@ -270,7 +270,7 @@ def test_default_mission_templates_define_junior_mission_tiering():
         },
         "liangshanbo_zhuyingtai": {
             "difficulty": "intermediate",
-            "enemy_technology": {"level": 7, "guest_level": 78, "guest_bonus": 0.38},
+            "enemy_technology": {"level": 8, "guest_level": 88, "guest_bonus": 0.46},
         },
         "tianpeng_dijiao_2": {
             "difficulty": "advanced",

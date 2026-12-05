@@ -423,6 +423,7 @@ def apply_guest_template_reset(
             archetype=target_template.archetype,
             gender=guest.gender,
             rng=Random(),
+            template_key=target_template.key,
         )
     guest.super_disguise_applied = False
 

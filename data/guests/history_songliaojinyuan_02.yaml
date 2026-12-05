@@ -465,7 +465,7 @@ heroes:
   blue:
   - key: hist_songliaojinyuan_0084
     name: 吴璘
-    avatar: monkey_wu_male8.png
+    avatar: pig/武017.png
     default_gender: male
     archetype: military
     flavor: （1102年—1167年）南宋将领，字唐卿，吴玠之弟。早年随兄转战川陕，参与和尚原、仙人关等战役，以山地防御挫败金军。吴玠死后，他接掌川陕军务，长期镇守四川，官至四川宣抚使，乾道三年病逝于兴元。与兄并称“二吴”，为南宋西线屏障。
@@ -479,7 +479,7 @@ heroes:
       agility: 16
   - key: hist_songliaojinyuan_0085
     name: 岳云
-    avatar: monkey_wu_male8.png
+    avatar: pig_wu_male2.png
     default_gender: male
     archetype: military
     flavor: （1119年-1142年）岳飞长子，年少成名的小将。他两次夺得郾城之战头功，勇冠三军。他与父亲同时被害，年仅二十三岁，令人扼腕。其英年早逝成为岳家冤案最令人痛惜的一笔。其忠勇形象在民间传说中尤为鲜明。
@@ -493,7 +493,7 @@ heroes:
       agility: 16
   - key: hist_songliaojinyuan_0088
     name: 贾似道
-    avatar: duck_wen_male1.png
+    avatar: monkey/其他随机角色/文156_男.png
     default_gender: male
     archetype: civil
     flavor: （1213年—1275年）南宋权臣，字师宪，理宗贾贵妃之弟。理宗、度宗时两度入相，推行公田法以缓解财政，也因专权而招致物议。鄂州之战时与蒙古议和，却隐瞒实情报捷；德祐元年丁家洲兵败，被贬途中为押送官郑虎臣所杀。
@@ -521,7 +521,7 @@ heroes:
       agility: 12
   - key: hist_songliaojinyuan_0053
     name: 苏洵
-    avatar: monkey_wen_male1.png
+    avatar: monkey_wen_male8.png
     default_gender: male
     archetype: civil
     flavor: （1009年-1066年）唐宋八大家之一，苏轼、苏辙之父。他二十七岁才开始发奋读书，大器晚成。他的散文雄健有力，《六国论》借古讽今，警醒世人。他培养出两个杰出的儿子，一门三苏，传为佳话。其家学渊源深厚，成为宋代文坛盛事。
@@ -535,7 +535,7 @@ heroes:
       agility: 12
   - key: hist_songliaojinyuan_0054
     name: 苏辙
-    avatar: monkey/其他随机角色/文101_男.png
+    avatar: monkey/宋辽金元/苏辙.png
     default_gender: male
     archetype: civil
     flavor: （1039年—1112年）北宋文学家，字子由，苏轼之弟。嘉祐二年与兄同登进士，元祐年间官至尚书右丞、门下侍郎，参与朝政。哲宗亲政后屡遭贬谪，远至雷州，晚年退居颍昌，自号颍滨遗老，编成《栾城集》。其文汪洋淡泊，与父兄并称“三苏”。
@@ -549,7 +549,7 @@ heroes:
       agility: 12
   - key: hist_songliaojinyuan_0056
     name: 蔡襄
-    avatar: monkey/其他随机角色/文_男.png
+    avatar: monkey/其他随机角色/文154_男.png
     default_gender: male
     archetype: civil
     flavor: （1012年—1067年）北宋大臣、书法家，字君谟，兴化军仙游人。历知泉州、福州，在泉州主持修建万安桥（洛阳桥），便利往来；又著《茶录》《荔枝谱》，记录闽地物产。其楷书、行书端劲有法，与苏轼、黄庭坚、米芾并称“宋四家”，谥忠惠。
@@ -563,7 +563,7 @@ heroes:
       agility: 12
   - key: hist_songliaojinyuan_0058
     name: 吕夷简
-    avatar: monkey/其他随机角色/文052_男.png
+    avatar: monkey/其他随机角色/文132_男.png
     default_gender: male
     archetype: civil
     flavor: （978年-1044年）北宋名相，三朝元老。他主政二十年，是宋仁宗时期的核心人物。他善于用人，但也因专权被范仲淹弹劾。其政治手腕强硬，功过并存，史论分歧甚多。其任相时期朝局稳固，亦有争议遗存。其施政风格被视为宋仁宗朝的典型样貌。
@@ -577,7 +577,7 @@ heroes:
       agility: 12
   - key: hist_songliaojinyuan_0062
     name: 种师中
-    avatar: pig_wu_male3.png
+    avatar: monkey/其他随机角色/武107_男.png
     default_gender: male
     archetype: military
     flavor: （1059年—1126年）北宋将领，字端孺，种师道之弟，出身西北种家将门。长期在陕西、河东一带对西夏作战，熟悉边情。靖康元年金军南下，他率军增援太原，在榆次一带遭金军邀击，力战而死。
@@ -605,7 +605,7 @@ heroes:
       agility: 12
   - key: hist_songliaojinyuan_0068
     name: 贺铸
-    avatar: monkey_wen_male2.png
+    avatar: monkey_wen_male11.png
     default_gender: male
     archetype: civil
     flavor: （1052年—1125年）北宋词人，字方回，号庆湖遗老，卫州人。出身武将家族，历任右班殿直、泗州与太平州通判，晚年退居苏州。其词兼有婉约与豪放，题材较广，《青玉案》中“一川烟草，满城风絮，梅子黄时雨”广为人知，因得“贺梅子”之称，词集名《东山词》。
@@ -619,7 +619,7 @@ heroes:
       agility: 12
   - key: hist_songliaojinyuan_0074
     name: 陈东
-    avatar: pig/文039.png
+    avatar: monkey_wen_male2.png
     default_gender: male
     archetype: civil
     flavor: （1086年—1127年）北宋太学生，字少阳，镇江丹阳人。靖康元年金兵围汴京，他率太学生伏阙上书，请诛蔡京、童贯等权臣，并请留用李纲，一时震动朝野。建炎元年又上书反对和议，被高宗处死。以布衣言事而闻名，后世视为太学生议政的代表。
@@ -633,7 +633,7 @@ heroes:
       agility: 12
   - key: hist_songliaojinyuan_0075
     name: 李若水
-    avatar: pig/文028.png
+    avatar: monkey/其他随机角色/文153_男.png
     default_gender: male
     archetype: civil
     flavor: （1093年—1127年）北宋官员，字清卿，洺州曲周人，官至吏部侍郎。靖康二年金军攻破汴京，他随徽、钦二帝北迁，途中怒斥金人，拒绝改易宋臣服色，力护钦宗，终被害。宋高宗追谥忠愍。其临难不屈的气节，为后世所称道。
@@ -647,7 +647,7 @@ heroes:
       agility: 12
   - key: hist_songliaojinyuan_0087
     name: 张浚
-    avatar: pig/武010.png
+    avatar: pig/武088.png
     default_gender: male
     archetype: military
     flavor: （1097年—1164年）南宋大臣，字德远，汉州绵竹人。曾任知枢密院事、右相，力主抗金。建炎四年主持川陕军事，富平之战因诸将失和而大败，退守兴州后仍整顿防务、保全四川；隆兴元年督师北伐，符离之战再遭溃败，次年被罢相，隆兴二年病逝。
@@ -661,7 +661,7 @@ heroes:
       agility: 16
   - key: hist_songliaojinyuan_0089
     name: 韩侂胄
-    avatar: pig/武049.png
+    avatar: pig/武047.png
     default_gender: male
     archetype: military
     flavor: （1152年—1207年）南宋权臣，字节夫，韩琦曾孙，以外戚入仕，宁宗时官至太师、平章军国事。执政期间追封岳飞、削夺秦桧封爵，又发动开禧北伐，战事失利后与金议和。开禧三年，史弥远等发动政变将其处死，函首送金。其轻启战端与专权，颇受后世批评。
@@ -675,7 +675,7 @@ heroes:
       agility: 16
   - key: hist_songliaojinyuan_0090
     name: 虞允文
-    avatar: pig_wu_male8.png
+    avatar: monkey/其他随机角色/武102_男.png
     default_gender: male
     archetype: military
     flavor: （1110年-1174年）采石矶大捷的英雄，以少胜多的奇迹创造者。他本是文官，却在危急时刻挺身而出，击败金军十万大军。他证明了书生也可以上马杀敌。其胜利扭转战局，成为南宋抗金的关键战绩。其事迹亦激励士人投身武备。
@@ -689,7 +689,7 @@ heroes:
       agility: 16
   - key: hist_songliaojinyuan_0091
     name: 杨万里
-    avatar: pig_wen_male4.png
+    avatar: monkey/其他随机角色/文137_男.png
     default_gender: male
     archetype: civil
     flavor: （1127年—1206年）南宋诗人，字廷秀，号诚斋，吉州吉水人。历任国子博士、秘书监、江东转运副使等职，为官清直，因反对韩侂胄专权而罢归。诗风清新活泼，善写日常景物，自成“诚斋体”，与陆游、范成大、尤袤并称中兴四大诗人。著有《诚斋集》。
@@ -703,7 +703,7 @@ heroes:
       agility: 12
   - key: hist_songliaojinyuan_0092
     name: 范成大
-    avatar: pig/文033.png
+    avatar: monkey/其他随机角色/文130_男.png
     default_gender: male
     archetype: civil
     flavor: （1126年—1193年）南宋官员、诗人，字致能，号石湖居士，平江府吴县人。乾道六年出使金国，力争改变受书礼，不辱使命，途中见闻写成《揽辔录》。官至参知政事、四川制置使；晚年退居石湖，作《四时田园杂兴》六十首，为古代田园诗的重要作品。
@@ -717,7 +717,7 @@ heroes:
       agility: 12
   - key: hist_songliaojinyuan_0069
     name: 童贯
-    avatar: pig/武059.png
+    avatar: monkey_wu_male10.png
     default_gender: male
     archetype: military
     flavor: （1054年—1126年）北宋宦官，宋徽宗时掌枢密院事，曾任陕西、河北宣抚使，封广阳郡王。他主持对西夏、对辽用兵，宣和四年联金攻辽，攻燕京失利，后以重金赎回空城。靖康元年被贬，途中被处死。掌兵近二十年，虚报战功，被视为北宋末年军政败坏的代表人物之一。
@@ -745,7 +745,7 @@ heroes:
       agility: 16
   - key: hist_songliaojinyuan_0071
     name: 苏颂
-    avatar: pig/文050.png
+    avatar: monkey/其他随机角色/文158_男.png
     default_gender: male
     archetype: civil
     flavor: （1020年—1101年）北宋官员、科学家，字子容，泉州同安人。元祐年间官至右仆射兼中书侍郎，为相持重。他主持制造水运仪象台，撰成《新仪象法要》，又参与编修《本草图经》，在天文仪器与本草学上贡献突出。建中靖国元年病逝。
@@ -759,7 +759,7 @@ heroes:
       agility: 12
   - key: hist_songliaojinyuan_0072
     name: 梅尧臣
-    avatar: monkey_wen_male6.png
+    avatar: monkey_wen_male10.png
     default_gender: male
     archetype: civil
     flavor: （1002年—1060年）北宋诗人，字圣俞，宣州宣城人，世称宛陵先生。历任主簿、县令，官至尚书都官员外郎。与欧阳修交往密切，共同推动诗文革新，主张诗歌应反映现实，风格平淡自然。著有《宛陵先生集》，其诗开宋诗议论化、日常化的一代风气。
@@ -773,7 +773,7 @@ heroes:
       agility: 12
   - key: hist_songliaojinyuan_0073
     name: 张先
-    avatar: monkey/其他随机角色/文101_男.png
+    avatar: monkey/其他随机角色/文116_男.png
     default_gender: male
     archetype: civil
     flavor: （990年—1078年）北宋词人，字子野，乌程人。天圣八年进士，历任吴江知县、嘉禾判官等职，官至尚书都官郎中，晚年退居湖州，与苏轼、王安石等人唱和。其词含蓄工巧，长于写景，因“云破月来花弄影”等句得名“张三影”，在当时词坛颇负声誉。
@@ -787,7 +787,7 @@ heroes:
       agility: 12
   - key: hist_songliaojinyuan_0094
     name: 完颜宗弼
-    avatar: pig/武059.png
+    avatar: monkey/其他随机角色/武113_男.png
     default_gender: male
     archetype: military
     flavor: （？—1148年）金朝将领，女真名兀术，金太祖完颜阿骨打第四子。靖康年间率军南下，参与攻破汴京、俘宋徽宗与钦宗北去；后与韩世忠战于黄天荡，又与岳飞交锋于郾城、颍昌。官至太师、都元帅，皇统八年病逝。为金前期重要统帅，是宋金和战格局中的关键人物。
@@ -801,7 +801,7 @@ heroes:
       agility: 16
   - key: hist_songliaojinyuan_0096
     name: 蒙哥
-    avatar: pig/武010.png
+    avatar: monkey/其他随机角色/武037_男.png
     default_gender: male
     archetype: military
     flavor: （1209年-1259年）蒙古第四任大汗，拖雷长子。他继续西征欧洲，南征大理、安南。他亲征南宋，却在合州钓鱼城下中箭身亡。他的死改变了世界历史——蒙古西征就此停止，欧洲得以幸存。钓鱼城因此被称为"上帝折鞭处"。
@@ -815,7 +815,7 @@ heroes:
       agility: 16
   - key: hist_songliaojinyuan_0099
     name: 马致远
-    avatar: pig/文038.png
+    avatar: monkey_wen_male10.png
     default_gender: male
     archetype: civil
     flavor: （约1250年—1321年）元代散曲、杂剧作家，号东篱，大都人，元曲四大家之一。曾任江浙行省务官，晚年退隐。杂剧以《汉宫秋》尤为著名，写汉元帝与王昭君故事；散曲《天净沙·秋思》以寥寥数语写尽羁旅愁思，被誉为“秋思之祖”。
@@ -829,7 +829,7 @@ heroes:
       agility: 12
   - key: hist_songliaojinyuan_0100
     name: 白朴
-    avatar: monkey_wen_male9.png
+    avatar: monkey/宋辽金元/白朴.png
     default_gender: male
     archetype: civil
     flavor: （1226年-约1306年）元曲四大家之一，《梧桐雨》的作者。他是金末遗民，经历国破家亡，作品中充满了对故国的怀念。他的杂剧文采飞扬，感情真挚。其作品情感深沉，为元代杂剧增添沉郁风格。其亡国之痛贯穿作品，格调悲壮。
@@ -843,7 +843,7 @@ heroes:
       agility: 12
   - key: hist_songliaojinyuan_0101
     name: 郑光祖
-    avatar: monkey/其他随机角色/文052_男.png
+    avatar: monkey/其他随机角色/文148_男.png
     default_gender: male
     archetype: civil
     flavor: （约1260年—1320年）元代杂剧作家，字德辉，平阳襄陵人，元曲四大家之一。长期在杭州任职，与当地戏曲艺人往来。所作杂剧今知十余种，以《倩女离魂》《王粲登楼》尤为知名，文辞清丽，长于写情。
@@ -857,7 +857,7 @@ heroes:
       agility: 12
   - key: hist_songliaojinyuan_0103
     name: 脱脱
-    avatar: pig/文048.png
+    avatar: pig/文045.png
     default_gender: male
     archetype: civil
     flavor: （1314年—1355年）元代大臣，字大用，蔑儿吉台氏。两度出任中书右丞相，恢复科举，主持修撰《辽史》《金史》《宋史》，又推行盐法与钞法整顿。至正十一年支持贾鲁治河，后总兵镇压红巾军；至正十四年征高邮时遭谗去职，流放云南，次年被哈麻矫诏毒死。
@@ -871,7 +871,7 @@ heroes:
       agility: 12
   - key: hist_songliaojinyuan_0104
     name: 许衡
-    avatar: monkey/其他随机角色/文052_男.png
+    avatar: pig/文028.png
     default_gender: male
     archetype: civil
     flavor: （1209年—1281年）元代学者、官员，字仲平，号鲁斋，怀州河内人。曾任京兆提学、国子祭酒，制定学校规制，教授《四书》，推动理学北传；后官至中书左丞。至元年间参与制定《授时历》。至元十八年病逝。
@@ -885,7 +885,7 @@ heroes:
       agility: 12
   - key: hist_songliaojinyuan_0105
     name: 王祯
-    avatar: pig/文014.png
+    avatar: monkey/其他随机角色/文129_男.png
     default_gender: male
     archetype: civil
     flavor: （1271年—1368年）元代农学家、官员，字伯善，山东东平人。曾任旌德、永丰县尹，任内劝课农桑、推广农具。所著《农书》分农桑通诀、百谷谱、农器图谱三部分，书末附《造活字印书法》，详细记述木活字印刷。
@@ -899,7 +899,7 @@ heroes:
       agility: 12
   - key: hist_songliaojinyuan_0106
     name: 脱列哥那
-    avatar: monkey_wen_female7.png
+    avatar: monkey_wen_female9.png
     default_gender: female
     archetype: civil
     flavor: （生卒年不详）大蒙古国皇后，乃马真氏，窝阔台之妻，贵由生母。窝阔台去世后，她临朝称制约五年，主持汗位过渡，任用奥都剌合蛮主管财政，以法蒂玛处理宫闱，耶律楚材等旧臣受到排挤；1246年，她召集忽里勒台选立贵由。贵由即位后，她仍有一定影响，不久去世。
@@ -913,7 +913,7 @@ heroes:
       agility: 12
   - key: hist_songliaojinyuan_0107
     name: 刘秉忠
-    avatar: pig/文031.png
+    avatar: monkey/其他随机角色/文159_男.png
     default_gender: male
     archetype: civil
     flavor: （1216年—1274年）元代政治家、建筑师，字仲晦，邢州人。早年出家为僧，后入忽必烈幕府，参预机要。他建议取《易经》“大哉乾元”之义定国号为“元”，并主持规划大都与上都城，奠定元代两都格局；官至太保。至元十一年病逝。
@@ -927,7 +927,7 @@ heroes:
       agility: 12
   - key: hist_songliaojinyuan_0108
     name: 许有壬
-    avatar: pig_wen_male4.png
+    avatar: monkey/其他随机角色/文101_男.png
     default_gender: male
     archetype: civil
     flavor: （1287年—1364年）元代官员、文学家，字可用，彰德汤阴人。历任中书左丞、集贤大学士等职，为官敢言，屡陈时弊。至正年间参与修撰辽、金、宋三史。诗文温厚平实，著有《至正集》《圭塘小稿》。至正二十四年卒于大都。
@@ -1012,7 +1012,7 @@ heroes:
   green:
   - key: hist_songliaojinyuan_0063
     name: 折可适
-    avatar: pig_wu_male8.png
+    avatar: pig/武010.png
     default_gender: male
     archetype: military
     flavor: （1060年—1126年）北宋将领，字遵正，府州人，折克行之子。折氏世守麟、府二州，为北宋西北屏障。折可适长期参与宋夏战事，绍圣、元符年间在章楶麾下参与平夏城之役，屡挫西夏军锋，后曾任环庆路经略使。靖康元年金军南下时，他在泾原一带任职，同年病逝。

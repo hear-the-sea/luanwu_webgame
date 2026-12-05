@@ -2,7 +2,7 @@ heroes:
   blue:
   - key: hist_sljnbc_0465
     name: 谢朓
-    avatar: monkey_wen_male11.png
+    avatar: monkey/其他随机角色/文037_男.png
     default_gender: male
     archetype: civil
     flavor: （464年—499年）南朝齐诗人，陈郡阳夏人，字玄晖，东晋名将谢安之后。他自幼聪慧，文才卓绝，以山水诗著称于世，与谢灵运并称"大谢小谢"，又称"二谢"。他的诗风清新自然，声律和谐，对唐代诗歌影响极大。李白对他推崇备至，赞曰"蓬莱文章建安骨，中间小谢又清发"，又言"一生低首谢宣城"。
@@ -16,7 +16,7 @@ heroes:
       agility: 10
   - key: hist_sljnbc_0483
     name: 宇文宪
-    avatar: monkey_wen_male5.png
+    avatar: pig/武005.png
     default_gender: male
     archetype: military
     flavor: （544年—578年）北周齐王，代郡武川人，宇文泰第五子，北周武帝宇文邕之弟。他自幼聪慧过人，精通文史典籍，同时武艺超群，擅长骑射，是宇文氏宗室中最杰出的军事人才。北周与北齐的战争中，他多次担任主将率军出征，战功赫赫。建德五年（576年）他随武帝伐齐，在平阳之战中亲率骑兵突击，大破齐军主力，为灭齐立下首功。
@@ -30,7 +30,7 @@ heroes:
       agility: 30
   - key: hist_sljnbc_0487
     name: 庾亮
-    avatar: pig/文031.png
+    avatar: pig/文038.png
     default_gender: male
     archetype: civil
     flavor: （289年—340年）东晋大臣，字元规，颍川鄢陵人，明穆皇后之兄。庾亮历仕元帝、明帝，明帝时以中书令辅政。他主张削夺苏峻兵权，激起苏峻之乱，京城陷落后出奔寻阳，与温峤、陶侃合力平乱。此后出镇武昌，任荆州刺史、征西将军，咸康六年病卒。
@@ -45,7 +45,7 @@ heroes:
   green:
   - key: hist_sljnbc_0451
     name: 薛道衡
-    avatar: pig/文030.png
+    avatar: duck_wen_male2.png
     default_gender: male
     archetype: civil
     flavor: （540—609年）字玄卿，河东汾阴人，历仕北齐、北周、隋三朝，官至内史侍郎。开皇年间出使陈国，作《人日思归》，江南士人传诵；其《昔昔盐》以“暗牖悬蛛网，空梁落燕泥”一联著称。诗风绮丽精工，于声律多有讲求，为隋代诗坛代表人物。后因作《高祖文皇帝颂》及议论时政触怒隋炀帝，被赐死。
@@ -59,7 +59,7 @@ heroes:
       agility: 10
   - key: hist_sljnbc_0452
     name: 邱建
-    avatar: monkey_wen_male11.png
+    avatar: monkey/其他随机角色/文049_男.png
     default_gender: male
     archetype: civil
     flavor: （生卒年不详，史籍多作“丘建”）三国曹魏将领，本为胡烈部属，后得钟会信任，任帐下督。魏灭蜀后次年（264年）钟会谋反，拘押诸将；丘建悯念旧主，请准胡烈亲兵出入送饭，消息由此传出。胡烈编称钟会欲坑杀将士，军中一夕骚动，胡渊等遂起兵攻杀钟会。
@@ -73,7 +73,7 @@ heroes:
       agility: 20
   - key: hist_sljnbc_0453
     name: 温恢
-    avatar: monkey_wen_male7.png
+    avatar: monkey/其他随机角色/文男213.png
     default_gender: male
     archetype: civil
     flavor: （178—223年）字曼基，太原祁人，曹魏大臣。由孝廉入仕，历廪丘长、丞相主簿，后出任扬州刺史。建安二十四年（219年）关羽围樊城，他判断水势方涨、曹仁孤军无备，预陈关羽必乘利北上，促使援军急发。曹丕即位后任魏郡太守，迁凉州刺史、持节领护羌校尉，赴任途中病卒，年四十五。
@@ -87,7 +87,7 @@ heroes:
       agility: 20
   - key: hist_sljnbc_0454
     name: 刘靖
-    avatar: pig/武046.png
+    avatar: pig/武048.png
     default_gender: male
     archetype: military
     flavor: （？—254年）字文恭，沛国相人，曹魏将领，扬州刺史刘馥之子。承父风而留意民政，官至镇北将军、都督河北诸军事。嘉平二年（250年）主持修筑戾陵堰、开凿车箱渠，引水灌溉蓟县南北农田，使当地得以种稻，边民受其利。卒后谥景侯。
@@ -101,7 +101,7 @@ heroes:
       agility: 22
   - key: hist_sljnbc_0455
     name: 赵俨
-    avatar: pig/文032.png
+    avatar: pig_wen_male1.png
     default_gender: male
     archetype: civil
     flavor: （171—245年）字伯然，颍川阳翟人，曹魏重臣，与辛毗、陈群、杜袭并称“辛陈杜赵”。建安末任关中护军，招抚羌氐、安定地方；樊城之战以议郎参曹仁军事，与徐晃协调诸军待援夹击，解围有功。后历骠骑将军、尚书仆射，督雍凉诸军，正始六年（245年）官至司空，同年去世。
@@ -115,7 +115,7 @@ heroes:
       agility: 12
   - key: hist_sljnbc_0456
     name: 诸葛瞻
-    avatar: monkey_wen_male11.png
+    avatar: pig/文010.png
     default_gender: male
     archetype: civil
     flavor: （227—263年）字思远，琅邪阳都人，蜀汉丞相诸葛亮之子。十七岁娶后主刘禅之女，拜骑都尉，后历羽林中郎将、侍中、尚书仆射，官至卫将军、平尚书事。景耀六年（263年）邓艾偷渡阴平，他率军迎击，未听黄崇抢占险要之议，退守绵竹，兵败与长子诸葛尚一同战死。
@@ -129,7 +129,7 @@ heroes:
       agility: 20
   - key: hist_sljnbc_0457
     name: 黄崇
-    avatar: monkey_wen_male11.png
+    avatar: pig/文038.png
     default_gender: male
     archetype: civil
     flavor: （？—263年）蜀汉官员，镇北将军黄权之子，官至尚书郎。其父黄权于夷陵战后降魏，黄崇留仕蜀汉。景耀六年（263年）随诸葛瞻迎击邓艾，力劝诸葛瞻抢占险要、勿使魏军进入平原，未被采纳。绵竹之战中率部死战，兵败殉国。
@@ -143,7 +143,7 @@ heroes:
       agility: 12
   - key: hist_sljnbc_0458
     name: 陆绩
-    avatar: pig_wen_male4.png
+    avatar: monkey/其他随机角色/文103_男.png
     default_gender: male
     archetype: civil
     flavor: （187—219年）字公纪，吴郡吴县人，东吴官员、经学家，陆康之子。六岁时在九江袁术席间怀橘遗亲，后被列入二十四孝。博通天文历算，作《浑天图》，注《周易》，释《太玄经》。曾任郁林太守，为官清廉，罢归时因船轻取石压舱，后世称“廉石”。年三十二卒。
@@ -157,7 +157,7 @@ heroes:
       agility: 10
   - key: hist_sljnbc_0459
     name: 张承
-    avatar: pig/文042.png
+    avatar: pig/文038.png
     default_gender: male
     archetype: civil
     flavor: （177—244年）字仲嗣，彭城人，东吴重臣张昭长子。少以才学知名，曾任长沙西部都尉、濡须都督，后拜奋威将军，参与讨平山越。为人刚毅正直，好甄别人物，曾断言诸葛恪终将败亡诸葛氏一族。赤乌七年（244年）卒。
@@ -171,7 +171,7 @@ heroes:
       agility: 20
   - key: hist_sljnbc_0460
     name: 卫玠
-    avatar: pig/文042.png
+    avatar: pig/文040.png
     default_gender: male
     archetype: civil
     flavor: （286—312年）字叔宝，河东安邑人，西晋玄学家、清谈名士，卫瓘之孙。容貌俊美，其舅王济叹“珠玉在侧，觉我形秽”。官至太子洗马，善谈《易》《老》，与王承并称中兴名士之冠。永嘉之乱中南渡建康，因体弱多病又为人围观清谈，不久去世，时人谓其“看杀”。
@@ -185,7 +185,7 @@ heroes:
       agility: 10
   - key: hist_sljnbc_0461
     name: 苻登
-    avatar: monkey_wu_male16.png
+    avatar: monkey/其他随机角色/武120_男.png
     default_gender: male
     archetype: military
     flavor: （343—394年）字文高，氐族，前秦宗室、苻坚族孙。苻坚被姚苌所杀后，他在关陇收拢氐族余部，于太初元年（386年）称帝，继续与后秦作战。军中供奉苻坚神主，每战必先祈祷，士卒多为之用命。太初九年（394年）在马毛山被后秦姚兴击败，兵败被杀，谥高皇帝。
@@ -199,7 +199,7 @@ heroes:
       agility: 22
   - key: hist_sljnbc_0462
     name: 姚泓
-    avatar: monkey/其他随机角色/文037_男.png
+    avatar: pig_wen_male1.png
     default_gender: male
     archetype: civil
     flavor: （388—417年）字元子，南安赤亭羌人，后秦末主，姚兴长子。即位时诸弟争权，姚懿、姚恢先后起兵，国力已衰。义熙十三年（417年）东晋刘裕北伐，王镇恶等攻破潼关、直入长安，姚泓率群臣出降，被送往建康处死，后秦灭亡。
@@ -213,7 +213,7 @@ heroes:
       agility: 20
   - key: hist_sljnbc_0463
     name: 沈田子
-    avatar: monkey_wu_male10.png
+    avatar: pig/武010.png
     default_gender: male
     archetype: military
     flavor: （？—418年）吴兴武康人，东晋末年将领，沈林子之兄。随刘裕北伐南燕、后秦，义熙十三年（417年）率军自武关入关中，与诸军共破长安。刘裕南归后留守关中，因与王镇恶争功，假称受刘裕密令将其诛杀；长史王修以擅杀之罪收斩沈田子。
@@ -227,7 +227,7 @@ heroes:
       agility: 22
   - key: hist_sljnbc_0464
     name: 沈林子
-    avatar: pig_wu_male9.png
+    avatar: monkey/其他随机角色/武107_男.png
     default_gender: male
     archetype: military
     flavor: （？—422年）字敬士，吴兴武康人，出身吴兴沈氏，东晋末至刘宋初年将领，沈田子之弟。随刘裕先后讨南燕、卢循、司马休之及后秦，多预前锋，以胆略著称。刘裕称帝后任中领军，封汉寿县伯，深受倚重。永初三年（422年）卒。
@@ -241,7 +241,7 @@ heroes:
       agility: 22
   - key: hist_sljnbc_0466
     name: 何敬容
-    avatar: pig_wen_male4.png
+    avatar: monkey/其他随机角色/文142_男.png
     default_gender: male
     archetype: civil
     flavor: （？—549年）字国礼，庐江灊县人，南朝梁宰相。中大通三年（531年）任尚书右仆射，后迁左仆射、尚书令，勤于政务，明习庶事，不喜玄学清谈，因而为士林所讥。曾与朱异同朝而政见不合，并预言侯景终将乱国。太清三年（549年）卒。
@@ -255,7 +255,7 @@ heroes:
       agility: 10
   - key: hist_sljnbc_0467
     name: 陈顼
-    avatar: monkey_wen_male3.png
+    avatar: monkey/其他随机角色/文135_男.png
     default_gender: male
     archetype: civil
     flavor: （530—582年）字绍世，吴兴长城人，南朝陈第四位皇帝，庙号高宗，年号太建。陈文帝之弟，文帝死后废黜侄陈伯宗即位。在位期间平定内乱、劝课农桑、兴修水利，并于太建五年（573年）遣吴明彻北伐，一度收复淮南；后为北周所败，淮南得而复失。太建十四年（582年）卒。
@@ -269,7 +269,7 @@ heroes:
       agility: 10
   - key: hist_sljnbc_0468
     name: 孔范
-    avatar: pig_wen_male3.png
+    avatar: monkey/其他随机角色/文116_男.png
     default_gender: male
     archetype: civil
     flavor: （生卒年不详）字法言，会稽山阴人，南陈官员。陈后主时任都官尚书，与江总、施文庆等出入宫宴，以辞赋侍从，又劝后主削夺将帅兵权，谓诸将不过匹夫之勇。祯明三年（589年）隋军渡江，他率军迎战，阵未成而先溃，建康失陷后被俘送入长安。
@@ -283,7 +283,7 @@ heroes:
       agility: 10
   - key: hist_sljnbc_0469
     name: 江总
-    avatar: pig_wen_male4.png
+    avatar: monkey_wen_male6.png
     default_gender: male
     archetype: civil
     flavor: （519—594年）字总持，济阳考城人，历仕梁、陈、隋三朝，为南朝后期重要诗人。侯景之乱后避居岭南，陈文帝时被召回，官至尚书令。陈后主时与孔范等侍宴宫中，以诗赋相唱和，时号“狎客”，于朝政少有匡正。隋灭陈后入隋，授上开府，开皇十四年（594年）卒。
@@ -297,7 +297,7 @@ heroes:
       agility: 10
   - key: hist_sljnbc_0470
     name: 尔朱兆
-    avatar: pig_wu_male9.png
+    avatar: pig/武016.png
     default_gender: male
     archetype: military
     flavor: （？—533年）字万仁，鲜卑名吐没儿，秀容人，尔朱荣之侄，北魏末年将领。永安三年（530年）尔朱荣被孝庄帝诛杀后，他率军攻入洛阳，囚禁并杀害孝庄帝，另立元晔。后与高欢争夺河北，普泰二年（532年）韩陵之战大败，退保秀容，次年自缢而死。
@@ -311,7 +311,7 @@ heroes:
       agility: 22
   - key: hist_sljnbc_0471
     name: 尔朱世隆
-    avatar: monkey_wen_male7.png
+    avatar: pig/文031.png
     default_gender: male
     archetype: civil
     flavor: （500—532年）字荣宗，秀容人，尔朱荣堂弟，北魏末年权臣。尔朱荣死后，他与尔朱兆等先拥立元晔，再立元恭为帝，自任尚书令、太傅，与尔朱度律等共掌朝政。高欢起兵后，尔朱氏在韩陵之战溃败，他退归洛阳，被部将斛斯椿等袭杀。
@@ -325,7 +325,7 @@ heroes:
       agility: 20
   - key: hist_sljnbc_0472
     name: 高延宗
-    avatar: monkey_wu_male3.png
+    avatar: monkey/其他随机角色/武104_男.png
     default_gender: male
     archetype: military
     flavor: （544—577年）北齐宗室，齐文襄帝高澄第五子，封安德王。武平七年（576年）北周大军攻晋阳，后主高纬弃城南逃，留守军民拥立他称帝，改元德昌。他亲自督战，一度使周武帝陷于险境，终因城破被俘，押至长安后遇害。
@@ -353,7 +353,7 @@ heroes:
       agility: 20
   - key: hist_sljnbc_0474
     name: 穆提婆
-    avatar: monkey_wen_male6.png
+    avatar: monkey_wen_male11.png
     default_gender: male
     archetype: civil
     flavor: （527—577年）本姓骆，北齐后主高纬宠臣。其母陆令萱为后主乳母，母子凭借宫廷关系干预朝政，穆提婆历任尚书左仆射、领军大将军，与高阿那肱、韩凤并称“三贵”。北齐灭亡时降北周，后因谋据宜州起兵，事泄被处死。
@@ -367,7 +367,7 @@ heroes:
       agility: 20
   - key: hist_sljnbc_0475
     name: 宇文觉
-    avatar: monkey_wen_male3.png
+    avatar: duck_wen_male1.png
     default_gender: male
     archetype: civil
     flavor: （542—557年）北周孝闵帝，宇文泰嫡子（第三子）。西魏恭帝禅让后，他在堂兄宇文护拥立下称天王，建立北周，时年十六，军政皆决于大冢宰宇文护。因不甘受制，与李植、孙恒等谋诛之，事泄被废为略阳公，不久遇害，谥孝闵帝。
@@ -381,7 +381,7 @@ heroes:
       agility: 10
   - key: hist_sljnbc_0476
     name: 宇文毓
-    avatar: monkey_wen_male3.png
+    avatar: monkey/其他随机角色/文101_男.png
     default_gender: male
     archetype: civil
     flavor: （534—560年）北周明帝，宇文泰庶长子。宇文觉被废后，由宇文护迎立为天王，武成元年（559年）正式称帝。在位时崇尚节俭，留心文教，召集儒臣讲论经义，并逐步任用亲信以分宇文护之权。武成二年（560年）被宇文护毒杀。
@@ -395,7 +395,7 @@ heroes:
       agility: 10
   - key: hist_sljnbc_0477
     name: 尉迟迥
-    avatar: pig_wu_male9.png
+    avatar: monkey_wu_male2.png
     default_gender: male
     archetype: military
     flavor: （516—580年）字薄居罗，代人，北周名将，宇文泰外甥，封蜀国公。西魏废帝二年（553年）率军平定巴蜀，后又参与灭北齐之战。周宣帝死后，杨坚辅政，他以维护北周为名在相州起兵，关东州郡多响应，终被韦孝宽击败，兵败自杀。
@@ -409,7 +409,7 @@ heroes:
       agility: 22
   - key: hist_sljnbc_0478
     name: 阴铿
-    avatar: pig/文030.png
+    avatar: monkey/其他随机角色/文152_男.png
     default_gender: male
     archetype: civil
     flavor: （生卒年不详）字子坚，武威姑臧人，南朝梁陈间诗人。仕梁为湘东王法曹参军，入陈官至晋陵太守、员外散骑常侍。工五言诗，讲求声律对仗，写景清丽，与何逊并称“阴何”，代表作有《渡青草湖》《晚出新亭》。杜甫曾以“颇学阴何苦用心”称其诗艺。
@@ -423,7 +423,7 @@ heroes:
       agility: 10
   - key: hist_sljnbc_0479
     name: 王承
-    avatar: pig/文031.png
+    avatar: pig/文016.png
     default_gender: male
     archetype: civil
     flavor: （生卒年不详）字安期，太原晋阳人，西晋名士王湛之子。少有重名，历仕司马越幕府及东海太守，八王之乱中避乱南渡。司马睿镇建业时引为从事中郎，以清静宽厚、不争权势见称，与卫玠并列为南渡名士之冠。其子王述、孙王坦之皆为东晋名臣。
@@ -437,7 +437,7 @@ heroes:
       agility: 20
   - key: hist_sljnbc_0480
     name: 慕容麟
-    avatar: monkey_wu_male3.png
+    avatar: monkey/其他随机角色/武108_男.png
     default_gender: male
     archetype: military
     flavor: （4世纪—398年）十六国后燕宗室、将领，慕容垂之子，慕容宝、慕容熙异母兄，封赵王。参与后燕复国及对外征战，官至卫大将军、尚书左仆射。北魏攻后燕时，他在滑台一度称帝，不久败走，投奔慕容德，因谋乱被赐死。
@@ -451,7 +451,7 @@ heroes:
       agility: 22
   - key: hist_sljnbc_0481
     name: 高纬
-    avatar: monkey_wen_male1.png
+    avatar: monkey/其他随机角色/文135_男.png
     default_gender: male
     archetype: civil
     flavor: （556—577年）字仁纲，渤海蓨人，北齐后主，武成帝高湛嫡长子，北齐第五位皇帝。即位后宠信穆提婆、高阿那肱、韩凤等，政事日坏，又听信谗言诛杀名将斛律光。武平七年（576年）北周来攻，他弃守晋阳南逃，禅位于太子高恒，次年被俘，送往长安后遇害。
@@ -465,7 +465,7 @@ heroes:
       agility: 20
   - key: hist_sljnbc_0482
     name: 冯小怜
-    avatar: monkey/其他随机角色/文065_女.png
+    avatar: monkey/其他随机角色/文163_女.png
     default_gender: female
     archetype: civil
     flavor: （生卒年不详）北齐后主高纬淑妃，以善歌舞、弹琵琶得宠，相传高纬曾令其盛装列于朝堂供群臣观看。史载周军攻平阳、告急使三至，她请高纬再猎一围，平阳遂陷。晋阳危急时随高纬出逃，北齐灭亡后被俘，先赐予北周代王宇文达，宇文达死后转赐李询，最终自缢而死。
@@ -479,7 +479,7 @@ heroes:
       agility: 20
   - key: hist_sljnbc_0484
     name: 尉迟运
-    avatar: pig/武049.png
+    avatar: pig/武088.png
     default_gender: male
     archetype: military
     flavor: （？—579年）字乌戈拨，代人，北周大臣，尉迟纲庶长子。随军攻北齐，屡有战功；建德三年（574年）卫王宇文直作乱，攻打宫门，尉迟运闭门拒守，并纵火烧门阻敌，叛军不得入。灭齐后封卢国公，后出任秦州总管，忧惧而卒。
@@ -493,7 +493,7 @@ heroes:
       agility: 22
   - key: hist_sljnbc_0485
     name: 王接
-    avatar: pig/文042.png
+    avatar: monkey/其他随机角色/文101_男.png
     default_gender: male
     archetype: civil
     flavor: （267—305年）字祖游，河东猗氏人，西晋学者、官员。博通经史，晋惠帝时举秀才，历任中郎、征虏将军司马，八王之乱中先后在司马颖、司马越幕府任职。学术上专治《春秋》，注《公羊传》，又撰《列女后传》，所论多为时人所重。
@@ -507,7 +507,7 @@ heroes:
       agility: 10
   - key: hist_qinhan_0232
     name: 梁勤
-    avatar: pig/武050.png
+    avatar: monkey/其他随机角色/武038_男.png
     default_gender: male
     archetype: military
     flavor: 梁勤（又作梁懃、梁勒，生卒年不详），约五世纪时宕昌羌的酋帅，世为部落首领，因收拢羌族豪帅之心而自称宕昌王，为宕昌国称王之始。其孙弥忽于北魏太武帝时遣子奉表内附，受魏廷册封为宕昌王，此后宕昌国长期在南北政权之间周旋。其事迹见于《魏书·宕昌传》，时代属南北朝。

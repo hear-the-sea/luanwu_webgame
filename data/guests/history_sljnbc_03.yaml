@@ -2,7 +2,7 @@ heroes:
   blue:
   - key: hist_sljnbc_0136
     name: 陶谦
-    avatar: monkey/其他随机角色/文049_男.png
+    avatar: pig/文042.png
     default_gender: male
     archetype: civil
     flavor: （132年—194年）三让徐州，仁德之主。出身丹阳，早年从军讨伐边章、韩遂之乱，后为徐州刺史。他治理徐州政绩卓著，百姓安居乐业。黄巾之乱时招募军队守土有功，使徐州成为乱世中的富庶之地。虽因部下杀害曹嵩而遭曹操兴兵报复，几致灭族之祸，然他临终将徐州托付刘备，不传子嗣而让贤于能。
@@ -16,7 +16,7 @@ heroes:
       agility: 8
   - key: hist_sljnbc_0138
     name: 张绣
-    avatar: monkey_wu_male6.png
+    avatar: pig_wu_male5.png
     default_gender: male
     archetype: military
     flavor: （？—207年）宛城悍将，雪恨曹营。骠骑将军张济之侄，继承其军于宛城，骁勇善战。宛城之战采纳贾诩之计夜袭曹营，斩杀猛将典韦、曹操长子曹昂、侄子曹安民，令曹操终生难忘。后在贾诩劝说下再次归降曹操，曹操不计前嫌重用之，封侯拜将。官渡之战他奋勇当先立有功勋，深受曹操赏识。他是乱世中少有的能屈能伸之辈，既有血战沙场的勇武。
@@ -30,7 +30,7 @@ heroes:
       agility: 24
   - key: hist_sljnbc_0139
     name: 臧霸
-    avatar: monkey/其他随机角色/武044_男_.png
+    avatar: monkey/其他随机角色/武126_男.png
     default_gender: male
     archetype: military
     flavor: （？—？）泰山豪杰，镇守青徐。泰山华县人，少年时便以勇武闻名，曾聚众劫法场救出父亲。黄巾之乱时聚众据泰山为盗，后归附陶谦，陶谦死后转投吕布。吕布败亡后归顺曹操，曹操令其镇守青徐二州。他深知地方民情，恩威并施，多次击退东吴孙权的进犯，稳定了曹魏的东部边疆数十年。曹魏立国后封良成侯，成为朝廷重臣。
@@ -44,7 +44,7 @@ heroes:
       agility: 22
   - key: hist_sljnbc_0140
     name: 马腾
-    avatar: pig/武017.png
+    avatar: pig/武060.png
     default_gender: male
     archetype: military
     flavor: （？—212年）西凉军阀，忠义传家。扶风茂陵人，据称为伏波将军马援之后。他与韩遂并霸西凉三十余年，羌胡畏服，号称"神威天将军"之父。董卓乱政时他曾起兵勤王，参与衣带诏密谋讨曹未果。后应曹操之召入朝为卫尉，实为质子。其子马超在凉州起兵反曹，马腾一家二百余口因此被曹操诛杀于邺城。
@@ -58,7 +58,7 @@ heroes:
       agility: 24
   - key: hist_sljnbc_0141
     name: 韩遂
-    avatar: monkey/其他随机角色/武037_男.png
+    avatar: pig/武016.png
     default_gender: male
     archetype: military
     flavor: （？—215年）西凉老狐狸，乱世求存。金城人，早年与边章起兵反汉，后为凉州割据势力之首。他与马腾时敌时友，合纵连横数十年，是西北边陲最长寿的军阀。潼关之战中曹操用离间计使其与马超反目成仇，两人阵前割袍断义。此后势力日衰，最终被部下杀害，首级献于曹操。他一生反复无常，却总能在刀光剑影中求得生存，是乱世中审时度势的老狐狸。
@@ -72,7 +72,7 @@ heroes:
       agility: 24
   - key: hist_sljnbc_0143
     name: 王平
-    avatar: monkey_wu_male10.png
+    avatar: monkey/其他随机角色/武038_男.png
     default_gender: male
     archetype: military
     flavor: （？—248年）街亭之战的清醒者，汉中守护者。巴西宕渠人，原为曹魏汉中守将，归降刘备后追随诸葛亮北伐。街亭之战中他是唯一规劝马谡勿弃水上山的人，马谡不听导致大败，唯王平所部安然撤退。诸葛亮赏其稳重，此后愈加倚重。他虽不识字，却能口述军令，治军严整。后镇守汉中多年，兴势之战以三万之众击退曹爽十万大军，创下以少胜多的佳话。
@@ -86,7 +86,7 @@ heroes:
       agility: 20
   - key: hist_sljnbc_0144
     name: 马岱
-    avatar: pig_wu_male9.png
+    avatar: monkey/其他随机角色/武047_男.png
     default_gender: male
     archetype: military
     flavor: （？—？）马超从弟，斩魏延者。扶风茂陵人，自幼追随马超征战。马超兵败潼关后随其入蜀归降刘备，此后默默无闻辅佐蜀汉数十年。诸葛亮北伐期间随军出征，屡立功勋。诸葛亮临终前密授锦囊，令其伺机斩杀魏延。魏延之乱时，马岱依计行事，于乱军中将其斩杀，完成了丞相遗命。此举虽令他背上"杀害良将"的骂名，实则是执行军令、维护蜀汉稳定的必要之举。
@@ -100,7 +100,7 @@ heroes:
       agility: 26
   - key: hist_sljnbc_0145
     name: 张翼
-    avatar: monkey/其他随机角色/武047_男.png
+    avatar: pig/武062.png
     default_gender: male
     archetype: military
     flavor: （？—264年）亢礼姜维，蜀汉后劲。犍为武阳人，出身名门世族。他性情刚直，敢于直言进谏。姜维主持北伐时，他多次提出异议，认为连年征战劳民伤财、得不偿失，在朝堂上与姜维激烈争论。然而一旦战事开始，他却全力以赴，绝不因私废公。魏灭蜀之战时他随姜维守剑阁，力阻钟会大军。蜀汉灭亡后随姜维归降，参与钟会谋反。
@@ -114,7 +114,7 @@ heroes:
       agility: 22
   - key: hist_sljnbc_0147
     name: 曹休
-    avatar: monkey_wu_male16.png
+    avatar: pig/武054.png
     default_gender: male
     archetype: military
     flavor: （？—228年9月）曹氏千里驹，石亭折翼。沛国谯县人，曹操族子。年少时父亲早亡，携母渡江避难。曹操起兵后归附，曹操视如己出，称其为"吾家千里驹"。他作战勇猛，随军征讨张鲁、刘备屡立战功。曹魏建国后镇守东线，统领扬州诸军事，多次与东吴交锋。然石亭之战中他轻信周鲂诈降之计，率军深入遭陆逊伏击，大败亏输，损兵折将。
@@ -128,7 +128,7 @@ heroes:
       agility: 22
   - key: hist_sljnbc_0149
     name: 华歆
-    avatar: pig/文030.png
+    avatar: pig/文041.png
     default_gender: male
     archetype: civil
     flavor: （157年—232年）曹魏大臣，字子鱼，平原高唐人。华歆少时与管宁、邴原同游学，后仕孙策；孙权遣其入朝，遂归曹操，官至尚书令、司徒。曹丕代汉时，他位列劝进群臣之中。相传管宁曾因他慕于荣华而割席分坐；其为政清简，然于汉魏易代之际多随势而行。
@@ -142,7 +142,7 @@ heroes:
       agility: 10
   - key: hist_sljnbc_0150
     name: 王朗
-    avatar: monkey/其他随机角色/文049_男.png
+    avatar: monkey/其他随机角色/文145_男.png
     default_gender: male
     archetype: civil
     flavor: （？—228年）曹魏大臣、经学家，字景兴，东海郯人。王朗曾任会稽太守，会稽兵败后降孙策，后应曹操征召入朝，历任谏议大夫、司空，魏明帝时迁司徒。他博通经史，为《周易》《春秋》《孝经》等作传，奏议多切于政事。太和二年卒，谥成侯。
@@ -156,7 +156,7 @@ heroes:
       agility: 10
   - key: hist_sljnbc_0137
     name: 陈宫
-    avatar: monkey/其他随机角色/文037_男.png
+    avatar: monkey/三国两晋与南北朝/陈宫.png
     default_gender: male
     archetype: civil
     flavor: （？—199年2月7日）捉放曹操，命途多舛。东郡人，年少时便以才学闻名于世。初为县吏时曾释放曹操，后因曹操杀害吕伯奢一家而与之决裂，愤而离去。他辅佐吕布对抗曹操，策划兖州之变，联络张邈等叛将，几乎让曹操无家可归、死于绝境。可惜吕布有勇无谋、刚愎自用，陈宫屡献良策皆不被采纳。
@@ -170,7 +170,7 @@ heroes:
       agility: 12
   - key: hist_sljnbc_0142
     name: 徐庶
-    avatar: monkey_wen_male9.png
+    avatar: monkey/其他随机角色/文133_男.png
     default_gender: male
     archetype: civil
     flavor: （？—？）走马荐诸葛，身在曹营心在汉。颍川人，本名徐福，少年时为人报仇后更名。他与诸葛亮、庞统交好，是刘备早期最重要的谋士。新野之战他出谋划策大败曹军，使刘备初尝胜果。然而曹操得知其母在许都，遂伪造书信骗其来降。他临别时向刘备举荐诸葛亮，"卧龙、凤雏得一可安天下"的名言由此传开，改变了三国历史的走向。
@@ -184,7 +184,7 @@ heroes:
       agility: 12
   - key: hist_sljnbc_0146
     name: 曹洪
-    avatar: pig/武046.png
+    avatar: monkey/三国两晋与南北朝/曹洪.png
     default_gender: male
     archetype: military
     flavor: （？—232年）数次救主，忠勇可嘉。沛国谯县人，曹操从弟。他自曹操起兵便追随左右，是最早的创业功臣。荥阳之战曹操战败失马，曹洪将自己的坐骑让给曹操，说出那句"天下可无洪，不可无公"的名言，舍命护主。此后随曹操南征北战，屡立功勋。然他生性贪财吝啬，积财巨万。曹丕即位后因旧怨欲杀之，幸得卞太后求情方免一死。
@@ -198,7 +198,7 @@ heroes:
       agility: 22
   - key: hist_sljnbc_0148
     name: 陈群
-    avatar: pig/文050.png
+    avatar: pig/文041.png
     default_gender: male
     archetype: civil
     flavor: （？—237年）曹魏大臣，字长文，颍川许昌人，陈寔之孙、陈纪之子。陈群早年曾为刘备属官，后归曹操。曹丕即位后，他任尚书令，建议推行九品官人之法，品评人物、选拔官吏；又参与修订魏律。明帝时官至司空，青龙四年卒。
@@ -212,7 +212,7 @@ heroes:
       agility: 10
   - key: hist_sljnbc_0101
     name: 卫瓘
-    avatar: monkey_wen_male9.png
+    avatar: monkey/其他随机角色/文037_男.png
     default_gender: male
     archetype: civil
     flavor: （220年—291年）西晋名臣，字伯玉，河东安邑人。他出身名门，父亲卫觊是曹魏名臣。他少年时便有才名，历任曹魏尚书郎、散骑常侍等职。景元四年（263年）他以镇西军司身份随邓艾、钟会伐蜀，负责监军及后勤调度。邓艾灭蜀后钟会图谋叛乱，他在紧急关头巧妙周旋，成功策动将士哗变诛杀钟会，又逮捕邓艾父子，平定了这场未遂的叛乱。
@@ -226,7 +226,7 @@ heroes:
       agility: 10
   - key: hist_sljnbc_0103
     name: 曹真
-    avatar: monkey_wu_male16.png
+    avatar: pig_wu_male8.png
     default_gender: male
     archetype: military
     flavor: （？—231年5月）曹魏宗室名将，字子丹，沛国谯县人，曹操养子。其父曹邵早年追随曹操，为救曹操被敌军所杀，曹操感念其恩，收养曹真为子，与诸子一同抚养。他自幼从军，骁勇善战，常为先锋。魏文帝时他镇守雍凉，多次击退羌胡侵扰，威震西陲。诸葛亮第一次北伐时他率军迎击，派张郃在街亭大破马谡，迫使诸葛亮退兵。
@@ -240,7 +240,7 @@ heroes:
       agility: 20
   - key: hist_sljnbc_0104
     name: 荀攸
-    avatar: monkey/其他随机角色/文男.png
+    avatar: pig_wen_male2.png
     default_gender: male
     archetype: civil
     flavor: （157年—214年）曹魏谋士，字公达，颍川颍阴人，荀彧之侄。他少年时便有奇谋，曾因图谋刺杀董卓事败被捕，在狱中从容自若，董卓死后获释。曹操迎天子都许后他前来投奔，被任为军师。此后十二年间他随曹操南征北战，献计无数。官渡之战他献计分兵袭击颜良，助关羽斩颜良于万军之中；又献火烧乌巢之策，一举摧毁袁绍军粮，奠定官渡之胜。
@@ -254,7 +254,7 @@ heroes:
       agility: 10
   - key: hist_sljnbc_0105
     name: 程昱
-    avatar: pig/文039.png
+    avatar: monkey/其他随机角色/文124_男.png
     default_gender: male
     archetype: civil
     flavor: （141年—220年）曹魏元老，字仲德，东郡东阿人。他身高八尺三寸，美须髯，有勇有谋。黄巾之乱时他组织乡民守城，初露头角。曹操征陶谦时兖州叛乱，诸郡县皆叛，唯他与荀彧坚守鄄城、东阿、范县三城不失，为曹操保住了根基。官渡之战前刘备叛逃投袁绍，他力主追杀刘备以绝后患，未被采纳。
@@ -268,7 +268,7 @@ heroes:
       agility: 10
   - key: hist_sljnbc_0111
     name: 韩当
-    avatar: monkey_wu_male7.png
+    avatar: monkey/其他随机角色/武044_男_.png
     default_gender: male
     archetype: military
     flavor: （？—226年）东吴名将，字义公，辽西令支人。他弓马娴熟，膂力过人，早年追随孙坚讨伐黄巾，此后历仕孙家三代，是江东元老中资历最深者之一。他作战骁勇，每战必身先士卒，随孙坚破董卓、随孙策平江东、随孙权战赤壁，无役不从。他虽功勋卓著，却因出身边地、不善言辞而多年未得显达，始终位居诸将之下。
@@ -282,7 +282,7 @@ heroes:
       agility: 24
   - key: hist_sljnbc_0112
     name: 程普
-    avatar: pig/武059.png
+    avatar: monkey/其他随机角色/武124_男.png
     default_gender: male
     archetype: military
     flavor: （？—215年后）东吴名将，字德谋，右北平土垠人。他容貌英伟，善于应对，早年追随孙坚讨伐黄巾，是江东诸将中资历最老者。孙坚死后他辅佐孙策平定江东，每战必为先锋，所向披靡。孙策遇刺后他又辅佐年幼的孙权，稳定局势。他自恃资深，起初对年轻的周瑜颇为轻视，言语间多有不逊。然而赤壁之战共事后，他为周瑜的才略所折服，叹曰"与周公瑾交。
@@ -296,7 +296,7 @@ heroes:
       agility: 20
   - key: hist_sljnbc_0113
     name: 诸葛瑾
-    avatar: pig/文011.png
+    avatar: monkey/其他随机角色/文130_男.png
     default_gender: male
     archetype: civil
     flavor: （174年—241年）东吴重臣，字子瑜，琅琊阳都人，诸葛亮之兄。他早年避乱江东，为孙权所器重，历任长史、中司马等职。他为人谦恭持重，善于调和各方关系，孙权常派他出使蜀汉与弟弟诸葛亮会面，兄弟二人各为其主却不私相授受，传为佳话。他面相独特，脸长似驴，孙权曾以此戏弄，他皆从容应对，尽显名士风度。
@@ -310,7 +310,7 @@ heroes:
       agility: 10
   - key: hist_sljnbc_0114
     name: 张昭
-    avatar: monkey_wen_male1.png
+    avatar: monkey/三国两晋与南北朝/张昭.png
     default_gender: male
     archetype: civil
     flavor: （156年—236年）东吴重臣，字子布，彭城人。他博学多才，少年时便以文章闻名。他与张纮并称"二张"，早年避乱江东，被孙策延揽为幕僚。孙策临终托孤于他，嘱咐孙权"内事不决问张昭"。他此后尽心辅佐孙权，整顿内政，选拔人才，为东吴政权的稳固立下汗马功劳。然而赤壁之战前他主张投降曹操，认为以江东之力难以抵挡，被周瑜、鲁肃等主战派驳回。
@@ -324,7 +324,7 @@ heroes:
       agility: 8
   - key: hist_sljnbc_0115
     name: 顾雍
-    avatar: pig/文048.png
+    avatar: monkey/其他随机角色/文152_男.png
     default_gender: male
     archetype: civil
     flavor: （168年—243年1月28日）东吴丞相，字元叹，吴郡吴县人。他少年时师从蔡邕学琴，蔡邕赞其才华，以己名"邕"之谐音"雍"为其取名。他为人沉默寡言，喜怒不形于色，处事极为谨慎。孙权即位后他历任尚书令、丞相，主持东吴朝政十九年。他为相期间政通人和，百姓安乐，却从不居功自傲，每有建议皆私下密奏，不求人知。
@@ -338,7 +338,7 @@ heroes:
       agility: 8
   - key: hist_sljnbc_0116
     name: 徐盛
-    avatar: pig_wu_male9.png
+    avatar: monkey/其他随机角色/武106_男.png
     default_gender: male
     archetype: military
     flavor: （？—？）东吴名将，字文向，琅琊莒县人。他早年避乱江东，以勇武著称，从基层军官做起，一步步升至将军。他作战勇猛，多次击退曹魏进攻，尤其擅长防守作战。黄武三年（224年）曹丕亲率大军南征，声势浩大，东吴上下震恐。他献计在长江南岸用芦苇扎成假城楼、假箭垛，绵延数百里，远望如真城一般。
@@ -352,7 +352,7 @@ heroes:
       agility: 20
   - key: hist_sljnbc_0118
     name: 蒋钦
-    avatar: monkey_wu_male10.png
+    avatar: pig_wu_male1.png
     default_gender: male
     archetype: military
     flavor: （？—220年）东吴名将，字公奕，九江寿春人。他早年与周泰一同追随孙策，从平定江东开始便屡立战功，是东吴开国功臣之一。他作战勇猛，擅长水战，多次讨平山越叛乱，是东吴平定内患的主力将领。他为人最大的特点是节俭。他位至将军，俸禄优厚，家中却无余财，母亲妻子都穿着粗布衣裳。孙权巡视时发现此事，深为感动，特意赐其母锦绣衣物。
@@ -366,7 +366,7 @@ heroes:
       agility: 24
   - key: hist_sljnbc_0135
     name: 文钦
-    avatar: pig/武051.png
+    avatar: pig_wu_male1.png
     default_gender: male
     archetype: military
     flavor: （？—258年）淮南悍将，寿春枭雄。谯郡人，骁勇善战，以勇烈闻名于曹魏军中。他是曹爽亲信，高平陵之变后深感危机。司马师废黜曹芳时，他与毌丘俭在淮南起兵勤王，是为寿春三叛之二。兵败后他逃往东吴，东吴授予他官职兵权。诸葛诞起兵时他随吴军入援寿春，然而二人政见不合、猜忌日深。城中粮尽，诸葛诞欲杀东吴降卒以省粮，他坚决反对，矛盾激化。诸葛诞先下手为强，将他杀死。他的两个儿子文鸯、文虎闻父被杀，当即翻城投降司马昭。一代猛将竟死于自己人之手，令人唏嘘。
@@ -380,7 +380,7 @@ heroes:
       agility: 20
   - key: hist_sljnbc_0126
     name: 刘表
-    avatar: pig/文039.png
+    avatar: pig/文045.png
     default_gender: male
     archetype: civil
     flavor: （142年—208年）坐拥荆襄，守成之主。出身山阳刘氏，为汉室宗亲。他单骑入宜城，依靠蒯越、蔡瑁等豪族平定荆州，建立起南方最富庶的割据政权。辖地千里，带甲十万，招揽天下流亡士人，设学校、建水师，使荆州成为乱世中的一片乐土。然而他只知守土不知进取，坐观天下纷争而不出兵，错失问鼎天下的机会。曹操南下前夕病逝，二子相争致使基业瓦解。他是乱世中典型的"文人诸侯"，有德而无雄才，守成可嘉而开创不足。

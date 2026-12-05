@@ -59,7 +59,7 @@ heroes:
   blue:
   - key: hist_suitang_0181_mazhou
     name: 马周
-    avatar: pig/文050.png
+    avatar: pig_wen_male3.png
     default_gender: male
     archetype: civil
     flavor: （601年—648年）唐代大臣，字宾王，博州茌平人，少孤贫而好学。贞观三年（一说五年）代中郎将常何上疏论时政，得太宗赏识，授监察御史，官至中书令。他屡次谏止劳役、主张慎选刺史县令。贞观二十二年病逝，太宗为之举哀。
@@ -73,7 +73,7 @@ heroes:
       agility: 12
   - key: hist_suitang_0182_chusuliang
     name: 褚遂良
-    avatar: pig/文041.png
+    avatar: monkey/其他随机角色/文154_男.png
     default_gender: male
     archetype: civil
     flavor: （596年—658年）唐代大臣、书法家，字登善，钱塘人。历仕太宗、高宗，官至尚书右仆射，受太宗遗诏辅政，封河南郡公。高宗欲立武昭仪为皇后，他当廷谏阻，因此屡遭贬谪，最终卒于爱州。其楷书瘦劲秀逸，《雁塔圣教序》为代表作，与欧阳询、虞世南并称初唐名家。
@@ -87,7 +87,7 @@ heroes:
       agility: 12
   - key: hist_suitang_0183_yushinan
     name: 虞世南
-    avatar: monkey/其他随机角色/文_男.png
+    avatar: pig/文041.png
     default_gender: male
     archetype: civil
     flavor: （558年—638年）唐代大臣、书法家，字伯施，越州余姚人。早年在隋为官，入唐后任秦王府记室，官至秘书监，封永兴县子。唐太宗称其德行、忠直、博学、文辞、书翰五绝俱备。他编有类书《北堂书钞》，书法承王羲之遗风，《孔子庙堂碑》为代表作。
@@ -101,7 +101,7 @@ heroes:
       agility: 12
   - key: hist_suitang_0184_ouyangxun
     name: 欧阳询
-    avatar: monkey/其他随机角色/文_男.png
+    avatar: monkey/其他随机角色/文120_男.png
     default_gender: male
     archetype: civil
     flavor: （557年—641年）唐代书法家、官员，字信本，潭州临湘人。隋时任太常博士，入唐后官至太子率更令、弘文馆学士，封渤海县男。其楷书法度严整，世称“欧体”，《九成宫醴泉铭》《化度寺碑》为代表作。他还奉诏参与编纂类书《艺文类聚》。
@@ -115,7 +115,7 @@ heroes:
       agility: 14
   - key: hist_suitang_0186_shangguanwaner
     name: 上官婉儿
-    avatar: monkey/其他随机角色/文084_女.png
+    avatar: monkey/其他随机角色/文178_女.png
     default_gender: female
     archetype: civil
     flavor: （664年—710年）唐代女官、诗人，陕州陕县人，祖父上官仪获罪后随母没入掖庭。她因文才受武则天赏识，长期掌管诏令制诰；唐中宗时封昭容，仍执掌文诰，并主持品评群臣诗作。景龙四年唐隆政变中，她被李隆基所杀，所作诗文大多散佚。
@@ -129,7 +129,7 @@ heroes:
       agility: 14
   - key: hist_suitang_0188_lilifu
     name: 李林甫
-    avatar: duck_wen_male1.png
+    avatar: monkey/其他随机角色/文男213.png
     default_gender: male
     archetype: civil
     flavor: （683年—753年）唐代宰相，唐宗室出身，小字哥奴。玄宗开元末至天宝年间长期掌权，官至礼部尚书、同中书门下三品，前后为相近十九年。他排挤张九龄等政敌，又建议多用胡人担任边将，被认为助长了安禄山的势力。天宝十一载病死后，遭杨国忠构陷，被追削官爵。
@@ -143,7 +143,7 @@ heroes:
       agility: 10
   - key: hist_suitang_0191_gaolishi
     name: 高力士
-    avatar: monkey_wen_male11.png
+    avatar: monkey_wen_male2.png
     default_gender: male
     archetype: civil
     flavor: （684年—762年）唐代宦官，本名冯元一，潘州人。早年入宫，因侍奉谨慎得唐玄宗信任，官至骠骑大将军、开府仪同三司，封齐国公。安史之乱中随玄宗入蜀，后遭李辅国排挤，流放巫州。宝应元年遇赦东归，途中得知玄宗去世，不久病逝。
@@ -157,7 +157,7 @@ heroes:
       agility: 10
   - key: hist_suitang_0185_yanliben
     name: 阎立本
-    avatar: monkey/其他随机角色/文_男.png
+    avatar: monkey/其他随机角色/文120_男.png
     default_gender: male
     archetype: civil
     flavor: （约601年—673年）唐代画家、官员，雍州万年人，父阎毗、兄阎立德都以绘画和营造闻名。他历任将作大匠、工部尚书，官至中书令。阎立本擅长人物画，笔下形象形神兼备，传世《步辇图》《历代帝王图》均题其名，画风工整，为初唐人物画的代表。
@@ -171,7 +171,7 @@ heroes:
       agility: 14
   - key: hist_suitang_0187_zhangjianzhi
     name: 张柬之
-    avatar: pig_wen_male3.png
+    avatar: monkey/其他随机角色/文037_男.png
     default_gender: male
     archetype: civil
     flavor: （625年—706年）唐代大臣，字孟将，襄州襄阳人，进士出身。武则天晚年由狄仁杰举荐入相。神龙元年，他与敬晖、桓彦范等发动政变，迫使武则天退位，拥立唐中宗复位，因功封汉阳郡王。后遭武三思排挤，流放泷州，卒于贬所。
@@ -185,7 +185,7 @@ heroes:
       agility: 12
   - key: hist_suitang_0192_geshuhan
     name: 哥舒翰
-    avatar: pig/武060.png
+    avatar: monkey/其他随机角色/武108_男.png
     default_gender: male
     archetype: military
     flavor: （？—757年）唐代将领，突骑施人，以勇武闻名，长期镇守河西、陇右，官至河西、陇右节度使，封西平郡王。天宝八载，他率军攻取吐蕃据守的石堡城，但部众伤亡惨重。安史之乱中奉命守潼关，被迫出战后兵败被俘，同年被叛军杀害。
@@ -199,7 +199,7 @@ heroes:
       agility: 12
   - key: hist_suitang_0195_libi
     name: 李泌
-    avatar: monkey/其他随机角色/文男213.png
+    avatar: monkey/其他随机角色/文109_男.png
     default_gender: male
     archetype: civil
     flavor: （722年—789年）唐代大臣、谋士，字长源，京兆人。历仕玄宗、肃宗、代宗、德宗四朝，安史之乱中为唐肃宗筹划军政，多有建策，官至中书侍郎、同平章事，封邺县侯。他好谈神仙道术，屡次归隐又应召出仕，贞元五年病逝。
@@ -213,7 +213,7 @@ heroes:
       agility: 10
   - key: hist_suitang_0196lishu
     name: 李愬
-    avatar: monkey/其他随机角色/武044_男_.png
+    avatar: monkey_wu_male7.png
     default_gender: male
     archetype: military
     flavor: （773年—821年）唐代将领，字元直，名将李晟之子，曾任唐邓节度使，用兵善出奇制胜。元和十二年，他趁雪夜率军奔袭蔡州，一举擒获淮西节度使吴元济，平定淮西之乱，因功封凉国公。此后改任魏博节度使，长庆元年卒于任所。
@@ -227,7 +227,7 @@ heroes:
       agility: 8
   - key: hist_suitang_0197_liuyan
     name: 刘晏
-    avatar: pig/文035.png
+    avatar: pig/文029.png
     default_gender: male
     archetype: civil
     flavor: （716年—780年）唐代大臣、理财家，字士安，曹州南华人。唐肃宗、代宗时前后掌财计二十余年，主持度支、盐铁与转运事务，改革盐法、疏浚汴水，使江淮粮米得以稳定运往关中。德宗初年遭杨炎构陷，贬为忠州刺史，随后被赐死。
@@ -241,7 +241,7 @@ heroes:
       agility: 10
   - key: hist_suitang_0198_yangyan
     name: 杨炎
-    avatar: pig/文048.png
+    avatar: monkey/其他随机角色/文061_男.png
     default_gender: male
     archetype: civil
     flavor: （727年—781年）唐代宰相，字公南，凤翔天兴人。建中元年，他主持推行两税法，按户等与资产征收夏、秋两税，改变了租庸调以人丁为本的旧制，税目趋于简化，影响后世赋役制度。后与卢杞交恶，被贬为崖州司马，途中被赐死。
@@ -255,7 +255,7 @@ heroes:
       agility: 12
   - key: hist_suitang_0199_luzhi
     name: 陆贽
-    avatar: pig_wen_male3.png
+    avatar: pig/文034.png
     default_gender: male
     archetype: civil
     flavor: （754年—805年）唐代大臣、文学家，字敬舆，苏州嘉兴人。进士出身，德宗时任翰林学士，官至中书侍郎、同平章事，参与机要。泾原兵变中随德宗赴奉天，起草诏书并陈奏安抚、用兵之策。后为裴延龄构陷，贬忠州别驾，卒于贬所，谥号宣。
@@ -269,7 +269,7 @@ heroes:
       agility: 10
   - key: hist_suitang_0204_yixing
     name: 一行
-    avatar: pig/武066.png
+    avatar: monkey/其他随机角色/文108_男.png
     default_gender: male
     archetype: civil
     flavor: （683年—727年）唐代高僧、天文学家，本名张遂，魏州昌乐人。唐玄宗时，他主持编制《大衍历》，并与梁令瓒等制造浑天仪。开元十二年，他组织全国天文观测，命人在各地测量日影与北极高度，为计算子午线弧长提供了数据。开元十五年圆寂于长安。
@@ -283,7 +283,7 @@ heroes:
       agility: 14
   - key: hist_suitang_0205_yijing
     name: 义净
-    avatar: pig/武072.png
+    avatar: monkey/其他随机角色/文108_男.png
     default_gender: male
     archetype: civil
     flavor: （635年—713年）唐代高僧、译经家，俗姓张，齐州人。咸亨二年，他由海路前往天竺求法，在那烂陀寺研习律学多年，并游历南海诸国。证圣元年归国后主持译经，著有《南海寄归内法传》《大唐西域求法高僧传》，记述南海与天竺见闻。
@@ -297,7 +297,7 @@ heroes:
       agility: 14
   - key: hist_suitang_0211_libian
     name: 李昪
-    avatar: pig/文049.png
+    avatar: monkey/其他随机角色/文135_男.png
     default_gender: male
     archetype: civil
     flavor: （889年—943年）南唐开国君主，字正伦，徐州人，原名徐知诰，为吴国权臣徐温养子。徐温死后，他逐步掌握吴国朝政，于937年受禅称帝，初国号齐，后改称唐，定都金陵。在位期间轻徭薄赋、兴办学校，昇元七年病逝，庙号烈祖。
@@ -311,7 +311,7 @@ heroes:
       agility: 8
   - key: hist_suitang_0232_laijunchen
     name: 来俊臣
-    avatar: pig/文031.png
+    avatar: pig/文030.png
     default_gender: male
     archetype: civil
     flavor: （651年—697年）武周酷吏，雍州万年人，因告密得武则天任用，官至左台御史中丞。他主持多起诏狱，与党羽编撰《罗织经》，罗织罪名、株连无辜，又广布耳目监视官员，朝臣多畏之。后因罪下狱，万岁通天二年被处死。
@@ -325,7 +325,7 @@ heroes:
       agility: 12
   - key: hist_suitang_0189_yangguozhong
     name: 杨国忠
-    avatar: duck_wen_male3.png
+    avatar: pig/文044.png
     default_gender: male
     archetype: civil
     flavor: （？—756年）唐玄宗末年宰相，本名杨钊，蒲州永乐人，杨贵妃堂兄。他因善于理财得到宠信，天宝十一载继李林甫为相，身兼度支、盐铁等数十职，权倾一时。任相后与安禄山争权，安史之乱爆发后随玄宗西逃，在马嵬驿被哗变军士所杀。
@@ -339,7 +339,7 @@ heroes:
       agility: 14
   - key: hist_suitang_0203_yuantian
     name: 袁天罡
-    avatar: pig/文038.png
+    avatar: monkey/其他随机角色/文161_男.png
     default_gender: male
     archetype: civil
     flavor: （生卒年不详）隋唐之际相士，益州成都人，正史称其曾任火井令，以相术闻名。相传他为幼年的武则天看相，预言其贵不可言；后世又把他与李淳风并称，并附会《推背图》等预言故事。《旧唐书》将他列入方伎传，其生卒与详细官历已难确考。
@@ -353,7 +353,7 @@ heroes:
       agility: 16
   - key: hist_suitang_0206_wangxuance
     name: 王玄策
-    avatar: pig_wu_male1.png
+    avatar: pig/武061.png
     default_gender: male
     archetype: military
     flavor: （生卒年不详）唐代使臣，籍贯不详。贞观年间多次出使天竺，其中一次恰逢中天竺内乱，使团遭阿罗那顺袭击。他脱身后向吐蕃、泥婆罗借兵，击败阿罗那顺并将其俘送长安，因功授朝散大夫。此后官历记载简略，晚年事迹不详。
@@ -367,7 +367,7 @@ heroes:
       agility: 12
   - key: hist_suitang_0212_lijing
     name: 李璟
-    avatar: monkey/其他随机角色/文037_男.png
+    avatar: pig/文038.png
     default_gender: male
     archetype: civil
     flavor: （916年—961年）南唐中主，字伯玉，李昪长子，943年即位。他擅长填词，作品风格婉约，与后主李煜并称“南唐二主”。后周世宗南征时，南唐战败，他割让江北十四州，去帝号改称国主，并迁都南昌，建隆二年卒于当地。
@@ -381,7 +381,7 @@ heroes:
       agility: 12
   - key: hist_suitang_0213_hanxizai
     name: 韩熙载
-    avatar: monkey/其他随机角色/文052_男.png
+    avatar: monkey/其他随机角色/文148_男.png
     default_gender: male
     archetype: civil
     flavor: （902年—970年）南唐大臣、文学家，字叔言，潍州北海人。后唐进士出身，南渡入吴，历仕南唐三代君主，官至兵部尚书、勤政殿学士。他善诗文、通音律，家中夜宴的情景被顾闳中绘成《韩熙载夜宴图》。晚年任中书侍郎，开宝三年卒于金陵。
@@ -395,7 +395,7 @@ heroes:
       agility: 12
   - key: hist_suitang_0209_liuzhiyuan
     name: 刘知远
-    avatar: monkey_wen_male5.png
+    avatar: monkey/其他随机角色/武106_男.png
     default_gender: male
     archetype: military
     flavor: （895年—948年）后汉开国皇帝，沙陀族人，后晋时长期任河东节度使，镇守太原。947年契丹灭后晋，他乘势在太原称帝，建立后汉，随后收复部分中原地区。称帝后仍沿用后晋天福年号，次年改元乾祐，在位不足一年便病逝。
@@ -410,7 +410,7 @@ heroes:
   green:
   - key: hist_suitang_0193_fengchangqing
     name: 封常清
-    avatar: monkey_wu_male2.png
+    avatar: monkey/其他随机角色/武108_男.png
     default_gender: male
     archetype: military
     flavor: （？—756年）唐朝将领，蒲州猗氏人。少孤贫，随外祖流放安西，后投高仙芝麾下，从征小勃律，积功至安西四镇节度使。安史之乱起，他自请募兵守洛阳，仓促召集的市井子弟难敌叛军，连战失利后退保潼关。监军边令诚诬其怯战，唐玄宗下诏将他与高仙芝一同处死，所募之兵随之溃散。
@@ -424,7 +424,7 @@ heroes:
       agility: 14
   - key: hist_suitang_0194_xuyuan
     name: 许远
-    avatar: pig/武049.png
+    avatar: pig/武051.png
     default_gender: male
     archetype: military
     flavor: （709年—757年）唐朝官员，字令威，杭州盐官人，许敬宗曾孙。安史之乱时任睢阳太守，与真源令张巡合力守城。张巡善用兵，许远便将军事指挥让与他，自己专管粮械与后勤，二人协力坚守近十个月，牵制叛军南下。至德二载城破，他被俘押往洛阳，后遇害。后世以其与张巡并祀，称“双忠”。
@@ -438,7 +438,7 @@ heroes:
       agility: 10
   - key: hist_suitang_0201_gaopian
     name: 高骈
-    avatar: monkey/其他随机角色/武047_男.png
+    avatar: monkey_wu_male10.png
     default_gender: male
     archetype: military
     flavor: （821年—887年）唐末将领，字千里，幽州人，出身禁军将门。早年镇守安南，率军收复交趾，任静海军节度使；后移镇淮南，官至诸道兵马都统，一度主持对黄巢的围堵。黄巢军渡江北上时，他拥兵扬州不肯出战，又宠信术士吕用之，疏远诸将。光启三年部将毕师铎起兵反叛，攻破扬州，高骈被囚后遇害。
@@ -452,7 +452,7 @@ heroes:
       agility: 10
   - key: hist_suitang_0202_limaozhen
     name: 李茂贞
-    avatar: pig/武010.png
+    avatar: pig/武049.png
     default_gender: male
     archetype: military
     flavor: （856年—924年）唐末五代藩镇首领，深州博野人，原名宋文通。因护驾有功，被唐僖宗赐姓名李茂贞，后任凤翔节度使，封岐王，据有凤翔、兴元等地。他多次率军介入长安朝政，与朱温长期争战；天复年间被朱温围困凤翔，被迫交出唐昭宗。晚年向后唐称臣，改封秦王，同光二年去世。
@@ -466,7 +466,7 @@ heroes:
       agility: 10
   - key: hist_suitang_0210_lisyuan
     name: 李嗣源
-    avatar: pig/武051.png
+    avatar: pig/武046.png
     default_gender: male
     archetype: military
     flavor: （867年—933年）后唐明宗，沙陀人，本名邈佶烈，为李克用养子。早年随李克用、李存勖征战，以骑将著称；926年邺都兵变，他奉命平乱，反被乱军拥立，随后入洛阳即位。在位期间整顿吏治，裁减冗员，减轻赋税，又提倡节俭、留心农事，政局一度较为安定。长兴四年病逝，庙号明宗。
@@ -480,7 +480,7 @@ heroes:
       agility: 10
   - key: hist_suitang_0214_fengyanshen
     name: 冯延巳
-    avatar: monkey_wen_male2.png
+    avatar: monkey/其他随机角色/文162_男.png
     default_gender: male
     archetype: civil
     flavor: （903年—960年）五代南唐词人、官员，字正中，广陵人。中主李璟时官至中书侍郎、同平章事，数度入相，后因朝中党争屡遭罢黜。其词多写闲愁别恨，语言清丽，善以景寓情，《鹊踏枝》《谒金门》等为世所传，今存词作辑为《阳春集》。
@@ -494,7 +494,7 @@ heroes:
       agility: 16
   - key: hist_suitang_0215_wangshenzhi
     name: 王审知
-    avatar: monkey_wen_male3.png
+    avatar: monkey/其他随机角色/文135_男.png
     default_gender: male
     archetype: civil
     flavor: （862年—925年）五代闽国开国君主，字信通，光州固始人。唐末随兄王潮率光州兵入闽，据有泉州、福州等地；王潮去世后接掌军政，后梁封其为闽王。统治期间减轻徭役，兴办学校，招纳中原士人，又开辟港湾发展海上贸易，使福建在乱世中较为安定。同光三年去世，子王延翰继位。
@@ -508,7 +508,7 @@ heroes:
       agility: 8
   - key: hist_suitang_0216_mayin
     name: 马殷
-    avatar: monkey_wen_male5.png
+    avatar: pig_wu_male8.png
     default_gender: male
     archetype: military
     flavor: （852年—930年）五代十国楚国开国君主，字霸图，许州鄢陵人，早年以木工为业。唐末从军，辗转归附湖南藩镇，逐步据有潭州及湖南诸州，后梁时受封楚王。在位期间劝课农桑，奖励种茶，又利用湘中交通发展南北贸易，以茶税充实财用。后唐时改封楚国王。长兴元年去世，诸子争位，楚国渐衰。
@@ -522,7 +522,7 @@ heroes:
       agility: 12
   - key: hist_suitang_0217_mengchang
     name: 孟昶
-    avatar: monkey_wen_male3.png
+    avatar: monkey/其他随机角色/文135_男.png
     default_gender: male
     archetype: civil
     flavor: （919年—965年）后蜀末代皇帝，孟知祥之子，934年继位，时年十六。在位初期整顿吏治、兴办文教，支持刊刻经籍，成都文风颇盛；后期渐趋奢靡，广建宫苑，宠信近臣。965年宋军入蜀，他开城投降，被押往汴京，受封秦国公，同年去世。其妃花蕊夫人有宫词传世。
@@ -536,7 +536,7 @@ heroes:
       agility: 14
   - key: hist_suitang_0218_qianchu
     name: 钱俶
-    avatar: monkey_wen_male3.png
+    avatar: monkey_wen_male1.png
     default_gender: male
     archetype: civil
     flavor: （929年—988年）吴越末代国王，原名钱弘俶，吴越文穆王钱元瓘之子，948年继位。在位期间继续尊奉中原王朝，兴修水利、扩建杭州城，又建寺造塔，西湖一带的佛塔多与吴越奉佛有关。北宋建立后，他于978年献出两浙十三州，纳土归宋，吴越得以和平结束。端拱元年去世，受封邓王。
@@ -550,7 +550,7 @@ heroes:
       agility: 10
   - key: hist_suitang_0219_suwei
     name: 苏威
-    avatar: pig/文031.png
+    avatar: monkey/其他随机角色/文138_男.png
     default_gender: male
     archetype: civil
     flavor: （542年—623年）隋朝宰相，字无畏，京兆武功人，西魏名臣苏绰之子。隋文帝时官至纳言、民部尚书，与高颎同掌朝政，参与更定律令、推行轻徭薄赋，又主持厘定官制与礼乐。炀帝时一度因事免官，后复起用。隋末辗转依附宇文化及、李密、王世充，洛阳平定后归唐，武德六年去世。
@@ -564,7 +564,7 @@ heroes:
       agility: 12
   - key: hist_suitang_0220_zhaochuo
     name: 赵绰
-    avatar: pig/文050.png
+    avatar: pig/文016.png
     default_gender: male
     archetype: civil
     flavor: （生卒年不详）隋朝司法官，河东人。文帝时任大理丞，后迁大理少卿，以执法刚正闻名。刑部侍郎辛亶因穿绯裈被文帝疑为厌蛊，欲处死，赵绰据律力争，宁可得罪皇帝也不改判；他又多次驳回不合理的处决诏令，主张断狱须依律文。史书称其刚毅清直，是开皇年间循法之吏的代表。
@@ -578,7 +578,7 @@ heroes:
       agility: 10
   - key: hist_suitang_0221_yuwenshu
     name: 宇文述
-    avatar: monkey_wu_male16.png
+    avatar: monkey/其他随机角色/武104_男.png
     default_gender: male
     archetype: military
     flavor: （546年—616年）北周、隋朝将领，字伯通，代郡武川人。北周末参与平定尉迟迥，入隋后从军灭陈，又随隋炀帝征讨吐谷浑、三征高句丽，官至左卫大将军，封许国公。他长期侍奉杨广，参与夺嫡谋划，深受信任，晚年随炀帝巡幸江都。大业十二年卒于江都，其子宇文化及后来发动江都兵变，弑杀隋炀帝。
@@ -592,7 +592,7 @@ heroes:
       agility: 12
   - key: hist_suitang_0222_yuzhongwen
     name: 于仲文
-    avatar: monkey_wu_male7.png
+    avatar: monkey/其他随机角色/武106_男.png
     default_gender: male
     archetype: military
     flavor: （545年—613年）北周、隋朝将领，字次武，河南洛阳人。北周末任东郡太守，参与平定尉迟迥之乱；入隋后参加灭陈之战，历行军总管、右翊卫大将军。大业八年随征高句丽，因诸军失利被除名，次年复起参与讨平杨玄感，不久去世。
@@ -606,7 +606,7 @@ heroes:
       agility: 14
   - key: hist_suitang_0223_weixuan
     name: 卫玄
-    avatar: monkey_wen_male11.png
+    avatar: duck_wen_male1.png
     default_gender: male
     archetype: civil
     flavor: （？—617年）北周、隋朝官员，字文升，河南洛阳人。北周时以军功起家，入隋后历事文帝、炀帝，官至刑部尚书、京兆内史。隋末各地起兵，他受命镇守长安，督捕盗贼，又曾率军参与平定杨玄感之乱。大业十三年在关中局势崩坏之际去世，卒年不详。
@@ -620,7 +620,7 @@ heroes:
       agility: 14
   - key: hist_suitang_0224_xueshixiong
     name: 薛世雄
-    avatar: pig/武010.png
+    avatar: monkey/其他随机角色/武106_男.png
     default_gender: male
     archetype: military
     flavor: （555年—617年）隋朝将领，字世英，河东汾阴人。曾随军征讨吐谷浑，又参与隋炀帝三征高句丽的战事。后任涿郡留守，负责北方边防。大业十三年率幽、蓟精兵南下救援东都，行至河间遭窦建德夜袭，部众溃散，仅带数十骑退回涿郡，不久惭愤发病而死。
@@ -634,7 +634,7 @@ heroes:
       agility: 14
   - key: hist_suitang_0225_liushu
     name: 柳述
-    avatar: pig/文028.png
+    avatar: pig/文014.png
     default_gender: male
     archetype: civil
     flavor: （生卒年不详）隋朝官员，字业隆，河东解人，柳机之子。因门第与才干受隋文帝器重，娶文帝之女兰陵公主，官至兵部尚书，参预朝政。他与权臣杨素不睦，炀帝即位后被除名，流放龙川郡，最终卒于岭南贬所。其生平事迹散见于《隋书》，卒年已难确考。
@@ -648,7 +648,7 @@ heroes:
       agility: 14
   - key: hist_suitang_0226_xushanxin
     name: 许善心
-    avatar: monkey_wen_male4.png
+    avatar: monkey/其他随机角色/文118_男.png
     default_gender: male
     archetype: civil
     flavor: （558年—618年）隋朝官员、史学家，字务本，高阳北新城人，陈朝旧臣。陈亡入隋后以文史之才受任，继承父业续修《梁史》，并参与整理典籍。大业十四年江都兵变，宇文化及召集百官朝见，他拒不肯拜，因而被杀。其子许敬宗后来在唐高宗朝官至宰相，父子两代皆以文名显于世。
@@ -662,7 +662,7 @@ heroes:
       agility: 16
   - key: hist_suitang_0227_wangtong
     name: 王通
-    avatar: pig/文038.png
+    avatar: pig_wen_male3.png
     default_gender: male
     archetype: civil
     flavor: （584年—617年）隋代儒学者、教育家，字仲淹，号文中子，绛州龙门人。曾西入长安，向隋文帝献《太平十二策》，未被采用，遂退居河汾讲学，从学者甚众。相传房玄龄、杜如晦、魏征等皆曾问学于其门下。其言论由弟子辑为《中说》，主张以儒术治世，对唐初士风有所影响。大业十三年去世，年三十余。
@@ -676,7 +676,7 @@ heroes:
       agility: 12
   - key: hist_suitang_0228_liuzhuo
     name: 刘焯
-    avatar: monkey/其他随机角色/文_男123.png
+    avatar: pig/文043.png
     default_gender: male
     archetype: civil
     flavor: （544年—610年）隋代天文学家、数学家，字士元，信都昌亭人。他与刘炫并称“二刘”，以博学善辩知名。所编《皇极历》采用定朔计算日月合朔，讨论岁差并改进日月食推算，但因与官方历法不合，未获正式颁行。他还精于算术与经学，其历法主张在隋代曾引起争论，大业六年去世。
@@ -690,7 +690,7 @@ heroes:
       agility: 14
   - key: hist_suitang_0229_chayuanfang
     name: 巢元方
-    avatar: pig_wen_male1.png
+    avatar: monkey/其他随机角色/文127_男.png
     default_gender: male
     archetype: civil
     flavor: （生卒年不详）隋代医学家，籍贯不详，历任太医博士、太医令。大业六年奉诏主持编撰《诸病源候论》，全书五十卷，分门别类记述内、外、妇、儿等各科疾病的病因与证候，共一千七百余条。该书不载方药，专论病源与症状，是现存较早的系统性病因证候学著作，对后世医学影响深远。
@@ -704,7 +704,7 @@ heroes:
       agility: 14
   - key: hist_suitang_0230_zhenquang
     name: 甄权
-    avatar: pig/文040.png
+    avatar: monkey/其他随机角色/文155_男.png
     default_gender: male
     archetype: civil
     flavor: （541年—643年）隋唐之际医家，许州扶沟人。精研针灸与方药，与其弟甄立言同为当时名医。贞观十七年，唐太宗亲至其家，询问药性与养生之法，并授朝散大夫。所撰《明堂人形图》等著作今多散佚，后世针灸文献中仍可见其影响。同年去世，年逾百岁。

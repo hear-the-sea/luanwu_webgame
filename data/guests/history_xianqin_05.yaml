@@ -45,7 +45,7 @@ heroes:
   blue:
   - key: hist_xianqin_0226
     name: 庖丁
-    avatar: pig/文016.png
+    avatar: pig/文040.png
     default_gender: male
     archetype: civil
     flavor: （生卒年不详）战国厨师，事迹见于《庄子·养生主》。庖丁为梁惠王分解牛体，依循筋骨缝隙运刀，所用之刀十九年仍如新磨；他自称所好者是“道”，已超过技艺本身。解牛完毕后提刀四顾、从容收刀，梁惠王由此领悟养生之理。
@@ -59,7 +59,7 @@ heroes:
       agility: 16
   - key: hist_xianqin_0204
     name: 姬职
-    avatar: monkey_wen_male5.png
+    avatar: monkey_wu_male10.png
     default_gender: male
     archetype: military
     flavor: （约前335年—前279年）战国燕国君主，名职。燕昭王在子之之乱、齐国破燕之后即位，采纳郭隗建议，筑宫招贤、厚礼待士，任用乐毅、邹衍等人；五国伐齐时乐毅攻下齐国七十余城，他未及见战事结束便去世。其在位期间燕国由弱转强。
@@ -73,7 +73,7 @@ heroes:
       agility: 18
   - key: hist_xianqin_0212
     name: 嬴驷
-    avatar: monkey_wen_male5.png
+    avatar: monkey/其他随机角色/武105_男.png
     default_gender: male
     archetype: military
     flavor: （前356年—前311年）战国秦惠文王，秦孝公之子，秦国第一位称王的君主。嬴驷即位后处死商鞅，却保留其新法；他任用张仪推行连横，支持司马错攻灭蜀国、夺取巴蜀，又在对楚、韩、魏的战事中扩张疆土，为秦国东进奠定基础。
@@ -87,7 +87,7 @@ heroes:
       agility: 18
   - key: hist_xianqin_0202
     name: 田因齐
-    avatar: monkey_wen_male5.png
+    avatar: monkey/先秦与神话/田因齐.png
     default_gender: male
     archetype: military
     flavor: （?—前320年）战国齐威王，田齐君主。田因齐即位初年沉于逸乐，淳于髡以“三年不鸣”的隐语进谏，他自此振作，任用邹忌为相、田忌与孙膑为将，先后在桂陵、马陵之战大败魏军；又扩建稷下学宫，使齐国一度称雄东方。
@@ -101,7 +101,7 @@ heroes:
       agility: 18
   - key: hist_xianqin_0207
     name: 魏罃
-    avatar: monkey_wen_male5.png
+    avatar: pig/武051.png
     default_gender: male
     archetype: military
     flavor: （约前400年—前319年）战国魏惠王，名罃，魏武侯之子。魏罃将都城迁至大梁，一度称王于逢泽，却在桂陵、马陵两战中接连败给齐军，国势由盛转衰；晚年他接待孟子，留下“王何必曰利”的问答，死后由太子嗣位。
@@ -115,7 +115,7 @@ heroes:
       agility: 20
   - key: hist_xianqin_0208
     name: 赵何
-    avatar: monkey_wen_male5.png
+    avatar: monkey_wu_male2.png
     default_gender: male
     archetype: military
     flavor: （约前310年—前266年）战国赵惠文王，名何。赵何任用廉颇、蔺相如、赵奢等文武之臣，经历完璧归赵、渑池会盟与阏与之战，屡次在外交和军事上挫退秦国的锋芒；其在位时赵国国力强盛，成为东方诸国中抗秦的主力。
@@ -129,7 +129,7 @@ heroes:
       agility: 18
   - key: hist_xianqin_0210
     name: 熊槐
-    avatar: monkey_wen_male5.png
+    avatar: monkey_wu_male6.png
     default_gender: male
     archetype: military
     flavor: （?—前296年）战国楚怀王，名槐。熊槐听信张仪以商於之地换取楚齐断交的许诺，断交后却只得到六里，怒而发兵又遭败绩；他后来两度入秦，第二次被秦昭襄王扣留，最终客死于咸阳，屈原也因受靳尚等人排挤而见疏。
@@ -143,7 +143,7 @@ heroes:
       agility: 22
   - key: hist_xianqin_0200
     name: 樊于期
-    avatar: pig_wu_male8.png
+    avatar: monkey/其他随机角色/武108_男.png
     default_gender: male
     archetype: military
     flavor: （?—前227年）战国末年秦国将领，因获罪于秦王政而逃亡燕国，被燕太子丹收留。荆轲谋划刺秦时，提出以樊于期的首级和督亢地图取信秦王；樊于期得知后自刎，将首级交与荆轲。事见《史记·刺客列传》，其首级成为荆轲入秦的凭信。
@@ -157,7 +157,7 @@ heroes:
       agility: 20
   - key: hist_xianqin_0201
     name: 田辟疆
-    avatar: monkey_wen_male5.png
+    avatar: monkey/其他随机角色/武110_男.png
     default_gender: male
     archetype: military
     flavor: （?—前301年）战国齐宣王，名辟疆。田辟疆在位时扩建稷下学宫，广招诸子学者，留下与孟子论齐桓公、晋文公之事的问答；他喜听三百人合奏竽乐，后世由此衍生“滥竽充数”的故事。齐曾趁燕国内乱出兵占领燕地，后因诸侯干预而退。
@@ -171,7 +171,7 @@ heroes:
       agility: 20
   - key: hist_xianqin_0203
     name: 田地
-    avatar: monkey_wen_male5.png
+    avatar: pig_wu_male3.png
     default_gender: male
     archetype: military
     flavor: （?—前284年）战国齐湣王，名地。田地即位后国力强盛，灭宋国，并与秦昭襄王一度并称东西二帝；其扩张引起诸侯忌惮，燕昭王联合五国伐齐，乐毅连下七十余城。田地出逃至莒，被前来援救的楚将淖齿所杀，齐国自此由盛转衰。
@@ -185,7 +185,7 @@ heroes:
       agility: 20
   - key: hist_xianqin_0206
     name: 韩昭侯
-    avatar: monkey_wen_male5.png
+    avatar: monkey/其他随机角色/武105_男.png
     default_gender: male
     archetype: military
     flavor: （?—前333年）战国韩昭侯，韩国君主，在位约三十年。韩昭侯任用申不害为相，主持改革内政、整饬吏治，申不害以“术”考核群臣，韩国因此国治兵强，诸侯一时不敢来侵；申不害执政约十五年，死后韩国渐衰，昭侯晚年死于新郑。
@@ -199,7 +199,7 @@ heroes:
       agility: 18
   - key: hist_xianqin_0209
     name: 赵丹
-    avatar: monkey_wen_male5.png
+    avatar: pig/武050.png
     default_gender: male
     archetype: military
     flavor: （?—前245年）战国赵孝成王，赵惠文王之子，名丹。长平之战时，赵丹听信反间，任用赵括取代廉颇；赵军被秦军包围后，赵括战死，四十余万赵军投降。秦军围攻邯郸时，他听从平原君等人的主张守城，魏国信陵君率军救赵，秦军退去。
@@ -213,7 +213,7 @@ heroes:
       agility: 22
   - key: hist_xianqin_0211
     name: 熊横
-    avatar: monkey_wen_male5.png
+    avatar: pig/武011.png
     default_gender: male
     archetype: military
     flavor: （?—前263年）战国楚顷襄王，楚怀王之子，名横。熊横即位后国势不振，秦将白起攻破楚都郢，楚王室东迁至陈；他后来在城阳召见庄辛，采纳其“亡羊补牢”的劝谏，得淮北之地，最终在陈去世。其事迹多见于《战国策·楚策》。
@@ -227,7 +227,7 @@ heroes:
       agility: 20
   - key: hist_xianqin_0218
     name: 郑国
-    avatar: pig/文038.png
+    avatar: monkey/其他随机角色/文135_男.png
     default_gender: male
     archetype: civil
     flavor: （生卒年不详）战国韩国水工。韩国为拖耗秦国国力，派郑国入秦主持开渠；秦王政察觉后欲杀他，郑国表示渠成可为秦国带来万世之利，遂得继续施工。郑国渠引泾水灌溉关中盐泽，使大片农田变为沃野，秦国更加富庶，为日后兼并六国提供了物质基础。
@@ -241,7 +241,7 @@ heroes:
       agility: 14
   - key: hist_xianqin_0228
     name: 郭隗
-    avatar: pig_wen_male2.png
+    avatar: monkey/其他随机角色/文132_男.png
     default_gender: male
     archetype: civil
     flavor: （生卒年不详）战国燕国谋士。燕昭王询问招贤之策时，郭隗讲述古代君主以五百金买千里马骨、引来更多良马的故事，并劝昭王先礼遇自己；昭王遂为他筑宫、以师礼相待，乐毅、邹衍、剧辛等人相继入燕。后世相传昭王所筑即黄金台。
@@ -269,7 +269,7 @@ heroes:
       agility: 20
   - key: hist_xianqin_0242
     name: 夷吾
-    avatar: monkey_wu_male3.png
+    avatar: pig/武051.png
     default_gender: male
     archetype: military
     flavor: （?—前637年）春秋晋惠公，名夷吾，晋献公之子。骊姬之乱后，夷吾在秦穆公支持下回国即位，曾许诺割让河西之地却未兑现；韩原之战中他被秦军俘获，获释后杀死里克、丕郑等拥立功臣，晋国内政由此不稳，其子圉后来入秦为质。
@@ -283,7 +283,7 @@ heroes:
       agility: 20
   - key: hist_xianqin_0243
     name: 里克
-    avatar: pig_wu_male8.png
+    avatar: monkey/其他随机角色/武110_男.png
     default_gender: male
     archetype: military
     flavor: （?—前650年）春秋晋国大夫。骊姬之乱后，里克先后杀死奚齐、卓子，骊姬亦死于乱中，他欲迎立公子重耳，重耳辞不受；于是改迎夷吾为晋惠公。惠公即位后以他连弑二君为由，逼里克自杀，事见《史记·晋世家》等书。
@@ -297,7 +297,7 @@ heroes:
       agility: 18
   - key: hist_xianqin_0232
     name: 钟离春
-    avatar: monkey_wen_female5.png
+    avatar: monkey/其他随机角色/文178_女.png
     default_gender: female
     archetype: civil
     flavor: （生卒年不详）战国齐国女子，名钟离春，齐宣王时人，相传为无盐人。钟离春主动求见齐宣王，当面指出齐国外有强敌、内多谗臣、国君耽于游乐、贤才不用等弊病，被后世概括为“四殆”；相传齐宣王采纳她的劝告，并立她为王后，齐国因此一度安定。
@@ -339,7 +339,7 @@ heroes:
       agility: 18
   - key: hist_xianqin_0220
     name: 白圭
-    avatar: pig/文035.png
+    avatar: pig/文041.png
     default_gender: male
     archetype: civil
     flavor: （生卒年不详）白圭，周人，《史记·货殖列传》称其活动于魏文侯之时，后世推为“治生之祖”。他主张“人弃我取，人取我与”，观察年景丰歉与市场供需，谷贱时收进、价贵时售出；又强调节制嗜欲、与僮仆同甘苦，捕捉时机如猛兽鸷鸟之发。他曾自比伊尹、吕尚之谋与孙吴用兵、商鞅行法。与治水人物白圭是否一人，文献有异说。
@@ -354,7 +354,7 @@ heroes:
   green:
   - key: hist_xianqin_0205
     name: 姬戎人
-    avatar: monkey_wen_male5.png
+    avatar: pig/武049.png
     default_gender: male
     archetype: military
     flavor: （？—前272年，一说前271年）姬戎人即燕惠王，燕昭王之子，在位约七年。他做太子时与乐毅有隙，即位后中齐人反间，以骑劫代替乐毅，乐毅出奔赵国；田单随即以火牛阵反攻，燕军败于即墨，此前攻取的齐地大多失守。乐毅后作《报燕惠王书》表明心迹，燕惠王仍召其子乐间为昌国君。其事迹见于《史记·乐毅列传》等。
@@ -368,7 +368,7 @@ heroes:
       agility: 22
   - key: hist_xianqin_0215
     name: 魏遬
-    avatar: monkey_wen_male5.png
+    avatar: monkey_wu_male14.png
     default_gender: male
     archetype: military
     flavor: （？—前277年）魏遬即魏昭王，魏襄王之子，在位约十九年。即位初年魏国与秦连年交战，前293年秦将白起在伊阙大破韩魏联军，魏将公孙喜被俘；此后魏昭王献出河东四百里求和，又纳安邑于秦，仍挡不住秦军兵临大梁。传世文献对其内政记载不多，其在位时魏国正由盛转衰。
@@ -382,7 +382,7 @@ heroes:
       agility: 20
   - key: hist_xianqin_0216
     name: 韩然
-    avatar: monkey_wen_male5.png
+    avatar: pig/武062.png
     default_gender: male
     archetype: military
     flavor: （？—前239年）韩然即韩桓惠王，韩釐王之子，在位三十余年。其时秦国东进，韩国屡失城邑；他曾派水工郑国入秦主持修渠，意图以浩大工程拖耗秦国，结果郑国渠反而使关中富饶。前262年秦取野王，上党与本土隔绝，韩桓惠王欲将上党献秦，太守冯亭却转献赵国，最终引发长平之战。
@@ -396,7 +396,7 @@ heroes:
       agility: 22
   - key: hist_xianqin_0217
     name: 冯亭
-    avatar: pig/武049.png
+    avatar: pig/武011.png
     default_gender: male
     archetype: military
     flavor: （？—前260年）冯亭，战国后期韩国上党太守。前262年秦取野王，上党与韩国本土隔绝，他不愿降秦，转而将上党十七城献与赵国；赵孝成王接受平原君建议受地，派廉颇驻守长平，秦赵冲突由此激化。长平之战中冯亭随赵军出战，兵败而死。其献地之举，也成为长平之祸的导火线。
@@ -410,7 +410,7 @@ heroes:
       agility: 18
   - key: hist_xianqin_0219
     name: 郑安平
-    avatar: pig_wu_male5.png
+    avatar: pig/武017.png
     default_gender: male
     archetype: military
     flavor: （？—前255年）郑安平，战国魏人。范雎遭魏齐迫害、装死匿藏时，郑安平将他藏匿并改换身份，助其随秦使入秦。范雎为秦相后举荐郑安平为将军。前257年邯郸之战，郑安平率两万秦军被围，危急中降赵，赵封其为武阳君。按秦法举荐连坐，范雎因此自请治罪，虽获昭王宽免，声望已大受影响。
@@ -424,7 +424,7 @@ heroes:
       agility: 22
   - key: hist_xianqin_0221
     name: 卓氏
-    avatar: monkey/其他随机角色/文064_女.png
+    avatar: monkey_wen_female5.png
     default_gender: female
     archetype: civil
     flavor: （生卒年不详）卓氏，其先为赵人，以冶铁致富。秦破赵后，卓氏被迁往蜀地，夫妻推车而行；同行迁虏多求近处，卓氏独看重汶山之下沃野与市易之便，请求远迁临邛。到临邛后，他即铁山鼓铸，运筹经营，产品行销滇、蜀，富至僮仆千人，田池射猎之乐比拟人君。其家族后裔即西汉卓文君一支。
@@ -438,7 +438,7 @@ heroes:
       agility: 16
   - key: hist_xianqin_0225
     name: 匠石
-    avatar: monkey/其他随机角色/文037_男.png
+    avatar: monkey/其他随机角色/文141_男.png
     default_gender: male
     archetype: civil
     flavor: （生卒年不详）匠石，《庄子·徐无鬼》中的工匠，以“运斤成风”闻名。相传郢人鼻尖沾了薄如蝇翼的白垩，匠石挥斧成风，听声斫去白垩而鼻不伤，郢人始终面不改色。宋元君听说后召他再试，匠石答称自己的搭档已死，无从施展。庄子借这段寓言悼念惠施，感叹知音难遇。除寓言外，其生平无考。
@@ -452,7 +452,7 @@ heroes:
       agility: 16
   - key: hist_xianqin_0227
     name: 轮扁
-    avatar: monkey_wen_male9.png
+    avatar: monkey/其他随机角色/文039_男.png
     default_gender: male
     archetype: civil
     flavor: （生卒年不详）轮扁，《庄子·天道》中的造轮工匠。相传齐桓公在堂上读书，轮扁在堂下斫轮，放下椎凿上前，直言国君所读不过是古人的“糟粕”。他以自己七十年的制轮经验说明：榫卯宽急之间要得之于手、应于心，其中分寸无法用言语传授，连儿子也学不会。这一寓言常被用来说明技艺的默会性质。除寓言外，其生平无考。
@@ -466,7 +466,7 @@ heroes:
       agility: 16
   - key: hist_xianqin_0229
     name: 剧辛
-    avatar: monkey/其他随机角色/武037_男.png
+    avatar: pig_wu_male9.png
     default_gender: male
     archetype: military
     flavor: （？—前243年）剧辛，战国赵人。燕昭王筑台招贤时，他与乐毅、邹衍等人相继入燕，被任用为将，历事昭王至燕王喜。燕王喜时，燕国趁赵疲弱出兵攻赵，剧辛率军与赵将庞煖交战，燕军大败，剧辛战死。其经历见于《史记·燕召公世家》等。
@@ -480,7 +480,7 @@ heroes:
       agility: 20
   - key: hist_xianqin_0230
     name: 骑劫
-    avatar: monkey_wu_male10.png
+    avatar: pig/武059.png
     default_gender: male
     archetype: military
     flavor: （生卒年不详）骑劫，战国燕将。燕惠王中齐人反间，疑乐毅，派骑劫到即墨前线接替其兵权。骑劫到任后改变乐毅的围城策略，又听信田单散布的谣言，割齐俘鼻、掘齐人祖坟，激起即墨军民的愤怒。田单随即以火牛阵夜袭燕营，燕军大败，骑劫被杀，齐国由此收复此前丢失的七十余城。
@@ -494,7 +494,7 @@ heroes:
       agility: 22
   - key: hist_xianqin_0231
     name: 夏姬
-    avatar: monkey/其他随机角色/文078_女.png
+    avatar: monkey/其他随机角色/文136_女.png
     default_gender: female
     archetype: civil
     flavor: （约前640年—？）夏姬，郑穆公之女，嫁陈国大夫夏御叔，生子夏徵舒。陈灵公与大夫孔宁、仪行父皆与她私通，夏徵舒怒而弑灵公；楚庄王借机伐陈、杀夏徵舒，本欲纳她，因申公巫臣劝阻而止。她后被赐予连尹襄老，襄老战死，巫臣设计携她奔晋。史传以“杀三夫一君一子”概括其经历，“美人祸国”之说则带有礼法评判色彩。
@@ -508,7 +508,7 @@ heroes:
       agility: 20
   - key: hist_xianqin_0234
     name: 息妫
-    avatar: monkey_wen_female7.png
+    avatar: monkey/其他随机角色/文179_女.png
     default_gender: female
     archetype: civil
     flavor: （生卒年不详）息妫，陈国公主，嫁与息侯，故称息妫。相传蔡哀侯对她失礼，息侯引楚军伐蔡，楚文王由此借机灭息，将她纳入楚宫，后来生下堵敖与楚成王。她入楚后长期不言，楚文王问她，她答“一妇人而事二夫，纵弗能死，其又奚言”。后世称她为“桃花夫人”，“三年不语”等情节兼有史传与传说成分。
@@ -536,7 +536,7 @@ heroes:
       agility: 20
   - key: hist_xianqin_0236
     name: 文姜
-    avatar: monkey_wen_female7.png
+    avatar: monkey/其他随机角色/文064_女.png
     default_gender: female
     archetype: civil
     flavor: （？—前673年）文姜，齐僖公之女，鲁桓公夫人，鲁庄公之母。相传她出嫁前即与兄长齐襄公关系暧昧；前694年随鲁桓公赴齐，旧情复燃，鲁桓公责问她，齐襄公遂命公子彭生将其杀害。此后文姜往来齐鲁之间，多次与齐襄公相会，并参与两国往来。其事迹见于《春秋》《左传》，后世叙事夹杂道德评判。
@@ -550,7 +550,7 @@ heroes:
       agility: 20
   - key: hist_xianqin_0237
     name: 哀姜
-    avatar: monkey_wen_female7.png
+    avatar: monkey/其他随机角色/文177_女.png
     default_gender: female
     archetype: civil
     flavor: （？—前659年）哀姜，齐国公主，鲁庄公夫人。她与鲁庄公之弟庆父私通，又无嫡子；庄公死后，庆父先后杀死公子般与鲁闵公，哀姜预知其事，鲁国大乱。季友拥立鲁僖公，并借助齐桓公之力安定鲁国，齐人将哀姜召回并处死，尸体归鲁，僖公请求后予以安葬。其事见于《左传》，与庆父之乱紧密相关。
@@ -564,7 +564,7 @@ heroes:
       agility: 20
   - key: hist_xianqin_0239
     name: 共叔段
-    avatar: pig/武046.png
+    avatar: pig/武059.png
     default_gender: male
     archetype: military
     flavor: （生卒年不详；前722年出奔共）共叔段，名段，郑武公之子、郑庄公之弟，因出奔共地而称共叔段。其母武姜偏爱他，曾劝郑武公废长立幼；庄公即位后，武姜为他求得京邑，段在此扩张势力，命西部、北部边邑两属，又修缮甲兵准备袭郑，武姜愿为内应。庄公遣公子吕伐京，京人背叛，段逃至鄢，再奔共。“多行不义必自毙”即出自此事。
@@ -578,7 +578,7 @@ heroes:
       agility: 20
   - key: hist_xianqin_0240
     name: 姜纠
-    avatar: pig/武010.png
+    avatar: monkey_wu_male10.png
     default_gender: male
     archetype: military
     flavor: （？—前685年）姜纠，即公子纠，齐襄公之弟。齐襄公在位时内乱将起，他随管仲、召忽出奔鲁国，弟弟小白则奔莒。襄公被杀后，两人争相回国即位；管仲途中射中小白带钩，小白仍先入齐国，是为齐桓公。鲁国在齐军压力下杀死公子纠，召忽殉主自杀，管仲则经鲍叔牙举荐转而辅佐桓公。
@@ -592,7 +592,7 @@ heroes:
       agility: 18
   - key: hist_xianqin_0241
     name: 姬申生
-    avatar: monkey_wu_male10.png
+    avatar: pig/武060.png
     default_gender: male
     archetype: military
     flavor: （？—前656年）姬申生，晋献公嫡长子，母为齐姜。献公宠爱骊姬，欲立其子奚齐，骊姬遂设计陷害申生：申生祭祀后献上胙肉，骊姬暗中置毒，诬他谋害父亲。申生不愿辩白伤父，也不肯出逃，最终在新城自缢。他的死引发晋国继承危机，重耳、夷吾相继出奔，史称骊姬之乱。
@@ -606,7 +606,7 @@ heroes:
       agility: 20
   - key: hist_xianqin_0244
     name: 荀息
-    avatar: pig/文011.png
+    avatar: monkey/其他随机角色/文037_男.png
     default_gender: male
     archetype: civil
     flavor: （？—前651年）荀息，春秋晋国大夫，晋献公重臣。献公欲伐虢，他献计以屈产之马、垂棘之璧贿赂虞国借道，晋军灭虢后回师顺手灭虞，即“假道伐虢”的由来。献公临终托孤，命他辅佐奚齐，荀息许诺以死继之。献公死后，里克接连杀死奚齐、卓子，荀息未能保全幼主，遂自杀殉诺。
@@ -634,7 +634,7 @@ heroes:
       agility: 14
   - key: hist_xianqin_0246
     name: 叔詹
-    avatar: pig/文038.png
+    avatar: pig_wen_male1.png
     default_gender: male
     archetype: civil
     flavor: （生卒年不详）叔詹，春秋郑国大夫。晋公子重耳流亡经过郑国时，郑文公不加礼遇，叔詹力谏，认为重耳身边有贤才、又得天命，应加礼待；若不肯礼遇，就应早除后患。郑文公没有采纳。重耳即位为晋文公后，晋国势力大盛，前630年晋秦联军围郑，郑国被迫求和。叔詹的先见与郑国的被动，常见于《左传》相关记载。
@@ -648,7 +648,7 @@ heroes:
       agility: 14
   - key: hist_xianqin_0247
     name: 壶叔
-    avatar: pig_wu_male5.png
+    avatar: monkey/其他随机角色/武120_男.png
     default_gender: male
     archetype: military
     flavor: （生卒年不详）壶叔，春秋晋国公子重耳流亡时的随从。重耳在外十九年，壶叔一路相随，辗转狄、卫、齐、曹、宋、郑、楚、秦等国。重耳回国即位为晋文公后论功行赏，壶叔见赏赐未及自己，便上前请罪；晋文公答以导以仁义者受上赏、辅以行事者受次赏、汗马之劳又次之，三赏之后才轮到他。其事迹主要见于《史记·晋世家》。
@@ -662,7 +662,7 @@ heroes:
       agility: 20
   - key: hist_xianqin_0248
     name: 头须
-    avatar: monkey/其他随机角色/武037_男.png
+    avatar: monkey/其他随机角色/武044_男_.png
     default_gender: male
     archetype: military
     flavor: （生卒年不详）头须，春秋晋国公子重耳的近侍，负责保管财物。重耳出亡时，他窃取库藏逃走，却用这些财物设法营求重耳回国。重耳即位为晋文公后，头须前来求见，文公借口正在洗头推辞；他以“沐则心覆，心覆则图反”进言，指出留守与随行者各有其分，国君不应记恨匹夫。文公听后立即接见。事见《左传·僖公二十四年》。
@@ -676,7 +676,7 @@ heroes:
       agility: 20
   - key: hist_xianqin_0249
     name: 魏犨
-    avatar: pig/武010.png
+    avatar: monkey/其他随机角色/武037_男.png
     default_gender: male
     archetype: military
     flavor: （生卒年不详）魏犨，即魏武子，春秋晋国大夫，魏氏族人。他随公子重耳流亡十九年，重耳即位后任为武将。前632年晋军围曹，魏犨与颠颉不满曹人无礼，擅自纵火烧僖负羁之家，魏犨胸部受伤。晋文公惜其勇力，派人探视，他束胸跳跃以示可用，遂得免死，颠颉则被处死。其后代魏氏渐为晋国卿族，终有三家分晋。

@@ -8,7 +8,8 @@ from gameplay.models import InventoryItem, ItemTemplate
 from gameplay.services.inventory.use import use_inventory_item
 from gameplay.services.manor.core import ensure_manor
 from guests.constants import SUPER_GUEST_SUMMON_ACTION
-from guests.models import Guest, GuestTemplate
+from guests.models import Guest, GuestTemplate, WorldUniqueGuest
+from guests.services.recruitment_templates import clear_template_cache
 
 
 def _make_orange_template(
@@ -45,44 +46,63 @@ def _make_super_guest_summon_item(manor, *, quantity: int = 1) -> InventoryItem:
 
 
 @pytest.mark.django_db
-def test_super_guest_summon_only_uses_unowned_recruitable_orange_templates(monkeypatch, django_user_model):
+def test_super_guest_summon_only_uses_wild_unowned_recruitable_orange_templates(monkeypatch, django_user_model):
     user = django_user_model.objects.create_user(username="super_guest_summon_filter", password="pass123")
+    other_user = django_user_model.objects.create_user(username="super_guest_summon_other", password="pass123")
     manor = ensure_manor(user)
+    other_manor = ensure_manor(other_user)
 
-    owned = _make_orange_template("super_summon_owned_orange")
-    available = _make_orange_template("super_summon_available_orange")
+    owned = _make_orange_template("super_summon_owned_orange", is_world_unique=True)
+    occupied_by_other = _make_orange_template("super_summon_occupied_orange", is_world_unique=True)
+    wild_unique = _make_orange_template("super_summon_wild_unique_orange", is_world_unique=True)
     unrecruitable = _make_orange_template("super_summon_unrecruitable_orange", recruitable=False)
-    world_unique = _make_orange_template(
-        "super_summon_world_unique_orange",
+    unrecruitable_unique = _make_orange_template(
+        "super_summon_unrecruitable_unique_orange",
+        recruitable=False,
         is_world_unique=True,
     )
-    Guest.objects.create(manor=manor, template=owned)
+    own_guest = Guest.objects.create(manor=manor, template=owned)
+    WorldUniqueGuest.objects.create(
+        template=owned, status=WorldUniqueGuest.Status.SERVING, owner_manor=manor, owner_guest=own_guest
+    )
+    other_guest = Guest.objects.create(manor=other_manor, template=occupied_by_other)
+    WorldUniqueGuest.objects.create(
+        template=occupied_by_other,
+        status=WorldUniqueGuest.Status.SERVING,
+        owner_manor=other_manor,
+        owner_guest=other_guest,
+    )
+    WorldUniqueGuest.objects.create(template=wild_unique, status=WorldUniqueGuest.Status.WILD)
+    clear_template_cache()
     item = _make_super_guest_summon_item(manor)
 
     selected_candidates: list[list[GuestTemplate]] = []
 
     def choose(candidates):
         selected_candidates.append(candidates)
-        return available
+        return wild_unique
 
     monkeypatch.setattr("gameplay.services.inventory.use.inventory_random.choice", choose)
 
     result = use_inventory_item(item, manor)
 
     assert len(selected_candidates) == 1
-    assert available in selected_candidates[0]
+    assert wild_unique in selected_candidates[0]
     assert owned not in selected_candidates[0]
+    assert occupied_by_other not in selected_candidates[0]
     assert unrecruitable not in selected_candidates[0]
-    assert world_unique not in selected_candidates[0]
-    assert all(
-        template.recruitable and not template.is_world_unique and not template.is_hermit
-        for template in selected_candidates[0]
-    )
-    assert result["获得门客"] == available.name
+    assert unrecruitable_unique not in selected_candidates[0]
+    assert all(template.recruitable and not template.is_hermit for template in selected_candidates[0])
+    assert result["获得门客"] == wild_unique.name
     assert result["稀有度"] == "橙"
-    assert manor.guests.filter(template=available).count() == 1
+    assert result["全服唯一"] is True
+    created = manor.guests.get(template=wild_unique)
+    state = WorldUniqueGuest.objects.get(template=wild_unique)
+    assert state.status == WorldUniqueGuest.Status.SERVING
+    assert state.owner_manor_id == manor.pk
+    assert state.owner_guest_id == created.pk
     assert not manor.guests.filter(template=unrecruitable).exists()
-    assert not manor.guests.filter(template=world_unique).exists()
+    assert not manor.guests.filter(template=unrecruitable_unique).exists()
     assert not InventoryItem.objects.filter(pk=item.pk).exists()
 
 
@@ -98,7 +118,7 @@ def test_super_guest_summon_does_not_consume_card_when_all_recruitable_oranges_a
     item = _make_super_guest_summon_item(manor)
     monkeypatch.setattr(
         "guests.services.recruitment_templates._get_recruitable_templates_by_rarity",
-        lambda: {"orange": [orange]},
+        lambda **_kwargs: {"orange": [orange]},
     )
 
     with pytest.raises(NoTemplateAvailableError):

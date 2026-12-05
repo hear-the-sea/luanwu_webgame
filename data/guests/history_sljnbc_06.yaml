@@ -2,7 +2,7 @@ heroes:
   blue:
   - key: hist_sljnbc_0251
     name: 孟获
-    avatar: monkey_wu_male1.png
+    avatar: monkey/其他随机角色/武037_男.png
     default_gender: male
     archetype: military
     flavor: （？—？）七擒七纵，南中归心。南中蛮族首领，在当地各部落中威望极高。建兴三年南中诸郡叛乱，他被推为首领与蜀汉对抗。诸葛亮亲率大军南征，采纳马谡"攻心为上"的策略，决心收服其心而非仅取其地。诸葛亮七次设计擒获孟获，每次都给予优待并释放，问他服不服。孟获前六次皆不服，声称"来时不知虚实，今知矣，再战必胜"。
@@ -16,7 +16,7 @@ heroes:
       agility: 22
   - key: hist_sljnbc_0252
     name: 刘禅
-    avatar: monkey/其他随机角色/文037_男.png
+    avatar: monkey/其他随机角色/文143_男.png
     default_gender: male
     archetype: civil
     flavor: （207年—271年）乐不思蜀，亡国之君。涿郡涿县人，刘备之子，蜀汉第二任也是末代皇帝，在位四十一年。长坂坡之战时他尚在襁褓，由赵云怀抱杀出重围得以保全。他在诸葛亮辅佐下度过前半生，诸葛亮事无巨细皆亲力亲为，他只需无为而治。诸葛亮去世后他逐渐重用宦官黄皓，朝政日非。魏将邓艾偷渡阴平直逼成都，他在谯周劝说下不战而降，蜀汉灭亡。
@@ -30,7 +30,7 @@ heroes:
       agility: 20
   - key: hist_sljnbc_0258
     name: 邓芝
-    avatar: monkey/其他随机角色/文037_男.png
+    avatar: monkey/其他随机角色/文131_男.png
     default_gender: male
     archetype: civil
     flavor: （178年—251年）刚正不阿，重修吴盟。义阳新野人，汉光武帝刘秀的后裔。他早年入蜀避乱，刘备入蜀后他历任县令，政绩卓著。刘备驾崩后蜀吴关系紧张，他奉诸葛亮之命出使东吴。面对孙权的犹豫和威胁，他从容不迫，晓以利害，言辞恳切却不卑不亢。孙权问他若吴蜀联军灭魏后天下当如何处置，他坦然答曰"各安其分"，以坦诚赢得了孙权的敬重。
@@ -44,7 +44,7 @@ heroes:
       agility: 10
   - key: hist_sljnbc_0260
     name: 孙尚香
-    avatar: monkey/其他随机角色/武083_女_.png
+    avatar: monkey_wu_female5.png
     default_gender: female
     archetype: military
     flavor: （？—？）东汉末年至三国时期女性人物，吴郡富春人，孙权之妹，刘备之妻。史书记载她名不详，后世多以“孙尚香”称之。她性格刚烈尚武，有其父兄之风，左右侍婢百余人皆执刀侍立。赤壁之战后为巩固孙刘联盟，孙权将她嫁给刘备。刘备每次入内寝都心怀畏惧，诸葛亮也认为"主公在公安，北畏曹操之强，东惮孙权之逼，近则惧孙夫人生变于肘腋之下"。
@@ -58,7 +58,7 @@ heroes:
       agility: 22
   - key: hist_sljnbc_0279
     name: 刘璋
-    avatar: monkey_wen_male2.png
+    avatar: pig_wen_male3.png
     default_gender: male
     archetype: civil
     flavor: （？—220年）东汉末年益州牧，江夏竟陵人，字季玉，刘焉幼子。他继承父亲刘焉之位统治益州，在位期间政务宽和，百姓得以休养。建安十六年（211年）他惧怕汉中张鲁的威胁，听从张松建议迎刘备入川。刘备入蜀后反客为主，围攻成都。建安十九年（214年）他开城投降，益州遂归刘备所有。
@@ -72,7 +72,7 @@ heroes:
       agility: 20
   - key: hist_sljnbc_0293
     name: 张松
-    avatar: monkey_wen_male1.png
+    avatar: monkey/其他随机角色/文130_男.png
     default_gender: male
     archetype: civil
     flavor: （？—212年）益州别驾，蜀郡成都人，字子乔。他身材矮小、相貌丑陋，但才华过人，尤以过目不忘著称。曹操平定荆州后，刘璋派他出使曹营。他因受曹操冷遇而心怀怨恨，归来后劝说刘璋迎接刘备入川。他暗中与法正、孟达联络，为刘备绘制益州地图并提供军事情报。刘备入川后与刘璋反目，他的兄长张肃告发其通敌之事，刘璋遂将其处死。
@@ -86,7 +86,7 @@ heroes:
       agility: 10
   - key: hist_sljnbc_0295
     name: 孙坚
-    avatar: pig_wu_male4.png
+    avatar: pig_wu_male8.png
     default_gender: male
     archetype: military
     flavor: （155年—191年）江东猛虎，孙氏奠基人。吴郡富春人，据说是孙武后裔。他少年时便以勇武闻名，曾单枪匹马追击海盗，斩首而还。黄巾之乱时他募兵讨贼，屡建功勋；讨伐董卓时他担任先锋，威震诸侯，是联军中唯一击败董卓军的将领。他在洛阳废墟的井中得到传国玉玺，引发了后来无数纷争。
@@ -100,7 +100,7 @@ heroes:
       agility: 22
   - key: hist_sljnbc_0297
     name: 孙皓
-    avatar: monkey_wen_male3.png
+    avatar: monkey/其他随机角色/文143_男.png
     default_gender: male
     archetype: civil
     flavor: （242年—284年）东吴末帝，字元宗，孙权之孙，废太子孙和之子。他即位之初励精图治，颇有明君气象，朝野期望甚高。然而不久便显露暴虐本性，杀戮宗室重臣，滥用酷刑，又迷信巫术，穷奢极欲，大修宫殿，耗尽民力。他常令群臣饮酒，醉后使人相互揭发过失，有言辄加诛戮，朝臣人人自危。天纪四年（280年）吴为晋所灭，孙皓降晋，封归命侯。
@@ -114,7 +114,7 @@ heroes:
       agility: 20
   - key: hist_sljnbc_0298
     name: 大乔
-    avatar: monkey_wen_female5.png
+    avatar: monkey/其他随机角色/文084_女.png
     default_gender: female
     archetype: civil
     flavor: （？—？）江东二乔之姐，孙策之妻。庐江皖县人，与妹妹小乔并称"江东二乔"，国色天香名动江南。孙策攻破皖城后，将二乔姐妹纳入府中，孙策娶大乔为妻，周瑜娶小乔为妻，一时传为佳话。然而好景不长，仅仅两年后孙策便遇刺身亡，年仅二十六岁，而大乔当时也不过二十岁左右。她年纪轻轻便守寡，此后的人生史书再无记载，只知她育有一子孙绍。
@@ -128,7 +128,7 @@ heroes:
       agility: 12
   - key: hist_sljnbc_0300
     name: 步骘
-    avatar: monkey_wen_male9.png
+    avatar: monkey/其他随机角色/文162_男.png
     default_gender: male
     archetype: civil
     flavor: （？—247年）宽弘长者，平定交州。临淮淮阴人，与诸葛瑾、严畯齐名，并称"东吴三友"。他年轻时家贫却志向远大，以才学闻名。他追随孙权后历任要职，以宽厚仁慈、处事稳重著称。他最大的功绩是平定交州。交州刺史士燮死后其子士徽据城自立不服东吴，他奉命率军南下。他先礼后兵，遣使晓谕利害，士徽不听，他便挥军进攻。
@@ -143,7 +143,7 @@ heroes:
   green:
   - key: hist_sljnbc_0253
     name: 糜竺
-    avatar: pig/文042.png
+    avatar: monkey/其他随机角色/文160_男.png
     default_gender: male
     archetype: civil
     flavor: （生卒年不详）字子仲，东海朐人，徐州富商世家。刘备领徐州时，糜竺倾家资相助，又以妹嫁刘备，助其重整军力。建安元年（196年）吕布袭取下邳，糜竺随刘备转徙，始终不离。刘备入益州后拜其为安汉将军，班位在军师将军诸葛亮之右，赏赐优厚，后因其弟糜芳降吴而惭恨成疾，不久去世。
@@ -157,7 +157,7 @@ heroes:
       agility: 20
   - key: hist_sljnbc_0254
     name: 简雍
-    avatar: pig/文031.png
+    avatar: monkey_wen_male10.png
     default_gender: male
     archetype: civil
     flavor: （生卒年不详）字宪和，涿郡人，刘备同乡旧友。少与刘备相识，自刘备起兵即追随左右，常为谈客，往来使命。刘备取荆州后任从事中郎。建安十九年（214年）刘备围成都，简雍奉命入城劝降刘璋，刘璋遂出降。蜀汉建立后任昭德将军，为人诙谐善辩，优游风议，为刘备所亲信。
@@ -171,7 +171,7 @@ heroes:
       agility: 10
   - key: hist_sljnbc_0255
     name: 孙乾
-    avatar: pig/文014.png
+    avatar: monkey/其他随机角色/文114_男.png
     default_gender: male
     archetype: civil
     flavor: （生卒年不详）字公祐，北海人，蜀汉官员。刘备领徐州时征为从事，此后长期追随。刘备败于吕布、先后转投袁绍与刘表，孙乾皆奉命往来联络，颇得礼遇。益州平定后任秉忠将军，与糜竺、简雍同为刘备旧臣，其卒年及早年事迹史载不详。
@@ -185,7 +185,7 @@ heroes:
       agility: 10
   - key: hist_sljnbc_0256
     name: 伊籍
-    avatar: pig/文038.png
+    avatar: monkey/其他随机角色/文130_男.png
     default_gender: male
     archetype: civil
     flavor: （生卒年不详）字机伯，山阳高平人，蜀汉官员。少时依附同乡刘表，刘备到荆州后常与之往来。刘表死后，伊籍随刘备南渡，入益州。以言辞敏捷著称，曾奉命出使东吴，应对孙权。益州平定后任左将军从事中郎，后迁昭文将军，并与诸葛亮、法正、刘巴、李严共定《蜀科》。
@@ -199,7 +199,7 @@ heroes:
       agility: 8
   - key: hist_sljnbc_0257
     name: 秦宓
-    avatar: monkey_wen_male4.png
+    avatar: duck_wen_male2.png
     default_gender: male
     archetype: civil
     flavor: （生卒年不详）字子敕，广汉绵竹人，蜀汉学者、官员。少有才学，州郡屡辟不就。章武元年（221年）刘备欲伐吴，秦宓以天时不利谏阻，触怒刘备，被下狱幽闭。刘备死后获释，官至大司农。东吴使臣张温来聘，秦宓与之往复辩难，引经据典，张温为之叹服。
@@ -213,7 +213,7 @@ heroes:
       agility: 10
   - key: hist_sljnbc_0259
     name: 霍峻
-    avatar: pig/武010.png
+    avatar: monkey_wu_male16.png
     default_gender: male
     archetype: military
     flavor: （？—217年）字仲邈，南郡枝江人，蜀汉将领。刘备入蜀时，霍峻以中郎将镇守葭萌城，所部仅数百人。刘璋部将扶禁、向存率万余人围攻，霍峻相持近一年，伺其懈怠出城突袭，斩向存，大破其军。益州平定后任梓潼太守，在官三年病卒，刘备深为痛惜。
@@ -227,7 +227,7 @@ heroes:
       agility: 14
   - key: hist_sljnbc_0261
     name: 邓忠
-    avatar: monkey_wu_male8.png
+    avatar: pig/武058.png
     default_gender: male
     archetype: military
     flavor: （？—264年）义阳棘阳人，曹魏名将邓艾之子。随父西征，景元四年（263年）灭蜀之役中率偏师同行，参与偷渡阴平、进逼成都。蜀亡后邓艾遭钟会诬陷谋反，邓忠与父亲一同被槛车押解回洛阳，途中为监军卫瓘所遣部将杀害，父子俱死。
@@ -241,7 +241,7 @@ heroes:
       agility: 22
   - key: hist_sljnbc_0262
     name: 陈震
-    avatar: pig/文048.png
+    avatar: monkey/其他随机角色/文131_男.png
     default_gender: male
     archetype: civil
     flavor: （？—235年）字孝起，南阳人，蜀汉官员。随刘备入蜀，历任汶山、犍为太守，所在有治绩。后入朝为尚书，迁尚书令。建兴七年（229年）孙权称帝，陈震以卫尉持节出使东吴，庆贺并重申盟好，与孙权登坛歃盟，划分灭魏后疆界。还朝后封城阳亭侯。
@@ -255,7 +255,7 @@ heroes:
       agility: 10
   - key: hist_sljnbc_0263
     name: 马忠
-    avatar: pig_wu_male1.png
+    avatar: monkey/其他随机角色/武113_男.png
     default_gender: male
     archetype: military
     flavor: （？—249年）字德信，原名狐笃，巴西阆中人，蜀汉将领。少时养于外家，后复姓马氏。建兴三年（225年）诸葛亮南征，马忠率部平牂牁，任牂牁太守，安抚当地夷汉。此后长期镇守南中，历庲降都督、镇南将军，封彭乡亭侯，为蜀汉南方屏障。延熙十二年（249年）卒，南中吏民为之立庙致祭。
@@ -269,7 +269,7 @@ heroes:
       agility: 22
   - key: hist_sljnbc_0264
     name: 邓方
-    avatar: monkey_wu_male7.png
+    avatar: monkey_wu_male14.png
     default_gender: male
     archetype: military
     flavor: （？—221年）字孔山，南郡人，东汉末至蜀汉将领。刘备定蜀后，以邓方为朱提太守，兼庲降都督，镇守南中。他统理当地军政，安抚夷汉，为蜀汉经营南中奠定基础。邓方在任数年，章武元年（221年）卒于任上，继任者为李恢。其事迹散见于《华阳国志》及《季汉辅臣赞》。
@@ -283,7 +283,7 @@ heroes:
       agility: 22
   - key: hist_sljnbc_0265
     name: 张南
-    avatar: monkey_wu_male16.png
+    avatar: monkey/其他随机角色/武124_男.png
     default_gender: male
     archetype: military
     flavor: （？—222年）字文进，蜀汉将领。荆州时期即随刘备征战，入蜀后隶属刘备集团。章武元年（221年）刘备东征孙吴，张南与冯习同任前部督，率军自巫峡推进，蜀军前锋一度进围夷道。次年夷陵之战蜀军为陆逊所破，张南与冯习等将力战而死。史书对其籍贯与早年经历记载简略，仅存战殁一节可考。
@@ -297,7 +297,7 @@ heroes:
       agility: 22
   - key: hist_sljnbc_0266
     name: 冯习
-    avatar: pig/武070.png
+    avatar: pig/武016.png
     default_gender: male
     archetype: military
     flavor: （？—222年）字休元，蜀汉将领。刘备入蜀后逐步升迁，章武元年（221年）刘备东征孙吴，以冯习为大督，与张南同领前部，统理前线军务。蜀军自三峡东下，与吴军相持于夷陵一带。次年陆逊火攻蜀营，蜀军大溃，冯习力战阵亡。其籍贯与早年事迹史载不详，主要因夷陵之役留名。
@@ -311,7 +311,7 @@ heroes:
       agility: 22
   - key: hist_sljnbc_0267
     name: 向朗
-    avatar: pig/文033.png
+    avatar: pig/文042.png
     default_gender: male
     archetype: civil
     flavor: （约167年—247年）字巨达，襄阳宜城人，蜀汉大臣、藏书家。早年师事司马徽，后随刘备入蜀，历任巴西、牂牁太守。诸葛亮南征时留统后方。街亭失利后，他因知马谡逃亡而不举报被免官。此后专意典籍，家中藏书丰富，开门诱纳后进，后复起为光禄勋。
@@ -325,7 +325,7 @@ heroes:
       agility: 20
   - key: hist_sljnbc_0268
     name: 郤正
-    avatar: pig/文011.png
+    avatar: pig/文028.png
     default_gender: male
     archetype: civil
     flavor: （？—278年）本名郤纂，字令先，河南偃师人，蜀汉官员、文士。少孤贫而博览典籍，官至秘书令。景耀六年（263年）邓艾兵临成都，郤正奉命起草刘禅降书。蜀亡后随刘禅迁往洛阳，入晋任安阳令，后转巴西太守。其为人淡泊好学，著有诗赋论颂，多已散佚。
@@ -339,7 +339,7 @@ heroes:
       agility: 10
   - key: hist_sljnbc_0269
     name: 刘巴
-    avatar: pig/文029.png
+    avatar: monkey/其他随机角色/文052_男.png
     default_gender: male
     archetype: civil
     flavor: （？—222年）字子初，零陵烝阳人，蜀汉重臣。少有才名，刘表屡次征辟皆不就，后归曹操，奉命招降荆南，因形势变化辗转入蜀。刘备入蜀时，刘巴屡谏刘璋勿迎刘备，未被采纳。益州平定后任尚书令，建议铸造直百钱、平抑物价以充实府库，又与诸葛亮等共定《蜀科》。
@@ -353,7 +353,7 @@ heroes:
       agility: 20
   - key: hist_sljnbc_0270
     name: 李恢
-    avatar: monkey_wen_male11.png
+    avatar: monkey/其他随机角色/文160_男.png
     default_gender: male
     archetype: civil
     flavor: （？—231年）字德昂，建宁俞元人，蜀汉官员、将领。初为刘璋属吏，刘备入蜀时转投其麾下，奉命联络马超，促成马超归附。建兴三年（225年）诸葛亮南征，李恢任庲降都督，率军由平夷进击，与诸葛亮互为呼应，平定南中诸郡，并征调当地赋税军资。后官至安汉将军。
@@ -367,7 +367,7 @@ heroes:
       agility: 10
   - key: hist_sljnbc_0271
     name: 樊建
-    avatar: pig_wen_male3.png
+    avatar: pig/文031.png
     default_gender: male
     archetype: civil
     flavor: （生卒年不详）字长元，义阳人，蜀汉后期官员。历事刘备、刘禅，官至侍中、守尚书令，与董厥、诸葛瞻共同处理朝政。面对宦官黄皓弄权，樊建与董厥未能有所匡正。景耀六年（263年）蜀亡后随刘禅迁往洛阳，入晋后继续任职。
@@ -381,7 +381,7 @@ heroes:
       agility: 20
   - key: hist_sljnbc_0272
     name: 董厥
-    avatar: pig/文050.png
+    avatar: pig/文014.png
     default_gender: male
     archetype: civil
     flavor: （生卒年不详）字龚袭，义阳人，蜀汉后期官员。诸葛亮开府时辟为令史，后迁主簿，为诸葛亮所称许。历任尚书仆射、尚书令，与樊建、诸葛瞻共同处理朝政，官至辅国大将军。面对黄皓专权，董厥未能匡正。蜀亡后随刘禅迁洛阳，入晋任相国参军、散骑常侍，曾奉诏安抚蜀地。
@@ -395,7 +395,7 @@ heroes:
       agility: 10
   - key: hist_sljnbc_0273
     name: 孙桓
-    avatar: pig/武060.png
+    avatar: monkey_wu_male10.png
     default_gender: male
     archetype: military
     flavor: （198年—223年）字叔武，吴郡富春人，东吴宗室将领，孙权族侄。黄武元年（222年）夷陵之战，孙桓以安东中郎将驻守夷道，被刘备军围困，坚守不退。陆逊火攻破蜀后，孙桓参与追击，追逼刘备至险地，使其仅得脱身。次年病卒，年仅二十六岁。
@@ -409,7 +409,7 @@ heroes:
       agility: 22
   - key: hist_sljnbc_0274
     name: 薛综
-    avatar: pig_wen_male3.png
+    avatar: pig_wen_male1.png
     default_gender: male
     archetype: civil
     flavor: （？—243年）字敬文，沛郡竹邑人，东吴大臣、学者。少时随族人避乱交州，从刘熙习经。建安年间归附孙权，任五官中郎将，后随吕岱平定交州士氏之乱。历任选曹尚书、太子少傅，掌选举与东宫教导，长于文章政论，著诗赋论难数万言。
@@ -423,7 +423,7 @@ heroes:
       agility: 10
   - key: hist_sljnbc_0275
     name: 张星彩
-    avatar: monkey/其他随机角色/文084_女.png
+    avatar: monkey_wen_female9.png
     default_gender: female
     archetype: civil
     flavor: 史书不载“张星彩”之名，此称多见于后世文艺作品，所指为蜀汉敬哀皇后张氏。她是张飞长女，章武元年（221年）被纳为太子刘禅之妃，刘禅即位后立为皇后。其妹在她去世后入宫继立为后。敬哀皇后卒于建兴十五年（237年），谥号敬哀，本名与生年皆不详。
@@ -437,7 +437,7 @@ heroes:
       agility: 20
   - key: hist_sljnbc_0277
     name: 胡奋
-    avatar: pig_wu_male3.png
+    avatar: pig/武010.png
     default_gender: male
     archetype: military
     flavor: （？—288年）字玄威，安定临泾人，曹魏至西晋将领，车骑将军胡遵之子。少有筹略，以父荫入仕。参与平定诸葛诞之乱，后随军伐蜀。西晋建立后历任徐州刺史、征南将军，镇守荆州。其女胡芳入宫为晋武帝贵嫔，胡奋因此更受亲重，官至镇军大将军。
@@ -451,7 +451,7 @@ heroes:
       agility: 22
   - key: hist_sljnbc_0278
     name: 句扶
-    avatar: pig_wu_male1.png
+    avatar: monkey/其他随机角色/武107_男.png
     default_gender: male
     archetype: military
     flavor: （生卒年不详）字孝兴，巴西汉昌人，蜀汉将领。为人宽厚，忠勇有谋，自刘备入蜀后累立战功。诸葛亮、蒋琬当政时逐步升迁，官至左将军，封宕渠侯。时人以其功名仅次于王平，遂有“前有王平，后有句扶”之说。其具体战事多不传于后世。
@@ -465,7 +465,7 @@ heroes:
       agility: 22
   - key: hist_sljnbc_0280
     name: 张温
-    avatar: pig/文032.png
+    avatar: monkey/其他随机角色/文131_男.png
     default_gender: male
     archetype: civil
     flavor: （193年—230年）字惠恕，吴郡吴县人，东吴大臣、名士。少修节操，容貌奇伟，孙权问以时事，应答如流。黄武三年（224年）以辅义中郎将出使蜀汉，与诸葛亮、秦宓等交接，促成吴蜀复盟。后因举荐暨艳整肃郎署，事败受牵连，又因名望过盛遭孙权猜忌，被免官禁锢，卒于家中。
@@ -479,7 +479,7 @@ heroes:
       agility: 10
   - key: hist_sljnbc_0281
     name: 李势
-    avatar: pig/文016.png
+    avatar: duck_wen_male1.png
     default_gender: male
     archetype: civil
     flavor: （生卒年不详）字子仁，十六国成汉末帝，李寿之子。即位后骄奢荒政，诛戮旧臣，国势日衰。嘉宁二年（347年）东晋桓温率军西伐，成汉军队屡败，李势弃成都出降，被迁往建康，东晋封其为归义侯。成汉自李雄建国至李势灭亡，共历四十余年。
@@ -493,7 +493,7 @@ heroes:
       agility: 20
   - key: hist_sljnbc_0282
     name: 李球
-    avatar: monkey_wu_male2.png
+    avatar: pig/武048.png
     default_gender: male
     archetype: military
     flavor: （？—263年）蜀汉将领李恢之侄，官至羽林右部督，统宫廷禁军。景耀六年（263年）魏军分道伐蜀，邓艾偷渡阴平，直逼成都。李球随诸葛瞻率军迎击，进驻绵竹。诸葛瞻未纳黄崇抢占险要之谏，列阵决战而败，李球与黄崇、张遵等一同战死，蜀汉随即亡国。
@@ -507,7 +507,7 @@ heroes:
       agility: 22
   - key: hist_sljnbc_0283
     name: 李撰
-    avatar: monkey_wen_male9.png
+    avatar: monkey/其他随机角色/文105_男.png
     default_gender: male
     archetype: civil
     flavor: （生卒年不详）字钦仲，梓潼涪人，蜀汉经学家。其父李仁与尹默同游荆州，师从司马徽、宋忠，习古文经学。李撰承家学，博通五经诸子，尤精《周易》《尚书》，曾为《古文易》作注。仕历不显，主要活动于蜀汉学术圈，著作多已散佚，篇目仅见于史志。
@@ -521,7 +521,7 @@ heroes:
       agility: 10
   - key: hist_sljnbc_0284
     name: 尹默
-    avatar: monkey_wen_male9.png
+    avatar: pig_wen_male4.png
     default_gender: male
     archetype: civil
     flavor: （生卒年不详）字思潜，梓潼涪人，蜀汉学者。少与同郡李仁游学荆州，师从司马徽、宋忠，专攻《左氏春秋》，兼通诸经。益州平定后任劝学从事。刘备立太子，以尹默为太子仆，教授刘禅经义。后官至太中大夫，其学承古文经一脉，卒年不详。
@@ -535,7 +535,7 @@ heroes:
       agility: 10
   - key: hist_sljnbc_0285
     name: 许靖
-    avatar: monkey/其他随机角色/文052_男.png
+    avatar: monkey/其他随机角色/文107_男.png
     default_gender: male
     archetype: civil
     flavor: （？—222年）字文休，汝南平舆人，东汉末至蜀汉官员，许劭从兄。与许劭共同主持“月旦评”，品评乡党人物，声名远播。董卓专权时，许靖奉命选拔天下名士为地方官。后避乱辗转交州、益州，刘备定蜀后加以礼遇。蜀汉建立后任司徒，位列三公，章武二年（222年）卒。
@@ -549,7 +549,7 @@ heroes:
       agility: 20
   - key: hist_sljnbc_0286
     name: 杜微
-    avatar: monkey/其他随机角色/文037_男.png
+    avatar: pig/文033.png
     default_gender: male
     archetype: civil
     flavor: （生卒年不详）字国辅，梓潼涪人，蜀汉儒者。少受学于广汉任安，精通经术。刘备定蜀后称病不出，诸葛亮领益州牧时再三征辟，杜微仍以耳聋推辞，最终出任主簿，后拜谏议大夫。诸葛亮与之论政，多以笔札往还。其学行受到蜀中士人敬重，但著述不传。
@@ -563,7 +563,7 @@ heroes:
       agility: 20
   - key: hist_sljnbc_0287
     name: 周群
-    avatar: pig/文011.png
+    avatar: monkey_wen_male8.png
     default_gender: male
     archetype: civil
     flavor: （生卒年不详）字仲直，巴西阆中人，蜀汉官员、占星家。父周舒通晓天文，周群承其家学，于庭院建楼观察天象，所言多有应验。刘璋时被辟为师友从事。刘备定蜀后任儒林校尉。曾预测刘备争夺汉中可得其地而不得其民，后果然应验，以此知名于时。
@@ -577,7 +577,7 @@ heroes:
       agility: 20
   - key: hist_sljnbc_0288
     name: 张裕
-    avatar: monkey/其他随机角色/文_男123.png
+    avatar: duck_wen_male3.png
     default_gender: male
     archetype: civil
     flavor: （生卒年不详）字南和，蜀郡人，东汉末蜀汉官员。通晓天文占候，亦善相术。刘备定蜀后任后部司马。曾谏阻刘备争夺汉中，认为虽得其地而难得其民；后又私议刘氏运数将尽，被人告发。刘备怒而下之于狱，虽有诸葛亮求情，仍将其处死弃市。
@@ -591,7 +591,7 @@ heroes:
       agility: 20
   - key: hist_sljnbc_0289
     name: 宗预
-    avatar: monkey/其他随机角色/文037_男.png
+    avatar: monkey/其他随机角色/文131_男.png
     default_gender: male
     archetype: civil
     flavor: （？—264年）字德艳，南阳安众人，蜀汉后期大臣。初随张飞入蜀，后为诸葛亮主簿，迁参军、右中郎将。曾多次出使东吴，孙权责问蜀汉增兵白帝，宗预从容应对，以“各增其备”作答，孙权叹服。后官至镇军大将军，领兖州刺史。蜀亡后随刘禅迁洛阳，途中病卒。
@@ -605,7 +605,7 @@ heroes:
       agility: 10
   - key: hist_sljnbc_0290
     name: 张遵
-    avatar: pig/武049.png
+    avatar: pig/武048.png
     default_gender: male
     archetype: military
     flavor: （？—263年）涿郡人，张飞之孙、张苞之子，蜀汉官员。张苞早卒，张遵以功臣之后入仕，官至尚书。景耀六年（263年）邓艾偷渡阴平，张遵随诸葛瞻率军至绵竹拒敌。蜀军列阵迎战失利，诸葛瞻父子战死，张遵继续力战，最终阵亡，蜀汉随之灭亡。
@@ -619,7 +619,7 @@ heroes:
       agility: 22
   - key: hist_sljnbc_0291
     name: 王浚
-    avatar: pig_wu_male5.png
+    avatar: pig/武010.png
     default_gender: male
     archetype: military
     flavor: （206年—286年）字士治，弘农湖人，西晋将领。博涉典籍，有大志。任益州刺史时，奉诏在蜀中修造楼船、训练水军，为伐吴作准备。太康元年（280年）率水军自成都顺江而下，连下西陵、武昌等城，直抵建业，接受孙皓投降，三国分立至此结束。后官至抚军大将军。
@@ -633,7 +633,7 @@ heroes:
       agility: 22
   - key: hist_sljnbc_0292
     name: 吕凯
-    avatar: pig/文031.png
+    avatar: monkey/其他随机角色/文111_男.png
     default_gender: male
     archetype: civil
     flavor: （生卒年不详）字季平，永昌不韦人，蜀汉官员。任永昌郡功曹时，刘备去世，南中豪族雍闿降吴，率众逼迫永昌。吕凯与府丞王伉率吏民闭境拒守，多次以檄文晓谕雍闿，使其不得入。诸葛亮南征平定南中后，表奏吕凯、王伉之功，吕凯官至云南太守，尚未赴任即为当地叛夷所害。
@@ -647,7 +647,7 @@ heroes:
       agility: 20
   - key: hist_sljnbc_0294
     name: 来敏
-    avatar: monkey/其他随机角色/文052_男.png
+    avatar: monkey_wen_male6.png
     default_gender: male
     archetype: civil
     flavor: （生卒年不详）字敬达，义阳新野人，蜀汉官员、学者。东汉名将来歙之后，汉末入蜀，益州平定后归附刘备。历任典学校尉、虎贲中郎将等职，精通《左氏春秋》及训诂，为蜀中经学名家。因言语率直、屡违礼法，多次被免官，但以其学问仍受礼遇，年九十七卒。
@@ -661,7 +661,7 @@ heroes:
       agility: 20
   - key: hist_sljnbc_0296
     name: 潘璋
-    avatar: pig/武050.png
+    avatar: monkey_wu_male9.png
     default_gender: male
     archetype: military
     flavor: （？—234年）字文珪，东吴将领。早年家贫，随孙权征战积功为将。建安二十四年（219年）随吕蒙袭取荆州，其部将马忠在临沮擒获关羽父子。黄武元年（222年）夷陵之战中，潘璋与陆逊等分道出击，大破刘备军。史载其治军严整，官至右将军、襄阳太守。
@@ -675,7 +675,7 @@ heroes:
       agility: 22
   - key: hist_sljnbc_0299
     name: 陈登
-    avatar: pig/武049.png
+    avatar: pig/武048.png
     default_gender: male
     archetype: military
     flavor: （163年—201年）字元龙，下邳淮浦人，东汉末广陵太守，陈珪之子。少有扶世济民之志，为人沉稳有谋。任广陵太守期间开凿灌溉渠道，发展农桑，百姓赖之。建安初年与父陈珪合谋离间吕布，助曹操擒杀吕布；又多次击退孙策、孙权来犯，威名远播。后病卒，年三十九。

@@ -77,6 +77,7 @@ from guests.utils.recruitment_utils import HERMIT_RARITY, get_recruitment_rarity
 
 from .archetype_pacing import ArchetypePacing, resolve_archetype_pacing
 from .config import load_virtual_player_config
+from .oath_policy import sync_virtual_player_oath_bonds_locked
 from .power_version import arena_power_formula_version
 from .projection import calculate_guest_arena_power
 from .runtime_assessment import assess_virtual_player_runtime
@@ -90,10 +91,14 @@ VIRTUAL_RECRUITMENT_SNAPSHOT_VERSION = 1
 # Existing queued rows without this field are legacy real-player distributions
 # and must keep their already-frozen probabilities when they are finalized.
 VIRTUAL_RECRUITMENT_RARITY_POLICY_LEGACY_VERSION = 1
-VIRTUAL_RECRUITMENT_RARITY_POLICY_VERSION = 2
+_VIRTUAL_RECRUITMENT_RARITY_LEGACY_VERSIONS: frozenset[int] = frozenset({1, 2})
+VIRTUAL_RECRUITMENT_RARITY_POLICY_VERSION = 3
 VIRTUAL_RECRUITMENT_RARITY_ADJUSTMENTS: tuple[tuple[str, int, int], ...] = (
-    (GuestRarity.PURPLE.value, 1, 2),
-    (GuestRarity.ORANGE.value, 1, 2),
+    (GuestRarity.GREEN.value, 1, 2),
+    (GuestRarity.BLUE.value, 1, 5),
+    (HERMIT_RARITY, 1, 5),
+    (GuestRarity.PURPLE.value, 1, 10),
+    (GuestRarity.ORANGE.value, 0, 1),
 )
 VIRTUAL_RECRUITMENT_SCHEDULE_POLICY_VERSION = 2
 VIRTUAL_RECRUITMENT_PRESTIGE_THRESHOLD = 10_000
@@ -234,7 +239,9 @@ class _VirtualRecruitmentScanContext:
         if self.snapshot_templates_by_id is None:
             self.snapshot_templates_by_id = {
                 int(template.id): template
-                for template in GuestTemplate.objects.filter(recruitable=True).prefetch_related("initial_skills")
+                for template in GuestTemplate.objects.filter(recruitable=True, is_world_unique=False)
+                .exclude(rarity=GuestRarity.ORANGE)
+                .prefetch_related("initial_skills")
             }
         if not all_ids.issubset(self.snapshot_templates_by_id):
             return None
@@ -680,10 +687,10 @@ def _virtual_recruitment_rarity_adjustments_payload() -> dict[str, dict[str, int
 def _virtual_recruitment_rarity_distribution() -> tuple[int, tuple[tuple[str, int], ...]]:
     """Return the virtual-only rarity distribution without mutating global config.
 
-    The real-player weights are the source of truth.  Halving purple/orange
-    removes exactly 1,000 units from the configured million-unit range; the
-    remainder is assigned to ordinary black rarity so the integer sampling
-    range stays stable and the total probability remains exactly 100%.
+    The real-player weights are the source of truth.  Virtual players scale down
+    high-rarity weights (and zero out world-unique orange) so raiding bots cannot
+    farm high-rarity guests; the removed weight is reassigned to ordinary black
+    rarity so the integer sampling range stays stable and totals 100%.
     """
 
     total_weight, _rarity_weights, base_distribution = get_recruitment_rarity_distribution()
@@ -761,6 +768,7 @@ def _build_pool_snapshot(*, pool: RecruitmentPool, manor: Manor, captured_at: da
     template_ids_by_rarity = {
         str(rarity): [int(template.id) for template in templates]
         for rarity, templates in sorted(templates_by_rarity.items())
+        if str(rarity) != GuestRarity.ORANGE
     }
     template_ids_by_rarity[HERMIT_RARITY] = [int(template.id) for template in hermit_templates]
 
@@ -772,6 +780,18 @@ def _build_pool_snapshot(*, pool: RecruitmentPool, manor: Manor, captured_at: da
     )
     entries: list[dict[str, Any]] = []
     for entry in pool_entries:
+        if entry.rarity == GuestRarity.ORANGE:
+            continue
+        if (
+            entry.template_id is not None
+            and entry.template is not None
+            and (
+                not entry.template.recruitable
+                or entry.template.is_world_unique
+                or entry.template.rarity == GuestRarity.ORANGE
+            )
+        ):
+            continue
         entries.append(
             {
                 "id": int(entry.id),
@@ -827,21 +847,25 @@ def _snapshot_templates(snapshot: Mapping[str, Any]) -> tuple[dict[str, list[Gue
     for raw_rarity, raw_ids in raw_by_rarity.items():
         if not isinstance(raw_ids, (list, tuple)):
             raise VirtualRecruitmentError("虚拟招募门客模板编号必须是列表")
+        rarity_key = str(raw_rarity)
         ids: list[int] = []
         for raw_id in raw_ids:
             template_id = _strict_int(raw_id, field="template_id", minimum=1)
             ids.append(template_id)
-            all_ids.add(template_id)
-        ids_by_rarity[str(raw_rarity)] = ids
+        if rarity_key == GuestRarity.ORANGE:
+            # 虚拟玩家彻底隔离橙色门客；旧版在途快照中遗留的橙将（含已转全服唯一者）平滑跳过而非报错失败。
+            continue
+        ids_by_rarity[rarity_key] = ids
+        all_ids.update(ids)
 
     scan_ctx = _SCAN_CONTEXT.get()
     templates = scan_ctx.get_snapshot_templates(all_ids) if scan_ctx is not None else None
     if templates is None:
         templates = {
             int(template.id): template
-            for template in GuestTemplate.objects.filter(id__in=all_ids, recruitable=True).prefetch_related(
-                "initial_skills"
-            )
+            for template in GuestTemplate.objects.filter(id__in=all_ids, recruitable=True, is_world_unique=False)
+            .exclude(rarity=GuestRarity.ORANGE)
+            .prefetch_related("initial_skills")
         }
     missing_ids = all_ids - set(templates)
     if missing_ids:
@@ -857,14 +881,28 @@ def _snapshot_entries(snapshot: Mapping[str, Any], templates: Mapping[int, Guest
     raw_entries = snapshot.get("entries")
     if not isinstance(raw_entries, (list, tuple)):
         raise VirtualRecruitmentError("虚拟招募池条目无效")
+    raw_by_rarity = snapshot.get("template_ids_by_rarity")
+    skipped_orange_ids = (
+        {
+            int(raw_id)
+            for raw_id in (raw_by_rarity.get(GuestRarity.ORANGE) or ())
+            if isinstance(raw_id, int) and not isinstance(raw_id, bool)
+        }
+        if isinstance(raw_by_rarity, Mapping)
+        else set()
+    )
     entries: list[SimpleNamespace] = []
     for raw_entry in raw_entries:
         if not isinstance(raw_entry, Mapping):
             raise VirtualRecruitmentError("虚拟招募池条目格式无效")
+        if str(raw_entry.get("rarity") or "") == GuestRarity.ORANGE:
+            continue
         raw_template_id = raw_entry.get("template_id")
         template_id = (
             None if raw_template_id is None else _strict_int(raw_template_id, field="entry.template_id", minimum=1)
         )
+        if template_id is not None and template_id in skipped_orange_ids:
+            continue
         template = None if template_id is None else templates.get(template_id)
         if template_id is not None and template is None:
             raise VirtualRecruitmentError("虚拟招募池条目中的门客模板已不可招募")
@@ -894,10 +932,9 @@ def _frozen_rarity(rng: random.Random, snapshot: Mapping[str, Any]) -> str:
         field="rarity.policy_version",
         minimum=1,
     )
-    if policy_version not in {
-        VIRTUAL_RECRUITMENT_RARITY_POLICY_LEGACY_VERSION,
-        VIRTUAL_RECRUITMENT_RARITY_POLICY_VERSION,
-    }:
+    if policy_version not in (
+        _VIRTUAL_RECRUITMENT_RARITY_LEGACY_VERSIONS | {VIRTUAL_RECRUITMENT_RARITY_POLICY_VERSION}
+    ):
         raise VirtualRecruitmentError("不支持的虚拟招募稀有度策略版本")
     if policy_version == VIRTUAL_RECRUITMENT_RARITY_POLICY_VERSION:
         if raw_rarity.get("adjustments") != _virtual_recruitment_rarity_adjustments_payload():
@@ -950,6 +987,7 @@ def _draw_virtual_candidates(
             templates_by_rarity=templates_by_rarity,
             hermit_templates=templates_by_rarity.get(HERMIT_RARITY, []),
             rarity=rarity,
+            prestige=0,
         )
         custom_name = build_recruitment_custom_name(template, rng)
         guest = create_guest_from_template(
@@ -1522,6 +1560,10 @@ def _start_virtual_recruitment_batch_locked(
         )
         completed_ids_by_operation[item.schedule.operation_id] = int(audit.id)
 
+    if accepted_any:
+        # 批量招募结束后统一同步一次结义林保护（ensure_auto_training 不改变 IDLE 状态），避免逐槽重复查表。
+        sync_virtual_player_oath_bonds_locked(manor, guests=locked_guests)
+
     batch_operation_id = (
         f"vp-recruit-batch-v{VIRTUAL_RECRUITMENT_SNAPSHOT_VERSION}:{int(profile.id)}:"
         f"{pending_schedules[0].quota_date:%Y%m%d}"
@@ -2031,17 +2073,22 @@ def finalize_virtual_guest_recruitment(
             return True
 
         if victim is not None:
-            _cancel_pending_guest_training_events(profile_id=int(profile.id), guest_id=int(victim.id))
+            victim_id = int(victim.id)
+            _cancel_pending_guest_training_events(profile_id=int(profile.id), guest_id=victim_id)
+            locked_guests = [guest for guest in locked_guests if int(guest.id) != victim_id]
             victim.delete()
 
         selected.guest.save()
         grant_template_skills(selected.guest)
+        locked_guests.append(selected.guest)
         RecruitmentRecord.objects.create(
             manor=manor,
             pool=recruitment.pool,
             guest=selected.guest,
             rarity=selected.rarity,
         )
+        # 复用已锁门客列表同步结义林保护，避免额外查询。
+        sync_virtual_player_oath_bonds_locked(manor, guests=locked_guests)
         if not training_block_reason:
             _, training_block_reason = _recruitment_write_gate(now=current_time)
         if not training_block_reason:

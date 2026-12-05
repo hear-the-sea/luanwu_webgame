@@ -269,7 +269,7 @@ def test_lubu_dismissal_uses_canonical_template_key_when_flag_is_stale(manor_fac
 
 
 @pytest.mark.django_db
-def test_other_world_unique_guest_remains_protected_from_dismissal(manor_factory):
+def test_other_world_unique_guest_can_be_dismissed_to_wild_but_cannot_upgrade(manor_factory):
     manor, _user = manor_factory(username=_key("other_world_unique_dismissal"))
     template = GuestTemplate.objects.create(
         key=_key("other_world_unique_template"),
@@ -286,13 +286,25 @@ def test_other_world_unique_guest_remains_protected_from_dismissal(manor_factory
         recruitable=False,
     )
     guest = Guest.objects.create(manor=manor, template=template)
-
-    with pytest.raises(WorldUniqueGuestError, match="不可辞退"):
-        dismiss_guest(guest)
+    WorldUniqueGuest.objects.create(
+        template=template,
+        status=WorldUniqueGuest.Status.SERVING,
+        owner_manor=manor,
+        owner_guest=guest,
+    )
 
     with pytest.raises(WorldUniqueGuestError, match="不可升阶"):
         ensure_guest_not_world_unique(guest, action="升阶")
-    assert Guest.objects.filter(pk=guest.pk).exists()
+    with pytest.raises(WorldUniqueGuestError, match="不可进行灵魂融合"):
+        ensure_guest_not_world_unique(guest, action="灵魂融合")
+
+    result = dismiss_guest(guest)
+    assert result.guest_name == "其他唯一门客"
+    assert not Guest.objects.filter(pk=guest.pk).exists()
+    state = WorldUniqueGuest.objects.get(template=template)
+    assert state.status == WorldUniqueGuest.Status.WILD
+    assert state.owner_manor_id is None
+    assert state.owner_guest_id is None
 
 
 @pytest.mark.django_db

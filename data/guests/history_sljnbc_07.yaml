@@ -2,7 +2,7 @@ heroes:
   blue:
   - key: hist_sljnbc_0306
     name: 凌统
-    avatar: monkey_wu_male16.png
+    avatar: monkey/其他随机角色/武107_男.png
     default_gender: male
     archetype: military
     flavor: （189年—217年）东吴将领，凌操之子。余杭人，其父凌操为孙策部将，在与黄祖交战时被甘宁射杀。凌统年仅十五岁便继承父业统领部曲，随军征战屡立功勋。孙权攻合肥时，他与甘宁共为先锋，大破魏军。合肥之战撤退时，张辽突袭孙权后军，凌统率亲兵拼死护卫孙权突围，亲兵战死殆尽，他身受数十处创伤仍死战不退，直到孙权安全渡河。
@@ -16,7 +16,7 @@ heroes:
       agility: 22
   - key: hist_sljnbc_0307
     name: 朱治
-    avatar: pig/文039.png
+    avatar: duck_wen_male1.png
     default_gender: male
     archetype: civil
     flavor: （156年—224年）东汉末至三国吴将领，字君理，丹阳故鄣人。朱治早年随孙坚征战，孙坚死后转佐孙策，参与平定江东。孙策遇刺后，他与张昭等人共同拥立孙权，并曾举孙权为孝廉。孙权任其为吴郡太守、安国将军，封毗陵侯，黄武三年卒。
@@ -30,7 +30,7 @@ heroes:
       agility: 12
   - key: hist_sljnbc_0308
     name: 吕范
-    avatar: pig/文050.png
+    avatar: pig/文010.png
     default_gender: male
     archetype: civil
     flavor: （？—228年）忠亮雅正，军中执法。汝南细阳人，年轻时在家乡为县吏，后避乱江东，投奔孙策。他不仅是谋士，更兼管军中财务钱粮，所有账目清清楚楚，从无差错。他性情豪爽，喜好排场，出行时前呼后拥车马华丽，孙权曾问他为何如此铺张，他答曰"臣为将军效力，当扬我军威仪，使敌人知我东吴有人"。
@@ -44,7 +44,7 @@ heroes:
       agility: 12
   - key: hist_sljnbc_0317
     name: 陆凯
-    avatar: monkey/其他随机角色/文049_男.png
+    avatar: monkey/其他随机角色/文110_男.png
     default_gender: male
     archetype: civil
     flavor: （198年—269年）东吴大臣，吴郡吴县人，字敬风，陆逊族侄。他早年从军，参与多次征战，后转任地方官员，政绩卓著。晚年官至左丞相，成为东吴朝廷的核心人物。孙皓即位后荒淫暴虐，大臣多不敢言。他多次上疏直谏，言辞恳切，不惧触怒暴君。他在临终前仍上疏劝谏孙皓减轻赋税、停止劳役，真正做到了鞠躬尽瘁。
@@ -58,7 +58,7 @@ heroes:
       agility: 20
   - key: hist_sljnbc_0327
     name: 孙休
-    avatar: monkey_wen_male3.png
+    avatar: monkey/其他随机角色/文107_男.png
     default_gender: male
     archetype: civil
     flavor: （235年—264年）东吴景帝，字子烈，孙权第六子。他早年被封为琅琊王，远离权力中心。权臣孙綝废黜孙亮后，迎立他为帝。他即位后表面对孙綝恭顺，暗中却与张布、丁奉等密谋除掉权臣。永安元年（258年）腊日宴会上，丁奉趁孙綝不备将其擒获，当场斩杀。他由此夺回皇权，亲理朝政。他在位期间重视文教，设立国学，选拔人才，东吴政局一度好转。
@@ -72,7 +72,7 @@ heroes:
       agility: 20
   - key: hist_sljnbc_0334
     name: 陆机
-    avatar: duck_wen_male2.png
+    avatar: monkey/其他随机角色/文162_男.png
     default_gender: male
     archetype: civil
     flavor: （261年—303年）西晋文学家，吴郡华亭人，字士衡，陆逊之孙。他与弟陆云并称"二陆"，是太康年间最杰出的文学家。东吴灭亡后他入洛阳，以文才名动一时。他的《文赋》是中国文学批评史上的重要著作，系统阐述了文学创作的理论。他的诗赋骈文皆为当时翘楚。八王之乱中他被成都王司马颖任命为后将军，统兵讨伐长沙王司马乂。
@@ -86,7 +86,7 @@ heroes:
       agility: 10
   - key: hist_sljnbc_0338
     name: 阮籍
-    avatar: monkey/其他随机角色/文049_男.png
+    avatar: monkey/三国两晋与南北朝/阮籍.png
     default_gender: male
     archetype: civil
     flavor: （210年—263年）魏晋文学家，字嗣宗，陈留尉氏人，“竹林七贤”之一。阮籍曾任步兵校尉，世称“阮步兵”。魏晋易代之际，他以饮酒、佯狂避祸，对礼法之士常以白眼相待，遇所敬者方见青眼。其《咏怀诗》八十二首多寄托忧生之嗟，辞意隐晦，开后世咏怀一体。
@@ -100,7 +100,7 @@ heroes:
       agility: 20
   - key: hist_sljnbc_0339
     name: 山涛
-    avatar: pig/文039.png
+    avatar: pig/文042.png
     default_gender: male
     archetype: civil
     flavor: （205年—283年3月3日）竹林七贤之一，河内怀县人，字巨源。他早年与嵇康、阮籍等交游，为竹林七贤之一。他后入仕司马氏，历任尚书吏部郎、吏部尚书等要职，主持官员选拔三十余年，知人善任，所荐人才多为时用。他曾推荐嵇康出仕，嵇康愤而作《与山巨源绝交书》与之断交。然嵇康被杀时将儿子托付给他，他尽心抚养嵇绍成人。
@@ -114,7 +114,7 @@ heroes:
       agility: 10
   - key: hist_sljnbc_0340
     name: 刘伶
-    avatar: pig/文039.png
+    avatar: monkey/其他随机角色/文113_男.png
     default_gender: male
     archetype: civil
     flavor: （约221年—约300年）西晋文人，字伯伦，沛国人，“竹林七贤”之一。刘伶曾为建威参军，泰始初对策盛言无为之化，因不合时宜而罢官。他纵酒放达，常乘鹿车携酒，使人荷锸相随，称“死便埋我”；所作《酒德颂》托大人先生之口，写任性适意、蔑视礼法的襟怀。
@@ -128,7 +128,7 @@ heroes:
       agility: 20
   - key: hist_sljnbc_0341
     name: 向秀
-    avatar: pig/文033.png
+    avatar: monkey/其他随机角色/文148_男.png
     default_gender: male
     archetype: civil
     flavor: （约227年—272年）魏晋文人、思想家，字子期，河内怀县人，“竹林七贤”之一。向秀好老庄之学，所注《庄子》妙析奇致，开玄学新义；嵇康被杀后，他应郡举入仕。一次途经嵇康、吕安旧居，闻邻人吹笛，感怀亡友，遂作《思旧赋》，短章之中寄意深长。
@@ -142,7 +142,7 @@ heroes:
       agility: 10
   - key: hist_sljnbc_0342
     name: 左思
-    avatar: duck_wen_male2.png
+    avatar: monkey/三国两晋与南北朝/左思.png
     default_gender: male
     archetype: civil
     flavor: （约250年—305年）西晋文学家，字太冲，齐国临淄人。左思貌寝口讷而辞藻壮丽，构思十年写成《三都赋》，又请皇甫谧作序，张载、刘逵等为之注释，一时豪门贵室竞相传写，洛阳为之纸贵。其《咏史诗》八首借史抒怀，寄托寒门士人沉沦下僚的不平之气。
@@ -156,7 +156,7 @@ heroes:
       agility: 10
   - key: hist_sljnbc_0343
     name: 贾南风
-    avatar: monkey_wen_female7.png
+    avatar: monkey/其他随机角色/文150_女.png
     default_gender: female
     archetype: civil
     flavor: （256年—300年4月）西晋惠帝皇后，平阳襄陵人，贾充之女。她貌丑而性妒，凶悍善谋。晋惠帝司马衷即位后，她逐渐掌握朝政大权。她先是联合楚王司马玮诛杀辅政大臣杨骏和汝南王司马亮，随后又杀司马玮灭口。她专权期间诛杀异己，废太子司马遹并将其杀害，引发诸王不满。赵王司马伦以为太子报仇为名起兵，将她废黜赐死。
@@ -170,7 +170,7 @@ heroes:
       agility: 20
   - key: hist_sljnbc_0344
     name: 王戎
-    avatar: pig_wen_male4.png
+    avatar: monkey/其他随机角色/文052_男.png
     default_gender: male
     archetype: civil
     flavor: （234年—305年）竹林七贤之一，琅琊临沂人，字濬冲。他少有神童之名，年幼时见道边李树多子，众人争采，他独不动，言"树在道边而多子，此必苦李"，果如其言。他与阮籍、嵇康等为竹林之游，然入仕后善于谋身保位，历任吏部尚书、司徒等要职，是七贤中官位最高者。他为人吝啬，家有好李，恐人得种，每售必钻核，时人讥之。
@@ -185,7 +185,7 @@ heroes:
   green:
   - key: hist_sljnbc_0301
     name: 全琮
-    avatar: pig_wu_male1.png
+    avatar: pig_wu_male3.png
     default_gender: male
     archetype: military
     flavor: （198年—249年）字子璜，吴郡钱唐人。父全柔为孙氏部将，全琮以父荫领兵。黄武七年（228年）与陆逊等在石亭大破魏将曹休，后领东安太守，招抚山越，数年间得万余人。官至卫将军、徐州牧、右大司马，娶孙权长女孙鲁班。为人和顺，善承颜纳规，赤乌十二年（249年）卒。
@@ -199,7 +199,7 @@ heroes:
       agility: 22
   - key: hist_sljnbc_0302
     name: 孙峻
-    avatar: pig/武076.png
+    avatar: monkey/其他随机角色/武126_男.png
     default_gender: male
     archetype: military
     flavor: （219年—256年）字子远，吴郡富春人，孙坚弟孙静之曾孙。孙权末年任武卫都尉、侍中，临终受遗诏辅政。建兴二年（253年）与吴主孙亮合谋诛杀诸葛恪，自任丞相、大将军，督中外诸军事。五凤二年（255年）乘魏将毌丘俭等起兵，率军袭寿春。次年再攻魏，途中病卒，年约三十八岁，后事托付堂弟孙綝。
@@ -213,7 +213,7 @@ heroes:
       agility: 22
   - key: hist_sljnbc_0303
     name: 孙綝
-    avatar: pig/武076.png
+    avatar: monkey/其他随机角色/武037_男.png
     default_gender: male
     archetype: military
     flavor: （231年—259年）字子通，吴郡富春人，孙峻堂弟。孙峻死后继掌朝政，任侍中、武卫将军，领中外诸军事。吕据、滕胤举兵反对，被他击败诛杀。永安元年（258年）废吴主孙亮为会稽王，迎立孙休，自任丞相、荆州牧。孙休表面优礼，暗中与张布、丁奉定计，于腊日宴会将其擒杀，时年约二十八岁。
@@ -227,7 +227,7 @@ heroes:
       agility: 22
   - key: hist_sljnbc_0304
     name: 董袭
-    avatar: pig/武046.png
+    avatar: pig_wu_male8.png
     default_gender: male
     archetype: military
     flavor: （？—213年或217年）字元代，会稽余姚人。早年随孙策平定江东，后从孙权讨黄祖。建安十三年（208年）与凌统各率敢死士为前锋，突入黄祖蒙冲，亲手斩断缆绳，使大军得进。此后参与讨平山越，官至偏将军。濡须口之战中，五楼船遇暴风倾覆，他拒绝弃船逃生，随船沉没。
@@ -241,7 +241,7 @@ heroes:
       agility: 22
   - key: hist_sljnbc_0305
     name: 陈武
-    avatar: pig_wu_male5.png
+    avatar: pig/武058.png
     default_gender: male
     archetype: military
     flavor: （？—215年）字子烈，庐江松滋人。十八岁时往寿春谒见孙策，身长七尺七寸，随军征讨有功，拜别部司马。孙权统事后，任为督五校，所领多为庐江上甲精兵。陈武仁厚好施，乡里与远方宾客多依附其门下。建安二十年（215年）随孙权攻合肥，遭张辽突袭，力战而死，孙权亲临其丧。
@@ -255,7 +255,7 @@ heroes:
       agility: 22
   - key: hist_sljnbc_0309
     name: 吴景
-    avatar: pig/武010.png
+    avatar: monkey_wu_male14.png
     default_gender: male
     archetype: military
     flavor: （？—203年）吴郡吴县人，孙坚夫人吴氏之弟，孙策、孙权的舅父。早年随孙坚征伐，拜骑都尉。孙坚死后曾领丹阳太守，后与孙贲攻讨樊能、笮融等，助孙策平定江东。袁术僭号后，吴景弃广陵郡东归孙策，复为丹阳太守。建安八年（203年）卒于任上。
@@ -269,7 +269,7 @@ heroes:
       agility: 18
   - key: hist_sljnbc_0310
     name: 孙静
-    avatar: monkey_wen_male11.png
+    avatar: pig_wen_male1.png
     default_gender: male
     archetype: civil
     flavor: （生卒年不详）字幼台，孙坚季弟。孙坚初起兵时，他纠合乡曲与宗族五六百人自保，众皆归附。孙策攻会稽，太守王朗据固陵坚守，孙静献策由查渎小道绕袭高迁屯，孙策从其计，遂定会稽，以功拜奋武校尉。他眷恋宗族坟墓，不愿出任外职，多留镇后方；孙权统事后迁昭义中郎将，卒于家。
@@ -283,7 +283,7 @@ heroes:
       agility: 12
   - key: hist_sljnbc_0311
     name: 孙瑜
-    avatar: monkey_wu_male10.png
+    avatar: monkey_wu_male2.png
     default_gender: male
     archetype: military
     flavor: （177年—215年）字仲异，孙静之子，孙权堂兄。早年以恭义校尉领兵，后为丹阳太守，招抚部众至万余人。建安十一年（206年）与周瑜共讨麻、保二屯。濡须之战时劝孙权持重，未被采纳。官至奋威将军，好读典籍，在军中设立学官，令将吏子弟数百人受业，年三十九卒。
@@ -297,7 +297,7 @@ heroes:
       agility: 22
   - key: hist_sljnbc_0312
     name: 严畯
-    avatar: monkey_wen_male6.png
+    avatar: monkey/其他随机角色/文130_男.png
     default_gender: male
     archetype: civil
     flavor: （生卒年不详）字曼才，彭城人。避乱江东，与诸葛瑾、步骘齐名友善，时称“东吴三友”。他博通《诗》《书》三礼，曾出使蜀汉，为诸葛亮所敬重。鲁肃死后，孙权欲以其代督陆口，他以书生不闲军事固辞，时人称其能让。后官至尚书令，著有《孝经传》等。
@@ -311,7 +311,7 @@ heroes:
       agility: 10
   - key: hist_sljnbc_0313
     name: 程秉
-    avatar: pig/文033.png
+    avatar: monkey/其他随机角色/文105_男.png
     default_gender: male
     archetype: civil
     flavor: （生卒年不详）字德枢，汝南南顿人。早年师从经学家郑玄，避乱交州时与刘熙讲论经义，遂博通五经。孙权闻其名，任为太子太傅，辅佐太子孙登。黄武四年（225年）以守太常之职，为孙登迎娶周瑜之女。著有《周易摘》《尚书驳》等约三万余言，后卒于官。
@@ -325,7 +325,7 @@ heroes:
       agility: 10
   - key: hist_sljnbc_0314
     name: 于吉
-    avatar: monkey/其他随机角色/文049_男.png
+    avatar: monkey/其他随机角色/文161_男.png
     default_gender: male
     archetype: civil
     flavor: （？—200年）琅琊人，东汉末方士。往来吴、会之间，立精舍、烧香读道书，以符水为人治病，当地百姓多信奉之。建安五年（200年）孙策在城门楼上会集诸将，于吉经过，诸将宾客多下楼迎拜，孙策以其惑众，将其收捕处死。后世流传孙策见其影像于镜中而创裂等神异故事，多属传说。
@@ -339,7 +339,7 @@ heroes:
       agility: 12
   - key: hist_sljnbc_0315
     name: 步练师
-    avatar: monkey_wen_female7.png
+    avatar: monkey/其他随机角色/文177_女.png
     default_gender: female
     archetype: civil
     flavor: （？—238年）名练师，临淮淮阴人，与丞相步骘同族。汉末随母东渡江东，以美貌得孙权宠幸，宠冠后庭。生孙鲁班、孙鲁育二女。她性情不妒，常推荐宫人，故长期受宠。孙权称帝后欲立为后，群臣多议立徐氏，此事拖延十余年；她死后被追赠皇后印绶，史称步皇后。
@@ -353,7 +353,7 @@ heroes:
       agility: 20
   - key: hist_sljnbc_0316
     name: 诸葛靓
-    avatar: monkey_wu_male2.png
+    avatar: pig/武017.png
     default_gender: male
     archetype: military
     flavor: （生卒年不详）字仲思，琅琊阳都人，诸葛诞之子。诸葛诞在寿春起兵反司马氏时，遣他入吴为质求援；事败后留在东吴，官至右将军、大司马。西晋灭吴后，因父亲被司马氏所杀，他终身不仕晋朝，也不面向朝廷而坐，时人称其至孝。其姊为琅琊王司马伷之妻。
@@ -367,7 +367,7 @@ heroes:
       agility: 22
   - key: hist_sljnbc_0318
     name: 滕胤
-    avatar: pig/文033.png
+    avatar: monkey_wen_male8.png
     default_gender: male
     archetype: civil
     flavor: （？—256年）字承嗣，北海剧人。年少孤贫而有节操，娶孙权之女，年三十出任丹阳太守，后历吴郡、会稽，皆有治绩。孙权临终，以他为太常，与诸葛恪等同受遗诏辅政。孙亮即位后加卫将军。孙峻死后，他与吕据谋废孙綝，事泄被杀。
@@ -381,7 +381,7 @@ heroes:
       agility: 20
   - key: hist_sljnbc_0319
     name: 吕据
-    avatar: monkey/其他随机角色/武047_男.png
+    avatar: pig_wu_male2.png
     default_gender: male
     archetype: military
     flavor: （？—256年）字世议，汝南细阳人，吕范次子。少以父任为郎，父卒后迁安军中郎将；屡次深入山险讨平山越，所向多克。后拜荡魏将军，孙峻执政时官至骠骑将军。孙峻死后，孙綝专权，他与滕胤联兵谋废孙綝，事泄兵败，不愿受辱，自杀身亡。
@@ -395,7 +395,7 @@ heroes:
       agility: 22
   - key: hist_sljnbc_0320
     name: 朱异
-    avatar: monkey/其他随机角色/武047_男.png
+    avatar: monkey/其他随机角色/武044_男_.png
     default_gender: male
     archetype: military
     flavor: （？—257年）字季文，吴郡吴人，朱桓之子。以父任入仕，代父领兵。曾率帐下二千人突袭魏庐江太守文钦七处屯寨，迁扬武将军；东兴之战中督水军破坏魏军浮桥，立有功勋。太平二年（257年）以大都督救援寿春，未能解围，退军后被孙綝枉杀。
@@ -409,7 +409,7 @@ heroes:
       agility: 22
   - key: hist_sljnbc_0321
     name: 骆统
-    avatar: monkey_wen_male11.png
+    avatar: pig/文028.png
     default_gender: male
     archetype: civil
     flavor: （193年—228年）字公绪，会稽乌伤人。父骆俊为陈相，死于袁术之手，他八岁随母改嫁华歆。长大后以志节闻名，孙权任为骑都尉，后迁偏将军。他多次上疏论民间赋役繁重，请求减轻征发、安抚百姓。官至濡须督，黄武七年（228年）卒，年约三十六岁。
@@ -423,7 +423,7 @@ heroes:
       agility: 20
   - key: hist_sljnbc_0322
     name: 王僧虔
-    avatar: monkey/其他随机角色/文_男.png
+    avatar: pig/文033.png
     default_gender: male
     archetype: civil
     flavor: （426年—485年）琅琊临沂人，王导玄孙、王昙首之子。历仕刘宋、南齐，官至侍中、特进。他工于书法，承王羲之、王献之传统，著有《论书》《笔意赞》。宋孝武帝好书名，他遂刻意藏拙；齐高帝问书艺谁为第一，他答“陛下书帝中第一，臣书臣中第一”，时称善对。
@@ -437,7 +437,7 @@ heroes:
       agility: 10
   - key: hist_sljnbc_0323
     name: 吾粲
-    avatar: monkey_wen_male11.png
+    avatar: pig/文018.png
     default_gender: male
     archetype: civil
     flavor: （？—245年）字孔休，吴郡乌程人。早年为县中小吏，与同郡陆逊齐名，孙权召为主簿，后出任山阴令、会稽太守。黄武元年（222年）洞口之战中，他率船队拒魏将曹休，遇暴风而部伍不乱。官至太子太傅。孙权欲废太子孙和时，他据理谏争，触怒孙权，约于赤乌八年（245年）被杀。
@@ -451,7 +451,7 @@ heroes:
       agility: 20
   - key: hist_sljnbc_0324
     name: 朱据
-    avatar: monkey_wu_male7.png
+    avatar: monkey/其他随机角色/武044_男_.png
     default_gender: male
     archetype: military
     flavor: （194年—250年）字子范，吴郡吴人。有姿貌膂力，又能论辩，孙权奇之，以他为建义校尉，领兵屯湖孰。后娶孙权幼女孙鲁育，拜左将军，封云阳侯。二宫之争中，他坚持拥戴太子孙和，多次上谏，被孙权贬为新都郡丞；未及赴任，即被中书令孙弘矫诏赐死。
@@ -465,7 +465,7 @@ heroes:
       agility: 22
   - key: hist_sljnbc_0325
     name: 全尚
-    avatar: pig/文038.png
+    avatar: monkey/其他随机角色/文137_男.png
     default_gender: male
     archetype: civil
     flavor: （？—258年）字子真，吴郡钱唐人，全琮族子。女儿为吴主孙亮皇后，他因此历任城门校尉、太常、卫将军，进封永平侯，并录尚书事，全氏一门五人封侯，显赫一时。太平三年（258年）孙亮谋诛权臣孙綝，他参与密谋，事泄后被孙綝拘捕，流放零陵，随后被杀。
@@ -479,7 +479,7 @@ heroes:
       agility: 12
   - key: hist_sljnbc_0326
     name: 全懿
-    avatar: monkey_wu_male8.png
+    avatar: monkey_wu_male6.png
     default_gender: male
     archetype: military
     flavor: （生卒年不详）史料亦作全怿，吴郡钱唐人，全琮之子。太平二年（257年）魏将诸葛诞在寿春起兵，东吴遣全怿与全端、文钦等率军救援。围城期间，其侄全辉、全仪因家族纠纷携母降魏，全怿等闻讯恐惧，遂率部归附司马昭，被魏任为平东将军。
@@ -493,7 +493,7 @@ heroes:
       agility: 22
   - key: hist_sljnbc_0328
     name: 孙亮
-    avatar: pig_wen_male4.png
+    avatar: pig/文038.png
     default_gender: male
     archetype: civil
     flavor: （243年—260年）字子明，孙权少子，母潘皇后。太元二年（252年）即位，年仅十岁，由诸葛恪、孙峻、孙綝相继辅政。太平三年（258年）他不甘受制，与全尚、全纪等密谋诛杀孙綝，事泄被废为会稽王，后被徙往候官，自杀，年约十八岁。
@@ -507,7 +507,7 @@ heroes:
       agility: 20
   - key: hist_sljnbc_0329
     name: 孙和
-    avatar: monkey_wen_male2.png
+    avatar: monkey/其他随机角色/文135_男.png
     default_gender: male
     archetype: civil
     flavor: （224年—253年）字子孝，孙权第三子。赤乌五年（242年）立为太子，好学下士，颇得人望。因与鲁王孙霸争储，引发“二宫之争”，后被废为南阳王，徙居长沙。孙权晚年虽有悔意，终未复立。建兴二年（253年）诸葛恪执政时，他被徙往新都，随后被赐死。其子孙皓后来即位为帝。
@@ -521,7 +521,7 @@ heroes:
       agility: 20
   - key: hist_sljnbc_0330
     name: 孙霸
-    avatar: monkey_wen_male3.png
+    avatar: monkey/其他随机角色/文119_男.png
     default_gender: male
     archetype: civil
     flavor: （？—250年）字子威，孙权第四子，母谢姬。赤乌年间封鲁王，所受宠遇与太子无异，遂萌生夺嫡之心，与孙和形成“二宫之争”。朝臣各附一方，政局动荡。赤乌十三年（250年）孙权废太子孙和，同时赐死孙霸，并诛其党羽。
@@ -535,7 +535,7 @@ heroes:
       agility: 20
   - key: hist_sljnbc_0331
     name: 全寄
-    avatar: pig_wen_male4.png
+    avatar: monkey/其他随机角色/文052_男.png
     default_gender: male
     archetype: civil
     flavor: （3世纪—250年）吴郡钱唐人，全琮次子。赤乌年间，他与吴安、孙奇、杨竺等依附鲁王孙霸，参与构陷太子孙和，助推“二宫之争”。赤乌十三年（250年）孙权赐死孙霸、废黜孙和，随即清算其党羽，全寄与吴安等人一同被诛。
@@ -549,7 +549,7 @@ heroes:
       agility: 20
   - key: hist_sljnbc_0332
     name: 何植
-    avatar: monkey_wen_male4.png
+    avatar: pig_wen_male1.png
     default_gender: male
     archetype: civil
     flavor: （生卒年不详）丹阳句容人，父何遂本为骑士，姊何氏为孙和之妃、孙皓生母。孙皓即位后尊生母为皇太后，何植被封为宣城侯，以外戚身份历任要职，官至司徒。吴末朝政混乱，关于他的具体政绩与生卒时间，史书记载很少。
@@ -577,7 +577,7 @@ heroes:
       agility: 22
   - key: hist_sljnbc_0335
     name: 刘渊
-    avatar: pig/武059.png
+    avatar: monkey/其他随机角色/武123_男.png
     default_gender: male
     archetype: military
     flavor: （约250年—310年）字元海，新兴匈奴人，南匈奴左贤王刘豹之子。幼年师事上党崔游，兼习《毛诗》《左传》与孙吴兵法。八王之乱中，成都王司马颖遣他回并州召集匈奴部众，他遂据左国城自立。永兴元年（304年）称汉王，永嘉二年（308年）称帝，建都平阳，为汉赵政权之始。
@@ -591,7 +591,7 @@ heroes:
       agility: 22
   - key: hist_sljnbc_0336
     name: 留赞
-    avatar: pig/武051.png
+    avatar: monkey/其他随机角色/武110_男.png
     default_gender: male
     archetype: military
     flavor: （183年—255年）字正明，会稽长山人。少为郡吏，讨黄巾时有战功，一足受伤屈伸不便；他竟以刀自割筋腱，强行伸足，终能行走。凌统闻而奇之，上表举荐。东兴之战中任前部，与丁奉等大破魏军，官至左将军。五凤二年（255年）随孙峻征淮南，病中仍领军，卒于军中。
@@ -605,7 +605,7 @@ heroes:
       agility: 22
   - key: hist_sljnbc_0337
     name: 丁封
-    avatar: pig_wu_male9.png
+    avatar: monkey_wu_male2.png
     default_gender: male
     archetype: military
     flavor: （生卒年不详）东吴将领，丁奉之弟，官至后将军。其兄丁奉为东吴宿将，曾在东兴之战中破魏军，又参与诛杀权臣孙綝。景元四年（263年）魏军伐蜀，丁封奉命与孙异率众入沔中，遥相呼应，蜀亡即还师。其余事迹鲜见于史。
@@ -619,7 +619,7 @@ heroes:
       agility: 22
   - key: hist_sljnbc_0345
     name: 司马亮
-    avatar: pig/文034.png
+    avatar: pig/文032.png
     default_gender: male
     archetype: civil
     flavor: （？—291年）字子翼，司马懿第四子，晋武帝时封汝南王。武帝临终，遗诏由他与杨骏共同辅政；杨骏专权，他惧祸出镇许昌。元康元年（291年）贾后与楚王司马玮诛杀杨骏，他入朝与卫瓘共掌朝政。不久与司马玮争权，被贾后借司马玮之手派兵围杀。
@@ -633,7 +633,7 @@ heroes:
       agility: 20
   - key: hist_sljnbc_0346
     name: 司马乂
-    avatar: monkey_wen_male5.png
+    avatar: monkey_wu_male16.png
     default_gender: male
     archetype: military
     flavor: （277年—304年）字士度，晋武帝第六子，封长沙王。八王之乱中，他先响应齐王司马冏讨伐赵王司马伦，后又攻杀司马冏，入朝执政。太安二年（303年）司马颙、司马颖联兵来攻，他坚守洛阳。次年东海王司马越发动兵变将其拘禁，送交司马颙部将张方，遇害。
@@ -647,7 +647,7 @@ heroes:
       agility: 22
   - key: hist_sljnbc_0347
     name: 司马颖
-    avatar: monkey_wen_male3.png
+    avatar: monkey/其他随机角色/文143_男.png
     default_gender: male
     archetype: civil
     flavor: （279年—306年）字章度，晋武帝第十六子，封成都王。八王之乱中，他参与讨伐赵王司马伦，后联合河间王司马颙，被立为皇太弟。永兴元年（304年）东海王司马越挟惠帝来攻，他遣将石超在荡阴迎击，击溃惠帝军。后骄纵失众望，被王浚、司马腾等击败，逃往长安，光熙元年（306年）被范阳王司马虓部下刘舆矫诏杀死。
@@ -661,7 +661,7 @@ heroes:
       agility: 20
   - key: hist_sljnbc_0348
     name: 司马颙
-    avatar: monkey_wen_male3.png
+    avatar: monkey_wen_male9.png
     default_gender: male
     archetype: civil
     flavor: （？—306年）字文载，司马懿侄孙，封河间王，镇守关中。八王之乱中，他据关中观望，后与成都王司马颖联合，遣部将张方率军入洛阳，挟持晋惠帝。此后与东海王司马越大战，屡败失势。光熙元年（306年）在逃亡途中被司马越一党杀害。
@@ -675,7 +675,7 @@ heroes:
       agility: 20
   - key: hist_sljnbc_0349
     name: 司马越
-    avatar: monkey_wen_male3.png
+    avatar: monkey/其他随机角色/文157_男.png
     default_gender: male
     archetype: civil
     flavor: （？—311年）字元超，高密王司马泰之子，封东海王。八王之乱后期，他先后击败成都王司马颖、河间王司马颙，掌控朝政，并拥立晋怀帝。永嘉四年（310年）他以讨伐石勒为名率大军出镇许昌，次年病死于项城。其部众秘不发丧，东归途中遭石勒追击，全军溃败，西晋中枢由此崩溃。
@@ -689,7 +689,7 @@ heroes:
       agility: 20
   - key: hist_sljnbc_0350
     name: 苟晞
-    avatar: pig_wu_male1.png
+    avatar: monkey/其他随机角色/武120_男.png
     default_gender: male
     archetype: military
     flavor: （？—311年）字道将，河内山阳人。西晋末以军功起家，历任青州刺史、大将军，治军严整，执法峻刻，时人称“屠伯”。他与东海王司马越不和，曾奉晋怀帝密诏讨伐司马越，并拥立豫章王司马端。永嘉五年（311年）为石勒所俘，不久因谋图自立被杀。

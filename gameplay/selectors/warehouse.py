@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from copy import copy
+from typing import Any
 from urllib.parse import urlencode
 
 from django.core.paginator import Paginator
@@ -20,7 +21,12 @@ from gameplay.item_categories import (
 )
 from guests.avatar import get_guest_disguise_avatar_options
 from guests.models import GuestStatus, GuestTemplate
-from guests.services.world_unique import WORLD_UNIQUE_LUBU_SCROLL_ITEM_KEY, get_world_unique_guest_status
+from guests.services.world_unique import (
+    SENGOKU_CARD_WORLD_UNIQUE_TEMPLATE_KEYS,
+    get_world_unique_guest_status,
+    get_world_unique_guest_statuses,
+    get_world_unique_scroll_target_key,
+)
 
 from ..models import InventoryItem, ItemTemplate
 from ..services.inventory.core import get_warehouse_grain_quantity
@@ -197,17 +203,158 @@ def _ensure_warehouse_grain_item(
     return items_list, grain_item, resolved_grain_quantity, injected_legacy_grain
 
 
-def _annotate_world_unique_scroll_use_status(items: list) -> None:
-    if not any(item.template.key == WORLD_UNIQUE_LUBU_SCROLL_ITEM_KEY for item in items):
+def _annotate_world_unique_scroll_use_status(items: list, *, manor=None) -> None:
+    target_key_by_item_id: dict[int, str] = {}
+    required_material_keys: set[str] = set()
+    scroll_items_with_requirements: list[tuple[Any, dict[str, int]]] = []
+
+    for item in items:
+        payload = item.template.effect_payload
+        is_player_choice = isinstance(payload, dict) and payload.get("player_choice") is True
+        if not is_player_choice:
+            target_key = get_world_unique_scroll_target_key(item.template.key)
+            if target_key:
+                target_key_by_item_id[id(item)] = target_key
+
+        if (
+            manor is not None
+            and isinstance(payload, dict)
+            and payload.get("action") == "summon_guest"
+            and not is_player_choice
+            and isinstance(payload.get("required_items"), dict)
+            and payload["required_items"]
+        ):
+            req_map = {
+                str(req_key): int(req_qty)
+                for req_key, req_qty in payload["required_items"].items()
+                if isinstance(req_key, str)
+                and req_key
+                and isinstance(req_qty, int)
+                and not isinstance(req_qty, bool)
+                and req_qty > 0
+            }
+            if req_map:
+                scroll_items_with_requirements.append((item, req_map))
+                required_material_keys.update(req_map)
+
+    if target_key_by_item_id:
+        statuses = get_world_unique_guest_statuses(target_key_by_item_id.values())
+        for item in items:
+            target_key = target_key_by_item_id.get(id(item))
+            if not target_key:
+                continue
+            status = statuses[target_key]
+            # 仅供点击“使用”时的确认弹窗读取，仓库物品提示不展示唯一门客状态。
+            item.world_unique_use_guest_name = status["guest_name"]
+            item.world_unique_use_status_summary = status["summary"]
+            item.world_unique_use_is_available = bool(status["is_available"])
+
+    if manor is not None and scroll_items_with_requirements:
+        owned_by_key = dict(
+            InventoryItem.objects.filter(
+                manor=manor,
+                storage_location=InventoryItem.StorageLocation.WAREHOUSE,
+                template__key__in=required_material_keys,
+            ).values_list("template__key", "quantity")
+        )
+        name_by_key = dict(ItemTemplate.objects.filter(key__in=required_material_keys).values_list("key", "name"))
+        for item, req_map in scroll_items_with_requirements:
+            parts = [
+                f"{name_by_key.get(req_key, req_key)}：{int(owned_by_key.get(req_key, 0) or 0)} / {req_qty} 张"
+                for req_key, req_qty in req_map.items()
+            ]
+            item.summon_required_items_summary = "、".join(parts)
+
+
+def _annotate_required_item_pool_scrolls(items: list, *, manor) -> None:
+    """为需要从材料池任选凑满数量的召唤卷轴注入当前库存与对应唯一门客仕官提示。"""
+    pool_entries: list[tuple[Any, dict[str, Any], int, list[str]]] = []
+    all_pool_keys: set[str] = set()
+    for item in items:
+        payload = item.template.effect_payload
+        if not isinstance(payload, dict) or payload.get("action") != "summon_guest":
+            continue
+        pool = payload.get("required_item_pool")
+        if not isinstance(pool, dict):
+            continue
+        total_quantity = pool.get("total_quantity")
+        raw_keys = pool.get("item_keys")
+        if (
+            isinstance(total_quantity, bool)
+            or not isinstance(total_quantity, int)
+            or total_quantity <= 0
+            or not isinstance(raw_keys, list)
+        ):
+            continue
+        item_keys = list(dict.fromkeys(str(key) for key in raw_keys if isinstance(key, str) and key))
+        if not item_keys:
+            continue
+        pool_entries.append((item, payload, total_quantity, item_keys))
+        all_pool_keys.update(item_keys)
+
+    if not pool_entries:
         return
 
-    status = get_world_unique_guest_status()
-    for item in items:
-        if item.template.key != WORLD_UNIQUE_LUBU_SCROLL_ITEM_KEY:
-            continue
-        # 仅供点击“使用”时的确认弹窗读取，仓库物品提示不展示唯一门客状态。
-        item.world_unique_use_guest_name = status["guest_name"]
-        item.world_unique_use_status_summary = status["summary"]
+    templates_by_key = {template.key: template for template in ItemTemplate.objects.filter(key__in=all_pool_keys)}
+    owned_by_key = dict(
+        InventoryItem.objects.filter(
+            manor=manor,
+            storage_location=InventoryItem.StorageLocation.WAREHOUSE,
+            template__key__in=all_pool_keys,
+        ).values_list("template__key", "quantity")
+    )
+    related_unique_template_keys = {
+        SENGOKU_CARD_WORLD_UNIQUE_TEMPLATE_KEYS[key]
+        for key in all_pool_keys
+        if key in SENGOKU_CARD_WORLD_UNIQUE_TEMPLATE_KEYS
+    }
+    unique_statuses = (
+        get_world_unique_guest_statuses(related_unique_template_keys) if related_unique_template_keys else {}
+    )
+
+    for item, payload, total_quantity, item_keys in pool_entries:
+        options = []
+        total_owned = 0
+        for key in item_keys:
+            template = templates_by_key.get(key)
+            owned = max(0, int(owned_by_key.get(key, 0) or 0))
+            total_owned += owned
+            rarity = template.rarity if template else "purple"
+            unique_tpl_key = SENGOKU_CARD_WORLD_UNIQUE_TEMPLATE_KEYS.get(key)
+            unique_status = unique_statuses.get(unique_tpl_key) if unique_tpl_key else None
+            if unique_status is not None:
+                if unique_status["is_available"]:
+                    status_badge = "对应唯一紫：在野"
+                    auto_priority = 2
+                else:
+                    status_badge = f"对应唯一紫：{unique_status['summary']}（建议优先消耗）"
+                    auto_priority = 1
+            elif rarity == "orange":
+                status_badge = "非唯一橙卡（最后消耗）"
+                auto_priority = 3
+            else:
+                status_badge = ""
+                auto_priority = 2
+            options.append(
+                {
+                    "item_key": key,
+                    "name": template.name if template else key,
+                    "rarity": rarity,
+                    "owned": owned,
+                    "status_badge": status_badge,
+                    "auto_priority": auto_priority,
+                }
+            )
+        item.required_item_pool_config = {
+            "total_quantity": total_quantity,
+            "total_owned": total_owned,
+            "missing_quantity": max(0, total_quantity - total_owned),
+            "has_enough": total_owned >= total_quantity,
+            "confirm_title": str(payload.get("confirm_title") or item.template.name),
+            "confirm_text": str(payload.get("confirm_text") or f"请选择合计 {total_quantity} 张材料"),
+            "confirm_ok_text": str(payload.get("confirm_ok_text") or "确认召唤"),
+            "options": options,
+        }
 
 
 def _annotate_player_choice_guest_cards(items: list) -> None:
@@ -573,8 +720,9 @@ def get_warehouse_context(
     page_obj = paginator.get_page(page)
     items_list = list(page_obj)
     if normalized_tab == "warehouse":
-        _annotate_world_unique_scroll_use_status(items_list)
+        _annotate_world_unique_scroll_use_status(items_list, manor=manor)
         _annotate_player_choice_guest_cards(items_list)
+        _annotate_required_item_pool_scrolls(items_list, manor=manor)
     for item in items_list:
         deposit_block_reason = get_treasury_deposit_block_reason(item.template)
         item.treasury_deposit_blocked = deposit_block_reason is not None

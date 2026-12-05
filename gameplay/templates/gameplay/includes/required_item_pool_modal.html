@@ -1,0 +1,83 @@
+{% with pool=entry.required_item_pool_config %}
+<div
+    id="item-pool-modal-{{ entry.id }}-{{ entry.binding_mode }}"
+    class="tw-modal-overlay js-item-pool-modal"
+    style="display: none;"
+    role="dialog"
+    aria-modal="true"
+    aria-hidden="true"
+    aria-labelledby="item-pool-title-{{ entry.id }}-{{ entry.binding_mode }}"
+    data-target-total="{{ pool.total_quantity }}"
+    tabindex="-1"
+>
+    <div class="tw-modal-content">
+        <div class="tw-modal-header">
+            <h3 id="item-pool-title-{{ entry.id }}-{{ entry.binding_mode }}">{{ pool.confirm_title }}</h3>
+            <button type="button" class="tw-modal-close js-close-item-pool-modal" aria-label="关闭">&times;</button>
+        </div>
+        <form
+            method="post"
+            action="{% url 'gameplay:use_item' entry.id %}"
+            class="tw-modal-form js-item-pool-use-form"
+            data-target-total="{{ pool.total_quantity }}"
+            data-total-owned="{{ pool.total_owned }}"
+            data-has-enough="{{ pool.has_enough|yesno:'true,false' }}"
+        >
+            {% csrf_token %}
+            <input type="hidden" name="binding_mode" value="{{ entry.binding_mode }}">
+            <div class="tw-modal-body">
+                <p class="tw-modal-hint">{{ pool.confirm_text }}（当前仓库符合条件的人物卡共 {{ pool.total_owned }} 张，需凑满 {{ pool.total_quantity }} 张）</p>
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <span class="text-sm" data-item-pool-summary>
+                        已选合计：<strong data-item-pool-selected>0</strong> / {{ pool.total_quantity }} 张
+                    </span>
+                    <div class="flex items-center gap-2">
+                        <button
+                            type="button"
+                            class="tw-btn-secondary tw-btn-sm js-item-pool-autofill"
+                            {% if not pool.has_enough %}disabled{% endif %}
+                        >一键智能凑满</button>
+                        <button type="button" class="tw-btn-secondary tw-btn-sm js-item-pool-clear">清空</button>
+                    </div>
+                </div>
+                <div class="tw-guest-list" style="max-height: 320px; overflow-y: auto;">
+                    {% for opt in pool.options %}
+                    <div class="tw-guest-option flex items-center justify-between gap-3" style="cursor: default;">
+                        <span class="tw-guest-info flex-col items-start gap-0.5 text-left">
+                            <span class="tw-guest-name rarity-text-{{ opt.rarity }}">{{ opt.name }}</span>
+                            <span class="tw-muted text-xs">
+                                库存 {{ opt.owned }} 张{% if opt.status_badge %} · {{ opt.status_badge }}{% endif %}
+                            </span>
+                        </span>
+                        <span class="flex items-center gap-2">
+                            <input
+                                type="number"
+                                name="pool_qty_{{ opt.item_key }}"
+                                value="0"
+                                min="0"
+                                max="{{ opt.owned }}"
+                                inputmode="numeric"
+                                autocomplete="off"
+                                class="tw-quantity-input js-item-pool-input"
+                                data-item-key="{{ opt.item_key }}"
+                                data-owned="{{ opt.owned }}"
+                                data-auto-priority="{{ opt.auto_priority }}"
+                                aria-label="消耗{{ opt.name }}数量"
+                                {% if opt.owned <= 0 %}disabled{% endif %}
+                            >
+                        </span>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% if not pool.has_enough %}
+                <p class="tw-muted text-sm mt-2">当前符合条件的战国人物卡合计不足 {{ pool.total_quantity }} 张（还差 {{ pool.missing_quantity }} 张）。</p>
+                {% endif %}
+            </div>
+            <div class="tw-modal-footer">
+                <button type="button" class="tw-btn-secondary js-close-item-pool-modal">取消</button>
+                <button type="submit" class="tw-btn-primary js-item-pool-submit" disabled>{{ pool.confirm_ok_text }}</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endwith %}

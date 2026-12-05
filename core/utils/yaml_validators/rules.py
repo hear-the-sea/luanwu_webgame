@@ -893,9 +893,112 @@ def validate_recruitment_rarity_weights(
         path = f"weights.{rarity}"
         if rarity not in VALID_RARITY_WEIGHT_KEYS:
             result.add(file, path, f"unknown rarity '{rarity}'")
-        if not isinstance(weight, int):
+        if not isinstance(weight, int) or isinstance(weight, bool):
             result.add(file, path, f"expected int, got {type(weight).__name__}")
         elif weight < 0:
             result.add(file, path, f"weight must be >= 0, got {weight}")
+
+    if isinstance(total_weight, int) and not isinstance(total_weight, bool) and total_weight > 0:
+        base_non_black_sum = sum(
+            w for r, w in weights.items() if r != "black" and isinstance(w, int) and not isinstance(w, bool) and w > 0
+        )
+        if base_non_black_sum > total_weight:
+            result.add(
+                file,
+                "weights",
+                f"sum of non-black weights ({base_non_black_sum}) exceeds total_weight ({total_weight})",
+            )
+
+    orange_scaling = data.get("orange_prestige_scaling")
+    if orange_scaling is not None:
+        if not isinstance(orange_scaling, dict):
+            result.add(file, "orange_prestige_scaling", "expected a mapping")
+            return result
+
+        min_prestige = orange_scaling.get("min_prestige")
+        if min_prestige is None:
+            result.add(file, "orange_prestige_scaling", "missing required key 'min_prestige'")
+        elif not isinstance(min_prestige, int) or isinstance(min_prestige, bool):
+            result.add(
+                file,
+                "orange_prestige_scaling.min_prestige",
+                f"expected int, got {type(min_prestige).__name__}",
+            )
+        elif min_prestige < 0:
+            result.add(
+                file,
+                "orange_prestige_scaling.min_prestige",
+                f"min_prestige must be >= 0, got {min_prestige}",
+            )
+
+        points = orange_scaling.get("points")
+        if not isinstance(points, list) or not points:
+            result.add(file, "orange_prestige_scaling.points", "expected a non-empty list")
+            return result
+
+        other_non_black_weight = sum(
+            weight
+            for rarity, weight in weights.items()
+            if rarity not in {"orange", "black"}
+            and isinstance(weight, int)
+            and not isinstance(weight, bool)
+            and weight >= 0
+        )
+        prev_prestige: int | None = None
+        prev_weight: int | None = None
+        for idx, point in enumerate(points):
+            point_path = f"orange_prestige_scaling.points[{idx}]"
+            if not isinstance(point, dict):
+                result.add(file, point_path, "expected a mapping")
+                continue
+            p_val = point.get("prestige")
+            w_val = point.get("weight")
+            if not isinstance(p_val, int) or isinstance(p_val, bool):
+                result.add(file, f"{point_path}.prestige", f"expected int, got {type(p_val).__name__}")
+            elif p_val < 0:
+                result.add(file, f"{point_path}.prestige", f"prestige must be >= 0, got {p_val}")
+            else:
+                if (
+                    idx == 0
+                    and isinstance(min_prestige, int)
+                    and not isinstance(min_prestige, bool)
+                    and p_val < min_prestige
+                ):
+                    result.add(
+                        file,
+                        f"{point_path}.prestige",
+                        f"first prestige point {p_val} must be >= min_prestige ({min_prestige})",
+                    )
+                if prev_prestige is not None and p_val <= prev_prestige:
+                    result.add(
+                        file,
+                        f"{point_path}.prestige",
+                        f"prestige points must be strictly increasing ({p_val} <= {prev_prestige})",
+                    )
+                prev_prestige = p_val
+
+            if not isinstance(w_val, int) or isinstance(w_val, bool):
+                result.add(file, f"{point_path}.weight", f"expected int, got {type(w_val).__name__}")
+            elif w_val < 0:
+                result.add(file, f"{point_path}.weight", f"weight must be >= 0, got {w_val}")
+            else:
+                if prev_weight is not None and w_val < prev_weight:
+                    result.add(
+                        file,
+                        f"{point_path}.weight",
+                        f"orange weights must be non-decreasing ({w_val} < {prev_weight})",
+                    )
+                if (
+                    isinstance(total_weight, int)
+                    and not isinstance(total_weight, bool)
+                    and total_weight > 0
+                    and other_non_black_weight + w_val > total_weight
+                ):
+                    result.add(
+                        file,
+                        f"{point_path}.weight",
+                        f"weight {w_val} plus other weights exceeds total_weight ({total_weight})",
+                    )
+                prev_weight = w_val
 
     return result

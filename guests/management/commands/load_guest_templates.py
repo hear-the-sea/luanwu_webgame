@@ -451,16 +451,57 @@ class Command(BaseCommand):
         for data in template_data:
             existing = (
                 GuestTemplate.objects.filter(key=data["key"])
-                .only("id", "name", "rarity", "archetype", "base_hp")
+                .only("id", "name", "rarity", "archetype", "base_hp", "is_world_unique")
                 .first()
             )
             previous_base_hp = int(existing.base_hp or 0) if existing is not None else None
             previous_candidate_snapshot = (
                 (existing.name, existing.rarity, existing.archetype) if existing is not None else None
             )
-            obj, created = GuestTemplate.objects.update_or_create(
-                key=data["key"], defaults=self._template_defaults(data)
-            )
+            defaults = self._template_defaults(data)
+            unique_state_owner: tuple[str, int, int] | None = None
+            if (
+                defaults["is_world_unique"]
+                and defaults["recruitable"]
+                and existing is not None
+                and not existing.is_world_unique
+            ):
+                from gameplay.models import JailPrisoner
+                from gameplay.services.virtual_player_core.selectors import virtual_guest_owner_expression
+
+                existing_guests = list(Guest.objects.filter(template_id=existing.id).values_list("id", "manor_id")[:2])
+                held_prisoners = list(
+                    JailPrisoner.objects.filter(
+                        guest_template_id=existing.id,
+                        status=JailPrisoner.Status.HELD,
+                    ).values_list("id", "captor_id")[:2]
+                )
+                if len(existing_guests) + len(held_prisoners) > 1:
+                    # 保护已含存量多实例的测试环境，避免盲目启用唯一标记导致辞退/被俘状态异常。
+                    defaults["is_world_unique"] = False
+                    self.stdout.write(
+                        self.style.WARNING(
+                            f"Skip enabling is_world_unique for {data['key']}: "
+                            f"existing instances={len(existing_guests)} held_prisoners={len(held_prisoners)}"
+                        )
+                    )
+                elif len(existing_guests) == 1:
+                    guest_id, manor_id = int(existing_guests[0][0]), int(existing_guests[0][1])
+                    if Guest.objects.filter(pk=guest_id).filter(virtual_guest_owner_expression()).exists():
+                        defaults["is_world_unique"] = False
+                        self.stdout.write(
+                            self.style.WARNING(
+                                f"Skip enabling is_world_unique for {data['key']}: "
+                                f"sole owner manor_id={manor_id} is a virtual player"
+                            )
+                        )
+                    else:
+                        unique_state_owner = ("serving", guest_id, manor_id)
+                elif len(held_prisoners) == 1:
+                    prisoner_id, captor_id = int(held_prisoners[0][0]), int(held_prisoners[0][1])
+                    unique_state_owner = ("captured", prisoner_id, captor_id)
+
+            obj, created = GuestTemplate.objects.update_or_create(key=data["key"], defaults=defaults)
             synced_guest_hp_count += self._sync_existing_guest_current_hp_for_template_base_hp(
                 template=obj,
                 previous_base_hp=previous_base_hp,
@@ -483,10 +524,33 @@ class Command(BaseCommand):
             template_keys.add(obj.key)
             template_skill_keys[obj.key] = data.get("skills") or []
             if obj.is_world_unique:
-                WorldUniqueGuest.objects.get_or_create(
-                    template=obj,
-                    defaults={"status": WorldUniqueGuest.Status.WILD},
-                )
+                if unique_state_owner is not None:
+                    owner_kind, entity_id, manor_id = unique_state_owner
+                    if owner_kind == "serving":
+                        WorldUniqueGuest.objects.update_or_create(
+                            template=obj,
+                            defaults={
+                                "status": WorldUniqueGuest.Status.SERVING,
+                                "owner_guest_id": entity_id,
+                                "owner_manor_id": manor_id,
+                                "owner_prisoner": None,
+                            },
+                        )
+                    else:
+                        WorldUniqueGuest.objects.update_or_create(
+                            template=obj,
+                            defaults={
+                                "status": WorldUniqueGuest.Status.CAPTURED,
+                                "owner_guest": None,
+                                "owner_manor_id": manor_id,
+                                "owner_prisoner_id": entity_id,
+                            },
+                        )
+                else:
+                    WorldUniqueGuest.objects.get_or_create(
+                        template=obj,
+                        defaults={"status": WorldUniqueGuest.Status.WILD},
+                    )
             if verbosity >= 1:
                 self.stdout.write(f"{'Created' if created else 'Updated'} template {obj.key}")
         if verbosity >= 1 and synced_guest_hp_count > 0:

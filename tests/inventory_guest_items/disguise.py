@@ -255,10 +255,10 @@ def test_guest_reset_restores_appropriate_avatar(
     guest.avatar_asset_key = "guests/original.webp"
     guest.avatar_override_key = SUPER_GUEST_DISGUISE_AVATAR_KEY
     guest.save(update_fields=["avatar_asset_key", "avatar_override_key"])
-    prepared: list[tuple[str, str]] = []
+    prepared: list[tuple[str, str, str | None]] = []
 
-    def prepare_avatar(*, archetype, gender, rng):
-        prepared.append((archetype, gender))
+    def prepare_avatar(*, archetype, gender, rng, template_key=None):
+        prepared.append((archetype, gender, template_key))
         return "guests/regenerated.webp"
 
     monkeypatch.setattr("gameplay.services.inventory.guest_reset_helpers.prepare_guest_avatar_asset", prepare_avatar)
@@ -272,4 +272,4 @@ def test_guest_reset_restores_appropriate_avatar(
 
     assert guest.avatar_override_key == ""
     assert guest.avatar_asset_key == expected_asset
-    assert prepared == ([(template.archetype, guest.gender)] if expected_asset else [])
+    assert prepared == ([(template.archetype, guest.gender, template.key)] if expected_asset else [])

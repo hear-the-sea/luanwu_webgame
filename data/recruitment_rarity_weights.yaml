@@ -4,8 +4,8 @@ total_weight: 1000000
 # 说明：
 # - 概率 = weight / total_weight
 # - black 不需要配置，系统会自动用剩余权重补齐
-# - 正式概率：橙 0.015%、紫 0.06%、蓝 0.25%、绿 0.7%、隐士 0.03%
-# - 灰色 5%，红色保持关闭，普通黑色补齐为 93.945%
+# - 正式概率：橙按庄园声望动态计算（未满 2000 声望不可招出；2000~240000+ 从 0.005% 平滑增至 0.030%，基础权重 0.015%）、紫 0.06%、蓝 0.25%、绿 0.7%、隐士 0.03%
+# - 灰色 5%，红色保持关闭，普通黑色自动补齐剩余权重
 weights:
   orange: 150
   hermit: 300
@@ -14,3 +14,20 @@ weights:
   blue: 2500
   green: 7000
   gray: 50000
+
+# 聚贤庄橙色门客声望概率曲线（各声望节点间分段线性平滑插值；声望低于 min_prestige 时无法通过聚贤庄招出橙色门客）。
+orange_prestige_scaling:
+  min_prestige: 2000
+  points:
+    - prestige: 2000
+      weight: 50
+    - prestige: 8000
+      weight: 100
+    - prestige: 30000
+      weight: 150
+    - prestige: 60000
+      weight: 200
+    - prestige: 120000
+      weight: 250
+    - prestige: 240000
+      weight: 300

@@ -20,7 +20,7 @@ from core.utils.locked_actions import (
     build_scoped_action_lock_key,
     release_scoped_action_lock,
 )
-from gameplay.models import MissionTemplate
+from gameplay.models import MissionTemplate, ResourceType
 
 logger = logging.getLogger(__name__)
 
@@ -478,30 +478,50 @@ def build_drop_display_item(
 
 
 def build_chest_reward_preview(box: Any, reward_templates: dict[str, Any]) -> dict[str, Any]:
-    """展示奖励名称和数量，随机奖励按实际获得概率降序排列。"""
+    """仅展示奖励物品/资源名称（不展示数量与概率），随机奖励按实际最高获得概率降序去重排列。"""
     payload = box.effect_payload
+    resource_labels = dict(ResourceType.choices)
 
-    def reward_label(key: str, minimum: int, maximum: int) -> str:
+    def reward_name(key: str) -> str:
         template = reward_templates.get(key)
-        name = template.name if template else "未知奖励"
-        quantity = str(minimum) if minimum == maximum else f"{minimum}—{maximum}"
-        return f"{name} ×{quantity}"
+        return template.name if template else "未知奖励"
 
-    guaranteed = [
-        reward_label(reward["item_key"], reward["min_quantity"], reward["max_quantity"])
-        for reward in payload.get("item_rewards", [])
-    ]
-    possible_rewards: list[tuple[Decimal, str]] = []
+    guaranteed: list[str] = []
+    seen_guaranteed: set[str] = set()
+
+    def _add_guaranteed(name: str) -> None:
+        if name and name not in seen_guaranteed:
+            seen_guaranteed.add(name)
+            guaranteed.append(name)
+
+    raw_resources = payload.get("resources")
+    if isinstance(raw_resources, dict):
+        for res_key, amount in raw_resources.items():
+            if isinstance(amount, (int, float)) and not isinstance(amount, bool) and amount > 0:
+                _add_guaranteed(str(resource_labels.get(str(res_key), res_key)))
+
+    silver_min = payload.get("silver_min")
+    if isinstance(silver_min, (int, float)) and not isinstance(silver_min, bool) and silver_min > 0:
+        _add_guaranteed(str(resource_labels.get("silver", "银两")))
+
+    for reward in payload.get("item_rewards", []):
+        _add_guaranteed(reward_name(reward["item_key"]))
+
+    possible_best_prob: dict[str, Decimal] = {}
+    possible_order: list[str] = []
     for group in payload.get("random_item_groups", []):
         total_weight = sum(Decimal(str(choice["weight"])) for choice in group["choices"])
         for choice in group["choices"]:
             probability = Decimal(str(group["chance"])) * Decimal(str(choice["weight"])) / total_weight
-            minimum = choice.get("quantity", group["min_quantity"])
-            maximum = choice.get("quantity", group["max_quantity"])
-            label = reward_label(choice["item_key"], minimum, maximum)
-            possible_rewards.append((probability, label))
-    possible_rewards.sort(key=lambda reward: reward[0], reverse=True)
-    return {"name": box.name, "guaranteed": guaranteed, "possible": [label for _, label in possible_rewards]}
+            name = reward_name(choice["item_key"])
+            if name not in possible_best_prob:
+                possible_best_prob[name] = probability
+                possible_order.append(name)
+            elif probability > possible_best_prob[name]:
+                possible_best_prob[name] = probability
+
+    possible_sorted = sorted(possible_order, key=lambda name: possible_best_prob[name], reverse=True)
+    return {"name": box.name, "guaranteed": guaranteed, "possible": possible_sorted}
 
 
 def build_drop_lists(

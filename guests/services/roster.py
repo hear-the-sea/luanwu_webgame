@@ -6,18 +6,14 @@ from dataclasses import dataclass
 from django.db import transaction
 
 from core.exceptions import EquipmentError, GuestError, GuestNotFoundError, GuestNotIdleError, WorldUniqueGuestError
+from core.utils.db_locks import self_lock_targets
 from gameplay.models import Manor
 
-from ..models import Guest, GuestStatus
+from ..models import Guest, GuestStatus, WorldUniqueGuest
 from . import equipment as equipment_service
 from .custom_guest import is_custom_guest
 from .status import collect_injury_recovery_occupied_guest_ids
-from .world_unique import (
-    WORLD_UNIQUE_LUBU_TEMPLATE_KEY,
-    ensure_guest_not_world_unique,
-    is_world_unique_guest,
-    release_world_unique_guest_after_dismissal,
-)
+from .world_unique import is_world_unique_guest, release_world_unique_guest_after_dismissal
 
 
 @dataclass(frozen=True)
@@ -27,12 +23,33 @@ class DismissGuestResult:
 
 
 def dismiss_guest(guest: Guest) -> DismissGuestResult:
-    """按 Manor -> Guest 锁序辞退门客并返还装备。"""
+    """按 Manor -> WorldUniqueGuest -> Guest 锁序辞退门客并返还装备。"""
     with transaction.atomic():
         locked_manor = Manor.objects.select_for_update().filter(pk=guest.manor_id).first()
         if locked_manor is None:
             raise GuestNotFoundError()
-        locked_guest = Guest.objects.select_for_update().filter(pk=guest.pk, manor_id=locked_manor.pk).first()
+
+        lock_targets = self_lock_targets()
+        meta = (
+            Guest.objects.filter(pk=guest.pk, manor_id=locked_manor.pk)
+            .values("template_id", "template__key", "template__is_world_unique")
+            .first()
+        )
+        if meta is None:
+            raise GuestNotFoundError()
+
+        is_unique_candidate = bool(meta["template__is_world_unique"]) or (
+            WorldUniqueGuest.objects.filter(owner_guest_id=guest.pk).exists()
+        )
+        if is_unique_candidate:
+            WorldUniqueGuest.objects.select_for_update(of=lock_targets).filter(template_id=meta["template_id"]).first()
+
+        locked_guest = (
+            Guest.objects.select_for_update(of=lock_targets)
+            .select_related("template")
+            .filter(pk=guest.pk, manor_id=locked_manor.pk)
+            .first()
+        )
         if not locked_guest:
             raise GuestNotFoundError()
         if is_custom_guest(locked_guest):
@@ -45,18 +62,18 @@ def dismiss_guest(guest: Guest) -> DismissGuestResult:
         guest_name = locked_guest.display_name
         gear_items = list(locked_guest.gear_items.select_related("template"))
         gear_summary = Counter(gear.template.name for gear in gear_items)
-        if is_world_unique_guest(locked_guest):
-            if locked_guest.template.key != WORLD_UNIQUE_LUBU_TEMPLATE_KEY:
-                ensure_guest_not_world_unique(locked_guest, action="辞退")
+        if any(gear.manor_id != locked_manor.pk for gear in gear_items):
+            raise EquipmentError("无法卸下其他庄园的装备")
+
+        if is_world_unique_guest(locked_guest) or is_unique_candidate:
             released = release_world_unique_guest_after_dismissal(
                 locked_manor,
                 guest_id=locked_guest.pk,
+                template_key=locked_guest.template.key,
             )
             if released is None:
                 raise WorldUniqueGuestError(message="唯一门客归属状态异常，无法辞退")
         else:
-            if any(gear.manor_id != locked_manor.pk for gear in gear_items):
-                raise EquipmentError("无法卸下其他庄园的装备")
             equipment_service.return_guest_gear_to_inventory_locked(locked_manor, locked_guest)
             locked_guest.delete()
 

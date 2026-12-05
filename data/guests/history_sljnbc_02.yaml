@@ -2,7 +2,7 @@ heroes:
   blue:
   - key: hist_sljnbc_0092
     name: 萧统
-    avatar: pig_wen_male4.png
+    avatar: monkey/其他随机角色/文143_男.png
     default_gender: male
     archetype: civil
     flavor: （501年—531年）南朝梁太子，字德施，南兰陵人，梁武帝萧衍长子，谥号昭明，史称昭明太子。他自幼聪慧，三岁读《孝经》《论语》，五岁遍读五经，过目成诵。十一岁被立为皇太子，参与朝政，性情宽仁，礼贤下士。他酷爱文学，在东宫招揽文士，主持编纂《文选》三十卷，收录自先秦至南梁七百余年间的优秀诗文，按体裁分类编排。
@@ -16,7 +16,7 @@ heroes:
       agility: 12
   - key: hist_sljnbc_0093
     name: 马钧
-    avatar: monkey_wen_male4.png
+    avatar: monkey/其他随机角色/文141_男.png
     default_gender: male
     archetype: civil
     flavor: （生卒年不详）三国曹魏发明家，字德衡，扶风人。马钧口吃而少言，却精于机械巧思，曾改良指南车、翻车和连弩，并任给事中；他还曾与博士们争论机械制作之理，留下许多巧妙构想，其改进之器多用于生产与军备，被时人称为“天下之名巧”。
@@ -30,7 +30,7 @@ heroes:
       agility: 10
   - key: hist_sljnbc_0094
     name: 萧子良
-    avatar: monkey/其他随机角色/文052_男.png
+    avatar: monkey/其他随机角色/文143_男.png
     default_gender: male
     archetype: civil
     flavor: （460年—494年）南齐宗室，字云英，南兰陵郡兰陵县人，齐武帝萧赜次子，封竟陵王。他自幼博学，礼贤下士，酷爱文学艺术。他在西邸（今南京鸡笼山）开设文学沙龙，招揽天下文士，沈约、谢脁、王融、萧衍、范云、任昉、陆倕、萧琛八人常聚于此，号称"竟陵八友"。他们切磋诗艺，推动了"永明体"诗歌的形成，讲求声律对仗。
@@ -44,7 +44,7 @@ heroes:
       agility: 14
   - key: hist_sljnbc_0095
     name: 陈蒨
-    avatar: monkey_wen_male3.png
+    avatar: monkey/其他随机角色/文101_男.png
     default_gender: male
     archetype: civil
     flavor: （522年—566年）陈朝文帝，字子华，陈武帝陈霸先之侄。陈蒨先封临川王，永定三年继位；在位期间平定王琳、陈宝应等势力，稳定江南局势，又留心吏治与农事，生活较为俭省，天康元年病逝。
@@ -58,7 +58,7 @@ heroes:
       agility: 10
   - key: hist_sljnbc_0096
     name: 庾信
-    avatar: monkey_wen_male4.png
+    avatar: monkey/其他随机角色/文130_男.png
     default_gender: male
     archetype: civil
     flavor: （513年—581年）南北朝文学家，字子山，南阳新野人。他出身名门，父亲庾肩吾是著名文学家。他年少成名，与父亲同为梁昭明太子的东宫学士，以写作宫体诗闻名，辞藻华丽，风格绮艳。侯景之乱后他出使西魏被扣留，此后再未能返回南方，滞留北朝近三十年。国破家亡的遭遇使他的诗风发生了巨大转变，从早年的轻艳转向沉郁悲凉。
@@ -72,7 +72,7 @@ heroes:
       agility: 12
   - key: hist_sljnbc_0097
     name: 拓跋嗣
-    avatar: monkey_wen_male3.png
+    avatar: monkey/其他随机角色/文143_男.png
     default_gender: male
     archetype: civil
     flavor: （392年—423年）北魏第二任皇帝，鲜卑族拓跋氏，道武帝拓跋珪长子，史称北魏明元帝。他为人宽厚仁慈，深受父亲器重，被立为太子。天赐六年（409年）道武帝被其子拓跋绍弑杀，他闻讯后迅速起兵诛杀拓跋绍，平定宫廷政变，即位为帝。他即位后继续推行父亲的汉化政策，重用汉族名臣崔浩，采纳其建议整顿内政。
@@ -86,7 +86,7 @@ heroes:
       agility: 10
   - key: hist_sljnbc_0098
     name: 马良
-    avatar: pig/文034.png
+    avatar: monkey/其他随机角色/文037_男.png
     default_gender: male
     archetype: civil
     flavor: （187年—222年）蜀汉名臣，字季常，襄阳宜城人。他眉间有白毛，故人称"白眉马良"。他兄弟五人皆有才名，而他最为杰出，乡里谚云"马氏五常，白眉最良"。刘备领荆州时他前来投奔，因才干出众被任为从事。后随刘备入川，留守荆州期间他与诸葛亮书信往来，论政论兵，相得益彰。刘备称帝后他官至侍中。
@@ -100,7 +100,7 @@ heroes:
       agility: 10
   - key: hist_sljnbc_0099
     name: 蒋琬
-    avatar: pig/文039.png
+    avatar: monkey/其他随机角色/文男.png
     default_gender: male
     archetype: civil
     flavor: （？—246年）蜀汉重臣，字公琰，零陵湘乡人。刘备入蜀时他随军入川，起初不被重用，刘备甚至因他怠于政务欲杀之，赖诸葛亮力保得免。诸葛亮主政后他被委以重任，历任参军、长史，在后方筹措粮草调度军务，使北伐后勤无忧。诸葛亮临终密表刘禅，推荐他为继承人。诸葛亮死后他继任大将军、录尚书事，主持蜀汉军政大权十二年。
@@ -114,7 +114,7 @@ heroes:
       agility: 10
   - key: hist_sljnbc_0100
     name: 费祎
-    avatar: pig/文038.png
+    avatar: duck_wen_male2.png
     default_gender: male
     archetype: civil
     flavor: （？—253年）蜀汉重臣，字文伟，江夏鄳县人。他年少时便以才学著称，刘备入蜀后他被辟为舍人，此后历任多职。他善于言辞，多次出使东吴，孙权以词锋试探，他应对得体，不卑不亢，使孙权大加赞赏。诸葛亮北伐时他参赞军务，与杨仪不和却能居中调停。诸葛亮临终推荐蒋琬为继承人，蒋琬之后则推荐他接任。
@@ -128,7 +128,7 @@ heroes:
       agility: 12
   - key: hist_sljnbc_0060
     name: 魏延
-    avatar: monkey_wu_male3.png
+    avatar: pig_wu_male4.png
     default_gender: male
     archetype: military
     flavor: （？—234年）蜀汉将领，字文长，义阳人。魏延受刘备提拔，任汉中太守，镇守汉中十年；他勇猛过人，也因性格孤傲而树敌，诸葛亮北伐时多次领兵出战，并提出由子午谷奇袭长安的计策。诸葛亮死后，他与杨仪争夺军权，败走途中被马岱追上杀死。
@@ -142,7 +142,7 @@ heroes:
       agility: 20
   - key: hist_sljnbc_0063
     name: 甘宁
-    avatar: pig/武059.png
+    avatar: monkey/其他随机角色/武052_男.png
     default_gender: male
     archetype: military
     flavor: （？—215年后）锦帆贼出身，百骑劫营。他少年时聚众为盗，铃铛系身招摇过市，人称"锦帆贼"。归吴后屡立战功，百骑劫营夜袭曹军，斩敌无数全身而退，孙权大喜道"孟德有张辽，孤有兴霸，足相敌也"。他勇冠三军，性情豪爽却也暴躁嗜杀，曾射杀凌操与凌统结怨，后二人化敌为友。他是东吴第一斗将，虽出身草莽却忠勇无双，为江东基业立下汗马功劳。
@@ -156,7 +156,7 @@ heroes:
       agility: 32
   - key: hist_sljnbc_0064
     name: 太史慈
-    avatar: monkey_wu_male10.png
+    avatar: monkey/三国两晋与南北朝/太史慈.png
     default_gender: male
     archetype: military
     flavor: （166年—206年）神箭无双，义薄云天。他本是东莱黄县人，年少时便以信义著称。为救孔融单骑突围，神亭岭与孙策酣战，二人枪来戟往难分高下，各夺对方兵器。归吴后镇守南方，平定山越叛乱，威震敌胆。病逝时年仅四十一岁，临终大呼"丈夫生世当带三尺剑立不世之功，今所志未遂，奈何而死乎"，壮志未酬令人扼腕。
@@ -170,7 +170,7 @@ heroes:
       agility: 30
   - key: hist_sljnbc_0069
     name: 许褚
-    avatar: pig/武088.png
+    avatar: monkey/其他随机角色/武120_男.png
     default_gender: male
     archetype: military
     flavor: （？—？）虎痴裸衣斗马超，威慑群雄护曹公。他力能拽牛倒行，勇名震于天下。潼关之战裸衣迎战马超，二人大战数百合难分高下。他数次救曹操于危难，是曹营第一护卫。沉默寡言的外表下，是对主公最质朴的忠诚。虎痴之名，实至名归。官至武卫将军，常随驾近侍，以身挡矢救主。性情质朴少言，却以一身勇力镇诸军。
@@ -184,7 +184,7 @@ heroes:
       agility: 10
   - key: hist_sljnbc_0070
     name: 夏侯惇
-    avatar: monkey/其他随机角色/武男22.png
+    avatar: pig/武052.png
     default_gender: male
     archetype: military
     flavor: （？—220年6月13日）拔矢啖睛，独眼战神。他于吕布之战中被射伤左目，拔箭而食之，大呼"父精母血不可弃也"，复杀敌将。从曹操起兵始终追随，虽独眼而威不减，是曹氏宗族第一大将。他不以战功显名，却以忠勇传世，是曹操最信赖的兄弟。亦能理民屯田、镇抚郡县，兼具将相之才，谥忠侯。
@@ -198,7 +198,7 @@ heroes:
       agility: 16
   - key: hist_sljnbc_0074
     name: 文俶
-    avatar: monkey_wu_male3.png
+    avatar: pig_wu_male4.png
     default_gender: male
     archetype: military
     flavor: （238年—291年）西晋将领，字次骞，小名文鸯，谯郡人，曹魏名将文钦之子。他少年成名，正元二年（255年）随父起兵反司马师，年仅十八岁便单骑冲阵，七进七出于司马师军中，斩将搴旗，勇冠三军。司马师因惊惧旧疾复发，不久病死。后其父与诸葛诞失和被杀，他降于吴国，又随诸葛诞之乱归魏。
@@ -212,7 +212,7 @@ heroes:
       agility: 28
   - key: hist_sljnbc_0075
     name: 诸葛恪
-    avatar: monkey_wen_male11.png
+    avatar: pig/文032.png
     default_gender: male
     archetype: civil
     flavor: （203年—253年）东吴权臣，字元逊，琅琊阳都人，大将军诸葛瑾长子，蜀相诸葛亮之侄。他自幼聪慧过人，辩才无双，孙权常以他为谈笑之资。成年后他平定丹阳山越，将数万山民编入军户，军功卓著。孙权临终以太子孙亮托付于他，他由此独揽朝政，位极人臣。建兴元年（252年）他率军在东兴大破魏军，斩敌数万，声威大振。
@@ -226,7 +226,7 @@ heroes:
       agility: 12
   - key: hist_sljnbc_0076
     name: 张华
-    avatar: pig_wen_male3.png
+    avatar: monkey/其他随机角色/文128_男.png
     default_gender: male
     archetype: civil
     flavor: （232年—300年）西晋名臣，字茂先，范阳方城人。他出身寒微却博学多才，以著《鹪鹩赋》而知名于世。入仕后他力主伐吴，制定灭吴战略并监督执行，为西晋统一立下首功，因此封关内侯。他学识渊博，著《博物志》十卷，记载天下奇闻异事，是中国古代重要的博物学著作。他与荀勖、陆机等人编纂典籍，对保存先秦两汉文献贡献极大。
@@ -240,7 +240,7 @@ heroes:
       agility: 12
   - key: hist_sljnbc_0077
     name: 周处
-    avatar: pig/武046.png
+    avatar: pig_wu_male9.png
     default_gender: male
     archetype: military
     flavor: （236年—297年）西晋将领，字子隐，吴郡阳羡人。周处少年时凶悍，乡人将他与南山虎、长桥蛟并称“三害”；他后来斩虎除蛟，改过自新，往见陆云，受其勉励，入仕后历任太守。齐万年起兵时，他率军出战，战死沙场。
@@ -254,7 +254,7 @@ heroes:
       agility: 18
   - key: hist_sljnbc_0079
     name: 沮授
-    avatar: monkey/其他随机角色/文男.png
+    avatar: monkey/其他随机角色/文061_男.png
     default_gender: male
     archetype: civil
     flavor: （？—200年）东汉末年袁绍谋士，曾任冀州别驾，随袁绍多年，屡次进言。沮授曾建议袁绍迎奉天子、缓攻许都，并在官渡之战前主张以持久战消耗曹操；其谋略颇具远见，却多不为袁绍所用，兵败后他被曹军俘获，拒绝投降而死。
@@ -268,7 +268,7 @@ heroes:
       agility: 10
   - key: hist_sljnbc_0088
     name: 罗宪
-    avatar: monkey_wu_male8.png
+    avatar: monkey/其他随机角色/武108_男.png
     default_gender: male
     archetype: military
     flavor: （218年—270年）蜀汉末年及西晋初年将领，字令则，襄阳人。他少年时便以才学闻名，师从谯周学习经学。入仕后他历任太子舍人、宣信校尉等职，曾出使东吴，辞令敏捷，应对得体，吴人叹为观止。蜀汉末年他任巴东太守，镇守永安（今重庆奉节）。景耀六年（263年）邓艾灭蜀，成都失守，刘禅投降。
@@ -282,7 +282,7 @@ heroes:
       agility: 16
   - key: hist_sljnbc_0089
     name: 谢艾
-    avatar: pig/武060.png
+    avatar: pig/武051.png
     default_gender: male
     archetype: military
     flavor: （？—353年）十六国前凉将领，出身士人。前凉与后赵交战时，谢艾奉张重华之命率军出战，先后击败后赵将领麻秋，并在临河等战事中取胜；他善用奇兵，以少胜多，为前凉所倚重，常乘白色轺车临阵指挥，后来受到张祚排挤。
@@ -661,7 +661,7 @@ heroes:
       agility: 10
   - key: hist_sljnbc_0058
     name: 陆抗
-    avatar: monkey/其他随机角色/武047_男.png
+    avatar: monkey/三国两晋与南北朝/陆抗.png
     default_gender: male
     archetype: military
     flavor: （226年—274年）陆逊之子，东吴最后的名将。他继承父业镇守荆州，与晋将羊祜隔江对峙。二人惺惺相惜，互致酒食、彼此推重，被誉为"君子之交"。他深知东吴国力衰微，多次上疏请求加强西陵防务，却不被采纳。西陵之战他以果断用兵平定步阐叛乱，展现了卓越军事才能。他苦撑东吴危局，多次击退晋军进攻。

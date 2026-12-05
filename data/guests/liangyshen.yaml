@@ -2,7 +2,7 @@ heroes:
   green:
   - key: hero_chu_zhaonan
     name: 楚昭南
-    avatar: monkey_wu_male12.png
+    avatar: pig/武078.png
     archetype: military
     flavor: 天山派晦明禅师的二弟子，七剑之一。他心胸狭隘，嫉贤妒能，最终叛出师门，投靠大内，成为清廷鹰犬。他一生被心魔所困，在正邪之间摇摆，最终众叛亲离，落得个悲惨下场。是梁羽生笔下塑造得非常成功的反派人物。出自梁羽生小说《七剑下天山》
     default_gender: male
@@ -34,7 +34,7 @@ heroes:
       agility: 25
   - key: hero_nalan_minghui
     name: 纳兰明慧
-    avatar: monkey/其他随机角色/文078_女.png
+    avatar: monkey/其他随机角色/文164_女.png
     archetype: civil
     flavor: 纳兰明慧身为清廷格格，却敢追随内心。她武功不俗，性情坚韧，在族群与情感之间毅然抉择。与杨云骢的情缘跨越敌对，既温柔又凛烈。乱世风雪中，她的执着像一盏灯，为七剑的故事添一抹柔光。她敢背离身份，也敢为爱承受代价。出自梁羽生小说《七剑下天山》
     default_gender: female
@@ -50,7 +50,7 @@ heroes:
       agility: 25
   - key: hero_miao_changfeng
     name: 缪长风
-    avatar: pig/武013.png
+    avatar: monkey/其他随机角色/武064_男_.png
     archetype: military
     flavor: 缪长风性烈如火，嫉恶如仇。身为天山七剑之一，他的剑势刚猛，行事果决，常在战局最险处冲锋。反清大义面前，他从不退缩，哪怕伤痕累累也要护同伴周全。其血性与正气，是七剑中最锋锐的一柄。他宁可战死，也不愿退后一步。出自梁羽生小说《七剑下天山》
     default_gender: male
@@ -66,7 +66,7 @@ heroes:
       agility: 25
   - key: hero_xin_longzi
     name: 辛龙子
-    avatar: pig/文016.png
+    avatar: monkey/其他随机角色/文114_男.png
     archetype: civil
     flavor: 辛龙子沉稳内敛，智勇双全。七剑之中他如定海神针，善于谋划大局，又能临阵决断。战场上他不以蛮勇取胜，而以奇策破敌。风雨岁月里，他以冷静守住七剑的心脉。他少言却善断，关键时刻常能定胜负。出自梁羽生小说《七剑下天山》
     default_gender: male
@@ -82,7 +82,7 @@ heroes:
       agility: 20
   - key: hero_liu_yufang
     name: 刘郁芳
-    avatar: monkey/其他随机角色/武083_女_.png
+    avatar: monkey_wu_female3.png
     archetype: military
     flavor: 刘郁芳英气勃发，巾帼不让须眉。身为七剑之一，她剑法凌厉，出手干脆，敢在战阵中直面强敌。她既有女子的柔韧，也有将士的刚烈。雪野刀光里，她是最亮的一抹红。她不惧牺牲，最怕辜负同伴的期待。出自梁羽生小说《七剑下天山》
     default_gender: female
@@ -98,7 +98,7 @@ heroes:
       agility: 35
   - key: hero_han_zhibang
     name: 韩志邦
-    avatar: monkey/其他随机角色/武066_男_.png
+    avatar: monkey/其他随机角色/武117_男.png
     archetype: military
     flavor: 韩志邦豪气干云，重情重义。天山七剑之一的他，战场上勇猛无比，遇险亦不退半步。与同伴并肩时，他常以身为盾，守护大义与友情。粗犷外表下，藏着细腻的忠诚。他的笑声豪迈，却藏着对天下苍生的牵挂。出自梁羽生小说《七剑下天山》
     default_gender: male
@@ -114,7 +114,7 @@ heroes:
       agility: 20
   - key: hero_yun_zhong
     name: 云重
-    avatar: pig/武088.png
+    avatar: pig/武091.png
     archetype: military
     flavor: 云重背负家国与亲情的双重枷锁。身为云蕾之兄，他一度为瓦剌效力，却心怀正义，在阵营之间痛苦抉择。武功高强却命途多舛，他的每一步都踩在家国伤口上。其悲剧让萍踪侠影更添苍凉。他的犹疑不是软弱，而是对亲情与大义的拉扯。出自梁羽生小说《萍踪侠影录》
     default_gender: male
@@ -130,7 +130,7 @@ heroes:
       agility: 20
   - key: hero_murong_xuanji
     name: 慕容璇玑
-    avatar: monkey_wen_female5.png
+    avatar: monkey/其他随机角色/文165_女.png
     archetype: civil
     flavor: 慕容璇玑美貌聪慧，心思细腻。她卷入卓一航与练霓裳的情感纠葛，既有情意，也有算计。柔声软语背后，是深藏的欲望与不甘。她在江湖里周旋，映照出爱情与权势的复杂。她的算计让人防备，却也流露对命运的不安。出自梁羽生小说《白发魔女传》
     default_gender: female
@@ -146,7 +146,7 @@ heroes:
       agility: 25
   - key: hero_dou_xianniang
     name: 窦线娘
-    avatar: monkey_wu_female6.png
+    avatar: monkey_wu_female3.png
     archetype: military
     flavor: 窦线娘巾帼英雄，侠气凌云。她行走隋唐乱世，刀剑间救民于危，与群雄周旋而不失本心。武功高强，胆识过人，敢与强敌正面相抗。她的传奇像史书里的一抹飞光，耀眼又决绝。她不为名利所动，只为百姓安宁而战。出自梁羽生小说《女帝奇英传》
     default_gender: female
@@ -162,7 +162,7 @@ heroes:
       agility: 30
   - key: hero_liangyshen_0122
     name: 江南
-    avatar: pig/文028.png
+    avatar: monkey/其他随机角色/文149_男.png
     archetype: civil
     flavor: 丐帮核心长老，相貌平凡却满腹机智、言辞风趣，素有江湖百晓生之誉。他武功虽不及绝顶宗师，却凭过人胆识、深厚人脉与奇巧计谋，在冰川、中原与东海多次助唐经天、金世遗化险为夷。江湖之中论消息灵通与随机应变，无人能出其右，是天山一脉最可靠的智囊与开心果。出自梁羽生小说《云海玉弓缘》
     default_gender: male
@@ -178,7 +178,7 @@ heroes:
       agility: 24
   - key: hero_liangyshen_0123
     name: 邹绛霞
-    avatar: monkey_wu_female4.png
+    avatar: monkey_wu_female3.png
     archetype: military
     flavor: 江南之妻，出身武林世家，性情爽朗大方，剑法扎实凌厉。她不以貌取人，慧眼识得江南的机智与侠义，二人结为欢喜冤家，同闯大江南北。每逢强敌压境，她常持剑护在夫君身前，进退有度、巾帼豪气十足，是正道群雄公认的贤内助与女中豪杰。出自梁羽生小说《云海玉弓缘》
     default_gender: female
@@ -194,7 +194,7 @@ heroes:
       agility: 26
   - key: hero_liangyshen_0124
     name: 李沁梅
-    avatar: monkey_wu_female5.png
+    avatar: monkey/其他随机角色/武083_女_.png
     archetype: military
     flavor: 唐晓澜外甥女，自幼受天山派熏陶，天真烂漫、热情赤诚。她初入江湖便对离经叛道的金世遗怀抱仰慕，屡次在正邪误会中挺身替他辩护。虽武功尚在成长之中，却胜在轻功灵动、心无城府，最终与钟展终成眷属，为波谲云诡的玉弓风云添上一抹清澈明快的亮色。出自梁羽生小说《云海玉弓缘》
     default_gender: female
@@ -210,7 +210,7 @@ heroes:
       agility: 34
   - key: hero_liangyshen_0125
     name: 钟展
-    avatar: pig/武056.png
+    avatar: pig/武021.png
     archetype: military
     flavor: 邙山派大弟子，吕四娘门下得力传人，为人端方正直、重情守诺。他奉师命行走江湖，面对孟神通等魔头毫不退缩，虽在感情上曾因曹锦儿与李沁梅陷入两难，却始终严守侠义本分。其邙山剑法中正平和、根基扎实，是正道年轻一辈的中坚力量。出自梁羽生小说《云海玉弓缘》
     default_gender: male
@@ -226,7 +226,7 @@ heroes:
       agility: 20
   - key: hero_liangyshen_0126
     name: 姬晓风
-    avatar: pig/文029.png
+    avatar: monkey/其他随机角色/文142_男.png
     archetype: civil
     flavor: 江湖人称“天下第一神偷”，轻功独步武林，善使易容与奇门巧计，却只盗贪官污吏与恶霸豪强。他与金世遗不打不相识，屡次在危急关头盗取密信、搅乱孟神通与西门牧野的阴谋。看似玩世不恭、游戏人间，实则心怀侠义底线，是清代江湖中极具魅力的奇人异士。出自梁羽生小说《云海玉弓缘》
     default_gender: male
@@ -258,7 +258,7 @@ heroes:
       agility: 30
   - key: hero_liangyshen_0128
     name: 西门牧野
-    avatar: pig/武057.png
+    avatar: pig/武055.png
     archetype: military
     flavor: 北五省绿林总瓢把子，武功高强、野心炽盛，为独霸绿林而与孟神通暗中勾结，试图吞并中原各派。他掌力刚猛霸道，手下爪牙众多，在江湖中横行霸道多年。面对金世遗与正道联军，他机关算尽却终究不敌大势，是江湖黑道中最具代表性的枭雄人物。出自梁羽生小说《云海玉弓缘》
     default_gender: male
@@ -274,7 +274,7 @@ heroes:
       agility: 16
   - key: hero_liangyshen_0129
     name: 唐努珠穆
-    avatar: pig/文030.png
+    avatar: monkey_wen_male4.png
     archetype: civil
     flavor: 尼泊尔王室俊彦，丰神俊朗、通晓礼乐兵书，亦习得西域上乘武艺。他倾慕冰川天女桂冰娥，不惜万里追随至中原，与唐经天展开一番风度翩翩的君子之争。纵然情场失意，他仍能克己守礼、顾全邦交大局，展现了域外贵胄难得的气度与涵养。出自梁羽生小说《冰川天女传》
     default_gender: male
@@ -290,7 +290,7 @@ heroes:
       agility: 20
   - key: hero_liangyshen_0130
     name: 毒龙尊者
-    avatar: pig/武058.png
+    avatar: monkey/其他随机角色/武114_男.png
     archetype: military
     flavor: 隐居海外蛇岛的绝世怪侠，金世遗的授业恩师。他早年遭正道迫害，性情愤世嫉俗，潜心钻研毒功与内家奇学，终成一代奇人。虽嘴上痛恨世人，却将孤苦无依的金世遗抚养成人并倾囊相授，临终前更嘱托徒儿莫为仇恨蒙蔽本心，实乃外冷内热的悲情高人。出自梁羽生小说《冰川天女传》
     default_gender: male
@@ -306,7 +306,7 @@ heroes:
       agility: 16
   - key: hero_liangyshen_0131
     name: 铁珊瑚
-    avatar: monkey/其他随机角色/武083_女_.png
+    avatar: monkey/其他随机角色/武128_女.png
     archetype: military
     flavor: 陕西名侠铁飞龙之女，生性娇憨明媚、嫉恶如仇，手持双刀穿梭大漠关山。她因敬仰岳鸣珂的侠名而暗生情愫，屡次在官兵与魔教围攻中挺身相助，毫不畏惧强权。她爱得热烈坦荡，最终为护心上人与大义而香消玉殒，其赤诚壮烈令岳鸣珂抱憾终生。出自梁羽生小说《白发魔女传》
     default_gender: female
@@ -322,7 +322,7 @@ heroes:
       agility: 34
   - key: hero_liangyshen_0132
     name: 铁飞龙
-    avatar: pig/武059.png
+    avatar: pig/武056.png
     archetype: military
     flavor: 陕西武林名宿，铁珊瑚之父，号称“铁掌飞龙”，素以仗义疏财、急公好义闻名西北。他深恨明末阉党与朝廷奸佞，多次掩护抗敌义士与绿林好汉，与练霓裳亦有不浅交情。一身刚猛铁掌与大刀功夫极具威势，虽年岁已长，临阵搏杀仍不减当年虎威。出自梁羽生小说《白发魔女传》
     default_gender: male
@@ -338,7 +338,7 @@ heroes:
       agility: 16
   - key: hero_liangyshen_0133
     name: 红花鬼母
-    avatar: monkey_wu_female.png
+    avatar: monkey_wu_female6.png
     archetype: military
     flavor: 西域武林赫赫有名的邪派女魔头，金独异之妻，擅长毒沙暗器与阴狠鞭法，行踪诡秘。她性情乖僻狠辣，为夺秘宝与报私怨，在明末江湖掀起连番血案，曾令武当与绿林群雄大感棘手。虽最终败于正道侠客剑下，其凶名仍在江湖流传许久。出自梁羽生小说《白发魔女传》
     default_gender: female
@@ -354,7 +354,7 @@ heroes:
       agility: 28
   - key: hero_liangyshen_0134
     name: 金独异
-    avatar: pig/武060.png
+    avatar: pig/武065.png
     archetype: military
     flavor: 红花鬼母之夫，投靠东厂阉党与后金势力的武林大魔头，身负绝顶阴毒掌力与暗器功夫。他心狠手辣、贪婪无厌，不仅残害忠良，更屡次设局暗算卓一航与练霓裳。其武功路数狠辣刁钻，是明末正邪交锋中最令人切齿的鹰犬高手之一。出自梁羽生小说《白发魔女传》
     default_gender: male
@@ -370,7 +370,7 @@ heroes:
       agility: 20
   - key: hero_liangyshen_0135
     name: 耿绍南
-    avatar: pig/武061.png
+    avatar: pig/武026.png
     archetype: military
     flavor: 武当派年轻弟子，卓一航师弟，容貌俊秀却心胸狭隘、工于心计。他因嫉妒卓一航继任掌门之位，屡次在门派内挑拨是非，甚至勾结外敌陷害同门，直接加剧了武当与练霓裳的决裂。虽习得武当上乘剑法，却因私欲熏心而自毁前程。出自梁羽生小说《白发魔女传》
     default_gender: male
@@ -386,7 +386,7 @@ heroes:
       agility: 24
   - key: hero_liangyshen_0136
     name: 白敏
-    avatar: pig/文031.png
+    avatar: monkey/其他随机角色/文126_男.png
     archetype: civil
     flavor: 武当派门下弟子，卓一航师弟，为人忠厚老实、明辨是非。在武当群老苛责卓一航、耿绍南暗中作祟之际，他始终站在公道一边，尽力维护师兄与门派清誉。他虽不以锐利锋芒著称，却精熟道家经义与稳健剑理，在门派动荡之时默默守住武当的仁义根基。出自梁羽生小说《白发魔女传》
     default_gender: male
@@ -402,7 +402,7 @@ heroes:
       agility: 18
   - key: hero_liangyshen_0137
     name: 多格多
-    avatar: pig/文032.png
+    avatar: monkey/其他随机角色/文106_男.png
     archetype: civil
     flavor: 清初手握重兵的亲王，生性多疑残忍，极擅权谋统御与分化瓦解江湖义士。他坐镇京师，网罗楚昭南等叛徒与大内高手，对天山七剑及反清志士展开残酷围剿。虽自身武艺不算绝顶，却凭雄厚兵权与阴险算计成为七剑反清路上最难缠的朝廷大敌。出自梁羽生小说《七剑下天山》
     default_gender: male
@@ -418,7 +418,7 @@ heroes:
       agility: 14
   - key: hero_liangyshen_0138
     name: 刘精一
-    avatar: pig/武062.png
+    avatar: pig/武085.png
     archetype: military
     flavor: 天地会抗清义士，刘郁芳之父，为人刚直豪迈，深得绿林豪杰敬重。清军入关后，他在山东与关外秘密联络义军，筹集粮饷、掩护志士，屡次与清廷鹰犬浴血周旋。他刀法沉雄老辣，教女有方，即便身陷绝境仍誓死不降，尽显乱世义士的铮铮铁骨。出自梁羽生小说《七剑下天山》
     default_gender: male
@@ -434,7 +434,7 @@ heroes:
       agility: 16
   - key: hero_liangyshen_0139
     name: 武元英
-    avatar: pig/武063.png
+    avatar: monkey/其他随机角色/武117_男.png
     archetype: military
     flavor: 天山七剑之一武琼瑶之兄，自幼随父习武，刀剑双绝，胸怀反清大志。他与妹妹一同投身抗清义举，在战场上身先士卒、不避锋镝，常与凌未风、韩志邦并肩破敌。为人沉毅果敢，护妹心切，是义军阵中深受信赖的悍将与侠客。出自梁羽生小说《七剑下天山》
     default_gender: male
@@ -450,7 +450,7 @@ heroes:
       agility: 20
   - key: hero_liangyshen_0140
     name: 张风府
-    avatar: pig/文033.png
+    avatar: monkey/其他随机角色/文114_男.png
     archetype: civil
     flavor: 张士诚之后、张丹枫之父，隐居塞外多年，背负复兴先祖基业的沉重遗愿。他熟读兵书典籍，智谋深沉，一生苦心谋划宝藏与复国大计，却在国难当头时终于为儿子的大义所感。其隐忍与执念交织的半生，深刻折射出明代改朝换代之际遗民的悲壮命运。出自梁羽生小说《萍踪侠影录》
     default_gender: male
@@ -466,7 +466,7 @@ heroes:
       agility: 14
   - key: hero_liangyshen_0141
     name: 周山民
-    avatar: pig/武064.png
+    avatar: pig/武049.png
     archetype: military
     flavor: 绿林中赫赫有名的侠盗好汉，性情豪爽粗犷，最敬重张丹枫的侠名与气度。他武功刚猛实用，擅使重兵器与近身搏杀，在京师与边关屡次率领弟兄协助张丹枫抗击瓦剌奸细与锦衣卫。平日大碗喝酒、快意江湖，遇事则一诺千金，绝不负朋友重托。出自梁羽生小说《萍踪侠影录》
     default_gender: male
@@ -482,7 +482,7 @@ heroes:
       agility: 16
   - key: hero_liangyshen_0142
     name: 澹台镜明
-    avatar: monkey_wu_female2.png
+    avatar: monkey/其他随机角色/武128_女.png
     archetype: military
     flavor: 武林名宿澹台灭明之女，性情娇俏率真，剑法轻巧灵动，与云蕾情同姐妹。她爱憎分明、敢作敢为，曾因倾慕张丹枫而闹出不少趣事，后在江湖历练中逐渐成熟，与周山民结为良缘。危难之际她亦能挺身挥剑，展现了武林世家女儿的胆识与真性情。出自梁羽生小说《萍踪侠影录》
     default_gender: female
@@ -498,7 +498,7 @@ heroes:
       agility: 32
   - key: hero_liangyshen_0143
     name: 毕道凡
-    avatar: pig/文034.png
+    avatar: monkey/其他随机角色/文108_男.png
     archetype: civil
     flavor: 江湖人称“潮音和尚”的师兄，亦是云蕾的授业恩师，精于医卜星象与上乘剑法。他看破红尘名利，常以云游道人姿态现身乱局，暗中点拨张丹枫与云蕾化解世仇。他处事超然物外却心怀慈悲，既有世外高人的通透智慧，又有深藏不露的武学修为。出自梁羽生小说《萍踪侠影录》
     default_gender: male
@@ -514,7 +514,7 @@ heroes:
       agility: 16
   - key: hero_liangyshen_0144
     name: 石英
-    avatar: pig/武066.png
+    avatar: pig/武021.png
     archetype: military
     flavor: 明代江湖中德高望重的关东大侠，剑法老辣沉雄，素以扶危济困闻名。他与张丹枫志同道合，在瓦剌铁骑南犯、京师危急之际，慨然联络群雄驰援边关。其人沉稳刚毅、不畏权贵，纵然年迈犹能横刀跃马，堪称草莽中一身正气的楷模。出自梁羽生小说《萍踪侠影录》
     default_gender: male
@@ -530,7 +530,7 @@ heroes:
       agility: 16
   - key: hero_liangyshen_0145
     name: 铁镜心
-    avatar: pig/文035.png
+    avatar: monkey/其他随机角色/文114_男.png
     archetype: civil
     flavor: 出身江南书香与武学兼修之门，才华横溢、温润如玉，与于承珠青梅竹马终成眷属。他虽武功略逊于绝顶剑客，却精于谋略与文墨，能以沉静头脑剖析朝堂与江湖的错综局势。面对奸佞陷害与强敌挑衅，他始终儒雅从容、不失气节，是难得的文侠典范。出自梁羽生小说《散花女侠》
     default_gender: male
@@ -546,7 +546,7 @@ heroes:
       agility: 16
   - key: hero_liangyshen_0146
     name: 叶成林
-    avatar: pig/武067.png
+    avatar: pig/武023.png
     archetype: military
     flavor: 忠义之后，天资聪颖、武功不俗，早年因倾慕于承珠而默默追随左右。虽知于承珠心有所属，他却不生怨妒，反而在边关烽火中舍命相护，以坦荡君子之风成全所爱。其剑法刚健凌厉，为人重情重义、深明大义，是乱世江湖中令人敬佩的痴情侠客。出自梁羽生小说《散花女侠》
     default_gender: male
@@ -562,7 +562,7 @@ heroes:
       agility: 22
   - key: hero_liangyshen_0147
     name: 王燕羽
-    avatar: monkey_wu_female3.png
+    avatar: monkey_wu_female6.png
     archetype: military
     flavor: 王龙客之妹，身处安禄山叛军阵营却本性良善、明辨大义。她剑法轻灵秀美，曾受兄长之命周旋于大唐义士之间，却在目睹铁摩勒与段珪璋的忠烈气节后幡然醒悟，暗中屡次相助正道脱险。她在兄妹亲情与天下大义间饱受煎熬，最终选择站在正义一方。出自梁羽生小说《大唐游侠传》
     default_gender: female
@@ -578,7 +578,7 @@ heroes:
       agility: 28
   - key: hero_liangyshen_0148
     name: 王龙客
-    avatar: pig/文036.png
+    avatar: monkey/其他随机角色/文149_男.png
     archetype: civil
     flavor: 安禄山麾下头号军师兼高手，出身名门却甘为叛军鹰犬，精通兵法谋略与点穴奇功。他狡诈多智、心狠手辣，屡次设下毒计陷害段珪璋与大唐忠良，在长安与洛阳之间兴风作浪。其文武兼备而又阴险难测，是盛唐群侠最难对付的智谋型反派。出自梁羽生小说《大唐游侠传》
     default_gender: male
@@ -610,7 +610,7 @@ heroes:
       agility: 22
   - key: hero_liangyshen_0150
     name: 尉迟炯
-    avatar: pig/武068.png
+    avatar: pig/武084.png
     archetype: military
     flavor: 清廷大内顶尖高手，出身西域武学世家，内功深厚、掌剑双绝，奉朝廷密旨统领众多爪牙围剿江湖义士。他性情阴鸷骄傲，视中原侠客如草芥，在京师与江海天、金逐流等人展开连番恶战。虽最终败亡于正道群侠之手，其强横武力曾令六合帮与天山后人如临大敌。出自梁羽生小说《侠骨丹心》
     default_gender: male
@@ -627,7 +627,7 @@ heroes:
   blue:
   - key: hero_shangguan_tianye
     name: 上官天野
-    avatar: pig/武080.png
+    avatar: pig/武073.png
     archetype: military
     flavor: 上官天野亦正亦邪，行事难测。武功高强却不愿受门派约束，他与练霓裳的交集让人看见人性深处的矛盾。江湖风雨里，他像一柄游离的刀，随时可能改变局势。正邪之间的灰色，是他最真实的底色。他既渴望自由，又难免被情义牵绊。出自梁羽生小说《白发魔女传》
     default_gender: male
@@ -643,7 +643,7 @@ heroes:
       agility: 25
   - key: hero_qiuran_ke
     name: 虬髯客
-    avatar: pig_wu_male2.png
+    avatar: pig/武028.png
     archetype: military
     flavor: 虬髯客豪迈不羁，侠肝义胆。风尘三侠之一的他，既有江湖浪子的洒脱，也有护国济民的担当。武功深厚，行事磊落，出手即是风雷。乱世里他如狂风，卷起一段英雄传说。他的豪迈与担当，让群雄心服口服。出自梁羽生小说《女帝奇英传》
     default_gender: male
@@ -659,7 +659,7 @@ heroes:
       agility: 20
   - key: hero_gu_zhihua
     name: 谷之华
-    avatar: monkey_wu_female.png
+    avatar: monkey/其他随机角色/武128_女.png
     archetype: military
     flavor: 谷之华是邙山派掌门吕四娘的关门弟子，性情温婉而坚韧。她在《云海玉弓缘》中与金世遗相识相知，两人情投意合，却因厉胜男的痴恋与江湖恩怨而屡生波折。她不以出身论人，始终以真心待金世遗，最终在《冰河洗剑录》中与他结为伴侣。她武功承邙山派一脉，后来接任掌门。出自梁羽生小说《云海玉弓缘》
     default_gender: female
@@ -675,7 +675,7 @@ heroes:
       agility: 30
   - key: hero_yun_lei
     name: 云蕾
-    avatar: monkey_wen_female7.png
+    avatar: monkey_wen_female9.png
     archetype: civil
     flavor: 她是瓦剌公主，本该与中原侠客势不两立。然而情之所起，不问敌我。与张丹枫相遇于乱世烽烟，她放下公主身份，他搁置国仇家恨，两人以真心跨越了本不可逾越的鸿沟。她性情温婉却意志坚定，在家国与儿女之间从容抉择。萍踪万里，侠影双飞，她与张丹枫的爱情是梁羽生笔下最纯粹的传奇。出自梁羽生小说《萍踪侠影录》
     default_gender: female
@@ -691,7 +691,7 @@ heroes:
       agility: 30
   - key: hero_tang_xiaolan
     name: 唐晓澜
-    avatar: pig_wu_male7.png
+    avatar: pig/武085.png
     archetype: military
     flavor: 天山派掌门，康熙年间的武林宗师。他为人敦厚，游走于朝廷与江湖之间。作为唐经天之父，他虽不如妻子吕四娘那般锋芒毕露，却以内功深厚、处事稳重著称。他以大智若愚的姿态化解无数危机，是承上启下的宗师级人物。出自梁羽生小说《江湖三女侠》
     default_gender: male
@@ -707,7 +707,7 @@ heroes:
       agility: 20
   - key: hero_ling_weifeng
     name: 凌未风
-    avatar: pig_wu_male7.png
+    avatar: pig/武072.png
     archetype: military
     flavor: 凌未风是晦明禅师的关门弟子，天山七剑之一。他因情伤与误会远走西域，投师天山，练成天山剑法；后与易兰珠、桂仲明等七剑并肩抗清，成为天山派承前启后的掌门人物。他性情沉毅，重情重义，与刘郁芳的一段旧情始终难圆。出自梁羽生小说《七剑下天山》
     default_gender: male
@@ -723,7 +723,7 @@ heroes:
       agility: 20
   - key: hero_gui_zhongming
     name: 桂仲明
-    avatar: pig/武080.png
+    avatar: monkey/其他随机角色/武111_男.png
     archetype: military
     flavor: 七剑之中，他是最勇猛的那一把刀。身为清朝遗民后代，他骨子里流淌着反清复明的热血。性格耿直，出手果决，战阵之上从无退缩——七剑若论战力，当推此人为首。他与凌未风等人并肩作战，在风雨飘摇的年代里，以一腔热血书写家国大义。梁羽生笔下最具热血精神的侠客形象。出自梁羽生小说《七剑下天山》
     default_gender: male
@@ -739,7 +739,7 @@ heroes:
       agility: 20
   - key: hero_wu_qiongyao
     name: 武琼瑶
-    avatar: monkey_wu_female.png
+    avatar: monkey_wu_female3.png
     archetype: military
     flavor: 七剑之中，她是最刚烈的那一抹红颜。性如烈火，剑若秋霜，战场上她与男儿并肩杀敌，从不落于人后。与桂仲明情深意重，二人在抗清烽火中结下生死之缘。她不是躲在男人身后的柔弱女子，而是能独当一面的巾帼豪杰。七剑下天山，她的身影同样不可或缺。梁羽生笔下经典女侠形象。出自梁羽生小说《七剑下天山》
     default_gender: female
@@ -755,7 +755,7 @@ heroes:
       agility: 30
   - key: hero_yang_yuncong
     name: 杨云骢
-    avatar: monkey_wu_male12.png
+    avatar: monkey/其他随机角色/武066_男_.png
     archetype: military
     flavor: 七剑之一，断金切玉。他是天山派晦明禅师的高徒，手持青干剑，剑气如虹。他性格沉稳，心怀大义，在七剑下天山的反清斗争中发挥了中流砥柱的作用。他与纳兰明慧的跨国恋情凄美动人，最终为了大义牺牲自我，留下女儿易兰珠传承侠义火种。梁羽生笔下悲剧英雄的代表。出自梁羽生小说《七剑下天山》
     default_gender: male
@@ -771,7 +771,7 @@ heroes:
       agility: 25
   - key: hero_yue_mingke
     name: 岳鸣珂
-    avatar: pig/武021.png
+    avatar: pig/武082.png
     archetype: military
     flavor: 武当门人岳鸣珂，剑术深厚，行事端方。作为卓一航师兄，他在正道与情义的夹缝中见证了白发魔女的悲剧。江湖风雨里，他既是门规的守卫者，也是内心动摇的见证人。剑光之下，忠与情的抉择让他一生难安。他的克制与犹疑，映照出武当门人的沉重责任。出自梁羽生小说《白发魔女传》
     default_gender: male
@@ -787,7 +787,7 @@ heroes:
       agility: 20
   - key: hero_yi_lanzhu
     name: 易兰珠
-    avatar: monkey_wu_female.png
+    avatar: monkey_wu_female2.png
     archetype: military
     flavor: 易兰珠出身名门，气质清冷却情深似海。她与张丹枫、金逐流纠葛难解，在国仇家恨与儿女情长间辗转。武功不弱，心性更坚，宁以牺牲换他人平安。她的选择如玉弓之弦，绷紧了整段爱情的悲音。她的隐忍与担当，让她成为故事里最深情的一束光。出自梁羽生小说《云海玉弓缘》
     default_gender: female
@@ -803,7 +803,7 @@ heroes:
       agility: 30
   - key: hero_jin_zhuliu
     name: 金逐流
-    avatar: pig/武032.png
+    avatar: monkey/其他随机角色/武064_男_.png
     archetype: military
     flavor: 金逐流是金世遗与谷之华之子，也是《侠骨丹心》的主角。他剑法得父亲真传，性情豪迈不羁，初入江湖便卷入帮派纷争，与史红英相识相恋，又与厉南星等青年侠士由疑忌走向并肩。他行事敢爱敢恨，剑法狂放如风。出自梁羽生小说《侠骨丹心》
     default_gender: male
@@ -819,7 +819,7 @@ heroes:
       agility: 30
   - key: hero_li_yi
     name: 李逸
-    avatar: pig/武023.png
+    avatar: pig/武087.png
     archetype: military
     flavor: 李逸少年英气，剑胆琴心。行走唐代江湖，他扶危济困、惩恶扬善，以热血书写侠义。武功高强而不恃强，内心更重承诺与情义。风云起处，他是大唐游侠的代表身影。他的坦荡与赤诚，让他在乱世中格外醒目。出自梁羽生小说《大唐游侠传》
     default_gender: male
@@ -835,7 +835,7 @@ heroes:
       agility: 25
   - key: hero_tie_mole
     name: 铁摩勒
-    avatar: pig/武013.png
+    avatar: pig/武091.png
     archetype: military
     flavor: 铁摩勒沉稳如山，是李逸最可靠的同伴。武功深厚，行事谨慎，却在大义面前从不含糊。战阵中他以坚韧守护队伍，江湖里他以义气赢得敬重。若说李逸是火，他便是那块稳固的石。他寡言却可信，常在危急关头稳住全局。出自梁羽生小说《大唐游侠传》
     default_gender: male
@@ -851,7 +851,7 @@ heroes:
       agility: 15
   - key: hero_liangyshen_0106
     name: 冯瑛
-    avatar: monkey_wu_female4.png
+    avatar: monkey/其他随机角色/武083_女_.png
     archetype: military
     flavor: 江湖三女侠之一，冯琳孪生姐姐，拜师易兰珠门下，得天山剑法真传。她性情温婉沉静、处事顾全大局，与唐晓澜结为伉俪后共同执掌天山派，于康雍年间周旋于朝廷与绿林之间。面对清廷鹰犬与邪派强敌，她剑势绵密沉稳，既有大家闺秀的端庄气度，又不失一代女宗师的凛然风骨。出自梁羽生小说《江湖三女侠》
     default_gender: female
@@ -867,7 +867,7 @@ heroes:
       agility: 22
   - key: hero_liangyshen_0107
     name: 冯琳
-    avatar: monkey_wu_female5.png
+    avatar: monkey_wu_female.png
     archetype: military
     flavor: 江湖三女侠之一，冯瑛孪生妹妹，早年被魔头掳去抚养，养成泼辣直爽、嫉恶如仇的烈性脾气。回归正道后，她剑法凌厉奇诡，专打江湖败类与朝廷爪牙，行事向来风风火火、快意恩仇。她与李治并肩闯荡江湖，敢爱敢恨、豪气干云，是康熙朝武林中最耀眼也最难驯服的一朵铿锵玫瑰。出自梁羽生小说《江湖三女侠》
     default_gender: female
@@ -899,7 +899,7 @@ heroes:
       agility: 30
   - key: hero_liangyshen_0109
     name: 桂华生
-    avatar: pig/武048.png
+    avatar: pig/武077.png
     archetype: military
     flavor: 桂仲明与冒浣莲之子，桂冰娥之父，幼年家逢剧变后远走西域，凭超凡悟性融会天山剑法与域外奇功，自成冰川一脉剑宗。他性情孤高清绝，因早年情伤而隐居雪域冰宫，却在关键时刻屡次指点后辈、震慑群邪。其玄铁剑法寒气逼人，人虽在天涯之外，威名仍令中原武林深深敬畏。出自梁羽生小说《冰川天女传》
     default_gender: male
@@ -915,7 +915,7 @@ heroes:
       agility: 18
   - key: hero_liangyshen_0110
     name: 江海天
-    avatar: pig/武049.png
+    avatar: pig/武076.png
     archetype: military
     flavor: 金世遗大弟子，出身农家却天资淳厚，得师父倾囊相授正邪合一的绝世武功，后来成为天山新派的武林盟主。他为人忠厚笃实、重信守诺，在《冰河洗剑录》中一路护送谷中莲、挫败萨福鼎与邪派阴谋，终以仁德与实力赢得天下群雄共尊。他既无金世遗早年的乖戾，却继承了师门最炽热的侠义肝胆。出自梁羽生小说《冰河洗剑录》
     default_gender: male
@@ -931,7 +931,7 @@ heroes:
       agility: 18
   - key: hero_liangyshen_0111
     name: 谷中莲
-    avatar: monkey/其他随机角色/武083_女_.png
+    avatar: monkey_wu_female.png
     archetype: military
     flavor: 谷之华义女，自幼随师长修习邙山派剑法，容貌清丽、性情明慧坚韧。她与江海天在颠沛流离的江湖险局中相知相守，面对权贵逼迫与强敌环伺从不低头，多次以巧智与剑术化险为夷。婚后她辅佐江海天主持武林正义，成为一代女中豪杰，其沉着果决颇具师母谷之华的遗风。出自梁羽生小说《冰河洗剑录》
     default_gender: female
@@ -947,7 +947,7 @@ heroes:
       agility: 26
   - key: hero_liangyshen_0112
     name: 厉南星
-    avatar: pig/武050.png
+    avatar: monkey_wu_male13.png
     archetype: military
     flavor: 厉胜男侄孙，背负魔教遗孤之名闯荡江湖，自小练就诡异凌厉的天魔剑法与修罗阴煞功。他初因身世受正道猜忌，性情孤傲冷峻，却在结识金逐流与史红英后逐渐敞开心扉，最终站在正义一边抗击奸佞。他重情重义、宁折不弯，以一身正邪莫辨的绝世剑法洗刷家族旧污，成为一代奇侠。出自梁羽生小说《侠骨丹心》
     default_gender: male
@@ -963,7 +963,7 @@ heroes:
       agility: 30
   - key: hero_liangyshen_0113
     name: 史红英
-    avatar: monkey_wu_female.png
+    avatar: monkey_wu_female2.png
     archetype: military
     flavor: 六合帮老帮主史白都之妹，虽生于显赫帮派却最厌权谋倾轧，剑法精妙、胆识过人。她与金逐流不打不相识，二人同闯京师龙潭虎穴，揭破清廷鹰犬与叛徒的连环诡计。她外柔内刚、是非分明，关键时刻敢于大义灭亲，既守住了六合帮的侠义底色，也赢得金逐流的一生挚爱。出自梁羽生小说《侠骨丹心》
     default_gender: female
@@ -979,7 +979,7 @@ heroes:
       agility: 26
   - key: hero_liangyshen_0114
     name: 陈天宇
-    avatar: pig/武051.png
+    avatar: monkey/其他随机角色/武066_男_.png
     archetype: military
     flavor: 陈玄机后人，出身武林世家，剑法沉稳凌厉，为人谦和重义。他曾痴恋冰川天女桂冰娥，却在得知唐经天与她两情相悦后坦然成全，毫无怨怼嫉恨，反而在危难之际屡次舍身相助。其磊落胸怀与君子风度，与他那柄纵横雪域与中原的青锋同样光彩照人，深得正道前辈推崇。出自梁羽生小说《冰川天女传》
     default_gender: male
@@ -995,7 +995,7 @@ heroes:
       agility: 20
   - key: hero_liangyshen_0115
     name: 段珪璋
-    avatar: pig/武052.png
+    avatar: monkey/其他随机角色/武066_男_.png
     archetype: military
     flavor: 大唐开元天宝年间的绝顶义侠，与南霁云结为生死之交，武功深不可测，尤擅大金刚掌与剑法。安史之乱爆发前夕，他识破安禄山反谋，孤身周旋于朝野与江湖之间，为护送军情与解救义兄不惜血战群魔。其忠肝义胆与舍生取义的壮烈气节，撑起了盛唐江湖最雄浑的一脊风骨。出自梁羽生小说《大唐游侠传》
     default_gender: male
@@ -1011,7 +1011,7 @@ heroes:
       agility: 16
   - key: hero_liangyshen_0116
     name: 夏凌霜
-    avatar: monkey_wu_female2.png
+    avatar: monkey_wu_female5.png
     archetype: military
     flavor: 段珪璋之妻窦线娘的同门师妹，容貌清雅，剑法轻灵迅疾，兼具智计与胆魄。安史之乱中，她与铁摩勒、空空儿等人并肩护唐，多次潜入敌营探查军情、营救义士。面对战火纷飞与身世波折，她始终从容镇定，以柔肩担起家国重任，与铁摩勒的一段深情更是乱世中难得的暖色。出自梁羽生小说《大唐游侠传》
     default_gender: female
@@ -1027,7 +1027,7 @@ heroes:
       agility: 32
   - key: hero_liangyshen_0117
     name: 空空儿
-    avatar: pig/武053.png
+    avatar: duck_wu_male1.png
     archetype: military
     flavor: 盛唐武林第一奇侠，轻功与暗器天下无双，剑术更是出神入化，来去无影如鬼魅。他行事不拘常规、亦正亦邪，早年与师弟精精儿各事其主，却始终守着心底的家国大义。安史之乱时，他暗中相助郭子仪与大唐游侠，屡破敌酋阴谋，以一己之力震慑藩镇群雄，留下一段神龙见首不见尾的传奇。出自梁羽生小说《大唐游侠传》
     default_gender: male
@@ -1043,7 +1043,7 @@ heroes:
       agility: 34
   - key: hero_liangyshen_0118
     name: 精精儿
-    avatar: pig/武054.png
+    avatar: pig/武015.png
     archetype: military
     flavor: 空空儿同门师弟，武功与师兄伯仲之间，精于暗杀、轻功与绝命剑法，身形如电、招招夺命。他为安禄山与史思明阵营效力，屡次与段珪璋、铁摩勒等大唐义士生死相搏，成为唐军心腹大患。虽立场站在反派一边，其武道造诣之深、出手之果决，仍令正道群雄不敢有丝毫轻视。出自梁羽生小说《大唐游侠传》
     default_gender: male
@@ -1059,7 +1059,7 @@ heroes:
       agility: 34
   - key: hero_liangyshen_0119
     name: 冒浣莲
-    avatar: monkey_wen_female1.png
+    avatar: monkey/其他随机角色/文167_女.png
     archetype: civil
     flavor: 明末名士冒辟疆之女，才情卓绝、熟谙诗书兵法，虽非绝顶武者却深得傅青主与天山诸侠器重。她随七剑奔走大漠与中原，运筹帷幄、化解无数险局，又以温润智慧抚平桂仲明的心灵创伤。乱世烽烟之中，她以一介才女之身周旋群雄，成为天山七剑不可或缺的智囊与精神支柱。出自梁羽生小说《七剑下天山》
     default_gender: female
@@ -1075,7 +1075,7 @@ heroes:
       agility: 20
   - key: hero_liangyshen_0120
     name: 段克邪
-    avatar: pig/武055.png
+    avatar: pig/武023.png
     archetype: military
     flavor: 段珪璋之子，自幼得名师真传，剑法凌厉洒脱，更有一身孤傲不屈的侠气。他在安史之乱后的残唐乱世中单骑独行，与史思明之女史若梅因龙凤宝钗结缘，跨越敌我阵营与家仇国恨。面对藩镇割据与江湖阴谋，他凭手中长剑斩破迷雾，既有父辈的忠义血性，又多几分少年游侠的率真果敢。出自梁羽生小说《龙凤宝钗缘》
     default_gender: male
@@ -1091,7 +1091,7 @@ heroes:
       agility: 26
   - key: hero_liangyshen_0121
     name: 史若梅
-    avatar: monkey_wu_female3.png
+    avatar: monkey_wu_female5.png
     archetype: military
     flavor: 史思明之女，虽生于叛军显贵之家，却明辨是非、厌恶杀戮，化名“红线”闯荡江湖。她剑法精纯、身手矫健，与段克邪在刀光剑影中相识相恋，最终毅然背离父兄野心，投身平定战乱的正义阵营。她敢于向命运与出身抗争，既有女侠的凛然英气，又不失儿女柔情，令人动容。出自梁羽生小说《龙凤宝钗缘》
     default_gender: female
@@ -1123,7 +1123,7 @@ heroes:
       agility: 40
   - key: hero_hongxian_nv
     name: 红线女
-    avatar: monkey_wen_female3.png
+    avatar: monkey/其他随机角色/文169_女.png
     archetype: civil
     flavor: 红线女身手轻灵，来去无踪。她以盗取金合名动江湖，却不为贪财，只为惩奸扶弱。侠心与机智并存，使她在乱世中自成一道风景。她的传说像一缕红线，穿过世俗与传奇。她来如风去无影，却总留下公道与传颂。出自梁羽生小说《女帝奇英传》
     default_gender: female
@@ -1155,7 +1155,7 @@ heroes:
       agility: 45
   - key: hero_liangyshen_0101
     name: 唐经天
-    avatar: monkey_wu_male1.png
+    avatar: pig/武085.png
     archetype: military
     flavor: 天山派掌门唐晓澜与冯瑛之子，自幼承袭天山剑法与深厚内功，文武兼修，气度儒雅。他远赴冰川结识桂冰娥，屡次在正邪纷争与清廷围剿中力挽狂澜，既能以大须弥剑式克敌制胜，又以宽厚胸襟化解江湖怨怼。在天山一脉承前启后之际，他以仁侠风范稳住武林大局，堪称一代宗师。出自梁羽生小说《冰川天女传》
     default_gender: male

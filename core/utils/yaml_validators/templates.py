@@ -136,6 +136,28 @@ def validate_item_templates(data: dict, *, file: str = "item_templates.yaml") ->
                             "expected a positive integer",
                         )
 
+        required_pool = payload.get("required_item_pool") if isinstance(payload, dict) else None
+        if required_pool is not None:
+            pool_path = f"{path}.effect_payload.required_item_pool"
+            if not isinstance(required_pool, dict):
+                result.add(file, pool_path, "expected a mapping")
+            else:
+                total_quantity = required_pool.get("total_quantity")
+                if isinstance(total_quantity, bool) or not isinstance(total_quantity, int) or total_quantity <= 0:
+                    result.add(file, f"{pool_path}.total_quantity", "expected a positive integer")
+                pool_keys = required_pool.get("item_keys")
+                if not isinstance(pool_keys, list) or not pool_keys:
+                    result.add(file, f"{pool_path}.item_keys", "expected a non-empty list of item keys")
+                else:
+                    seen_pool_keys: set[str] = set()
+                    for key_idx, pool_key in enumerate(pool_keys):
+                        if not isinstance(pool_key, str) or not pool_key.strip():
+                            result.add(file, f"{pool_path}.item_keys[{key_idx}]", "expected a non-empty string")
+                        elif pool_key in seen_pool_keys:
+                            result.add(file, f"{pool_path}.item_keys[{key_idx}]", f"duplicate item_key '{pool_key}'")
+                        else:
+                            seen_pool_keys.add(pool_key)
+
     return result
 
 

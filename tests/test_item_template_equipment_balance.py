@@ -162,6 +162,16 @@ STRATEGIC_ITEM_STORAGE = {
     "mingjiao_fire_seed": 1,
     "mingjiao_holy_fire_token": 1,
     "xiaozhao_recruit_scroll": 150,
+    "sengoku_card_oda_nobunaga": 1,
+    "sengoku_card_tokugawa_ieyasu": 1,
+    "sengoku_card_uesugi_kenshin": 1,
+    "sengoku_card_toyotomi_hideyoshi": 1,
+    "sengoku_card_takeda_shingen": 1,
+    "sengoku_card_sanada_yukimura": 1,
+    "sengoku_card_otani_yoshitsugu": 1,
+    "sengoku_card_mori_motonari": 1,
+    "sengoku_card_sanada_masayuki": 1,
+    "sengoku_card_ishida_mitsunari": 1,
 }
 
 

@@ -217,7 +217,7 @@ def check_training_view(request, pk: int):
 
 @login_required
 @require_POST
-@rate_limit_redirect("guest_allocate_points", limit=40, window_seconds=60)
+@rate_limit_redirect("guest_allocate_points", limit=240, window_seconds=60)
 def allocate_points_view(request, pk: int):
     """
     门客属性加点视图

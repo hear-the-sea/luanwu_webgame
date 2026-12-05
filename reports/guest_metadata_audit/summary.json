@@ -1,0 +1,229 @@
+{
+  "total_guests": 4709,
+  "total_batches": 24,
+  "total_issues": 256,
+  "severity_counts": {
+    "warning": 194,
+    "error": 62
+  },
+  "issue_code_counts": {
+    "short_flavor": 101,
+    "missing_flavor": 62,
+    "source_hint_mismatch": 2,
+    "missing_source_text": 91
+  },
+  "batch_stats": [
+    {
+      "batch_id": 1,
+      "guest_count": 200,
+      "issue_count": 21
+    },
+    {
+      "batch_id": 2,
+      "guest_count": 200,
+      "issue_count": 2
+    },
+    {
+      "batch_id": 3,
+      "guest_count": 200,
+      "issue_count": 1
+    },
+    {
+      "batch_id": 4,
+      "guest_count": 200,
+      "issue_count": 4
+    },
+    {
+      "batch_id": 5,
+      "guest_count": 200,
+      "issue_count": 0
+    },
+    {
+      "batch_id": 6,
+      "guest_count": 200,
+      "issue_count": 1
+    },
+    {
+      "batch_id": 7,
+      "guest_count": 200,
+      "issue_count": 1
+    },
+    {
+      "batch_id": 8,
+      "guest_count": 200,
+      "issue_count": 0
+    },
+    {
+      "batch_id": 9,
+      "guest_count": 200,
+      "issue_count": 0
+    },
+    {
+      "batch_id": 10,
+      "guest_count": 200,
+      "issue_count": 3
+    },
+    {
+      "batch_id": 11,
+      "guest_count": 200,
+      "issue_count": 0
+    },
+    {
+      "batch_id": 12,
+      "guest_count": 200,
+      "issue_count": 2
+    },
+    {
+      "batch_id": 13,
+      "guest_count": 200,
+      "issue_count": 1
+    },
+    {
+      "batch_id": 14,
+      "guest_count": 200,
+      "issue_count": 0
+    },
+    {
+      "batch_id": 15,
+      "guest_count": 200,
+      "issue_count": 0
+    },
+    {
+      "batch_id": 16,
+      "guest_count": 200,
+      "issue_count": 0
+    },
+    {
+      "batch_id": 17,
+      "guest_count": 200,
+      "issue_count": 3
+    },
+    {
+      "batch_id": 18,
+      "guest_count": 200,
+      "issue_count": 9
+    },
+    {
+      "batch_id": 19,
+      "guest_count": 200,
+      "issue_count": 3
+    },
+    {
+      "batch_id": 20,
+      "guest_count": 200,
+      "issue_count": 2
+    },
+    {
+      "batch_id": 21,
+      "guest_count": 200,
+      "issue_count": 1
+    },
+    {
+      "batch_id": 22,
+      "guest_count": 200,
+      "issue_count": 4
+    },
+    {
+      "batch_id": 23,
+      "guest_count": 200,
+      "issue_count": 183
+    },
+    {
+      "batch_id": 24,
+      "guest_count": 109,
+      "issue_count": 15
+    }
+  ],
+  "files_covered": [
+    "chiyou_exchange.yaml",
+    "chongyang.yaml",
+    "cultivation.yaml",
+    "custom.yaml",
+    "fengyun.yaml",
+    "folk_legends.yaml",
+    "gulong.yaml",
+    "gulong_ilrock_01.yaml",
+    "hermits.yaml",
+    "history_ilrock_01.yaml",
+    "history_mingqing_01.yaml",
+    "history_mingqing_02.yaml",
+    "history_mingqing_03.yaml",
+    "history_mingqing_04.yaml",
+    "history_mingqing_05.yaml",
+    "history_mingqing_06.yaml",
+    "history_mingqing_07.yaml",
+    "history_mingqing_08.yaml",
+    "history_mingqing_09.yaml",
+    "history_mingqing_10.yaml",
+    "history_qinhan_01.yaml",
+    "history_qinhan_02.yaml",
+    "history_qinhan_03.yaml",
+    "history_qinhan_04.yaml",
+    "history_qinhan_05.yaml",
+    "history_qinhan_06.yaml",
+    "history_qinhan_07.yaml",
+    "history_qinhan_08.yaml",
+    "history_qinhan_09.yaml",
+    "history_qinhan_10.yaml",
+    "history_sljnbc_01.yaml",
+    "history_sljnbc_02.yaml",
+    "history_sljnbc_03.yaml",
+    "history_sljnbc_04.yaml",
+    "history_sljnbc_05.yaml",
+    "history_sljnbc_06.yaml",
+    "history_sljnbc_07.yaml",
+    "history_sljnbc_08.yaml",
+    "history_sljnbc_09.yaml",
+    "history_sljnbc_10.yaml",
+    "history_sljnbc_11.yaml",
+    "history_sljnbc_12.yaml",
+    "history_songliaojinyuan_01.yaml",
+    "history_songliaojinyuan_02.yaml",
+    "history_songliaojinyuan_03.yaml",
+    "history_songliaojinyuan_04.yaml",
+    "history_songliaojinyuan_05.yaml",
+    "history_songliaojinyuan_06.yaml",
+    "history_songliaojinyuan_07.yaml",
+    "history_songliaojinyuan_08.yaml",
+    "history_songliaojinyuan_09.yaml",
+    "history_songliaojinyuan_10.yaml",
+    "history_songliaojinyuan_11.yaml",
+    "history_songliaojinyuan_12.yaml",
+    "history_suitang_01.yaml",
+    "history_suitang_02.yaml",
+    "history_suitang_03.yaml",
+    "history_suitang_04.yaml",
+    "history_suitang_05.yaml",
+    "history_suitang_06.yaml",
+    "history_suitang_07.yaml",
+    "history_suitang_08.yaml",
+    "history_suitang_09.yaml",
+    "history_suitang_10.yaml",
+    "history_suitang_11.yaml",
+    "history_xianqin_01.yaml",
+    "history_xianqin_02.yaml",
+    "history_xianqin_03.yaml",
+    "history_xianqin_04.yaml",
+    "history_xianqin_05.yaml",
+    "history_xianqin_06.yaml",
+    "history_xianqin_07.yaml",
+    "history_xianqin_08.yaml",
+    "history_xianqin_09.yaml",
+    "history_xianqin_10.yaml",
+    "history_xianqin_11.yaml",
+    "huangyi.yaml",
+    "huangyi_ilrock_01.yaml",
+    "jinyong.yaml",
+    "kunlun.yaml",
+    "kunlun_fengtian.yaml",
+    "liangyshen.yaml",
+    "original.yaml",
+    "sanguoyanyi.yaml",
+    "shuihu.yaml",
+    "special.yaml",
+    "suitang.yaml",
+    "surname_li.yaml",
+    "wenruian.yaml",
+    "zhanlong.yaml"
+  ]
+}

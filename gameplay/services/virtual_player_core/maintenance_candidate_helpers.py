@@ -50,7 +50,17 @@ from gameplay.services.recruitment.recruitment import (
     quote_troop_recruitment,
 )
 from gameplay.services.technology import TechnologyUpgradeQuote, get_troop_classes, quote_technology_upgrade
-from guests.models import GearItem, GearTemplate, Guest, GuestSkill, GuestStatus, GuestTemplate, Skill
+from guests.models import (
+    GearItem,
+    GearTemplate,
+    Guest,
+    GuestArchetype,
+    GuestRarity,
+    GuestSkill,
+    GuestStatus,
+    GuestTemplate,
+    Skill,
+)
 from guests.rarity import GUEST_RARITY_ORDER
 from guests.services.health import MedicineUseQuote, quote_medicine_item_for_guest
 from guests.services.recruitment_finalize_helpers import remaining_guest_capacity
@@ -666,6 +676,19 @@ def _growth_parameters_from_objective(
     )
 
 
+def _template_growth_midpoint(template: GuestTemplate) -> float:
+    raw_range = getattr(template, "growth_range", None)
+    if isinstance(raw_range, (list, tuple)) and len(raw_range) >= 2:
+        try:
+            low = float(raw_range[0])
+            high = float(raw_range[1])
+            if low >= 0 and high >= low:
+                return (low + high) / 2.0
+        except (TypeError, ValueError):
+            return 0.0
+    return 0.0
+
+
 def _quantity_phase_guest_template(
     *,
     manor: Manor,
@@ -677,9 +700,13 @@ def _quantity_phase_guest_template(
 ) -> tuple[GuestTemplate, bool] | None:
     """Select a quantity-phase template; prefer cap-tier uniques during arena replenishment."""
 
-    base_queryset = GuestTemplate.objects.filter(recruitable=True, is_hermit=False)
-    if recruitment_rarity_cap is not None:
-        cap_rank = _GUEST_RARITY_RANK[recruitment_rarity_cap]
+    base_queryset = GuestTemplate.objects.filter(recruitable=True, is_hermit=False, is_world_unique=False).exclude(
+        rarity=GuestRarity.ORANGE
+    )
+    effective_cap_rarity: str | None = recruitment_rarity_cap
+    if effective_cap_rarity is not None:
+        cap_rank = min(_GUEST_RARITY_RANK[effective_cap_rarity], _GUEST_RARITY_RANK[GuestRarity.PURPLE])
+        effective_cap_rarity = GUEST_RARITY_ORDER[cap_rank]
         base_queryset = base_queryset.filter(
             rarity__in=GUEST_RARITY_ORDER[: cap_rank + 1],
         )
@@ -693,8 +720,8 @@ def _quantity_phase_guest_template(
     max_repeatable_rank = max(_GUEST_RARITY_RANK[rarity] for rarity in _QUANTITY_PHASE_REPEATABLE_RARITIES)
     if (
         prefer_cap_rarity
-        and recruitment_rarity_cap is not None
-        and _GUEST_RARITY_RANK[recruitment_rarity_cap] > max_repeatable_rank
+        and effective_cap_rarity is not None
+        and _GUEST_RARITY_RANK[effective_cap_rarity] > max_repeatable_rank
     ):
         owned_template_ids = tuple(manor.guests.values_list("template_id", flat=True))
         quality_pool = tuple(
@@ -723,6 +750,23 @@ def _quantity_phase_guest_template(
         if str(candidate.archetype) in {str(value) for value in development_plan.preferred_guest_archetypes}
     )
     ranked = preferred or candidates
+    if prefer_cap_rarity and not is_repeatable:
+        # 竞技场战力补位招募高阶主力时优先挑高成长武将（与真人冲击竞技场排兵布阵一致），
+        # 同时保留顶层高成长档位内的多名门客池以维持虚拟庄园阵容多样性。
+        military_candidates = tuple(
+            candidate for candidate in candidates if str(candidate.archetype) == GuestArchetype.MILITARY
+        )
+        if military_candidates:
+            max_growth = max(_template_growth_midpoint(candidate) for candidate in military_candidates)
+            if max_growth > 0:
+                upper_tier = tuple(
+                    candidate
+                    for candidate in military_candidates
+                    if _template_growth_midpoint(candidate) >= max_growth - 1.0
+                )
+                ranked = upper_tier or military_candidates
+            else:
+                ranked = military_candidates
     index = context.bucket(
         domain="roster",
         discriminator={
@@ -748,17 +792,33 @@ def _guest_recruitment_candidate(
     max_quantity: int | None = None,
     allow_instant_recruitment: bool = False,
     prefer_cap_rarity: bool = False,
+    target_high_rarity_count: int | None = None,
 ) -> tuple[
     DevelopmentIntent | None,
     GuestRecruitmentActionSpec | None,
     tuple[int, ...],
 ]:
-    """Build a bounded V2 roster-expansion action for the quantity phase."""
+    """Build a bounded V2 roster-expansion action for the quantity or arena quality-upgrade phase."""
 
     if not allow_instant_recruitment or minimum_guest_count is None:
         return None, None, ()
     current_guest_count = len(guests)
-    missing = max(0, int(minimum_guest_count) - current_guest_count)
+    quantity_missing = max(0, int(minimum_guest_count) - current_guest_count)
+    quality_missing = 0
+    if (
+        prefer_cap_rarity
+        and target_high_rarity_count is not None
+        and recruitment_rarity_cap is not None
+        and recruitment_rarity_cap in _GUEST_RARITY_RANK
+    ):
+        max_repeatable_rank = max(_GUEST_RARITY_RANK[rarity] for rarity in _QUANTITY_PHASE_REPEATABLE_RARITIES)
+        effective_cap_rank = min(_GUEST_RARITY_RANK[recruitment_rarity_cap], _GUEST_RARITY_RANK["purple"])
+        if effective_cap_rank > max_repeatable_rank:
+            qualified_count = sum(
+                1 for guest in guests if _GUEST_RARITY_RANK.get(str(guest.rarity), -1) >= effective_cap_rank
+            )
+            quality_missing = max(0, int(target_high_rarity_count) - qualified_count)
+    missing = max(quantity_missing, quality_missing)
     if missing <= 0:
         return None, None, ()
     remaining_capacity = resolve_maintenance_hook("remaining_guest_capacity", remaining_guest_capacity)(manor)
@@ -775,6 +835,9 @@ def _guest_recruitment_candidate(
     if selected is None:
         return None, None, ()
     template, is_repeatable = selected
+    if quantity_missing <= 0 and is_repeatable:
+        # 总人数已达标时仅用于补强高品质主力，不再扩招黑/灰普通门客。
+        return None, None, ()
     quantity = min(
         2 if max_quantity is None else max(1, int(max_quantity)),
         missing,
@@ -861,6 +924,7 @@ def _training_candidates(
     allow_exceed_minimum_level: bool = False,
     max_power_gain: int | None = None,
     guest_skill_keys_by_guest: Mapping[int, Sequence[str]] | None = None,
+    gear_items: tuple[GearItem, ...] | None = None,
 ) -> tuple[
     tuple[DevelopmentIntent, ...],
     dict[str, tuple[Guest, int, int, tuple[tuple[str, int], ...]]],
@@ -907,6 +971,11 @@ def _training_candidates(
     )
     investment_rank = {int(guest.id): index for index, guest in enumerate(investment_order)}
     investment_weights = (0.60, 0.25, 0.10, 0.05)
+    equipped_by_guest: dict[int, list[GearItem]] = {}
+    if gear_items is not None:
+        for gear in gear_items:
+            if gear.guest_id is not None:
+                equipped_by_guest.setdefault(int(gear.guest_id), []).append(gear)
     candidates: list[DevelopmentIntent] = []
     metadata: dict[str, tuple[Guest, int, int, tuple[tuple[str, int], ...]]] = {}
     for guest in candidate_guests:
@@ -955,6 +1024,8 @@ def _training_candidates(
                     levels=levels,
                     rng=random.Random(rng_seed),
                     allow_active_training=free_subsidy,
+                    auto_allocate_points=free_subsidy,
+                    gear_items=(None if gear_items is None else equipped_by_guest.get(int(guest.id), ())),
                 )
             except (
                 GuestMaxLevelError,

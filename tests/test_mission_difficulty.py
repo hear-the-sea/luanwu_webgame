@@ -23,8 +23,15 @@ def test_current_ratings_cover_all_45_missions_and_zhanlong_difficulty_increases
     payload = json.loads((ROOT / "data/mission_difficulty_ratings.json").read_text())
     ratings = payload["ratings"]
     missions = yaml.safe_load((ROOT / "data/mission_templates.yaml").read_text())["missions"]
-    assert len(ratings) == len(missions) == 46
+    assert len(ratings) == len(missions) == 47
     assert set(ratings) == {mission["key"] for mission in missions}
+    assert (
+        ratings["shanhaiguan"]["value"]
+        < ratings["mid_autumn_moon_palace_trial"]["value"]
+        < ratings["liangshanbo_zhuyingtai"]["value"]
+        < ratings["sengoku_fenghualu"]["value"]
+        < ratings["zhuiji_manzu"]["value"]
+    )
     assert ratings["surname_legend_zhang"]["value"] > ratings["surname_legend_li"]["value"]
     assert ratings["kunlun_fengtian_tan"]["value"] == 128
     assert ratings["kunlun_fengtian_tan"]["ceiling_exceeded"] is True
@@ -245,6 +252,8 @@ def test_0302_plan_a_mission_difficulty_migration_is_idempotent_and_reversible()
 
     migration_302 = import_module("gameplay.migrations.0302_rebalance_mission_difficulty_plan_a")
     migration_310 = import_module("gameplay.migrations.0310_rebalance_mission_counter_troops")
+    migration_312 = import_module("gameplay.migrations.0312_sengoku_fenghualu_mission")
+    rebalanced_in_312 = set(migration_312.REBALANCED_INTERMEDIATE_MISSION_KEYS)
     yaml_missions = {
         row["key"]: row
         for row in yaml.safe_load((ROOT / "data/mission_templates.yaml").read_text(encoding="utf-8"))["missions"]
@@ -254,6 +263,8 @@ def test_0302_plan_a_mission_difficulty_migration_is_idempotent_and_reversible()
 
     for key, prev_fields in migration_302.PREVIOUS_MISSION_UPDATES.items():
         MissionTemplate.objects.update_or_create(key=key, defaults={"name": key, **prev_fields})
+        if key in rebalanced_in_312:
+            continue
         for field, expected in migration_302.MISSION_UPDATES[key].items():
             final_expected = migration_310.MISSION_UPDATES.get(key, {}).get(field, expected)
             assert yaml_missions[key][field] == final_expected

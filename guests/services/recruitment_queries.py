@@ -13,14 +13,15 @@ from ..models import Guest, GuestRecruitment, GuestStatus, RecruitmentCandidate,
 from ..query_utils import guest_template_rarity_rank_case
 from .recruitment_shared import CORE_POOL_TIERS
 from .template_identity import get_owned_non_repeatable_template_ids
+from .world_unique import get_occupied_world_unique_template_ids
 
 if TYPE_CHECKING:
     from gameplay.models import Manor
 
 
 def get_excluded_template_ids(manor: Manor) -> set[int]:
-    """获取玩家不能再招募的门客模板ID。"""
-    return get_owned_non_repeatable_template_ids(manor.id)
+    """获取玩家不能再招募的门客模板ID（含全服已被占用的唯一门客）。"""
+    return get_owned_non_repeatable_template_ids(manor.id) | get_occupied_world_unique_template_ids()
 
 
 def list_pools(core_only: bool = False, *, include_entries: bool = True) -> Iterable[RecruitmentPool]:

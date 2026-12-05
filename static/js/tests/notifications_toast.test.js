@@ -155,6 +155,8 @@ function createNotificationsHarness({
   const mathObj = Object.create(Math);
   mathObj.random = () => random;
 
+  let reloadCalls = 0;
+
   const context = {
     document: documentObj,
     window: {
@@ -165,6 +167,9 @@ function createNotificationsHarness({
         protocol: "http:",
         host: "example.test",
         pathname,
+        reload() {
+          reloadCalls += 1;
+        },
       },
       setTimeout: setFakeTimeout,
       clearTimeout: clearFakeTimeout,
@@ -207,6 +212,9 @@ function createNotificationsHarness({
     sockets: FakeWebSocket.instances,
     timers,
     toastContainer,
+    get reloadCalls() {
+      return reloadCalls;
+    },
     emit(payload) {
       FakeWebSocket.instances[0].onmessage({ data: JSON.stringify(payload) });
     },
@@ -685,4 +693,47 @@ test("notification page restore preserves the exhausted fast retry budget", () =
   harness.pageshow();
   harness.sockets.at(-1).onclose({ code: 4429 });
   assert.equal(harness.activeTimers()[0].delay, 4000);
+});
+
+test("realtime notifications only show toasts and never mount a refresh banner on core pages", () => {
+  const cases = [
+    {
+      pathname: "/",
+      payload: { kind: "system", title: "粮仓升级完成", data: { building_key: "granary", level: 3 } },
+    },
+    {
+      pathname: "/manor/buildings/resource/",
+      payload: { kind: "system", title: "农田升级完成", data: { building_key: "farm", level: 6 } },
+    },
+    {
+      pathname: "/manor/technology/",
+      payload: { kind: "system", title: "军阵研究完成", data: { tech_key: "formation", level: 4 } },
+    },
+    {
+      pathname: "/manor/tasks/",
+      payload: { kind: "battle", title: "十字坡黑店 战报", data: { mission_key: "shizipo", mission_name: "十字坡黑店" } },
+    },
+    {
+      pathname: "/guests/22978/",
+      payload: { kind: "mission", title: "任务完成", data: { mission_key: "patrol", mission_name: "边境巡逻" } },
+    },
+    {
+      pathname: "/trade/",
+      payload: { kind: "auction_outbid", title: "竞拍出局", data: { item_name: "青铜剑", new_price: 99 } },
+    },
+    {
+      pathname: "/trade/",
+      payload: { kind: "auction_won", title: "拍卖中标", data: { item_name: "青铜剑", quantity: 1, price: 100 } },
+    },
+  ];
+
+  for (const { pathname, payload } of cases) {
+    const harness = createNotificationsHarness({ pathname, unread: "1" });
+    harness.emit(payload);
+
+    assert.equal(harness.toastContainer.children.length, 1);
+    assert.equal(harness.navigation.sidebar.dataset.unread, "2");
+    assert.equal(harness.documentObj.body.children.length, 0);
+    assert.equal(harness.reloadCalls, 0);
+  }
 });

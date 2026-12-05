@@ -101,7 +101,7 @@ heroes:
   blue:
   - key: hist_xianqin_0169
     name: 田忌
-    avatar: pig/武046.png
+    avatar: monkey/其他随机角色/武101_男.png
     default_gender: male
     archetype: military
     flavor: （生卒年不详）战国齐国将领。田忌与齐威王赛马时采纳孙膑调换马匹的次序，以下驷对上驷、上驷对中驷，赢得千金；他任孙膑为军师，参与桂陵、马陵两次对魏作战，屡挫魏军。后来田忌与相国邹忌争权，遭谗出奔楚国，晚年才返回齐国。其成败多系于用人与相位之争，是战国名将中较少独立掌权的一位。
@@ -115,7 +115,7 @@ heroes:
       agility: 20
   - key: hist_xianqin_0176
     name: 蒙武
-    avatar: pig_wu_male3.png
+    avatar: monkey/其他随机角色/武038_男.png
     default_gender: male
     archetype: military
     flavor: （?—约前219年）战国秦国将领，蒙骜之子、蒙恬之父。秦王政二十四年，蒙武随王翦攻楚，参与击破楚军、逼死项燕的战事；楚国灭亡后，其事迹史载渐略。蒙氏祖孙三代都在秦军任将，是秦国统一战争中少见的将门世家。蒙武的功业多依托王翦的统筹，独立统兵的事迹并不突出。
@@ -129,7 +129,7 @@ heroes:
       agility: 18
   - key: hist_xianqin_0180
     name: 魏冉
-    avatar: pig/文049.png
+    avatar: monkey/其他随机角色/文156_男.png
     default_gender: male
     archetype: civil
     flavor: （?—约前264年）战国秦国大臣，封穰侯，秦宣太后的异父弟。魏冉在秦昭襄王即位时出力甚多，四次出任丞相，主持伐楚、攻魏，并举荐白起为将，使秦国向东扩张。范雎入秦后，他指出穰侯权势过重，魏冉因此被罢相，迁回封地陶，最终死于该地。魏冉有功于秦，也因专权而招忌，是外戚执政的典型。
@@ -143,7 +143,7 @@ heroes:
       agility: 14
   - key: hist_xianqin_0165
     name: 公孙龙
-    avatar: monkey_wen_male4.png
+    avatar: monkey/其他随机角色/文132_男.png
     default_gender: male
     archetype: civil
     flavor: （前320年—前250年）战国名家学者，赵国人。公孙龙以“白马非马”“离坚白”等辩题游说诸侯，曾为平原君门客，与孔子后裔孔穿等辩论；《公孙龙子》保存了后人整理的部分言论，《白马论》《坚白论》等篇影响较大，其说也常被批评为诡辩。
@@ -157,7 +157,7 @@ heroes:
       agility: 16
   - key: hist_xianqin_0170
     name: 邹忌
-    avatar: monkey_wen_male2.png
+    avatar: monkey/先秦与神话/邹忌.png
     default_gender: male
     archetype: civil
     flavor: （约前385年—前319年）战国齐国大臣，封于下邳，号成侯，名忌。邹忌以自己不如城北徐公美貌、却受妻妾与门客称赞为喻，劝齐威王广开言路，使齐国一度政治清明；他后来担任相国，参与朝政，却与战功卓著的田忌发生政争，排挤这位大将。邹忌长于讽谏与政务，其相位之争也暴露出齐国朝臣间的倾轧。
@@ -171,7 +171,7 @@ heroes:
       agility: 14
   - key: hist_xianqin_0183
     name: 毛遂
-    avatar: monkey/其他随机角色/文101_男.png
+    avatar: duck_wen_male2.png
     default_gender: male
     archetype: civil
     flavor: （生卒年不详）战国赵国平原君门客。秦军围邯郸时，毛遂自荐随平原君出使楚国；楚王迟迟不肯出兵，他按剑上前，陈说楚赵联合的利害，促成两国歃血结盟。平原君回国后奉他为上客。“毛遂自荐”由此成为主动任事的典故，其胆识固然可嘉，但后世也常借此讨论自荐与知人的分寸。
@@ -185,7 +185,7 @@ heroes:
       agility: 14
   - key: hist_xianqin_0189
     name: 甘罗
-    avatar: monkey/其他随机角色/文049_男.png
+    avatar: monkey/其他随机角色/文131_男.png
     default_gender: male
     archetype: civil
     flavor: （约前256年—?）战国秦国使者，甘茂之孙。十二岁时，甘罗事奉相国吕不韦，说服张唐出使燕国；随后又出使赵国，劝赵王攻燕并献五城，使秦国不战而得地。秦王因此封他为上卿，赐以田宅。甘罗少年成名，其事迹见于《史记·樗里子甘茂列传》，后世多将其视为早慧使臣的代表。
@@ -199,7 +199,7 @@ heroes:
       agility: 16
   - key: hist_xianqin_0181
     name: 赵奢
-    avatar: monkey/其他随机角色/武044_男_.png
+    avatar: monkey/其他随机角色/武037_男.png
     default_gender: male
     archetype: military
     flavor: （生卒年不详）战国赵国将领。赵奢任田部吏收税时，依法处治平原君赵胜的家臣，并陈说守法与国用的关系，因此得到赵惠文王赏识；阏与之战中，他先示弱骄敌，再急行军抢占北山，大败秦军。赵奢生前曾评儿子赵括把用兵看得太轻易，断定其若为将必致败军，后来长平之败果然应验。
@@ -213,7 +213,7 @@ heroes:
       agility: 18
   - key: hist_xianqin_0187
     name: 鲁仲连
-    avatar: pig/文038.png
+    avatar: monkey/其他随机角色/文101_男.png
     default_gender: male
     archetype: civil
     flavor: （约前305年—约前245年）战国游士，齐国人。秦军围邯郸时，魏国使者辛垣衍主张尊秦为帝以求安，鲁仲连当面反驳，指出尊秦将失诸侯之权，促使赵国坚持抵抗；秦军撤退后，平原君欲赠金封爵，他坚辞不受，离开赵国。鲁仲连以布衣之身排难解纷而不居功，被后世视为义士的典型。
@@ -227,7 +227,7 @@ heroes:
       agility: 14
   - key: hist_xianqin_0192
     name: 申不害
-    avatar: monkey/其他随机角色/文101_男.png
+    avatar: monkey/其他随机角色/文118_男.png
     default_gender: male
     archetype: civil
     flavor: （?—前337年）战国韩国相国，郑国人。申不害受到韩昭侯任用后，在韩国执政十五年，以考核官吏、隐藏君主意图等“术”整顿政务，使韩国国治兵强，诸侯不来侵伐；他主张君主以术驾驭臣下，与商鞅重“法”、慎到重“势”并称。申不害死后，韩昭侯仍继续使用其政令，韩国也渐失其强势。
@@ -241,7 +241,7 @@ heroes:
       agility: 14
   - key: hist_xianqin_0197
     name: 姬丹
-    avatar: pig/文038.png
+    avatar: monkey/其他随机角色/文119_男.png
     default_gender: male
     archetype: civil
     flavor: （?—前226年）燕王喜之子，燕太子丹。太子丹早年在赵国为质，与同在赵国的嬴政相识；秦王政即位后，他又入秦为质，因受冷遇而逃回燕国。回国后，他招揽田光、荆轲谋划刺秦，事败后秦军攻燕，燕王喜为求自保杀死太子丹，将其首级献给秦国。
@@ -255,7 +255,7 @@ heroes:
       agility: 16
   - key: hist_xianqin_0174
     name: 司马错
-    avatar: pig/武051.png
+    avatar: pig/武059.png
     default_gender: male
     archetype: military
     flavor: （生卒年不详）战国秦国将领。秦惠文王时，司马错与张仪争论先攻韩国还是先取蜀地，他认为得蜀可以广地、富国、强兵，秦王采纳其议，命他率军灭蜀，随后平定巴地。此后他又参加秦国对楚国的战争，攻取黔中等地。司马错的主张着眼于长远国力，与张仪急取中原的思路形成对照。
@@ -269,7 +269,7 @@ heroes:
       agility: 18
   - key: hist_xianqin_0177
     name: 蒙骜
-    avatar: pig/武010.png
+    avatar: pig/武059.png
     default_gender: male
     archetype: military
     flavor: （?—前240年）战国秦国将领，原为齐国人，蒙武之父、蒙恬祖父。蒙骜在秦昭襄王、庄襄王和秦王政时期长期领兵，攻韩、伐赵、击魏，曾攻取成皋、荥阳，设置三川郡，又夺取魏国东郡等地，使秦国疆域不断向东推进。他死后，蒙武、蒙恬相继为秦将。蒙氏三代事秦，是秦统一过程中重要的将门力量。
@@ -283,7 +283,7 @@ heroes:
       agility: 18
   - key: hist_xianqin_0194
     name: 公孙衍
-    avatar: monkey/其他随机角色/文男213.png
+    avatar: monkey/其他随机角色/文131_男.png
     default_gender: male
     archetype: civil
     flavor: （生卒年不详）战国纵横家，魏国人，号犀首。公孙衍曾任秦国大良造，率军攻取魏国雕阴等地，后离秦入魏，转而组织合纵，游说燕、赵、韩、魏和中山互相尊王，并多次策动诸侯攻秦。他与张仪一纵一横，长期在外交上对立，是战国中期合纵派的代表人物。其成败随诸侯利害而起伏，也映照出纵横家的处境。
@@ -297,7 +297,7 @@ heroes:
       agility: 14
   - key: hist_xianqin_0196
     name: 唐雎
-    avatar: monkey_wen_male9.png
+    avatar: monkey/其他随机角色/文130_男.png
     default_gender: male
     archetype: civil
     flavor: （生卒年不详）战国魏国安陵君使臣。秦王政提出用五百里土地换取安陵五十里封地，安陵君不愿，派唐雎入秦交涉。唐雎坚持安陵是祖先所受封地，不能割让；面对秦王“天子之怒”的威胁，他以布衣之怒相抗，表示愿与秦王同归于尽，秦王只得道歉，安陵得以保全。此事见于《战国策》，唐雎的胆识也为后世所称道。
@@ -311,7 +311,7 @@ heroes:
       agility: 12
   - key: hist_xianqin_0156
     name: 师旷
-    avatar: monkey/其他随机角色/文039_男.png
+    avatar: monkey/其他随机角色/文142_男.png
     default_gender: male
     archetype: civil
     flavor: （约前572年—约前532年）春秋晋国乐师，字子野，双目失明。师旷精通音律，善弹琴，曾为晋平公奏乐，并能从乐声推测政事得失；他也多次直谏晋平公，反对穷兵黩武、大兴土木，主张爱惜民力。后世流传师旷以音乐占卜、辨别吉凶的故事，多带传说色彩。其人以乐官而参政，是先秦乐师中影响较大的一位。
@@ -325,7 +325,7 @@ heroes:
       agility: 16
   - key: hist_xianqin_0157
     name: 文种
-    avatar: monkey_wen_male4.png
+    avatar: monkey/其他随机角色/文162_男.png
     default_gender: male
     archetype: civil
     flavor: （?—前472年）春秋越国大夫，楚国人。文种与范蠡一同辅佐越王勾践，在会稽战败后，他提出离间吴国君臣、贿赂吴太宰嚭、疲耗吴国等计策，帮助越国恢复国力并最终灭吴。勾践称霸后，范蠡劝他离去，文种未听，留在越国，后被赐剑自杀。文种长于谋国而短于自处，其结局常与“鸟尽弓藏”的感叹相连。
@@ -339,7 +339,7 @@ heroes:
       agility: 14
   - key: hist_xianqin_0161
     name: 申包胥
-    avatar: pig/文034.png
+    avatar: monkey/其他随机角色/文130_男.png
     default_gender: male
     archetype: civil
     flavor: （生卒年不详）春秋楚国大夫，与伍子胥曾为旧友。伍子胥引吴军攻破楚都后，申包胥赴秦国求援，在秦廷外倚墙哭泣七日七夜，终于打动秦哀公，秦国出兵击退吴军，楚国得以复国。事后楚王论功行赏，申包胥拒绝接受，退隐山野。其哭秦庭之举，体现了对故国的执着，也被后世视为忠义与外交胆识的象征。
@@ -353,7 +353,7 @@ heroes:
       agility: 14
   - key: hist_xianqin_0162
     name: 养由基
-    avatar: monkey_wu_male2.png
+    avatar: pig/武005.png
     default_gender: male
     archetype: military
     flavor: （生卒年不详）春秋楚国将领，以善射闻名。养由基早年曾奉命射杀斗越椒；鄢陵之战中又射中晋将吕锜。相传他能在百步之外射穿柳叶，百发百中，“百步穿杨”的典故即出于此。其射术为楚军所倚重，但过于倚仗个人勇力，后世对他的记载也多集中于射技。
@@ -367,7 +367,7 @@ heroes:
       agility: 32
   - key: hist_xianqin_0168
     name: 列御寇
-    avatar: monkey/其他随机角色/文037_男.png
+    avatar: pig/文037.png
     default_gender: male
     archetype: civil
     flavor: （约前450年—约前375年）战国郑国思想家，名御寇。列御寇相传能御风而行，常在郑国隐居讲学，主张清静无为、顺应自然；《庄子》中多次提到他，称其“御风而行，泠然善也”。今本《列子》收有愚公移山、杞人忧天等寓言，但成书年代晚于列御寇本人，多属后人缀辑。其思想介于道家和神仙传说之间。
@@ -381,7 +381,7 @@ heroes:
       agility: 16
   - key: hist_xianqin_0171
     name: 淳于髡
-    avatar: pig_wen_male4.png
+    avatar: duck_wen_male2.png
     default_gender: male
     archetype: civil
     flavor: （约前386年—前310年）战国齐国辩士，稷下学者。淳于髡身材矮小，却善于辞令，曾用“一斗亦醉、一石亦醉”的酒话劝齐威王停止长夜之饮，使威王罢去通宵宴乐；他又多次出使诸侯，不辱使命。司马迁将其事迹列入《滑稽列传》，称赞他“滑稽多辩”。淳于髡以讽喻进谏，既保全君主体面，也能收到实效。
@@ -395,7 +395,7 @@ heroes:
       agility: 16
   - key: hist_xianqin_0173
     name: 甘茂
-    avatar: pig_wen_male3.png
+    avatar: duck_wen_male2.png
     default_gender: male
     archetype: civil
     flavor: （生卒年不详）战国秦国大臣，下蔡人。秦武王想攻韩国宜阳时，甘茂力主出兵，并先与武王在息壤立盟，约定不因谗言而中途撤兵；秦军围攻宜阳五月，最终攻克。此后他受向寿、公孙奭等人排挤，出奔齐国，最终客死于魏。甘茂长于谋划与外交，其息壤之盟也成为君臣相疑、先约后行的著名事例。
@@ -409,7 +409,7 @@ heroes:
       agility: 14
   - key: hist_xianqin_0179
     name: 樗里疾
-    avatar: pig/文038.png
+    avatar: monkey/其他随机角色/文142_男.png
     default_gender: male
     archetype: civil
     flavor: （?—前300年）战国秦国宗室，秦惠文王异母弟，名疾，号樗里子。樗里疾曾在修鱼击败韩军，又攻取魏国曲沃，历任秦国将相，秦人称他“智囊”；他晚年以善于谋划和通晓堪舆闻名。其墓在渭南，后世风水之说常附会于他。樗里疾兼有宗室身份与军政才干，是秦国中期政局中的重要人物。
@@ -423,7 +423,7 @@ heroes:
       agility: 14
   - key: hist_xianqin_0182
     name: 赵括
-    avatar: pig_wu_male3.png
+    avatar: monkey/其他随机角色/武123_男.png
     default_gender: male
     archetype: military
     flavor: （?—前260年）战国赵国将领，赵奢之子。赵括自幼熟读兵书，谈兵论战连父亲也难不倒他，却缺乏实战经验。长平之战中，他接替廉颇统军，改变坚守策略，贸然出兵追击秦军；白起设伏切断赵军粮道，赵军被围四十六日，赵括突围时中箭身亡，余部投降。赵括之败，成为只凭书本知识而不知权变的著名教训。
@@ -437,7 +437,7 @@ heroes:
       agility: 20
   - key: hist_xianqin_0184
     name: 冯谖
-    avatar: monkey/其他随机角色/文052_男.png
+    avatar: monkey/其他随机角色/文132_男.png
     default_gender: male
     archetype: civil
     flavor: （生卒年不详）战国齐国孟尝君门客。冯谖初入薛公门下时，因不受重视而弹剑作歌，求食、求车、求养家；后来他奉命到薛地收债，却焚毁债券，替孟尝君收买民心。孟尝君失势返薛后，他又游说魏国和齐王，使孟尝君重新得到任用。冯谖的作为体现了战国门客的谋略，也留下“狡兔三窟”的典故。
@@ -465,7 +465,7 @@ heroes:
       agility: 18
   - key: hist_xianqin_0186
     name: 侯嬴
-    avatar: pig/文016.png
+    avatar: pig/文018.png
     default_gender: male
     archetype: civil
     flavor: （?—前257年）战国魏国大梁夷门监者，年逾七十。侯嬴家境清贫，受到信陵君亲自驾车迎请的礼遇后，为信陵君谋划救赵之策，先让如姬盗取魏王兵符，再由朱亥击杀晋鄙夺取军权。信陵君出发救赵时，侯嬴因年老不能同行，估计信陵君已到晋鄙军中，便面向北方自刎，以死相报。其谋略与守诺，是信陵君救赵故事的重要部分。
@@ -479,7 +479,7 @@ heroes:
       agility: 14
   - key: hist_xianqin_0188
     name: 高渐离
-    avatar: pig/文011.png
+    avatar: monkey/其他随机角色/文148_男.png
     default_gender: male
     archetype: civil
     flavor: （生卒年不详）战国燕国乐师，荆轲好友，善于击筑。荆轲赴秦行刺时，高渐离在易水边为他击筑送别，荆轲和歌“风萧萧兮易水寒，壮士一去兮不复还”。荆轲失败后，高渐离隐姓埋名，为人佣作，后因击筑闻名被秦始皇召入宫中；他暗中以铅置筑中，扑击始皇未中，被杀。其友谊与结局，为荆轲故事添上悲壮的一笔。
@@ -493,7 +493,7 @@ heroes:
       agility: 16
   - key: hist_xianqin_0191
     name: 慎到
-    avatar: monkey/其他随机角色/文052_男.png
+    avatar: monkey_wen_male7.png
     default_gender: male
     archetype: civil
     flavor: （约前395年—约前315年）战国赵国思想家，曾在齐国稷下讲学。慎到主张君主应凭借“势”行使权力，认为贤者未必能服众，只有权位才能制约臣下；他也重视公开的法令，反对君主凭私意赏罚。《慎子》今已残缺，现存文字多由后世辑录。慎到的势治思想，与商鞅的法、申不害的术并称，是法家理论的重要一支。
@@ -507,7 +507,7 @@ heroes:
       agility: 14
   - key: hist_xianqin_0193
     name: 触龙
-    avatar: monkey/其他随机角色/文049_男.png
+    avatar: monkey/其他随机角色/文144_男.png
     default_gender: male
     archetype: civil
     flavor: （生卒年不详）战国赵国大臣。秦军攻赵时，赵太后不愿送幼子长安君到齐国为质以换取救兵。触龙入见，先以饮食起居寒暄，缓和其情绪，再以自己的小儿子为喻，劝太后为子女作长远打算；他指出长安君无功而享厚禄，将来难以自立于赵。太后被说服，送长安君出质齐国，齐军乃出。此事见于《战国策》，是讽谏名例。
@@ -521,7 +521,7 @@ heroes:
       agility: 12
   - key: hist_xianqin_0195
     name: 陈轸
-    avatar: monkey/其他随机角色/文061_男.png
+    avatar: monkey/其他随机角色/文男213.png
     default_gender: male
     archetype: civil
     flavor: （生卒年不详）战国纵横家，先后游说秦、楚、齐等国。陈轸曾用“画蛇添足”的故事劝楚将昭阳适可而止，不要因贪功而招祸；又借卞庄子刺虎的比喻，劝秦惠王坐待韩魏相争后再出兵。他晚年在楚国任职，与张仪、公孙衍等纵横之士周旋。陈轸善于以寓言说理，其言辞机敏，是战国策士中颇具代表性的一位。
@@ -535,7 +535,7 @@ heroes:
       agility: 16
   - key: hist_xianqin_0199
     name: 田光
-    avatar: monkey_wu_male1.png
+    avatar: monkey/其他随机角色/武104_男.png
     default_gender: male
     archetype: military
     flavor: （?—前227年）战国燕国名士。太子丹谋刺秦王，太傅鞠武推荐田光，田光自认年老，转而向太子举荐荆轲。太子丹叮嘱此事关系重大，请田光勿泄；田光认为太子对自己心存疑虑，便以自杀表明不会泄密，并以此激励荆轲。田光之死，既有士人重然诺的一面，也见出太子丹谋事时的急切与猜防。
@@ -549,7 +549,7 @@ heroes:
       agility: 22
   - key: hist_xianqin_0158
     name: 要离
-    avatar: pig/武079.png
+    avatar: pig/武015.png
     default_gender: male
     archetype: military
     flavor: （生卒年不详）春秋吴国刺客。吴王阖闾为除掉出奔在外的庆忌，安排要离假装获罪、投奔庆忌；相传要离请吴王断其右臂、杀其妻儿，以此取得庆忌信任。后来他随庆忌乘船渡江，趁风大时以矛刺中庆忌，庆忌临死前命人放他回国，要离回国后自刎而死。要离以毁家残身行刺，其做法在后世颇受争议。
@@ -563,7 +563,7 @@ heroes:
       agility: 22
   - key: hist_xianqin_0163
     name: 赵衰
-    avatar: pig/文038.png
+    avatar: monkey/其他随机角色/文153_男.png
     default_gender: male
     archetype: civil
     flavor: （?—前622年）春秋晋国大夫，字子余，晋文公重耳流亡时的随臣。赵衰陪伴重耳流亡十九年，历经狄、卫、齐、曹、宋、郑、楚、秦等国，并在重耳返晋即位后参与主持国政；他推荐郤縠、胥臣等贤才，辅佐晋文公成就霸业。赵衰死后，赵氏由其子赵盾继承，后来成为晋国权势显赫的卿族之一。赵衰以忠谨和知人见称。
@@ -592,7 +592,7 @@ heroes:
   green:
   - key: hist_xianqin_0155
     name: 太颠
-    avatar: pig/文011.png
+    avatar: monkey_wen_male1.png
     default_gender: male
     archetype: civil
     flavor: （生卒年不详）太颠，商末周初大臣，一作泰颠，与散宜生、闳夭、南宫括并称“文王四友”。《尚书·君奭》将闳夭、散宜生、泰颠、南宫括列为文王赖以修和诸夏的重臣；相传文王被纣囚于羑里时，他与散宜生等搜求美女、奇物、良马献纣，使文王获释。武王伐纣、周室初建，太颠亦在功臣之列，但其具体职掌与封邑，传世文献不详。

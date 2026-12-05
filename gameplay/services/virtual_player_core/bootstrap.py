@@ -16,7 +16,7 @@ from django.utils import timezone
 from gameplay.models import BotProfile, Building, InventoryItem, Manor
 from gameplay.services.manor.coordinates import is_occupied_manor_location_conflict
 from gameplay.services.manor.core import generate_unique_coordinate
-from gameplay.services.manor.naming import ManorNameConflictError
+from gameplay.services.manor.naming import ManorNameConflictError, is_manor_name_available, validate_manor_name
 from guests.models import GearItem, Guest
 
 from . import profile_store
@@ -218,13 +218,15 @@ def _generate_bot_manor_name(*, growth_seed: int, salt: int = 0) -> str:
         rng = random.Random(f"{growth_seed}:{salt}:{attempt}")
         style = select_manor_name_style(rng.random())
         candidate = build_manor_name_candidate(rng, style=style, variant=attempt)
-        if not Manor.objects.filter(name=candidate).exists():
+        is_valid, _error = validate_manor_name(candidate)
+        if is_valid and is_manor_name_available(candidate):
             return candidate
 
     fallback_rng = random.Random(uuid.uuid4().hex)
     for _ in range(400):
         candidate = fallback_manor_name_candidate(fallback_rng)
-        if not Manor.objects.filter(name=candidate).exists():
+        is_valid, _error = validate_manor_name(candidate)
+        if is_valid and is_manor_name_available(candidate):
             return candidate
     raise RuntimeError("Failed to generate a unique bot manor name")
 
@@ -572,6 +574,7 @@ def _materialize_virtual_player_v2(
         account_created_at=account_created_at,
         now=now,
         growth_stage=growth_stage,
+        prestige_band=plan.prestige_band,
         virtual_troop_capacity=plan.virtual_troop_capacity,
     )
 

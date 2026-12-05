@@ -89,10 +89,19 @@
     }
     const statusSummary = form.dataset.worldUniqueStatusSummary;
     const guestName = form.dataset.worldUniqueGuestName || "该门客";
+    const requiredItemsSummary = form.dataset.requiredItemsSummary;
     const configuredConfirmText = form.dataset.confirmText;
-    const confirmText = statusSummary
-      ? `${guestName}当前状态：${statusSummary}\n\n${configuredConfirmText || `确认使用${guestName}召唤卷轴？`}`
-      : configuredConfirmText;
+    const headerLines = [];
+    if (statusSummary) {
+      headerLines.push(`${guestName}当前状态：${statusSummary}`);
+    }
+    if (requiredItemsSummary) {
+      headerLines.push(`所需材料：${requiredItemsSummary}`);
+    }
+    const bodyText = configuredConfirmText || (statusSummary ? `确认使用${guestName}召唤卷轴？` : "");
+    const confirmText = headerLines.length
+      ? `${headerLines.join("\n")}${bodyText ? `\n\n${bodyText}` : ""}`
+      : bodyText;
     if (!confirmText) {
       return true;
     }
@@ -629,28 +638,31 @@
     }
   };
 
-  const bindWarehouseActionForms = (root = document) => {
-    root.querySelectorAll(".tw-warehouse-actions form, .tw-action-return-form, #target-item-use-form, .js-player-choice-use-form").forEach((form) => {
-      if (form.dataset.ajaxBound === "1") {
-        return;
-      }
-      form.dataset.ajaxBound = "1";
-      form.addEventListener("submit", async (event) => {
-        event.preventDefault();
-        await submitWarehouseActionForm(form);
-      });
-      const batchMaxBtn = form.querySelector(".js-batch-open-max");
-      if (batchMaxBtn && batchMaxBtn.dataset.boundBatchClick !== "1") {
-        batchMaxBtn.dataset.boundBatchClick = "1";
-        batchMaxBtn.addEventListener("click", async () => {
-          const batchMax = batchMaxBtn.dataset.batchMax || "";
-          if (!batchMax) {
-            return;
-          }
-          await submitWarehouseActionForm(form, { overrideQuantity: batchMax });
-        });
-      }
+  const bindSingleWarehouseActionForm = (form) => {
+    if (form.dataset.ajaxBound === "1") {
+      return;
+    }
+    form.dataset.ajaxBound = "1";
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      await submitWarehouseActionForm(form);
     });
+    const batchMaxBtn = form.querySelector(".js-batch-open-max");
+    if (batchMaxBtn && batchMaxBtn.dataset.boundBatchClick !== "1") {
+      batchMaxBtn.dataset.boundBatchClick = "1";
+      batchMaxBtn.addEventListener("click", async () => {
+        const batchMax = batchMaxBtn.dataset.batchMax || "";
+        if (!batchMax) {
+          return;
+        }
+        await submitWarehouseActionForm(form, { overrideQuantity: batchMax });
+      });
+    }
+  };
+
+  const bindWarehouseActionForms = (root = document) => {
+    root.querySelectorAll(".tw-warehouse-actions form, .tw-action-return-form, #target-item-use-form, .js-player-choice-use-form").forEach(bindSingleWarehouseActionForm);
+    root.querySelectorAll(".js-item-pool-use-form").forEach(bindSingleWarehouseActionForm);
   };
 
   const bindTargetManorSearch = (root = document) => {

@@ -116,10 +116,10 @@ def test_junior_guest_card_replaces_legacy_template_avatar_for_gray_base_guest(
         quantity=1,
         storage_location=InventoryItem.StorageLocation.WAREHOUSE,
     )
-    prepared: list[tuple[str, str]] = []
+    prepared: list[tuple[str, str, str | None]] = []
 
-    def fake_prepare_guest_avatar_asset(*, archetype, gender, rng):
-        prepared.append((archetype, gender))
+    def fake_prepare_guest_avatar_asset(*, archetype, gender, rng, template_key=None):
+        prepared.append((archetype, gender, template_key))
         return "guests/base_gray_civil_male.webp"
 
     monkeypatch.setattr("guests.avatar.prepare_guest_avatar_asset", fake_prepare_guest_avatar_asset)
@@ -127,7 +127,7 @@ def test_junior_guest_card_replaces_legacy_template_avatar_for_gray_base_guest(
     use_inventory_item(item)
 
     guest = Guest.objects.get(manor=manor)
-    assert prepared == [("civil", "male")]
+    assert prepared == [("civil", "male", "base_gray_civil")]
     assert guest.avatar_asset_key == "guests/base_gray_civil_male.webp"
 
 
@@ -169,10 +169,10 @@ def test_junior_guest_card_assigns_avatar_using_created_guest_profile(
         quantity=1,
         storage_location=InventoryItem.StorageLocation.WAREHOUSE,
     )
-    prepared: list[tuple[str, str]] = []
+    prepared: list[tuple[str, str, str | None]] = []
 
-    def fake_prepare_guest_avatar_asset(*, archetype, gender, rng):
-        prepared.append((archetype, gender))
+    def fake_prepare_guest_avatar_asset(*, archetype, gender, rng, template_key=None):
+        prepared.append((archetype, gender, template_key))
         return f"guests/{archetype}_{gender}.webp"
 
     monkeypatch.setattr(
@@ -184,5 +184,5 @@ def test_junior_guest_card_assigns_avatar_using_created_guest_profile(
 
     guest = Guest.objects.get(manor=manor)
     assert guest.gender == gender
-    assert prepared == [(archetype, gender)]
+    assert prepared == [(archetype, gender, guest_template.key)]
     assert guest.avatar_asset_key == f"guests/{archetype}_{gender}.webp"

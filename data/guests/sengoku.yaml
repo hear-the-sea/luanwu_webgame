@@ -1,0 +1,376 @@
+# 日本战国主题门客（战国风华录任务收集兑换）及副本敌将模板
+heroes:
+  orange:
+    - key: sengoku_oda_nobunaga
+      name: 织田信长
+      avatar: monkey/日本战国/织田信长.png
+      archetype: military
+      default_gender: male
+      default_morality: 52
+      recruitable: false
+      is_world_unique: false
+      flavor: >-
+        尾张国织田家嫡子，早年行事乖张不羁，身着奇装穿梭街市，被世人讥为“尾张大傻瓜”。然而桶狭间雷雨夜，他仅率数千奇兵突袭今川义元本阵，一战斩杀东海道第一弓取，自此龙出尾张、威震天下。其后推行“乐市乐座”打破商座垄断、建安土城俯瞰琵琶湖、于长筱之战以铁炮三段击粉碎武田骑兵神话，更以“天下布武”为印，誓要以烈火与铁血重塑旧礼崩坏的乱世秩序。画中身披黑金南蛮具足、肩悬绯红大氅的身影，正如其舍守求攻、快绝千军的锋芒——即便本能寺冲天火光令霸业中折，那一曲“人生五十年”的决绝豪情，仍令他成为战国群雄中最耀眼夺目的第六天魔王。
+      growth_range: [8, 13]
+      attribute_weights:
+        force: 50
+        intellect: 12
+        defense: 12
+        agility: 26
+      custom_stats:
+        force: 76
+        intellect: 24
+        defense: 38
+        agility: 52
+        luck: 96
+        base_hp: 1000
+
+    - key: task_sengoku_oda_nobunaga
+      name: 织田信长
+      avatar: monkey/日本战国/织田信长.png
+      archetype: military
+      default_gender: male
+      default_morality: 52
+      recruitable: false
+      is_world_unique: false
+      flavor: >-
+        身披南蛮黑金具足、肩悬绯红大氅的尾张霸主。他在「战国风华录」的幻阵中亲居中军，执「天下布武」之威统御群豪，挥刃破阵势不可挡。
+      growth_range: [8, 13]
+      skills:
+        - city_felling_strike
+        - desperate_beast
+      custom_stats:
+        force: 124
+        intellect: 68
+        defense: 98
+        agility: 88
+        luck: 95
+        base_hp: 3600
+
+  purple:
+    - key: sengoku_tokugawa_ieyasu
+      name: 德川家康
+      avatar: monkey/日本战国/02_德川家康.png
+      archetype: military
+      default_gender: male
+      default_morality: 68
+      recruitable: false
+      is_world_unique: true
+      flavor: >-
+        三河松平氏出身，幼年即辗转作质于织田与今川之间，历尽颠沛而心性愈沉。桶狭间之变后归返冈崎城独立经营三河，又在三方原被武田信玄大败后命画师绘下狼狈不堪的“颦像”，悬于座右终生自警。乱世诸雄争相耀武之际，他头戴金色羊齿前立兜、端坐甲胄之中静待天时，不贪一时奇功，唯求步步为营、固若金汤。待织田、丰臣两代风云相继落幕，他于关原一举定鼎，终开江户幕府二百六十余年太平基业，堪称战国乱世最坚不可摧的忍耐宗师与铁壁统帅。
+      growth_range: [6, 12]
+      attribute_weights:
+        force: 22
+        intellect: 10
+        defense: 58
+        agility: 10
+      custom_stats:
+        force: 46
+        intellect: 20
+        defense: 78
+        agility: 24
+        luck: 86
+        base_hp: 920
+
+    - key: sengoku_uesugi_kenshin
+      name: 上杉谦信
+      avatar: monkey/日本战国/03_上杉谦信.png
+      archetype: military
+      default_gender: male
+      default_morality: 92
+      recruitable: false
+      is_world_unique: true
+      flavor: >-
+        越后春日山城主，幼名虎千代，一生笃信毗沙门天，自许义战化身。每逢出阵必以素白僧巾裹首、身披银蓝战甲，亲持“毗”字战旗冲锋在最前，世称“越后之龙”。他纵横北陆与关东数十载鲜尝败绩，与宿敌武田信玄五战川中岛，曾单骑突入甲斐本阵直劈信玄军配，传为绝响。更难得的是其重义守信之风骨——闻甲斐遭邻国禁盐困民，竟遣运盐队越境相济，留下“向敌送盐”的千古美谈。乱世之中以纯粹武勇与义烈自持，无愧一代越后军神。
+      growth_range: [6, 12]
+      attribute_weights:
+        force: 60
+        intellect: 5
+        defense: 17
+        agility: 18
+      custom_stats:
+        force: 76
+        intellect: 10
+        defense: 45
+        agility: 40
+        luck: 78
+        base_hp: 820
+
+    - key: sengoku_toyotomi_hideyoshi
+      name: 丰臣秀吉
+      avatar: monkey/日本战国/04_丰臣秀吉.png
+      archetype: civil
+      default_gender: male
+      default_morality: 65
+      recruitable: false
+      is_world_unique: true
+      flavor: >-
+        尾张寒微足轻出身，原名木下藤吉郎。少年时既无家世亦无领地，唯凭过人机智、圆融心性与体察人心的本事得织田信长青眼，凭墨俣一夜城与连番奇功平步青云。每立一次大功，他便在马印上添缀一枚金葫芦，终成震动天下的“千成瓢箪”。本能寺剧变突发之际，他当机立断与毛利议和，率军十日狂飙二百公里完成“中国大返还”，山崎讨逆、贱岳定霸，终以布衣之身登临关白太政大臣之极位。笑捧金葫芦的身影背后，是战国无双的滔天奇运与疾变奇谋。
+      growth_range: [6, 12]
+      attribute_weights:
+        force: 10
+        intellect: 36
+        defense: 10
+        agility: 44
+      custom_stats:
+        force: 28
+        intellect: 46
+        defense: 18
+        agility: 64
+        luck: 185
+        base_hp: 760
+
+    - key: sengoku_takeda_shingen
+      name: 武田信玄
+      avatar: monkey/日本战国/05_武田信玄.png
+      archetype: military
+      default_gender: male
+      default_morality: 72
+      recruitable: false
+      is_world_unique: true
+      flavor: >-
+        甲斐国大名武田晴信，人称“甲斐之虎”。常戴白牦毛诹访法性兜、手摇军配团扇端坐赤备中军，旗下孙子四如真言“疾如风、徐如林、侵掠如火、不动如山”令东国诸侯闻风屏息。他既能于三方原以严整阵型摧枯拉朽，亦深谙治国安民之道：修筑信玄堤驯服釜无川洪水、制订《甲州法度》整饬律令，并留名言“人为城、人为石垣、人为堀”。在群雄逐鹿的战国沙场上，他以武防智全面兼修的宗师气度，筑起一座令强敌难以撼动的甲斐大山。
+      growth_range: [6, 12]
+      attribute_weights:
+        force: 36
+        intellect: 22
+        defense: 32
+        agility: 10
+      custom_stats:
+        force: 60
+        intellect: 36
+        defense: 58
+        agility: 26
+        luck: 88
+        base_hp: 860
+
+    - key: sengoku_sanada_yukimura
+      name: 真田幸村
+      avatar: monkey/日本战国/06_真田幸村.png
+      archetype: military
+      default_gender: male
+      default_morality: 90
+      recruitable: false
+      is_world_unique: true
+      flavor: >-
+        本名真田信繁，世称真田幸村，信浓名门真田家次子。早年屡为家国出入上杉与丰臣之间作质，关原败后更随父蛰居纪伊九度山十四载，却从未磨去心中锋芒。大坂之阵爆发，他毅然突围入城辅佐丰臣旧主，筑“真田丸”以孤垒重创德川大军；大坂夏之阵更头戴六文钱鹿角赤兜、身披鲜红赤备、手挺十文字长枪三度直冲家康本阵，疾驰如烈焰惊雷，逼得德川马印倒伏。纵然兵尽矢绝、身陨安居神社，连对手亦由衷赞叹其为“日本第一兵”。
+      growth_range: [6, 12]
+      attribute_weights:
+        force: 40
+        intellect: 5
+        defense: 10
+        agility: 45
+      custom_stats:
+        force: 64
+        intellect: 12
+        defense: 28
+        agility: 68
+        luck: 92
+        base_hp: 760
+
+    - key: sengoku_otani_yoshitsugu
+      name: 大谷吉继
+      avatar: monkey/日本战国/07_大谷吉继.png
+      archetype: civil
+      default_gender: male
+      default_morality: 95
+      recruitable: false
+      is_world_unique: true
+      flavor: >-
+        越前敦贺城主，才具深沉清朗，丰臣秀吉尝叹“恨不得授其百万大军以观调度”。虽早年身染恶疾、容颜受损而不得不以素白头巾覆面，仍凭公正廉明深得群臣敬重。昔日茶会之中，诸人皆避其茶碗，唯挚友石田三成坦然一饮而尽；这份知己深情被他铭刻于心。关原大局已显倾颓之际，他明知西军难挽狂澜，依旧力疾坐轿奔赴前线，以文臣之躯结阵死守松尾山麓、数度击退叛军围攻。茶碗犹温、白巾如雪，他用至死不渝的铁壁风骨写就战国最动人的义烈丰碑。
+      growth_range: [6, 12]
+      attribute_weights:
+        force: 10
+        intellect: 44
+        defense: 38
+        agility: 8
+      custom_stats:
+        force: 26
+        intellect: 50
+        defense: 56
+        agility: 26
+        luck: 132
+        base_hp: 880
+
+    - key: sengoku_mori_motonari
+      name: 毛利元就
+      avatar: monkey/日本战国/08_毛利元就.png
+      archetype: civil
+      default_gender: male
+      default_morality: 76
+      recruitable: false
+      is_world_unique: true
+      flavor: >-
+        安艺吉田郡山城小豪族出身，二十七岁接掌飘摇宗家，周旋于大内、尼子两大强邻之间。他深知小国不可轻拼血勇，遂将外交纵横、谍报离间与地形奇袭炼至化境——严岛合战借暴雨夜渡、以数千孤军覆灭陶晴贤数万大军，自此席卷山阳山阴，一跃成为坐拥十国的“西国霸主”。后世因他料敌机先、算无遗策而尊称“战国谋神”；画中老翁冠乌帽子、手握三支束箭，正映照其“一箭易折、三箭难摧”的传世家训与绝顶谋略。
+      growth_range: [6, 12]
+      attribute_weights:
+        force: 5
+        intellect: 64
+        defense: 13
+        agility: 18
+      custom_stats:
+        force: 20
+        intellect: 68
+        defense: 24
+        agility: 44
+        luck: 156
+        base_hp: 750
+
+    - key: sengoku_sanada_masayuki
+      name: 真田昌幸
+      avatar: monkey/日本战国/09_真田昌幸.png
+      archetype: civil
+      default_gender: male
+      default_morality: 66
+      recruitable: false
+      is_world_unique: true
+      flavor: >-
+        信浓小诸真田家督，早年仕于武田信玄账下，深得“吾之双目”之赞。天目山后武田旧业崩塌，他立足弹丸之地，于织田、德川、北条、上杉群强环伺之间屡变盟约、纵横翻云，被丰臣秀吉既忌又叹地评为“表里比兴”。两次上田城合战堪称其生涯绝唱：画中他戴阵笠俯瞰微缩城池沙盘，正是凭这份洞悉人心与地形的鬼才奇策，两度以数千守军诱敌纵水、将德川数万精锐戏耍于股掌之间，是令天下豪强皆感头疼的先手控场大师。
+      growth_range: [6, 12]
+      attribute_weights:
+        force: 8
+        intellect: 48
+        defense: 10
+        agility: 34
+      custom_stats:
+        force: 24
+        intellect: 56
+        defense: 20
+        agility: 60
+        luck: 150
+        base_hp: 760
+
+    - key: sengoku_ishida_mitsunari
+      name: 石田三成
+      avatar: monkey/日本战国/10_石田三成.png
+      archetype: civil
+      default_gender: male
+      default_morality: 86
+      recruitable: false
+      is_world_unique: true
+      flavor: >-
+        近江坂田出身，传因寺中三献茶由温而热、体察细微得丰臣秀吉青眼，一路跃居五奉行之首。他不尚浮华虚言，精于检地、赋税、算学与十万大军粮秣调度，画中端坐案前悉心整理文书木箱的模样，正是支撑丰臣庞大政权井然运转的治政栋梁。太阁薨逝后，昔日同僚纷纷倒向强权，他却秉持“一人为万民、万民为一人”之志，高悬“大一大万大吉”战旗孤勇举兵。明知逆势仍宁折不弯，以兼备谋略与督战之才的孤直忠魂，留名关原风雪之中。
+      growth_range: [6, 12]
+      attribute_weights:
+        force: 24
+        intellect: 46
+        defense: 18
+        agility: 12
+      custom_stats:
+        force: 48
+        intellect: 54
+        defense: 32
+        agility: 34
+        luck: 162
+        base_hp: 810
+
+    - key: task_sengoku_takeda_shingen
+      name: 武田信玄
+      avatar: monkey/日本战国/05_武田信玄.png
+      archetype: military
+      default_gender: male
+      default_morality: 72
+      recruitable: false
+      is_world_unique: false
+      flavor: >-
+        手摇军配团扇、稳坐风林火山战旗之下的甲斐之虎，在「战国风华录」中立于前阵招锋承伤、如山不动。
+      growth_range: [6, 12]
+      skills:
+        - iron_wall_heart
+        - draw_enemy_blades
+      custom_stats:
+        force: 96
+        intellect: 62
+        defense: 104
+        agility: 70
+        luck: 88
+        base_hp: 2100
+
+    - key: task_sengoku_uesugi_kenshin
+      name: 上杉谦信
+      avatar: monkey/日本战国/03_上杉谦信.png
+      archetype: military
+      default_gender: male
+      default_morality: 92
+      recruitable: false
+      is_world_unique: false
+      flavor: >-
+        素白僧巾迎风猎猎、高擎“毗”字战旗突入阵中的越后军神，在「战国风华录」侧翼以连环剑势横扫千军。
+      growth_range: [6, 12]
+      skills:
+        - fatal_chain_sword
+      custom_stats:
+        force: 106
+        intellect: 54
+        defense: 82
+        agility: 90
+        luck: 90
+        base_hp: 1960
+
+    - key: task_sengoku_sanada_yukimura
+      name: 真田幸村
+      avatar: monkey/日本战国/06_真田幸村.png
+      archetype: military
+      default_gender: male
+      default_morality: 90
+      recruitable: false
+      is_world_unique: false
+      flavor: >-
+        头戴赤鹿角兜、手挺十文字枪破风疾进的赤备先锋，在「战国风华录」中如流星贯月直取敌方要害。
+      growth_range: [6, 12]
+      skills:
+        - meteor_pierce_moon
+      custom_stats:
+        force: 110
+        intellect: 50
+        defense: 76
+        agility: 94
+        luck: 92
+        base_hp: 1820
+
+    - key: task_sengoku_mori_motonari
+      name: 毛利元就
+      avatar: monkey/日本战国/08_毛利元就.png
+      archetype: civil
+      default_gender: male
+      default_morality: 76
+      recruitable: false
+      is_world_unique: false
+      flavor: >-
+        执三矢坐镇后阵的西国谋神，在「战国风华录」中静水筹谋、频发奇策牵制全局攻势。
+      growth_range: [6, 12]
+      skills:
+        - stratagem_burst
+        - steadfast_planning
+      custom_stats:
+        force: 62
+        intellect: 110
+        defense: 78
+        agility: 80
+        luck: 115
+        base_hp: 1680
+
+  blue:
+    - key: sengoku_mori_ranmaru
+      name: 森兰丸
+      avatar: monkey/日本战国/11_森兰丸.png
+      archetype: military
+      default_gender: male
+      default_morality: 92
+      recruitable: false
+      is_world_unique: false
+      flavor: >-
+        美浓猛将森可成三子，本名成利，年少便入仕织田信长帐前担任近侍小姓。画中他着紫袍乌帽子、双手恭谨奉持信长佩刀，容止清俊而目光警敏；平日传令机密、斡旋大名、体察主君微意无一不中，深得信长倚重。天正十年六月本能寺烈焰骤起，面对叛军重重铁甲围杀，年仅十八岁的兰丸毫无惧色，执长枪奋身迎敌、寸步不退，直至力竭同殉火海。虽为蓝阶门客，却身负超群先手敏捷与灵巧气运，恰如乱世烽烟中最清澈炽烈的一柄忠侍快刃。
+      growth_range: [6, 9]
+      attribute_weights:
+        force: 28
+        intellect: 12
+        defense: 12
+        agility: 48
+      custom_stats:
+        force: 46
+        intellect: 18
+        defense: 28
+        agility: 60
+        luck: 105
+        base_hp: 620

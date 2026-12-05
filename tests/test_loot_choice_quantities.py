@@ -62,10 +62,11 @@ def test_preview_shows_choice_quantity_sorted_by_probability_without_showing_per
         "choice_test_weapon": SimpleNamespace(name="武器"),
     }
     preview = build_chest_reward_preview(box, templates)
-    assert preview["guaranteed"] == ["蚩尤卡 ×1"]
-    assert preview["possible"] == ["武器 ×1", "春秋币 ×2", "铠甲 ×1"]
+    assert preview["guaranteed"] == ["蚩尤卡"]
+    assert preview["possible"] == ["武器", "春秋币", "铠甲"]
     html = render_to_string("gameplay/includes/mission_chest_preview.html", {"preview": preview})
-    assert "春秋币 ×2" in html
+    assert "<li>春秋币</li>" in html
+    assert "×" not in html
     assert "%" not in html
     assert "％" not in html
 
@@ -90,8 +91,9 @@ def test_preview_sorts_across_groups_by_group_chance_times_choice_weight():
     }
     preview = build_chest_reward_preview(box, templates)
     # 实际概率：武器 35% > 戒指 15% > 春秋币 10% > 铠甲 5%
-    assert preview["possible"] == ["武器 ×1", "戒指 ×1", "春秋币 ×2", "铠甲 ×1"]
+    assert preview["possible"] == ["武器", "戒指", "春秋币", "铠甲"]
     assert "%" not in str(preview)
+    assert "×" not in str(preview)
 
 
 @pytest.fixture

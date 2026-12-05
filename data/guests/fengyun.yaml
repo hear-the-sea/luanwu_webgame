@@ -2,7 +2,7 @@ heroes:
   green:
   - key: hero_ilrock_04594
     name: 文丑丑
-    avatar: monkey_wen_male1.png
+    avatar: monkey/其他随机角色/文138_男.png
     default_gender: male
     archetype: civil
     flavor: 折扇常在手中，笑脸常在雄霸面前，文丑丑是马荣成漫画《风云》里的天下会总管。他长于察言观色，替帮主管理会务，迎来送往时总能说出讨喜的话。看似只求苟安的小人物，却熟知会中秘密，也渐渐看清雄霸对弟子的猜忌。当秦霜、风云与帮主走向决裂，他终于不再只靠奉承保命，开始设法向昔日同伴传递真相。
@@ -17,7 +17,7 @@ heroes:
       agility: 24
   - key: hero_ilrock_04632
     name: 孔慈
-    avatar: monkey_wen_female3.png
+    avatar: monkey/其他随机角色/文168_女.png
     default_gender: female
     archetype: civil
     flavor: 天下会里温柔的侍女，与秦霜、聂风、步惊云一同长大，见于马荣成漫画《风云》。孔慈熟悉三人的性情，也与他们有着各自不同的感情。雄霸察觉其中牵连后，把她的婚事当成分化弟子的手段，将她许配秦霜。原本相互扶持的少年伙伴，因情意与猜忌渐起争执；身在争端中的她，却没有足以左右自身命运的权势。
@@ -32,7 +32,7 @@ heroes:
       agility: 16
   - key: hero_ilrock_04639
     name: 颜盈
-    avatar: monkey/其他随机角色/文084_女.png
+    avatar: monkey_wen_female2.png
     default_gender: female
     archetype: civil
     flavor: 聂风的母亲，马荣成漫画《风云》中以美貌闻名的女子。颜盈不甘守着平淡生活，向往强者的权势，先后与聂人王、破军、绝无神产生纠葛，后来又成为绝天的母亲。她离开聂家，使聂人王的愤怒与聂风的童年伤痛久久难平。辗转东瀛与中原之后，昔日夫君、儿子与身边强者再度相遇，她也不得不面对亲情里的裂痕。
@@ -47,7 +47,7 @@ heroes:
       agility: 22
   - key: hero_ilrock_04667
     name: 于楚楚
-    avatar: monkey/其他随机角色/文078_女.png
+    avatar: monkey_wen_female4.png
     default_gender: female
     archetype: civil
     flavor: 麒麟臂于岳的女儿，在马荣成漫画《风云》中与重伤的步惊云相遇。于楚楚心地善良，愿意亲近那张冷漠面孔，也渐渐理解他不肯轻易向人诉说的旧伤。跟随步惊云之后，她被卷入断浪对剑晨的操纵与算计，遭受深重伤害，却仍努力守住与亲人相处的日子。刀剑追逐不断逼近，她心中挂念的始终是所爱之人的安危。
@@ -62,7 +62,7 @@ heroes:
       agility: 16
   - key: hero_ilrock_04666
     name: 于岳
-    avatar: pig/武021.png
+    avatar: pig/武075.png
     default_gender: male
     archetype: military
     flavor: 麒麟之血沾染手臂，使于岳拥有惊人力量，也令他长年承受异变之苦。马荣成漫画《风云》中，他与女儿于楚楚生活在江湖纷争之外，却始终记着自己曾犯下的过错。重伤失臂的步惊云来到身边时，他决定将麒麟臂转赠给这个年轻人。旧日力量从此随步惊云再入武林，他则把对女儿的牵挂与重新做人的愿望一并留下。
@@ -77,7 +77,7 @@ heroes:
       agility: 10
   - key: hero_ilrock_04622
     name: 霍步天
-    avatar: pig/武021.png
+    avatar: monkey/其他随机角色/武066_男_.png
     default_gender: male
     archetype: military
     flavor: 霍家门门主，马荣成漫画《风云》中步惊云曾经敬爱的继父。霍步天接纳随母亲来到霍家的孤僻少年，为他取名霍惊觉，传授霍家剑法，也给予真诚的关怀。雄霸扩张势力时，他不肯屈从招揽，霍家遂遭灭门。幸存的少年带着这段短暂亲情投入天下会，霍步天留下的温暖与霍家的血仇，始终藏在步惊云沉默的心底。
@@ -92,7 +92,7 @@ heroes:
       agility: 16
   - key: hero_ilrock_04646
     name: 独孤鸣
-    avatar: pig/武015.png
+    avatar: pig/武087.png
     default_gender: male
     archetype: military
     flavor: 无双城少主，独孤一方之子，见于马荣成漫画《风云》。独孤鸣以降龙神腿迎敌，凭家世与武艺自视甚高，与聂风等天下会弟子交锋时尤显骄矜。父亲的城池与天下会相争，他也被推到两方冲突的前沿。待无双城遭逢变故，少主的身份不再能替他挡住强敌，家门旧日声势与眼前险境，迫使他独自承担更多重压。
@@ -107,7 +107,7 @@ heroes:
       agility: 28
   - key: hero_fengyun_0124
     name: 释武尊
-    avatar: pig/武077.png
+    avatar: monkey/其他随机角色/武109_男.png
     archetype: military
     flavor: 少林出身的得道高僧，因感念旧恩而担任无双城护法，一手如来神掌刚猛宏大、震慑江湖。天下会大举进犯无双城之际，他为护城中无辜与独孤一方，明知敌众我寡仍坦然迎战步惊云。虽最终血洒长街、壮烈圆寂，其慈悲胸怀与铮铮铁骨却令冷酷的步惊云亦深感敬重。出自马荣成漫画《风云》
     default_gender: male
@@ -123,7 +123,7 @@ heroes:
       agility: 12
   - key: hero_fengyun_0125
     name: 傲天
-    avatar: pig/武078.png
+    avatar: monkey/其他随机角色/武064_男_.png
     archetype: military
     flavor: 拜剑山庄少庄主，自幼肩负重振山庄与铸成绝世好剑的重任，因而养成高傲急躁的脾气。他承袭拜剑山庄家传剑法，对绝世好剑势在必得，却在剑祭大典上与步惊云、断浪、剑贪等强敌狭路相逢。面对实力远超自己的风云群雄，他的骄矜与野心终在血火中化为泡影。出自马荣成漫画《风云》
     default_gender: male
@@ -139,7 +139,7 @@ heroes:
       agility: 24
   - key: hero_fengyun_0126
     name: 傲夫人
-    avatar: monkey_wen_female5.png
+    avatar: monkey/其他随机角色/文165_女.png
     archetype: civil
     flavor: 拜剑山庄女主人、傲天之母，在庄主身亡后独自撑起衰落的名门基业。为寻觅奇人完成绝世好剑的最后铸造，她不惜忍辱负重、周旋于剑魔与各方势力之间，心机深沉而意志坚韧。纵然手段冷酷、不择手段，其一生所求不过是光复拜剑山庄的昔日荣光。出自马荣成漫画《风云》
     default_gender: female
@@ -155,7 +155,7 @@ heroes:
       agility: 18
   - key: hero_fengyun_0127
     name: 剑魔
-    avatar: pig/武079.png
+    avatar: monkey/其他随机角色/武117_男.png
     archetype: military
     flavor: 痴恋傲夫人多年的绝世怪客，隐身拜剑山庄幕后，一手断脉剑气阴狠毒辣、专破对手经脉。他性格狂暴乖戾，为讨傲夫人欢心不惜屠戮异己、夺取名剑，在拜剑山庄一役中重创诸多高手。然而一片痴情终究错付，狂傲半生却落得悲凉下场。出自马荣成漫画《风云》
     default_gender: male
@@ -171,7 +171,7 @@ heroes:
       agility: 22
   - key: hero_fengyun_0128
     name: 剑贪
-    avatar: pig/武081.png
+    avatar: monkey/其他随机角色/武117_男.png
     archetype: military
     flavor: 痴迷收集天下名剑的江湖怪客，为夺绝世好剑而闯入拜剑山庄，与步惊云、断浪展开连番恶斗。他剑法刁钻迅疾，虽性情贪婪狂放、不拘礼法，却对神兵利器有着近乎纯粹的狂热。屡经强敌挫败之后，他反而在败绩中看清自身极限，留下几分落拓江湖客的奇特风采。出自马荣成漫画《风云》
     default_gender: male
@@ -187,7 +187,7 @@ heroes:
       agility: 30
   - key: hero_fengyun_0129
     name: 剑贫
-    avatar: pig/武082.png
+    avatar: pig/武080.png
     archetype: military
     flavor: 无名昔年挚友，与剑贪恰成鲜明对比，安贫乐道、淡泊名利，隐居乡野过着清苦却自在的日子。他虽衣衫褴褛、不显山露水，实则剑意通玄，对剑道真谛有着极高领悟。在无名遭逢困厄之际，他曾出手相助并点醒后辈，尽显世外隐士的澄明心境。出自马荣成漫画《风云》
     default_gender: male
@@ -203,7 +203,7 @@ heroes:
       agility: 20
   - key: hero_fengyun_0130
     name: 明月
-    avatar: monkey_wu_female4.png
+    avatar: monkey_wu_female5.png
     archetype: military
     flavor: 无双城明家后人，容貌清丽绝俗，与聂风一见倾心、情深意笃。二人合练明家绝学“倾城之恋”，以真情催动惊世剑威，令雄霸与无双城皆为之震动。无奈夹在家族使命与敌对帮派之间，她终为护聂风而坠落悬崖，成为聂风心中永远难以愈合的白月光。出自马荣成漫画《风云》
     default_gender: female
@@ -219,7 +219,7 @@ heroes:
       agility: 32
   - key: hero_fengyun_0131
     name: 姥姥
-    avatar: monkey_wen_female6.png
+    avatar: monkey_wen_female2.png
     archetype: civil
     flavor: 无双城明家掌舵人，明月的长辈，一生背负光复明家、制约独孤氏的宿命。她老谋深算、工于心计，将无双剑与倾城之恋视为重振家族的最后筹码，甚至不惜利用明月的感情去对付聂风。然而机关算尽终究难敌江湖大势，唯余明家往昔的沧桑回响。出自马荣成漫画《风云》
     default_gender: female
@@ -251,7 +251,7 @@ heroes:
       agility: 32
   - key: hero_fengyun_0133
     name: 童皇
-    avatar: pig/武083.png
+    avatar: pig/武015.png
     archetype: military
     flavor: 天池十二煞之首，容貌如稚童却已活过数十载，性格残忍怪诞、喜怒无常。他修炼童心真经，更擅以天池纸人操控人心，曾率十二煞受雄霸雇佣狙杀风云，令天下会与武林正道大吃苦头。看似天真顽劣的笑声背后，隐藏着令人毛骨悚然的森冷杀意。出自马荣成漫画《风云》
     default_gender: male
@@ -267,7 +267,7 @@ heroes:
       agility: 22
   - key: hero_fengyun_0134
     name: 戏宝
-    avatar: pig/文041.png
+    avatar: monkey/其他随机角色/文138_男.png
     archetype: civil
     flavor: 天池十二煞之一，终日身着戏服、以伶人装扮示人，实则是心狠手辣的顶级杀手。他精于幻术、身法与声东击西之计，常在戏谑唱腔间令对手心神失守，继而痛下杀手。虽武力不如绝顶强者，却凭诡异莫测的招数在十二煞中占有一席之地。出自马荣成漫画《风云》
     default_gender: male
@@ -283,7 +283,7 @@ heroes:
       agility: 28
   - key: hero_fengyun_0135
     name: 纸探花
-    avatar: pig/文042.png
+    avatar: monkey/其他随机角色/文114_男.png
     archetype: civil
     flavor: 天池十二煞中风度最似文士的杀手，折纸为兵、以巧破力，谈笑间便能以薄纸割喉夺命。他外表儒雅从容，实则冷血无情，极擅洞察战局与配合同伴设伏，是童皇麾下颇为倚重的智谋杀手。折纸翻飞之处，往往暗藏步步杀机。出自马荣成漫画《风云》
     default_gender: male
@@ -299,7 +299,7 @@ heroes:
       agility: 24
   - key: hero_fengyun_0136
     name: 食为仙
-    avatar: pig/武084.png
+    avatar: pig/武079.png
     archetype: military
     flavor: 天池十二煞之一，体格魁梧如山，嗜食如命且力大无穷，连坚硬铁石亦能嚼碎吞咽。他在战场上横冲直撞、皮糙肉厚，常以蛮横无比的巨力压制对手，令寻常武者难以招架。虽头脑简单、只知口腹之欲，却是不折不扣的凶悍肉盾杀手。出自马荣成漫画《风云》
     default_gender: male
@@ -315,7 +315,7 @@ heroes:
       agility: 10
   - key: hero_fengyun_0137
     name: 手舞
-    avatar: pig/武085.png
+    avatar: pig/武079.png
     archetype: military
     flavor: 天池十二煞成员，双掌功夫凌厉诡变，常与同伴足蹈联手出击，拳掌交错密不透风。他行事唯命是从，虽单打独斗不及风云等绝顶高手，但在十二煞合击阵势中却如尖刀利刃，曾给天下会旧部带来极大麻烦。出自马荣成漫画《风云》
     default_gender: male
@@ -331,7 +331,7 @@ heroes:
       agility: 28
   - key: hero_fengyun_0138
     name: 鬼影
-    avatar: pig/武086.png
+    avatar: pig/武007.png
     archetype: military
     flavor: 天池十二煞中最擅潜行与暗杀的高手，身法飘忽如幽灵，能在暗夜之中无声无息逼近目标。他极少正面硬拼，专挑敌人破绽与薄弱之处一击毙命，曾奉命刺探与袭杀中原多位名宿，是令人防不胜防的暗夜幽影。出自马荣成漫画《风云》
     default_gender: male
@@ -347,7 +347,7 @@ heroes:
       agility: 38
   - key: hero_fengyun_0139
     name: 凤舞
-    avatar: monkey_wu_female6.png
+    avatar: monkey/其他随机角色/武130_女.png
     archetype: military
     flavor: 天池十二煞中唯一的女性杀手，容貌妖艳、身手曼妙，善使凌厉暗器与诡异轻功。她曾在天池一脉听命于童皇，后在动荡江湖中历经生死，见识风云侠义后亦曾显露几分未泯的善念与柔情。刀光扇影之间，尽显江湖奇女子的冷艳与无奈。出自马荣成漫画《风云》
     default_gender: female
@@ -363,7 +363,7 @@ heroes:
       agility: 34
   - key: hero_fengyun_0141
     name: 铁神
-    avatar: pig/文043.png
+    avatar: monkey/其他随机角色/文138_男.png
     archetype: civil
     flavor: 铁门门主，怀空与怀灭之父，江湖公认的铸兵宗师，一生潜心锻造神兵与机关巧艺。他为人宽厚仁爱，极力约束门下以德御兵，却遭胞弟铁狂屠背叛囚禁、饱受折磨。临终之际他将铁门精神托付给怀空，其匠心与仁德长留人间。出自马荣成漫画《风云》
     default_gender: male
@@ -379,7 +379,7 @@ heroes:
       agility: 12
   - key: hero_fengyun_0142
     name: 白伶
-    avatar: monkey_wen_female7.png
+    avatar: monkey_wen_female4.png
     archetype: civil
     flavor: 怀空挚爱，容貌清秀、心地纯善，在铁门遭逢大难后始终默默陪伴怀空左右。她虽不通高深武艺，却以无畏的柔情温暖了满身伤痕的少年，甚至甘愿为救怀空而身陷险境。其痴情坚贞，是铁血江湖中一缕清冽而悲伤的微光。出自马荣成漫画《风云》
     default_gender: female
@@ -395,7 +395,7 @@ heroes:
       agility: 22
   - key: hero_fengyun_0143
     name: 紫凝
-    avatar: monkey_wen_female8.png
+    avatar: monkey_wen_female3.png
     archetype: civil
     flavor: 步惊云失忆化名卓山期间结识的发妻，渔村出身，温柔贤淑、勤劳质朴。她用寻常人家的柴米烟火，抚平了不哭死神半生的孤寂与戾气，更为他生下儿子步天。虽不幸惨死于江湖仇杀之中，那段短暂的平凡岁月却成为步惊云一生最珍视的温暖记忆。出自马荣成漫画《风云》
     default_gender: female
@@ -411,7 +411,7 @@ heroes:
       agility: 20
   - key: hero_fengyun_0144
     name: 小武
-    avatar: pig/武089.png
+    avatar: monkey_wu_male12.png
     archetype: military
     flavor: 风云第三部脱颖而出的少年奇才，机缘巧合下习得十强武者遗留的玄武真功，功力进境一日千里。他生性淳朴重义，与步天、易风并肩成长，面对大魔神与连城志等强敌毫不畏惧，屡建奇功。其天赋与赤子之心，象征着中原武林生生不息的新生希望。出自马荣成漫画《风云》
     default_gender: male
@@ -427,7 +427,7 @@ heroes:
       agility: 22
   - key: hero_fengyun_0145
     name: 赤雪
-    avatar: monkey/其他随机角色/武083_女_.png
+    avatar: monkey_wu_female3.png
     archetype: military
     flavor: 赤家后人，容貌明艳、性格刚烈重情，自幼习得赤家火劲武学。她与易风在乱世江湖中相识相恋，纵使屡遭阴谋离间与生死考验，仍始终坚定地站在所爱之人身旁。她敢爱敢恨、挥剑无悔，是风云第三部最具光彩的巾帼红颜之一。出自马荣成漫画《风云》
     default_gender: female
@@ -443,7 +443,7 @@ heroes:
       agility: 30
   - key: hero_fengyun_0148
     name: 无悲
-    avatar: pig/武091.png
+    avatar: pig/武076.png
     archetype: military
     flavor: 东瀛武林成名高手，隐剑流中的忠义名宿，性情沉稳刚毅、不苟言笑。他武功扎实浑厚，一生严守武士道义与门派规矩，面对东瀛内乱与连城志的铁血扩张，始终坚守原则而不随波逐流，是东瀛阵营中少有的正气硬汉。出自马荣成漫画《风云》
     default_gender: male
@@ -459,7 +459,7 @@ heroes:
       agility: 18
   - key: hero_fengyun_0149
     name: 雪缘
-    avatar: monkey_wen_female9.png
+    avatar: monkey_wen_female3.png
     archetype: civil
     flavor: 连城志之妻，东瀛名门女子，性情温婉善良、外柔内刚。她深爱丈夫，即便眼见连城志一步步堕入权欲与仇恨的深渊，仍苦心劝谏、试图以柔情唤回他的良知。在刀剑无情的乱世权谋里，她以一己柔弱之躯守护着最后一丝人性微光，命运令人扼腕。出自马荣成漫画《风云》
     default_gender: female
@@ -475,7 +475,7 @@ heroes:
       agility: 22
   - key: hero_fengyun_0150
     name: 步渊亭
-    avatar: pig/文045.png
+    avatar: monkey/其他随机角色/文138_男.png
     archetype: civil
     flavor: 步惊云生父，性情孤傲执着、精于铸剑之术，因早年遭逢变故与江湖恩怨而常年漂泊在外。他虽未能陪伴儿子成长，却将一身桀骜不驯的傲骨与执念深深烙印在步惊云血脉之中。父子二人一生聚少离多，他的落拓身影始终是步惊云身世之谜的起点。出自马荣成漫画《风云》
     default_gender: male
@@ -491,7 +491,7 @@ heroes:
       agility: 16
   - key: hero_fengyun_0112
     name: 绝天
-    avatar: monkey_wu_male9.png
+    avatar: pig/武074.png
     archetype: military
     flavor: 绝无神与颜盈之子，绝心同父异母的弟弟，自幼受父亲偏爱，养成狂傲暴戾的性情。他尽得绝无神杀拳与不灭金身真传，年纪轻轻便功力惊人，随父入侵中原时更是目空一切。然而野心勃勃的兄长绝心暗中忌惮，无神绝宫的权位之争最终将他卷入残酷的骨肉相残之中。出自马荣成漫画《风云》
     default_gender: male
@@ -507,7 +507,7 @@ heroes:
       agility: 16
   - key: hero_fengyun_0113
     name: 步天
-    avatar: monkey_wu_male10.png
+    avatar: monkey_wu_male4.png
     archetype: military
     flavor: 步惊云与紫凝之子，生性温和善良，起初并不愿涉足刀光剑影的江湖。经历家变与乱世洗礼后，他继承父亲惊云道衣钵与排云掌法，渐渐成长为独当一面的中原侠士。他既有步惊云的坚毅果敢，又多了几分母亲的仁厚温润，在风云第三部的群雄混战中竭力守护苍生。出自马荣成漫画《风云》
     default_gender: male
@@ -523,7 +523,7 @@ heroes:
       agility: 18
   - key: hero_fengyun_0117
     name: 蓝武
-    avatar: pig/文039.png
+    avatar: monkey/其他随机角色/文149_男.png
     archetype: civil
     flavor: 蓝月宗少主，原与易风结为好友，却因家门覆灭与权欲膨胀而性情大变。他深谙借力打力与离间之术，不惜投靠圣王、嫁祸他人以谋取武林大权。虽自身根基不及风云，却凭狠辣手腕、狡诈心机与多变奇功步步攀升，成为年轻一代中最危险也最难缠的野心家。出自马荣成漫画《风云》
     default_gender: male
@@ -539,7 +539,7 @@ heroes:
       agility: 18
   - key: hero_fengyun_0118
     name: 剑岳
-    avatar: pig/武073.png
+    avatar: pig/武077.png
     archetype: military
     flavor: 来自神秘剑界的绝顶剑客，一生唯剑是从，修成霸烈无匹的剑界绝学。踏入中原后，他四处寻访天下顶尖剑手决斗，与步惊云、无名等宗师连番交锋，剑气纵横难觅敌手。其人性情孤傲冷酷，视世俗情义为剑道累赘，唯独对真正能与自己一战的强者抱持几分敬意。出自马荣成漫画《风云》
     default_gender: male
@@ -571,7 +571,7 @@ heroes:
       agility: 16
   - key: hero_fengyun_0121
     name: 冰皇
-    avatar: pig/武075.png
+    avatar: pig/武015.png
     archetype: military
     flavor: 天门顶级高手之一，与神母骆仙齐名，修习至阴至寒的玄冰绝学，举手投足皆可令天地凝霜。他性情孤高冷傲，对帝释天忠心不二，奉命截杀叛离天门的怀空与中原群雄时毫不手软。其寒气功力霸道绝伦，是天门威慑武林的一张凌厉王牌。出自马荣成漫画《风云》
     default_gender: male
@@ -588,7 +588,7 @@ heroes:
   blue:
   - key: hero_ilrock_04579
     name: 破军
-    avatar: pig/武017.png
+    avatar: monkey_wu_male13.png
     default_gender: male
     archetype: military
     flavor: 剑慧之子，与无名同出剑宗，见于马荣成漫画《风云》。破军对剑道第一怀着强烈执念，败给同门后仍不肯服输，甚至远赴东瀛寻求新的力量。他以天刃刀、贪狼剑施展杀破狼绝技，刀剑齐出时凶猛凌厉。早年的狠辣与偏执使他犯下许多恶行，后来面对更大的武林劫难，又曾与旧敌并肩，沉重往事仍随刀剑一同相伴。
@@ -618,7 +618,7 @@ heroes:
       agility: 26
   - key: hero_ilrock_04583
     name: 第一邪皇
-    avatar: pig/武065.png
+    avatar: monkey/其他随机角色/武男22.png
     default_gender: male
     archetype: military
     flavor: 生死门中隐居的刀道奇人，江湖通称第一邪皇，见于马荣成漫画《风云》。他自幼天资卓绝，自创威力惊人的魔刀，却在试刀时受魔性支配，误杀亲子。悔恨之下，他远离纷争，又自断双臂，防止失控再伤他人。聂风为抵御绝无神前来求学，他才传下这门险绝刀法，同时将入魔后的危险与自己惨痛的往事一并告知。
@@ -633,7 +633,7 @@ heroes:
       agility: 16
   - key: hero_ilrock_04584
     name: 第二刀皇
-    avatar: pig/武050.png
+    avatar: pig/武056.png
     default_gender: male
     archetype: military
     flavor: 江湖通称第二刀皇的刀客，是马荣成漫画《风云》中第二梦的父亲。他研习断情刀法，对胜负极为执着，总想压过第一邪皇，也常与第三猪皇争执。认定情爱会妨碍刀道，他便严厉要求女儿断绝牵挂，对她与聂风的感情尤难容忍。第二梦越想追寻自己的生活，父女间的隔阂就越深，生死门内外也常听到他不肯退让的喝斥。
@@ -648,7 +648,7 @@ heroes:
       agility: 16
   - key: hero_ilrock_04585
     name: 第三猪皇
-    avatar: pig/武015.png
+    avatar: monkey/其他随机角色/武121_男.png
     default_gender: male
     archetype: military
     flavor: 胖大豁达、嗜好美食的老刀客，江湖通称第三猪皇，见于马荣成漫画《风云》。他与第一邪皇、第二刀皇相交多年，对两人的脾气和本事都十分熟悉，自己也有不凡刀法。平日不愿为排名伤神，面对聂风求助却肯认真相帮，引他前往生死门拜访邪皇。热闹言谈之中，他既会调和朋友间的争执，也能及时看出年轻人身处的险境。
@@ -663,7 +663,7 @@ heroes:
       agility: 14
   - key: hero_ilrock_04586
     name: 拳道神
-    avatar: pig/武015.png
+    avatar: pig/武032.png
     default_gender: male
     archetype: military
     flavor: 东瀛拳门中江湖通称拳道神的强者，是马荣成漫画《风云》中绝无神的同门师兄。其拳劲刚猛，绝技拳殛虚空足以震慑高手，却遭暗算，长久被囚于无神绝宫。昔日恩怨与儿子的遭遇使他积愤日深，重获自由后，压抑多年的力量也随怒火爆发。绝无神向中原伸出的铁腕之外，这个遭他压制的师兄同样带着可怕的拳势而来。
@@ -678,7 +678,7 @@ heroes:
       agility: 10
   - key: hero_ilrock_04588
     name: 剑晨
-    avatar: pig/武070.png
+    avatar: pig/武086.png
     default_gender: male
     archetype: military
     flavor: 英雄剑随身，无名的弟子剑晨在马荣成漫画《风云》中初以温文正直的面貌踏入武林。他谨记师父教诲，也希望凭剑行侠，却在与步惊云、于楚楚的纠葛中生出嫉妒与欲念。断浪又利用他的弱点加以操纵，使他一步步犯下难以挽回的过错。再度面对师父与故人时，昔日名剑仍在，持剑者却背负着羞愧、恐惧与无法轻易偿还的伤害。
@@ -693,7 +693,7 @@ heroes:
       agility: 22
   - key: hero_ilrock_04589
     name: 聂人王
-    avatar: pig/武053.png
+    avatar: monkey/其他随机角色/武119_男.png
     default_gender: male
     archetype: military
     flavor: 北饮狂刀聂人王以雪饮刀与傲寒六诀成名，是马荣成漫画《风云》中聂风的父亲。他曾为妻儿退隐，颜盈离去后却再难平静，祖传疯血又使愤怒更易失控。与南麟剑首断帅在乐山大佛前交战，两人同入凌云窟，后来发现关系中原安危的龙脉，遂放下旧怨共同守护。远离人世的岁月里，他仍惦记着不知身在何处的儿子。
@@ -708,7 +708,7 @@ heroes:
       agility: 14
   - key: hero_ilrock_04590
     name: 断帅
-    avatar: monkey/其他随机角色/武064_男_.png
+    avatar: monkey_wu_male13.png
     default_gender: male
     archetype: military
     flavor: 火麟剑与蚀日剑法成就南麟剑首之名，断帅是马荣成漫画《风云》中断浪的父亲。他与聂人王在乐山大佛前比武，后同陷凌云窟，意外发现深藏其中的龙脉。两人不再为私怨厮杀，而是留在洞中守护这处关乎中原安危的所在。世人久未听闻他的消息，断浪也在父亲缺席的岁月里独自成长，父子此后各自走向不同的江湖道路。
@@ -723,7 +723,7 @@ heroes:
       agility: 18
   - key: hero_ilrock_04592
     name: 泥菩萨
-    avatar: pig/文011.png
+    avatar: monkey/其他随机角色/文142_男.png
     default_gender: male
     archetype: civil
     flavor: 江湖通称泥菩萨的相士，精于命理，见于马荣成漫画《风云》。他曾替雄霸批命，预言风云与天下会兴衰相系，由此被卷入帮主对命运的执念。泄露天机令他身受病苦，躲藏与隐姓也没能避开追索。雄霸再度寻到他时，听见的已不只是称霸之兆，还有盛极而衰的警示；那几句批言很快使帮主疑忌渐深，转而对弟子设下杀局。
@@ -738,7 +738,7 @@ heroes:
       agility: 16
   - key: hero_ilrock_04629
     name: 秦霜
-    avatar: pig/武013.png
+    avatar: pig/武071.png
     default_gender: male
     archetype: military
     flavor: 天霜堂堂主、雄霸的首徒，秦霜在马荣成漫画《风云》中以天霜拳与沉稳性情为人所知。他待聂风、步惊云如手足，常在两人争执时从中调停，也承担许多会中事务。与孔慈的婚事原本寄托着自己的真情，却被师父用来分化弟子。察觉雄霸的阴谋后，他仍想护住旧日兄弟，在天下会暗流汹涌之际寻找挽回局面的机会。
@@ -753,7 +753,7 @@ heroes:
       agility: 14
   - key: hero_ilrock_04616
     name: 独孤一方
-    avatar: pig/武032.png
+    avatar: pig/武080.png
     default_gender: male
     archetype: military
     flavor: 无双城城主、剑圣独孤剑的弟弟，也是独孤鸣的父亲，见于马荣成漫画《风云》。独孤一方曾前往剑宗见证无名与破军的决斗，却在剑慧施展回天冰诀时被封在冰中。外界并不知真城主已遭此劫，顶替其身份的人仍据守无双城，并与雄霸争锋。聂风后来面对的城主，因而与那位留在剑宗冰封中的独孤一方并非同一个人。
@@ -768,7 +768,7 @@ heroes:
       agility: 16
   - key: hero_ilrock_04653
     name: 幽若
-    avatar: monkey_wu_female.png
+    avatar: monkey_wu_female5.png
     default_gender: female
     archetype: military
     flavor: 湖心小筑锁着雄霸的女儿幽若，见于马荣成漫画《风云》。父亲以保护之名将她藏起，她虽衣食无忧，却向往外面的天地，也不肯永远听任安排。化名剑舞接近聂风时，她原本肩负雄霸交付的任务，朝夕相处后却真正动了情。父亲要她利用的少年，成了她想亲近的人，深藏多年的父女牵挂也因此与初生的爱意发生冲突。
@@ -783,7 +783,7 @@ heroes:
       agility: 28
   - key: hero_ilrock_04621
     name: 绝心
-    avatar: pig/武023.png
+    avatar: monkey_wu_male4.png
     default_gender: male
     archetype: military
     flavor: 无神绝宫中的长子，马荣成漫画《风云》里绝无神的儿子绝心，善于察觉旁人的欲望与弱点。他协助父亲入侵中原，却并不甘心一直居于父亲与弟弟绝天的阴影之下。遇到变局时，他常先隐藏打算，借别人的交锋保存实力，再寻找取而代之的机会。无神绝宫的威势消长，未能熄灭他的野心，反而令这位阴沉的继承者更加危险。
@@ -798,7 +798,7 @@ heroes:
       agility: 20
   - key: hero_fengyun_0108
     name: 怀空
-    avatar: monkey_wu_male7.png
+    avatar: pig/武087.png
     archetype: military
     flavor: 铁门少主，怀灭之弟，性情纯良坚毅，手持绝世凶兵天罪却始终心怀仁义。铁门遭铁狂屠覆灭后，他背负血海深仇闯荡江湖，炼成炼铁手与天罪绝招，更在屠龙之役与帝释天死战不退。虽命途多舛、屡失至亲，他始终未堕魔道，以一腔赤子热血赢得步惊云与江湖群雄敬重。出自马荣成漫画《风云》
     default_gender: male
@@ -814,7 +814,7 @@ heroes:
       agility: 18
   - key: hero_fengyun_0109
     name: 怀灭
-    avatar: monkey_wu_male8.png
+    avatar: pig/武028.png
     archetype: military
     flavor: 铁门大公子，怀空兄长，武学天资极高，却因急于变强而一度误入歧途、投效天门。他修习破空元手与天门绝技，出手狠辣凌厉，与弟弟怀空爱恨交织。直至看清帝释天的冷酷真面目，他终在生死关头醒悟，甘愿以残躯为弟铺路，展现出铁汉深藏心底的浓烈手足情深。出自马荣成漫画《风云》
     default_gender: male
@@ -846,7 +846,7 @@ heroes:
       agility: 10
   - key: hero_fengyun_0111
     name: 长生不死神
-    avatar: pig/武072.png
+    avatar: pig_wu_male2.png
     archetype: military
     flavor: 搜神宫之主，原为步氏神族后人，凭移天神诀保住青春不老，更兼修摩诃无量与灭世魔身，威压一方。他野心勃勃、冷酷无情，妄图夺取神龙之力与中原霸权，视手下与强敌皆为蝼蚁。其功力高绝诡异，一度令中原群雄束手无策，是风云第二部极富压迫感的霸主。出自马荣成漫画《风云》
     default_gender: male
@@ -862,7 +862,7 @@ heroes:
       agility: 12
   - key: hero_fengyun_0114
     name: 易风
-    avatar: monkey_wu_male11.png
+    avatar: pig/武032.png
     archetype: military
     flavor: 聂风与第二梦之子，因自幼流落市井而养成机智狡黠、玩世不恭的性情，与父亲的仁厚截然不同。他身负疯血与绝世凶刀大邪王，处事亦正亦邪、善用奇谋，常令敌手防不胜防。虽然嘴硬心冷、屡屡顶撞长辈，每逢亲友与中原大难临头，却总能挺身而出，显露侠者本色。出自马荣成漫画《风云》
     default_gender: male
@@ -878,7 +878,7 @@ heroes:
       agility: 26
   - key: hero_fengyun_0115
     name: 神锋
-    avatar: monkey_wu_male14.png
+    avatar: pig/武056.png
     archetype: military
     flavor: 断浪之子，幼年被东瀛刀客皇影收为义子，取名神锋。他虽流淌着断浪的血脉，却在皇影的言传身教下养成刚直重义、磊落坦荡的品格，兼修断家蚀日剑法与皇影刀意。重返中原后，他拒绝走上生父的邪路，与易风、步天并肩抗敌，以手中兵刃证明命运可由己定。出自马荣成漫画《风云》
     default_gender: male
@@ -894,7 +894,7 @@ heroes:
       agility: 22
   - key: hero_fengyun_0116
     name: 圣王
-    avatar: pig/文038.png
+    avatar: monkey/其他随机角色/文138_男.png
     archetype: civil
     flavor: 创立无天绝境的神秘枭雄，不仅手握绝世邪刀大邪王，更深谙权谋算计与人心弱点。他以仁君自居，实则冷酷残忍，暗中操纵蓝武、绝心等人挑起武林动乱，企图一统天下。其智计深沉难测、武功高深莫测，纵使面对风云亦能从容周旋，是极具压迫感的智谋型霸主。出自马荣成漫画《风云》
     default_gender: male
@@ -910,7 +910,7 @@ heroes:
       agility: 12
   - key: hero_fengyun_0120
     name: 骆仙
-    avatar: monkey_wen_female4.png
+    avatar: monkey/其他随机角色/文150_女.png
     archetype: civil
     flavor: 天门神母，帝释天座下最受倚重的心腹爱徒，容貌绝美、气质冷艳。她不仅习得天门上乘寒冰奇功，更精于揣摩人心、统筹天门大小事务，曾奉命以柔情与计谋笼络步惊云与江湖群雄。外表冷若冰霜，内心却对主上怀着复杂的情感与忠诚，是天门中最具手腕的幕后女强人。出自马荣成漫画《风云》
     default_gender: female
@@ -926,7 +926,7 @@ heroes:
       agility: 20
   - key: hero_fengyun_0122
     name: 大当家
-    avatar: pig/文040.png
+    avatar: monkey/其他随机角色/文138_男.png
     archetype: civil
     flavor: 笑三笑次子，本名笑傲世，与兄长大魔神同负旷世奇才，却更长于运筹帷幄与幕后布局。他自创万道森罗，能窥破天下武学破绽，暗中创立隐秘势力操控江湖格局，与父亲及兄长展开长达数代的智武博弈。其城府之深、眼光之毒，令风云亦数度陷入被动。出自马荣成漫画《风云》
     default_gender: male
@@ -942,7 +942,7 @@ heroes:
       agility: 12
   - key: hero_fengyun_0123
     name: 铁狂屠
-    avatar: pig/武076.png
+    avatar: pig/武074.png
     archetype: military
     flavor: 铁门叛徒，铁神之弟，嫉妒兄长执掌门派而心生怨毒，竟勾结外敌覆灭铁门并囚禁兄长。他兼具绝顶铸造天赋与强横武功，耗时多年打造出刀枪不入的天劫战甲，凭此横行江湖、大开杀戒。其性格偏执狂傲，最终在与怀空的生死对决中自食恶果。出自马荣成漫画《风云》
     default_gender: male
@@ -958,7 +958,7 @@ heroes:
       agility: 10
   - key: hero_fengyun_0140
     name: 剑皇
-    avatar: pig/武087.png
+    avatar: pig/武077.png
     archetype: military
     flavor: 隐居山野的剑道前辈，与第二刀皇素有渊源，因惜才而将毕生剑学倾囊传授给第二梦。他性格孤傲执拗，对剑道极度专注，纵使年迈归隐，一身森然剑意仍不减当年。其所授剑法与刀皇刀意交织，成就了第二梦独具一格的武学根基。出自马荣成漫画《风云》
     default_gender: male
@@ -974,7 +974,7 @@ heroes:
       agility: 22
   - key: hero_fengyun_0146
     name: 蓝月圣主
-    avatar: pig/文044.png
+    avatar: monkey/其他随机角色/文161_男.png
     archetype: civil
     flavor: 蓝月宗之主，蓝武之父，统御一方神秘大派，深谙权术韬略与奇门功法。他一心壮大宗门势力，在中原武林风云变幻之际多方下注、纵横捭阖，却终究在更高层级的枭雄博弈中折戟沉沙。其精明老辣与野心，深刻影响了儿子蓝武日后的行事作风。出自马荣成漫画《风云》
     default_gender: male
@@ -990,7 +990,7 @@ heroes:
       agility: 14
   - key: hero_fengyun_0147
     name: 隼人天隐
-    avatar: pig/武090.png
+    avatar: monkey/其他随机角色/武066_男_.png
     archetype: military
     flavor: 东瀛隐剑流门主，剑术深湛沉雄，在东瀛武林享有极高声望。他胸怀宏图大志，既重武道修为亦具统帅气度，早年曾栽培连城志，后却因门徒野心失控而陷入生死困局。其一身隐剑流剑法凌厉稳重，颇具东瀛一代名宿的凛然风采。出自马荣成漫画《风云》
     default_gender: male
@@ -1006,7 +1006,7 @@ heroes:
       agility: 18
   - key: hero_fengyun_0105
     name: 大魔神
-    avatar: pig/武069.png
+    avatar: pig_wu_male2.png
     archetype: military
     flavor: 笑三笑长子，本名笑惊天，自幼目睹世态炎凉而心生魔念，执意以铁血与毁灭重塑天下。他身负混天四绝与万道森罗之威，功力骇世惊俗，连步惊云与聂风联手亦难轻易撼动。其霸道冷酷、唯我独尊，将千秋大劫推向顶峰，是中原武林所面临过的最可怖的绝代魔主之一。出自马荣成漫画《风云》
     default_gender: male
@@ -1022,7 +1022,7 @@ heroes:
       agility: 10
   - key: hero_fengyun_0107
     name: 剑圣龙儿
-    avatar: monkey_wu_male6.png
+    avatar: pig/武032.png
     archetype: military
     flavor: 继承老剑圣独孤剑衣钵的新一代剑圣，自幼天资卓绝，获传圣灵剑法并最终突破先人桎梏，领悟出毁天灭地的六灭剑廿三。他曾因年轻气盛受权谋利用，历经江湖血火与步惊云点化后终明剑道真谛，毅然挺身守护中原苍生，令剑圣之名再度响彻武林。出自马荣成漫画《风云》
     default_gender: male
@@ -1197,6 +1197,7 @@ heroes:
     avatar: monkey/orange/韦英雄（无名）.png
     default_gender: male
     archetype: military
+    is_world_unique: true
     flavor: 出自马荣成漫画《风云》，本名韦英雄，被慕家收养后名慕英名，后来以“无名”之名行走江湖。他早年以精深剑术震慑各派，赢得“武林神话”的声誉，却在历经亲人离散与妻子亡故后渐渐淡看声名，隐居中华阁。平日的他沉静寡言，待人克制，心中始终留着对故人的牵挂。剑晨承其教诲，风云也曾受到他的指点；每逢强敌为祸、武林生变，他又会离开隐居之所，挺身应对危局。纵然厌倦了江湖争斗，他仍放不下守护他人的责任，在一场场风波中为后辈留下转机。
     recruitable: true
     growth_range:
@@ -1209,8 +1210,9 @@ heroes:
       agility: 15
   - key: hero_fengyun_0101
     name: 帝释天
-    avatar: monkey_wu_male2.png
+    avatar: monkey/风云/帝释天.png
     archetype: military
+    is_world_unique: true
     flavor: 本名徐福，秦代方士出身，服食凤凰真血后长生不老两千年，暗中建立天门、游戏人间。他以漫长岁月遍学天下各派绝技，自创圣心诀，既能冰封万里亦可起死回生，更策划七武屠龙以夺龙元。其城府如海、傲视苍生，视中原武林豪杰如棋子，终因狂妄自大而引来群雄反噬。出自马荣成漫画《风云》
     default_gender: male
     default_morality: 18

@@ -76,14 +76,14 @@ def test_mid_autumn_mission_contract():
         "hist_xianqin_0413",
     ]
     assert mission["enemy_troops"] == {
-        "quan_wang": 420,
-        "jian_hao": 420,
-        "divine_archer": 300,
+        "quan_wang": 1020,
+        "jian_hao": 1020,
+        "divine_archer": 840,
     }
     assert mission["enemy_technology"] == {
         "level": 8,
-        "guest_level": 72,
-        "guest_bonus": 0.25,
+        "guest_level": 87,
+        "guest_bonus": 0.41,
     }
     assert mission["drop_table"]["silver"] == 40000
     payload = mission_reward_payload(mission)

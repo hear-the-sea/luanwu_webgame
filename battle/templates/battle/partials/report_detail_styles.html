@@ -107,9 +107,48 @@
     }
 }
 
-.battle-report-page .tw-card > h2 {
+.battle-report-page .tw-card > h2,
+.battle-report-page .battle-rounds-header h2 {
     margin-top: 0;
     font-size: 1.18rem;
+}
+
+.battle-report-page .battle-rounds-header h2 {
+    margin-bottom: 0;
+}
+
+.battle-rounds-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.5rem 0.75rem;
+    margin-bottom: 0.85rem;
+}
+
+.battle-passive-toggle-all {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.28rem 0.68rem;
+    border: 1px solid rgba(33, 97, 58, 0.36);
+    border-radius: 999px;
+    background: rgba(39, 174, 96, 0.08);
+    color: #21613a;
+    font-size: 0.8rem;
+    font-weight: 600;
+    line-height: 1.35;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.battle-passive-toggle-all:hover {
+    background: rgba(39, 174, 96, 0.16);
+    border-color: rgba(33, 97, 58, 0.55);
+}
+
+.battle-passive-toggle-all[hidden] {
+    display: none !important;
 }
 
 .battle-overview-table-wrap,
@@ -443,6 +482,73 @@
     border-top: 0;
     border-left: 3px solid rgba(39, 174, 96, 0.45);
     background: rgba(39, 174, 96, 0.06);
+}
+
+.battle-report-page .event-passive-row[hidden],
+.battle-report-page .event-passive-entry[hidden] {
+    display: none !important;
+}
+
+.battle-report-page .round-action-list > .event-passive-group-toggle-row {
+    padding: 0.32rem 0.6rem;
+    border-top: 1px solid rgba(153, 112, 65, 0.16);
+    background: transparent;
+}
+
+.battle-report-page .round-action-list > .event-passive-group-toggle-row:first-child {
+    border-top: 0;
+}
+
+.battle-report-page .event-passive-group-toggle-inline {
+    margin: 0.25rem 0;
+}
+
+.battle-report-page .battle-passive-toggle {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    width: 100%;
+    min-width: 0;
+    padding: 0.26rem 0.55rem;
+    border: 1px dashed rgba(33, 97, 58, 0.32);
+    border-radius: 4px;
+    background: rgba(39, 174, 96, 0.07);
+    color: #21613a;
+    font-size: 0.78rem;
+    line-height: 1.45;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.battle-report-page .battle-passive-toggle:hover {
+    background: rgba(39, 174, 96, 0.14);
+    border-color: rgba(33, 97, 58, 0.52);
+}
+
+.battle-report-page .battle-passive-toggle.is-inline {
+    padding: 0.2rem 0.48rem;
+    font-size: 0.75rem;
+}
+
+.battle-report-page .battle-passive-toggle-arrow {
+    flex: 0 0 auto;
+    font-size: 0.85em;
+    line-height: 1;
+}
+
+.battle-report-page .battle-passive-toggle-label {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    font-weight: 600;
+}
+
+.battle-report-page .battle-passive-toggle-action {
+    flex: 0 0 auto;
+    color: #2d7a4a;
+    font-size: 0.74rem;
+    white-space: nowrap;
 }
 
 .round-action-list .round-action-empty {

@@ -5,6 +5,7 @@ heroes:
     avatar: monkey/orange/刘邦.png
     default_gender: male
     archetype: civil
+    is_world_unique: true
     flavor: （前256年—前195年）汉高祖，大汉帝国的开创者。他出身沛县平民，任亭长，性情通达，善结人心。秦末大乱，他起兵自称沛公，先入关中灭秦，推行"约法三章"，以宽简收拢民意。楚汉相争中，刘邦在彭城等战役屡遭重挫，却能迅速整合残部、稳住关中与粮道，并以联盟、分化与用人弥补自身战术短板：萧何守内、张良谋划、韩信统军，各司其职。最终垓下合围项羽，建立汉朝。登基后，他着手收束异姓王，确立皇权安全边界，开出一个"开国—整合—守成"的范式。
     growth_range:
     - 8
@@ -19,6 +20,7 @@ heroes:
     avatar: monkey/orange/刘彻.png
     default_gender: male
     archetype: military
+    is_world_unique: true
     flavor: （前156年—前87年）汉武帝，西汉第七位皇帝。少年即位，锐意进取，推行推恩令以削弱诸侯，重用儒生，扩充选官途径，改革币制，实施盐铁官营，将财赋与权力收归中央。对外任用卫青、霍去病反击匈奴，派张骞出使西域，打开河西交通，拓展汉朝与远方的联系。长年征战使帝国疆域大为扩展，也带来沉重的财政与民力负担；晚年巫蛊之祸更使宫廷蒙受巨创。其后颁下轮台诏，否决新增屯田之议，转而强调安定民生。刘彻胸怀开拓天下的雄图，敢于破旧立新，也在暮年尝尽盛业背后的艰难。
     growth_range:
     - 8
@@ -33,6 +35,7 @@ heroes:
     avatar: monkey/orange/刘秀.png
     default_gender: male
     archetype: military
+    is_world_unique: true
     flavor: （前5年—57年）汉光武帝，东汉开国皇帝，杰出的政治家、军事家。他是汉高祖九世孙，新莽末年天下大乱，遂与兄刘縯等在南阳起兵响应复汉。昆阳之战中，义军以少胜多，击溃王莽主力，为天下形势逆转奠定基础。其后他在河北经营，根据地渐成；与更始政权分道后即位称帝，历年征讨，先后平定赤眉、铜马等割据与流民武装，完成统一。在位崇尚节俭、务农桑，减轻赋役，整饬吏治，收敛武功而以休养生息为务，史称"光武中兴"。
     growth_range:
     - 8
@@ -47,6 +50,7 @@ heroes:
     avatar: monkey/orange/项羽.png
     default_gender: male
     archetype: military
+    is_world_unique: true
     flavor: （前232年—前202年）下相人，楚将项燕之后，号西楚霸王。秦末随项梁起兵，巨鹿之战破釜沉舟，击溃秦军，以勇猛与决断取得诸侯军中的主导地位。入关后分封诸侯，自立霸王，却未能稳住人心与盟约，终于与刘邦展开漫长争夺。彭城一战虽大败汉军，仍难弥补粮运与后方经营的劣势。楚汉相持数年，战事终至垓下，四面楚歌之中，他悲歌诀别，率残骑突围，最终自刎乌江。项羽骄矜而勇烈，宁折不屈；那股拔山扛鼎的豪气，与英雄末路的悲凉，一同留在后世的诗文与传说里。
     growth_range:
     - 8
@@ -61,6 +65,7 @@ heroes:
     avatar: hanxin.png
     default_gender: male
     archetype: military
+    is_world_unique: true
     flavor: （约前231年—前196年）兵仙，汉初三杰之一。他早年受胯下之辱，后投奔项羽不被重用，转投刘邦。萧何月下追韩信，力荐其为大将军。他制定"还定三秦"之策，明修栈道，暗度陈仓。东进灭魏、破代、下赵、降燕、伐齐，潍水之战全歼龙且二十万楚军。垓下之战，他统帅六十万大军围歼项羽。他的军事指挥艺术达到巅峰，背水一战、拔帜易帜、四面楚歌等战例皆为兵家经典。功成后被封楚王，后贬淮阴侯，终因吕后猜忌，被诱杀于长乐宫钟室。
     growth_range:
     - 9
@@ -508,7 +513,7 @@ heroes:
   blue:
   - key: hist_qinhan_0035
     name: 张释之
-    avatar: pig/文050.png
+    avatar: duck_wen_male1.png
     default_gender: male
     archetype: civil
     flavor: （生卒年不详）西汉文景时期官员，以执法平允著称。文帝时他任廷尉，有人惊扰御马，文帝欲加重罪，他坚持依“犯跸”律罚金；又有人盗取高庙玉环，文帝欲族其家，他仍按律论罪。张释之主张法为天下公器，不应随君主喜怒轻重，其言多为文帝采纳。
@@ -522,7 +527,7 @@ heroes:
       agility: 12
   - key: hist_qinhan_0024
     name: 刘向
-    avatar: pig/文039.png
+    avatar: monkey_wen_male3.png
     default_gender: male
     archetype: civil
     flavor: （前77年—前6年）西汉学者、目录学家，字子政，宗室出身。成帝时受诏校理宫廷藏书，与子刘歆整理群籍，撰成《别录》，为后世目录学所本。他又编撰《说苑》《新序》《列女传》等书，并屡次上书规谏外戚与朝政，直言敢谏。
@@ -536,7 +541,7 @@ heroes:
       agility: 12
   - key: hist_qinhan_0025
     name: 刘歆
-    avatar: pig/文016.png
+    avatar: monkey/其他随机角色/文111_男.png
     default_gender: male
     archetype: civil
     flavor: （前50年—23年）西汉末学者，字子骏，刘向之子。他继承父业校理群书，在《别录》基础上撰成《七略》，是中国早期图书分类的重要著作。刘歆推重古文经学，曾力争为其立博士；王莽时官至国师，后因谋议劫持王莽事泄，自杀身亡。
@@ -550,7 +555,7 @@ heroes:
       agility: 12
   - key: hist_qinhan_0028
     name: 娄敬
-    avatar: pig/文034.png
+    avatar: monkey/其他随机角色/文139_男.png
     default_gender: male
     archetype: civil
     flavor: （生卒年不详）西汉初年谋臣，齐人，原姓娄，因献策获刘邦赐姓刘氏。汉五年，他以戍卒身份求见，建议定都关中，被采纳。此后又提出与匈奴和亲、迁徙六国后裔与豪强入关中等策，受封关内侯，号建信侯。其和亲之议为汉初对匈政策所沿用。
@@ -564,7 +569,7 @@ heroes:
       agility: 12
   - key: hist_qinhan_0029
     name: 孔光
-    avatar: pig/文039.png
+    avatar: monkey/其他随机角色/文103_男.png
     default_gender: male
     archetype: civil
     flavor: （约前65年—5年）西汉后期重臣，孔子后裔，字子夏。他历事成帝、哀帝、平帝三朝，官至丞相、太师，封博山侯，以谨慎持重著称。时人问及宫中温室殿的树木，他默然不答，可见其守口之严。王莽辅政时，孔光仍以元老受尊礼，后病卒。
@@ -578,7 +583,7 @@ heroes:
       agility: 12
   - key: hist_qinhan_0030
     name: 左雄
-    avatar: pig/文039.png
+    avatar: monkey_wen_male6.png
     default_gender: male
     archetype: civil
     flavor: （生年不详—138年）东汉官员，字伯豪，南阳人。顺帝时他任尚书令，针对察举中冒名请托、举荐不实的弊端，奏请限定孝廉年龄，并增加经术与文书的考试复核，史称“左雄改制”。他后来因直言触怒权贵，仕途一度受挫，卒于永和年间。
@@ -592,7 +597,7 @@ heroes:
       agility: 12
   - key: hist_qinhan_0031
     name: 平阳公主
-    avatar: monkey_wen_female7.png
+    avatar: monkey/其他随机角色/文172_女.png
     default_gender: female
     archetype: civil
     flavor: （生卒年不详）西汉公主，汉景帝之女、汉武帝之姊，初嫁平阳侯曹寿，故称平阳公主。她府中的歌女卫子夫得武帝宠幸入宫；曹寿死后，她又改嫁汝阴侯夏侯颇，夏侯颇获罪自杀，再嫁大将军卫青。其婚姻与汉廷的外戚、功臣关系颇有关联。
@@ -606,7 +611,7 @@ heroes:
       agility: 16
   - key: hist_qinhan_0032
     name: 张安世
-    avatar: pig/文034.png
+    avatar: monkey/其他随机角色/文041_男.png
     default_gender: male
     archetype: civil
     flavor: （生年不详—前62年）西汉大臣，张汤之子。他早年任尚书令，掌管机要文书，因谨慎周密得到汉武帝信任；昭帝时任右将军，与霍光共立宣帝，后官至大司马、卫将军，封富平侯。张安世身居高位而收敛门客、不事张扬，晚年以持家谨严闻名。
@@ -620,7 +625,7 @@ heroes:
       agility: 12
   - key: hist_qinhan_0033
     name: 张敞
-    avatar: duck_wen_male2.png
+    avatar: pig/文028.png
     default_gender: male
     archetype: civil
     flavor: （生年不详—前48年）西汉官员，字子高，宣帝时曾任京兆尹。他治理长安，善用捕盗与分化之法，使豪强有所收敛；又因给妻子画眉被长安人传为美谈，朝中以此奏闻，他以闺房之私从容对答。张敞一生几度起落，后卒于元帝初年。
@@ -634,7 +639,7 @@ heroes:
       agility: 12
   - key: hist_qinhan_0034
     name: 张汤
-    avatar: pig/文028.png
+    avatar: duck_wen_male1.png
     default_gender: male
     archetype: civil
     flavor: （生年不详—前115年）西汉大臣，杜陵人。武帝时历任廷尉、御史大夫，参与审理陈皇后巫蛊案、淮南王谋反等大案，执法严苛，也参与修订律令。他长期主持刑狱，深得武帝信任；后与朱买臣等结怨，遭其告发，被武帝派员责问后自杀。
@@ -648,7 +653,7 @@ heroes:
       agility: 12
   - key: hist_qinhan_0038
     name: 朱买臣
-    avatar: monkey_wen_male7.png
+    avatar: pig_wen_male4.png
     default_gender: male
     archetype: civil
     flavor: （生年不详—前115年）西汉官员，字翁子，吴人。早年家贫，常担柴诵读，妻子因不堪贫困改嫁；后来他得人举荐入仕，官至会稽太守、主爵都尉。朱买臣与御史大夫张汤交恶，联合他人告发张汤，张汤自杀后，他也因事被处死。
@@ -662,7 +667,7 @@ heroes:
       agility: 12
   - key: hist_qinhan_0047
     name: 窦婴
-    avatar: monkey_wen_male9.png
+    avatar: monkey/其他随机角色/文041_男.png
     default_gender: male
     archetype: civil
     flavor: （生年不详—前131年）西汉大臣，字王孙，窦太后的侄子。七国之乱时他被任为大将军，驻军荥阳，与周亚夫配合平叛，因功封魏其侯。武帝初年任丞相，窦太后去世后逐渐失去朝中依靠，后与田蚡争权，因灌夫案受牵连，被劾以伪造诏书之罪，前131年被处死。
@@ -676,7 +681,7 @@ heroes:
       agility: 14
   - key: hist_qinhan_0049
     name: 窦融
-    avatar: pig/文042.png
+    avatar: monkey_wen_male6.png
     default_gender: male
     archetype: civil
     flavor: （前16年—62年）东汉大臣，字周公，扶风平陵人。更始年间，他出任张掖属国都尉，与河西诸郡守相结，据境自守，境内较为安定。光武帝即位后，他率河西归附，受封安丰侯，后入朝任大司空。窦融为人谨慎，晚年以列侯就第，卒于家中。

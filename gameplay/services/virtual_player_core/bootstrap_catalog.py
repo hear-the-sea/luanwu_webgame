@@ -305,6 +305,7 @@ def _load_bootstrap_catalog_uncached(
             "rarity",
             "recruitable",
             "is_hermit",
+            "is_world_unique",
             "base_attack",
             "base_intellect",
             "base_defense",
@@ -323,7 +324,12 @@ def _load_bootstrap_catalog_uncached(
         field="guest_template_keys",
     )
     selected_guest_rows = [
-        row for row in guest_rows if str(row["key"]) in selected_guest_keys and bool(row["recruitable"])
+        row
+        for row in guest_rows
+        if str(row["key"]) in selected_guest_keys
+        and bool(row["recruitable"])
+        and not bool(row["is_world_unique"])
+        and str(row["rarity"]).strip().lower() != "orange"
     ]
     if not selected_guest_rows:
         raise BootstrapCatalogError("bootstrap catalog has no recruitable guest templates")

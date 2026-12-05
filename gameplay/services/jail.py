@@ -47,6 +47,7 @@ from guests.services.template_identity import (
 from guests.services.training import ensure_auto_training
 from guests.services.world_unique import (
     WORLD_UNIQUE_LUBU_TEMPLATE_KEY,
+    is_world_unique_guest,
     lock_world_unique_prisoner,
     recruit_world_unique_prisoner,
     release_world_unique_prisoners,
@@ -413,7 +414,7 @@ def add_oath_bond(manor: Manor, guest_id: int) -> OathBond:
         raise OathGuestNotFoundError()
     if is_custom_guest(guest):
         raise JailError("专属门客不可结义")
-    if getattr(getattr(guest, "template", None), "is_world_unique", False):
+    if is_world_unique_guest(guest):
         raise WorldUniqueGuestError(message="全服唯一门客不可结义")
     if guest.status != GuestStatus.IDLE:
         raise GuestNotIdleError(guest)

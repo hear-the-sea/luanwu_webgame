@@ -27,6 +27,7 @@ logger = logging.getLogger(__name__)
 
 GUEST_AVATAR_EXTENSIONS = frozenset({".png", ".jpg", ".jpeg", ".webp"})
 GUEST_AVATAR_STORAGE_PREFIX = "guests/"
+BASE_GUEST_AVATAR_DIRECTORY = Path("black")
 CUSTOM_GUEST_AVATAR_DIRECTORY = Path("monkey") / "其他随机角色"
 CUSTOM_GUEST_PIG_AVATAR_DIRECTORY = Path("pig")
 CUSTOM_GUEST_AVATAR_PAGE_SIZE = 16
@@ -35,7 +36,36 @@ CUSTOM_GUEST_AVATAR_GROUP_LABELS = {
     "monkey": "拓展悠嘻猴形象",
     "pig": "拓展Mr.Pig形象",
 }
-INSTANCE_AVATAR_TEMPLATE_KEYS = frozenset({"base_gray_civil", "base_gray_military"})
+BASE_TEMPLATE_GENDER_AVATARS: dict[tuple[str, str], tuple[str, ...]] = {
+    ("base_black_military", "male"): ("black/52-01_河船艄公.png",),
+    ("base_black_military", "female"): ("black/29-08_女辎重兵.png",),
+    ("base_black_military_2", "male"): ("black/52-06_卖菱人.png",),
+    ("base_black_military_2", "female"): ("black/52-04_分鱼女掌柜.png",),
+    ("base_black_military_3", "male"): (
+        "black/53-04_竹桥巡手.png",
+        "black/29-04_瞭望哨兵.png",
+    ),
+    ("base_black_military_3", "female"): ("black/53-01_女采药人.png",),
+    ("base_black_military_4", "male"): ("black/49-06_奉茶小侍.png",),
+    ("base_black_military_4", "female"): ("black/53-06_谷口女信使.png",),
+    ("base_black_military_5", "male"): (
+        "black/24-07_王佐.png",
+        "buyi.png",
+    ),
+    ("base_black_military_5", "female"): ("black/52-07_等船女旅人.png",),
+    ("base_gray_civil", "male"): (
+        "black/28-09_无名流浪诗人.png",
+        "black/69-03_海瑞.png",
+    ),
+    ("base_gray_civil", "female"): ("black/29-07_女驿骑.png",),
+    ("base_gray_military", "male"): (
+        "black/25-02_山雨剑客.png",
+        "black/26-07_独行刀客.png",
+        "black/29-01_前锋.png",
+    ),
+    ("base_gray_military", "female"): ("black/30-03_岚岭女刀客.png",),
+}
+INSTANCE_AVATAR_TEMPLATE_KEYS = frozenset(template_key for template_key, _gender in BASE_TEMPLATE_GENDER_AVATARS)
 GUEST_DISGUISE_AVATAR_LABELS = {
     "monkey": "猴",
     "pig": "猪",
@@ -104,18 +134,43 @@ def get_guest_avatar_catalog() -> dict[tuple[str, str], list[str]]:
     return build_guest_avatar_catalog(source_dir)
 
 
+def get_template_gender_avatar_filenames(
+    template_key: str | None,
+    gender: str | None,
+    *,
+    image_source_dir: Path | None = None,
+) -> tuple[str, ...]:
+    """返回指定基础模板与性别在本地素材目录中可用的专属头像列表。"""
+    if not template_key or gender not in {"male", "female"}:
+        return ()
+    configured = BASE_TEMPLATE_GENDER_AVATARS.get((template_key, gender), ())
+    if not configured:
+        return ()
+    source_dir = image_source_dir or (Path(settings.BASE_DIR) / "data" / "images" / "guests")
+    return tuple(filename for filename in configured if resolve_image_source_path(source_dir, filename) is not None)
+
+
 def pick_guest_avatar_filename(
     avatar_catalog: dict[tuple[str, str], list[str]],
     archetype: str | None,
     gender: str | None,
     *,
+    template_key: str | None = None,
+    image_source_dir: Path | None = None,
     seed_key: str | None = None,
     rng: random.Random | None = None,
     fallback_to_any: bool = True,
 ) -> str | None:
-    """从头像目录选择头像；召唤流程可关闭跨类别兜底以保证标签匹配。"""
+    """从头像目录选择头像；优先命中模板专属性别池，召唤流程可关闭跨类别兜底以保证标签匹配。"""
     candidates: Sequence[str] = ()
-    if archetype in {"civil", "military"} and gender in {"male", "female"}:
+    if template_key and gender in {"male", "female"}:
+        candidates = get_template_gender_avatar_filenames(
+            template_key,
+            gender,
+            image_source_dir=image_source_dir,
+        )
+
+    if not candidates and archetype in {"civil", "military"} and gender in {"male", "female"}:
         candidates = avatar_catalog.get((archetype, gender), [])
 
     if not candidates and fallback_to_any:
@@ -143,7 +198,12 @@ def ensure_guest_avatar_asset(source_filename: str) -> str:
     """将头像源图压缩到媒体目录并返回受控的存储路径。"""
     source_dir = Path(settings.BASE_DIR) / "data" / "images" / "guests"
     relative_path = Path(source_filename)
-    if relative_path.parent not in {Path("."), CUSTOM_GUEST_AVATAR_DIRECTORY, CUSTOM_GUEST_PIG_AVATAR_DIRECTORY}:
+    if relative_path.parent not in {
+        Path("."),
+        BASE_GUEST_AVATAR_DIRECTORY,
+        CUSTOM_GUEST_AVATAR_DIRECTORY,
+        CUSTOM_GUEST_PIG_AVATAR_DIRECTORY,
+    }:
         return ""
     source_path = resolve_image_source_path(source_dir, source_filename)
     if source_path is None:
@@ -328,12 +388,14 @@ def prepare_guest_avatar_asset(
     archetype: str | None,
     gender: str | None,
     rng: random.Random,
+    template_key: str | None = None,
 ) -> str:
-    """按门客的文/武和性别选择并准备头像资源。"""
+    """按门客模板、文/武和性别选择并准备头像资源。"""
     source_filename = pick_guest_avatar_filename(
         get_guest_avatar_catalog(),
         archetype,
         gender,
+        template_key=template_key,
         rng=rng,
         fallback_to_any=False,
     )

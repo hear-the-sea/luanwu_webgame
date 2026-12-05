@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import json
 import logging
 from typing import Any, Callable, Mapping
 
@@ -306,6 +307,50 @@ def _build_in_place_use_response_data(
     }
 
 
+POOL_QTY_FIELD_PREFIX = "pool_qty_"
+
+
+def _parse_required_item_pool_consumption(
+    post_data: Mapping[str, Any],
+) -> tuple[dict[str, int] | None, str | None]:
+    raw_json = str(post_data.get("pool_consumption", "") or "").strip()
+    if raw_json:
+        try:
+            parsed = json.loads(raw_json)
+        except ValueError:
+            return None, "材料配比参数格式无效"
+        if not isinstance(parsed, dict):
+            return None, "材料配比参数格式无效"
+        result: dict[str, int] = {}
+        for key, raw_value in parsed.items():
+            if not isinstance(key, str) or not key.strip():
+                return None, "材料配比参数格式无效"
+            if isinstance(raw_value, bool) or not isinstance(raw_value, int) or raw_value < 0:
+                return None, "材料消耗数量必须为非负整数"
+            result[key.strip()] = raw_value
+        return result, None
+
+    pool_fields = {
+        key[len(POOL_QTY_FIELD_PREFIX) :]: str(post_data.get(key, "") or "").strip()
+        for key in post_data
+        if isinstance(key, str) and key.startswith(POOL_QTY_FIELD_PREFIX)
+    }
+    if not pool_fields:
+        return None, None
+    result = {}
+    for item_key, raw_value in pool_fields.items():
+        if not item_key:
+            return None, "材料配比参数格式无效"
+        if raw_value == "":
+            result[item_key] = 0
+            continue
+        parsed_qty = safe_int(raw_value, default=-1)
+        if parsed_qty < 0 or str(parsed_qty) != raw_value:
+            return None, "材料消耗数量必须为非负整数"
+        result[item_key] = parsed_qty
+    return result, None
+
+
 @login_required
 @require_POST
 @rate_limit_redirect("use_item", limit=120, window_seconds=60)
@@ -325,6 +370,9 @@ def use_item_view(request: HttpRequest, pk: int) -> HttpResponse:
             target_manor_id = safe_positive_int(raw_target_manor_id, default=None)
             if target_manor_id is None:
                 return inventory_error_response(request, is_ajax, "目标庄园参数无效")
+        pool_consumption, pool_error = _parse_required_item_pool_consumption(request.POST)
+        if pool_error is not None:
+            return inventory_error_response(request, is_ajax, pool_error)
         use_kwargs: dict[str, Any] = {
             "manor": manor,
             "binding_mode": binding_mode,
@@ -334,6 +382,8 @@ def use_item_view(request: HttpRequest, pk: int) -> HttpResponse:
                 request.POST.get("resource_overflow_confirmation", "")
             ),
         }
+        if pool_consumption is not None:
+            use_kwargs["required_item_pool_consumption"] = pool_consumption
         if quantity != 1:
             use_kwargs["quantity"] = quantity
         payload = use_inventory_item(item, **use_kwargs)

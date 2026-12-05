@@ -400,3 +400,55 @@ def test_warehouse_page_get_uses_dedicated_relaxed_user_limit(client, django_use
     limited = client.get(url)
     assert limited.status_code == 429
     assert limited["Retry-After"] == "5"
+
+
+@pytest.mark.django_db
+def test_guest_allocate_points_allows_99_point_burst_and_caps_at_240(client, django_user_model):
+    from django.urls import reverse
+
+    from gameplay.services.manor.core import ensure_manor
+    from guests.models import Guest, GuestTemplate
+
+    cache.clear()
+    user = django_user_model.objects.create_user(username="rl_alloc_99", password="pass123")
+    manor = ensure_manor(user)
+    template, _ = GuestTemplate.objects.get_or_create(
+        key="rl_alloc_test_guest",
+        defaults={"name": "加点测试门客", "rarity": "common"},
+    )
+    guest = Guest.objects.create(
+        manor=manor,
+        template=template,
+        custom_name="加点测试门客",
+        level=100,
+        attribute_points=105,
+        force=10,
+        intellect=10,
+        defense_stat=10,
+        agility=10,
+        luck=10,
+        current_hp=100,
+    )
+    client.force_login(user)
+
+    url = reverse("guests:allocate_points", args=[guest.pk])
+    payload = {"guest": str(guest.pk), "attribute": "force", "points": "1"}
+    headers = {"HTTP_X_REQUESTED_WITH": "XMLHttpRequest", "HTTP_ACCEPT": "application/json"}
+
+    for _ in range(99):
+        resp = client.post(url, payload, **headers)
+        assert resp.status_code == 200
+        assert resp.json()["success"] is True
+
+    guest.refresh_from_db()
+    assert guest.force == 109
+    assert guest.attribute_points == 6
+
+    cache.set(f"rl:guest_allocate_points:user:{user.pk}", 239, timeout=60)
+    resp_240 = client.post(url, payload, **headers)
+    assert resp_240.status_code == 200
+    assert resp_240.json()["success"] is True
+
+    resp_241 = client.post(url, payload, **headers)
+    assert resp_241.status_code == 429
+    assert resp_241.json()["success"] is False

@@ -836,3 +836,223 @@ def test_v2_materialization_stays_within_query_and_write_budgets(
     # Materialization seeds troop rows for the complete five-class game catalog.
     assert len(captured) <= 100
     assert len(writes) <= 30
+
+
+def test_v2_bootstrap_guest_selection_keeps_high_rarity_rates_low() -> None:
+    import random
+    from collections import Counter
+
+    from gameplay.services.virtual_player_core.bootstrap_assets import _weighted_guest_choice
+    from gameplay.services.virtual_player_core.bootstrap_catalog import GuestCatalogEntry
+    from gameplay.services.virtual_player_core.recruitment import _virtual_recruitment_rarity_distribution
+
+    def _entry(key: str, rarity: str, *, is_hermit: bool = False) -> GuestCatalogEntry:
+        return GuestCatalogEntry(
+            key=key,
+            archetype="military",
+            rarity=rarity,
+            recruitable=True,
+            is_hermit=is_hermit,
+            base_attack=50,
+            base_intellect=50,
+            base_defense=50,
+            base_agility=50,
+            base_luck=50,
+            base_hp=500,
+            default_gender="male",
+            default_morality=60,
+            initial_skill_keys=(),
+            recruitment_weight=1,
+        )
+
+    candidates = (
+        [_entry(f"black_{i}", "black") for i in range(5)]
+        + [_entry(f"gray_{i}", "gray") for i in range(2)]
+        + [_entry(f"green_{i}", "green") for i in range(200)]
+        + [_entry(f"blue_{i}", "blue") for i in range(100)]
+        + [_entry(f"purple_{i}", "purple") for i in range(50)]
+        + [_entry(f"hermit_{i}", "black", is_hermit=True) for i in range(10)]
+        + [_entry(f"orange_{i}", "orange") for i in range(20)]
+    )
+    _total, dist = _virtual_recruitment_rarity_distribution()
+    rarity_weights = {str(rarity): int(weight) for rarity, weight in dist}
+    rng = random.Random(20261204)
+    counts = Counter(
+        _weighted_guest_choice(
+            rng=rng,
+            candidates=candidates,
+            preferred_archetypes={"military"},
+            rarity_weights=rarity_weights,
+        ).rarity
+        for _ in range(2000)
+    )
+    assert counts["orange"] == 0
+    assert counts["black"] + counts["gray"] >= 1950
+    assert counts["blue"] + counts["purple"] <= 15
+
+
+@pytest.mark.django_db
+def test_v2_bootstrap_seeds_core_high_rarity_and_oath_bonds_like_real_player(
+    released_v2_policy,
+    game_data,
+) -> None:
+    from gameplay.constants import BuildingKeys
+    from gameplay.models import OathBond
+    from gameplay.services.raid.combat.capture import _filter_capture_candidates
+
+    plan = bootstrap.build_virtual_player_v2_bootstrap_plan(
+        "north",
+        "mythic",
+        BotProfile.Archetype.GUARD,
+        993_099,
+        FIXED_NOW,
+    )
+    profile = _materialize_v2_plan(plan)
+    manor = profile.manor
+
+    oath_level = manor.get_building_level(BuildingKeys.OATH_GROVE)
+    assert oath_level == 5
+    assert manor.oath_capacity == 5
+
+    guests = list(Guest.objects.filter(manor=manor).select_related("template").order_by("id"))
+    rarities = [guest.rarity for guest in guests]
+    template_keys = {guest.template.key for guest in guests}
+    assert "orange" not in rarities
+    assert "base_red_military" not in template_keys
+    assert (
+        "purple" in rarities
+        or not GuestTemplate.objects.filter(rarity="purple", recruitable=True, is_world_unique=False).exists()
+    )
+
+    bonds = list(OathBond.objects.filter(manor=manor).select_related("guest"))
+    assert 1 <= len(bonds) <= manor.oath_capacity
+    bonded_ids = {bond.guest_id for bond in bonds}
+    # 所有高稀有度蓝/紫主力（数量不超过满级结义林 5 个名额）均受真实结义林保护。
+    high_rarity_ids = {guest.id for guest in guests if guest.rarity in {"blue", "purple"}}
+    assert high_rarity_ids <= bonded_ids
+    # 踢馆俘虏候选过滤天然排除结义林保护的主力，但保留未结义普通替补。
+    capturable = set(_filter_capture_candidates([guest.id for guest in guests]))
+    assert not (capturable & high_rarity_ids)
+    unbonded_ids = {guest.id for guest in guests if guest.id not in bonded_ids}
+    assert unbonded_ids <= capturable
+
+    # 验证 middle 段位也能正确拿到蓝将且绝不刷出 base_red_military「占位」。
+    middle_plan = bootstrap.build_virtual_player_v2_bootstrap_plan(
+        "north",
+        "middle",
+        BotProfile.Archetype.BALANCED,
+        993_100,
+        FIXED_NOW,
+    )
+    middle_profile = _materialize_v2_plan(middle_plan)
+    middle_guests = list(Guest.objects.filter(manor=middle_profile.manor).select_related("template"))
+    assert "base_red_military" not in {g.template.key for g in middle_guests}
+    assert "orange" not in {g.rarity for g in middle_guests}
+
+
+@pytest.mark.django_db
+def test_oath_policy_sync_never_evicts_idle_bond_when_higher_rarity_is_non_idle(manor_factory) -> None:
+    from django.db import transaction
+
+    from gameplay.constants import BuildingKeys
+    from gameplay.models import Building, BuildingType, OathBond
+    from gameplay.services.virtual_player_core.oath_policy import sync_virtual_player_oath_bonds_locked
+    from guests.models import GuestStatus
+
+    manor, _user = manor_factory(username="oath_non_idle_guard")
+    oath_type, _ = BuildingType.objects.get_or_create(key=BuildingKeys.OATH_GROVE, defaults={"name": "结义林"})
+    Building.objects.update_or_create(manor=manor, building_type=oath_type, defaults={"level": 1})
+    manor.invalidate_building_cache()
+
+    green_tpl = GuestTemplate.objects.create(
+        key="oath_guard_green", name="空闲绿将", rarity="green", archetype="military"
+    )
+    purple_tpl = GuestTemplate.objects.create(
+        key="oath_guard_purple", name="负伤紫将", rarity="purple", archetype="military"
+    )
+    green_guest = Guest.objects.create(manor=manor, template=green_tpl, status=GuestStatus.IDLE)
+    purple_guest = Guest.objects.create(manor=manor, template=purple_tpl, status=GuestStatus.INJURED)
+    OathBond.objects.create(manor=manor, guest=green_guest)
+
+    with transaction.atomic():
+        added = sync_virtual_player_oath_bonds_locked(manor)
+    assert added == 0
+    # 紫将处于 INJURED 时绝不能提前踢掉绿将导致结义林变成 0/1。
+    assert list(OathBond.objects.filter(manor=manor).values_list("guest_id", flat=True)) == [green_guest.id]
+
+    # 紫将恢复 IDLE 后，再执行同步应精确完成 1-for-1 换防。
+    purple_guest.status = GuestStatus.IDLE
+    purple_guest.save(update_fields=["status"])
+    with transaction.atomic():
+        added = sync_virtual_player_oath_bonds_locked(manor)
+    assert added == 1
+    assert list(OathBond.objects.filter(manor=manor).values_list("guest_id", flat=True)) == [purple_guest.id]
+
+    # 扩容至 2 级结义林后，稀有隐士（rarity=black, is_hermit=True）优先受结义保护，普通黑将不占名额。
+    hermit_tpl = GuestTemplate.objects.create(
+        key="oath_guard_hermit", name="隐士高人", rarity="black", archetype="civil", is_hermit=True
+    )
+    black_tpl = GuestTemplate.objects.create(
+        key="oath_guard_black", name="普通布衣", rarity="black", archetype="military", is_hermit=False
+    )
+    hermit_guest = Guest.objects.create(manor=manor, template=hermit_tpl, status=GuestStatus.IDLE)
+    black_guest = Guest.objects.create(manor=manor, template=black_tpl, status=GuestStatus.IDLE)
+    Building.objects.update_or_create(manor=manor, building_type=oath_type, defaults={"level": 2})
+    manor.invalidate_building_cache()
+    with transaction.atomic():
+        added = sync_virtual_player_oath_bonds_locked(manor)
+    assert added == 1
+    bonded_ids = set(OathBond.objects.filter(manor=manor).values_list("guest_id", flat=True))
+    assert bonded_ids == {purple_guest.id, hermit_guest.id}
+    assert black_guest.id not in bonded_ids
+
+
+@pytest.mark.django_db
+def test_oath_grove_async_upgrade_completion_syncs_oath_bonds(
+    released_v2_policy,
+    game_data,
+) -> None:
+    from gameplay.constants import BuildingKeys
+    from gameplay.models import BotMaintenanceCompletionEvent, Building, BuildingType, OathBond
+    from gameplay.services.virtual_player_core.maintenance_completion import (
+        reconcile_virtual_player_maintenance_completion,
+    )
+    from guests.models import GuestStatus
+
+    plan = bootstrap.build_virtual_player_v2_bootstrap_plan(
+        "north",
+        "junior",
+        BotProfile.Archetype.BALANCED,
+        993_101,
+        FIXED_NOW,
+    )
+    profile = _materialize_v2_plan(plan)
+    manor = profile.manor
+    oath_type, _ = BuildingType.objects.get_or_create(key=BuildingKeys.OATH_GROVE, defaults={"name": "结义林"})
+    oath_building, _ = Building.objects.update_or_create(
+        manor=manor, building_type=oath_type, defaults={"level": 1, "is_upgrading": False}
+    )
+    OathBond.objects.filter(manor=manor).delete()
+    Guest.objects.filter(manor=manor).delete()
+
+    p1 = GuestTemplate.objects.create(key="oath_async_p1", name="异步紫一", rarity="purple", archetype="military")
+    p2 = GuestTemplate.objects.create(key="oath_async_p2", name="异步紫二", rarity="purple", archetype="military")
+    g1 = Guest.objects.create(manor=manor, template=p1, status=GuestStatus.IDLE)
+    g2 = Guest.objects.create(manor=manor, template=p2, status=GuestStatus.IDLE)
+    OathBond.objects.create(manor=manor, guest=g1)
+
+    # 模拟异步升级定时器到期后建筑已升到 2 级，并触发维护完成对账事件。
+    oath_building.level = 2
+    oath_building.save(update_fields=["level"])
+    event = BotMaintenanceCompletionEvent.objects.create(
+        profile=profile,
+        domain_event_id=f"building-upgrade:{oath_building.id}:2",
+        domain_event_kind=BotMaintenanceCompletionEvent.DomainKind.BUILDING_UPGRADE,
+        domain_object_id=int(oath_building.id),
+        origin_completed_at=FIXED_NOW,
+        available_at=FIXED_NOW,
+    )
+    reconcile_virtual_player_maintenance_completion(event.id, now=FIXED_NOW)
+
+    bonded_ids = set(OathBond.objects.filter(manor=manor).values_list("guest_id", flat=True))
+    assert bonded_ids == {g1.id, g2.id}

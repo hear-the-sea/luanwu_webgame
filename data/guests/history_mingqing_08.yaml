@@ -44,7 +44,7 @@ heroes:
       agility: 12
   - key: hist_mingqing_0330
     name: 罗本
-    avatar: duck_wen_male2.png
+    avatar: monkey/明清/罗贯中.png
     default_gender: male
     archetype: civil
     flavor: （约1330年—约1400年）名本，字贯中，相传号湖海散人，元末明初小说家，籍贯有太原、东平、钱塘等说。相传他曾入张士诚幕府，明初归隐著述。其名下《三国志通俗演义》以史书和民间话本为基础，整理敷演为章回体长篇，对后世历史演义影响深远，另有《隋唐志传》等传世。
@@ -87,7 +87,7 @@ heroes:
   blue:
   - key: hist_mingqing_0333
     name: 杨慎
-    avatar: monkey/其他随机角色/文049_男.png
+    avatar: monkey/明清/杨慎.png
     default_gender: male
     archetype: civil
     flavor: （1488年—1559年）字用修，号升庵，四川新都人，明代学者、文学家，正德六年状元，授翰林修撰。嘉靖三年“大礼议”中，他反对世宗追尊生父为皇考，率群臣伏阙哭谏，受廷杖后谪戍云南永昌卫。此后三十余年寄居滇中，讲学著述不辍，有《升庵集》《丹铅总录》等，涉及经史、音韵、诗文，著述宏富。
@@ -101,7 +101,7 @@ heroes:
       agility: 12
   - key: hist_mingqing_0334
     name: 沈周
-    avatar: monkey/其他随机角色/文_男.png
+    avatar: monkey/其他随机角色/文140_男.png
     default_gender: male
     archetype: civil
     flavor: （1427年—1509年）字启南，号石田，晚号白石翁，长洲人，明代画家。他终身不仕，隐居苏州，以诗文书画自娱；山水取法董源、巨然及元四家，兼工花鸟、人物，笔墨苍润，为吴门画派的开创者。文徵明、唐寅等曾受其指点或影响，与文徵明、唐寅、仇英并称“吴门四家”，代表作有《庐山高图》。
@@ -115,7 +115,7 @@ heroes:
       agility: 12
   - key: hist_mingqing_0340
     name: 仇英
-    avatar: pig/文041.png
+    avatar: monkey/其他随机角色/文_男.png
     default_gender: male
     archetype: civil
     flavor: （约1494年—约1552年）字实父，号十洲，原籍太仓，移居苏州，明代画家。他出身漆工，后师从周臣，以临摹唐宋名迹为业，专精人物、仕女、界画与青绿山水，用笔精细、设色明丽。其画深受文徵明、项元汴等人推重，与沈周、文徵明、唐寅并称“吴门四家”，传世作品有《汉宫春晓图》《桃源仙境图》。
@@ -129,7 +129,7 @@ heroes:
       agility: 12
   - key: hist_mingqing_0346
     name: 夏完淳
-    avatar: pig/文034.png
+    avatar: monkey/其他随机角色/文125_男.png
     default_gender: male
     archetype: civil
     flavor: （1631年—1647年）字存古，松江华亭人，南明诗人、抗清志士。父亲夏允彝、老师陈子龙皆投身抗清，他随父往来义军之间；父亲兵败自尽后，仍与陈子龙等联络太湖义师。顺治四年在松江被捕，押至南京后拒绝降清，从容就义，年仅十七。其诗文悲慨，《南冠草》等集记录了他短暂的抗清经历。
@@ -143,7 +143,7 @@ heroes:
       agility: 12
   - key: hist_mingqing_0309
     name: 祝允明
-    avatar: pig/文041.png
+    avatar: monkey/其他随机角色/文159_男.png
     default_gender: male
     archetype: civil
     flavor: （1460年—1526年）字希哲，号枝山，长洲人，明代书法家、诗人。弘治五年中举，后任广东兴宁知县、应天府通判，因不耐俗务，不久辞官归乡。他工诗文，尤以书法名世，楷、行、草兼擅，狂草纵逸奔放，与唐寅、文徵明、徐祯卿并称“吴中四才子”，著有《怀星堂集》。
@@ -171,7 +171,7 @@ heroes:
       agility: 12
   - key: hist_mingqing_0332
     name: 李梦阳
-    avatar: monkey_wen_male4.png
+    avatar: pig/文014.png
     default_gender: male
     archetype: civil
     flavor: （1473年—1530年）字献吉，号空同子，庆阳人，后徙开封，明代文学家。弘治六年进士，官户部郎中，曾因弹劾外戚张鹤龄下狱；正德初年反对宦官刘瑾，被罢官，刘瑾败后复起，官至江西提学副使。他与何景明等倡导“文必秦汉、诗必盛唐”，为“前七子”领袖，著有《空同集》。
@@ -185,7 +185,7 @@ heroes:
       agility: 12
   - key: hist_mingqing_0338
     name: 杨涟
-    avatar: pig/文033.png
+    avatar: monkey_wen_male7.png
     default_gender: male
     archetype: civil
     flavor: （1572年—1625年）字文孺，号大洪，湖广应山人，明代官员。万历三十五年进士，官至左副都御史，为东林党重要人物。天启四年，他上疏弹劾宦官魏忠贤二十四条罪状，次年被逮入诏狱，在狱中遇害。崇祯初年获平反，谥忠烈，后世将其列为“东林六君子”之一。
@@ -199,7 +199,7 @@ heroes:
       agility: 12
   - key: hist_mingqing_0342
     name: 高启
-    avatar: pig/文034.png
+    avatar: monkey/其他随机角色/文114_男.png
     default_gender: male
     archetype: civil
     flavor: （1336年—1374年）字季迪，号槎轩，长洲人，元末明初诗人。元末隐居青丘，明初应召入朝，参与修撰《元史》，授翰林院国史编修，后辞官归乡。洪武七年，苏州知府魏观改建府治获罪，高启因曾撰上梁文受到牵连，被押至南京处死，年仅三十九。其诗兼取汉魏唐宋，与杨基、张羽、徐贲并称“吴中四杰”。
@@ -213,7 +213,7 @@ heroes:
       agility: 12
   - key: hist_mingqing_0343
     name: 刘宗周
-    avatar: monkey/其他随机角色/文052_男.png
+    avatar: monkey/其他随机角色/文107_男.png
     default_gender: male
     archetype: civil
     flavor: （1578年—1645年）字起东，号念台，绍兴山阴人，明末思想家。万历二十九年进士，官至左都御史，因反对宦官魏忠贤而削籍；崇祯朝屡起屡罢，弘光朝再任左都御史，又因弹劾马士英、阮大铖去职。清军入浙后，他在绍兴故里绝食而卒。其学宗阳明而重慎独，开蕺山学派，黄宗羲即出其门下，著有《人谱》《刘子全书》。
@@ -227,7 +227,7 @@ heroes:
       agility: 12
   - key: hist_mingqing_0344
     name: 黄道周
-    avatar: pig/文041.png
+    avatar: monkey/其他随机角色/文_男.png
     default_gender: male
     archetype: civil
     flavor: （1585年—1646年）字幼玄，号石斋，福建漳浦人，明末学者、书法家。天启二年进士，崇祯朝因直言进谏屡遭贬谪；弘光朝任礼部尚书，隆武朝官兵部尚书，自请率军出仙霞关抗清。兵败被俘，押至南京后拒绝降清，隆武二年遇害。他治学宗朱子，工书画，著有《榕坛问业》《石斋集》，门人辑其遗文传世。
@@ -241,7 +241,7 @@ heroes:
       agility: 12
   - key: hist_mingqing_0345
     name: 陈子龙
-    avatar: pig_wen_male4.png
+    avatar: monkey_wen_male8.png
     default_gender: male
     archetype: civil
     flavor: （1608年—1647年）字卧子，号大樽，松江华亭人，明末文学家。崇祯十年进士，曾任绍兴推官，弘光朝擢兵科给事中。他是几社领袖，与徐孚远、宋徵璧等编成《皇明经世文编》，诗文宗法汉魏盛唐，为云间词派代表。清军南下后，他在松江联络义军抗清，顺治四年被捕，押解途中投水殉难，著有《陈忠裕公全集》。
@@ -255,7 +255,7 @@ heroes:
       agility: 12
   - key: hist_mingqing_0349
     name: 熊廷弼
-    avatar: pig_wu_male5.png
+    avatar: pig_wen_male3.png
     default_gender: male
     archetype: civil
     flavor: （1569年—1625年）字飞百，号芝冈，湖广江夏人，明末军事官员。万历二十六年进士，曾巡按辽东；萨尔浒之战后出任辽东经略，主张整军筑城、固守要地。因与巡抚王化贞意见相左，广宁失守后受到追责，天启五年被处死。崇祯年间获平反。
@@ -270,7 +270,7 @@ heroes:
   green:
   - key: hist_mingqing_0308
     name: 吴嘉纪
-    avatar: pig/文038.png
+    avatar: monkey_wen_male10.png
     default_gender: male
     archetype: civil
     flavor: （1618年—1684年）字宾贤，号野人，泰州东淘人，清初诗人。一生布衣，久居盐场，熟悉灶户煎盐之苦。其诗多写盐民劳作、水患与贫寒，语言质朴，近于乐府，有“盐场今乐府”之称，诗集《陋轩诗》传世，时人周亮工推重其诗。
@@ -284,7 +284,7 @@ heroes:
       agility: 12
   - key: hist_mingqing_0310
     name: 徐祯卿
-    avatar: monkey/其他随机角色/文037_男.png
+    avatar: duck_wen_male1.png
     default_gender: male
     archetype: civil
     flavor: （1479年—1511年）字昌榖，一字昌国，吴县人，明代诗人。弘治十八年进士，官国子监博士。早年与唐寅、文徵明、祝允明并称“吴中四才子”，后与李梦阳等唱和，列名“前七子”。诗风由吴中绮丽转向复古，著有《谈艺录》《迪功集》。
@@ -298,7 +298,7 @@ heroes:
       agility: 12
   - key: hist_mingqing_0311
     name: 陈继儒
-    avatar: monkey/其他随机角色/文_男.png
+    avatar: monkey/其他随机角色/文154_男.png
     default_gender: male
     archetype: civil
     flavor: （1558年—1639年）字仲醇，号眉公，松江华亭人，明代文人、书画家。二十九岁时焚弃儒生衣冠，隐居小昆山，后筑室东佘山，以著述、书画与鉴藏自遣。他与董其昌齐名，交游遍及朝野，朝廷屡次征召皆以疾辞。著有《陈眉公全集》，笔记《小窗幽记》通常也署其名。
@@ -312,7 +312,7 @@ heroes:
       agility: 12
   - key: hist_mingqing_0312
     name: 袁中道
-    avatar: pig/文038.png
+    avatar: monkey/其他随机角色/文116_男.png
     default_gender: male
     archetype: civil
     flavor: （1570年—约1626年）字小修，湖广公安人，袁宗道、袁宏道之弟，明代文学家。万历四十四年进士，官至南京吏部郎中。与两兄并称“公安三袁”，主张独抒性灵、不拘格套。工诗文，亦长游记日记，著有《珂雪斋集》。
@@ -326,7 +326,7 @@ heroes:
       agility: 12
   - key: hist_mingqing_0313
     name: 袁宗道
-    avatar: monkey_wen_male2.png
+    avatar: monkey_wen_male6.png
     default_gender: male
     archetype: civil
     flavor: （1560年—1600年）字伯修，号石浦，湖广公安人，明代文学家、官员。万历十四年会元，官至右庶子。与弟宏道、中道并称“公安三袁”，反对拟古，主张文章抒写性灵。因推崇白居易、苏轼，题书斋为白苏斋，著有《白苏斋类集》。
@@ -340,7 +340,7 @@ heroes:
       agility: 12
   - key: hist_mingqing_0314
     name: 谭元春
-    avatar: pig/文039.png
+    avatar: pig_wen_male1.png
     default_gender: male
     archetype: civil
     flavor: （1586年—1637年）字友夏，号鹄湾，湖广竟陵人，明末诗人。天启七年乡试第一，此后会试屡次不第。他与钟惺同选《唐诗归》《古诗归》，合称《诗归》，倡导幽深孤峭的诗风，世称“竟陵派”。崇祯十年赴京应试途中病卒。其诗重含蓄与个人感受，著有《谭友夏合集》。
@@ -354,7 +354,7 @@ heroes:
       agility: 12
   - key: hist_mingqing_0315
     name: 钟惺
-    avatar: monkey/其他随机角色/文052_男.png
+    avatar: monkey_wen_male8.png
     default_gender: male
     archetype: civil
     flavor: （1574年—1624年）字伯敬，号退谷，湖广竟陵人，明代文学家、官员。万历三十八年进士，官至福建提学佥事。与谭元春合编《诗归》，提倡幽深孤峭、别出手眼的诗风，为竟陵派代表。论诗重性情与苦吟，著有《隐秀轩集》。
@@ -368,7 +368,7 @@ heroes:
       agility: 12
   - key: hist_mingqing_0316
     name: 龚鼎孳
-    avatar: monkey_wen_male6.png
+    avatar: monkey/其他随机角色/文116_男.png
     default_gender: male
     archetype: civil
     flavor: （约1615年—1673年）字孝升，号芝麓，安徽合肥人，明末清初文学家、官员。崇祯七年进士，官兵科给事中；入清后官至刑部尚书。其诗与钱谦益、吴伟业并称“江左三大家”，诗名颇盛，亦工词，著有《定山堂集》。
@@ -382,7 +382,7 @@ heroes:
       agility: 12
   - key: hist_mingqing_0317
     name: 汪师韩
-    avatar: monkey_wen_male4.png
+    avatar: monkey/其他随机角色/文117_男.png
     default_gender: male
     archetype: civil
     flavor: （1707年—1780年）字抒怀，号韩门，一号上湖，浙江钱塘人，清代学者、诗人。雍正十一年进士，授翰林院编修，后落职归里，曾主讲书院。治学兼及经史与诗学，尤精苏轼诗，著有《诗学纂闻》《苏诗选评笺释》《韩门缀学》等，论诗注重格法与源流。
@@ -396,7 +396,7 @@ heroes:
       agility: 12
   - key: hist_mingqing_0318
     name: 曹景植
-    avatar: monkey_wen_male4.png
+    avatar: pig_wen_male4.png
     default_gender: male
     archetype: civil
     flavor: 清代乾隆年间藏书家。
@@ -410,7 +410,7 @@ heroes:
       agility: 12
   - key: hist_mingqing_0319
     name: 蒋溥
-    avatar: monkey/其他随机角色/文_男.png
+    avatar: monkey/其他随机角色/文146_男.png
     default_gender: male
     archetype: civil
     flavor: （1708年—1761年）字质甫，号恒轩，江苏常熟人，清代大臣、花鸟画家。雍正八年进士，授翰林院编修，乾隆间历任湖南巡抚、吏部尚书，官至东阁大学士，卒谥文恪。其父蒋廷锡以花鸟供奉内廷，蒋溥承其家学，用笔工整，设色明净，亦以画事见称于乾隆朝。
@@ -424,7 +424,7 @@ heroes:
       agility: 12
   - key: hist_mingqing_0320
     name: 徐枋
-    avatar: pig/文041.png
+    avatar: monkey/其他随机角色/文140_男.png
     default_gender: male
     archetype: civil
     flavor: （1622年—1694年）字昭法，号俟斋，江苏长洲人，明末清初文人、画家。父徐汧于明亡时殉节，他遂隐居不仕，居天平山麓，以卖画与授徒自给。与沈寿民、巢鸣盛并称“海内三遗民”，诗文书画皆具遗民气节，著有《居易堂集》。
@@ -438,7 +438,7 @@ heroes:
       agility: 12
   - key: hist_mingqing_0321
     name: 茅坤
-    avatar: pig_wen_male3.png
+    avatar: pig/文041.png
     default_gender: male
     archetype: civil
     flavor: （1512年—1601年）字顺甫，号鹿门，浙江归安人，明代文学家、官员。嘉靖十七年进士，官至广西兵备佥事，曾参预广西军务。他推崇唐宋古文，编选《唐宋八大家文钞》，使“唐宋八大家”之名在明清文坛广为流行。
@@ -452,7 +452,7 @@ heroes:
       agility: 12
   - key: hist_mingqing_0323
     name: 吕坤
-    avatar: monkey/其他随机角色/文052_男.png
+    avatar: pig/文036.png
     default_gender: male
     archetype: civil
     flavor: （1536年—1618年）字叔简，号新吾，河南宁陵人，明代官员、思想家。万历二年进士，历任山西巡抚、刑部左侍郎。为官留意民生与吏治，著有《呻吟语》《实政录》，论学重躬行实践，反对空谈，其书多切于日用。
@@ -466,7 +466,7 @@ heroes:
       agility: 12
   - key: hist_mingqing_0324
     name: 曾燠
-    avatar: monkey/其他随机角色/文049_男.png
+    avatar: monkey/其他随机角色/文117_男.png
     default_gender: male
     archetype: civil
     flavor: （1759年—1831年）字庶蕃，号宾谷，江西南城人，清代官员、诗人。乾隆四十六年进士，曾任两淮盐运使。在扬州任上延接文士，主持风雅；又留意乡邦文献，编有《江西诗征》《国朝骈体正宗》等，著有《赏雨茅屋诗集》。
@@ -480,7 +480,7 @@ heroes:
       agility: 12
   - key: hist_mingqing_0325
     name: 彭孙遹
-    avatar: monkey_wen_male2.png
+    avatar: monkey/其他随机角色/文117_男.png
     default_gender: male
     archetype: civil
     flavor: （1631年—1700年）字骏孙，号羡门，又号金粟山人，浙江海盐人，清初文学家、官员。顺治十六年进士，康熙十八年应博学鸿词科，列一等第一，授翰林院编修，官至吏部侍郎。工诗、词与骈文，词风近北宋，著有《延露词》《金粟词话》《松桂堂全集》。
@@ -494,7 +494,7 @@ heroes:
       agility: 12
   - key: hist_mingqing_0326
     name: 钱陈群
-    avatar: pig/文011.png
+    avatar: monkey/其他随机角色/文146_男.png
     default_gender: male
     archetype: civil
     flavor: （1686年—1774年）字主敬，号香树，浙江嘉兴人，清代官员、诗人。康熙六十年进士，历事康熙、雍正、乾隆三朝，官至刑部尚书。以诗受知于乾隆帝，晚年屡蒙优礼，卒谥文端，其诗和平典雅，著有《香树斋诗文集》。
@@ -508,7 +508,7 @@ heroes:
       agility: 12
   - key: hist_mingqing_0336
     name: 张四维
-    avatar: pig/文050.png
+    avatar: monkey/其他随机角色/文116_男.png
     default_gender: male
     archetype: civil
     flavor: （1526年—1585年）字子维，号凤磐，山西蒲州人，明代官员。嘉靖三十二年进士，历任吏部左侍郎、礼部尚书、东阁大学士，入参机务。张居正去世后出任内阁首辅，主持朝政，万历十一年因父丧归里，两年后卒于家，谥文毅，著有《条麓堂集》。
@@ -522,7 +522,7 @@ heroes:
       agility: 12
   - key: hist_mingqing_0337
     name: 王艮
-    avatar: pig/文042.png
+    avatar: monkey/其他随机角色/文124_男.png
     default_gender: male
     archetype: civil
     flavor: （1483年—1541年）字汝止，号心斋，江苏泰州安丰场人，明代思想家。他出身盐丁，曾贩盐经商，后赴江西师从王阳明，嘉靖初返乡讲学，开创泰州学派。主张“百姓日用即道”，强调为学在于乐与自得，门人多平民，其子王襞及徐樾等传其学，著有《心斋王先生全集》。
@@ -536,7 +536,7 @@ heroes:
       agility: 12
   - key: hist_mingqing_0339
     name: 严世蕃
-    avatar: pig_wen_male3.png
+    avatar: pig/文014.png
     default_gender: male
     archetype: civil
     flavor: （1513年—1565年）字德球，号东楼，江西分宜人，严嵩之子，嘉靖朝权臣。他借父荫入仕，官至工部左侍郎，掌尚宝司事，善揣摩世宗心意，代父票拟，遂干预政务与官员升迁，贪黩营私。严嵩失势后他被下狱遣戍，中途逃归，嘉靖四十四年以通倭、谋逆等罪被斩。
@@ -550,7 +550,7 @@ heroes:
       agility: 12
   - key: hist_mingqing_0341
     name: 王廷相
-    avatar: pig/文011.png
+    avatar: monkey/其他随机角色/文124_男.png
     default_gender: male
     archetype: civil
     flavor: （1474年—1544年）字子衡，号浚川，河南仪封人，明代官员、思想家、文学家。弘治十五年进士，官至兵部尚书、左都御史，后罢职归里。他列名“前七子”，诗文宗法秦汉盛唐；论学以“气”为本，主张“理载于气”，反对理在气先之说，著有《慎言》《雅述》及《王氏家藏集》。
@@ -564,7 +564,7 @@ heroes:
       agility: 12
   - key: hist_mingqing_0348
     name: 马士英
-    avatar: monkey_wen_male7.png
+    avatar: pig/文040.png
     default_gender: male
     archetype: civil
     flavor: （1591年—1646年）字瑶草，贵州贵阳人，明末官员。万历四十七年进士，崇祯末任凤阳总督。南明弘光朝他与江北四镇拥立福王，以功入阁为首辅，与阮大铖结党，排挤东林、复社人士，把持朝政。南京失守后辗转浙江，依方国安部抗清，顺治三年兵败被清军俘获处死。
@@ -578,7 +578,7 @@ heroes:
       agility: 12
   - key: hist_mingqing_0350
     name: 袁可立
-    avatar: pig/武049.png
+    avatar: pig/武088.png
     default_gender: male
     archetype: military
     flavor: （1562年—1633年）字礼卿，号节寰，河南睢州人，明代官员。万历十七年进士，历任苏州推官、监察御史、登莱巡抚、兵部右侍郎。巡抚登莱时经理海防与辽东军务，重视海运与岛屿据点，曾遣部将收复旅顺、金州并支持毛文龙部，后遭排挤去职。
@@ -592,7 +592,7 @@ heroes:
       agility: 10
   - key: hist_mingqing_0351
     name: 茅元仪
-    avatar: monkey_wu_male8.png
+    avatar: monkey/其他随机角色/武110_男.png
     default_gender: male
     archetype: military
     flavor: （1594年—1640年）字止生，号石民，浙江归安人，茅坤之孙，明末军事家、文献家。他曾入辽东经略孙承宗幕府，参预军务，官至副总兵，守觉华岛。天启元年编成《武备志》二百四十卷，分门记录兵制、阵法、器械、海防与战例，另著有《石民四十集》。
@@ -606,7 +606,7 @@ heroes:
       agility: 10
   - key: hist_mingqing_0352
     name: 毕懋康
-    avatar: pig/武076.png
+    avatar: pig/武048.png
     default_gender: male
     archetype: military
     flavor: （约1571年—1644年）字孟侯，号东郊，安徽歙县人，明代官员、火器专家。万历二十六年进士，历任监察御史、太仆寺少卿、郧阳巡抚，官至兵部右侍郎。所著《军器图说》图文并陈，记述火器、毒弩的构造、制造与使用，其中对“自生火铳”的记载尤受后世关注。
@@ -620,7 +620,7 @@ heroes:
       agility: 10
   - key: hist_mingqing_0353
     name: 唐甄
-    avatar: pig/文011.png
+    avatar: monkey/其他随机角色/文103_男.png
     default_gender: male
     archetype: civil
     flavor: （1630年—1704年）原名大陶，字铸万，号圃亭，四川达州人，清初思想家。顺治十四年举人，康熙间曾任山西长子知县，任职不久即去职，后流寓江南，以讲学著述为生，晚境穷困。所著《潜书》原名《衡书》，批评君主专制与贪墨，主张富民、任贤。
@@ -634,7 +634,7 @@ heroes:
       agility: 12
   - key: hist_mingqing_0354
     name: 顾贞观
-    avatar: pig/文039.png
+    avatar: monkey/其他随机角色/文125_男.png
     default_gender: male
     archetype: civil
     flavor: （1637年—1714年）字华峰，号梁汾，江苏无锡人，清初词人。康熙十一年举人，官内阁中书。与纳兰性德交谊深厚，为营救流放宁古塔的友人吴兆骞，作《金缕曲》二首寄之，情辞恳切，后吴兆骞得以赎归。著有《弹指词》。

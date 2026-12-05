@@ -837,8 +837,9 @@ def _arena_growth_reachability(
                 recruitable = GuestTemplate.objects.filter(
                     recruitable=True,
                     is_hermit=False,
+                    is_world_unique=False,
                     rarity__in=allowed_rarities,
-                )
+                ).exclude(rarity=GuestRarity.ORANGE)
                 repeatable_exists = recruitable.filter(
                     rarity__in=(GuestRarity.BLACK, GuestRarity.GRAY),
                 ).exists()

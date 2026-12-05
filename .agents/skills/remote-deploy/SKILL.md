@@ -41,6 +41,20 @@ description: >-
 
 镜像 tag 统一按日期递增（如 `webgame:update-YYYYMMDD-1`、`webgame:update-YYYYMMDD-2`），**禁止覆盖复用旧 tag**。
 
+### 1. 方式选择：全量部署 vs 增量叠加包
+
+| 场景 | 推荐方式 | 判定标准 |
+| --- | --- | --- |
+| 改了 `Dockerfile` / `requirements*.txt` / 系统依赖或 Python 包 | **必须全量** | 底层镜像或 `/opt/venv` 发生变化，无法复用远端旧镜像基础层 |
+| 远端没有与本地同源的基线镜像，或怀疑镜像内容不一致 | **必须全量** | 远端基线镜像既非同一全量 `Id`，也非经校验的同源增量镜像（或基础 OS/venv 层不一致） |
+| 大批量新增/替换 `data/images/` 等大体积静态素材 | **推荐全量** | 增量包本身已很大，失去省流优势 |
+| 连续增量发布已达 **5～8 次**、或首次/跨大版本部署 | **必须全量** | 压平叠加层数，避免镜像层链过深 |
+| 仅改应用代码/模板/YAML 配置/少量静态文件（不改依赖与 `Dockerfile`）且远端基线同源 | **可用增量包** | 通常仅几十 KB～几 MB，规避 700MB+ 全量包跨境弱网断传；需先核对精确文件差异（含删除文件） |
+
+> **关键原则**：即使走增量包，也必须生成**全新递增 tag**，**绝不覆盖旧 tag**，原基线镜像完整保留用于回滚；若改动包含 Tailwind/CSS（`src/input.css`），须先本地执行 `npm run build:css` 并将编译后的静态 CSS 一并纳入差异清单。
+
+### 2. 方式 A：全量构建与传输加载（标准路径）
+
 1. **构建 `linux/amd64` 镜像**（WSL2 / Docker Desktop 必须显式指定平台）：
    ```bash
    TAG="webgame:update-$(date +%Y%m%d)-1"
@@ -57,6 +71,23 @@ description: >-
    remote_ssh "cd ${REMOTE_DIR} && docker load -i webgame_${TAG##*:}.tar.gz && rm -f webgame_${TAG##*:}.tar.gz"
    ```
    - 必须核对 `docker load` 输出的**完整镜像名**与下一步写入 `.env.docker` 的 `WEBGAME_IMAGE` 完全一致。
+
+### 3. 方式 B：增量叠加构建（仅应用层小改动）
+
+1. **核对两端基线同源**：
+   - 本地先正常完成 `docker buildx build --platform linux/amd64 -t "$TAG" --load .`，确认依赖层全部 `CACHED`。
+   - 核对本地与远端的基线镜像 `BASE_TAG`（即当前线上 `WEBGAME_IMAGE`）底层 OS/venv 层一致，且两端 `BASE_TAG` 满足以下之一：要么 `Id` 完全一致（上次为全量发布），要么远端 `BASE_TAG` 是由上一轮已通过 `sha256sum -c` 校验的增量构建产出（两端 `/app` 内容一致）。
+2. **精确枚举 `/app` 文件差异并打增量包**：
+   - 对比本地 `BASE_TAG` 与 `TAG` 容器内 `/app` 全量文件 SHA256，产出 `ADDED`、`CHANGED`、`REMOVED` 三份清单。
+   - 将 `ADDED + CHANGED` 文件打包为 `/tmp/webgame_delta_<ver>.tar.gz` 并生成对应的 `sha256sum` 校验清单，一并上传到远端。
+3. **远端离线构建并逐文件校验**：
+   - 临时 `Dockerfile` 以 `FROM <BASE_TAG>` 为基底：
+     - 若存在 `REMOVED` 文件：先 `USER root`，执行 `RUN rm -f <已删除文件的 /app/... 路径>`，再切回 `USER appuser`（防止旧层文件残留）。
+     - 执行 `COPY --chown=appuser:appuser ctx/ /app/` 覆盖新增与修改文件。
+   - 在远端离线 `docker build -t "$TAG"` 后，立即校验：
+     - 用 `docker run --rm -i --entrypoint sha256sum "$TAG" -c -` 核对全部增量文件 100% `OK`（若有删除文件，同时验证对应路径已不存在）。
+     - 用 `docker image inspect "$TAG"` 确认 `Architecture=amd64`、`User=appuser`、`WorkingDir=/app`、`Entrypoint`/`Cmd` 与基线一致。
+   - 校验通过后**立刻清理**本地 `/tmp/` 与远端临时构建目录及压缩包。
 
 ---
 

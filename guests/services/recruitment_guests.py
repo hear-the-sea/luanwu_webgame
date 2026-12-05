@@ -14,6 +14,7 @@ from core.exceptions import (
     RecruitmentCandidateStateError,
     WorldUniqueGuestError,
 )
+from core.utils.db_locks import self_lock_targets
 
 from ..models import Guest, GuestRarity, GuestSkill, GuestStatus, GuestTemplate, RecruitmentCandidate, RecruitmentRecord
 from ..utils.name_generator import generate_random_name
@@ -23,6 +24,11 @@ from . import recruitment_finalize_helpers as _recruitment_finalize_helpers
 from .custom_guest import CUSTOM_GUEST_TEMPLATE_KEYS
 from .recruitment_shared import invalidate_recruitment_hall_cache
 from .training import ensure_auto_training
+from .world_unique import (
+    claim_recruitable_world_unique_guest_locked,
+    claim_replacement_recruitable_world_unique_guest_locked,
+    is_recruitable_world_unique_template,
+)
 
 if TYPE_CHECKING:
     from gameplay.models import Manor
@@ -100,6 +106,10 @@ def create_guest_from_template(
     if template.key in CUSTOM_GUEST_TEMPLATE_KEYS:
         raise GameError("专属门客只能通过自定义门客卡获得")
     if getattr(template, "is_world_unique", False) and not allow_world_unique:
+        if getattr(template, "recruitable", False):
+            raise WorldUniqueGuestError(
+                message=f"{template.name}为全服唯一门客，请通过唯一门客招募流程获得",
+            )
         raise WorldUniqueGuestError(
             message=f"{template.name}为全服唯一门客，只能通过专属召唤卷轴获得",
         )
@@ -137,6 +147,7 @@ def create_guest_from_template(
                 archetype=effective_archetype,
                 gender=gender_choice,
                 rng=rng,
+                template_key=template.key,
             )
 
     initial_hp = max(
@@ -228,6 +239,40 @@ def _resolve_bulk_finalize_request(candidates: List[RecruitmentCandidate]) -> tu
     return manor_id, requested_ids
 
 
+def _claim_unique_candidate_locked(
+    *,
+    manor: Manor,
+    candidate: RecruitmentCandidate,
+    rng: random.Random,
+    owned_template_ids: set[int],
+    grant_skills: bool = True,
+) -> tuple[Guest, GuestTemplate] | None:
+    """为唯一门客候补执行原子占坑；被抢先接走时静默改招另一位在野同品级名将，0 在野返回 None。"""
+    template = candidate.template
+    use_custom_name = _recruitment_batch.should_use_candidate_custom_name(candidate, template)
+    guest = claim_recruitable_world_unique_guest_locked(
+        manor,
+        template,
+        rarity=candidate.rarity,
+        archetype=candidate.archetype,
+        custom_name=candidate.display_name if use_custom_name else "",
+        rng=rng,
+        grant_skills=grant_skills,
+        assign_fallback_avatar=True,
+    )
+    if guest is not None:
+        return guest, template
+
+    return claim_replacement_recruitable_world_unique_guest_locked(
+        manor,
+        rarity=candidate.rarity,
+        excluded_template_ids=owned_template_ids | {int(template.id)},
+        rng=rng,
+        grant_skills=grant_skills,
+        assign_fallback_avatar=True,
+    )
+
+
 @transaction.atomic
 def finalize_candidate(candidate: RecruitmentCandidate) -> Guest:
     """确认招募候选门客，将其转为正式门客。"""
@@ -236,7 +281,7 @@ def finalize_candidate(candidate: RecruitmentCandidate) -> Guest:
     candidate_id, manor_id = _validate_retainer_candidate_identity(candidate)
     manor = Manor.objects.select_for_update().get(pk=manor_id)
     locked_candidate = (
-        RecruitmentCandidate.objects.select_for_update()
+        RecruitmentCandidate.objects.select_for_update(of=self_lock_targets())
         .select_related("template", "pool")
         .filter(pk=candidate_id, manor_id=manor_id)
         .first()
@@ -246,13 +291,27 @@ def finalize_candidate(candidate: RecruitmentCandidate) -> Guest:
 
     _ensure_candidate_template_available(manor, locked_candidate)
     _ensure_guest_capacity_available(manor)
-    guest = _build_guest_from_candidate(
-        candidate=locked_candidate,
-        manor=manor,
-        rng=random.Random(),
-        create_guest_func=create_guest_from_template,
-        should_use_candidate_custom_name=_recruitment_batch.should_use_candidate_custom_name,
-    )
+    rng = random.Random()
+    if is_recruitable_world_unique_template(locked_candidate.template):
+        owned_template_ids = _recruitment_finalize_helpers._get_owned_template_ids_for_finalization(manor)
+        claimed = _claim_unique_candidate_locked(
+            manor=manor,
+            candidate=locked_candidate,
+            rng=rng,
+            owned_template_ids=owned_template_ids,
+            grant_skills=True,
+        )
+        if claimed is None:
+            raise WorldUniqueGuestError(message="当前已无在野的同品级唯一名将，该候选已游历他处")
+        guest, _actual_template = claimed
+    else:
+        guest = _build_guest_from_candidate(
+            candidate=locked_candidate,
+            manor=manor,
+            rng=rng,
+            create_guest_func=create_guest_from_template,
+            should_use_candidate_custom_name=_recruitment_batch.should_use_candidate_custom_name,
+        )
     _create_recruitment_record(
         recruitment_record_model=RecruitmentRecord,
         manor=manor,
@@ -280,8 +339,8 @@ def bulk_finalize_candidates(
 
     locked_candidates_map = {
         candidate.id: candidate
-        for candidate in RecruitmentCandidate.objects.select_for_update()
-        .select_related("template")
+        for candidate in RecruitmentCandidate.objects.select_for_update(of=self_lock_targets())
+        .select_related("template", "pool")
         .filter(manor_id=manor.id, id__in=requested_ids)
         .order_by("id")
     }
@@ -300,39 +359,132 @@ def bulk_finalize_candidates(
         return [], stale_candidates or candidates
 
     eligible_candidates, uniqueness_failed = _partition_non_repeatable_candidates(manor, locked_candidates)
+    for candidate in uniqueness_failed:
+        setattr(candidate, "_failure_reason", "already_owned")
 
     available_slots = _remaining_guest_capacity(manor)
     if available_slots <= 0:
         return [], locked_candidates + stale_candidates
 
-    to_process, capacity_failed = _split_candidates_by_capacity(eligible_candidates, available_slots=available_slots)
-    failed = stale_candidates + uniqueness_failed + capacity_failed
-
     rng = random.Random()
-    template_ids = {candidate.template_id for candidate in to_process}
-    template_map = _preload_templates(template_ids)
+    unique_candidates = [
+        candidate for candidate in eligible_candidates if is_recruitable_world_unique_template(candidate.template)
+    ]
+    normal_candidates = [
+        candidate for candidate in eligible_candidates if not is_recruitable_world_unique_template(candidate.template)
+    ]
 
-    guests_to_create, templates_for_guests, candidate_ids_to_delete = _prepare_guest_objects(
-        to_process, template_map, manor, rng
+    created_unique_guests: list[Guest] = []
+    unique_record_pairs: list[tuple[RecruitmentCandidate, Guest]] = []
+    candidate_ids_to_delete: list[int] = []
+    world_unique_failed: list[RecruitmentCandidate] = []
+    unique_capacity_failed: list[RecruitmentCandidate] = []
+    remaining_slots = available_slots
+
+    if unique_candidates:
+        owned_template_ids = _recruitment_finalize_helpers._get_owned_template_ids_for_finalization(manor)
+        # 两阶段占坑避免 AB-BA 死锁：
+        # 阶段 1 严格按 template_id 升序仅尝试主候选原子占坑；
+        # 阶段 2 再对撞车候选调用 skip_locked=True 的静默替补，防止高 ID 替补锁与后续低 ID 主锁交叉。
+        ordered_unique_candidates = sorted(unique_candidates, key=lambda item: (int(item.template_id), int(item.id)))
+        primary_batch = ordered_unique_candidates[:remaining_slots]
+        unique_capacity_failed.extend(ordered_unique_candidates[remaining_slots:])
+        collided_candidates: list[RecruitmentCandidate] = []
+
+        for candidate in primary_batch:
+            template = candidate.template
+            use_custom_name = _recruitment_batch.should_use_candidate_custom_name(candidate, template)
+            guest = claim_recruitable_world_unique_guest_locked(
+                manor,
+                template,
+                rarity=candidate.rarity,
+                archetype=candidate.archetype,
+                custom_name=candidate.display_name if use_custom_name else "",
+                rng=rng,
+                grant_skills=True,
+                assign_fallback_avatar=True,
+            )
+            if guest is None:
+                collided_candidates.append(candidate)
+                continue
+            created_unique_guests.append(guest)
+            unique_record_pairs.append((candidate, guest))
+            candidate_ids_to_delete.append(candidate.id)
+            owned_template_ids.add(int(template.id))
+            remaining_slots -= 1
+
+        for candidate in collided_candidates:
+            claimed = claim_replacement_recruitable_world_unique_guest_locked(
+                manor,
+                rarity=candidate.rarity,
+                excluded_template_ids=owned_template_ids | {int(candidate.template_id)},
+                rng=rng,
+                grant_skills=True,
+                assign_fallback_avatar=True,
+            )
+            if claimed is None:
+                # 全服 0 在野时直接清理已失效候补，不做额外补偿。
+                setattr(candidate, "_failure_reason", "world_unique_unavailable")
+                world_unique_failed.append(candidate)
+                candidate_ids_to_delete.append(candidate.id)
+                continue
+            guest, actual_template = claimed
+            created_unique_guests.append(guest)
+            unique_record_pairs.append((candidate, guest))
+            candidate_ids_to_delete.append(candidate.id)
+            owned_template_ids.add(int(actual_template.id))
+            remaining_slots -= 1
+
+    to_process, normal_capacity_failed = _split_candidates_by_capacity(
+        normal_candidates,
+        available_slots=remaining_slots,
     )
-    created_guests = _save_guest_objects(guests_to_create)
-
-    records_to_create = _recruitment_batch.build_recruitment_records(
-        manor=manor,
-        candidates=to_process,
-        created_guests=created_guests,
+    failed = (
+        stale_candidates + uniqueness_failed + world_unique_failed + unique_capacity_failed + normal_capacity_failed
     )
-    RecruitmentRecord.objects.bulk_create(records_to_create)
 
-    all_skills_to_create = _recruitment_batch.build_template_skill_rows(
-        created_guests=created_guests,
-        templates_for_guests=templates_for_guests,
-        max_guest_skill_slots=int(GUEST.MAX_SKILL_SLOTS),
-    )
-    if all_skills_to_create:
-        GuestSkill.objects.bulk_create(all_skills_to_create)
+    created_normal_guests: list[Guest] = []
+    if to_process:
+        template_ids = {candidate.template_id for candidate in to_process}
+        template_map = _preload_templates(template_ids)
 
-    _ensure_training_started_for_guests(created_guests)
+        guests_to_create, templates_for_guests, normal_candidate_ids = _prepare_guest_objects(
+            to_process, template_map, manor, rng
+        )
+        created_normal_guests = _save_guest_objects(guests_to_create)
+        candidate_ids_to_delete.extend(normal_candidate_ids)
+
+        all_skills_to_create = _recruitment_batch.build_template_skill_rows(
+            created_guests=created_normal_guests,
+            templates_for_guests=templates_for_guests,
+            max_guest_skill_slots=int(GUEST.MAX_SKILL_SLOTS),
+        )
+        if all_skills_to_create:
+            GuestSkill.objects.bulk_create(all_skills_to_create)
+
+    records_to_create = [
+        RecruitmentRecord(
+            manor=manor,
+            pool=candidate.pool,
+            guest=guest,
+            rarity=guest.rarity,
+        )
+        for candidate, guest in unique_record_pairs
+    ]
+    if to_process:
+        records_to_create.extend(
+            _recruitment_batch.build_recruitment_records(
+                manor=manor,
+                candidates=to_process,
+                created_guests=created_normal_guests,
+            )
+        )
+    if records_to_create:
+        RecruitmentRecord.objects.bulk_create(records_to_create)
+
+    created_guests = created_unique_guests + created_normal_guests
+    if created_guests:
+        _ensure_training_started_for_guests(created_guests)
     _delete_processed_candidates(
         recruitment_candidate_model=RecruitmentCandidate,
         candidate_ids_to_delete=candidate_ids_to_delete,

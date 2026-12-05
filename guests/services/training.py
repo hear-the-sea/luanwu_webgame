@@ -37,7 +37,7 @@ if TYPE_CHECKING:
     from gameplay.models import Manor
 
 from ..growth_engine import GrowthAllocator, allocate_level_up_attributes, apply_training_completion
-from ..models import Guest, GuestStatus, TrainingLog
+from ..models import GearItem, Guest, GuestArchetype, GuestStatus, TrainingLog
 from ..utils.training_calculator import get_level_up_cost, get_training_duration
 from ..utils.training_timer import (
     ensure_training_timer,
@@ -45,6 +45,7 @@ from ..utils.training_timer import (
     remaining_training_seconds,
     training_completion_dedup_key,
 )
+from .skills import collect_non_equipment_skill_attributes
 from .status import pause_guest_training
 
 logger = logging.getLogger(__name__)
@@ -79,6 +80,9 @@ class TrainingCompletionProjection:
     attribute_points: int
     experience: int
     current_hp: int
+    allocated_force: int = 0
+    allocated_intellect: int = 0
+    allocated_agility: int = 0
 
 
 def quote_training(
@@ -112,12 +116,20 @@ def quote_training(
     )
 
 
+# 紫色高阶绝学（倾城一击 / 梵天真火）70% 非装备敏捷硬门槛，自动加点时先补足该门槛再主加攻/智。
+_AUTO_ALLOCATE_MILITARY_NON_EQUIP_AGILITY_FLOOR = 123
+_AUTO_ALLOCATE_CIVIL_NON_EQUIP_AGILITY_FLOOR = 112
+_AUTO_ALLOCATE_AGILITY_MIN_LEVEL = 60
+
+
 def project_training_completion(
     guest: Guest,
     *,
     levels: int = 1,
     rng: random.Random,
     allow_active_training: bool = False,
+    auto_allocate_points: bool = False,
+    gear_items: Sequence[GearItem] | None = None,
     allocate_level_up_attributes_func: GrowthAllocator = allocate_level_up_attributes,
 ) -> TrainingCompletionProjection:
     """使用正式培养规则预测同步完成结果，不修改传入实例或数据库。"""
@@ -137,6 +149,43 @@ def project_training_completion(
             allocate_level_up_attributes_func(current, gained, rng)
         ),
     )
+    if auto_allocate_points and int(projected_guest.attribute_points) > 0:
+        # 模拟正常玩家升级后加点：达到高阶绝学解锁段位时先补足非装备敏捷硬门槛，再把剩余点数全投主属性（武力/智力）。
+        is_military = str(projected_guest.archetype) == GuestArchetype.MILITARY
+        if int(projected_guest.level) >= _AUTO_ALLOCATE_AGILITY_MIN_LEVEL:
+            agility_floor = (
+                _AUTO_ALLOCATE_MILITARY_NON_EQUIP_AGILITY_FLOOR
+                if is_military
+                else _AUTO_ALLOCATE_CIVIL_NON_EQUIP_AGILITY_FLOOR
+            )
+            non_equip_agility = int(
+                collect_non_equipment_skill_attributes(projected_guest, gear_items=gear_items)["agility"]
+            )
+            agility_gap = max(0, agility_floor - non_equip_agility)
+            agility_points = min(
+                int(projected_guest.attribute_points),
+                agility_gap,
+                max(0, 9999 - int(projected_guest.agility)),
+            )
+            if agility_points > 0:
+                projected_guest.agility = int(projected_guest.agility) + agility_points
+                projected_guest.allocated_agility = int(projected_guest.allocated_agility) + agility_points
+                projected_guest.attribute_points = int(projected_guest.attribute_points) - agility_points
+        if int(projected_guest.attribute_points) > 0:
+            if is_military:
+                points_to_spend = min(int(projected_guest.attribute_points), max(0, 9999 - int(projected_guest.force)))
+                if points_to_spend > 0:
+                    projected_guest.force = int(projected_guest.force) + points_to_spend
+                    projected_guest.allocated_force = int(projected_guest.allocated_force) + points_to_spend
+                    projected_guest.attribute_points = int(projected_guest.attribute_points) - points_to_spend
+            else:
+                points_to_spend = min(
+                    int(projected_guest.attribute_points), max(0, 9999 - int(projected_guest.intellect))
+                )
+                if points_to_spend > 0:
+                    projected_guest.intellect = int(projected_guest.intellect) + points_to_spend
+                    projected_guest.allocated_intellect = int(projected_guest.allocated_intellect) + points_to_spend
+                    projected_guest.attribute_points = int(projected_guest.attribute_points) - points_to_spend
     if int(projected_guest.level) != quote.target_level:
         raise RuntimeError("training projection did not reach its quoted target level")
     return TrainingCompletionProjection(
@@ -149,6 +198,9 @@ def project_training_completion(
         attribute_points=int(projected_guest.attribute_points),
         experience=int(projected_guest.experience),
         current_hp=int(projected_guest.current_hp),
+        allocated_force=int(projected_guest.allocated_force),
+        allocated_intellect=int(projected_guest.allocated_intellect),
+        allocated_agility=int(projected_guest.allocated_agility),
     )
 
 
@@ -162,6 +214,7 @@ def apply_training_locked(
     grain_template: ItemTemplate | None = None,
     grain_template_resolved: bool = False,
     free_subsidy: bool = False,
+    auto_allocate_points: bool = False,
     allocate_level_up_attributes_func: GrowthAllocator = allocate_level_up_attributes,
     _locked_guest: Guest | None = None,
 ) -> Guest:
@@ -192,6 +245,7 @@ def apply_training_locked(
         grain_template=grain_template,
         grain_template_resolved=grain_template_resolved,
         free_subsidy=free_subsidy,
+        auto_allocate_points=auto_allocate_points,
         allocate_level_up_attributes_func=allocate_level_up_attributes_func,
     )
 
@@ -206,6 +260,7 @@ def _apply_training_to_locked_guest(
     grain_template: ItemTemplate | None = None,
     grain_template_resolved: bool = False,
     free_subsidy: bool = False,
+    auto_allocate_points: bool = False,
     allocate_level_up_attributes_func: GrowthAllocator = allocate_level_up_attributes,
 ) -> Guest:
     """同步培养由调用方锁定且属于已锁定 Manor 的门客。"""
@@ -221,6 +276,7 @@ def _apply_training_to_locked_guest(
         levels=levels,
         rng=rng,
         allow_active_training=free_subsidy,
+        auto_allocate_points=auto_allocate_points,
         allocate_level_up_attributes_func=allocate_level_up_attributes_func,
     )
     quote = projection.quote
@@ -247,6 +303,9 @@ def _apply_training_to_locked_guest(
     locked_guest.intellect = projection.intellect
     locked_guest.defense_stat = projection.defense_stat
     locked_guest.agility = projection.agility
+    locked_guest.allocated_force = projection.allocated_force
+    locked_guest.allocated_intellect = projection.allocated_intellect
+    locked_guest.allocated_agility = projection.allocated_agility
     locked_guest.attribute_points = projection.attribute_points
     locked_guest.experience = projection.experience
     locked_guest.current_hp = projection.current_hp
@@ -260,6 +319,9 @@ def _apply_training_to_locked_guest(
             "intellect",
             "defense_stat",
             "agility",
+            "allocated_force",
+            "allocated_intellect",
+            "allocated_agility",
             "attribute_points",
             "experience",
             "current_hp",

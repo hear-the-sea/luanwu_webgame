@@ -30,7 +30,7 @@ from gameplay.services.virtual_player_core.recovery import (
 )
 from guests.query_utils import guest_max_hp_expression
 from guests.services.custom_guest import CUSTOM_GUEST_TEMPLATE_KEYS, is_custom_guest
-from guests.services.world_unique import is_world_unique_guest
+from guests.services.world_unique import is_world_unique_guest, release_world_unique_guest_after_defection
 from guests.utils.training_timer import guest_training_eta_max_seconds, training_completion_dedup_key
 
 logger = logging.getLogger(__name__)
@@ -563,8 +563,9 @@ def _should_defect(guest_id: int, date_value, *, probability: float, hasher) -> 
     return value < float(probability)
 
 
-def _build_defection_message_payload(guest) -> dict:
+def _build_defection_message_payload(guest, *, returned_to_wild: bool = False) -> dict:
     rarity_display = guest.template.get_rarity_display()
+    unique_note = "\n- 去向：全服唯一门客已重归在野" if returned_to_wild else ""
     return {
         "manor": guest.manor,
         "kind": "system",
@@ -576,16 +577,19 @@ def _build_defection_message_payload(guest) -> dict:
             f"- 名称：{guest.display_name}\n"
             f"- 等级：{guest.level}\n"
             f"- 稀有度：{rarity_display}\n"
-            f"- 叛逃时忠诚度：{guest.loyalty}\n\n"
+            f"- 叛逃时忠诚度：{guest.loyalty}"
+            f"{unique_note}\n\n"
             f"提示：请及时支付门客工资以保持他们的忠诚。"
         ),
     }
 
 
 def _process_defection_batch(guest_ids: list[int], *, create_message: Callable) -> int:
+    from core.utils.db_locks import self_lock_targets
     from gameplay.models import Manor, SeasonExpedition
-    from guests.models import GearItem, Guest, GuestDefection
+    from guests.models import GearItem, Guest, GuestDefection, WorldUniqueGuest
 
+    lock_targets = self_lock_targets()
     defection_count = 0
     for guest_id in guest_ids:
         try:
@@ -593,15 +597,28 @@ def _process_defection_batch(guest_ids: list[int], *, create_message: Callable) 
             processed = False
 
             with transaction.atomic():
-                # 先只读定位父行，持有 Manor 锁前不得锁 Guest。
-                manor_id = Guest.objects.filter(id=guest_id).values_list("manor_id", flat=True).first()
-                if manor_id is None:
+                # 先只读定位父行，严格遵守 Manor -> WorldUniqueGuest -> Guest 锁序。
+                meta = (
+                    Guest.objects.filter(id=guest_id)
+                    .values("manor_id", "template_id", "template__is_world_unique")
+                    .first()
+                )
+                if meta is None or meta["manor_id"] is None:
                     continue
-                locked_manor = Manor.objects.select_for_update().filter(pk=manor_id).first()
+                locked_manor = Manor.objects.select_for_update().filter(pk=meta["manor_id"]).first()
                 if locked_manor is None:
                     continue
+
+                is_unique_candidate = bool(meta["template__is_world_unique"]) or (
+                    WorldUniqueGuest.objects.filter(owner_guest_id=guest_id).exists()
+                )
+                if is_unique_candidate:
+                    WorldUniqueGuest.objects.select_for_update(of=lock_targets).filter(
+                        template_id=meta["template_id"]
+                    ).first()
+
                 guest = (
-                    Guest.objects.select_for_update()
+                    Guest.objects.select_for_update(of=lock_targets)
                     .select_related("template")
                     .filter(id=guest_id, manor_id=locked_manor.pk)
                     .first()
@@ -614,9 +631,7 @@ def _process_defection_batch(guest_ids: list[int], *, create_message: Callable) 
                 if SeasonExpedition.objects.filter(guests=guest).exclude(status="completed").exists():
                     continue
                 guest.manor = locked_manor
-                if is_world_unique_guest(guest):
-                    logger.info("Skip defection for world-unique guest: guest_id=%d", guest.id)
-                    continue
+                unique_defection = is_world_unique_guest(guest) or is_unique_candidate
 
                 defection, created = GuestDefection.objects.get_or_create(
                     guest_id=guest.id,
@@ -628,9 +643,7 @@ def _process_defection_batch(guest_ids: list[int], *, create_message: Callable) 
                         "loyalty_at_defection": guest.loyalty,
                     },
                 )
-                if created:
-                    message_payload = _build_defection_message_payload(guest)
-                else:
+                if not created:
                     logger.warning(
                         "Guest defection already recorded; deleting lingering guest record: "
                         "guest_id=%d defection_id=%d",
@@ -638,9 +651,30 @@ def _process_defection_batch(guest_ids: list[int], *, create_message: Callable) 
                         defection.id,
                     )
 
-                # 门客叛逃时销毁其身上穿戴的装备，避免触发 SET_NULL 留下仓库不可见的孤儿装备。
-                GearItem.objects.filter(guest_id=guest.pk).delete()
-                guest.delete()
+                returned_to_wild = False
+                if unique_defection:
+                    released = release_world_unique_guest_after_defection(
+                        locked_manor,
+                        guest_id=guest.pk,
+                        template_key=guest.template.key,
+                    )
+                    if released is not None:
+                        returned_to_wild = True
+                    else:
+                        # 兜底清理没有对应 SERVING 唯一状态行的孤立记录，避免阻塞叛逃。
+                        GearItem.objects.filter(guest_id=guest.pk).delete()
+                        guest.delete()
+                else:
+                    # 门客叛逃时销毁其身上穿戴的装备，避免触发 SET_NULL 留下仓库不可见的孤儿装备。
+                    GearItem.objects.filter(guest_id=guest.pk).delete()
+                    guest.delete()
+
+                if created:
+                    # 根据实际唯一释放结果构建邮件，避免孤立记录兜底删除时误报“已重归在野”。
+                    message_payload = _build_defection_message_payload(
+                        guest,
+                        returned_to_wild=returned_to_wild,
+                    )
                 processed = True
 
             if message_payload is not None:

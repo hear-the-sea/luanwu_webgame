@@ -24,75 +24,6 @@
   let suspended = false;
   let terminal = false;
   let currentUnreadCount = readCurrentUnreadCount();
-  let refreshBannerShown = false; // 防止重复显示刷新提示
-
-  // Performance optimization: show a non-intrusive refresh banner instead of auto-reload
-  function showRefreshBanner(message) {
-    if (refreshBannerShown) return;
-    refreshBannerShown = true;
-
-    const banner = document.createElement("div");
-    banner.id = "refresh-banner";
-    banner.style.cssText = `
-      position: fixed;
-      top: 0;
-      left: 0;
-      right: 0;
-      background: linear-gradient(135deg, var(--accent-gold, #DAA520), var(--accent-red, #DC143C));
-      color: white;
-      padding: 10px 20px;
-      text-align: center;
-      z-index: 10000;
-      font-size: 14px;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      gap: 15px;
-      box-shadow: 0 2px 10px rgba(0,0,0,0.3);
-    `;
-
-    const textSpan = document.createElement("span");
-    textSpan.textContent = message || "页面内容已更新";
-
-    const refreshBtn = document.createElement("button");
-    refreshBtn.textContent = "点击刷新";
-    refreshBtn.style.cssText = `
-      background: white;
-      color: var(--accent-red, #DC143C);
-      border: none;
-      padding: 5px 15px;
-      border-radius: 4px;
-      cursor: pointer;
-      font-weight: bold;
-    `;
-    refreshBtn.onclick = () => window.location.reload();
-
-    const dismissBtn = document.createElement("button");
-    dismissBtn.textContent = "稍后";
-    dismissBtn.style.cssText = `
-      background: transparent;
-      color: white;
-      border: 1px solid white;
-      padding: 5px 15px;
-      border-radius: 4px;
-      cursor: pointer;
-    `;
-    dismissBtn.onclick = () => {
-      banner.remove();
-      // Allow showing banner again after 30 seconds
-      setTimeout(() => { refreshBannerShown = false; }, 30000);
-    };
-
-    banner.appendChild(textSpan);
-    banner.appendChild(refreshBtn);
-    banner.appendChild(dismissBtn);
-    document.body.appendChild(banner);
-  }
-
-  // Keep legacy function for backward compatibility, but use banner instead
-  function scheduleReload(message) {
-    showRefreshBanner(message);
-  }
 
   function renderUnreadCount() {
     const sidebarLink = getSidebarLink();
@@ -231,11 +162,6 @@
         body: `当前等级 ${field("level") ?? "?"}`,
         kind: "system",
       });
-      // 仅在首页与建筑总览/分类页提示刷新，避免误伤地图/仓库/演武等子页面
-      const buildingPath = window.location.pathname;
-      if (buildingPath === "/" || buildingPath === "/manor/" || buildingPath.startsWith("/manor/buildings/")) {
-        scheduleReload();
-      }
       return;
     }
     if (kind === "system" && field("tech_key")) {
@@ -245,10 +171,6 @@
         body: `当前等级 ${field("level") ?? "?"}`,
         kind: "system",
       });
-      // 如果在技术页面，自动刷新
-      if (window.location.pathname.includes("/technology")) {
-        scheduleReload();
-      }
       return;
     }
     if (kind === "battle" || kind === "mission") {
@@ -259,14 +181,6 @@
         body: missionLabel ? `${missionLabel} 已完成` : "战斗结果已生成",
         kind: "battle",
       });
-      // 如果在相关页面，自动刷新以显示更新的任务列表和门客状态
-      const path = window.location.pathname;
-      if (path.includes("/manor/tasks") ||
-          path === "/manor/" ||
-          path === "/" ||
-          path.startsWith("/guests/")) {
-        scheduleReload();
-      }
       return;
     }
     if (kind === "auction_won" || kind === "auction_outbid") {
@@ -288,9 +202,6 @@
         body: auctionBody,
         kind: "trade",
       });
-      if (window.location.pathname.startsWith("/trade/")) {
-        scheduleReload();
-      }
       return;
     }
     updateUnreadCount(1);

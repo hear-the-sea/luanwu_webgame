@@ -72,7 +72,7 @@ heroes:
       agility: 16
   - key: hist_songliaojinyuan_0396
     name: 黄道婆
-    avatar: monkey/其他随机角色/文064_女.png
+    avatar: monkey/宋辽金元/黄道婆.png
     default_gender: female
     archetype: civil
     flavor: （约1245年—约1330年）元代棉纺织技术改良者，松江乌泥泾人。她早年流落海南崖州，向黎族学习纺织，晚年返乡，传授擀、弹、纺、织技艺，并改进去籽、弹花、纺纱等工具。松江一带棉织业由此兴盛，乡人立祠纪念，民间称其为“黄婆婆”。
@@ -87,7 +87,7 @@ heroes:
   blue:
   - key: hist_songliaojinyuan_0389
     name: 博尔术
-    avatar: pig/武060.png
+    avatar: pig_wu_male3.png
     default_gender: male
     archetype: military
     flavor: （生卒年不详）蒙古开国功臣，阿鲁剌惕部人。他早年结识铁木真，此后长期随其征战，屡次在危难中救护。蒙古建国后，他与木华黎、博尔忽、赤老温并称“四杰”，受封右翼万户，掌管西部草原军政。
@@ -101,7 +101,7 @@ heroes:
       agility: 16
   - key: hist_songliaojinyuan_0400
     name: 赤老温
-    avatar: monkey/其他随机角色/武037_男.png
+    avatar: pig/武049.png
     default_gender: male
     archetype: military
     flavor: （生卒年不详）蒙古速勒都思氏，锁儿罕失剌之子。铁木真少年被泰赤乌部擒获时，他与家人暗中相助，使其脱身。此后他追随铁木真统一蒙古，与博尔术、木华黎、博尔忽并称“四杰”，获“把阿秃儿”称号，建国后受封千户。
@@ -115,7 +115,7 @@ heroes:
       agility: 16
   - key: hist_songliaojinyuan_0401
     name: 者勒蔑
-    avatar: monkey_wu_male10.png
+    avatar: pig/武061.png
     default_gender: male
     archetype: military
     flavor: （生卒年不详）蒙古兀良哈部人，成吉思汗麾下开国将领。他早年追随铁木真，在作战中曾为受伤的铁木真吸出淤血，又冒险寻来马奶相救。蒙古建国后，他受封千户，与忽必来、哲别、速不台并称“四狗”，位列十大功臣。
@@ -129,7 +129,7 @@ heroes:
       agility: 16
   - key: hist_songliaojinyuan_0402
     name: 忽必来
-    avatar: pig/武010.png
+    avatar: pig/武016.png
     default_gender: male
     archetype: military
     flavor: （？—约1211年）蒙古巴鲁剌思氏将领，成吉思汗麾下“四狗”之一。他参与统一蒙古诸部，建国后受封千户。约1210年，他奉命出兵，促使葛逻禄首领归附，稳定了蒙古西部的交通与属部。回师后不久病逝。
@@ -144,7 +144,7 @@ heroes:
   green:
   - key: hist_songliaojinyuan_0359
     name: 挞懒
-    avatar: monkey_wu_male7.png
+    avatar: monkey_wu_male16.png
     default_gender: male
     archetype: military
     flavor: 挞懒，本名完颜昌，金穆宗盈歌之子，太祖完颜阿骨打堂弟。早年参与伐辽、攻宋，长期经略山东。金熙宗时，他与宗磐等力主归地议和，将河南、陕西归还南宋，与宗弼等主战派对立；后为完颜宗弼等以谋反罪构陷，约1139年被杀。
@@ -158,7 +158,7 @@ heroes:
       agility: 16
   - key: hist_songliaojinyuan_0360
     name: 撒离喝
-    avatar: pig_wu_male8.png
+    avatar: pig/武011.png
     default_gender: male
     archetype: military
     flavor: 撒离喝（？—1150），金初女真将领。天会年间经略陕西，与宋将吴玠、吴璘长期对峙；1133年自长安出兵，破饶风关，一度攻取金州、洋州、兴元等地，次年在仙人关为吴玠所败。海陵王时因功高见忌，被诬谋反杀害，大定初复官爵。
@@ -172,7 +172,7 @@ heroes:
       agility: 16
   - key: hist_songliaojinyuan_0362
     name: 张浩
-    avatar: pig/文034.png
+    avatar: monkey/其他随机角色/文122_男.png
     default_gender: male
     archetype: civil
     flavor: 张浩（1088—1163），字浩然，辽阳渤海人，本姓高，金初重臣。历仕太祖、太宗、熙宗、海陵王、世宗五朝，参与厘定金初官制、礼仪与科举。海陵王迁都燕京时，他主持营建中都宫室，后官至太师、尚书令，是金初制度建设中较有实绩的文臣。
@@ -186,7 +186,7 @@ heroes:
       agility: 12
   - key: hist_songliaojinyuan_0363
     name: 韩昉
-    avatar: monkey/其他随机角色/文052_男.png
+    avatar: monkey/其他随机角色/文101_男.png
     default_gender: male
     archetype: civil
     flavor: 韩昉（1081—1149），字公美，燕京人，辽末进士，入金后为金熙宗讲习汉学，甚为熙宗所礼遇。历任礼部尚书、翰林学士、参知政事，参与修撰《金先朝实录》与国史，并参酌旧制厘定朝仪、诏诰，推动金初汉制、礼仪和文教。
@@ -200,7 +200,7 @@ heroes:
       agility: 12
   - key: hist_songliaojinyuan_0364
     name: 刘豫
-    avatar: pig/文028.png
+    avatar: pig/文038.png
     default_gender: male
     archetype: civil
     flavor: 刘豫（1073—1146），字彦游，景州阜城人，北宋末进士。曾任济南知府，1128年降金；1130年被册立为大齐皇帝，先都大名，后迁汴京，代金统治黄河以南。屡与宋军交战失利，1137年（一说1138年）被金废黜，降封蜀王，后卒于金。
@@ -214,7 +214,7 @@ heroes:
       agility: 12
   - key: hist_songliaojinyuan_0365
     name: 苏天爵
-    avatar: monkey_wen_male6.png
+    avatar: pig/文042.png
     default_gender: male
     archetype: civil
     flavor: 苏天爵（1294—1352），字伯修，真定人，元代史学家、政治家。出身国子学，历官监察御史、吏部尚书、江浙行省参知政事。他编《国朝名臣事略》十五卷、《元文类》七十卷，保存了大量元代文献；1352年奉命镇压江西红巾军，卒于军中。
@@ -228,7 +228,7 @@ heroes:
       agility: 12
   - key: hist_songliaojinyuan_0366
     name: 蔡松年
-    avatar: pig/文048.png
+    avatar: monkey/其他随机角色/文061_男.png
     default_gender: male
     archetype: civil
     flavor: 蔡松年（1107—1159），字伯坚，号萧闲老人，真定人，北宋燕山府守臣蔡靖之子，随父降金后仕至尚书右丞相。其词清丽，与吴激并称“吴蔡体”，有《萧闲老人明秀集》（一称《萧闲公集》）传世；子蔡珪亦以文名。
@@ -242,7 +242,7 @@ heroes:
       agility: 12
   - key: hist_songliaojinyuan_0367
     name: 赵秉文
-    avatar: monkey/其他随机角色/文_男.png
+    avatar: monkey/其他随机角色/文157_男.png
     default_gender: male
     archetype: civil
     flavor: 赵秉文（1159—1232），字周臣，号闲闲老人，磁州滏阳人，大定二十五年进士。历任礼部尚书、翰林学士、修国史，主盟金末文坛近三十年，与杨云翼并称“赵杨”。诗文书画皆有声名，著有《闲闲老人滏水文集》，1232年卒于蒙古围困中的汴京。
@@ -256,7 +256,7 @@ heroes:
       agility: 12
   - key: hist_songliaojinyuan_0368
     name: 王若虚
-    avatar: monkey_wen_male6.png
+    avatar: monkey_wen_male5.png
     default_gender: male
     archetype: civil
     flavor: 王若虚（1174—1243），字从之，号慵夫，真定藁城人，金承安二年进士。历官县令、左司谏、翰林直学士。金亡不仕，隐居著述，自号滹南遗老。所著《滹南遗老集》含《文辨》《诗话》，推重苏轼，主张文章以意为主、辞达而已。
@@ -270,7 +270,7 @@ heroes:
       agility: 12
   - key: hist_songliaojinyuan_0369
     name: 李纯甫
-    avatar: pig/文042.png
+    avatar: monkey/其他随机角色/文139_男.png
     default_gender: male
     archetype: civil
     flavor: 李纯甫（1185—1231），字之纯，号屏山居士，弘州襄阴人，承安二年进士。他博览群书，为文奇崛，喜奖掖后进，元好问、雷渊等均受其影响。晚年好佛，著《鸣道集说》驳宋儒排佛之论，主张三教合一，与赵秉文、元好问交游。
@@ -284,7 +284,7 @@ heroes:
       agility: 12
   - key: hist_songliaojinyuan_0370
     name: 党怀英
-    avatar: monkey/其他随机角色/文_男.png
+    avatar: monkey_wen_male6.png
     default_gender: male
     archetype: civil
     flavor: 党怀英（1134—1211），字世杰，号竹溪，冯翊人，后徙居泰安，大定十年进士。少时与辛弃疾同学，工篆籀隶书，金章宗称当时制诏以他最善，学者多宗之。他长期供职翰林，官至翰林学士承旨，曾充《辽史》刊修官，卒谥文献，著有《竹溪集》。
@@ -298,7 +298,7 @@ heroes:
       agility: 12
   - key: hist_songliaojinyuan_0371
     name: 王庭筠
-    avatar: monkey/其他随机角色/文_男.png
+    avatar: monkey/其他随机角色/文144_男.png
     default_gender: male
     archetype: civil
     flavor: 王庭筠（1151—1202），字子端，号黄华山主，盖州熊岳人，米芾外甥。大定十六年进士，官至翰林修撰，曾因事去职，隐居黄华山。诗文书画俱工，墨竹山水尤负盛名，书法承米芾一脉。
@@ -312,7 +312,7 @@ heroes:
       agility: 12
   - key: hist_songliaojinyuan_0372
     name: 赵沨
-    avatar: monkey_wen_male7.png
+    avatar: pig/文037.png
     default_gender: male
     archetype: civil
     flavor: 赵沨，字文孺，号黄山，东平人，生卒年不详，大定二十二年进士，官至礼部郎中。性冲淡，好道家之学，与赵秉文、王庭筠等交游唱和。工书法，与王庭筠并称书名，赵秉文评其正书兼颜真卿、苏轼笔意，行书备诸家体。
@@ -326,7 +326,7 @@ heroes:
       agility: 12
   - key: hist_songliaojinyuan_0373
     name: 辛愿
-    avatar: monkey_wen_male6.png
+    avatar: pig_wen_male4.png
     default_gender: male
     archetype: civil
     flavor: 辛愿，字敬之，号女几野人、溪南诗老，福昌人，金代布衣诗人，生卒年不详。年二十五始发愤读书，博览经史，尤精《春秋左氏传》。家贫嗜酒，隐居女几山下，与元好问交游唱和。其诗严整而有气骨，元好问《中州集》录其诗并附小传，称其敢以是非白黑自任。
@@ -340,7 +340,7 @@ heroes:
       agility: 12
   - key: hist_songliaojinyuan_0374
     name: 李俊民
-    avatar: monkey_wen_male1.png
+    avatar: monkey/其他随机角色/文126_男.png
     default_gender: male
     archetype: civil
     flavor: 李俊民（1176—1260），字用章，号鹤鸣道人，泽州晋城人，承安五年经义状元。曾任应奉翰林文字，不久弃官归里，以教授为业。金亡后隐居不仕，忽必烈曾加以礼聘，他坚辞不出；著有《庄靖集》，学者称庄靖先生。
@@ -354,7 +354,7 @@ heroes:
       agility: 12
   - key: hist_songliaojinyuan_0375
     name: 刘祁
-    avatar: monkey/其他随机角色/文101_男.png
+    avatar: pig/文040.png
     default_gender: male
     archetype: civil
     flavor: 刘祁（1203—1250），字京叔，号神川遁士，浑源人，刘从益之子。金末为太学生，屡试不第。金亡后返乡筑归潜堂，追记师友见闻，成《归潜志》十四卷，详载金末人物、轶事及汴京陷落始末，元修《金史》多取材于此。
@@ -368,7 +368,7 @@ heroes:
       agility: 12
   - key: hist_songliaojinyuan_0376
     name: 刘从益
-    avatar: monkey/其他随机角色/文101_男.png
+    avatar: monkey/其他随机角色/文145_男.png
     default_gender: male
     archetype: civil
     flavor: 刘从益，字云卿，浑源人，生卒年不详，大安元年（1209）进士，金朝经学家。历官监察御史，因事罢职，后起为叶县令，在任有惠政。晚年寓居淮阳，其学以经术为本，诗亦清峻，著有《蓬门集》；其子刘祁撰《归潜志》，多记其行事。
@@ -382,7 +382,7 @@ heroes:
       agility: 12
   - key: hist_songliaojinyuan_0377
     name: 杨伯仁
-    avatar: pig/文030.png
+    avatar: monkey/其他随机角色/武044_男_.png
     default_gender: male
     archetype: military
     flavor: 杨伯仁，金朝官员、文学家。天德二年（1150）入翰林，历任侍讲、礼部侍郎、左谏议大夫、翰林待制等职，曾领修起居注，掌记注与制诰。他历海陵、世宗两朝，以文学侍从见重，其文辞典丽，金世宗读其文称赏不已。
@@ -396,7 +396,7 @@ heroes:
       agility: 16
   - key: hist_songliaojinyuan_0378
     name: 郭虾蟆
-    avatar: monkey/其他随机角色/武044_男_.png
+    avatar: duck_wu_male2.png
     default_gender: male
     archetype: military
     flavor: 郭虾蟆（？—1236），本名郭斌，金末会州人、将领。与兄郭禄大皆以善射闻名，曾抗击西夏并收复会州。金亡后他拒绝归附蒙古，据孤城坚守近两年；1236年城破，他焚家自尽，部众无一投降，元修《金史》将其列入忠义传。
@@ -410,7 +410,7 @@ heroes:
       agility: 16
   - key: hist_songliaojinyuan_0379
     name: 移剌蒲阿
-    avatar: monkey/其他随机角色/武038_男.png
+    avatar: pig/武072.png
     default_gender: male
     archetype: military
     flavor: 移剌蒲阿（？—1232），契丹族，金末将领，官至枢密副使，与完颜合达同掌军务，麾下有完颜陈和尚统领的忠孝军。1232年钧州三峰山之战，所部被拖雷大军围困，天寒粮尽而溃；他突围后被蒙古军俘获，拒降不屈而死。
@@ -424,7 +424,7 @@ heroes:
       agility: 16
   - key: hist_songliaojinyuan_0380
     name: 温迪罕达
-    avatar: pig/武013.png
+    avatar: pig/武069.png
     default_gender: male
     archetype: military
     flavor: 温迪罕达，字子达，本名谋古鲁，金朝女真人，明昌五年进士。历任监察御史、户部侍郎、陕西元帅府经历官等职。兴定元年（1217）就伐宋与陕西边防上疏；后任河南统军使、昌武军节度使，因奏报灾情处置失当，惭愧成疾而卒。
@@ -438,7 +438,7 @@ heroes:
       agility: 16
   - key: hist_songliaojinyuan_0381
     name: 仆散揆
-    avatar: pig/武008.png
+    avatar: monkey_wu_male7.png
     default_gender: male
     archetype: military
     flavor: 仆散揆（？—1207），女真仆散部人，仆散忠义之子，金章宗时重臣。泰和六年（1206）宋韩侂胄北伐，他任左副元帅（一作右副元帅）率军反击，渡淮攻取安丰、和州等地，兵锋进抵长江北岸；次年病卒军中，金宋随后议和。其父仆散忠义亦为世宗朝名将。
@@ -452,7 +452,7 @@ heroes:
       agility: 16
   - key: hist_songliaojinyuan_0382
     name: 纥石烈志宁
-    avatar: pig/武059.png
+    avatar: pig/武051.png
     default_gender: male
     archetype: military
     flavor: 纥石烈志宁（？—1178），本名撒曷辇，女真纥石烈部人，金朝名将。大定初参与平定移剌窝斡叛乱，大定三年（1163）率军在符离击败南宋李显忠、邵宏渊部，乘胜南下，促成隆兴和议；官至枢密使，所部军纪严整，为世宗朝倚重的军事重臣。
@@ -466,7 +466,7 @@ heroes:
       agility: 16
   - key: hist_songliaojinyuan_0383
     name: 仆散忠义
-    avatar: monkey_wen_male11.png
+    avatar: monkey/其他随机角色/文男213.png
     default_gender: male
     archetype: civil
     flavor: 仆散忠义（？—1166），本名乌者，女真仆散部人，金世宗朝重臣。大定初统军平定移剌窝斡叛乱，后以都元帅主持对宋战事，参与宿州等战役，1164年促成隆兴和议，宋金改称叔侄、岁币减为二十万；官至右丞相，其子仆散揆亦为世宗、章宗朝名将。
@@ -480,7 +480,7 @@ heroes:
       agility: 12
   - key: hist_songliaojinyuan_0384
     name: 徒单克宁
-    avatar: monkey/其他随机角色/文052_男.png
+    avatar: monkey/其他随机角色/文118_男.png
     default_gender: male
     archetype: civil
     flavor: 徒单克宁（？—1191），本名习显，女真徒单部人，金朝大臣。他通女真、契丹文字，参与平定移剌窝斡及对宋战事，历任平章政事、左丞相、尚书令。金世宗临终受顾命，拥立章宗即位，总揽朝政，持重守法，为政不事更张，明昌二年卒，谥忠烈。
@@ -494,7 +494,7 @@ heroes:
       agility: 12
   - key: hist_songliaojinyuan_0385
     name: 张万公
-    avatar: monkey_wen_male7.png
+    avatar: monkey/其他随机角色/文037_男.png
     default_gender: male
     archetype: civil
     flavor: 张万公（？—1207），字良辅，东平东阿人，金朝大臣。历仕世宗、章宗两朝，曾任御史、提刑、参知政事、平章政事。他历官地方与台省，以廉直闻，直言劝谏，反对无益征发，主张节用爱民，并曾主持地方赈济，卒谥文贞。
@@ -508,7 +508,7 @@ heroes:
       agility: 12
   - key: hist_songliaojinyuan_0386
     name: 完颜匡
-    avatar: monkey/其他随机角色/文101_男.png
+    avatar: monkey_wen_male3.png
     default_gender: male
     archetype: civil
     flavor: 完颜匡（1152—1209），本名撒速，金朝宗室。大定年间被选为章宗兄弟的教读。泰和六年（1206）宋军北伐，他任右副元帅，统军反击；战后拜平章政事，进尚书令。章宗死后，他参与拥立卫绍王完颜永济。大安元年（1209）卒。
@@ -522,7 +522,7 @@ heroes:
       agility: 12
   - key: hist_songliaojinyuan_0387
     name: 萧仲恭
-    avatar: monkey_wen_male11.png
+    avatar: monkey/其他随机角色/文131_男.png
     default_gender: male
     archetype: civil
     flavor: 萧仲恭（1090—1150），契丹族，辽末后族大臣，降金后成为将领。天会四年（1126）出使宋朝，宋人托他携带蜡丸书联络降金的耶律余睹，他归金后即告发此事，成为金军再度南下的借口之一；后历任尚书右丞、平章政事、右丞相，封越国王。
@@ -536,7 +536,7 @@ heroes:
       agility: 12
   - key: hist_songliaojinyuan_0392
     name: 察合台
-    avatar: monkey_wu_male8.png
+    avatar: monkey/其他随机角色/武123_男.png
     default_gender: male
     archetype: military
     flavor: 察合台（约1184—1242），成吉思汗与孛儿帖次子。他执法严明，以恪守札撒和蒙古习俗著称，与长兄术赤不睦。1221年与术赤、窝阔台合攻花剌子模重镇玉龙杰赤；受封畏兀儿以西至阿姆河之地，其封国后称察合台汗国。
@@ -550,7 +550,7 @@ heroes:
       agility: 16
   - key: hist_songliaojinyuan_0393
     name: 术赤
-    avatar: pig_wu_male1.png
+    avatar: monkey/其他随机角色/武105_男.png
     default_gender: male
     archetype: military
     flavor: 术赤（约1182—约1225），成吉思汗与孛儿帖长子，蒙古早期军事统帅。生母曾被蔑儿乞部掳走，其血统因此屡遭质疑，与二弟察合台不睦。他随父西征花剌子模，与察合台、窝阔台合攻玉龙杰赤，受封也儿的石河以西草原，死后领地由子拔都继承。
@@ -564,7 +564,7 @@ heroes:
       agility: 16
   - key: hist_songliaojinyuan_0397
     name: 阿里海牙
-    avatar: pig/武060.png
+    avatar: monkey/其他随机角色/武123_男.png
     default_gender: male
     archetype: military
     flavor: 阿里海牙（1227—1286），畏兀儿人，元初军事家。随忽必烈攻宋，至元十年（1273）主持围攻襄阳，用回回炮破樊城、招降吕文焕；此后略定荆湖、广西，攻取潭州、静江，官至湖广行省左丞相。
@@ -578,7 +578,7 @@ heroes:
       agility: 16
   - key: hist_songliaojinyuan_0398
     name: 张弘范
-    avatar: monkey_wu_male16.png
+    avatar: monkey/其他随机角色/武113_男.png
     default_gender: male
     archetype: military
     flavor: 张弘范（1238—1280），字仲畴，易州定兴人，张柔之子，元初汉人将领。至元十六年（1279）率元军舟师在厓山海战击败南宋水师，陆秀夫负帝昺投海，宋朝灭亡，官至蒙古汉军都元帅。他能诗，有《淮阳集》传世。
@@ -592,7 +592,7 @@ heroes:
       agility: 16
   - key: hist_songliaojinyuan_0399
     name: 王恂
-    avatar: monkey/其他随机角色/文_男123.png
+    avatar: pig/文043.png
     default_gender: male
     archetype: civil
     flavor: 王恂（1235—1281），字敬甫，中山人，元代数学家、天文学家。任太史令，与郭守敬、许衡共同修订《授时历》，主持实测推算，精研天元术；其岁实365.2425日，与今公历数值相同。《授时历》1281年颁行，同年王恂病卒。
@@ -606,7 +606,7 @@ heroes:
       agility: 12
   - key: hist_songliaojinyuan_0404
     name: 合撒儿
-    avatar: monkey_wu_male5.png
+    avatar: pig/武063.png
     default_gender: male
     archetype: military
     flavor: 合撒儿，也速该次子，成吉思汗同胞弟。也速该被塔塔儿人毒死后，他随母兄艰难度日。以善射著称，《蒙古秘史》多载其战功，在统一蒙古诸部的战争中屡为先锋。建国后受封四千户，其后裔为科尔沁等部的祖先。
@@ -620,7 +620,7 @@ heroes:
       agility: 16
   - key: hist_songliaojinyuan_0405
     name: 别里古台
-    avatar: pig/武051.png
+    avatar: monkey/其他随机角色/武120_男.png
     default_gender: male
     archetype: military
     flavor: 别里古台，也速该之子，母速赤吉勒，成吉思汗异母弟，蒙古开国大将。以忠厚、勇武和善于统军著称，长期随军征战，《蒙古秘史》载其角力制服不里孛阔之事。蒙古建国后参与宗室事务并受封民户，其后裔在元代受封广宁王，为东道诸王之一。
@@ -634,7 +634,7 @@ heroes:
       agility: 16
   - key: hist_songliaojinyuan_0406
     name: 帖木格
-    avatar: monkey_wu_male2.png
+    avatar: pig_wu_male3.png
     default_gender: male
     archetype: military
     flavor: 帖木格，又称铁木哥斡赤斤，成吉思汗同母幼弟，母为诃额仑。依蒙古幼子守灶之俗，他继承母亲的份地与部民，受封东道诸王之首，封地在蒙古东部；成吉思汗西征时留守漠北，掌管本部。窝阔台死后他率部西进争位，事败后退回，后相传被处死。
@@ -648,7 +648,7 @@ heroes:
       agility: 16
   - key: hist_songliaojinyuan_0407
     name: 贵由
-    avatar: monkey/其他随机角色/武044_男_.png
+    avatar: monkey_wu_male9.png
     default_gender: male
     archetype: military
     flavor: 贵由（1206—1248），窝阔台长子，蒙古帝国第三任大汗。母乃马真氏在窝阔台死后摄政五年，1246年忽里台推举他即位。他与术赤系拔都不睦，1248年亲率大军西行，途中病逝于横相乙儿，在位不足两年。
@@ -662,7 +662,7 @@ heroes:
       agility: 16
   - key: hist_songliaojinyuan_0408
     name: 阿里不哥
-    avatar: pig_wu_male1.png
+    avatar: monkey/其他随机角色/武103_男.png
     default_gender: male
     archetype: military
     flavor: 阿里不哥（约1219—1266），拖雷幼子、忽必烈之弟。依幼子守灶之俗，他留守漠北老营。蒙哥死后，1260年他在和林被部分宗王拥立为大汗，与在开平即位的忽必烈争位；1264年兵败归降，遭幽禁，约1266年去世。

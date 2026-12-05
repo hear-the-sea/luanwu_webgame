@@ -32,6 +32,7 @@ from . import recruitment_queries as _recruitment_queries
 from . import recruitment_quota as _recruitment_quota
 from . import recruitment_shared as _recruitment_shared
 from . import recruitment_templates as _recruitment_templates
+from .world_unique import get_soft_reserved_world_unique_template_ids
 
 logger = logging.getLogger(__name__)
 
@@ -127,23 +128,25 @@ def _build_recruitment_candidates(
     """生成候选门客（不处理资源扣除）。"""
     from gameplay.models import Manor as ManorModel
 
-    # 所有生成入口先锁庄园；计数、候选与批次状态在同一事务提交。
-    ManorModel.objects.select_for_update().get(pk=manor.pk)
-    pity, _ = RecruitmentPity.objects.select_for_update().get_or_create(manor_id=manor.pk)
+    # 所有生成入口先锁庄园；计数、候选与批次状态在同一事务提交，并读取加锁后的最新声望。
+    locked_manor = ManorModel.objects.select_for_update().get(pk=manor.pk)
+    pity, _ = RecruitmentPity.objects.select_for_update().get_or_create(manor_id=locked_manor.pk)
     if clear_existing:
-        _recruitment_flow.clear_manor_candidates(manor)
+        _recruitment_flow.clear_manor_candidates(locked_manor)
 
     context = _recruitment_candidates.load_candidate_generation_context(
-        manor=manor,
+        manor=locked_manor,
         pool=pool,
         seed=seed,
         total_draw_count=total_draw_count,
         get_recruitable_templates_by_rarity=_recruitment_templates._get_recruitable_templates_by_rarity,
         get_hermit_templates=_recruitment_templates._get_hermit_templates,
         get_excluded_template_ids=_recruitment_queries.get_excluded_template_ids,
+        include_world_unique=True,
+        get_soft_excluded_template_ids=get_soft_reserved_world_unique_template_ids,
     )
     candidates_to_create = _recruitment_candidates.build_candidate_batch(
-        manor=manor,
+        manor=locked_manor,
         pool=pool,
         pool_entries=context["pool_entries"],
         resolved_draw_count=context["resolved_draw_count"],
@@ -155,11 +158,13 @@ def _build_recruitment_candidates(
         generate_random_name=generate_random_name,
         non_repeatable_rarities=_recruitment_shared.NON_REPEATABLE_RARITIES,
         pity=pity,
+        soft_excluded_ids=context["soft_excluded_ids"],
+        prestige=context["manor_prestige"],
     )
 
     candidates = _recruitment_candidates.persist_candidate_batch(
         recruitment_candidate_model=RecruitmentCandidate,
-        manor=manor,
+        manor=locked_manor,
         candidates_to_create=candidates_to_create,
         invalidate_cache=_recruitment_shared.invalidate_recruitment_hall_cache,
     )

@@ -2,23 +2,52 @@
 
 from __future__ import annotations
 
-from typing import Any
+from datetime import timedelta
+from typing import Any, Iterable
 
-from django.db import transaction
+from django.db import connections, transaction
+from django.utils import timezone
 
 from core.exceptions import GuestAlreadyOwnedError, GuestCapacityFullError, WorldUniqueGuestError
-from gameplay.models import ItemTemplate, Manor, OathBond, RaidRun
+from gameplay.models import ItemTemplate, JailPrisoner, Manor, OathBond, RaidRun
 
-from ..models import Guest, GuestTemplate, WorldUniqueGuest
+from ..models import GearItem, Guest, GuestTemplate, RecruitmentCandidate, WorldUniqueGuest
 from . import equipment as equipment_service
 
 WORLD_UNIQUE_LUBU_TEMPLATE_KEY = "hist_sljnbc_0013"
 WORLD_UNIQUE_LUBU_SCROLL_ITEM_KEY = "lvbu_guest_scroll"
 WORLD_UNIQUE_LUBU_NAME = "吕布"
+SENGOKU_WORLD_UNIQUE_SCROLL_TARGETS: dict[str, str] = {
+    "sengoku_tokugawa_ieyasu_guest_scroll": "sengoku_tokugawa_ieyasu",
+    "sengoku_uesugi_kenshin_guest_scroll": "sengoku_uesugi_kenshin",
+    "sengoku_toyotomi_hideyoshi_guest_scroll": "sengoku_toyotomi_hideyoshi",
+    "sengoku_takeda_shingen_guest_scroll": "sengoku_takeda_shingen",
+    "sengoku_sanada_yukimura_guest_scroll": "sengoku_sanada_yukimura",
+    "sengoku_otani_yoshitsugu_guest_scroll": "sengoku_otani_yoshitsugu",
+    "sengoku_mori_motonari_guest_scroll": "sengoku_mori_motonari",
+    "sengoku_sanada_masayuki_guest_scroll": "sengoku_sanada_masayuki",
+    "sengoku_ishida_mitsunari_guest_scroll": "sengoku_ishida_mitsunari",
+}
+SENGOKU_CARD_WORLD_UNIQUE_TEMPLATE_KEYS: dict[str, str] = {
+    "sengoku_card_tokugawa_ieyasu": "sengoku_tokugawa_ieyasu",
+    "sengoku_card_uesugi_kenshin": "sengoku_uesugi_kenshin",
+    "sengoku_card_toyotomi_hideyoshi": "sengoku_toyotomi_hideyoshi",
+    "sengoku_card_takeda_shingen": "sengoku_takeda_shingen",
+    "sengoku_card_sanada_yukimura": "sengoku_sanada_yukimura",
+    "sengoku_card_otani_yoshitsugu": "sengoku_otani_yoshitsugu",
+    "sengoku_card_mori_motonari": "sengoku_mori_motonari",
+    "sengoku_card_sanada_masayuki": "sengoku_sanada_masayuki",
+    "sengoku_card_ishida_mitsunari": "sengoku_ishida_mitsunari",
+}
 WORLD_UNIQUE_SUMMON_SOURCES = {
     WORLD_UNIQUE_LUBU_SCROLL_ITEM_KEY: frozenset({WORLD_UNIQUE_LUBU_TEMPLATE_KEY}),
     "chiyou_card": frozenset({"hero_yang_zheng_purple", "hero_di_qinglin"}),
+    **{
+        scroll_key: frozenset({template_key})
+        for scroll_key, template_key in SENGOKU_WORLD_UNIQUE_SCROLL_TARGETS.items()
+    },
 }
+DEFAULT_SOFT_RESERVE_WINDOW_MINUTES = 10
 
 
 def is_world_unique_summon_source(item_template_key: str, template_key: str) -> bool:
@@ -26,8 +55,20 @@ def is_world_unique_summon_source(item_template_key: str, template_key: str) -> 
     return template_key in WORLD_UNIQUE_SUMMON_SOURCES.get(item_template_key, frozenset())
 
 
+def get_world_unique_scroll_target_key(item_template_key: str) -> str | None:
+    """返回单目标全服唯一门客召唤卷轴对应的门客模板 key，多目标/非唯一卷轴返回 None。"""
+    targets = WORLD_UNIQUE_SUMMON_SOURCES.get(item_template_key)
+    if not targets or len(targets) != 1:
+        return None
+    return next(iter(targets))
+
+
 def is_world_unique_template(template: Any) -> bool:
     return bool(getattr(template, "is_world_unique", False))
+
+
+def is_recruitable_world_unique_template(template: Any) -> bool:
+    return bool(getattr(template, "recruitable", False) and is_world_unique_template(template))
 
 
 def is_world_unique_guest(guest: Any) -> bool:
@@ -36,19 +77,48 @@ def is_world_unique_guest(guest: Any) -> bool:
 
 
 def ensure_guest_not_world_unique(guest: Any, *, action: str) -> None:
-    """阻止会改变唯一门客身份的操作；吕布辞退由专用释放服务处理。"""
-    template = getattr(guest, "template", None)
-    if action == "辞退" and getattr(template, "key", None) == WORLD_UNIQUE_LUBU_TEMPLATE_KEY:
-        return
+    """阻止会改变唯一门客身份的操作；全服唯一门客辞退统一走专用释放服务。"""
     if not is_world_unique_guest(guest):
         return
     guest_name = getattr(guest, "display_name", WORLD_UNIQUE_LUBU_NAME)
     action_message = {
-        "辞退": "不可辞退",
         "升阶": "不可升阶",
         "灵魂融合": "不可进行灵魂融合",
     }.get(action, "不可进行此操作")
     raise WorldUniqueGuestError(message=f"{guest_name}为全服唯一门客，{action_message}")
+
+
+def get_occupied_world_unique_template_ids() -> set[int]:
+    """返回当前全服已被占用的唯一门客模板 ID（非在野、已有门客实例或在押俘虏）。"""
+    occupied = set(
+        WorldUniqueGuest.objects.exclude(status=WorldUniqueGuest.Status.WILD).values_list("template_id", flat=True)
+    )
+    occupied.update(Guest.objects.filter(template__is_world_unique=True).values_list("template_id", flat=True))
+    occupied.update(
+        JailPrisoner.objects.filter(
+            status=JailPrisoner.Status.HELD,
+            guest_template__is_world_unique=True,
+        ).values_list("guest_template_id", flat=True)
+    )
+    return {int(template_id) for template_id in occupied if template_id}
+
+
+def get_soft_reserved_world_unique_template_ids(
+    *,
+    exclude_manor_id: int | None = None,
+    window_minutes: int = DEFAULT_SOFT_RESERVE_WINDOW_MINUTES,
+) -> set[int]:
+    """返回其他庄园近期刚抽入候补区的唯一门客模板 ID，用于软避让降低接纳撞车。"""
+    if window_minutes <= 0:
+        return set()
+    cutoff = timezone.now() - timedelta(minutes=int(window_minutes))
+    queryset = RecruitmentCandidate.objects.filter(
+        template__is_world_unique=True,
+        created_at__gte=cutoff,
+    )
+    if exclude_manor_id is not None:
+        queryset = queryset.exclude(manor_id=int(exclude_manor_id))
+    return {int(template_id) for template_id in queryset.values_list("template_id", flat=True) if template_id}
 
 
 def _build_wild_status(*, template_key: str, guest_name: str = WORLD_UNIQUE_LUBU_NAME) -> dict[str, Any]:
@@ -126,19 +196,33 @@ def get_world_unique_guest_status(
     template_key: str = WORLD_UNIQUE_LUBU_TEMPLATE_KEY,
 ) -> dict[str, Any]:
     """读取唯一门客公开状态；该读取不会创建或修复任何状态。"""
-    state = (
-        WorldUniqueGuest.objects.filter(template__key=template_key)
-        .select_related("template", "owner_manor__user")
-        .first()
-    )
-    if state is None:
-        guest_name = GuestTemplate.objects.filter(key=template_key).values_list("name", flat=True).first()
-        return _build_wild_status(
-            template_key=template_key,
-            guest_name=guest_name
-            or (WORLD_UNIQUE_LUBU_NAME if template_key == WORLD_UNIQUE_LUBU_TEMPLATE_KEY else template_key),
+    return get_world_unique_guest_statuses([template_key])[template_key]
+
+
+def get_world_unique_guest_statuses(template_keys: Iterable[str]) -> dict[str, dict[str, Any]]:
+    """批量只读查询多个全服唯一门客的公开仕官状态，不创建或修复任何记录。"""
+    ordered_keys = list(dict.fromkeys(str(key) for key in template_keys if isinstance(key, str) and key))
+    if not ordered_keys:
+        return {}
+    states_by_key = {
+        state.template.key: state
+        for state in WorldUniqueGuest.objects.filter(template__key__in=ordered_keys).select_related(
+            "template", "owner_manor__user"
         )
-    return _status_payload_from_state(state)
+    }
+    missing_keys = [key for key in ordered_keys if key not in states_by_key]
+    names_by_key = (
+        dict(GuestTemplate.objects.filter(key__in=missing_keys).values_list("key", "name")) if missing_keys else {}
+    )
+    results: dict[str, dict[str, Any]] = {}
+    for key in ordered_keys:
+        state = states_by_key.get(key)
+        if state is not None:
+            results[key] = _status_payload_from_state(state)
+            continue
+        guest_name = names_by_key.get(key) or (WORLD_UNIQUE_LUBU_NAME if key == WORLD_UNIQUE_LUBU_TEMPLATE_KEY else key)
+        results[key] = _build_wild_status(template_key=key, guest_name=guest_name)
+    return results
 
 
 def _get_locked_state(template: GuestTemplate) -> WorldUniqueGuest:
@@ -291,25 +375,137 @@ def claim_world_unique_guest_from_scroll(
     return guest
 
 
+def _select_world_unique_for_update(queryset: Any, *, skip_locked: bool = False) -> Any:
+    from core.utils.db_locks import self_lock_targets
+
+    db_alias = queryset.db
+    lock_kwargs: dict[str, Any] = {"of": self_lock_targets()}
+    if skip_locked and connections[db_alias].features.has_select_for_update_skip_locked:
+        lock_kwargs["skip_locked"] = True
+    return queryset.select_for_update(**lock_kwargs)
+
+
+def _is_template_free_of_live_copies(template: GuestTemplate) -> bool:
+    if Guest.objects.filter(template_id=template.pk).exists():
+        return False
+    if JailPrisoner.objects.filter(status=JailPrisoner.Status.HELD, guest_template_id=template.pk).exists():
+        return False
+    return True
+
+
+def claim_recruitable_world_unique_guest_locked(
+    locked_manor: Manor,
+    template: GuestTemplate,
+    *,
+    rarity: str | None = None,
+    archetype: str | None = None,
+    custom_name: str = "",
+    rng: Any = None,
+    grant_skills: bool = True,
+    assign_fallback_avatar: bool = True,
+    skip_locked: bool = False,
+) -> Guest | None:
+    """在已持有 Manor 锁的事务内原子占坑一名可招募全服唯一门客；已被占用时返回 None。"""
+    if not is_recruitable_world_unique_template(template):
+        raise WorldUniqueGuestError(message=f"{template.name}不可通过常规招募获取")
+
+    state, _created = WorldUniqueGuest.objects.get_or_create(
+        template=template,
+        defaults={"status": WorldUniqueGuest.Status.WILD},
+    )
+    locked_state = _select_world_unique_for_update(
+        WorldUniqueGuest.objects.filter(pk=state.pk).select_related("template", "owner_manor__user"),
+        skip_locked=skip_locked,
+    ).first()
+    if locked_state is None:
+        return None
+    _validate_state_consistency(locked_state)
+    if locked_state.status != WorldUniqueGuest.Status.WILD or not _is_template_free_of_live_copies(template):
+        return None
+
+    from .recruitment_guests import create_guest_from_template
+
+    guest = create_guest_from_template(
+        manor=locked_manor,
+        template=template,
+        rarity=rarity,
+        archetype=archetype,
+        custom_name=custom_name,
+        rng=rng,
+        grant_skills=grant_skills,
+        save=True,
+        allow_world_unique=True,
+        assign_fallback_avatar=assign_fallback_avatar,
+    )
+    locked_state.status = WorldUniqueGuest.Status.SERVING
+    locked_state.owner_manor_id = locked_manor.pk
+    locked_state.owner_guest_id = guest.pk
+    locked_state.version = int(locked_state.version or 0) + 1
+    locked_state.save(update_fields=["status", "owner_manor", "owner_guest", "version", "updated_at"])
+    return guest
+
+
+def claim_replacement_recruitable_world_unique_guest_locked(
+    locked_manor: Manor,
+    *,
+    rarity: str,
+    excluded_template_ids: set[int] | None = None,
+    rng: Any = None,
+    grant_skills: bool = True,
+    assign_fallback_avatar: bool = True,
+) -> tuple[Guest, GuestTemplate] | None:
+    """当原候选唯一门客被他人抢先接走时，静默寻找并占坑另一名仍在野的同品级可招募唯一门客。"""
+    excluded = set(excluded_template_ids or ())
+    occupied_ids = get_occupied_world_unique_template_ids()
+    candidate_templates = list(
+        GuestTemplate.objects.filter(
+            rarity=rarity,
+            recruitable=True,
+            is_world_unique=True,
+        )
+        .exclude(id__in=excluded | occupied_ids)
+        .order_by("id")
+    )
+    if not candidate_templates:
+        return None
+    if rng is not None:
+        rng.shuffle(candidate_templates)
+
+    for replacement in candidate_templates:
+        guest = claim_recruitable_world_unique_guest_locked(
+            locked_manor,
+            replacement,
+            rarity=replacement.rarity,
+            archetype=replacement.archetype,
+            custom_name="",
+            rng=rng,
+            grant_skills=grant_skills,
+            assign_fallback_avatar=assign_fallback_avatar,
+            skip_locked=True,
+        )
+        if guest is not None:
+            return guest, replacement
+    return None
+
+
 @transaction.atomic
 def _release_world_unique_guest(
     loser: Manor,
     *,
     guest_id: int,
-    template_key: str = WORLD_UNIQUE_LUBU_TEMPLATE_KEY,
+    template_key: str | None = WORLD_UNIQUE_LUBU_TEMPLATE_KEY,
     source: str,
+    return_gear: bool = True,
 ) -> dict[str, Any] | None:
-    """释放唯一门客并归还装备；调用方需先确认触发场景。"""
+    """释放唯一门客并按场景返还或销毁装备；调用方需先确认触发场景。"""
     from core.utils.db_locks import self_lock_targets
 
     lock_targets = self_lock_targets()
     locked_loser = Manor.objects.select_for_update().get(pk=loser.pk)
-    state = (
-        WorldUniqueGuest.objects.select_for_update(of=lock_targets)
-        .select_related("template")
-        .filter(template__key=template_key)
-        .first()
-    )
+    state_qs = WorldUniqueGuest.objects.select_for_update(of=lock_targets).select_related("template")
+    state = state_qs.filter(owner_guest_id=int(guest_id)).first()
+    if state is None and template_key:
+        state = state_qs.filter(template__key=template_key).first()
     if state is None or state.status != WorldUniqueGuest.Status.SERVING:
         return None
     if state.owner_manor_id != locked_loser.pk or state.owner_guest_id != int(guest_id):
@@ -322,19 +518,25 @@ def _release_world_unique_guest(
         .first()
     )
     if guest is None or guest.template_id != state.template_id:
-        raise WorldUniqueGuestError(message="唯一门客归属状态异常，无法结算战败")
+        raise WorldUniqueGuestError(message="唯一门客归属状态异常，无法结算释放")
 
     guest_name = guest.display_name
-    returned_gear_count = equipment_service.return_guest_gear_to_inventory_locked(locked_loser, guest)
-    # 测试环境可能存在历史脏数据，清理旧结义关系，避免删除时残留业务关系。
+    resolved_template_key = state.template.key
+    returned_gear_count = 0
+    if return_gear:
+        returned_gear_count = equipment_service.return_guest_gear_to_inventory_locked(locked_loser, guest)
+    else:
+        # 叛逃时销毁门客身上穿戴的装备，与普通门客叛逃保持一致，避免触发 SET_NULL 留下孤儿装备。
+        GearItem.objects.filter(guest_id=guest.pk).delete()
+    # 清理可能残留的结义关系，避免删除时遗留无效业务记录。
     OathBond.objects.filter(guest_id=guest.pk).delete()
 
     returned_troop_count = 0
     recalled_raid_count = 0
     from gameplay.services.raid.combat.troop_ops import reconcile_marching_raid_after_guest_removal
 
-    # 出征快照独立于门客实例；移除未开战队伍中的吕布并同步裁减返还超限护院，
-    # 若吕布为该队唯一门客则直接撤回并全额返还护院，避免开战时超带兵上限卡死。
+    # 出征快照独立于门客实例；移除未开战队伍中的唯一门客并同步裁减返还超限护院，
+    # 若该门客为该队唯一门客则直接撤回并全额返还护院，避免开战时超带兵上限卡死。
     for run in (
         RaidRun.objects.select_for_update()
         .filter(attacker_id=locked_loser.pk, status=RaidRun.Status.MARCHING)
@@ -360,7 +562,7 @@ def _release_world_unique_guest(
 
     payload: dict[str, Any] = {
         "guest_name": guest_name,
-        "template_key": template_key,
+        "template_key": resolved_template_key,
         "from": source,
         "returned_gear_count": returned_gear_count,
         "into": WorldUniqueGuest.Status.WILD,
@@ -385,6 +587,7 @@ def release_world_unique_guest_after_raid(
         guest_id=guest_id,
         template_key=template_key,
         source=losing_side,
+        return_gear=True,
     )
 
 
@@ -392,12 +595,29 @@ def release_world_unique_guest_after_dismissal(
     manor: Manor,
     *,
     guest_id: int,
-    template_key: str = WORLD_UNIQUE_LUBU_TEMPLATE_KEY,
+    template_key: str | None = WORLD_UNIQUE_LUBU_TEMPLATE_KEY,
 ) -> dict[str, Any] | None:
-    """辞退唯一门客时，归还装备并将其状态恢复为在野。"""
+    """辞退全服唯一门客时，归还装备并将其状态恢复为在野。"""
     return _release_world_unique_guest(
         manor,
         guest_id=guest_id,
         template_key=template_key,
         source="dismissal",
+        return_gear=True,
+    )
+
+
+def release_world_unique_guest_after_defection(
+    manor: Manor,
+    *,
+    guest_id: int,
+    template_key: str | None = None,
+) -> dict[str, Any] | None:
+    """全服唯一门客因低忠诚叛逃时，销毁身上装备并将其状态恢复为在野。"""
+    return _release_world_unique_guest(
+        manor,
+        guest_id=guest_id,
+        template_key=template_key,
+        source="defection",
+        return_gear=False,
     )

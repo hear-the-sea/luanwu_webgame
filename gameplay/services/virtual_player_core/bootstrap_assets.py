@@ -11,6 +11,7 @@ from core.config import GUEST
 from gameplay.constants import BuildingKeys
 from gameplay.services.manor.core import calculate_building_capacity
 from guests.services.equipment_stats import slot_capacity
+from guests.utils.recruitment_utils import HERMIT_RARITY
 from guests.utils.recruitment_variance import apply_recruitment_variance
 
 from .asset_policy import (
@@ -30,6 +31,7 @@ from .projection import (
     calculate_guest_arena_power,
 )
 from .random_context import RandomContext
+from .recruitment import _virtual_recruitment_rarity_distribution
 from .strategy import BotDevelopmentPlan
 from .virtual_assets import (
     VIRTUAL_RARE_COLORS,
@@ -42,6 +44,19 @@ from .virtual_assets import (
 RARITY_ORDER = ("black", "gray", "green", "red", "blue", "purple", "orange")
 RARITY_RANK = {rarity: index for index, rarity in enumerate(RARITY_ORDER)}
 EMPTY_PAYLOAD_DIGEST = "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+
+# 模拟正常玩家各声望段位的主力养成结构（最多 5 槽，与满级 5 级结义林保护上限严格对齐）；
+# 超出主力槽的替补继续走低高稀有度虚拟概率，避免给踢馆刷将留下溢出。
+_BOOTSTRAP_CORE_RARITY_SLOTS_BY_BAND: Mapping[str, tuple[str, ...]] = {
+    "newbie": ("green",),
+    "junior": ("green", "green"),
+    "middle": ("blue", "green", "green"),
+    "senior": ("purple", "blue", "blue", "green"),
+    "veteran": ("purple", "blue", "blue", "green", "green"),
+    "elite": ("purple", "purple", "blue", "blue", "green"),
+    "legend": ("purple", "purple", "blue", "blue", "blue"),
+    "mythic": ("purple", "purple", "purple", "blue", "blue"),
+}
 
 
 class BootstrapAssetPlanningError(ValueError):
@@ -174,6 +189,27 @@ def _digest_ranked(
     )
 
 
+def bootstrap_guest_max_rarity_rank(
+    config: Mapping[str, Any],
+    *,
+    growth_stage: int,
+    prestige_band: str = "",
+) -> int:
+    """Resolve the shared bootstrap guest rarity ceiling for planner & materializer.
+
+    Uses the higher of the stage cap and the band's configured core-slot rarity
+    (never exceeding purple so virtual players stay strictly orange-free).
+    """
+    stage_cap = _configured_max_rarity(
+        config,
+        field="guest_max_rarity_by_stage",
+        growth_stage=growth_stage,
+    )
+    core_slots = _BOOTSTRAP_CORE_RARITY_SLOTS_BY_BAND.get(str(prestige_band or "").strip().lower(), ())
+    band_core_cap = max((RARITY_RANK.get(rarity, 0) for rarity in core_slots), default=0)
+    return min(max(stage_cap, band_core_cap), RARITY_RANK["purple"])
+
+
 def _building_targets(
     *,
     context: RandomContext,
@@ -181,6 +217,7 @@ def _building_targets(
     catalog: BootstrapCatalog,
     target_level: int,
     historical_age_days: int,
+    prestige_band: str = "",
 ) -> tuple[dict[str, int], dict[str, int]]:
     target_level = max(1, int(target_level))
     useful_buildings = set(filter_virtual_building_focuses(plan.building_focuses))
@@ -212,6 +249,13 @@ def _building_targets(
             # compatibility, but do not bootstrap progression into buildings
             # that the V2 runtime never consumes.
             level = 1
+        elif entry.key == BuildingKeys.OATH_GROVE:
+            # 与正常玩家习惯一致：结义林至少覆盖该段位主力槽数（中后期直接拉满 5 级），绝不超过 target_level。
+            core_slot_count = len(
+                _BOOTSTRAP_CORE_RARITY_SLOTS_BY_BAND.get(str(prestige_band or "").strip().lower(), ())
+            )
+            desired_oath_level = target_level if target_level >= 5 else min(target_level, max(1, core_slot_count))
+            level = max(1, desired_oath_level)
         else:
             spread = context.bucket(
                 domain="buildings",
@@ -274,18 +318,49 @@ def _technology_targets(
     return levels, offsets
 
 
+def _bootstrap_guest_rarity_key(entry: GuestCatalogEntry) -> str:
+    return HERMIT_RARITY if entry.is_hermit else str(entry.rarity)
+
+
+def _is_repeatable_bootstrap_guest(entry: GuestCatalogEntry) -> bool:
+    return not entry.is_hermit and str(entry.rarity) in {"black", "gray"}
+
+
 def _weighted_guest_choice(
     *,
     rng: random.Random,
     candidates: Sequence[GuestCatalogEntry],
     preferred_archetypes: set[str],
+    rarity_weights: Mapping[str, int] | None = None,
 ) -> GuestCatalogEntry:
+    pool: Sequence[GuestCatalogEntry] = candidates
+    if rarity_weights:
+        buckets: dict[str, list[GuestCatalogEntry]] = {}
+        for candidate in candidates:
+            buckets.setdefault(_bootstrap_guest_rarity_key(candidate), []).append(candidate)
+        weighted_buckets = [
+            (bucket, int(rarity_weights.get(rarity_key, 0)))
+            for rarity_key, bucket in buckets.items()
+            if int(rarity_weights.get(rarity_key, 0)) > 0
+        ]
+        if weighted_buckets:
+            bucket_total = sum(weight for _bucket, weight in weighted_buckets)
+            bucket_target = rng.uniform(0, bucket_total)
+            bucket_cumulative = 0.0
+            chosen_bucket = weighted_buckets[-1][0]
+            for bucket, weight in weighted_buckets:
+                bucket_cumulative += weight
+                if bucket_target <= bucket_cumulative:
+                    chosen_bucket = bucket
+                    break
+            pool = chosen_bucket
+
     weighted = [
         (
             candidate,
             max(1, int(candidate.recruitment_weight)) * (3 if candidate.archetype in preferred_archetypes else 1),
         )
-        for candidate in candidates
+        for candidate in pool
     ]
     total = sum(weight for _candidate, weight in weighted)
     target = rng.uniform(0, total)
@@ -302,11 +377,14 @@ def _guest_arena_power(
     attributes: GuestSeedAttributes,
     *,
     level: int,
+    attack_bonus: int = 0,
+    defense_bonus: int = 0,
+    skill_keys: Sequence[str] = (),
 ) -> int:
     return calculate_guest_arena_power(
         force=attributes.force,
         intellect=attributes.intellect,
-        defense=attributes.defense,
+        defense=attributes.defense + int(defense_bonus),
         defense_stat=attributes.defense,
         agility=attributes.agility,
         hp_bonus=0,
@@ -314,6 +392,8 @@ def _guest_arena_power(
         base_hp=int(template.base_hp),
         level=level,
         luck=int(attributes.luck),
+        attack_bonus=int(attack_bonus),
+        skill_keys=tuple(skill_keys),
         formula_version=arena_power_formula_version(),
     )
 
@@ -386,6 +466,103 @@ def _gear_targets(
     return tuple(selected)
 
 
+def _pick_guest_at_or_below_rarity(
+    *,
+    rng: random.Random,
+    candidates: Sequence[GuestCatalogEntry],
+    preferred_archetypes: set[str],
+    desired_rarity: str,
+    max_rarity_rank: int,
+    preferred_archetype: str | None = None,
+) -> GuestCatalogEntry | None:
+    target_rank = min(RARITY_RANK.get(desired_rarity, 0), max_rarity_rank)
+    for rank in range(target_rank, -1, -1):
+        rarity_name = RARITY_ORDER[rank]
+        tier_candidates = [entry for entry in candidates if not entry.is_hermit and entry.rarity == rarity_name]
+        if not tier_candidates:
+            continue
+        if preferred_archetype:
+            archetype_matches = [entry for entry in tier_candidates if entry.archetype == preferred_archetype]
+            if archetype_matches:
+                tier_candidates = archetype_matches
+        return _weighted_guest_choice(
+            rng=rng,
+            candidates=tier_candidates,
+            preferred_archetypes=preferred_archetypes,
+            rarity_weights=None,
+        )
+    return None
+
+
+def _rebalance_guests_within_arena_budget(
+    *,
+    selected: list[GuestCatalogEntry],
+    allowed: Sequence[GuestCatalogEntry],
+    context: RandomContext,
+    rng: random.Random,
+    preferred_archetypes: set[str],
+    max_guest_level: int,
+    target_arena_power: int,
+) -> tuple[list[GuestCatalogEntry], tuple[GuestSeedAttributes, ...], tuple[int, ...]]:
+    """当低战力预设预算无法容纳全部高阶主力时，逐槽平滑降档以保证预算合法。"""
+
+    def _evaluate(
+        entries: Sequence[GuestCatalogEntry],
+    ) -> tuple[tuple[GuestSeedAttributes, ...], tuple[int, ...], int, int]:
+        attrs = tuple(guest_seed_attributes(context, ordinal=idx + 1, template=tpl) for idx, tpl in enumerate(entries))
+        bases = tuple(_guest_arena_power(tpl, attr, level=1) for tpl, attr in zip(entries, attrs))
+        rem = target_arena_power - sum(bases)
+        first_inc = _guest_arena_power(entries[0], attrs[0], level=max_guest_level) - bases[0] if entries else 0
+        return attrs, bases, rem, first_inc
+
+    non_repeatable_used = {entry.key for entry in selected if not _is_repeatable_bootstrap_guest(entry)}
+    attrs, bases, remaining_power, first_level_power = _evaluate(selected)
+
+    max_iterations = len(selected) * len(RARITY_ORDER)
+    for _ in range(max_iterations):
+        if remaining_power >= 0 and first_level_power <= remaining_power:
+            break
+        # 优先降级靠后的高阶槽位，若 1 号核心位本身超预算再降 1 号位。
+        candidate_indices = list(range(len(selected) - 1, -1, -1))
+        downgraded = False
+        for idx in candidate_indices:
+            current = selected[idx]
+            current_rank = RARITY_RANK.get(current.rarity, 0)
+            if current_rank <= 0 and not current.is_hermit:
+                continue
+            max_replacement_rank = 0 if current.is_hermit else current_rank - 1
+            pool = [
+                entry
+                for entry in allowed
+                if not entry.is_hermit
+                and RARITY_RANK.get(entry.rarity, 99) <= max_replacement_rank
+                and (_is_repeatable_bootstrap_guest(entry) or entry.key not in non_repeatable_used)
+            ]
+            if not pool:
+                continue
+            replacement = _pick_guest_at_or_below_rarity(
+                rng=rng,
+                candidates=pool,
+                preferred_archetypes=preferred_archetypes,
+                desired_rarity=RARITY_ORDER[max_replacement_rank],
+                max_rarity_rank=max_replacement_rank,
+                preferred_archetype=current.archetype,
+            )
+            if replacement is None:
+                continue
+            if not _is_repeatable_bootstrap_guest(current):
+                non_repeatable_used.discard(current.key)
+            if not _is_repeatable_bootstrap_guest(replacement):
+                non_repeatable_used.add(replacement.key)
+            selected[idx] = replacement
+            attrs, bases, remaining_power, first_level_power = _evaluate(selected)
+            downgraded = True
+            break
+        if not downgraded:
+            break
+    return selected, attrs, bases
+
+
 def _guest_targets(
     *,
     context: RandomContext,
@@ -397,28 +574,72 @@ def _guest_targets(
     target_arena_power: int,
     growth_stage: int,
     historical_age_days: int,
+    prestige_band: str = "",
 ) -> tuple[BootstrapGuestTarget, ...]:
     if guest_count <= 0:
         return ()
-    max_rarity_rank = _configured_max_rarity(
+    max_rarity_rank = bootstrap_guest_max_rarity_rank(
         config,
-        field="guest_max_rarity_by_stage",
         growth_stage=growth_stage,
+        prestige_band=prestige_band,
     )
     allowed = [
         entry
         for entry in catalog.guests
-        if entry.recruitable and RARITY_RANK.get(entry.rarity, len(RARITY_ORDER)) <= max_rarity_rank
+        if entry.recruitable
+        and entry.rarity != "orange"
+        and RARITY_RANK.get(entry.rarity, len(RARITY_ORDER)) <= max_rarity_rank
     ]
     if not allowed:
         raise BootstrapAssetPlanningError("bootstrap catalog has no guest within the stage rarity cap")
+    _virtual_total, virtual_distribution = _virtual_recruitment_rarity_distribution()
+    virtual_rarity_weights = {str(rarity): int(weight) for rarity, weight in virtual_distribution}
+    # 过滤当前招募权重为 0 的未启用稀有度（如 red 占位模板 base_red_military），避免建号刷出占位门客。
+    if virtual_rarity_weights.get("red", 0) <= 0:
+        non_red_allowed = [entry for entry in allowed if entry.rarity != "red"]
+        if non_red_allowed:
+            allowed = non_red_allowed
     preferred = set(plan.preferred_guest_archetypes)
+    preferred_archetype_list = tuple(plan.preferred_guest_archetypes)
     selected: list[GuestCatalogEntry] = []
     remaining = list(allowed)
     selection_rng = context.random(
         domain="roster",
         discriminator="bootstrap-weighted-recruitment",
     )
+
+    core_rarity_slots = _BOOTSTRAP_CORE_RARITY_SLOTS_BY_BAND.get(str(prestige_band), ())
+    for slot_index, desired_rarity in enumerate(core_rarity_slots):
+        if len(selected) >= guest_count or not remaining:
+            break
+        preferred_archetype: str | None
+        if (
+            slot_index == 0
+            and len(core_rarity_slots) >= 3
+            and any(entry.archetype == "military" for entry in remaining)
+        ):
+            # 高段位庄园无论偏文还是均衡，首号主力位优先保留一名武将压阵，避免纯文官阵容在竞技场完全掉队。
+            preferred_archetype = "military"
+        else:
+            preferred_archetype = (
+                preferred_archetype_list[slot_index % len(preferred_archetype_list)]
+                if preferred_archetype_list
+                else None
+            )
+        chosen = _pick_guest_at_or_below_rarity(
+            rng=selection_rng,
+            candidates=remaining,
+            preferred_archetypes=preferred,
+            desired_rarity=desired_rarity,
+            max_rarity_rank=max_rarity_rank,
+            preferred_archetype=preferred_archetype,
+        )
+        if chosen is None:
+            continue
+        selected.append(chosen)
+        if not _is_repeatable_bootstrap_guest(chosen):
+            remaining.remove(chosen)
+
     for archetype in plan.preferred_guest_archetypes:
         if len(selected) >= guest_count:
             break
@@ -429,17 +650,21 @@ def _guest_targets(
             rng=selection_rng,
             candidates=candidates,
             preferred_archetypes=preferred,
+            rarity_weights=virtual_rarity_weights,
         )
         selected.append(chosen)
-        remaining.remove(chosen)
+        if not _is_repeatable_bootstrap_guest(chosen):
+            remaining.remove(chosen)
     while remaining and len(selected) < guest_count:
         chosen = _weighted_guest_choice(
             rng=selection_rng,
             candidates=remaining,
             preferred_archetypes=preferred,
+            rarity_weights=virtual_rarity_weights,
         )
         selected.append(chosen)
-        remaining.remove(chosen)
+        if not _is_repeatable_bootstrap_guest(chosen):
+            remaining.remove(chosen)
     repeatable = [
         entry for entry in allowed if not entry.is_hermit and RARITY_RANK.get(entry.rarity, 99) <= RARITY_RANK["green"]
     ]
@@ -449,18 +674,23 @@ def _guest_targets(
                 rng=selection_rng,
                 candidates=repeatable,
                 preferred_archetypes=preferred,
+                rarity_weights=virtual_rarity_weights,
             )
         )
     if len(selected) != guest_count:
         raise BootstrapAssetPlanningError("bootstrap catalog cannot fill the guest target without illegal repeats")
 
     skill_by_key = {entry.key: entry for entry in catalog.skills}
+    gear_by_key = {entry.key: entry for entry in catalog.gear}
     targets: list[BootstrapGuestTarget] = []
-    seed_attributes = tuple(
-        guest_seed_attributes(context, ordinal=index + 1, template=template) for index, template in enumerate(selected)
-    )
-    base_powers = tuple(
-        _guest_arena_power(template, attributes, level=1) for template, attributes in zip(selected, seed_attributes)
+    selected, seed_attributes, base_powers = _rebalance_guests_within_arena_budget(
+        selected=selected,
+        allowed=allowed,
+        context=context,
+        rng=selection_rng,
+        preferred_archetypes=preferred,
+        max_guest_level=max_guest_level,
+        target_arena_power=target_arena_power,
     )
     remaining_level_power = target_arena_power - sum(base_powers)
     if remaining_level_power < 0:
@@ -525,6 +755,39 @@ def _guest_targets(
             guest_level=level,
             growth_stage=growth_stage,
         )
+        naked_level_power = base_powers[index] + level_power
+
+        def _gear_bonuses(keys: Sequence[str]) -> tuple[int, int]:
+            atk = sum(int(gear_by_key[key].attack_bonus) for key in keys if key in gear_by_key)
+            dfn = sum(int(gear_by_key[key].defense_bonus) for key in keys if key in gear_by_key)
+            return atk, dfn
+
+        def _extras_power(g_keys: Sequence[str], s_keys: Sequence[str]) -> int:
+            atk_bonus, def_bonus = _gear_bonuses(g_keys)
+            return (
+                _guest_arena_power(
+                    template,
+                    attributes,
+                    level=level,
+                    attack_bonus=atk_bonus,
+                    defense_bonus=def_bonus,
+                    skill_keys=s_keys,
+                )
+                - naked_level_power
+            )
+
+        trimmed_gear = list(gear_keys)
+        trimmed_skills = list(skill_keys)
+        extras_power = _extras_power(trimmed_gear, trimmed_skills)
+        while extras_power > remaining_level_power and trimmed_gear:
+            trimmed_gear.pop()
+            extras_power = _extras_power(trimmed_gear, trimmed_skills)
+        while extras_power > remaining_level_power and trimmed_skills:
+            trimmed_skills.pop()
+            extras_power = _extras_power(trimmed_gear, trimmed_skills)
+        gear_keys = tuple(trimmed_gear)
+        skill_keys = tuple(trimmed_skills)
+        remaining_level_power = max(0, remaining_level_power - max(0, extras_power))
         created_offset = _history_offset(
             context,
             domain="roster",
@@ -754,6 +1017,7 @@ def build_bootstrap_asset_targets(
         catalog=catalog,
         target_level=int(projection.building_level),
         historical_age_days=historical_age_days,
+        prestige_band=str(prestige_band),
     )
     technology_levels, technology_offsets = _technology_targets(
         context=context,
@@ -772,6 +1036,7 @@ def build_bootstrap_asset_targets(
         target_arena_power=int(target_strength.components.get("arena_lineup_power", 0)),
         growth_stage=max(1, int(projection.building_level)),
         historical_age_days=historical_age_days,
+        prestige_band=str(prestige_band),
     )
     troop_counts = _troop_targets(
         context=context,

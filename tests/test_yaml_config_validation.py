@@ -73,6 +73,17 @@ def test_shop_items_match_expected_public_sale_catalog():
         "liangshanbo_guest_scroll",
         "mawencai_guest_scroll",
         "xiaozhao_recruit_scroll",
+        "sengoku_oda_nobunaga_guest_scroll",
+        "sengoku_tokugawa_ieyasu_guest_scroll",
+        "sengoku_uesugi_kenshin_guest_scroll",
+        "sengoku_toyotomi_hideyoshi_guest_scroll",
+        "sengoku_takeda_shingen_guest_scroll",
+        "sengoku_sanada_yukimura_guest_scroll",
+        "sengoku_otani_yoshitsugu_guest_scroll",
+        "sengoku_mori_motonari_guest_scroll",
+        "sengoku_sanada_masayuki_guest_scroll",
+        "sengoku_ishida_mitsunari_guest_scroll",
+        "sengoku_mori_ranmaru_guest_scroll",
         *sorted(recruit_equipment_keys),
     ]
 

@@ -12,6 +12,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from common.utils.celery import safe_apply_async_with_dedup
+from gameplay.constants import BuildingKeys
 from gameplay.models import (
     BotMaintenanceCompletionEvent,
     BotMaintenanceCycle,
@@ -27,6 +28,7 @@ from .archetype_pacing import pacing_from_cycle_payload
 from .config import load_virtual_player_config
 from .maintenance_cycle import CANDIDATE_POOL_COOLDOWN_PAYLOAD_KEY, wake_candidate_pool_cooldowns
 from .maintenance_resources import VIRTUAL_PLAYER_SALARY_SCALE, salary_runway_commitment
+from .oath_policy import sync_virtual_player_oath_bonds_locked
 from .profile_store import set_next_growth_at
 from .reference_snapshots import load_manor_strength_summary
 
@@ -659,6 +661,17 @@ def reconcile_virtual_player_maintenance_completion(
         manor=manor,
         now=current_time,
     )
+    if (
+        event.domain_event_kind == BotMaintenanceCompletionEvent.DomainKind.BUILDING_UPGRADE
+        and Building.objects.filter(
+            pk=int(event.domain_object_id),
+            manor_id=int(manor.id),
+            building_type__key=BuildingKeys.OATH_GROVE,
+        ).exists()
+    ):
+        # V2 结义林升级采用异步计时器，升级实际落盘后在此同步新增防俘名额。
+        manor.invalidate_building_cache()
+        sync_virtual_player_oath_bonds_locked(manor)
     cycle_match = _find_cycle_for_completion(profile_id=int(profile.id), event=event)
     result_summary: dict[str, Any] = {
         "status": "reconciled",

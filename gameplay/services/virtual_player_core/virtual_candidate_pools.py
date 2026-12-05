@@ -293,6 +293,8 @@ def build_virtual_skill_learning_candidates(
     skills: tuple[Skill, ...],
     guest_skills: tuple[GuestSkill, ...] = (),
     gear_items: tuple[GearItem, ...] | None = None,
+    allow_skill_replacement: bool = False,
+    prioritize_power_gain: bool = False,
 ) -> tuple[tuple[DevelopmentIntent, ...], dict[str, MaintenanceActionSpec]]:
     """Build virtual skill actions only from player-facing skill-book definitions."""
 
@@ -311,6 +313,7 @@ def build_virtual_skill_learning_candidates(
     skills_by_id = {int(skill.id): str(skill.key) for skill in skills}
     learned_by_guest: dict[int, set[int]] = defaultdict(set)
     learned_keys_by_guest: dict[int, list[str]] = defaultdict(list)
+    learned_rows_by_guest: dict[int, list[tuple[int, str]]] = defaultdict(list)
     for guest_skill in guest_skills:
         guest_id = int(guest_skill.guest_id)
         learned_by_guest[guest_id].add(int(guest_skill.skill_id))
@@ -321,6 +324,7 @@ def build_virtual_skill_learning_candidates(
                 resolved_key = str(related_skill.key)
         if resolved_key:
             learned_keys_by_guest[guest_id].append(resolved_key)
+            learned_rows_by_guest[guest_id].append((int(guest_skill.id), resolved_key))
     candidates: list[DevelopmentIntent] = []
     specs: dict[str, MaintenanceActionSpec] = {}
     preferred_kinds = set(development_plan.preferred_skill_kinds)
@@ -336,10 +340,14 @@ def build_virtual_skill_learning_candidates(
         if guest.status != GuestStatus.IDLE or guest.training_complete_at is not None:
             continue
         learned = learned_by_guest[int(guest.id)]
-        if len(learned) >= MAX_GUEST_SKILL_SLOTS:
+        slots_full = len(learned) >= MAX_GUEST_SKILL_SLOTS
+        if slots_full and not allow_skill_replacement:
             continue
         learned_keys = tuple(dict.fromkeys(learned_keys_by_guest.get(int(guest.id), ())))
         before_power = _guest_power(guest, skill_keys=learned_keys)
+        learned_rows = learned_rows_by_guest.get(int(guest.id), []) if slots_full else []
+        if slots_full and not learned_rows:
+            continue
         non_equipment_attributes = (
             collect_non_equipment_skill_attributes(
                 guest, gear_items=(equipped_by_guest[int(guest.id)] if gear_items is not None else None)
@@ -362,9 +370,32 @@ def build_virtual_skill_learning_candidates(
                 assert_guest_meets_skill_requirements(guest, skill, non_equipment_attributes=non_equipment_attributes)
             except GuestNotRequirementError:
                 continue
-            after_power = _guest_power(guest, skill_keys=(*learned_keys, skill_key))
+            replace_guest_skill_id: int | None = None
+            replace_skill_key: str | None = None
+            if slots_full:
+                # 枚举最多 3 个已有技能位，寻找替换后综合战力最高的 1 换 1 槽位（例如主动技换更强主动技同时保留被动倍率）。
+                best_after_power = -1
+                best_replace: tuple[int, str] | None = None
+                for row_id, row_key in learned_rows:
+                    candidate_keys = tuple(key for key in learned_keys if key != row_key) + (skill_key,)
+                    candidate_power = _guest_power(guest, skill_keys=candidate_keys)
+                    if candidate_power > best_after_power or (
+                        candidate_power == best_after_power and best_replace is not None and row_id < best_replace[0]
+                    ):
+                        best_after_power = candidate_power
+                        best_replace = (row_id, row_key)
+                if best_replace is None:
+                    continue
+                replace_guest_skill_id, replace_skill_key = best_replace
+                after_power = best_after_power
+            else:
+                after_power = _guest_power(guest, skill_keys=(*learned_keys, skill_key))
             power_gain = after_power - before_power
-            if power_gain < 0:
+            if slots_full:
+                # 替换已有技能必须带来严格正战力提升，防止同档技能来回替换震荡。
+                if power_gain <= 0:
+                    continue
+            elif power_gain < 0:
                 continue
             spec = SkillLearningActionSpec(
                 guest_id=int(guest.id),
@@ -375,7 +406,17 @@ def build_virtual_skill_learning_candidates(
                 skill_id=int(skill.id),
                 skill_key=skill_key,
                 source="virtual",
+                replace_guest_skill_id=replace_guest_skill_id,
+                replace_skill_key=replace_skill_key,
             )
+            base_weight = skill_candidate_weight(
+                skill=skill,
+                guest=guest,
+                current_skill_count=len(learned),
+                preferred_kind=str(skill.kind) in preferred_kinds,
+                preferred_role=str(guest.template.archetype) in preferred_roles,
+            )
+            utility = max(base_weight, float(power_gain)) if prioritize_power_gain and power_gain > 0 else base_weight
             intent = project_maintenance_action_intent(
                 spec=spec,
                 source_prestige_band=prestige_band,
@@ -384,13 +425,7 @@ def build_virtual_skill_learning_candidates(
                 strength_after=(
                     strength_before if power_gain == 0 else _strength_after_lineup(strength_before, power_gain)
                 ),
-                utility_score=skill_candidate_weight(
-                    skill=skill,
-                    guest=guest,
-                    current_skill_count=len(learned),
-                    preferred_kind=str(skill.kind) in preferred_kinds,
-                    preferred_role=str(guest.template.archetype) in preferred_roles,
-                ),
+                utility_score=utility,
             )
             candidates.append(intent)
             specs[intent.business_key] = spec
@@ -401,18 +436,25 @@ def _project_virtual_gear_guest(
     guest: Guest,
     template: GearTemplate,
     equipped_items: tuple[GearItem, ...],
+    *,
+    replaced_item: GearItem | None = None,
 ) -> Guest:
     """Project the same replacement and set-bonus semantics as real equip."""
 
     guest_items = tuple(item for item in equipped_items if int(item.guest_id or 0) == int(guest.id))
     slot = str(template.slot)
     same_slot = tuple(item for item in guest_items if str(item.template.slot) == slot)
-    replacing = slot_capacity(slot) == 1 and bool(same_slot)
-    projected_items = tuple(item for item in guest_items if not (replacing and str(item.template.slot) == slot))
+    if replaced_item is not None:
+        items_to_remove: tuple[GearItem, ...] = (replaced_item,)
+        projected_items = tuple(item for item in guest_items if int(item.id) != int(replaced_item.id))
+    else:
+        replacing = slot_capacity(slot) == 1 and bool(same_slot)
+        items_to_remove = same_slot if replacing else ()
+        projected_items = tuple(item for item in guest_items if not (replacing and str(item.template.slot) == slot))
 
     projected_guest = copy(guest)
     updates: set[str] = set()
-    for item in same_slot if replacing else ():
+    for item in items_to_remove:
         apply_template_stats_to_guest(projected_guest, item.template, -1, updates)
     apply_template_stats_to_guest(projected_guest, template, +1, updates)
 
@@ -424,6 +466,20 @@ def _project_virtual_gear_guest(
         gear_items=(*projected_items, cast(GearItem, SimpleNamespace(template=template))),
         persist=False,
     )
+    return projected_guest
+
+
+def _project_guest_without_gear(
+    guest: Guest,
+    removed_item: GearItem,
+    equipped_items: tuple[GearItem, ...],
+) -> Guest:
+    guest_items = tuple(item for item in equipped_items if int(item.guest_id or 0) == int(guest.id))
+    remaining_items = tuple(item for item in guest_items if int(item.id) != int(removed_item.id))
+    projected_guest = copy(guest)
+    updates: set[str] = set()
+    apply_template_stats_to_guest(projected_guest, removed_item.template, -1, updates)
+    apply_set_bonuses(projected_guest, gear_items=remaining_items, persist=False)
     return projected_guest
 
 
@@ -469,6 +525,8 @@ def build_virtual_equipment_candidates(
     rarity_stage_caps: Mapping[int | str, str] | None = None,
     minimum_rarity_cap: str | None = None,
     guest_skill_keys_by_guest: Mapping[int, Sequence[str]] | None = None,
+    allow_multi_slot_replacement: bool = False,
+    prioritize_power_gain: bool = False,
 ) -> tuple[tuple[DevelopmentIntent, ...], dict[str, MaintenanceActionSpec]]:
     """Build role/slot/power weighted equipment actions from a virtual pool."""
 
@@ -488,6 +546,7 @@ def build_virtual_equipment_candidates(
     preferred_roles = set(development_plan.preferred_guest_archetypes)
     candidates: list[DevelopmentIntent] = []
     specs: dict[str, MaintenanceActionSpec] = {}
+    sorted_templates = sorted(gear_templates, key=lambda item: (str(item.slot), str(item.key), int(item.id)))
     for guest in sorted(guests, key=lambda item: int(item.id)):
         if guest.status != GuestStatus.IDLE or guest.training_complete_at is not None:
             continue
@@ -495,18 +554,45 @@ def build_virtual_equipment_candidates(
             None if guest_skill_keys_by_guest is None else tuple(guest_skill_keys_by_guest.get(int(guest.id), ()))
         )
         before_power = _guest_power(guest, skill_keys=guest_skill_keys)
-        for template in sorted(gear_templates, key=lambda item: (str(item.slot), str(item.key), int(item.id))):
+        same_slot_by_slot: dict[str, list[GearItem]] = defaultdict(list)
+        for item in equipped_by_guest[int(guest.id)]:
+            same_slot_by_slot[str(item.template.slot)].append(item)
+        weakest_multi_slot_item: dict[str, GearItem] = {}
+        if allow_multi_slot_replacement:
+            for slot_key, slot_items in same_slot_by_slot.items():
+                if slot_capacity(slot_key) > 1 and len(slot_items) >= slot_capacity(slot_key):
+                    weakest_multi_slot_item[slot_key] = max(
+                        slot_items,
+                        key=lambda existing: (
+                            _guest_power(
+                                _project_guest_without_gear(guest, existing, equipped_items),
+                                skill_keys=guest_skill_keys,
+                            ),
+                            -int(existing.id),
+                        ),
+                    )
+        for template in sorted_templates:
             if guest.level < template.required_level:
                 continue
             if RARITY_RANK.get(str(template.rarity).strip().lower(), len(RARITY_RANK)) > rarity_cap:
                 continue
             slot = str(template.slot)
-            same_slot = [item for item in equipped_by_guest[int(guest.id)] if str(item.template.slot) == slot]
+            same_slot = same_slot_by_slot.get(slot, [])
             if any(same_base_equipment(item.template, template) for item in same_slot):
                 continue
+            replaced_item: GearItem | None = None
             if slot_capacity(slot) > 1 and len(same_slot) >= slot_capacity(slot):
-                continue
-            projected_guest = _project_virtual_gear_guest(guest, template, equipped_items)
+                if not allow_multi_slot_replacement:
+                    continue
+                replaced_item = weakest_multi_slot_item.get(slot)
+                if replaced_item is None:
+                    continue
+            projected_guest = _project_virtual_gear_guest(
+                guest,
+                template,
+                equipped_items,
+                replaced_item=replaced_item,
+            )
             after_power = calculate_guest_arena_power(
                 force=int(projected_guest.force),
                 intellect=int(projected_guest.intellect),
@@ -534,19 +620,22 @@ def build_virtual_equipment_candidates(
                 item_quantity_before=0,
                 slot=slot,
                 source="virtual",
+                replace_gear_item_id=(None if replaced_item is None else int(replaced_item.id)),
             )
+            base_weight = equipment_candidate_weight(
+                template=template,
+                guest=guest,
+                growth_stage=growth_stage,
+                preferred_role=str(guest.template.archetype) in preferred_roles,
+            )
+            utility = max(0.001, float(power_gain)) if prioritize_power_gain else base_weight
             intent = project_maintenance_action_intent(
                 spec=spec,
                 source_prestige_band=prestige_band,
                 target_prestige_band=prestige_band,
                 strength_before=strength_before,
                 strength_after=_strength_after_lineup(strength_before, power_gain),
-                utility_score=equipment_candidate_weight(
-                    template=template,
-                    guest=guest,
-                    growth_stage=growth_stage,
-                    preferred_role=str(guest.template.archetype) in preferred_roles,
-                ),
+                utility_score=utility,
             )
             candidates.append(intent)
             specs[intent.business_key] = spec

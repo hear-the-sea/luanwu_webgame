@@ -10,7 +10,7 @@ from typing import Any
 
 from django.utils import timezone
 
-from gameplay.constants import BuildingKeys
+from gameplay.constants import BUILDING_MAX_LEVELS, BuildingKeys
 from gameplay.models import BotProfile, Building, ItemTemplate, Manor, PlayerTechnology, ResourceType
 from gameplay.services.manor.core import BuildingUpgradeQuote
 from gameplay.services.manor.troop_capacity import MANOR_TROOP_CAPACITY
@@ -80,6 +80,7 @@ from .maintenance_candidates import (
 )
 from .maintenance_models import (
     _ARENA_V2_ACTION_KINDS,
+    _GUEST_RARITY_RANK,
     _ORDINARY_CYCLE_COVERAGE_KINDS,
     _SALARY_SAFE_ACTION_KINDS,
     V2_MAINTENANCE_ENGINE_VERSION,
@@ -454,6 +455,27 @@ def _build_v2_maintenance_plan_from_profile(
     # Arena acceleration without a durable reserve objective must not receive
     # the replenishment-only instant/free rules.
     arena_replenishment = bool(arena_acceleration and virtual_asset_policy and arena_growth_objective is not None)
+    arena_below_power_floor_initial = bool(
+        arena_replenishment
+        and arena_growth_objective is not None
+        and int(arena_growth_objective.selected_power_before) < int(arena_growth_objective.selected_power_lower_bound)
+    )
+    arena_quality_roster_upgrade_target: int | None = None
+    arena_quality_roster_upgrade_pending = False
+    if (
+        arena_below_power_floor_initial
+        and minimum_guest_count is not None
+        and guest_rarity_cap is not None
+        and guest_rarity_cap in _GUEST_RARITY_RANK
+    ):
+        effective_cap_rank = min(_GUEST_RARITY_RANK[guest_rarity_cap], _GUEST_RARITY_RANK["purple"])
+        if effective_cap_rank > _GUEST_RARITY_RANK["gray"]:
+            # 上限 5 名高阶主力，与满级 5 级结义林防俘容量精确对齐，既保高段位竞技场战力又防地图刷将。
+            arena_quality_roster_upgrade_target = min(int(minimum_guest_count), 5)
+            qualified_core_count = sum(
+                1 for guest in guests if _GUEST_RARITY_RANK.get(str(guest.rarity), -1) >= effective_cap_rank
+            )
+            arena_quality_roster_upgrade_pending = qualified_core_count < arena_quality_roster_upgrade_target
     (
         guest_recruitment_intent,
         guest_recruitment_spec,
@@ -470,8 +492,14 @@ def _build_v2_maintenance_plan_from_profile(
         max_quantity=(1 if int(profile.policy_version) == 2 and arena_acceleration else None),
         allow_instant_recruitment=arena_acceleration,
         prefer_cap_rarity=arena_replenishment,
+        target_high_rarity_count=(
+            arena_quality_roster_upgrade_target if arena_quality_roster_upgrade_pending else None
+        ),
     )
     quantity_target_pending = minimum_guest_count is not None and len(guests) < int(minimum_guest_count)
+    arena_roster_recruitment_pending = quantity_target_pending or (
+        arena_quality_roster_upgrade_pending and guest_recruitment_intent is not None
+    )
     quantity_phase = quantity_target_pending and guest_recruitment_intent is not None
     # Policy v2 treats healing as an independent roster sweep.  It must never
     # occupy a scheduled or arena action slot.
@@ -540,8 +568,12 @@ def _build_v2_maintenance_plan_from_profile(
         resolved_recovery_focuses = set(economic_recovery_focuses)
     else:
         resolved_recovery_focuses = set()
+    max_juxian_level = BUILDING_MAX_LEVELS.get(BuildingKeys.JUXIAN_ZHUANG)
+    juxian_can_expand = max_juxian_level is None or current_juxian_level < int(max_juxian_level)
     arena_capacity_blocked = bool(
-        arena_replenishment and quantity_target_pending and int(manor.guest_capacity) <= len(guests)
+        arena_replenishment
+        and int(manor.guest_capacity) <= len(guests)
+        and (quantity_target_pending or (arena_quality_roster_upgrade_pending and juxian_can_expand))
     )
     ordinary_capacity_expansion_required = bool(
         virtual_asset_policy
@@ -670,6 +702,7 @@ def _build_v2_maintenance_plan_from_profile(
             allow_exceed_minimum_level=arena_below_power_floor,
             max_power_gain=arena_max_power_gain,
             guest_skill_keys_by_guest=guest_skill_keys_by_guest,
+            gear_items=gear_items,
         )
 
     def _build_skill_stage() -> tuple[tuple[DevelopmentIntent, ...], dict[str, MaintenanceActionSpec]]:
@@ -687,6 +720,8 @@ def _build_v2_maintenance_plan_from_profile(
                     skills=virtual_skills,
                     guest_skills=guest_skills,
                     gear_items=gear_items,
+                    allow_skill_replacement=arena_replenishment,
+                    prioritize_power_gain=arena_replenishment,
                 )
             except VirtualCandidatePoolError as exc:
                 raise V2MaintenanceError(str(exc)) from exc
@@ -720,6 +755,8 @@ def _build_v2_maintenance_plan_from_profile(
                     rarity_stage_caps=projection_config.get("gear_max_rarity_by_stage") or {},
                     minimum_rarity_cap=(guest_rarity_cap if arena_replenishment else None),
                     guest_skill_keys_by_guest=guest_skill_keys_by_guest,
+                    allow_multi_slot_replacement=arena_replenishment,
+                    prioritize_power_gain=arena_replenishment,
                 )
             except VirtualCandidatePoolError as exc:
                 raise V2MaintenanceError(str(exc)) from exc
@@ -1322,7 +1359,7 @@ def _build_v2_maintenance_plan_from_profile(
                 group
                 for group in (
                     healing_candidates,
-                    recruitment_candidates if quantity_target_pending else (),
+                    recruitment_candidates if arena_roster_recruitment_pending else (),
                     building_candidates if arena_capacity_expansion_required else (),
                     *arena_quality_groups,
                 )

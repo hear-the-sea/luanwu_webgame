@@ -169,7 +169,7 @@ def test_process_defection_batch_programming_error_bubbles_after_delete(django_u
 
 
 @pytest.mark.django_db
-def test_process_defection_batch_skips_lubu_even_when_unique_flag_is_stale(django_user_model):
+def test_process_defection_batch_releases_lubu_to_wild_even_when_unique_flag_is_stale(django_user_model):
     user = django_user_model.objects.create_user(username="defection_lubu_stale_flag", password="pass12345")
     manor = ensure_manor(user)
     template = GuestTemplate.objects.create(
@@ -186,12 +186,22 @@ def test_process_defection_batch_skips_lubu_even_when_unique_flag_is_stale(djang
     state.owner_manor = manor
     state.owner_guest = guest
     state.save(update_fields=["status", "owner_manor", "owner_guest"])
+    sent_messages = []
 
-    count = guest_tasks._process_defection_batch([guest.id], create_message=lambda **_kwargs: None)
+    count = guest_tasks._process_defection_batch(
+        [guest.id],
+        create_message=lambda **kwargs: sent_messages.append(kwargs),
+    )
 
-    assert count == 0
-    assert Guest.objects.filter(pk=guest.pk).exists()
-    assert not GuestDefection.objects.filter(guest_id=guest.pk).exists()
+    state.refresh_from_db()
+    assert count == 1
+    assert not Guest.objects.filter(pk=guest.pk).exists()
+    assert GuestDefection.objects.filter(guest_id=guest.pk).exists()
+    assert state.status == WorldUniqueGuest.Status.WILD
+    assert state.owner_manor_id is None
+    assert state.owner_guest_id is None
+    assert len(sent_messages) == 1
+    assert "重归在野" in sent_messages[0]["body"]
 
 
 @pytest.mark.django_db

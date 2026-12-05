@@ -530,3 +530,5 @@ def test_report_view_renders_additional_target_embedded_passive_events(client, d
     assert "张无忌爆发乾坤留痕" in settlement_text
     assert "造成伤害25，伤害人数0" in settlement_text
     assert 'data-unit-state-side="defender"' not in body
+    assert "data-passive-toggle-all" in body
+    assert "js/battle-report-passives.js" in body

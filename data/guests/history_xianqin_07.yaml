@@ -2,7 +2,7 @@ heroes:
   blue:
   - key: hist_xianqin_0300
     name: 姬诡诸
-    avatar: pig_wu_male5.png
+    avatar: monkey/其他随机角色/武108_男.png
     default_gender: male
     archetype: military
     flavor: （？—前651年）春秋晋献公，名诡诸。他在位时任用士蒍等人整顿内政，又先后灭掉虢国、虞国，使晋国势力向中原扩展。晚年宠爱骊姬，废黜太子申生，迫使公子重耳、夷吾出奔，酿成“骊姬之乱”。他去世后，晋国陷入长期的继位争斗。晋献公的扩张为晋国后来的强盛打下基础，但继承问题上的失当也给国家带来动荡。
@@ -16,7 +16,7 @@ heroes:
       agility: 18
   - key: hist_xianqin_0308
     name: 崔杼
-    avatar: monkey_wu_male10.png
+    avatar: pig_wu_male9.png
     default_gender: male
     archetype: military
     flavor: （？—前546年）春秋齐国大夫。齐庄公与崔杼之妻棠姜私通，并多次到崔家，崔杼因此设伏杀死庄公，改立齐景公，自任右相。齐国太史直书“崔杼弑其君”，相传太史兄弟相继坚持记载，成为史官秉笔的著名事例。后来崔氏与庆封争权，家族内乱，崔杼自杀。
@@ -30,7 +30,7 @@ heroes:
       agility: 18
   - key: hist_xianqin_0310
     name: 田乞
-    avatar: monkey/其他随机角色/文049_男.png
+    avatar: pig/文040.png
     default_gender: male
     archetype: civil
     flavor: （？—前485年）春秋齐国大夫，田氏宗主。齐景公死后，他联合鲍牧等人废掉景公所立幼子，改拥公子阳生为齐悼公，由此掌握国政。他借粮时用大斗付出、收粮时用小斗收回，使齐国民众归心田氏；同时排挤国氏、高氏等旧卿族。田乞去世后，其子田常继承势力，田氏代齐的基础由此逐步奠定。
@@ -44,7 +44,7 @@ heroes:
       agility: 14
   - key: hist_xianqin_0311
     name: 田常
-    avatar: monkey_wu_male16.png
+    avatar: monkey_wu_male3.png
     default_gender: male
     archetype: military
     flavor: （？—前405年）春秋齐国大夫，名常，又称田成子。他继承父亲田乞的势力，在齐简公时发动政变，杀死简公，改立齐平公，从此由田氏执掌齐国大权。他继续以大斗借出、小斗收回的方式笼络民众，并让田氏子弟出任要职，逐步架空公室。田常死后，田氏代齐的趋势已不可逆转，其经营为战国田齐的建立铺平了道路。
@@ -58,7 +58,7 @@ heroes:
       agility: 18
   - key: hist_xianqin_0317
     name: 士会
-    avatar: monkey_wen_male4.png
+    avatar: monkey_wen_male8.png
     default_gender: male
     archetype: civil
     flavor: （约前660年—前583年）春秋晋国大夫，字季，谥武，范氏始祖。他因卷入政争出奔秦国，秦穆公一度用其谋划对付晋国；晋国后来设计将他迎回，任以要职。士会历任中军将、执政，主持晋国军政，在晋楚争霸与诸侯会盟中多有建树，晚年退居封地随。他历仕多国而终归晋用，被视为春秋士人周游列国、以才见用的代表人物。
@@ -72,7 +72,7 @@ heroes:
       agility: 14
   - key: hist_xianqin_0325
     name: 韩虎
-    avatar: pig_wu_male8.png
+    avatar: monkey_wu_male14.png
     default_gender: male
     archetype: military
     flavor: （生卒年不详）春秋末韩氏宗主，名虎，又称韩康子。智瑶向韩、魏索地，他一度忍让，随后与魏驹一同出兵，随智瑶围攻赵氏晋阳。城破在即之际，赵襄子派张孟谈夜入韩、魏军营，以唇亡齿寒之理相劝。韩虎与魏驹转而与赵氏结盟，掘堤反灌智伯军，合力除掉智瑶。韩氏由此保住封地，并为后来三家分晋积蓄了实力。
@@ -86,7 +86,7 @@ heroes:
       agility: 18
   - key: hist_xianqin_0326
     name: 魏驹
-    avatar: monkey/其他随机角色/武047_男.png
+    avatar: monkey/其他随机角色/武124_男.png
     default_gender: male
     archetype: military
     flavor: （生卒年不详）春秋末魏氏宗主，名驹，又称魏桓子。智瑶恃强向韩、魏索取土地，他表面顺从，随后随智瑶联军围攻赵氏晋阳。晋阳城危之际，赵襄子遣张孟谈游说，魏驹与韩虎权衡利害，决定倒戈。三家掘开堤坝，引水反灌智伯军营，智瑶兵败被杀。魏氏因此摆脱智氏压迫，保住了封地，也为日后魏国跻身战国七雄奠定基础。
@@ -100,7 +100,7 @@ heroes:
       agility: 18
   - key: hist_xianqin_0330
     name: 熊弃疾
-    avatar: monkey_wen_male5.png
+    avatar: monkey_wu_male1.png
     default_gender: male
     archetype: military
     flavor: （？—前516年）春秋楚平王，名弃疾，楚共王之子。他通过宫廷政变夺得王位，后为太子建迎娶秦国女子，听信费无极之言将其据为己有，又因谗言加害太子建的师傅伍奢及其子伍尚，迫使太子建出逃。伍子胥辗转投奔吴国，后来率吴军攻入楚都郢。楚平王在位时楚国尚称平稳，但其夺婚与猜忌动摇了储位，也给楚国招来多年边患。
@@ -114,7 +114,7 @@ heroes:
       agility: 22
   - key: hist_xianqin_0336
     name: 沈诸梁
-    avatar: monkey_wen_male6.png
+    avatar: pig_wen_male1.png
     default_gender: male
     archetype: civil
     flavor: （约前550年—约前470年）春秋楚国大夫，名诸梁，封于叶，人称叶公。白公胜在郢都发动政变，杀死令尹子西、司马子期并劫持楚惠王时，沈诸梁率叶地军队入都平乱，击败白公胜，迎惠王复位。此后他兼任令尹、司马，整顿楚国政务，晚年退居叶地。后世“叶公好龙”的寓言借其名流传，与这位平乱重臣的真实事迹并不相同。
@@ -128,7 +128,7 @@ heroes:
       agility: 14
   - key: hist_xianqin_0344
     name: 费无极
-    avatar: pig/文038.png
+    avatar: monkey/其他随机角色/文143_男.png
     default_gender: male
     archetype: civil
     flavor: （？—前515年）春秋楚平王宠臣。他迎合平王，劝其将原本为太子建迎娶的秦国女子纳入后宫，又进谗言诬陷太子建的师傅伍奢谋反，致使伍奢、伍尚父子遇害，伍子胥出奔吴国。后来他在楚国卿族争斗中构陷大夫郤宛，引发朝野不满，最终被令尹子常处死。费无极以谗言乱政著称，其所作所为加剧了楚平王晚年的政治危机。
@@ -143,7 +143,7 @@ heroes:
   green:
   - key: hist_xianqin_0301
     name: 姬圉
-    avatar: monkey/其他随机角色/武038_男.png
+    avatar: monkey_wu_male6.png
     default_gender: male
     archetype: military
     flavor: （？—前636年）姬圉，晋惠公之子，春秋时期晋怀公。他曾被派往秦国为质，秦穆公以宗女怀嬴嫁之。晋惠公病重时，圉不告而别，逃回晋国即位。秦穆公因此改迎公子重耳入秦，并于前636年送重耳返晋，是为晋文公。怀公出奔高梁，不久被杀，晋国政局由此转向文公时代。
@@ -157,7 +157,7 @@ heroes:
       agility: 22
   - key: hist_xianqin_0302
     name: 吕甥
-    avatar: pig/文016.png
+    avatar: duck_wen_male3.png
     default_gender: male
     archetype: civil
     flavor: （？—前636年）吕甥，春秋时期晋国大夫，又称阴饴甥、瑕吕饴甥。前645年韩原之战晋惠公被秦军俘获，他奉命赴秦交涉，与秦穆公相会于王城，以辞令周旋，促成秦晋议和，使惠公得以归国。晋文公即位后，吕甥与郤芮密谋焚宫弑君，事败出逃秦国，被秦穆公诱杀。
@@ -171,7 +171,7 @@ heroes:
       agility: 14
   - key: hist_xianqin_0303
     name: 郤芮
-    avatar: monkey_wu_male7.png
+    avatar: pig/武017.png
     default_gender: male
     archetype: military
     flavor: （？—前636年）郤芮，春秋时期晋国大夫，食邑于冀，又称冀芮，为晋惠公旧臣。晋惠公死后，公子重耳在秦穆公支持下返晋即位，是为晋文公。郤芮与吕甥自危，密谋焚烧公宫弑杀文公；寺人披向文公告发，二人事败出逃秦国，被秦穆公诱杀，晋国政局由此稳定。
@@ -199,7 +199,7 @@ heroes:
       agility: 22
   - key: hist_xianqin_0305
     name: 羊舌赤
-    avatar: pig_wen_male3.png
+    avatar: pig/文033.png
     default_gender: male
     archetype: civil
     flavor: （生卒年及事迹多不详）羊舌赤，字伯华，春秋时期晋国大夫，羊舌职之子，叔向（羊舌肸）、羊舌虎之兄。羊舌氏为晋国公族别支。晋悼公时，祁奚告老，举荐其子祁午接任中军尉，羊舌赤出任中军尉佐，辅掌军务。其个人事迹史料少于其弟叔向，传世记载多与羊舌氏家族相关。
@@ -213,7 +213,7 @@ heroes:
       agility: 14
   - key: hist_xianqin_0306
     name: 羊舌虎
-    avatar: monkey/其他随机角色/武037_男.png
+    avatar: pig/武088.png
     default_gender: male
     archetype: military
     flavor: （？—前552年）羊舌虎，字叔虎，春秋时期晋国大夫，羊舌职之子，叔向（羊舌肸）之弟。羊舌氏为晋国公族别支。前552年晋国卿族争斗，羊舌虎因与栾盈关系密切，被视为栾氏之党而遭杀害；其兄叔向也受牵连被囚，后经祁奚等人营救获释。其事见于《左传·襄公二十一年》。
@@ -227,7 +227,7 @@ heroes:
       agility: 22
   - key: hist_xianqin_0307
     name: 州绰
-    avatar: pig_wu_male9.png
+    avatar: pig/武058.png
     default_gender: male
     archetype: military
     flavor: （生卒年不详）州绰，春秋时期齐国勇士，原为晋国大夫，为栾盈之党。栾盈在晋国失势后，州绰与邢蒯等人出奔齐国，受到齐庄公任用，以勇力侍奉左右。前548年崔杼弑杀齐庄公，州绰与贾举、邴师等庄公近臣一同遇害。其事迹见于《左传·襄公》二十一年、二十五年，具体细节记载有限。
@@ -241,7 +241,7 @@ heroes:
       agility: 20
   - key: hist_xianqin_0309
     name: 庆封
-    avatar: pig/武051.png
+    avatar: monkey_wu_male2.png
     default_gender: male
     archetype: military
     flavor: （？—前538年）庆封，字子家，春秋时期齐国大夫，庆氏宗主。崔杼弑杀齐庄公后，庆封与崔杼共同执掌齐政；后借崔氏内乱攻灭崔氏，逼崔杼自杀，独揽大权。前545年田、鲍、栾、高四族联合攻庆氏，庆封出奔鲁国，再逃吴国，受封于朱方。前538年楚灵王伐吴，攻破朱方，庆封被楚军所杀。
@@ -255,7 +255,7 @@ heroes:
       agility: 20
   - key: hist_xianqin_0312
     name: 鲍牧
-    avatar: monkey_wen_male9.png
+    avatar: monkey/其他随机角色/文111_男.png
     default_gender: male
     archetype: civil
     flavor: （？—前487年）鲍牧，春秋末齐国大夫，鲍氏族人，相传为鲍叔牙之后。齐景公死后，国氏、高氏立幼子晏孺子，鲍牧与田乞联合发动政变，逐国夏、高张，改立公子阳生为齐悼公。此后鲍牧与悼公关系恶化，前487年因言语触怒悼公被杀。其活动见于《左传·哀公》诸年，反映了姜齐末年卿族争斗的激烈。
@@ -269,7 +269,7 @@ heroes:
       agility: 16
   - key: hist_xianqin_0313
     name: 国夏
-    avatar: monkey_wen_male4.png
+    avatar: pig/文041.png
     default_gender: male
     archetype: civil
     flavor: （生卒年不详）国夏，春秋末齐国大夫，国氏卿族成员，史称国惠子。齐景公时，国氏与高氏同掌国政，国夏曾率军伐鲁，与鲁国在边境多次交锋。景公临终托孤，命国夏、高张辅佐幼子晏孺子。前489年田乞联合鲍牧发动政变，国、高氏被逐，国夏出奔莒国，姜齐旧贵族势力从此一蹶不振。
@@ -283,7 +283,7 @@ heroes:
       agility: 16
   - key: hist_xianqin_0314
     name: 高张
-    avatar: pig/文033.png
+    avatar: monkey_wen_male7.png
     default_gender: male
     archetype: civil
     flavor: （生卒年不详）高张，春秋末齐国大夫，高氏卿族成员，史称高昭子。齐景公晚年，他与国夏同受遗命辅佐幼子晏孺子。前489年田乞联合鲍牧发动政变，国、高两族被逐，国夏奔莒，高张出奔鲁国。高氏与国氏同为姜齐旧贵族，其衰落标志着田氏专权的开始；高张个人事迹传世不多。
@@ -297,7 +297,7 @@ heroes:
       agility: 16
   - key: hist_xianqin_0315
     name: 灵辄
-    avatar: pig/武059.png
+    avatar: monkey_wu_male2.png
     default_gender: male
     archetype: military
     flavor: （生卒年不详）灵辄，春秋时期晋国甲士。赵盾在首山打猎时遇见饥饿的灵辄，赠以食物；灵辄将食物留下一半，说要带给母亲，赵盾便另备饭食与肉让他带回。后来灵辄做了晋灵公的甲士，前607年灵公设伏杀赵盾时，他倒戈掩护赵盾脱险，事后不告姓名而去。事见《左传·宣公二年》。
@@ -311,7 +311,7 @@ heroes:
       agility: 20
   - key: hist_xianqin_0316
     name: 提弥明
-    avatar: monkey/其他随机角色/武044_男_.png
+    avatar: pig/武087.png
     default_gender: male
     archetype: military
     flavor: （？—前607年）提弥明，春秋时期晋国大夫赵盾的车右。前607年晋灵公设宴伏甲，欲杀赵盾；提弥明察觉危机，以“侍君宴不过三爵”为由扶赵盾下堂，又徒手搏杀灵公所嗾的猛犬，掩护赵盾突围。他在与甲士的搏斗中战死，赵盾得以脱身，事见《左传·宣公二年》。
@@ -325,7 +325,7 @@ heroes:
       agility: 18
   - key: hist_xianqin_0318
     name: 士燮
-    avatar: pig/文034.png
+    avatar: monkey_wen_male5.png
     default_gender: male
     archetype: civil
     flavor: （？—前574年）士燮，春秋时期晋国卿大夫，士会之子，史称范文子，曾任中军佐。前575年晋楚鄢陵之战前，他判断晋国内部卿族骄纵，主张持重不战；战后晋虽获胜，他反而忧虑君臣骄奢将生内乱。晋厉公诛杀三郤后，士燮忧惧国事，于同年去世，谥文。其言行多见于《左传·成公》诸年。
@@ -339,7 +339,7 @@ heroes:
       agility: 14
   - key: hist_xianqin_0319
     name: 士匄
-    avatar: monkey_wu_male10.png
+    avatar: pig/武049.png
     default_gender: male
     archetype: military
     flavor: （？—前548年）士匄，春秋时期晋国卿大夫，士燮之子，史称范宣子，曾任晋国执政。他辅佐晋悼公、平公，主持晋国军政与诸侯会盟，并制定刑书，后来赵鞅、荀寅铸刑鼎所颁即其刑书。范氏在他时期势力显赫，但此后在晋国卿族斗争中逐渐衰落。事见《左传·襄公》诸年。
@@ -353,7 +353,7 @@ heroes:
       agility: 18
   - key: hist_xianqin_0320
     name: 荀吴
-    avatar: monkey_wu_male2.png
+    avatar: pig/武017.png
     default_gender: male
     archetype: military
     flavor: （生卒年不详）荀吴，春秋时期晋国卿大夫，中行氏宗主，史称中行穆子，荀偃之子。晋平公、昭公时，他多次率军经营北方，前541年在大原击败无终及群狄；后又围鼓，鼓人请求投降，他允许对方修城备守、待粮尽再降，城破后不戮一人，以信义著称。其子荀寅后与范氏联合攻赵鞅，兵败出奔，中行氏由此退出晋国政坛。
@@ -367,7 +367,7 @@ heroes:
       agility: 20
   - key: hist_xianqin_0321
     name: 士吉射
-    avatar: pig/武046.png
+    avatar: pig/武017.png
     default_gender: male
     archetype: military
     flavor: （？—前490年）士吉射，春秋末晋国卿大夫，范氏宗主，又称范昭子，其父为范献子士鞅。晋定公时，因赵鞅杀邯郸午，他与中行氏荀寅联合起兵攻赵鞅，赵鞅退守晋阳；韩、魏、智三氏转而助赵，范、中行氏兵败。前493年铁之战再败，他出奔朝歌，后逃往齐国，范氏从此失去晋国卿位。
@@ -381,7 +381,7 @@ heroes:
       agility: 20
   - key: hist_xianqin_0322
     name: 荀首
-    avatar: pig/文038.png
+    avatar: monkey_wen_male10.png
     default_gender: male
     archetype: civil
     flavor: （？—前583年）荀首，春秋时期晋国大夫，荀林父之弟，因食邑于智而别为智氏，谥庄子，是智氏始祖。前597年邲之战中，其子智罃被楚军俘获；荀首率军奋战，俘获楚公子谷臣并击杀连尹襄老。数年后晋楚交换战俘，智罃得以归晋。智氏此后世代为晋国卿族。
@@ -395,7 +395,7 @@ heroes:
       agility: 14
   - key: hist_xianqin_0323
     name: 荀罃
-    avatar: monkey_wu_male2.png
+    avatar: pig/武048.png
     default_gender: male
     archetype: military
     flavor: （？—约前560年）荀罃，春秋时期晋国卿大夫，荀首之子，史称智武子，智氏宗主。前597年邲之战中，他被楚军俘获，数年后晋楚交换战俘才得以归晋。此后他长期主持晋国军政，晋悼公时出任中军将，推行分军轮番出击的策略，与楚争夺郑国，使晋国重新占据上风。其事见于《左传·成公》《襄公》诸年。
@@ -409,7 +409,7 @@ heroes:
       agility: 18
   - key: hist_xianqin_0324
     name: 荀跞
-    avatar: pig_wu_male1.png
+    avatar: monkey_wu_male16.png
     default_gender: male
     archetype: military
     flavor: （？—前493年）荀跞，春秋末晋国卿大夫，智氏宗主，史称智文子，荀盈之子。前516年周王室发生王子朝之乱，他与赵鞅率晋军护送周敬王入王城。晋定公时，范氏、中行氏攻赵鞅，荀跞与韩、魏两氏支持赵氏，击败范、中行氏，智氏由此成为晋国主要卿族之一。其事见于《左传·昭公》《定公》诸年。
@@ -423,7 +423,7 @@ heroes:
       agility: 18
   - key: hist_xianqin_0328
     name: 熊审
-    avatar: pig/武050.png
+    avatar: monkey_wu_male7.png
     default_gender: male
     archetype: military
     flavor: （约前600年—前560年）熊审，即楚共王，楚庄王之子，春秋时期楚国君主。前575年晋楚鄢陵之战，楚军战败，共王在阵中被晋将射伤一目。他在位期间与晋国反复争夺中原霸权，郑、宋等国时叛时服。共王临终前要求以“灵”或“厉”为谥，群臣最终定谥为“共”；其诸子后来卷入王位争夺。
@@ -437,7 +437,7 @@ heroes:
       agility: 18
   - key: hist_xianqin_0329
     name: 熊围
-    avatar: monkey/其他随机角色/武037_男.png
+    avatar: monkey_wu_male7.png
     default_gender: male
     archetype: military
     flavor: （？—前529年）熊围，即楚灵王，楚共王之子，春秋时期楚国君主。他弑楚郏敖而即位，曾修建章华台，又先后灭陈、蔡，使楚国势力一度强盛。其在位后期穷兵黩武、刑罚严苛，激起贵族不满；前529年公子弃疾等在国内发动政变，灵王众叛亲离，流亡途中自缢而死，弃疾即位为楚平王。
@@ -451,7 +451,7 @@ heroes:
       agility: 20
   - key: hist_xianqin_0331
     name: 熊轸
-    avatar: monkey/其他随机角色/武047_男.png
+    avatar: monkey/其他随机角色/武120_男.png
     default_gender: male
     archetype: military
     flavor: （约前523年—前489年）熊轸，即楚昭王，楚平王之子，春秋末楚国君主。前506年吴军攻破郢都，昭王出奔郧、随，其臣申包胥赴秦廷哭求援兵，秦哀公发兵救楚，楚得以复国。昭王随后迁都于鄀，整顿内政，恢复国力。他在位二十七年，晚年曾欲让位于弟子西、子期，诸臣不从。
@@ -465,7 +465,7 @@ heroes:
       agility: 18
   - key: hist_xianqin_0332
     name: 熊章
-    avatar: monkey/其他随机角色/武047_男.png
+    avatar: monkey/其他随机角色/武104_男.png
     default_gender: male
     archetype: military
     flavor: （？—前432年）熊章，即楚惠王，楚昭王之子，春秋末至战国初楚国君主。在位期间承昭王复国之后，继续恢复国力。前479年白公胜在郢都发动政变，劫持惠王，叶公沈诸梁率军平乱，惠王得以复位。此后楚军灭陈、蔡等国，向江淮扩张。惠王在位约五十七年，是楚国由春秋转入战国时期的重要君主。
@@ -479,7 +479,7 @@ heroes:
       agility: 18
   - key: hist_xianqin_0333
     name: 子西
-    avatar: pig/文011.png
+    avatar: duck_wen_male3.png
     default_gender: male
     archetype: civil
     flavor: （？—前479年）子西，名申，字子西，楚平王之子、楚昭王之兄，春秋末楚国令尹。前506年吴军攻破郢都，他随昭王出奔，后辅佐昭王复国，主持楚国政务。他曾反对以书社之地封孔子，又主张召回流亡的白公胜；前479年白公胜发动政变，子西与司马子期一同遇害。
@@ -493,7 +493,7 @@ heroes:
       agility: 14
   - key: hist_xianqin_0334
     name: 子期
-    avatar: monkey_wen_male1.png
+    avatar: duck_wen_male3.png
     default_gender: male
     archetype: civil
     flavor: （？—前479年）子期，名结，字子期，楚平王之子、子西之弟，春秋末楚国司马，掌军事。前506年吴军攻破郢都，他随楚昭王出奔，参与复国。复国后与子西共同主持军政，恢复楚国实力；前479年白公胜发动政变，子期与子西一同遇害。其行事多见于《左传》所载楚国公族政务。
@@ -521,7 +521,7 @@ heroes:
       agility: 20
   - key: hist_xianqin_0337
     name: 申无宇
-    avatar: monkey_wen_male2.png
+    avatar: monkey/其他随机角色/文049_男.png
     default_gender: male
     archetype: civil
     flavor: （生卒年不详）申无宇，春秋时期楚国大夫，以直谏著称，事见《左传》。楚灵王在陈、蔡等地大筑城邑，并封公子弃疾于蔡时，申无宇进谏，提出“五大不在边，五细不在庭”，告诫封君势力过盛会危及公室。灵王不听，后来弃疾果然发动政变夺取王位。其言论多被后世视为楚国政治得失的鉴戒。
@@ -535,7 +535,7 @@ heroes:
       agility: 14
   - key: hist_xianqin_0338
     name: 伯州犁
-    avatar: duck_wen_male2.png
+    avatar: monkey/其他随机角色/文131_男.png
     default_gender: male
     archetype: civil
     flavor: （？—前541年）伯州犁，春秋时期楚国大夫、太宰，晋国大夫伯宗之子。伯宗在晋国被郤氏谗害，伯州犁出奔楚国，受到楚共王任用。前575年鄢陵之战中，他侍立于楚共王身后，为楚王指点晋军阵势与动向，事见《左传》。此后他长期参与楚国外交与政务，最终在楚国贵族争斗中被害。
@@ -563,7 +563,7 @@ heroes:
       agility: 16
   - key: hist_xianqin_0340
     name: 伍参
-    avatar: pig/文039.png
+    avatar: monkey_wen_male9.png
     default_gender: male
     archetype: civil
     flavor: （生卒年不详）伍参，春秋时期楚国大夫，伍举之父、伍奢之祖。前597年晋楚邲之战前，楚庄王一度欲退兵，伍参力主迎战，判断晋军将帅不和、号令不一，指出“晋之从政者新”，楚军遂大败晋师。伍氏自此在楚国累世为官，至伍子胥时因家族被害而奔吴。
@@ -577,7 +577,7 @@ heroes:
       agility: 14
   - key: hist_xianqin_0341
     name: 伍举
-    avatar: pig/文016.png
+    avatar: pig_wen_male1.png
     default_gender: male
     archetype: civil
     flavor: （生卒年不详）伍举，春秋时期楚国大夫，伍参之子、伍奢之父，食邑于椒，又称椒举。楚庄王即位初年三年不出号令，伍举以“有鸟三年不蜚不鸣”的隐语进谏，庄王答以“三年不蜚，蜚将冲天”。此后他长期辅佐楚政；楚灵王修筑章华台时，伍举也曾进谏，事见《史记》《国语》等。
@@ -591,7 +591,7 @@ heroes:
       agility: 14
   - key: hist_xianqin_0342
     name: 伍奢
-    avatar: pig/文016.png
+    avatar: monkey/其他随机角色/文103_男.png
     default_gender: male
     archetype: civil
     flavor: （？—前522年）伍奢，春秋时期楚国大夫，伍举之子，太子建之太傅，伍子胥、伍尚之父。因费无极进谗，楚平王夺太子建之妻并疑太子，伍奢直言进谏而被囚。平王以其为质召二子入都，伍尚应召与父同被害，伍子胥出奔吴国。伍奢曾言伍子胥能忍辱成事，后来果应其言。
@@ -605,7 +605,7 @@ heroes:
       agility: 14
   - key: hist_xianqin_0343
     name: 伍尚
-    avatar: pig/文042.png
+    avatar: pig_wen_male1.png
     default_gender: male
     archetype: civil
     flavor: （？—前522年）伍尚，春秋时期楚国大夫，伍奢长子、伍子胥之兄，曾任棠邑大夫，故称棠君。楚平王听信费无极谗言囚禁伍奢，又以伍奢为质召其二子入都。伍尚明知应召难免一死，仍选择归父，与父亲一同被害；其弟伍子胥则出奔吴国，后来率吴军攻楚复仇。事见《左传·昭公二十年》。
@@ -619,7 +619,7 @@ heroes:
       agility: 14
   - key: hist_xianqin_0345
     name: 熊建
-    avatar: monkey/其他随机角色/武044_男_.png
+    avatar: monkey/其他随机角色/武118_男.png
     default_gender: male
     archetype: military
     flavor: （？—前516年）熊建，楚平王太子，史称太子建。楚平王派费无极为其迎娶秦女，费无极见秦女貌美，劝平王自纳，又进谗离间父子。太子建被迫出奔宋国，后转往郑国。他在郑国与晋人合谋袭击郑国，事泄被杀。其子熊胜（白公胜）后来在楚国发动政变，事见《左传·昭公》诸年。
@@ -633,7 +633,7 @@ heroes:
       agility: 20
   - key: hist_xianqin_0348
     name: 囊瓦
-    avatar: pig/武059.png
+    avatar: monkey/其他随机角色/武126_男.png
     default_gender: male
     archetype: military
     flavor: （即子常，？—前506年）囊瓦，字子常，春秋末楚国令尹。他继阳匄执掌楚政，因向蔡昭侯、唐成公索贿未遂，扣押二人，激起蔡、唐叛楚投吴。前506年吴、蔡、唐联军伐楚，囊瓦在柏举之战中指挥失当，楚军大败；他弃军出奔郑国，郢都随后失守。囊瓦贪权好利，被视为楚国此次挫败的重要责任人。
@@ -647,7 +647,7 @@ heroes:
       agility: 22
   - key: hist_xianqin_0349
     name: 斗辛
-    avatar: pig/武046.png
+    avatar: pig/武061.png
     default_gender: male
     archetype: military
     flavor: （生卒年不详）斗辛，春秋时期楚国大夫，斗氏族人，封于郧，故又称郧公辛。斗氏出自若敖氏，是楚国老牌世族，令尹子文即出自这一族。前506年柏举之战后楚军败退、郢都失守，斗辛收拢残部抵抗吴军，并护送楚昭王撤离，为楚国复国保存了力量；其余事迹记载不多。

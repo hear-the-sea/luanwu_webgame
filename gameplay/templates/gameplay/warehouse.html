@@ -248,6 +248,8 @@
                                     >使用</button>
                                     {% elif payload.player_choice %}
                                     <button type="button" class="tw-btn-primary tw-btn-sm js-open-player-choice-modal" data-player-choice-modal="guest-card-modal-{{ entry.id }}-{{ entry.binding_mode }}">使用</button>
+                                    {% elif entry.required_item_pool_config %}
+                                    <button type="button" class="tw-btn-primary tw-btn-sm js-open-item-pool-modal" data-item-pool-modal="item-pool-modal-{{ entry.id }}-{{ entry.binding_mode }}" {% if entry.quantity <= 0 %}disabled{% endif %}>使用</button>
                                     {% else %}
                                     <form
                                         method="post"
@@ -256,6 +258,9 @@
                                         {% if entry.world_unique_use_status_summary %}
                                         data-world-unique-guest-name="{{ entry.world_unique_use_guest_name }}"
                                         data-world-unique-status-summary="{{ entry.world_unique_use_status_summary }}"
+                                        {% endif %}
+                                        {% if entry.summon_required_items_summary %}
+                                        data-required-items-summary="{{ entry.summon_required_items_summary }}"
                                         {% endif %}
                                         {% if payload.confirm_text %}
                                         data-confirm-title="{{ payload.confirm_title|default:'使用确认' }}"
@@ -360,6 +365,7 @@
 {% if current_tab == 'warehouse' %}
 {% for entry in inventory_items %}
 {% if entry.player_choice_options %}{% include "gameplay/includes/player_choice_guest_modal.html" with entry=entry csrf_token=csrf_token only %}{% endif %}
+{% if entry.required_item_pool_config %}{% include "gameplay/includes/required_item_pool_modal.html" with entry=entry csrf_token=csrf_token only %}{% endif %}
 {% endfor %}
 {% endif %}
 
@@ -582,4 +588,5 @@
 <script src="{% static 'js/warehouse_page_core.js' %}"></script>
 <script src="{% static 'js/warehouse-page.js' %}"></script>
 <script src="{% static 'js/warehouse-player-choice.js' %}"></script>
+<script src="{% static 'js/warehouse-item-pool.js' %}"></script>
 {% endblock %}

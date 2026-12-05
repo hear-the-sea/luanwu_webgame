@@ -195,6 +195,48 @@ missions:
     daily_limit: 3
     mission_card_daily_limit: 5
 
+  - key: sengoku_fenghualu
+    name: 战国风华录
+    display_order: 1000
+    difficulty: intermediate
+    description: |
+      仲秋海雾弥漫，一艘残破的朱印古船随大潮搁浅在东海礁岸。船舱内并无金银瓷器，唯有一卷以金泥赤漆封缄的《战国风华录》屏风绘卷。绘卷在月色下骤然舒展，画中烽烟竟化作实景，在庄园外的荒原上铺开了一座异世古阵。
+
+      浓雾散处，只见绯红大氅在狂风中猎猎作响，尾张霸主织田信长立于中军高台，眉目间满是“天下布武”的傲气；阵前风林火山大旗沉稳如岳，武田信玄轻摇军配压住中线；左右两翼，素巾白旗的越后军神上杉谦信与鹿角赤备的真田幸村按剑横枪，锐气逼人；后阵高坡之上，老谋深算的毛利元就手握三支束箭，正借地势与残雾暗布奇策。五位来自东海乱世的传奇豪杰打破时空藩篱，竟在这方天地联手摆下盛局，以待中原群雄一较锋芒。
+
+      刀戟交鸣之声已随海风传入庄园，古绘卷中的战国群英正静候破阵之人。还请庄园主点齐门客与护院赴阵一战，于刀光剑影间见证异域豪杰的盛世风华，并将散落阵中的战国人物信物收入囊中。
+    battle_type: task1
+    is_defense: false
+    guest_only: false
+    enemy_guests:
+      - key: task_sengoku_oda_nobunaga
+        label: 织田信长
+      - key: task_sengoku_takeda_shingen
+        label: 武田信玄
+      - key: task_sengoku_uesugi_kenshin
+        label: 上杉谦信
+      - key: task_sengoku_sanada_yukimura
+        label: 真田幸村
+      - key: task_sengoku_mori_motonari
+        label: 毛利元就
+    enemy_troops:
+      dao_sheng: 420
+      qiang_wang: 420
+      arrow_god: 360
+    enemy_technology:
+      level: 8
+      guest_level: 80
+      guest_bonus: 0.32
+    entry_cost: {}
+    drop_table:
+      silver: 45000
+      mission_chest_v3_sengoku_fenghualu: 1
+    probability_drop_table: {}
+    available_weekdays: []
+    base_travel_time: 2400
+    daily_limit: 3
+    mission_card_daily_limit: 5
+
   # ========================================
   # 终极双皇冠副本：昆仑封天坛
   # ========================================
@@ -302,13 +344,13 @@ missions:
     - key: hist_xianqin_0413
       label: 嫦娥
     enemy_troops:
-      quan_wang: 420
-      jian_hao: 420
-      divine_archer: 300
+      quan_wang: 1020
+      jian_hao: 1020
+      divine_archer: 840
     enemy_technology:
       level: 8
-      guest_level: 72
-      guest_bonus: 0.25
+      guest_level: 87
+      guest_bonus: 0.41
     drop_table:
       silver: 40000
       mission_chest_v3_mid_autumn_moon_palace_trial: 1
@@ -948,13 +990,13 @@ missions:
       skills:
       - stratagem_burst
     enemy_troops:
-      qiang_wang: 360
-      arrow_god: 360
-      dao_sheng: 360
+      qiang_wang: 780
+      arrow_god: 780
+      dao_sheng: 780
     enemy_technology:
-      level: 7
-      guest_level: 78
-      guest_bonus: 0.38
+      level: 8
+      guest_level: 88
+      guest_bonus: 0.46
     drop_table:
       silver: 22000
       mission_chest_v3_liangshanbo_zhuyingtai: 1

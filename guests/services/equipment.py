@@ -188,15 +188,13 @@ def _clear_replaced_items(
         item.guest = None
         item.save(update_fields=["guest"])
 
+        if allow_virtual_discard:
+            # 虚拟玩家替换装备统一销毁虚拟投影实例，严禁回流到真实仓库产生可被掠夺的免费装备。
+            item.delete()
+            continue
+
         item_template = ItemTemplate.objects.filter(key=item.template.key).first()
         if not item_template:
-            # Virtual gear is materialized directly for a manor and has no
-            # ItemTemplate or warehouse quantity.  Only the virtual action
-            # may discard this projection instance; real equipment must fail
-            # closed so an inventory return is never silently lost.
-            if allow_virtual_discard:
-                item.delete()
-                continue
             raise ItemNotFoundError("找不到对应的装备模板，无法返还库存")
 
         inventory_core.add_item_to_inventory_locked(
@@ -222,6 +220,7 @@ def _apply_gear_to_locked_guest(
     *,
     inventory_item: InventoryItem | None = None,
     allow_virtual_discard: bool = False,
+    replace_gear_item_id: int | None = None,
 ) -> GearItem:
     _require_atomic_block("_apply_gear_to_locked_guest")
     if not manor.pk or not guest.pk or guest.manor_id != manor.pk:
@@ -249,7 +248,24 @@ def _apply_gear_to_locked_guest(
         if same_base_equipment(item.template, gear.template):
             raise DuplicateEquipmentError()
     if capacity > 1 and len(existing_items) >= capacity:
-        raise EquipmentSlotFullError(resolved_slot)
+        if allow_virtual_discard and replace_gear_item_id is not None:
+            replaced = next(
+                (item for item in existing_items if int(item.id) == int(replace_gear_item_id)),
+                None,
+            )
+            if replaced is None:
+                raise EquipmentError("待替换的多槽位装备已发生变化")
+            replaced_id = int(replaced.id)
+            _clear_replaced_items(
+                manor,
+                guest,
+                [replaced],
+                updates,
+                allow_virtual_discard=True,
+            )
+            existing_items = [item for item in existing_items if item is not replaced and item.id != replaced_id]
+        else:
+            raise EquipmentSlotFullError(resolved_slot)
 
     if inventory_item is not None:
         if (
@@ -321,6 +337,7 @@ def equip_guest_from_virtual_template_locked(
     *,
     expected_template_key: str | None = None,
     expected_slot: str | None = None,
+    replace_gear_item_id: int | None = None,
 ) -> GearItem:
     """Create and equip one deterministic virtual gear item without inventory."""
 
@@ -345,6 +362,7 @@ def equip_guest_from_virtual_template_locked(
         locked_guest,
         gear,
         allow_virtual_discard=True,
+        replace_gear_item_id=replace_gear_item_id,
     )
 
 

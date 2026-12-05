@@ -47,10 +47,10 @@ def _reward_keys(box):
 
 
 def test_all_personal_missions_award_one_named_chest_and_only_progression_tokens_directly():
-    assert len(MISSION_CHEST_MISSIONS) == len(BOXES) == 43
+    assert len(MISSION_CHEST_MISSIONS) == len(BOXES) == 44
     assert len(HISTORICAL_BOXES) == 32
-    assert len({box["key"] for box in ALL_BOXES}) == 75
-    assert len({box["effect_payload"]["mission_key"] for box in BOXES}) == 43
+    assert len({box["key"] for box in ALL_BOXES}) == 76
+    assert len({box["effect_payload"]["mission_key"] for box in BOXES}) == 44
     for mission in MISSION_CHEST_MISSIONS:
         drops = mission["drop_table"]
         box_keys = {key for key in drops if key.startswith("mission_chest_")}
@@ -82,7 +82,10 @@ def test_chest_rewards_are_complete_and_devices_have_craftable_blueprints_only()
     recipes = {x["blueprint_key"]: x for x in yaml.safe_load((DATA / "forge_blueprints.yaml").read_text())["recipes"]}
     for box in ALL_BOXES:
         payload = box["effect_payload"]
-        assert not payload.get("resources") and "silver_min" not in payload
+        if box["key"] == "mission_chest_v3_sengoku_fenghualu":
+            assert payload.get("resources") == {"silver": 20000} and "silver_min" not in payload
+        else:
+            assert not payload.get("resources") and "silver_min" not in payload
         assert not payload.get("gear_choices")
         assert any(x["min_quantity"] >= 1 for x in payload["item_rewards"])
         for key in _reward_keys(box):
@@ -318,7 +321,7 @@ def test_all_current_and_legacy_task_chests_display_task_chest_category():
         "huashan_wulin_chest",
     }
     boxes = [entry for key, entry in ITEMS.items() if key.startswith("mission_chest_") or key in legacy_keys]
-    assert len(boxes) == 81
+    assert len(boxes) == 82
     for entry in boxes:
         template = ItemTemplate(key=entry["key"], effect_type=entry["effect_type"])
         assert InventoryItem(template=template).category_display == "任务宝箱"
@@ -365,10 +368,11 @@ def test_chest_preview_sorts_across_groups_by_actual_probability_without_showing
             "copper": SimpleNamespace(name="铜"),
         },
     )
-    assert preview["guaranteed"] == ["战报 ×1"]
-    assert preview["possible"] == ["经验桃 ×2—4", "战报 ×1", "的卢 ×1", "铁 ×1", "铜 ×1", "技能书 ×2—4"]
+    assert preview["guaranteed"] == ["战报"]
+    assert preview["possible"] == ["经验桃", "战报", "的卢", "铁", "铜", "技能书"]
     assert "groups" not in preview
     assert "%" not in str(preview)
+    assert "×" not in str(preview)
 
 
 def test_all_yaml_mission_chest_previews_hide_probabilities_and_sort_descending():
@@ -392,7 +396,7 @@ def test_all_yaml_mission_chest_previews_hide_probabilities_and_sort_descending(
         ),
         templates,
     )
-    assert li_preview["possible"] == ["恶人卡 ×1", "李氏卡 ×1", "青霜鹿 ×1", "龙睛珠 ×1"]
+    assert li_preview["possible"] == ["恶人卡", "李氏卡", "青霜鹿", "龙睛珠"]
 
     zhang_preview = build_chest_reward_preview(
         SimpleNamespace(
@@ -402,12 +406,12 @@ def test_all_yaml_mission_chest_previews_hide_probabilities_and_sort_descending(
         templates,
     )
     assert zhang_preview["possible"] == [
-        "恶人卡 ×1",
-        "张氏卡 ×1",
-        "霜华弓 ×1",
-        "裂空靴 ×1",
-        "《同袍号令》秘术 ×1",
-        "挥弧弓 ×1",
+        "恶人卡",
+        "张氏卡",
+        "霜华弓",
+        "裂空靴",
+        "《同袍号令》秘术",
+        "挥弧弓",
     ]
 
     chiyou_preview = build_chest_reward_preview(
@@ -417,14 +421,25 @@ def test_all_yaml_mission_chest_previews_hide_probabilities_and_sort_descending(
         ),
         templates,
     )
-    assert chiyou_preview["possible"][0] == "春秋币 ×2"
+    assert chiyou_preview["possible"][0] == "春秋币"
     assert chiyou_preview["possible"][-5:] == [
-        "蚩尤甲图纸 ×1",
-        "蚩尤战靴 ×1",
-        "屠巫剑 ×1",
-        "轩辕剑 ×1",
-        "龙皇冠 ×1",
+        "蚩尤甲图纸",
+        "蚩尤战靴",
+        "屠巫剑",
+        "轩辕剑",
+        "龙皇冠",
     ]
+
+    # 多组重复配置的同类奖励在“可能获得”中应自动去重只展示一次
+    kasukabe_preview = build_chest_reward_preview(
+        SimpleNamespace(
+            name=ITEMS["mission_chest_v3_kasukabe_daisakusen"]["name"],
+            effect_payload=ITEMS["mission_chest_v3_kasukabe_daisakusen"]["effect_payload"],
+        ),
+        templates,
+    )
+    assert kasukabe_preview["possible"].count("小新的蜡笔") == 1
+    assert "×" not in str(kasukabe_preview)
 
 
 @pytest.mark.django_db
@@ -453,9 +468,10 @@ def test_task_page_shows_named_box_and_opening_instructions(client, django_user_
     assert response.status_code == 200
     body = response.content.decode()
     assert "景阳冈宝箱：奖励一览" in body
-    assert "虎皮靴 ×1" in body and "铁剑 ×1" in body
+    assert "<li>虎皮靴</li>" in body and "<li>铁剑</li>" in body
     chest_preview_html = body.split("景阳冈宝箱：奖励一览", 1)[1].split("</details>", 1)[0]
     assert "%" not in chest_preview_html
+    assert "×" not in chest_preview_html
     assert "可能获得：" in body
     assert "仓库点击使用后开启" not in body
     assert "经验果按本场战斗回收量" not in body

@@ -367,6 +367,68 @@ def test_recruitment_rarity_weights_rejects_unknown_rarity():
     assert_invalid(result, substring="unknown rarity")
 
 
+def test_recruitment_rarity_weights_validates_orange_prestige_scaling():
+    valid = {
+        "total_weight": 1000000,
+        "weights": {"orange": 150, "purple": 600},
+        "orange_prestige_scaling": {
+            "min_prestige": 2000,
+            "points": [
+                {"prestige": 2000, "weight": 50},
+                {"prestige": 30000, "weight": 150},
+                {"prestige": 240000, "weight": 300},
+            ],
+        },
+    }
+    assert validate_recruitment_rarity_weights(valid).is_valid
+
+    non_increasing_prestige = {
+        "total_weight": 1000000,
+        "weights": {"orange": 150, "purple": 600},
+        "orange_prestige_scaling": {
+            "min_prestige": 2000,
+            "points": [
+                {"prestige": 2000, "weight": 50},
+                {"prestige": 2000, "weight": 100},
+            ],
+        },
+    }
+    assert_invalid(validate_recruitment_rarity_weights(non_increasing_prestige), substring="strictly increasing")
+
+    decreasing_weight = {
+        "total_weight": 1000000,
+        "weights": {"orange": 150, "purple": 600},
+        "orange_prestige_scaling": {
+            "min_prestige": 2000,
+            "points": [
+                {"prestige": 2000, "weight": 100},
+                {"prestige": 8000, "weight": 80},
+            ],
+        },
+    }
+    assert_invalid(validate_recruitment_rarity_weights(decreasing_weight), substring="non-decreasing")
+
+    below_min_prestige = {
+        "total_weight": 1000000,
+        "weights": {"orange": 150, "purple": 600},
+        "orange_prestige_scaling": {
+            "min_prestige": 2000,
+            "points": [{"prestige": 1500, "weight": 50}],
+        },
+    }
+    assert_invalid(validate_recruitment_rarity_weights(below_min_prestige), substring="min_prestige")
+
+    exceeds_total = {
+        "total_weight": 1000,
+        "weights": {"orange": 100, "purple": 900},
+        "orange_prestige_scaling": {
+            "min_prestige": 2000,
+            "points": [{"prestige": 2000, "weight": 200}],
+        },
+    }
+    assert_invalid(validate_recruitment_rarity_weights(exceeds_total), substring="exceeds total_weight")
+
+
 def test_arena_rewards_rejects_non_dict_root():
     result = validate_arena_rewards([])
     assert_invalid(result)

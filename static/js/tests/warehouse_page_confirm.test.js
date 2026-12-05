@@ -12,6 +12,7 @@ function createWarehouseTestEnv({
   confirmText = "确认使用卷轴？",
   worldUniqueStatusSummary = "",
   worldUniqueGuestName = "",
+  requiredItemsSummary = "",
   confirmResult = true,
   useGameConfirm = true,
   useGameDialogConfirm = true,
@@ -56,6 +57,9 @@ function createWarehouseTestEnv({
   if (worldUniqueStatusSummary) {
     form.dataset.worldUniqueStatusSummary = worldUniqueStatusSummary;
     form.dataset.worldUniqueGuestName = worldUniqueGuestName || "吕布";
+  }
+  if (requiredItemsSummary) {
+    form.dataset.requiredItemsSummary = requiredItemsSummary;
   }
 
   const document = {
@@ -218,6 +222,25 @@ test("warehouse page shows the world-unique guest status in the use confirmation
   assert.equal(
     env.calls.gameConfirm[0].message,
     "吕布当前状态：仕官（甲庄园，坐标[并州] (1, 2)）\n\n确认使用吕布召唤卷轴？",
+  );
+  assert.equal(env.calls.fetch.length, 1);
+});
+
+test("warehouse page shows both world-unique service status and required card progress", async () => {
+  const env = createWarehouseTestEnv({
+    confirmText: "确认消耗本卷轴与 200 张「德川家康人物卡」，召唤全服唯一紫色门客「德川家康」？",
+    worldUniqueStatusSummary: "在野",
+    worldUniqueGuestName: "德川家康",
+    requiredItemsSummary: "德川家康人物卡：180 / 200 张",
+  });
+
+  env.runWarehouseScript();
+  await env.dispatchSubmit();
+
+  assert.equal(env.calls.gameConfirm.length, 1);
+  assert.equal(
+    env.calls.gameConfirm[0].message,
+    "德川家康当前状态：在野\n所需材料：德川家康人物卡：180 / 200 张\n\n确认消耗本卷轴与 200 张「德川家康人物卡」，召唤全服唯一紫色门客「德川家康」？",
   );
   assert.equal(env.calls.fetch.length, 1);
 });

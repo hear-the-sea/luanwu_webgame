@@ -10,7 +10,6 @@ from datetime import datetime, timedelta
 from typing import Any, Dict, List, Optional, Tuple
 
 from django.db import transaction
-from django.db.models import Q
 from django.utils import timezone
 
 from core.exceptions import PeaceShieldUnavailableError
@@ -35,10 +34,8 @@ def activate_peace_shield(manor: Manor, duration_seconds: int) -> None:
 
         from guests.services.world_unique import WORLD_UNIQUE_LUBU_TEMPLATE_KEY
 
-        if manor.guests.filter(
-            Q(template__is_world_unique=True) | Q(template__key=WORLD_UNIQUE_LUBU_TEMPLATE_KEY)
-        ).exists():
-            raise PeaceShieldUnavailableError("world_unique_guest")
+        if manor.guests.filter(template__key=WORLD_UNIQUE_LUBU_TEMPLATE_KEY).exists():
+            raise PeaceShieldUnavailableError("world_unique_lubu")
 
         # 检查是否有出征中的队伍
         active_raids = get_active_raid_count(manor)

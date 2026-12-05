@@ -229,6 +229,141 @@ def _ensure_guest_capacity(manor: Manor) -> None:
         raise GuestCapacityFullError()
 
 
+def _consume_single_required_item_locked(
+    manor: Manor,
+    normalized_key: str,
+    amount: int,
+    *,
+    source_item: InventoryItem | None = None,
+) -> int:
+    if (
+        source_item is not None
+        and normalized_key == source_item.template.key
+        and source_item.storage_location == InventoryItem.StorageLocation.WAREHOUSE
+    ):
+        # 同库存行的配方成本必须保留玩家选中的那一份使用物品。
+        # 否则绑定优先扣材料会先耗掉最后一个绑定源，导致外层无法扣所选组。
+        from core.exceptions import InsufficientStockError
+
+        source_item.refresh_from_db(fields=["quantity", "bound_quantity"])
+        if source_item.quantity < amount + 1:
+            raise InsufficientStockError(source_item.template.name, amount + 1, source_item.quantity)
+        reserved_bound = int(inventory_use_source_is_bound(source_item))
+        bound_amount = min(max(0, source_item.bound_quantity - reserved_bound), amount)
+        bound_used = 0
+        if bound_amount:
+            bound_used = consume_inventory_item_locked(source_item, bound_amount, binding_mode="bound")
+        if amount > bound_amount:
+            consume_inventory_item_locked(source_item, amount - bound_amount, binding_mode="unbound")
+        return bound_used
+    return consume_inventory_item_for_manor_locked(manor, normalized_key, amount)
+
+
+def _normalize_required_item_pool_config(payload: dict[str, Any]) -> tuple[int, list[str]] | None:
+    pool = payload.get("required_item_pool")
+    if pool is None:
+        return None
+    if not isinstance(pool, dict):
+        raise ItemNotConfiguredError("required_item_pool 配置异常")
+    total_quantity = _normalize_positive_config_int(pool.get("total_quantity"), field_name="required_item_pool")
+    raw_keys = _normalize_non_empty_string_list(pool.get("item_keys"), field_name="required_item_pool")
+    item_keys = list(dict.fromkeys(raw_keys))
+    if not item_keys or len(item_keys) != len(raw_keys):
+        raise ItemNotConfiguredError("required_item_pool 配置异常")
+    return total_quantity, item_keys
+
+
+def _consume_required_item_pool_locked(
+    manor: Manor,
+    payload: dict[str, Any],
+    *,
+    bound_counts: dict[str, int] | None = None,
+    source_item: InventoryItem | None = None,
+) -> bool:
+    pool_config = _normalize_required_item_pool_config(payload)
+    if pool_config is None:
+        return False
+
+    from core.exceptions import InsufficientStockError
+    from core.utils.db_locks import self_lock_targets
+
+    total_quantity, allowed_keys = pool_config
+    allowed_set = set(allowed_keys)
+    item_name = source_item.template.name if source_item is not None else "召唤道具"
+    raw_selection = getattr(source_item, "_required_item_pool_consumption", None) if source_item is not None else None
+
+    consumption_plan: dict[str, int] = {}
+    if raw_selection is not None:
+        if not isinstance(raw_selection, dict):
+            raise ItemNotUsableError(item_name, message="材料消耗配比格式无效")
+        selected_total = 0
+        for raw_key, raw_amount in raw_selection.items():
+            if not isinstance(raw_key, str) or raw_key not in allowed_set:
+                raise ItemNotUsableError(item_name, message="包含不支持的材料类型")
+            if isinstance(raw_amount, bool) or not isinstance(raw_amount, int) or raw_amount < 0:
+                raise ItemNotUsableError(item_name, message="材料消耗数量必须为非负整数")
+            if raw_amount == 0:
+                continue
+            consumption_plan[raw_key] = raw_amount
+            selected_total += raw_amount
+        if selected_total != total_quantity:
+            raise ItemNotUsableError(
+                item_name,
+                message=f"所选材料合计须为 {total_quantity} 张，当前选择了 {selected_total} 张",
+            )
+    else:
+        locked_pool_items = {
+            row.template.key: row
+            for row in (
+                InventoryItem.objects.select_for_update(of=self_lock_targets())
+                .select_related("template")
+                .filter(
+                    manor=manor,
+                    template__key__in=allowed_keys,
+                    storage_location=InventoryItem.StorageLocation.WAREHOUSE,
+                )
+                .order_by("template__key")
+            )
+        }
+        available_by_key: dict[str, int] = {}
+        available_total = 0
+        for key in allowed_keys:
+            row = locked_pool_items.get(key)
+            qty = int(row.quantity or 0) if row is not None else 0
+            if (
+                source_item is not None
+                and key == source_item.template.key
+                and source_item.storage_location == InventoryItem.StorageLocation.WAREHOUSE
+            ):
+                qty = max(0, qty - 1)
+            available_by_key[key] = qty
+            available_total += qty
+        if available_total < total_quantity:
+            raise InsufficientStockError("指定人物卡合计", total_quantity, available_total)
+        remaining = total_quantity
+        for key in allowed_keys:
+            take = min(available_by_key.get(key, 0), remaining)
+            if take > 0:
+                consumption_plan[key] = take
+                remaining -= take
+            if remaining <= 0:
+                break
+
+    used_bound_material = False
+    for item_key in sorted(consumption_plan):
+        amount = consumption_plan[item_key]
+        bound_used = _consume_single_required_item_locked(
+            manor,
+            item_key,
+            amount,
+            source_item=source_item,
+        )
+        if bound_counts is not None:
+            bound_counts[item_key] = bound_counts.get(item_key, 0) + bound_used
+        used_bound_material = bool(bound_used) or used_bound_material
+    return used_bound_material
+
+
 def _consume_required_items_locked(
     manor: Manor,
     payload: dict[str, Any],
@@ -237,41 +372,35 @@ def _consume_required_items_locked(
     source_item: InventoryItem | None = None,
 ) -> bool:
     required_items = payload.get("required_items")
-    if required_items is None:
-        return False
-    if not isinstance(required_items, dict):
-        # Don't allow misconfigured costs to degrade to "free use".
-        raise ItemNotConfiguredError("required_items 配置异常")
-
     used_bound_material = False
-    for item_key, raw_amount in required_items.items():
-        normalized_key = _normalize_non_empty_string(item_key, field_name="required_items")
-        amount = _normalize_positive_config_int(raw_amount, field_name="required_items")
-        if (
-            source_item is not None
-            and normalized_key == source_item.template.key
-            and source_item.storage_location == InventoryItem.StorageLocation.WAREHOUSE
-        ):
-            # 同库存行的配方成本必须保留玩家选中的那一份使用物品。
-            # 否则绑定优先扣材料会先耗掉最后一个绑定源，导致外层无法扣所选组。
-            from core.exceptions import InsufficientStockError
+    if required_items is not None:
+        if not isinstance(required_items, dict):
+            # Don't allow misconfigured costs to degrade to "free use".
+            raise ItemNotConfiguredError("required_items 配置异常")
 
-            source_item.refresh_from_db(fields=["quantity", "bound_quantity"])
-            if source_item.quantity < amount + 1:
-                raise InsufficientStockError(source_item.template.name, amount + 1, source_item.quantity)
-            reserved_bound = int(inventory_use_source_is_bound(source_item))
-            bound_amount = min(max(0, source_item.bound_quantity - reserved_bound), amount)
-            bound_used = 0
-            if bound_amount:
-                bound_used = consume_inventory_item_locked(source_item, bound_amount, binding_mode="bound")
-            if amount > bound_amount:
-                consume_inventory_item_locked(source_item, amount - bound_amount, binding_mode="unbound")
-        else:
-            bound_used = consume_inventory_item_for_manor_locked(manor, normalized_key, amount)
-        if bound_counts is not None:
-            bound_counts[normalized_key] = bound_used
-        used_bound_material = bool(bound_used) or used_bound_material
-    return used_bound_material
+        normalized_items: list[tuple[str, int]] = []
+        for item_key, raw_amount in required_items.items():
+            normalized_key = _normalize_non_empty_string(item_key, field_name="required_items")
+            amount = _normalize_positive_config_int(raw_amount, field_name="required_items")
+            normalized_items.append((normalized_key, amount))
+        for normalized_key, amount in sorted(normalized_items, key=lambda pair: pair[0]):
+            bound_used = _consume_single_required_item_locked(
+                manor,
+                normalized_key,
+                amount,
+                source_item=source_item,
+            )
+            if bound_counts is not None:
+                bound_counts[normalized_key] = bound_used
+            used_bound_material = bool(bound_used) or used_bound_material
+
+    used_pool_bound = _consume_required_item_pool_locked(
+        manor,
+        payload,
+        bound_counts=bound_counts,
+        source_item=source_item,
+    )
+    return used_bound_material or used_pool_bound
 
 
 def _grant_item_resources(
@@ -626,41 +755,104 @@ def _apply_guest_summon(item: InventoryItem) -> Dict[str, Any]:
 
 
 def _apply_super_guest_summon(item: InventoryItem) -> Dict[str, Any]:
-    """从未拥有的、可正常招募的橙色门客中随机召唤一名。"""
+    """从当前在野且本庄园尚未拥有的可招募橙色门客中随机召唤一名。"""
     from guests.models import GuestRarity
     from guests.services.recruitment_guests import build_recruitment_custom_name, create_guest_from_template
     from guests.services.recruitment_templates import _get_recruitable_templates_by_rarity
     from guests.services.template_identity import get_owned_non_repeatable_template_ids
     from guests.services.training import ensure_auto_training
+    from guests.services.world_unique import (
+        claim_recruitable_world_unique_guest_locked,
+        get_occupied_world_unique_template_ids,
+        is_world_unique_template,
+    )
 
     manor = item.manor
     _ensure_guest_capacity(manor)
 
-    recruitable_orange_templates = _get_recruitable_templates_by_rarity().get(GuestRarity.ORANGE, [])
+    templates_by_rarity = _get_recruitable_templates_by_rarity(include_world_unique=True)
+    recruitable_orange_templates = [
+        template
+        for template in templates_by_rarity.get(GuestRarity.ORANGE, [])
+        if template.recruitable and not template.is_hermit
+    ]
     owned_template_ids = get_owned_non_repeatable_template_ids(manor.id)
+    occupied_unique_ids = get_occupied_world_unique_template_ids()
     available_templates = [
-        template for template in recruitable_orange_templates if template.id not in owned_template_ids
+        template
+        for template in recruitable_orange_templates
+        if template.id not in owned_template_ids and template.id not in occupied_unique_ids
     ]
     if not available_templates:
-        raise NoTemplateAvailableError()
+        raise NoTemplateAvailableError("当前全服已无在野的可招募橙色门客")
 
-    template = inventory_random.choice(available_templates)
     summon_rng = inventory_random.Random()
-    guest = create_guest_from_template(
-        manor=manor,
-        template=template,
-        custom_name=build_recruitment_custom_name(template, summon_rng),
-        rng=summon_rng,
-        assign_fallback_avatar=True,
-    )
+    remaining_templates = list(available_templates)
+    skipped_unique_templates: list[Any] = []
+    guest = None
+    chosen_template = None
+    # 首轮随机探测使用 skip_locked=True，避免并发随机顺序探测 WorldUniqueGuest 行产生 AB-BA 死锁。
+    while remaining_templates:
+        template = inventory_random.choice(remaining_templates)
+        if is_world_unique_template(template):
+            claimed = claim_recruitable_world_unique_guest_locked(
+                manor,
+                template,
+                custom_name=build_recruitment_custom_name(template, summon_rng),
+                rng=summon_rng,
+                grant_skills=True,
+                assign_fallback_avatar=True,
+                skip_locked=True,
+            )
+            if claimed is not None:
+                guest = claimed
+                chosen_template = template
+                break
+            skipped_unique_templates.append(template)
+            remaining_templates = [candidate for candidate in remaining_templates if candidate.id != template.id]
+            continue
+
+        guest = create_guest_from_template(
+            manor=manor,
+            template=template,
+            custom_name=build_recruitment_custom_name(template, summon_rng),
+            rng=summon_rng,
+            assign_fallback_avatar=True,
+        )
+        chosen_template = template
+        break
+
+    # 若首轮因并发锁跳过而未命中，按 template_id 升序做一次稳定阻塞兜底，杜绝锁序交叉与误报空池。
+    if guest is None and skipped_unique_templates:
+        for template in sorted(skipped_unique_templates, key=lambda item_tpl: int(item_tpl.id)):
+            claimed = claim_recruitable_world_unique_guest_locked(
+                manor,
+                template,
+                custom_name=build_recruitment_custom_name(template, summon_rng),
+                rng=summon_rng,
+                grant_skills=True,
+                assign_fallback_avatar=True,
+                skip_locked=False,
+            )
+            if claimed is not None:
+                guest = claimed
+                chosen_template = template
+                break
+
+    if guest is None or chosen_template is None:
+        raise NoTemplateAvailableError("当前全服已无在野的可招募橙色门客")
+
     ensure_auto_training(guest)
 
-    rarity_display = template.get_rarity_display()
-    return {
+    rarity_display = chosen_template.get_rarity_display()
+    result: Dict[str, Any] = {
         "获得门客": guest.display_name,
         "稀有度": rarity_display,
         "_message": f"获得门客 {guest.display_name}（{rarity_display}）",
     }
+    if is_world_unique_template(chosen_template):
+        result["全服唯一"] = True
+    return result
 
 
 def _apply_tool(item: InventoryItem) -> Dict[str, Any]:
@@ -1181,6 +1373,7 @@ def use_inventory_item(
     binding_mode: str | None = None,
     target_manor_id: int | None = None,
     guest_template_key: str | None = None,
+    required_item_pool_consumption: dict[str, int] | None = None,
 ) -> Dict[str, Any]:
     """
     使用背包物品（仓库可用）。
@@ -1280,11 +1473,16 @@ def use_inventory_item(
     validate_inventory_item_group(locked_item, normalized_quantity, binding_mode)
     setattr(locked_item, "_use_binding_mode", binding_mode)
     setattr(locked_item, "_selected_guest_template_key", guest_template_key)
+    setattr(locked_item, "_required_item_pool_consumption", required_item_pool_consumption)
     setattr(
         locked_item,
         "_use_source_is_bound",
         binding_mode == "bound" if binding_mode is not None else locked_item.bound_quantity > 0,
     )
+    if required_item_pool_consumption is not None:
+        locked_payload = template.effect_payload
+        if not isinstance(locked_payload, dict) or "required_item_pool" not in locked_payload:
+            raise ItemNotUsableError(template.name, message="此物品不支持自定义材料配比")
     if normalized_target_manor_id is not None:
         locked_payload = template.effect_payload
         locked_action = locked_payload.get("action") if isinstance(locked_payload, dict) else None

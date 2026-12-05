@@ -5,6 +5,7 @@ heroes:
     avatar: monkey/orange/李世民.png
     default_gender: male
     archetype: military
+    is_world_unique: true
     flavor: （598年—649年）唐太宗，唐朝第二位皇帝。隋末随父李渊起兵，以秦王身份转战四方，虎牢一战击败窦建德、迫降王世充，为唐朝统一奠定重要基础。玄武门之变后即位，重用房玄龄、杜如晦、魏征等人，重视纳谏，整饬吏治，减轻赋役，开出贞观之治的气象。对外击败东突厥，拓展唐朝在西域的影响，晚年亲征高句丽却未能如愿。由沙场走上御座，他既能断大事，也愿听逆耳之言；开创盛世的雄心与夺嫡流血的往事相伴，使这位帝王的从容之下，始终带着锋利的权力意志。
     growth_range:
     - 9
@@ -19,6 +20,7 @@ heroes:
     avatar: monkey/orange/杨坚.png
     default_gender: male
     archetype: military
+    is_world_unique: true
     flavor: （541年—604年）隋文帝，隋朝开国皇帝。出身关陇贵族，以北周外戚与重臣身份掌权，581年受禅建隋。即位后平定反对势力，589年遣军灭陈，结束长期南北分裂。治政务求严整，推行三省六部体制，修订《开皇律》，整顿户籍与赋役，兴建仓储，使战乱后的经济渐次恢复，形成开皇之治。他重视中央选官，力图将人事与财赋握在朝廷手中。晚年猜忌渐重，废太子杨勇而改立杨广，宫廷裂痕由此加深。节俭、自律、勤于政务是他的底色，对秩序近乎严苛的追求，也伴随其一生。
     growth_range:
     - 8
@@ -33,6 +35,7 @@ heroes:
     avatar: monkey/orange/武曌.png
     default_gender: female
     archetype: civil
+    is_world_unique: true
     flavor: （624年—705年）即武则天，唐高宗皇后、武周皇帝。由才人入宫，历经宫廷沉浮，成为皇后并逐步参与政务。临朝之后，她于690年称帝，改国号为周，将权柄真正握在自己手中。她扩大科举取士，重视荐举，任用狄仁杰等官员，以识人用人的手腕维持朝局；也倚重酷吏，严厉镇压宗室与反对势力，使宫阙内外常伴杀伐。晚年宠信近臣，705年神龙政变后退位，唐朝国号恢复。她善于把握时势，也敢于越过旧有秩序，以非凡韧性走到帝位之巅。乾陵无字碑静立千年，将未尽的褒贬留给后人。
     growth_range:
     - 8
@@ -480,7 +483,7 @@ heroes:
   blue:
   - key: hist_suitang_0033_peixingjian
     name: 裴行俭
-    avatar: monkey_wu_male2.png
+    avatar: monkey_wu_male8.png
     default_gender: male
     archetype: military
     flavor: （619年—682年）唐代将领、官员，字守约，绛州闻喜人。裴行俭曾任洮州道行军总管、安西大都护，平定西突厥阿史那都支，又以计擒获阿史那奉职；他擅长识拔将才，曾举荐程务挺、王方翼等人；后突厥复叛，他以反间计擒阿史那伏念，永淳元年卒于任上。
@@ -494,7 +497,7 @@ heroes:
       agility: 12
   - key: hist_suitang_0034_zhangshuo
     name: 张说
-    avatar: monkey/其他随机角色/文049_男.png
+    avatar: monkey/其他随机角色/文134_男.png
     default_gender: male
     archetype: civil
     flavor: （667年—730年）唐代宰相、文学家，字道济，洛阳人。张说历任中书令、兵部尚书，曾主持朔方军务，开元年间三次入相；他参与修订律令、撰写诏诰，文辞典重雅正，为开元前期朝廷大手笔，卒后陪葬桥陵，谥号文贞。
@@ -508,7 +511,7 @@ heroes:
       agility: 12
   - key: hist_suitang_0036_shisiming
     name: 史思明
-    avatar: monkey/其他随机角色/武047_男.png
+    avatar: monkey_wu_male8.png
     default_gender: male
     archetype: military
     flavor: （生年不详—761年）安史之乱叛军首领，原为安禄山部将。安禄山死后，史思明杀安庆绪，在范阳称帝，随后攻占洛阳；其子史朝义担心被废，联合部将将他杀死。他骁勇善战而反复无常，其死后史朝义继位，叛乱又延续数年，至广德元年平定。
@@ -522,7 +525,7 @@ heroes:
       agility: 14
   - key: hist_suitang_0038_niusengni
     name: 牛僧孺
-    avatar: pig/文048.png
+    avatar: monkey/其他随机角色/文061_男.png
     default_gender: male
     archetype: civil
     flavor: （779年—848年）唐代宰相，字思黯，进士出身。牛僧孺在牛李党争中与李德裕长期对立，历任户部侍郎、同州刺史、淮南节度使等职，并多次入相；会昌年间遭李德裕排挤，改任东都留守，大中二年卒于洛阳，年七十。
@@ -536,7 +539,7 @@ heroes:
       agility: 14
   - key: hist_suitang_0039_lizhi
     name: 李治
-    avatar: monkey_wen_male3.png
+    avatar: pig/文039.png
     default_gender: male
     archetype: civil
     flavor: （628年—683年）唐高宗，唐太宗第九子。李治即位后继续用兵高句丽，并平定西突厥，显庆年间一度亲理政务；晚年他因风疾缠身，由皇后武则天协助批阅奏章，弘道元年病逝。总章元年唐军攻灭高句丽，设安东都护府，唐朝疆域至此达到极盛。
@@ -550,7 +553,7 @@ heroes:
       agility: 14
   - key: hist_suitang_0040_lixian
     name: 李显
-    avatar: monkey_wen_male3.png
+    avatar: pig_wen_male3.png
     default_gender: male
     archetype: civil
     flavor: （656年—710年）唐中宗，唐高宗与武则天之子，两度即位。李显第一次即位后不久被武则天废为庐陵王，神龙元年复位；复位后他立韦氏为皇后，又放任安乐公主干预朝政，景龙四年被韦后与安乐公主毒杀。其后李隆基发动政变诛灭韦氏，拥立其弟李旦复位。
@@ -564,7 +567,7 @@ heroes:
       agility: 16
   - key: hist_suitang_0041_lidan
     name: 李旦
-    avatar: monkey_wen_male3.png
+    avatar: monkey/其他随机角色/文125_男.png
     default_gender: male
     archetype: civil
     flavor: （662年—716年）唐睿宗，唐高宗之子，两度即位。李旦第一次即位后不久被武则天废为相王，唐隆元年在诛灭韦氏后复位；景云三年，他将皇位传给太子李隆基，退为太上皇，开元四年病逝。先天二年太平公主谋乱伏诛，此后李旦不问政事。
@@ -578,7 +581,7 @@ heroes:
       agility: 12
   - key: hist_suitang_0042_liliheng
     name: 李亨
-    avatar: monkey_wen_male5.png
+    avatar: pig/文030.png
     default_gender: male
     archetype: civil
     flavor: （711年—762年）唐肃宗，唐玄宗之子。安史之乱中，李亨在灵武即位，任用郭子仪、李光弼等将领，并借回鹘兵收复长安、洛阳，迎玄宗还京；战乱期间他倚重宦官李辅国，宝应元年病逝于长安，太子李豫继位，是为代宗。
@@ -592,7 +595,7 @@ heroes:
       agility: 12
   - key: hist_suitang_0043_liyu
     name: 李豫
-    avatar: monkey/其他随机角色/文037_男.png
+    avatar: pig/文045.png
     default_gender: male
     archetype: civil
     flavor: （726年—779年）唐代宗，唐肃宗之子。安史之乱后期即位，任用郭子仪等平定安史余部。广德元年吐蕃攻入长安，他出奔陕州，后命郭子仪收复；在位期间又应对藩镇割据。他采纳刘晏建议整顿漕运，改善关中粮运。大历十四年病逝。
@@ -606,7 +609,7 @@ heroes:
       agility: 12
   - key: hist_suitang_0044_lichun
     name: 李纯
-    avatar: monkey_wen_male3.png
+    avatar: monkey/其他随机角色/文107_男.png
     default_gender: male
     archetype: civil
     flavor: （778年—820年）唐宪宗，唐顺宗之子。李纯即位后任用裴度、李愬等人，先后平定淮西、淄青等藩镇，元和年间收回部分州镇，史称“元和中兴”，其削藩之举一度重振中央权威；元和十五年暴崩，或云为宦官陈弘志等所弑，官方则称服食丹药中毒。
@@ -620,7 +623,7 @@ heroes:
       agility: 10
   - key: hist_suitang_0045_lichen
     name: 李忱
-    avatar: monkey_wen_male3.png
+    avatar: monkey_wen_male7.png
     default_gender: male
     archetype: civil
     flavor: （810年—859年）唐宣宗，唐宪宗之子。李忱即位后亲自处理奏章，裁抑宦官、整顿吏治，又收复河湟部分地区，史称“大中之治”；他勤于政事，用法严明，晚年却迷信方术，大中十三年因服食丹药病重去世，皇位由唐懿宗继承。
@@ -634,7 +637,7 @@ heroes:
       agility: 10
   - key: hist_suitang_0031_weiyingwu
     name: 韦应物
-    avatar: pig_wen_male3.png
+    avatar: pig/文033.png
     default_gender: male
     archetype: civil
     flavor: （737年—792年）京兆长安人，唐代诗人、官员。少年时曾任玄宗的三卫郎，安史之乱后折节读书，历任洛阳丞、滁州刺史、江州刺史、苏州刺史，世称“韦苏州”。其诗多写地方政务、民生与山水，风格清淡简远，与王维、孟浩然、柳宗元并称“王孟韦柳”，《滁州西涧》为传诵名篇，著有《韦苏州集》。

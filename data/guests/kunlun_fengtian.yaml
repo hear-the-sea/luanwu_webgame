@@ -7,7 +7,7 @@ heroes:
       recruitable: false
       default_gender: male
       default_morality: 98
-      avatar: monkey/orange/轩辕.png
+      avatar: monkey/orange/黄帝.png
       flavor: >-
         轩辕黄帝平定蚩尤、一统华夏之后，留下一缕人道龙脉意志镇守昆仑封天坛。此刻显化的并非凡俗帝王之躯，而是凝聚历代人间正统与征伐威仪的圣皇法相。他手持轩辕圣剑压阵中军，剑气纵横三路、专破坚甲；一旦战至白热、气血跌落三成半，九州龙脉便会随之共鸣，运势暴涨，圣剑化作四道煌煌剑光横扫全阵，唯有百炼之师方能正面承受人皇威压。
       skills: [kunlun_xuanyuan_sword, kunlun_xuanyuan_dragon_pulse]

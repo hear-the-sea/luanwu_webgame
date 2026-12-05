@@ -264,6 +264,66 @@ items:
       blueprint_forging_requirements: {}
       experience_fruit_source: battle_salvage
 
+  - key: mission_chest_v3_sengoku_fenghualu
+    name: 战国风华录宝箱
+    description: 通关「战国风华录」所得的战国秘匣。开启必得银两与补血丹，随机获得日本战国人物卡，并有机会额外获得经验菠萝。
+    effect_type: loot_box
+    category: chest_supply
+    subcategory: mission_chest
+    rarity: blue
+    tradeable: false
+    price: 0
+    storage_space: 5
+    is_usable: true
+    image: mission_chest_v1.png
+    effect_payload:
+      mission_reward_version: 1
+      mission_key: sengoku_fenghualu
+      reward_theme: 战国收集：银两、补血丹与日本战国人物卡（配商铺卷轴兑换织田信长、九位全服唯一紫将与森兰丸）
+      reward_balance_version: 3
+      resources:
+        silver: 20000
+      item_rewards:
+        - item_key: buxuedan
+          min_quantity: 2
+          max_quantity: 2
+      random_item_groups:
+        - label: 战国人物卡
+          chance: 1.0
+          min_quantity: 1
+          max_quantity: 2
+          choices:
+            - item_key: sengoku_card_oda_nobunaga
+              weight: 40
+            - item_key: sengoku_card_tokugawa_ieyasu
+              weight: 100
+            - item_key: sengoku_card_uesugi_kenshin
+              weight: 100
+            - item_key: sengoku_card_toyotomi_hideyoshi
+              weight: 100
+            - item_key: sengoku_card_takeda_shingen
+              weight: 100
+            - item_key: sengoku_card_sanada_yukimura
+              weight: 100
+            - item_key: sengoku_card_otani_yoshitsugu
+              weight: 100
+            - item_key: sengoku_card_mori_motonari
+              weight: 100
+            - item_key: sengoku_card_sanada_masayuki
+              weight: 100
+            - item_key: sengoku_card_ishida_mitsunari
+              weight: 100
+        - label: experience_pineapple
+          chance: 0.3
+          min_quantity: 2
+          max_quantity: 2
+          choices:
+            - item_key: experience_pineapple
+              weight: 1
+      blueprint_material_support: {}
+      blueprint_forging_requirements: {}
+      experience_fruit_source: battle_salvage
+
 
   - key: grain
     name: 粮食
@@ -2082,6 +2142,434 @@ items:
         - template_key: hist_sljnbc_0425
           weight: 100
 
+  # 日本战国人物卡（战国风华录产出，可交易）
+  - key: sengoku_card_oda_nobunaga
+    name: 织田信长人物卡
+    description: 出自「战国风华录」的霸主信物。集齐 200 张并配合商铺「织田信长召唤卷轴」可召唤橙色门客「织田信长」，也可混入任意战国人物卡累计 200 张召唤「森兰丸」。
+    effect_type: tool
+    category: guest_growth
+    subcategory: guest_summon
+    rarity: orange
+    tradeable: true
+    price: 8000
+    storage_space: 1
+    is_usable: false
+    image: super_guest_summon_card.png
+    effect_payload: {}
+
+  - key: sengoku_card_tokugawa_ieyasu
+    name: 德川家康人物卡
+    description: 出自「战国风华录」的大名信物。集齐 200 张并配合商铺「德川家康召唤卷轴」可召唤全服唯一紫色门客「德川家康」，也可计入「森兰丸」任意 200 张召唤池。
+    effect_type: tool
+    category: guest_growth
+    subcategory: guest_summon
+    rarity: purple
+    tradeable: true
+    price: 5000
+    storage_space: 1
+    is_usable: false
+    image: chiyou_card.png
+    effect_payload: {}
+
+  - key: sengoku_card_uesugi_kenshin
+    name: 上杉谦信人物卡
+    description: 出自「战国风华录」的大名信物。集齐 200 张并配合商铺「上杉谦信召唤卷轴」可召唤全服唯一紫色门客「上杉谦信」，也可计入「森兰丸」任意 200 张召唤池。
+    effect_type: tool
+    category: guest_growth
+    subcategory: guest_summon
+    rarity: purple
+    tradeable: true
+    price: 5000
+    storage_space: 1
+    is_usable: false
+    image: chiyou_card.png
+    effect_payload: {}
+
+  - key: sengoku_card_toyotomi_hideyoshi
+    name: 丰臣秀吉人物卡
+    description: 出自「战国风华录」的大名信物。集齐 200 张并配合商铺「丰臣秀吉召唤卷轴」可召唤全服唯一紫色门客「丰臣秀吉」，也可计入「森兰丸」任意 200 张召唤池。
+    effect_type: tool
+    category: guest_growth
+    subcategory: guest_summon
+    rarity: purple
+    tradeable: true
+    price: 5000
+    storage_space: 1
+    is_usable: false
+    image: chiyou_card.png
+    effect_payload: {}
+
+  - key: sengoku_card_takeda_shingen
+    name: 武田信玄人物卡
+    description: 出自「战国风华录」的大名信物。集齐 200 张并配合商铺「武田信玄召唤卷轴」可召唤全服唯一紫色门客「武田信玄」，也可计入「森兰丸」任意 200 张召唤池。
+    effect_type: tool
+    category: guest_growth
+    subcategory: guest_summon
+    rarity: purple
+    tradeable: true
+    price: 5000
+    storage_space: 1
+    is_usable: false
+    image: chiyou_card.png
+    effect_payload: {}
+
+  - key: sengoku_card_sanada_yukimura
+    name: 真田幸村人物卡
+    description: 出自「战国风华录」的大名信物。集齐 200 张并配合商铺「真田幸村召唤卷轴」可召唤全服唯一紫色门客「真田幸村」，也可计入「森兰丸」任意 200 张召唤池。
+    effect_type: tool
+    category: guest_growth
+    subcategory: guest_summon
+    rarity: purple
+    tradeable: true
+    price: 5000
+    storage_space: 1
+    is_usable: false
+    image: chiyou_card.png
+    effect_payload: {}
+
+  - key: sengoku_card_otani_yoshitsugu
+    name: 大谷吉继人物卡
+    description: 出自「战国风华录」的大名信物。集齐 200 张并配合商铺「大谷吉继召唤卷轴」可召唤全服唯一紫色门客「大谷吉继」，也可计入「森兰丸」任意 200 张召唤池。
+    effect_type: tool
+    category: guest_growth
+    subcategory: guest_summon
+    rarity: purple
+    tradeable: true
+    price: 5000
+    storage_space: 1
+    is_usable: false
+    image: chiyou_card.png
+    effect_payload: {}
+
+  - key: sengoku_card_mori_motonari
+    name: 毛利元就人物卡
+    description: 出自「战国风华录」的大名信物。集齐 200 张并配合商铺「毛利元就召唤卷轴」可召唤全服唯一紫色门客「毛利元就」，也可计入「森兰丸」任意 200 张召唤池。
+    effect_type: tool
+    category: guest_growth
+    subcategory: guest_summon
+    rarity: purple
+    tradeable: true
+    price: 5000
+    storage_space: 1
+    is_usable: false
+    image: chiyou_card.png
+    effect_payload: {}
+
+  - key: sengoku_card_sanada_masayuki
+    name: 真田昌幸人物卡
+    description: 出自「战国风华录」的大名信物。集齐 200 张并配合商铺「真田昌幸召唤卷轴」可召唤全服唯一紫色门客「真田昌幸」，也可计入「森兰丸」任意 200 张召唤池。
+    effect_type: tool
+    category: guest_growth
+    subcategory: guest_summon
+    rarity: purple
+    tradeable: true
+    price: 5000
+    storage_space: 1
+    is_usable: false
+    image: chiyou_card.png
+    effect_payload: {}
+
+  - key: sengoku_card_ishida_mitsunari
+    name: 石田三成人物卡
+    description: 出自「战国风华录」的大名信物。集齐 200 张并配合商铺「石田三成召唤卷轴」可召唤全服唯一紫色门客「石田三成」，也可计入「森兰丸」任意 200 张召唤池。
+    effect_type: tool
+    category: guest_growth
+    subcategory: guest_summon
+    rarity: purple
+    tradeable: true
+    price: 5000
+    storage_space: 1
+    is_usable: false
+    image: chiyou_card.png
+    effect_payload: {}
+
+  # 日本战国商铺召唤卷轴（11 种）
+  - key: sengoku_oda_nobunaga_guest_scroll
+    name: 织田信长召唤卷轴
+    description: 商铺售卖的战国召唤卷轴。消耗本卷轴与 200 张「织田信长人物卡」，即可召唤非唯一橙色门客「织田信长」（同一庄园最多同时持有 1 名）。
+    effect_type: tool
+    category: guest_growth
+    subcategory: guest_summon
+    rarity: orange
+    tradeable: true
+    price: 8000000
+    storage_space: 200
+    is_usable: true
+    image: zhuyingtai_guest_scroll.png
+    effect_payload:
+      action: summon_guest
+      confirm_title: 召唤织田信长
+      confirm_text: 确认消耗本卷轴与 200 张「织田信长人物卡」，召唤橙色门客「织田信长」？
+      confirm_ok_text: 确认召唤
+      required_items:
+        sengoku_card_oda_nobunaga: 200
+      exclusive_template_keys:
+        - sengoku_oda_nobunaga
+      choices:
+        - template_key: sengoku_oda_nobunaga
+          weight: 100
+
+  - key: sengoku_tokugawa_ieyasu_guest_scroll
+    name: 德川家康召唤卷轴
+    description: 商铺售卖的战国召唤卷轴。消耗本卷轴与 200 张「德川家康人物卡」，即可召唤全服唯一紫色门客「德川家康」；使用界面可查看其当前仕官情况，若已仕官于他人庄园则不会消耗任何物品。
+    effect_type: tool
+    category: guest_growth
+    subcategory: guest_summon
+    rarity: purple
+    tradeable: true
+    price: 6000000
+    storage_space: 150
+    is_usable: true
+    image: zhuyingtai_guest_scroll.png
+    effect_payload:
+      action: summon_guest
+      confirm_title: 召唤德川家康
+      confirm_text: 确认消耗本卷轴与 200 张「德川家康人物卡」，召唤全服唯一紫色门客「德川家康」？
+      confirm_ok_text: 确认召唤
+      required_items:
+        sengoku_card_tokugawa_ieyasu: 200
+      exclusive_template_keys:
+        - sengoku_tokugawa_ieyasu
+      choices:
+        - template_key: sengoku_tokugawa_ieyasu
+          weight: 100
+
+  - key: sengoku_uesugi_kenshin_guest_scroll
+    name: 上杉谦信召唤卷轴
+    description: 商铺售卖的战国召唤卷轴。消耗本卷轴与 200 张「上杉谦信人物卡」，即可召唤全服唯一紫色门客「上杉谦信」；使用界面可查看其当前仕官情况，若已仕官于他人庄园则不会消耗任何物品。
+    effect_type: tool
+    category: guest_growth
+    subcategory: guest_summon
+    rarity: purple
+    tradeable: true
+    price: 6000000
+    storage_space: 150
+    is_usable: true
+    image: zhuyingtai_guest_scroll.png
+    effect_payload:
+      action: summon_guest
+      confirm_title: 召唤上杉谦信
+      confirm_text: 确认消耗本卷轴与 200 张「上杉谦信人物卡」，召唤全服唯一紫色门客「上杉谦信」？
+      confirm_ok_text: 确认召唤
+      required_items:
+        sengoku_card_uesugi_kenshin: 200
+      exclusive_template_keys:
+        - sengoku_uesugi_kenshin
+      choices:
+        - template_key: sengoku_uesugi_kenshin
+          weight: 100
+
+  - key: sengoku_toyotomi_hideyoshi_guest_scroll
+    name: 丰臣秀吉召唤卷轴
+    description: 商铺售卖的战国召唤卷轴。消耗本卷轴与 200 张「丰臣秀吉人物卡」，即可召唤全服唯一紫色门客「丰臣秀吉」；使用界面可查看其当前仕官情况，若已仕官于他人庄园则不会消耗任何物品。
+    effect_type: tool
+    category: guest_growth
+    subcategory: guest_summon
+    rarity: purple
+    tradeable: true
+    price: 6000000
+    storage_space: 150
+    is_usable: true
+    image: zhuyingtai_guest_scroll.png
+    effect_payload:
+      action: summon_guest
+      confirm_title: 召唤丰臣秀吉
+      confirm_text: 确认消耗本卷轴与 200 张「丰臣秀吉人物卡」，召唤全服唯一紫色门客「丰臣秀吉」？
+      confirm_ok_text: 确认召唤
+      required_items:
+        sengoku_card_toyotomi_hideyoshi: 200
+      exclusive_template_keys:
+        - sengoku_toyotomi_hideyoshi
+      choices:
+        - template_key: sengoku_toyotomi_hideyoshi
+          weight: 100
+
+  - key: sengoku_takeda_shingen_guest_scroll
+    name: 武田信玄召唤卷轴
+    description: 商铺售卖的战国召唤卷轴。消耗本卷轴与 200 张「武田信玄人物卡」，即可召唤全服唯一紫色门客「武田信玄」；使用界面可查看其当前仕官情况，若已仕官于他人庄园则不会消耗任何物品。
+    effect_type: tool
+    category: guest_growth
+    subcategory: guest_summon
+    rarity: purple
+    tradeable: true
+    price: 6000000
+    storage_space: 150
+    is_usable: true
+    image: zhuyingtai_guest_scroll.png
+    effect_payload:
+      action: summon_guest
+      confirm_title: 召唤武田信玄
+      confirm_text: 确认消耗本卷轴与 200 张「武田信玄人物卡」，召唤全服唯一紫色门客「武田信玄」？
+      confirm_ok_text: 确认召唤
+      required_items:
+        sengoku_card_takeda_shingen: 200
+      exclusive_template_keys:
+        - sengoku_takeda_shingen
+      choices:
+        - template_key: sengoku_takeda_shingen
+          weight: 100
+
+  - key: sengoku_sanada_yukimura_guest_scroll
+    name: 真田幸村召唤卷轴
+    description: 商铺售卖的战国召唤卷轴。消耗本卷轴与 200 张「真田幸村人物卡」，即可召唤全服唯一紫色门客「真田幸村」；使用界面可查看其当前仕官情况，若已仕官于他人庄园则不会消耗任何物品。
+    effect_type: tool
+    category: guest_growth
+    subcategory: guest_summon
+    rarity: purple
+    tradeable: true
+    price: 6000000
+    storage_space: 150
+    is_usable: true
+    image: zhuyingtai_guest_scroll.png
+    effect_payload:
+      action: summon_guest
+      confirm_title: 召唤真田幸村
+      confirm_text: 确认消耗本卷轴与 200 张「真田幸村人物卡」，召唤全服唯一紫色门客「真田幸村」？
+      confirm_ok_text: 确认召唤
+      required_items:
+        sengoku_card_sanada_yukimura: 200
+      exclusive_template_keys:
+        - sengoku_sanada_yukimura
+      choices:
+        - template_key: sengoku_sanada_yukimura
+          weight: 100
+
+  - key: sengoku_otani_yoshitsugu_guest_scroll
+    name: 大谷吉继召唤卷轴
+    description: 商铺售卖的战国召唤卷轴。消耗本卷轴与 200 张「大谷吉继人物卡」，即可召唤全服唯一紫色门客「大谷吉继」；使用界面可查看其当前仕官情况，若已仕官于他人庄园则不会消耗任何物品。
+    effect_type: tool
+    category: guest_growth
+    subcategory: guest_summon
+    rarity: purple
+    tradeable: true
+    price: 6000000
+    storage_space: 150
+    is_usable: true
+    image: zhuyingtai_guest_scroll.png
+    effect_payload:
+      action: summon_guest
+      confirm_title: 召唤大谷吉继
+      confirm_text: 确认消耗本卷轴与 200 张「大谷吉继人物卡」，召唤全服唯一紫色门客「大谷吉继」？
+      confirm_ok_text: 确认召唤
+      required_items:
+        sengoku_card_otani_yoshitsugu: 200
+      exclusive_template_keys:
+        - sengoku_otani_yoshitsugu
+      choices:
+        - template_key: sengoku_otani_yoshitsugu
+          weight: 100
+
+  - key: sengoku_mori_motonari_guest_scroll
+    name: 毛利元就召唤卷轴
+    description: 商铺售卖的战国召唤卷轴。消耗本卷轴与 200 张「毛利元就人物卡」，即可召唤全服唯一紫色门客「毛利元就」；使用界面可查看其当前仕官情况，若已仕官于他人庄园则不会消耗任何物品。
+    effect_type: tool
+    category: guest_growth
+    subcategory: guest_summon
+    rarity: purple
+    tradeable: true
+    price: 6000000
+    storage_space: 150
+    is_usable: true
+    image: zhuyingtai_guest_scroll.png
+    effect_payload:
+      action: summon_guest
+      confirm_title: 召唤毛利元就
+      confirm_text: 确认消耗本卷轴与 200 张「毛利元就人物卡」，召唤全服唯一紫色门客「毛利元就」？
+      confirm_ok_text: 确认召唤
+      required_items:
+        sengoku_card_mori_motonari: 200
+      exclusive_template_keys:
+        - sengoku_mori_motonari
+      choices:
+        - template_key: sengoku_mori_motonari
+          weight: 100
+
+  - key: sengoku_sanada_masayuki_guest_scroll
+    name: 真田昌幸召唤卷轴
+    description: 商铺售卖的战国召唤卷轴。消耗本卷轴与 200 张「真田昌幸人物卡」，即可召唤全服唯一紫色门客「真田昌幸」；使用界面可查看其当前仕官情况，若已仕官于他人庄园则不会消耗任何物品。
+    effect_type: tool
+    category: guest_growth
+    subcategory: guest_summon
+    rarity: purple
+    tradeable: true
+    price: 6000000
+    storage_space: 150
+    is_usable: true
+    image: zhuyingtai_guest_scroll.png
+    effect_payload:
+      action: summon_guest
+      confirm_title: 召唤真田昌幸
+      confirm_text: 确认消耗本卷轴与 200 张「真田昌幸人物卡」，召唤全服唯一紫色门客「真田昌幸」？
+      confirm_ok_text: 确认召唤
+      required_items:
+        sengoku_card_sanada_masayuki: 200
+      exclusive_template_keys:
+        - sengoku_sanada_masayuki
+      choices:
+        - template_key: sengoku_sanada_masayuki
+          weight: 100
+
+  - key: sengoku_ishida_mitsunari_guest_scroll
+    name: 石田三成召唤卷轴
+    description: 商铺售卖的战国召唤卷轴。消耗本卷轴与 200 张「石田三成人物卡」，即可召唤全服唯一紫色门客「石田三成」；使用界面可查看其当前仕官情况，若已仕官于他人庄园则不会消耗任何物品。
+    effect_type: tool
+    category: guest_growth
+    subcategory: guest_summon
+    rarity: purple
+    tradeable: true
+    price: 6000000
+    storage_space: 150
+    is_usable: true
+    image: zhuyingtai_guest_scroll.png
+    effect_payload:
+      action: summon_guest
+      confirm_title: 召唤石田三成
+      confirm_text: 确认消耗本卷轴与 200 张「石田三成人物卡」，召唤全服唯一紫色门客「石田三成」？
+      confirm_ok_text: 确认召唤
+      required_items:
+        sengoku_card_ishida_mitsunari: 200
+      exclusive_template_keys:
+        - sengoku_ishida_mitsunari
+      choices:
+        - template_key: sengoku_ishida_mitsunari
+          weight: 100
+
+  - key: sengoku_mori_ranmaru_guest_scroll
+    name: 森兰丸召唤卷轴
+    description: 商铺售卖的战国召唤卷轴。消耗本卷轴与任意日本战国人物卡合计 200 张，即可召唤非唯一蓝色门客「森兰丸」（同一庄园最多同时持有 1 名）。
+    effect_type: tool
+    category: guest_growth
+    subcategory: guest_summon
+    rarity: blue
+    tradeable: true
+    price: 3000000
+    storage_space: 100
+    is_usable: true
+    image: liangshanbo_guest_scroll.png
+    effect_payload:
+      action: summon_guest
+      confirm_title: 召唤森兰丸
+      confirm_text: 请选择要消耗的日本战国人物卡（合计 200 张），召唤蓝色门客「森兰丸」。
+      confirm_ok_text: 确认召唤
+      required_item_pool:
+        total_quantity: 200
+        item_keys:
+          - sengoku_card_tokugawa_ieyasu
+          - sengoku_card_uesugi_kenshin
+          - sengoku_card_toyotomi_hideyoshi
+          - sengoku_card_takeda_shingen
+          - sengoku_card_sanada_yukimura
+          - sengoku_card_otani_yoshitsugu
+          - sengoku_card_mori_motonari
+          - sengoku_card_sanada_masayuki
+          - sengoku_card_ishida_mitsunari
+          - sengoku_card_oda_nobunaga
+      exclusive_template_keys:
+        - sengoku_mori_ranmaru
+      choices:
+        - template_key: sengoku_mori_ranmaru
+          weight: 100
+
   - key: peerless_general_upgrade_token
     name: 《上将的自我修养》残卷1
     description: 上将也得读书！可将潘凤或邢道荣升为蓝色品质。升阶后回到1级，属性重新生成，技能清空，装备退回仓库。
@@ -2406,7 +2894,7 @@ items:
 
   - key: super_guest_summon_card
     name: 超级门客召唤卡
-    description: 使用后从所有可通过招募获得的橙色门客中，随机召唤一名庄园尚未拥有的门客；橙色门客全部获得后无法使用且不会消耗道具。
+    description: 使用后从当前在野的可招募橙色门客中，随机召唤一名庄园尚未拥有的门客；全服无在野可招募橙色门客时无法使用且不会消耗道具。
     effect_type: tool
     category: guest_growth
     subcategory: guest_summon

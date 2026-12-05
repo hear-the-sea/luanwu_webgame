@@ -143,7 +143,7 @@ heroes:
   blue:
   - key: hist_qinhan_0174
     name: 灌夫
-    avatar: pig/武010.png
+    avatar: monkey/其他随机角色/武105_男.png
     default_gender: male
     archetype: military
     flavor: （生年不详—前131年）西汉将领，颍阴人。七国之乱时，其父灌孟战死，灌夫率家奴数十人冲入吴军营垒，重伤而返，由此以勇悍闻名，历任中郎将、淮阳太守、太仆。晚年失势，与魏其侯窦婴交好，因在田蚡婚宴上使酒骂座被劾，元光四年与窦婴同被处死。刚直使气，终以酒席失言招祸。
@@ -157,7 +157,7 @@ heroes:
       agility: 12
   - key: hist_qinhan_0180
     name: 田蚡
-    avatar: pig/文028.png
+    avatar: monkey_wen_male7.png
     default_gender: male
     archetype: civil
     flavor: （生年不详—前131年）西汉外戚、权臣，长陵人，汉武帝生母王娡的同母弟。武帝初年封武安侯，后官至丞相，骄横贪权，任官多出其门，与魏其侯窦婴争田结怨。元光四年灌夫使酒骂座案起，他借机构陷，窦婴、灌夫先后被杀；同年他病中屡见二人为祟，惊惧而死。
@@ -171,7 +171,7 @@ heroes:
       agility: 16
   - key: hist_qinhan_0152
     name: 马融
-    avatar: monkey/其他随机角色/文037_男.png
+    avatar: monkey/其他随机角色/文148_男.png
     default_gender: male
     archetype: civil
     flavor: （79年—166年）东汉经学家，字季长，扶风茂陵人，马援从孙。他遍注《周易》《尚书》《毛诗》及三礼，门徒常千余人，郑玄、卢植皆出其门下；又善辞赋、音律。马融曾任南郡太守，因忤大将军梁冀免官，后又依附梁冀，作《西第颂》阿谀，为时论所讥。讲学时前授生徒、后列女乐，生活豪侈。经学成就与士节争议并存。
@@ -185,7 +185,7 @@ heroes:
       agility: 16
   - key: hist_qinhan_0158
     name: 刘奭
-    avatar: monkey_wen_male3.png
+    avatar: pig/文032.png
     default_gender: male
     archetype: civil
     flavor: （前74年—前33年）西汉元帝，汉宣帝之子。少好儒术，即位后以萧望之、周堪等儒臣辅政，减轻刑罚、宽恤百姓；又委信宦官弘恭、石显，使二人得以干预朝政，儒臣多遭排挤。竟宁元年，匈奴呼韩邪单于来朝，汉匈和亲，边境暂安。柔仁好儒而失于制衡，西汉中后期宦官与外戚之患自此渐显。
@@ -199,7 +199,7 @@ heroes:
       agility: 16
   - key: hist_qinhan_0160
     name: 司马谈
-    avatar: monkey/其他随机角色/文_男123.png
+    avatar: pig/文043.png
     default_gender: male
     archetype: civil
     flavor: （生年不详—前110年）西汉太史令，司马迁之父。司马谈负责观测天象、制定历法和掌管典籍，著有《论六家要旨》，比较儒、墨、道、法等学派。临终前，他嘱咐司马迁继任太史令并完成史书，司马迁后来因此撰成《史记》。
@@ -213,7 +213,7 @@ heroes:
       agility: 16
   - key: hist_qinhan_0183
     name: 细君公主
-    avatar: monkey_wen_female10.png
+    avatar: monkey/其他随机角色/文179_女.png
     default_gender: female
     archetype: civil
     flavor: （生年不详—前101年）西汉宗室女，江都王刘建之女。元封年间，她奉汉武帝之命和亲乌孙，为昆莫猎骄靡的右夫人。因语言风俗不通，她作《悲愁歌》抒写思乡之情；昆莫年老，又命她按乌孙习俗改嫁其孙军须靡，生女少夫。约前101年病逝于乌孙，汉廷随后以解忧公主续嫁，和亲以联乌孙、牵制匈奴。
@@ -227,7 +227,7 @@ heroes:
       agility: 16
   - key: hist_qinhan_0184
     name: 缇萦
-    avatar: monkey/其他随机角色/文084_女.png
+    avatar: monkey_wen_female6.png
     default_gender: female
     archetype: civil
     flavor: （生卒年不详）西汉临淄人，名医淳于意之女。文帝十三年，淳于意因故获罪，当受肉刑，被押解长安；缇萦随父入京，上书文帝，陈述受刑者肢体残毁、欲改过而无由，愿没入官婢以赎父罪。文帝感其孝诚，下诏减轻肉刑：黥刑改为髡钳，劓刑、斩左趾改笞刑，斩右趾改弃市。缇萦救父成为汉代刑制改革的重要契机。
@@ -241,7 +241,7 @@ heroes:
       agility: 16
   - key: hist_qinhan_0188
     name: 袁盎
-    avatar: pig/文038.png
+    avatar: monkey/其他随机角色/文144_男.png
     default_gender: male
     archetype: civil
     flavor: （生年不详—前148年）西汉名臣，楚人，后徙居安陵，以敢于直谏著称。文帝时，他曾谏止淮南王刘长骄纵，刘长被废死后又劝文帝分封其子。景帝时与晁错不和，七国之乱中建议诛晁错以谢诸侯。他反对景帝传位梁王刘武，招致梁王怨恨，前148年被梁王遣刺客刺杀。直谏而不善自保，是汉初廷争的典型人物。
@@ -255,7 +255,7 @@ heroes:
       agility: 16
   - key: hist_qinhan_0155
     name: 公孙贺
-    avatar: monkey_wen_male11.png
+    avatar: monkey/其他随机角色/文109_男.png
     default_gender: male
     archetype: civil
     flavor: （生年不详—前92年）西汉重臣，北地义渠人。他娶卫皇后之姊，以外戚受武帝信任，历任太仆、丞相，封葛绎侯。其子公孙敬声任太仆时骄奢不法，擅用北军钱，获罪下狱；公孙贺请求追捕游侠朱安世以赎子罪，反遭朱安世诬告巫蛊。征和元年，父子下狱而死，家族被诛。
@@ -269,7 +269,7 @@ heroes:
       agility: 16
   - key: hist_qinhan_0156
     name: 冯劫
-    avatar: monkey_wen_male11.png
+    avatar: pig/文044.png
     default_gender: male
     archetype: civil
     flavor: （生年不详—约前208年）秦朝将领，二世时与右丞相冯去疾、左丞相李斯同列朝堂。陈胜起兵、天下大乱后，三人共同进谏，请停止阿房宫工程、减轻徭役赋税，以缓民困。秦二世大怒，将他们交吏问罪；冯劫不愿受辱，与冯去疾相继自杀。其谏虽未能挽回秦政，却可见秦末君臣在危局中的最后抗争。
@@ -283,7 +283,7 @@ heroes:
       agility: 16
   - key: hist_qinhan_0157
     name: 冯去疾
-    avatar: monkey_wen_male7.png
+    avatar: monkey/其他随机角色/文男.png
     default_gender: male
     archetype: civil
     flavor: （生年不详—约前208年）秦朝右丞相，秦始皇晚年与李斯共同处理朝政。秦二世即位后，他与将军冯劫、左丞相李斯共同进谏，请停止阿房宫工程、减轻徭役，以缓民困。二世大怒，将三人交吏问罪；冯去疾不愿受辱，与冯劫相继自杀。秦末中枢在危局中最后的一次进谏，就此以悲剧收场。
@@ -297,7 +297,7 @@ heroes:
       agility: 16
   - key: hist_qinhan_0172
     name: 刘衎
-    avatar: monkey_wen_male3.png
+    avatar: pig/文033.png
     default_gender: male
     archetype: civil
     flavor: （前9年—6年）西汉平帝，汉元帝之孙，中山王刘兴之子。哀帝死后无子，王莽迎立年仅九岁的刘衎为帝，改元元始，由王莽以大司马辅政。平帝在位期间，王莽专断朝政，隔绝其母卫氏入京，并逐步培植势力。元始五年，年仅十四岁的平帝去世，史载或疑为王莽毒杀。他死后王莽立孺子婴，西汉名存实亡。
@@ -311,7 +311,7 @@ heroes:
       agility: 16
   - key: hist_qinhan_0173
     name: 刘骜
-    avatar: monkey_wen_male3.png
+    avatar: pig/文028.png
     default_gender: male
     archetype: civil
     flavor: （前51年—前7年）西汉成帝，汉元帝之子，母为王政君。即位后以舅父王凤为大司马大将军，王氏外戚由此把持朝政。他宠爱赵飞燕、赵合德姊妹，先废许皇后，改立赵飞燕为后；因纵情声色，在位二十余年始终无子。绥和二年，刘骜暴死于赵合德宫中，皇位由侄子刘欣继承。外戚与后宫之患，在其朝中同时加深。
@@ -325,7 +325,7 @@ heroes:
       agility: 16
   - key: hist_qinhan_0181
     name: 申屠嘉
-    avatar: monkey/其他随机角色/文049_男.png
+    avatar: monkey/其他随机角色/文102_男.png
     default_gender: male
     archetype: civil
     flavor: （生年不详—前155年）西汉丞相，梁人。汉初以材官蹶张随刘邦征战，文帝时由御史大夫升任丞相，封故安侯。他为官廉直，不受私请，曾因邓通在殿上失礼而召至相府训责。景帝即位后，他反对内史晁错擅凿宗庙墙垣为门，奏请诛之，因景帝袒护晁错而未能如愿，愤懑呕血而死。
@@ -339,7 +339,7 @@ heroes:
       agility: 16
   - key: hist_qinhan_0186
     name: 荀彘
-    avatar: monkey_wen_male11.png
+    avatar: pig/武061.png
     default_gender: male
     archetype: military
     flavor: （生卒年不详）西汉将领，太原广武人，以善御得幸，官至左将军。元封二年，汉武帝发兵征卫氏朝鲜，荀彘率陆军出辽东，楼船将军杨仆率水军自齐渡海。两军初战不利，后荀彘攻破王险城，朝鲜王右渠为臣下所杀。他因与杨仆争功，擅自拘押同僚，回朝后被劾获罪处死。战功与专擅并行，终以失律丧身。
@@ -353,7 +353,7 @@ heroes:
       agility: 16
   - key: hist_qinhan_0161
     name: 吴广
-    avatar: monkey_wu_male16.png
+    avatar: pig/武054.png
     default_gender: male
     archetype: military
     flavor: （生年不详—前208年）秦末起义领袖，阳夏人，字叔。秦二世元年，他与陈胜在大泽乡揭竿而起，成为反秦起义的核心人物之一。陈胜建立张楚后，封吴广为假王，命他监诸将西攻荥阳。因荥阳久攻不下，部将田臧与他意见相左，假借陈胜之命将他杀害，并向陈胜献首。吴广之死，也暴露了起义军内部号令不一的隐患。
@@ -367,7 +367,7 @@ heroes:
       agility: 12
   - key: hist_qinhan_0162
     name: 周昌
-    avatar: pig_wen_male4.png
+    avatar: monkey/其他随机角色/文男.png
     default_gender: male
     archetype: civil
     flavor: （生年不详—约前192年）西汉开国功臣，沛人，周苛从弟。他以口吃而敢于直谏著称。刘邦欲废太子刘盈，周昌当廷力争，盛怒之下仍坚持不可；吕后因此对他心存感激。后他任赵王刘如意的相国，吕后召如意入京，他多次阻拦，终未能阻止如意被害。周昌此后称病不朝，约于惠帝年间去世。
@@ -381,7 +381,7 @@ heroes:
       agility: 16
   - key: hist_qinhan_0163
     name: 审食其
-    avatar: pig_wen_male3.png
+    avatar: monkey/其他随机角色/文133_男.png
     default_gender: male
     archetype: civil
     flavor: （生年不详—前177年）西汉沛县人，刘邦旧臣，早年以舍人随侍，楚汉相争时与吕后一同被项羽扣为人质。吕后临朝后，他受宠信，封辟阳侯，任左丞相，居中用事。吕后去世、诸吕被诛，他经朱建游说闳孺得以免祸。文帝三年，淮南王刘长以旧怨登门将其击杀，朝廷未加深究。外戚近幸的身份，使他始终置身政治漩涡。
@@ -395,7 +395,7 @@ heroes:
       agility: 16
   - key: hist_qinhan_0164
     name: 张耳
-    avatar: pig/文042.png
+    avatar: monkey/其他随机角色/文118_男.png
     default_gender: male
     archetype: civil
     flavor: （生年不详—前202年）秦末汉初赵地人物，大梁人。战国末为信陵君门客，后任外黄令，与陈余结为刎颈之交。陈胜起义后，二人共立赵王，后因巨鹿之围中陈余不肯相救而决裂。项羽分封时张耳为常山王，兵败后归附刘邦；韩信破赵，刘邦封他为赵王。前202年张耳去世，其子张敖嗣位，娶鲁元公主。
@@ -409,7 +409,7 @@ heroes:
       agility: 16
   - key: hist_qinhan_0165
     name: 张苍
-    avatar: pig_wen_male4.png
+    avatar: monkey/其他随机角色/文148_男.png
     default_gender: male
     archetype: civil
     flavor: （生年不详—前152年）西汉名臣，阳武人。秦时为御史，后从刘邦起兵，历任计相、御史大夫，文帝时拜丞相，封北平侯。他精通律历算学，主持厘定汉初历法、音律与度量衡，并增订《九章算术》。晚年牙齿尽落，以人乳为食，享年百余岁。
@@ -423,7 +423,7 @@ heroes:
       agility: 16
   - key: hist_qinhan_0167
     name: 李夫人
-    avatar: monkey_wen_female7.png
+    avatar: monkey/其他随机角色/文163_女.png
     default_gender: female
     archetype: civil
     flavor: （生卒年不详）西汉汉武帝宠妃，中山人，乐师李延年之妹、李广利之姊。李延年以“北方有佳人”之歌进荐，武帝召其入宫，封为夫人。她病重时以被覆面，不肯让武帝见到憔悴之容，以保全昔日形象；死后武帝思念不已，命画其像于甘泉宫，并作赋悼念。其兄李延年、李广利也因她得宠而显贵。
@@ -437,7 +437,7 @@ heroes:
       agility: 16
   - key: hist_qinhan_0168
     name: 李广利
-    avatar: monkey_wu_male1.png
+    avatar: monkey/其他随机角色/武037_男.png
     default_gender: male
     archetype: military
     flavor: （生年不详—前88年）西汉将领，中山人，李夫人之兄。太初年间任贰师将军，两次远征大宛，最终取得汗血马，封海西侯。此后多次率军出击匈奴，天汉二年先胜后败；征和三年以七万骑深入，兵败后投降匈奴。匈奴单于以女妻之，后因卫律进谗，被单于杀死。以外戚骤贵而屡丧师，其成败与武帝晚年的用人偏私相关。
@@ -451,7 +451,7 @@ heroes:
       agility: 12
   - key: hist_qinhan_0169
     name: 杨仆
-    avatar: monkey_wen_male11.png
+    avatar: monkey/其他随机角色/武113_男.png
     default_gender: male
     archetype: military
     flavor: （生卒年不详）西汉将领，宜阳人，汉武帝时任楼船将军，以水军见长。元鼎年间，他率军平定南越，与伏波将军路博德会师番禺；后又参与平定东越。元封二年征卫氏朝鲜，他率水军自齐渡海，初战失利，与左将军荀彘争功，反被对方拘押。回朝后获罪下狱，赎为庶人。其起伏可见武帝朝边将的功罪无常。
@@ -465,7 +465,7 @@ heroes:
       agility: 16
   - key: hist_qinhan_0170
     name: 段会宗
-    avatar: pig/文031.png
+    avatar: monkey_wen_male10.png
     default_gender: male
     archetype: civil
     flavor: （前83年—前9年）西汉官员，天水上邽人，字子松。他多次出任西域都护，熟悉乌孙等国国情，曾以少数随从深入乌孙，处理其内部争端，维护汉廷威信。段会宗性情刚直，重功名，在任期间安抚诸国、维护商路。前9年卒于任上，年七十五。
@@ -507,7 +507,7 @@ heroes:
       agility: 16
   - key: hist_qinhan_0176
     name: 王离
-    avatar: monkey/其他随机角色/武037_男.png
+    avatar: monkey/其他随机角色/武047_男.png
     default_gender: male
     archetype: military
     flavor: （生年不详—前207年）秦将，频阳东乡人，王翦之孙、王贲之子。蒙恬被囚后，他接掌北方边防军。秦二世二年，王离率军南下，与章邯合围赵王歇于巨鹿，并筑甬道输送粮草。项羽渡河后破釜沉舟，九战断绝甬道，大破秦军，王离被俘，部将或死或降。巨鹿一败，秦军主力瓦解，秦朝覆亡之势已不可挽回。
@@ -521,7 +521,7 @@ heroes:
       agility: 12
   - key: hist_qinhan_0177
     name: 王绾
-    avatar: pig/文048.png
+    avatar: monkey/其他随机角色/文133_男.png
     default_gender: male
     archetype: civil
     flavor: （生卒年不详）秦朝丞相。秦统一六国后，他为新并入地区政务的主要主持者之一，曾与李斯等议定“皇帝”尊号。关于如何治理关东故地，王绾建议分封诸子为王，以镇抚远方；李斯则主张推行郡县、由中央直接任免官吏。秦始皇最终采纳李斯之议，分封之议遂废。王绾之议虽未行，却反映出秦初关于帝国体制的两种取向。
@@ -535,7 +535,7 @@ heroes:
       agility: 16
   - key: hist_qinhan_0178
     name: 班彪
-    avatar: monkey/其他随机角色/文037_男.png
+    avatar: monkey/其他随机角色/文157_男.png
     default_gender: male
     archetype: civil
     flavor: （3年—54年）东汉史学家，扶风安陵人，字叔皮，班固、班昭之父。新莽末年，他作《王命论》劝隗嚣归附汉室，不见采纳，遂避居河西，后劝窦融归汉。入东汉后曾任徐令，病卒于官。班彪续《史记》作后传数十篇，考订西汉史事，为班固撰《汉书》奠定基础。
@@ -549,7 +549,7 @@ heroes:
       agility: 16
   - key: hist_qinhan_0191
     name: 陈余
-    avatar: monkey_wu_male10.png
+    avatar: pig_wu_male2.png
     default_gender: male
     archetype: military
     flavor: （生年不详—前204年）秦末赵地将领，大梁人，好儒术，与张耳结为刎颈之交。陈胜起义后，二人共同拥立赵王，后因巨鹿之围中陈余拥兵不救，与张耳决裂。项羽分封时，陈余仅得三县，心怀不满，遂借齐兵击走张耳，复立赵歇，自任代王而留驻赵地。前204年，韩信破赵，陈余在泜水战败被杀。
@@ -563,7 +563,7 @@ heroes:
       agility: 12
   - key: hist_qinhan_0193
     name: 陈阿娇
-    avatar: monkey_wen_female7.png
+    avatar: monkey/其他随机角色/文179_女.png
     default_gender: female
     archetype: civil
     flavor: （生卒年不详）西汉皇后，馆陶长公主之女，汉武帝刘彻的第一任皇后。相传刘彻幼时曾言“若得阿娇作妇，当作金屋贮之”，“金屋藏娇”典故即由此而来。她虽被立为皇后，却久无子嗣，又与女巫楚服等行巫蛊祠祭；元光五年事发，被废居长门宫。此后史载其卒年不详，长门之怨也成为后世诗赋反复吟咏的题材。
@@ -577,7 +577,7 @@ heroes:
       agility: 16
   - key: hist_qinhan_0194
     name: 项梁
-    avatar: pig_wu_male5.png
+    avatar: monkey/其他随机角色/武044_男_.png
     default_gender: male
     archetype: military
     flavor: （生年不详—前208年）楚国贵族后裔，下相人，项燕之子、项羽叔父。他因杀人避仇吴中，秦末陈胜起兵后，与项羽杀会稽郡守起事，收编江东子弟八千人。项梁渡江西进，合并陈婴、英布、刘邦等部，立楚怀王孙心为王，重建楚政权。他连破秦军后渐生骄色，二世二年在定陶遭章邯夜袭，兵败战死，部众由项羽接掌。
@@ -591,7 +591,7 @@ heroes:
       agility: 12
   - key: hist_qinhan_0196
     name: 刘炟
-    avatar: monkey_wen_male3.png
+    avatar: monkey/其他随机角色/文116_男.png
     default_gender: male
     archetype: civil
     flavor: （57年—88年）东汉章帝，汉明帝之子。即位后政尚宽厚，废除部分苛法，减轻刑罚，并重视经学。建初四年，他召集群儒于白虎观讨论五经异同，由班固整理成《白虎通义》，成为东汉经学的重要文献。西域方面，他支持班超留驻疏勒，继续经营南道。章和二年病逝，在位十三年，与其父明帝之世并称“明章之治”。
@@ -605,7 +605,7 @@ heroes:
       agility: 16
   - key: hist_qinhan_0197
     name: 刘肇
-    avatar: monkey_wen_male3.png
+    avatar: pig/文011.png
     default_gender: male
     archetype: civil
     flavor: （79年—105年）东汉和帝，汉章帝之子，十岁即位，窦太后临朝，外戚窦宪掌握朝政。永元四年，刘肇联合宦官郑众诛除窦氏，窦宪自杀，从此亲政。他在位期间，班超任西域都护，平定焉耆，西域五十余国归附；又遣甘英西使大秦，抵达波斯湾一带。元兴元年病死。
@@ -619,7 +619,7 @@ heroes:
       agility: 16
   - key: hist_qinhan_0198
     name: 刘保
-    avatar: monkey_wen_male5.png
+    avatar: monkey/其他随机角色/文135_男.png
     default_gender: male
     archetype: civil
     flavor: （115年—144年）东汉顺帝，汉安帝之子，母李氏为阎皇后所害。他先被立为太子，后被废为济阴王；安帝死后，阎太后立幼主刘懿，刘懿不久去世，宦官孙程等十九人发动政变，迎立刘保。即位后，他诛除阎氏，封孙程等为侯，又任梁商为大将军，立梁氏为皇后，梁氏外戚由此崛起。
@@ -633,7 +633,7 @@ heroes:
       agility: 16
   - key: hist_qinhan_0199
     name: 刘志
-    avatar: monkey_wen_male3.png
+    avatar: pig/文031.png
     default_gender: male
     archetype: civil
     flavor: （132年—168年）东汉桓帝，汉章帝曾孙，蠡吾侯刘翼之子。质帝被梁冀毒死后，梁太后与梁冀迎立年仅十五岁的刘志。梁冀专权多年，桓帝隐忍不发，延熹二年联合单超、具瑗等宦官诛杀梁冀，没收其家产。此后宦官五侯得势，与士大夫冲突加剧，延熹九年酿成第一次党锢之祸。永康元年病死。
@@ -704,7 +704,7 @@ heroes:
   green:
   - key: hist_qinhan_0179
     name: 班游
-    avatar: pig/文011.png
+    avatar: monkey_wen_male6.png
     default_gender: male
     archetype: civil
     flavor: （生卒年不详）西汉班氏家族学者，班况之子、班彪伯父。他博学有俊才，汉成帝时官至右曹中郎将，受命与刘向等校阅皇家藏书；因才学见赏，获赐秘书副本，班氏家藏由此渐富。班游早卒，其子班嗣亦显名当世。后来班彪、班固、班昭续成《汉书》，与这一辈的学术积累不无关系。

@@ -107,8 +107,126 @@ def _load_rarity_distribution() -> tuple[int, tuple[tuple[str, int], ...], tuple
     return total_weight, rarity_weights, rarity_distribution
 
 
+@lru_cache(maxsize=1)
+def _load_orange_prestige_scaling() -> tuple[int, tuple[tuple[int, int], ...]] | None:
+    raw = load_yaml_data(
+        RECRUITMENT_RARITY_WEIGHTS_PATH,
+        logger=logger,
+        context="recruitment rarity weights config",
+        default={},
+    )
+    payload = ensure_mapping(raw, logger=logger, context="recruitment rarity weights root")
+    raw_scaling = payload.get("orange_prestige_scaling")
+    if raw_scaling is None:
+        return None
+    scaling_payload = ensure_mapping(
+        raw_scaling,
+        logger=logger,
+        context="recruitment rarity weights root.orange_prestige_scaling",
+    )
+    min_prestige = _load_non_negative_int(
+        scaling_payload.get("min_prestige"),
+        field_name="orange_prestige_scaling.min_prestige",
+    )
+    raw_points = scaling_payload.get("points")
+    if not isinstance(raw_points, list) or not raw_points:
+        raise AssertionError(
+            "invalid recruitment rarity weights orange_prestige_scaling.points: expected non-empty list"
+        )
+
+    parsed_points: list[tuple[int, int]] = []
+    prev_prestige: int | None = None
+    prev_weight: int | None = None
+    for idx, raw_point in enumerate(raw_points):
+        point = ensure_mapping(
+            raw_point,
+            logger=logger,
+            context=f"recruitment rarity weights orange_prestige_scaling.points[{idx}]",
+        )
+        point_prestige = _load_non_negative_int(
+            point.get("prestige"),
+            field_name=f"orange_prestige_scaling.points[{idx}].prestige",
+        )
+        point_weight = _load_non_negative_int(
+            point.get("weight"),
+            field_name=f"orange_prestige_scaling.points[{idx}].weight",
+        )
+        if idx == 0 and point_prestige < min_prestige:
+            raise AssertionError(
+                f"invalid orange_prestige_scaling.points[0].prestige: {point_prestige} < min_prestige ({min_prestige})"
+            )
+        if prev_prestige is not None and point_prestige <= prev_prestige:
+            raise AssertionError(
+                f"invalid orange_prestige_scaling.points[{idx}].prestige: {point_prestige} <= {prev_prestige}"
+            )
+        if prev_weight is not None and point_weight < prev_weight:
+            raise AssertionError(
+                f"invalid orange_prestige_scaling.points[{idx}].weight: {point_weight} < {prev_weight}"
+            )
+        parsed_points.append((point_prestige, point_weight))
+        prev_prestige = point_prestige
+        prev_weight = point_weight
+
+    return min_prestige, tuple(parsed_points)
+
+
+def _normalize_prestige_value(prestige: int) -> int:
+    if isinstance(prestige, bool):
+        raise AssertionError(f"invalid recruitment prestige: {prestige!r}")
+    try:
+        value = int(prestige)
+    except (TypeError, ValueError) as exc:
+        raise AssertionError(f"invalid recruitment prestige: {prestige!r}") from exc
+    return max(0, value)
+
+
+def get_orange_recruitment_min_prestige() -> int:
+    """返回聚贤庄招募橙色门客所需的最低庄园声望门槛。"""
+    scaling = _load_orange_prestige_scaling()
+    if scaling is None:
+        return 0
+    return scaling[0]
+
+
+def resolve_orange_weight_for_prestige(prestige: int, *, base_orange_weight: int | None = None) -> int:
+    """按庄园声望计算聚贤庄橙色门客权重（分段线性平滑插值，低于门槛恒为 0）。"""
+    normalized_prestige = _normalize_prestige_value(prestige)
+    scaling = _load_orange_prestige_scaling()
+    if scaling is None:
+        if base_orange_weight is not None:
+            return int(base_orange_weight)
+        _total, rarity_weights, _distribution = _load_rarity_distribution()
+        return int(dict(rarity_weights).get(GuestRarity.ORANGE, 0))
+
+    min_prestige, points = scaling
+    if normalized_prestige < min_prestige:
+        return 0
+    if normalized_prestige <= points[0][0]:
+        return points[0][1]
+    if normalized_prestige >= points[-1][0]:
+        return points[-1][1]
+
+    for idx in range(len(points) - 1):
+        p0, w0 = points[idx]
+        p1, w1 = points[idx + 1]
+        if p0 <= normalized_prestige <= p1:
+            return w0 + ((normalized_prestige - p0) * (w1 - w0)) // (p1 - p0)
+    return points[-1][1]
+
+
+def can_recruit_orange_with_prestige(prestige: int | None) -> bool:
+    """判断指定声望是否允许通过聚贤庄招募橙色门客。"""
+    if prestige is None:
+        return True
+    normalized_prestige = _normalize_prestige_value(prestige)
+    if normalized_prestige < get_orange_recruitment_min_prestige():
+        return False
+    return resolve_orange_weight_for_prestige(normalized_prestige) > 0
+
+
 def clear_recruitment_rarity_cache() -> None:
     _load_rarity_distribution.cache_clear()
+    _load_orange_prestige_scaling.cache_clear()
 
 
 def refresh_recruitment_rarity_constants() -> tuple[int, list[tuple[str, int]], list[tuple[str, int]]]:
@@ -123,9 +241,28 @@ def refresh_recruitment_rarity_constants() -> tuple[int, list[tuple[str, int]], 
     return total_weight, rarity_weights, rarity_distribution
 
 
-def get_recruitment_rarity_distribution() -> tuple[int, list[tuple[str, int]], list[tuple[str, int]]]:
+def get_recruitment_rarity_distribution(
+    *,
+    prestige: int | None = None,
+) -> tuple[int, list[tuple[str, int]], list[tuple[str, int]]]:
     total_weight, rarity_weights, rarity_distribution = _load_rarity_distribution()
-    return total_weight, list(rarity_weights), list(rarity_distribution)
+    if prestige is None:
+        return total_weight, list(rarity_weights), list(rarity_distribution)
+
+    base_orange_weight = int(dict(rarity_weights).get(GuestRarity.ORANGE, 0))
+    resolved_orange_weight = resolve_orange_weight_for_prestige(
+        prestige,
+        base_orange_weight=base_orange_weight,
+    )
+    adjusted_weights = [
+        (rarity, resolved_orange_weight if rarity == GuestRarity.ORANGE else weight)
+        for rarity, weight in rarity_weights
+    ]
+    total_non_black_weight = sum(weight for _, weight in adjusted_weights)
+    resolved_total_weight = max(total_weight, total_non_black_weight)
+    black_weight = resolved_total_weight - total_non_black_weight
+    adjusted_distribution = adjusted_weights + [(GuestRarity.BLACK, black_weight)]
+    return resolved_total_weight, adjusted_weights, adjusted_distribution
 
 
 TOTAL_WEIGHT, _RARITY_WEIGHTS_TUPLE, _RARITY_DISTRIBUTION_TUPLE = _load_rarity_distribution()
@@ -134,7 +271,7 @@ BLACK_WEIGHT = _RARITY_DISTRIBUTION_TUPLE[-1][1]
 RARITY_DISTRIBUTION = list(_RARITY_DISTRIBUTION_TUPLE)
 
 
-def choose_rarity(rng: random.Random) -> str:
+def choose_rarity(rng: random.Random, *, prestige: int | None = None) -> str:
     """
     根据权重随机选择一个稀有度。
 
@@ -154,9 +291,9 @@ def choose_rarity(rng: random.Random) -> str:
         True
     """
     # 使用统一的累计权重选择函数
-    total_weight, _rarity_weights, rarity_distribution = _load_rarity_distribution()
+    total_weight, _rarity_weights, rarity_distribution = get_recruitment_rarity_distribution(prestige=prestige)
     return cumulative_choice(
-        list(rarity_distribution),
+        rarity_distribution,
         total_weight,
         rng,
         default=GuestRarity.BLACK,

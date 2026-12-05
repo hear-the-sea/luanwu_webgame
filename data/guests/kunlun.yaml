@@ -2,7 +2,7 @@ heroes:
   blue:
   - key: hero_ilrock_04234
     name: 释天风
-    avatar: pig/武070.png
+    avatar: pig/武071.png
     default_gender: male
     archetype: military
     flavor: 灵鳌岛上自成一方武学天地的岛主，凤歌小说《昆仑》中的释天风，有东海一尊、灵鳌武库之誉。他熟悉诸般武功，轻功尤为高明，乘风蹈海的身法令人叹服。远离中原仍不妨碍他与江湖人物来往，梁萧等人走入海疆，也随之见识到另一番高手风貌。岛上武学与海上往来的经历，都藏在这位老宗师举重若轻的身手之中。
@@ -17,7 +17,7 @@ heroes:
       agility: 36
   - key: hero_ilrock_04241
     name: 花生
-    avatar: pig/武078.png
+    avatar: pig/武030.png
     default_gender: male
     archetype: military
     flavor: 九如座下的年轻和尚，僧名花生，见于凤歌小说《昆仑》。他身形壮实，天生力大，随着师父修习大金刚神力，举手投足便有惊人威势。性情却淳朴憨厚，少有曲折心机，与梁萧相识后结为兄弟，遇事总愿认真相帮。师父的喝斥、朋友的请求，他往往都信得真切；风波来时，那个不善言辞的少年便握紧拳头，站到同伴身边。
@@ -32,7 +32,7 @@ heroes:
       agility: 10
   - key: hero_ilrock_04243
     name: 花无媸
-    avatar: monkey/其他随机角色/文084_女.png
+    avatar: monkey/其他随机角色/文175_女.png
     default_gender: female
     archetype: civil
     flavor: 天机宫前任宫主，凤歌小说《昆仑》中公羊羽的妻子、花清渊的母亲。花无媸精于术数，治宫严厉，丈夫留下的旧日情事却令她多年难解心结。梁萧来到天机宫后，她设下天机十算考验这个聪颖少年，一道道难题既有算学奥妙，也夹着自己的怨气。宫门中的年轻人不断成长，她与公羊羽积压已久的情感，也在变故中逐渐显露。
@@ -47,7 +47,7 @@ heroes:
       agility: 12
   - key: hero_ilrock_04242
     name: 花清渊
-    avatar: monkey/其他随机角色/文037_男.png
+    avatar: monkey/其他随机角色/文142_男.png
     default_gender: male
     archetype: civil
     flavor: 天机宫的家学与宫务，由花清渊承接，是凤歌小说《昆仑》中公羊羽与花无媸的儿子。他熟悉武学、术数，处世较父母温和，对梁萧多有照拂，也格外关爱体弱的女儿花晓霜。家中长辈旧怨未平，少年后辈又卷入新的争执，他常要在其中斡旋。待危难真正逼近天机宫，这份温厚便与保护家门、亲人的决心一起显现。
@@ -62,7 +62,7 @@ heroes:
       agility: 14
   - key: hero_ilrock_04279
     name: 花晓霜
-    avatar: monkey/其他随机角色/文059_女.png
+    avatar: monkey/其他随机角色/文166_女.png
     default_gender: female
     archetype: civil
     flavor: 花清渊与凌霜君的女儿，凤歌小说《昆仑》中在天机宫长大的温柔少女。花晓霜自幼体弱，却潜心学习医术，与梁萧相识后，始终记挂这个多次身陷险境的人。宋元战火渐烈，伤者无论来自哪一方，她都愿意施救；家门争执与外界非议逼近时，她也不轻易改变心意。行囊中装着药物，身边牵着患难之人，她就这样继续走下去。
@@ -77,7 +77,7 @@ heroes:
       agility: 14
   - key: hero_ilrock_04244
     name: 梁文靖
-    avatar: pig/武017.png
+    avatar: pig/武050.png
     default_gender: male
     archetype: military
     flavor: 质朴的青年梁文靖，是凤歌《昆仑》前传《铁血天骄》中的主人公，也是梁萧的父亲。早年阴差阳错成为宋军将领的替身，被推入合州守城的战局，他从惶恐中渐渐生出勇气。与蒙古女子萧玉翎相遇后，两人在敌对立场间相爱，试图离开战火共度生活。萧千绝的阻挠却使这段姻缘走向惨剧，也让年幼的梁萧背上了父辈旧怨。
@@ -92,7 +92,7 @@ heroes:
       agility: 14
   - key: hero_ilrock_04245
     name: 萧玉翎
-    avatar: monkey_wu_female6.png
+    avatar: monkey_wu_female5.png
     default_gender: female
     archetype: military
     flavor: 黑水宗师萧千绝的弟子，梁文靖之妻，亦是梁萧的母亲，见于凤歌《铁血天骄》与《昆仑》。萧玉翎身怀武艺，原在宋蒙交战中与梁文靖敌对，后来却认定了这个朴实青年。师父不肯容纳两人的姻缘，使她饱受失夫、失子的痛苦。多年后，儿子与恩师拔剑相向，她又立在至亲与师门之间，竭力阻止眼前的死斗继续。
@@ -107,7 +107,7 @@ heroes:
       agility: 26
   - key: hero_ilrock_04239
     name: 云殊
-    avatar: monkey/其他随机角色/武052_男.png
+    avatar: pig/武091.png
     default_gender: male
     archetype: military
     flavor: 名门子弟云殊，是凤歌小说《昆仑》中云万程的儿子、公羊羽的弟子，后来与花慕容结为夫妻。他有出众武艺，也重视家国立场，在宋元交兵之际投入抗元之事。与梁萧相逢时，两人曾同在年轻英杰之列，之后却因梁萧助元的经历愈生分歧。师门、亲缘与战场上的选择交织在一起，使旧日交往渐渐变成难以让步的对峙。
@@ -122,7 +122,7 @@ heroes:
       agility: 18
   - key: hero_kunlun_0126
     name: 梁思禽
-    avatar: pig/文011.png
+    avatar: monkey/其他随机角色/文153_男.png
     default_gender: male
     archetype: civil
     default_morality: 58
@@ -138,7 +138,7 @@ heroes:
       agility: 12
   - key: hero_kunlun_0127
     name: 乐之扬
-    avatar: pig/武046.png
+    avatar: pig/武073.png
     default_gender: male
     archetype: military
     default_morality: 84
@@ -154,7 +154,7 @@ heroes:
       agility: 22
   - key: hero_kunlun_0128
     name: 阿雪
-    avatar: monkey_wu_female4.png
+    avatar: monkey/其他随机角色/武083_女_.png
     default_gender: female
     archetype: military
     default_morality: 86
@@ -170,7 +170,7 @@ heroes:
       agility: 26
   - key: hero_kunlun_0129
     name: 风怜
-    avatar: monkey_wu_female5.png
+    avatar: monkey_wu_female2.png
     default_gender: female
     archetype: military
     default_morality: 76
@@ -186,7 +186,7 @@ heroes:
       agility: 26
   - key: hero_kunlun_0130
     name: 韩凝紫
-    avatar: monkey_wu_female6.png
+    avatar: monkey/其他随机角色/武128_女.png
     default_gender: female
     archetype: military
     default_morality: 52
@@ -202,7 +202,7 @@ heroes:
       agility: 26
   - key: hero_kunlun_0131
     name: 云万程
-    avatar: pig/武047.png
+    avatar: monkey/其他随机角色/武115_男.png
     default_gender: male
     archetype: military
     default_morality: 85
@@ -218,7 +218,7 @@ heroes:
       agility: 14
   - key: hero_kunlun_0132
     name: 欧龙子
-    avatar: pig/文014.png
+    avatar: monkey/其他随机角色/文149_男.png
     default_gender: male
     archetype: civil
     default_morality: 72
@@ -234,7 +234,7 @@ heroes:
       agility: 8
   - key: hero_kunlun_0133
     name: 花镜圆
-    avatar: pig/武048.png
+    avatar: pig/武076.png
     default_gender: male
     archetype: military
     default_morality: 56
@@ -250,7 +250,7 @@ heroes:
       agility: 18
   - key: hero_kunlun_0134
     name: 沈舟虚
-    avatar: pig/文016.png
+    avatar: monkey/其他随机角色/文153_男.png
     default_gender: male
     archetype: civil
     default_morality: 50
@@ -266,7 +266,7 @@ heroes:
       agility: 10
   - key: hero_kunlun_0135
     name: 鱼和尚
-    avatar: pig/武049.png
+    avatar: pig/武072.png
     default_gender: male
     archetype: military
     default_morality: 88
@@ -282,7 +282,7 @@ heroes:
       agility: 8
   - key: hero_kunlun_0136
     name: 叶梵
-    avatar: pig/武050.png
+    avatar: pig/武028.png
     default_gender: male
     archetype: military
     default_morality: 48
@@ -298,7 +298,7 @@ heroes:
       agility: 18
   - key: hero_kunlun_0137
     name: 狄希
-    avatar: pig/武051.png
+    avatar: monkey_wu_male4.png
     default_gender: male
     archetype: military
     default_morality: 44
@@ -314,7 +314,7 @@ heroes:
       agility: 28
   - key: hero_kunlun_0138
     name: 赢万城
-    avatar: pig/武052.png
+    avatar: monkey_wu_male4.png
     default_gender: male
     archetype: military
     default_morality: 54
@@ -330,7 +330,7 @@ heroes:
       agility: 10
   - key: hero_kunlun_0139
     name: 施妙妙
-    avatar: monkey/其他随机角色/武083_女_.png
+    avatar: monkey_wu_female3.png
     default_gender: female
     archetype: military
     default_morality: 56
@@ -346,7 +346,7 @@ heroes:
       agility: 30
   - key: hero_kunlun_0140
     name: 姚晴
-    avatar: monkey_wu_female.png
+    avatar: monkey/其他随机角色/武128_女.png
     default_gender: female
     archetype: military
     default_morality: 78
@@ -362,7 +362,7 @@ heroes:
       agility: 24
   - key: hero_kunlun_0141
     name: 宁凝
-    avatar: monkey_wu_female2.png
+    avatar: monkey/其他随机角色/武128_女.png
     default_gender: female
     archetype: military
     default_morality: 80
@@ -378,7 +378,7 @@ heroes:
       agility: 20
   - key: hero_kunlun_0142
     name: 左飞卿
-    avatar: pig/武053.png
+    avatar: monkey/其他随机角色/武119_男.png
     default_gender: male
     archetype: military
     default_morality: 50
@@ -394,7 +394,7 @@ heroes:
       agility: 28
   - key: hero_kunlun_0143
     name: 席应真
-    avatar: pig/文018.png
+    avatar: monkey/其他随机角色/文142_男.png
     default_gender: male
     archetype: civil
     default_morality: 68
@@ -410,7 +410,7 @@ heroes:
       agility: 10
   - key: hero_kunlun_0144
     name: 柳莺莺
-    avatar: monkey_wu_female3.png
+    avatar: monkey/其他随机角色/武128_女.png
     default_gender: female
     archetype: military
     default_morality: 58
@@ -426,7 +426,7 @@ heroes:
       agility: 24
   - key: hero_kunlun_0145
     name: 楚仙流
-    avatar: pig/武054.png
+    avatar: pig/武009.png
     default_gender: male
     archetype: military
     default_morality: 82
@@ -442,7 +442,7 @@ heroes:
       agility: 22
   - key: hero_kunlun_0146
     name: 贺陀罗
-    avatar: pig/武055.png
+    avatar: pig/武072.png
     default_gender: male
     archetype: military
     default_morality: 35
@@ -600,7 +600,7 @@ heroes:
       agility: 28
   - key: hero_kunlun_0102
     name: 凌霜君
-    avatar: monkey_wen_female1.png
+    avatar: monkey/其他随机角色/文059_女.png
     default_gender: female
     archetype: civil
     default_morality: 82
@@ -616,7 +616,7 @@ heroes:
       agility: 14
   - key: hero_kunlun_0103
     name: 铁哲
-    avatar: pig/文010.png
+    avatar: monkey/其他随机角色/文149_男.png
     default_gender: male
     archetype: civil
     default_morality: 75
@@ -632,7 +632,7 @@ heroes:
       agility: 10
   - key: hero_kunlun_0104
     name: 萧冷
-    avatar: pig/武005.png
+    avatar: pig/武032.png
     default_gender: male
     archetype: military
     default_morality: 48
@@ -648,7 +648,7 @@ heroes:
       agility: 24
   - key: hero_kunlun_0105
     name: 胡老一
-    avatar: pig/武007.png
+    avatar: monkey_wu_male4.png
     default_gender: male
     archetype: military
     default_morality: 55
@@ -664,7 +664,7 @@ heroes:
       agility: 20
   - key: hero_kunlun_0106
     name: 胡老十
-    avatar: pig/武008.png
+    avatar: monkey/其他随机角色/武125_男.png
     default_gender: male
     archetype: military
     default_morality: 55
@@ -680,7 +680,7 @@ heroes:
       agility: 24
   - key: hero_kunlun_0107
     name: 胡老百
-    avatar: pig/武009.png
+    avatar: pig/武032.png
     default_gender: male
     archetype: military
     default_morality: 55
@@ -696,7 +696,7 @@ heroes:
       agility: 22
   - key: hero_kunlun_0108
     name: 胡老千
-    avatar: pig/武010.png
+    avatar: pig/武071.png
     default_gender: male
     archetype: military
     default_morality: 55
@@ -712,7 +712,7 @@ heroes:
       agility: 26
   - key: hero_kunlun_0109
     name: 胡老万
-    avatar: pig/武011.png
+    avatar: pig/武077.png
     default_gender: male
     archetype: military
     default_morality: 55
@@ -728,7 +728,7 @@ heroes:
       agility: 26
   - key: hero_kunlun_0110
     name: 宁不空
-    avatar: pig/武013.png
+    avatar: pig/武077.png
     default_gender: male
     archetype: military
     default_morality: 52
@@ -744,7 +744,7 @@ heroes:
       agility: 16
   - key: hero_kunlun_0111
     name: 阴九重
-    avatar: pig/武014.png
+    avatar: monkey/其他随机角色/武125_男.png
     default_gender: male
     archetype: military
     default_morality: 38
@@ -760,7 +760,7 @@ heroes:
       agility: 18
   - key: hero_kunlun_0112
     name: 仙碧
-    avatar: monkey_wen_female2.png
+    avatar: monkey/其他随机角色/文059_女.png
     default_gender: female
     archetype: civil
     default_morality: 65
@@ -776,7 +776,7 @@ heroes:
       agility: 14
   - key: hero_kunlun_0113
     name: 温黛
-    avatar: monkey_wen_female3.png
+    avatar: monkey/其他随机角色/文166_女.png
     default_gender: female
     archetype: civil
     default_morality: 70
@@ -792,7 +792,7 @@ heroes:
       agility: 14
   - key: hero_kunlun_0114
     name: 虞照
-    avatar: pig/武015.png
+    avatar: pig/武073.png
     default_gender: male
     archetype: military
     default_morality: 68
@@ -808,7 +808,7 @@ heroes:
       agility: 18
   - key: hero_kunlun_0115
     name: 明夷
-    avatar: pig/武016.png
+    avatar: pig/武021.png
     default_gender: male
     archetype: military
     default_morality: 62
@@ -824,7 +824,7 @@ heroes:
       agility: 14
   - key: hero_kunlun_0116
     name: 白湘瑶
-    avatar: monkey_wen_female4.png
+    avatar: monkey/其他随机角色/文173_女.png
     default_gender: female
     archetype: civil
     default_morality: 76
@@ -840,7 +840,7 @@ heroes:
       agility: 16
   - key: hero_kunlun_0117
     name: 窦通
-    avatar: pig/武021.png
+    avatar: monkey_wu_male12.png
     default_gender: male
     archetype: military
     default_morality: 78
@@ -856,7 +856,7 @@ heroes:
       agility: 16
   - key: hero_kunlun_0118
     name: 朱微
-    avatar: monkey_wen_female5.png
+    avatar: monkey/其他随机角色/文065_女.png
     default_gender: female
     archetype: civil
     default_morality: 72
@@ -872,7 +872,7 @@ heroes:
       agility: 16
   - key: hero_kunlun_0119
     name: 叶灵苏
-    avatar: monkey_wu_female2.png
+    avatar: monkey/其他随机角色/武128_女.png
     default_gender: female
     archetype: military
     default_morality: 74
@@ -888,7 +888,7 @@ heroes:
       agility: 26
   - key: hero_kunlun_0120
     name: 水怜影
-    avatar: monkey_wu_female3.png
+    avatar: monkey/其他随机角色/武128_女.png
     default_gender: female
     archetype: military
     default_morality: 58
@@ -904,7 +904,7 @@ heroes:
       agility: 30
   - key: hero_kunlun_0121
     name: 云虚
-    avatar: pig/武023.png
+    avatar: pig/武028.png
     default_gender: male
     archetype: military
     default_morality: 66
@@ -920,7 +920,7 @@ heroes:
       agility: 16
   - key: hero_kunlun_0122
     name: 冲大师
-    avatar: pig/武026.png
+    avatar: monkey/其他随机角色/武109_男.png
     default_gender: male
     archetype: military
     default_morality: 78
@@ -936,7 +936,7 @@ heroes:
       agility: 10
   - key: hero_kunlun_0123
     name: 释王孙
-    avatar: pig/武028.png
+    avatar: pig/武075.png
     default_gender: male
     archetype: military
     default_morality: 70
@@ -952,7 +952,7 @@ heroes:
       agility: 22
   - key: hero_kunlun_0124
     name: 江小流
-    avatar: pig/武030.png
+    avatar: pig/武009.png
     default_gender: male
     archetype: military
     default_morality: 76
@@ -968,7 +968,7 @@ heroes:
       agility: 26
   - key: hero_kunlun_0125
     name: 楚空山
-    avatar: pig/武032.png
+    avatar: monkey/其他随机角色/武066_男_.png
     default_gender: male
     archetype: military
     default_morality: 80

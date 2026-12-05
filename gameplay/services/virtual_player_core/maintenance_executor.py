@@ -79,7 +79,7 @@ from gameplay.services.technology import (
     quote_technology_upgrade,
     start_technology_upgrade_locked,
 )
-from guests.models import Guest, GuestStatus, GuestTemplate, SalaryPayment
+from guests.models import Guest, GuestRarity, GuestStatus, GuestTemplate, SalaryPayment
 from guests.services.equipment import equip_guest_from_inventory_locked, equip_guest_from_virtual_template_locked
 from guests.services.health import apply_medicine_item_for_guest_locked
 from guests.services.recruitment_finalize_helpers import remaining_guest_capacity
@@ -150,6 +150,7 @@ from .maintenance_resources import ResourcePlanningError, ResourcePlanningSnapsh
 from .maintenance_rules import MaintenanceNoActionReason, MaintenanceRuleError, evaluate_controlled_action
 from .maintenance_scheduled_cycles import _cycle_preamble_operation_id
 from .maintenance_upgrade_candidates import MaintenanceUpgradeCandidateError
+from .oath_policy import sync_virtual_player_oath_bonds_locked
 from .policy_registry import PolicyRegistryError, get_policy_release
 from .power_version import arena_power_formula_version
 from .prestige_targets import VirtualPrestigeTargetPolicyError
@@ -597,6 +598,7 @@ def _execute_training_action_locked(
             rng=random.Random(plan.rng_seed),
             sync_production=False,
             free_subsidy=True,
+            auto_allocate_points=True,
             grain_template=grain_template,
             grain_template_resolved=grain_template_resolved,
             _locked_guest=locked_guest,
@@ -789,7 +791,9 @@ def _execute_guest_recruitment_action_locked(
             key=recruitment_spec.template_key,
             recruitable=True,
             is_hermit=False,
+            is_world_unique=False,
         )
+        .exclude(rarity=GuestRarity.ORANGE)
         .first()
     )
     if template is None:
@@ -818,6 +822,7 @@ def _execute_guest_recruitment_action_locked(
             )
         )
     created_guests = tuple(created_guest_rows)
+    sync_virtual_player_oath_bonds_locked(manor, guests=(*state.guests, *created_guests))
     for created_guest in created_guests:
         resolve_maintenance_hook("ensure_auto_training", ensure_auto_training)(created_guest, now=plan.planned_at)
     return _ControlledActionExecutionState(
@@ -888,6 +893,9 @@ def _execute_building_upgrade_action_locked(
         locked_building if int(building.id) == int(locked_building.id) else building
         for building in revalidation_buildings
     )
+    if plan.action_spec.building_key == BuildingKeys.OATH_GROVE and not locked_building.is_upgrading:
+        manor.invalidate_building_cache()
+        sync_virtual_player_oath_bonds_locked(manor, guests=state.guests)
     return _ControlledActionExecutionState(
         guests=state.guests,
         buildings=updated_buildings,
@@ -907,12 +915,17 @@ def _execute_equipment_equip_action_locked(
     assert locked_guest is not None
     assert isinstance(plan.action_spec, EquipmentEquipActionSpec)
     if plan.action_spec.source == "virtual":
+        equip_kwargs: dict[str, Any] = {
+            "expected_template_key": plan.action_spec.item_key,
+            "expected_slot": plan.action_spec.slot,
+        }
+        if plan.action_spec.replace_gear_item_id is not None:
+            equip_kwargs["replace_gear_item_id"] = plan.action_spec.replace_gear_item_id
         resolve_maintenance_hook("equip_guest_from_virtual_template_locked", equip_guest_from_virtual_template_locked)(
             manor,
             locked_guest,
             plan.action_spec.item_template_id,
-            expected_template_key=plan.action_spec.item_key,
-            expected_slot=plan.action_spec.slot,
+            **equip_kwargs,
         )
     else:
         equip_guest_from_inventory_locked(
@@ -942,12 +955,17 @@ def _execute_skill_learning_action_locked(
     assert locked_guest is not None
     assert isinstance(plan.action_spec, SkillLearningActionSpec)
     if plan.action_spec.source == "virtual":
+        skill_kwargs: dict[str, Any] = {
+            "expected_skill_id": plan.action_spec.skill_id,
+            "expected_item_key": plan.action_spec.item_key,
+        }
+        if plan.action_spec.replace_guest_skill_id is not None:
+            skill_kwargs["replace_guest_skill_id"] = plan.action_spec.replace_guest_skill_id
         learn_guest_skill_from_virtual_book_locked(
             manor,
             locked_guest,
             plan.action_spec.item_template_id,
-            expected_skill_id=plan.action_spec.skill_id,
-            expected_item_key=plan.action_spec.item_key,
+            **skill_kwargs,
         )
     else:
         learn_guest_skill_locked(
@@ -959,9 +977,15 @@ def _execute_skill_learning_action_locked(
     updated_skill_keys = state.guest_skill_keys
     if updated_skill_keys is not None:
         copied = dict(updated_skill_keys)
-        existing_keys = tuple(copied.get(int(locked_guest.id), ()))
+        existing_keys = tuple(
+            key
+            for key in copied.get(int(locked_guest.id), ())
+            if plan.action_spec.replace_skill_key is None or key != plan.action_spec.replace_skill_key
+        )
         if plan.action_spec.skill_key not in existing_keys:
             copied[int(locked_guest.id)] = (*existing_keys, plan.action_spec.skill_key)
+        else:
+            copied[int(locked_guest.id)] = existing_keys
         updated_skill_keys = copied
     return _ControlledActionExecutionState(
         guests=state.guests,

@@ -39,9 +39,9 @@ def test_recruit_guest_preloads_template_data_once_per_batch(
     original_by_rarity = recruitment_template_service._get_recruitable_templates_by_rarity
     original_hermit = recruitment_template_service._get_hermit_templates
 
-    def _counted_by_rarity():
+    def _counted_by_rarity(*, include_world_unique: bool = False):
         calls["by_rarity"] += 1
-        return original_by_rarity()
+        return original_by_rarity(include_world_unique=include_world_unique)
 
     def _counted_hermit():
         calls["hermit"] += 1

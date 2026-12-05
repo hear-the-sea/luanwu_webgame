@@ -2,7 +2,7 @@ heroes:
   blue:
   - key: hist_mingqing_0129
     name: 方苞
-    avatar: pig_wen_male3.png
+    avatar: pig/文048.png
     default_gender: male
     archetype: civil
     flavor: （1668年—1749年）清代文学家，字灵皋，号望溪，安徽桐城人。他因戴名世《南山集》案入狱，获释后入值南书房，官至礼部右侍郎。论文主张“义法”，要求言有物、言有序，为桐城派开创者，著有《望溪文集》《狱中杂记》等。
@@ -16,7 +16,7 @@ heroes:
       agility: 12
   - key: hist_mingqing_0130
     name: 刘大櫆
-    avatar: pig/文033.png
+    avatar: monkey_wen_male5.png
     default_gender: male
     archetype: civil
     flavor: （1698年—1779年）清代文学家，字才甫，号海峰，安徽桐城人。他科举屡试不第，长期以教书、游幕为生，曾任黟县教谕。论文继承方苞之说，在《论文偶记》中强调神气、音节与字句，姚鼐曾向他问学，著有《海峰诗文集》。
@@ -30,7 +30,7 @@ heroes:
       agility: 12
   - key: hist_mingqing_0131
     name: 姚鼐
-    avatar: pig_wen_male3.png
+    avatar: monkey/其他随机角色/文117_男.png
     default_gender: male
     archetype: civil
     flavor: （1731年—1815年）清代文学家，字姬传，号梦谷，桐城派代表人物。姚鼐曾任刑部郎中、四库全书馆纂修官，乾隆三十九年辞官后主持江南多所书院；他编选《古文辞类纂》，提出义理、考据、辞章兼备的写作主张。
@@ -44,7 +44,7 @@ heroes:
       agility: 12
   - key: hist_mingqing_0145
     name: 柳如是
-    avatar: monkey/其他随机角色/文084_女.png
+    avatar: monkey/其他随机角色/文163_女.png
     default_gender: female
     archetype: civil
     flavor: （1618年—1664年）明末清初诗人，本名杨爱，后改名柳隐，字如是，号河东君。她早年流落秦淮，工诗善画，后嫁钱谦益，居常熟绛云楼。清军南下时，相传她劝钱谦益殉国未果；钱谦益去世后，她在家族争产中自尽，著有《湖上草》等。
@@ -58,7 +58,7 @@ heroes:
       agility: 12
   - key: hist_mingqing_0155
     name: 李光地
-    avatar: pig/文028.png
+    avatar: pig/文045.png
     default_gender: male
     archetype: civil
     flavor: （1642年—1718年）清代大臣、理学家，字晋卿，号厚庵，福建安溪人。康熙朝官至文渊阁大学士，曾举荐施琅统率水师平台湾，并主持编纂《朱子全书》《性理精义》。他为学宗程朱，卒于任上，谥文贞，著有《榕村全集》。
@@ -72,7 +72,7 @@ heroes:
       agility: 12
   - key: hist_mingqing_0156
     name: 纳兰明珠
-    avatar: pig_wen_male4.png
+    avatar: monkey/其他随机角色/文146_男.png
     default_gender: male
     archetype: civil
     flavor: （1635年—1708年）清代大臣，叶赫那拉氏，字端范，满洲正黄旗人。康熙朝官至武英殿大学士，三藩之乱前力主撤藩，又参与收复台湾、防备沙俄等朝政，长期受康熙帝倚重。后与索额图结党相争，为人所劾，被罢去大学士，不复柄用。
@@ -86,7 +86,7 @@ heroes:
       agility: 12
   - key: hist_mingqing_0157
     name: 赫舍里·索额图
-    avatar: pig/文030.png
+    avatar: monkey/其他随机角色/文146_男.png
     default_gender: male
     archetype: civil
     flavor: （1636年—1703年）清代大臣，赫舍里氏，索尼之子，满洲正黄旗人。康熙八年参与擒拿鳌拜，三藩之乱时入值中枢，康熙二十八年作为首席代表与俄国签订《尼布楚条约》。晚年卷入皇太子胤礽的储位之争，被幽禁，死于禁所。
@@ -100,7 +100,7 @@ heroes:
       agility: 12
   - key: hist_mingqing_0108
     name: 吴有性
-    avatar: pig/武064.png
+    avatar: monkey/其他随机角色/文127_男.png
     default_gender: male
     archetype: civil
     flavor: （1582年—1652年）明末医学家，字又可，江苏吴县人。崇祯年间疫病流行，他在疫区行医，观察病情，提出疫病由“戾气”从口鼻侵入，与伤寒不同，应另立治法，著成《温疫论》。此书对后世温病学说影响较大，他被视为温病学的重要先驱。
@@ -114,7 +114,7 @@ heroes:
       agility: 12
   - key: hist_mingqing_0117
     name: 张景岳
-    avatar: pig/文040.png
+    avatar: monkey/其他随机角色/文158_男.png
     default_gender: male
     archetype: civil
     flavor: （1563年—1640年）明代医学家，字介宾，号景岳，浙江山阴人。他早年游历北方，曾投身军旅，中年后专心医道，将《黄帝内经》分类编注为《类经》，又撰《景岳全书》。他重视命门阳气，治虚损多用温补，为明代温补学派的代表。
@@ -128,7 +128,7 @@ heroes:
       agility: 12
   - key: hist_mingqing_0121
     name: 孙承宗
-    avatar: pig/文033.png
+    avatar: monkey/其他随机角色/文149_男.png
     default_gender: male
     archetype: civil
     flavor: （1563年—1638年）明末大臣，字稚绳，号恺阳，河北高阳人。天启年间以兵部尚书督师辽东，主持修筑关宁锦防线，并提拔袁崇焕等将领，前后经营辽东三年余。崇祯十一年清军攻破高阳，他率家人守城，城破后自尽，年七十六。
@@ -142,7 +142,7 @@ heroes:
       agility: 12
   - key: hist_mingqing_0124
     name: 魏良辅
-    avatar: monkey_wu_male9.png
+    avatar: monkey/其他随机角色/文148_男.png
     default_gender: male
     archetype: civil
     flavor: （1489年—1566年）明代戏曲音乐家，字师召，江西南昌人，寓居太仓。他吸收海盐腔、余姚腔等长处，改良昆山腔的唱法，形成吐字细腻、行腔婉转的“水磨腔”，并以《曲律》总结演唱要领，为昆曲的形成奠定基础。
@@ -156,7 +156,7 @@ heroes:
       agility: 12
   - key: hist_mingqing_0114
     name: 王肯堂
-    avatar: pig/文040.png
+    avatar: monkey/其他随机角色/文158_男.png
     default_gender: male
     archetype: civil
     flavor: （1549年—1613年）明代医学家，字宇泰，号损庵，江苏金坛人。万历十七年进士，官至福建参政。他因母病研习医学，广集历代医方，编成《证治准绳》，分科论述内、外、妇、儿等证治；另有笔记《郁冈斋笔麈》，杂涉天文、历法与佛学。
@@ -170,7 +170,7 @@ heroes:
       agility: 12
   - key: hist_mingqing_0115
     name: 陈实功
-    avatar: pig/文040.png
+    avatar: monkey/其他随机角色/文158_男.png
     default_gender: male
     archetype: civil
     flavor: （1555年—1636年）明代外科医家，字毓仁，号若虚，江苏南通人。他长期在民间行医，擅治痈疽、疮疡，主张内服与外治并重，所著《外科正宗》系统总结外科证治与手术方法。书中列“医家五戒十要”，强调医者应不分贫富、恪守医德。
@@ -184,7 +184,7 @@ heroes:
       agility: 12
   - key: hist_mingqing_0116
     name: 李中梓
-    avatar: pig_wen_male1.png
+    avatar: monkey/其他随机角色/文158_男.png
     default_gender: male
     archetype: civil
     flavor: （1588年—1655年）明末清初医家，字士材，号念莪，松江华亭人。他屡试不第后专攻医术，主张治病兼顾脾肾，提出“脾为后天之本，肾为先天之本”，著有《医宗必读》《内经知要》《本草通玄》等，在江南行医授徒，门人颇多。
@@ -198,7 +198,7 @@ heroes:
       agility: 12
   - key: hist_mingqing_0122
     name: 陈洪绶
-    avatar: monkey/其他随机角色/文_男.png
+    avatar: monkey/其他随机角色/文140_男.png
     default_gender: male
     archetype: civil
     flavor: （1598年—1652年）明末清初画家，字章侯，号老莲，浙江诸暨人。他工人物、花鸟，画风古拙奇崛，曾为《九歌》《水浒》等作版画插图，《水浒叶子》尤负盛名。明亡后一度出家，又还俗卖画，晚年流寓绍兴、杭州，以画艺自给。
@@ -212,7 +212,7 @@ heroes:
       agility: 12
   - key: hist_mingqing_0138
     name: 万斯同
-    avatar: pig/文039.png
+    avatar: pig/文041.png
     default_gender: male
     archetype: civil
     flavor: （1638年—1702年）清初史学家，字季野，号石园，浙江鄞县人，黄宗羲弟子。他以布衣身份应召入明史馆，不署官职、不受俸禄，前后在京二十余年，为《明史》核定体例、删削史稿，出力最多，另著有《儒林宗派》等。
@@ -226,7 +226,7 @@ heroes:
       agility: 12
   - key: hist_mingqing_0152
     name: 索尼
-    avatar: pig/文028.png
+    avatar: monkey/其他随机角色/文146_男.png
     default_gender: male
     archetype: civil
     flavor: （1601年—1667年）清初大臣，满洲赫舍里氏，康熙初年四辅政大臣之首。顺治朝他因不附多尔衮一度受挫，顺治帝亲政后复受重用。康熙即位后与鳌拜等同受顾命，晚年称病不预朝政，康熙六年上疏请皇帝亲政，不久病逝，谥文忠。
@@ -241,7 +241,7 @@ heroes:
   green:
   - key: hist_mingqing_0109
     name: 缪希雍
-    avatar: pig_wen_male1.png
+    avatar: monkey/其他随机角色/文127_男.png
     default_gender: male
     archetype: civil
     flavor: （1546年—1627年）字仲醇，号慕台，江苏常熟人，明代医家、本草学家。他长期游历行医，访求方药，著有《神农本草经疏》三十卷、《先醒斋医学广笔记》。其学重视脾胃，治法偏重甘寒养阴，善用石膏、麦冬等药，对后世温病学说有所启发。
@@ -255,7 +255,7 @@ heroes:
       agility: 12
   - key: hist_mingqing_0110
     name: 杨继洲
-    avatar: pig_wen_male1.png
+    avatar: monkey/其他随机角色/文155_男.png
     default_gender: male
     archetype: civil
     flavor: （约1522年—1620年）名济时，字继洲，号玄洲，浙江衢州人，明代针灸医家。他出身医学世家，曾任太医院医官。万历年间，他为山西巡抚赵文炳治愈痿痹，受其资助，于万历二十九年刊行《针灸大成》十卷，汇集历代针灸文献与家传经验，对后世针灸教育影响深远。
@@ -269,7 +269,7 @@ heroes:
       agility: 12
   - key: hist_mingqing_0111
     name: 汪机
-    avatar: pig/文040.png
+    avatar: monkey/其他随机角色/文127_男.png
     default_gender: male
     archetype: civil
     flavor: （1463年—1539年）字省之，号石山居士，安徽祁门人，明代新安医家。他早年习儒，后转而习医，承家学行医，著有《石山医案》《医学原理》《读素问钞》《针灸问对》等。临证重视脾胃与气血，善用参、芪补益元气，对丹溪之学有所取舍，为明代新安医学的代表人物。
@@ -283,7 +283,7 @@ heroes:
       agility: 12
   - key: hist_mingqing_0112
     name: 徐春甫
-    avatar: pig/文040.png
+    avatar: monkey/其他随机角色/文158_男.png
     default_gender: male
     archetype: civil
     flavor: （约1520年—1596年）字汝元，安徽祁门人，明代医家。他曾任太医院医官，嘉靖年间编成《古今医统大全》一百卷，汇辑历代医籍、医论与方术。隆庆年间，他又在北京联络同道组织一体堂宅仁医会，订立会约，是中国古代较早的医家团体。
@@ -297,7 +297,7 @@ heroes:
       agility: 12
   - key: hist_mingqing_0113
     name: 武之望
-    avatar: pig/文040.png
+    avatar: monkey/其他随机角色/文127_男.png
     default_gender: male
     archetype: civil
     flavor: （1552年—1629年）字叔卿，号阳纡，陕西临潼人，明代官员、医家。万历十七年进士，历官地方，政余精研医学。他取王肯堂《证治准绳·女科》加以评注，编成《济阴纲目》，又整理内科证治为《济阳纲目》，系统汇集妇科病证与历代医论。
@@ -311,7 +311,7 @@ heroes:
       agility: 12
   - key: hist_mingqing_0118
     name: 邢侗
-    avatar: pig/文041.png
+    avatar: monkey/其他随机角色/文140_男.png
     default_gender: male
     archetype: civil
     flavor: （1551年—1612年）字子愿，山东临邑人，明代书法家、官员。万历二年进士，官至太仆寺少卿。他精研晋唐法帖，家筑来禽馆，收藏历代碑帖并刻成《来禽馆帖》，与董其昌、米万钟、张瑞图并称晚明书家，著有《来禽馆集》。
@@ -325,7 +325,7 @@ heroes:
       agility: 12
   - key: hist_mingqing_0119
     name: 米万钟
-    avatar: monkey/其他随机角色/文_男.png
+    avatar: monkey/其他随机角色/文154_男.png
     default_gender: male
     archetype: civil
     flavor: （1570年—1628年）字仲诏，号友石，祖籍陕西，后居北京，明代官员、书画家。万历二十三年进士，官至太仆寺少卿。其书法与董其昌并称“南董北米”；他又爱石成癖，人称“友石先生”，并在北京海淀营造勺园，以园林之胜闻名。
@@ -339,7 +339,7 @@ heroes:
       agility: 12
   - key: hist_mingqing_0120
     name: 莫是龙
-    avatar: pig/文041.png
+    avatar: monkey/其他随机角色/文140_男.png
     default_gender: male
     archetype: civil
     flavor: （1537年—1587年）字云卿，华亭（今上海松江）人，明代画家、画论家。他出身书香门第，工诗文书画，与董其昌、陈继儒等交游。所著《画说》分山水画为南北二宗，推崇文人画，对晚明画学发展有先声之功，其作者归属后世亦有争议。
@@ -353,7 +353,7 @@ heroes:
       agility: 12
   - key: hist_mingqing_0123
     name: 曾鲸
-    avatar: pig/文041.png
+    avatar: monkey/其他随机角色/文120_男.png
     default_gender: male
     archetype: civil
     flavor: （1564年—1647年）字波臣，福建莆田人，寓居南京，明末肖像画家。他吸收传统线描与设色技法，注重面部结构的明暗烘染，人称“墨骨法”，形成“波臣派”。其笔下多为文人名士肖像，弟子众多，对明清肖像画影响较大。
@@ -367,7 +367,7 @@ heroes:
       agility: 12
   - key: hist_mingqing_0125
     name: 梁辰鱼
-    avatar: monkey_wen_male9.png
+    avatar: monkey/其他随机角色/文148_男.png
     default_gender: male
     archetype: civil
     flavor: （1521年—1594年）字伯龙，号少白，江苏昆山人，明代戏曲家。他科场失意，以例贡入太学，性豪爽，喜游历交游。所作《浣纱记》取材吴越兴亡，以西施、范蠡故事为骨架，是较早为昆山腔创作的长篇传奇，推动了昆曲的传播；另有散曲集《江东白苎》。
@@ -381,7 +381,7 @@ heroes:
       agility: 12
   - key: hist_mingqing_0126
     name: 阮大铖
-    avatar: pig/文028.png
+    avatar: monkey/其他随机角色/文148_男.png
     default_gender: male
     archetype: civil
     flavor: （1587年—1646年）字集之，号圆海、石巢，安徽怀宁人，明末官员、戏曲家。万历四十四年进士，曾依附魏忠贤，崇祯时被废斥，寓居南京。南明弘光朝依附马士英，官至兵部尚书，后降清，相传随军南下时死于途中。所作传奇《燕子笺》《春灯谜》等合称“石巢四种”。
@@ -395,7 +395,7 @@ heroes:
       agility: 12
   - key: hist_mingqing_0127
     name: 李玉
-    avatar: monkey/其他随机角色/文101_男.png
+    avatar: monkey/其他随机角色/文148_男.png
     default_gender: male
     archetype: civil
     flavor: （约1591年—1671年）字玄玉，号苏门啸侣，江苏吴县人，明末清初戏曲家，苏州派代表作家。他明末曾中副榜，入清不仕，专力于戏曲。所作《清忠谱》写东林党人与苏州民变，《一捧雪》《占花魁》等亦盛传，善以市井与政治题材表现权势、信义和社会冲突。
@@ -409,7 +409,7 @@ heroes:
       agility: 12
   - key: hist_mingqing_0128
     name: 褚人获
-    avatar: monkey/其他随机角色/文037_男.png
+    avatar: monkey/其他随机角色/文139_男.png
     default_gender: male
     archetype: civil
     flavor: （约1635年—1719年）字学稼，号坚瓠庵主，江苏长洲人，清初文人、笔记家。他终身未仕，博览群书，所著《坚瓠集》分集辑录掌故、风俗与文人轶事；又采撷史传与民间传说，编成《隋唐演义》，使隋末群雄与唐宫故事广为流传。
@@ -423,7 +423,7 @@ heroes:
       agility: 12
   - key: hist_mingqing_0132
     name: 阮葵生
-    avatar: monkey/其他随机角色/文052_男.png
+    avatar: monkey/其他随机角色/文117_男.png
     default_gender: male
     archetype: civil
     flavor: （1727年—1789年）字宝台，号次山，江苏山阳（今淮安）人，清代官员、笔记家。乾隆年间以举人入仕，官至刑部侍郎，熟于朝章国故。所著《茶余客话》三十卷，记录乾隆时期的制度、风俗、科场及社会见闻，内容颇为赅博。
@@ -437,7 +437,7 @@ heroes:
       agility: 12
   - key: hist_mingqing_0133
     name: 陆继辂
-    avatar: pig/文039.png
+    avatar: monkey/其他随机角色/文037_男.png
     default_gender: male
     archetype: civil
     flavor: （1772年—1834年）字祁孙，号修源，江苏阳湖（今常州）人，清代阳湖派文人。嘉庆五年举人，曾官江西贵溪知县。其文兼重经世与民生，关注地方利弊，与恽敬、张惠言等相呼应，体现阳湖派兼采经史、古文的特点，著有《崇百药斋文集》。
@@ -451,7 +451,7 @@ heroes:
       agility: 12
   - key: hist_mingqing_0134
     name: 查继佐
-    avatar: monkey_wen_male2.png
+    avatar: pig/文040.png
     default_gender: male
     archetype: civil
     flavor: （1601年—1676年）字伊璜，号东山，浙江海宁人，明末清初史家、文人。崇祯六年举人，明亡后隐居著述。康熙初受庄廷鑨《明史》案牵连下狱，获释后专心修史，著纪传体《罪惟录》，保存了大量明末清初史料；相传他曾周济贫士吴六奇，后来得对方营救。
@@ -465,7 +465,7 @@ heroes:
       agility: 12
   - key: hist_mingqing_0135
     name: 陈确
-    avatar: monkey_wen_male4.png
+    avatar: monkey/其他随机角色/文146_男.png
     default_gender: male
     archetype: civil
     flavor: （1604年—1677年）字乾初，浙江海宁人，明末清初思想家，刘宗周弟子。明亡后不仕清廷，隐居著述，家贫多病而治学不辍。他著《大学辨》，质疑《大学》的经典地位，又论葬俗与人性，重视道德实践与日用人情，对宋明理学的空疏之风有所批评。
@@ -479,7 +479,7 @@ heroes:
       agility: 12
   - key: hist_mingqing_0136
     name: 魏禧
-    avatar: monkey/其他随机角色/文037_男.png
+    avatar: pig/文036.png
     default_gender: male
     archetype: civil
     flavor: （1624年—1681年）字冰叔，号勺庭，江西宁都人，清初散文家、思想家，与兄魏际瑞、弟魏礼并称“宁都三魏”，又与侯方域、汪琬并称清初三大家。明亡后隐居翠微峰讲学，文章多论人物气节与遗民处境；康熙年间被荐博学鸿词，以病辞不就，《大铁椎传》为其名篇。
@@ -493,7 +493,7 @@ heroes:
       agility: 12
   - key: hist_mingqing_0137
     name: 黄宗炎
-    avatar: monkey/其他随机角色/文_男123.png
+    avatar: monkey/其他随机角色/文126_男.png
     default_gender: male
     archetype: civil
     flavor: （1616年—1686年）字晦木，浙江余姚人，黄宗羲之弟，清初易学家。明亡后曾参与抗清，事败后以卖画、刻印自给。他承家学治《易》，著《周易象辞》《图书辨惑》，考辨河图、洛书及宋儒象数学说，对图书之学多有驳正。
@@ -507,7 +507,7 @@ heroes:
       agility: 12
   - key: hist_mingqing_0139
     name: 沈宸荃
-    avatar: monkey_wu_male7.png
+    avatar: pig/武062.png
     default_gender: male
     archetype: military
     flavor: （1606年—1652年）字伯荪，浙江慈溪人，南明官员。崇祯年间进士，明亡后投身鲁王朱以海的抗清政权，历任兵部尚书、东阁大学士等职，随军辗转浙闽沿海。永历六年（1652）在海上遭遇风浪，舟覆遇难，年仅四十余岁。
@@ -521,7 +521,7 @@ heroes:
       agility: 16
   - key: hist_mingqing_0140
     name: 张同敞
-    avatar: monkey_wen_male11.png
+    avatar: monkey_wen_male9.png
     default_gender: male
     archetype: civil
     flavor: （1617年—1650年）字昭宣，湖广江陵人，张居正曾孙，南明官员、将领。永历年间任兵部侍郎，与瞿式耜同守桂林。永历四年（1650）清军攻破桂林，二人被俘，拒降后同遭杀害；相传他在狱中仍与瞿式耜赋诗唱和，从容赴死。
@@ -535,7 +535,7 @@ heroes:
       agility: 12
   - key: hist_mingqing_0141
     name: 蔡复一
-    avatar: monkey/其他随机角色/武038_男.png
+    avatar: pig/武049.png
     default_gender: male
     archetype: military
     flavor: （1576年—1625年）字敬夫，福建同安人，明代官员、军事统帅。万历二十三年进士，历官至兵部右侍郎，曾总督贵州、云南、湖广军务。他参与处理播州善后与奢安之乱，兼顾军务、粮饷和地方治理，天启五年卒于军中，亦工诗文。
@@ -549,7 +549,7 @@ heroes:
       agility: 16
   - key: hist_mingqing_0142
     name: 屈大均
-    avatar: monkey_wen_male9.png
+    avatar: monkey/其他随机角色/文108_男.png
     default_gender: male
     archetype: civil
     flavor: （1630年—1696年）字翁山，号华夫，广东番禺人，明末清初诗人、学者，与陈恭尹、梁佩兰并称“岭南三大家”。明亡后曾参与抗清，一度削发为僧，后还俗游历。所著《广东新语》记录岭南山川、物产、风俗与人物，诗作多寄寓故国之思，有《翁山诗外》等。
@@ -563,7 +563,7 @@ heroes:
       agility: 12
   - key: hist_mingqing_0143
     name: 陈恭尹
-    avatar: monkey/其他随机角色/文_男.png
+    avatar: pig/文048.png
     default_gender: male
     archetype: civil
     flavor: （1631年—1700年）字元孝，号独漉，广东顺德人，明末清初诗人、书法家，与屈大均、梁佩兰并称“岭南三大家”。其父陈邦彦抗清殉国，他少遭家难，终身不仕清廷，诗多写故国之思与民生疾苦，兼工隶书，著有《独漉堂集》。
@@ -577,7 +577,7 @@ heroes:
       agility: 12
   - key: hist_mingqing_0144
     name: 梁佩兰
-    avatar: monkey_wen_male1.png
+    avatar: pig/文048.png
     default_gender: male
     archetype: civil
     flavor: （1629年—1705年）字芝五，号药亭，广东南海人，清初诗人，与屈大均、陈恭尹并称“岭南三大家”。康熙二十七年进士，授翰林院庶吉士，不久告归乡里。其诗多写岭南山海风物与易代感怀，晚年主持地方诗坛，著有《六莹堂集》。
@@ -591,7 +591,7 @@ heroes:
       agility: 12
   - key: hist_mingqing_0147
     name: 顾横波
-    avatar: monkey_wen_female5.png
+    avatar: monkey/其他随机角色/文173_女.png
     default_gender: female
     archetype: civil
     flavor: （约1619年—1664年）原名顾媚，字眉生，号横波，江苏南京人，明末秦淮名妓，秦淮八艳之一。她工诗善画，尤擅画兰，后嫁清初官员龚鼎孳，随夫仕宦，获诰封一品夫人。相传明清易代之际，龚鼎孳降清，曾以“小妾不肯”自解，其人品遂为时人议论。
@@ -605,7 +605,7 @@ heroes:
       agility: 12
   - key: hist_mingqing_0149
     name: 卞玉京
-    avatar: monkey_wen_female10.png
+    avatar: monkey/其他随机角色/文172_女.png
     default_gender: female
     archetype: civil
     flavor: （约1623年—1665年）本名卞赛，字云装，号玉京，江苏南京人，明末清初秦淮名妓，秦淮八艳之一。她善诗、琴，尤工画兰，与诗人吴伟业有过一段情缘。明亡后她辗转江南，后出家为女道士，自号玉京道人，吴伟业曾作《听女道士卞玉京弹琴歌》记其事。
@@ -619,7 +619,7 @@ heroes:
       agility: 12
   - key: hist_mingqing_0150
     name: 寇白门
-    avatar: monkey/其他随机角色/文064_女.png
+    avatar: monkey/其他随机角色/文173_女.png
     default_gender: female
     archetype: civil
     flavor: （约1622年—不详）本名寇湄，字白门，江苏南京人，明末秦淮名妓，秦淮八艳之一。她嫁保国公朱国弼，明亡后朱国弼降清被拘，相传她南下筹措重金将其赎回，随后与之分离，重归秦淮。其行事豪爽任侠，时人称为“女侠”。
@@ -633,7 +633,7 @@ heroes:
       agility: 12
   - key: hist_mingqing_0151
     name: 陈贞慧
-    avatar: pig/文030.png
+    avatar: duck_wen_male3.png
     default_gender: male
     archetype: civil
     flavor: （1604年—1656年）字定生，江苏宜兴人，明末清初文人，复社成员，与冒襄、侯方域、方以智并称“明季四公子”。其父陈于廷为东林名臣，他承家学，曾参与声讨阮大铖，南明时因此下狱。明亡后隐居不仕，著述以终。
@@ -647,7 +647,7 @@ heroes:
       agility: 12
   - key: hist_mingqing_0153
     name: 苏麻喇姑
-    avatar: monkey_wen_female7.png
+    avatar: monkey/其他随机角色/文164_女.png
     default_gender: female
     archetype: civil
     flavor: （约1612年—1705年）蒙古族，科尔沁部人，清初孝庄文皇后的侍女，随其陪嫁入宫。她通晓满、蒙文字，曾教授幼年康熙帝满文，并相传参与厘定清朝冠服制度；晚年抚养皇十二子胤祹，年约九旬，卒后以嫔礼安葬。
@@ -661,7 +661,7 @@ heroes:
       agility: 12
   - key: hist_mingqing_0146
     name: 李香君
-    avatar: monkey_wen_female9.png
+    avatar: monkey/其他随机角色/文174_女.png
     default_gender: female
     archetype: civil
     flavor: （1624年—1654年）明末秦淮歌妓，名香，秦淮八艳之一，与侯方域相恋。相传她拒绝阮大铖的拉拢，抗拒逼婚时以头撞柱，血染诗扇，杨龙友就血痕点染成桃花；孔尚任据此写成传奇《桃花扇》。侯方域《李姬传》记其事迹，晚年行踪已难详考。
@@ -675,7 +675,7 @@ heroes:
       agility: 12
   - key: hist_mingqing_0154
     name: 施世纶
-    avatar: pig/文050.png
+    avatar: pig/文045.png
     default_gender: male
     archetype: civil
     flavor: （1659年—1722年）清代官员，字文贤，号浔江，施琅之子，汉军镶黄旗人。历任泰州知州、扬州与江宁知府、顺天府尹、漕运总督等职，任内清理积案、开仓赈济、弹劾贪吏，以清廉刚正著称，民间称为“施青天”，卒于漕运总督任上。
@@ -689,7 +689,7 @@ heroes:
       agility: 12
   - key: hist_mingqing_0148
     name: 董小宛
-    avatar: monkey/其他随机角色/文064_女.png
+    avatar: monkey/其他随机角色/文-女.png
     default_gender: female
     archetype: civil
     flavor: （1624年—1651年）明末清初秦淮名妓，名白，字青莲，一字小宛，秦淮八艳之一。她与如皋才子冒襄相识后嫁入冒家，居水绘园，侍奉长辈、操持家务，并工诗善画。顺治八年病逝，年仅二十八岁，冒襄撰《影梅庵忆语》追述两人相处始末。
