@@ -21,6 +21,9 @@ CORE_POOL_TIERS = (
     RecruitmentPool.Tier.DIANSHI,
 )
 
+# 聚贤庄每名候选人物收为家丁时对应的家丁数量
+RETAINERS_PER_CANDIDATE = 5
+
 
 def invalidate_recruitment_hall_cache(manor_id: int | None) -> None:
     if not manor_id:
@@ -31,5 +34,6 @@ def invalidate_recruitment_hall_cache(manor_id: int | None) -> None:
 __all__ = [
     "CORE_POOL_TIERS",
     "NON_REPEATABLE_RARITIES",
+    "RETAINERS_PER_CANDIDATE",
     "invalidate_recruitment_hall_cache",
 ]

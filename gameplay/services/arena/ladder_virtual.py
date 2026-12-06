@@ -69,7 +69,13 @@ from .ladder_core import (
     save_ladder_lineup,
     sync_participant_tier_locked,
 )
-from .ladder_rules import get_tier_by_key, load_arena_ladder_rules, resolve_tier_for_score, tier_order
+from .ladder_rules import (
+    get_tier_by_key,
+    get_unified_lineup_caps,
+    load_arena_ladder_rules,
+    resolve_tier_for_score,
+    tier_order,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -201,10 +207,14 @@ def sample_real_ladder_benchmarks(
     p90_pwr = max(p50_pwr, int(round(_blend(_percentile(avg_powers, 0.90, 2600.0), 2600.0))))
     p98_pwr = max(p90_pwr, int(round(_blend(_percentile(avg_powers, 0.98, 3600.0), 3600.0))))
 
+    # 冷启动与下限均贴合真实玩家门客规模，杜绝游戏初期专属宿敌门客人数虚高碾压真人
+    p50_guests = max(2, min(20, int(round(_blend(_percentile(guest_counts, 0.50, 5.0), 5.0)))))
+    p90_guests = max(p50_guests, min(20, int(round(_blend(_percentile(guest_counts, 0.90, 8.0), 8.0)))))
+
     return LadderRealBenchmark(
         sample_count=sample_count,
-        p50_guest_count=max(8, min(20, int(round(_blend(_percentile(guest_counts, 0.50, 12.0), 12.0))))),
-        p90_guest_count=max(12, min(20, int(round(_blend(_percentile(guest_counts, 0.90, 18.0), 18.0))))),
+        p50_guest_count=p50_guests,
+        p90_guest_count=p90_guests,
         p50_avg_level=p50_lvl,
         p90_avg_level=p90_lvl,
         p98_avg_level=p98_lvl,
@@ -234,12 +244,12 @@ def _split_guests_for_two_teams(
     cap_team = max(1, min(total - 1, int(max_per_team)))
     if archetype == "dojo":
         t1_size = max(1, min(cap_team, int(round(total * 0.65))))
-        return guest_ids_by_power[:t1_size], guest_ids_by_power[t1_size:]
+        return guest_ids_by_power[:t1_size], guest_ids_by_power[t1_size : t1_size + cap_team]
     if archetype == "guard":
         t1_size = max(1, min(cap_team, int(round(total * 0.40))))
         t2_size = min(cap_team, total - t1_size)
         guard_t2 = guest_ids_by_power[:t2_size]
-        guard_t1 = guest_ids_by_power[t2_size:]
+        guard_t1 = guest_ids_by_power[t2_size : t2_size + cap_team]
         return guard_t1, guard_t2
 
     t1: list[int] = []
@@ -284,9 +294,8 @@ def sync_virtual_participant_lineup(
             _purge_disallowed_virtual_skills_for_manor(locked_manor)
             auto_allocate_bot_manor_guest_points_locked(locked_manor)
 
-    tier = get_tier_by_key(tier_key, rules=resolved)
-    max_total = int(resolved["entry"]["max_guests_total"])
-    max_per_team = max(int(tier["max_per_team"]), int(math.ceil(max_total * 0.65)))
+    del tier_key
+    max_total, max_per_team = get_unified_lineup_caps(rules=resolved)
 
     guests = list(
         Guest.objects.filter(manor=manor)
@@ -690,13 +699,12 @@ def _sync_guest_skills_compliant(
 
 def _compute_target_for_quantile(norm_q: float, benchmark: LadderRealBenchmark) -> tuple[int, int, int, int, int, int]:
     """根据宿敌分位与真人基准计算 (目标门客数, 目标等级, 目标单门客均战力, 目标洗髓数, 目标饰品数, 目标器械数)。"""
-    target_guests = max(
-        10,
-        min(
-            20,
-            int(round(benchmark.p50_guest_count + (benchmark.p90_guest_count - benchmark.p50_guest_count) * norm_q)),
-        ),
+    # 目标门客数紧跟全服真人 p50~p90 分位，且最多不超过头部真人 p90 + 2（上限 20）
+    interpolated_guests = int(
+        round(benchmark.p50_guest_count + (benchmark.p90_guest_count - benchmark.p50_guest_count) * norm_q)
     )
+    ceiling_guests = min(20, max(2, benchmark.p90_guest_count + 2))
+    target_guests = max(2, min(ceiling_guests, interpolated_guests))
     if norm_q <= 0.75:
         ratio = norm_q / 0.75
         target_level = int(round(benchmark.p50_avg_level + (benchmark.p90_avg_level - benchmark.p50_avg_level) * ratio))
@@ -977,7 +985,7 @@ def _create_dedicated_ladder_rivals(
     if needed_count <= 0:
         return 0
     user_model = get_user_model()
-    existing_names: set[str] = {str(n) for n in Manor.objects.values_list("name", flat=True)[:2000] if n}
+    existing_names: set[str] = {str(n) for n in Manor.objects.values_list("name", flat=True) if n}
     created_count = 0
 
     for i in range(needed_count):
@@ -1113,9 +1121,10 @@ def simulate_virtual_ladder_circulation(
         else:
             t2_list.append(int(pwr))
 
+    unified_caps = get_unified_lineup_caps(rules=rules)
     power_by_manor: dict[int, int] = {}
     for mid, (t1_list, t2_list) in defense_slots_by_manor.items():
-        cap_total, cap_team = tier_caps_by_manor.get(mid, (5, 3))
+        cap_total, cap_team = tier_caps_by_manor.get(mid, unified_caps)
         eff_t1 = t1_list[:cap_team]
         rem = max(0, cap_total - len(eff_t1))
         eff_t2 = t2_list[: min(rem, cap_team)]

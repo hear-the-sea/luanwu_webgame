@@ -6,7 +6,7 @@ from types import SimpleNamespace
 import pytest
 
 import guests.services.recruitment_finalize_helpers as recruitment_finalize_helpers
-from core.exceptions import GuestCapacityFullError, RecruitmentCandidateStateError
+from core.exceptions import GuestCapacityFullError, RecruitmentCandidateStateError, RetainerCapacityFullError
 
 
 def test_split_candidates_by_capacity_splits_success_and_failed_lists():
@@ -75,3 +75,29 @@ def test_ensure_retainer_capacity_available_rejects_invalid_capacity_state():
 
     with pytest.raises(AssertionError, match="invalid retainer capacity state"):
         recruitment_finalize_helpers.ensure_retainer_capacity_available(manor)
+
+
+def test_increment_retainer_count_locked_adds_five_and_clamps_overflow():
+    saved_fields: list[list[str]] = []
+
+    class _DummyManor:
+        def __init__(self, retainer_count: int, retainer_capacity: int) -> None:
+            self.retainer_count = retainer_count
+            self.retainer_capacity = retainer_capacity
+
+        def save(self, *, update_fields: list[str]) -> None:
+            saved_fields.append(list(update_fields))
+
+    normal = _DummyManor(retainer_count=40, retainer_capacity=50)
+    assert recruitment_finalize_helpers.increment_retainer_count_locked(normal) == 5
+    assert normal.retainer_count == 45
+
+    near_full = _DummyManor(retainer_count=47, retainer_capacity=50)
+    assert recruitment_finalize_helpers.increment_retainer_count_locked(near_full) == 3
+    assert near_full.retainer_count == 50
+    assert saved_fields == [["retainer_count"], ["retainer_count"]]
+
+    with pytest.raises(RetainerCapacityFullError, match="家丁房容量已满"):
+        recruitment_finalize_helpers.ensure_retainer_capacity_available(
+            SimpleNamespace(retainer_count=50, retainer_capacity=50)
+        )

@@ -72,6 +72,9 @@ def load_arena_ladder_rules() -> dict[str, Any]:
     extra_costs_raw = entry_raw.get("extra_purchase_costs")
     extra_costs = [_int(c, 20, minimum=1) for c in extra_costs_raw] if isinstance(extra_costs_raw, list) else [20, 30]
 
+    max_guests_total = _int(entry_raw.get("max_guests_total"), 20, minimum=1)
+    max_guests_per_team = min(max_guests_total, _int(entry_raw.get("max_guests_per_team"), 14, minimum=1))
+
     tiers: list[dict[str, Any]] = []
     tiers_by_key: dict[str, dict[str, Any]] = {}
     for idx, entry in enumerate(tiers_raw):
@@ -82,14 +85,16 @@ def load_arena_ladder_rules() -> dict[str, Any]:
         if not key or not name:
             continue
         max_rank_raw = entry.get("max_rank")
+        tier_max_guests = min(max_guests_total, _int(entry.get("max_guests"), max_guests_total, minimum=1))
+        tier_max_per_team = min(tier_max_guests, _int(entry.get("max_per_team"), max_guests_per_team, minimum=1))
         tier = {
             "order": idx,
             "key": key,
             "name": name,
             "min_score": _int(entry.get("min_score"), 0, minimum=0),
             "max_rank": _int(max_rank_raw, 50, minimum=1) if max_rank_raw is not None else None,
-            "max_guests": _int(entry.get("max_guests"), 5, minimum=1),
-            "max_per_team": _int(entry.get("max_per_team"), 3, minimum=1),
+            "max_guests": tier_max_guests,
+            "max_per_team": tier_max_per_team,
             "hide_lineup": bool(entry.get("hide_lineup", False)),
             "loss_protected": bool(entry.get("loss_protected", False)),
             "badge_tone": str(entry.get("badge_tone") or "bronze").strip(),
@@ -135,7 +140,8 @@ def load_arena_ladder_rules() -> dict[str, Any]:
         "entry": {
             "min_prestige": _int(entry_raw.get("min_prestige"), 500, minimum=0),
             "default_title_below_prestige": str(entry_raw.get("default_title_below_prestige") or "平民").strip(),
-            "max_guests_total": _int(entry_raw.get("max_guests_total"), 20, minimum=1),
+            "max_guests_total": max_guests_total,
+            "max_guests_per_team": max_guests_per_team,
             "daily_free_challenges": _int(entry_raw.get("daily_free_challenges"), 5, minimum=1),
             "action_point_cost": _int(entry_raw.get("action_point_cost"), 20, minimum=0),
             "extra_purchase_costs": extra_costs,
@@ -240,13 +246,22 @@ def get_tier_by_key(tier_key: str, *, rules: dict[str, Any] | None = None) -> di
     return resolved["tiers"][0]
 
 
+def get_unified_lineup_caps(rules: dict[str, Any] | None = None) -> tuple[int, int]:
+    """获取全段位统一的 (双队总人数上限, 单队人数上限)。"""
+    resolved = rules or load_arena_ladder_rules()
+    entry_cfg = resolved["entry"]
+    max_total = max(1, int(entry_cfg["max_guests_total"]))
+    max_per_team = max(1, min(max_total, int(entry_cfg["max_guests_per_team"])))
+    return max_total, max_per_team
+
+
 def resolve_match_caps(
     attacker_tier_key: str,
     defender_tier_key: str,
     *,
     rules: dict[str, Any] | None = None,
 ) -> tuple[int, int]:
-    """跨段交手按双方较低段位的 (总出战上限, 单队上限) 对齐。"""
+    """解析对局生效的 (总出战上限, 单队上限)；全段位统一编制时直接保持一致不截断。"""
     resolved = rules or load_arena_ladder_rules()
     atk_tier = get_tier_by_key(attacker_tier_key, rules=resolved)
     def_tier = get_tier_by_key(defender_tier_key, rules=resolved)

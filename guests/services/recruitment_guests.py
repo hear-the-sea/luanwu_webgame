@@ -22,7 +22,7 @@ from ..utils.recruitment_variance import apply_recruitment_variance
 from . import recruitment_batch as _recruitment_batch
 from . import recruitment_finalize_helpers as _recruitment_finalize_helpers
 from .custom_guest import CUSTOM_GUEST_TEMPLATE_KEYS
-from .recruitment_shared import invalidate_recruitment_hall_cache
+from .recruitment_shared import RETAINERS_PER_CANDIDATE, invalidate_recruitment_hall_cache
 from .training import ensure_auto_training
 from .world_unique import (
     claim_recruitable_world_unique_guest_locked,
@@ -512,23 +512,24 @@ def discard_candidates(candidates: List[RecruitmentCandidate]) -> int:
     return len(candidate_ids)
 
 
-def retain_candidates(candidates: List[RecruitmentCandidate]) -> tuple[int, str | None]:
-    """批量将候选门客转为家丁，遇到首个业务失败时停止。"""
+def retain_candidates(candidates: List[RecruitmentCandidate]) -> tuple[int, str | None, int]:
+    """批量将候选门客转为家丁，遇到首个业务失败时停止，返回 (转化候选数, 错误提示, 实得家丁数)。"""
     retained = 0
+    gained_retainers = 0
     error_message = None
     for candidate in candidates:
         try:
-            convert_candidate_to_retainer(candidate)
+            gained_retainers += convert_candidate_to_retainer(candidate)
             retained += 1
         except GameError as exc:
             error_message = str(exc)
             break
-    return retained, error_message
+    return retained, error_message, gained_retainers
 
 
 @transaction.atomic
-def convert_candidate_to_retainer(candidate: RecruitmentCandidate) -> None:
-    """将候选门客转为家丁。"""
+def convert_candidate_to_retainer(candidate: RecruitmentCandidate) -> int:
+    """将候选门客转为家丁（1 名候选对应 RETAINERS_PER_CANDIDATE 名家丁；不足时直接补满上限、溢出作废）。"""
     candidate_id, manor_id = _validate_retainer_candidate_identity(candidate)
 
     from gameplay.models import Manor
@@ -543,9 +544,10 @@ def convert_candidate_to_retainer(candidate: RecruitmentCandidate) -> None:
         raise RecruitmentCandidateStateError()
 
     _ensure_retainer_capacity_available(manor)
-    _increment_retainer_count_locked(manor)
+    gained = _increment_retainer_count_locked(manor, retainers_to_add=RETAINERS_PER_CANDIDATE)
     locked_candidate.delete()
     invalidate_recruitment_hall_cache(getattr(manor, "id", None))
+    return gained
 
 
 def allocate_attribute_points(guest: Guest, attribute: str, points: int) -> Guest:

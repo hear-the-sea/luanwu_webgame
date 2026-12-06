@@ -39,6 +39,7 @@ from guests.models import Guest
 
 from .ladder_rules import (
     get_tier_by_key,
+    get_unified_lineup_caps,
     load_arena_ladder_rules,
     resolve_match_caps,
     resolve_tier_for_score,
@@ -318,27 +319,10 @@ def _resolve_manor_lineup_caps(
     rules: dict[str, Any],
     enforce_tier_caps: bool = True,
 ) -> tuple[str, int, int]:
-    """解析庄园保存阵容时应遵守的 (段位名, 总人数上限, 单队人数上限)。"""
-    global_max_total = int(rules["entry"]["max_guests_total"])
-    tiers = list(rules.get("tiers") or [])
-    global_max_per_team = max((int(t.get("max_per_team") or 1) for t in tiers), default=global_max_total)
-    if not enforce_tier_caps:
-        return ("", global_max_total, min(global_max_total, global_max_per_team))
-
-    season = get_active_ladder_season()
-    tier_key = "youxia"
-    if season is not None:
-        row_tier = (
-            ArenaLadderParticipant.objects.filter(season=season, manor_id=manor.pk)
-            .values_list("tier_key", flat=True)
-            .first()
-        )
-        if row_tier:
-            tier_key = str(row_tier)
-    tier = get_tier_by_key(tier_key, rules=rules)
-    max_guests = min(global_max_total, int(tier["max_guests"]))
-    max_per_team = min(max_guests, int(tier["max_per_team"]))
-    return (str(tier["name"]), max_guests, max_per_team)
+    """解析庄园保存阵容时应遵守的统一 (段位前缀, 总人数上限, 单队人数上限)。"""
+    del manor, enforce_tier_caps
+    max_total, max_per_team = get_unified_lineup_caps(rules=rules)
+    return ("", max_total, max_per_team)
 
 
 @transaction.atomic
@@ -1049,9 +1033,7 @@ def draw_ladder_candidates(
     # 游侠段位新手战力保护：在赛季中后期或软重置后，避免新手刷出的 4 名对手全是高战大佬。
     # 对游侠段位玩家，优先保证最多 2 个候选席位处于「可战胜战力带」（有效防守战力 <= max(1500, 己方战力 * 1.15)）。
     if str(participant.tier_key or "youxia") == "youxia" and count >= 2:
-        youxia_tier = get_tier_by_key("youxia", rules=resolved)
-        yx_cap_total = max(1, int(youxia_tier["max_guests"]))
-        yx_cap_team = max(1, min(yx_cap_total, int(youxia_tier["max_per_team"])))
+        yx_cap_total, yx_cap_team = get_unified_lineup_caps(rules=resolved)
         my_atk_t1, my_atk_t2, _ = load_effective_lineup_teams(
             int(participant.manor_id),
             side=ArenaLadderLineupSlot.Side.ATTACK,

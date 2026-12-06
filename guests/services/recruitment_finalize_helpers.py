@@ -11,7 +11,7 @@ from core.exceptions import (
     RetainerCapacityFullError,
 )
 
-from .recruitment_shared import NON_REPEATABLE_RARITIES
+from .recruitment_shared import NON_REPEATABLE_RARITIES, RETAINERS_PER_CANDIDATE
 from .template_identity import get_non_repeatable_family_template_ids, get_non_repeatable_family_template_ids_by_id
 
 if TYPE_CHECKING:
@@ -173,7 +173,7 @@ def load_locked_retainer_candidate(
     return recruitment_candidate_model.objects.select_for_update().filter(pk=candidate_id, manor_id=manor_id).first()
 
 
-def ensure_retainer_capacity_available(manor: Manor) -> None:
+def ensure_retainer_capacity_available(manor: Manor) -> int:
     raw_retainer_count = getattr(manor, "retainer_count", None)
     raw_retainer_capacity = getattr(manor, "retainer_capacity", None)
     if raw_retainer_count is None or isinstance(raw_retainer_count, bool):
@@ -191,10 +191,18 @@ def ensure_retainer_capacity_available(manor: Manor) -> None:
         raise AssertionError(
             f"invalid retainer capacity state: count={raw_retainer_count!r} capacity={raw_retainer_capacity!r}"
         )
-    if retainer_count >= retainer_capacity:
+    remaining = retainer_capacity - retainer_count
+    if remaining <= 0:
         raise RetainerCapacityFullError()
+    return remaining
 
 
-def increment_retainer_count_locked(manor: Manor) -> None:
-    manor.retainer_count += 1
+def increment_retainer_count_locked(manor: Manor, *, retainers_to_add: int = RETAINERS_PER_CANDIDATE) -> int:
+    if isinstance(retainers_to_add, bool) or int(retainers_to_add) <= 0:
+        raise AssertionError(f"invalid retainers_to_add: {retainers_to_add!r}")
+    remaining = ensure_retainer_capacity_available(manor)
+    # 剩余空位不足 5 名时直接补满上限，溢出部分作废
+    delta = min(int(retainers_to_add), remaining)
+    manor.retainer_count += delta
     manor.save(update_fields=["retainer_count"])
+    return delta

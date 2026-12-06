@@ -135,7 +135,7 @@ def handle_candidate_accept(
     parse_positive_candidate_ids: Callable[[list[str]], list[int] | None],
     load_selected_candidates: Callable[[Any, list[int]], tuple[Any, list[Any]]],
     discard_candidates: Callable[[list[Any]], int],
-    retain_candidates: Callable[[list[Any]], tuple[int, str | None]],
+    retain_candidates: Callable[[list[Any]], tuple[int, str | None] | tuple[int, str | None, int]],
     finalize_candidates: Callable[[list[Any]], tuple[list[Any], list[Any]]],
     run_locked_action: Callable[..., HttpResponse],
     recruitment_hall_response: Callable[..., HttpResponse],

@@ -186,9 +186,10 @@
     var tierName = String(editor.dataset.tierName || "").trim();
     var tierMaxGuests = Number.parseInt(editor.dataset.tierMaxGuests || String(globalMaxTotal), 10) || globalMaxTotal;
     var maxTotal = Math.min(globalMaxTotal, Math.max(1, tierMaxGuests));
-    var tierMaxPerTeam = Number.parseInt(editor.dataset.tierMaxPerTeam || String(maxTotal), 10) || maxTotal;
-    var maxPerTeam = Math.min(maxTotal, Math.max(1, tierMaxPerTeam));
-    var tierPrefix = tierName ? "当前「" + tierName + "」段位" : "当前段位";
+    var globalMaxPerTeam = Number.parseInt(editor.dataset.maxPerTeam || String(maxTotal), 10) || maxTotal;
+    var tierMaxPerTeam = Number.parseInt(editor.dataset.tierMaxPerTeam || String(globalMaxPerTeam), 10) || globalMaxPerTeam;
+    var maxPerTeam = Math.min(maxTotal, Math.max(1, Math.min(globalMaxPerTeam, tierMaxPerTeam)));
+    var tierPrefix = tierName ? "当前「" + tierName + "」段位" : "";
     var form = editor.querySelector(".ladder-lineup-form");
     var hiddenContainer = editor.querySelector(".ladder-hidden-inputs");
     var count1El = editor.querySelector(".ladder-team1-count");

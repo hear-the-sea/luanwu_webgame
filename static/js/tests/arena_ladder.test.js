@@ -128,10 +128,21 @@ class FakeElement {
   }
 }
 
-function createEditor({ side, tierName, tierMaxGuests, tierMaxPerTeam, guestIds, initialTeam1 = "", initialTeam2 = "" }) {
+function createEditor({
+  side,
+  maxTotal = 20,
+  maxPerTeam = 14,
+  tierName = "",
+  tierMaxGuests = maxTotal,
+  tierMaxPerTeam = maxPerTeam,
+  guestIds,
+  initialTeam1 = "",
+  initialTeam2 = "",
+}) {
   const editor = new FakeElement("div", ["ladder-lineup-editor"], {
     side,
-    maxTotal: "20",
+    maxTotal: String(maxTotal),
+    maxPerTeam: String(maxPerTeam),
     tierName,
     tierMaxGuests: String(tierMaxGuests),
     tierMaxPerTeam: String(tierMaxPerTeam),
@@ -311,4 +322,44 @@ test("arena ladder auto-fill, copy-attack clamping, and submit validation respec
   assert.equal(atk.count1.textContent, "3");
   assert.equal(atk.count2.textContent, "2");
   assert.equal(atk.countTotal.textContent, "5");
+});
+
+test("arena ladder unified 20/14 lineup caps enforce 14 per team and 20 total without tier prefix", () => {
+  const guestIds = Array.from({ length: 22 }, (_, idx) => String(idx + 1));
+  const atk = createEditor({
+    side: "attack",
+    maxTotal: 20,
+    maxPerTeam: 14,
+    tierName: "",
+    guestIds,
+  });
+  const { alerts } = bootLadderScript([atk]);
+
+  // 一队最多可非对称选到 14 人
+  for (let i = 0; i < 14; i += 1) {
+    atk.editor.dispatch("click", { target: atk.rows[i].btn1 });
+  }
+  assert.equal(atk.count1.textContent, "14");
+
+  // 第 15 名门客点一队触发单队上限 14 人提示（不含“当前段位”旧前缀）
+  atk.editor.dispatch("click", { target: atk.rows[14].btn1 });
+  assert.equal(atk.count1.textContent, "14");
+  assert.equal(alerts.length, 1);
+  assert.equal(alerts[0].message, "单队最多选择 14 名门客");
+
+  // 二队补 6 人达到 14+6=20 满编，第 21 人触发总上限 20 人提示
+  for (let i = 14; i < 20; i += 1) {
+    atk.editor.dispatch("click", { target: atk.rows[i].btn2 });
+  }
+  assert.equal(atk.count2.textContent, "6");
+  assert.equal(atk.countTotal.textContent, "20");
+  atk.editor.dispatch("click", { target: atk.rows[20].btn2 });
+  assert.equal(alerts.length, 2);
+  assert.equal(alerts[1].message, "最多可选择 20 名门客");
+
+  // 一键推荐从 22 名门客中自动均衡选取 10+10=20 人
+  atk.editor.dispatch("click", { target: atk.autoFillBtn });
+  assert.equal(atk.count1.textContent, "10");
+  assert.equal(atk.count2.textContent, "10");
+  assert.equal(atk.countTotal.textContent, "20");
 });

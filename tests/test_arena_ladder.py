@@ -469,23 +469,36 @@ def test_arena_ladder_page_and_home_sidebar_render(client, django_user_model):
     html_auto = ladder_resp_auto.content.decode("utf-8")
     assert "入驻本季排位并匹配对手" not in html_auto
     assert ArenaLadderParticipant.objects.filter(manor=manor).exists()
-    assert "单队上限 3 人" in html_auto
-    assert "/ 3 人" in html_auto
+    assert "总上限 20 人" in html_auto
+    assert "单队上限 14 人" in html_auto
+    assert "/ 14 人" in html_auto
 
-    # 游侠段单队上限 3 人、总上限 5 人：超限时后端拒绝
-    g3 = _make_guest(manor, key="ui_g3")
-    g4 = _make_guest(manor, key="ui_g4")
-    g5 = _make_guest(manor, key="ui_g5")
-    g6 = _make_guest(manor, key="ui_g6")
-    with pytest.raises(ArenaLadderError, match="单队最多上阵 3 名门客"):
-        save_ladder_lineup(manor, side="attack", team1_guest_ids=[g1.id, g2.id, g3.id, g4.id], team2_guest_ids=[g5.id])
-    with pytest.raises(ArenaLadderError, match="最多选择 5 名门客"):
+    # 全段位统一编制：单队最多 14 名门客、总计最多 20 名门客；支持 14+6 非对称双队布阵
+    extra_guests = [_make_guest(manor, key=f"ui_g_extra_{idx}") for idx in range(3, 23)]
+    all_guests = [g1, g2, *extra_guests]
+    with pytest.raises(ArenaLadderError, match="单队最多上阵 14 名门客"):
         save_ladder_lineup(
             manor,
             side="attack",
-            team1_guest_ids=[g1.id, g2.id, g3.id],
-            team2_guest_ids=[g4.id, g5.id, g6.id],
+            team1_guest_ids=[g.id for g in all_guests[:15]],
+            team2_guest_ids=[all_guests[15].id],
         )
+    with pytest.raises(ArenaLadderError, match="最多选择 20 名门客"):
+        save_ladder_lineup(
+            manor,
+            side="attack",
+            team1_guest_ids=[g.id for g in all_guests[:14]],
+            team2_guest_ids=[g.id for g in all_guests[14:21]],
+        )
+    saved_full = save_ladder_lineup(
+        manor,
+        side="attack",
+        team1_guest_ids=[g.id for g in all_guests[:14]],
+        team2_guest_ids=[g.id for g in all_guests[14:20]],
+    )
+    assert saved_full["total_count"] == 20
+    assert saved_full["team1_count"] == 14
+    assert saved_full["team2_count"] == 6
 
     post_resp = client.post(
         reverse("gameplay:arena_ladder_save_lineup"),
@@ -1070,7 +1083,7 @@ def test_ladder_promotion_shield_preserved_across_non_settlement_sync_and_0_scor
     assert buy_res["cost_coins"] == 20
     assert ResourceEvent.objects.filter(manor=manor, note="群雄逐鹿补买挑战次数").exists()
 
-    # 3. 候选对手卡片按本场上限 (match_guest_cap=5, match_team_cap=3) 截断
+    # 3. 统一 20/10 编制下，跨段展示与实战不再截断对手已配置的 4+4=8 人双队阵容
     opp_u = django_user_model.objects.create_user(username="ladder_big_opp", password="password123")
     opp_manor = get_manor(opp_u)
     opp_manor.prestige = 3000
@@ -1085,8 +1098,9 @@ def test_ladder_promotion_shield_preserved_across_non_settlement_sync_and_0_scor
     )
     with transaction.atomic():
         opp_p = get_or_create_participant_locked(season, opp_manor, now=now, rules=rules)
-        opp_p.score = 100
-        opp_p.save(update_fields=["score"])
+        opp_p.score = 1300
+        opp_p.tier_key = "xiaowei"
+        opp_p.save(update_fields=["score", "tier_key"])
     p.score = 0
     p.candidate_manor_ids = [opp_manor.id]
     p.save(update_fields=["score", "candidate_manor_ids"])
@@ -1095,10 +1109,11 @@ def test_ladder_promotion_shield_preserved_across_non_settlement_sync_and_0_scor
     assert ctx["my_official_title"] == "平民"
     assert len(ctx["candidates"]) == 1
     cand = ctx["candidates"][0]
-    assert len(cand["defense_team1"]) <= 3
-    assert len(cand["defense_team2"]) <= 3
-    assert len(cand["defense_team1"]) + len(cand["defense_team2"]) <= 5
-    assert cand["defense_valid_count"] == len(cand["defense_team1"]) + len(cand["defense_team2"])
+    assert cand["match_guest_cap"] == 20
+    assert cand["match_team_cap"] == 14
+    assert len(cand["defense_team1"]) == 4
+    assert len(cand["defense_team2"]) == 4
+    assert cand["defense_valid_count"] == 8
 
     invalidate_manor_ladder_tier_cache(manor.pk)
     assert get_manor_ladder_official_title(manor)["label"] == "平民"
@@ -1271,3 +1286,33 @@ def test_youxia_newbie_protection_stratified_pool_and_friendly_power_candidates(
     assert len(cands) == 4
     friendly_hits = sum(1 for cid in cands if cid in weak_ids)
     assert friendly_hits >= 2, f"游侠萌新 4 名候选应至少包含 2 名可战胜低战对手，实际仅 {friendly_hits} 名"
+
+
+@pytest.mark.django_db
+def test_ladder_dedicated_rivals_track_early_real_guest_counts_without_inflation(django_user_model):
+    from gameplay.services.arena.ladder_core import get_or_create_active_ladder_season
+    from gameplay.services.arena.ladder_virtual import _compute_target_for_quantile, sample_real_ladder_benchmarks
+
+    now = timezone.now()
+    season = get_or_create_active_ladder_season(now=now)
+    # 模拟游戏初期：全服活跃真人玩家普遍只有 4~5 名门客
+    for idx, guest_num in enumerate((4, 5, 5)):
+        u = django_user_model.objects.create_user(username=f"early_real_{idx}", password="password123")
+        u.last_login = now
+        u.save(update_fields=["last_login"])
+        m = get_manor(u)
+        m.prestige = 800
+        m.save(update_fields=["prestige"])
+        for g_idx in range(guest_num):
+            _make_guest(m, key=f"er_{idx}_{g_idx}", level=12, force=80)
+
+    benchmark = sample_real_ladder_benchmarks(season, now=now)
+    assert benchmark.sample_count >= 3
+    assert benchmark.p50_guest_count <= 5
+    assert benchmark.p90_guest_count <= 5
+
+    # 即使最高分位排位专属宿敌，初期门客数也严格跟随真人规模，绝不会暴涨到 10+ 名碾压真人
+    for norm_q in (0.0, 0.5, 1.0):
+        target_guests, *_ = _compute_target_for_quantile(norm_q, benchmark)
+        assert 2 <= target_guests <= benchmark.p90_guest_count + 2
+        assert target_guests <= 7

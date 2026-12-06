@@ -184,10 +184,38 @@ def test_candidate_accept_view_retain_ajax_success_returns_recruitment_hall_part
     payload = response.json()
     assert payload["success"] is True
     assert "recruit-candidates-section" in payload["hall_candidates_html"]
-    assert "已将 1 名候选收为家丁" in payload["message"]
+    assert "已将 1 名候选收为家丁，共获得 5 名家丁" in payload["message"]
 
     manor.refresh_from_db()
-    assert manor.retainer_count == retainer_before + 1
+    assert manor.retainer_count == retainer_before + 5
+    assert RecruitmentCandidate.objects.filter(pk=candidate.pk).exists() is False
+
+
+@pytest.mark.django_db
+def test_candidate_accept_view_retain_ajax_clamps_near_capacity_and_reports_overflow(game_data, django_user_model):
+    user = django_user_model.objects.create_user(username="view_candidate_accept_retain_clamp", password="pass123")
+    manor = ensure_manor(user)
+    manor.grain = manor.silver = 500000
+    manor.retainer_count = manor.retainer_capacity - 2
+    manor.save(update_fields=["grain", "silver", "retainer_count"])
+    client = Client()
+    assert client.login(username="view_candidate_accept_retain_clamp", password="pass123")
+    pool = RecruitmentPool.objects.get(key="cunmu")
+    candidate = recruit_guest(manor, pool, seed=9)[0]
+
+    response = client.post(
+        reverse("guests:candidate_accept"),
+        {"candidate_ids": [str(candidate.pk)], "action": "retain"},
+        HTTP_X_REQUESTED_WITH="XMLHttpRequest",
+        HTTP_ACCEPT="application/json",
+    )
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["success"] is True
+    assert "家丁房已补满（实得 2 名家丁，溢出 3 名已作废）" in payload["message"]
+    manor.refresh_from_db()
+    assert manor.retainer_count == manor.retainer_capacity
     assert RecruitmentCandidate.objects.filter(pk=candidate.pk).exists() is False
 
 

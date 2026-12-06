@@ -18,7 +18,12 @@ from gameplay.services.arena.ladder_core import (
     compute_participant_rank,
     get_active_ladder_season,
 )
-from gameplay.services.arena.ladder_rules import get_tier_by_key, load_arena_ladder_rules, resolve_match_caps
+from gameplay.services.arena.ladder_rules import (
+    get_tier_by_key,
+    get_unified_lineup_caps,
+    load_arena_ladder_rules,
+    resolve_match_caps,
+)
 from gameplay.services.arena.snapshots import build_entry_guest_snapshot
 from gameplay.services.arena.virtual_lineups import snapshot_power
 from guests.models import Guest
@@ -482,8 +487,7 @@ def build_ladder_page_context(manor: Manor, *, now: datetime | None = None) -> d
         "items": _format_reward_items(daily_reward_cfg),
     }
 
-    my_max_guests = int(my_tier["max_guests"])
-    my_max_per_team = int(my_tier["max_per_team"])
+    my_max_guests, my_max_per_team = get_unified_lineup_caps(rules=rules)
     attack_lineup_over_cap = bool(
         attack_lineup["valid_count"] > my_max_guests
         or attack_lineup["team1_valid_count"] > my_max_per_team
@@ -506,6 +510,8 @@ def build_ladder_page_context(manor: Manor, *, now: datetime | None = None) -> d
         "my_rank": my_rank,
         "my_tier": my_tier,
         "my_official_title": my_official_title,
+        "lineup_max_guests": my_max_guests,
+        "lineup_max_per_team": my_max_per_team,
         "my_peak_tier": get_tier_by_key(str(participant.peak_tier_key), rules=rules) if participant else my_tier,
         "current_action_points": get_current_action_points(manor, now=current_time),
         "action_point_cost": int(rules["entry"]["action_point_cost"]),

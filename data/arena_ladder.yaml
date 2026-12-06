@@ -10,6 +10,7 @@ entry:
   min_prestige: 500
   default_title_below_prestige: "平民"
   max_guests_total: 20
+  max_guests_per_team: 14
   daily_free_challenges: 5
   action_point_cost: 20
   extra_purchase_costs: [20, 30]
@@ -54,32 +55,32 @@ tiers:
   - key: youxia
     name: 游侠
     min_score: 0
-    max_guests: 5
-    max_per_team: 3
+    max_guests: 20
+    max_per_team: 14
     hide_lineup: false
     loss_protected: true
     badge_tone: bronze
   - key: xiaowei
     name: 校尉
     min_score: 1200
-    max_guests: 8
-    max_per_team: 5
+    max_guests: 20
+    max_per_team: 14
     hide_lineup: false
     loss_protected: false
     badge_tone: silver
   - key: zhuhou
     name: 诸侯
     min_score: 1600
-    max_guests: 12
-    max_per_team: 8
+    max_guests: 20
+    max_per_team: 14
     hide_lineup: false
     loss_protected: false
     badge_tone: gold
   - key: fangbo
     name: 方伯
     min_score: 2000
-    max_guests: 16
-    max_per_team: 10
+    max_guests: 20
+    max_per_team: 14
     hide_lineup: true
     loss_protected: false
     badge_tone: diamond
@@ -88,7 +89,7 @@ tiers:
     min_score: 2500
     max_rank: 50
     max_guests: 20
-    max_per_team: 13
+    max_per_team: 14
     hide_lineup: true
     loss_protected: false
     badge_tone: king

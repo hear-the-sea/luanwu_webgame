@@ -98,9 +98,9 @@
                     </div>
                 </div>
                 <div class="p-3 rounded border border-border-light bg-bg-card">
-                    <div class="text-xs text-text-muted mb-1">本段双队出战上限</div>
-                    <div class="font-semibold">总计 {{ my_tier.max_guests }} 名（单队上限 {{ my_tier.max_per_team }}）</div>
-                    <div class="text-xs text-text-muted mt-1">跨段交锋按双方较低段位上限对齐</div>
+                    <div class="text-xs text-text-muted mb-1">双队出战编制</div>
+                    <div class="font-semibold">总计上限 {{ lineup_max_guests }} 名（单队上限 {{ lineup_max_per_team }}）</div>
+                    <div class="text-xs text-text-muted mt-1">全段位统一编制，编队即实战不截断</div>
                 </div>
                 <div class="p-3 rounded border border-border-light bg-bg-card">
                     <div class="text-xs text-text-muted mb-1">今日挑战 / 行动力</div>
@@ -177,7 +177,7 @@
                             <span class="ladder-title-badge ladder-title-badge--{{ opp.badge_tone }} shrink-0">{{ opp.tier_name }}</span>
                         </div>
                         <div class="ladder-opp-meta text-xs text-text-muted mb-2">
-                            <span>排名 #{{ opp.rank }} · {{ opp.score }} 分 · 本场上限 {{ opp.match_guest_cap }} 人（单队 {{ opp.match_team_cap }}）</span>
+                            <span>排名 #{{ opp.rank }} · {{ opp.score }} 分{% if not opp.hide_lineup %} · 守阵 {{ opp.defense_valid_count }} 人{% endif %}</span>
                             <span class="ladder-win-gain-pill">击败 +{{ opp.win_score_gain }} 分</span>
                         </div>
                         {% if opp.hide_lineup %}
@@ -245,8 +245,8 @@
         <div class="tw-panel-header ladder-panel-header-row">
             <div class="ladder-header-title-group">
                 <span>双队车轮战布阵</span>
-                <span class="ladder-header-badge ladder-header-badge--highlight">当前「{{ my_tier.name }}」总上限 {{ my_tier.max_guests }} 人</span>
-                <span class="ladder-header-badge">单队上限 {{ my_tier.max_per_team }} 人</span>
+                <span class="ladder-header-badge ladder-header-badge--highlight">总上限 {{ lineup_max_guests }} 人</span>
+                <span class="ladder-header-badge">单队上限 {{ lineup_max_per_team }} 人</span>
             </div>
             <div class="flex gap-2">
                 <button type="button" class="tw-btn-secondary tw-btn-sm ladder-team-tab is-active" data-side="attack">
@@ -259,7 +259,7 @@
         </div>
         <div class="tw-panel-content">
             <p class="text-xs text-text-muted mb-3">
-                规则说明：分为一队与二队进行车轮战，当前「{{ my_tier.name }}」段位最多上阵 {{ my_tier.max_guests }} 名门客、单队最多 {{ my_tier.max_per_team }} 名（升段后上限逐步提升）；第一战获胜队伍将保留剩余血量并附加「久战疲敝」（攻击 -{{ rules.combat.fatigue_attack_penalty_percent }}%、防御 -{{ rules.combat.fatigue_defense_penalty_percent }}%、敏捷 -{{ rules.combat.fatigue_agility_penalty_percent }}%）继续迎战对方二队。保存进攻/防守阵容快照后门客属性将固定。
+                规则说明：全段位统一双队车轮战编制，总计最多上阵 {{ lineup_max_guests }} 名门客、单队最多 {{ lineup_max_per_team }} 名（上阵 2 名及以上时一队、二队均需至少 1 名），编队即实战，升段、降段或跨段交锋均不截断；第一战获胜队伍将保留剩余血量并附加「久战疲敝」（攻击 -{{ rules.combat.fatigue_attack_penalty_percent }}%、防御 -{{ rules.combat.fatigue_defense_penalty_percent }}%、敏捷 -{{ rules.combat.fatigue_agility_penalty_percent }}%）继续迎战对方二队。保存进攻/防守阵容快照后门客属性将固定。
             </p>
 
             <!-- 进攻阵容面板 -->
@@ -271,12 +271,12 @@
                 {% endif %}
                 {% if attack_lineup_over_cap %}
                 <div class="mb-3 p-2 rounded ladder-slot-invalid text-xs">
-                    提示：历史进攻快照人数已超过当前「{{ my_tier.name }}」段位上限（总计 {{ my_tier.max_guests }} 名、单队 {{ my_tier.max_per_team }} 名），开战时将按槽位顺序自动截断，建议点击「同步门客最新属性」或手动调整。
+                    提示：历史进攻快照人数已超过双队统一编制上限（总计 {{ lineup_max_guests }} 名、单队 {{ lineup_max_per_team }} 名），开战时将按槽位顺序自动截断，建议点击「同步门客最新属性」或手动调整。
                 </div>
                 {% endif %}
                 <div class="flex items-center justify-between flex-wrap gap-2 mb-3 text-xs">
                     <div>
-                        当前已存进攻快照：一队 {{ attack_lineup.team1_valid_count }} / {{ my_tier.max_per_team }} 人 · 二队 {{ attack_lineup.team2_valid_count }} / {{ my_tier.max_per_team }} 人（合计 {{ attack_lineup.valid_count }} / {{ my_tier.max_guests }}）
+                        当前已存进攻快照：一队 {{ attack_lineup.team1_valid_count }} / {{ lineup_max_per_team }} 人 · 二队 {{ attack_lineup.team2_valid_count }} / {{ lineup_max_per_team }} 人（合计 {{ attack_lineup.valid_count }} / {{ lineup_max_guests }}）
                     </div>
                     {% if attack_lineup.valid_count > 0 %}
                     <form method="post" action="{% url 'gameplay:arena_ladder_sync_lineup' %}" class="inline">
@@ -327,10 +327,10 @@
 
                 <div class="ladder-lineup-editor"
                      data-side="attack"
-                     data-max-total="{{ rules.entry.max_guests_total }}"
-                     data-tier-name="{{ my_tier.name }}"
-                     data-tier-max-guests="{{ my_tier.max_guests }}"
-                     data-tier-max-per-team="{{ my_tier.max_per_team }}"
+                     data-max-total="{{ lineup_max_guests }}"
+                     data-max-per-team="{{ lineup_max_per_team }}"
+                     data-tier-max-guests="{{ lineup_max_guests }}"
+                     data-tier-max-per-team="{{ lineup_max_per_team }}"
                      data-initial-team1="{% for s in attack_lineup.team1 %}{% if s.valid %}{{ s.guest_id }}{% if not forloop.last %},{% endif %}{% endif %}{% endfor %}"
                      data-initial-team2="{% for s in attack_lineup.team2 %}{% if s.valid %}{{ s.guest_id }}{% if not forloop.last %},{% endif %}{% endif %}{% endfor %}">
                     <form method="post" action="{% url 'gameplay:arena_ladder_save_lineup' %}" class="ladder-lineup-form space-y-3">
@@ -338,7 +338,7 @@
                         <input type="hidden" name="side" value="attack">
                         <div class="ladder-hidden-inputs"></div>
                         <div class="flex items-center justify-between flex-wrap gap-2 text-xs">
-                            <span>已选：一队 <strong class="ladder-team1-count">0</strong> / {{ my_tier.max_per_team }} 人 · 二队 <strong class="ladder-team2-count">0</strong> / {{ my_tier.max_per_team }} 人 · 合计 <strong class="ladder-total-count">0</strong> / {{ my_tier.max_guests }} 人</span>
+                            <span>已选：一队 <strong class="ladder-team1-count">0</strong> / {{ lineup_max_per_team }} 人 · 二队 <strong class="ladder-team2-count">0</strong> / {{ lineup_max_per_team }} 人 · 合计 <strong class="ladder-total-count">0</strong> / {{ lineup_max_guests }} 人</span>
                             <div class="flex items-center gap-2 flex-wrap">
                                 <button type="button" class="tw-btn-secondary tw-btn-sm ladder-auto-fill">一键推荐双队</button>
                                 <button type="button" class="tw-btn-secondary tw-btn-sm ladder-clear-pick">清空</button>
@@ -381,12 +381,12 @@
                 {% endif %}
                 {% if defense_lineup_over_cap %}
                 <div class="mb-3 p-2 rounded ladder-slot-invalid text-xs">
-                    提示：历史防守快照人数已超过当前「{{ my_tier.name }}」段位上限（总计 {{ my_tier.max_guests }} 名、单队 {{ my_tier.max_per_team }} 名），迎战时将按槽位顺序自动截断，建议点击「同步门客最新属性」或手动调整。
+                    提示：历史防守快照人数已超过双队统一编制上限（总计 {{ lineup_max_guests }} 名、单队 {{ lineup_max_per_team }} 名），迎战时将按槽位顺序自动截断，建议点击「同步门客最新属性」或手动调整。
                 </div>
                 {% endif %}
                 <div class="flex items-center justify-between flex-wrap gap-2 mb-3 text-xs">
                     <div>
-                        当前已存防守快照：一队 {{ defense_lineup.team1_valid_count }} / {{ my_tier.max_per_team }} 人 · 二队 {{ defense_lineup.team2_valid_count }} / {{ my_tier.max_per_team }} 人（合计 {{ defense_lineup.valid_count }} / {{ my_tier.max_guests }}）
+                        当前已存防守快照：一队 {{ defense_lineup.team1_valid_count }} / {{ lineup_max_per_team }} 人 · 二队 {{ defense_lineup.team2_valid_count }} / {{ lineup_max_per_team }} 人（合计 {{ defense_lineup.valid_count }} / {{ lineup_max_guests }}）
                     </div>
                     {% if defense_lineup.valid_count > 0 %}
                     <form method="post" action="{% url 'gameplay:arena_ladder_sync_lineup' %}" class="inline">
@@ -437,10 +437,10 @@
 
                 <div class="ladder-lineup-editor"
                      data-side="defense"
-                     data-max-total="{{ rules.entry.max_guests_total }}"
-                     data-tier-name="{{ my_tier.name }}"
-                     data-tier-max-guests="{{ my_tier.max_guests }}"
-                     data-tier-max-per-team="{{ my_tier.max_per_team }}"
+                     data-max-total="{{ lineup_max_guests }}"
+                     data-max-per-team="{{ lineup_max_per_team }}"
+                     data-tier-max-guests="{{ lineup_max_guests }}"
+                     data-tier-max-per-team="{{ lineup_max_per_team }}"
                      data-initial-team1="{% for s in defense_lineup.team1 %}{% if s.valid %}{{ s.guest_id }}{% if not forloop.last %},{% endif %}{% endif %}{% endfor %}"
                      data-initial-team2="{% for s in defense_lineup.team2 %}{% if s.valid %}{{ s.guest_id }}{% if not forloop.last %},{% endif %}{% endif %}{% endfor %}">
                     <form method="post" action="{% url 'gameplay:arena_ladder_save_lineup' %}" class="ladder-lineup-form space-y-3">
@@ -448,7 +448,7 @@
                         <input type="hidden" name="side" value="defense">
                         <div class="ladder-hidden-inputs"></div>
                         <div class="flex items-center justify-between flex-wrap gap-2 text-xs">
-                            <span>已选：一队 <strong class="ladder-team1-count">0</strong> / {{ my_tier.max_per_team }} 人 · 二队 <strong class="ladder-team2-count">0</strong> / {{ my_tier.max_per_team }} 人 · 合计 <strong class="ladder-total-count">0</strong> / {{ my_tier.max_guests }} 人</span>
+                            <span>已选：一队 <strong class="ladder-team1-count">0</strong> / {{ lineup_max_per_team }} 人 · 二队 <strong class="ladder-team2-count">0</strong> / {{ lineup_max_per_team }} 人 · 合计 <strong class="ladder-total-count">0</strong> / {{ lineup_max_guests }} 人</span>
                             <div class="flex items-center gap-2 flex-wrap">
                                 <button type="button" class="tw-btn-secondary tw-btn-sm ladder-copy-attack">沿用进攻阵容</button>
                                 <button type="button" class="tw-btn-secondary tw-btn-sm ladder-auto-fill">一键推荐双队</button>
@@ -558,7 +558,7 @@
                         <tr>
                             <th>段位</th>
                             <th>门槛</th>
-                            <th>出战上限</th>
+                            <th>段位特性</th>
                             <th>每日 0 点奖励</th>
                             <th>赛季最高段位大奖</th>
                         </tr>
@@ -573,7 +573,7 @@
                                 {{ t.min_score }} 分{% if t.max_rank %} + 前 {{ t.max_rank }} 名{% endif %}
                             </td>
                             <td>
-                                {{ t.max_guests }} 人（单队 {{ t.max_per_team }}）{% if t.hide_lineup %}·隐藏阵容{% endif %}
+                                统一 {{ t.max_guests }} 人（单队 {{ t.max_per_team }}）{% if t.loss_protected %}·战败不扣分{% endif %}{% if t.hide_lineup %}·隐藏防守阵容{% endif %}
                             </td>
                             <td>
                                 {% if t.daily_arena_coins %}角斗币×{{ t.daily_arena_coins }}、{% endif %}银两×{{ t.daily_silver }}{% for item in t.daily_items %}、{{ item.name }}×{{ item.quantity }}{% endfor %}
@@ -619,5 +619,5 @@
 
 {% block arena_scripts %}
 <script src="{% static 'js/arena-scroll-memory.js' %}?v=20261206-2" defer></script>
-<script src="{% static 'js/arena-ladder.js' %}?v=20261206-5" defer></script>
+<script src="{% static 'js/arena-ladder.js' %}?v=20261206-6" defer></script>
 {% endblock %}

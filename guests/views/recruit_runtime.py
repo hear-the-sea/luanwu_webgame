@@ -3,6 +3,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Callable
 
+from ..services.recruitment_shared import RETAINERS_PER_CANDIDATE
+
 
 @dataclass(frozen=True)
 class RecruitViewResolutionError:
@@ -23,6 +25,7 @@ class CandidateSelection:
 class CandidateActionOutcome:
     action: str
     affected_count: int = 0
+    retainers_gained: int = 0
     succeeded: list[Any] = field(default_factory=list)
     failed: list[Any] = field(default_factory=list)
     error_message: str | None = None
@@ -137,7 +140,7 @@ def execute_candidate_action(
     action: str,
     selection: CandidateSelection,
     discard_candidates: Callable[[list[Any]], int],
-    retain_candidates: Callable[[list[Any]], tuple[int, str | None]],
+    retain_candidates: Callable[[list[Any]], tuple[int, str | None] | tuple[int, str | None, int]],
     finalize_candidates: Callable[[list[Any]], tuple[list[Any], list[Any]]],
 ) -> CandidateActionOutcome:
     if action == "discard":
@@ -145,8 +148,18 @@ def execute_candidate_action(
         return CandidateActionOutcome(action=action, affected_count=discarded_count)
 
     if action == "retain":
-        retained, error_message = retain_candidates(selection.candidates)
-        return CandidateActionOutcome(action=action, affected_count=retained, error_message=error_message)
+        result = retain_candidates(selection.candidates)
+        if len(result) == 3:
+            retained, error_message, retainers_gained = result
+        else:
+            retained, error_message = result
+            retainers_gained = retained * RETAINERS_PER_CANDIDATE
+        return CandidateActionOutcome(
+            action=action,
+            affected_count=retained,
+            retainers_gained=retainers_gained,
+            error_message=error_message,
+        )
 
     succeeded, failed = finalize_candidates(selection.candidates)
     return CandidateActionOutcome(action=action, succeeded=succeeded, failed=failed)

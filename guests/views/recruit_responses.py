@@ -11,6 +11,7 @@ from core.utils import json_error, json_success
 from gameplay.services.resources import project_resource_production_for_read
 from gameplay.views.read_helpers import prepare_manor_for_read
 
+from ..services.recruitment_shared import RETAINERS_PER_CANDIDATE
 from .recruit_runtime import CandidateActionOutcome, RecruitViewResolutionError
 
 logger = logging.getLogger(__name__)
@@ -180,7 +181,16 @@ def candidate_action_success_response(
 
     if outcome.action == "retain":
         if outcome.affected_count:
-            success_message = f"已将 {outcome.affected_count} 名候选收为家丁。"
+            expected_retainers = outcome.affected_count * RETAINERS_PER_CANDIDATE
+            gained_retainers = outcome.retainers_gained if outcome.retainers_gained > 0 else expected_retainers
+            if gained_retainers < expected_retainers:
+                overflow_count = expected_retainers - gained_retainers
+                success_message = (
+                    f"已将 {outcome.affected_count} 名候选收为家丁，"
+                    f"家丁房已补满（实得 {gained_retainers} 名家丁，溢出 {overflow_count} 名已作废）。"
+                )
+            else:
+                success_message = f"已将 {outcome.affected_count} 名候选收为家丁，共获得 {gained_retainers} 名家丁。"
             if is_ajax:
                 message = success_message
                 if outcome.error_message:
