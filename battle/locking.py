@@ -95,10 +95,33 @@ def mark_locked_guests_deployed(locked_guests: list[Guest]) -> None:
     )
 
 
+_REFRESH_SCALAR_FIELDS = (
+    "status",
+    "current_hp",
+    "last_hp_recovery_at",
+    "injury_loyalty_processed_at",
+    "training_complete_at",
+    "training_remaining_seconds",
+    "training_target_level",
+)
+
+
 def refresh_guest_instances(guests: list[Guest]) -> None:
+    """刷新已锁门客状态标量字段，保留已预加载的 template/skills/gear_items 缓存。"""
+    guest_ids = [int(guest.pk) for guest in guests if guest.pk]
+    if not guest_ids:
+        return
+    rows_by_id = {
+        int(row["id"]): row for row in Guest.objects.filter(id__in=guest_ids).values("id", *_REFRESH_SCALAR_FIELDS)
+    }
     for guest in guests:
-        if guest.pk:
-            guest.refresh_from_db()
+        if not guest.pk:
+            continue
+        row = rows_by_id.get(int(guest.pk))
+        if row is None:
+            continue
+        for field in _REFRESH_SCALAR_FIELDS:
+            setattr(guest, field, row[field])
 
 
 def release_deployed_guests(guest_ids: list[int]) -> None:

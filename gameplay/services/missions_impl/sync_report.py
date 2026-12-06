@@ -164,6 +164,7 @@ def generate_sync_battle_report(
             drop_handler=None,
             max_squad=len(attacker_guests) if attacker_guests else None,
             apply_damage=False,
+            apply_victory_loyalty=False,
             use_lock=False,
             attacker_tech_levels=attacker_tech_levels,
             attacker_guest_bonuses=attacker_guest_bonuses or None,
@@ -192,6 +193,7 @@ def generate_sync_battle_report(
         defender_max_squad=_resolve_defender_max_squad(defender_setup),
         max_squad=getattr(manor, "max_squad_size", None),
         apply_damage=False,
+        apply_victory_loyalty=False,
         use_lock=False,
         attacker_troop_loss_rate=PLAYER_MISSION_TROOP_LOSS_RATE if normalized_loadout else None,
     )

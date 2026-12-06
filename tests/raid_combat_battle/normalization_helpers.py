@@ -1,11 +1,13 @@
 from __future__ import annotations
 
+import contextlib
 from types import SimpleNamespace
 
 import pytest
 from django.db import DatabaseError
 
 from battle.random_context import CURRENT_RNG_VERSION
+from core.exceptions import ItemNotFoundError
 from core.utils import safe_positive_int
 from gameplay.services.raid.combat import battle as combat_battle
 
@@ -89,7 +91,7 @@ def test_collect_losing_guest_ids_handles_invalid_data():
     assert result == [999]
 
 
-def test_return_captured_guest_gear_infrastructure_error_degrades(monkeypatch):
+def test_return_captured_guest_gear_infrastructure_error_propagates(monkeypatch):
     class _ManorQuerySet:
         @staticmethod
         def get(**_kwargs):
@@ -100,19 +102,18 @@ def test_return_captured_guest_gear_infrastructure_error_degrades(monkeypatch):
         def select_for_update():
             return _ManorQuerySet()
 
+    monkeypatch.setattr("gameplay.services.raid.combat.capture.transaction.atomic", contextlib.nullcontext)
     monkeypatch.setattr("gameplay.services.raid.combat.capture.Manor", type("_Manor", (), {"objects": _ManorObjects()}))
     monkeypatch.setattr(
         "guests.services.equipment.return_guest_gear_to_inventory_locked",
         lambda *_args, **_kwargs: (_ for _ in ()).throw(ConnectionError("redis backend down")),
     )
 
-    assert (
+    with pytest.raises(ConnectionError, match="redis backend down"):
         combat_battle._return_captured_guest_gear(SimpleNamespace(id=41), SimpleNamespace(pk=7), SimpleNamespace(pk=9))
-        == 0
-    )
 
 
-def test_return_captured_guest_gear_database_error_degrades(monkeypatch):
+def test_return_captured_guest_gear_database_error_propagates(monkeypatch):
     class _ManorQuerySet:
         @staticmethod
         def get(**_kwargs):
@@ -123,15 +124,38 @@ def test_return_captured_guest_gear_database_error_degrades(monkeypatch):
         def select_for_update():
             return _ManorQuerySet()
 
+    monkeypatch.setattr("gameplay.services.raid.combat.capture.transaction.atomic", contextlib.nullcontext)
     monkeypatch.setattr("gameplay.services.raid.combat.capture.Manor", type("_Manor", (), {"objects": _ManorObjects()}))
     monkeypatch.setattr(
         "guests.services.equipment.return_guest_gear_to_inventory_locked",
         lambda *_args, **_kwargs: (_ for _ in ()).throw(DatabaseError("gear table unavailable")),
     )
 
-    assert (
+    with pytest.raises(DatabaseError, match="gear table unavailable"):
         combat_battle._return_captured_guest_gear(SimpleNamespace(id=43), SimpleNamespace(pk=7), SimpleNamespace(pk=11))
-        == 0
+
+
+def test_return_captured_guest_gear_missing_template_returns_none(monkeypatch):
+    class _ManorQuerySet:
+        @staticmethod
+        def get(**_kwargs):
+            return SimpleNamespace(pk=7)
+
+    class _ManorObjects:
+        @staticmethod
+        def select_for_update():
+            return _ManorQuerySet()
+
+    monkeypatch.setattr("gameplay.services.raid.combat.capture.transaction.atomic", contextlib.nullcontext)
+    monkeypatch.setattr("gameplay.services.raid.combat.capture.Manor", type("_Manor", (), {"objects": _ManorObjects()}))
+    monkeypatch.setattr(
+        "guests.services.equipment.return_guest_gear_to_inventory_locked",
+        lambda *_args, **_kwargs: (_ for _ in ()).throw(ItemNotFoundError("missing", item_key="ghost_gear")),
+    )
+
+    assert (
+        combat_battle._return_captured_guest_gear(SimpleNamespace(id=44), SimpleNamespace(pk=7), SimpleNamespace(pk=12))
+        is None
     )
 
 
@@ -146,6 +170,7 @@ def test_return_captured_guest_gear_programming_error_bubbles_up(monkeypatch):
         def select_for_update():
             return _ManorQuerySet()
 
+    monkeypatch.setattr("gameplay.services.raid.combat.capture.transaction.atomic", contextlib.nullcontext)
     monkeypatch.setattr("gameplay.services.raid.combat.capture.Manor", type("_Manor", (), {"objects": _ManorObjects()}))
     monkeypatch.setattr(
         "guests.services.equipment.return_guest_gear_to_inventory_locked",
@@ -167,7 +192,7 @@ def test_apply_capture_reward_runtime_marker_infrastructure_error_degrades(monke
     )
     monkeypatch.setattr(
         combat_battle,
-        "_try_capture_guest",
+        "_resolve_raid_capture_outcomes",
         lambda *_args, **_kwargs: (_ for _ in ()).throw(ConnectionError("redis timed out")),
     )
 
@@ -187,7 +212,7 @@ def test_apply_capture_reward_runtime_marker_error_bubbles_up(monkeypatch):
     )
     monkeypatch.setattr(
         combat_battle,
-        "_try_capture_guest",
+        "_resolve_raid_capture_outcomes",
         lambda *_args, **_kwargs: (_ for _ in ()).throw(RuntimeError("redis timed out")),
     )
 
@@ -206,7 +231,7 @@ def test_apply_capture_reward_programming_error_bubbles_up(monkeypatch):
     )
     monkeypatch.setattr(
         combat_battle,
-        "_try_capture_guest",
+        "_resolve_raid_capture_outcomes",
         lambda *_args, **_kwargs: (_ for _ in ()).throw(AssertionError("broken capture contract")),
     )
 

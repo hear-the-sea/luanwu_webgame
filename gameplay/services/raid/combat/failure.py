@@ -6,6 +6,7 @@ from datetime import datetime
 from django.db import transaction
 from django.utils import timezone
 
+from core.utils.db_locks import self_lock_targets
 from guests.models import GuestStatus
 from guests.services.status import guests_available_after_raid, persist_guest_status_transitions
 
@@ -31,7 +32,7 @@ def _lock_raid_roots(run_id: int) -> tuple[Manor, Manor, RaidRun] | None:
         return None
 
     locked_run = (
-        RaidRun.objects.select_for_update()
+        RaidRun.objects.select_for_update(of=self_lock_targets())
         .select_related("attacker", "defender", "battle_report")
         .prefetch_related("guests")
         .filter(pk=run_id)

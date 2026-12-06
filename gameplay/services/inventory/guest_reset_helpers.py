@@ -90,7 +90,11 @@ def validate_guest_item_use(
     locked_item = (
         InventoryItem.objects.select_for_update(of=lock_targets)
         .select_related("template", "manor")
-        .filter(pk=item.pk, manor=manor)
+        .filter(
+            pk=item.pk,
+            manor=manor,
+            storage_location=InventoryItem.StorageLocation.WAREHOUSE,
+        )
         .first()
     )
     if not locked_item:
@@ -254,7 +258,7 @@ def _get_or_create_rarity_conversion_template(guest: Guest, *, target_rarity: st
     调用方必须已在事务内持有 Manor 行锁；同 source template 的并发创建会由
     source template 行锁串行化，这里再补一层唯一约束冲突重试作为防御。
     """
-    source_template = GuestTemplate.objects.select_for_update().get(pk=guest.template_id)
+    source_template = GuestTemplate.objects.get(pk=guest.template_id)
     source_rarity = _normalize_guest_rarity(source_template.rarity, field_name="来源稀有度")
     normalized_target_rarity = _normalize_guest_rarity(target_rarity, field_name="目标稀有度")
     _require_higher_rarity(source_rarity, normalized_target_rarity)

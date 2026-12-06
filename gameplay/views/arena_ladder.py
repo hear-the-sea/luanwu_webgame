@@ -12,6 +12,7 @@ from django.views.decorators.http import require_POST
 
 from core.exceptions import GameError
 from core.utils import safe_positive_int
+from core.utils.infrastructure import DATABASE_INFRASTRUCTURE_EXCEPTIONS
 from core.utils.rate_limit import rate_limit_redirect
 from gameplay.models import ArenaLadderLineupSlot, ArenaLadderParticipant
 from gameplay.selectors.arena.ladder import build_ladder_page_context
@@ -25,6 +26,7 @@ from gameplay.services.arena.ladder_core import (
     save_ladder_lineup,
 )
 from gameplay.services.arena.ladder_rules import load_arena_ladder_rules
+from gameplay.services.manor.core import get_manor
 from gameplay.views.arena import (
     ARENA_TAB_LADDER,
     BaseArenaView,
@@ -84,18 +86,19 @@ class ArenaLadderView(BaseArenaView):
 def arena_ladder_save_lineup_view(request):
     side = (request.POST.get("side") or ArenaLadderLineupSlot.Side.ATTACK).strip()
     try:
+        manor = get_manor(request.user)
         team1_ids = _parse_guest_ids(request.POST.getlist("team1_guest_ids"))
         team2_ids = _parse_guest_ids(request.POST.getlist("team2_guest_ids"))
         result = save_ladder_lineup(
-            request.user.manor,
+            manor,
             side=side,
             team1_guest_ids=team1_ids,
             team2_guest_ids=team2_ids,
         )
-        ensure_participant_and_candidates(request.user.manor)
+        ensure_participant_and_candidates(manor)
     except GameError as exc:
         _handle_known_arena_error(request, exc)
-    except Exception as exc:  # pragma: no cover
+    except DATABASE_INFRASTRUCTURE_EXCEPTIONS as exc:  # pragma: no cover
         _handle_unexpected_arena_error(
             request,
             exc,
@@ -117,10 +120,10 @@ def arena_ladder_save_lineup_view(request):
 def arena_ladder_sync_lineup_view(request):
     side = (request.POST.get("side") or ArenaLadderLineupSlot.Side.ATTACK).strip()
     try:
-        result = refresh_ladder_lineup_snapshots(request.user.manor, side=side)
+        result = refresh_ladder_lineup_snapshots(get_manor(request.user), side=side)
     except GameError as exc:
         _handle_known_arena_error(request, exc)
-    except Exception as exc:  # pragma: no cover
+    except DATABASE_INFRASTRUCTURE_EXCEPTIONS as exc:  # pragma: no cover
         _handle_unexpected_arena_error(
             request,
             exc,
@@ -141,7 +144,7 @@ def arena_ladder_sync_lineup_view(request):
 @rate_limit_redirect("arena_ladder_refresh", limit=30, window_seconds=60)
 def arena_ladder_refresh_view(request):
     try:
-        manor = request.user.manor
+        manor = get_manor(request.user)
         ensure_participant_and_candidates(manor)
         res = refresh_ladder_candidates(manor)
         cost_note = f"（消耗 {res['silver_cost']:,} 银两）" if res["silver_cost"] > 0 else "（免费刷新）"
@@ -149,7 +152,7 @@ def arena_ladder_refresh_view(request):
         messages.success(request, f"已为你刷新 {refreshed_cnt} 名新的排位候选对手{cost_note}。")
     except GameError as exc:
         _handle_known_arena_error(request, exc)
-    except Exception as exc:  # pragma: no cover
+    except DATABASE_INFRASTRUCTURE_EXCEPTIONS as exc:  # pragma: no cover
         _handle_unexpected_arena_error(
             request,
             exc,
@@ -164,10 +167,10 @@ def arena_ladder_refresh_view(request):
 @rate_limit_redirect("arena_ladder_buy", limit=20, window_seconds=60)
 def arena_ladder_buy_chance_view(request):
     try:
-        res = buy_extra_ladder_challenge(request.user.manor)
+        res = buy_extra_ladder_challenge(get_manor(request.user))
     except GameError as exc:
         _handle_known_arena_error(request, exc)
-    except Exception as exc:  # pragma: no cover
+    except DATABASE_INFRASTRUCTURE_EXCEPTIONS as exc:  # pragma: no cover
         _handle_unexpected_arena_error(
             request,
             exc,
@@ -192,14 +195,14 @@ def arena_ladder_challenge_view(request):
 
     try:
         res = challenge_ladder_opponent(
-            request.user.manor,
+            get_manor(request.user),
             target_manor_id=target_manor_id,
             revenge_match_id=revenge_match_id,
             action_token=action_token,
         )
     except GameError as exc:
         _handle_known_arena_error(request, exc)
-    except Exception as exc:  # pragma: no cover
+    except DATABASE_INFRASTRUCTURE_EXCEPTIONS as exc:  # pragma: no cover
         _handle_unexpected_arena_error(
             request,
             exc,

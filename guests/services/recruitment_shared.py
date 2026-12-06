@@ -28,7 +28,13 @@ RETAINERS_PER_CANDIDATE = 5
 def invalidate_recruitment_hall_cache(manor_id: int | None) -> None:
     if not manor_id:
         return
-    _invalidate_recruitment_hall_cache(int(manor_id))
+    from django.db import transaction
+
+    resolved_id = int(manor_id)
+    if transaction.get_connection().in_atomic_block:
+        transaction.on_commit(lambda: _invalidate_recruitment_hall_cache(resolved_id), robust=True)
+        return
+    _invalidate_recruitment_hall_cache(resolved_id)
 
 
 __all__ = [

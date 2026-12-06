@@ -14,8 +14,9 @@ from core.utils import safe_int, sanitize_error_message
 from core.utils.rate_limit import rate_limit_page_get, rate_limit_redirect
 
 from ..decorators import require_guild_manager, require_guild_member
-from ..models import GuildExchangeRequest
+from ..models import GuildExchangeLog, GuildExchangeRequest
 from ..services import exchange_requests as exchange_request_service
+from ..services import exchange_whitelist as exchange_whitelist_service
 from ..services import warehouse as warehouse_service
 from ..services.assets import get_guild_troop_assets
 from ..services.cavalry import (
@@ -27,6 +28,48 @@ from .helpers import build_guild_member_context, execute_guild_action
 
 # item_key 格式验证正则（只允许小写字母、数字、下划线）
 ITEM_KEY_PATTERN = re.compile(r"^[a-z0-9_]+$")
+
+
+def _resolve_whitelist_return_url(request) -> str:
+    if request.POST.get("next") == "warehouse":
+        page = safe_int(request.POST.get("page"), default=1, min_val=1)
+        return_url = reverse("guilds:warehouse")
+        if page > 1:
+            return f"{return_url}?page={page}"
+        return return_url
+    return reverse("guilds:exchange_requests")
+
+
+def _format_exchange_success_message(result) -> str:
+    if isinstance(result, GuildExchangeLog):
+        item_name = warehouse_service.resolve_warehouse_item_display_name_with_db(result.item_key)
+        return f"已免审批兑换 {item_name} ×{result.quantity}（消耗 {result.contribution_cost} 贡献）"
+    return "已提交领用申请，请等待帮主或管理员审批"
+
+
+def _format_whitelist_add_message(result: dict) -> str:
+    name = result["item_display_name"]
+    approved = int(result["auto_approved_count"])
+    remaining = int(result["remaining_pending_count"])
+    if approved > 0 and remaining > 0:
+        return (
+            f"已将【{name}】加入免审批白名单，自动发放 {approved} 条待审批申请，"
+            f"另有 {remaining} 条因条件或库存不足保留待审"
+        )
+    if approved > 0:
+        return f"已将【{name}】加入免审批白名单，并自动发放 {approved} 条待审批申请"
+    if remaining > 0:
+        return f"已将【{name}】加入免审批白名单，{remaining} 条已有待审批申请因条件或库存不足保留待审"
+    if not result["created"]:
+        return f"【{name}】已在免审批白名单中"
+    return f"已将【{name}】加入免审批白名单，成员领用将直接发放"
+
+
+def _format_whitelist_remove_message(result: dict) -> str:
+    name = result["item_display_name"]
+    if result["removed"]:
+        return f"已将【{name}】移出免审批白名单"
+    return f"【{name}】不在免审批白名单中"
 
 
 @login_required
@@ -105,7 +148,7 @@ def exchange_item(request, item_key):
     execute_guild_action(
         request,
         action=lambda: warehouse_service.submit_exchange_request(member, item_key, quantity, note),
-        success_message="已提交领用申请，请等待帮主或管理员审批",
+        success_message=_format_exchange_success_message,
         error_message_formatter=sanitize_error_message,
     )
 
@@ -115,17 +158,75 @@ def exchange_item(request, item_key):
 @login_required
 @require_guild_member
 def exchange_request_list(request):
-    """领用审批列表（管理员查看全帮待审，成员查看本人申请）。"""
+    """领用审批列表（管理员查看全帮待审与白名单配置，成员查看本人申请）。"""
     member = request.guild_member
     finalize_guild_cavalry_training(member.guild_id)
     page_data = exchange_request_service.load_exchange_requests_page_data(member.guild, member)
+    whitelist_data = (
+        exchange_whitelist_service.load_exchange_whitelist_panel_data(member.guild)
+        if member.can_manage
+        else {
+            "whitelist_entries": [],
+            "whitelist_count": 0,
+            "whitelist_candidate_groups": [],
+            "has_whitelist_candidates": False,
+        }
+    )
     context = build_guild_member_context(
         member,
         pending_requests=page_data["pending_requests"],
         history_requests=page_data["history_requests"],
         pending_count=page_data["pending_count"],
+        whitelist_entries=whitelist_data["whitelist_entries"],
+        whitelist_count=whitelist_data["whitelist_count"],
+        whitelist_candidate_groups=whitelist_data["whitelist_candidate_groups"],
+        has_whitelist_candidates=whitelist_data["has_whitelist_candidates"],
     )
     return render(request, "guilds/exchange_requests.html", context)
+
+
+@login_required
+@require_guild_manager
+@require_POST
+@rate_limit_redirect("guild_exchange_whitelist_add", limit=20, window_seconds=60)
+def add_exchange_whitelist_view(request):
+    """帮主或管理员将物品加入免审批领用白名单。"""
+    return_url = _resolve_whitelist_return_url(request)
+    item_key = request.POST.get("item_key", "").strip()
+    if not item_key or not ITEM_KEY_PATTERN.match(item_key):
+        messages.error(request, "无效的物品标识")
+        return redirect(return_url)
+
+    member = request.guild_member
+    execute_guild_action(
+        request,
+        action=lambda: exchange_whitelist_service.add_exchange_whitelist_item(member.guild, request.user, item_key),
+        success_message=_format_whitelist_add_message,
+        error_message_formatter=sanitize_error_message,
+    )
+    return redirect(return_url)
+
+
+@login_required
+@require_guild_manager
+@require_POST
+@rate_limit_redirect("guild_exchange_whitelist_remove", limit=20, window_seconds=60)
+def remove_exchange_whitelist_view(request):
+    """帮主或管理员将物品移出免审批领用白名单。"""
+    return_url = _resolve_whitelist_return_url(request)
+    item_key = request.POST.get("item_key", "").strip()
+    if not item_key or not ITEM_KEY_PATTERN.match(item_key):
+        messages.error(request, "无效的物品标识")
+        return redirect(return_url)
+
+    member = request.guild_member
+    execute_guild_action(
+        request,
+        action=lambda: exchange_whitelist_service.remove_exchange_whitelist_item(member.guild, request.user, item_key),
+        success_message=_format_whitelist_remove_message,
+        error_message_formatter=sanitize_error_message,
+    )
+    return redirect(return_url)
 
 
 @login_required

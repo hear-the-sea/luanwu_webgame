@@ -142,7 +142,7 @@ def load_arena_ladder_rules() -> dict[str, Any]:
             "default_title_below_prestige": str(entry_raw.get("default_title_below_prestige") or "平民").strip(),
             "max_guests_total": max_guests_total,
             "max_guests_per_team": max_guests_per_team,
-            "daily_free_challenges": _int(entry_raw.get("daily_free_challenges"), 5, minimum=1),
+            "daily_free_challenges": _int(entry_raw.get("daily_free_challenges"), 6, minimum=1),
             "action_point_cost": _int(entry_raw.get("action_point_cost"), 20, minimum=0),
             "extra_purchase_costs": extra_costs,
             "daily_same_opponent_limit": _int(entry_raw.get("daily_same_opponent_limit"), 2, minimum=1),
@@ -176,9 +176,13 @@ def load_arena_ladder_rules() -> dict[str, Any]:
             "defender_loss_max": _int(scoring_raw.get("defender_loss_max"), 15, minimum=0),
             "defender_daily_loss_cap": _int(scoring_raw.get("defender_daily_loss_cap"), 40, minimum=0),
             "defender_win_score": _int(scoring_raw.get("defender_win_score"), 5, minimum=0),
-            "defender_daily_win_score_cap": _int(scoring_raw.get("defender_daily_win_score_cap"), 25, minimum=0),
-            "defender_win_coins": _int(scoring_raw.get("defender_win_coins"), 5, minimum=0),
-            "defender_daily_win_coins_cap": _int(scoring_raw.get("defender_daily_win_coins_cap"), 25, minimum=0),
+            "defender_daily_win_score_cap": _int(scoring_raw.get("defender_daily_win_score_cap"), 15, minimum=0),
+            "defender_win_coins": _int(scoring_raw.get("defender_win_coins"), 0, minimum=0),
+            "defender_daily_win_coins_cap": _int(scoring_raw.get("defender_daily_win_coins_cap"), 0, minimum=0),
+            "defender_win_max_score_gap": _int(scoring_raw.get("defender_win_max_score_gap"), 400, minimum=0),
+            "defender_win_same_attacker_daily_limit": _int(
+                scoring_raw.get("defender_win_same_attacker_daily_limit"), 1, minimum=0
+            ),
             "defender_defeat_cooldown_seconds": _int(
                 scoring_raw.get("defender_defeat_cooldown_seconds"), 900, minimum=0
             ),
@@ -201,6 +205,10 @@ def load_arena_ladder_rules() -> dict[str, Any]:
             "dedicated_high_tier_target": _int(vp_raw.get("dedicated_high_tier_target"), 160, minimum=0),
             "sync_batch_size": _int(vp_raw.get("sync_batch_size"), 40, minimum=1),
             "simulation_pairs_per_run": _int(vp_raw.get("simulation_pairs_per_run"), 250, minimum=0),
+            "daily_attack_limit": _int(vp_raw.get("daily_attack_limit"), 6, minimum=1),
+            "daily_defense_limit": _int(vp_raw.get("daily_defense_limit"), 6, minimum=1),
+            "max_attacks_per_run": _int(vp_raw.get("max_attacks_per_run"), 1, minimum=1),
+            "max_defenses_per_run": _int(vp_raw.get("max_defenses_per_run"), 1, minimum=1),
             "real_sample_days": _int(vp_raw.get("real_sample_days"), 14, minimum=1),
             "daily_catchup_ratio": _float(vp_raw.get("daily_catchup_ratio"), 0.30, minimum=0.05, maximum=1.0),
             "wending_virtual_cap": _int(vp_raw.get("wending_virtual_cap"), 50, minimum=0),

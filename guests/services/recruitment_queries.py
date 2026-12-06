@@ -141,7 +141,6 @@ def available_guests(manor: Manor) -> QuerySet[Guest]:
     return (
         manor.guests.exclude(status=GuestStatus.VACATION)
         .select_related("template")
-        .prefetch_related("gear_items__template")
         .annotate(_template_rarity_rank=guest_template_rarity_rank_case("template__rarity"))
         .order_by("-_template_rarity_rank", "-level")
     )

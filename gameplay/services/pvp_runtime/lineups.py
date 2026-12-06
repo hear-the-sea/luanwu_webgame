@@ -15,8 +15,10 @@ def select_player_defender_lineup(manor: Manor) -> list[Guest]:
     if limit == 0:
         return []
 
+    from core.utils.db_locks import self_lock_targets
+
     return list(
-        manor.guests.select_for_update()
+        manor.guests.select_for_update(of=self_lock_targets())
         .filter(status=GuestStatus.IDLE)
         .select_related("template")
         .prefetch_related("skills")

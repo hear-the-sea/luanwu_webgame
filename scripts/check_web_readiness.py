@@ -22,7 +22,9 @@ def build_readiness_request(environ: Mapping[str, str] | None = None) -> urllib.
         raise RuntimeError("DJANGO_HEALTHCHECK_HOST or DJANGO_ALLOWED_HOSTS must provide a healthcheck Host")
 
     headers = {"Host": host}
-    if environment.get("DJANGO_SECURE_SSL_REDIRECT") == "1":
+    debug = environment.get("DJANGO_DEBUG", "0") == "1"
+    ssl_redirect_default = "1" if not debug else "0"
+    if environment.get("DJANGO_SECURE_SSL_REDIRECT", ssl_redirect_default) == "1":
         headers["X-Forwarded-Proto"] = "https"
     return urllib.request.Request(READINESS_URL, headers=headers)
 

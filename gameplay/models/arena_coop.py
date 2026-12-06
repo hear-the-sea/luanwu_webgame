@@ -67,6 +67,7 @@ class ArenaCoopEvent(models.Model):
         indexes = [
             models.Index(fields=["status", "prepare_ends_at"], name="arena_coop_status_prepare_idx"),
             models.Index(fields=["status", "virtual_fill_at"], name="arena_coop_status_fill_idx"),
+            models.Index(fields=["status", "ended_at"], name="arena_coop_status_ended_idx"),
         ]
 
     def clean(self) -> None:
@@ -110,6 +111,7 @@ class ArenaCoopEntry(models.Model):
         ]
         indexes = [
             models.Index(fields=["event", "status"], name="arena_coop_evt_status_idx"),
+            models.Index(fields=["manor", "joined_at"], name="arena_coop_manor_joined_idx"),
         ]
 
     def __str__(self) -> str:

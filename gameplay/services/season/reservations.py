@@ -86,7 +86,7 @@ def create_reservation_locked(member: SeasonMember, payload: dict[str, Any], now
         raise GameError("预约门客必须属于你的庄园且处于空闲状态")
     from .quotas import enforce_guest_daily_limit
 
-    enforce_guest_daily_limit(member.season, ids, now)
+    enforce_guest_daily_limit(member.season, ids, now, member=member)
     economy = campaign_rules(member.season)["economy"]
     troops = payload.get("troops", {})
     allowed = set(economy["initial_troops"]) - set(economy.get("special_troops", {}))

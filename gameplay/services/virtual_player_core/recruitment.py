@@ -1424,8 +1424,13 @@ def _start_virtual_recruitment_batch_locked(
             )
         return VirtualRecruitmentResult(VirtualRecruitmentStatus.NOT_DUE, "no_unconsumed_due_slot")
 
+    from core.utils.db_locks import self_lock_targets
+
     locked_guests = list(
-        Guest.objects.select_for_update().select_related("template").filter(manor_id=manor.id).order_by("id")
+        Guest.objects.select_for_update(of=self_lock_targets())
+        .select_related("template")
+        .filter(manor_id=manor.id)
+        .order_by("id")
     )
     excluded_ids = _current_non_repeatable_template_ids(manor_id=int(manor.id))
     pools_by_key: dict[str, RecruitmentPool | None] = {}
@@ -2052,9 +2057,11 @@ def finalize_virtual_guest_recruitment(
         profile = BotProfile.objects.select_for_update().filter(pk=int(queue_identity)).first()
         if profile is None:
             return False
+        from core.utils.db_locks import self_lock_targets
+
         manor = Manor.objects.select_for_update().get(pk=profile.manor_id)
         recruitment = (
-            GuestRecruitment.objects.select_for_update()
+            GuestRecruitment.objects.select_for_update(of=self_lock_targets())
             .select_related("pool")
             .filter(pk=int(recruitment_id), source=GuestRecruitment.Source.VIRTUAL)
             .first()
@@ -2090,7 +2097,10 @@ def finalize_virtual_guest_recruitment(
 
         selected = max(drawn, key=_candidate_sort_key)
         locked_guests = list(
-            Guest.objects.select_for_update().select_related("template").filter(manor_id=manor.id).order_by("id")
+            Guest.objects.select_for_update(of=self_lock_targets())
+            .select_related("template")
+            .filter(manor_id=manor.id)
+            .order_by("id")
         )
         victim = (
             _replacement_guest(guests=locked_guests, candidate=selected)

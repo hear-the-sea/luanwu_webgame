@@ -12,11 +12,20 @@ from django.http import HttpRequest, HttpResponse
 from accounts.models import UserActiveSession
 from accounts.utils import USER_SESSION_CACHE_PREFIX, USER_SESSION_CACHE_TTL
 from core.utils.degradation import SESSION_SYNC_FAILURE, record_degradation
-from gameplay.services.utils.cache_exceptions import CACHE_INFRASTRUCTURE_EXCEPTIONS
+from core.utils.http import is_json_request
+from core.utils.infrastructure import CACHE_INFRASTRUCTURE_EXCEPTIONS
+from core.utils.responses import json_error
 
 logger = logging.getLogger(__name__)
 _SESSION_VERIFY_CACHE_SUFFIX = ":verified"
 _SESSION_VERIFY_CACHE_TTL_SECONDS = min(USER_SESSION_CACHE_TTL, 300) if USER_SESSION_CACHE_TTL > 0 else 300
+_SESSION_UNAVAILABLE_MESSAGE = "系统繁忙，请稍后再试"
+_SESSION_UNAVAILABLE_HTML = (
+    "<!DOCTYPE html>"
+    '<html lang="zh-CN"><head><meta charset="utf-8">'
+    "<title>503 服务暂时不可用</title></head>"
+    "<body><h1>503 服务暂时不可用</h1><p>系统繁忙，请稍后再试。</p></body></html>"
+)
 EXPECTED_SESSION_VALIDATION_ERRORS: tuple[type[Exception], ...] = (
     DatabaseError,
     *CACHE_INFRASTRUCTURE_EXCEPTIONS,
@@ -96,10 +105,7 @@ def _validate_active_session_key(user_id: int, current_session_key: str) -> bool
 
     if active_session_key and active_session_key != current_session_key:
         db_session_key = _load_active_session_key_from_db(user_id)
-        if not db_session_key:
-            active_session_key = _ensure_active_session_key(user_id, current_session_key)
-            db_session_key = active_session_key
-        if db_session_key and db_session_key != current_session_key:
+        if not db_session_key or db_session_key != current_session_key:
             return False
 
     return True
@@ -116,6 +122,23 @@ def is_single_session_request_valid(user_id: int, current_session_key: str | Non
 
 def should_fail_open_on_single_session_unavailable() -> bool:
     return bool(getattr(settings, "SINGLE_SESSION_FAIL_OPEN", False))
+
+
+def _build_session_unavailable_response(request: HttpRequest) -> HttpResponse:
+    path = str(getattr(request, "path", "") or "")
+    content_type = str(getattr(request, "content_type", "") or "").lower()
+    wants_json = is_json_request(request) or "/api/" in path or content_type == "application/json"
+    if wants_json:
+        response: HttpResponse = json_error(_SESSION_UNAVAILABLE_MESSAGE, status=503)
+    else:
+        response = HttpResponse(
+            _SESSION_UNAVAILABLE_HTML,
+            status=503,
+            content_type="text/html; charset=utf-8",
+        )
+    response["Retry-After"] = "2"
+    response["Cache-Control"] = "no-store"
+    return response
 
 
 class SingleSessionMiddleware:
@@ -138,7 +161,7 @@ class SingleSessionMiddleware:
                         detail=(
                             "session enforcement unavailable, allowing current request"
                             if fail_open
-                            else "session enforcement unavailable, logging out current request"
+                            else "session enforcement unavailable, returning 503 service unavailable"
                         ),
                         user_id=user.id,
                     )
@@ -150,11 +173,11 @@ class SingleSessionMiddleware:
                         )
                     else:
                         logger.error(
-                            "Single-session validation unavailable; logging out current request: user_id=%s",
+                            "Single-session validation unavailable; returning 503 service unavailable: user_id=%s",
                             user.id,
                             exc_info=True,
                         )
-                        logout(request)
+                        return _build_session_unavailable_response(request)
                 else:
                     if not session_is_valid:
                         logout(request)

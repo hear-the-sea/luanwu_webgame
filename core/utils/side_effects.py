@@ -25,7 +25,7 @@ def schedule_best_effort_after_commit(
         except expected_exceptions:
             logger.warning(log_message, exc_info=True)
             if degraded_component:
-                increment_degraded_counter(degraded_component)
+                increment_degraded_counter(degraded_component, cache_unavailable=True)
 
     transaction.on_commit(_run)
 

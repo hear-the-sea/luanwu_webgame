@@ -11,7 +11,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from core.utils import safe_int, safe_redirect_url, sanitize_error_message
-from core.utils.rate_limit import rate_limit_json
+from core.utils.rate_limit import rate_limit_json, rate_limit_redirect
 from gameplay.views.runtime_refresh_support import run_refresh_api
 
 from ..decorators import require_guild_member
@@ -55,6 +55,7 @@ def refresh_pvp_activity_api(request: Any) -> JsonResponse:
 @login_required
 @require_guild_member
 @require_POST
+@rate_limit_redirect("guild_launch_raid", limit=10, window_seconds=60)
 def launch_guild_raid(request: Any) -> HttpResponse:
     member = request.guild_member
     defender_guild_id = safe_int(request.POST.get("defender_guild_id"), default=None, min_val=1)
@@ -80,6 +81,7 @@ def launch_guild_raid(request: Any) -> HttpResponse:
 @login_required
 @require_guild_member
 @require_POST
+@rate_limit_redirect("guild_retreat_raid", limit=10, window_seconds=60)
 def retreat_guild_raid(request: Any) -> HttpResponse:
     member = request.guild_member
     return_url = safe_redirect_url(request, request.POST.get("next"), reverse("guilds:pvp"))

@@ -10,7 +10,7 @@ from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
 
-from core.utils.infrastructure import DATABASE_INFRASTRUCTURE_EXCEPTIONS
+from core.utils.db_locks import self_lock_targets
 from gameplay.constants import get_raid_capture_guest_rate, get_raid_third_party_steal_rate
 from guests.constants import RARITY_CONVERSION_TEMPLATE_KEY_PREFIX
 from guests.models import Guest, GuestRarity, GuestStatus, GuestTemplate, WorldUniqueGuest
@@ -105,7 +105,7 @@ def _try_rescue_own_prisoner(
     """进攻获胜时优先 100% 解救敌方监牢中属于进攻方原属的未过期门客（不占牢位）。"""
     release_expired_prisoners_for_captor(loser, locked_manors_by_id=locked_manors)
     prisoner = (
-        JailPrisoner.objects.select_for_update()
+        JailPrisoner.objects.select_for_update(of=self_lock_targets())
         .select_related("guest_template", "captor", "original_manor")
         .filter(
             captor=loser,
@@ -166,7 +166,7 @@ def _try_steal_third_party_prisoner(
         return None
     release_expired_prisoners_for_captor(loser, locked_manors_by_id=locked_manors)
     prisoner = (
-        JailPrisoner.objects.select_for_update()
+        JailPrisoner.objects.select_for_update(of=self_lock_targets())
         .select_related("guest_template")
         .filter(captor=loser, status=JailPrisoner.Status.HELD)
         .exclude(original_manor=winner)
@@ -271,7 +271,7 @@ def _select_capture_target(
         return None
 
     target = (
-        Guest.objects.select_for_update()
+        Guest.objects.select_for_update(of=self_lock_targets())
         .select_related("template", "manor")
         .filter(pk=target_guest_id, manor=loser)
         .first()
@@ -362,25 +362,31 @@ def _release_losing_world_unique_guest(
     )
 
 
-def _return_captured_guest_gear(run: RaidRun, loser: Manor, target: Guest) -> int:
-    """门客被俘时将其穿戴的装备完整退回原主仓库，并剥离装备/套装属性加成。"""
+def _return_captured_guest_gear(run: RaidRun, loser: Manor, target: Guest) -> int | None:
+    """门客被俘时将其穿戴的装备完整退回原主仓库，并剥离装备/套装属性加成。
+
+    缺失物品模板（``ItemNotFoundError``）时通过嵌套 savepoint 回滚本次退装并返回
+    ``None``，中止该门客的俘获以避免孤儿装备或把装备属性写入快照；数据库与基础设施
+    异常直接向外传播，交由外层原子事务回滚或重试。
+    """
     from core.exceptions import ItemNotFoundError
     from guests.services import equipment as equipment_service
 
-    handled_errors: tuple[type[BaseException], ...] = (*DATABASE_INFRASTRUCTURE_EXCEPTIONS, ItemNotFoundError)
     try:
-        locked_loser = Manor.objects.select_for_update().get(pk=loser.pk)
-        return int(equipment_service.return_guest_gear_to_inventory_locked(locked_loser, target))
-    except handled_errors as exc:
+        with transaction.atomic():
+            locked_loser = Manor.objects.select_for_update().get(pk=loser.pk)
+            return int(equipment_service.return_guest_gear_to_inventory_locked(locked_loser, target))
+    except ItemNotFoundError as exc:
         logger.warning(
-            "failed to return captured guest gear to warehouse: run_id=%s loser_id=%s guest_id=%s error=%s",
+            "failed to return captured guest gear to warehouse (capture aborted): "
+            "run_id=%s loser_id=%s guest_id=%s error=%s",
             run.id,
             getattr(loser, "pk", None),
             target.pk,
             exc,
             exc_info=True,
         )
-        return 0
+        return None
 
 
 def _resolve_capture_template(template: GuestTemplate) -> GuestTemplate:
@@ -458,6 +464,8 @@ def _try_capture_losing_guest(
     captured_template_key = captured_template.key
 
     returned_gear_count = _return_captured_guest_gear(run, loser, target)
+    if returned_gear_count is None:
+        return None
     guest_snapshot = build_prisoner_guest_snapshot(target)
 
     prisoner = JailPrisoner.objects.create(

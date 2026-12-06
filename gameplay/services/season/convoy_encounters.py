@@ -49,7 +49,14 @@ def arrive_locked(run: Any, now: datetime) -> bool:
     convoy_id = target_id(run)
     if convoy_id is None:
         return False
-    convoy = SeasonExpedition.objects.select_for_update().filter(pk=convoy_id).select_related("member__season").first()
+    from core.utils.db_locks import self_lock_targets
+
+    convoy = (
+        SeasonExpedition.objects.select_for_update(of=self_lock_targets())
+        .filter(pk=convoy_id)
+        .select_related("member__season")
+        .first()
+    )
     if convoy is None or not is_encounter(convoy):
         return False
     if convoy.status != "transporting" or run.due_at >= convoy.due_at:

@@ -21,7 +21,7 @@ from gameplay.services.manor.treasury import move_item_to_treasury, move_item_to
 from gameplay.services.raid.combat.loot import (
     _apply_loot,
     _build_loot_item_queryset,
-    _build_weighted_loot_candidates,
+    _build_tiered_loot_candidates,
     _grant_loot_items,
 )
 from guests.models import Guest, GuestTemplate
@@ -144,7 +144,7 @@ def test_raid_can_only_take_unbound_items_and_grain(manor):
     remaining_grain = InventoryItem.objects.get(manor=manor, template=grain)
     assert (item.quantity, item.bound_quantity) == (7, 7)
     assert (remaining_grain.quantity, remaining_grain.bound_quantity) == (8, 8)
-    assert _build_weighted_loot_candidates(_build_loot_item_queryset(manor)) == []
+    assert _build_tiered_loot_candidates(_build_loot_item_queryset(manor)) == []
     _grant_loot_items(manor, {template.key: 2})
     item.refresh_from_db()
     assert (item.quantity, item.bound_quantity, item.unbound_quantity) == (9, 7, 2)

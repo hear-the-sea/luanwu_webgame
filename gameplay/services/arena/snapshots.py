@@ -169,20 +169,25 @@ class ArenaGuestSnapshotProxy:
         return self._rarity
 
 
-def serialize_guest_skill_keys(guest) -> list[str]:
+def serialize_guest_skill_keys(guest, *, use_prefetched_skills: bool = False) -> list[str]:
     skills = getattr(guest, "skills", None)
     values_list = getattr(skills, "values_list", None)
     if callable(values_list):
         prefetched = getattr(guest, "_arena_snapshot_skills", None)
         # Zero or one key has a unique order. Multi-skill queries have no
-        # ORDER BY contract, so keep their original database lookup order.
-        if isinstance(prefetched, list) and len(prefetched) <= 1:
+        # ORDER BY contract, so keep their original database lookup order unless
+        # the caller explicitly opts into prefetched skills.
+        if isinstance(prefetched, list) and (use_prefetched_skills or len(prefetched) <= 1):
             return [str(skill.key).strip() for skill in prefetched if str(skill.key).strip()]
+        if use_prefetched_skills and skills is not None:
+            prefetched_cache = getattr(guest, "_prefetched_objects_cache", None) or {}
+            if "skills" in prefetched_cache:
+                return [str(skill.key).strip() for skill in skills.all() if str(skill.key).strip()]
         return [str(key).strip() for key in values_list("key", flat=True) if str(key).strip()]
     return [str(key).strip() for key in (getattr(guest, "_override_skills", None) or []) if str(key).strip()]
 
 
-def build_entry_guest_snapshot(guest) -> dict[str, Any]:
+def build_entry_guest_snapshot(guest, *, use_prefetched_skills: bool = False) -> dict[str, Any]:
     stats = resolve_guest_combat_stats(guest)
     current_hp = int(getattr(guest, "current_hp", 0) or 0)
     current_hp = min(stats.max_hp, max(1, current_hp if current_hp > 0 else stats.max_hp))
@@ -204,7 +209,11 @@ def build_entry_guest_snapshot(guest) -> dict[str, Any]:
         "defense": stats.defense,
         "max_hp": stats.max_hp,
         "current_hp": current_hp,
-        "skill_keys": serialize_guest_skill_keys(guest),
+        "skill_keys": (
+            serialize_guest_skill_keys(guest, use_prefetched_skills=True)
+            if use_prefetched_skills
+            else serialize_guest_skill_keys(guest)
+        ),
     }
     payload["set_combat_effects"] = resolve_guest_set_combat_effects(guest)
     if has_custom_guest_low_loyalty_penalty(guest):

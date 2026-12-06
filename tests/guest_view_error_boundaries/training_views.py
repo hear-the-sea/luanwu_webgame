@@ -163,6 +163,84 @@ def test_check_training_view_returns_guest_status_as_payload(django_user_model):
 
 
 @pytest.mark.django_db
+def test_check_training_view_deleted_guest_during_finalize_returns_404_json(django_user_model, monkeypatch):
+    client, manor = login_client(django_user_model, prefix="training_check_deleted")
+    guest = create_guest(manor, prefix="training_check_deleted")
+
+    def _delete_guest(target_guest):
+        target_guest.delete()
+        return False
+
+    monkeypatch.setattr("guests.views.training.finalize_guest_training", _delete_guest)
+
+    response = client.post(
+        reverse("guests:check_training", args=[guest.pk]),
+        **ajax_headers(),
+    )
+
+    assert response.status_code == 404
+    assert response.json()["error"] == "门客不存在或不属于您的庄园"
+
+
+@pytest.mark.django_db
+def test_check_training_view_transferred_guest_returns_404_json(django_user_model, monkeypatch):
+    client, manor = login_client(django_user_model, prefix="training_check_owner")
+    _other_client, other_manor = login_client(django_user_model, prefix="training_check_other")
+    guest = create_guest(manor, prefix="training_check_owner")
+
+    def _transfer_guest(target_guest):
+        type(target_guest).objects.filter(pk=target_guest.pk).update(manor=other_manor)
+        return False
+
+    monkeypatch.setattr("guests.views.training.finalize_guest_training", _transfer_guest)
+
+    response = client.post(
+        reverse("guests:check_training", args=[guest.pk]),
+        **ajax_headers(),
+    )
+
+    assert response.status_code == 404
+    assert response.json()["error"] == "门客不存在或不属于您的庄园"
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("exc", [DatabaseError("db down"), TimeoutError("db timeout")])
+def test_check_training_view_infrastructure_error_returns_generic_json(django_user_model, monkeypatch, exc):
+    client, manor = login_client(django_user_model, prefix=f"training_check_{type(exc).__name__.lower()}")
+    guest = create_guest(manor, prefix=f"training_check_{type(exc).__name__.lower()}")
+
+    monkeypatch.setattr(
+        "guests.views.training.finalize_guest_training",
+        lambda *_a, **_k: (_ for _ in ()).throw(exc),
+    )
+
+    response = client.post(
+        reverse("guests:check_training", args=[guest.pk]),
+        **ajax_headers(),
+    )
+
+    assert response.status_code == 500
+    assert response.json()["error"] == "操作失败，请稍后重试"
+
+
+@pytest.mark.django_db
+def test_check_training_view_runtime_error_bubbles_up(django_user_model, monkeypatch):
+    client, manor = login_client(django_user_model, prefix="training_check_runtime")
+    guest = create_guest(manor, prefix="training_check_runtime")
+
+    monkeypatch.setattr(
+        "guests.views.training.finalize_guest_training",
+        lambda *_a, **_k: (_ for _ in ()).throw(RuntimeError("boom")),
+    )
+
+    with pytest.raises(RuntimeError, match="boom"):
+        client.post(
+            reverse("guests:check_training", args=[guest.pk]),
+            **ajax_headers(),
+        )
+
+
+@pytest.mark.django_db
 def test_use_experience_item_view_database_error_returns_generic_json(django_user_model, monkeypatch):
     client, manor = login_client(django_user_model, prefix="exp_db")
     guest = create_guest(manor, prefix="exp_db")

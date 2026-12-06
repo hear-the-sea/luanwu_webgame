@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from typing import Any, Callable
 
+from core.utils.db_locks import self_lock_targets
+
 
 def load_round_entries_for_matches(*, arena_match_model, arena_entry_model, pending_match_ids: list[int]):
     pending_matches = list(
@@ -105,6 +107,8 @@ def finalize_round_state_locked(
     tournament = arena_tournament_model.objects.select_for_update().filter(pk=tournament_id).first()
     if not tournament or tournament.status != running_status:
         return False
+    if int(tournament.current_round) != int(round_number):
+        return False
 
     round_matches = list(
         arena_match_model.objects.select_for_update()
@@ -149,7 +153,7 @@ def finalize_round_state_locked(
         if winner_ids:
             winner = (
                 arena_entry_model.objects.select_related("manor", "manor__user")
-                .select_for_update()
+                .select_for_update(of=self_lock_targets())
                 .filter(pk=winner_ids[0])
                 .first()
             )

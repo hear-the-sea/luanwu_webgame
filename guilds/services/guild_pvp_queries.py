@@ -74,7 +74,7 @@ def get_guild_pvp_page_context(member: GuildMember, *, now=None) -> dict[str, An
         Guild.objects.filter(is_active=True)
         .exclude(pk=guild.pk)
         .select_related("founder__manor")
-        .order_by("level", "id")
+        .order_by("level", "id")[:200]
     )
     march_factor = get_guild_raid_march_factor(guild)
     base_travel_time_seconds = calculate_guild_raid_travel_time(

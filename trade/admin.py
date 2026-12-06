@@ -49,8 +49,11 @@ class ShopPurchaseLogAdmin(admin.ModelAdmin):
         "created_at",
     )
     list_filter = ("created_at",)
+    list_select_related = ("manor__user",)
+    raw_id_fields = ("manor",)
     search_fields = ("manor__user__username", "item_key")
     date_hierarchy = "created_at"
+    show_full_result_count = False
 
 
 @admin.register(ShopSellLog)
@@ -64,8 +67,11 @@ class ShopSellLogAdmin(admin.ModelAdmin):
         "created_at",
     )
     list_filter = ("created_at",)
+    list_select_related = ("manor__user",)
+    raw_id_fields = ("manor",)
     search_fields = ("manor__user__username", "item_key")
     date_hierarchy = "created_at"
+    show_full_result_count = False
 
 
 @admin.register(GoldBarExchangeLog)
@@ -78,8 +84,11 @@ class GoldBarExchangeLogAdmin(admin.ModelAdmin):
         "created_at",
     )
     list_filter = ("exchange_date",)
+    list_select_related = ("manor__user",)
+    raw_id_fields = ("manor",)
     search_fields = ("manor__user__username",)
     date_hierarchy = "exchange_date"
+    show_full_result_count = False
 
 
 @admin.register(MarketListing)
@@ -96,6 +105,7 @@ class MarketListingAdmin(admin.ModelAdmin):
         "expires_at",
     )
     list_filter = ("status", "listed_at", "duration")
+    list_select_related = ("seller__user", "item_template")
     search_fields = (
         "seller__user__username",
         "item_template__name",
@@ -104,6 +114,7 @@ class MarketListingAdmin(admin.ModelAdmin):
     date_hierarchy = "listed_at"
     readonly_fields = ("listed_at", "sold_at")
     raw_id_fields = ("seller", "buyer", "item_template")
+    show_full_result_count = False
 
 
 @admin.register(MarketTransaction)
@@ -121,6 +132,7 @@ class MarketTransactionAdmin(admin.ModelAdmin):
         "seller_mail_sent",
     )
     list_filter = ("transaction_at", "buyer_mail_sent", "seller_mail_sent")
+    list_select_related = ("buyer__user", "listing__seller__user", "listing__item_template")
     search_fields = (
         "buyer__user__username",
         "listing__seller__user__username",
@@ -129,6 +141,7 @@ class MarketTransactionAdmin(admin.ModelAdmin):
     date_hierarchy = "transaction_at"
     readonly_fields = ("transaction_at",)
     raw_id_fields = ("listing", "buyer")
+    show_full_result_count = False
 
     @admin.display(description="卖家")
     def get_seller(self, obj):
@@ -228,6 +241,7 @@ class AuctionSlotAdmin(admin.ModelAdmin):
         "status",
     )
     list_filter = ("status", "round__round_number")
+    list_select_related = ("round", "item_template", "highest_bidder__user")
     search_fields = (
         "item_template__name",
         "item_template__key",
@@ -256,6 +270,7 @@ class AuctionBidAdmin(admin.ModelAdmin):
         "refunded_at",
     )
     list_filter = ("status", "created_at")
+    list_select_related = ("slot__item_template", "manor__user")
     search_fields = (
         "manor__user__username",
         "slot__item_template__name",
@@ -264,6 +279,7 @@ class AuctionBidAdmin(admin.ModelAdmin):
     readonly_fields = ("created_at", "refunded_at")
     raw_id_fields = ("slot", "manor")
     inlines = [FrozenGoldBarInline]
+    show_full_result_count = False
 
 
 @admin.register(FrozenGoldBar)
@@ -278,10 +294,12 @@ class FrozenGoldBarAdmin(admin.ModelAdmin):
         "unfrozen_at",
     )
     list_filter = ("is_frozen", "reason", "frozen_at")
+    list_select_related = ("manor__user",)
     search_fields = ("manor__user__username",)
     date_hierarchy = "frozen_at"
     readonly_fields = ("frozen_at", "unfrozen_at")
     raw_id_fields = ("manor", "auction_bid")
+    show_full_result_count = False
 
 
 @admin.register(AuctionDelivery)
@@ -301,6 +319,8 @@ class AuctionDeliveryAdmin(admin.ModelAdmin):
         "delivered_at",
     )
     list_filter = ("status", "delivery_method", "created_at")
+    list_select_related = ("slot", "bid", "manor__user", "item_template")
     search_fields = ("manor__user__username", "item_template__name", "item_template__key")
     readonly_fields = ("created_at", "updated_at", "delivered_at")
     raw_id_fields = ("slot", "bid", "manor", "item_template", "message")
+    show_full_result_count = False

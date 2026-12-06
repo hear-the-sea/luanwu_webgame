@@ -1,5 +1,6 @@
 from collections.abc import Callable
 from typing import Any
+from urllib.parse import urlsplit, urlunsplit
 
 from django.contrib import admin, messages
 from django.contrib.admin.models import CHANGE, LogEntry
@@ -175,10 +176,30 @@ class EmailVerificationDeliveryAdmin(admin.ModelAdmin):
         "sent_at",
     )
     list_filter = ("status", "provider", "fallback_used")
+    list_select_related = ("user",)
+    raw_id_fields = ("user",)
     search_fields = ("user__username", "user__email", "last_error_code")
+    show_full_result_count = False
+    exclude = ("verification_url",)
     readonly_fields = (
+        "masked_verification_url",
         "created_at",
         "updated_at",
         "last_attempt_at",
         "sent_at",
     )
+
+    @admin.display(description="验证链接")
+    def masked_verification_url(self, obj: EmailVerificationDelivery) -> str:
+        raw_url = str(obj.verification_url or "").strip()
+        if not raw_url:
+            return "-"
+        parsed = urlsplit(raw_url)
+        path_value = parsed.path or ""
+        marker = "/verify-email/"
+        if marker in path_value:
+            prefix = path_value.split(marker, 1)[0]
+            masked_path = f"{prefix}{marker}[REDACTED]/"
+        else:
+            masked_path = "/[REDACTED]"
+        return urlunsplit((parsed.scheme, parsed.netloc, masked_path, "", ""))

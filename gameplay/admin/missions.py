@@ -20,3 +20,7 @@ class MissionTemplateAdmin(admin.ModelAdmin):
 class MissionRunAdmin(admin.ModelAdmin):
     list_display = ("mission", "manor", "status", "started_at", "return_at")
     list_filter = ("status",)
+    list_select_related = ("mission", "manor__user")
+    raw_id_fields = ("manor", "battle_report", "guests")
+    search_fields = ("=id", "manor__user__username", "mission__key", "mission__name")
+    show_full_result_count = False

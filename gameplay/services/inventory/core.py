@@ -174,19 +174,39 @@ def _set_manor_grain_compatibility(manor: Manor, quantity: int) -> None:
     setattr(manor, "warehouse_grain_quantity", normalized_quantity)
 
 
+def get_warehouse_grain_bound_quantity_locked(
+    manor: Manor,
+    *,
+    grain_template: ItemTemplate | None = None,
+    grain_template_resolved: bool = False,
+) -> int:
+    """在已锁定 Manor 的事务中读取仓库粮食的绑定数量。"""
+    _require_atomic_block("get_warehouse_grain_bound_quantity_locked")
+    _quantity, grain_item, _template = _load_warehouse_grain_ledger_locked(
+        manor,
+        grain_template=grain_template,
+        grain_template_resolved=grain_template_resolved,
+    )
+    return max(0, int(grain_item.bound_quantity or 0)) if grain_item is not None else 0
+
+
 def set_warehouse_grain_quantity_locked(
     manor: Manor,
     quantity: int,
     *,
     grain_template: ItemTemplate | None = None,
     grain_template_resolved: bool = False,
+    added_bound_quantity: int = 0,
 ) -> int:
     """在 Manor 锁内设置仓库粮食数量，并原子维护旧兼容字段。
 
     调用方必须已在当前事务内持有 Manor 行锁；本函数不会自行加锁。
     """
     _require_atomic_block("set_warehouse_grain_quantity_locked")
+    if isinstance(added_bound_quantity, bool) or not isinstance(added_bound_quantity, int) or added_bound_quantity < 0:
+        raise AssertionError("added_bound_quantity must be a non-negative integer")
     normalized_quantity = max(0, int(quantity))
+    normalized_added_bound = min(normalized_quantity, added_bound_quantity)
     template = _resolve_grain_template(
         grain_template,
         grain_template_resolved=grain_template_resolved,
@@ -195,6 +215,7 @@ def set_warehouse_grain_quantity_locked(
         _set_manor_grain_compatibility(manor, normalized_quantity)
         return normalized_quantity
 
+    created = False
     if normalized_quantity <= 0:
         grain_item = (
             InventoryItem.objects.select_for_update()
@@ -206,11 +227,11 @@ def set_warehouse_grain_quantity_locked(
             .first()
         )
     else:
-        grain_item, _created = InventoryItem.objects.select_for_update().get_or_create(
+        grain_item, created = InventoryItem.objects.select_for_update().get_or_create(
             manor=manor,
             template=template,
             storage_location=InventoryItem.StorageLocation.WAREHOUSE,
-            defaults={"quantity": normalized_quantity},
+            defaults={"quantity": normalized_quantity, "bound_quantity": normalized_added_bound},
         )
 
     if grain_item is not None:
@@ -219,6 +240,7 @@ def set_warehouse_grain_quantity_locked(
             normalized_quantity,
             grain_item,
             grain_template=template,
+            added_bound_quantity=0 if created else normalized_added_bound,
         )
 
     _set_manor_grain_compatibility(manor, normalized_quantity)
@@ -231,6 +253,7 @@ def _set_warehouse_grain_quantity_on_locked_item(
     grain_item: InventoryItem,
     *,
     grain_template: ItemTemplate,
+    added_bound_quantity: int = 0,
 ) -> int:
     """复用当前事务已锁定的粮食行，保留删除与兼容字段更新规则。"""
     _require_atomic_block("_set_warehouse_grain_quantity_on_locked_item")
@@ -242,10 +265,12 @@ def _set_warehouse_grain_quantity_on_locked_item(
     ):
         raise AssertionError("locked grain item must belong to the manor warehouse")
     normalized_quantity = max(0, int(quantity))
+    normalized_added_bound = max(0, int(added_bound_quantity))
     if normalized_quantity <= 0:
         grain_item.delete()
-    elif int(grain_item.quantity or 0) != normalized_quantity:
-        bound = max(0, int(grain_item.bound_quantity) - max(0, int(grain_item.quantity) - normalized_quantity))
+    elif int(grain_item.quantity or 0) != normalized_quantity or normalized_added_bound > 0:
+        base_bound = max(0, int(grain_item.bound_quantity) - max(0, int(grain_item.quantity) - normalized_quantity))
+        bound = min(normalized_quantity, base_bound + normalized_added_bound)
         InventoryItem.objects.filter(pk=grain_item.pk).update(
             quantity=normalized_quantity, bound_quantity=bound, updated_at=Now()
         )

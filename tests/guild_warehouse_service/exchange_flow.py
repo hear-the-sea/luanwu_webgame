@@ -234,7 +234,7 @@ def test_exchange_item_locks_manor_before_member_for_non_projected_items(monkeyp
             if "guild_id" in kwargs:
                 assert kwargs == {"pk": member.pk, "guild_id": 9, "is_active": True}
             else:
-                assert kwargs == {"pk": member_locked.pk}
+                assert kwargs == {"pk": member_locked.pk, "current_contribution__gte": 10}
             return self
 
         def first(self):
@@ -559,3 +559,14 @@ def test_exchange_item_rejects_when_real_warehouse_resource_stock_is_insufficien
     assert GuildWarehouse.objects.get(guild=guild, item_key="gold_bar").quantity == 4
     assert member.current_contribution == 5_000
     assert InventoryItem.objects.get(manor=manor, template__key="gold_bar").quantity == 5
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("bad_quantity", [True, False])
+def test_exchange_item_rejects_bool_quantity(guild_member_with_warehouse_item, bad_quantity):
+    guild, member = guild_member_with_warehouse_item
+
+    with pytest.raises(GuildWarehouseError, match="兑换数量必须为正整数"):
+        exchange_item(member, "guild_wh_item", bad_quantity)
+
+    assert GuildWarehouse.objects.get(guild=guild, item_key="guild_wh_item").quantity == 10

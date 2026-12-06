@@ -57,6 +57,21 @@ def finalize_mission_run(
 
         mark_run_completed(locked_run, now)
 
+        if (
+            report
+            and not locked_run.is_retreating
+            and getattr(report, "winner", None) == player_side
+            and participant_ids
+        ):
+            from guests.services.loyalty import grant_battle_victory_loyalty
+
+            winning_guests = sorted(
+                (guest for guest in guests if getattr(guest, "id", None) in participant_ids),
+                key=lambda guest: int(guest.id),
+            )
+            if winning_guests:
+                grant_battle_victory_loyalty(winning_guests)
+
         if report and locked_run.mission.is_defense and not locked_run.is_retreating:
             apply_defender_troop_losses(locked_run.manor, report)
 

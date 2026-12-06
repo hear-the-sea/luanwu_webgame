@@ -8,6 +8,7 @@ from typing import Any, Mapping
 from django.db import transaction
 from django.utils import timezone
 
+from core.utils.db_locks import self_lock_targets
 from gameplay.constants import PVPConstants
 from gameplay.models import BotProfile, JailPrisoner, Manor
 from guests.services.world_unique import release_world_unique_prisoners
@@ -93,7 +94,7 @@ def release_expired_prisoners_for_captor(
     cutoff = jail_expiration_cutoff(current_time)
     captor_id = int(getattr(captor, "pk", captor))
     prisoners = list(
-        JailPrisoner.objects.select_for_update()
+        JailPrisoner.objects.select_for_update(of=self_lock_targets())
         .select_related("captor", "original_manor", "guest_template")
         .filter(
             captor_id=captor_id,

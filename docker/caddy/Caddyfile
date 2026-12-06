@@ -34,6 +34,8 @@
 		root * /srv/staticfiles
 		header Cache-Control "no-cache"
 		header Service-Worker-Allowed "/"
+		header X-Content-Type-Options "nosniff"
+		header Referrer-Policy "same-origin"
 		file_server
 	}
 
@@ -49,6 +51,8 @@
 		root * /srv/staticfiles
 		header @bitmap_image +Vary Accept
 		header Cache-Control "public, max-age=31536000, immutable"
+		header X-Content-Type-Options "nosniff"
+		header Referrer-Policy "same-origin"
 		# Prefer prebuilt WebP companions only for bitmap assets when clients advertise WebP support.
 		handle @accepts_webp {
 			try_files {path}.webp {path}
@@ -61,6 +65,8 @@
 		root * /srv/staticfiles
 		header @bitmap_image +Vary Accept
 		header Cache-Control "public, max-age=3600"
+		header X-Content-Type-Options "nosniff"
+		header Referrer-Policy "same-origin"
 		handle @accepts_webp {
 			try_files {path}.webp {path}
 			file_server
@@ -72,6 +78,8 @@
 		root * /srv/media
 		header @bitmap_image +Vary Accept
 		header Cache-Control "public, max-age=604800, stale-while-revalidate=2592000"
+		header X-Content-Type-Options "nosniff"
+		header Referrer-Policy "same-origin"
 		handle @accepts_webp {
 			try_files {path}.webp {path}
 			file_server

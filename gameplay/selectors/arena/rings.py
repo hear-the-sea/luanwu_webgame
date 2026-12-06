@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+from collections.abc import Mapping
 from datetime import timedelta
 from typing import Any
+from urllib.parse import urlencode
 from uuid import uuid4
 
 from django.core.paginator import Paginator
@@ -38,18 +40,33 @@ def visible_tenures(now: Any = None) -> Any:
     ).select_related("ring", "manor")
 
 
-def get_ring_event_rows(manor: Manor, params: Any = None) -> dict[str, Any]:
-    from django.http import QueryDict
+def _normalize_query_params(params: Any) -> dict[str, list[str]]:
+    if params is None:
+        return {}
+    if hasattr(params, "lists") and callable(params.lists):
+        return {str(key): [str(item) for item in values] for key, values in params.lists()}
+    if isinstance(params, Mapping):
+        normalized: dict[str, list[str]] = {}
+        for key, value in params.items():
+            if isinstance(value, (list, tuple)):
+                normalized[str(key)] = [str(item) for item in value]
+            else:
+                normalized[str(key)] = [str(value)]
+        return normalized
+    return {}
 
+
+def get_ring_event_rows(manor: Manor, params: Any = None) -> dict[str, Any]:
     now = timezone.now()
-    query = params.copy() if isinstance(params, QueryDict) else QueryDict(mutable=True)
+    query = _normalize_query_params(params)
     groups = []
     for ring in (
         ArenaRing.objects.filter(key__in=RING_PRESENTATION).select_related("current_tenure__manor").order_by("id")
     ):
         parameter = f"{ring.key}_page"
         history = visible_tenures(now).filter(ring=ring).order_by("-started_at", "-id")
-        page = Paginator(history, 10).get_page(query.get(parameter, 1))
+        raw_page = query.get(parameter, [1])[-1] if parameter in query and query[parameter] else 1
+        page = Paginator(history, 10).get_page(raw_page)
         records = []
         for tenure in page:
             active = tenure.ended_at is None and tenure.ends_at > now
@@ -66,10 +83,10 @@ def get_ring_event_rows(manor: Manor, params: Any = None) -> dict[str, Any]:
                 }
             )
 
-        def page_url(number):
-            updated = query.copy()
-            updated[parameter] = number
-            return "?" + updated.urlencode() + f"#ring-history-{ring.key}"
+        def page_url(number, *, _parameter: str = parameter, _ring_key: str = ring.key):
+            updated = {k: list(v) for k, v in query.items()}
+            updated[_parameter] = [str(number)]
+            return "?" + urlencode(updated, doseq=True) + f"#ring-history-{_ring_key}"
 
         current = ring.current_tenure
         holding = current is not None and current.ended_at is None and current.ends_at > now

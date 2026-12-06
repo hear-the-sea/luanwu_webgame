@@ -189,6 +189,14 @@ def attach_run_report_if_empty(run: Any, report: Any, *, mission_run_model: Any)
     updated = mission_run_model.objects.filter(pk=run.pk, battle_report__isnull=True).update(battle_report=report)
     if updated:
         run.battle_report = report
+        return
+
+    report_id = getattr(report, "pk", None)
+    if report_id is None:
+        return
+    if mission_run_model.objects.filter(battle_report_id=report_id).exists():
+        return
+    report.delete()
 
 
 def _resolve_completion_countdown(*, run: Any, now_func: Callable[[], Any]) -> int:

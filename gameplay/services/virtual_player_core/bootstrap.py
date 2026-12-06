@@ -4,6 +4,7 @@ import logging
 import random
 import uuid
 from collections.abc import Mapping
+from contextvars import ContextVar
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from threading import get_ident
@@ -35,7 +36,7 @@ from .config import (
     load_virtual_player_v2_config,
 )
 from .contracts import BotProjectionConfig
-from .identity import build_manor_name_candidate, fallback_manor_name_candidate, select_manor_name_style
+from .identity import ManorNameDiversityTracker, extract_manor_name_stem, generate_unique_manor_name
 from .lifecycle import choose_lifecycle
 from .maintenance_rules import (
     bootstrap_historical_age_days,
@@ -189,45 +190,73 @@ class V2BootstrapPlan:
             raise V2BootstrapError("V2 projection prestige is outside the target band")
 
 
-def _create_bot_user(*, region: str, growth_seed: int) -> Any:
+_ACTIVE_BOOTSTRAP_PRESTIGE_BAND: ContextVar[str | None] = ContextVar(
+    "_ACTIVE_BOOTSTRAP_PRESTIGE_BAND",
+    default=None,
+)
+
+
+def _create_bot_user(*, region: str, growth_seed: int, prestige_band: str | None = None) -> Any:
     User = get_user_model()
-    for attempt in range(20):
-        suffix = f"{growth_seed}_{timezone.now().strftime('%Y%m%d%H%M%S%f')}_{uuid.uuid4().hex[:8]}"
-        username = f"bot_{region}_{suffix}"[:150]
-        user = User(username=username, is_active=False)
-        user.set_unusable_password()
-        setattr(user, "_signup_region", region)
-        setattr(user, "_virtual_player_internal", True)
-        setattr(
-            user,
-            "_signup_manor_name",
-            _generate_bot_manor_name(growth_seed=growth_seed, salt=attempt),
-        )
-        try:
-            with transaction.atomic():
-                user.save()
-        except (IntegrityError, ManorNameConflictError):
-            continue
-        return user
+    band_token = _ACTIVE_BOOTSTRAP_PRESTIGE_BAND.set(prestige_band)
+    try:
+        for attempt in range(20):
+            suffix = f"{growth_seed}_{timezone.now().strftime('%Y%m%d%H%M%S%f')}_{uuid.uuid4().hex[:8]}"
+            username = f"bot_{region}_{suffix}"[:150]
+            user = User(username=username, is_active=False)
+            user.set_unusable_password()
+            setattr(user, "_signup_region", region)
+            setattr(user, "_virtual_player_internal", True)
+            setattr(
+                user,
+                "_signup_manor_name",
+                _generate_bot_manor_name(growth_seed=growth_seed, salt=attempt),
+            )
+            try:
+                with transaction.atomic():
+                    user.save()
+            except (IntegrityError, ManorNameConflictError):
+                continue
+            return user
+    finally:
+        _ACTIVE_BOOTSTRAP_PRESTIGE_BAND.reset(band_token)
     raise RuntimeError("Failed to allocate a unique bot manor name after multiple attempts")
 
 
-def _generate_bot_manor_name(*, growth_seed: int, salt: int = 0) -> str:
-    """Generate player-like manor names without visible system markers."""
-    for attempt in range(400):
-        rng = random.Random(f"{growth_seed}:{salt}:{attempt}")
-        style = select_manor_name_style(rng.random())
-        candidate = build_manor_name_candidate(rng, style=style, variant=attempt)
-        is_valid, _error = validate_manor_name(candidate)
-        if is_valid and is_manor_name_available(candidate):
-            return candidate
+def _generate_bot_manor_name(
+    *,
+    growth_seed: int,
+    salt: int = 0,
+    prestige_band: str | None = None,
+) -> str:
+    """Generate player-like manor names without visible system markers or twin stems."""
+    resolved_band = prestige_band if prestige_band is not None else _ACTIVE_BOOTSTRAP_PRESTIGE_BAND.get()
+    existing_names_raw = [
+        str(name).strip()
+        for name in Manor.objects.exclude(name="").values_list("name", flat=True)
+        if name and str(name).strip()
+    ]
+    existing_names_lower = {name.lower() for name in existing_names_raw}
+    existing_stems = {stem for name in existing_names_raw if (stem := extract_manor_name_stem(name))}
+    diversity_tracker = ManorNameDiversityTracker.from_names(existing_names_raw)
 
-    fallback_rng = random.Random(uuid.uuid4().hex)
-    for _ in range(400):
-        candidate = fallback_manor_name_candidate(fallback_rng)
-        is_valid, _error = validate_manor_name(candidate)
-        if is_valid and is_manor_name_available(candidate):
+    for round_index in range(20):
+        seed_value = f"{growth_seed}:{salt}:{round_index}" if round_index < 10 else uuid.uuid4().hex
+        rng = random.Random(seed_value)
+        candidate = generate_unique_manor_name(
+            rng,
+            existing_names_lower=existing_names_lower,
+            existing_stems=existing_stems,
+            prestige_band=resolved_band,
+            validator=validate_manor_name,
+            diversity_tracker=diversity_tracker,
+        )
+        if is_manor_name_available(candidate):
             return candidate
+        existing_names_lower.add(candidate.lower())
+        stem = extract_manor_name_stem(candidate)
+        if stem:
+            existing_stems.add(stem)
     raise RuntimeError("Failed to generate a unique bot manor name")
 
 
@@ -532,7 +561,11 @@ def _materialize_virtual_player_v2(
         policy_version=plan.policy_version,
         maintenance_sequence=0,
     )
-    user = _create_bot_user(region=plan.region, growth_seed=plan.growth_seed)
+    user = _create_bot_user(
+        region=plan.region,
+        growth_seed=plan.growth_seed,
+        prestige_band=plan.prestige_band,
+    )
     manor = user.manor
     _set_unique_location(manor, region=plan.region)
     manor.prestige = int(plan.blueprint.target_strength.components["prestige"])

@@ -22,13 +22,17 @@ from .combatants_pkg import (
 from .constants import DEFAULT_BATTLE_TYPE, MAX_SQUAD
 from .defender_setup import build_defender_guest_and_loadout as _build_defender_guest_and_loadout_from_sources
 from .deployment import BATTLE_ORPHANED_DEPLOYED_RECOVERY_COUNTER as _BATTLE_ORPHANED_DEPLOYED_RECOVERY_COUNTER
+from .deployment import ORPHAN_DEPLOYED_GUEST_GRACE_SECONDS as _ORPHAN_DEPLOYED_GUEST_GRACE_SECONDS
+from .deployment import acquire_battle_deployment_leases as _acquire_battle_deployment_leases_from_deployment
 from .deployment import collect_active_deployment_guest_ids as _collect_active_deployment_guest_ids_from_deployment
+from .deployment import filter_releasable_battle_lease_guest_ids as _filter_releasable_battle_leases_from_deployment
 from .deployment import find_orphaned_deployed_guest_ids as _find_orphaned_deployed_guest_ids_from_deployment
 from .deployment import record_orphaned_guest_recovery as _record_orphaned_guest_recovery_from_deployment
 from .deployment import recover_orphaned_deployed_guests as _recover_orphaned_deployed_guests_from_deployment
 from .deployment import (
     recover_orphaned_locked_guest_statuses as _recover_orphaned_locked_guest_statuses_from_deployment,
 )
+from .deployment import release_battle_deployment_leases as _release_battle_deployment_leases_from_deployment
 from .execution import _DEFAULT_ATTACKER_MANOR, BattleOptions, PreparedBattleTeams
 from .execution import execute_battle as _execute_battle
 from .locking import collect_guest_ids as _collect_guest_ids
@@ -47,6 +51,7 @@ from .setup import resolve_attacker_guests_for_battle as _resolve_attacker_guest
 
 logger = logging.getLogger(__name__)
 BATTLE_ORPHANED_DEPLOYED_RECOVERY_COUNTER = _BATTLE_ORPHANED_DEPLOYED_RECOVERY_COUNTER
+ORPHAN_DEPLOYED_GUEST_GRACE_SECONDS = _ORPHAN_DEPLOYED_GUEST_GRACE_SECONDS
 
 _extract_defender_tech_profile = _execution._extract_defender_tech_profile
 validate_troop_capacity = _execution.validate_troop_capacity
@@ -66,12 +71,20 @@ def _load_locked_battle_participants(
     )
 
 
-def _collect_active_deployment_guest_ids(candidate_ids: list[int]) -> set[int]:
-    return _collect_active_deployment_guest_ids_from_deployment(candidate_ids)
+def _collect_active_deployment_guest_ids(
+    candidate_ids: list[int],
+    *,
+    grace_seconds: int = ORPHAN_DEPLOYED_GUEST_GRACE_SECONDS,
+) -> set[int]:
+    return _collect_active_deployment_guest_ids_from_deployment(candidate_ids, grace_seconds=grace_seconds)
 
 
-def _find_orphaned_deployed_guest_ids(candidate_ids: list[int]) -> list[int]:
-    return _find_orphaned_deployed_guest_ids_from_deployment(candidate_ids)
+def _find_orphaned_deployed_guest_ids(
+    candidate_ids: list[int],
+    *,
+    grace_seconds: int = ORPHAN_DEPLOYED_GUEST_GRACE_SECONDS,
+) -> list[int]:
+    return _find_orphaned_deployed_guest_ids_from_deployment(candidate_ids, grace_seconds=grace_seconds)
 
 
 def _record_orphaned_guest_recovery(orphaned_ids: list[int], recovered_count: int) -> None:
@@ -83,23 +96,49 @@ def _record_orphaned_guest_recovery(orphaned_ids: list[int], recovered_count: in
     )
 
 
-def recover_orphaned_deployed_guests(*, guest_ids: list[int] | None = None) -> int:
+def _acquire_battle_deployment_leases(
+    guest_ids: list[int],
+    *,
+    lease_seconds: int = ORPHAN_DEPLOYED_GUEST_GRACE_SECONDS,
+) -> dict[int, str]:
+    return _acquire_battle_deployment_leases_from_deployment(guest_ids, lease_seconds=lease_seconds)
+
+
+def _filter_releasable_battle_lease_guest_ids(leases: dict[int, str]) -> list[int]:
+    return _filter_releasable_battle_leases_from_deployment(leases)
+
+
+def _release_battle_deployment_leases(leases: dict[int, str]) -> None:
+    _release_battle_deployment_leases_from_deployment(leases)
+
+
+def recover_orphaned_deployed_guests(
+    *,
+    guest_ids: list[int] | None = None,
+    grace_seconds: int = ORPHAN_DEPLOYED_GUEST_GRACE_SECONDS,
+) -> int:
     return _recover_orphaned_deployed_guests_from_deployment(
         guest_model=Guest,
         deployed_status=GuestStatus.DEPLOYED,
         idle_status=GuestStatus.IDLE,
         guest_ids=guest_ids,
+        grace_seconds=grace_seconds,
         find_orphaned_deployed_guest_ids_fn=_find_orphaned_deployed_guest_ids,
         record_orphaned_guest_recovery_fn=_record_orphaned_guest_recovery,
     )
 
 
-def _recover_orphaned_locked_guest_statuses(locked_guests: list[Guest]) -> int:
+def _recover_orphaned_locked_guest_statuses(
+    locked_guests: list[Guest],
+    *,
+    grace_seconds: int = ORPHAN_DEPLOYED_GUEST_GRACE_SECONDS,
+) -> int:
     return _recover_orphaned_locked_guest_statuses_from_deployment(
         locked_guests,
         guest_model=Guest,
         deployed_status=GuestStatus.DEPLOYED,
         idle_status=GuestStatus.IDLE,
+        grace_seconds=grace_seconds,
         find_orphaned_deployed_guest_ids_fn=_find_orphaned_deployed_guest_ids,
         record_orphaned_guest_recovery_fn=_record_orphaned_guest_recovery,
     )
@@ -160,16 +199,19 @@ def lock_guests_for_battle(
     manor=None,
     *,
     other_guests: List[Guest] | None = None,
+    grace_seconds: int = ORPHAN_DEPLOYED_GUEST_GRACE_SECONDS,
 ) -> Generator[List[Guest], None, None]:
     """
     获取门客的战斗锁，防止并发战斗。
 
     使用 select_for_update 实现行级锁，确保同一门客不会同时参与多场战斗。
-    战斗期间门客状态设为 DEPLOYED，战斗结束后恢复。
+    战斗期间门客状态设为 DEPLOYED，并通过带 TTL 的租约防止并发调用方误判为孤儿回收，战斗结束后恢复。
 
     Args:
         guests: 要锁定的门客列表
         manor: 可选庄园对象。提供时会先锁定庄园行，统一锁顺序为 Manor -> Guest
+        other_guests: 可选对手门客列表
+        grace_seconds: 孤儿 DEPLOYED 状态回收宽限期与租约时长（秒）
 
     Yields:
         锁定后的门客列表
@@ -190,6 +232,7 @@ def lock_guests_for_battle(
         return
 
     locked = False
+    acquired_leases: dict[int, str] = {}
     try:
         with transaction.atomic():
             # Keep the DB transaction limited to lock acquisition + state transition.
@@ -200,18 +243,26 @@ def lock_guests_for_battle(
                 secondary_guest_ids=secondary_guest_ids,
             )
 
-            _recover_orphaned_locked_guest_statuses(locked_participants)
+            _recover_orphaned_locked_guest_statuses(locked_participants, grace_seconds=grace_seconds)
             _validate_locked_guest_statuses(locked_participants)
+            acquired_leases = _acquire_battle_deployment_leases(guest_ids, lease_seconds=grace_seconds)
             _mark_locked_guests_deployed(locked_participants)
-            locked = True
+        locked = True
 
         _refresh_guest_instances(guests)
         _refresh_guest_instances(other_guests)
         yield guests
     finally:
-        if locked:
-            with transaction.atomic():
-                _release_deployed_guests(guest_ids)
+        try:
+            if locked:
+                with transaction.atomic():
+                    _lock_guest_rows(guest_ids)
+                    releasable_ids = _filter_releasable_battle_lease_guest_ids(acquired_leases)
+                    if releasable_ids:
+                        _release_deployed_guests(releasable_ids)
+        finally:
+            if acquired_leases:
+                _release_battle_deployment_leases(acquired_leases)
 
 
 def simulate_report(
@@ -235,6 +286,7 @@ def simulate_report(
     send_message: bool = True,
     max_squad: int | None = None,
     apply_damage: bool = True,
+    apply_victory_loyalty: bool = True,
     use_lock: bool = True,
     attacker_tech_levels: Dict[str, int] | None = None,
     attacker_guest_bonuses: Dict[str, float] | None = None,
@@ -271,6 +323,7 @@ def simulate_report(
         send_message: 是否发送战报消息
         max_squad: 最大出战人数
         apply_damage: 是否应用伤害到门客
+        apply_victory_loyalty: 胜方门客是否立即结算胜利忠诚度（预生成战报应关闭并在终态结算发放）
         use_lock: 是否使用并发锁（防止门客同时参与多场战斗）
         attacker_tech_levels: 攻击方科技等级字典（可选，供敌方使用）
         attacker_guest_bonuses: 攻击方门客属性加成（可选）
@@ -344,6 +397,7 @@ def simulate_report(
         attacker_troop_loss_rate=attacker_troop_loss_rate,
         defender_troop_loss_rate=defender_troop_loss_rate,
     )
+    options.apply_victory_loyalty = bool(apply_victory_loyalty)
     if not persist_report:
         options.persist_report = False
         options.apply_victory_loyalty = False

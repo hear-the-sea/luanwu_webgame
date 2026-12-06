@@ -33,6 +33,8 @@ from __future__ import annotations
 import logging
 import threading
 from collections import defaultdict
+from datetime import date, timedelta
+from time import monotonic
 from typing import Any
 
 from django.core.cache import cache
@@ -51,6 +53,9 @@ _TASK_NAME_REGISTRY_KEY_PREFIX = "task_name_registry:"
 
 # Prefix for per-metric atomic counter keys.
 _TASK_METRIC_KEY_PREFIX = "metrics:celery:"
+TASK_MONITORING_RETENTION_SECONDS = 14 * 86400
+_REGISTERED_TASKS_MAX_SIZE = 1024
+_REGISTERED_TASKS_REFRESH_SECONDS = TASK_MONITORING_RETENTION_SECONDS // 2
 
 _RUNTIME_BUCKETS = (
     (10, "runtime_lt_10ms"),
@@ -69,8 +74,10 @@ _FIELDS = ("success", "failure", "retry", *_RUNTIME_FIELDS)
 _metrics: dict[str, dict[str, int]] = defaultdict(lambda: {field: 0 for field in _FIELDS})
 _metrics_lock = threading.Lock()
 _registry_lock = threading.Lock()
+_registered_tasks: dict[str, float] = {}
 _LOCAL_DEGRADED_COUNTERS: dict[str, int] = defaultdict(int)
 _LOCAL_DEGRADED_COUNTERS_LOCK = threading.Lock()
+_LOCAL_DEGRADED_RETENTION_DAYS = 7
 
 
 # ---------------------------------------------------------------------------
@@ -127,30 +134,54 @@ def _get_registry_from_redis() -> set[str] | None:
     )
 
 
-def _register_task_name(task_name: str) -> None:
+def _is_task_registered_locally(task_name: str, now_mono: float) -> bool:
+    with _registry_lock:
+        registered_at = _registered_tasks.get(task_name)
+        return registered_at is not None and (now_mono - registered_at) < _REGISTERED_TASKS_REFRESH_SECONDS
+
+
+def _mark_task_registered_locally_locked(task_name: str, now_mono: float) -> None:
+    max_size = max(1, _REGISTERED_TASKS_MAX_SIZE)
+    if task_name in _registered_tasks:
+        _registered_tasks.pop(task_name, None)
+    else:
+        while len(_registered_tasks) >= max_size:
+            _registered_tasks.pop(next(iter(_registered_tasks)), None)
+    _registered_tasks[task_name] = now_mono
+
+
+def _register_task_name(task_name: str, *, force: bool = False) -> None:
     """Add *task_name* to the shared task-name registry."""
+    now_mono = monotonic()
+    if not force and _is_task_registered_locally(task_name, now_mono):
+        return
+
     marker_key = _registry_member_key(task_name)
     try:
-        cache.add(marker_key, 1, timeout=None)
+        cache.add(marker_key, 1, timeout=TASK_MONITORING_RETENTION_SECONDS)
     except CACHE_INFRASTRUCTURE_EXCEPTIONS:
         logger.warning("Failed to write task metrics registry marker for %s", task_name, exc_info=True)
 
     redis_client = _get_redis_registry_client()
     if redis_client is not None:
         try:
-            redis_client.sadd(_get_redis_registry_key(), task_name)
-            return
+            concrete_key = _get_redis_registry_key()
+            redis_client.sadd(concrete_key, task_name)
+            redis_client.expire(concrete_key, TASK_MONITORING_RETENTION_SECONDS)
         except CACHE_INFRASTRUCTURE_EXCEPTIONS:
             logger.warning("Failed to update Redis task metrics registry index", exc_info=True)
             return
+        with _registry_lock:
+            _mark_task_registered_locally_locked(task_name, now_mono)
+        return
 
     try:
         with _registry_lock:
             registry = _coerce_registry(cache.get(TASK_METRICS_CACHE_KEY))
-            if task_name in registry:
-                return
-            registry.add(task_name)
-            cache.set(TASK_METRICS_CACHE_KEY, registry, timeout=None)
+            if task_name not in registry:
+                registry.add(task_name)
+                cache.set(TASK_METRICS_CACHE_KEY, registry, timeout=TASK_MONITORING_RETENTION_SECONDS)
+            _mark_task_registered_locally_locked(task_name, now_mono)
     except CACHE_INFRASTRUCTURE_EXCEPTIONS:
         logger.warning("Failed to update task metrics registry", exc_info=True)
 
@@ -176,17 +207,19 @@ def _increment_metric_atomic(task_name: str, field: str, *, register: bool = Tru
     the in-process counter when cache access fails.
     """
     key = _metric_key(task_name, field)
+    created = False
     try:
         cache.incr(key, delta=1)
     except ValueError:
+        created = True
         # Key does not exist yet; initialise it with add() to avoid
         # a first-write lost-update race across workers.
         try:
-            if not cache.add(key, 1, timeout=None):
+            if not cache.add(key, 1, timeout=TASK_MONITORING_RETENTION_SECONDS):
                 try:
                     cache.incr(key, delta=1)
                 except ValueError:
-                    cache.set(key, 1, timeout=None)
+                    cache.set(key, 1, timeout=TASK_MONITORING_RETENTION_SECONDS)
         except CACHE_INFRASTRUCTURE_EXCEPTIONS:
             logger.warning("Failed to initialise task metric %s.%s", task_name, field, exc_info=True)
             with _metrics_lock:
@@ -199,8 +232,10 @@ def _increment_metric_atomic(task_name: str, field: str, *, register: bool = Tru
         return
 
     # Persist the task name so get_task_metrics() can enumerate all tasks.
+    # When the counter key had to be recreated (e.g. after TTL expiry or test
+    # cache.clear()), bypass the process-local cache so registration stays synced.
     if register:
-        _register_task_name(task_name)
+        _register_task_name(task_name, force=created)
 
 
 # ---------------------------------------------------------------------------
@@ -253,26 +288,27 @@ def get_task_metrics() -> dict[str, dict[str, int]]:
     if not registry:
         return {}
 
-    result: dict[str, dict[str, int]] = {}
-    for task_name in registry:
-        keys = [_metric_key(task_name, f) for f in _FIELDS]
-        try:
-            values = cache.get_many(keys)
-        except CACHE_INFRASTRUCTURE_EXCEPTIONS:
-            logger.warning("Failed to read metric keys for task %s", task_name, exc_info=True)
-            with _metrics_lock:
-                result[task_name] = dict(_ensure_task_entry(task_name))
-            continue
+    task_names = tuple(registry)
+    all_keys = [_metric_key(task_name, field) for task_name in task_names for field in _FIELDS]
+    try:
+        values = cache.get_many(all_keys)
+    except CACHE_INFRASTRUCTURE_EXCEPTIONS:
+        logger.warning("Failed to read task metric keys", exc_info=True)
+        with _metrics_lock:
+            return {task_name: dict(_ensure_task_entry(task_name)) for task_name in task_names}
 
-        result[task_name] = {field: int(values.get(_metric_key(task_name, field), 0) or 0) for field in _FIELDS}
-
-    return result
+    return {
+        task_name: {field: int(values.get(_metric_key(task_name, field), 0) or 0) for field in _FIELDS}
+        for task_name in task_names
+    }
 
 
 def reset_task_metrics() -> None:
     """Reset all task metrics (useful in tests)."""
     with _metrics_lock:
         _metrics.clear()
+    with _registry_lock:
+        _registered_tasks.clear()
 
     registry = _get_registry() or set()
     keys_to_delete = [TASK_METRICS_CACHE_KEY, _TASK_METRICS_REDIS_REGISTRY_KEY]
@@ -298,6 +334,22 @@ def reset_task_metrics() -> None:
 _DEGRADED_COUNTER_TTL = 86400  # 24 hours
 
 
+def _prune_local_degraded_counters_locked(today: date) -> None:
+    cutoff = today - timedelta(days=_LOCAL_DEGRADED_RETENTION_DAYS - 1)
+    stale_keys: list[str] = []
+    for counter_key in _LOCAL_DEGRADED_COUNTERS:
+        raw_date = counter_key.rsplit(":", 1)[-1]
+        try:
+            entry_date = date.fromisoformat(raw_date)
+        except ValueError:
+            stale_keys.append(counter_key)
+            continue
+        if entry_date < cutoff:
+            stale_keys.append(counter_key)
+    for stale_key in stale_keys:
+        _LOCAL_DEGRADED_COUNTERS.pop(stale_key, None)
+
+
 def increment_degraded_counter(component: str, *, cache_unavailable: bool = False) -> None:
     """
     Increment the degraded-path counter for a named component.
@@ -312,10 +364,11 @@ def increment_degraded_counter(component: str, *, cache_unavailable: bool = Fals
     """
     from django.utils import timezone
 
-    today = timezone.localdate().isoformat()
-    key = f"degraded:{component}:{today}"
+    today_date = timezone.localdate()
+    key = f"degraded:{component}:{today_date.isoformat()}"
     if cache_unavailable:
         with _LOCAL_DEGRADED_COUNTERS_LOCK:
+            _prune_local_degraded_counters_locked(today_date)
             _LOCAL_DEGRADED_COUNTERS[key] += 1
         return
     try:

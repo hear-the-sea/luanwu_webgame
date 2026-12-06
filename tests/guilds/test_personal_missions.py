@@ -178,3 +178,19 @@ def test_personal_guild_mission_does_not_credit_contribution_after_member_leaves
     assert member.current_contribution == 0
     assert member.weekly_contribution == 0
     assert "贡献未记入" in GuildResourceLog.objects.get(guild=guild, action="mission_reward").note
+
+
+def test_personal_guild_mission_settlement_preserves_existing_grain_contribution_cost(django_user_model):
+    _user, manor, guild, _member = _make_member(django_user_model, "preserve_cost")
+    GuildWarehouse.objects.create(guild=guild, item_key="grain", quantity=2000, contribution_cost=5)
+    mission = _make_mission("guild_personal_zhenlong_qipu", "junior", 100)
+    run = _make_run(manor, mission)
+    with transaction.atomic():
+        personal_missions.register_personal_guild_mission_run(mission, manor, run)
+
+    with transaction.atomic():
+        personal_missions.settle_personal_guild_mission_drops(run, {"grain": 4000, "guild_contribution": 100})
+
+    grain_row = GuildWarehouse.objects.get(guild=guild, item_key="grain")
+    assert grain_row.quantity == 6000
+    assert grain_row.contribution_cost == 5

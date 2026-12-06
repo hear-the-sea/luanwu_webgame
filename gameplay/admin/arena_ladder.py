@@ -33,6 +33,7 @@ class ArenaLadderParticipantAdmin(ReadOnlyAdmin):
         "final_rank",
     )
     list_filter = ("season", "tier_key", "is_virtual")
+    list_select_related = ("season", "manor__user")
     search_fields = ("manor__name", "manor__user__username")
     ordering = ("-score", "-peak_score", "id")
 
@@ -51,14 +52,17 @@ class ArenaLadderMatchAdmin(ReadOnlyAdmin):
         "created_at",
     )
     list_filter = ("season", "attacker_won", "is_revenge")
+    list_select_related = ("season", "attacker_manor__user", "defender_manor__user")
     search_fields = ("attacker_manor__name", "defender_manor__name")
     ordering = ("-created_at", "-id")
+    show_full_result_count = False
 
 
 @admin.register(ArenaLadderDailySettlement)
 class ArenaLadderDailySettlementAdmin(ReadOnlyAdmin):
     list_display = ("settlement_date", "season", "status", "rewarded_count", "settled_at")
     list_filter = ("status",)
+    list_select_related = ("season",)
     ordering = ("-settlement_date",)
 
 
@@ -66,5 +70,7 @@ class ArenaLadderDailySettlementAdmin(ReadOnlyAdmin):
 class ArenaLadderDailyRewardLogAdmin(ReadOnlyAdmin):
     list_display = ("settlement", "manor", "tier_key", "wins_count", "arena_coins", "silver", "created_at")
     list_filter = ("tier_key",)
+    list_select_related = ("settlement", "manor__user")
     search_fields = ("manor__name",)
     ordering = ("-created_at", "-id")
+    show_full_result_count = False

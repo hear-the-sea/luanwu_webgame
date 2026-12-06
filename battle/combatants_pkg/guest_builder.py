@@ -7,8 +7,6 @@ from __future__ import annotations
 import logging
 from typing import Any, Dict, List, Optional
 
-from django.db import DatabaseError
-
 from guests.guest_combat_stats import apply_custom_guest_low_loyalty_penalty, resolve_guest_combat_stats
 from guests.models import Guest, Skill, SkillKind
 from guests.utils.equipment_utils import compute_set_combat_effects
@@ -101,21 +99,10 @@ def _serialize_override_skills(
         preloaded_map = dict(preloaded_override_skills)
         return [dict(preloaded_map[key]) for key in override_keys if key in preloaded_map]
 
-    try:
-        skills_by_key = {
-            skill.key: _serialize_skill(skill) for skill in Skill.objects.filter(key__in=override_keys).order_by("key")
-        }
-        return [dict(skills_by_key[key]) for key in override_keys if key in skills_by_key]
-    except DatabaseError:
-        logger.warning(
-            "Failed to load override skills for guest; falling back to default skills",
-            extra={
-                "guest_id": getattr(guest, "pk", None),
-                "override_skills_count": len(override_keys),
-            },
-            exc_info=True,
-        )
-        return None
+    skills_by_key = {
+        skill.key: _serialize_skill(skill) for skill in Skill.objects.filter(key__in=override_keys).order_by("key")
+    }
+    return [dict(skills_by_key[key]) for key in override_keys if key in skills_by_key]
 
 
 def _preload_override_skills(
@@ -133,18 +120,10 @@ def _preload_override_skills(
                 all_keys.append(key)
     if not all_keys:
         return None
-    try:
-        skills_by_key = {
-            skill.key: _serialize_skill(skill) for skill in Skill.objects.filter(key__in=all_keys).order_by("key")
-        }
-        return [(key, skills_by_key[key]) for key in all_keys if key in skills_by_key]
-    except DatabaseError:
-        logger.warning(
-            "Failed to batch load override skills; falling back to per-guest lookup",
-            extra={"override_skills_count": len(all_keys)},
-            exc_info=True,
-        )
-        return None
+    skills_by_key = {
+        skill.key: _serialize_skill(skill) for skill in Skill.objects.filter(key__in=all_keys).order_by("key")
+    }
+    return [(key, skills_by_key[key]) for key in all_keys if key in skills_by_key]
 
 
 def _preload_legacy_snapshot_gear_items(guests: list[Guest]) -> dict[int, list[Any]] | None:
@@ -156,27 +135,24 @@ def _preload_legacy_snapshot_gear_items(guests: list[Guest]) -> dict[int, list[A
         if isinstance(getattr(guest, "_override_gear_items", None), (list, tuple)):
             continue
         guest_pk = getattr(guest, "pk", None)
-        if (
-            getattr(guest, "is_battle_snapshot_proxy", False) is True
-            and isinstance(guest_pk, int)
-            and not isinstance(guest_pk, bool)
-            and guest_pk > 0
-            and guest_pk not in seen
-        ):
+        if not (isinstance(guest_pk, int) and not isinstance(guest_pk, bool) and guest_pk > 0):
+            continue
+        is_legacy_proxy = getattr(guest, "is_battle_snapshot_proxy", False) is True
+        is_unprefetched_live_guest = isinstance(guest, Guest) and "gear_items" not in (
+            getattr(guest, "_prefetched_objects_cache", None) or {}
+        )
+        if (is_legacy_proxy or is_unprefetched_live_guest) and guest_pk not in seen:
             seen.add(guest_pk)
             legacy_guest_ids.append(guest_pk)
     if not legacy_guest_ids:
         return None
     from guests.models import GearItem
 
-    try:
-        grouped: dict[int, list[Any]] = {gid: [] for gid in legacy_guest_ids}
-        for item in GearItem.objects.filter(guest_id__in=legacy_guest_ids).select_related("template"):
-            if item.guest_id is not None:
-                grouped.setdefault(int(item.guest_id), []).append(item)
-        return grouped
-    except DatabaseError:
-        return None
+    grouped: dict[int, list[Any]] = {gid: [] for gid in legacy_guest_ids}
+    for item in GearItem.objects.filter(guest_id__in=legacy_guest_ids).select_related("template"):
+        if item.guest_id is not None:
+            grouped.setdefault(int(item.guest_id), []).append(item)
+    return grouped
 
 
 def _serialize_guest_model_skills(guest: Guest) -> list[dict]:
@@ -191,15 +167,7 @@ def _serialize_guest_template_skills(guest: Guest) -> list[dict]:
     if not template or not hasattr(template, "initial_skills"):
         return []
 
-    try:
-        return [_serialize_skill(skill) for skill in template.initial_skills.all()]
-    except DatabaseError:
-        logger.warning(
-            "Failed to load template skills for AI guest",
-            extra={"guest_template": getattr(template, "key", None)},
-            exc_info=True,
-        )
-        return []
+    return [_serialize_skill(skill) for skill in template.initial_skills.all()]
 
 
 def _resolve_guest_gear_items(guest: Guest) -> list[Any]:
@@ -220,10 +188,7 @@ def _resolve_guest_gear_items(guest: Guest) -> list[Any]:
     ):
         from guests.models import GearItem
 
-        try:
-            return list(GearItem.objects.filter(guest_id=guest.pk).select_related("template"))
-        except DatabaseError:
-            return []
+        return list(GearItem.objects.filter(guest_id=guest.pk).select_related("template"))
     return []
 
 
@@ -240,9 +205,9 @@ def resolve_guest_set_combat_effects(
     guest_pk = getattr(guest, "pk", None)
     if (
         preloaded_gear_items_by_guest is not None
-        and getattr(guest, "is_battle_snapshot_proxy", False) is True
         and isinstance(guest_pk, int)
         and guest_pk in preloaded_gear_items_by_guest
+        and (getattr(guest, "is_battle_snapshot_proxy", False) is True or isinstance(guest, Guest))
     ):
         gear_items = preloaded_gear_items_by_guest[guest_pk]
     else:

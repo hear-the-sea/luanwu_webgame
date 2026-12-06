@@ -206,8 +206,10 @@ class ConfigLoader:
         return merged
 
     def _apply_override(self, config: BattleConfig, path: str, value: Any):
-        """应用覆盖参数（支持点号路径）"""
-        parts = path.split(".")
+        """应用覆盖参数（支持点号路径），禁止访问任何下划线开头的私有/魔术属性。"""
+        parts = [part.strip() for part in path.split(".")]
+        if not parts or any(not part or part.startswith("_") for part in parts):
+            raise BattleDebuggerInputError(f"非法的覆盖参数路径: {path}")
         obj: Any = config
 
         # 遍历路径

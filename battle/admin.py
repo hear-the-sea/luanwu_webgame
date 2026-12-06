@@ -30,4 +30,16 @@ class BattleReportAdmin(admin.ModelAdmin):
         "completed_at",
     )
     list_filter = ("winner", "battle_type")
+    list_select_related = ("manor", "manor__user")
+    raw_id_fields = ("manor",)
+    search_fields = ("=id", "manor__user__username", "opponent_name")
     readonly_fields = ("seed", "rng_version", "battle_engine_version", "starts_at", "completed_at")
+    list_per_page = 50
+    show_full_result_count = False
+
+    def get_queryset(self, request):
+        return (
+            super()
+            .get_queryset(request)
+            .defer("rounds", "attacker_team", "defender_team", "attacker_troops", "defender_troops", "losses", "drops")
+        )

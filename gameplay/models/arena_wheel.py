@@ -57,6 +57,7 @@ class ArenaWheelEvent(models.Model):
         ]
         indexes = [
             models.Index(fields=["status", "prepare_ends_at"], name="arena_wheel_status_prep_idx"),
+            models.Index(fields=["status", "ended_at"], name="arena_wheel_status_ended_idx"),
         ]
 
     def clean(self) -> None:
@@ -99,7 +100,10 @@ class ArenaWheelEntry(models.Model):
         constraints = [
             models.UniqueConstraint(fields=["event", "manor"], name="unique_arena_wheel_event_manor"),
         ]
-        indexes = [models.Index(fields=["event", "team", "team_order"], name="arena_wheel_team_order_idx")]
+        indexes = [
+            models.Index(fields=["event", "team", "team_order"], name="arena_wheel_team_order_idx"),
+            models.Index(fields=["manor", "joined_at"], name="arena_wheel_manor_joined_idx"),
+        ]
 
     def __str__(self) -> str:
         return f"{self.manor} - wheel-{self.event_id}"

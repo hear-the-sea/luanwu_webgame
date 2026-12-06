@@ -27,6 +27,7 @@ def freeze_rankings_locked(season: Season) -> None:
                 "-merit", "joined_at", "id"
             )
         )
+        dirty_members: list[SeasonMember] = []
         for rank, member in enumerate(eligible, start=1):
             if member.final_tier:
                 continue
@@ -52,7 +53,13 @@ def freeze_rankings_locked(season: Season) -> None:
                 "tier_name": tier["name"],
                 "winner_bonus": winner_bonus,
             }
-            member.save(update_fields=["final_rank", "final_tier", "final_reward"])
+            dirty_members.append(member)
+        if dirty_members:
+            SeasonMember.objects.bulk_update(
+                dirty_members,
+                ["final_rank", "final_tier", "final_reward"],
+                batch_size=200,
+            )
     season.members.filter(final_tier="").update(final_tier="ineligible", final_reward={})
 
 

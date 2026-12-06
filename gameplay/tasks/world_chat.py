@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+from collections.abc import Callable
 from datetime import timedelta
 
 from celery import shared_task
@@ -60,6 +61,29 @@ def refund_world_chat_attempt_task(self, attempt_id: int) -> bool:
         raise self.retry(exc=exc)
 
 
+def _process_attempt_batch(
+    attempt_ids: list[int],
+    handler: Callable[[int], bool],
+    *,
+    action_name: str,
+) -> tuple[int, int, Exception | None]:
+    processed = 0
+    failures = 0
+    first_error: Exception | None = None
+    for attempt_id in attempt_ids:
+        try:
+            if handler(attempt_id):
+                processed += 1
+        except Exception as exc:
+            if not _is_expected_infrastructure_error(exc):
+                raise
+            failures += 1
+            if first_error is None:
+                first_error = exc
+            logger.exception("World chat %s scan item failed: attempt_id=%s", action_name, attempt_id)
+    return processed, failures, first_error
+
+
 @shared_task(
     name="gameplay.scan_world_chat_attempts",
     bind=True,
@@ -74,10 +98,15 @@ def scan_world_chat_attempts_task(self, batch_size: int = DEFAULT_SCAN_BATCH_SIZ
             .order_by("created_at", "id")
             .values_list("id", flat=True)[:limit]
         )
-        refunds = sum(bool(refund_world_chat_attempt(attempt_id)) for attempt_id in refund_ids)
+        refunds, refund_failures, first_error = _process_attempt_batch(
+            refund_ids,
+            refund_world_chat_attempt,
+            action_name="refund",
+        )
 
         remaining = limit - len(refund_ids)
         publishes = 0
+        publish_failures = 0
         if remaining > 0:
             scan_time = timezone.now()
             pending_before = scan_time - timedelta(seconds=PENDING_GRACE_SECONDS)
@@ -95,10 +124,27 @@ def scan_world_chat_attempts_task(self, batch_size: int = DEFAULT_SCAN_BATCH_SIZ
                 .order_by("created_at", "id")
                 .values_list("id", flat=True)[:remaining]
             )
-            publishes = sum(bool(publish_world_chat_attempt(attempt_id)) for attempt_id in pending_ids)
-        return {"refunds": refunds, "publishes": publishes}
+            publishes, publish_failures, publish_error = _process_attempt_batch(
+                pending_ids,
+                publish_world_chat_attempt,
+                action_name="publish",
+            )
+            if first_error is None:
+                first_error = publish_error
+
+        total_failures = refund_failures + publish_failures
     except Exception as exc:
         if not _is_expected_infrastructure_error(exc):
             raise
         logger.exception("World chat attempt scanner failed")
         raise self.retry(exc=exc)
+
+    if first_error is not None:
+        logger.warning(
+            "World chat attempt scanner completed with infrastructure failures: " "refunds=%s publishes=%s failures=%s",
+            refunds,
+            publishes,
+            total_failures,
+        )
+        raise self.retry(exc=first_error)
+    return {"refunds": refunds, "publishes": publishes}

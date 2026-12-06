@@ -20,6 +20,7 @@ from django.views.decorators.http import require_POST
 
 from core.exceptions import GameError, GuestItemConfigurationError
 from core.utils import is_ajax_request, is_json_request, json_error, json_success, safe_positive_int
+from core.utils.infrastructure import DATABASE_INFRASTRUCTURE_EXCEPTIONS
 from core.utils.rate_limit import rate_limit_json, rate_limit_redirect
 from core.utils.validation import safe_redirect_url, sanitize_error_message
 
@@ -199,8 +200,21 @@ def check_training_view(request, pk: int):
     guest = get_object_or_404(Guest.objects.for_manor(manor).with_template(), pk=pk)
 
     # 尝试完成训练（如果时间已到）
-    finalize_guest_training(guest)
-    guest.refresh_from_db()
+    try:
+        finalize_guest_training(guest)
+        guest.refresh_from_db()
+    except Guest.DoesNotExist:
+        return json_error("门客不存在或不属于您的庄园", status=404, include_message=True)
+    except DATABASE_INFRASTRUCTURE_EXCEPTIONS as exc:
+        logger.exception(
+            "Unexpected check-training infrastructure error: manor_id=%s user_id=%s guest_id=%s",
+            getattr(manor, "id", None),
+            getattr(request.user, "id", None),
+            pk,
+        )
+        return json_error(sanitize_error_message(exc), status=500, include_message=True)
+    if guest.manor_id != manor.pk:
+        return json_error("门客不存在或不属于您的庄园", status=404, include_message=True)
 
     # 返回最新的门客状态
     return json_success(

@@ -5,6 +5,13 @@ from typing import Any
 from django.core.paginator import Paginator
 
 from gameplay.constants import UIConstants
+from gameplay.selectors.production_helpers import (
+    annotate_blueprint_synthesis_options,
+    build_categories_with_all,
+    get_filtered_equipment_options,
+    normalize_forge_category,
+    resolve_decompose_category,
+)
 from gameplay.services.buildings import forge as forge_service
 from gameplay.services.buildings.forge_helpers import DECOMPOSE_CATEGORIES, DECOMPOSE_WEAPON_CATEGORIES
 from gameplay.services.buildings.ranch import (
@@ -36,13 +43,6 @@ from gameplay.services.technology import (
     get_guild_production_effects,
     get_guild_production_technology_level,
     get_player_technology_level,
-)
-from gameplay.views.production_helpers import (
-    annotate_blueprint_synthesis_options,
-    build_categories_with_all,
-    get_filtered_equipment_options,
-    normalize_forge_category,
-    resolve_decompose_category,
 )
 
 SMITHY_CATEGORIES = (

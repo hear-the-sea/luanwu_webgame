@@ -5,7 +5,7 @@ import uuid
 from collections.abc import Iterable
 from threading import Lock
 from time import monotonic, sleep
-from typing import Final
+from typing import Any, Final
 
 from django.core.cache import cache
 
@@ -17,10 +17,22 @@ logger = logging.getLogger(__name__)
 _UNSET: Final[object] = object()
 _MERGE_LOCK_TIMEOUT_SECONDS: Final[float] = 5.0
 _MERGE_LOCK_POLL_INTERVAL_SECONDS: float = 0.01
+_LOCAL_COUNTER_FALLBACK_MAX_KEYS: int = 1024
+_LOCAL_ID_SET_FALLBACK_MAX_KEYS: int = 1024
+_LOCAL_ID_SET_FALLBACK_MAX_IDS_PER_KEY: int = 10_000
 _LOCAL_COUNTER_FALLBACK: dict[str, int] = {}
 _LOCAL_COUNTER_FALLBACK_LOCK = Lock()
 _LOCAL_ID_SET_FALLBACK: dict[str, list[int]] = {}
 _LOCAL_ID_SET_FALLBACK_LOCK = Lock()
+
+
+def _prepare_bounded_slot(store: dict[str, Any], *, key: str, max_keys: int) -> None:
+    limit = max(1, max_keys)
+    if key in store:
+        store.pop(key, None)
+        return
+    while len(store) >= limit:
+        store.pop(next(iter(store)), None)
 
 
 def normalize_int_ids(values: Iterable[object]) -> list[int]:
@@ -54,8 +66,12 @@ def _merge_ids(existing: Iterable[object], new_ids: Iterable[object]) -> list[in
 
 
 def _merge_local_fallback_ids(key: str, values: list[int]) -> list[int]:
+    max_ids = max(1, _LOCAL_ID_SET_FALLBACK_MAX_IDS_PER_KEY)
     with _LOCAL_ID_SET_FALLBACK_LOCK:
         merged = _merge_ids(_LOCAL_ID_SET_FALLBACK.get(key, []), values)
+        if len(merged) > max_ids:
+            merged = merged[-max_ids:]
+        _prepare_bounded_slot(_LOCAL_ID_SET_FALLBACK, key=key, max_keys=_LOCAL_ID_SET_FALLBACK_MAX_KEYS)
         _LOCAL_ID_SET_FALLBACK[key] = merged
         return list(merged)
 
@@ -96,13 +112,20 @@ def _merge_with_lock(
         try:
             existing = cache.get(key) or []
         except CACHE_INFRASTRUCTURE_EXCEPTIONS:
-            return _merge_local_fallback_ids(key, normalized)
+            if normalized:
+                return _merge_local_fallback_ids(key, normalized)
+            return pending_ids
+
+        if not pending_ids and not normalized:
+            return normalize_int_ids(existing)
 
         merged = _merge_ids(existing, [*pending_ids, *normalized])
         try:
             cache.set(key, merged, timeout=cache_timeout)
         except CACHE_INFRASTRUCTURE_EXCEPTIONS:
-            return _merge_local_fallback_ids(key, merged)
+            if normalized:
+                return _merge_local_fallback_ids(key, merged)
+            return merged
         _drain_local_fallback_ids(key, pending_ids)
         return merged
     finally:
@@ -114,18 +137,12 @@ def _merge_with_lock(
         )
 
 
-def merge_int_id_set(
+def _acquire_lock_and_merge(
     key: str,
-    ids: Iterable[object],
+    normalized: list[int],
     *,
-    ttl: int | None = None,
-    timeout: object = _UNSET,
+    cache_timeout: int | None,
 ) -> list[int]:
-    normalized = normalize_int_ids(ids)
-    if not normalized:
-        return []
-
-    cache_timeout = _resolve_timeout(ttl=ttl, timeout=timeout)
     lock_key = f"{key}:lock"
     deadline = monotonic() + _MERGE_LOCK_TIMEOUT_SECONDS
 
@@ -141,11 +158,35 @@ def merge_int_id_set(
                     cache_timeout=cache_timeout,
                 )
         except CACHE_INFRASTRUCTURE_EXCEPTIONS:
-            return _merge_local_fallback_ids(key, normalized)
+            if normalized:
+                return _merge_local_fallback_ids(key, normalized)
+            return _get_local_fallback_ids(key)
 
         if monotonic() >= deadline:
-            return _merge_local_fallback_ids(key, normalized)
+            if normalized:
+                return _merge_local_fallback_ids(key, normalized)
+            pending_ids = _get_local_fallback_ids(key)
+            try:
+                existing = cache.get(key) or []
+            except CACHE_INFRASTRUCTURE_EXCEPTIONS:
+                return pending_ids
+            return _merge_ids(existing, pending_ids)
         sleep(_MERGE_LOCK_POLL_INTERVAL_SECONDS)
+
+
+def merge_int_id_set(
+    key: str,
+    ids: Iterable[object],
+    *,
+    ttl: int | None = None,
+    timeout: object = _UNSET,
+) -> list[int]:
+    normalized = normalize_int_ids(ids)
+    if not normalized:
+        return []
+
+    cache_timeout = _resolve_timeout(ttl=ttl, timeout=timeout)
+    return _acquire_lock_and_merge(key, normalized, cache_timeout=cache_timeout)
 
 
 def get_int_id_set(
@@ -155,21 +196,14 @@ def get_int_id_set(
     timeout: object = _UNSET,
 ) -> list[int]:
     cache_timeout = _resolve_timeout(ttl=ttl, timeout=timeout)
-    pending_ids = _get_local_fallback_ids(key)
+    if _get_local_fallback_ids(key):
+        return _acquire_lock_and_merge(key, [], cache_timeout=cache_timeout)
 
     try:
         existing = cache.get(key) or []
     except CACHE_INFRASTRUCTURE_EXCEPTIONS:
-        return _merge_ids([], pending_ids)
-
-    merged = _merge_ids(existing, pending_ids)
-    if pending_ids:
-        try:
-            cache.set(key, merged, timeout=cache_timeout)
-        except CACHE_INFRASTRUCTURE_EXCEPTIONS:
-            return merged
-        _drain_local_fallback_ids(key, pending_ids)
-    return merged
+        return []
+    return normalize_int_ids(existing)
 
 
 def _claim_local_counter_fallback(key: str) -> int:
@@ -184,6 +218,7 @@ def _restore_local_counter_fallback(key: str, count: int) -> int:
             return _LOCAL_COUNTER_FALLBACK.get(key, 0)
     with _LOCAL_COUNTER_FALLBACK_LOCK:
         restored = _LOCAL_COUNTER_FALLBACK.get(key, 0) + count
+        _prepare_bounded_slot(_LOCAL_COUNTER_FALLBACK, key=key, max_keys=_LOCAL_COUNTER_FALLBACK_MAX_KEYS)
         _LOCAL_COUNTER_FALLBACK[key] = restored
         return restored
 

@@ -13,6 +13,7 @@ from core.exceptions import (
     ItemInsufficientError,
     ItemNotFoundError,
 )
+from core.utils import safe_ordering
 from core.utils.infrastructure import DATABASE_INFRASTRUCTURE_EXCEPTIONS
 from gameplay.models import Manor
 from gameplay.services.utils.messages import bulk_create_messages
@@ -25,6 +26,20 @@ from .utils import get_active_membership, lock_active_member_for_guild
 from .warehouse import spend_guild_warehouse_items_locked
 
 logger = logging.getLogger(__name__)
+
+GUILD_DESCRIPTION_MAX_LENGTH = 200
+GUILD_EMBLEM_MAX_LENGTH = 50
+GUILD_ANNOUNCEMENT_MAX_LENGTH = 500
+ALLOWED_GUILD_LIST_ORDERINGS: set[str] = {
+    "-level",
+    "level",
+    "-created_at",
+    "created_at",
+    "name",
+    "-name",
+    "-current_member_count",
+    "current_member_count",
+}
 
 
 def validate_guild_name(name: str) -> None:
@@ -68,9 +83,17 @@ def create_guild(user, name, description="", emblem="default"):
     Raises:
         GuildValidationError | GuildMembershipError: 验证失败
     """
-    # 校验帮会名称格式
+    # 校验帮会名称、简介与徽章格式
     name = name.strip() if name else ""
     validate_guild_name(name)
+
+    description = (description or "").strip()
+    if len(description) > GUILD_DESCRIPTION_MAX_LENGTH:
+        raise GuildValidationError(f"帮会简介最多{GUILD_DESCRIPTION_MAX_LENGTH}个字符")
+
+    emblem = (emblem or "default").strip() or "default"
+    if len(emblem) > GUILD_EMBLEM_MAX_LENGTH:
+        raise GuildValidationError(f"帮会徽章最多{GUILD_EMBLEM_MAX_LENGTH}个字符")
 
     required_gold_bars = guild_constants.GUILD_CREATION_COST["gold_bar"]
 
@@ -376,6 +399,8 @@ def get_guild_list(ordering="-level", search=None, page=1, page_size=20):
     Returns:
         QuerySet (带 _member_count 注解，优化 N+1)
     """
+    ordering = safe_ordering(ordering, "-level", allowed=ALLOWED_GUILD_LIST_ORDERINGS)
+
     # 使用自定义管理器预加载成员数（优化模板中的 N+1）
     queryset = Guild.objects.with_member_count().with_leader().filter(is_active=True)
 
@@ -398,6 +423,14 @@ def get_guild_list(ordering="-level", search=None, page=1, page_size=20):
     return queryset[start:end]
 
 
+def _prune_old_announcements(guild: Guild) -> None:
+    # 性能优化：保留最近30条公告，使用数据库层面的高效删除
+    # 先获取需要保留的公告ID（前30条），然后删除不在列表中的
+    keep_ids = list(guild.announcements.order_by("-created_at", "-id").values_list("id", flat=True)[:30])
+    if keep_ids:
+        guild.announcements.exclude(id__in=keep_ids).delete()
+
+
 def create_announcement(guild, type, content, author=None):
     """
     创建帮会公告
@@ -408,15 +441,41 @@ def create_announcement(guild, type, content, author=None):
         content: 公告内容
         author: 发布人User对象（leader类型必须）
     """
+    if type not in {"system", "leader"}:
+        raise GuildValidationError("无效的公告类型")
+
+    normalized_content = (content or "").strip()
+    if not normalized_content:
+        raise GuildValidationError("公告内容不能为空")
+    if len(normalized_content) > GUILD_ANNOUNCEMENT_MAX_LENGTH:
+        raise GuildValidationError(f"公告内容最多{GUILD_ANNOUNCEMENT_MAX_LENGTH}个字符")
+
+    if type == "leader":
+        if author is None:
+            raise GuildPermissionError("只有帮主可以发布公告")
+        with transaction.atomic():
+            try:
+                guild_locked = Guild.objects.select_for_update().get(pk=guild.pk, is_active=True)
+            except Guild.DoesNotExist as exc:
+                raise GuildMembershipError("帮会已解散") from exc
+            author_member = (
+                GuildMember.objects.select_for_update().filter(guild=guild_locked, user=author, is_active=True).first()
+            )
+            if author_member is None or not author_member.is_leader:
+                raise GuildPermissionError("只有帮主可以发布公告")
+            GuildAnnouncement.objects.create(
+                guild=guild_locked,
+                type=type,
+                content=normalized_content,
+                author=author,
+            )
+            _prune_old_announcements(guild_locked)
+        return
+
     GuildAnnouncement.objects.create(
         guild=guild,
         type=type,
-        content=content,
+        content=normalized_content,
         author=author,
     )
-
-    # 性能优化：保留最近30条公告，使用数据库层面的高效删除
-    # 先获取需要保留的公告ID（前30条），然后删除不在列表中的
-    keep_ids = list(guild.announcements.order_by("-created_at").values_list("id", flat=True)[:30])
-    if keep_ids:
-        guild.announcements.exclude(id__in=keep_ids).delete()
+    _prune_old_announcements(guild)

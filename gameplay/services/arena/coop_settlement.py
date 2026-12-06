@@ -10,6 +10,7 @@ from django.db.models import F
 from battle.models import BattleReport
 from battle.random_context import RNG_STREAM_RARE_DROP
 from core.exceptions import MessageError
+from core.utils.db_locks import self_lock_targets
 from core.utils.infrastructure import (
     DATABASE_INFRASTRUCTURE_EXCEPTIONS,
     InfrastructureExceptions,
@@ -201,7 +202,7 @@ def settle_coop_event_locked(
     ArenaCoopContribution.objects.bulk_create(contribution_rows)
 
     locked_entries = list(
-        ArenaCoopEntry.objects.select_for_update()
+        ArenaCoopEntry.objects.select_for_update(of=self_lock_targets())
         .filter(id__in=ranked_entry_ids)
         .select_related("manor")
         .order_by("id")
@@ -210,6 +211,18 @@ def settle_coop_event_locked(
     for entry in locked_entries:
         entry.status = ArenaCoopEntry.Status.COMPLETED
     ArenaCoopEntry.objects.bulk_update(locked_entries, ["status"])
+
+    player_manor_ids = sorted(
+        {int(entry.manor_id) for entry in locked_entries if entry.source == ArenaCoopEntry.Source.PLAYER}
+    )
+    if player_manor_ids:
+        list(
+            Manor.objects.select_for_update()
+            .filter(pk__in=player_manor_ids)
+            .order_by("pk")
+            .values_list("pk", flat=True)
+        )
+
     for entry in locked_entries:
         release_entry_guest_statuses(entry)
 

@@ -102,6 +102,90 @@
         {% endif %}
     </section>
 
+    {% if member.can_manage %}
+    <section class="tw-card tw-guild-section-spacing" id="whitelist-settings">
+        <h2>免审批领用白名单（{{ whitelist_count }}）</h2>
+        <p class="tw-muted mb-4">
+            白名单内的物品与道具由帮会成员直接兑换发放，无需人工审批（仍校验可用贡献、每日次数与每周限购）；加入白名单时会自动尝试发放该物品已有的待审批申请，库存归零后配置仍保留。
+        </p>
+
+        {% if has_whitelist_candidates %}
+            <form method="post" action="{% url 'guilds:add_exchange_whitelist' %}" class="tw-guild-whitelist-add-form">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="exchange_requests">
+                <label for="whitelist-item-select" class="tw-guild-whitelist-select-label">添加免审批物品</label>
+                <select id="whitelist-item-select" name="item_key" class="tw-input tw-guild-whitelist-select" required>
+                    <option value="">请选择要加入白名单的物品或道具</option>
+                    {% for group in whitelist_candidate_groups %}
+                        <optgroup label="{{ group.label }}">
+                            {% for opt in group.options %}
+                                <option value="{{ opt.item_key }}">{{ opt.label }}</option>
+                            {% endfor %}
+                        </optgroup>
+                    {% endfor %}
+                </select>
+                <button type="submit" class="tw-btn-primary tw-btn-sm">加入白名单</button>
+            </form>
+        {% endif %}
+
+        {% if whitelist_entries %}
+            <div class="tw-guild-table-wrap">
+                <table class="tw-table">
+                    <thead>
+                        <tr>
+                            <th>物品</th>
+                            <th>当前库存</th>
+                            <th>设置人</th>
+                            <th>添加时间</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for entry in whitelist_entries %}
+                        <tr data-whitelist-item-key="{{ entry.item_key }}">
+                            <td>
+                                <div class="tw-guild-whitelist-item-cell">
+                                    <div class="tw-item-icon tw-guild-whitelist-icon rarity-{{ entry.item_display_rarity }}" aria-hidden="true">
+                                        {% if entry.item_key == "bloodthirsty_cavalry" %}
+                                            <img src="{% static 'images/guild_technology/shixuetieqi.webp' %}" alt="" width="32" height="32" loading="lazy" decoding="async">
+                                        {% else %}
+                                            {% item_icon entry.item_key entry.item_display_image_url entry.item_display_name entry.item_display_icon %}
+                                        {% endif %}
+                                    </div>
+                                    <strong>{{ entry.item_display_name }}</strong>
+                                </div>
+                            </td>
+                            <td>
+                                {% if entry.current_stock > 0 %}
+                                    <span>库存 ×{{ entry.current_stock }}</span>
+                                {% else %}
+                                    <span class="tw-muted">暂无库存（保留配置）</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ entry.added_by_display }}</td>
+                            <td><span class="tw-muted">{{ entry.created_at|date:"Y-m-d H:i" }}</span></td>
+                            <td>
+                                <form method="post" action="{% url 'guilds:remove_exchange_whitelist' %}">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="item_key" value="{{ entry.item_key }}">
+                                    <input type="hidden" name="next" value="exchange_requests">
+                                    <button type="submit" class="tw-btn-secondary tw-btn-sm">移除</button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="tw-guild-empty-state">
+                <strong>暂未配置免审批白名单</strong>
+                <p>当前所有帮会资产领用均需审批；您可从上方目录提前添加，或在帮会资产卡片中一键开启。</p>
+            </div>
+        {% endif %}
+    </section>
+    {% endif %}
+
     <section class="tw-card tw-guild-section-spacing">
         <h2>{% if member.can_manage %}最近审批记录{% else %}我的历史申请{% endif %}</h2>
         {% if history_requests %}

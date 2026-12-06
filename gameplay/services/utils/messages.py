@@ -55,6 +55,7 @@ _LOCAL_CLEANUP_FALLBACK_MAX_SIZE = 10000
 _LOCAL_CLEANUP_FALLBACK_CLEANUP_BATCH = 2000
 _LOCAL_CLEANUP_FALLBACK_EVICT_COUNT = 1000
 _MESSAGE_DELETE_BATCH_SIZE = 1000
+_MESSAGE_BULK_CLAIM_BATCH_SIZE = 200
 
 
 @dataclass(frozen=True)
@@ -233,6 +234,7 @@ def delete_message_queryset(
     *,
     batch_size: int | None = None,
     max_batches: int | None = None,
+    budget_seconds: float | None = None,
     dry_run: bool = False,
     before_delete_batch: Callable[[QuerySet[Message]], object] | None = None,
 ) -> MessageDeleteResult:
@@ -242,14 +244,19 @@ def delete_message_queryset(
         raise ValueError("batch_size must be positive")
     if max_batches is not None and max_batches <= 0:
         raise ValueError("max_batches must be positive")
+    if budget_seconds is not None and budget_seconds <= 0:
+        raise ValueError("budget_seconds must be positive")
 
     database_alias = queryset.db
     deleted_count = 0
     protected_count = 0
     last_message_id = 0
     processed_batches = 0
+    deadline = time.monotonic() + budget_seconds if budget_seconds is not None else None
     while True:
         if max_batches is not None and processed_batches >= max_batches:
+            break
+        if deadline is not None and processed_batches > 0 and time.monotonic() >= deadline:
             break
         candidate_ids = list(
             queryset.filter(id__gt=last_message_id).order_by("id").values_list("id", flat=True)[:effective_batch_size]
@@ -330,24 +337,35 @@ def delete_expired_messages(
     *,
     batch_size: int | None = None,
     max_batches: int | None = None,
+    budget_seconds: float | None = None,
     dry_run: bool = False,
 ) -> MessageDeleteResult:
-    """删除过期消息，同时保留未领取附件消息。"""
-    protected_marker_result = delete_message_queryset(
-        Message.objects.filter(created_at__lt=cutoff, is_deletion_protected=True),
+    """删除过期消息，同时保留未领取附件消息；跳过已知仍受保护的旧邮件避免每小时重复锁扫。"""
+    stale_protected_filter = Q(is_claimed=True) | Q(attachments={}) | Q(attachments__isnull=True)
+    stale_protected_result = delete_message_queryset(
+        Message.objects.filter(created_at__lt=cutoff, is_deletion_protected=True).filter(stale_protected_filter),
         batch_size=batch_size,
         max_batches=max_batches,
+        budget_seconds=budget_seconds,
         dry_run=dry_run,
+    )
+    skipped_protected_count = (
+        Message.objects.filter(created_at__lt=cutoff, is_deletion_protected=True, is_claimed=False)
+        .exclude(Q(attachments={}) | Q(attachments__isnull=True))
+        .count()
     )
     unprotected_marker_result = delete_message_queryset(
         Message.objects.filter(created_at__lt=cutoff, is_deletion_protected=False),
         batch_size=batch_size,
         max_batches=max_batches,
+        budget_seconds=budget_seconds,
         dry_run=dry_run,
     )
     return MessageDeleteResult(
-        deleted_count=protected_marker_result.deleted_count + unprotected_marker_result.deleted_count,
-        protected_count=protected_marker_result.protected_count + unprotected_marker_result.protected_count,
+        deleted_count=stale_protected_result.deleted_count + unprotected_marker_result.deleted_count,
+        protected_count=(
+            skipped_protected_count + stale_protected_result.protected_count + unprotected_marker_result.protected_count
+        ),
     )
 
 
@@ -479,6 +497,69 @@ def unread_message_count(manor: Manor) -> int:
     return count
 
 
+def _grant_message_assets_locked(
+    manor: Manor,
+    *,
+    title: str,
+    resources: dict[str, int],
+    items: dict[str, int],
+    bound_items: dict[str, int],
+    item_templates_map: dict[str, ItemTemplate],
+) -> tuple[dict[str, int], dict[str, int], dict[str, int]]:
+    """在已锁定 Manor 的事务内发放单封邮件的资源、非绑定道具与绑定道具。"""
+    claimed_resources: dict[str, int] = {}
+    if resources:
+        claimed_resources, _overflow = grant_resources_locked(
+            manor,
+            resources,
+            note=f"邮件附件：{title}",
+            reason=ResourceEvent.Reason.ADMIN_ADJUST,
+            sync_production=False,
+        )
+
+    claimed_items: dict[str, int] = {}
+    claimed_bound_items: dict[str, int] = {}
+    for item_key, quantity in items.items():
+        if quantity <= 0:
+            continue
+        add_item_to_inventory_locked(
+            manor,
+            item_key,
+            quantity,
+            template=item_templates_map[item_key],
+            is_bound=False,
+        )
+        claimed_items[item_key] = quantity
+
+    for item_key, quantity in bound_items.items():
+        if quantity <= 0:
+            continue
+        add_item_to_inventory_locked(
+            manor,
+            item_key,
+            quantity,
+            template=item_templates_map[item_key],
+            is_bound=True,
+        )
+        claimed_bound_items[item_key] = quantity
+
+    return claimed_resources, claimed_items, claimed_bound_items
+
+
+def _find_missing_attachment_item_error(
+    items: dict[str, int],
+    bound_items: dict[str, int],
+    item_templates_map: dict[str, ItemTemplate],
+) -> ItemNotFoundError | None:
+    missing_bound = set(bound_items) - set(item_templates_map)
+    if missing_bound:
+        return ItemNotFoundError("绑定附件物品不存在，请联系管理员", item_key=sorted(missing_bound)[0])
+    missing_items = set(items) - set(item_templates_map)
+    if missing_items:
+        return ItemNotFoundError("附件物品不存在，请联系管理员", item_key=sorted(missing_items)[0])
+    return None
+
+
 _EXPIRED_GUEST_RETURN_SENTINEL = object()
 
 
@@ -542,7 +623,10 @@ def _claim_message_attachments_atomic(message: Message) -> Dict | object:
         if prisoner is None or prisoner.status == JailPrisoner.Status.RELEASED:
             mark_return_message_expired_locked(locked_message)
             return _EXPIRED_GUEST_RETURN_SENTINEL
-        if prisoner.status == JailPrisoner.Status.PENDING_RETURN and expire_pending_return_prisoner_locked(prisoner):
+        if prisoner.status == JailPrisoner.Status.PENDING_RETURN and expire_pending_return_prisoner_locked(
+            prisoner,
+            locked_message=locked_message,
+        ):
             mark_return_message_expired_locked(locked_message)
             return _EXPIRED_GUEST_RETURN_SENTINEL
 
@@ -568,58 +652,24 @@ def _claim_message_attachments_atomic(message: Message) -> Dict | object:
         if items or bound_items
         else {}
     )
-    missing_bound_keys = set(bound_items) - set(item_templates_map)
-    if missing_bound_keys:
-        raise ItemNotFoundError("绑定附件物品不存在，请联系管理员", item_key=sorted(missing_bound_keys)[0])
-    missing_item_keys = set(items) - set(item_templates_map)
-    if missing_item_keys:
-        raise ItemNotFoundError("附件物品不存在，请联系管理员", item_key=sorted(missing_item_keys)[0])
+    missing_error = _find_missing_attachment_item_error(items, bound_items, item_templates_map)
+    if missing_error is not None:
+        raise missing_error
 
-    # 发放资源
-    claimed_resources: dict[str, int] = {}
-    if resources:
-        claimed_resources, _overflow = grant_resources_locked(
-            manor,
-            resources,
-            note=f"邮件附件：{locked_message.title}",
-            reason=ResourceEvent.Reason.ADMIN_ADJUST,
-            sync_production=False,
-        )
+    claimed_resources, claimed_items, claimed_bound_items = _grant_message_assets_locked(
+        manor,
+        title=locked_message.title,
+        resources=resources,
+        items=items,
+        bound_items=bound_items,
+        item_templates_map=item_templates_map,
+    )
+    if claimed_resources:
         claimed_summary.update(claimed_resources)
-
-    # 发放道具
-    claimed_items: Dict[str, int] = {}
-    claimed_bound_items: Dict[str, int] = {}
-    if items or bound_items:
-        for item_key, quantity in items.items():
-            if quantity <= 0:
-                continue
-
-            # 从预加载的字典中查找物品模板
-            item_template = item_templates_map[item_key]
-
-            add_item_to_inventory_locked(
-                manor,
-                item_key,
-                quantity,
-                template=item_template,
-                is_bound=False,
-            )
-
-            claimed_summary[f"item_{item_key}"] = quantity
-            claimed_items[item_key] = quantity
-
-        for item_key, quantity in bound_items.items():
-            item_template = item_templates_map[item_key]
-            add_item_to_inventory_locked(
-                manor,
-                item_key,
-                quantity,
-                template=item_template,
-                is_bound=True,
-            )
-            claimed_summary[f"bound_item_{item_key}"] = quantity
-            claimed_bound_items[item_key] = quantity
+    for item_key, quantity in claimed_items.items():
+        claimed_summary[f"item_{item_key}"] = quantity
+    for item_key, quantity in claimed_bound_items.items():
+        claimed_summary[f"bound_item_{item_key}"] = quantity
 
     # 标记为已领取
     locked_message.is_claimed = True
@@ -636,7 +686,7 @@ def _claim_message_attachments_atomic(message: Message) -> Dict | object:
     attachments["claimed"] = claimed_block
     locked_message.attachments = attachments
     locked_message.save(update_fields=["is_claimed", "is_deletion_protected", "is_read", "attachments"])
-    _invalidate_unread_count_cache(manor.id)
+    transaction.on_commit(partial(_invalidate_unread_count_cache, manor.id), robust=True)
 
     return claimed_summary
 
@@ -656,7 +706,7 @@ def claim_all_message_attachments(manor: Manor) -> MessageBulkClaimResult:
             Message.objects.filter(manor_id=locked_manor.pk, is_claimed=False)
             .filter(claimable_filter)
             .order_by("id")
-            .values_list("id", flat=True)
+            .values_list("id", flat=True)[:_MESSAGE_BULK_CLAIM_BATCH_SIZE]
         )
         if not candidate_ids:
             return MessageBulkClaimResult(claimed_count=0, claimed_summary={}, failed_count=0, first_error="")
@@ -672,7 +722,7 @@ def claim_all_message_attachments(manor: Manor) -> MessageBulkClaimResult:
             return MessageBulkClaimResult(claimed_count=0, claimed_summary={}, failed_count=0, first_error="")
 
         parsed_entries: list[tuple[Message, dict, dict[str, int], dict[str, int], dict[str, int]]] = []
-        guest_return_messages: list[Message] = []
+        guest_return_entries: list[tuple[Message, dict, dict, dict[str, int], dict[str, int], dict[str, int]]] = []
         all_item_keys: set[str] = set()
         failed_count = 0
         first_error = ""
@@ -680,9 +730,6 @@ def claim_all_message_attachments(manor: Manor) -> MessageBulkClaimResult:
         for msg in locked_messages:
             attachments = dict(msg.attachments or {})
             guest_return = normalize_message_guest_return(attachments)
-            if guest_return is not None:
-                guest_return_messages.append(msg)
-                continue
             resources, items = normalize_message_attachment_buckets(attachments)
             try:
                 _validate_attachment_bucket(attachments.get("bound_items", {}), "bound_items")
@@ -711,7 +758,10 @@ def claim_all_message_attachments(manor: Manor) -> MessageBulkClaimResult:
                 continue
             all_item_keys.update(clean_items.keys())
             all_item_keys.update(bound_items.keys())
-            parsed_entries.append((msg, attachments, clean_resources, clean_items, bound_items))
+            if guest_return is not None:
+                guest_return_entries.append((msg, attachments, guest_return, clean_resources, clean_items, bound_items))
+            else:
+                parsed_entries.append((msg, attachments, clean_resources, clean_items, bound_items))
 
         item_templates_map = (
             {tpl.key: tpl for tpl in ItemTemplate.objects.filter(key__in=all_item_keys)} if all_item_keys else {}
@@ -723,23 +773,9 @@ def claim_all_message_attachments(manor: Manor) -> MessageBulkClaimResult:
         aggregated_bound_items: dict[str, int] = {}
 
         for msg, attachments, clean_resources, clean_items, bound_items in parsed_entries:
-            missing_bound = set(bound_items) - set(item_templates_map)
-            if missing_bound:
+            err = _find_missing_attachment_item_error(clean_items, bound_items, item_templates_map)
+            if err is not None:
                 failed_count += 1
-                err = ItemNotFoundError("绑定附件物品不存在，请联系管理员", item_key=sorted(missing_bound)[0])
-                if not first_error:
-                    first_error = str(err)
-                logger.warning(
-                    "claim_all_message_attachments skipped invalid message: manor_id=%s message_id=%s error=%s",
-                    locked_manor.id,
-                    msg.id,
-                    err,
-                )
-                continue
-            missing_items = set(clean_items) - set(item_templates_map)
-            if missing_items:
-                failed_count += 1
-                err = ItemNotFoundError("附件物品不存在，请联系管理员", item_key=sorted(missing_items)[0])
                 if not first_error:
                     first_error = str(err)
                 logger.warning(
@@ -760,7 +796,7 @@ def claim_all_message_attachments(manor: Manor) -> MessageBulkClaimResult:
 
         guest_claimed_count = 0
         guest_claimed_summary: dict[str, int] = {}
-        if guest_return_messages:
+        if guest_return_entries:
             from ...models import JailPrisoner
             from ..jail_return import (
                 claim_pending_return_prisoner_locked,
@@ -768,18 +804,34 @@ def claim_all_message_attachments(manor: Manor) -> MessageBulkClaimResult:
                 mark_return_message_expired_locked,
             )
 
-            for g_msg in guest_return_messages:
-                g_attachments = dict(g_msg.attachments or {})
-                g_payload = normalize_message_guest_return(g_attachments)
-                if g_payload is None:
-                    continue
+            # 统一按 Manor -> Message(pk ASC) -> JailPrisoner(pk ASC) 顺序预锁囚徒行。
+            prisoner_ids_to_lock = sorted(
+                {
+                    int(g_payload["prisoner_id"])
+                    for _g_msg, _g_att, g_payload, _g_res, _g_items, _g_bound in guest_return_entries
+                    if not g_payload.get("expired")
+                }
+            )
+            locked_prisoners_by_id = (
+                {
+                    int(row.pk): row
+                    for row in JailPrisoner.objects.select_for_update(of=self_lock_targets())
+                    .select_related("guest_template")
+                    .filter(pk__in=prisoner_ids_to_lock)
+                    .order_by("pk")
+                }
+                if prisoner_ids_to_lock
+                else {}
+            )
+
+            for g_msg, g_attachments, g_payload, g_resources, g_items, g_bound_items in guest_return_entries:
                 if g_payload.get("expired"):
                     mark_return_message_expired_locked(g_msg)
                     failed_count += 1
                     if not first_error:
                         first_error = "门客归还附件已超过24小时，门客已自动释放"
                     continue
-                prisoner = JailPrisoner.objects.select_for_update().filter(pk=int(g_payload["prisoner_id"])).first()
+                prisoner = locked_prisoners_by_id.get(int(g_payload["prisoner_id"]))
                 if prisoner is None or prisoner.status == JailPrisoner.Status.RELEASED:
                     mark_return_message_expired_locked(g_msg)
                     failed_count += 1
@@ -787,22 +839,43 @@ def claim_all_message_attachments(manor: Manor) -> MessageBulkClaimResult:
                         first_error = "门客归还附件已超过24小时，门客已自动释放"
                     continue
                 if prisoner.status == JailPrisoner.Status.PENDING_RETURN and expire_pending_return_prisoner_locked(
-                    prisoner
+                    prisoner,
+                    locked_message=g_msg,
                 ):
                     mark_return_message_expired_locked(g_msg)
                     failed_count += 1
                     if not first_error:
                         first_error = "门客归还附件已超过24小时，门客已自动释放"
                     continue
+                missing_err = _find_missing_attachment_item_error(g_items, g_bound_items, item_templates_map)
+                if missing_err is not None:
+                    failed_count += 1
+                    if not first_error:
+                        first_error = str(missing_err)
+                    logger.warning(
+                        "claim_all_message_attachments skipped invalid message: manor_id=%s message_id=%s error=%s",
+                        locked_manor.id,
+                        g_msg.id,
+                        missing_err,
+                    )
+                    continue
                 try:
                     with transaction.atomic():
                         restored_guest, destination = claim_pending_return_prisoner_locked(locked_manor, prisoner.pk)
+                        g_claimed_resources, g_claimed_items, g_claimed_bound_items = _grant_message_assets_locked(
+                            locked_manor,
+                            title=g_msg.title,
+                            resources=g_resources,
+                            items=g_items,
+                            bound_items=g_bound_items,
+                            item_templates_map=item_templates_map,
+                        )
                         g_msg.is_claimed = True
                         g_msg.is_deletion_protected = False
                         g_msg.is_read = True
-                        g_attachments["claimed"] = {
-                            "resources": {},
-                            "items": {},
+                        claimed_block: dict[str, object] = {
+                            "resources": g_claimed_resources,
+                            "items": g_claimed_items,
                             "guest_return": {
                                 **g_payload,
                                 "guest_name": restored_guest.display_name,
@@ -811,12 +884,26 @@ def claim_all_message_attachments(manor: Manor) -> MessageBulkClaimResult:
                                 "expired": False,
                             },
                         }
+                        if g_bound_items:
+                            claimed_block["bound_items"] = g_claimed_bound_items
+                        g_attachments["claimed"] = claimed_block
                         g_msg.attachments = g_attachments
                         g_msg.save(update_fields=["is_claimed", "is_deletion_protected", "is_read", "attachments"])
                         key = f"guest_return_{restored_guest.display_name}（Lv.{restored_guest.level}）"
                         guest_claimed_summary[key] = guest_claimed_summary.get(key, 0) + 1
+                        for res_key, amount in g_claimed_resources.items():
+                            if amount:
+                                guest_claimed_summary[res_key] = guest_claimed_summary.get(res_key, 0) + int(amount)
+                        for item_key, qty in g_claimed_items.items():
+                            summary_key = f"item_{item_key}"
+                            guest_claimed_summary[summary_key] = guest_claimed_summary.get(summary_key, 0) + qty
+                        for item_key, qty in g_claimed_bound_items.items():
+                            summary_key = f"bound_item_{item_key}"
+                            guest_claimed_summary[summary_key] = guest_claimed_summary.get(summary_key, 0) + qty
                         guest_claimed_count += 1
                 except GameError as exc:
+                    if g_resources:
+                        locked_manor.refresh_from_db()
                     failed_count += 1
                     if not first_error:
                         first_error = str(exc)
@@ -899,7 +986,6 @@ def claim_all_message_attachments(manor: Manor) -> MessageBulkClaimResult:
         )
         transaction.on_commit(partial(_invalidate_unread_count_cache, locked_manor.id), robust=True)
 
-    _invalidate_unread_count_cache(manor.id)
     return MessageBulkClaimResult(
         claimed_count=len(valid_entries) + guest_claimed_count,
         claimed_summary=total_summary,

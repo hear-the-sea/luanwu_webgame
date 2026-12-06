@@ -130,6 +130,10 @@ def test_unexpected_email_backend_errors_are_not_reclassified_as_provider_failur
 )
 def test_delivery_scanner_only_dispatches_due_or_expired_rows(django_user_model, monkeypatch):
     pending = _pending_delivery(django_user_model, username="delivery-pending")
+    EmailVerificationDelivery.objects.filter(pk=pending.pk).update(
+        created_at=timezone.now() - timedelta(seconds=email_delivery.EMAIL_DELIVERY_PENDING_GRACE_SECONDS + 1)
+    )
+    fresh_pending = _pending_delivery(django_user_model, username="delivery-fresh-pending")
     due_retry = _pending_delivery(django_user_model, username="delivery-retry")
     due_retry.status = EmailVerificationDelivery.Status.RETRY
     due_retry.next_attempt_at = timezone.now() - timedelta(seconds=1)
@@ -157,6 +161,7 @@ def test_delivery_scanner_only_dispatches_due_or_expired_rows(django_user_model,
 
     assert schedule_due_email_verification_deliveries(limit=10) == 3
     assert set(dispatched) == {pending.id, due_retry.id, expired_processing.id}
+    assert fresh_pending.id not in dispatched
     assert future_retry.id not in dispatched
     assert active_processing.id not in dispatched
 
@@ -185,3 +190,53 @@ def test_smtp_delivery_is_dispatched_after_commit(django_user_model, monkeypatch
     delivery.refresh_from_db()
     assert delivery.status == EmailVerificationDelivery.Status.PENDING
     assert delivery.quota_month == quota_month()
+
+
+@override_settings(
+    EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend",
+    EMAIL_RESEND_DAILY_SEND_LIMIT=10,
+    EMAIL_BREVO_DAILY_SEND_LIMIT=10,
+    EMAIL_MONTHLY_SEND_LIMIT=10,
+)
+def test_stale_worker_cannot_overwrite_reclaimed_delivery(django_user_model):
+    delivery = _pending_delivery(django_user_model, username="delivery-fencing")
+    now = timezone.now()
+    stale_snapshot = email_delivery._claim_delivery(delivery.id, now=now)
+    assert stale_snapshot is not None
+    assert stale_snapshot.attempts == 1
+
+    # Simulate lease expiry and reclaim by a second worker (attempts advances to 2).
+    reclaim_time = now + timedelta(seconds=email_delivery.EMAIL_DELIVERY_LEASE_SECONDS + 5)
+    active_snapshot = email_delivery._claim_delivery(delivery.id, now=reclaim_time)
+    assert active_snapshot is not None
+    assert active_snapshot.attempts == 2
+
+    assert (
+        email_delivery._switch_to_fallback_provider(
+            delivery.id,
+            current_provider=stale_snapshot.provider,
+            expected_attempts=stale_snapshot.attempts,
+            now=reclaim_time,
+        )
+        is None
+    )
+    assert (
+        email_delivery._mark_delivery_error(
+            stale_snapshot,
+            EmailVerificationDeliveryError("stale error", code="provider_transport", retryable=True),
+            now=reclaim_time,
+        )
+        is False
+    )
+    assert email_delivery._mark_sent(stale_snapshot, now=reclaim_time) is False
+
+    delivery.refresh_from_db()
+    assert delivery.status == EmailVerificationDelivery.Status.PROCESSING
+    assert delivery.attempts == 2
+    assert delivery.sent_at is None
+    assert delivery.last_error_code == ""
+
+    assert email_delivery._mark_sent(active_snapshot, now=reclaim_time) is True
+    delivery.refresh_from_db()
+    assert delivery.status == EmailVerificationDelivery.Status.SENT
+    assert delivery.attempts == 2

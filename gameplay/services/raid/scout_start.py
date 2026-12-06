@@ -7,6 +7,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from core.exceptions import ScoutStartError
+from core.utils.db_locks import self_lock_targets
 
 from ...constants import PVPConstants
 from ...models import PlayerTroop, ScoutCooldown, ScoutRecord
@@ -88,11 +89,15 @@ def start_scout_command(
         success_rate = calculate_success_rate_fn(attacker_locked, defender_locked)
         travel_time = calculate_travel_time_fn(attacker_locked, defender_locked)
 
-        troop = player_troop_model.objects.select_for_update().get(
-            manor=attacker_locked,
-            troop_template__key=scout_troop_key,
+        troop = (
+            player_troop_model.objects.select_for_update(of=self_lock_targets())
+            .filter(
+                manor=attacker_locked,
+                troop_template__key=scout_troop_key,
+            )
+            .first()
         )
-        if troop.count < 1:
+        if troop is None or troop.count < 1:
             raise ScoutStartError("探子不足，无法发起侦察")
 
         troop.count -= 1

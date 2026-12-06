@@ -186,7 +186,8 @@ def test_real_redis_delivery_marker_survives_bounded_history_eviction():
 
         history_before_replay = redis.lrange(history_key, 0, -1)
         assert len(history_before_replay) == 200
-        assert redis.ttl(original_marker) == -1
+        initial_ttl = redis.ttl(original_marker)
+        assert 0 < initial_ttl <= WORLD_CHAT_HISTORY_TTL_SECONDS + 60
 
         assert (
             append_history_sync(
@@ -203,7 +204,7 @@ def test_real_redis_delivery_marker_survives_bounded_history_eviction():
 
         mark_delivery_broadcasted_sync(redis, delivery_marker_key=original_marker)
         assert redis.get(original_marker) in (b"broadcasted", "broadcasted")
-        assert redis.ttl(original_marker) == -1
+        assert 0 < redis.ttl(original_marker) <= initial_ttl
 
         expire_delivery_marker_sync(
             redis,

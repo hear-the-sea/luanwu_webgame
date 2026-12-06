@@ -80,36 +80,33 @@ rewards:
 
   - key: experience_peach_recipe_exchange
     name: 经验桃子合成图纸
-    description: 兑换后获得1张「经验桃子合成图纸」（每周限兑5张），可消耗16个经验果合成1个经验桃子。
+    description: 兑换后获得1张「经验桃子合成图纸」，可消耗16个经验果合成1个经验桃子。
     cost_coins: 40
-    weekly_limit: 5
     rewards:
       items:
         experience_peach_recipe: 1
 
   - key: experience_pineapple_recipe_exchange
     name: 经验菠萝合成图纸
-    description: 兑换后获得1张「经验菠萝合成图纸」（每周限兑4张），可消耗32个经验果合成1个经验菠萝。
+    description: 兑换后获得1张「经验菠萝合成图纸」，可消耗32个经验果合成1个经验菠萝。
     cost_coins: 80
-    weekly_limit: 4
     rewards:
       items:
         experience_pineapple_recipe: 1
 
   - key: experience_watermelon_recipe_exchange
     name: 经验西瓜合成图纸
-    description: 兑换后获得1张「经验西瓜合成图纸」（每周限兑3张），可消耗48个经验果合成1个经验西瓜。
+    description: 兑换后获得1张「经验西瓜合成图纸」，可消耗48个经验果合成1个经验西瓜。
     cost_coins: 150
-    weekly_limit: 3
     rewards:
       items:
         experience_watermelon_recipe: 1
 
   - key: recruitment_speedup_card_exchange
     name: 招募加速卡
-    description: 兑换后获得1张「招募加速卡」（每日限兑1张），在聚贤庄使用可立即完成当前进行中的门客招募。
+    description: 兑换后获得1张「招募加速卡」（每日限兑3张），在聚贤庄使用可立即完成当前进行中的门客招募。
     cost_coins: 100
-    daily_limit: 1
+    daily_limit: 3
     rewards:
       items:
         recruitment_speedup_card: 1

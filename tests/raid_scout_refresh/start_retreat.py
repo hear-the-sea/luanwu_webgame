@@ -219,3 +219,24 @@ def test_start_scout_does_not_require_action_points(django_user_model, monkeypat
     assert record.status == ScoutRecord.Status.SCOUTING
     assert attacker.action_points == 0
     assert troop.count == 1
+
+
+@pytest.mark.django_db
+def test_start_scout_raises_scout_start_error_when_troop_row_deleted_before_lock(django_user_model, monkeypatch):
+    attacker, defender = build_attacker_defender(
+        django_user_model,
+        attacker_username="scout_missing_row_attacker",
+        defender_username="scout_missing_row_defender",
+    )
+    scout_template, _ = TroopTemplate.objects.get_or_create(key=PVPConstants.SCOUT_TROOP_KEY, defaults={"name": "探子"})
+    PlayerTroop.objects.filter(manor=attacker, troop_template=scout_template).delete()
+
+    # 预检认为有探子，但进入事务加锁时行已被并发删除，应抛出 ScoutStartError 而非 DoesNotExist。
+    monkeypatch.setattr(scout_service, "can_attack_target", lambda *_args, **_kwargs: (True, ""))
+    monkeypatch.setattr(scout_service, "check_scout_cooldown", lambda *_args, **_kwargs: (False, None))
+    monkeypatch.setattr(scout_service, "get_scout_count", lambda *_args, **_kwargs: 1)
+    monkeypatch.setattr(scout_service, "calculate_scout_success_rate", lambda *_args, **_kwargs: 0.5)
+    monkeypatch.setattr(scout_service, "calculate_scout_travel_time", lambda *_args, **_kwargs: 30)
+
+    with pytest.raises(ScoutStartError, match="探子不足"):
+        scout_service.start_scout(attacker, defender)

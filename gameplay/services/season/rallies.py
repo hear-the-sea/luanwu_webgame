@@ -621,18 +621,23 @@ def advance_due_rallies(now: datetime, limit: int = 100) -> dict[str, int]:
             logger.exception("season rally settlement failed: rally=%s", pk)
             # 扫描批次不被同一批异常集结永久占满；不改变波次或提交战损。
             retry_at = now + timedelta(seconds=60)
-            with transaction.atomic():
-                changed = SeasonRally.objects.filter(pk=pk, status="marching", due_at__lte=now).update(due_at=retry_at)
-                if changed:
-                    SeasonExpedition.objects.filter(rally_id=pk, status="outbound", due_at__lte=now).update(
+            try:
+                with transaction.atomic():
+                    changed = SeasonRally.objects.filter(pk=pk, status="marching", due_at__lte=now).update(
                         due_at=retry_at
                     )
-                changed = SeasonRally.objects.filter(pk=pk, status="gathering", gathers_until__lte=now).update(
-                    gathers_until=retry_at
-                )
-                if changed:
-                    SeasonExpedition.objects.filter(rally_id=pk, status="gathering", due_at__lte=now).update(
-                        due_at=retry_at
+                    if changed:
+                        SeasonExpedition.objects.filter(rally_id=pk, status="outbound", due_at__lte=now).update(
+                            due_at=retry_at
+                        )
+                    changed = SeasonRally.objects.filter(pk=pk, status="gathering", gathers_until__lte=now).update(
+                        gathers_until=retry_at
                     )
+                    if changed:
+                        SeasonExpedition.objects.filter(rally_id=pk, status="gathering", due_at__lte=now).update(
+                            due_at=retry_at
+                        )
+            except Exception:
+                logger.exception("season rally retry deferral failed: rally=%s", pk)
             result["rally_errors"] += 1
     return result

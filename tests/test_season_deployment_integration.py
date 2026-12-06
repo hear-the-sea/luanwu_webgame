@@ -115,6 +115,12 @@ def test_campaign_guest_defection_waits_until_return(deployed_campaign_guest, st
 
     expedition.status = "completed"
     expedition.save(update_fields=["status"])
+    # 即使出征记录已结束，只要门客尚未归队释放为非 DEPLOYED 状态，仍不应误触发叛逃。
+    assert _process_defection_batch([guest.pk], create_message=lambda **message: messages.append(message)) == 0
+    assert Guest.objects.filter(pk=guest.pk).exists()
+
+    guest.status = GuestStatus.IDLE
+    guest.save(update_fields=["status"])
     assert _process_defection_batch([guest.pk], create_message=lambda **message: messages.append(message)) == 1
     assert not Guest.objects.filter(pk=guest.pk).exists()
     assert GuestDefection.objects.filter(guest_id=guest.pk).count() == 1

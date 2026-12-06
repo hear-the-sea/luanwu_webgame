@@ -82,19 +82,26 @@ class GuildMember(models.Model):
     def reset_daily_limits(self):
         """重置每日限制"""
         today = timezone.localdate()
-        updated = False
+        update_fields = []
 
         if self.daily_donation_reset_at is None or self.daily_donation_reset_at < today:
             self.daily_donation_silver = 0
             self.daily_donation_grain = 0
             self.daily_donation_gold_bar = 0
             self.daily_donation_reset_at = today
-            updated = True
+            update_fields.extend(
+                [
+                    "daily_donation_silver",
+                    "daily_donation_grain",
+                    "daily_donation_gold_bar",
+                    "daily_donation_reset_at",
+                ]
+            )
 
         if self.daily_exchange_reset_at is None or self.daily_exchange_reset_at < today:
             self.daily_exchange_count = 0
             self.daily_exchange_reset_at = today
-            updated = True
+            update_fields.extend(["daily_exchange_count", "daily_exchange_reset_at"])
 
-        if updated:
-            self.save()
+        if update_fields:
+            self.save(update_fields=update_fields)

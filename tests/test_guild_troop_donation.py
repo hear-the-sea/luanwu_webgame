@@ -320,3 +320,23 @@ def test_donate_troops_view_escapes_failure_message_html(django_user_model):
     assert "护院数量不足" in body
     assert "&lt;b&gt;bad&lt;/b&gt;" not in body
     assert "<b>bad</b>" not in body
+
+
+@pytest.mark.django_db
+def test_donate_troops_resets_stale_weekly_contribution_aligned_to_monday(guild_member_with_troops, monkeypatch):
+    from datetime import date
+
+    from guilds.services import guild_troops as guild_troop_service
+
+    _guild, member, troop_template, _player_troop = guild_member_with_troops
+    wednesday = date(2026, 12, 9)
+    monday = date(2026, 12, 7)
+    last_week = date(2026, 12, 5)
+    monkeypatch.setattr("guilds.services.contribution.timezone.localdate", lambda: wednesday)
+    GuildMember.objects.filter(pk=member.pk).update(weekly_contribution=300, weekly_reset_at=last_week)
+
+    gained = guild_troop_service.donate_troops(member=member, troop_key=troop_template.key, quantity=3)
+    member.refresh_from_db()
+    assert gained == 3
+    assert member.weekly_contribution == 3
+    assert member.weekly_reset_at == monday

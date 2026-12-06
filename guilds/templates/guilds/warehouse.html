@@ -64,44 +64,69 @@
                         {% if item.weekly_personal_limit %}
                             <li>本周剩余 ×{{ item.weekly_exchange_remaining }}</li>
                         {% endif %}
+                        {% if item.is_whitelisted %}
+                            <li class="tw-guild-exchange-whitelist-pill">免审批</li>
+                        {% endif %}
                         {% if item.has_pending_request %}
                             <li class="tw-guild-exchange-pending-pill">待审批 ×{{ item.pending_request.quantity }}</li>
                         {% endif %}
                     </ul>
 
-                    <form method="post" action="{% url 'guilds:exchange_item' item.item_key %}" class="tw-guild-exchange-form">
-                        {% csrf_token %}
-                        <input type="hidden" name="page" value="{{ pagination.page }}">
-                        <label for="exchange-quantity-{{ forloop.counter }}">数量</label>
-                        <input
-                            type="number"
-                            id="exchange-quantity-{{ forloop.counter }}"
-                            name="quantity"
-                            value="{{ item.exchange_unit }}"
-                            min="{{ item.exchange_unit }}"
-                            step="{{ item.exchange_unit }}"
-                            max="{{ item.exchange_max_quantity }}"
-                            class="tw-guild-exchange-quantity"
-                            required
-                            {% if not item.can_exchange %}disabled{% endif %}
-                        >
-                        <button
-                            type="submit"
-                            class="tw-btn-secondary tw-btn-sm"
-                            {% if not item.can_exchange %}disabled title="{{ item.exchange_disabled_reason }}"{% endif %}
-                        >
-                            {% if item.has_pending_request %}审批中{% else %}申请兑换{% endif %}
-                        </button>
-                        <input
-                            type="text"
-                            name="note"
-                            maxlength="120"
-                            placeholder="领用说明（选填）"
-                            class="tw-guild-exchange-note"
-                            aria-label="领用说明（选填）"
-                            {% if not item.can_exchange %}disabled{% endif %}
-                        >
-                    </form>
+                    <div class="tw-guild-exchange-actions">
+                        <form method="post" action="{% url 'guilds:exchange_item' item.item_key %}" class="tw-guild-exchange-form">
+                            {% csrf_token %}
+                            <input type="hidden" name="page" value="{{ pagination.page }}">
+                            <label for="exchange-quantity-{{ forloop.counter }}">数量</label>
+                            <input
+                                type="number"
+                                id="exchange-quantity-{{ forloop.counter }}"
+                                name="quantity"
+                                value="{{ item.exchange_unit }}"
+                                min="{{ item.exchange_unit }}"
+                                step="{{ item.exchange_unit }}"
+                                max="{{ item.exchange_max_quantity }}"
+                                class="tw-guild-exchange-quantity"
+                                required
+                                {% if not item.can_exchange %}disabled{% endif %}
+                            >
+                            <button
+                                type="submit"
+                                class="tw-btn-secondary tw-btn-sm"
+                                {% if not item.can_exchange %}disabled title="{{ item.exchange_disabled_reason }}"{% endif %}
+                            >
+                                {% if item.has_pending_request %}审批中{% elif item.is_whitelisted %}立即兑换{% else %}申请兑换{% endif %}
+                            </button>
+                            {% if not item.is_whitelisted %}
+                                <input
+                                    type="text"
+                                    name="note"
+                                    maxlength="120"
+                                    placeholder="领用说明（选填）"
+                                    class="tw-guild-exchange-note"
+                                    aria-label="领用说明（选填）"
+                                    {% if not item.can_exchange %}disabled{% endif %}
+                                >
+                            {% endif %}
+                        </form>
+                        {% if member.can_manage and item.is_usable or member.can_manage and item.is_whitelisted %}
+                            <form
+                                method="post"
+                                action="{% if item.is_whitelisted %}{% url 'guilds:remove_exchange_whitelist' %}{% else %}{% url 'guilds:add_exchange_whitelist' %}{% endif %}"
+                                class="tw-guild-whitelist-toggle-form"
+                            >
+                                {% csrf_token %}
+                                <input type="hidden" name="item_key" value="{{ item.item_key }}">
+                                <input type="hidden" name="next" value="warehouse">
+                                <input type="hidden" name="page" value="{{ pagination.page }}">
+                                <button
+                                    type="submit"
+                                    class="tw-guild-whitelist-toggle-btn{% if item.is_whitelisted %} is-active{% endif %}"
+                                >
+                                    {% if item.is_whitelisted %}移出免审白名单{% else %}设为免审批{% endif %}
+                                </button>
+                            </form>
+                        {% endif %}
+                    </div>
                 </article>
                 {% endfor %}
             </div>

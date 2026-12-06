@@ -18,6 +18,7 @@ logger = logging.getLogger(__name__)
 EMAIL_VERIFICATION_LEGACY_SALT = "accounts.email-verification"
 EMAIL_VERIFICATION_SALT = "accounts.email-verification.v2"
 EMAIL_VERIFICATION_RESEND_SALT = "accounts.email-verification-resend"
+EMAIL_VERIFICATION_RESEND_TOKEN_MAX_AGE_SECONDS = 7 * 86400
 
 
 class EmailVerificationDeliveryError(RuntimeError):
@@ -61,24 +62,40 @@ def get_user_from_email_verification_token(token: str, *, allow_expired: bool = 
 
 
 def get_user_from_email_verification_resend_token(token: str) -> User | None:
+    activation_max_age = int(getattr(settings, "EMAIL_VERIFICATION_TOKEN_MAX_AGE_SECONDS", 86400))
+    configured_resend_max_age = int(
+        getattr(
+            settings,
+            "EMAIL_VERIFICATION_RESEND_TOKEN_MAX_AGE_SECONDS",
+            EMAIL_VERIFICATION_RESEND_TOKEN_MAX_AGE_SECONDS,
+        )
+    )
+    resend_max_age = max(activation_max_age, configured_resend_max_age)
     # Legacy activation credentials were exposed in pages. They may recover
     # email delivery, but only v2 credentials delivered by email can activate.
     for salt in (EMAIL_VERIFICATION_RESEND_SALT, EMAIL_VERIFICATION_SALT, EMAIL_VERIFICATION_LEGACY_SALT):
-        user = _get_user_from_email_token(token, salt=salt, allow_expired=True)
+        user = _get_user_from_email_token(token, salt=salt, max_age=resend_max_age)
         if user is not None:
             return user
     return None
 
 
-def _get_user_from_email_token(token: str, *, salt: str, allow_expired: bool) -> User | None:
+def _get_user_from_email_token(
+    token: str,
+    *,
+    salt: str,
+    allow_expired: bool = False,
+    max_age: int | None = None,
+) -> User | None:
     signer = TimestampSigner(salt=salt)
+    if allow_expired:
+        effective_max_age: int | None = None
+    elif max_age is not None:
+        effective_max_age = max_age
+    else:
+        effective_max_age = int(getattr(settings, "EMAIL_VERIFICATION_TOKEN_MAX_AGE_SECONDS", 86400))
     try:
-        payload: Any = signer.unsign_object(
-            token,
-            max_age=(
-                None if allow_expired else int(getattr(settings, "EMAIL_VERIFICATION_TOKEN_MAX_AGE_SECONDS", 86400))
-            ),
-        )
+        payload: Any = signer.unsign_object(token, max_age=effective_max_age)
     except (BadSignature, SignatureExpired, TypeError, ValueError):
         return None
 

@@ -20,6 +20,8 @@ from core.utils.task_monitoring import increment_degraded_counter
 from gameplay.models import GlobalMailCampaign, Manor
 from gameplay.services.global_mail import deliver_campaign_to_manor
 
+_DEFAULT_DELIVER_CAMPAIGN_TO_MANOR = deliver_campaign_to_manor
+
 logger = logging.getLogger(__name__)
 
 GLOBAL_MAIL_BACKFILL_DEFAULT_BATCH_SIZE = 500
@@ -130,15 +132,27 @@ def backfill_global_mail_campaign_task(
     scanned_count = 0
     failed_manor_ids: list[int] = []
 
+    from django.db.models import Exists, OuterRef
+
+    from gameplay.models import GlobalMailDelivery
+
+    already_delivered = Exists(GlobalMailDelivery.objects.filter(campaign=campaign, manor_id=OuterRef("pk")))
+    use_default_deliver = deliver_campaign_to_manor is _DEFAULT_DELIVER_CAMPAIGN_TO_MANOR
     for manor in (
         Manor.objects.filter(bot_profile__isnull=True)
+        .filter(~already_delivered)
         .only("id")
         .order_by("id")
         .iterator(chunk_size=normalized_batch_size)
     ):
         scanned_count += 1
         try:
-            if deliver_campaign_to_manor(campaign, manor, now=current_time):
+            delivered = (
+                deliver_campaign_to_manor(campaign, manor, now=current_time, assume_non_bot=True)
+                if use_default_deliver
+                else deliver_campaign_to_manor(campaign, manor, now=current_time)
+            )
+            if delivered:
                 delivered_count += 1
         except GLOBAL_MAIL_DELIVERY_EXCEPTIONS as exc:
             failed_count += 1

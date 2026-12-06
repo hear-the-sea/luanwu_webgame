@@ -25,6 +25,7 @@ class GuildExchangeLog(models.Model):
         related_name="reviewed_guild_exchange_logs",
         verbose_name="审批人",
     )
+    is_whitelist = models.BooleanField(default=False, db_default=False, verbose_name="白名单免审批")
     exchanged_at = models.DateTimeField(auto_now_add=True, verbose_name="兑换时间")
 
     class Meta:
@@ -32,6 +33,10 @@ class GuildExchangeLog(models.Model):
         verbose_name = "兑换日志"
         verbose_name_plural = "兑换日志"
         ordering = ["-exchanged_at"]
+        indexes = [
+            models.Index(fields=["guild", "-exchanged_at"], name="guild_exch_log_guild_at_idx"),
+            models.Index(fields=["exchanged_at"], name="guild_exch_log_at_idx"),
+        ]
 
     def __str__(self):
         return f"{self.member.user.username} - {self.item_key} x{self.quantity}"
@@ -60,6 +65,10 @@ class GuildDonationLog(models.Model):
         verbose_name = "捐赠日志"
         verbose_name_plural = "捐赠日志"
         ordering = ["-donated_at"]
+        indexes = [
+            models.Index(fields=["guild", "-donated_at"], name="guild_don_log_guild_at_idx"),
+            models.Index(fields=["donated_at"], name="guild_don_log_at_idx"),
+        ]
 
     def __str__(self):
         return f"{self.member.user.username} - {self.get_resource_type_display()} x{self.amount}"
@@ -92,6 +101,10 @@ class GuildResourceLog(models.Model):
         verbose_name = "帮会资源流水"
         verbose_name_plural = "帮会资源流水"
         ordering = ["-created_at"]
+        indexes = [
+            models.Index(fields=["guild", "action", "-created_at"], name="guild_res_log_g_act_at_idx"),
+            models.Index(fields=["created_at"], name="guild_res_log_at_idx"),
+        ]
 
     def __str__(self):
         return f"{self.guild.name} - {self.get_action_display()} @ {self.created_at}"

@@ -211,7 +211,7 @@ def recruit_prisoner_view(request: HttpRequest, prisoner_id: int) -> HttpRespons
     return run_locked_redirect_action(
         request=request,
         owner_id=int(manor.id),
-        action_name="recruit_view",
+        action_name="recruit",
         scope=str(prisoner_id),
         operation=lambda: recruit_prisoner(manor, int(prisoner_id), mode=mode),
         success_response=lambda result: _recruitment_redirect_response(request, result),
@@ -232,7 +232,7 @@ def draw_pie_view(request: HttpRequest, prisoner_id: int) -> HttpResponse:
     return run_locked_redirect_action(
         request=request,
         owner_id=int(manor.id),
-        action_name="draw_pie_view",
+        action_name="draw_pie",
         scope=str(prisoner_id),
         operation=lambda: draw_pie(manor, int(prisoner_id)),
         success_response=lambda prisoner: message_redirect(
@@ -261,7 +261,7 @@ def release_prisoner_view(request: HttpRequest, prisoner_id: int) -> HttpRespons
     return run_locked_redirect_action(
         request=request,
         owner_id=int(manor.id),
-        action_name="release_view",
+        action_name="release",
         scope=str(prisoner_id),
         operation=lambda: release_prisoner(manor, int(prisoner_id)),
         success_response=lambda prisoner: message_redirect(
@@ -291,7 +291,7 @@ def add_oath_bond_view(request: HttpRequest) -> HttpResponse:
     return run_locked_redirect_action(
         request=request,
         owner_id=int(manor.id),
-        action_name="oath_add_view",
+        action_name="oath_add",
         scope=str(guest_id),
         operation=lambda: add_oath_bond(manor, guest_id),
         success_response=lambda bond: message_redirect(
@@ -317,7 +317,7 @@ def remove_oath_bond_view(request: HttpRequest, guest_id: int) -> HttpResponse:
     return run_locked_redirect_action(
         request=request,
         owner_id=int(manor.id),
-        action_name="oath_remove_view",
+        action_name="oath_remove",
         scope=str(guest_id),
         operation=lambda: remove_oath_bond(manor, int(guest_id)),
         success_response=lambda deleted: message_redirect(
@@ -349,7 +349,7 @@ def recruit_prisoner_api(request: HttpRequest, prisoner_id: int) -> JsonResponse
         mode = str(request.POST.get("mode") or "standard").strip()
     return run_locked_json_action(
         owner_id=int(manor.id),
-        action_name="recruit_api",
+        action_name="recruit",
         scope=str(prisoner_id),
         operation=lambda: recruit_prisoner(manor, int(prisoner_id), mode=mode),
         success_response=lambda result: _recruitment_json_response(manor, result),
@@ -368,7 +368,7 @@ def draw_pie_api(request: HttpRequest, prisoner_id: int) -> JsonResponse:
     manor = get_manor(request.user)
     return run_locked_json_action(
         owner_id=int(manor.id),
-        action_name="draw_pie_api",
+        action_name="draw_pie",
         scope=str(prisoner_id),
         operation=lambda: draw_pie(manor, int(prisoner_id)),
         success_response=lambda prisoner: json_success(
@@ -487,7 +487,7 @@ def release_prisoner_api(request: HttpRequest, prisoner_id: int) -> JsonResponse
     manor = get_manor(request.user)
     return run_locked_json_action(
         owner_id=int(manor.id),
-        action_name="release_api",
+        action_name="release",
         scope=str(prisoner_id),
         operation=lambda: release_prisoner(manor, int(prisoner_id)),
         success_response=lambda prisoner: json_success(
@@ -514,7 +514,7 @@ def add_oath_bond_api(request: HttpRequest) -> JsonResponse:
 
     return run_locked_json_action(
         owner_id=int(manor.id),
-        action_name="oath_add_api",
+        action_name="oath_add",
         scope=str(guest_id),
         operation=lambda: add_oath_bond(manor, guest_id),
         success_response=lambda bond: json_success(message=f"结义成功：{bond.guest.display_name}"),
@@ -539,7 +539,7 @@ def remove_oath_bond_api(request: HttpRequest) -> JsonResponse:
 
     return run_locked_json_action(
         owner_id=int(manor.id),
-        action_name="oath_remove_api",
+        action_name="oath_remove",
         scope=str(guest_id),
         operation=lambda: remove_oath_bond(manor, guest_id),
         success_response=lambda deleted: (

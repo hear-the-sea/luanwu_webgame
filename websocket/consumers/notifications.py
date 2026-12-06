@@ -21,6 +21,7 @@ class NotificationConsumer(SingleSessionWebSocketMixin, AsyncJsonWebsocketConsum
     INVALID_SESSION_CLOSE_CODE = STALE_SESSION_CLOSE_CODE
 
     group_name: str | None = None
+    _group_joined: bool = False
 
     async def connect(self):
         user = self.scope.get("user")
@@ -46,10 +47,21 @@ class NotificationConsumer(SingleSessionWebSocketMixin, AsyncJsonWebsocketConsum
 
         self.group_name = f"user_{user.id}"
         await self.channel_layer.group_add(self.group_name, self.channel_name)
-        await self.accept()
+        self._group_joined = True
+        try:
+            await self.accept()
+        except BaseException:
+            await self._cleanup_on_consumer_exit()
+            raise
+
+    async def _cleanup_on_consumer_exit(self) -> None:
+        if self._group_joined and self.group_name:
+            self._group_joined = False
+            await self._discard_channel_group_best_effort(self.group_name)
 
     async def disconnect(self, close_code):
         if self.group_name:
+            self._group_joined = False
             await self.channel_layer.group_discard(self.group_name, self.channel_name)
 
     async def notify_message(self, event):

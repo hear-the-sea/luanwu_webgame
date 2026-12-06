@@ -19,8 +19,10 @@ from django.core.exceptions import AppRegistryNotReady  # noqa: E402
 from django.db import connections  # noqa: E402
 
 from core.middleware.http_admission import HTTPAdmissionMiddleware  # noqa: E402
+from websocket.backends.worker_lease import get_websocket_worker_lease_manager  # noqa: E402
 from websocket.middleware.ip_capacity import WebSocketIPCapacityMiddleware  # noqa: E402
 from websocket.routing_status import set_websocket_routing_status  # noqa: E402
+from websocket.runtime import shutdown_websocket_db_executor  # noqa: E402
 
 logger = logging.getLogger(__name__)
 
@@ -67,6 +69,29 @@ if settings.DEBUG:
 
 http_app = HTTPAdmissionMiddleware(http_app)
 
+
+async def lifespan_app(scope, receive, send) -> None:
+    """Handle ASGI lifespan events so WebSocket worker leases stop cleanly on shutdown."""
+    _ = scope
+    while True:
+        message = await receive()
+        message_type = message.get("type")
+        if message_type == "lifespan.startup":
+            await send({"type": "lifespan.startup.complete"})
+        elif message_type == "lifespan.shutdown":
+            try:
+                try:
+                    await get_websocket_worker_lease_manager().stop()
+                finally:
+                    shutdown_websocket_db_executor(wait=False)
+            except Exception as exc:
+                logger.exception("ASGI lifespan shutdown failed")
+                await send({"type": "lifespan.shutdown.failed", "message": str(exc)})
+                return
+            await send({"type": "lifespan.shutdown.complete"})
+            return
+
+
 # WebSocket Security
 # ------------------
 # AllowedHostsOriginValidator prevents cross-origin WebSocket hijacking attacks
@@ -77,5 +102,6 @@ application = ProtocolTypeRouter(
         "websocket": AllowedHostsOriginValidator(
             WebSocketIPCapacityMiddleware(AuthMiddlewareStack(URLRouter(websocket_urlpatterns)))
         ),
+        "lifespan": lifespan_app,
     }
 )

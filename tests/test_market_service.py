@@ -491,3 +491,54 @@ def test_expire_listings_queryset_skips_when_row_no_longer_active(monkeypatch):
     assert filter_kwargs["pk"] == 1
     assert filter_kwargs["status"] == market_service.MarketListing.Status.ACTIVE
     assert "expires_at__lte" in filter_kwargs
+
+
+def test_purchase_market_listing_logs_warning_when_post_commit_mail_flag_save_fails(
+    django_user_model, monkeypatch, caplog
+):
+    import logging
+
+    from django.db import DatabaseError
+
+    from gameplay.models import InventoryItem
+    from trade.models import MarketTransaction
+
+    seller = ensure_manor(django_user_model.objects.create_user(username="mkt_mail_flag_seller", password="pass12345"))
+    buyer = ensure_manor(django_user_model.objects.create_user(username="mkt_mail_flag_buyer", password="pass12345"))
+    seller.prestige = market_service.MARKET_MIN_PRESTIGE
+    seller.save(update_fields=["prestige"])
+    buyer.prestige = market_service.MARKET_MIN_PRESTIGE
+    buyer.silver = 100_000
+    buyer.silver_capacity = 100_000
+    buyer.save(update_fields=["prestige", "silver", "silver_capacity"])
+
+    tpl = ItemTemplate.objects.create(key="mkt_mail_flag_item", name="邮标测试物", tradeable=True, price=100)
+    listing = MarketListing.objects.create(
+        seller=seller,
+        item_template=tpl,
+        quantity=1,
+        unit_price=1000,
+        total_price=1000,
+        duration=MarketListing.Duration.SHORT,
+        listing_fee=5000,
+        expires_at=timezone.now() + timedelta(hours=2),
+        status=MarketListing.Status.ACTIVE,
+    )
+
+    real_save = MarketTransaction.save
+
+    def flaky_save(self, *args, **kwargs):
+        if kwargs.get("update_fields") == ["buyer_mail_sent", "seller_mail_sent"]:
+            raise DatabaseError("transient post-commit error")
+        return real_save(self, *args, **kwargs)
+
+    monkeypatch.setattr(MarketTransaction, "save", flaky_save)
+
+    with caplog.at_level(logging.WARNING, logger="trade.services.market_commands"):
+        tx = market_service.purchase_listing(buyer, listing.id)
+
+    assert tx.pk is not None
+    listing.refresh_from_db()
+    assert listing.status == MarketListing.Status.SOLD
+    assert InventoryItem.objects.get(manor=buyer, template=tpl).quantity == 1
+    assert any("mail_sent" in record.getMessage() for record in caplog.records)

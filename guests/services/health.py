@@ -221,7 +221,12 @@ def quote_medicine_item_for_guest(
     )
 
 
-def recover_guest_hp(guest: Guest, now: datetime | None = None) -> None:
+def recover_guest_hp(
+    guest: Guest,
+    now: datetime | None = None,
+    *,
+    hp_multiplier: float | None = None,
+) -> None:
     """
     恢复门客生命值。
 
@@ -263,16 +268,16 @@ def recover_guest_hp(guest: Guest, now: datetime | None = None) -> None:
     per_second = max(1, (guest.max_hp - 1) / TimeConstants.HP_FULL_RECOVERY_TIME)
 
     # 应用澡堂加成
-    hp_multiplier = 1.0
-    if hasattr(guest, "manor") and guest.manor:
-        hp_multiplier = guest.manor.hp_recovery_multiplier
+    resolved_hp_multiplier = 1.0 if hp_multiplier is None else float(hp_multiplier)
+    if hp_multiplier is None and hasattr(guest, "manor") and guest.manor:
+        resolved_hp_multiplier = guest.manor.hp_recovery_multiplier
     guest.current_hp, intervals = _guest_health_rules.compute_recovered_hp(
         current_hp=guest.current_hp,
         max_hp=guest.max_hp,
         elapsed_seconds=elapsed,
         recovery_interval_seconds=TimeConstants.HP_RECOVERY_INTERVAL,
         scaled_recovery_per_second=scale_value(per_second),
-        hp_multiplier=hp_multiplier,
+        hp_multiplier=resolved_hp_multiplier,
         is_injured=guest.status == GuestStatus.INJURED,
         injured_recovery_rate_factor=INJURED_RECOVERY_RATE_FACTOR,
     )
@@ -301,10 +306,16 @@ def recover_guest_hp_for_guest(
     guest_id: int,
     *,
     now: datetime | None = None,
+    hp_multiplier: float | None = None,
 ) -> bool:
     """锁定并重新校验单个门客后，提交一次被动回血。"""
     recovery_now = now or timezone.now()
-    guest = Guest.objects.select_for_update().filter(pk=guest_id).first()
+    guest = (
+        Guest.objects.select_for_update(of=self_lock_targets())
+        .select_related("template", "manor")
+        .filter(pk=guest_id)
+        .first()
+    )
     if guest is None or guest.status not in {GuestStatus.IDLE, GuestStatus.INJURED}:
         return False
 
@@ -324,7 +335,7 @@ def recover_guest_hp_for_guest(
         guest.loyalty,
         guest.injury_loyalty_processed_at,
     )
-    recover_guest_hp(guest, now=recovery_now)
+    recover_guest_hp(guest, now=recovery_now, hp_multiplier=hp_multiplier)
     after_state = (
         guest.current_hp,
         guest.last_hp_recovery_at,
@@ -653,34 +664,69 @@ class _BatchHealingPlan:
     summary: dict[str, int]
 
 
-def _plan_batch_healing(guests: list[Guest], stocks: list[_MedicineStock]) -> _BatchHealingPlan:
+def _occupied_injury_cure_target_hp(max_hp: int) -> int:
+    """返回重伤门客首次满足解除重伤阈值时的最小 HP（与 should_clear_injured_status 口径一致）。"""
+    import math
+
+    if max_hp <= 0:
+        return 0
+    candidate = min(max_hp, max(1, math.ceil(max_hp * float(_guest_health_rules.INJURY_RECOVERY_THRESHOLD))))
+    while candidate > 1 and _guest_health_rules.should_clear_injured_status(
+        current_hp=candidate - 1,
+        max_hp=max_hp,
+    ):
+        candidate -= 1
+    while candidate < max_hp and not _guest_health_rules.should_clear_injured_status(
+        current_hp=candidate,
+        max_hp=max_hp,
+    ):
+        candidate += 1
+    return candidate
+
+
+def _plan_batch_healing(
+    guests: list[Guest],
+    stocks: list[_MedicineStock],
+    *,
+    occupied_guest_ids: set[int] | None = None,
+) -> _BatchHealingPlan:
     """只修改规划副本；按药品块计算，循环次数不随用药瓶数增长。"""
     planning_stocks = [_MedicineStock(copy(stock.item), stock.heal_amount) for stock in stocks]
+    resolved_occupied_ids = occupied_guest_ids or set()
     healing: dict[int, int] = {}
     consumption: dict[int, int] = {}
     healed_count = 0
     partial_count = 0
     for guest in sorted(guests, key=_batch_healing_guest_sort_key):
-        missing_hp = int(guest.max_hp) - int(guest.current_hp)
-        original_missing = missing_hp
-        while missing_hp > 0:
-            stock = _select_batch_medicine_stock(planning_stocks, missing_hp=missing_hp)
+        max_hp = int(guest.max_hp)
+        current_hp = int(guest.current_hp)
+        is_occupied_injured = guest.status == GuestStatus.INJURED and int(guest.pk) in resolved_occupied_ids
+        target_hp = _occupied_injury_cure_target_hp(max_hp) if is_occupied_injured else max_hp
+        simulated_hp = current_hp
+        while simulated_hp < target_hp:
+            if is_occupied_injured and _guest_health_rules.should_clear_injured_status(
+                current_hp=simulated_hp,
+                max_hp=max_hp,
+            ):
+                break
+            missing_to_target = target_hp - simulated_hp
+            stock = _select_batch_medicine_stock(planning_stocks, missing_hp=missing_to_target)
             if stock is None:
                 break
             # 留下最后的收尾选择，仍按旧规则挑选溢出最少的一瓶。
             quantity = (
                 1
-                if stock.heal_amount >= missing_hp
-                else min(int(stock.item.quantity), (missing_hp - 1) // stock.heal_amount)
+                if stock.heal_amount >= missing_to_target
+                else min(int(stock.item.quantity), (missing_to_target - 1) // stock.heal_amount)
             )
             item_id = int(stock.item.pk)
             stock.item.quantity -= quantity
             consumption[item_id] = consumption.get(item_id, 0) + quantity
-            missing_hp -= min(missing_hp, stock.heal_amount * quantity)
-        healed = original_missing - missing_hp
+            simulated_hp = min(max_hp, simulated_hp + stock.heal_amount * quantity)
+        healed = simulated_hp - current_hp
         if healed:
             healing[int(guest.pk)] = healed
-        if missing_hp == 0:
+        if simulated_hp >= max_hp:
             healed_count += 1
         elif healed:
             partial_count += 1
@@ -699,7 +745,12 @@ def _plan_batch_healing(guests: list[Guest], stocks: list[_MedicineStock]) -> _B
 
 
 def _apply_batch_healing_plan(
-    guests: list[Guest], stocks: list[_MedicineStock], plan: _BatchHealingPlan, *, now: datetime
+    guests: list[Guest],
+    stocks: list[_MedicineStock],
+    plan: _BatchHealingPlan,
+    *,
+    now: datetime,
+    occupied_guest_ids: set[int] | None = None,
 ) -> None:
     """从原始锁定对象的副本批量提交，保存点失败不会污染重试输入。"""
     planned_pairs = [
@@ -710,20 +761,23 @@ def _apply_batch_healing_plan(
     if not planned_pairs:
         return
 
-    cured_candidate_ids = [
-        int(guest.pk)
-        for guest, amount in planned_pairs
-        if guest.status == GuestStatus.INJURED
-        and _guest_health_rules.should_clear_injured_status(
-            current_hp=min(int(guest.max_hp), int(guest.current_hp) + amount),
-            max_hp=int(guest.max_hp),
+    if occupied_guest_ids is not None:
+        occupied_ids = occupied_guest_ids
+    else:
+        cured_candidate_ids = [
+            int(guest.pk)
+            for guest, amount in planned_pairs
+            if guest.status == GuestStatus.INJURED
+            and _guest_health_rules.should_clear_injured_status(
+                current_hp=min(int(guest.max_hp), int(guest.current_hp) + amount),
+                max_hp=int(guest.max_hp),
+            )
+        ]
+        occupied_ids = (
+            collect_injury_recovery_occupied_guest_ids(int(planned_pairs[0][0].manor_id), cured_candidate_ids)
+            if cured_candidate_ids
+            else set()
         )
-    ]
-    occupied_ids = (
-        collect_injury_recovery_occupied_guest_ids(int(planned_pairs[0][0].manor_id), cured_candidate_ids)
-        if cured_candidate_ids
-        else set()
-    )
 
     updated_guests: list[Guest] = []
     resumed_guests: list[Guest] = []
@@ -811,12 +865,11 @@ def _heal_locked_guests_one_dose_at_a_time(
                         expected_heal_amount=stock.heal_amount,
                         now=now,
                     )
-            except (GuestFullHpError, GuestItemConfigurationError, GuestItemOwnershipError, GuestNotIdleError):
-                # 状态变化或库存配置变化时跳过当前药品，继续尝试其它库存。
-                stock.item.quantity = 0
-                stock.item.pk = None
-                continue
-            except (GuestOwnershipError, InsufficientStockError):
+            except (GuestFullHpError, GuestNotIdleError, GuestOwnershipError):
+                # 门客状态异常只跳过当前门客，绝不清空仍有效的药品库存。
+                break
+            except (GuestItemConfigurationError, GuestItemOwnershipError, InsufficientStockError):
+                # 药品库存或配置异常时跳过当前药品，继续尝试其它库存。
                 stock.item.quantity = 0
                 stock.item.pk = None
                 continue
@@ -917,12 +970,18 @@ def heal_all_guests_with_medicine(manor: Manor) -> dict[str, int]:
         )
         .order_by("id")
     )
-    plan = _plan_batch_healing(guests, stocks)
+    injured_guest_ids = [int(guest.pk) for guest in guests if guest.status == GuestStatus.INJURED]
+    occupied_injured_ids = (
+        collect_injury_recovery_occupied_guest_ids(int(locked_manor.pk), injured_guest_ids)
+        if injured_guest_ids
+        else set()
+    )
+    plan = _plan_batch_healing(guests, stocks, occupied_guest_ids=occupied_injured_ids)
     if not plan.guest_healing:
         return plan.summary
     try:
         with transaction.atomic():
-            _apply_batch_healing_plan(guests, stocks, plan, now=now)
+            _apply_batch_healing_plan(guests, stocks, plan, now=now, occupied_guest_ids=occupied_injured_ids)
     except (
         GuestFullHpError,
         GuestItemConfigurationError,

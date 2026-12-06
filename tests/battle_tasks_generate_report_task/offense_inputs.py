@@ -149,3 +149,4 @@ def test_generate_report_task_offense_uses_enemy_guest_count_as_defender_max_squ
     assert captured["max_squad"] == manor.max_squad_size
     assert captured["defender_max_squad"] == 7
     assert captured["attacker_troop_loss_rate"] == 0.5
+    assert captured["apply_victory_loyalty"] is False

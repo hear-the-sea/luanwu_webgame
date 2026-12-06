@@ -11,6 +11,7 @@ from .models import (
     GuildDonationLog,
     GuildExchangeLog,
     GuildExchangeRequest,
+    GuildExchangeWhitelist,
     GuildHeroPoolEntry,
     GuildMember,
     GuildMissionRun,
@@ -28,6 +29,7 @@ apply_common_field_labels(
     GuildMember,
     GuildTechnology,
     GuildWarehouse,
+    GuildExchangeWhitelist,
     GuildExchangeRequest,
     GuildExchangeLog,
     GuildApplication,
@@ -57,6 +59,7 @@ class GuildAdmin(admin.ModelAdmin):
         return (
             super()
             .get_queryset(request)
+            .select_related("founder")
             .annotate(
                 _member_count=Count("members", filter=Q(members__is_active=True), distinct=True),
             )
@@ -64,6 +67,7 @@ class GuildAdmin(admin.ModelAdmin):
 
     list_display = ["name", "level", "current_member_count", "member_capacity", "is_active", "created_at"]
     list_filter = ["level", "is_active", "auto_accept"]
+    raw_id_fields = ["founder"]
     search_fields = ["name", "founder__username"]
     readonly_fields = ["created_at"]
 
@@ -72,6 +76,8 @@ class GuildAdmin(admin.ModelAdmin):
 class GuildMemberAdmin(admin.ModelAdmin):
     list_display = ["user", "guild", "position", "total_contribution", "current_contribution", "is_active"]
     list_filter = ["position", "is_active", "joined_at"]
+    list_select_related = ["user", "guild"]
+    raw_id_fields = ["guild", "user"]
     search_fields = ["user__username", "guild__name"]
     readonly_fields = ["joined_at", "last_active_at"]
 
@@ -80,6 +86,8 @@ class GuildMemberAdmin(admin.ModelAdmin):
 class GuildTechnologyAdmin(admin.ModelAdmin):
     list_display = ["guild", "tech_key", "category", "level", "display_effective_max_level", "last_production_at"]
     list_filter = ["category", "level"]
+    list_select_related = ["guild"]
+    raw_id_fields = ["guild"]
     search_fields = ["guild__name", "tech_key"]
 
     @admin.display(description="最高等级")
@@ -91,15 +99,39 @@ class GuildTechnologyAdmin(admin.ModelAdmin):
 class GuildWarehouseAdmin(admin.ModelAdmin):
     list_display = ["guild", "item_key", "quantity", "contribution_cost", "total_produced", "total_exchanged"]
     list_filter = ["guild"]
+    list_select_related = ["guild"]
+    raw_id_fields = ["guild"]
     search_fields = ["guild__name", "item_key"]
+
+
+@admin.register(GuildExchangeWhitelist)
+class GuildExchangeWhitelistAdmin(admin.ModelAdmin):
+    list_display = ["guild", "item_key", "added_by", "created_at"]
+    list_filter = ["created_at"]
+    list_select_related = ["guild", "added_by"]
+    raw_id_fields = ["guild", "added_by"]
+    search_fields = ["guild__name", "item_key", "added_by__username"]
+    readonly_fields = ["created_at"]
 
 
 @admin.register(GuildExchangeLog)
 class GuildExchangeLogAdmin(admin.ModelAdmin):
-    list_display = ["guild", "member", "item_key", "quantity", "contribution_cost", "reviewed_by", "exchanged_at"]
-    list_filter = ["exchanged_at"]
+    list_display = [
+        "guild",
+        "member",
+        "item_key",
+        "quantity",
+        "contribution_cost",
+        "is_whitelist",
+        "reviewed_by",
+        "exchanged_at",
+    ]
+    list_filter = ["is_whitelist", "exchanged_at"]
+    list_select_related = ["guild", "member__user", "reviewed_by"]
+    raw_id_fields = ["guild", "member", "reviewed_by"]
     search_fields = ["guild__name", "member__user__username", "item_key"]
     readonly_fields = ["exchanged_at"]
+    show_full_result_count = False
 
 
 @admin.register(GuildExchangeRequest)
@@ -116,14 +148,19 @@ class GuildExchangeRequestAdmin(admin.ModelAdmin):
         "reviewed_at",
     ]
     list_filter = ["status", "created_at"]
+    list_select_related = ["guild", "member__user", "reviewed_by"]
+    raw_id_fields = ["guild", "member", "reviewed_by"]
     search_fields = ["guild__name", "member__user__username", "item_key"]
     readonly_fields = ["created_at", "reviewed_at"]
+    show_full_result_count = False
 
 
 @admin.register(GuildApplication)
 class GuildApplicationAdmin(admin.ModelAdmin):
     list_display = ["guild", "applicant", "status", "created_at", "reviewed_by", "reviewed_at"]
     list_filter = ["status", "created_at"]
+    list_select_related = ["guild", "applicant", "reviewed_by"]
+    raw_id_fields = ["guild", "applicant", "reviewed_by"]
     search_fields = ["guild__name", "applicant__username"]
     readonly_fields = ["created_at", "reviewed_at"]
 
@@ -132,6 +169,8 @@ class GuildApplicationAdmin(admin.ModelAdmin):
 class GuildAnnouncementAdmin(admin.ModelAdmin):
     list_display = ["guild", "type", "content", "author", "created_at"]
     list_filter = ["type", "created_at"]
+    list_select_related = ["guild", "author"]
+    raw_id_fields = ["guild", "author"]
     search_fields = ["guild__name", "content"]
     readonly_fields = ["created_at"]
 
@@ -140,16 +179,22 @@ class GuildAnnouncementAdmin(admin.ModelAdmin):
 class GuildDonationLogAdmin(admin.ModelAdmin):
     list_display = ["guild", "member", "resource_type", "amount", "contribution_gained", "donated_at"]
     list_filter = ["resource_type", "donated_at"]
+    list_select_related = ["guild", "member__user"]
+    raw_id_fields = ["guild", "member"]
     search_fields = ["guild__name", "member__user__username"]
     readonly_fields = ["donated_at"]
+    show_full_result_count = False
 
 
 @admin.register(GuildResourceLog)
 class GuildResourceLogAdmin(admin.ModelAdmin):
     list_display = ["guild", "action", "silver_change", "grain_change", "gold_bar_change", "related_user", "created_at"]
     list_filter = ["action", "created_at"]
+    list_select_related = ["guild", "related_user"]
+    raw_id_fields = ["guild", "related_user"]
     search_fields = ["guild__name", "note"]
     readonly_fields = ["created_at"]
+    show_full_result_count = False
 
 
 @admin.register(GuildHeroPoolEntry)
@@ -162,14 +207,19 @@ class GuildHeroPoolEntryAdmin(admin.ModelAdmin):
         "last_submitted_at",
     ]
     list_filter = ["guild", "slot_index", "last_submitted_at"]
+    list_select_related = ["guild", "owner_member__user", "source_guest__template"]
+    raw_id_fields = ["guild", "owner_member", "source_guest"]
     search_fields = ["guild__name", "owner_member__user__username", "source_guest__template__name"]
     readonly_fields = ["created_at", "updated_at", "last_submitted_at"]
+    show_full_result_count = False
 
 
 @admin.register(GuildBattleLineupEntry)
 class GuildBattleLineupEntryAdmin(admin.ModelAdmin):
     list_display = ["guild", "slot_index", "pool_entry", "selected_by", "selected_at"]
     list_filter = ["guild", "selected_at"]
+    list_select_related = ["guild", "pool_entry__owner_member__user", "selected_by__user"]
+    raw_id_fields = ["guild", "pool_entry", "selected_by"]
     search_fields = ["guild__name", "pool_entry__owner_member__user__username"]
     readonly_fields = ["selected_at"]
 
@@ -205,8 +255,11 @@ class GuildMissionRunAdmin(admin.ModelAdmin):
         "completed_at",
     ]
     list_filter = ["status", "started_at", "completed_at"]
+    list_select_related = ["guild", "template", "started_by__user"]
+    raw_id_fields = ["guild", "template", "started_by", "battle_report"]
     search_fields = ["guild__name", "template__key", "template__name", "started_by__user__username"]
     readonly_fields = ["started_at", "completed_at"]
+    show_full_result_count = False
 
     def has_add_permission(self, request):
         return False
@@ -222,6 +275,8 @@ class GuildMissionRunAdmin(admin.ModelAdmin):
 class GuildTroopStorageAdmin(admin.ModelAdmin):
     list_display = ["guild", "troop_template", "count", "updated_at", "created_at"]
     list_filter = ["guild", "troop_template"]
+    list_select_related = ["guild", "troop_template"]
+    raw_id_fields = ["guild"]
     search_fields = ["guild__name", "troop_template__key", "troop_template__name"]
     readonly_fields = ["updated_at", "created_at"]
 
@@ -230,8 +285,11 @@ class GuildTroopStorageAdmin(admin.ModelAdmin):
 class GuildTroopDonationLogAdmin(admin.ModelAdmin):
     list_display = ["guild", "member", "troop_template", "quantity", "donated_at"]
     list_filter = ["donated_at", "troop_template"]
+    list_select_related = ["guild", "member__user", "troop_template"]
+    raw_id_fields = ["guild", "member"]
     search_fields = ["guild__name", "member__user__username", "troop_template__key", "troop_template__name"]
     readonly_fields = ["donated_at"]
+    show_full_result_count = False
 
 
 @admin.register(GuildRaidRun)
@@ -251,7 +309,10 @@ class GuildRaidRunAdmin(admin.ModelAdmin):
         "return_at",
     )
     list_filter = ("status", "failure_reason", "resources_released", "loot_settled")
+    list_select_related = ("attacker_guild", "defender_guild")
+    raw_id_fields = ("attacker_guild", "defender_guild", "started_by", "battle_report")
     search_fields = ("=id", "attacker_guild__name", "defender_guild__name", "started_by__user__username")
+    show_full_result_count = False
     readonly_fields = (
         "failure_reason",
         "resources_released",

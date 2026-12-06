@@ -23,7 +23,7 @@ from gameplay.models import ItemTemplate, Manor, ResourceEvent
 from gameplay.services.inventory.core import add_item_to_inventory_locked
 from gameplay.services.resources import grant_resources_locked
 
-from ..models import Guild, GuildExchangeLog, GuildExchangeRequest, GuildMember, GuildWarehouse
+from ..models import Guild, GuildExchangeLog, GuildExchangeRequest, GuildExchangeWhitelist, GuildMember, GuildWarehouse
 from .utils import lock_active_member_for_guild
 from .warehouse_config import (
     get_tech_production,
@@ -127,6 +127,18 @@ def resolve_warehouse_item_display_name(
     )
 
 
+def resolve_warehouse_item_display_name_with_db(item_key: str) -> str:
+    """单物品名称解析：优先查静态标签与 YAML，缺失时回查 ItemTemplate。"""
+    normalized_key = str(item_key or "").strip()
+    resolved = resolve_warehouse_item_display_name(normalized_key)
+    if resolved != "未知物品" or not normalized_key:
+        return resolved
+    template_name = ItemTemplate.objects.filter(key=normalized_key).values_list("name", flat=True).first()
+    if template_name:
+        return resolve_warehouse_item_display_name(normalized_key, {normalized_key: template_name})
+    return resolved
+
+
 def get_item_rarity_map(item_keys: Iterable[str]) -> dict[str, str]:
     """批量读取物品稀有度，优先使用模板数据并回退到 YAML 配置。"""
     normalized_keys = {str(item_key or "").strip() for item_key in item_keys if str(item_key or "").strip()}
@@ -142,7 +154,21 @@ def get_item_rarity_map(item_keys: Iterable[str]) -> dict[str, str]:
     }
 
 
-def _get_item_display_image_url(item_key: str, template: ItemTemplate | None, display_meta: Mapping[str, Any]) -> str:
+@lru_cache(maxsize=512)
+def _resolve_fallback_item_image_url(source_name: str, storage_location: str, storage_class_name: str) -> str:
+    """缓存回退媒体图标的存在性探测，避免每次帮会仓库渲染对同一文件名重复 stat()。"""
+    _ = (storage_location, storage_class_name)
+    image_paths = (f"items/{Path(source_name).stem}.webp", f"items/{source_name}")
+    for image_path in image_paths:
+        if default_storage.exists(image_path):
+            try:
+                return default_storage.url(image_path)
+            except ValueError:
+                return ""
+    return ""
+
+
+def get_item_display_image_url(item_key: str, template: ItemTemplate | None, display_meta: Mapping[str, Any]) -> str:
     static_image_path = GUILD_ASSET_STATIC_IMAGE_PATHS.get(item_key)
     if static_image_path:
         try:
@@ -164,14 +190,12 @@ def _get_item_display_image_url(item_key: str, template: ItemTemplate | None, di
         return ""
 
     source_name = Path(image_filename).name
-    image_paths = (f"items/{Path(source_name).stem}.webp", f"items/{source_name}")
-    for image_path in image_paths:
-        if default_storage.exists(image_path):
-            try:
-                return default_storage.url(image_path)
-            except ValueError:
-                return ""
-    return ""
+    storage_location = str(getattr(default_storage, "location", "") or "")
+    storage_class_name = type(default_storage).__name__
+    return _resolve_fallback_item_image_url(source_name, storage_location, storage_class_name)
+
+
+_get_item_display_image_url = get_item_display_image_url
 
 
 def get_technology_daily_output_display(tech_key: str, tech_level: int) -> str | None:
@@ -197,6 +221,11 @@ def get_technology_daily_output_display(tech_key: str, tech_level: int) -> str |
     return "、".join(output_parts)
 
 
+def _validate_positive_int_quantity(quantity: Any, error_message: str) -> None:
+    if isinstance(quantity, bool) or not isinstance(quantity, int) or quantity <= 0:
+        raise GuildWarehouseError(error_message)
+
+
 def add_item_to_warehouse(
     guild: Guild,
     item_key: str,
@@ -204,6 +233,7 @@ def add_item_to_warehouse(
     contribution_cost: int,
     *,
     count_as_production: bool = True,
+    preserve_existing_cost: bool = False,
 ) -> None:
     """
     添加物品到帮会仓库
@@ -213,26 +243,38 @@ def add_item_to_warehouse(
         item_key: 物品key
         quantity: 数量
         contribution_cost: 兑换成本（贡献度）
+        count_as_production: 是否计入总产出统计
+        preserve_existing_cost: 为 True 且传入 contribution_cost == 0 时保留已有行的兑换成本
     """
-    if quantity <= 0:
-        raise GuildWarehouseError("产出数量必须为正整数")
-    if contribution_cost < 0:
+    _validate_positive_int_quantity(quantity, "产出数量必须为正整数")
+    if isinstance(contribution_cost, bool) or not isinstance(contribution_cost, int) or contribution_cost < 0:
         raise GuildWarehouseError("兑换成本不能为负数")
 
-    warehouse_item, _created = GuildWarehouse.objects.get_or_create(
-        guild=guild, item_key=item_key, defaults={"contribution_cost": contribution_cost}
-    )
-
-    # 使用 F() 表达式避免并发下读-改-写丢失更新
+    # 使用 F() 表达式避免并发下读-改-写丢失更新；当保留已有成本且入库成本为 0 时不覆盖已有正成本
     updates: dict[str, Any] = {
         "quantity": F("quantity") + quantity,
-        "contribution_cost": contribution_cost,
     }
+    if not (preserve_existing_cost and contribution_cost == 0):
+        updates["contribution_cost"] = contribution_cost
     if count_as_production:
         updates["total_produced"] = F("total_produced") + quantity
-    GuildWarehouse.objects.filter(pk=warehouse_item.pk).update(
-        **updates,
-    )
+
+    # 并发消费端可能在 get_or_create 与 update 之间将零库存行删除，检测到 0 行命中后重试
+    for _ in range(3):
+        try:
+            warehouse_item, _created = GuildWarehouse.objects.get_or_create(
+                guild=guild,
+                item_key=item_key,
+                defaults={"contribution_cost": contribution_cost},
+            )
+        except GuildWarehouse.DoesNotExist:
+            continue
+
+        updated = GuildWarehouse.objects.filter(pk=warehouse_item.pk).update(**updates)
+        if updated:
+            return
+
+    raise GuildWarehouseError("帮会资产入库并发冲突，请重试")
 
 
 def _get_or_create_item_template_for_exchange(item_key: str) -> ItemTemplate | None:
@@ -328,11 +370,14 @@ def _is_real_guild_resource_item(item_key: str) -> bool:
     return item_key in REAL_GUILD_RESOURCE_ITEM_KEYS
 
 
-def _is_free_guild_battle_reward_item(*, template: Any, contribution_cost: int) -> bool:
+def is_free_guild_battle_reward_item(*, template: Any, contribution_cost: int) -> bool:
     if template is None or max(0, int(contribution_cost or 0)) != 0:
         return False
     effect_type = str(getattr(template, "effect_type", "") or "")
     return str(getattr(template, "key", "") or "") == "experience_fruit" or effect_type.startswith("equip_")
+
+
+_is_free_guild_battle_reward_item = is_free_guild_battle_reward_item
 
 
 def _should_exchange_projected_resource_item(*, guild: Guild, item_key: str) -> bool:
@@ -429,7 +474,8 @@ def _execute_projected_resource_exchange_locked(
     quantity: int,
     *,
     reviewed_by: Any = None,
-) -> int:
+    is_whitelist: bool = False,
+) -> GuildExchangeLog:
     member_locked.reset_daily_limits()
 
     if member_locked.daily_exchange_count >= guild_constants.DAILY_EXCHANGE_LIMIT:
@@ -445,7 +491,10 @@ def _execute_projected_resource_exchange_locked(
     if member_locked.current_contribution < total_cost:
         raise GuildWarehouseError(f"贡献度不足，需要{total_cost}贡献")
 
-    updated_member = GuildMember.objects.filter(pk=member_locked.pk).update(
+    updated_member = GuildMember.objects.filter(
+        pk=member_locked.pk,
+        current_contribution__gte=total_cost,
+    ).update(
         current_contribution=F("current_contribution") - total_cost,
         daily_exchange_count=F("daily_exchange_count") + 1,
     )
@@ -466,15 +515,16 @@ def _execute_projected_resource_exchange_locked(
             raise GuildWarehouseError("物品不存在") from exc
     _grant_exchanged_item_locked(manor_locked, item_key, template, quantity)
 
-    GuildExchangeLog.objects.create(
+    exchange_log = GuildExchangeLog.objects.create(
         guild=guild_locked,
         member=member_locked,
         item_key=item_key,
         quantity=quantity,
         contribution_cost=total_cost,
         reviewed_by=reviewed_by,
+        is_whitelist=is_whitelist,
     )
-    return total_cost
+    return exchange_log
 
 
 def _exchange_projected_resource_item(
@@ -483,6 +533,7 @@ def _exchange_projected_resource_item(
     quantity: int,
     *,
     reviewed_by: Any = None,
+    is_whitelist: bool = False,
 ) -> None:
     with transaction.atomic():
         # 与帮会捐献保持一致的锁顺序，避免资源互转路径死锁。
@@ -499,6 +550,7 @@ def _exchange_projected_resource_item(
             item_key,
             quantity,
             reviewed_by=reviewed_by,
+            is_whitelist=is_whitelist,
         )
 
 
@@ -560,7 +612,8 @@ def _execute_warehouse_item_exchange_locked(
     quantity: int,
     *,
     reviewed_by: Any = None,
-) -> int:
+    is_whitelist: bool = False,
+) -> GuildExchangeLog:
     requires_inventory_template = item_key not in MANOR_RESOURCE_ITEM_KEYS
 
     # 重置每日限制（必须在锁内执行，避免并发下穿透每日上限）
@@ -610,7 +663,10 @@ def _execute_warehouse_item_exchange_locked(
             raise GuildWarehouseError("此物品不可在帮会资产中直接使用")
 
     # 使用F()表达式扣除贡献度和增加兑换次数
-    updated_member = GuildMember.objects.filter(pk=member_locked.pk).update(
+    updated_member = GuildMember.objects.filter(
+        pk=member_locked.pk,
+        current_contribution__gte=total_cost,
+    ).update(
         current_contribution=F("current_contribution") - total_cost,
         daily_exchange_count=F("daily_exchange_count") + 1,
     )
@@ -633,15 +689,16 @@ def _execute_warehouse_item_exchange_locked(
     # 沿用已持有的Manor锁完成发放
     _grant_exchanged_item_locked(manor_locked, item_key, template, quantity)
 
-    GuildExchangeLog.objects.create(
+    exchange_log = GuildExchangeLog.objects.create(
         guild=member_locked.guild,
         member=member_locked,
         item_key=item_key,
         quantity=quantity,
         contribution_cost=total_cost,
         reviewed_by=reviewed_by,
+        is_whitelist=is_whitelist,
     )
-    return total_cost
+    return exchange_log
 
 
 def execute_exchange_locked(
@@ -652,7 +709,8 @@ def execute_exchange_locked(
     quantity: int,
     *,
     reviewed_by: Any = None,
-) -> int:
+    is_whitelist: bool = False,
+) -> GuildExchangeLog:
     """在已持 Manor -> Guild -> GuildMember 锁的事务内原子发放任意帮会仓库物品或铁骑。"""
     if item_key == "bloodthirsty_cavalry":
         from .cavalry import execute_cavalry_exchange_locked
@@ -663,9 +721,9 @@ def execute_exchange_locked(
             member_locked,
             quantity,
             reviewed_by=reviewed_by,
+            is_whitelist=is_whitelist,
         )
-    if quantity <= 0:
-        raise GuildWarehouseError("兑换数量必须为正整数")
+    _validate_positive_int_quantity(quantity, "兑换数量必须为正整数")
     if is_resource_exchange_item(item_key):
         calculate_resource_exchange_cost(item_key, quantity)
     if _should_exchange_projected_resource_item(guild=guild_locked, item_key=item_key):
@@ -676,6 +734,7 @@ def execute_exchange_locked(
             item_key,
             quantity,
             reviewed_by=reviewed_by,
+            is_whitelist=is_whitelist,
         )
     return _execute_warehouse_item_exchange_locked(
         manor_locked,
@@ -684,10 +743,18 @@ def execute_exchange_locked(
         item_key,
         quantity,
         reviewed_by=reviewed_by,
+        is_whitelist=is_whitelist,
     )
 
 
-def exchange_item(member: GuildMember, item_key: str, quantity: int = 1, *, reviewed_by: Any = None) -> None:
+def exchange_item(
+    member: GuildMember,
+    item_key: str,
+    quantity: int = 1,
+    *,
+    reviewed_by: Any = None,
+    is_whitelist: bool = False,
+) -> None:
     """
     兑换帮会仓库物品（并发安全版本 + 修复字段错误）
 
@@ -702,6 +769,7 @@ def exchange_item(member: GuildMember, item_key: str, quantity: int = 1, *, revi
         item_key: 物品key
         quantity: 兑换数量
         reviewed_by: 审批人（可选，领用审批通过时传入）
+        is_whitelist: 是否为白名单免审批发放
 
     Raises:
         GuildWarehouseError: 验证失败
@@ -709,16 +777,21 @@ def exchange_item(member: GuildMember, item_key: str, quantity: int = 1, *, revi
     if item_key == "bloodthirsty_cavalry":
         from .cavalry import exchange_guild_cavalry
 
-        exchange_guild_cavalry(member, quantity, reviewed_by=reviewed_by)
+        exchange_guild_cavalry(member, quantity, reviewed_by=reviewed_by, is_whitelist=is_whitelist)
         return
-    if quantity <= 0:
-        raise GuildWarehouseError("兑换数量必须为正整数")
+    _validate_positive_int_quantity(quantity, "兑换数量必须为正整数")
 
     if is_resource_exchange_item(item_key):
         calculate_resource_exchange_cost(item_key, quantity)
 
     if _should_exchange_projected_resource_item(guild=member.guild, item_key=item_key):
-        _exchange_projected_resource_item(member, item_key, quantity, reviewed_by=reviewed_by)
+        _exchange_projected_resource_item(
+            member,
+            item_key,
+            quantity,
+            reviewed_by=reviewed_by,
+            is_whitelist=is_whitelist,
+        )
         return
 
     # 并发安全的事务处理
@@ -742,6 +815,7 @@ def exchange_item(member: GuildMember, item_key: str, quantity: int = 1, *, revi
             item_key,
             quantity,
             reviewed_by=reviewed_by,
+            is_whitelist=is_whitelist,
         )
 
 
@@ -886,6 +960,15 @@ def get_warehouse_items(
     # 查询2：批量预加载当前页需要的ItemTemplate，避免逐个查询
     item_keys = {item.item_key for item in page_items}
     templates_dict = get_item_templates_by_keys(item_keys)
+    whitelisted_item_keys = (
+        set(
+            GuildExchangeWhitelist.objects.filter(guild=guild, item_key__in=item_keys).values_list(
+                "item_key", flat=True
+            )
+        )
+        if item_keys
+        else set()
+    )
 
     weekly_limits = {item.item_key: get_weekly_personal_limit(item.item_key) for item in page_items}
     limited_item_keys = [item_key for item_key, limit in weekly_limits.items() if limit > 0]
@@ -1030,6 +1113,7 @@ def get_warehouse_items(
                     item.exchange_disabled_reason = "庄园护院容量已满（含募兵预留）"
 
         pending_req = pending_by_item.get(item.item_key)
+        item.is_whitelisted = item.item_key in whitelisted_item_keys
         item.pending_request = pending_req
         item.has_pending_request = pending_req is not None
         if pending_req is not None:
@@ -1082,8 +1166,8 @@ def submit_exchange_request(
     item_key: str,
     quantity: int = 1,
     note: str = "",
-) -> GuildExchangeRequest:
-    """提交帮会资产领用/兑换申请。"""
+) -> GuildExchangeRequest | GuildExchangeLog:
+    """提交帮会资产领用/兑换申请；命中白名单时免审批直接发放。"""
     from .exchange_requests import submit_exchange_request as _submit_exchange_request
 
     return _submit_exchange_request(member, item_key, quantity=quantity, note=note)

@@ -739,3 +739,139 @@ def test_0045_sync_weekly_boss_race_rewards_idempotently() -> None:
         ]
         assert active_cycle.rules_snapshot["stage_clear_rewards"] == {"1": {"guild_red_ruby": 20}}
         assert settled_cycle.rules_snapshot["weekly_race_rewards"] == legacy_race_rewards
+
+
+@pytest.mark.django_db(transaction=True)
+def test_weekly_boss_settlement_resumes_idempotently_across_per_guild_crash_and_dedups_hopper(
+    django_user_model, monkeypatch
+) -> None:
+    from guilds.models import GuildWeeklyBossInstance
+    from guilds.services import weekly_boss as weekly_boss_service
+
+    _seed_weekly_boss_templates()
+    now = timezone.now()
+    u1 = django_user_model.objects.create_user(username="gwb_res_u1", password="pass12345")
+    u2 = django_user_model.objects.create_user(username="gwb_res_u2", password="pass12345")
+    m1_manor = ensure_manor(u1)
+    m2_manor = ensure_manor(u2)
+
+    g1 = Guild.objects.create(name="续算榜一帮", founder=u1, is_active=True)
+    g2 = Guild.objects.create(name="续算榜二帮", founder=u2, is_active=True)
+    member1 = GuildMember.objects.create(guild=g1, user=u1, position="leader", is_active=True)
+    member2 = GuildMember.objects.create(guild=g2, user=u2, position="leader", is_active=True)
+
+    cycle = get_or_create_active_weekly_boss_cycle(now=now)
+    inst1 = GuildWeeklyBossInstance.objects.create(
+        cycle=cycle, guild=g1, cleared_stages=2, total_damage_dealt=500000, stage_max_hp=100, stage_remaining_hp=50
+    )
+    inst2 = GuildWeeklyBossInstance.objects.create(
+        cycle=cycle, guild=g2, cleared_stages=1, total_damage_dealt=300000, stage_max_hp=100, stage_remaining_hp=50
+    )
+    today = timezone.localdate()
+    # u1 同时在榜一与榜二出刀（模拟换帮），u2 仅在榜二出刀
+    GuildWeeklyBossAttack.objects.create(
+        instance=inst1, member=member1, user=u1, manor=m1_manor, attack_date=today, stage_number=1, damage_dealt=500000
+    )
+    GuildWeeklyBossAttack.objects.create(
+        instance=inst2, member=None, user=u1, manor=m1_manor, attack_date=today, stage_number=1, damage_dealt=200000
+    )
+    GuildWeeklyBossAttack.objects.create(
+        instance=inst2, member=member2, user=u2, manor=m2_manor, attack_date=today, stage_number=1, damage_dealt=100000
+    )
+    cycle.ends_at = now - timedelta(minutes=1)
+    cycle.save(update_fields=["ends_at"])
+
+    real_settle_instance = weekly_boss_service._settle_weekly_boss_instance_atomic
+    fail_once = {"done": False}
+
+    def flaky_settle_instance(**kwargs):
+        if kwargs["guild_id"] == g2.pk and not fail_once["done"]:
+            fail_once["done"] = True
+            raise RuntimeError("simulated worker crash on rank 2")
+        return real_settle_instance(**kwargs)
+
+    monkeypatch.setattr(weekly_boss_service, "_settle_weekly_boss_instance_atomic", flaky_settle_instance)
+
+    with pytest.raises(RuntimeError, match="simulated worker crash"):
+        settle_due_weekly_boss_cycles(now=now)
+
+    # 榜一已提交完成且不回滚，周期保持 ACTIVE 以便续算
+    cycle.refresh_from_db()
+    inst1.refresh_from_db()
+    inst2.refresh_from_db()
+    assert cycle.status == GuildWeeklyBossCycle.Status.ACTIVE
+    assert (inst1.final_rank, inst1.dividend_settled) == (1, True)
+    assert (inst2.final_rank, inst2.dividend_settled) == (2, False)
+    u1_coins_after_first = int(m1_manor.__class__.objects.get(pk=m1_manor.pk).arena_coins)
+    g1_ruby_after_first = GuildWarehouse.objects.get(guild=g1, item_key="red_ruby").quantity
+
+    # 续算完成榜二：榜一不重复发奖，u1 不重复领分红，u2 正常领分红，周期转 SETTLED
+    assert settle_due_weekly_boss_cycles(now=now) == 1
+    cycle.refresh_from_db()
+    inst2.refresh_from_db()
+    m1_manor.refresh_from_db()
+    m2_manor.refresh_from_db()
+    assert cycle.status == GuildWeeklyBossCycle.Status.SETTLED
+    assert (inst2.final_rank, inst2.dividend_settled) == (2, True)
+    assert GuildWarehouse.objects.get(guild=g1, item_key="red_ruby").quantity == g1_ruby_after_first
+    assert GuildWarehouse.objects.get(guild=g2, item_key="red_ruby").quantity == 45
+    assert m1_manor.arena_coins == u1_coins_after_first
+    assert Message.objects.filter(manor=m1_manor, kind=Message.Kind.REWARD, title__contains="周结分红").count() == 1
+    assert Message.objects.filter(manor=m2_manor, kind=Message.Kind.REWARD, title__contains="周结分红").count() == 1
+    assert m2_manor.arena_coins > 0
+
+
+def test_weekly_boss_settlement_locks_manor_guild_instance_in_order(django_user_model, monkeypatch) -> None:
+    from gameplay.models import Manor
+    from guilds.models import GuildWeeklyBossInstance
+
+    _seed_weekly_boss_templates()
+    now = timezone.now()
+    u1 = django_user_model.objects.create_user(username="gwb_lock_u1", password="pass12345")
+    u2 = django_user_model.objects.create_user(username="gwb_lock_u2", password="pass12345")
+    m1_manor = ensure_manor(u1)
+    m2_manor = ensure_manor(u2)
+    guild = Guild.objects.create(name="锁序帮", founder=u1, is_active=True)
+    mem1 = GuildMember.objects.create(guild=guild, user=u1, position="leader", is_active=True)
+    mem2 = GuildMember.objects.create(guild=guild, user=u2, position="member", is_active=True)
+    cycle = get_or_create_active_weekly_boss_cycle(now=now)
+    inst = GuildWeeklyBossInstance.objects.create(
+        cycle=cycle, guild=guild, cleared_stages=1, total_damage_dealt=100, stage_max_hp=100, stage_remaining_hp=50
+    )
+    today = timezone.localdate()
+    GuildWeeklyBossAttack.objects.create(
+        instance=inst, member=mem2, user=u2, manor=m2_manor, attack_date=today, stage_number=1, damage_dealt=80
+    )
+    GuildWeeklyBossAttack.objects.create(
+        instance=inst, member=mem1, user=u1, manor=m1_manor, attack_date=today, stage_number=1, damage_dealt=20
+    )
+    cycle.ends_at = now - timedelta(minutes=1)
+    cycle.save(update_fields=["ends_at"])
+
+    lock_events: list[str] = []
+    real_manor_sfu = Manor.objects.select_for_update
+    real_guild_sfu = Guild.objects.select_for_update
+    real_inst_sfu = GuildWeeklyBossInstance.objects.select_for_update
+
+    monkeypatch.setattr(
+        Manor.objects,
+        "select_for_update",
+        lambda *a, **kw: lock_events.append("manor") or real_manor_sfu(*a, **kw),
+    )
+    monkeypatch.setattr(
+        Guild.objects,
+        "select_for_update",
+        lambda *a, **kw: lock_events.append("guild") or real_guild_sfu(*a, **kw),
+    )
+    monkeypatch.setattr(
+        GuildWeeklyBossInstance.objects,
+        "select_for_update",
+        lambda *a, **kw: lock_events.append("instance") or real_inst_sfu(*a, **kw),
+    )
+
+    assert settle_due_weekly_boss_cycles(now=now) == 1
+    # Phase A locks instance; Phase B locks manor -> guild -> instance
+    manor_idx = lock_events.index("manor")
+    guild_idx = lock_events.index("guild")
+    phase_b_inst_idx = lock_events.index("instance", manor_idx)
+    assert manor_idx < guild_idx < phase_b_inst_idx

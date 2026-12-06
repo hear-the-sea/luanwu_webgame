@@ -81,9 +81,10 @@ def get_my_bids(manor: Manor, include_history: bool = False) -> QuerySet:
     return queryset.order_by("-created_at", "-id")
 
 
-def get_my_leading_bids(manor: Manor) -> List[AuctionSlot]:
+def get_my_leading_bids(manor: Manor, *, current_round=None) -> List[AuctionSlot]:
     """获取我当前在中标范围内的拍卖位。"""
-    current_round = get_current_round()
+    if current_round is None:
+        current_round = get_current_round()
     if not current_round:
         return []
 
@@ -132,9 +133,9 @@ def get_my_leading_bids(manor: Manor) -> List[AuctionSlot]:
     return result
 
 
-def get_my_safe_slots_count(manor: Manor) -> int:
+def get_my_safe_slots_count(manor: Manor, *, current_round=None) -> int:
     """获取我当前在中标范围内的拍卖位数量（维克里拍卖）。"""
-    return len(get_my_leading_bids(manor))
+    return len(get_my_leading_bids(manor, current_round=current_round))
 
 
 def get_slot_bid_info(slot: AuctionSlot, manor: Manor = None) -> Dict:
@@ -169,9 +170,9 @@ def get_slots_bid_info_batch(slots: List[AuctionSlot], manor: Manor = None) -> D
 
     slot_ids = [slot.id for slot in slots]
     all_bids = list(
-        AuctionBid.objects.filter(slot_id__in=slot_ids, status=AuctionBid.Status.ACTIVE)
-        .order_by("slot_id", "-amount", "created_at", "id")
-        .select_related("manor")
+        AuctionBid.objects.filter(slot_id__in=slot_ids, status=AuctionBid.Status.ACTIVE).order_by(
+            "slot_id", "-amount", "created_at", "id"
+        )
     )
 
     bids_by_slot: Dict[int, List[AuctionBid]] = {}
@@ -232,7 +233,7 @@ def get_auction_stats(manor: Manor = None) -> Dict:
 
     if manor:
         if current_round:
-            stats["my_leading_count"] = get_my_safe_slots_count(manor)
+            stats["my_leading_count"] = get_my_safe_slots_count(manor, current_round=current_round)
         stats["my_frozen_gold_bars"] = get_frozen_gold_bars(manor)
         stats["available_gold_bars"] = get_available_gold_bars(manor)
 

@@ -103,6 +103,39 @@ def test_simulate_report_attacker_victory_increases_guest_loyalty(game_data, dja
 
 
 @pytest.mark.django_db
+def test_simulate_report_can_disable_victory_loyalty(game_data, django_user_model):
+    user = django_user_model.objects.create_user(username="battle_no_loyalty", password="pass123")
+    manor = ensure_manor(user)
+    manor.silver = 5000
+    manor.save()
+    recruit_frontline(manor, draws=4)
+
+    for guest in manor.guests.all():
+        guest.level = 50
+        guest.attack_bonus = 800
+        guest.defense_bonus = 800
+        guest.intellect = 800
+        guest.force = 800
+        guest.defense_stat = 300
+        guest.current_hp = guest.max_hp
+        guest.loyalty = 50
+        guest.save()
+
+    troop_loadout = {"dao_jie": 150, "qiang_ling": 150, "archer": 150, "fist_master": 150, "jian_shi": 150}
+    report = simulate_report(
+        manor,
+        seed=1,
+        max_squad=getattr(manor, "max_squad_size", None),
+        troop_loadout=troop_loadout,
+        defender_setup=VICTORY_TEST_DEFENDER_SETUP,
+        apply_victory_loyalty=False,
+    )
+
+    assert report.winner == "attacker"
+    assert set(manor.guests.values_list("loyalty", flat=True)) == {50}
+
+
+@pytest.mark.django_db
 def test_simulate_report_rejects_foreign_attacker_guests(game_data, django_user_model):
     attacker_user = django_user_model.objects.create_user(username="battle_owner", password="pass123")
     foreign_user = django_user_model.objects.create_user(username="battle_foreign", password="pass123")

@@ -61,12 +61,13 @@ class ArenaLadderParticipant(models.Model):
     daily_wins = models.PositiveSmallIntegerField("当日进攻胜场", default=0)
     daily_extra_buys = models.PositiveSmallIntegerField("当日已补买次数", default=0)
     daily_refreshes_used = models.PositiveSmallIntegerField("当日已刷新次数", default=0)
+    daily_defense_count = models.PositiveSmallIntegerField("当日被动防守次数", default=0, db_default=0)
     daily_defense_score_loss = models.PositiveSmallIntegerField("当日被动防守扣分", default=0)
     daily_defense_score_gain = models.PositiveSmallIntegerField("当日防守加分", default=0)
     daily_defense_coins = models.PositiveSmallIntegerField("当日防守角斗币", default=0)
 
     last_defeated_at = models.DateTimeField("最近被击败时间", null=True, blank=True, db_index=True)
-    candidate_manor_ids = models.JSONField("当前候选对手庄园ID", default=list, blank=True)
+    candidate_manor_ids = models.JSONField("当前候选对手庄园编号", default=list, blank=True)
     final_rank = models.PositiveIntegerField("赛季结算排名", null=True, blank=True)
     season_reward_settled = models.BooleanField("赛季奖励已发放", default=False)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -136,12 +137,6 @@ class ArenaLadderLineupSlot(models.Model):
             models.CheckConstraint(
                 condition=Q(team_no__in=[1, 2]),
                 name="arena_ladder_slot_team_no_valid",
-            ),
-        ]
-        indexes = [
-            models.Index(
-                fields=["manor", "side", "team_no", "slot_order"],
-                name="arena_ladder_lineup_lookup_idx",
             ),
         ]
 

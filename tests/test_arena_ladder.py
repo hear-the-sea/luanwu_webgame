@@ -4,6 +4,7 @@ from datetime import timedelta
 from uuid import uuid4
 
 import pytest
+from django.core.cache import cache
 from django.urls import reverse
 from django.utils import timezone
 
@@ -40,6 +41,13 @@ from gameplay.services.manor.core import get_manor
 from gameplay.services.raid.map_search import search_manors_by_name
 from gameplay.services.raid.utils import get_target_attack_block_reason
 from guests.models import Guest, GuestArchetype, GuestRarity, GuestTemplate
+
+
+@pytest.fixture(autouse=True)
+def _clear_ladder_tier_cache():
+    cache.clear()
+    yield
+    cache.clear()
 
 
 def _make_guest(manor, *, key: str, level: int = 20, force: int = 120, hp_bonus: int = 500) -> Guest:
@@ -96,7 +104,7 @@ def _seed_reward_items() -> None:
 
 
 @pytest.mark.django_db
-def test_prestige_gate_and_homepage_official_title(django_user_model):
+def test_prestige_gate_and_homepage_official_title(django_user_model, django_capture_on_commit_callbacks):
     u1 = django_user_model.objects.create_user(username="ladder_low_prestige", password="password123")
     m1 = get_manor(u1)
     m1.prestige = 499
@@ -119,12 +127,14 @@ def test_prestige_gate_and_homepage_official_title(django_user_model):
     p1.save(update_fields=["score"])
     from gameplay.services.arena.ladder_core import invalidate_manor_ladder_tier_cache
 
-    invalidate_manor_ladder_tier_cache(m1.id)
+    with django_capture_on_commit_callbacks(execute=True):
+        invalidate_manor_ladder_tier_cache(m1.id)
     assert get_manor_ladder_official_title(m1)["label"] == "游侠"
 
     # 问鼎需要 >= 2500 且 Top 50；初始 0 分，赛季末按 旧分 * 0.5 软重置
     rules = load_arena_ladder_rules()
     assert rules["season"]["initial_score"] == 0
+    assert rules["entry"]["daily_free_challenges"] == 6
     assert resolve_tier_for_score(2600, rank=50, rules=rules)["key"] == "wending"
     assert resolve_tier_for_score(2600, rank=51, rules=rules)["key"] == "fangbo"
     assert compute_soft_reset_score(2800, rules=rules) == 1400
@@ -234,11 +244,13 @@ def test_fatigue_debuff_and_two_team_wheel_battle_with_revenge_and_extra_buy(dja
     with pytest.raises(ArenaLadderError, match="已经发起过复仇"):
         challenge_ladder_opponent(m_def, revenge_match_id=result["match_id"], action_token=uuid4())
 
-    # 补买次数：第 1 次 20 角斗币，第 2 次 30 角斗币，第 3 次拒绝
+    # 补买次数：每日基本 6 次（已消耗 1 次），第 1 次 20 角斗币（剩 6 次），第 2 次 30 角斗币（剩 7 次），第 3 次拒绝
     b1 = buy_extra_ladder_challenge(m_atk)
     assert b1["cost_coins"] == 20
+    assert b1["remaining_challenges"] == 6
     b2 = buy_extra_ladder_challenge(m_atk)
     assert b2["cost_coins"] == 30
+    assert b2["remaining_challenges"] == 7
     with pytest.raises(ArenaLadderError, match="最多额外购买 2 次"):
         buy_extra_ladder_challenge(m_atk)
     m_atk.refresh_from_db()
@@ -435,7 +447,7 @@ def test_virtual_player_ladder_pool_and_map_raid_isolation(django_user_model):
 
 
 @pytest.mark.django_db
-def test_arena_ladder_page_and_home_sidebar_render(client, django_user_model):
+def test_arena_ladder_page_and_home_sidebar_render(client, django_user_model, django_capture_on_commit_callbacks):
     user = django_user_model.objects.create_user(username="ladder_ui_user", password="password123")
     manor = get_manor(user)
     manor.prestige = 100
@@ -511,6 +523,7 @@ def test_arena_ladder_page_and_home_sidebar_render(client, django_user_model):
     html = ladder_resp2.content.decode("utf-8")
     assert "游侠" in html
     assert "群雄逐鹿" in html
+    assert "剩余 6 / 6 次" in html
     assert "全服群雄榜" in html
     assert "前 10 名" in html
     assert "庄园名：" in html
@@ -555,7 +568,8 @@ def test_arena_ladder_page_and_home_sidebar_render(client, django_user_model):
     participant.save(update_fields=["score"])
     from gameplay.services.arena.ladder_core import invalidate_manor_ladder_tier_cache
 
-    invalidate_manor_ladder_tier_cache(manor.id)
+    with django_capture_on_commit_callbacks(execute=True):
+        invalidate_manor_ladder_tier_cache(manor.id)
     home_resp3 = client.get(reverse("home"))
     assert home_resp3.status_code == 200
     home_html3 = home_resp3.content.decode("utf-8")
@@ -1024,7 +1038,9 @@ def test_virtual_rivals_exclude_and_purge_boss_and_non_book_skills(django_user_m
 
 
 @pytest.mark.django_db
-def test_ladder_promotion_shield_preserved_across_non_settlement_sync_and_0_score_cache_invalidated(django_user_model):
+def test_ladder_promotion_shield_preserved_across_non_settlement_sync_and_0_score_cache_invalidated(
+    django_user_model, django_capture_on_commit_callbacks
+):
     from django.db import transaction
 
     from gameplay.models import ResourceEvent
@@ -1115,7 +1131,8 @@ def test_ladder_promotion_shield_preserved_across_non_settlement_sync_and_0_scor
     assert len(cand["defense_team2"]) == 4
     assert cand["defense_valid_count"] == 8
 
-    invalidate_manor_ladder_tier_cache(manor.pk)
+    with django_capture_on_commit_callbacks(execute=True):
+        invalidate_manor_ladder_tier_cache(manor.pk)
     assert get_manor_ladder_official_title(manor)["label"] == "平民"
 
 
@@ -1461,3 +1478,750 @@ def test_ladder_permanent_youxia_rookies_calibrated_and_isolated_from_auto_train
     high_selected = [q for _m, _a, q in split_rows if q >= 0.50]
     assert len(rookie_selected) == 4
     assert len(high_selected) == 2
+
+
+@pytest.mark.django_db
+def test_settle_expired_ladder_seasons_resumes_mid_phase_b_without_resettling(django_user_model):
+    _seed_reward_items()
+    now = timezone.now()
+    season1 = ArenaLadderSeason.objects.create(
+        season_number=1,
+        season_key="S1",
+        starts_at=now - timedelta(days=45),
+        ends_at=now - timedelta(minutes=5),
+        status=ArenaLadderSeason.Status.SETTLED,
+        settled_at=now - timedelta(minutes=4),
+    )
+    ArenaLadderSeason.objects.create(
+        season_number=2,
+        season_key="S2",
+        starts_at=now - timedelta(minutes=4),
+        ends_at=now + timedelta(days=45),
+        status=ArenaLadderSeason.Status.ACTIVE,
+    )
+
+    u_paid = django_user_model.objects.create_user(username="ladder_resume_paid", password="password123")
+    u_unpaid = django_user_model.objects.create_user(username="ladder_resume_unpaid", password="password123")
+    u_zero = django_user_model.objects.create_user(username="ladder_resume_zero", password="password123")
+    m_paid, m_unpaid, m_zero = get_manor(u_paid), get_manor(u_unpaid), get_manor(u_zero)
+
+    ArenaLadderParticipant.objects.create(
+        season=season1,
+        manor=m_paid,
+        score=2300,
+        peak_score=2300,
+        tier_key="fangbo",
+        peak_tier_key="fangbo",
+        matches_played=5,
+        final_rank=1,
+        season_reward_settled=True,
+    )
+    p_unpaid = ArenaLadderParticipant.objects.create(
+        season=season1,
+        manor=m_unpaid,
+        score=1700,
+        peak_score=1700,
+        tier_key="zhuhou",
+        peak_tier_key="zhuhou",
+        matches_played=4,
+        final_rank=2,
+        season_reward_settled=False,
+    )
+    p_zero = ArenaLadderParticipant.objects.create(
+        season=season1,
+        manor=m_zero,
+        score=0,
+        peak_score=0,
+        tier_key="youxia",
+        peak_tier_key="youxia",
+        matches_played=0,
+        final_rank=3,
+        season_reward_settled=False,
+    )
+
+    res = settle_expired_ladder_seasons(now=now)
+    assert res == {"settled_seasons": 0, "rewarded_players": 1}
+    assert ArenaLadderSeason.objects.count() == 2
+
+    m_paid.refresh_from_db()
+    m_unpaid.refresh_from_db()
+    m_zero.refresh_from_db()
+    p_unpaid.refresh_from_db()
+    p_zero.refresh_from_db()
+    assert m_paid.arena_coins == 0
+    assert m_unpaid.arena_coins > 0
+    assert m_zero.arena_coins == 0
+    assert p_unpaid.season_reward_settled is True
+    assert p_zero.season_reward_settled is True
+    assert Message.objects.filter(manor=m_unpaid, kind=Message.Kind.REWARD).count() == 1
+    assert Message.objects.filter(manor=m_paid, kind=Message.Kind.REWARD).count() == 0
+    assert Message.objects.filter(manor=m_zero, kind=Message.Kind.REWARD).count() == 0
+
+    # 再次执行完全幂等
+    assert settle_expired_ladder_seasons(now=now) == {"settled_seasons": 0, "rewarded_players": 0}
+
+
+@pytest.mark.django_db
+def test_challenge_action_token_cross_manor_rejected_and_phase3_conflict_idempotent(django_user_model, monkeypatch):
+    from django.db import IntegrityError
+
+    from gameplay.services.arena import ladder_core
+
+    u_a = django_user_model.objects.create_user(username="ladder_tok_a", password="password123")
+    u_b = django_user_model.objects.create_user(username="ladder_tok_b", password="password123")
+    u_def = django_user_model.objects.create_user(username="ladder_tok_def", password="password123")
+    m_a, m_b, m_def = get_manor(u_a), get_manor(u_b), get_manor(u_def)
+    for m in (m_a, m_b, m_def):
+        m.prestige = 2000
+        m.action_points = 500
+        m.save(update_fields=["prestige", "action_points"])
+
+    for idx, m in enumerate((m_a, m_b, m_def)):
+        g1 = _make_guest(m, key=f"tok_g_{idx}_1", level=30, force=200)
+        g2 = _make_guest(m, key=f"tok_g_{idx}_2", level=30, force=200)
+        save_ladder_lineup(m, side="attack", team1_guest_ids=[g1.id], team2_guest_ids=[g2.id])
+        save_ladder_lineup(m, side="defense", team1_guest_ids=[g1.id], team2_guest_ids=[g2.id])
+
+    p_a = ensure_participant_and_candidates(m_a)
+    p_b = ensure_participant_and_candidates(m_b)
+    ensure_participant_and_candidates(m_def)
+    season = get_or_create_active_ladder_season()
+    for p in (p_a, p_b):
+        p.candidate_manor_ids = [m_def.id]
+        p.save(update_fields=["candidate_manor_ids"])
+
+    # 1. 阶段 2 期间另一庄园抢先写入同一 action_token -> 阶段 3 拒绝跨庄园凭证且不扣行动力
+    shared_token = uuid4()
+    orig_sim = ladder_core.simulate_ladder_wheel_battle
+
+    def _sim_insert_other_manor(**kwargs):
+        ArenaLadderMatch.objects.create(
+            season=season,
+            attacker_manor=m_b,
+            defender_manor=m_def,
+            action_token=shared_token,
+            attacker_won=True,
+        )
+        return orig_sim(**kwargs)
+
+    monkeypatch.setattr(ladder_core, "simulate_ladder_wheel_battle", _sim_insert_other_manor)
+    with pytest.raises(ArenaLadderError, match="操作凭证已用于其他庄园"):
+        challenge_ladder_opponent(m_a, target_manor_id=m_def.id, action_token=shared_token)
+    m_a.refresh_from_db()
+    assert m_a.action_points == 500
+
+    # 2. 阶段 2 期间同一庄园抢先完成（且刷新清空了候选列表）-> 阶段 3 幂等返回既有结果且不重复扣费
+    retry_token = uuid4()
+    created_in_race: dict[str, int] = {}
+
+    def _sim_insert_same_manor(**kwargs):
+        row = ArenaLadderMatch.objects.create(
+            season=season,
+            attacker_manor=m_a,
+            defender_manor=m_def,
+            action_token=retry_token,
+            attacker_won=True,
+            attacker_score_before=0,
+            attacker_score_after=20,
+            attacker_score_delta=20,
+        )
+        created_in_race["id"] = row.pk
+        ArenaLadderParticipant.objects.filter(pk=p_a.pk).update(candidate_manor_ids=[])
+        return orig_sim(**kwargs)
+
+    monkeypatch.setattr(ladder_core, "simulate_ladder_wheel_battle", _sim_insert_same_manor)
+    replay_payload = challenge_ladder_opponent(m_a, target_manor_id=m_def.id, action_token=retry_token)
+    assert replay_payload["match_id"] == created_in_race["id"]
+    m_a.refresh_from_db()
+    assert m_a.action_points == 500
+
+    # 3. 阶段 3 create 抛出 IntegrityError（同庄园并发插入）-> 回滚阶段 3 扣费与改分并返回幂等结果
+    ArenaLadderMatch.objects.filter(pk=created_in_race["id"]).delete()
+    ArenaLadderParticipant.objects.filter(pk=p_a.pk).update(candidate_manor_ids=[m_def.id])
+    monkeypatch.setattr(ladder_core, "simulate_ladder_wheel_battle", orig_sim)
+    conflict_token = uuid4()
+    preexisting = ArenaLadderMatch.objects.create(
+        season=season,
+        attacker_manor=m_a,
+        defender_manor=m_def,
+        action_token=conflict_token,
+        attacker_won=True,
+        attacker_score_before=0,
+        attacker_score_after=18,
+        attacker_score_delta=18,
+    )
+    orig_lookup = ladder_core._lookup_existing_match_for_action_token
+    lookup_calls = {"count": 0}
+
+    def _lookup_miss_until_conflict(token, *, attacker_manor_id, for_update=False):
+        lookup_calls["count"] += 1
+        if lookup_calls["count"] <= 3:
+            return None
+        return orig_lookup(token, attacker_manor_id=attacker_manor_id, for_update=for_update)
+
+    monkeypatch.setattr(ladder_core, "_lookup_existing_match_for_action_token", _lookup_miss_until_conflict)
+    monkeypatch.setattr(
+        ArenaLadderMatch.objects,
+        "create",
+        lambda **_kwargs: (_ for _ in ()).throw(IntegrityError("duplicate action_token")),
+    )
+    conflict_res = challenge_ladder_opponent(m_a, target_manor_id=m_def.id, action_token=conflict_token)
+    assert conflict_res["match_id"] == preexisting.pk
+    m_a.refresh_from_db()
+    p_a.refresh_from_db()
+    assert m_a.action_points == 500
+    assert p_a.score == 0
+    assert p_a.matches_played == 0
+
+    # 4. 阶段 3 create 抛出跨庄园 action_token 冲突 -> 回滚阶段 3 并抛出 ArenaLadderError
+    lookup_calls["count"] = 0
+    with pytest.raises(ArenaLadderError, match="操作凭证已用于其他庄园"):
+        challenge_ladder_opponent(m_a, target_manor_id=m_def.id, action_token=shared_token)
+    m_a.refresh_from_db()
+    p_a.refresh_from_db()
+    assert m_a.action_points == 500
+    assert p_a.score == 0
+    assert p_a.matches_played == 0
+
+
+@pytest.mark.django_db
+def test_daily_settlement_filters_wins_by_season_and_continues_on_integrity_error(django_user_model, monkeypatch):
+    from django.db import IntegrityError
+
+    from gameplay.services.arena import ladder_settlement
+
+    _seed_reward_items()
+    now = timezone.now()
+    yesterday = timezone.localdate(now) - timedelta(days=1)
+    yesterday_dt = timezone.make_aware(
+        timezone.datetime.combine(yesterday, timezone.datetime.min.time()) + timedelta(hours=10),
+        timezone.get_current_timezone(),
+    )
+
+    s1 = ArenaLadderSeason.objects.create(
+        season_number=1,
+        season_key="S1",
+        starts_at=yesterday_dt - timedelta(days=45),
+        ends_at=yesterday_dt + timedelta(hours=1),
+        status=ArenaLadderSeason.Status.SETTLED,
+        settled_at=yesterday_dt + timedelta(hours=1),
+    )
+    s2 = ArenaLadderSeason.objects.create(
+        season_number=2,
+        season_key="S2",
+        starts_at=yesterday_dt + timedelta(hours=1),
+        ends_at=now + timedelta(days=45),
+        status=ArenaLadderSeason.Status.ACTIVE,
+    )
+
+    u_split = django_user_model.objects.create_user(username="ladder_daily_split", password="password123")
+    u_first = django_user_model.objects.create_user(username="ladder_daily_first", password="password123")
+    u_second = django_user_model.objects.create_user(username="ladder_daily_second", password="password123")
+    u_opp = django_user_model.objects.create_user(username="ladder_daily_opp2", password="password123")
+    m_split, m_first, m_second, m_opp = get_manor(u_split), get_manor(u_first), get_manor(u_second), get_manor(u_opp)
+    for m in (m_split, m_first, m_second, m_opp):
+        m.prestige = 3000
+        m.save(update_fields=["prestige"])
+
+    for m in (m_split, m_first, m_second):
+        ArenaLadderParticipant.objects.create(season=s2, manor=m, score=2200, peak_score=2200, tier_key="fangbo")
+
+    # u_split 跨赛季合计 4 胜（S1 2 胜 + S2 2 胜），按归属赛季 S2 不满足 3 胜门槛
+    for season_obj, offset_minutes in ((s1, 0), (s1, 5), (s2, 120), (s2, 125)):
+        row = ArenaLadderMatch.objects.create(
+            season=season_obj, attacker_manor=m_split, defender_manor=m_opp, attacker_won=True
+        )
+        ArenaLadderMatch.objects.filter(pk=row.pk).update(created_at=yesterday_dt + timedelta(minutes=offset_minutes))
+
+    # u_first 与 u_second 均在 S2 拿到 3 胜
+    for m in (m_first, m_second):
+        for step in range(3):
+            row = ArenaLadderMatch.objects.create(season=s2, attacker_manor=m, defender_manor=m_opp, attacker_won=True)
+            ArenaLadderMatch.objects.filter(pk=row.pk).update(created_at=yesterday_dt + timedelta(minutes=180 + step))
+
+    # 模拟第一个玩家并发写入日志触发 IntegrityError：跳过不发币、不中断后续玩家发奖
+    orig_create = ArenaLadderDailyRewardLog.objects.create
+
+    def _flaky_create(*args, **kwargs):
+        if kwargs.get("manor").pk == m_first.pk:
+            raise IntegrityError("concurrent duplicate daily reward log")
+        return orig_create(*args, **kwargs)
+
+    monkeypatch.setattr(ArenaLadderDailyRewardLog.objects, "create", _flaky_create)
+    res = settle_arena_ladder_daily(target_date=yesterday, now=now)
+    assert res["skipped"] is False
+    assert res["rewarded"] == 1
+
+    m_split.refresh_from_db()
+    m_first.refresh_from_db()
+    m_second.refresh_from_db()
+    assert m_split.arena_coins == 0
+    assert m_first.arena_coins == 0
+    assert m_second.arena_coins == 30
+    assert Message.objects.filter(manor=m_first, kind=Message.Kind.REWARD).count() == 0
+    assert Message.objects.filter(manor=m_second, kind=Message.Kind.REWARD).count() == 1
+
+    # 锁争用时安全跳过
+    monkeypatch.setattr(ladder_settlement, "acquire_best_effort_lock", lambda *_a, **_kw: (False, True, None))
+    other_day = yesterday - timedelta(days=1)
+    assert settle_arena_ladder_daily(target_date=other_day, now=now) == {
+        "settlement_date": other_day.isoformat(),
+        "rewarded": 0,
+        "skipped": True,
+    }
+
+
+@pytest.mark.django_db
+def test_virtual_circulation_wending_cap_no_score_drop_and_preserves_wending_tier(django_user_model):
+    import copy
+    import random
+
+    from gameplay.services.arena.ladder_virtual import simulate_virtual_ladder_circulation
+
+    now = timezone.now()
+    rules = copy.deepcopy(load_arena_ladder_rules())
+    rules["virtual_players"]["wending_virtual_cap"] = 1
+    season = get_or_create_active_ladder_season(now=now)
+
+    u_king = django_user_model.objects.create_user(username="ladder_vp_king", password="password123")
+    u_contender = django_user_model.objects.create_user(username="ladder_vp_contender", password="password123")
+    m_king, m_contender = get_manor(u_king), get_manor(u_contender)
+
+    for idx, (m, score, tier_key) in enumerate(((m_king, 2600, "wending"), (m_contender, 2495, "fangbo"))):
+        BotProfile.objects.create(
+            manor=m,
+            archetype=BotProfile.Archetype.BALANCED,
+            state=BotProfile.State.ACTIVE,
+            prestige_band="mythic",
+            target_prestige_band="mythic",
+            current_prestige_band="mythic",
+            is_ladder_dedicated=True,
+            ladder_target_quantile=0.95,
+            growth_seed=500 + idx,
+            next_growth_at=now + timedelta(hours=1),
+            abandon_at=now + timedelta(days=30),
+            retire_at=now + timedelta(days=60),
+        )
+        ArenaLadderParticipant.objects.create(
+            season=season,
+            manor=m,
+            score=score,
+            peak_score=score,
+            tier_key=tier_key,
+            peak_tier_key=tier_key,
+            is_virtual=True,
+        )
+
+    class _ContenderAlwaysWinsRng(random.Random):
+        def randrange(self, start, stop=None, step=1):
+            return 0
+
+        def randint(self, a, b):
+            if (a, b) == (-18, 18):
+                return 1
+            return 12
+
+        def random(self):
+            return 0.999  # idx_a=king 败，idx_b=contender(2495) 胜
+
+    simulate_virtual_ladder_circulation(season, rules=rules, now=now, pairs=1, rng=_ContenderAlwaysWinsRng())
+    p_contender = ArenaLadderParticipant.objects.get(season=season, manor=m_contender)
+    p_king = ArenaLadderParticipant.objects.get(season=season, manor=m_king)
+    # 2495 分获胜触发问鼎名额上限时只封顶在 2499，绝不倒扣至 2480
+    assert 2495 <= p_contender.score == 2499
+    # 已在问鼎且扣分后仍 >= 2500 的虚拟人保持 wending 段位，不盲目降回 fangbo
+    assert p_king.score >= 2500
+    assert p_king.tier_key == "wending"
+
+    # 已结算赛季不再修改积分
+    season.status = ArenaLadderSeason.Status.SETTLED
+    season.save(update_fields=["status"])
+    king_score_before = p_king.score
+    assert (
+        simulate_virtual_ladder_circulation(season, rules=rules, now=now, pairs=1, rng=_ContenderAlwaysWinsRng()) == 0
+    )
+    p_king.refresh_from_db()
+    assert p_king.score == king_score_before
+
+
+@pytest.mark.django_db
+def test_invalidate_ladder_tier_cache_defers_until_commit_and_zero_revenge_bonus(django_capture_on_commit_callbacks):
+    import copy
+
+    from django.core.cache import cache
+    from django.db import transaction
+
+    from gameplay.services.arena.ladder_core import (
+        LADDER_TIER_CACHE_KEY_TEMPLATE,
+        compute_ladder_score_deltas,
+        invalidate_manor_ladder_tier_cache,
+    )
+
+    cache_key = LADDER_TIER_CACHE_KEY_TEMPLATE.format(manor_id=987654)
+    cache.set(cache_key, {"label": "平民"}, timeout=60)
+    with django_capture_on_commit_callbacks(execute=False) as callbacks:
+        try:
+            with transaction.atomic():
+                invalidate_manor_ladder_tier_cache(987654)
+                assert cache.get(cache_key) == {"label": "平民"}
+                raise RuntimeError("rollback savepoint")
+        except RuntimeError:
+            pass
+    assert callbacks == []
+    assert cache.get(cache_key) == {"label": "平民"}
+
+    with django_capture_on_commit_callbacks(execute=True):
+        with transaction.atomic():
+            invalidate_manor_ladder_tier_cache(987654)
+            assert cache.get(cache_key) == {"label": "平民"}
+    assert cache.get(cache_key) is None
+
+    rules = copy.deepcopy(load_arena_ladder_rules())
+    rules["entry"]["revenge_bonus_percent"] = 0
+    normal_delta, _, _ = compute_ladder_score_deltas(
+        attacker_won=True,
+        attacker_score=1000,
+        defender_score=1000,
+        attacker_rank=10,
+        defender_rank=10,
+        attacker_tier_key="youxia",
+        attacker_streak_after=1,
+        is_revenge=False,
+        defender_daily_loss_so_far=0,
+        defender_daily_win_score_so_far=0,
+        defender_daily_win_coins_so_far=0,
+        rules=rules,
+    )
+    revenge_delta, _, _ = compute_ladder_score_deltas(
+        attacker_won=True,
+        attacker_score=1000,
+        defender_score=1000,
+        attacker_rank=10,
+        defender_rank=10,
+        attacker_tier_key="youxia",
+        attacker_streak_after=1,
+        is_revenge=True,
+        defender_daily_loss_so_far=0,
+        defender_daily_win_score_so_far=0,
+        defender_daily_win_coins_so_far=0,
+        rules=rules,
+    )
+    assert revenge_delta == normal_delta
+
+
+@pytest.mark.django_db
+def test_defender_win_awards_score_only_no_coins_and_enforces_anti_farming_rules(django_user_model):
+    from gameplay.services.arena.ladder_core import compute_ladder_score_deltas
+
+    rules = load_arena_ladder_rules()
+    assert rules["scoring"]["defender_daily_win_score_cap"] == 15
+    assert rules["scoring"]["defender_win_coins"] == 0
+    assert rules["scoring"]["defender_daily_win_coins_cap"] == 0
+    assert rules["scoring"]["defender_win_max_score_gap"] == 400
+    assert rules["scoring"]["defender_win_same_attacker_daily_limit"] == 1
+
+    # 1. 同段防守成功：只拿 5 分，0 角斗币
+    _atk_d, def_d, def_c = compute_ladder_score_deltas(
+        attacker_won=False,
+        attacker_score=1500,
+        defender_score=1600,
+        attacker_rank=20,
+        defender_rank=10,
+        attacker_tier_key="xiaowei",
+        defender_tier_key="zhuhou",
+        attacker_streak_after=0,
+        is_revenge=False,
+        defender_daily_loss_so_far=0,
+        defender_daily_win_score_so_far=0,
+        defender_daily_win_coins_so_far=0,
+        same_attacker_defender_wins_today=0,
+        rules=rules,
+    )
+    assert (def_d, def_c) == (5, 0)
+
+    # 2. 游侠互打仍正常给防守分，但游侠（零掉分保护段）撞非保护高段不给防守分
+    _, rookie_peer_d, rookie_peer_c = compute_ladder_score_deltas(
+        attacker_won=False,
+        attacker_score=200,
+        defender_score=300,
+        attacker_rank=30,
+        defender_rank=25,
+        attacker_tier_key="youxia",
+        defender_tier_key="youxia",
+        attacker_streak_after=0,
+        is_revenge=False,
+        defender_daily_loss_so_far=0,
+        defender_daily_win_score_so_far=0,
+        defender_daily_win_coins_so_far=0,
+        rules=rules,
+    )
+    assert (rookie_peer_d, rookie_peer_c) == (5, 0)
+
+    _, cross_tier_d, cross_tier_c = compute_ladder_score_deltas(
+        attacker_won=False,
+        attacker_score=1100,
+        defender_score=1250,
+        attacker_rank=40,
+        defender_rank=20,
+        attacker_tier_key="youxia",
+        defender_tier_key="xiaowei",
+        attacker_streak_after=0,
+        is_revenge=False,
+        defender_daily_loss_so_far=0,
+        defender_daily_win_score_so_far=0,
+        defender_daily_win_coins_so_far=0,
+        rules=rules,
+    )
+    assert (cross_tier_d, cross_tier_c) == (0, 0)
+
+    # 3. 跨分差 >= 400 或同对手当日已贡献过防守加分 -> 0 分
+    _, wide_gap_d, _ = compute_ladder_score_deltas(
+        attacker_won=False,
+        attacker_score=1300,
+        defender_score=1700,
+        attacker_rank=40,
+        defender_rank=10,
+        attacker_tier_key="xiaowei",
+        defender_tier_key="zhuhou",
+        attacker_streak_after=0,
+        is_revenge=False,
+        defender_daily_loss_so_far=0,
+        defender_daily_win_score_so_far=0,
+        defender_daily_win_coins_so_far=0,
+        rules=rules,
+    )
+    assert wide_gap_d == 0
+
+    _, dup_atk_d, _ = compute_ladder_score_deltas(
+        attacker_won=False,
+        attacker_score=1500,
+        defender_score=1600,
+        attacker_rank=20,
+        defender_rank=10,
+        attacker_tier_key="xiaowei",
+        defender_tier_key="zhuhou",
+        attacker_streak_after=0,
+        is_revenge=False,
+        defender_daily_loss_so_far=0,
+        defender_daily_win_score_so_far=5,
+        defender_daily_win_coins_so_far=0,
+        same_attacker_defender_wins_today=1,
+        rules=rules,
+    )
+    assert dup_atk_d == 0
+
+    # 4. 端到端 challenge_ladder_opponent：同人第 2 次打输不重复加分、4 个不同对手封顶 15 分、全程 0 币
+    now = timezone.now()
+    season = get_or_create_active_ladder_season(now=now)
+
+    u_def = django_user_model.objects.create_user(username="ladder_antifarm_def", password="password123")
+    m_def = get_manor(u_def)
+    m_def.prestige = 5000
+    m_def.arena_coins = 0
+    m_def.save(update_fields=["prestige", "arena_coins"])
+    def_g1 = _make_guest(m_def, key="af_def_g1", level=80, force=900, hp_bonus=15000)
+    def_g2 = _make_guest(m_def, key="af_def_g2", level=80, force=900, hp_bonus=15000)
+    save_ladder_lineup(
+        m_def, side=ArenaLadderLineupSlot.Side.DEFENSE, team1_guest_ids=[def_g1.id], team2_guest_ids=[def_g2.id]
+    )
+    p_def = ArenaLadderParticipant.objects.create(
+        season=season,
+        manor=m_def,
+        score=1600,
+        peak_score=1600,
+        tier_key="zhuhou",
+        peak_tier_key="zhuhou",
+        daily_date=timezone.localdate(now),
+    )
+
+    attackers = []
+    for idx in range(4):
+        u_a = django_user_model.objects.create_user(username=f"ladder_antifarm_atk_{idx}", password="password123")
+        m_a = get_manor(u_a)
+        m_a.prestige = 3000
+        m_a.action_points = 500
+        m_a.save(update_fields=["prestige", "action_points"])
+        ag1 = _make_guest(m_a, key=f"af_atk_{idx}_1", level=5, force=15, hp_bonus=0)
+        ag2 = _make_guest(m_a, key=f"af_atk_{idx}_2", level=5, force=15, hp_bonus=0)
+        save_ladder_lineup(
+            m_a, side=ArenaLadderLineupSlot.Side.ATTACK, team1_guest_ids=[ag1.id], team2_guest_ids=[ag2.id]
+        )
+        p_a = ArenaLadderParticipant.objects.create(
+            season=season,
+            manor=m_a,
+            score=1500,
+            peak_score=1500,
+            tier_key="xiaowei",
+            peak_tier_key="xiaowei",
+            daily_date=timezone.localdate(now),
+            candidate_manor_ids=[m_def.id],
+        )
+        attackers.append((m_a, p_a))
+
+    # 攻击者 0 连续挑战两次（含常规二次 + 同日复仇失败）均战败：仅第一次 +5，后续均因同对手去重 +0
+    res_first = challenge_ladder_opponent(attackers[0][0], target_manor_id=m_def.id, action_token=uuid4(), now=now)
+    assert res_first["attacker_won"] is False
+    assert res_first["defender_score_delta"] == 5
+
+    attackers[0][1].refresh_from_db()
+    attackers[0][1].candidate_manor_ids = [m_def.id]
+    attackers[0][1].save(update_fields=["candidate_manor_ids"])
+    res_repeat = challenge_ladder_opponent(attackers[0][0], target_manor_id=m_def.id, action_token=uuid4(), now=now)
+    assert res_repeat["attacker_won"] is False
+    assert res_repeat["defender_score_delta"] == 0
+
+    revenge_source = ArenaLadderMatch.objects.create(
+        season=season,
+        attacker_manor=m_def,
+        defender_manor=attackers[0][0],
+        attacker_won=True,
+        attacker_score_before=1605,
+        attacker_score_after=1620,
+        attacker_score_delta=15,
+        defender_score_before=1500,
+        defender_score_after=1490,
+        defender_score_delta=-10,
+    )
+    res_revenge = challenge_ladder_opponent(
+        attackers[0][0], revenge_match_id=revenge_source.id, action_token=uuid4(), now=now
+    )
+    assert res_revenge["attacker_won"] is False
+    assert res_revenge["defender_score_delta"] == 0
+
+    # 攻击者 1、2 各送一次 -> 分别 +5（累计 10、15）；攻击者 3 送一次 -> 触顶 15 分，记 +0
+    expected_deltas = [5, 5, 0]
+    for (m_a, _p_a), expected_def_delta in zip(attackers[1:], expected_deltas):
+        res = challenge_ladder_opponent(m_a, target_manor_id=m_def.id, action_token=uuid4(), now=now)
+        assert res["attacker_won"] is False
+        assert res["defender_score_delta"] == expected_def_delta
+
+    p_def.refresh_from_db()
+    m_def.refresh_from_db()
+    assert p_def.score == 1615
+    assert p_def.daily_defense_count == 6
+    assert p_def.daily_defense_score_gain == 15
+    assert p_def.daily_defense_coins == 0
+    assert p_def.matches_played == 0
+    assert m_def.arena_coins == 0
+    assert (
+        ArenaLadderMatch.objects.filter(season=season, defender_manor=m_def, defender_coins_gained__gt=0).count() == 0
+    )
+
+
+@pytest.mark.django_db
+def test_virtual_circulation_enforces_daily_attack_defense_caps_and_role_semantics(django_user_model):
+    import random
+
+    from gameplay.services.arena.ladder_virtual import simulate_virtual_ladder_circulation
+
+    now = timezone.now()
+    rules = load_arena_ladder_rules()
+    season = get_or_create_active_ladder_season(now=now)
+
+    bot_manors = []
+    for idx in range(10):
+        u_bot = django_user_model.objects.create_user(username=f"ladder_vp_cap_{idx}", password="password123")
+        m_bot = get_manor(u_bot)
+        BotProfile.objects.create(
+            manor=m_bot,
+            archetype=BotProfile.Archetype.BALANCED,
+            state=BotProfile.State.ACTIVE,
+            prestige_band="senior",
+            target_prestige_band="senior",
+            current_prestige_band="senior",
+            is_ladder_dedicated=True,
+            ladder_target_quantile=0.55 + idx * 0.04,
+            growth_seed=800 + idx,
+            next_growth_at=now + timedelta(hours=1),
+            abandon_at=now + timedelta(days=30),
+            retire_at=now + timedelta(days=60),
+        )
+        ArenaLadderParticipant.objects.create(
+            season=season,
+            manor=m_bot,
+            score=1400 + idx * 15,
+            peak_score=1400 + idx * 15,
+            tier_key="xiaowei",
+            peak_tier_key="xiaowei",
+            is_virtual=True,
+            daily_date=timezone.localdate(now),
+        )
+        bot_manors.append(m_bot)
+
+    # 同日连续模拟 15 轮（超过每天 12 轮 Beat 调度），验证每日攻/防次数与防守分上限严格生效
+    total_simulated = 0
+    for round_idx in range(15):
+        total_simulated += simulate_virtual_ladder_circulation(
+            season,
+            rules=rules,
+            now=now,
+            pairs=250,
+            rng=random.Random(3000 + round_idx),
+        )
+    assert total_simulated > 0
+
+    participants = list(ArenaLadderParticipant.objects.filter(season=season, manor__in=bot_manors))
+    assert len(participants) == 10
+    for p in participants:
+        assert p.daily_challenges_used <= rules["virtual_players"]["daily_attack_limit"] == 6
+        assert p.daily_defense_count <= rules["virtual_players"]["daily_defense_limit"] == 6
+        assert p.daily_defense_score_gain <= rules["scoring"]["defender_daily_win_score_cap"] == 15
+        assert p.daily_defense_score_loss <= rules["scoring"]["defender_daily_loss_cap"] == 40
+        assert p.daily_defense_coins == 0
+        # 仅进攻角色计入 matches_played / wins / losses，且 daily_wins 与 wins 口径一致
+        assert p.matches_played == p.daily_challenges_used
+        assert p.wins + p.losses == p.matches_played
+        assert p.daily_wins == p.wins
+
+    # 当日全部虚拟玩家攻防额度耗尽后再跑一轮应为 0 场
+    for p in participants:
+        p.daily_challenges_used = 6
+        p.daily_defense_count = 6
+        p.save(update_fields=["daily_challenges_used", "daily_defense_count"])
+    assert simulate_virtual_ladder_circulation(season, rules=rules, now=now, pairs=250, rng=random.Random(999)) == 0
+
+    # 跨天自动清零日计数并恢复正常流转
+    tomorrow = now + timedelta(days=1)
+    next_day_sim = simulate_virtual_ladder_circulation(
+        season,
+        rules=rules,
+        now=tomorrow,
+        pairs=250,
+        rng=random.Random(1000),
+    )
+    assert next_day_sim > 0
+    refreshed = list(ArenaLadderParticipant.objects.filter(season=season, manor__in=bot_manors))
+    assert any(p.daily_date == timezone.localdate(tomorrow) and p.daily_challenges_used <= 1 for p in refreshed)
+
+    # 末尾名次在正偏移夹紧时只回退到相邻前一位，绝不回绕去撞榜首（idx=0）
+    class _BottomPositiveOffsetRng(random.Random):
+        def randrange(self, start, stop=None, step=1):
+            return (stop - 1) if stop is not None else 0
+
+        def randint(self, a, b):
+            return 5
+
+        def random(self):
+            return 0.999
+
+    day_after = now + timedelta(days=2)
+    ordered_by_score = list(
+        ArenaLadderParticipant.objects.filter(season=season, manor__in=bot_manors).order_by("-score", "id")
+    )
+    top_bot = ordered_by_score[0]
+    second_last_bot = ordered_by_score[-2]
+    assert (
+        simulate_virtual_ladder_circulation(
+            season,
+            rules=rules,
+            now=day_after,
+            pairs=1,
+            rng=_BottomPositiveOffsetRng(),
+        )
+        == 1
+    )
+    top_bot.refresh_from_db()
+    second_last_bot.refresh_from_db()
+    assert top_bot.daily_date != timezone.localdate(day_after)
+    assert second_last_bot.daily_date == timezone.localdate(day_after)
+    assert second_last_bot.daily_defense_count == 1

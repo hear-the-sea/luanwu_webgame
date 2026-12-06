@@ -105,12 +105,17 @@ def test_arena_population_adapter_does_not_depend_on_population_runtime() -> Non
 BOT_PROFILE_DIRECT_IMPORTS = {
     "gameplay/admin/bots.py": "read-only display, filters, and Admin type metadata",
     "gameplay/management/commands/audit_virtual_player_baseline.py": "read-only deterministic baseline sampling",
+    "gameplay/management/commands/repair_virtual_player_cultivation_state.py": "idempotent cultivation repair selection, row lock, and last_strength_increase_at refresh",
     "gameplay/services/arena/virtual_backfill.py": "typed arena backfill lineup contract",
     "gameplay/services/arena/virtual_reserve_fill.py": "reserve candidate reads and row locks",
     "gameplay/services/arena/virtual_reserve_pool.py": "reserve candidate reads, row locks, and state checks",
     "gameplay/services/jail.py": "read-only virtual captor selection for bounded daily cleanup",
+    "gameplay/services/jail_expiration.py": "read-only virtual captor check for prisoner expiration policy",
+    "gameplay/services/jail_return.py": "read-only virtual original-manor check during prisoner return settlement",
     "gameplay/services/raid/combat/loot.py": "read-only virtual defender rarity cap for raid loot",
+    "gameplay/services/raid/combat/loot_protection.py": "read-only virtual defender check for raid loot protection rules",
     "gameplay/services/raid/utils.py": "read-only attack eligibility",
+    "gameplay/services/resources.py": "read-only V2 virtual manor identification for retainer_count=0 production basis",
     "gameplay/services/virtual_player_core/arena_healing.py": "Arena healing sweep profile selection and execution boundary",
     "gameplay/services/virtual_player_core/bootstrap.py": "bootstrap profile contract and Archetype defaults",
     "gameplay/services/virtual_player_core/external_reconciliation.py": "reconciliation profile selection and locking boundary",
@@ -136,15 +141,18 @@ BOT_PROFILE_DIRECT_IMPORTS = {
     "gameplay/services/virtual_player_core/selectors.py": "read-only profile selectors and relation predicates",
     "gameplay/services/virtual_player_loot_limits.py": "read-only loot cap decision",
     "gameplay/services/virtual_player_core/runtime_preflight.py": "read-only V2 release, routing, and schema preflight",
+    "gameplay/tasks/resources.py": "read-only BotProfile.State.RETIRED exclusion in periodic resource sync",
     "scripts/simulate_virtual_players.py": "isolated simulation population setup, lifecycle snapshots, and audit reads",
     "guests/services/loyalty.py": "exclude virtual-player guests from loyalty mutations while keeping the guest service boundary explicit",
     "guests/services/template_reconciliation.py": "read-only virtual manor exclusion when sending guest rarity downgrade compensation messages",
+    "guests/services/training.py": "read-only dedicated ladder bot exclusion when starting auto-training",
 }
 
 BOT_PROFILE_RELATION_READERS = {
     "guests/admin.py": "label the existing GuestRecruitment bot_profile field in the read-only recruitment audit admin",
     "gameplay/services/virtual_player_core/recruitment.py": "exclude pending virtual recruitment through the Manor profile relation",
     "gameplay/management/commands/audit_virtual_player_baseline.py": "exclude virtual profiles from real samples",
+    "gameplay/management/commands/rename_virtual_players.py": "select virtual manors for dry-run and guarded batch renaming while excluding real players",
     "gameplay/management/commands/send_custom_guest_release_gifts.py": "exclude virtual profiles from the existing real-player release gift snapshot",
     "gameplay/selectors/arena/trial.py": "exclude virtual profiles from arena trial leaderboards",
     "gameplay/selectors/stats.py": "exclude virtual profiles from real-player activity counts",
@@ -162,6 +170,7 @@ BOT_PROFILE_RELATION_READERS = {
     "gameplay/admin/messages.py": "exclude virtual manors from default admin message recipients",
     "gameplay/services/global_mail.py": "exclude virtual manors from global mail delivery",
     "gameplay/tasks/global_mail.py": "exclude virtual manors from global mail backfill",
+    "gameplay/tasks/resources.py": "exclude retired and dedicated ladder virtual manors from periodic resource sync",
     "gameplay/services/global_announcement.py": "exclude virtual manors from global announcement delivery",
     "guests/models.py": "GuestRecruitment relation to the owning virtual profile",
     "guests/services/loyalty.py": "identify virtual-player guests before applying injury loyalty rules",
@@ -169,6 +178,7 @@ BOT_PROFILE_RELATION_READERS = {
 }
 
 BOT_PROFILE_GATE_A_WRITE_OWNERS = {
+    "gameplay/management/commands/repair_virtual_player_cultivation_state.py",
     "gameplay/services/virtual_player_core/maintenance_scheduled_cycles.py",
     "gameplay/services/virtual_player_core/policy_alignment.py",
     "gameplay/services/virtual_player_core/profile_store.py",

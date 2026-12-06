@@ -147,21 +147,21 @@ def _inventory(manor: Manor, *, inventory_id: int | None = None, key: str | None
     return item
 
 
-@transaction.atomic
 def ensure_custom_guest_card(manor: Manor) -> bool:
     if CustomGuestProgress.objects.filter(manor=manor, card_issued=True).exists():
         return False
-    manor = Manor.objects.select_for_update().get(pk=manor.pk)
     template = ItemTemplate.objects.filter(key=CUSTOM_GUEST_CARD_KEY).first()
     if template is None:
         return False
-    progress, _ = CustomGuestProgress.objects.select_for_update().get_or_create(manor=manor)
-    if progress.card_issued:
-        return False
-    add_item_to_inventory_locked(manor, template.key, 1, template=template, is_bound=True)
-    progress.card_issued = True
-    progress.save(update_fields=["card_issued"])
-    return True
+    with transaction.atomic():
+        manor = Manor.objects.select_for_update().get(pk=manor.pk)
+        progress, _ = CustomGuestProgress.objects.select_for_update().get_or_create(manor=manor)
+        if progress.card_issued:
+            return False
+        add_item_to_inventory_locked(manor, template.key, 1, template=template, is_bound=True)
+        progress.card_issued = True
+        progress.save(update_fields=["card_issued"])
+        return True
 
 
 @transaction.atomic
@@ -193,6 +193,9 @@ def create_custom_guest(manor: Manor, inventory_id: int, name: str, avatar_key: 
         initial_agility=attributes["agility"],
     )
     guest.restore_full_hp()
+    from .training import ensure_auto_training
+
+    ensure_auto_training(guest)
     progress.guest = guest
     progress.card_issued = True
     progress.save(update_fields=["guest", "card_issued"])
@@ -311,6 +314,9 @@ def advance_custom_guest(manor: Manor, guest_id: int, rng: RandomSource | None =
         else:
             target = GuestTemplate.objects.get(key=f"custom_guest_{stage['target']}")
             reset_custom_guest_level(guest, target_template=target)
+            from .training import ensure_auto_training
+
+            ensure_auto_training(guest)
         progress.failed_attempts = 0
     else:
         progress.failed_attempts += 1

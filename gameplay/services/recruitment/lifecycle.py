@@ -191,10 +191,12 @@ def finalize_troop_recruitment(recruitment: TroopRecruitment, send_notification:
     if manor_id is None:
         raise TroopRecruitmentNotFoundError(recruitment_id=recruitment_id)
 
+    from core.utils.db_locks import self_lock_targets
+
     with transaction.atomic():
         locked_manor = Manor.objects.select_for_update().get(pk=manor_id)
         locked_recruitment = (
-            TroopRecruitment.objects.select_for_update()
+            TroopRecruitment.objects.select_for_update(of=self_lock_targets())
             .select_related("manor", "manor__user")
             .filter(pk=recruitment_id, manor_id=locked_manor.pk)
             .first()

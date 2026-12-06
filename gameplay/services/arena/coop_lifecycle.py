@@ -30,7 +30,7 @@ def load_selected_guests_locked(locked_manor: Manor, selected_guest_ids: Iterabl
         Guest.objects.select_for_update(of=self_lock_targets())
         .filter(manor=locked_manor, id__in=requested_guest_ids)
         .select_related("template")
-        .prefetch_related("skills")
+        .prefetch_related("skills", "gear_items__template")
         .order_by("id")
     )
     if len(all_selected_guests) != len(requested_guest_ids):

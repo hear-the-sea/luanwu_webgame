@@ -9,7 +9,8 @@ from channels.testing import WebsocketCommunicator
 from django.core.cache import cache
 from django.test import SimpleTestCase
 from django_redis.exceptions import ConnectionInterrupted
-from redis.exceptions import RedisError
+from redis.exceptions import NoScriptError, RedisError
+from redis.exceptions import TimeoutError as RedisTimeoutError
 
 from websocket.backends.connection_limiter import ConnectionCapacityDecision
 from websocket.close_codes import SERVICE_UNAVAILABLE_CLOSE_CODE
@@ -831,3 +832,149 @@ class OnlineStatsConsumerTests(SimpleTestCase):
             assert consumer._remove_online_connection_sync(7) == 0
         finally:
             cache.delete = original_delete
+
+    def test_remove_online_connection_reuses_module_level_sha_across_instances(self):
+        from websocket.consumers import online_stats
+
+        calls = {"script_load": 0, "evalsha": 0, "eval": 0}
+
+        class _Redis:
+            def script_load(self, _script):
+                calls["script_load"] += 1
+                return "cached-sha"
+
+            def evalsha(self, sha, *_args):
+                assert sha == "cached-sha"
+                calls["evalsha"] += 1
+                return 0
+
+            def eval(self, *_args):
+                calls["eval"] += 1
+                return 0
+
+        redis = _Redis()
+        first = OnlineStatsConsumer()
+        second = OnlineStatsConsumer()
+        first._get_redis = lambda: redis  # type: ignore[method-assign]
+        second._get_redis = lambda: redis  # type: ignore[method-assign]
+
+        with patch.object(online_stats, "_online_stats_remove_script_sha", None):
+            assert first._remove_online_connection_sync(7) == 0
+            assert second._remove_online_connection_sync(8) == 0
+
+        assert calls == {"script_load": 1, "evalsha": 2, "eval": 0}
+
+    def test_remove_online_connection_falls_back_to_eval_only_on_noscript_not_timeout(self):
+        from websocket.consumers import online_stats
+
+        for timeout_exc in (TimeoutError("timed out"), RedisTimeoutError("redis timed out")):
+            eval_calls = 0
+
+            class _TimeoutRedis:
+                def evalsha(self, *_args):
+                    raise timeout_exc
+
+                def eval(self, *_args):
+                    nonlocal eval_calls
+                    eval_calls += 1
+                    return 0
+
+            consumer = OnlineStatsConsumer()
+            consumer._get_redis = lambda: _TimeoutRedis()  # type: ignore[method-assign]
+            with (
+                patch.object(online_stats, "_online_stats_remove_script_sha", "cached-sha"),
+                self.assertRaises(type(timeout_exc)),
+            ):
+                consumer._remove_online_connection_sync(7)
+            assert eval_calls == 0
+
+        noscript_calls = {"script_load": 0, "evalsha": 0, "eval": 0}
+
+        class _NoScriptRedis:
+            def script_load(self, _script):
+                noscript_calls["script_load"] += 1
+                return "reloaded-sha"
+
+            def evalsha(self, sha, *_args):
+                noscript_calls["evalsha"] += 1
+                if sha == "stale-sha":
+                    raise NoScriptError("NOSCRIPT")
+                return 1
+
+            def eval(self, *_args):
+                noscript_calls["eval"] += 1
+                return 2
+
+        consumer = OnlineStatsConsumer()
+        consumer._get_redis = lambda: _NoScriptRedis()  # type: ignore[method-assign]
+        with patch.object(online_stats, "_online_stats_remove_script_sha", "stale-sha"):
+            assert consumer._remove_online_connection_sync(7) == 2
+            assert online_stats._online_stats_remove_script_sha is None
+            assert consumer._remove_online_connection_sync(7) == 1
+
+        assert noscript_calls == {"script_load": 1, "evalsha": 2, "eval": 1}
+
+    def test_consumers_discard_joined_group_best_effort_on_abnormal_or_cancelled_exit(self):
+        class _User:
+            id = 21
+            is_authenticated = True
+            is_staff = False
+            is_superuser = False
+
+        async def _scenario():
+            for failure in (RuntimeError("accept boom"), asyncio.CancelledError()):
+                notif = NotificationConsumer()
+                notif.scope = {"user": _User(), "path": "/ws/notifications/"}
+                notif.channel_name = "notif-chan"
+                notif.channel_layer = AsyncMock()
+                notif._ensure_valid_session = AsyncMock(return_value=WebSocketSessionValidationResult.VALID)
+                notif.accept = AsyncMock(side_effect=failure)
+                with self.assertRaises(type(failure)):
+                    await notif.connect()
+                notif.channel_layer.group_discard.assert_awaited_once_with("user_21", "notif-chan")
+                await notif._cleanup_on_consumer_exit()
+                assert notif.channel_layer.group_discard.await_count == 1
+
+                stats = self._build_consumer()
+                stats.scope = {"user": _User(), "path": "/ws/online-stats/"}
+                stats._ensure_valid_session = AsyncMock(return_value=WebSocketSessionValidationResult.VALID)
+                stats.accept = AsyncMock(side_effect=failure)
+                with self.assertRaises(type(failure)):
+                    await stats.connect()
+                stats.channel_layer.group_discard.assert_awaited_once_with(stats.STATS_GROUP, stats.channel_name)
+
+                chat = WorldChatConsumer()
+                chat.scope = {"user": _User(), "path": "/ws/chat/world/"}
+                chat.channel_name = "chat-chan"
+                chat.channel_layer = AsyncMock()
+                chat._ensure_valid_session = AsyncMock(return_value=WebSocketSessionValidationResult.VALID)
+                chat._get_display_name = AsyncMock(return_value="玩家")
+                chat.accept = AsyncMock(side_effect=failure)
+                with self.assertRaises(type(failure)):
+                    await chat.connect()
+                chat.channel_layer.group_discard.assert_awaited_once_with(chat.GROUP_NAME, "chat-chan")
+
+            # Infrastructure error in group_discard must not mask the original error.
+            notif_infra = NotificationConsumer()
+            notif_infra.scope = {"user": _User(), "path": "/ws/notifications/"}
+            notif_infra.channel_name = "notif-infra"
+            notif_infra.channel_layer = AsyncMock()
+            notif_infra.channel_layer.group_discard.side_effect = ConnectionError("redis down")
+            notif_infra._ensure_valid_session = AsyncMock(return_value=WebSocketSessionValidationResult.VALID)
+            notif_infra.accept = AsyncMock(side_effect=RuntimeError("original error"))
+            with self.assertRaisesRegex(RuntimeError, "original error"):
+                await notif_infra.connect()
+
+            # Normal connect -> disconnect -> exit cleanup discards only once.
+            notif_ok = NotificationConsumer()
+            notif_ok.scope = {"user": _User(), "path": "/ws/notifications/"}
+            notif_ok.channel_name = "notif-ok"
+            notif_ok.channel_layer = AsyncMock()
+            notif_ok._ensure_valid_session = AsyncMock(return_value=WebSocketSessionValidationResult.VALID)
+            notif_ok.accept = AsyncMock()
+            await notif_ok.connect()
+            await notif_ok.disconnect(1000)
+            await notif_ok._cleanup_on_consumer_exit()
+            notif_ok.channel_layer.group_discard.assert_awaited_once_with("user_21", "notif-ok")
+
+        asyncio.run(_scenario())

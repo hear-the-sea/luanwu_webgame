@@ -56,15 +56,18 @@ def get_treasury_used_space(manor: Manor) -> int:
     Returns:
         已使用空间
     """
-    items = InventoryItem.objects.filter(
-        manor=manor, storage_location=InventoryItem.StorageLocation.TREASURY
-    ).select_related("template")
+    from django.db.models import F, Sum
 
-    total_space = 0
-    for item in items:
-        total_space += item.template.storage_space * item.quantity
-
-    return total_space
+    total_space = (
+        InventoryItem.objects.filter(
+            manor=manor,
+            storage_location=InventoryItem.StorageLocation.TREASURY,
+        ).aggregate(
+            total=Sum(F("quantity") * F("template__storage_space"))
+        )["total"]
+        or 0
+    )
+    return int(total_space)
 
 
 def get_warehouse_used_space(manor: Manor) -> int:
@@ -160,10 +163,12 @@ def move_item_to_warehouse(manor: Manor, item_id: int, quantity: int) -> None:
     """
     if quantity <= 0:
         raise AssertionError("move_item_to_warehouse requires positive quantity")
+    from core.utils.db_locks import self_lock_targets
+
     manor = Manor.objects.select_for_update().get(pk=manor.pk)
     # 获取藏宝阁中的物品
     treasury_item = (
-        InventoryItem.objects.select_for_update()
+        InventoryItem.objects.select_for_update(of=self_lock_targets())
         .filter(id=item_id, manor=manor, storage_location=InventoryItem.StorageLocation.TREASURY)
         .select_related("template")
         .first()

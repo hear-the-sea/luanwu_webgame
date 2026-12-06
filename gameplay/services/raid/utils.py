@@ -163,6 +163,7 @@ def can_attack_target(
     use_cached_recent_attacks: bool = True,
     check_defeat_protection: bool = True,
     check_stale_bot: bool = True,
+    check_ladder_bot: bool = True,
 ) -> Tuple[bool, str]:
     """
     检查是否可以攻击目标庄园。
@@ -196,6 +197,7 @@ def can_attack_target(
         use_cached_recent_attacks=use_cached_recent_attacks,
         check_defeat_protection=check_defeat_protection,
         check_stale_bot=check_stale_bot,
+        check_ladder_bot=check_ladder_bot,
     )
     if target_block_reason:
         return False, target_block_reason
@@ -218,10 +220,11 @@ def get_target_attack_block_reason(
     use_cached_recent_attacks: bool = True,
     check_defeat_protection: bool = True,
     check_stale_bot: bool = True,
+    check_ladder_bot: bool = True,
 ) -> str:
     """Return a blocker shared by every potential attacker for this target."""
     del recent_attacks, now, use_cached_recent_attacks, check_defeat_protection
-    if BotProfile.objects.filter(manor_id=defender.id, is_ladder_dedicated=True).exists():
+    if check_ladder_bot and BotProfile.objects.filter(manor_id=defender.id, is_ladder_dedicated=True).exists():
         return "该排位宿敌不可在大地图踢馆"
     if (
         check_stale_bot

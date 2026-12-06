@@ -223,7 +223,8 @@ def execute_cavalry_exchange_locked(
     quantity: int,
     *,
     reviewed_by: Any = None,
-) -> int:
+    is_whitelist: bool = False,
+) -> GuildExchangeLog:
     """在已持 Manor -> Guild -> GuildMember 锁的事务内发放嗜血铁骑。"""
     from .warehouse import _validate_weekly_personal_limit
 
@@ -262,18 +263,25 @@ def execute_cavalry_exchange_locked(
         raise GuildWarehouseError("嗜血铁骑库存不足，兑换失败")
     _add_troops_batch(manor_locked, {CAVALRY_ITEM_KEY: quantity}, enforce_capacity=False)
     GuildWarehouse.objects.filter(pk=stock.pk, quantity=0).delete()
-    GuildExchangeLog.objects.create(
+    exchange_log = GuildExchangeLog.objects.create(
         guild=guild_locked,
         member=member_locked,
         item_key=CAVALRY_ITEM_KEY,
         quantity=quantity,
         contribution_cost=total_cost,
         reviewed_by=reviewed_by,
+        is_whitelist=is_whitelist,
     )
-    return total_cost
+    return exchange_log
 
 
-def exchange_guild_cavalry(member: GuildMember, quantity: int = 1, *, reviewed_by: Any = None) -> None:
+def exchange_guild_cavalry(
+    member: GuildMember,
+    quantity: int = 1,
+    *,
+    reviewed_by: Any = None,
+    is_whitelist: bool = False,
+) -> None:
     """贡献兑换直接发放护院；与普通仓库共用每日次数和兑换日志。"""
     _validate_quantity(quantity, operation_label="兑换")
     with transaction.atomic():
@@ -290,4 +298,5 @@ def exchange_guild_cavalry(member: GuildMember, quantity: int = 1, *, reviewed_b
             member_locked,
             quantity,
             reviewed_by=reviewed_by,
+            is_whitelist=is_whitelist,
         )

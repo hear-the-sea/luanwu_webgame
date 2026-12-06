@@ -7,9 +7,22 @@ from django.db import transaction
 from django.utils import timezone
 
 from core.exceptions import ScoutRetreatStateError
+from core.utils.db_locks import self_lock_targets
 
-from ...models import ScoutRecord
+from ...models import Manor, ScoutRecord
 from ..pvp_runtime.lifecycle import TravelTimeline
+
+
+def _lock_scout_manors(scout_record_model: Any, record_pk: Any) -> dict[int, Manor] | None:
+    manor_ids = scout_record_model.objects.filter(pk=record_pk).values_list("attacker_id", "defender_id").first()
+    if manor_ids is None:
+        return None
+    ordered_manor_ids = sorted({int(manor_id) for manor_id in manor_ids if manor_id is not None})
+    if not ordered_manor_ids:
+        return {}
+    return {
+        manor.pk: manor for manor in Manor.objects.select_for_update().filter(pk__in=ordered_manor_ids).order_by("pk")
+    }
 
 
 def finalize_scout_return_command(
@@ -23,8 +36,11 @@ def finalize_scout_return_command(
     current_time = now or timezone.now()
 
     with transaction.atomic():
+        locked_manors = _lock_scout_manors(scout_record_model, record.pk)
+        if locked_manors is None:
+            return
         locked_record = (
-            scout_record_model.objects.select_for_update()
+            scout_record_model.objects.select_for_update(of=self_lock_targets())
             .select_related("attacker", "defender")
             .filter(pk=record.pk)
             .first()
@@ -32,6 +48,10 @@ def finalize_scout_return_command(
 
         if not locked_record or locked_record.status != scout_record_model.Status.RETURNING:
             return
+        if locked_record.attacker_id in locked_manors:
+            locked_record.attacker = locked_manors[locked_record.attacker_id]
+        if locked_record.defender_id in locked_manors:
+            locked_record.defender = locked_manors[locked_record.defender_id]
 
         if locked_record.was_retreated:
             locked_record.status = scout_record_model.Status.FAILED
@@ -69,12 +89,20 @@ def request_scout_retreat_command(
     current_time = now_fn()
 
     with transaction.atomic():
+        locked_manors = _lock_scout_manors(scout_record_model, record.pk)
+        if locked_manors is None:
+            raise ScoutRetreatStateError()
         locked_record = (
-            scout_record_model.objects.select_for_update().select_related("attacker").filter(pk=record.pk).first()
+            scout_record_model.objects.select_for_update(of=self_lock_targets())
+            .select_related("attacker")
+            .filter(pk=record.pk)
+            .first()
         )
 
         if not locked_record or locked_record.status != scout_record_model.Status.SCOUTING:
             raise ScoutRetreatStateError()
+        if locked_record.attacker_id in locked_manors:
+            locked_record.attacker = locked_manors[locked_record.attacker_id]
 
         retreat_schedule = TravelTimeline.from_activity(locked_record).retreat_schedule(now=current_time)
         locked_record.status = scout_record_model.Status.RETURNING

@@ -93,6 +93,7 @@ def test_finalize_guild_mission_returns_survivors_and_awards_ruby(django_user_mo
     options = captured.get("options")
     assert options is not None
     assert options.attacker_tech_levels == {"archer_attack": 6, "archer_hp": 3}
+    assert options.apply_victory_loyalty is False
     assert run.status == "completed"
     assert run.completed_at == now
     assert run.battle_report_id == report.id
@@ -707,3 +708,63 @@ def test_finalize_guild_mission_bad_enemy_config_releases_troops(django_user_mod
 
     assert run.status == GuildMissionRun.Status.FAILED
     assert storage.count == 5
+
+
+@pytest.mark.django_db(transaction=True)
+def test_finalize_guild_mission_uses_self_lock_targets_and_skips_victory_loyalty(django_user_model, monkeypatch):
+    from django.db.models import QuerySet
+
+    from guilds.services import guild_missions as guild_mission_service
+
+    leader, leader_manor = create_user_with_manor(django_user_model, "guild_mission_loyalty_lock_leader")
+    guild = Guild.objects.create(name="帮会任务锁与忠诚帮", founder=leader, is_active=True)
+    leader_member = GuildMember.objects.create(guild=guild, user=leader, position="leader")
+    template = GuildMissionTemplate.objects.create(
+        key="guild_loyalty_lock_task",
+        name="锁与忠诚任务",
+        description="",
+        difficulty="junior",
+        task_type="guest",
+        base_duration_seconds=60,
+        ruby_reward=0,
+        recommended_guest_count=1,
+        allow_troops=False,
+        enemy_guests=[],
+        enemy_troops={},
+        enemy_technology={},
+        is_active=True,
+    )
+    guest = create_guest(manor=leader_manor, template=create_template("guild_loyalty_lock_tpl"), name="快照先锋")
+    guest.loyalty = 50
+    guest.save(update_fields=["loyalty"])
+    run = GuildMissionRun.objects.create(
+        guild=guild,
+        template=template,
+        started_by=leader_member,
+        status=GuildMissionRun.Status.ACTIVE,
+        selected_guest_count=1,
+        ruby_reward=0,
+        guest_ids=[guest.id],
+        guest_snapshots=build_guest_battle_snapshots([guest], include_identity=True),
+        troop_loadout={},
+    )
+
+    recorded_of: list[tuple[str, ...]] = []
+    original_sfu = QuerySet.select_for_update
+
+    def _spy_sfu(self_qs, *args, **kwargs):
+        if self_qs.model is GuildMissionRun:
+            recorded_of.append(tuple(kwargs.get("of", ())))
+        return original_sfu(self_qs, *args, **kwargs)
+
+    monkeypatch.setattr(QuerySet, "select_for_update", _spy_sfu)
+    monkeypatch.setattr("guilds.services.guild_missions.self_lock_targets", lambda: ("self",))
+
+    assert guild_mission_service.finalize_guild_mission_run(run) is True
+    run.refresh_from_db()
+    guest.refresh_from_db(fields=["loyalty"])
+    assert run.status == GuildMissionRun.Status.COMPLETED
+    assert run.battle_report is not None
+    assert run.battle_report.winner == "attacker"
+    assert guest.loyalty == 50
+    assert ("self",) in recorded_of

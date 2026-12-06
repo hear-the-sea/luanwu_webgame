@@ -32,6 +32,7 @@ def test_folk_legends_reference_existing_skills_and_match_importer_and_migration
     boss_hp_rebalance = import_module("gameplay.migrations.0283_boss_hp_callback")
     mission_rebalance_289 = import_module("gameplay.migrations.0289_high_difficulty_mission_rebalance")
     mission_rebalance_299 = import_module("gameplay.migrations.0299_rebalance_mission_difficulty_curve")
+    mission_rebalance_314 = import_module("gameplay.migrations.0314_rebalance_endgame_mission_difficulty")
     skills = {row["key"] for row in yaml.safe_load((DATA / "guest_skills.yaml").read_text())["skills"]}
     heroes = yaml.safe_load((DATA / "guests/folk_legends.yaml").read_text())["heroes"]
     assert set(MISSIONS) == set(PERSONAL_GUILD_MISSION_KEYS) == set(rules.MISSION_DEFAULTS)
@@ -53,6 +54,7 @@ def test_folk_legends_reference_existing_skills_and_match_importer_and_migration
             "base_travel_time": 2400,
             **mission_rebalance_289.MISSION_UPDATES.get(key, {}),
             **mission_rebalance_299.MISSION_UPDATES.get(key, {}),
+            **mission_rebalance_314.MISSION_UPDATES.get(key, {}),
         }
         assert {field: value for field, value in mission.items() if field != "key"} == expected
         assert mission["guest_only"] and mission["mission_card_daily_limit"] == 0

@@ -112,10 +112,13 @@ def _load_report_message_for_manor(report: "BattleReport", *, manor_id: int):
     Message = apps.get_model("gameplay", "Message")
     messages = Message.objects.filter(battle_report_id=report_id, manor_id=manor_id).order_by("-created_at", "-id")
     auxiliary_titles = {"门客被俘通知", "唯一门客失去通知", "监牢俘虏被夺通知", "监牢俘虏夺取通知"}
+    first_message = None
     for message in messages:
+        if first_message is None:
+            first_message = message
         if str(getattr(message, "title", "") or "").strip() not in auxiliary_titles:
             return message
-    return messages.first()
+    return first_message
 
 
 def _resolve_guild_raid_player_side(guild_raid_run: Any, *, report: "BattleReport", manor_id: int) -> str | None:
@@ -290,7 +293,10 @@ def resolve_report_runtime_context(report: "BattleReport", *, manor_id: int) -> 
             return {"player_side": "defender", "raid_run": None}
         return {"player_side": "attacker", "raid_run": None}
 
+    checked_tables: set[str] = set()
+
     if battle_type == "arena_coop":
+        checked_tables.add("arena_coop")
         arena_coop_event = _load_arena_coop_event_for_report(report)
         if arena_coop_event:
             side = "attacker" if arena_coop_event.entries.filter(manor_id=manor_id).exists() else "spectator"
@@ -319,11 +325,13 @@ def resolve_report_runtime_context(report: "BattleReport", *, manor_id: int) -> 
         return {"player_side": "attacker", "raid_run": None}
 
     if battle_type == "guild_raid":
+        checked_tables.add("guild_raid")
         guild_raid_run = _load_guild_raid_run_for_report(report)
         if guild_raid_run:
             return _resolve_guild_raid_context(guild_raid_run, report=report, manor_id=manor_id)
 
     if battle_type == "guild_mission":
+        checked_tables.add("guild_mission")
         if _load_guild_mission_run_for_report(report):
             return {"player_side": "attacker", "raid_run": None}
 
@@ -334,26 +342,29 @@ def resolve_report_runtime_context(report: "BattleReport", *, manor_id: int) -> 
             "raid_run": None,
         }
 
-    # 兼容历史/自定义 battle_type 战报的兜底查找链。
+    # 兼容历史/自定义 battle_type 战报的兜底查找链（跳过上方已查过且未命中的表）。
     raid_run = _load_raid_run_for_report(report)
     if raid_run:
         side = "defender" if raid_run.defender_id == manor_id else "attacker"
         return {"player_side": side, "raid_run": raid_run}
 
-    arena_ctx = _resolve_arena_runtime_context(report, manor_id=manor_id)
-    if arena_ctx is not None:
-        return arena_ctx
+    if "arena_coop" not in checked_tables:
+        arena_ctx = _resolve_arena_runtime_context(report, manor_id=manor_id)
+        if arena_ctx is not None:
+            return arena_ctx
 
-    guild_mission_run = _load_guild_mission_run_for_report(report)
-    if guild_mission_run:
-        return {"player_side": "attacker", "raid_run": None}
+    if "guild_mission" not in checked_tables:
+        guild_mission_run = _load_guild_mission_run_for_report(report)
+        if guild_mission_run:
+            return {"player_side": "attacker", "raid_run": None}
 
     if _load_guild_weekly_boss_attack_for_report(report):
         return {"player_side": "attacker", "raid_run": None}
 
-    guild_raid_run = _load_guild_raid_run_for_report(report)
-    if guild_raid_run:
-        return _resolve_guild_raid_context(guild_raid_run, report=report, manor_id=manor_id)
+    if "guild_raid" not in checked_tables:
+        guild_raid_run = _load_guild_raid_run_for_report(report)
+        if guild_raid_run:
+            return _resolve_guild_raid_context(guild_raid_run, report=report, manor_id=manor_id)
 
     inferred_side = infer_side_from_guest_ownership(report, manor_id)
     if inferred_side:
@@ -1046,7 +1057,9 @@ def resolve_display_drops(
     player_side: str,
     raid_run=None,
 ) -> dict[str, int]:
-    raid_run = raid_run or resolve_report_raid_run(report)
+    battle_type = str(getattr(report, "battle_type", "") or "").strip()
+    if raid_run is None and battle_type in {"", "raid"}:
+        raid_run = resolve_report_raid_run(report)
     if not raid_run:
         return report.drops or {}
 

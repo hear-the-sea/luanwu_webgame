@@ -460,6 +460,17 @@ def test_arena_trial_biweekly_settlement_excludes_bots_and_is_idempotent(manor_f
     real_top.refresh_from_db()
     assert int(real_top.arena_coins) == coins_top
 
+    # 模拟阶段 B 中断：周期已 SETTLED 但第 2 名尚未发奖，重跑应仅补发第 2 名且 settled_count 保持 0
+    p_sec.ranking_reward_settled = False
+    p_sec.save(update_fields=["ranking_reward_settled"])
+    assert settle_due_arena_trial_cycles(now=now) == 0
+    real_top.refresh_from_db()
+    real_second.refresh_from_db()
+    p_sec.refresh_from_db()
+    assert int(real_top.arena_coins) == coins_top
+    assert int(real_second.arena_coins) == coins_sec + 400
+    assert p_sec.ranking_reward_settled is True
+
 
 def test_arena_trial_scaled_ai_guest_target_hp_override() -> None:
     import random

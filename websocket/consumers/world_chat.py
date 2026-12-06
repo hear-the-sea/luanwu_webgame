@@ -5,7 +5,6 @@ from functools import partial
 from uuid import UUID
 
 from asgiref.sync import sync_to_async
-from channels.db import database_sync_to_async
 from channels.generic.websocket import AsyncJsonWebsocketConsumer
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
@@ -26,6 +25,7 @@ from gameplay.services.world_chat_delivery import (
 from websocket.close_codes import AUTHENTICATION_REQUIRED_CLOSE_CODE
 from websocket.close_codes import INVALID_SESSION_CLOSE_CODE as STALE_SESSION_CLOSE_CODE
 from websocket.exceptions import WorldChatInfrastructureError
+from websocket.runtime import websocket_db_sync_to_async
 
 from .session_guard import SingleSessionWebSocketMixin, WebSocketSessionValidationResult
 from .world_chat_support import (
@@ -64,6 +64,7 @@ class WorldChatConsumer(SingleSessionWebSocketMixin, AsyncJsonWebsocketConsumer)
     HISTORY_UNAVAILABLE_MESSAGE = "历史消息暂时不可用，已跳过历史记录加载"
 
     _history_degraded: bool = False
+    _group_joined: bool = False
 
     async def connect(self):
         user = self.scope.get("user")
@@ -91,20 +92,31 @@ class WorldChatConsumer(SingleSessionWebSocketMixin, AsyncJsonWebsocketConsumer)
         self.display_name = await self._get_display_name(self.user_id)
 
         await self.channel_layer.group_add(self.GROUP_NAME, self.channel_name)
-        await self.accept()
+        self._group_joined = True
+        try:
+            await self.accept()
 
-        history = await self._get_history()
-        await send_connect_payloads(
-            self.send_json,
-            channel=self.CHANNEL,
-            user_id=self.user_id,
-            display_name=self.display_name,
-            history=history,
-            history_degraded=self._history_degraded,
-            history_status_message=self.HISTORY_UNAVAILABLE_MESSAGE if self._history_degraded else "",
-        )
+            history = await self._get_history()
+            await send_connect_payloads(
+                self.send_json,
+                channel=self.CHANNEL,
+                user_id=self.user_id,
+                display_name=self.display_name,
+                history=history,
+                history_degraded=self._history_degraded,
+                history_status_message=self.HISTORY_UNAVAILABLE_MESSAGE if self._history_degraded else "",
+            )
+        except BaseException:
+            await self._cleanup_on_consumer_exit()
+            raise
+
+    async def _cleanup_on_consumer_exit(self) -> None:
+        if self._group_joined:
+            self._group_joined = False
+            await self._discard_channel_group_best_effort(self.GROUP_NAME)
 
     async def disconnect(self, close_code):
+        self._group_joined = False
         await self.channel_layer.group_discard(self.GROUP_NAME, self.channel_name)
 
     async def _process_send_message(self, content: dict) -> None:
@@ -273,7 +285,7 @@ class WorldChatConsumer(SingleSessionWebSocketMixin, AsyncJsonWebsocketConsumer)
             cache_infrastructure_exceptions=CACHE_INFRASTRUCTURE_EXCEPTIONS,
         )
 
-    @database_sync_to_async
+    @websocket_db_sync_to_async
     def _get_display_name(self, user_id: int) -> str:
         return resolve_display_name_sync(
             user_id=user_id,
@@ -303,7 +315,7 @@ class WorldChatConsumer(SingleSessionWebSocketMixin, AsyncJsonWebsocketConsumer)
             log_extra={"attempt_id": attempt_id, "status": status},
         )
 
-    @database_sync_to_async
+    @websocket_db_sync_to_async
     def _create_world_chat_attempt(self, *, operation_id: str, raw_text: str) -> dict:
         if self.user_id is None:
             raise WorldChatValidationError("用户编号必须是正整数")
@@ -339,7 +351,7 @@ class WorldChatConsumer(SingleSessionWebSocketMixin, AsyncJsonWebsocketConsumer)
         return messages
 
     async def _get_history(self) -> list[dict]:
-        return await sync_to_async(self._get_history_sync, thread_sensitive=True)()
+        return await sync_to_async(self._get_history_sync, thread_sensitive=False)()
 
     def _rate_limit_sync(self, user_id: int | None) -> tuple[bool, int | None]:
         redis = self._get_redis()
@@ -351,4 +363,4 @@ class WorldChatConsumer(SingleSessionWebSocketMixin, AsyncJsonWebsocketConsumer)
         )
 
     async def _rate_limit(self, user_id: int | None) -> tuple[bool, int | None]:
-        return await sync_to_async(self._rate_limit_sync, thread_sensitive=True)(user_id)
+        return await sync_to_async(self._rate_limit_sync, thread_sensitive=False)(user_id)

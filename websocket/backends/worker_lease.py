@@ -7,6 +7,7 @@ import logging
 import re
 import uuid
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 
 from asgiref.sync import sync_to_async
 from django.conf import settings
@@ -67,6 +68,7 @@ class WebSocketWorkerLeaseManager:
         self._worker_id: str | None = None
         self._heartbeat_task: asyncio.Task[None] | None = None
         self._lifecycle_lock = asyncio.Lock()
+        self._executor: ThreadPoolExecutor | None = None
 
     @property
     def worker_id(self) -> str | None:
@@ -109,11 +111,28 @@ class WebSocketWorkerLeaseManager:
                         if current_task is not None and current_task.cancelling():
                             raise
             finally:
-                if self._worker_id is not None:
-                    try:
-                        await self._delete_worker_lease()
-                    except INFRASTRUCTURE_EXCEPTIONS:
-                        logger.warning("WebSocket worker lease cleanup failed", exc_info=True)
+                try:
+                    if self._worker_id is not None:
+                        try:
+                            await self._delete_worker_lease()
+                        except INFRASTRUCTURE_EXCEPTIONS:
+                            logger.warning("WebSocket worker lease cleanup failed", exc_info=True)
+                finally:
+                    self._shutdown_executor()
+
+    def _get_executor(self) -> ThreadPoolExecutor:
+        if self._executor is None:
+            self._executor = ThreadPoolExecutor(
+                max_workers=1,
+                thread_name_prefix="ws-worker-lease",
+            )
+        return self._executor
+
+    def _shutdown_executor(self) -> None:
+        executor = self._executor
+        self._executor = None
+        if executor is not None:
+            executor.shutdown(wait=False)
 
     def _get_or_create_worker_id(self) -> str:
         if self._worker_id is None:
@@ -131,7 +150,7 @@ class WebSocketWorkerLeaseManager:
                 ttl_seconds=int(settings.WEBSOCKET_WORKER_LEASE_TTL_SECONDS),
             )
 
-        await sync_to_async(refresh, thread_sensitive=True)()
+        await sync_to_async(refresh, thread_sensitive=False, executor=self._get_executor())()
 
     async def _delete_worker_lease(self) -> None:
         worker_id = self._worker_id
@@ -142,7 +161,7 @@ class WebSocketWorkerLeaseManager:
             redis = get_redis_connection("default")
             delete_worker_lease(redis, worker_id=worker_id)
 
-        await sync_to_async(delete, thread_sensitive=True)()
+        await sync_to_async(delete, thread_sensitive=False, executor=self._get_executor())()
 
     async def _run_heartbeat(self) -> None:
         while True:

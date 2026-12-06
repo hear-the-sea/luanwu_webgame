@@ -678,9 +678,11 @@ def _consume_equipment_costs_for_recruitment(
     if not equipment_costs:
         return {}
 
+    from core.utils.db_locks import self_lock_targets
+
     locked_items = {
         item.template.key: item
-        for item in InventoryItem.objects.select_for_update()
+        for item in InventoryItem.objects.select_for_update(of=self_lock_targets())
         .filter(
             manor=manor,
             template__key__in=equipment_costs,

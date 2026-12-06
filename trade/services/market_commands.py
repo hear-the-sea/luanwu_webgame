@@ -1,11 +1,14 @@
 from __future__ import annotations
 
+import logging
 from decimal import ROUND_CEILING, Decimal
 
-from django.db import transaction
+from django.db import DatabaseError, transaction
 from django.utils import timezone
 
 from core.exceptions import TradeValidationError
+
+logger = logging.getLogger(__name__)
 
 
 def create_market_listing(
@@ -182,7 +185,15 @@ def purchase_market_listing(
     )
     transaction_record.buyer_mail_sent = buyer_mail_sent
     transaction_record.seller_mail_sent = seller_mail_sent
-    transaction_record.save(update_fields=["buyer_mail_sent", "seller_mail_sent"])
+    try:
+        transaction_record.save(update_fields=["buyer_mail_sent", "seller_mail_sent"])
+    except DatabaseError:
+        logger.warning(
+            "Market purchase committed but failed to update mail_sent flags: transaction_id=%s listing_id=%s",
+            getattr(transaction_record, "pk", None),
+            getattr(listing, "pk", None),
+            exc_info=True,
+        )
     return transaction_record
 
 

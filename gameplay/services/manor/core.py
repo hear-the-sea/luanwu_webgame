@@ -20,6 +20,7 @@ from django.utils import timezone
 
 from common.utils.celery import safe_apply_async
 from core.exceptions import BuildingConcurrentUpgradeLimitError, BuildingMaxLevelError, BuildingUpgradingError
+from core.utils.db_locks import self_lock_targets
 from core.utils.imports import is_missing_target_import
 from core.utils.infrastructure import NOTIFICATION_INFRASTRUCTURE_EXCEPTIONS
 from core.utils.time_scale import scale_duration
@@ -627,7 +628,7 @@ def finalize_building_upgrade(
     with transaction.atomic():
         locked_manor = Manor.objects.select_for_update().get(pk=manor_id)
         locked_building = (
-            Building.objects.select_for_update()
+            Building.objects.select_for_update(of=self_lock_targets())
             .select_related("building_type")
             .filter(pk=building_id, manor_id=locked_manor.pk)
             .first()
@@ -749,7 +750,7 @@ def start_upgrade(building: Building) -> None:
     with transaction.atomic():
         locked_manor = Manor.objects.select_for_update().get(pk=manor.pk)
         locked_building = (
-            Building.objects.select_for_update()
+            Building.objects.select_for_update(of=self_lock_targets())
             .select_related("building_type")
             .get(pk=building.pk, manor_id=locked_manor.pk)
         )

@@ -55,8 +55,10 @@ def _validate_and_normalize_raid_inputs(
 
 
 def _load_and_validate_attacker_guests(attacker: Manor, guest_ids: List[int]) -> list[Guest]:
+    from core.utils.db_locks import self_lock_targets
+
     guests = list(
-        attacker.guests.select_for_update()
+        attacker.guests.select_for_update(of=self_lock_targets())
         .filter(id__in=guest_ids)
         .select_related("template")
         .prefetch_related("skills")

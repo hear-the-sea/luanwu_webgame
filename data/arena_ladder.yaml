@@ -11,7 +11,7 @@ entry:
   default_title_below_prestige: "平民"
   max_guests_total: 20
   max_guests_per_team: 14
-  daily_free_challenges: 5
+  daily_free_challenges: 6
   action_point_cost: 20
   extra_purchase_costs: [20, 30]
   daily_same_opponent_limit: 2
@@ -45,9 +45,11 @@ scoring:
   defender_loss_max: 15
   defender_daily_loss_cap: 40
   defender_win_score: 5
-  defender_daily_win_score_cap: 25
-  defender_win_coins: 5
-  defender_daily_win_coins_cap: 25
+  defender_daily_win_score_cap: 15
+  defender_win_coins: 0
+  defender_daily_win_coins_cap: 0
+  defender_win_max_score_gap: 400
+  defender_win_same_attacker_daily_limit: 1
   defender_defeat_cooldown_seconds: 900
   promotion_shield_matches: 2
 
@@ -208,6 +210,10 @@ virtual_players:
   dedicated_high_tier_target: 160
   sync_batch_size: 40
   simulation_pairs_per_run: 250
+  daily_attack_limit: 6
+  daily_defense_limit: 6
+  max_attacks_per_run: 1
+  max_defenses_per_run: 1
   real_sample_days: 14
   daily_catchup_ratio: 0.30
   wending_virtual_cap: 50

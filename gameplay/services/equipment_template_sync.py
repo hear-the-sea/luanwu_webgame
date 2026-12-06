@@ -7,6 +7,7 @@ from typing import Iterable
 from django.core.cache import cache
 from django.db import transaction
 
+from core.utils.db_locks import self_lock_targets
 from core.utils.infrastructure import CACHE_INFRASTRUCTURE_EXCEPTIONS
 from gameplay.models import InventoryItem, ItemTemplate, Manor
 from gameplay.services.equipment_affixes import BASE_KEY_FIELD, BASE_NAME_FIELD
@@ -293,7 +294,7 @@ def _sync_locked_equipment_templates(
         return created_count, 0, 0, 0
 
     gear_items = list(
-        GearItem.objects.select_for_update()
+        GearItem.objects.select_for_update(of=self_lock_targets())
         .select_related("template")
         .filter(template_id__in=affected_template_ids)
         .order_by("id")
@@ -301,7 +302,9 @@ def _sync_locked_equipment_templates(
     affected_guest_ids = sorted({gear.guest_id for gear in gear_items if gear.guest_id is not None})
     guests = {
         guest.id: guest
-        for guest in Guest.objects.select_for_update().select_related("template").filter(id__in=affected_guest_ids)
+        for guest in Guest.objects.select_for_update(of=self_lock_targets())
+        .select_related("template")
+        .filter(id__in=affected_guest_ids)
     }
 
     for old_template_id, target_template in alias_template_targets.items():

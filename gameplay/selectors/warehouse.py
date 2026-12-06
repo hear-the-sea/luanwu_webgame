@@ -23,7 +23,6 @@ from guests.avatar import get_guest_disguise_avatar_options
 from guests.models import GuestStatus, GuestTemplate
 from guests.services.world_unique import (
     SENGOKU_CARD_WORLD_UNIQUE_TEMPLATE_KEYS,
-    get_world_unique_guest_status,
     get_world_unique_guest_statuses,
     get_world_unique_scroll_target_key,
 )
@@ -378,11 +377,8 @@ def _annotate_player_choice_guest_cards(items: list) -> None:
     if not cards:
         return
     templates = {template.key: template for template in GuestTemplate.objects.filter(key__in=choice_keys)}
-    statuses = {
-        key: get_world_unique_guest_status(template_key=key)
-        for key, template in templates.items()
-        if template.is_world_unique
-    }
+    unique_keys = [key for key, template in templates.items() if template.is_world_unique]
+    statuses = get_world_unique_guest_statuses(unique_keys) if unique_keys else {}
     for item, payload, keys in cards:
         options = []
         for key in keys:

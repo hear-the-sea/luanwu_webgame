@@ -486,3 +486,193 @@ class TestCustomTemplateGrowthConfig(TestCase):
         # 应该回退到武将默认权重，所有属性都应有分配
         self.assertGreater(allocation["force"], 0, "回退默认权重后武力应有分配")
         self.assertGreater(allocation["defense"], 0, "回退默认权重后防御应有分配")
+
+
+class TestGrowthEngineSafety(TestCase):
+    """回归测试：满级截断、降防扣血上限截断、无展开加权抽样。"""
+
+    def setUp(self):
+        self.user = User.objects.create_user(username="growth_safety_user", password="testpass")
+        self.manor = self.user.manor
+        self.template = GuestTemplate.objects.create(
+            key="test_growth_safety",
+            name="成长边界门客",
+            rarity=GuestRarity.ORANGE,
+            archetype=GuestArchetype.MILITARY,
+            base_hp=1000,
+            base_attack=100,
+            base_defense=100,
+            base_agility=100,
+            base_luck=100,
+            growth_range=[6, 10],
+        )
+
+    def test_apply_training_completion_clamps_effective_levels_at_max_level(self):
+        from guests.growth_engine import apply_training_completion
+        from guests.growth_rules import RARITY_SKILL_POINT_GAINS
+
+        max_level = int(GUEST.MAX_LEVEL)
+        guest = Guest.objects.create(
+            template=self.template,
+            manor=self.manor,
+            level=max_level - 1,
+            force=200,
+            attribute_points=0,
+        )
+        observed_levels: list[int] = []
+
+        def _allocator(_guest, levels, _rng):
+            observed_levels.append(levels)
+            return {"force": levels * 5, "intellect": 0, "defense": 0, "agility": 0}
+
+        apply_training_completion(guest, levels_gained=5, allocate_level_up_attributes_func=_allocator)
+        self.assertEqual(guest.level, max_level)
+        self.assertEqual(observed_levels, [1])
+        self.assertEqual(guest.force, 205)
+        self.assertEqual(guest.attribute_points, RARITY_SKILL_POINT_GAINS[GuestRarity.ORANGE])
+
+        # 已满级时再次结算必须直接返回，不额外发放成长与属性点
+        apply_training_completion(guest, levels_gained=3, allocate_level_up_attributes_func=_allocator)
+        self.assertEqual(guest.level, max_level)
+        self.assertEqual(observed_levels, [1])
+        self.assertEqual(guest.force, 205)
+        self.assertEqual(guest.attribute_points, RARITY_SKILL_POINT_GAINS[GuestRarity.ORANGE])
+
+    def test_reroll_guest_growth_clamps_current_hp_when_defense_drops(self):
+        from guests.growth_engine import reroll_guest_growth
+
+        full_hp_guest = Guest.objects.create(
+            template=self.template,
+            manor=self.manor,
+            level=11,
+            initial_force=100,
+            initial_intellect=100,
+            initial_defense=100,
+            initial_agility=100,
+            force=110,
+            intellect=110,
+            defense_stat=160,
+            agility=120,
+        )
+        full_hp_guest.current_hp = full_hp_guest.max_hp
+        full_hp_guest.save(update_fields=["current_hp"])
+        old_max_hp = full_hp_guest.max_hp
+
+        reroll_guest_growth(
+            full_hp_guest,
+            rng=random.Random(1),
+            allocate_level_up_attributes_func=lambda *_a: {
+                "force": 80,
+                "intellect": 10,
+                "defense": 0,
+                "agility": 10,
+            },
+        )
+        full_hp_guest.refresh_from_db()
+        self.assertEqual(full_hp_guest.defense_stat, 100)
+        self.assertLess(full_hp_guest.max_hp, old_max_hp)
+        self.assertEqual(full_hp_guest.current_hp, full_hp_guest.max_hp)
+
+        # 未超过新上限的残血门客保持原血量
+        wounded_guest = Guest.objects.create(
+            template=self.template,
+            manor=self.manor,
+            level=11,
+            initial_force=100,
+            initial_intellect=100,
+            initial_defense=100,
+            initial_agility=100,
+            force=110,
+            intellect=110,
+            defense_stat=160,
+            agility=120,
+            current_hp=500,
+        )
+        reroll_guest_growth(
+            wounded_guest,
+            rng=random.Random(1),
+            allocate_level_up_attributes_func=lambda *_a: {
+                "force": 80,
+                "intellect": 10,
+                "defense": 0,
+                "agility": 10,
+            },
+        )
+        wounded_guest.refresh_from_db()
+        self.assertEqual(wounded_guest.current_hp, 500)
+
+    def test_reset_guest_allocation_clamps_current_hp_when_defense_drops(self):
+        from guests.growth_engine import reset_guest_allocation
+
+        guest = Guest.objects.create(
+            template=self.template,
+            manor=self.manor,
+            level=10,
+            force=120,
+            intellect=100,
+            defense_stat=150,
+            agility=100,
+            allocated_force=20,
+            allocated_defense=50,
+            attribute_points=5,
+        )
+        guest.current_hp = guest.max_hp
+        guest.save(update_fields=["current_hp"])
+        old_max_hp = guest.max_hp
+
+        reset_guest_allocation(guest)
+        guest.refresh_from_db()
+        self.assertEqual(guest.defense_stat, 100)
+        self.assertEqual(guest.attribute_points, 75)
+        self.assertLess(guest.max_hp, old_max_hp)
+        self.assertEqual(guest.current_hp, guest.max_hp)
+
+    def test_weighted_growth_sampling_matches_expanded_choice_and_handles_huge_weights(self):
+        from guests.growth_engine import allocate_growth_for_profile
+
+        weights = {"force": 40, "intellect": 15, "defense": 23, "agility": 22}
+        expanded = [attr for attr, weight in weights.items() for _ in range(weight)]
+        for seed in (1, 42, 20260728):
+            actual = allocate_growth_for_profile(
+                rarity=GuestRarity.ORANGE,
+                archetype=GuestArchetype.MILITARY,
+                growth_range=[6, 14],
+                attribute_weights=weights,
+                levels=25,
+                rng=random.Random(seed),
+            )
+            legacy_rng = random.Random(seed)
+            expected = {"force": 0, "intellect": 0, "defense": 0, "agility": 0}
+            for _ in range(25):
+                pts = legacy_rng.randint(6, 14)
+                for _ in range(pts):
+                    expected[legacy_rng.choice(expanded)] += 1
+            self.assertEqual(actual, expected)
+
+        # 超大权重不得展开 O(sum(weights)) 列表
+        huge = allocate_growth_for_profile(
+            rarity=GuestRarity.ORANGE,
+            archetype=GuestArchetype.MILITARY,
+            growth_range=[10, 10],
+            attribute_weights={"force": 10**12, "agility": 10**12},
+            levels=5,
+            rng=random.Random(7),
+        )
+        self.assertEqual(sum(huge.values()), 50)
+        self.assertEqual(huge["intellect"], 0)
+        self.assertEqual(huge["defense"], 0)
+
+        # 兼容仅实现 randint/choice 的轻量测试 RNG 桩
+        class _MinimalRng:
+            def randint(self, start, end):
+                return 0 if start <= 0 <= end else start
+
+        minimal = allocate_growth_for_profile(
+            rarity=GuestRarity.ORANGE,
+            archetype=GuestArchetype.MILITARY,
+            growth_range=[4, 4],
+            attribute_weights={"force": 10, "agility": 90},
+            levels=2,
+            rng=_MinimalRng(),
+        )
+        self.assertEqual(minimal, {"force": 8, "intellect": 0, "defense": 0, "agility": 0})

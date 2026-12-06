@@ -282,18 +282,28 @@ def get_device_blueprint_templates() -> list[ItemTemplate]:
     return list(templates)
 
 
-def select_random_device_blueprint_key(*, rng: Any | None = None) -> str:
+def select_random_device_blueprint_key(
+    *,
+    rng: Any | None = None,
+    pool: tuple[list[str], list[int]] | None = None,
+) -> str:
     """按绿/蓝/紫品质权重从当前有效的器械图纸池中随机选择一张图纸。"""
 
-    try:
-        blueprint_keys, weights = _get_weighted_device_blueprint_pool()
-    except (AssertionError, AttributeError, KeyError, TypeError, ValueError) as exc:
-        logger.error("Invalid luanwu shop blueprint pool: %s", exc, exc_info=True)
-        raise GameError("机关图纸配置异常，请联系管理员") from exc
+    if pool is None:
+        try:
+            blueprint_keys, weights = _get_weighted_device_blueprint_pool()
+        except (AssertionError, AttributeError, KeyError, TypeError, ValueError) as exc:
+            logger.error("Invalid luanwu shop blueprint pool: %s", exc, exc_info=True)
+            raise GameError("机关图纸配置异常，请联系管理员") from exc
+    else:
+        blueprint_keys, weights = pool
     if not blueprint_keys:
         raise GameError("机关图纸暂无可兑换的器械图纸，请联系管理员")
     random_source = rng or SystemRandom()
     return str(weighted_random_choice(blueprint_keys, weights, random_source))
+
+
+_DEFAULT_SELECT_RANDOM_DEVICE_BLUEPRINT_KEY = select_random_device_blueprint_key
 
 
 def _normalize_purchase_quantity(quantity: int) -> int:
@@ -350,8 +360,20 @@ def purchase_luanwu_shop_item(
     grants: dict[str, int] = {}
     bound_grants: dict[str, int] = {}
     if product.is_random_device_blueprint:
+        use_default_selector = select_random_device_blueprint_key is _DEFAULT_SELECT_RANDOM_DEVICE_BLUEPRINT_KEY
+        cached_pool: tuple[list[str], list[int]] | None = None
+        if use_default_selector:
+            try:
+                cached_pool = _get_weighted_device_blueprint_pool()
+            except (AssertionError, AttributeError, KeyError, TypeError, ValueError) as exc:
+                logger.error("Invalid luanwu shop blueprint pool: %s", exc, exc_info=True)
+                raise GameError("机关图纸配置异常，请联系管理员") from exc
         for index in range(normalized_quantity):
-            selected_key = select_random_device_blueprint_key(rng=rng)
+            selected_key = (
+                select_random_device_blueprint_key(rng=rng, pool=cached_pool)
+                if use_default_selector
+                else select_random_device_blueprint_key(rng=rng)
+            )
             grants[selected_key] = grants.get(selected_key, 0) + 1
             if index < bound_purchase_quantity:
                 bound_grants[selected_key] = bound_grants.get(selected_key, 0) + 1

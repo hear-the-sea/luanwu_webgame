@@ -80,11 +80,12 @@ def load_troop_templates_from_db() -> Dict[str, dict]:
             "avatar": troop.avatar.url if troop.avatar else None,
         }
 
+    has_db_rows = bool(templates)
     for key, payload in load_troop_templates_from_yaml().items():
         templates.setdefault(key, payload)
 
     # 只有数据库有数据时才缓存
-    if templates:
+    if has_db_rows:
         cache.set(TROOP_TEMPLATES_CACHE_KEY, templates, timeout=TROOP_TEMPLATES_CACHE_TIMEOUT)
 
     return templates

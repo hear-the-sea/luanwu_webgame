@@ -136,7 +136,7 @@ def test_rounds_module_settle_slot_persists_pending_delivery_when_on_commit_is_l
     )
     monkeypatch.setattr(
         "trade.services.auction.rounds_settlement_support.transaction.on_commit",
-        lambda callback: None,
+        lambda callback, *args, **kwargs: None,
     )
     monkeypatch.setattr("trade.services.auction.rounds.notify_user", lambda *a, **k: True)
 

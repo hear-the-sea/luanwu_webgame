@@ -91,15 +91,6 @@ Channels 通过 `config/asgi.py` 注册，真实跨进程广播依赖 Redis chan
 |-------|------|
 | `anon` | `100/hour` |
 | `user` | `1000/hour` |
-| `recruit` | `20/hour` |
-| `battle` | `100/hour` |
-| `claim` | `50/hour` |
-
-专项 throttle 类定义于 `config/throttling.py`：
-
-- `RecruitThrottle`
-- `BattleThrottle`
-- `ClaimThrottle`
 
 ## battle debugger 的访问边界
 

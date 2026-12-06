@@ -6,6 +6,7 @@ from datetime import datetime, timedelta
 
 from django.utils import timezone
 
+from core.utils.db_locks import self_lock_targets
 from gameplay.constants import PVPConstants
 from gameplay.models import Building, Manor, RaidRun
 from gameplay.services.city_defense_rules import CITY_DEFENSE_MAX_HP, city_defense_max_hp
@@ -37,7 +38,7 @@ def restore_defender_battle_hp(manor: Manor, defender_guests: list[Guest], *, no
         Guest.objects.bulk_update(defender_guests, ["current_hp", "last_hp_recovery_at"])
 
     buildings = list(
-        Building.objects.select_for_update()
+        Building.objects.select_for_update(of=self_lock_targets())
         .select_related("building_type")
         .filter(manor_id=manor.pk, building_type__key__in=CITY_DEFENSE_MAX_HP, level__gt=0)
         .order_by("pk")

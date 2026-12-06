@@ -12,6 +12,7 @@ from django.utils import timezone
 
 from core.config import GUEST
 from core.exceptions import GameError, JailError
+from core.utils.db_locks import self_lock_targets
 from gameplay.constants import PVPConstants
 from gameplay.models import BotProfile, JailPrisoner, Manor, Message
 from gameplay.models.items import message_has_protected_attachments
@@ -540,7 +541,12 @@ def mark_return_message_expired_locked(message: Message | None) -> None:
             message.save(update_fields=["attachments", "is_deletion_protected"])
 
 
-def expire_pending_return_prisoner_locked(prisoner: JailPrisoner, *, now: datetime | None = None) -> bool:
+def expire_pending_return_prisoner_locked(
+    prisoner: JailPrisoner,
+    *,
+    now: datetime | None = None,
+    locked_message: Message | None = None,
+) -> bool:
     """将已超过 24 小时保留期的待领取归还囚徒自动释放。"""
     if prisoner.status != JailPrisoner.Status.PENDING_RETURN:
         return False
@@ -552,8 +558,15 @@ def expire_pending_return_prisoner_locked(prisoner: JailPrisoner, *, now: dateti
     prisoner.save(update_fields=["status"])
     release_world_unique_prisoners([prisoner.pk])
     if prisoner.return_message_id:
-        locked_msg = Message.objects.select_for_update().filter(pk=prisoner.return_message_id).first()
-        mark_return_message_expired_locked(locked_msg)
+        if locked_message is not None and int(locked_message.pk) == int(prisoner.return_message_id):
+            mark_return_message_expired_locked(locked_message)
+        else:
+            msg_qs = Message.objects.filter(pk=prisoner.return_message_id)
+            if connection.features.has_select_for_update_skip_locked:
+                msg_qs = msg_qs.select_for_update(skip_locked=True)
+            else:
+                msg_qs = msg_qs.select_for_update()
+            mark_return_message_expired_locked(msg_qs.first())
     return True
 
 
@@ -599,7 +612,7 @@ def claim_pending_return_prisoner_locked(
     """在已锁定 Manor 与 Message 的事务内领取暂存的归还门客。"""
     current_time = _normalize_utc(now)
     prisoner = (
-        JailPrisoner.objects.select_for_update()
+        JailPrisoner.objects.select_for_update(of=self_lock_targets())
         .select_related("guest_template")
         .filter(pk=prisoner_id, original_manor=locked_manor)
         .first()
@@ -648,37 +661,85 @@ def cleanup_expired_pending_return_prisoners(
     batch_size: int = 100,
     max_batches: int = 100,
 ) -> int:
-    """定时清理超过 24 小时未领取的待归还门客附件并释放唯一身份。"""
+    """定时清理超过 24 小时未领取的待归还门客附件并释放唯一身份。
+
+    严格遵循 ``Message(pk ASC) -> JailPrisoner(pk ASC)`` 锁序（全局
+    ``Manor -> Message(pk ASC) -> JailPrisoner(pk ASC)`` 的子序），避免与
+    邮件领取和详情过期检查形成 AB-BA 死锁。
+    """
     current_time = _normalize_utc(as_of)
+    normalized_batch_size = max(1, int(batch_size))
+    use_skip_locked = connection.features.has_select_for_update_skip_locked
     total_released = 0
+    last_prisoner_id = 0
     for _ in range(max(1, int(max_batches))):
-        with transaction.atomic():
-            candidates = JailPrisoner.objects.filter(
+        candidate_rows = list(
+            JailPrisoner.objects.filter(
                 status=JailPrisoner.Status.PENDING_RETURN,
                 return_expires_at__lte=current_time,
+                pk__gt=last_prisoner_id,
             )
-            if connection.features.has_select_for_update_skip_locked:
-                candidates = candidates.select_for_update(skip_locked=True)
-            else:
-                candidates = candidates.select_for_update()
-            prisoners = list(candidates.order_by("return_expires_at", "id")[:batch_size])
-            if not prisoners:
-                break
-            released_ids: list[int] = []
-            message_ids: list[int] = []
-            for prisoner in prisoners:
-                prisoner.status = JailPrisoner.Status.RELEASED
-                released_ids.append(prisoner.pk)
-                if prisoner.return_message_id:
-                    message_ids.append(prisoner.return_message_id)
-            JailPrisoner.objects.filter(pk__in=released_ids, status=JailPrisoner.Status.PENDING_RETURN).update(
-                status=JailPrisoner.Status.RELEASED
+            .order_by("pk")
+            .values_list("pk", "return_message_id")[:normalized_batch_size]
+        )
+        if not candidate_rows:
+            break
+        last_prisoner_id = int(candidate_rows[-1][0])
+        candidate_message_ids = sorted({int(msg_id) for _pid, msg_id in candidate_rows if msg_id is not None})
+
+        with transaction.atomic():
+            existing_message_ids: set[int] = set()
+            locked_messages_by_id: dict[int, Message] = {}
+            if candidate_message_ids:
+                existing_message_ids = set(
+                    Message.objects.filter(pk__in=candidate_message_ids).values_list("pk", flat=True)
+                )
+                if existing_message_ids:
+                    msg_qs = Message.objects.filter(pk__in=sorted(existing_message_ids)).order_by("pk")
+                    msg_qs = (
+                        msg_qs.select_for_update(skip_locked=True) if use_skip_locked else msg_qs.select_for_update()
+                    )
+                    locked_messages_by_id = {int(msg.pk): msg for msg in msg_qs}
+
+            eligible_prisoner_ids = sorted(
+                int(prisoner_id)
+                for prisoner_id, msg_id in candidate_rows
+                if msg_id is None or int(msg_id) not in existing_message_ids or int(msg_id) in locked_messages_by_id
             )
-            release_world_unique_prisoners(released_ids)
-            if message_ids:
-                for msg in Message.objects.select_for_update().filter(pk__in=message_ids).order_by("pk"):
-                    mark_return_message_expired_locked(msg)
-            total_released += len(released_ids)
-            if len(prisoners) < batch_size:
-                break
+            if eligible_prisoner_ids:
+                prisoner_qs = JailPrisoner.objects.filter(
+                    pk__in=eligible_prisoner_ids,
+                    status=JailPrisoner.Status.PENDING_RETURN,
+                    return_expires_at__lte=current_time,
+                ).order_by("pk")
+                prisoner_qs = (
+                    prisoner_qs.select_for_update(skip_locked=True)
+                    if use_skip_locked
+                    else prisoner_qs.select_for_update()
+                )
+                prisoners = list(prisoner_qs)
+                if prisoners:
+                    released_ids = [int(prisoner.pk) for prisoner in prisoners]
+                    released_count = int(
+                        JailPrisoner.objects.filter(
+                            pk__in=released_ids,
+                            status=JailPrisoner.Status.PENDING_RETURN,
+                        ).update(status=JailPrisoner.Status.RELEASED)
+                    )
+                    release_world_unique_prisoners(released_ids)
+                    for msg_id in sorted(
+                        {
+                            int(prisoner.return_message_id)
+                            for prisoner in prisoners
+                            if prisoner.return_message_id is not None
+                            and int(prisoner.return_message_id) in locked_messages_by_id
+                        }
+                    ):
+                        msg = locked_messages_by_id[msg_id]
+                        if not msg.is_claimed:
+                            mark_return_message_expired_locked(msg)
+                    total_released += released_count
+
+        if len(candidate_rows) < normalized_batch_size:
+            break
     return total_released

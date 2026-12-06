@@ -150,3 +150,100 @@ def test_generate_report_task_unexpected_error_bubbles_up(monkeypatch, django_us
             troop_loadout={},
             battle_type="skirmish",
         )
+
+
+@pytest.mark.django_db
+def test_generate_report_task_cleans_up_unattached_report_on_attach_database_error(monkeypatch, django_user_model):
+    from django.utils import timezone
+
+    from battle.models import BattleReport
+    from battle.tasks import generate_report_task
+    from gameplay.models import MissionRun, MissionTemplate
+
+    user = django_user_model.objects.create_user(username="task_attach_db_err", password="pass")
+    manor = ensure_manor(user)
+    mission = MissionTemplate.objects.create(key="m_task_attach_db_err", name="AttachErr", guest_only=True)
+    run = MissionRun.objects.create(manor=manor, mission=mission)
+
+    created_ids: list[int] = []
+
+    def _fake_simulate_report(**_kwargs):
+        now = timezone.now()
+        report = BattleReport.objects.create(
+            manor=manor, opponent_name="d", winner="attacker", starts_at=now, completed_at=now
+        )
+        created_ids.append(int(report.pk))
+        return report
+
+    def _boom_attach(_run_id, _report_id):
+        raise DatabaseError("attach lost connection")
+
+    monkeypatch.setattr("battle.tasks.simulate_report", _fake_simulate_report)
+    monkeypatch.setattr("battle.tasks._attach_report_to_mission_run", _boom_attach)
+    monkeypatch.setattr(
+        generate_report_task,
+        "retry",
+        lambda exc: (_ for _ in ()).throw(RuntimeError(f"retried:{exc}")),
+    )
+
+    with pytest.raises(RuntimeError, match="retried:attach lost connection"):
+        generate_report_task.run(
+            manor_id=manor.id,
+            mission_id=mission.id,
+            run_id=run.id,
+            guest_ids=[],
+            troop_loadout={},
+            battle_type="task",
+        )
+
+    assert len(created_ids) == 1
+    assert not BattleReport.objects.filter(pk=created_ids[0]).exists()
+
+
+@pytest.mark.django_db
+def test_generate_report_task_keeps_report_if_attached_before_database_error(monkeypatch, django_user_model):
+    from django.utils import timezone
+
+    from battle.models import BattleReport
+    from battle.tasks import generate_report_task
+    from gameplay.models import MissionRun, MissionTemplate
+
+    user = django_user_model.objects.create_user(username="task_attach_committed_err", password="pass")
+    manor = ensure_manor(user)
+    mission = MissionTemplate.objects.create(key="m_task_attach_committed_err", name="AttachCommitted", guest_only=True)
+    run = MissionRun.objects.create(manor=manor, mission=mission)
+
+    created_ids: list[int] = []
+
+    def _fake_simulate_report(**_kwargs):
+        now = timezone.now()
+        report = BattleReport.objects.create(
+            manor=manor, opponent_name="d", winner="attacker", starts_at=now, completed_at=now
+        )
+        created_ids.append(int(report.pk))
+        return report
+
+    def _commit_then_boom(run_id, report_id):
+        MissionRun.objects.filter(pk=run_id).update(battle_report_id=report_id)
+        raise DatabaseError("connection dropped after commit")
+
+    monkeypatch.setattr("battle.tasks.simulate_report", _fake_simulate_report)
+    monkeypatch.setattr("battle.tasks._attach_report_to_mission_run", _commit_then_boom)
+    monkeypatch.setattr(
+        generate_report_task,
+        "retry",
+        lambda exc: (_ for _ in ()).throw(RuntimeError(f"retried:{exc}")),
+    )
+
+    with pytest.raises(RuntimeError, match="retried:connection dropped after commit"):
+        generate_report_task.run(
+            manor_id=manor.id,
+            mission_id=mission.id,
+            run_id=run.id,
+            guest_ids=[],
+            troop_loadout={},
+            battle_type="task",
+        )
+
+    assert len(created_ids) == 1
+    assert BattleReport.objects.filter(pk=created_ids[0]).exists()

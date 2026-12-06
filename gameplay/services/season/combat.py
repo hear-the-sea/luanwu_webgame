@@ -71,8 +71,10 @@ def npc_opening_profile(
 def build_lineup(manor: Any, guest_ids: list[int], maximum: int = 3) -> dict[str, Any]:
     if not guest_ids or len(guest_ids) > maximum or len(set(guest_ids)) != len(guest_ids):
         raise GameError(f"请选择 1—{maximum} 名不同门客")
+    from core.utils.db_locks import self_lock_targets
+
     guests = list(
-        Guest.objects.select_for_update()
+        Guest.objects.select_for_update(of=self_lock_targets())
         .filter(manor=manor, id__in=guest_ids)
         .select_related("template")
         .prefetch_related("skills")

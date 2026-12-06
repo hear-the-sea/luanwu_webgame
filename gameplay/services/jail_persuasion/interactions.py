@@ -9,6 +9,7 @@ from django.db import IntegrityError, transaction
 from django.utils import timezone
 
 from core.exceptions import ItemInsufficientError, ItemNotFoundError, JailError
+from core.utils.db_locks import self_lock_targets
 from gameplay.constants import BuildingKeys
 from gameplay.models import JailInteractionLog, JailPrisoner, Manor, ResourceEvent
 from gameplay.services.inventory.core import get_item_quantity
@@ -70,7 +71,7 @@ def daily_action_limit(manor: Manor) -> int:
 
 def _get_locked_prisoner(manor: Manor, prisoner_id: int) -> JailPrisoner:
     prisoner = (
-        JailPrisoner.objects.select_for_update()
+        JailPrisoner.objects.select_for_update(of=self_lock_targets())
         .select_related("guest_template")
         .filter(pk=prisoner_id, captor=manor, status=JailPrisoner.Status.HELD)
         .first()
@@ -136,7 +137,7 @@ def _lock_speaker(manor: Manor, speaker_id: int | None, *, usage_date: date) -> 
     if speaker_id is None:
         raise JailError("请选择一名说客")
     speaker = (
-        Guest.objects.select_for_update()
+        Guest.objects.select_for_update(of=self_lock_targets())
         .select_related("template")
         .filter(pk=speaker_id, manor=manor, status=GuestStatus.IDLE)
         .first()

@@ -148,16 +148,20 @@ def patch_battle_params(params: Dict[str, Any]):
     - preemptive_penalty: 先锋门客伤害惩罚
     - priority_target_weight: 优先目标选择权重
     """
+    import threading
+
     import battle.combat_math as cm
     import battle.simulation_core as sc
 
-    originals: Dict[str, Any] = {}
-    _apply_battle_param_patches(cm, sc, params, originals)
+    lock = globals().setdefault("_PATCH_BATTLE_PARAMS_LOCK", threading.Lock())
+    with lock:
+        originals: Dict[str, Any] = {}
+        _apply_battle_param_patches(cm, sc, params, originals)
 
-    try:
-        yield
-    finally:
-        _restore_battle_param_patches(cm, sc, originals)
+        try:
+            yield
+        finally:
+            _restore_battle_param_patches(cm, sc, originals)
 
 
 # ============ 战斗模拟器 ============
@@ -190,7 +194,7 @@ class BattleSimulator:
             - losses: 损失统计
             - combat_log: 战斗日志
         """
-        from battle.combatants import assign_agility_based_priorities
+        from battle.combatants_pkg import assign_agility_based_priorities
         from battle.random_context import RNG_STREAM_AI_GROWTH, RNG_STREAM_COMBAT, BattleRandomContext
         from battle.simulation_core import simulate_battle
 
@@ -262,7 +266,7 @@ class BattleSimulator:
 
     def _build_guests(self, guests_cfg: List[GuestConfig], side: str, rng) -> List:
         """构造门客战斗单位"""
-        from battle.combatants import Combatant, build_named_ai_guests
+        from battle.combatants_pkg import Combatant, build_named_ai_guests
         from guests.models import Skill
 
         guest_combatants = []
@@ -357,7 +361,7 @@ class BattleSimulator:
         self, troops_cfg: Dict[str, int], tech_level: int, tech_levels: Dict[str, int], side: str
     ) -> List:
         """构造小兵战斗单位"""
-        from battle.combatants import build_troop_combatants
+        from battle.combatants_pkg import build_troop_combatants
 
         if not troops_cfg:
             return []

@@ -71,13 +71,16 @@ class _FakeRedis:
         key: str,
         value: str,
         *,
+        ex: int | None = None,
         xx: bool = False,
         keepttl: bool = False,
     ):
         if xx and key not in self._strings:
             return False
         self._strings[key] = value
-        if not keepttl:
+        if ex is not None:
+            self._expirations[key] = int(ex)
+        elif not keepttl:
             self._expirations.pop(key, None)
         return True
 
@@ -330,7 +333,7 @@ def test_world_chat_delivery_marker_survives_history_eviction(monkeypatch):
     )
     assert fake._lists[HISTORY_KEY] == history_before_replay
     assert fake.get(original_marker) == "history"
-    assert original_marker not in fake._expirations
+    assert fake._expirations[original_marker] == HISTORY_TTL_SECONDS + 60
 
 
 def test_world_chat_broadcasted_marker_skips_history_write(monkeypatch):
@@ -378,21 +381,21 @@ def test_world_chat_delivery_marker_ttl_is_explicitly_applied_after_broadcast(mo
         )
         is WorldChatDeliveryStage.HISTORY
     )
-    assert marker_key not in fake._expirations
+    assert fake._expirations[marker_key] == HISTORY_TTL_SECONDS + 60
 
     mark_delivery_broadcasted_sync(fake, delivery_marker_key=marker_key)
     assert fake.get(marker_key) == "broadcasted"
-    assert marker_key not in fake._expirations
+    assert fake._expirations[marker_key] == HISTORY_TTL_SECONDS + 60
 
     expire_delivery_marker_sync(
         fake,
         delivery_marker_key=marker_key,
-        ttl_seconds=HISTORY_TTL_SECONDS + 60,
+        ttl_seconds=300,
     )
-    assert fake._expirations[marker_key] == HISTORY_TTL_SECONDS + 60
+    assert fake._expirations[marker_key] == 300
 
     mark_delivery_broadcasted_sync(fake, delivery_marker_key=marker_key)
-    assert fake._expirations[marker_key] == HISTORY_TTL_SECONDS + 60
+    assert fake._expirations[marker_key] == 300
 
 
 def test_world_chat_mark_broadcasted_requires_existing_delivery_marker():
@@ -556,6 +559,8 @@ def test_world_chat_append_history_sync_uses_one_atomic_lua_delivery_gate(monkey
     assert len(fake.calls) == 1
     assert fake.calls[0][0] == APPEND_HISTORY_WITH_DELIVERY_MARKER_SCRIPT
     assert fake.calls[0][1:4] == (2, "history", "delivery:lua")
+    assert fake.calls[0][6] == 960
+    assert "redis.call('SET', delivery_marker_key, 'history', 'EX', ttl)" in APPEND_HISTORY_WITH_DELIVERY_MARKER_SCRIPT
 
 
 def test_world_chat_append_history_sync_operation_gate_raises_stable_infrastructure_error():
@@ -663,7 +668,7 @@ def test_world_chat_append_fallback_rejects_failed_marker_write():
     marker_key = "delivery:marker-write-rejected"
 
     class _MarkerWriteRejectedRedis(_FakeRedis):
-        def set(self, key: str, value: str):
+        def set(self, key: str, value: str, *, ex: int | None = None, xx: bool = False, keepttl: bool = False):
             return False
 
     fake = _MarkerWriteRejectedRedis()

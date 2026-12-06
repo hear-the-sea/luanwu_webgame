@@ -13,7 +13,7 @@ from django.urls import reverse
 from django.views.decorators.http import require_POST
 
 from core.utils import safe_int, safe_redirect_url, sanitize_error_message
-from core.utils.rate_limit import rate_limit_json
+from core.utils.rate_limit import rate_limit_json, rate_limit_redirect
 from gameplay.views.runtime_refresh_support import run_refresh_api
 
 from ..decorators import require_guild_member
@@ -60,6 +60,7 @@ def refresh_mission_runs_api(request: Any) -> JsonResponse:
 @login_required
 @require_guild_member
 @require_POST
+@rate_limit_redirect("guild_launch_mission", limit=10, window_seconds=60)
 def launch_mission(request: Any) -> HttpResponse:
     member = request.guild_member
     template_key = str(request.POST.get("template_key", "")).strip()
@@ -84,6 +85,7 @@ def launch_mission(request: Any) -> HttpResponse:
 @login_required
 @require_guild_member
 @require_POST
+@rate_limit_redirect("guild_retreat_mission", limit=10, window_seconds=60)
 def retreat_mission(request: Any) -> HttpResponse:
     member = request.guild_member
     return_url = safe_redirect_url(request, request.POST.get("next"), reverse("guilds:missions"))
@@ -105,6 +107,7 @@ def retreat_mission(request: Any) -> HttpResponse:
 @login_required
 @require_guild_member
 @require_POST
+@rate_limit_redirect("guild_donate_troops", limit=20, window_seconds=60)
 def donate_troops(request: Any) -> HttpResponse:
     member = request.guild_member
     troop_key = str(request.POST.get("troop_key", "")).strip()

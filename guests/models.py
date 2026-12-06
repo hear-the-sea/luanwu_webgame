@@ -328,6 +328,10 @@ class Guest(models.Model):
                 fields=["status", "injury_loyalty_processed_at", "id"],
                 name="guest_injury_loyalty_idx",
             ),
+            models.Index(
+                fields=["status", "training_complete_at", "level", "id"],
+                name="guest_orphan_train_scan_idx",
+            ),
         ]
 
     def __str__(self) -> str:
@@ -623,6 +627,7 @@ class GuestRecruitment(models.Model):
         indexes = [
             models.Index(fields=["manor", "status", "complete_at"], name="guest_recruit_msc_idx"),
             models.Index(fields=["status", "complete_at"], name="guest_recruit_sc_idx"),
+            models.Index(fields=["manor", "status", "started_at", "pool"], name="guest_recr_manor_day_pool_idx"),
         ]
         constraints = [
             models.UniqueConstraint(

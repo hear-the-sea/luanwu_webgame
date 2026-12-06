@@ -487,3 +487,160 @@ def test_default_bank_supply_lock_release_fails_closed_when_owner_release_return
 
     assert cache_get_calls == []
     assert cache_delete_calls == []
+
+
+@pytest.mark.django_db
+def test_get_effective_gold_supply_includes_active_market_listings_and_active_guild_warehouses(django_user_model):
+    from datetime import timedelta
+
+    from guilds.models import Guild, GuildWarehouse
+    from trade.models import MarketListing
+
+    cache.clear()
+    now = timezone.now()
+    gold_tpl = _ensure_gold_bar_template()
+
+    active_user = django_user_model.objects.create_user(username="bank_supply_active", password="pass12345")
+    active_user.last_login = now
+    active_user.save(update_fields=["last_login"])
+    active_manor = ensure_manor(active_user)
+
+    inactive_user = django_user_model.objects.create_user(username="bank_supply_inactive", password="pass12345")
+    inactive_user.last_login = now - timedelta(days=bank_service.ACTIVE_DAYS_THRESHOLD + 5)
+    inactive_user.save(update_fields=["last_login"])
+    inactive_manor = ensure_manor(inactive_user)
+
+    InventoryItem.objects.create(
+        manor=active_manor,
+        template=gold_tpl,
+        quantity=12,
+        storage_location=InventoryItem.StorageLocation.WAREHOUSE,
+    )
+    InventoryItem.objects.create(
+        manor=inactive_manor,
+        template=gold_tpl,
+        quantity=99,
+        storage_location=InventoryItem.StorageLocation.WAREHOUSE,
+    )
+
+    # 在售托管金条计入流通总量；已取消/已售出不计入
+    MarketListing.objects.create(
+        seller=active_manor,
+        item_template=gold_tpl,
+        quantity=25,
+        unit_price=1_000_000,
+        total_price=25_000_000,
+        duration=MarketListing.Duration.SHORT,
+        listing_fee=5000,
+        expires_at=now + timedelta(hours=2),
+        status=MarketListing.Status.ACTIVE,
+    )
+    MarketListing.objects.create(
+        seller=active_manor,
+        item_template=gold_tpl,
+        quantity=40,
+        unit_price=1_000_000,
+        total_price=40_000_000,
+        duration=MarketListing.Duration.SHORT,
+        listing_fee=5000,
+        expires_at=now + timedelta(hours=2),
+        status=MarketListing.Status.CANCELLED,
+    )
+
+    # 活跃帮会仓库金条计入流通总量；已解散帮会不计入
+    active_guild = Guild.objects.create(name="金条活跃帮", founder=active_user, is_active=True)
+    inactive_guild = Guild.objects.create(name="金条解散帮", founder=inactive_user, is_active=False)
+    GuildWarehouse.objects.create(guild=active_guild, item_key=bank_service.GOLD_BAR_ITEM_KEY, quantity=8)
+    GuildWarehouse.objects.create(guild=inactive_guild, item_key=bank_service.GOLD_BAR_ITEM_KEY, quantity=50)
+
+    supply, source = bank_supply_runtime.get_effective_gold_supply_data(fail_closed=True)
+    assert source == "db"
+    assert supply == 12 + 25 + 8
+
+
+@pytest.mark.django_db
+def test_get_effective_gold_supply_strict_waits_for_cache_backfill_under_lock_contention(monkeypatch):
+    reads = {"count": 0}
+    sleeps: list[float] = []
+
+    def fake_get(key, default=None):
+        if key == bank_service.SUPPLY_CACHE_KEY:
+            reads["count"] += 1
+            return 777 if reads["count"] >= 3 else None
+        return default
+
+    monkeypatch.setattr(bank_supply_runtime, "STRICT_SUPPLY_LOCK_WAIT_SECONDS", 1.0)
+    monkeypatch.setattr(bank_supply_runtime, "STRICT_SUPPLY_LOCK_POLL_INTERVAL_SECONDS", 0.01)
+    monkeypatch.setattr(bank_supply_runtime.time, "sleep", lambda seconds: sleeps.append(seconds))
+    monkeypatch.setattr(bank_service.cache, "get", fake_get)
+    monkeypatch.setattr(bank_service.cache, "add", lambda *_args, **_kwargs: False)
+
+    supply, source = bank_supply_runtime.get_effective_gold_supply_data(fail_closed=True)
+    assert (supply, source) == (777, "cache")
+    assert len(sleeps) == 2
+
+
+@pytest.mark.django_db
+def test_get_effective_gold_supply_strict_acquires_lock_after_holder_releases(monkeypatch):
+    add_attempts = {"count": 0}
+    released: list[str] = []
+
+    def fake_add(_key, _value, timeout=None):
+        del timeout
+        add_attempts["count"] += 1
+        return add_attempts["count"] >= 2
+
+    monkeypatch.setattr(bank_supply_runtime, "STRICT_SUPPLY_LOCK_WAIT_SECONDS", 1.0)
+    monkeypatch.setattr(bank_supply_runtime, "STRICT_SUPPLY_LOCK_POLL_INTERVAL_SECONDS", 0.01)
+    monkeypatch.setattr(bank_supply_runtime.time, "sleep", lambda _s: None)
+    monkeypatch.setattr(bank_supply_runtime, "_query_effective_gold_supply", lambda: 321)
+    monkeypatch.setattr(bank_service.cache, "get", lambda *_args, **_kwargs: None)
+    monkeypatch.setattr(bank_service.cache, "add", fake_add)
+    monkeypatch.setattr(bank_service, "_safe_cache_set", lambda *_args, **_kwargs: None)
+    monkeypatch.setattr(bank_service, "_release_cache_lock_if_owner", lambda key, _tok: released.append(key))
+
+    supply, source = bank_supply_runtime.get_effective_gold_supply_data(fail_closed=True)
+    assert (supply, source) == (321, "db")
+    assert add_attempts["count"] == 2
+    assert released == [f"{bank_service.SUPPLY_CACHE_KEY}:lock"]
+
+
+@pytest.mark.django_db
+def test_exchange_gold_bar_prefetches_supply_before_manor_lock_and_clears_cache_on_commit(
+    monkeypatch, django_user_model, django_capture_on_commit_callbacks
+):
+    from gameplay.models import Manor
+
+    cache.clear()
+    user = django_user_model.objects.create_user(username="bank_on_commit_order", password="pass12345")
+    manor = ensure_manor(user)
+    _fund_manor_for_exchange(manor)
+    _ = _ensure_gold_bar_template()
+
+    events: list[str] = []
+    real_select_for_update = Manor.objects.select_for_update
+
+    def tracked_select_for_update(*args, **kwargs):
+        events.append("manor_lock")
+        return real_select_for_update(*args, **kwargs)
+
+    def tracked_supply_factor(*, fail_closed=False):
+        assert fail_closed is True
+        events.append("supply_factor")
+        return 1.0
+
+    monkeypatch.setattr(Manor.objects, "select_for_update", tracked_select_for_update)
+    monkeypatch.setattr(bank_service, "calculate_supply_factor", tracked_supply_factor)
+    monkeypatch.setattr(bank_service, "calculate_next_rate", lambda *_args, **_kwargs: 1_050_000)
+    monkeypatch.setattr(bank_service, "_safe_cache_delete", lambda key: events.append(f"clear:{key}"))
+
+    with django_capture_on_commit_callbacks(execute=False) as callbacks:
+        bank_service.exchange_gold_bar(manor, 1)
+
+    assert events.index("supply_factor") < events.index("manor_lock")
+    assert f"clear:{bank_service.SUPPLY_CACHE_KEY}" not in events
+    assert len(callbacks) >= 1
+
+    for cb in callbacks:
+        cb()
+    assert f"clear:{bank_service.SUPPLY_CACHE_KEY}" in events

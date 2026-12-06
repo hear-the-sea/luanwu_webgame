@@ -57,3 +57,18 @@ def test_create_guild_page_reads_latest_runtime_creation_cost(monkeypatch, guild
 
     assert response.status_code == 200
     assert response.context["creation_cost"] == {"gold_bar": 11}
+
+
+@pytest.mark.django_db
+def test_guild_list_rejects_non_guild_ordering_fields_without_500(guild_guest_client, django_user_model):
+    from guilds.services import guild as guild_service
+
+    _create_active_guilds(django_user_model, prefix="guild_list_bad_order", count=2)
+
+    response = guild_guest_client.get(reverse("guilds:list") + "?ordering=-price")
+    assert response.status_code == 200
+    assert response.context["ordering"] == "-level"
+    assert len(response.context["guilds"]) == 2
+
+    rows = list(guild_service.get_guild_list(ordering="-price"))
+    assert len(rows) == 2

@@ -84,7 +84,7 @@ def test_backfill_global_mail_campaign_task_is_idempotent(django_user_model):
     assert second_result["status"] == "ok"
     assert second_result["delivered"] == 0
     assert second_result["failed"] == 0
-    assert second_result["scanned"] >= 2
+    assert second_result["scanned"] == 0
 
     assert GlobalMailDelivery.objects.filter(campaign=campaign).count() == 2
     assert GlobalMailDelivery.objects.filter(campaign=campaign, manor=manor_a).exists()

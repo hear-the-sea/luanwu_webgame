@@ -239,7 +239,10 @@ def _clear_replaced_items(
         for key, field in GEAR_EXTRA_STAT_FIELDS.items():
             value = extra_stats.get(key)
             if value:
-                setattr(guest, field, getattr(guest, field) - value)
+                new_value = int(getattr(guest, field, 0) or 0) - value
+                if field in _UNSIGNED_GUEST_STAT_FIELDS:
+                    new_value = max(0, new_value)
+                setattr(guest, field, new_value)
                 updates.add(field)
         item.guest = None
         item.save(update_fields=["guest"])
@@ -400,7 +403,7 @@ def equip_guest_from_virtual_template_locked(
     _require_atomic_block("equip_guest_from_virtual_template_locked")
     if not manor.pk or not locked_guest.pk or locked_guest.manor_id != manor.pk:
         raise GuestOwnershipError(message="门客不存在或不属于该庄园")
-    template = GearTemplate.objects.select_for_update().filter(pk=int(template_id)).first()
+    template = GearTemplate.objects.filter(pk=int(template_id)).first()
     if template is None:
         raise EquipmentError("虚拟装备模板已不存在")
     if expected_template_key is not None and str(template.key) != str(expected_template_key):
@@ -512,7 +515,10 @@ def unequip_guest_item(gear: GearItem, guest: Guest, *, allow_injured: bool = Fa
     for key, field in GEAR_EXTRA_STAT_FIELDS.items():
         value = extra_stats.get(key)
         if value:
-            setattr(guest, field, getattr(guest, field) - value)
+            new_value = int(getattr(guest, field, 0) or 0) - value
+            if field in _UNSIGNED_GUEST_STAT_FIELDS:
+                new_value = max(0, new_value)
+            setattr(guest, field, new_value)
             updates.add(field)
     gear.guest = None
     gear.inventory_backed = True

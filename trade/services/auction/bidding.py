@@ -35,10 +35,17 @@ AUCTION_OUTBID_MESSAGE_EXCEPTIONS: InfrastructureExceptions = combine_infrastruc
 )
 
 
+MAX_AUCTION_BID_AMOUNT = 2_147_483_647
+
+
 def _normalize_bid_amount(amount: int) -> int:
+    if isinstance(amount, bool):
+        raise TradeValidationError("出价金额必须大于0")
     normalized = safe_int(amount, default=0)
     if normalized <= 0:
         raise TradeValidationError("出价金额必须大于0")
+    if normalized > MAX_AUCTION_BID_AMOUNT:
+        raise TradeValidationError(f"出价金额不能超过 {MAX_AUCTION_BID_AMOUNT:,} 金条")
     return normalized
 
 

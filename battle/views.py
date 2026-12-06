@@ -174,6 +174,9 @@ class BattleReportDetailView(LoginRequiredMixin, DetailView):
             "guild_boss": _check_guild_boss,
         }
         battle_type = str(getattr(report, "battle_type", "") or "").strip()
+        # 封闭私密战报类型不存在跨玩法旁观权限，无需对未授权请求探测 7 张竞技/赛季/帮会 BOSS 表。
+        if battle_type in {"raid", "task", "arena_trial", "guild_raid", "guild_mission"}:
+            return False
         priority_map = {
             "season": ("season",),
             "guild_boss": ("guild_boss",),
@@ -192,8 +195,12 @@ class BattleReportDetailView(LoginRequiredMixin, DetailView):
             raise Http404("战报不存在")
         pk = self.kwargs.get(self.pk_url_kwarg)
         qs = self.get_queryset() if queryset is None else queryset
-        report = qs.filter(pk=pk).first()
-        if report is None or not self._can_view_report(report, manor):
+        # 先按轻量字段完成鉴权，避免对未授权探测提前加载大体积 rounds JSON。
+        report_stub = qs.only("id", "manor_id", "battle_type").filter(pk=pk).first()
+        if report_stub is None or not self._can_view_report(report_stub, manor):
+            raise Http404("战报不存在")
+        report = qs.filter(pk=report_stub.pk).first()
+        if report is None:
             raise Http404("战报不存在")
         return report
 

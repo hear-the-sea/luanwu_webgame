@@ -577,6 +577,7 @@ class TestMessageViews:
         m2.refresh_from_db()
         assert m1.is_claimed is True and m2.is_claimed is True
 
+    @pytest.mark.django_db(transaction=True)
     def test_claim_all_attachments_json_and_partial_failure(self, manor_with_user):
         manor, client = manor_with_user
         Message.objects.create(
@@ -622,3 +623,69 @@ class TestMessageViews:
         )
         with pytest.raises(RuntimeError, match="boom"):
             client.post(reverse("gameplay:claim_all_attachments"))
+
+    @pytest.mark.parametrize("url_name", ["gameplay:delete_messages", "gameplay:mark_messages_read"])
+    @pytest.mark.parametrize("bad_ids", [["abc"], ["1", "abc"], ["0"], ["-5"], ["99999999999999999999999"]])
+    def test_selected_message_actions_reject_invalid_ids_cleanly(self, manor_with_user, url_name, bad_ids):
+        _manor, client = manor_with_user
+
+        json_resp = client.post(
+            reverse(url_name),
+            {"message_ids": bad_ids},
+            HTTP_ACCEPT="application/json",
+        )
+        assert json_resp.status_code == 400
+        assert json_resp.json()["success"] is False
+        assert "无效" in json_resp.json()["error"]
+
+        html_resp = client.post(reverse(url_name), {"message_ids": bad_ids})
+        assert html_resp.status_code == 302
+        assert any("无效" in str(m) for m in get_messages(html_resp.wsgi_request))
+
+    @pytest.mark.parametrize("url_name", ["gameplay:delete_messages", "gameplay:mark_messages_read"])
+    def test_selected_message_actions_deduplicate_and_enforce_batch_cap(self, manor_with_user, url_name):
+        from gameplay.views.messages import MAX_SELECTED_MESSAGE_IDS
+
+        manor, client = manor_with_user
+        m1 = Message.objects.create(manor=manor, kind=Message.Kind.SYSTEM, title="去重1")
+        m2 = Message.objects.create(manor=manor, kind=Message.Kind.SYSTEM, title="去重2")
+
+        dedup_resp = client.post(
+            reverse(url_name),
+            {"message_ids": [str(m2.pk), str(m1.pk), str(m2.pk)]},
+            HTTP_ACCEPT="application/json",
+        )
+        assert dedup_resp.status_code == 200
+        assert dedup_resp.json()["message_ids"] == [m2.pk, m1.pk]
+
+        oversized = [str(idx) for idx in range(1, MAX_SELECTED_MESSAGE_IDS + 2)]
+        cap_resp = client.post(
+            reverse(url_name),
+            {"message_ids": oversized},
+            HTTP_ACCEPT="application/json",
+        )
+        assert cap_resp.status_code == 400
+        assert cap_resp.json()["success"] is False
+        assert str(MAX_SELECTED_MESSAGE_IDS) in cap_resp.json()["error"]
+
+    @pytest.mark.parametrize(
+        "url_name,scope,limit",
+        [
+            ("gameplay:delete_messages", "message_delete_selected", 30),
+            ("gameplay:delete_all_messages", "message_delete_all", 15),
+            ("gameplay:mark_messages_read", "message_mark_read", 60),
+            ("gameplay:mark_all_messages_read", "message_mark_all_read", 15),
+        ],
+    )
+    def test_message_bulk_post_endpoints_enforce_rate_limit(self, manor_with_user, url_name, scope, limit):
+        from django.core.cache import cache
+
+        manor, client = manor_with_user
+        cache_key = f"rl:{scope}:user:{manor.user_id}"
+        cache.set(cache_key, limit, timeout=60)
+        try:
+            resp = client.post(reverse(url_name), HTTP_ACCEPT="application/json")
+            assert resp.status_code == 429
+            assert resp.json()["success"] is False
+        finally:
+            cache.delete(cache_key)

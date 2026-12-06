@@ -30,7 +30,7 @@ from guests.constants import SUPER_GUEST_SUMMON_ACTION
 from ..action_points import ACTION_POINTS_MAX, get_current_action_points, restore_action_points
 from ..equipment_affixes import roll_equipment_reward_items_locked
 from .core import (
-    add_item_to_inventory,
+    add_item_to_inventory_locked,
     add_items_to_inventory_locked,
     consume_inventory_item_for_manor_locked,
     consume_inventory_item_locked,
@@ -1263,9 +1263,17 @@ def _roll_and_grant_single_loot_box(
         else:
             book_key = inventory_random.choice(skill_book_keys)
         try:
-            add_item_to_inventory(manor, book_key, 1, is_bound=source_is_bound)
             book_template = ItemTemplate.objects.filter(key=book_key).first()
-            book_name = book_template.name if book_template else "未知技能书"
+            if book_template is None:
+                raise ItemNotFoundError(book_key)
+            add_item_to_inventory_locked(
+                manor,
+                book_key,
+                1,
+                template=book_template,
+                is_bound=source_is_bound,
+            )
+            book_name = book_template.name or "未知技能书"
             total_skill_books[book_name] = total_skill_books.get(book_name, 0) + 1
             if single_rewards is not None:
                 single_rewards.append(f"技能书【{book_name}】")
@@ -1440,8 +1448,11 @@ def use_inventory_item(
     if normalized_target_manor_id is not None and locked_target_manor is None:
         raise ItemNotUsableError(item.template.name, message="目标庄园不存在")
 
-    # 构建查询条件
-    query_filter: dict[str, object] = {"pk": item.pk}
+    # 构建查询条件（仅允许使用仓库中的物品，防服务层被误传入藏宝阁物品）
+    query_filter: dict[str, object] = {
+        "pk": item.pk,
+        "storage_location": InventoryItem.StorageLocation.WAREHOUSE,
+    }
     if manor is not None:
         # 如果提供了manor，校验物品归属
         query_filter["manor"] = locked_source_manor

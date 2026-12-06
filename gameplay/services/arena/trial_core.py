@@ -5,11 +5,12 @@ from __future__ import annotations
 import copy
 import random
 from datetime import date, datetime, time, timedelta
+from datetime import timezone as dt_timezone
 from types import SimpleNamespace
 from typing import Any, cast
 
 from django.db import IntegrityError, transaction
-from django.db.models import F
+from django.db.models import Exists, F, OuterRef, Q
 from django.utils import timezone
 
 from battle.combatants_pkg import build_scaled_ai_guests
@@ -39,6 +40,7 @@ from .trial_rules import (
 )
 
 ARENA_TRIAL_ACTION_POINT_COST = ACTION_POINT_EXPEDITION_COST
+_MIN_AWARE_DATETIME = datetime.min.replace(tzinfo=dt_timezone.utc)
 
 
 def _combine_local_midnight(day: date) -> datetime:
@@ -107,8 +109,18 @@ def settle_due_arena_trial_cycles(*, now: datetime | None = None) -> int:
     """结算所有已结束但尚未结算的演武秘境双周周期。"""
 
     settled_at = now or timezone.now()
+    has_unpaid_ranked_progress = Exists(
+        ArenaTrialProgress.objects.filter(
+            cycle_id=OuterRef("pk"),
+            final_rank__isnull=False,
+            ranking_reward_settled=False,
+        )
+    )
     due_cycle_ids = list(
-        ArenaTrialCycle.objects.filter(status=ArenaTrialCycle.Status.ACTIVE, ends_at__lte=settled_at)
+        ArenaTrialCycle.objects.filter(
+            Q(status=ArenaTrialCycle.Status.ACTIVE, ends_at__lte=settled_at)
+            | (Q(status=ArenaTrialCycle.Status.SETTLED) & has_unpaid_ranked_progress)
+        )
         .order_by("ends_at", "id")
         .values_list("pk", flat=True)
     )
@@ -117,34 +129,89 @@ def settle_due_arena_trial_cycles(*, now: datetime | None = None) -> int:
 
     settled_count = 0
     for cycle_id in due_cycle_ids:
+        reward_targets: list[tuple[int, int, int]] = []
+        ranking_rewards: list[dict[str, Any]] = []
+        ranking_min_floor = 1
+        theme_name = ""
+
+        # 阶段 A：仅锁周期与进度行（按 id 升序）定榜并关闭周期，绝不反向锁 Manor，避免与挑战路径死锁
         with transaction.atomic():
             cycle = ArenaTrialCycle.objects.select_for_update().filter(pk=cycle_id).first()
-            if cycle is None or cycle.status != ArenaTrialCycle.Status.ACTIVE or cycle.ends_at > settled_at:
+            if cycle is None:
                 continue
 
             rules = cycle.rules_snapshot or load_arena_trial_rules()
             ranking_rewards = list(rules.get("ranking_rewards") or [])
             ranking_min_floor = get_trial_ranking_min_floor(rules=rules)
-            lock_targets = self_lock_targets()
+            theme_name = str(cycle.theme_name)
 
-            ranked_progresses = list(
-                ArenaTrialProgress.objects.select_for_update(of=lock_targets)
-                .select_related("manor")
-                .filter(
-                    cycle=cycle,
-                    highest_cleared_floor__gte=ranking_min_floor,
-                    manor__bot_profile__isnull=True,
-                )
-                .order_by("-highest_cleared_floor", "total_clear_rounds", "best_cleared_at", "manor_id")
-            )
-
-            for index, progress in enumerate(ranked_progresses, start=1):
-                if progress.ranking_reward_settled:
+            if cycle.status == ArenaTrialCycle.Status.ACTIVE:
+                if cycle.ends_at > settled_at:
                     continue
-                progress.final_rank = index
+                lock_targets = self_lock_targets()
+                locked_progresses = list(
+                    ArenaTrialProgress.objects.select_for_update(of=lock_targets)
+                    .filter(
+                        cycle=cycle,
+                        highest_cleared_floor__gte=ranking_min_floor,
+                        manor__bot_profile__isnull=True,
+                    )
+                    .order_by("id")
+                )
+                ranked_progresses = sorted(
+                    locked_progresses,
+                    key=lambda p: (
+                        -int(p.highest_cleared_floor),
+                        int(p.total_clear_rounds),
+                        p.best_cleared_at is not None,
+                        p.best_cleared_at or _MIN_AWARE_DATETIME,
+                        int(p.manor_id),
+                    ),
+                )
+                rank_dirty: list[ArenaTrialProgress] = []
+                for index, progress in enumerate(ranked_progresses, start=1):
+                    if progress.final_rank != index:
+                        progress.final_rank = index
+                        rank_dirty.append(progress)
+                    if not progress.ranking_reward_settled:
+                        reward_targets.append((int(progress.manor_id), int(progress.pk), index))
+                if rank_dirty:
+                    ArenaTrialProgress.objects.bulk_update(rank_dirty, ["final_rank"], batch_size=200)
+
+                cycle.status = ArenaTrialCycle.Status.SETTLED
+                cycle.settled_at = settled_at
+                cycle.save(update_fields=["status", "settled_at"])
+                settled_count += 1
+            elif cycle.status == ArenaTrialCycle.Status.SETTLED:
+                unpaid_progresses = list(
+                    ArenaTrialProgress.objects.filter(
+                        cycle=cycle,
+                        final_rank__isnull=False,
+                        ranking_reward_settled=False,
+                    ).order_by("manor_id", "id")
+                )
+                reward_targets = [
+                    (int(progress.manor_id), int(progress.pk), int(progress.final_rank))
+                    for progress in unpaid_progresses
+                    if progress.final_rank is not None
+                ]
+            else:
+                continue
+
+        # 阶段 B：按 manor_id 升序逐玩家短事务发奖（先锁 Manor 再锁 Progress，与挑战路径锁序一致）
+        reward_targets.sort(key=lambda item: item[0])
+        for manor_id, progress_id, fallback_rank in reward_targets:
+            with transaction.atomic():
+                locked_manor = Manor.objects.select_for_update().filter(pk=manor_id).first()
+                if locked_manor is None:
+                    continue
+                locked_progress = ArenaTrialProgress.objects.select_for_update().filter(pk=progress_id).first()
+                if locked_progress is None or locked_progress.ranking_reward_settled:
+                    continue
+                index = int(locked_progress.final_rank) if locked_progress.final_rank is not None else fallback_rank
                 tier = _match_ranking_reward_tier(
                     index,
-                    progress.highest_cleared_floor,
+                    locked_progress.highest_cleared_floor,
                     ranking_rewards,
                     ranking_min_floor=ranking_min_floor,
                 )
@@ -153,7 +220,7 @@ def settle_due_arena_trial_cycles(*, now: datetime | None = None) -> int:
                     silver = max(0, int(tier.get("silver") or 0))
                     bound_items = _filter_existing_bound_items(tier.get("bound_items"))
                     if coins > 0:
-                        Manor.objects.filter(pk=progress.manor_id).update(arena_coins=F("arena_coins") + coins)
+                        Manor.objects.filter(pk=locked_manor.pk).update(arena_coins=F("arena_coins") + coins)
                     attachments: dict[str, Any] = {}
                     if silver > 0:
                         attachments["resources"] = {"silver": silver}
@@ -161,7 +228,7 @@ def settle_due_arena_trial_cycles(*, now: datetime | None = None) -> int:
                         attachments["bound_items"] = bound_items
                     if coins > 0 or attachments:
                         parts = [
-                            f"第 {index} 名（最高通关第 {progress.highest_cleared_floor} 层）",
+                            f"第 {index} 名（最高通关第 {locked_progress.highest_cleared_floor} 层）",
                         ]
                         if coins > 0:
                             parts.append(f"角斗币×{coins}（已直接入账）")
@@ -174,19 +241,14 @@ def settle_due_arena_trial_cycles(*, now: datetime | None = None) -> int:
                             )
                             parts.append(f"绑定道具：{readable_items}")
                         create_message(
-                            manor=progress.manor,
+                            manor=locked_manor,
                             kind=Message.Kind.REWARD,
                             title=f"演武秘境第 {index} 名周期结算奖励",
-                            body=f"本周期「{cycle.theme_name}」已结算：{'，'.join(parts)}。",
+                            body=f"本周期「{theme_name}」已结算：{'，'.join(parts)}。",
                             attachments=attachments,
                         )
-                progress.ranking_reward_settled = True
-                progress.save(update_fields=["final_rank", "ranking_reward_settled"])
-
-            cycle.status = ArenaTrialCycle.Status.SETTLED
-            cycle.settled_at = settled_at
-            cycle.save(update_fields=["status", "settled_at"])
-            settled_count += 1
+                locked_progress.ranking_reward_settled = True
+                locked_progress.save(update_fields=["ranking_reward_settled"])
     return settled_count
 
 

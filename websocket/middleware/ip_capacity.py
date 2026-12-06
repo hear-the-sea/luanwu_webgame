@@ -27,6 +27,7 @@ from websocket.backends.worker_lease import get_websocket_worker_lease_manager
 from websocket.capacity_state import CapacityRefreshPair, WebSocketIPCapacityState, set_websocket_ip_capacity_state
 from websocket.close_codes import CONNECTION_LIMIT_REACHED_CLOSE_CODE, SERVICE_UNAVAILABLE_CLOSE_CODE
 from websocket.exceptions import WebSocketConnectionLimitUnavailable
+from websocket.runtime import CLOSED_WEBSOCKET_EXCEPTIONS, is_closed_websocket_runtime_error
 
 logger = logging.getLogger(__name__)
 
@@ -38,6 +39,17 @@ WEBSOCKET_IP_CAPACITY_EXCEPTIONS: tuple[type[Exception], ...] = (
 
 def _client_ip_log_id(client_ip: str) -> str:
     return hashlib.sha256(str(client_ip).encode("utf-8")).hexdigest()[:12]
+
+
+async def _send_close_best_effort(send, *, code: int) -> None:
+    try:
+        await send({"type": "websocket.close", "code": code})
+    except CLOSED_WEBSOCKET_EXCEPTIONS:
+        return
+    except RuntimeError as exc:
+        if is_closed_websocket_runtime_error(exc):
+            return
+        raise
 
 
 class WebSocketIPCapacityMiddleware:
@@ -104,12 +116,12 @@ class WebSocketIPCapacityMiddleware:
         )
 
     async def _acquire_capacity(self, client_ip: str, ip_connection_id: str, worker_id: str) -> IPCapacityDecision:
-        return await sync_to_async(self._acquire_capacity_sync, thread_sensitive=True)(
+        return await sync_to_async(self._acquire_capacity_sync, thread_sensitive=False)(
             client_ip, ip_connection_id, worker_id
         )
 
     async def _refresh_capacity(self, client_ip: str, ip_connection_id: str, worker_id: str) -> bool:
-        return await sync_to_async(self._refresh_capacity_sync, thread_sensitive=True)(
+        return await sync_to_async(self._refresh_capacity_sync, thread_sensitive=False)(
             client_ip, ip_connection_id, worker_id
         )
 
@@ -122,7 +134,7 @@ class WebSocketIPCapacityMiddleware:
         worker_id: str,
         user_ttl_seconds: int,
     ) -> tuple[bool, bool]:
-        return await sync_to_async(self._refresh_capacity_pair_sync, thread_sensitive=True)(
+        return await sync_to_async(self._refresh_capacity_pair_sync, thread_sensitive=False)(
             client_ip=client_ip,
             ip_connection_id=ip_connection_id,
             user_id=user_id,
@@ -132,7 +144,7 @@ class WebSocketIPCapacityMiddleware:
         )
 
     async def _release_capacity(self, client_ip: str, ip_connection_id: str, worker_id: str) -> None:
-        await sync_to_async(self._release_capacity_sync, thread_sensitive=True)(client_ip, ip_connection_id, worker_id)
+        await sync_to_async(self._release_capacity_sync, thread_sensitive=False)(client_ip, ip_connection_id, worker_id)
 
     async def _run_slot_heartbeat(
         self,
@@ -158,7 +170,7 @@ class WebSocketIPCapacityMiddleware:
                             "close_code": self.UNAVAILABLE_CLOSE_CODE,
                         },
                     )
-                    await send({"type": "websocket.close", "code": self.UNAVAILABLE_CLOSE_CODE})
+                    await _send_close_best_effort(send, code=self.UNAVAILABLE_CLOSE_CODE)
                     return
         except asyncio.CancelledError:
             return
@@ -168,7 +180,7 @@ class WebSocketIPCapacityMiddleware:
                 extra={"client_ip_id": _client_ip_log_id(client_ip), "path": path},
                 exc_info=True,
             )
-            await send({"type": "websocket.close", "code": self.UNAVAILABLE_CLOSE_CODE})
+            await _send_close_best_effort(send, code=self.UNAVAILABLE_CLOSE_CODE)
 
     async def __call__(self, scope, receive, send) -> None:
         if scope.get("type") != "websocket":
@@ -186,7 +198,7 @@ class WebSocketIPCapacityMiddleware:
                 extra={"client_ip_id": _client_ip_log_id(client_ip), "path": scope.get("path")},
                 exc_info=True,
             )
-            await send({"type": "websocket.close", "code": self.UNAVAILABLE_CLOSE_CODE})
+            await _send_close_best_effort(send, code=self.UNAVAILABLE_CLOSE_CODE)
             return
 
         if decision.result is not IPCapacityResult.ACQUIRED:
@@ -207,7 +219,7 @@ class WebSocketIPCapacityMiddleware:
                     "worker_id": worker_id[:8],
                 },
             )
-            await send({"type": "websocket.close", "code": self.CAPACITY_CLOSE_CODE})
+            await _send_close_best_effort(send, code=self.CAPACITY_CLOSE_CODE)
             return
 
         if decision.dead_worker_pruned:

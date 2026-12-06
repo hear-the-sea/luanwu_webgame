@@ -97,16 +97,50 @@ def _participation(season: Season, number: int, activated: datetime) -> dict[str
     # 只读取唯一贡献入账凭证，不能把展示战报与入账记录重复相加。
     rows = SeasonAction.objects.filter(
         _week_filter(season, number), member__season=season, kind="merit_credit"
-    ).select_related("member")
-    for action in rows:
-        stamp = parse_datetime(action.result.get("occurred_at", "")) or action.created_at
-        if not start <= stamp < end or action.result.get("category") not in {"combat", "logistics", "exploration"}:
+    ).values_list("member_id", "member__faction", "created_at", "result")
+    for member_id, faction, created_at, result in rows:
+        payload = result if isinstance(result, dict) else {}
+        stamp = parse_datetime(payload.get("occurred_at", "")) or created_at
+        if not start <= stamp < end or payload.get("category") not in {"combat", "logistics", "exploration"}:
             continue
-        amount = max(0, int(action.result.get("merit", 0)))
-        faction = action.member.faction
+        amount = max(0, int(payload.get("merit", 0)))
         if amount and faction in totals:
-            totals[faction][action.member_id] = totals[faction].get(action.member_id, 0) + amount
+            totals[faction][member_id] = totals[faction].get(member_id, 0) + amount
     return totals
+
+
+def _participation_by_week(
+    season: Season,
+    week_numbers: list[int],
+    activated: datetime,
+    *,
+    faction: str | None = None,
+) -> dict[int, dict[int, int]]:
+    """单次查询聚合多周阵营贡献，避免 13 周循环反复全表扫描 SeasonAction。"""
+    totals_by_week: dict[int, dict[int, int]] = {number: {} for number in week_numbers}
+    if not week_numbers or (faction is not None and faction not in FACTIONS):
+        return totals_by_week
+    windows = {
+        number: (max(week_bounds(season, number)[0], activated), week_bounds(season, number)[1])
+        for number in week_numbers
+    }
+    qs = SeasonAction.objects.filter(member__season=season, kind="merit_credit")
+    if faction is not None:
+        qs = qs.filter(member__faction=faction)
+    for member_id, created_at, result in qs.values_list("member_id", "created_at", "result"):
+        payload = result if isinstance(result, dict) else {}
+        if payload.get("category") not in {"combat", "logistics", "exploration"}:
+            continue
+        amount = max(0, int(payload.get("merit", 0)))
+        if not amount:
+            continue
+        stamp = parse_datetime(payload.get("occurred_at", "")) or created_at
+        for number, (start, end) in windows.items():
+            if start <= stamp < end:
+                week_bucket = totals_by_week[number]
+                week_bucket[member_id] = week_bucket.get(member_id, 0) + amount
+                break
+    return totals_by_week
 
 
 def _contested_days(season: Season, number: int, activated: datetime) -> int:
@@ -242,13 +276,20 @@ def weekly_campaign_context(season: Season, member: SeasonMember | None, now: da
     claims = set(member.claims.values_list("key", flat=True)) if member else set()
     rows = []
     current = week_number(season, min(now, season.ends_at - timedelta(microseconds=1)))
-    for number in range(week_number(season, activated), current + 1):
+    week_numbers = list(range(week_number(season, activated), current + 1))
+    settled_weeks = set(season.weeks.filter(number__in=week_numbers).values_list("number", flat=True))
+    participation_map = (
+        _participation_by_week(season, week_numbers, activated, faction=member.faction)
+        if member and member.faction
+        else {}
+    )
+    for number in week_numbers:
         _, end = week_bounds(season, number)
-        totals = _participation(season, number, activated).get(member.faction, {}) if member else {}
+        totals = participation_map.get(number, {}) if member else {}
         saved = book.get("weeks", {}).get(str(number), {})
         merit = totals.get(member.pk, 0) if member else 0
         target = saved.get("target", _target(config, len(totals)))
-        complete = end <= now and season.weeks.filter(number=number).exists()
+        complete = end <= now and number in settled_weeks
         eligible = merit >= config["participation_merit"]
         team_met = sum(totals.values()) >= target
         rows.append(
@@ -279,14 +320,24 @@ def weekly_campaign_context(season: Season, member: SeasonMember | None, now: da
         "enabled": True,
         "current_week": current,
         "weeks": rows,
-        "victory_points": weekly_victory_scores(season),
+        "victory_points": {
+            faction: (
+                sum(
+                    int(week.get("victory_points", 0))
+                    for week in states[faction].economy_state.get("weekly_campaign", {}).get("weeks", {}).values()
+                )
+                if faction in states
+                else 0
+            )
+            for faction in FACTIONS
+        },
         "reward_only": not campaign_open(season, now),
     }
 
 
 def claim_weekly_locked(member: SeasonMember, manor: Manor, number: int) -> dict[str, Any]:
     if not transaction.get_connection().in_atomic_block:
-        raise RuntimeError("周奖励领取须在持有赛季锁的事务内执行")
+        raise RuntimeError("周奖励领取须在事务内执行")
     from django.utils import timezone
 
     from .actions import _grant
@@ -294,10 +345,32 @@ def claim_weekly_locked(member: SeasonMember, manor: Manor, number: int) -> dict
     now = timezone.now()
     if isinstance(number, bool) or not isinstance(number, int) or not 1 <= number <= 13:
         raise GameError("周次无效")
-    context = weekly_campaign_context(member.season, member, now)
-    row = next((row for row in context.get("weeks", []) if row["number"] == number), None)
-    if not row or not row["settled"]:
+    season = member.season
+    if not playability_rules(season)["enabled"]:
         raise GameError("该周尚未结算")
+    config = playability_rules(season)["weekly"]
+    state = season.faction_states.filter(faction=member.faction).first()
+    book = state.economy_state.get("weekly_campaign", {}) if state else {}
+    activated = parse_datetime(book.get("activated_at", "")) or now
+    current = week_number(season, min(now, season.ends_at - timedelta(microseconds=1)))
+    if number < week_number(season, activated) or number > current:
+        raise GameError("该周尚未结算")
+    _, end = week_bounds(season, number)
+    if not (end <= now and season.weeks.filter(number=number).exists()):
+        raise GameError("该周尚未结算")
+    totals = _participation(season, number, activated).get(member.faction, {})
+    saved = book.get("weeks", {}).get(str(number), {})
+    merit = totals.get(member.pk, 0)
+    target = saved.get("target", _target(config, len(totals)))
+    claims = set(member.claims.filter(key__startswith=f"campaign:weekly:{number}:").values_list("key", flat=True))
+    eligible = merit >= config["participation_merit"]
+    team_met = sum(totals.values()) >= target
+    row = {
+        "personal_claimable": eligible and f"campaign:weekly:{number}:personal" not in claims,
+        "team_claimable": eligible and team_met and f"campaign:weekly:{number}:team" not in claims,
+        "personal_items": config["personal_items"],
+        "team_items": config["team_items"],
+    }
     items: dict[str, int] = {}
     granted = []
     for kind in ("personal", "team"):

@@ -59,13 +59,12 @@ def validate_attacker_guest_ownership(manor, guests: list[Guest]) -> None:
 
 
 def select_default_attacker_guests(manor, limit: int) -> list[Guest]:
-    guest_qs = manor.guests.select_related("template").prefetch_related("skills")
-    total_guests = guest_qs.count()
+    guest_qs = manor.guests.select_related("template").prefetch_related("skills", "gear_items__template")
     guests = list(guest_qs.filter(status=GuestStatus.IDLE).order_by("-template__rarity", "-level")[:limit])
     if guests:
         return guests
 
-    if total_guests > 0:
+    if guest_qs.exists():
         injured_count = guest_qs.filter(status=GuestStatus.INJURED).count()
         if injured_count > 0:
             raise BattlePreparationError(f"有{injured_count}名门客处于重伤状态，请使用药品治疗后再出征")

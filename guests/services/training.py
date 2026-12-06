@@ -516,7 +516,10 @@ def ensure_auto_training(guest: Guest, now: datetime | None = None) -> bool:
     """
     if not getattr(guest, "pk", None):
         return False
-    return bool(ensure_auto_training_batch([guest], now=now))
+    try:
+        return bool(ensure_auto_training_batch([guest], now=now))
+    except Guest.DoesNotExist:
+        return False
 
 
 def ensure_auto_training_batch(guests: Sequence[Guest], now: datetime | None = None) -> int:
@@ -627,7 +630,11 @@ def _reduce_guest_training_once(
 
     consume = min(remaining_seconds, remaining)
     if consume >= remaining:
-        finalize_guest_training(guest, now=guest.training_complete_at)
+        finalize_guest_training(
+            guest,
+            now=guest.training_complete_at,
+            next_timer_now=current_time,
+        )
         guest.refresh_from_db()
         if guest.level < MAX_GUEST_LEVEL and not guest.training_complete_at:
             ensure_auto_training(guest, now=current_time)
@@ -896,18 +903,25 @@ def reduce_training_time_for_guest(
     }
 
 
-def finalize_guest_training(guest: Guest, now: datetime | None = None) -> bool:
+def finalize_guest_training(
+    guest: Guest,
+    now: datetime | None = None,
+    *,
+    next_timer_now: datetime | None = None,
+) -> bool:
     """
     完成门客训练，提升等级并随机增加属性。
 
     Args:
         guest: 门客对象
         now: 当前时间（可选）
+        next_timer_now: 下一级训练计时的起始基准时间；未指定时沿用 ``now``
 
     Returns:
         是否成功完成训练
     """
     now = now or timezone.now()
+    schedule_now = now if next_timer_now is None else next_timer_now
     if not getattr(guest, "pk", None):
         return False
 
@@ -915,8 +929,13 @@ def finalize_guest_training(guest: Guest, now: datetime | None = None) -> bool:
 
     with transaction.atomic():
         locked_guest = (
-            Guest.objects.select_for_update(of=self_lock_targets()).select_related("manor", "template").get(pk=guest.pk)
+            Guest.objects.select_for_update(of=self_lock_targets())
+            .select_related("manor", "template")
+            .filter(pk=guest.pk)
+            .first()
         )
+        if locked_guest is None:
+            return False
         if locked_guest.status != GuestStatus.IDLE:
             if locked_guest.training_complete_at:
                 pause_guest_training(locked_guest, now=now)
@@ -930,7 +949,10 @@ def finalize_guest_training(guest: Guest, now: datetime | None = None) -> bool:
         if not locked_guest.training_complete_at or locked_guest.training_complete_at > now:
             return False
 
-        target_level = max(locked_guest.level, locked_guest.training_target_level or locked_guest.level)
+        target_level = min(
+            MAX_GUEST_LEVEL,
+            max(locked_guest.level, locked_guest.training_target_level or locked_guest.level),
+        )
         levels_gained = max(0, target_level - locked_guest.level)
 
         apply_training_completion(locked_guest, levels_gained=levels_gained)
@@ -963,9 +985,10 @@ def finalize_guest_training(guest: Guest, now: datetime | None = None) -> bool:
 
         if locked_guest.level < MAX_GUEST_LEVEL:
             # The caller may be driving a virtual clock.  Reuse the same
-            # completion time for the next timer; falling back to
+            # completion time for the next timer unless an explicit
+            # ``next_timer_now`` anchor is provided; falling back to
             # ``timezone.now()`` here can move the newly scheduled timer
             # backwards and leave it permanently due in a simulation.
-            ensure_auto_training(locked_guest, now=now)
+            ensure_auto_training(locked_guest, now=schedule_now)
 
     return True

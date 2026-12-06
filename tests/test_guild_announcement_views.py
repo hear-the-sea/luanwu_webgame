@@ -68,3 +68,33 @@ def test_guild_detail_shows_only_latest_announcement(guild_announcement_client):
     assert [announcement.content for announcement in response.context["announcements"]] == ["第7条公告"]
     assert response.content.decode("utf-8").count("tw-guild-announcement ") == 1
     assert "第6条公告" not in response.content.decode("utf-8")
+
+
+@pytest.mark.django_db
+def test_create_leader_announcement_validates_length_and_locked_leader_role(django_user_model):
+    from core.exceptions import GuildMembershipError, GuildPermissionError, GuildValidationError
+    from guilds.services import guild as guild_service
+
+    leader = django_user_model.objects.create_user(username="ann_leader", password="pass12345")
+    member_user = django_user_model.objects.create_user(username="ann_member", password="pass12345")
+    ensure_manor(leader)
+    ensure_manor(member_user)
+    guild = Guild.objects.create(name="公告校验帮", founder=leader, is_active=True)
+    GuildMember.objects.create(guild=guild, user=leader, position="leader", is_active=True)
+    GuildMember.objects.create(guild=guild, user=member_user, position="admin", is_active=True)
+
+    with pytest.raises(GuildValidationError, match="最多500个字符"):
+        guild_service.create_announcement(guild, "leader", "公" * 501, leader)
+
+    with pytest.raises(GuildPermissionError, match="只有帮主"):
+        guild_service.create_announcement(guild, "leader", "越权公告", member_user)
+
+    with pytest.raises(GuildPermissionError, match="只有帮主"):
+        guild_service.create_announcement(guild, "leader", "无作者公告", None)
+
+    guild_service.create_announcement(guild, "leader", "合法公告", leader)
+    assert GuildAnnouncement.objects.filter(guild=guild, type="leader", content="合法公告", author=leader).exists()
+
+    Guild.objects.filter(pk=guild.pk).update(is_active=False)
+    with pytest.raises(GuildMembershipError, match="已解散"):
+        guild_service.create_announcement(guild, "leader", "解散后公告", leader)

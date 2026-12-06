@@ -60,7 +60,7 @@ end
 redis.call('LPUSH', history_key, payload)
 redis.call('LTRIM', history_key, 0, math.max(0, history_limit - 1))
 redis.call('EXPIRE', history_key, ttl)
-redis.call('SET', delivery_marker_key, 'history')
+redis.call('SET', delivery_marker_key, 'history', 'EX', ttl)
 return 'history'
 """
 
@@ -176,6 +176,10 @@ def _coerce_delivery_stage(raw_stage) -> WorldChatDeliveryStage:
         raise ResponseError(f"unexpected world chat delivery stage: {raw_stage!r}") from exc
 
 
+def _history_storage_ttl_seconds(history_message_ttl_seconds: int) -> int:
+    return max(1, int(history_message_ttl_seconds) + 60)
+
+
 def _append_history_fallback(
     payload: str,
     redis,
@@ -188,12 +192,13 @@ def _append_history_fallback(
     existing_stage = redis.get(delivery_marker_key)
     if existing_stage is not None:
         return _coerce_delivery_stage(existing_stage)
+    ttl_seconds = _history_storage_ttl_seconds(history_message_ttl_seconds)
     pipe = redis.pipeline()
     pipe.lpush(history_key, payload)
     pipe.ltrim(history_key, 0, max(0, history_limit - 1))
-    pipe.expire(history_key, int(history_message_ttl_seconds) + 60)
+    pipe.expire(history_key, ttl_seconds)
     pipe.execute()
-    if not redis.set(delivery_marker_key, WorldChatDeliveryStage.HISTORY.value):
+    if not redis.set(delivery_marker_key, WorldChatDeliveryStage.HISTORY.value, ex=ttl_seconds):
         raise WorldChatInfrastructureError("world chat delivery marker update failed")
     return WorldChatDeliveryStage.HISTORY
 
@@ -220,7 +225,7 @@ def append_history_sync(
                     delivery_marker_key,
                     payload,
                     history_limit,
-                    int(history_message_ttl_seconds) + 60,
+                    _history_storage_ttl_seconds(history_message_ttl_seconds),
                 )
             )
         else:

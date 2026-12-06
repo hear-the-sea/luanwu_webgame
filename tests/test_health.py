@@ -396,10 +396,36 @@ def test_health_celery_roundtrip_forget_programming_error_bubbles_up(monkeypatch
         def forget(self):
             raise AssertionError("broken roundtrip forget contract")
 
-    monkeypatch.setattr("core.views.health.celery_health_ping.apply_async", lambda: FakeAsyncResult())
+    monkeypatch.setattr("core.views.health.celery_health_ping.apply_async", lambda **_kwargs: FakeAsyncResult())
 
     with pytest.raises(AssertionError, match="broken roundtrip forget contract"):
         health_views._check_celery_roundtrip_ready()
+
+
+@pytest.mark.django_db
+@override_settings(HEALTH_CHECK_CELERY_ROUNDTRIP_TIMEOUT_SECONDS=3.0)
+def test_health_celery_roundtrip_passes_bounded_expires(monkeypatch):
+    captured: dict[str, object] = {}
+
+    class FakeAsyncResult:
+        def get(self, timeout, disable_sync_subtasks=False):
+            captured["timeout"] = timeout
+            return "pong"
+
+        def forget(self):
+            captured["forgot"] = True
+
+    def _fake_apply_async(**kwargs):
+        captured["kwargs"] = kwargs
+        return FakeAsyncResult()
+
+    monkeypatch.setattr("core.views.health.celery_health_ping.apply_async", _fake_apply_async)
+
+    assert health_views._check_celery_roundtrip_ready() == (True, None)
+    expires = captured["kwargs"]["expires"]  # type: ignore[index]
+    assert isinstance(expires, (int, float))
+    assert 3.0 < expires <= 10.0
+    assert captured["forgot"] is True
 
 
 @pytest.mark.django_db

@@ -9,6 +9,7 @@ from django.utils import timezone
 
 from battle.random_context import RNG_STREAM_TIE_BREAK
 from core.exceptions import MessageError
+from core.utils.db_locks import self_lock_targets
 from core.utils.infrastructure import (
     DATABASE_INFRASTRUCTURE_EXCEPTIONS,
     InfrastructureExceptions,
@@ -100,7 +101,7 @@ def schedule_round_locked(
         if active_entry_ids:
             winner = (
                 ArenaEntry.objects.select_related("manor", "manor__user")
-                .select_for_update()
+                .select_for_update(of=self_lock_targets())
                 .filter(pk=active_entry_ids[0])
                 .first()
             )
@@ -136,7 +137,11 @@ def finalize_tournament_locked(
     reward_for_rank: Callable[[int], int],
     logger: logging.Logger,
 ) -> None:
-    entries = list(tournament.entries.select_related("manor", "manor__user").select_for_update().order_by("id"))
+    entries = list(
+        tournament.entries.select_related("manor", "manor__user")
+        .select_for_update(of=self_lock_targets())
+        .order_by("id")
+    )
     if not entries:
         tournament.status = ArenaTournament.Status.CANCELLED
         tournament.ended_at = now
@@ -154,6 +159,17 @@ def finalize_tournament_locked(
             entry.status = ArenaEntry.Status.ELIMINATED
 
     ArenaEntry.objects.bulk_update(ranked_entries, ["final_rank", "coin_reward", "status"])
+
+    player_manor_ids = sorted(
+        {int(entry.manor_id) for entry in ranked_entries if entry.source == ArenaEntry.Source.PLAYER}
+    )
+    if player_manor_ids:
+        list(
+            Manor.objects.select_for_update()
+            .filter(pk__in=player_manor_ids)
+            .order_by("pk")
+            .values_list("pk", flat=True)
+        )
 
     for entry in ranked_entries:
         if entry.source != ArenaEntry.Source.PLAYER:

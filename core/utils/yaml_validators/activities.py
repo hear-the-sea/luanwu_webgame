@@ -529,4 +529,43 @@ def validate_arena_ladder(
                 if _check_rank_tier(entry, result=result, file=file, path=rpath):
                     _validate_reward_bundle(entry, path=rpath)
 
+    scoring = data.get("scoring")
+    if isinstance(scoring, dict):
+        for int_field in (
+            "defender_daily_loss_cap",
+            "defender_win_score",
+            "defender_daily_win_score_cap",
+            "defender_win_coins",
+            "defender_daily_win_coins_cap",
+            "defender_win_max_score_gap",
+            "defender_win_same_attacker_daily_limit",
+        ):
+            if int_field in scoring and scoring[int_field] is not None:
+                _check_positive_int(
+                    scoring[int_field],
+                    result=result,
+                    file=file,
+                    path="scoring",
+                    field_name=int_field,
+                    allow_zero=True,
+                )
+
+    virtual_players = data.get("virtual_players")
+    if isinstance(virtual_players, dict):
+        for int_field in (
+            "daily_attack_limit",
+            "daily_defense_limit",
+            "max_attacks_per_run",
+            "max_defenses_per_run",
+        ):
+            if int_field in virtual_players and virtual_players[int_field] is not None:
+                _check_positive_int(
+                    virtual_players[int_field],
+                    result=result,
+                    file=file,
+                    path="virtual_players",
+                    field_name=int_field,
+                    allow_zero=False,
+                )
+
     return result

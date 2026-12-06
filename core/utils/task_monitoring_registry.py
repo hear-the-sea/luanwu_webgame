@@ -79,26 +79,20 @@ def get_registry_from_redis(
     if redis_client is None:
         return None
 
-    registry: set[str] = set()
-    read_succeeded = False
-
     try:
         concrete_registry_key = get_redis_registry_key(cache_backend, registry_key)
-        registry.update(decode_value(value) for value in redis_client.smembers(concrete_registry_key))
-        read_succeeded = True
+        return {decode_value(value) for value in redis_client.smembers(concrete_registry_key)}
     except CACHE_INFRASTRUCTURE_EXCEPTIONS:
         logger.warning("Failed to read Redis task metrics registry index", exc_info=True)
 
+    registry: set[str] = set()
     try:
         member_prefix = get_redis_registry_member_prefix(cache_backend, marker_prefix)
         for key in redis_client.scan_iter(match=f"{member_prefix}*"):
             member_key = decode_value(key)
             if member_key.startswith(member_prefix):
                 registry.add(member_key[len(member_prefix) :])
-        read_succeeded = True
+        return registry
     except CACHE_INFRASTRUCTURE_EXCEPTIONS:
         logger.warning("Failed to scan Redis task metrics registry markers", exc_info=True)
-
-    if read_succeeded:
-        return registry
-    return None
+        return None

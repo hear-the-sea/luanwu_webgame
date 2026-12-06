@@ -157,10 +157,13 @@ def unequip_view(request: HttpRequest) -> HttpResponse:
         return redirect(next_url)
 
     try:
-        removed = 0
-        for gear in gears:
-            equipment_service.unequip_guest_item(gear, guest)
-            removed += 1
+        from django.db import transaction
+
+        with transaction.atomic():
+            removed = 0
+            for gear in gears:
+                equipment_service.unequip_guest_item(gear, guest)
+                removed += 1
         if removed:
             messages.success(request, f"{guest.display_name} 卸下 {removed} 件装备")
         else:

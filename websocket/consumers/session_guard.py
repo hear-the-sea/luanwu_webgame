@@ -9,7 +9,6 @@ from importlib import import_module
 from typing import Any
 
 from asgiref.sync import sync_to_async
-from autobahn.exception import Disconnected
 from channels.db import database_sync_to_async
 from django.conf import settings
 from django.contrib.auth import BACKEND_SESSION_KEY, HASH_SESSION_KEY, SESSION_KEY, load_backend
@@ -35,6 +34,9 @@ from websocket.capacity_state import WebSocketIPCapacityState, get_websocket_ip_
 from websocket.close_codes import CONNECTION_LIMIT_REACHED_CLOSE_CODE as CAPACITY_LIMIT_CLOSE_CODE
 from websocket.close_codes import SERVICE_UNAVAILABLE_CLOSE_CODE
 from websocket.exceptions import WebSocketConnectionLimitUnavailable
+from websocket.runtime import CLOSED_WEBSOCKET_EXCEPTIONS
+from websocket.runtime import is_closed_websocket_runtime_error as _is_closed_websocket_runtime_error
+from websocket.runtime import websocket_db_call
 
 logger = logging.getLogger(__name__)
 
@@ -57,23 +59,6 @@ WEBSOCKET_CAPACITY_EXCEPTIONS: tuple[type[Exception], ...] = (
     WebSocketConnectionLimitUnavailable,
     *INFRASTRUCTURE_EXCEPTIONS,
 )
-_CLOSED_ASGI_WEBSOCKET_MESSAGES = (
-    "Unexpected ASGI message 'websocket.send'",
-    "Unexpected ASGI message 'websocket.close'",
-    "Unexpected ASGI message 'websocket.accept'",
-)
-_CLOSED_ASGI_WEBSOCKET_REASONS = (
-    "after sending 'websocket.close'",
-    "response already completed",
-)
-
-
-def _is_closed_websocket_runtime_error(exc: RuntimeError) -> bool:
-    """Identify Uvicorn's closed-WebSocket ASGI protocol race without hiding generic RuntimeErrors."""
-    message = str(exc)
-    return any(prefix in message for prefix in _CLOSED_ASGI_WEBSOCKET_MESSAGES) and any(
-        reason in message for reason in _CLOSED_ASGI_WEBSOCKET_REASONS
-    )
 
 
 def is_websocket_session_valid(scope: dict) -> bool:
@@ -137,7 +122,7 @@ class SingleSessionWebSocketMixin:
         self._websocket_closing = True
         try:
             await super().close(code=code, reason=reason)  # type: ignore[misc]
-        except Disconnected:
+        except CLOSED_WEBSOCKET_EXCEPTIONS:
             return
         except RuntimeError as exc:
             if _is_closed_websocket_runtime_error(exc):
@@ -149,7 +134,7 @@ class SingleSessionWebSocketMixin:
             return
         try:
             await super().send(text_data=text_data, bytes_data=bytes_data, close=close)  # type: ignore[misc]
-        except Disconnected:
+        except CLOSED_WEBSOCKET_EXCEPTIONS:
             # 客户端关闭可能早于 disconnect 消息；只处理协议已断开的竞争。
             self._websocket_closing = True
         except RuntimeError as exc:
@@ -199,6 +184,22 @@ class SingleSessionWebSocketMixin:
             await self.send_json({"type": "error", "code": "invalid_payload", "message": "消息格式错误"})
             return
         await self.receive_json(content, **kwargs)  # type: ignore[attr-defined]
+
+    async def _discard_channel_group_best_effort(self, group_name: str | None) -> None:
+        """Best-effort channel group discard used on abnormal/cancelled consumer exits."""
+        channel_layer = getattr(self, "channel_layer", None)
+        channel_name = getattr(self, "channel_name", None)
+        if not group_name or channel_layer is None or not channel_name:
+            return
+        try:
+            await channel_layer.group_discard(group_name, channel_name)
+        except INFRASTRUCTURE_EXCEPTIONS as exc:
+            logger.warning(
+                "WebSocket group_discard cleanup failed: consumer=%s group=%s error=%s",
+                self.__class__.__name__,
+                group_name,
+                exc,
+            )
 
     async def _cleanup_on_consumer_exit(self) -> None:
         """子类可覆写的异步退出清理钩子，确保未触发 disconnect 时也能取消后台任务。"""
@@ -280,21 +281,21 @@ class SingleSessionWebSocketMixin:
     async def _acquire_connection_slot(
         self, user_id: int, user_connection_id: str, worker_id: str
     ) -> ConnectionCapacityDecision:
-        return await sync_to_async(self._acquire_connection_slot_sync, thread_sensitive=True)(
+        return await sync_to_async(self._acquire_connection_slot_sync, thread_sensitive=False)(
             user_id,
             user_connection_id,
             worker_id,
         )
 
     async def _refresh_connection_slot(self, user_id: int, user_connection_id: str, worker_id: str) -> bool:
-        return await sync_to_async(self._refresh_connection_slot_sync, thread_sensitive=True)(
+        return await sync_to_async(self._refresh_connection_slot_sync, thread_sensitive=False)(
             user_id,
             user_connection_id,
             worker_id,
         )
 
     async def _release_connection_slot_backend(self, user_id: int, user_connection_id: str, worker_id: str) -> None:
-        await sync_to_async(self._release_connection_slot_sync, thread_sensitive=True)(
+        await sync_to_async(self._release_connection_slot_sync, thread_sensitive=False)(
             user_id,
             user_connection_id,
             worker_id,
@@ -505,7 +506,7 @@ class SingleSessionWebSocketMixin:
         if message_type == "websocket.connect" and close_code is not None:
             try:
                 await self.accept()  # type: ignore[attr-defined]
-            except Disconnected:
+            except CLOSED_WEBSOCKET_EXCEPTIONS:
                 self._websocket_closing = True
                 return
             except RuntimeError as exc:
@@ -526,7 +527,12 @@ class SingleSessionWebSocketMixin:
             return WebSocketSessionValidationResult.VALID
 
         try:
-            is_valid = await database_sync_to_async(is_websocket_session_valid, thread_sensitive=True)(self.scope)  # type: ignore[attr-defined]
+            is_valid = await websocket_db_call(
+                is_websocket_session_valid,
+                adapter=database_sync_to_async,
+            )(
+                self.scope  # type: ignore[attr-defined]
+            )
         except WebSocketSessionValidationUnavailable:
             fail_open = should_fail_open_on_single_session_unavailable()
             record_degradation(

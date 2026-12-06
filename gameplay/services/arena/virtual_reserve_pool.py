@@ -16,6 +16,7 @@ from django.db.models import Count, Exists, F, OuterRef, Prefetch, Q, Window
 from django.db.models.functions import RowNumber
 from django.utils import timezone
 
+from core.utils.db_locks import self_lock_targets
 from gameplay.constants import BUILDING_MAX_LEVELS, BuildingKeys
 from gameplay.models import (
     ArenaReserveTrainingAssignment,
@@ -1418,7 +1419,9 @@ def reevaluate_existing_members(
     )
     supply_band_priority = _supply_band_priority_for_demand(demand, target_cell=resolved_target_cell)
     members = list(
-        demand.reserve_members.select_for_update().select_related("profile", "profile__manor").order_by("id")
+        demand.reserve_members.select_for_update(of=self_lock_targets())
+        .select_related("profile", "profile__manor")
+        .order_by("id")
     )
     for member in members:
         if member.growth_claim_token is not None:
@@ -2589,7 +2592,7 @@ def _claim_due_virtual_reserve_growth(
     if demand is None:
         return None
     member = (
-        ArenaVirtualReserveMember.objects.select_for_update(skip_locked=True)
+        ArenaVirtualReserveMember.objects.select_for_update(skip_locked=True, of=self_lock_targets())
         .filter(
             pk=member_id,
             demand_id=demand.id,
@@ -2931,7 +2934,7 @@ def _finalize_virtual_reserve_growth(
     if demand is None:
         return False
     member = (
-        ArenaVirtualReserveMember.objects.select_for_update()
+        ArenaVirtualReserveMember.objects.select_for_update(of=self_lock_targets())
         .select_related("profile", "profile__manor")
         .filter(pk=claim.member_id, demand_id=demand.id)
         .first()

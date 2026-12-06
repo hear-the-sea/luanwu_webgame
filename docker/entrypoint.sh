@@ -45,20 +45,23 @@ key = "startup:cache:ping"
 while True:
     try:
         cache.set(key, "1", timeout=5)
-        if cache.get(key) == "1":
+        cached_value = cache.get(key)
+        if cached_value == "1":
             break
+        reason = f"unexpected ping value: {cached_value!r}"
     except Exception as exc:
-        if time.time() > deadline:
-            message = f"[entrypoint] cache/redis not ready after timeout ({exc})"
-            if allow_degraded == "1":
-                print(message + ", continuing...")
-                break
-            raise RuntimeError(message)
-        print(f"[entrypoint] waiting for cache/redis... ({exc})")
-        time.sleep(1)
+        reason = str(exc)
+    if time.time() > deadline:
+        message = f"[entrypoint] cache/redis not ready after timeout ({reason})"
+        if allow_degraded == "1":
+            print(message + ", continuing...")
+            break
+        raise RuntimeError(message)
+    print(f"[entrypoint] waiting for cache/redis... ({reason})")
+    time.sleep(1)
 PY
 
-if [[ "${DJANGO_RUN_MIGRATIONS:-0}" == "1" ]]; then
+if [[ "${DJANGO_RUN_MIGRATIONS:-0}" == "1" && "${1:-}" != "celery" ]]; then
   python manage.py migrate --noinput
 fi
 

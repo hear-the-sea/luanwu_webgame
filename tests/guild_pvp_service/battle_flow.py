@@ -1318,3 +1318,41 @@ def test_inactive_attacker_during_return_gets_survivors_but_no_reserved_loot(dja
     assert storage.count == 6
     assert attacker_guild.silver == 0
     assert not GuildWarehouse.objects.filter(guild=attacker_guild, item_key="inactive_reserved_loot").exists()
+
+
+@pytest.mark.django_db(transaction=True)
+def test_inactive_attacker_during_retreat_transitions_to_failed_and_returns_troops_once(django_user_model):
+    attacker_guild, attacker_member, _attacker_manor = create_guild_with_leader(
+        django_user_model,
+        "撤退失效攻方",
+    )
+    defender_guild, _defender_member, _defender_manor = create_guild_with_leader(
+        django_user_model,
+        "撤退失效守方",
+    )
+    troop_template = TroopTemplate.objects.create(key="guild_inactive_retreat_guard", name="撤退返还护院")
+    storage = GuildTroopStorage.objects.create(guild=attacker_guild, troop_template=troop_template, count=0)
+    now = timezone.now()
+    run = GuildRaidRun.objects.create(
+        attacker_guild=attacker_guild,
+        defender_guild=defender_guild,
+        started_by=attacker_member,
+        status=GuildRaidRun.Status.RETREATED,
+        troop_loadout={troop_template.key: 8},
+        return_at=now,
+    )
+    attacker_guild.is_active = False
+    attacker_guild.save(update_fields=["is_active"])
+
+    from guilds.services.guild_raids import finalize_guild_raid
+
+    assert finalize_guild_raid(run, now=now) is True
+    assert finalize_guild_raid(run, now=now + timedelta(seconds=1)) is False
+
+    run.refresh_from_db()
+    storage.refresh_from_db()
+    assert run.status == GuildRaidRun.Status.FAILED
+    assert run.failure_reason == GuildRaidRun.FailureReason.INACTIVE_ATTACKER_GUILD
+    assert run.resources_released is True
+    assert run.loot_settled is True
+    assert storage.count == 8

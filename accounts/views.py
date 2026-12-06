@@ -394,7 +394,9 @@ def _email_quota_message(*, registration: bool = False) -> str:
         return EMAIL_QUOTA_EXHAUSTED_MESSAGE if registration else "本月验证邮件额度已用尽，请下月再试。"
     if status.daily_exhausted:
         return EMAIL_DAILY_QUOTA_EXHAUSTED_MESSAGE if registration else "今日验证邮件额度已用尽，请明日再试。"
-    return EMAIL_PROVIDER_UNAVAILABLE_MESSAGE
+    if not status.provider_configured:
+        return EMAIL_PROVIDER_UNAVAILABLE_MESSAGE
+    return EMAIL_QUOTA_EXHAUSTED_MESSAGE if registration else "本月验证邮件额度已用尽，请下月再试。"
 
 
 def _email_quota_exception_message(
@@ -497,7 +499,7 @@ class RegisterView(CreateView):
 
     def form_valid(self, form):
         if is_email_send_quota_exhausted():
-            form.add_error(None, EMAIL_QUOTA_EXHAUSTED_MESSAGE)
+            form.add_error(None, _email_quota_message(registration=True))
             return self.form_invalid(form)
 
         user = prepare_signup_user(form=form)

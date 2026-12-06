@@ -267,7 +267,8 @@ def test_expired_verification_link_offers_resend_without_registration_session(cl
     original_unsign_object = TimestampSigner.unsign_object
 
     def raise_signature_expired(self, value, **kwargs):
-        if kwargs.get("max_age") is not None:
+        max_age = kwargs.get("max_age")
+        if max_age is not None and max_age <= 86400:
             raise SignatureExpired("expired")
         return original_unsign_object(self, value, **kwargs)
 
@@ -769,7 +770,9 @@ def test_registration_stops_when_both_provider_daily_quotas_are_exhausted(client
     )
 
     assert blocked.status_code == 200
-    assert "今日验证邮件额度已用尽" in blocked.content.decode()
+    blocked_html = blocked.content.decode()
+    assert "今日验证邮件额度已用尽" in blocked_html
+    assert "本月注册验证邮件额度已用尽" not in blocked_html
     assert not django_user_model.objects.filter(username="daily_quota_blocked_user").exists()
     assert len(mail.outbox) == 2
 
@@ -792,3 +795,63 @@ def test_releasing_unattempted_reservation_restores_both_counters():
         ).sent_count
         == 0
     )
+
+
+def test_resend_token_rejects_tokens_older_than_bounded_max_age(django_user_model):
+    from accounts.email_verification import (
+        EMAIL_VERIFICATION_RESEND_SALT,
+        EMAIL_VERIFICATION_RESEND_TOKEN_MAX_AGE_SECONDS,
+        EMAIL_VERIFICATION_SALT,
+        get_user_from_email_verification_resend_token,
+    )
+
+    user = _create_pending_user(
+        django_user_model,
+        username="email_resend_max_age_user",
+        email="resend-max-age@example.com",
+    )
+    expired_at = timezone.now().timestamp() - (EMAIL_VERIFICATION_RESEND_TOKEN_MAX_AGE_SECONDS + 60)
+    within_window_at = timezone.now().timestamp() - (EMAIL_VERIFICATION_RESEND_TOKEN_MAX_AGE_SECONDS - 60)
+
+    for salt in (EMAIL_VERIFICATION_RESEND_SALT, EMAIL_VERIFICATION_SALT, EMAIL_VERIFICATION_LEGACY_SALT):
+        with patch("django.core.signing.time.time", return_value=expired_at):
+            expired_token = TimestampSigner(salt=salt).sign_object({"user_id": int(user.pk), "email": str(user.email)})
+        with patch("django.core.signing.time.time", return_value=within_window_at):
+            valid_token = TimestampSigner(salt=salt).sign_object({"user_id": int(user.pk), "email": str(user.email)})
+
+        assert get_user_from_email_verification_resend_token(expired_token) is None
+        assert get_user_from_email_verification_resend_token(valid_token) == user
+
+
+@override_settings(
+    EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend",
+    EMAIL_RESEND_DAILY_SEND_LIMIT=10,
+    EMAIL_MONTHLY_SEND_LIMIT=10,
+)
+def test_email_verification_delivery_admin_hides_raw_verification_url(django_user_model):
+    from django.contrib.admin.sites import AdminSite
+    from django.test import RequestFactory
+
+    from accounts.admin import EmailVerificationDeliveryAdmin
+    from accounts.models import EmailVerificationDelivery
+
+    user = _create_pending_user(
+        django_user_model,
+        username="email_admin_mask_user",
+        email="admin-mask@example.com",
+    )
+    delivery = create_email_verification_delivery(
+        user=user,
+        reservation=reserve_email_send_slot(preferred_provider=EMAIL_PROVIDER_RESEND),
+        verification_url="https://luanwu.top/accounts/verify-email/secret-signed-token-123/?next=/",
+    )
+    model_admin = EmailVerificationDeliveryAdmin(EmailVerificationDelivery, AdminSite())
+    request = RequestFactory().get("/admin/")
+
+    fields = model_admin.get_fields(request, delivery)
+    assert "verification_url" not in fields
+    assert "masked_verification_url" in fields
+    assert "masked_verification_url" in model_admin.get_readonly_fields(request, delivery)
+    masked = model_admin.masked_verification_url(delivery)
+    assert masked == "https://luanwu.top/accounts/verify-email/[REDACTED]/"
+    assert "secret-signed-token-123" not in masked

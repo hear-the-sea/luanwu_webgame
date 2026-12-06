@@ -5,11 +5,11 @@ import logging
 import time
 
 from asgiref.sync import sync_to_async
-from channels.db import database_sync_to_async
 from channels.generic.websocket import AsyncJsonWebsocketConsumer
 from django.core.cache import cache
 from django.db import DatabaseError
 from django_redis import get_redis_connection
+from redis.exceptions import NoScriptError
 
 from core.utils.cache_lock import acquire_best_effort_lock
 from core.utils.infrastructure import DATABASE_INFRASTRUCTURE_EXCEPTIONS
@@ -24,10 +24,35 @@ from gameplay.services.online_presence_backend import (
 from gameplay.services.utils.cache_exceptions import CACHE_INFRASTRUCTURE_EXCEPTIONS
 from websocket.close_codes import AUTHENTICATION_REQUIRED_CLOSE_CODE
 from websocket.close_codes import INVALID_SESSION_CLOSE_CODE as STALE_SESSION_CLOSE_CODE
+from websocket.runtime import websocket_db_sync_to_async
 
 from .session_guard import SingleSessionWebSocketMixin, WebSocketSessionValidationResult
 
 logger = logging.getLogger(__name__)
+
+_ONLINE_STATS_REMOVE_SCRIPT = """
+local count_key = KEYS[1]
+local ws_zset_key = KEYS[2]
+local user_id = ARGV[1]
+local ttl = tonumber(ARGV[2])
+
+local current = redis.call('GET', count_key)
+if not current then
+  redis.call('ZREM', ws_zset_key, user_id)
+  return 0
+end
+current = tonumber(current)
+if current <= 1 then
+  redis.call('DEL', count_key)
+  redis.call('ZREM', ws_zset_key, user_id)
+  return 0
+end
+
+local new_count = redis.call('DECR', count_key)
+redis.call('EXPIRE', count_key, ttl)
+return new_count
+"""
+_online_stats_remove_script_sha: str | None = None
 
 
 class OnlineStatsConsumer(SingleSessionWebSocketMixin, AsyncJsonWebsocketConsumer):
@@ -56,6 +81,7 @@ class OnlineStatsConsumer(SingleSessionWebSocketMixin, AsyncJsonWebsocketConsume
     heartbeat_task: asyncio.Task | None = None
     _online_connection_registered: bool = False
     _online_connection_cleaned: bool = False
+    _stats_group_joined: bool = False
 
     async def connect(self):
         user = self.scope.get("user")
@@ -83,17 +109,22 @@ class OnlineStatsConsumer(SingleSessionWebSocketMixin, AsyncJsonWebsocketConsume
         self.is_real_user = not (user.is_staff or user.is_superuser)
 
         await self.channel_layer.group_add(self.STATS_GROUP, self.channel_name)
-        await self.accept()
+        self._stats_group_joined = True
+        try:
+            await self.accept()
 
-        if self.is_real_user:
-            await self.add_online_connection(self.user_id)
-            self._online_connection_registered = True
-            self._online_connection_cleaned = False
-            self.heartbeat_task = asyncio.create_task(self._heartbeat_loop())
+            if self.is_real_user:
+                await self.add_online_connection(self.user_id)
+                self._online_connection_registered = True
+                self._online_connection_cleaned = False
+                self.heartbeat_task = asyncio.create_task(self._heartbeat_loop())
 
-        stats = await self.get_stats()
-        await self.send_json(stats)
-        await self._broadcast_stats_best_effort(stats)
+            stats = await self.get_stats()
+            await self.send_json(stats)
+            await self._broadcast_stats_best_effort(stats)
+        except BaseException:
+            await self._cleanup_on_consumer_exit()
+            raise
 
     async def _cancel_heartbeat_task(self) -> None:
         task = self.heartbeat_task
@@ -124,8 +155,15 @@ class OnlineStatsConsumer(SingleSessionWebSocketMixin, AsyncJsonWebsocketConsume
             )
 
     async def _cleanup_on_consumer_exit(self) -> None:
-        await self._cancel_heartbeat_task()
-        await self._remove_online_connection_once(only_if_registered=True)
+        try:
+            await self._cancel_heartbeat_task()
+        finally:
+            try:
+                await self._remove_online_connection_once(only_if_registered=True)
+            finally:
+                if self._stats_group_joined:
+                    self._stats_group_joined = False
+                    await self._discard_channel_group_best_effort(self.STATS_GROUP)
 
     async def disconnect(self, close_code):
         await self._cancel_heartbeat_task()
@@ -135,6 +173,7 @@ class OnlineStatsConsumer(SingleSessionWebSocketMixin, AsyncJsonWebsocketConsume
 
         await self._remove_online_connection_once(only_if_registered=False)
 
+        self._stats_group_joined = False
         await self.channel_layer.group_discard(self.STATS_GROUP, self.channel_name)
 
         stats = await self.get_stats()
@@ -227,52 +266,26 @@ class OnlineStatsConsumer(SingleSessionWebSocketMixin, AsyncJsonWebsocketConsume
         self._safe_cache_delete(self.ONLINE_COUNT_CACHE_KEY)
 
     def _remove_online_connection_sync(self, user_id: int) -> int:
+        global _online_stats_remove_script_sha
         redis = self._get_redis()
         count_key = f"{self.ONLINE_USER_CONN_COUNT_KEY_PREFIX}{int(user_id)}"
+        script_args = (
+            2,
+            count_key,
+            self.ONLINE_WS_USERS_KEY,
+            str(int(user_id)),
+            str(int(self.ONLINE_USERS_TTL * 2)),
+        )
 
-        script = """
-        local count_key = KEYS[1]
-        local ws_zset_key = KEYS[2]
-        local user_id = ARGV[1]
-        local ttl = tonumber(ARGV[2])
-
-        local current = redis.call('GET', count_key)
-        if not current then
-          redis.call('ZREM', ws_zset_key, user_id)
-          return 0
-        end
-        current = tonumber(current)
-        if current <= 1 then
-          redis.call('DEL', count_key)
-          redis.call('ZREM', ws_zset_key, user_id)
-          return 0
-        end
-
-        local new_count = redis.call('DECR', count_key)
-        redis.call('EXPIRE', count_key, ttl)
-        return new_count
-        """
-
+        sha = _online_stats_remove_script_sha
         try:
-            if not hasattr(self, "_online_stats_remove_script_sha"):
-                self._online_stats_remove_script_sha = redis.script_load(script)
-            remaining_raw = redis.evalsha(
-                self._online_stats_remove_script_sha,
-                2,
-                count_key,
-                self.ONLINE_WS_USERS_KEY,
-                str(int(user_id)),
-                str(int(self.ONLINE_USERS_TTL * 2)),
-            )
-        except CACHE_INFRASTRUCTURE_EXCEPTIONS:
-            remaining_raw = redis.eval(
-                script,
-                2,
-                count_key,
-                self.ONLINE_WS_USERS_KEY,
-                str(int(user_id)),
-                str(int(self.ONLINE_USERS_TTL * 2)),
-            )
+            if sha is None:
+                sha = redis.script_load(_ONLINE_STATS_REMOVE_SCRIPT)
+                _online_stats_remove_script_sha = sha
+            remaining_raw = redis.evalsha(sha, *script_args)
+        except NoScriptError:
+            _online_stats_remove_script_sha = None
+            remaining_raw = redis.eval(_ONLINE_STATS_REMOVE_SCRIPT, *script_args)
 
         remaining = int(remaining_raw or 0)
         self._safe_cache_delete(self.ONLINE_COUNT_CACHE_KEY)
@@ -299,13 +312,13 @@ class OnlineStatsConsumer(SingleSessionWebSocketMixin, AsyncJsonWebsocketConsume
         return count
 
     async def touch_online_user(self, user_id: int):
-        await sync_to_async(self._touch_online_user_sync, thread_sensitive=True)(user_id, time.time())
+        await sync_to_async(self._touch_online_user_sync, thread_sensitive=False)(user_id, time.time())
 
     async def add_online_connection(self, user_id: int):
-        await sync_to_async(self._add_online_connection_sync, thread_sensitive=True)(user_id, time.time())
+        await sync_to_async(self._add_online_connection_sync, thread_sensitive=False)(user_id, time.time())
 
     async def remove_online_connection(self, user_id: int):
-        await sync_to_async(self._remove_online_connection_sync, thread_sensitive=True)(user_id)
+        await sync_to_async(self._remove_online_connection_sync, thread_sensitive=False)(user_id)
 
     async def _heartbeat_loop(self) -> None:
         interval = max(30, min(self.ONLINE_USERS_HEARTBEAT_INTERVAL, self.ONLINE_USERS_TTL // 2))
@@ -324,7 +337,7 @@ class OnlineStatsConsumer(SingleSessionWebSocketMixin, AsyncJsonWebsocketConsume
 
     async def get_stats(self):
         try:
-            online_count = await sync_to_async(self._get_online_count_sync, thread_sensitive=True)()
+            online_count = await sync_to_async(self._get_online_count_sync, thread_sensitive=False)()
         except CACHE_INFRASTRUCTURE_EXCEPTIONS as exc:
             logger.warning("Online stats Redis read failed; reporting 0 online users: %s", exc)
             online_count = 0
@@ -340,7 +353,7 @@ class OnlineStatsConsumer(SingleSessionWebSocketMixin, AsyncJsonWebsocketConsume
             "total_count": total_count,
         }
 
-    @database_sync_to_async
+    @websocket_db_sync_to_async
     def get_total_users(self):
         try:
             return load_total_user_count()

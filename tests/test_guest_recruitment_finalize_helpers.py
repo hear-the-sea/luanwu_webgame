@@ -58,11 +58,13 @@ def test_remaining_guest_capacity_rejects_invalid_capacity():
         recruitment_finalize_helpers.remaining_guest_capacity(manor)
 
 
-def test_remaining_guest_capacity_rejects_over_capacity_guest_count():
-    manor = SimpleNamespace(guest_capacity=2, active_guest_count=3)
+def test_remaining_guest_capacity_clamps_over_capacity_and_rejects_negative_count():
+    over_capacity_manor = SimpleNamespace(guest_capacity=2, active_guest_count=3)
+    assert recruitment_finalize_helpers.remaining_guest_capacity(over_capacity_manor) == 0
 
+    negative_count_manor = SimpleNamespace(guest_capacity=2, active_guest_count=-1)
     with pytest.raises(AssertionError, match="invalid recruitment guest occupancy"):
-        recruitment_finalize_helpers.remaining_guest_capacity(manor)
+        recruitment_finalize_helpers.remaining_guest_capacity(negative_count_manor)
 
 
 def test_validate_retainer_candidate_identity_rejects_missing_ids():

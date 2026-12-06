@@ -96,9 +96,11 @@ def _add_troops_batch(
     if not templates:
         return
 
+    from core.utils.db_locks import self_lock_targets
+
     existing = {
         pt.troop_template.key: pt
-        for pt in PlayerTroop.objects.select_for_update()
+        for pt in PlayerTroop.objects.select_for_update(of=self_lock_targets())
         .filter(manor=manor, troop_template__key__in=troops_to_add.keys())
         .select_related("troop_template")
     }

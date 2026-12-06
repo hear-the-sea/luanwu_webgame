@@ -43,11 +43,27 @@ def _previous(member: SeasonMember, token: UUID, digest: str) -> dict[str, Any] 
     return None
 
 
+_PERSONAL_SEASON_ACTIONS = frozenset(
+    {
+        "claim",
+        "exchange",
+        "summon",
+        "summon_fallback",
+        "claim_weekly",
+        "claim_final",
+    }
+)
+
+
 def _lock(
     manor_id: int, season_id: int, action: str = "", payload: dict[str, Any] | None = None
 ) -> tuple[Season, Manor, SeasonMember | None]:
     try:
-        season = Season.objects.select_for_update().get(pk=season_id)
+        # 纯个人领奖/兑换/召唤操作已有 Manor -> SeasonMember 与 SeasonClaim 唯一约束，免锁全局 Season 行。
+        if action in _PERSONAL_SEASON_ACTIONS:
+            season = Season.objects.get(pk=season_id)
+        else:
+            season = Season.objects.select_for_update().get(pk=season_id)
         if action in {"rally_join", "rally_cancel", "recall"}:
             from gameplay.models import SeasonExpedition
 

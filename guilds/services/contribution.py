@@ -1,5 +1,10 @@
 # guilds/services/contribution.py
 
+from __future__ import annotations
+
+from datetime import date, timedelta
+from typing import Any
+
 from django.db import transaction
 from django.db.models import F
 from django.utils import timezone
@@ -23,6 +28,31 @@ DONATION_RESOURCE_LABELS = {
     "grain": "粮食",
     "gold_bar": "金条",
 }
+
+
+def get_contribution_week_start_date(today: date | None = None) -> date:
+    """返回自然周周一日期，与周常讨伐及个人帮会任务周边界对齐。"""
+    current_date = today if today is not None else timezone.localdate()
+    return current_date - timedelta(days=current_date.weekday())
+
+
+def build_weekly_contribution_increment_updates(
+    member_locked: GuildMember,
+    contribution: int,
+    *,
+    today: date | None = None,
+) -> dict[str, Any]:
+    """生成带跨周自动重置语义的本周贡献更新字段。"""
+    week_start_date = get_contribution_week_start_date(today)
+    if member_locked.weekly_reset_at is None or member_locked.weekly_reset_at < week_start_date:
+        return {
+            "weekly_contribution": contribution,
+            "weekly_reset_at": week_start_date,
+        }
+    return {
+        "weekly_contribution": F("weekly_contribution") + contribution,
+        "weekly_reset_at": member_locked.weekly_reset_at,
+    }
 
 
 def calculate_resource_contribution(resource_type: str, amount: int) -> int:
@@ -179,7 +209,7 @@ def donate_resource(member, resource_type, amount):
         GuildMember.objects.filter(pk=member_locked.pk).update(
             total_contribution=F("total_contribution") + contribution,
             current_contribution=F("current_contribution") + contribution,
-            weekly_contribution=F("weekly_contribution") + contribution,
+            **build_weekly_contribution_increment_updates(member_locked, contribution, today=today),
             daily_donation_silver=new_daily_silver,
             daily_donation_grain=new_daily_grain,
             daily_donation_gold_bar=new_daily_gold_bar,
@@ -208,13 +238,13 @@ def donate_resource(member, resource_type, amount):
 
 
 def reset_weekly_contributions():
-    """重置所有帮会成员的本周贡献（每周一执行）"""
-    today = timezone.localdate()
+    """重置所有帮会成员的本周贡献（每周一执行，按自然周周一对齐保持周内重跑幂等）"""
+    week_start_date = get_contribution_week_start_date()
 
     # 性能优化：使用批量更新替代循环中的逐个 save()
     # 避免 N 次数据库写入，改为 1 次批量更新
-    GuildMember.objects.filter(is_active=True, weekly_reset_at__lt=today).update(
-        weekly_contribution=0, weekly_reset_at=today
+    GuildMember.objects.filter(is_active=True, weekly_reset_at__lt=week_start_date).update(
+        weekly_contribution=0, weekly_reset_at=week_start_date
     )
 
 

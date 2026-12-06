@@ -81,7 +81,7 @@ def search_manors_by_region(
         (庄园列表, 总数)
     """
     # 地区列表应包含自己庄园；当某地区仅有自己时，也能看到对应条目，避免误判“该地区无人”。
-    queryset = _visible_manors().filter(region=region).select_related("user").only(*_SEARCH_MANOR_FIELDS)
+    queryset = _visible_manors().filter(region=region).select_related("user").only(*_SEARCH_MANOR_FIELDS).order_by("id")
 
     total = queryset.count()
     offset = (page - 1) * page_size
@@ -154,7 +154,7 @@ def _format_manor_list(searcher: Manor, manors: Iterable[Manor]) -> List[Dict[st
     for manor in manors_list:
         distance = calculate_distance(searcher, manor)
         color = get_prestige_color(searcher.prestige, manor.prestige)
-        can_attack, reason = can_attack_target(searcher, manor, check_stale_bot=False)
+        can_attack, reason = can_attack_target(searcher, manor, check_stale_bot=False, check_ladder_bot=False)
 
         result.append(
             {
@@ -191,7 +191,7 @@ def _count_attackable_manors(queryset: QuerySet[Manor], searcher: Manor, *, limi
         if not batch:
             break
         for manor in batch:
-            if can_attack_target(searcher, manor, check_stale_bot=False)[0]:
+            if can_attack_target(searcher, manor, check_stale_bot=False, check_ladder_bot=False)[0]:
                 count += 1
                 if count >= limit:
                     break
@@ -202,7 +202,7 @@ def count_attackable_manors_by_region(searcher: Manor, region: str, *, limit: in
     """Count currently attackable targets in one region without mutating state."""
     if limit <= 0:
         return 0
-    queryset = _visible_manors().filter(region=region).select_related("user").only(*_SEARCH_MANOR_FIELDS)
+    queryset = _visible_manors().filter(region=region).select_related("user").only(*_SEARCH_MANOR_FIELDS).order_by("id")
     return _count_attackable_manors(
         queryset,
         searcher,

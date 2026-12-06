@@ -141,10 +141,24 @@ def settle_personal_guild_mission_drops(run, drops: dict[str, int]) -> dict[str,
         Guild.objects.filter(pk=guild.pk).update(silver=F("silver") + silver)
         guild_drops["silver"] = silver
     if grain > 0:
-        add_item_to_warehouse(guild, "grain", grain, 0, count_as_production=False)
+        add_item_to_warehouse(
+            guild,
+            "grain",
+            grain,
+            0,
+            count_as_production=False,
+            preserve_existing_cost=True,
+        )
         guild_drops["grain"] = grain
     if red_ruby > 0:
-        add_item_to_warehouse(guild, "red_ruby", red_ruby, 0, count_as_production=False)
+        add_item_to_warehouse(
+            guild,
+            "red_ruby",
+            red_ruby,
+            0,
+            count_as_production=False,
+            preserve_existing_cost=True,
+        )
         guild_drops["red_ruby"] = red_ruby
 
     member_id = participation.member_id

@@ -5,11 +5,13 @@ import importlib
 import os
 import subprocess
 import sys
+import threading
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, Mock
 
 import pytest
+from asgiref.sync import sync_to_async
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 WORKER_ID = "0123456789abcdef0123456789abcdef"
@@ -315,3 +317,105 @@ def test_worker_lease_settings_reject_heartbeat_too_close_to_expiry() -> None:
 
     assert result.returncode != 0
     assert "worker lease heartbeat must be less than half the TTL" in result.stderr
+
+
+@pytest.mark.asyncio
+async def test_worker_lease_is_not_stalled_by_blocked_thread_sensitive_worker(monkeypatch) -> None:
+    module = _lease_module()
+    fake_redis = _FakeRedis()
+    thread_names: list[str] = []
+    started = threading.Event()
+    release = threading.Event()
+
+    def get_redis(alias: str):
+        assert alias == "default"
+        thread_names.append(threading.current_thread().name)
+        return fake_redis
+
+    def blocking_consumer_work() -> None:
+        started.set()
+        release.wait(timeout=5)
+
+    monkeypatch.setattr(module, "get_redis_connection", get_redis)
+    monkeypatch.setattr(module.settings, "WEBSOCKET_WORKER_LEASE_TTL_SECONDS", 8)
+    monkeypatch.setattr(module.settings, "WEBSOCKET_WORKER_LEASE_HEARTBEAT_SECONDS", 60)
+
+    manager = module.WebSocketWorkerLeaseManager(worker_id_factory=lambda: WORKER_ID)
+    blocker = asyncio.create_task(sync_to_async(blocking_consumer_work, thread_sensitive=True)())
+    try:
+        assert await asyncio.to_thread(started.wait, 2.0)
+        worker_id = await asyncio.wait_for(manager.ensure_started(), timeout=1.0)
+        assert worker_id == WORKER_ID
+        await asyncio.wait_for(manager._refresh_worker_lease(), timeout=1.0)
+        await asyncio.wait_for(manager.stop(), timeout=1.0)
+    finally:
+        release.set()
+        await blocker
+
+    assert len(fake_redis.set_calls) == 2
+    assert fake_redis.delete_calls == [f"websocket:worker:{WORKER_ID}"]
+    assert thread_names and all(name.startswith("ws-worker-lease") for name in thread_names)
+    assert manager._executor is None
+
+
+@pytest.mark.asyncio
+async def test_asgi_lifespan_startup_and_shutdown_stops_worker_lease(monkeypatch) -> None:
+    asgi = importlib.import_module("config.asgi")
+    lease_manager = AsyncMock()
+    shutdown_db_executor = Mock()
+    monkeypatch.setattr(asgi, "get_websocket_worker_lease_manager", lambda: lease_manager)
+    monkeypatch.setattr(asgi, "shutdown_websocket_db_executor", shutdown_db_executor)
+
+    incoming = iter([{"type": "lifespan.startup"}, {"type": "lifespan.shutdown"}])
+    sent: list[dict[str, object]] = []
+
+    async def receive():
+        return next(incoming)
+
+    async def send(message):
+        sent.append(message)
+
+    await asgi.application({"type": "lifespan"}, receive, send)
+
+    assert sent == [
+        {"type": "lifespan.startup.complete"},
+        {"type": "lifespan.shutdown.complete"},
+    ]
+    lease_manager.stop.assert_awaited_once_with()
+    shutdown_db_executor.assert_called_once_with(wait=False)
+
+
+def test_websocket_db_call_switches_between_sqlite_and_bounded_executor(monkeypatch) -> None:
+    from websocket import runtime
+
+    recorded: list[dict[str, object]] = []
+
+    def fake_adapter(func, **kwargs):
+        recorded.append(kwargs)
+
+        async def runner(*args, **kwargs_inner):
+            return func(*args, **kwargs_inner)
+
+        return runner
+
+    monkeypatch.setattr(
+        runtime.settings,
+        "DATABASES",
+        {"default": {"ENGINE": "django.db.backends.sqlite3", "NAME": ":memory:"}},
+    )
+    assert asyncio.run(runtime.websocket_db_call(lambda x: x + 1, adapter=fake_adapter)(1)) == 2
+
+    try:
+        monkeypatch.setattr(
+            runtime.settings,
+            "DATABASES",
+            {"default": {"ENGINE": "django.db.backends.mysql", "NAME": "game"}},
+        )
+        assert asyncio.run(runtime.websocket_db_call(lambda x: x + 1, adapter=fake_adapter)(2)) == 3
+        assert recorded[0] == {"thread_sensitive": True}
+        assert recorded[1]["thread_sensitive"] is False
+        executor = recorded[1]["executor"]
+        assert executor is runtime.get_websocket_db_executor()
+        assert executor._max_workers == runtime.WEBSOCKET_DB_EXECUTOR_MAX_WORKERS == 4
+    finally:
+        runtime.shutdown_websocket_db_executor(wait=False)

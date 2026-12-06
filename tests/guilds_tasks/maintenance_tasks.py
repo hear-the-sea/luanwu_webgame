@@ -127,6 +127,48 @@ def test_cleanup_old_guild_logs_deletes_only_old_rows(monkeypatch, django_user_m
 
 
 @pytest.mark.django_db
+def test_cleanup_old_guild_logs_preserves_tech_upgrade_and_reset_logs(monkeypatch, django_user_model):
+    from guilds.models import Guild, GuildResourceLog
+    from guilds.tasks import cleanup_old_guild_logs
+
+    monkeypatch.setattr(
+        cleanup_old_guild_logs,
+        "retry",
+        lambda *_a, **_k: (_ for _ in ()).throw(AssertionError("retry should not be called")),
+    )
+    monkeypatch.setattr("guilds.tasks.GUILD_LOG_CLEANUP_BATCH_SIZE", 1)
+
+    founder = django_user_model.objects.create_user(username="g_founder_tech_logs", password="pass")
+    guild = Guild.objects.create(name="GTechLogs", founder=founder, is_active=True)
+
+    tech_upgrade = GuildResourceLog.objects.create(
+        guild=guild,
+        action="tech_upgrade",
+        silver_change=-25000,
+        note="升级弓手攻击至2级",
+    )
+    tech_reset = GuildResourceLog.objects.create(
+        guild=guild,
+        action="tech_reset",
+        silver_change=20000,
+        note="取消神射路线并清零等级",
+    )
+    ordinary = GuildResourceLog.objects.create(guild=guild, action="donation", silver_change=100)
+
+    # Make preserved tech logs strictly older than the ordinary log to ensure batch slicing does not stall.
+    GuildResourceLog.objects.filter(pk=tech_upgrade.pk).update(created_at=timezone.now() - timedelta(days=90))
+    GuildResourceLog.objects.filter(pk=tech_reset.pk).update(created_at=timezone.now() - timedelta(days=60))
+    GuildResourceLog.objects.filter(pk=ordinary.pk).update(created_at=timezone.now() - timedelta(days=31))
+
+    result = cleanup_old_guild_logs.run()
+
+    assert result == "cleaned up 1 logs"
+    assert GuildResourceLog.objects.filter(pk=tech_upgrade.pk).exists()
+    assert GuildResourceLog.objects.filter(pk=tech_reset.pk).exists()
+    assert not GuildResourceLog.objects.filter(pk=ordinary.pk).exists()
+
+
+@pytest.mark.django_db
 def test_cleanup_invalid_guild_hero_pool_task(monkeypatch, django_user_model):
     from gameplay.services.manor.core import ensure_manor
     from guests.models import Guest, GuestArchetype, GuestRarity, GuestTemplate

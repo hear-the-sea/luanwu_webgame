@@ -6,6 +6,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from core.exceptions import JailError
+from core.utils.db_locks import self_lock_targets
 from gameplay.models import JailInteractionLog, JailPrisoner, Manor
 from gameplay.services.jail_expiration import release_expired_prisoner_if_needed
 
@@ -97,7 +98,7 @@ def _resolve_milestone(manor: Manor, prisoner_id: int, *, choice: str) -> Milest
 
     locked_manor = Manor.objects.select_for_update().get(pk=manor.pk)
     prisoner = (
-        JailPrisoner.objects.select_for_update()
+        JailPrisoner.objects.select_for_update(of=self_lock_targets())
         .select_related("guest_template")
         .filter(pk=prisoner_id, captor=locked_manor, status=JailPrisoner.Status.HELD)
         .first()

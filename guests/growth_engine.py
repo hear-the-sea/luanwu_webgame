@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import bisect
 import random
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Callable
@@ -70,12 +71,45 @@ def _resolve_weights(archetype: str, attribute_weights: dict | None) -> dict[str
     return CIVIL_ATTRIBUTE_WEIGHTS
 
 
-def _build_weighted_choices(weights: dict[str, int]) -> list[str]:
-    choices: list[str] = []
+def _build_cumulative_weights(weights: dict[str, int]) -> tuple[list[str], list[int]]:
+    attrs: list[str] = []
+    cum_weights: list[int] = []
+    running_total = 0
     for attr, weight in weights.items():
-        if weight > 0:
-            choices.extend([attr] * int(weight))
-    return choices
+        weight_int = int(weight)
+        if weight_int > 0:
+            running_total += weight_int
+            attrs.append(attr)
+            cum_weights.append(running_total)
+    return attrs, cum_weights
+
+
+def _sample_weighted_attribute(attrs: list[str], cum_weights: list[int], rng: random.Random) -> str:
+    total_weight = cum_weights[-1]
+    randrange = getattr(rng, "randrange", None)
+    if callable(randrange):
+        # Random.choice(expanded) 内部同样调用 _randbelow(len(expanded))，
+        # 使用 randrange + bisect_right 既避免 O(sum(weights)) 列表展开，又保持逐位一致的随机序列。
+        roll = int(randrange(total_weight))
+        return attrs[bisect.bisect_right(cum_weights, roll)]
+    choice = getattr(rng, "choice", None)
+    if callable(choice):
+        # 兼容仅实现 randint/choice 的轻量测试 RNG 桩，避免额外调用 randint 干扰区间桩。
+        expanded: list[str] = []
+        prev = 0
+        for attr, cumulative in zip(attrs, cum_weights):
+            expanded.extend([attr] * (cumulative - prev))
+            prev = cumulative
+        return str(choice(expanded))
+    roll = int(rng.randint(0, total_weight - 1))
+    return attrs[bisect.bisect_right(cum_weights, roll)]
+
+
+def _clamp_current_hp_to_max(guest: "Guest", update_fields: list[str]) -> None:
+    max_hp = guest.max_hp
+    if guest.current_hp > max_hp:
+        guest.current_hp = max_hp
+        update_fields.append("current_hp")
 
 
 def allocate_growth_for_profile(
@@ -93,13 +127,13 @@ def allocate_growth_for_profile(
 
     min_growth, max_growth = _resolve_growth_range(rarity, growth_range)
     weights = _resolve_weights(archetype, attribute_weights)
-    choices = _build_weighted_choices(weights)
+    attrs, cum_weights = _build_cumulative_weights(weights)
 
     allocation: GrowthAllocation = {key: 0 for key in GROWTH_KEYS}
     for _ in range(max(0, int(levels))):
         points_this_level = rng.randint(min_growth, max_growth)
         for _ in range(points_this_level):
-            allocation[rng.choice(choices)] += 1
+            allocation[_sample_weighted_attribute(attrs, cum_weights, rng)] += 1
     return allocation
 
 
@@ -262,9 +296,9 @@ def _allocate_growth_at_total(
         if is_custom_guest(guest)
         else _resolve_weights(guest.archetype, guest.template.attribute_weights)
     )
-    choices = _build_weighted_choices(weights)
+    attrs, cum_weights = _build_cumulative_weights(weights)
     for _ in range(total_points):
-        allocation[rng.choice(choices)] += 1
+        allocation[_sample_weighted_attribute(attrs, cum_weights, rng)] += 1
     return allocation
 
 
@@ -274,16 +308,17 @@ def apply_training_completion(
     levels_gained: int,
     allocate_level_up_attributes_func: GrowthAllocator = allocate_level_up_attributes,
 ) -> None:
-    if levels_gained <= 0:
+    current_level = int(guest.level)
+    effective_levels = max(0, min(current_level + int(levels_gained), int(GUEST.MAX_LEVEL)) - current_level)
+    if effective_levels <= 0:
         return
 
-    allocation = normalize_growth_allocation(allocate_level_up_attributes_func(guest, levels_gained, None))
+    allocation = normalize_growth_allocation(allocate_level_up_attributes_func(guest, effective_levels, None))
     apply_attribute_growth(guest, allocation)
 
-    target_level = min(guest.level + levels_gained, int(GUEST.MAX_LEVEL))
     per_level_points = RARITY_SKILL_POINT_GAINS.get(guest.rarity, 1)
-    guest.level = target_level
-    guest.attribute_points += per_level_points * levels_gained
+    guest.level = current_level + effective_levels
+    guest.attribute_points += per_level_points * effective_levels
     guest.experience = 0
     guest.current_hp = guest.max_hp
 
@@ -352,7 +387,9 @@ def reroll_guest_growth(
     guest.defense_stat = new_stats["defense"]
     guest.agility = new_stats["agility"]
     guest.xisuidan_used += 1
-    guest.save(update_fields=["force", "intellect", "defense_stat", "agility", "xisuidan_used"])
+    update_fields = ["force", "intellect", "defense_stat", "agility", "xisuidan_used"]
+    _clamp_current_hp_to_max(guest, update_fields)
+    guest.save(update_fields=update_fields)
 
     return GrowthRerollResult(
         old_total=current_total,
@@ -399,19 +436,19 @@ def reset_guest_allocation(guest: "Guest") -> AllocationResetResult:
     guest.allocated_intellect = 0
     guest.allocated_defense = 0
     guest.allocated_agility = 0
-    guest.save(
-        update_fields=[
-            "force",
-            "intellect",
-            "defense_stat",
-            "agility",
-            "attribute_points",
-            "allocated_force",
-            "allocated_intellect",
-            "allocated_defense",
-            "allocated_agility",
-        ]
-    )
+    update_fields = [
+        "force",
+        "intellect",
+        "defense_stat",
+        "agility",
+        "attribute_points",
+        "allocated_force",
+        "allocated_intellect",
+        "allocated_defense",
+        "allocated_agility",
+    ]
+    _clamp_current_hp_to_max(guest, update_fields)
+    guest.save(update_fields=update_fields)
 
     return AllocationResetResult(total_returned=total_allocated, details=allocation_details)
 

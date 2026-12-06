@@ -13,6 +13,7 @@ from django.utils import timezone
 from battle.execution import BattleOptions, execute_battle
 from common.utils.celery import safe_apply_async
 from core.exceptions import BattlePreparationError, GuildValidationError, InvalidBattleSnapshotError
+from core.utils.db_locks import self_lock_targets
 from core.utils.infrastructure import DATABASE_INFRASTRUCTURE_EXCEPTIONS
 from gameplay.models import Manor
 from gameplay.services.battle_snapshots import (
@@ -261,7 +262,12 @@ def request_retreat(*, run: GuildMissionRun, operator) -> None:
         if locked_guild is None:
             raise GuildValidationError("帮会任务不存在")
         lock_manage_member(guild=locked_guild, operator=operator, permission_label="撤回帮会任务")
-        locked_run = GuildMissionRun.objects.select_for_update().select_related("guild").filter(pk=run.pk).first()
+        locked_run = (
+            GuildMissionRun.objects.select_for_update(of=self_lock_targets())
+            .select_related("guild")
+            .filter(pk=run.pk)
+            .first()
+        )
         if locked_run is None:
             raise GuildValidationError("帮会任务不存在")
 
@@ -623,7 +629,7 @@ def _finalize_guild_mission_run_atomic(
     if locked_guild is None:
         return False
     locked_run = (
-        GuildMissionRun.objects.select_for_update()
+        GuildMissionRun.objects.select_for_update(of=self_lock_targets())
         .select_related("guild", "guild__founder", "template", "started_by__user")
         .filter(pk=run.pk)
         .first()
@@ -662,6 +668,7 @@ def _finalize_guild_mission_run_atomic(
             auto_reward=False,
             send_message=False,
             apply_damage=False,
+            apply_victory_loyalty=False,
             validate_attacker_troop_capacity=False,
             limit=attacker_limit,
             defender_limit=defender_limit,

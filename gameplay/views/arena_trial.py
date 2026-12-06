@@ -12,10 +12,12 @@ from django.views.decorators.http import require_POST
 
 from core.exceptions import GameError
 from core.utils import safe_positive_int
+from core.utils.infrastructure import DATABASE_INFRASTRUCTURE_EXCEPTIONS
 from core.utils.rate_limit import rate_limit_redirect
 from gameplay.selectors.arena.trial import get_arena_trial_page_context
 from gameplay.services.arena.trial_core import challenge_arena_trial_floor, get_or_create_active_trial_cycle
 from gameplay.services.arena.trial_rules import get_trial_floor_config, load_arena_trial_rules
+from gameplay.services.manor.core import get_manor
 from gameplay.utils.template_loader import resolve_item_display_names_by_keys
 from gameplay.views.arena import (
     ARENA_TAB_TRIAL,
@@ -59,14 +61,14 @@ def arena_trial_challenge_view(request):
             _parse_guest_ids(request.POST.getlist(f"team_{idx}_guests")) for idx in range(1, required_teams + 1)
         ]
         attempt = challenge_arena_trial_floor(
-            manor=request.user.manor,
+            manor=get_manor(request.user),
             floor=floor,
             team_guest_ids=team_guest_ids,
             cycle=cycle,
         )
     except GameError as exc:
         _handle_known_arena_error(request, exc)
-    except Exception as exc:  # pragma: no cover
+    except DATABASE_INFRASTRUCTURE_EXCEPTIONS as exc:  # pragma: no cover
         _handle_unexpected_arena_error(
             request,
             exc,

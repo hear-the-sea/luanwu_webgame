@@ -330,21 +330,18 @@ def test_recruitable_world_unique_orange_lifecycle_dismiss_defect_capture_and_sh
     prisoner = JailPrisoner.objects.get(pk=state.owner_prisoner_id)
     assert prisoner.captor_id == captor.pk
 
-    # 5. 释放后回归在野，再次招募后测试低忠诚叛逃销毁装备并回归在野
+    # 5. 真人释放囚徒按「聚贤庄 -> 逍遥山庄 -> 邮件」归还原主（原主聚贤庄有空位时直接归队 RETURNED），再测试低忠诚叛逃销毁装备并回归在野
     from gameplay.services.jail import release_prisoner
 
     release_prisoner(captor, prisoner.pk)
-    assert get_world_unique_guest_status(template_key=orange.key)["is_available"] is True
+    prisoner.refresh_from_db()
+    assert prisoner.status == JailPrisoner.Status.RETURNED
+    state.refresh_from_db()
+    assert state.status == WorldUniqueGuest.Status.SERVING
+    assert state.owner_manor_id == owner.pk
+    assert get_world_unique_guest_status(template_key=orange.key)["is_available"] is False
 
-    cand3 = RecruitmentCandidate.objects.create(
-        manor=owner,
-        pool=pool,
-        template=orange,
-        display_name=orange.name,
-        rarity=GuestRarity.ORANGE,
-        archetype="military",
-    )
-    guest3 = finalize_candidate(cand3)
+    guest3 = Guest.objects.get(manor=owner, template=orange)
     guest3.loyalty = 5
     guest3.save(update_fields=["loyalty"])
     gear_tpl = GearTemplate.objects.create(key="wu_life_blade", name="青龙测试刀", slot=GearSlot.WEAPON)

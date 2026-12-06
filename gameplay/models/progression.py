@@ -378,6 +378,7 @@ class EquipmentProduction(models.Model):
         ordering = ["-started_at"]
         indexes = [
             models.Index(fields=["status", "complete_at"], name="equipment_status_complete_idx"),
+            models.Index(fields=["manor", "status", "complete_at"], name="equipment_manor_status_cmp_idx"),
         ]
         constraints = [
             models.CheckConstraint(

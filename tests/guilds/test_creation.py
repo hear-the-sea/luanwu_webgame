@@ -93,3 +93,10 @@ class TestGuildCreation:
 
         assert guild_service.calculate_guild_upgrade_cost(1) == 12
         assert guild_service.calculate_guild_upgrade_cost(2) == 24
+
+    def test_create_guild_rejects_oversized_description_and_emblem(self, user_with_gold_bars):
+        with pytest.raises(GuildValidationError, match="帮会简介最多200个字符"):
+            guild_service.create_guild(user=user_with_gold_bars, name="超长简介帮", description="x" * 201)
+
+        with pytest.raises(GuildValidationError, match="帮会徽章最多50个字符"):
+            guild_service.create_guild(user=user_with_gold_bars, name="超长徽章帮", emblem="e" * 51)

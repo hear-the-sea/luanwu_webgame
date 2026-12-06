@@ -59,10 +59,18 @@ class ArenaLadderError(GameError):
 def invalidate_manor_ladder_tier_cache(manor_id: int | None) -> None:
     if not manor_id:
         return
-    try:
-        cache.delete(LADDER_TIER_CACHE_KEY_TEMPLATE.format(manor_id=int(manor_id)))
-    except Exception:
-        logger.debug("ignore ladder tier cache invalidation failure for manor_id=%s", manor_id, exc_info=True)
+    cache_key = LADDER_TIER_CACHE_KEY_TEMPLATE.format(manor_id=int(manor_id))
+
+    def _delete() -> None:
+        try:
+            cache.delete(cache_key)
+        except Exception:
+            logger.debug("ignore ladder tier cache invalidation failure for manor_id=%s", manor_id, exc_info=True)
+
+    if transaction.get_connection().in_atomic_block:
+        transaction.on_commit(_delete, robust=True)
+    else:
+        _delete()
 
 
 def get_active_ladder_season(*, now: datetime | None = None) -> ArenaLadderSeason | None:
@@ -85,15 +93,15 @@ def _season_window_from_start(start_time: datetime, *, duration_days: int) -> tu
 
 
 @transaction.atomic
-def get_or_create_active_ladder_season(*, now: datetime | None = None) -> ArenaLadderSeason:
-    """写路径获取或初始化当前活跃的 45 天排位赛季。"""
+def get_or_create_active_ladder_season(*, now: datetime | None = None, lock: bool = False) -> ArenaLadderSeason:
+    """写路径获取或初始化当前活跃的 45 天排位赛季；常规调用免锁读活跃赛季避免单行串行争用。"""
     current_time = now or timezone.now()
-    existing = (
-        ArenaLadderSeason.objects.select_for_update()
-        .filter(status=ArenaLadderSeason.Status.ACTIVE)
-        .order_by("-season_number", "-id")
-        .first()
+    existing_qs = ArenaLadderSeason.objects.filter(status=ArenaLadderSeason.Status.ACTIVE).order_by(
+        "-season_number", "-id"
     )
+    if lock:
+        existing_qs = existing_qs.select_for_update()
+    existing = existing_qs.first()
     if existing is not None:
         return existing
 
@@ -105,14 +113,15 @@ def get_or_create_active_ladder_season(*, now: datetime | None = None) -> ArenaL
         duration_days=int(rules["season"]["duration_days"]),
     )
     try:
-        return ArenaLadderSeason.objects.create(
-            season_number=next_number,
-            season_key=f"S{next_number}",
-            starts_at=starts_at,
-            ends_at=ends_at,
-            status=ArenaLadderSeason.Status.ACTIVE,
-            rules_snapshot=deepcopy(rules),
-        )
+        with transaction.atomic():
+            return ArenaLadderSeason.objects.create(
+                season_number=next_number,
+                season_key=f"S{next_number}",
+                starts_at=starts_at,
+                ends_at=ends_at,
+                status=ArenaLadderSeason.Status.ACTIVE,
+                rules_snapshot=deepcopy(rules),
+            )
     except IntegrityError:
         season = (
             ArenaLadderSeason.objects.filter(status=ArenaLadderSeason.Status.ACTIVE)
@@ -136,13 +145,14 @@ def _reset_participant_daily_counters_if_needed(
     *,
     today: date,
 ) -> list[str]:
-    if participant.daily_date == today:
+    if participant.daily_date is not None and participant.daily_date >= today:
         return []
     participant.daily_date = today
     participant.daily_challenges_used = 0
     participant.daily_wins = 0
     participant.daily_extra_buys = 0
     participant.daily_refreshes_used = 0
+    participant.daily_defense_count = 0
     participant.daily_defense_score_loss = 0
     participant.daily_defense_score_gain = 0
     participant.daily_defense_coins = 0
@@ -152,6 +162,7 @@ def _reset_participant_daily_counters_if_needed(
         "daily_wins",
         "daily_extra_buys",
         "daily_refreshes_used",
+        "daily_defense_count",
         "daily_defense_score_loss",
         "daily_defense_score_gain",
         "daily_defense_coins",
@@ -188,18 +199,22 @@ def get_or_create_participant_locked(
         resolved_virtual = bool(is_virtual) if is_virtual is not None else is_bot_manor(manor)
         score = int(initial_score) if initial_score is not None else int(resolved["season"]["initial_score"])
         tier = resolve_tier_for_score(score, rank=None, rules=resolved)
-        participant = ArenaLadderParticipant.objects.create(
-            season=season,
-            manor=manor,
-            score=score,
-            peak_score=score,
-            tier_key=str(tier["key"]),
-            peak_tier_key=str(tier["key"]),
-            is_virtual=resolved_virtual,
-            daily_date=today,
-        )
-        invalidate_manor_ladder_tier_cache(manor.pk)
-        return participant
+        try:
+            with transaction.atomic():
+                participant = ArenaLadderParticipant.objects.create(
+                    season=season,
+                    manor=manor,
+                    score=score,
+                    peak_score=score,
+                    tier_key=str(tier["key"]),
+                    peak_tier_key=str(tier["key"]),
+                    is_virtual=resolved_virtual,
+                    daily_date=today,
+                )
+            invalidate_manor_ladder_tier_cache(manor.pk)
+            return participant
+        except IntegrityError:
+            participant = ArenaLadderParticipant.objects.select_for_update().get(season=season, manor=manor)
 
     dirty_fields = _reset_participant_daily_counters_if_needed(participant, today=today)
     if dirty_fields:
@@ -269,33 +284,44 @@ def reconcile_wending_tier_boundary(
     min_score = int(wending_tier.get("min_score") or 2500)
     max_rank = int(wending_tier.get("max_rank") or 50)
 
-    candidates = list(
-        ArenaLadderParticipant.objects.filter(season=season)
-        .filter(Q(score__gte=min_score) | Q(tier_key="wending"))
-        .order_by("-score", "-peak_score", "id")
-    )
-    if not candidates:
-        return 0
+    with transaction.atomic():
+        candidates = list(
+            ArenaLadderParticipant.objects.select_for_update()
+            .filter(season=season)
+            .filter(Q(score__gte=min_score) | Q(tier_key="wending"))
+            .order_by("id")
+        )
+        if not candidates:
+            return 0
+        candidates.sort(key=lambda p: (-int(p.score), -int(p.peak_score), int(p.id)))
 
-    changed = 0
-    for idx, p in enumerate(candidates, start=1):
-        # 只要按全局分排序：分 >= min_score 的必然排在所有 < min_score 之前，所以 idx 即其真实全服排名
-        effective_rank = idx if int(p.score) >= min_score else max_rank + 1
-        expected = resolve_tier_for_score(int(p.score), rank=effective_rank, rules=resolved)
-        expected_key = str(expected["key"])
-        # 若玩家持有晋级护盾且仅跌落 1 阶、原本就是 wending，护盾仍只由对战消耗，边界被挤出直接按实时门槛同步
-        update_fields: list[str] = []
-        if str(p.tier_key) != expected_key:
-            p.tier_key = expected_key
-            update_fields.append("tier_key")
-        if tier_order(expected_key, rules=resolved) > tier_order(str(p.peak_tier_key or "youxia"), rules=resolved):
-            p.peak_tier_key = expected_key
-            update_fields.append("peak_tier_key")
-        if update_fields:
-            p.save(update_fields=[*update_fields, "updated_at"])
-            invalidate_manor_ladder_tier_cache(p.manor_id)
-            changed += 1
-    return changed
+        now_ts = timezone.now()
+        dirty_participants: list[ArenaLadderParticipant] = []
+        for idx, p in enumerate(candidates, start=1):
+            # 只要按全局分排序：分 >= min_score 的必然排在所有 < min_score 之前，所以 idx 即其真实全服排名
+            effective_rank = idx if int(p.score) >= min_score else max_rank + 1
+            expected = resolve_tier_for_score(int(p.score), rank=effective_rank, rules=resolved)
+            expected_key = str(expected["key"])
+            # 若玩家持有晋级护盾且仅跌落 1 阶、原本就是 wending，护盾仍只由对战消耗，边界被挤出直接按实时门槛同步
+            changed_row = False
+            if str(p.tier_key) != expected_key:
+                p.tier_key = expected_key
+                changed_row = True
+            if tier_order(expected_key, rules=resolved) > tier_order(str(p.peak_tier_key or "youxia"), rules=resolved):
+                p.peak_tier_key = expected_key
+                changed_row = True
+            if changed_row:
+                p.updated_at = now_ts
+                dirty_participants.append(p)
+        if dirty_participants:
+            ArenaLadderParticipant.objects.bulk_update(
+                dirty_participants,
+                ["tier_key", "peak_tier_key", "updated_at"],
+                batch_size=100,
+            )
+            for p in dirty_participants:
+                invalidate_manor_ladder_tier_cache(p.manor_id)
+        return len(dirty_participants)
 
 
 def _parse_guest_id_list(raw_ids: Iterable[int | str]) -> list[int]:
@@ -374,7 +400,7 @@ def save_ladder_lineup(
         Guest.objects.select_for_update(of=self_lock_targets())
         .filter(manor=locked_manor, pk__in=all_ids)
         .select_related("template")
-        .prefetch_related("skills")
+        .prefetch_related("skills", "gear_items__template")
         .order_by("id")
     )
     guests_by_id = {int(g.pk): g for g in locked_guests}
@@ -389,7 +415,7 @@ def save_ladder_lineup(
     for team_no, ids in ((1, t1_ids), (2, t2_ids)):
         for order_idx, gid in enumerate(ids):
             guest = guests_by_id[gid]
-            snap = build_entry_guest_snapshot(guest)
+            snap = build_entry_guest_snapshot(guest, use_prefetched_skills=True)
             snap["guest_id"] = int(guest.pk)
             snap["current_hp"] = int(snap["max_hp"])
             pwr = int(snapshot_power(snap, formula_version=2))
@@ -927,6 +953,8 @@ def compute_ladder_score_deltas(
     defender_daily_loss_so_far: int,
     defender_daily_win_score_so_far: int,
     defender_daily_win_coins_so_far: int,
+    defender_tier_key: str | None = None,
+    same_attacker_defender_wins_today: int = 0,
     rules: dict[str, Any] | None = None,
 ) -> tuple[int, int, int]:
     """计算 (攻方积分变动, 守方积分变动, 守方防守奖励角斗币)。"""
@@ -947,8 +975,10 @@ def compute_ladder_score_deltas(
         elif attacker_streak_after >= 3:
             gain += int(sc["streak_3_bonus"])
         if is_revenge:
-            revenge_bonus = int(math.ceil(gain * int(entry_cfg["revenge_bonus_percent"]) / 100.0))
-            gain += max(1, revenge_bonus)
+            revenge_bonus_percent = int(entry_cfg["revenge_bonus_percent"])
+            if revenge_bonus_percent > 0:
+                revenge_bonus = int(math.ceil(gain * revenge_bonus_percent / 100.0))
+                gain += max(1, revenge_bonus)
 
         raw_def_loss = int(round(gain * float(sc["defender_loss_ratio"])))
         def_loss = max(int(sc["defender_loss_min"]), min(int(sc["defender_loss_max"]), raw_def_loss))
@@ -965,10 +995,23 @@ def compute_ladder_score_deltas(
         loss = max(int(sc["loss_min"]), min(int(sc["loss_max"]), raw_loss))
         atk_loss = min(loss, max(0, int(attacker_score) - min_score))
 
-    remaining_win_score = max(0, int(sc["defender_daily_win_score_cap"]) - int(defender_daily_win_score_so_far))
-    def_score_gain = min(int(sc["defender_win_score"]), remaining_win_score)
-    remaining_win_coins = max(0, int(sc["defender_daily_win_coins_cap"]) - int(defender_daily_win_coins_so_far))
-    def_coins_gain = min(int(sc["defender_win_coins"]), remaining_win_coins)
+    max_score_gap = int(sc.get("defender_win_max_score_gap", 400))
+    same_attacker_limit = int(sc.get("defender_win_same_attacker_daily_limit", 1))
+    def_tier = get_tier_by_key(defender_tier_key, rules=resolved) if defender_tier_key else None
+    cross_tier_protected_feed = bool(atk_tier.get("loss_protected")) and (
+        def_tier is not None and not bool(def_tier.get("loss_protected"))
+    )
+    score_gap_too_wide = max_score_gap > 0 and (int(defender_score) - int(attacker_score)) >= max_score_gap
+    same_attacker_exhausted = same_attacker_limit > 0 and int(same_attacker_defender_wins_today) >= same_attacker_limit
+
+    if cross_tier_protected_feed or score_gap_too_wide or same_attacker_exhausted:
+        def_score_gain = 0
+        def_coins_gain = 0
+    else:
+        remaining_win_score = max(0, int(sc["defender_daily_win_score_cap"]) - int(defender_daily_win_score_so_far))
+        def_score_gain = min(int(sc["defender_win_score"]), remaining_win_score)
+        remaining_win_coins = max(0, int(sc["defender_daily_win_coins_cap"]) - int(defender_daily_win_coins_so_far))
+        def_coins_gain = min(int(sc["defender_win_coins"]), remaining_win_coins)
     return -atk_loss, def_score_gain, def_coins_gain
 
 
@@ -990,6 +1033,7 @@ def draw_ladder_candidates(
         datetime.combine(timezone.localdate(current_time), time.min),
         timezone.get_current_timezone(),
     )
+    local_day_end = local_day_start + timedelta(days=1)
 
     ordered_rows = list(
         ArenaLadderParticipant.objects.filter(season=season)
@@ -1012,6 +1056,7 @@ def draw_ladder_candidates(
         attacker_manor_id=participant.manor_id,
         is_revenge=False,
         created_at__gte=local_day_start,
+        created_at__lt=local_day_end,
     ).values_list("defender_manor_id", flat=True):
         today_counts[int(opp_id)] = today_counts.get(int(opp_id), 0) + 1
 
@@ -1265,6 +1310,29 @@ def _match_to_result_payload(match: ArenaLadderMatch, *, summary_note: str = "")
     }
 
 
+class _LadderMatchCreateConflict(Exception):
+    def __init__(self, original: IntegrityError) -> None:
+        super().__init__(str(original))
+        self.original = original
+
+
+def _lookup_existing_match_for_action_token(
+    action_token: UUID | None,
+    *,
+    attacker_manor_id: int,
+    for_update: bool = False,
+) -> ArenaLadderMatch | None:
+    if action_token is None:
+        return None
+    qs = ArenaLadderMatch.objects.select_for_update() if for_update else ArenaLadderMatch.objects
+    existing_match = qs.filter(action_token=action_token).first()
+    if existing_match is None:
+        return None
+    if int(existing_match.attacker_manor_id) != int(attacker_manor_id):
+        raise ArenaLadderError("操作凭证已用于其他庄园")
+    return existing_match
+
+
 def challenge_ladder_opponent(
     manor: Manor,
     *,
@@ -1281,12 +1349,9 @@ def challenge_ladder_opponent(
     same_opp_limit = int(rules["entry"]["daily_same_opponent_limit"])
     revenge_window = timedelta(hours=int(rules["entry"]["revenge_window_hours"]))
 
-    if action_token is not None:
-        existing_match = ArenaLadderMatch.objects.filter(action_token=action_token).first()
-        if existing_match is not None:
-            if int(existing_match.attacker_manor_id) != int(manor.pk):
-                raise ArenaLadderError("操作凭证已用于其他庄园")
-            return _match_to_result_payload(existing_match)
+    existing_match = _lookup_existing_match_for_action_token(action_token, attacker_manor_id=int(manor.pk))
+    if existing_match is not None:
+        return _match_to_result_payload(existing_match)
 
     # 解析复仇目标
     is_revenge = revenge_match_id is not None
@@ -1310,15 +1375,9 @@ def challenge_ladder_opponent(
         datetime.combine(timezone.localdate(current_time), time.min),
         timezone.get_current_timezone(),
     )
+    local_day_end = local_day_start + timedelta(days=1)
 
-    def _validate_and_lock_pair() -> tuple[
-        ArenaLadderSeason,
-        Manor,
-        Manor,
-        ArenaLadderParticipant,
-        ArenaLadderParticipant,
-        ArenaLadderMatch | None,
-    ]:
+    def _lock_manor_pair() -> tuple[Manor | None, Manor | None]:
         manor_ids = sorted({int(manor.pk), resolved_target_id})
         locked_manors = {
             int(m.pk): m
@@ -1327,8 +1386,19 @@ def challenge_ladder_opponent(
             .filter(pk__in=manor_ids)
             .order_by("id")
         }
-        atk_manor = locked_manors.get(int(manor.pk))
-        def_manor = locked_manors.get(resolved_target_id)
+        return locked_manors.get(int(manor.pk)), locked_manors.get(resolved_target_id)
+
+    def _validate_and_lock_pair(
+        atk_manor: Manor | None,
+        def_manor: Manor | None,
+    ) -> tuple[
+        ArenaLadderSeason,
+        Manor,
+        Manor,
+        ArenaLadderParticipant,
+        ArenaLadderParticipant,
+        ArenaLadderMatch | None,
+    ]:
         if atk_manor is None or def_manor is None:
             raise ArenaLadderError("对手庄园不存在")
         ensure_ladder_eligible(atk_manor, rules=rules)
@@ -1337,11 +1407,25 @@ def challenge_ladder_opponent(
         if season.ends_at <= current_time:
             raise ArenaLadderError("本赛季正在结算中，请稍候片刻")
 
-        atk_p = get_or_create_participant_locked(season, atk_manor, now=current_time, rules=rules)
-        def_p = ArenaLadderParticipant.objects.select_for_update().filter(season=season, manor=def_manor).first()
+        # 统一按 Participant.id 升序锁定攻守双方，避免与按 id 升序扫描的校准/结算事务产生 AB-BA 死锁。
+        locked_pair = {
+            int(p.manor_id): p
+            for p in ArenaLadderParticipant.objects.select_for_update()
+            .filter(season=season, manor_id__in=[atk_manor.pk, def_manor.pk])
+            .order_by("id")
+        }
+        def_p = locked_pair.get(int(def_manor.pk))
         if def_p is None:
             raise ArenaLadderError("该对手尚未加入本赛季排位榜")
-        dirty_def = _reset_participant_daily_counters_if_needed(def_p, today=timezone.localdate(current_time))
+        atk_p = locked_pair.get(int(atk_manor.pk))
+        local_today = timezone.localdate(current_time)
+        if atk_p is None:
+            atk_p = get_or_create_participant_locked(season, atk_manor, now=current_time, rules=rules)
+        else:
+            dirty_atk = _reset_participant_daily_counters_if_needed(atk_p, today=local_today)
+            if dirty_atk:
+                atk_p.save(update_fields=[*dirty_atk, "updated_at"])
+        dirty_def = _reset_participant_daily_counters_if_needed(def_p, today=local_today)
         if dirty_def:
             def_p.save(update_fields=[*dirty_def, "updated_at"])
 
@@ -1374,19 +1458,23 @@ def challenge_ladder_opponent(
                 defender_manor=def_manor,
                 is_revenge=False,
                 created_at__gte=local_day_start,
+                created_at__lt=local_day_end,
             ).count()
             if same_day_count >= same_opp_limit:
                 raise ArenaLadderError(f"今日对该对手的挑战次数已达上限（{same_opp_limit} 次）")
 
         return season, atk_manor, def_manor, atk_p, def_p, locked_revenge_source
 
-    # 阶段 1：短事务读取并固定攻防快照
+    # 阶段 1：短事务先锁 Manor 再查幂等凭证与固定攻防快照，避免 InnoDB REPEATABLE READ 读到旧快照
     with transaction.atomic():
-        if action_token is not None:
-            existing_match = ArenaLadderMatch.objects.filter(action_token=action_token).first()
-            if existing_match is not None:
-                return _match_to_result_payload(existing_match)
-        season, atk_manor, def_manor, atk_p, def_p, _rev = _validate_and_lock_pair()
+        atk_manor_locked, def_manor_locked = _lock_manor_pair()
+        existing_match = _lookup_existing_match_for_action_token(action_token, attacker_manor_id=int(manor.pk))
+        if existing_match is not None:
+            return _match_to_result_payload(existing_match)
+        season, atk_manor, def_manor, atk_p, def_p, _rev = _validate_and_lock_pair(
+            atk_manor_locked,
+            def_manor_locked,
+        )
         atk_rank_before = compute_participant_rank(season, atk_p)
         def_rank_before = compute_participant_rank(season, def_p)
         atk_tier_before = sync_participant_tier_locked(
@@ -1428,152 +1516,195 @@ def challenge_ladder_opponent(
         rules=rules,
     )
 
-    # 阶段 3：短事务二次校验、扣费、存战报、结算积分与刷新候选
-    with transaction.atomic():
-        if action_token is not None:
-            existing_match = ArenaLadderMatch.objects.filter(action_token=action_token).first()
+    # 阶段 3：短事务先锁 Manor 再查幂等凭证、二次校验、扣费、存战报、结算积分与刷新候选
+    reconcile_season: ArenaLadderSeason | None = None
+    try:
+        with transaction.atomic():
+            atk_manor_locked, def_manor_locked = _lock_manor_pair()
+            existing_match = _lookup_existing_match_for_action_token(action_token, attacker_manor_id=int(manor.pk))
             if existing_match is not None:
                 return _match_to_result_payload(existing_match)
-        season, atk_manor, def_manor, atk_p, def_p, locked_rev = _validate_and_lock_pair()
-        if ap_cost > 0:
-            consume_action_points(atk_manor, ap_cost, now=current_time)
+            season, atk_manor, def_manor, atk_p, def_p, locked_rev = _validate_and_lock_pair(
+                atk_manor_locked,
+                def_manor_locked,
+            )
+            if ap_cost > 0:
+                consume_action_points(atk_manor, ap_cost, now=current_time)
 
-        atk_rank_now = compute_participant_rank(season, atk_p)
-        def_rank_now = compute_participant_rank(season, def_p)
-        atk_tier_key_before = str(atk_p.tier_key)
-        def_tier_key_before = str(def_p.tier_key)
+            atk_rank_now = compute_participant_rank(season, atk_p)
+            def_rank_now = compute_participant_rank(season, def_p)
+            atk_tier_key_before = str(atk_p.tier_key)
+            def_tier_key_before = str(def_p.tier_key)
 
-        atk_streak_after = int(atk_p.win_streak) + 1 if sim_result.attacker_won else 0
-        atk_delta, def_delta, def_coins = compute_ladder_score_deltas(
-            attacker_won=sim_result.attacker_won,
-            attacker_score=int(atk_p.score),
-            defender_score=int(def_p.score),
-            attacker_rank=atk_rank_now,
-            defender_rank=def_rank_now,
-            attacker_tier_key=atk_tier_key_before,
-            attacker_streak_after=atk_streak_after,
-            is_revenge=is_revenge,
-            defender_daily_loss_so_far=int(def_p.daily_defense_score_loss),
-            defender_daily_win_score_so_far=int(def_p.daily_defense_score_gain),
-            defender_daily_win_coins_so_far=int(def_p.daily_defense_coins),
-            rules=rules,
-        )
+            same_attacker_defender_wins_today = 0
+            if not sim_result.attacker_won:
+                same_attacker_defender_wins_today = ArenaLadderMatch.objects.filter(
+                    season=season,
+                    attacker_manor=atk_manor,
+                    defender_manor=def_manor,
+                    attacker_won=False,
+                    defender_score_delta__gt=0,
+                    created_at__gte=local_day_start,
+                    created_at__lt=local_day_end,
+                ).count()
 
-        saved_reports: list[BattleReport | None] = [None, None, None]
-        bouts_summary: list[dict[str, Any]] = []
-        for idx, bout in enumerate(sim_result.bouts[:3]):
-            bout.report.manor = atk_manor
-            bout.report.save(force_insert=True)
-            saved_reports[idx] = bout.report
-            bouts_summary.append(
-                {
-                    "bout_number": bout.bout_number,
-                    "label": bout.label,
-                    "attacker_team_no": bout.attacker_team_no,
-                    "defender_team_no": bout.defender_team_no,
-                    "attacker_fatigued": bout.attacker_fatigued,
-                    "defender_fatigued": bout.defender_fatigued,
-                    "winner_side": bout.winner_side,
-                    "attacker_survivors": len(bout.attacker_survivors),
-                    "defender_survivors": len(bout.defender_survivors),
-                    "attacker_remaining_hp": bout.attacker_remaining_hp,
-                    "defender_remaining_hp": bout.defender_remaining_hp,
-                    "rounds_fought": bout.rounds_fought,
-                    "winner_note": bout.winner_note,
-                    "report_id": int(bout.report.pk),
-                }
+            atk_streak_after = int(atk_p.win_streak) + 1 if sim_result.attacker_won else 0
+            atk_delta, def_delta, def_coins = compute_ladder_score_deltas(
+                attacker_won=sim_result.attacker_won,
+                attacker_score=int(atk_p.score),
+                defender_score=int(def_p.score),
+                attacker_rank=atk_rank_now,
+                defender_rank=def_rank_now,
+                attacker_tier_key=atk_tier_key_before,
+                attacker_streak_after=atk_streak_after,
+                is_revenge=is_revenge,
+                defender_daily_loss_so_far=int(def_p.daily_defense_score_loss),
+                defender_daily_win_score_so_far=int(def_p.daily_defense_score_gain),
+                defender_daily_win_coins_so_far=int(def_p.daily_defense_coins),
+                defender_tier_key=def_tier_key_before,
+                same_attacker_defender_wins_today=same_attacker_defender_wins_today,
+                rules=rules,
             )
 
-        atk_score_before = int(atk_p.score)
-        def_score_before = int(def_p.score)
-        atk_score_after = atk_score_before + atk_delta
-        def_score_after = def_score_before + def_delta
+            saved_reports: list[BattleReport | None] = [None, None, None]
+            bouts_summary: list[dict[str, Any]] = []
+            for idx, bout in enumerate(sim_result.bouts[:3]):
+                bout.report.manor = atk_manor
+                bout.report.save(force_insert=True)
+                saved_reports[idx] = bout.report
+                bouts_summary.append(
+                    {
+                        "bout_number": bout.bout_number,
+                        "label": bout.label,
+                        "attacker_team_no": bout.attacker_team_no,
+                        "defender_team_no": bout.defender_team_no,
+                        "attacker_fatigued": bout.attacker_fatigued,
+                        "defender_fatigued": bout.defender_fatigued,
+                        "winner_side": bout.winner_side,
+                        "attacker_survivors": len(bout.attacker_survivors),
+                        "defender_survivors": len(bout.defender_survivors),
+                        "attacker_remaining_hp": bout.attacker_remaining_hp,
+                        "defender_remaining_hp": bout.defender_remaining_hp,
+                        "rounds_fought": bout.rounds_fought,
+                        "winner_note": bout.winner_note,
+                        "report_id": int(bout.report.pk),
+                    }
+                )
 
-        atk_p.score = atk_score_after
-        atk_p.matches_played = int(atk_p.matches_played) + 1
-        atk_p.daily_challenges_used = int(atk_p.daily_challenges_used) + 1
-        if sim_result.attacker_won:
-            atk_p.wins = int(atk_p.wins) + 1
-            atk_p.daily_wins = int(atk_p.daily_wins) + 1
-            atk_p.win_streak = atk_streak_after
-        else:
-            atk_p.losses = int(atk_p.losses) + 1
-            atk_p.win_streak = 0
-        atk_p.save(
-            update_fields=[
-                "score",
-                "matches_played",
-                "wins",
-                "losses",
-                "win_streak",
-                "daily_challenges_used",
-                "daily_wins",
-                "updated_at",
-            ]
+            atk_score_before = int(atk_p.score)
+            def_score_before = int(def_p.score)
+            atk_score_after = atk_score_before + atk_delta
+            def_score_after = def_score_before + def_delta
+
+            atk_p.score = atk_score_after
+            atk_p.matches_played = int(atk_p.matches_played) + 1
+            atk_p.daily_challenges_used = int(atk_p.daily_challenges_used) + 1
+            if sim_result.attacker_won:
+                atk_p.wins = int(atk_p.wins) + 1
+                atk_p.daily_wins = int(atk_p.daily_wins) + 1
+                atk_p.win_streak = atk_streak_after
+            else:
+                atk_p.losses = int(atk_p.losses) + 1
+                atk_p.win_streak = 0
+            atk_p.save(
+                update_fields=[
+                    "score",
+                    "matches_played",
+                    "wins",
+                    "losses",
+                    "win_streak",
+                    "daily_challenges_used",
+                    "daily_wins",
+                    "updated_at",
+                ]
+            )
+
+            def_p.score = def_score_after
+            def_p.daily_defense_count = int(def_p.daily_defense_count) + 1
+            actual_def_coins = 0
+            if sim_result.attacker_won:
+                def_p.daily_defense_score_loss = int(def_p.daily_defense_score_loss) + abs(def_delta)
+                def_p.last_defeated_at = current_time
+            else:
+                def_p.daily_defense_score_gain = int(def_p.daily_defense_score_gain) + max(0, def_delta)
+                if def_coins > 0 and not def_p.is_virtual:
+                    credit_coins(def_manor, def_coins, "群雄逐鹿防守成功奖励")
+                    def_p.daily_defense_coins = int(def_p.daily_defense_coins) + def_coins
+                    actual_def_coins = def_coins
+            def_p.save(
+                update_fields=[
+                    "score",
+                    "daily_defense_count",
+                    "daily_defense_score_loss",
+                    "daily_defense_score_gain",
+                    "daily_defense_coins",
+                    "last_defeated_at",
+                    "updated_at",
+                ]
+            )
+
+            sync_participant_tier_locked(season, atk_p, allow_shield=True, rules=rules)
+            sync_participant_tier_locked(season, def_p, allow_shield=True, rules=rules)
+            # 无论段位是否变化，只要发生积分结算均刷新首页官职缓存（覆盖 0 分 <-> 正分边界）
+            invalidate_manor_ladder_tier_cache(atk_manor.pk)
+            invalidate_manor_ladder_tier_cache(def_manor.pk)
+            wending_min = int(get_tier_by_key("wending", rules=rules).get("min_score") or 2500)
+            if (
+                max(atk_score_before, atk_score_after, def_score_before, def_score_after) >= wending_min
+                or atk_tier_key_before == "wending"
+                or def_tier_key_before == "wending"
+            ):
+                reconcile_season = season
+
+            try:
+                with transaction.atomic():
+                    match = ArenaLadderMatch.objects.create(
+                        season=season,
+                        attacker_manor=atk_manor,
+                        defender_manor=def_manor,
+                        action_token=action_token,
+                        is_revenge=is_revenge,
+                        revenge_of=locked_rev,
+                        attacker_won=sim_result.attacker_won,
+                        attacker_tier_before=atk_tier_key_before,
+                        defender_tier_before=def_tier_key_before,
+                        effective_guest_cap=guest_cap,
+                        effective_team_cap=team_cap,
+                        attacker_score_before=atk_score_before,
+                        attacker_score_after=atk_score_after,
+                        attacker_score_delta=atk_delta,
+                        defender_score_before=def_score_before,
+                        defender_score_after=def_score_after,
+                        defender_score_delta=def_delta,
+                        defender_coins_gained=actual_def_coins,
+                        bouts_summary=bouts_summary,
+                        bout_1_report=saved_reports[0],
+                        bout_2_report=saved_reports[1],
+                        bout_3_report=saved_reports[2],
+                    )
+            except IntegrityError as exc:
+                raise _LadderMatchCreateConflict(exc) from exc
+
+            if not is_revenge:
+                atk_p.candidate_manor_ids = draw_ladder_candidates(season, atk_p, now=current_time, rules=rules)
+                atk_p.save(update_fields=["candidate_manor_ids", "updated_at"])
+    except _LadderMatchCreateConflict as conflict:
+        use_lock = transaction.get_connection().in_atomic_block
+        existing_match = _lookup_existing_match_for_action_token(
+            action_token,
+            attacker_manor_id=int(manor.pk),
+            for_update=use_lock,
         )
+        if existing_match is not None:
+            return _match_to_result_payload(existing_match)
+        if is_revenge and revenge_match_id is not None:
+            revenge_qs = ArenaLadderMatch.objects.select_for_update() if use_lock else ArenaLadderMatch.objects
+            if revenge_qs.filter(revenge_of_id=int(revenge_match_id)).exists():
+                raise ArenaLadderError("该场对战已经发起过复仇") from conflict.original
+        raise conflict.original
 
-        def_p.score = def_score_after
-        actual_def_coins = 0
-        if sim_result.attacker_won:
-            def_p.daily_defense_score_loss = int(def_p.daily_defense_score_loss) + abs(def_delta)
-            def_p.last_defeated_at = current_time
-        else:
-            def_p.daily_defense_score_gain = int(def_p.daily_defense_score_gain) + max(0, def_delta)
-            if def_coins > 0 and not def_p.is_virtual:
-                credit_coins(def_manor, def_coins, "群雄逐鹿防守成功奖励")
-                def_p.daily_defense_coins = int(def_p.daily_defense_coins) + def_coins
-                actual_def_coins = def_coins
-        def_p.save(
-            update_fields=[
-                "score",
-                "daily_defense_score_loss",
-                "daily_defense_score_gain",
-                "daily_defense_coins",
-                "last_defeated_at",
-                "updated_at",
-            ]
-        )
-
-        sync_participant_tier_locked(season, atk_p, allow_shield=True, rules=rules)
-        sync_participant_tier_locked(season, def_p, allow_shield=True, rules=rules)
-        # 无论段位是否变化，只要发生积分结算均刷新首页官职缓存（覆盖 0 分 <-> 正分边界）
-        invalidate_manor_ladder_tier_cache(atk_manor.pk)
-        invalidate_manor_ladder_tier_cache(def_manor.pk)
-        wending_min = int(get_tier_by_key("wending", rules=rules).get("min_score") or 2500)
-        if (
-            max(atk_score_before, atk_score_after, def_score_before, def_score_after) >= wending_min
-            or atk_tier_key_before == "wending"
-            or def_tier_key_before == "wending"
-        ):
-            reconcile_wending_tier_boundary(season, rules=rules)
-
-        match = ArenaLadderMatch.objects.create(
-            season=season,
-            attacker_manor=atk_manor,
-            defender_manor=def_manor,
-            action_token=action_token,
-            is_revenge=is_revenge,
-            revenge_of=locked_rev,
-            attacker_won=sim_result.attacker_won,
-            attacker_tier_before=atk_tier_key_before,
-            defender_tier_before=def_tier_key_before,
-            effective_guest_cap=guest_cap,
-            effective_team_cap=team_cap,
-            attacker_score_before=atk_score_before,
-            attacker_score_after=atk_score_after,
-            attacker_score_delta=atk_delta,
-            defender_score_before=def_score_before,
-            defender_score_after=def_score_after,
-            defender_score_delta=def_delta,
-            defender_coins_gained=actual_def_coins,
-            bouts_summary=bouts_summary,
-            bout_1_report=saved_reports[0],
-            bout_2_report=saved_reports[1],
-            bout_3_report=saved_reports[2],
-        )
-
-        if not is_revenge:
-            atk_p.candidate_manor_ids = draw_ladder_candidates(season, atk_p, now=current_time, rules=rules)
-            atk_p.save(update_fields=["candidate_manor_ids", "updated_at"])
+    if reconcile_season is not None:
+        # 阶段 3 提交释放双方行锁后，再以独立短事务校准问鼎 Top 50 边界，避免持局部行锁二次范围加锁死锁。
+        reconcile_wending_tier_boundary(reconcile_season, rules=rules)
 
     return _match_to_result_payload(match, summary_note=sim_result.summary_note)

@@ -121,7 +121,7 @@ def safe_apply_async(
             logger.warning(log_message, exc_info=True, extra=extra)
         from core.utils.task_monitoring import increment_degraded_counter
 
-        increment_degraded_counter("celery_dispatch_failed")
+        increment_degraded_counter("celery_dispatch_failed", cache_unavailable=True)
         if raise_on_failure:
             raise
         return False

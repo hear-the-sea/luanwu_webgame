@@ -14,7 +14,7 @@ class RecruitForm(forms.Form):
 
 
 class EquipForm(forms.Form):
-    guest = forms.ModelChoiceField(queryset=Guest.objects.all(), label="门客")
+    guest = forms.ModelChoiceField(queryset=Guest.objects.none(), label="门客")
     gear = forms.CharField(label="装备")
 
     def __init__(self, *args, **kwargs):

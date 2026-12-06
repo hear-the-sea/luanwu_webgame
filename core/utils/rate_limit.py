@@ -15,10 +15,10 @@ from django.shortcuts import redirect
 from django.utils.html import escape
 
 from core.utils.http import is_json_request
+from core.utils.infrastructure import CACHE_INFRASTRUCTURE_EXCEPTIONS
 from core.utils.network import get_client_ip
 from core.utils.responses import json_error
 from core.utils.validation import safe_redirect_url
-from gameplay.services.utils.cache_exceptions import CACHE_INFRASTRUCTURE_EXCEPTIONS
 
 logger = logging.getLogger(__name__)
 

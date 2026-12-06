@@ -21,7 +21,7 @@ def load_selected_registration_guests_locked(locked_manor: Manor, selected_guest
         Guest.objects.select_for_update(of=self_lock_targets())
         .filter(manor=locked_manor, id__in=requested_guest_ids)
         .select_related("template")
-        .prefetch_related("skills")
+        .prefetch_related("skills", "gear_items__template")
         .order_by("id")
     )
     if len(all_selected_guests) != len(requested_guest_ids):
@@ -76,23 +76,39 @@ def create_arena_entry_with_guests_locked(
 def collect_cancelable_recruiting_entries_locked(locked_manor: Manor) -> tuple[list[ArenaEntry], list[int]]:
     from core.utils.db_locks import self_lock_targets
 
+    candidate_tournament_ids = sorted(
+        set(
+            ArenaEntry.objects.filter(
+                manor=locked_manor,
+                status=ArenaEntry.Status.REGISTERED,
+                tournament__status=ArenaTournament.Status.RECRUITING,
+            ).values_list("tournament_id", flat=True)
+        )
+    )
+    if not candidate_tournament_ids:
+        raise ArenaCancellationError("当前没有可撤销的报名")
+
+    locked_tournaments = list(
+        ArenaTournament.objects.select_for_update().filter(id__in=candidate_tournament_ids).order_by("id")
+    )
+    if len(locked_tournaments) != len(candidate_tournament_ids) or any(
+        tournament.status != ArenaTournament.Status.RECRUITING for tournament in locked_tournaments
+    ):
+        raise ArenaCancellationError("赛事已开赛，当前不可撤销报名")
+
     recruiting_entries = list(
         ArenaEntry.objects.select_for_update(of=self_lock_targets())
         .select_related("tournament")
         .filter(
             manor=locked_manor,
             status=ArenaEntry.Status.REGISTERED,
-            tournament__status=ArenaTournament.Status.RECRUITING,
+            tournament_id__in=candidate_tournament_ids,
         )
-        .order_by("-joined_at", "-id")
+        .order_by("id")
     )
     if not recruiting_entries:
         raise ArenaCancellationError("当前没有可撤销的报名")
-
-    tournament_ids = {entry.tournament_id for entry in recruiting_entries}
-    locked_tournaments = list(ArenaTournament.objects.select_for_update().filter(id__in=tournament_ids))
-    if any(tournament.status != ArenaTournament.Status.RECRUITING for tournament in locked_tournaments):
-        raise ArenaCancellationError("赛事已开赛，当前不可撤销报名")
+    recruiting_entries.sort(key=lambda entry: (entry.joined_at, entry.id), reverse=True)
 
     entry_ids = [entry.id for entry in recruiting_entries]
     participant_guest_ids = list(

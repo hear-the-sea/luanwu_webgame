@@ -24,13 +24,16 @@ def test_after_commit_best_effort_runs_only_after_commit(monkeypatch):
 
 
 def test_after_commit_best_effort_swallows_expected_infra_errors(caplog, monkeypatch):
-    degraded_components: list[str] = []
+    degraded_calls: list[tuple[str, bool]] = []
     callbacks: list[object] = []
 
     def _boom():
         raise ConnectionError("broker down")
 
-    monkeypatch.setattr(side_effects, "increment_degraded_counter", degraded_components.append)
+    def _record_degraded(component: str, *, cache_unavailable: bool = False) -> None:
+        degraded_calls.append((component, cache_unavailable))
+
+    monkeypatch.setattr(side_effects, "increment_degraded_counter", _record_degraded)
     monkeypatch.setattr(side_effects.transaction, "on_commit", lambda callback: callbacks.append(callback))
 
     with caplog.at_level(logging.WARNING, logger="tests.side_effects"):
@@ -45,7 +48,7 @@ def test_after_commit_best_effort_swallows_expected_infra_errors(caplog, monkeyp
     assert any(
         record.name == "tests.side_effects" and "follow-up failed" in record.getMessage() for record in caplog.records
     )
-    assert degraded_components == ["test_followup"]
+    assert degraded_calls == [("test_followup", True)]
 
 
 def test_after_commit_best_effort_reraises_unexpected_errors(monkeypatch):

@@ -1,7 +1,11 @@
 from __future__ import annotations
 
 import unicodedata
-from typing import Any, Callable
+from typing import Any, Callable, Protocol
+
+
+class DegradedCounterIncrementer(Protocol):
+    def __call__(self, component: str, *, cache_unavailable: bool = False) -> None: ...
 
 
 def normalize_login_throttle_username(username: str | None) -> str | None:
@@ -182,7 +186,7 @@ def increment_attempt_counter(
     safe_cache_get: Callable[..., Any],
     safe_cache_set: Callable[..., None],
     local_cache_set: Callable[..., None],
-    increment_degraded_counter: Callable[[str], None],
+    increment_degraded_counter: DegradedCounterIncrementer,
 ) -> int:
     added: bool | None = None
     try:
@@ -202,7 +206,19 @@ def increment_attempt_counter(
 
     if added is False:
         try:
-            attempts = int(cache_obj.incr(key))
+            try:
+                attempts = int(cache_obj.incr(key))
+            except ValueError:
+                # 键在 add() 返回 False 与 incr() 之间刚好过期（或值非整数），重新原子初始化。
+                if cache_obj.add(key, 1, timeout=login_attempt_window):
+                    local_cache_set(key, 1, timeout=login_attempt_window)
+                    return 1
+                try:
+                    attempts = int(cache_obj.incr(key))
+                except ValueError:
+                    cache_obj.set(key, 1, timeout=login_attempt_window)
+                    local_cache_set(key, 1, timeout=login_attempt_window)
+                    return 1
             # 只续期，不用旧计数覆盖其他请求已经原子递增的结果。
             cache_obj.touch(key, timeout=login_attempt_window)
             local_cache_set(key, attempts, timeout=login_attempt_window)
@@ -220,7 +236,7 @@ def increment_attempt_counter(
                     key,
                     exc_info=False,
                 )
-                increment_degraded_counter("login_security_degraded")
+                increment_degraded_counter("login_security_degraded", cache_unavailable=True)
                 return login_attempt_limit
             logger.warning("Fallback to local login attempt counter path: key=%s", key)
             return _fallback_debug_attempt_counter(
@@ -236,7 +252,7 @@ def increment_attempt_counter(
         "local" if settings_obj.DEBUG else "fail_closed",
     )
     if not settings_obj.DEBUG:
-        increment_degraded_counter("login_security_degraded")
+        increment_degraded_counter("login_security_degraded", cache_unavailable=True)
         return login_attempt_limit
 
     return _fallback_debug_attempt_counter(

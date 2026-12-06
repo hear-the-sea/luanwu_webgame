@@ -58,6 +58,7 @@ class ArenaTournament(models.Model):
         indexes = [
             models.Index(fields=["status", "next_round_at"], name="arena_tour_status_next_idx"),
             models.Index(fields=["status", "virtual_fill_at"], name="arena_tour_status_fill_idx"),
+            models.Index(fields=["status", "ended_at"], name="arena_tour_status_ended_idx"),
         ]
 
     def clean(self) -> None:

@@ -101,14 +101,15 @@ def conditions_match(conditions: dict[str, Any], context: dict[str, Any]) -> boo
             if str(key) in state:
                 return False
 
-    ally_counts = _alive_template_counts(_ally_units(context, actor))
-    if "ally_alive_template_count_gte" in conditions and not _matches_template_count_rule(
-        conditions["ally_alive_template_count_gte"], ally_counts, op="gte"
-    ):
-        return False
-    if "ally_alive_template_count_lte" in conditions and not _matches_template_count_rule(
-        conditions["ally_alive_template_count_lte"], ally_counts, op="lte"
-    ):
-        return False
+    if "ally_alive_template_count_gte" in conditions or "ally_alive_template_count_lte" in conditions:
+        ally_counts = _alive_template_counts(_ally_units(context, actor))
+        if "ally_alive_template_count_gte" in conditions and not _matches_template_count_rule(
+            conditions["ally_alive_template_count_gte"], ally_counts, op="gte"
+        ):
+            return False
+        if "ally_alive_template_count_lte" in conditions and not _matches_template_count_rule(
+            conditions["ally_alive_template_count_lte"], ally_counts, op="lte"
+        ):
+            return False
 
     return True

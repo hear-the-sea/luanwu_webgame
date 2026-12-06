@@ -334,7 +334,7 @@ def test_claim_message_attachments_routes_legacy_grain_item_to_warehouse_ledger(
 
 
 @pytest.mark.django_db
-def test_claim_message_attachments_invalidates_unread_cache():
+def test_claim_message_attachments_invalidates_unread_cache(django_capture_on_commit_callbacks):
     user = User.objects.create_user(username="mail_user_cache", password="pass123")
     manor = ensure_manor(user)
     ItemTemplate.objects.create(key="mail_test_item_cache", name="测试道具")
@@ -349,7 +349,9 @@ def test_claim_message_attachments_invalidates_unread_cache():
     cache.set(cache_key, 999, timeout=60)
     assert cache.get(cache_key) == 999
 
-    claim_message_attachments(message)
+    with django_capture_on_commit_callbacks(execute=True):
+        claim_message_attachments(message)
+        assert cache.get(cache_key) == 999
     assert cache.get(cache_key) is None
 
 
@@ -978,7 +980,7 @@ def test_local_cleanup_fallback_evicts_enough_to_respect_max_size(monkeypatch):
 
 
 @pytest.mark.django_db
-def test_claim_all_message_attachments_aggregates_assets_and_is_idempotent():
+def test_claim_all_message_attachments_aggregates_assets_and_is_idempotent(django_capture_on_commit_callbacks):
     user = User.objects.create_user(username="mail_user_claim_all", password="pass123")
     other_user = User.objects.create_user(username="mail_user_claim_all_other", password="pass123")
     manor = ensure_manor(user)
@@ -1016,7 +1018,8 @@ def test_claim_all_message_attachments_aggregates_assets_and_is_idempotent():
 
     assert unread_message_count(manor) == 3
 
-    result = claim_all_message_attachments(manor)
+    with django_capture_on_commit_callbacks(execute=True):
+        result = claim_all_message_attachments(manor)
 
     assert isinstance(result, MessageBulkClaimResult)
     assert result.claimed_count == 2
@@ -1144,3 +1147,203 @@ def test_claim_all_message_attachments_isolates_malformed_non_integer_amounts():
     assert manor.silver == initial_silver + 80
     assert valid.is_claimed is True
     assert malformed.is_claimed is False
+
+
+@pytest.mark.django_db
+def test_claim_all_message_attachments_preserves_mixed_guest_return_assets_and_sorts_prisoner_locks(
+    monkeypatch, django_capture_on_commit_callbacks
+):
+    from gameplay.models import JailPrisoner
+    from guests.models import Guest, GuestTemplate
+
+    user = User.objects.create_user(username="mail_user_claim_all_mixed_guest", password="pass123")
+    manor = ensure_manor(user)
+    initial_silver = manor.silver
+    tpl_a = GuestTemplate.objects.create(key="mixed_ret_tpl_a", name="归还甲", rarity="green")
+    tpl_b = GuestTemplate.objects.create(key="mixed_ret_tpl_b", name="归还乙", rarity="blue")
+    item_tpl = ItemTemplate.objects.create(key="mixed_ret_item", name="随行令牌")
+    future = timezone.now() + timedelta(hours=12)
+
+    p_low = JailPrisoner.objects.create(
+        captor=manor,
+        original_manor=manor,
+        guest_template=tpl_a,
+        original_guest_name="归还甲",
+        original_level=12,
+        loyalty=80,
+        captured_loyalty=80,
+        status=JailPrisoner.Status.PENDING_RETURN,
+        return_expires_at=future,
+    )
+    p_high = JailPrisoner.objects.create(
+        captor=manor,
+        original_manor=manor,
+        guest_template=tpl_b,
+        original_guest_name="归还乙",
+        original_level=18,
+        loyalty=85,
+        captured_loyalty=85,
+        status=JailPrisoner.Status.PENDING_RETURN,
+        return_expires_at=future,
+    )
+    assert p_low.pk < p_high.pk
+
+    # 故意让较小的 Message.pk 指向较大的 JailPrisoner.pk，验证批量预锁仍按 prisoner pk ASC。
+    msg_first = create_message(
+        manor,
+        Message.Kind.SYSTEM,
+        "混合归还邮件1",
+        attachments={
+            "guest_return": {"prisoner_id": p_high.pk, "guest_name": "归还乙", "level": 18, "expired": False},
+            "resources": {"silver": 150},
+            "items": {item_tpl.key: 2},
+            "bound_items": {item_tpl.key: 3},
+        },
+    )
+    msg_second = create_message(
+        manor,
+        Message.Kind.SYSTEM,
+        "纯归还邮件2",
+        attachments={
+            "guest_return": {"prisoner_id": p_low.pk, "guest_name": "归还甲", "level": 12, "expired": False},
+        },
+    )
+    JailPrisoner.objects.filter(pk=p_high.pk).update(return_message=msg_first)
+    JailPrisoner.objects.filter(pk=p_low.pk).update(return_message=msg_second)
+
+    locked_prisoner_batches: list[list[int]] = []
+    original_filter = QuerySet.filter
+
+    def _spy_filter(qs, *args, **kwargs):
+        if qs.model is JailPrisoner and "pk__in" in kwargs:
+            locked_prisoner_batches.append(list(kwargs["pk__in"]))
+        return original_filter(qs, *args, **kwargs)
+
+    monkeypatch.setattr(QuerySet, "filter", _spy_filter)
+
+    cache_deletes: list[int] = []
+    monkeypatch.setattr(
+        message_service,
+        "_invalidate_unread_count_cache",
+        lambda manor_id: cache_deletes.append(manor_id),
+    )
+
+    with django_capture_on_commit_callbacks(execute=True):
+        result = claim_all_message_attachments(manor)
+        assert cache_deletes == []
+
+    assert cache_deletes == [manor.id]
+    assert locked_prisoner_batches == [[p_low.pk, p_high.pk]]
+    assert result.claimed_count == 2
+    assert result.failed_count == 0
+    assert result.claimed_summary["silver"] == 150
+    assert result.claimed_summary[f"item_{item_tpl.key}"] == 2
+    assert result.claimed_summary[f"bound_item_{item_tpl.key}"] == 3
+    manor.refresh_from_db()
+    assert manor.silver == initial_silver + 150
+    inv = InventoryItem.objects.get(manor=manor, template=item_tpl)
+    assert (inv.quantity, inv.bound_quantity) == (5, 3)
+    assert Guest.objects.filter(manor=manor, template=tpl_a).exists()
+    assert Guest.objects.filter(manor=manor, template=tpl_b).exists()
+    msg_first.refresh_from_db()
+    assert msg_first.attachments["claimed"]["resources"] == {"silver": 150}
+    assert msg_first.attachments["claimed"]["items"] == {item_tpl.key: 2}
+    assert msg_first.attachments["claimed"]["bound_items"] == {item_tpl.key: 3}
+
+
+@pytest.mark.django_db
+def test_claim_all_message_attachments_respects_batch_cap_and_invalidates_cache_once(
+    monkeypatch, django_capture_on_commit_callbacks
+):
+    user = User.objects.create_user(username="mail_user_claim_all_cap", password="pass123")
+    manor = ensure_manor(user)
+    initial_silver = manor.silver
+    for idx in range(5):
+        create_message(manor, Message.Kind.REWARD, f"分批奖励{idx}", attachments={"resources": {"silver": 10}})
+
+    monkeypatch.setattr(message_service, "_MESSAGE_BULK_CLAIM_BATCH_SIZE", 3)
+    cache_deletes: list[int] = []
+    monkeypatch.setattr(
+        message_service,
+        "_invalidate_unread_count_cache",
+        lambda manor_id: cache_deletes.append(manor_id),
+    )
+
+    with django_capture_on_commit_callbacks(execute=True):
+        first = claim_all_message_attachments(manor)
+        assert cache_deletes == []
+    assert first.claimed_count == 3
+    assert cache_deletes == [manor.id]
+
+    with django_capture_on_commit_callbacks(execute=True):
+        second = claim_all_message_attachments(manor)
+    assert second.claimed_count == 2
+    assert cache_deletes == [manor.id, manor.id]
+    manor.refresh_from_db()
+    assert manor.silver == initial_silver + 50
+
+
+@pytest.mark.django_db
+def test_claim_all_message_attachments_skips_mixed_guest_return_with_missing_item_template():
+    from gameplay.models import JailPrisoner
+    from guests.models import Guest, GuestTemplate
+
+    user = User.objects.create_user(username="mail_user_mixed_missing_tpl", password="pass123")
+    manor = ensure_manor(user)
+    tpl = GuestTemplate.objects.create(key="mixed_missing_tpl_guest", name="未恢复门客", rarity="green")
+    prisoner = JailPrisoner.objects.create(
+        captor=manor,
+        original_manor=manor,
+        guest_template=tpl,
+        original_guest_name="未恢复门客",
+        original_level=10,
+        loyalty=80,
+        captured_loyalty=80,
+        status=JailPrisoner.Status.PENDING_RETURN,
+        return_expires_at=timezone.now() + timedelta(hours=12),
+    )
+    msg = create_message(
+        manor,
+        Message.Kind.SYSTEM,
+        "损坏混合归还邮件",
+        attachments={
+            "guest_return": {"prisoner_id": prisoner.pk, "guest_name": "未恢复门客", "level": 10, "expired": False},
+            "items": {"nonexistent_mixed_item": 1},
+        },
+    )
+
+    result = claim_all_message_attachments(manor)
+
+    assert result.claimed_count == 0
+    assert result.failed_count == 1
+    assert "不存在" in result.first_error
+    msg.refresh_from_db()
+    prisoner.refresh_from_db()
+    assert msg.is_claimed is False
+    assert prisoner.status == JailPrisoner.Status.PENDING_RETURN
+    assert not Guest.objects.filter(manor=manor, template=tpl).exists()
+
+
+@pytest.mark.django_db
+def test_claim_message_attachments_rollback_does_not_invalidate_unread_cache(django_capture_on_commit_callbacks):
+    from django.db import transaction
+
+    user = User.objects.create_user(username="mail_user_claim_rollback_cache", password="pass123")
+    manor = ensure_manor(user)
+    ItemTemplate.objects.create(key="rollback_cache_item", name="回滚测试道具")
+    msg = create_message(
+        manor,
+        Message.Kind.REWARD,
+        "回滚缓存测试",
+        attachments={"items": {"rollback_cache_item": 1}},
+    )
+    cache_key = CacheKeys.unread_count(manor.id)
+    cache.set(cache_key, 777, timeout=60)
+    try:
+        with django_capture_on_commit_callbacks(execute=True):
+            with transaction.atomic():
+                claim_message_attachments(msg)
+                transaction.set_rollback(True)
+        assert cache.get(cache_key) == 777
+    finally:
+        cache.delete(cache_key)

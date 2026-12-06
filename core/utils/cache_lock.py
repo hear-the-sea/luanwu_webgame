@@ -67,6 +67,17 @@ def _make_lock_token() -> str:
     return uuid.uuid4().hex
 
 
+def _cache_supports_atomic_add() -> bool:
+    """Return True when ``cache`` is a django-redis backend with server-side atomic ``add``.
+
+    Matches ``django_redis.get_redis_connection`` backend detection without
+    opening a Redis connection so lock acquisition never serializes distinct
+    keys behind ``_NON_ATOMIC_CACHE_LOCK_GUARD`` during network I/O or outages.
+    """
+    client = getattr(cache, "client", None)
+    return callable(getattr(client, "get_client", None))
+
+
 def _release_cache_lock_atomic_if_owner(
     key: str,
     *,
@@ -287,10 +298,14 @@ def acquire_best_effort_lock(
     if allow_local_fallback is None:
         allow_local_fallback = bool(getattr(settings, "BEST_EFFORT_LOCK_ALLOW_LOCAL_FALLBACK", True))
     try:
-        with _NON_ATOMIC_CACHE_LOCK_GUARD:
-            if cache.add(key, lock_token, timeout=timeout):
-                return True, True, lock_token
-            return False, True, None
+        if _cache_supports_atomic_add():
+            added = bool(cache.add(key, lock_token, timeout=timeout))
+        else:
+            with _NON_ATOMIC_CACHE_LOCK_GUARD:
+                added = bool(cache.add(key, lock_token, timeout=timeout))
+        if added:
+            return True, True, lock_token
+        return False, True, None
     except CACHE_INFRASTRUCTURE_EXCEPTIONS as exc:
         if not allow_local_fallback:
             logger.warning(

@@ -24,6 +24,13 @@ def _resolve_non_negative_int(raw: Any, *, field_name: str) -> int:
     return value
 
 
+def _resolve_positive_int(raw: Any, *, field_name: str) -> int:
+    value = _resolve_non_negative_int(raw, field_name=field_name)
+    if value <= 0:
+        raise AssertionError(f"invalid mission {field_name}: {raw!r}")
+    return value
+
+
 def get_mission_card_daily_limit(mission: MissionTemplate) -> int:
     raw_limit = getattr(mission, "mission_card_daily_limit", MISSION_CARD_DAILY_LIMIT_PER_MISSION)
     return _resolve_non_negative_int(raw_limit, field_name="mission_card_daily_limit")
@@ -65,14 +72,7 @@ def bulk_get_mission_extra_attempts(manor: Manor, missions: List[MissionTemplate
 def add_mission_extra_attempt(manor: Manor, mission: MissionTemplate, count: int = 1) -> int:
     from ...models import MissionExtraAttempt
 
-    if isinstance(count, bool):
-        raise AssertionError(f"invalid mission extra attempt count: {count!r}")
-    try:
-        resolved_count = int(count)
-    except (TypeError, ValueError) as exc:
-        raise AssertionError(f"invalid mission extra attempt count: {count!r}") from exc
-    if resolved_count <= 0:
-        raise AssertionError(f"invalid mission extra attempt count: {count!r}")
+    resolved_count = _resolve_positive_int(count, field_name="extra attempt count")
 
     mission_card_daily_limit = get_mission_card_daily_limit(mission)
     _resolve_incremented_extra_attempts(0, resolved_count, daily_limit=mission_card_daily_limit)
@@ -123,9 +123,10 @@ def add_mission_extra_attempt_with_item_cost(
 ) -> int:
     from ...services.inventory import core as inventory_core
 
+    resolved_count = _resolve_positive_int(count, field_name="count")
     with transaction.atomic():
-        inventory_core.consume_inventory_item_for_manor_locked(manor, item_key, 1)
-        return add_mission_extra_attempt(manor, mission, count)
+        inventory_core.consume_inventory_item_for_manor_locked(manor, item_key, resolved_count)
+        return add_mission_extra_attempt(manor, mission, resolved_count)
 
 
 def get_mission_daily_limit(manor: Manor, mission: MissionTemplate) -> int:

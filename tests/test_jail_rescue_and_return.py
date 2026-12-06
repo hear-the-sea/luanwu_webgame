@@ -421,3 +421,217 @@ def test_transferred_prisoner_allows_new_captor_same_day_recruitment(django_user
         new_captor, prisoner.pk, rng=SimpleNamespace(randint=lambda a, b: 1, choice=lambda s: s[0])
     )
     assert result.recruited is True
+
+
+def test_cleanup_expired_pending_return_locks_message_before_prisoner_and_handles_missing_message(
+    django_user_model, monkeypatch
+):
+    from django.db.models.query import QuerySet
+
+    from gameplay.services.jail_return import cleanup_expired_pending_return_prisoners
+
+    captor = ensure_manor(django_user_model.objects.create_user(username="lock_ord_captor"))
+    owner = ensure_manor(django_user_model.objects.create_user(username="lock_ord_owner"))
+    tpl = GuestTemplate.objects.create(key="lock_ord_tpl", name="锁序测试门客", rarity="green")
+    past = timezone.now() - timedelta(hours=25)
+
+    msg = Message.objects.create(
+        manor=owner,
+        kind=Message.Kind.SYSTEM,
+        title="归还邮件",
+        attachments={"guest_return": {"prisoner_id": 1, "expired": False}},
+    )
+    p_with_msg = JailPrisoner.objects.create(
+        captor=owner,
+        original_manor=owner,
+        guest_template=tpl,
+        original_guest_name="带邮件囚徒",
+        original_level=10,
+        loyalty=50,
+        captured_loyalty=50,
+        status=JailPrisoner.Status.PENDING_RETURN,
+        return_expires_at=past,
+        return_message=msg,
+    )
+    msg.attachments = {"guest_return": {"prisoner_id": p_with_msg.pk, "expired": False}}
+    msg.save(update_fields=["attachments"])
+
+    p_no_msg = JailPrisoner.objects.create(
+        captor=captor,
+        original_manor=owner,
+        guest_template=tpl,
+        original_guest_name="无邮件囚徒",
+        original_level=10,
+        loyalty=50,
+        captured_loyalty=50,
+        status=JailPrisoner.Status.PENDING_RETURN,
+        return_expires_at=past,
+        return_message=None,
+    )
+
+    claimed_msg = Message.objects.create(
+        manor=owner,
+        kind=Message.Kind.SYSTEM,
+        title="已领取归还邮件",
+        attachments={"guest_return": {"prisoner_id": 999999, "expired": False}},
+        is_claimed=True,
+    )
+    p_already_claimed = JailPrisoner.objects.create(
+        captor=owner,
+        original_manor=owner,
+        guest_template=tpl,
+        original_guest_name="已领取囚徒",
+        original_level=10,
+        loyalty=50,
+        captured_loyalty=50,
+        status=JailPrisoner.Status.RETURNED,
+        return_expires_at=past,
+        return_message=claimed_msg,
+    )
+
+    lock_sequence: list[str] = []
+    original_select_for_update = QuerySet.select_for_update
+
+    def _spy_select_for_update(qs, *args, **kwargs):
+        lock_sequence.append(qs.model.__name__)
+        return original_select_for_update(qs, *args, **kwargs)
+
+    monkeypatch.setattr(QuerySet, "select_for_update", _spy_select_for_update)
+
+    released = cleanup_expired_pending_return_prisoners(as_of=timezone.now())
+
+    assert released == 2
+    assert lock_sequence.index("Message") < lock_sequence.index("JailPrisoner")
+    p_with_msg.refresh_from_db()
+    p_no_msg.refresh_from_db()
+    p_already_claimed.refresh_from_db()
+    msg.refresh_from_db()
+    claimed_msg.refresh_from_db()
+    assert p_with_msg.status == JailPrisoner.Status.RELEASED
+    assert p_no_msg.status == JailPrisoner.Status.RELEASED
+    assert p_already_claimed.status == JailPrisoner.Status.RETURNED
+    assert msg.attachments["guest_return"]["expired"] is True
+    assert msg.is_deletion_protected is False
+    assert claimed_msg.attachments["guest_return"]["expired"] is False
+
+
+def test_expire_pending_return_prisoner_reuses_locked_message_without_relocking(django_user_model, monkeypatch):
+    from django.db import transaction
+    from django.db.models.query import QuerySet
+
+    from gameplay.services.jail_return import expire_pending_return_prisoner_locked
+
+    owner = ensure_manor(django_user_model.objects.create_user(username="reuse_lock_msg_owner"))
+    tpl = GuestTemplate.objects.create(key="reuse_lock_msg_tpl", name="复用锁门客", rarity="green")
+    msg = Message.objects.create(
+        manor=owner,
+        kind=Message.Kind.SYSTEM,
+        title="归还邮件",
+        attachments={"guest_return": {"prisoner_id": 1, "expired": False}},
+    )
+    prisoner = JailPrisoner.objects.create(
+        captor=owner,
+        original_manor=owner,
+        guest_template=tpl,
+        original_guest_name="复用锁门客",
+        original_level=10,
+        loyalty=50,
+        captured_loyalty=50,
+        status=JailPrisoner.Status.PENDING_RETURN,
+        return_expires_at=timezone.now() - timedelta(hours=2),
+        return_message=msg,
+    )
+    message_locks: list[str] = []
+    original_select_for_update = QuerySet.select_for_update
+
+    def _spy(qs, *args, **kwargs):
+        if qs.model is Message:
+            message_locks.append("Message")
+        return original_select_for_update(qs, *args, **kwargs)
+
+    with transaction.atomic():
+        locked_msg = Message.objects.select_for_update().get(pk=msg.pk)
+        locked_prisoner = JailPrisoner.objects.select_for_update().get(pk=prisoner.pk)
+        monkeypatch.setattr(QuerySet, "select_for_update", _spy)
+        assert expire_pending_return_prisoner_locked(locked_prisoner, locked_message=locked_msg) is True
+
+    assert message_locks == []
+    msg.refresh_from_db()
+    assert msg.attachments["guest_return"]["expired"] is True
+
+
+def test_capture_aborts_and_rolls_back_partial_gear_return_on_missing_item_template(
+    django_user_model, monkeypatch, settings
+):
+    from core.exceptions import ItemNotFoundError
+    from guests.services import equipment as equipment_service
+
+    settings.RAID_DEFENDER_DEFEAT_CAPTURE_RATE = 1.0
+    settings.RAID_THIRD_PARTY_PRISONER_STEAL_RATE = 0.0
+
+    attacker = ensure_manor(django_user_model.objects.create_user(username="gear_abort_att"))
+    defender = ensure_manor(django_user_model.objects.create_user(username="gear_abort_def"))
+    _set_building(attacker, BuildingKeys.JAIL, 2, "监牢")
+
+    tpl = GuestTemplate.objects.create(key="gear_abort_guest", name="退装中断门客", rarity="purple", base_attack=100)
+    guest = Guest.objects.create(manor=defender, template=tpl, level=20, force=200, status=GuestStatus.IDLE)
+    valid_item_tpl = ItemTemplate.objects.create(key="gear_abort_sword", name="完好长剑", effect_type="equip_weapon")
+    sword_tpl = GearTemplate.objects.create(
+        key="gear_abort_sword", name="完好长剑", slot=GearSlot.WEAPON, rarity="purple", extra_stats={"force": 30}
+    )
+    sword = GearItem.objects.create(manor=defender, template=sword_tpl)
+    equip_guest(sword, guest)
+    guest.refresh_from_db()
+    assert guest.force == 230
+
+    original_return = equipment_service.return_guest_gear_to_inventory_locked
+
+    def _return_then_missing(locked_loser, target_guest):
+        original_return(locked_loser, target_guest)
+        raise ItemNotFoundError("缺失装备模板", item_key="ghost_armor")
+
+    monkeypatch.setattr(equipment_service, "return_guest_gear_to_inventory_locked", _return_then_missing)
+
+    run = RaidRun.objects.create(attacker=attacker, defender=defender)
+    report = SimpleNamespace(winner="attacker", defender_team=[{"guest_id": guest.pk}], attacker_team=[])
+    outcomes = capture_service._resolve_raid_capture_outcomes(run, report, True, rng=random.Random(1))
+
+    assert "capture" not in outcomes
+    guest.refresh_from_db()
+    sword.refresh_from_db()
+    assert guest.force == 230
+    assert sword.guest_id == guest.pk
+    assert not InventoryItem.objects.filter(manor=defender, template=valid_item_tpl).exists()
+    assert not JailPrisoner.objects.filter(captor=attacker, original_manor=defender).exists()
+
+
+def test_capture_propagates_database_error_from_gear_return_and_preserves_guest(
+    django_user_model, monkeypatch, settings
+):
+    from django.db import DatabaseError
+
+    from guests.services import equipment as equipment_service
+
+    settings.RAID_DEFENDER_DEFEAT_CAPTURE_RATE = 1.0
+    settings.RAID_THIRD_PARTY_PRISONER_STEAL_RATE = 0.0
+
+    attacker = ensure_manor(django_user_model.objects.create_user(username="gear_db_err_att"))
+    defender = ensure_manor(django_user_model.objects.create_user(username="gear_db_err_def"))
+    _set_building(attacker, BuildingKeys.JAIL, 2, "监牢")
+
+    tpl = GuestTemplate.objects.create(key="gear_db_err_guest", name="数据库异常门客", rarity="green")
+    guest = Guest.objects.create(manor=defender, template=tpl, level=15, status=GuestStatus.IDLE)
+
+    monkeypatch.setattr(
+        equipment_service,
+        "return_guest_gear_to_inventory_locked",
+        lambda *_args, **_kwargs: (_ for _ in ()).throw(DatabaseError("db lost during gear return")),
+    )
+
+    run = RaidRun.objects.create(attacker=attacker, defender=defender)
+    report = SimpleNamespace(winner="attacker", defender_team=[{"guest_id": guest.pk}], attacker_team=[])
+    with pytest.raises(DatabaseError, match="db lost during gear return"):
+        capture_service._resolve_raid_capture_outcomes(run, report, True, rng=random.Random(1))
+
+    assert Guest.objects.filter(pk=guest.pk).exists()
+    assert not JailPrisoner.objects.filter(captor=attacker, original_manor=defender).exists()

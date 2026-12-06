@@ -109,3 +109,56 @@ def test_record_retention_tasks_run_hourly():
     assert safety_cleanup_entry["schedule"].minute == {40}
     assert safety_cleanup_entry["schedule"].hour == set(range(24))
     assert safety_cleanup_entry.get("args", ()) == ()
+
+
+def test_email_verification_delivery_is_routed_to_timer_queue():
+    task_name = "accounts.send_email_verification_delivery"
+    assert task_name in settings.CELERY_TIMER_DEFAULT_TASKS
+    assert task_name not in settings.CELERY_TIMER_MAINTENANCE_TASKS
+    assert settings.CELERY_TASK_ROUTES[task_name] == {"queue": settings.CELERY_TIMER_QUEUE}
+
+
+def test_celery_ignores_results_globally_except_health_ping_and_sets_time_limits():
+    from accounts.tasks import send_email_verification_delivery_task
+    from core.tasks import celery_health_ping
+
+    assert settings.CELERY_TASK_IGNORE_RESULT is True
+    assert celery_health_ping.ignore_result is False
+    assert send_email_verification_delivery_task.ignore_result is True
+    assert settings.CELERY_TASK_SOFT_TIME_LIMIT == 300
+    assert settings.CELERY_TASK_TIME_LIMIT == 360
+    assert settings.CELERY_TASK_SOFT_TIME_LIMIT <= settings.CELERY_TASK_TIME_LIMIT
+
+
+def test_high_frequency_beat_entries_set_bounded_expires():
+    from datetime import timedelta
+
+    from celery.schedules import crontab
+
+    preserved_heartbeats = {"record-celery-beat-heartbeat"} | {
+        f"record-worker-queue-heartbeat-{queue}" for queue in settings.CELERY_WORKER_HEALTH_QUEUES
+    }
+    for name, entry in settings.CELERY_BEAT_SCHEDULE.items():
+        if name in preserved_heartbeats:
+            assert entry["options"]["expires"] == 120
+            continue
+        sched = entry["schedule"]
+        if isinstance(sched, timedelta) and sched.total_seconds() <= 600:
+            expires = entry.get("options", {}).get("expires")
+            assert isinstance(expires, (int, float)) and 0 < expires < sched.total_seconds(), name
+        elif isinstance(sched, crontab) and sched._orig_hour == "*" and sched._orig_day_of_week == "*":
+            orig_minute = str(sched._orig_minute)
+            interval_by_pattern = {
+                "*": 60,
+                "*/1": 60,
+                "*/2": 120,
+                "*/5": 300,
+                "1-59/5": 300,
+                "*/10": 600,
+            }
+            if orig_minute in interval_by_pattern:
+                expires = entry.get("options", {}).get("expires")
+                assert isinstance(expires, (int, float)) and 0 < expires < interval_by_pattern[orig_minute], name
+
+    assert settings.CELERY_BEAT_SCHEDULE["scan-guest-training"]["options"]["expires"] == 90
+    assert settings.CELERY_BEAT_SCHEDULE["scan-arena-wheel-events"]["options"]["expires"] == 9

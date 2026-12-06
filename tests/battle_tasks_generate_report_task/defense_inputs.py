@@ -192,6 +192,7 @@ def test_generate_report_task_defense_passes_player_technology_to_defender_setup
     }
     assert captured["defender_manor"] == manor
     assert captured["defender_troop_loss_rate"] == 0.5
+    assert captured["apply_victory_loyalty"] is False
 
 
 @pytest.mark.django_db

@@ -129,9 +129,11 @@ def _is_publish_claim_active(
 
 
 def _claim_world_chat_attempt(attempt_id: int) -> WorldChatPublishClaim | None:
+    from core.utils.db_locks import self_lock_targets
+
     with transaction.atomic():
         attempt = (
-            WorldChatSendAttempt.objects.select_for_update()
+            WorldChatSendAttempt.objects.select_for_update(of=self_lock_targets())
             .select_related("manor", "user")
             .filter(pk=attempt_id)
             .first()

@@ -111,3 +111,24 @@ def test_arena_exchange_view_database_error_does_not_500(arena_client, monkeypat
     assert response.url == reverse("gameplay:arena")
     messages = [str(m) for m in get_messages(response.wsgi_request)]
     assert any("操作失败，请稍后重试" in m for m in messages)
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("raw_quantity", [None, "", "0", "-2", "abc"])
+def test_arena_exchange_view_rejects_invalid_quantity(arena_client, raw_quantity):
+    client, manor = arena_client
+    manor.arena_coins = 300
+    manor.save(update_fields=["arena_coins"])
+
+    payload = {"reward_key": "grain_pack_small"}
+    if raw_quantity is not None:
+        payload["quantity"] = raw_quantity
+
+    response = client.post(reverse("gameplay:arena_exchange"), payload)
+
+    assert response.status_code == 302
+    assert response.url == reverse("gameplay:arena")
+    manor.refresh_from_db(fields=["arena_coins"])
+    assert manor.arena_coins == 300
+    messages = [str(m) for m in get_messages(response.wsgi_request)]
+    assert any("兑换数量无效" in m for m in messages)

@@ -231,6 +231,7 @@ def generate_report_task(
     - Soft time limit (120s) and hard limit (180s)
     - Comprehensive error handling and logging
     """
+    created_report_id: int | None = None
     try:
         normalized_manor_id = cast(int, _normalize_positive_int(manor_id, field_name="manor_id"))
         normalized_mission_id = _normalize_positive_int(mission_id, field_name="mission_id", allow_none=True)
@@ -338,6 +339,7 @@ def generate_report_task(
                 drop_handler=None,
                 max_squad=len(attacker_guests) if attacker_guests else None,
                 apply_damage=False,
+                apply_victory_loyalty=False,
                 use_lock=False,  # 修复：门客已DEPLOYED，不需要锁校验
                 attacker_tech_levels=attacker_tech_levels,
                 attacker_guest_bonuses=attacker_guest_bonuses or None,
@@ -366,6 +368,7 @@ def generate_report_task(
                 defender_max_squad=_resolve_defender_max_squad(defender_setup),
                 max_squad=getattr(manor, "max_squad_size", None),
                 apply_damage=False,
+                apply_victory_loyalty=False,
                 use_lock=False,  # 修复：门客已DEPLOYED，不需要锁校验
                 attacker_troop_loss_rate=(
                     PLAYER_MISSION_TROOP_LOSS_RATE if mission and normalized_troop_loadout else None
@@ -373,9 +376,11 @@ def generate_report_task(
             )
 
         if normalized_run_id is not None:
-            effective_report_id = _attach_report_to_mission_run(normalized_run_id, int(report.pk))
-            if effective_report_id != int(report.pk):
-                _delete_report_if_unattached(int(report.pk))
+            created_report_id = int(report.pk)
+            effective_report_id = _attach_report_to_mission_run(normalized_run_id, created_report_id)
+            if effective_report_id != created_report_id:
+                _delete_report_if_unattached(created_report_id)
+                created_report_id = None
                 if effective_report_id is None:
                     logger.warning("MissionRun %s disappeared before attaching battle_report", normalized_run_id)
                     return None
@@ -386,6 +391,7 @@ def generate_report_task(
                     report.pk,
                 )
                 return int(effective_report_id)
+            created_report_id = None
 
         logger.info("Battle report %d generated successfully for manor %d", report.pk, normalized_manor_id)
         return report.pk
@@ -400,6 +406,21 @@ def generate_report_task(
         )
         return None
     except DATABASE_INFRASTRUCTURE_EXCEPTIONS as exc:
+        if created_report_id is not None:
+            try:
+                _delete_report_if_unattached(created_report_id)
+            except DATABASE_INFRASTRUCTURE_EXCEPTIONS:
+                logger.warning(
+                    "Failed to delete unattached battle report %s before task retry",
+                    created_report_id,
+                    extra={
+                        "manor_id": normalized_manor_id,
+                        "run_id": normalized_run_id,
+                        "mission_id": normalized_mission_id,
+                        "report_id": created_report_id,
+                    },
+                    exc_info=True,
+                )
         logger.exception(
             f"Battle report generation failed due to infrastructure error for manor {normalized_manor_id}: {exc}",
             extra={

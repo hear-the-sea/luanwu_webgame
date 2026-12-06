@@ -158,7 +158,7 @@ def get_arena_events_context(manor: Manor) -> dict:
         ArenaTournament.objects.filter(
             status__in=[ArenaTournament.Status.COMPLETED, ArenaTournament.Status.CANCELLED],
             ended_at__gte=current_time - timedelta(seconds=arena_core.ARENA_COMPLETED_RETENTION_SECONDS),
-        ).order_by("-ended_at", "-id")
+        ).order_by("-ended_at", "-id")[:60]
     )
     my_completed_ids = set(
         ArenaEntry.objects.filter(

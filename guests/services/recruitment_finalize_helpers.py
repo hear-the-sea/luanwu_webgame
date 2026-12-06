@@ -11,7 +11,7 @@ from core.exceptions import (
     RetainerCapacityFullError,
 )
 
-from .recruitment_shared import NON_REPEATABLE_RARITIES, RETAINERS_PER_CANDIDATE
+from .recruitment_shared import RETAINERS_PER_CANDIDATE
 from .template_identity import get_non_repeatable_family_template_ids, get_non_repeatable_family_template_ids_by_id
 
 if TYPE_CHECKING:
@@ -44,9 +44,9 @@ def remaining_guest_capacity(manor: Manor) -> int:
         guest_count = int(raw_guest_count)
     except (TypeError, ValueError) as exc:
         raise AssertionError(f"invalid recruitment guest occupancy: {raw_guest_count!r}") from exc
-    if guest_count < 0 or guest_count > capacity:
+    if guest_count < 0:
         raise AssertionError(f"invalid recruitment guest occupancy: count={guest_count!r} capacity={capacity!r}")
-    return capacity - guest_count
+    return max(0, capacity - guest_count)
 
 
 def ensure_guest_capacity_available(manor: Manor) -> int:
@@ -61,10 +61,16 @@ def _get_owned_template_ids_for_finalization(manor: Manor) -> set[int]:
     return owned_template_ids | get_non_repeatable_family_template_ids(owned_template_ids)
 
 
+def _candidate_is_non_repeatable(candidate: RecruitmentCandidate) -> bool:
+    from .template_identity import _is_non_repeatable
+
+    return _is_non_repeatable(str(candidate.rarity), bool(getattr(candidate.template, "is_hermit", False)))
+
+
 def ensure_candidate_template_available(manor: Manor, candidate: RecruitmentCandidate) -> None:
     if not candidate.template.recruitable:
         raise RecruitmentCandidateStateError(message="该门客仅可通过专属途径获得，无法普通招募")
-    if candidate.rarity not in NON_REPEATABLE_RARITIES:
+    if not _candidate_is_non_repeatable(candidate):
         return
     if candidate.template_id in _get_owned_template_ids_for_finalization(manor):
         raise GuestAlreadyOwnedError(candidate.template)
@@ -76,7 +82,7 @@ def partition_non_repeatable_candidates(
 ) -> tuple[list[RecruitmentCandidate], list[RecruitmentCandidate]]:
     owned_template_ids = _get_owned_template_ids_for_finalization(manor)
     candidate_families = get_non_repeatable_family_template_ids_by_id(
-        candidate.template_id for candidate in candidates if candidate.rarity in NON_REPEATABLE_RARITIES
+        candidate.template_id for candidate in candidates if _candidate_is_non_repeatable(candidate)
     )
     accepted: list[RecruitmentCandidate] = []
     rejected: list[RecruitmentCandidate] = []
@@ -84,7 +90,7 @@ def partition_non_repeatable_candidates(
         if not candidate.template.recruitable:
             rejected.append(candidate)
             continue
-        is_non_repeatable = candidate.rarity in NON_REPEATABLE_RARITIES
+        is_non_repeatable = _candidate_is_non_repeatable(candidate)
         if is_non_repeatable and candidate.template_id in owned_template_ids:
             rejected.append(candidate)
             continue

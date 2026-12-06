@@ -52,7 +52,12 @@
                         <td>{{ log.quantity }}</td>
                         <td class="tw-guild-cost-value">{{ log.contribution_cost|floatformat:0 }}</td>
                         <td>
-                            {% if log.reviewed_by %}
+                            {% if log.is_whitelist %}
+                                <span class="tw-guild-status-positive">免审批</span>
+                                {% if log.reviewed_by %}
+                                    <span class="tw-muted">（{{ log.reviewed_by.manor.display_name|default:log.reviewed_by.username }}）</span>
+                                {% endif %}
+                            {% elif log.reviewed_by %}
                                 {{ log.reviewed_by.manor.display_name|default:log.reviewed_by.username }}
                             {% else %}
                                 <span class="tw-muted">-</span>

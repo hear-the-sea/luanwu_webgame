@@ -8,8 +8,10 @@ from django.db.models import F
 from django.utils import timezone
 
 from core.exceptions import ItemNotUsableError
+from core.utils.db_locks import self_lock_targets
 from gameplay.models import (
     InventoryItem,
+    ItemTemplate,
     Manor,
     PlayerTroop,
     ResourceEvent,
@@ -17,7 +19,14 @@ from gameplay.models import (
     TemporaryGuestOccupation,
     WorkAssignment,
 )
-from gameplay.services.inventory.core import add_items_to_inventory_locked, consume_inventory_item_locked
+from gameplay.services.inventory.core import (
+    GRAIN_ITEM_KEY,
+    _get_frozen_gold_bar_quantity,
+    add_items_to_inventory_locked,
+    consume_inventory_item_locked,
+    get_warehouse_grain_bound_quantity_locked,
+    set_warehouse_grain_quantity_locked,
+)
 from guests.models import Guest, GuestStatus
 from guests.services.loyalty import start_injury_loyalty_decay
 from guests.services.status import GUEST_STATUS_UPDATE_FIELDS, prepare_guest_status_transition
@@ -219,7 +228,7 @@ def use_steal_card(item: InventoryItem) -> dict[str, Any]:
     from .random_source import inventory_random
 
     candidates = list(
-        InventoryItem.objects.select_for_update()
+        InventoryItem.objects.select_for_update(of=self_lock_targets())
         .select_related("template")
         .filter(
             manor=target,
@@ -230,6 +239,13 @@ def use_steal_card(item: InventoryItem) -> dict[str, Any]:
         )
         .order_by("pk")
     )
+    if any(row.template.key == "gold_bar" for row in candidates):
+        frozen_gold_bars = _get_frozen_gold_bar_quantity(target)
+        candidates = [
+            row
+            for row in candidates
+            if row.template.key != "gold_bar" or (row.unbound_quantity - frozen_gold_bars) >= 1
+        ]
     if not candidates:
         raise ItemNotUsableError(item.template.name, message="目标仓库没有可抢夺的蓝色及以上未绑定物品")
 
@@ -256,9 +272,7 @@ def use_injury_card(item: InventoryItem) -> dict[str, Any]:
     target = _get_locked_target(item, action=action)
     from .random_source import inventory_random
 
-    candidates = list(
-        Guest.objects.select_for_update().filter(manor=target).exclude(status=GuestStatus.INJURED).order_by("pk")
-    )
+    candidates = list(Guest.objects.select_for_update().filter(manor=target, status=GuestStatus.IDLE).order_by("pk"))
     if not candidates:
         raise ItemNotUsableError(item.template.name, message="目标庄园没有可使其重伤的门客")
 
@@ -302,7 +316,6 @@ def _use_resource_equalization_card(
     source = item.manor
     now = timezone.now()
 
-    from gameplay.services.inventory.core import set_warehouse_grain_quantity_locked
     from gameplay.services.resources import log_resource_gain, settle_resource_production_locked
 
     settle_resource_production_locked(source, now=now, note=f"{item.template.name}使用前结算")
@@ -311,14 +324,60 @@ def _use_resource_equalization_card(
     source_balance = min(average, int(getattr(source, f"{resource}_capacity")))
     discarded = average - source_balance
 
-    for manor, balance in ((source, source_balance), (target, average)):
-        delta = balance - int(getattr(manor, resource))
+    grain_template = (
+        ItemTemplate.objects.filter(key=GRAIN_ITEM_KEY).only("id", "key").first() if resource == "grain" else None
+    )
+    # Process deductions before credits so deducted bound grain transfers to the receiver without laundering.
+    balance_updates = sorted(
+        (
+            (manor, balance, balance - int(getattr(manor, resource)))
+            for manor, balance in ((source, source_balance), (target, average))
+        ),
+        key=lambda entry: entry[2],
+    )
+    bound_grain_deducted = 0
+    for manor, balance, delta in balance_updates:
         if delta == 0:
             continue
-        setattr(manor, resource, balance)
-        manor.save(update_fields=[resource])
-        if resource == "grain":
-            set_warehouse_grain_quantity_locked(manor, balance)
+        if resource == "grain" and delta < 0:
+            old_bound = get_warehouse_grain_bound_quantity_locked(
+                manor,
+                grain_template=grain_template,
+                grain_template_resolved=True,
+            )
+            setattr(manor, resource, balance)
+            manor.save(update_fields=[resource])
+            set_warehouse_grain_quantity_locked(
+                manor,
+                balance,
+                grain_template=grain_template,
+                grain_template_resolved=True,
+            )
+            new_bound = (
+                get_warehouse_grain_bound_quantity_locked(
+                    manor,
+                    grain_template=grain_template,
+                    grain_template_resolved=True,
+                )
+                if balance > 0
+                else 0
+            )
+            bound_grain_deducted += max(0, old_bound - new_bound)
+        elif resource == "grain":
+            bound_to_transfer = min(bound_grain_deducted, delta)
+            bound_grain_deducted -= bound_to_transfer
+            setattr(manor, resource, balance)
+            manor.save(update_fields=[resource])
+            set_warehouse_grain_quantity_locked(
+                manor,
+                balance,
+                grain_template=grain_template,
+                grain_template_resolved=True,
+                added_bound_quantity=bound_to_transfer,
+            )
+        else:
+            setattr(manor, resource, balance)
+            manor.save(update_fields=[resource])
         log_resource_gain(
             manor,
             {resource: delta},

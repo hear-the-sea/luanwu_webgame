@@ -239,15 +239,21 @@ class GearItemAdmin(admin.ModelAdmin):
 class RecruitmentRecordAdmin(admin.ModelAdmin):
     list_display = ("manor", "guest", "pool", "rarity", "created_at")
     list_filter = ("rarity",)
+    list_select_related = ("manor__user", "guest__template", "pool")
+    raw_id_fields = ("manor", "guest", "pool")
     search_fields = ("guest__template__name", "manor__user__username", "pool__name")
     ordering = ("-created_at",)
+    show_full_result_count = False
 
 
 @admin.register(TrainingLog)
 class TrainingLogAdmin(admin.ModelAdmin):
     list_display = ("guest", "delta_level", "created_at")
+    list_select_related = ("guest__template", "manor__user")
+    raw_id_fields = ("manor", "guest")
     search_fields = ("guest__template__name",)
     ordering = ("-created_at",)
+    show_full_result_count = False
 
 
 @admin.register(RecruitmentCandidate)

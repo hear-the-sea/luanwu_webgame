@@ -31,6 +31,7 @@ from .views.missions import donate_troops, launch_mission, missions, refresh_mis
 from .views.pvp import launch_guild_raid, pvp_page, refresh_pvp_activity_api, retreat_guild_raid
 from .views.technology import reset_technology_route, select_technology_route, technology_list, upgrade_technology
 from .views.warehouse import (
+    add_exchange_whitelist_view,
     approve_exchange_request_view,
     cancel_exchange_request_view,
     exchange_item,
@@ -38,6 +39,7 @@ from .views.warehouse import (
     exchange_request_list,
     recruit_cavalry,
     reject_exchange_request_view,
+    remove_exchange_whitelist_view,
     warehouse,
 )
 from .views.weekly_boss import attack_weekly_boss, weekly_boss_page
@@ -101,6 +103,8 @@ urlpatterns = [
     # 仓库与兑换
     path("warehouse/", warehouse, name="warehouse"),
     path("warehouse/approvals/", exchange_request_list, name="exchange_requests"),
+    path("warehouse/whitelist/add/", add_exchange_whitelist_view, name="add_exchange_whitelist"),
+    path("warehouse/whitelist/remove/", remove_exchange_whitelist_view, name="remove_exchange_whitelist"),
     path(
         "warehouse/approvals/<int:request_id>/approve/",
         approve_exchange_request_view,

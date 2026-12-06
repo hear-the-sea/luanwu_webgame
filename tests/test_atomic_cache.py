@@ -489,3 +489,129 @@ def test_increment_counter_concurrent_recovery_flushes_pending_only_once(monkeyp
     assert all(not thread.is_alive() for thread in threads)
     assert sorted(results) in ([11, 14], [13, 14])
     assert values["counter:recover-concurrent"] == 14
+
+
+def test_local_fallback_maps_are_bounded_in_capacity(monkeypatch):
+    class DownCache:
+        def add(self, key, value, timeout=None):
+            raise ConnectionError("cache down")
+
+        def incr(self, key, delta=1):
+            raise ConnectionError("cache down")
+
+    monkeypatch.setattr(atomic_cache, "cache", DownCache())
+    monkeypatch.setattr(atomic_cache, "_LOCAL_COUNTER_FALLBACK_MAX_KEYS", 2)
+    monkeypatch.setattr(atomic_cache, "_LOCAL_ID_SET_FALLBACK_MAX_KEYS", 2)
+    monkeypatch.setattr(atomic_cache, "_LOCAL_ID_SET_FALLBACK_MAX_IDS_PER_KEY", 3)
+
+    with atomic_cache._LOCAL_COUNTER_FALLBACK_LOCK:
+        atomic_cache._LOCAL_COUNTER_FALLBACK.clear()
+    with atomic_cache._LOCAL_ID_SET_FALLBACK_LOCK:
+        atomic_cache._LOCAL_ID_SET_FALLBACK.clear()
+
+    try:
+        increment_counter("bounded:c1", ttl=60)
+        increment_counter("bounded:c2", ttl=60)
+        increment_counter("bounded:c3", ttl=60)
+        assert list(atomic_cache._LOCAL_COUNTER_FALLBACK.keys()) == ["bounded:c2", "bounded:c3"]
+
+        merge_int_id_set("bounded:s1", [1, 2, 3, 4], ttl=60)
+        merge_int_id_set("bounded:s2", [10], ttl=60)
+        merge_int_id_set("bounded:s3", [20], ttl=60)
+        assert list(atomic_cache._LOCAL_ID_SET_FALLBACK.keys()) == ["bounded:s2", "bounded:s3"]
+        assert merge_int_id_set("bounded:s2", [11, 12, 13], ttl=60) == [11, 12, 13]
+    finally:
+        with atomic_cache._LOCAL_COUNTER_FALLBACK_LOCK:
+            atomic_cache._LOCAL_COUNTER_FALLBACK.clear()
+        with atomic_cache._LOCAL_ID_SET_FALLBACK_LOCK:
+            atomic_cache._LOCAL_ID_SET_FALLBACK.clear()
+
+
+def test_get_int_id_set_flushes_pending_fallback_under_lock(monkeypatch):
+    state_lock = threading.Lock()
+    lock_held = False
+    lock_events: list[str] = []
+    values: dict[str, list[int]] = {"ids:flush-locked": [10]}
+    writer_in_progress = threading.Event()
+    release_writer = threading.Event()
+    errors: list[BaseException] = []
+    read_result: list[int] = []
+
+    class FakeCache:
+        def add(self, key, value, timeout=None):
+            nonlocal lock_held
+            assert key == "ids:flush-locked:lock"
+            with state_lock:
+                if lock_held:
+                    return False
+                lock_held = True
+                lock_events.append("acquire")
+                return True
+
+        def get(self, key, default=None):
+            with state_lock:
+                return list(values.get(key, default or []))
+
+        def set(self, key, value, timeout=None):
+            assert key == "ids:flush-locked"
+            if value == [10, 20]:
+                writer_in_progress.set()
+                release_writer.wait(timeout=5)
+            with state_lock:
+                assert lock_held, "cache.set must hold merge lock when flushing fallback IDs"
+                values[key] = list(value)
+
+        def delete(self, key):
+            nonlocal lock_held
+            assert key == "ids:flush-locked:lock"
+            with state_lock:
+                lock_held = False
+                lock_events.append("release")
+
+    monkeypatch.setattr(atomic_cache, "cache", FakeCache())
+    monkeypatch.setattr(atomic_cache, "_MERGE_LOCK_POLL_INTERVAL_SECONDS", 0.001)
+    atomic_cache.clear_local_int_id_set_fallback("ids:flush-locked")
+
+    def _writer():
+        try:
+            merge_int_id_set("ids:flush-locked", [20], ttl=60)
+        except BaseException as exc:
+            errors.append(exc)
+
+    def _reader():
+        try:
+            read_result.extend(atomic_cache.get_int_id_set("ids:flush-locked", ttl=60))
+        except BaseException as exc:
+            errors.append(exc)
+
+    writer = threading.Thread(target=_writer)
+    writer.start()
+    assert writer_in_progress.wait(timeout=5)
+
+    # Seed local fallback after writer read cache=[10] so an unlocked get_int_id_set would clobber [20].
+    atomic_cache._merge_local_fallback_ids("ids:flush-locked", [30])
+    reader = threading.Thread(target=_reader)
+    reader.start()
+    release_writer.set()
+    writer.join(timeout=5)
+    reader.join(timeout=5)
+
+    assert errors == []
+    assert values["ids:flush-locked"] == [10, 20, 30]
+    assert read_result == [10, 20, 30]
+    assert atomic_cache._get_local_fallback_ids("ids:flush-locked") == []
+    assert lock_events.count("acquire") == 2
+    assert lock_events.count("release") == 2
+
+
+def test_get_int_id_set_without_pending_ids_skips_lock(monkeypatch):
+    class ReadOnlyCache:
+        def add(self, *_args, **_kwargs):
+            raise AssertionError("lock must not be acquired when no fallback IDs exist")
+
+        def get(self, key, default=None):
+            return [3, "2", 3]
+
+    atomic_cache.clear_local_int_id_set_fallback("ids:clean-read")
+    monkeypatch.setattr(atomic_cache, "cache", ReadOnlyCache())
+    assert atomic_cache.get_int_id_set("ids:clean-read", ttl=60) == [3, 2]

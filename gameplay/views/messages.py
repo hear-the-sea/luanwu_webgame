@@ -22,9 +22,9 @@ from django.views.decorators.http import require_POST
 from django.views.generic import TemplateView
 
 from core.exceptions import GameError
-from core.utils import is_json_request, json_success
+from core.utils import is_json_request, json_error, json_success
 from core.utils.rate_limit import rate_limit_redirect
-from core.utils.validation import safe_redirect_url
+from core.utils.validation import safe_positive_int, safe_redirect_url
 from core.utils.view_error_mapping import flash_view_error, json_error_response_for_exception
 from gameplay.constants import UIConstants
 from gameplay.models import ResourceType
@@ -51,6 +51,31 @@ from gameplay.services.utils.messages import (
 from gameplay.views.read_helpers import get_prepared_manor_for_read
 
 logger = logging.getLogger(__name__)
+MAX_SELECTED_MESSAGE_IDS = 200
+_MAX_MESSAGE_ID = (1 << 63) - 1
+
+
+def _parse_selected_message_ids(raw_ids: list[str]) -> tuple[list[int], str | None]:
+    """校验并按原顺序去重前端提交的 message_ids。"""
+    seen: set[int] = set()
+    parsed_ids: list[int] = []
+    for raw_id in raw_ids:
+        message_id = safe_positive_int(raw_id, default=None)
+        if message_id is None or message_id > _MAX_MESSAGE_ID:
+            return [], "消息 ID 参数无效"
+        if message_id not in seen:
+            seen.add(message_id)
+            parsed_ids.append(message_id)
+            if len(parsed_ids) > MAX_SELECTED_MESSAGE_IDS:
+                return [], f"单次最多选择 {MAX_SELECTED_MESSAGE_IDS} 条消息"
+    return parsed_ids, None
+
+
+def _invalid_message_ids_response(request: HttpRequest, *, manor: Any, error_message: str) -> HttpResponse:
+    if is_json_request(request):
+        return json_error(error_message, status=400, unread_count=_safe_unread_message_count(manor))
+    messages.error(request, error_message)
+    return _messages_list_redirect()
 
 
 def _safe_unread_message_count(manor: Any) -> int:
@@ -171,7 +196,7 @@ def _message_deletion_response(
     *,
     manor: Any,
     result: MessageDeleteResult,
-    message_ids: list[str] | None = None,
+    message_ids: list[int] | None = None,
 ) -> HttpResponse:
     if is_json_request(request):
         response_data: dict[str, Any] = {
@@ -180,7 +205,7 @@ def _message_deletion_response(
             "unread_count": _safe_unread_message_count(manor),
         }
         if message_ids is not None:
-            response_data["message_ids"] = [int(message_id) for message_id in message_ids if str(message_id).isdigit()]
+            response_data["message_ids"] = list(message_ids)
         return json_success(**response_data)
 
     feedback = _message_deletion_feedback(result)
@@ -194,23 +219,27 @@ def _message_deletion_response(
 def _run_selected_message_action(
     request: HttpRequest,
     *,
-    action: Callable[[Any, list[str]], Any],
+    action: Callable[[Any, list[int]], Any],
     success_message: str,
     empty_message: str,
 ) -> HttpResponse:
     manor = get_manor(request.user)
-    message_ids = request.POST.getlist("message_ids")
+    raw_message_ids = request.POST.getlist("message_ids")
     is_json = is_json_request(request)
-    if not message_ids:
+    if not raw_message_ids:
         if is_json:
             return json_success(message_ids=[], unread_count=_safe_unread_message_count(manor))
         messages.info(request, empty_message)
         return _messages_list_redirect()
 
+    message_ids, error_message = _parse_selected_message_ids(raw_message_ids)
+    if error_message is not None:
+        return _invalid_message_ids_response(request, manor=manor, error_message=error_message)
+
     action(manor, message_ids)
     if is_json:
         return json_success(
-            message_ids=[int(message_id) for message_id in message_ids if str(message_id).isdigit()],
+            message_ids=message_ids,
             unread_count=_safe_unread_message_count(manor),
         )
     messages.success(request, success_message.format(count=len(message_ids)))
@@ -380,11 +409,12 @@ def view_message(request: HttpRequest, pk: int) -> HttpResponse:
 
 @login_required
 @require_POST
+@rate_limit_redirect("message_delete_selected", limit=30, window_seconds=60, redirect_url="gameplay:messages")
 def delete_messages_view(request: HttpRequest) -> HttpResponse:
     """Delete only the messages that have been selected via checkboxes."""
     manor = get_manor(request.user)
-    message_ids = request.POST.getlist("message_ids")
-    if not message_ids:
+    raw_message_ids = request.POST.getlist("message_ids")
+    if not raw_message_ids:
         if is_json_request(request):
             return _message_deletion_response(
                 request,
@@ -395,12 +425,17 @@ def delete_messages_view(request: HttpRequest) -> HttpResponse:
         messages.info(request, "请先选择需要删除的消息")
         return _messages_list_redirect()
 
+    message_ids, error_message = _parse_selected_message_ids(raw_message_ids)
+    if error_message is not None:
+        return _invalid_message_ids_response(request, manor=manor, error_message=error_message)
+
     result = delete_messages(manor, message_ids)
     return _message_deletion_response(request, manor=manor, result=result, message_ids=message_ids)
 
 
 @login_required
 @require_POST
+@rate_limit_redirect("message_delete_all", limit=15, window_seconds=60, redirect_url="gameplay:messages")
 def delete_all_messages_view(request: HttpRequest) -> HttpResponse:
     """Handle the 'one click clear' button."""
     manor = get_manor(request.user)
@@ -410,6 +445,7 @@ def delete_all_messages_view(request: HttpRequest) -> HttpResponse:
 
 @login_required
 @require_POST
+@rate_limit_redirect("message_mark_read", limit=60, window_seconds=60, redirect_url="gameplay:messages")
 def mark_messages_read_view(request: HttpRequest) -> HttpResponse:
     """Mark the selected messages as read without deleting them."""
     return _run_selected_message_action(
@@ -422,6 +458,7 @@ def mark_messages_read_view(request: HttpRequest) -> HttpResponse:
 
 @login_required
 @require_POST
+@rate_limit_redirect("message_mark_all_read", limit=15, window_seconds=60, redirect_url="gameplay:messages")
 def mark_all_messages_read_view(request: HttpRequest) -> HttpResponse:
     """Mark every stored message as read."""
     manor = get_manor(request.user)

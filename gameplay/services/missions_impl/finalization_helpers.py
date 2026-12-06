@@ -123,10 +123,10 @@ def extract_report_guest_state(report: Any, player_side: str) -> Tuple[Dict[int,
 
 def select_guests_for_finalize(locked_run: Any, report: Any, participant_ids: Set[int]) -> List[Any]:
     if locked_run.is_retreating:
-        return list(locked_run.guests.select_for_update())
+        return list(locked_run.guests.select_for_update().order_by("id"))
     if report and participant_ids:
-        return list(locked_run.manor.guests.select_for_update().filter(id__in=participant_ids))
-    return list(locked_run.guests.select_for_update())
+        return list(locked_run.manor.guests.select_for_update().filter(id__in=participant_ids).order_by("id"))
+    return list(locked_run.guests.select_for_update().order_by("id"))
 
 
 def prepare_guest_updates_for_finalize(

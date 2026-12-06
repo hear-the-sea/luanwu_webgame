@@ -24,7 +24,13 @@ def get_active_global_mail_campaigns(now=None):
     )
 
 
-def deliver_campaign_to_manor(campaign: GlobalMailCampaign, manor: Manor, *, now=None) -> bool:
+def deliver_campaign_to_manor(
+    campaign: GlobalMailCampaign,
+    manor: Manor,
+    *,
+    now=None,
+    assume_non_bot: bool = False,
+) -> bool:
     """
     给单个庄园投递活动邮件（幂等）。
 
@@ -33,7 +39,7 @@ def deliver_campaign_to_manor(campaign: GlobalMailCampaign, manor: Manor, *, now
         False: 已投递过或活动当前无效
     """
     current_time = now or timezone.now()
-    if is_bot_manor(manor):
+    if not assume_non_bot and is_bot_manor(manor):
         return False
     if not campaign.is_active_at(current_time):
         return False

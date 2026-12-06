@@ -333,7 +333,7 @@ class TestTaskMonitoringCounters:
     def test_registry_helper_runtime_error_from_scan_iter_bubbles_up(self):
         logger = SimpleNamespace(warning=lambda *args, **kwargs: None)
         redis_client = SimpleNamespace(
-            smembers=lambda *_args, **_kwargs: set(),
+            smembers=lambda *_args, **_kwargs: (_ for _ in ()).throw(ConnectionInterrupted("index down")),
             scan_iter=lambda *_args, **_kwargs: (_ for _ in ()).throw(RuntimeError("cache down")),
         )
 
@@ -346,6 +346,25 @@ class TestTaskMonitoringCounters:
                 get_client=lambda: redis_client,
                 decode_value=lambda value: str(value),
             )
+
+    @pytest.mark.parametrize("members", [{b"task.alpha"}, set()])
+    def test_registry_helper_skips_scan_iter_when_smembers_succeeds(self, members):
+        logger = SimpleNamespace(warning=lambda *args, **kwargs: None)
+        redis_client = SimpleNamespace(
+            smembers=lambda *_args, **_kwargs: members,
+            scan_iter=lambda *_args, **_kwargs: (_ for _ in ()).throw(AssertionError("scan_iter must not run")),
+        )
+
+        registry = task_monitoring_registry.get_registry_from_redis(
+            cache_backend=cache,
+            logger=logger,
+            registry_key="metrics:registry",
+            marker_prefix="marker:",
+            get_client=lambda: redis_client,
+            decode_value=task_monitoring_registry.decode_redis_value,
+        )
+
+        assert registry == ({b"task.alpha".decode("utf-8")} if members else set())
 
     def test_record_task_success_runtime_cache_error_bubbles_up(self, monkeypatch):
         with monkeypatch.context() as context:
@@ -395,3 +414,128 @@ class TestTaskMonitoringCounters:
 
             with pytest.raises(RuntimeError, match="cache down"):
                 reset_task_metrics()
+
+    def test_metric_and_registry_keys_use_bounded_retention_ttl(self, monkeypatch):
+        add_timeouts: list[tuple[str, int | None]] = []
+        set_timeouts: list[tuple[str, int | None]] = []
+        original_add = cache.add
+        original_set = cache.set
+
+        def _spy_add(key, value, timeout=None):
+            add_timeouts.append((key, timeout))
+            return original_add(key, value, timeout=timeout)
+
+        def _spy_set(key, value, timeout=None):
+            set_timeouts.append((key, timeout))
+            return original_set(key, value, timeout=timeout)
+
+        monkeypatch.setattr(task_monitoring.cache, "add", _spy_add)
+        monkeypatch.setattr(task_monitoring.cache, "set", _spy_set)
+
+        record_task_success("ttl_checked_task")
+
+        expected_ttl = task_monitoring.TASK_MONITORING_RETENTION_SECONDS
+        assert expected_ttl == 14 * 86400
+        assert add_timeouts
+        assert all(timeout == expected_ttl for _key, timeout in add_timeouts)
+        assert set_timeouts
+        assert all(timeout == expected_ttl for _key, timeout in set_timeouts)
+
+    def test_redis_registration_cached_locally_sets_expire_and_recovers_after_cache_clear(self, monkeypatch):
+        sadd_calls: list[tuple[str, str]] = []
+        expire_calls: list[tuple[str, int]] = []
+        marker_adds: list[str] = []
+        original_add = cache.add
+
+        class _FakeRedis:
+            def sadd(self, key, member):
+                sadd_calls.append((key, member))
+                return 1
+
+            def expire(self, key, ttl):
+                expire_calls.append((key, ttl))
+                return True
+
+            def smembers(self, _key):
+                return {member for _k, member in sadd_calls}
+
+        def _spy_add(key, value, timeout=None):
+            if key.startswith(task_monitoring._TASK_NAME_REGISTRY_KEY_PREFIX):
+                marker_adds.append(key)
+            return original_add(key, value, timeout=timeout)
+
+        with monkeypatch.context() as context:
+            context.setattr(task_monitoring, "_get_redis_registry_client", lambda: _FakeRedis())
+            context.setattr(task_monitoring.cache, "add", _spy_add)
+
+            record_task_success("cached_reg_task")
+            record_task_success("cached_reg_task")
+            record_task_success("cached_reg_task")
+
+            assert len(sadd_calls) == 1
+            assert len(marker_adds) == 1
+            assert expire_calls == [
+                (task_monitoring._get_redis_registry_key(), task_monitoring.TASK_MONITORING_RETENTION_SECONDS)
+            ]
+
+            cache.clear()
+            record_task_success("cached_reg_task")
+
+            assert len(sadd_calls) == 2
+            assert len(marker_adds) == 2
+
+    def test_registered_tasks_local_cache_is_bounded(self, monkeypatch):
+        monkeypatch.setattr(task_monitoring, "_REGISTERED_TASKS_MAX_SIZE", 2)
+        record_task_success("bounded_task_1")
+        record_task_success("bounded_task_2")
+        record_task_success("bounded_task_3")
+
+        assert len(task_monitoring._registered_tasks) == 2
+        assert "bounded_task_1" not in task_monitoring._registered_tasks
+        assert set(task_monitoring._registered_tasks) == {"bounded_task_2", "bounded_task_3"}
+
+    def test_get_task_metrics_batches_all_tasks_in_single_get_many(self, monkeypatch):
+        record_task_success("batch_task_1")
+        record_task_failure("batch_task_2")
+        record_task_retry("batch_task_3")
+
+        get_many_calls: list[list[str]] = []
+        original_get_many = cache.get_many
+
+        def _spy_get_many(keys):
+            key_list = list(keys)
+            get_many_calls.append(key_list)
+            return original_get_many(key_list)
+
+        monkeypatch.setattr(task_monitoring.cache, "get_many", _spy_get_many)
+
+        metrics = get_task_metrics()
+
+        assert len(get_many_calls) == 1
+        assert metrics["batch_task_1"]["success"] == 1
+        assert metrics["batch_task_2"]["failure"] == 1
+        assert metrics["batch_task_3"]["retry"] == 1
+
+    def test_local_degraded_counters_prune_days_older_than_seven_days(self, monkeypatch):
+        from datetime import date
+
+        from django.utils import timezone
+
+        fixed_today = date(2026, 12, 10)
+        monkeypatch.setattr(timezone, "localdate", lambda *_args, **_kwargs: fixed_today)
+        with task_monitoring._LOCAL_DEGRADED_COUNTERS_LOCK:
+            task_monitoring._LOCAL_DEGRADED_COUNTERS.clear()
+            task_monitoring._LOCAL_DEGRADED_COUNTERS["degraded:comp:2026-12-03"] = 5
+            task_monitoring._LOCAL_DEGRADED_COUNTERS["degraded:comp:2026-12-04"] = 2
+
+        try:
+            task_monitoring.increment_degraded_counter("comp", cache_unavailable=True)
+            with task_monitoring._LOCAL_DEGRADED_COUNTERS_LOCK:
+                snapshot = dict(task_monitoring._LOCAL_DEGRADED_COUNTERS)
+        finally:
+            with task_monitoring._LOCAL_DEGRADED_COUNTERS_LOCK:
+                task_monitoring._LOCAL_DEGRADED_COUNTERS.clear()
+
+        assert "degraded:comp:2026-12-03" not in snapshot
+        assert snapshot["degraded:comp:2026-12-04"] == 2
+        assert snapshot["degraded:comp:2026-12-10"] == 1

@@ -54,7 +54,11 @@ def guild_hall(request: Any) -> HttpResponse:
 @login_required
 def guild_list(request: Any) -> HttpResponse:
     """帮会列表"""
-    ordering = safe_ordering(request.GET.get("ordering", "-level"), "-level")
+    ordering = safe_ordering(
+        request.GET.get("ordering", "-level"),
+        "-level",
+        allowed=guild_service.ALLOWED_GUILD_LIST_ORDERINGS,
+    )
     search = request.GET.get("search", "")
     page = safe_int(request.GET.get("page", 1), default=1, min_val=1)
     page_size = guild_constants.GUILD_LIST_PAGE_SIZE

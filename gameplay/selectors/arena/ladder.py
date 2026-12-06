@@ -228,14 +228,15 @@ def build_ladder_page_context(manor: Manor, *, now: datetime | None = None) -> d
         datetime.combine(today, time.min),
         timezone.get_current_timezone(),
     )
-    # 精准读取今日进攻胜场（与日结口径完全一致）
+    # 精准读取今日进攻胜场（与日结口径完全一致；带 season 条件命中 arena_ladder_atk_hist_idx）
     daily_wins = (
         ArenaLadderMatch.objects.filter(
+            season=season,
             attacker_manor=manor,
             attacker_won=True,
             created_at__gte=local_day_start,
         ).count()
-        if eligible
+        if eligible and season is not None
         else 0
     )
 
@@ -345,7 +346,7 @@ def build_ladder_page_context(manor: Manor, *, now: datetime | None = None) -> d
     )
     owned_guests_payload: list[dict[str, Any]] = []
     for g in owned_guests:
-        snap = build_entry_guest_snapshot(g)
+        snap = build_entry_guest_snapshot(g, use_prefetched_skills=True)
         owned_guests_payload.append(
             {
                 "id": int(g.pk),
@@ -358,51 +359,63 @@ def build_ladder_page_context(manor: Manor, *, now: datetime | None = None) -> d
         )
     owned_guests_payload.sort(key=lambda item: (-int(item["power"]), -int(item["level"]), int(item["id"])))
 
-    # 最近对战与可复仇防守记录
+    # 最近对战与可复仇防守记录（独立查询防守战败记录，避免被 25 场进攻记录挤出复仇窗口）
     recent_matches: list[dict[str, Any]] = []
     revenge_records: list[dict[str, Any]] = []
     if season is not None:
         revenge_cutoff = current_time - timedelta(hours=int(rules["entry"]["revenge_window_hours"]))
-        match_qs = (
+        recent_match_rows = list(
             ArenaLadderMatch.objects.filter(season=season)
             .filter(Q(attacker_manor=manor) | Q(defender_manor=manor))
             .select_related("attacker_manor__user", "defender_manor__user")
             .order_by("-created_at", "-id")[:25]
         )
+        defense_loss_rows = list(
+            ArenaLadderMatch.objects.filter(
+                season=season,
+                defender_manor=manor,
+                attacker_won=True,
+                created_at__gte=revenge_cutoff,
+            )
+            .select_related("attacker_manor__user", "defender_manor__user")
+            .order_by("-created_at", "-id")[:25]
+        )
+        all_match_ids = list({int(m.pk) for m in recent_match_rows} | {int(m.pk) for m in defense_loss_rows})
         already_revenged_ids = set(
             ArenaLadderMatch.objects.filter(
                 season=season,
-                revenge_of_id__in=[m.pk for m in match_qs],
+                revenge_of_id__in=all_match_ids,
             ).values_list("revenge_of_id", flat=True)
         )
-        for m in match_qs:
-            is_attacker = int(m.attacker_manor_id) == int(manor.pk)
-            won = bool(m.attacker_won) if is_attacker else (not bool(m.attacker_won))
-            delta = int(m.attacker_score_delta) if is_attacker else int(m.defender_score_delta)
-            opponent = m.defender_manor if is_attacker else m.attacker_manor
+
+        def _serialize_ladder_match(match: ArenaLadderMatch) -> dict[str, Any]:
+            is_attacker = int(match.attacker_manor_id) == int(manor.pk)
+            won = bool(match.attacker_won) if is_attacker else (not bool(match.attacker_won))
+            delta = int(match.attacker_score_delta) if is_attacker else int(match.defender_score_delta)
+            opponent = match.defender_manor if is_attacker else match.attacker_manor
             can_revenge = (
                 (not is_attacker)
-                and bool(m.attacker_won)
-                and m.created_at >= revenge_cutoff
-                and int(m.pk) not in already_revenged_ids
+                and bool(match.attacker_won)
+                and match.created_at >= revenge_cutoff
+                and int(match.pk) not in already_revenged_ids
             )
-            row = {
-                "id": int(m.pk),
+            return {
+                "id": int(match.pk),
                 "is_attacker": is_attacker,
-                "is_revenge": bool(m.is_revenge),
+                "is_revenge": bool(match.is_revenge),
                 "opponent_manor_id": int(opponent.pk),
                 "opponent_name": opponent.display_name,
                 "won": won,
                 "score_delta": delta,
-                "defender_coins_gained": int(m.defender_coins_gained) if not is_attacker else 0,
-                "bouts": list(m.bouts_summary or []),
+                "defender_coins_gained": int(match.defender_coins_gained) if not is_attacker else 0,
+                "bouts": list(match.bouts_summary or []),
                 "can_revenge": can_revenge,
-                "already_revenged": int(m.pk) in already_revenged_ids,
-                "created_at": m.created_at,
+                "already_revenged": int(match.pk) in already_revenged_ids,
+                "created_at": match.created_at,
             }
-            recent_matches.append(row)
-            if not is_attacker and bool(m.attacker_won):
-                revenge_records.append(row)
+
+        recent_matches = [_serialize_ladder_match(match) for match in recent_match_rows]
+        revenge_records = [_serialize_ladder_match(match) for match in defense_loss_rows]
 
     # 全服 Top 10 排行榜（展示前 10 名）
     leaderboard: list[dict[str, Any]] = []

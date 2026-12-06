@@ -13,11 +13,12 @@ from django.utils import timezone
 import guilds.constants as guild_constants
 from battle.models import TroopTemplate
 from core.exceptions import GuildMembershipError, GuildPermissionError, GuildWarehouseError, TroopCapacityFullError
+from core.utils.db_locks import self_lock_targets
 from gameplay.models import ItemTemplate, Manor
 from gameplay.services.manor.troop_capacity import ensure_manor_troop_capacity_locked
 from gameplay.utils.template_loader import get_item_templates_by_keys
 
-from ..models import Guild, GuildExchangeRequest, GuildMember, GuildWarehouse
+from ..models import Guild, GuildExchangeLog, GuildExchangeRequest, GuildExchangeWhitelist, GuildMember, GuildWarehouse
 from .cavalry import CAVALRY_ITEM_KEY, _finalize_cavalry_training_locked
 from .cavalry import _validate_guild as _validate_cavalry_guild
 from .cavalry import _validate_quantity as _validate_cavalry_quantity
@@ -38,6 +39,7 @@ from .warehouse import (
     is_resource_exchange_item,
     resolve_warehouse_item_display_meta,
     resolve_warehouse_item_display_name,
+    resolve_warehouse_item_display_name_with_db,
 )
 from .warehouse_config import get_warehouse_production_item_keys, get_weekly_personal_limit
 
@@ -191,8 +193,8 @@ def submit_exchange_request(
     item_key: str,
     quantity: int = 1,
     note: str = "",
-) -> GuildExchangeRequest:
-    """成员提交帮会资产领用申请（虚拟预占贡献，待管理审批后发放）。"""
+) -> GuildExchangeRequest | GuildExchangeLog:
+    """成员提交帮会资产领用；白名单物品免审批直接发放，其余创建待审批申请。"""
     normalized_key = str(item_key or "").strip()
     clean_note = (note or "").strip()[:120]
 
@@ -212,6 +214,17 @@ def submit_exchange_request(
             normalized_key,
             quantity,
         )
+
+        if GuildExchangeWhitelist.objects.filter(guild=guild_locked, item_key=normalized_key).exists():
+            return execute_exchange_locked(
+                manor_locked,
+                guild_locked,
+                member_locked,
+                normalized_key,
+                quantity,
+                reviewed_by=None,
+                is_whitelist=True,
+            )
 
         try:
             request_obj = GuildExchangeRequest.objects.create(
@@ -238,14 +251,21 @@ def _send_exchange_review_message(
     quantity: int,
     contribution_cost: int,
     review_note: str = "",
+    is_whitelist: bool = False,
 ) -> None:
-    item_name = resolve_warehouse_item_display_name(item_key)
+    item_name = resolve_warehouse_item_display_name_with_db(item_key)
     if approved:
         title = "帮会领用申请已通过"
-        body = (
-            f"您在【{guild_name}】申请领用的【{item_name} ×{quantity}】已获批通过，"
-            f"消耗贡献 {contribution_cost}，物品已发放。"
-        )
+        if is_whitelist:
+            body = (
+                f"您在【{guild_name}】申请领用的【{item_name} ×{quantity}】已因加入免审批白名单自动通过，"
+                f"消耗贡献 {contribution_cost}，物品已发放。"
+            )
+        else:
+            body = (
+                f"您在【{guild_name}】申请领用的【{item_name} ×{quantity}】已获批通过，"
+                f"消耗贡献 {contribution_cost}，物品已发放。"
+            )
         action = "approve_exchange_request"
     else:
         reason = review_note.strip() or "无"
@@ -263,8 +283,16 @@ def _send_exchange_review_message(
     )
 
 
-def approve_exchange_request(exchange_request: GuildExchangeRequest, reviewer: Any) -> GuildExchangeRequest:
+def approve_exchange_request(
+    exchange_request: GuildExchangeRequest,
+    reviewer: Any,
+    *,
+    is_whitelist: bool = False,
+    review_note: str = "",
+    require_whitelisted: bool = False,
+) -> GuildExchangeRequest:
     """帮主或管理员审核通过领用申请，原子完成扣款、扣库存与物资发放。"""
+    clean_review_note = (review_note or "").strip()[:200]
     try:
         applicant_member_id, applicant_user_id, guild_id = (
             GuildExchangeRequest.objects.select_related("member")
@@ -291,7 +319,7 @@ def approve_exchange_request(exchange_request: GuildExchangeRequest, reviewer: A
         locked_members = {
             row.pk: row
             for row in (
-                GuildMember.objects.select_for_update()
+                GuildMember.objects.select_for_update(of=self_lock_targets())
                 .select_related("guild", "user")
                 .filter(pk__in=sorted({int(applicant_member_id), int(reviewer_member_id)}))
                 .order_by("pk")
@@ -316,22 +344,36 @@ def approve_exchange_request(exchange_request: GuildExchangeRequest, reviewer: A
             raise GuildWarehouseError("领用申请状态异常，请刷新后重试")
         if req_locked.status != "pending":
             raise GuildWarehouseError("该领用申请已被处理")
+        if (
+            require_whitelisted
+            and not GuildExchangeWhitelist.objects.filter(
+                guild=guild_locked,
+                item_key=req_locked.item_key,
+            ).exists()
+        ):
+            raise GuildWarehouseError("该物品已移出免审批白名单")
 
-        actual_cost = execute_exchange_locked(
+        exchange_log = execute_exchange_locked(
             manor_locked,
             guild_locked,
             applicant_locked,
             req_locked.item_key,
             req_locked.quantity,
             reviewed_by=reviewer,
+            is_whitelist=is_whitelist,
         )
+        actual_cost = exchange_log.contribution_cost
 
         now = timezone.now()
         req_locked.status = "approved"
         req_locked.contribution_cost = actual_cost
         req_locked.reviewed_by = reviewer
         req_locked.reviewed_at = now
-        req_locked.save(update_fields=["status", "contribution_cost", "reviewed_by", "reviewed_at"])
+        update_fields = ["status", "contribution_cost", "reviewed_by", "reviewed_at"]
+        if clean_review_note:
+            req_locked.review_note = clean_review_note
+            update_fields.append("review_note")
+        req_locked.save(update_fields=update_fields)
 
         item_key = req_locked.item_key
         quantity = req_locked.quantity
@@ -344,6 +386,7 @@ def approve_exchange_request(exchange_request: GuildExchangeRequest, reviewer: A
                 item_key=item_key,
                 quantity=quantity,
                 contribution_cost=actual_cost,
+                is_whitelist=is_whitelist,
             )
         )
 
@@ -371,7 +414,9 @@ def reject_exchange_request(
             raise GuildPermissionError("您没有审批权限")
 
         req_locked = (
-            GuildExchangeRequest.objects.select_for_update().select_related("member").get(pk=exchange_request.pk)
+            GuildExchangeRequest.objects.select_for_update(of=self_lock_targets())
+            .select_related("member")
+            .get(pk=exchange_request.pk)
         )
         if req_locked.guild_id != guild_locked.pk:
             raise GuildWarehouseError("领用申请状态异常，请刷新后重试")
@@ -416,7 +461,9 @@ def cancel_exchange_request(exchange_request: GuildExchangeRequest, user: Any) -
         guild_locked = Guild.objects.select_for_update().get(pk=guild_id)
         GuildMember.objects.select_for_update().filter(pk=member_id).first()
         req_locked = (
-            GuildExchangeRequest.objects.select_for_update().select_related("member").get(pk=exchange_request.pk)
+            GuildExchangeRequest.objects.select_for_update(of=self_lock_targets())
+            .select_related("member")
+            .get(pk=exchange_request.pk)
         )
         if req_locked.guild_id != guild_locked.pk or req_locked.member.user_id != user.id:
             raise GuildPermissionError("只能撤回自己提交的领用申请")
@@ -475,7 +522,7 @@ def get_pending_exchange_request_counts(guild: Guild, member: GuildMember) -> tu
     return guild_pending, my_pending
 
 
-def _resolve_live_stock_map(guild: Guild, item_keys: set[str]) -> dict[str, int]:
+def resolve_live_stock_map(guild: Guild, item_keys: set[str]) -> dict[str, int]:
     if not item_keys:
         return {}
     warehouse_quantities = dict(
@@ -490,6 +537,9 @@ def _resolve_live_stock_map(guild: Guild, item_keys: set[str]) -> dict[str, int]
         else:
             stock_by_key[key] = 0
     return stock_by_key
+
+
+_resolve_live_stock_map = resolve_live_stock_map
 
 
 def load_exchange_requests_page_data(

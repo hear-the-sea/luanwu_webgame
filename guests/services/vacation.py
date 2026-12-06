@@ -30,10 +30,12 @@ def get_xiaoyao_action_context(manor: Manor, guest: Guest) -> dict[str, bool]:
 
 def move_guest_to_xiaoyao(manor: Manor, guest_id: int) -> str:
     """仅让空闲门客归闲，并在庄园锁下检查位置。"""
+    from core.utils.db_locks import self_lock_targets
+
     with transaction.atomic():
         locked_manor = Manor.objects.select_for_update().get(pk=manor.pk)
         guest = (
-            Guest.objects.select_for_update()
+            Guest.objects.select_for_update(of=self_lock_targets())
             .select_related("template")
             .filter(pk=guest_id, manor_id=locked_manor.pk)
             .first()
@@ -53,10 +55,12 @@ def move_guest_to_xiaoyao(manor: Manor, guest_id: int) -> str:
 
 def return_guest_from_xiaoyao(manor: Manor, guest_id: int) -> str:
     """庄园有空位时召回归闲门客。"""
+    from core.utils.db_locks import self_lock_targets
+
     with transaction.atomic():
         locked_manor = Manor.objects.select_for_update().get(pk=manor.pk)
         guest = (
-            Guest.objects.select_for_update()
+            Guest.objects.select_for_update(of=self_lock_targets())
             .select_related("template")
             .filter(pk=guest_id, manor_id=locked_manor.pk)
             .first()

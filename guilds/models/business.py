@@ -104,6 +104,42 @@ class GuildWarehouse(models.Model):
         return self.quantity > 0
 
 
+class GuildExchangeWhitelist(models.Model):
+    """帮会资产免审批领用白名单。"""
+
+    guild = models.ForeignKey(
+        Guild,
+        on_delete=models.CASCADE,
+        related_name="exchange_whitelists",
+        verbose_name="所属帮会",
+    )
+    item_key = models.CharField(max_length=100, verbose_name="物品key")
+    added_by = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="added_guild_exchange_whitelists",
+        verbose_name="设置人",
+    )
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name="添加时间")
+
+    class Meta:
+        db_table = "guild_exchange_whitelists"
+        verbose_name = "领用白名单"
+        verbose_name_plural = "领用白名单"
+        ordering = ["item_key"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=("guild", "item_key"),
+                name="uniq_guild_exchange_whitelist_item",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.guild.name} - {self.item_key}"
+
+
 class GuildExchangeRequest(models.Model):
     """帮会仓库领用/兑换审批申请。"""
 

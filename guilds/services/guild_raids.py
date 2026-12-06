@@ -20,6 +20,7 @@ from battle.replay_audit import audit_battle_replay_metadata
 from battle.services import validate_troop_capacity
 from common.utils.celery import safe_apply_async
 from core.exceptions import BattlePreparationError, GuildValidationError, InvalidBattleSnapshotError
+from core.utils.db_locks import self_lock_targets
 from gameplay.models import Manor
 from gameplay.services.battle_salvage import calculate_battle_salvage
 from gameplay.services.battle_snapshots import (
@@ -344,7 +345,12 @@ def request_retreat(*, run: GuildRaidRun, operator) -> None:
             raise GuildValidationError("帮会出征不存在")
         attacker_locked, _defender_locked = locked_guilds
         lock_manage_member(guild=attacker_locked, operator=operator, permission_label="撤回帮会攻击")
-        locked_run = GuildRaidRun.objects.select_for_update().select_related("attacker_guild").filter(pk=run.pk).first()
+        locked_run = (
+            GuildRaidRun.objects.select_for_update(of=self_lock_targets())
+            .select_related("attacker_guild")
+            .filter(pk=run.pk)
+            .first()
+        )
         if locked_run is None:
             raise GuildValidationError("帮会出征不存在")
 
@@ -421,7 +427,7 @@ def _process_guild_raid_battle_atomic(
         return False
     attacker_locked, defender_locked = locked_guilds
     locked_run = (
-        GuildRaidRun.objects.select_for_update()
+        GuildRaidRun.objects.select_for_update(of=self_lock_targets())
         .select_related(
             "attacker_guild",
             "attacker_guild__founder",
@@ -615,7 +621,7 @@ def finalize_guild_raid(run: GuildRaidRun, *, now=None) -> bool:
         return False
     attacker_locked, defender_locked = locked_guilds
     locked_run = (
-        GuildRaidRun.objects.select_for_update()
+        GuildRaidRun.objects.select_for_update(of=self_lock_targets())
         .select_related(
             "attacker_guild",
             "attacker_guild__founder",

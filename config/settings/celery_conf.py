@@ -31,7 +31,13 @@ CELERY_RESULT_BACKEND = env(
 )
 CELERY_RESULT_BACKEND = _redis_url_with_password(CELERY_RESULT_BACKEND, REDIS_PASSWORD)
 CELERY_RESULT_EXPIRES = int(env("CELERY_RESULT_EXPIRES", "3600"))
+CELERY_TASK_IGNORE_RESULT = True
 CELERY_TASK_STORE_EAGER_RESULT = False
+CELERY_TASK_SOFT_TIME_LIMIT = max(1, int(env("CELERY_TASK_SOFT_TIME_LIMIT", "300")))
+CELERY_TASK_TIME_LIMIT = max(
+    CELERY_TASK_SOFT_TIME_LIMIT,
+    int(env("CELERY_TASK_TIME_LIMIT", "360")),
+)
 # Persistent state transitions are settled by indexed timer scans instead of
 # staying reserved in a worker's ETA heap for hours or days. Keep the old
 # guest-specific variable as a backwards-compatible fallback for deployments
@@ -177,7 +183,6 @@ CELERY_TIMER_SCAN_TASKS = frozenset(
 # consume the small timer-scan worker pool needed for user-facing state scans.
 CELERY_TIMER_MAINTENANCE_TASKS = frozenset(
     {
-        "accounts.send_email_verification_delivery",
         "gameplay.plan_virtual_players",
         "gameplay.roll_virtual_players",
         "gameplay.scan_virtual_player_maintenance",
@@ -210,6 +215,7 @@ CELERY_TIMER_MAINTENANCE_TASKS = frozenset(
 # below so adding a task cannot silently leave a stale second definition behind.
 CELERY_TIMER_DEFAULT_TASKS = frozenset(
     {
+        "accounts.send_email_verification_delivery",
         "gameplay.complete_mission",
         "gameplay.advance_season_expedition",
         "gameplay.complete_building_upgrade",
@@ -274,14 +280,17 @@ CELERY_BEAT_SCHEDULE = {
     "scan-building-upgrades": {
         "task": "gameplay.scan_building_upgrades",
         "schedule": crontab(minute="*/10"),
+        "options": {"expires": 480},
     },
     "scan-due-missions": {
         "task": "gameplay.scan_due_missions",
         "schedule": crontab(minute="*/1"),
+        "options": {"expires": 50},
     },
     "scan-technology-upgrades": {
         "task": "gameplay.scan_technology_upgrades",
         "schedule": crontab(minute="*/5"),
+        "options": {"expires": 240},
     },
     "scan-guest-training": {
         "task": "guests.scan_training",
@@ -292,18 +301,22 @@ CELERY_BEAT_SCHEDULE = {
     "scan-guest-recruitments": {
         "task": "guests.scan_recruitments",
         "schedule": crontab(minute="*/5"),
+        "options": {"expires": 240},
     },
     "cleanup-expired-recruitment-candidates": {
         "task": "guests.cleanup_expired_recruitment_candidates",
         "schedule": crontab(minute="*/5"),
+        "options": {"expires": 240},
     },
     "scan-passive-guest-hp-recovery": {
         "task": "guests.scan_passive_hp_recovery",
         "schedule": crontab(minute="*/5"),
+        "options": {"expires": 240},
     },
     "scan-injury-loyalty-decay": {
         "task": "guests.scan_injury_loyalty_decay",
         "schedule": crontab(minute="*/1"),
+        "options": {"expires": 50},
     },
     "process-daily-guest-loyalty": {
         "task": "guests.process_daily_loyalty",
@@ -312,30 +325,37 @@ CELERY_BEAT_SCHEDULE = {
     "scan-troop-recruitments": {
         "task": "gameplay.scan_troop_recruitments",
         "schedule": crontab(minute="*/5"),
+        "options": {"expires": 240},
     },
     "scan-horse-productions": {
         "task": "gameplay.scan_horse_productions",
         "schedule": crontab(minute="*/5"),
+        "options": {"expires": 240},
     },
     "scan-livestock-productions": {
         "task": "gameplay.scan_livestock_productions",
         "schedule": crontab(minute="*/5"),
+        "options": {"expires": 240},
     },
     "scan-smelting-productions": {
         "task": "gameplay.scan_smelting_productions",
         "schedule": crontab(minute="*/5"),
+        "options": {"expires": 240},
     },
     "scan-equipment-forgings": {
         "task": "gameplay.scan_equipment_forgings",
         "schedule": crontab(minute="*/5"),
+        "options": {"expires": 240},
     },
     "complete-work-assignments": {
         "task": "gameplay.complete_work_assignments",
         "schedule": crontab(minute="*/1"),
+        "options": {"expires": 50},
     },
     "sync-resource-production": {
         "task": "gameplay.sync_resource_production",
         "schedule": crontab(minute="*/1"),
+        "options": {"expires": 50},
     },
     "refresh-shop-stock": {
         "task": "trade.refresh_shop_stock",
@@ -348,6 +368,7 @@ CELERY_BEAT_SCHEDULE = {
     "scan-guild-cavalry-trainings": {
         "task": "guilds.scan_cavalry_trainings",
         "schedule": crontab(minute="*/1"),
+        "options": {"expires": 50},
     },
     "reset-guild-weekly-stats": {
         "task": "guilds.reset_weekly_stats",
@@ -360,54 +381,67 @@ CELERY_BEAT_SCHEDULE = {
     "cleanup-invalid-guild-hero-pool": {
         "task": "guilds.cleanup_invalid_hero_pool",
         "schedule": crontab(minute="*/5"),
+        "options": {"expires": 240},
     },
     "scan-due-guild-missions": {
         "task": "guilds.scan_due_missions",
         "schedule": crontab(minute="*/1"),
+        "options": {"expires": 50},
     },
     "scan-due-guild-raids": {
         "task": "guilds.scan_due_raids",
         "schedule": crontab(minute="*/1"),
+        "options": {"expires": 50},
     },
     "scan-scout-records": {
         "task": "gameplay.scan_scout_records",
         "schedule": crontab(minute="*/5"),
+        "options": {"expires": 240},
     },
     "scan-raid-runs": {
         "task": "gameplay.scan_raid_runs",
         "schedule": crontab(minute="*/5"),
+        "options": {"expires": 240},
     },
     "scan-arena-tournaments": {
         "task": "gameplay.scan_arena_tournaments",
         "schedule": crontab(minute="*/1"),
+        "options": {"expires": 50},
     },
     "scan-arena-coop-events": {
         "task": "gameplay.scan_arena_coop_events",
         "schedule": crontab(minute="*/1"),
+        "options": {"expires": 50},
     },
     "scan-arena-wheel-events": {
         "task": "gameplay.scan_arena_wheel_events",
         "schedule": timedelta(seconds=10),
+        "options": {"expires": 9},
     },
     "cleanup-arena-wheel-events": {
         "task": "gameplay.cleanup_arena_wheel_events",
         "schedule": crontab(minute="*/1"),
+        "options": {"expires": 50},
     },
     "scan-arena-rings": {
         "task": "gameplay.scan_arena_rings",
         "schedule": crontab(minute="*/1"),
+        "options": {"expires": 50},
     },
     "settle-arena-trial-cycles": {
         "task": "gameplay.settle_arena_trial_cycles",
         "schedule": crontab(minute="*/5"),
+        "options": {"expires": 240},
     },
     "settle-arena-ladder-daily": {
         "task": "gameplay.settle_arena_ladder_daily",
         "schedule": crontab(minute="*/5"),
+        "options": {"expires": 240},
     },
     "settle-arena-ladder-seasons": {
         "task": "gameplay.settle_arena_ladder_seasons",
         "schedule": crontab(minute="*/10"),
+        "options": {"expires": 480},
     },
     "sync-arena-ladder-virtual-players": {
         "task": "gameplay.sync_arena_ladder_virtual_players",
@@ -416,30 +450,37 @@ CELERY_BEAT_SCHEDULE = {
     "settle-guild-weekly-boss-cycles": {
         "task": "guilds.settle_weekly_boss_cycles",
         "schedule": crontab(minute="*/5"),
+        "options": {"expires": 240},
     },
     "settle-seasons": {
         "task": "gameplay.settle_seasons",
         "schedule": crontab(minute="*/1"),
+        "options": {"expires": 50},
     },
     "scan-arena-virtual-reserves": {
         "task": "gameplay.scan_arena_virtual_reserves",
         "schedule": crontab(minute="*" if ARENA_LOW_POPULATION_MODE else "*/5"),
+        "options": {"expires": 50 if ARENA_LOW_POPULATION_MODE else 240},
     },
     "grow-arena-virtual-reserves": {
         "task": "gameplay.grow_arena_virtual_reserves",
         "schedule": crontab(minute="*" if ARENA_LOW_POPULATION_MODE else "1-59/5"),
+        "options": {"expires": 50 if ARENA_LOW_POPULATION_MODE else 240},
     },
     "collect-arena-fill-service-outcomes": {
         "task": "gameplay.collect_arena_fill_service_outcomes",
         "schedule": crontab(minute="*"),
+        "options": {"expires": 50},
     },
     "process-expired-market-listings": {
         "task": "trade.process_expired_listings",
         "schedule": crontab(minute="*/2"),
+        "options": {"expires": 90},
     },
     "process-pending-auction-deliveries": {
         "task": "trade.process_pending_auction_deliveries",
         "schedule": crontab(minute="*/1"),
+        "options": {"expires": 50},
     },
     "cleanup-old-resource-events": {
         "task": "gameplay.cleanup_old_data",
@@ -452,15 +493,18 @@ CELERY_BEAT_SCHEDULE = {
     "scan-world-chat-attempts": {
         "task": "gameplay.scan_world_chat_attempts",
         "schedule": crontab(minute="*"),
+        "options": {"expires": 50},
     },
     "scan-email-verification-deliveries": {
         "task": "accounts.scan_email_verification_deliveries",
         "schedule": crontab(minute="*"),
+        "options": {"expires": 50},
     },
     "settle-auction-round": {
         "task": "trade.settle_auction_round",
         # 更及时地结算到期轮次，避免“拍卖已结束但长时间未到账”的体验问题。
         "schedule": crontab(minute="*/5"),
+        "options": {"expires": 240},
     },
     "check-create-auction-round": {
         "task": "trade.create_auction_round",
@@ -486,34 +530,42 @@ CELERY_BEAT_SCHEDULE = {
     "scan-virtual-player-maintenance": {
         "task": "gameplay.scan_virtual_player_maintenance",
         "schedule": crontab(minute="*"),
+        "options": {"expires": 50},
     },
     "scan-virtual-player-population-demands": {
         "task": "gameplay.scan_virtual_player_population_demands",
         "schedule": crontab(minute="*/5"),
+        "options": {"expires": 240},
     },
     "scan-external-strength-reconciliations": {
         "task": "gameplay.scan_external_strength_reconciliations",
         "schedule": crontab(minute="*/5"),
+        "options": {"expires": 240},
     },
     "heartbeat-virtual-player-maintenance-attempt-emitter": {
         "task": "gameplay.heartbeat_virtual_player_maintenance_attempt_emitter",
         "schedule": crontab(minute="*"),
+        "options": {"expires": 50},
     },
     "heartbeat-virtual-player-h01-callback-attempt-emitter": {
         "task": "gameplay.heartbeat_virtual_player_h01_callback_attempt_emitter",
         "schedule": crontab(minute="*"),
+        "options": {"expires": 50},
     },
     "heartbeat-virtual-player-arena-shortage-emitter": {
         "task": "gameplay.heartbeat_virtual_player_arena_shortage_emitter",
         "schedule": crontab(minute="*"),
+        "options": {"expires": 50},
     },
     "aggregate-virtual-player-safety": {
         "task": "gameplay.aggregate_virtual_player_safety",
         "schedule": crontab(minute="*"),
+        "options": {"expires": 50},
     },
     "monitor-virtual-player-safety": {
         "task": "gameplay.monitor_virtual_player_safety",
         "schedule": crontab(minute="*"),
+        "options": {"expires": 50},
     },
     "cleanup-virtual-player-safety-metrics": {
         "task": "gameplay.cleanup_virtual_player_safety_metrics",
@@ -530,6 +582,7 @@ CELERY_BEAT_SCHEDULE = {
     "cleanup-expired-jail-prisoners": {
         "task": "gameplay.cleanup_expired_jail_prisoners",
         "schedule": crontab(minute="*/5"),
+        "options": {"expires": 240},
     },
 }
 

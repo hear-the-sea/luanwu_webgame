@@ -42,7 +42,7 @@ def record_worker_queue_heartbeat(queue: str) -> None:
     cache.set(worker_queue_heartbeat_key(queue), timezone.now().timestamp(), timeout=max_age + 300)
 
 
-@shared_task(name="core.celery_health_ping")
+@shared_task(name="core.celery_health_ping", ignore_result=False)
 def celery_health_ping() -> str:
     return "pong"
 

@@ -14,7 +14,7 @@ from gameplay.models import Manor, PlayerTroop
 from gameplay.services.recruitment.templates import get_recruit_config
 
 from ..models import Guild, GuildMember, GuildTroopDonationLog, GuildTroopStorage
-from .contribution import MAX_CONTRIBUTION
+from .contribution import MAX_CONTRIBUTION, build_weekly_contribution_increment_updates
 from .technology import build_guild_troop_tech_levels
 
 
@@ -330,7 +330,7 @@ def donate_troops(*, member: GuildMember, troop_key: str, quantity: int) -> int:
     GuildMember.objects.filter(pk=locked_member.pk).update(
         total_contribution=F("total_contribution") + contribution_gained,
         current_contribution=F("current_contribution") + contribution_gained,
-        weekly_contribution=F("weekly_contribution") + contribution_gained,
+        **build_weekly_contribution_increment_updates(locked_member, contribution_gained),
     )
 
     GuildTroopDonationLog.objects.create(

@@ -582,7 +582,9 @@ def test_ladder_virtual_pool_respects_v2_paused_and_circulation_excludes_retired
     part1.refresh_from_db()
     part2.refresh_from_db()
     part3.refresh_from_db()
-    assert part1.matches_played + part2.matches_played == 4
+    # 默认配置 max_attacks_per_run=1 / max_defenses_per_run=1，2 名活跃虚拟玩家单轮各攻防 1 次（总计 2 场）
+    assert part1.matches_played + part2.matches_played == 2
+    assert part1.daily_defense_count + part2.daily_defense_count == 2
     assert part3.matches_played == 0, "已退役普通虚拟玩家不应再参与排位模拟流动"
 
 

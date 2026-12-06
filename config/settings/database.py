@@ -90,12 +90,25 @@ _redis_cache_options = {
 if REDIS_PASSWORD:
     _redis_cache_options["PASSWORD"] = REDIS_PASSWORD
 
+_redis_session_cache_options = {
+    **_redis_cache_options,
+    "IGNORE_EXCEPTIONS": True,
+}
+
 CACHES = {
     "default": {
         "BACKEND": "django_redis.cache.RedisCache",
         "LOCATION": REDIS_CACHE_URL,
         "OPTIONS": _redis_cache_options,
-    }
+    },
+    # Dedicated fail-open alias for write-through cached_db sessions so Redis
+    # outages or OOM (noeviction) errors degrade to MySQL without relaxing
+    # fail-closed semantics on CACHES["default"] (locks, rate limits, etc.).
+    "sessions": {
+        "BACKEND": "django_redis.cache.RedisCache",
+        "LOCATION": REDIS_CACHE_URL,
+        "OPTIONS": _redis_session_cache_options,
+    },
 }
 
 # Database engine configuration
@@ -163,16 +176,12 @@ _validate_production_infrastructure(
     redis_urls=(REDIS_URL, REDIS_BROKER_URL, REDIS_RESULT_URL, REDIS_CHANNEL_URL, REDIS_CACHE_URL),
 )
 
-# Use write-through cached_db sessions in production so read-heavy HTTP requests
-# hit Redis instead of querying django_session in MySQL on every page load while
-# keeping database persistence across Redis restarts.
-_default_session_engine = (
-    "django.contrib.sessions.backends.cached_db"
-    if not DEBUG and not RUNNING_TESTS
-    else "django.contrib.sessions.backends.db"
-)
+# Use resilient write-through cached_db sessions in production so read-heavy
+# HTTP requests hit Redis instead of querying django_session in MySQL on every
+# page load while falling back to the database on Redis outages or OOM errors.
+_default_session_engine = "core.sessions" if not DEBUG and not RUNNING_TESTS else "django.contrib.sessions.backends.db"
 SESSION_ENGINE = env("DJANGO_SESSION_ENGINE", _default_session_engine)
-SESSION_CACHE_ALIAS = env("DJANGO_SESSION_CACHE_ALIAS", "default")
+SESSION_CACHE_ALIAS = env("DJANGO_SESSION_CACHE_ALIAS", "sessions")
 
 # Channel layers
 CHANNEL_LAYERS = {

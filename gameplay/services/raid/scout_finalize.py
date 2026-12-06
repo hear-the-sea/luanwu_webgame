@@ -6,8 +6,10 @@ from typing import Any, Callable
 from django.db import transaction
 from django.utils import timezone
 
+from core.utils.db_locks import self_lock_targets
+
 from ...constants import PVPConstants
-from ...models import ScoutCooldown, ScoutRecord
+from ...models import Manor, ScoutCooldown, ScoutRecord
 from ..scout_intel_rules import SCOUT_INTEL_SCHEMA_VERSION, normalize_scout_level
 
 
@@ -25,14 +27,30 @@ def finalize_scout_command(
     current_time = now or timezone.now()
 
     with transaction.atomic():
+        manor_ids = scout_record_model.objects.filter(pk=record.pk).values_list("attacker_id", "defender_id").first()
+        if manor_ids is None:
+            return
+        ordered_manor_ids = sorted({int(manor_id) for manor_id in manor_ids if manor_id is not None})
+        locked_manors = (
+            {
+                manor.pk: manor
+                for manor in Manor.objects.select_for_update().filter(pk__in=ordered_manor_ids).order_by("pk")
+            }
+            if ordered_manor_ids
+            else {}
+        )
         locked_record = (
-            scout_record_model.objects.select_for_update()
+            scout_record_model.objects.select_for_update(of=self_lock_targets())
             .select_related("attacker", "defender")
             .filter(pk=record.pk)
             .first()
         )
         if not locked_record or locked_record.status != scout_record_model.Status.SCOUTING:
             return
+        if locked_record.attacker_id in locked_manors:
+            locked_record.attacker = locked_manors[locked_record.attacker_id]
+        if locked_record.defender_id in locked_manors:
+            locked_record.defender = locked_manors[locked_record.defender_id]
 
         followup_action: str | None = None
         is_success = random_fn() < locked_record.success_rate

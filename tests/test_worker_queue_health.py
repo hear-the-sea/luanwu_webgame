@@ -106,3 +106,19 @@ def test_every_queue_gets_an_expiring_execution_probe():
     assert settings.CELERY_TASK_ROUTES["core.record_celery_beat_heartbeat"] == {
         "queue": settings.CELERY_TIMER_SAFETY_QUEUE
     }
+
+
+@override_settings(
+    CELERY_WORKER_HEALTH_QUEUES=("default",),
+    HEALTH_CHECK_WORKER_QUEUE_MAX_AGE_SECONDS=180,
+    DEBUG=True,
+)
+def test_worker_queue_health_tolerates_small_ntp_clock_skew():
+    now = timezone.now().timestamp()
+    cache.set(tasks.worker_queue_heartbeat_key("default"), now + 3.0)
+    assert health._check_celery_workers_ready() == (True, None)
+
+    cache.set(tasks.worker_queue_heartbeat_key("default"), now + 10.0)
+    ok, error = health._check_celery_workers_ready()
+    assert not ok
+    assert error is not None and "default" in error

@@ -31,6 +31,8 @@ logger = logging.getLogger(__name__)
 RESOURCE_EVENT_RETENTION_DAYS = MAX_RECORD_RETENTION_DAYS
 ARENA_EXCHANGE_RETENTION_DAYS = MAX_RECORD_RETENTION_DAYS
 BATTLE_REPORT_RETENTION_DAYS = MAX_RECORD_RETENTION_DAYS
+WORLD_CHAT_ATTEMPT_RETENTION_DAYS = MAX_RECORD_RETENTION_DAYS
+EMAIL_DELIVERY_RETENTION_DAYS = 30
 ARENA_FILL_SERVICE_RETENTION_DAYS = bounded_retention_days(
     getattr(settings, "ARENA_FILL_SERVICE_RETENTION_DAYS", MAX_RECORD_RETENTION_DAYS)
 )
@@ -99,8 +101,11 @@ def cleanup_old_data_task():
     - Terminal guest, mission, and virtual-player records: keep no more than 15 days
     - Open work, unpublished evidence, and uncertain commits remain protected
     """
+    from django.contrib.sessions.models import Session
+
+    from accounts.models import EmailVerificationDelivery
     from battle.models import BattleReport
-    from gameplay.models import ArenaExchangeRecord, BotSafetyDecisionAudit, ResourceEvent
+    from gameplay.models import ArenaExchangeRecord, BotSafetyDecisionAudit, ResourceEvent, WorldChatSendAttempt
     from gameplay.services.arena.fill_service_retention import cleanup_fill_service_rows
     from gameplay.services.arena.ring_retention import cleanup_ring_history
     from gameplay.services.utils.messages import delete_expired_messages
@@ -112,6 +117,8 @@ def cleanup_old_data_task():
     battle_report_cutoff = now - timedelta(days=BATTLE_REPORT_RETENTION_DAYS)
     fill_service_cutoff = now - timedelta(days=ARENA_FILL_SERVICE_RETENTION_DAYS)
     safety_audit_cutoff = now - timedelta(days=VIRTUAL_PLAYER_SAFETY_AUDIT_RETENTION_DAYS)
+    world_chat_attempt_cutoff = now - timedelta(days=WORLD_CHAT_ATTEMPT_RETENTION_DAYS)
+    email_delivery_cutoff = now - timedelta(days=EMAIL_DELIVERY_RETENTION_DAYS)
     message_retention_days = min(MAX_RECORD_RETENTION_DAYS, int(MESSAGE.RETENTION_DAYS))
     message_cutoff = now - timedelta(days=message_retention_days)
 
@@ -123,30 +130,41 @@ def cleanup_old_data_task():
         base_queryset=eligible_arena_exchange_records(cutoff=arena_exchange_cutoff, now=now),
     )
     battle_report_deleted = _batched_delete_before(BattleReport, time_field="created_at", cutoff=battle_report_cutoff)
+    max_batches = max(1, int(getattr(settings, "CLEANUP_TASK_MAX_BATCHES", 240)))
+    budget_seconds = max(0.01, float(getattr(settings, "CLEANUP_TASK_BUDGET_SECONDS", 5.0)))
     message_result = delete_expired_messages(
         message_cutoff,
         batch_size=CLEANUP_TASK_BATCH_SIZE,
-        max_batches=1,
+        max_batches=max_batches,
+        budget_seconds=budget_seconds,
     )
     message_deleted = message_result.deleted_count
     fill_service_deleted = 0
     fill_service_episodes_deleted = 0
     fill_service_outcomes_deleted = 0
-    fill_batch = cleanup_fill_service_rows(
-        cutoff=fill_service_cutoff,
-        batch_size=CLEANUP_TASK_BATCH_SIZE,
-    )
-    fill_service_deleted += fill_batch.deleted
-    fill_service_episodes_deleted += fill_batch.episodes
-    fill_service_outcomes_deleted += fill_batch.outcomes
+    fill_deadline = time.monotonic() + budget_seconds
+    for _ in range(max_batches):
+        fill_batch = cleanup_fill_service_rows(
+            cutoff=fill_service_cutoff,
+            batch_size=CLEANUP_TASK_BATCH_SIZE,
+        )
+        fill_service_deleted += fill_batch.deleted
+        fill_service_episodes_deleted += fill_batch.episodes
+        fill_service_outcomes_deleted += fill_batch.outcomes
+        if (
+            fill_batch.deleted == 0
+            or (fill_batch.episodes < CLEANUP_TASK_BATCH_SIZE and fill_batch.outcomes < CLEANUP_TASK_BATCH_SIZE)
+            or time.monotonic() >= fill_deadline
+        ):
+            break
     safety_audit_deleted = _batched_delete_before(
         BotSafetyDecisionAudit,
         time_field="created_at",
         cutoff=safety_audit_cutoff,
     )
     ring_history_deleted = {"inspections": 0, "actions": 0, "matches": 0, "tenures": 0, "daily": 0}
-    ring_deadline = time.monotonic() + max(0.01, float(getattr(settings, "CLEANUP_TASK_BUDGET_SECONDS", 5.0)))
-    for _ in range(max(1, int(getattr(settings, "CLEANUP_TASK_MAX_BATCHES", 240)))):
+    ring_deadline = time.monotonic() + budget_seconds
+    for _ in range(max_batches):
         ring_batch = cleanup_ring_history(now=now, batch_size=CLEANUP_TASK_BATCH_SIZE)
         for category, deleted in ring_batch.items():
             ring_history_deleted[category] += deleted
@@ -163,12 +181,52 @@ def cleanup_old_data_task():
     ):
         terminal_cutoff = now - timedelta(days=MAX_RECORD_RETENTION_DAYS)
         queryset = eligible_record_queryset(model_path, cutoff=terminal_cutoff)
-        ids = list(queryset.order_by(time_field, "pk").values_list("pk", flat=True)[:CLEANUP_TASK_BATCH_SIZE])
-        terminal_deleted[model_path] = delete_eligible_record_batch(
-            model_path,
-            cutoff=terminal_cutoff,
-            record_ids=ids,
-        )
+        model_deleted = 0
+        terminal_deadline = time.monotonic() + budget_seconds
+        for _ in range(max_batches):
+            ids = list(queryset.order_by(time_field, "pk").values_list("pk", flat=True)[:CLEANUP_TASK_BATCH_SIZE])
+            if not ids:
+                break
+            deleted = delete_eligible_record_batch(
+                model_path,
+                cutoff=terminal_cutoff,
+                record_ids=ids,
+            )
+            model_deleted += deleted
+            if deleted == 0 or len(ids) < CLEANUP_TASK_BATCH_SIZE or time.monotonic() >= terminal_deadline:
+                break
+        terminal_deleted[model_path] = model_deleted
+
+    expired_sessions_deleted = _batched_delete_before(
+        Session,
+        time_field="expire_date",
+        cutoff=now,
+    )
+    email_deliveries_deleted = _batched_delete_before(
+        EmailVerificationDelivery,
+        time_field="created_at",
+        cutoff=email_delivery_cutoff,
+        base_queryset=EmailVerificationDelivery.objects.filter(
+            created_at__lt=email_delivery_cutoff,
+            status__in=(
+                EmailVerificationDelivery.Status.SENT,
+                EmailVerificationDelivery.Status.FAILED,
+                EmailVerificationDelivery.Status.UNKNOWN,
+            ),
+        ),
+    )
+    world_chat_attempts_deleted = _batched_delete_before(
+        WorldChatSendAttempt,
+        time_field="created_at",
+        cutoff=world_chat_attempt_cutoff,
+        base_queryset=WorldChatSendAttempt.objects.filter(
+            created_at__lt=world_chat_attempt_cutoff,
+            status__in=(
+                WorldChatSendAttempt.Status.PUBLISHED,
+                WorldChatSendAttempt.Status.REFUNDED,
+            ),
+        ),
+    )
 
     total_deleted = (
         resource_deleted
@@ -177,13 +235,17 @@ def cleanup_old_data_task():
         + message_deleted
         + fill_service_deleted
         + safety_audit_deleted
+        + expired_sessions_deleted
+        + email_deliveries_deleted
+        + world_chat_attempts_deleted
         + sum(ring_history_deleted.values())
         + sum(terminal_deleted.values())
     )
     logger.info(
         "Cleaned old data: total=%d (resource_events=%d, arena_exchange_records=%d, battle_reports=%d, "
         "messages=%d, protected_messages=%d, fill_service_episodes=%d, fill_service_outcomes=%d, "
-        "safety_audits=%d, ring_history=%s, terminal_records=%s, scheduled_batch_sizes=(history=%d, related=%d))",
+        "safety_audits=%d, expired_sessions=%d, email_deliveries=%d, world_chat_attempts=%d, "
+        "ring_history=%s, terminal_records=%s, scheduled_batch_sizes=(history=%d, related=%d))",
         total_deleted,
         resource_deleted,
         arena_exchange_deleted,
@@ -193,6 +255,9 @@ def cleanup_old_data_task():
         fill_service_episodes_deleted,
         fill_service_outcomes_deleted,
         safety_audit_deleted,
+        expired_sessions_deleted,
+        email_deliveries_deleted,
+        world_chat_attempts_deleted,
         ring_history_deleted,
         terminal_deleted,
         CLEANUP_HISTORY_BATCH_SIZE,

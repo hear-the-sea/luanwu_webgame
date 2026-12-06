@@ -859,8 +859,10 @@ def _execute_building_upgrade_action_locked(
     state: _ControlledActionExecutionState,
 ) -> _ControlledActionExecutionState:
     assert isinstance(plan.action_spec, BuildingUpgradeActionSpec)
+    from core.utils.db_locks import self_lock_targets
+
     locked_building = (
-        Building.objects.select_for_update()
+        Building.objects.select_for_update(of=self_lock_targets())
         .select_related("building_type")
         .filter(pk=plan.action_spec.building_id, manor_id=manor.id)
         .first()

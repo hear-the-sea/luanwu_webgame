@@ -332,12 +332,13 @@ def _execute_simulation(
     return simulation, opponent_label
 
 
-def apply_guest_hp_updates(
+def _prepare_guest_hp_updates(
     guests: List[Any],
     combatants: List[Combatant],
     apply_damage: bool,
-) -> Dict[int, int]:
-    now = timezone.now()
+    *,
+    now,
+) -> tuple[Dict[int, int], List[Guest]]:
     guest_map = {c.guest_id: c for c in combatants if c.guest_id}
     hp_updates: Dict[int, int] = {}
     dirty_guests: List[Guest] = []
@@ -355,21 +356,42 @@ def apply_guest_hp_updates(
                 prepare_guest_status_transition(guest, GuestStatus.INJURED, now=now)
                 start_injury_loyalty_decay(guest, now=now)
             dirty_guests.append(guest)
+    return hp_updates, dirty_guests
+
+
+def _flush_dirty_guest_hp_updates(dirty_guests: List[Guest]) -> None:
+    if not dirty_guests:
+        return
+    unique_by_pk = {int(guest.pk): guest for guest in dirty_guests if guest.pk is not None}
+    ordered_guests = [unique_by_pk[pk] for pk in sorted(unique_by_pk)]
+    Guest.objects.bulk_update(
+        ordered_guests,
+        list(
+            dict.fromkeys(
+                [
+                    "current_hp",
+                    "last_hp_recovery_at",
+                    "injury_loyalty_processed_at",
+                    *GUEST_STATUS_UPDATE_FIELDS,
+                ]
+            )
+        ),
+    )
+
+
+def apply_guest_hp_updates(
+    guests: List[Any],
+    combatants: List[Combatant],
+    apply_damage: bool,
+) -> Dict[int, int]:
+    now = timezone.now()
+    hp_updates, dirty_guests = _prepare_guest_hp_updates(guests, combatants, apply_damage, now=now)
     if apply_damage and dirty_guests:
-        Guest.objects.bulk_update(
-            dirty_guests,
-            list(
-                dict.fromkeys(
-                    [
-                        "current_hp",
-                        "last_hp_recovery_at",
-                        "injury_loyalty_processed_at",
-                        *GUEST_STATUS_UPDATE_FIELDS,
-                    ]
-                )
-            ),
-        )
+        _flush_dirty_guest_hp_updates(dirty_guests)
     return hp_updates
+
+
+_DEFAULT_APPLY_GUEST_HP_UPDATES = apply_guest_hp_updates
 
 
 def _guests_in_combatants(guests: List[Any], combatants: List[Combatant]) -> list[Any]:
@@ -401,6 +423,19 @@ def _finalize_battle_results(
         rng_version=options.rng_version,
     )
     with transaction.atomic() if options.persist_report else nullcontext():
+        if options.persist_report and options.apply_damage and options.defender_manor is not None:
+            manor_ids = sorted(
+                {
+                    int(pk)
+                    for pk in (getattr(manor, "pk", None), getattr(options.defender_manor, "pk", None))
+                    if pk is not None
+                }
+            )
+            if len(manor_ids) >= 2:
+                from gameplay.models import Manor as ManorModel
+
+                list(ManorModel.objects.select_for_update().filter(pk__in=manor_ids).order_by("pk"))
+
         grant_battle_rewards(
             manor,
             simulation.drops,
@@ -415,16 +450,38 @@ def _finalize_battle_results(
             elif simulation.winner == "defender" and options.defender_guests is not None:
                 grant_battle_victory_loyalty(_guests_in_combatants(options.defender_guests, defender_guests_comb))
 
-        hp_updates = apply_guest_hp_updates(guests, attacker_guests_comb, apply_damage=options.apply_damage)
-        simulation.losses["attacker"]["hp_updates"] = hp_updates
-
-        if options.defender_guests is not None:
-            defender_hp_updates = apply_guest_hp_updates(
-                options.defender_guests,
-                defender_guests_comb,
+        if apply_guest_hp_updates is _DEFAULT_APPLY_GUEST_HP_UPDATES:
+            now_ts = timezone.now()
+            hp_updates, dirty_guests = _prepare_guest_hp_updates(
+                guests,
+                attacker_guests_comb,
                 apply_damage=options.apply_damage,
+                now=now_ts,
             )
-            simulation.losses["defender"]["hp_updates"] = defender_hp_updates
+            simulation.losses["attacker"]["hp_updates"] = hp_updates
+
+            if options.defender_guests is not None:
+                defender_hp_updates, defender_dirty = _prepare_guest_hp_updates(
+                    options.defender_guests,
+                    defender_guests_comb,
+                    apply_damage=options.apply_damage,
+                    now=now_ts,
+                )
+                simulation.losses["defender"]["hp_updates"] = defender_hp_updates
+                dirty_guests.extend(defender_dirty)
+
+            if options.apply_damage and dirty_guests:
+                _flush_dirty_guest_hp_updates(dirty_guests)
+        else:
+            hp_updates = apply_guest_hp_updates(guests, attacker_guests_comb, apply_damage=options.apply_damage)
+            simulation.losses["attacker"]["hp_updates"] = hp_updates
+            if options.defender_guests is not None:
+                defender_hp_updates = apply_guest_hp_updates(
+                    options.defender_guests,
+                    defender_guests_comb,
+                    apply_damage=options.apply_damage,
+                )
+                simulation.losses["defender"]["hp_updates"] = defender_hp_updates
 
         defender_city_defense_rows = serialize_city_defenses_for_report(defender_city_defenses)
         if options.apply_damage and options.defender_manor is not None:

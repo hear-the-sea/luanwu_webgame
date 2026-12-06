@@ -145,15 +145,16 @@ def test_recruitment_speedup_card_view_completes_recruitment(client, django_user
 def test_arena_rewards_include_experience_fruit_recipes(django_user_model):
     user = django_user_model.objects.create_user(username="recipe_exchange_user", password="password123")
     manor = get_manor(user)
-    manor.arena_coins = 500
+    manor.arena_coins = 3000
     manor.save(update_fields=["arena_coins"])
 
     expected = [
-        ("experience_peach_recipe_exchange", "experience_peach_recipe", 40, 5),
-        ("experience_pineapple_recipe_exchange", "experience_pineapple_recipe", 80, 4),
-        ("experience_watermelon_recipe_exchange", "experience_watermelon_recipe", 150, 3),
+        ("experience_peach_recipe_exchange", "experience_peach_recipe", 40, 6),
+        ("experience_pineapple_recipe_exchange", "experience_pineapple_recipe", 80, 5),
+        ("experience_watermelon_recipe_exchange", "experience_watermelon_recipe", 150, 4),
     ]
-    for reward_key, item_key, cost_coins, weekly_limit in expected:
+    total_spent = 0
+    for reward_key, item_key, cost_coins, buy_qty in expected:
         ItemTemplate.objects.get_or_create(
             key=item_key,
             defaults={
@@ -167,20 +168,22 @@ def test_arena_rewards_include_experience_fruit_recipes(django_user_model):
         definition = get_arena_reward_definition(reward_key)
         assert definition is not None
         assert definition.cost_coins == cost_coins
-        assert definition.weekly_limit == weekly_limit
+        assert definition.daily_limit is None
+        assert definition.weekly_limit is None
         assert definition.items == {item_key: 1}
-        exchange_arena_reward(manor, reward_key)
+        exchange_arena_reward(manor, reward_key, quantity=buy_qty)
+        total_spent += cost_coins * buy_qty
         assert (
             InventoryItem.objects.get(
                 manor=manor,
                 template__key=item_key,
                 storage_location=InventoryItem.StorageLocation.WAREHOUSE,
             ).quantity
-            == 1
+            == buy_qty
         )
 
     manor.refresh_from_db()
-    assert manor.arena_coins == 500 - 40 - 80 - 150
+    assert manor.arena_coins == 3000 - total_spent
 
 
 @pytest.mark.django_db
@@ -189,17 +192,18 @@ def test_arena_rewards_include_recruitment_speedup_card_daily_limit(django_user_
 
     user = django_user_model.objects.create_user(username="speedup_arena_exchange_user", password="password123")
     manor = get_manor(user)
-    manor.arena_coins = 300
+    manor.arena_coins = 500
     manor.save(update_fields=["arena_coins"])
 
     _create_speedup_card_item(manor, quantity=0)
     definition = get_arena_reward_definition("recruitment_speedup_card_exchange")
     assert definition is not None
     assert definition.cost_coins == 100
-    assert definition.daily_limit == 1
+    assert definition.daily_limit == 3
     assert definition.items == {RECRUITMENT_SPEEDUP_CARD_KEY: 1}
 
-    exchange_arena_reward(manor, "recruitment_speedup_card_exchange")
+    exchange_arena_reward(manor, "recruitment_speedup_card_exchange", quantity=2)
+    exchange_arena_reward(manor, "recruitment_speedup_card_exchange", quantity=1)
     manor.refresh_from_db()
     assert manor.arena_coins == 200
     assert (
@@ -208,7 +212,7 @@ def test_arena_rewards_include_recruitment_speedup_card_daily_limit(django_user_
             template__key=RECRUITMENT_SPEEDUP_CARD_KEY,
             storage_location=InventoryItem.StorageLocation.WAREHOUSE,
         ).quantity
-        == 1
+        == 3
     )
 
     with pytest.raises(ArenaError):

@@ -69,11 +69,11 @@ class SendMessageForm(forms.ModelForm):
     """发送消息的自定义表单"""
 
     recipients = forms.ModelMultipleChoiceField(
-        queryset=User.objects.all(),
+        queryset=User.objects.filter(Q(manor__isnull=True) | Q(manor__bot_profile__isnull=True)).order_by("id"),
         required=False,
         widget=FilteredSelectMultiple("玩家", False),
         label="指定玩家（不选则发送给真实玩家）",
-        help_text="按住 Ctrl 多选；未指定时自动排除虚拟玩家",
+        help_text="按住 Ctrl 多选；仅列出真实玩家，未指定时自动排除虚拟玩家",
     )
 
     attachment_resources = forms.JSONField(

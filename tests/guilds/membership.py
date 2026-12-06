@@ -435,3 +435,65 @@ def test_approve_application_followup_programming_error_bubbles_up(user_with_gol
     assert application.status == "approved"
     membership = GuildMember.objects.get(user=second_user, guild=guild)
     assert membership.is_active is True
+
+
+@pytest.mark.django_db
+def test_transfer_leadership_rejects_self_transfer(user_with_gold_bars):
+    guild = guild_service.create_guild(user=user_with_gold_bars, name="自转校验帮", description="")
+    leader_member = GuildMember.objects.get(guild=guild, user=user_with_gold_bars)
+
+    with pytest.raises(GuildMembershipError, match="不能将帮主转让给自己"):
+        member_service.transfer_leadership(leader_member, leader_member)
+
+    leader_member.refresh_from_db()
+    assert leader_member.position == "leader"
+
+
+@pytest.mark.django_db
+def test_apply_and_reject_enforce_max_length_inactive_guild_and_atomic_auto_accept(
+    user_with_gold_bars, second_user, monkeypatch
+):
+    from django.contrib.messages import get_messages
+    from django.test import Client
+    from django.urls import reverse
+
+    from core.exceptions import GuildValidationError
+
+    guild = guild_service.create_guild(user=user_with_gold_bars, name="入帮校验帮", description="")
+    guild.auto_accept = True
+    guild.save(update_fields=["auto_accept"])
+
+    with pytest.raises(GuildValidationError, match="申请留言最多200个字符"):
+        member_service.apply_to_guild(second_user, guild, "a" * 201)
+
+    # auto_accept 审批失败时不得残留 pending 申请
+    monkeypatch.setattr(
+        member_service,
+        "approve_application",
+        lambda *_a, **_k: (_ for _ in ()).throw(GuildMembershipError("帮会已满员")),
+    )
+    with pytest.raises(GuildMembershipError, match="帮会已满员"):
+        member_service.apply_to_guild(second_user, guild, "请收留")
+    assert not GuildApplication.objects.filter(guild=guild, applicant=second_user).exists()
+    monkeypatch.undo()
+
+    # 视图层 auto_accept 成功应提示已成功加入帮会而非等待审批
+    client = Client()
+    client.force_login(second_user)
+    response = client.post(reverse("guilds:apply", args=[guild.id]), {"message": "自动加入"})
+    assert response.status_code == 302
+    flashed = [str(m) for m in get_messages(response.wsgi_request)]
+    assert any("已成功加入帮会" in text for text in flashed)
+    assert GuildMember.objects.filter(guild=guild, user=second_user, is_active=True).exists()
+
+    # 退帮后校验 reject note 长度限制与解散帮会拒申
+    member_service.leave_guild(GuildMember.objects.get(guild=guild, user=second_user))
+    guild.auto_accept = False
+    guild.save(update_fields=["auto_accept"])
+    app = member_service.apply_to_guild(second_user, guild, "再次申请")
+    with pytest.raises(GuildValidationError, match="审批备注最多200个字符"):
+        member_service.reject_application(app, user_with_gold_bars, note="r" * 201)
+
+    Guild.objects.filter(pk=guild.pk).update(is_active=False)
+    with pytest.raises(GuildMembershipError, match="已解散"):
+        member_service.apply_to_guild(second_user, guild, "解散帮会")

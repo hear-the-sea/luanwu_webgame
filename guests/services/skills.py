@@ -251,14 +251,10 @@ def learn_guest_skill_from_virtual_book_locked(
             locked_guest,
             message=f"{locked_guest.display_name} 当前非空闲状态，无法学习技能",
         )
-    template = (
-        ItemTemplate.objects.select_for_update()
-        .filter(
-            pk=int(item_template_id),
-            effect_type=ItemTemplate.EffectType.SKILL_BOOK,
-        )
-        .first()
-    )
+    template = ItemTemplate.objects.filter(
+        pk=int(item_template_id),
+        effect_type=ItemTemplate.EffectType.SKILL_BOOK,
+    ).first()
     if template is None or (expected_item_key is not None and str(template.key) != str(expected_item_key)):
         raise GuestItemConfigurationError("虚拟技能书定义已发生变化")
     payload = template.effect_payload

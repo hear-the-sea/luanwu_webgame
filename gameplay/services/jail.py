@@ -33,6 +33,7 @@ from core.exceptions import (
     PrisonerUnavailableError,
     WorldUniqueGuestError,
 )
+from core.utils.db_locks import self_lock_targets
 from guests.constants import UPGRADE_TEMPLATE_FAMILIES
 from guests.growth_engine import allocate_growth_for_profile
 from guests.growth_rules import RARITY_SKILL_POINT_GAINS
@@ -463,7 +464,7 @@ def add_oath_bond(manor: Manor, guest_id: int) -> OathBond:
     locked_manor = Manor.objects.select_for_update().get(pk=manor.pk)
 
     guest = (
-        Guest.objects.select_for_update()
+        Guest.objects.select_for_update(of=self_lock_targets())
         .select_related("template")
         .filter(pk=guest_id, manor_id=getattr(locked_manor, "pk", None))
         .first()
@@ -526,7 +527,7 @@ def _release_prisoner(manor: Manor, prisoner_id: int) -> JailPrisoner | None:
         raise PrisonerUnavailableError()
 
     prisoner = (
-        JailPrisoner.objects.select_for_update()
+        JailPrisoner.objects.select_for_update(of=self_lock_targets())
         .select_related("captor", "original_manor", "guest_template")
         .filter(pk=prisoner_id, captor=locked_captor, status=JailPrisoner.Status.HELD)
         .first()
@@ -596,7 +597,7 @@ def _recruit_prisoner(
     locked_manor = Manor.objects.select_for_update().get(pk=manor.pk)
 
     prisoner = (
-        JailPrisoner.objects.select_for_update()
+        JailPrisoner.objects.select_for_update(of=self_lock_targets())
         .select_related("guest_template")
         .filter(pk=prisoner_id, captor=locked_manor)
         .first()

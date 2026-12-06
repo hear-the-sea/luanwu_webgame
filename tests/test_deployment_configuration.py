@@ -117,6 +117,27 @@ def test_readiness_request_marks_https_when_ssl_redirect_is_enabled() -> None:
     assert request.get_header("X-forwarded-proto") == "https"
 
 
+@pytest.mark.parametrize(
+    ("extra_env", "expected_proto"),
+    [
+        ({}, "https"),
+        ({"DJANGO_DEBUG": "0"}, "https"),
+        ({"DJANGO_DEBUG": "1"}, None),
+        ({"DJANGO_DEBUG": "0", "DJANGO_SECURE_SSL_REDIRECT": "0"}, None),
+        ({"DJANGO_DEBUG": "1", "DJANGO_SECURE_SSL_REDIRECT": "1"}, "https"),
+    ],
+)
+def test_readiness_request_matches_security_ssl_redirect_default(
+    extra_env: dict[str, str],
+    expected_proto: str | None,
+) -> None:
+    module = _load_readiness_module()
+
+    request = module.build_readiness_request({"DJANGO_ALLOWED_HOSTS": "example.com", **extra_env})
+
+    assert request.get_header("X-forwarded-proto") == expected_proto
+
+
 def test_readiness_main_uses_ten_second_timeout_and_accepts_only_2xx(monkeypatch) -> None:
     module = _load_readiness_module()
     calls = []
@@ -252,7 +273,7 @@ def test_prod_env_example_matches_8gb_memory_and_queue_baseline() -> None:
     assert values["UVICORN_TIMEOUT_KEEP_ALIVE"] == "60"
     assert values["UVICORN_TIMEOUT_GRACEFUL_SHUTDOWN"] == "60"
     assert values["DJANGO_HTTP_ADMISSION_MAX_CONCURRENCY"] == "12"
-    assert values["DJANGO_SESSION_ENGINE"] == "django.contrib.sessions.backends.cached_db"
+    assert values["DJANGO_SESSION_ENGINE"] == "core.sessions"
     assert values["DJANGO_HEALTH_CHECK_CACHE_TTL_SECONDS"] == "10"
     assert values["DJANGO_HEALTH_CHECK_CELERY_INSPECT_PING"] == "0"
     assert values["DJANGO_HEAVY_PAGE_GET_RATE_LIMIT_ENABLED"] == "1"
@@ -613,3 +634,76 @@ def test_prod_runbook_documents_caddy_automatic_https() -> None:
     assert "caddy_data" in runbook
     assert "DJANGO_SECURE_SSL_REDIRECT=1" in runbook
     assert 'caddy validate --config "/etc/caddy/Caddyfile"' in runbook
+
+
+def test_prod_compose_celery_services_disable_migrations_and_wait_for_healthy_deps() -> None:
+    compose = yaml.safe_load((PROJECT_ROOT / "docker-compose.prod.yml").read_text(encoding="utf-8"))
+    services = compose["services"]
+
+    for service_name in (
+        "worker",
+        "worker_battle",
+        "worker_timer",
+        "worker_timer_scan",
+        "worker_timer_safety",
+        "worker_timer_maintenance",
+        "beat",
+    ):
+        service = services[service_name]
+        assert service["environment"]["DJANGO_RUN_MIGRATIONS"] == "0", service_name
+        assert service["depends_on"]["db"]["condition"] == "service_healthy", service_name
+        assert service["depends_on"]["redis"]["condition"] == "service_healthy", service_name
+
+
+def test_entrypoint_skips_migrations_for_celery_and_times_out_on_cache_ping_mismatch() -> None:
+    entrypoint = (PROJECT_ROOT / "docker" / "entrypoint.sh").read_text(encoding="utf-8")
+
+    assert 'if [[ "${DJANGO_RUN_MIGRATIONS:-0}" == "1" && "${1:-}" != "celery" ]]; then' in entrypoint
+
+    blocks = entrypoint.split("python - <<'PY'\n")
+    redis_wait_script = blocks[2].split("\nPY\n", 1)[0]
+
+    clock = {"now": 0.0}
+    sleeps: list[float] = []
+
+    class _DummyCache:
+        def set(self, key: str, value: str, timeout: int = 5) -> None:
+            return None
+
+        def get(self, key: str):
+            return None
+
+    def _fake_sleep(seconds: float) -> None:
+        sleeps.append(seconds)
+        clock["now"] += seconds
+
+    import types
+
+    fake_django = types.ModuleType("django")
+    fake_django.setup = lambda: None  # type: ignore[attr-defined]
+    fake_conf = types.ModuleType("django.conf")
+    fake_conf.settings = types.SimpleNamespace(DEBUG=False, RUNNING_TESTS=False)  # type: ignore[attr-defined]
+    fake_cache_mod = types.ModuleType("django.core.cache")
+    fake_cache_mod.cache = _DummyCache()  # type: ignore[attr-defined]
+    fake_time = types.SimpleNamespace(time=lambda: clock["now"], sleep=_fake_sleep)
+    fake_os = types.SimpleNamespace(environ={"DJANGO_WAIT_FOR_REDIS_SECONDS": "2"})
+
+    saved_modules = {
+        name: sys.modules.get(name) for name in ("django", "django.conf", "django.core.cache", "time", "os")
+    }
+    try:
+        sys.modules["django"] = fake_django
+        sys.modules["django.conf"] = fake_conf
+        sys.modules["django.core.cache"] = fake_cache_mod
+        sys.modules["time"] = fake_time  # type: ignore[assignment]
+        sys.modules["os"] = fake_os  # type: ignore[assignment]
+        with pytest.raises(RuntimeError, match="unexpected ping value: None"):
+            exec(compile(redis_wait_script, "entrypoint.sh", "exec"), {})
+    finally:
+        for name, module in saved_modules.items():
+            if module is None:
+                sys.modules.pop(name, None)
+            else:
+                sys.modules[name] = module
+
+    assert sleeps == [1, 1, 1]

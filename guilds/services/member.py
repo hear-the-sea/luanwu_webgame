@@ -7,7 +7,7 @@ from django.db import transaction
 from django.db.utils import IntegrityError
 from django.utils import timezone
 
-from core.exceptions import GuildMembershipError, GuildPermissionError
+from core.exceptions import GuildMembershipError, GuildPermissionError, GuildValidationError
 from core.utils.infrastructure import DATABASE_INFRASTRUCTURE_EXCEPTIONS
 from gameplay.models import Manor
 
@@ -18,6 +18,7 @@ from .member_notifications import resolve_display_name, send_system_message_to_u
 from .utils import get_active_membership, lock_active_member_for_guild
 
 logger = logging.getLogger(__name__)
+GUILD_APPLICATION_TEXT_MAX_LENGTH = 200
 
 
 def _log_followup_failure(action, **context):
@@ -185,6 +186,10 @@ def _send_approve_application_followups(guild, applicant_user_id: int, guild_nam
 
 
 def _reject_application_state(application, reviewer, note=""):
+    clean_note = (note or "").strip()
+    if len(clean_note) > GUILD_APPLICATION_TEXT_MAX_LENGTH:
+        raise GuildValidationError(f"审批备注最多{GUILD_APPLICATION_TEXT_MAX_LENGTH}个字符")
+
     with transaction.atomic():
         guild_id = GuildApplication.objects.values_list("guild_id", flat=True).get(pk=application.pk)
         guild_locked = Guild.objects.select_for_update().get(pk=guild_id)
@@ -203,10 +208,10 @@ def _reject_application_state(application, reviewer, note=""):
         application_locked.status = "rejected"
         application_locked.reviewed_by = reviewer
         application_locked.reviewed_at = timezone.now()
-        application_locked.review_note = note
+        application_locked.review_note = clean_note
         application_locked.save(update_fields=["status", "reviewed_by", "reviewed_at", "review_note"])
 
-        return application_locked.applicant_id, application_locked.guild.name
+        return application_locked.applicant_id, application_locked.guild.name, clean_note
 
 
 def _send_reject_application_followups(applicant_user_id: int, guild_name: str, note: str):
@@ -423,6 +428,8 @@ def _send_demote_admin_followups(guild, guild_name: str, target_user_id: int):
 def _transfer_leadership_state(current_leader_member, new_leader_member):
     if not current_leader_member.is_leader:
         raise GuildPermissionError("您不是帮主")
+    if current_leader_member.pk == new_leader_member.pk:
+        raise GuildMembershipError("不能将帮主转让给自己")
     if new_leader_member.guild_id != current_leader_member.guild_id:
         raise GuildMembershipError("只能转让给本帮会成员")
     if not new_leader_member.is_active:
@@ -431,13 +438,22 @@ def _transfer_leadership_state(current_leader_member, new_leader_member):
     guild = current_leader_member.guild
     with transaction.atomic():
         Guild.objects.select_for_update().get(pk=guild.pk, is_active=True)
-        current_locked = lock_active_member_for_guild(current_leader_member, error_msg="您不是帮主")
-        new_locked = lock_active_member_for_guild(new_leader_member, error_msg="该成员已离开帮会")
-
-        if not current_locked.is_leader:
+        # 按主键升序加锁，避免并发成员操作引发 AB-BA 死锁
+        first_id, second_id = sorted((current_leader_member.pk, new_leader_member.pk))
+        locked_members = {
+            row.pk: row
+            for row in GuildMember.objects.select_for_update()
+            .filter(pk__in=[first_id, second_id], guild_id=guild.pk, is_active=True)
+            .order_by("pk")
+        }
+        current_locked = locked_members.get(current_leader_member.pk)
+        if current_locked is None or not current_locked.is_leader:
             raise GuildPermissionError("您不是帮主")
-        if not new_locked.is_active:
+        new_locked = locked_members.get(new_leader_member.pk)
+        if new_locked is None or not new_locked.is_active:
             raise GuildMembershipError("该成员已离开帮会")
+        if current_locked.pk == new_locked.pk:
+            raise GuildMembershipError("不能将帮主转让给自己")
 
         current_locked.position = "member"
         current_locked.save(update_fields=["position"])
@@ -483,34 +499,44 @@ def apply_to_guild(user, guild, message=""):
     Raises:
         GuildMembershipError: 验证失败
     """
-    # 验证用户是否已加入帮会
-    if hasattr(user, "guild_membership") and user.guild_membership.is_active:
-        raise GuildMembershipError("您已加入帮会")
+    clean_message = (message or "").strip()
+    if len(clean_message) > GUILD_APPLICATION_TEXT_MAX_LENGTH:
+        raise GuildValidationError(f"申请留言最多{GUILD_APPLICATION_TEXT_MAX_LENGTH}个字符")
 
-    # 验证帮会是否已满员
-    if guild.is_full:
-        raise GuildMembershipError("帮会已满员")
+    with transaction.atomic():
+        # 严格保持 Manor -> Guild -> GuildMember 锁序，并使 auto_accept 与建单原子回滚避免残留 pending
+        list(Manor.objects.select_for_update().filter(user_id=user.id).order_by("pk"))
+        guild_locked = Guild.objects.select_for_update().filter(pk=guild.pk).first()
+        if guild_locked is None or not guild_locked.is_active:
+            raise GuildMembershipError("帮会不存在或已解散")
 
-    # 验证是否已有待审批的申请
-    existing = GuildApplication.objects.filter(guild=guild, applicant=user, status="pending").exists()
-    if existing:
-        raise GuildMembershipError("您已有待审批的申请")
+        if GuildMember.objects.select_for_update().filter(user=user, is_active=True).exists():
+            raise GuildMembershipError("您已加入帮会")
 
-    # 创建申请；数据库约束兜底处理并发重复 pending 申请。
-    try:
-        with transaction.atomic():
-            application = GuildApplication.objects.create(
-                guild=guild,
-                applicant=user,
-                message=message,
-                status="pending",
-            )
-    except IntegrityError:
-        raise GuildMembershipError("您已有待审批的申请")
+        current_count = GuildMember.objects.filter(guild=guild_locked, is_active=True).count()
+        if current_count >= guild_locked.member_capacity:
+            raise GuildMembershipError("帮会已满员")
 
-    # 如果设置了自动接受，直接通过
-    if guild.auto_accept:
-        approve_application(application, None, auto=True)
+        existing = GuildApplication.objects.filter(guild=guild_locked, applicant=user, status="pending").exists()
+        if existing:
+            raise GuildMembershipError("您已有待审批的申请")
+
+        # 创建申请；数据库约束兜底处理并发重复 pending 申请。
+        try:
+            with transaction.atomic():
+                application = GuildApplication.objects.create(
+                    guild=guild_locked,
+                    applicant=user,
+                    message=clean_message,
+                    status="pending",
+                )
+        except IntegrityError as exc:
+            raise GuildMembershipError("您已有待审批的申请") from exc
+
+        # 如果设置了自动接受，在同一事务内直接通过；失败则整体回滚不残留 pending 申请
+        if guild_locked.auto_accept:
+            approve_application(application, None, auto=True)
+            application.refresh_from_db(fields=["status", "reviewed_by", "reviewed_at"])
 
     return application
 
@@ -543,8 +569,10 @@ def reject_application(application, reviewer, note=""):
     Raises:
         GuildMembershipError | GuildPermissionError: 验证失败
     """
-    applicant_user_id, guild_name = _reject_application_state(application, reviewer, note=note)
-    _schedule_followup_after_commit(lambda: _send_reject_application_followups(applicant_user_id, guild_name, note))
+    applicant_user_id, guild_name, clean_note = _reject_application_state(application, reviewer, note=note)
+    _schedule_followup_after_commit(
+        lambda: _send_reject_application_followups(applicant_user_id, guild_name, clean_note)
+    )
 
 
 def leave_guild(member):

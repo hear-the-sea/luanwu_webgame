@@ -268,9 +268,12 @@ def resolve_equippable_gear_locked(
     if not raw_choice:
         raise EquipmentError("请选择可用装备")
 
+    from core.utils.db_locks import self_lock_targets
+
+    lock_targets = self_lock_targets()
     if raw_choice.isdigit():
         gear = (
-            manor.gears.select_for_update()
+            manor.gears.select_for_update(of=lock_targets)
             .select_related("template")
             .filter(pk=int(raw_choice), guest__isnull=True)
             .first()
@@ -281,7 +284,7 @@ def resolve_equippable_gear_locked(
             return ResolvedEquippableGear(gear=gear, consumed_inventory=False)
 
     inventory_item = (
-        InventoryItem.objects.select_for_update()
+        InventoryItem.objects.select_for_update(of=lock_targets)
         .select_related("template")
         .filter(
             manor=manor,
@@ -323,12 +326,24 @@ def _materialize_warehouse_gear_locked(
     if expected_slot and resolved_slot != expected_slot:
         raise EquipmentError("装备槽位不匹配")
 
-    gear_template, _ = GearTemplate.objects.update_or_create(
-        key=inventory_item.template.key,
-        defaults=build_gear_template_defaults(inventory_item.template, slot=resolved_slot),
-    )
+    from core.utils.db_locks import self_lock_targets
+
+    lock_targets = self_lock_targets()
+    defaults = build_gear_template_defaults(inventory_item.template, slot=resolved_slot)
+    gear_template = GearTemplate.objects.filter(key=inventory_item.template.key).first()
+    if gear_template is None:
+        gear_template, _ = GearTemplate.objects.get_or_create(
+            key=inventory_item.template.key,
+            defaults=defaults,
+        )
+    else:
+        changed_fields = [field for field, value in defaults.items() if getattr(gear_template, field) != value]
+        if changed_fields:
+            for field in changed_fields:
+                setattr(gear_template, field, defaults[field])
+            gear_template.save(update_fields=changed_fields)
     gear = (
-        manor.gears.select_for_update()
+        manor.gears.select_for_update(of=lock_targets)
         .select_related("template")
         .filter(
             template=gear_template,
@@ -352,8 +367,10 @@ def resolve_inventory_equippable_gear_locked(
     expected_slot: str | None = None,
 ) -> ResolvedWarehouseGear:
     """锁定精确仓库装备行，并物化可装备实例；库存消费由调用方提交。"""
+    from core.utils.db_locks import self_lock_targets
+
     inventory_item = (
-        InventoryItem.objects.select_for_update()
+        InventoryItem.objects.select_for_update(of=self_lock_targets())
         .select_related("template")
         .filter(
             pk=inventory_item_id,
@@ -432,8 +449,10 @@ def ensure_inventory_gears(manor: Manor, *, slot: str | None = None) -> None:
 
 
 def consume_warehouse_item_for_gear(guest: Guest, gear: GearItem) -> bool:
+    from core.utils.db_locks import self_lock_targets
+
     inventory_item = (
-        InventoryItem.objects.select_for_update()
+        InventoryItem.objects.select_for_update(of=self_lock_targets())
         .filter(
             manor=guest.manor,
             template__key=gear.template.key,

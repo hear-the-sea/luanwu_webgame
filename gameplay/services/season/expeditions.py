@@ -181,7 +181,7 @@ def dispatch_locked(
 
     if active_raid_guest_ids(guest.pk for guest in guests):
         raise GameError("所选门客仍在踢馆队伍中，请等待归队")
-    enforce_guest_daily_limit(season, ids, now)
+    enforce_guest_daily_limit(season, ids, now, member=member)
     for guest in guests:
         recover_guest_hp(guest, now=now)
     loadout = {} if pending else reserve_troops_locked(member, payload.get("troops", {}), now)
@@ -1489,7 +1489,13 @@ def advance_due_expeditions(now: datetime | None = None, limit: int = 100) -> di
             from .logistics import settle_surplus_locked
 
             settle_surplus_locked(locked, now)
-    advance_due_rallies(now, limit)
+    rally_result = advance_due_rallies(now, limit)
+    if rally_result.get("rally_errors"):
+        logger.warning(
+            "season rally advancement reported errors: rallies=%s errors=%s",
+            rally_result.get("rallies", 0),
+            rally_result.get("rally_errors", 0),
+        )
     result = {"processed": 0, "errors": 0}
     ids = list(
         SeasonExpedition.objects.filter(status__in=ACTIVE_STATUSES, due_at__lte=now)
@@ -1504,9 +1510,12 @@ def advance_due_expeditions(now: datetime | None = None, limit: int = 100) -> di
             # 事务已回滚：保留出征资源，周期扫描可重试，玩家也可召回。
             logger.exception("season expedition settlement failed: run=%s", pk)
             # 暂缓失败队伍，避免前100支异常队伍永久堵塞后续所有到期队伍。
-            SeasonExpedition.objects.filter(pk=pk, status__in=ACTIVE_STATUSES, due_at__lte=now).update(
-                error="结算暂未完成，后台将重试；可主动召回",
-                due_at=now + timedelta(seconds=60),
-            )
+            try:
+                SeasonExpedition.objects.filter(pk=pk, status__in=ACTIVE_STATUSES, due_at__lte=now).update(
+                    error="结算暂未完成，后台将重试；可主动召回",
+                    due_at=now + timedelta(seconds=60),
+                )
+            except Exception:
+                logger.exception("season expedition retry deferral failed: run=%s", pk)
             result["errors"] += 1
     return result

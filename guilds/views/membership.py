@@ -41,7 +41,11 @@ def apply_to_guild(request, guild_id):
         outcome = execute_guild_action(
             request,
             action=lambda: member_service.apply_to_guild(user=request.user, guild=guild, message=message),
-            success_message="已提交申请，请等待审批",
+            success_message=lambda application: (
+                f"已成功加入帮会【{guild.name}】"
+                if getattr(application, "status", None) == "approved"
+                else "已提交申请，请等待审批"
+            ),
         )
         if outcome.succeeded:
             return redirect("guilds:detail", guild_id=guild.id)

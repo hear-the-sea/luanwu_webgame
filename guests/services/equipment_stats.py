@@ -45,11 +45,15 @@ def apply_set_bonuses(
     if previous == current:
         return current
 
+    unsigned_fields = {"force", "intellect", "defense_stat", "agility", "luck"}
     updates = set()
     for stat, field in SET_STAT_FIELD_MAP.items():
         prev_value = previous.get(stat, 0)
         if prev_value:
-            setattr(guest, field, getattr(guest, field) - prev_value)
+            new_value = int(getattr(guest, field, 0) or 0) - prev_value
+            if field in unsigned_fields:
+                new_value = max(0, new_value)
+            setattr(guest, field, new_value)
             updates.add(field)
 
     for stat, value in current.items():
@@ -58,7 +62,10 @@ def apply_set_bonuses(
             continue
         normalized_value = require_int(value, field_name=f"computed set_bonus[{stat}]")
         if normalized_value:
-            setattr(guest, set_bonus_field, getattr(guest, set_bonus_field) + normalized_value)
+            new_value = int(getattr(guest, set_bonus_field, 0) or 0) + normalized_value
+            if set_bonus_field in unsigned_fields:
+                new_value = max(0, new_value)
+            setattr(guest, set_bonus_field, new_value)
             updates.add(set_bonus_field)
 
     guest.gear_set_bonus = current

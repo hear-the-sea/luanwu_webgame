@@ -4,8 +4,12 @@ import pytest
 
 from battle import deployment as battle_deployment
 from battle.combatants_pkg import serialize_skills
-from battle.services import BATTLE_ORPHANED_DEPLOYED_RECOVERY_COUNTER, recover_orphaned_deployed_guests
-from core.exceptions import GuestNotIdleError
+from battle.services import (
+    BATTLE_ORPHANED_DEPLOYED_RECOVERY_COUNTER,
+    ORPHAN_DEPLOYED_GUEST_GRACE_SECONDS,
+    recover_orphaned_deployed_guests,
+)
+from core.exceptions import BattlePreparationError, GuestNotIdleError
 from gameplay.models import ArenaEntry, ArenaEntryGuest, ArenaTournament, MissionRun, MissionTemplate, RaidRun
 from gameplay.services.manor.core import ensure_manor
 from guests.models import Guest, GuestStatus
@@ -91,6 +95,108 @@ def test_lock_guests_for_battle_recovers_orphaned_deployed_guest(game_data, djan
 
     guest.refresh_from_db(fields=["status"])
     assert guest.status == GuestStatus.IDLE
+
+
+@pytest.mark.django_db
+def test_lock_guests_for_battle_blocks_concurrent_steal_while_lease_active(game_data, django_user_model):
+    from battle.services import lock_guests_for_battle
+
+    user = django_user_model.objects.create_user(username="battle_lock_concurrent", password="pass123")
+    manor = ensure_manor(user)
+    recruit_frontline(manor, draws=1)
+    guest = manor.guests.first()
+
+    with lock_guests_for_battle([guest], manor=manor):
+        assert recover_orphaned_deployed_guests(guest_ids=[guest.id]) == 0
+        with pytest.raises(BattlePreparationError, match="正在战斗中"):
+            with lock_guests_for_battle([guest], manor=manor):
+                pytest.fail("并发调用不应窃取处于活跃战斗租约内的门客")
+        guest.refresh_from_db(fields=["status"])
+        assert guest.status == GuestStatus.DEPLOYED
+
+    guest.refresh_from_db(fields=["status"])
+    assert guest.status == GuestStatus.IDLE
+
+
+@pytest.mark.django_db
+def test_recover_orphaned_deployed_guests_respects_grace_period_and_expired_lease(game_data, django_user_model):
+    import time
+
+    from django.core.cache import cache
+
+    user = django_user_model.objects.create_user(username="battle_lock_grace", password="pass123")
+    manor = ensure_manor(user)
+    recruit_frontline(manor, draws=1)
+    guest = manor.guests.first()
+    guest.status = GuestStatus.DEPLOYED
+    guest.save(update_fields=["status"])
+
+    lease_key = battle_deployment.build_battle_guest_deploy_lease_key(guest.id)
+    fresh_ts = time.time()
+    cache.set(lease_key, f"fresh-token:{fresh_ts:.6f}", timeout=ORPHAN_DEPLOYED_GUEST_GRACE_SECONDS)
+    try:
+        assert recover_orphaned_deployed_guests(guest_ids=[guest.id]) == 0
+        guest.refresh_from_db(fields=["status"])
+        assert guest.status == GuestStatus.DEPLOYED
+
+        stale_ts = fresh_ts - ORPHAN_DEPLOYED_GUEST_GRACE_SECONDS - 10
+        cache.set(lease_key, f"stale-token:{stale_ts:.6f}", timeout=ORPHAN_DEPLOYED_GUEST_GRACE_SECONDS)
+        assert recover_orphaned_deployed_guests(guest_ids=[guest.id]) == 1
+        guest.refresh_from_db(fields=["status"])
+        assert guest.status == GuestStatus.IDLE
+    finally:
+        cache.delete(lease_key)
+
+
+@pytest.mark.django_db
+def test_lock_guests_for_battle_stale_owner_does_not_release_reclaimed_guest(game_data, django_user_model):
+    import time
+
+    from django.core.cache import cache
+
+    from battle.services import lock_guests_for_battle
+
+    user = django_user_model.objects.create_user(username="battle_lock_stale_owner", password="pass123")
+    manor = ensure_manor(user)
+    recruit_frontline(manor, draws=1)
+    guest = manor.guests.first()
+    lease_key = battle_deployment.build_battle_guest_deploy_lease_key(guest.id)
+
+    with lock_guests_for_battle([guest], manor=manor):
+        # Simulate caller A exceeding grace window and caller B reclaiming the guest.
+        stale_ts = time.time() - ORPHAN_DEPLOYED_GUEST_GRACE_SECONDS - 5
+        cache.set(lease_key, f"expired-a:{stale_ts:.6f}", timeout=ORPHAN_DEPLOYED_GUEST_GRACE_SECONDS)
+        assert recover_orphaned_deployed_guests(guest_ids=[guest.id]) == 1
+        new_leases = battle_deployment.acquire_battle_deployment_leases([guest.id])
+        guest.status = GuestStatus.DEPLOYED
+        guest.save(update_fields=["status"])
+
+    try:
+        guest.refresh_from_db(fields=["status"])
+        assert guest.status == GuestStatus.DEPLOYED
+        assert cache.get(lease_key) == new_leases[guest.id]
+    finally:
+        battle_deployment.release_battle_deployment_leases(new_leases)
+
+
+@pytest.mark.django_db
+def test_recover_orphaned_deployed_guests_fails_closed_on_cache_error(game_data, django_user_model, monkeypatch):
+    user = django_user_model.objects.create_user(username="battle_lock_cache_err", password="pass123")
+    manor = ensure_manor(user)
+    recruit_frontline(manor, draws=1)
+    guest = manor.guests.first()
+    guest.status = GuestStatus.DEPLOYED
+    guest.save(update_fields=["status"])
+
+    monkeypatch.setattr(
+        battle_deployment.cache,
+        "get_many",
+        lambda _keys: (_ for _ in ()).throw(ConnectionError("redis down")),
+    )
+
+    assert recover_orphaned_deployed_guests(guest_ids=[guest.id]) == 0
+    guest.refresh_from_db(fields=["status"])
+    assert guest.status == GuestStatus.DEPLOYED
 
 
 @pytest.mark.django_db
@@ -289,3 +395,37 @@ def test_serialize_skills_bubbles_up_programming_value_error():
 
     with pytest.raises(ValueError, match="broken skills manager"):
         serialize_skills(guest)
+
+
+def test_guest_builder_propagates_database_errors(monkeypatch):
+    from types import SimpleNamespace
+
+    from django.db import DatabaseError
+
+    from battle.combatants_pkg import guest_builder
+    from guests.models import GearItem, Skill
+
+    def _boom(*_args, **_kwargs):
+        raise DatabaseError("transient db error")
+
+    monkeypatch.setattr(Skill.objects, "filter", _boom)
+    monkeypatch.setattr(GearItem.objects, "filter", _boom)
+
+    proxy_guest = SimpleNamespace(pk=42, is_battle_snapshot_proxy=True, _override_skills=["slash"])
+    with pytest.raises(DatabaseError, match="transient db error"):
+        guest_builder._serialize_override_skills(proxy_guest, ["slash"])
+
+    with pytest.raises(DatabaseError, match="transient db error"):
+        guest_builder._preload_override_skills([proxy_guest], None)
+
+    with pytest.raises(DatabaseError, match="transient db error"):
+        guest_builder._preload_legacy_snapshot_gear_items([proxy_guest])
+
+    with pytest.raises(DatabaseError, match="transient db error"):
+        guest_builder._resolve_guest_gear_items(proxy_guest)
+
+    ai_guest = SimpleNamespace(
+        template=SimpleNamespace(key="ai_tpl", initial_skills=SimpleNamespace(all=_boom)),
+    )
+    with pytest.raises(DatabaseError, match="transient db error"):
+        guest_builder._serialize_guest_template_skills(ai_guest)

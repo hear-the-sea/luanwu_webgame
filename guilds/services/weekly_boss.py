@@ -5,6 +5,7 @@ from __future__ import annotations
 import copy
 import random
 from datetime import datetime
+from datetime import timezone as dt_timezone
 from typing import Any
 
 from django.db import IntegrityError, transaction
@@ -74,6 +75,212 @@ def _allocate_proportional_shares(
     return allocations
 
 
+def _freeze_due_weekly_boss_cycle_rankings(
+    cycle_id: int,
+    *,
+    settled_at: datetime,
+) -> tuple[str, dict[str, Any], list[tuple[int, int, int]]] | None:
+    """阶段 A：短事务内冻结到期周期的最终竞速排名，支持崩溃后按相同名次幂等续算。"""
+    with transaction.atomic():
+        cycle = GuildWeeklyBossCycle.objects.select_for_update().filter(pk=cycle_id).first()
+        if cycle is None or cycle.status != GuildWeeklyBossCycle.Status.ACTIVE or cycle.ends_at > settled_at:
+            return None
+
+        rules = cycle.rules_snapshot or load_guild_weekly_boss_rules()
+        frozen_rows = list(
+            GuildWeeklyBossInstance.objects.filter(cycle=cycle, final_rank__isnull=False)
+            .order_by("final_rank", "guild_id")
+            .values_list("pk", "guild_id", "final_rank")
+        )
+        if not frozen_rows:
+            candidates = list(
+                GuildWeeklyBossInstance.objects.select_for_update(of=self_lock_targets())
+                .filter(cycle=cycle, total_damage_dealt__gt=0, guild__is_active=True)
+                .order_by("pk")
+            )
+            max_dt = datetime.max.replace(tzinfo=dt_timezone.utc)
+            candidates.sort(
+                key=lambda inst: (
+                    -int(inst.cleared_stages or 0),
+                    inst.cleared_at is None,
+                    inst.cleared_at or max_dt,
+                    -int(inst.total_damage_dealt or 0),
+                    int(inst.guild_id),
+                )
+            )
+            for rank_idx, instance in enumerate(candidates, start=1):
+                instance.final_rank = rank_idx
+            if candidates:
+                GuildWeeklyBossInstance.objects.bulk_update(candidates, ["final_rank"])
+            frozen_rows = [(inst.pk, inst.guild_id, inst.final_rank) for inst in candidates]
+
+        normalized_rows = [(int(pk), int(gid), int(rank)) for pk, gid, rank in frozen_rows if rank is not None]
+        return cycle.boss_name, rules, normalized_rows
+
+
+def _grant_weekly_boss_race_rewards_locked(
+    *,
+    locked_guild: Guild,
+    cleared_stages: int,
+    rank_idx: int,
+    race_rewards: list[dict[str, Any]],
+) -> None:
+    for tier in race_rewards:
+        min_r = int(tier.get("min_rank") or 1)
+        max_r = int(tier.get("max_rank") or min_r)
+        min_stages = int(tier.get("min_cleared_stages") or 0)
+        if min_r <= rank_idx <= max_r and cleared_stages >= min_stages:
+            ruby = max(0, int(tier.get("guild_red_ruby") or 0))
+            if ruby > 0:
+                add_item_to_warehouse(
+                    locked_guild,
+                    "red_ruby",
+                    ruby,
+                    0,
+                    count_as_production=False,
+                    preserve_existing_cost=True,
+                )
+            warehouse_items = tier.get("warehouse_items") or {}
+            if isinstance(warehouse_items, dict) and warehouse_items:
+                templates = ensure_item_templates_from_yaml(warehouse_items.keys())
+                for item_key, item_meta in warehouse_items.items():
+                    qty = max(0, int((item_meta or {}).get("quantity") or 0))
+                    cost = max(0, int((item_meta or {}).get("contribution_cost") or 0))
+                    if qty > 0 and item_key in templates:
+                        add_item_to_warehouse(
+                            locked_guild,
+                            item_key,
+                            qty,
+                            cost,
+                            count_as_production=False,
+                            preserve_existing_cost=(cost == 0),
+                        )
+            break
+
+
+def _settle_weekly_boss_instance_atomic(
+    *,
+    cycle_id: int,
+    boss_name: str,
+    instance_id: int,
+    guild_id: int,
+    rank_idx: int,
+    race_rewards: list[dict[str, Any]],
+    by_stages: dict[str, Any],
+    top_bonus_cfg: dict[str, Any],
+) -> None:
+    """阶段 B：按帮会拆分短事务，严格遵循 Manor(pk ASC) -> Guild -> GuildWeeklyBossInstance 锁序。"""
+    candidate_manor_ids = sorted(
+        {
+            int(mid)
+            for mid in GuildWeeklyBossAttack.objects.filter(instance_id=instance_id).values_list("manor_id", flat=True)
+        }
+    )
+
+    for _ in range(3):
+        with transaction.atomic():
+            manors_map = (
+                {m.pk: m for m in Manor.objects.select_for_update().filter(pk__in=candidate_manor_ids).order_by("pk")}
+                if candidate_manor_ids
+                else {}
+            )
+            locked_guild = Guild.objects.select_for_update().filter(pk=guild_id).first()
+            locked_instance = (
+                GuildWeeklyBossInstance.objects.select_for_update(of=self_lock_targets()).filter(pk=instance_id).first()
+            )
+            if locked_instance is None or locked_instance.dividend_settled:
+                return
+
+            raw_damage_rows = list(
+                GuildWeeklyBossAttack.objects.filter(instance=locked_instance)
+                .values("manor_id", "user_id")
+                .annotate(dmg=Sum("damage_dealt"))
+                .order_by("-dmg", "user_id")
+            )
+            fresh_manor_ids = {int(row["manor_id"]) for row in raw_damage_rows}
+            if fresh_manor_ids.difference(candidate_manor_ids):
+                candidate_manor_ids = sorted(set(candidate_manor_ids) | fresh_manor_ids)
+                continue
+
+            if locked_guild is not None and locked_guild.is_active:
+                # 1. 帮会周竞速排名奖励进帮会仓库
+                _grant_weekly_boss_race_rewards_locked(
+                    locked_guild=locked_guild,
+                    cleared_stages=int(locked_instance.cleared_stages or 0),
+                    rank_idx=rank_idx,
+                    race_rewards=race_rewards,
+                )
+
+                # 2. 帮内参与成员按伤害占比分红（邮件发放银两/道具 + 角斗币直接入账；每人每周期仅领一份分红）
+                settled_user_ids = {
+                    int(uid)
+                    for uid in GuildWeeklyBossAttack.objects.filter(
+                        instance__cycle_id=cycle_id,
+                        instance__dividend_settled=True,
+                        instance__guild__is_active=True,
+                    )
+                    .exclude(instance_id=locked_instance.pk)
+                    .values_list("user_id", flat=True)
+                }
+                damage_rows = [row for row in raw_damage_rows if int(row["user_id"]) not in settled_user_ids]
+                if damage_rows:
+                    stage_pool = by_stages.get(str(locked_instance.cleared_stages)) or by_stages.get("0") or {}
+                    pairs = [(int(row["manor_id"]), int(row["dmg"] or 0)) for row in damage_rows]
+                    coin_shares = _allocate_proportional_shares(
+                        pairs,
+                        pool_amount=int(stage_pool.get("pool_coins") or 200),
+                        min_amount=int(stage_pool.get("min_coins") or 30),
+                    )
+                    silver_shares = _allocate_proportional_shares(
+                        pairs,
+                        pool_amount=int(stage_pool.get("pool_silver") or 150000),
+                        min_amount=int(stage_pool.get("min_silver") or 20000),
+                    )
+                    messages_payload: list[dict[str, Any]] = []
+                    for member_rank, row in enumerate(damage_rows, start=1):
+                        manor_obj = manors_map.get(int(row["manor_id"]))
+                        if manor_obj is None:
+                            continue
+                        coins = coin_shares.get(manor_obj.pk, 0)
+                        silver = silver_shares.get(manor_obj.pk, 0)
+                        if coins > 0:
+                            Manor.objects.filter(pk=manor_obj.pk).update(arena_coins=F("arena_coins") + coins)
+                        bonus_items = (
+                            _filter_existing_bound_items(top_bonus_cfg.get(str(member_rank)))
+                            if locked_instance.cleared_stages >= 1
+                            else {}
+                        )
+                        attachments: dict[str, Any] = {}
+                        if silver > 0:
+                            attachments["resources"] = {"silver": silver}
+                        if bonus_items:
+                            attachments["bound_items"] = bonus_items
+                        messages_payload.append(
+                            {
+                                "manor": manor_obj,
+                                "kind": Message.Kind.REWARD,
+                                "title": f"帮会周常讨伐周结分红（{boss_name}）",
+                                "body": (
+                                    f"本周帮会击破 {locked_instance.cleared_stages}/3 阶段，全服竞速第 {rank_idx} 名；"
+                                    f"你在帮内输出排第 {member_rank} 名（伤害 {int(row['dmg'] or 0):,}），"
+                                    f"获角斗币×{coins}（已入账）及分红附件。"
+                                ),
+                                "attachments": attachments,
+                            }
+                        )
+                    if messages_payload:
+                        from gameplay.services.utils.messages import bulk_create_messages
+
+                        bulk_create_messages(messages_payload)
+
+            locked_instance.final_rank = rank_idx
+            locked_instance.dividend_settled = True
+            locked_instance.save(update_fields=["final_rank", "dividend_settled"])
+            return
+
+    raise RuntimeError(f"Weekly boss settlement lock scope unstable: instance_id={instance_id}")
+
+
 def settle_due_weekly_boss_cycles(*, now: datetime | None = None) -> int:
     """结算所有已跨周的帮会周常讨伐周期（帮会竞速奖 + 帮内按伤害占比分红）。"""
 
@@ -88,117 +295,38 @@ def settle_due_weekly_boss_cycles(*, now: datetime | None = None) -> int:
 
     settled_count = 0
     for cycle_id in due_cycle_ids:
-        with transaction.atomic():
-            cycle = GuildWeeklyBossCycle.objects.select_for_update().filter(pk=cycle_id).first()
-            if cycle is None or cycle.status != GuildWeeklyBossCycle.Status.ACTIVE or cycle.ends_at > settled_at:
-                continue
+        frozen = _freeze_due_weekly_boss_cycle_rankings(cycle_id, settled_at=settled_at)
+        if frozen is None:
+            continue
+        boss_name, rules, frozen_rows = frozen
+        race_rewards = list(rules.get("weekly_race_rewards") or [])
+        dividend_cfg = rules.get("member_dividend_pools") or {}
+        by_stages = dividend_cfg.get("by_cleared_stages") or {}
+        top_bonus_cfg = dividend_cfg.get("top_member_bonus_items") or {}
 
-            rules = cycle.rules_snapshot or load_guild_weekly_boss_rules()
-            race_rewards = list(rules.get("weekly_race_rewards") or [])
-            dividend_cfg = rules.get("member_dividend_pools") or {}
-            by_stages = dividend_cfg.get("by_cleared_stages") or {}
-            top_bonus_cfg = dividend_cfg.get("top_member_bonus_items") or {}
-
-            instances = list(
-                GuildWeeklyBossInstance.objects.select_for_update(of=self_lock_targets())
-                .select_related("guild")
-                .filter(cycle=cycle, total_damage_dealt__gt=0, guild__is_active=True)
-                .order_by("-cleared_stages", F("cleared_at").asc(nulls_last=True), "-total_damage_dealt", "guild_id")
+        for instance_id, guild_id, rank_idx in frozen_rows:
+            _settle_weekly_boss_instance_atomic(
+                cycle_id=cycle_id,
+                boss_name=boss_name,
+                instance_id=instance_id,
+                guild_id=guild_id,
+                rank_idx=rank_idx,
+                race_rewards=race_rewards,
+                by_stages=by_stages,
+                top_bonus_cfg=top_bonus_cfg,
             )
 
-            settled_user_ids: set[int] = set()
-            for rank_idx, instance in enumerate(instances, start=1):
-                if instance.dividend_settled:
-                    continue
-                instance.final_rank = rank_idx
-
-                # 1. 帮会周竞速排名奖励进帮会仓库
-                for tier in race_rewards:
-                    min_r = int(tier.get("min_rank") or 1)
-                    max_r = int(tier.get("max_rank") or min_r)
-                    min_stages = int(tier.get("min_cleared_stages") or 0)
-                    if min_r <= rank_idx <= max_r and instance.cleared_stages >= min_stages:
-                        ruby = max(0, int(tier.get("guild_red_ruby") or 0))
-                        if ruby > 0:
-                            add_item_to_warehouse(instance.guild, "red_ruby", ruby, 0, count_as_production=False)
-                        warehouse_items = tier.get("warehouse_items") or {}
-                        if isinstance(warehouse_items, dict) and warehouse_items:
-                            templates = ensure_item_templates_from_yaml(warehouse_items.keys())
-                            for item_key, item_meta in warehouse_items.items():
-                                qty = max(0, int((item_meta or {}).get("quantity") or 0))
-                                cost = max(0, int((item_meta or {}).get("contribution_cost") or 0))
-                                if qty > 0 and item_key in templates:
-                                    add_item_to_warehouse(
-                                        instance.guild, item_key, qty, cost, count_as_production=False
-                                    )
-                        break
-
-                # 2. 帮内参与成员按伤害占比分红（邮件发放银两/道具 + 角斗币直接入账；每人每周期仅领一份分红）
-                raw_damage_rows = list(
-                    GuildWeeklyBossAttack.objects.filter(instance=instance)
-                    .values("manor_id", "user_id")
-                    .annotate(dmg=Sum("damage_dealt"))
-                    .order_by("-dmg", "user_id")
-                )
-                damage_rows = [row for row in raw_damage_rows if int(row["user_id"]) not in settled_user_ids]
-                for row in damage_rows:
-                    settled_user_ids.add(int(row["user_id"]))
-                if damage_rows:
-                    stage_pool = by_stages.get(str(instance.cleared_stages)) or by_stages.get("0") or {}
-                    pairs = [(int(row["manor_id"]), int(row["dmg"] or 0)) for row in damage_rows]
-                    coin_shares = _allocate_proportional_shares(
-                        pairs,
-                        pool_amount=int(stage_pool.get("pool_coins") or 200),
-                        min_amount=int(stage_pool.get("min_coins") or 30),
-                    )
-                    silver_shares = _allocate_proportional_shares(
-                        pairs,
-                        pool_amount=int(stage_pool.get("pool_silver") or 150000),
-                        min_amount=int(stage_pool.get("min_silver") or 20000),
-                    )
-                    manors_map = {
-                        m.pk: m for m in Manor.objects.filter(pk__in=[row["manor_id"] for row in damage_rows])
-                    }
-                    messages_payload: list[dict[str, Any]] = []
-                    for member_rank, row in enumerate(damage_rows, start=1):
-                        manor_obj = manors_map.get(int(row["manor_id"]))
-                        if manor_obj is None:
-                            continue
-                        coins = coin_shares.get(manor_obj.pk, 0)
-                        silver = silver_shares.get(manor_obj.pk, 0)
-                        if coins > 0:
-                            Manor.objects.filter(pk=manor_obj.pk).update(arena_coins=F("arena_coins") + coins)
-                        bonus_items = (
-                            _filter_existing_bound_items(top_bonus_cfg.get(str(member_rank)))
-                            if instance.cleared_stages >= 1
-                            else {}
-                        )
-                        attachments: dict[str, Any] = {}
-                        if silver > 0:
-                            attachments["resources"] = {"silver": silver}
-                        if bonus_items:
-                            attachments["bound_items"] = bonus_items
-                        messages_payload.append(
-                            {
-                                "manor": manor_obj,
-                                "kind": Message.Kind.REWARD,
-                                "title": f"帮会周常讨伐周结分红（{cycle.boss_name}）",
-                                "body": (
-                                    f"本周帮会击破 {instance.cleared_stages}/3 阶段，全服竞速第 {rank_idx} 名；"
-                                    f"你在帮内输出排第 {member_rank} 名（伤害 {int(row['dmg'] or 0):,}），"
-                                    f"获角斗币×{coins}（已入账）及分红附件。"
-                                ),
-                                "attachments": attachments,
-                            }
-                        )
-                    if messages_payload:
-                        from gameplay.services.utils.messages import bulk_create_messages
-
-                        bulk_create_messages(messages_payload)
-
-                instance.dividend_settled = True
-                instance.save(update_fields=["final_rank", "dividend_settled"])
-
+        with transaction.atomic():
+            cycle = GuildWeeklyBossCycle.objects.select_for_update().filter(pk=cycle_id).first()
+            if cycle is None or cycle.status != GuildWeeklyBossCycle.Status.ACTIVE:
+                continue
+            has_unsettled = GuildWeeklyBossInstance.objects.filter(
+                cycle=cycle,
+                final_rank__isnull=False,
+                dividend_settled=False,
+            ).exists()
+            if has_unsettled:
+                continue
             cycle.status = GuildWeeklyBossCycle.Status.SETTLED
             cycle.settled_at = settled_at
             cycle.save(update_fields=["status", "settled_at"])

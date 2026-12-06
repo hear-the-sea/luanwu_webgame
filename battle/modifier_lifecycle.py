@@ -93,12 +93,17 @@ def resolve_scoped_source_key(unit: Any, *, scope: str, container_key: str, sour
     """Keep legacy source names unless the same source is owned by another scope."""
 
     registry = _modifier_registry(unit)
+    scoped_key = f"{source_key}@{scope}"
+    current_sources = registry.get(scope, {}).get(container_key, set())
+    if scoped_key in current_sources:
+        return scoped_key
+    if source_key in current_sources:
+        return source_key
     for registered_scope, scoped in registry.items():
-        registered_sources = scoped.get(container_key, set())
-        if source_key in registered_sources:
-            if registered_scope == scope:
-                return source_key
-            return f"{source_key}@{scope}"
+        if registered_scope == scope:
+            continue
+        if source_key in scoped.get(container_key, set()):
+            return scoped_key
     return source_key
 
 

@@ -7,6 +7,7 @@ import json
 import math
 from datetime import timedelta
 from fractions import Fraction
+from functools import lru_cache
 from pathlib import Path
 from typing import Any
 from uuid import uuid4
@@ -83,6 +84,12 @@ RESOURCE_NAMES = {"grain": "粮草", "wood": "木材", "iron": "铁料"}
 
 def _duration(seconds: int) -> str:
     return f"{seconds // 60} 分钟" if seconds % 60 == 0 else f"{seconds} 秒"
+
+
+@lru_cache(maxsize=4)
+def _load_season_manifest_maps(manifest_path: str) -> list[dict[str, Any]]:
+    """缓存静态赛季地图清单 JSON，避免每次 GET /season/ 同步读盘与解析。"""
+    return list(json.loads(Path(manifest_path).read_text(encoding="utf-8"))["maps"])
 
 
 def _describe_items(items: dict[str, int], names: dict[str, str]) -> str:
@@ -177,46 +184,42 @@ def get_season_context(manor: Any, season_id: int | None = None) -> dict[str, An
     )
     transport_targets = []
     enemy_transports = []
+    sites = {site.key: site for site in season.sites.all()} if season else {}
     friendly_transports = []
     convoy_participants: dict[int, dict[str, int]] = {}
     if season and member and activity_rules["enabled"]:
         from gameplay.services.season.activities import _intel_query
 
         intels = list(_intel_query(member, now).values("node_key", "payload", "expires_at"))
-        transport_targets = (
-            [
-                {"key": site.key, "name": campaign["sites"][site.key]["name"], "grain": site.supplies.get("grain", 0)}
-                for site in season.sites.filter(owner=member.faction)
-            ]
-            if member.faction
-            else []
-        )
+        owned_sites = [site for site in sites.values() if site.owner == member.faction] if member.faction else []
         if resource_economy["enabled"]:
             from gameplay.services.season.logistics import site_demand
 
-            transport_targets = (
-                [
-                    {
-                        "key": site.key,
-                        "name": campaign["sites"][site.key]["name"],
-                        "demand": needs,
-                        "demand_label": " · ".join(
-                            f"{RESOURCE_NAMES[key]}{amount}" for key, amount in needs.items() if amount
-                        ),
-                    }
-                    for site in season.sites.filter(owner=member.faction)
-                    if any((needs := site_demand(season, site, now)).values())
-                ]
-                if member.faction
-                else []
-            )
+            transport_targets = [
+                {
+                    "key": site.key,
+                    "name": campaign["sites"][site.key]["name"],
+                    "demand": needs,
+                    "demand_label": " · ".join(
+                        f"{RESOURCE_NAMES[key]}{amount}" for key, amount in needs.items() if amount
+                    ),
+                }
+                for site in owned_sites
+                if any((needs := site_demand(season, site, now)).values())
+            ]
+        else:
+            transport_targets = [
+                {"key": site.key, "name": campaign["sites"][site.key]["name"], "grain": site.supplies.get("grain", 0)}
+                for site in owned_sites
+            ]
         enemy_transports = (
             list(
                 SeasonExpedition.objects.filter(
                     member__season=season, kind="transport", status="transporting", intercepted=False, due_at__gt=now
                 )
                 .exclude(member__faction__in=("", member.faction))
-                .select_related("member__manor")
+                .select_related("member__manor", "member__manor__user")
+                .order_by("due_at", "id")[:100]
             )
             if member.faction
             else []
@@ -230,7 +233,9 @@ def get_season_context(manor: Any, season_id: int | None = None) -> dict[str, An
                     status="transporting",
                     due_at__gt=now,
                     result__activity__encounter_version=1,
-                ).select_related("member__manor")
+                )
+                .select_related("member__manor", "member__manor__user")
+                .order_by("due_at", "id")[:100]
             )
             convoy_ids = [run.pk for run in [*enemy_transports, *friendly_transports]]
             if convoy_ids:
@@ -371,7 +376,6 @@ def get_season_context(manor: Any, season_id: int | None = None) -> dict[str, An
                     ),
                 }
             )
-    sites = {site.key: site for site in season.sites.all()} if season else {}
     garrisons: dict[str, dict[str, Any]] = {}
     if season and coalition["enabled"]:
         stationed = list(
@@ -441,11 +445,8 @@ def get_season_context(manor: Any, season_id: int | None = None) -> dict[str, An
         "、".join(weekdays[index] for index in expedition_rules["city_weekdays"]) + f"全天开放（{clock_label}）"
     )
     material_summary = material_budget_summary(member, now) if member else {}
-    maps = copy.deepcopy(
-        json.loads((Path(settings.BASE_DIR) / "data/images/pvp/layers-v1/manifest.json").read_text(encoding="utf-8"))[
-            "maps"
-        ]
-    )
+    manifest_path = str(Path(settings.BASE_DIR) / "data/images/pvp/layers-v1/manifest.json")
+    maps = copy.deepcopy(_load_season_manifest_maps(manifest_path))
     for region in maps:
         region["background"] = "season-assets/" + region["background"].removesuffix(".png") + ".webp"
         for node in region["nodes"]:
@@ -739,7 +740,11 @@ def get_season_context(manor: Any, season_id: int | None = None) -> dict[str, An
         for key in dict.fromkeys([*economy["initial_troops"], *special_rules])
     ]
     guest_daily_limit = expedition_rules.get("guest_daily_limit", 0)
-    guest_uses = guest_dispatch_counts(season, timezone.localdate(now)) if season and guest_daily_limit else {}
+    guest_uses = (
+        guest_dispatch_counts(season, timezone.localdate(now), member=member)
+        if season and guest_daily_limit and member is not None
+        else {}
+    )
     faction_keys: frozenset[str] = frozenset()
     if season and member and member.faction:
         try:

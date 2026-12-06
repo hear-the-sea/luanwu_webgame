@@ -293,6 +293,10 @@ def build_auction_trade_context(
 
     if auction_view == "my_bids":
         my_bids = _safe_call(get_my_bids, manor, default=[], log_message="load my auction bids failed")
+        if isinstance(my_bids, QuerySet):
+            my_bids = list(my_bids[:200])
+        elif isinstance(my_bids, list) and len(my_bids) > 200:
+            my_bids = my_bids[:200]
         my_leading = _safe_call(
             get_my_leading_bids, manor, default=[], log_message="load my leading auction bids failed"
         )

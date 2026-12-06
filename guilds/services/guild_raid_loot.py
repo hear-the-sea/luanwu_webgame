@@ -28,7 +28,14 @@ def grant_guild_raid_battle_rewards(*, guild: Guild, rewards: dict[str, int]) ->
         if str(item_key).strip() and int(quantity or 0) > 0
     }
     for item_key, quantity in normalized_rewards.items():
-        add_item_to_warehouse(guild, item_key, quantity, 0, count_as_production=False)
+        add_item_to_warehouse(
+            guild,
+            item_key,
+            quantity,
+            0,
+            count_as_production=False,
+            preserve_existing_cost=True,
+        )
     return normalized_rewards
 
 
@@ -171,5 +178,6 @@ def grant_reserved_guild_raid_loot(
             quantity,
             contribution_cost,
             count_as_production=False,
+            preserve_existing_cost=True,
         )
     return normalized_silver, normalized_items

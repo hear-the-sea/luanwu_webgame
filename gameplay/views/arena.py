@@ -437,10 +437,13 @@ def arena_exchange_view(request: HttpRequest) -> HttpResponse:
     manor = get_manor(request.user)
     redirect_target = _resolve_safe_next_url(request, default_view_name="gameplay:arena")
     reward_key = (request.POST.get("reward_key") or "").strip()
-    quantity = safe_positive_int(request.POST.get("quantity"), default=1) or 1
+    quantity = safe_positive_int(request.POST.get("quantity"), default=None)
 
     if not reward_key:
         messages.error(request, "兑换项不能为空")
+        return redirect(redirect_target)
+    if quantity is None:
+        messages.error(request, "兑换数量无效")
         return redirect(redirect_target)
 
     try:

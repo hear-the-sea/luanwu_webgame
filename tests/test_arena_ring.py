@@ -755,7 +755,7 @@ def test_two_challenges_per_holder_with_ten_minute_cooldown(ring_players, manor_
 
     a, b, ga, gb = ring_players
     occupied = occupy(a, ga)
-    start = timezone.now()
+    start = timezone.now().replace(hour=12, minute=0, second=0, microsecond=0)
     monkeypatch.setattr(service.timezone, "now", lambda: start)
 
     def simulate(**kwargs):

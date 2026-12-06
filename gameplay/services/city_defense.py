@@ -7,6 +7,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from core.exceptions import GameError
+from core.utils.db_locks import self_lock_targets
 from gameplay.models import Building, Manor, ResourceEvent, ResourceType
 from gameplay.services.resources import spend_resources_locked
 
@@ -83,7 +84,7 @@ def apply_city_defense_battle_damage(
 
     with transaction.atomic():
         buildings = (
-            Building.objects.select_for_update()
+            Building.objects.select_for_update(of=self_lock_targets())
             .select_related("building_type")
             .filter(manor=manor, building_type__key__in=rows_by_key.keys())
             .order_by("pk")
@@ -124,7 +125,11 @@ def repair_city_defense(building: Building, *, now: datetime | None = None) -> i
 
     with transaction.atomic():
         manor = Manor.objects.select_for_update().get(pk=building.manor_id)
-        locked_building = Building.objects.select_for_update().select_related("building_type").get(pk=building.pk)
+        locked_building = (
+            Building.objects.select_for_update(of=self_lock_targets())
+            .select_related("building_type")
+            .get(pk=building.pk)
+        )
         refresh_city_defense_hp(locked_building, now=now, persist=False)
 
         max_hp = city_defense_max_hp(locked_building.building_type.key, locked_building.level)

@@ -250,8 +250,9 @@ def test_arena_exchange_page_view_renders(arena_client):
     assert "随机蓝色装备图纸" in first_body
     assert "随机紫色装备图纸" not in first_body
     assert "随机紫色装备图纸" in second_body
-    assert "武林宝箱" in first_body
-    assert "周限 2" in first_body
+    assert "武林宝箱" not in first_body
+    assert "武林宝箱" in second_body
+    assert "周限 2" in second_body
     assert "绿转蓝丸子" in second_body
     assert "6000 币" in second_body
     assert "每 30 天限 1" in second_body
@@ -308,14 +309,14 @@ def test_arena_exchange_page_shows_header_icons_without_reward_details(arena_cli
     second_body = second_page.content.decode("utf-8")
     assert "粮食" in body
     assert "银两" in body
-    wulin_name_index = body.index('<p class="tw-arena-reward-name">武林宝箱</p>')
-    wulin_card_start = body.rfind("<article", 0, wulin_name_index)
-    wulin_card_end = body.index("</article>", wulin_name_index)
-    wulin_card = body[wulin_card_start:wulin_card_end]
+    wulin_name_index = second_body.index('<p class="tw-arena-reward-name">武林宝箱</p>')
+    wulin_card_start = second_body.rfind("<article", 0, wulin_name_index)
+    wulin_card_end = second_body.index("</article>", wulin_name_index)
+    wulin_card = second_body[wulin_card_start:wulin_card_end]
     assert wulin_card.index('src="/media/items/chest-preview.webp"') < wulin_card.index(
         '<p class="tw-arena-reward-name">武林宝箱</p>'
     )
-    assert 'src="/media/items/chest-preview.webp"' in body
+    assert 'src="/media/items/chest-preview.webp"' in second_body
     gladiator_name_index = body.index('<p class="tw-arena-reward-name">角斗士宝箱</p>')
     gladiator_card_start = body.rfind("<article", 0, gladiator_name_index)
     gladiator_card = body[gladiator_card_start : body.index("</article>", gladiator_name_index)]

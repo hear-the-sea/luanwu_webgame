@@ -654,13 +654,19 @@
   line-height: 1rem;
 }
 
+.tw-guild-exchange-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  margin-top: auto;
+  padding-top: 0.2rem;
+}
+
 .tw-guild-exchange-form {
   display: grid;
   grid-template-columns: auto minmax(4.5rem, 5.5rem) minmax(5rem, 1fr);
   gap: 0.4rem;
   align-items: center;
-  margin-top: auto;
-  padding-top: 0.2rem;
 }
 
 .tw-guild-exchange-form label {
@@ -694,11 +700,100 @@
   font-size: 0.78rem;
 }
 
+.tw-guild-exchange-facts li.tw-guild-exchange-whitelist-pill {
+  border-color: rgba(5, 150, 105, 0.35);
+  background: rgba(5, 150, 105, 0.1);
+  color: var(--accent-green);
+  font-weight: 700;
+}
+
 .tw-guild-exchange-facts li.tw-guild-exchange-pending-pill {
   border-color: rgba(152, 115, 38, 0.45);
   background: var(--guild-brass-soft);
   color: #755716;
   font-weight: 700;
+}
+
+.tw-guild-whitelist-toggle-form {
+  display: flex;
+}
+
+.tw-guild-whitelist-toggle-btn {
+  width: 100%;
+  padding: 0.28rem 0.55rem;
+  border: 1px dashed var(--guild-rule-strong);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 0.74rem;
+  font-weight: 600;
+  line-height: 1.25;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.tw-guild-whitelist-toggle-btn:hover {
+  border-color: var(--border-primary);
+  background: var(--guild-ink-soft);
+  color: var(--guild-ink-strong);
+}
+
+.tw-guild-whitelist-toggle-btn.is-active {
+  border-style: solid;
+  border-color: rgba(5, 150, 105, 0.42);
+  background: rgba(5, 150, 105, 0.08);
+  color: var(--accent-green);
+}
+
+.tw-guild-whitelist-toggle-btn.is-active:hover {
+  border-color: rgba(127, 53, 43, 0.45);
+  background: var(--guild-cinnabar-soft);
+  color: #7f352b;
+}
+
+.tw-guild-whitelist-add-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 1rem;
+}
+
+.tw-guild-whitelist-select-label {
+  color: var(--text-secondary);
+  font-size: 0.84rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.tw-guild-whitelist-select {
+  flex: 1 1 16rem;
+  min-width: 0;
+  max-width: 26rem;
+}
+
+.tw-guild-whitelist-item-cell {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-width: 0;
+}
+
+.tw-guild-whitelist-icon {
+  width: 2rem;
+  height: 2rem;
+  flex: 0 0 2rem;
+  border-radius: 0.35rem;
+  background: linear-gradient(145deg, #fffdf7, #e7dfcf);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.65), 0 1px 3px rgba(58, 43, 22, 0.12);
+}
+
+.tw-guild-whitelist-icon img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0.12rem;
+  object-fit: contain;
 }
 
 .tw-guild-exchange-req-item {

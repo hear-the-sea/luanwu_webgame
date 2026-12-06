@@ -867,9 +867,24 @@ def settle_resource_production_for_users_locked(
         return
 
     current_time = now or timezone.now()
-    manors = Manor.objects.select_for_update().filter(user_id__in=normalized_user_ids).order_by("id")
-    for manor in manors:
-        settle_resource_production_locked(manor, now=current_time, note=note)
+    manor_list = list(Manor.objects.select_for_update().filter(user_id__in=normalized_user_ids).order_by("id"))
+    if not manor_list:
+        return
+    bases_by_manor = load_resource_production_bases(manor_list)
+    buffs_by_manor = load_resource_production_buff_windows([manor.pk for manor in manor_list])
+    from .inventory.core import GRAIN_ITEM_KEY
+
+    grain_template = ItemTemplate.objects.filter(key=GRAIN_ITEM_KEY).only("id", "key").first()
+    for manor in manor_list:
+        settle_resource_production_locked(
+            manor,
+            now=current_time,
+            note=note,
+            production_basis=bases_by_manor.get(manor.pk),
+            production_buffs=buffs_by_manor.get(manor.pk, ()),
+            grain_template=grain_template,
+            grain_template_resolved=True,
+        )
 
 
 def _sync_resource_production_locked(

@@ -628,3 +628,173 @@ def test_target_guest_and_theft_cards_preserve_card_when_target_has_no_eligible_
     card.refresh_from_db()
     assert card.quantity == 2
     assert not TargetItemEffectCooldown.objects.filter(manor=target, effect_key=effect_key).exists()
+
+
+@pytest.mark.parametrize(
+    "source_qty,source_bound,source_cap,target_qty,target_bound,expected_source,expected_source_bound,expected_target,expected_target_bound",
+    [
+        (1000, 1000, 2000, 0, 0, 500, 500, 500, 500),
+        (0, 0, 300, 1000, 1000, 300, 300, 500, 500),
+        (100, 50, 1000, 900, 200, 500, 250, 500, 0),
+        (2500, 2000, 1000, 501, 0, 1000, 500, 1500, 999),
+    ],
+)
+def test_grain_transfer_card_preserves_bound_grain_without_laundering(
+    django_user_model,
+    source_qty,
+    source_bound,
+    source_cap,
+    target_qty,
+    target_bound,
+    expected_source,
+    expected_source_bound,
+    expected_target,
+    expected_target_bound,
+):
+    source = ensure_manor(django_user_model.objects.create_user(username="bound_grain_eq_source"))
+    target = ensure_manor(django_user_model.objects.create_user(username="bound_grain_eq_target"))
+    _make_attackable_pair(source, target)
+    Manor.objects.filter(pk=source.pk).update(grain=source_qty, grain_capacity=source_cap)
+    Manor.objects.filter(pk=target.pk).update(grain=target_qty, grain_capacity=2000)
+    grain_template, _ = ItemTemplate.objects.get_or_create(
+        key="grain",
+        defaults={"name": "粮食", "effect_type": ItemTemplate.EffectType.RESOURCE},
+    )
+    InventoryItem.objects.filter(manor__in=(source, target), template=grain_template).delete()
+    if source_qty > 0:
+        InventoryItem.objects.create(
+            manor=source,
+            template=grain_template,
+            quantity=source_qty,
+            bound_quantity=source_bound,
+            storage_location=InventoryItem.StorageLocation.WAREHOUSE,
+        )
+    if target_qty > 0:
+        InventoryItem.objects.create(
+            manor=target,
+            template=grain_template,
+            quantity=target_qty,
+            bound_quantity=target_bound,
+            storage_location=InventoryItem.StorageLocation.WAREHOUSE,
+        )
+    unbound_before = (source_qty - source_bound) + (target_qty - target_bound)
+
+    card_template = _item_template(
+        key="bound_grain_eq_card_test",
+        name="均粮卡",
+        effect_payload={"action": "transfer_target_grain"},
+    )
+    card = InventoryItem.objects.create(manor=source, template=card_template, quantity=1)
+    use_inventory_item(card, source, target_manor_id=target.pk)
+
+    source_row = InventoryItem.objects.filter(
+        manor=source, template=grain_template, storage_location=InventoryItem.StorageLocation.WAREHOUSE
+    ).first()
+    target_row = InventoryItem.objects.filter(
+        manor=target, template=grain_template, storage_location=InventoryItem.StorageLocation.WAREHOUSE
+    ).first()
+    actual_source = (source_row.quantity, source_row.bound_quantity) if source_row else (0, 0)
+    actual_target = (target_row.quantity, target_row.bound_quantity) if target_row else (0, 0)
+    assert actual_source == (expected_source, expected_source_bound)
+    assert actual_target == (expected_target, expected_target_bound)
+    unbound_after = (actual_source[0] - actual_source[1]) + (actual_target[0] - actual_target[1])
+    assert unbound_after <= unbound_before
+
+
+def test_injury_card_only_targets_idle_guests(django_user_model):
+    source = ensure_manor(django_user_model.objects.create_user(username="injury_idle_source"))
+    target = ensure_manor(django_user_model.objects.create_user(username="injury_idle_target"))
+    _make_attackable_pair(source, target)
+    guest_template = GuestTemplate.objects.create(
+        key="injury_idle_guest_test",
+        name="状态隔离门客",
+        archetype="military",
+        rarity="green",
+    )
+    protected_guests = [
+        Guest.objects.create(manor=target, template=guest_template, current_hp=300, status=status)
+        for status in (
+            GuestStatus.DEPLOYED,
+            GuestStatus.WORKING,
+            GuestStatus.ARENA,
+            GuestStatus.VACATION,
+            GuestStatus.INJURED,
+        )
+    ]
+    card_template = _item_template(
+        key="injury_idle_card_test",
+        name="重伤卡",
+        effect_payload={"action": "injure_target_guest"},
+    )
+    card = InventoryItem.objects.create(manor=source, template=card_template, quantity=2)
+
+    with pytest.raises(ItemNotUsableError, match="没有可使其重伤的门客"):
+        use_inventory_item(card, source, target_manor_id=target.pk)
+
+    card.refresh_from_db()
+    assert card.quantity == 2
+    assert not TargetItemEffectCooldown.objects.filter(manor=target, effect_key="injury").exists()
+    for guest in protected_guests:
+        expected_status = guest.status
+        guest.refresh_from_db()
+        assert guest.status == expected_status
+        assert guest.current_hp == 300
+
+
+def test_steal_card_excludes_fully_frozen_gold_bars_and_uses_self_lock_targets(django_user_model, monkeypatch):
+    from django.db.models.query import QuerySet
+
+    from trade.models import FrozenGoldBar
+
+    source = ensure_manor(django_user_model.objects.create_user(username="steal_frozen_source"))
+    target = ensure_manor(django_user_model.objects.create_user(username="steal_frozen_target"))
+    _make_attackable_pair(source, target)
+    gold_template, _ = ItemTemplate.objects.get_or_create(
+        key="gold_bar",
+        defaults={"name": "金条", "rarity": "orange", "tradeable": True},
+    )
+    ItemTemplate.objects.filter(pk=gold_template.pk).update(rarity="orange", tradeable=True)
+    gold_template.refresh_from_db()
+    gold_row = InventoryItem.objects.create(manor=target, template=gold_template, quantity=5, bound_quantity=1)
+    FrozenGoldBar.objects.create(manor=target, amount=4, reason=FrozenGoldBar.Reason.AUCTION_BID, is_frozen=True)
+
+    card_template = _item_template(
+        key="steal_frozen_card_test",
+        name="抢夺卡",
+        effect_payload={"action": "steal_target_item"},
+    )
+    card = InventoryItem.objects.create(manor=source, template=card_template, quantity=2)
+
+    # 仅剩全部冻结的金条时应提示无可抢夺物品并保留卡片，而非抛出 InsufficientStockError。
+    with pytest.raises(ItemNotUsableError, match="没有可抢夺"):
+        use_inventory_item(card, source, target_manor_id=target.pk)
+    card.refresh_from_db()
+    assert card.quantity == 2
+
+    # 存在其他可抢夺物品时应跳过全冻结金条并成功夺取另一物品。
+    fallback = ItemTemplate.objects.create(
+        key="steal_frozen_fallback_test",
+        name="备用蓝装",
+        rarity="blue",
+        tradeable=True,
+    )
+    fallback_row = InventoryItem.objects.create(manor=target, template=fallback, quantity=1)
+    recorded_of_kwargs: list[object] = []
+    original_select_for_update = QuerySet.select_for_update
+
+    def _spy_select_for_update(qs, *args, **kwargs):
+        if qs.model is InventoryItem and "of" in kwargs:
+            recorded_of_kwargs.append(kwargs["of"])
+        return original_select_for_update(qs, *args, **kwargs)
+
+    monkeypatch.setattr(QuerySet, "select_for_update", _spy_select_for_update)
+    monkeypatch.setattr("gameplay.services.inventory.random_source.inventory_random.choice", lambda seq: seq[0])
+
+    result = use_inventory_item(card, source, target_manor_id=target.pk)
+
+    assert result["获得物品"] == fallback.name
+    assert recorded_of_kwargs
+    gold_row.refresh_from_db()
+    assert gold_row.quantity == 5
+    assert not InventoryItem.objects.filter(pk=fallback_row.pk).exists()
+    assert InventoryItem.objects.filter(manor=source, template=fallback, quantity=1).exists()

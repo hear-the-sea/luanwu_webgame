@@ -264,3 +264,67 @@ def test_mysticism_level_three_produces_each_unlocked_item_once(django_user_mode
         "xidianka": (1, 1000),
         "xisuidan": (1, 3000),
     }
+
+
+@pytest.mark.django_db
+def test_add_item_to_warehouse_rejects_bool_inputs(guild_member_with_warehouse_item):
+    guild, _member = guild_member_with_warehouse_item
+
+    with pytest.raises(GuildWarehouseError, match="产出数量必须为正整数"):
+        add_item_to_warehouse(guild, "guild_wh_item", True, 5)
+    with pytest.raises(GuildWarehouseError, match="兑换成本不能为负数"):
+        add_item_to_warehouse(guild, "guild_wh_item", 1, True)
+
+
+@pytest.mark.django_db
+def test_add_item_to_warehouse_retries_when_row_deleted_before_update(guild_member_with_warehouse_item, monkeypatch):
+    guild, _member = guild_member_with_warehouse_item
+    real_get_or_create = GuildWarehouse.objects.get_or_create
+    calls = {"count": 0}
+
+    def delete_once_after_get_or_create(*args, **kwargs):
+        obj, created = real_get_or_create(*args, **kwargs)
+        calls["count"] += 1
+        if calls["count"] == 1:
+            GuildWarehouse.objects.filter(pk=obj.pk).delete()
+        return obj, created
+
+    monkeypatch.setattr(GuildWarehouse.objects, "get_or_create", delete_once_after_get_or_create)
+
+    add_item_to_warehouse(guild, "race_reward_item", 4, 15, count_as_production=False)
+
+    assert calls["count"] == 2
+    row = GuildWarehouse.objects.get(guild=guild, item_key="race_reward_item")
+    assert row.quantity == 4
+    assert row.contribution_cost == 15
+
+
+@pytest.mark.django_db
+def test_add_item_to_warehouse_raises_when_all_update_retries_miss(guild_member_with_warehouse_item, monkeypatch):
+    guild, _member = guild_member_with_warehouse_item
+    real_get_or_create = GuildWarehouse.objects.get_or_create
+
+    def always_delete_after_get_or_create(*args, **kwargs):
+        obj, created = real_get_or_create(*args, **kwargs)
+        GuildWarehouse.objects.filter(pk=obj.pk).delete()
+        return obj, created
+
+    monkeypatch.setattr(GuildWarehouse.objects, "get_or_create", always_delete_after_get_or_create)
+
+    with pytest.raises(GuildWarehouseError, match="并发冲突"):
+        add_item_to_warehouse(guild, "race_fail_item", 3, 10, count_as_production=False)
+
+
+@pytest.mark.django_db
+def test_add_item_to_warehouse_preserve_existing_cost_protects_paid_stack(guild_member_with_warehouse_item):
+    from guilds.services.guild_raid_loot import grant_guild_raid_battle_rewards
+
+    guild, _member = guild_member_with_warehouse_item
+    GuildWarehouse.objects.create(guild=guild, item_key="experience_fruit", quantity=5, contribution_cost=120)
+
+    grant_guild_raid_battle_rewards(guild=guild, rewards={"experience_fruit": 2, "brand_new_free_loot": 1})
+
+    fruit = GuildWarehouse.objects.get(guild=guild, item_key="experience_fruit")
+    new_loot = GuildWarehouse.objects.get(guild=guild, item_key="brand_new_free_loot")
+    assert (fruit.quantity, fruit.contribution_cost) == (7, 120)
+    assert (new_loot.quantity, new_loot.contribution_cost) == (1, 0)

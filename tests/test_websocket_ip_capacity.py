@@ -5,7 +5,9 @@ import uuid
 from unittest.mock import AsyncMock, Mock
 
 import pytest
+from autobahn.exception import Disconnected
 from django_redis import get_redis_connection
+from uvicorn.protocols.utils import ClientDisconnected
 
 from websocket.backends.ip_capacity import (
     IPCapacityDecision,
@@ -385,6 +387,49 @@ async def test_ip_capacity_heartbeat_closes_when_slot_cannot_be_refreshed(monkey
     await middleware._run_slot_heartbeat("203.0.113.8", "connection", WORKER_ID, send)
 
     send.assert_awaited_once_with({"type": "websocket.close", "code": SERVICE_UNAVAILABLE_CLOSE_CODE})
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("refresh_result", [False, WebSocketConnectionLimitUnavailable("redis down")])
+@pytest.mark.parametrize(
+    "close_error",
+    [
+        ClientDisconnected(),
+        Disconnected("closed"),
+        RuntimeError(
+            "Unexpected ASGI message 'websocket.close', after sending 'websocket.close' or response already completed."
+        ),
+    ],
+)
+async def test_ip_capacity_heartbeat_ignores_already_disconnected_close_errors(
+    monkeypatch,
+    refresh_result,
+    close_error,
+):
+    middleware = WebSocketIPCapacityMiddleware(AsyncMock())
+    refresh = (
+        AsyncMock(side_effect=refresh_result)
+        if isinstance(refresh_result, Exception)
+        else AsyncMock(return_value=refresh_result)
+    )
+    monkeypatch.setattr(middleware, "_refresh_capacity", refresh)
+    monkeypatch.setattr("websocket.middleware.ip_capacity.asyncio.sleep", AsyncMock())
+    send = AsyncMock(side_effect=close_error)
+
+    await middleware._run_slot_heartbeat("203.0.113.8", "connection", WORKER_ID, send)
+
+    send.assert_awaited_once_with({"type": "websocket.close", "code": SERVICE_UNAVAILABLE_CLOSE_CODE})
+
+
+@pytest.mark.asyncio
+async def test_ip_capacity_heartbeat_propagates_unexpected_runtime_error_on_close(monkeypatch):
+    middleware = WebSocketIPCapacityMiddleware(AsyncMock())
+    monkeypatch.setattr(middleware, "_refresh_capacity", AsyncMock(return_value=False))
+    monkeypatch.setattr("websocket.middleware.ip_capacity.asyncio.sleep", AsyncMock())
+    send = AsyncMock(side_effect=RuntimeError("unexpected close failure"))
+
+    with pytest.raises(RuntimeError, match="unexpected close failure"):
+        await middleware._run_slot_heartbeat("203.0.113.8", "connection", WORKER_ID, send)
 
 
 @pytest.mark.asyncio

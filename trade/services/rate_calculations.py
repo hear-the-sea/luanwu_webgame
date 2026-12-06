@@ -56,7 +56,13 @@ def calculate_supply_factor(*, fail_closed: bool = False) -> float:
     return _calculate_supply_factor_from_supply(total_supply)
 
 
-def calculate_dynamic_rate(manor: Manor, *, supply_factor: float | None = None, fail_closed: bool = False) -> int:
+def calculate_dynamic_rate(
+    manor: Manor,
+    *,
+    supply_factor: float | None = None,
+    today_count: int | None = None,
+    fail_closed: bool = False,
+) -> int:
     """
     计算当前动态汇率
 
@@ -71,14 +77,20 @@ def calculate_dynamic_rate(manor: Manor, *, supply_factor: float | None = None, 
     if supply_factor is None:
         supply_factor_fn = resolve_calculate_supply_factor(calculate_supply_factor)
         supply_factor = supply_factor_fn(fail_closed=fail_closed) if fail_closed else supply_factor_fn()
-    today_count = get_today_exchange_count_value(manor)
-    progressive_factor = calculate_progressive_factor(today_count)
+    resolved_today_count = get_today_exchange_count_value(manor) if today_count is None else today_count
+    progressive_factor = calculate_progressive_factor(resolved_today_count)
 
     rate = int(GOLD_BAR_BASE_PRICE * supply_factor * progressive_factor)
     return max(GOLD_BAR_MIN_PRICE, min(GOLD_BAR_MAX_PRICE, rate))
 
 
-def calculate_next_rate(manor: Manor, *, supply_factor: float | None = None, fail_closed: bool = False) -> int:
+def calculate_next_rate(
+    manor: Manor,
+    *,
+    supply_factor: float | None = None,
+    today_count: int | None = None,
+    fail_closed: bool = False,
+) -> int:
     """
     计算下一根金条的汇率（用于显示）
 
@@ -91,8 +103,8 @@ def calculate_next_rate(manor: Manor, *, supply_factor: float | None = None, fai
     if supply_factor is None:
         supply_factor_fn = resolve_calculate_supply_factor(calculate_supply_factor)
         supply_factor = supply_factor_fn(fail_closed=fail_closed) if fail_closed else supply_factor_fn()
-    today_count = get_today_exchange_count_value(manor)
-    progressive_factor = calculate_progressive_factor(today_count + 1)
+    resolved_today_count = get_today_exchange_count_value(manor) if today_count is None else today_count
+    progressive_factor = calculate_progressive_factor(resolved_today_count + 1)
 
     rate = int(GOLD_BAR_BASE_PRICE * supply_factor * progressive_factor)
     return max(GOLD_BAR_MIN_PRICE, min(GOLD_BAR_MAX_PRICE, rate))
@@ -103,6 +115,7 @@ def calculate_gold_bar_cost(
     quantity: int,
     *,
     supply_factor: float | None = None,
+    today_count: int | None = None,
     fail_closed: bool = False,
 ) -> dict:
     """
@@ -123,7 +136,10 @@ def calculate_gold_bar_cost(
     if supply_factor is None:
         supply_factor_fn = resolve_calculate_supply_factor(calculate_supply_factor)
         supply_factor = supply_factor_fn(fail_closed=fail_closed) if fail_closed else supply_factor_fn()
-    today_count = max(0, safe_int(get_today_exchange_count_value(manor), 0))
+    resolved_today_count = max(
+        0,
+        safe_int(get_today_exchange_count_value(manor) if today_count is None else today_count, 0),
+    )
 
     base_cost = 0
     rate_details: list[int] = []
@@ -132,7 +148,7 @@ def calculate_gold_bar_cost(
     current_idx = 0
 
     while calculated_count < quantity:
-        current_count = today_count + current_idx
+        current_count = resolved_today_count + current_idx
         if current_count >= 12:
             break
 

@@ -405,3 +405,22 @@ def test_place_bid_rejects_invalid_winner_count_configuration(django_user_model)
 
     with pytest.raises(TradeValidationError, match="拍卖位配置异常"):
         auction_service.place_bid(manor, slot.id, 5)
+
+
+@pytest.mark.django_db
+def test_place_bid_and_validate_reject_overflow_and_bool_amounts(django_user_model):
+    user = django_user_model.objects.create_user(username="auction_overflow_amount", password="pass12345")
+    manor = ensure_manor(user)
+    _prepare_auction_bidder(manor, 10)
+    slot = create_active_round_slot(item_key="auction_overflow_amount_item", starting_price=1)
+
+    with pytest.raises(TradeValidationError, match="不能超过"):
+        auction_service.validate_bid_amount(slot, 2_147_483_648)
+
+    with pytest.raises(TradeValidationError, match="不能超过"):
+        auction_service.place_bid(manor, slot.id, 2_147_483_648)
+
+    with pytest.raises(TradeValidationError, match="出价金额必须大于0"):
+        auction_service.place_bid(manor, slot.id, True)
+
+    assert not AuctionBid.objects.filter(slot=slot, manor=manor).exists()

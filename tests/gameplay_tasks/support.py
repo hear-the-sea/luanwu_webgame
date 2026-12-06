@@ -15,6 +15,12 @@ class Chain:
     def filter(self, *args, **kwargs):
         return self
 
+    def exclude(self, *args, **kwargs):
+        return self
+
+    def only(self, *args, **kwargs):
+        return self
+
     def order_by(self, *args, **kwargs):
         return self
 

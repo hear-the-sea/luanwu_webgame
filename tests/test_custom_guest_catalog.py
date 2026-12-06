@@ -37,9 +37,16 @@ def test_custom_guest_catalog_matches_migration_and_generated_images():
             image.verify()
     approved_sources_by_material = {
         "yijinjing": {
-            "mission_chest_v3_yaolu_hujing",
+            "mission_chest_v3_baimenlou_mingyun_jueze",
+            "mission_chest_v3_fengbang_tianmen",
+            "mission_chest_v3_huashan_lunjian_advanced",
             "mission_chest_v3_xisui_yougu",
+            "mission_chest_v3_yaolu_hujing",
             "mission_chest_v3_yijin_mijing",
+            "mission_chest_v3_zhanlong_changban_duanqiao",
+            "mission_chest_v3_zhanlong_changban_tuwei",
+            "mission_chest_v3_zhanlong_wuhu_shizhen",
+            "mission_chest_v3_zhuolu_zhongyuan",
         },
         "millennium_zhuguo": {
             "mission_chest_v3_yaolu_hujing",

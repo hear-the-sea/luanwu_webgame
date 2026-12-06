@@ -56,7 +56,6 @@ def get_arena_event_detail_context(manor: Manor, tournament_id: int, selected_ro
             "attacker_entry__manor",
             "defender_entry__manor",
             "winner_entry__manor",
-            "battle_report",
         )
         .filter(tournament=tournament)
         .order_by("round_number", "match_index", "id")
@@ -138,9 +137,7 @@ def get_arena_event_detail_context(manor: Manor, tournament_id: int, selected_ro
 
 
 def get_arena_coop_event_detail_context(manor: Manor, event_id: int) -> dict | None:
-    context = build_common_context(manor)
-    context.update(get_arena_coop_summary_context(manor))
-    event = ArenaCoopEvent.objects.select_related("battle_report").filter(pk=event_id).first()
+    event = ArenaCoopEvent.objects.filter(pk=event_id).first()
     if not event:
         return None
 
@@ -155,6 +152,9 @@ def get_arena_coop_event_detail_context(manor: Manor, event_id: int) -> dict | N
             or event.ended_at < visible_cutoff
         ):
             return None
+
+    context = build_common_context(manor)
+    context.update(get_arena_coop_summary_context(manor))
 
     contributions = list(
         ArenaCoopContribution.objects.select_related("entry__manor").filter(event=event).order_by("damage_rank", "id")
@@ -272,7 +272,6 @@ def get_arena_wheel_event_detail_context(manor: Manor, event_id: int) -> dict | 
             "team_a_entry__manor",
             "team_b_entry__manor",
             "winner_entry__manor",
-            "battle_report",
         )
         .order_by("bout_number", "id")
     )

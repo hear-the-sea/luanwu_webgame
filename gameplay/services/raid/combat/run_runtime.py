@@ -30,6 +30,7 @@ def import_raid_refresh_tasks() -> tuple[Any, Any]:
 
 
 def load_locked_raid_run(*, raid_run_model: Any, run_pk: int) -> Any:
+    from core.utils.db_locks import self_lock_targets
     from gameplay.models import Manor
 
     manor_ids = raid_run_model.objects.filter(pk=run_pk).values_list("attacker_id", "defender_id").first()
@@ -38,7 +39,7 @@ def load_locked_raid_run(*, raid_run_model: Any, run_pk: int) -> Any:
     ordered_manor_ids = sorted(set(manor_ids))
     list(Manor.objects.select_for_update().filter(pk__in=ordered_manor_ids).order_by("pk"))
     return (
-        raid_run_model.objects.select_for_update()
+        raid_run_model.objects.select_for_update(of=self_lock_targets())
         .select_related("attacker", "defender", "battle_report")
         .prefetch_related("guests")
         .filter(pk=run_pk)

@@ -41,6 +41,8 @@ from .services.technology_production import process_guild_technology_production
 logger = logging.getLogger(__name__)
 GUILD_PRODUCTION_PARTIAL_RETRY_LIMIT = 1
 GUILD_LOG_CLEANUP_BATCH_SIZE = 1_000
+# 科技路线重置退款依赖历史升级/重置流水计算实际投入，清理任务不得删除。
+PRESERVED_GUILD_RESOURCE_LOG_ACTIONS = ("tech_upgrade", "tech_reset")
 FAILED_GUILD_PRODUCTION_IDS_CACHE_KEY = "guilds:daily_production:failed_guild_ids"
 GUILD_TASK_RETRY_EXCEPTIONS: InfrastructureExceptions = combine_infrastructure_exceptions(
     *celery_utils.CELERY_DISPATCH_INFRA_EXCEPTIONS,
@@ -456,7 +458,12 @@ def cleanup_old_guild_logs(self):
 
         donation_deleted = _delete_expired_guild_log_batch(GuildDonationLog, "donated_at", cutoff_date)
         exchange_deleted = _delete_expired_guild_log_batch(GuildExchangeLog, "exchanged_at", cutoff_date)
-        resource_deleted = _delete_expired_guild_log_batch(GuildResourceLog, "created_at", cutoff_date)
+        resource_deleted = _delete_expired_guild_log_batch(
+            GuildResourceLog,
+            "created_at",
+            cutoff_date,
+            exclude_kwargs={"action__in": PRESERVED_GUILD_RESOURCE_LOG_ACTIONS},
+        )
 
         total = donation_deleted + exchange_deleted + resource_deleted
         logger.info(
@@ -472,13 +479,18 @@ def cleanup_old_guild_logs(self):
         raise self.retry(exc=exc)
 
 
-def _delete_expired_guild_log_batch(model: type[Any], time_field: str, cutoff) -> int:
+def _delete_expired_guild_log_batch(
+    model: type[Any],
+    time_field: str,
+    cutoff,
+    *,
+    exclude_kwargs: dict[str, Any] | None = None,
+) -> int:
     filter_kwargs = {f"{time_field}__lt": cutoff}
-    ids = list(
-        model.objects.filter(**filter_kwargs)
-        .order_by(time_field, "pk")
-        .values_list("pk", flat=True)[:GUILD_LOG_CLEANUP_BATCH_SIZE]
-    )
+    queryset = model.objects.filter(**filter_kwargs)
+    if exclude_kwargs:
+        queryset = queryset.exclude(**exclude_kwargs)
+    ids = list(queryset.order_by(time_field, "pk").values_list("pk", flat=True)[:GUILD_LOG_CLEANUP_BATCH_SIZE])
     if not ids:
         return 0
     _deleted_total, details = model.objects.filter(pk__in=ids).delete()

@@ -7,7 +7,6 @@ from typing import Callable
 
 from celery import shared_task
 from django.db import transaction
-from django.db.models import Q
 from django.utils import timezone
 
 from common.utils.celery import safe_apply_async_with_dedup
@@ -24,8 +23,8 @@ from gameplay.services.virtual_player_core.maintenance_completion import record_
 from gameplay.services.virtual_player_core.recovery import (
     classify_failure,
     clear_recovery_failure,
-    exclude_blocked_entity_recoveries,
     record_recovery_failure,
+    record_scope_circuit_success,
     recovery_circuit_is_open,
 )
 from guests.query_utils import guest_max_hp_expression
@@ -56,6 +55,51 @@ def _guest_recovery_key(guest_id: int) -> str:
     return f"guest:{int(guest_id)}"
 
 
+def _parse_guest_recovery_id(entity_key: str) -> int | None:
+    raw = str(entity_key).strip()
+    if raw.startswith("guest:"):
+        raw = raw.removeprefix("guest:")
+    if not raw or not raw.isascii() or not raw.isdigit():
+        return None
+    return int(raw)
+
+
+def _load_guest_recovery_state(*, now: datetime) -> tuple[set[int], set[int], bool]:
+    """一次读取门客恢复表，拆出阻塞 ID、需清理恢复记录 ID 及是否存在半开电路。"""
+    rows = BotMaintenanceRecovery.objects.filter(scope=BotMaintenanceRecovery.Scope.GUEST).values_list(
+        "entity_key", "status", "next_retry_at"
+    )
+    blocked_ids: set[int] = set()
+    clearable_ids: set[int] = set()
+    has_requeued_circuit = False
+    for entity_key, status, next_retry_at in rows:
+        key_str = str(entity_key)
+        if key_str.startswith("circuit:"):
+            if status == BotMaintenanceRecovery.Status.REQUEUED:
+                has_requeued_circuit = True
+            continue
+        guest_id = _parse_guest_recovery_id(key_str)
+        if guest_id is None:
+            continue
+        clearable_ids.add(guest_id)
+        if status == BotMaintenanceRecovery.Status.QUARANTINED or (next_retry_at is not None and next_retry_at > now):
+            blocked_ids.add(guest_id)
+    return blocked_ids, clearable_ids, has_requeued_circuit
+
+
+def _load_blocked_guest_ids(*, now: datetime) -> set[int]:
+    """兼容既有测试入口：返回当前隔离或未到重试时间的门客 ID。"""
+    blocked_ids, _clearable_ids, _has_requeued_circuit = _load_guest_recovery_state(now=now)
+    return blocked_ids
+
+
+def _guest_does_not_exist_exceptions(guest_model: object) -> tuple[type[BaseException], ...]:
+    exc_type = getattr(guest_model, "DoesNotExist", None)
+    if isinstance(exc_type, type) and issubclass(exc_type, BaseException):
+        return (exc_type,)
+    return ()
+
+
 def _record_guest_training_failure(
     *,
     guest_id: int,
@@ -79,6 +123,7 @@ def complete_guest_training(self, guest_id: int) -> str:
     from guests.models import Guest
     from guests.services.training import finalize_guest_training
 
+    guest_missing_errors = _guest_does_not_exist_exceptions(Guest)
     try:
         guest = Guest.objects.select_related("manor").filter(pk=guest_id).first()
         if not guest:
@@ -128,6 +173,9 @@ def complete_guest_training(self, guest_id: int) -> str:
         raise self.retry(exc=exc)
     except TaskRescheduleError:
         raise
+    except guest_missing_errors:
+        logger.info("Guest %d no longer exists during training completion; skipping", guest_id)
+        return "not_found"
     except Exception as exc:
         now = timezone.now()
         _record_guest_training_failure(
@@ -153,106 +201,152 @@ def scan_guest_training(limit: int = 1000) -> int:
     It prioritizes overdue timers, then uses the remaining batch capacity to
     restart eligible real-player guests whose timer is missing.
     """
+    from core.utils.cache_lock import acquire_best_effort_lock, release_best_effort_lock
     from guests.models import Guest, GuestStatus
-    from guests.services.training import ensure_auto_training, finalize_guest_training
+    from guests.services.training import ensure_auto_training, ensure_auto_training_batch, finalize_guest_training
 
     now = timezone.now()
     batch_limit = max(0, int(limit))
     if recovery_circuit_is_open(path="guest", now=now):
         logger.warning("Guest training recovery circuit is open; preserving due training rows")
         return 0
-    due_query = (
-        Guest.objects.select_related("manor")
-        .filter(training_complete_at__isnull=False, training_complete_at__lte=now)
-        .order_by("training_complete_at", "id")
+    lock_key = "guests:scan_training:lock"
+    acquired, from_cache, lock_token = acquire_best_effort_lock(
+        lock_key,
+        timeout_seconds=120,
+        logger=logger,
+        log_context="scan_guest_training",
     )
-    due_guests = list(
-        exclude_blocked_entity_recoveries(
-            due_query,
-            scope=BotMaintenanceRecovery.Scope.GUEST,
-            now=now,
-        )[:batch_limit]
-    )
-    count = 0
-    for guest in due_guests:
-        try:
-            origin_completed_at = guest.training_complete_at
-            finalized = finalize_guest_training(guest, now=now)
-            if finalized:
-                count += 1
-                record_virtual_player_maintenance_completion(
-                    manor_id=getattr(guest, "manor_id", None),
-                    domain_event_kind="guest_training",
-                    domain_object_id=int(guest.id),
-                    origin_completed_at=origin_completed_at,
-                )
-            clear_recovery_failure(
-                scope=BotMaintenanceRecovery.Scope.GUEST,
-                entity_key=_guest_recovery_key(int(guest.id)),
-                now=now,
-            )
-        except GUEST_TASK_RETRY_EXCEPTIONS:
-            # A database/broker outage is a scan-level infrastructure failure,
-            # not a poisoned Guest.  Let Celery retry the task; successful
-            # guests before this point are already committed and the
-            # finalize operation is idempotent.
-            logger.exception("Failed to finalize guest training %d", guest.id)
-            raise
-        except Exception as exc:
-            _record_guest_training_failure(
-                guest_id=int(guest.id),
-                error=exc,
-                now=now,
-                phase="finalize_scan",
-            )
-            logger.exception("Guest training finalize was isolated for guest %d", guest.id)
-
-    remaining = batch_limit - len(due_guests)
-    if remaining <= 0:
-        return count
-
-    from gameplay.services.virtual_player_core.selectors import virtual_guest_owner_expression
-    from gameplay.services.virtual_player_core.training_gate import virtual_auto_training_write_guard
-
-    orphan_query = (
-        Guest.objects.select_related("template")
-        .filter(~virtual_guest_owner_expression() | virtual_auto_training_write_guard(now=now))
-        .exclude(manor__bot_profile__is_ladder_dedicated=True)
-        .filter(
-            status=GuestStatus.IDLE,
-            level__lt=int(GUEST.MAX_LEVEL),
-            training_complete_at__isnull=True,
+    if not acquired:
+        return 0
+    try:
+        guest_missing_errors = _guest_does_not_exist_exceptions(Guest)
+        blocked_guest_ids, clearable_guest_ids, has_requeued_circuit = _load_guest_recovery_state(now=now)
+        due_query = (
+            Guest.objects.only("id", "manor_id", "training_complete_at")
+            .filter(training_complete_at__isnull=False, training_complete_at__lte=now)
+            .order_by("training_complete_at", "id")
         )
-        .order_by("id")
-    )
-    orphan_guests = list(
-        exclude_blocked_entity_recoveries(
-            orphan_query,
-            scope=BotMaintenanceRecovery.Scope.GUEST,
-            now=now,
-        )[:remaining]
-    )
-    for guest in orphan_guests:
-        try:
-            if ensure_auto_training(guest):
-                count += 1
-            clear_recovery_failure(
-                scope=BotMaintenanceRecovery.Scope.GUEST,
-                entity_key=_guest_recovery_key(int(guest.id)),
-                now=now,
+        if blocked_guest_ids:
+            due_query = due_query.exclude(id__in=blocked_guest_ids)
+        due_guests = list(due_query[:batch_limit])
+        count = 0
+        circuit_refreshed = False
+        for guest in due_guests:
+            try:
+                origin_completed_at = guest.training_complete_at
+                finalized = finalize_guest_training(guest, now=now)
+                if finalized:
+                    count += 1
+                    record_virtual_player_maintenance_completion(
+                        manor_id=getattr(guest, "manor_id", None),
+                        domain_event_kind="guest_training",
+                        domain_object_id=int(guest.id),
+                        origin_completed_at=origin_completed_at,
+                    )
+                if int(guest.id) in clearable_guest_ids:
+                    clear_recovery_failure(
+                        scope=BotMaintenanceRecovery.Scope.GUEST,
+                        entity_key=_guest_recovery_key(int(guest.id)),
+                        now=now,
+                    )
+                    clearable_guest_ids.discard(int(guest.id))
+                    circuit_refreshed = True
+            except GUEST_TASK_RETRY_EXCEPTIONS:
+                # A database/broker outage is a scan-level infrastructure failure,
+                # not a poisoned Guest.  Let Celery retry the task; successful
+                # guests before this point are already committed and the
+                # finalize operation is idempotent.
+                logger.exception("Failed to finalize guest training %d", guest.id)
+                raise
+            except guest_missing_errors:
+                logger.info("Guest %d no longer exists during training finalization; skipping", guest.id)
+            except Exception as exc:
+                _record_guest_training_failure(
+                    guest_id=int(guest.id),
+                    error=exc,
+                    now=now,
+                    phase="finalize_scan",
+                )
+                blocked_guest_ids.add(int(guest.id))
+                logger.exception("Guest training finalize was isolated for guest %d", guest.id)
+
+        remaining = batch_limit - len(due_guests)
+        if remaining > 0:
+            from gameplay.services.virtual_player_core.selectors import virtual_guest_owner_expression
+            from gameplay.services.virtual_player_core.training_gate import virtual_auto_training_write_guard
+
+            orphan_query = (
+                Guest.objects.select_related("template")
+                .filter(~virtual_guest_owner_expression() | virtual_auto_training_write_guard(now=now))
+                .exclude(manor__bot_profile__is_ladder_dedicated=True)
+                .filter(
+                    status=GuestStatus.IDLE,
+                    level__lt=int(GUEST.MAX_LEVEL),
+                    training_complete_at__isnull=True,
+                )
+                .order_by("id")
             )
-        except GUEST_TASK_RETRY_EXCEPTIONS:
-            logger.exception("Failed to reconcile guest training %d", guest.id)
-            raise
-        except Exception as exc:
-            _record_guest_training_failure(
-                guest_id=int(guest.id),
-                error=exc,
-                now=now,
-                phase="orphan_scan",
-            )
-            logger.exception("Guest training reconciliation was isolated for guest %d", guest.id)
-    return count
+            if blocked_guest_ids:
+                orphan_query = orphan_query.exclude(id__in=blocked_guest_ids)
+            orphan_guests = list(orphan_query[:remaining])
+            orphan_chunk_size = 100
+            for start in range(0, len(orphan_guests), orphan_chunk_size):
+                chunk = orphan_guests[start : start + orphan_chunk_size]
+                try:
+                    batch_started = ensure_auto_training_batch(chunk, now=now)
+                    count += int(batch_started)
+                    for guest in chunk:
+                        if int(guest.id) in clearable_guest_ids:
+                            clear_recovery_failure(
+                                scope=BotMaintenanceRecovery.Scope.GUEST,
+                                entity_key=_guest_recovery_key(int(guest.id)),
+                                now=now,
+                            )
+                            clearable_guest_ids.discard(int(guest.id))
+                            circuit_refreshed = True
+                except GUEST_TASK_RETRY_EXCEPTIONS:
+                    logger.exception("Failed to reconcile guest training batch of %d guests", len(chunk))
+                    raise
+                except Exception:
+                    # 单批中若出现并发删除或单个毒丸异常，回退逐条隔离以保留其余健康门客进度。
+                    for guest in chunk:
+                        try:
+                            if ensure_auto_training(guest, now=now):
+                                count += 1
+                            if int(guest.id) in clearable_guest_ids:
+                                clear_recovery_failure(
+                                    scope=BotMaintenanceRecovery.Scope.GUEST,
+                                    entity_key=_guest_recovery_key(int(guest.id)),
+                                    now=now,
+                                )
+                                clearable_guest_ids.discard(int(guest.id))
+                                circuit_refreshed = True
+                        except GUEST_TASK_RETRY_EXCEPTIONS:
+                            logger.exception("Failed to reconcile guest training %d", guest.id)
+                            raise
+                        except guest_missing_errors:
+                            logger.info("Guest %d no longer exists during training reconciliation; skipping", guest.id)
+                        except Exception as exc:
+                            _record_guest_training_failure(
+                                guest_id=int(guest.id),
+                                error=exc,
+                                now=now,
+                                phase="orphan_scan",
+                            )
+                            logger.exception("Guest training reconciliation was isolated for guest %d", guest.id)
+
+        if has_requeued_circuit and not circuit_refreshed and (count > 0 or due_guests):
+            record_scope_circuit_success(scope=BotMaintenanceRecovery.Scope.GUEST, now=now)
+        return count
+    finally:
+        release_best_effort_lock(
+            lock_key,
+            from_cache=from_cache,
+            lock_token=lock_token,
+            logger=logger,
+            log_context="scan_guest_training",
+        )
 
 
 @shared_task(name="guests.complete_recruitment", bind=True, max_retries=2, default_retry_delay=30)
@@ -403,27 +497,67 @@ def scan_passive_hp_recovery(limit: int = 200) -> int:
     up.  The ``last_hp_recovery_at`` timestamp ensures idempotent recovery
     regardless of scan frequency.
     """
+    from gameplay.models import Building
     from guests.constants import TimeConstants
     from guests.models import Guest, GuestStatus
     from guests.services.health import recover_guest_hp_for_guest
 
     now = timezone.now()
     batch_limit = max(0, int(limit))
+    if batch_limit <= 0:
+        return 0
     cutoff = now - timedelta(seconds=TimeConstants.HP_RECOVERY_INTERVAL)
     max_hp_expr = guest_max_hp_expression()
-    guest_ids = list(
+    # 拆分为 status=INJURED 与 status=IDLE 两条等值扫描，命中 guest_hp_recovery_scan_idx 有序索引消除 filesort。
+    injured_rows = list(
         Guest.objects.filter(
+            status=GuestStatus.INJURED,
             last_hp_recovery_at__lte=cutoff,
-            status__in=[GuestStatus.IDLE, GuestStatus.INJURED],
         )
-        .filter(Q(current_hp__lt=max_hp_expr) | Q(status=GuestStatus.INJURED, current_hp__gte=max_hp_expr))
         .order_by("last_hp_recovery_at", "id")
-        .values_list("id", flat=True)[:batch_limit]
+        .values_list("id", "manor_id")[:batch_limit]
     )
+    remaining = batch_limit - len(injured_rows)
+    idle_rows: list[tuple[int, int]] = []
+    if remaining > 0:
+        idle_rows = list(
+            Guest.objects.filter(
+                status=GuestStatus.IDLE,
+                last_hp_recovery_at__lte=cutoff,
+                current_hp__lt=max_hp_expr,
+            )
+            .order_by("last_hp_recovery_at", "id")
+            .values_list("id", "manor_id")[:remaining]
+        )
+    candidate_rows = injured_rows + idle_rows
+    if not candidate_rows:
+        return 0
+    manor_ids = {int(manor_id) for _guest_id, manor_id in candidate_rows if manor_id is not None}
+    from core.config import BuildingKeys
+
+    bathhouse_levels = dict(
+        Building.objects.filter(
+            manor_id__in=manor_ids,
+            building_type__key=BuildingKeys.BATHHOUSE,
+        ).values_list("manor_id", "level")
+    )
+    import inspect
+
+    accepts_hp_multiplier = "hp_multiplier" in inspect.signature(recover_guest_hp_for_guest).parameters
+    hp_multipliers = {manor_id: 1.0 + int(bathhouse_levels.get(manor_id, 0) or 0) * 0.10 for manor_id in manor_ids}
     count = 0
-    for guest_id in guest_ids:
+    for guest_id, manor_id in candidate_rows:
         try:
-            if recover_guest_hp_for_guest(int(guest_id), now=now):
+            recovered = (
+                recover_guest_hp_for_guest(
+                    int(guest_id),
+                    now=now,
+                    hp_multiplier=hp_multipliers.get(int(manor_id)) if manor_id is not None else None,
+                )
+                if accepts_hp_multiplier
+                else recover_guest_hp_for_guest(int(guest_id), now=now)
+            )
+            if recovered:
                 count += 1
         except GUEST_TASK_RETRY_EXCEPTIONS:
             # Per-guest HP recovery failure should not abort the scan.
@@ -467,33 +601,53 @@ def process_daily_loyalty(self) -> str:
     """
     import hashlib
 
-    from django.db.models import F, Q
+    from django.db.models import Exists, F, OuterRef, Q
     from django.db.models.functions import Greatest, Least
 
     from gameplay.services.utils.messages import create_message
     from guests.models import Guest, SalaryPayment
     from guests.services.loyalty import VIRTUAL_PLAYER_GUEST_LOYALTY
 
+    def _chunked_guest_update(
+        queryset,
+        *,
+        chunk_size: int = 500,
+        idempotency_filter: Q | None = None,
+        **update_kwargs,
+    ) -> int:
+        total_updated = 0
+        last_id = 0
+        while True:
+            chunk_ids = list(queryset.filter(id__gt=last_id).order_by("id").values_list("id", flat=True)[:chunk_size])
+            if not chunk_ids:
+                break
+            update_qs = Guest.objects.filter(id__in=chunk_ids)
+            if idempotency_filter is not None:
+                update_qs = update_qs.filter(idempotency_filter)
+            total_updated += update_qs.update(**update_kwargs)
+            last_id = int(chunk_ids[-1])
+            if len(chunk_ids) < chunk_size:
+                break
+        return total_updated
+
     try:
         today = timezone.localdate()
         yesterday = today - timedelta(days=1)
         yesterday_start = timezone.make_aware(datetime.combine(yesterday, time.min))
 
-        paid_guest_ids_qs = SalaryPayment.objects.filter(for_date=yesterday).values_list("guest_id", flat=True)
-        virtual_normalized_count = (
-            Guest.objects.filter(manor__bot_profile__isnull=False)
-            .exclude(
+        paid_yesterday_exists = Exists(SalaryPayment.objects.filter(for_date=yesterday, guest_id=OuterRef("pk")))
+        virtual_normalized_count = _chunked_guest_update(
+            Guest.objects.filter(manor__bot_profile__isnull=False).exclude(
                 loyalty=VIRTUAL_PLAYER_GUEST_LOYALTY,
                 injury_loyalty_processed_at__isnull=True,
-            )
-            .update(
-                loyalty=VIRTUAL_PLAYER_GUEST_LOYALTY,
-                loyalty_processed_for_date=today,
-                injury_loyalty_processed_at=None,
-            )
+            ),
+            loyalty=VIRTUAL_PLAYER_GUEST_LOYALTY,
+            loyalty_processed_for_date=today,
+            injury_loyalty_processed_at=None,
         )
+        unprocessed_today_filter = Q(loyalty_processed_for_date__lt=today) | Q(loyalty_processed_for_date__isnull=True)
         base_qs = Guest.objects.filter(
-            (Q(loyalty_processed_for_date__lt=today) | Q(loyalty_processed_for_date__isnull=True)),
+            unprocessed_today_filter,
             manor__bot_profile__isnull=True,
         )
 
@@ -503,18 +657,24 @@ def process_daily_loyalty(self) -> str:
         creation_day_exempt_qs = base_qs.filter(created_at__gte=yesterday_start)
         salary_eligible_qs = base_qs.filter(created_at__lt=yesterday_start)
 
-        paid_qs = salary_eligible_qs.filter(id__in=paid_guest_ids_qs)
-        unpaid_qs = salary_eligible_qs.exclude(id__in=paid_guest_ids_qs)
+        paid_qs = salary_eligible_qs.filter(paid_yesterday_exists)
+        unpaid_qs = salary_eligible_qs.filter(~paid_yesterday_exists)
 
-        increased_count = paid_qs.update(
+        increased_count = _chunked_guest_update(
+            paid_qs,
+            idempotency_filter=unprocessed_today_filter,
             loyalty=Least(100, F("loyalty") + 1),
             loyalty_processed_for_date=today,
         )
-        decreased_count = unpaid_qs.update(
+        decreased_count = _chunked_guest_update(
+            unpaid_qs,
+            idempotency_filter=unprocessed_today_filter,
             loyalty=Greatest(0, F("loyalty") - 1),
             loyalty_processed_for_date=today,
         )
-        exempt_count = creation_day_exempt_qs.update(
+        exempt_count = _chunked_guest_update(
+            creation_day_exempt_qs,
+            idempotency_filter=unprocessed_today_filter,
             loyalty_processed_for_date=today,
         )
 
@@ -534,7 +694,7 @@ def process_daily_loyalty(self) -> str:
                 loyalty__lt=30,
                 manor__bot_profile__isnull=True,
             )
-            .exclude(id__in=paid_guest_ids_qs)
+            .filter(~paid_yesterday_exists)
             .exclude(template__key__in=CUSTOM_GUEST_TEMPLATE_KEYS)
             .values_list("id", flat=True)
         )
@@ -628,7 +788,14 @@ def _process_defection_batch(guest_ids: list[int], *, create_message: Callable) 
                     continue
                 if is_custom_guest(guest):
                     continue
-                # 已派出的赛季队伍保持门客实体至归队；归队后恢复正常叛逃规则。
+                # 处于出征/打工/竞技或活跃任务/踢馆/赛季占用中的门客延迟叛逃至归队后处理。
+                from guests.models import GuestStatus
+                from guests.services.status import collect_injury_recovery_occupied_guest_ids
+
+                if guest.status not in {GuestStatus.IDLE, GuestStatus.INJURED, GuestStatus.VACATION}:
+                    continue
+                if collect_injury_recovery_occupied_guest_ids(locked_manor.pk, [guest.pk]):
+                    continue
                 if SeasonExpedition.objects.filter(guests=guest).exclude(status="completed").exists():
                     continue
                 guest.manor = locked_manor

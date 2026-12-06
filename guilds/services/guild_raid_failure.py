@@ -7,6 +7,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from battle.models import TroopTemplate
+from core.utils.db_locks import self_lock_targets
 
 from ..models import GuildRaidRun
 from . import guild_troops
@@ -42,7 +43,7 @@ def fail_guild_raid_and_release_resources(
         require_active=False,
     )
     locked_run = (
-        GuildRaidRun.objects.select_for_update()
+        GuildRaidRun.objects.select_for_update(of=self_lock_targets())
         .select_related("attacker_guild", "defender_guild", "battle_report")
         .filter(pk=run_id)
         .first()
@@ -50,12 +51,12 @@ def fail_guild_raid_and_release_resources(
     if locked_run is None:
         return False
     is_inactive_attacker_failure = failure_reason == GuildRaidRun.FailureReason.INACTIVE_ATTACKER_GUILD
-    if locked_run.status in {
-        GuildRaidRun.Status.COMPLETED,
-        GuildRaidRun.Status.RETREATED,
-    }:
+    if locked_run.status == GuildRaidRun.Status.COMPLETED:
         return False
-    if locked_run.status == GuildRaidRun.Status.RETURNING and not is_inactive_attacker_failure:
+    if (
+        locked_run.status in {GuildRaidRun.Status.RETURNING, GuildRaidRun.Status.RETREATED}
+        and not is_inactive_attacker_failure
+    ):
         return False
     if locked_run.battle_report_id is not None and not is_inactive_attacker_failure:
         return False

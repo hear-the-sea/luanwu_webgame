@@ -19,7 +19,11 @@ BASE_DIR = Path(__file__).resolve().parent.parent.parent
 
 load_dotenv(BASE_DIR / ".env")
 
-RUNNING_TESTS = ("pytest" in sys.modules) or ("test" in sys.argv) or ("pytest" in os.path.basename(sys.argv[0] or ""))
+RUNNING_TESTS = (
+    ("pytest" in sys.modules)
+    or (len(sys.argv) > 1 and sys.argv[1] == "test")
+    or ("pytest" in os.path.basename(sys.argv[0] or ""))
+)
 
 
 def env(key: str, default: str = "") -> str:
@@ -248,9 +252,6 @@ REST_FRAMEWORK = {
     "DEFAULT_THROTTLE_RATES": {
         "anon": "100/hour",
         "user": "1000/hour",
-        "recruit": "20/hour",
-        "battle": "100/hour",
-        "claim": "50/hour",
     },
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
 }

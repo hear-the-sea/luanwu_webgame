@@ -38,11 +38,17 @@ def test_loot_box_logs_and_tracks_skipped_bonus_items(monkeypatch, caplog, djang
     monkeypatch.setattr("gameplay.services.inventory.use.inventory_random.random", lambda: 0.0)
     monkeypatch.setattr("gameplay.services.inventory.use.inventory_random.choice", lambda keys: keys[0])
 
+    ItemTemplate.objects.create(
+        key="missing_bonus_item",
+        name="异常奖励技能书",
+        effect_type=ItemTemplate.EffectType.SKILL_BOOK,
+    )
+
     def _raise_bonus_item_error(*_args, **_kwargs):
         raise ItemNotFoundError("bonus item template missing")
 
     monkeypatch.setattr(
-        "gameplay.services.inventory.use.add_item_to_inventory",
+        "gameplay.services.inventory.use.add_item_to_inventory_locked",
         _raise_bonus_item_error,
     )
 

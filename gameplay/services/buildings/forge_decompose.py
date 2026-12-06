@@ -165,13 +165,25 @@ def decompose_equipment(
         if template.rarity not in supported_rarities:
             raise ForgeOperationError("仅绿色及以上装备可分解")
 
-        rewards = _normalize_decompose_reward_mapping(
-            roll_decompose_rewards(template.rarity, quantity, config),
-            contract_name="forge decompose rewards",
-        )
         bound_used = consume_inventory_item_locked(locked_item, quantity)
-        for reward_key, reward_amount in rewards.items():
-            add_item_to_inventory_locked(locked_manor, reward_key, reward_amount, is_bound=bool(bound_used))
+        unbound_used = quantity - bound_used
+        rewards: dict[str, int] = {}
+        if bound_used > 0:
+            bound_rewards = _normalize_decompose_reward_mapping(
+                roll_decompose_rewards(template.rarity, bound_used, config),
+                contract_name="forge decompose rewards",
+            )
+            for reward_key, reward_amount in bound_rewards.items():
+                add_item_to_inventory_locked(locked_manor, reward_key, reward_amount, is_bound=True)
+                rewards[reward_key] = rewards.get(reward_key, 0) + reward_amount
+        if unbound_used > 0:
+            unbound_rewards = _normalize_decompose_reward_mapping(
+                roll_decompose_rewards(template.rarity, unbound_used, config),
+                contract_name="forge decompose rewards",
+            )
+            for reward_key, reward_amount in unbound_rewards.items():
+                add_item_to_inventory_locked(locked_manor, reward_key, reward_amount, is_bound=False)
+                rewards[reward_key] = rewards.get(reward_key, 0) + reward_amount
 
     return {
         "equipment_key": equipment_key,

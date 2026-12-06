@@ -213,11 +213,13 @@ def finalize_equipment_production_locked(
     # Inventory capacity is serialized by Manor.  Lock it before the
     # production row so completion has the same Manor -> production ->
     # InventoryItem order as the other warehouse writers.
+    from core.utils.db_locks import self_lock_targets
+
     from ...models import Manor
 
     locked_manor = Manor.objects.select_for_update().get(pk=production.manor_id)
     locked_production = (
-        equipment_production_model.objects.select_for_update()
+        equipment_production_model.objects.select_for_update(of=self_lock_targets())
         .select_related("manor", "manor__user")
         .get(pk=production.pk)
     )

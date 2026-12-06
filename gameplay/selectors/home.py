@@ -104,11 +104,10 @@ def get_home_context(manor, *, production_basis: ResourceProductionBasis | None 
 
     cache_key = CacheKeys.home_hourly_rates(manor.pk)
     hourly_rates = _safe_cache_get(cache_key)
-    reused_read_basis: ResourceProductionBasis | None = None
+    reused_read_basis: ResourceProductionBasis | None = production_basis
     if hourly_rates is None:
         if production_basis is not None:
             hourly_rates = dict(production_basis.hourly_rates)
-            reused_read_basis = production_basis
         else:
             hourly_rates = get_hourly_rates(manor)
         _safe_cache_set(cache_key, hourly_rates, timeout=settings.HOME_STATS_CACHE_TTL_SECONDS)

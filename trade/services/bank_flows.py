@@ -11,6 +11,11 @@ from core.utils.infrastructure import (
 )
 
 from .bank_pricing import GoldBarPricingUnavailableError
+from .rate_calculations import calculate_dynamic_rate as _default_calculate_dynamic_rate
+from .rate_calculations import calculate_gold_bar_cost as _default_calculate_gold_bar_cost
+from .rate_calculations import calculate_next_rate as _default_calculate_next_rate
+from .rate_calculations import calculate_supply_factor as _default_calculate_supply_factor
+from .rate_calculations import resolve_calculate_supply_factor
 
 logger = logging.getLogger(__name__)
 BANK_RATE_DISPLAY_EXCEPTIONS: InfrastructureExceptions = (ProgrammingError,) + combine_infrastructure_exceptions(
@@ -34,15 +39,27 @@ def execute_gold_bar_exchange(
     build_exchange_result,
 ):
     quantity = normalize_positive_quantity(quantity)
+    prefetched_supply_factor: float | None = None
+    if calculate_gold_bar_cost is _default_calculate_gold_bar_cost:
+        supply_factor_fn = resolve_calculate_supply_factor(_default_calculate_supply_factor)
+        prefetched_supply_factor = supply_factor_fn(fail_closed=True)
 
     with transaction_atomic():
         manor_locked = manor_model.objects.select_for_update().get(pk=manor.pk)
-        cost_info = calculate_gold_bar_cost(manor_locked, quantity, fail_closed=True)
+        if prefetched_supply_factor is not None:
+            cost_info = calculate_gold_bar_cost(
+                manor_locked,
+                quantity,
+                supply_factor=prefetched_supply_factor,
+                fail_closed=True,
+            )
+        else:
+            cost_info = calculate_gold_bar_cost(manor_locked, quantity, fail_closed=True)
         total_cost = spend_exchange_cost_locked(manor_locked, quantity, cost_info)
         grant_gold_bars_locked(manor_locked, quantity)
         record_gold_bar_exchange_locked(manor_locked, quantity, total_cost)
+        transaction.on_commit(clear_supply_cache)
 
-    clear_supply_cache()
     return build_exchange_result(manor, quantity, cost_info)
 
 
@@ -96,10 +113,22 @@ def build_bank_info_payload(
 
     today_count = get_today_exchange_count(manor)
     supply_factor = calculate_supply_factor_from_supply(effective_supply)
-    current_rate = calculate_dynamic_rate(manor, supply_factor=supply_factor)
-    next_rate = calculate_next_rate(manor, supply_factor=supply_factor)
+    current_rate = (
+        calculate_dynamic_rate(manor, supply_factor=supply_factor, today_count=today_count)
+        if calculate_dynamic_rate is _default_calculate_dynamic_rate
+        else calculate_dynamic_rate(manor, supply_factor=supply_factor)
+    )
+    next_rate = (
+        calculate_next_rate(manor, supply_factor=supply_factor, today_count=today_count)
+        if calculate_next_rate is _default_calculate_next_rate
+        else calculate_next_rate(manor, supply_factor=supply_factor)
+    )
     progressive_factor = calculate_progressive_factor(today_count)
-    cost_info = calculate_gold_bar_cost(manor, 1, supply_factor=supply_factor)
+    cost_info = (
+        calculate_gold_bar_cost(manor, 1, supply_factor=supply_factor, today_count=today_count)
+        if calculate_gold_bar_cost is _default_calculate_gold_bar_cost
+        else calculate_gold_bar_cost(manor, 1, supply_factor=supply_factor)
+    )
 
     return {
         "gold_bar_base_price": gold_bar_base_price,

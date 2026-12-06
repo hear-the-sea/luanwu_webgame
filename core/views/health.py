@@ -36,6 +36,7 @@ _DEGRADED_COMPONENTS = [
     "celery_dispatch_failed",
 ]
 _READY_CACHE_KEY = "health:ready:payload:v1"
+_WORKER_HEARTBEAT_MAX_CLOCK_SKEW_SECONDS = 5.0
 
 
 class HealthCheckFailure(RuntimeError):
@@ -244,7 +245,11 @@ def _check_celery_workers_ready() -> tuple[bool, str | None]:
         missing = []
         for queue in queues:
             seen = cache.get(worker_queue_heartbeat_key(queue))
-            if not isinstance(seen, (int, float)) or not 0 <= now - seen <= max_age:
+            if (
+                isinstance(seen, bool)
+                or not isinstance(seen, (int, float))
+                or not -_WORKER_HEARTBEAT_MAX_CLOCK_SKEW_SECONDS <= now - seen <= max_age
+            ):
                 missing.append(queue)
         if missing:
             raise HealthCheckFailure(f"Celery queues stopped executing probes: {', '.join(missing)}")
@@ -273,7 +278,8 @@ def _check_celery_roundtrip_ready() -> tuple[bool, str | None]:
     timeout_seconds = max(0.5, float(getattr(settings, "HEALTH_CHECK_CELERY_ROUNDTRIP_TIMEOUT_SECONDS", 3.0)))
     async_result = None
     try:
-        async_result = celery_health_ping.apply_async()
+        expires_seconds = max(5.0, timeout_seconds + _WORKER_HEARTBEAT_MAX_CLOCK_SKEW_SECONDS)
+        async_result = celery_health_ping.apply_async(expires=expires_seconds)
         response = async_result.get(timeout=timeout_seconds, disable_sync_subtasks=False)
         if response != "pong":
             raise HealthCheckFailure(f"unexpected Celery roundtrip payload: {response!r}")

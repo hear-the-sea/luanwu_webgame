@@ -27,6 +27,7 @@ logger = logging.getLogger(__name__)
 
 EMAIL_DELIVERY_LEASE_SECONDS = 120
 EMAIL_DELIVERY_MAX_ATTEMPTS = 4
+EMAIL_DELIVERY_PENDING_GRACE_SECONDS = 60
 EMAIL_DELIVERY_RETRY_BASE_SECONDS = 60
 EMAIL_DELIVERY_SCAN_BATCH_SIZE = 100
 
@@ -111,9 +112,14 @@ def _retry_at(now: datetime, attempts: int, *, next_day: bool = False) -> dateti
 
 
 def _claim_delivery(delivery_id: int, *, now: datetime) -> _DeliverySnapshot | None:
+    from core.utils.db_locks import self_lock_targets
+
     with transaction.atomic():
         delivery = (
-            EmailVerificationDelivery.objects.select_for_update().select_related("user").filter(pk=delivery_id).first()
+            EmailVerificationDelivery.objects.select_for_update(of=self_lock_targets())
+            .select_related("user")
+            .filter(pk=delivery_id)
+            .first()
         )
         if delivery is None:
             return None
@@ -193,12 +199,17 @@ def _switch_to_fallback_provider(
     delivery_id: int,
     *,
     current_provider: str,
+    expected_attempts: int,
     now: datetime,
 ) -> tuple[str, int] | None:
     fallback_provider = alternate_email_provider(current_provider)
     with transaction.atomic():
         delivery = EmailVerificationDelivery.objects.select_for_update().filter(pk=delivery_id).first()
-        if delivery is None or delivery.status != EmailVerificationDelivery.Status.PROCESSING:
+        if (
+            delivery is None
+            or delivery.status != EmailVerificationDelivery.Status.PROCESSING
+            or delivery.attempts != expected_attempts
+        ):
             return None
         if delivery.fallback_used:
             return None
@@ -216,11 +227,12 @@ def _switch_to_fallback_provider(
         return fallback_provider, delivery.attempts
 
 
-def _mark_sent(snapshot: _DeliverySnapshot, *, now: datetime) -> None:
+def _mark_sent(snapshot: _DeliverySnapshot, *, now: datetime) -> bool:
     with transaction.atomic():
         updated = EmailVerificationDelivery.objects.filter(
             pk=snapshot.delivery_id,
             status=EmailVerificationDelivery.Status.PROCESSING,
+            attempts=snapshot.attempts,
         ).update(
             status=EmailVerificationDelivery.Status.SENT,
             sent_at=now,
@@ -232,6 +244,7 @@ def _mark_sent(snapshot: _DeliverySnapshot, *, now: datetime) -> None:
         )
         if updated:
             User.objects.filter(pk=snapshot.user_id).update(email_verification_last_provider=snapshot.provider)
+        return bool(updated)
 
 
 def _mark_delivery_error(
@@ -239,7 +252,7 @@ def _mark_delivery_error(
     error: EmailVerificationDeliveryError,
     *,
     now: datetime,
-) -> None:
+) -> bool:
     if error.handoff_unknown:
         status = EmailVerificationDelivery.Status.UNKNOWN
         next_attempt_at = None
@@ -257,9 +270,10 @@ def _mark_delivery_error(
         next_attempt_at = None
 
     error_text = f"{type(error).__name__}: {error}"
-    EmailVerificationDelivery.objects.filter(
+    updated = EmailVerificationDelivery.objects.filter(
         pk=snapshot.delivery_id,
         status=EmailVerificationDelivery.Status.PROCESSING,
+        attempts=snapshot.attempts,
     ).update(
         status=status,
         next_attempt_at=next_attempt_at,
@@ -268,6 +282,7 @@ def _mark_delivery_error(
         last_error=error_text[:4000],
         updated_at=now,
     )
+    return bool(updated)
 
 
 def process_email_verification_delivery(delivery_id: int) -> bool:
@@ -286,6 +301,7 @@ def process_email_verification_delivery(delivery_id: int) -> bool:
             EmailVerificationDelivery.objects.filter(
                 pk=snapshot.delivery_id,
                 status=EmailVerificationDelivery.Status.PROCESSING,
+                attempts=snapshot.attempts,
             ).update(
                 status=EmailVerificationDelivery.Status.FAILED,
                 lease_until=None,
@@ -306,6 +322,7 @@ def process_email_verification_delivery(delivery_id: int) -> bool:
                 fallback_result = _switch_to_fallback_provider(
                     snapshot.delivery_id,
                     current_provider=snapshot.provider,
+                    expected_attempts=snapshot.attempts,
                     now=timezone.now(),
                 )
                 if fallback_result:
@@ -330,7 +347,15 @@ def process_email_verification_delivery(delivery_id: int) -> bool:
             )
             return False
 
-        _mark_sent(snapshot, now=timezone.now())
+        if not _mark_sent(snapshot, now=timezone.now()):
+            logger.warning(
+                "Email verification delivery completion ignored because claim was superseded: "
+                "delivery_id=%s provider=%s attempts=%s",
+                snapshot.delivery_id,
+                snapshot.provider,
+                snapshot.attempts,
+            )
+            return False
         logger.info(
             "Email verification delivery completed: delivery_id=%s provider=%s attempts=%s",
             snapshot.delivery_id,
@@ -344,10 +369,15 @@ def schedule_due_email_verification_deliveries(*, limit: int = EMAIL_DELIVERY_SC
     """Enqueue due and lease-expired outbox rows for recovery."""
 
     now = timezone.now()
+    pending_before = now - timedelta(seconds=EMAIL_DELIVERY_PENDING_GRACE_SECONDS)
     normalized_limit = max(1, min(int(limit), 1000))
     delivery_ids = list(
         EmailVerificationDelivery.objects.filter(
-            Q(status=EmailVerificationDelivery.Status.PENDING, next_attempt_at__isnull=True)
+            Q(
+                status=EmailVerificationDelivery.Status.PENDING,
+                next_attempt_at__isnull=True,
+                created_at__lte=pending_before,
+            )
             | Q(status=EmailVerificationDelivery.Status.RETRY, next_attempt_at__lte=now)
             | Q(status=EmailVerificationDelivery.Status.PROCESSING, lease_until__lte=now)
         )
@@ -375,6 +405,7 @@ def schedule_due_email_verification_deliveries(*, limit: int = EMAIL_DELIVERY_SC
 __all__ = [
     "EMAIL_DELIVERY_LEASE_SECONDS",
     "EMAIL_DELIVERY_MAX_ATTEMPTS",
+    "EMAIL_DELIVERY_PENDING_GRACE_SECONDS",
     "EMAIL_DELIVERY_RETRY_BASE_SECONDS",
     "EMAIL_DELIVERY_SCAN_BATCH_SIZE",
     "create_email_verification_delivery",

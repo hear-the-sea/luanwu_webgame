@@ -31,7 +31,11 @@ def test_invalidate_recruitment_hall_cache_deletes_versioned_key(django_user_mod
 
 
 @pytest.mark.django_db
-def test_recruit_guest_invalidates_cached_empty_recruitment_hall_context(game_data, django_user_model):
+def test_recruit_guest_invalidates_cached_empty_recruitment_hall_context(
+    game_data,
+    django_user_model,
+    django_capture_on_commit_callbacks,
+):
     user = django_user_model.objects.create_user(username="recruit_cache_refresh", password="pass123")
     manor = ensure_manor(user)
     manor.silver = 500000
@@ -45,7 +49,8 @@ def test_recruit_guest_invalidates_cached_empty_recruitment_hall_context(game_da
     cached_before = get_recruitment_hall_context(manor, records_limit=5)
     assert cached_before["candidate_count"] == 0
 
-    recruit_guest(manor, pool, seed=11)
+    with django_capture_on_commit_callbacks(execute=True):
+        recruit_guest(manor, pool, seed=11)
     expected_count = manor.candidates.count()
     assert expected_count > 0
 

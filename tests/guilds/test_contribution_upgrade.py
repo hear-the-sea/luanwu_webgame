@@ -297,3 +297,40 @@ class TestGuildUpgrade:
 
         with pytest.raises(GuildValidationError, match="最高等级"):
             guild_service.upgrade_guild(guild, user_with_gold_bars)
+
+
+@pytest.mark.django_db
+def test_weekly_contribution_resets_aligned_to_monday_on_donate_and_midweek_task(user_with_gold_bars, monkeypatch):
+    from datetime import date
+
+    guild = guild_service.create_guild(user=user_with_gold_bars, name="周一对齐帮", description="")
+    member = GuildMember.objects.get(user=user_with_gold_bars, guild=guild)
+    manor = Manor.objects.get(user=user_with_gold_bars)
+    manor.silver = 100_000
+    manor.silver_capacity = 100_000
+    manor.save(update_fields=["silver", "silver_capacity"])
+
+    wednesday = date(2026, 12, 9)
+    monday = date(2026, 12, 7)
+    last_sunday = date(2026, 12, 6)
+    monkeypatch.setattr("guilds.services.contribution.timezone.localdate", lambda: wednesday)
+
+    # 上周残留周贡献在周三捐献时应自动清零并重设为本周一
+    GuildMember.objects.filter(pk=member.pk).update(weekly_contribution=500, weekly_reset_at=last_sunday)
+    contribution_service.donate_resource(member, "silver", 10_000)
+    member.refresh_from_db()
+    assert member.weekly_contribution == 10
+    assert member.weekly_reset_at == monday
+
+    # 周三重复执行 reset_weekly_contributions 不得清空本周已累计贡献
+    contribution_service.reset_weekly_contributions()
+    member.refresh_from_db()
+    assert member.weekly_contribution == 10
+    assert member.weekly_reset_at == monday
+
+    # 若成员 weekly_reset_at 仍早于本周一，reset_weekly_contributions 应将其归零并更新到本周一
+    GuildMember.objects.filter(pk=member.pk).update(weekly_contribution=88, weekly_reset_at=last_sunday)
+    contribution_service.reset_weekly_contributions()
+    member.refresh_from_db()
+    assert member.weekly_contribution == 0
+    assert member.weekly_reset_at == monday

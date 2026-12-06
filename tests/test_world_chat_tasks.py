@@ -228,34 +228,46 @@ def test_scan_world_chat_attempts_requires_positive_integer_batch(monkeypatch, b
         world_chat.scan_world_chat_attempts_task.run(batch_size=batch_size)
 
 
-def test_scan_world_chat_attempts_aborts_and_retries_shared_infrastructure_failure(
+def test_scan_world_chat_attempts_isolates_per_attempt_infrastructure_failure_and_retries(
     monkeypatch,
     user_factory,
 ):
     from gameplay.services.world_chat_delivery import WorldChatInfrastructureError
     from gameplay.tasks import world_chat
 
-    _attempt(user_factory, status=WorldChatSendAttempt.Status.REFUND_PENDING)
-    _attempt(user_factory, status=WorldChatSendAttempt.Status.PENDING, age_seconds=60)
-    infrastructure_error = WorldChatInfrastructureError("shared redis down")
-    monkeypatch.setattr(
-        world_chat,
-        "refund_world_chat_attempt",
-        lambda _attempt_id: (_ for _ in ()).throw(infrastructure_error),
-    )
+    failing_refund = _attempt(user_factory, status=WorldChatSendAttempt.Status.REFUND_PENDING)
+    healthy_refund = _attempt(user_factory, status=WorldChatSendAttempt.Status.REFUND_PENDING)
+    failing_publish = _attempt(user_factory, status=WorldChatSendAttempt.Status.PENDING, age_seconds=60)
+    healthy_publish = _attempt(user_factory, status=WorldChatSendAttempt.Status.PENDING, age_seconds=60)
+    refund_error = WorldChatInfrastructureError("row lock timeout")
+    publish_error = WorldChatInfrastructureError("transient redis blip")
+
+    refund_calls = []
+
+    def _refund(attempt_id):
+        refund_calls.append(attempt_id)
+        if attempt_id == failing_refund.pk:
+            raise refund_error
+        return True
+
     publish_calls = []
-    monkeypatch.setattr(
-        world_chat,
-        "publish_world_chat_attempt",
-        lambda attempt_id: publish_calls.append(attempt_id),
-    )
+
+    def _publish(attempt_id):
+        publish_calls.append(attempt_id)
+        if attempt_id == failing_publish.pk:
+            raise publish_error
+        return True
+
+    monkeypatch.setattr(world_chat, "refund_world_chat_attempt", _refund)
+    monkeypatch.setattr(world_chat, "publish_world_chat_attempt", _publish)
     captured = _capture_retry(monkeypatch, world_chat.scan_world_chat_attempts_task)
 
     with pytest.raises(_RetryRequested, match="retry requested"):
         world_chat.scan_world_chat_attempts_task.run(batch_size=100)
 
-    assert captured["exc"] is infrastructure_error
-    assert publish_calls == []
+    assert captured["exc"] is refund_error
+    assert refund_calls == [failing_refund.pk, healthy_refund.pk]
+    assert publish_calls == [failing_publish.pk, healthy_publish.pk]
 
 
 def test_scan_world_chat_attempts_does_not_hide_unknown_errors(monkeypatch, user_factory):

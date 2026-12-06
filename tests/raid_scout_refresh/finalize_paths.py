@@ -209,3 +209,88 @@ def test_finalize_scout_detected_message_runs_after_commit_and_failure_does_not_
             "countdown": record.travel_time,
         }
     ]
+
+
+@pytest.mark.django_db
+def test_scout_finalize_return_and_retreat_prelock_manors_in_sorted_pk_order_before_record(
+    django_user_model, monkeypatch
+):
+    from django.db.models.query import QuerySet
+
+    from gameplay.models import Manor
+
+    first_manor, second_manor = build_attacker_defender(
+        django_user_model,
+        attacker_username="scout_lock_order_low",
+        defender_username="scout_lock_order_high",
+    )
+    # 故意让 attacker.pk > defender.pk，验证仍按 sorted(pk) 先锁 Manor 再锁 ScoutRecord(of=...)。
+    attacker, defender = (
+        (second_manor, first_manor) if second_manor.pk > first_manor.pk else (first_manor, second_manor)
+    )
+    expected_manor_ids = sorted([attacker.pk, defender.pk])
+
+    monkeypatch.setattr(scout_service, "_roll_scout_success", lambda: 0.9)
+    monkeypatch.setattr(scout_service.scout_followups, "schedule_scout_followup", lambda *_args, **_kwargs: None)
+    monkeypatch.setattr(
+        scout_service.scout_followups, "schedule_scout_return_completion", lambda *_args, **_kwargs: None
+    )
+    monkeypatch.setattr(
+        scout_service.scout_followups, "schedule_scout_return_completion_after_retreat", lambda *_args, **_kwargs: None
+    )
+
+    events: list[tuple[str, object]] = []
+    original_select_for_update = QuerySet.select_for_update
+    original_filter = QuerySet.filter
+
+    def _spy_sfu(qs, *args, **kwargs):
+        if qs.model in (Manor, ScoutRecord):
+            events.append((qs.model.__name__, "of" in kwargs))
+        return original_select_for_update(qs, *args, **kwargs)
+
+    locked_manor_id_lists: list[list[int]] = []
+
+    def _spy_filter(qs, *args, **kwargs):
+        if qs.model is Manor and "pk__in" in kwargs:
+            locked_manor_id_lists.append(list(kwargs["pk__in"]))
+        return original_filter(qs, *args, **kwargs)
+
+    monkeypatch.setattr(QuerySet, "select_for_update", _spy_sfu)
+    monkeypatch.setattr(QuerySet, "filter", _spy_filter)
+
+    now = timezone.now()
+    rec_finalize = ScoutRecord.objects.create(
+        attacker=attacker,
+        defender=defender,
+        status=ScoutRecord.Status.SCOUTING,
+        scout_cost=1,
+        success_rate=0.0,
+        travel_time=30,
+        complete_at=now,
+    )
+    scout_service.finalize_scout(rec_finalize, now=now)
+    assert events == [("Manor", False), ("ScoutRecord", True)]
+    assert locked_manor_id_lists == [expected_manor_ids]
+
+    events.clear()
+    locked_manor_id_lists.clear()
+    scout_service.finalize_scout_return(rec_finalize, now=now + timedelta(seconds=30))
+    assert events == [("Manor", False), ("ScoutRecord", True)]
+    assert locked_manor_id_lists == [expected_manor_ids]
+
+    events.clear()
+    locked_manor_id_lists.clear()
+    rec_retreat = ScoutRecord.objects.create(
+        attacker=attacker,
+        defender=defender,
+        status=ScoutRecord.Status.SCOUTING,
+        scout_cost=1,
+        success_rate=0.5,
+        travel_time=60,
+        complete_at=now + timedelta(seconds=60),
+    )
+    scout_service.request_scout_retreat(rec_retreat)
+    # 撤退时先按 sorted(pk) 预锁双方 Manor，再以 of=self_lock_targets() 锁 ScoutRecord；
+    # 后续 _restore_scout_troops 仅重入已持锁的 attacker Manor。
+    assert events[:2] == [("Manor", False), ("ScoutRecord", True)]
+    assert locked_manor_id_lists == [expected_manor_ids]
