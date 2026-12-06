@@ -210,6 +210,14 @@ def count_dedicated_ladder_bot_profiles() -> int:
     return BotProfile.objects.filter(is_ladder_dedicated=True).count()
 
 
+def count_dedicated_ladder_bot_profiles_by_tier(*, rookie_quantile_threshold: float = 0.50) -> tuple[int, int]:
+    """返回排位专属宿敌的 (常驻新秀数量, 动态中高段宿敌数量)。"""
+    base_qs = BotProfile.objects.filter(is_ladder_dedicated=True)
+    rookie_count = base_qs.filter(ladder_target_quantile__lt=float(rookie_quantile_threshold)).count()
+    high_count = base_qs.filter(ladder_target_quantile__gte=float(rookie_quantile_threshold)).count()
+    return int(rookie_count), int(high_count)
+
+
 _LADDER_ORDINARY_BAND_TIERS: tuple[tuple[tuple[str, ...], float], ...] = (
     # 40% 新手/前期（newbie/early）：托底游侠段位，确保新玩家在开服中后期仍能稳定匹配到实力相近对手
     (("newbie", "early"), 0.40),
@@ -345,6 +353,7 @@ __all__ = [
     "configured_population_value",
     "configured_technology_keys",
     "count_dedicated_ladder_bot_profiles",
+    "count_dedicated_ladder_bot_profiles_by_tier",
     "get_ladder_bot_meta_by_manor_ids",
     "is_bot_manor",
     "is_bot_manor_id",

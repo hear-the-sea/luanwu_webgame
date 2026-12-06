@@ -204,7 +204,8 @@ season_rewards:
 virtual_players:
   enabled: true
   reused_ordinary_target: 300
-  dedicated_high_tier_target: 200
+  dedicated_newbie_target: 40
+  dedicated_high_tier_target: 160
   sync_batch_size: 40
   simulation_pairs_per_run: 250
   real_sample_days: 14

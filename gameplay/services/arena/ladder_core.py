@@ -1052,7 +1052,9 @@ def draw_ladder_candidates(
             my_effective_power = sum(
                 int(snapshot_power(build_entry_guest_snapshot(g), formula_version=2)) for g in top_guests
             )
-        friendly_power_cap = max(1500, int(round(my_effective_power * 1.15)))
+        # 精细化游侠新手可战胜带：上限贴合己方实时战力（下限 550），优先匹配 0.70x~1.05x 有挑战且可战胜的对手
+        friendly_power_cap = max(550, int(round(my_effective_power * 1.12)))
+        desired_friendly_power = max(350, int(round(my_effective_power * 0.85)))
 
         eligible_cand_ids = [mid for mid in manor_ids_all if mid not in picked_set]
         if eligible_cand_ids:
@@ -1085,15 +1087,14 @@ def draw_ladder_candidates(
                 def_power_list.append((eff_pwr, mid))
 
             friendly_slots_target = min(2, count // 2)
-            # 先选非近期受挫且战力在可战胜带内的对手（优先贴近己方实力而不是 0 战空壳）
+            # 先选非近期受挫且战力在可战胜带内的对手（排除 0 战空壳，优先贴近 0.85x 己方战力）
             non_soft_friendly = [
-                (pwr, mid) for pwr, mid in def_power_list if mid not in soft_excluded and pwr <= friendly_power_cap
+                (pwr, mid) for pwr, mid in def_power_list if mid not in soft_excluded and 0 < pwr <= friendly_power_cap
             ]
-            all_friendly = [(pwr, mid) for pwr, mid in def_power_list if pwr <= friendly_power_cap]
+            all_friendly = [(pwr, mid) for pwr, mid in def_power_list if 0 < pwr <= friendly_power_cap]
             friendly_pool = non_soft_friendly or all_friendly
             if friendly_pool:
-                # 优先从接近自身战力的区间抽样，兼顾真实对战乐趣与必有可打对手
-                friendly_pool.sort(key=lambda item: (abs(item[0] - my_effective_power), item[1]))
+                friendly_pool.sort(key=lambda item: (abs(item[0] - desired_friendly_power), item[1]))
                 top_window = friendly_pool[: max(friendly_slots_target * 4, 8)]
                 generator.shuffle(top_window)
                 for _pwr, mid in top_window[:friendly_slots_target]:

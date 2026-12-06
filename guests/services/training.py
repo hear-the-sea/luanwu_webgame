@@ -527,13 +527,20 @@ def ensure_auto_training_batch(guests: Sequence[Guest], now: datetime | None = N
         raise ValueError("ensure_auto_training_batch requires persisted guests")
     guest_ids = {guest.pk for guest in guests}
     current_time = now or timezone.now()
+    from django.db.models import Exists, OuterRef
+
+    from gameplay.models import BotProfile
     from gameplay.services.virtual_player_core.selectors import virtual_guest_owner_expression
 
     virtual_owner = virtual_guest_owner_expression()
+    dedicated_ladder_owner = Exists(BotProfile.objects.filter(manor_id=OuterRef("manor_id"), is_ladder_dedicated=True))
     with transaction.atomic():
         locked_guests_qs = (
             Guest.objects.select_related("template")
-            .annotate(_virtual_timer_owner=virtual_owner)
+            .annotate(
+                _virtual_timer_owner=virtual_owner,
+                _is_ladder_dedicated=dedicated_ladder_owner,
+            )
             .filter(pk__in=guest_ids)
             .order_by("pk")
         )
@@ -547,6 +554,9 @@ def ensure_auto_training_batch(guests: Sequence[Guest], now: datetime | None = N
 
         scheduled: list[tuple[Guest, int]] = []
         for locked_guest in locked_guests:
+            # 排位专属宿敌与游侠常驻新秀仅由排位闭环成长控制，严禁进入全局自动修炼绕过战力护栏
+            if getattr(locked_guest, "_is_ladder_dedicated", False):
+                continue
             if locked_guest.level >= MAX_GUEST_LEVEL or locked_guest.status != GuestStatus.IDLE:
                 continue
             if locked_guest.training_complete_at or locked_guest.training_remaining_seconds is not None:

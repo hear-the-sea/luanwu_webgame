@@ -1316,3 +1316,134 @@ def test_ladder_dedicated_rivals_track_early_real_guest_counts_without_inflation
         target_guests, *_ = _compute_target_for_quantile(norm_q, benchmark)
         assert 2 <= target_guests <= benchmark.p90_guest_count + 2
         assert target_guests <= 7
+
+
+@pytest.mark.django_db
+def test_ladder_permanent_youxia_rookies_calibrated_and_isolated_from_auto_training(django_user_model):
+    import random
+
+    from gameplay.services.arena.ladder_core import get_or_create_active_ladder_season
+    from gameplay.services.arena.ladder_rules import load_arena_ladder_rules
+    from gameplay.services.arena.ladder_virtual import (
+        _ROOKIE_SCORE_SOFT_CEILING,
+        LadderRealBenchmark,
+        _create_dedicated_ladder_rivals,
+        _eligible_gear_templates_by_slot,
+        _eligible_guest_templates_by_rarity,
+        _eligible_skills,
+        _grow_single_dedicated_rival,
+        simulate_virtual_ladder_circulation,
+        sync_virtual_participant_lineup,
+    )
+    from gameplay.services.virtual_player_core.selectors import (
+        count_dedicated_ladder_bot_profiles_by_tier,
+        list_dedicated_ladder_bot_manors,
+    )
+    from guests.models import GuestRarity, GuestTemplate
+    from guests.services.training import ensure_auto_training
+
+    now = timezone.now()
+    rules = load_arena_ladder_rules()
+    season = get_or_create_active_ladder_season(now=now)
+
+    # 准备灰/绿/蓝/紫门客模板
+    for rarity, prefix in (
+        (GuestRarity.GRAY, "rk_gray"),
+        (GuestRarity.GREEN, "rk_green"),
+        (GuestRarity.BLUE, "rk_blue"),
+        (GuestRarity.PURPLE, "rk_purple"),
+    ):
+        for idx in range(6):
+            GuestTemplate.objects.get_or_create(
+                key=f"{prefix}_{idx}",
+                defaults={
+                    "name": f"{prefix}_{idx}",
+                    "rarity": rarity,
+                    "archetype": GuestArchetype.MILITARY,
+                    "base_attack": 30,
+                    "base_intellect": 15,
+                    "base_defense": 25,
+                    "base_agility": 20,
+                    "base_luck": 10,
+                    "base_hp": 1200,
+                    "recruitable": True,
+                    "is_world_unique": False,
+                },
+            )
+
+    # 模拟极度内卷的老服基准：全服活跃真人已是 20 名 95 级大佬
+    mature_benchmark = LadderRealBenchmark(
+        sample_count=50,
+        p50_guest_count=18,
+        p90_guest_count=20,
+        p50_avg_level=85,
+        p90_avg_level=95,
+        p98_avg_level=100,
+        p50_high_rarity_ratio=0.70,
+        p90_high_rarity_ratio=0.95,
+        p50_guest_power=4500,
+        p90_guest_power=6500,
+        p98_guest_power=8000,
+        p50_xisuidan=5.0,
+        p90_xisuidan=9.0,
+        p50_gear_count=9.0,
+        p90_gear_count=11.0,
+    )
+
+    rng = random.Random(2026)
+    created = _create_dedicated_ladder_rivals(
+        needed_count=4,
+        existing_dedicated_count=0,
+        now=now,
+        rng=rng,
+        is_rookie=True,
+    )
+    assert created == 4
+    rookie_cnt, high_cnt = count_dedicated_ladder_bot_profiles_by_tier()
+    assert rookie_cnt == 4
+    assert high_cnt == 0
+
+    templates_by_rarity = _eligible_guest_templates_by_rarity()
+    gears_by_slot = _eligible_gear_templates_by_slot()
+    skill_pool = _eligible_skills()
+
+    # 将第 1 个常驻新秀设为初入江湖（quantile=0.08），验证其门客数 4~5 名、仅灰/绿、6~12 级且绝不触发自动修炼
+    dedicated_rows = list_dedicated_ladder_bot_manors(limit=10)
+    first_manor, first_arch, _ = dedicated_rows[0]
+    BotProfile.objects.filter(manor=first_manor).update(ladder_target_quantile=0.08)
+
+    _grow_single_dedicated_rival(
+        manor_id=first_manor.id,
+        quantile=0.08,
+        benchmark=mature_benchmark,
+        templates_by_rarity=templates_by_rarity,
+        gears_by_slot=gears_by_slot,
+        skill_pool=skill_pool,
+        catchup_ratio=0.30,
+        rng=random.Random(101),
+    )
+    first_guests = list(Guest.objects.filter(manor=first_manor))
+    assert 4 <= len(first_guests) <= 5
+    assert all(g.rarity in {GuestRarity.GRAY, GuestRarity.GREEN} for g in first_guests)
+    assert all(6 <= int(g.level) <= 12 for g in first_guests)
+    # 排位专属新秀严禁被全局自动修炼推向 100 级
+    assert ensure_auto_training(first_guests[0], now=now) is False
+    first_guests[0].refresh_from_db()
+    assert first_guests[0].training_complete_at is None
+
+    # 同步所有 4 名新秀上阵，并验证虚拟对局模拟后积分始终被软封顶在游侠段（<= 900）
+    for m, arch, q in dedicated_rows:
+        p, _ = ArenaLadderParticipant.objects.get_or_create(
+            season=season,
+            manor=m,
+            defaults={"score": _ROOKIE_SCORE_SOFT_CEILING, "tier_key": "youxia", "is_virtual": True},
+        )
+        p.score = _ROOKIE_SCORE_SOFT_CEILING
+        p.save(update_fields=["score"])
+        sync_virtual_participant_lineup(m, tier_key="youxia", archetype=arch, rules=rules, mutate_live_guests=True)
+
+    simulate_virtual_ladder_circulation(season, rules=rules, now=now, pairs=20, rng=random.Random(99))
+    for m, _arch, _q in dedicated_rows:
+        p = ArenaLadderParticipant.objects.get(season=season, manor=m)
+        assert int(p.score) <= _ROOKIE_SCORE_SOFT_CEILING
+        assert p.tier_key == "youxia"

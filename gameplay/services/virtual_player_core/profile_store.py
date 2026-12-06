@@ -1207,18 +1207,29 @@ def create_dedicated_ladder_bot_profile(
     growth_seed: int,
     now: datetime,
 ) -> BotProfile:
-    """在权威 BotProfile 写入口创建不落大地图的排位专属虚拟宿敌档案。"""
-    band = "senior" if quantile < 0.72 else ("veteran" if quantile < 0.88 else "elite")
+    """在权威 BotProfile 写入口创建不落大地图的排位专属虚拟宿敌档案（含游侠常驻新秀与中高段宿敌）。"""
+    if quantile < 0.50:
+        band = "newbie" if quantile < 0.25 else ("early" if quantile < 0.35 else "middle")
+        target_band = band
+        current_band = band
+        stage = 2 if quantile < 0.25 else 5
+        guest_target = 10
+    else:
+        band = "senior" if quantile < 0.72 else ("veteran" if quantile < 0.88 else "elite")
+        target_band = "elite"
+        current_band = "senior" if quantile < 0.72 else "elite"
+        stage = 12 if quantile < 0.75 else 18
+        guest_target = 20
     return BotProfile.objects.create(
         manor=manor,
         archetype=archetype,
         state=BotProfile.State.ACTIVE,
         prestige_band=band,
-        target_prestige_band="elite",
-        current_prestige_band="senior" if quantile < 0.72 else "elite",
+        target_prestige_band=target_band,
+        current_prestige_band=current_band,
         growth_seed=int(growth_seed),
-        growth_stage=12 if quantile < 0.75 else 18,
-        guest_count_target=20,
+        growth_stage=stage,
+        guest_count_target=guest_target,
         next_growth_at=now + timedelta(days=3650),
         abandon_at=now + timedelta(days=3650),
         retire_at=now + timedelta(days=3650),

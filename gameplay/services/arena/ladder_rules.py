@@ -197,7 +197,8 @@ def load_arena_ladder_rules() -> dict[str, Any]:
         "virtual_players": {
             "enabled": bool(vp_raw.get("enabled", True)),
             "reused_ordinary_target": _int(vp_raw.get("reused_ordinary_target"), 300, minimum=0),
-            "dedicated_high_tier_target": _int(vp_raw.get("dedicated_high_tier_target"), 200, minimum=0),
+            "dedicated_newbie_target": _int(vp_raw.get("dedicated_newbie_target"), 40, minimum=0),
+            "dedicated_high_tier_target": _int(vp_raw.get("dedicated_high_tier_target"), 160, minimum=0),
             "sync_batch_size": _int(vp_raw.get("sync_batch_size"), 40, minimum=1),
             "simulation_pairs_per_run": _int(vp_raw.get("simulation_pairs_per_run"), 250, minimum=0),
             "real_sample_days": _int(vp_raw.get("real_sample_days"), 14, minimum=1),

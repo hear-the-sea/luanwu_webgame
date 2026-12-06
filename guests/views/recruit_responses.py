@@ -185,12 +185,9 @@ def candidate_action_success_response(
             gained_retainers = outcome.retainers_gained if outcome.retainers_gained > 0 else expected_retainers
             if gained_retainers < expected_retainers:
                 overflow_count = expected_retainers - gained_retainers
-                success_message = (
-                    f"已将 {outcome.affected_count} 名候选收为家丁，"
-                    f"家丁房已补满（实得 {gained_retainers} 名家丁，溢出 {overflow_count} 名已作废）。"
-                )
+                success_message = f"共获得 {gained_retainers} 名家丁，家丁房已补满（溢出 {overflow_count} 名已作废）。"
             else:
-                success_message = f"已将 {outcome.affected_count} 名候选收为家丁，共获得 {gained_retainers} 名家丁。"
+                success_message = f"共获得 {gained_retainers} 名家丁。"
             if is_ajax:
                 message = success_message
                 if outcome.error_message:
