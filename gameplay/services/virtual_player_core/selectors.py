@@ -292,7 +292,23 @@ def list_active_ordinary_bot_manor_ids(manor_ids: list[int]) -> set[int]:
     }
 
 
-def list_dedicated_ladder_bot_manors(*, limit: int) -> list[tuple[Manor, str, float]]:
+def list_dedicated_ladder_bot_manors(
+    *,
+    limit: int,
+    rookie_limit: int | None = None,
+    high_limit: int | None = None,
+    rookie_quantile_threshold: float = 0.50,
+) -> list[tuple[Manor, str, float]]:
+    if rookie_limit is not None or high_limit is not None:
+        base_qs = BotProfile.objects.filter(is_ladder_dedicated=True).select_related("manor").order_by("id")
+        rows: list[BotProfile] = []
+        if rookie_limit is not None and rookie_limit > 0:
+            rows.extend(base_qs.filter(ladder_target_quantile__lt=float(rookie_quantile_threshold))[:rookie_limit])
+        if high_limit is not None and high_limit > 0:
+            rows.extend(base_qs.filter(ladder_target_quantile__gte=float(rookie_quantile_threshold))[:high_limit])
+        return [
+            (profile.manor, str(profile.archetype), float(profile.ladder_target_quantile or 0.70)) for profile in rows
+        ]
     if limit <= 0:
         return []
     profiles = BotProfile.objects.filter(is_ladder_dedicated=True).select_related("manor").order_by("id")[:limit]

@@ -1474,7 +1474,12 @@ def sync_arena_ladder_virtual_pool(
     )
     created_dedicated = created_rookies + created_high
 
-    dedicated_manors = list_dedicated_ladder_bot_manors(limit=dedicated_total_target)
+    dedicated_manors = list_dedicated_ladder_bot_manors(
+        limit=dedicated_total_target,
+        rookie_limit=dedicated_rookie_target,
+        high_limit=dedicated_high_target,
+        rookie_quantile_threshold=_ROOKIE_QUANTILE_THRESHOLD,
+    )
     enrolled_dedicated_ids = {
         int(mid)
         for mid in ArenaLadderParticipant.objects.filter(
@@ -1519,8 +1524,15 @@ def sync_arena_ladder_virtual_pool(
         ).values_list("manor_id", flat=True)
     )
     dedicated_candidates = [p for p in all_virtual_participants if meta_map.get(int(p.manor_id), (False, "", 0.0))[0]]
-    # 优先推进尚未生成有效防守阵容的新建宿敌/新秀，避免新建池空置多轮
-    dedicated_candidates.sort(key=lambda p: (int(p.manor_id) in lined_manor_ids, p.updated_at, int(p.pk)))
+    # 优先推进尚未生成有效防守阵容的新建宿敌/新秀（且常驻新秀最优先），避免老宿敌挤占新秀入阵名额
+    dedicated_candidates.sort(
+        key=lambda p: (
+            int(p.manor_id) in lined_manor_ids,
+            not _is_rookie_quantile(meta_map[int(p.manor_id)][2]),
+            p.updated_at,
+            int(p.pk),
+        )
+    )
     dedicated_batch = dedicated_candidates[:batch_size]
     ordinary_batch = [
         p

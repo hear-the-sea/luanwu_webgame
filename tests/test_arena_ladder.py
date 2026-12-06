@@ -1447,3 +1447,17 @@ def test_ladder_permanent_youxia_rookies_calibrated_and_isolated_from_auto_train
         p = ArenaLadderParticipant.objects.get(season=season, manor=m)
         assert int(p.score) <= _ROOKIE_SCORE_SOFT_CEILING
         assert p.tier_key == "youxia"
+
+    # 验证即使历史高段位宿敌主键更小且数量超限，按分位拉取仍能完整返回全部常驻新秀
+    _create_dedicated_ladder_rivals(
+        needed_count=3,
+        existing_dedicated_count=0,
+        now=now,
+        rng=random.Random(2027),
+        is_rookie=False,
+    )
+    split_rows = list_dedicated_ladder_bot_manors(limit=5, rookie_limit=4, high_limit=2)
+    rookie_selected = [q for _m, _a, q in split_rows if q < 0.50]
+    high_selected = [q for _m, _a, q in split_rows if q >= 0.50]
+    assert len(rookie_selected) == 4
+    assert len(high_selected) == 2
