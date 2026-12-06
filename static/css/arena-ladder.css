@@ -423,6 +423,11 @@
     color: #fffdf8;
 }
 
+.ladder-mini-btn.is-full {
+    opacity: 0.45;
+    border-style: dashed;
+}
+
 /* 悬浮提示气泡（挂在 body，永不被滚动容器裁切） */
 .ladder-hover-tooltip {
     position: fixed;

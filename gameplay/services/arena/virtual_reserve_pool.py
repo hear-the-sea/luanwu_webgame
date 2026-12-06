@@ -1467,8 +1467,10 @@ def reevaluate_existing_members(
         version_scoped_terminal_reason = member.growth_retry_reason in {
             "growth_busy_lease_deadline",
         }
-        age_terminal = _no_action_lease_expired(member, now=now) and not (
-            member.growth_retry_reason == "target_unreachable_by_cap" and demand_version_changed
+        age_terminal = (
+            _no_action_lease_expired(member, now=now)
+            and member.growth_retry_reason != "global_training_capacity"
+            and not (member.growth_retry_reason == "target_unreachable_by_cap" and demand_version_changed)
         )
         if member.state == ArenaVirtualReserveMember.State.EXHAUSTED and (
             permanent_terminal_reason or age_terminal or (version_scoped_terminal_reason and not demand_version_changed)
@@ -1507,17 +1509,22 @@ def reevaluate_existing_members(
                     # permanently exhaust a stale READY member.
                     continue
                 if not training_admission:
-                    # A stale READY cannot remain eligible just because the
-                    # shared training pool is full. Re-evaluate it on the next
-                    # scan.
+                    # 全局并发训练池暂满属于瞬态容量竞争：保持非 READY/非 TRAINING（不误补、不击穿 16 并发上限），
+                    # 同时暂停租约计龄并延后重评，待空位释放后自动恢复培养，不永久损耗替补配额。
                     member.state = ArenaVirtualReserveMember.State.EXHAUSTED
                     member.growth_retry_reason = "global_training_capacity"
-                    member.next_acceleration_at = None
+                    member.next_acceleration_at = now + timedelta(minutes=2)
+                    if member.lease_paused_at is None:
+                        member.lease_paused_at = now
                     member.save(
                         update_fields=[
                             "state",
+                            "evaluated_version",
+                            "current_lineup_power",
+                            "roster_target_count",
                             "growth_retry_reason",
                             "next_acceleration_at",
+                            "lease_paused_at",
                             "last_checked_at",
                             "updated_at",
                         ]
@@ -1525,6 +1532,7 @@ def reevaluate_existing_members(
                     continue
             if member.growth_retry_reason == "global_training_capacity":
                 member.growth_retry_reason = ""
+                member.lease_paused_at = None
             member.state = ArenaVirtualReserveMember.State.TRAINING
             member.next_acceleration_at = now if demand_version_changed else (member.next_acceleration_at or now)
             if (
@@ -3516,6 +3524,7 @@ def _grow_due_virtual_reserves_once(
                 _arena_slot_attempt_ordinal=claim.slot_attempt_ordinal,
                 _control_snapshot_digest=claim.control_snapshot_digest or None,
                 _expected_policy_checksum=claim.policy_checksum or None,
+                _safety_started_at=now,
             )
             retry_reason = _growth_retry_reason(
                 operation_id=claim.operation_id,
@@ -3533,11 +3542,13 @@ def _grow_due_virtual_reserves_once(
             growth_outcome = AcceleratedGrowthOutcome.NO_ACTION
             retry_reason = _GROWTH_BUSINESS_ERROR_REASON
         except (DatabaseError, SafetyProviderError) as exc:
-            is_lock_rollback = is_transient_mysql_rollback_error(exc)
+            known_rolled_back = is_transient_mysql_rollback_error(exc) or bool(
+                getattr(exc, "_vp_commit_known_rolled_back", False)
+            )
             record_recovery_failure(
                 scope="arena_member",
                 entity_key=f"member:{int(claim.member_id)}",
-                failure_code=classify_failure(exc, commit_uncertain=not is_lock_rollback),
+                failure_code=classify_failure(exc, commit_uncertain=not known_rolled_back),
                 error=exc,
                 operation_id=claim.operation_id,
                 payload={"demand_id": int(claim.demand_id), "profile_id": int(claim.profile_id), "phase": "execute"},
@@ -3578,11 +3589,13 @@ def _grow_due_virtual_reserves_once(
                 now=lease_check_at,
             )
         except (DatabaseError, SafetyProviderError) as exc:
-            is_lock_rollback = is_transient_mysql_rollback_error(exc)
+            known_rolled_back = is_transient_mysql_rollback_error(exc) or bool(
+                getattr(exc, "_vp_commit_known_rolled_back", False)
+            )
             record_recovery_failure(
                 scope="arena_member",
                 entity_key=f"member:{int(claim.member_id)}",
-                failure_code=classify_failure(exc, commit_uncertain=not is_lock_rollback),
+                failure_code=classify_failure(exc, commit_uncertain=not known_rolled_back),
                 error=exc,
                 operation_id=claim.operation_id,
                 payload={

@@ -342,6 +342,26 @@ def record_recovery_failure(
         return row
 
 
+def record_scope_circuit_success(
+    *,
+    scope: str,
+    now: datetime | None = None,
+) -> int:
+    """刷新同 scope 下已半开重排（REQUEUED）的路径断路器成功时间并清零连败。"""
+    current_time = now or timezone.now()
+    return int(
+        BotMaintenanceRecovery.objects.filter(
+            scope=str(scope),
+            entity_key__startswith="circuit:",
+            status=BotMaintenanceRecovery.Status.REQUEUED,
+        ).update(
+            failure_streak=0,
+            last_success_at=current_time,
+            updated_at=current_time,
+        )
+    )
+
+
 def clear_recovery_failure(
     *,
     scope: str,
@@ -363,6 +383,10 @@ def clear_recovery_failure(
         last_success_at=current_time,
         updated_at=current_time,
     )
+    # 同 scope 的路径级断路器（circuit:<path>）在单实体成功执行后同步记录最近成功时间，
+    # 避免 last_success_at 永为 None 导致跨故障周期永久累计 auto_probe_count 失去自愈能力。
+    if not str(entity_key).startswith("circuit:"):
+        record_scope_circuit_success(scope=scope, now=current_time)
     return bool(updated)
 
 
@@ -430,6 +454,7 @@ def probe_stale_quarantined_recoveries(
         return []
 
     cutoff = current_time - probe_after
+    scan_limit = max(normalized_limit * 5, 100)
     probed: list[BotMaintenanceRecovery] = []
     with transaction.atomic():
         candidates = list(
@@ -439,9 +464,11 @@ def probe_stale_quarantined_recoveries(
                 quarantined_at__isnull=False,
                 quarantined_at__lte=cutoff,
             )
-            .order_by("quarantined_at", "id")[:normalized_limit]
+            .order_by("quarantined_at", "id")[:scan_limit]
         )
         for row in candidates:
+            if len(probed) >= normalized_limit:
+                break
             payload = dict(row.payload or {})
             same_digest = str(payload.get("auto_probe_digest") or "") == str(row.failure_digest or "")
             try:
@@ -474,6 +501,64 @@ def probe_stale_quarantined_recoveries(
                 ]
             )
             probed.append(row)
+
+        # 同时对隔离超期的外部强度对账意图做有界半开探测，避免单条隔离记录永久队头阻塞整个档案。
+        from gameplay.models import BotExternalStrengthReconciliation
+
+        ext_candidates = list(
+            BotExternalStrengthReconciliation.objects.select_for_update()
+            .filter(
+                status=BotExternalStrengthReconciliation.Status.QUARANTINED,
+                quarantined_at__isnull=False,
+                quarantined_at__lte=cutoff,
+            )
+            .order_by("quarantined_at", "id")[:scan_limit]
+        )
+        ext_probed_count = 0
+        for ext in ext_candidates:
+            if ext_probed_count >= normalized_limit:
+                break
+            summary = dict(ext.result_summary or {})
+            same_digest = str(summary.get("auto_probe_digest") or "") == str(ext.last_error_digest or "")
+            try:
+                prev_probes = int(summary.get("auto_probe_count") or 0) if same_digest else 0
+            except (TypeError, ValueError):
+                prev_probes = 0
+            if prev_probes >= normalized_max_probes:
+                continue
+            target_status = (
+                BotExternalStrengthReconciliation.Status.PENDING_POPULATION
+                if ext.quarantined_phase == BotExternalStrengthReconciliation.Phase.POPULATION
+                else BotExternalStrengthReconciliation.Status.PENDING_PROFILE
+            )
+            ext.status = target_status
+            ext.available_at = current_time
+            ext.quarantined_at = None
+            ext.quarantined_phase = ""
+            if target_status == BotExternalStrengthReconciliation.Status.PENDING_POPULATION:
+                ext.population_attempt_count = 0
+            else:
+                ext.profile_attempt_count = 0
+            ext.result_summary = {
+                **summary,
+                "requeue_reason": "half_open_probe",
+                "auto_probe_count": prev_probes + 1,
+                "auto_probe_digest": str(ext.last_error_digest or ""),
+                "last_auto_probe_at": current_time.isoformat(),
+            }
+            ext.save(
+                update_fields=[
+                    "status",
+                    "available_at",
+                    "quarantined_at",
+                    "quarantined_phase",
+                    "profile_attempt_count",
+                    "population_attempt_count",
+                    "result_summary",
+                    "updated_at",
+                ]
+            )
+            ext_probed_count += 1
     return probed
 
 

@@ -141,7 +141,7 @@ def complete_guest_training(self, guest_id: int) -> str:
 
 
 @shared_task(name="guests.scan_training")
-def scan_guest_training(limit: int = 200) -> int:
+def scan_guest_training(limit: int = 1000) -> int:
     """
     Scan-fallback: finalize overdue guest training sessions.
 

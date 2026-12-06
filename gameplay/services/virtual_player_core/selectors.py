@@ -210,23 +210,78 @@ def count_dedicated_ladder_bot_profiles() -> int:
     return BotProfile.objects.filter(is_ladder_dedicated=True).count()
 
 
+_LADDER_ORDINARY_BAND_TIERS: tuple[tuple[tuple[str, ...], float], ...] = (
+    # 40% 新手/前期（newbie/early）：托底游侠段位，确保新玩家在开服中后期仍能稳定匹配到实力相近对手
+    (("newbie", "early"), 0.40),
+    # 35% 中坚（middle/veteran）：平滑承接游侠高分至校尉/诸侯
+    (("middle", "veteran"), 0.35),
+    # 25% 高阶（elite/master/legend/mythic）：协同 200 名排位专属宿敌支撑中高段位竞争
+    (("elite", "master", "legend", "mythic"), 0.25),
+)
+
+
 def list_active_ordinary_bot_manors_for_ladder(
     *,
     exclude_manor_ids: set[int],
     limit: int,
 ) -> list[tuple[Manor, str]]:
+    """按全段位分层配额抽取普通活跃 Bot 入榜，避免全抽顶配号导致新手在游侠段位根本打不过。"""
     if limit <= 0:
         return []
-    profiles = (
+    base_qs = (
         BotProfile.objects.filter(
             is_ladder_dedicated=False,
             state__in=[BotProfile.State.ACTIVE, BotProfile.State.SLOWING],
+            arena_virtual_reserve__isnull=True,
         )
         .exclude(manor_id__in=exclude_manor_ids)
         .select_related("manor")
-        .order_by("-manor__prestige", "id")[:limit]
     )
-    return [(profile.manor, str(profile.archetype)) for profile in profiles]
+    selected: list[tuple[Manor, str]] = []
+    picked_ids: set[int] = set(exclude_manor_ids)
+
+    # 先按三档声望梯度各自抽取配额（新手段按声望升序优先取真正低战号，中高段均匀抽取）
+    for idx, (bands, ratio) in enumerate(_LADDER_ORDINARY_BAND_TIERS):
+        remaining = limit - len(selected)
+        if remaining <= 0:
+            break
+        quota = max(1, int(round(limit * ratio))) if limit >= len(_LADDER_ORDINARY_BAND_TIERS) else remaining
+        quota = min(quota, remaining)
+        order_fields = ("manor__prestige", "id") if idx == 0 else ("-manor__prestige", "id")
+        tier_rows = list(
+            base_qs.filter(current_prestige_band__in=bands)
+            .exclude(manor_id__in=picked_ids)
+            .order_by(*order_fields)[:quota]
+        )
+        for profile in tier_rows:
+            selected.append((profile.manor, str(profile.archetype)))
+            picked_ids.add(int(profile.manor_id))
+
+    # 若某一档位活跃人数不足配额，按声望从低到高优先从其余活跃池补齐，进一步保护低段位生态
+    if len(selected) < limit:
+        fallback_rows = list(
+            base_qs.exclude(manor_id__in=picked_ids).order_by("manor__prestige", "id")[: limit - len(selected)]
+        )
+        for profile in fallback_rows:
+            selected.append((profile.manor, str(profile.archetype)))
+            picked_ids.add(int(profile.manor_id))
+
+    return selected
+
+
+def list_active_ordinary_bot_manor_ids(manor_ids: list[int]) -> set[int]:
+    """返回给定庄园集合中仍处于活跃/减速状态且未被演武场储备池独占的普通虚拟玩家庄园 ID。"""
+    if not manor_ids:
+        return set()
+    return {
+        int(mid)
+        for mid in BotProfile.objects.filter(
+            manor_id__in=manor_ids,
+            is_ladder_dedicated=False,
+            state__in=[BotProfile.State.ACTIVE, BotProfile.State.SLOWING],
+            arena_virtual_reserve__isnull=True,
+        ).values_list("manor_id", flat=True)
+    }
 
 
 def list_dedicated_ladder_bot_manors(*, limit: int) -> list[tuple[Manor, str, float]]:

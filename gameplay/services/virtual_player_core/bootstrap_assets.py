@@ -421,23 +421,22 @@ def _gear_targets(
     guest_ordinal: int,
     guest_level: int,
     growth_stage: int,
+    config: Mapping[str, Any] | None = None,
 ) -> tuple[str, ...]:
     max_rank = _configured_max_rarity(
-        {},
+        config or {},
         field="gear_max_rarity_by_stage",
         growth_stage=growth_stage,
     )
     candidates = [
         entry
         for entry in catalog.gear
-        if RARITY_RANK.get(entry.rarity, len(RARITY_ORDER)) <= max_rank
-        and entry.required_level <= guest_level
-        and entry.extra_stats_digest == EMPTY_PAYLOAD_DIGEST
-        and entry.set_bonus_digest == EMPTY_PAYLOAD_DIGEST
+        if RARITY_RANK.get(entry.rarity, len(RARITY_ORDER)) <= max_rank and entry.required_level <= guest_level
     ]
     preferred = set(plan.preferred_gear_stats)
     candidates.sort(
         key=lambda entry: (
+            -RARITY_RANK.get(entry.rarity, 0),
             -int(
                 ("force" in preferred and entry.attack_bonus > 0)
                 or ("defense" in preferred and entry.defense_bonus > 0)
@@ -452,7 +451,7 @@ def _gear_targets(
             entry.key,
         )
     )
-    target_count = min(len(candidates), max(0, 1 + int(guest_level) // 12))
+    target_count = min(len(candidates), max(1, 2 + int(guest_level) // 8))
     selected: list[str] = []
     slot_counts: dict[str, int] = {}
     for entry in candidates:
@@ -754,6 +753,7 @@ def _guest_targets(
             guest_ordinal=ordinal,
             guest_level=level,
             growth_stage=growth_stage,
+            config=config,
         )
         naked_level_power = base_powers[index] + level_power
 
@@ -860,6 +860,7 @@ def _troop_targets(
     plan: BotDevelopmentPlan,
     catalog: BootstrapCatalog,
     troop_total: int,
+    technology_levels: Mapping[str, int] | None = None,
 ) -> dict[str, int]:
     if troop_total <= 0:
         return {}
@@ -867,12 +868,27 @@ def _troop_targets(
     for entry in catalog.troops:
         by_class.setdefault(entry.troop_class, []).append(entry)
     weighted_templates: list[tuple[str, float]] = []
+    tech_map = dict(technology_levels or {})
     for troop_class, weight in plan.troop_mix:
         if troop_class in VIRTUAL_PLAYER_EXCLUDED_TROOP_KEYS:
             continue
         candidates = by_class.get(troop_class, [])
         if not candidates:
             raise BootstrapAssetPlanningError(f"bootstrap catalog has no troop for class {troop_class!r}")
+        if technology_levels is not None:
+            unlocked = [
+                entry
+                for entry in candidates
+                if not entry.required_tech_key
+                or int(tech_map.get(entry.required_tech_key, 0)) >= int(entry.required_tech_level)
+            ]
+            if unlocked:
+                # 优先选择当前已解锁的最高阶兵种，避免新手出生自带终极兵种
+                max_req = max(int(entry.required_tech_level) for entry in unlocked)
+                candidates = [entry for entry in unlocked if int(entry.required_tech_level) == max_req]
+            else:
+                min_req = min(int(entry.required_tech_level) for entry in candidates)
+                candidates = [entry for entry in candidates if int(entry.required_tech_level) == min_req]
         ranked = _digest_ranked(
             context,
             domain="troops",
@@ -1043,6 +1059,7 @@ def build_bootstrap_asset_targets(
         plan=development_plan,
         catalog=catalog,
         troop_total=int(projection.troop_count),
+        technology_levels=technology_levels,
     )
     inventory = _inventory_targets(
         context=context,

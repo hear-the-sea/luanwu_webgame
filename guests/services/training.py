@@ -82,6 +82,7 @@ class TrainingCompletionProjection:
     current_hp: int
     allocated_force: int = 0
     allocated_intellect: int = 0
+    allocated_defense: int = 0
     allocated_agility: int = 0
 
 
@@ -116,10 +117,11 @@ def quote_training(
     )
 
 
-# 紫色高阶绝学（倾城一击 / 梵天真火）70% 非装备敏捷硬门槛，自动加点时先补足该门槛再主加攻/智。
+# 紫色高阶绝学（倾城一击 / 梵天真火）70% 非装备敏捷硬门槛，以及 60 级起适度体魄底线。
 _AUTO_ALLOCATE_MILITARY_NON_EQUIP_AGILITY_FLOOR = 123
 _AUTO_ALLOCATE_CIVIL_NON_EQUIP_AGILITY_FLOOR = 112
 _AUTO_ALLOCATE_AGILITY_MIN_LEVEL = 60
+_AUTO_ALLOCATE_DEFENSE_FLOOR = 160
 
 
 def auto_allocate_guest_attribute_points(
@@ -127,29 +129,60 @@ def auto_allocate_guest_attribute_points(
     *,
     gear_items: Sequence[GearItem] | None = None,
 ) -> bool:
-    """自动分配门客剩余自由属性点：高阶优先补足敏捷门槛，其余投入主攻属性。"""
+    """自动分配门客剩余自由属性点：全等级平滑补敏捷、60 级起兼顾适度体魄，其余投入主攻属性。"""
     if int(guest.attribute_points) <= 0:
         return False
     is_military = str(guest.archetype) == GuestArchetype.MILITARY
     changed = False
-    if int(guest.level) >= _AUTO_ALLOCATE_AGILITY_MIN_LEVEL:
-        agility_floor = (
-            _AUTO_ALLOCATE_MILITARY_NON_EQUIP_AGILITY_FLOOR
-            if is_military
-            else _AUTO_ALLOCATE_CIVIL_NON_EQUIP_AGILITY_FLOOR
-        )
-        non_equip_agility = int(collect_non_equipment_skill_attributes(guest, gear_items=gear_items)["agility"])
-        agility_gap = max(0, agility_floor - non_equip_agility)
-        agility_points = min(
-            int(guest.attribute_points),
-            agility_gap,
-            max(0, 9999 - int(guest.agility)),
-        )
-        if agility_points > 0:
-            guest.agility = int(guest.agility) + agility_points
-            guest.allocated_agility = int(guest.allocated_agility) + agility_points
-            guest.attribute_points = int(guest.attribute_points) - agility_points
-            changed = True
+    level = max(1, int(guest.level))
+    base_agility_floor = (
+        _AUTO_ALLOCATE_MILITARY_NON_EQUIP_AGILITY_FLOOR if is_military else _AUTO_ALLOCATE_CIVIL_NON_EQUIP_AGILITY_FLOOR
+    )
+    # 60 级前按等级平滑追赶敏捷底线（避免低中级 0 敏捷失先手），60 级起确保不低于紫色绝学敏捷门槛
+    target_agility_floor = (
+        base_agility_floor
+        if level >= _AUTO_ALLOCATE_AGILITY_MIN_LEVEL
+        else max(0, (level * base_agility_floor) // _AUTO_ALLOCATE_AGILITY_MIN_LEVEL)
+    )
+    non_equip_attrs = collect_non_equipment_skill_attributes(guest, gear_items=gear_items)
+    non_equip_agility = int(non_equip_attrs["agility"])
+    agility_gap = max(0, target_agility_floor - non_equip_agility)
+    agility_budget = (
+        int(guest.attribute_points)
+        if level >= _AUTO_ALLOCATE_AGILITY_MIN_LEVEL
+        else max(1, int(guest.attribute_points) // 3)
+    )
+    agility_points = min(
+        int(guest.attribute_points),
+        agility_budget,
+        agility_gap,
+        max(0, 9999 - int(guest.agility)),
+    )
+    if agility_points > 0:
+        guest.agility = int(guest.agility) + agility_points
+        guest.allocated_agility = int(guest.allocated_agility) + agility_points
+        guest.attribute_points = int(guest.attribute_points) - agility_points
+        changed = True
+    # 60 级起若非装备体魄偏低，适度投入不超过剩余 15%（补齐体魄底线），改善高阶生存并解锁防系技能
+    if level >= _AUTO_ALLOCATE_AGILITY_MIN_LEVEL and int(guest.attribute_points) > 0:
+        non_equip_defense = int(non_equip_attrs["defense"])
+        defense_gap = max(0, _AUTO_ALLOCATE_DEFENSE_FLOOR - non_equip_defense)
+        if defense_gap > 0:
+            defense_budget = max(1, (int(guest.attribute_points) * 15) // 100)
+            defense_points = min(
+                int(guest.attribute_points),
+                defense_budget,
+                defense_gap,
+                max(0, 9999 - int(guest.defense_stat)),
+            )
+            if defense_points > 0:
+                guest.defense_stat = int(guest.defense_stat) + defense_points
+                guest.allocated_defense = int(guest.allocated_defense) + defense_points
+                guest.attribute_points = int(guest.attribute_points) - defense_points
+                # 同步按体魄血量增量抬升 current_hp，避免存量满血高阶门客补体魄后变残血阻塞练功或触发额外治疗开销
+                hp_gain = defense_points * int(GUEST.DEFENSE_TO_HP_MULTIPLIER)
+                guest.current_hp = min(int(guest.max_hp), int(guest.current_hp) + hp_gain)
+                changed = True
     if int(guest.attribute_points) > 0:
         if is_military:
             points_to_spend = min(int(guest.attribute_points), max(0, 9999 - int(guest.force)))
@@ -185,11 +218,14 @@ def auto_allocate_bot_manor_guest_points_locked(manor: Manor) -> int:
                 update_fields=[
                     "force",
                     "intellect",
+                    "defense_stat",
                     "agility",
                     "allocated_force",
                     "allocated_intellect",
+                    "allocated_defense",
                     "allocated_agility",
                     "attribute_points",
+                    "current_hp",
                 ]
             )
             updated += 1
@@ -239,6 +275,7 @@ def project_training_completion(
         current_hp=int(projected_guest.current_hp),
         allocated_force=int(projected_guest.allocated_force),
         allocated_intellect=int(projected_guest.allocated_intellect),
+        allocated_defense=int(projected_guest.allocated_defense),
         allocated_agility=int(projected_guest.allocated_agility),
     )
 
@@ -344,6 +381,7 @@ def _apply_training_to_locked_guest(
     locked_guest.agility = projection.agility
     locked_guest.allocated_force = projection.allocated_force
     locked_guest.allocated_intellect = projection.allocated_intellect
+    locked_guest.allocated_defense = projection.allocated_defense
     locked_guest.allocated_agility = projection.allocated_agility
     locked_guest.attribute_points = projection.attribute_points
     locked_guest.experience = projection.experience
@@ -360,6 +398,7 @@ def _apply_training_to_locked_guest(
             "agility",
             "allocated_force",
             "allocated_intellect",
+            "allocated_defense",
             "allocated_agility",
             "attribute_points",
             "experience",
@@ -909,7 +948,7 @@ def finalize_guest_training(guest: Guest, now: datetime | None = None) -> bool:
             "current_hp",
         ]
         if allocated_bot_points:
-            update_fields.extend(["allocated_force", "allocated_intellect", "allocated_agility"])
+            update_fields.extend(["allocated_force", "allocated_intellect", "allocated_defense", "allocated_agility"])
         locked_guest.save(update_fields=update_fields)
 
         if locked_guest.level < MAX_GUEST_LEVEL:

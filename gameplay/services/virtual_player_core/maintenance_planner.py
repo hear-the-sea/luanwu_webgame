@@ -28,7 +28,7 @@ from guests.utils.training_calculator import get_training_duration
 
 from .archetype_pacing import ArchetypePacing, resolve_archetype_pacing
 from .asset_policy import filter_virtual_building_focuses, resolve_virtual_technology_focuses
-from .config import MaintenanceMode, VirtualPlayerConfigError, load_virtual_player_config
+from .config import MaintenanceMode, VirtualPlayerConfigError, load_virtual_player_config, load_virtual_player_v2_config
 from .contracts import (
     ArenaGrowthObjective,
     InvalidStrengthBudgetError,
@@ -301,6 +301,13 @@ def _build_v2_maintenance_plan_from_profile(
         else None
     )
     maintenance_config = load_virtual_player_config()
+    v2_policy_config = load_virtual_player_v2_config()
+
+    def _resolve_target_prestige_band(prestige_value: int) -> str | None:
+        if v2_policy_config is not None:
+            return v2_policy_config.band_for_prestige(int(prestige_value)).name
+        return prestige_band_for_value(int(prestige_value), maintenance_config)
+
     if cycle_pacing is not None and not (
         virtual_asset_policy and trigger_policy.trigger is not MaintenanceTrigger.ARENA_ACCELERATION
     ):
@@ -547,10 +554,19 @@ def _build_v2_maintenance_plan_from_profile(
         if arena_acceleration
         else guests
     )
+    net_grain_rate_per_hour = float(dict(resource_planning_snapshot.production_rates).get(ResourceType.GRAIN, 0.0))
+    grain_recovery_required = bool(
+        net_grain_rate_per_hour < 0.0
+        and resource_planning_snapshot.grain_forecast_24h <= max(0, int(abs(net_grain_rate_per_hour) * 12))
+    )
     economic_recovery_mode = bool(
         virtual_asset_policy
         and not arena_acceleration
-        and (resource_planning_snapshot.silver_liquidity_state in {"critical", "tight"} or technology_capacity_required)
+        and (
+            resource_planning_snapshot.silver_liquidity_state in {"critical", "tight"}
+            or technology_capacity_required
+            or grain_recovery_required
+        )
     )
     economic_recovery_focuses = (
         _economic_recovery_building_focuses(
@@ -581,12 +597,7 @@ def _build_v2_maintenance_plan_from_profile(
         and ordinary_guest_count_target is not None
         and int(manor.guest_capacity) < int(ordinary_guest_count_target)
     )
-    # Capacity is a hard prerequisite for the quantity phase.  Keep the
-    # expansion candidate in its own priority group so quality actions cannot
-    # consume a slot while a frozen ordinary or arena roster target is
-    # impossible to satisfy.
-    arena_capacity_expansion_required = arena_capacity_blocked
-    arena_building_focuses: tuple[str, ...] | None = (
+    ordinary_capacity_focuses: tuple[str, ...] = (
         _capacity_expansion_building_focuses(
             manor=manor,
             development_plan=development_plan,
@@ -594,21 +605,36 @@ def _build_v2_maintenance_plan_from_profile(
             technology_levels=technology_levels,
         )
         if ordinary_capacity_expansion_required
-        else ((BuildingKeys.JUXIAN_ZHUANG,) if arena_capacity_blocked else (() if arena_replenishment else None))
+        else ()
+    )
+    ordinary_capacity_focus_set = frozenset(ordinary_capacity_focuses)
+    # Capacity expansion remains the highest-priority building group, while
+    # keeping economic recovery / tech / other building slots unblocked when
+    # Juxianzhuang is already upgrading or awaiting silver capacity.
+    arena_capacity_expansion_required = arena_capacity_blocked
+    arena_building_focuses: tuple[str, ...] | None = (
+        (BuildingKeys.JUXIAN_ZHUANG,) if arena_capacity_blocked else (() if arena_replenishment else None)
     )
     resolved_building_focuses = (
         arena_building_focuses
         if arena_building_focuses is not None
         else (
-            _resource_aware_building_focuses(
-                manor=manor,
-                resource_snapshot=resource_planning_snapshot,
-                focuses=(
-                    *economic_recovery_focuses,
-                    *(archetype_pacing.building_targets if archetype_pacing is not None else ()),
-                    *development_plan.building_focuses,
-                ),
-                technology_capacity_required=technology_capacity_required,
+            tuple(
+                dict.fromkeys(
+                    (
+                        *ordinary_capacity_focuses,
+                        *_resource_aware_building_focuses(
+                            manor=manor,
+                            resource_snapshot=resource_planning_snapshot,
+                            focuses=(
+                                *economic_recovery_focuses,
+                                *(archetype_pacing.building_targets if archetype_pacing is not None else ()),
+                                *development_plan.building_focuses,
+                            ),
+                            technology_capacity_required=technology_capacity_required,
+                        ),
+                    )
+                )
             )
         )
     )
@@ -703,6 +729,7 @@ def _build_v2_maintenance_plan_from_profile(
             max_power_gain=arena_max_power_gain,
             guest_skill_keys_by_guest=guest_skill_keys_by_guest,
             gear_items=gear_items,
+            now=planned_at,
         )
 
     def _build_skill_stage() -> tuple[tuple[DevelopmentIntent, ...], dict[str, MaintenanceActionSpec]]:
@@ -720,7 +747,7 @@ def _build_v2_maintenance_plan_from_profile(
                     skills=virtual_skills,
                     guest_skills=guest_skills,
                     gear_items=gear_items,
-                    allow_skill_replacement=arena_replenishment,
+                    allow_skill_replacement=True,
                     prioritize_power_gain=arena_replenishment,
                 )
             except VirtualCandidatePoolError as exc:
@@ -755,7 +782,7 @@ def _build_v2_maintenance_plan_from_profile(
                     rarity_stage_caps=projection_config.get("gear_max_rarity_by_stage") or {},
                     minimum_rarity_cap=(guest_rarity_cap if arena_replenishment else None),
                     guest_skill_keys_by_guest=guest_skill_keys_by_guest,
-                    allow_multi_slot_replacement=arena_replenishment,
+                    allow_multi_slot_replacement=True,
                     prioritize_power_gain=arena_replenishment,
                 )
             except VirtualCandidatePoolError as exc:
@@ -793,10 +820,7 @@ def _build_v2_maintenance_plan_from_profile(
             strength_before=strength_before,
             development_plan=development_plan,
             quotes=quotes,
-            prestige_band_for=lambda prestige: prestige_band_for_value(
-                prestige,
-                maintenance_config,
-            ),
+            prestige_band_for=_resolve_target_prestige_band,
             building_focuses=resolved_building_focuses,
             defer_completion=(virtual_asset_policy and not arena_replenishment),
             free_subsidy=arena_replenishment,
@@ -823,10 +847,7 @@ def _build_v2_maintenance_plan_from_profile(
             strength_before=strength_before,
             development_plan=development_plan,
             quotes=quotes,
-            prestige_band_for=lambda prestige: prestige_band_for_value(
-                prestige,
-                maintenance_config,
-            ),
+            prestige_band_for=_resolve_target_prestige_band,
             technology_focuses=resolved_technology_focuses,
         )
         return quotes, candidates, specs
@@ -916,6 +937,13 @@ def _build_v2_maintenance_plan_from_profile(
                     )(
                         profile_id=int(profile.id),
                         production_budget=resource_planning_snapshot.grain_rate_budget_24h,
+                        now=planned_at,
+                    ),
+                    net_grain_rate_per_hour=net_grain_rate_per_hour,
+                    troop_counts=(
+                        planning_snapshot.troop_counts
+                        if planning_snapshot is not None and planning_snapshot.troop_counts
+                        else _troop_counts_by_key(int(manor.id))
                     ),
                     rejection_reasons=troop_candidate_rejections,
                 )
@@ -1032,7 +1060,19 @@ def _build_v2_maintenance_plan_from_profile(
     inventory_candidates = candidate_state.inventory_candidates
     troop_candidates = candidate_state.troop_candidates
     troop_quotes = candidate_state.troop_quotes
-    ordinary_capacity_candidates = building_candidates if ordinary_capacity_expansion_required else ()
+
+    def _is_ordinary_capacity_candidate(candidate: DevelopmentIntent) -> bool:
+        if not ordinary_capacity_focus_set:
+            return False
+        spec = building_specs.get(candidate.business_key)
+        return isinstance(spec, BuildingUpgradeActionSpec) and spec.building_key in ordinary_capacity_focus_set
+
+    ordinary_capacity_candidates = (
+        tuple(candidate for candidate in building_candidates if _is_ordinary_capacity_candidate(candidate))
+        if ordinary_capacity_expansion_required
+        else ()
+    )
+    ordinary_capacity_keys = frozenset(candidate.business_key for candidate in ordinary_capacity_candidates)
 
     def _is_prestige_building_priority_candidate(candidate: DevelopmentIntent) -> bool:
         spec = building_specs.get(candidate.business_key)
@@ -1054,14 +1094,9 @@ def _build_v2_maintenance_plan_from_profile(
     prestige_building_priority_keys = frozenset(
         candidate.business_key for candidate in prestige_building_priority_candidates
     )
-    quality_building_candidates = (
-        ()
-        if ordinary_capacity_expansion_required
-        else tuple(
-            candidate
-            for candidate in building_candidates
-            if candidate.business_key not in prestige_building_priority_keys
-        )
+    excluded_quality_building_keys = prestige_building_priority_keys | ordinary_capacity_keys
+    quality_building_candidates = tuple(
+        candidate for candidate in building_candidates if candidate.business_key not in excluded_quality_building_keys
     )
     healing_candidates = () if healing_intent is None else (healing_intent,)
     recruitment_candidates = () if guest_recruitment_intent is None else (guest_recruitment_intent,)
@@ -1251,11 +1286,17 @@ def _build_v2_maintenance_plan_from_profile(
             candidate for candidate in all_generated_candidates if candidate.business_key not in excluded_keys
         )
     ordinary_pacing = archetype_pacing if virtual_asset_policy and not arena_acceleration else None
-    active_training_count = sum(
-        1
-        for guest in guests
-        if (getattr(guest, "training_complete_at", None) is not None and guest.training_complete_at > planned_at)
-        or int(getattr(guest, "training_remaining_seconds", 0) or 0) > 0
+    # V2 虚拟门客默认全员持续自动练功，常规维护中的 training 动作仅对在训门客做 25% 缩时加速，
+    # 不应将全员自动挂机计时器误计为并发阻塞导致练功加速永远无法触发。
+    active_training_count = (
+        0
+        if virtual_asset_policy
+        else sum(
+            1
+            for guest in guests
+            if (getattr(guest, "training_complete_at", None) is not None and guest.training_complete_at > planned_at)
+            or int(getattr(guest, "training_remaining_seconds", 0) or 0) > 0
+        )
     )
 
     def _candidate_resource_costs(candidate: DevelopmentIntent) -> tuple[tuple[str, int], ...]:
@@ -1396,21 +1437,16 @@ def _build_v2_maintenance_plan_from_profile(
             if group
         )
     else:
-        if ordinary_capacity_expansion_required:
-            # The frozen ordinary roster target is a prerequisite.  Do not
-            # spend this cycle on recruitment or quality growth while the
-            # capacity action is still outstanding.
-            candidate_groups = tuple(group for group in (healing_candidates, ordinary_capacity_candidates) if group)
-        else:
-            candidate_groups = tuple(
-                group
-                for group in (
-                    healing_candidates,
-                    recruitment_candidates if quantity_target_pending else (),
-                    *scheduled_quality_groups,
-                )
-                if group
+        candidate_groups = tuple(
+            group
+            for group in (
+                healing_candidates,
+                ordinary_capacity_candidates if ordinary_capacity_expansion_required else (),
+                recruitment_candidates if quantity_target_pending else (),
+                *scheduled_quality_groups,
             )
+            if group
+        )
     if candidate_exclusions:
         excluded_keys = set(candidate_exclusions)
         candidate_groups = tuple(
@@ -1653,6 +1689,7 @@ def _build_v2_maintenance_plan_from_profile(
             )
 
         deferred_prestige_priority_keys: set[str] = set()
+        deferred_ordinary_capacity_keys: set[str] = set()
 
         def _stage_candidates(
             stage_name: str,
@@ -1670,6 +1707,7 @@ def _build_v2_maintenance_plan_from_profile(
                 for candidate in candidates
                 if candidate.business_key not in excluded_candidate_keys
                 and candidate.business_key not in deferred_prestige_priority_keys
+                and candidate.business_key not in deferred_ordinary_capacity_keys
             )
 
         def _deferred_group_candidates(group: _DeferredCandidateGroup) -> tuple[DevelopmentIntent, ...]:
@@ -1697,7 +1735,19 @@ def _build_v2_maintenance_plan_from_profile(
                     for candidate in _stage_candidates(stage_name, bypass_cooldown=group.mode == "capacity")
                 )
             if group.mode == "capacity":
-                return candidates
+                if not ordinary_capacity_focus_set:
+                    deferred_ordinary_capacity_keys.update(candidate.business_key for candidate in candidates)
+                    return candidates
+                capacity_candidates: list[DevelopmentIntent] = []
+                for candidate in candidates:
+                    building_spec = building_specs.get(candidate.business_key)
+                    if (
+                        isinstance(building_spec, BuildingUpgradeActionSpec)
+                        and building_spec.building_key in ordinary_capacity_focus_set
+                    ):
+                        capacity_candidates.append(candidate)
+                deferred_ordinary_capacity_keys.update(candidate.business_key for candidate in capacity_candidates)
+                return tuple(capacity_candidates)
             if group.resource_recovery:
                 candidates = tuple(candidate for candidate in candidates if _is_economic_recovery_candidate(candidate))
             resolved: list[DevelopmentIntent] = []
@@ -1741,7 +1791,10 @@ def _build_v2_maintenance_plan_from_profile(
                 fixed_candidates=healing_candidates,
             ),
         ]
-        if ordinary_capacity_expansion_required:
+        defer_building_behind_minimum_rotation = bool(
+            minimum_priority_kinds and minimum_priority_kinds[0] != BuildingUpgradeActionSpec.action_kind
+        )
+        if ordinary_capacity_expansion_required and not defer_building_behind_minimum_rotation:
             deferred_groups.append(
                 _DeferredCandidateGroup(
                     name="ordinary_capacity",
@@ -1749,35 +1802,35 @@ def _build_v2_maintenance_plan_from_profile(
                     stage_names=("building",),
                 )
             )
-        else:
-            if prestige_building_priority_required:
-                deferred_groups.append(
-                    _DeferredCandidateGroup(
-                        name="prestige_core_building",
-                        mode="priority",
-                        stage_names=("building",),
-                    )
+        if prestige_building_priority_required and not ordinary_capacity_expansion_required:
+            deferred_groups.append(
+                _DeferredCandidateGroup(
+                    name="prestige_core_building",
+                    mode="priority",
+                    stage_names=("building",),
                 )
-            if quantity_target_pending:
-                deferred_groups.append(
-                    _DeferredCandidateGroup(
-                        name="recruitment",
-                        mode="fixed",
-                        fixed_candidates=recruitment_candidates,
-                    )
+            )
+        if quantity_target_pending:
+            deferred_groups.append(
+                _DeferredCandidateGroup(
+                    name="recruitment",
+                    mode="fixed",
+                    fixed_candidates=recruitment_candidates,
                 )
-            if economic_recovery_mode:
-                deferred_groups.append(
-                    _DeferredCandidateGroup(
-                        name="economic_recovery",
-                        mode="recovery",
-                        stage_names=("building",),
-                        resource_recovery=True,
-                    )
+            )
+        if economic_recovery_mode and not defer_building_behind_minimum_rotation:
+            deferred_groups.append(
+                _DeferredCandidateGroup(
+                    name="economic_recovery",
+                    mode="recovery",
+                    stage_names=("building",),
+                    resource_recovery=True,
                 )
-            if covered or minimum_priority_kinds:
-                if minimum_priority_kinds:
-                    deferred_groups.extend(
+            )
+        if covered or minimum_priority_kinds:
+            if minimum_priority_kinds:
+                for kind in minimum_priority_kinds:
+                    deferred_groups.append(
                         _DeferredCandidateGroup(
                             name=f"minimum:{kind}",
                             mode="coverage",
@@ -1787,60 +1840,77 @@ def _build_v2_maintenance_plan_from_profile(
                             resource_barrier=True,
                             exclude_recovery=economic_recovery_mode,
                         )
-                        for kind in minimum_priority_kinds
                     )
-                    # Economic recovery is a priority, not an absolute
-                    # admission gate.  If the recovery/minimum stages produce
-                    # no candidate (for example, every focused building is at
-                    # its cap), keep the safe training fallback so a due cycle
-                    # cannot be committed as a false no-action.  Other quality
-                    # domains remain deferred while liquidity is tight; their
-                    # spend is not part of the recovery contract.
-                    deferred_groups.append(
-                        _DeferredCandidateGroup(
-                            name="quality_fallback",
-                            mode="all",
-                            stage_names=(("training",) if economic_recovery_mode else quality_stage_order),
-                            cycle_filtered=True,
-                            excluded_coverage_kinds=frozenset(minimum_priority_kinds),
-                            exclude_recovery=economic_recovery_mode,
-                        )
-                    )
-                else:
-                    deferred_groups.extend(
-                        _DeferredCandidateGroup(
-                            name=f"uncovered:{kind}",
-                            mode="coverage",
-                            stage_names=stage_by_coverage_kind.get(kind, ()),
-                            coverage_kind=kind,
-                            cycle_filtered=True,
-                            exclude_recovery=economic_recovery_mode,
-                        )
-                        for kind in _ORDINARY_CYCLE_COVERAGE_KINDS
-                        if kind not in covered
-                    )
-                    deferred_groups.append(
-                        _DeferredCandidateGroup(
-                            name="covered_quality",
-                            mode="all",
-                            stage_names=quality_stage_order,
-                            cycle_filtered=True,
-                            exclude_recovery=economic_recovery_mode,
-                            allowed_coverage_kinds=frozenset(covered),
-                        )
-                    )
-            else:
-                # The existing no-coverage path is one utility competition
-                # group.  Keep it whole: splitting it into per-domain groups
-                # would be a policy change, not a lazy-generation optimization.
+                    if defer_building_behind_minimum_rotation and kind == minimum_priority_kinds[0]:
+                        if ordinary_capacity_expansion_required:
+                            deferred_groups.append(
+                                _DeferredCandidateGroup(
+                                    name="ordinary_capacity",
+                                    mode="capacity",
+                                    stage_names=("building",),
+                                )
+                            )
+                        if economic_recovery_mode:
+                            deferred_groups.append(
+                                _DeferredCandidateGroup(
+                                    name="economic_recovery",
+                                    mode="recovery",
+                                    stage_names=("building",),
+                                    resource_recovery=False,
+                                )
+                            )
+                # Economic recovery is a priority, not an absolute
+                # admission gate.  If the recovery/minimum stages produce
+                # no candidate (for example, every focused building is at
+                # its cap), keep the safe training fallback so a due cycle
+                # cannot be committed as a false no-action.  Other quality
+                # domains remain deferred while liquidity is tight; their
+                # spend is not part of the recovery contract.
                 deferred_groups.append(
                     _DeferredCandidateGroup(
                         name="quality_fallback",
                         mode="all",
-                        stage_names=quality_stage_order,
+                        stage_names=(("training",) if economic_recovery_mode else quality_stage_order),
+                        cycle_filtered=True,
+                        excluded_coverage_kinds=frozenset(minimum_priority_kinds),
                         exclude_recovery=economic_recovery_mode,
                     )
                 )
+            else:
+                deferred_groups.extend(
+                    _DeferredCandidateGroup(
+                        name=f"uncovered:{kind}",
+                        mode="coverage",
+                        stage_names=stage_by_coverage_kind.get(kind, ()),
+                        coverage_kind=kind,
+                        cycle_filtered=True,
+                        exclude_recovery=economic_recovery_mode,
+                    )
+                    for kind in _ORDINARY_CYCLE_COVERAGE_KINDS
+                    if kind not in covered
+                )
+                deferred_groups.append(
+                    _DeferredCandidateGroup(
+                        name="covered_quality",
+                        mode="all",
+                        stage_names=quality_stage_order,
+                        cycle_filtered=True,
+                        exclude_recovery=economic_recovery_mode,
+                        allowed_coverage_kinds=frozenset(covered),
+                    )
+                )
+        else:
+            # The existing no-coverage path is one utility competition
+            # group.  Keep it whole: splitting it into per-domain groups
+            # would be a policy change, not a lazy-generation optimization.
+            deferred_groups.append(
+                _DeferredCandidateGroup(
+                    name="quality_fallback",
+                    mode="all",
+                    stage_names=quality_stage_order,
+                    exclude_recovery=economic_recovery_mode,
+                )
+            )
 
         materialized_group_candidates: list[tuple[DevelopmentIntent, ...]] = [() for _group in deferred_groups]
 

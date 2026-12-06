@@ -79,6 +79,7 @@ class BattleOptions:
     validate_attacker_troop_capacity: bool = True
     attacker_troop_loss_rate: float | None = None
     defender_troop_loss_rate: float | None = None
+    max_rounds: int | None = None
     persist_report: bool = True
 
 
@@ -323,6 +324,7 @@ def _execute_simulation(
         travel_seconds=options.travel_seconds,
         config=config,
         drop_table=options.drop_table,
+        max_rounds=options.max_rounds,
         battle_engine_version=options.battle_engine_version,
         attacker_troop_loss_rate=options.attacker_troop_loss_rate,
         defender_troop_loss_rate=options.defender_troop_loss_rate,

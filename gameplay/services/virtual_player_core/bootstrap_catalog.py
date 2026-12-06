@@ -103,6 +103,8 @@ class TroopCatalogEntry:
     base_defense: int
     base_hp: int
     speed_bonus: int
+    required_tech_key: str = ""
+    required_tech_level: int = 0
 
 
 @dataclass(frozen=True, slots=True)
@@ -452,18 +454,35 @@ def _load_bootstrap_catalog_uncached(
                 + ", ".join(sorted(selected_guild_only_troop_keys))
             )
     troop_to_class = build_troop_to_class_index()
-    troops = tuple(
-        TroopCatalogEntry(
-            key=str(row["key"]),
-            troop_class=str(troop_to_class.get(str(row["key"]), "")),
-            base_attack=int(row["base_attack"] or 0),
-            base_defense=int(row["base_defense"] or 0),
-            base_hp=int(row["base_hp"] or 0),
-            speed_bonus=int(row["speed_bonus"] or 0),
-        )
-        for row in troop_rows
-        if str(row["key"]) in selected_troop_keys
+    raw_troop_yaml = load_troop_templates()
+    raw_troop_items = (
+        raw_troop_yaml.get("troops") or () if isinstance(raw_troop_yaml, Mapping) else (raw_troop_yaml or ())
     )
+    troop_yaml_by_key: dict[str, Mapping[str, Any]] = {
+        str(item.get("key") or ""): item for item in raw_troop_items if isinstance(item, Mapping) and item.get("key")
+    }
+    troop_entries: list[TroopCatalogEntry] = []
+    for row in troop_rows:
+        key = str(row["key"])
+        if key not in selected_troop_keys:
+            continue
+        raw_yaml = troop_yaml_by_key.get(key)
+        recruit_cfg = raw_yaml.get("recruit") if isinstance(raw_yaml, Mapping) else None
+        req_tech_key = str(recruit_cfg.get("tech_key") or "") if isinstance(recruit_cfg, Mapping) else ""
+        req_tech_level = max(0, int(recruit_cfg.get("tech_level") or 0)) if isinstance(recruit_cfg, Mapping) else 0
+        troop_entries.append(
+            TroopCatalogEntry(
+                key=key,
+                troop_class=str(troop_to_class.get(key, "")),
+                base_attack=int(row["base_attack"] or 0),
+                base_defense=int(row["base_defense"] or 0),
+                base_hp=int(row["base_hp"] or 0),
+                speed_bonus=int(row["speed_bonus"] or 0),
+                required_tech_key=req_tech_key,
+                required_tech_level=req_tech_level,
+            )
+        )
+    troops = tuple(troop_entries)
     if selected_troop_keys and any(not entry.troop_class for entry in troops):
         missing_classes = sorted(entry.key for entry in troops if not entry.troop_class)
         raise BootstrapCatalogError("bootstrap troops are missing class mappings: " + ", ".join(missing_classes))

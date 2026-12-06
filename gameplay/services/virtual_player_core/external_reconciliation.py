@@ -926,6 +926,16 @@ def _apply_claimed_profile_phase(
         return _process_result(claim, status=CLAIM_LOST_STATUS)
 
 
+_EXTERNAL_RECONCILIATION_PROBE_METADATA_FIELDS = frozenset(
+    {
+        "requeue_reason",
+        "auto_probe_count",
+        "auto_probe_digest",
+        "last_auto_probe_at",
+    }
+)
+
+
 def _validate_profile_result_summary(
     reconciliation: BotExternalStrengthReconciliation,
 ) -> tuple[str, str, str]:
@@ -941,7 +951,10 @@ def _validate_profile_result_summary(
         "population_handoff_required",
     }
     summary = reconciliation.result_summary
-    if not isinstance(summary, Mapping) or set(summary) != expected_fields:
+    if (
+        not isinstance(summary, Mapping)
+        or (set(summary) - _EXTERNAL_RECONCILIATION_PROBE_METADATA_FIELDS) != expected_fields
+    ):
         raise ExternalReconciliationPermanentError(
             "population_result_invalid",
             "profile result summary has invalid fields",

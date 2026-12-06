@@ -299,7 +299,10 @@ def _send_silver_attrition_message(
     bank_records: list[TroopAttritionRecord],
 ) -> None:
     from .utils.messages import create_message
+    from .virtual_player_core.selectors import is_bot_manor_id
 
+    if is_bot_manor_id(manor.pk):
+        return
     total = sum(record.dismissed for record in bank_records)
     if total <= 0:
         return
@@ -326,7 +329,10 @@ def _send_grain_attrition_message(
     bank_records: list[TroopAttritionRecord],
 ) -> None:
     from .utils.messages import create_message
+    from .virtual_player_core.selectors import is_bot_manor_id
 
+    if is_bot_manor_id(manor.pk):
+        return
     total = sum(record.dismissed for record in manor_records) + sum(record.dismissed for record in bank_records)
     if total <= 0:
         return

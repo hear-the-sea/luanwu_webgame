@@ -138,21 +138,25 @@ def _lock_gear_items(queryset: QuerySet[GearItem]) -> QuerySet[GearItem]:
 
 
 def return_guest_gear_to_inventory_locked(manor: Manor, guest: Guest) -> int:
-    """在调用方已持有 Manor 锁时，将门客身上的装备完整归还仓库并剥离装备/套装加成。"""
+    """在调用方已持有 Manor 锁时，将门客身上的装备完整归还仓库并剥离装备/套装加成。
+
+    虚拟玩家庄园穿戴的装备属于虚拟投影装备，严禁回流真实仓库库存，
+    仅剥离装备/套装属性加成并直接销毁 ``GearItem`` 记录，防止被真人反复掠夺刷装。
+    """
+    from gameplay.services.virtual_player_core.selectors import is_bot_manor_id
+
     _require_atomic_block("return_guest_gear_to_inventory_locked")
     if guest.manor_id != manor.pk:
         raise GuestOwnershipError(message="门客不存在或不属于该庄园")
 
+    is_virtual_manor = is_bot_manor_id(int(manor.pk))
     gear_items = list(
         _lock_gear_items(GearItem.objects.select_related("template").filter(manor_id=manor.pk, guest_id=guest.pk))
     )
     slots: set[str] = set()
     updates: set[str] = set()
+    returned_count = 0
     for gear in gear_items:
-        item_template = ItemTemplate.objects.filter(key=gear.template.key).first()
-        if not item_template:
-            raise ItemNotFoundError("找不到对应的装备模板，无法返还库存")
-
         extra_stats = normalize_extra_stats(gear.template.extra_stats)
         for key, field in GEAR_EXTRA_STAT_FIELDS.items():
             value = extra_stats.get(key)
@@ -165,6 +169,15 @@ def return_guest_gear_to_inventory_locked(manor: Manor, guest: Guest) -> int:
             setattr(guest, field, new_value)
             updates.add(field)
 
+        slots.add(gear.template.slot)
+        if is_virtual_manor:
+            gear.delete()
+            continue
+
+        item_template = ItemTemplate.objects.filter(key=gear.template.key).first()
+        if not item_template:
+            raise ItemNotFoundError("找不到对应的装备模板，无法返还库存")
+
         gear.guest = None
         gear.inventory_backed = True
         gear.save(update_fields=["guest", "inventory_backed"])
@@ -175,7 +188,7 @@ def return_guest_gear_to_inventory_locked(manor: Manor, guest: Guest) -> int:
             template=item_template,
             is_bound=gear.is_bound,
         )
-        slots.add(gear.template.slot)
+        returned_count += 1
 
     previous_set_bonus = normalize_active_set_bonus(guest.gear_set_bonus)
     if previous_set_bonus:
@@ -207,7 +220,7 @@ def return_guest_gear_to_inventory_locked(manor: Manor, guest: Guest) -> int:
 
     if slots:
         _schedule_gear_options_cache_clear(manor.pk, slots=slots)
-    return len(gear_items)
+    return returned_count
 
 
 def _clear_replaced_items(

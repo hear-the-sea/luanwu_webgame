@@ -67,7 +67,6 @@ from .safety_provider import SafetyProviderError
 logger = logging.getLogger(MAINTENANCE_LOGGER_NAME)
 
 
-@transaction.atomic
 def _execute_virtual_player_v2_maintenance_with_receipt(
     plan: MaintenancePlan,
     *,
@@ -85,73 +84,81 @@ def _execute_virtual_player_v2_maintenance_with_receipt(
     arena_slot_attempt_ordinal: int | None = None,
     locked_profile: BotProfile | None = None,
 ) -> MaintenanceResult:
-    result = (
-        resolve_maintenance_hook(
-            "execute_virtual_player_v2_maintenance_plan", execute_virtual_player_v2_maintenance_plan
-        )(
-            plan,
-            _routing_snapshot=routing_snapshot,
-            _grain_template=grain_template,
-            _grain_template_resolved=grain_template_resolved,
-            _scheduled_cycle_id=scheduled_cycle_id,
-            _locked_scheduled_cycle=locked_scheduled_cycle,
-            _run_ordinary_preamble=run_ordinary_preamble,
-            _locked_profile=locked_profile,
-            _manage_transaction=False,
-        )
-        if policy_release is None
-        else resolve_maintenance_hook(
-            "execute_virtual_player_v2_maintenance_plan", execute_virtual_player_v2_maintenance_plan
-        )(
-            plan,
-            _policy_release=policy_release,
-            _routing_snapshot=routing_snapshot,
-            _grain_template=grain_template,
-            _grain_template_resolved=grain_template_resolved,
-            _scheduled_cycle_id=scheduled_cycle_id,
-            _locked_scheduled_cycle=locked_scheduled_cycle,
-            _run_ordinary_preamble=run_ordinary_preamble,
-            _locked_profile=locked_profile,
-            _manage_transaction=False,
-        )
-    )
-    if result.outcome not in {
-        MaintenanceOutcome.APPLIED,
-        MaintenanceOutcome.NO_ACTION,
-    }:
-        return result
-    if result.next_growth_at_before is None or result.next_growth_at_after is None:
-        raise V2MaintenanceError("committed maintenance receipt requires a complete growth schedule")
-    receipt_shadow_cost = {
-        **dict(result.shadow_cost),
-        "control_snapshot_digest": plan.control_snapshot_digest,
-    }
-    if plan.action_kind == InventoryAcquisitionActionSpec.action_kind and isinstance(
-        plan.action_spec, InventoryAcquisitionActionSpec
-    ):
-        receipt_shadow_cost["inventory_batch"] = plan.action_spec.to_payload()
-    _create_maintenance_execution_receipt(
-        context,
-        profile_id=result.profile_id,
-        trigger=result.trigger,
-        outcome=result.outcome,
-        schedule_disposition=result.schedule_disposition,
-        sequence_before=result.sequence_before,
-        sequence_after=result.sequence_after,
-        next_growth_at_before=result.next_growth_at_before,
-        next_growth_at_after=result.next_growth_at_after,
-        action_kind=result.action_kind,
-        reason=result.reason,
-        shadow_cost=receipt_shadow_cost,
-        cycle_id=(
-            ""
-            if arena_member_id is None or arena_round_ordinal is None
-            else f"arena-member-{int(arena_member_id)}-r{int(arena_round_ordinal)}"
-        ),
-        round_ordinal=arena_round_ordinal,
-        action_ordinal_in_round=arena_action_ordinal,
-        slot_attempt_ordinal=arena_slot_attempt_ordinal,
-    )
+    entered_commit = False
+    try:
+        with transaction.atomic():
+            result = (
+                resolve_maintenance_hook(
+                    "execute_virtual_player_v2_maintenance_plan", execute_virtual_player_v2_maintenance_plan
+                )(
+                    plan,
+                    _routing_snapshot=routing_snapshot,
+                    _grain_template=grain_template,
+                    _grain_template_resolved=grain_template_resolved,
+                    _scheduled_cycle_id=scheduled_cycle_id,
+                    _locked_scheduled_cycle=locked_scheduled_cycle,
+                    _run_ordinary_preamble=run_ordinary_preamble,
+                    _locked_profile=locked_profile,
+                    _manage_transaction=False,
+                )
+                if policy_release is None
+                else resolve_maintenance_hook(
+                    "execute_virtual_player_v2_maintenance_plan", execute_virtual_player_v2_maintenance_plan
+                )(
+                    plan,
+                    _policy_release=policy_release,
+                    _routing_snapshot=routing_snapshot,
+                    _grain_template=grain_template,
+                    _grain_template_resolved=grain_template_resolved,
+                    _scheduled_cycle_id=scheduled_cycle_id,
+                    _locked_scheduled_cycle=locked_scheduled_cycle,
+                    _run_ordinary_preamble=run_ordinary_preamble,
+                    _locked_profile=locked_profile,
+                    _manage_transaction=False,
+                )
+            )
+            if result.outcome not in {
+                MaintenanceOutcome.APPLIED,
+                MaintenanceOutcome.NO_ACTION,
+            }:
+                return result
+            if result.next_growth_at_before is None or result.next_growth_at_after is None:
+                raise V2MaintenanceError("committed maintenance receipt requires a complete growth schedule")
+            receipt_shadow_cost = {
+                **dict(result.shadow_cost),
+                "control_snapshot_digest": plan.control_snapshot_digest,
+            }
+            if plan.action_kind == InventoryAcquisitionActionSpec.action_kind and isinstance(
+                plan.action_spec, InventoryAcquisitionActionSpec
+            ):
+                receipt_shadow_cost["inventory_batch"] = plan.action_spec.to_payload()
+            _create_maintenance_execution_receipt(
+                context,
+                profile_id=result.profile_id,
+                trigger=result.trigger,
+                outcome=result.outcome,
+                schedule_disposition=result.schedule_disposition,
+                sequence_before=result.sequence_before,
+                sequence_after=result.sequence_after,
+                next_growth_at_before=result.next_growth_at_before,
+                next_growth_at_after=result.next_growth_at_after,
+                action_kind=result.action_kind,
+                reason=result.reason,
+                shadow_cost=receipt_shadow_cost,
+                cycle_id=(
+                    ""
+                    if arena_member_id is None or arena_round_ordinal is None
+                    else f"arena-member-{int(arena_member_id)}-r{int(arena_round_ordinal)}"
+                ),
+                round_ordinal=arena_round_ordinal,
+                action_ordinal_in_round=arena_action_ordinal,
+                slot_attempt_ordinal=arena_slot_attempt_ordinal,
+            )
+            entered_commit = True
+    except DatabaseError as exc:
+        if not entered_commit:
+            setattr(exc, "_vp_pre_commit_rollback", True)
+        raise
     return result
 
 
@@ -340,45 +347,54 @@ def _run_v2_maintenance_attempt(
                     "cycle_payload_invalid",
                 ) from exc
         while True:
-            plan = resolve_maintenance_hook(
-                "build_virtual_player_v2_maintenance_plan", build_virtual_player_v2_maintenance_plan
-            )(
-                profile_id,
-                trigger=trigger_policy.trigger,
-                now=now,
-                admin_requires_due=admin_requires_due,
-                admin_schedule_disposition=admin_schedule_disposition,
-                minimum_guest_count=minimum_guest_count,
-                minimum_guest_level=minimum_guest_level,
-                guest_rarity_cap=guest_rarity_cap,
-                max_guest_level_step=max_guest_level_step,
-                arena_growth_objective=arena_growth_objective,
-                _arena_excluded_training_guest_ids=arena_excluded_training_guest_ids,
-                _cycle_covered_action_kinds=(
-                    () if scheduled_cycle is None else tuple(scheduled_cycle.covered_action_kinds or [])
-                ),
-                _cycle_action_kind_counts=scheduled_cycle_action_kind_counts,
-                _cycle_action_attempt_counts=scheduled_cycle_action_attempt_counts,
-                _cycle_coverage_debt=scheduled_cycle_coverage_debt,
-                _candidate_pool_cooldown_kinds=scheduled_cycle_candidate_pool_cooldown_kinds,
-                _cycle_pacing=scheduled_cycle_pacing,
-                _cycle_guest_count_target=scheduled_cycle_guest_count_target,
-                _cycle_guest_count_target_frozen=(scheduled_cycle is not None),
-                _candidate_exclusions=candidate_exclusions,
-                _scheduled_cycle_slot_due=scheduled_cycle_slot_due,
-                _routing_snapshot=routing_snapshot,
-                _external_reconciliation_prechecked=external_reconciliation_prechecked,
-                _planning_snapshot=planning_snapshot,
-                _frozen_control_snapshot_digest=frozen_control_snapshot_digest,
-            )
-            if receipt_context is not None:
-                _persist_arena_training_assignment_from_plan(
-                    plan,
-                    operation_id=receipt_context.operation_id,
-                    member_id=arena_member_id,
-                    round_ordinal=arena_round_ordinal,
-                    action_ordinal_in_round=arena_action_ordinal,
+            try:
+                plan = resolve_maintenance_hook(
+                    "build_virtual_player_v2_maintenance_plan", build_virtual_player_v2_maintenance_plan
+                )(
+                    profile_id,
+                    trigger=trigger_policy.trigger,
+                    now=now,
+                    admin_requires_due=admin_requires_due,
+                    admin_schedule_disposition=admin_schedule_disposition,
+                    minimum_guest_count=minimum_guest_count,
+                    minimum_guest_level=minimum_guest_level,
+                    guest_rarity_cap=guest_rarity_cap,
+                    max_guest_level_step=max_guest_level_step,
+                    arena_growth_objective=arena_growth_objective,
+                    _arena_excluded_training_guest_ids=arena_excluded_training_guest_ids,
+                    _cycle_covered_action_kinds=(
+                        () if scheduled_cycle is None else tuple(scheduled_cycle.covered_action_kinds or [])
+                    ),
+                    _cycle_action_kind_counts=scheduled_cycle_action_kind_counts,
+                    _cycle_action_attempt_counts=scheduled_cycle_action_attempt_counts,
+                    _cycle_coverage_debt=scheduled_cycle_coverage_debt,
+                    _candidate_pool_cooldown_kinds=scheduled_cycle_candidate_pool_cooldown_kinds,
+                    _cycle_pacing=scheduled_cycle_pacing,
+                    _cycle_guest_count_target=scheduled_cycle_guest_count_target,
+                    _cycle_guest_count_target_frozen=(scheduled_cycle is not None),
+                    _candidate_exclusions=candidate_exclusions,
+                    _scheduled_cycle_slot_due=scheduled_cycle_slot_due,
+                    _routing_snapshot=routing_snapshot,
+                    _external_reconciliation_prechecked=external_reconciliation_prechecked,
+                    _planning_snapshot=planning_snapshot,
+                    _frozen_control_snapshot_digest=frozen_control_snapshot_digest,
                 )
+            except DatabaseError as exc:
+                # 规划阶段纯只读，未进入任何业务写事务，明确未提交，不可误判 COMMIT_UNCERTAIN。
+                setattr(exc, "_vp_pre_commit_rollback", True)
+                raise
+            if receipt_context is not None:
+                try:
+                    _persist_arena_training_assignment_from_plan(
+                        plan,
+                        operation_id=receipt_context.operation_id,
+                        member_id=arena_member_id,
+                        round_ordinal=arena_round_ordinal,
+                        action_ordinal_in_round=arena_action_ordinal,
+                    )
+                except DatabaseError as exc:
+                    setattr(exc, "_vp_pre_commit_rollback", True)
+                    raise
             candidate_savepoint = (
                 transaction.atomic()
                 if scheduled_cycle is not None
@@ -516,6 +532,7 @@ def maintain_virtual_player_v2(
     _arena_action_ordinal: int | None = None,
     _arena_slot_attempt_ordinal: int | None = None,
     _safety_attempt: MaintenanceAttempt | None = None,
+    _safety_started_at: datetime | None = None,
     _safety_terminal_batch: list[tuple[MaintenanceAttempt, MaintenanceResult | MaintenanceAttemptResult]] | None = None,
 ) -> MaintenanceResult:
     """Plan and execute one V2 cycle without falling back to V1."""
@@ -542,7 +559,7 @@ def maintain_virtual_player_v2(
                 trigger=trigger_policy.trigger,
                 operation_id=operation_id,
                 attempt_ordinal=attempt_ordinal,
-                started_at=(now or timezone.now()),
+                started_at=(_safety_started_at or now or timezone.now()),
             )
         except (DatabaseError, SafetyProviderError) as exc:
             log_safety_metric_failure(
@@ -625,10 +642,12 @@ def maintain_virtual_player_v2(
             if manages_outer_transaction:
                 entered_commit = True
     except DatabaseError as exc:
-        # 1205/1213/3572 由 MySQL 保证回滚；外层事务尚未进入 COMMIT 阶段就抛错也必未提交。
+        # 1205/1213/3572 由 MySQL 保证回滚；规划期或写事务尚未进入 COMMIT 阶段就抛错也必未提交。
         # 仅当 COMMIT 阶段发生未知数据库/断连异常时才记为 COMMIT_UNCERTAIN。
-        commit_known_rolled_back = is_transient_mysql_rollback_error(exc) or (
-            manages_outer_transaction and not entered_commit
+        commit_known_rolled_back = (
+            is_transient_mysql_rollback_error(exc)
+            or bool(getattr(exc, "_vp_pre_commit_rollback", False))
+            or (manages_outer_transaction and not entered_commit)
         )
         _finish_or_defer_safety_attempt(
             safety_attempt,

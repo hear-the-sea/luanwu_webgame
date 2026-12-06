@@ -258,9 +258,13 @@ def _economic_recovery_building_focuses(
     grain = max(0, int(dict(resource_snapshot.current_resources).get(ResourceType.GRAIN, 0)))
     grain_capacity = max(1, int(manor.grain_capacity or 0))
     grain_near_capacity = grain * 10 >= grain_capacity * 9
-    grain_forecast_low = resource_snapshot.grain_forecast_24h < max(1, grain_capacity // 10)
+    net_grain_rate = float(dict(resource_snapshot.production_rates).get(ResourceType.GRAIN, 0.0))
+    grain_forecast_low = net_grain_rate < 0.0 or resource_snapshot.grain_forecast_24h < max(1, grain_capacity // 10)
     if grain_forecast_low:
-        focuses.append("farm")
+        if resource_snapshot.silver_liquidity_state not in {"critical", "tight"}:
+            focuses = ["farm", "latrine", *focuses]
+        else:
+            focuses.append("farm")
     if grain_near_capacity:
         focuses.append(BuildingKeys.GRANARY)
     return tuple(dict.fromkeys(focuses))
@@ -315,20 +319,26 @@ def _economic_recovery_score(
         # breaker.  This score is only used inside the recovery priority group.
         return 1_000_000.0 - float(focus_rank)
     resource_type = str(building_type.resource_type)
-    bonus = get_resource_production_bonus_from_levels(
-        dict(technology_levels),
-        resource_type,
-        building_key=str(building_type.key),
-    )
 
-    def rate(level: int) -> float:
+    def rate(level: int, res_type: str = resource_type) -> float:
+        res_bonus = get_resource_production_bonus_from_levels(
+            dict(technology_levels),
+            res_type,
+            building_key=str(building_type.key),
+        )
         return (
             float(building_type.base_rate_per_hour)
             * (1.0 + float(building_type.rate_growth) * max(0, int(level) - 1))
-            * (1.0 + float(bonus))
+            * (1.0 + float(res_bonus))
         )
 
     production_delta = max(0.0, rate(target_level) - rate(int(building.level)))
+    # 茅厕产粮的同时产出等额基础银两，合并计入综合产出回报避免低估 ROI。
+    if str(building_type.key) == "latrine" and resource_type == ResourceType.GRAIN:
+        production_delta += max(
+            0.0,
+            rate(target_level, ResourceType.SILVER) - rate(int(building.level), ResourceType.SILVER),
+        )
     if production_delta > 0:
         # Silver/hour per silver spent is the payback signal.  The small
         # focus term only breaks ties; it cannot outweigh a materially better
@@ -411,26 +421,33 @@ class _V2MaintenanceCandidateRejected(V2MaintenanceError):
 
 
 def _virtual_troop_grain_rate_budget(production_basis: ResourceProductionBasis) -> int:
-    """Return the 24-hour grain budget enforced for a virtual troop batch."""
+    """Return the 24-hour net grain budget enforced for a virtual troop batch."""
 
     hourly_grain_rate = float(dict(production_basis.hourly_rates).get(ResourceType.GRAIN.value, 0.0))
-    return max(0, math.floor(max(0.0, hourly_grain_rate) * 24.0))
+    net_hourly_grain_rate = max(0.0, hourly_grain_rate - float(production_basis.personnel_grain_cost_per_hour))
+    return max(0, math.floor(net_hourly_grain_rate * 24.0))
 
 
-def _remaining_virtual_troop_grain_budget(*, profile_id: int, production_budget: int) -> int:
-    """Deduct committed troop outflow from the current ordinary cycle's allowance.
+def _remaining_virtual_troop_grain_budget(
+    *,
+    profile_id: int,
+    production_budget: int,
+    now: datetime | None = None,
+) -> int:
+    """Deduct committed troop outflow from the rolling 24-hour allowance.
 
     The existing attempt ledger is committed with the domain action. Failed
     candidates and rolled-back attempts therefore never consume the budget.
     The execution caller holds the profile/cycle locks when rechecking it.
     """
+    current_time = now or timezone.now()
+    window_start = current_time - timedelta(hours=24)
     spent = BotMaintenanceAttempt.objects.filter(
         profile_id=profile_id,
-        cycle__status=BotMaintenanceCycle.Status.OPEN,
-        cycle__trigger=BotMaintenanceCycle.Trigger.SCHEDULED,
         trigger=BotMaintenanceCycle.Trigger.SCHEDULED,
         outcome=BotMaintenanceAttempt.Outcome.APPLIED,
         action_kind="troop_recruitment",
+        started_at__gte=window_start,
     ).aggregate(total=Sum("grain_cost"))["total"]
     return max(0, int(production_budget) - int(spent or 0))
 

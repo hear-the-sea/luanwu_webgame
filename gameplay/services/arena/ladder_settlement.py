@@ -284,78 +284,48 @@ def settle_expired_ladder_seasons(*, now: datetime | None = None) -> dict[str, i
     rewarded_players = 0
 
     for season_id in due_season_ids:
+        reward_targets: list[tuple[int, int, int, int, str, int]] = []
+        season_number = 0
+        new_manor_ids: list[int] = []
+
+        # 阶段 A：短事务内仅锁赛季与参赛者，定榜、关闭旧赛季并开启软重置新赛季（绝不反向锁 Manor，避免与对战路径死锁）
         with transaction.atomic():
             season = ArenaLadderSeason.objects.select_for_update().filter(pk=season_id).first()
             if season is None or season.status != ArenaLadderSeason.Status.ACTIVE or season.ends_at > current_time:
                 continue
+            season_number = int(season.season_number)
+            reconcile_wending_tier_boundary(season, rules=rules)
 
             ordered_participants = list(
                 ArenaLadderParticipant.objects.select_for_update()
                 .filter(season=season)
-                .select_related("manor")
                 .order_by("-score", "-peak_score", "id")
             )
 
-            # 1. 排定全服名次并向真实玩家发放赛季大奖（全部非绑定）
+            rank_dirty: list[ArenaLadderParticipant] = []
             for rank_idx, participant in enumerate(ordered_participants, start=1):
                 if participant.final_rank != rank_idx:
                     participant.final_rank = rank_idx
-                    participant.save(update_fields=["final_rank"])
+                    rank_dirty.append(participant)
+                if not participant.is_virtual and not participant.season_reward_settled:
+                    reward_targets.append(
+                        (
+                            int(participant.manor_id),
+                            int(participant.pk),
+                            rank_idx,
+                            int(participant.score),
+                            str(participant.peak_tier_key or participant.tier_key or "youxia"),
+                            int(participant.matches_played),
+                        )
+                    )
+            if rank_dirty:
+                ArenaLadderParticipant.objects.bulk_update(rank_dirty, ["final_rank"], batch_size=200)
 
-                if participant.is_virtual or participant.season_reward_settled:
-                    continue
-                if int(participant.matches_played) <= 0:
-                    participant.season_reward_settled = True
-                    participant.save(update_fields=["season_reward_settled"])
-                    continue
-
-                peak_tier_key = str(participant.peak_tier_key or participant.tier_key or "youxia")
-                peak_tier = get_tier_by_key(peak_tier_key, rules=rules)
-                tier_bundle = tier_rewards_cfg.get(peak_tier_key) or {}
-                rank_bundle = _find_season_rank_reward(rank_idx, rank_rewards_cfg) or {}
-                merged = _merge_reward_bundles(tier_bundle, rank_bundle)
-
-                locked_manor = Manor.objects.select_for_update().get(pk=participant.manor_id)
-                coins = int(merged["arena_coins"])
-                silver = int(merged["silver"])
-                items_map = dict(merged["items"])
-                if coins > 0:
-                    credit_coins(locked_manor, coins, f"群雄逐鹿第 {season.season_number} 赛季冲刺大奖")
-
-                attachments = _build_reward_attachments(
-                    silver=silver,
-                    items=items_map,
-                    valid_item_keys=valid_item_keys,
-                )
-                reward_text = _format_reward_text(
-                    arena_coins=coins,
-                    silver=silver,
-                    items=attachments.get("items") or {},
-                    item_names=item_names,
-                )
-                rank_note = f"（含全服第 {rank_idx} 名额外冲榜奖励）" if rank_bundle else ""
-                create_message(
-                    locked_manor,
-                    Message.Kind.REWARD,
-                    title=f"群雄逐鹿第 {season.season_number} 赛季结算大奖",
-                    body=(
-                        f"群雄逐鹿第 {season.season_number} 赛季圆满收官！\n"
-                        f"您本赛季最高达到「{peak_tier['name']}」段位，最终积分 {participant.score}，全服排名第 {rank_idx} 名{rank_note}。\n"
-                        f"赛季大奖：{reward_text}。\n"
-                        f"新赛季积分已按软重置规则折算开启，再战江湖吧！"
-                    ),
-                    attachments=attachments or None,
-                )
-                participant.season_reward_settled = True
-                participant.save(update_fields=["season_reward_settled", "updated_at"])
-                rewarded_players += 1
-
-            # 2. 标记旧赛季已结算并开启新赛季
             season.status = ArenaLadderSeason.Status.SETTLED
             season.settled_at = current_time
             season.save(update_fields=["status", "settled_at"])
 
-            next_number = int(season.season_number) + 1
+            next_number = season_number + 1
             starts_at, ends_at = _season_window_from_start(
                 current_time,
                 duration_days=int(rules["season"]["duration_days"]),
@@ -369,7 +339,7 @@ def settle_expired_ladder_seasons(*, now: datetime | None = None) -> dict[str, i
                 rules_snapshot=deepcopy(rules),
             )
 
-            # 3. 软重置所有旧赛季参与者进入新赛季：新分 = 1000 + (旧分 - 1000) * 0.5
+            # 软重置所有旧赛季参与者进入新赛季：新分 = soft_reset_base + (旧分 - soft_reset_base) * soft_reset_ratio
             today = timezone.localdate(current_time)
             reset_rows: list[tuple[ArenaLadderParticipant, int]] = []
             for old_p in ordered_participants:
@@ -392,11 +362,67 @@ def settle_expired_ladder_seasons(*, now: datetime | None = None) -> dict[str, i
                         daily_date=today,
                     )
                 )
+                new_manor_ids.append(int(old_p.manor_id))
             if new_participants:
                 ArenaLadderParticipant.objects.bulk_create(new_participants, batch_size=200)
-                for p in new_participants:
-                    invalidate_manor_ladder_tier_cache(p.manor_id)
 
             settled_seasons += 1
+
+        for manor_id in new_manor_ids:
+            invalidate_manor_ladder_tier_cache(manor_id)
+
+        # 阶段 B：按 manor_id 升序逐玩家短事务发放赛季大奖（先锁 Manor 再锁 Participant，与对战锁序严格一致）
+        reward_targets.sort(key=lambda item: item[0])
+        for manor_id, participant_id, rank_idx, final_score, peak_tier_key, matches_played in reward_targets:
+            with transaction.atomic():
+                locked_manor = Manor.objects.select_for_update().filter(pk=manor_id).first()
+                if locked_manor is None:
+                    continue
+                locked_p = ArenaLadderParticipant.objects.select_for_update().filter(pk=participant_id).first()
+                if locked_p is None or locked_p.is_virtual or locked_p.season_reward_settled:
+                    continue
+                if matches_played <= 0:
+                    locked_p.season_reward_settled = True
+                    locked_p.save(update_fields=["season_reward_settled", "updated_at"])
+                    continue
+
+                peak_tier = get_tier_by_key(peak_tier_key, rules=rules)
+                tier_bundle = tier_rewards_cfg.get(peak_tier_key) or {}
+                rank_bundle = _find_season_rank_reward(rank_idx, rank_rewards_cfg) or {}
+                merged = _merge_reward_bundles(tier_bundle, rank_bundle)
+
+                coins = int(merged["arena_coins"])
+                silver = int(merged["silver"])
+                items_map = dict(merged["items"])
+                if coins > 0:
+                    credit_coins(locked_manor, coins, f"群雄逐鹿第 {season_number} 赛季冲刺大奖")
+
+                attachments = _build_reward_attachments(
+                    silver=silver,
+                    items=items_map,
+                    valid_item_keys=valid_item_keys,
+                )
+                reward_text = _format_reward_text(
+                    arena_coins=coins,
+                    silver=silver,
+                    items=attachments.get("items") or {},
+                    item_names=item_names,
+                )
+                rank_note = f"（含全服第 {rank_idx} 名额外冲榜奖励）" if rank_bundle else ""
+                create_message(
+                    locked_manor,
+                    Message.Kind.REWARD,
+                    title=f"群雄逐鹿第 {season_number} 赛季结算大奖",
+                    body=(
+                        f"群雄逐鹿第 {season_number} 赛季圆满收官！\n"
+                        f"您本赛季最高达到「{peak_tier['name']}」段位，最终积分 {final_score}，全服排名第 {rank_idx} 名{rank_note}。\n"
+                        f"赛季大奖：{reward_text}。\n"
+                        f"新赛季积分已按软重置规则折算开启，再战江湖吧！"
+                    ),
+                    attachments=attachments or None,
+                )
+                locked_p.season_reward_settled = True
+                locked_p.save(update_fields=["season_reward_settled", "updated_at"])
+                rewarded_players += 1
 
     return {"settled_seasons": settled_seasons, "rewarded_players": rewarded_players}

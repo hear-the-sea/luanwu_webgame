@@ -27,7 +27,7 @@ logger = logging.getLogger(__name__)
 
 
 def get_manor_ladder_official_title(manor: Manor) -> dict[str, Any]:
-    """只读获取主页侧栏展示的官职（排位段位）：未满 500 声望显示「平民」，满 500 声望显示当前段位。"""
+    """只读获取主页侧栏展示的官职：初始为「平民」，参与群雄逐鹿获得排位积分后显示对应段位。"""
     rules = load_arena_ladder_rules()
     min_prestige = int(rules["entry"]["min_prestige"])
     default_below = str(rules["entry"]["default_title_below_prestige"])
@@ -43,22 +43,27 @@ def get_manor_ladder_official_title(manor: Manor) -> dict[str, Any]:
         logger.debug("ladder tier cache.get failed for manor_id=%s", manor.pk, exc_info=True)
 
     season = get_active_ladder_season()
-    tier_key = "youxia"
-    if season is not None:
-        row_tier = (
-            ArenaLadderParticipant.objects.filter(season=season, manor_id=manor.pk)
-            .values_list("tier_key", flat=True)
-            .first()
-        )
-        if row_tier:
-            tier_key = str(row_tier)
-    tier = get_tier_by_key(tier_key, rules=rules)
-    payload = {
-        "label": str(tier["name"]),
-        "tier_key": str(tier["key"]),
-        "badge_tone": str(tier["badge_tone"]),
-        "eligible": True,
-    }
+    row = (
+        ArenaLadderParticipant.objects.filter(season=season, manor_id=manor.pk).values("tier_key", "score").first()
+        if season is not None
+        else None
+    )
+    if row is None or int(row.get("score") or 0) <= 0:
+        payload = {
+            "label": default_below,
+            "tier_key": "",
+            "badge_tone": "neutral",
+            "eligible": True,
+        }
+    else:
+        tier_key = str(row.get("tier_key") or "youxia")
+        tier = get_tier_by_key(tier_key, rules=rules)
+        payload = {
+            "label": str(tier["name"]),
+            "tier_key": str(tier["key"]),
+            "badge_tone": str(tier["badge_tone"]),
+            "eligible": True,
+        }
     try:
         cache.set(cache_key, payload, timeout=LADDER_TIER_CACHE_TTL)
     except Exception:
@@ -270,6 +275,22 @@ def build_ladder_page_context(manor: Manor, *, now: datetime | None = None) -> d
             hide_lineup = bool(ctier.get("hide_lineup", False))
             match_guest_cap, match_team_cap = resolve_match_caps(my_tier_key, str(cp.tier_key), rules=rules)
             def_summary = defense_map.get(mid, {"team1": [], "team2": [], "total_power": 0, "valid_count": 0})
+            if hide_lineup:
+                eff_t1: list[dict[str, Any]] = []
+                eff_t2: list[dict[str, Any]] = []
+                eff_power: int | None = None
+                eff_valid_count: int | None = None
+            else:
+                cap_total = max(1, int(match_guest_cap))
+                cap_team = max(1, min(cap_total, int(match_team_cap)))
+                eff_t1 = list(def_summary["team1"][:cap_team])
+                remaining_cap = max(0, cap_total - len(eff_t1))
+                eff_t2 = list(def_summary["team2"][: min(remaining_cap, cap_team)])
+                if not eff_t1 and eff_t2:
+                    eff_t1 = eff_t2[:cap_team]
+                    eff_t2 = []
+                eff_power = sum(int(item["power"]) for item in eff_t1) + sum(int(item["power"]) for item in eff_t2)
+                eff_valid_count = len(eff_t1) + len(eff_t2)
             used_against = int(same_day_counts.get(mid, 0))
             opp_rank = compute_participant_rank(season, cp)
             win_score_gain, _, _ = compute_ladder_score_deltas(
@@ -299,10 +320,10 @@ def build_ladder_page_context(manor: Manor, *, now: datetime | None = None) -> d
                     "hide_lineup": hide_lineup,
                     "match_guest_cap": match_guest_cap,
                     "match_team_cap": match_team_cap,
-                    "defense_team1": [] if hide_lineup else def_summary["team1"],
-                    "defense_team2": [] if hide_lineup else def_summary["team2"],
-                    "defense_power": None if hide_lineup else def_summary["total_power"],
-                    "defense_valid_count": None if hide_lineup else def_summary["valid_count"],
+                    "defense_team1": eff_t1,
+                    "defense_team2": eff_t2,
+                    "defense_power": eff_power,
+                    "defense_valid_count": eff_valid_count,
                     "today_challenged": used_against,
                     "can_challenge_more": used_against < same_opp_limit,
                 }
@@ -406,10 +427,17 @@ def build_ladder_page_context(manor: Manor, *, now: datetime | None = None) -> d
     from gameplay.utils.template_loader import resolve_item_display_names_by_keys
 
     daily_reward_cfg = rules["daily_rewards"]["tiers"].get(my_tier_key) or {}
-    all_daily_item_keys: set[str] = set()
+    season_tier_rewards_cfg: dict[str, dict[str, Any]] = rules["season_rewards"]["tier_rewards"]
+    season_rank_rewards_cfg: list[dict[str, Any]] = rules["season_rewards"]["rank_rewards"]
+
+    all_reward_item_keys: set[str] = set()
     for t_cfg in rules["daily_rewards"]["tiers"].values():
-        all_daily_item_keys.update((t_cfg.get("items") or {}).keys())
-    item_display_names = resolve_item_display_names_by_keys(all_daily_item_keys) if all_daily_item_keys else {}
+        all_reward_item_keys.update((t_cfg.get("items") or {}).keys())
+    for s_cfg in season_tier_rewards_cfg.values():
+        all_reward_item_keys.update((s_cfg.get("items") or {}).keys())
+    for r_cfg in season_rank_rewards_cfg:
+        all_reward_item_keys.update((r_cfg.get("items") or {}).keys())
+    item_display_names = resolve_item_display_names_by_keys(all_reward_item_keys) if all_reward_item_keys else {}
 
     def _format_reward_items(bundle: dict[str, Any]) -> list[dict[str, Any]]:
         return [
@@ -421,12 +449,30 @@ def build_ladder_page_context(manor: Manor, *, now: datetime | None = None) -> d
     tiers_display = []
     for tier in rules["tiers"]:
         bundle = rules["daily_rewards"]["tiers"].get(tier["key"]) or {}
+        season_bundle = season_tier_rewards_cfg.get(tier["key"]) or {}
         tiers_display.append(
             {
                 **tier,
                 "daily_arena_coins": int(bundle.get("arena_coins") or 0),
                 "daily_silver": int(bundle.get("silver") or 0),
                 "daily_items": _format_reward_items(bundle),
+                "season_arena_coins": int(season_bundle.get("arena_coins") or 0),
+                "season_silver": int(season_bundle.get("silver") or 0),
+                "season_items": _format_reward_items(season_bundle),
+            }
+        )
+
+    season_rank_rewards = []
+    for entry in season_rank_rewards_cfg:
+        min_r = int(entry["min_rank"])
+        max_r = int(entry["max_rank"])
+        label = f"第 {min_r} 名" if min_r == max_r else f"第 {min_r}-{max_r} 名"
+        season_rank_rewards.append(
+            {
+                "label": label,
+                "arena_coins": int(entry.get("arena_coins") or 0),
+                "silver": int(entry.get("silver") or 0),
+                "items": _format_reward_items(entry),
             }
         )
 
@@ -435,6 +481,20 @@ def build_ladder_page_context(manor: Manor, *, now: datetime | None = None) -> d
         "silver": int(daily_reward_cfg.get("silver") or 0),
         "items": _format_reward_items(daily_reward_cfg),
     }
+
+    my_max_guests = int(my_tier["max_guests"])
+    my_max_per_team = int(my_tier["max_per_team"])
+    attack_lineup_over_cap = bool(
+        attack_lineup["valid_count"] > my_max_guests
+        or attack_lineup["team1_valid_count"] > my_max_per_team
+        or attack_lineup["team2_valid_count"] > my_max_per_team
+    )
+    defense_lineup_over_cap = bool(
+        defense_lineup["valid_count"] > my_max_guests
+        or defense_lineup["team1_valid_count"] > my_max_per_team
+        or defense_lineup["team2_valid_count"] > my_max_per_team
+    )
+    my_official_title = str(my_tier["name"]) if (eligible and participant is not None and my_score > 0) else "平民"
 
     return {
         "eligible": eligible,
@@ -445,6 +505,7 @@ def build_ladder_page_context(manor: Manor, *, now: datetime | None = None) -> d
         "my_score": my_score,
         "my_rank": my_rank,
         "my_tier": my_tier,
+        "my_official_title": my_official_title,
         "my_peak_tier": get_tier_by_key(str(participant.peak_tier_key), rules=rules) if participant else my_tier,
         "current_action_points": get_current_action_points(manor, now=current_time),
         "action_point_cost": int(rules["entry"]["action_point_cost"]),
@@ -460,9 +521,12 @@ def build_ladder_page_context(manor: Manor, *, now: datetime | None = None) -> d
         "candidates": candidates_payload,
         "attack_lineup": attack_lineup,
         "defense_lineup": defense_lineup,
+        "attack_lineup_over_cap": attack_lineup_over_cap,
+        "defense_lineup_over_cap": defense_lineup_over_cap,
         "owned_guests": owned_guests_payload,
         "recent_matches": recent_matches,
         "revenge_records": revenge_records[:15],
         "leaderboard": leaderboard,
         "tiers": tiers_display,
+        "season_rank_rewards": season_rank_rewards,
     }

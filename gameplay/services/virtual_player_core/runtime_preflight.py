@@ -136,7 +136,10 @@ def _database_checks() -> list[RuntimePreflightCheck]:
         current_releases = tuple(release for release in releases if int(release.version) == 2)
         legacy_releases = tuple(release for release in releases if int(release.version) != 2)
         maintained_policy_versions = set(
-            BotProfile.objects.filter(state__in=VIRTUAL_PROFILE_MAINTAINED_STATES)
+            BotProfile.objects.filter(
+                is_ladder_dedicated=False,
+                state__in=VIRTUAL_PROFILE_MAINTAINED_STATES,
+            )
             .exclude(engine_version=2, policy_version=2)
             .values_list("policy_version", flat=True)
         )
@@ -162,7 +165,10 @@ def _database_checks() -> list[RuntimePreflightCheck]:
             )
         )
 
-        legacy_profiles = BotProfile.objects.filter(state__in=VIRTUAL_PROFILE_MAINTAINED_STATES).exclude(
+        legacy_profiles = BotProfile.objects.filter(
+            is_ladder_dedicated=False,
+            state__in=VIRTUAL_PROFILE_MAINTAINED_STATES,
+        ).exclude(
             engine_version=2,
             policy_version=2,
         )

@@ -364,12 +364,14 @@ def _release_losing_world_unique_guest(
 
 def _return_captured_guest_gear(run: RaidRun, loser: Manor, target: Guest) -> int:
     """门客被俘时将其穿戴的装备完整退回原主仓库，并剥离装备/套装属性加成。"""
+    from core.exceptions import ItemNotFoundError
     from guests.services import equipment as equipment_service
 
+    handled_errors: tuple[type[BaseException], ...] = (*DATABASE_INFRASTRUCTURE_EXCEPTIONS, ItemNotFoundError)
     try:
         locked_loser = Manor.objects.select_for_update().get(pk=loser.pk)
         return int(equipment_service.return_guest_gear_to_inventory_locked(locked_loser, target))
-    except DATABASE_INFRASTRUCTURE_EXCEPTIONS as exc:
+    except handled_errors as exc:
         logger.warning(
             "failed to return captured guest gear to warehouse: run_id=%s loser_id=%s guest_id=%s error=%s",
             run.id,

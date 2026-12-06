@@ -582,12 +582,15 @@ def finalize_technology_upgrade(
     tech_name = resolve_technology_name_func(template, tech.tech_key)
 
     if send_notification:
-        send_technology_completion_notification_func(
-            tech=tech,
-            tech_name=tech_name,
-            logger=logger,
-            notify_user_func=notify_user_func,
-        )
+        from gameplay.services.virtual_player_core.selectors import is_bot_manor_id
+
+        if not is_bot_manor_id(tech.manor_id):
+            send_technology_completion_notification_func(
+                tech=tech,
+                tech_name=tech_name,
+                logger=logger,
+                notify_user_func=notify_user_func,
+            )
 
     invalidate_home_stats_cache_func(tech.manor_id)
     return True

@@ -87,7 +87,7 @@ def build_building_upgrade_candidates(
             raise MaintenanceUpgradeCandidateError(
                 "free building subsidy is only valid for the Juxianzhuang arena capacity action"
             )
-        silver_cost = 0 if free_subsidy else dict(quote.resource_cost).get("silver", 0)
+        silver_cost = dict(quote.resource_cost).get("silver", 0)
         prestige_after = _project_prestige_after(manor, silver_cost=silver_cost)
         core_before = int(strength_before.components["core_building_level"])
         projected_core_after = (

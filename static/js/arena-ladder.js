@@ -182,7 +182,13 @@
     }
     editor.dataset.ladderBound = "1";
 
-    var maxTotal = Number.parseInt(editor.dataset.maxTotal || "20", 10) || 20;
+    var globalMaxTotal = Number.parseInt(editor.dataset.maxTotal || "20", 10) || 20;
+    var tierName = String(editor.dataset.tierName || "").trim();
+    var tierMaxGuests = Number.parseInt(editor.dataset.tierMaxGuests || String(globalMaxTotal), 10) || globalMaxTotal;
+    var maxTotal = Math.min(globalMaxTotal, Math.max(1, tierMaxGuests));
+    var tierMaxPerTeam = Number.parseInt(editor.dataset.tierMaxPerTeam || String(maxTotal), 10) || maxTotal;
+    var maxPerTeam = Math.min(maxTotal, Math.max(1, tierMaxPerTeam));
+    var tierPrefix = tierName ? "当前「" + tierName + "」段位" : "当前段位";
     var form = editor.querySelector(".ladder-lineup-form");
     var hiddenContainer = editor.querySelector(".ladder-hidden-inputs");
     var count1El = editor.querySelector(".ladder-team1-count");
@@ -206,6 +212,9 @@
     function syncDom() {
       var t1Set = new Set(team1);
       var t2Set = new Set(team2);
+      var team1Full = team1.length >= maxPerTeam;
+      var team2Full = team2.length >= maxPerTeam;
+      var totalFull = team1.length + team2.length >= maxTotal;
 
       editor.querySelectorAll(".ladder-guest-row").forEach(function (row) {
         var gid = String(row.dataset.guestId || "");
@@ -215,23 +224,63 @@
         row.classList.remove("is-team-1", "is-team-2");
         if (t1Set.has(gid)) {
           row.classList.add("is-team-1");
-          if (btn1) btn1.textContent = "撤一";
-          if (btn2) btn2.textContent = "二队";
+          if (btn1) {
+            btn1.textContent = "撤一";
+            btn1.classList.remove("is-full");
+            btn1.removeAttribute("aria-disabled");
+          }
+          if (btn2) {
+            btn2.textContent = "二队";
+            btn2.classList.toggle("is-full", team2Full);
+            if (team2Full) {
+              btn2.setAttribute("aria-disabled", "true");
+            } else {
+              btn2.removeAttribute("aria-disabled");
+            }
+          }
           if (badge) {
             badge.textContent = "一" + (team1.indexOf(gid) + 1);
             badge.classList.remove("hidden");
           }
         } else if (t2Set.has(gid)) {
           row.classList.add("is-team-2");
-          if (btn1) btn1.textContent = "一队";
-          if (btn2) btn2.textContent = "撤二";
+          if (btn1) {
+            btn1.textContent = "一队";
+            btn1.classList.toggle("is-full", team1Full);
+            if (team1Full) {
+              btn1.setAttribute("aria-disabled", "true");
+            } else {
+              btn1.removeAttribute("aria-disabled");
+            }
+          }
+          if (btn2) {
+            btn2.textContent = "撤二";
+            btn2.classList.remove("is-full");
+            btn2.removeAttribute("aria-disabled");
+          }
           if (badge) {
             badge.textContent = "二" + (team2.indexOf(gid) + 1);
             badge.classList.remove("hidden");
           }
         } else {
-          if (btn1) btn1.textContent = "一队";
-          if (btn2) btn2.textContent = "二队";
+          if (btn1) {
+            btn1.textContent = "一队";
+            btn1.classList.toggle("is-full", team1Full || totalFull);
+            if (team1Full || totalFull) {
+              btn1.setAttribute("aria-disabled", "true");
+            } else {
+              btn1.removeAttribute("aria-disabled");
+            }
+          }
+          if (btn2) {
+            btn2.textContent = "二队";
+            btn2.classList.toggle("is-full", team2Full || totalFull);
+            if (team2Full || totalFull) {
+              btn2.setAttribute("aria-disabled", "true");
+            } else {
+              btn2.removeAttribute("aria-disabled");
+            }
+          }
           if (badge) {
             badge.textContent = "";
             badge.classList.add("hidden");
@@ -270,11 +319,16 @@
         if (in1 >= 0) {
           team1.splice(in1, 1);
         } else {
+          if (team1.length >= maxPerTeam) {
+            showLadderAlert(tierPrefix + "单队最多选择 " + maxPerTeam + " 名门客", "单队人数限制");
+            return;
+          }
+          if (in2 < 0 && team1.length + team2.length >= maxTotal) {
+            showLadderAlert(tierPrefix + "最多可选择 " + maxTotal + " 名门客", "选择限制");
+            return;
+          }
           if (in2 >= 0) {
             team2.splice(in2, 1);
-          } else if (team1.length + team2.length >= maxTotal) {
-            showLadderAlert("最多可选择 " + maxTotal + " 名门客", "选择限制");
-            return;
           }
           team1.push(gid);
         }
@@ -282,11 +336,16 @@
         if (in2 >= 0) {
           team2.splice(in2, 1);
         } else {
+          if (team2.length >= maxPerTeam) {
+            showLadderAlert(tierPrefix + "单队最多选择 " + maxPerTeam + " 名门客", "单队人数限制");
+            return;
+          }
+          if (in1 < 0 && team1.length + team2.length >= maxTotal) {
+            showLadderAlert(tierPrefix + "最多可选择 " + maxTotal + " 名门客", "选择限制");
+            return;
+          }
           if (in1 >= 0) {
             team1.splice(in1, 1);
-          } else if (team1.length + team2.length >= maxTotal) {
-            showLadderAlert("最多可选择 " + maxTotal + " 名门客", "选择限制");
-            return;
           }
           team2.push(gid);
         }
@@ -310,10 +369,17 @@
       if (allIds.length === 1) {
         team1 = [allIds[0]];
       } else {
+        var desiredT1 = Math.min(maxPerTeam, Math.max(1, Math.ceil(allIds.length / 2)));
+        var desiredT2 = Math.min(maxPerTeam, allIds.length - desiredT1);
         allIds.forEach(function (gid, idx) {
-          if (idx % 4 === 0 || idx % 4 === 3) {
+          var preferTeam1 = idx % 4 === 0 || idx % 4 === 3;
+          if (preferTeam1 && team1.length < desiredT1) {
             team1.push(gid);
-          } else {
+          } else if (!preferTeam1 && team2.length < desiredT2) {
+            team2.push(gid);
+          } else if (team1.length < desiredT1) {
+            team1.push(gid);
+          } else if (team2.length < desiredT2) {
             team2.push(gid);
           }
         });
@@ -345,8 +411,16 @@
         showLadderAlert("进攻阵容尚未选择任何门客", "阵容提示");
         return;
       }
-      team1 = atkT1;
-      team2 = atkT2;
+      var clampedT1 = atkT1.slice(0, maxPerTeam);
+      var clampedT2 = atkT2.slice(0, Math.min(maxPerTeam, Math.max(0, maxTotal - clampedT1.length)));
+      if (clampedT1.length + clampedT2.length < atkT1.length + atkT2.length) {
+        showLadderAlert(
+          tierPrefix + "最多上阵 " + maxTotal + " 人（单队最多 " + maxPerTeam + " 人），已按上限保留前列门客",
+          "阵容截断提示"
+        );
+      }
+      team1 = clampedT1;
+      team2 = clampedT2;
       syncDom();
     }
 
@@ -383,6 +457,16 @@
         if (total < 1) {
           event.preventDefault();
           showLadderAlert("请至少选择 1 名门客上阵", "阵容提示");
+          return;
+        }
+        if (total > maxTotal) {
+          event.preventDefault();
+          showLadderAlert(tierPrefix + "最多可选择 " + maxTotal + " 名门客", "总人数限制");
+          return;
+        }
+        if (team1.length > maxPerTeam || team2.length > maxPerTeam) {
+          event.preventDefault();
+          showLadderAlert(tierPrefix + "单队最多选择 " + maxPerTeam + " 名门客", "单队人数限制");
           return;
         }
         if (total >= 2 && (team1.length === 0 || team2.length === 0)) {

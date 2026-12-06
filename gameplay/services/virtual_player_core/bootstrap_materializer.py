@@ -354,7 +354,34 @@ def _materialize_guests(
             raise BootstrapMaterializationError("guest projection changed after bootstrap planning")
         if int(target.level) > int(GUEST.MAX_LEVEL):
             raise BootstrapMaterializationError("bootstrap guest exceeds the guest level limit")
-        guest.level = int(target.level)
+        if int(target.level) > 1:
+            from guests.growth_engine import allocate_level_up_attributes, apply_training_completion
+            from guests.services.training import auto_allocate_guest_attribute_points
+
+            growth_rng = context.random(
+                domain="training",
+                discriminator={
+                    "ordinal": target.ordinal,
+                    "purpose": "bootstrap-level-growth",
+                    "template_key": target.template_key,
+                },
+            )
+
+            def _allocate_bootstrap_growth(
+                current_guest: Guest,
+                levels_gained: int,
+                _unused_rng: Any = None,
+            ) -> dict[str, int]:
+                return allocate_level_up_attributes(current_guest, levels_gained, growth_rng)
+
+            apply_training_completion(
+                guest,
+                levels_gained=int(target.level) - 1,
+                allocate_level_up_attributes_func=_allocate_bootstrap_growth,
+            )
+            auto_allocate_guest_attribute_points(guest, gear_items=())
+        else:
+            guest.level = int(target.level)
         guest_by_ordinal[target.ordinal] = guest
         guests.append(guest)
     if guests:
@@ -369,6 +396,17 @@ def _materialize_guests(
     gear_rows: list[GearItem] = []
     guest_update_fields = {
         "level",
+        "force",
+        "intellect",
+        "defense_stat",
+        "agility",
+        "luck",
+        "hp_bonus",
+        "attribute_points",
+        "allocated_force",
+        "allocated_intellect",
+        "allocated_defense",
+        "allocated_agility",
         "current_hp",
         "attack_bonus",
         "defense_bonus",
@@ -428,7 +466,7 @@ def _materialize_guests(
     if guests:
         Guest.objects.bulk_update(
             guests,
-            sorted({*SET_STAT_FIELD_MAP.values(), "gear_set_bonus"}),
+            sorted({*SET_STAT_FIELD_MAP.values(), "gear_set_bonus", "current_hp"}),
         )
 
     skill_rows: list[GuestSkill] = []

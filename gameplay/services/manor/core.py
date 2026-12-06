@@ -553,6 +553,11 @@ def apply_building_upgrade_free_locked(
         building,
         completed_at=timezone.now(),
     )
+    # 储备池免费补贴升建筑同步计入等效声望，避免只涨门客战力不涨声望产生“低声望超高战力号”
+    from .prestige import add_prestige_silver_locked
+
+    equivalent_silver = int(dict(quote.resource_cost).get("silver", 0))
+    prestige_gained = add_prestige_silver_locked(manor, equivalent_silver) if equivalent_silver > 0 else 0
     return BuildingUpgradeResult(
         manor_id=int(manor.pk),
         building_id=int(building.pk),
@@ -560,7 +565,7 @@ def apply_building_upgrade_free_locked(
         previous_level=previous_level,
         level=level,
         resource_cost=(),
-        prestige_gained=0,
+        prestige_gained=prestige_gained,
         silver_capacity=int(manor.silver_capacity),
         grain_capacity=int(manor.grain_capacity),
     )
@@ -643,6 +648,10 @@ def finalize_building_upgrade(
 
     if send_notification:
         from ..utils.messages import create_message
+        from ..virtual_player_core.selectors import is_bot_manor_id
+
+        if is_bot_manor_id(building.manor_id):
+            return True
 
         try:
             create_message(

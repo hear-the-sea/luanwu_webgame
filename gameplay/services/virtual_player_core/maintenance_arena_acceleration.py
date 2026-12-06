@@ -102,43 +102,53 @@ def _committed_growth_outcome(
     else:
         raise MaintenanceExecutionConflict("maintenance execution receipt has an unsupported outcome")
     if receipt.safety_started_at is not None:
-        # Rebuild the original structured result so the safety terminal event
-        # uses the same canonical payload as the committed execution. Passing
-        # only the enum outcome would drop fields such as ``reason`` and make
-        # an otherwise idempotent replay look like an event-id conflict.
-        result_shadow_cost = {
-            str(key): int(value)
-            for key, value in (receipt.shadow_cost or {}).items()
-            if isinstance(value, int) and not isinstance(value, bool) and value >= 0
-        }
-        target_guest_id = (receipt.shadow_cost or {}).get("target_guest_id")
-        terminal_result = MaintenanceResult(
-            outcome=MaintenanceOutcome(receipt.outcome),
-            trigger=MaintenanceTrigger(receipt.trigger),
-            profile_id=int(receipt.profile_id),
-            sequence_before=int(receipt.maintenance_sequence_before),
-            sequence_after=int(receipt.maintenance_sequence_after),
-            schedule_disposition=MaintenanceScheduleDisposition(receipt.schedule_disposition),
-            next_growth_at_before=receipt.next_growth_at_before,
-            next_growth_at_after=receipt.next_growth_at_after,
-            action_kind=str(receipt.action_kind or ""),
-            reason=str(receipt.reason or ""),
-            shadow_cost=result_shadow_cost,
-            target_id=(
-                int(target_guest_id)
-                if isinstance(target_guest_id, int) and not isinstance(target_guest_id, bool)
-                else None
-            ),
-        )
-        attempt = MaintenanceAttempt(
-            operation_id=receipt.operation_id,
-            attempt_ordinal=int(receipt.attempt_ordinal),
-            started_at=receipt.safety_started_at,
-            trigger=MaintenanceTrigger.ARENA_ACCELERATION,
-        )
-        resolve_maintenance_hook("_finish_safety_attempt_best_effort", _finish_safety_attempt_best_effort)(
-            attempt, result=terminal_result
-        )
+        from gameplay.models import BotSafetyMetricEvent
+
+        from .safety_metrics import MAINTENANCE_ATTEMPT_METRIC
+
+        terminal_event_id = f"maintenance:{receipt.operation_id}:{int(receipt.attempt_ordinal)}:terminal"
+        # 若此前尝试已落库终态（例如 commit_uncertain），幂等回放时不覆盖写入，避免触发 SafetyMetricEventConflict。
+        if not BotSafetyMetricEvent.objects.filter(
+            metric_name=MAINTENANCE_ATTEMPT_METRIC,
+            event_id=terminal_event_id,
+        ).exists():
+            # Rebuild the original structured result so the safety terminal event
+            # uses the same canonical payload as the committed execution. Passing
+            # only the enum outcome would drop fields such as ``reason`` and make
+            # an otherwise idempotent replay look like an event-id conflict.
+            result_shadow_cost = {
+                str(key): int(value)
+                for key, value in (receipt.shadow_cost or {}).items()
+                if isinstance(value, int) and not isinstance(value, bool) and value >= 0
+            }
+            target_guest_id = (receipt.shadow_cost or {}).get("target_guest_id")
+            terminal_result = MaintenanceResult(
+                outcome=MaintenanceOutcome(receipt.outcome),
+                trigger=MaintenanceTrigger(receipt.trigger),
+                profile_id=int(receipt.profile_id),
+                sequence_before=int(receipt.maintenance_sequence_before),
+                sequence_after=int(receipt.maintenance_sequence_after),
+                schedule_disposition=MaintenanceScheduleDisposition(receipt.schedule_disposition),
+                next_growth_at_before=receipt.next_growth_at_before,
+                next_growth_at_after=receipt.next_growth_at_after,
+                action_kind=str(receipt.action_kind or ""),
+                reason=str(receipt.reason or ""),
+                shadow_cost=result_shadow_cost,
+                target_id=(
+                    int(target_guest_id)
+                    if isinstance(target_guest_id, int) and not isinstance(target_guest_id, bool)
+                    else None
+                ),
+            )
+            attempt = MaintenanceAttempt(
+                operation_id=receipt.operation_id,
+                attempt_ordinal=int(receipt.attempt_ordinal),
+                started_at=receipt.safety_started_at,
+                trigger=MaintenanceTrigger.ARENA_ACCELERATION,
+            )
+            resolve_maintenance_hook("_finish_safety_attempt_best_effort", _finish_safety_attempt_best_effort)(
+                attempt, result=terminal_result
+            )
     return growth_outcome
 
 
@@ -202,6 +212,7 @@ def accelerate_virtual_player_growth(
     _arena_slot_attempt_ordinal: int | None = None,
     _control_snapshot_digest: str | None = None,
     _expected_policy_checksum: str | None = None,
+    _safety_started_at: datetime | None = None,
 ) -> AcceleratedGrowthOutcome:
     """Route one V2 arena-growth request through persisted maintenance mode."""
     (
@@ -246,6 +257,7 @@ def accelerate_virtual_player_growth(
             _arena_action_ordinal=_arena_action_ordinal,
             _arena_slot_attempt_ordinal=_arena_slot_attempt_ordinal,
             _frozen_control_snapshot_digest=_control_snapshot_digest,
+            _safety_started_at=_safety_started_at,
         )
         return _accelerated_growth_outcome_from_maintenance(result)
     guest_rarity_cap = normalized_rarity_cap
@@ -347,9 +359,13 @@ def accelerate_virtual_player_growth(
                 execution_context.request_digest_schema if execution_context is not None else 3
             ),
             _frozen_control_snapshot_digest=_control_snapshot_digest,
+            _safety_started_at=_safety_started_at,
         )
     except DatabaseError:
         if execution_context is not None:
+            from django.db import close_old_connections
+
+            close_old_connections()
             committed = _committed_growth_outcome(
                 operation_id=execution_context.operation_id,
                 profile_id=profile_id,

@@ -5,7 +5,7 @@
 
 {% block extra_head %}
 {{ block.super }}
-<link rel="stylesheet" href="{% static 'css/arena-ladder.css' %}?v=20261206-5">
+<link rel="stylesheet" href="{% static 'css/arena-ladder.css' %}?v=20261206-6">
 {% endblock %}
 
 {% block arena_body %}
@@ -15,7 +15,7 @@
         <div class="tw-panel-header">群雄逐鹿 · 排位赛准入提示</div>
         <div class="tw-panel-content space-y-3 text-sm">
             <p>参与「群雄逐鹿」排位赛需要庄园声望达到 <strong>{{ min_prestige }}</strong>（当前声望：<strong>{{ manor.prestige }}</strong>）。</p>
-            <p class="text-text-muted">提升庄园建筑、研习科技或参与地图切磋即可累积声望；达成后首页官职将随排位段位晋升（游侠 → 校尉 → 诸侯 → 方伯 → 问鼎）。</p>
+            <p class="text-text-muted">提升庄园建筑、研习科技或参与地图切磋即可累积声望；参与排位赛获得积分后，首页官职将由平民晋升为对应段位（游侠 → 校尉 → 诸侯 → 方伯 → 问鼎）。</p>
             <a href="{% url 'gameplay:dashboard' %}" class="tw-btn-primary tw-btn-sm inline-block">前往庄园发展</a>
         </div>
     </section>
@@ -79,14 +79,22 @@
         <div class="tw-panel-content">
             <div class="grid grid-cols-2 md:grid-cols-4 gap-3 text-sm">
                 <div class="p-3 rounded border border-border-light bg-bg-card">
-                    <div class="text-xs text-text-muted mb-1">当前段位 / 官职</div>
+                    <div class="text-xs text-text-muted mb-1">当前官职 / 段位</div>
                     <div class="flex items-center gap-2">
-                        <span class="ladder-title-badge ladder-title-badge--{{ my_tier.badge_tone }}">{{ my_tier.name }}</span>
+                        {% if my_score > 0 %}
+                        <span class="ladder-title-badge ladder-title-badge--{{ my_tier.badge_tone }}">{{ my_official_title }}</span>
+                        {% else %}
+                        <span class="font-semibold">{{ my_official_title }}</span>
+                        {% endif %}
                         <span class="font-semibold">{{ my_score }} 分</span>
                     </div>
                     <div class="text-xs text-text-muted mt-1">
+                        {% if my_score <= 0 %}
+                        获得正积分后晋升「{{ my_tier.name }}」
+                        {% else %}
                         排名：{% if my_rank %}第 {{ my_rank }} 名{% else %}尚未入榜{% endif %}
                         · 本季最高：{{ my_peak_tier.name }}
+                        {% endif %}
                     </div>
                 </div>
                 <div class="p-3 rounded border border-border-light bg-bg-card">
@@ -152,14 +160,9 @@
             </div>
         </div>
         <div class="tw-panel-content">
-            {% if not participant or not candidates %}
-            <div class="p-4 text-center space-y-3">
-                <p class="text-sm text-text-muted">尚未开启本赛季排位候选列表，点击下方按钮立即入榜并随机抽取 {{ rules.entry.candidate_count }} 名候选对手。</p>
-                <form method="post" action="{% url 'gameplay:arena_ladder_refresh' %}">
-                    {% csrf_token %}
-                    <input type="hidden" name="enroll_only" value="1">
-                    <button type="submit" class="tw-btn-primary">入驻本季排位并匹配对手</button>
-                </form>
+            {% if not candidates %}
+            <div class="p-4 text-center space-y-2">
+                <p class="text-sm text-text-muted">当前暂无可匹配的候选对手，可点击右上角「刷新对手」重新匹配。</p>
             </div>
             {% else %}
             <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -242,7 +245,8 @@
         <div class="tw-panel-header ladder-panel-header-row">
             <div class="ladder-header-title-group">
                 <span>双队车轮战布阵</span>
-                <span class="ladder-header-badge ladder-header-badge--highlight">最多 20 名门客</span>
+                <span class="ladder-header-badge ladder-header-badge--highlight">当前「{{ my_tier.name }}」总上限 {{ my_tier.max_guests }} 人</span>
+                <span class="ladder-header-badge">单队上限 {{ my_tier.max_per_team }} 人</span>
             </div>
             <div class="flex gap-2">
                 <button type="button" class="tw-btn-secondary tw-btn-sm ladder-team-tab is-active" data-side="attack">
@@ -255,7 +259,7 @@
         </div>
         <div class="tw-panel-content">
             <p class="text-xs text-text-muted mb-3">
-                规则说明：分为一队与二队进行车轮战，第一战获胜队伍将保留剩余血量并附加「久战疲敝」（攻防 -{{ rules.combat.fatigue_attack_penalty_percent }}%、敏捷 -{{ rules.combat.fatigue_agility_penalty_percent }}%）继续迎战对方二队。保存进攻阵容快照后门客属性将固定。
+                规则说明：分为一队与二队进行车轮战，当前「{{ my_tier.name }}」段位最多上阵 {{ my_tier.max_guests }} 名门客、单队最多 {{ my_tier.max_per_team }} 名（升段后上限逐步提升）；第一战获胜队伍将保留剩余血量并附加「久战疲敝」（攻击 -{{ rules.combat.fatigue_attack_penalty_percent }}%、防御 -{{ rules.combat.fatigue_defense_penalty_percent }}%、敏捷 -{{ rules.combat.fatigue_agility_penalty_percent }}%）继续迎战对方二队。保存进攻/防守阵容快照后门客属性将固定。
             </p>
 
             <!-- 进攻阵容面板 -->
@@ -265,9 +269,14 @@
                     注意：当前进攻阵容中有 {{ attack_lineup.invalidated_count }} 名门客已离队失效，不会参与战斗，请重新布阵或同步属性。
                 </div>
                 {% endif %}
+                {% if attack_lineup_over_cap %}
+                <div class="mb-3 p-2 rounded ladder-slot-invalid text-xs">
+                    提示：历史进攻快照人数已超过当前「{{ my_tier.name }}」段位上限（总计 {{ my_tier.max_guests }} 名、单队 {{ my_tier.max_per_team }} 名），开战时将按槽位顺序自动截断，建议点击「同步门客最新属性」或手动调整。
+                </div>
+                {% endif %}
                 <div class="flex items-center justify-between flex-wrap gap-2 mb-3 text-xs">
                     <div>
-                        当前已存进攻快照：一队 {{ attack_lineup.team1_valid_count }} 人 / 二队 {{ attack_lineup.team2_valid_count }} 人
+                        当前已存进攻快照：一队 {{ attack_lineup.team1_valid_count }} / {{ my_tier.max_per_team }} 人 · 二队 {{ attack_lineup.team2_valid_count }} / {{ my_tier.max_per_team }} 人（合计 {{ attack_lineup.valid_count }} / {{ my_tier.max_guests }}）
                     </div>
                     {% if attack_lineup.valid_count > 0 %}
                     <form method="post" action="{% url 'gameplay:arena_ladder_sync_lineup' %}" class="inline">
@@ -319,6 +328,7 @@
                 <div class="ladder-lineup-editor"
                      data-side="attack"
                      data-max-total="{{ rules.entry.max_guests_total }}"
+                     data-tier-name="{{ my_tier.name }}"
                      data-tier-max-guests="{{ my_tier.max_guests }}"
                      data-tier-max-per-team="{{ my_tier.max_per_team }}"
                      data-initial-team1="{% for s in attack_lineup.team1 %}{% if s.valid %}{{ s.guest_id }}{% if not forloop.last %},{% endif %}{% endif %}{% endfor %}"
@@ -328,7 +338,7 @@
                         <input type="hidden" name="side" value="attack">
                         <div class="ladder-hidden-inputs"></div>
                         <div class="flex items-center justify-between flex-wrap gap-2 text-xs">
-                            <span>已选：一队 <strong class="ladder-team1-count">0</strong> 人 · 二队 <strong class="ladder-team2-count">0</strong> 人 · 合计 <strong class="ladder-total-count">0</strong> / {{ rules.entry.max_guests_total }}</span>
+                            <span>已选：一队 <strong class="ladder-team1-count">0</strong> / {{ my_tier.max_per_team }} 人 · 二队 <strong class="ladder-team2-count">0</strong> / {{ my_tier.max_per_team }} 人 · 合计 <strong class="ladder-total-count">0</strong> / {{ my_tier.max_guests }} 人</span>
                             <div class="flex items-center gap-2 flex-wrap">
                                 <button type="button" class="tw-btn-secondary tw-btn-sm ladder-auto-fill">一键推荐双队</button>
                                 <button type="button" class="tw-btn-secondary tw-btn-sm ladder-clear-pick">清空</button>
@@ -369,9 +379,14 @@
                     注意：当前防守阵容中有 {{ defense_lineup.invalidated_count }} 名门客已离队失效，请尽快重新布阵以免被动挨打！
                 </div>
                 {% endif %}
+                {% if defense_lineup_over_cap %}
+                <div class="mb-3 p-2 rounded ladder-slot-invalid text-xs">
+                    提示：历史防守快照人数已超过当前「{{ my_tier.name }}」段位上限（总计 {{ my_tier.max_guests }} 名、单队 {{ my_tier.max_per_team }} 名），迎战时将按槽位顺序自动截断，建议点击「同步门客最新属性」或手动调整。
+                </div>
+                {% endif %}
                 <div class="flex items-center justify-between flex-wrap gap-2 mb-3 text-xs">
                     <div>
-                        当前已存防守快照：一队 {{ defense_lineup.team1_valid_count }} 人 / 二队 {{ defense_lineup.team2_valid_count }} 人
+                        当前已存防守快照：一队 {{ defense_lineup.team1_valid_count }} / {{ my_tier.max_per_team }} 人 · 二队 {{ defense_lineup.team2_valid_count }} / {{ my_tier.max_per_team }} 人（合计 {{ defense_lineup.valid_count }} / {{ my_tier.max_guests }}）
                     </div>
                     {% if defense_lineup.valid_count > 0 %}
                     <form method="post" action="{% url 'gameplay:arena_ladder_sync_lineup' %}" class="inline">
@@ -423,6 +438,7 @@
                 <div class="ladder-lineup-editor"
                      data-side="defense"
                      data-max-total="{{ rules.entry.max_guests_total }}"
+                     data-tier-name="{{ my_tier.name }}"
                      data-tier-max-guests="{{ my_tier.max_guests }}"
                      data-tier-max-per-team="{{ my_tier.max_per_team }}"
                      data-initial-team1="{% for s in defense_lineup.team1 %}{% if s.valid %}{{ s.guest_id }}{% if not forloop.last %},{% endif %}{% endif %}{% endfor %}"
@@ -432,7 +448,7 @@
                         <input type="hidden" name="side" value="defense">
                         <div class="ladder-hidden-inputs"></div>
                         <div class="flex items-center justify-between flex-wrap gap-2 text-xs">
-                            <span>已选：一队 <strong class="ladder-team1-count">0</strong> 人 · 二队 <strong class="ladder-team2-count">0</strong> 人 · 合计 <strong class="ladder-total-count">0</strong> / {{ rules.entry.max_guests_total }}</span>
+                            <span>已选：一队 <strong class="ladder-team1-count">0</strong> / {{ my_tier.max_per_team }} 人 · 二队 <strong class="ladder-team2-count">0</strong> / {{ my_tier.max_per_team }} 人 · 合计 <strong class="ladder-total-count">0</strong> / {{ my_tier.max_guests }} 人</span>
                             <div class="flex items-center gap-2 flex-wrap">
                                 <button type="button" class="tw-btn-secondary tw-btn-sm ladder-copy-attack">沿用进攻阵容</button>
                                 <button type="button" class="tw-btn-secondary tw-btn-sm ladder-auto-fill">一键推荐双队</button>
@@ -526,12 +542,12 @@
         </div>
     </section>
 
-    <!-- 6. 页面最底端：段位阶梯与每日 0 点奖励（默认折叠） -->
+    <!-- 6. 页面最底端：段位阶梯、每日 0 点奖励与 45 天赛季大奖（默认折叠） -->
     <details class="tw-panel ladder-rewards-collapse">
         <summary class="tw-panel-header ladder-panel-header-row ladder-rewards-summary">
             <div class="ladder-header-title-group">
-                <span>段位阶梯与每日 0 点奖励</span>
-                <span class="ladder-header-badge">胜满 3 场发放</span>
+                <span>段位阶梯、每日奖励与赛季大奖</span>
+                <span class="ladder-header-badge">日结胜满 {{ min_daily_wins }} 场 · 赛季 {{ rules.season.duration_days }} 天结算</span>
             </div>
             <span class="ladder-collapse-hint ladder-header-meta">点击展开</span>
         </summary>
@@ -544,6 +560,7 @@
                             <th>门槛</th>
                             <th>出战上限</th>
                             <th>每日 0 点奖励</th>
+                            <th>赛季最高段位大奖</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -561,11 +578,39 @@
                             <td>
                                 {% if t.daily_arena_coins %}角斗币×{{ t.daily_arena_coins }}、{% endif %}银两×{{ t.daily_silver }}{% for item in t.daily_items %}、{{ item.name }}×{{ item.quantity }}{% endfor %}
                             </td>
+                            <td>
+                                {% if t.season_arena_coins %}角斗币×{{ t.season_arena_coins }}、{% endif %}银两×{{ t.season_silver }}{% for item in t.season_items %}、{{ item.name }}×{{ item.quantity }}{% endfor %}
+                            </td>
                         </tr>
                         {% endfor %}
                     </tbody>
                 </table>
             </div>
+            {% if season_rank_rewards %}
+            <div class="mt-4">
+                <div class="text-xs font-semibold mb-2">赛季结算全服冲榜额外大奖（与最高段位奖励叠加，全员非绑定邮件发放）</div>
+                <div class="ladder-table-wrap">
+                    <table class="tw-mission-table ladder-table">
+                        <thead>
+                            <tr>
+                                <th>全服最终名次</th>
+                                <th>额外冲榜大奖</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for r in season_rank_rewards %}
+                            <tr>
+                                <td class="font-semibold">{{ r.label }}</td>
+                                <td>
+                                    {% if r.arena_coins %}角斗币×{{ r.arena_coins }}、{% endif %}银两×{{ r.silver }}{% for item in r.items %}、{{ item.name }}×{{ item.quantity }}{% endfor %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            {% endif %}
         </div>
     </details>
     {% endif %}
@@ -574,5 +619,5 @@
 
 {% block arena_scripts %}
 <script src="{% static 'js/arena-scroll-memory.js' %}?v=20261206-2" defer></script>
-<script src="{% static 'js/arena-ladder.js' %}?v=20261206-4" defer></script>
+<script src="{% static 'js/arena-ladder.js' %}?v=20261206-5" defer></script>
 {% endblock %}

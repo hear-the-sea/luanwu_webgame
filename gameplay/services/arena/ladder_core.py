@@ -34,7 +34,7 @@ from gameplay.services.arena.match_helpers import resolve_report_winner
 from gameplay.services.arena.ring_rewards import credit_coins
 from gameplay.services.arena.snapshots import ArenaGuestSnapshotProxy, build_entry_guest_snapshot
 from gameplay.services.arena.virtual_lineups import snapshot_power
-from gameplay.services.resources import spend_resources_locked
+from gameplay.services.resources import log_resource_gain, spend_resources_locked
 from guests.models import Guest
 
 from .ladder_rules import (
@@ -47,7 +47,7 @@ from .ladder_rules import (
 
 logger = logging.getLogger(__name__)
 
-LADDER_TIER_CACHE_KEY_TEMPLATE = "arena_ladder:manor_tier:v1:{manor_id}"
+LADDER_TIER_CACHE_KEY_TEMPLATE = "arena_ladder:manor_tier:v2:{manor_id}"
 LADDER_TIER_CACHE_TTL = 300
 
 
@@ -234,9 +234,11 @@ def sync_participant_tier_locked(
         participant.promotion_shield_remaining = int(resolved["scoring"]["promotion_shield_matches"])
         update_fields.extend(["tier_key", "promotion_shield_remaining"])
     elif new_order < old_order:
-        if allow_shield and int(participant.promotion_shield_remaining) > 0:
-            participant.promotion_shield_remaining = int(participant.promotion_shield_remaining) - 1
-            update_fields.append("promotion_shield_remaining")
+        if int(participant.promotion_shield_remaining) > 0:
+            if allow_shield:
+                participant.promotion_shield_remaining = int(participant.promotion_shield_remaining) - 1
+                update_fields.append("promotion_shield_remaining")
+            # 非结算预检同步（allow_shield=False）亦尊重剩余晋级护盾，绝不提前剥夺护盾强行降段
             computed_tier = get_tier_by_key(old_tier_key, rules=resolved)
             new_tier_key = old_tier_key
         else:
@@ -310,6 +312,35 @@ def _parse_guest_id_list(raw_ids: Iterable[int | str]) -> list[int]:
     return ids
 
 
+def _resolve_manor_lineup_caps(
+    manor: Manor,
+    *,
+    rules: dict[str, Any],
+    enforce_tier_caps: bool = True,
+) -> tuple[str, int, int]:
+    """解析庄园保存阵容时应遵守的 (段位名, 总人数上限, 单队人数上限)。"""
+    global_max_total = int(rules["entry"]["max_guests_total"])
+    tiers = list(rules.get("tiers") or [])
+    global_max_per_team = max((int(t.get("max_per_team") or 1) for t in tiers), default=global_max_total)
+    if not enforce_tier_caps:
+        return ("", global_max_total, min(global_max_total, global_max_per_team))
+
+    season = get_active_ladder_season()
+    tier_key = "youxia"
+    if season is not None:
+        row_tier = (
+            ArenaLadderParticipant.objects.filter(season=season, manor_id=manor.pk)
+            .values_list("tier_key", flat=True)
+            .first()
+        )
+        if row_tier:
+            tier_key = str(row_tier)
+    tier = get_tier_by_key(tier_key, rules=rules)
+    max_guests = min(global_max_total, int(tier["max_guests"]))
+    max_per_team = min(max_guests, int(tier["max_per_team"]))
+    return (str(tier["name"]), max_guests, max_per_team)
+
+
 @transaction.atomic
 def save_ladder_lineup(
     manor: Manor,
@@ -331,17 +362,27 @@ def save_ladder_lineup(
     t1_ids = _parse_guest_id_list(team1_guest_ids)
     t2_ids = _parse_guest_id_list(team2_guest_ids)
     all_ids = [*t1_ids, *t2_ids]
-    max_total = int(rules["entry"]["max_guests_total"])
+    tier_name, max_total, max_per_team = _resolve_manor_lineup_caps(
+        locked_manor,
+        rules=rules,
+        enforce_tier_caps=not skip_prestige_check,
+    )
 
     if not all_ids:
         raise ArenaLadderError("请至少选择 1 名门客上阵")
-    if len(all_ids) > max_total:
-        raise ArenaLadderError(f"最多选择 {max_total} 名门客")
     if len(all_ids) != len(set(all_ids)):
         raise ArenaLadderError("一队与二队中不能重复选择同一门客")
     if len(all_ids) == 1 and not t1_ids:
         t1_ids = list(t2_ids)
         t2_ids = []
+    if len(all_ids) > max_total:
+        if tier_name:
+            raise ArenaLadderError(f"当前「{tier_name}」段位最多选择 {max_total} 名门客")
+        raise ArenaLadderError(f"最多选择 {max_total} 名门客")
+    if len(t1_ids) > max_per_team or len(t2_ids) > max_per_team:
+        if tier_name:
+            raise ArenaLadderError(f"当前「{tier_name}」段位单队最多上阵 {max_per_team} 名门客")
+        raise ArenaLadderError(f"单队最多上阵 {max_per_team} 名门客")
     if len(all_ids) >= 2 and (not t1_ids or not t2_ids):
         raise ArenaLadderError("上阵 2 名及以上门客时，一队和二队均需至少安排 1 名门客")
 
@@ -407,18 +448,31 @@ def refresh_ladder_lineup_snapshots(
     """用当前有效门客的最新实时属性整阵重拍快照（自动剔除已失去的失效槽位）。"""
     if side not in {ArenaLadderLineupSlot.Side.ATTACK, ArenaLadderLineupSlot.Side.DEFENSE}:
         raise ArenaLadderError("无效的阵容方向")
+    locked_manor = Manor.objects.select_for_update().get(pk=manor.pk)
     existing = list(
-        ArenaLadderLineupSlot.objects.filter(manor=manor, side=side).order_by("team_no", "slot_order", "id")
+        ArenaLadderLineupSlot.objects.filter(manor=locked_manor, side=side).order_by("team_no", "slot_order", "id")
     )
     if not existing:
         raise ArenaLadderError("当前尚未配置阵容，无法同步属性")
 
     candidate_ids = [int(s.guest_id) for s in existing if s.guest_id is not None]
-    owned_ids = set(Guest.objects.filter(manor=manor, pk__in=candidate_ids).values_list("id", flat=True))
+    owned_ids = set(Guest.objects.filter(manor=locked_manor, pk__in=candidate_ids).values_list("id", flat=True))
     t1 = [int(s.guest_id) for s in existing if s.team_no == 1 and s.guest_id is not None and s.guest_id in owned_ids]
     t2 = [int(s.guest_id) for s in existing if s.team_no == 2 and s.guest_id is not None and s.guest_id in owned_ids]
     if not t1 and not t2:
         raise ArenaLadderError("当前阵容中的门客均已失效，请重新布阵")
+    # 若段位回落导致历史快照超出当前段位上限，按顺序安全截断保留精锐再重拍
+    rules = load_arena_ladder_rules()
+    _, cap_total, cap_team = _resolve_manor_lineup_caps(
+        manor,
+        rules=rules,
+        enforce_tier_caps=not skip_prestige_check,
+    )
+    t1 = t1[:cap_team]
+    t2 = t2[: min(cap_team, max(0, cap_total - len(t1)))]
+    if not t1 and t2:
+        t1 = t2[:cap_team]
+        t2 = []
     if len(t1) + len(t2) >= 2:
         if not t1:
             t1.append(t2.pop(0))
@@ -610,6 +664,8 @@ def _simulate_single_bout(
         cast(list[Any], atk_proxies),
         BattleOptions(
             battle_type=battle_type,
+            seed=seed,
+            max_rounds=int(combat_cfg["max_rounds"]),
             troop_loadout={},
             fill_default_troops=False,
             defender_guests=cast(list[Any], def_proxies),
@@ -663,6 +719,8 @@ def _simulate_single_bout(
         winner_side = "draw"
         winner_note = "双方本队同归于尽"
     else:
+        # 达到最大回合数且双方均有存活门客：清空底层默认偏向守方的超时标记，交由血量/伤害公平裁决
+        report.winner = "draw"
         winner_obj, winner_note = resolve_report_winner(
             report,
             attacker_entry="attacker",
@@ -670,6 +728,7 @@ def _simulate_single_bout(
             rng=random.Random(seed ^ 0x5A5A),
         )
         winner_side = "attacker" if winner_obj == "attacker" else "defender"
+        report.winner = winner_side
 
     rounds_fought = len(report.rounds) if isinstance(report.rounds, list) else 0
     return LadderBoutOutcome(
@@ -937,7 +996,7 @@ def draw_ladder_candidates(
     rules: dict[str, Any] | None = None,
     rng: random.Random | None = None,
 ) -> list[int]:
-    """按 5 个名次梯度分层随机抽取 5 名候选对手（高越级/中越级/小领先/势均力敌/身后保底）。"""
+    """按名次梯度分层随机抽取候选对手（越级/势均力敌/身后保底，默认 4 名）。"""
     resolved = rules or load_arena_ladder_rules()
     current_time = now or timezone.now()
     count = int(resolved["entry"]["candidate_count"])
@@ -962,11 +1021,12 @@ def draw_ladder_candidates(
     except ValueError:
         my_idx = len(manor_ids_all) // 2
 
-    # 今日已挑战满上限的对手尽量排除
+    # 今日已挑战满上限的对手尽量排除（仅统计常规挑战，与开战前校验口径保持一致）
     today_counts: dict[int, int] = {}
     for opp_id in ArenaLadderMatch.objects.filter(
         season=season,
         attacker_manor_id=participant.manor_id,
+        is_revenge=False,
         created_at__gte=local_day_start,
     ).values_list("defender_manor_id", flat=True):
         today_counts[int(opp_id)] = today_counts.get(int(opp_id), 0) + 1
@@ -985,6 +1045,85 @@ def draw_ladder_candidates(
     generator = rng or random.Random()
     picked: list[int] = []
     picked_set: set[int] = set(excluded_strict)
+
+    # 游侠段位新手战力保护：在赛季中后期或软重置后，避免新手刷出的 4 名对手全是高战大佬。
+    # 对游侠段位玩家，优先保证最多 2 个候选席位处于「可战胜战力带」（有效防守战力 <= max(1500, 己方战力 * 1.15)）。
+    if str(participant.tier_key or "youxia") == "youxia" and count >= 2:
+        youxia_tier = get_tier_by_key("youxia", rules=resolved)
+        yx_cap_total = max(1, int(youxia_tier["max_guests"]))
+        yx_cap_team = max(1, min(yx_cap_total, int(youxia_tier["max_per_team"])))
+        my_atk_t1, my_atk_t2, _ = load_effective_lineup_teams(
+            int(participant.manor_id),
+            side=ArenaLadderLineupSlot.Side.ATTACK,
+            max_guests=yx_cap_total,
+            max_per_team=yx_cap_team,
+        )
+        if my_atk_t1 or my_atk_t2:
+            my_effective_power = sum(int(snapshot_power(s, formula_version=2)) for s in (*my_atk_t1, *my_atk_t2))
+        else:
+            top_guests = list(
+                Guest.objects.filter(manor_id=participant.manor_id)
+                .select_related("template")
+                .prefetch_related("skills", "gear_items__template")
+                .order_by("-level", "id")[:yx_cap_total]
+            )
+            my_effective_power = sum(
+                int(snapshot_power(build_entry_guest_snapshot(g), formula_version=2)) for g in top_guests
+            )
+        friendly_power_cap = max(1500, int(round(my_effective_power * 1.15)))
+
+        eligible_cand_ids = [mid for mid in manor_ids_all if mid not in picked_set]
+        if eligible_cand_ids:
+            def_slots_by_mid: dict[int, tuple[list[int], list[int]]] = {mid: ([], []) for mid in eligible_cand_ids}
+            for mid, team_no, pwr in (
+                ArenaLadderLineupSlot.objects.filter(
+                    manor_id__in=eligible_cand_ids,
+                    side=ArenaLadderLineupSlot.Side.DEFENSE,
+                    guest__isnull=False,
+                )
+                .order_by("manor_id", "team_no", "slot_order", "id")
+                .values_list("manor_id", "team_no", "power")
+            ):
+                t1_p, t2_p = def_slots_by_mid[int(mid)]
+                if int(team_no) == 1:
+                    t1_p.append(int(pwr))
+                else:
+                    t2_p.append(int(pwr))
+
+            def_power_list: list[tuple[int, int]] = []
+            for mid in eligible_cand_ids:
+                t1_p, t2_p = def_slots_by_mid[mid]
+                eff_t1 = t1_p[:yx_cap_team]
+                rem_cap = max(0, yx_cap_total - len(eff_t1))
+                eff_t2 = t2_p[: min(rem_cap, yx_cap_team)]
+                if not eff_t1 and eff_t2:
+                    eff_t1 = eff_t2[:yx_cap_team]
+                    eff_t2 = []
+                eff_pwr = sum(eff_t1) + sum(eff_t2)
+                def_power_list.append((eff_pwr, mid))
+
+            friendly_slots_target = min(2, count // 2)
+            # 先选非近期受挫且战力在可战胜带内的对手（优先贴近己方实力而不是 0 战空壳）
+            non_soft_friendly = [
+                (pwr, mid) for pwr, mid in def_power_list if mid not in soft_excluded and pwr <= friendly_power_cap
+            ]
+            all_friendly = [(pwr, mid) for pwr, mid in def_power_list if pwr <= friendly_power_cap]
+            friendly_pool = non_soft_friendly or all_friendly
+            if friendly_pool:
+                # 优先从接近自身战力的区间抽样，兼顾真实对战乐趣与必有可打对手
+                friendly_pool.sort(key=lambda item: (abs(item[0] - my_effective_power), item[1]))
+                top_window = friendly_pool[: max(friendly_slots_target * 4, 8)]
+                generator.shuffle(top_window)
+                for _pwr, mid in top_window[:friendly_slots_target]:
+                    picked.append(mid)
+                    picked_set.add(mid)
+            elif def_power_list:
+                # 若全池都比新手强（极端早期/小池），仍兜底选出防守战力最低的 2 名对手
+                non_soft_weakest = [(pwr, mid) for pwr, mid in def_power_list if mid not in soft_excluded]
+                weak_pool = sorted(non_soft_weakest or def_power_list, key=lambda item: (item[0], item[1]))
+                for _pwr, mid in weak_pool[:friendly_slots_target]:
+                    picked.append(mid)
+                    picked_set.add(mid)
 
     def _pick_from_range(start_idx: int, end_idx: int, *, allow_soft: bool = False) -> int | None:
         lo = max(0, start_idx)
@@ -1037,7 +1176,7 @@ def draw_ladder_candidates(
 
 @transaction.atomic
 def ensure_participant_and_candidates(manor: Manor, *, now: datetime | None = None) -> ArenaLadderParticipant:
-    """玩家打开或操作排位赛时确保已入榜且持有 5 名候选对手。"""
+    """玩家打开或操作排位赛时确保已入榜且持有当前赛季候选对手。"""
     rules = load_arena_ladder_rules()
     current_time = now or timezone.now()
     locked_manor = Manor.objects.select_for_update().get(pk=manor.pk)
@@ -1105,6 +1244,12 @@ def buy_extra_ladder_challenge(manor: Manor, *, now: datetime | None = None) -> 
 
     Manor.objects.filter(pk=locked_manor.pk).update(arena_coins=F("arena_coins") - coin_cost)
     locked_manor.arena_coins = int(locked_manor.arena_coins) - coin_cost
+    log_resource_gain(
+        locked_manor,
+        {"arena_coins": -coin_cost},
+        ResourceEvent.Reason.UPGRADE_COST,
+        "群雄逐鹿补买挑战次数",
+    )
 
     participant.daily_extra_buys = bought + 1
     participant.save(update_fields=["daily_extra_buys", "updated_at"])
@@ -1385,6 +1530,7 @@ def challenge_ladder_opponent(
         )
 
         def_p.score = def_score_after
+        actual_def_coins = 0
         if sim_result.attacker_won:
             def_p.daily_defense_score_loss = int(def_p.daily_defense_score_loss) + abs(def_delta)
             def_p.last_defeated_at = current_time
@@ -1393,6 +1539,7 @@ def challenge_ladder_opponent(
             if def_coins > 0 and not def_p.is_virtual:
                 credit_coins(def_manor, def_coins, "群雄逐鹿防守成功奖励")
                 def_p.daily_defense_coins = int(def_p.daily_defense_coins) + def_coins
+                actual_def_coins = def_coins
         def_p.save(
             update_fields=[
                 "score",
@@ -1406,6 +1553,9 @@ def challenge_ladder_opponent(
 
         sync_participant_tier_locked(season, atk_p, allow_shield=True, rules=rules)
         sync_participant_tier_locked(season, def_p, allow_shield=True, rules=rules)
+        # 无论段位是否变化，只要发生积分结算均刷新首页官职缓存（覆盖 0 分 <-> 正分边界）
+        invalidate_manor_ladder_tier_cache(atk_manor.pk)
+        invalidate_manor_ladder_tier_cache(def_manor.pk)
         wending_min = int(get_tier_by_key("wending", rules=rules).get("min_score") or 2500)
         if (
             max(atk_score_before, atk_score_after, def_score_before, def_score_after) >= wending_min
@@ -1432,7 +1582,7 @@ def challenge_ladder_opponent(
             defender_score_before=def_score_before,
             defender_score_after=def_score_after,
             defender_score_delta=def_delta,
-            defender_coins_gained=def_coins,
+            defender_coins_gained=actual_def_coins,
             bouts_summary=bouts_summary,
             bout_1_report=saved_reports[0],
             bout_2_report=saved_reports[1],

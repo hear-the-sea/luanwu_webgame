@@ -925,6 +925,7 @@ def _training_candidates(
     max_power_gain: int | None = None,
     guest_skill_keys_by_guest: Mapping[int, Sequence[str]] | None = None,
     gear_items: tuple[GearItem, ...] | None = None,
+    now: datetime | None = None,
 ) -> tuple[
     tuple[DevelopmentIntent, ...],
     dict[str, tuple[Guest, int, int, tuple[tuple[str, int], ...]]],
@@ -932,24 +933,39 @@ def _training_candidates(
     guest_count = int(strength_before.components.get("guest_count", 0))
     if minimum_guest_count is not None and guest_count < minimum_guest_count:
         return (), {}
+    _MIN_REDUCIBLE_TRAINING_SECONDS = 3600
+    reference_now = now or timezone.now()
+
+    def _can_reduce_active_training(guest: Guest) -> bool:
+        if guest.training_complete_at is None:
+            return guest.training_remaining_seconds is None
+        if not defer_completion:
+            return False
+        remaining = int((guest.training_complete_at - reference_now).total_seconds())
+        return remaining >= _MIN_REDUCIBLE_TRAINING_SECONDS
+
     candidate_guests = (
         [
             guest
             for guest in guests
             if guest.status == GuestStatus.IDLE
-            and (free_subsidy or (guest.training_complete_at is None and guest.training_remaining_seconds is None))
+            and (free_subsidy or _can_reduce_active_training(guest))
             and int(guest.current_hp) >= int(guest.max_hp)
         ]
         if guests is not None
-        else list(
-            Guest.objects.filter(
-                manor_id=manor.id,
-                status=GuestStatus.IDLE,
-                training_complete_at__isnull=True,
+        else [
+            guest
+            for guest in (
+                Guest.objects.filter(
+                    manor_id=manor.id,
+                    status=GuestStatus.IDLE,
+                    **({} if (free_subsidy or defer_completion) else {"training_complete_at__isnull": True}),
+                )
+                .select_related("template")
+                .order_by("id")
             )
-            .select_related("template")
-            .order_by("id")
-        )
+            if free_subsidy or _can_reduce_active_training(guest)
+        ]
     )
     candidate_guests = [guest for guest in candidate_guests if int(guest.current_hp) >= int(guest.max_hp)]
     power_before_by_id = {
@@ -1023,7 +1039,7 @@ def _training_candidates(
                     guest,
                     levels=levels,
                     rng=random.Random(rng_seed),
-                    allow_active_training=free_subsidy,
+                    allow_active_training=(free_subsidy or defer_completion),
                     auto_allocate_points=free_subsidy,
                     gear_items=(None if gear_items is None else equipped_by_guest.get(int(guest.id), ())),
                 )

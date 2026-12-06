@@ -137,6 +137,7 @@ def list_v1_enrollment_candidates(*, after_id: int = 0, limit: int = 100) -> tup
     rows = (
         BotProfile.objects.filter(
             id__gt=max(0, int(after_id)),
+            is_ladder_dedicated=False,
             engine_version=1,
             state__in=RUNTIME_ELIGIBLE_V1_STATES,
         )
@@ -184,7 +185,10 @@ def list_prestige_band_reclassification_candidates(
     if normalized_limit < 1 or normalized_limit > 1000:
         raise ProfileStoreError("prestige-band reclassification batch limit must be between 1 and 1000")
     rows = (
-        BotProfile.objects.filter(id__gt=max(0, int(after_id)))
+        BotProfile.objects.filter(
+            id__gt=max(0, int(after_id)),
+            is_ladder_dedicated=False,
+        )
         .order_by("id")
         .values("id", "current_prestige_band", "manor__prestige")[:normalized_limit]
     )
@@ -223,7 +227,10 @@ def list_mismatched_v2_prestige_band_profile_ids(
 
     return tuple(
         int(profile_id)
-        for profile_id in BotProfile.objects.filter(engine_version=2)
+        for profile_id in BotProfile.objects.filter(
+            engine_version=2,
+            is_ladder_dedicated=False,
+        )
         .exclude(correctly_classified)
         .order_by("id")
         .values_list("id", flat=True)[:normalized_limit]
@@ -242,6 +249,7 @@ def list_v2_policy_candidates(
     rows = (
         BotProfile.objects.filter(
             id__gt=max(0, int(after_id)),
+            is_ladder_dedicated=False,
             engine_version=2,
             policy_version=int(policy_version),
         )
@@ -269,7 +277,10 @@ def any_non_policy2_profiles_exist() -> bool:
     """Return whether any maintained profile still belongs to the retired runtime."""
 
     return (
-        BotProfile.objects.filter(state__in=VIRTUAL_PROFILE_MAINTAINED_STATES)
+        BotProfile.objects.filter(
+            is_ladder_dedicated=False,
+            state__in=VIRTUAL_PROFILE_MAINTAINED_STATES,
+        )
         .exclude(engine_version=2, policy_version=2)
         .exists()
     )
@@ -277,6 +288,7 @@ def any_non_policy2_profiles_exist() -> bool:
 
 def runtime_eligible_v1_profile_count() -> int:
     return BotProfile.objects.filter(
+        is_ladder_dedicated=False,
         engine_version=1,
         state__in=RUNTIME_ELIGIBLE_V1_STATES,
     ).count()
@@ -825,10 +837,27 @@ def reconcile_external_strength_change(
     if resolved is None:
         raise ProfileStoreError("bot_development_v2 is not configured")
 
-    profile = BotProfile.objects.select_for_update().filter(pk=profile_id).first()
-    if profile is None:
-        raise ProfileStateConflict(f"profile {profile_id} does not exist")
-    manor = Manor.objects.select_for_update().only("id", "prestige", "region").get(pk=profile.manor_id)
+    from django.db import connection
+
+    use_nowait = bool(getattr(connection.features, "has_select_for_update_nowait", False))
+    try:
+        profile = (
+            BotProfile.objects.select_for_update(nowait=use_nowait).filter(pk=profile_id).first()
+            if use_nowait
+            else BotProfile.objects.select_for_update().filter(pk=profile_id).first()
+        )
+        if profile is None:
+            raise ProfileStateConflict(f"profile {profile_id} does not exist")
+        manor_qs = (
+            Manor.objects.select_for_update(nowait=use_nowait) if use_nowait else Manor.objects.select_for_update()
+        )
+        manor = manor_qs.only("id", "prestige", "region").get(pk=profile.manor_id)
+    except DatabaseError as exc:
+        if use_nowait and _is_nowait_lock_unavailable(exc):
+            raise ProfileLockUnavailable(
+                f"profile {profile_id} lock unavailable during external reconciliation"
+            ) from exc
+        raise
 
     from .reference_snapshots import load_manor_strength_summary
 
@@ -1076,6 +1105,7 @@ def retarget_profiles(
     return (
         BotProfile.objects.filter(
             id__in=profile_ids,
+            is_ladder_dedicated=False,
             state__in=VIRTUAL_PROFILE_MAINTAINED_STATES,
             manor__region=region,
             arena_virtual_reserve__isnull=True,
@@ -1099,6 +1129,7 @@ def retire_profiles(
 ) -> int:
     queryset = BotProfile.objects.filter(
         id__in=profile_ids,
+        is_ladder_dedicated=False,
         state__in=VIRTUAL_PROFILE_MAINTAINED_STATES,
         arena_virtual_reserve__isnull=True,
     )

@@ -393,6 +393,7 @@ def _run_ordinary_guest_healing_sweep_locked(
     resource_snapshot: ResourcePlanningSnapshot,
     cycle: BotMaintenanceCycle,
     now: datetime,
+    reserved_silver: int = 0,
 ) -> bool:
     """Apply the one-per-cycle 1000-silver roster healing preamble."""
 
@@ -400,41 +401,53 @@ def _run_ordinary_guest_healing_sweep_locked(
         return False
     operation_id = f"{str(cycle.cycle_id)[:57]}-h"
     healable = tuple(
-        guest
-        for guest in guests
-        if guest.status in {GuestStatus.IDLE, GuestStatus.INJURED} and int(guest.current_hp) < int(guest.max_hp)
+        sorted(
+            (
+                guest
+                for guest in guests
+                if guest.status in {GuestStatus.IDLE, GuestStatus.INJURED} and int(guest.current_hp) < int(guest.max_hp)
+            ),
+            key=lambda g: (-int(g.level), -int(g.max_hp), int(g.id)),
+        )
     )
     total_cost = 1000 * len(healable)
-    available_silver = dict(resource_snapshot.spendable_resources).get(ResourceType.SILVER, 0)
+    raw_available_silver = max(0, int(dict(resource_snapshot.spendable_resources).get(ResourceType.SILVER, 0)))
+    # 优先预留本轮主动作所需银两，避免部分治疗占用资金导致主动作缺银回滚整事务形成死循环。
+    available_silver = max(0, raw_available_silver - max(0, int(reserved_silver)))
+    max_affordable_count = min(len(healable), available_silver // 1000)
     outcome = BotMaintenanceAttempt.Outcome.NO_ACTION
     reason = "no_guests_to_heal"
     healed_ids: list[int] = []
-    if healable and int(available_silver) >= total_cost:
+    actual_cost = 0
+    if max_affordable_count > 0:
+        targets_to_heal = healable[:max_affordable_count]
+        actual_cost = 1000 * len(targets_to_heal)
         try:
             resolve_maintenance_hook("spend_resources_locked", spend_resources_locked)(
                 manor,
-                {ResourceType.SILVER: total_cost},
-                note="虚拟玩家培养前全员治疗",
+                {ResourceType.SILVER: actual_cost},
+                note="虚拟玩家培养前治疗",
                 reason=ResourceEvent.Reason.ITEM_USE,
                 sync_production=False,
             )
-            for guest in healable:
+            for guest in targets_to_heal:
                 guest.restore_full_hp()
                 healed_ids.append(int(guest.id))
             outcome = BotMaintenanceAttempt.Outcome.APPLIED
             reason = ""
         except InsufficientResourceError:
+            actual_cost = 0
             outcome = BotMaintenanceAttempt.Outcome.NO_ACTION
             reason = "healing_insufficient_resource"
     elif healable:
         reason = "healing_insufficient_resource"
     payload = {
         "kind": "guest_healing_sweep",
-        "silver": total_cost if healed_ids else 0,
+        "silver": actual_cost if healed_ids else 0,
         "requested_silver": total_cost,
         "guest_ids": [int(guest.id) for guest in healable],
         "healed_guest_ids": healed_ids,
-        "real_silver": total_cost if healed_ids else 0,
+        "real_silver": actual_cost if healed_ids else 0,
     }
     attempt_specs: list[dict[str, Any]] = [
         {
@@ -485,7 +498,7 @@ def _run_ordinary_guest_healing_sweep_locked(
         "guest_ids": [int(guest.id) for guest in healable],
         "healed_guest_ids": healed_ids,
         "quoted_silver": total_cost,
-        "real_silver": total_cost if healed_ids else 0,
+        "real_silver": actual_cost if healed_ids else 0,
     }
     cycle.payload = cycle_payload
     return True
@@ -604,10 +617,10 @@ def _execute_training_action_locked(
             _locked_guest=locked_guest,
         )
     elif plan.policy_version == 2:
-        # V2 training starts the formal timer. The level is changed only by the
-        # normal training completion worker, so this action cannot create a
-        # high-level direct jump.
-        training_quote = quote_training(locked_guest, levels=1)
+        # V2 training starts or accelerates the formal timer. The level is
+        # changed only by the normal training completion worker, so this action
+        # cannot create a high-level direct jump.
+        training_quote = quote_training(locked_guest, levels=1, allow_active_training=True)
         resolve_maintenance_hook("spend_resources_locked", spend_resources_locked)(
             manor,
             training_quote.resource_cost,
@@ -617,11 +630,9 @@ def _execute_training_action_locked(
             grain_template=grain_template,
             grain_template_resolved=grain_template_resolved,
         )
-        if not resolve_maintenance_hook("ensure_auto_training", ensure_auto_training)(
-            locked_guest, now=plan.planned_at
-        ):
-            raise GuestTrainingInProgressError(locked_guest)
-        locked_guest.refresh_from_db()
+        if locked_guest.training_complete_at is None:
+            resolve_maintenance_hook("ensure_auto_training", ensure_auto_training)(locked_guest, now=plan.planned_at)
+            locked_guest.refresh_from_db()
         if locked_guest.training_complete_at is None:
             raise GuestTrainingInProgressError(locked_guest)
         remaining_seconds = max(
@@ -642,6 +653,7 @@ def _execute_training_action_locked(
             levels=plan.training_levels,
             rng=random.Random(plan.rng_seed),
             sync_production=False,
+            auto_allocate_points=True,
             grain_template=grain_template,
             grain_template_resolved=grain_template_resolved,
             _locked_guest=locked_guest,
@@ -716,11 +728,14 @@ def _execute_troop_recruitment_action_locked(
                     ),
                 ) from exc
             raise TroopRecruitmentError(str(exc)) from exc
-        if int(virtual_quote.virtual_grain_cost) > resolve_maintenance_hook(
-            "_remaining_virtual_troop_grain_budget", _remaining_virtual_troop_grain_budget
-        )(
+        hourly_grain_rate = float(dict(production_basis.hourly_rates).get(ResourceType.GRAIN.value, 0.0))
+        net_hourly_grain_rate = hourly_grain_rate - float(production_basis.personnel_grain_cost_per_hour)
+        if net_hourly_grain_rate < float(virtual_quote.quantity) or int(
+            virtual_quote.virtual_grain_cost
+        ) > resolve_maintenance_hook("_remaining_virtual_troop_grain_budget", _remaining_virtual_troop_grain_budget)(
             profile_id=int(profile.id),
             production_budget=_virtual_troop_grain_rate_budget(production_basis),
+            now=plan.planned_at,
         ):
             if plan.policy_version == 2 and plan.trigger_policy.trigger is MaintenanceTrigger.SCHEDULED:
                 raise _V2MaintenanceCandidateRejected(
@@ -1518,6 +1533,7 @@ def execute_virtual_player_v2_maintenance_plan(
         and plan.trigger_policy.trigger is MaintenanceTrigger.ARENA_ACCELERATION
         and plan.arena_growth_objective is not None
     )
+    upkeep_attrition_occurred = False
     if not arena_free_subsidy and not skip_resource_settlement:
         _apply_due_resource_production_settlement_locked(
             profile,
@@ -1531,6 +1547,14 @@ def execute_virtual_player_v2_maintenance_plan(
             ),
             grain_template_resolved=(revalidation_grain_template is not None or _grain_template_resolved),
         )
+        # 若资源结算期间触发护院欠费裁减导致兵力变化，绝不抛 BUSY 回滚已落库的裁兵与结算，
+        # 而是优雅跳过本轮主动作提交 NO_ACTION，确保下一轮基于最新兵力与净产粮规划。
+        if int(manor.grain or 0) <= 0 or int(manor.silver or 0) <= 0:
+            post_settlement_troop_total = int(
+                PlayerTroop.objects.filter(manor_id=manor.id).aggregate(total=Sum("count"))["total"] or 0
+            )
+            if post_settlement_troop_total != int(revalidation_strength.components.get("troop_total", 0)):
+                upkeep_attrition_occurred = True
     salary_payment_failed = False
     salary_result: Mapping[str, Any] | None = None
     salary_failure_reason = ""
@@ -1585,6 +1609,15 @@ def execute_virtual_player_v2_maintenance_plan(
                 or ("salary_already_paid" if not revalidated.salary_quote.unpaid_guest_ids else ""),
                 now=plan.planned_at,
             )
+        reserved_main_silver = (
+            max(0, int(dict(plan.selected_candidate_assessment.resource_costs).get(ResourceType.SILVER, 0)))
+            if (
+                plan.selected_candidate_assessment is not None
+                and plan.selected_candidate_assessment.allowed
+                and not upkeep_attrition_occurred
+            )
+            else 0
+        )
         healing_preamble_changed = _run_ordinary_guest_healing_sweep_locked(
             profile=profile,
             manor=manor,
@@ -1592,6 +1625,7 @@ def execute_virtual_player_v2_maintenance_plan(
             resource_snapshot=revalidated.resource_planning_snapshot,
             cycle=preamble_cycle,
             now=plan.planned_at,
+            reserved_silver=reserved_main_silver,
         )
         if salary_preamble_changed or healing_preamble_changed:
             preamble_cycle.save(
@@ -1622,13 +1656,19 @@ def execute_virtual_player_v2_maintenance_plan(
         if plan.trigger_policy.trigger is MaintenanceTrigger.ARENA_ACCELERATION
         else "no_eligible_candidate"
     )
-    if plan.intent is not None and (
-        not planning_rejection_reason
+    if upkeep_attrition_occurred and not planning_rejection_reason:
+        reason = "upkeep_attrition_settled"
+    if (
+        plan.intent is not None
+        and not upkeep_attrition_occurred
         and (
-            plan.policy_version == 2
-            or arena_free_subsidy
-            or not salary_payment_failed
-            or _salary_fallback_action_allowed(plan)
+            not planning_rejection_reason
+            and (
+                plan.policy_version == 2
+                or arena_free_subsidy
+                or not salary_payment_failed
+                or _salary_fallback_action_allowed(plan)
+            )
         )
     ):
         if plan.action_kind == "guest_healing":

@@ -153,15 +153,23 @@ def load_resource_production_bases(
             for manor_id, count in troop_counts.items()
             if int(manor_id) in manor_by_id
         }
-    resolved_retainer_counts = (
-        {
+    if retainer_counts is not None:
+        resolved_retainer_counts = {
             int(manor_id): max(0, int(count))
             for manor_id, count in retainer_counts.items()
             if int(manor_id) in manor_by_id
         }
-        if retainer_counts is not None
-        else {manor_id: max(0, int(manor.retainer_count or 0)) for manor_id, manor in manor_by_id.items()}
-    )
+    else:
+        from ..models import BotProfile
+
+        v2_bot_manor_ids = set(
+            BotProfile.objects.filter(manor_id__in=manor_ids, engine_version=2).values_list("manor_id", flat=True)
+        )
+        # 统一 V2 虚拟玩家在全局同步与维护期的家丁耗粮口径（V2 不消费家丁，按 0 计）
+        resolved_retainer_counts = {
+            manor_id: (0 if manor_id in v2_bot_manor_ids else max(0, int(manor.retainer_count or 0)))
+            for manor_id, manor in manor_by_id.items()
+        }
     bank_troop_totals = {
         int(row["manor_id"]): int(row["total"] or 0)
         for row in TroopBankStorage.objects.filter(manor_id__in=manor_ids)
@@ -716,6 +724,7 @@ def settle_resource_production_locked(
     production_buffs: Sequence[ResourceProductionBuffWindow] | None = None,
     grain_template: ItemTemplate | None = None,
     grain_template_resolved: bool = False,
+    preserve_truncated_remainder: bool = False,
 ) -> Dict[str, int]:
     """在 Manor 锁内结算产出，可按资源限制正向增量。"""
     from .inventory.core import _load_warehouse_grain_ledger_locked, _set_warehouse_grain_quantity_on_locked_item
@@ -752,16 +761,36 @@ def settle_resource_production_locked(
 
     settled: Dict[str, int] = {}
     projected_values: Dict[str, int] = {}
+    truncation_ratios: list[float] = []
+    has_negative_delta = False
     for resource, delta in snapshot.produced.items():
         applied_delta = int(delta)
+        if applied_delta < 0:
+            has_negative_delta = True
         if applied_delta > 0 and normalized_limits is not None:
-            applied_delta = min(applied_delta, normalized_limits.get(resource, 0))
+            capped = min(applied_delta, normalized_limits.get(resource, 0))
+            if capped < applied_delta:
+                truncation_ratios.append(capped / applied_delta)
+            applied_delta = capped
         if applied_delta == 0:
             continue
         projected_values[resource] = int(getattr(manor, resource)) + applied_delta
         settled[resource] = applied_delta
 
-    _apply_resource_projection(manor, projected_values, now=current_time)
+    effective_updated_at = current_time
+    if (
+        preserve_truncated_remainder
+        and truncation_ratios
+        and not has_negative_delta
+        and manor.resource_updated_at is not None
+        and manor.resource_updated_at < current_time
+    ):
+        # 按实际入账比例推进时间戳，保留未结算尾数供后续窗口入账而不直接丢弃
+        advance_ratio = max(0.0, min(1.0, max(truncation_ratios)))
+        elapsed_seconds = (current_time - manor.resource_updated_at).total_seconds()
+        effective_updated_at = manor.resource_updated_at + timedelta(seconds=elapsed_seconds * advance_ratio)
+
+    _apply_resource_projection(manor, projected_values, now=effective_updated_at)
 
     new_silver = int(projected_values.get(ResourceType.SILVER, snapshot.previous_silver))
     new_grain = int(projected_values.get(ResourceType.GRAIN, snapshot.previous_grain))

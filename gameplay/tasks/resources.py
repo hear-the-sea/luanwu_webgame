@@ -5,9 +5,10 @@ from datetime import timedelta
 
 from celery import shared_task
 from django.conf import settings
+from django.db.models import Q
 from django.utils import timezone
 
-from gameplay.models import ItemTemplate, Manor
+from gameplay.models import BotProfile, ItemTemplate, Manor
 from gameplay.services.inventory.core import GRAIN_ITEM_KEY
 from gameplay.services.resources import sync_resource_production_batch
 
@@ -17,7 +18,7 @@ logger = logging.getLogger(__name__)
 @shared_task(name="gameplay.sync_resource_production")
 def sync_resource_production_task(limit: int | None = None) -> int:
     """按资源更新时间轮转结算庄园产出，确保仓库粮食账本持续落库。"""
-    configured_limit: object = getattr(settings, "RESOURCE_SYNC_TASK_BATCH_SIZE", 500)
+    configured_limit: object = getattr(settings, "RESOURCE_SYNC_TASK_BATCH_SIZE", 1000)
     requested_limit: object = limit if limit is not None else configured_limit
     if isinstance(requested_limit, bool) or not isinstance(requested_limit, int):
         raise ValueError("resource sync task limit must be an integer")
@@ -28,7 +29,11 @@ def sync_resource_production_task(limit: int | None = None) -> int:
     transaction_batch_size = max(1, configured_transaction_batch_size)
     now = timezone.now()
     min_interval = max(0, int(getattr(settings, "RESOURCE_SYNC_MIN_INTERVAL_SECONDS", 0)))
-    manor_queryset = Manor.objects.order_by("resource_updated_at", "id")
+    # 排除排位专属宿敌与已退役虚拟玩家，把全局资源结算带宽集中留给真实玩家与活跃普通庄园
+    manor_queryset = Manor.objects.filter(
+        Q(bot_profile__isnull=True)
+        | (Q(bot_profile__is_ladder_dedicated=False) & ~Q(bot_profile__state=BotProfile.State.RETIRED))
+    ).order_by("resource_updated_at", "id")
     if min_interval > 0:
         manor_queryset = manor_queryset.filter(
             resource_updated_at__lte=now - timedelta(seconds=min_interval),

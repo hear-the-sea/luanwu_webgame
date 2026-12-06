@@ -987,6 +987,7 @@ def test_arena_training_projection_applies_immediate_level_for_event_cap(
             intellect=int(guest.intellect),
             defense=int(guest.defense_stat),
             agility=int(guest.agility),
+            skill_keys=tuple(guest.skills.values_list("key", flat=True)),
         )
         for guest in guests
     )
@@ -1682,6 +1683,7 @@ def test_arena_equipment_candidate_enforces_event_selected_power_cap(
             intellect=int(guest.intellect),
             defense=int(guest.defense_stat),
             agility=int(guest.agility),
+            skill_keys=tuple(guest.skills.values_list("key", flat=True)),
         )
         for guest in guests
     )

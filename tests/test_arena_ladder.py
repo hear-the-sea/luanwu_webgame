@@ -108,6 +108,18 @@ def test_prestige_gate_and_homepage_official_title(django_user_model):
 
     m1.prestige = 500
     m1.save(update_fields=["prestige"])
+    # 满 500 声望但未入榜/初始 0 分时，主页官职仍保持初始「平民」
+    assert get_manor_ladder_official_title(m1)["label"] == "平民"
+    p1 = ensure_participant_and_candidates(m1)
+    assert p1.score == 0
+    assert get_manor_ladder_official_title(m1)["label"] == "平民"
+
+    # 获得排位积分后晋升对应段位官职
+    p1.score = 20
+    p1.save(update_fields=["score"])
+    from gameplay.services.arena.ladder_core import invalidate_manor_ladder_tier_cache
+
+    invalidate_manor_ladder_tier_cache(m1.id)
     assert get_manor_ladder_official_title(m1)["label"] == "游侠"
 
     # 问鼎需要 >= 2500 且 Top 50；初始 0 分，赛季末按 旧分 * 0.5 软重置
@@ -451,6 +463,30 @@ def test_arena_ladder_page_and_home_sidebar_render(client, django_user_model):
     save_ladder_lineup(opp_manor, side="defense", team1_guest_ids=[g_opp.id], team2_guest_ids=[])
     ensure_participant_and_candidates(opp_manor)
 
+    # 满 500 声望首次直接 GET 群雄逐鹿页面即默认自动入驻并匹配对手，无「入驻本季」按钮
+    ladder_resp_auto = client.get(reverse("gameplay:arena_ladder"))
+    assert ladder_resp_auto.status_code == 200
+    html_auto = ladder_resp_auto.content.decode("utf-8")
+    assert "入驻本季排位并匹配对手" not in html_auto
+    assert ArenaLadderParticipant.objects.filter(manor=manor).exists()
+    assert "单队上限 3 人" in html_auto
+    assert "/ 3 人" in html_auto
+
+    # 游侠段单队上限 3 人、总上限 5 人：超限时后端拒绝
+    g3 = _make_guest(manor, key="ui_g3")
+    g4 = _make_guest(manor, key="ui_g4")
+    g5 = _make_guest(manor, key="ui_g5")
+    g6 = _make_guest(manor, key="ui_g6")
+    with pytest.raises(ArenaLadderError, match="单队最多上阵 3 名门客"):
+        save_ladder_lineup(manor, side="attack", team1_guest_ids=[g1.id, g2.id, g3.id, g4.id], team2_guest_ids=[g5.id])
+    with pytest.raises(ArenaLadderError, match="最多选择 5 名门客"):
+        save_ladder_lineup(
+            manor,
+            side="attack",
+            team1_guest_ids=[g1.id, g2.id, g3.id],
+            team2_guest_ids=[g4.id, g5.id, g6.id],
+        )
+
     post_resp = client.post(
         reverse("gameplay:arena_ladder_save_lineup"),
         {"side": "attack", "team1_guest_ids": [g1.id], "team2_guest_ids": [g2.id]},
@@ -463,7 +499,7 @@ def test_arena_ladder_page_and_home_sidebar_render(client, django_user_model):
     assert "游侠" in html
     assert "群雄逐鹿" in html
     assert "全服群雄榜" in html
-    assert "Top 10" in html
+    assert "前 10 名" in html
     assert "庄园名：" in html
     assert "ladder-opp-name" in html
     assert "ladder-opp-card" in html
@@ -474,14 +510,15 @@ def test_arena_ladder_page_and_home_sidebar_render(client, django_user_model):
     assert "排名越靠前涨幅越高" not in html
     assert "悬停头像查看名称" not in html
     assert "同步拍摄所有已选门客" not in html
-    assert "保存进攻阵容快照后门客属性将固定。" in html
+    assert "保存进攻/防守阵容快照后门客属性将固定。" in html
     assert "同步最新属性快照" not in html
     assert "同步门客最新属性" in html
     assert "tw-btn-add" in html
     assert "补买 1 次挑战（20 角斗币）" in html
     # 排行榜在页面顶端，阶段奖励在最底端且默认折叠
     assert html.index("全服群雄榜") < html.index("候选挑战对手")
-    assert html.index("近期战报与复仇") < html.index("段位阶梯与每日 0 点奖励")
+    assert html.index("近期战报与复仇") < html.index("段位阶梯、每日奖励与赛季大奖")
+    assert "赛季结算全服冲榜额外大奖" in html
     assert '<details class="tw-panel ladder-rewards-collapse">' in html
     assert "ladder-leaderboard-scroll" in html
     assert "共 4 名" in html
@@ -491,12 +528,25 @@ def test_arena_ladder_page_and_home_sidebar_render(client, django_user_model):
     assert "旧分×0.5" not in html
     # 门客通过悬停提示展示名称（不平铺文字）
     assert 'data-ladder-tip="' in html
-    # 初始入榜积分为 0
-    assert ArenaLadderParticipant.objects.get(manor=manor).score == 0
+    # 初始入榜积分为 0，主页侧栏仍为纯文字「平民」（不带徽章样式）
+    participant = ArenaLadderParticipant.objects.get(manor=manor)
+    assert participant.score == 0
 
     home_resp2 = client.get(reverse("home"))
     assert home_resp2.status_code == 200
-    assert "游侠" in home_resp2.content.decode("utf-8")
+    home_html2 = home_resp2.content.decode("utf-8")
+    assert "<label>您的官职:</label> <span>平民</span>" in home_html2
+
+    # 赢得积分后主页侧栏晋升纯文字「游侠」（不带徽章样式）
+    participant.score = 20
+    participant.save(update_fields=["score"])
+    from gameplay.services.arena.ladder_core import invalidate_manor_ladder_tier_cache
+
+    invalidate_manor_ladder_tier_cache(manor.id)
+    home_resp3 = client.get(reverse("home"))
+    assert home_resp3.status_code == 200
+    home_html3 = home_resp3.content.decode("utf-8")
+    assert "<label>您的官职:</label> <span>游侠</span>" in home_html3
 
 
 @pytest.mark.django_db
@@ -958,3 +1008,266 @@ def test_virtual_rivals_exclude_and_purge_boss_and_non_book_skills(django_user_m
     )
     sync_virtual_participant_lineup(manor, tier_key="youxia", archetype="balanced")
     assert not GuestSkill.objects.filter(guest=guest, skill=illegal_skills["kunlun_xuanyuan_sword"]).exists()
+
+
+@pytest.mark.django_db
+def test_ladder_promotion_shield_preserved_across_non_settlement_sync_and_0_score_cache_invalidated(django_user_model):
+    from django.db import transaction
+
+    from gameplay.models import ResourceEvent
+    from gameplay.selectors.arena.ladder import build_ladder_page_context, get_manor_ladder_official_title
+    from gameplay.services.arena.ladder_core import (
+        buy_extra_ladder_challenge,
+        get_or_create_active_ladder_season,
+        get_or_create_participant_locked,
+        invalidate_manor_ladder_tier_cache,
+        sync_participant_tier_locked,
+    )
+    from gameplay.services.arena.ladder_rules import load_arena_ladder_rules
+
+    rules = load_arena_ladder_rules()
+    now = timezone.now()
+    u = django_user_model.objects.create_user(username="ladder_shield_user", password="password123")
+    manor = get_manor(u)
+    manor.prestige = 2000
+    manor.arena_coins = 100
+    manor.save(update_fields=["prestige", "arena_coins"])
+
+    # 1. 晋级护盾在 allow_shield=False 预检同步（如刷新/开战阶段 1）时绝不被剥夺或提前降段
+    season = get_or_create_active_ladder_season(now=now)
+    with transaction.atomic():
+        p = get_or_create_participant_locked(season, manor, now=now, rules=rules)
+        p.score = 1200
+        p.save(update_fields=["score"])
+        sync_participant_tier_locked(season, p, allow_shield=True, rules=rules)
+    p.refresh_from_db()
+    assert p.tier_key == "xiaowei"
+    assert p.promotion_shield_remaining == 2
+
+    # 跌破 1200 分：先模拟非结算只读/预检同步 allow_shield=False，护盾应保持 2 层且段位不变
+    p.score = 1180
+    p.save(update_fields=["score"])
+    with transaction.atomic():
+        sync_participant_tier_locked(season, p, allow_shield=False, rules=rules)
+    p.refresh_from_db()
+    assert p.tier_key == "xiaowei"
+    assert p.promotion_shield_remaining == 2
+
+    # 连续两次对战结算（allow_shield=True）耗尽 2 层护盾，第 3 次才降段
+    for expected_shield in (1, 0):
+        with transaction.atomic():
+            sync_participant_tier_locked(season, p, allow_shield=True, rules=rules)
+        p.refresh_from_db()
+        assert p.tier_key == "xiaowei"
+        assert p.promotion_shield_remaining == expected_shield
+    with transaction.atomic():
+        sync_participant_tier_locked(season, p, allow_shield=True, rules=rules)
+    p.refresh_from_db()
+    assert p.tier_key == "youxia"
+
+    # 2. 补买挑战次数记录负向角斗币 ResourceEvent 流水
+    buy_res = buy_extra_ladder_challenge(manor, now=now)
+    assert buy_res["cost_coins"] == 20
+    assert ResourceEvent.objects.filter(manor=manor, note="群雄逐鹿补买挑战次数").exists()
+
+    # 3. 候选对手卡片按本场上限 (match_guest_cap=5, match_team_cap=3) 截断
+    opp_u = django_user_model.objects.create_user(username="ladder_big_opp", password="password123")
+    opp_manor = get_manor(opp_u)
+    opp_manor.prestige = 3000
+    opp_manor.save(update_fields=["prestige"])
+    opp_guests = [_make_guest(opp_manor, key=f"big_opp_g{i}", level=30) for i in range(8)]
+    save_ladder_lineup(
+        opp_manor,
+        side="defense",
+        team1_guest_ids=[g.id for g in opp_guests[:4]],
+        team2_guest_ids=[g.id for g in opp_guests[4:8]],
+        skip_prestige_check=True,
+    )
+    with transaction.atomic():
+        opp_p = get_or_create_participant_locked(season, opp_manor, now=now, rules=rules)
+        opp_p.score = 100
+        opp_p.save(update_fields=["score"])
+    p.score = 0
+    p.candidate_manor_ids = [opp_manor.id]
+    p.save(update_fields=["score", "candidate_manor_ids"])
+
+    ctx = build_ladder_page_context(manor, now=now)
+    assert ctx["my_official_title"] == "平民"
+    assert len(ctx["candidates"]) == 1
+    cand = ctx["candidates"][0]
+    assert len(cand["defense_team1"]) <= 3
+    assert len(cand["defense_team2"]) <= 3
+    assert len(cand["defense_team1"]) + len(cand["defense_team2"]) <= 5
+    assert cand["defense_valid_count"] == len(cand["defense_team1"]) + len(cand["defense_team2"])
+
+    invalidate_manor_ladder_tier_cache(manor.pk)
+    assert get_manor_ladder_official_title(manor)["label"] == "平民"
+
+
+@pytest.mark.django_db
+def test_ladder_dedicated_bot_hidden_from_map_manor_detail_api(client, django_user_model):
+    viewer = django_user_model.objects.create_user(username="map_viewer_ladder", password="password123")
+    get_manor(viewer)
+    client.force_login(viewer)
+
+    ded_user = django_user_model.objects.create_user(username="map_hidden_ded", password="password123")
+    ded_manor = get_manor(ded_user)
+    now = timezone.now()
+    BotProfile.objects.create(
+        manor=ded_manor,
+        archetype=BotProfile.Archetype.BALANCED,
+        state=BotProfile.State.ACTIVE,
+        prestige_band="middle",
+        target_prestige_band="middle",
+        current_prestige_band="middle",
+        is_ladder_dedicated=True,
+        growth_seed=91,
+        next_growth_at=now + timedelta(hours=1),
+        abandon_at=now + timedelta(days=30),
+        retire_at=now + timedelta(days=60),
+    )
+
+    resp = client.get(reverse("gameplay:manor_detail_api", kwargs={"manor_id": ded_manor.id}))
+    assert resp.status_code == 404
+
+
+@pytest.mark.django_db
+def test_ladder_bout_timeout_resolves_fairly_by_remaining_hp_not_defender_bias(monkeypatch, django_user_model):
+    from types import SimpleNamespace
+
+    from gameplay.services.arena import ladder_core
+    from gameplay.services.arena.ladder_rules import load_arena_ladder_rules
+    from gameplay.services.arena.snapshots import build_entry_guest_snapshot
+
+    u1 = django_user_model.objects.create_user(username="timeout_atk", password="password123")
+    u2 = django_user_model.objects.create_user(username="timeout_def", password="password123")
+    m1 = get_manor(u1)
+    m2 = get_manor(u2)
+    g1 = _make_guest(m1, key="to_atk_g1", level=30)
+    g2 = _make_guest(m2, key="to_def_g1", level=30)
+
+    s1 = build_entry_guest_snapshot(g1)
+    s2 = build_entry_guest_snapshot(g2)
+    s1["guest_id"] = g1.id
+    s2["guest_id"] = g2.id
+
+    # 模拟 48 回合超时：底层引擎默认把 winner 标为 defender，但攻方血量 95% 远高于守方 5%
+    fake_report = SimpleNamespace(
+        winner="defender",
+        attacker_team=[{"combatant_slot": 0, "remaining_hp": 950, "max_hp": 1000, "damage_dealt": 950}],
+        defender_team=[{"combatant_slot": 0, "remaining_hp": 50, "max_hp": 1000, "damage_dealt": 50}],
+        rounds=[{"round": i} for i in range(1, 49)],
+    )
+    monkeypatch.setattr(ladder_core, "simulate_report", lambda **kwargs: fake_report)
+
+    outcome = ladder_core._simulate_single_bout(
+        bout_number=1,
+        label="第一局",
+        attacker_team_no=1,
+        defender_team_no=1,
+        attacker_manor=m1,
+        defender_manor=m2,
+        attacker_snaps=[s1],
+        defender_snaps=[s2],
+        attacker_fatigued=False,
+        defender_fatigued=False,
+        seed=42,
+        rules=load_arena_ladder_rules(),
+    )
+    assert outcome.winner_side == "attacker"
+    assert outcome.report.winner == "attacker"
+
+
+@pytest.mark.django_db
+def test_youxia_newbie_protection_stratified_pool_and_friendly_power_candidates(django_user_model):
+    import random
+
+    from django.db import transaction
+
+    from gameplay.services.arena.ladder_core import (
+        draw_ladder_candidates,
+        get_or_create_active_ladder_season,
+        get_or_create_participant_locked,
+    )
+    from gameplay.services.arena.ladder_rules import load_arena_ladder_rules
+    from gameplay.services.virtual_player_core.selectors import list_active_ordinary_bot_manors_for_ladder
+
+    now = timezone.now()
+    # 1. 验证普通复用虚拟池按三档声望分层配额抽取，不会全抽满级 mythic 大佬
+    created_bands = [
+        ("newbie", 600),
+        ("newbie", 700),
+        ("early", 1200),
+        ("middle", 3000),
+        ("veteran", 6000),
+        ("mythic", 30000),
+        ("mythic", 40000),
+        ("mythic", 50000),
+    ]
+    for idx, (band, prest) in enumerate(created_bands):
+        u = django_user_model.objects.create_user(username=f"strat_bot_{idx}", password="password123")
+        m = get_manor(u)
+        m.prestige = prest
+        m.save(update_fields=["prestige"])
+        BotProfile.objects.create(
+            manor=m,
+            archetype=BotProfile.Archetype.BALANCED,
+            state=BotProfile.State.ACTIVE,
+            prestige_band=band,
+            target_prestige_band=band,
+            current_prestige_band=band,
+            growth_seed=200 + idx,
+            next_growth_at=now + timedelta(hours=1),
+            abandon_at=now + timedelta(days=30),
+            retire_at=now + timedelta(days=60),
+        )
+    picked_ordinary = list_active_ordinary_bot_manors_for_ladder(exclude_manor_ids=set(), limit=5)
+    picked_prestiges = [int(m.prestige) for m, _ in picked_ordinary]
+    assert any(p <= 1200 for p in picked_prestiges), "游侠托底必须包含 newbie/early 低声望普通 Bot"
+
+    # 2. 验证游侠段位萌新在满池大佬混战时，4 名候选里至少 2 名落在可战胜战力带
+    rules = load_arena_ladder_rules()
+    season = get_or_create_active_ladder_season(now=now)
+
+    newbie_u = django_user_model.objects.create_user(username="yx_newbie_hero", password="password123")
+    newbie_m = get_manor(newbie_u)
+    newbie_m.prestige = 600
+    newbie_m.save(update_fields=["prestige"])
+    ng1 = _make_guest(newbie_m, key="yx_nb_g1", level=10, force=50)
+    ng2 = _make_guest(newbie_m, key="yx_nb_g2", level=10, force=50)
+    save_ladder_lineup(newbie_m, side="attack", team1_guest_ids=[ng1.id], team2_guest_ids=[ng2.id])
+    with transaction.atomic():
+        newbie_p = get_or_create_participant_locked(season, newbie_m, now=now, rules=rules)
+
+    weak_ids: set[int] = set()
+    for i in range(3):
+        wu = django_user_model.objects.create_user(username=f"yx_weak_{i}", password="password123")
+        wm = get_manor(wu)
+        wm.prestige = 600
+        wm.save(update_fields=["prestige"])
+        wg1 = _make_guest(wm, key=f"yx_w_{i}_1", level=8, force=40)
+        wg2 = _make_guest(wm, key=f"yx_w_{i}_2", level=8, force=40)
+        save_ladder_lineup(wm, side="defense", team1_guest_ids=[wg1.id], team2_guest_ids=[wg2.id])
+        with transaction.atomic():
+            wp = get_or_create_participant_locked(season, wm, now=now, is_virtual=True, rules=rules)
+            wp.score = 10 + i
+            wp.save(update_fields=["score"])
+        weak_ids.add(wm.id)
+
+    for i in range(6):
+        su = django_user_model.objects.create_user(username=f"yx_whale_{i}", password="password123")
+        sm = get_manor(su)
+        sm.prestige = 50000
+        sm.save(update_fields=["prestige"])
+        sg1 = _make_guest(sm, key=f"yx_s_{i}_1", level=95, force=900)
+        sg2 = _make_guest(sm, key=f"yx_s_{i}_2", level=95, force=900)
+        save_ladder_lineup(sm, side="defense", team1_guest_ids=[sg1.id], team2_guest_ids=[sg2.id])
+        with transaction.atomic():
+            sp = get_or_create_participant_locked(season, sm, now=now, is_virtual=True, rules=rules)
+            sp.score = 50 + i
+            sp.save(update_fields=["score"])
+
+    cands = draw_ladder_candidates(season, newbie_p, now=now, rules=rules, rng=random.Random(7))
+    assert len(cands) == 4
+    friendly_hits = sum(1 for cid in cands if cid in weak_ids)
+    assert friendly_hits >= 2, f"游侠萌新 4 名候选应至少包含 2 名可战胜低战对手，实际仅 {friendly_hits} 名"

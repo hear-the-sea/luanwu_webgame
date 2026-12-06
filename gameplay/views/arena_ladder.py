@@ -13,16 +13,18 @@ from django.views.decorators.http import require_POST
 from core.exceptions import GameError
 from core.utils import safe_positive_int
 from core.utils.rate_limit import rate_limit_redirect
-from gameplay.models import ArenaLadderLineupSlot
+from gameplay.models import ArenaLadderLineupSlot, ArenaLadderParticipant
 from gameplay.selectors.arena.ladder import build_ladder_page_context
 from gameplay.services.arena.ladder_core import (
     buy_extra_ladder_challenge,
     challenge_ladder_opponent,
     ensure_participant_and_candidates,
+    get_active_ladder_season,
     refresh_ladder_candidates,
     refresh_ladder_lineup_snapshots,
     save_ladder_lineup,
 )
+from gameplay.services.arena.ladder_rules import load_arena_ladder_rules
 from gameplay.views.arena import (
     ARENA_TAB_LADDER,
     BaseArenaView,
@@ -50,6 +52,29 @@ class ArenaLadderView(BaseArenaView):
     show_arena_hero_card = False
 
     def _build_page_context(self, manor):
+        rules = load_arena_ladder_rules()
+        min_prestige = int(rules["entry"]["min_prestige"])
+        is_prefetch = bool(getattr(self, "request", None) and self.request.headers.get("X-Nav-Prefetch") == "1")
+        if not is_prefetch and int(getattr(manor, "prestige", 0) or 0) >= min_prestige:
+            season = get_active_ladder_season()
+            existing = (
+                ArenaLadderParticipant.objects.filter(season=season, manor=manor)
+                .values("id", "candidate_manor_ids")
+                .first()
+                if season is not None
+                else None
+            )
+            needs_enroll_or_draw = existing is None
+            if existing is not None and not existing["candidate_manor_ids"] and season is not None:
+                # 仅在赛季中确实存在其他对手时才触发补抽，避免单人赛季每次 GET 重复加行锁写库
+                needs_enroll_or_draw = (
+                    ArenaLadderParticipant.objects.filter(season=season).exclude(manor=manor).exists()
+                )
+            if needs_enroll_or_draw:
+                try:
+                    ensure_participant_and_candidates(manor)
+                except GameError:
+                    logger.debug("auto-enroll arena ladder skipped for manor_id=%s", manor.pk, exc_info=True)
         return build_ladder_page_context(manor)
 
 
@@ -118,13 +143,10 @@ def arena_ladder_refresh_view(request):
     try:
         manor = request.user.manor
         ensure_participant_and_candidates(manor)
-        if request.POST.get("enroll_only") == "1":
-            messages.success(request, "已成功入驻本赛季群雄逐鹿排位榜并抽取候选对手！")
-        else:
-            res = refresh_ladder_candidates(manor)
-            cost_note = f"（消耗 {res['silver_cost']:,} 银两）" if res["silver_cost"] > 0 else "（免费刷新）"
-            refreshed_cnt = len(res["candidate_manor_ids"])
-            messages.success(request, f"已为你刷新 {refreshed_cnt} 名新的排位候选对手{cost_note}。")
+        res = refresh_ladder_candidates(manor)
+        cost_note = f"（消耗 {res['silver_cost']:,} 银两）" if res["silver_cost"] > 0 else "（免费刷新）"
+        refreshed_cnt = len(res["candidate_manor_ids"])
+        messages.success(request, f"已为你刷新 {refreshed_cnt} 名新的排位候选对手{cost_note}。")
     except GameError as exc:
         _handle_known_arena_error(request, exc)
     except Exception as exc:  # pragma: no cover

@@ -558,6 +558,11 @@ def _execute_scheduled_maintenance_chunk(
                     with record_maintenance_stage(STAGE_RECOVERY_STATE):
                         clear_recovery_failure(scope="profile", entity_key=str(profile_id), now=current_time)
                 maintained += 1
+        if maintained > 0:
+            from .recovery import record_scope_circuit_success
+
+            with record_maintenance_stage(STAGE_RECOVERY_STATE):
+                record_scope_circuit_success(scope="profile", now=current_time)
     finally:
         # A failure after chunk admission must not strand attempts for later
         # profiles in the admitted chunk. No attempt is created for chunks

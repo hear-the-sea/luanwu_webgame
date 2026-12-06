@@ -29,12 +29,15 @@ from common.utils.random_utils import cumulative_choice
 from core.exceptions import InsufficientResourceError, NoTemplateAvailableError, RecruitmentError
 from gameplay.models import (
     ArenaCoopEntryGuest,
+    ArenaCoopEvent,
     ArenaEntryGuest,
     ArenaReserveTrainingAssignment,
+    ArenaTournament,
     ArenaVirtualReserveMember,
     BotMaintenanceCompletionEvent,
     BotProfile,
     Manor,
+    OathBond,
     ResourceEvent,
     ResourceType,
 )
@@ -46,8 +49,8 @@ from gameplay.services.runtime_configs import (
     read_virtual_player_routing,
     runtime_routing_guard_expression,
 )
-from gameplay.services.virtual_player_state_policy import VIRTUAL_PROFILE_MAINTAINED_STATES
 from guests.models import (
+    GearItem,
     Guest,
     GuestRarity,
     GuestRecruitment,
@@ -1033,13 +1036,28 @@ def _candidate_sort_key(candidate: _DrawnGuest) -> tuple[int, int, int]:
 
 
 def _arena_history_guest_ids(guest_ids: Sequence[int]) -> set[int]:
+    """返回当前正处于未结束擂台赛事或活跃储备训练分配中的门客 ID，避免永久锁死历史参过赛的低阶门客。"""
     normalized = tuple(dict.fromkeys(int(guest_id) for guest_id in guest_ids if int(guest_id) > 0))
     if not normalized:
         return set()
-    blocked: set[int] = set(ArenaEntryGuest.objects.filter(guest_id__in=normalized).values_list("guest_id", flat=True))
+    blocked: set[int] = set(
+        ArenaEntryGuest.objects.filter(
+            guest_id__in=normalized,
+            entry__tournament__status__in=(ArenaTournament.Status.RECRUITING, ArenaTournament.Status.RUNNING),
+        ).values_list("guest_id", flat=True)
+    )
     remaining = [guest_id for guest_id in normalized if guest_id not in blocked]
     if remaining:
-        blocked.update(ArenaCoopEntryGuest.objects.filter(guest_id__in=remaining).values_list("guest_id", flat=True))
+        blocked.update(
+            ArenaCoopEntryGuest.objects.filter(
+                guest_id__in=remaining,
+                entry__event__status__in=(
+                    ArenaCoopEvent.Status.RECRUITING,
+                    ArenaCoopEvent.Status.PREPARING,
+                    ArenaCoopEvent.Status.RUNNING,
+                ),
+            ).values_list("guest_id", flat=True)
+        )
         remaining = [guest_id for guest_id in remaining if guest_id not in blocked]
     if remaining:
         blocked.update(
@@ -1050,6 +1068,20 @@ def _arena_history_guest_ids(guest_ids: Sequence[int]) -> set[int]:
 
 def _has_arena_history(guest_id: int) -> bool:
     return bool(_arena_history_guest_ids((int(guest_id),)))
+
+
+def _cleanup_replaced_guest_references_locked(*, profile_id: int, victim_id: int) -> None:
+    """删除被替换的虚拟门客前，解绑已结束赛事历史快照外键并清理虚拟装备，杜绝孤儿记录与误级联删战报。"""
+    _cancel_pending_guest_training_events(profile_id=profile_id, guest_id=victim_id)
+    ArenaEntryGuest.objects.filter(
+        guest_id=victim_id,
+        entry__tournament__status__in=(ArenaTournament.Status.COMPLETED, ArenaTournament.Status.CANCELLED),
+    ).update(guest=None)
+    ArenaCoopEntryGuest.objects.filter(
+        guest_id=victim_id,
+        entry__event__status__in=(ArenaCoopEvent.Status.COMPLETED, ArenaCoopEvent.Status.CANCELLED),
+    ).update(guest=None)
+    GearItem.objects.filter(guest_id=victim_id).delete()
 
 
 def _replacement_guest(*, guests: list[Guest], candidate: _DrawnGuest) -> Guest | None:
@@ -1066,7 +1098,11 @@ def _replacement_guest(*, guests: list[Guest], candidate: _DrawnGuest) -> Guest 
         eligible.append((guest_rank, int(guest.id), guest))
     if not eligible:
         return None
-    blocked_ids = _arena_history_guest_ids([guest_id for _rank, guest_id, _guest in eligible])
+    eligible_ids = [guest_id for _rank, guest_id, _guest in eligible]
+    blocked_ids = _arena_history_guest_ids(eligible_ids)
+    # 避让已结义受保护的门客
+    oath_protected_ids = set(OathBond.objects.filter(guest_id__in=eligible_ids).values_list("guest_id", flat=True))
+    blocked_ids.update(oath_protected_ids)
     candidates = [row for row in eligible if row[1] not in blocked_ids]
     if not candidates:
         return None
@@ -1131,7 +1167,8 @@ def _eligible_profile_queryset(*, now: datetime):
         BotProfile.objects.filter(
             engine_version=2,
             policy_version=2,
-            state__in=VIRTUAL_PROFILE_MAINTAINED_STATES,
+            state__in=(BotProfile.State.ACTIVE, BotProfile.State.SLOWING),
+            is_ladder_dedicated=False,
         )
         .annotate(_has_arena_reserve=Exists(reserved))
         .filter(_has_arena_reserve=False)
@@ -1317,7 +1354,8 @@ def _start_virtual_recruitment_batch_locked(
             pk=int(profile_id),
             engine_version=2,
             policy_version=2,
-            state__in=VIRTUAL_PROFILE_MAINTAINED_STATES,
+            state__in=(BotProfile.State.ACTIVE, BotProfile.State.SLOWING),
+            is_ladder_dedicated=False,
         )
         .first()
     )
@@ -1534,7 +1572,7 @@ def _start_virtual_recruitment_batch_locked(
 
         if victim is not None:
             victim_id = int(victim.id)
-            _cancel_pending_guest_training_events(profile_id=int(profile.id), guest_id=victim_id)
+            _cleanup_replaced_guest_references_locked(profile_id=int(profile.id), victim_id=victim_id)
             locked_guests = [guest for guest in locked_guests if int(guest.id) != victim_id]
             victim.delete()
         selected.guest.save()
@@ -2074,7 +2112,7 @@ def finalize_virtual_guest_recruitment(
 
         if victim is not None:
             victim_id = int(victim.id)
-            _cancel_pending_guest_training_events(profile_id=int(profile.id), guest_id=victim_id)
+            _cleanup_replaced_guest_references_locked(profile_id=int(profile.id), victim_id=victim_id)
             locked_guests = [guest for guest in locked_guests if int(guest.id) != victim_id]
             victim.delete()
 

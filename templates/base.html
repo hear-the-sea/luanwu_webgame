@@ -88,7 +88,7 @@
                                     {% endif %}
                                 </span>
                             </li>
-                            <li><label>您的官职:</label> <span class="ladder-title-badge ladder-title-badge--{{ sidebar_official_tier_tone|default:'neutral' }}">{{ sidebar_official_title|default:"平民" }}</span></li>
+                            <li><label>您的官职:</label> <span>{{ sidebar_official_title|default:"平民" }}</span></li>
                             <li><label>您的声望:</label> <span>{{ sidebar_prestige|default:0 }}</span></li>
                             <li><label>庄园排名:</label> <span>{% if sidebar_rank %}{{ sidebar_rank }}{% else %}未上榜{% endif %}</span></li>
                             <li><label>行动力:</label> <span>{{ sidebar_action_points_label }}</span></li>

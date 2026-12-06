@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from collections import defaultdict
 from collections.abc import Mapping, Sequence
 from copy import copy
@@ -100,6 +101,8 @@ def build_virtual_troop_candidates(
         "troop_capacity_below_batch_minimum",
     ),
     grain_budget: int | None = None,
+    net_grain_rate_per_hour: float | None = None,
+    troop_counts: Mapping[str, int] | Sequence[tuple[str, int]] = (),
     rejection_reasons: dict[str, str] | None = None,
 ) -> tuple[tuple[DevelopmentIntent, ...], dict[str, TroopRecruitmentQuote]]:
     """Build direct PlayerTroop projections without formal recruit prerequisites.
@@ -128,6 +131,14 @@ def build_virtual_troop_candidates(
     def reject(troop_class: str, reason: str) -> None:
         if rejection_reasons is not None:
             rejection_reasons.setdefault(str(troop_class), str(reason))
+
+    troop_count_map = dict(troop_counts) if troop_counts else {}
+    existing_total_troops = sum(max(0, int(cnt)) for cnt in troop_count_map.values())
+    total_mix_weight = sum(
+        max(0.0, float(weight))
+        for cls_key, weight in development_plan.troop_mix
+        if str(cls_key).strip() not in VIRTUAL_PLAYER_EXCLUDED_TROOP_KEYS
+    )
 
     for troop_class, target_weight in development_plan.troop_mix:
         if str(troop_class).strip() in VIRTUAL_PLAYER_EXCLUDED_TROOP_KEYS:
@@ -188,9 +199,22 @@ def build_virtual_troop_candidates(
                 planned_quantity if grain_budget is None or unit_grain_cost <= 0 else grain_budget // unit_grain_cost
             )
             quantity_by_capacity = planned_quantity if remaining_troop_capacity is None else remaining_troop_capacity
-            planned_quantity = min(planned_quantity, quantity_by_capacity, quantity_by_grain)
+            # 防止单批募兵后新增 1 粮/兵/小时耗粮将庄园净产粮推入负值触发裁兵震荡
+            quantity_by_net_rate = (
+                planned_quantity
+                if net_grain_rate_per_hour is None
+                else max(0, math.floor(max(0.0, float(net_grain_rate_per_hour))))
+            )
+            planned_quantity = min(planned_quantity, quantity_by_capacity, quantity_by_grain, quantity_by_net_rate)
             if planned_quantity < VIRTUAL_TROOP_BATCH_MIN_QUANTITY:
-                reject(str(troop_class), "troop_batch_below_minimum_after_limits")
+                reject(
+                    str(troop_class),
+                    (
+                        "troop_grain_rate_limited"
+                        if quantity_by_net_rate < VIRTUAL_TROOP_BATCH_MIN_QUANTITY
+                        else "troop_batch_below_minimum_after_limits"
+                    ),
+                )
                 continue
         silver_cost = unit_silver_cost * planned_quantity
         grain_cost = unit_grain_cost * planned_quantity
@@ -201,12 +225,17 @@ def build_virtual_troop_candidates(
             composite=float(components_after["arena_lineup_power"] + 2 * components_after["troop_total"]),
             components=components_after,
         )
+        # 按现役兵力占比相对目标配比的缺口加权，避免恒定只招单一最高权/高阶兵种
+        class_existing = sum(max(0, int(troop_count_map.get(k, 0))) for k in troop_keys)
+        normalized_target_share = float(target_weight) / total_mix_weight if total_mix_weight > 0 else 1.0
+        current_share = class_existing / existing_total_troops if existing_total_troops > 0 else 0.0
+        mix_gap_factor = max(0.25, 1.0 + (normalized_target_share - current_share) * 2.0)
         intent = project_troop_recruitment_development_intent(
             troop_key=troop_key,
             quantity=planned_quantity,
             prestige_band=prestige_band,
             strength_before=strength_before,
-            utility_score=max(0.001, float(target_weight) * (1 + tier)),
+            utility_score=max(0.001, float(target_weight) * (1 + tier) * mix_gap_factor),
         )
         # The shared troop projection owns the canonical business key and
         # component validation. Replace only its projected post-state with the
@@ -337,7 +366,7 @@ def build_virtual_skill_learning_candidates(
                 equipped_by_guest[int(gear.guest_id)].append(gear)
     needs_non_equipment = any(has_non_equipment_skill_requirements(skill) for skill in skills_by_key.values())
     for guest in sorted(guests, key=lambda item: int(item.id)):
-        if guest.status != GuestStatus.IDLE or guest.training_complete_at is not None:
+        if guest.status != GuestStatus.IDLE:
             continue
         learned = learned_by_guest[int(guest.id)]
         slots_full = len(learned) >= MAX_GUEST_SKILL_SLOTS
@@ -397,6 +426,18 @@ def build_virtual_skill_learning_candidates(
                     continue
             elif power_gain < 0:
                 continue
+            elif power_gain == 0:
+                # 空技能位禁止跨系零收益纯输出技能（基于真实 damage_formula['ally'] 判断，不误杀辅助/通用技能）
+                if str(getattr(skill, "kind", "") or "") == "active":
+                    formula = getattr(skill, "damage_formula", None)
+                    ally_weights = formula.get("ally") if isinstance(formula, Mapping) else None
+                    if isinstance(ally_weights, Mapping) and ally_weights:
+                        force_w = float(ally_weights.get("force") or 0) + float(ally_weights.get("attack") or 0)
+                        intellect_w = float(ally_weights.get("intellect") or 0)
+                        if str(guest.archetype) == "military" and intellect_w > 0 and force_w <= 0:
+                            continue
+                        if str(guest.archetype) == "civil" and force_w > 0 and intellect_w <= 0:
+                            continue
             spec = SkillLearningActionSpec(
                 guest_id=int(guest.id),
                 inventory_item_id=0,
@@ -548,7 +589,7 @@ def build_virtual_equipment_candidates(
     specs: dict[str, MaintenanceActionSpec] = {}
     sorted_templates = sorted(gear_templates, key=lambda item: (str(item.slot), str(item.key), int(item.id)))
     for guest in sorted(guests, key=lambda item: int(item.id)):
-        if guest.status != GuestStatus.IDLE or guest.training_complete_at is not None:
+        if guest.status != GuestStatus.IDLE:
             continue
         guest_skill_keys = (
             None if guest_skill_keys_by_guest is None else tuple(guest_skill_keys_by_guest.get(int(guest.id), ()))

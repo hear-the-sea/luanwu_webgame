@@ -9,13 +9,21 @@ from typing import Any
 
 from django.contrib.auth import get_user_model
 from django.db import IntegrityError, transaction
-from django.db.models import Sum
 from django.utils import timezone
 
 from core.config import GUEST
-from gameplay.models import ArenaLadderLineupSlot, ArenaLadderParticipant, ArenaLadderSeason, ItemTemplate, Manor
+from core.exceptions import GuestNotRequirementError
+from gameplay.models import (
+    ArenaLadderLineupSlot,
+    ArenaLadderParticipant,
+    ArenaLadderSeason,
+    BotRuntimeRoutingState,
+    ItemTemplate,
+    Manor,
+)
 from gameplay.services.arena.snapshots import build_entry_guest_snapshot
 from gameplay.services.arena.virtual_lineups import snapshot_power
+from gameplay.services.virtual_player_core.config import BootstrapMode, MaintenanceMode
 from gameplay.services.virtual_player_core.identity import (
     build_manor_name_candidate,
     fallback_manor_name_candidate,
@@ -25,6 +33,7 @@ from gameplay.services.virtual_player_core.profile_store import create_dedicated
 from gameplay.services.virtual_player_core.selectors import (
     count_dedicated_ladder_bot_profiles,
     get_ladder_bot_meta_by_manor_ids,
+    list_active_ordinary_bot_manor_ids,
     list_active_ordinary_bot_manors_for_ladder,
     list_active_real_manor_ids_for_ladder,
     list_dedicated_ladder_bot_manors,
@@ -45,14 +54,17 @@ from guests.models import (
     GuestTemplate,
     Skill,
 )
+from guests.rarity import GUEST_RARITY_ORDER
 from guests.services.custom_guest import CUSTOM_GUEST_TEMPLATE_KEYS
 from guests.services.equipment_stats import apply_set_bonuses, apply_template_stats_to_guest, slot_capacity
 from guests.services.recruitment_guests import create_guest_from_template
+from guests.services.skills import assert_guest_meets_skill_requirements, collect_non_equipment_skill_attributes
 from guests.services.training import auto_allocate_bot_manor_guest_points_locked, auto_allocate_guest_attribute_points
 
 from .ladder_core import (
     get_or_create_active_ladder_season,
     get_or_create_participant_locked,
+    invalidate_manor_ladder_tier_cache,
     reconcile_wending_tier_boundary,
     save_ladder_lineup,
     sync_participant_tier_locked,
@@ -75,15 +87,7 @@ _EQUIP_SLOTS_ALL = (
     GearSlot.ORNAMENT,
     GearSlot.DEVICE,
 )
-_RARITY_RANK: dict[str, int] = {
-    GuestRarity.BLACK: 0,
-    GuestRarity.GRAY: 1,
-    GuestRarity.GREEN: 2,
-    GuestRarity.BLUE: 3,
-    GuestRarity.PURPLE: 4,
-    GuestRarity.ORANGE: 5,
-    GuestRarity.RED: 6,
-}
+_RARITY_RANK: dict[str, int] = {rarity: idx for idx, rarity in enumerate(GUEST_RARITY_ORDER)}
 _MAX_XISUIDAN_PER_GUEST = 10
 _POWER_CAP_MULTIPLIER = 1.05
 _VIRTUAL_SCORE_SOFT_CEILING_OFFSET = 600
@@ -270,13 +274,15 @@ def sync_virtual_participant_lineup(
     tier_key: str,
     archetype: str,
     rules: dict[str, Any] | None = None,
+    mutate_live_guests: bool = True,
 ) -> bool:
-    """为虚拟玩家补齐自由属性点并按段位上限同步双队攻防快照。"""
+    """为虚拟玩家按段位上限同步双队攻防快照；仅在允许时原地补点与清违规技能。"""
     resolved = rules or load_arena_ladder_rules()
-    with transaction.atomic():
-        locked_manor = Manor.objects.select_for_update().get(pk=manor.pk)
-        _purge_disallowed_virtual_skills_for_manor(locked_manor)
-        auto_allocate_bot_manor_guest_points_locked(locked_manor)
+    if mutate_live_guests:
+        with transaction.atomic():
+            locked_manor = Manor.objects.select_for_update().get(pk=manor.pk)
+            _purge_disallowed_virtual_skills_for_manor(locked_manor)
+            auto_allocate_bot_manor_guest_points_locked(locked_manor)
 
     tier = get_tier_by_key(tier_key, rules=resolved)
     max_total = int(resolved["entry"]["max_guests_total"])
@@ -584,14 +590,21 @@ def _sync_guest_gears_compliant(
     return changed
 
 
-def _skill_meets_guest_requirements(skill: Skill, guest: Guest) -> bool:
-    return (
-        int(skill.required_level) <= int(guest.level)
-        and int(skill.required_force) <= int(guest.force)
-        and int(skill.required_intellect) <= int(guest.intellect)
-        and int(skill.required_defense) <= int(guest.defense_stat)
-        and int(skill.required_agility) <= int(guest.agility)
-    )
+def _skill_meets_guest_requirements(
+    skill: Skill,
+    guest: Guest,
+    *,
+    non_equipment_attributes: dict[str, int] | None = None,
+) -> bool:
+    try:
+        assert_guest_meets_skill_requirements(
+            guest,
+            skill,
+            non_equipment_attributes=non_equipment_attributes,
+        )
+    except GuestNotRequirementError:
+        return False
+    return True
 
 
 def _sync_guest_skills_compliant(
@@ -629,12 +642,13 @@ def _sync_guest_skills_compliant(
         return changed
 
     owned_ids = {int(link.skill_id) for link in current_links}
+    non_equipment_attrs = collect_non_equipment_skill_attributes(guest)
     eligible = [
         s
         for s in skill_pool
         if int(s.pk) not in owned_ids
         and _rarity_rank(str(s.rarity)) <= max_skill_rank
-        and _skill_meets_guest_requirements(s, guest)
+        and _skill_meets_guest_requirements(s, guest, non_equipment_attributes=non_equipment_attrs)
     ]
     if not eligible:
         return changed
@@ -850,6 +864,7 @@ def _grow_single_dedicated_rival(
                                     "agility",
                                     "allocated_force",
                                     "allocated_intellect",
+                                    "allocated_defense",
                                     "allocated_agility",
                                     "attribute_points",
                                     "experience",
@@ -879,6 +894,7 @@ def _grow_single_dedicated_rival(
                         "agility",
                         "allocated_force",
                         "allocated_intellect",
+                        "allocated_defense",
                         "allocated_agility",
                         "attribute_points",
                         "experience",
@@ -893,11 +909,14 @@ def _grow_single_dedicated_rival(
                         update_fields=[
                             "force",
                             "intellect",
+                            "defense_stat",
                             "agility",
                             "allocated_force",
                             "allocated_intellect",
+                            "allocated_defense",
                             "allocated_agility",
                             "attribute_points",
+                            "current_hp",
                         ]
                     )
                     actions += 1
@@ -1052,26 +1071,68 @@ def simulate_virtual_ladder_circulation(
     virtual_soft_ceiling = wending_min_score + _VIRTUAL_SCORE_SOFT_CEILING_OFFSET
     min_score = int(rules["season"]["min_score"])
 
-    virtual_rows = list(ArenaLadderParticipant.objects.filter(season=season, is_virtual=True).order_by("-score", "id"))
+    raw_virtual_rows = list(
+        ArenaLadderParticipant.objects.filter(season=season, is_virtual=True).order_by("-score", "id")
+    )
+    if len(raw_virtual_rows) < 2:
+        return 0
+    raw_manor_ids = [int(p.manor_id) for p in raw_virtual_rows]
+    meta_map = get_ladder_bot_meta_by_manor_ids(raw_manor_ids)
+    active_ordinary_ids = list_active_ordinary_bot_manor_ids(raw_manor_ids)
+    # 过滤掉已退役或已进入演武场储备池的失效普通虚拟玩家，仅保留专属宿敌与活跃普通复用池参与模拟流动
+    virtual_rows = [
+        p
+        for p in raw_virtual_rows
+        if meta_map.get(int(p.manor_id), (False, "", 0.0))[0] or int(p.manor_id) in active_ordinary_ids
+    ]
     if len(virtual_rows) < 2:
         return 0
 
     manor_ids = [int(p.manor_id) for p in virtual_rows]
-    power_by_manor: dict[int, int] = dict(
+    # 按各虚拟玩家当前段位的出战总上限与单队上限截断防守战力，避免高冗余槽位扭曲低段位对决胜率
+    tier_caps_by_manor: dict[int, tuple[int, int]] = {}
+    for p in virtual_rows:
+        ptier = get_tier_by_key(str(p.tier_key or "youxia"), rules=rules)
+        cap_total = max(1, int(ptier["max_guests"]))
+        cap_team = max(1, min(cap_total, int(ptier["max_per_team"])))
+        tier_caps_by_manor[int(p.manor_id)] = (cap_total, cap_team)
+
+    defense_slots_by_manor: dict[int, tuple[list[int], list[int]]] = {mid: ([], []) for mid in manor_ids}
+    for mid, team_no, pwr in (
         ArenaLadderLineupSlot.objects.filter(
             manor_id__in=manor_ids,
             side=ArenaLadderLineupSlot.Side.DEFENSE,
             guest__isnull=False,
         )
-        .values("manor_id")
-        .annotate(total_power=Sum("power"))
-        .values_list("manor_id", "total_power")
-    )
+        .order_by("manor_id", "team_no", "slot_order", "id")
+        .values_list("manor_id", "team_no", "power")
+    ):
+        t1_list, t2_list = defense_slots_by_manor[int(mid)]
+        if int(team_no) == 1:
+            t1_list.append(int(pwr))
+        else:
+            t2_list.append(int(pwr))
+
+    power_by_manor: dict[int, int] = {}
+    for mid, (t1_list, t2_list) in defense_slots_by_manor.items():
+        cap_total, cap_team = tier_caps_by_manor.get(mid, (5, 3))
+        eff_t1 = t1_list[:cap_team]
+        rem = max(0, cap_total - len(eff_t1))
+        eff_t2 = t2_list[: min(rem, cap_team)]
+        if not eff_t1 and eff_t2:
+            eff_t1 = eff_t2[:cap_team]
+            eff_t2 = []
+        power_by_manor[mid] = sum(eff_t1) + sum(eff_t2)
 
     simulated = 0
     wending_virtual_count = sum(1 for p in virtual_rows if int(p.score) >= wending_min_score)
     total = len(virtual_rows)
-    touched: dict[int, ArenaLadderParticipant] = {}
+    # 内存推演仅累计各参与者增量，落库前按主键升序加行锁把增量叠加到最新库值，避免覆盖并发真人对战战果
+    sim_scores: dict[int, int] = {int(p.pk): int(p.score) for p in virtual_rows}
+    score_deltas: dict[int, int] = {}
+    matches_deltas: dict[int, int] = {}
+    wins_deltas: dict[int, int] = {}
+    losses_deltas: dict[int, int] = {}
 
     # 按当前虚拟池规模等比缩放本轮场次（满 500 人时每 2 小时跑满 250 场 ≈ 人均 12 场/天，早期小池比例一致）
     effective_pairs = min(pairs, max(2, (total * 6) // 10))
@@ -1090,9 +1151,11 @@ def simulate_virtual_ladder_circulation(
         prob_a = pow_a / (pow_a + pow_b)
         a_wins = generator.random() < prob_a
         winner, loser = (pa, pb) if a_wins else (pb, pa)
+        winner_pk = int(winner.pk)
+        loser_pk = int(loser.pk)
 
-        old_winner_score = int(winner.score)
-        old_loser_score = int(loser.score)
+        old_winner_score = sim_scores[winner_pk]
+        old_loser_score = sim_scores[loser_pk]
         gain, loss = _virtual_match_score_deltas(
             winner_score=old_winner_score,
             loser_score=old_loser_score,
@@ -1114,31 +1177,42 @@ def simulate_virtual_ladder_circulation(
         if old_loser_score >= wending_min_score and new_loser_score < wending_min_score:
             wending_virtual_count = max(0, wending_virtual_count - 1)
 
-        winner.score = new_winner_score
-        if new_winner_score > int(winner.peak_score):
-            winner.peak_score = new_winner_score
-        winner.matches_played = int(winner.matches_played) + 1
-        winner.wins = int(winner.wins) + 1
-        winner.updated_at = now
-        touched[int(winner.pk)] = winner
-
-        loser.score = new_loser_score
-        loser.matches_played = int(loser.matches_played) + 1
-        loser.losses = int(loser.losses) + 1
-        loser.updated_at = now
-        touched[int(loser.pk)] = loser
+        sim_scores[winner_pk] = new_winner_score
+        sim_scores[loser_pk] = new_loser_score
+        score_deltas[winner_pk] = score_deltas.get(winner_pk, 0) + (new_winner_score - old_winner_score)
+        score_deltas[loser_pk] = score_deltas.get(loser_pk, 0) + (new_loser_score - old_loser_score)
+        matches_deltas[winner_pk] = matches_deltas.get(winner_pk, 0) + 1
+        matches_deltas[loser_pk] = matches_deltas.get(loser_pk, 0) + 1
+        wins_deltas[winner_pk] = wins_deltas.get(winner_pk, 0) + 1
+        losses_deltas[loser_pk] = losses_deltas.get(loser_pk, 0) + 1
         simulated += 1
 
-    if touched:
-        for p in touched.values():
-            tier = resolve_tier_for_score(int(p.score), rank=None, rules=rules)
-            new_tier_key = str(tier["key"])
-            p.tier_key = new_tier_key
-            if tier_order(new_tier_key, rules=rules) > tier_order(str(p.peak_tier_key or "youxia"), rules=rules):
-                p.peak_tier_key = new_tier_key
+    touched_pks = sorted(matches_deltas.keys())
+    if touched_pks:
+        touched_manor_ids: list[int] = []
         with transaction.atomic():
+            locked_rows = list(
+                ArenaLadderParticipant.objects.select_for_update().filter(pk__in=touched_pks).order_by("id")
+            )
+            for p in locked_rows:
+                pk = int(p.pk)
+                delta_score = score_deltas.get(pk, 0)
+                new_score = max(min_score, min(virtual_soft_ceiling, int(p.score) + delta_score))
+                p.score = new_score
+                if new_score > int(p.peak_score):
+                    p.peak_score = new_score
+                p.matches_played = int(p.matches_played) + matches_deltas.get(pk, 0)
+                p.wins = int(p.wins) + wins_deltas.get(pk, 0)
+                p.losses = int(p.losses) + losses_deltas.get(pk, 0)
+                tier = resolve_tier_for_score(new_score, rank=None, rules=rules)
+                new_tier_key = str(tier["key"])
+                p.tier_key = new_tier_key
+                if tier_order(new_tier_key, rules=rules) > tier_order(str(p.peak_tier_key or "youxia"), rules=rules):
+                    p.peak_tier_key = new_tier_key
+                p.updated_at = now
+                touched_manor_ids.append(int(p.manor_id))
             ArenaLadderParticipant.objects.bulk_update(
-                list(touched.values()),
+                locked_rows,
                 [
                     "score",
                     "peak_score",
@@ -1151,7 +1225,24 @@ def simulate_virtual_ladder_circulation(
                 ],
                 batch_size=200,
             )
+        for manor_id in touched_manor_ids:
+            invalidate_manor_ladder_tier_cache(manor_id)
     return simulated
+
+
+def _is_virtual_player_routing_paused() -> bool:
+    """检查持久化 V2 路由是否处于显式熔断暂停态（无路由配置行时默认放行）。"""
+    state = (
+        BotRuntimeRoutingState.objects.filter(key=BotRuntimeRoutingState.GLOBAL_KEY)
+        .values("maintenance_mode", "bootstrap_mode")
+        .first()
+    )
+    if state is None:
+        return False
+    return (
+        str(state["maintenance_mode"]) == MaintenanceMode.V2_PAUSED.value
+        or str(state["bootstrap_mode"]) == BootstrapMode.V2_PAUSED.value
+    )
 
 
 def sync_arena_ladder_virtual_pool(
@@ -1164,7 +1255,7 @@ def sync_arena_ladder_virtual_pool(
     """同步 500 名排位虚拟玩家池（300 复用普通 V2 Bot + 200 排位专属宿敌）并执行战力闭环成长与榜单流动。"""
     rules = load_arena_ladder_rules()
     vp_cfg = rules["virtual_players"]
-    if not vp_cfg["enabled"]:
+    if not vp_cfg["enabled"] or _is_virtual_player_routing_paused():
         return {
             "enrolled_ordinary": 0,
             "created_dedicated": 0,
@@ -1175,7 +1266,7 @@ def sync_arena_ladder_virtual_pool(
 
     current_time = now or timezone.now()
     season = get_or_create_active_ladder_season(now=current_time)
-    rng = random.Random(f"ladder-vp:{season.season_key}:{timezone.localdate(current_time).isoformat()}")
+    rng = random.Random(f"ladder-vp:{season.season_key}:{timezone.localtime(current_time).strftime('%Y-%m-%d-%H')}")
 
     reused_target = int(vp_cfg["reused_ordinary_target"])
     dedicated_target = int(vp_cfg["dedicated_high_tier_target"])
@@ -1184,14 +1275,17 @@ def sync_arena_ladder_virtual_pool(
     sim_pairs = int(simulation_pairs if simulation_pairs is not None else vp_cfg["simulation_pairs_per_run"])
     catchup_ratio = float(vp_cfg["daily_catchup_ratio"])
 
-    # 1. 复用最多 300 名现网普通活跃 Bot 入榜（与真人一致从赛季初始分 0 分起步）
+    # 1. 复用最多 300 名现网普通活跃 Bot 入榜（与真人一致从赛季初始分 0 分起步；绝不改写其 V2 活门客）
     enrolled_ordinary = 0
     initial_score = int(rules["season"]["initial_score"])
-    existing_virtual_manor_ids = list(
-        ArenaLadderParticipant.objects.filter(season=season, is_virtual=True).values_list("manor_id", flat=True)
-    )
-    existing_meta = get_ladder_bot_meta_by_manor_ids([int(mid) for mid in existing_virtual_manor_ids])
-    existing_ordinary_count = sum(1 for is_ded, _, _ in existing_meta.values() if not is_ded)
+    existing_virtual_manor_ids = [
+        int(mid)
+        for mid in ArenaLadderParticipant.objects.filter(season=season, is_virtual=True).values_list(
+            "manor_id", flat=True
+        )
+    ]
+    active_ordinary_manor_ids = list_active_ordinary_bot_manor_ids(existing_virtual_manor_ids)
+    existing_ordinary_count = len(active_ordinary_manor_ids)
     ordinary_deficit = max(0, reused_target - existing_ordinary_count)
     if ordinary_deficit > 0:
         already_in_season = {
@@ -1217,6 +1311,7 @@ def sync_arena_ladder_virtual_pool(
                 tier_key=str(p.tier_key),
                 archetype=archetype,
                 rules=rules,
+                mutate_live_guests=False,
             )
             enrolled_ordinary += 1
 
@@ -1263,17 +1358,22 @@ def sync_arena_ladder_virtual_pool(
         .select_related("manor")
         .order_by("updated_at", "id")
     )
-    meta_map = get_ladder_bot_meta_by_manor_ids([int(p.manor_id) for p in all_virtual_participants])
+    all_virtual_manor_ids = [int(p.manor_id) for p in all_virtual_participants]
+    meta_map = get_ladder_bot_meta_by_manor_ids(all_virtual_manor_ids)
+    active_ordinary_ids_now = list_active_ordinary_bot_manor_ids(all_virtual_manor_ids)
 
     dedicated_batch = [p for p in all_virtual_participants if meta_map.get(int(p.manor_id), (False, "", 0.0))[0]][
         :batch_size
     ]
-    ordinary_batch = [p for p in all_virtual_participants if not meta_map.get(int(p.manor_id), (True, "", 0.0))[0]][
-        : max(10, batch_size // 2)
-    ]
+    ordinary_batch = [
+        p
+        for p in all_virtual_participants
+        if not meta_map.get(int(p.manor_id), (True, "", 0.0))[0] and int(p.manor_id) in active_ordinary_ids_now
+    ][: max(10, batch_size // 2)]
 
     grown_dedicated = 0
     synced_lineups = 0
+    rotated_participant_ids: list[int] = []
     for p in dedicated_batch:
         _is_ded, archetype, quantile = meta_map[int(p.manor_id)]
         actions = _grow_single_dedicated_rival(
@@ -1293,8 +1393,10 @@ def sync_arena_ladder_virtual_pool(
             tier_key=str(p.tier_key),
             archetype=archetype,
             rules=rules,
+            mutate_live_guests=True,
         ):
             synced_lineups += 1
+        rotated_participant_ids.append(int(p.pk))
 
     for p in ordinary_batch:
         _is_ded, archetype, _q = meta_map[int(p.manor_id)]
@@ -1303,8 +1405,13 @@ def sync_arena_ladder_virtual_pool(
             tier_key=str(p.tier_key),
             archetype=archetype,
             rules=rules,
+            mutate_live_guests=False,
         ):
             synced_lineups += 1
+        rotated_participant_ids.append(int(p.pk))
+
+    if rotated_participant_ids:
+        ArenaLadderParticipant.objects.filter(pk__in=rotated_participant_ids).update(updated_at=current_time)
 
     # 4. 轻量 Bot 间排位对决流动 + 校准问鼎前 50 边界
     simulated_pairs = simulate_virtual_ladder_circulation(

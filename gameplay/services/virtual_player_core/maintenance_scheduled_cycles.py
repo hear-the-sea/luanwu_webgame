@@ -170,9 +170,21 @@ def _finish_safety_attempt_best_effort(
     *,
     result: MaintenanceResult | MaintenanceAttemptResult,
 ) -> None:
+    from django.db import DatabaseError, close_old_connections
+
     with record_maintenance_stage(STAGE_SAFETY_ATTEMPT_FINISH):
         try:
             finish_maintenance_attempt(attempt, result=result)
+        except DatabaseError:
+            # 业务阶段若遭遇 MySQL 断连，先回收旧连接再补写一次 :terminal，避免留下孤儿 :started 误触永久停机。
+            close_old_connections()
+            try:
+                finish_maintenance_attempt(attempt, result=result)
+            except Exception as retry_exc:
+                log_safety_metric_failure(
+                    operation="maintenance_attempt_terminal",
+                    exc=retry_exc,
+                )
         except Exception as exc:
             log_safety_metric_failure(
                 operation="maintenance_attempt_terminal",
@@ -184,9 +196,20 @@ def _finish_safety_attempt_best_effort(
 def _finish_safety_attempts_best_effort(
     attempts: list[tuple[MaintenanceAttempt, MaintenanceResult | MaintenanceAttemptResult]],
 ) -> None:
+    from django.db import DatabaseError, close_old_connections
+
     with record_maintenance_stage(STAGE_SAFETY_ATTEMPT_FINISH):
         try:
             finish_maintenance_attempts(attempts)
+        except DatabaseError:
+            close_old_connections()
+            try:
+                finish_maintenance_attempts(attempts)
+            except Exception as retry_exc:
+                log_safety_metric_failure(
+                    operation="maintenance_attempt_terminal_batch",
+                    exc=retry_exc,
+                )
         except Exception as exc:
             log_safety_metric_failure(
                 operation="maintenance_attempt_terminal_batch",

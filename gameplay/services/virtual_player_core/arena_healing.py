@@ -89,9 +89,11 @@ def run_arena_guest_healing_sweep(
         if int(existing.profile_id) != int(profile_id):
             raise ValueError("arena healing operation_id belongs to a different profile")
         return _replayed_sweep(existing)
+    from core.utils.db_locks import self_lock_targets
+
     current_time = now or timezone.now()
     guests = tuple(
-        Guest.objects.select_for_update()
+        Guest.objects.select_for_update(of=self_lock_targets())
         .filter(
             manor_id=profile.manor_id,
             status__in=[GuestStatus.IDLE, GuestStatus.INJURED],

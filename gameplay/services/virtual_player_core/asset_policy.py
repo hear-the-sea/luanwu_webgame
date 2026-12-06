@@ -30,6 +30,9 @@ VIRTUAL_PLAYER_USEFUL_BUILDING_KEYS = (
     "tavern",
     "citang",
     "oath_grove",
+    "youxia_baota",
+    "liangong_chang",
+    "xiaoyao_shanzhuang",
 )
 _VIRTUAL_PLAYER_USEFUL_BUILDINGS = frozenset(VIRTUAL_PLAYER_USEFUL_BUILDING_KEYS)
 
