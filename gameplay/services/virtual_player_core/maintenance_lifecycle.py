@@ -220,12 +220,19 @@ def reactivate_locked_virtual_player_profile(profile: BotProfile, *, now) -> Bot
         abandon_at=abandon_at,
         retire_at=retire_at,
     )
+    allocated_guests = 0
+    if not profile.is_ladder_dedicated:
+        from guests.services.training import auto_allocate_bot_manor_guest_points_locked
+
+        locked_manor = Manor.objects.select_for_update().only("id").get(pk=profile.manor_id)
+        allocated_guests = auto_allocate_bot_manor_guest_points_locked(locked_manor)
     logger.info(
-        "Virtual player reactivated: profile_id=%s manor_id=%s region=%s prestige_band=%s",
+        "Virtual player reactivated: profile_id=%s manor_id=%s region=%s prestige_band=%s allocated_guests=%s",
         profile.id,
         profile.manor_id,
         profile.manor.region,
         profile_target_prestige_band(profile),
+        allocated_guests,
         extra={
             "event": "virtual_player_reactivated",
             "profile_id": profile.id,
@@ -233,6 +240,7 @@ def reactivate_locked_virtual_player_profile(profile: BotProfile, *, now) -> Bot
             "region": profile.manor.region,
             "current_prestige_band": profile.current_prestige_band,
             "target_prestige_band": profile_target_prestige_band(profile),
+            "allocated_guests": allocated_guests,
         },
     )
     return profile

@@ -285,7 +285,9 @@ CELERY_BEAT_SCHEDULE = {
     },
     "scan-guest-training": {
         "task": "guests.scan_training",
-        "schedule": crontab(minute="*/10"),
+        # 缩短兜底扫描间隔提升到期结训与漏定时器补挂吞吐，expires=90 防止队列积压重复扫描任务。
+        "schedule": crontab(minute="*/2"),
+        "options": {"expires": 90},
     },
     "scan-guest-recruitments": {
         "task": "guests.scan_recruitments",

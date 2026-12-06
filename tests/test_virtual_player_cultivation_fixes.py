@@ -967,3 +967,73 @@ def test_p1_5_p1_6_p1_14_resource_basis_useful_buildings_and_free_upgrade_presti
     expected_gain = int(dict(quote.resource_cost).get("silver", 0)) // 1000
     assert result.prestige_gained == expected_gain
     assert v2_bot.manor.prestige == prestige_before + expected_gain
+
+
+@pytest.mark.django_db
+def test_reactivate_virtual_player_auto_allocates_stale_attribute_points(django_user_model):
+    from gameplay.services.virtual_player_core.maintenance_lifecycle import reactivate_locked_virtual_player_profile
+
+    retired_bot = _make_bot_profile(
+        django_user_model,
+        username="vp_reactivate_alloc_ord",
+        prestige=3000,
+        state=BotProfile.State.RETIRED,
+    )
+    tpl = _make_guest_template(key="vp_reactivate_alloc_tpl")
+    guest = Guest.objects.create(
+        manor=retired_bot.manor,
+        template=tpl,
+        level=70,
+        force=100,
+        defense_stat=50,
+        agility=50,
+        attribute_points=100,
+        status=GuestStatus.IDLE,
+    )
+    guest.current_hp = guest.max_hp
+    guest.save(update_fields=["current_hp"])
+
+    with transaction.atomic():
+        locked = BotProfile.objects.select_for_update().select_related("manor").get(pk=retired_bot.pk)
+        reactivate_locked_virtual_player_profile(locked, now=FIXED_NOW)
+
+    retired_bot.refresh_from_db(fields=["state"])
+    guest.refresh_from_db()
+    assert retired_bot.state == BotProfile.State.ACTIVE
+    assert guest.attribute_points == 0
+    assert guest.allocated_force + guest.allocated_defense + guest.allocated_agility + guest.allocated_intellect == 100
+    assert guest.current_hp == guest.max_hp
+
+    dedicated_bot = _make_bot_profile(
+        django_user_model,
+        username="vp_reactivate_alloc_ded",
+        prestige=3000,
+        engine_version=1,
+        policy_version=1,
+        state=BotProfile.State.RETIRED,
+        is_ladder_dedicated=True,
+    )
+    ded_guest = Guest.objects.create(
+        manor=dedicated_bot.manor,
+        template=tpl,
+        level=40,
+        force=80,
+        attribute_points=40,
+        status=GuestStatus.IDLE,
+    )
+    with transaction.atomic():
+        locked_ded = BotProfile.objects.select_for_update().select_related("manor").get(pk=dedicated_bot.pk)
+        reactivate_locked_virtual_player_profile(locked_ded, now=FIXED_NOW)
+
+    ded_guest.refresh_from_db(fields=["attribute_points"])
+    assert ded_guest.attribute_points == 40
+
+
+def test_scan_guest_training_beat_schedule_runs_every_two_minutes_with_expiry():
+    from celery.schedules import crontab
+    from django.conf import settings
+
+    entry = settings.CELERY_BEAT_SCHEDULE["scan-guest-training"]
+    assert entry["task"] == "guests.scan_training"
+    assert entry["schedule"] == crontab(minute="*/2")
+    assert entry["options"]["expires"] == 90
