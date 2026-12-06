@@ -601,6 +601,7 @@ def _maintain_due_virtual_players_v2(
         BotProfile.objects.filter(
             engine_version=V2_MAINTENANCE_ENGINE_VERSION,
             policy_version=2,
+            is_ladder_dedicated=False,
             state__in=[BotProfile.State.ACTIVE, BotProfile.State.SLOWING],
             arena_virtual_reserve__isnull=True,
         ).annotate(

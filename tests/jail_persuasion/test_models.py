@@ -205,7 +205,7 @@ def test_speaker_daily_unique_constraint_is_portable_to_mysql():
 
 def test_attempt_scope_daily_unique_constraint_is_portable_to_mysql():
     constraint = next(
-        item for item in JailInteractionLog._meta.constraints if item.name == "uniq_jail_attempt_scope_date"
+        item for item in JailInteractionLog._meta.constraints if item.name == "uniq_jail_captor_attempt_scope_date"
     )
 
     assert constraint.condition is None

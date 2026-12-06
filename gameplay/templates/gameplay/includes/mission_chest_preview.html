@@ -1,23 +1,35 @@
 <details class="tw-chest-preview">
     <summary>{{ preview.name }}：奖励一览</summary>
     <div class="tw-chest-preview-body">
-        {% if preview.guaranteed %}
+        {% if preview.guaranteed_items or preview.guaranteed %}
         <section>
             <h6 class="tw-chest-preview-heading">必得：</h6>
             <ul class="tw-chest-reward-list">
-                {% for reward in preview.guaranteed %}
-                <li>{{ reward }}</li>
-                {% endfor %}
+                {% if preview.guaranteed_items %}
+                    {% for reward in preview.guaranteed_items %}
+                    <li>{% include "gameplay/includes/mission_drop_item.html" with drop=reward only %}</li>
+                    {% endfor %}
+                {% else %}
+                    {% for reward in preview.guaranteed %}
+                    <li>{{ reward }}</li>
+                    {% endfor %}
+                {% endif %}
             </ul>
         </section>
         {% endif %}
-        {% if preview.possible %}
+        {% if preview.possible_items or preview.possible %}
         <section>
             <h6 class="tw-chest-preview-heading">可能获得：</h6>
             <ul class="tw-chest-reward-list">
-                {% for reward in preview.possible %}
-                <li>{{ reward }}</li>
-                {% endfor %}
+                {% if preview.possible_items %}
+                    {% for reward in preview.possible_items %}
+                    <li>{% include "gameplay/includes/mission_drop_item.html" with drop=reward only %}</li>
+                    {% endfor %}
+                {% else %}
+                    {% for reward in preview.possible %}
+                    <li>{{ reward }}</li>
+                    {% endfor %}
+                {% endif %}
             </ul>
         </section>
         {% endif %}

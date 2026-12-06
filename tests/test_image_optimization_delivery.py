@@ -76,6 +76,22 @@ def test_resolve_preferred_webp_storage_name_upgrades_legacy_png_without_touchin
     clear_preferred_webp_cache()
     assert resolve_preferred_webp_storage_name(storage, "items/legacy.png") == "items/legacy.webp"
 
+    # 历史带 7 位随机后缀的 .webp 在磁盘缺失时，自动回退到去后缀的规范 .webp
+    storage.save("items/zhixuesan.webp", ContentFile(_make_image_bytes((32, 32), fmt="WEBP")))
+    clear_preferred_webp_cache()
+    assert resolve_preferred_webp_storage_name(storage, "items/zhixuesan_BsGW8Ut.webp") == "items/zhixuesan.webp"
+
+    # 若带 7 位随机后缀的原文件本身存在，优先保留原路径不改写
+    storage.save("items/zhixuesan_BsGW8Ut.webp", ContentFile(_make_image_bytes((32, 32), fmt="WEBP")))
+    clear_preferred_webp_cache()
+    assert (
+        resolve_preferred_webp_storage_name(storage, "items/zhixuesan_BsGW8Ut.webp") == "items/zhixuesan_BsGW8Ut.webp"
+    )
+
+    # 历史带 7 位随机后缀的 .png 缺失时，也能回退到去后缀的规范 .webp
+    clear_preferred_webp_cache()
+    assert resolve_preferred_webp_storage_name(storage, "items/zhixuesan_Ab12Cd3.png") == "items/zhixuesan.webp"
+
 
 @pytest.mark.django_db
 def test_webp_image_field_url_automatically_serves_existing_webp_for_legacy_png(settings, tmp_path: Path):

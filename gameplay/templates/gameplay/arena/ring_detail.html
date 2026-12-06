@@ -36,5 +36,7 @@
         </div>
         {% include "gameplay/arena/partials/event_pagination.html" %}
     </section>
+    {% url 'gameplay:arena_events' as default_return_url %}
+    {% include "partials/return_back_bar.html" with fallback_url=default_return_url %}
 </div>
 {% endblock %}

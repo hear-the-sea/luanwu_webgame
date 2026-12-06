@@ -275,9 +275,8 @@
             <p class="battle-result defeat">胜败乃兵家常事，大侠请重新来过。</p>
         {% endif %}
         <p>结算时间：{{ report.completed_at|date:"Y-m-d H:i:s" }}</p>
-        <div class="mt-6 flex justify-center">
-            <a href="{% url 'gameplay:messages' %}" class="tw-btn-primary">返回消息列表</a>
-        </div>
+        {% url 'gameplay:messages' as default_return_url %}
+        {% include "partials/return_back_bar.html" with fallback_url=default_return_url %}
     </section>
 </section>
 {% endblock %}

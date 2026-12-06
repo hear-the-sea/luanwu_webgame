@@ -7,7 +7,7 @@ from pathlib import Path
 
 from core.utils.yaml_loader import load_yaml_data
 
-from .activities import validate_arena_trial, validate_guild_weekly_boss
+from .activities import validate_arena_ladder, validate_arena_trial, validate_guild_weekly_boss
 from .base import ValidationResult
 from .gear import (
     validate_forge_blueprints,
@@ -61,6 +61,7 @@ SUPPORTED_YAML_CONFIGS = (
     "arena_rules.yaml",
     "arena_ring_rules.yaml",
     "arena_coop_rules.yaml",
+    "arena_ladder.yaml",
     "arena_trial.yaml",
     "trade_market_rules.yaml",
     "warehouse_production.yaml",
@@ -150,6 +151,7 @@ def validate_all_configs(data_dir: str | Path) -> ValidationResult:
     arena_data = _load("arena_rules.yaml")
     arena_ring_data = _load("arena_ring_rules.yaml")
     arena_coop_data = _load("arena_coop_rules.yaml")
+    arena_ladder_data = _load("arena_ladder.yaml")
     arena_trial_data = _load("arena_trial.yaml")
     trade_data = _load("trade_market_rules.yaml")
     warehouse_data = _load("warehouse_production.yaml")
@@ -236,6 +238,9 @@ def validate_all_configs(data_dir: str | Path) -> ValidationResult:
 
     if arena_coop_data is not None:
         result.merge(validate_arena_coop_rules(arena_coop_data))
+
+    if arena_ladder_data is not None:
+        result.merge(validate_arena_ladder(arena_ladder_data, item_keys=item_keys))
 
     if arena_trial_data is not None:
         result.merge(validate_arena_trial(arena_trial_data, item_keys=item_keys, troop_keys=troop_keys))

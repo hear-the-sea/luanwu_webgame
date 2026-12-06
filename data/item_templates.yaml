@@ -291,10 +291,10 @@ items:
         - label: 战国人物卡
           chance: 1.0
           min_quantity: 1
-          max_quantity: 2
+          max_quantity: 3
           choices:
             - item_key: sengoku_card_oda_nobunaga
-              weight: 40
+              weight: 60
             - item_key: sengoku_card_tokugawa_ieyasu
               weight: 100
             - item_key: sengoku_card_uesugi_kenshin
@@ -1686,7 +1686,7 @@ items:
           choices:
             - item_key: baicaodan
               weight: 1
-        - chance: 0.35
+        - chance: 0.40
           min_quantity: 1
           max_quantity: 2
           choices:
@@ -1716,22 +1716,6 @@ items:
           choices:
             - item_key: mission_card
               weight: 1
-        - chance: 0.07
-          min_quantity: 1
-          max_quantity: 1
-          choices:
-            - item_key: equip_yupei
-              weight: 1
-            - item_key: equip_fudai
-              weight: 1
-            - item_key: equip_taomujian
-              weight: 1
-            - item_key: equip_tongjing
-              weight: 1
-            - item_key: equip_nichangyuyi
-              weight: 1
-            - item_key: equip_zhuyelu
-              weight: 1
         - chance: 0.04
           min_quantity: 1
           max_quantity: 1
@@ -1750,7 +1734,7 @@ items:
               weight: 1
             - item_key: book_iron_wall_heart
               weight: 1
-        - chance: 0.03
+        - chance: 0.05
           min_quantity: 1
           max_quantity: 1
           choices:
@@ -2736,6 +2720,19 @@ items:
     is_usable: false  # 需要在聚贤庄选择具体卡池后使用
     image: recruitment_card.png
 
+  - key: recruitment_speedup_card
+    name: 招募加速卡
+    description: 八百里加急招贤令，在聚贤庄使用，可立即完成当前正在进行的门客招募。
+    effect_type: tool
+    category: utility_item
+    subcategory: manor_utility
+    rarity: blue
+    tradeable: true
+    price: 2000
+    storage_space: 25
+    is_usable: false  # 仅在聚贤庄招募进行中时使用
+    image: recruitment_speedup_card.png
+
   # ---------- 专属门客养成 ----------
 
   - key: custom_guest_card
@@ -3068,7 +3065,7 @@ items:
 
   - key: guild_sheep_wrath
     name: 羊的愤怒
-    description: 对可攻击的目标庄园使用，消耗使用者10根金条，使目标全部门客重伤并降至1点生命，同时清空目标庄园的银两和粮食。同一庄园1小时内最多受到一次羊的愤怒影响。
+    description: 对可攻击的目标庄园使用，消耗使用者1根金条，清空目标庄园的银两、粮食及庄园内全部护院。同一庄园1小时内最多受到一次羊的愤怒影响。
     effect_type: tool
     category: utility_item
     subcategory: pvp_strategy
@@ -14353,7 +14350,7 @@ items:
     effect_payload:
       mission_reward_version: 1
       mission_key: shanhaiguan
-      reward_theme: 中阶军阵：蓝阶头盔战甲、名驹与校尉套图纸
+      reward_theme: 中阶军阵：蓝阶头盔战甲、名驹、守关秘术与经验菠萝
       item_rewards:
       - item_key: buxuedan
         min_quantity: 2
@@ -14377,21 +14374,15 @@ items:
           weight: 5
         - item_key: book_last_chance_revival
           weight: 4
-      - label: 校尉套图纸
-        chance: 0.22
-        min_quantity: 1
-        max_quantity: 1
+      - label: experience_pineapple
+        chance: 0.45
+        min_quantity: 2
+        max_quantity: 2
         choices:
-        - item_key: blueprint_xiaoweitoukie
-          weight: 1
-        - item_key: blueprint_xiaoweikaijia
-          weight: 1
-        - item_key: blueprint_xiaoweichangxue
-          weight: 1
-        - item_key: blueprint_xiaoweichangjian
+        - item_key: experience_pineapple
           weight: 1
       - label: 边关蓝备
-        chance: 0.34
+        chance: 0.36
         min_quantity: 1
         max_quantity: 1
         choices:
@@ -14474,6 +14465,8 @@ items:
         - item_key: equip_baguadao
           weight: 1
         - item_key: equip_linghuzhui
+          weight: 1
+        - item_key: equip_nichangjian
           weight: 1
       reward_balance_version: 3
       blueprint_material_support: {}
@@ -14655,7 +14648,7 @@ items:
     effect_payload:
       mission_reward_version: 1
       mission_key: biwu_zhaoqin
-      reward_theme: 绿装成型：野蛮两件套、高阶绿饰与疾风靴
+      reward_theme: 绿装成型：野蛮两件套、霓裳绿装、高阶绿饰与疾风靴
       item_rewards:
       - item_key: zhixuesan
         min_quantity: 2
@@ -14678,7 +14671,7 @@ items:
         - item_key: book_endless_chatter
           weight: 1
       - label: biwu_equipment_pool
-        chance: 0.38
+        chance: 0.4
         min_quantity: 1
         max_quantity: 1
         choices:
@@ -14687,6 +14680,10 @@ items:
         - item_key: equip_yemankandao
           weight: 1
         - item_key: equip_jifengxue
+          weight: 1
+        - item_key: equip_nichangyuyi
+          weight: 1
+        - item_key: equip_nichangwuxie
           weight: 1
         - item_key: equip_hushenfu
           weight: 1
@@ -14780,18 +14777,18 @@ items:
     effect_payload:
       mission_reward_version: 1
       mission_key: tianpeng_dijiao_2
-      reward_theme: 高阶秘宝：经验菠萝、天机文系紫装与狐仙套图纸
+      reward_theme: 高阶秘宝：经验西瓜、天机文系紫装与狐仙套图纸
       item_rewards:
       - item_key: buxuedan
         min_quantity: 4
         max_quantity: 4
       random_item_groups:
-      - label: experience_pineapple
+      - label: experience_watermelon
         chance: 0.95
-        min_quantity: 20
-        max_quantity: 20
+        min_quantity: 14
+        max_quantity: 14
         choices:
-        - item_key: experience_pineapple
+        - item_key: experience_watermelon
           weight: 1
       - label: 狐仙套图纸
         chance: 0.15
@@ -15069,7 +15066,7 @@ items:
     effect_payload:
       mission_reward_version: 1
       mission_key: dongtian_fudi
-      reward_theme: 高阶修行：洗点洗髓、破军紫装与玄武套图纸
+      reward_theme: 高阶修行：洗点洗髓、武林名器与饕餮鼎图纸
       item_rewards:
       - item_key: experience_watermelon
         min_quantity: 4
@@ -15101,37 +15098,80 @@ items:
         choices:
         - item_key: xisuidan
           weight: 1
-      - label: 破军紫备
+      - label: 雪山名器
         chance: 0.25
         min_quantity: 1
         max_quantity: 1
         choices:
-        - item_key: equip_pojunji
+        - item_key: equip_tulongdao
           weight: 1
-        - item_key: equip_pojunkui
+        - item_key: equip_ziweiruanjian
           weight: 1
-        - item_key: equip_pojunzhanjia
+        - item_key: equip_xiuhuazhen
           weight: 1
-        - item_key: equip_pojunhufu
+        - item_key: equip_yuxiao
+          weight: 1
+        - item_key: equip_tiancanbaoyi
           weight: 1
         - item_key: equip_zijinhulu
           weight: 1
-      - label: 玄武套图纸
-        chance: 0.12
+      - label: 饕餮鼎图纸
+        chance: 0.06
         min_quantity: 1
         max_quantity: 1
         choices:
-        - item_key: blueprint_xuanwukui
-          weight: 1
-        - item_key: blueprint_xuanwujia
-          weight: 1
-        - item_key: blueprint_xuanwuxue
-          weight: 1
-        - item_key: blueprint_xuanwuchui
+        - item_key: blueprint_taotieding
           weight: 1
       reward_balance_version: 3
-      blueprint_material_support: {}
-      blueprint_forging_requirements: {}
+      blueprint_material_support:
+        blueprint_taotieding:
+        - item_key: tong
+          min_quantity: 36
+          max_quantity: 36
+        - item_key: xi
+          min_quantity: 24
+          max_quantity: 24
+        - item_key: tie
+          min_quantity: 19
+          max_quantity: 19
+        - item_key: wood_essence
+          min_quantity: 1
+          max_quantity: 1
+        - item_key: copper_essence
+          min_quantity: 2
+          max_quantity: 2
+        - item_key: xuan_tie_essence
+          min_quantity: 1
+          max_quantity: 1
+        - item_key: tiemu
+          min_quantity: 6
+          max_quantity: 6
+        - item_key: heiyuanshi
+          min_quantity: 9
+          max_quantity: 9
+        - item_key: jingangmei
+          min_quantity: 7
+          max_quantity: 7
+        - item_key: paozi
+          min_quantity: 1
+          max_quantity: 1
+        - item_key: zaozi
+          min_quantity: 6
+          max_quantity: 6
+        - item_key: gaolu
+          min_quantity: 2
+          max_quantity: 2
+        - item_key: water_stone
+          min_quantity: 1
+          max_quantity: 1
+        - item_key: earth_stone
+          min_quantity: 1
+          max_quantity: 1
+        - item_key: fire_stone
+          min_quantity: 1
+          max_quantity: 1
+      blueprint_forging_requirements:
+        blueprint_taotieding: 10
       experience_fruit_source: battle_salvage
 
   - key: mission_chest_v3_jiufeng_feihuan
@@ -15454,7 +15494,7 @@ items:
     effect_payload:
       mission_reward_version: 1
       mission_key: liangshanbo_zhuyingtai
-      reward_theme: 初入中阶：好人卡、霓裳三件套与初阶蓝装
+      reward_theme: 中阶书院：好人卡与纯蓝书院名器
       item_rewards:
       - item_key: haorenka
         min_quantity: 1
@@ -15472,22 +15512,13 @@ items:
         min_quantity: 3
         max_quantity: 3
       random_item_groups:
-      - label: 霓裳套装
-        chance: 0.24
+      - label: 书院蓝器
+        chance: 0.36
         min_quantity: 1
         max_quantity: 1
         choices:
-        - item_key: equip_nichangyuyi
-          weight: 1
-        - item_key: equip_nichangwuxie
-          weight: 1
         - item_key: equip_nichangjian
           weight: 1
-      - label: 书院蓝器
-        chance: 0.2
-        min_quantity: 1
-        max_quantity: 1
-        choices:
         - item_key: equip_liuyunpei
           weight: 1
         - item_key: equip_fengyuzan
@@ -15810,20 +15841,41 @@ items:
         choices:
         - item_key: book_five_thunder_descent
           weight: 1
-      - label: 封神高阶紫宝
-        chance: 0.2
+      - label: 仙门锻材
+        chance: 0.1
         min_quantity: 1
         max_quantity: 1
         choices:
-        - item_key: equip_hunyuansan
+        - item_key: xuan_tie_essence
+          weight: 3
+        - item_key: fire_stone
+          weight: 2
+        - item_key: water_stone
+          weight: 2
+        - item_key: earth_stone
+          weight: 2
+        - item_key: air_stone
+          weight: 2
+      - label: yijinjing
+        chance: 0.22
+        min_quantity: 1
+        max_quantity: 1
+        choices:
+        - item_key: yijinjing
           weight: 1
-        - item_key: equip_xuanwuyufu
+      - label: chunqiu_coin
+        chance: 0.15
+        min_quantity: 1
+        max_quantity: 1
+        choices:
+        - item_key: chunqiu_coin
           weight: 1
-        - item_key: equip_zhurixue
-          weight: 1
-        - item_key: equip_xuanmingdeng
-          weight: 1
-        - item_key: equip_zijinhulu
+      - label: xisuidan
+        chance: 0.035
+        min_quantity: 1
+        max_quantity: 1
+        choices:
+        - item_key: xisuidan
           weight: 1
       - label: 封神至宝
         chance: 0.06
@@ -15995,7 +16047,7 @@ items:
 
   - key: mission_chest_v3_zhuolu_zhongyuan
     name: 蚩尤宝箱
-    description: 逐鹿之战的兵主宝箱，必得一张蚩尤卡与一缕轩辕剑意，再从北斗七星甲、蚩尤甲图纸、蚩尤战靴、屠巫剑、轩辕剑、龙皇冠与春秋币中额外抽取一项奖励。
+    description: 逐鹿之战的兵主宝箱，必得一张蚩尤卡与一缕轩辕剑意，再从北斗七星甲、蚩尤甲图纸、蚩尤战靴、屠巫剑、轩辕剑、龙皇冠、春秋币与修行珍品中额外抽取一项奖励。
     effect_type: loot_box
     category: chest_supply
     subcategory: mission_chest
@@ -16008,7 +16060,7 @@ items:
     effect_payload:
       mission_reward_version: 1
       mission_key: zhuolu_zhongyuan
-      reward_theme: 逐鹿蚩尤：蚩尤卡、轩辕剑意、北斗七星甲与上古神兵
+      reward_theme: 逐鹿蚩尤：蚩尤卡、轩辕剑意、北斗七星甲、上古神兵与修行珍品
       item_rewards:
       - item_key: chiyou_card
         min_quantity: 1
@@ -16023,25 +16075,25 @@ items:
         max_quantity: 1
         choices:
         - item_key: equip_tianshukaijia
-          weight: 95
+          weight: 50
           quantity: 1
         - item_key: equip_tianxuankaijia
-          weight: 95
+          weight: 50
           quantity: 1
         - item_key: equip_tianjikaijia
-          weight: 95
+          weight: 50
           quantity: 1
         - item_key: equip_yaoguangkaijia
-          weight: 95
+          weight: 50
           quantity: 1
         - item_key: equip_tianquankaijia
-          weight: 95
+          weight: 50
           quantity: 1
         - item_key: equip_yuhengkaijia
-          weight: 95
+          weight: 50
           quantity: 1
         - item_key: equip_kaiyangkaijia
-          weight: 95
+          weight: 50
           quantity: 1
         - item_key: blueprint_chiyoujia
           weight: 20
@@ -16059,8 +16111,17 @@ items:
           weight: 4
           quantity: 1
         - item_key: chunqiu_coin
-          weight: 281
+          weight: 386
           quantity: 2
+        - item_key: experience_watermelon
+          weight: 100
+          quantity: 5
+        - item_key: yijinjing
+          weight: 80
+          quantity: 1
+        - item_key: xisuidan
+          weight: 30
+          quantity: 1
       reward_balance_version: 3
       blueprint_material_support: {}
       blueprint_forging_requirements: {}
@@ -16150,7 +16211,7 @@ items:
     effect_payload:
       mission_reward_version: 1
       mission_key: huashan_lunjian_advanced
-      reward_theme: 华山绝顶：重剑心得保底、武林高阶名器与饕餮鼎图纸
+      reward_theme: 华山绝顶：重剑心得保底、武林橙器与绝顶修为
       item_rewards:
       - item_key: buxuedan
         min_quantity: 4
@@ -16175,27 +16236,26 @@ items:
         choices:
         - item_key: experience_watermelon
           weight: 1
-      - label: 饕餮鼎图纸
-        chance: 0.05
+      - label: yijinjing
+        chance: 0.25
         min_quantity: 1
         max_quantity: 1
         choices:
-        - item_key: blueprint_taotieding
+        - item_key: yijinjing
           weight: 1
-      - label: 武林紫器
-        chance: 0.22
+      - label: chunqiu_coin
+        chance: 0.18
         min_quantity: 1
         max_quantity: 1
         choices:
-        - item_key: equip_tulongdao
+        - item_key: chunqiu_coin
           weight: 1
-        - item_key: equip_ziweiruanjian
-          weight: 1
-        - item_key: equip_xiuhuazhen
-          weight: 1
-        - item_key: equip_yuxiao
-          weight: 1
-        - item_key: equip_tiancanbaoyi
+      - label: xisuidan
+        chance: 0.035
+        min_quantity: 1
+        max_quantity: 1
+        choices:
+        - item_key: xisuidan
           weight: 1
       - label: 武林橙器
         chance: 0.045
@@ -16213,55 +16273,8 @@ items:
         - item_key: equip_shendiao
           weight: 1
       reward_balance_version: 3
-      blueprint_material_support:
-        blueprint_taotieding:
-        - item_key: tong
-          min_quantity: 36
-          max_quantity: 36
-        - item_key: xi
-          min_quantity: 24
-          max_quantity: 24
-        - item_key: tie
-          min_quantity: 19
-          max_quantity: 19
-        - item_key: wood_essence
-          min_quantity: 1
-          max_quantity: 1
-        - item_key: copper_essence
-          min_quantity: 2
-          max_quantity: 2
-        - item_key: xuan_tie_essence
-          min_quantity: 1
-          max_quantity: 1
-        - item_key: tiemu
-          min_quantity: 6
-          max_quantity: 6
-        - item_key: heiyuanshi
-          min_quantity: 9
-          max_quantity: 9
-        - item_key: jingangmei
-          min_quantity: 7
-          max_quantity: 7
-        - item_key: paozi
-          min_quantity: 1
-          max_quantity: 1
-        - item_key: zaozi
-          min_quantity: 6
-          max_quantity: 6
-        - item_key: gaolu
-          min_quantity: 2
-          max_quantity: 2
-        - item_key: water_stone
-          min_quantity: 1
-          max_quantity: 1
-        - item_key: earth_stone
-          min_quantity: 1
-          max_quantity: 1
-        - item_key: fire_stone
-          min_quantity: 1
-          max_quantity: 1
-      blueprint_forging_requirements:
-        blueprint_taotieding: 10
+      blueprint_material_support: {}
+      blueprint_forging_requirements: {}
       experience_fruit_source: battle_salvage
 
   - key: mission_chest_v3_zhanlong_yanshan_shizi
@@ -16309,7 +16322,7 @@ items:
         - item_key: book_meteor_pierce_moon
           weight: 1
       - label: 燕山紫锐
-        chance: 0.22
+        chance: 0.25
         min_quantity: 1
         max_quantity: 1
         choices:
@@ -16319,9 +16332,13 @@ items:
           weight: 1
         - item_key: equip_pojunzhanjia
           weight: 1
+        - item_key: equip_pojunhufu
+          weight: 1
         - item_key: equip_shuanghuagong
           weight: 1
         - item_key: equip_qilinzui
+          weight: 1
+        - item_key: equip_dilu
           weight: 1
       - label: blueprint_top_purple
         chance: 0.12
@@ -16352,7 +16369,7 @@ items:
 
   - key: mission_chest_v3_zhanlong_changban_tuwei
     name: 长坂突围宝箱
-    description: 长坂接应之行的任务宝箱，内有行军补给，并有机会获得麒麟图纸、紫骏与当阳珍稀橙装。
+    description: 长坂接应之行的任务宝箱，内有行军补给，并有机会获得良驹、易筋经与当阳珍稀橙装。
     effect_type: loot_box
     category: chest_supply
     subcategory: mission_chest
@@ -16365,7 +16382,7 @@ items:
     effect_payload:
       mission_reward_version: 1
       mission_key: zhanlong_changban_tuwei
-      reward_theme: 长坂突围：麒麟图纸、紫骏战甲与当阳橙珍
+      reward_theme: 长坂突围：修行珍品、名驹与当阳橙珍
       item_rewards:
       - item_key: buxuedan
         min_quantity: 4
@@ -16401,31 +16418,28 @@ items:
         choices:
         - item_key: book_desperate_beast
           weight: 1
-      - label: blueprint_top_purple
-        chance: 0.12
+      - label: yijinjing
+        chance: 0.2
         min_quantity: 1
         max_quantity: 1
         choices:
-        - item_key: blueprint_qilinkui
+        - item_key: yijinjing
           weight: 1
-        - item_key: blueprint_qilinjia
-          weight: 1
-        - item_key: blueprint_qilinxue
-          weight: 1
-        - item_key: blueprint_qilindao
+      - label: chunqiu_coin
+        chance: 0.15
+        min_quantity: 1
+        max_quantity: 1
+        choices:
+        - item_key: chunqiu_coin
           weight: 1
       - label: 长坂紫骏
-        chance: 0.22
+        chance: 0.1
         min_quantity: 1
         max_quantity: 1
         choices:
         - item_key: equip_dilu
           weight: 1
         - item_key: equip_xuanjiazhanju
-          weight: 1
-        - item_key: equip_pojunzhanjia
-          weight: 1
-        - item_key: equip_pojunhufu
           weight: 1
       - label: 长坂橙珍
         chance: 0.04
@@ -16456,7 +16470,7 @@ items:
     effect_payload:
       mission_reward_version: 1
       mission_key: zhanlong_changban_duanqiao
-      reward_theme: 长坂断桥：高阶紫备、当阳橙珍与顶级紫秘术
+      reward_theme: 长坂断桥：修行珍品、当阳橙珍与顶级紫秘术
       item_rewards:
       - item_key: buxuedan
         min_quantity: 5
@@ -16492,18 +16506,26 @@ items:
         choices:
         - item_key: book_city_felling_strike
           weight: 1
-      - label: 断桥紫甲
+      - label: yijinjing
         chance: 0.22
         min_quantity: 1
         max_quantity: 1
         choices:
-        - item_key: equip_pojunkui
+        - item_key: yijinjing
           weight: 1
-        - item_key: equip_pojunzhanjia
+      - label: chunqiu_coin
+        chance: 0.15
+        min_quantity: 1
+        max_quantity: 1
+        choices:
+        - item_key: chunqiu_coin
           weight: 1
-        - item_key: equip_xuanjiazhanju
-          weight: 1
-        - item_key: equip_qilinzui
+      - label: xisuidan
+        chance: 0.03
+        min_quantity: 1
+        max_quantity: 1
+        choices:
+        - item_key: xisuidan
           weight: 1
       - label: 当阳橙珍
         chance: 0.045
@@ -16576,18 +16598,41 @@ items:
           weight: 1
         - item_key: blueprint_mojiajiguanren
           weight: 1
-      - label: 五虎高阶紫备
-        chance: 0.15
+      - label: 五虎锻材
+        chance: 0.1
         min_quantity: 1
         max_quantity: 1
         choices:
-        - item_key: equip_dilu
+        - item_key: xuan_tie_essence
+          weight: 3
+        - item_key: fire_stone
+          weight: 2
+        - item_key: water_stone
+          weight: 2
+        - item_key: earth_stone
+          weight: 2
+        - item_key: air_stone
+          weight: 2
+      - label: yijinjing
+        chance: 0.25
+        min_quantity: 1
+        max_quantity: 1
+        choices:
+        - item_key: yijinjing
           weight: 1
-        - item_key: equip_xuanjiazhanju
+      - label: chunqiu_coin
+        chance: 0.18
+        min_quantity: 1
+        max_quantity: 1
+        choices:
+        - item_key: chunqiu_coin
           weight: 1
-        - item_key: equip_pojunzhanjia
-          weight: 1
-        - item_key: equip_qilinzui
+      - label: xisuidan
+        chance: 0.04
+        min_quantity: 1
+        max_quantity: 1
+        choices:
+        - item_key: xisuidan
           weight: 1
       - label: 赵云名器
         chance: 0.065
@@ -16787,6 +16832,8 @@ items:
         - item_key: equip_zhaohuangfeidian
           weight: 1
         - item_key: equip_wuqiaojian
+          weight: 1
+        - item_key: equip_pojunhufu
           weight: 1
         - item_key: equip_pojunji
           weight: 1
@@ -17068,18 +17115,26 @@ items:
         choices:
         - item_key: book_prison_break_blade
           weight: 1
-      - label: 白门楼紫色军备
+      - label: yijinjing
         chance: 0.2
         min_quantity: 1
         max_quantity: 1
         choices:
-        - item_key: equip_pojunzhanjia
+        - item_key: yijinjing
           weight: 1
-        - item_key: equip_pojunkui
+      - label: chunqiu_coin
+        chance: 0.22
+        min_quantity: 1
+        max_quantity: 2
+        choices:
+        - item_key: chunqiu_coin
           weight: 1
-        - item_key: equip_dilu
-          weight: 1
-        - item_key: equip_xuanjiazhanju
+      - label: xisuidan
+        chance: 0.035
+        min_quantity: 1
+        max_quantity: 1
+        choices:
+        - item_key: xisuidan
           weight: 1
       - label: 白门楼橙色名器
         chance: 0.06

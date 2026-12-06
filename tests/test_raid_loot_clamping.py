@@ -142,7 +142,7 @@ def test_virtual_senior_loot_excludes_orange_stock_above_prestige_band():
 
 
 @pytest.mark.django_db
-def test_real_defender_can_still_drop_orange_stock():
+def test_real_defender_can_still_drop_orange_stock(monkeypatch):
     user = User.objects.create_user(username="raid_real_orange_loot", password="pass123")
     defender = ensure_manor(user)
     template = ItemTemplate.objects.create(
@@ -160,9 +160,12 @@ def test_real_defender_can_still_drop_orange_stock():
         storage_location=InventoryItem.StorageLocation.WAREHOUSE,
     )
 
-    _resources, loot_items = _calculate_loot(defender, rng=random.Random(1))
+    rng = random.Random(1)
+    monkeypatch.setattr(rng, "random", lambda: 0.01)
+    _resources, loot_items = _calculate_loot(defender, rng=rng)
 
-    assert loot_items == {template.key: 2}
+    # 橙装可被掠夺，但单种单次封顶 1 件
+    assert loot_items == {template.key: 1}
 
 
 @pytest.mark.django_db
@@ -174,7 +177,7 @@ def test_calculate_loot_items_clamps_quantity_by_item_capacity(monkeypatch):
         name="重型战利品",
         tradeable=True,
         rarity="black",
-        storage_space=12_000,
+        storage_space=3_500,
     )
     InventoryItem.objects.create(
         manor=defender,
@@ -190,6 +193,7 @@ def test_calculate_loot_items_clamps_quantity_by_item_capacity(monkeypatch):
         battle_report=SimpleNamespace(losses={}),
     )
 
+    # 满运力 30,000 下单种基础大宗物资最多占 25% 运力（7,500），3,500 空间物品最多装 2 件
     assert loot_items == {"raid_heavy_loot_item": 2}
 
 
@@ -289,17 +293,20 @@ def test_calculate_loot_items_excludes_grain_from_quota_and_fills_remaining_capa
         storage_location=InventoryItem.StorageLocation.WAREHOUSE,
     )
     monkeypatch.setattr("gameplay.services.raid.combat.loot._calculate_item_loot_capacity", lambda **_kwargs: 10)
+    rng = random.Random(7)
+    monkeypatch.setattr(rng, "uniform", lambda _a, _b: 0.20)
+    monkeypatch.setattr(rng, "random", lambda: 0.99)
 
     loot_items = _calculate_loot_items(
         _build_loot_item_queryset(defender),
-        rng=random.Random(7),
+        rng=rng,
     )
 
     assert loot_items == {"raid_mixed_non_grain_item": 1, "grain": 9_000}
 
 
 @pytest.mark.django_db
-def test_calculate_loot_items_keeps_strict_twenty_percent_limit_for_small_inventory(monkeypatch):
+def test_calculate_loot_items_allows_small_inventory_probabilistic_drop(monkeypatch):
     user = User.objects.create_user(username="raid_small_inventory", password="pass123")
     defender = ensure_manor(user)
     template = ItemTemplate.objects.create(
@@ -314,12 +321,15 @@ def test_calculate_loot_items_keeps_strict_twenty_percent_limit_for_small_invent
         quantity=4,
         storage_location=InventoryItem.StorageLocation.WAREHOUSE,
     )
-    loot_items = _calculate_loot_items(
-        _build_loot_item_queryset(defender),
-        rng=random.Random(4),
-    )
+    hit_rng = random.Random(4)
+    monkeypatch.setattr(hit_rng, "uniform", lambda _a, _b: 0.15)
+    monkeypatch.setattr(hit_rng, "random", lambda: 0.1)
+    assert _calculate_loot_items(_build_loot_item_queryset(defender), rng=hit_rng) == {"raid_small_inventory_item": 1}
 
-    assert loot_items == {}
+    miss_rng = random.Random(4)
+    monkeypatch.setattr(miss_rng, "uniform", lambda _a, _b: 0.15)
+    monkeypatch.setattr(miss_rng, "random", lambda: 0.99)
+    assert _calculate_loot_items(_build_loot_item_queryset(defender), rng=miss_rng) == {}
 
 
 @pytest.mark.django_db
@@ -339,16 +349,20 @@ def test_calculate_loot_items_shares_total_inventory_limit_across_types(monkeypa
             quantity=4,
             storage_location=InventoryItem.StorageLocation.WAREHOUSE,
         )
+    rng = random.Random(5)
+    monkeypatch.setattr(rng, "uniform", lambda _a, _b: 0.20)
+    monkeypatch.setattr(rng, "random", lambda: 0.5)
     loot_items = _calculate_loot_items(
         _build_loot_item_queryset(defender),
-        rng=random.Random(5),
+        rng=rng,
     )
 
-    assert sum(loot_items.values()) == 2
+    assert len(loot_items) == 3
+    assert all(qty == 1 for qty in loot_items.values())
 
 
 @pytest.mark.django_db
-def test_calculate_loot_items_ignores_item_rarity(monkeypatch):
+def test_calculate_loot_items_caps_high_value_orange_item(monkeypatch):
     user = User.objects.create_user(username="raid_inventory_chance_miss", password="pass123")
     defender = ensure_manor(user)
     template = ItemTemplate.objects.create(
@@ -363,9 +377,11 @@ def test_calculate_loot_items_ignores_item_rarity(monkeypatch):
         quantity=5,
         storage_location=InventoryItem.StorageLocation.WAREHOUSE,
     )
+    rng = random.Random(6)
+    monkeypatch.setattr(rng, "random", lambda: 0.05)
     loot_items = _calculate_loot_items(
         _build_loot_item_queryset(defender),
-        rng=random.Random(6),
+        rng=rng,
     )
 
     assert loot_items == {"raid_inventory_chance_miss_item": 1}

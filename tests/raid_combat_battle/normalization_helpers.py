@@ -89,56 +89,71 @@ def test_collect_losing_guest_ids_handles_invalid_data():
     assert result == [999]
 
 
-def test_delete_captured_guest_gear_infrastructure_error_degrades(monkeypatch):
-    class _GearQuerySet:
+def test_return_captured_guest_gear_infrastructure_error_degrades(monkeypatch):
+    class _ManorQuerySet:
         @staticmethod
-        def delete():
-            raise ConnectionError("redis backend down")
+        def get(**_kwargs):
+            return SimpleNamespace(pk=7)
 
-    class _GearObjects:
+    class _ManorObjects:
         @staticmethod
-        def filter(**_kwargs):
-            return _GearQuerySet()
+        def select_for_update():
+            return _ManorQuerySet()
 
-    fake_gear_item = type("_GearItem", (), {"objects": _GearObjects()})
-    monkeypatch.setattr("guests.models.GearItem", fake_gear_item)
+    monkeypatch.setattr("gameplay.services.raid.combat.capture.Manor", type("_Manor", (), {"objects": _ManorObjects()}))
+    monkeypatch.setattr(
+        "guests.services.equipment.return_guest_gear_to_inventory_locked",
+        lambda *_args, **_kwargs: (_ for _ in ()).throw(ConnectionError("redis backend down")),
+    )
 
-    combat_battle._delete_captured_guest_gear(SimpleNamespace(id=41), SimpleNamespace(pk=9))
+    assert (
+        combat_battle._return_captured_guest_gear(SimpleNamespace(id=41), SimpleNamespace(pk=7), SimpleNamespace(pk=9))
+        == 0
+    )
 
 
-def test_delete_captured_guest_gear_database_error_degrades(monkeypatch):
-    class _GearQuerySet:
+def test_return_captured_guest_gear_database_error_degrades(monkeypatch):
+    class _ManorQuerySet:
         @staticmethod
-        def delete():
-            raise DatabaseError("gear table unavailable")
+        def get(**_kwargs):
+            return SimpleNamespace(pk=7)
 
-    class _GearObjects:
+    class _ManorObjects:
         @staticmethod
-        def filter(**_kwargs):
-            return _GearQuerySet()
+        def select_for_update():
+            return _ManorQuerySet()
 
-    fake_gear_item = type("_GearItem", (), {"objects": _GearObjects()})
-    monkeypatch.setattr("guests.models.GearItem", fake_gear_item)
+    monkeypatch.setattr("gameplay.services.raid.combat.capture.Manor", type("_Manor", (), {"objects": _ManorObjects()}))
+    monkeypatch.setattr(
+        "guests.services.equipment.return_guest_gear_to_inventory_locked",
+        lambda *_args, **_kwargs: (_ for _ in ()).throw(DatabaseError("gear table unavailable")),
+    )
 
-    combat_battle._delete_captured_guest_gear(SimpleNamespace(id=43), SimpleNamespace(pk=11))
+    assert (
+        combat_battle._return_captured_guest_gear(SimpleNamespace(id=43), SimpleNamespace(pk=7), SimpleNamespace(pk=11))
+        == 0
+    )
 
 
-def test_delete_captured_guest_gear_programming_error_bubbles_up(monkeypatch):
-    class _GearQuerySet:
+def test_return_captured_guest_gear_programming_error_bubbles_up(monkeypatch):
+    class _ManorQuerySet:
         @staticmethod
-        def delete():
-            raise AssertionError("broken gear delete contract")
+        def get(**_kwargs):
+            return SimpleNamespace(pk=7)
 
-    class _GearObjects:
+    class _ManorObjects:
         @staticmethod
-        def filter(**_kwargs):
-            return _GearQuerySet()
+        def select_for_update():
+            return _ManorQuerySet()
 
-    fake_gear_item = type("_GearItem", (), {"objects": _GearObjects()})
-    monkeypatch.setattr("guests.models.GearItem", fake_gear_item)
+    monkeypatch.setattr("gameplay.services.raid.combat.capture.Manor", type("_Manor", (), {"objects": _ManorObjects()}))
+    monkeypatch.setattr(
+        "guests.services.equipment.return_guest_gear_to_inventory_locked",
+        lambda *_args, **_kwargs: (_ for _ in ()).throw(AssertionError("broken gear return contract")),
+    )
 
-    with pytest.raises(AssertionError, match="broken gear delete contract"):
-        combat_battle._delete_captured_guest_gear(SimpleNamespace(id=42), SimpleNamespace(pk=10))
+    with pytest.raises(AssertionError, match="broken gear return contract"):
+        combat_battle._return_captured_guest_gear(SimpleNamespace(id=42), SimpleNamespace(pk=7), SimpleNamespace(pk=10))
 
 
 def test_apply_capture_reward_runtime_marker_infrastructure_error_degrades(monkeypatch):

@@ -6,8 +6,11 @@ from typing import TYPE_CHECKING, Any
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.db.models import Q, QuerySet
 from django.http import Http404
+from django.urls import reverse
 from django.utils import timezone
 from django.views.generic import DetailView
+
+from core.utils.http import resolve_safe_return_url
 
 from .models import BattleReport
 from .troops import load_troop_templates
@@ -65,7 +68,15 @@ class BattleReportDetailView(LoginRequiredMixin, DetailView):
         if report.manor_id == manor.pk:
             return True
 
-        from gameplay.models import ArenaCoopEvent, ArenaMatch, ArenaRingMatch, ArenaWheelBout, Message, SeasonAction
+        from gameplay.models import (
+            ArenaCoopEvent,
+            ArenaLadderMatch,
+            ArenaMatch,
+            ArenaRingMatch,
+            ArenaWheelBout,
+            Message,
+            SeasonAction,
+        )
         from guilds.models import GuildWeeklyBossAttack
 
         # 2) 站内信收件人直接放行（单表索引 EXISTS）。
@@ -117,6 +128,15 @@ class BattleReportDetailView(LoginRequiredMixin, DetailView):
                 .exists()
             )
 
+        def _check_arena_ladder() -> bool:
+            return (
+                ArenaLadderMatch.objects.filter(
+                    Q(bout_1_report_id=report_id) | Q(bout_2_report_id=report_id) | Q(bout_3_report_id=report_id)
+                )
+                .filter(Q(attacker_manor_id=manor.pk) | Q(defender_manor_id=manor.pk))
+                .exists()
+            )
+
         def _check_arena_wheel() -> bool:
             return (
                 ArenaWheelBout.objects.filter(battle_report_id=report_id)
@@ -148,6 +168,7 @@ class BattleReportDetailView(LoginRequiredMixin, DetailView):
             "arena_match": _check_arena_match,
             "arena_coop": _check_arena_coop,
             "arena_ring": _check_arena_ring,
+            "arena_ladder": _check_arena_ladder,
             "arena_wheel": _check_arena_wheel,
             "season": _check_season,
             "guild_boss": _check_guild_boss,
@@ -157,6 +178,7 @@ class BattleReportDetailView(LoginRequiredMixin, DetailView):
             "season": ("season",),
             "guild_boss": ("guild_boss",),
             "arena_coop": ("arena_coop",),
+            "arena_ladder": ("arena_ladder",),
             "arena": ("arena_match", "arena_wheel", "arena_ring", "arena_coop"),
         }
         ordered_names = list(priority_map.get(battle_type, ())) + [
@@ -174,6 +196,28 @@ class BattleReportDetailView(LoginRequiredMixin, DetailView):
         if report is None or not self._can_view_report(report, manor):
             raise Http404("战报不存在")
         return report
+
+    def _resolve_return_url(self, report: BattleReport, report_runtime: dict[str, Any] | None = None) -> str:
+        """优先返回发起跳转的同源上一页，无有效来源时按战报归属赛事/玩法精准回落。"""
+        runtime = report_runtime or {}
+        arena_match = runtime.get("arena_match")
+        arena_wheel_bout = runtime.get("arena_wheel_bout")
+        if arena_match is not None and getattr(arena_match, "tournament_id", None):
+            fallback_url = reverse("gameplay:arena_event_detail", kwargs={"tournament_id": arena_match.tournament_id})
+        elif arena_wheel_bout is not None and getattr(arena_wheel_bout, "event_id", None):
+            fallback_url = reverse("gameplay:arena_wheel_detail", kwargs={"event_id": arena_wheel_bout.event_id})
+        else:
+            battle_type = str(getattr(report, "battle_type", "") or "").strip()
+            fallback_map = {
+                "arena_ladder": "gameplay:arena_ladder",
+                "arena_trial": "gameplay:arena_trial",
+                "arena": "gameplay:arena_events",
+                "arena_coop": "gameplay:arena_events",
+                "guild_boss": "guilds:hall",
+                "season": "gameplay:season",
+            }
+            fallback_url = reverse(fallback_map.get(battle_type, "gameplay:messages"))
+        return resolve_safe_return_url(self.request, fallback_url=fallback_url)
 
     def get_context_data(self, **kwargs: Any) -> dict[str, Any]:
         context = super().get_context_data(**kwargs)
@@ -265,4 +309,5 @@ class BattleReportDetailView(LoginRequiredMixin, DetailView):
                 capture_loss_label=capture_loss_label,
             )
         )
+        context["return_url"] = self._resolve_return_url(report, report_runtime)
         return context

@@ -52,6 +52,7 @@ def test_real_raid_battle_captures_losing_guest(attacker_wins, capture_rate, dja
     defending_guest = create_guest(defender, not attacker_wins, GuestStatus.IDLE)
     target = defending_guest if attacker_wins else attacking_guest
     winner = attacker if attacker_wins else defender
+    loser = defender if attacker_wins else attacker
     now = timezone.now()
     run = RaidRun.objects.create(
         attacker=attacker,
@@ -87,7 +88,18 @@ def test_real_raid_battle_captures_losing_guest(attacker_wins, capture_rate, dja
         assert run.battle_rewards["capture"]["template_key"] == template.key
         assert JailPrisoner.objects.filter(captor=winner, raid_run=run, guest_template=template, status="held").exists()
         assert not Guest.objects.filter(pk=target.pk).exists()
-        assert Message.objects.filter(manor=winner, title="门客俘获通知", battle_report=run.battle_report).exists()
+        assert Message.objects.filter(
+            manor=winner,
+            kind=Message.Kind.SYSTEM,
+            title="门客俘获通知",
+            battle_report__isnull=True,
+        ).exists()
+        assert Message.objects.filter(
+            manor=loser,
+            kind=Message.Kind.SYSTEM,
+            title="门客被俘通知",
+            battle_report__isnull=True,
+        ).exists()
     else:
         assert "capture" not in run.battle_rewards
         assert not JailPrisoner.objects.filter(raid_run=run).exists()

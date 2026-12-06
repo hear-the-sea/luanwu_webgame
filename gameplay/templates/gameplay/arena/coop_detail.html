@@ -62,6 +62,8 @@
                 </tbody>
             </table>
         </div>
+        {% url 'gameplay:arena_events' as default_return_url %}
+        {% include "partials/return_back_bar.html" with fallback_url=default_return_url %}
     </div>
 </section>
 {% endblock %}

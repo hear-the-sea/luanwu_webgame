@@ -28,6 +28,8 @@ def _build_default_context() -> dict[str, Any]:
         "header_protection_status": DEFAULT_PROTECTION_STATUS.copy(),
         "sidebar_action_points_label": f"0/{ACTION_POINTS_MAX}",
         "sidebar_grain_quantity": 0,
+        "sidebar_official_title": "平民",
+        "sidebar_official_tier_tone": "neutral",
         "global_announcement": None,
         "season_gameplay_enabled": season_gameplay_enabled(),
     }
@@ -103,6 +105,15 @@ def _populate_authenticated_context(context: dict[str, Any], request) -> None:
         context["sidebar_rank"] = sidebar_selector.load_sidebar_rank(manor)
     except DatabaseError:
         logger.warning("Failed to load sidebar rank", exc_info=True)
+
+    try:
+        from gameplay.selectors.arena.ladder import get_manor_ladder_official_title
+
+        official = get_manor_ladder_official_title(manor)
+        context["sidebar_official_title"] = official["label"]
+        context["sidebar_official_tier_tone"] = official["badge_tone"]
+    except DatabaseError:
+        logger.warning("Failed to load sidebar ladder official title", exc_info=True)
 
 
 def _resolve_sidebar_current_contribution_label(request) -> str:

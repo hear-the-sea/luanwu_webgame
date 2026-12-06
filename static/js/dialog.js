@@ -531,3 +531,71 @@ window.gameDialog = new GameDialog();
 window.gameAlert = (message, options) => window.gameDialog.alert(message, options);
 window.gameConfirm = (message, options) => window.gameDialog.confirm(message, options);
 window.gamePrompt = (message, options) => window.gameDialog.prompt(message, options);
+
+// Shared toast helper matching notifications.js ancient-style toast DOM and CSS
+window.showGameToast = function showGameToast(options = {}) {
+  const container = document.getElementById("toast-container");
+  const normalized = typeof options === "string" ? { body: options } : options || {};
+  const kind = String(normalized.kind || normalized.type || "system").trim() || "system";
+  const defaultTitles = {
+    success: "操作成功",
+    error: "操作失败",
+    warning: "提示",
+    info: "提示",
+    system: "新通知",
+  };
+  const title = normalized.title != null && String(normalized.title).trim() !== ""
+    ? String(normalized.title).trim()
+    : defaultTitles[kind] || "提示";
+  const body = normalized.body != null ? String(normalized.body).trim() : "";
+  const duration = Number(normalized.duration) > 0 ? Number(normalized.duration) : 4800;
+
+  if (!container) {
+    const text = body || title;
+    if (window.gameDialog && typeof window.gameDialog.alert === "function") {
+      window.gameDialog.alert(text, { title });
+    }
+    return null;
+  }
+
+  const toast = document.createElement("div");
+  toast.className = `toast toast-${kind}`;
+  toast.setAttribute("role", "status");
+  toast.setAttribute("aria-live", "polite");
+
+  const contentEl = document.createElement("div");
+  contentEl.className = "toast-content";
+
+  const titleEl = document.createElement("div");
+  titleEl.className = "toast-title";
+  titleEl.textContent = title;
+  contentEl.appendChild(titleEl);
+
+  if (body) {
+    const bodyEl = document.createElement("div");
+    bodyEl.className = "toast-body";
+    bodyEl.textContent = body;
+    contentEl.appendChild(bodyEl);
+  }
+
+  let dismissed = false;
+  const dismiss = () => {
+    if (dismissed || !toast.parentNode) return;
+    dismissed = true;
+    toast.classList.add("toast-leaving");
+    window.setTimeout(() => toast.remove(), 300);
+  };
+
+  const closeBtn = document.createElement("button");
+  closeBtn.type = "button";
+  closeBtn.className = "toast-close";
+  closeBtn.setAttribute("aria-label", "关闭通知");
+  closeBtn.textContent = "×";
+  closeBtn.addEventListener("click", dismiss);
+
+  toast.appendChild(contentEl);
+  toast.appendChild(closeBtn);
+  container.appendChild(toast);
+  window.setTimeout(dismiss, duration);
+  return toast;
+};

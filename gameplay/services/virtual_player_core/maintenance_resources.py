@@ -348,6 +348,9 @@ def build_resource_planning_snapshot(
     production_rates_by_resource[ResourceType.GRAIN] = float(
         production_rates_by_resource.get(ResourceType.GRAIN, 0.0)
     ) - float(production_basis.personnel_grain_cost_per_hour)
+    production_rates_by_resource[ResourceType.SILVER] = float(
+        production_rates_by_resource.get(ResourceType.SILVER, 0.0)
+    ) - float(production_basis.bank_troop_silver_cost_per_hour)
     production_rates = _canonical_production_rates(production_rates_by_resource)
     settlement = plan_forced_settlement(
         forced_settlement_budget,

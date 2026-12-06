@@ -18,7 +18,7 @@ from gameplay.services.technology_catalog import build_technology_index, build_t
 from guests.models import GearTemplate, GuestTemplate, RecruitmentPoolEntry, Skill
 
 from .random_context import canonical_json_bytes
-from .skill_policy import is_virtual_player_skill_allowed
+from .skill_policy import extract_skill_book_skill_key, is_virtual_player_skill_allowed
 
 ALL_TEMPLATE_SENTINEL = "__all__"
 ALL_TRADEABLE_TEMPLATE_SENTINEL = "__all_tradeable__"
@@ -282,20 +282,6 @@ def _load_bootstrap_catalog_uncached(
         )
     )
     skill_key_by_id = {int(row["id"]): str(row["key"]) for row in skill_rows}
-    skills = tuple(
-        SkillCatalogEntry(
-            key=str(row["key"]),
-            kind=str(row["kind"]),
-            rarity=str(row["rarity"]),
-            required_level=int(row["required_level"] or 0),
-            required_force=int(row["required_force"] or 0),
-            required_intellect=int(row["required_intellect"] or 0),
-            required_defense=int(row["required_defense"] or 0),
-            required_agility=int(row["required_agility"] or 0),
-        )
-        for row in skill_rows
-        if is_virtual_player_skill_allowed(str(row["key"]))
-    )
 
     guest_rows = list(
         _queryset_for_lock(GuestTemplate.objects.order_by("key"), lock=lock).values(
@@ -526,6 +512,27 @@ def _load_bootstrap_catalog_uncached(
         )
         for row in item_rows
         if str(row["key"]) in selected_item_keys
+    )
+
+    book_skill_keys = {
+        skill_key
+        for row in item_rows
+        if str(row["effect_type"]) == ItemTemplate.EffectType.SKILL_BOOK
+        and (skill_key := extract_skill_book_skill_key(row["effect_payload"]))
+    }
+    skills = tuple(
+        SkillCatalogEntry(
+            key=str(row["key"]),
+            kind=str(row["kind"]),
+            rarity=str(row["rarity"]),
+            required_level=int(row["required_level"] or 0),
+            required_force=int(row["required_force"] or 0),
+            required_intellect=int(row["required_intellect"] or 0),
+            required_defense=int(row["required_defense"] or 0),
+            required_agility=int(row["required_agility"] or 0),
+        )
+        for row in skill_rows
+        if is_virtual_player_skill_allowed(str(row["key"]), book_skill_keys=book_skill_keys)
     )
 
     payload = _catalog_payload(

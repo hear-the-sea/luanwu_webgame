@@ -188,8 +188,8 @@ def test_sengoku_chest_drops_buxuedan_and_multiple_sengoku_cards(django_user_mod
             "quantity", flat=True
         )
     )
-    # 每箱保底掉落 1~2 张战国人物卡，5 箱合计必在 5~10 张之间
-    assert 5 <= card_total <= 10
+    # 每箱保底掉落 1~3 张战国人物卡，5 箱合计必在 5~15 张之间
+    assert 5 <= card_total <= 15
 
 
 @pytest.mark.django_db

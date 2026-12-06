@@ -82,21 +82,65 @@
   }
 
   function showToast(message, type) {
+    const kind = type || "info";
+    if (typeof window.showGameToast === "function") {
+      window.showGameToast({ body: message, kind, duration: 4000 });
+      return;
+    }
     const container = document.getElementById("toast-container");
     if (!container) {
+      if (window.gameDialog && typeof window.gameDialog.alert === "function") {
+        window.gameDialog.alert(message, { title: kind === "error" ? "提示" : "操作提示" });
+        return;
+      }
+      if (typeof window.gameAlert === "function") {
+        window.gameAlert(message, { title: kind === "error" ? "提示" : "操作提示" });
+        return;
+      }
       window.alert(message);
       return;
     }
 
+    const titles = {
+      success: "操作成功",
+      error: "操作失败",
+      warning: "提示",
+      info: "提示",
+    };
     const toast = document.createElement("div");
-    toast.className = `toast toast-${type || "info"}`;
-    toast.textContent = message;
+    toast.className = `toast toast-${kind}`;
+    toast.setAttribute("role", "status");
+    toast.setAttribute("aria-live", "polite");
+
+    const contentEl = document.createElement("div");
+    contentEl.className = "toast-content";
+    const titleEl = document.createElement("div");
+    titleEl.className = "toast-title";
+    titleEl.textContent = titles[kind] || "提示";
+    const bodyEl = document.createElement("div");
+    bodyEl.className = "toast-body";
+    bodyEl.textContent = message;
+    contentEl.appendChild(titleEl);
+    contentEl.appendChild(bodyEl);
+
+    const dismiss = () => {
+      if (!toast.parentNode) return;
+      toast.classList.add("toast-leaving");
+      window.setTimeout(() => toast.remove(), 300);
+    };
+
+    const closeBtn = document.createElement("button");
+    closeBtn.type = "button";
+    closeBtn.className = "toast-close";
+    closeBtn.setAttribute("aria-label", "关闭通知");
+    closeBtn.textContent = "×";
+    closeBtn.addEventListener("click", dismiss);
+
+    toast.appendChild(contentEl);
+    toast.appendChild(closeBtn);
     container.appendChild(toast);
 
-    window.setTimeout(() => {
-      toast.classList.add("fade-out");
-      window.setTimeout(() => toast.remove(), 300);
-    }, 4000);
+    window.setTimeout(dismiss, 4000);
   }
 
   async function confirmScoutStart() {

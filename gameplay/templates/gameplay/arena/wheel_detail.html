@@ -89,6 +89,8 @@
                 {% empty %}<p class="text-text-muted">准备期结束后将依次生成每场战报。</p>{% endfor %}
             </div>
         </section>
+        {% url 'gameplay:arena_events' as default_return_url %}
+        {% include "partials/return_back_bar.html" with fallback_url=default_return_url %}
     </div>
 </section>
 {% endblock %}

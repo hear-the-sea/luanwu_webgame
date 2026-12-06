@@ -1,0 +1,264 @@
+"""中高难任务装备掉落梯度校准与迁移 0313 回归测试。"""
+
+from __future__ import annotations
+
+from importlib import import_module
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+import yaml
+from django.apps import apps
+from django.db import connection
+
+from gameplay.models import InventoryItem, ItemTemplate
+from gameplay.services.inventory import use as inventory_use
+from gameplay.services.manor.core import ensure_manor
+
+DATA = Path(__file__).resolve().parents[1] / "data"
+migration_0313 = import_module("gameplay.migrations.0313_rebalance_high_difficulty_mission_drops")
+
+
+def _load_yaml(filename: str) -> dict:
+    return yaml.safe_load((DATA / filename).read_text(encoding="utf-8"))
+
+
+def _choice_keys(payload: dict) -> set[str]:
+    return {
+        choice["item_key"]
+        for group in (payload.get("random_item_groups") or [])
+        for choice in (group.get("choices") or [])
+    }
+
+
+def _orange_drop_rates(items: dict[str, dict], recipes: dict[str, dict], chest_key: str) -> dict[str, float]:
+    payload = items[chest_key]["effect_payload"]
+    rates: dict[str, float] = {}
+    for group in payload.get("random_item_groups") or []:
+        chance = float(group["chance"])
+        total_weight = sum(float(choice["weight"]) for choice in group["choices"])
+        for choice in group["choices"]:
+            item_key = choice["item_key"]
+            result_key = recipes[item_key]["result_item_key"] if item_key in recipes else item_key
+            target = items[result_key]
+            if target["effect_type"].startswith("equip_") and target["rarity"] == "orange":
+                rates[item_key] = round(rates.get(item_key, 0.0) + chance * float(choice["weight"]) / total_weight, 6)
+    return rates
+
+
+def test_drop_tier_alignment_and_zero_orange_inflation():
+    items = {entry["key"]: entry for entry in _load_yaml("item_templates.yaml")["items"]}
+    recipes = {entry["blueprint_key"]: entry for entry in _load_yaml("forge_blueprints.yaml")["recipes"]}
+
+    # 1. 初级比武招亲承接霓裳绿装且严守纯绿装（不掺蓝装）
+    biwu_keys = _choice_keys(items["mission_chest_v3_biwu_zhaoqin"]["effect_payload"])
+    assert {"equip_nichangyuyi", "equip_nichangwuxie"} <= biwu_keys
+    assert all(items[k]["rarity"] == "green" for k in biwu_keys if items[k]["effect_type"].startswith("equip_"))
+
+    # 2. 十人道场补齐霓裳剑（严守纯蓝装，衔接 P4 比武招亲的霓裳绿装）；
+    #    中级梁祝、广寒月饼不再掉落绿装；山海关不再掉落校尉蓝图纸
+    daochang_keys = _choice_keys(items["mission_chest_v3_shiren_daochang"]["effect_payload"])
+    assert "equip_nichangjian" in daochang_keys
+    assert all(items[k]["rarity"] == "blue" for k in daochang_keys if items[k]["effect_type"].startswith("equip_"))
+
+    liangzhu_keys = _choice_keys(items["mission_chest_v3_liangshanbo_zhuyingtai"]["effect_payload"])
+    assert not any(items[k]["rarity"] == "green" for k in liangzhu_keys if items[k]["effect_type"].startswith("equip_"))
+    assert "equip_nichangjian" in liangzhu_keys
+
+    mooncake_keys = _choice_keys(items["mid_autumn_mooncake"]["effect_payload"])
+    assert not any(items[k]["rarity"] == "green" for k in mooncake_keys if items[k]["effect_type"].startswith("equip_"))
+
+    shanhaiguan_keys = _choice_keys(items["mission_chest_v3_shanhaiguan"]["effect_payload"])
+    assert not (
+        {
+            "blueprint_xiaoweitoukie",
+            "blueprint_xiaoweikaijia",
+            "blueprint_xiaoweichangxue",
+            "blueprint_xiaoweichangjian",
+        }
+        & shanhaiguan_keys
+    )
+    assert "experience_pineapple" in shanhaiguan_keys
+
+    # 2b. 战国风华录宝箱：织田信长人物卡权重上调至 60（总权重 960，单箱命中 6.25%），每次掉落 1~3 张
+    sengoku_card_group = next(
+        g
+        for g in items["mission_chest_v3_sengoku_fenghualu"]["effect_payload"]["random_item_groups"]
+        if g["label"] == "战国人物卡"
+    )
+    assert (sengoku_card_group["min_quantity"], sengoku_card_group["max_quantity"]) == (1, 3)
+    sengoku_weights = {c["item_key"]: c["weight"] for c in sengoku_card_group["choices"]}
+    assert sengoku_weights["sengoku_card_oda_nobunaga"] == 60
+    assert sum(sengoku_weights.values()) == 960
+
+    # 3. 洞天福地去玄武图纸/破军紫备，承接华山武林紫器（含天蚕宝衣稳住 P8 紫甲供给）+ 饕餮鼎图纸
+    dongtian_keys = _choice_keys(items["mission_chest_v3_dongtian_fudi"]["effect_payload"])
+    assert {
+        "equip_tulongdao",
+        "equip_ziweiruanjian",
+        "equip_xiuhuazhen",
+        "equip_yuxiao",
+        "equip_tiancanbaoyi",
+        "equip_zijinhulu",
+        "blueprint_taotieding",
+    } <= dongtian_keys
+    assert not ({"blueprint_xuanwukui", "equip_pojunzhanjia", "equip_pojunhufu", "equip_wuqiaojian"} & dongtian_keys)
+
+    # 4. 汜水关承接破军虎符并保留乌鞘剑；战龙1补充的卢与破军虎符；天蓬二层升为 14 经验西瓜
+    sishui_keys = _choice_keys(items["mission_chest_v3_sishui_huaxiong_chengwei"]["effect_payload"])
+    assert {"equip_pojunhufu", "equip_wuqiaojian"} <= sishui_keys
+    yanshan_group = next(
+        g
+        for g in items["mission_chest_v3_zhanlong_yanshan_shizi"]["effect_payload"]["random_item_groups"]
+        if g["label"] == "燕山紫锐"
+    )
+    assert yanshan_group["chance"] == 0.25
+    assert {"equip_dilu", "equip_pojunhufu"} <= {c["item_key"] for c in yanshan_group["choices"]}
+    tianpeng_xp = next(
+        g
+        for g in items["mission_chest_v3_tianpeng_dijiao_2"]["effect_payload"]["random_item_groups"]
+        if g["label"] == "experience_watermelon"
+    )
+    assert (tianpeng_xp["chance"], tianpeng_xp["min_quantity"], tianpeng_xp["max_quantity"]) == (0.95, 14, 14)
+
+    # 5. 终局 P11 四关与战龙三关不再产出基础紫装；终局资源收口到易筋经/春秋币/洗髓丹，
+    #    仅在产出橙色器械图纸的两关保留轻量 10%(1~1) 锻材；全部橙装概率严格不涨
+    for chest_key in (
+        "mission_chest_v3_huashan_lunjian_advanced",
+        "mission_chest_v3_fengbang_tianmen",
+        "mission_chest_v3_baimenlou_mingyun_jueze",
+        "mission_chest_v3_zhanlong_wuhu_shizhen",
+        "mission_chest_v3_zhanlong_changban_duanqiao",
+    ):
+        keys = _choice_keys(items[chest_key]["effect_payload"])
+        assert not any(
+            items[k]["effect_type"].startswith("equip_") and items[k]["rarity"] != "orange" for k in keys
+        ), f"{chest_key} still contains non-orange equipment"
+        assert {"yijinjing", "chunqiu_coin"} <= keys
+
+    for chest_key in (
+        "mission_chest_v3_huashan_lunjian_advanced",
+        "mission_chest_v3_baimenlou_mingyun_jueze",
+        "mission_chest_v3_zhanlong_changban_duanqiao",
+        "mission_chest_v3_zhanlong_changban_tuwei",
+        "mission_chest_v3_zhuolu_zhongyuan",
+    ):
+        assert "xuan_tie_essence" not in _choice_keys(items[chest_key]["effect_payload"])
+
+    for chest_key in (
+        "mission_chest_v3_fengbang_tianmen",
+        "mission_chest_v3_zhanlong_wuhu_shizhen",
+    ):
+        forge_group = next(
+            g
+            for g in items[chest_key]["effect_payload"]["random_item_groups"]
+            if any(c["item_key"] == "xuan_tie_essence" for c in g["choices"])
+        )
+        assert (forge_group["chance"], forge_group["min_quantity"], forge_group["max_quantity"]) == (0.1, 1, 1)
+
+    assert _orange_drop_rates(items, recipes, "mission_chest_v3_huashan_lunjian_advanced") == {
+        "equip_xuantiechongjian": 0.009,
+        "equip_yitianjian": 0.009,
+        "equip_dagoubang": 0.009,
+        "equip_ruanweijia": 0.009,
+        "equip_shendiao": 0.009,
+    }
+    assert _orange_drop_rates(items, recipes, "mission_chest_v3_fengbang_tianmen") == {
+        "equip_zhuxianjian": 0.01,
+        "equip_fengshenbang": 0.01,
+        "equip_shanheshejitu": 0.01,
+        "equip_qiankunshengong": 0.01,
+        "equip_taiqingyuce": 0.01,
+        "equip_hundunlongpao": 0.01,
+        "blueprint_feiyuan": 0.01,
+        "blueprint_chixiaojifeng": 0.01,
+        "blueprint_mojiajiguanren": 0.01,
+    }
+    assert _orange_drop_rates(items, recipes, "mission_chest_v3_baimenlou_mingyun_jueze") == {
+        "equip_fangtianhuaji": 0.012,
+        "equip_longlinzhanjia": 0.012,
+        "equip_chituma": 0.012,
+        "equip_shufazijinkuan": 0.012,
+        "equip_lvbuzhanxue": 0.012,
+    }
+    assert _orange_drop_rates(items, recipes, "mission_chest_v3_zhanlong_wuhu_shizhen") == {
+        "equip_shuduanbaijinpao": 0.026,
+        "equip_longdanqiang": 0.026,
+        "equip_chituma": 0.013,
+        "blueprint_feiyuan": round(0.035 / 3, 6),
+        "blueprint_chixiaojifeng": round(0.035 / 3, 6),
+        "blueprint_mojiajiguanren": round(0.035 / 3, 6),
+    }
+    assert _orange_drop_rates(items, recipes, "mission_chest_v3_zhuolu_zhongyuan") == {
+        "blueprint_chiyoujia": 0.02,
+        "equip_chiyouzhanxue": 0.015,
+        "equip_tuwujian": 0.01,
+        "equip_xuanyuanjian": 0.005,
+        "equip_longhuangguan": 0.004,
+    }
+
+
+@pytest.mark.django_db
+def test_migration_0313_is_idempotent_preserves_images_and_real_open_grants_materials(django_user_model, monkeypatch):
+    items = {entry["key"]: entry for entry in _load_yaml("item_templates.yaml")["items"]}
+    unrelated, _ = ItemTemplate.objects.update_or_create(
+        key="mig_0313_unrelated",
+        defaults={"name": "无关保留道具", "effect_type": "tool", "effect_payload": {"keep": 1}},
+    )
+    preserved_images: dict[str, str] = {}
+    for key in migration_0313.UPDATED_CHEST_KEYS:
+        img = f"items/preserved_{key}.webp"
+        preserved_images[key] = img
+        ItemTemplate.objects.update_or_create(
+            key=key,
+            defaults={
+                "name": items[key]["name"],
+                "description": "旧文案",
+                "effect_type": "loot_box",
+                "rarity": items[key]["rarity"],
+                "is_usable": True,
+                "storage_space": items[key]["storage_space"],
+                "image": img,
+                "effect_payload": {"legacy": True},
+            },
+        )
+
+    for _ in range(2):
+        migration_0313.sync_rebalanced_mission_drops(apps, SimpleNamespace(connection=connection))
+
+    unrelated.refresh_from_db()
+    assert unrelated.effect_payload == {"keep": 1}
+
+    for key, img in preserved_images.items():
+        tpl = ItemTemplate.objects.get(key=key)
+        assert str(tpl.image) == img
+        assert tpl.effect_payload == items[key]["effect_payload"]
+        assert tpl.description == items[key]["description"]
+
+    # 真实开启同步后的洞天福地宝箱，验证饕餮鼎图纸及其配套锻材正常发放
+    dongtian_tpl = ItemTemplate.objects.get(key="mission_chest_v3_dongtian_fudi")
+    payload = dongtian_tpl.effect_payload
+    needed = (
+        {r["item_key"] for r in payload["item_rewards"]}
+        | {c["item_key"] for g in payload["random_item_groups"] for c in g["choices"]}
+        | {m["item_key"] for mats in payload["blueprint_material_support"].values() for m in mats}
+    )
+    for k in needed:
+        entry = items[k]
+        ItemTemplate.objects.update_or_create(
+            key=k,
+            defaults={
+                "name": entry["name"],
+                "effect_type": entry["effect_type"],
+                "rarity": entry.get("rarity", "gray"),
+                "is_usable": bool(entry.get("is_usable", False)),
+                "effect_payload": entry.get("effect_payload") or {},
+            },
+        )
+    manor = ensure_manor(django_user_model.objects.create_user(username="mig_0313_open_dongtian"))
+    inv = InventoryItem.objects.create(manor=manor, template=dongtian_tpl, quantity=1, bound_quantity=1)
+    monkeypatch.setattr(inventory_use.inventory_random, "random", lambda: 0.0)
+    monkeypatch.setattr(inventory_use.inventory_random, "randint", lambda a, b: a)
+    inventory_use.use_inventory_item(inv, manor)
+    assert InventoryItem.objects.get(manor=manor, template__key="blueprint_taotieding").quantity == 1
+    assert InventoryItem.objects.get(manor=manor, template__key="xuan_tie_essence").quantity >= 1

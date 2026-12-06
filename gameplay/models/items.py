@@ -362,6 +362,8 @@ def _tool_summary(template_key: str, payload: dict) -> str:
         return "随机获得灰色门客"
     if template_key == "recruitment_card":
         return "指定卡池今日招募额度 +1"
+    if template_key == "recruitment_speedup_card" or payload.get("action") == "complete_recruitment":
+        return "聚贤庄立即完成当前进行中的门客招募"
     if template_key.startswith("peace_shield_"):
         duration = payload.get("duration")
         if not duration:
@@ -488,15 +490,41 @@ def normalize_bound_message_items(attachments: object) -> AttachmentBucket:
     return items if isinstance(items, dict) else {}
 
 
+def normalize_message_guest_return(attachments: object) -> dict[str, Any] | None:
+    """提取门客归还附件数据（用于聚贤庄/逍遥山庄满员时 24 小时邮件暂存）。"""
+    if not isinstance(attachments, dict):
+        return None
+    guest_return = attachments.get("guest_return")
+    if not isinstance(guest_return, dict):
+        return None
+    prisoner_id = guest_return.get("prisoner_id")
+    if isinstance(prisoner_id, bool) or not isinstance(prisoner_id, int) or prisoner_id <= 0:
+        return None
+    return guest_return
+
+
+def message_guest_return_is_expired(attachments: object) -> bool:
+    guest_return = normalize_message_guest_return(attachments)
+    return bool(guest_return and guest_return.get("expired"))
+
+
 def message_has_attachments(attachments: object) -> bool:
-    """仅将非空资源或道具字典视为真实附件。"""
+    """仅将非空资源、道具或门客归还附件视为真实附件。"""
     resources, items = normalize_message_attachment_buckets(attachments)
-    return bool(resources or items or normalize_bound_message_items(attachments))
+    return bool(
+        resources or items or normalize_bound_message_items(attachments) or normalize_message_guest_return(attachments)
+    )
 
 
 def message_has_protected_attachments(attachments: object, *, is_claimed: bool) -> bool:
-    """判断消息是否含有尚未领取、必须保护的附件资产。"""
-    return not is_claimed and message_has_attachments(attachments)
+    """判断消息是否含有尚未领取、必须保护的附件资产（已过期释放的门客附件允许删除）。"""
+    if is_claimed:
+        return False
+    resources, items = normalize_message_attachment_buckets(attachments)
+    if resources or items or normalize_bound_message_items(attachments):
+        return True
+    guest_return = normalize_message_guest_return(attachments)
+    return bool(guest_return and not guest_return.get("expired"))
 
 
 class Message(models.Model):
@@ -579,6 +607,11 @@ class Message(models.Model):
         """检查是否含有禁止删除的未领取附件资产。"""
         return message_has_protected_attachments(self.attachments, is_claimed=self.is_claimed)
 
+    @property
+    def has_expired_guest_return(self) -> bool:
+        """检查是否为已超 24 小时自动释放的过期门客归还附件。"""
+        return not self.is_claimed and message_guest_return_is_expired(self.attachments)
+
     def get_attachment_summary(self) -> str:
         """获取附件摘要，用于列表显示"""
         if not self.has_attachments:
@@ -588,12 +621,14 @@ class Message(models.Model):
         attachments = self.attachments
         resources, items = normalize_message_attachment_buckets(attachments)
         bound_items = normalize_bound_message_items(attachments)
+        guest_return = normalize_message_guest_return(attachments)
 
         if self.is_claimed and isinstance(attachments, dict):
             claimed = attachments.get("claimed")
             if isinstance(claimed, dict):
                 resources, items = normalize_message_attachment_buckets(claimed)
                 bound_items = normalize_bound_message_items(claimed)
+                guest_return = normalize_message_guest_return(claimed) or guest_return
 
         resource_labels = dict(ResourceType.choices)
         for key, amount in resources.items():
@@ -605,6 +640,11 @@ class Message(models.Model):
             parts.append(f"{len(items)}种道具")
         if bound_items:
             parts.append(f"{len(bound_items)}种绑定道具")
+        if guest_return:
+            guest_name = str(guest_return.get("guest_name") or "门客")
+            level = int(guest_return.get("level", 1) or 1)
+            suffix = "（已过期释放）" if guest_return.get("expired") and not self.is_claimed else ""
+            parts.append(f"门客「{guest_name}」Lv.{level}{suffix}")
 
         return "、".join(parts) if parts else "附件"
 

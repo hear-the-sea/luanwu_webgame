@@ -27,6 +27,7 @@ boss_hp_rebalance = import_module("gameplay.migrations.0283_boss_hp_callback")
 mission_rebalance_289 = import_module("gameplay.migrations.0289_high_difficulty_mission_rebalance")
 mission_rebalance_299 = import_module("gameplay.migrations.0299_rebalance_mission_difficulty_curve")
 mission_rebalance_310 = import_module("gameplay.migrations.0310_rebalance_mission_counter_troops")
+mission_rebalance_314 = import_module("gameplay.migrations.0314_rebalance_endgame_mission_difficulty")
 DATA = Path(__file__).resolve().parents[1] / "data"
 STAT_FIELDS = {
     "force": "base_attack",
@@ -53,6 +54,7 @@ def test_final_migration_profiles_match_all_four_missions_and_ten_guest_template
         final.update(mission_rebalance_289.MISSION_UPDATES.get(key, {}))
         final.update(mission_rebalance_299.MISSION_UPDATES.get(key, {}))
         final.update(mission_rebalance_310.MISSION_UPDATES.get(key, {}))
+        final.update(mission_rebalance_314.MISSION_UPDATES.get(key, {}))
         reward_rebalance_overrides = {
             "zhanlong_yanshan_shizi": (110000, 2),
             "zhanlong_changban_tuwei": (130000, 2),

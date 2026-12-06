@@ -109,6 +109,7 @@ def _candidates(
             state__in=VIRTUAL_PROFILE_ARENA_ELIGIBLE_STATES,
             engine_version=2,
             policy_version=2,
+            is_ladder_dedicated=False,
         )
         .exclude(manor_id__in=set(excluded_manor_ids))
         .select_related("manor")
@@ -134,6 +135,7 @@ def _lock_candidates(
             state__in=VIRTUAL_PROFILE_ARENA_ELIGIBLE_STATES,
             engine_version=2,
             policy_version=2,
+            is_ladder_dedicated=False,
         )
         .exclude(manor_id__in=set(excluded_manor_ids))
         .select_related("manor")

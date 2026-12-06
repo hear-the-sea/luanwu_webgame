@@ -86,6 +86,42 @@ def handle_recruitment_card_use(
     )
 
 
+def handle_recruitment_speedup_card_use(
+    *,
+    request: HttpRequest,
+    manor: Any,
+    is_ajax: bool,
+    run_locked_action: Callable[..., HttpResponse],
+    recruitment_hall_response: Callable[..., HttpResponse],
+    use_recruitment_speedup_card_fn: Callable[..., dict[str, Any]],
+) -> HttpResponse:
+    def _perform_speedup() -> HttpResponse:
+        summary = use_recruitment_speedup_card_fn(manor)
+        message = str(summary.get("_message") or "招募已立即完成，请查看候选门客。")
+        return recruitment_hall_response(
+            request,
+            manor,
+            message,
+            is_ajax=is_ajax,
+            use_cache=False,
+        )
+
+    return run_locked_action(
+        request=request,
+        manor=manor,
+        is_ajax=is_ajax,
+        lock_action="recruitment_speedup_card",
+        lock_scope="active",
+        operation=_perform_speedup,
+        database_log_message="Unexpected recruitment speedup card database error: manor_id=%s user_id=%s",
+        unexpected_log_message="Unexpected recruitment speedup card error: manor_id=%s user_id=%s",
+        log_args=(
+            getattr(manor, "id", None),
+            getattr(request.user, "id", None),
+        ),
+    )
+
+
 def handle_candidate_accept(
     *,
     request: HttpRequest,

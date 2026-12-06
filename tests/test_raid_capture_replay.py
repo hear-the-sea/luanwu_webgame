@@ -141,6 +141,7 @@ def test_capture_converted_blue_guest_restores_original_green_template(monkeypat
         "template_key": source_template.key,
         "from": "defender",
         "into": "jail",
+        "returned_gear_count": 0,
     }
 
 

@@ -2039,6 +2039,22 @@ table.table tbody tr+tr {
   border-left-color: var(--border-decorative);
 }
 
+.toast.toast-success {
+  border-left-color: var(--accent-green);
+}
+
+.toast.toast-error {
+  border-left-color: var(--accent-red);
+}
+
+.toast.toast-warning {
+  border-left-color: #D97706;
+}
+
+.toast.toast-info {
+  border-left-color: var(--accent-gold);
+}
+
 .toast.toast-leaving {
   opacity: 0;
   transform: translateX(18px);
@@ -5055,4 +5071,43 @@ img[data-img-state="ready"] {
   img[data-img-state="ready"] {
     transition: none;
   }
+}
+
+/* 群雄逐鹿段位官职徽章 */
+.ladder-title-badge {
+  display: inline-block;
+  padding: 0.08rem 0.48rem;
+  border-radius: 9999px;
+  font-weight: 600;
+  font-size: 0.85em;
+  line-height: 1.35;
+}
+.ladder-title-badge--neutral {
+  background: #ece7dc;
+  color: #5c5346;
+}
+.ladder-title-badge--bronze {
+  background: #f3e2d0;
+  color: #7c4a1d;
+  border: 1px solid #d5ab7f;
+}
+.ladder-title-badge--silver {
+  background: #e9eef3;
+  color: #3f5266;
+  border: 1px solid #b8c6d4;
+}
+.ladder-title-badge--gold {
+  background: #fbf0c9;
+  color: #8c5e08;
+  border: 1px solid #e0be5a;
+}
+.ladder-title-badge--diamond {
+  background: #e1effb;
+  color: #1c5385;
+  border: 1px solid #8ebee8;
+}
+.ladder-title-badge--king {
+  background: linear-gradient(135deg, #fbe0cf, #fde9b2);
+  color: #96281b;
+  border: 1px solid #d98245;
 }

@@ -7,60 +7,93 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from ....models import RaidRun
 
+from core.utils import safe_positive_int
+
 from ...utils.messages import create_message
 from .loot import (
     _format_battle_rewards_description,
     _format_capture_description,
     _format_loot_description,
+    _format_rescue_description,
     _format_unique_guest_loss_description,
     _format_unique_guest_march_impact_notice,
 )
 from .troops import _normalize_mapping, _normalize_positive_int_mapping
 
 
+def _send_raid_rescue_messages(run: RaidRun, rescue_payload: object) -> None:
+    if not isinstance(rescue_payload, dict):
+        return
+    guest_name = str(rescue_payload.get("guest_name") or "").strip()
+    if not guest_name:
+        return
+
+    attacker_name = getattr(run.attacker, "display_name", "对手")
+    defender_name = getattr(run.defender, "display_name", "对手")
+    level = safe_positive_int(rescue_payload.get("level", 0), 0)
+    level_suffix = f"（Lv.{level}）" if level > 0 else ""
+    destination = str(rescue_payload.get("destination") or "").strip()
+
+    # 满员时已发送带门客附件的「门客营救归还（待领取）」邮件，不再给进攻方发重复纯文本提醒。
+    if destination in {"manor", "xiaoyao"}:
+        place = "聚贤庄" if destination == "manor" else "逍遥山庄"
+        create_message(
+            manor=run.attacker,
+            kind="system",
+            title="门客营救成功通知",
+            body=f"你方已从庄园「{defender_name}」的监牢中成功解救门客「{guest_name}」{level_suffix}，原等级与技能已完整保留并归入你的{place}。",
+        )
+
+    create_message(
+        manor=run.defender,
+        kind="system",
+        title="监牢俘虏被救通知",
+        body=f"你方监牢中关押的俘虏「{guest_name}」已被原属庄园「{attacker_name}」成功解救归队。",
+    )
+
+
 def _send_raid_capture_messages(run: RaidRun, capture_payload: object) -> None:
-    capture_desc = _format_capture_description(capture_payload)
-    if not capture_desc:
+    if not isinstance(capture_payload, dict):
+        return
+    guest_name = str(capture_payload.get("guest_name") or "").strip()
+    if not guest_name:
+        return
+    if capture_payload.get("source") == "rescue_own":
+        _send_raid_rescue_messages(run, capture_payload)
         return
 
     loser_manor = run.defender if run.is_attacker_victory else run.attacker
     winner_manor = run.attacker if run.is_attacker_victory else run.defender
     winner_name = getattr(winner_manor, "display_name", "对手")
     loser_name = getattr(loser_manor, "display_name", "对手")
-    if isinstance(capture_payload, dict) and capture_payload.get("source") == "enemy_jail":
+    if capture_payload.get("source") == "enemy_jail":
         create_message(
             manor=loser_manor,
-            kind="battle",
+            kind="system",
             title="监牢俘虏被夺通知",
-            body=f"本次踢馆防守失败，{winner_name} 从你的监牢夺取了一名俘虏。\n\n{capture_desc}",
-            battle_report=run.battle_report,
+            body=f"你方监牢中的俘虏「{guest_name}」已被庄园「{winner_name}」夺走并转入对方监牢。",
         )
         create_message(
             manor=winner_manor,
-            kind="battle",
+            kind="system",
             title="监牢俘虏夺取通知",
-            body=f"本次踢馆进攻获胜，你从 {loser_name} 的监牢夺取了一名俘虏，已将其转入己方监牢。\n\n{capture_desc}",
-            battle_report=run.battle_report,
+            body=f"你方从庄园「{loser_name}」的监牢中夺取了俘虏「{guest_name}」，已将其转入己方监牢。",
         )
         return
 
+    returned_gear_count = safe_positive_int(capture_payload.get("returned_gear_count", 0), 0)
+    gear_note = f"原装备已归还仓库（{returned_gear_count}件）" if returned_gear_count > 0 else "原装备已归还仓库"
     create_message(
         manor=loser_manor,
-        kind="battle",
+        kind="system",
         title="门客被俘通知",
-        body=f"""在本次踢馆战斗中，你方门客已被 {winner_name} 俘获，并已被押入对方监牢。
-
-{capture_desc}""",
-        battle_report=run.battle_report,
+        body=f"你的门客「{guest_name}」已被庄园「{winner_name}」俘虏，并已被押入对方监牢（{gear_note}）。",
     )
     create_message(
         manor=winner_manor,
-        kind="battle",
+        kind="system",
         title="门客俘获通知",
-        body=f"""在本次踢馆战斗中，你方俘获了 {loser_name} 的门客，并已将其押入己方监牢。
-
-{capture_desc}""",
-        battle_report=run.battle_report,
+        body=f"你方俘获了庄园「{loser_name}」的门客「{guest_name}」，已将其押入己方监牢。",
     )
 
 
@@ -71,33 +104,52 @@ def _send_raid_battle_messages(run: RaidRun) -> None:
     loot_resources = _normalize_positive_int_mapping(run.loot_resources)
     loot_items = _normalize_positive_int_mapping(run.loot_items)
     battle_rewards_desc = _format_battle_rewards_description(battle_rewards)
+    rescue_desc = _format_rescue_description(battle_rewards.get("rescue"))
     capture_desc = _format_capture_description(battle_rewards.get("capture"))
+    third_party_capture_desc = _format_capture_description(battle_rewards.get("third_party_capture"))
     unique_guest_loss_desc = _format_unique_guest_loss_description(battle_rewards.get("unique_guest_loss"))
     defense_recovery_desc = (
         "\n\n连续受攻：本场开战前防守门客与城防耐久已回满。" if battle_rewards.get("defense_recovery") else ""
     )
+    loot_protection = _normalize_mapping(battle_rewards.get("loot_protection"))
+    loot_protection_mode = str(loot_protection.get("mode") or "")
+    if loot_protection_mode == "cooldown":
+        loot_protection_desc = "\n\n掠夺保护：目标处于战败免掠冷却中，本场未掠夺资源与物品，也未新增俘获庄园门客。"
+    elif loot_protection_mode == "daily_limit":
+        loot_protection_desc = "\n\n掠夺保护：目标24小时内已达被掠上限，本场未掠夺资源与物品，也未新增俘获庄园门客。"
+    elif loot_protection_mode == "decay":
+        loot_protection_desc = "\n\n连续被掠递减：目标24小时内再次战败，本场资源与物品掠夺收益减半。"
+    else:
+        loot_protection_desc = ""
+
+    combined_capture_lines = [line for line in (capture_desc, third_party_capture_desc) if line]
+    combined_capture_desc = "\n".join(combined_capture_lines)
 
     # 进攻方消息
     if is_victory:
         attacker_title = "踢馆战报 - 踢馆胜利"
         loot_desc = _format_loot_description(loot_resources, loot_items)
-        attacker_body = f"""对 {run.defender.display_name} 的踢馆行动取得胜利！{defense_recovery_desc}
+        attacker_body = f"""对 {run.defender.display_name} 的踢馆行动取得胜利！{defense_recovery_desc}{loot_protection_desc}
 
 战利品：
 {loot_desc}
 
 声望变化：+{run.attacker_prestige_change}"""
-        # 胜利方获得战斗通用奖励
         if battle_rewards_desc:
             attacker_body += f"""
 
 战斗回收：
 {battle_rewards_desc}"""
-        if capture_desc:
+        if rescue_desc:
+            attacker_body += f"""
+
+营救归队：
+{rescue_desc}"""
+        if combined_capture_desc:
             attacker_body += f"""
 
 俘获：
-{capture_desc}"""
+{combined_capture_desc}"""
         if unique_guest_loss_desc:
             attacker_body += f"""
 
@@ -108,11 +160,11 @@ def _send_raid_battle_messages(run: RaidRun) -> None:
         attacker_body = f"""对 {run.defender.display_name} 的踢馆行动失败了。{defense_recovery_desc}
 
 声望变化：{run.attacker_prestige_change}"""
-        if capture_desc:
+        if combined_capture_desc:
             attacker_body += f"""
 
 损失：
-{capture_desc}"""
+{combined_capture_desc}"""
         if unique_guest_loss_desc:
             attacker_body += f"""
 
@@ -131,17 +183,22 @@ def _send_raid_battle_messages(run: RaidRun) -> None:
     if is_victory:
         defender_title = "踢馆战报 - 防守失败"
         loot_desc = _format_loot_description(loot_resources, loot_items)
-        defender_body = f"""来自 {run.attacker.location_display} 的 {run.attacker.display_name} 踢馆成功！{defense_recovery_desc}
+        defender_body = f"""来自 {run.attacker.location_display} 的 {run.attacker.display_name} 踢馆成功！{defense_recovery_desc}{loot_protection_desc}
 
 损失：
 {loot_desc}
 
 声望变化：{run.defender_prestige_change}"""
-        if capture_desc:
+        if rescue_desc:
+            defender_body += f"""
+
+监牢被救：
+{rescue_desc}"""
+        if combined_capture_desc:
             defender_body += f"""
 
 损失：
-{capture_desc}"""
+{combined_capture_desc}"""
         if unique_guest_loss_desc:
             defender_body += f"""
 
@@ -152,17 +209,16 @@ def _send_raid_battle_messages(run: RaidRun) -> None:
         defender_body = f"""成功抵御了来自 {run.attacker.location_display} 的 {run.attacker.display_name} 的踢馆！{defense_recovery_desc}
 
 声望变化：+{run.defender_prestige_change}"""
-        # 防守方胜利时获得战斗通用奖励
         if battle_rewards_desc:
             defender_body += f"""
 
 战斗回收：
 {battle_rewards_desc}"""
-        if capture_desc:
+        if combined_capture_desc:
             defender_body += f"""
 
 俘获：
-{capture_desc}"""
+{combined_capture_desc}"""
         if unique_guest_loss_desc:
             defender_body += f"""
 
@@ -177,7 +233,9 @@ def _send_raid_battle_messages(run: RaidRun) -> None:
         battle_report=run.battle_report,
     )
 
+    _send_raid_rescue_messages(run, battle_rewards.get("rescue"))
     _send_raid_capture_messages(run, battle_rewards.get("capture"))
+    _send_raid_capture_messages(run, battle_rewards.get("third_party_capture"))
     if unique_guest_loss_desc:
         loser_manor = run.defender if run.is_attacker_victory else run.attacker
         march_impact = _format_unique_guest_march_impact_notice(battle_rewards.get("unique_guest_loss"))

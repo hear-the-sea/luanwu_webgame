@@ -1,0 +1,6823 @@
+{
+  "schema_version": 1,
+  "engine": "14",
+  "rng_version": 1,
+  "seed_start": 410000,
+  "seeds": 40,
+  "profiles": [
+    [
+      3,
+      10,
+      "green",
+      10,
+      0,
+      0
+    ],
+    [
+      3,
+      20,
+      "green",
+      22,
+      2,
+      300
+    ],
+    [
+      5,
+      30,
+      "green",
+      40,
+      3,
+      600
+    ],
+    [
+      5,
+      40,
+      "green",
+      62,
+      4,
+      800
+    ],
+    [
+      6,
+      50,
+      "blue",
+      62,
+      5,
+      1000
+    ],
+    [
+      8,
+      58,
+      "blue",
+      95,
+      6,
+      1500
+    ],
+    [
+      10,
+      68,
+      "blue",
+      95,
+      7,
+      2100
+    ],
+    [
+      12,
+      78,
+      "purple",
+      135,
+      8,
+      3000
+    ],
+    [
+      15,
+      88,
+      "purple",
+      185,
+      9,
+      3750
+    ],
+    [
+      18,
+      95,
+      "purple",
+      185,
+      10,
+      4500
+    ],
+    [
+      20,
+      100,
+      "purple",
+      240,
+      10,
+      5000
+    ]
+  ],
+  "profile_specs": [
+    {
+      "profile": 1,
+      "count": 3,
+      "level": 10,
+      "roster": "3绿",
+      "gear": "白/黑开荒装",
+      "skills": "基础白书",
+      "technology": 0,
+      "troop_count": 0,
+      "troop_tier": 1,
+      "counter_troops": false
+    },
+    {
+      "profile": 2,
+      "count": 3,
+      "level": 20,
+      "roster": "3绿",
+      "gear": "半绿装",
+      "skills": "初级绿书",
+      "technology": 2,
+      "troop_count": 300,
+      "troop_tier": 1,
+      "counter_troops": false
+    },
+    {
+      "profile": 3,
+      "count": 5,
+      "level": 30,
+      "roster": "4绿1蓝",
+      "gear": "完整绿装",
+      "skills": "初级绿书",
+      "technology": 3,
+      "troop_count": 600,
+      "troop_tier": 1,
+      "counter_troops": false
+    },
+    {
+      "profile": 4,
+      "count": 5,
+      "level": 40,
+      "roster": "3绿2蓝",
+      "gear": "绿蓝混穿",
+      "skills": "初阶蓝书",
+      "technology": 4,
+      "troop_count": 800,
+      "troop_tier": 1,
+      "counter_troops": false
+    },
+    {
+      "profile": 5,
+      "count": 6,
+      "level": 50,
+      "roster": "2绿4蓝",
+      "gear": "绿蓝混穿",
+      "skills": "初阶蓝书",
+      "technology": 5,
+      "troop_count": 1000,
+      "troop_tier": 2,
+      "counter_troops": false
+    },
+    {
+      "profile": 6,
+      "count": 8,
+      "level": 58,
+      "roster": "1绿7蓝",
+      "gear": "完整蓝装",
+      "skills": "中级蓝书",
+      "technology": 6,
+      "troop_count": 1500,
+      "troop_tier": 2,
+      "counter_troops": false
+    },
+    {
+      "profile": 7,
+      "count": 10,
+      "level": 68,
+      "roster": "6蓝4紫",
+      "gear": "完整蓝装",
+      "skills": "初级紫书",
+      "technology": 7,
+      "troop_count": 2100,
+      "troop_tier": 2,
+      "counter_troops": false
+    },
+    {
+      "profile": 8,
+      "count": 12,
+      "level": 78,
+      "roster": "12紫",
+      "gear": "基础紫装",
+      "skills": "初级紫书",
+      "technology": 8,
+      "troop_count": 3000,
+      "troop_tier": 3,
+      "counter_troops": false
+    },
+    {
+      "profile": 9,
+      "count": 15,
+      "level": 88,
+      "roster": "14紫1橙",
+      "gear": "毕业紫+半橙",
+      "skills": "中阶紫书",
+      "technology": 9,
+      "troop_count": 3750,
+      "troop_tier": 3,
+      "counter_troops": false
+    },
+    {
+      "profile": 10,
+      "count": 18,
+      "level": 95,
+      "roster": "16紫2橙",
+      "gear": "毕业紫+常规橙",
+      "skills": "终局紫/橙书",
+      "technology": 10,
+      "troop_count": 4500,
+      "troop_tier": 3,
+      "counter_troops": true
+    },
+    {
+      "profile": 11,
+      "count": 20,
+      "level": 100,
+      "roster": "17紫3橙",
+      "gear": "顶配紫+精选橙",
+      "skills": "终局紫/橙书",
+      "technology": 10,
+      "troop_count": 5000,
+      "troop_tier": 3,
+      "counter_troops": true
+    }
+  ],
+  "rows": [
+    {
+      "key": "surname_legend_li",
+      "name": "姓氏传说之“李”",
+      "measurements": [
+        {
+          "profile": 1,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 1.55,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 2,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 3.67,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 3,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 4.72,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 4,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 4.9,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 5,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 6.05,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 6,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 8.3,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 7,
+          "trials": 40,
+          "wins": 26,
+          "win_rate": 0.65,
+          "mean_rounds": 13.15,
+          "mean_survivors": 3.3
+        },
+        {
+          "profile": 8,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 6.22,
+          "mean_survivors": 11.53
+        },
+        {
+          "profile": 9,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 4.88,
+          "mean_survivors": 14.88
+        },
+        {
+          "profile": 10,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 4,
+          "mean_survivors": 17.9
+        },
+        {
+          "profile": 11,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 3.85,
+          "mean_survivors": 19.82
+        }
+      ]
+    },
+    {
+      "key": "surname_legend_zhang",
+      "name": "姓氏传说之“张”",
+      "measurements": [
+        {
+          "profile": 1,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 2,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 2,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 3.15,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 3,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 4.08,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 4,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 4.4,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 5,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 5.55,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 6,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 7.58,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 7,
+          "trials": 40,
+          "wins": 12,
+          "win_rate": 0.3,
+          "mean_rounds": 14.6,
+          "mean_survivors": 1.27
+        },
+        {
+          "profile": 8,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 6.28,
+          "mean_survivors": 11.45
+        },
+        {
+          "profile": 9,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 4.75,
+          "mean_survivors": 14.9
+        },
+        {
+          "profile": 10,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 4,
+          "mean_survivors": 17.95
+        },
+        {
+          "profile": 11,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 3.73,
+          "mean_survivors": 20
+        }
+      ]
+    },
+    {
+      "key": "sengoku_fenghualu",
+      "name": "战国风华录",
+      "measurements": [
+        {
+          "profile": 1,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 2,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 2,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 3,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 3,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 3,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 4,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 3.4,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 5,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 4.05,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 6,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 5.65,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 7,
+          "trials": 40,
+          "wins": 34,
+          "win_rate": 0.85,
+          "mean_rounds": 5.88,
+          "mean_survivors": 6.35
+        },
+        {
+          "profile": 8,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 3.62,
+          "mean_survivors": 12
+        },
+        {
+          "profile": 9,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 3,
+          "mean_survivors": 15
+        },
+        {
+          "profile": 10,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 3,
+          "mean_survivors": 18
+        },
+        {
+          "profile": 11,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 3,
+          "mean_survivors": 20
+        }
+      ]
+    },
+    {
+      "key": "kunlun_fengtian_tan",
+      "name": "昆仑封天坛",
+      "measurements": [
+        {
+          "profile": 1,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 1.68,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 2,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 3,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 3,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 3,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 4,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 3,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 5,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 3.1,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 6,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 3.95,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 7,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 4,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 8,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 4.97,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 9,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 5.83,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 10,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 7.1,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 11,
+          "trials": 40,
+          "wins": 19,
+          "win_rate": 0.475,
+          "mean_rounds": 9.45,
+          "mean_survivors": 2.65
+        }
+      ]
+    },
+    {
+      "key": "chongyang_plague_god",
+      "name": "九九重阳斗瘟神",
+      "measurements": [
+        {
+          "profile": 1,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 2,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 2,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 3,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 3,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 3.98,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 4,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 4,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 5,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 4.78,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 6,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 5.97,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 7,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 8.47,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 8,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 8.55,
+          "mean_survivors": 10.72
+        },
+        {
+          "profile": 9,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 5.95,
+          "mean_survivors": 14.65
+        },
+        {
+          "profile": 10,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 5,
+          "mean_survivors": 17.8
+        },
+        {
+          "profile": 11,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 4.03,
+          "mean_survivors": 19.95
+        }
+      ]
+    },
+    {
+      "key": "mid_autumn_moon_palace_trial",
+      "name": "广寒宫试炼",
+      "measurements": [
+        {
+          "profile": 1,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 2,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 2,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 3,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 3,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 3.55,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 4,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 4,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 5,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 4.95,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 6,
+          "trials": 40,
+          "wins": 21,
+          "win_rate": 0.525,
+          "mean_rounds": 9.28,
+          "mean_survivors": 2.52
+        },
+        {
+          "profile": 7,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 4.92,
+          "mean_survivors": 9.88
+        },
+        {
+          "profile": 8,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 3.2,
+          "mean_survivors": 12
+        },
+        {
+          "profile": 9,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 3,
+          "mean_survivors": 15
+        },
+        {
+          "profile": 10,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 3,
+          "mean_survivors": 18
+        },
+        {
+          "profile": 11,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 3,
+          "mean_survivors": 20
+        }
+      ]
+    },
+    {
+      "key": "kasukabe_daisakusen",
+      "name": "春日部大作战",
+      "measurements": [
+        {
+          "profile": 1,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 2.92,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 2,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 3,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 3,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 3.35,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 4,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 4,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 5,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 4.95,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 6,
+          "trials": 40,
+          "wins": 5,
+          "win_rate": 0.125,
+          "mean_rounds": 7.8,
+          "mean_survivors": 0.45
+        },
+        {
+          "profile": 7,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 4.92,
+          "mean_survivors": 8.6
+        },
+        {
+          "profile": 8,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 3.75,
+          "mean_survivors": 11.93
+        },
+        {
+          "profile": 9,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 3,
+          "mean_survivors": 15
+        },
+        {
+          "profile": 10,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 3,
+          "mean_survivors": 18
+        },
+        {
+          "profile": 11,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 3,
+          "mean_survivors": 20
+        }
+      ]
+    },
+    {
+      "key": "huashan_lunjian",
+      "name": "华山论贱",
+      "measurements": [
+        {
+          "profile": 1,
+          "trials": 40,
+          "wins": 18,
+          "win_rate": 0.45,
+          "mean_rounds": 6.78,
+          "mean_survivors": 0.78
+        },
+        {
+          "profile": 2,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 3.35,
+          "mean_survivors": 3
+        },
+        {
+          "profile": 3,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 2.05,
+          "mean_survivors": 5
+        },
+        {
+          "profile": 4,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 2,
+          "mean_survivors": 5
+        },
+        {
+          "profile": 5,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 2,
+          "mean_survivors": 6
+        },
+        {
+          "profile": 6,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 1.95,
+          "mean_survivors": 8
+        },
+        {
+          "profile": 7,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 1.5,
+          "mean_survivors": 10
+        },
+        {
+          "profile": 8,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 1.02,
+          "mean_survivors": 12
+        },
+        {
+          "profile": 9,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 1.02,
+          "mean_survivors": 15
+        },
+        {
+          "profile": 10,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 1,
+          "mean_survivors": 18
+        },
+        {
+          "profile": 11,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 1,
+          "mean_survivors": 20
+        }
+      ]
+    },
+    {
+      "key": "wagangzhai_nixi",
+      "name": "瓦岗寨的逆袭",
+      "measurements": [
+        {
+          "profile": 1,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 2.5,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 2,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 3.85,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 3,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 4.47,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 4,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 4.92,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 5,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 6.22,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 6,
+          "trials": 40,
+          "wins": 32,
+          "win_rate": 0.8,
+          "mean_rounds": 9.97,
+          "mean_survivors": 4.12
+        },
+        {
+          "profile": 7,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 5,
+          "mean_survivors": 10
+        },
+        {
+          "profile": 8,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 3.95,
+          "mean_survivors": 12
+        },
+        {
+          "profile": 9,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 3.05,
+          "mean_survivors": 15
+        },
+        {
+          "profile": 10,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 3,
+          "mean_survivors": 18
+        },
+        {
+          "profile": 11,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 3,
+          "mean_survivors": 20
+        }
+      ]
+    },
+    {
+      "key": "jingyanggang",
+      "name": "景阳冈",
+      "measurements": [
+        {
+          "profile": 1,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 2,
+          "mean_survivors": 3
+        },
+        {
+          "profile": 2,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 1.68,
+          "mean_survivors": 3
+        },
+        {
+          "profile": 3,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 1.55,
+          "mean_survivors": 5
+        },
+        {
+          "profile": 4,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 1.02,
+          "mean_survivors": 5
+        },
+        {
+          "profile": 5,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 1.02,
+          "mean_survivors": 6
+        },
+        {
+          "profile": 6,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 1.05,
+          "mean_survivors": 8
+        },
+        {
+          "profile": 7,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 1,
+          "mean_survivors": 10
+        },
+        {
+          "profile": 8,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 1,
+          "mean_survivors": 12
+        },
+        {
+          "profile": 9,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 1,
+          "mean_survivors": 15
+        },
+        {
+          "profile": 10,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 1,
+          "mean_survivors": 18
+        },
+        {
+          "profile": 11,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 1,
+          "mean_survivors": 20
+        }
+      ]
+    },
+    {
+      "key": "wulongshan",
+      "name": "乌龙山",
+      "measurements": [
+        {
+          "profile": 1,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 3,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 2,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 6.17,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 3,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 4.55,
+          "mean_survivors": 4.9
+        },
+        {
+          "profile": 4,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 3.83,
+          "mean_survivors": 4.97
+        },
+        {
+          "profile": 5,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 3.02,
+          "mean_survivors": 6
+        },
+        {
+          "profile": 6,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 3,
+          "mean_survivors": 8
+        },
+        {
+          "profile": 7,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 2.8,
+          "mean_survivors": 10
+        },
+        {
+          "profile": 8,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 2.17,
+          "mean_survivors": 12
+        },
+        {
+          "profile": 9,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 2,
+          "mean_survivors": 15
+        },
+        {
+          "profile": 10,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 1,
+          "mean_survivors": 18
+        },
+        {
+          "profile": 11,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 1,
+          "mean_survivors": 20
+        }
+      ]
+    },
+    {
+      "key": "wagangzhai",
+      "name": "瓦岗寨",
+      "measurements": [
+        {
+          "profile": 1,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 2,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 2,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 5.58,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 3,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 4.97,
+          "mean_survivors": 5
+        },
+        {
+          "profile": 4,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 3.95,
+          "mean_survivors": 5
+        },
+        {
+          "profile": 5,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 3,
+          "mean_survivors": 6
+        },
+        {
+          "profile": 6,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 3,
+          "mean_survivors": 8
+        },
+        {
+          "profile": 7,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 2.83,
+          "mean_survivors": 10
+        },
+        {
+          "profile": 8,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 2.23,
+          "mean_survivors": 12
+        },
+        {
+          "profile": 9,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 2,
+          "mean_survivors": 15
+        },
+        {
+          "profile": 10,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 1.12,
+          "mean_survivors": 18
+        },
+        {
+          "profile": 11,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 1.05,
+          "mean_survivors": 20
+        }
+      ]
+    },
+    {
+      "key": "fugui_shanzhuang",
+      "name": "富贵山庄",
+      "measurements": [
+        {
+          "profile": 1,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 5.8,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 2,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 4.15,
+          "mean_survivors": 2.58
+        },
+        {
+          "profile": 3,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 2.52,
+          "mean_survivors": 5
+        },
+        {
+          "profile": 4,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 2.05,
+          "mean_survivors": 5
+        },
+        {
+          "profile": 5,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 2,
+          "mean_survivors": 6
+        },
+        {
+          "profile": 6,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 2,
+          "mean_survivors": 8
+        },
+        {
+          "profile": 7,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 1.6,
+          "mean_survivors": 10
+        },
+        {
+          "profile": 8,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 1.35,
+          "mean_survivors": 12
+        },
+        {
+          "profile": 9,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 1,
+          "mean_survivors": 15
+        },
+        {
+          "profile": 10,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 1,
+          "mean_survivors": 18
+        },
+        {
+          "profile": 11,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 1,
+          "mean_survivors": 20
+        }
+      ]
+    },
+    {
+      "key": "shizipo_heidian",
+      "name": "十字坡黑店",
+      "measurements": [
+        {
+          "profile": 1,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 2,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 2,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 3.15,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 3,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 4.6,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 4,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 4.97,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 5,
+          "trials": 40,
+          "wins": 12,
+          "win_rate": 0.3,
+          "mean_rounds": 8.65,
+          "mean_survivors": 0.75
+        },
+        {
+          "profile": 6,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 4.7,
+          "mean_survivors": 7.85
+        },
+        {
+          "profile": 7,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 3.52,
+          "mean_survivors": 10
+        },
+        {
+          "profile": 8,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 3,
+          "mean_survivors": 12
+        },
+        {
+          "profile": 9,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 3,
+          "mean_survivors": 15
+        },
+        {
+          "profile": 10,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 3,
+          "mean_survivors": 18
+        },
+        {
+          "profile": 11,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 2.95,
+          "mean_survivors": 20
+        }
+      ]
+    },
+    {
+      "key": "shanhaiguan",
+      "name": "山海关",
+      "measurements": [
+        {
+          "profile": 1,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 2,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 2,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 3.7,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 3,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 4.2,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 4,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 4.75,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 5,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 5.7,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 6,
+          "trials": 40,
+          "wins": 27,
+          "win_rate": 0.675,
+          "mean_rounds": 9.03,
+          "mean_survivors": 3.73
+        },
+        {
+          "profile": 7,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 4.62,
+          "mean_survivors": 9.88
+        },
+        {
+          "profile": 8,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 3.27,
+          "mean_survivors": 11.97
+        },
+        {
+          "profile": 9,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 3,
+          "mean_survivors": 15
+        },
+        {
+          "profile": 10,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 3,
+          "mean_survivors": 17.98
+        },
+        {
+          "profile": 11,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 3,
+          "mean_survivors": 20
+        }
+      ]
+    },
+    {
+      "key": "shiren_daochang",
+      "name": "十人道场",
+      "measurements": [
+        {
+          "profile": 1,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 2,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 2,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 3.02,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 3,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 4.92,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 4,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 5.4,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 5,
+          "trials": 40,
+          "wins": 34,
+          "win_rate": 0.85,
+          "mean_rounds": 7.58,
+          "mean_survivors": 2.45
+        },
+        {
+          "profile": 6,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 4.7,
+          "mean_survivors": 8
+        },
+        {
+          "profile": 7,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 3.33,
+          "mean_survivors": 10
+        },
+        {
+          "profile": 8,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 3,
+          "mean_survivors": 12
+        },
+        {
+          "profile": 9,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 3,
+          "mean_survivors": 15
+        },
+        {
+          "profile": 10,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 3,
+          "mean_survivors": 18
+        },
+        {
+          "profile": 11,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 2.83,
+          "mean_survivors": 20
+        }
+      ]
+    },
+    {
+      "key": "jiguanshou_chuxian",
+      "name": "机关兽初现",
+      "measurements": [
+        {
+          "profile": 1,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 2,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 2,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 4,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 3,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 7,
+          "mean_survivors": 3.88
+        },
+        {
+          "profile": 4,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 5.2,
+          "mean_survivors": 4.9
+        },
+        {
+          "profile": 5,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 3.98,
+          "mean_survivors": 6
+        },
+        {
+          "profile": 6,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 3.12,
+          "mean_survivors": 8
+        },
+        {
+          "profile": 7,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 3,
+          "mean_survivors": 10
+        },
+        {
+          "profile": 8,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 2.6,
+          "mean_survivors": 12
+        },
+        {
+          "profile": 9,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 2.27,
+          "mean_survivors": 15
+        },
+        {
+          "profile": 10,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 2.15,
+          "mean_survivors": 18
+        },
+        {
+          "profile": 11,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 2,
+          "mean_survivors": 20
+        }
+      ]
+    },
+    {
+      "key": "biwu_zhaoqin",
+      "name": "比武招亲",
+      "measurements": [
+        {
+          "profile": 1,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 3.02,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 2,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 4.75,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 3,
+          "trials": 40,
+          "wins": 32,
+          "win_rate": 0.8,
+          "mean_rounds": 8.38,
+          "mean_survivors": 2.05
+        },
+        {
+          "profile": 4,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 5.2,
+          "mean_survivors": 4.25
+        },
+        {
+          "profile": 5,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 3.7,
+          "mean_survivors": 5.92
+        },
+        {
+          "profile": 6,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 2.5,
+          "mean_survivors": 8
+        },
+        {
+          "profile": 7,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 2,
+          "mean_survivors": 10
+        },
+        {
+          "profile": 8,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 2,
+          "mean_survivors": 12
+        },
+        {
+          "profile": 9,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 2,
+          "mean_survivors": 15
+        },
+        {
+          "profile": 10,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 1.57,
+          "mean_survivors": 18
+        },
+        {
+          "profile": 11,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 1.07,
+          "mean_survivors": 20
+        }
+      ]
+    },
+    {
+      "key": "tianpeng_dijiao_1",
+      "name": "天蓬元帅的地窖（第一层）",
+      "measurements": [
+        {
+          "profile": 1,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 2,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 2,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 3,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 3,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 4,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 4,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 4.03,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 5,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 5.7,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 6,
+          "trials": 40,
+          "wins": 5,
+          "win_rate": 0.125,
+          "mean_rounds": 8.05,
+          "mean_survivors": 0.5
+        },
+        {
+          "profile": 7,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 4.58,
+          "mean_survivors": 8.85
+        },
+        {
+          "profile": 8,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 3.33,
+          "mean_survivors": 12
+        },
+        {
+          "profile": 9,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 3,
+          "mean_survivors": 15
+        },
+        {
+          "profile": 10,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 3,
+          "mean_survivors": 18
+        },
+        {
+          "profile": 11,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 3,
+          "mean_survivors": 20
+        }
+      ]
+    },
+    {
+      "key": "tianpeng_dijiao_2",
+      "name": "天蓬元帅的地窖（第二层）",
+      "measurements": [
+        {
+          "profile": 1,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 1.43,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 2,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 3,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 3,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 3.05,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 4,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 3.33,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 5,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 4,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 6,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 4.92,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 7,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 5.65,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 8,
+          "trials": 40,
+          "wins": 5,
+          "win_rate": 0.125,
+          "mean_rounds": 9.68,
+          "mean_survivors": 0.3
+        },
+        {
+          "profile": 9,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 4.92,
+          "mean_survivors": 11.62
+        },
+        {
+          "profile": 10,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 4.05,
+          "mean_survivors": 16.9
+        },
+        {
+          "profile": 11,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 4,
+          "mean_survivors": 19.93
+        }
+      ]
+    },
+    {
+      "key": "jiguan_chuniao",
+      "name": "机关雏鸟",
+      "measurements": [
+        {
+          "profile": 1,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 2,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 2,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 3.45,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 3,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 4.2,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 4,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 4.83,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 5,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 6.03,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 6,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 6.47,
+          "mean_survivors": 6.88
+        },
+        {
+          "profile": 7,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 4.22,
+          "mean_survivors": 9.85
+        },
+        {
+          "profile": 8,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 3,
+          "mean_survivors": 12
+        },
+        {
+          "profile": 9,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 3,
+          "mean_survivors": 15
+        },
+        {
+          "profile": 10,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 3,
+          "mean_survivors": 18
+        },
+        {
+          "profile": 11,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 3,
+          "mean_survivors": 20
+        }
+      ]
+    },
+    {
+      "key": "dongtian_fudi",
+      "name": "洞天福地",
+      "measurements": [
+        {
+          "profile": 1,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 2,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 2,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 3,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 3,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 3.73,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 4,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 3.92,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 5,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 4.88,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 6,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 6.6,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 7,
+          "trials": 40,
+          "wins": 5,
+          "win_rate": 0.125,
+          "mean_rounds": 10,
+          "mean_survivors": 0.53
+        },
+        {
+          "profile": 8,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 5.92,
+          "mean_survivors": 11.45
+        },
+        {
+          "profile": 9,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 4.25,
+          "mean_survivors": 14.95
+        },
+        {
+          "profile": 10,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 4,
+          "mean_survivors": 18
+        },
+        {
+          "profile": 11,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 3.7,
+          "mean_survivors": 20
+        }
+      ]
+    },
+    {
+      "key": "jiufeng_feihuan",
+      "name": "九峰匪患",
+      "measurements": [
+        {
+          "profile": 1,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 2.77,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 2,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 3.85,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 3,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 4.92,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 4,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 5.6,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 5,
+          "trials": 40,
+          "wins": 8,
+          "win_rate": 0.2,
+          "mean_rounds": 8.57,
+          "mean_survivors": 0.62
+        },
+        {
+          "profile": 6,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 5.38,
+          "mean_survivors": 7.9
+        },
+        {
+          "profile": 7,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 3.85,
+          "mean_survivors": 9.97
+        },
+        {
+          "profile": 8,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 3,
+          "mean_survivors": 12
+        },
+        {
+          "profile": 9,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 3,
+          "mean_survivors": 15
+        },
+        {
+          "profile": 10,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 3,
+          "mean_survivors": 18
+        },
+        {
+          "profile": 11,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 2.95,
+          "mean_survivors": 20
+        }
+      ]
+    },
+    {
+      "key": "taozi_fenban",
+      "name": "我的桃子分你一半",
+      "measurements": [
+        {
+          "profile": 1,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 2,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 2,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 4,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 3,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 6.95,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 4,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 5.8,
+          "mean_survivors": 4.25
+        },
+        {
+          "profile": 5,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 4.1,
+          "mean_survivors": 6
+        },
+        {
+          "profile": 6,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 3.15,
+          "mean_survivors": 8
+        },
+        {
+          "profile": 7,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 3,
+          "mean_survivors": 10
+        },
+        {
+          "profile": 8,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 2.95,
+          "mean_survivors": 12
+        },
+        {
+          "profile": 9,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 2.1,
+          "mean_survivors": 15
+        },
+        {
+          "profile": 10,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 2.05,
+          "mean_survivors": 18
+        },
+        {
+          "profile": 11,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 2,
+          "mean_survivors": 20
+        }
+      ]
+    },
+    {
+      "key": "simian_chuge",
+      "name": "四面楚歌",
+      "measurements": [
+        {
+          "profile": 1,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 2,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 2,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 3,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 3,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 3.4,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 4,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 3.73,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 5,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 4,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 6,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 4.97,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 7,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 5.7,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 8,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 7.05,
+          "mean_survivors": 8.47
+        },
+        {
+          "profile": 9,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 5.03,
+          "mean_survivors": 14.3
+        },
+        {
+          "profile": 10,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 4.1,
+          "mean_survivors": 17.73
+        },
+        {
+          "profile": 11,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 4,
+          "mean_survivors": 19.82
+        }
+      ]
+    },
+    {
+      "key": "manzu_ruqin",
+      "name": "蛮族入侵",
+      "measurements": [
+        {
+          "profile": 1,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 1,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 2,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 2.17,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 3,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 3,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 4,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 3,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 5,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 3.75,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 6,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 4.17,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 7,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 4.85,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 8,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 7.75,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 9,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 6.03,
+          "mean_survivors": 9.93
+        },
+        {
+          "profile": 10,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 4.97,
+          "mean_survivors": 15.93
+        },
+        {
+          "profile": 11,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 4.05,
+          "mean_survivors": 19.12
+        }
+      ]
+    },
+    {
+      "key": "zhuiji_manzu",
+      "name": "追击蛮族",
+      "measurements": [
+        {
+          "profile": 1,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 1.07,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 2,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 3.15,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 3,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 3.98,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 4,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 4.08,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 5,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 4.8,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 6,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 6.42,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 7,
+          "trials": 40,
+          "wins": 5,
+          "win_rate": 0.125,
+          "mean_rounds": 7.53,
+          "mean_survivors": 0.55
+        },
+        {
+          "profile": 8,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 4.25,
+          "mean_survivors": 11.57
+        },
+        {
+          "profile": 9,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 3.77,
+          "mean_survivors": 14.93
+        },
+        {
+          "profile": 10,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 3,
+          "mean_survivors": 18
+        },
+        {
+          "profile": 11,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 3,
+          "mean_survivors": 20
+        }
+      ]
+    },
+    {
+      "key": "liangshanbo_zhuyingtai",
+      "name": "梁山伯与祝英台",
+      "measurements": [
+        {
+          "profile": 1,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 2.5,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 2,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 3.8,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 3,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 4.42,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 4,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 4.55,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 5,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 5.35,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 6,
+          "trials": 40,
+          "wins": 2,
+          "win_rate": 0.05,
+          "mean_rounds": 8.35,
+          "mean_survivors": 0.1
+        },
+        {
+          "profile": 7,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 4.92,
+          "mean_survivors": 9.53
+        },
+        {
+          "profile": 8,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 3.58,
+          "mean_survivors": 11.95
+        },
+        {
+          "profile": 9,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 3,
+          "mean_survivors": 15
+        },
+        {
+          "profile": 10,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 3,
+          "mean_survivors": 17.98
+        },
+        {
+          "profile": 11,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 3,
+          "mean_survivors": 20
+        }
+      ]
+    },
+    {
+      "key": "biyou_candeng",
+      "name": "封神之战：碧游残灯",
+      "measurements": [
+        {
+          "profile": 1,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 2,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 2,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 3,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 3,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 3,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 4,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 3.02,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 5,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 3.55,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 6,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 4.22,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 7,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 4.85,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 8,
+          "trials": 40,
+          "wins": 37,
+          "win_rate": 0.925,
+          "mean_rounds": 6.4,
+          "mean_survivors": 6.33
+        },
+        {
+          "profile": 9,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 4.12,
+          "mean_survivors": 13.8
+        },
+        {
+          "profile": 10,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 3.98,
+          "mean_survivors": 17.57
+        },
+        {
+          "profile": 11,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 3.6,
+          "mean_survivors": 19.82
+        }
+      ]
+    },
+    {
+      "key": "shier_xianyin",
+      "name": "封神之战：十二仙印",
+      "measurements": [
+        {
+          "profile": 1,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 1,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 2,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 2.65,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 3,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 3,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 4,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 3,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 5,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 3,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 6,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 3.4,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 7,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 3.98,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 8,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 5.58,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 9,
+          "trials": 40,
+          "wins": 30,
+          "win_rate": 0.75,
+          "mean_rounds": 6.47,
+          "mean_survivors": 6.05
+        },
+        {
+          "profile": 10,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 3.15,
+          "mean_survivors": 13.1
+        },
+        {
+          "profile": 11,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 2.98,
+          "mean_survivors": 18.18
+        }
+      ]
+    },
+    {
+      "key": "fengbang_tianmen",
+      "name": "封神之战：封榜天门",
+      "measurements": [
+        {
+          "profile": 1,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 1,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 2,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 2.45,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 3,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 2.45,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 4,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 2.55,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 5,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 3,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 6,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 3.05,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 7,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 3.12,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 8,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 4.5,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 9,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 5.33,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 10,
+          "trials": 40,
+          "wins": 10,
+          "win_rate": 0.25,
+          "mean_rounds": 7.12,
+          "mean_survivors": 0.5
+        },
+        {
+          "profile": 11,
+          "trials": 40,
+          "wins": 39,
+          "win_rate": 0.975,
+          "mean_rounds": 4.4,
+          "mean_survivors": 8.55
+        }
+      ]
+    },
+    {
+      "key": "zhuolu_zhongyuan",
+      "name": "逐鹿中原",
+      "measurements": [
+        {
+          "profile": 1,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 2,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 2,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 3,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 3,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 3,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 4,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 3,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 5,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 3.02,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 6,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 4,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 7,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 4,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 8,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 6,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 9,
+          "trials": 40,
+          "wins": 20,
+          "win_rate": 0.5,
+          "mean_rounds": 9.1,
+          "mean_survivors": 3.9
+        },
+        {
+          "profile": 10,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 4.9,
+          "mean_survivors": 11.75
+        },
+        {
+          "profile": 11,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 3.98,
+          "mean_survivors": 16.62
+        }
+      ]
+    },
+    {
+      "key": "guandu_zhizhan",
+      "name": "官渡之战",
+      "measurements": [
+        {
+          "profile": 1,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 1,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 2,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 1,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 3,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 1,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 4,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 1.48,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 5,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 2,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 6,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 2.35,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 7,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 3,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 8,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 4.55,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 9,
+          "trials": 40,
+          "wins": 6,
+          "win_rate": 0.15,
+          "mean_rounds": 8.18,
+          "mean_survivors": 0.55
+        },
+        {
+          "profile": 10,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 5.03,
+          "mean_survivors": 15.32
+        },
+        {
+          "profile": 11,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 4.08,
+          "mean_survivors": 18.2
+        }
+      ]
+    },
+    {
+      "key": "huashan_lunjian_advanced",
+      "name": "华山论剑",
+      "measurements": [
+        {
+          "profile": 1,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 1.3,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 2,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 1.3,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 3,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 2,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 4,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 2,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 5,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 2,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 6,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 2.12,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 7,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 2.67,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 8,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 3.08,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 9,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 4.1,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 10,
+          "trials": 40,
+          "wins": 19,
+          "win_rate": 0.475,
+          "mean_rounds": 6.53,
+          "mean_survivors": 3.95
+        },
+        {
+          "profile": 11,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 4.25,
+          "mean_survivors": 16.3
+        }
+      ]
+    },
+    {
+      "key": "sishui_huaxiong_chengwei",
+      "name": "飞将浮沉录：汜水关华雄逞威",
+      "measurements": [
+        {
+          "profile": 1,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 2,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 2,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 3,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 3,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 3,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 4,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 3,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 5,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 3.05,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 6,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 4,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 7,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 4.53,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 8,
+          "trials": 40,
+          "wins": 19,
+          "win_rate": 0.475,
+          "mean_rounds": 8.03,
+          "mean_survivors": 2.62
+        },
+        {
+          "profile": 9,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 4.78,
+          "mean_survivors": 13.07
+        },
+        {
+          "profile": 10,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 4.05,
+          "mean_survivors": 16.52
+        },
+        {
+          "profile": 11,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 4,
+          "mean_survivors": 18.93
+        }
+      ]
+    },
+    {
+      "key": "hulao_qunying_zhan_lvbu",
+      "name": "飞将浮沉录：虎牢关群英战吕布",
+      "measurements": [
+        {
+          "profile": 1,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 1.27,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 2,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 3,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 3,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 3.42,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 4,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 3.58,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 5,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 4.03,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 6,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 4.78,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 7,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 5,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 8,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 7.12,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 9,
+          "trials": 40,
+          "wins": 22,
+          "win_rate": 0.55,
+          "mean_rounds": 9.7,
+          "mean_survivors": 2.23
+        },
+        {
+          "profile": 10,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 4.88,
+          "mean_survivors": 13.8
+        },
+        {
+          "profile": 11,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 4.03,
+          "mean_survivors": 17.98
+        }
+      ]
+    },
+    {
+      "key": "baimenlou_mingyun_jueze",
+      "name": "飞将浮沉录：白门楼命运抉择",
+      "measurements": [
+        {
+          "profile": 1,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 1,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 2,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 2,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 3,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 2,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 4,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 2,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 5,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 2.17,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 6,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 3,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 7,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 3,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 8,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 4.85,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 9,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 5.95,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 10,
+          "trials": 40,
+          "wins": 2,
+          "win_rate": 0.05,
+          "mean_rounds": 11.35,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 11,
+          "trials": 40,
+          "wins": 37,
+          "win_rate": 0.925,
+          "mean_rounds": 9.55,
+          "mean_survivors": 3.75
+        }
+      ]
+    },
+    {
+      "key": "yaolu_hujing",
+      "name": "药庐护经",
+      "measurements": [
+        {
+          "profile": 1,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 2,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 2,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 4,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 3,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 6.92,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 4,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 6.5,
+          "mean_survivors": 3.98
+        },
+        {
+          "profile": 5,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 4.65,
+          "mean_survivors": 6
+        },
+        {
+          "profile": 6,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 3.73,
+          "mean_survivors": 8
+        },
+        {
+          "profile": 7,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 3,
+          "mean_survivors": 10
+        },
+        {
+          "profile": 8,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 3,
+          "mean_survivors": 12
+        },
+        {
+          "profile": 9,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 2.52,
+          "mean_survivors": 15
+        },
+        {
+          "profile": 10,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 2.12,
+          "mean_survivors": 18
+        },
+        {
+          "profile": 11,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 2,
+          "mean_survivors": 20
+        }
+      ]
+    },
+    {
+      "key": "xisui_yougu",
+      "name": "洗髓幽谷",
+      "measurements": [
+        {
+          "profile": 1,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 2,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 2,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 3,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 3,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 3.88,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 4,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 4.03,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 5,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 5.1,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 6,
+          "trials": 40,
+          "wins": 13,
+          "win_rate": 0.325,
+          "mean_rounds": 8.35,
+          "mean_survivors": 1.62
+        },
+        {
+          "profile": 7,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 4.67,
+          "mean_survivors": 9.75
+        },
+        {
+          "profile": 8,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 3.48,
+          "mean_survivors": 12
+        },
+        {
+          "profile": 9,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 3,
+          "mean_survivors": 15
+        },
+        {
+          "profile": 10,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 2,
+          "mean_survivors": 18
+        },
+        {
+          "profile": 11,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 2,
+          "mean_survivors": 20
+        }
+      ]
+    },
+    {
+      "key": "yijin_mijing",
+      "name": "易筋秘境",
+      "measurements": [
+        {
+          "profile": 1,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 1.6,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 2,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 3,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 3,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 3.83,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 4,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 4,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 5,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 4.05,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 6,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 5,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 7,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 5.83,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 8,
+          "trials": 40,
+          "wins": 24,
+          "win_rate": 0.6,
+          "mean_rounds": 11.35,
+          "mean_survivors": 4.7
+        },
+        {
+          "profile": 9,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 6.08,
+          "mean_survivors": 13.88
+        },
+        {
+          "profile": 10,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 3.95,
+          "mean_survivors": 17.52
+        },
+        {
+          "profile": 11,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 3.25,
+          "mean_survivors": 19.88
+        }
+      ]
+    },
+    {
+      "key": "guild_personal_zhenlong_qipu",
+      "name": "白蛇盗仙草",
+      "measurements": [
+        {
+          "profile": 1,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 3.17,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 2,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 3.98,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 3,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 8.38,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 4,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 9.62,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 5,
+          "trials": 40,
+          "wins": 36,
+          "win_rate": 0.9,
+          "mean_rounds": 9.45,
+          "mean_survivors": 3.48
+        },
+        {
+          "profile": 6,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 5.03,
+          "mean_survivors": 7.97
+        },
+        {
+          "profile": 7,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 3.25,
+          "mean_survivors": 10
+        },
+        {
+          "profile": 8,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 2.85,
+          "mean_survivors": 12
+        },
+        {
+          "profile": 9,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 2,
+          "mean_survivors": 15
+        },
+        {
+          "profile": 10,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 2,
+          "mean_survivors": 18
+        },
+        {
+          "profile": 11,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 2,
+          "mean_survivors": 20
+        }
+      ]
+    },
+    {
+      "key": "guild_personal_shaolin_night_shadow",
+      "name": "八仙渡东海",
+      "measurements": [
+        {
+          "profile": 1,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 1.68,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 2,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 1.68,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 3,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 2.48,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 4,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 2.83,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 5,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 3.38,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 6,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 4.6,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 7,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 5.55,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 8,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 8.85,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 9,
+          "trials": 40,
+          "wins": 36,
+          "win_rate": 0.9,
+          "mean_rounds": 8.07,
+          "mean_survivors": 8.82
+        },
+        {
+          "profile": 10,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 5.38,
+          "mean_survivors": 16.38
+        },
+        {
+          "profile": 11,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 4.7,
+          "mean_survivors": 19.43
+        }
+      ]
+    },
+    {
+      "key": "zhanlong_yanshan_shizi",
+      "name": "战龙在野第一关：北地燕山初识子龙",
+      "measurements": [
+        {
+          "profile": 1,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 1,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 2,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 2,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 3,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 2.12,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 4,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 2.35,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 5,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 3,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 6,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 3.83,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 7,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 4.83,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 8,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 9.97,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 9,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 9.53,
+          "mean_survivors": 12.22
+        },
+        {
+          "profile": 10,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 6.92,
+          "mean_survivors": 16.85
+        },
+        {
+          "profile": 11,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 6,
+          "mean_survivors": 19.4
+        }
+      ]
+    },
+    {
+      "key": "zhanlong_changban_tuwei",
+      "name": "战龙在野第二关：龙战长坂七进七出",
+      "measurements": [
+        {
+          "profile": 1,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 1,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 2,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 2.38,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 3,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 3,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 4,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 3,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 5,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 3,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 6,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 3.9,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 7,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 4.45,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 8,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 7.97,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 9,
+          "trials": 40,
+          "wins": 8,
+          "win_rate": 0.2,
+          "mean_rounds": 16.27,
+          "mean_survivors": 0.82
+        },
+        {
+          "profile": 10,
+          "trials": 40,
+          "wins": 39,
+          "win_rate": 0.975,
+          "mean_rounds": 9.03,
+          "mean_survivors": 11.32
+        },
+        {
+          "profile": 11,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 6.92,
+          "mean_survivors": 16.85
+        }
+      ]
+    },
+    {
+      "key": "zhanlong_changban_duanqiao",
+      "name": "战龙在野第三关：长坂桥张飞断水流",
+      "measurements": [
+        {
+          "profile": 1,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 1,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 2,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 2,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 3,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 3,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 4,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 3,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 5,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 3,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 6,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 3.48,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 7,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 4.1,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 8,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 7.12,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 9,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 11.47,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 10,
+          "trials": 40,
+          "wins": 37,
+          "win_rate": 0.925,
+          "mean_rounds": 12.32,
+          "mean_survivors": 6.33
+        },
+        {
+          "profile": 11,
+          "trials": 40,
+          "wins": 40,
+          "win_rate": 1,
+          "mean_rounds": 7.95,
+          "mean_survivors": 14.2
+        }
+      ]
+    },
+    {
+      "key": "zhanlong_wuhu_shizhen",
+      "name": "战龙在野第四关：谁人德行服赵云",
+      "measurements": [
+        {
+          "profile": 1,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 1.32,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 2,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 3,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 3,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 3,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 4,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 3,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 5,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 3.15,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 6,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 3.98,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 7,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 4.03,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 8,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 5.62,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 9,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 6.9,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 10,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 10.65,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 11,
+          "trials": 40,
+          "wins": 32,
+          "win_rate": 0.8,
+          "mean_rounds": 10.18,
+          "mean_survivors": 3.67
+        }
+      ]
+    },
+    {
+      "key": "guild_personal_yanziwu_secret_letter",
+      "name": "沉香劈山救母",
+      "measurements": [
+        {
+          "profile": 1,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 1.45,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 2,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 1.4,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 3,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 2.33,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 4,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 2.62,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 5,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 3.25,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 6,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 4.3,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 7,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 5,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 8,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 6.78,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 9,
+          "trials": 40,
+          "wins": 0,
+          "win_rate": 0,
+          "mean_rounds": 8.65,
+          "mean_survivors": 0
+        },
+        {
+          "profile": 10,
+          "trials": 40,
+          "wins": 3,
+          "win_rate": 0.075,
+          "mean_rounds": 11.05,
+          "mean_survivors": 0.53
+        },
+        {
+          "profile": 11,
+          "trials": 40,
+          "wins": 39,
+          "win_rate": 0.975,
+          "mean_rounds": 9.45,
+          "mean_survivors": 10.97
+        }
+      ]
+    }
+  ],
+  "mission_inputs": {
+    "surname_legend_li": {
+      "key": "surname_legend_li",
+      "name": "姓氏传说之“李”",
+      "display_order": 1000,
+      "difficulty": "advanced",
+      "description": "话说商纣王当政时，理氏一族因直言进谏获罪，利贞随母亲四处逃难。母子断粮多日，幸得荒野中一株李树结满甘果，这才保住性命。为报救命之恩，利贞决定改“理”为“李”，谁知新姓氏刚取好，老仇家却追上了门。\n\n助纣为虐的恶来奉命赶尽杀绝，率领精兵封住去路，连那株救命的李树也不肯放过。附近百姓有心相助，却敌不过他的凶猛重戟，只得向各庄园求援。还请庄园主率领门客击退恶来，护住母子二人，让这段“木子成李”的传说得以流传。\n",
+      "battle_type": "task1",
+      "is_defense": false,
+      "guest_only": false,
+      "enemy_guests": [
+        {
+          "key": "task_surname_li_elai",
+          "label": "恶来"
+        }
+      ],
+      "enemy_troops": {
+        "dao_sheng": 950,
+        "qiang_wang": 500
+      },
+      "enemy_technology": {
+        "level": 10,
+        "guest_level": 100,
+        "guest_bonus": 0.35
+      },
+      "entry_cost": {},
+      "drop_table": {
+        "silver": 40000,
+        "mission_chest_v3_surname_legend_li": 1
+      },
+      "probability_drop_table": {},
+      "available_weekdays": [],
+      "base_travel_time": 2400,
+      "daily_limit": 3,
+      "mission_card_daily_limit": 5
+    },
+    "surname_legend_zhang": {
+      "key": "surname_legend_zhang",
+      "name": "姓氏传说之“张”",
+      "display_order": 1000,
+      "difficulty": "advanced",
+      "description": "相传上古时期，黄帝之孙挥公夜观天象，见弧矢九星宛若弯弓引箭，由此悟出制弓造矢之法，受封“弓正”，获赐“张”姓。神弓既成，人族得以远猎御敌，偏偏惊动了盘踞荒原的凶悍大敌——凿齿。\n\n凿齿长牙如凿、手执青铜重盾与古戈，唯恐弓阵普及断其劫掠之路，遂率箭神与枪王精锐夜袭弓正营地，妄图焚毁弓坊、抢夺造弓秘法。其绝技「凿牙崩盾」可同时压制多名对手士气，血线危急时更会触发「凶牙狂潮」横扫三人。还请庄园主率领门客与护院驰援营地，击退凿齿，护住初成神弓，让这段“弓长成张”的传说流传后世。\n",
+      "battle_type": "task1",
+      "is_defense": false,
+      "guest_only": false,
+      "enemy_guests": [
+        {
+          "key": "task_surname_zhang_zaochi",
+          "label": "凿齿"
+        }
+      ],
+      "enemy_troops": {
+        "arrow_god": 600,
+        "qiang_wang": 700
+      },
+      "enemy_technology": {
+        "level": 10,
+        "guest_level": 100,
+        "guest_bonus": 0.36
+      },
+      "entry_cost": {},
+      "drop_table": {
+        "silver": 40000,
+        "mission_chest_v3_surname_legend_zhang": 1
+      },
+      "probability_drop_table": {},
+      "available_weekdays": [],
+      "base_travel_time": 2400,
+      "daily_limit": 3,
+      "mission_card_daily_limit": 5
+    },
+    "sengoku_fenghualu": {
+      "key": "sengoku_fenghualu",
+      "name": "战国风华录",
+      "display_order": 1000,
+      "difficulty": "intermediate",
+      "description": "仲秋海雾弥漫，一艘残破的朱印古船随大潮搁浅在东海礁岸。船舱内并无金银瓷器，唯有一卷以金泥赤漆封缄的《战国风华录》屏风绘卷。绘卷在月色下骤然舒展，画中烽烟竟化作实景，在庄园外的荒原上铺开了一座异世古阵。\n\n浓雾散处，只见绯红大氅在狂风中猎猎作响，尾张霸主织田信长立于中军高台，眉目间满是“天下布武”的傲气；阵前风林火山大旗沉稳如岳，武田信玄轻摇军配压住中线；左右两翼，素巾白旗的越后军神上杉谦信与鹿角赤备的真田幸村按剑横枪，锐气逼人；后阵高坡之上，老谋深算的毛利元就手握三支束箭，正借地势与残雾暗布奇策。五位来自东海乱世的传奇豪杰打破时空藩篱，竟在这方天地联手摆下盛局，以待中原群雄一较锋芒。\n\n刀戟交鸣之声已随海风传入庄园，古绘卷中的战国群英正静候破阵之人。还请庄园主点齐门客与护院赴阵一战，于刀光剑影间见证异域豪杰的盛世风华，并将散落阵中的战国人物信物收入囊中。\n",
+      "battle_type": "task1",
+      "is_defense": false,
+      "guest_only": false,
+      "enemy_guests": [
+        {
+          "key": "task_sengoku_oda_nobunaga",
+          "label": "织田信长"
+        },
+        {
+          "key": "task_sengoku_takeda_shingen",
+          "label": "武田信玄"
+        },
+        {
+          "key": "task_sengoku_uesugi_kenshin",
+          "label": "上杉谦信"
+        },
+        {
+          "key": "task_sengoku_sanada_yukimura",
+          "label": "真田幸村"
+        },
+        {
+          "key": "task_sengoku_mori_motonari",
+          "label": "毛利元就"
+        }
+      ],
+      "enemy_troops": {
+        "dao_sheng": 420,
+        "qiang_wang": 420,
+        "arrow_god": 360
+      },
+      "enemy_technology": {
+        "level": 8,
+        "guest_level": 80,
+        "guest_bonus": 0.32
+      },
+      "entry_cost": {},
+      "drop_table": {
+        "silver": 45000,
+        "mission_chest_v3_sengoku_fenghualu": 1
+      },
+      "probability_drop_table": {},
+      "available_weekdays": [],
+      "base_travel_time": 2400,
+      "daily_limit": 3,
+      "mission_card_daily_limit": 5
+    },
+    "kunlun_fengtian_tan": {
+      "key": "kunlun_fengtian_tan",
+      "name": "昆仑封天坛",
+      "display_order": 1000,
+      "difficulty": "advanced",
+      "available_weekdays": [],
+      "description": "封神榜归位、蚩尤伏诛之后，中原龙脉与先天八卦遥相呼应，昆仑绝巅云雾散尽，现出一座尘封万古的「封天古坛」。人皇轩辕、先天伏羲、补天女娲、百草神农携道祖李耳与兵圣孙武显化圣影，坐镇坛上，并调动五千八百天兵精锐结成霸道刀圣古阵，检验天下庄园主的终极成色。\n\n坛中六圣各掌一脉法则：神农招锋护阵、女娲以五色补天化解单次绝杀并可绝境回气、伏羲展开先天八卦反震来袭攻势、李耳凭绝顶身法抢先封禁眩晕、孙武督战令全军护院攻守倍增，轩辕更会在血线告急时引动九州龙脉横扫四方。唯有人马齐备、洗髓精良、神兵器械与帮会科技皆至大成者，方有一战破坛之望。胜者可得「昆仑封天宝箱」，必得洗髓丹与春秋币，并有机会斩获传国玉玺、麒麟、青鸾、周天星盘、成品蚩尤甲、绝版神驹神令、漆黑之剑、灵魂容器与《神意破虚》秘笈。\n",
+      "battle_type": "task1",
+      "is_defense": false,
+      "guest_only": false,
+      "enemy_guests": [
+        {
+          "key": "task_kunlun_xuanyuan",
+          "label": "人皇·轩辕"
+        },
+        {
+          "key": "task_kunlun_fuxi",
+          "label": "先天·伏羲"
+        },
+        {
+          "key": "task_kunlun_nvwa",
+          "label": "补天·女娲"
+        },
+        {
+          "key": "task_kunlun_shennong",
+          "label": "百草·神农"
+        },
+        {
+          "key": "task_kunlun_lier",
+          "label": "道祖·李耳"
+        },
+        {
+          "key": "task_kunlun_sunwu",
+          "label": "兵圣·孙武"
+        }
+      ],
+      "enemy_troops": {
+        "dao_sheng": 5800
+      },
+      "enemy_technology": {
+        "level": 10,
+        "guest_level": 100,
+        "guest_bonus": 0.24
+      },
+      "entry_cost": {},
+      "drop_table": {
+        "silver": 300000,
+        "mission_chest_v3_kunlun_fengtian_tan": 1
+      },
+      "probability_drop_table": {},
+      "base_travel_time": 2400,
+      "daily_limit": 1,
+      "mission_card_daily_limit": 0
+    },
+    "chongyang_plague_god": {
+      "key": "chongyang_plague_god",
+      "name": "九九重阳斗瘟神",
+      "display_order": 1000,
+      "difficulty": "advanced",
+      "available_weekdays": [
+        2,
+        4,
+        6,
+        7
+      ],
+      "description": "九九重阳将至，汝河水面忽起阴雾，盘踞深潭的瘟神乘气节异变卷土重来，沿途毒瘴漫野，村镇人心惶惶。汝南侠士恒景谨遵仙人费长房昔日所嘱，已将乡邻妥善安置上山，分佩茱萸叶、共饮菊花酒以避灾厄；而他自己则披甲持枪独守山麓，迎战出水的瘟神与麾下疫军。\n\n瘟神擅以「瘟瘴侵蚀」削弱来敌攻势，待其生命低于三成半时，更会引动「疫气弥漫」，同时侵袭多名门客。还请庄园主率门客与精锐护院驰援山麓，助恒景破除瘴阵、击退瘟神，护得一方百姓安宁。战后可获「重阳除瘟宝箱」，内含随机数量好人卡，并有机会收获紫色饰品「茱萸叶」与「恒景召唤卷轴」。\n",
+      "battle_type": "task1",
+      "is_defense": false,
+      "guest_only": false,
+      "enemy_guests": [
+        {
+          "key": "task_chongyang_plague_god",
+          "label": "汝河瘟神"
+        }
+      ],
+      "enemy_troops": {
+        "dao_sheng": 780,
+        "qiang_wang": 780,
+        "arrow_god": 600
+      },
+      "enemy_technology": {
+        "level": 10,
+        "guest_level": 98,
+        "guest_bonus": 0.54
+      },
+      "entry_cost": {},
+      "drop_table": {
+        "silver": 55000,
+        "mission_chest_v3_chongyang_plague_god": 1
+      },
+      "probability_drop_table": {},
+      "base_travel_time": 2400,
+      "daily_limit": 3,
+      "mission_card_daily_limit": 3
+    },
+    "mid_autumn_moon_palace_trial": {
+      "key": "mid_autumn_moon_palace_trial",
+      "name": "广寒宫试炼",
+      "difficulty": "intermediate",
+      "available_weekdays": [
+        2,
+        4,
+        6,
+        7
+      ],
+      "description": "中秋将近，广寒宫外的月桂忽然枝叶疯长，遮蔽月华，连玉兔捣药的石臼也被散落的桂枝掩埋。吴刚日夜挥斧仍无法遏止异变，嫦娥只得向人间庄园主发出月宫请帖。\n\n受邀者需穿过桂影迷阵，协助玉兔收集药材，并通过吴刚与嫦娥设下的月宫试炼。完成试炼者可带回月饼，也有机会获得三位月宫门客留下的召唤卷轴。\n",
+      "battle_type": "task1",
+      "base_travel_time": 2400,
+      "enemy_guests": [
+        {
+          "key": "myth_moon_jade_rabbit",
+          "label": "玉兔"
+        },
+        {
+          "key": "myth_moon_wu_gang",
+          "label": "吴刚"
+        },
+        {
+          "key": "hist_xianqin_0413",
+          "label": "嫦娥"
+        }
+      ],
+      "enemy_troops": {
+        "quan_wang": 1020,
+        "jian_hao": 1020,
+        "divine_archer": 840
+      },
+      "enemy_technology": {
+        "level": 8,
+        "guest_level": 87,
+        "guest_bonus": 0.41
+      },
+      "drop_table": {
+        "silver": 40000,
+        "mission_chest_v3_mid_autumn_moon_palace_trial": 1
+      },
+      "daily_limit": 3,
+      "mission_card_daily_limit": 3
+    },
+    "kasukabe_daisakusen": {
+      "key": "kasukabe_daisakusen",
+      "name": "春日部大作战",
+      "difficulty": "intermediate",
+      "available_weekdays": [
+        2,
+        4,
+        6,
+        7
+      ],
+      "description": "庄园附近突然出现一支自称“春日部防卫队”的神秘队伍。他们本是追查被妖怪夺走的神奇蜡笔，却不慎把庄园周边画成了临时游乐战场：粮仓墙上长出大象鼻子，演武场地面变成蹦床，护院巡逻路线也被涂鸦迷宫搅得七零八落。\n\n为了平息这场哭笑不得的混乱，庄主需要进入春日部游乐战场，突破玩具机关、恶作剧陷阱和防卫队试炼，击败被蜡笔力量影响的涂鸦大魔王，回收“小新的蜡笔”。集齐150个蜡笔后，可在仓库中招募紫色武门客「蜡笔小新」。\n",
+      "battle_type": "task1",
+      "enemy_guests": [
+        {
+          "key": "task_kasukabe_patrol_captain",
+          "label": "春日部巡逻队长"
+        },
+        {
+          "key": "task_kasukabe_toy_crocodile",
+          "label": "玩具机关鳄鱼"
+        },
+        {
+          "key": "task_kasukabe_defense_member",
+          "label": "迷路的防卫队员"
+        },
+        {
+          "key": "task_kasukabe_crayon_clone",
+          "label": "蜡笔恶作剧分身"
+        },
+        {
+          "key": "task_kasukabe_doodle_boss",
+          "label": "涂鸦大魔王"
+        }
+      ],
+      "enemy_troops": {
+        "quan_wang": 490,
+        "archer": 490,
+        "dao_ba": 380
+      },
+      "enemy_technology": {
+        "level": 8,
+        "guest_level": 78,
+        "guest_bonus": 0.34
+      },
+      "drop_table": {
+        "silver": 40000,
+        "mission_chest_v3_kasukabe_daisakusen": 1
+      },
+      "daily_limit": 3,
+      "mission_card_daily_limit": 3
+    },
+    "huashan_lunjian": {
+      "key": "huashan_lunjian",
+      "name": "华山论贱",
+      "display_order": 2,
+      "difficulty": "junior",
+      "description": "中原大地，经过无数年的风吹雨打，各大贱派均元气大伤，数百年的休养调整使各大贱客高手知耻后勇，不断创新各种贱术秘籍，停办经年的贱客比武大赛将顺应民意在华山之巅重新开启，各路英雄贱客可在此大展身手，争当新一届人见人爱、花见花开的贱客之王，在此和谐社会留下自己奋斗的印记。\n",
+      "battle_type": "task1",
+      "guest_only": true,
+      "enemy_guests": [
+        {
+          "key": "task_huashan_jianwang",
+          "label": "贱王之王"
+        },
+        {
+          "key": "task_huashan_jianjing",
+          "label": "顶级贱精"
+        },
+        {
+          "key": "task_huashan_audience_a",
+          "label": "观众甲"
+        }
+      ],
+      "enemy_technology": {
+        "level": 2,
+        "guest_level": 20,
+        "guest_bonus": 0.08
+      },
+      "drop_table": {
+        "silver": 9000,
+        "mission_chest_v3_huashan_lunjian": 1
+      },
+      "daily_limit": 3,
+      "mission_card_daily_limit": 3
+    },
+    "wagangzhai_nixi": {
+      "key": "wagangzhai_nixi",
+      "name": "瓦岗寨的逆袭",
+      "difficulty": "intermediate",
+      "description": "上一次各庄园联手扫荡瓦岗寨时，正值瓦岗五虎外出，翟让和程咬金输得并不服气。为证明瓦岗寨的实力，翟让率领秦叔宝、单雄信、王伯当、罗成、程咬金，携两千四百名山寨喽啰前来寻衅。这一次，战场就在您的庄园，请加强防御设施，让门客和护院做好迎敌准备。\n",
+      "battle_type": "task1",
+      "is_defense": true,
+      "display_order": 1000,
+      "enemy_guests": [
+        {
+          "key": "hist_suitang_0162_zhairang",
+          "skills": [
+            "tangseng_sermon"
+          ]
+        },
+        {
+          "key": "hero_qin_shubao",
+          "skills": [
+            "brahma_true_fire"
+          ]
+        },
+        "hist_suitang_0164_shanxiongxin",
+        "hist_suitang_0165_wangbodang",
+        "hero_luo_cheng",
+        "hero_cheng_yaojin"
+      ],
+      "enemy_technology": {
+        "level": 6,
+        "guest_level": 68,
+        "guest_bonus": 0.1
+      },
+      "enemy_troops": {
+        "arrow_god": 800,
+        "quan_sheng": 800,
+        "qiang_wang": 800
+      },
+      "drop_table": {
+        "silver": 50000,
+        "mission_chest_v3_wagangzhai_nixi": 1
+      },
+      "base_travel_time": 2400,
+      "daily_limit": 3,
+      "mission_card_daily_limit": 3
+    },
+    "jingyanggang": {
+      "key": "jingyanggang",
+      "name": "景阳冈",
+      "display_order": 1,
+      "difficulty": "junior",
+      "description": "景阳冈上有只吊睛白额大虫伤人性命，官府多次派猎户擒捉，均未成功。往来客商只能在巳、午、未三个时辰结伴过冈，其余时分禁止通行，独行客人更不敢贸然上山。请庄园主率门客除去猛虎，还山道一片安宁。（注意别晚上出门哦）\n",
+      "battle_type": "task1",
+      "guest_only": true,
+      "enemy_guests": [
+        {
+          "key": "task_jingyang_tiger",
+          "label": "猛虎"
+        }
+      ],
+      "enemy_technology": {
+        "level": 1,
+        "guest_level": 8,
+        "guest_bonus": 0.0
+      },
+      "drop_table": {
+        "silver": 8000,
+        "mission_chest_v3_jingyanggang": 1
+      },
+      "daily_limit": 3,
+      "mission_card_daily_limit": 3
+    },
+    "wulongshan": {
+      "key": "wulongshan",
+      "name": "乌龙山",
+      "difficulty": "junior",
+      "display_order": 4,
+      "description": "湘黔边界的乌龙山鲜有人迹，一帮强盗盘踞于此，以山寨为大本营。他们趁乱世四处行凶，烧杀掳掠，无恶不作，种种罪行令人发指。朝野上下为之震动，朝廷号召各方能人尽快剿灭这帮流寇。\n",
+      "battle_type": "task1",
+      "enemy_guests": [
+        {
+          "key": "task_wulong_bandit_chief_zuanshanbao",
+          "label": "钻山豹"
+        },
+        {
+          "key": "task_wulong_bandit_chief_zuoshandiao",
+          "label": "座山雕"
+        }
+      ],
+      "enemy_technology": {
+        "level": 4,
+        "guest_level": 26,
+        "guest_bonus": 0.08
+      },
+      "enemy_troops": {
+        "qiang_ke": 260
+      },
+      "drop_table": {
+        "silver": 16000,
+        "mission_chest_v3_wulongshan": 1
+      },
+      "daily_limit": 3,
+      "mission_card_daily_limit": 3
+    },
+    "wagangzhai": {
+      "key": "wagangzhai",
+      "name": "瓦岗寨",
+      "difficulty": "junior",
+      "display_order": 5,
+      "description": "瓦岗寨原来的寨主翟让被程咬金击败后让出寨主之位。程咬金自号“大魔国混世魔王”，带领瓦岗军四处踢馆打劫，引得各地庄园主怨声载道。大家决定联手攻打瓦岗寨，保卫家园。\n",
+      "battle_type": "task1",
+      "enemy_guests": [
+        "hero_cheng_yaojin",
+        "hist_suitang_0162_zhairang"
+      ],
+      "enemy_troops": {
+        "jian_xia": 450
+      },
+      "enemy_technology": {
+        "level": 5,
+        "guest_level": 38,
+        "guest_bonus": 0.14
+      },
+      "drop_table": {
+        "silver": 20000,
+        "mission_chest_v3_wagangzhai": 1
+      },
+      "daily_limit": 3,
+      "mission_card_daily_limit": 3
+    },
+    "fugui_shanzhuang": {
+      "key": "fugui_shanzhuang",
+      "name": "富贵山庄",
+      "difficulty": "junior",
+      "display_order": 3,
+      "description": "富贵山庄景致甲天下，财力亦闻名江湖。庄主张富贵为人好客，但凡江湖中人有难，他都愿伸出援手，解人燃眉之急，素有“雪中送炭”的美名。落魄之士若想求得张庄主帮助，须先证明自己的才识。通过庄中武师的考验，便可得到庄主赏识，获赠谢礼。\n",
+      "battle_type": "task1",
+      "guest_only": true,
+      "enemy_guests": [
+        {
+          "key": "task_fugui_instructor",
+          "label": "武师教头"
+        }
+      ],
+      "enemy_technology": {
+        "level": 3,
+        "guest_level": 40,
+        "guest_bonus": 0.05
+      },
+      "drop_table": {
+        "silver": 14000,
+        "mission_chest_v3_fugui_shanzhuang": 1
+      },
+      "daily_limit": 3,
+      "mission_card_daily_limit": 3
+    },
+    "shizipo_heidian": {
+      "key": "shizipo_heidian",
+      "name": "十字坡黑店",
+      "difficulty": "intermediate",
+      "display_order": 1000,
+      "description": "孙二娘和张青在十字坡开酒店，常用蒙汗药蒙翻过往行人。他们将行人杀死后，大块好肉当作黄牛肉卖，零碎小肉，做馅包馒头。江湖有传言说：\"大树十字坡，客人谁敢那里过？肥的切做馒头馅，瘦的却丢去填河。\"\n",
+      "battle_type": "task1",
+      "enemy_guests": [
+        {
+          "key": "task_shizipo_sun_erniang",
+          "label": "孙二娘"
+        },
+        {
+          "key": "task_shizipo_zhang_qing",
+          "label": "张青"
+        }
+      ],
+      "enemy_troops": {
+        "quan_wang": 460,
+        "divine_archer": 460,
+        "dao_ba": 240
+      },
+      "enemy_technology": {
+        "level": 7,
+        "guest_level": 86,
+        "guest_bonus": 0.3
+      },
+      "drop_table": {
+        "silver": 30000,
+        "mission_chest_v3_shizipo_heidian": 1
+      },
+      "daily_limit": 3,
+      "mission_card_daily_limit": 3
+    },
+    "shanhaiguan": {
+      "key": "shanhaiguan",
+      "name": "山海关",
+      "difficulty": "intermediate",
+      "display_order": 1000,
+      "description": "山海关扼守华北通向东北的要道，地势险要，是一座极其重要的军事重镇。镇守关城的吴三桂却意图勾结关外势力，引兵入关。请庄园主率众破敌，阻止这场祸乱。\n",
+      "battle_type": "task1",
+      "enemy_guests": [
+        "hist_mingqing_0230",
+        "hist_mingqing_0054"
+      ],
+      "enemy_troops": {
+        "jian_sheng": 780,
+        "quan_wang": 780,
+        "qiang_ba": 780
+      },
+      "enemy_technology": {
+        "level": 8,
+        "guest_level": 88,
+        "guest_bonus": 0.38
+      },
+      "drop_table": {
+        "silver": 40000,
+        "mission_chest_v3_shanhaiguan": 1
+      },
+      "daily_limit": 3,
+      "mission_card_daily_limit": 3
+    },
+    "shiren_daochang": {
+      "key": "shiren_daochang",
+      "name": "十人道场",
+      "difficulty": "intermediate",
+      "display_order": 1000,
+      "description": "十人道场是江湖中一处险要的试炼之地，由恶人谷十大恶人驻守。率门客迎战各路恶人，磨炼武艺，通过考验后便可带回试炼宝箱。\n",
+      "battle_type": "task1",
+      "enemy_guests": [
+        "hero_du_sha",
+        "hero_li_dazui",
+        "hero_hahaer",
+        "hero_tu_jiaojiao",
+        "hero_yin_jiuyou",
+        {
+          "key": "task_shiren_xiaomimi",
+          "label": "萧咪咪"
+        },
+        {
+          "key": "task_shiren_xuanyuansanguang",
+          "label": "轩辕三光"
+        },
+        {
+          "key": "task_shiren_tiezhan",
+          "label": "铁战"
+        },
+        "hero_bai_kaixin",
+        {
+          "key": "task_shiren_luoshixiongdi",
+          "label": "罗氏兄弟"
+        }
+      ],
+      "enemy_technology": {
+        "level": 7,
+        "guest_level": 68,
+        "guest_bonus": 0.26
+      },
+      "drop_table": {
+        "silver": 28000,
+        "mission_chest_v3_shiren_daochang": 1
+      },
+      "daily_limit": 3,
+      "mission_card_daily_limit": 3
+    },
+    "jiguanshou_chuxian": {
+      "key": "jiguanshou_chuxian",
+      "name": "机关兽初现",
+      "difficulty": "junior",
+      "display_order": 7,
+      "description": "乔家村以制作灵活轻巧、栩栩如生的「机械猫」闻名于天下。「机械猫」又称「钟离猫」，相传墨家子弟孙钟离路过此地时，恰逢村中鼠患肆虐，便取当地木材，仿照猫形制成机关，帮助村民除鼠。经历代村民不断改良，「机械猫」已生出几分灵性，也成为日常劳作的好帮手。某日，铁匠乔大牛家中被盗，八只刚制成的「机械猫」趁房门未锁逃离村子，在附近肆虐作乱，搅得村民苦不堪言。\n",
+      "battle_type": "task1",
+      "enemy_guests": [
+        {
+          "key": "task_mechanism_cat",
+          "label": "改装机械猫"
+        },
+        {
+          "key": "task_mechanism_cat",
+          "label": "改装机械猫"
+        },
+        {
+          "key": "task_mechanism_cat",
+          "label": "改装机械猫"
+        },
+        {
+          "key": "task_mechanism_cat",
+          "label": "改装机械猫"
+        },
+        {
+          "key": "task_mechanism_cat",
+          "label": "改装机械猫"
+        },
+        {
+          "key": "task_mechanism_cat",
+          "label": "改装机械猫"
+        },
+        {
+          "key": "task_mechanism_cat",
+          "label": "改装机械猫"
+        },
+        {
+          "key": "task_mechanism_cat",
+          "label": "改装机械猫"
+        }
+      ],
+      "enemy_technology": {
+        "level": 3,
+        "guest_level": 25,
+        "guest_bonus": 0.06
+      },
+      "drop_table": {
+        "silver": 22000,
+        "mission_chest_v3_jiguanshou_chuxian": 1
+      },
+      "daily_limit": 2,
+      "mission_card_daily_limit": 1
+    },
+    "biwu_zhaoqin": {
+      "key": "biwu_zhaoqin",
+      "name": "比武招亲",
+      "difficulty": "junior",
+      "display_order": 6,
+      "description": "苏州首富杜万年之女杜莞尔芳龄二八，登门求亲者络绎不绝。杜老爷既不想得罪朝廷中人，也不愿把女儿嫁给草莽之士，于是想出一招比武招亲。奇就奇在代杜千金出战的并非真人，而是一只机关熊。此熊周身关节灵活，体内机关重重，力大无穷。比武当天，众人接连败阵，最终竟由穷小子管无介拔得头筹。原来小姐早已对他芳心暗许，只因父亲拘泥于门第，才迟迟不能成婚。管无介在众人帮助下得到铸熊大师珍藏的图纸，找准机关熊的要害，一击制胜。杜老爷当着众人的面无法食言，只得将女儿许配给他，一对有情人终成眷属。\n",
+      "battle_type": "task1",
+      "guest_only": true,
+      "enemy_guests": [
+        {
+          "key": "task_matchmaking_bear",
+          "label": "机关熊"
+        }
+      ],
+      "enemy_technology": {
+        "level": 4,
+        "guest_level": 86,
+        "guest_bonus": 0.52
+      },
+      "drop_table": {
+        "silver": 20000,
+        "mission_chest_v3_biwu_zhaoqin": 1
+      },
+      "daily_limit": 3,
+      "mission_card_daily_limit": 3
+    },
+    "tianpeng_dijiao_1": {
+      "key": "tianpeng_dijiao_1",
+      "name": "天蓬元帅的地窖（第一层）",
+      "difficulty": "intermediate",
+      "display_order": 1000,
+      "description": "天蓬元帅爱吃天下美食，也私藏了许多琼浆玉液、佳肴珍馐。每逢天庭大宴宾客，他总要带些珍馐下界，存进高老庄那座宽敞、冬暖夏凉的地窖。经年累月，地窖里不但堆满美食，也藏下了不少宝贝。\n\n如今地窖的消息传遍江湖，寻宝者纷至沓来，八名守卫却把入口看得严严实实。请庄园主率门客闯过第一层，试试能否从守卫手中赢得宝藏。\n",
+      "battle_type": "task1",
+      "enemy_guests": [
+        {
+          "key": "task_cellar_guard",
+          "label": "守卫"
+        },
+        {
+          "key": "task_cellar_guard",
+          "label": "守卫"
+        },
+        {
+          "key": "task_cellar_guard",
+          "label": "守卫"
+        },
+        {
+          "key": "task_cellar_guard",
+          "label": "守卫"
+        },
+        {
+          "key": "task_cellar_guard",
+          "label": "守卫"
+        },
+        {
+          "key": "task_cellar_guard",
+          "label": "守卫"
+        },
+        {
+          "key": "task_cellar_guard",
+          "label": "守卫"
+        },
+        {
+          "key": "task_cellar_guard",
+          "label": "守卫"
+        }
+      ],
+      "enemy_technology": {
+        "level": 8,
+        "guest_level": 66,
+        "guest_bonus": 0.32
+      },
+      "drop_table": {
+        "silver": 45000,
+        "mission_chest_v3_tianpeng_dijiao_1": 1
+      },
+      "daily_limit": 3,
+      "mission_card_daily_limit": 3
+    },
+    "tianpeng_dijiao_2": {
+      "key": "tianpeng_dijiao_2",
+      "name": "天蓬元帅的地窖（第二层）",
+      "difficulty": "advanced",
+      "description": "天蓬元帅猪八戒在完成了跟随唐僧西天取经的重任后，混得了一个肥得流油的美差——净坛使者。每日不但有吃不完的山珍海味，还有深谙拍马溜须功夫的小妖小仙送上各种宝物，让天蓬元帅高兴之余也苦恼不已，净坛使者那小小的地界，根本放不下这么多东西。这时，天蓬元帅想起了多年前在高老庄存放食物的地窖。\n\n想到主意的天蓬元帅喜滋滋地驾着装宝大车回到高老庄，却发现地窖内一片狼藉，他最喜欢的菠萝被偷走了一大半。天蓬元帅怒从心头起，恶向胆边生。“呔，哪方小贼，竟敢洗劫本使者的粮仓！”\n\n这时，一位美貌狐仙扭着腰肢走来，笑道：“八戒哥，您消消气，气坏了身子可不好。对付这等小贼，奴家愿献上妙计。”八戒一见美人便晕头转向，当下将满车宝物及修整地窖的事一并交给了小狐仙。\n\n小狐仙的目的其实是那满车宝物，可怜八戒一时失了防备，从此那车宝贝和地窖都归了小狐仙所有。小狐仙一时间没有地方存放宝贝，于是将地窖扩建成好几层，并在各处委派了法力高强的妖仙好友把守。\n\n消息不胫而走，各庄园主在尝过了菠萝的甜头后，将目光投向了小狐仙的藏宝库。小狐仙，等着接招吧……\n",
+      "battle_type": "task1",
+      "enemy_guests": [
+        {
+          "key": "task_fox_spirit_keeper",
+          "label": "小狐仙"
+        },
+        {
+          "key": "task_fox_spirit_keeper",
+          "label": "小狐仙"
+        },
+        {
+          "key": "task_fox_spirit_keeper",
+          "label": "小狐仙"
+        },
+        {
+          "key": "task_fox_spirit_keeper",
+          "label": "小狐仙"
+        },
+        {
+          "key": "task_fox_spirit_keeper",
+          "label": "小狐仙"
+        },
+        {
+          "key": "task_fox_spirit_keeper",
+          "label": "小狐仙"
+        },
+        {
+          "key": "task_fox_spirit_keeper",
+          "label": "小狐仙"
+        },
+        {
+          "key": "task_fox_spirit_keeper",
+          "label": "小狐仙"
+        }
+      ],
+      "enemy_technology": {
+        "level": 10,
+        "guest_level": 100,
+        "guest_bonus": 1.38
+      },
+      "drop_table": {
+        "silver": 55000,
+        "mission_chest_v3_tianpeng_dijiao_2": 1
+      },
+      "daily_limit": 3,
+      "mission_card_daily_limit": 2
+    },
+    "jiguan_chuniao": {
+      "key": "jiguan_chuniao",
+      "name": "机关雏鸟",
+      "difficulty": "intermediate",
+      "display_order": 1000,
+      "description": "话说江家堡被仇家围攻，四面受敌，堡内粮草只能维持3天生计，突围的任务迫在眉睫。堡主曾派壮丁驾快马送信求救，可惜都遭遇埋伏。管家之子江犁墨献上自制的木结构机关雏鸟。其鸟可避弓矢，自动飞达目的地。江家堡靠此木鸟最终送出求救信号，得盟友支援解困。后来此鸟被奉为堡内\"幸运鸟\"，经改造后功能更强大，已成为江家堡著名的机关武器之一。\n\n如今黑衣人又率兵来到堡外，江家堡再度告急。请庄园主率众击退来敌，护住堡中百姓与机关技艺。\n",
+      "battle_type": "task1",
+      "enemy_guests": [
+        {
+          "key": "task_mechanism_bird",
+          "label": "黑衣人"
+        },
+        {
+          "key": "task_mechanism_bird",
+          "label": "黑衣人"
+        },
+        {
+          "key": "task_mechanism_bird",
+          "label": "黑衣人"
+        },
+        {
+          "key": "task_mechanism_bird",
+          "label": "黑衣人"
+        }
+      ],
+      "enemy_troops": {
+        "qiang_wang": 420,
+        "jian_sheng": 420
+      },
+      "enemy_technology": {
+        "level": 8,
+        "guest_level": 72,
+        "guest_bonus": 0.24
+      },
+      "drop_table": {
+        "silver": 32000,
+        "mission_chest_v3_jiguan_chuniao": 1
+      },
+      "daily_limit": 3,
+      "mission_card_daily_limit": 3
+    },
+    "dongtian_fudi": {
+      "key": "dongtian_fudi",
+      "name": "洞天福地",
+      "difficulty": "advanced",
+      "description": "传说“洞天福地”位于西部大雪山之巅，当年丘真人携唯一的弟子在此闭关修炼，洞内集日月精华，奇珍异宝不计其数。百年后一场雪崩覆盖了洞口，道家秘籍与记载炼丹点金之术的典籍也遭雪掩埋，从此不传于世。多年后各大门派竞相寻找此地，盼能寻得求仙的捷径。然而洞内机关重重、关卡玄妙，至今闯入禁区者无人生还。要想寻找财富，除了勇气，还需过人的智慧和强健的体魄才行。\n",
+      "battle_type": "task1",
+      "enemy_guests": [
+        {
+          "key": "task_heaven_cave_sentinel",
+          "label": "金甲神兵"
+        },
+        {
+          "key": "task_heaven_cave_sentinel",
+          "label": "金甲神兵"
+        }
+      ],
+      "enemy_troops": {
+        "arrow_god": 450,
+        "quan_sheng": 1020
+      },
+      "enemy_technology": {
+        "level": 9,
+        "guest_level": 88,
+        "guest_bonus": 0.36
+      },
+      "drop_table": {
+        "silver": 55000,
+        "mission_chest_v3_dongtian_fudi": 1
+      },
+      "daily_limit": 3,
+      "mission_card_daily_limit": 2
+    },
+    "jiufeng_feihuan": {
+      "key": "jiufeng_feihuan",
+      "name": "九峰匪患",
+      "difficulty": "intermediate",
+      "display_order": 1000,
+      "description": "九峰山因九座山峰得名，山水秀丽，风景如画。山下的九峰村土地肥沃，村民淳朴勤劳，世代耕作，原本过着安稳日子。\n\n然而，一群土匪打破了村中的宁静。匪首大胖、二胖和小胖原是村中三兄弟，因偷盗庄稼被赶出村后，竟上山聚众为匪。他们怀恨在心，时常下山抢夺粮食牲畜，掳掠村民，闹得四邻不安。\n\n村民决定合力反抗，请木匠赵牛将平日耕田、拉磨的机关牛改造成守村武器。赵牛日夜赶工，为机关牛装上厚甲与利刃，村长也向各地庄园发出求援信。请庄园主率众迎击三名匪首和麾下喽啰，守住九峰村。\n",
+      "battle_type": "task1",
+      "enemy_guests": [
+        {
+          "key": "task_nine_peaks_bandit",
+          "label": "土匪"
+        },
+        {
+          "key": "task_nine_peaks_bandit",
+          "label": "土匪"
+        },
+        {
+          "key": "task_nine_peaks_bandit",
+          "label": "土匪"
+        }
+      ],
+      "enemy_troops": {
+        "quan_sheng": 650,
+        "arrow_god": 200
+      },
+      "enemy_technology": {
+        "level": 7,
+        "guest_level": 68,
+        "guest_bonus": 0.24
+      },
+      "drop_table": {
+        "silver": 28000,
+        "mission_chest_v3_jiufeng_feihuan": 1
+      },
+      "daily_limit": 3,
+      "mission_card_daily_limit": 3
+    },
+    "taozi_fenban": {
+      "key": "taozi_fenban",
+      "name": "我的桃子分你一半",
+      "difficulty": "junior",
+      "display_order": 8,
+      "description": "终南山为道教发祥地之一。据传，周康王时，函谷关关令尹喜，在山中结草为楼，每日登草楼观星望气。一日圣人老子经过此关，尹喜忙把老子请到楼观，执弟子礼，请其讲经著书。老子为尹喜讲授《道德经》五千言后飘然而去。传说今日楼观台的说经台就是当年老子讲经之处。道教产生后，尊老子为道祖，尹喜为文始真人，奉《道德经》为根本经典。于是终南山上的楼观成了\"天下道林张本之地\"。\n\n日后在山上修行的道士们在山下种了一片桃林，一方面种桃树可以修身养性、锻炼身体，这桃树还是道士们除妖降魔的利器桃木剑的主要材料，而且这道家圣地的桃林结的桃子也不普通，是三年开花三年结果的\"仙桃\"，吃了它不仅功力倍增，而且练起功来更是事半功倍，因此这山下的桃林对于道士们来说十分的重要。\n\n众多孤魂野鬼也盯上了这片桃林，企图占据道士们取材制剑的地方。道士几次驱逐妖怪，皆因寡不敌众败下阵来，只得向各大庄园发信求援。请庄园主率门客清除林中鬼魅，护住桃林。作为回报，道士们备下了分桃宝箱，开启后可获得15个经验桃子。\n",
+      "battle_type": "task1",
+      "enemy_guests": [
+        {
+          "key": "task_orchard_wraith",
+          "label": "孤魂野鬼"
+        },
+        {
+          "key": "task_orchard_wraith",
+          "label": "孤魂野鬼"
+        },
+        {
+          "key": "task_orchard_wraith",
+          "label": "孤魂野鬼"
+        },
+        {
+          "key": "task_orchard_wraith",
+          "label": "孤魂野鬼"
+        },
+        {
+          "key": "task_orchard_wraith",
+          "label": "孤魂野鬼"
+        },
+        {
+          "key": "task_orchard_wraith",
+          "label": "孤魂野鬼"
+        }
+      ],
+      "enemy_technology": {
+        "level": 3,
+        "guest_level": 36,
+        "guest_bonus": 0.23
+      },
+      "drop_table": {
+        "mission_chest_v3_taozi_fenban": 1
+      },
+      "daily_limit": 1,
+      "mission_card_daily_limit": 0
+    },
+    "simian_chuge": {
+      "key": "simian_chuge",
+      "name": "四面楚歌",
+      "difficulty": "advanced",
+      "description": "楚汉相争时期，项羽、刘邦于荥阳、成皋相持两年多。项羽因腹背受敌，粮尽援绝，被迫与刘邦订立和约，以鸿沟为界，东归楚、西属汉。次年，刘邦、韩信、刘贾、彭越、英布等各路汉军约计40万人与10万楚军于垓下展开决战。汉军以韩信率军居中，将军孔熙为左翼、陈贺为右翼，刘邦率部跟进，将军周勃断后。韩信挥军进攻失利，引兵后退，命左、右翼军继续攻击。楚军迎战不利，韩信再挥军反击。楚军大败，退入壁垒坚守，被汉军重重包围。楚军屡战不胜，兵疲食尽。\n\n张良又命围困项羽的各营兵士吹奏楚乐，楚兵闻之，顿时涌起思乡之情，军心涣散。项羽疑心汉军已尽占楚地，与虞姬对饮帐中，慷慨悲歌，虞姬随声相和，帐中将士无不落泪。诀别之后，项羽跨上乌骓，率八百骑突围而去，至乌江时身边仅余二十六人。楚军危在旦夕，庄园主可愿发兵相助，为他们争得一线生机？\n",
+      "battle_type": "task1",
+      "enemy_guests": [
+        {
+          "key": "task_simian_chuge_hanxin_boss",
+          "label": "韩信",
+          "skills": [
+            "stratagem_burst"
+          ]
+        },
+        {
+          "key": "task_simian_chuge_pengyue_boss",
+          "skills": [
+            "city_felling_strike"
+          ]
+        },
+        {
+          "key": "task_simian_chuge_yingbu_boss",
+          "skills": [
+            "city_felling_strike"
+          ]
+        }
+      ],
+      "enemy_troops": {
+        "dao_sheng": 1150,
+        "qiang_wang": 1150
+      },
+      "enemy_technology": {
+        "level": 10,
+        "guest_level": 100,
+        "guest_bonus": 0.82
+      },
+      "drop_table": {
+        "silver": 70000,
+        "mission_chest_v3_simian_chuge": 1
+      },
+      "daily_limit": 3,
+      "mission_card_daily_limit": 2
+    },
+    "manzu_ruqin": {
+      "key": "manzu_ruqin",
+      "name": "蛮族入侵",
+      "difficulty": "advanced",
+      "description": "北方的蛮族首领大胡子单于觊觎中原的土地已久，如今终于集结大军，挥师南下。一场战乱即将席卷而来，中原的庄主们却还浑然不知。军中有个名叫蒲巴乙的小伙子，父亲是胡人，母亲是汉人，平日只想安稳度日，却被强征入伍，在军营中干起了杂活。\n\n话说那日，他为参加“村有好男儿”的比赛，正在山坡上练歌，刚唱了一句就被人一棍打晕。醒来时，他和村里的许多壮丁已经身在军营。想到中原百姓即将遭受兵灾，他再也坐不住了，决心赶去报信，让庄主们早作准备。于是，他偷了一匹马，趁着夜色逃出军营，向中原疾驰而去。\n",
+      "battle_type": "task1",
+      "is_defense": true,
+      "enemy_guests": [
+        {
+          "key": "task_barbarian_chanyu",
+          "label": "单于"
+        }
+      ],
+      "enemy_technology": {
+        "level": 10,
+        "guest_level": 100,
+        "guest_bonus": 0.95
+      },
+      "enemy_troops": {
+        "qiang_wang": 2500,
+        "arrow_god": 2000,
+        "bloodthirsty_cavalry": 2000
+      },
+      "drop_table": {
+        "silver": 85000,
+        "mission_chest_v3_manzu_ruqin": 1
+      },
+      "daily_limit": 3,
+      "mission_card_daily_limit": 2
+    },
+    "zhuiji_manzu": {
+      "key": "zhuiji_manzu",
+      "name": "追击蛮族",
+      "difficulty": "advanced",
+      "description": "蛮族南下之际，蒲巴乙为救中原百姓，偷偷逃出军营，一路向南报信。他日夜兼程，连坐骑都累死在了途中，终于在七天七夜后赶到庄园。各地庄主得知敌军将至，立即停下彼此间的争斗，联手布置伏兵，要给大胡子单于来个“瓮中捉鳖”。\n\n很快，蛮族军队开始攻城略地，沿途只遇到零星抵抗。轻易得来的胜利让他们渐渐放松了戒备，大胡子单于甚至开始幻想在关内放牧的情景，浑然不知自己正一步步走进庄主们布下的罗网。\n\n一天夜里，庄主们趁敌军松懈，率兵突袭军营。守军猝不及防，转眼溃不成军，大胡子单于也带着残兵仓皇北逃。如今敌军阵脚未稳，正是乘胜追击的时机。请庄园主率军截住他们的退路，扫清边境的后患。\n",
+      "battle_type": "task1",
+      "enemy_guests": [
+        {
+          "key": "task_barbarian_chanyu",
+          "label": "单于"
+        }
+      ],
+      "enemy_troops": {
+        "qiang_wang": 1200
+      },
+      "enemy_technology": {
+        "level": 10,
+        "guest_level": 100,
+        "guest_bonus": 0.36
+      },
+      "drop_table": {
+        "silver": 55000,
+        "mission_chest_v3_zhuiji_manzu": 1
+      },
+      "daily_limit": 3,
+      "mission_card_daily_limit": 2
+    },
+    "liangshanbo_zhuyingtai": {
+      "key": "liangshanbo_zhuyingtai",
+      "name": "梁山伯与祝英台",
+      "difficulty": "intermediate",
+      "available_weekdays": [
+        1,
+        3,
+        5,
+        6,
+        7
+      ],
+      "description": "红罗山书院的书生梁山伯与女扮男装求学的祝英台在求学途中偶然相遇，二人一见如故，当下结为兄弟。三载同窗，情意在书声与山色间日渐深厚；待到英台学成归家，山伯一路相送十八里，英台屡借草木禽鸟暗寄芳心，山伯却迟迟未解。直到祝家厅前，英台换回红妆、手奉香茗，山伯方知“九弟即九妹”，二人遂私订终身。\n\n奈何祝家已受北马庄恶霸马文才蛊惑，应下婚约。待山伯依约前来议婚，只换得英台一腔泪语，道是姻缘已晚。山伯素来为人端方，交游甚广，诸多义士闻讯赶来，誓要助这对有情人冲破门第与礼法。他们细细勘定迎亲路线，在沿途埋下伏兵，又备足暗器，只待花轿启行时奋力抢亲。一场满载义气与正心的夺亲之战，即将打响。\n",
+      "battle_type": "task1",
+      "enemy_guests": [
+        {
+          "key": "orig_ma_wencai",
+          "label": "马文才",
+          "skills": [
+            "stratagem_burst"
+          ]
+        }
+      ],
+      "enemy_troops": {
+        "qiang_wang": 780,
+        "arrow_god": 780,
+        "dao_sheng": 780
+      },
+      "enemy_technology": {
+        "level": 8,
+        "guest_level": 88,
+        "guest_bonus": 0.46
+      },
+      "drop_table": {
+        "silver": 22000,
+        "mission_chest_v3_liangshanbo_zhuyingtai": 1
+      },
+      "base_travel_time": 2400,
+      "daily_limit": 3,
+      "mission_card_daily_limit": 3
+    },
+    "biyou_candeng": {
+      "key": "biyou_candeng",
+      "name": "封神之战：碧游残灯",
+      "difficulty": "advanced",
+      "description": "万仙阵外，截教败局已现。碧游宫阵旗折断，残灯将熄，周营与玉虚门人已封住阵门，准备将阵中余众一并清算。此时，一盏未灭的碧游残灯越过仙门禁制，落入庄园。灯火中传来截教残魂的求援：不是求逆转天命，也不是求替截教洗去旧罪，而是求庄园主入阵夺回第一面万仙阵旗，让尚未入榜、尚未作恶的门人有机会活着离开。\n\n庄园门客踏入阵门，从周营清剿军、玉虚巡阵者与失控剑痕之间杀出一条路。阵门之上，清算符诏仍在一笔一笔抹去榜外残名；阵门之下，碧游残灯只剩最后一线火光。若此战得胜，截教反攻便从这一点残火开始。\n",
+      "battle_type": "task1",
+      "enemy_guests": [
+        "task_wanxian_nangong_lie",
+        "task_wanxian_lu_xuanqing",
+        "task_wanxian_baihe_fushi",
+        "task_wanxian_zhuxian_canfeng",
+        "task_wanxian_yuzhu",
+        "task_wanxian_qingsuan_fuzhao"
+      ],
+      "enemy_troops": {
+        "dao_sheng": 860,
+        "qiang_wang": 800,
+        "arrow_god": 640
+      },
+      "enemy_technology": {
+        "level": 10,
+        "guest_level": 94,
+        "guest_bonus": 0.48
+      },
+      "drop_table": {
+        "silver": 75000,
+        "mission_chest_v3_biyou_candeng": 1,
+        "wanyin_flag_fragment": 1
+      },
+      "base_travel_time": 2400,
+      "daily_limit": 3,
+      "mission_card_daily_limit": 2
+    },
+    "shier_xianyin": {
+      "key": "shier_xianyin",
+      "name": "封神之战：十二仙印",
+      "difficulty": "advanced",
+      "description": "阵旗重燃后，万仙阵中层忽然降下十二道玉虚仙印。它们不是仙人本尊，却承载着阐教诸仙的法宝、道统与杀伐意志。哪吒杀星开路，杨戬玄功镇身，太乙神火焚阵，广成番天印压断截教气运。凡奉庄园主之命入阵相助截教者，皆被天命识作乱榜异数。\n\n若十二印合拢，截教残部将被重新压回死局；若仙印破碎，万仙阵中层便会重开，截教败兵也将第一次从逃亡转为反攻。此战不问天命宽恕，只问仙印能否挡住人间兵锋。\n",
+      "battle_type": "task1",
+      "entry_cost": {
+        "wanyin_flag_fragment": 1
+      },
+      "enemy_guests": [
+        "task_wanxian_nezha",
+        "task_wanxian_yangjian",
+        "task_wanxian_taiyi",
+        "task_wanxian_guangchengzi",
+        "task_wanxian_chijingzi",
+        "task_wanxian_cihang",
+        "task_wanxian_juliusun",
+        "task_wanxian_shier_xianyin"
+      ],
+      "enemy_troops": {
+        "jian_sheng": 2900
+      },
+      "enemy_technology": {
+        "level": 10,
+        "guest_level": 94,
+        "guest_bonus": 0.46
+      },
+      "drop_table": {
+        "silver": 100000,
+        "mission_chest_v3_shier_xianyin": 1,
+        "yuxu_broken_seal": 1
+      },
+      "base_travel_time": 2400,
+      "daily_limit": 2,
+      "mission_card_daily_limit": 2
+    },
+    "fengbang_tianmen": {
+      "key": "fengbang_tianmen",
+      "name": "封神之战：封榜天门",
+      "difficulty": "advanced",
+      "description": "十二仙印破碎后，封神榜裂开一页，天门显现。姜子牙持榜而立，燃灯道人点起过去佛灯，打神鞭化为天罚，榜上神名也从金光中逐一醒来。此战已不是救援，而是夺榜改命。封榜天门前，清算将落，截教最后一页榜外残命悬于一线。\n\n庄园主率门客直面封神榜、打神鞭与玉虚天罚，要证明一件事：天命可以定胜负，却不能把所有失败者都抹成灰烬。若此战得胜，封神大势仍会落下，但碧游残火将不再被天命彻底抹去。\n",
+      "battle_type": "task1",
+      "entry_cost": {
+        "yuxu_broken_seal": 1
+      },
+      "enemy_guests": [
+        "task_wanxian_randeng",
+        "task_wanxian_nanji_xianweng",
+        "task_wanxian_jiang_ziya",
+        "task_wanxian_dashenbian",
+        "task_wanxian_bangshangming",
+        "task_wanxian_yuxu_tianfa"
+      ],
+      "enemy_troops": {
+        "jian_sheng": 3900
+      },
+      "enemy_technology": {
+        "level": 10,
+        "guest_level": 100,
+        "guest_bonus": 0.48
+      },
+      "drop_table": {
+        "silver": 180000,
+        "mission_chest_v3_fengbang_tianmen": 1
+      },
+      "base_travel_time": 2400,
+      "daily_limit": 1,
+      "mission_card_daily_limit": 1
+    },
+    "zhuolu_zhongyuan": {
+      "key": "zhuolu_zhongyuan",
+      "name": "逐鹿中原",
+      "difficulty": "advanced",
+      "description": "封神乱局波及中原地脉，竟引动上古涿鹿之战的兵主命格。九黎战旗自地脉升起，蚩尤率风伯、雨师重开涿鹿战局，欲以兵锋再问中原归属。\n\n轩辕剑光在梦中示警：此战若败，中原龙脉将被九黎战旗夺走，人间秩序也会重新落入上古兵争。庄园主须率门客入阵，与蚩尤正面逐鹿，镇住中原气运。\n",
+      "battle_type": "task1",
+      "enemy_guests": [
+        "task_zhuolu_chiyou",
+        "task_zhuolu_fengbo",
+        "task_zhuolu_yushi",
+        "task_zhuolu_shitieshou",
+        "task_zhuolu_shitieshou",
+        "task_zhuolu_shitieshou"
+      ],
+      "enemy_troops": {
+        "quan_sheng": 4800
+      },
+      "enemy_technology": {
+        "level": 10,
+        "guest_level": 100,
+        "guest_bonus": 0.62
+      },
+      "drop_table": {
+        "silver": 130000,
+        "mission_chest_v3_zhuolu_zhongyuan": 1
+      },
+      "base_travel_time": 2400,
+      "daily_limit": 1,
+      "mission_card_daily_limit": 2
+    },
+    "guandu_zhizhan": {
+      "key": "guandu_zhizhan",
+      "name": "官渡之战",
+      "difficulty": "advanced",
+      "description": "袁绍拥河北四州之众，粮甲号称百万，正于官渡压境。曹军粮道危急，乌巢成为决定胜负的最后一线生机。\n\n袁绍亲率重兵镇守大营，庄园主须率军直面这位四世三公之后，冲破河北军阵，夺下官渡之战的胜局。战后有望从袁军遗库中寻得橙色装备。\n",
+      "battle_type": "task1",
+      "enemy_guests": [
+        {
+          "key": "task_guandu_yuanshao",
+          "label": "袁绍"
+        }
+      ],
+      "enemy_troops": {
+        "arrow_god": 8500
+      },
+      "enemy_technology": {
+        "level": 10,
+        "guest_level": 100,
+        "guest_bonus": 0.68,
+        "guest_skills": [
+          "stratagem_burst"
+        ]
+      },
+      "drop_table": {
+        "silver": 120000,
+        "mission_chest_v3_guandu_zhizhan": 1
+      },
+      "base_travel_time": 2400,
+      "daily_limit": 1,
+      "mission_card_daily_limit": 2
+    },
+    "huashan_lunjian_advanced": {
+      "key": "huashan_lunjian_advanced",
+      "name": "华山论剑",
+      "display_order": 1000,
+      "difficulty": "advanced",
+      "description": "天下风云出我辈，一入江湖岁月催。皇图霸业谈笑中，不胜人生一场醉。\n\n一张没有落款的论剑帖，自华山传入江湖。有人说，发帖之人要在绝顶重排天下高手座次；有人说，山巅藏着一坛开封即能忘忧的陈年好酒；还有人信誓旦旦地表示，自己只是路过，绝不是专程来抢宝箱的。消息传开后，闭关的出关了，隐姓埋名的改回本名了，连多年不肯下山的老前辈也开始认真挑选登山鞋。\n\n华山绝顶，九位高手已联袂摆下论剑之阵。扫地僧守心，张三丰守意，独孤求败守剑，东方不败守影；石破天、黄裳、阿青、逍遥子与王重阳也已在峰顶等候。这里没有客套寒暄，也没有凭年龄论资排辈，想在江湖留下名字，便把手中兵刃亮出来说话。\n\n此战只许门客登场。庄园主若能胜过九位高手，便可赢得封存已久的武林宝箱。至于箱中是震动江湖的神兵奇珍，还是某位醉仙留下的压箱底玩意儿，只有最后站着的人，才有资格亲手打开。\n",
+      "battle_type": "task1",
+      "guest_only": true,
+      "enemy_guests": [
+        {
+          "key": "hero_sao_di_seng",
+          "label": "扫地僧",
+          "skills": [
+            "iron_wall_heart",
+            "last_chance_revival"
+          ]
+        },
+        {
+          "key": "hero_zhang_sanfeng",
+          "label": "张三丰",
+          "skills": [
+            "taiyi_wind",
+            "draw_enemy_blades"
+          ]
+        },
+        {
+          "key": "hero_dugu_qiubai",
+          "label": "独孤求败",
+          "skills": [
+            "fatal_chain_sword",
+            "prison_break_blade"
+          ]
+        },
+        {
+          "key": "hero_dongfang_bubai",
+          "label": "东方不败",
+          "skills": [
+            "flower_rain",
+            "meteor_pierce_moon"
+          ]
+        },
+        {
+          "key": "hero_shi_zhongjian",
+          "label": "石破天",
+          "skills": [
+            "dragon_roar",
+            "desperate_beast"
+          ]
+        },
+        {
+          "key": "task_huashan_huang_shang",
+          "label": "黄裳"
+        },
+        {
+          "key": "hero_a_qing",
+          "label": "阿青",
+          "skills": [
+            "city_felling_strike",
+            "meteor_pierce_moon"
+          ]
+        },
+        {
+          "key": "hero_xiaoyao_zi",
+          "label": "逍遥子",
+          "skills": [
+            "taiyi_wind",
+            "soul_erode"
+          ]
+        },
+        {
+          "key": "hero_wang_chongyang",
+          "label": "王重阳",
+          "skills": [
+            "thunder_nine_heavens",
+            "comrade_command"
+          ]
+        }
+      ],
+      "enemy_technology": {
+        "level": 10,
+        "guest_level": 100,
+        "guest_bonus": 1.6
+      },
+      "drop_table": {
+        "silver": 120000,
+        "mission_chest_v3_huashan_lunjian_advanced": 1
+      },
+      "base_travel_time": 2400,
+      "daily_limit": 1,
+      "mission_card_daily_limit": 2
+    },
+    "sishui_huaxiong_chengwei": {
+      "key": "sishui_huaxiong_chengwei",
+      "name": "飞将浮沉录：汜水关华雄逞威",
+      "display_order": 1001,
+      "difficulty": "advanced",
+      "description": "汜水关的酒还温着，华雄已经把联军先锋的名册划掉了一大半。他站在关楼上敲着大斧，逢人便问“还有谁”，问得守军都开始替对面捏汗——毕竟再这样下去，联军可能要先输掉士气，再输掉晚饭。\n\n庄园主必须带门客杀穿西凉军，给这位“汜水关话事人”一个正式答复。击败华雄后，夺走军帐中的汜水关战报；那张薄薄的纸，记录着虎牢关布防，也记录着华雄从“逞威”到“闭嘴”的全过程。\n",
+      "battle_type": "task1",
+      "enemy_guests": [
+        {
+          "key": "task_sishui_huaxiong",
+          "label": "华雄"
+        }
+      ],
+      "enemy_troops": {
+        "dao_sheng": 1860,
+        "qiang_wang": 1720,
+        "arrow_god": 1410
+      },
+      "enemy_technology": {
+        "level": 10,
+        "guest_level": 100,
+        "guest_bonus": 0.92
+      },
+      "drop_table": {
+        "silver": 85000,
+        "mission_chest_v3_sishui_huaxiong_chengwei": 1,
+        "sishui_battle_report": 1
+      },
+      "base_travel_time": 2400,
+      "daily_limit": 1,
+      "mission_card_daily_limit": 2
+    },
+    "hulao_qunying_zhan_lvbu": {
+      "key": "hulao_qunying_zhan_lvbu",
+      "name": "飞将浮沉录：虎牢关群英战吕布",
+      "display_order": 1002,
+      "difficulty": "advanced",
+      "description": "汜水关的战报还没捂热，虎牢关的战鼓已经震得杯中茶水自己站了起来。吕布骑赤兔、执方天画戟，单骑出阵便把诸侯联军的气势砍成了好几段；有人提议讲道理，有人提议先撤退，最后大家一致决定——还是派最能打的上去试试。\n\n进入此关需要消耗一份「汜水关战报」。庄园主须在虎牢关前正面击破吕布，并从战场遗物里搜寻方天画戟、龙鳞战甲与赤兔马的踪迹。若能活着离开，还要记得把虎牢关战旗带走——它将是下一场麻烦的入场券。\n",
+      "battle_type": "task1",
+      "entry_cost": {
+        "sishui_battle_report": 1
+      },
+      "enemy_guests": [
+        {
+          "key": "task_hulao_lvbu",
+          "label": "吕布"
+        }
+      ],
+      "enemy_troops": {
+        "qiang_wang": 4000
+      },
+      "enemy_technology": {
+        "level": 10,
+        "guest_level": 100,
+        "guest_bonus": 0.72,
+        "guest_skills": [
+          "dragon_roar"
+        ]
+      },
+      "drop_table": {
+        "silver": 110000,
+        "mission_chest_v3_hulao_qunying_zhan_lvbu": 1,
+        "hulao_war_banner": 1
+      },
+      "base_travel_time": 2400,
+      "daily_limit": 1,
+      "mission_card_daily_limit": 2
+    },
+    "baimenlou_mingyun_jueze": {
+      "key": "baimenlou_mingyun_jueze",
+      "name": "飞将浮沉录：白门楼命运抉择",
+      "display_order": 1003,
+      "difficulty": "advanced",
+      "description": "虎牢关战旗染血之后，曹军围住下邳，白门楼成了吕布最后的落脚处。高顺在整军，张辽在寻找退路，陈宫在推演一条不必投降的路，臧霸守着最后的旧部；而吕布仍相信，只要再给他一次冲阵的机会，天下就还没有真正决定谁会输。\n\n然而江湖传闻，白门楼风声最紧时，总有一张没有落款的招贤帖在暗中流转。若它最终落到有缘人手中，史书上那句“吕布死于白门楼”未必还能照抄，城楼之下或许会多出一位改旗易帜的绝世猛将；只是新东家能不能压住他的脾气，就要看庄园主自己的本事了。\n\n进入此关需要消耗一面「虎牢关战旗」。庄园主须击破吕布、高顺、张辽、陈宫与臧霸的合围，替这段乱世故事写下最后一笔。\n",
+      "battle_type": "task1",
+      "entry_cost": {
+        "hulao_war_banner": 1
+      },
+      "enemy_guests": [
+        {
+          "key": "task_baimenlou_lvbu",
+          "label": "吕布"
+        },
+        {
+          "key": "task_baimenlou_gaoshun",
+          "label": "高顺"
+        },
+        {
+          "key": "task_baimenlou_zhangliao",
+          "label": "张辽"
+        },
+        {
+          "key": "task_baimenlou_chengong",
+          "label": "陈宫"
+        },
+        {
+          "key": "task_baimenlou_zangba",
+          "label": "臧霸"
+        }
+      ],
+      "enemy_troops": {
+        "arrow_god": 4800
+      },
+      "enemy_technology": {
+        "level": 10,
+        "guest_level": 100,
+        "guest_bonus": 0.64
+      },
+      "drop_table": {
+        "silver": 180000,
+        "mission_chest_v3_baimenlou_mingyun_jueze": 1
+      },
+      "base_travel_time": 2400,
+      "daily_limit": 1,
+      "mission_card_daily_limit": 1
+    },
+    "yaolu_hujing": {
+      "key": "yaolu_hujing",
+      "name": "药庐护经",
+      "difficulty": "junior",
+      "description": "山中药师携经归庐，却被成群盗匪堵住山道。刀客结阵护住匪首，匪首伺机快攻。护送药师脱险，药庐愿以珍藏经卷相赠。",
+      "battle_type": "task1",
+      "is_defense": false,
+      "guest_only": false,
+      "enemy_guests": [
+        {
+          "key": "task_cultivation_road_blade",
+          "skills": [
+            "iron_wall_heart"
+          ],
+          "label": "拦路刀客"
+        },
+        {
+          "key": "task_cultivation_road_blade",
+          "skills": [
+            "iron_wall_heart"
+          ],
+          "label": "拦路刀客"
+        },
+        {
+          "key": "task_cultivation_road_blade",
+          "skills": [
+            "iron_wall_heart"
+          ],
+          "label": "拦路刀客"
+        },
+        {
+          "key": "task_cultivation_road_blade",
+          "skills": [
+            "iron_wall_heart"
+          ],
+          "label": "拦路刀客"
+        },
+        {
+          "key": "task_cultivation_road_blade",
+          "skills": [
+            "iron_wall_heart"
+          ],
+          "label": "拦路刀客"
+        },
+        {
+          "key": "task_cultivation_road_blade",
+          "skills": [
+            "iron_wall_heart"
+          ],
+          "label": "拦路刀客"
+        },
+        {
+          "key": "task_cultivation_bandit_leader",
+          "skills": [],
+          "label": "劫经匪首"
+        }
+      ],
+      "enemy_troops": {},
+      "enemy_technology": {
+        "level": 4,
+        "guest_level": 32,
+        "guest_bonus": 0.15
+      },
+      "entry_cost": {},
+      "drop_table": {
+        "mission_chest_v3_yaolu_hujing": 1
+      },
+      "probability_drop_table": {},
+      "available_weekdays": [],
+      "display_order": 9,
+      "base_travel_time": 2400,
+      "daily_limit": 2,
+      "mission_card_daily_limit": 0
+    },
+    "xisui_yougu": {
+      "key": "xisui_yougu",
+      "name": "洗髓幽谷",
+      "difficulty": "intermediate",
+      "description": "幽谷药香不散，剑客结阵守谷，药师以言语扰敌。闯过守谷人的考验，便可带走谷中修行珍品。只重护甲，未必挡得住药师的攻势。",
+      "battle_type": "task1",
+      "is_defense": false,
+      "guest_only": false,
+      "enemy_guests": [
+        {
+          "key": "task_cultivation_valley_swordsman",
+          "skills": [
+            "iron_wall_heart"
+          ],
+          "label": "守谷剑客"
+        },
+        {
+          "key": "task_cultivation_valley_swordsman",
+          "skills": [
+            "iron_wall_heart"
+          ],
+          "label": "守谷剑客"
+        },
+        {
+          "key": "task_cultivation_valley_swordsman",
+          "skills": [
+            "iron_wall_heart",
+            "fatal_chain_sword"
+          ],
+          "label": "守谷剑客"
+        },
+        {
+          "key": "task_cultivation_valley_healer",
+          "skills": [
+            "flower_rain",
+            "steadfast_planning"
+          ],
+          "label": "幽谷药师"
+        },
+        {
+          "key": "task_cultivation_valley_healer",
+          "skills": [
+            "flower_rain",
+            "steadfast_planning"
+          ],
+          "label": "幽谷药师"
+        },
+        {
+          "key": "task_cultivation_valley_healer",
+          "skills": [
+            "flower_rain",
+            "steadfast_planning"
+          ],
+          "label": "幽谷药师"
+        }
+      ],
+      "enemy_troops": {
+        "quan_ba": 2010
+      },
+      "enemy_technology": {
+        "level": 8,
+        "guest_level": 78,
+        "guest_bonus": 0.32
+      },
+      "entry_cost": {},
+      "drop_table": {
+        "mission_chest_v3_xisui_yougu": 1
+      },
+      "probability_drop_table": {},
+      "available_weekdays": [],
+      "display_order": 1000,
+      "base_travel_time": 2400,
+      "daily_limit": 2,
+      "mission_card_daily_limit": 0
+    },
+    "yijin_mijing": {
+      "key": "yijin_mijing",
+      "name": "易筋秘境",
+      "difficulty": "advanced",
+      "description": "古寺深处别有洞天。金刚护法引敌护阵，明心护法诵经伤敌，伏魔护法快攻破阵。胜过三位护法，可获经卷、灵丹与遗留武学。",
+      "battle_type": "task1",
+      "is_defense": false,
+      "guest_only": false,
+      "enemy_guests": [
+        {
+          "key": "task_cultivation_vajra_guard",
+          "label": "金刚护法",
+          "skills": [
+            "iron_wall_heart",
+            "draw_enemy_blades"
+          ]
+        },
+        {
+          "key": "task_cultivation_mind_guard",
+          "label": "明心护法",
+          "skills": [
+            "tangseng_sermon",
+            "steadfast_planning"
+          ]
+        },
+        {
+          "key": "task_cultivation_demon_guard",
+          "label": "伏魔护法",
+          "skills": [
+            "meteor_pierce_moon"
+          ]
+        }
+      ],
+      "enemy_troops": {
+        "quan_sheng": 3400
+      },
+      "enemy_technology": {
+        "level": 9,
+        "guest_level": 97,
+        "guest_bonus": 0.6
+      },
+      "entry_cost": {},
+      "drop_table": {
+        "mission_chest_v3_yijin_mijing": 1
+      },
+      "probability_drop_table": {},
+      "available_weekdays": [],
+      "display_order": 1000,
+      "base_travel_time": 2400,
+      "daily_limit": 1,
+      "mission_card_daily_limit": 0
+    },
+    "guild_personal_zhenlong_qipu": {
+      "key": "guild_personal_zhenlong_qipu",
+      "name": "白蛇盗仙草",
+      "display_order": 1301,
+      "difficulty": "junior",
+      "description": "端午一杯雄黄酒，白素贞现出原形，许仙惊惧倒地，命悬一线。为救丈夫，白素贞远赴昆仑仙山，求取能起死回生的灵芝仙草。帮会收到小青的求援，请你带门客入山相助。\n\n仙草近在眼前，鹤童与鹿童却拦住去路：鹤童身法轻灵，以奇策突袭扰乱来人；鹿童守住药圃，以铁壁心法抵挡攻势。击退二童，助白素贞带草归杭，让断魂之人重回人间。\n",
+      "battle_type": "task1",
+      "guest_only": true,
+      "enemy_guests": [
+        {
+          "key": "task_legend_crane_attendant",
+          "label": "鹤童",
+          "skills": [
+            "stratagem_burst"
+          ]
+        },
+        {
+          "key": "task_legend_deer_attendant",
+          "label": "鹿童",
+          "skills": [
+            "iron_wall_heart"
+          ]
+        }
+      ],
+      "enemy_technology": {
+        "level": 5,
+        "guest_level": 40,
+        "guest_bonus": 0.0
+      },
+      "drop_table": {
+        "silver": 40000,
+        "grain": 50000,
+        "guild_contribution": 100,
+        "red_ruby": {
+          "chance": 0.1,
+          "count": {
+            "min": 1,
+            "max": 2
+          }
+        }
+      },
+      "available_weekdays": [],
+      "base_travel_time": 2400,
+      "daily_limit": 10,
+      "mission_card_daily_limit": 0
+    },
+    "guild_personal_shaolin_night_shadow": {
+      "key": "guild_personal_shaolin_night_shadow",
+      "name": "八仙渡东海",
+      "display_order": 1302,
+      "difficulty": "intermediate",
+      "description": "八仙行至东海，不乘云驾雾，各执法宝渡海：铁拐李抛下葫芦，汉钟离展开芭蕉扇，吕洞宾踏剑逐浪，何仙姑立于荷花之上。正当众仙各显神通，海面忽然翻涌，龙宫水族拦住去路。\n\n蟹将横甲在前，引敌护阵；虾兵持刃突进，专打立足未稳之人；东海龙王居中发出龙吟，震得浪头齐起。帮会应邀助阵，请你带门客破开水族封锁，助八仙平安渡海。\n",
+      "battle_type": "task1",
+      "guest_only": true,
+      "enemy_guests": [
+        {
+          "key": "task_legend_crab_general",
+          "label": "蟹将",
+          "skills": [
+            "iron_wall_heart",
+            "draw_enemy_blades"
+          ]
+        },
+        {
+          "key": "task_legend_shrimp_vanguard",
+          "label": "虾兵先锋",
+          "skills": [
+            "meteor_pierce_moon"
+          ]
+        },
+        {
+          "key": "task_legend_east_sea_dragon",
+          "label": "东海龙王",
+          "skills": [
+            "dragon_roar"
+          ]
+        }
+      ],
+      "enemy_technology": {
+        "level": 9,
+        "guest_level": 94,
+        "guest_bonus": 0.72
+      },
+      "drop_table": {
+        "silver": 120000,
+        "grain": 150000,
+        "guild_contribution": 300,
+        "red_ruby": {
+          "chance": 0.2,
+          "count": {
+            "min": 1,
+            "max": 3
+          }
+        }
+      },
+      "available_weekdays": [],
+      "base_travel_time": 2400,
+      "daily_limit": 10,
+      "mission_card_daily_limit": 0
+    },
+    "zhanlong_yanshan_shizi": {
+      "key": "zhanlong_yanshan_shizi",
+      "name": "战龙在野第一关：北地燕山初识子龙",
+      "display_order": 1004,
+      "difficulty": "advanced",
+      "description": "北地入秋，燕山古道霜寒马瘦。连年兵乱让沿途村庄十室九空，逃难百姓带着仅剩的粮食与家当，沿山道向南求生。溃兵出身的寨主铁背熊却盘踞险隘，劫粮掠财，将不肯交出财物的百姓扣在山口。商路由此断绝，附近村民也无人敢再上山。\n\n庄园主押运物资途经山下，忽有伤者拦路求援：一名白袍小将为救被困百姓，独骑闯入匪阵，已在山口苦战多时。此人自称常山赵云，枪法凌厉，却因顾念身后老幼，始终无法放手突围。铁背熊披甲持锤堵住正道，故意招锋引敌，坡上弓手正趁他吸引火力之际张弓搭箭。\n\n山道狭窄，伏兵将成。还请庄园主率门客抢攻坡口，击溃拦路匪众，助这位素未谋面的白袍小将解开眼前危局。坡上三千八百箭神蓄势待发，拳系护院可凭护身功夫抵住开场箭雨，伺机逼近弓阵；门客则须牵制寨主，提防迎面砸下的重锤。\n",
+      "battle_type": "task1",
+      "enemy_guests": [
+        {
+          "key": "task_zhanlong_tiebeixiong",
+          "label": "燕山寨主·铁背熊"
+        }
+      ],
+      "enemy_troops": {
+        "dao_sheng": 250,
+        "qiang_wang": 250,
+        "arrow_god": 3800
+      },
+      "enemy_technology": {
+        "level": 10,
+        "guest_level": 92,
+        "guest_bonus": 0.5
+      },
+      "drop_table": {
+        "silver": 110000,
+        "mission_chest_v3_zhanlong_yanshan_shizi": 1,
+        "zhanlong_white_horse_token": 1
+      },
+      "available_weekdays": [],
+      "base_travel_time": 2400,
+      "daily_limit": 1,
+      "mission_card_daily_limit": 2
+    },
+    "zhanlong_changban_tuwei": {
+      "key": "zhanlong_changban_tuwei",
+      "name": "战龙在野第二关：龙战长坂七进七出",
+      "display_order": 1005,
+      "difficulty": "advanced",
+      "description": "荆襄骤变，曹军铁骑昼夜南下。刘备携百姓撤往江陵，军民相杂，车仗连绵，行至当阳长坂时，被曹军前锋追及。仓促之间，队伍四散，粮车倾覆，家眷失落；漫山遍野尽是奔逃的人影，呼救声淹没在马蹄与战鼓之中。\n\n混乱之际，有人看见一员白袍将军逆着人潮杀回阵中，正是昔日燕山相识的赵子龙。刘备的家眷仍陷在重围深处，他不肯独自撤离，正在曹军阵间往返寻人。虎豹骑统领曹纯却已收拢精骑，以迅疾突击截杀外围接应之人，几条通往长坂桥的道路正被逐一封锁。\n\n旧日所赠的白马银枪令尚在手中，故人却已身陷生死之地。此行需消耗一枚「白马银枪令」，请庄园主率门客突入长坂乱军，击破曹纯与四千四百嗜血铁骑的拦截，替赵云打开接应之路。这支铁骑久经操练，冲锋迅猛，寻常兵种克制之法对它们无效。宜由善守的护院抵住第一轮冲击，再由门客伺机击倒曹纯，瓦解其督战之势。曹纯生命低于三成时将进入狂暴，运势增加100，虎豹奔袭改为同时攻击三人，切莫因他身负重伤便放松戒备。\n",
+      "battle_type": "task1",
+      "entry_cost": {
+        "zhanlong_white_horse_token": 1
+      },
+      "enemy_guests": [
+        {
+          "key": "task_zhanlong_caochun",
+          "label": "曹纯"
+        }
+      ],
+      "enemy_troops": {
+        "bloodthirsty_cavalry": 4400
+      },
+      "enemy_technology": {
+        "level": 10,
+        "levels": {
+          "wolf_force": 10,
+          "wolf_defense": 10,
+          "wolf_hp": 10,
+          "wolf_agility": 10,
+          "wolf_berserk": 5
+        },
+        "guest_level": 96,
+        "guest_bonus": 0.66
+      },
+      "drop_table": {
+        "silver": 130000,
+        "mission_chest_v3_zhanlong_changban_tuwei": 1,
+        "zhanlong_changban_guard_token": 1
+      },
+      "available_weekdays": [],
+      "base_travel_time": 2400,
+      "daily_limit": 1,
+      "mission_card_daily_limit": 2
+    },
+    "zhanlong_changban_duanqiao": {
+      "key": "zhanlong_changban_duanqiao",
+      "name": "战龙在野第三关：长坂桥张飞断水流",
+      "display_order": 1006,
+      "difficulty": "advanced",
+      "description": "长坂桥前，张飞横矛立马，怒目巡视来路。桥后树林烟尘滚滚，旌旗时隐时现，战马奔踏之声连绵不绝。逃来的散卒惊呼林中伏有百万大军，连追至岸边的曹军也勒马驻足，不敢贸然向前。\n\n庄园主率门客赶到桥头，尚未来得及通报身份，便被张飞一声断喝拦住。如今败军之中真假难辨，曹军又有乔装混入之嫌，他奉命守桥，绝不肯放来历未明的武装队伍靠近。桥后尚有百姓等待撤离，要取得信任，还须当面试过本领与胆色。\n\n桥后尘土愈起愈高，林中究竟藏着多少兵马，无人看得分明。眼前那杆丈八蛇矛却已缓缓抬起。此行需消耗一枚「长坂护主令」，请庄园主整顿队伍，迎接张翼德的桥头考验。张飞力猛甲坚、出手迅疾，虎啸龙吟更有震桥之威，生命低于两成后将同时攻击两人。宜由善守的门客接住重矛，辅以眩晕之术打断猛攻；护院则须挡住守桥铁骑，为同伴争取破阵的机会。\n",
+      "battle_type": "task1",
+      "entry_cost": {
+        "zhanlong_changban_guard_token": 1
+      },
+      "enemy_guests": [
+        {
+          "key": "task_zhanlong_zhangfei_bridge",
+          "label": "张飞"
+        }
+      ],
+      "enemy_troops": {
+        "bloodthirsty_cavalry": 5400
+      },
+      "enemy_troops_display": {
+        "bloodthirsty_cavalry": 1000000
+      },
+      "enemy_technology": {
+        "level": 10,
+        "levels": {
+          "wolf_force": 10,
+          "wolf_defense": 10,
+          "wolf_hp": 10,
+          "wolf_agility": 10,
+          "wolf_berserk": 5
+        },
+        "guest_level": 100,
+        "guest_bonus": 0.74
+      },
+      "drop_table": {
+        "silver": 150000,
+        "mission_chest_v3_zhanlong_changban_duanqiao": 1,
+        "zhanlong_dangyang_valor_letter": 1
+      },
+      "available_weekdays": [],
+      "base_travel_time": 2400,
+      "daily_limit": 1,
+      "mission_card_daily_limit": 2
+    },
+    "zhanlong_wuhu_shizhen": {
+      "key": "zhanlong_wuhu_shizhen",
+      "name": "战龙在野第四关：谁人德行服赵云",
+      "display_order": 1007,
+      "difficulty": "advanced",
+      "description": "自长坂一别，岁月流转，蜀中五虎如今已齐聚军前。庄园主昔日在燕山护民、长坂接应的经历，经赵云举荐传入刘备耳中。一封演武邀书送到庄园，邀众门客入营会武，也请庄园主当面谈一谈乱世之中如何待人、如何用人。\n\n演武场上，关羽按刀镇住阵脚，张飞持矛蓄势，赵云银枪穿阵，马超策马游走，黄忠在后方搭箭观阵。五人各有所长，彼此照应：重刀可破甲，蛇矛能聚力，银枪横扫三人、专击负伤之敌，快马压迫全阵，强弓专寻伤处。赵云虽是旧识，今日仍将亲自入阵，检验庄园门客的武艺与庄园主的临阵取舍。\n\n仁义之名须见诸行事，举荐之情也须以本领相承。此行需消耗一封「当阳义勇书」，请庄园主率众赴约，在五虎合阵之前展现庄园的担当。\n",
+      "battle_type": "task1",
+      "entry_cost": {
+        "zhanlong_dangyang_valor_letter": 1
+      },
+      "enemy_guests": [
+        {
+          "key": "task_zhanlong_guanyu",
+          "label": "关羽"
+        },
+        {
+          "key": "task_zhanlong_zhangfei",
+          "label": "张飞"
+        },
+        {
+          "key": "task_zhanlong_zhaoyun",
+          "label": "赵云"
+        },
+        {
+          "key": "task_zhanlong_machao",
+          "label": "马超"
+        },
+        {
+          "key": "task_zhanlong_huangzhong",
+          "label": "黄忠"
+        }
+      ],
+      "enemy_troops": {
+        "qiang_wang": 3500
+      },
+      "enemy_technology": {
+        "level": 10,
+        "guest_level": 100,
+        "guest_bonus": 0.4
+      },
+      "drop_table": {
+        "silver": 180000,
+        "mission_chest_v3_zhanlong_wuhu_shizhen": 1
+      },
+      "available_weekdays": [],
+      "base_travel_time": 2400,
+      "daily_limit": 1,
+      "mission_card_daily_limit": 1
+    },
+    "guild_personal_yanziwu_secret_letter": {
+      "key": "guild_personal_yanziwu_secret_letter",
+      "name": "沉香劈山救母",
+      "display_order": 1303,
+      "difficulty": "advanced",
+      "description": "三圣母因与凡人相爱，被二郎神压在华山之下。沉香长大后得知身世，历经艰险，终于持斧来到山前。山腹深处，母亲的声音依稀可闻；山门之外，守山之阵尚未松动。\n\n梅山守将披甲当关，哮天犬踏石扑来，二郎神持三尖两刃刀立于高处。帮会愿为这场救母之行出一份力，请你带门客迎战守军，为沉香争得劈山的一刻，让母子终能相见。\n",
+      "battle_type": "task1",
+      "guest_only": true,
+      "enemy_guests": [
+        {
+          "key": "task_legend_meishan_guard",
+          "label": "梅山守将",
+          "skills": [
+            "iron_wall_heart",
+            "draw_enemy_blades"
+          ]
+        },
+        {
+          "key": "task_legend_celestial_hound",
+          "label": "哮天犬",
+          "skills": [
+            "meteor_pierce_moon",
+            "desperate_beast"
+          ]
+        },
+        {
+          "key": "task_legend_erlang_shen",
+          "label": "二郎神",
+          "skills": [
+            "shenyi_poxu",
+            "steadfast_planning"
+          ]
+        }
+      ],
+      "enemy_technology": {
+        "level": 10,
+        "guest_level": 100,
+        "guest_bonus": 0.78
+      },
+      "drop_table": {
+        "silver": 280000,
+        "grain": 350000,
+        "guild_contribution": 600,
+        "red_ruby": {
+          "chance": 0.28,
+          "count": {
+            "min": 1,
+            "max": 5
+          }
+        }
+      },
+      "available_weekdays": [],
+      "base_travel_time": 2400,
+      "daily_limit": 10,
+      "mission_card_daily_limit": 0
+    }
+  },
+  "methodology": {
+    "data_scope": "按当前工作区YAML中的任务、敌将、技能、兵种与科技配置评估；不读取运行中游戏库的旧参数",
+    "threshold": 0.7,
+    "rating": "在首次达到70%胜率的相邻基准梯度间插值并向上取整为1至128分；最高梯度仍未达标时记128分",
+    "icons": "4星=1月亮，4月亮=1太阳，4太阳=1皇冠；允许不同图标混合显示，128分=双皇冠",
+    "players": "贴合真实玩家成长：前期以绿/蓝门客为主，中后期逐步过渡到全紫，终局最多3名橙将（17紫3橙），2武1文循环；使用对应阶段可获取的合法技能书（最多3槽）与真实6~7槽装备属性（含气血、幸运、带兵容量）",
+    "troops": "遵守各梯度真实带兵容量；一阶→二阶→十阶护院逐级成长；10~11档终局梯度启用五行相克配兵；仅门客任务禁用护院；己方科技独立于敌方科技",
+    "defense": "保留攻守侧翻转并计入与梯度科技同级的满血城墙与箭塔，守军按同档常规规模保守估算；正式防守可使用全体闲置门客和库存护院",
+    "player_bonuses": "玩家采用基准科技与标准品质模板，不计器械光环、帮会科技与绝世名将专属被动；最高档11档用于衡量常规17紫3橙毕业线，超越该线的终极副本（如昆仑封天坛）需配合绝世橙将、器械与帮会科技攻坚",
+    "limitations": "相对难度参考；不承诺特定实际门客、装备或技能搭配必定通关"
+  },
+  "total_battles": 20680,
+  "elapsed_seconds": 45.19,
+  "source_sha256": {
+    "data/mission_templates.yaml": "78e299dbf93fc5e57204657ab994f2d3d4a28d10136d056523b6ffd1db91c720",
+    "data/guest_skills.yaml": "2888eabc49f3ba9ac6244c574ebcc069e07813d85fd2d7567d3d17c63eadd6b2",
+    "data/guest_templates.yaml": "f1f2dc9f7848ff459f04cfd94b24d649d7952e28e456378dc45401ee775eba0b",
+    "data/guest_growth_rules.yaml": "c3ac24912ae8a63e14668fbc12c74935e75a9998835c5a62305e79d329a6da7f",
+    "data/troop_templates.yaml": "2a9364ba494f1c1f86f96035b02008be3c3a0e7c77d258cce1f4f43af94868d8",
+    "data/technology_templates.yaml": "f6f9ce575f137184cf7a41b1bddc766d8c10b02d34c518ef62a378fb00484752",
+    "gameplay/services/city_defense_rules.py": "2a4a55a11827357eeb84d2b36a77261e00c32ced8deab474e71ac222cf942c16",
+    "data/guests/base.yaml": "783b435f22fc3e28fdca63bde8704a05c827fc9121f26d16cc826a03c911f5ef",
+    "data/guests/chiyou_exchange.yaml": "2980bbb6b4a15f78c722a193863700f4d5b61a2765e68545db134cb5ac77a65b",
+    "data/guests/chongyang.yaml": "719a29a34dffeb91d823dc8e0c15003783dd03e9bee688c8256c98640ec4b640",
+    "data/guests/cultivation.yaml": "015e84c4a3ad4bb41926dab1ff0d28e7248dd856d0a304ee30372b66d0d7434a",
+    "data/guests/custom.yaml": "148ddf784361cdadb4f1d158b64f9bf746da1fc6e1dc5e3994d08151e4bfac83",
+    "data/guests/fengyun.yaml": "01df7aaa235383f84d4e18fce338e0b67db95a4c7a48944d331027a95c193b9f",
+    "data/guests/folk_legends.yaml": "9f94a6614bd32c1a700eb9684c42be0eb97615c1446a896b28a1d47e0a534f45",
+    "data/guests/gulong.yaml": "c7f11d51448963e751c05b4f617fd08d72b1810088c7396c0d048d951004a38f",
+    "data/guests/gulong_ilrock_01.yaml": "998989a367a43c0472d94d19293f2e3403b465075ac0a312f986cd26d6b1d132",
+    "data/guests/hermits.yaml": "9ad31681221b4ba7c925efb58d318202c31e43a5c90f912d67f8b2716332d3d8",
+    "data/guests/history_ilrock_01.yaml": "f4769916b59db8511f682e174bd4431f0504746ce70a81284b6610fecadc9053",
+    "data/guests/history_mingqing_01.yaml": "7c92c25e75c72cd42651b2b34ba1e9214e3144a2638af850c5b350abd83ffdac",
+    "data/guests/history_mingqing_02.yaml": "8cf8766108a38b079de9714d1cf6f9951a0ba4e3d721269f9ef5e931973ff1e1",
+    "data/guests/history_mingqing_03.yaml": "15687a415291b7a493ec6885996b6ac790b5847459150cd4d5acf59593d4203f",
+    "data/guests/history_mingqing_04.yaml": "eb9022075345dc54ee9b763719dd1eb10b59975a2feb5133077a654833ce25a7",
+    "data/guests/history_mingqing_05.yaml": "3dab9a75206cc795c4dfb9bb2abe4bf715e388711036189018a856171c51473c",
+    "data/guests/history_mingqing_06.yaml": "7d09108cb31fe26147b80be1cafdbf4dd7670b0a8206f68453c4e0e3f06b3556",
+    "data/guests/history_mingqing_07.yaml": "1b5007046e41f8385875398f122f51da39ab899a1b011d0b9820d66811f9d3e5",
+    "data/guests/history_mingqing_08.yaml": "1d01cf8d6afabd5e2bf0900f2659bdba72f7434e5d4c1f3cb16fac75d6977642",
+    "data/guests/history_mingqing_09.yaml": "d0dc0acf20e108e5d4f8d05d8194d39bd91c3580dbc6b97e9e83222417994a9d",
+    "data/guests/history_mingqing_10.yaml": "9797c4cd115143d6dfacc185283be3782ede9b0f81362730c31dad9abf6df925",
+    "data/guests/history_qinhan_01.yaml": "738456fa5a0293cf19fc817623c80c1db55a5de79e65bb48f0f7d7ad9c7f8f87",
+    "data/guests/history_qinhan_02.yaml": "bc0019e93e872017ad58a25c83f94d8355ca74677cb2c270bcb802475ad9eb7c",
+    "data/guests/history_qinhan_03.yaml": "c6ebafbfd89a77270949608b3d471de51afbd5db290df564c1cd80c639157564",
+    "data/guests/history_qinhan_04.yaml": "dfb42801b27e53dbf2cc4caf448a0f4a806d848280a7c07aa3182298867751d4",
+    "data/guests/history_qinhan_05.yaml": "c62b6aa8d8091c4794c496eede53e2473983611dfdfb004a6bab654ab2a3c9e2",
+    "data/guests/history_qinhan_06.yaml": "25cf30b2b0288dc29b43b95bf9f6928ee1060098f5f99e259d4274551efe371d",
+    "data/guests/history_qinhan_07.yaml": "1f66d4ccf32ae87b21d4b52891e302bb9735dd682d81b0e37d44ac70032ed825",
+    "data/guests/history_qinhan_08.yaml": "4de5d086c246e89154d9eb8dc50d980b212401e819cae43b9548e29fd153d52b",
+    "data/guests/history_qinhan_09.yaml": "5aeac623b4cc5e351618c268dd78a2d7bda9adb067e1f0da66bcbba00af8d525",
+    "data/guests/history_qinhan_10.yaml": "9e72fe7ef95215fb78d10d9b17089ee3f932841fe9f7702fafcbb5de6236f9c4",
+    "data/guests/history_sljnbc_01.yaml": "06f79aed6ad55af76d93975a7a5c4d6d47148e277e4e3bc163f5acd89fb57d2f",
+    "data/guests/history_sljnbc_02.yaml": "e61398b42d2cb6a00227130b80d78fd07cb33ef740d8f429f51ecfab5ba6f952",
+    "data/guests/history_sljnbc_03.yaml": "f9b546cd3e3a586d5f55a489ba286016a7bd1c86f80b3c9bf8b7e6908bc9dc24",
+    "data/guests/history_sljnbc_04.yaml": "dac249026467214d9ff8180be589d0789f734a0fc0eec56b5eefe0b129bef41e",
+    "data/guests/history_sljnbc_05.yaml": "7daa166d5116c5f7d402a26f73ac266a9f7963e177b1ee2a16890f6952fd98ad",
+    "data/guests/history_sljnbc_06.yaml": "5f15ab22baa9337dc62176a92a6769fcabfbff1ca4a5b748a5634e7073f52c7f",
+    "data/guests/history_sljnbc_07.yaml": "7af3c9f670b999b187ef7d14ec62a0d2b1cf2fc60151c998151f3b9152869427",
+    "data/guests/history_sljnbc_08.yaml": "5cc71083d79d60271a3accc8262573d51421d2abec386298b9deced6710670f0",
+    "data/guests/history_sljnbc_09.yaml": "369188b8c2a9ee72fd5eed61c0acf63f5faed9ab26595e346b315678fa11ee3b",
+    "data/guests/history_sljnbc_10.yaml": "22f9f9e3b50fd7200fac6a9c08e8853c9624cc36fbccd86c73702448576c1491",
+    "data/guests/history_sljnbc_11.yaml": "f385c0b90875820ec7e5a5611f7106dff69260cd2a0154806874f87debc0dff3",
+    "data/guests/history_sljnbc_12.yaml": "8a5c9fe82bc28ded759138017808c903e1915523d1d34975085e7e73a53779f0",
+    "data/guests/history_songliaojinyuan_01.yaml": "e4efeee13c7e4c82327cedd8cf55d1306fb0d76269d63264bafc072c2cd4ae51",
+    "data/guests/history_songliaojinyuan_02.yaml": "64c5e6b6ba946312bd05dd76ebf5dc727900c24c53b0229c679e236fd8ae1a71",
+    "data/guests/history_songliaojinyuan_03.yaml": "01fa3eccac5641bde677eafde014545332dbb85649d610c2150bef5c66e25c2d",
+    "data/guests/history_songliaojinyuan_04.yaml": "ca578f32bb9e4b329ac14a993762f75250064eb3733aed208306e90304d800ce",
+    "data/guests/history_songliaojinyuan_05.yaml": "e24e556ec138ed375c1e09d241c8b211a78d3126084e6e247edca493c8355eb8",
+    "data/guests/history_songliaojinyuan_06.yaml": "dc1f509e0de2bef05df681ecf779228b896561e932e6f25d9a09769467755d87",
+    "data/guests/history_songliaojinyuan_07.yaml": "d1a3d475390a81ea23108123ecfe1c54f40f2678f4965971633f23651beb677b",
+    "data/guests/history_songliaojinyuan_08.yaml": "583c1c19886f240ba11184f39d1a926b64be62e094d155d7afcc650405f6899d",
+    "data/guests/history_songliaojinyuan_09.yaml": "994f534d924a578ce5a71ace715ebdf99db92c7799f30897ba5c14af404a06a6",
+    "data/guests/history_songliaojinyuan_10.yaml": "a9bda83e0b483997a74922e7a18c2ea78b853640a5aa795dee114cf2c1e5eee0",
+    "data/guests/history_songliaojinyuan_11.yaml": "28c2dc2eea42efd2837e0c9b9196be02e9262070c8460a076aff3929ca7717da",
+    "data/guests/history_songliaojinyuan_12.yaml": "cd71d1f152e8a7e1fbb1d5b3f9962ff024eb8715eccb558f9a5b5b04361ec9a1",
+    "data/guests/history_suitang_01.yaml": "2da1150d1cb8c11b232cc02b782a8a5de7e276ed50c93753d08b7d42351e56c0",
+    "data/guests/history_suitang_02.yaml": "351851781049df7fc05e7d2dc9a0f8c19eb67c9795b7c35617291b327d4f8fe6",
+    "data/guests/history_suitang_03.yaml": "e8b4d235e5d01a7ed638a8f8bf2db871417a35f723dd0a3f4a97f7c9329a1fa3",
+    "data/guests/history_suitang_04.yaml": "0f38f86448c04b2ae5f1347d71a78b631304a6bd41d61dbeebfda2ed21e7275b",
+    "data/guests/history_suitang_05.yaml": "a619516490e8593ac16bcaefd7af744daded496f85bcc8b81cb856b598c2203b",
+    "data/guests/history_suitang_06.yaml": "13b6f4938a624146f03fa8dbae0e8219ada29dff1d9f26f3e9db3ce98ba2ec0d",
+    "data/guests/history_suitang_07.yaml": "53962f55ae2344892507e261db6d5c65feace8a12ff11773e636ff56ffb1c671",
+    "data/guests/history_suitang_08.yaml": "6e3d0ae3224b7ffd47da8e018c24967078a5f4a5cbc4f654a171ff7358f047ca",
+    "data/guests/history_suitang_09.yaml": "4d28e9809e69c79093393b8ddf276027d937695287c3ac326b4110d3e9defb8e",
+    "data/guests/history_suitang_10.yaml": "d456748f635f1613015e1da6151475bc641f8f71b5fae8d19445cd5e3eb52630",
+    "data/guests/history_suitang_11.yaml": "353e88b4d6d9eddc1c0de454955e6b45afca41e1384d33780afc47583735c800",
+    "data/guests/history_xianqin_01.yaml": "62af50968d28cb9b67d07152dbf30cf4b09e32ac737434933e5c70f67ba85b78",
+    "data/guests/history_xianqin_02.yaml": "c387a13a9192ec8afb37ed6e7c36e47f446a18cece90ff2d7b5e99e6ca5e79a4",
+    "data/guests/history_xianqin_03.yaml": "9cff2967f88d38674e28d041ffe871c8ee61c6b02cab33916a10664ac3a1ceef",
+    "data/guests/history_xianqin_04.yaml": "b6568c1c00ade41ee7229b3b6b6c7e42a670c9b4f38ed108fcb2de32864cd959",
+    "data/guests/history_xianqin_05.yaml": "cc263a3e33d1945b72110762232ff3a9dae696ef0b97e25823f3f176f5863bab",
+    "data/guests/history_xianqin_06.yaml": "f90fd33eab66873739f37337ffae37a5449e9f90d37f0c815ec4743914ae37f2",
+    "data/guests/history_xianqin_07.yaml": "baa71a634fc899280d15e4d3806b90f39566bab128aa2c66046c9d7881cf4ac4",
+    "data/guests/history_xianqin_08.yaml": "99fa6326defc1c1696c6c89674d3a20cb181d9c9f8a94d1842152a475b0d612a",
+    "data/guests/history_xianqin_09.yaml": "2511fccc1cdae1bfd53efecc07ff4e21ccc2c72d57a2e3567850f29e5d070b80",
+    "data/guests/history_xianqin_10.yaml": "6970f8a95a16f66fdfb376f8cf2968dad1e131b3fd6e27edf6557fe09dd05a9e",
+    "data/guests/history_xianqin_11.yaml": "7e69ba0275dc14ce8d3d4d09db4718567ceea99d0af90dd4231a0ccef0d82d6c",
+    "data/guests/huangyi.yaml": "2e5940fe9eec59182e8054cac4427b3267ea55ba94349429173b769484f7208d",
+    "data/guests/huangyi_ilrock_01.yaml": "6cc46188d19e4232ed0160b22598e5f69225fb1060dfdad98bce6cd2a0c40322",
+    "data/guests/jinyong.yaml": "dc9b2f91dd762ba6063a86179c81808e76fb88822efac3977f46760d739412ee",
+    "data/guests/kunlun.yaml": "2946aa700b95bba2c53789db4b929ecd8634370776ff37c722a9e53aa6edd490",
+    "data/guests/kunlun_fengtian.yaml": "c65524a227f44bae266385fbbd132e96df6b57101a7fce4f96978334549fac34",
+    "data/guests/liangyshen.yaml": "ac94c1da323895d0d72779965fc3d189ab4d6c7497f713c0da29a245bbd27a67",
+    "data/guests/original.yaml": "b51f154f6ba93c0caa6d0c0373a5031be6855fb0c0c6c6dfc43752c62be4d896",
+    "data/guests/sanguoyanyi.yaml": "2586977e5dae55e94e7aa51d9b5de1729af6c9b974492491ba8e34c9ebdbf683",
+    "data/guests/sengoku.yaml": "4fe4d2531f6bcec4d109616c608e1bbe4585bf682cec90ee07ea8337dc2a3856",
+    "data/guests/shuihu.yaml": "4e67eec1a1de874006d2c2e4cca6bbf33ab5a8974ba1ebd64b296126f108c3f0",
+    "data/guests/special.yaml": "0836e8de45230a93a8e421fb242ac0191dfd76656caa85abd7448aed250c8f06",
+    "data/guests/suitang.yaml": "22896d8338b24b10c351a19dc139cd11cc8ea5c141c48a7c52161851b204b8ed",
+    "data/guests/surname_li.yaml": "3d440401a77e10bb76c190cb3724ba8f6072a5e9c170f9f1646c6094837efe5c",
+    "data/guests/surname_zhang.yaml": "901f74e5970b119cf8974f879c17fb2d9cb7fd838cf4ac12e2bd2f4232c3f1a6",
+    "data/guests/wenruian.yaml": "6d345f8590dbf2d6ae78923c4633be1064fb316a50f49b4a08f9f80cb321ce5e",
+    "data/guests/zhanlong.yaml": "f63de8c14978ddb50b3472e04d48c04d021b56488b928ddca2046bc33ee8cd08",
+    "battle/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "battle/active_config.py": "0c1b4efc11769c4ca77e26b7c21dbf776b9d2dedf283c6d02f9d13ffbaa54073",
+    "battle/admin.py": "4bc2cfb4f7161557e4161f6734e298f7b513147ae6baf6d8bf4a6379e38868a6",
+    "battle/apps.py": "2274de89c2882217592df09775c164125fecadfc38b716f9bfe19b2178aacd20",
+    "battle/arena_coop.py": "f88468de4b96583ae6806860b38eb7e99a4d4733e815cbbc35b278ab7296b34d",
+    "battle/city_defense.py": "bfde6044f4b22a21b6366dcacd660be50666accf6f79362db3a5156e1924b115",
+    "battle/combat_math.py": "48f16e8840cef279ed9f5fcc3a168ba040c73f2f4fce5bc11ad1c5f230ef8426",
+    "battle/combatants_pkg/__init__.py": "d870c7965ff86009c3b8cad155e4aa98cfccda424e0e886928396f612993807d",
+    "battle/combatants_pkg/ai_generator.py": "9214e89538312e3c4f00e2d58091c6379986e1a77b8fde88412b1ed7e5f4d7cd",
+    "battle/combatants_pkg/cache.py": "eaf4cb24f83bae70547727d7eb988a426253b7cc470d8ff2d9fcf4b96c5a86a5",
+    "battle/combatants_pkg/core.py": "7eca10b8b77c390ac2d4133ffff3dad1abd20ed5fe8a98032476ce790838f27c",
+    "battle/combatants_pkg/guest_builder.py": "8b24e119e7728623fc6ed2000501daa18a7afd8cb5b97c483f9ae4bb8d25e156",
+    "battle/combatants_pkg/tech_effects.py": "1af7bfdd909041bbbb9a09b1837b97af1f4cd1ab7844a1e37efaf97a60849691",
+    "battle/combatants_pkg/troop_builder.py": "943e523a43d0ea8035c7ce8249655b697ffb0b7983407ce5f2f8a6df72f106c9",
+    "battle/combatants_pkg/troop_device_bonuses.py": "dccdcfba61996825c891030dea91ef80f27de7596f95c4797046544308df1c9f",
+    "battle/constants.py": "57316535bc6ced1e708a802d50e390daa186bf46f2ead6adfcd8ed3784e393c9",
+    "battle/defender_setup.py": "b93f228b62a1c1fd912d29bafb5922fa3cfbfe398ad378dcc463fdcf7a05736d",
+    "battle/deployment.py": "9cae42e00ce72300c448ed25376379699d999e9947deae49f014f2ecb5b20dd8",
+    "battle/execution.py": "09f8e6ce8b3a1f8a3d406fe0561042ad30e2dcc511e5294e097080042c7a2a66",
+    "battle/locking.py": "b83b6aa7bd1038b1f1361b1655bfd2e48d7219a204d80cf6eea2a6c2e196a3df",
+    "battle/management/__init__.py": "f30630e579b863d91669f602abaf846c85b916565b8f8dc6617264cef40b6d37",
+    "battle/management/commands/__init__.py": "6d267f8114e57cdc126e4925a0c2e4c0581a8a4a71e598eb09cad5c3bf3026cc",
+    "battle/management/commands/load_troop_templates.py": "53cb085d9f705ddefb4977a72849ba9748a02af10d5f8b54182e6c247f02e3c0",
+    "battle/migrations/0001_initial.py": "56ce82eed0459ebcbffab379235d7e4b1a769e26084f89e052579405dc7e0ebb",
+    "battle/migrations/0002_battlereport_battle_type_battlereport_drops_and_more.py": "d43fe028ab87bbc958157a3f9a9d135d2b4888757c7b348a6d6642fc97554352",
+    "battle/migrations/0003_battlereport_attacker_troops_and_more.py": "3900394c09d9959051c6b095d96ee53a08f893a1cda45cc9a26a4e0aea909e3a",
+    "battle/migrations/0004_trooptemplate.py": "edfc9c8c0415c2a1d65339d7c0e53aed8da50386317b1fc88426ccda5c0de7db",
+    "battle/migrations/0005_add_player_troop.py": "6a86dbb815127b188599781117014d5f2cd74bb2f56047219c618e046f3e7f1f",
+    "battle/migrations/0006_battlereport_city_defenses.py": "b76d0923a6ab3443c1f20dba168b5bac4ed8db8bb11175b3f7679f11751d0d6c",
+    "battle/migrations/0007_battlereport_replay_versions.py": "6152b47713619300fe95bf69d8cc0dad3981bcd9e64d97532940eb768cd97e23",
+    "battle/migrations/0008_battlereport_equipment_bonuses.py": "f6b237e5f44ec48fce8b1bb19a484f12f4ca428cd8b08c33319f68c8ce3d7b6b",
+    "battle/migrations/0009_bloodthirsty_cavalry.py": "5ecc157b51146af845e83f9208bd6761985ae5a5bd3f4f600bfaeb7a97719143",
+    "battle/migrations/0010_cavalry_preemptive_attack.py": "3442c44158fb252e3ca83d1afa4e15906c9c6b6e29cb848adb393354cd1a465c",
+    "battle/migrations/0011_rename_cavalry_charge.py": "d636326c7597935d9d2628ecaa3f671d63bbc66714b8b145b41b52f9ce2e03e4",
+    "battle/migrations/0012_cavalry_mobility_stats.py": "0cce9a257c7b11163b79f2c0ee75b977e2e904882eb8684539dbb88504a4c3f4",
+    "battle/migrations/0013_cavalry_attack_increase.py": "d79f1024e3b31af66b0851ee0483e308cd7ec25be5d9a3226e32a2ec9db4c80b",
+    "battle/migrations/0014_cavalry_base_attack_17.py": "735a12959298dd75c827c3ff6978de766c39645fc9f3e3561788645d2e5181aa",
+    "battle/migrations/0015_audit_capacity_indexes.py": "54fb87ae0a257d62b307acc22a3c52b8e9efac02aab6a60fe5eb88f187377dfb",
+    "battle/migrations/0016_alter_trooptemplate_avatar.py": "3c9fcd7a4a7b3a4ba13f4ae0918d6d662228acfba4bf46040dc20010bf9f568a",
+    "battle/migrations/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "battle/models.py": "7630667ebc4057de9666304a15cc888677b9b65b0769bd81c946f494b27cd9e8",
+    "battle/modifier_lifecycle.py": "96120008b946708fe0d1a1bcea6c18adae00d3c90951a1599f1dc5a357c51c7d",
+    "battle/passive_conditions.py": "f06a034a98d38653fd0b9391d4f0423d022ddd734cec5901e4d67382c75effa4",
+    "battle/passive_effects.py": "59c7495748ec299605d33a2adb97cb894d5eb4f31cc7d4b11479a34b7db12410",
+    "battle/passive_transformations.py": "6ebff31ebc92261f92c49b7456d0c5346f6adf5cd04d90c0eb629c45e34cbacb",
+    "battle/passives.py": "ef4c51e68986383476732af9e5190fef63e7cb666b485bb37e929dea680fbfe9",
+    "battle/random_context.py": "5097a3bec8fd58abe3cf09ed8eab937769729d8fcbbe62e30a7e0336ce1916f3",
+    "battle/replay_audit.py": "8f66287e54d95bae0e76e0a8e995f073292306f83b1b48a3c73487dd34a225b8",
+    "battle/report_events.py": "17cf5f216b624dc5f6dd42298060113d4c71a8e8380975dc51426cc590d84f57",
+    "battle/rewards.py": "f5fa57e7da3a4d276f50c41b4b2f7f2932a9b5508b066af2a22e432a157c091b",
+    "battle/season_outcome.py": "30502cd017eb0c4ef7927c34c21698b73e6f1ad2e4efb9d7835994a87e5d3ba5",
+    "battle/services.py": "9694cb41ab99265669015b1edf843934cbce475131cdee90f5194aa02a2fd1b7",
+    "battle/setup.py": "3cc1d383c08eae88f302e858b1d8c1bf61d26b50984d036f6dd4eaaa9b9a364c",
+    "battle/signals.py": "33b33f2b6a52b75ee1d1605a48bff3d3b440fb93b813c40c758b2089a43932a5",
+    "battle/simulation/__init__.py": "b0f1ca23b720bd02c14ccd48a4a826fda6c26d5a62f15ed934ebc425a47bf6e0",
+    "battle/simulation/attack_execution.py": "e93d0e61a3b740d9be0d609635cf438d148769082be33dc13275b1a7e5af6a17",
+    "battle/simulation/battle_flow.py": "7d4232d23e62f642a08182d99e022ee2273ad9483f4461b1ed3361a08121f8bb",
+    "battle/simulation/constants.py": "475cb867762437dfbb0a4a4df5a2c2c1f790115e747661414be0ad6c3bc50779",
+    "battle/simulation/damage_application.py": "414a349a9de27c590d46bf245a070d5e7f109a50bdf863c84b1502d1461e1345",
+    "battle/simulation/damage_calculation.py": "25dbf6e617edde5e31c04720a0fb43c71569edee07ea6ff3ed3abd738fa5a831",
+    "battle/simulation/report_state.py": "41fdd5f206aa0404129a08aa4afde72e346703e86130541ef4e46bf5e8f53827",
+    "battle/simulation/target_selection.py": "c44734cf72b0920018e2fd4a18bd5a07caab08354fd079a09d6ae1f357db6197",
+    "battle/simulation/turn_order.py": "c2260a8a435b0043cbb7113c221428c2b867446b8ec0f17e8123c3c83ad96c37",
+    "battle/simulation/types.py": "1ddeeabe28b8611295e3cac20b9fd66e5d528251b55f8cf3ff79191d10fda51c",
+    "battle/simulation/utils.py": "dfe01787e974dca7339f1897e334eaff602cd5fadd00828fe63756adff19f965",
+    "battle/simulation_core.py": "bf947eb01a24ca9ee3ff50d3f22097d0058b7dd4281664a11049c234a94acd02",
+    "battle/skills.py": "8dee2613715b7daa7332306b5995a2b0423eacf1e5d1413fd22c1b33cdd1cbf4",
+    "battle/status_manager.py": "2fa5930cb92b71d5af5b5a09a4f6a85d64bcd8c511c3e0950f32efda6f746580",
+    "battle/tasks.py": "fd356cd7a8e3cd102cad56b810a71da28aaf0701c188f6bca9ff90046066719e",
+    "battle/templatetags/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "battle/templatetags/battle_report.py": "ce1ee299c3e8824890c663503de6b376cda8cf254512faf41ddafda387953641",
+    "battle/troops.py": "b4d585977de6625cb61d35fa42bfc35a34d8372fb1cdd6f03cb2fe46b7f25f40",
+    "battle/urls.py": "48e84566650cb86c407c64512f4cb683b470b41a61e2c69cb4efac3ee0f62ecb",
+    "battle/utils/__init__.py": "8db6342fd36a154f30141933e730a59405016170cc1b31fcb300334c70badb03",
+    "battle/utils/battle_calculator.py": "2d7447a9769d895e1db1407fd383166cde30e05183d482dcfff1ada5579e9a8e",
+    "battle/utils/status_effects.py": "1a4a36e5348876043155911a9bdacae59f0d51558f22ac224c05a2d581945682",
+    "battle/view_helpers.py": "65be0b257b9446c867f056995be183f8b7769433bb77792bf06ff4eedfe07c57",
+    "battle/views.py": "86128c74a1e9804ed16be77a117abd6fc416f6e071c672ab88f2aa5d097a6a6f"
+  }
+}

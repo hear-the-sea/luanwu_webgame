@@ -41,7 +41,9 @@ from .equipment_payloads import (
     normalize_extra_stats,
     same_base_equipment,
 )
-from .equipment_stats import apply_set_bonuses, apply_template_stats_to_guest, slot_capacity
+from .equipment_stats import apply_set_bonuses, apply_template_stats_to_guest, normalize_active_set_bonus, slot_capacity
+
+_UNSIGNED_GUEST_STAT_FIELDS = frozenset({"force", "intellect", "defense_stat", "agility", "luck"})
 
 logger = logging.getLogger(__name__)
 
@@ -136,7 +138,7 @@ def _lock_gear_items(queryset: QuerySet[GearItem]) -> QuerySet[GearItem]:
 
 
 def return_guest_gear_to_inventory_locked(manor: Manor, guest: Guest) -> int:
-    """在调用方已持有 Manor 锁时，将门客身上的装备完整归还仓库。"""
+    """在调用方已持有 Manor 锁时，将门客身上的装备完整归还仓库并剥离装备/套装加成。"""
     _require_atomic_block("return_guest_gear_to_inventory_locked")
     if guest.manor_id != manor.pk:
         raise GuestOwnershipError(message="门客不存在或不属于该庄园")
@@ -145,10 +147,23 @@ def return_guest_gear_to_inventory_locked(manor: Manor, guest: Guest) -> int:
         _lock_gear_items(GearItem.objects.select_related("template").filter(manor_id=manor.pk, guest_id=guest.pk))
     )
     slots: set[str] = set()
+    updates: set[str] = set()
     for gear in gear_items:
         item_template = ItemTemplate.objects.filter(key=gear.template.key).first()
         if not item_template:
             raise ItemNotFoundError("找不到对应的装备模板，无法返还库存")
+
+        extra_stats = normalize_extra_stats(gear.template.extra_stats)
+        for key, field in GEAR_EXTRA_STAT_FIELDS.items():
+            value = extra_stats.get(key)
+            if not value:
+                continue
+            current_value = int(getattr(guest, field, 0) or 0)
+            new_value = current_value - value
+            if field in _UNSIGNED_GUEST_STAT_FIELDS:
+                new_value = max(0, new_value)
+            setattr(guest, field, new_value)
+            updates.add(field)
 
         gear.guest = None
         gear.inventory_backed = True
@@ -161,6 +176,34 @@ def return_guest_gear_to_inventory_locked(manor: Manor, guest: Guest) -> int:
             is_bound=gear.is_bound,
         )
         slots.add(gear.template.slot)
+
+    previous_set_bonus = normalize_active_set_bonus(guest.gear_set_bonus)
+    if previous_set_bonus:
+        from ..utils.equipment_utils import SET_STAT_FIELD_MAP
+
+        for stat, field in SET_STAT_FIELD_MAP.items():
+            prev_value = previous_set_bonus.get(stat, 0)
+            if not prev_value:
+                continue
+            current_value = int(getattr(guest, field, 0) or 0)
+            new_value = current_value - prev_value
+            if field in _UNSIGNED_GUEST_STAT_FIELDS:
+                new_value = max(0, new_value)
+            setattr(guest, field, new_value)
+            updates.add(field)
+        guest.gear_set_bonus = {}
+        updates.add("gear_set_bonus")
+
+    if gear_items or previous_set_bonus:
+        for bonus_field in ("attack_bonus", "defense_bonus", "hp_bonus", "troop_capacity_bonus"):
+            if int(getattr(guest, bonus_field, 0) or 0) != 0:
+                setattr(guest, bonus_field, 0)
+                updates.add(bonus_field)
+        if guest.current_hp > guest.max_hp:
+            guest.current_hp = guest.max_hp
+            updates.add("current_hp")
+        if updates:
+            guest.save(update_fields=list(updates))
 
     if slots:
         _schedule_gear_options_cache_clear(manor.pk, slots=slots)

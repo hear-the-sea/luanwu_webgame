@@ -1,0 +1,211 @@
+season:
+  anchor_date: "2026-12-06"
+  duration_days: 45
+  initial_score: 0
+  min_score: 0
+  soft_reset_base: 0
+  soft_reset_keep_ratio: 0.5
+
+entry:
+  min_prestige: 500
+  default_title_below_prestige: "平民"
+  max_guests_total: 20
+  daily_free_challenges: 5
+  action_point_cost: 20
+  extra_purchase_costs: [20, 30]
+  daily_same_opponent_limit: 2
+  daily_free_refreshes: 5
+  refresh_silver_cost: 5000
+  candidate_count: 4
+  revenge_window_hours: 48
+  revenge_bonus_percent: 25
+
+combat:
+  battle_type: "arena_ladder"
+  max_rounds: 48
+  fatigue_attack_penalty_percent: 12
+  fatigue_defense_penalty_percent: 12
+  fatigue_agility_penalty_percent: 10
+
+scoring:
+  win_base: 20
+  win_diff_divisor: 25
+  win_min: 8
+  win_max: 48
+  rank_gap_bonus_step: 15
+  rank_gap_bonus_max: 10
+  streak_3_bonus: 3
+  streak_5_bonus: 5
+  loss_base: 12
+  loss_min: 6
+  loss_max: 20
+  defender_loss_ratio: 0.45
+  defender_loss_min: 4
+  defender_loss_max: 15
+  defender_daily_loss_cap: 40
+  defender_win_score: 5
+  defender_daily_win_score_cap: 25
+  defender_win_coins: 5
+  defender_daily_win_coins_cap: 25
+  defender_defeat_cooldown_seconds: 900
+  promotion_shield_matches: 2
+
+tiers:
+  - key: youxia
+    name: 游侠
+    min_score: 0
+    max_guests: 5
+    max_per_team: 3
+    hide_lineup: false
+    loss_protected: true
+    badge_tone: bronze
+  - key: xiaowei
+    name: 校尉
+    min_score: 1200
+    max_guests: 8
+    max_per_team: 5
+    hide_lineup: false
+    loss_protected: false
+    badge_tone: silver
+  - key: zhuhou
+    name: 诸侯
+    min_score: 1600
+    max_guests: 12
+    max_per_team: 8
+    hide_lineup: false
+    loss_protected: false
+    badge_tone: gold
+  - key: fangbo
+    name: 方伯
+    min_score: 2000
+    max_guests: 16
+    max_per_team: 10
+    hide_lineup: true
+    loss_protected: false
+    badge_tone: diamond
+  - key: wending
+    name: 问鼎
+    min_score: 2500
+    max_rank: 50
+    max_guests: 20
+    max_per_team: 13
+    hide_lineup: true
+    loss_protected: false
+    badge_tone: king
+
+daily_rewards:
+  min_daily_wins: 3
+  tiers:
+    youxia:
+      arena_coins: 0
+      silver: 10000
+      items:
+        fangdajing: 1
+        experience_fruit: 5
+    xiaowei:
+      arena_coins: 0
+      silver: 50000
+      items:
+        fangdajing: 2
+        experience_fruit: 10
+    zhuhou:
+      arena_coins: 0
+      silver: 80000
+      items:
+        fangdajing: 3
+        recruitment_speedup_card: 1
+        experience_fruit: 10
+    fangbo:
+      arena_coins: 30
+      silver: 100000
+      items:
+        fangdajing: 5
+        recruitment_speedup_card: 1
+        experience_fruit: 15
+    wending:
+      arena_coins: 50
+      silver: 150000
+      items:
+        fangdajing: 5
+        recruitment_speedup_card: 2
+        experience_fruit: 20
+
+season_rewards:
+  tier_rewards:
+    youxia:
+      arena_coins: 50
+      silver: 50000
+      items:
+        experience_fruit: 10
+    xiaowei:
+      arena_coins: 100
+      silver: 120000
+      items:
+        experience_peach: 2
+    zhuhou:
+      arena_coins: 200
+      silver: 250000
+      items:
+        experience_pineapple: 2
+        recruitment_speedup_card: 2
+    fangbo:
+      arena_coins: 350
+      silver: 400000
+      items:
+        experience_watermelon: 2
+        recruitment_speedup_card: 3
+        xisuidan: 2
+    wending:
+      arena_coins: 500
+      silver: 600000
+      items:
+        experience_watermelon: 4
+        recruitment_speedup_card: 5
+        xisuidan: 5
+  rank_rewards:
+    - min_rank: 1
+      max_rank: 1
+      arena_coins: 600
+      silver: 500000
+      items:
+        chunqiu_coin: 20
+        xisuidan: 5
+        experience_watermelon: 5
+        recruitment_speedup_card: 5
+    - min_rank: 2
+      max_rank: 3
+      arena_coins: 400
+      silver: 350000
+      items:
+        chunqiu_coin: 12
+        xisuidan: 3
+        experience_watermelon: 3
+        recruitment_speedup_card: 3
+    - min_rank: 4
+      max_rank: 10
+      arena_coins: 250
+      silver: 220000
+      items:
+        chunqiu_coin: 6
+        xisuidan: 2
+        experience_watermelon: 2
+        recruitment_speedup_card: 2
+    - min_rank: 11
+      max_rank: 50
+      arena_coins: 120
+      silver: 120000
+      items:
+        chunqiu_coin: 3
+        xisuidan: 1
+        experience_pineapple: 2
+        recruitment_speedup_card: 1
+
+virtual_players:
+  enabled: true
+  reused_ordinary_target: 300
+  dedicated_high_tier_target: 200
+  sync_batch_size: 40
+  simulation_pairs_per_run: 250
+  real_sample_days: 14
+  daily_catchup_ratio: 0.30
+  wending_virtual_cap: 50

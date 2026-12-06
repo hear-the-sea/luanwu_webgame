@@ -34,6 +34,7 @@ def test_luanwu_shop_page_shows_products_and_warehouse_coin_balance(django_user_
     _create_item_template("fangdajing", "放大镜")
     _create_item_template("mission_card", "任务卡")
     _create_item_template("recruitment_card", "招募卡")
+    _create_item_template("recruitment_speedup_card", "招募加速卡")
     _create_item_template("action_point_potion", "行动力药水", is_usable=True)
     _create_item_template("guest_disguise_card", "门客易容卡", is_usable=True)
     blueprint = _create_item_template("blueprint_shop_device", "机关猫图纸", rarity="purple")
@@ -48,16 +49,17 @@ def test_luanwu_shop_page_shows_products_and_warehouse_coin_balance(django_user_
 
     assert response.status_code == second_page.status_code == 200
     assert response.context["chunqiu_coin_quantity"] == 12
-    assert len(response.context["luanwu_shop_products"]) == 13
-    assert len(second_page.context["luanwu_shop_products"]) == 13
+    assert len(response.context["luanwu_shop_products"]) == 14
+    assert len(second_page.context["luanwu_shop_products"]) == 14
     first_body = response.content.decode()
     second_body = second_page.content.decode()
     assert "乱舞商城" in first_body
     assert "放大镜" in first_body
     assert "任务卡" in first_body
     assert "招募卡" in first_body
+    assert "招募加速卡" in first_body
     assert "行动力药水" in first_body
-    assert "门客易容卡" in first_body
+    assert "门客易容卡" in second_body
     assert "×2" in first_body
     assert "×1" in first_body
     assert "用于增加每日招募次数" in first_body

@@ -250,6 +250,8 @@ class JailPrisoner(models.Model):
         HELD = "held", "关押中"
         RECRUITED = "recruited", "已招募"
         RELEASED = "released", "已释放"
+        RETURNED = "returned", "已归还"
+        PENDING_RETURN = "pending_return", "待邮件领取"
 
     captor = models.ForeignKey(
         "gameplay.Manor", on_delete=models.CASCADE, related_name="jail_prisoners", verbose_name="俘获方"
@@ -270,6 +272,8 @@ class JailPrisoner(models.Model):
     original_level = models.PositiveIntegerField("原等级", default=1)
     # 保存被俘前的丸子使用记录，收编后继续限制使用次数。
     rarity_pill_used = models.BooleanField("已使用升阶丸子", default=False)
+    # 保存被俘前裸装完整养成快照（等级/属性/洗髓/外观/技能），用于解救或释放时原样归还原主。
+    guest_snapshot = models.JSONField("原门客快照", default=dict, blank=True)
     loyalty = models.PositiveIntegerField("忠诚度", default=25)
     captured_loyalty = models.PositiveSmallIntegerField("被俘时忠诚")
     affinity = models.PositiveSmallIntegerField("归心", default=0)
@@ -284,6 +288,15 @@ class JailPrisoner(models.Model):
     observed_at = models.DateTimeField("察言时间", null=True, blank=True)
     status = models.CharField("状态", max_length=16, choices=Status.choices, default=Status.HELD, db_index=True)
     captured_at = models.DateTimeField("俘获时间", auto_now_add=True, db_index=True)
+    return_expires_at = models.DateTimeField("归还附件截止时间", null=True, blank=True, db_index=True)
+    return_message = models.ForeignKey(
+        "gameplay.Message",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="guest_return_prisoners",
+        verbose_name="归还附件邮件",
+    )
     raid_run = models.ForeignKey(
         "gameplay.RaidRun",
         on_delete=models.SET_NULL,
@@ -392,8 +405,8 @@ class JailInteractionLog(models.Model):
                 name="uniq_jail_speaker_usage_date",
             ),
             models.UniqueConstraint(
-                fields=["prisoner", "usage_date", "attempt_scope"],
-                name="uniq_jail_attempt_scope_date",
+                fields=["prisoner", "captor", "usage_date", "attempt_scope"],
+                name="uniq_jail_captor_attempt_scope_date",
             ),
         ]
 

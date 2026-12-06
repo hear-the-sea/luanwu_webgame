@@ -4,7 +4,7 @@
 {% block title %}{{ message.title }}{% endblock %}
 
 {% block extra_head %}
-<link rel="stylesheet" href="{% static 'css/message-detail.css' %}">
+<link rel="stylesheet" href="{% static 'css/message-detail.css' %}?v=guest-return-1">
 {% endblock %}
 
 {% block content %}
@@ -47,8 +47,32 @@
                     </div>
                     {% if message.is_claimed %}
                         <span class="msg-claimed-tag">已领取</span>
+                    {% elif message.has_expired_guest_return %}
+                        <span class="msg-expired-tag">已过期释放</span>
                     {% endif %}
                 </div>
+
+                <!-- 归还门客附件 -->
+                {% if attachment_details.guest_return %}
+                <div class="msg-guest-return-card">
+                    <div class="msg-guest-return-head">
+                        <span class="msg-guest-return-name">{{ attachment_details.guest_return.guest_name }}</span>
+                        <span class="msg-guest-return-meta">
+                            {% if attachment_details.guest_return.rarity_label %}{{ attachment_details.guest_return.rarity_label }} · {% endif %}{{ attachment_details.guest_return.level }}级
+                        </span>
+                    </div>
+                    {% if attachment_details.guest_return.skills %}
+                    <div class="msg-guest-return-row">保留技能：{{ attachment_details.guest_return.skills|join:"、" }}</div>
+                    {% endif %}
+                    {% if message.is_claimed and attachment_details.guest_return.destination_label %}
+                    <div class="msg-guest-return-row">归队去向：{{ attachment_details.guest_return.destination_label }}</div>
+                    {% elif attachment_details.guest_return.expired %}
+                    <div class="msg-guest-return-row msg-guest-return-row--expired">已超过 24 小时领取时限，门客已自动释放。</div>
+                    {% elif attachment_details.guest_return.expires_at_display %}
+                    <div class="msg-guest-return-row">领取截止：{{ attachment_details.guest_return.expires_at_display }}（逾期自动释放）</div>
+                    {% endif %}
+                </div>
+                {% endif %}
 
                 <!-- 资源列表 -->
                 {% if attachment_details.resources %}
@@ -84,12 +108,16 @@
                 {% endif %}
 
                 <!-- 领取按钮 -->
-                {% if not message.is_claimed %}
+                {% if not message.is_claimed and not message.has_expired_guest_return %}
                 <div class="msg-claim-area">
                     <form method="post" action="{% url 'gameplay:claim_attachment' message.id %}">
                         {% csrf_token %}
                         <button type="submit" class="msg-btn msg-btn-claim">领取附件</button>
                     </form>
+                </div>
+                {% elif message.has_expired_guest_return %}
+                <div class="msg-claim-area">
+                    <div class="msg-expired-notice">门客归还附件已超过 24 小时，已自动释放</div>
                 </div>
                 {% else %}
                 <div class="msg-claim-area">
@@ -102,7 +130,7 @@
             <!-- 操作按钮 -->
             <div class="msg-actions">
                 <a href="{% url 'gameplay:messages' %}" class="msg-btn msg-btn-primary">← 返回列表</a>
-                {% if message.has_attachments and not message.is_claimed %}
+                {% if message.has_protected_attachments %}
                 <span class="msg-claimed-notice">领取附件后可删除</span>
                 {% else %}
                 <form method="post" action="{% url 'gameplay:delete_messages' %}" id="delete-message-form">

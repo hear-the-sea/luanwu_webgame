@@ -58,10 +58,14 @@
       return;
     }
 
-    // 跳过隐藏面板或视口外的懒加载图片，避免批量挂起无意义的 shimmer 动画与 10 秒定时器
+    // 跳过隐藏面板、默认折叠的 details 或视口外的懒加载图片，避免批量挂起无意义的 shimmer 动画与 10 秒定时器
     if (typeof img.closest === "function") {
       const hiddenAncestor = img.closest("[hidden]");
       if (hiddenAncestor && (hiddenAncestor.hidden === true || (typeof hiddenAncestor.hasAttribute === "function" && hiddenAncestor.hasAttribute("hidden")))) {
+        return;
+      }
+      const closedDetails = img.closest("details:not([open])");
+      if (closedDetails && closedDetails.tagName === "DETAILS" && closedDetails.open === false) {
         return;
       }
     }

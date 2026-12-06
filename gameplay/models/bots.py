@@ -62,6 +62,8 @@ class BotProfile(models.Model):
     last_planned_at = models.DateTimeField("最近规划时间", null=True, blank=True)
     last_arena_participated_at = models.DateTimeField("最近竞技场参赛时间", null=True, blank=True, db_index=True)
     arena_participation_count = models.PositiveIntegerField("竞技场累计参赛次数", default=0)
+    is_ladder_dedicated = models.BooleanField("排位专属虚拟宿敌", default=False, db_index=True)
+    ladder_target_quantile = models.FloatField("排位目标实力分位", null=True, blank=True)
     created_at = models.DateTimeField("创建时间", auto_now_add=True)
     updated_at = models.DateTimeField("更新时间", auto_now=True)
 

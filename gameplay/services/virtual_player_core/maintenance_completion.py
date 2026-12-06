@@ -655,6 +655,11 @@ def reconcile_virtual_player_maintenance_completion(
         event=event,
         manor_id=int(manor.id),
     )
+    if event.domain_event_kind == BotMaintenanceCompletionEvent.DomainKind.GUEST_TRAINING:
+        from guests.services.training import auto_allocate_bot_manor_guest_points_locked
+
+        auto_allocate_bot_manor_guest_points_locked(manor)
+
     effective_state = _effective_state_snapshot(
         event=event,
         profile=profile,

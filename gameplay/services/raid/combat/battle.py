@@ -68,10 +68,11 @@ from .capture import (  # noqa: F401
     _can_attempt_capture,
     _capture_guest_payload,
     _collect_losing_guest_ids,
-    _delete_captured_guest_gear,
     _filter_capture_candidates,
     _release_losing_world_unique_guest,
     _resolve_capture_sides,
+    _resolve_raid_capture_outcomes,
+    _return_captured_guest_gear,
     _select_capture_target,
     _try_capture_guest,
 )
@@ -79,6 +80,7 @@ from .config import PVPConstants
 from .defense_recovery import has_recent_defensive_battle, restore_defender_battle_hp
 from .failure import fail_raid_run_and_release_resources
 from .loot import _apply_loot, _calculate_loot, clamp_loot_to_attacker_storage_capacity
+from .loot_protection import RepeatLootPolicy, evaluate_defender_repeat_loot_policy
 from .messaging import _send_raid_battle_messages  # noqa: F401
 from .travel import (
     _dismiss_marching_raids_if_protected,
@@ -175,8 +177,15 @@ def _apply_raid_loot_if_needed(
     is_attacker_victory: bool,
     *,
     now: Optional[datetime] = None,
+    loot_multiplier: float = 1.0,
 ) -> BotLootClampDecision:
     if not is_attacker_victory:
+        return BotLootClampDecision(resources={})
+
+    resolved_multiplier = min(1.0, max(0.0, float(loot_multiplier)))
+    if resolved_multiplier <= 0.0:
+        locked_run.loot_resources = {}
+        locked_run.loot_items = {}
         return BotLootClampDecision(resources={})
 
     locked_defender = Manor.objects.select_for_update().get(pk=locked_run.defender_id)
@@ -184,13 +193,15 @@ def _apply_raid_loot_if_needed(
         locked_run.base_seed,
         rng_version=locked_run.rng_version,
     )
-    loot_resources, loot_items = _calculate_loot(
-        locked_defender,
-        rng=random_context.rng(RNG_STREAM_LOOT),
-        guests=list(locked_run.guests.all()),
-        troop_loadout=locked_run.troop_loadout,
-        battle_report=locked_run.battle_report,
-    )
+    loot_kwargs: dict[str, Any] = {
+        "rng": random_context.rng(RNG_STREAM_LOOT),
+        "guests": list(locked_run.guests.all()),
+        "troop_loadout": locked_run.troop_loadout,
+        "battle_report": locked_run.battle_report,
+    }
+    if resolved_multiplier < 1.0:
+        loot_kwargs["loot_multiplier"] = resolved_multiplier
+    loot_resources, loot_items = _calculate_loot(locked_defender, **loot_kwargs)
     # Capacity determines what can actually be taken before the Bot budget is
     # evaluated. Grain lives in loot_items but shares the resource allowance.
     loot_resources, loot_items = clamp_loot_to_attacker_storage_capacity(
@@ -306,7 +317,13 @@ def _process_bot_loot_retirement(
     )
 
 
-def _apply_capture_reward(locked_run: RaidRun, report: Any, is_attacker_victory: bool) -> None:
+def _apply_capture_reward(
+    locked_run: RaidRun,
+    report: Any,
+    is_attacker_victory: bool,
+    *,
+    allow_new_guest_capture: bool = True,
+) -> None:
     unique_guest_loss = _release_losing_world_unique_guest(
         locked_run,
         report,
@@ -321,15 +338,18 @@ def _apply_capture_reward(locked_run: RaidRun, report: Any, is_attacker_victory:
             locked_run.base_seed,
             rng_version=locked_run.rng_version,
         )
-        capture_info = _try_capture_guest(
+        capture_kwargs: dict[str, Any] = {"rng": random_context.rng(RNG_STREAM_CAPTURE)}
+        if not allow_new_guest_capture:
+            capture_kwargs["allow_new_guest_capture"] = False
+        capture_outcomes = _resolve_raid_capture_outcomes(
             locked_run,
             report,
             is_attacker_victory,
-            rng=random_context.rng(RNG_STREAM_CAPTURE),
+            **capture_kwargs,
         )
-        if capture_info:
+        if capture_outcomes:
             battle_rewards = _normalize_mapping(locked_run.battle_rewards)
-            locked_run.battle_rewards = {**battle_rewards, "capture": capture_info}
+            locked_run.battle_rewards = {**battle_rewards, **capture_outcomes}
     except RAID_CAPTURE_DEGRADED_EXCEPTIONS as exc:
         logger.warning(
             "raid capture failed: run_id=%s attacker=%s defender=%s error=%s",
@@ -473,9 +493,35 @@ def process_raid_battle(run: RaidRun, now: Optional[datetime] = None) -> None:
                 locked_run.is_attacker_victory = is_attacker_victory
                 locked_run.battle_report = report
 
-                loot_decision = _apply_raid_loot_if_needed(locked_run, is_attacker_victory, now=now)
+                repeat_policy = (
+                    evaluate_defender_repeat_loot_policy(
+                        locked_run.defender,
+                        exclude_run_id=locked_run.pk,
+                        now=now,
+                    )
+                    if is_attacker_victory
+                    else RepeatLootPolicy()
+                )
+                if repeat_policy.mode:
+                    battle_rewards = _normalize_mapping(locked_run.battle_rewards)
+                    locked_run.battle_rewards = {
+                        **battle_rewards,
+                        "loot_protection": {
+                            "mode": repeat_policy.mode,
+                            "multiplier": repeat_policy.loot_multiplier,
+                            "recent_looted_count_24h": repeat_policy.recent_looted_count_24h,
+                        },
+                    }
+
+                loot_call_kwargs: dict[str, Any] = {"now": now}
+                if repeat_policy.loot_multiplier < 1.0:
+                    loot_call_kwargs["loot_multiplier"] = repeat_policy.loot_multiplier
+                loot_decision = _apply_raid_loot_if_needed(locked_run, is_attacker_victory, **loot_call_kwargs)
                 _apply_prestige_changes(locked_run, is_attacker_victory)
-                _apply_capture_reward(locked_run, report, is_attacker_victory)
+                capture_reward_kwargs: dict[str, Any] = {}
+                if not repeat_policy.allow_new_guest_capture:
+                    capture_reward_kwargs["allow_new_guest_capture"] = False
+                _apply_capture_reward(locked_run, report, is_attacker_victory, **capture_reward_kwargs)
                 _apply_salvage_reward(locked_run, report, is_attacker_victory)
                 _persist_raid_external_reconciliation_intents(
                     locked_run,

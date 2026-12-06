@@ -456,6 +456,28 @@
     });
   };
 
+  const bindRecruitmentSpeedupForms = () => {
+    document.querySelectorAll(".recruitment-speedup-form").forEach((form) => {
+      if (form.dataset.ajaxBound === "1") {
+        return;
+      }
+      form.dataset.ajaxBound = "1";
+      bindSubmitterFallback(form);
+      form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const submitter = resolveSubmitter(form, event);
+        const poolName = form.dataset.poolName || "当前招募";
+        const cardCount = Number.parseInt(form.dataset.cardCount || "0", 10) || 0;
+        const message = `确定消耗 1 张招募加速卡，立即完成「${poolName}」吗？\n当前持有：${cardCount} 张`;
+        const confirmed = await confirmDialog(message, { title: "使用招募加速卡" });
+        if (!confirmed) {
+          return;
+        }
+        await submitAjaxForm(form, submitter, { loadingText: "加速完成中..." });
+      });
+    });
+  };
+
   const bindMagnifyingGlassForms = () => {
     document.querySelectorAll(".magnifying-glass-form").forEach((form) => {
       if (form.dataset.ajaxBound === "1") {
@@ -499,6 +521,7 @@
     initCandidateList();
     bindRecruitForms();
     bindRecruitmentCardForms();
+    bindRecruitmentSpeedupForms();
     bindMagnifyingGlassForms();
     bindCandidateActionForms();
   }

@@ -17,7 +17,7 @@ heroes:
         defense: 398
         agility: 240
         luck: 190
-        base_hp: 154000
+        base_hp: 77000
 
     - key: task_kunlun_fuxi
       name: 先天·伏羲
@@ -35,7 +35,7 @@ heroes:
         defense: 369
         agility: 224
         luck: 211
-        base_hp: 136000
+        base_hp: 68000
 
     - key: task_kunlun_nvwa
       name: 补天·女娲
@@ -53,7 +53,7 @@ heroes:
         defense: 412
         agility: 195
         luck: 201
-        base_hp: 146000
+        base_hp: 73000
 
     - key: task_kunlun_shennong
       name: 百草·神农
@@ -71,7 +71,7 @@ heroes:
         defense: 455
         agility: 162
         luck: 180
-        base_hp: 161000
+        base_hp: 80000
 
     - key: task_kunlun_lier
       name: 道祖·李耳
@@ -89,7 +89,7 @@ heroes:
         defense: 340
         agility: 310
         luck: 216
-        base_hp: 128000
+        base_hp: 64000
 
     - key: task_kunlun_sunwu
       name: 兵圣·孙武
@@ -107,4 +107,4 @@ heroes:
         defense: 378
         agility: 248
         luck: 185
-        base_hp: 138000
+        base_hp: 69000

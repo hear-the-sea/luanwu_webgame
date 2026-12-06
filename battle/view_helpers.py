@@ -5,6 +5,7 @@ from math import isfinite
 from typing import TYPE_CHECKING, Any, Iterable
 
 from django.apps import apps
+from django.db.models import Q
 
 from common.constants.resources import ResourceType
 from core.game_data.technology import troop_display_sort_key
@@ -70,6 +71,20 @@ def _load_arena_ring_match_for_report(report: "BattleReport"):
         return None
     ArenaRingMatch = apps.get_model("gameplay", "ArenaRingMatch")
     return ArenaRingMatch.objects.filter(battle_report=report).first()
+
+
+def _load_arena_ladder_match_for_report(report: "BattleReport"):
+    report_id = getattr(report, "pk", None)
+    if not report_id:
+        return None
+    ArenaLadderMatch = apps.get_model("gameplay", "ArenaLadderMatch")
+    return (
+        ArenaLadderMatch.objects.filter(
+            Q(bout_1_report_id=report_id) | Q(bout_2_report_id=report_id) | Q(bout_3_report_id=report_id)
+        )
+        .select_related("attacker_manor__user", "defender_manor__user")
+        .first()
+    )
 
 
 def _load_guild_mission_run_for_report(report: "BattleReport"):
@@ -280,6 +295,18 @@ def resolve_report_runtime_context(report: "BattleReport", *, manor_id: int) -> 
         if arena_coop_event:
             side = "attacker" if arena_coop_event.entries.filter(manor_id=manor_id).exists() else "spectator"
             return {"player_side": side, "raid_run": None}
+
+    if battle_type == "arena_ladder":
+        ladder_match = _load_arena_ladder_match_for_report(report)
+        if ladder_match:
+            if ladder_match.defender_manor_id == manor_id:
+                side = "defender"
+            elif ladder_match.attacker_manor_id == manor_id:
+                side = "attacker"
+            else:
+                side = "spectator"
+            return {"player_side": side, "raid_run": None}
+        return {"player_side": "attacker" if report.manor_id == manor_id else "defender", "raid_run": None}
 
     if battle_type == "arena":
         arena_ctx = _resolve_arena_runtime_context(report, manor_id=manor_id)
@@ -799,10 +826,17 @@ def build_report_title(report: "BattleReport", *, player_side: str, viewer_manor
         left_name = getattr(report.manor, "display_name", "") or "进攻方"
         right_name = (report.opponent_name or "").strip() or "防守方"
         return f"{left_name} 对阵 {right_name} 战报"
+    battle_type = str(getattr(report, "battle_type", "") or "").strip()
+    if battle_type == "arena_ladder":
+        if player_side == "defender" and report.manor_id != viewer_manor_id:
+            attacker_name = getattr(report.manor, "display_name", "") or (report.opponent_name or "").strip()
+            return f"群雄逐鹿 · {attacker_name or '对手'} 战报"
+        base_name = (report.opponent_name or "").strip() or "群雄逐鹿"
+        return f"群雄逐鹿 · {base_name} 战报"
+
     if player_side == "defender" and report.manor_id != viewer_manor_id:
         attacker_name = getattr(report.manor, "display_name", "") or ""
         return f"{attacker_name or report.opponent_name} 战报"
-    battle_type = str(getattr(report, "battle_type", "") or "").strip()
     if battle_type == "arena_trial":
         return (report.opponent_name or "").strip() or "演武秘境战报"
     if battle_type == "guild_boss":
@@ -818,7 +852,7 @@ def build_arena_matchup_context(
     arena_wheel_bout: Any = None,
 ) -> dict[str, str] | None:
     """Build the attacker/defender manor names shown on arena reports."""
-    if arena_match is None and str(getattr(report, "battle_type", "") or "") != "arena":
+    if arena_match is None and str(getattr(report, "battle_type", "") or "") not in {"arena", "arena_ladder"}:
         return None
 
     if arena_match is not None:

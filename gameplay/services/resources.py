@@ -32,11 +32,15 @@ from ..models import (
 )
 from ..utils.resource_calculator import (
     RESOURCE_FIELDS,
+    calculate_bank_troop_silver_cost_per_day,
+    calculate_bank_troop_silver_cost_per_hour,
     calculate_hourly_rates,
     calculate_personnel_grain_cost_per_hour,
+    get_bank_troop_count,
     get_hourly_rates,
     get_personnel_grain_cost_per_hour,
 )
+from .upkeep_attrition import apply_upkeep_deficit_attrition_locked, compute_silver_settlement_with_bank_upkeep
 
 logger = logging.getLogger(__name__)
 
@@ -45,6 +49,19 @@ logger = logging.getLogger(__name__)
 class ResourceProductionBasis:
     hourly_rates: tuple[tuple[str, float], ...]
     personnel_grain_cost_per_hour: int
+    guest_count: int = 0
+    retainer_count: int = 0
+    troop_count: int = 0
+    bank_troop_count: int = 0
+    has_personnel_breakdown: bool = False
+
+    @property
+    def bank_troop_silver_cost_per_day(self) -> int:
+        return calculate_bank_troop_silver_cost_per_day(self.bank_troop_count)
+
+    @property
+    def bank_troop_silver_cost_per_hour(self) -> float:
+        return calculate_bank_troop_silver_cost_per_hour(self.bank_troop_count)
 
 
 @dataclass(frozen=True, slots=True)
@@ -169,6 +186,11 @@ def load_resource_production_bases(
                 troop_count=troop_totals.get(manor_id, 0),
                 bank_troop_count=bank_troop_totals.get(manor_id, 0),
             ),
+            guest_count=resolved_guest_counts.get(manor_id, 0),
+            retainer_count=resolved_retainer_counts.get(manor_id, int(manor.retainer_count or 0)),
+            troop_count=troop_totals.get(manor_id, 0),
+            bank_troop_count=bank_troop_totals.get(manor_id, 0),
+            has_personnel_breakdown=True,
         )
         for manor_id, manor in manor_by_id.items()
     }
@@ -197,6 +219,7 @@ def load_resource_production_basis(
         return ResourceProductionBasis(
             hourly_rates=tuple(sorted(get_hourly_rates(manor).items())),
             personnel_grain_cost_per_hour=max(0, int(personnel_cost)),
+            bank_troop_count=get_bank_troop_count(manor),
         )
     if any(value is not None for value in (guest_count, troop_count, buildings, technology_levels)):
         return load_resource_production_bases(
@@ -210,6 +233,7 @@ def load_resource_production_basis(
     return ResourceProductionBasis(
         hourly_rates=tuple(sorted(get_hourly_rates(manor).items())),
         personnel_grain_cost_per_hour=get_personnel_grain_cost_per_hour(manor),
+        bank_troop_count=get_bank_troop_count(manor),
     )
 
 
@@ -442,7 +466,45 @@ def _raise_insufficient_resource_error(manor: Manor, cost: Dict[str, int]) -> No
     raise InsufficientResourceError("unknown", 0, 0, message="资源不足")
 
 
-def _build_production_snapshot(
+@dataclass(frozen=True, slots=True)
+class _ProductionSnapshot:
+    projected_values: Dict[str, int]
+    produced: Dict[str, int]
+    should_advance_timestamp: bool
+    scaled_elapsed_seconds: float = 0.0
+    previous_silver: int = 0
+    previous_grain: int = 0
+    next_bank_silver_remainder: int = 0
+    silver_net_rate_per_hour: float = 0.0
+    grain_net_rate_per_hour: float = 0.0
+    silver_production_per_hour_at_now: float = 0.0
+    grain_production_per_hour_at_now: float = 0.0
+    bank_troop_count: int = 0
+    manor_troop_count: int | None = None
+    guest_count: int | None = None
+    retainer_count: int | None = None
+
+
+def _effective_building_rate_at_now(
+    base_rate: float,
+    resource: str,
+    production_buffs: Sequence[ResourceProductionBuffWindow],
+    *,
+    now: datetime,
+) -> float:
+    effective = max(0.0, float(base_rate))
+    if effective <= 0.0:
+        return 0.0
+    bonus_percent = 0
+    for buff in production_buffs:
+        if buff.resource_type != resource or buff.bonus_percent <= 0:
+            continue
+        if buff.starts_at <= now < buff.expires_at:
+            bonus_percent += int(buff.bonus_percent)
+    return effective * (1.0 + bonus_percent / 100.0)
+
+
+def _evaluate_production_snapshot(
     manor: Manor,
     *,
     now: datetime,
@@ -450,42 +512,87 @@ def _build_production_snapshot(
     production_buffs: Sequence[ResourceProductionBuffWindow] | None = None,
     resource_fields: Sequence[str] | None = None,
     current_resources: Mapping[str, int] | None = None,
-) -> tuple[Dict[str, int], Dict[str, int], bool]:
+) -> _ProductionSnapshot:
     elapsed_seconds = (now - manor.resource_updated_at).total_seconds()
     if elapsed_seconds <= 0:
-        return {}, {}, False
+        return _ProductionSnapshot(projected_values={}, produced={}, should_advance_timestamp=False)
 
     scaled_elapsed_seconds = scale_value(elapsed_seconds)
     if production_basis is None:
         building_hourly_rates = get_hourly_rates(manor)
         personnel_grain_cost = get_personnel_grain_cost_per_hour(manor)
+        bank_troop_count = get_bank_troop_count(manor)
+        manor_troop_count: int | None = None
+        guest_count: int | None = None
+        retainer_count: int | None = None
     else:
         building_hourly_rates = dict(production_basis.hourly_rates)
         personnel_grain_cost = production_basis.personnel_grain_cost_per_hour
+        bank_troop_count = max(0, int(production_basis.bank_troop_count))
+        if production_basis.has_personnel_breakdown:
+            manor_troop_count = max(0, int(production_basis.troop_count))
+            guest_count = max(0, int(production_basis.guest_count))
+            retainer_count = max(0, int(production_basis.retainer_count))
+        else:
+            manor_troop_count = None
+            guest_count = None
+            retainer_count = None
+
     if production_buffs is None:
         production_buffs = load_resource_production_buff_windows((int(manor.pk),)).get(int(manor.pk), ())
-    hourly_rates = dict(building_hourly_rates)
-    hourly_rates[ResourceType.GRAIN] = hourly_rates.get(ResourceType.GRAIN, 0) - personnel_grain_cost
 
-    projected_values: Dict[str, int] = {}
-    produced: Dict[str, int] = {}
-    fields = RESOURCE_FIELDS if resource_fields is None else tuple(resource_fields)
-    for resource in fields:
-        per_hour = hourly_rates.get(resource, 0)
-        production_amount = per_hour * (scaled_elapsed_seconds / 3600)
+    elapsed_hours = scaled_elapsed_seconds / 3600.0
+    previous_silver = _current_resource_value(
+        manor,
+        ResourceType.SILVER,
+        current_resources=current_resources,
+    )
+    previous_grain = _current_resource_value(
+        manor,
+        ResourceType.GRAIN,
+        current_resources=current_resources,
+    )
+    previous_bank_remainder = max(0, int(getattr(manor, "bank_silver_upkeep_remainder", 0) or 0))
+    next_bank_silver_remainder = previous_bank_remainder if bank_troop_count > 0 else 0
+
+    building_produced: Dict[str, float] = {}
+    for res in RESOURCE_FIELDS:
+        base_rate = float(building_hourly_rates.get(res, 0.0))
+        amount = base_rate * elapsed_hours
         for buff in production_buffs:
-            if buff.resource_type != resource or buff.bonus_percent <= 0:
+            if buff.resource_type != res or buff.bonus_percent <= 0:
                 continue
             overlap_start = max(manor.resource_updated_at, buff.starts_at)
             overlap_end = min(now, buff.expires_at)
             active_seconds = (overlap_end - overlap_start).total_seconds()
             if active_seconds <= 0:
                 continue
-            base_production_rate = max(0.0, building_hourly_rates.get(resource, 0.0))
-            production_amount += (
-                base_production_rate * (buff.bonus_percent / 100.0) * (scale_value(active_seconds) / 3600)
+            amount += max(0.0, base_rate) * (buff.bonus_percent / 100.0) * (scale_value(active_seconds) / 3600.0)
+        building_produced[res] = amount
+
+    interval_silver_rate = building_produced[ResourceType.SILVER] / elapsed_hours if elapsed_hours > 0 else 0.0
+    interval_grain_rate = building_produced[ResourceType.GRAIN] / elapsed_hours if elapsed_hours > 0 else 0.0
+    silver_net_rate_per_hour = interval_silver_rate - calculate_bank_troop_silver_cost_per_hour(bank_troop_count)
+    grain_net_rate_per_hour = interval_grain_rate - float(personnel_grain_cost)
+
+    projected_values: Dict[str, int] = {}
+    produced: Dict[str, int] = {}
+    fields = RESOURCE_FIELDS if resource_fields is None else tuple(resource_fields)
+    for resource in fields:
+        if resource == ResourceType.SILVER:
+            delta, next_bank_silver_remainder = compute_silver_settlement_with_bank_upkeep(
+                building_silver_produced=building_produced.get(ResourceType.SILVER, 0.0),
+                bank_troop_count=bank_troop_count,
+                scaled_elapsed_seconds=scaled_elapsed_seconds,
+                previous_remainder=previous_bank_remainder,
             )
-        delta = int(production_amount)
+        elif resource == ResourceType.GRAIN:
+            production_amount = building_produced.get(ResourceType.GRAIN, 0.0) - personnel_grain_cost * elapsed_hours
+            delta = int(production_amount)
+        else:
+            per_hour = float(building_hourly_rates.get(resource, 0.0))
+            delta = int(per_hour * elapsed_hours)
+
         if delta == 0:
             continue
 
@@ -514,7 +621,53 @@ def _build_production_snapshot(
         projected_values[resource] = new_value
         produced[resource] = actual_delta
 
-    return projected_values, produced, True
+    return _ProductionSnapshot(
+        projected_values=projected_values,
+        produced=produced,
+        should_advance_timestamp=True,
+        scaled_elapsed_seconds=scaled_elapsed_seconds,
+        previous_silver=previous_silver,
+        previous_grain=previous_grain,
+        next_bank_silver_remainder=next_bank_silver_remainder,
+        silver_net_rate_per_hour=silver_net_rate_per_hour,
+        grain_net_rate_per_hour=grain_net_rate_per_hour,
+        silver_production_per_hour_at_now=_effective_building_rate_at_now(
+            float(building_hourly_rates.get(ResourceType.SILVER, 0.0)),
+            ResourceType.SILVER,
+            production_buffs,
+            now=now,
+        ),
+        grain_production_per_hour_at_now=_effective_building_rate_at_now(
+            float(building_hourly_rates.get(ResourceType.GRAIN, 0.0)),
+            ResourceType.GRAIN,
+            production_buffs,
+            now=now,
+        ),
+        bank_troop_count=bank_troop_count,
+        manor_troop_count=manor_troop_count,
+        guest_count=guest_count,
+        retainer_count=retainer_count,
+    )
+
+
+def _build_production_snapshot(
+    manor: Manor,
+    *,
+    now: datetime,
+    production_basis: ResourceProductionBasis | None = None,
+    production_buffs: Sequence[ResourceProductionBuffWindow] | None = None,
+    resource_fields: Sequence[str] | None = None,
+    current_resources: Mapping[str, int] | None = None,
+) -> tuple[Dict[str, int], Dict[str, int], bool]:
+    snapshot = _evaluate_production_snapshot(
+        manor,
+        now=now,
+        production_basis=production_basis,
+        production_buffs=production_buffs,
+        resource_fields=resource_fields,
+        current_resources=current_resources,
+    )
+    return snapshot.projected_values, snapshot.produced, snapshot.should_advance_timestamp
 
 
 def preview_resource_production(
@@ -588,18 +741,18 @@ def settle_resource_production_locked(
         grain_template_resolved=grain_template_resolved,
     )
 
-    _projected_values, produced, should_advance_timestamp = _build_production_snapshot(
+    snapshot = _evaluate_production_snapshot(
         manor,
         now=current_time,
         production_basis=production_basis,
         production_buffs=production_buffs,
     )
-    if not should_advance_timestamp:
+    if not snapshot.should_advance_timestamp:
         return {}
 
     settled: Dict[str, int] = {}
     projected_values: Dict[str, int] = {}
-    for resource, delta in produced.items():
+    for resource, delta in snapshot.produced.items():
         applied_delta = int(delta)
         if applied_delta > 0 and normalized_limits is not None:
             applied_delta = min(applied_delta, normalized_limits.get(resource, 0))
@@ -610,7 +763,40 @@ def settle_resource_production_locked(
 
     _apply_resource_projection(manor, projected_values, now=current_time)
 
+    new_silver = int(projected_values.get(ResourceType.SILVER, snapshot.previous_silver))
+    new_grain = int(projected_values.get(ResourceType.GRAIN, snapshot.previous_grain))
+    next_silver_deficit, next_grain_deficit = apply_upkeep_deficit_attrition_locked(
+        manor,
+        now=current_time,
+        scaled_elapsed_seconds=snapshot.scaled_elapsed_seconds,
+        previous_silver=snapshot.previous_silver,
+        new_silver=new_silver,
+        previous_grain=snapshot.previous_grain,
+        new_grain=new_grain,
+        silver_net_rate_per_hour=snapshot.silver_net_rate_per_hour,
+        grain_net_rate_per_hour=snapshot.grain_net_rate_per_hour,
+        silver_production_per_hour_at_now=snapshot.silver_production_per_hour_at_now,
+        grain_production_per_hour_at_now=snapshot.grain_production_per_hour_at_now,
+        bank_troop_count=snapshot.bank_troop_count,
+        manor_troop_count=snapshot.manor_troop_count,
+        guest_count=snapshot.guest_count,
+        retainer_count=snapshot.retainer_count,
+    )
+    next_bank_remainder = (
+        0 if (new_silver == 0 and snapshot.silver_net_rate_per_hour < 0.0) else snapshot.next_bank_silver_remainder
+    )
+
     update_fields = list(projected_values.keys()) + ["resource_updated_at"]
+    if next_bank_remainder != manor.bank_silver_upkeep_remainder:
+        manor.bank_silver_upkeep_remainder = next_bank_remainder
+        update_fields.append("bank_silver_upkeep_remainder")
+    if next_silver_deficit != manor.silver_deficit_seconds:
+        manor.silver_deficit_seconds = next_silver_deficit
+        update_fields.append("silver_deficit_seconds")
+    if next_grain_deficit != manor.grain_deficit_seconds:
+        manor.grain_deficit_seconds = next_grain_deficit
+        update_fields.append("grain_deficit_seconds")
+
     manor.save(update_fields=update_fields)
     if int(settled.get(ResourceType.GRAIN, 0) or 0) != 0:
         if locked_grain_item is not None and resolved_grain_template is not None:
@@ -898,7 +1084,15 @@ def sync_resource_production(
         )
 
     if refresh:
-        manor.refresh_from_db(fields=RESOURCE_FIELDS + ["resource_updated_at"])
+        manor.refresh_from_db(
+            fields=RESOURCE_FIELDS
+            + [
+                "resource_updated_at",
+                "bank_silver_upkeep_remainder",
+                "silver_deficit_seconds",
+                "grain_deficit_seconds",
+            ]
+        )
     _clear_warehouse_grain_projection(manor)
     return None
 

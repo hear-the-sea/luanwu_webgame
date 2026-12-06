@@ -24,7 +24,11 @@ from gameplay.services.manor.core import get_manor
 
 from ..forms import RecruitForm
 from ..models import RecruitmentCandidate, RecruitmentPool
-from ..services.recruitment import start_guest_recruitment, use_magnifying_glass_for_candidates
+from ..services.recruitment import (
+    start_guest_recruitment,
+    use_magnifying_glass_for_candidates,
+    use_recruitment_speedup_card,
+)
 from ..services.recruitment_guests import bulk_finalize_candidates, discard_candidates, retain_candidates
 from ..services.recruitment_quota import add_recruitment_extra_attempt_with_item_cost
 from ..services.recruitment_shared import CORE_POOL_TIERS
@@ -34,6 +38,7 @@ from .recruit_handlers import (
     handle_magnifying_glass_reveal,
     handle_recruit_draw,
     handle_recruitment_card_use,
+    handle_recruitment_speedup_card_use,
 )
 from .recruit_responses import candidate_action_success_response as _candidate_action_success_response
 from .recruit_responses import format_duration as _format_duration
@@ -156,6 +161,23 @@ def use_recruitment_card_view(request: HttpRequest) -> HttpResponse:
         run_locked_action=_run_locked_recruit_action,
         recruitment_hall_response=_recruitment_hall_response,
         add_recruitment_extra_attempt_with_item_cost_fn=add_recruitment_extra_attempt_with_item_cost,
+    )
+
+
+@login_required
+@require_POST
+@rate_limit_redirect("recruitment_speedup_card", limit=60, window_seconds=60)
+def use_recruitment_speedup_card_view(request: HttpRequest) -> HttpResponse:
+    """使用招募加速卡，立即完成当前正在进行的门客招募。"""
+    manor = get_manor(request.user)
+    is_ajax = is_json_request(request)
+    return handle_recruitment_speedup_card_use(
+        request=request,
+        manor=manor,
+        is_ajax=is_ajax,
+        run_locked_action=_run_locked_recruit_action,
+        recruitment_hall_response=_recruitment_hall_response,
+        use_recruitment_speedup_card_fn=use_recruitment_speedup_card,
     )
 
 

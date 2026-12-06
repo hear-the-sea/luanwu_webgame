@@ -28,6 +28,13 @@ items:
     reward_type: item
     reward_quantity: 2
 
+  - key: recruitment_speedup_card
+    shop_description: 在聚贤庄立即完成当前招募
+    price: 1
+    item_key: recruitment_speedup_card
+    reward_type: item
+    reward_quantity: 1
+
   - key: action_point_potion
     price: 2
     item_key: action_point_potion

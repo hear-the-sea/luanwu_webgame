@@ -131,13 +131,19 @@ class PVPConstants:
     RAID_TRAVEL_TIME_PER_DISTANCE = 15  # 每单位距离增加15秒
     RAID_CROSS_REGION_MULTIPLIER = 1.5  # 跨区系数
     RAID_REPEAT_DEFENSE_WINDOW_SECONDS = 6 * 60 * 60  # 6小时内第2场起开战前回满防守血量
+    RAID_REPEAT_LOOT_COOLDOWN_SECONDS = 60 * 60  # 真人防守方战败被掠夺后60分钟免掠冷却
+    RAID_REPEAT_LOOT_DECAY_WINDOW_SECONDS = 24 * 60 * 60  # 24小时内连续被掠夺递减窗口
+    RAID_REPEAT_LOOT_MULTIPLIERS = (1.0, 0.5, 0.0)  # 24小时内第1/2/3+次被掠夺倍率
 
     # 俘获/监牢
     RAID_ATTACKER_DEFEAT_CAPTURE_RATE = 0.1  # 进攻失败时被防守方俘获的概率（单场最多1名）
     RAID_DEFENDER_DEFEAT_CAPTURE_RATE = 0.1  # 防守失败时被进攻方俘获的概率（单场最多1名）
+    RAID_THIRD_PARTY_PRISONER_STEAL_RATE = 0.1  # 进攻获胜时独立夺取敌方监牢第三方俘虏的概率
     # 兼容未区分失败方的旧调用，默认沿用防守失败概率。
     RAID_CAPTURE_GUEST_RATE = RAID_DEFENDER_DEFEAT_CAPTURE_RATE
-    JAIL_MAX_HOLD_DAYS = 30  # 俘虏门客最多关押30天，期满自动释放
+    JAIL_MAX_HOLD_DAYS = 30  # 俘虏门客最多关押30天，期满自动释放归还原主
+    JAIL_RETURN_ATTACHMENT_HOLD_HOURS = 24  # 归还门客暂存邮件附件的最长保留时长（小时）
+    VIRTUAL_JAIL_MAX_HOLD_HOURS = 48  # 虚拟玩家监牢保留营救窗口（小时），超时直接销毁
     JAIL_LOYALTY_DAILY_DECAY = 5  # 被俘期间每日忠诚度衰减值
     JAIL_LOYALTY_DECAY_FLOOR = 35  # 被俘期间每日自然衰减下限（略高于普通收编线30）
     JAIL_RECRUIT_LOYALTY_THRESHOLD = 30  # 忠诚度<=该值可招募
@@ -159,14 +165,42 @@ class PVPConstants:
     LOOT_RESOURCE_MIN_PERCENT = 0.10  # 最低掠夺10%
     LOOT_RESOURCE_MAX_PERCENT = 0.30  # 最高掠夺30%
     LOOT_RESOURCE_MAX_PER_TYPE = 2_000_000  # 单次每种资源最高掠夺量
+    LOOT_SILVER_FLOOR_MIN = 50_000  # 个人银两最低不可掠夺保底
+    LOOT_SILVER_FLOOR_CAPACITY_RATIO = 0.10  # 个人银两按银库容量比例保留的安全底仓
     LOOT_ITEM_CAPACITY_MAX = 30000  # 单次物品战利品最高携带容量
-    LOOT_FULL_GUEST_COUNT = 18  # 掠夺收益满额人数阈值
-    LOOT_FULL_TROOP_COUNT = 3600  # 满编出征护院数
-    LOOT_MIN_CAP_RATIO = 0.08  # 低配出征最低搬运上限比例
+    LOOT_FULL_GUEST_COUNT = 12  # 掠夺收益满额人数阈值
+    LOOT_FULL_TROOP_COUNT = 2400  # 满编出征护院数
+    LOOT_GUEST_WEIGHT = 0.40  # 出征运力中门客规模权重
+    LOOT_TROOP_WEIGHT = 0.60  # 出征运力中护院规模权重
+    LOOT_MIN_CAP_RATIO = 0.15  # 低配出征最低搬运上限比例
     LOOT_SURVIVAL_BASE_RATIO = 0.35  # 战损后最低可带回比例
     LOOT_SURVIVAL_SCALING_RATIO = 0.65  # 护院存活率影响的可带回比例
-    # 非粮食可掠夺道具按总库存比例抽样；粮食使用同一比例作为独立上限。
+    # 帮会白名单掠夺与个人粮食补填共享 20% 比例上限。
     LOOT_ITEM_MAX_QUANTITY_PERCENT = 0.20
+    # 个人踢馆分层物品掠夺参数（所有仓库未绑定可交易物品均可参与，按价值分档与单种限额防垫仓和抄底）。
+    LOOT_BASIC_MIN_PERCENT = 0.10
+    LOOT_BASIC_MAX_PERCENT = 0.20
+    LOOT_BASIC_SMALL_STOCK_UNIT_CHANCE = 0.15
+    LOOT_BASIC_SINGLE_ITEM_CAPACITY_RATIO = 0.25
+    LOOT_MEDIUM_MIN_PERCENT = 0.08
+    LOOT_MEDIUM_MAX_PERCENT = 0.12
+    LOOT_MEDIUM_SMALL_STOCK_THRESHOLD = 5
+    LOOT_MEDIUM_SINGLE_DROP_CHANCE = 0.10
+    LOOT_MEDIUM_STACK_MAX_QTY = 5
+    LOOT_PREMIUM_MIN_PERCENT = 0.03
+    LOOT_PREMIUM_MAX_PERCENT = 0.05
+    LOOT_PREMIUM_SMALL_STOCK_THRESHOLD = 10
+    LOOT_PREMIUM_SINGLE_UNIT_CHANCE = 0.05
+    LOOT_PREMIUM_SMALL_STOCK_MAX_CHANCE = 0.20
+    LOOT_PREMIUM_UNIQUE_DROP_CHANCE = 0.06
+    LOOT_SINGLE_RAID_UNIQUE_ITEM_MAX_TOTAL = 2
+    LOOT_PREMIUM_DEFAULT_STACK_MAX_QTY = 3
+    LOOT_PREMIUM_ITEM_MAX_QTY = {
+        "gold_bar": 1,
+        "xisuidan": 1,
+        "chunqiu_coin": 2,
+        "yijinjing": 3,
+    }
 
     # 装备回收
     EQUIPMENT_RECOVERY_CHANCE = 0.20  # 装备回收概率20%
@@ -229,6 +263,18 @@ def get_raid_capture_guest_rate(*, losing_side: str | None = None) -> float:
     return _clamp_raid_capture_guest_rate(
         getattr(settings, "RAID_CAPTURE_GUEST_RATE", PVPConstants.RAID_CAPTURE_GUEST_RATE),
         PVPConstants.RAID_CAPTURE_GUEST_RATE,
+    )
+
+
+def get_raid_third_party_steal_rate() -> float:
+    """Return the independent chance to steal a third-party prisoner from enemy jail on attacker victory."""
+    return _clamp_raid_capture_guest_rate(
+        getattr(
+            settings,
+            "RAID_THIRD_PARTY_PRISONER_STEAL_RATE",
+            PVPConstants.RAID_THIRD_PARTY_PRISONER_STEAL_RATE,
+        ),
+        PVPConstants.RAID_THIRD_PARTY_PRISONER_STEAL_RATE,
     )
 
 

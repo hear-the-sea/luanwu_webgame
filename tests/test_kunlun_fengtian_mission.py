@@ -65,7 +65,7 @@ def test_kunlun_fengtian_tan_yaml_and_migrated_relic_exclusivity():
     assert mission["enemy_technology"] == {
         "level": 10,
         "guest_level": 100,
-        "guest_bonus": 0.60,
+        "guest_bonus": 0.24,
     }
     assert mission["drop_table"] == {
         "silver": 300000,
@@ -390,11 +390,11 @@ def test_0306_rebalance_migration_updates_existing_rows_idempotently(kunlun_cont
     assert mission.enemy_technology == {
         "level": 10,
         "guest_level": 100,
-        "guest_bonus": 0.60,
+        "guest_bonus": 0.24,
     }
     assert "五千八百天兵精锐" in mission.description
     assert mission.drop_table == {"silver": 300000, "mission_chest_v3_kunlun_fengtian_tan": 1}
-    assert shennong.base_hp == 161000
+    assert shennong.base_hp == 80000
     assert str(shennong.avatar) == original_avatar
     assert "12%" in sunwu_skill.description
 
@@ -427,13 +427,13 @@ def test_0308_tune_kunlun_endgame_difficulty_is_idempotent(kunlun_content):
     assert mission.enemy_technology == {
         "level": 10,
         "guest_level": 100,
-        "guest_bonus": 0.60,
+        "guest_bonus": 0.24,
     }
     assert "五千八百天兵精锐" in mission.description
     assert "五千八百天兵精锐" in sunwu.flavor
     assert mission.drop_table == {"silver": 300000, "mission_chest_v3_kunlun_fengtian_tan": 1}
-    assert shennong.base_hp == 161000
-    assert sunwu.base_hp == 138000
+    assert shennong.base_hp == 80000
+    assert sunwu.base_hp == 69000
     assert shennong.base_attack == original_attack
     assert str(shennong.avatar) == original_avatar
 
@@ -488,7 +488,7 @@ def test_0309_tune_kunlun_v13_agility_and_bonus_is_idempotent(kunlun_content):
     assert mission.enemy_technology == {
         "level": 10,
         "guest_level": 100,
-        "guest_bonus": 0.60,
+        "guest_bonus": 0.24,
     }
     assert mission.drop_table == {"silver": 300000, "mission_chest_v3_kunlun_fengtian_tan": 1}
     assert lier.base_agility == 310

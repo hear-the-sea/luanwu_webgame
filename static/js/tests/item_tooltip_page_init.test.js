@@ -49,3 +49,25 @@ test("mission drop icons provide reusable tooltip markup and load its controller
   assert.match(dropEntryRule[1], /background:\s*transparent\s*;/);
   assert.match(dropEntryRule[1], /font:\s*inherit\s*;/);
 });
+
+test("mission chest reward preview renders icons via mission_drop_item with compact name tooltip", () => {
+  const projectRoot = path.resolve(__dirname, "../../..");
+  const chestTemplate = fs.readFileSync(
+    path.join(projectRoot, "gameplay/templates/gameplay/includes/mission_chest_preview.html"),
+    "utf8"
+  );
+  const css = fs.readFileSync(path.join(projectRoot, "static/css/tailwind.css"), "utf8");
+
+  assert.match(chestTemplate, /include "gameplay\/includes\/mission_drop_item\.html" with drop=reward only/);
+  const iconRule = css.match(/\.tw-chest-reward-list\s+\.tw-drop-entry\s+\.tw-drop-icon\s*\{([^}]*)\}/);
+  assert.ok(iconRule, "Missing compact icon rule for chest reward list");
+  assert.match(iconRule[1], /width:\s*2\.625rem\s*;/);
+  assert.match(iconRule[1], /height:\s*2\.625rem\s*;/);
+  assert.match(iconRule[1], /border-width:\s*1px\s*;/);
+  assert.match(iconRule[1], /border-style:\s*solid\s*;/);
+  assert.match(iconRule[1], /border-color:\s*var\(--border-light,\s*#D4A574\)\s*;/);
+  const tooltipRule = css.match(/\.tw-chest-reward-list\s+\.tw-item-tooltip\s*\{([^}]*)\}/);
+  assert.ok(tooltipRule, "Missing compact tooltip rule for chest reward icons");
+  assert.match(tooltipRule[1], /min-width:\s*0\s*;/);
+  assert.match(tooltipRule[1], /width:\s*max-content\s*;/);
+});

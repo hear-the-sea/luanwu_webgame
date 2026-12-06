@@ -4,7 +4,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
 
-function createFakeElement(attrs = {}, { complete = false, frame = null, skip = false } = {}) {
+function createFakeElement(attrs = {}, { complete = false, frame = null, skip = false, closedDetails = false } = {}) {
   const map = new Map(Object.entries(attrs));
   const listeners = new Map();
   return {
@@ -21,6 +21,9 @@ function createFakeElement(attrs = {}, { complete = false, frame = null, skip = 
     closest(selector) {
       if (selector === ".season-building") {
         return skip ? {} : null;
+      }
+      if (selector === "details:not([open])") {
+        return closedDetails ? { tagName: "DETAILS", open: false } : null;
       }
       return frame;
     },
@@ -144,6 +147,22 @@ test("transparent season building overlays are skipped", () => {
 
   assert.equal(overlayImg.getAttribute("data-img-enhanced"), null);
   assert.equal(overlayImg.getAttribute("data-img-state"), null);
+  assert.equal(frame.getAttribute("data-img-skeleton"), null);
+});
+
+test("lazy images inside closed details are skipped without setting opacity 0", () => {
+  const imgs = [];
+  const frame = createFakeFrame(() => imgs);
+  const chestImg = createFakeElement(
+    { src: "/media/items/equip_hupixue.webp", loading: "lazy" },
+    { complete: false, frame, closedDetails: true }
+  );
+  imgs.push(chestImg);
+
+  loadImageExperience({ images: imgs });
+
+  assert.equal(chestImg.getAttribute("data-img-enhanced"), "1");
+  assert.equal(chestImg.getAttribute("data-img-state"), null);
   assert.equal(frame.getAttribute("data-img-skeleton"), null);
 });
 

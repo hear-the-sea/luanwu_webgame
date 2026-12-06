@@ -147,6 +147,10 @@ def return_troops_to_manor_or_bank_locked(
     if not normalized:
         return {"manor": {}, "bank": {}, "discarded": {}}
 
+    from ..resources import settle_resource_production_locked
+
+    settle_resource_production_locked(manor, note="护院归还前结算")
+
     manor_troops, bank_overflow = _take_troops_up_to_capacity(
         normalized,
         get_manor_troop_remaining_space(manor),
@@ -232,10 +236,20 @@ def _lock_manor(manor: Manor) -> Manor:
 
 
 @transaction.atomic
-def deposit_troops_to_bank(manor: Manor, troop_key: str, quantity: int) -> dict[str, Any]:
+def deposit_troops_to_bank(
+    manor: Manor,
+    troop_key: str,
+    quantity: int,
+    *,
+    _settle: bool = True,
+) -> dict[str, Any]:
     quantity = _normalize_positive_quantity(quantity, action_label="存入")
 
     locked_manor = _lock_manor(manor)
+    if _settle:
+        from ..resources import settle_resource_production_locked
+
+        settle_resource_production_locked(locked_manor, note="钱庄护院变动前结算")
 
     player_troop = (
         PlayerTroop.objects.select_for_update(of=("self",))
@@ -272,10 +286,20 @@ def deposit_troops_to_bank(manor: Manor, troop_key: str, quantity: int) -> dict[
 
 
 @transaction.atomic
-def withdraw_troops_from_bank(manor: Manor, troop_key: str, quantity: int) -> dict[str, Any]:
+def withdraw_troops_from_bank(
+    manor: Manor,
+    troop_key: str,
+    quantity: int,
+    *,
+    _settle: bool = True,
+) -> dict[str, Any]:
     quantity = _normalize_positive_quantity(quantity, action_label="取出")
 
     locked_manor = _lock_manor(manor)
+    if _settle:
+        from ..resources import settle_resource_production_locked
+
+        settle_resource_production_locked(locked_manor, note="钱庄护院变动前结算")
 
     bank_troop = (
         TroopBankStorage.objects.select_for_update(of=("self",))
@@ -329,6 +353,9 @@ def _transfer_available_troops(manor: Manor, *, category: str, deposit: bool) ->
         raise TradeValidationError("请选择有效的护院分类")
 
     locked_manor = _lock_manor(manor)
+    from ..resources import settle_resource_production_locked
+
+    settle_resource_production_locked(locked_manor, note="钱庄护院变动前结算")
     source_model: type[PlayerTroop] | type[TroopBankStorage] = PlayerTroop if deposit else TroopBankStorage
     source_rows: list[PlayerTroop | TroopBankStorage] = list(
         source_model.objects.select_for_update(of=("self",))
@@ -361,7 +388,7 @@ def _transfer_available_troops(manor: Manor, *, category: str, deposit: bool) ->
         quantity = min(row.count, remaining_space - moved)
         if not quantity:
             break
-        transfer(locked_manor, row.troop_template.key, quantity)
+        transfer(locked_manor, row.troop_template.key, quantity, _settle=False)
         moved += quantity
     return {
         "quantity": moved,

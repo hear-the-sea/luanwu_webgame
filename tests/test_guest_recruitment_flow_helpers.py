@@ -263,10 +263,11 @@ def test_spend_recruitment_cost_if_needed_skips_empty_cost_and_formats_note():
 
 def test_load_candidate_generation_context_uses_injected_loaders_once():
     calls = {"by_rarity": 0, "hermit": 0, "excluded": 0}
+    stub_entry = SimpleNamespace(template_id=None, rarity="gray")
 
     class _Entries:
         def select_related(self, *_args, **_kwargs):
-            return ["entry-1"]
+            return [stub_entry]
 
     context = recruitment_candidates.load_candidate_generation_context(
         manor=SimpleNamespace(tavern_recruitment_bonus=1),
@@ -279,7 +280,7 @@ def test_load_candidate_generation_context_uses_injected_loaders_once():
         get_excluded_template_ids=lambda _manor: calls.__setitem__("excluded", calls["excluded"] + 1) or {1, 2},
     )
 
-    assert context["pool_entries"] == ["entry-1"]
+    assert context["pool_entries"] == [stub_entry]
     assert context["resolved_draw_count"] == 3
     assert context["excluded_ids"] == {1, 2}
     assert calls == {"by_rarity": 1, "hermit": 1, "excluded": 1}

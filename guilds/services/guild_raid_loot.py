@@ -45,11 +45,13 @@ def _calculate_guild_item_loot_capacity(
         guest_count=len(guests),
         troop_loadout=normalized_loadout,
         surviving_troop_count=sum(surviving_troops.values()),
-        full_guest_count=PVPConstants.LOOT_FULL_GUEST_COUNT,
-        full_troop_count=PVPConstants.LOOT_FULL_TROOP_COUNT,
-        min_cap_ratio=PVPConstants.LOOT_MIN_CAP_RATIO,
+        full_guest_count=18,
+        full_troop_count=3600,
+        min_cap_ratio=0.08,
         survival_base_ratio=PVPConstants.LOOT_SURVIVAL_BASE_RATIO,
         survival_scaling_ratio=PVPConstants.LOOT_SURVIVAL_SCALING_RATIO,
+        guest_weight=0.0,
+        troop_weight=0.0,
     )
 
 

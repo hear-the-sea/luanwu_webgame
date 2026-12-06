@@ -31,7 +31,10 @@ from gameplay.tasks.arena import (
     scan_arena_rings,
     scan_arena_tournaments,
     scan_arena_virtual_reserves,
+    settle_arena_ladder_daily_task,
+    settle_arena_ladder_seasons_task,
     settle_arena_trial_cycles_task,
+    sync_arena_ladder_virtual_players_task,
     wake_active_arena_demands_for_population_region_task,
 )
 
@@ -130,7 +133,10 @@ __all__ = [
     "scan_arena_coop_events",
     "scan_arena_rings",
     "scan_arena_tournaments",
+    "settle_arena_ladder_daily_task",
+    "settle_arena_ladder_seasons_task",
     "settle_arena_trial_cycles_task",
+    "sync_arena_ladder_virtual_players_task",
     "reconcile_arena_virtual_reserve",
     "wake_active_arena_demands_for_population_region_task",
     "retry_arena_shortage_metric",

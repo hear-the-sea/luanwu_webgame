@@ -6,9 +6,10 @@ import pytest
 from django.db import transaction
 from django.utils import timezone
 
-from core.exceptions import InsufficientStockError, ItemNotUsableError
+from battle.models import TroopTemplate
+from core.exceptions import InsufficientStockError, ItemInsufficientError, ItemNotUsableError
 from gameplay.constants import PVPConstants
-from gameplay.models import InventoryItem, ItemTemplate, Manor
+from gameplay.models import InventoryItem, ItemTemplate, Manor, PlayerTroop, TargetItemEffectCooldown, TroopBankStorage
 from gameplay.services.inventory.core import set_warehouse_grain_quantity_locked
 from gameplay.services.inventory.use import use_inventory_item
 from gameplay.services.manor.core import ensure_manor
@@ -288,13 +289,13 @@ def test_resource_card_protection_and_cooldown_preserve_the_card(django_user_mod
     assert TargetItemEffectCooldown.objects.filter(manor=target, effect_key=f"{resource}_transfer").count() == 1
 
 
-def test_sheep_wrath_consumes_gold_injures_every_guest_and_clears_target_resources(django_user_model):
+def test_sheep_wrath_consumes_one_gold_bar_and_clears_target_resources_and_manor_troops(django_user_model):
     source_user = django_user_model.objects.create_user(username="sheep_wrath_source", password="pass12345")
     target_user = django_user_model.objects.create_user(username="sheep_wrath_target", password="pass12345")
     source = ensure_manor(source_user)
     target = ensure_manor(target_user)
     _make_attackable_pair(source, target)
-    Manor.objects.filter(pk=target.pk).update(silver=4321, resource_updated_at=timezone.now())
+    Manor.objects.filter(pk=target.pk).update(silver=4321, retainer_count=120, resource_updated_at=timezone.now())
 
     grain_template, _ = ItemTemplate.objects.get_or_create(
         key="grain",
@@ -311,7 +312,7 @@ def test_sheep_wrath_consumes_gold_injures_every_guest_and_clears_target_resourc
     gold_bars = InventoryItem.objects.create(
         manor=source,
         template=gold_template,
-        quantity=12,
+        quantity=3,
         storage_location=InventoryItem.StorageLocation.WAREHOUSE,
     )
     wrath_template = _item_template(
@@ -322,7 +323,7 @@ def test_sheep_wrath_consumes_gold_injures_every_guest_and_clears_target_resourc
     wrath = InventoryItem.objects.create(
         manor=source,
         template=wrath_template,
-        quantity=1,
+        quantity=2,
         storage_location=InventoryItem.StorageLocation.WAREHOUSE,
     )
     guest_template = GuestTemplate.objects.create(
@@ -340,22 +341,123 @@ def test_sheep_wrath_consumes_gold_injures_every_guest_and_clears_target_resourc
         )
         for _ in range(2)
     ]
+    troop_a, _ = TroopTemplate.objects.get_or_create(key="sheep_wrath_troop_a", defaults={"name": "试炼刀兵"})
+    troop_b, _ = TroopTemplate.objects.get_or_create(key="sheep_wrath_troop_b", defaults={"name": "试炼弓兵"})
+    manor_troop_a = PlayerTroop.objects.create(manor=target, troop_template=troop_a, count=350)
+    manor_troop_b = PlayerTroop.objects.create(manor=target, troop_template=troop_b, count=150)
+    bank_troop = TroopBankStorage.objects.create(manor=target, troop_template=troop_a, count=400)
 
     result = use_inventory_item(wrath, source, target_manor_id=target.pk)
 
     target.refresh_from_db()
     for guest in guests:
         guest.refresh_from_db()
-        assert guest.current_hp == 1
-        assert guest.status == GuestStatus.INJURED
-    assert result["受影响门客"] == 2
+        assert guest.current_hp == 300
+        assert guest.status == GuestStatus.IDLE
+    manor_troop_a.refresh_from_db()
+    manor_troop_b.refresh_from_db()
+    bank_troop.refresh_from_db()
+    assert manor_troop_a.count == 0
+    assert manor_troop_b.count == 0
+    assert bank_troop.count == 400
+    assert target.retainer_count == 120
+    assert "受影响门客" not in result
     assert result["清空银两"] == 4321
     assert result["清空粮食"] == 8765
+    assert result["清空护院"] == 500
+    assert result["消耗金条"] == 1
+    assert "庄园护院×500已清空；消耗金条×1" in result["_message"]
     assert target.silver == 0
     assert target.grain == 0
+    assert not InventoryItem.objects.filter(
+        manor=target,
+        template=grain_template,
+        storage_location=InventoryItem.StorageLocation.WAREHOUSE,
+        quantity__gt=0,
+    ).exists()
     gold_bars.refresh_from_db()
     assert gold_bars.quantity == 2
-    assert not InventoryItem.objects.filter(pk=wrath.pk).exists()
+    wrath.refresh_from_db()
+    assert wrath.quantity == 1
+    assert TargetItemEffectCooldown.objects.filter(manor=target, effect_key="sheep_wrath").count() == 1
+
+    with pytest.raises(ItemNotUsableError, match="近1小时"):
+        use_inventory_item(wrath, source, target_manor_id=target.pk)
+    wrath.refresh_from_db()
+    gold_bars.refresh_from_db()
+    assert wrath.quantity == 1
+    assert gold_bars.quantity == 2
+
+
+def test_sheep_wrath_respects_protection_and_requires_one_gold_bar(django_user_model):
+    source = ensure_manor(django_user_model.objects.create_user(username="sheep_wrath_guard_src"))
+    target = ensure_manor(django_user_model.objects.create_user(username="sheep_wrath_guard_dst"))
+    _make_attackable_pair(source, target)
+    Manor.objects.filter(pk=target.pk).update(
+        silver=1000,
+        peace_shield_until=timezone.now() + timedelta(hours=2),
+        resource_updated_at=timezone.now(),
+    )
+    troop_tpl, _ = TroopTemplate.objects.get_or_create(key="sheep_wrath_guard_troop", defaults={"name": "守卫护院"})
+    manor_troop = PlayerTroop.objects.create(manor=target, troop_template=troop_tpl, count=80)
+    wrath_template = _item_template(
+        key="guild_sheep_wrath_guard_test",
+        name="羊的愤怒",
+        effect_payload={"action": "sheep_wrath_target"},
+    )
+    wrath = InventoryItem.objects.create(
+        manor=source,
+        template=wrath_template,
+        quantity=1,
+        storage_location=InventoryItem.StorageLocation.WAREHOUSE,
+    )
+
+    with pytest.raises(ItemNotUsableError):
+        use_inventory_item(wrath, source, target_manor_id=target.pk)
+
+    Manor.objects.filter(pk=target.pk).update(peace_shield_until=None)
+    with pytest.raises(ItemInsufficientError):
+        use_inventory_item(wrath, source, target_manor_id=target.pk)
+
+    target.refresh_from_db()
+    manor_troop.refresh_from_db()
+    wrath.refresh_from_db()
+    assert target.silver == 1000
+    assert manor_troop.count == 80
+    assert wrath.quantity == 1
+    assert not TargetItemEffectCooldown.objects.filter(manor=target, effect_key="sheep_wrath").exists()
+
+
+def test_sheep_wrath_description_matches_yaml_and_migration():
+    from importlib import import_module
+    from pathlib import Path
+    from types import SimpleNamespace
+
+    import yaml
+    from django.apps import apps
+    from django.db import connection
+
+    migration = import_module("gameplay.migrations.0315_update_sheep_wrath_description")
+    items = {
+        entry["key"]: entry
+        for entry in yaml.safe_load((Path(__file__).resolve().parents[1] / "data/item_templates.yaml").read_text())[
+            "items"
+        ]
+    }
+    yaml_description = items["guild_sheep_wrath"]["description"]
+    assert yaml_description == migration.UPDATED_DESCRIPTION
+
+    template = ItemTemplate.objects.get(key="guild_sheep_wrath")
+    assert template.description == yaml_description
+
+    schema_editor = SimpleNamespace(connection=connection)
+    migration.update_sheep_wrath_description_reverse(apps, schema_editor)
+    template.refresh_from_db()
+    assert template.description == migration.PREVIOUS_DESCRIPTION
+
+    migration.update_sheep_wrath_description_forward(apps, schema_editor)
+    template.refresh_from_db()
+    assert template.description == migration.UPDATED_DESCRIPTION
 
 
 def test_slave_card_occupies_guest_for_one_hour_then_releases_it(django_user_model):

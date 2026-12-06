@@ -270,7 +270,7 @@ missions:
     enemy_technology:
       level: 10
       guest_level: 100
-      guest_bonus: 0.60
+      guest_bonus: 0.24
     entry_cost: {}
     drop_table:
       silver: 300000
@@ -1086,11 +1086,11 @@ missions:
     - task_wanxian_bangshangming
     - task_wanxian_yuxu_tianfa
     enemy_troops:
-      jian_sheng: 4500
+      jian_sheng: 3900
     enemy_technology:
       level: 10
       guest_level: 100
-      guest_bonus: 0.64
+      guest_bonus: 0.48
     drop_table:
       silver: 180000
       mission_chest_v3_fengbang_tianmen: 1
@@ -1102,7 +1102,7 @@ missions:
     name: 逐鹿中原
     difficulty: advanced
     description: |
-      封榜天门之后，封神榜归位，天命暂定。但中原龙脉承受封神余威，竟引动上古涿鹿之战的兵主命格。九黎战旗自地脉升起，蚩尤率风伯、雨师重开涿鹿战局，欲以兵锋再问中原归属。
+      封神乱局波及中原地脉，竟引动上古涿鹿之战的兵主命格。九黎战旗自地脉升起，蚩尤率风伯、雨师重开涿鹿战局，欲以兵锋再问中原归属。
 
       轩辕剑光在梦中示警：此战若败，中原龙脉将被九黎战旗夺走，人间秩序也会重新落入上古兵争。庄园主须率门客入阵，与蚩尤正面逐鹿，镇住中原气运。
     battle_type: task1
@@ -1215,7 +1215,7 @@ missions:
     enemy_technology:
       level: 10
       guest_level: 100
-      guest_bonus: 1.85
+      guest_bonus: 1.60
     drop_table:
       silver: 120000
       mission_chest_v3_huashan_lunjian_advanced: 1
@@ -1315,11 +1315,11 @@ missions:
     - key: task_baimenlou_zangba
       label: 臧霸
     enemy_troops:
-      arrow_god: 5200
+      arrow_god: 4800
     enemy_technology:
       level: 10
       guest_level: 100
-      guest_bonus: 0.75
+      guest_bonus: 0.64
     drop_table:
       silver: 180000
       mission_chest_v3_baimenlou_mingyun_jueze: 1
@@ -1841,11 +1841,11 @@ missions:
     - key: task_zhanlong_huangzhong
       label: 黄忠
     enemy_troops:
-      qiang_wang: 4100
+      qiang_wang: 3500
     enemy_technology:
       level: 10
       guest_level: 100
-      guest_bonus: 0.72
+      guest_bonus: 0.40
     drop_table:
       silver: 180000
       mission_chest_v3_zhanlong_wuhu_shizhen: 1
@@ -1877,7 +1877,7 @@ missions:
     enemy_technology:
       level: 10
       guest_level: 100
-      guest_bonus: 1.05
+      guest_bonus: 0.78
     drop_table:
       silver: 280000
       grain: 350000

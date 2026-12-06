@@ -165,10 +165,22 @@
             return;
           }
 
-          window.alert(`撤退失败: ${data.error || "未知错误"}`);
+          if (window.gameDialog?.error) {
+            await window.gameDialog.error(`撤退失败: ${data.error || "未知错误"}`, { title: "撤退失败" });
+          } else if (typeof window.gameAlert === "function") {
+            await window.gameAlert(`撤退失败: ${data.error || "未知错误"}`, { title: "撤退失败" });
+          } else {
+            window.alert(`撤退失败: ${data.error || "未知错误"}`);
+          }
         } catch (error) {
           console.error("撤退请求失败:", error);
-          window.alert("请求失败，请稍后重试");
+          if (window.gameDialog?.error) {
+            await window.gameDialog.error("请求失败，请稍后重试", { title: "撤退失败" });
+          } else if (typeof window.gameAlert === "function") {
+            await window.gameAlert("请求失败，请稍后重试", { title: "撤退失败" });
+          } else {
+            window.alert("请求失败，请稍后重试");
+          }
         }
 
         button.disabled = false;

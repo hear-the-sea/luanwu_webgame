@@ -123,6 +123,7 @@ def _speaker_options(
         else set(
             JailInteractionLog.objects.filter(
                 prisoner=prisoner,
+                captor=manor,
                 usage_date=today,
                 method__in=[METHOD_REASON, METHOD_MIGHT],
             ).values_list("method", flat=True)
@@ -228,6 +229,7 @@ def build_prisoner_state(
         used_speaker_methods_today = set()
         for log_method, log_outcome, log_date in JailInteractionLog.objects.filter(
             prisoner=prisoner,
+            captor=manor,
             method__in=METHOD_ORDER,
         ).values_list("method", "outcome", "usage_date"):
             method_outcomes[str(log_method)].add(str(log_outcome))
@@ -256,7 +258,9 @@ def build_prisoner_state(
             ),
             "created_at": log.created_at.isoformat() if log.created_at else "",
         }
-        for log in JailInteractionLog.objects.filter(prisoner=prisoner).order_by("-created_at", "-id")[:HISTORY_LIMIT]
+        for log in JailInteractionLog.objects.filter(prisoner=prisoner, captor=manor).order_by("-created_at", "-id")[
+            :HISTORY_LIMIT
+        ]
     ]
     offers: dict[str, dict[str, Any]] = {}
     for mode in RECRUITMENT_MODES:
@@ -284,6 +288,7 @@ def build_prisoner_state(
     if recruitment_attempted_today is None:
         recruitment_attempted_today = JailInteractionLog.objects.filter(
             prisoner=prisoner,
+            captor=manor,
             usage_date=local_date,
             attempt_scope="recruitment",
         ).exists()
@@ -360,6 +365,7 @@ def build_prisoner_states(
     attempted_prisoner_ids = set(
         JailInteractionLog.objects.filter(
             prisoner_id__in=prisoner_ids,
+            captor=manor,
             usage_date=local_date,
             attempt_scope="recruitment",
         ).values_list("prisoner_id", flat=True)
@@ -376,6 +382,7 @@ def build_prisoner_states(
     used_methods_by_prisoner: dict[int, set[str]] = defaultdict(set)
     for p_id, log_method, log_outcome, log_date in JailInteractionLog.objects.filter(
         prisoner_id__in=prisoner_ids,
+        captor=manor,
         method__in=METHOD_ORDER,
     ).values_list("prisoner_id", "method", "outcome", "usage_date"):
         pid = int(p_id)

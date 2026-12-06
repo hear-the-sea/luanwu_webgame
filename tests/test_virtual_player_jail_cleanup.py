@@ -216,7 +216,7 @@ def test_expired_cleanup_releases_real_and_virtual_prisoners_at_exact_boundary(
 
     assert result.released == 2
     assert JailPrisoner.objects.get(pk=virtual_expired.pk).status == JailPrisoner.Status.RELEASED
-    assert JailPrisoner.objects.get(pk=real_expired.pk).status == JailPrisoner.Status.RELEASED
+    assert JailPrisoner.objects.get(pk=real_expired.pk).status == JailPrisoner.Status.RETURNED
     assert JailPrisoner.objects.get(pk=still_held.pk).status == JailPrisoner.Status.HELD
 
 
@@ -460,7 +460,7 @@ def test_cleanup_transport_captures_legacy_daily_cutoff_once(monkeypatch) -> Non
     virtual_player_tasks.cleanup_virtual_player_jail_task.run(batch_size=9)
 
     assert cutoff_calls == 1
-    assert observed == [CUTOFF]
+    assert observed == [CUTOFF - timedelta(hours=48)]
 
 
 def test_cleanup_task_is_exported_routed_and_scheduled_once_daily() -> None:

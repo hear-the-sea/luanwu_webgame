@@ -80,6 +80,8 @@
         {% else %}
         <p class="tw-empty-hint">当前尚无对阵记录。</p>
         {% endif %}
+        {% url 'gameplay:arena_events' as default_return_url %}
+        {% include "partials/return_back_bar.html" with fallback_url=default_return_url %}
     </div>
 </section>
 {% endblock %}

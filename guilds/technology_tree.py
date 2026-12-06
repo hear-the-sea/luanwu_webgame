@@ -303,7 +303,7 @@ TECHNOLOGY_ROUTES: tuple[dict[str, Any], ...] = (
             _node(
                 "sheep_wrath",
                 "羊的愤怒",
-                "将目标庄园全部门客生命降至 1，并清空其银两和粮食。",
+                "清空目标庄园的银两、粮食及庄园内全部护院。",
                 1,
                 24,
                 requires=("sheep_grain_card", "sheep_silver_card"),

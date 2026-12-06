@@ -64,8 +64,15 @@ def test_preview_shows_choice_quantity_sorted_by_probability_without_showing_per
     preview = build_chest_reward_preview(box, templates)
     assert preview["guaranteed"] == ["蚩尤卡"]
     assert preview["possible"] == ["武器", "春秋币", "铠甲"]
+    assert [item["key"] for item in preview["guaranteed_items"]] == ["choice_test_card"]
+    assert [item["key"] for item in preview["possible_items"]] == [
+        "choice_test_weapon",
+        "choice_test_coin",
+        "choice_test_armor",
+    ]
     html = render_to_string("gameplay/includes/mission_chest_preview.html", {"preview": preview})
-    assert "<li>春秋币</li>" in html
+    assert 'class="tw-drop-entry tw-item-cell" aria-label="春秋币"' in html
+    assert '<span class="tw-tooltip-header rarity-default">春秋币</span>' in html
     assert "×" not in html
     assert "%" not in html
     assert "％" not in html

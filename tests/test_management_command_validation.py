@@ -480,20 +480,14 @@ def test_default_mission_templates_import_wanxian_niming_chain():
     assert not {"blueprint_advanced_blue", "blueprint_advanced_purple"}.intersection(reward_item_keys(biyou_payload))
 
     shanhaiguan = MissionTemplate.objects.get(key="shanhaiguan")
-    assert_random_group(
-        mission_reward_payload(shanhaiguan),
-        0.22,
-        1,
-        dict.fromkeys(
-            [
-                "blueprint_xiaoweitoukie",
-                "blueprint_xiaoweikaijia",
-                "blueprint_xiaoweichangxue",
-                "blueprint_xiaoweichangjian",
-            ],
-            1,
-        ),
-    )
+    shanhaiguan_payload = mission_reward_payload(shanhaiguan)
+    assert not {
+        "blueprint_xiaoweitoukie",
+        "blueprint_xiaoweikaijia",
+        "blueprint_xiaoweichangxue",
+        "blueprint_xiaoweichangjian",
+    }.intersection(reward_item_keys(shanhaiguan_payload))
+    assert_random_group(shanhaiguan_payload, 0.45, 2, {"experience_pineapple": 1})
     assert biyou.enemy_guests == [
         "task_wanxian_nangong_lie",
         "task_wanxian_lu_xuanqing",
@@ -563,19 +557,22 @@ def test_default_mission_templates_import_zhuolu_zhongyuan():
         1,
         1,
         {
-            "equip_tianshukaijia": 95,
-            "equip_tianxuankaijia": 95,
-            "equip_tianjikaijia": 95,
-            "equip_yaoguangkaijia": 95,
-            "equip_tianquankaijia": 95,
-            "equip_yuhengkaijia": 95,
-            "equip_kaiyangkaijia": 95,
+            "equip_tianshukaijia": 50,
+            "equip_tianxuankaijia": 50,
+            "equip_tianjikaijia": 50,
+            "equip_yaoguangkaijia": 50,
+            "equip_tianquankaijia": 50,
+            "equip_yuhengkaijia": 50,
+            "equip_kaiyangkaijia": 50,
             "blueprint_chiyoujia": 20,
             "equip_chiyouzhanxue": 15,
             "equip_tuwujian": 10,
             "equip_xuanyuanjian": 5,
             "equip_longhuangguan": 4,
-            "chunqiu_coin": 281,
+            "chunqiu_coin": 386,
+            "experience_watermelon": 100,
+            "yijinjing": 80,
+            "xisuidan": 30,
         },
     )
     assert_fixed_reward(payload, "chiyou_card", 1)

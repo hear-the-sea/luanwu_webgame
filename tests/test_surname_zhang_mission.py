@@ -96,10 +96,10 @@ def test_surname_zhang_yaml_and_difficulty_contract():
         "mission_chest_v3_surname_legend_li": 1,
     }
 
-    # 难度与“李”接近且略高一点点（19 -> 21）
+    # 难度与“李”接近且略高于“李”（新版真实玩家梯度下 19 -> 26）
     assert ratings["surname_legend_li"]["value"] == 19
-    assert ratings["surname_legend_zhang"]["value"] == 21
-    assert ratings["surname_legend_zhang"]["label"] == "1个太阳＋1个月亮＋1颗星"
+    assert ratings["surname_legend_zhang"]["value"] == 26
+    assert ratings["surname_legend_zhang"]["label"] == "1个太阳＋2个月亮＋2颗星"
     assert ratings["surname_legend_zhang"]["value"] > ratings["surname_legend_li"]["value"]
 
     payload = mission_reward_payload(mission, items)

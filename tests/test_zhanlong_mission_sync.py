@@ -37,6 +37,7 @@ slot_rebalance_288 = import_module("gameplay.migrations.0288_equipment_slot_role
 mission_rebalance_289 = import_module("gameplay.migrations.0289_high_difficulty_mission_rebalance")
 mission_rebalance_299 = import_module("gameplay.migrations.0299_rebalance_mission_difficulty_curve")
 mission_rebalance_310 = import_module("gameplay.migrations.0310_rebalance_mission_counter_troops")
+mission_rebalance_314 = import_module("gameplay.migrations.0314_rebalance_endgame_mission_difficulty")
 DATA = Path(__file__).resolve().parents[1] / "data"
 
 
@@ -63,6 +64,7 @@ def test_frozen_migration_matches_current_chain_and_skill_configuration():
                 final_defaults.update(mission_rebalance_289.MISSION_UPDATES.get(key, {}))
                 final_defaults.update(mission_rebalance_299.MISSION_UPDATES.get(key, {}))
                 final_defaults.update(mission_rebalance_310.MISSION_UPDATES.get(key, {}))
+                final_defaults.update(mission_rebalance_314.MISSION_UPDATES.get(key, {}))
                 token_key = progression_token_rules.PROGRESSION_DROPS.get(key)
                 if token_key:
                     final_defaults = {

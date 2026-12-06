@@ -43,6 +43,30 @@ def settle_arena_trial_cycles_task() -> dict[str, int]:
     return {"settled_cycles": arena_trial_core.settle_due_arena_trial_cycles()}
 
 
+@shared_task(name="gameplay.settle_arena_ladder_daily")
+def settle_arena_ladder_daily_task() -> dict[str, object]:
+    """每日 0 点及周期补偿结算群雄逐鹿上一自然日段位奖励。"""
+    from gameplay.services.arena.ladder_settlement import settle_arena_ladder_daily
+
+    return settle_arena_ladder_daily()
+
+
+@shared_task(name="gameplay.settle_arena_ladder_seasons")
+def settle_arena_ladder_seasons_task() -> dict[str, int]:
+    """结算已到期的 45 天群雄逐鹿赛季并软重置开启新赛季。"""
+    from gameplay.services.arena.ladder_settlement import settle_expired_ladder_seasons
+
+    return settle_expired_ladder_seasons()
+
+
+@shared_task(name="gameplay.sync_arena_ladder_virtual_players")
+def sync_arena_ladder_virtual_players_task() -> dict[str, int]:
+    """同步群雄逐鹿 500 名虚拟玩家池、真人分位成长进度与轻量 Bot 间对决。"""
+    from gameplay.services.arena.ladder_virtual import sync_arena_ladder_virtual_pool
+
+    return sync_arena_ladder_virtual_pool()
+
+
 @shared_task(name="gameplay.scan_arena_tournaments")
 def scan_arena_tournaments(limit: int = 20) -> dict[str, int]:
     started = 0

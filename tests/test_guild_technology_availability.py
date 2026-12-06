@@ -402,5 +402,6 @@ def test_sheep_wrath_node_hides_redeemable_item_details(technology_world, client
     assert "每 5 天产出 1 个" not in content
     assert content.count("guild_sheep_wrath.webp") == 1
     assert "5000 贡献兑换" not in content
-    assert "10 根金条" not in content
+    assert "1根金条" not in content
+    assert "1 根金条" not in content
     assert "每位成员每 7 天" not in content

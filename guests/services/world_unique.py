@@ -96,7 +96,7 @@ def get_occupied_world_unique_template_ids() -> set[int]:
     occupied.update(Guest.objects.filter(template__is_world_unique=True).values_list("template_id", flat=True))
     occupied.update(
         JailPrisoner.objects.filter(
-            status=JailPrisoner.Status.HELD,
+            status__in=[JailPrisoner.Status.HELD, JailPrisoner.Status.PENDING_RETURN],
             guest_template__is_world_unique=True,
         ).values_list("guest_template_id", flat=True)
     )
@@ -153,12 +153,18 @@ def _build_serving_anomaly_status(state: WorldUniqueGuest) -> dict[str, Any]:
 def _status_payload_from_state(state: WorldUniqueGuest) -> dict[str, Any]:
     if state.status == WorldUniqueGuest.Status.CAPTURED:
         owner = state.owner_manor
+        prisoner = getattr(state, "owner_prisoner", None)
+        is_pending_return = getattr(prisoner, "status", None) == JailPrisoner.Status.PENDING_RETURN
+        if is_pending_return:
+            summary = f"待归还（{owner.display_name}）" if owner else "待归还（状态异常）"
+        else:
+            summary = f"被俘（{owner.display_name}，坐标{owner.location_display}）" if owner else "被俘（状态异常）"
         return {
             "template_key": state.template.key,
             "guest_name": state.template.name,
             "status": state.status,
-            "status_display": state.get_status_display(),
-            "summary": f"被俘（{owner.display_name}，坐标{owner.location_display}）" if owner else "被俘（状态异常）",
+            "status_display": "待归还" if is_pending_return else state.get_status_display(),
+            "summary": summary,
             "owner_manor_id": state.owner_manor_id,
             "owner_name": owner.display_name if owner else "",
             "owner_location": owner.location_display if owner else "",
@@ -207,7 +213,7 @@ def get_world_unique_guest_statuses(template_keys: Iterable[str]) -> dict[str, d
     states_by_key = {
         state.template.key: state
         for state in WorldUniqueGuest.objects.filter(template__key__in=ordered_keys).select_related(
-            "template", "owner_manor__user"
+            "template", "owner_manor__user", "owner_prisoner"
         )
     }
     missing_keys = [key for key in ordered_keys if key not in states_by_key]
@@ -388,7 +394,10 @@ def _select_world_unique_for_update(queryset: Any, *, skip_locked: bool = False)
 def _is_template_free_of_live_copies(template: GuestTemplate) -> bool:
     if Guest.objects.filter(template_id=template.pk).exists():
         return False
-    if JailPrisoner.objects.filter(status=JailPrisoner.Status.HELD, guest_template_id=template.pk).exists():
+    if JailPrisoner.objects.filter(
+        status__in=[JailPrisoner.Status.HELD, JailPrisoner.Status.PENDING_RETURN],
+        guest_template_id=template.pk,
+    ).exists():
         return False
     return True
 

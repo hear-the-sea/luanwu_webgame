@@ -35,12 +35,15 @@ def test_list_held_prisoners_returns_empty_list_when_no_prisoners():
     manor = SimpleNamespace(pk=1)
 
     with patch.object(jail_service.JailPrisoner, "objects") as mock_qs:
+        mock_qs.select_for_update.return_value.select_related.return_value.filter.return_value.order_by.return_value = (
+            []
+        )
         mock_qs.filter.return_value.select_related.return_value.order_by.return_value = []
 
         result = jail_service.list_held_prisoners(manor)
 
         assert result == []
-        assert mock_qs.filter.call_count == 2
+        assert mock_qs.filter.call_count == 1
 
 
 # ============ list_oath_bonds tests ============
@@ -183,20 +186,32 @@ def test_release_prisoner_raises_when_not_found():
             jail_service.release_prisoner(manor, prisoner_id=999)
 
 
-def test_release_prisoner_sets_status_to_released():
-    """Test that release_prisoner sets status to RELEASED."""
-    manor = SimpleNamespace(pk=1)
-    prisoner = MagicMock()
-    prisoner.pk = 1
-    prisoner.status = jail_service.JailPrisoner.Status.HELD
+def test_release_prisoner_returns_guest_to_original_owner(django_user_model):
+    """Test that releasing a held prisoner from a real captor returns the guest to its original owner."""
+    from gameplay.services.manor.core import ensure_manor
+    from guests.models import Guest, GuestTemplate
 
-    with patch.object(jail_service.JailPrisoner, "objects") as mock_qs:
-        mock_qs.select_for_update.return_value.filter.return_value.first.return_value = prisoner
+    captor = ensure_manor(django_user_model.objects.create_user(username="rel_test_captor"))
+    original = ensure_manor(django_user_model.objects.create_user(username="rel_test_original"))
+    template = GuestTemplate.objects.create(key="rel_test_tpl", name="释放测试门客", rarity="green")
+    prisoner = jail_service.JailPrisoner.objects.create(
+        captor=captor,
+        original_manor=original,
+        guest_template=template,
+        original_guest_name="释放测试门客",
+        original_level=15,
+        loyalty=50,
+        captured_loyalty=80,
+        status=jail_service.JailPrisoner.Status.HELD,
+    )
 
-        result = jail_service.release_prisoner(manor, prisoner_id=1)
+    result = jail_service.release_prisoner(captor, prisoner_id=prisoner.pk)
 
-        assert result.status == jail_service.JailPrisoner.Status.RELEASED
-        prisoner.save.assert_called_once_with(update_fields=["status"])
+    result.refresh_from_db()
+    assert result.status == jail_service.JailPrisoner.Status.RETURNED
+    restored = Guest.objects.get(manor=original, template=template)
+    assert restored.level == 15
+    assert restored.loyalty == 80
 
 
 # ============ draw_pie tests ============

@@ -200,6 +200,9 @@ CELERY_TIMER_MAINTENANCE_TASKS = frozenset(
         "trade.create_auction_round",
         "gameplay.cleanup_arena_wheel_events",
         "gameplay.settle_arena_trial_cycles",
+        "gameplay.settle_arena_ladder_daily",
+        "gameplay.settle_arena_ladder_seasons",
+        "gameplay.sync_arena_ladder_virtual_players",
     }
 )
 
@@ -395,6 +398,18 @@ CELERY_BEAT_SCHEDULE = {
     "settle-arena-trial-cycles": {
         "task": "gameplay.settle_arena_trial_cycles",
         "schedule": crontab(minute="*/5"),
+    },
+    "settle-arena-ladder-daily": {
+        "task": "gameplay.settle_arena_ladder_daily",
+        "schedule": crontab(minute="*/5"),
+    },
+    "settle-arena-ladder-seasons": {
+        "task": "gameplay.settle_arena_ladder_seasons",
+        "schedule": crontab(minute="*/10"),
+    },
+    "sync-arena-ladder-virtual-players": {
+        "task": "gameplay.sync_arena_ladder_virtual_players",
+        "schedule": crontab(minute=15, hour="*/2"),
     },
     "settle-guild-weekly-boss-cycles": {
         "task": "guilds.settle_weekly_boss_cycles",

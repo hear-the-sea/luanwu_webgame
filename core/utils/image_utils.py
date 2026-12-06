@@ -1,6 +1,7 @@
 """图片处理工具"""
 
 import hashlib
+import re
 import time
 from io import BytesIO
 from pathlib import Path, PurePosixPath
@@ -15,6 +16,7 @@ _SOURCE_FALLBACK_EXTENSIONS = (".webp", ".png", ".jpg", ".jpeg")
 _PREFERRED_WEBP_CACHE_LIMIT = 4096
 _PREFERRED_WEBP_CACHE_TTL_SECONDS = 60.0
 _PREFERRED_WEBP_STORAGE_CACHE: dict[tuple[str, str], tuple[str, float]] = {}
+_DJANGO_RANDOM_SUFFIX_RE = re.compile(r"_[A-Za-z0-9]{7}(?=\.[^./]+$)")
 
 
 def normalize_webp_stem(original_name: str) -> str:
@@ -272,12 +274,17 @@ def clear_preferred_webp_cache() -> None:
 
 
 def resolve_preferred_webp_storage_name(storage: Any, name: str) -> str:
-    """读取历史非 WebP 媒体路径时，自动优先返回已存在的同源缩略 WebP。"""
+    """读取媒体路径时，自动优先返回已存在的同源缩略 WebP；若历史随机后缀文件缺失，则回退到去后缀的规范 WebP。"""
     if not name:
         return name
     posix_name = name.replace("\\", "/")
     suffix = PurePosixPath(posix_name).suffix.lower()
-    if suffix == ".webp" or suffix not in BITMAP_CONVERTIBLE_EXTENSIONS:
+    stripped_name = _DJANGO_RANDOM_SUFFIX_RE.sub("", posix_name)
+    has_random_suffix = stripped_name != posix_name
+
+    if suffix == ".webp" and not has_random_suffix:
+        return name
+    if suffix != ".webp" and suffix not in BITMAP_CONVERTIBLE_EXTENSIONS:
         return name
 
     storage_key = str(getattr(storage, "location", id(storage)))
@@ -287,16 +294,34 @@ def resolve_preferred_webp_storage_name(storage: Any, name: str) -> str:
     if cached is not None and cached[1] > now:
         return cached[0]
 
-    sibling_webp = str(PurePosixPath(posix_name).with_suffix(".webp"))
-    companion_webp = f"{posix_name}.webp"
     resolved = name
-    for candidate in (sibling_webp, companion_webp):
+    if suffix == ".webp":
+        # 仅当原始随机后缀 WebP 在存储中缺失时，才回退到规范去后缀 WebP。
         try:
-            if storage.exists(candidate):
-                resolved = candidate
-                break
+            exists_original = storage.exists(posix_name)
         except (OSError, ValueError):
-            continue
+            exists_original = True
+        if not exists_original:
+            try:
+                if storage.exists(stripped_name):
+                    resolved = stripped_name
+            except (OSError, ValueError):
+                pass
+    else:
+        sibling_webp = str(PurePosixPath(posix_name).with_suffix(".webp"))
+        companion_webp = f"{posix_name}.webp"
+        candidates = [sibling_webp, companion_webp]
+        if has_random_suffix:
+            stripped_webp = str(PurePosixPath(stripped_name).with_suffix(".webp"))
+            if stripped_webp not in candidates:
+                candidates.append(stripped_webp)
+        for candidate in candidates:
+            try:
+                if storage.exists(candidate):
+                    resolved = candidate
+                    break
+            except (OSError, ValueError):
+                continue
 
     if len(_PREFERRED_WEBP_STORAGE_CACHE) >= _PREFERRED_WEBP_CACHE_LIMIT:
         _PREFERRED_WEBP_STORAGE_CACHE.clear()

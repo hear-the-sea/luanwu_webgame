@@ -79,7 +79,7 @@
         <header class="troop-bank-header">
             <div>
                 <h3 id="troop-bank-title">护院存取</h3>
-                <p>按兵种将护院存入钱庄，或调回庄园。</p>
+                <p>按兵种将护院存入钱庄，或调回庄园。每名钱庄护院每天收取 {{ troop_bank_daily_silver_fee_per_troop|default:10 }} 银两保管费（当前预计 {{ troop_bank_daily_silver_cost|default:0 }} 银两/日），并照常耗粮。</p>
             </div>
             <span class="troop-bank-seal" aria-hidden="true">护</span>
         </header>
@@ -141,7 +141,7 @@
                 </form>
             </div>
         </section>
-        <p class="troop-bank-note">空间不足时按列表顺序转移，其余护院留在原处。</p>
+        <p class="troop-bank-note">空间不足时按列表顺序转移，其余护院留在原处。保管费随庄园产银按存放时长持续扣除；银两或粮食归零且持续入不敷出时，每 6 小时将按低阶优先逐批裁减未付清护院的 25% 并发送邮件提醒。</p>
         {% if not troop_bank_remaining %}
         <p class="troop-bank-alert" role="status">钱庄已满，可先取出护院再存入。</p>
         {% endif %}

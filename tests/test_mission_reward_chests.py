@@ -211,7 +211,7 @@ def test_each_real_chest_opens_atomically_and_cannot_be_used_twice(box, django_u
     [
         ("mission_chest_v3_jiguanshou_chuxian", "blueprint_jixiemao"),
         ("mission_chest_v3_jiguan_chuniao", "blueprint_jiguanchuniao"),
-        ("mission_chest_v3_huashan_lunjian_advanced", "blueprint_taotieding"),
+        ("mission_chest_v3_dongtian_fudi", "blueprint_taotieding"),
         ("mission_chest_jiguanshou_chuxian", "blueprint_jixiemao"),
         ("mission_chest_jiguan_chuniao", "blueprint_jiguanchuniao"),
         ("mission_chest_huashan_lunjian_advanced", "blueprint_taotieding"),
@@ -370,6 +370,8 @@ def test_chest_preview_sorts_across_groups_by_actual_probability_without_showing
     )
     assert preview["guaranteed"] == ["战报"]
     assert preview["possible"] == ["经验桃", "战报", "的卢", "铁", "铜", "技能书"]
+    assert [item["name"] for item in preview["guaranteed_items"]] == ["战报"]
+    assert [item["name"] for item in preview["possible_items"]] == ["经验桃", "战报", "的卢", "铁", "铜", "技能书"]
     assert "groups" not in preview
     assert "%" not in str(preview)
     assert "×" not in str(preview)
@@ -458,6 +460,8 @@ def test_task_page_shows_named_box_and_opening_instructions(client, django_user_
                 "name": entry["name"],
                 "description": entry.get("description", ""),
                 "effect_type": entry["effect_type"],
+                "rarity": entry.get("rarity", "gray"),
+                "image": f"items/{entry['image']}" if entry.get("image") else "",
                 "effect_payload": entry.get("effect_payload", {}),
             },
         )
@@ -468,8 +472,13 @@ def test_task_page_shows_named_box_and_opening_instructions(client, django_user_
     assert response.status_code == 200
     body = response.content.decode()
     assert "景阳冈宝箱：奖励一览" in body
-    assert "<li>虎皮靴</li>" in body and "<li>铁剑</li>" in body
     chest_preview_html = body.split("景阳冈宝箱：奖励一览", 1)[1].split("</details>", 1)[0]
+    assert 'class="tw-drop-entry tw-item-cell" aria-label="虎皮靴"' in chest_preview_html
+    assert 'class="tw-drop-entry tw-item-cell" aria-label="铁剑"' in chest_preview_html
+    assert 'alt="虎皮靴"' in chest_preview_html and 'alt="铁剑"' in chest_preview_html
+    assert '<span class="tw-item-tooltip">' in chest_preview_html
+    assert ">虎皮靴</span>" in chest_preview_html and ">铁剑</span>" in chest_preview_html
+    assert "tw-tooltip-desc" not in chest_preview_html
     assert "%" not in chest_preview_html
     assert "×" not in chest_preview_html
     assert "可能获得：" in body

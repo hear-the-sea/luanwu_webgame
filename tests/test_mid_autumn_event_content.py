@@ -9,14 +9,6 @@ from tests.mission_reward_content_helpers import assert_fixed_reward, assert_ran
 
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 
-GREEN_GEAR_KEYS = [
-    "equip_yupei",
-    "equip_fudai",
-    "equip_taomujian",
-    "equip_tongjing",
-    "equip_nichangyuyi",
-    "equip_zhuyelu",
-]
 BLUE_GEAR_KEYS = [
     "equip_hanyuejian",
     "equip_xuanbinggong",
@@ -124,7 +116,7 @@ def test_mid_autumn_mooncake_contract():
             "choices": _weighted_choices(["baicaodan"]),
         },
         {
-            "chance": 0.35,
+            "chance": 0.40,
             "min_quantity": 1,
             "max_quantity": 2,
             "choices": _weighted_choices(["experience_peach"]),
@@ -154,19 +146,13 @@ def test_mid_autumn_mooncake_contract():
             "choices": _weighted_choices(["mission_card"]),
         },
         {
-            "chance": 0.07,
-            "min_quantity": 1,
-            "max_quantity": 1,
-            "choices": _weighted_choices(GREEN_GEAR_KEYS),
-        },
-        {
             "chance": 0.04,
             "min_quantity": 1,
             "max_quantity": 1,
             "choices": _weighted_choices(GREEN_SKILL_BOOK_KEYS),
         },
         {
-            "chance": 0.03,
+            "chance": 0.05,
             "min_quantity": 1,
             "max_quantity": 1,
             "choices": _weighted_choices(BLUE_GEAR_KEYS),

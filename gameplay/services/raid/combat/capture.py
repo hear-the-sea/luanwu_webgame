@@ -1,4 +1,4 @@
-"""Raid guest capture logic (split from battle.py)."""
+"""Raid guest capture, own-guest rescue, and third-party prisoner steal logic."""
 
 from __future__ import annotations
 
@@ -8,9 +8,10 @@ from typing import Any, Dict, List, Optional
 
 from django.db import transaction
 from django.db.models import Q
+from django.utils import timezone
 
 from core.utils.infrastructure import DATABASE_INFRASTRUCTURE_EXCEPTIONS
-from gameplay.constants import get_raid_capture_guest_rate
+from gameplay.constants import get_raid_capture_guest_rate, get_raid_third_party_steal_rate
 from guests.constants import RARITY_CONVERSION_TEMPLATE_KEY_PREFIX
 from guests.models import Guest, GuestRarity, GuestStatus, GuestTemplate, WorldUniqueGuest
 from guests.services.custom_guest import CUSTOM_GUEST_TEMPLATE_KEYS, is_custom_guest
@@ -24,6 +25,11 @@ from guests.services.world_unique import (
 
 from ....models import JailPrisoner, Manor, OathBond, RaidRun
 from ...jail_expiration import release_expired_prisoners_for_captor
+from ...jail_return import (
+    RETURN_DESTINATION_MAIL,
+    build_prisoner_guest_snapshot,
+    deliver_prisoner_back_to_original_manor_locked,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -42,7 +48,7 @@ def _can_attempt_capture(winner: Manor, *, losing_side: str, rng: random.Random)
     if capacity <= 0:
         return False
 
-    release_expired_prisoners_for_captor(winner)
+    release_expired_prisoners_for_captor(winner, locked_manors_by_id={winner.pk: winner})
     held_count = JailPrisoner.objects.filter(captor=winner, status=JailPrisoner.Status.HELD).count()
     if held_count >= capacity:
         return False
@@ -56,33 +62,127 @@ def _can_attempt_capture(winner: Manor, *, losing_side: str, rng: random.Random)
     return True
 
 
-def _try_take_enemy_prisoner(winner: Manor, loser: Manor) -> Dict[str, Any] | None:
-    """进攻获胜时优先夺取一名未过期俘虏；调用方持有结算事务。"""
-    locked_manors = {
-        manor.pk: manor
-        for manor in Manor.objects.select_for_update().filter(pk__in=[winner.pk, loser.pk]).order_by("pk")
-    }
-    winner = locked_manors[winner.pk]
-    loser = locked_manors[loser.pk]
-    if winner.jail_capacity <= 0:
-        return None
-    release_expired_prisoners_for_captor(winner)
-    if JailPrisoner.objects.filter(captor=winner, status=JailPrisoner.Status.HELD).count() >= winner.jail_capacity:
-        return None
-    release_expired_prisoners_for_captor(loser)
+def _reset_transferred_prisoner_state(prisoner: JailPrisoner, winner: Manor, *, now: Any) -> None:
+    """第三方俘虏易手给新关押方时重置关押计时与所有招降进度，避免串号或白嫖前任养成。"""
+    prisoner.captor = winner
+    prisoner.captured_at = now
+    prisoner.loyalty = int(prisoner.captured_loyalty)
+    prisoner.affinity = 0
+    prisoner.stance_method = ""
+    prisoner.taboo_method = ""
+    prisoner.revealed_level = 0
+    prisoner.milestone_stage = 0
+    prisoner.interaction_date = None
+    prisoner.interactions_today = 0
+    prisoner.last_method = ""
+    prisoner.same_method_streak = 0
+    prisoner.observed_at = None
+    prisoner.save(
+        update_fields=[
+            "captor",
+            "captured_at",
+            "loyalty",
+            "affinity",
+            "stance_method",
+            "taboo_method",
+            "revealed_level",
+            "milestone_stage",
+            "interaction_date",
+            "interactions_today",
+            "last_method",
+            "same_method_streak",
+            "observed_at",
+        ]
+    )
+
+
+def _try_rescue_own_prisoner(
+    winner: Manor,
+    loser: Manor,
+    *,
+    locked_manors: dict[int, Manor],
+) -> Dict[str, Any] | None:
+    """进攻获胜时优先 100% 解救敌方监牢中属于进攻方原属的未过期门客（不占牢位）。"""
+    release_expired_prisoners_for_captor(loser, locked_manors_by_id=locked_manors)
     prisoner = (
         JailPrisoner.objects.select_for_update()
-        .select_related("guest_template")
-        .filter(captor=loser, status=JailPrisoner.Status.HELD)
+        .select_related("guest_template", "captor", "original_manor")
+        .filter(
+            captor=loser,
+            original_manor=winner,
+            status=JailPrisoner.Status.HELD,
+        )
         .exclude(guest_template__key=WORLD_UNIQUE_LUBU_TEMPLATE_KEY)
         .order_by("captured_at", "pk")
         .first()
     )
     if prisoner is None:
         return None
+
+    result = deliver_prisoner_back_to_original_manor_locked(
+        prisoner,
+        reason="rescue",
+        locked_original_manor=winner,
+        send_direct_notice=False,
+    )
+    snapshot = prisoner.guest_snapshot if isinstance(prisoner.guest_snapshot, dict) else {}
+    level = (
+        int(result.guest.level)
+        if result.guest is not None
+        else max(1, int(snapshot.get("level", prisoner.original_level) or 1))
+    )
+    guest_name = result.guest.display_name if result.guest is not None else prisoner.display_name
+    rarity = str(result.guest.rarity) if result.guest is not None else str(prisoner.guest_template.rarity)
+    template_key = str(result.guest.template.key) if result.guest is not None else str(prisoner.guest_template.key)
+    payload: Dict[str, Any] = {
+        "guest_name": guest_name,
+        "level": level,
+        "rarity": rarity,
+        "template_key": template_key,
+        "from": "defender",
+        "source": "rescue_own",
+        "destination": result.destination,
+        "prisoner_id": prisoner.pk,
+    }
+    if result.destination == RETURN_DESTINATION_MAIL and result.expires_at is not None:
+        payload["expires_at"] = result.expires_at.isoformat()
+    if result.message is not None:
+        payload["return_message_id"] = result.message.pk
+    return payload
+
+
+def _try_steal_third_party_prisoner(
+    winner: Manor,
+    loser: Manor,
+    *,
+    rng: random.Random,
+    locked_manors: dict[int, Manor],
+) -> Dict[str, Any] | None:
+    """进攻获胜时独立按概率夺取敌方监牢中的第三方未过期俘虏，并重置其招降与关押状态。"""
+    if winner.jail_capacity <= 0:
+        return None
+    release_expired_prisoners_for_captor(winner, locked_manors_by_id=locked_manors)
+    if JailPrisoner.objects.filter(captor=winner, status=JailPrisoner.Status.HELD).count() >= winner.jail_capacity:
+        return None
+    release_expired_prisoners_for_captor(loser, locked_manors_by_id=locked_manors)
+    prisoner = (
+        JailPrisoner.objects.select_for_update()
+        .select_related("guest_template")
+        .filter(captor=loser, status=JailPrisoner.Status.HELD)
+        .exclude(original_manor=winner)
+        .exclude(guest_template__key=WORLD_UNIQUE_LUBU_TEMPLATE_KEY)
+        .order_by("captured_at", "pk")
+        .first()
+    )
+    if prisoner is None:
+        return None
+
+    steal_rate = get_raid_third_party_steal_rate()
+    if steal_rate <= 0 or rng.random() >= steal_rate:
+        return None
+
     unique_state = lock_world_unique_prisoner(prisoner)
-    prisoner.captor = winner
-    prisoner.save(update_fields=["captor"])
+    _reset_transferred_prisoner_state(prisoner, winner, now=timezone.now())
     transfer_world_unique_prisoner(unique_state, winner)
     return {
         **_capture_guest_payload(
@@ -91,6 +191,30 @@ def _try_take_enemy_prisoner(winner: Manor, loser: Manor) -> Dict[str, Any] | No
         "source": "enemy_jail",
         "prisoner_id": prisoner.pk,
     }
+
+
+def _try_take_enemy_prisoner(
+    winner: Manor,
+    loser: Manor,
+    *,
+    rng: random.Random | None = None,
+) -> Dict[str, Any] | None:
+    """兼容旧调用：按锁序优先解救自家门客，否则尝试独立夺取第三方俘虏。"""
+    locked_manors = {
+        manor.pk: manor
+        for manor in Manor.objects.select_for_update().filter(pk__in=sorted({winner.pk, loser.pk})).order_by("pk")
+    }
+    winner_locked = locked_manors[winner.pk]
+    loser_locked = locked_manors[loser.pk]
+    rescued = _try_rescue_own_prisoner(winner_locked, loser_locked, locked_manors=locked_manors)
+    if rescued:
+        return rescued
+    return _try_steal_third_party_prisoner(
+        winner_locked,
+        loser_locked,
+        rng=rng or random.Random(),
+        locked_manors=locked_manors,
+    )
 
 
 def _collect_losing_guest_ids(report: Any, is_attacker_victory: bool) -> List[int]:
@@ -238,19 +362,23 @@ def _release_losing_world_unique_guest(
     )
 
 
-def _delete_captured_guest_gear(run: RaidRun, target: Guest) -> None:
-    from guests.models import GearItem
+def _return_captured_guest_gear(run: RaidRun, loser: Manor, target: Guest) -> int:
+    """门客被俘时将其穿戴的装备完整退回原主仓库，并剥离装备/套装属性加成。"""
+    from guests.services import equipment as equipment_service
 
     try:
-        GearItem.objects.filter(guest=target).delete()
+        locked_loser = Manor.objects.select_for_update().get(pk=loser.pk)
+        return int(equipment_service.return_guest_gear_to_inventory_locked(locked_loser, target))
     except DATABASE_INFRASTRUCTURE_EXCEPTIONS as exc:
         logger.warning(
-            "failed to delete captured guest gear: run_id=%s guest_id=%s error=%s",
+            "failed to return captured guest gear to warehouse: run_id=%s loser_id=%s guest_id=%s error=%s",
             run.id,
+            getattr(loser, "pk", None),
             target.pk,
             exc,
             exc_info=True,
         )
+        return 0
 
 
 def _resolve_capture_template(template: GuestTemplate) -> GuestTemplate:
@@ -276,7 +404,12 @@ def _resolve_capture_template(template: GuestTemplate) -> GuestTemplate:
 
 
 def _capture_guest_payload(
-    captured_name: str, captured_rarity: str, captured_template_key: str, is_attacker_victory: bool
+    captured_name: str,
+    captured_rarity: str,
+    captured_template_key: str,
+    is_attacker_victory: bool,
+    *,
+    returned_gear_count: int = 0,
 ) -> Dict[str, Any]:
     return {
         "guest_name": captured_name,
@@ -284,35 +417,19 @@ def _capture_guest_payload(
         "template_key": captured_template_key,
         "from": "defender" if is_attacker_victory else "attacker",
         "into": "jail",
+        "returned_gear_count": max(0, int(returned_gear_count or 0)),
     }
 
 
-@transaction.atomic
-def _try_capture_guest(
+def _try_capture_losing_guest(
     run: RaidRun,
     report: Any,
+    winner: Manor,
+    loser: Manor,
     is_attacker_victory: bool,
     *,
     rng: random.Random,
 ) -> Optional[Dict[str, Any]]:
-    """
-    尝试俘获失败方门客（单场最多1名）。
-
-    规则：
-    - 进攻方或防守方失败时，单场俘获判定概率均为10%
-    - 失败方：从本场出战门客中抽取；防守方战败时，逍遥山庄归闲门客也可被抽取
-    - 出战门客权重为2，逍遥山庄归闲门客权重为1
-    - 结义门客不可被俘获
-    - 吕布不可被俘获，其他全服唯一门客按普通规则判定
-    - 进攻胜利且监牢有空位时，优先夺取对方监牢一名俘虏，不再抽取出战门客
-    - 监牢满员时不进行俘获判定，不给任何补偿
-    - 俘获成功：门客从失败方移除，装备自动消失，进入胜利方监牢
-    """
-    winner, loser = _resolve_capture_sides(run, is_attacker_victory)
-    if is_attacker_victory and getattr(report, "winner", "") == "attacker":
-        prisoner_payload = _try_take_enemy_prisoner(winner, loser)
-        if prisoner_payload:
-            return prisoner_payload
     losing_side = "defender" if is_attacker_victory else "attacker"
     if not _can_attempt_capture(winner, losing_side=losing_side, rng=rng):
         return None
@@ -338,7 +455,8 @@ def _try_capture_guest(
     captured_rarity = captured_template.rarity
     captured_template_key = captured_template.key
 
-    _delete_captured_guest_gear(run, target)
+    returned_gear_count = _return_captured_guest_gear(run, loser, target)
+    guest_snapshot = build_prisoner_guest_snapshot(target)
 
     prisoner = JailPrisoner.objects.create(
         captor=winner,
@@ -349,6 +467,7 @@ def _try_capture_guest(
         rarity_pill_used=(
             target.rarity_pill_used or target.template.key.startswith(RARITY_CONVERSION_TEMPLATE_KEY_PREFIX)
         ),
+        guest_snapshot=guest_snapshot,
         loyalty=target.loyalty,
         captured_loyalty=target.loyalty,
         status=JailPrisoner.Status.HELD,
@@ -358,4 +477,105 @@ def _try_capture_guest(
     capture_world_unique_guest(target, prisoner)
     target.delete()
 
-    return _capture_guest_payload(captured_name, captured_rarity, captured_template_key, is_attacker_victory)
+    return _capture_guest_payload(
+        captured_name,
+        captured_rarity,
+        captured_template_key,
+        is_attacker_victory,
+        returned_gear_count=returned_gear_count,
+    )
+
+
+@transaction.atomic
+def _resolve_raid_capture_outcomes(
+    run: RaidRun,
+    report: Any,
+    is_attacker_victory: bool,
+    *,
+    rng: random.Random,
+    allow_new_guest_capture: bool = True,
+) -> Dict[str, Dict[str, Any]]:
+    """
+    结算踢馆战后的俘虏相关事件：
+
+    规则：
+    1. 进攻获胜时，最高优先 100% 解救敌方监牢中 1 名属于进攻方原属的门客（不占牢位，无视防连掠保护），
+       保留原等级与技能直接归还聚贤庄/逍遥山庄，满员则发 24 小时邮件附件。
+    2. 常规俘获败方门客（单场最多 1 名，攻败/守败均为 10%）：
+       - 失败方出战门客权重 2；防守方战败时逍遥山庄归闲门客权重 1。
+       - 结义门客、专属门客、吕布不可被俘；真人防守方处于连掠保护时跳过新增俘获。
+       - 被俘时穿戴装备完整退库并保存裸装完整快照。
+    3. 进攻获胜时，独立按 10% 概率夺取敌方监牢中 1 名第三方未过期俘虏（不阻断常规抓人，需己方监牢有空位），
+       易手时重置关押时间与所有招降进度。
+    """
+    winner, loser = _resolve_capture_sides(run, is_attacker_victory)
+    winner_pk = getattr(winner, "pk", None)
+    loser_pk = getattr(loser, "pk", None)
+    if winner_pk is not None and loser_pk is not None:
+        locked_manors = {
+            manor.pk: manor
+            for manor in Manor.objects.select_for_update().filter(pk__in=sorted({winner_pk, loser_pk})).order_by("pk")
+        }
+        winner_locked = locked_manors.get(winner_pk, winner)
+        loser_locked = locked_manors.get(loser_pk, loser)
+    else:
+        locked_manors = {}
+        winner_locked = winner
+        loser_locked = loser
+
+    outcomes: Dict[str, Dict[str, Any]] = {}
+    confirmed_attacker_victory = (
+        is_attacker_victory
+        and getattr(report, "winner", "") == "attacker"
+        and winner_pk is not None
+        and loser_pk is not None
+    )
+
+    if confirmed_attacker_victory:
+        rescue_payload = _try_rescue_own_prisoner(winner_locked, loser_locked, locked_manors=locked_manors)
+        if rescue_payload:
+            outcomes["rescue"] = rescue_payload
+
+    if not (is_attacker_victory and not allow_new_guest_capture):
+        capture_payload = _try_capture_losing_guest(
+            run,
+            report,
+            winner_locked,
+            loser_locked,
+            is_attacker_victory,
+            rng=rng,
+        )
+        if capture_payload:
+            outcomes["capture"] = capture_payload
+
+    if confirmed_attacker_victory:
+        third_party_payload = _try_steal_third_party_prisoner(
+            winner_locked,
+            loser_locked,
+            rng=rng,
+            locked_manors=locked_manors,
+        )
+        if third_party_payload:
+            outcomes["third_party_capture"] = third_party_payload
+
+    return outcomes
+
+
+@transaction.atomic
+def _try_capture_guest(
+    run: RaidRun,
+    report: Any,
+    is_attacker_victory: bool,
+    *,
+    rng: random.Random,
+    allow_new_guest_capture: bool = True,
+) -> Optional[Dict[str, Any]]:
+    """兼容旧单返回入口：返回主俘虏事件（常规俘获 > 自家解救 > 第三方夺俘）。"""
+    outcomes = _resolve_raid_capture_outcomes(
+        run,
+        report,
+        is_attacker_victory,
+        rng=rng,
+        allow_new_guest_capture=allow_new_guest_capture,
+    )
+    return outcomes.get("capture") or outcomes.get("rescue") or outcomes.get("third_party_capture")

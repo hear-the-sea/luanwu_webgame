@@ -3,6 +3,7 @@ from __future__ import annotations
 import logging
 
 from django.core.cache import cache
+from django.db.models import Sum
 from django.utils import timezone
 
 from common.constants.resources import ResourceType
@@ -146,6 +147,14 @@ def get_recruitment_hall_context(manor, records_limit: int, *, use_cache: bool =
     )
     recruitment_card_count = int(recruitment_card_inventory.quantity) if recruitment_card_inventory else 0
 
+    recruitment_speedup_card_count = int(
+        manor.inventory_items.filter(
+            template__key="recruitment_speedup_card",
+            storage_location=InventoryItem.StorageLocation.WAREHOUSE,
+        ).aggregate(total=Sum("quantity"))["total"]
+        or 0
+    )
+
     cache_key = _recruitment_hall_cache_key(int(manor.id))
     cached_payload = _safe_cache_get(cache_key) if use_cache else None
     if cached_payload is None:
@@ -166,4 +175,5 @@ def get_recruitment_hall_context(manor, records_limit: int, *, use_cache: bool =
         "magnifying_glass_items": cached_payload["magnifying_glass_items"],
         "recruitment_card": recruitment_card_template,
         "recruitment_card_count": recruitment_card_count,
+        "recruitment_speedup_card_count": recruitment_speedup_card_count,
     }

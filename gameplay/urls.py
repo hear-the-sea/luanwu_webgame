@@ -17,6 +17,14 @@ from .views.arena import (
     arena_wheel_register_view,
     refresh_arena_activity_api,
 )
+from .views.arena_ladder import (
+    ArenaLadderView,
+    arena_ladder_buy_chance_view,
+    arena_ladder_challenge_view,
+    arena_ladder_refresh_view,
+    arena_ladder_save_lineup_view,
+    arena_ladder_sync_lineup_view,
+)
 from .views.arena_ring import ArenaRingEventDetailView, ArenaRingInspectionView, ArenaRingsView, arena_ring_action_view
 from .views.arena_trial import ArenaTrialView, arena_trial_challenge_view
 from .views.buildings import (
@@ -146,6 +154,12 @@ urlpatterns = [
     path("arena/", ArenaView.as_view(), name="arena"),
     path("arena/events/", ArenaEventsView.as_view(), name="arena_events"),
     path("arena/rings/", ArenaRingsView.as_view(), name="arena_rings"),
+    path("arena/ladder/", ArenaLadderView.as_view(), name="arena_ladder"),
+    path("arena/ladder/lineup/save/", arena_ladder_save_lineup_view, name="arena_ladder_save_lineup"),
+    path("arena/ladder/lineup/sync/", arena_ladder_sync_lineup_view, name="arena_ladder_sync_lineup"),
+    path("arena/ladder/refresh/", arena_ladder_refresh_view, name="arena_ladder_refresh"),
+    path("arena/ladder/buy-chance/", arena_ladder_buy_chance_view, name="arena_ladder_buy_chance"),
+    path("arena/ladder/challenge/", arena_ladder_challenge_view, name="arena_ladder_challenge"),
     path("arena/trial/", ArenaTrialView.as_view(), name="arena_trial"),
     path("arena/trial/challenge/", arena_trial_challenge_view, name="arena_trial_challenge"),
     path("arena/rings/events/<int:tenure_id>/", ArenaRingEventDetailView.as_view(), name="arena_ring_event_detail"),

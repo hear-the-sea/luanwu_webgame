@@ -139,7 +139,7 @@ def test_recruitment_updates_unique_owner_only_on_success(unique_capture_world, 
 
 
 @pytest.mark.parametrize("release_path", ["manual", "single_expiration", "captor_expiration", "cleanup"])
-def test_all_release_paths_restore_unique_guest_to_wild(unique_capture_world, release_path):
+def test_all_release_paths_return_unique_guest_to_original_owner(unique_capture_world, release_path):
     world = unique_capture_world
     prisoner = _capture(world)
     as_of = timezone.now()
@@ -157,17 +157,52 @@ def test_all_release_paths_restore_unique_guest_to_wild(unique_capture_world, re
         assert result.released >= 1
     prisoner.refresh_from_db()
     state = WorldUniqueGuest.objects.get(template=world.template)
+    assert prisoner.status == JailPrisoner.Status.RETURNED
+    assert state.status == WorldUniqueGuest.Status.SERVING
+    assert state.owner_manor_id == world.owner.pk
+    assert state.owner_guest_id is not None
+    assert state.owner_prisoner_id is None
+    assert state.version == 3
+    assert get_world_unique_guest_status(template_key=world.template.key)["is_available"] is False
+    assert Guest.objects.filter(manor=world.owner, template=world.template).count() == 1
+    with pytest.raises(GuestAlreadyOwnedError):
+        claim_world_unique_guest_from_scroll(world.owner, "chiyou_card", world.template, rng=random.Random(3))
+
+
+def test_unique_guest_pending_return_mail_expiry_restores_to_wild(unique_capture_world):
+    from datetime import timedelta
+
+    from gameplay.services.jail_return import cleanup_expired_pending_return_prisoners
+
+    world = unique_capture_world
+    prisoner = _capture(world)
+    filler_tpl = GuestTemplate.objects.create(key="unique_filler_tpl", name="占位门客", rarity="green")
+    for idx in range(world.owner.guest_capacity):
+        Guest.objects.create(manor=world.owner, template=filler_tpl, custom_name=f"占位{idx}")
+
+    jail_service.release_prisoner(world.captor, prisoner.pk)
+    prisoner.refresh_from_db()
+    state = WorldUniqueGuest.objects.get(template=world.template)
+    assert prisoner.status == JailPrisoner.Status.PENDING_RETURN
+    assert prisoner.return_message is not None
+    assert state.status == WorldUniqueGuest.Status.CAPTURED
+    assert state.owner_manor_id == world.owner.pk
+    assert get_world_unique_guest_status(template_key=world.template.key)["is_available"] is False
+
+    # 超过 24 小时未领取 -> 自动释放并回归在野
+    expired_count = cleanup_expired_pending_return_prisoners(as_of=timezone.now() + timedelta(hours=25))
+    assert expired_count == 1
+    prisoner.refresh_from_db()
+    state.refresh_from_db()
     assert prisoner.status == JailPrisoner.Status.RELEASED
     assert state.status == WorldUniqueGuest.Status.WILD
+    assert state.owner_manor_id is None
     assert state.owner_guest_id is None
     assert state.owner_prisoner_id is None
-    assert state.owner_manor_id is None
-    assert state.version == 3
     assert get_world_unique_guest_status(template_key=world.template.key)["is_available"] is True
+    world.owner.guests.filter(template=filler_tpl).first().delete()
     new_guest = claim_world_unique_guest_from_scroll(world.owner, "chiyou_card", world.template, rng=random.Random(3))
-    state.refresh_from_db()
-    assert state.owner_guest_id == new_guest.pk
-    assert Guest.objects.filter(template=world.template).count() == 1
+    assert new_guest.manor_id == world.owner.pk
 
 
 def test_unlinked_unique_prisoner_cannot_create_a_second_guest(unique_capture_world):

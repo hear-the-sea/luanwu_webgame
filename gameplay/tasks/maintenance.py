@@ -24,6 +24,7 @@ from gameplay.services.jail import (
     JAIL_CLEANUP_DEFAULT_MAX_BATCHES,
     cleanup_expired_jail_prisoners,
 )
+from gameplay.services.jail_return import cleanup_expired_pending_return_prisoners
 
 logger = logging.getLogger(__name__)
 
@@ -246,19 +247,26 @@ def cleanup_expired_jail_prisoners_task(
     batch_size: int = JAIL_CLEANUP_DEFAULT_BATCH_SIZE,
     max_batches: int = JAIL_CLEANUP_DEFAULT_MAX_BATCHES,
 ) -> dict[str, object]:
-    """Release 30-day-expired prisoners across real and virtual-player manors."""
+    """Release 30-day-expired held prisoners and 24-hour-expired pending-return mail prisoners."""
     frozen_as_of = _jail_cleanup_as_of(as_of)
     result = cleanup_expired_jail_prisoners(
         as_of=frozen_as_of,
         batch_size=batch_size,
         max_batches=max_batches,
     )
+    pending_return_released = cleanup_expired_pending_return_prisoners(
+        as_of=frozen_as_of,
+        batch_size=batch_size,
+        max_batches=max_batches,
+    )
     payload = result.to_payload()
+    payload["pending_return_released"] = pending_return_released
     logger.info(
-        "Cleaned expired jail prisoners: as_of=%s cutoff=%s released=%d skipped=%d failed=%d",
+        "Cleaned expired jail prisoners: as_of=%s cutoff=%s released=%d pending_return_released=%d skipped=%d failed=%d",
         frozen_as_of.isoformat(),
         payload["cutoff"],
         payload["released"],
+        pending_return_released,
         payload["skipped"],
         payload["failed"],
     )

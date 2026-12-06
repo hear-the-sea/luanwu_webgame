@@ -19,9 +19,10 @@ from ...inventory.core import (
     set_warehouse_grain_quantity_locked,
 )
 from ...pvp_runtime.loot import (
-    WeightedLootCandidate,
+    TieredLootCandidate,
     calculate_item_loot_capacity,
-    draw_weighted_item_loot_with_grain_fill,
+    calculate_loot_capacity_multiplier,
+    draw_tiered_item_loot_with_grain_fill,
     normalize_positive_int_mapping,
 )
 from ...resources import log_resource_gain
@@ -49,11 +50,13 @@ def _calculate_resource_loot_cap(
     battle_report: Any = None,
 ) -> int:
     max_per_type = safe_positive_int(getattr(PVPConstants, "LOOT_RESOURCE_MAX_PER_TYPE", 30000), 30000)
-    full_guest_count = safe_positive_int(getattr(PVPConstants, "LOOT_FULL_GUEST_COUNT", 18), 18)
-    full_troop_count = safe_positive_int(getattr(PVPConstants, "LOOT_FULL_TROOP_COUNT", 3600), 3600)
-    min_cap_ratio = _safe_loot_ratio(getattr(PVPConstants, "LOOT_MIN_CAP_RATIO", 0.08), 0.08)
+    full_guest_count = safe_positive_int(getattr(PVPConstants, "LOOT_FULL_GUEST_COUNT", 12), 12)
+    full_troop_count = safe_positive_int(getattr(PVPConstants, "LOOT_FULL_TROOP_COUNT", 2400), 2400)
+    min_cap_ratio = _safe_loot_ratio(getattr(PVPConstants, "LOOT_MIN_CAP_RATIO", 0.15), 0.15)
     survival_base = _safe_loot_ratio(getattr(PVPConstants, "LOOT_SURVIVAL_BASE_RATIO", 0.35), 0.35)
     survival_scale = _safe_loot_ratio(getattr(PVPConstants, "LOOT_SURVIVAL_SCALING_RATIO", 0.65), 0.65)
+    guest_weight = _safe_loot_ratio(getattr(PVPConstants, "LOOT_GUEST_WEIGHT", 0.40), 0.40)
+    troop_weight = _safe_loot_ratio(getattr(PVPConstants, "LOOT_TROOP_WEIGHT", 0.60), 0.60)
 
     if max_per_type <= 0:
         return 0
@@ -62,22 +65,23 @@ def _calculate_resource_loot_cap(
     if guests is None and troop_loadout is None and battle_report is None:
         return max_per_type
 
-    guest_count = len(guests or [])
     normalized_loadout = normalize_positive_int_mapping(troop_loadout)
     deployed_troops = sum(normalized_loadout.values())
-    if guest_count <= 0 or deployed_troops <= 0:
-        return int(max_per_type * max(0.0, min_cap_ratio))
-
-    guest_factor = min(guest_count / full_guest_count, 1.0)
-    troop_factor = min(deployed_troops / full_troop_count, 1.0)
-    departure_ratio = max(min_cap_ratio, guest_factor * troop_factor)
-
     troop_losses = _extract_raid_troops_lost(normalized_loadout, battle_report)
     surviving_troops = max(0, deployed_troops - sum(troop_losses.values()))
-    survival_ratio = surviving_troops / deployed_troops
-    survival_multiplier = survival_base + survival_scale * survival_ratio
-
-    return int(max_per_type * departure_ratio * survival_multiplier)
+    multiplier = calculate_loot_capacity_multiplier(
+        guest_count=len(guests or []),
+        troop_loadout=normalized_loadout,
+        surviving_troop_count=surviving_troops,
+        full_guest_count=full_guest_count,
+        full_troop_count=full_troop_count,
+        min_cap_ratio=min_cap_ratio,
+        survival_base_ratio=survival_base,
+        survival_scaling_ratio=survival_scale,
+        guest_weight=guest_weight,
+        troop_weight=troop_weight,
+    )
+    return int(max_per_type * multiplier)
 
 
 def _calculate_item_loot_capacity(
@@ -107,7 +111,17 @@ def _calculate_item_loot_capacity(
         min_cap_ratio=PVPConstants.LOOT_MIN_CAP_RATIO,
         survival_base_ratio=PVPConstants.LOOT_SURVIVAL_BASE_RATIO,
         survival_scaling_ratio=PVPConstants.LOOT_SURVIVAL_SCALING_RATIO,
+        guest_weight=PVPConstants.LOOT_GUEST_WEIGHT,
+        troop_weight=PVPConstants.LOOT_TROOP_WEIGHT,
     )
+
+
+def _calculate_silver_floor(defender: Manor) -> int:
+    """个人银两安全底仓：至少保留 50,000 且不少于银库容量的 10%。"""
+    min_floor = safe_positive_int(getattr(PVPConstants, "LOOT_SILVER_FLOOR_MIN", 50_000), 50_000)
+    cap_ratio = _safe_loot_ratio(getattr(PVPConstants, "LOOT_SILVER_FLOOR_CAPACITY_RATIO", 0.10), 0.10)
+    silver_capacity = safe_positive_int(getattr(defender, "silver_capacity", 0), 0)
+    return max(min_floor, int(silver_capacity * max(0.0, cap_ratio)))
 
 
 def _calculate_resource_loot(
@@ -117,16 +131,26 @@ def _calculate_resource_loot(
     guests: Sequence[Any] | None = None,
     troop_loadout: Dict[str, int] | None = None,
     battle_report: Any = None,
+    loot_multiplier: float = 1.0,
 ) -> Dict[str, int]:
+    resolved_multiplier = min(1.0, max(0.0, float(loot_multiplier)))
+    if resolved_multiplier <= 0:
+        return {}
+
     loot_resources: Dict[str, int] = {}
-    loot_cap = _calculate_resource_loot_cap(
-        guests=guests,
-        troop_loadout=troop_loadout,
-        battle_report=battle_report,
+    loot_cap = int(
+        _calculate_resource_loot_cap(
+            guests=guests,
+            troop_loadout=troop_loadout,
+            battle_report=battle_report,
+        )
+        * resolved_multiplier
     )
 
-    if defender.silver > 0:
-        loot_silver = min(int(defender.silver * loot_percent), loot_cap)
+    silver_floor = _calculate_silver_floor(defender)
+    lootable_silver = max(0, int(getattr(defender, "silver", 0) or 0) - silver_floor)
+    if lootable_silver > 0 and loot_cap > 0:
+        loot_silver = min(int(lootable_silver * loot_percent * resolved_multiplier), loot_cap)
         if loot_silver > 0:
             loot_resources["silver"] = loot_silver
 
@@ -169,12 +193,52 @@ def _build_loot_item_queryset(defender: Manor, *, max_rarity: str | None = None)
     return items
 
 
-def _build_weighted_loot_candidates(base_qs: QuerySet[InventoryItem]) -> list[WeightedLootCandidate]:
-    candidates: list[WeightedLootCandidate] = []
-    rows = base_qs.order_by("id").values("quantity", "bound_quantity", "template__key", "template__storage_space")
+def _get_defender_frozen_gold_bars(manor: Manor | int | None) -> int:
+    if manor is None:
+        return 0
+    if isinstance(manor, int):
+        if manor <= 0:
+            return 0
+        target: Any = Manor(pk=manor)
+    else:
+        if not getattr(manor, "pk", None):
+            return 0
+        target = manor
+    from trade.services.auction.gold_bars import get_frozen_gold_bars, get_frozen_gold_bars_locked
+
+    if transaction.get_connection().in_atomic_block:
+        return max(0, int(get_frozen_gold_bars_locked(target) or 0))
+    return max(0, int(get_frozen_gold_bars(target) or 0))
+
+
+def _build_tiered_loot_candidates(
+    base_qs: QuerySet[InventoryItem],
+    *,
+    defender: Manor | None = None,
+) -> list[TieredLootCandidate]:
+    candidates: list[TieredLootCandidate] = []
+    rows = base_qs.order_by("id").values(
+        "manor_id",
+        "quantity",
+        "bound_quantity",
+        "template__key",
+        "template__storage_space",
+        "template__rarity",
+        "template__effect_type",
+        "template__category",
+        "template__subcategory",
+    )
+    frozen_gold_bars_cache: dict[int, int] = {}
     for row in rows:
         item_key = str(row.get("template__key") or "").strip()
         quantity = max(0, safe_positive_int(row.get("quantity"), 0) - safe_positive_int(row.get("bound_quantity"), 0))
+        if item_key == "gold_bar" and quantity > 0:
+            owner_id = safe_positive_int(getattr(defender, "pk", None) or row.get("manor_id"), 0)
+            if owner_id > 0:
+                if owner_id not in frozen_gold_bars_cache:
+                    target_manor = defender if getattr(defender, "pk", None) == owner_id else owner_id
+                    frozen_gold_bars_cache[owner_id] = _get_defender_frozen_gold_bars(target_manor)
+                quantity = max(0, quantity - frozen_gold_bars_cache[owner_id])
         if not item_key or quantity <= 0:
             continue
         candidates.append(
@@ -182,6 +246,10 @@ def _build_weighted_loot_candidates(base_qs: QuerySet[InventoryItem]) -> list[We
                 "item_key": item_key,
                 "remaining_quantity": quantity,
                 "storage_space": safe_positive_int(row.get("template__storage_space"), 1),
+                "rarity": str(row.get("template__rarity") or ""),
+                "effect_type": str(row.get("template__effect_type") or ""),
+                "category": str(row.get("template__category") or ""),
+                "subcategory": str(row.get("template__subcategory") or ""),
             }
         )
     return candidates
@@ -194,19 +262,43 @@ def _calculate_loot_items(
     guests: Sequence[Any] | None = None,
     troop_loadout: Dict[str, int] | None = None,
     battle_report: Any = None,
+    defender: Manor | None = None,
+    loot_multiplier: float = 1.0,
 ) -> Dict[str, int]:
-    capacity = _calculate_item_loot_capacity(
+    resolved_multiplier = min(1.0, max(0.0, float(loot_multiplier)))
+    if resolved_multiplier <= 0:
+        return {}
+    base_capacity = _calculate_item_loot_capacity(
         guests=guests,
         troop_loadout=troop_loadout,
         battle_report=battle_report,
     )
-    candidates = _build_weighted_loot_candidates(base_qs)
-    return draw_weighted_item_loot_with_grain_fill(
+    capacity = int(base_capacity * resolved_multiplier)
+    candidates = _build_tiered_loot_candidates(base_qs, defender=defender)
+    return draw_tiered_item_loot_with_grain_fill(
         candidates,
-        non_grain_ratio=PVPConstants.LOOT_ITEM_MAX_QUANTITY_PERCENT,
-        grain_ratio=PVPConstants.LOOT_ITEM_MAX_QUANTITY_PERCENT,
         capacity=capacity,
         rng=rng,
+        loot_multiplier=resolved_multiplier,
+        grain_ratio=PVPConstants.LOOT_ITEM_MAX_QUANTITY_PERCENT,
+        basic_min_percent=PVPConstants.LOOT_BASIC_MIN_PERCENT,
+        basic_max_percent=PVPConstants.LOOT_BASIC_MAX_PERCENT,
+        basic_small_stock_unit_chance=PVPConstants.LOOT_BASIC_SMALL_STOCK_UNIT_CHANCE,
+        basic_single_item_capacity_ratio=PVPConstants.LOOT_BASIC_SINGLE_ITEM_CAPACITY_RATIO,
+        medium_min_percent=PVPConstants.LOOT_MEDIUM_MIN_PERCENT,
+        medium_max_percent=PVPConstants.LOOT_MEDIUM_MAX_PERCENT,
+        medium_small_stock_threshold=PVPConstants.LOOT_MEDIUM_SMALL_STOCK_THRESHOLD,
+        medium_single_drop_chance=PVPConstants.LOOT_MEDIUM_SINGLE_DROP_CHANCE,
+        medium_stack_max_qty=PVPConstants.LOOT_MEDIUM_STACK_MAX_QTY,
+        premium_min_percent=PVPConstants.LOOT_PREMIUM_MIN_PERCENT,
+        premium_max_percent=PVPConstants.LOOT_PREMIUM_MAX_PERCENT,
+        premium_small_stock_threshold=PVPConstants.LOOT_PREMIUM_SMALL_STOCK_THRESHOLD,
+        premium_single_unit_chance=PVPConstants.LOOT_PREMIUM_SINGLE_UNIT_CHANCE,
+        premium_small_stock_max_chance=PVPConstants.LOOT_PREMIUM_SMALL_STOCK_MAX_CHANCE,
+        premium_unique_drop_chance=PVPConstants.LOOT_PREMIUM_UNIQUE_DROP_CHANCE,
+        single_raid_unique_item_max_total=PVPConstants.LOOT_SINGLE_RAID_UNIQUE_ITEM_MAX_TOTAL,
+        premium_default_stack_max_qty=PVPConstants.LOOT_PREMIUM_DEFAULT_STACK_MAX_QTY,
+        premium_item_max_qty=PVPConstants.LOOT_PREMIUM_ITEM_MAX_QTY,
     )
 
 
@@ -217,6 +309,7 @@ def _calculate_loot(
     guests: Sequence[Any] | None = None,
     troop_loadout: Dict[str, int] | None = None,
     battle_report: Any = None,
+    loot_multiplier: float = 1.0,
 ) -> Tuple[Dict[str, int], Dict[str, int]]:
     """
     计算战利品。
@@ -224,6 +317,9 @@ def _calculate_loot(
     Returns:
         (掠夺的资源, 掠夺的物品)
     """
+    resolved_multiplier = min(1.0, max(0.0, float(loot_multiplier)))
+    if resolved_multiplier <= 0:
+        return {}, {}
     loot_percent = rng.uniform(
         PVPConstants.LOOT_RESOURCE_MIN_PERCENT,
         PVPConstants.LOOT_RESOURCE_MAX_PERCENT,
@@ -234,6 +330,7 @@ def _calculate_loot(
         guests=guests,
         troop_loadout=troop_loadout,
         battle_report=battle_report,
+        loot_multiplier=resolved_multiplier,
     )
     loot_items = _calculate_loot_items(
         _build_loot_item_queryset(defender, max_rarity=_virtual_defender_loot_rarity_cap(defender)),
@@ -241,6 +338,8 @@ def _calculate_loot(
         guests=guests,
         troop_loadout=troop_loadout,
         battle_report=battle_report,
+        defender=defender,
+        loot_multiplier=resolved_multiplier,
     )
     return loot_resources, loot_items
 
@@ -433,15 +532,38 @@ def _format_battle_rewards_description(battle_rewards: Dict[str, Any]) -> str:
     return "\n".join(parts) if parts else ""
 
 
+def _format_rescue_description(rescue_payload: Any) -> str:
+    if not isinstance(rescue_payload, dict):
+        return ""
+    name = (rescue_payload.get("guest_name") or "").strip()
+    if not name:
+        return ""
+    level = safe_positive_int(rescue_payload.get("level", 0), 0)
+    level_suffix = f"（Lv.{level}）" if level > 0 else ""
+    destination = str(rescue_payload.get("destination") or "").strip()
+    if destination == "manor":
+        return f"{name}{level_suffix}（已成功解救，保留原等级与技能归入聚贤庄）"
+    if destination == "xiaoyao":
+        return f"{name}{level_suffix}（已成功解救，保留原等级与技能归入逍遥山庄）"
+    if destination == "mail":
+        return f"{name}{level_suffix}（已成功解救，因庄园已满，已发往邮件附件保留24小时）"
+    return f"{name}{level_suffix}（已从敌方监牢解救）"
+
+
 def _format_capture_description(capture_payload: Any) -> str:
     if not isinstance(capture_payload, dict):
         return ""
     name = (capture_payload.get("guest_name") or "").strip()
     if not name:
         return ""
+    if capture_payload.get("source") == "rescue_own":
+        return _format_rescue_description(capture_payload)
     if capture_payload.get("source") == "enemy_jail":
         return f"{name}（从战败方监牢夺取，已转移至胜利方监牢）"
-    return f"{name}（已押入监牢，装备尽失）"
+    returned_gear_count = safe_positive_int(capture_payload.get("returned_gear_count", 0), 0)
+    if returned_gear_count > 0:
+        return f"{name}（已押入监牢，原装备已归还仓库（{returned_gear_count}件））"
+    return f"{name}（已押入监牢，原装备已归还仓库）"
 
 
 def _format_unique_guest_loss_description(unique_guest_payload: Any) -> str:

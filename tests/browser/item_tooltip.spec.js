@@ -78,6 +78,60 @@ test("task enemy avatar shows the boss name after a mobile tap", async ({ page }
   await expect(tooltip).toContainText("关卡首领");
 });
 
+test("mission chest reward icon shows item name tooltip on desktop hover and mobile tap", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.setContent(`
+    <div class="tw-mission-tabs"></div>
+    <details class="tw-chest-preview" open>
+      <summary>景阳冈宝箱：奖励一览</summary>
+      <div class="tw-chest-preview-body">
+        <ul class="tw-chest-reward-list">
+          <li>
+            <button type="button" class="tw-drop-entry tw-item-cell" aria-label="虎皮靴">
+              <span class="tw-drop-icon rarity-green">
+                <span class="tw-drop-placeholder" aria-hidden="true">虎</span>
+              </span>
+              <span class="tw-item-tooltip">
+                <span class="tw-tooltip-header rarity-green">虎皮靴</span>
+              </span>
+            </button>
+          </li>
+        </ul>
+      </div>
+    </details>
+  `);
+  await page.addStyleTag({ path: projectPath("static/css/tailwind.css") });
+  await page.addScriptTag({ path: projectPath("static/js/tooltip.js") });
+  await page.addScriptTag({ path: projectPath("static/js/tasks-page.js") });
+  await page.evaluate(() => document.dispatchEvent(new Event("partial-nav:loaded")));
+
+  const trigger = page.getByRole("button", { name: "虎皮靴" });
+  const icon = trigger.locator(".tw-drop-icon");
+  const tooltip = trigger.locator(".tw-item-tooltip");
+  await expect(icon).toHaveCSS("width", "42px");
+  await expect(icon).toHaveCSS("height", "42px");
+  await expect(icon).toHaveCSS("border-top-style", "solid");
+  await expect(icon).toHaveCSS("border-top-width", "1px");
+  await expect(icon).toHaveCSS("border-top-color", "rgb(212, 165, 116)");
+  await expect(tooltip).toBeHidden();
+  await trigger.hover();
+  await expect(tooltip).toBeVisible();
+  await expect(tooltip).toHaveText("虎皮靴");
+  await expect.poll(async () => {
+    const box = await tooltip.boundingBox();
+    return box && box.x >= 0 && box.y >= 0 && box.x + box.width <= 1280 && box.y + box.height <= 720;
+  }).toBeTruthy();
+
+  await page.mouse.move(0, 0);
+  await expect(tooltip).toBeHidden();
+
+  await page.setViewportSize({ width: 375, height: 667 });
+  await trigger.click();
+  await expect(trigger).toHaveClass(/is-tooltip-active/);
+  await expect(tooltip).toBeVisible();
+  await expect(tooltip).toHaveText("虎皮靴");
+});
+
 test("hybrid touch compatibility mouseover does not cancel the first tooltip click", async ({ page }) => {
   await page.setContent(`
     <label class="guest-equip-tooltip-trigger">

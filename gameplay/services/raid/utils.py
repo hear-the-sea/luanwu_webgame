@@ -221,6 +221,8 @@ def get_target_attack_block_reason(
 ) -> str:
     """Return a blocker shared by every potential attacker for this target."""
     del recent_attacks, now, use_cached_recent_attacks, check_defeat_protection
+    if BotProfile.objects.filter(manor_id=defender.id, is_ladder_dedicated=True).exists():
+        return "该排位宿敌不可在大地图踢馆"
     if (
         check_stale_bot
         and BotProfile.objects.filter(manor_id=defender.id)

@@ -122,6 +122,80 @@ _AUTO_ALLOCATE_CIVIL_NON_EQUIP_AGILITY_FLOOR = 112
 _AUTO_ALLOCATE_AGILITY_MIN_LEVEL = 60
 
 
+def auto_allocate_guest_attribute_points(
+    guest: Guest,
+    *,
+    gear_items: Sequence[GearItem] | None = None,
+) -> bool:
+    """自动分配门客剩余自由属性点：高阶优先补足敏捷门槛，其余投入主攻属性。"""
+    if int(guest.attribute_points) <= 0:
+        return False
+    is_military = str(guest.archetype) == GuestArchetype.MILITARY
+    changed = False
+    if int(guest.level) >= _AUTO_ALLOCATE_AGILITY_MIN_LEVEL:
+        agility_floor = (
+            _AUTO_ALLOCATE_MILITARY_NON_EQUIP_AGILITY_FLOOR
+            if is_military
+            else _AUTO_ALLOCATE_CIVIL_NON_EQUIP_AGILITY_FLOOR
+        )
+        non_equip_agility = int(collect_non_equipment_skill_attributes(guest, gear_items=gear_items)["agility"])
+        agility_gap = max(0, agility_floor - non_equip_agility)
+        agility_points = min(
+            int(guest.attribute_points),
+            agility_gap,
+            max(0, 9999 - int(guest.agility)),
+        )
+        if agility_points > 0:
+            guest.agility = int(guest.agility) + agility_points
+            guest.allocated_agility = int(guest.allocated_agility) + agility_points
+            guest.attribute_points = int(guest.attribute_points) - agility_points
+            changed = True
+    if int(guest.attribute_points) > 0:
+        if is_military:
+            points_to_spend = min(int(guest.attribute_points), max(0, 9999 - int(guest.force)))
+            if points_to_spend > 0:
+                guest.force = int(guest.force) + points_to_spend
+                guest.allocated_force = int(guest.allocated_force) + points_to_spend
+                guest.attribute_points = int(guest.attribute_points) - points_to_spend
+                changed = True
+        else:
+            points_to_spend = min(int(guest.attribute_points), max(0, 9999 - int(guest.intellect)))
+            if points_to_spend > 0:
+                guest.intellect = int(guest.intellect) + points_to_spend
+                guest.allocated_intellect = int(guest.allocated_intellect) + points_to_spend
+                guest.attribute_points = int(guest.attribute_points) - points_to_spend
+                changed = True
+    return changed
+
+
+def auto_allocate_bot_manor_guest_points_locked(manor: Manor) -> int:
+    """在已持庄园锁事务内为虚拟玩家门客批量补加积压的自由属性点。"""
+    from core.utils.db_locks import self_lock_targets
+
+    guests = list(
+        Guest.objects.select_for_update(of=self_lock_targets())
+        .select_related("template")
+        .filter(manor=manor, attribute_points__gt=0)
+        .order_by("id")
+    )
+    updated = 0
+    for guest in guests:
+        if auto_allocate_guest_attribute_points(guest):
+            guest.save(
+                update_fields=[
+                    "force",
+                    "intellect",
+                    "agility",
+                    "allocated_force",
+                    "allocated_intellect",
+                    "allocated_agility",
+                    "attribute_points",
+                ]
+            )
+            updated += 1
+    return updated
+
+
 def project_training_completion(
     guest: Guest,
     *,
@@ -150,42 +224,7 @@ def project_training_completion(
         ),
     )
     if auto_allocate_points and int(projected_guest.attribute_points) > 0:
-        # 模拟正常玩家升级后加点：达到高阶绝学解锁段位时先补足非装备敏捷硬门槛，再把剩余点数全投主属性（武力/智力）。
-        is_military = str(projected_guest.archetype) == GuestArchetype.MILITARY
-        if int(projected_guest.level) >= _AUTO_ALLOCATE_AGILITY_MIN_LEVEL:
-            agility_floor = (
-                _AUTO_ALLOCATE_MILITARY_NON_EQUIP_AGILITY_FLOOR
-                if is_military
-                else _AUTO_ALLOCATE_CIVIL_NON_EQUIP_AGILITY_FLOOR
-            )
-            non_equip_agility = int(
-                collect_non_equipment_skill_attributes(projected_guest, gear_items=gear_items)["agility"]
-            )
-            agility_gap = max(0, agility_floor - non_equip_agility)
-            agility_points = min(
-                int(projected_guest.attribute_points),
-                agility_gap,
-                max(0, 9999 - int(projected_guest.agility)),
-            )
-            if agility_points > 0:
-                projected_guest.agility = int(projected_guest.agility) + agility_points
-                projected_guest.allocated_agility = int(projected_guest.allocated_agility) + agility_points
-                projected_guest.attribute_points = int(projected_guest.attribute_points) - agility_points
-        if int(projected_guest.attribute_points) > 0:
-            if is_military:
-                points_to_spend = min(int(projected_guest.attribute_points), max(0, 9999 - int(projected_guest.force)))
-                if points_to_spend > 0:
-                    projected_guest.force = int(projected_guest.force) + points_to_spend
-                    projected_guest.allocated_force = int(projected_guest.allocated_force) + points_to_spend
-                    projected_guest.attribute_points = int(projected_guest.attribute_points) - points_to_spend
-            else:
-                points_to_spend = min(
-                    int(projected_guest.attribute_points), max(0, 9999 - int(projected_guest.intellect))
-                )
-                if points_to_spend > 0:
-                    projected_guest.intellect = int(projected_guest.intellect) + points_to_spend
-                    projected_guest.allocated_intellect = int(projected_guest.allocated_intellect) + points_to_spend
-                    projected_guest.attribute_points = int(projected_guest.attribute_points) - points_to_spend
+        auto_allocate_guest_attribute_points(projected_guest, gear_items=gear_items)
     if int(projected_guest.level) != quote.target_level:
         raise RuntimeError("training projection did not reach its quoted target level")
     return TrainingCompletionProjection(
@@ -846,25 +885,32 @@ def finalize_guest_training(guest: Guest, now: datetime | None = None) -> bool:
         levels_gained = max(0, target_level - locked_guest.level)
 
         apply_training_completion(locked_guest, levels_gained=levels_gained)
+        from gameplay.services.virtual_player_core.selectors import is_bot_manor_id
+
+        allocated_bot_points = False
+        if int(locked_guest.attribute_points) > 0 and is_bot_manor_id(locked_guest.manor_id):
+            allocated_bot_points = auto_allocate_guest_attribute_points(locked_guest)
+
         locked_guest.training_complete_at = None
         locked_guest.training_remaining_seconds = None
         locked_guest.training_target_level = 0
 
-        locked_guest.save(
-            update_fields=[
-                "level",
-                "force",  # 新增：属性会改变
-                "intellect",  # 新增：属性会改变
-                "defense_stat",  # 新增：属性会改变
-                "agility",  # 新增：属性会改变
-                "training_complete_at",
-                "training_remaining_seconds",
-                "training_target_level",
-                "attribute_points",
-                "experience",
-                "current_hp",
-            ]
-        )
+        update_fields = [
+            "level",
+            "force",  # 新增：属性会改变
+            "intellect",  # 新增：属性会改变
+            "defense_stat",  # 新增：属性会改变
+            "agility",  # 新增：属性会改变
+            "training_complete_at",
+            "training_remaining_seconds",
+            "training_target_level",
+            "attribute_points",
+            "experience",
+            "current_hp",
+        ]
+        if allocated_bot_points:
+            update_fields.extend(["allocated_force", "allocated_intellect", "allocated_agility"])
+        locked_guest.save(update_fields=update_fields)
 
         if locked_guest.level < MAX_GUEST_LEVEL:
             # The caller may be driving a virtual clock.  Reuse the same

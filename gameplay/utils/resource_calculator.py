@@ -31,6 +31,63 @@ RETAINER_GRAIN_COST_PER_HOUR = 1
 TROOP_GRAIN_COST_PER_HOUR = 1
 GUEST_GRAIN_COST_PER_HOUR = 100
 
+# 钱庄护院银两保管费规则（每天）
+BANK_TROOP_SILVER_COST_PER_DAY = 10
+SECONDS_PER_DAY = 86400
+BANK_TROOP_SILVER_COST_PER_HOUR = BANK_TROOP_SILVER_COST_PER_DAY / 24.0
+
+# 资源持续欠费逐批裁减护院规则
+UPKEEP_ATTRITION_INTERVAL_SECONDS = 6 * 3600
+UPKEEP_ATTRITION_BATCH_RATIO = 0.25
+
+
+def calculate_bank_troop_silver_cost_per_day(bank_troop_count: int) -> int:
+    """计算钱庄护院每日需消耗的银两保管费。"""
+    return max(0, int(bank_troop_count)) * BANK_TROOP_SILVER_COST_PER_DAY
+
+
+def calculate_bank_troop_silver_cost_per_hour(bank_troop_count: int) -> float:
+    """计算钱庄护院每小时折合消耗的银两保管费。"""
+    return max(0, int(bank_troop_count)) * BANK_TROOP_SILVER_COST_PER_HOUR
+
+
+def get_bank_troop_count(manor: "Manor") -> int:
+    """获取庄园钱庄当前存放的护院总数。"""
+    storage_manager = getattr(manor, "troop_bank_storages", None)
+    if storage_manager is None:
+        return 0
+    from django.db.models import Sum
+    from django.db.models.functions import Coalesce
+
+    return (
+        safe_int(
+            storage_manager.aggregate(total=Coalesce(Sum("count"), 0)).get("total"),
+            default=0,
+            min_val=0,
+        )
+        or 0
+    )
+
+
+def get_bank_troop_silver_cost_per_day(
+    manor: "Manor",
+    *,
+    bank_troop_count: int | None = None,
+) -> int:
+    """计算庄园钱庄护院每日需支付的银两保管费（10 银两/名/天）。"""
+    resolved_count = get_bank_troop_count(manor) if bank_troop_count is None else bank_troop_count
+    return calculate_bank_troop_silver_cost_per_day(resolved_count)
+
+
+def get_bank_troop_silver_cost_per_hour(
+    manor: "Manor",
+    *,
+    bank_troop_count: int | None = None,
+) -> float:
+    """计算庄园钱庄护院每小时折合银两保管费（10/24 银两/名/小时）。"""
+    resolved_count = get_bank_troop_count(manor) if bank_troop_count is None else bank_troop_count
+    return calculate_bank_troop_silver_cost_per_hour(resolved_count)
+
 
 def calculate_personnel_grain_cost_per_hour(
     *,

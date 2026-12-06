@@ -5,6 +5,7 @@ from typing import Any, Callable
 
 from gameplay.services.manor.troop_capacity import MANOR_TROOP_CAPACITY, TROOP_BANK_CAPACITY
 from gameplay.services.technology import get_troop_class_for_key
+from gameplay.utils.resource_calculator import BANK_TROOP_SILVER_COST_PER_DAY, calculate_bank_troop_silver_cost_per_day
 from trade.selector_builders import _safe_call, record_trade_issue
 
 _TROOP_CATEGORY_LABELS: dict[str, str] = {
@@ -138,3 +139,5 @@ def build_bank_trade_context(
     context["troop_bank_rows"] = troop_bank_rows
     context["troop_bank_categories"] = troop_bank_categories
     context["troop_bank_current_category"] = selected_troop_category
+    context["troop_bank_daily_silver_fee_per_troop"] = BANK_TROOP_SILVER_COST_PER_DAY
+    context["troop_bank_daily_silver_cost"] = calculate_bank_troop_silver_cost_per_day(context["troop_bank_used"])

@@ -435,7 +435,15 @@ def test_v2_bootstrap_excludes_event_boss_skills_from_virtual_guests(
     selected_skill_keys = {key for target in plan.blueprint.assets.guests for key in target.skill_keys}
 
     assert "gl_top_qiankun_holy_flame" not in catalog_skill_keys
-    assert not any(key.startswith("gl_top_") for key in selected_skill_keys)
+    assert "zhanlong_dust_ruse" not in catalog_skill_keys
+    assert "zhanlong_bridge_tiger_dragon_roar" not in catalog_skill_keys
+    assert "kunlun_xuanyuan_sword" not in catalog_skill_keys
+    assert "chongyang_plague_aura" not in catalog_skill_keys
+    assert "surname_li_elai_last_stand" not in catalog_skill_keys
+    assert not any(
+        key.startswith(("gl_top_", "guild_", "wanxian_", "zhanlong_", "kunlun_", "chongyang_", "surname_"))
+        for key in selected_skill_keys
+    )
     assert selected_skill_keys <= catalog_skill_keys
 
 

@@ -923,6 +923,8 @@ def _apply_tool(item: InventoryItem) -> Dict[str, Any]:
         return _apply_item_synthesis(item)
     if normalized_action == "restore_action_points":
         return _apply_restore_action_points(item)
+    if normalized_action == "complete_recruitment":
+        raise ItemNotUsableError(item.template.name, message="招募加速卡请在聚贤庄中使用")
     if normalized_action == "rebirth_guest":
         # 门客重生卡需要选择目标门客，抛出提示让前端引导选择
         raise ItemNotUsableError(item.template.name, message="请选择要重生的门客")

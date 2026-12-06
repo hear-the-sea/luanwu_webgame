@@ -10,15 +10,28 @@
                 <span class="font-semibold">{{ active_recruitment.draw_count }}</span>
                 名候选
             </p>
-            <p class="text-sm text-text-muted">
-                剩余时间：
-                <span class="countdown"
-                      data-countdown="{{ active_recruitment.complete_at|date:'c' }}"
-                      data-refresh="1"
-                      data-refresh-url="{% url 'gameplay:refresh_recruitment_hall_api' %}"
-                      data-refresh-method="post"
-                      data-complete-text="已完成，正在刷新">计算中</span>
-            </p>
+            <div class="flex items-center flex-wrap gap-3 text-sm text-text-muted">
+                <span>
+                    剩余时间：
+                    <span class="countdown"
+                          data-countdown="{{ active_recruitment.complete_at|date:'c' }}"
+                          data-refresh="1"
+                          data-refresh-url="{% url 'gameplay:refresh_recruitment_hall_api' %}"
+                          data-refresh-method="post"
+                          data-complete-text="已完成，正在刷新">计算中</span>
+                </span>
+                {% if recruitment_speedup_card_count > 0 %}
+                <form method="post" action="{% url 'guests:use_recruitment_speedup_card' %}"
+                      class="inline recruitment-speedup-form"
+                      data-pool-name="{{ active_recruitment.pool.name }}"
+                      data-card-count="{{ recruitment_speedup_card_count }}">
+                    {% csrf_token %}
+                    <button type="submit" class="tw-btn-primary tw-btn-sm">
+                        使用招募加速卡立即完成 ({{ recruitment_speedup_card_count }})
+                    </button>
+                </form>
+                {% endif %}
+            </div>
         </div>
         {% endif %}
 

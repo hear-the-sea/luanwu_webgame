@@ -24,7 +24,7 @@ def test_listing_releases_expired_prisoners_before_returning_them(persuasion_wor
 
     assert list_held_prisoners(persuasion_world.captor) == []
     persuasion_world.prisoner.refresh_from_db()
-    assert persuasion_world.prisoner.status == JailPrisoner.Status.RELEASED
+    assert persuasion_world.prisoner.status == JailPrisoner.Status.RETURNED
 
 
 def test_observe_releases_expired_prisoner_and_rejects_action(persuasion_world):
@@ -34,7 +34,7 @@ def test_observe_releases_expired_prisoner_and_rejects_action(persuasion_world):
         observe_prisoner(persuasion_world.captor, persuasion_world.prisoner.pk)
 
     persuasion_world.prisoner.refresh_from_db()
-    assert persuasion_world.prisoner.status == JailPrisoner.Status.RELEASED
+    assert persuasion_world.prisoner.status == JailPrisoner.Status.RETURNED
 
 
 def test_recruit_releases_expired_prisoner_before_checking_recruitment(persuasion_world):
@@ -44,7 +44,7 @@ def test_recruit_releases_expired_prisoner_before_checking_recruitment(persuasio
         recruit_prisoner(persuasion_world.captor, persuasion_world.prisoner.pk)
 
     persuasion_world.prisoner.refresh_from_db()
-    assert persuasion_world.prisoner.status == JailPrisoner.Status.RELEASED
+    assert persuasion_world.prisoner.status == JailPrisoner.Status.RETURNED
 
 
 def test_expiration_boundary_is_inclusive(persuasion_world):

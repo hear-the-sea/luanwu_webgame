@@ -96,7 +96,11 @@ def get_home_context(manor, *, production_basis: ResourceProductionBasis | None 
 
     total_guest_salary = sum(get_guest_salary_for_rarity(g.rarity) for g in all_guests)
 
-    from ..utils.resource_calculator import get_hourly_rates, get_personnel_grain_cost_per_hour
+    from ..utils.resource_calculator import (
+        get_bank_troop_silver_cost_per_day,
+        get_hourly_rates,
+        get_personnel_grain_cost_per_hour,
+    )
 
     cache_key = CacheKeys.home_hourly_rates(manor.pk)
     hourly_rates = _safe_cache_get(cache_key)
@@ -192,12 +196,14 @@ def get_home_context(manor, *, production_basis: ResourceProductionBasis | None 
 
     if reused_read_basis is not None:
         personnel_grain_cost = reused_read_basis.personnel_grain_cost_per_hour
+        bank_troop_silver_cost_per_day = reused_read_basis.bank_troop_silver_cost_per_day
     else:
         personnel_grain_cost = get_personnel_grain_cost_per_hour(
             manor,
             guest_count=len(all_guests),
             troop_count=sum(int(getattr(troop, "count", 0) or 0) for troop in player_troops),
         )
+        bank_troop_silver_cost_per_day = get_bank_troop_silver_cost_per_day(manor)
 
     show_season_events = season_gameplay_enabled() or bool(getattr(getattr(manor, "user", None), "is_staff", False))
 
@@ -213,6 +219,7 @@ def get_home_context(manor, *, production_basis: ResourceProductionBasis | None 
         "upgrading_buildings": upgrading_buildings,
         "upgrading_technologies": upgrading_techs,
         "total_guest_salary": total_guest_salary,
+        "bank_troop_silver_cost_per_day": bank_troop_silver_cost_per_day,
         "building_income": building_income,
         "grain_production": hourly_rates.get("grain", 0),
         "personnel_grain_cost": personnel_grain_cost,

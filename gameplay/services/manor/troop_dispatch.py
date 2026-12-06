@@ -16,6 +16,10 @@ def deduct_dispatch_troops_locked(manor: Manor, loadout: dict[str, int]) -> None
     if not loadout:
         return
 
+    from ..resources import settle_resource_production_locked
+
+    settle_resource_production_locked(manor, note="护院出征前结算")
+
     manor_troops = {
         troop.troop_template.key: troop
         for troop in PlayerTroop.objects.select_for_update(of=("self",))

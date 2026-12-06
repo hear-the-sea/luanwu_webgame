@@ -264,6 +264,7 @@ def _interact_prisoner(
         normalized_method in SPEAKER_METHODS
         and JailInteractionLog.objects.filter(
             prisoner=prisoner,
+            captor=locked_manor,
             usage_date=usage_date,
             method=normalized_method,
         ).exists()

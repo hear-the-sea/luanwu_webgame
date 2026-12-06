@@ -477,8 +477,29 @@ def build_drop_display_item(
     }
 
 
+def _resolve_template_image_url(template: Any) -> str:
+    image = getattr(template, "image", None)
+    if image and hasattr(image, "url"):
+        return str(image.url)
+    if isinstance(image, str):
+        return image
+    return ""
+
+
+def _build_chest_preview_entry(key: str, name: str, reward_templates: dict[str, Any]) -> dict[str, Any]:
+    template = reward_templates.get(key)
+    rarity = (getattr(template, "rarity", None) or "default") if template else "default"
+    return {
+        "key": key,
+        "name": name,
+        "label": name,
+        "rarity": rarity,
+        "image_url": _resolve_template_image_url(template),
+    }
+
+
 def build_chest_reward_preview(box: Any, reward_templates: dict[str, Any]) -> dict[str, Any]:
-    """仅展示奖励物品/资源名称（不展示数量与概率），随机奖励按实际最高获得概率降序去重排列。"""
+    """仅展示奖励物品/资源图标与名称（不展示数量与概率），随机奖励按实际最高获得概率降序去重排列。"""
     payload = box.effect_payload
     resource_labels = dict(ResourceType.choices)
 
@@ -487,41 +508,56 @@ def build_chest_reward_preview(box: Any, reward_templates: dict[str, Any]) -> di
         return template.name if template else "未知奖励"
 
     guaranteed: list[str] = []
+    guaranteed_items: list[dict[str, Any]] = []
     seen_guaranteed: set[str] = set()
 
-    def _add_guaranteed(name: str) -> None:
+    def _add_guaranteed(key: str, name: str) -> None:
         if name and name not in seen_guaranteed:
             seen_guaranteed.add(name)
             guaranteed.append(name)
+            guaranteed_items.append(_build_chest_preview_entry(key, name, reward_templates))
 
     raw_resources = payload.get("resources")
     if isinstance(raw_resources, dict):
         for res_key, amount in raw_resources.items():
             if isinstance(amount, (int, float)) and not isinstance(amount, bool) and amount > 0:
-                _add_guaranteed(str(resource_labels.get(str(res_key), res_key)))
+                res_key_str = str(res_key)
+                _add_guaranteed(res_key_str, str(resource_labels.get(res_key_str, "未知资源")))
 
     silver_min = payload.get("silver_min")
     if isinstance(silver_min, (int, float)) and not isinstance(silver_min, bool) and silver_min > 0:
-        _add_guaranteed(str(resource_labels.get("silver", "银两")))
+        _add_guaranteed("silver", str(resource_labels.get("silver", "银两")))
 
     for reward in payload.get("item_rewards", []):
-        _add_guaranteed(reward_name(reward["item_key"]))
+        item_key = reward["item_key"]
+        _add_guaranteed(item_key, reward_name(item_key))
 
     possible_best_prob: dict[str, Decimal] = {}
     possible_order: list[str] = []
+    possible_entries: dict[str, dict[str, Any]] = {}
     for group in payload.get("random_item_groups", []):
         total_weight = sum(Decimal(str(choice["weight"])) for choice in group["choices"])
         for choice in group["choices"]:
             probability = Decimal(str(group["chance"])) * Decimal(str(choice["weight"])) / total_weight
-            name = reward_name(choice["item_key"])
+            item_key = choice["item_key"]
+            name = reward_name(item_key)
             if name not in possible_best_prob:
                 possible_best_prob[name] = probability
                 possible_order.append(name)
+                possible_entries[name] = _build_chest_preview_entry(item_key, name, reward_templates)
             elif probability > possible_best_prob[name]:
                 possible_best_prob[name] = probability
+                possible_entries[name] = _build_chest_preview_entry(item_key, name, reward_templates)
 
     possible_sorted = sorted(possible_order, key=lambda name: possible_best_prob[name], reverse=True)
-    return {"name": box.name, "guaranteed": guaranteed, "possible": possible_sorted}
+    possible_items = [possible_entries[name] for name in possible_sorted]
+    return {
+        "name": box.name,
+        "guaranteed": guaranteed,
+        "possible": possible_sorted,
+        "guaranteed_items": guaranteed_items,
+        "possible_items": possible_items,
+    }
 
 
 def build_drop_lists(

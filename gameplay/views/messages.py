@@ -16,6 +16,8 @@ from django.db import DatabaseError
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils import timezone
+from django.utils.dateparse import parse_datetime
 from django.views.decorators.http import require_POST
 from django.views.generic import TemplateView
 
@@ -26,7 +28,12 @@ from core.utils.validation import safe_redirect_url
 from core.utils.view_error_mapping import flash_view_error, json_error_response_for_exception
 from gameplay.constants import UIConstants
 from gameplay.models import ResourceType
-from gameplay.models.items import normalize_bound_message_items, normalize_message_attachment_buckets
+from gameplay.models.items import (
+    normalize_bound_message_items,
+    normalize_message_attachment_buckets,
+    normalize_message_guest_return,
+)
+from gameplay.services.jail_return import expire_pending_return_for_message_if_needed
 from gameplay.services.manor.core import get_manor
 from gameplay.services.resources import project_resource_production_for_read
 from gameplay.services.scout_reports import split_scout_report_details
@@ -59,16 +66,18 @@ def _safe_unread_message_count(manor: Any) -> int:
         return 0
 
 
-def _build_attachment_details(message: Any) -> dict[str, list[dict[str, Any]]]:
-    attachment_details: dict[str, list[dict[str, Any]]] = {"resources": [], "items": []}
+def _build_attachment_details(message: Any) -> dict[str, Any]:
+    attachment_details: dict[str, Any] = {"resources": [], "items": [], "guest_return": None}
     if not message.has_attachments:
         return attachment_details
 
     attachments = message.attachments
+    raw_guest_return = normalize_message_guest_return(attachments)
     if message.is_claimed and isinstance(attachments, dict):
         claimed = attachments.get("claimed")
         if isinstance(claimed, dict):
             attachments = claimed
+            raw_guest_return = normalize_message_guest_return(claimed) or raw_guest_return
 
     resources, items = normalize_message_attachment_buckets(attachments)
     bound_items = normalize_bound_message_items(attachments)
@@ -102,6 +111,30 @@ def _build_attachment_details(message: Any) -> dict[str, list[dict[str, Any]]]:
                     "is_bound": is_bound,
                 }
             )
+
+    if raw_guest_return is not None:
+        expires_at_raw = str(raw_guest_return.get("expires_at") or "").strip()
+        expires_at_dt = parse_datetime(expires_at_raw) if expires_at_raw else None
+        expires_at_display = (
+            timezone.localtime(expires_at_dt).strftime("%Y-%m-%d %H:%M")
+            if expires_at_dt is not None and not timezone.is_naive(expires_at_dt)
+            else ""
+        )
+        destination = str(raw_guest_return.get("destination") or "").strip()
+        destination_label = {"manor": "聚贤庄", "xiaoyao": "逍遥山庄"}.get(destination, "")
+        skills = raw_guest_return.get("skills")
+        attachment_details["guest_return"] = {
+            "prisoner_id": int(raw_guest_return["prisoner_id"]),
+            "guest_name": str(raw_guest_return.get("guest_name") or "门客"),
+            "level": max(1, int(raw_guest_return.get("level", 1) or 1)),
+            "rarity": str(raw_guest_return.get("rarity") or ""),
+            "rarity_label": str(raw_guest_return.get("rarity_label") or ""),
+            "skills": [str(name) for name in skills] if isinstance(skills, list) else [],
+            "is_world_unique": bool(raw_guest_return.get("is_world_unique", False)),
+            "expires_at_display": expires_at_display,
+            "expired": bool(raw_guest_return.get("expired", False)) and not message.is_claimed,
+            "destination_label": destination_label,
+        }
 
     return attachment_details
 
@@ -235,7 +268,11 @@ def _format_claimed_summary(claimed_summary: dict[str, int]) -> tuple[str, list[
         item_templates_map = {}
 
     for key, value in claimed_summary.items():
-        if key.startswith(("item_", "bound_item_")):
+        if key.startswith("guest_return_"):
+            guest_label = key[13:] or "门客"
+            parts.append(f"门客「{guest_label}」")
+            claimed_payload.append({"kind": "guest_return", "key": key, "name": guest_label, "amount": value})
+        elif key.startswith(("item_", "bound_item_")):
             is_bound = key.startswith("bound_item_")
             item_key = key[11:] if is_bound else key[5:]
             item_template = item_templates_map.get(item_key)
@@ -325,6 +362,10 @@ def view_message(request: HttpRequest, pk: int) -> HttpResponse:
     # 战报消息跳转到战报详情
     if message.battle_report_id:
         return redirect("battle:report_detail", pk=message.battle_report_id)
+
+    if not message.is_claimed and normalize_message_guest_return(message.attachments) is not None:
+        if expire_pending_return_for_message_if_needed(message.pk):
+            message.refresh_from_db()
 
     attachment_details = _build_attachment_details(message)
 

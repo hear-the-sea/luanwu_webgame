@@ -79,7 +79,7 @@ def test_huashan_lunjian_is_daily_advanced_guest_mission_with_guaranteed_chest()
     assert mission["guest_only"] is True
     assert mission["daily_limit"] == 1
     assert mission["base_travel_time"] == 2400
-    assert mission["enemy_technology"] == {"level": 10, "guest_level": 100, "guest_bonus": 1.85}
+    assert mission["enemy_technology"] == {"level": 10, "guest_level": 100, "guest_bonus": 1.60}
     assert [(row["key"], row["label"]) for row in mission["enemy_guests"]] == EXPECTED_GUESTS
     assert mission["drop_table"] == {"silver": 120000, "mission_chest_v3_huashan_lunjian_advanced": 1}
 
@@ -98,14 +98,31 @@ def test_wulin_chest_guarantees_one_equipment_pick_with_fifteen_percent_orange()
     assert not any(row["item_key"] == "experience_fruit" for row in payload["item_rewards"])
     assert_fixed_reward(items["mission_chest_huashan_lunjian_advanced"]["effect_payload"], "experience_fruit", 185)
     assert_fixed_reward(payload, "huashan_sword_fragment", 1)
-    assert_random_group(payload, 0.05, 1, {"blueprint_taotieding": 1})
-    assert_random_group(payload, 0.22, 1, dict.fromkeys(EXPECTED_PURPLE_GEAR_KEYS, 1))
     assert_random_group(payload, 0.045, 1, dict.fromkeys(EXPECTED_ORANGE_GEAR_KEYS, 1))
+    assert_random_group(payload, 0.25, 1, {"yijinjing": 1})
+    assert_random_group(payload, 0.18, 1, {"chunqiu_coin": 1})
+    assert_random_group(payload, 0.035, 1, {"xisuidan": 1})
+    assert not payload["blueprint_material_support"]
+    assert not payload["blueprint_forging_requirements"]
+
+    # 华山论剑下放的武林紫器与饕餮鼎图纸已归位至洞天福地宝箱
+    dongtian_payload = mission_reward_payload(missions["dongtian_fudi"], items)
+    assert_random_group(dongtian_payload, 0.06, 1, {"blueprint_taotieding": 1})
+    dongtian_choices = {
+        choice["item_key"] for group in dongtian_payload["random_item_groups"] for choice in group["choices"]
+    }
+    assert {
+        "equip_tulongdao",
+        "equip_ziweiruanjian",
+        "equip_xiuhuazhen",
+        "equip_yuxiao",
+        "equip_tiancanbaoyi",
+    } <= dongtian_choices
     assert items["blueprint_taotieding"]["effect_type"] == "tool"
     recipes = _load_yaml("forge_blueprints.yaml")["recipes"]
     recipe = next(row for row in recipes if row["blueprint_key"] == "blueprint_taotieding")
     assert recipe["result_item_key"] == "equip_taotieding"
-    support = payload["blueprint_material_support"]["blueprint_taotieding"]
+    support = dongtian_payload["blueprint_material_support"]["blueprint_taotieding"]
     assert {row["item_key"]: row["min_quantity"] for row in support} == {
         key: quantity // 2 for key, quantity in recipe["costs"].items() if quantity // 2 > 0
     }

@@ -35,7 +35,7 @@ def test_all_yaml_items_have_explicit_valid_two_tier_categories():
     assert validation.is_valid, [str(err) for err in validation.errors]
 
     items = raw["items"]
-    assert len(items) == 571
+    assert len(items) == 594
     for entry in items:
         assert entry.get("category"), f"{entry['key']} missing explicit category"
         assert entry.get("subcategory"), f"{entry['key']} missing explicit subcategory"
@@ -78,6 +78,20 @@ def test_all_yaml_items_have_explicit_valid_two_tier_categories():
         ItemCategoryKey.CHEST_SUPPLY,
         ItemSubcategoryKey.MISSION_CHEST,
     )
+    assert (
+        by_key["mission_chest_v3_sengoku_fenghualu"]["category"],
+        by_key["mission_chest_v3_sengoku_fenghualu"]["subcategory"],
+    ) == (
+        ItemCategoryKey.CHEST_SUPPLY,
+        ItemSubcategoryKey.MISSION_CHEST,
+    )
+    assert (
+        by_key["sengoku_oda_nobunaga_guest_scroll"]["category"],
+        by_key["sengoku_oda_nobunaga_guest_scroll"]["subcategory"],
+    ) == (
+        ItemCategoryKey.GUEST_GROWTH,
+        ItemSubcategoryKey.GUEST_SUMMON,
+    )
     for relic_key in ("arena_trial_relic_chest", "guild_boss_relic_chest", "auction_ancient_relic_chest"):
         assert (by_key[relic_key]["category"], by_key[relic_key]["subcategory"]) == (
             ItemCategoryKey.CHEST_SUPPLY,
@@ -89,11 +103,11 @@ def test_all_yaml_items_have_explicit_valid_two_tier_categories():
         counts_by_cat[entry["category"]] = counts_by_cat.get(entry["category"], 0) + 1
     assert counts_by_cat == {
         ItemCategoryKey.EQUIPMENT: 281,
-        ItemCategoryKey.CHEST_SUPPLY: 111,
-        ItemCategoryKey.GUEST_GROWTH: 82,
+        ItemCategoryKey.CHEST_SUPPLY: 112,
+        ItemCategoryKey.GUEST_GROWTH: 103,
         ItemCategoryKey.BLUEPRINT_FRAGMENT: 46,
         ItemCategoryKey.MATERIAL_TOKEN: 36,
-        ItemCategoryKey.UTILITY_ITEM: 15,
+        ItemCategoryKey.UTILITY_ITEM: 16,
     }
 
 

@@ -1,5 +1,6 @@
 /* 单人演武秘境：紧凑门客头像卡 + 原生宣纸布局，完全继承全站默认字体。 */
 .arena-trial {
+  --at-avatar-size: 36px;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 14px;
@@ -32,7 +33,7 @@
 }
 
 .arena-trial .at-header-meta {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 400;
   color: var(--text-muted);
   white-space: nowrap;
@@ -64,10 +65,10 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 6px 12px;
-  padding: 7px 10px;
+  padding: 8px 10px;
   border-bottom: 1px solid rgba(139, 69, 19, 0.1);
   background: transparent;
-  font-size: 12.5px;
+  font-size: 14px;
 }
 
 .arena-trial .at-wave-row:last-child {
@@ -78,27 +79,32 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   min-width: 0;
 }
 
 .arena-trial .at-enemy-chip {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 2px 7px 2px 2px;
-  border: none;
-  border-radius: 3px;
+  gap: 8px;
+  padding: 3px 10px 3px 3px;
+  border: 1px solid rgba(139, 69, 19, 0.14);
+  border-radius: 4px;
   background: rgba(139, 69, 19, 0.06);
-  font-size: 12px;
+  font-size: 14px;
+  font-weight: 500;
 }
 
 .arena-trial .at-enemy-avatar {
-  width: 24px;
-  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--at-avatar-size);
+  height: var(--at-avatar-size);
   flex-shrink: 0;
-  border-radius: 3px;
+  border-radius: 4px;
   overflow: hidden;
+  border: 1px solid rgba(139, 69, 19, 0.22);
   background: var(--bg-secondary);
 }
 
@@ -120,7 +126,7 @@
   border: none;
   border-radius: 4px;
   background: #FAF4E6;
-  font-size: 12.5px;
+  font-size: 14px;
 }
 
 .arena-trial .at-toolbar-actions {
@@ -132,14 +138,14 @@
 }
 
 .arena-trial .at-tool-btn {
-  padding: 4px 10px;
+  padding: 5px 11px;
   border: none;
   border-radius: 3px;
   background: rgba(139, 69, 19, 0.1);
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
-  line-height: 1.3;
+  line-height: 1.35;
   cursor: pointer;
   transition: background-color 0.15s ease;
 }
@@ -156,12 +162,12 @@
   border-radius: 3px;
   background: var(--bg-panel);
   color: var(--text-primary);
-  font-size: 12.5px;
+  font-size: 14px;
 }
 
 .arena-trial .at-status-note {
   color: var(--accent-green);
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.45;
 }
 
@@ -181,25 +187,25 @@
   align-items: center;
   gap: 4px 8px;
   margin-bottom: 6px;
-  font-size: 12.5px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--text-secondary);
 }
 
 .arena-trial .at-guest-scroll {
-  max-height: 16rem;
+  max-height: 16.5rem;
   overflow-y: auto;
   padding: 1px;
 }
 
-/* 紧凑型门客头像卡：扁平微描边 */
+/* 紧凑型门客头像卡：字号对齐全站 14px 正文体系 */
 .arena-trial .tw-raid-guest-grid {
-  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(176px, 1fr));
   gap: 6px;
 }
 
 .arena-trial .tw-raid-guest-card {
-  min-height: 44px;
+  min-height: 46px;
   padding: 5px 24px 5px 7px;
   gap: 7px;
   border-width: 1px;
@@ -213,8 +219,16 @@
 }
 
 .arena-trial .tw-raid-guest-card .tw-guest-avatar {
-  width: 32px;
-  height: 32px;
+  width: var(--at-avatar-size);
+  height: var(--at-avatar-size);
+}
+
+.arena-trial .tw-raid-guest-card .tw-guest-name-sm {
+  font-size: 14px;
+}
+
+.arena-trial .tw-raid-guest-card .tw-guest-level-sm {
+  font-size: 12px;
 }
 
 .arena-trial .tw-raid-guest-check {
@@ -243,15 +257,20 @@
   border-top: 1px solid rgba(139, 69, 19, 0.12);
 }
 
+.arena-trial .at-submit-hint {
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
 .arena-trial .at-submit-btn {
   padding: 7px 18px;
   border: none;
   border-radius: 4px;
   background: #8B4513;
   color: #FFF8E7;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
-  line-height: 1.3;
+  line-height: 1.35;
   cursor: pointer;
   transition: background-color 0.15s ease;
 }
@@ -279,8 +298,9 @@
 
 .arena-trial .at-board-panel .tw-panel-header,
 .arena-trial .at-challenge-panel .tw-panel-header {
-  padding: 8px 12px;
-  font-size: 14px;
+  padding: 10px 14px;
+  font-size: 16px;
+  font-weight: 700;
   border-bottom: 1px solid var(--border-light);
   background: var(--bg-secondary);
 }
@@ -300,14 +320,14 @@
 .arena-trial .at-empty-note {
   padding: 36px 16px;
   text-align: center;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--text-muted);
 }
 
 .arena-trial .at-leaderboard-scroll,
 .arena-trial .at-floors-scroll {
-  height: 17.5rem;
-  max-height: 17.5rem;
+  height: var(--at-five-rows-height, 326px);
+  max-height: var(--at-five-rows-height, 326px);
   overflow-y: auto;
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
@@ -353,9 +373,9 @@
   z-index: 2;
   background: #F7F0E2;
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 600;
-  padding: 6px 8px;
+  padding: 7px 10px;
   border-bottom: 1px solid rgba(139, 69, 19, 0.16);
   white-space: nowrap;
 }
@@ -363,9 +383,9 @@
 .arena-trial .at-leaderboard-table tbody td,
 .arena-trial .at-floors-table tbody td,
 .arena-trial .at-ranking-table tbody td {
-  padding: 5px 8px;
-  font-size: 12.5px;
-  line-height: 1.4;
+  padding: 7px 10px;
+  font-size: 14px;
+  line-height: 1.45;
   color: var(--text-primary);
   border-bottom: 1px solid rgba(139, 69, 19, 0.11);
   vertical-align: middle;
@@ -388,11 +408,11 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 20px;
-  height: 20px;
-  padding: 0 5px;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
   border-radius: 3px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   background: rgba(139, 69, 19, 0.08);
@@ -423,14 +443,14 @@
 
 .arena-trial .at-manor-name {
   font-weight: 600;
-  font-size: 13px;
+  font-size: 15px;
   color: var(--text-primary);
 }
 
 .arena-trial .at-manor-user {
-  font-size: 11px;
+  font-size: 12.5px;
   color: var(--text-muted);
-  line-height: 1.3;
+  line-height: 1.35;
 }
 
 .arena-trial .at-floor-pill {
@@ -438,7 +458,7 @@
   padding: 0;
   border-radius: 0;
   background: transparent;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--text-secondary);
   white-space: nowrap;
@@ -454,14 +474,14 @@
   background: rgba(218, 165, 32, 0.11) !important;
 }
 
-/* 30层关卡表扁平色块与状态 */
+/* 35层关卡表扁平色块与状态 */
 .arena-trial .at-badge {
   display: inline-flex;
   align-items: center;
-  padding: 1px 5px;
+  padding: 2px 7px;
   border: none;
-  border-radius: 2px;
-  font-size: 11px;
+  border-radius: 3px;
+  font-size: 12.5px;
   font-weight: 500;
   line-height: 1.35;
   white-space: nowrap;
@@ -541,7 +561,7 @@
 
 .arena-trial .at-stage-title,
 .arena-trial .at-stage-link {
-  font-size: 12.5px;
+  font-size: 15px;
   font-weight: 600;
   color: var(--text-primary);
 }
@@ -561,8 +581,8 @@
 
 .arena-trial .at-stage-reward {
   margin-top: 2px;
-  font-size: 11px;
-  line-height: 1.35;
+  font-size: 12.5px;
+  line-height: 1.45;
   color: var(--text-muted);
 }
 
@@ -577,9 +597,9 @@
 }
 
 .arena-trial .at-attempt-status {
-  font-size: 11px;
+  font-size: 12.5px;
   font-weight: 600;
-  line-height: 1.35;
+  line-height: 1.4;
 }
 
 .arena-trial .at-status-pass {
@@ -596,12 +616,12 @@
 
 .arena-trial .at-floors-table .at-report-links {
   justify-content: center;
-  margin-top: 2px;
+  margin-top: 3px;
 }
 
 .arena-trial .at-mini-btn {
-  padding: 1px 7px;
-  font-size: 11px;
+  padding: 2px 8px;
+  font-size: 12.5px;
   line-height: 1.4;
   border: none;
   background: rgba(139, 69, 19, 0.09);
@@ -613,7 +633,7 @@
 }
 
 .arena-trial .at-locked-text {
-  font-size: 11px;
+  font-size: 12.5px;
   color: var(--text-muted);
 }
 
@@ -625,10 +645,10 @@
 }
 
 .arena-trial .at-details > summary {
-  padding: 9px 12px;
+  padding: 10px 14px;
   cursor: pointer;
-  font-size: 13.5px;
-  font-weight: 600;
+  font-size: 16px;
+  font-weight: 700;
   color: var(--text-primary);
   background: var(--bg-secondary);
 }
@@ -644,7 +664,7 @@
 
 .arena-trial .at-ranking-table th,
 .arena-trial .at-ranking-table td {
-  padding: 6px 12px;
+  padding: 7px 12px;
 }
 
 .arena-trial .at-target-title {
@@ -661,13 +681,13 @@
   justify-content: space-between;
   gap: 8px 14px;
   margin-bottom: 10px;
-  padding: 8px 10px;
+  padding: 8px 12px;
   border: none;
   border-left: 3px solid #C9A23F;
   border-radius: 4px;
   background: #FAF4E6;
-  font-size: 12px;
-  line-height: 1.5;
+  font-size: 14px;
+  line-height: 1.55;
 }
 
 .arena-trial .at-mechanic-copy {
@@ -683,6 +703,10 @@
   gap: 4px 6px;
 }
 
+.arena-trial .at-latest-copy {
+  font-size: 13px;
+}
+
 .arena-trial .at-troop-badge {
   display: inline-flex;
   align-items: center;
@@ -691,7 +715,7 @@
   border-radius: 3px;
   background: rgba(139, 69, 19, 0.08);
   color: var(--text-secondary);
-  font-size: 11.5px;
+  font-size: 12.5px;
 }
 
 .arena-trial .at-row-selected {
@@ -711,18 +735,19 @@
 
   .arena-trial .at-floors-scroll {
     height: auto;
-    max-height: 18rem;
+    max-height: var(--at-five-rows-height, 326px);
   }
 }
 
 @media (max-width: 640px) {
   .arena-trial {
+    --at-avatar-size: 32px;
     gap: 10px;
   }
 
   .arena-trial .tw-panel-header {
-    padding: 8px 10px;
-    font-size: 14px;
+    padding: 9px 12px;
+    font-size: 15px;
   }
 
   .arena-trial .tw-panel-content {
@@ -731,7 +756,7 @@
 
   .arena-trial .at-target-title .tw-chip {
     padding: 2px 6px;
-    font-size: 11px;
+    font-size: 12px;
     line-height: 1.3;
   }
 
@@ -740,6 +765,7 @@
     align-items: stretch;
     gap: 6px;
     padding: 8px 10px;
+    font-size: 13.5px;
   }
 
   .arena-trial .at-mechanic-copy {
@@ -758,33 +784,33 @@
     align-items: flex-start;
     gap: 6px;
     padding: 8px;
-    font-size: 12px;
+    font-size: 13.5px;
   }
 
   .arena-trial .at-enemy-list {
-    gap: 5px;
+    gap: 6px;
   }
 
   .arena-trial .at-enemy-chip {
-    gap: 4px;
-    padding: 2px 6px 2px 2px;
-    font-size: 11px;
+    gap: 6px;
+    padding: 3px 8px 3px 3px;
+    font-size: 13px;
   }
 
   .arena-trial .at-enemy-avatar {
-    width: 24px;
-    height: 24px;
+    width: var(--at-avatar-size);
+    height: var(--at-avatar-size);
   }
 
   .arena-trial .at-troop-badge {
     padding: 2px 6px;
-    font-size: 11px;
+    font-size: 12px;
   }
 
   .arena-trial .at-toolbar {
     gap: 6px 8px;
     padding: 8px;
-    font-size: 12px;
+    font-size: 13.5px;
   }
 
   .arena-trial .at-toolbar-label {
@@ -796,7 +822,7 @@
     flex: 1 1 100%;
     min-height: 36px;
     padding: 6px 8px;
-    font-size: 12px;
+    font-size: 13.5px;
   }
 
   .arena-trial .at-toolbar-actions {
@@ -806,15 +832,16 @@
   .arena-trial .at-toolbar-actions .at-tool-btn {
     min-height: 32px;
     padding: 4px 12px;
-    font-size: 12px;
+    font-size: 13px;
   }
 
   .arena-trial .at-status-note {
     flex: 1 1 100%;
+    font-size: 13px;
   }
 
   .arena-trial .at-team-head {
-    font-size: 12px;
+    font-size: 13.5px;
   }
 
   .arena-trial .at-guest-scroll {
@@ -833,8 +860,8 @@
   }
 
   .arena-trial .tw-raid-guest-card .tw-guest-avatar {
-    width: 30px;
-    height: 30px;
+    width: var(--at-avatar-size);
+    height: var(--at-avatar-size);
   }
 
   .arena-trial .tw-raid-guest-card .tw-guest-info-row {
@@ -843,12 +870,12 @@
   }
 
   .arena-trial .tw-raid-guest-card .tw-guest-name-sm {
-    font-size: 12px;
+    font-size: 13px;
   }
 
   .arena-trial .tw-raid-guest-card .tw-guest-level-sm {
     padding: 1px 4px;
-    font-size: 10px;
+    font-size: 11px;
   }
 
   .arena-trial .tw-raid-guest-check {
@@ -856,7 +883,7 @@
     width: 15px;
     height: 15px;
     margin-top: -7.5px;
-    font-size: 9px;
+    font-size: 10px;
   }
 
   .arena-trial .at-submit-row {
@@ -880,8 +907,8 @@
   }
 
   .arena-trial .at-details > summary {
-    padding: 8px 10px;
-    font-size: 13px;
+    padding: 9px 12px;
+    font-size: 15px;
   }
 
   .arena-trial .at-details-body {
@@ -894,7 +921,7 @@
   .arena-trial .at-ranking-table th,
   .arena-trial .at-ranking-table td {
     padding: 6px 6px;
-    font-size: 12px;
+    font-size: 13.5px;
   }
 
   .arena-trial .at-leaderboard-table .at-col-rank,
@@ -910,7 +937,7 @@
     overflow-wrap: anywhere;
   }
 
-  /* 30 层关卡表：移动端极简 2 列扁平列表行（无操作列、无杂乱虚线） */
+  /* 35 层关卡表：移动端极简 2 列扁平列表行（无操作列、无杂乱虚线） */
   .arena-trial .at-floors-table,
   .arena-trial .at-floors-table tbody {
     display: block;
@@ -958,7 +985,7 @@
   .arena-trial .at-floors-table .at-col-floor {
     grid-column: 1;
     grid-row: 1;
-    font-size: 13px;
+    font-size: 13.5px;
     font-weight: 700;
     color: var(--text-primary);
   }
@@ -967,7 +994,7 @@
     grid-column: 2;
     grid-row: 1;
     text-align: right;
-    font-size: 11px;
+    font-size: 12.5px;
     color: var(--text-secondary);
   }
 
@@ -979,7 +1006,7 @@
   .arena-trial .at-floors-table .at-col-stage {
     grid-column: 1 / -1;
     grid-row: 2;
-    font-size: 12px;
+    font-size: 13px;
     line-height: 1.45;
   }
 
@@ -991,7 +1018,7 @@
     align-items: center;
     justify-content: flex-start;
     gap: 4px 6px;
-    font-size: 11px;
+    font-size: 12.5px;
   }
 
   .arena-trial .at-floors-table .at-col-report::before {

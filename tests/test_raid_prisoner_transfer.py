@@ -1,4 +1,4 @@
-"""踢馆攻胜优先夺取敌方俘虏，保留囚徒身份和唯一门客状态。"""
+"""踢馆攻胜优先解救自家门客、独立按概率夺取第三方俘虏（重置状态并隔离日志）。"""
 
 from __future__ import annotations
 
@@ -11,7 +11,8 @@ from django.db import DatabaseError
 from django.utils import timezone
 
 from core.exceptions import GuestAlreadyOwnedError
-from gameplay.models import Building, BuildingType, JailPrisoner, RaidRun
+from gameplay.models import Building, BuildingType, JailInteractionLog, JailPrisoner, RaidRun
+from gameplay.selectors.jail import build_prisoner_state
 from gameplay.services import jail as jail_service
 from gameplay.services.jail_expiration import JAIL_MAX_HOLD_DURATION
 from gameplay.services.manor.core import ensure_manor
@@ -46,10 +47,10 @@ def raid_world(django_user_model):
     return SimpleNamespace(winner=winner, loser=loser, original=original, template=template, active=active)
 
 
-def _prisoner(world, *, captor=None, age_days=1):
+def _prisoner(world, *, captor=None, original_manor=None, age_days=1):
     prisoner = JailPrisoner.objects.create(
         captor=captor or world.loser,
-        original_manor=world.original,
+        original_manor=original_manor or world.original,
         guest_template=world.template,
         original_guest_name="旧监牢囚徒",
         original_level=21,
@@ -57,59 +58,118 @@ def _prisoner(world, *, captor=None, age_days=1):
         loyalty=45,
         captured_loyalty=75,
         affinity=51,
+        stance_method="bribe",
+        taboo_method="might",
+        revealed_level=2,
         milestone_stage=1,
+        interaction_date=timezone.localdate(),
         interactions_today=2,
         last_method="bribe",
         same_method_streak=2,
+        observed_at=timezone.now() - timedelta(hours=3),
     )
     JailPrisoner.objects.filter(pk=prisoner.pk).update(captured_at=timezone.now() - timedelta(days=age_days))
     prisoner.refresh_from_db()
     return prisoner
 
 
-def _run(winner, loser, *, attacker_victory=True, active_guest=None):
+def _run_outcomes(winner, loser, *, attacker_victory=True, active_guest=None):
     run = RaidRun.objects.create(attacker=winner, defender=loser)
     report = SimpleNamespace(
         winner="attacker" if attacker_victory else "defender",
         attacker_team=[],
         defender_team=[{"guest_id": active_guest.pk}] if active_guest else [],
     )
-    return capture_service._try_capture_guest(run, report, attacker_victory, rng=random.Random(1))
+    return capture_service._resolve_raid_capture_outcomes(run, report, attacker_victory, rng=random.Random(1))
 
 
-def _normal_capture_must_not_run(*_args, **_kwargs):
-    raise AssertionError("夺取敌方囚徒成功后不应再进行普通俘虏概率判定")
-
-
-def test_victory_takes_oldest_enemy_prisoner_before_normal_capture_and_preserves_record(raid_world, monkeypatch):
+def test_third_party_steal_is_independent_and_resets_persuasion_state(raid_world, settings):
     world = raid_world
+    settings.RAID_DEFENDER_DEFEAT_CAPTURE_RATE = 1.0
+    settings.RAID_THIRD_PARTY_PRISONER_STEAL_RATE = 1.0
     first = _prisoner(world, age_days=5)
     second = _prisoner(world, age_days=2)
-    before = JailPrisoner.objects.values().get(pk=first.pk)
-    monkeypatch.setattr(capture_service, "_can_attempt_capture", _normal_capture_must_not_run)
+    JailInteractionLog.objects.create(
+        prisoner=first,
+        captor=world.loser,
+        method="recruitment",
+        usage_date=timezone.localdate(),
+        attempt_scope="recruitment",
+        heart_before=45,
+        heart_after=45,
+        affinity_before=51,
+        affinity_after=51,
+        outcome=JailInteractionLog.Outcome.FAILED,
+        copy_key="recruit.fail",
+    )
+    old_captured_at = first.captured_at
 
-    result = _run(world.winner, world.loser, active_guest=world.active)
+    outcomes = _run_outcomes(world.winner, world.loser, active_guest=world.active)
 
-    assert result["source"] == "enemy_jail"
-    assert result["prisoner_id"] == first.pk
-    assert result["guest_name"] == first.display_name
-    after = JailPrisoner.objects.values().get(pk=first.pk)
-    assert after == {**before, "captor_id": world.winner.pk}
+    # 第三方俘虏不再阻断常规俘获（彻底封堵“垫牢盾”）
+    assert "capture" in outcomes
+    assert outcomes["capture"]["template_key"] == world.active.template.key
+    assert not Guest.objects.filter(pk=world.active.pk).exists()
+
+    assert "third_party_capture" in outcomes
+    stolen = outcomes["third_party_capture"]
+    assert stolen["source"] == "enemy_jail"
+    assert stolen["prisoner_id"] == first.pk
+    assert stolen["guest_name"] == first.display_name
+
+    first.refresh_from_db()
+    assert first.captor_id == world.winner.pk
+    assert first.captured_at > old_captured_at
+    assert first.loyalty == first.captured_loyalty == 75
+    assert first.affinity == 0
+    assert first.stance_method == ""
+    assert first.taboo_method == ""
+    assert first.revealed_level == 0
+    assert first.milestone_stage == 0
+    assert first.interaction_date is None
+    assert first.interactions_today == 0
+    assert first.last_method == ""
+    assert first.same_method_streak == 0
+    assert first.observed_at is None
+
+    # 新关押方看不到前任的招降日志与当日收编锁定状态
+    state = build_prisoner_state(world.winner, first)
+    assert state["history"] == []
+    assert state["recruitment_attempted_today"] is False
+
     second.refresh_from_db()
     assert second.captor_id == world.loser.pk
-    assert JailPrisoner.objects.filter(captor=world.winner, status="held").count() == 1
-    assert JailPrisoner.objects.count() == 2
-    assert Guest.objects.filter(pk=world.active.pk).exists()
+
+
+def test_own_guest_rescue_takes_priority_without_needing_jail_slot(raid_world, settings):
+    world = raid_world
+    settings.RAID_DEFENDER_DEFEAT_CAPTURE_RATE = 0.0
+    settings.RAID_THIRD_PARTY_PRISONER_STEAL_RATE = 0.0
+    _set_jail_capacity(world.winner, 0)
+    own_prisoner = _prisoner(world, original_manor=world.winner, age_days=2)
+
+    outcomes = _run_outcomes(world.winner, world.loser, active_guest=world.active)
+
+    assert "rescue" in outcomes
+    assert outcomes["rescue"]["source"] == "rescue_own"
+    assert outcomes["rescue"]["destination"] == "manor"
+    own_prisoner.refresh_from_db()
+    assert own_prisoner.status == JailPrisoner.Status.RETURNED
+    restored = Guest.objects.get(manor=world.winner, template=world.template)
+    assert restored.level == 21
 
 
 @pytest.mark.parametrize("capacity,occupied", [(0, False), (1, True)])
-def test_no_prison_is_taken_without_a_free_jail_slot(raid_world, capacity, occupied):
+def test_no_third_party_prisoner_is_taken_without_a_free_jail_slot(raid_world, settings, capacity, occupied):
     world = raid_world
+    settings.RAID_DEFENDER_DEFEAT_CAPTURE_RATE = 1.0
+    settings.RAID_THIRD_PARTY_PRISONER_STEAL_RATE = 1.0
     _set_jail_capacity(world.winner, capacity)
     target = _prisoner(world)
     if occupied:
         _prisoner(world, captor=world.winner)
-    assert _run(world.winner, world.loser, active_guest=world.active) is None
+    outcomes = _run_outcomes(world.winner, world.loser, active_guest=world.active)
+    assert outcomes == {}
     target.refresh_from_db()
     assert target.captor_id == world.loser.pk
     assert Guest.objects.filter(pk=world.active.pk).exists()
@@ -124,35 +184,39 @@ def test_empty_enemy_jail_falls_back_to_normal_capture(raid_world, monkeypatch):
         return True
 
     monkeypatch.setattr(capture_service, "_can_attempt_capture", ordinary_gate)
-    result = _run(world.winner, world.loser, active_guest=world.active)
+    outcomes = _run_outcomes(world.winner, world.loser, active_guest=world.active)
     assert calls == [(world.winner.pk, "defender")]
-    assert result["template_key"] == world.active.template.key
-    assert result.get("source") != "enemy_jail"
+    assert outcomes["capture"]["template_key"] == world.active.template.key
+    assert "third_party_capture" not in outcomes
     assert not Guest.objects.filter(pk=world.active.pk).exists()
     assert JailPrisoner.objects.get(captor=world.winner).guest_template_id == world.active.template_id
 
 
-def test_defending_victory_does_not_take_attacking_manors_prisoners(raid_world, monkeypatch):
+def test_defending_victory_does_not_take_attacking_manors_prisoners(raid_world, monkeypatch, settings):
     world = raid_world
+    settings.RAID_THIRD_PARTY_PRISONER_STEAL_RATE = 1.0
     target = _prisoner(world, captor=world.winner)
     monkeypatch.setattr(capture_service, "_can_attempt_capture", lambda *_args, **_kwargs: False)
-    assert _run(world.winner, world.loser, attacker_victory=False) is None
+    assert _run_outcomes(world.winner, world.loser, attacker_victory=False) == {}
     target.refresh_from_db()
     assert target.captor_id == world.winner.pk
 
 
-def test_expired_enemy_prisoners_are_released_instead_of_transferred(raid_world, monkeypatch):
+def test_expired_enemy_prisoners_are_returned_instead_of_transferred(raid_world, settings):
     world = raid_world
+    settings.RAID_DEFENDER_DEFEAT_CAPTURE_RATE = 0.0
+    settings.RAID_THIRD_PARTY_PRISONER_STEAL_RATE = 1.0
     expired = _prisoner(world)
     JailPrisoner.objects.filter(pk=expired.pk).update(captured_at=timezone.now() - JAIL_MAX_HOLD_DURATION)
     fresh = _prisoner(world)
-    monkeypatch.setattr(capture_service, "_can_attempt_capture", _normal_capture_must_not_run)
-    result = _run(world.winner, world.loser)
-    assert result["prisoner_id"] == fresh.pk
+
+    outcomes = _run_outcomes(world.winner, world.loser)
+
+    assert outcomes["third_party_capture"]["prisoner_id"] == fresh.pk
     expired.refresh_from_db()
     fresh.refresh_from_db()
-    assert expired.status == JailPrisoner.Status.RELEASED
-    assert expired.captor_id == world.loser.pk
+    assert expired.status == JailPrisoner.Status.RETURNED
+    assert Guest.objects.filter(manor=world.original, template=world.template).exists()
     assert fresh.captor_id == world.winner.pk
 
 
@@ -171,16 +235,18 @@ def unique_transfer_world(unique_capture_world, django_user_model):
 
 @pytest.mark.parametrize("action", ["recruit", "release"])
 def test_unique_prisoner_transfer_keeps_identity_and_can_be_handled_by_new_captor(
-    unique_transfer_world, monkeypatch, action
+    unique_transfer_world, settings, action
 ):
     world = unique_transfer_world
+    settings.RAID_DEFENDER_DEFEAT_CAPTURE_RATE = 0.0
+    settings.RAID_THIRD_PARTY_PRISONER_STEAL_RATE = 1.0
     prisoner = world.prisoner
-    before = JailPrisoner.objects.values().get(pk=prisoner.pk)
-    monkeypatch.setattr(capture_service, "_can_attempt_capture", _normal_capture_must_not_run)
-    result = _run(world.winner, world.loser)
-    assert result["prisoner_id"] == prisoner.pk
-    after = JailPrisoner.objects.values().get(pk=prisoner.pk)
-    assert after == {**before, "captor_id": world.winner.pk}
+
+    outcomes = _run_outcomes(world.winner, world.loser)
+
+    assert outcomes["third_party_capture"]["prisoner_id"] == prisoner.pk
+    prisoner.refresh_from_db()
+    assert prisoner.captor_id == world.winner.pk
     state = WorldUniqueGuest.objects.get(template=world.template)
     assert state.status == WorldUniqueGuest.Status.CAPTURED
     assert state.owner_prisoner_id == prisoner.pk
@@ -192,7 +258,7 @@ def test_unique_prisoner_transfer_keeps_identity_and_can_be_handled_by_new_capto
     assert world.winner.display_name in status["summary"]
     with pytest.raises(GuestAlreadyOwnedError, match="被俘"):
         claim_world_unique_guest_from_scroll(world.previous.owner, "chiyou_card", world.template)
-    prisoner.refresh_from_db()
+
     if action == "recruit":
         _fund_recruitment(SimpleNamespace(captor=world.winner), prisoner)
         recruited = jail_service.recruit_prisoner(world.winner, prisoner.pk, rng=FixedRng(1))
@@ -203,16 +269,24 @@ def test_unique_prisoner_transfer_keeps_identity_and_can_be_handled_by_new_capto
         assert state.owner_manor_id == world.winner.pk
         assert Guest.objects.filter(template=world.template).count() == 1
     else:
+        # 规则 B2：释放全服唯一门客也保留等级技能归还原主
         jail_service.release_prisoner(world.winner, prisoner.pk)
+        prisoner.refresh_from_db()
         state.refresh_from_db()
-        assert state.status == WorldUniqueGuest.Status.WILD
-        assert state.owner_manor_id is None
-        assert get_world_unique_guest_status(template_key=world.template.key)["is_available"] is True
+        assert prisoner.status == JailPrisoner.Status.RETURNED
+        assert state.status == WorldUniqueGuest.Status.SERVING
+        assert state.owner_manor_id == world.previous.owner.pk
+        assert state.owner_guest_id is not None
+        assert Guest.objects.filter(manor=world.previous.owner, template=world.template).count() == 1
     assert state.owner_prisoner_id is None
 
 
-def test_unique_prisoner_transfer_failure_rolls_back_captor_and_world_state(unique_transfer_world, monkeypatch):
+def test_unique_prisoner_transfer_failure_rolls_back_captor_and_world_state(
+    unique_transfer_world, monkeypatch, settings
+):
     world = unique_transfer_world
+    settings.RAID_DEFENDER_DEFEAT_CAPTURE_RATE = 0.0
+    settings.RAID_THIRD_PARTY_PRISONER_STEAL_RATE = 1.0
     state = WorldUniqueGuest.objects.get(template=world.template)
     before = JailPrisoner.objects.values().get(pk=world.prisoner.pk)
     state_before = WorldUniqueGuest.objects.values().get(pk=state.pk)
@@ -224,7 +298,7 @@ def test_unique_prisoner_transfer_failure_rolls_back_captor_and_world_state(uniq
 
     monkeypatch.setattr(capture_service, "transfer_world_unique_prisoner", fail_after_state_write)
     with pytest.raises(DatabaseError, match="forced prisoner transfer failure"):
-        _run(world.winner, world.loser)
+        _run_outcomes(world.winner, world.loser)
     assert JailPrisoner.objects.values().get(pk=world.prisoner.pk) == before
     assert WorldUniqueGuest.objects.values().get(pk=state.pk) == state_before
     assert not JailPrisoner.objects.filter(captor=world.winner).exists()

@@ -71,6 +71,7 @@ from .jail_persuasion.eligibility import (
 from .jail_persuasion.interactions import interact_prisoner
 from .jail_persuasion.milestones import pending_milestone_stage
 from .jail_persuasion.profiles import METHOD_BRIBE, load_jail_persuasion_profiles, render_copy, stable_seed
+from .jail_return import deliver_prisoner_back_to_original_manor_locked
 
 GOLD_BAR_ITEM_KEY = "gold_bar"
 VIRTUAL_JAIL_CLEANUP_DEFAULT_BATCH_SIZE = 100
@@ -261,6 +262,8 @@ def _release_jail_prisoners_batch(
     cutoff: datetime,
     batch_size: int,
     captor_ids: Any = None,
+    return_real_captor_prisoners: bool = False,
+    as_of: datetime | None = None,
 ) -> _JailCleanupBatchResult:
     candidates = _eligible_jail_prisoners(cutoff=cutoff, captor_ids=captor_ids)
     if connection.features.has_select_for_update_skip_locked:
@@ -278,20 +281,68 @@ def _release_jail_prisoners_batch(
             skipped=0,
         )
 
-    release_queryset = JailPrisoner.objects.filter(
-        id__in=prisoner_ids,
-        status=JailPrisoner.Status.HELD,
-        captured_at__lte=cutoff,
+    if not return_real_captor_prisoners:
+        release_queryset = JailPrisoner.objects.filter(
+            id__in=prisoner_ids,
+            status=JailPrisoner.Status.HELD,
+            captured_at__lte=cutoff,
+        )
+        if captor_ids is not None:
+            release_queryset = release_queryset.filter(captor_id__in=captor_ids)
+        released = release_queryset.update(status=JailPrisoner.Status.RELEASED)
+        release_world_unique_prisoners(prisoner_ids)
+        return _JailCleanupBatchResult(
+            scanned=locked,
+            locked=locked,
+            released=released,
+            skipped=locked - released,
+        )
+
+    prisoners = list(
+        JailPrisoner.objects.select_related("captor", "original_manor", "guest_template")
+        .filter(
+            id__in=prisoner_ids,
+            status=JailPrisoner.Status.HELD,
+            captured_at__lte=cutoff,
+        )
+        .order_by("captured_at", "id")
     )
-    if captor_ids is not None:
-        release_queryset = release_queryset.filter(captor_id__in=captor_ids)
-    released = release_queryset.update(status=JailPrisoner.Status.RELEASED)
-    release_world_unique_prisoners(prisoner_ids)
+    bot_captor_ids = set(
+        BotProfile.objects.filter(manor_id__in={prisoner.captor_id for prisoner in prisoners}).values_list(
+            "manor_id", flat=True
+        )
+    )
+    bot_prisoner_ids: list[int] = []
+    real_prisoners: list[JailPrisoner] = []
+    for prisoner in prisoners:
+        if prisoner.captor_id in bot_captor_ids:
+            bot_prisoner_ids.append(prisoner.pk)
+        else:
+            real_prisoners.append(prisoner)
+
+    released = 0
+    if bot_prisoner_ids:
+        released += int(
+            JailPrisoner.objects.filter(id__in=bot_prisoner_ids, status=JailPrisoner.Status.HELD).update(
+                status=JailPrisoner.Status.RELEASED
+            )
+        )
+        release_world_unique_prisoners(bot_prisoner_ids)
+
+    for prisoner in real_prisoners:
+        deliver_prisoner_back_to_original_manor_locked(
+            prisoner,
+            reason="expired",
+            now=as_of,
+            skip_locked_original_manor=True,
+        )
+        released += 1
+
     return _JailCleanupBatchResult(
         scanned=locked,
         locked=locked,
         released=released,
-        skipped=locked - released,
+        skipped=max(0, locked - released),
     )
 
 
@@ -301,6 +352,8 @@ def _cleanup_jail_prisoners(
     batch_size: int,
     max_batches: int,
     captor_ids: Any = None,
+    return_real_captor_prisoners: bool = False,
+    as_of: datetime | None = None,
 ) -> JailCleanupResult:
     normalized_cutoff = _normalize_jail_cleanup_cutoff(cutoff)
     normalized_batch_size = _normalize_jail_cleanup_limit(
@@ -325,6 +378,8 @@ def _cleanup_jail_prisoners(
             cutoff=normalized_cutoff,
             batch_size=normalized_batch_size,
             captor_ids=captor_ids,
+            return_real_captor_prisoners=return_real_captor_prisoners,
+            as_of=as_of,
         )
         scanned += batch.scanned
         locked += batch.locked
@@ -368,7 +423,7 @@ def cleanup_virtual_player_jail(
     batch_size: int = VIRTUAL_JAIL_CLEANUP_DEFAULT_BATCH_SIZE,
     max_batches: int = VIRTUAL_JAIL_CLEANUP_DEFAULT_MAX_BATCHES,
 ) -> JailCleanupResult:
-    """Release a bounded daily slice of prisoners held by virtual-player captors.
+    """Release a bounded slice of prisoners held by virtual-player captors (direct destroy, not returned).
 
     Database failures roll back their current batch and propagate to the caller, so
     every successfully returned summary has ``failed=0``.
@@ -378,6 +433,7 @@ def cleanup_virtual_player_jail(
         batch_size=batch_size,
         max_batches=max_batches,
         captor_ids=_virtual_player_manor_ids(),
+        return_real_captor_prisoners=False,
     )
 
 
@@ -387,12 +443,14 @@ def cleanup_expired_jail_prisoners(
     batch_size: int = JAIL_CLEANUP_DEFAULT_BATCH_SIZE,
     max_batches: int = JAIL_CLEANUP_DEFAULT_MAX_BATCHES,
 ) -> JailCleanupResult:
-    """Release expired prisoners for both real and virtual-player captors."""
+    """Release expired prisoners: real captors return to original owner; virtual captors destroy directly."""
     normalized_as_of = _normalize_jail_cleanup_cutoff(as_of or timezone.now())
     return _cleanup_jail_prisoners(
         cutoff=normalized_as_of - JAIL_MAX_HOLD_DURATION,
         batch_size=batch_size,
         max_batches=max_batches,
+        return_real_captor_prisoners=True,
+        as_of=normalized_as_of,
     )
 
 
@@ -452,21 +510,49 @@ def release_prisoner(manor: Manor, prisoner_id: int) -> JailPrisoner:
 
 @transaction.atomic
 def _release_prisoner(manor: Manor, prisoner_id: int) -> JailPrisoner | None:
+    original_manor_id = (
+        JailPrisoner.objects.filter(pk=prisoner_id, captor=manor, status=JailPrisoner.Status.HELD)
+        .values_list("original_manor_id", flat=True)
+        .first()
+    )
+    if original_manor_id is None:
+        raise PrisonerUnavailableError()
+
+    manor_ids = sorted({int(manor.pk), int(original_manor_id)})
+    locked_manors = {m.pk: m for m in Manor.objects.select_for_update().filter(pk__in=manor_ids).order_by("pk")}
+    locked_captor = locked_manors.get(int(manor.pk))
+    locked_original = locked_manors.get(int(original_manor_id))
+    if locked_captor is None:
+        raise PrisonerUnavailableError()
+
     prisoner = (
         JailPrisoner.objects.select_for_update()
-        .filter(pk=prisoner_id, captor=manor, status=JailPrisoner.Status.HELD)
+        .select_related("captor", "original_manor", "guest_template")
+        .filter(pk=prisoner_id, captor=locked_captor, status=JailPrisoner.Status.HELD)
         .first()
     )
     if not prisoner:
         raise PrisonerUnavailableError()
 
-    if release_expired_prisoner_if_needed(prisoner):
+    if release_expired_prisoner_if_needed(
+        prisoner,
+        locked_original_manor=locked_original,
+        skip_locked_original_manor=False,
+    ):
         return None
 
-    prisoner.status = JailPrisoner.Status.RELEASED
-    prisoner.save(update_fields=["status"])
-    release_world_unique_prisoners([prisoner.pk])
+    if BotProfile.objects.filter(manor_id=locked_captor.pk).exists():
+        prisoner.status = JailPrisoner.Status.RELEASED
+        prisoner.save(update_fields=["status"])
+        release_world_unique_prisoners([prisoner.pk])
+        return prisoner
 
+    deliver_prisoner_back_to_original_manor_locked(
+        prisoner,
+        reason="release",
+        locked_original_manor=locked_original,
+        skip_locked_original_manor=False,
+    )
     return prisoner
 
 
@@ -556,6 +642,7 @@ def _recruit_prisoner(
     usage_date = timezone.localdate()
     if JailInteractionLog.objects.filter(
         prisoner=prisoner,
+        captor=locked_manor,
         usage_date=usage_date,
         attempt_scope="recruitment",
     ).exists():

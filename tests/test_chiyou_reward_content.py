@@ -44,9 +44,9 @@ def test_chiyou_chest_guarantees_card_and_exactly_one_weighted_extra_reward():
     assert group["chance"] == 1
     assert group["min_quantity"] == group["max_quantity"] == 1
     choices = {choice["item_key"]: choice for choice in group["choices"]}
-    assert len(choices) == len(group["choices"]) == 13
+    assert len(choices) == len(group["choices"]) == 16
     assert sum(choice["weight"] for choice in choices.values()) == 1000
-    expected = {key: (95, 1) for key in ARMOR_KEYS}
+    expected = {key: (50, 1) for key in ARMOR_KEYS}
     expected.update(
         {
             "blueprint_chiyoujia": (20, 1),
@@ -54,7 +54,10 @@ def test_chiyou_chest_guarantees_card_and_exactly_one_weighted_extra_reward():
             "equip_tuwujian": (10, 1),
             "equip_xuanyuanjian": (5, 1),
             "equip_longhuangguan": (4, 1),
-            "chunqiu_coin": (281, 2),
+            "chunqiu_coin": (386, 2),
+            "experience_watermelon": (100, 5),
+            "yijinjing": (80, 1),
+            "xisuidan": (30, 1),
         }
     )
     assert {key: (choice["weight"], choice["quantity"]) for key, choice in choices.items()} == expected
@@ -70,7 +73,7 @@ def test_old_zhuolu_rewards_move_once_across_zhanlong_chain_without_changing_odd
     stage_groups = [{group["label"]: group for group in payload["random_item_groups"]} for payload in chain]
     assert "blueprint_top_blue" not in stage_groups[0]
     assert stage_groups[0]["blueprint_top_purple"]["chance"] == 0.12
-    assert stage_groups[1]["blueprint_top_purple"]["chance"] == 0.12
+    assert "blueprint_top_purple" not in stage_groups[1]
     assert stage_groups[1]["book_bloodthirsty_fury"]["chance"] == 0.06
     assert stage_groups[1]["book_desperate_beast"]["chance"] == 0.06
     assert stage_groups[2]["book_prison_break_blade"]["chance"] == 0.06

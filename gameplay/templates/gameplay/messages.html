@@ -319,6 +319,8 @@
                                         <span class="msg-badge msg-badge-attach">附件</span>
                                         {% if message.is_claimed %}
                                             <span class="msg-badge msg-badge-claimed">已领</span>
+                                        {% elif message.has_expired_guest_return %}
+                                            <span class="msg-badge msg-badge-attach">已过期</span>
                                         {% else %}
                                             <button type="button" class="msg-claim-btn js-claim-attachment" data-claim-url="{% url 'gameplay:claim_attachment' message.id %}">领取</button>
                                         {% endif %}

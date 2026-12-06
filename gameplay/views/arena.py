@@ -19,7 +19,7 @@ import gameplay.services.arena.core as arena_core
 import gameplay.services.arena.wheel_core as arena_wheel_core
 from core.decorators import flash_unexpected_view_error
 from core.exceptions import ArenaGuestSelectionError, GameError
-from core.utils import safe_positive_int, sanitize_error_message
+from core.utils import resolve_safe_return_url, safe_positive_int, sanitize_error_message
 from core.utils.rate_limit import rate_limit_json, rate_limit_redirect
 from gameplay.selectors.arena.details import (
     get_arena_coop_event_detail_context,
@@ -41,6 +41,7 @@ ARENA_TAB_REGISTRATION = "registration"
 ARENA_TAB_EVENTS = "events"
 ARENA_TAB_EXCHANGE = "exchange"
 ARENA_TAB_RING = "ring"
+ARENA_TAB_LADDER = "ladder"
 ARENA_TAB_TRIAL = "trial"
 ARENA_EXCHANGE_REWARD_PAGE_SIZE = 11  # 固定春秋币兑换卡占一格，凑满每页 12 个展示位。
 
@@ -126,6 +127,12 @@ class BaseArenaView(LoginRequiredMixin, TemplateView):
             )
         tabs.extend(
             [
+                {
+                    "key": ARENA_TAB_LADDER,
+                    "label": "群雄逐鹿",
+                    "url": reverse("gameplay:arena_ladder"),
+                    "active": self.active_tab == ARENA_TAB_LADDER,
+                },
                 {
                     "key": ARENA_TAB_TRIAL,
                     "label": "演武秘境",
@@ -220,6 +227,11 @@ class ArenaEventDetailView(BaseArenaView):
         context = get_arena_event_detail_context(manor, tournament_id=tournament_id, selected_round=selected_round)
         if context is None:
             raise Http404("赛事不存在或已不可查看")
+        context["return_url"] = resolve_safe_return_url(
+            self.request,
+            fallback_url=reverse("gameplay:arena_events"),
+            excluded_prefixes=("/battle/report/",),
+        )
         return context
 
 
@@ -235,6 +247,11 @@ class ArenaCoopEventDetailView(BaseArenaView):
         context = get_arena_coop_event_detail_context(manor, event_id=event_id)
         if context is None:
             raise Http404("共斗场次不存在或已不可查看")
+        context["return_url"] = resolve_safe_return_url(
+            self.request,
+            fallback_url=reverse("gameplay:arena_events"),
+            excluded_prefixes=("/battle/report/",),
+        )
         return context
 
 
@@ -250,6 +267,11 @@ class ArenaWheelEventDetailView(BaseArenaView):
         context = get_arena_wheel_event_detail_context(manor, event_id=event_id)
         if context is None:
             raise Http404("车轮战场次不存在或已不可查看")
+        context["return_url"] = resolve_safe_return_url(
+            self.request,
+            fallback_url=reverse("gameplay:arena_events"),
+            excluded_prefixes=("/battle/report/",),
+        )
         return context
 
 

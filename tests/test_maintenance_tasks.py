@@ -478,6 +478,10 @@ def test_cleanup_expired_jail_prisoners_task_freezes_as_of_and_returns_summary(m
         return _Result()
 
     monkeypatch.setattr("gameplay.tasks.maintenance.cleanup_expired_jail_prisoners", _cleanup)
+    monkeypatch.setattr(
+        "gameplay.tasks.maintenance.cleanup_expired_pending_return_prisoners",
+        lambda *, as_of, batch_size, max_batches: 0,
+    )
 
     result = cleanup_expired_jail_prisoners_task.run(as_of=as_of.isoformat(), batch_size=7, max_batches=3)
 

@@ -16,6 +16,7 @@ from gameplay.models import MissionTemplate
 from guests.models import GuestTemplate
 
 migration_0310 = import_module("gameplay.migrations.0310_rebalance_mission_counter_troops")
+migration_0314 = import_module("gameplay.migrations.0314_rebalance_endgame_mission_difficulty")
 DATA = Path(__file__).resolve().parents[1] / "data"
 
 
@@ -32,14 +33,18 @@ def test_0310_counter_troop_missions_match_yaml_and_cover_five_elements_in_endga
     for key, updates in migration_0310.MISSION_UPDATES.items():
         mission = missions[key]
         troops = mission["enemy_troops"]
-        assert troops == updates["enemy_troops"]
+        expected_troops = migration_0314.MISSION_UPDATES.get(key, {}).get("enemy_troops", updates["enemy_troops"])
+        assert troops == expected_troops
         # 每个重构后的关卡均聚焦单一主兵种以突出五行相克
         assert len(troops) == 1
         troop_key, count = next(iter(troops.items()))
         assert count > 0
         assert get_troop_class_for_key(troop_key) in {"dao", "jian", "quan", "gong", "qiang"}
         if "enemy_technology" in updates:
-            assert mission["enemy_technology"] == updates["enemy_technology"]
+            expected_tech = migration_0314.MISSION_UPDATES.get(key, {}).get(
+                "enemy_technology", updates["enemy_technology"]
+            )
+            assert mission["enemy_technology"] == expected_tech
 
     # 五大毕业日常本完整覆盖五行全部五系（刀/枪/弓/剑/拳）
     endgame_classes = {

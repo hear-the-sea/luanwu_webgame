@@ -35,6 +35,7 @@ from . import recruitment_templates as _recruitment_templates
 from .world_unique import get_soft_reserved_world_unique_template_ids
 
 logger = logging.getLogger(__name__)
+RECRUITMENT_SPEEDUP_CARD_KEY = "recruitment_speedup_card"
 
 
 def reveal_candidate_rarity(manor: Manor) -> int:
@@ -380,12 +381,86 @@ def refresh_guest_recruitments(manor: Manor, limit: int = 20) -> int:
     return completed
 
 
+def complete_active_guest_recruitment_locked(
+    manor: Manor,
+    *,
+    now: datetime | None = None,
+    send_notification: bool = True,
+) -> tuple[GuestRecruitment, int]:
+    """在已持庄园行锁的事务内立即完成当前进行中的真人门客招募。"""
+    from core.utils.db_locks import self_lock_targets
+
+    current_time = now or timezone.now()
+    locked = (
+        GuestRecruitment.objects.select_for_update(of=self_lock_targets())
+        .select_related("manor", "manor__user", "pool")
+        .filter(
+            manor=manor,
+            status=GuestRecruitment.Status.PENDING,
+            source=GuestRecruitment.Source.PLAYER,
+        )
+        .order_by("complete_at", "id")
+        .first()
+    )
+    if locked is None:
+        raise RecruitmentError("当前没有正在进行的门客招募")
+    locked_pool = locked.pool
+    if locked_pool is None:
+        raise RecruitmentError("招募卡池不存在")
+
+    candidates = _build_recruitment_candidates(
+        locked.manor,
+        locked_pool,
+        seed=locked.seed,
+        total_draw_count=locked.draw_count,
+        clear_existing=True,
+    )
+    candidate_count = len(candidates)
+    _mark_recruitment_completed_locked(locked, current_time=current_time, result_count=candidate_count)
+    if send_notification:
+        completed_manor = locked.manor
+        completed_recruitment_id = int(locked.pk)
+        transaction.on_commit(
+            lambda: _send_recruitment_completion_notification(
+                manor=completed_manor,
+                pool=locked_pool,
+                candidate_count=candidate_count,
+                recruitment_id=completed_recruitment_id,
+            )
+        )
+    return locked, candidate_count
+
+
+@transaction.atomic
+def use_recruitment_speedup_card(manor: Manor, *, now: datetime | None = None) -> dict[str, object]:
+    """消耗 1 张仓库中的招募加速卡，仅在聚贤庄原子完成当前正在进行的门客招募。"""
+    from gameplay.models import Manor as ManorModel
+
+    locked_manor = ManorModel.objects.select_for_update().get(pk=manor.pk)
+    inventory_core.consume_inventory_item_for_manor_locked(locked_manor, RECRUITMENT_SPEEDUP_CARD_KEY, 1)
+    recruitment, candidate_count = complete_active_guest_recruitment_locked(
+        locked_manor,
+        now=now,
+        send_notification=True,
+    )
+    pool_name = recruitment.pool.name if recruitment.pool else "门客招募"
+    return {
+        "recruitment_id": int(recruitment.pk),
+        "pool_name": pool_name,
+        "candidate_count": int(candidate_count),
+        "_message": f"{pool_name} 已立即完成，共生成 {candidate_count} 名候选门客。",
+    }
+
+
 __all__ = [
+    "RECRUITMENT_SPEEDUP_CARD_KEY",
     "_build_recruitment_candidates",
+    "complete_active_guest_recruitment_locked",
     "finalize_guest_recruitment",
     "recruit_guest",
     "refresh_guest_recruitments",
     "reveal_candidate_rarity",
     "start_guest_recruitment",
     "use_magnifying_glass_for_candidates",
+    "use_recruitment_speedup_card",
 ]

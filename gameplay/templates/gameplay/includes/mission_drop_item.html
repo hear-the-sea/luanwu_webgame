@@ -11,7 +11,7 @@
     </span>
     {% if drop.chance_label %}<span class="tw-drop-count">{{ drop.chance_label }}%</span>
     {% elif drop.count_badge %}<span class="tw-drop-count">{{ drop.count_badge }}</span>
-    {% elif drop.count > 1 %}<span class="tw-drop-count">×{{ drop.count }}</span>{% endif %}
+    {% elif drop.count and drop.count > 1 %}<span class="tw-drop-count">×{{ drop.count }}</span>{% endif %}
     <span class="tw-item-tooltip">
         <span class="tw-tooltip-header rarity-{{ drop.rarity|default:'default' }}">{{ drop.label }}</span>
         {% if drop.chance_label and drop.count_badge %}<span class="tw-tooltip-desc">每次胜利后以 {{ drop.chance_label }}% 概率掉落，数量为{{ drop.count_badge }}。</span>{% endif %}

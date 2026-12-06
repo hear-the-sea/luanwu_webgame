@@ -58,12 +58,10 @@ def test_baimenlou_has_the_requested_five_bosses_and_final_rewards():
     } <= reward_item_keys(mission_reward_payload(mission))
     assert "equip_panlonggun" not in reward_item_keys(mission_reward_payload(mission))
     payload = mission_reward_payload(mission)
-    assert_random_group(
-        payload,
-        0.20,
-        1,
-        {"equip_pojunzhanjia": 1, "equip_pojunkui": 1, "equip_dilu": 1, "equip_xuanjiazhanju": 1},
+    assert not {"equip_pojunzhanjia", "equip_pojunkui", "equip_dilu", "equip_xuanjiazhanju"}.intersection(
+        reward_item_keys(payload)
     )
+    assert_random_group(payload, 0.035, 1, {"xisuidan": 1})
     assert_random_group(
         payload,
         0.06,

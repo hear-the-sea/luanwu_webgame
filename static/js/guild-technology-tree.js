@@ -180,10 +180,19 @@
       event.preventDefault();
       const routeName = form.dataset.routeName || "这条路线";
       if (!routeConfirmationDialog || typeof routeConfirmationDialog.showModal !== "function") {
-        if (window.confirm(`确认开启「${routeName}」吗？本系已开放天赋全部研究完成后，可开启下一条路线；暂未开放的节点不计入完成条件。`)) {
-          form.dataset.routeConfirmed = "true";
-          form.requestSubmit();
-        }
+        const confirmMessage = `确认开启「${routeName}」吗？本系已开放天赋全部研究完成后，可开启下一条路线；暂未开放的节点不计入完成条件。`;
+        const confirmPromise =
+          typeof window.gameConfirm === "function"
+            ? window.gameConfirm(confirmMessage, { title: "开启科技路线", okText: "确认开启" })
+            : window.gameDialog && typeof window.gameDialog.confirm === "function"
+              ? window.gameDialog.confirm(confirmMessage, { title: "开启科技路线", okText: "确认开启" })
+              : Promise.resolve(window.confirm(confirmMessage));
+        Promise.resolve(confirmPromise).then((confirmed) => {
+          if (confirmed) {
+            form.dataset.routeConfirmed = "true";
+            form.requestSubmit();
+          }
+        });
         return;
       }
 

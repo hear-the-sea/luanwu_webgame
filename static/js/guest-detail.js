@@ -11,6 +11,16 @@ const initGuestDetailPage = () => {
   const browserErrorMessage = (error, fallback) =>
     window.PlayerFacingCopy?.browserErrorMessage(error, fallback) || fallback;
 
+  const showGuestDialogError = (message, title = "操作失败") => {
+    if (window.gameDialog?.error) {
+      window.gameDialog.error(message, { title });
+    } else if (typeof window.gameAlert === "function") {
+      window.gameAlert(message, { title });
+    } else {
+      alert(message);
+    }
+  };
+
   const attributeResponseFieldMap = {
     force: "force",
     intellect: "intellect",
@@ -191,11 +201,7 @@ const initGuestDetailPage = () => {
             error?.name === "AbortError"
               ? "请求超时，请检查网络后重试"
               : browserErrorMessage(error, "请求失败，请重试");
-          if (window.gameDialog?.error) {
-            window.gameDialog.error(message, { title: "加点失败" });
-          } else {
-            alert(message);
-          }
+          showGuestDialogError(message, "加点失败");
         } finally {
           window.clearTimeout(timeoutId);
           form.dataset.submitting = "0";
@@ -352,10 +358,10 @@ const initGuestDetailPage = () => {
           closeEquipModal();
           location.reload();
         } else {
-          alert(data.message || "装备失败");
+          showGuestDialogError(data.message || "装备失败", "装备失败");
         }
       } catch (_error) {
-        alert("请求失败，请重试");
+        showGuestDialogError("请求失败，请重试", "装备失败");
       } finally {
         if (submitBtn) {
           submitBtn.disabled = false;

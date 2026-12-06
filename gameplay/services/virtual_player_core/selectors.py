@@ -121,7 +121,7 @@ def active_real_player_count(now) -> int:
 
 
 def maintained_bot_queryset():
-    return BotProfile.objects.filter(state__in=VIRTUAL_PROFILE_MAINTAINED_STATES)
+    return BotProfile.objects.filter(state__in=VIRTUAL_PROFILE_MAINTAINED_STATES, is_ladder_dedicated=False)
 
 
 def maintained_bot_count() -> int:
@@ -200,6 +200,83 @@ def is_bot_manor(manor: Manor) -> bool:
     return hasattr(manor, "bot_profile")
 
 
+def is_bot_manor_id(manor_id: int | None) -> bool:
+    if not manor_id:
+        return False
+    return BotProfile.objects.filter(manor_id=int(manor_id)).exists()
+
+
+def count_dedicated_ladder_bot_profiles() -> int:
+    return BotProfile.objects.filter(is_ladder_dedicated=True).count()
+
+
+def list_active_ordinary_bot_manors_for_ladder(
+    *,
+    exclude_manor_ids: set[int],
+    limit: int,
+) -> list[tuple[Manor, str]]:
+    if limit <= 0:
+        return []
+    profiles = (
+        BotProfile.objects.filter(
+            is_ladder_dedicated=False,
+            state__in=[BotProfile.State.ACTIVE, BotProfile.State.SLOWING],
+        )
+        .exclude(manor_id__in=exclude_manor_ids)
+        .select_related("manor")
+        .order_by("-manor__prestige", "id")[:limit]
+    )
+    return [(profile.manor, str(profile.archetype)) for profile in profiles]
+
+
+def list_dedicated_ladder_bot_manors(*, limit: int) -> list[tuple[Manor, str, float]]:
+    if limit <= 0:
+        return []
+    profiles = BotProfile.objects.filter(is_ladder_dedicated=True).select_related("manor").order_by("id")[:limit]
+    return [
+        (profile.manor, str(profile.archetype), float(profile.ladder_target_quantile or 0.70)) for profile in profiles
+    ]
+
+
+def get_ladder_bot_meta_by_manor_ids(manor_ids: list[int]) -> dict[int, tuple[bool, str, float]]:
+    if not manor_ids:
+        return {}
+    rows = BotProfile.objects.filter(manor_id__in=manor_ids).values_list(
+        "manor_id",
+        "is_ladder_dedicated",
+        "archetype",
+        "ladder_target_quantile",
+    )
+    return {
+        int(mid): (bool(is_dedicated), str(archetype), float(quantile or 0.70))
+        for mid, is_dedicated, archetype, quantile in rows
+    }
+
+
+def list_active_real_manor_ids_for_ladder(
+    *,
+    min_prestige: int,
+    active_after,
+    exclude_manor_ids: list[int],
+    limit: int,
+) -> list[int]:
+    if limit <= 0:
+        return []
+    return [
+        int(mid)
+        for mid in Manor.objects.filter(
+            bot_profile__isnull=True,
+            user__is_staff=False,
+            user__is_superuser=False,
+            prestige__gte=int(min_prestige),
+            last_active_at__gte=active_after,
+        )
+        .exclude(id__in=exclude_manor_ids)
+        .order_by("-prestige")
+        .values_list("id", flat=True)[:limit]
+    ]
+
+
 def managed_stock_effect_types() -> frozenset[str]:
     return frozenset(VIRTUAL_PLAYER_MANAGED_STOCK_EFFECT_TYPES)
 
@@ -212,7 +289,13 @@ __all__ = [
     "configured_model_keys",
     "configured_population_value",
     "configured_technology_keys",
+    "count_dedicated_ladder_bot_profiles",
+    "get_ladder_bot_meta_by_manor_ids",
     "is_bot_manor",
+    "is_bot_manor_id",
+    "list_active_ordinary_bot_manors_for_ladder",
+    "list_active_real_manor_ids_for_ladder",
+    "list_dedicated_ladder_bot_manors",
     "maintained_bot_count",
     "maintained_bot_queryset",
     "managed_stock_effect_types",

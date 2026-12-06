@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import logging
-from datetime import datetime
+from datetime import datetime, timedelta
 from time import monotonic
 
 from celery import shared_task
@@ -11,6 +11,7 @@ from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 
 from core.utils.infrastructure import DATABASE_INFRASTRUCTURE_EXCEPTIONS
+from gameplay.constants import PVPConstants
 from gameplay.services.jail import VIRTUAL_JAIL_CLEANUP_DEFAULT_BATCH_SIZE, cleanup_virtual_player_jail
 from gameplay.services.runtime_configs import RuntimeRoutingError, read_virtual_player_routing
 from gameplay.services.virtual_player_core.external_reconciliation import (
@@ -56,9 +57,8 @@ def _heartbeat_payload(stream: str) -> dict[str, object]:
 
 def _virtual_jail_cleanup_cutoff(value: str | None) -> datetime:
     if value is None:
-        # Virtual-player captors keep the legacy daily cleanup behavior. The
-        # generic 30-day cleanup task remains the safety net for missed runs.
-        return timezone.now()
+        # Virtual-player captors keep a 48h rescue window before direct destruction.
+        return timezone.now() - timedelta(hours=int(PVPConstants.VIRTUAL_JAIL_MAX_HOLD_HOURS))
     parsed = parse_datetime(value)
     if parsed is None or timezone.is_naive(parsed):
         raise ValueError("cutoff must be an ISO-8601 timezone-aware datetime")

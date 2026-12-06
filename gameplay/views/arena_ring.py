@@ -7,9 +7,11 @@ from django.contrib.auth.decorators import login_required
 from django.db import DatabaseError
 from django.http import Http404, HttpRequest, HttpResponse
 from django.shortcuts import redirect
+from django.urls import reverse
 from django.views.decorators.http import require_POST
 
 from core.exceptions import GameError
+from core.utils.http import resolve_safe_return_url
 from core.utils.rate_limit import rate_limit_redirect
 from gameplay.selectors.arena.rings import (
     get_arena_rings_context,
@@ -65,6 +67,11 @@ class ArenaRingEventDetailView(_BaseArenaRingView):
         )
         if context is None:
             raise Http404("擂台赛事不存在或已超过 24 小时查看期限")
+        context["return_url"] = resolve_safe_return_url(
+            self.request,
+            fallback_url=reverse("gameplay:arena_events"),
+            excluded_prefixes=("/battle/report/",),
+        )
         return context
 
 

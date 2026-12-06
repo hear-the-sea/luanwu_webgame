@@ -116,12 +116,22 @@ def test_guandu_is_a_single_yuanshao_endgame_boss_with_orange_gear_drops():
 
 
 def test_fengbang_drops_a_random_fengshen_equipment_box():
-    mission = _missions()["fengbang_tianmen"]
+    missions = _missions()
+    mission = missions["fengbang_tianmen"]
     items = _items()
     box = items["fengshen_equipment_box"]
     payload = mission_reward_payload(mission, items)
 
-    assert_random_group(payload, 0.20, 1, dict.fromkeys(FENGSHEN_PURPLE_POOL_KEYS, 1))
+    # 封榜天门已清退重复紫宝（保留在十二仙印 0.24），改为易筋经、春秋币与少量锻材，橙装 0.06 不变
+    assert not FENGSHEN_PURPLE_POOL_KEYS.intersection(
+        {choice["item_key"] for group in payload["random_item_groups"] for choice in group["choices"]}
+    )
+    assert_random_group(
+        mission_reward_payload(missions["shier_xianyin"], items), 0.24, 1, dict.fromkeys(FENGSHEN_PURPLE_POOL_KEYS, 1)
+    )
+    assert_random_group(payload, 0.22, 1, {"yijinjing": 1})
+    assert_random_group(payload, 0.15, 1, {"chunqiu_coin": 1})
+    assert_random_group(payload, 0.035, 1, {"xisuidan": 1})
     assert_random_group(payload, 0.06, 1, dict.fromkeys(FENGSHEN_ORANGE_POOL_KEYS, 1))
     assert box["effect_type"] == "loot_box"
     assert box["rarity"] == "purple"

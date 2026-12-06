@@ -1,6 +1,65 @@
 (function () {
     "use strict";
 
+    const TRIAL_SCROLL_KEY = "arena:scroll:trial";
+
+    function saveTrialScroll(showFlashToast) {
+        if (window.ArenaScrollMemory && typeof window.ArenaScrollMemory.save === "function") {
+            window.ArenaScrollMemory.save(TRIAL_SCROLL_KEY, { showFlashToast: Boolean(showFlashToast) });
+        }
+    }
+
+    function restoreTrialScroll() {
+        if (window.ArenaScrollMemory && typeof window.ArenaScrollMemory.restore === "function") {
+            window.ArenaScrollMemory.restore(TRIAL_SCROLL_KEY);
+        }
+    }
+
+    function syncFiveFloorScrollHeight() {
+        const splitEl = document.querySelector(".arena-trial .at-split");
+        const tableEl = document.querySelector(".arena-trial .at-floors-table");
+        if (!splitEl || !tableEl) {
+            return;
+        }
+        const rows = Array.from(tableEl.querySelectorAll("tbody tr")).slice(0, 5);
+        if (!rows.length) {
+            return;
+        }
+        const theadEl = tableEl.querySelector("thead");
+        const theadHeight = theadEl ? theadEl.getBoundingClientRect().height : 0;
+        let totalHeight = theadHeight;
+        rows.forEach(function (row) {
+            totalHeight += row.getBoundingClientRect().height;
+        });
+        if (totalHeight > 0) {
+            splitEl.style.setProperty("--at-five-rows-height", Math.ceil(totalHeight) + "px");
+        }
+    }
+
+    syncFiveFloorScrollHeight();
+    restoreTrialScroll();
+    window.addEventListener("load", syncFiveFloorScrollHeight);
+    let resizeRaf = 0;
+    window.addEventListener("resize", function () {
+        if (resizeRaf) {
+            window.cancelAnimationFrame(resizeRaf);
+        }
+        resizeRaf = window.requestAnimationFrame(function () {
+            resizeRaf = 0;
+            syncFiveFloorScrollHeight();
+        });
+    });
+
+    const trialRoot = document.querySelector(".arena-trial");
+    if (trialRoot) {
+        trialRoot.addEventListener("click", function (event) {
+            const target = event.target;
+            if (target instanceof HTMLElement && target.closest(".at-report-links a")) {
+                saveTrialScroll(false);
+            }
+        });
+    }
+
     const form = document.getElementById("trial-challenge-form");
     if (!form) {
         return;
@@ -97,6 +156,7 @@
             const opt = floorSelect.selectedOptions && floorSelect.selectedOptions[0];
             const floorUrl = opt ? opt.getAttribute("data-floor-url") : "";
             if (floorUrl) {
+                saveTrialScroll(false);
                 window.location.assign(floorUrl);
                 return;
             }
@@ -155,6 +215,7 @@
                 return;
             }
         }
+        saveTrialScroll(true);
     });
 
     refreshTeamState();

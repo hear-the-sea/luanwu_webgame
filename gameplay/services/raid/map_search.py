@@ -34,7 +34,11 @@ _SEARCH_MANOR_FIELDS = (
 
 def _visible_manors() -> QuerySet[Manor]:
     return Manor.objects.filter(
-        Q(bot_profile__isnull=True) | Q(bot_profile__state__in=VIRTUAL_PROFILE_MAP_VISIBLE_STATES)
+        Q(bot_profile__isnull=True)
+        | Q(
+            bot_profile__is_ladder_dedicated=False,
+            bot_profile__state__in=VIRTUAL_PROFILE_MAP_VISIBLE_STATES,
+        )
     )
 
 

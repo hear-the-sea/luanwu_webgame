@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "simulation_report": "reports/mission_difficulty_simulation_20261124.json",
-  "simulation_battles": 20240,
+  "simulation_report": "reports/mission_difficulty_simulation_20261205.json",
+  "simulation_battles": 20680,
   "seeds_per_profile": 40,
   "ratings": {
     "surname_legend_li": {
@@ -13,11 +13,19 @@
       "ceiling_exceeded": false
     },
     "surname_legend_zhang": {
-      "value": 21,
-      "label": "1个太阳＋1个月亮＋1颗星",
+      "value": 26,
+      "label": "1个太阳＋2个月亮＋2颗星",
       "summary": "4颗星＝1个月亮，4个月亮＝1个太阳，4个太阳＝1个皇冠。评级来自战斗模拟，阵容与技能搭配会影响实战。",
       "profile": 8,
       "win_rate": 1,
+      "ceiling_exceeded": false
+    },
+    "sengoku_fenghualu": {
+      "value": 16,
+      "label": "1个太阳",
+      "summary": "4颗星＝1个月亮，4个月亮＝1个太阳，4个太阳＝1个皇冠。评级来自战斗模拟，阵容与技能搭配会影响实战。",
+      "profile": 7,
+      "win_rate": 0.85,
       "ceiling_exceeded": false
     },
     "kunlun_fengtian_tan": {
@@ -25,7 +33,7 @@
       "label": "双皇冠",
       "summary": "4颗星＝1个月亮，4个月亮＝1个太阳，4个太阳＝1个皇冠。评级来自战斗模拟，阵容与技能搭配会影响实战。",
       "profile": 11,
-      "win_rate": 0,
+      "win_rate": 0.475,
       "ceiling_exceeded": true
     },
     "chongyang_plague_god": {
@@ -97,12 +105,12 @@
       "label": "2颗星",
       "summary": "4颗星＝1个月亮，4个月亮＝1个太阳，4个太阳＝1个皇冠。评级来自战斗模拟，阵容与技能搭配会影响实战。",
       "profile": 2,
-      "win_rate": 0.975,
+      "win_rate": 1,
       "ceiling_exceeded": false
     },
     "shizipo_heidian": {
-      "value": 10,
-      "label": "2个月亮＋2颗星",
+      "value": 11,
+      "label": "2个月亮＋3颗星",
       "summary": "4颗星＝1个月亮，4个月亮＝1个太阳，4个太阳＝1个皇冠。评级来自战斗模拟，阵容与技能搭配会影响实战。",
       "profile": 6,
       "win_rate": 1,
@@ -117,27 +125,27 @@
       "ceiling_exceeded": false
     },
     "shiren_daochang": {
-      "value": 10,
-      "label": "2个月亮＋2颗星",
+      "value": 8,
+      "label": "2个月亮",
       "summary": "4颗星＝1个月亮，4个月亮＝1个太阳，4个太阳＝1个皇冠。评级来自战斗模拟，阵容与技能搭配会影响实战。",
-      "profile": 6,
-      "win_rate": 1,
+      "profile": 5,
+      "win_rate": 0.85,
       "ceiling_exceeded": false
     },
     "jiguanshou_chuxian": {
-      "value": 4,
-      "label": "1个月亮",
+      "value": 3,
+      "label": "3颗星",
       "summary": "4颗星＝1个月亮，4个月亮＝1个太阳，4个太阳＝1个皇冠。评级来自战斗模拟，阵容与技能搭配会影响实战。",
-      "profile": 4,
+      "profile": 3,
       "win_rate": 1,
       "ceiling_exceeded": false
     },
     "biwu_zhaoqin": {
-      "value": 4,
-      "label": "1个月亮",
+      "value": 3,
+      "label": "3颗星",
       "summary": "4颗星＝1个月亮，4个月亮＝1个太阳，4个太阳＝1个皇冠。评级来自战斗模拟，阵容与技能搭配会影响实战。",
-      "profile": 4,
-      "win_rate": 1,
+      "profile": 3,
+      "win_rate": 0.8,
       "ceiling_exceeded": false
     },
     "tianpeng_dijiao_1": {
@@ -149,8 +157,8 @@
       "ceiling_exceeded": false
     },
     "tianpeng_dijiao_2": {
-      "value": 35,
-      "label": "2个太阳＋3颗星",
+      "value": 43,
+      "label": "2个太阳＋2个月亮＋3颗星",
       "summary": "4颗星＝1个月亮，4个月亮＝1个太阳，4个太阳＝1个皇冠。评级来自战斗模拟，阵容与技能搭配会影响实战。",
       "profile": 9,
       "win_rate": 1,
@@ -181,32 +189,32 @@
       "ceiling_exceeded": false
     },
     "taozi_fenban": {
-      "value": 5,
-      "label": "1个月亮＋1颗星",
+      "value": 4,
+      "label": "1个月亮",
       "summary": "4颗星＝1个月亮，4个月亮＝1个太阳，4个太阳＝1个皇冠。评级来自战斗模拟，阵容与技能搭配会影响实战。",
-      "profile": 5,
+      "profile": 4,
       "win_rate": 1,
       "ceiling_exceeded": false
     },
     "simian_chuge": {
-      "value": 29,
-      "label": "1个太阳＋3个月亮＋1颗星",
+      "value": 28,
+      "label": "1个太阳＋3个月亮",
       "summary": "4颗星＝1个月亮，4个月亮＝1个太阳，4个太阳＝1个皇冠。评级来自战斗模拟，阵容与技能搭配会影响实战。",
       "profile": 8,
-      "win_rate": 0.925,
+      "win_rate": 1,
       "ceiling_exceeded": false
     },
     "manzu_ruqin": {
-      "value": 43,
-      "label": "2个太阳＋2个月亮＋3颗星",
+      "value": 44,
+      "label": "2个太阳＋3个月亮",
       "summary": "4颗星＝1个月亮，4个月亮＝1个太阳，4个太阳＝1个皇冠。防守评级已计入同档城墙与箭塔，守军按同档常规规模保守估算；正式防守可使用全庄园闲置门客与库存护院。",
       "profile": 9,
       "win_rate": 1,
       "ceiling_exceeded": false
     },
     "zhuiji_manzu": {
-      "value": 18,
-      "label": "1个太阳＋2颗星",
+      "value": 27,
+      "label": "1个太阳＋2个月亮＋3颗星",
       "summary": "4颗星＝1个月亮，4个月亮＝1个太阳，4个太阳＝1个皇冠。评级来自战斗模拟，阵容与技能搭配会影响实战。",
       "profile": 8,
       "win_rate": 1,
@@ -221,30 +229,38 @@
       "ceiling_exceeded": false
     },
     "biyou_candeng": {
-      "value": 28,
-      "label": "1个太阳＋3个月亮",
+      "value": 29,
+      "label": "1个太阳＋3个月亮＋1颗星",
       "summary": "4颗星＝1个月亮，4个月亮＝1个太阳，4个太阳＝1个皇冠。评级来自战斗模拟，阵容与技能搭配会影响实战。",
       "profile": 8,
-      "win_rate": 0.975,
+      "win_rate": 0.925,
       "ceiling_exceeded": false
     },
     "shier_xianyin": {
-      "value": 46,
-      "label": "2个太阳＋3个月亮＋2颗星",
+      "value": 47,
+      "label": "2个太阳＋3个月亮＋3颗星",
       "summary": "4颗星＝1个月亮，4个月亮＝1个太阳，4个太阳＝1个皇冠。评级来自战斗模拟，阵容与技能搭配会影响实战。",
       "profile": 9,
-      "win_rate": 0.85,
+      "win_rate": 0.75,
       "ceiling_exceeded": false
     },
     "fengbang_tianmen": {
-      "value": 107,
-      "label": "1个皇冠＋2个太阳＋2个月亮＋3颗星",
+      "value": 104,
+      "label": "1个皇冠＋2个太阳＋2个月亮",
       "summary": "4颗星＝1个月亮，4个月亮＝1个太阳，4个太阳＝1个皇冠。评级来自战斗模拟，阵容与技能搭配会影响实战。",
       "profile": 11,
-      "win_rate": 1,
+      "win_rate": 0.975,
       "ceiling_exceeded": false
     },
     "zhuolu_zhongyuan": {
+      "value": 55,
+      "label": "3个太阳＋1个月亮＋3颗星",
+      "summary": "4颗星＝1个月亮，4个月亮＝1个太阳，4个太阳＝1个皇冠。评级来自战斗模拟，阵容与技能搭配会影响实战。",
+      "profile": 10,
+      "win_rate": 1,
+      "ceiling_exceeded": false
+    },
+    "guandu_zhizhan": {
       "value": 59,
       "label": "3个太阳＋2个月亮＋3颗星",
       "summary": "4颗星＝1个月亮，4个月亮＝1个太阳，4个太阳＝1个皇冠。评级来自战斗模拟，阵容与技能搭配会影响实战。",
@@ -252,23 +268,55 @@
       "win_rate": 1,
       "ceiling_exceeded": false
     },
-    "guandu_zhizhan": {
-      "value": 44,
-      "label": "2个太阳＋3个月亮",
-      "summary": "4颗星＝1个月亮，4个月亮＝1个太阳，4个太阳＝1个皇冠。评级来自战斗模拟，阵容与技能搭配会影响实战。",
-      "profile": 9,
-      "win_rate": 1,
-      "ceiling_exceeded": false
-    },
     "huashan_lunjian_advanced": {
-      "value": 90,
-      "label": "1个皇冠＋1个太阳＋2个月亮＋2颗星",
+      "value": 92,
+      "label": "1个皇冠＋1个太阳＋3个月亮",
       "summary": "4颗星＝1个月亮，4个月亮＝1个太阳，4个太阳＝1个皇冠。评级来自战斗模拟，阵容与技能搭配会影响实战。",
       "profile": 11,
       "win_rate": 1,
       "ceiling_exceeded": false
     },
     "sishui_huaxiong_chengwei": {
+      "value": 39,
+      "label": "2个太阳＋1个月亮＋3颗星",
+      "summary": "4颗星＝1个月亮，4个月亮＝1个太阳，4个太阳＝1个皇冠。评级来自战斗模拟，阵容与技能搭配会影响实战。",
+      "profile": 9,
+      "win_rate": 1,
+      "ceiling_exceeded": false
+    },
+    "hulao_qunying_zhan_lvbu": {
+      "value": 54,
+      "label": "3个太阳＋1个月亮＋2颗星",
+      "summary": "4颗星＝1个月亮，4个月亮＝1个太阳，4个太阳＝1个皇冠。评级来自战斗模拟，阵容与技能搭配会影响实战。",
+      "profile": 10,
+      "win_rate": 1,
+      "ceiling_exceeded": false
+    },
+    "baimenlou_mingyun_jueze": {
+      "value": 112,
+      "label": "1个皇冠＋3个太阳",
+      "summary": "4颗星＝1个月亮，4个月亮＝1个太阳，4个太阳＝1个皇冠。评级来自战斗模拟，阵容与技能搭配会影响实战。",
+      "profile": 11,
+      "win_rate": 0.925,
+      "ceiling_exceeded": false
+    },
+    "yaolu_hujing": {
+      "value": 4,
+      "label": "1个月亮",
+      "summary": "4颗星＝1个月亮，4个月亮＝1个太阳，4个太阳＝1个皇冠。评级来自战斗模拟，阵容与技能搭配会影响实战。",
+      "profile": 4,
+      "win_rate": 1,
+      "ceiling_exceeded": false
+    },
+    "xisui_yougu": {
+      "value": 15,
+      "label": "3个月亮＋3颗星",
+      "summary": "4颗星＝1个月亮，4个月亮＝1个太阳，4个太阳＝1个皇冠。评级来自战斗模拟，阵容与技能搭配会影响实战。",
+      "profile": 7,
+      "win_rate": 1,
+      "ceiling_exceeded": false
+    },
+    "yijin_mijing": {
       "value": 36,
       "label": "2个太阳＋1个月亮",
       "summary": "4颗星＝1个月亮，4个月亮＝1个太阳，4个太阳＝1个皇冠。评级来自战斗模拟，阵容与技能搭配会影响实战。",
@@ -276,60 +324,20 @@
       "win_rate": 1,
       "ceiling_exceeded": false
     },
-    "hulao_qunying_zhan_lvbu": {
-      "value": 44,
-      "label": "2个太阳＋3个月亮",
-      "summary": "4颗星＝1个月亮，4个月亮＝1个太阳，4个太阳＝1个皇冠。评级来自战斗模拟，阵容与技能搭配会影响实战。",
-      "profile": 9,
-      "win_rate": 0.975,
-      "ceiling_exceeded": false
-    },
-    "baimenlou_mingyun_jueze": {
-      "value": 110,
-      "label": "1个皇冠＋2个太阳＋3个月亮＋2颗星",
-      "summary": "4颗星＝1个月亮，4个月亮＝1个太阳，4个太阳＝1个皇冠。评级来自战斗模拟，阵容与技能搭配会影响实战。",
-      "profile": 11,
-      "win_rate": 0.975,
-      "ceiling_exceeded": false
-    },
-    "yaolu_hujing": {
-      "value": 6,
-      "label": "1个月亮＋2颗星",
-      "summary": "4颗星＝1个月亮，4个月亮＝1个太阳，4个太阳＝1个皇冠。评级来自战斗模拟，阵容与技能搭配会影响实战。",
-      "profile": 5,
-      "win_rate": 1,
-      "ceiling_exceeded": false
-    },
-    "xisui_yougu": {
-      "value": 12,
-      "label": "3个月亮",
-      "summary": "4颗星＝1个月亮，4个月亮＝1个太阳，4个太阳＝1个皇冠。评级来自战斗模拟，阵容与技能搭配会影响实战。",
-      "profile": 6,
-      "win_rate": 0.775,
-      "ceiling_exceeded": false
-    },
-    "yijin_mijing": {
-      "value": 34,
-      "label": "2个太阳＋2颗星",
-      "summary": "4颗星＝1个月亮，4个月亮＝1个太阳，4个太阳＝1个皇冠。评级来自战斗模拟，阵容与技能搭配会影响实战。",
-      "profile": 9,
-      "win_rate": 1,
-      "ceiling_exceeded": false
-    },
     "guild_personal_zhenlong_qipu": {
-      "value": 7,
-      "label": "1个月亮＋3颗星",
+      "value": 8,
+      "label": "2个月亮",
       "summary": "4颗星＝1个月亮，4个月亮＝1个太阳，4个太阳＝1个皇冠。评级来自战斗模拟，阵容与技能搭配会影响实战。",
       "profile": 5,
-      "win_rate": 0.975,
+      "win_rate": 0.9,
       "ceiling_exceeded": false
     },
     "guild_personal_shaolin_night_shadow": {
-      "value": 43,
-      "label": "2个太阳＋2个月亮＋3颗星",
+      "value": 45,
+      "label": "2个太阳＋3个月亮＋1颗星",
       "summary": "4颗星＝1个月亮，4个月亮＝1个太阳，4个太阳＝1个皇冠。评级来自战斗模拟，阵容与技能搭配会影响实战。",
       "profile": 9,
-      "win_rate": 1,
+      "win_rate": 0.9,
       "ceiling_exceeded": false
     },
     "zhanlong_yanshan_shizi": {
@@ -345,23 +353,23 @@
       "label": "3个太阳＋2个月亮＋3颗星",
       "summary": "4颗星＝1个月亮，4个月亮＝1个太阳，4个太阳＝1个皇冠。评级来自战斗模拟，阵容与技能搭配会影响实战。",
       "profile": 10,
-      "win_rate": 1,
+      "win_rate": 0.975,
       "ceiling_exceeded": false
     },
     "zhanlong_changban_duanqiao": {
-      "value": 62,
-      "label": "3个太阳＋3个月亮＋2颗星",
+      "value": 61,
+      "label": "3个太阳＋3个月亮＋1颗星",
       "summary": "4颗星＝1个月亮，4个月亮＝1个太阳，4个太阳＝1个皇冠。评级来自战斗模拟，阵容与技能搭配会影响实战。",
       "profile": 10,
-      "win_rate": 0.85,
+      "win_rate": 0.925,
       "ceiling_exceeded": false
     },
     "zhanlong_wuhu_shizhen": {
-      "value": 124,
-      "label": "1个皇冠＋3个太阳＋3个月亮",
+      "value": 120,
+      "label": "1个皇冠＋3个太阳＋2个月亮",
       "summary": "4颗星＝1个月亮，4个月亮＝1个太阳，4个太阳＝1个皇冠。评级来自战斗模拟，阵容与技能搭配会影响实战。",
       "profile": 11,
-      "win_rate": 0.75,
+      "win_rate": 0.8,
       "ceiling_exceeded": false
     },
     "guild_personal_yanziwu_secret_letter": {
@@ -369,15 +377,7 @@
       "label": "1个皇冠＋2个太阳＋3个月亮＋1颗星",
       "summary": "4颗星＝1个月亮，4个月亮＝1个太阳，4个太阳＝1个皇冠。评级来自战斗模拟，阵容与技能搭配会影响实战。",
       "profile": 11,
-      "win_rate": 1,
-      "ceiling_exceeded": false
-    },
-    "sengoku_fenghualu": {
-      "value": 16,
-      "label": "1个太阳",
-      "summary": "4颗星＝1个月亮，4个月亮＝1个太阳，4个太阳＝1个皇冠。评级来自战斗模拟，阵容与技能搭配会影响实战。",
-      "profile": 7,
-      "win_rate": 0.85,
+      "win_rate": 0.975,
       "ceiling_exceeded": false
     }
   }

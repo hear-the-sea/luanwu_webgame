@@ -1168,6 +1168,35 @@ def set_inventory_template_keys(profile: BotProfile, *, template_keys: list[str]
     profile.save(update_fields=["inventory_template_keys", "updated_at"])
 
 
+def create_dedicated_ladder_bot_profile(
+    *,
+    manor: Manor,
+    archetype: str,
+    quantile: float,
+    growth_seed: int,
+    now: datetime,
+) -> BotProfile:
+    """在权威 BotProfile 写入口创建不落大地图的排位专属虚拟宿敌档案。"""
+    band = "senior" if quantile < 0.72 else ("veteran" if quantile < 0.88 else "elite")
+    return BotProfile.objects.create(
+        manor=manor,
+        archetype=archetype,
+        state=BotProfile.State.ACTIVE,
+        prestige_band=band,
+        target_prestige_band="elite",
+        current_prestige_band="senior" if quantile < 0.72 else "elite",
+        growth_seed=int(growth_seed),
+        growth_stage=12 if quantile < 0.75 else 18,
+        guest_count_target=20,
+        next_growth_at=now + timedelta(days=3650),
+        abandon_at=now + timedelta(days=3650),
+        retire_at=now + timedelta(days=3650),
+        engine_version=1,
+        is_ladder_dedicated=True,
+        ladder_target_quantile=float(quantile),
+    )
+
+
 __all__ = [
     "ExternalStrengthProfileSyncResult",
     "ForcedSettlementBudgetWriteResult",
@@ -1181,6 +1210,7 @@ __all__ = [
     "RUNTIME_ELIGIBLE_V1_STATES",
     "any_v2_profiles_exist",
     "create_active_profile",
+    "create_dedicated_ladder_bot_profile",
     "commit_maintenance_cycle",
     "defer_profile_retirement",
     "lock_maintained_profile",

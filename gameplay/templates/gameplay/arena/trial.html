@@ -3,7 +3,7 @@
 
 {% block extra_head %}
 {{ block.super }}
-<link rel="stylesheet" href="{% static 'css/arena-trial.css' %}">
+<link rel="stylesheet" href="{% static 'css/arena-trial.css' %}?v=20261206-4">
 {% endblock %}
 
 {% block arena_body %}
@@ -147,7 +147,7 @@
                 </div>
                 {% if target_latest_attempt %}
                 <div class="at-floor-latest">
-                    <span class="text-xs">
+                    <span class="at-latest-copy">
                         本层最近：{% if target_latest_attempt.passed %}通关（{{ target_latest_attempt.total_rounds }} 回合）{% elif target_latest_attempt.reward_summary.timeout %}超时（{{ target_latest_attempt.total_rounds }}/{{ target_latest_attempt.reward_summary.max_rounds }} 回合）{% else %}未通关{% endif %}
                     </span>
                     {% if target_latest_attempt.report_ids %}
@@ -171,7 +171,7 @@
                         <span class="at-enemy-chip">
                             <span class="at-enemy-avatar">
                                 {% if enemy.avatar %}
-                                <img src="{{ enemy.avatar }}" width="28" height="28" alt="{{ enemy.name }}" loading="lazy" decoding="async">
+                                <img src="{{ enemy.avatar }}" width="36" height="36" alt="{{ enemy.name }}" loading="lazy" decoding="async">
                                 {% else %}
                                 <span class="tw-avatar-placeholder">{{ enemy.name|slice:":1" }}</span>
                                 {% endif %}
@@ -222,7 +222,7 @@
                                 <span class="tw-raid-guest-card">
                                     <span class="tw-guest-avatar">
                                         {% if guest.avatar_url %}
-                                        <img src="{{ guest.avatar_url }}" width="34" height="34" alt="{{ guest.display_name }}" loading="lazy" decoding="async">
+                                        <img src="{{ guest.avatar_url }}" width="36" height="36" alt="{{ guest.display_name }}" loading="lazy" decoding="async">
                                         {% else %}
                                         <span class="tw-avatar-placeholder">{{ guest.display_name|slice:":1" }}</span>
                                         {% endif %}
@@ -243,12 +243,12 @@
                 {% endfor %}
 
                 <div class="at-submit-row">
-                    <span class="text-xs text-text-muted">提示：每次挑战消耗 {{ trial_action_point_cost|default:10 }} 行动力（当前 {{ current_action_points|default:0 }}）；重打已通关层数可刷新最低回合数（通关第 {{ ranking_min_floor|default:30 }} 层后计入双周竞速榜），不重复发首通奖励。</span>
+                    <span class="at-submit-hint text-text-muted">提示：每次挑战消耗 {{ trial_action_point_cost|default:10 }} 行动力（当前 {{ current_action_points|default:0 }}）；重打已通关层数可刷新最低回合数（通关第 {{ ranking_min_floor|default:30 }} 层后计入双周竞速榜），不重复发首通奖励。</span>
                     <button type="submit" class="at-submit-btn">{% if target_floor_row.cleared %}重战第 {{ target_floor }} 层{% else %}挑战第 {{ target_floor }} 层{% endif %}（-{{ trial_action_point_cost|default:10 }}行动力）</button>
                 </div>
             </form>
             {% else %}
-            <p class="text-sm text-text-muted">当前暂无可出战门客。</p>
+            <p class="text-base text-text-muted">当前暂无可出战门客。</p>
             {% endif %}
         </div>
     </section>
@@ -282,5 +282,6 @@
 {% endblock %}
 
 {% block arena_scripts %}
-<script src="{% static 'js/arena-trial.js' %}"></script>
+<script src="{% static 'js/arena-scroll-memory.js' %}?v=20261206-2"></script>
+<script src="{% static 'js/arena-trial.js' %}?v=20261206-3"></script>
 {% endblock %}

@@ -11,6 +11,7 @@ from core.exceptions import ItemNotUsableError
 from gameplay.models import (
     InventoryItem,
     Manor,
+    PlayerTroop,
     ResourceEvent,
     TargetItemEffectCooldown,
     TemporaryGuestOccupation,
@@ -32,6 +33,7 @@ TARGET_ITEM_ACTIONS = {
 TARGET_ITEM_COOLDOWN = timedelta(hours=1)
 TEMPORARY_GUEST_OCCUPATION = timedelta(hours=1)
 STEALABLE_ITEM_RARITIES = ("blue", "purple", "orange")
+SHEEP_WRATH_GOLD_BAR_COST = 1
 
 
 def is_target_item_action(action: Any) -> bool:
@@ -339,36 +341,17 @@ def _use_resource_equalization_card(
 
 
 def use_sheep_wrath_card(item: InventoryItem) -> dict[str, Any]:
-    """Consume gold bars, injure all target guests and clear target manor resources."""
+    """Consume gold bars and clear target manor silver, grain, and manor troops."""
     action = "sheep_wrath_target"
     target = _get_locked_target(item, action=action)
     source = item.manor
     now = timezone.now()
 
     from gameplay.services.resources import settle_resource_production_locked, spend_resources_locked
-    from guests.models import Guest, GuestStatus
-    from guests.services.loyalty import start_injury_loyalty_decay
-    from guests.services.status import GUEST_STATUS_UPDATE_FIELDS, prepare_guest_status_transition
     from trade.services.auction.gold_bars import consume_available_gold_bars_locked
 
-    consume_available_gold_bars_locked(source, 10)
+    consume_available_gold_bars_locked(source, SHEEP_WRATH_GOLD_BAR_COST)
     settle_resource_production_locked(target, now=now, note="遭受羊的愤怒前结算")
-
-    guests = list(Guest.objects.select_for_update().filter(manor=target).order_by("pk"))
-    for guest in guests:
-        guest.current_hp = 1
-        guest.last_hp_recovery_at = now
-        if guest.status != GuestStatus.INJURED:
-            prepare_guest_status_transition(guest, GuestStatus.INJURED, now=now)
-            start_injury_loyalty_decay(guest, now=now)
-        guest.save(
-            update_fields=[
-                *GUEST_STATUS_UPDATE_FIELDS,
-                "current_hp",
-                "last_hp_recovery_at",
-                "injury_loyalty_processed_at",
-            ]
-        )
 
     cleared = {
         "silver": int(target.silver),
@@ -384,15 +367,26 @@ def use_sheep_wrath_card(item: InventoryItem) -> dict[str, Any]:
             sync_production=False,
         )
 
+    troops = list(
+        PlayerTroop.objects.select_for_update().filter(manor=target, count__gt=0).order_by("troop_template_id", "pk")
+    )
+    cleared_troops = 0
+    if troops:
+        for troop in troops:
+            cleared_troops += int(troop.count)
+            troop.count = 0
+            troop.updated_at = now
+        PlayerTroop.objects.bulk_update(troops, ["count", "updated_at"])
+
     _record_target_cooldown(target, action=action, now=now)
     return {
         "目标庄园": target.display_name,
-        "受影响门客": len(guests),
         "清空银两": cleared["silver"],
         "清空粮食": cleared["grain"],
-        "消耗金条": 10,
+        "清空护院": cleared_troops,
+        "消耗金条": SHEEP_WRATH_GOLD_BAR_COST,
         "_message": (
-            f"羊的愤怒已生效：{target.display_name}的{len(guests)}名门客生命降至1，"
-            f"银两×{cleared['silver']}、粮食×{cleared['grain']}已清空；消耗金条×10"
+            f"羊的愤怒已生效：{target.display_name}的银两×{cleared['silver']}、"
+            f"粮食×{cleared['grain']}、庄园护院×{cleared_troops}已清空；消耗金条×{SHEEP_WRATH_GOLD_BAR_COST}"
         ),
     }

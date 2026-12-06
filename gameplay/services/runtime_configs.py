@@ -1507,7 +1507,11 @@ def reload_runtime_configs() -> dict[str, int]:
     clear_ring_rules_cache()
     load_ring_rules()
 
+    from .arena.ladder_rules import clear_arena_ladder_rules_cache, load_arena_ladder_rules
     from .arena.trial_rules import clear_arena_trial_rules_cache, load_arena_trial_rules
+
+    clear_arena_ladder_rules_cache()
+    arena_ladder_rules = load_arena_ladder_rules()
 
     clear_arena_trial_rules_cache()
     arena_trial_rules = load_arena_trial_rules()
@@ -1546,6 +1550,7 @@ def reload_runtime_configs() -> dict[str, int]:
         "arena_rewards": len(arena_rewards),
         "arena_rank_rules": len((arena_rules.get("rewards") or {}).get("rank_bonus_coins", {})),
         "arena_coop_rank_rules": len((arena_coop_rules.get("rewards") or {}).get("rank_rewards", {})),
+        "arena_ladder_tiers": len(arena_ladder_rules.get("tiers") or []),
         "arena_trial_floors": len(arena_trial_rules.get("floors") or []),
         "guild_weekly_bosses": len(guild_weekly_boss_rules.get("bosses") or []),
         "trade_listing_durations": len((trade_market_rules.get("listing_fees") or {})),
@@ -1572,6 +1577,7 @@ def format_runtime_config_summary(summary: dict[str, Any]) -> str:
         "arena_rewards",
         "arena_rank_rules",
         "arena_coop_rank_rules",
+        "arena_ladder_tiers",
         "arena_trial_floors",
         "guild_weekly_bosses",
         "trade_listing_durations",

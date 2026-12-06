@@ -434,3 +434,99 @@ def validate_guild_weekly_boss(
                     )
 
     return result
+
+
+# ---------------------------------------------------------------------------
+# Schema: arena_ladder.yaml
+# ---------------------------------------------------------------------------
+
+
+def validate_arena_ladder(
+    data: Any,
+    *,
+    item_keys: set[str] | None = None,
+    file: str = "arena_ladder.yaml",
+) -> ValidationResult:
+    result = ValidationResult()
+    if not isinstance(data, dict):
+        result.add(file, "<root>", "expected a mapping at root level")
+        return result
+
+    _check_required_fields(
+        data,
+        ["season", "entry", "combat", "scoring", "tiers", "daily_rewards", "season_rewards", "virtual_players"],
+        result=result,
+        file=file,
+        path="<root>",
+    )
+
+    tiers = data.get("tiers")
+    tier_keys: set[str] = set()
+    if isinstance(tiers, list) and tiers:
+        _check_unique_keys(tiers, "key", result=result, file=file, context="tiers")
+        for idx, tier in enumerate(tiers):
+            tpath = f"tiers[{idx}]"
+            if not isinstance(tier, dict):
+                result.add(file, tpath, "expected a mapping")
+                continue
+            _check_required_fields(
+                tier,
+                ["key", "name", "min_score", "max_guests", "max_per_team"],
+                result=result,
+                file=file,
+                path=tpath,
+            )
+            key = str(tier.get("key") or "").strip()
+            if key:
+                tier_keys.add(key)
+            for int_field in ("max_guests", "max_per_team"):
+                if int_field in tier and tier[int_field] is not None:
+                    _check_positive_int(tier[int_field], result=result, file=file, path=tpath, field_name=int_field)
+    else:
+        result.add(file, "tiers", "expected a non-empty list")
+
+    def _validate_reward_bundle(bundle: Any, *, path: str) -> None:
+        if not isinstance(bundle, dict):
+            result.add(file, path, "expected a mapping")
+            return
+        for int_field in ("arena_coins", "silver"):
+            if int_field in bundle and bundle[int_field] is not None:
+                _check_positive_int(
+                    bundle[int_field],
+                    result=result,
+                    file=file,
+                    path=path,
+                    field_name=int_field,
+                    allow_zero=True,
+                )
+        items_map = bundle.get("items")
+        if items_map is not None:
+            _check_item_quantity_map(items_map, item_keys=item_keys, result=result, file=file, path=f"{path}.items")
+
+    daily_rewards = data.get("daily_rewards")
+    if isinstance(daily_rewards, dict):
+        daily_tiers = daily_rewards.get("tiers")
+        if isinstance(daily_tiers, dict):
+            for tkey, bundle in daily_tiers.items():
+                if tier_keys and str(tkey) not in tier_keys:
+                    result.add(file, f"daily_rewards.tiers.{tkey}", f"unknown tier key {tkey!r}")
+                _validate_reward_bundle(bundle, path=f"daily_rewards.tiers.{tkey}")
+        else:
+            result.add(file, "daily_rewards.tiers", "expected a mapping")
+
+    season_rewards = data.get("season_rewards")
+    if isinstance(season_rewards, dict):
+        tier_rewards = season_rewards.get("tier_rewards")
+        if isinstance(tier_rewards, dict):
+            for tkey, bundle in tier_rewards.items():
+                if tier_keys and str(tkey) not in tier_keys:
+                    result.add(file, f"season_rewards.tier_rewards.{tkey}", f"unknown tier key {tkey!r}")
+                _validate_reward_bundle(bundle, path=f"season_rewards.tier_rewards.{tkey}")
+        rank_rewards = season_rewards.get("rank_rewards")
+        if isinstance(rank_rewards, list):
+            for idx, entry in enumerate(rank_rewards):
+                rpath = f"season_rewards.rank_rewards[{idx}]"
+                if _check_rank_tier(entry, result=result, file=file, path=rpath):
+                    _validate_reward_bundle(entry, path=rpath)
+
+    return result

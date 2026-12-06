@@ -95,11 +95,13 @@ EQUIPMENT_POOLS = {
     ),
     "biwu_zhaoqin": (
         "biwu_equipment_pool",
-        0.38,
+        0.40,
         [
             "equip_yemantoukie",
             "equip_yemankandao",
             "equip_jifengxue",
+            "equip_nichangyuyi",
+            "equip_nichangwuxie",
             "equip_hushenfu",
             "equip_taomupai",
             "equip_tanmunianzhu",

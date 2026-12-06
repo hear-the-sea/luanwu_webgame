@@ -261,7 +261,7 @@ def test_bulk_guest_healing_view_applies_rate_limit(manor_with_user):
     manor, client = manor_with_user
     cache.clear()
     url = reverse("guests:heal_all_guests")
-    for _ in range(15):
+    for _ in range(30):
         resp = client.post(url)
         assert resp.status_code == 302
 
@@ -316,7 +316,7 @@ def test_bulk_guest_healing_view_falls_back_to_local_limiter_when_cache_down(man
         assert guest.current_hp == guest.max_hp
         assert guest.status == GuestStatus.IDLE
 
-        for _ in range(14):
+        for _ in range(29):
             resp = client.post(url)
             assert resp.status_code == 302
 

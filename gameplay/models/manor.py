@@ -62,6 +62,21 @@ class Manor(models.Model):
     action_points = models.PositiveSmallIntegerField("行动力", default=ACTION_POINTS_MAX)
     action_points_updated_at = models.DateTimeField("行动力更新时间", default=timezone.now)
     resource_updated_at = models.DateTimeField(default=timezone.now)
+    bank_silver_upkeep_remainder = models.PositiveIntegerField(
+        "钱庄护院保管费余数",
+        default=0,
+        help_text="以 1/86400 银两为单位累计未满 1 银两的钱庄护院保管费",
+    )
+    silver_deficit_seconds = models.PositiveIntegerField(
+        "银两持续欠费秒数",
+        default=0,
+        help_text="银两归零且钱庄护院保管费入不敷出时累计的欠费游戏秒数",
+    )
+    grain_deficit_seconds = models.PositiveIntegerField(
+        "粮食持续欠费秒数",
+        default=0,
+        help_text="粮食归零且护院耗粮入不敷出时累计的欠费游戏秒数",
+    )
     created_at = models.DateTimeField(auto_now_add=True)
 
     # ============ 庄园位置系统 ============

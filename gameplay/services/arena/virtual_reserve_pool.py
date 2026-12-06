@@ -1597,6 +1597,7 @@ def _candidate_queryset(
         BotProfile.objects.filter(
             state__in=list(states),
             engine_version=int(engine_version),
+            is_ladder_dedicated=False,
             arena_virtual_reserve__isnull=True,
         )
         .exclude(manor_id__in=resolved_occupied_manor_ids)
