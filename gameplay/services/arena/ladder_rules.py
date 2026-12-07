@@ -211,7 +211,7 @@ def load_arena_ladder_rules() -> dict[str, Any]:
             "max_defenses_per_run": _int(vp_raw.get("max_defenses_per_run"), 1, minimum=1),
             "real_sample_days": _int(vp_raw.get("real_sample_days"), 14, minimum=1),
             "daily_catchup_ratio": _float(vp_raw.get("daily_catchup_ratio"), 0.30, minimum=0.05, maximum=1.0),
-            "wending_virtual_cap": _int(vp_raw.get("wending_virtual_cap"), 50, minimum=0),
+            "wending_virtual_cap": _int(vp_raw.get("wending_virtual_cap"), 30, minimum=0),
         },
     }
 

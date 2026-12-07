@@ -3,6 +3,7 @@ from __future__ import annotations
 import logging
 import math
 import random
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Any
@@ -51,11 +52,13 @@ from guests.models import (
     GearSlot,
     GearTemplate,
     Guest,
+    GuestArchetype,
     GuestRarity,
     GuestSkill,
     GuestStatus,
     GuestTemplate,
     Skill,
+    SkillKind,
 )
 from guests.rarity import GUEST_RARITY_ORDER
 from guests.services.custom_guest import CUSTOM_GUEST_TEMPLATE_KEYS
@@ -101,6 +104,13 @@ _EQUIP_SLOTS_ALL = (
 _RARITY_RANK: dict[str, int] = {rarity: idx for idx, rarity in enumerate(GUEST_RARITY_ORDER)}
 _MAX_XISUIDAN_PER_GUEST = 10
 _POWER_CAP_MULTIPLIER = 1.05
+_TOP_BENCHMARK_QUANTILE = 0.95
+_TOP_BENCHMARK_OUTLIER_SAMPLE_THRESHOLD = 20
+_TOP_POWER_TO_P90_CAP_RATIO = 1.35
+_CORE_ROSTER_SIZE = 10
+_RESERVE_XISUIDAN_RATIO = 0.75
+_RESERVE_EXTRA_GEAR_RATIO = 0.70
+_SKILL_PREFERENCE_QUANTILE_THRESHOLD = 0.80
 _VIRTUAL_SCORE_SOFT_CEILING_OFFSET = 600
 _ROOKIE_QUANTILE_THRESHOLD = 0.50
 _ROOKIE_SCORE_SOFT_CEILING = 900
@@ -137,6 +147,30 @@ def _percentile(values: list[float], q: float, default: float) -> float:
     ordered = sorted(values)
     idx = min(len(ordered) - 1, max(0, int(round((len(ordered) - 1) * q))))
     return float(ordered[idx])
+
+
+def _robust_top_percentile(
+    values: list[float],
+    default: float,
+    *,
+    p90_value: float | None = None,
+    p90_cap_ratio: float | None = None,
+) -> float:
+    """计算抗单一巨佬离群值拉偏的稳健头部锚点（小样本去极值 + p95 + 相对 p90 护栏）。"""
+    if not values:
+        return default
+    ordered = sorted(values)
+    p90 = float(p90_value) if p90_value is not None else _percentile(ordered, 0.90, default)
+    if len(ordered) < 5:
+        top_val = p90
+    elif len(ordered) < _TOP_BENCHMARK_OUTLIER_SAMPLE_THRESHOLD:
+        # 5~19 人中小样本时剔除最高 1 名孤立样本再取 p95，防止单个超级巨佬抬飞几十名高分位宿敌
+        top_val = _percentile(ordered[:-1], _TOP_BENCHMARK_QUANTILE, default)
+    else:
+        top_val = _percentile(ordered, _TOP_BENCHMARK_QUANTILE, default)
+    if p90_cap_ratio is not None and p90 > 0.0:
+        top_val = min(top_val, p90 * p90_cap_ratio)
+    return max(p90, top_val)
 
 
 def _rarity_rank(rarity: str) -> int:
@@ -212,13 +246,23 @@ def sample_real_ladder_benchmarks(
     def _blend(real_val: float, baseline: float) -> float:
         return real_val * weight + baseline * (1.0 - weight)
 
+    raw_p90_lvl = _percentile(avg_levels, 0.90, 62.0)
+    raw_top_lvl = _robust_top_percentile(avg_levels, 78.0, p90_value=raw_p90_lvl)
     p50_lvl = max(10, min(100, int(round(_blend(_percentile(avg_levels, 0.50, 35.0), 35.0)))))
-    p90_lvl = max(p50_lvl, min(100, int(round(_blend(_percentile(avg_levels, 0.90, 62.0), 62.0)))))
-    p98_lvl = max(p90_lvl, min(100, int(round(_blend(_percentile(avg_levels, 0.98, 78.0), 78.0)))))
+    p90_lvl = max(p50_lvl, min(100, int(round(_blend(raw_p90_lvl, 62.0)))))
+    # 字段沿用 p98_avg_level / p98_guest_power 以保持向后兼容，实际值为抗孤立巨佬拉偏的稳健 p95 头部锚点
+    p98_lvl = max(p90_lvl, min(100, int(round(_blend(raw_top_lvl, 78.0)))))
 
+    raw_p90_pwr = _percentile(avg_powers, 0.90, 2600.0)
+    raw_top_pwr = _robust_top_percentile(
+        avg_powers,
+        3600.0,
+        p90_value=raw_p90_pwr,
+        p90_cap_ratio=_TOP_POWER_TO_P90_CAP_RATIO,
+    )
     p50_pwr = max(300, int(round(_blend(_percentile(avg_powers, 0.50, 1400.0), 1400.0))))
-    p90_pwr = max(p50_pwr, int(round(_blend(_percentile(avg_powers, 0.90, 2600.0), 2600.0))))
-    p98_pwr = max(p90_pwr, int(round(_blend(_percentile(avg_powers, 0.98, 3600.0), 3600.0))))
+    p90_pwr = max(p50_pwr, int(round(_blend(raw_p90_pwr, 2600.0))))
+    p98_pwr = max(p90_pwr, int(round(_blend(raw_top_pwr, 3600.0))))
 
     # 冷启动与下限均贴合真实玩家门客规模，杜绝游戏初期专属宿敌门客人数虚高碾压真人
     p50_guests = max(2, min(20, int(round(_blend(_percentile(guest_counts, 0.50, 5.0), 5.0)))))
@@ -710,6 +754,109 @@ def _skill_meets_guest_requirements(
     return True
 
 
+def _classify_skill_affinity(skill: Skill) -> str:
+    """基于技能伤害公式与门槛字段判定其定位倾向：military / civil / hybrid / defense_support / neutral。"""
+    formula = skill.damage_formula if isinstance(skill.damage_formula, dict) else {}
+    ally_min = formula.get("ally_min")
+    if isinstance(ally_min, dict):
+        stats = {str(x).lower() for x in (ally_min.get("stats") or [])}
+        if "force" in stats and "intellect" in stats:
+            return "hybrid"
+
+    ally = formula.get("ally")
+    if isinstance(ally, dict) and ally:
+        force_coef = float(ally.get("force") or 0.0)
+        intellect_coef = float(ally.get("intellect") or 0.0)
+        if force_coef > 0.0 and force_coef >= intellect_coef * 1.5:
+            return "military"
+        if intellect_coef > 0.0 and intellect_coef >= force_coef * 1.5:
+            return "civil"
+        if force_coef > 0.0 and intellect_coef > 0.0:
+            return "hybrid"
+
+    req_force = int(getattr(skill, "required_force", 0) or 0)
+    req_intellect = int(getattr(skill, "required_intellect", 0) or 0)
+    req_defense = int(getattr(skill, "required_defense", 0) or 0)
+    if req_force > req_intellect and req_force > 0:
+        return "military"
+    if req_intellect > req_force and req_intellect > 0:
+        return "civil"
+    passive_cfg = skill.passive_config if isinstance(skill.passive_config, dict) else {}
+    if req_defense > 0 or passive_cfg.get("active") or passive_cfg.get("triggers"):
+        return "defense_support"
+    return "neutral"
+
+
+def _is_skill_mismatched_for_guest(skill: Skill, guest: Guest) -> bool:
+    archetype = str(guest.archetype or "").lower()
+    affinity = _classify_skill_affinity(skill)
+    if archetype == GuestArchetype.MILITARY and affinity == "civil":
+        return True
+    if archetype == GuestArchetype.CIVIL and affinity == "military":
+        return True
+    return False
+
+
+def _skill_preference_weight(
+    skill: Skill,
+    guest: Guest,
+    *,
+    existing_skills: Sequence[Skill],
+) -> float:
+    """为高分位宿敌门客计算技能契合权重（文/武主属性匹配 + 主动/被动结构均衡 + 控制/辅助加成）。"""
+    archetype = str(guest.archetype or "").lower()
+    affinity = _classify_skill_affinity(skill)
+    if (archetype == GuestArchetype.MILITARY and affinity == "military") or (
+        archetype == GuestArchetype.CIVIL and affinity == "civil"
+    ):
+        weight = 4.0
+    elif affinity == "hybrid":
+        force_val = max(0, int(getattr(guest, "force", 0) or 0))
+        intellect_val = max(0, int(getattr(guest, "intellect", 0) or 0))
+        max_attr = max(1, force_val, intellect_val)
+        weight = 3.5 if min(force_val, intellect_val) >= max_attr * 0.75 else 1.2
+    elif affinity in {"defense_support", "neutral"}:
+        weight = 1.8
+    else:
+        weight = 0.15
+
+    kind = str(getattr(skill, "kind", SkillKind.ACTIVE) or SkillKind.ACTIVE).lower()
+    is_passive = kind == SkillKind.PASSIVE
+    passive_cfg = skill.passive_config if isinstance(skill.passive_config, dict) else {}
+    is_support_active = (not is_passive) and bool(passive_cfg.get("active"))
+
+    active_cnt = sum(
+        1
+        for sk in existing_skills
+        if str(getattr(sk, "kind", SkillKind.ACTIVE) or SkillKind.ACTIVE).lower() != SkillKind.PASSIVE
+    )
+    passive_cnt = len(existing_skills) - active_cnt
+
+    if active_cnt == 0 and not is_passive:
+        weight *= 2.5
+    elif active_cnt >= 2 and (is_passive or is_support_active):
+        weight *= 1.8
+    elif passive_cnt >= 2 and is_passive:
+        weight *= 0.35
+
+    if str(getattr(skill, "status_effect", "") or "").strip() or is_support_active:
+        weight *= 1.15
+    return max(0.05, weight)
+
+
+def _weighted_pick_one(items: Sequence[Skill], weights: Sequence[float], rng: random.Random) -> Skill:
+    total_weight = sum(max(0.0, float(w)) for w in weights)
+    if total_weight <= 0.0:
+        return rng.choice(items)
+    roll = rng.random() * total_weight
+    acc = 0.0
+    for item, w in zip(items, weights):
+        acc += max(0.0, float(w))
+        if roll <= acc:
+            return item
+    return items[-1]
+
+
 def _sync_guest_skills_compliant(
     *,
     guest: Guest,
@@ -718,7 +865,7 @@ def _sync_guest_skills_compliant(
     power_capped: bool,
     rng: random.Random,
 ) -> int:
-    """清理违规非玩家技能，按门客等级/四维门槛学习技能，并在高分位时平滑用高阶技能替换低阶技能。"""
+    """清理违规非玩家技能，按门客等级/四维门槛学习技能，并在高分位时按职业定位偏好平滑优化技能结构。"""
     base_max_slots = int(GUEST.MAX_SKILL_SLOTS)
     if quantile < 0.25:
         max_slots = min(base_max_slots, 2)
@@ -728,6 +875,7 @@ def _sync_guest_skills_compliant(
         max_slots = base_max_slots
     desired_rarity = _target_gear_rarity_for_guest(guest_level=int(guest.level), quantile=quantile)
     max_skill_rank = _rarity_rank(desired_rarity)
+    use_role_preference = quantile >= _SKILL_PREFERENCE_QUANTILE_THRESHOLD
 
     current_links = list(GuestSkill.objects.filter(guest=guest).select_related("skill").order_by("id"))
     allowed_ids = {int(s.pk) for s in skill_pool}
@@ -762,12 +910,23 @@ def _sync_guest_skills_compliant(
     if not eligible:
         return changed
 
-    # 1. 空技能位直接补齐
+    # 1. 空技能位直接补齐（高分位启用文/武/辅助定位偏好加权抽样，逐槽感知主被动搭配）
     needed = max(0, max_slots - len(current_links))
     if needed > 0:
         top_rank = max(_rarity_rank(str(s.rarity)) for s in eligible)
         preferred = [s for s in eligible if _rarity_rank(str(s.rarity)) >= max(0, top_rank - 1)]
-        picks = rng.sample(preferred, k=min(needed, len(preferred)))
+        if use_role_preference:
+            picks: list[Skill] = []
+            remaining = list(preferred)
+            running_skills = [lk.skill for lk in current_links]
+            for _ in range(min(needed, len(remaining))):
+                weights = [_skill_preference_weight(s, guest, existing_skills=running_skills) for s in remaining]
+                chosen = _weighted_pick_one(remaining, weights, rng)
+                picks.append(chosen)
+                running_skills.append(chosen)
+                remaining.remove(chosen)
+        else:
+            picks = rng.sample(preferred, k=min(needed, len(preferred)))
         for skill in picks:
             GuestSkill.objects.get_or_create(
                 guest=guest,
@@ -778,7 +937,7 @@ def _sync_guest_skills_compliant(
             changed += 1
         return changed
 
-    # 2. 技能位已满且未触顶战力时，若高分位仍带低阶旧技能，温和替换 1 个
+    # 2. 技能位已满且未触顶战力时：优先升阶低品旧技能；高分位同时温和纠偏同品错配技能
     if not power_capped and current_links:
         weakest_link = min(current_links, key=lambda lk: (_rarity_rank(str(lk.skill.rarity)), int(lk.skill.base_power)))
         weakest_rank = _rarity_rank(str(weakest_link.skill.rarity))
@@ -786,7 +945,12 @@ def _sync_guest_skills_compliant(
         if upgrades:
             top_rank = max(_rarity_rank(str(s.rarity)) for s in upgrades)
             top_pool = [s for s in upgrades if _rarity_rank(str(s.rarity)) == top_rank]
-            chosen = rng.choice(top_pool)
+            if use_role_preference:
+                other_skills = [lk.skill for lk in current_links if int(lk.pk) != int(weakest_link.pk)]
+                weights = [_skill_preference_weight(s, guest, existing_skills=other_skills) for s in top_pool]
+                chosen = _weighted_pick_one(top_pool, weights, rng)
+            else:
+                chosen = rng.choice(top_pool)
             weakest_link.delete()
             GuestSkill.objects.get_or_create(
                 guest=guest,
@@ -794,6 +958,36 @@ def _sync_guest_skills_compliant(
                 defaults={"source": GuestSkill.Source.VIRTUAL},
             )
             changed += 1
+        elif use_role_preference:
+            mismatched_links = [
+                lk
+                for lk in current_links
+                if lk.source != GuestSkill.Source.TEMPLATE and _is_skill_mismatched_for_guest(lk.skill, guest)
+            ]
+            if mismatched_links:
+                target_link = min(
+                    mismatched_links,
+                    key=lambda lk: (_rarity_rank(str(lk.skill.rarity)), int(lk.skill.base_power)),
+                )
+                target_rank = _rarity_rank(str(target_link.skill.rarity))
+                fitting_pool = [
+                    s
+                    for s in eligible
+                    if _rarity_rank(str(s.rarity)) >= target_rank and not _is_skill_mismatched_for_guest(s, guest)
+                ]
+                if fitting_pool:
+                    best_fit_rank = max(_rarity_rank(str(s.rarity)) for s in fitting_pool)
+                    best_pool = [s for s in fitting_pool if _rarity_rank(str(s.rarity)) == best_fit_rank]
+                    other_skills = [lk.skill for lk in current_links if int(lk.pk) != int(target_link.pk)]
+                    weights = [_skill_preference_weight(s, guest, existing_skills=other_skills) for s in best_pool]
+                    chosen = _weighted_pick_one(best_pool, weights, rng)
+                    target_link.delete()
+                    GuestSkill.objects.get_or_create(
+                        guest=guest,
+                        skill=chosen,
+                        defaults={"source": GuestSkill.Source.VIRTUAL},
+                    )
+                    changed += 1
     return changed
 
 
@@ -1055,12 +1249,16 @@ def _grow_single_dedicated_rival(
                         existing_guests.append(fresh)
                         actions += 1
 
+        # 统一按综合强弱排序，前 10 名为主力一梯队、第 11~20 名为副队二梯队（贴合真人主副队资源梯度）
+        existing_guests.sort(key=lambda g: (-int(g.level), -_rarity_rank(str(g.rarity)), int(g.pk)))
+
         # 3. 升级与自动分配自由属性点
+        level_step_drop = 2 if quantile >= 0.90 else 3
         for idx, guest in enumerate(existing_guests):
             if is_rookie:
                 guest_target_lvl = max(3, min(target_level, target_level - (idx // 3)))
             else:
-                guest_target_lvl = max(5, min(100, target_level - (idx // 5) * 3))
+                guest_target_lvl = max(5, min(100, target_level - (idx // 5) * level_step_drop))
             level_gap = max(0, guest_target_lvl - int(guest.level))
             if not power_capped and level_gap > 0:
                 step = level_gap if is_rookie else max(1, min(12, int(math.ceil(level_gap * catchup_ratio))))
@@ -1103,13 +1301,18 @@ def _grow_single_dedicated_rival(
                     )
                     actions += 1
 
-        # 4. 按真人洗髓进度对核心高等级门客执行合法洗髓（每轮最多 3 名，每次 1 次）
+        # 4. 按真人洗髓进度对核心高等级门客执行合法洗髓（每轮最多 3 名，每次 1 次；副队洗髓目标按 0.75 梯次衰减）
         if not power_capped and target_xisuidan > 0:
             xisuidan_done = 0
-            for guest in sorted(existing_guests, key=lambda g: (-int(g.level), -_rarity_rank(str(g.rarity)))):
+            for idx, guest in enumerate(existing_guests):
                 if xisuidan_done >= 3:
                     break
-                if int(guest.level) < 30 or int(guest.xisuidan_used) >= target_xisuidan:
+                guest_target_xisuidan = (
+                    target_xisuidan
+                    if (is_rookie or idx < _CORE_ROSTER_SIZE)
+                    else int(target_xisuidan * _RESERVE_XISUIDAN_RATIO)
+                )
+                if int(guest.level) < 30 or int(guest.xisuidan_used) >= guest_target_xisuidan:
                     continue
                 reroll_guest_growth(
                     guest,
@@ -1119,21 +1322,24 @@ def _grow_single_dedicated_rival(
                 xisuidan_done += 1
                 actions += 1
 
-        # 5. 全 7 槽合规穿装/换代/套装结算 + 合规技能学习与升阶
+        # 5. 全 7 槽合规穿装/换代/套装结算 + 合规技能学习与升阶（副队饰品/器械适度衰减以体现主副队梯次）
         gears_by_guest: dict[int, list[GearItem]] = {}
         for item in GearItem.objects.filter(guest__in=existing_guests).select_related("template").order_by("id"):
             if item.guest_id is not None:
                 gears_by_guest.setdefault(int(item.guest_id), []).append(item)
 
-        for guest in existing_guests:
+        for idx, guest in enumerate(existing_guests):
+            is_reserve = (not is_rookie) and idx >= _CORE_ROSTER_SIZE
+            guest_ornaments = int(target_ornaments * _RESERVE_EXTRA_GEAR_RATIO) if is_reserve else target_ornaments
+            guest_devices = int(target_devices * _RESERVE_EXTRA_GEAR_RATIO) if is_reserve else target_devices
             actions += _sync_guest_gears_compliant(
                 manor=manor,
                 guest=guest,
                 existing_items=gears_by_guest.get(int(guest.pk), []),
                 gears_by_slot=gears_by_slot,
                 quantile=quantile,
-                target_multi_ornaments=target_ornaments,
-                target_multi_devices=target_devices,
+                target_multi_ornaments=guest_ornaments,
+                target_multi_devices=guest_devices,
                 power_capped=power_capped,
                 rng=rng,
             )

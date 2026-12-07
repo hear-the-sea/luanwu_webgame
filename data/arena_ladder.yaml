@@ -216,4 +216,4 @@ virtual_players:
   max_defenses_per_run: 1
   real_sample_days: 14
   daily_catchup_ratio: 0.30
-  wending_virtual_cap: 50
+  wending_virtual_cap: 30

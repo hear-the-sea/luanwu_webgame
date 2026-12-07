@@ -2225,3 +2225,268 @@ def test_virtual_circulation_enforces_daily_attack_defense_caps_and_role_semanti
     assert top_bot.daily_date != timezone.localdate(day_after)
     assert second_last_bot.daily_date == timezone.localdate(day_after)
     assert second_last_bot.daily_defense_count == 1
+
+
+@pytest.mark.django_db
+def test_robust_top_benchmark_resists_single_whale_outlier_and_wending_cap_is_30(django_user_model):
+    from gameplay.services.arena.ladder_virtual import _robust_top_percentile, sample_real_ladder_benchmarks
+
+    rules = load_arena_ladder_rules()
+    assert rules["virtual_players"]["wending_virtual_cap"] == 30
+
+    # 1. 12 人中小样本：11 名中游真人（35 级）+ 1 名孤立满级超级巨佬（100 级）
+    now = timezone.now()
+    season = get_or_create_active_ladder_season(now=now)
+    for idx in range(11):
+        u = django_user_model.objects.create_user(username=f"ladder_mid_real_{idx}", password="password123")
+        u.last_login = now
+        u.save(update_fields=["last_login"])
+        m = get_manor(u)
+        m.prestige = 2000
+        m.save(update_fields=["prestige"])
+        _make_guest(m, key=f"lmr_{idx}_1", level=35, force=180, hp_bonus=500)
+        ArenaLadderParticipant.objects.create(
+            season=season, manor=m, score=1200 + idx * 10, matches_played=3, is_virtual=False
+        )
+
+    u_whale = django_user_model.objects.create_user(username="ladder_lone_whale", password="password123")
+    u_whale.last_login = now
+    u_whale.save(update_fields=["last_login"])
+    m_whale = get_manor(u_whale)
+    m_whale.prestige = 200000
+    m_whale.save(update_fields=["prestige"])
+    _make_guest(m_whale, key="lone_whale_g1", level=100, force=2000, hp_bonus=20000)
+    ArenaLadderParticipant.objects.create(season=season, manor=m_whale, score=2800, matches_played=10, is_virtual=False)
+
+    benchmark = sample_real_ladder_benchmarks(season, now=now)
+    assert benchmark.sample_count == 12
+    # 孤立巨佬不会把顶部宿敌锚点直接拉飞到 100 级或超高战力
+    assert benchmark.p98_avg_level <= 40
+    assert benchmark.p98_guest_power <= int(benchmark.p90_guest_power * 1.35) + 1
+
+    # 2. 25 人样本含 2 名离群巨佬：受 p90 * 1.35 护栏夹紧
+    two_whales = [3000.0] * 23 + [15000.0, 15000.0]
+    assert _robust_top_percentile(two_whales, 3600.0, p90_value=3000.0, p90_cap_ratio=1.35) == pytest.approx(4050.0)
+
+    # 3. 30 人正常连续分布老服：稳健锚定真实 p95，不被过度压低
+    mature_powers = [4000.0 + i * 150.0 for i in range(30)]
+    p90_mature = mature_powers[int(round(29 * 0.90))]
+    p95_mature = mature_powers[int(round(29 * 0.95))]
+    assert _robust_top_percentile(mature_powers, 3600.0, p90_value=p90_mature, p90_cap_ratio=1.35) == pytest.approx(
+        p95_mature
+    )
+
+
+@pytest.mark.django_db
+def test_dedicated_rival_reserve_roster_tapers_xisuidan_and_extra_gears(django_user_model):
+    import random
+
+    from gameplay.services.arena.ladder_virtual import (
+        LadderRealBenchmark,
+        _eligible_gear_templates_by_slot,
+        _eligible_guest_templates_by_rarity,
+        _eligible_skills,
+        _grow_single_dedicated_rival,
+    )
+    from guests.models import GearItem, GearSlot, GearTemplate
+
+    u = django_user_model.objects.create_user(username="ladder_reserve_taper", password="password123")
+    manor = get_manor(u)
+
+    # 创建 12 名门客：前 10 名 80 级主力（已洗髓 6 次）、后 2 名 72 级副队（已洗髓 6 次）
+    core_guests: list[Guest] = []
+    reserve_guests: list[Guest] = []
+    for idx in range(12):
+        lvl = 80 if idx < 10 else 72
+        g = _make_guest(manor, key=f"taper_g_{idx}", level=lvl, force=260, hp_bonus=500)
+        g.xisuidan_used = 6
+        g.save(update_fields=["xisuidan_used"])
+        if idx < 10:
+            core_guests.append(g)
+        else:
+            reserve_guests.append(g)
+
+    # 提供 3 种饰品与 3 种器械模板，验证主力穿满 3 件、副队按 0.7 衰减至 2 件
+    for i in range(3):
+        GearTemplate.objects.create(
+            key=f"taper_orn_{i}",
+            name=f"灵玉佩{i}",
+            slot=GearSlot.ORNAMENT,
+            rarity=GuestRarity.PURPLE,
+            required_level=40,
+            defense_bonus=20,
+        )
+        GearTemplate.objects.create(
+            key=f"taper_dev_{i}",
+            name=f"神机弩{i}",
+            slot=GearSlot.DEVICE,
+            rarity=GuestRarity.PURPLE,
+            required_level=40,
+            attack_bonus=25,
+        )
+
+    mature_benchmark = LadderRealBenchmark(
+        sample_count=30,
+        p50_guest_count=12,
+        p90_guest_count=20,
+        p50_avg_level=70,
+        p90_avg_level=85,
+        p98_avg_level=90,
+        p50_high_rarity_ratio=0.5,
+        p90_high_rarity_ratio=0.9,
+        p50_guest_power=6000,
+        p90_guest_power=12000,
+        p98_guest_power=15000,
+        p50_xisuidan=4.0,
+        p90_xisuidan=8.0,
+        p50_gear_count=9.0,
+        p90_gear_count=11.0,
+    )
+
+    _grow_single_dedicated_rival(
+        manor_id=manor.id,
+        quantile=0.95,
+        benchmark=mature_benchmark,
+        templates_by_rarity=_eligible_guest_templates_by_rarity(),
+        gears_by_slot=_eligible_gear_templates_by_slot(),
+        skill_pool=_eligible_skills(),
+        catchup_ratio=0.3,
+        rng=random.Random(123),
+    )
+
+    # 主力前 10 名：饰品 3 件、器械 3 件，且有核心门客继续洗髓到 7 次
+    for g in core_guests:
+        assert GearItem.objects.filter(guest=g, template__slot=GearSlot.ORNAMENT).count() == 3
+        assert GearItem.objects.filter(guest=g, template__slot=GearSlot.DEVICE).count() == 3
+    refreshed_core = list(Guest.objects.filter(pk__in=[g.pk for g in core_guests]))
+    assert any(int(g.xisuidan_used) >= 7 for g in refreshed_core)
+
+    # 副队第 11~12 名：饰品与器械均衰减为 2 件（int(3 * 0.7)），且洗髓已达副队上限 6 次不再继续洗髓
+    for g in reserve_guests:
+        g.refresh_from_db()
+        assert GearItem.objects.filter(guest=g, template__slot=GearSlot.ORNAMENT).count() == 2
+        assert GearItem.objects.filter(guest=g, template__slot=GearSlot.DEVICE).count() == 2
+        assert int(g.xisuidan_used) == 6
+
+
+@pytest.mark.django_db
+def test_high_quantile_rival_prefers_archetype_fitting_skills_and_fixes_mismatch(django_user_model):
+    import random
+
+    from gameplay.services.arena.ladder_virtual import (
+        _classify_skill_affinity,
+        _skill_preference_weight,
+        _sync_guest_skills_compliant,
+    )
+    from guests.models import GuestSkill, Skill, SkillKind
+
+    u = django_user_model.objects.create_user(username="ladder_skill_pref_user", password="password123")
+    manor = get_manor(u)
+    # 构造一名高武高智都能过门槛的武力型门客，检验定位偏好与错配纠偏
+    mil_guest = _make_guest(manor, key="pref_mil_g1", level=80, force=420, hp_bonus=1000)
+    mil_guest.intellect = 380
+    mil_guest.defense_stat = 280
+    mil_guest.agility = 200
+    mil_guest.save(update_fields=["intellect", "defense_stat", "agility"])
+
+    mil_active_1 = Skill.objects.create(
+        key="pref_mil_act_1",
+        name="破军重斩",
+        rarity=GuestRarity.PURPLE,
+        kind=SkillKind.ACTIVE,
+        required_force=200,
+        damage_formula={"base": 800, "ally": {"force": 10.0}},
+    )
+    mil_active_2 = Skill.objects.create(
+        key="pref_mil_act_2",
+        name="裂阵枪法",
+        rarity=GuestRarity.PURPLE,
+        kind=SkillKind.ACTIVE,
+        required_force=200,
+        damage_formula={"base": 750, "ally": {"force": 9.5}},
+    )
+    mil_passive = Skill.objects.create(
+        key="pref_mil_pas_1",
+        name="血战怒意",
+        rarity=GuestRarity.PURPLE,
+        kind=SkillKind.PASSIVE,
+        required_force=200,
+        required_defense=150,
+        passive_config={"triggers": [{"event": "on_hit"}]},
+    )
+    def_support = Skill.objects.create(
+        key="pref_def_sup_1",
+        name="奇正相护",
+        rarity=GuestRarity.PURPLE,
+        kind=SkillKind.ACTIVE,
+        required_defense=150,
+        passive_config={"active": {"kind": "support"}},
+    )
+    civil_active_1 = Skill.objects.create(
+        key="pref_civ_act_1",
+        name="焚天谋火",
+        rarity=GuestRarity.PURPLE,
+        kind=SkillKind.ACTIVE,
+        required_intellect=200,
+        damage_formula={"base": 800, "ally": {"intellect": 11.0}},
+    )
+    civil_active_2 = Skill.objects.create(
+        key="pref_civ_act_2",
+        name="九霄雷策",
+        rarity=GuestRarity.PURPLE,
+        kind=SkillKind.ACTIVE,
+        required_intellect=200,
+        damage_formula={"base": 780, "ally": {"intellect": 10.5}},
+    )
+    hybrid_active = Skill.objects.create(
+        key="pref_hyb_act_1",
+        name="文武双绝",
+        rarity=GuestRarity.PURPLE,
+        kind=SkillKind.ACTIVE,
+        required_force=300,
+        required_intellect=300,
+        damage_formula={"base": 900, "ally_min": {"stats": ["force", "intellect"], "coefficient": 20}},
+    )
+
+    assert _classify_skill_affinity(mil_active_1) == "military"
+    assert _classify_skill_affinity(civil_active_1) == "civil"
+    assert _classify_skill_affinity(def_support) == "defense_support"
+    assert _classify_skill_affinity(hybrid_active) == "hybrid"
+
+    # 1. 权重校验：武将学武力主动技远高于错配谋略技，且已有 2 主动技时偏好被动/辅助技平衡结构
+    w_mil = _skill_preference_weight(mil_active_1, mil_guest, existing_skills=[])
+    w_civ = _skill_preference_weight(civil_active_1, mil_guest, existing_skills=[])
+    assert w_mil > w_civ * 10
+    w_pas_after_2_act = _skill_preference_weight(mil_passive, mil_guest, existing_skills=[mil_active_1, mil_active_2])
+    w_act_after_2_act = _skill_preference_weight(mil_active_2, mil_guest, existing_skills=[mil_active_1, mil_active_2])
+    assert w_pas_after_2_act > w_act_after_2_act
+
+    # 2. 满槽错配纠偏：高分位武将身上残留 1 个虚拟错配谋略技 -> 未触顶战力时自动替换为本职业或辅助技能
+    skill_pool = [mil_active_1, mil_active_2, mil_passive, def_support, civil_active_1, civil_active_2]
+    for sk in skill_pool:
+        ItemTemplate.objects.create(
+            key=f"book_{sk.key}",
+            name=f"{sk.name}秘籍",
+            effect_type=ItemTemplate.EffectType.SKILL_BOOK,
+            rarity=sk.rarity,
+            tradeable=True,
+            is_usable=True,
+            effect_payload={"skill_key": sk.key},
+        )
+    GuestSkill.objects.create(guest=mil_guest, skill=mil_active_1, source=GuestSkill.Source.VIRTUAL)
+    GuestSkill.objects.create(guest=mil_guest, skill=mil_active_2, source=GuestSkill.Source.VIRTUAL)
+    GuestSkill.objects.create(guest=mil_guest, skill=civil_active_1, source=GuestSkill.Source.VIRTUAL)
+
+    changed = _sync_guest_skills_compliant(
+        guest=mil_guest,
+        skill_pool=skill_pool,
+        quantile=0.90,
+        power_capped=False,
+        rng=random.Random(77),
+    )
+    assert changed == 1
+    learned_after = set(GuestSkill.objects.filter(guest=mil_guest).values_list("skill__key", flat=True))
+    assert civil_active_1.key not in learned_after
+    assert civil_active_2.key not in learned_after
+    assert len(learned_after) == 3
+    assert learned_after & {mil_passive.key, def_support.key}
