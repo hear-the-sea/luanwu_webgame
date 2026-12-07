@@ -395,13 +395,23 @@
             <tr>
                 <td class="section-title-cell" data-toggle="collapse" data-target="income-content">收支状况</td>
                 <td class="content-cell" id="income-content">
-                    <div class="status-grid">
-                        <div class="status-item"><label>门客工资:</label> <span class="value negative">{{ total_guest_salary }}/日</span></div>
-                        <div class="status-item"><label>钱庄保管费:</label> <span class="value negative">{{ bank_troop_silver_cost_per_day }}/日</span></div>
-                        <div class="status-item"><label>人员耗粮:</label> <span class="value negative">{{ personnel_grain_cost }}/时</span></div>
-                        {% for income in building_income %}
-                        <div class="status-item"><label>{{ income.label }}产量:</label> <span class="value positive">{{ income.rate }}/时</span></div>
-                        {% endfor %}
+                    <div class="income-status-groups">
+                        <div class="income-status-group income-status-group--expense">
+                            <div class="status-grid">
+                                <div class="status-item"><label>门客工资:</label> <span class="value negative">{{ total_guest_salary }}/日</span></div>
+                                <div class="status-item"><label>钱庄保管费:</label> <span class="value negative">{{ bank_troop_silver_cost_per_day }}/日</span></div>
+                                <div class="status-item"><label>人员耗粮:</label> <span class="value negative">{{ personnel_grain_cost }}/时</span></div>
+                            </div>
+                        </div>
+                        {% if building_income %}
+                        <div class="income-status-group income-status-group--revenue">
+                            <div class="status-grid">
+                                {% for income in building_income %}
+                                <div class="status-item"><label>{{ income.label }}产量:</label> <span class="value positive">{{ income.rate }}/时</span></div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                        {% endif %}
                     </div>
                 </td>
             </tr>

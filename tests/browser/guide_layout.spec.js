@@ -56,7 +56,7 @@ for (const width of [320, 390, 1280]) {
     await expect(page.locator("#economy")).toBeVisible();
     await links.last().press("Home");
     await expect(page.locator("#guests")).toBeVisible();
-    await expect(page.locator("#combat")).toContainText("20%");
+    await expect(page.locator("#expeditions")).toContainText("20%");
     await expect(page.locator("#guests")).toContainText("黑、灰、绿、红（暂未开放）、蓝、紫、橙");
     await expect(page.locator("#wealth")).toContainText("不会自动变成银两");
     const overflow = await guide.locator("p, .guide-definitions dd, .guide-tips h4, .guide-tips li, .guide-tip-head, .guide-index").evaluateAll(elements =>
@@ -101,13 +101,13 @@ test("guide quick search filters across chapters and pager switches chapters", a
   await expect(clearBtn).toBeVisible();
   await expect(status).toContainText("找到");
   await expect(page.locator("#economy")).toBeVisible();
-  await expect(page.locator("#economy .guide-tip-card.is-search-match")).toHaveCount(2);
+  await expect(page.locator("#economy .guide-tip-card.is-search-match")).toHaveCount(3);
 
   await clearBtn.click();
   await expect(searchInput).toHaveValue("");
   await expect(status).toBeHidden();
-  await expect(page.locator("#economy .guide-tip-card")).toHaveCount(6);
-  await expect(page.locator("#economy .guide-tip-card:visible")).toHaveCount(6);
+  await expect(page.locator("#economy .guide-tip-card")).toHaveCount(7);
+  await expect(page.locator("#economy .guide-tip-card:visible")).toHaveCount(7);
 });
 
 test("guide tabs initialize after leaving and returning through partial navigation", async ({ page }) => {

@@ -13,7 +13,6 @@ from django.utils import timezone
 from battle.random_context import RNG_STREAM_COMBAT, RNG_STREAM_TIE_BREAK, current_replay_metadata
 from battle.replay_audit import audit_battle_replay_metadata
 from battle.services import simulate_report
-from core.config import GUEST
 from core.exceptions import (
     ArenaBusyError,
     ArenaCancellationError,
@@ -38,7 +37,7 @@ from gameplay.services.arena.ring_rewards import credit_coins
 from gameplay.services.arena.snapshots import ArenaGuestSnapshotProxy, build_entry_guest_snapshot
 from gameplay.services.arena.state_helpers import exclude_active_arena_guests
 from gameplay.services.utils.messages import bulk_create_messages
-from guests.guest_rules import compute_guest_attack_attribute_component
+from guests.guest_rules import compute_defense_debuffed_max_hp, compute_guest_attack_attribute_component
 from guests.models import Guest, GuestStatus
 from guests.services.status import persist_guest_status_transitions
 
@@ -70,8 +69,11 @@ def get_arena_wheel_debuffed_defense_and_max_hp(
 ) -> tuple[int, int]:
     original_defense_stat = max(0, int(defense_stat))
     debuffed_defense_stat = max(0, int(original_defense_stat * _get_arena_wheel_debuff_multiplier(debuff_stacks)))
-    defense_hp_loss = (original_defense_stat - debuffed_defense_stat) * int(GUEST.DEFENSE_TO_HP_MULTIPLIER)
-    debuffed_max_hp = max(int(GUEST.MIN_HP_FLOOR), int(max_hp) - defense_hp_loss)
+    debuffed_max_hp = compute_defense_debuffed_max_hp(
+        original_defense_stat=original_defense_stat,
+        debuffed_defense_stat=debuffed_defense_stat,
+        max_hp=int(max_hp),
+    )
     return debuffed_defense_stat, debuffed_max_hp
 
 

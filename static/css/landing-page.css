@@ -65,25 +65,53 @@
 
 .landing-dashboard .status-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-  gap: 4px 12px;
+  grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+  gap: 6px 12px;
+  justify-items: start;
 }
 
 .landing-dashboard .status-item {
   display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: flex-start;
+  gap: 2px 0.4rem;
+  max-width: 100%;
   min-width: 0;
+  text-align: left;
 }
 
 .landing-dashboard .status-item label {
   color: var(--text-secondary);
-  margin-right: 0.5rem;
+  margin-right: 0;
   white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .landing-dashboard .status-item .value {
   font-weight: bold;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.landing-dashboard .income-status-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.landing-dashboard .income-status-group {
+  min-width: 0;
+}
+
+.landing-dashboard .income-status-group + .income-status-group {
+  padding-top: 0.45rem;
+  border-top: 1px dashed rgba(139, 69, 19, 0.25);
+}
+
+.landing-dashboard .income-status-groups .status-grid {
+  grid-template-columns: repeat(auto-fill, minmax(215px, 1fr));
+  gap: 6px 16px;
 }
 
 .landing-dashboard .status-item .positive {
@@ -295,6 +323,11 @@
 }
 
 @media (max-width: 768px) {
+  .main-layout:has(.landing-dashboard) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
   .landing-dashboard .section-title-cell {
     cursor: pointer;
     user-select: none;
@@ -370,10 +403,15 @@
     padding: 0.5rem 0.75rem 0.75rem;
   }
 
-  .landing-dashboard .status-grid {
+  .landing-dashboard .status-grid,
+  .landing-dashboard .income-status-groups .status-grid {
     display: flex;
     flex-direction: column;
     gap: 0.3rem;
+  }
+
+  .landing-dashboard .income-status-groups {
+    gap: 0.5rem;
   }
 
   .landing-dashboard .status-item {

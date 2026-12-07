@@ -635,3 +635,31 @@ def test_capture_propagates_database_error_from_gear_return_and_preserves_guest(
 
     assert Guest.objects.filter(pk=guest.pk).exists()
     assert not JailPrisoner.objects.filter(captor=attacker, original_manor=defender).exists()
+
+
+def test_real_captor_30d_expiration_destroys_without_returning_and_without_notice(django_user_model):
+    from gameplay.services.jail_expiration import JAIL_MAX_HOLD_DURATION
+
+    captor = ensure_manor(django_user_model.objects.create_user(username="exp30_captor"))
+    owner = ensure_manor(django_user_model.objects.create_user(username="exp30_owner"))
+    tpl = GuestTemplate.objects.create(key="exp30_destroy_tpl", name="期满销毁门客", rarity="purple")
+    prisoner = JailPrisoner.objects.create(
+        captor=captor,
+        original_manor=owner,
+        guest_template=tpl,
+        original_guest_name="期满销毁门客",
+        original_level=60,
+        loyalty=45,
+        captured_loyalty=85,
+        status=JailPrisoner.Status.HELD,
+    )
+    as_of = timezone.now()
+    JailPrisoner.objects.filter(pk=prisoner.pk).update(captured_at=as_of - JAIL_MAX_HOLD_DURATION)
+
+    summary = cleanup_expired_jail_prisoners_task.run(as_of=as_of.isoformat())
+    assert summary["released"] >= 1
+    prisoner.refresh_from_db()
+    assert prisoner.status == JailPrisoner.Status.RELEASED
+    assert prisoner.return_message_id is None
+    assert not Guest.objects.filter(manor=owner, template=tpl).exists()
+    assert not Message.objects.filter(manor=owner).exists()

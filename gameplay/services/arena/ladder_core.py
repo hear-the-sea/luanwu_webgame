@@ -18,7 +18,6 @@ from django.utils import timezone
 from battle.execution import BattleOptions, prepare_snapshot_battle_teams
 from battle.models import BattleReport
 from battle.services import simulate_report
-from core.config import GUEST
 from core.exceptions import GameError
 from core.utils.db_locks import self_lock_targets
 from gameplay.models import (
@@ -35,6 +34,7 @@ from gameplay.services.arena.ring_rewards import credit_coins
 from gameplay.services.arena.snapshots import ArenaGuestSnapshotProxy, build_entry_guest_snapshot
 from gameplay.services.arena.virtual_lineups import snapshot_power
 from gameplay.services.resources import log_resource_gain, spend_resources_locked
+from guests.guest_rules import compute_defense_debuffed_max_hp
 from guests.models import Guest
 
 from .ladder_rules import (
@@ -571,10 +571,13 @@ def apply_ladder_fatigue_to_snapshot(
 
     orig_def_stat = max(0, int(debuffed.get("defense_stat") or 0))
     new_def_stat = max(0, int(round(orig_def_stat * def_mult)))
-    def_hp_loss = max(0, (orig_def_stat - new_def_stat) * int(GUEST.DEFENSE_TO_HP_MULTIPLIER))
     debuffed["defense_stat"] = new_def_stat
     debuffed["defense"] = max(1, int(round(int(debuffed["defense"]) * def_mult)))
-    new_max_hp = max(int(GUEST.MIN_HP_FLOOR), int(debuffed["max_hp"]) - def_hp_loss)
+    new_max_hp = compute_defense_debuffed_max_hp(
+        original_defense_stat=orig_def_stat,
+        debuffed_defense_stat=new_def_stat,
+        max_hp=int(debuffed["max_hp"]),
+    )
     debuffed["max_hp"] = new_max_hp
     debuffed["current_hp"] = max(1, min(new_max_hp, int(debuffed["current_hp"])))
     debuffed["agility"] = max(1, int(round(int(debuffed.get("agility") or 1) * agi_mult)))

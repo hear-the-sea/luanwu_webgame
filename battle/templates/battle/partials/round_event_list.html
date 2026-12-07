@@ -1,6 +1,6 @@
 <ul class="battle-events round-action-list {{ event_list_class }}">
     {% for event in events %}
-        <li{% if event.type == 'passive' %} class="event-passive-row"{% endif %}>
+        <li{% if event.type == 'passive' %} class="{% if event.skill_label == '主动技能' %}event-support-active-row{% else %}event-passive-row{% endif %}"{% endif %}>
             {% if event.type == 'heal' %}
                 <div class="event-line">
                     <span class="event-order">{{ event.order }}</span>
@@ -18,7 +18,7 @@
                 </div>
             {% elif event.type == 'passive' %}
                 <div class="event-line">
-                    {% if not event.message %}<span class="event-order">{{ event.order }}</span>{% endif %}
+                    {% if not event.message or event.skill_label == '主动技能' %}<span class="event-order">{{ event.order }}</span>{% endif %}
                     {% include "battle/partials/passive_event_summary.html" with passive_event=event visible_side=my_side spectator=is_spectator %}
                 </div>
             {% elif event.status %}

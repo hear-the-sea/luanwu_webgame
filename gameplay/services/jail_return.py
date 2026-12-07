@@ -338,9 +338,6 @@ def _build_return_mail_copy(
     if reason == "rescue":
         title = "门客营救归还（待领取）"
         lead = f"你方已从庄园「{captor_name}」的监牢中成功解救门客「{guest_name}」（Lv.{level}），其原等级与技能均已完整保留。"
-    elif reason == "expired":
-        title = "门客期满归还（待领取）"
-        lead = f"此前被庄园「{captor_name}」关押的门客「{guest_name}」（Lv.{level}）已关押期满释放，其原等级与技能均已完整保留。"
     else:
         title = "门客释放归还（待领取）"
         lead = f"庄园「{captor_name}」已释放你方门客「{guest_name}」（Lv.{level}），其原等级与技能均已完整保留。"
@@ -368,9 +365,9 @@ def _send_direct_return_notice(
     destination: str,
 ) -> Message:
     place = "聚贤庄" if destination == RETURN_DESTINATION_MANOR else "逍遥山庄"
-    if reason == "expired":
-        title = "门客期满归还通知"
-        body = f"此前被庄园「{captor_name}」关押的门客「{guest_name}」（Lv.{level}）已关押期满释放，原等级与技能完整保留，现已自动归入你的{place}。"
+    if reason == "rescue":
+        title = "门客营救归还通知"
+        body = f"你方已从庄园「{captor_name}」的监牢中成功解救门客「{guest_name}」（Lv.{level}），原等级与技能完整保留，现已自动归入你的{place}。"
     else:
         title = "门客释放归还通知"
         body = f"庄园「{captor_name}」已释放你方门客「{guest_name}」（Lv.{level}），原等级与技能完整保留，现已自动归入你的{place}。"

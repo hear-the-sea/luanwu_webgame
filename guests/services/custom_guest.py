@@ -40,7 +40,13 @@ def is_custom_guest(guest: object) -> bool:
 
 def resolve_custom_growth_range(guest: Guest) -> tuple[int, int]:
     low, high = GROWTH_RANGES[guest.rarity]
-    return low, high + (guest.custom_progress.enhancement_level if guest.rarity == "orange" else 0)
+    if guest.rarity != "orange":
+        return low, high
+    try:
+        enhancement_level = int(guest.custom_progress.enhancement_level or 0)
+    except CustomGuestProgress.DoesNotExist:
+        enhancement_level = 0
+    return low, high + enhancement_level
 
 
 def resolve_custom_growth_weights(guest: Guest) -> dict[str, int]:

@@ -1,5 +1,38 @@
 """存储于 Skill.passive_config.active 的主动技能可选参数。"""
 
+VALID_ACTIVE_SUPPORT_EFFECTS = frozenset(
+    {
+        "ceyin_heji",
+        "qizheng_xiangsheng",
+    }
+)
+
+VALID_SUPPORT_PARAMS_BY_EFFECT: dict[str, frozenset[str]] = {
+    "ceyin_heji": frozenset(
+        {
+            "weight_mult",
+            "duration_rounds",
+            "max_charges",
+            "heavy_dr_threshold",
+        }
+    ),
+    "qizheng_xiangsheng": frozenset(
+        {
+            "duration_actions",
+            "qi_luck_base",
+            "qi_luck_int_scale",
+            "qi_luck_cap",
+            "qi_dmg_base",
+            "qi_dmg_int_div",
+            "qi_dmg_cap",
+            "zheng_dr_mult",
+            "zheng_heal_base",
+            "zheng_heal_int_mult",
+            "zheng_heal_hp_cap",
+        }
+    ),
+}
+
 ACTIVE_OPTION_KEYS = {
     "trigger_chance",
     "damage_multiplier",
@@ -7,4 +40,8 @@ ACTIVE_OPTION_KEYS = {
     "execute_hp_ratio",
     "execute_hp_ratio_lt",
     "execute_multiplier",
+    "support_effect",
+    "cooldown_rounds",
+    "normal_round_only",
+    "support_params",
 }

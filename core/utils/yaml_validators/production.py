@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import math
 
-from battle.active_config import ACTIVE_OPTION_KEYS
+from battle.active_config import ACTIVE_OPTION_KEYS, VALID_ACTIVE_SUPPORT_EFFECTS, VALID_SUPPORT_PARAMS_BY_EFFECT
 
 from .base import ValidationResult, _check_in, _check_positive, _check_required_fields, _check_type, _check_unique_keys
 
@@ -266,12 +266,68 @@ def _validate_passive_effects(
             result.add(file, effect_path, "field 'target_kind_is' expected non-empty string")
 
 
-def _validate_passive_config(passive_config: dict, *, result: ValidationResult, file: str, path: str) -> None:
+def _validate_support_params(
+    support_params: object,
+    *,
+    support_effect: object,
+    result: ValidationResult,
+    file: str,
+    path: str,
+) -> None:
+    if not isinstance(support_params, dict):
+        result.add(file, path, "expected a mapping")
+        return
+    allowed_keys = VALID_SUPPORT_PARAMS_BY_EFFECT.get(support_effect) if isinstance(support_effect, str) else None
+    if support_effect is None:
+        result.add(file, path, "support_params requires a valid support_effect")
+    int_keys = {"duration_rounds", "duration_actions", "max_charges"}
+    ratio_keys = {"heavy_dr_threshold", "qi_dmg_base", "qi_dmg_cap", "zheng_dr_mult", "zheng_heal_hp_cap"}
+    strict_positive_keys = {"weight_mult", "qi_dmg_int_div"}
+    for param_key, param_val in support_params.items():
+        param_path = f"{path}.{param_key}"
+        if allowed_keys is not None and param_key not in allowed_keys:
+            result.add(file, param_path, f"unsupported support_param for support_effect '{support_effect}'")
+            continue
+        if isinstance(param_val, bool) or not isinstance(param_val, (int, float)) or not math.isfinite(param_val):
+            result.add(file, param_path, "expected finite number")
+            continue
+        if param_key in int_keys:
+            if not isinstance(param_val, int) or param_val <= 0:
+                result.add(file, param_path, "expected positive integer")
+        elif param_key in ratio_keys:
+            if float(param_val) <= 0.0 or float(param_val) > 1.0:
+                result.add(file, param_path, "expected number in (0, 1]")
+        elif param_key in strict_positive_keys:
+            if float(param_val) <= 0.0:
+                result.add(file, param_path, "expected positive number")
+        elif float(param_val) < 0.0:
+            result.add(file, param_path, "expected non-negative number")
+
+    def _is_valid_number(value: object) -> bool:
+        return not isinstance(value, bool) and isinstance(value, (int, float)) and math.isfinite(value)
+
+    if _is_valid_number(support_params.get("qi_dmg_base")) and _is_valid_number(support_params.get("qi_dmg_cap")):
+        if float(support_params["qi_dmg_base"]) > float(support_params["qi_dmg_cap"]):
+            result.add(file, f"{path}.qi_dmg_base", "must not exceed qi_dmg_cap")
+    if _is_valid_number(support_params.get("qi_luck_base")) and _is_valid_number(support_params.get("qi_luck_cap")):
+        if float(support_params["qi_luck_base"]) > float(support_params["qi_luck_cap"]):
+            result.add(file, f"{path}.qi_luck_base", "must not exceed qi_luck_cap")
+
+
+def _validate_passive_config(
+    passive_config: dict,
+    *,
+    result: ValidationResult,
+    file: str,
+    path: str,
+    kind: object = None,
+) -> None:
     active = passive_config.get("active")
     if active is not None:
         if not isinstance(active, dict):
             result.add(file, f"{path}.active", "expected a mapping")
         else:
+            support_effect_val = active.get("support_effect")
             for key, value in active.items():
                 option_path = f"{path}.active.{key}"
                 if key not in ACTIVE_OPTION_KEYS:
@@ -279,6 +335,25 @@ def _validate_passive_config(passive_config: dict, *, result: ValidationResult, 
                 elif key == "target_priority":
                     if value != "lowest_hp_ratio":
                         result.add(file, option_path, "expected 'lowest_hp_ratio'")
+                elif key == "support_effect":
+                    if kind == "passive":
+                        result.add(file, option_path, "support_effect is only allowed on active skills")
+                    elif not isinstance(value, str) or value not in VALID_ACTIVE_SUPPORT_EFFECTS:
+                        result.add(file, option_path, "unsupported active support_effect")
+                elif key == "normal_round_only":
+                    if not isinstance(value, bool):
+                        result.add(file, option_path, "expected boolean")
+                elif key == "cooldown_rounds":
+                    if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+                        result.add(file, option_path, "expected non-negative integer")
+                elif key == "support_params":
+                    _validate_support_params(
+                        value,
+                        support_effect=support_effect_val,
+                        result=result,
+                        file=file,
+                        path=option_path,
+                    )
                 elif (
                     isinstance(value, bool)
                     or not isinstance(value, (int, float))
@@ -442,7 +517,13 @@ def validate_guest_skills(data: dict, *, file: str = "guest_skills.yaml") -> Val
         passive_config = skill.get("passive_config")
         if passive_config is not None:
             if isinstance(passive_config, dict):
-                _validate_passive_config(passive_config, result=result, file=file, path=f"{path}.passive_config")
+                _validate_passive_config(
+                    passive_config,
+                    result=result,
+                    file=file,
+                    path=f"{path}.passive_config",
+                    kind=skill.get("kind"),
+                )
             else:
                 result.add(file, f"{path}.passive_config", "expected a mapping")
 

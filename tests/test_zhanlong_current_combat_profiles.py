@@ -22,7 +22,7 @@ assault_rules = import_module("gameplay.migrations.0234_zhaoyun_dragon_assault")
 progression_rules = import_module("gameplay.migrations.0240_zhanlong_progressive_difficulty")
 copy_rules = import_module("gameplay.migrations.0242_player_facing_mission_item_copy")
 direct_token_rules = import_module("gameplay.migrations.0273_direct_mission_progression_tokens")
-travel_time_rules = import_module("gameplay.migrations.0282_unify_mission_base_travel_time")
+travel_time_rules = import_module("gameplay.migrations.0324_adjust_mission_base_travel_time")
 boss_hp_rebalance = import_module("gameplay.migrations.0283_boss_hp_callback")
 mission_rebalance_289 = import_module("gameplay.migrations.0289_high_difficulty_mission_rebalance")
 mission_rebalance_299 = import_module("gameplay.migrations.0299_rebalance_mission_difficulty_curve")
@@ -50,7 +50,7 @@ def test_final_migration_profiles_match_all_four_missions_and_ten_guest_template
         final.update(copy_rules.MISSION_UPDATES.get(key, {}))
         if key in direct_token_rules.PROGRESSION_DROPS:
             final["drop_table"] = {**final["drop_table"], direct_token_rules.PROGRESSION_DROPS[key]: 1}
-        final["base_travel_time"] = travel_time_rules.UNIFIED_MISSION_BASE_TRAVEL_TIME
+        final["base_travel_time"] = travel_time_rules.OFFENSE_MISSION_BASE_TRAVEL_TIME
         final.update(mission_rebalance_289.MISSION_UPDATES.get(key, {}))
         final.update(mission_rebalance_299.MISSION_UPDATES.get(key, {}))
         final.update(mission_rebalance_310.MISSION_UPDATES.get(key, {}))

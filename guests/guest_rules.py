@@ -29,6 +29,22 @@ def compute_guest_max_hp(guest: Any) -> int:
     return int(max(int(GUEST.MIN_HP_FLOOR), base_hp + defense_hp)) + level_hp
 
 
+def compute_defense_debuffed_max_hp(
+    *,
+    original_defense_stat: int,
+    debuffed_defense_stat: int,
+    max_hp: int,
+) -> int:
+    """按防御属性降低值同步扣减防御折算的最大血量（最低保底 MIN_HP_FLOOR 且永不反向抬高）。"""
+    base_max_hp = int(max_hp)
+    defense_loss = max(0, int(original_defense_stat) - int(debuffed_defense_stat))
+    if defense_loss <= 0:
+        return base_max_hp
+    defense_hp_loss = defense_loss * int(GUEST.DEFENSE_TO_HP_MULTIPLIER)
+    floor = min(base_max_hp, int(GUEST.MIN_HP_FLOOR))
+    return max(floor, base_max_hp - defense_hp_loss)
+
+
 def compute_guest_attack_attribute_component(guest: Any) -> int:
     force = int(getattr(guest, "force", 0) or 0)
     intellect = int(getattr(guest, "intellect", 0) or 0)

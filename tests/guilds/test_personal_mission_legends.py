@@ -51,7 +51,7 @@ def test_folk_legends_reference_existing_skills_and_match_importer_and_migration
         expected = {
             **rules.MISSION_DEFAULTS[key],
             "name": names.MISSION_NAMES[key],
-            "base_travel_time": 2400,
+            "base_travel_time": 1200,
             **mission_rebalance_289.MISSION_UPDATES.get(key, {}),
             **mission_rebalance_299.MISSION_UPDATES.get(key, {}),
             **mission_rebalance_314.MISSION_UPDATES.get(key, {}),

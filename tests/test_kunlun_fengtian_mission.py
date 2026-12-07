@@ -58,7 +58,7 @@ def test_kunlun_fengtian_tan_yaml_and_migrated_relic_exclusivity():
     assert mission["available_weekdays"] == []
     assert mission["daily_limit"] == 1
     assert mission["mission_card_daily_limit"] == 0
-    assert mission["base_travel_time"] == 2400
+    assert mission["base_travel_time"] == 1200
     assert mission["battle_type"] == "task1"
     assert [row["key"] for row in mission["enemy_guests"]] == list(migration_0303.GUEST_KEYS)
     assert mission["enemy_troops"] == {"dao_sheng": 5800}

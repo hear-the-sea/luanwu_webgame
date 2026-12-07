@@ -8,6 +8,7 @@ from .combat_math import troop_unit_hp
 from .modifier_lifecycle import clear_round_and_action_modifiers
 from .random_context import CURRENT_BATTLE_ENGINE_VERSION, TROOP_BATTLE_HEAL_DECAY_V14_ENGINE_VERSIONS
 from .simulation.report_state import snapshot_unit_state
+from .support_effects import advance_support_effects_for_round
 from .utils.status_effects import cleanup_status_effects
 
 # ============ 战斗恢复常量 ============
@@ -42,7 +43,9 @@ def prepare_combatants_for_round(
     """
     Reset combatants' round flags and optionally promote pending status effects.
     """
-    for unit in chain(attacker_team, defender_team):
+    attacker_list = list(attacker_team)
+    defender_list = list(defender_team)
+    for unit in chain(attacker_list, defender_list):
         unit.has_acted_this_round = False
         unit.current_round = round_no
         clear_round_and_action_modifiers(unit)
@@ -56,6 +59,7 @@ def prepare_combatants_for_round(
                 pending = 0
             unit.status_effects[status] = {"active": active, "pending": pending}
         cleanup_status_effects(unit)
+    advance_support_effects_for_round(attacker_list, defender_list, round_no, promote_pending=promote_pending)
 
 
 def apply_battle_heal(

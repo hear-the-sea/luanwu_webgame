@@ -1,15 +1,38 @@
 <div id="combat" class="guide-callout">
-    <p>战斗有个先来后到：先是<strong>远程回合</strong>，学了“凤舞九天”的弓系护院可以率先出手；接着是<strong>先锋回合</strong>，把双方门客放在一起按敏捷排名，前 <strong>20%</strong> 先上（向下取整，至少 1 人；先锋门客在先锋回合内造成 <strong>80%</strong> 伤害，普通回合恢复全额），有先攻能力的护院也能参加；之后进入<strong>普通回合</strong>。</p>
-    <p>普通回合里，护院先动，门客随后，各组再按敏捷排顺序。别看自己的门客跑得快，就以为一定能抢在所有护院前面哦。</p>
+    <p><strong>战斗方式与出手顺序：</strong>每场战斗依次分为<strong>远程回合 → 先攻回合 → 普通回合</strong>三个阶段，按阶段与敏捷决定谁先出手。</p>
 </div>
+<dl class="guide-definitions">
+    <div><dt>远程回合</dt><dd><strong>弓系专属</strong>：习得“凤舞九天”的弓系护院可在此阶段率先远射出手。</dd></div>
+    <div><dt>先攻回合</dt><dd><strong>特技护院与高速门客专属</strong>：拥有先攻特技的护院（如自带先攻的弓系、习得“驭剑之术”的剑系、精锐铁骑等），以及双方门客合在一起按敏捷排名前 <strong>20%</strong> 的门客（向下取整，至少 1 人；先攻门客仅在先攻回合造成 <strong>80%</strong> 伤害，普通回合恢复全额）可在此阶段提前出手。</dd></div>
+    <div><dt>普通回合</dt><dd><strong>先护院、后门客</strong>：先由双方护院按敏捷从高到低依次出手，再由双方门客按敏捷从高到低依次出手。别看自己的门客跑得快，就以为一定能抢在所有护院前面哦。</dd></div>
+</dl>
 <div class="guide-prose">
     <p><strong>兵种有相克，练兵也得动点脑筋。</strong>攻击被克制的兵种时，攻击获得 50% 加成。记住下面这一圈，箭头表示“克制”：</p>
     <p class="guide-counter-cycle">拳 → 弓 → 枪 → 刀 → 剑 → 拳</p>
     <p>想以少胜多，最好先派探子看看对手，再决定练什么兵。人数、门客、技能都得一起算，别只看到“克制”两个字，就兴冲冲地冲过去。</p>
-    <p class="guide-note"><strong>钱庄还能藏兵。</strong>寄存的护院不会被侦察到，也不会自动参加守城，可以留作后备；要用来守家，记得在开战前取回来。出征时则可以直接选用钱庄护院。钱庄每存放 1 名护院每天需支付 <strong>10 银两</strong>保管费（按存放时长随庄园产银持续扣除），且照常耗粮；若银两或粮食归零且持续入不敷出，每 6 小时将按低阶优先原则逐批裁减未付清护院的 <strong>25%</strong>（缺粮先裁庄园护院、不足再裁钱庄护院，不动门客与家丁）并发送邮件提醒。</p>
+    <p class="guide-note"><strong>钱庄还能藏兵。</strong>寄存的护院不会被侦察到，也不会自动参加守城，可以留作后备；要用来守家记得开战前取回，出征则可直接选用。注意钱庄护院每天收 <strong>10 银两/名</strong>保管费且照常耗粮，银粮归零且持续入不敷出时每 <strong>6 小时</strong>会裁减未付清护院的 <strong>25%</strong>（详见「护院」章）。</p>
 </div>
 <aside class="guide-tips" aria-label="出征与防守避坑小贴士">
     <h3>战斗避坑与进阶机制</h3>
+    <h4>选敌机制、兵种分工与配队思路</h4>
+    <ul>
+        <li class="guide-tip-card guide-tip-card--info">
+            <div class="guide-tip-head"><span class="guide-tip-tag">机制</span><strong>护院先盯克制并掩护门客，门客优先打门客</strong></div>
+            <p class="guide-tip-desc">护院出手时优先寻找自己<strong>克制的兵种</strong>；只要对方还有护院存活，护院大概率会先与敌方护院周旋，替己方门客分摊前排火力（兵力越多越易吸引攻击，塞极少量炮灰挡刀的效果有限）。门客则优先瞄准敌方门客，攻城时城墙也会按概率拦截部分火力；善用<strong>招锋引敌</strong>帮肉盾吸火，或用<strong>策印合击</strong>标记敌方高攻核心，都能主动引导全队集火方向。</p>
+        </li>
+        <li class="guide-tip-card guide-tip-card--info">
+            <div class="guide-tip-head"><span class="guide-tip-tag">技巧</span><strong>五大兵种各有特技，同兵种凑满 1000 名多打一轮</strong></div>
+            <p class="guide-tip-desc">除了相克关系，兵种科技带来的定位差异同样关键：<strong>弓系</strong>远射先发但近身普通回合威力打折，<strong>剑系</strong>能先攻并反震，<strong>刀系</strong>擅长破甲与连击，<strong>枪系</strong>偏重攻城与反击，<strong>拳系</strong>抗远射还能行动前回血（守城更耐打）；帮会<strong>精锐铁骑</strong>自带先攻与多目标冲阵，且不吃普通兵种相克。另外，同一种护院每满 <strong>1000 名</strong>便会增加一次分队出手，兵力充足时尽量凑整档位收益更佳。</p>
+        </li>
+        <li class="guide-tip-card guide-tip-card--info">
+            <div class="guide-tip-head"><span class="guide-tip-tag">技巧</span><strong>善用配速与辅助节奏，混编护院能稳住控场局</strong></div>
+            <p class="guide-tip-desc">门客每次行动<strong>先放主动技能、再补一次普攻</strong>；先攻回合虽然会折减门客伤害与控制命中率，但适合高敏辅助提前铺场。把带<strong>策印合击</strong>或<strong>奇正相生</strong>的门客敏捷调到主力输出之前，队友就能立刻吃满集火引爆或「出奇」增益。面对高控对手时，可给核心补<strong>智力</strong>提高抗控，而控制效果打在护院身上只会转为降低伤害、不会令整队停手。</p>
+        </li>
+        <li class="guide-tip-card guide-tip-card--warn">
+            <div class="guide-tip-head"><span class="guide-tip-tag">注意</span><strong>减伤有上限，同类团队辅助不宜全队堆叠</strong></div>
+            <p class="guide-tip-desc">防御减伤、智力策防与异常抗性都存在<strong>递减与上限</strong>，无法靠纯堆防御做出绝对无敌的前排；同时，部分团队型技能效果有叠加限制（如「奇正相生」的出奇/守正全队各限 1 个、「策印」集火权重不叠乘），多人重复学习同类辅助反而会稀释输出。实战更推荐<strong>前排承伤 + 核心输出 + 1～2 名功能辅助</strong>的均衡配置。</p>
+        </li>
+    </ul>
     <h4>出征队列、行军与撤退</h4>
     <ul>
         <li class="guide-tip-card guide-tip-card--warn">
@@ -41,7 +64,7 @@
         </li>
         <li class="guide-tip-card guide-tip-card--info">
             <div class="guide-tip-head"><span class="guide-tip-tag">机制</span><strong>掠夺搬运上限与装备回收</strong></div>
-            <p class="guide-tip-desc">踢馆可掠夺对方 <strong>10%～30%</strong> 资源（单种上限 <strong>200 万</strong>），满编搬运基准为 <strong>18 名门客与 3600 名护院</strong>，低配出征或战损过高都会压低实际可带回的战利品上限；战后还有 <strong>20%</strong> 概率触发装备回收。</p>
+            <p class="guide-tip-desc">踢馆可掠夺对方 <strong>10%～30%</strong> 资源（单种上限 <strong>200 万</strong>），满编搬运基准为 <strong>12 名门客与 2400 名护院</strong>，低配出征或战损过高都会压低实际可带回的战利品上限；战后还有 <strong>20%</strong> 概率触发装备回收。</p>
         </li>
         <li class="guide-tip-card guide-tip-card--warn">
             <div class="guide-tip-head"><span class="guide-tip-tag">注意</span><strong>城墙箭塔自动修复，迁城有 30 天冷却</strong></div>

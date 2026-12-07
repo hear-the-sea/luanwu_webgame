@@ -205,6 +205,7 @@ def _resolve_standard_round(
     from ..modifier_lifecycle import clear_action_modifiers
     from ..passives import run_passives_for_timing
     from ..status_manager import prepare_combatants_for_round, try_trigger_battle_heal_on_action
+    from ..support_effects import capture_active_support_effects, consume_active_support_effects
     from ..utils.status_effects import (
         capture_active_status_effects,
         consume_active_status_effects,
@@ -234,8 +235,10 @@ def _resolve_standard_round(
         if actor.hp <= 0:
             continue
         active_statuses = capture_active_status_effects(actor)
+        active_support = capture_active_support_effects(actor)
         if handle_pre_action_status(actor, events):
             consume_active_status_effects(actor, active_statuses)
+            consume_active_support_effects(actor, active_support)
             clear_action_modifiers(attacker_units + defender_units)
             continue
         passive_events = []
@@ -280,6 +283,7 @@ def _resolve_standard_round(
         )
         _append_passive_events(events, passive_events)
         consume_active_status_effects(actor, active_statuses)
+        consume_active_support_effects(actor, active_support)
         clear_action_modifiers(attacker_units + defender_units)
 
         if not alive(defender_units) or not alive(attacker_units):
@@ -298,6 +302,7 @@ def resolve_priority_phases(
     from ..modifier_lifecycle import clear_action_modifiers
     from ..passives import run_passives_for_timing
     from ..status_manager import prepare_combatants_for_round, try_trigger_battle_heal_on_action
+    from ..support_effects import capture_active_support_effects, consume_active_support_effects
     from ..utils.status_effects import (
         capture_active_status_effects,
         consume_active_status_effects,
@@ -340,9 +345,11 @@ def resolve_priority_phases(
             if actor.hp <= 0:
                 continue
             active_statuses = capture_active_status_effects(actor)
+            active_support = capture_active_support_effects(actor)
             # 先判定控制状态（眩晕/冻结等）
             if handle_pre_action_status(actor, events):
                 consume_active_status_effects(actor, active_statuses)
+                consume_active_support_effects(actor, active_support)
                 clear_action_modifiers(attacker_team + defender_team)
                 continue
             passive_events = []
@@ -388,6 +395,7 @@ def resolve_priority_phases(
             )
             _append_passive_events(events, passive_events)
             consume_active_status_effects(actor, active_statuses)
+            consume_active_support_effects(actor, active_support)
             clear_action_modifiers(attacker_team + defender_team)
         _append_waiting_units(events, attacker_team, defender_team, priority)
         rounds.append({"round": next_round_no, "lineups": lineups, "events": events, "priority": priority})

@@ -141,6 +141,22 @@ def test_luanwu_shop_guest_disguise_card_purchase_grants_one_per_coin(django_use
 
 
 @pytest.mark.django_db
+def test_luanwu_shop_xisuidan_purchase_costs_eight_coins(django_user_model):
+    user = django_user_model.objects.create_user(username="luanwu_shop_xisuidan", password="pass123")
+    manor = ensure_manor(user)
+    coin = _create_item_template("chunqiu_coin", "春秋币", effect_type=ItemTemplate.EffectType.RESOURCE)
+    xisuidan = _create_item_template("xisuidan", "洗髓丹", rarity="orange", is_usable=True)
+    InventoryItem.objects.create(manor=manor, template=coin, quantity=10)
+
+    result = luanwu_shop.purchase_luanwu_shop_item(manor, "xisuidan")
+
+    assert result["total_cost"] == 8
+    assert result["granted_items"] == {"xisuidan": 1}
+    assert InventoryItem.objects.get(manor=manor, template=coin).quantity == 2
+    assert InventoryItem.objects.get(manor=manor, template=xisuidan).quantity == 1
+
+
+@pytest.mark.django_db
 def test_luanwu_shop_purchase_uses_reloaded_yaml_price_and_reward_quantity(django_user_model, tmp_path, monkeypatch):
     user = django_user_model.objects.create_user(username="luanwu_shop_yaml_reload", password="pass123")
     manor = ensure_manor(user)

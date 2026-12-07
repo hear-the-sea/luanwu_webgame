@@ -135,12 +135,15 @@ def build_guest_item_selection_context(
 
     guests_for_xisuidan: list[Guest] = []
     if "reroll_growth" in active_actions:
+        from guests.growth_engine import annotate_xisuidan_growth_summaries
+
         guests_for_xisuidan = [
             guest
             for guest in eligible_guests
             if guest.level == 100 and (guest.xisuidan_used < 10 or is_custom_guest(guest))
         ]
         guests_for_xisuidan.sort(key=lambda guest: (guest.xisuidan_used, guest.template.name, guest.id))
+        annotate_xisuidan_growth_summaries(guests_for_xisuidan)
 
     guests_for_xidianka: list[Guest] = []
     if "reset_allocation" in active_actions:

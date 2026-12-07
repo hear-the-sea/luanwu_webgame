@@ -141,7 +141,7 @@ class PVPConstants:
     RAID_THIRD_PARTY_PRISONER_STEAL_RATE = 0.1  # 进攻获胜时独立夺取敌方监牢第三方俘虏的概率
     # 兼容未区分失败方的旧调用，默认沿用防守失败概率。
     RAID_CAPTURE_GUEST_RATE = RAID_DEFENDER_DEFEAT_CAPTURE_RATE
-    JAIL_MAX_HOLD_DAYS = 30  # 俘虏门客最多关押30天，期满自动释放归还原主
+    JAIL_MAX_HOLD_DAYS = 30  # 俘虏门客最多关押30天，期满自动释放销毁（不归还原主）
     JAIL_RETURN_ATTACHMENT_HOLD_HOURS = 24  # 归还门客暂存邮件附件的最长保留时长（小时）
     VIRTUAL_JAIL_MAX_HOLD_HOURS = 48  # 虚拟玩家监牢保留营救窗口（小时），超时直接销毁
     JAIL_LOYALTY_DAILY_DECAY = 5  # 被俘期间每日忠诚度衰减值

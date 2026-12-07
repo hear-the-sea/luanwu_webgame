@@ -6,10 +6,11 @@ import pytest
 from django.utils import timezone
 
 from core.exceptions import JailError
-from gameplay.models import JailPrisoner
+from gameplay.models import JailPrisoner, Message
 from gameplay.services.jail import list_held_prisoners, recruit_prisoner
 from gameplay.services.jail_expiration import JAIL_MAX_HOLD_DURATION
 from gameplay.services.jail_persuasion.interactions import observe_prisoner
+from guests.models import Guest
 
 pytestmark = pytest.mark.django_db
 
@@ -19,12 +20,17 @@ def _expire(prisoner: JailPrisoner) -> None:
     JailPrisoner.objects.filter(pk=prisoner.pk).update(captured_at=captured_at)
 
 
-def test_listing_releases_expired_prisoners_before_returning_them(persuasion_world):
+def test_listing_releases_expired_prisoners_without_returning_them(persuasion_world):
     _expire(persuasion_world.prisoner)
 
     assert list_held_prisoners(persuasion_world.captor) == []
     persuasion_world.prisoner.refresh_from_db()
-    assert persuasion_world.prisoner.status == JailPrisoner.Status.RETURNED
+    assert persuasion_world.prisoner.status == JailPrisoner.Status.RELEASED
+    assert not Guest.objects.filter(
+        manor=persuasion_world.original,
+        template=persuasion_world.prisoner_template,
+    ).exists()
+    assert not Message.objects.filter(manor=persuasion_world.original).exists()
 
 
 def test_observe_releases_expired_prisoner_and_rejects_action(persuasion_world):
@@ -34,7 +40,12 @@ def test_observe_releases_expired_prisoner_and_rejects_action(persuasion_world):
         observe_prisoner(persuasion_world.captor, persuasion_world.prisoner.pk)
 
     persuasion_world.prisoner.refresh_from_db()
-    assert persuasion_world.prisoner.status == JailPrisoner.Status.RETURNED
+    assert persuasion_world.prisoner.status == JailPrisoner.Status.RELEASED
+    assert not Guest.objects.filter(
+        manor=persuasion_world.original,
+        template=persuasion_world.prisoner_template,
+    ).exists()
+    assert not Message.objects.filter(manor=persuasion_world.original).exists()
 
 
 def test_recruit_releases_expired_prisoner_before_checking_recruitment(persuasion_world):
@@ -44,7 +55,12 @@ def test_recruit_releases_expired_prisoner_before_checking_recruitment(persuasio
         recruit_prisoner(persuasion_world.captor, persuasion_world.prisoner.pk)
 
     persuasion_world.prisoner.refresh_from_db()
-    assert persuasion_world.prisoner.status == JailPrisoner.Status.RETURNED
+    assert persuasion_world.prisoner.status == JailPrisoner.Status.RELEASED
+    assert not Guest.objects.filter(
+        manor=persuasion_world.original,
+        template=persuasion_world.prisoner_template,
+    ).exists()
+    assert not Message.objects.filter(manor=persuasion_world.original).exists()
 
 
 def test_expiration_boundary_is_inclusive(persuasion_world):

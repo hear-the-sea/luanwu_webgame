@@ -9,7 +9,7 @@ from math import comb
 
 from core.config import GUEST
 from core.game_data.equipment_value import combat_power_points
-from guests.guest_combat_stats import snapshot_effective_combat_stats
+from guests.guest_combat_stats import snapshot_effective_combat_stats, snapshot_effective_max_hp
 
 MIN_LINEUP_POWER_PERCENT = 80
 MAX_LINEUP_POWER_PERCENT = 120
@@ -118,9 +118,10 @@ def snapshot_power(snapshot: dict, *, formula_version: int = 1, hp: int | None =
     if int(formula_version) == 2:
         return _snapshot_power_v2(snapshot, hp=hp)
     attack, defense, agility = snapshot_effective_combat_stats(snapshot)
+    effective_max_hp = snapshot_effective_max_hp(snapshot)
     normalized_agility = max(0, int(agility))
     agility_power = int(normalized_agility * GUEST.AGILITY_TO_ARENA_POWER_WEIGHT)
-    return int(attack) + int(defense) + int(snapshot.get("max_hp") or 0) // 10 + max(0, agility_power)
+    return int(attack) + int(defense) + effective_max_hp // 10 + max(0, agility_power)
 
 
 def _snapshot_power_v2(snapshot: dict, *, hp: int | None = None) -> int:
@@ -137,7 +138,7 @@ def _snapshot_power_v2(snapshot: dict, *, hp: int | None = None) -> int:
     attack, defense, agility = snapshot_effective_combat_stats(snapshot)
     normalized_attack = max(0, int(attack))
     normalized_defense = max(0, int(defense))
-    max_hp = max(0, int(snapshot.get("max_hp") or 0))
+    max_hp = snapshot_effective_max_hp(snapshot)
     defense_stat = int(snapshot.get("defense_stat") or normalized_defense)
     archetype = str(snapshot.get("archetype") or "")
     level = int(snapshot.get("level") or 1)

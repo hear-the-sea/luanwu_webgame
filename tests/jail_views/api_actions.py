@@ -139,6 +139,52 @@ class TestJailAndOathAPI:
         assert "请求处理中，请稍候重试" in payload["error"]
         assert called["count"] == 0
 
+    def test_execute_prisoner_api_rejects_when_action_lock_conflicts(self, manor_with_user, monkeypatch):
+        _manor, client = manor_with_user
+        called = {"count": 0}
+
+        monkeypatch.setattr("gameplay.views.jail._acquire_jail_action_lock", lambda *_a, **_k: (False, "", None))
+
+        def _unexpected_execute(*_args, **_kwargs):
+            called["count"] += 1
+
+        monkeypatch.setattr("gameplay.views.jail.execute_prisoner", _unexpected_execute)
+
+        response = client.post(reverse("gameplay:execute_prisoner_api", kwargs={"prisoner_id": 1}))
+        assert response.status_code == 409
+        payload = response.json()
+        assert payload["success"] is False
+        assert "请求处理中，请稍候重试" in payload["error"]
+        assert called["count"] == 0
+
+    def test_execute_prisoner_api_known_game_error_returns_400(self, manor_with_user, monkeypatch):
+        _manor, client = manor_with_user
+
+        monkeypatch.setattr(
+            "gameplay.views.jail.execute_prisoner",
+            lambda *_args, **_kwargs: (_ for _ in ()).throw(JailError("囚徒不存在或已处理")),
+        )
+
+        response = client.post(reverse("gameplay:execute_prisoner_api", kwargs={"prisoner_id": 1}))
+        assert response.status_code == 400
+        payload = response.json()
+        assert payload["success"] is False
+        assert "囚徒不存在或已处理" in payload["error"]
+
+    def test_execute_prisoner_api_database_error_returns_500(self, manor_with_user, monkeypatch):
+        _manor, client = manor_with_user
+
+        monkeypatch.setattr(
+            "gameplay.views.jail.execute_prisoner",
+            lambda *_args, **_kwargs: (_ for _ in ()).throw(DatabaseError("db down")),
+        )
+
+        response = client.post(reverse("gameplay:execute_prisoner_api", kwargs={"prisoner_id": 1}))
+        assert response.status_code == 500
+        payload = response.json()
+        assert payload["success"] is False
+        assert "操作失败，请稍后重试" in payload["error"]
+
     def test_add_oath_bond_api_rejects_when_action_lock_conflicts(self, manor_with_user, monkeypatch):
         _manor, client = manor_with_user
         called = {"count": 0}

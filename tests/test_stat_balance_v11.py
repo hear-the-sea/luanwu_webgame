@@ -75,12 +75,13 @@ def test_v11_intellect_reduces_skill_burst_damage_and_preserves_v10_replay():
     high_int_target = _make_guest(name="高智门客", side="defender", defense=240, intellect=400)
     skill = [{"name": "火计", "kind": "active", "damage_formula": {"base": 2000}}]
 
-    assert CURRENT_BATTLE_ENGINE_VERSION == "14"
+    assert CURRENT_BATTLE_ENGINE_VERSION == "15"
     assert _intellect_skill_damage_reduction(high_int_target, "10") == 0.0
     assert _intellect_skill_damage_reduction(high_int_target, "11") == pytest.approx(400 / 1600)
     assert _intellect_skill_damage_reduction(high_int_target, "12") == pytest.approx(400 / 1600)
     assert _intellect_skill_damage_reduction(high_int_target, "13") == pytest.approx(400 / 1600)
     assert _intellect_skill_damage_reduction(high_int_target, "14") == pytest.approx(400 / 1600)
+    assert _intellect_skill_damage_reduction(high_int_target, "15") == pytest.approx(400 / 1600)
     # 约 565 智触及 32% 上限
     capped_target = _make_guest(name="极智门客", side="defender", intellect=565)
     assert _intellect_skill_damage_reduction(capped_target, "11") == pytest.approx(0.32)

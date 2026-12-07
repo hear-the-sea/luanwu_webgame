@@ -490,11 +490,14 @@
                         <span class="tw-guest-level">等级 {{ guest.level }}</span>
                     </span>
                     <span class="tw-guest-stats">
-                        <span>已用 {{ guest.xisuidan_used }}/10 次</span>
+                        {% if guest.xisuidan_growth_cap %}
+                        <span>成长 {{ guest.xisuidan_growth_total }}/{{ guest.xisuidan_growth_cap }}{% if guest.xisuidan_growth_capped %}（已满，仅重分配）{% endif %}</span>
+                        {% endif %}
+                        <span>{% if guest.xisuidan_is_custom %}已用 {{ guest.xisuidan_used }} 次（不限）{% else %}已用 {{ guest.xisuidan_used }}/10 次{% endif %}</span>
                     </span>
                 </button>
                 {% empty %}
-                <p class="tw-no-guests">没有可用的门客（需满级100级且使用次数未满10次）</p>
+                <p class="tw-no-guests">没有可用的门客（需满级100级，普通门客使用次数未满10次，专属门客不限次数）</p>
                 {% endfor %}
             </div>
             <!-- 洗点卡门客列表 -->

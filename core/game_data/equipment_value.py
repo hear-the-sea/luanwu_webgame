@@ -407,7 +407,15 @@ def _evaluate_equipped_skills(
         if kind != "active":
             continue
 
+        passive_cfg = skill.get("passive_config") or {}
+        active_opts = passive_cfg.get("active") if isinstance(passive_cfg, Mapping) else None
+        is_support_active = isinstance(active_opts, Mapping) and bool(active_opts.get("support_effect"))
+
         formula = skill.get("damage_formula") or {}
+        if is_support_active and not formula:
+            rarity = str(skill.get("rarity") or "purple")
+            passive_bonus += _PASSIVE_RARITY_BONUS.get(rarity, 0.07)
+            continue
         if not formula:
             bonus = float(skill.get("power", 0) or 0) * 0.2
         else:

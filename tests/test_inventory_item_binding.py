@@ -163,7 +163,7 @@ def test_bound_xisuidan_is_usable_and_keeps_unbound_stock(manor):
     guest = Guest.objects.create(
         manor=manor,
         template=guest_template,
-        level=2,
+        level=100,
         force=100,
         intellect=100,
         defense_stat=100,

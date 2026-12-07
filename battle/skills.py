@@ -5,11 +5,21 @@ from typing import Dict, List
 
 from core.game_data.equipment_value import skill_trigger_chance
 
+from .random_context import CURRENT_BATTLE_ENGINE_VERSION
+from .support_effects import get_effective_luck, is_active_skill_eligible
 from .utils.battle_calculator import calculate_skill_bonus
 from .utils.status_effects import CONTROL_STATUS_EFFECTS, apply_status_effect, get_status_label
 
 
-def trigger_skills(attacker, rng: random.Random) -> List[Dict]:
+def trigger_skills(
+    attacker,
+    rng: random.Random,
+    *,
+    round_priority: int = 0,
+    battle_engine_version: str = CURRENT_BATTLE_ENGINE_VERSION,
+    attacker_team=None,
+    defender_team=None,
+) -> List[Dict]:
     """
     Roll and select skills for the given attacker.
 
@@ -34,12 +44,21 @@ def trigger_skills(attacker, rng: random.Random) -> List[Dict]:
     triggered_active: List[Dict] = []
 
     # 运势决定默认触发率；主动技能可通过 trigger_chance 单独覆盖
-    luck = max(1, getattr(attacker, "luck", 50))  # 防止负数或零导致数学错误
+    luck = get_effective_luck(attacker)
     chance = skill_trigger_chance(luck)
 
     for skill in attacker.skills:
         if not _is_active_skill(skill):
             triggered.append(skill)
+            continue
+        if not is_active_skill_eligible(
+            attacker,
+            skill,
+            round_priority=round_priority,
+            battle_engine_version=battle_engine_version,
+            attacker_team=attacker_team,
+            defender_team=defender_team,
+        ):
             continue
         skill_chance = float(skill.get("trigger_chance", chance))
         skill_chance = max(0.0, min(1.0, skill_chance))

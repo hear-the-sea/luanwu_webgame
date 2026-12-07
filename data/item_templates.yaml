@@ -4619,6 +4619,39 @@ items:
     price: 620000
     storage_space: 125
 
+  # ---------- 辅助类主动技能书（紫色品质）----------
+  - key: book_ceyin_heji
+    name: 《策印合击》秘术
+    description: 记载集火标靶与协同策印之法的谋略秘卷，可供门客研习「策印合击」。
+    effect_type: skill_book
+    category: guest_growth
+    subcategory: skill_book
+    image: skill3.png
+    rarity: purple
+    effect_payload:
+      skill_key: ceyin_heji
+      skill_name: 策印合击
+    tradeable: true
+    price: 680000
+    storage_space: 125
+    is_usable: false
+
+  - key: book_qizheng_xiangsheng
+    name: 《奇正相生》秘术
+    description: 融汇兵家奇正变阵之道的战术秘卷，文武门客皆可研习「奇正相生」。
+    effect_type: skill_book
+    category: guest_growth
+    subcategory: skill_book
+    image: skill3.png
+    rarity: purple
+    effect_payload:
+      skill_key: qizheng_xiangsheng
+      skill_name: 奇正相生
+    tradeable: true
+    price: 700000
+    storage_space: 125
+    is_usable: false
+
   # ---------- 敏捷系技能书（紫色品质）----------
   - key: book_hell_instant_formation
     name: 《瞬狱杀阵》秘术

@@ -49,13 +49,15 @@ def _unit(name: str, kind: str = "guest", side: str = "defender", **overrides) -
 
 
 def test_v12_version_registry_and_weight_formula_preserve_balanced_stacks():
-    assert CURRENT_BATTLE_ENGINE_VERSION == "14"
+    assert CURRENT_BATTLE_ENGINE_VERSION == "15"
     assert "12" in STAT_BALANCE_V11_ENGINE_VERSIONS
     assert "13" in STAT_BALANCE_V11_ENGINE_VERSIONS
     assert "14" in STAT_BALANCE_V11_ENGINE_VERSIONS
+    assert "15" in STAT_BALANCE_V11_ENGINE_VERSIONS
     assert "12" in TROOP_WEIGHTED_TARGETING_V12_ENGINE_VERSIONS
     assert "13" in TROOP_WEIGHTED_TARGETING_V12_ENGINE_VERSIONS
     assert "14" in TROOP_WEIGHTED_TARGETING_V12_ENGINE_VERSIONS
+    assert "15" in TROOP_WEIGHTED_TARGETING_V12_ENGINE_VERSIONS
     assert "11" not in TROOP_WEIGHTED_TARGETING_V12_ENGINE_VERSIONS
 
     guest = _unit("门客")

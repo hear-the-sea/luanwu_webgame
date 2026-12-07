@@ -202,7 +202,7 @@ def test_defending_victory_does_not_take_attacking_manors_prisoners(raid_world, 
     assert target.captor_id == world.winner.pk
 
 
-def test_expired_enemy_prisoners_are_returned_instead_of_transferred(raid_world, settings):
+def test_expired_enemy_prisoners_are_destroyed_instead_of_transferred_or_returned(raid_world, settings):
     world = raid_world
     settings.RAID_DEFENDER_DEFEAT_CAPTURE_RATE = 0.0
     settings.RAID_THIRD_PARTY_PRISONER_STEAL_RATE = 1.0
@@ -215,8 +215,8 @@ def test_expired_enemy_prisoners_are_returned_instead_of_transferred(raid_world,
     assert outcomes["third_party_capture"]["prisoner_id"] == fresh.pk
     expired.refresh_from_db()
     fresh.refresh_from_db()
-    assert expired.status == JailPrisoner.Status.RETURNED
-    assert Guest.objects.filter(manor=world.original, template=world.template).exists()
+    assert expired.status == JailPrisoner.Status.RELEASED
+    assert not Guest.objects.filter(manor=world.original, template=world.template).exists()
     assert fresh.captor_id == world.winner.pk
 
 
@@ -233,7 +233,7 @@ def unique_transfer_world(unique_capture_world, django_user_model):
     )
 
 
-@pytest.mark.parametrize("action", ["recruit", "release"])
+@pytest.mark.parametrize("action", ["recruit", "release", "execute"])
 def test_unique_prisoner_transfer_keeps_identity_and_can_be_handled_by_new_captor(
     unique_transfer_world, settings, action
 ):
@@ -268,8 +268,18 @@ def test_unique_prisoner_transfer_keeps_identity_and_can_be_handled_by_new_capto
         assert state.owner_guest_id == recruited.guest.pk
         assert state.owner_manor_id == world.winner.pk
         assert Guest.objects.filter(template=world.template).count() == 1
+    elif action == "execute":
+        jail_service.execute_prisoner(world.winner, prisoner.pk)
+        prisoner.refresh_from_db()
+        state.refresh_from_db()
+        assert prisoner.status == JailPrisoner.Status.EXECUTED
+        assert state.status == WorldUniqueGuest.Status.WILD
+        assert state.owner_manor_id is None
+        assert state.owner_guest_id is None
+        assert not Guest.objects.filter(template=world.template).exists()
+        assert get_world_unique_guest_status(template_key=world.template.key)["is_available"] is True
     else:
-        # 规则 B2：释放全服唯一门客也保留等级技能归还原主
+        # 规则 B2：主动释放全服唯一门客仍保留等级技能归还原主
         jail_service.release_prisoner(world.winner, prisoner.pk)
         prisoner.refresh_from_db()
         state.refresh_from_db()

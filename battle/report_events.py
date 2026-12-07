@@ -194,7 +194,11 @@ def group_action_recovery_events(events: Iterable[dict[str, Any]]) -> list[dict[
             following_side = report_event_side(following)
             if side and following_side and side != following_side:
                 break
-            if following.get("type") in ("heal", "passive") and following.get("unit") == unit:
+            if (
+                following.get("type") in ("heal", "passive")
+                and following.get("unit") == unit
+                and following.get("skill_label") != "主动技能"
+            ):
                 continue
             if (
                 following.get("type") in (None, "attack")

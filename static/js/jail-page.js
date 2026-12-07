@@ -109,12 +109,13 @@
     return Promise.resolve();
   };
 
-  const confirmAction = (message, title, okText = "确认执行") => {
+  const confirmAction = (message, title, okText = "确认执行", extraOptions = null) => {
+    const options = extraOptions ? { title, okText, ...extraOptions } : { title, okText };
     if (window.gameConfirm) {
-      return window.gameConfirm(message, { title, okText });
+      return window.gameConfirm(message, options);
     }
     if (window.gameDialog?.confirm) {
-      return window.gameDialog.confirm(message, { title, okText });
+      return window.gameDialog.confirm(message, options);
     }
     return Promise.resolve(window.confirm(message));
   };
@@ -488,6 +489,10 @@
     if (releaseBtn) {
       releaseBtn.disabled = false;
     }
+    const executeBtn = dossier.querySelector('form[data-jail-execute-form] button[type="submit"]');
+    if (executeBtn) {
+      executeBtn.disabled = false;
+    }
   };
 
   const updateDossierInPlace = (dossier, prisoner, payload) => {
@@ -553,25 +558,26 @@
     return Boolean(payload?.prisoner && typeof payload.prisoner === "object");
   };
 
-  const confirmRelease = async (form) => {
+  const confirmPrisonerForm = async (form, config) => {
     const scrollPosition = readScrollPosition();
     const dossier = form.closest("[data-prisoner-id]");
     const submitButton = form.querySelector('button[type="submit"]');
-    if (form.dataset.releaseConfirmPending === "1" || dossier?.dataset.jailActionPending === "1") {
+    if (form.dataset[config.pendingKey] === "1" || dossier?.dataset.jailActionPending === "1") {
       return;
     }
-    form.dataset.releaseConfirmPending = "1";
+    form.dataset[config.pendingKey] = "1";
     if (dossier) {
       dossier.dataset.jailActionPending = "1";
     }
 
     let submitted = false;
     try {
-      const prisonerName = form.dataset.releasePrisonerName || "该俘虏";
+      const prisonerName = form.dataset[config.nameKey] || "该俘虏";
       const accepted = await confirmAction(
-        `确定释放“${prisonerName}”吗？释放后无法撤回。`,
-        "确认释放",
-        "确认释放"
+        config.buildMessage(prisonerName),
+        config.title,
+        config.okText,
+        config.extraOptions
       );
       if (!accepted) {
         return;
@@ -584,7 +590,7 @@
       await showError(browserErrorMessage(error));
     } finally {
       if (!submitted) {
-        delete form.dataset.releaseConfirmPending;
+        delete form.dataset[config.pendingKey];
         if (dossier) {
           delete dossier.dataset.jailActionPending;
         }
@@ -592,6 +598,26 @@
       }
     }
   };
+
+  const confirmRelease = (form) =>
+    confirmPrisonerForm(form, {
+      pendingKey: "releaseConfirmPending",
+      nameKey: "releasePrisonerName",
+      title: "确认释放",
+      okText: "确认释放",
+      extraOptions: null,
+      buildMessage: (prisonerName) => `确定释放“${prisonerName}”吗？释放后门客将归还原属庄园，无法撤回。`,
+    });
+
+  const confirmExecute = (form) =>
+    confirmPrisonerForm(form, {
+      pendingKey: "executeConfirmPending",
+      nameKey: "executePrisonerName",
+      title: "确认处决",
+      okText: "确认处决",
+      extraOptions: { danger: true },
+      buildMessage: (prisonerName) => `确定处决“${prisonerName}”吗？处决后门客将直接销毁且不会返回原庄园，无法撤回。`,
+    });
 
   const postJson = async (url, payload) => {
     const response = await fetch(url, {
@@ -765,7 +791,9 @@
   });
 
   root.addEventListener("submit", (event) => {
-    const form = event.target.closest("form[data-jail-release-form]");
+    const releaseForm = event.target.closest("form[data-jail-release-form]");
+    const executeForm = releaseForm ? null : event.target.closest("form[data-jail-execute-form]");
+    const form = releaseForm || executeForm;
     if (!form) {
       saveScrollPosition(readScrollPosition());
       return;
@@ -775,6 +803,10 @@
     if (dossier?.dataset.jailActionPending === "1") {
       return;
     }
-    void confirmRelease(form);
+    if (executeForm) {
+      void confirmExecute(executeForm);
+      return;
+    }
+    void confirmRelease(releaseForm);
   });
 })();

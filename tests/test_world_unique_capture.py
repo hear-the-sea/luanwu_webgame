@@ -9,7 +9,7 @@ import pytest
 from django.utils import timezone
 
 from core.exceptions import GuestAlreadyOwnedError, WorldUniqueGuestError
-from gameplay.models import InventoryItem, ItemTemplate, JailPrisoner, RaidRun
+from gameplay.models import InventoryItem, ItemTemplate, JailPrisoner, Message, RaidRun
 from gameplay.services import jail as jail_service
 from gameplay.services.jail_expiration import (
     JAIL_MAX_HOLD_DURATION,
@@ -138,23 +138,10 @@ def test_recruitment_updates_unique_owner_only_on_success(unique_capture_world, 
         claim_world_unique_guest_from_scroll(world.owner, "chiyou_card", world.template, rng=random.Random(2))
 
 
-@pytest.mark.parametrize("release_path", ["manual", "single_expiration", "captor_expiration", "cleanup"])
-def test_all_release_paths_return_unique_guest_to_original_owner(unique_capture_world, release_path):
+def test_manual_release_returns_unique_guest_to_original_owner(unique_capture_world):
     world = unique_capture_world
     prisoner = _capture(world)
-    as_of = timezone.now()
-    if release_path != "manual":
-        JailPrisoner.objects.filter(pk=prisoner.pk).update(captured_at=as_of - JAIL_MAX_HOLD_DURATION)
-        prisoner.refresh_from_db()
-    if release_path == "manual":
-        jail_service.release_prisoner(world.captor, prisoner.pk)
-    elif release_path == "single_expiration":
-        assert release_expired_prisoner_if_needed(prisoner, as_of=as_of) is True
-    elif release_path == "captor_expiration":
-        assert release_expired_prisoners_for_captor(world.captor, as_of=as_of) == 1
-    else:
-        result = jail_service.cleanup_expired_jail_prisoners(as_of=as_of, batch_size=1)
-        assert result.released >= 1
+    jail_service.release_prisoner(world.captor, prisoner.pk)
     prisoner.refresh_from_db()
     state = WorldUniqueGuest.objects.get(template=world.template)
     assert prisoner.status == JailPrisoner.Status.RETURNED
@@ -167,6 +154,44 @@ def test_all_release_paths_return_unique_guest_to_original_owner(unique_capture_
     assert Guest.objects.filter(manor=world.owner, template=world.template).count() == 1
     with pytest.raises(GuestAlreadyOwnedError):
         claim_world_unique_guest_from_scroll(world.owner, "chiyou_card", world.template, rng=random.Random(3))
+
+
+@pytest.mark.parametrize("destroy_path", ["execute", "single_expiration", "captor_expiration", "cleanup"])
+def test_execution_and_expiration_paths_destroy_unique_guest_and_restore_to_wild(unique_capture_world, destroy_path):
+    world = unique_capture_world
+    prisoner = _capture(world)
+    as_of = timezone.now()
+    if destroy_path != "execute":
+        JailPrisoner.objects.filter(pk=prisoner.pk).update(captured_at=as_of - JAIL_MAX_HOLD_DURATION)
+        prisoner.refresh_from_db()
+    if destroy_path == "execute":
+        jail_service.execute_prisoner(world.captor, prisoner.pk)
+    elif destroy_path == "single_expiration":
+        assert release_expired_prisoner_if_needed(prisoner, as_of=as_of) is True
+    elif destroy_path == "captor_expiration":
+        assert release_expired_prisoners_for_captor(world.captor, as_of=as_of) == 1
+    else:
+        result = jail_service.cleanup_expired_jail_prisoners(as_of=as_of, batch_size=1)
+        assert result.released >= 1
+    prisoner.refresh_from_db()
+    state = WorldUniqueGuest.objects.get(template=world.template)
+    expected_status = JailPrisoner.Status.EXECUTED if destroy_path == "execute" else JailPrisoner.Status.RELEASED
+    assert prisoner.status == expected_status
+    assert state.status == WorldUniqueGuest.Status.WILD
+    assert state.owner_manor_id is None
+    assert state.owner_guest_id is None
+    assert state.owner_prisoner_id is None
+    assert state.version == 3
+    assert get_world_unique_guest_status(template_key=world.template.key)["is_available"] is True
+    assert not Guest.objects.filter(template=world.template).exists()
+    if destroy_path == "execute":
+        notice = Message.objects.get(manor=world.owner, title="门客被处决通知")
+        assert world.template.name in notice.body
+        assert "重归在野" in notice.body
+    else:
+        assert not Message.objects.filter(manor=world.owner).exists()
+    reclaimed = claim_world_unique_guest_from_scroll(world.owner, "chiyou_card", world.template, rng=random.Random(3))
+    assert reclaimed.manor_id == world.owner.pk
 
 
 def test_unique_guest_pending_return_mail_expiry_restores_to_wild(unique_capture_world):

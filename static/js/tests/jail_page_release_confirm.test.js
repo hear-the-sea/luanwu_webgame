@@ -217,6 +217,53 @@ function createReleaseSubmission(prisonerName = "成昆", dossierState = createD
   };
 }
 
+function createExecuteSubmission(prisonerName = "成昆", dossierState = createDossier(), initiallyDisabled = false) {
+  let submitted = 0;
+  let focusCalls = 0;
+  const executeButton = {
+    dataset: {},
+    disabled: initiallyDisabled,
+    focus() {
+      focusCalls += 1;
+    },
+  };
+  const form = {
+    dataset: { executePrisonerName: prisonerName },
+    closest(selector) {
+      if (selector === "form[data-jail-execute-form]") {
+        return form;
+      }
+      if (selector === "[data-prisoner-id]") {
+        return dossierState.dossier;
+      }
+      return null;
+    },
+    querySelector(selector) {
+      return selector === 'button[type="submit"]' ? executeButton : null;
+    },
+    submit() {
+      submitted += 1;
+    },
+  };
+  dossierState.buttons.push(executeButton);
+  const event = {
+    target: form,
+    defaultPrevented: false,
+    preventDefault() {
+      event.defaultPrevented = true;
+    },
+  };
+
+  return {
+    dossier: dossierState.dossier,
+    event,
+    focusCalls: () => focusCalls,
+    form,
+    executeButton,
+    submitted: () => submitted,
+  };
+}
+
 function createDossier() {
   const buttons = [];
   const classNames = new Set();
@@ -698,6 +745,9 @@ class FakeElement {
     if (trimmed === 'form[data-jail-release-form] button[type="submit"]') {
       return this.tagName === "BUTTON" && this.type === "submit" && this.parentNode?.tagName === "FORM" && "jailReleaseForm" in this.parentNode.dataset;
     }
+    if (trimmed === 'form[data-jail-execute-form] button[type="submit"]') {
+      return this.tagName === "BUTTON" && this.type === "submit" && this.parentNode?.tagName === "FORM" && "jailExecuteForm" in this.parentNode.dataset;
+    }
     const attrMatches = [...trimmed.matchAll(/\[([^\]=]+)(?:="([^"]*)")?\]/g)];
     const tagMatch = trimmed.match(/^([a-z]+)/i);
     if (tagMatch && this.tagName !== tagMatch[1].toUpperCase()) {
@@ -788,6 +838,13 @@ function createDynamicWorkspace({ fetchPayload, confirmed = true } = {}) {
     releaseBtn.type = "submit";
     releaseForm.appendChild(releaseBtn);
     card.appendChild(releaseForm);
+
+    const executeForm = new FakeElement("form");
+    executeForm.setAttribute("data-jail-execute-form", "");
+    const executeBtn = new FakeElement("button");
+    executeBtn.type = "submit";
+    executeForm.appendChild(executeBtn);
+    card.appendChild(executeForm);
 
     for (const prefix of ["heart", "affinity"]) {
       const val = new FakeElement("strong");
@@ -1032,6 +1089,80 @@ test("dynamic interaction updates dossier in place without reload and syncs used
   assert.equal(otherReasonSelect.value, "");
   assert.equal(ws.firstCard.querySelector("button[data-jail-history-open]").disabled, false);
   assert.equal(ws.firstCard.querySelector('form[data-jail-release-form] button[type="submit"]').disabled, false);
+  assert.equal(ws.firstCard.querySelector('form[data-jail-execute-form] button[type="submit"]').disabled, false);
+});
+
+test("execute cancellation keeps the prisoner and warns of permanent destruction", async () => {
+  const harness = createHarness({ confirmed: false });
+  const submission = createExecuteSubmission("成昆");
+
+  harness.listeners.submit(submission.event);
+  await flushPromises();
+
+  assert.equal(submission.event.defaultPrevented, true);
+  assert.equal(submission.submitted(), 0);
+  assert.equal(harness.confirmCalls.length, 1);
+  assert.match(harness.confirmCalls[0].message, /成昆/);
+  assert.match(harness.confirmCalls[0].message, /直接销毁/);
+  assert.match(harness.confirmCalls[0].message, /不会返回原庄园/);
+  assert.match(harness.confirmCalls[0].message, /无法撤回/);
+  assert.equal(harness.confirmCalls[0].options.title, "确认处决");
+  assert.equal(harness.confirmCalls[0].options.okText, "确认处决");
+  assert.equal(harness.confirmCalls[0].options.danger, true);
+  assert.equal(submission.focusCalls(), 1);
+  assert.equal(submission.dossier.dataset.jailActionPending, undefined);
+});
+
+test("execute confirmation ignores duplicate submits, saves scroll, and submits once", async () => {
+  const harness = createHarness({ deferred: true, contentTop: 740 });
+  const submission = createExecuteSubmission("西门吹雪");
+
+  harness.listeners.submit(submission.event);
+  harness.listeners.submit(submission.event);
+  assert.equal(harness.confirmCalls.length, 1);
+  assert.equal(submission.dossier.dataset.jailActionPending, "1");
+
+  harness.resolveConfirmation(true);
+  await flushPromises();
+
+  assert.equal(submission.submitted(), 1);
+  assert.equal(submission.dossier.dataset.jailActionPending, "1");
+  assert.equal(createHarness({ storage: harness.storage }).content.scrollTop, 740);
+});
+
+test("pending execute confirmation blocks JSON actions and pending JSON request blocks execute submit", async () => {
+  const confirmHarness = createHarness({ deferred: true });
+  const confirmDossier = createDossier();
+  const execSub = createExecuteSubmission("成昆", confirmDossier);
+  const recruitClick = createRecruitClick(confirmDossier);
+
+  confirmHarness.listeners.submit(execSub.event);
+  confirmHarness.listeners.click(recruitClick.event);
+  await flushPromises();
+
+  assert.equal(confirmHarness.confirmCalls.length, 1);
+  assert.equal(confirmHarness.fetchCalls.length, 0);
+  confirmHarness.resolveConfirmation(false);
+  await flushPromises();
+
+  const fetchHarness = createHarness({ confirmed: true, deferredFetch: true, fetchPayload: { success: true } });
+  const fetchDossier = createDossier();
+  const recruit = createRecruitClick(fetchDossier);
+  const execute = createExecuteSubmission("成昆", fetchDossier);
+
+  fetchHarness.listeners.click(recruit.event);
+  await flushPromises();
+
+  assert.equal(execute.executeButton.disabled, true);
+  fetchHarness.listeners.submit(execute.event);
+  await flushPromises();
+  assert.equal(execute.event.defaultPrevented, true);
+  assert.equal(execute.submitted(), 0);
+  assert.equal(fetchHarness.confirmCalls.length, 1);
+
+  fetchHarness.resolveFetch();
+  await flushPromises();
+  await flushPromises();
 });
 
 test("dynamic successful recruitment shows starting level and removes card without reload", async () => {

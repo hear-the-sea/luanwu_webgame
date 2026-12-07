@@ -42,6 +42,7 @@ class AttackLogEntry(TypedDict):
     passive_events_before: NotRequired[List[PassiveLogEntry]]
     passive_events_after: NotRequired[List[PassiveLogEntry]]
     current_target_bonus: NotRequired[bool]
+    support_followup: NotRequired[bool]
     attack_phase: NotRequired[Literal["burst", "normal"]]
     reaction_type: NotRequired[Literal["counter"]]
 

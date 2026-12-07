@@ -17,7 +17,7 @@
 #   - is_defense: 防守任务（可选，默认false，敌方来袭）
 #   - daily_limit: 每日挑战次数限制（可选，默认3次，整数）
 #   - mission_card_daily_limit: 每日可为本任务使用的任务卡上限（可选，默认5张；0表示禁用）
-#   - base_travel_time: 往返基础耗时，单位：秒（可选，默认2400秒=40分钟，整数）
+#   - base_travel_time: 单程基础耗时，单位：秒（可选，进攻任务默认1200秒=单程20分钟/往返40分钟；防守任务默认1800秒=30分钟，整数）
 #   - available_weekdays: 开放星期（可选，1=周一 ... 7=周日；不填或空列表表示每日开放）
 #
 # 【敌方阵容配置】
@@ -160,7 +160,7 @@ missions:
       mission_chest_v3_surname_legend_li: 1
     probability_drop_table: {}
     available_weekdays: []
-    base_travel_time: 2400
+    base_travel_time: 1200
     daily_limit: 3
     mission_card_daily_limit: 5
 
@@ -191,7 +191,7 @@ missions:
       mission_chest_v3_surname_legend_zhang: 1
     probability_drop_table: {}
     available_weekdays: []
-    base_travel_time: 2400
+    base_travel_time: 1200
     daily_limit: 3
     mission_card_daily_limit: 5
 
@@ -233,7 +233,7 @@ missions:
       mission_chest_v3_sengoku_fenghualu: 1
     probability_drop_table: {}
     available_weekdays: []
-    base_travel_time: 2400
+    base_travel_time: 1200
     daily_limit: 3
     mission_card_daily_limit: 5
 
@@ -276,7 +276,7 @@ missions:
       silver: 300000
       mission_chest_v3_kunlun_fengtian_tan: 1
     probability_drop_table: {}
-    base_travel_time: 2400
+    base_travel_time: 1200
     daily_limit: 1
     mission_card_daily_limit: 0
 
@@ -315,7 +315,7 @@ missions:
       silver: 55000
       mission_chest_v3_chongyang_plague_god: 1
     probability_drop_table: {}
-    base_travel_time: 2400
+    base_travel_time: 1200
     daily_limit: 3
     mission_card_daily_limit: 3
 
@@ -335,7 +335,7 @@ missions:
 
       受邀者需穿过桂影迷阵，协助玉兔收集药材，并通过吴刚与嫦娥设下的月宫试炼。完成试炼者可带回月饼，也有机会获得三位月宫门客留下的召唤卷轴。
     battle_type: task1
-    base_travel_time: 2400
+    base_travel_time: 1200
     enemy_guests:
     - key: myth_moon_jade_rabbit
       label: 玉兔
@@ -459,7 +459,7 @@ missions:
     drop_table:
       silver: 50000
       mission_chest_v3_wagangzhai_nixi: 1
-    base_travel_time: 2400
+    base_travel_time: 1800
     daily_limit: 3
     mission_card_daily_limit: 3
 
@@ -942,6 +942,7 @@ missions:
     drop_table:
       silver: 85000
       mission_chest_v3_manzu_ruqin: 1
+    base_travel_time: 1800
     daily_limit: 3
     mission_card_daily_limit: 2
 
@@ -1000,7 +1001,7 @@ missions:
     drop_table:
       silver: 22000
       mission_chest_v3_liangshanbo_zhuyingtai: 1
-    base_travel_time: 2400
+    base_travel_time: 1200
     daily_limit: 3
     mission_card_daily_limit: 3
 
@@ -1031,7 +1032,7 @@ missions:
       silver: 75000
       mission_chest_v3_biyou_candeng: 1
       wanyin_flag_fragment: 1
-    base_travel_time: 2400
+    base_travel_time: 1200
     daily_limit: 3
     mission_card_daily_limit: 2
 
@@ -1064,7 +1065,7 @@ missions:
       silver: 100000
       mission_chest_v3_shier_xianyin: 1
       yuxu_broken_seal: 1
-    base_travel_time: 2400
+    base_travel_time: 1200
     daily_limit: 2
     mission_card_daily_limit: 2
 
@@ -1094,7 +1095,7 @@ missions:
     drop_table:
       silver: 180000
       mission_chest_v3_fengbang_tianmen: 1
-    base_travel_time: 2400
+    base_travel_time: 1200
     daily_limit: 1
     mission_card_daily_limit: 1
 
@@ -1122,7 +1123,7 @@ missions:
     drop_table:
       silver: 130000
       mission_chest_v3_zhuolu_zhongyuan: 1
-    base_travel_time: 2400
+    base_travel_time: 1200
     daily_limit: 1
     mission_card_daily_limit: 2
 
@@ -1148,7 +1149,7 @@ missions:
     drop_table:
       silver: 120000
       mission_chest_v3_guandu_zhizhan: 1
-    base_travel_time: 2400
+    base_travel_time: 1200
     daily_limit: 1
     mission_card_daily_limit: 2
 
@@ -1219,7 +1220,7 @@ missions:
     drop_table:
       silver: 120000
       mission_chest_v3_huashan_lunjian_advanced: 1
-    base_travel_time: 2400
+    base_travel_time: 1200
     daily_limit: 1
     mission_card_daily_limit: 2
 
@@ -1250,7 +1251,7 @@ missions:
       silver: 85000
       mission_chest_v3_sishui_huaxiong_chengwei: 1
       sishui_battle_report: 1
-    base_travel_time: 2400
+    base_travel_time: 1200
     daily_limit: 1
     mission_card_daily_limit: 2
 
@@ -1283,7 +1284,7 @@ missions:
       silver: 110000
       mission_chest_v3_hulao_qunying_zhan_lvbu: 1
       hulao_war_banner: 1
-    base_travel_time: 2400
+    base_travel_time: 1200
     daily_limit: 1
     mission_card_daily_limit: 2
 
@@ -1323,7 +1324,7 @@ missions:
     drop_table:
       silver: 180000
       mission_chest_v3_baimenlou_mingyun_jueze: 1
-    base_travel_time: 2400
+    base_travel_time: 1200
     daily_limit: 1
     mission_card_daily_limit: 1
 
@@ -1542,7 +1543,7 @@ missions:
     probability_drop_table: {}
     available_weekdays: []
     display_order: 9
-    base_travel_time: 2400
+    base_travel_time: 1200
     daily_limit: 2
     mission_card_daily_limit: 0
 
@@ -1594,7 +1595,7 @@ missions:
     probability_drop_table: {}
     available_weekdays: []
     display_order: 1000
-    base_travel_time: 2400
+    base_travel_time: 1200
     daily_limit: 2
     mission_card_daily_limit: 0
 
@@ -1632,7 +1633,7 @@ missions:
     probability_drop_table: {}
     available_weekdays: []
     display_order: 1000
-    base_travel_time: 2400
+    base_travel_time: 1200
     daily_limit: 1
     mission_card_daily_limit: 0
 
@@ -1667,7 +1668,7 @@ missions:
           min: 1
           max: 2
     available_weekdays: []
-    base_travel_time: 2400
+    base_travel_time: 1200
     daily_limit: 10
     mission_card_daily_limit: 0
 
@@ -1705,7 +1706,7 @@ missions:
           min: 1
           max: 3
     available_weekdays: []
-    base_travel_time: 2400
+    base_travel_time: 1200
     daily_limit: 10
     mission_card_daily_limit: 0
 
@@ -1736,7 +1737,7 @@ missions:
       mission_chest_v3_zhanlong_yanshan_shizi: 1
       zhanlong_white_horse_token: 1
     available_weekdays: []
-    base_travel_time: 2400
+    base_travel_time: 1200
     daily_limit: 1
     mission_card_daily_limit: 2
 
@@ -1773,7 +1774,7 @@ missions:
       mission_chest_v3_zhanlong_changban_tuwei: 1
       zhanlong_changban_guard_token: 1
     available_weekdays: []
-    base_travel_time: 2400
+    base_travel_time: 1200
     daily_limit: 1
     mission_card_daily_limit: 2
 
@@ -1812,7 +1813,7 @@ missions:
       mission_chest_v3_zhanlong_changban_duanqiao: 1
       zhanlong_dangyang_valor_letter: 1
     available_weekdays: []
-    base_travel_time: 2400
+    base_travel_time: 1200
     daily_limit: 1
     mission_card_daily_limit: 2
 
@@ -1850,7 +1851,7 @@ missions:
       silver: 180000
       mission_chest_v3_zhanlong_wuhu_shizhen: 1
     available_weekdays: []
-    base_travel_time: 2400
+    base_travel_time: 1200
     daily_limit: 1
     mission_card_daily_limit: 1
 
@@ -1888,6 +1889,6 @@ missions:
           min: 1
           max: 5
     available_weekdays: []
-    base_travel_time: 2400
+    base_travel_time: 1200
     daily_limit: 10
     mission_card_daily_limit: 0

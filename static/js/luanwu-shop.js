@@ -38,9 +38,22 @@
         pageInfo.textContent = `${currentPage + 1} / ${pageCount}`;
       };
 
+      const MOBILE_QUERY = "(max-width: 768px)";
+      const MOBILE_PAGE_SIZE = 20;
+
+      const isMobileFlow = () =>
+        typeof window.matchMedia === "function" && window.matchMedia(MOBILE_QUERY).matches;
+
       const measurePageSize = () => {
         const previousFirstProduct = products.findIndex((product) => !product.hidden);
         const anchorIndex = Math.max(previousFirstProduct, 0);
+
+        if (isMobileFlow()) {
+          pageSize = Math.min(products.length, MOBILE_PAGE_SIZE);
+          currentPage = Math.floor(anchorIndex / pageSize);
+          renderPage();
+          return;
+        }
 
         grid.style.visibility = "hidden";
         pagination.hidden = false;
@@ -75,14 +88,20 @@
         });
       };
 
+      const scrollToTop = () => {
+        grid.scrollTop = 0;
+        const contentArea = grid.closest(".content-area");
+        if (contentArea) contentArea.scrollTop = 0;
+      };
+
       previousButton.addEventListener("click", () => {
         currentPage -= 1;
-        grid.scrollTop = 0;
+        scrollToTop();
         renderPage();
       });
       nextButton.addEventListener("click", () => {
         currentPage += 1;
-        grid.scrollTop = 0;
+        scrollToTop();
         renderPage();
       });
       window.addEventListener("resize", scheduleLayout, { passive: true });

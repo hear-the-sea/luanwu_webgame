@@ -57,7 +57,7 @@ def test_chongyang_mission_and_drop_migration_yaml_contract():
     assert mission["available_weekdays"] == [2, 4, 6, 7]
     assert mission["daily_limit"] == 3
     assert mission["mission_card_daily_limit"] == 3
-    assert mission["base_travel_time"] == 2400
+    assert mission["base_travel_time"] == 1200
     assert mission["battle_type"] == "task1"
     assert mission["enemy_guests"] == [{"key": "task_chongyang_plague_god", "label": "汝河瘟神"}]
     assert mission["drop_table"] == {

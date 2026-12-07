@@ -15,7 +15,15 @@ from ..random_context import (
     GROUPED_ATTACK_ENGINE_VERSIONS,
     GUEST_ACTION_CONSISTENCY_ENGINE_VERSIONS,
     GUEST_BURST_ENGINE_VERSIONS,
+    SUPPORT_ACTIVE_SKILLS_V15_ENGINE_VERSIONS,
     TROOP_GROUP_DAMAGE_BONUS_ENGINE_VERSIONS,
+)
+from ..support_effects import (
+    collect_hit_targets_from_attack_event,
+    execute_support_active_skill,
+    is_support_active_skill,
+    mark_active_skill_cooldown,
+    try_trigger_ceyin_detonation,
 )
 from .constants import TROOP_EXTRA_ATTACK_INTERVAL, TROOP_GROUP_DAMAGE_MULTIPLIER
 from .damage_application import (
@@ -45,6 +53,32 @@ def _trigger_attack_skills(actor: "Combatant", rng: random.Random) -> list[Attac
     from ..skills import trigger_skills
 
     return trigger_skills(actor, rng)
+
+
+_DEFAULT_TRIGGER_ATTACK_SKILLS = _trigger_attack_skills
+
+
+def _trigger_attack_skills_with_context(
+    actor: "Combatant",
+    rng: random.Random,
+    *,
+    round_priority: int,
+    battle_engine_version: str,
+    attacker_team: list["Combatant"] | None = None,
+    defender_team: list["Combatant"] | None = None,
+) -> list[AttackSkill]:
+    if _trigger_attack_skills is _DEFAULT_TRIGGER_ATTACK_SKILLS:
+        from ..skills import trigger_skills
+
+        return trigger_skills(
+            actor,
+            rng,
+            round_priority=round_priority,
+            battle_engine_version=battle_engine_version,
+            attacker_team=attacker_team,
+            defender_team=defender_team,
+        )
+    return _trigger_attack_skills(actor, rng)
 
 
 def _mark_action_complete(actor: "Combatant") -> None:
@@ -276,7 +310,20 @@ def _perform_single_attack(
         attacker_team,
         defender_team,
         rng,
-        (lambda _actor, _rng: []) if cavalry_preemptive or attack_phase == "normal" else _trigger_attack_skills,
+        (
+            (lambda _actor, _rng: [])
+            if cavalry_preemptive or attack_phase == "normal"
+            else (
+                lambda _actor, _rng: _trigger_attack_skills_with_context(
+                    _actor,
+                    _rng,
+                    round_priority=round_priority,
+                    battle_engine_version=battle_engine_version,
+                    attacker_team=attacker_team,
+                    defender_team=defender_team,
+                )
+            )
+        ),
         battle_engine_version=battle_engine_version,
     )
     if selection is None:
@@ -570,13 +617,25 @@ def _perform_guest_attack(
         attacker_team,
         defender_team,
         rng,
-        _trigger_attack_skills,
+        lambda _actor, _rng: _trigger_attack_skills_with_context(
+            _actor,
+            _rng,
+            round_priority=round_priority,
+            battle_engine_version=battle_engine_version,
+            attacker_team=attacker_team,
+            defender_team=defender_team,
+        ),
         battle_engine_version=battle_engine_version,
     )
     if selection is None:
         _mark_action_complete(actor)
         return None
     consistent_action = battle_engine_version in GUEST_ACTION_CONSISTENCY_ENGINE_VERSIONS
+    support_enabled = battle_engine_version in SUPPORT_ACTIVE_SKILLS_V15_ENGINE_VERSIONS
+    support_skill = (
+        next((skill for skill in selection.skills if is_support_active_skill(skill)), None) if support_enabled else None
+    )
+
     if not selection.skills and not consistent_action:
         return _perform_single_attack(
             actor,
@@ -590,10 +649,35 @@ def _perform_guest_attack(
         )
 
     before_events: list[dict[str, Any]] = []
+    active_selection = selection
+    is_burst_phase = bool(selection.skills)
+    if support_skill is not None:
+        support_events = execute_support_active_skill(
+            actor,
+            support_skill,
+            attacker_team=attacker_team,
+            defender_team=defender_team,
+        )
+        before_events.extend(support_events)
+        # 辅助主动技能不执行敌方技能爆发段，重新按最新受击权重选敌执行普攻。
+        normal_after_support = select_attack_targets(
+            actor,
+            attacker_team,
+            defender_team,
+            rng,
+            lambda _actor, _rng: [],
+            battle_engine_version=battle_engine_version,
+        )
+        if normal_after_support is None:
+            _mark_action_complete(actor)
+            return None
+        active_selection = normal_after_support
+        is_burst_phase = False
+
     run_passives_for_timing(
         "attack_before",
         actor=actor,
-        target=selection.engaged_targets[0],
+        target=active_selection.engaged_targets[0],
         attacker_team=attacker_team,
         defender_team=defender_team,
         round_no=actor.current_round,
@@ -607,21 +691,25 @@ def _perform_guest_attack(
         rng,
         round_priority,
         battle_engine_version=battle_engine_version,
-        selection=selection,
-        attack_phase="burst" if selection.skills else "normal",
+        selection=active_selection,
+        attack_phase="burst" if is_burst_phase else "normal",
         finalize_action=False,
         run_actor_attack_passives=False,
     )
     if primary is None:
         _mark_action_complete(actor)
         return None
+    if is_burst_phase and support_enabled:
+        for active_skill in active_selection.skills:
+            if str(active_skill.get("kind", "active")) == "active":
+                mark_active_skill_cooldown(actor, active_skill)
     if before_events:
         primary["passive_events_before"] = before_events + list(primary.get("passive_events_before") or [])
 
     last_segment = primary
-    last_target = selection.engaged_targets[0]
+    last_target = active_selection.engaged_targets[0]
     opposing_team = defender_team if actor.side == "attacker" else attacker_team
-    if selection.skills and actor.hp > 0 and not primary.get("actor_defeated") and alive(opposing_team):
+    if is_burst_phase and actor.hp > 0 and not primary.get("actor_defeated") and alive(opposing_team):
         # 重新读取技能结算后的存活名单，不继承技能专属选敌条件，也不重复判定技能。
         normal_selection = select_attack_targets(
             actor,
@@ -648,6 +736,20 @@ def _perform_guest_attack(
                 primary["additional_attacks"] = [normal]
                 last_segment = normal
                 last_target = normal_selection.engaged_targets[0]
+
+    if support_enabled:
+        hit_targets = collect_hit_targets_from_attack_event(primary, opposing_team)
+        detonation = try_trigger_ceyin_detonation(
+            actor,
+            hit_targets,
+            rng,
+            attacker_team=attacker_team,
+            defender_team=defender_team,
+            round_priority=round_priority,
+            battle_engine_version=battle_engine_version,
+        )
+        if detonation is not None:
+            primary.setdefault("additional_attacks", []).append(detonation)
 
     after_events: list[dict[str, Any]] = []
     if not consistent_action or actor.hp > 0:

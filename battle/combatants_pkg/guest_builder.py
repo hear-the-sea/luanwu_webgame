@@ -63,7 +63,13 @@ def _serialize_skill(skill: Skill) -> dict:
     # 主动扩展参数借助现有 JSON 字段持久化，保持既有技能序列化行为。
     if payload["kind"] == SkillKind.ACTIVE:
         options = payload["passive_config"].get("active") or {}
-        payload.update({key: value for key, value in options.items() if key in ACTIVE_OPTION_KEYS})
+        payload.update(
+            {
+                key: (dict(value) if isinstance(value, dict) else value)
+                for key, value in options.items()
+                if key in ACTIVE_OPTION_KEYS
+            }
+        )
     return payload
 
 
@@ -319,7 +325,7 @@ def build_guest_combatants(
 
     for guest in selected_guests:
         stats = resolve_guest_combat_stats(guest)
-        attributes, battle_attack, battle_defense = apply_custom_guest_low_loyalty_penalty(guest, stats)
+        attributes, battle_attack, battle_defense, battle_max_hp = apply_custom_guest_low_loyalty_penalty(guest, stats)
 
         bonuses = stat_bonuses or {}
         attack_mult = 1.0 + bonuses.get("attack", 0)
@@ -329,7 +335,7 @@ def build_guest_combatants(
         # Keep combat attributes fractional until the damage formula consumes them.
         attack = min(MAX_STAT_VALUE, battle_attack * attack_mult)
         defense = min(MAX_STAT_VALUE, battle_defense * defense_mult)
-        max_hp = min(MAX_STAT_VALUE, int(stats.max_hp * hp_mult))
+        max_hp = min(MAX_STAT_VALUE, int(battle_max_hp * hp_mult))
 
         if stats.current_hp is not None:
             hp = min(max_hp, int(stats.current_hp * hp_mult))

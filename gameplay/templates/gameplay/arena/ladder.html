@@ -259,7 +259,7 @@
         </div>
         <div class="tw-panel-content">
             <p class="text-xs text-text-muted mb-3">
-                规则说明：全段位统一双队车轮战编制，总计最多上阵 {{ lineup_max_guests }} 名门客、单队最多 {{ lineup_max_per_team }} 名（上阵 2 名及以上时一队、二队均需至少 1 名），编队即实战，升段、降段或跨段交锋均不截断；第一战获胜队伍将保留剩余血量并附加「久战疲敝」（攻击 -{{ rules.combat.fatigue_attack_penalty_percent }}%、防御 -{{ rules.combat.fatigue_defense_penalty_percent }}%、敏捷 -{{ rules.combat.fatigue_agility_penalty_percent }}%）继续迎战对方二队。保存进攻/防守阵容快照后门客属性将固定。
+                规则说明：全段位统一双队车轮战编制，总计最多上阵 {{ lineup_max_guests }} 名门客、单队最多 {{ lineup_max_per_team }} 名（上阵 2 名及以上时一队、二队均需至少 1 名），编队即实战，升段、降段或跨段交锋均不截断；第一战获胜队伍将保留剩余血量并附加「久战疲敝」（攻击 -{{ rules.combat.fatigue_attack_penalty_percent }}%、防御 -{{ rules.combat.fatigue_defense_penalty_percent }}%、敏捷 -{{ rules.combat.fatigue_agility_penalty_percent }}%，防御降低同步减少最大血量）继续迎战对方二队。保存进攻/防守阵容快照后门客属性将固定。
             </p>
 
             <!-- 进攻阵容面板 -->

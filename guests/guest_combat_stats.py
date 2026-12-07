@@ -4,7 +4,11 @@ from dataclasses import dataclass
 from types import SimpleNamespace
 from typing import Any
 
-from .guest_rules import build_guest_stat_block, compute_guest_attack_attribute_component
+from .guest_rules import (
+    build_guest_stat_block,
+    compute_defense_debuffed_max_hp,
+    compute_guest_attack_attribute_component,
+)
 from .models import Guest
 
 
@@ -29,8 +33,8 @@ def has_custom_guest_low_loyalty_penalty(guest: Any) -> bool:
     return getattr(guest, "low_loyalty_penalty", False) is True
 
 
-def apply_custom_guest_low_loyalty_penalty(guest: Any, stats: GuestCombatStats) -> tuple[dict[str, int], int, int]:
-    """只削减四项战斗属性及其攻防贡献，保留装备、生命和带兵加成。"""
+def apply_custom_guest_low_loyalty_penalty(guest: Any, stats: GuestCombatStats) -> tuple[dict[str, int], int, int, int]:
+    """削减四项战斗属性及其攻防贡献，并同步扣减防御降低带来的最大血量（保留装备与带兵加成）。"""
     attributes = {
         "force": getattr(guest, "force", 100),
         "intellect": getattr(guest, "intellect", 100),
@@ -38,7 +42,7 @@ def apply_custom_guest_low_loyalty_penalty(guest: Any, stats: GuestCombatStats) 
         "agility": getattr(guest, "agility", 80),
     }
     if not has_custom_guest_low_loyalty_penalty(guest):
-        return attributes, stats.attack, stats.defense
+        return attributes, stats.attack, stats.defense, stats.max_hp
 
     reduced = {name: int(value) * 7 // 10 for name, value in attributes.items()}
     archetype = getattr(guest, "archetype", "")
@@ -46,7 +50,26 @@ def apply_custom_guest_low_loyalty_penalty(guest: Any, stats: GuestCombatStats) 
     reduced_attack = compute_guest_attack_attribute_component(SimpleNamespace(**reduced, archetype=archetype))
     attack = max(1, stats.attack - original_attack + reduced_attack)
     defense = max(1, stats.defense - attributes["defense_stat"] + reduced["defense_stat"])
-    return reduced, attack, defense
+    max_hp = compute_defense_debuffed_max_hp(
+        original_defense_stat=attributes["defense_stat"],
+        debuffed_defense_stat=reduced["defense_stat"],
+        max_hp=stats.max_hp,
+    )
+    return reduced, attack, defense, max_hp
+
+
+def snapshot_effective_max_hp(snapshot: dict[str, Any]) -> int:
+    """按战斗快照的冻结忠诚判定计算有效最大血量。"""
+    raw_max_hp = max(0, int(snapshot.get("max_hp") or 0))
+    if snapshot.get("low_loyalty_penalty") is not True or raw_max_hp <= 0:
+        return raw_max_hp
+    original_defense_stat = max(0, int(snapshot.get("defense_stat") or 0))
+    reduced_defense_stat = original_defense_stat * 7 // 10
+    return compute_defense_debuffed_max_hp(
+        original_defense_stat=original_defense_stat,
+        debuffed_defense_stat=reduced_defense_stat,
+        max_hp=raw_max_hp,
+    )
 
 
 def snapshot_effective_combat_stats(snapshot: dict[str, Any]) -> tuple[int, int, int]:
@@ -66,9 +89,14 @@ def snapshot_effective_combat_stats(snapshot: dict[str, Any]) -> tuple[int, int,
         agility=agility,
     )
     stats = GuestCombatStats(
-        attack=attack, defense=defense, intellect=guest.intellect, max_hp=1, current_hp=None, troop_capacity=0
+        attack=attack,
+        defense=defense,
+        intellect=guest.intellect,
+        max_hp=max(1, int(snapshot.get("max_hp") or 1)),
+        current_hp=None,
+        troop_capacity=0,
     )
-    attributes, attack, defense = apply_custom_guest_low_loyalty_penalty(guest, stats)
+    attributes, attack, defense, _max_hp = apply_custom_guest_low_loyalty_penalty(guest, stats)
     return attack, defense, attributes["agility"]
 
 

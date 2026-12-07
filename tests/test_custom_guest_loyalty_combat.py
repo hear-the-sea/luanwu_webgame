@@ -59,10 +59,21 @@ def test_low_loyalty_reduces_only_combat_attributes_and_preserves_bonuses(guest)
         SimpleNamespace(force=70, intellect=86, archetype=guest.archetype)
     )
     assert weakened.attack == normal.attack - compute_guest_attack_attribute_component(guest) + reduced_component
-    assert weakened.max_hp == normal.max_hp
+    expected_max_hp = max(GUEST.MIN_HP_FLOOR, normal.max_hp - (103 - 72) * GUEST.DEFENSE_TO_HP_MULTIPLIER)
+    assert weakened.max_hp == expected_max_hp
+    assert weakened.max_hp < normal.max_hp
+    assert weakened.hp == 100
     assert weakened.luck == normal.luck
+
+    # 满血入场时当前血量会随新上限同步夹紧
+    guest.current_hp = guest.max_hp
+    weakened_full = combatant(guest)
+    assert weakened_full.max_hp == expected_max_hp
+    assert weakened_full.hp == expected_max_hp
+
     guest.refresh_from_db()
     assert (guest.force, guest.intellect, guest.defense_stat, guest.agility) == (101, 123, 103, 107)
+    assert guest.max_hp == normal.max_hp
 
 
 @pytest.mark.parametrize("snapshot_kind", ["battle", "arena"])
@@ -135,7 +146,18 @@ def test_frozen_high_loyalty_and_season_fatigue_keep_their_own_rules(guest):
     fatigued = fatigue_snapshot(run, snapshot)
     unit = combatant(BattleGuestSnapshotProxy(fatigued))
     assert unit.force_attr == (101 * 90 // 100) * 7 // 10
-    assert unit.max_hp == snapshot["max_hp"]
+    fatigued_def = 103 * 90 // 100
+    final_def = fatigued_def * 7 // 10
+    assert unit.defense_attr == final_def
+    expected_combined_max_hp = max(
+        GUEST.MIN_HP_FLOOR,
+        snapshot["max_hp"] - (103 - final_def) * GUEST.DEFENSE_TO_HP_MULTIPLIER,
+    )
+    assert fatigued["max_hp"] == max(
+        GUEST.MIN_HP_FLOOR,
+        snapshot["max_hp"] - (103 - fatigued_def) * GUEST.DEFENSE_TO_HP_MULTIPLIER,
+    )
+    assert unit.max_hp == expected_combined_max_hp
 
 
 def test_matchmaking_and_coalition_selection_use_effective_stats(guest):

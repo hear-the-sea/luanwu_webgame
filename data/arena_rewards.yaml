@@ -111,6 +111,15 @@ rewards:
       items:
         recruitment_speedup_card: 1
 
+  - key: xisuidan_exchange
+    name: 洗髓丹
+    description: 兑换后获得1颗「洗髓丹」（每周限兑1颗），可重新随机满级门客升级获得的成长点数。
+    cost_coins: 1500
+    weekly_limit: 1
+    rewards:
+      items:
+        xisuidan: 1
+
   - key: wulin_chest
     name: 武林宝箱
     description: 江湖风雨百载，古龙奇兵与秘传神兵辗转其中（每周限兑2次）。

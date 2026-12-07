@@ -541,6 +541,9 @@ class TestGrowthEngineSafety(TestCase):
     def test_reroll_guest_growth_clamps_current_hp_when_defense_drops(self):
         from guests.growth_engine import reroll_guest_growth
 
+        self.template.growth_range = [6, 14]
+        self.template.save(update_fields=["growth_range"])
+
         full_hp_guest = Guest.objects.create(
             template=self.template,
             manor=self.manor,
@@ -549,10 +552,10 @@ class TestGrowthEngineSafety(TestCase):
             initial_intellect=100,
             initial_defense=100,
             initial_agility=100,
-            force=110,
-            intellect=110,
+            force=105,
+            intellect=105,
             defense_stat=160,
-            agility=120,
+            agility=105,
         )
         full_hp_guest.current_hp = full_hp_guest.max_hp
         full_hp_guest.save(update_fields=["current_hp"])
@@ -562,7 +565,7 @@ class TestGrowthEngineSafety(TestCase):
             full_hp_guest,
             rng=random.Random(1),
             allocate_level_up_attributes_func=lambda *_a: {
-                "force": 80,
+                "force": 96,
                 "intellect": 10,
                 "defense": 0,
                 "agility": 10,
@@ -582,17 +585,17 @@ class TestGrowthEngineSafety(TestCase):
             initial_intellect=100,
             initial_defense=100,
             initial_agility=100,
-            force=110,
-            intellect=110,
+            force=105,
+            intellect=105,
             defense_stat=160,
-            agility=120,
+            agility=105,
             current_hp=500,
         )
         reroll_guest_growth(
             wounded_guest,
             rng=random.Random(1),
             allocate_level_up_attributes_func=lambda *_a: {
-                "force": 80,
+                "force": 96,
                 "intellect": 10,
                 "defense": 0,
                 "agility": 10,

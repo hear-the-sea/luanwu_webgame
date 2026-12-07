@@ -485,6 +485,25 @@
     background: rgba(39, 174, 96, 0.06);
 }
 
+/* 辅助类主动技能（策印合击、奇正相生）常驻展示，不参与被动折叠，以暖金色区分。 */
+.battle-report-page .round-action-list > .event-support-active-row {
+    margin: 0.3rem 0;
+    padding: 0.6rem 0.7rem;
+    border-top: 0;
+    border-left: 3px solid rgba(194, 138, 45, 0.55);
+    background: rgba(194, 138, 45, 0.08);
+}
+
+.battle-report-page .event-support-active-row .event-passive-tag > .event-passive-skill {
+    color: #8a5612;
+    border-color: rgba(194, 138, 45, 0.35);
+    background: rgba(194, 138, 45, 0.14);
+}
+
+.battle-report-page .event-support-active-row .event-passive-label {
+    color: #9b6a24;
+}
+
 .battle-report-page .event-passive-row[hidden],
 .battle-report-page .event-passive-entry[hidden] {
     display: none !important;

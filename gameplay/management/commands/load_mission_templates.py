@@ -10,6 +10,7 @@ from django.core.management.base import BaseCommand, CommandError
 from core.utils import safe_non_negative_int, safe_positive_int
 from core.utils.yaml_loader import ensure_list, ensure_mapping, load_yaml_data
 from gameplay.models import MissionTemplate
+from gameplay.models.missions import DEFAULT_DEFENSE_MISSION_BASE_TRAVEL_TIME, DEFAULT_OFFENSE_MISSION_BASE_TRAVEL_TIME
 
 logger = logging.getLogger(__name__)
 
@@ -124,12 +125,16 @@ class Command(BaseCommand):
             probability_drop_table = entry.get("probability_drop_table")
             if not isinstance(probability_drop_table, dict):
                 probability_drop_table = {}
+            is_defense = _coerce_bool(entry.get("is_defense"), False)
+            default_base_travel_time = (
+                DEFAULT_DEFENSE_MISSION_BASE_TRAVEL_TIME if is_defense else DEFAULT_OFFENSE_MISSION_BASE_TRAVEL_TIME
+            )
             defaults = {
                 "name": name,
                 "description": str(entry.get("description") or ""),
                 "difficulty": str(entry.get("difficulty") or "junior"),
                 "battle_type": str(entry.get("battle_type") or "task"),
-                "is_defense": _coerce_bool(entry.get("is_defense"), False),
+                "is_defense": is_defense,
                 "guest_only": _coerce_bool(entry.get("guest_only"), False),
                 "enemy_guests": enemy_guests,
                 "enemy_troops": enemy_troops,
@@ -140,7 +145,7 @@ class Command(BaseCommand):
                 "probability_drop_table": probability_drop_table,
                 "available_weekdays": _normalize_available_weekdays(entry.get("available_weekdays")),
                 "display_order": safe_positive_int(entry.get("display_order"), 1000),
-                "base_travel_time": safe_positive_int(entry.get("base_travel_time"), 2400),
+                "base_travel_time": safe_positive_int(entry.get("base_travel_time"), default_base_travel_time),
                 "daily_limit": safe_positive_int(entry.get("daily_limit"), 3),
                 "mission_card_daily_limit": safe_non_negative_int(entry.get("mission_card_daily_limit"), 5),
             }

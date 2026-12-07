@@ -487,3 +487,46 @@ def test_exchange_arena_reward_green_to_blue_pill_respects_30_day_limit():
     assert second_result.total_cost == 6000
     assert manor.arena_coins == 3000
     assert InventoryItem.objects.get(manor=manor, template__key="green_to_blue_pill").quantity == 2
+
+
+@pytest.mark.django_db
+def test_exchange_arena_reward_xisuidan_respects_weekly_limit():
+    user = User.objects.create_user(
+        username="arena_exchange_xisuidan",
+        password="pass123",
+        email="arena_exchange_xisuidan@test.local",
+    )
+    manor = ensure_manor(user)
+    ItemTemplate.objects.get_or_create(
+        key="xisuidan",
+        defaults={
+            "name": "洗髓丹",
+            "effect_type": ItemTemplate.EffectType.TOOL,
+            "rarity": "orange",
+            "tradeable": True,
+            "is_usable": True,
+        },
+    )
+    manor.arena_coins = 3500
+    manor.save(update_fields=["arena_coins"])
+
+    reward = get_arena_reward_definition("xisuidan_exchange")
+    assert reward is not None
+    assert reward.cost_coins == 1500
+    assert reward.weekly_limit == 1
+    assert reward.daily_limit is None
+    assert reward.items == {"xisuidan": 1}
+
+    result = exchange_arena_reward(manor, "xisuidan_exchange", quantity=1)
+    manor.refresh_from_db()
+    assert result.total_cost == 1500
+    assert manor.arena_coins == 2000
+    assert result.granted_items == {"xisuidan": 1}
+    assert InventoryItem.objects.get(manor=manor, template__key="xisuidan").quantity == 1
+    assert ArenaExchangeRecord.objects.get(manor=manor, reward_key="xisuidan_exchange").quantity == 1
+
+    with pytest.raises(ArenaRewardLimitError, match="洗髓丹 本周最多可兑换 1 次"):
+        exchange_arena_reward(manor, "xisuidan_exchange", quantity=1)
+
+    manor.refresh_from_db()
+    assert manor.arena_coins == 2000

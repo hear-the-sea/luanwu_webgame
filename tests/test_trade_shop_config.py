@@ -108,6 +108,8 @@ def test_tracked_skill_books_are_not_sold_in_shop():
         "book_desperate_beast",
         "book_bloodthirsty_fury",
         "book_comrade_command",
+        "book_ceyin_heji",
+        "book_qizheng_xiangsheng",
     }
     shop_item_keys = {config.item_key for config in shop_config.load_shop_config()}
 

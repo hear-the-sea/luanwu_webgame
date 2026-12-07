@@ -60,7 +60,7 @@
                 <div class="stat-row"><span>生命值</span><strong>{{ guest.current_hp }}/{{ guest.max_hp }}</strong></div>
                 <div class="stat-row"><span>忠诚度</span><strong>{{ guest.loyalty }}</strong></div>
                 {% if custom_guest and guest.loyalty < 60 %}
-                <p class="tw-muted">忠诚低于 60：战斗中智力、武力、敏捷和防御降低 30%，专属门客不会叛逃。使用阵容快照的战斗按出征或报名时的忠诚判定。</p>
+                <p class="tw-muted">忠诚低于 60：战斗中智力、武力、敏捷和防御降低 30%（防御降低同步减少最大血量），专属门客不会叛逃。使用阵容快照的战斗按出征或报名时的忠诚判定。</p>
                 {% endif %}
                 <div class="stat-row"><span>品性</span><strong>{{ guest.morality }}</strong></div>
             </div>

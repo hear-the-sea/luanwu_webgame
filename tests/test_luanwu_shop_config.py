@@ -59,7 +59,7 @@ def test_default_luanwu_shop_includes_requested_coin_products():
         "peace_shield_small": 2,
         "peace_shield_medium": 8,
         "peace_shield_large": 30,
-        "xisuidan": 15,
+        "xisuidan": 8,
         "edward_blue_guest_scroll": 15,
         "edward_purple_guest_scroll": 30,
         "guest_disguise_card": 1,

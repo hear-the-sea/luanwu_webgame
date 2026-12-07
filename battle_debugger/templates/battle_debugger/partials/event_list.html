@@ -19,7 +19,7 @@
                     <span class="event-order">{{ forloop.counter }}</span>
                     <div class="event-passive-layout">
                         <strong class="event-passive-name">{{ event.unit }}</strong>
-                        <span class="event-passive-tag"><span class="tech-tag heal">{{ event.effect }}</span></span>
+                        <span class="event-passive-tag"><span class="tech-tag {% if event.skill_label == '主动技能' %}preempt{% else %}heal{% endif %}">{% if event.skill_label == '主动技能' %}{{ event.skill_label }}：{% endif %}{{ event.effect }}</span></span>
                         {% include "battle/partials/passive_event_extra.html" with passive_event=event %}
                     </div>
                 </div>

@@ -18,7 +18,7 @@ from tests.inventory_guest_items.support_reset import (
 
 
 @pytest.mark.django_db
-def test_use_xisuidan_keeps_total_when_reroll_is_worse(monkeypatch, django_user_model):
+def test_use_xisuidan_guarantees_progress_up_to_cap_when_reroll_is_worse(monkeypatch, django_user_model):
     manor, guest, item = _prepare_xisuidan_case(django_user_model, "worse")
 
     monkeypatch.setattr(
@@ -29,34 +29,43 @@ def test_use_xisuidan_keeps_total_when_reroll_is_worse(monkeypatch, django_user_
     result = use_xisuidan(manor, item, guest.id)
     guest.refresh_from_db()
 
+    # 灰将 [2, 5] 100级洗髓上限为 round(99 * 4.1) = 406；原值 400 即使重投更差也会至少保底 +4 且不超过封顶 406。
     assert result["old_total"] == 400
-    assert result["new_total"] == 400
-    assert result["growth_diff"] == 0
-    assert sum(result["changes"].values()) == 0
-    assert any(value != 0 for value in result["changes"].values())
+    assert result["growth_cap"] == 406
+    assert 4 <= result["growth_diff"] <= 6
+    assert result["new_total"] == 400 + result["growth_diff"]
+    assert sum(result["changes"].values()) == result["growth_diff"]
     assert guest.xisuidan_used == 1
     assert not InventoryItem.objects.filter(pk=item.pk).exists()
 
 
 @pytest.mark.django_db
-def test_use_xisuidan_applies_better_growth(monkeypatch, django_user_model):
+def test_use_xisuidan_applies_better_rescue_growth(monkeypatch, django_user_model):
     manor, guest, item = _prepare_xisuidan_case(django_user_model, "better")
+    guest.force = 120
+    guest.intellect = 120
+    guest.defense_stat = 120
+    guest.agility = 120
+    guest.save(update_fields=["force", "intellect", "defense_stat", "agility"])
 
     monkeypatch.setattr(
         "guests.utils.attribute_growth.allocate_level_up_attributes",
-        lambda *_args, **_kwargs: {"force": 120, "intellect": 120, "defense": 120, "agility": 120},
+        lambda *_args, **_kwargs: {"force": 100, "intellect": 95, "defense": 100, "agility": 95},
     )
 
     result = use_xisuidan(manor, item, guest.id)
     guest.refresh_from_db()
 
-    assert result["old_total"] == 400
-    assert result["new_total"] == 480
-    assert result["growth_diff"] == 80
-    assert guest.force == 170
-    assert guest.intellect == 170
-    assert guest.defense_stat == 170
-    assert guest.agility == 170
+    # 起手偏低（280）时，救废重投（390）直接胜出并精准落盘。
+    assert result["old_total"] == 280
+    assert result["new_total"] == 390
+    assert result["growth_diff"] == 110
+    assert result["growth_tier"] == "rescue"
+    assert "洗髓逆袭" in result["_message"]
+    assert guest.force == 150
+    assert guest.intellect == 145
+    assert guest.defense_stat == 150
+    assert guest.agility == 145
     assert guest.xisuidan_used == 1
     assert not InventoryItem.objects.filter(pk=item.pk).exists()
 

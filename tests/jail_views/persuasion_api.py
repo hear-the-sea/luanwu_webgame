@@ -327,9 +327,59 @@ def test_jail_page_renders_milestone_choices_with_equal_styling_and_hints(client
     assert "急破心防" in html
     assert f'aria-label="查看 {persuasion_world.prisoner.display_name} 的招降记录"' in html
     assert f'aria-label="释放 {persuasion_world.prisoner.display_name}"' in html
+    assert f'aria-label="处决 {persuasion_world.prisoner.display_name}"' in html
+    assert (
+        f'action="{reverse("gameplay:execute_prisoner_view", kwargs={"prisoner_id": persuasion_world.prisoner.id})}"'
+        in html
+    )
+    assert "data-jail-execute-form" in html
     assert reverse("gameplay:observe_prisoner_api", kwargs={"prisoner_id": persuasion_world.prisoner.id}) in html
     assert f'action="{reverse("gameplay:draw_pie_view", kwargs={"prisoner_id": persuasion_world.prisoner.id})}"' in html
     assert "画饼" not in html
+
+
+def test_execute_prisoner_view_destroys_prisoner_and_redirects(client, persuasion_world):
+    from gameplay.models import JailPrisoner, Message
+    from guests.models import Guest
+
+    _login(client, persuasion_world)
+    prisoner = persuasion_world.prisoner
+    response = client.post(reverse("gameplay:execute_prisoner_view", kwargs={"prisoner_id": prisoner.id}))
+
+    assert response.status_code == 302
+    assert response.url == reverse("gameplay:jail")
+    rendered_messages = list(get_messages(response.wsgi_request))
+    assert any(
+        msg.level_tag == "success" and f"已处决：{prisoner.display_name}" in msg.message for msg in rendered_messages
+    )
+    prisoner.refresh_from_db()
+    assert prisoner.status == JailPrisoner.Status.EXECUTED
+    assert not Guest.objects.filter(
+        manor=persuasion_world.original,
+        template=persuasion_world.prisoner_template,
+    ).exists()
+    assert Message.objects.filter(manor=persuasion_world.original, title="门客被处决通知").exists()
+
+
+def test_execute_prisoner_api_destroys_prisoner_and_returns_json(client, persuasion_world):
+    from gameplay.models import JailPrisoner
+    from guests.models import Guest
+
+    _login(client, persuasion_world)
+    prisoner = persuasion_world.prisoner
+    response = client.post(reverse("gameplay:execute_prisoner_api", kwargs={"prisoner_id": prisoner.id}))
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["success"] is True
+    assert payload["prisoner_id"] == prisoner.id
+    assert f"已处决：{prisoner.display_name}" in payload["message"]
+    prisoner.refresh_from_db()
+    assert prisoner.status == JailPrisoner.Status.EXECUTED
+    assert not Guest.objects.filter(
+        manor=persuasion_world.original,
+        template=persuasion_world.prisoner_template,
+    ).exists()
 
 
 def test_jail_template_reads_costs_and_recruitment_rules_from_selector_state():

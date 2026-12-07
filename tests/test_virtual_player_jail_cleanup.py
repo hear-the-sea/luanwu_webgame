@@ -216,8 +216,10 @@ def test_expired_cleanup_releases_real_and_virtual_prisoners_at_exact_boundary(
 
     assert result.released == 2
     assert JailPrisoner.objects.get(pk=virtual_expired.pk).status == JailPrisoner.Status.RELEASED
-    assert JailPrisoner.objects.get(pk=real_expired.pk).status == JailPrisoner.Status.RETURNED
+    assert JailPrisoner.objects.get(pk=real_expired.pk).status == JailPrisoner.Status.RELEASED
     assert JailPrisoner.objects.get(pk=still_held.pk).status == JailPrisoner.Status.HELD
+    assert not original.guests.filter(template=template).exists()
+    assert not original.messages.exists()
 
 
 @pytest.mark.django_db

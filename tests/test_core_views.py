@@ -506,6 +506,16 @@ class TestCoreViews:
         assert "粮食主要靠农田" in body
         assert "放大镜" in body
         assert "打工宝箱" in body
+        assert "远程回合 → 先攻回合 → 普通回合" in body
+        assert "弓系专属" in body
+        assert "先护院、后门客" in body
+        assert "护院先盯克制并掩护门客" in body
+        assert "1000 名" in body
+        assert "非装备基础属性" in body
+        assert "护院没粮会跑路，钱庄没钱也会遣散" in body
+        assert "同款兵种加成类器械最多仅前 5 件生效" in body
+        assert "天梯赛" in body
+        assert "1000 银两" in body
         assert "20%" in body
         assert "自定义门客卡" in body
         for anchor in ("guests", "troops", "work", "expeditions", "economy"):
@@ -528,6 +538,8 @@ class TestCoreViews:
         assert "1.5 倍行军时间" in body
         assert "10% 交易税" in body
         assert "冻结对应金条" in body
+        assert "最低中标价（第 N 名出价）统一结算" in body
+        assert "只能加价、不能主动撤单或降价" in body
         assert "合成装备时" in body
         assert "guide-summary" not in body
         assert "guide-tile" not in body

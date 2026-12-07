@@ -285,6 +285,8 @@ def try_trigger_arena_coop_pre_action_heal(actor: Any) -> dict[str, Any] | None:
 
 
 def adjust_arena_coop_damage(actor: Any, target: Any, damage: float) -> float:
+    from .support_effects import apply_support_incoming_damage, apply_support_outgoing_damage
+
     if damage <= 0:
         return 0.0
 
@@ -296,13 +298,16 @@ def adjust_arena_coop_damage(actor: Any, target: Any, damage: float) -> float:
         flat_key="outgoing_damage_multiplier",
         sources_key="outgoing_damage_multiplier_sources",
     )
+    adjusted = apply_support_outgoing_damage(actor, target, adjusted)
     adjusted = _apply_softcaps(adjusted, target_modifiers)
 
-    adjusted = adjusted * _multiplier_from_sources(
+    incoming_mult = _multiplier_from_sources(
         target_modifiers,
         flat_key="incoming_damage_multiplier",
         sources_key="incoming_damage_multiplier_sources",
     )
+    adjusted = adjusted * incoming_mult
+    adjusted = apply_support_incoming_damage(target, adjusted, existing_incoming_multiplier=incoming_mult)
     return adjusted
 
 

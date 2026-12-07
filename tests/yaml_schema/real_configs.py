@@ -241,6 +241,8 @@ class TestRealConfigsPassValidation:
             "book_desperate_beast",
             "book_bloodthirsty_fury",
             "book_comrade_command",
+            "book_ceyin_heji",
+            "book_qizheng_xiangsheng",
         }
 
         with (data_dir / "item_templates.yaml").open("r", encoding="utf-8") as handle:

@@ -5,6 +5,9 @@ from datetime import timedelta
 from django.db import models
 from django.utils import timezone
 
+DEFAULT_OFFENSE_MISSION_BASE_TRAVEL_TIME = 1200  # 单程20分钟，往返40分钟
+DEFAULT_DEFENSE_MISSION_BASE_TRAVEL_TIME = 1800  # 防守任务等待30分钟
+
 
 class MissionTemplate(models.Model):
     class Difficulty(models.TextChoices):
@@ -38,7 +41,10 @@ class MissionTemplate(models.Model):
         help_text="任务开放星期，ISO weekday：1=周一，7=周日；空列表表示每日开放",
     )
     display_order = models.PositiveIntegerField(default=1000, db_index=True, verbose_name="显示顺序")
-    base_travel_time = models.PositiveIntegerField(default=2400, help_text="往返基础耗时（秒）")
+    base_travel_time = models.PositiveIntegerField(
+        default=DEFAULT_OFFENSE_MISSION_BASE_TRAVEL_TIME,
+        help_text="单程基础耗时（秒，进攻任务往返为2倍；防守任务为等待时长）",
+    )
     daily_limit = models.PositiveIntegerField(default=3)
     mission_card_daily_limit = models.PositiveIntegerField(
         default=5,

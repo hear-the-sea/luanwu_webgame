@@ -32,6 +32,7 @@ from gameplay.services.jail import (
     RecruitmentResult,
     add_oath_bond,
     draw_pie,
+    execute_prisoner,
     list_held_prisoners,
     list_oath_bonds,
     recruit_prisoner,
@@ -281,6 +282,32 @@ def release_prisoner_view(request: HttpRequest, prisoner_id: int) -> HttpRespons
 
 @login_required
 @require_POST
+@rate_limit_redirect("jail_execute", limit=20, window_seconds=60, redirect_url="gameplay:jail")
+def execute_prisoner_view(request: HttpRequest, prisoner_id: int) -> HttpResponse:
+    manor = get_manor(request.user)
+    return run_locked_redirect_action(
+        request=request,
+        owner_id=int(manor.id),
+        action_name="execute",
+        scope=str(prisoner_id),
+        operation=lambda: execute_prisoner(manor, int(prisoner_id)),
+        success_response=lambda prisoner: message_redirect(
+            request,
+            "gameplay:jail",
+            level=messages.success,
+            message=f"已处决：{prisoner.display_name}",
+        ),
+        redirect_name="gameplay:jail",
+        log_message="Unexpected jail execute error: manor_id=%s prisoner_id=%s",
+        log_args=(getattr(manor, "id", None), prisoner_id),
+        acquire_lock_fn=_acquire_jail_action_lock,
+        release_lock_fn=_release_jail_action_lock,
+        logger_instance=logger,
+    )
+
+
+@login_required
+@require_POST
 @rate_limit_redirect("oath_add", limit=10, window_seconds=60, redirect_url="gameplay:oath_grove")
 def add_oath_bond_view(request: HttpRequest) -> HttpResponse:
     manor = get_manor(request.user)
@@ -494,6 +521,27 @@ def release_prisoner_api(request: HttpRequest, prisoner_id: int) -> JsonResponse
             message=f"已释放：{prisoner.display_name}", prisoner_id=prisoner.id
         ),
         log_message="Unexpected jail release API error: manor_id=%s prisoner_id=%s",
+        log_args=(getattr(manor, "id", None), prisoner_id),
+        acquire_lock_fn=_acquire_jail_action_lock,
+        release_lock_fn=_release_jail_action_lock,
+        logger_instance=logger,
+    )
+
+
+@login_required
+@require_POST
+@rate_limit_json("jail_execute", limit=20, window_seconds=60, error_message="操作过于频繁，请稍后再试")
+def execute_prisoner_api(request: HttpRequest, prisoner_id: int) -> JsonResponse:
+    manor = get_manor(request.user)
+    return run_locked_json_action(
+        owner_id=int(manor.id),
+        action_name="execute",
+        scope=str(prisoner_id),
+        operation=lambda: execute_prisoner(manor, int(prisoner_id)),
+        success_response=lambda prisoner: json_success(
+            message=f"已处决：{prisoner.display_name}", prisoner_id=prisoner.id
+        ),
+        log_message="Unexpected jail execute API error: manor_id=%s prisoner_id=%s",
         log_args=(getattr(manor, "id", None), prisoner_id),
         acquire_lock_fn=_acquire_jail_action_lock,
         release_lock_fn=_release_jail_action_lock,

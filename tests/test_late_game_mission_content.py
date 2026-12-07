@@ -98,7 +98,7 @@ def test_guandu_is_a_single_yuanshao_endgame_boss_with_orange_gear_drops():
 
     assert mission["difficulty"] == "advanced"
     assert mission["daily_limit"] == 1
-    assert mission["base_travel_time"] == 2400
+    assert mission["base_travel_time"] == 1200
     assert mission["enemy_guests"] == [{"key": "task_guandu_yuanshao", "label": "袁绍"}]
     assert mission["enemy_technology"] == {
         "level": 10,

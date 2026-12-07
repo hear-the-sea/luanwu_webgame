@@ -1465,3 +1465,56 @@ skills:
               value: 1.10
               target_scope: allies
               target_kind_is: guest
+
+  # ---------- 辅助类主动技能（紫色品质）----------
+  - key: ceyin_heji
+    name: 策印合击
+    rarity: purple
+    description: 识破敌阵破绽，对敌方攻势最盛的门客施加策印，令其2回合内更易成为己方集火目标；期间每次受到己方门客攻击时至多引爆1层策印（上限4层），额外造成基于施法者智力的策略伤害。重复施加保留更强印记并补满层数。
+    base_probability: 0.75
+    kind: active
+    damage_formula:
+      base: 300
+      ally:
+        intellect: 5.0
+      enemy:
+        defense: 0.15
+        intellect: 0.15
+    required_level: 55
+    required_intellect: 280
+    required_agility: 120
+    targets: 1
+    passive_config:
+      active:
+        support_effect: ceyin_heji
+        support_params:
+          weight_mult: 10.0
+          duration_rounds: 2
+          max_charges: 4
+          heavy_dr_threshold: 0.7
+
+  - key: qizheng_xiangsheng
+    name: 奇正相生
+    rarity: purple
+    description: 兵法以正合、以奇胜，施展后进入2回合冷却：为己方除自身外武力或智力最高的门客施加「出奇」（提升运势与伤害，持续2次行动），同时为己方生命比例最低的门客施加「守正」（所受伤害降低20%，持续2次行动，并立即回复气血）。己方全场至多各存在1个「出奇」与1个「守正」，已处于「守正」状态的门客不会再次受到守正回血。
+    base_probability: 0.75
+    kind: active
+    required_level: 60
+    required_defense: 180
+    targets: 1
+    passive_config:
+      active:
+        support_effect: qizheng_xiangsheng
+        cooldown_rounds: 2
+        support_params:
+          duration_actions: 2
+          qi_luck_base: 20.0
+          qi_luck_int_scale: 0.05
+          qi_luck_cap: 50.0
+          qi_dmg_base: 0.08
+          qi_dmg_int_div: 6000.0
+          qi_dmg_cap: 0.18
+          zheng_dr_mult: 0.8
+          zheng_heal_base: 1200.0
+          zheng_heal_int_mult: 10.0
+          zheng_heal_hp_cap: 0.16

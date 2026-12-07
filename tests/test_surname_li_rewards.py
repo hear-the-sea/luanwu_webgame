@@ -40,7 +40,7 @@ def test_surname_li_content_matches_snapshot_and_current_balance_overrides():
             **snapshot,
             "name": "姓氏传说之“李”",
             "display_order": 1000,
-            "base_travel_time": 2400,
+            "base_travel_time": 1200,
             "drop_table": {"silver": 40000, "mission_chest_v3_surname_legend_li": 1},
             "enemy_troops": {"dao_sheng": 950, "qiang_wang": 500},
             "enemy_technology": {"level": 10, "guest_level": 100, "guest_bonus": 0.35},
@@ -199,6 +199,9 @@ def test_forward_balance_migrations_match_yaml_and_preserve_player_data(surname_
         import_module("gameplay.migrations.0280_boss_hp_rebalance").apply_boss_hp_rebalance(apps, schema_editor)
         import_module("gameplay.migrations.0283_boss_hp_callback").apply_boss_hp_callback(apps, schema_editor)
         import_module("gameplay.migrations.0282_unify_mission_base_travel_time").apply_unified_mission_base_travel_time(
+            apps, schema_editor
+        )
+        import_module("gameplay.migrations.0324_adjust_mission_base_travel_time").apply_mission_base_travel_time(
             apps, schema_editor
         )
 

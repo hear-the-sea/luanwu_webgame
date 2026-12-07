@@ -1,4 +1,4 @@
-"""胜方疲敝按出征累积，属性临时削减且保留真实生命。"""
+"""胜方疲敝按出征累积，临时削减四维并同步扣减防御折算的最大血量与残血。"""
 
 from copy import deepcopy
 from types import SimpleNamespace
@@ -7,10 +7,12 @@ import pytest
 from django.db import transaction
 
 from battle.models import BattleReport
+from core.config import GUEST
 from gameplay.services.season import coalition_combat, expeditions
 from gameplay.services.season.campaign_rules import load_campaign_rules
 from gameplay.services.season.combat import proxies
 from gameplay.services.season.fatigue import fatigue_snapshot
+from guests.guest_rules import compute_defense_debuffed_max_hp
 from tests.test_season_coalition_combat import coalition as _coalition  # noqa: F401
 
 pytestmark = pytest.mark.django_db
@@ -60,8 +62,14 @@ def test_fatigue_uses_original_snapshot_preserves_bonuses_hp_and_does_not_compou
     assert [reduced[key] for key in ("force", "agility", "defense_stat")] == [90, 90, 90]
     assert reduced["intellect"] == 180
     assert reduced["attack"] - reduced["attack_attribute_component"] == 50
-    assert (reduced["max_hp"], reduced["current_hp"]) == (1000, 987)
+    expected_max_hp = max(GUEST.MIN_HP_FLOOR, 1000 - (100 - 90) * GUEST.DEFENSE_TO_HP_MULTIPLIER)
+    assert (reduced["max_hp"], reduced["current_hp"]) == (expected_max_hp, expected_max_hp)
     assert reduced["defense"] == 90
+    # 原残血低于扣减后的上限时保留原残血；已阵亡(0)不复活
+    wounded = fatigue_snapshot(run, {**original, "current_hp": 450})
+    assert (wounded["max_hp"], wounded["current_hp"]) == (expected_max_hp, 450)
+    fallen = fatigue_snapshot(run, {**original, "current_hp": 0})
+    assert (fallen["max_hp"], fallen["current_hp"]) == (expected_max_hp, 0)
     assert fatigue_snapshot(run, original) == reduced
     assert original == before
     run.result["fatigue_stacks"] = 100
@@ -112,6 +120,7 @@ def test_only_actual_winning_survivors_gain_fatigue_next_battle(coalition, monke
     assert victors.result["fatigue_stacks"] == 2
     assert victors.report.losses["season_effects"][winner][0]["fatigue_stacks"] == 2
     assert victors.report.losses["season_effects"][winner][0]["fatigue_percent"] == 10
+    assert "防御降低同步减少最大血量" in victors.report.losses["season_effects"][winner][0]["label"]
     assert losers.result.get("fatigue_stacks", 0) == 0
     assert seen == ([(10, 10), (9, 10), (9, 10)] if winner == "attacker" else [(10, 10), (10, 9), (10, 9)])
     reserve.refresh_from_db()
@@ -120,10 +129,15 @@ def test_only_actual_winning_survivors_gain_fatigue_next_battle(coalition, monke
     for guest in [*ag, *dg]:
         guest.refresh_from_db()
         assert guest.force == 10 and guest.current_hp == 80
-    # 临时快照在实际代理路径仍保持生命，不会按降防后的值重新计算上限。
-    reduced = fatigue_snapshot(victors, victors.lineup["guests"][0])
+    # 临时快照在实际代理路径按防御差值同步扣减临时上限，但不改动原始出征快照。
+    orig_guest = victors.lineup["guests"][0]
+    reduced = fatigue_snapshot(victors, orig_guest)
     proxy = proxies({"guests": [reduced]}, preserve_state=True)[0]
-    assert proxy.max_hp == victors.lineup["guests"][0]["max_hp"]
+    assert proxy.max_hp == compute_defense_debuffed_max_hp(
+        original_defense_stat=orig_guest["defense_stat"],
+        debuffed_defense_stat=reduced["defense_stat"],
+        max_hp=orig_guest["max_hp"],
+    )
     fresh, _ = make(victors.member.faction, [100], {})
     fresh.member.season = attack.member.season
     assert fatigue_snapshot(fresh, fresh.lineup["guests"][0]) == fresh.lineup["guests"][0]

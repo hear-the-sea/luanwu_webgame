@@ -59,6 +59,15 @@
             {% csrf_token %}
             <button type="submit" class="tw-btn-secondary tw-btn-sm" aria-label="释放 {{ p.name }}">释放</button>
           </form>
+          <form
+            method="post"
+            action="{% url 'gameplay:execute_prisoner_view' p.id %}"
+            data-jail-execute-form
+            data-execute-prisoner-name="{{ p.name }}"
+          >
+            {% csrf_token %}
+            <button type="submit" class="tw-btn-danger tw-btn-sm" aria-label="处决 {{ p.name }}">处决</button>
+          </form>
         </div>
       </header>
 

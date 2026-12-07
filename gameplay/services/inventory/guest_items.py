@@ -285,7 +285,7 @@ def use_xisuidan(
 
     from guests.services.custom_guest import is_custom_guest
 
-    if (is_custom_guest(guest) and guest.level != 100) or (not is_custom_guest(guest) and guest.xisuidan_used >= 10):
+    if guest.level != 100 or (not is_custom_guest(guest) and guest.xisuidan_used >= 10):
         raise GuestItemConfigurationError("洗髓需要100级，普通门客最多使用10次")
 
     result = reroll_guest_growth(
@@ -302,6 +302,8 @@ def use_xisuidan(
         "old_total": result.old_total,
         "new_total": result.new_total,
         "growth_diff": result.growth_diff,
+        "growth_cap": result.growth_cap,
+        "growth_tier": result.tier,
         "changes": result.changes,
         "_message": build_growth_reroll_message(guest.display_name, result),
     }

@@ -250,6 +250,7 @@ class JailPrisoner(models.Model):
         HELD = "held", "关押中"
         RECRUITED = "recruited", "已招募"
         RELEASED = "released", "已释放"
+        EXECUTED = "executed", "已处决"
         RETURNED = "returned", "已归还"
         PENDING_RETURN = "pending_return", "待邮件领取"
 

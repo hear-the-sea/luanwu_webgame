@@ -214,6 +214,164 @@ def test_release_prisoner_returns_guest_to_original_owner(django_user_model):
     assert restored.loyalty == 80
 
 
+# ============ execute_prisoner tests ============
+
+
+def test_execute_prisoner_raises_when_not_found(django_user_model):
+    """Test that PrisonerUnavailableError is raised when prisoner doesn't exist."""
+    from gameplay.services.manor.core import ensure_manor
+
+    captor = ensure_manor(django_user_model.objects.create_user(username="exec_missing_captor"))
+    with pytest.raises(jail_service.PrisonerUnavailableError, match="囚徒不存在或已处理"):
+        jail_service.execute_prisoner(captor, prisoner_id=999999)
+
+
+def test_execute_prisoner_destroys_guest_without_returning_and_notifies_real_owner(django_user_model):
+    """Test that executing a prisoner destroys it without returning to original owner and notifies a real owner."""
+    from gameplay.models import Message
+    from gameplay.services.manor.core import ensure_manor
+    from guests.models import Guest, GuestTemplate
+
+    captor = ensure_manor(django_user_model.objects.create_user(username="exec_test_captor"))
+    original = ensure_manor(django_user_model.objects.create_user(username="exec_test_original"))
+    template = GuestTemplate.objects.create(key="exec_test_tpl", name="处决测试门客", rarity="blue")
+    prisoner = jail_service.JailPrisoner.objects.create(
+        captor=captor,
+        original_manor=original,
+        guest_template=template,
+        original_guest_name="处决测试门客",
+        original_level=35,
+        loyalty=50,
+        captured_loyalty=80,
+        status=jail_service.JailPrisoner.Status.HELD,
+    )
+
+    result = jail_service.execute_prisoner(captor, prisoner_id=prisoner.pk)
+
+    result.refresh_from_db()
+    assert result.status == jail_service.JailPrisoner.Status.EXECUTED
+    assert not Guest.objects.filter(manor=original, template=template).exists()
+    notice = Message.objects.get(manor=original, title="门客被处决通知")
+    assert "处决测试门客" in notice.body
+    assert "Lv.35" in notice.body
+    assert "已被对方处决" in notice.body
+    assert notice.attachments == {}
+
+
+def test_execute_prisoner_does_not_notify_bot_original_owner(django_user_model):
+    """Test that executing a prisoner originally owned by a virtual player does not create a message."""
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    from gameplay.models import BotProfile, Message
+    from gameplay.services.manor.core import ensure_manor
+    from guests.models import Guest, GuestTemplate
+
+    captor = ensure_manor(django_user_model.objects.create_user(username="exec_bot_captor"))
+    bot_owner = ensure_manor(django_user_model.objects.create_user(username="exec_bot_owner"))
+    now = timezone.now()
+    BotProfile.objects.create(
+        manor=bot_owner,
+        prestige_band="mid",
+        target_prestige_band="mid",
+        current_prestige_band="mid",
+        growth_seed=1,
+        growth_stage=3,
+        next_growth_at=now + timedelta(hours=1),
+        abandon_at=now + timedelta(days=30),
+        retire_at=now + timedelta(days=60),
+    )
+    template = GuestTemplate.objects.create(key="exec_bot_tpl", name="虚拟门客", rarity="green")
+    prisoner = jail_service.JailPrisoner.objects.create(
+        captor=captor,
+        original_manor=bot_owner,
+        guest_template=template,
+        original_guest_name="虚拟门客",
+        original_level=12,
+        loyalty=40,
+        captured_loyalty=70,
+        status=jail_service.JailPrisoner.Status.HELD,
+    )
+
+    jail_service.execute_prisoner(captor, prisoner_id=prisoner.pk)
+
+    prisoner.refresh_from_db()
+    assert prisoner.status == jail_service.JailPrisoner.Status.EXECUTED
+    assert not Guest.objects.filter(manor=bot_owner, template=template).exists()
+    assert not Message.objects.filter(manor=bot_owner).exists()
+
+
+def test_execute_prisoner_auto_releases_expired_prisoner_silently(django_user_model):
+    """Test that executing an already-expired prisoner auto-releases it without returning or sending notice."""
+    from django.utils import timezone
+
+    from gameplay.models import Message
+    from gameplay.services.jail_expiration import JAIL_MAX_HOLD_DURATION
+    from gameplay.services.manor.core import ensure_manor
+    from guests.models import Guest, GuestTemplate
+
+    captor = ensure_manor(django_user_model.objects.create_user(username="exec_exp_captor"))
+    original = ensure_manor(django_user_model.objects.create_user(username="exec_exp_original"))
+    template = GuestTemplate.objects.create(key="exec_exp_tpl", name="期满囚徒", rarity="purple")
+    prisoner = jail_service.JailPrisoner.objects.create(
+        captor=captor,
+        original_manor=original,
+        guest_template=template,
+        original_guest_name="期满囚徒",
+        original_level=40,
+        loyalty=45,
+        captured_loyalty=75,
+        status=jail_service.JailPrisoner.Status.HELD,
+    )
+    jail_service.JailPrisoner.objects.filter(pk=prisoner.pk).update(captured_at=timezone.now() - JAIL_MAX_HOLD_DURATION)
+
+    with pytest.raises(jail_service.JailError, match="满30天"):
+        jail_service.execute_prisoner(captor, prisoner_id=prisoner.pk)
+
+    prisoner.refresh_from_db()
+    assert prisoner.status == jail_service.JailPrisoner.Status.RELEASED
+    assert not Guest.objects.filter(manor=original, template=template).exists()
+    assert not Message.objects.filter(manor=original).exists()
+
+
+def test_execute_prisoner_rejects_unauthorized_manor_and_non_held_status(django_user_model):
+    """Cross-manor callers, original owners, and already-handled prisoners cannot execute."""
+    from gameplay.models import Message
+    from gameplay.services.manor.core import ensure_manor
+    from guests.models import GuestTemplate
+
+    captor = ensure_manor(django_user_model.objects.create_user(username="exec_auth_captor"))
+    original = ensure_manor(django_user_model.objects.create_user(username="exec_auth_original"))
+    outsider = ensure_manor(django_user_model.objects.create_user(username="exec_auth_outsider"))
+    template = GuestTemplate.objects.create(key="exec_auth_tpl", name="鉴权测试门客", rarity="blue")
+    prisoner = jail_service.JailPrisoner.objects.create(
+        captor=captor,
+        original_manor=original,
+        guest_template=template,
+        original_guest_name="鉴权测试门客",
+        original_level=30,
+        loyalty=50,
+        captured_loyalty=80,
+        status=jail_service.JailPrisoner.Status.HELD,
+    )
+
+    with pytest.raises(jail_service.PrisonerUnavailableError):
+        jail_service.execute_prisoner(outsider, prisoner_id=prisoner.pk)
+    with pytest.raises(jail_service.PrisonerUnavailableError):
+        jail_service.execute_prisoner(original, prisoner_id=prisoner.pk)
+
+    prisoner.refresh_from_db()
+    assert prisoner.status == jail_service.JailPrisoner.Status.HELD
+    assert not Message.objects.filter(manor=original).exists()
+
+    # 正常处决后不可重复处决，也不重复发通知
+    jail_service.execute_prisoner(captor, prisoner_id=prisoner.pk)
+    with pytest.raises(jail_service.PrisonerUnavailableError):
+        jail_service.execute_prisoner(captor, prisoner_id=prisoner.pk)
+    assert Message.objects.filter(manor=original, title="门客被处决通知").count() == 1
+
+
 # ============ draw_pie tests ============
 
 

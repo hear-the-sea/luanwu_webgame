@@ -84,7 +84,7 @@ def test_surname_zhang_yaml_and_difficulty_contract():
     assert mission["available_weekdays"] == []
     assert mission["daily_limit"] == 3
     assert mission["mission_card_daily_limit"] == 5
-    assert mission["base_travel_time"] == 2400
+    assert mission["base_travel_time"] == 1200
     assert mission["battle_type"] == "task1"
     assert mission["enemy_guests"] == [{"key": "task_surname_zhang_zaochi", "label": "凿齿"}]
     assert mission["drop_table"] == {
