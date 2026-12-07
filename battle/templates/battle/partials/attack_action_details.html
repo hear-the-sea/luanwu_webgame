@@ -13,6 +13,12 @@
 {% for passive in attack.passive_events_before %}
     <div class="event-passive-entry">{% include "battle/partials/passive_event_summary.html" with passive_event=passive visible_side=my_side spectator=is_spectator %}</div>
 {% endfor %}
+{% for support_event in attack.support_active_events_before %}
+    <div class="event-target-summary event-damage-summary event-support-active-entry">
+        <span class="event-target-arrow" aria-hidden="true">→</span>
+        <span class="event-target-detail">对<strong class="event-target-name">{{ support_event.target_name|default:support_event.unit }}</strong>施展<span class="event-active-skill">{{ support_event.effect }}</span>{% if support_event.detail_message or support_event.message %}：{{ support_event.detail_message|default:support_event.message }}{% endif %}{% if support_event.healed %}，<span class="heal-text">恢复 +{{ support_event.healed }} 生命</span>{% endif %}</span>
+    </div>
+{% endfor %}
 {% include "battle/partials/attack_damage_summary.html" with attack=attack visible_side=my_side spectator=is_spectator %}
 {% if attack.reflect_damage %}{% reflect_effect_name attack as reflect_effect %}<div class="reflect-text">{% include "battle/partials/retaliation_damage_summary.html" with attack=attack action_side=action_side effect=reflect_effect damage=attack.reflect_damage kills=attack.reflect_kills defeated=attack.reflect_defeated visible_side=my_side spectator=is_spectator %}</div>{% endif %}
 {% if attack.counter_damage %}{% counter_effect_name attack as counter_effect %}<div class="counter-text">{% include "battle/partials/retaliation_damage_summary.html" with attack=attack action_side=action_side effect=counter_effect damage=attack.counter_damage kills=attack.counter_kills defeated=attack.counter_defeated statuses=attack.counter_status_inflicted visible_side=my_side spectator=is_spectator %}</div>{% endif %}

@@ -172,6 +172,112 @@ def prepare_passive_display_events(events: Iterable[dict[str, Any]]) -> list[dic
     return result
 
 
+_QIZHENG_SUPPORT_EFFECTS = frozenset({"奇正相生·出奇", "奇正相生·守正"})
+
+
+def _is_inline_support_event(event: Mapping[str, Any]) -> bool:
+    return event.get("type") == "passive" and event.get("skill_label") == "主动技能"
+
+
+def _support_event_caster(event: Mapping[str, Any]) -> tuple[Any, str]:
+    source_guest_id = event.get("source_guest_id")
+    source_actor = str(event.get("source_actor") or "").strip()
+    if not source_actor:
+        message = str(event.get("message") or "")
+        if message.startswith("由 ") and " 施展：" in message:
+            source_actor = message[2 : message.index(" 施展：")].strip()
+        elif event.get("effect") not in _QIZHENG_SUPPORT_EFFECTS:
+            source_actor = str(event.get("unit") or "").strip()
+    return source_guest_id, source_actor
+
+
+def _normalize_support_active_entry(event: Mapping[str, Any]) -> dict[str, Any]:
+    row = dict(event)
+    message = str(row.get("message") or "")
+    if not row.get("detail_message"):
+        if message.startswith("由 ") and " 施展：" in message:
+            row["detail_message"] = message.split(" 施展：", 1)[1]
+        elif message.startswith("标记 ") and "（" in message:
+            target_part, rest = message[3:].split("（", 1)
+            row.setdefault("target_name", target_part.strip())
+            row["detail_message"] = f"施加策印（{rest}"
+        elif message.startswith("刷新 ") and " 的策印（" in message:
+            target_part, rest = message[3:].split(" 的策印（", 1)
+            row.setdefault("target_name", target_part.strip())
+            row["detail_message"] = f"刷新策印（{rest}"
+    return row
+
+
+def _matches_support_caster(attack: Mapping[str, Any], source_guest_id: Any, source_actor: str) -> bool:
+    attack_guest_id = attack.get("actor_guest_id")
+    if source_guest_id is not None and attack_guest_id is not None:
+        return source_guest_id == attack_guest_id
+    return bool(source_actor and attack.get("actor") == source_actor)
+
+
+def group_inline_support_events(events: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
+    """将旧战报中独立的辅助主动技能（策印合击、奇正相生）归并到施法者行动条内，并规范化内联展示字段。"""
+    rows = list(events)
+    attached: dict[int, list[dict[str, Any]]] = {}
+    removed: set[int] = set()
+    for index, event in enumerate(rows):
+        if index in removed or not _is_inline_support_event(event):
+            continue
+        source_guest_id, source_actor = _support_event_caster(event)
+        side = report_event_side(event)
+        if source_guest_id is None and not source_actor:
+            continue
+        batch_indices = [index]
+        scan = index + 1
+        while scan < len(rows):
+            candidate = rows[scan]
+            candidate_side = report_event_side(candidate)
+            if side and candidate_side and side != candidate_side:
+                break
+            if _is_inline_support_event(candidate):
+                cand_guest_id, cand_actor = _support_event_caster(candidate)
+                if (source_guest_id is not None and cand_guest_id == source_guest_id) or (
+                    source_actor and cand_actor == source_actor
+                ):
+                    batch_indices.append(scan)
+                    scan += 1
+                    continue
+                break
+            if (
+                candidate.get("type") == "passive"
+                and candidate.get("skill_label") != "主动技能"
+                and source_actor
+                and candidate.get("unit") == source_actor
+            ):
+                scan += 1
+                continue
+            if (
+                candidate.get("type") in (None, "attack")
+                and not candidate.get("status")
+                and _matches_support_caster(candidate, source_guest_id, source_actor)
+            ):
+                attached.setdefault(scan, []).extend(_normalize_support_active_entry(rows[i]) for i in batch_indices)
+                removed.update(batch_indices)
+            break
+
+    grouped: list[dict[str, Any]] = []
+    for index, event in enumerate(rows):
+        if index in removed:
+            continue
+        row = {**event, "order": len(grouped) + 1} if removed else dict(event)
+        existing_inline = row.get("support_active_events_before")
+        normalized_existing = (
+            [_normalize_support_active_entry(item) for item in existing_inline if isinstance(item, Mapping)]
+            if isinstance(existing_inline, list)
+            else []
+        )
+        merged_inline = [*attached.get(index, ()), *normalized_existing]
+        if merged_inline:
+            row["support_active_events_before"] = merged_inline
+        grouped.append(row)
+    return grouped
+
+
 def group_action_recovery_events(events: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
     """将行动前恢复和嗜血狂怒并入本次出手；只处理展示副本，保留原始战斗日志。"""
     rows = list(events)

@@ -106,8 +106,8 @@ for (const [width, height] of [[390, 844], [375, 667]]) {
       };
     });
 
-    expect(metrics.total).toBe(14);
-    expect(metrics.visible).toBe(14);
+    expect(metrics.total).toBe(15);
+    expect(metrics.visible).toBe(15);
     expect(metrics.overflowX).toBe(false);
     expect(metrics.scrollable).toBe(true);
     expect(metrics.firstCardRight).toBeLessThanOrEqual(width + 1);

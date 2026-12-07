@@ -201,6 +201,14 @@ rewards:
       items:
         peerless_general_upgrade_token_2: 1
 
+  - key: ceyin_heji_book_exchange
+    name: 《策印合击》秘术
+    description: 兑换后获得「《策印合击》秘术」，可供门客研习「策印合击」。
+    cost_coins: 10000
+    rewards:
+      items:
+        book_ceyin_heji: 1
+
   - key: green_to_blue_pill_exchange
     name: 绿转蓝丸子
     description: 兑换后获得「绿转蓝丸子」，可将可招募的绿色门客升为蓝色品质。每 30 天限兑 1 次。

@@ -63,6 +63,7 @@ def test_default_luanwu_shop_includes_requested_coin_products():
         "edward_blue_guest_scroll": 15,
         "edward_purple_guest_scroll": 30,
         "guest_disguise_card": 1,
+        "book_qizheng_xiangsheng": 50,
     }
 
     assert config.currency_item_key == "chunqiu_coin"

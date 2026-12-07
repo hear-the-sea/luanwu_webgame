@@ -156,6 +156,16 @@ def reward_for_rank(rank: int, *, base_participation_coins: int, rank_bonus_coin
     return base_participation_coins + rank_bonus_coins.get(rank, 0)
 
 
+def credit_coins(manor: Any, amount: int, note: str) -> None:
+    if amount:
+        from gameplay.models import ResourceEvent
+        from gameplay.services.resources import log_resource_gain
+
+        manor.arena_coins += amount
+        manor.save(update_fields=["arena_coins"])
+        log_resource_gain(manor, {"arena_coins": amount}, ResourceEvent.Reason.BATTLE_REWARD, note)
+
+
 def collect_round_outcome_entry_ids(round_matches: list) -> tuple[list[int], list[int]]:
     winner_ids: list[int] = []
     loser_ids: list[int] = []

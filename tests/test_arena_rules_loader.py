@@ -71,3 +71,17 @@ def test_load_arena_rules_reads_yaml_via_cache(monkeypatch):
     assert loaded["registration"]["max_guests_per_entry"] == 11
     assert loaded["runtime"]["recruiting_lock_key"] == "arena:cached:lock"
     assert loaded["rewards"]["base_participation_coins"] == 35
+
+
+def test_real_arena_rules_yaml_matches_default_rank_bonuses():
+    clear_arena_rules_cache()
+    try:
+        loaded = load_arena_rules()
+    finally:
+        clear_arena_rules_cache()
+
+    assert loaded["rewards"]["base_participation_coins"] == 30
+    assert loaded["rewards"]["rank_bonus_coins"][1] == 200
+    assert loaded["rewards"]["rank_bonus_coins"][2] == 140
+    assert loaded["rewards"]["rank_bonus_coins"][3] == 100
+    assert loaded["rewards"]["rank_bonus_coins"] == DEFAULT_ARENA_RULES["rewards"]["rank_bonus_coins"]

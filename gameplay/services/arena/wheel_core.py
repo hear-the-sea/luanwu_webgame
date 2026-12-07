@@ -27,13 +27,13 @@ from core.utils.db_locks import self_lock_targets
 from gameplay.models import ArenaWheelBout, ArenaWheelEntry, ArenaWheelEntryGuest, ArenaWheelEvent, Manor, Message
 from gameplay.services.arena import helpers as arena_helpers
 from gameplay.services.arena.core import ARENA_DAILY_PARTICIPATION_LIMIT, ARENA_REGISTRATION_SILVER_COST
+from gameplay.services.arena.helpers import credit_coins
 from gameplay.services.arena.match_helpers import resolve_report_winner
 from gameplay.services.arena.registration_helpers import (
     deduct_registration_silver_locked,
     load_selected_registration_guests_locked,
 )
 from gameplay.services.arena.replay import replay_context
-from gameplay.services.arena.ring_rewards import credit_coins
 from gameplay.services.arena.snapshots import ArenaGuestSnapshotProxy, build_entry_guest_snapshot
 from gameplay.services.arena.state_helpers import exclude_active_arena_guests
 from gameplay.services.utils.messages import bulk_create_messages

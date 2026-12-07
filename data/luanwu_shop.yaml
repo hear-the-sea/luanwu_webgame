@@ -89,6 +89,12 @@ items:
     reward_type: item
     reward_quantity: 1
 
+  - key: book_qizheng_xiangsheng
+    price: 50
+    item_key: book_qizheng_xiangsheng
+    reward_type: item
+    reward_quantity: 1
+
   - key: device_blueprint
     name: 机关图纸宝箱
     description: 随机获得一张绿/蓝/紫品质器械图纸（绿50%、蓝35%、紫15%，不含橙色图纸），可在铁匠铺合成对应器械。

@@ -530,3 +530,44 @@ def test_exchange_arena_reward_xisuidan_respects_weekly_limit():
 
     manor.refresh_from_db()
     assert manor.arena_coins == 2000
+
+
+@pytest.mark.django_db
+def test_exchange_arena_reward_ceyin_heji_book_costs_10000_without_limit():
+    user = User.objects.create_user(
+        username="arena_exchange_ceyin_heji",
+        password="pass123",
+        email="arena_exchange_ceyin_heji@test.local",
+    )
+    manor = ensure_manor(user)
+    ItemTemplate.objects.get_or_create(
+        key="book_ceyin_heji",
+        defaults={
+            "name": "《策印合击》秘术",
+            "effect_type": ItemTemplate.EffectType.SKILL_BOOK,
+            "rarity": "purple",
+            "tradeable": True,
+            "is_usable": False,
+        },
+    )
+    manor.arena_coins = 25000
+    manor.save(update_fields=["arena_coins"])
+
+    reward = get_arena_reward_definition("ceyin_heji_book_exchange")
+    assert reward is not None
+    assert reward.cost_coins == 10000
+    assert reward.daily_limit is None
+    assert reward.weekly_limit is None
+    assert reward.period_days is None
+    assert reward.period_limit is None
+    assert reward.items == {"book_ceyin_heji": 1}
+
+    first_result = exchange_arena_reward(manor, "ceyin_heji_book_exchange", quantity=1)
+    second_result = exchange_arena_reward(manor, "ceyin_heji_book_exchange", quantity=1)
+    manor.refresh_from_db()
+    assert first_result.total_cost == 10000
+    assert second_result.total_cost == 10000
+    assert first_result.granted_items == {"book_ceyin_heji": 1}
+    assert second_result.granted_items == {"book_ceyin_heji": 1}
+    assert manor.arena_coins == 5000
+    assert InventoryItem.objects.get(manor=manor, template__key="book_ceyin_heji").quantity == 2

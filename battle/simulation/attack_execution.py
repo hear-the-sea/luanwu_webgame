@@ -649,6 +649,7 @@ def _perform_guest_attack(
         )
 
     before_events: list[dict[str, Any]] = []
+    inline_support_events: list[dict[str, Any]] = []
     active_selection = selection
     is_burst_phase = bool(selection.skills)
     if support_skill is not None:
@@ -658,7 +659,7 @@ def _perform_guest_attack(
             attacker_team=attacker_team,
             defender_team=defender_team,
         )
-        before_events.extend(support_events)
+        inline_support_events.extend(support_events)
         # 辅助主动技能不执行敌方技能爆发段，重新按最新受击权重选敌执行普攻。
         normal_after_support = select_attack_targets(
             actor,
@@ -703,6 +704,10 @@ def _perform_guest_attack(
         for active_skill in active_selection.skills:
             if str(active_skill.get("kind", "active")) == "active":
                 mark_active_skill_cooldown(actor, active_skill)
+    if inline_support_events:
+        primary["support_active_events_before"] = inline_support_events + list(
+            primary.get("support_active_events_before") or []
+        )
     if before_events:
         primary["passive_events_before"] = before_events + list(primary.get("passive_events_before") or [])
 

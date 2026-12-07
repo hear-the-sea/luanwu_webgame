@@ -49,8 +49,8 @@ def test_luanwu_shop_page_shows_products_and_warehouse_coin_balance(django_user_
 
     assert response.status_code == second_page.status_code == 200
     assert response.context["chunqiu_coin_quantity"] == 12
-    assert len(response.context["luanwu_shop_products"]) == 14
-    assert len(second_page.context["luanwu_shop_products"]) == 14
+    assert len(response.context["luanwu_shop_products"]) == 15
+    assert len(second_page.context["luanwu_shop_products"]) == 15
     first_body = response.content.decode()
     second_body = second_page.content.decode()
     assert "乱舞商城" in first_body
@@ -154,6 +154,27 @@ def test_luanwu_shop_xisuidan_purchase_costs_eight_coins(django_user_model):
     assert result["granted_items"] == {"xisuidan": 1}
     assert InventoryItem.objects.get(manor=manor, template=coin).quantity == 2
     assert InventoryItem.objects.get(manor=manor, template=xisuidan).quantity == 1
+
+
+@pytest.mark.django_db
+def test_luanwu_shop_qizheng_xiangsheng_book_purchase_costs_fifty_coins(django_user_model):
+    user = django_user_model.objects.create_user(username="luanwu_shop_qizheng", password="pass123")
+    manor = ensure_manor(user)
+    coin = _create_item_template("chunqiu_coin", "春秋币", effect_type=ItemTemplate.EffectType.RESOURCE)
+    book = _create_item_template(
+        "book_qizheng_xiangsheng",
+        "《奇正相生》秘术",
+        effect_type=ItemTemplate.EffectType.SKILL_BOOK,
+        rarity="purple",
+    )
+    InventoryItem.objects.create(manor=manor, template=coin, quantity=55)
+
+    result = luanwu_shop.purchase_luanwu_shop_item(manor, "book_qizheng_xiangsheng")
+
+    assert result["total_cost"] == 50
+    assert result["granted_items"] == {"book_qizheng_xiangsheng": 1}
+    assert InventoryItem.objects.get(manor=manor, template=coin).quantity == 5
+    assert InventoryItem.objects.get(manor=manor, template=book).quantity == 1
 
 
 @pytest.mark.django_db

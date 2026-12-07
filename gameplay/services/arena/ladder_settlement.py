@@ -20,7 +20,7 @@ from gameplay.models import (
     Manor,
     Message,
 )
-from gameplay.services.arena.ring_rewards import credit_coins
+from gameplay.services.arena.helpers import credit_coins
 from gameplay.services.utils.messages import create_message
 
 from .ladder_core import (

@@ -575,22 +575,6 @@ def test_streak_wins_and_breaks_do_not_award_currency(ring_players, manor_factor
     assert ArenaRingTenure.objects.get(pk=broken["tenure_id"]).defenses == 0
 
 
-def test_streak_daily_limits_are_shared_across_tenures_and_reset_next_day(ring_players):
-    from gameplay.services.arena.ring_rewards import credit_streak_reward
-
-    a, _, _, _ = ring_players
-    today = timezone.localdate()
-    assert credit_streak_reward(a, 120, today) == 120
-    assert credit_streak_reward(a, 120, today) == 90
-    assert credit_streak_reward(a, 30, today) == 0
-    assert credit_streak_reward(a, 60, today, breaking=True) == 60
-    assert credit_streak_reward(a, 120, today, breaking=True) == 60
-    assert credit_streak_reward(a, 30, today, breaking=True) == 0
-    ResourceEvent.objects.filter(manor=a).update(created_at=timezone.now() - timedelta(days=1))
-    assert credit_streak_reward(a, 30, today) == 30
-    assert credit_streak_reward(a, 30, today, breaking=True) == 30
-
-
 def test_twenty_guest_limit_for_registration_update_and_challenge(ring_players):
     a, b, ga, gb = ring_players
     defenders = [ga] + [create_guest(a, ga.template, f"守擂门客{i}") for i in range(20)]
@@ -683,33 +667,6 @@ def test_ring_rejects_unknown_and_invalid_virtual_troops(ring_players):
             occupy(a, ga, {"unknown_ring_troop": count})
 
 
-def test_chunqiu_streak_daily_cap_and_next_day(ring_players):
-    from django.db import transaction
-
-    from gameplay.models import ArenaRingAction, InventoryItem, ItemTemplate
-    from gameplay.services.arena.ring_rewards import credit_streak_chunqiu_reward
-
-    a, b, _, _ = ring_players
-    ItemTemplate.objects.get_or_create(key="chunqiu_coin", defaults={"name": "春秋币"})
-    today = timezone.localdate()
-    with transaction.atomic():
-        for streak, expected in ((10, 12), (10, 9), (3, 0)):
-            granted = credit_streak_chunqiu_reward(a, streak, today)
-            assert granted == expected
-            ArenaRingAction.objects.create(
-                manor=b,
-                token=uuid4(),
-                kind="challenge",
-                result={
-                    "streak_reward_manor_id": a.pk,
-                    "streak_reward_date": today.isoformat(),
-                    "streak_chunqiu_coins": granted,
-                },
-            )
-        assert credit_streak_chunqiu_reward(a, 3, today + timedelta(days=1)) == 3
-    assert InventoryItem.objects.get(manor=a, template__key="chunqiu_coin").quantity == 24
-
-
 def test_ring_troop_capacity_is_total_across_types_and_selected_guests(ring_players):
     a, _, ga, _ = ring_players
     extra = create_guest(a, ga.template, "加派门客")
@@ -754,9 +711,9 @@ def test_two_challenges_per_holder_with_ten_minute_cooldown(ring_players, manor_
     from gameplay.services.arena import ring as service
 
     a, b, ga, gb = ring_players
-    occupied = occupy(a, ga)
     start = timezone.now().replace(hour=12, minute=0, second=0, microsecond=0)
     monkeypatch.setattr(service.timezone, "now", lambda: start)
+    occupied = occupy(a, ga)
 
     def simulate(**kwargs):
         return BattleReport(

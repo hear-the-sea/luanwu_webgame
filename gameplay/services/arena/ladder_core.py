@@ -29,8 +29,8 @@ from gameplay.models import (
     ResourceEvent,
 )
 from gameplay.services.action_points import consume_action_points, get_current_action_points
+from gameplay.services.arena.helpers import credit_coins
 from gameplay.services.arena.match_helpers import resolve_report_winner
-from gameplay.services.arena.ring_rewards import credit_coins
 from gameplay.services.arena.snapshots import ArenaGuestSnapshotProxy, build_entry_guest_snapshot
 from gameplay.services.arena.virtual_lineups import snapshot_power
 from gameplay.services.resources import log_resource_gain, spend_resources_locked

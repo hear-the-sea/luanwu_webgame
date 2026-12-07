@@ -13,7 +13,12 @@ from core.game_data.troop_device_bonus_display import format_aggregated_troop_de
 from gameplay.utils.template_loader import get_item_templates_by_keys
 from guests.models import Guest, GuestTemplate, SkillBook
 
-from .report_events import group_action_recovery_events, prepare_passive_display_events, report_event_side
+from .report_events import (
+    group_action_recovery_events,
+    group_inline_support_events,
+    prepare_passive_display_events,
+    report_event_side,
+)
 
 if TYPE_CHECKING:
     from .models import BattleReport
@@ -626,10 +631,12 @@ def build_rounds_display(
         attacker_lineup = _normalize_round_lineup_side(lineups.get("attacker"), avatar_map)
         defender_lineup = _normalize_round_lineup_side(lineups.get("defender"), avatar_map)
         events = group_action_recovery_events(
-            prepare_passive_display_events(
-                event
-                for event in (raw_round.get("events") or [])
-                if isinstance(event, dict) and not _is_dust_ruse_event(event)
+            group_inline_support_events(
+                prepare_passive_display_events(
+                    event
+                    for event in (raw_round.get("events") or [])
+                    if isinstance(event, dict) and not _is_dust_ruse_event(event)
+                )
             )
         )
         attacker_events = [event for event in events if report_event_side(event) == "attacker"]

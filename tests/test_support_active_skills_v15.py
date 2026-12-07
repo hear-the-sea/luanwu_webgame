@@ -557,7 +557,7 @@ def test_qizheng_pending_promotion_and_action_consumption():
 
 
 def test_battle_report_templates_render_support_active_events_and_ceyin_followup():
-    from battle.report_events import group_action_recovery_events
+    from battle.report_events import group_action_recovery_events, group_inline_support_events
     from battle.view_helpers import build_rounds_display
 
     passive_html = render_to_string(
@@ -662,14 +662,43 @@ def test_battle_report_templates_render_support_active_events_and_ceyin_followup
             "is_spectator": False,
         },
     )
-    assert 'class="event-support-active-row"' in rendered
+    assert 'class="event-support-active-row"' not in rendered
+    assert 'class="event-target-summary event-damage-summary event-support-active-entry"' in rendered
     assert 'class="event-passive-row"' not in rendered
-    assert "主动技能：" in rendered
     assert "策印合击" in rendered
     assert "奇正相生·出奇" in rendered
     assert "奇正相生·守正" in rendered
-    assert "由 奇正军师 施展" in rendered
+    assert "由 奇正军师 施展" not in rendered
     assert "施印军师【策印合击】引爆" in rendered
+    # 策印合击与奇正相生均合并在施法者自己的行动条内，不额外占用独立行动条，且显示在普通攻击上方。
+    assert not any(ev.get("type") == "passive" and ev.get("skill_label") == "主动技能" for ev in r1["left_events"])
+    ceyin_action = next(ev for ev in r1["left_events"] if ev.get("actor") == "施印军师")
+    assert [ev["effect"] for ev in ceyin_action["support_active_events_before"]] == ["策印合击"]
+    assert ceyin_action["support_active_events_before"][0]["target_name"] == "敌方武核"
+    ceyin_block = rendered[rendered.index("施印军师") : rendered.index("奇正军师")]
+    assert ceyin_block.index("策印合击") < ceyin_block.index("普通攻击：")
+    assert (
+        '对<strong class="event-target-name">敌方武核</strong>施展<span class="event-active-skill">策印合击</span>：施加策印（集火 2 回合，上限 4 层）'
+        in ceyin_block
+    )
+
+    qizheng_action = next(ev for ev in r1["left_events"] if ev.get("actor") == "奇正军师")
+    assert [ev["effect"] for ev in qizheng_action["support_active_events_before"]] == [
+        "奇正相生·出奇",
+        "奇正相生·守正",
+    ]
+    assert rendered.index("奇正相生·出奇") < rendered.index("奇正相生·守正")
+    qizheng_block = rendered[rendered.index("奇正军师") :]
+    assert qizheng_block.index("奇正相生·出奇") < qizheng_block.index("普通攻击：")
+    assert qizheng_block.index("奇正相生·守正") < qizheng_block.index("普通攻击：")
+    assert (
+        '对<strong class="event-target-name">主力武核</strong>施展<span class="event-active-skill">奇正相生·出奇</span>：运势+'
+        in qizheng_block
+    )
+    assert (
+        '对<strong class="event-target-name">前排重盾</strong>施展<span class="event-active-skill">奇正相生·守正</span>：所受伤害-20%'
+        in qizheng_block
+    )
 
     from django.template import Context, Engine
 
@@ -680,12 +709,69 @@ def test_battle_report_templates_render_support_active_events_and_ceyin_followup
     debugger_rendered = debugger_engine.get_template("battle_debugger/partials/event_list.html").render(
         Context({"round": sim.rounds[0], "side": "attacker", "side_name": "attacker"})
     )
-    assert "主动技能：策印合击" in debugger_rendered
-    assert "主动技能：奇正相生·出奇" in debugger_rendered
-    assert "主动技能：奇正相生·守正" in debugger_rendered
+    assert (
+        '对<strong class="event-target-name">敌方武核</strong>施展<span class="event-active-skill">策印合击</span>：施加策印（集火 2 回合，上限 4 层）'
+        in debugger_rendered
+    )
+    assert (
+        '对<strong class="event-target-name">主力武核</strong>施展<span class="event-active-skill">奇正相生·出奇</span>'
+        in debugger_rendered
+    )
+    assert (
+        '对<strong class="event-target-name">前排重盾</strong>施展<span class="event-active-skill">奇正相生·守正</span>'
+        in debugger_rendered
+    )
     assert "施印军师【策印合击】引爆" in debugger_rendered
 
-    # 五气朝元回血后紧跟策印合击时，策印合击保持独立行不被吞进 action_recovery_events_before。
+    # 兼容历史已入库的旧版 v15 战报：独立奇正相生与策印合击条目自动并入施法者行动条。
+    legacy_events = [
+        {
+            "type": "passive",
+            "skill_label": "主动技能",
+            "side": "attacker",
+            "unit": "主力武核",
+            "effect": "奇正相生·出奇",
+            "message": "由 奇正军师 施展：运势+48，伤害+17%（持续 2 次行动）",
+            "source_guest_id": 2,
+            "order": 1,
+        },
+        {
+            "type": "passive",
+            "skill_label": "主动技能",
+            "side": "attacker",
+            "unit": "前排重盾",
+            "effect": "奇正相生·守正",
+            "message": "由 奇正军师 施展：所受伤害-20%（持续 2 次行动）",
+            "healed": 4000,
+            "source_guest_id": 2,
+            "order": 2,
+        },
+        {"actor": "奇正军师", "actor_guest_id": 2, "target": "敌方武核", "side": "attacker", "damage": 400, "order": 3},
+        {
+            "type": "passive",
+            "skill_label": "主动技能",
+            "side": "attacker",
+            "unit": "施印军师",
+            "effect": "策印合击",
+            "message": "标记 敌方武核（集火 2 回合，上限 4 层）",
+            "order": 4,
+        },
+        {"actor": "施印军师", "target": "敌方武核", "side": "attacker", "damage": 350, "order": 5},
+    ]
+    merged_legacy = group_inline_support_events(legacy_events)
+    assert len(merged_legacy) == 2
+    assert merged_legacy[0]["actor"] == "奇正军师"
+    assert merged_legacy[0]["order"] == 1
+    assert [ev["detail_message"] for ev in merged_legacy[0]["support_active_events_before"]] == [
+        "运势+48，伤害+17%（持续 2 次行动）",
+        "所受伤害-20%（持续 2 次行动）",
+    ]
+    assert merged_legacy[1]["actor"] == "施印军师"
+    assert merged_legacy[1]["order"] == 2
+    assert merged_legacy[1]["support_active_events_before"][0]["target_name"] == "敌方武核"
+    assert merged_legacy[1]["support_active_events_before"][0]["detail_message"] == "施加策印（集火 2 回合，上限 4 层）"
+
+    # 五气朝元回血后紧跟独立策印合击时：完整展示链先归并策印、再归并五气朝元；单独调用恢复分组也不误吞主动技能。
     mixed = [
         {"type": "heal", "effect": "五气朝元", "side": "attacker", "unit": "施印军师", "healed": 500, "order": 1},
         {
@@ -699,6 +785,10 @@ def test_battle_report_templates_render_support_active_events_and_ceyin_followup
         },
         {"actor": "施印军师", "target": "敌方武核", "side": "attacker", "damage": 400, "order": 3},
     ]
+    grouped_full = group_action_recovery_events(group_inline_support_events(mixed))
+    assert len(grouped_full) == 1
+    assert grouped_full[0]["action_recovery_events_before"][0]["effect"] == "五气朝元"
+    assert grouped_full[0]["support_active_events_before"][0]["effect"] == "策印合击"
     grouped = group_action_recovery_events(mixed)
     assert len(grouped) == 3
     assert grouped[1]["effect"] == "策印合击"

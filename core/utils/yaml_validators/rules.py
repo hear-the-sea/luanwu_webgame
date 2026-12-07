@@ -24,14 +24,6 @@ def validate_arena_ring_rules(data: dict, *, file: str = "arena_ring_rules.yaml"
             result.add(file, str(key), "expected an integer")
         elif value < (0 if key == "cooldown_seconds" else 1):
             result.add(file, str(key), "integer is below the runtime minimum")
-    if result.errors:
-        return result
-
-    rules = {**RING_DEFAULT_RULES, **data}
-    if rules["inspection_income"] + rules["inspection_fee"] != rules["inspection_cost"]:
-        result.add(file, "inspection_cost", "inspection income and fee must equal the cost")
-    if rules["inspection_fee"] * 10 != rules["inspection_cost"]:
-        result.add(file, "inspection_fee", "inspection fee must be exactly ten percent of the cost")
     return result
 
 

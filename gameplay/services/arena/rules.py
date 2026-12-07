@@ -32,9 +32,9 @@ DEFAULT_ARENA_RULES: dict[str, Any] = {
     "rewards": {
         "base_participation_coins": 30,
         "rank_bonus_coins": {
-            1: 280,
-            2: 170,
-            3: 120,
+            1: 200,
+            2: 140,
+            3: 100,
             4: 90,
             5: 70,
             6: 60,

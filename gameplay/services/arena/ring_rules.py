@@ -30,17 +30,9 @@ def _cached_ring_rules() -> dict[str, Any]:
             minimum = 0 if key == "cooldown_seconds" else 1
             if isinstance(value, int) and not isinstance(value, bool) and value >= minimum:
                 rules[key] = value
-    if (
-        rules["inspection_income"] + rules["inspection_fee"] != rules["inspection_cost"]
-        or rules["inspection_fee"] * 10 != rules["inspection_cost"]
-    ):
-        for key in ("inspection_cost", "inspection_income", "inspection_fee"):
-            rules[key] = DEFAULT_RULES[key]
     return {
         **rules,
         "rings": RING_DEFINITIONS,
-        "streak_tiers": [(count, rules[f"streak_{count}_coins"]) for count in (3, 5, 10)],
-        "chunqiu_streak_tiers": [(count, rules[f"streak_{count}_chunqiu_coins"]) for count in (3, 5, 10)],
     }
 
 

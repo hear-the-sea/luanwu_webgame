@@ -438,6 +438,11 @@ def _apply_ceyin_heji(
 
     _sync_ceyin_target_weight(target)
     mark_active_skill_cooldown(actor, skill)
+    ceyin_detail = (
+        f"刷新策印（集火 {duration_rounds} 回合，补满 {max_charges} 层）"
+        if is_refresh
+        else f"施加策印（集火 {duration_rounds} 回合，上限 {max_charges} 层）"
+    )
     ceyin_message = (
         f"刷新 {target.name} 的策印（集火 {duration_rounds} 回合，补满 {max_charges} 层）"
         if is_refresh
@@ -449,8 +454,12 @@ def _apply_ceyin_heji(
             "skill_label": "主动技能",
             "side": actor.side,
             "unit": actor.name,
+            "target_name": target.name,
             "effect": str(skill.get("name") or "策印合击"),
+            "detail_message": ceyin_detail,
             "message": ceyin_message,
+            "source_actor": actor.name,
+            "source_guest_id": actor.guest_id,
             "target_guest_id": target.guest_id,
             "unit_state": snapshot_unit_state(actor),
         }
@@ -528,6 +537,7 @@ def _apply_qizheng_xiangsheng(
             "pending": duration if qi_defer else 0,
         }
 
+    qi_detail = f"运势+{int(luck_bonus)}，伤害+{int(round(dmg_bonus * 100))}%（持续 {duration} 次行动）"
     events.append(
         {
             "type": "passive",
@@ -535,7 +545,9 @@ def _apply_qizheng_xiangsheng(
             "side": actor.side,
             "unit": qi_target.name,
             "effect": "奇正相生·出奇",
-            "message": f"由 {actor.name} 施展：运势+{int(luck_bonus)}，伤害+{int(round(dmg_bonus * 100))}%（持续 {duration} 次行动）",
+            "detail_message": qi_detail,
+            "message": f"由 {actor.name} 施展：{qi_detail}",
+            "source_actor": actor.name,
             "source_guest_id": actor.guest_id,
             "unit_state": snapshot_unit_state(qi_target),
         }
@@ -596,11 +608,11 @@ def _apply_qizheng_xiangsheng(
 
     dr_pct = int(round((1.0 - zheng_dr_mult) * 100))
     if already_in_zheng:
-        zheng_message = f"由 {actor.name} 施展：刷新减伤{dr_pct}%（已在守正态，不重复回血）"
+        zheng_detail = f"刷新减伤{dr_pct}%（已在守正态，不重复回血）"
     elif healed == 0 and healed_this_round and 0 < zheng_target.hp < zheng_target.max_hp:
-        zheng_message = f"由 {actor.name} 施展：所受伤害-{dr_pct}%（本回合已触发守正回血）"
+        zheng_detail = f"所受伤害-{dr_pct}%（本回合已触发守正回血）"
     else:
-        zheng_message = f"由 {actor.name} 施展：所受伤害-{dr_pct}%（持续 {duration} 次行动）"
+        zheng_detail = f"所受伤害-{dr_pct}%（持续 {duration} 次行动）"
 
     zheng_event: dict[str, Any] = {
         "type": "passive",
@@ -608,7 +620,9 @@ def _apply_qizheng_xiangsheng(
         "side": actor.side,
         "unit": zheng_target.name,
         "effect": "奇正相生·守正",
-        "message": zheng_message,
+        "detail_message": zheng_detail,
+        "message": f"由 {actor.name} 施展：{zheng_detail}",
+        "source_actor": actor.name,
         "source_guest_id": actor.guest_id,
         "unit_state": snapshot_unit_state(zheng_target),
     }
