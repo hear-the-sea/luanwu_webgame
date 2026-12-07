@@ -3,7 +3,11 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from gameplay.services.arena.power_settings import current_arena_power_formula_version
-from gameplay.services.arena.virtual_lineups import LineupSelectionContext, evaluate_lineup_snapshots
+from gameplay.services.arena.virtual_lineups import (
+    LineupSelectionContext,
+    evaluate_lineup_snapshots,
+    lineup_power_bounds,
+)
 
 from .contracts import ArenaGrowthObjective
 
@@ -48,9 +52,39 @@ def _selected_power(
     *,
     objective: ArenaGrowthObjective,
     profile_id: int,
+    cache: dict[tuple[tuple[int, int], ...], tuple[int, bool]] | None = None,
 ) -> tuple[int, bool]:
+    if cache is not None and guest_powers in cache:
+        return cache[guest_powers]
     if len(guest_powers) < objective.critical_guest_count:
-        return sum(power for _guest_id, power in guest_powers), False
+        result = (sum(power for _guest_id, power in guest_powers), False)
+        if cache is not None:
+            cache[guest_powers] = result
+        return result
+    if objective.target_team_power > 0 and objective.critical_guest_count > 0:
+        maximum_lineup_size = len(guest_powers)
+        if objective.lineup_max_size is not None:
+            maximum_lineup_size = min(maximum_lineup_size, max(0, int(objective.lineup_max_size)))
+        if maximum_lineup_size > 0:
+            required_size = max(1, int(objective.critical_guest_count))
+            reference_size = min(required_size, maximum_lineup_size)
+            min_percent, max_percent = lineup_power_bounds(objective.lineup_mode)
+            ordered_powers = sorted(power for _guest_id, power in guest_powers)
+            max_legal_power = sum(ordered_powers[-maximum_lineup_size:])
+            # All legal powers are positive and evaluate_lineup_snapshots always seeds
+            # the top-k strongest window first, so when even the strongest legal lineup
+            # stays strictly below the window floor, its power is guaranteed exact.
+            if max_legal_power * 100 < objective.target_team_power * min_percent:
+                result = (max_legal_power, True)
+                if cache is not None:
+                    cache[guest_powers] = result
+                return result
+            min_legal_power = sum(ordered_powers[:reference_size])
+            if reference_size == required_size and min_legal_power * 100 > objective.target_team_power * max_percent:
+                result = (min_legal_power, True)
+                if cache is not None:
+                    cache[guest_powers] = result
+                return result
     snapshots = tuple(_power_snapshot(guest_id=guest_id, power=power) for guest_id, power in guest_powers)
     evaluation = evaluate_lineup_snapshots(
         snapshots,
@@ -66,13 +100,19 @@ def _selected_power(
         preferred_guest_count=objective.preferred_guest_count,
     )
     if evaluation.snapshots:
-        return int(evaluation.selected_power), True
+        result = (int(evaluation.selected_power), True)
+        if cache is not None:
+            cache[guest_powers] = result
+        return result
 
     # The arena selector returns no lineup only when every legal reference-size
     # combination is above the event window. Preserve the smallest possible
     # legal power so CandidateAssessment can reject the overshoot explicitly.
     minimum_legal_power = sum(sorted(power for _guest_id, power in guest_powers)[: objective.critical_guest_count])
-    return minimum_legal_power, True
+    result = (minimum_legal_power, True)
+    if cache is not None:
+        cache[guest_powers] = result
+    return result
 
 
 @dataclass(frozen=True, slots=True)
@@ -91,6 +131,7 @@ def project_arena_candidate_selected_power(
     newly_eligible_guest_power: tuple[int, int] | None = None,
     added_guest_powers: tuple[int, ...] = (),
     added_guest_id_start: int | None = None,
+    selected_power_cache: dict[tuple[tuple[int, int], ...], tuple[int, bool]] | None = None,
 ) -> ArenaSelectedPowerProjection:
     if not isinstance(objective, ArenaGrowthObjective):
         raise ArenaSelectedPowerProjectionError("objective must be an ArenaGrowthObjective")
@@ -122,11 +163,13 @@ def project_arena_candidate_selected_power(
         before_rows,
         objective=objective,
         profile_id=profile_id,
+        cache=selected_power_cache,
     )
     after_power, after_legal = _selected_power(
         tuple(sorted(projected.items())),
         objective=objective,
         profile_id=profile_id,
+        cache=selected_power_cache,
     )
     return ArenaSelectedPowerProjection(
         selected_power_before=before_power,

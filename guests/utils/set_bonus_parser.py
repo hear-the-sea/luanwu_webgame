@@ -18,14 +18,14 @@ def extract_raw_set_bonus_map(raw_bonus: Mapping[str, Any]) -> Any:
     return dict(raw_bonus)
 
 
-def parse_set_bonus_entries(raw_bonus: Any) -> list[dict[str, Any]]:
+def parse_set_bonus_entries(raw_bonus: Any, *, copy_combat_effects: bool = True) -> list[dict[str, Any]]:
     """Normalize dict/list/shorthand set_bonus into uniform tier dictionaries."""
     if not raw_bonus:
         return []
     if isinstance(raw_bonus, (list, tuple)):
         entries: list[dict[str, Any]] = []
         for item in raw_bonus:
-            entries.extend(parse_set_bonus_entries(item))
+            entries.extend(parse_set_bonus_entries(item, copy_combat_effects=copy_combat_effects))
         return entries
     if not isinstance(raw_bonus, dict):
         return []
@@ -38,7 +38,9 @@ def parse_set_bonus_entries(raw_bonus: Any) -> list[dict[str, Any]]:
         "bonus": stat_map,
     }
     if "combat_effects" in raw_bonus and isinstance(raw_bonus["combat_effects"], list):
-        entry["combat_effects"] = copy.deepcopy(raw_bonus["combat_effects"])
+        entry["combat_effects"] = (
+            copy.deepcopy(raw_bonus["combat_effects"]) if copy_combat_effects else raw_bonus["combat_effects"]
+        )
     if isinstance(raw_bonus.get("effect_description"), str) and raw_bonus["effect_description"].strip():
         entry["effect_description"] = raw_bonus["effect_description"].strip()
     return [entry]

@@ -12,6 +12,7 @@ from types import SimpleNamespace
 
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings")
 import django
+import pytest  # noqa: F401 - 启用隔离测试设置，避免 DJANGO_DEBUG=0 时要求 staticfiles manifest。
 django.setup()
 
 from django.template.loader import render_to_string

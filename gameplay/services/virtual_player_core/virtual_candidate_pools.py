@@ -588,15 +588,17 @@ def build_virtual_equipment_candidates(
     candidates: list[DevelopmentIntent] = []
     specs: dict[str, MaintenanceActionSpec] = {}
     sorted_templates = sorted(gear_templates, key=lambda item: (str(item.slot), str(item.key), int(item.id)))
+    formula_version = arena_power_formula_version()
     for guest in sorted(guests, key=lambda item: int(item.id)):
         if guest.status != GuestStatus.IDLE:
             continue
         guest_skill_keys = (
             None if guest_skill_keys_by_guest is None else tuple(guest_skill_keys_by_guest.get(int(guest.id), ()))
         )
+        guest_items = tuple(equipped_by_guest[int(guest.id)])
         before_power = _guest_power(guest, skill_keys=guest_skill_keys)
         same_slot_by_slot: dict[str, list[GearItem]] = defaultdict(list)
-        for item in equipped_by_guest[int(guest.id)]:
+        for item in guest_items:
             same_slot_by_slot[str(item.template.slot)].append(item)
         weakest_multi_slot_item: dict[str, GearItem] = {}
         if allow_multi_slot_replacement:
@@ -606,7 +608,7 @@ def build_virtual_equipment_candidates(
                         slot_items,
                         key=lambda existing: (
                             _guest_power(
-                                _project_guest_without_gear(guest, existing, equipped_items),
+                                _project_guest_without_gear(guest, existing, guest_items),
                                 skill_keys=guest_skill_keys,
                             ),
                             -int(existing.id),
@@ -631,7 +633,7 @@ def build_virtual_equipment_candidates(
             projected_guest = _project_virtual_gear_guest(
                 guest,
                 template,
-                equipped_items,
+                guest_items,
                 replaced_item=replaced_item,
             )
             after_power = calculate_guest_arena_power(
@@ -648,7 +650,7 @@ def build_virtual_equipment_candidates(
                 attack_bonus=int(getattr(projected_guest, "attack_bonus", 0) or 0),
                 troop_capacity=int(getattr(projected_guest, "troop_capacity", 0) or 0),
                 skill_keys=guest_skill_keys,
-                formula_version=arena_power_formula_version(),
+                formula_version=formula_version,
             )
             power_gain = max(0, after_power - before_power)
             if power_gain <= 0:

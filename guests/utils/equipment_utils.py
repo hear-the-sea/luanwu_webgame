@@ -58,12 +58,16 @@ def _collect_set_info(gear_items) -> Dict[str, Dict[str, object]]:
         if base_key and base_key != getattr(tpl, "key", "") and (not set_key or not set_bonus):
             base_keys.add(base_key)
 
-    base_set_info = {
-        key: (set_key, set_description, set_bonus)
-        for key, set_key, set_description, set_bonus in GearTemplate.objects.filter(key__in=base_keys).values_list(
-            "key", "set_key", "set_description", "set_bonus"
-        )
-    }
+    base_set_info = (
+        {
+            key: (set_key, set_description, set_bonus)
+            for key, set_key, set_description, set_bonus in GearTemplate.objects.filter(key__in=base_keys).values_list(
+                "key", "set_key", "set_description", "set_bonus"
+            )
+        }
+        if base_keys
+        else {}
+    )
 
     sets: Dict[str, Dict[str, object]] = {}
     for gear in gear_items:
@@ -81,7 +85,8 @@ def _collect_set_info(gear_items) -> Dict[str, Dict[str, object]]:
             raw_set_bonus = raw_set_bonus or inherited_set_info[2]
         if not set_key:
             continue
-        parsed_entries = parse_set_bonus_entries(raw_set_bonus)
+        # _collect_set_info 仅做只读汇总与一致性校验，compute_set_combat_effects 输出时会独立 deepcopy。
+        parsed_entries = parse_set_bonus_entries(raw_set_bonus, copy_combat_effects=False)
         bonus_definitions = [(entry.get("pieces"), entry["bonus"]) for entry in parsed_entries]
         if not bonus_definitions:
             continue

@@ -1546,6 +1546,22 @@ def _build_v2_maintenance_plan_from_profile(
         if guest.status == GuestStatus.IDLE
     )
     next_recruited_guest_id = max((int(guest.id) for guest in guests), default=0) + 1
+    guest_by_id = {int(guest.id): guest for guest in guests}
+    eligible_arena_power_by_guest_id = dict(eligible_arena_guest_powers)
+    arena_selected_power_cache: dict[tuple[tuple[int, int], ...], tuple[int, bool]] = {}
+
+    def _arena_guest_current_power(guest: Guest) -> int:
+        cached_power = eligible_arena_power_by_guest_id.get(int(guest.id))
+        if cached_power is not None:
+            return cached_power
+        return _guest_arena_power(
+            guest,
+            force=int(guest.force),
+            intellect=int(guest.intellect),
+            defense=int(guest.defense_stat),
+            agility=int(guest.agility),
+            skill_keys=tuple(guest_skill_keys_by_guest.get(int(guest.id), ())),
+        )
 
     def _arena_candidate_power_projection(
         candidate: DevelopmentIntent,
@@ -1584,14 +1600,7 @@ def _build_v2_maintenance_plan_from_profile(
                     newly_eligible_guest_power = projected_row
         elif candidate.action_kind == "training":
             training_guest = candidate_metadata[candidate.business_key][0]
-            current_power = _guest_arena_power(
-                training_guest,
-                force=int(training_guest.force),
-                intellect=int(training_guest.intellect),
-                defense=int(training_guest.defense_stat),
-                agility=int(training_guest.agility),
-                skill_keys=tuple(guest_skill_keys_by_guest.get(int(training_guest.id), ())),
-            )
+            current_power = _arena_guest_current_power(training_guest)
             projected_delta = int(
                 candidate.strength_after.components["arena_lineup_power"]
                 - candidate.strength_before.components["arena_lineup_power"]
@@ -1604,15 +1613,8 @@ def _build_v2_maintenance_plan_from_profile(
             equipment_spec = typed_action_specs.get(candidate.business_key)
             if not isinstance(equipment_spec, EquipmentEquipActionSpec):
                 raise V2MaintenanceError("equipment candidate is missing its projection metadata")
-            equipment_guest = next(guest for guest in guests if int(guest.id) == int(equipment_spec.guest_id))
-            current_power = _guest_arena_power(
-                equipment_guest,
-                force=int(equipment_guest.force),
-                intellect=int(equipment_guest.intellect),
-                defense=int(equipment_guest.defense_stat),
-                agility=int(equipment_guest.agility),
-                skill_keys=tuple(guest_skill_keys_by_guest.get(int(equipment_guest.id), ())),
-            )
+            equipment_guest = guest_by_id[int(equipment_spec.guest_id)]
+            current_power = _arena_guest_current_power(equipment_guest)
             projected_delta = int(
                 candidate.strength_after.components["arena_lineup_power"]
                 - candidate.strength_before.components["arena_lineup_power"]
@@ -1625,15 +1627,8 @@ def _build_v2_maintenance_plan_from_profile(
             skill_spec = typed_action_specs.get(candidate.business_key)
             if not isinstance(skill_spec, SkillLearningActionSpec):
                 raise V2MaintenanceError("skill candidate is missing its projection metadata")
-            skill_guest = next(guest for guest in guests if int(guest.id) == int(skill_spec.guest_id))
-            current_power = _guest_arena_power(
-                skill_guest,
-                force=int(skill_guest.force),
-                intellect=int(skill_guest.intellect),
-                defense=int(skill_guest.defense_stat),
-                agility=int(skill_guest.agility),
-                skill_keys=tuple(guest_skill_keys_by_guest.get(int(skill_guest.id), ())),
-            )
+            skill_guest = guest_by_id[int(skill_spec.guest_id)]
+            current_power = _arena_guest_current_power(skill_guest)
             projected_delta = int(
                 candidate.strength_after.components["arena_lineup_power"]
                 - candidate.strength_before.components["arena_lineup_power"]
@@ -1653,6 +1648,7 @@ def _build_v2_maintenance_plan_from_profile(
             newly_eligible_guest_power=newly_eligible_guest_power,
             added_guest_powers=added_guest_powers,
             added_guest_id_start=added_guest_id_start,
+            selected_power_cache=arena_selected_power_cache,
         )
 
     candidate_assessments: list[CandidateAssessment] = []

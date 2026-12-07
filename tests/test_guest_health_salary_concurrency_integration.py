@@ -72,11 +72,16 @@ def test_locked_passive_recovery_preserves_concurrent_daily_loyalty_increment(
     errors: list[BaseException] = []
     result_guard = threading.Lock()
 
-    def _recover_guest_hp_with_pause(locked_guest: Guest, *, now) -> None:
+    def _recover_guest_hp_with_pause(
+        locked_guest: Guest,
+        *,
+        now,
+        hp_multiplier: float | None = None,
+    ) -> None:
         recovery_lock_held.set()
         if not release_recovery.wait(timeout=10):
             raise TimeoutError("timed out waiting to release passive recovery")
-        original_recover_guest_hp(locked_guest, now=now)
+        original_recover_guest_hp(locked_guest, now=now, hp_multiplier=hp_multiplier)
 
     monkeypatch.setattr(
         health_service,
