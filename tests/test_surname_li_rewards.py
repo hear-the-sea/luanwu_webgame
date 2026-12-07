@@ -45,19 +45,38 @@ def test_surname_li_content_matches_snapshot_and_current_balance_overrides():
             "enemy_troops": {"dao_sheng": 950, "qiang_wang": 500},
             "enemy_technology": {"level": 10, "guest_level": 100, "guest_bonus": 0.35},
         }
-        assert {field: missions[key][field] for field in snapshot} == expected
+        mission_defaults = {"is_defense": False, "probability_drop_table": {}}
+        assert {field: missions[key].get(field, mission_defaults.get(field)) for field in snapshot} == expected
+    cleaned_chest_meta_keys = {
+        "show_reward_probabilities",
+        "mission_key",
+        "reward_theme",
+        "reward_balance_version",
+        "experience_fruit_source",
+        "blueprint_material_support",
+        "blueprint_forging_requirements",
+    }
     chest_expected_overrides = {
         "mission_chest_v3_surname_legend_li": {
-            "description": "守护李氏传承所得的宝箱。开启后获得李子×2，并有机会获得李氏卡、恶人卡以及青霜鹿、龙睛珠。",
+            "description": "守护李氏传承所得的宝箱。开启后必得李子×2、恶人卡×1，并有机会获得李氏卡以及青霜鹿、龙睛珠。",
             "effect_payload": {
                 **{
                     k: v
                     for k, v in rules.ITEM_DEFAULTS["mission_chest_v3_surname_legend_li"]["effect_payload"].items()
-                    if k != "show_reward_probabilities"
+                    if k not in cleaned_chest_meta_keys
                 },
-                "reward_theme": "木子传承：李子、李氏卡、恶人卡与青霜鹿/龙睛珠",
+                "item_rewards": [
+                    {"item_key": "li_plum", "min_quantity": 2, "max_quantity": 2},
+                    {"item_key": "villain_card", "min_quantity": 1, "max_quantity": 1},
+                ],
                 "random_item_groups": [
-                    *rules.ITEM_DEFAULTS["mission_chest_v3_surname_legend_li"]["effect_payload"]["random_item_groups"],
+                    {
+                        "label": "li_clan_card",
+                        "chance": 0.3,
+                        "min_quantity": 1,
+                        "max_quantity": 1,
+                        "choices": [{"item_key": "li_clan_card", "weight": 1}],
+                    },
                     {
                         "label": "木子紫珍",
                         "chance": 0.15,
@@ -219,8 +238,9 @@ def test_forward_balance_migrations_match_yaml_and_preserve_player_data(surname_
 
     mission = MissionTemplate.objects.get(key="surname_legend_li")
     mission_yaml = next(row for row in _yaml("mission_templates.yaml")["missions"] if row["key"] == mission.key)
+    mission_defaults = {"is_defense": False, "probability_drop_table": {}}
     for field in rules.MISSION_DEFAULTS[mission.key]:
-        assert getattr(mission, field) == mission_yaml[field]
+        assert getattr(mission, field) == mission_yaml.get(field, mission_defaults.get(field))
     for entries in _yaml("guests/surname_li.yaml")["heroes"].values():
         for entry in entries:
             template = GuestTemplate.objects.get(key=entry["key"])

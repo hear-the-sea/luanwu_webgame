@@ -8,7 +8,6 @@ heroes:
       default_gender: male
       default_morality: 52
       recruitable: false
-      is_world_unique: false
       flavor: >-
         尾张国织田家嫡子，早年行事乖张不羁，身着奇装穿梭街市，被世人讥为“尾张大傻瓜”。然而桶狭间雷雨夜，他仅率数千奇兵突袭今川义元本阵，一战斩杀东海道第一弓取，自此龙出尾张、威震天下。其后推行“乐市乐座”打破商座垄断、建安土城俯瞰琵琶湖、于长筱之战以铁炮三段击粉碎武田骑兵神话，更以“天下布武”为印，誓要以烈火与铁血重塑旧礼崩坏的乱世秩序。画中身披黑金南蛮具足、肩悬绯红大氅的身影，正如其舍守求攻、快绝千军的锋芒——即便本能寺冲天火光令霸业中折，那一曲“人生五十年”的决绝豪情，仍令他成为战国群雄中最耀眼夺目的第六天魔王。
       growth_range: [8, 13]
@@ -32,7 +31,6 @@ heroes:
       default_gender: male
       default_morality: 52
       recruitable: false
-      is_world_unique: false
       flavor: >-
         身披南蛮黑金具足、肩悬绯红大氅的尾张霸主。他在「战国风华录」的幻阵中亲居中军，执「天下布武」之威统御群豪，挥刃破阵势不可挡。
       growth_range: [8, 13]
@@ -271,7 +269,6 @@ heroes:
       default_gender: male
       default_morality: 72
       recruitable: false
-      is_world_unique: false
       flavor: >-
         手摇军配团扇、稳坐风林火山战旗之下的甲斐之虎，在「战国风华录」中立于前阵招锋承伤、如山不动。
       growth_range: [6, 12]
@@ -293,7 +290,6 @@ heroes:
       default_gender: male
       default_morality: 92
       recruitable: false
-      is_world_unique: false
       flavor: >-
         素白僧巾迎风猎猎、高擎“毗”字战旗突入阵中的越后军神，在「战国风华录」侧翼以连环剑势横扫千军。
       growth_range: [6, 12]
@@ -314,7 +310,6 @@ heroes:
       default_gender: male
       default_morality: 90
       recruitable: false
-      is_world_unique: false
       flavor: >-
         头戴赤鹿角兜、手挺十文字枪破风疾进的赤备先锋，在「战国风华录」中如流星贯月直取敌方要害。
       growth_range: [6, 12]
@@ -335,7 +330,6 @@ heroes:
       default_gender: male
       default_morality: 76
       recruitable: false
-      is_world_unique: false
       flavor: >-
         执三矢坐镇后阵的西国谋神，在「战国风华录」中静水筹谋、频发奇策牵制全局攻势。
       growth_range: [6, 12]
@@ -358,7 +352,6 @@ heroes:
       default_gender: male
       default_morality: 92
       recruitable: false
-      is_world_unique: false
       flavor: >-
         美浓猛将森可成三子，本名成利，年少便入仕织田信长帐前担任近侍小姓。画中他着紫袍乌帽子、双手恭谨奉持信长佩刀，容止清俊而目光警敏；平日传令机密、斡旋大名、体察主君微意无一不中，深得信长倚重。天正十年六月本能寺烈焰骤起，面对叛军重重铁甲围杀，年仅十八岁的兰丸毫无惧色，执长枪奋身迎敌、寸步不退，直至力竭同殉火海。虽为蓝阶门客，却身负超群先手敏捷与灵巧气运，恰如乱世烽烟中最清澈炽烈的一柄忠侍快刃。
       growth_range: [6, 9]

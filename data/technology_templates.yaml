@@ -16,13 +16,10 @@ upgrade_profiles:
 categories:
   - key: basic
     name: 基本技术
-    description: 庄园运营的基本功，不学的话连门都出不了
   - key: martial
     name: 武艺技术
-    description: 让你的兵哥哥们打架更猛的秘籍
   - key: production
     name: 生产技术
-    description: 搞钱搞粮搞装备，发家致富全靠它
 
 technologies:
   # ==================== 基本技术 ====================
@@ -68,6 +65,7 @@ technologies:
     upgrade_cost_budget: 3000000
     cost_curve: 1.20
 
+  # ==================== 生产技术 ====================
   - key: horsemanship
     name: 驯马术
     category: production
@@ -240,7 +238,6 @@ technologies:
     troop_class: qiang
     description: 你敢打我？我还手！礼尚往来懂不懂。升级提升反击概率，反击伤害最多按当前1000名护院计算
     effect_type: counter_attack_chance
-    base_damage: 0.30
     effect_per_level: 0.10
     max_level: 5
     base_cost: 20000
@@ -292,7 +289,6 @@ technologies:
     troop_class: jian
     description: 自带刺甲，打我一下你也疼，公平交易。升级提升反伤比例
     effect_type: damage_reflect
-    base_damage: 0.10
     effect_per_level: 0.05
     max_level: 5
     base_cost: 20000
@@ -303,7 +299,6 @@ technologies:
     troop_class: jian
     description: 剑比人快，还没开打剑就飞出去了。升级提升先手伤害
     effect_type: preemptive_strike
-    base_damage: 0.50
     effect_per_level: 0.10
     max_level: 5
     base_cost: 20000
@@ -365,7 +360,6 @@ technologies:
     troop_class: quan
     description: 打着打着血就回来了，神奇不神奇。升级提升回血概率（进攻恢复当前生命10%，防守恢复13%；当前兵力超过1000名后超出部分递减，单次最多按等效2000名护院计算）
     effect_type: battle_heal_chance
-    base_heal: 0.10
     effect_per_level: 0.10
     max_level: 5
     base_cost: 20000
@@ -417,7 +411,6 @@ technologies:
     troop_class: gong
     description: 射程拉满，敌人还没看清你在哪就中箭了。升级提升远程伤害
     effect_type: extra_range
-    base_damage: 0.35
     effect_per_level: 0.10
     max_level: 5
     base_cost: 20000
@@ -449,6 +442,7 @@ technologies:
     upgrade_cost_budget: 8000000
     cost_curve: 1.02
 
+  # ==================== 武艺技术 - 造兵术 ====================
   - key: dao_recruit
     name: 造兵术-刀
     category: martial

@@ -45,7 +45,6 @@ cycle:
 ranking_rewards:
 - min_rank: 1
   max_rank: 1
-  min_floor: 30
   arena_coins: 600
   silver: 500000
   bound_items:
@@ -56,7 +55,6 @@ ranking_rewards:
     super_guest_disguise_card: 1
 - min_rank: 2
   max_rank: 3
-  min_floor: 30
   arena_coins: 400
   silver: 350000
   bound_items:
@@ -65,7 +63,6 @@ ranking_rewards:
     xidianka: 3
 - min_rank: 4
   max_rank: 10
-  min_floor: 30
   arena_coins: 250
   silver: 220000
   bound_items:
@@ -75,7 +72,6 @@ ranking_rewards:
     xidianka: 1
 - min_rank: 11
   max_rank: 30
-  min_floor: 30
   arena_coins: 150
   silver: 120000
   bound_items:
@@ -84,7 +80,6 @@ ranking_rewards:
     mission_card: 3
 - min_rank: 31
   max_rank: 50
-  min_floor: 30
   arena_coins: 80
   silver: 60000
   bound_items:
@@ -92,6 +87,8 @@ ranking_rewards:
     experience_peach: 5
     chunqiu_coin: 1
 floors:
+
+# ---------- 第 1 层 ----------
 - floor: 1
   title: 初窥演武·哨卡试剑
   required_teams: 1
@@ -99,7 +96,6 @@ floors:
   waves:
   - name: 初阵巡哨
     enemy_level: 32
-    hp_scale: 1.0
     stat_scale: 0.54
     guests:
     - key: task_cultivation_road_blade
@@ -123,6 +119,8 @@ floors:
   feature_tag: 基础试炼
   mechanic_summary: 标准 5 人演武阵列，无额外词缀限制。
   counter_tip: 派遣主力 5 人小队即可轻松拿下首胜。
+
+# ---------- 第 2 层 ----------
 - floor: 2
   title: 初窥演武·双锋交错
   required_teams: 1
@@ -130,7 +128,6 @@ floors:
   waves:
   - name: 山道守卫
     enemy_level: 36
-    hp_scale: 1.0
     stat_scale: 0.57
     guests:
     - key: task_cultivation_road_blade
@@ -159,6 +156,8 @@ floors:
     military:
       force: 1.12
       luck: 1.1
+
+# ---------- 第 3 层 ----------
 - floor: 3
   title: 初窥演武·连弩伏兵
   required_teams: 1
@@ -166,7 +165,6 @@ floors:
   waves:
   - name: 林间伏阵
     enemy_level: 40
-    hp_scale: 1.0
     stat_scale: 0.61
     guests:
     - key: task_legend_crane_attendant
@@ -200,6 +198,8 @@ floors:
       luck: 1.12
   defender_attr_scales:
     defense: 1.15
+
+# ---------- 第 4 层 ----------
 - floor: 4
   title: 初窥演武·三合破阵
   required_teams: 1
@@ -207,7 +207,6 @@ floors:
   waves:
   - name: 铁甲前锋
     enemy_level: 39
-    hp_scale: 1.0
     stat_scale: 0.44
     guests:
     - key: task_legend_shrimp_vanguard
@@ -241,6 +240,8 @@ floors:
   mechanic_summary: 狭路三合擂台，本层每队最多出战 3 名门客。
   counter_tip: 挑选最强的 3 名核心主力上阵，以少胜多。
   max_guests_per_team: 3
+
+# ---------- 第 5 层 ----------
 - floor: 5
   title: 秘境首领·乌鳞寨主
   required_teams: 1
@@ -248,7 +249,6 @@ floors:
   waves:
   - name: 乌鳞寨本阵
     enemy_level: 48
-    hp_scale: 1.0
     stat_scale: 0.68
     guests:
     - key: guild_wulinzhai_zhai_zhu
@@ -287,6 +287,8 @@ floors:
   counter_tip: 用高敏前锋抢夺先攻或前排扛住首轮夜袭后反击。
   defender_attr_scales:
     agility: 1.12
+
+# ---------- 第 6 层 ----------
 - floor: 6
   title: 进阶试炼·护法初现
   required_teams: 1
@@ -294,7 +296,6 @@ floors:
   waves:
   - name: 幽谷守门
     enemy_level: 52
-    hp_scale: 1.0
     stat_scale: 0.68
     guests:
     - key: task_cultivation_vajra_guard
@@ -333,6 +334,8 @@ floors:
     all:
       force: 1.08
       intellect: 1.08
+
+# ---------- 第 7 层 ----------
 - floor: 7
   title: 进阶试炼·东海潮音
   required_teams: 1
@@ -340,7 +343,6 @@ floors:
   waves:
   - name: 龙宫巡军
     enemy_level: 55
-    hp_scale: 1.0
     stat_scale: 0.68
     guests:
     - key: task_legend_crab_general
@@ -379,6 +381,8 @@ floors:
       defense: 1.1
   defender_attr_scales:
     intellect: 1.15
+
+# ---------- 第 8 层 ----------
 - floor: 8
   title: 进阶试炼·西凉铁骑阵
   required_teams: 1
@@ -386,7 +390,6 @@ floors:
   waves:
   - name: 铁骑前哨
     enemy_level: 59
-    hp_scale: 1.0
     stat_scale: 0.68
     guests:
     - key: guild_blackwind_assault_blade
@@ -422,6 +425,8 @@ floors:
   feature_tag: 铁骑军阵
   mechanic_summary: 守军携带 15 名嗜血铁骑督战先攻（我方依然零兵损）。
   counter_tip: 多配范围伤害技能，快速清掉铁骑随从后集火守将。
+
+# ---------- 第 9 层 ----------
 - floor: 9
   title: 进阶试炼·梅山啸林
   required_teams: 1
@@ -429,7 +434,6 @@ floors:
   waves:
   - name: 梅山精锐
     enemy_level: 62
-    hp_scale: 1.0
     stat_scale: 0.5
     guests:
     - key: task_legend_meishan_guard
@@ -462,6 +466,8 @@ floors:
   attacker_bonuses:
     all:
       agility: 1.15
+
+# ---------- 第 10 层 ----------
 - floor: 10
   title: 秘境首领·燕山铁背熊
   required_teams: 1
@@ -469,7 +475,6 @@ floors:
   waves:
   - name: 燕山铁寨阵
     enemy_level: 66
-    hp_scale: 1.0
     stat_scale: 0.68
     guests:
     - key: task_zhanlong_tiebeixiong
@@ -513,6 +518,8 @@ floors:
       luck: 1.15
   defender_attr_scales:
     defense: 1.2
+
+# ---------- 第 11 层 ----------
 - floor: 11
   title: 群雄试剑·陷阵高顺
   required_teams: 1
@@ -520,7 +527,6 @@ floors:
   waves:
   - name: 陷阵军
     enemy_level: 69
-    hp_scale: 1.0
     stat_scale: 0.58
     guests:
     - key: task_baimenlou_gaoshun
@@ -566,6 +572,8 @@ floors:
   attacker_bonuses:
     military:
       force: 1.12
+
+# ---------- 第 12 层 ----------
 - floor: 12
   title: 群雄试剑·血旗合围
   required_teams: 1
@@ -573,7 +581,6 @@ floors:
   waves:
   - name: 血旗护镖阵
     enemy_level: 71
-    hp_scale: 1.0
     stat_scale: 0.66
     guests:
     - key: guild_bloodflag_head_escort
@@ -620,6 +627,8 @@ floors:
       intellect: 1.1
   defender_attr_scales:
     agility: 1.1
+
+# ---------- 第 13 层 ----------
 - floor: 13
   title: 群雄试剑·龙宫御阵
   required_teams: 1
@@ -627,7 +636,6 @@ floors:
   waves:
   - name: 龙宫禁军
     enemy_level: 74
-    hp_scale: 1.0
     stat_scale: 0.6
     guests:
     - key: task_legend_east_sea_dragon
@@ -674,6 +682,8 @@ floors:
     military:
       force: 1.1
       agility: 1.1
+
+# ---------- 第 14 层 ----------
 - floor: 14
   title: 群雄试剑·西凉神速
   required_teams: 1
@@ -681,7 +691,6 @@ floors:
   waves:
   - name: 锦马超急袭阵
     enemy_level: 76
-    hp_scale: 1.0
     stat_scale: 0.5
     guests:
     - key: task_zhanlong_machao
@@ -719,6 +728,8 @@ floors:
       luck: 1.1
   defender_attr_scales:
     agility: 1.18
+
+# ---------- 第 15 层 ----------
 - floor: 15
   title: 秘境首领·白门楼张辽
   required_teams: 1
@@ -726,7 +737,6 @@ floors:
   waves:
   - name: 白门楼死战阵
     enemy_level: 79
-    hp_scale: 1.0
     stat_scale: 0.59
     guests:
     - key: task_baimenlou_zhangliao
@@ -777,6 +787,8 @@ floors:
       hp: 1.1
   defender_attr_scales:
     agility: 1.15
+
+# ---------- 第 16 层 ----------
 - floor: 16
   title: 双阵连关·黑风前哨
   required_teams: 2
@@ -784,7 +796,6 @@ floors:
   waves:
   - name: 前锋阵
     enemy_level: 79
-    hp_scale: 1.0
     stat_scale: 0.62
     guests:
     - key: guild_blackwind_assault_blade
@@ -811,7 +822,6 @@ floors:
       target_hp: 23500
   - name: 中军阵
     enemy_level: 74
-    hp_scale: 1.0
     stat_scale: 0.57
     guests:
     - key: guild_blackwind_gate_overseer
@@ -843,6 +853,8 @@ floors:
   feature_tag: 双阵接力
   mechanic_summary: 首道双阵接力关：需派遣 2 支不重复的 5 人队伍连破两阵。
   counter_tip: 前锋阵迎敌较强，建议 1 队放主核、2 队放次主力。
+
+# ---------- 第 17 层 ----------
 - floor: 17
   title: 双阵连关·水陆并进
   required_teams: 2
@@ -850,7 +862,6 @@ floors:
   waves:
   - name: 前锋阵
     enemy_level: 78
-    hp_scale: 1.0
     stat_scale: 0.58
     guests:
     - key: task_legend_shrimp_vanguard
@@ -880,7 +891,6 @@ floors:
       dao_ba: 35
   - name: 中军阵
     enemy_level: 72
-    hp_scale: 1.0
     stat_scale: 0.53
     guests:
     - key: task_legend_east_sea_dragon
@@ -920,6 +930,8 @@ floors:
     civil:
       intellect: 1.12
       luck: 1.12
+
+# ---------- 第 18 层 ----------
 - floor: 18
   title: 双阵连关·虎豹两翼
   required_teams: 2
@@ -927,7 +939,6 @@ floors:
   waves:
   - name: 前锋阵
     enemy_level: 79
-    hp_scale: 1.0
     stat_scale: 0.58
     guests:
     - key: task_zhanlong_tiebeixiong
@@ -956,7 +967,6 @@ floors:
       target_hp: 24000
   - name: 中军阵
     enemy_level: 73
-    hp_scale: 1.0
     stat_scale: 0.54
     guests:
     - key: task_zhanlong_caochun
@@ -998,6 +1008,8 @@ floors:
     military:
       defense: 1.12
       force: 1.1
+
+# ---------- 第 19 层 ----------
 - floor: 19
   title: 双阵连关·五虎分兵
   required_teams: 2
@@ -1005,7 +1017,6 @@ floors:
   waves:
   - name: 前锋阵
     enemy_level: 80
-    hp_scale: 1.0
     stat_scale: 0.53
     guests:
     - key: task_zhanlong_machao
@@ -1035,7 +1046,6 @@ floors:
       target_hp: 22000
   - name: 中军阵
     enemy_level: 74
-    hp_scale: 1.0
     stat_scale: 0.49
     guests:
     - key: task_zhanlong_guanyu
@@ -1077,6 +1087,8 @@ floors:
     all:
       force: 1.1
       intellect: 1.1
+
+# ---------- 第 20 层 ----------
 - floor: 20
   title: 秘境首领·光明双使与教主
   required_teams: 2
@@ -1084,7 +1096,6 @@ floors:
   waves:
   - name: 前锋阵
     enemy_level: 82
-    hp_scale: 1.0
     stat_scale: 0.59
     guests:
     - key: arena_gl_top_yang_xiao_guard
@@ -1115,7 +1126,6 @@ floors:
       target_hp: 26000
   - name: 中军阵
     enemy_level: 76
-    hp_scale: 1.0
     stat_scale: 0.54
     guests:
     - key: arena_gl_top_zhang_wuji_boss
@@ -1159,6 +1169,8 @@ floors:
       hp: 1.1
   defender_attr_scales:
     intellect: 1.15
+
+# ---------- 第 21 层 ----------
 - floor: 21
   title: 双阵连关·黑风总镇
   required_teams: 2
@@ -1166,7 +1178,6 @@ floors:
   waves:
   - name: 前锋阵
     enemy_level: 83
-    hp_scale: 1.0
     stat_scale: 0.76
     guests:
     - key: guild_blackwind_assault_blade
@@ -1198,7 +1209,6 @@ floors:
       quan_wang: 35
   - name: 中军阵
     enemy_level: 77
-    hp_scale: 1.0
     stat_scale: 0.7
     guests:
     - key: guild_blackwind_gate_general
@@ -1236,6 +1246,8 @@ floors:
   counter_tip: 前锋阵高输出快速突破拳王护盾，再与总镇周旋。
   defender_attr_scales:
     defense: 1.12
+
+# ---------- 第 22 层 ----------
 - floor: 22
   title: 双阵连关·九阴论剑
   required_teams: 2
@@ -1243,7 +1255,6 @@ floors:
   waves:
   - name: 前锋阵
     enemy_level: 84
-    hp_scale: 1.0
     stat_scale: 0.54
     guests:
     - key: task_legend_erlang_shen
@@ -1267,7 +1278,6 @@ floors:
       target_hp: 23000
   - name: 中军阵
     enemy_level: 78
-    hp_scale: 1.0
     stat_scale: 0.5
     guests:
     - key: task_huashan_huang_shang
@@ -1306,6 +1316,8 @@ floors:
     military:
       force: 1.12
       luck: 1.1
+
+# ---------- 第 23 层 ----------
 - floor: 23
   title: 双阵连关·姓氏恶来
   required_teams: 2
@@ -1313,7 +1325,6 @@ floors:
   waves:
   - name: 前锋阵
     enemy_level: 86
-    hp_scale: 1.0
     stat_scale: 0.64
     guests:
     - key: task_zhanlong_caochun
@@ -1343,7 +1354,6 @@ floors:
       target_hp: 30500
   - name: 中军阵
     enemy_level: 80
-    hp_scale: 1.0
     stat_scale: 0.58
     guests:
     - key: task_surname_li_elai
@@ -1384,6 +1394,8 @@ floors:
       defense: 1.15
   defender_attr_scales:
     force: 1.15
+
+# ---------- 第 24 层 ----------
 - floor: 24
   title: 双阵连关·无双门神
   required_teams: 2
@@ -1391,7 +1403,6 @@ floors:
   waves:
   - name: 前锋阵
     enemy_level: 87
-    hp_scale: 1.0
     stat_scale: 0.6
     guests:
     - key: task_baimenlou_zhangliao
@@ -1422,7 +1433,6 @@ floors:
       target_hp: 31000
   - name: 中军阵
     enemy_level: 81
-    hp_scale: 1.0
     stat_scale: 0.55
     guests:
     - key: task_baimenlou_lvbu
@@ -1465,6 +1475,8 @@ floors:
       force: 1.12
       intellect: 1.12
       agility: 1.08
+
+# ---------- 第 25 层 ----------
 - floor: 25
   title: 秘境首领·龙胆常胜赵云
   required_teams: 2
@@ -1472,7 +1484,6 @@ floors:
   waves:
   - name: 精骑卫阵
     enemy_level: 88
-    hp_scale: 1.0
     stat_scale: 0.575
     guests:
     - key: task_zhanlong_guanyu
@@ -1509,7 +1520,6 @@ floors:
       target_hp: 23500
   - name: 常胜中军
     enemy_level: 82
-    hp_scale: 1.0
     stat_scale: 0.535
     guests:
     - key: task_zhanlong_zhaoyun
@@ -1552,6 +1562,8 @@ floors:
   counter_tip: 中军阵需兼具坦度与群伤，先扫清铁骑再集火赵云不屈。
   defender_attr_scales:
     agility: 1.15
+
+# ---------- 第 26 层 ----------
 - floor: 26
   title: 三军接力·白门群雄
   required_teams: 3
@@ -1559,7 +1571,6 @@ floors:
   waves:
   - name: 破阵先锋
     enemy_level: 86
-    hp_scale: 1.0
     stat_scale: 0.67
     guests:
     - key: task_baimenlou_zangba
@@ -1586,7 +1597,6 @@ floors:
       target_hp: 34500
   - name: 中军护法
     enemy_level: 80
-    hp_scale: 1.0
     stat_scale: 0.62
     guests:
     - key: task_baimenlou_zhangliao
@@ -1614,7 +1624,6 @@ floors:
       target_hp: 30500
   - name: 秘境主将
     enemy_level: 74
-    hp_scale: 1.0
     stat_scale: 0.57
     guests:
     - key: task_baimenlou_lvbu
@@ -1642,6 +1651,8 @@ floors:
   feature_tag: 三军接力
   mechanic_summary: 首道三军接力试炼：需 3 支不重复队伍（最多 15 人）连克三阵。
   counter_tip: 第 1 阵最厚重，主队打 1 阵、次主队打 3 阵、替补稳守 2 阵。
+
+# ---------- 第 27 层 ----------
 - floor: 27
   title: 三军接力·天门封榜
   required_teams: 3
@@ -1649,7 +1660,6 @@ floors:
   waves:
   - name: 破阵先锋
     enemy_level: 88
-    hp_scale: 1.0
     stat_scale: 0.55
     guests:
     - key: task_legend_crab_general
@@ -1677,7 +1687,6 @@ floors:
       target_hp: 33500
   - name: 中军护法
     enemy_level: 82
-    hp_scale: 1.0
     stat_scale: 0.52
     guests:
     - key: task_legend_east_sea_dragon
@@ -1705,7 +1714,6 @@ floors:
       target_hp: 29500
   - name: 秘境主将
     enemy_level: 76
-    hp_scale: 1.0
     stat_scale: 0.48
     guests:
     - key: task_legend_erlang_shen
@@ -1742,6 +1750,8 @@ floors:
       luck: 1.15
   defender_attr_scales:
     intellect: 1.15
+
+# ---------- 第 28 层 ----------
 - floor: 28
   title: 三军接力·虎牢三关
   required_teams: 3
@@ -1749,7 +1759,6 @@ floors:
   waves:
   - name: 破阵先锋
     enemy_level: 89
-    hp_scale: 1.0
     stat_scale: 0.72
     guests:
     - key: guild_blackwind_assault_blade
@@ -1779,7 +1788,6 @@ floors:
       dao_sheng: 35
   - name: 中军护法
     enemy_level: 83
-    hp_scale: 1.0
     stat_scale: 0.66
     guests:
     - key: task_zhanlong_caochun
@@ -1809,7 +1817,6 @@ floors:
       arrow_god: 35
   - name: 秘境主将
     enemy_level: 77
-    hp_scale: 1.0
     stat_scale: 0.62
     guests:
     - key: task_hulao_lvbu
@@ -1843,6 +1850,8 @@ floors:
     all:
       force: 1.1
       intellect: 1.1
+
+# ---------- 第 29 层 ----------
 - floor: 29
   title: 三军接力·五虎围城
   required_teams: 3
@@ -1850,7 +1859,6 @@ floors:
   waves:
   - name: 破阵先锋
     enemy_level: 90
-    hp_scale: 1.0
     stat_scale: 0.7
     guests:
     - key: task_baimenlou_zhangliao
@@ -1880,7 +1888,6 @@ floors:
       target_hp: 40000
   - name: 中军护法
     enemy_level: 84
-    hp_scale: 1.0
     stat_scale: 0.65
     guests:
     - key: task_zhanlong_guanyu
@@ -1908,7 +1915,6 @@ floors:
       target_hp: 35000
   - name: 秘境主将
     enemy_level: 78
-    hp_scale: 1.0
     stat_scale: 0.6
     guests:
     - key: task_zhanlong_zhaoyun
@@ -1945,6 +1951,8 @@ floors:
       force: 1.12
       intellect: 1.12
       agility: 1.1
+
+# ---------- 第 30 层 ----------
 - floor: 30
   title: 秘境绝巅·战神吕布三阵终试
   required_teams: 3
@@ -1952,7 +1960,6 @@ floors:
   waves:
   - name: 破阵先锋
     enemy_level: 92
-    hp_scale: 1.0
     stat_scale: 0.66
     guests:
     - key: guild_blackwind_gate_general
@@ -1983,7 +1990,6 @@ floors:
       target_hp: 37500
   - name: 中军护法
     enemy_level: 86
-    hp_scale: 1.0
     stat_scale: 0.62
     guests:
     - key: task_zhanlong_zhaoyun
@@ -2014,7 +2020,6 @@ floors:
       target_hp: 32500
   - name: 秘境主将
     enemy_level: 80
-    hp_scale: 1.0
     stat_scale: 0.59
     guests:
     - key: task_hulao_lvbu
@@ -2066,6 +2071,8 @@ floors:
   defender_attr_scales:
     force: 1.1
     defense: 1.08
+
+# ---------- 第 31 层 ----------
 - floor: 31
   title: 漆黑剑试·破军武极
   required_teams: 3
@@ -2073,7 +2080,6 @@ floors:
   waves:
   - name: 轻骑诱阵（替补可破）
     enemy_level: 88
-    hp_scale: 1.0
     stat_scale: 0.68
     defender_attr_scales:
       agility: 1.2
@@ -2098,7 +2104,6 @@ floors:
       target_hp: 33000
   - name: 镇岳重武（高法抗克文）
     enemy_level: 100
-    hp_scale: 1.0
     stat_scale: 0.88
     defender_attr_scales:
       intellect: 3.1
@@ -2135,7 +2140,6 @@ floors:
       target_hp: 55000
   - name: 玄冥铁壁（高物防克武）
     enemy_level: 98
-    hp_scale: 1.0
     stat_scale: 0.87
     defender_attr_scales:
       defense: 3.5
@@ -2182,6 +2186,8 @@ floors:
     civil:
       intellect: 1.12
       luck: 1.12
+
+# ---------- 第 32 层 ----------
 - floor: 32
   title: 漆黑剑试·天机玄阵
   required_teams: 3
@@ -2190,7 +2196,6 @@ floors:
   waves:
   - name: 玄铁盾阵（超高防御）
     enemy_level: 100
-    hp_scale: 1.0
     stat_scale: 0.87
     guests:
     - key: guild_blackwind_gate_general
@@ -2220,7 +2225,6 @@ floors:
       target_hp: 61000
   - name: 天罡策阵（奇袭护核）
     enemy_level: 98
-    hp_scale: 1.0
     stat_scale: 0.83
     guests:
     - key: task_legend_erlang_shen
@@ -2249,7 +2253,6 @@ floors:
       target_hp: 54000
   - name: 玄门双尊（破壁终局）
     enemy_level: 95
-    hp_scale: 1.0
     stat_scale: 0.81
     guests:
     - key: arena_gl_top_zhang_wuji_boss
@@ -2288,6 +2291,8 @@ floors:
     defense: 4.3
     intellect: 0.68
     force: 1.08
+
+# ---------- 第 33 层 ----------
 - floor: 33
   title: 漆黑剑试·不动山岳
   required_teams: 3
@@ -2296,7 +2301,6 @@ floors:
   waves:
   - name: 铁骑突袭（先手齐射）
     enemy_level: 95
-    hp_scale: 1.0
     stat_scale: 0.625
     defender_troops:
       bloodthirsty_cavalry: 90
@@ -2334,7 +2338,6 @@ floors:
       target_hp: 21000
   - name: 狂澜强袭（五核压阵）
     enemy_level: 92
-    hp_scale: 1.0
     stat_scale: 0.595
     defender_troops:
       bloodthirsty_cavalry: 80
@@ -2372,7 +2375,6 @@ floors:
       target_hp: 20000
   - name: 箭雨绝阵（先制压血）
     enemy_level: 88
-    hp_scale: 1.0
     stat_scale: 0.565
     defender_troops:
       arrow_god: 90
@@ -2419,6 +2421,8 @@ floors:
     force: 1.68
     intellect: 1.58
     defense: 0.66
+
+# ---------- 第 34 层 ----------
 - floor: 34
   title: 漆黑剑试·疾风逐电
   required_teams: 3
@@ -2427,7 +2431,6 @@ floors:
   waves:
   - name: 逐电先锋（双先锋抢速）
     enemy_level: 99
-    hp_scale: 1.0
     stat_scale: 0.82
     guests:
     - key: arena_gl_top_wei_yixiao_guard
@@ -2462,7 +2465,6 @@ floors:
       target_hp: 25000
   - name: 追风中军（连环断势）
     enemy_level: 97
-    hp_scale: 1.0
     stat_scale: 0.79
     guests:
     - key: task_zhanlong_zhaoyun
@@ -2497,7 +2499,6 @@ floors:
       target_hp: 24000
   - name: 掠影终阵（极速收官）
     enemy_level: 95
-    hp_scale: 1.0
     stat_scale: 0.76
     guests:
     - key: task_hulao_lvbu
@@ -2548,6 +2549,8 @@ floors:
     force: 1.9
     intellect: 1.82
     defense: 0.65
+
+# ---------- 第 35 层 ----------
 - floor: 35
   title: 秘境终极·漆黑剑域四象终试
   required_teams: 3
@@ -2556,7 +2559,6 @@ floors:
   waves:
   - name: 锋锐破军阵（武敏专精）
     enemy_level: 97
-    hp_scale: 1.0
     stat_scale: 0.81
     defender_attr_scales:
       agility: 1.38
@@ -2593,7 +2595,6 @@ floors:
       target_hp: 43000
   - name: 玄铁天机阵（文策破壁）
     enemy_level: 97
-    hp_scale: 1.0
     stat_scale: 0.82
     defender_attr_scales:
       defense: 3.55
@@ -2628,7 +2629,6 @@ floors:
       target_hp: 45000
   - name: 漆黑剑尊本阵（四象终战）
     enemy_level: 100
-    hp_scale: 1.0
     stat_scale: 0.86
     defender_attr_scales:
       force: 1.34

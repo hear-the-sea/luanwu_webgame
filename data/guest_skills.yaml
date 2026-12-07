@@ -1,5 +1,5 @@
 # 门客技能配置
-# skills/skill_books 由 load_guest_templates 导入。
+# 由 load_guest_templates 导入 Skill 表；对应技能书道具定义在 data/item_templates.yaml。
 
 skills:
   # ---------- 昆仑封天坛：太古六圣专属技能 ----------
@@ -498,14 +498,13 @@ skills:
         execute_multiplier: 1.5
 
   # ══════════════════════════════════════════════════════════════════════════════
-  #                              武系伤害技能
+  #                              策略控制伤害技能
   # ══════════════════════════════════════════════════════════════════════════════
   - key: stratagem_burst
     name: 奇策突袭
     rarity: purple
     description: 随机对敌人造成高额伤害并可能眩晕。
     base_power: 220
-    base_probability: 0.8
     kind: active
     status_effect: stunned
     status_probability: 0.3
@@ -529,7 +528,7 @@ skills:
   # ══════════════════════════════════════════════════════════════════════════════
   #                              文系伤害技能（法术系）
   # ══════════════════════════════════════════════════════════════════════════════
-  # 稀有度分布：绿色×5、蓝色×5、紫色×2
+  # 稀有度分布：绿色×5、蓝色×4、紫色×2
   # 文系技能特点：纯伤害技能，智力权重高
 
   # ---------- 绿色品质（入门法术）----------
@@ -537,7 +536,6 @@ skills:
     name: 寒冰咒
     rarity: green
     description: 念诵玄冰咒语，召唤寒气侵袭敌人，冰寒刺骨。
-    base_probability: 0.75
     kind: active
     damage_formula:
       base: 785
@@ -555,7 +553,6 @@ skills:
     name: 驭雷术
     rarity: green
     description: 引动天雷之力劈向敌人，雷光闪烁，迅如疾风。
-    base_probability: 0.75
     kind: active
     damage_formula:
       base: 685
@@ -573,7 +570,6 @@ skills:
     name: 破龙咒
     rarity: green
     description: 以咒力震慑龙气，专破护甲坚固之敌，忽视大部分防御。
-    base_probability: 0.7
     kind: active
     damage_formula:
       base: 575
@@ -592,7 +588,6 @@ skills:
     name: 唧唧歪歪
     rarity: green
     description: 滔滔不绝地絮叨，言辞如刀，令敌人心烦意乱。
-    base_probability: 0.8
     kind: active
     damage_formula:
       base: 985
@@ -611,7 +606,6 @@ skills:
     name: 太乙生风
     rarity: green
     description: 运转太乙真气，化为狂风席卷战场，摧枯拉朽。
-    base_probability: 0.75
     kind: active
     damage_formula:
       base: 600
@@ -632,7 +626,6 @@ skills:
     name: 天花乱坠
     rarity: blue
     description: 口吐莲花，舌灿生辉，言辞如天花飘落，杀人于无形。
-    base_probability: 0.75
     kind: active
     damage_formula:
       base: 505
@@ -651,7 +644,6 @@ skills:
     name: 销魂蚀骨
     rarity: blue
     description: 阴毒法术侵蚀敌人精魄，直击灵魂深处。
-    base_probability: 0.7
     kind: active
     damage_formula:
       base: 660
@@ -666,51 +658,29 @@ skills:
     required_intellect: 190
     targets: 1
 
-  - key: red_lotus_dance
-    name: 红莲之舞
-    rarity: blue
-    description: 召唤业火红莲绽放，火焰如舞者般席卷敌阵。
-    base_probability: 0.75
-    kind: active
-    damage_formula:
-      base: 1140
-      ally:
-        force: 0.58
-        intellect: 8.5
-        agility: 0.48
-      enemy:
-        defense: 0.25
-        intellect: 0.15
-    required_level: 35
-    required_intellect: 205
-    required_agility: 110
-    targets: 1
-
   - key: thunder_nine_heavens
     name: 雷动九天
     rarity: blue
     description: 引动九天神雷轰击敌阵，雷霆万钧，势不可挡。
-    base_probability: 0.8
     kind: active
     damage_formula:
-      base: 1370
+      base: 1220
       ally:
-        force: 0.96
-        intellect: 10.0
-        agility: 0.96
+        force: 0.65
+        intellect: 8.9
+        agility: 0.8
       enemy:
-        defense: 0.35
+        defense: 0.3
         intellect: 0.2
-    required_level: 45
-    required_intellect: 255
-    required_agility: 125
+    required_level: 38
+    required_intellect: 220
+    required_agility: 115
     targets: 1
 
   - key: tangseng_sermon
     name: 唐僧说禅
     rarity: blue
     description: 如唐三藏般念诵经文，绵绵不绝，言辞凌厉如刀剑万千。
-    base_probability: 0.8
     kind: active
     damage_formula:
       base: 1370
@@ -730,7 +700,6 @@ skills:
     name: 五雷降世
     rarity: purple
     description: 召唤金木水火土五行雷霆同时降临，毁天灭地。
-    base_probability: 0.75
     kind: active
     damage_formula:
       base: 1825
@@ -750,7 +719,6 @@ skills:
     name: 梵天真火
     rarity: purple
     description: 引动梵天圣火焚尽万物，烈焰滔天，神佛难挡。
-    base_probability: 0.75
     kind: active
     damage_formula:
       base: 1895
@@ -770,7 +738,6 @@ skills:
     name: 神意破虚
     rarity: purple
     description: 神意洞察虚实，内劲直贯破绽。武力与智力相济时，方能尽展此招威力。
-    base_probability: 0.75
     kind: active
     damage_formula:
       base: 3500
@@ -787,7 +754,6 @@ skills:
     name: 符诏清算
     rarity: purple
     description: 符诏悬空落笔，勾去阵中榜外残名，对多名敌人降下清算雷文。
-    base_probability: 0.76
     kind: active
     damage_formula:
       base: 2800
@@ -806,7 +772,6 @@ skills:
     name: 仙印镇阵
     rarity: purple
     description: 十二道玉虚法印同时镇落，封死退路后轰击敌阵中枢。
-    base_probability: 0.74
     kind: active
     damage_formula:
       base: 3400
@@ -825,7 +790,6 @@ skills:
     name: 佛灯焚阵
     rarity: purple
     description: 过去佛灯照见前尘因果，灯焰扫过之处，阵中生机被层层焚尽。
-    base_probability: 0.73
     kind: active
     damage_formula:
       base: 3300
@@ -844,7 +808,6 @@ skills:
     name: 封榜敕命
     rarity: purple
     description: 封神榜金光铺开，敕命如山压落，榜上神名随令齐鸣。
-    base_probability: 0.72
     kind: active
     damage_formula:
       base: 3600
@@ -863,7 +826,6 @@ skills:
     name: 神鞭伐魂
     rarity: purple
     description: 神鞭化作天律长痕，专击逆命之魂，鞭影横扫前阵。
-    base_probability: 0.75
     kind: active
     damage_formula:
       base: 3100
@@ -883,7 +845,6 @@ skills:
     name: 天罚诛逆
     rarity: purple
     description: 玉虚敕令引动天罚雷火，封榜天门前万法齐坠，镇杀逆命之人。
-    base_probability: 0.72
     kind: active
     damage_formula:
       base: 3900
@@ -903,7 +864,6 @@ skills:
     name: 破狱狂刀
     rarity: purple
     description: 刀势如囚龙破狱，斩碎敌军护体真气，霸烈难当。
-    base_probability: 0.75
     kind: active
     damage_formula:
       base: 1825
@@ -923,7 +883,6 @@ skills:
     name: 倾城一击
     rarity: purple
     description: 凝聚全身劲力于一瞬，出手时宛若城倾岳倒，一击定胜负。
-    base_probability: 0.75
     kind: active
     damage_formula:
       base: 1895
@@ -940,11 +899,28 @@ skills:
     targets: 1
 
   # ---------- 敏捷系技能 ----------
+  - key: red_lotus_dance
+    name: 红莲之舞
+    rarity: blue
+    description: 身法疾转如红莲绽放，劲力随快招席卷敌阵，主要依靠武力与敏捷造成伤害。
+    kind: active
+    damage_formula:
+      base: 660
+      ally:
+        force: 5.4
+        agility: 4.6
+      enemy:
+        defense: 0.15
+        agility: 0.15
+    required_level: 32
+    required_force: 160
+    required_agility: 100
+    targets: 1
+
   - key: fatal_chain_sword
     name: 夺命连环剑
     rarity: blue
     description: 剑势连绵不绝，快若骤雨，专取敌军要害。
-    base_probability: 0.78
     kind: active
     damage_formula:
       base: 1440
@@ -964,7 +940,6 @@ skills:
     name: 瞬狱杀阵
     rarity: purple
     description: 身法化影布下杀阵，刹那间连袭多名敌人，招招夺命。
-    base_probability: 0.72
     kind: active
     damage_formula:
       base: 830
@@ -984,7 +959,6 @@ skills:
     name: 流星贯月
     rarity: purple
     description: 身形如流星穿空，剑芒一线贯月，可同时洞穿前排敌手。
-    base_probability: 0.75
     kind: active
     damage_formula:
       base: 1210
@@ -1003,9 +977,9 @@ skills:
   - key: dragon_roar
     name: 龙吟破阵
     rarity: purple
+    kind: active
     description: 对随机三名敌人造成范围伤害，运势越高触发率越高。
     base_power: 260
-    base_probability: 0.8
     damage_formula:
       base: 835
       ally:
@@ -1027,7 +1001,6 @@ skills:
     name: 夜幕劫袭
     rarity: blue
     description: 借夜色贴近敌阵，挥刀连袭两名目标，专打队伍露出的破绽。
-    base_probability: 0.78
     kind: active
     damage_formula:
       base: 980
@@ -1047,7 +1020,6 @@ skills:
     name: 火把乱射
     rarity: blue
     description: 借火把照明齐射山道，对三名敌人压出一轮凌乱却凶狠的箭雨。
-    base_probability: 0.76
     kind: active
     damage_formula:
       base: 860
@@ -1067,11 +1039,7 @@ skills:
     name: 夜哨号火
     rarity: purple
     description: 山口号火一起，乌鳞寨众匪立刻收拢阵脚，趁乱压出更狠一轮攻势。
-    base_probability: 0.75
     kind: passive
-    damage_formula:
-      base: 0
-    targets: 1
     passive_config:
       triggers:
         - timing: round_start
@@ -1095,11 +1063,7 @@ skills:
     name: 血旗押阵
     rarity: purple
     description: 镖队号令严整，主心骨未乱时，押运众人会不断前压抢节奏。
-    base_probability: 0.75
     kind: passive
-    damage_formula:
-      base: 0
-    targets: 1
     passive_config:
       triggers:
         - timing: round_start
@@ -1123,7 +1087,6 @@ skills:
     name: 压阵逼锋
     rarity: purple
     description: 镖师借车阵掩护贴身抢位，刀锋连进，一击便逼得敌人难以喘息。
-    base_probability: 0.77
     kind: active
     damage_formula:
       base: 1120
@@ -1143,7 +1106,6 @@ skills:
     name: 断后回斩
     rarity: purple
     description: 后队老手半步不让，借退势回身反斩，将追近的两名敌人一并卷入刀势。
-    base_probability: 0.75
     kind: active
     damage_formula:
       base: 980
@@ -1163,7 +1125,6 @@ skills:
     name: 河道箭幕
     rarity: purple
     description: 镖局弓手借狭道铺开箭幕，对前方三名敌人持续压射，不给轻易突进的机会。
-    base_probability: 0.76
     kind: active
     damage_formula:
       base: 930
@@ -1183,11 +1144,7 @@ skills:
     name: 黑风战旗
     rarity: purple
     description: 关楼战旗一立，黑风关守军杀意更盛，同时借阵势稳住正面承压。
-    base_probability: 0.75
     kind: passive
-    damage_formula:
-      base: 0
-    targets: 1
     passive_config:
       triggers:
         - timing: round_start
@@ -1209,11 +1166,7 @@ skills:
     name: 督战严令
     rarity: purple
     description: 监军在阵后严令死守，前排兵卒会在喝令中稳住阵脚，持续压住正面攻势。
-    base_probability: 0.75
     kind: passive
-    damage_formula:
-      base: 0
-    targets: 2
     passive_config:
       triggers:
         - timing: round_start
@@ -1251,7 +1204,6 @@ skills:
     name: 破关猛轰
     rarity: purple
     description: 借重甲与冲势硬砸正面，一击直撞敌阵核心，仿佛城门都要被撞开。
-    base_probability: 0.75
     kind: active
     damage_formula:
       base: 1320
@@ -1271,7 +1223,6 @@ skills:
     name: 关楼箭雨
     rarity: purple
     description: 关楼弓队居高齐发，密集箭雨直落阵前，对三名敌人形成连绵压制。
-    base_probability: 0.76
     kind: active
     damage_formula:
       base: 1010
@@ -1291,7 +1242,6 @@ skills:
     name: 关前反冲
     rarity: purple
     description: 守军趁敌脚步未稳突然顶枪反冲，同时逼退两名贴近的前排对手。
-    base_probability: 0.78
     kind: active
     damage_formula:
       base: 1080
@@ -1471,7 +1421,6 @@ skills:
     name: 策印合击
     rarity: purple
     description: 识破敌阵破绽，对敌方攻势最盛的门客施加策印，令其2回合内更易成为己方集火目标；期间每次受到己方门客攻击时至多引爆1层策印（上限4层），额外造成基于施法者智力的策略伤害。重复施加保留更强印记并补满层数。
-    base_probability: 0.75
     kind: active
     damage_formula:
       base: 300
@@ -1497,7 +1446,6 @@ skills:
     name: 奇正相生
     rarity: purple
     description: 兵法以正合、以奇胜，施展后进入2回合冷却：为己方除自身外武力或智力最高的门客施加「出奇」（提升运势与伤害，持续2次行动），同时为己方生命比例最低的门客施加「守正」（所受伤害降低20%，持续2次行动，并立即回复气血）。己方全场至多各存在1个「出奇」与1个「守正」，已处于「守正」状态的门客不会再次受到守正回血。
-    base_probability: 0.75
     kind: active
     required_level: 60
     required_defense: 180

@@ -303,9 +303,11 @@ def test_mysql_claim_all_messages_concurrent_safety_and_no_gap_lock_on_insert(dj
                 with guard:
                     single_claimed += 1
             except Exception as exc:
-                from core.exceptions import AttachmentAlreadyClaimedError
+                from core.exceptions import AttachmentAlreadyClaimedError, MessageNotFoundError
 
-                if not isinstance(exc, AttachmentAlreadyClaimedError):
+                # 合法线性化顺序 bulk_claim -> delete_messages -> single_claim 时，
+                # 已被领完并删除的邮件会抛出 MessageNotFoundError；未领保护由下方资产总额断言兜底。
+                if not isinstance(exc, (AttachmentAlreadyClaimedError, MessageNotFoundError)):
                     raise
         except BaseException as exc:  # pragma: no cover
             with guard:

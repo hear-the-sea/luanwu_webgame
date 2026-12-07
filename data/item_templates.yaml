@@ -20,7 +20,7 @@
 # - 装备-器械：饕餮鼎
 # - 装备-坐骑：枣红马、黄膘马、大宛马
 #
-# 稀有度说明：black(白色/普通) < green(绿色/优秀) < blue(蓝色/稀有) < purple(紫色/史诗)
+# 稀有度说明：black(白色/普通) < gray(灰色) < green(绿色/优秀) < blue(蓝色/稀有) < purple(紫色/史诗) < orange(橙色/传说)
 
 items:
   - key: mingjiao_holy_fire_token
@@ -59,7 +59,7 @@ items:
     subcategory: guest_summon
     rarity: purple
     tradeable: true
-    price: 6000000
+    price: 4000000
     storage_space: 150
     is_usable: true
     image: zhuyingtai_guest_scroll.png
@@ -133,7 +133,7 @@ items:
 
   - key: mission_chest_v3_surname_legend_li
     name: 李氏宝箱
-    description: 守护李氏传承所得的宝箱。开启后获得李子×2，并有机会获得李氏卡、恶人卡以及青霜鹿、龙睛珠。
+    description: 守护李氏传承所得的宝箱。开启后必得李子×2、恶人卡×1，并有机会获得李氏卡以及青霜鹿、龙睛珠。
     effect_type: loot_box
     category: chest_supply
     subcategory: mission_chest
@@ -145,27 +145,20 @@ items:
     image: mission_chest_v1.webp
     effect_payload:
       mission_reward_version: 1
-      mission_key: surname_legend_li
-      reward_theme: 木子传承：李子、李氏卡、恶人卡与青霜鹿/龙睛珠
-      reward_balance_version: 3
       item_rewards:
         - item_key: li_plum
           min_quantity: 2
-          max_quantity: 2
+          max_quantity: 5
+        - item_key: villain_card
+          min_quantity: 1
+          max_quantity: 1
       random_item_groups:
         - label: li_clan_card
-          chance: 0.1
+          chance: 0.3
           min_quantity: 1
           max_quantity: 1
           choices:
             - item_key: li_clan_card
-              weight: 1
-        - label: villain_card
-          chance: 0.5
-          min_quantity: 1
-          max_quantity: 1
-          choices:
-            - item_key: villain_card
               weight: 1
         - label: 木子紫珍
           chance: 0.15
@@ -176,9 +169,6 @@ items:
               weight: 1
             - item_key: equip_longjingzhu
               weight: 1
-      blueprint_material_support: {}
-      blueprint_forging_requirements: {}
-      experience_fruit_source: battle_salvage
 
   - key: zhang_clan_card
     name: 张氏卡
@@ -203,7 +193,7 @@ items:
 
   - key: mission_chest_v3_surname_legend_zhang
     name: 张氏宝箱
-    description: 守护张氏传承所得的宝箱。开启后获得经验菠萝×1，并有机会获得张氏卡、恶人卡、《同袍号令》秘术、霜华弓、裂空靴，以及橙色名器挥弧弓。
+    description: 守护张氏传承所得的宝箱。开启后必得经验菠萝×1、恶人卡×1，并有机会获得张氏卡、《同袍号令》秘术、霜华弓、裂空靴，以及橙色名器挥弧弓。
     effect_type: loot_box
     category: chest_supply
     subcategory: mission_chest
@@ -215,30 +205,23 @@ items:
     image: mission_chest_v1.webp
     effect_payload:
       mission_reward_version: 1
-      mission_key: surname_legend_zhang
-      reward_theme: 弓长传承：经验菠萝、张氏卡、恶人卡、同袍号令、霜华弓/裂空靴与挥弧弓
-      reward_balance_version: 3
       item_rewards:
         - item_key: experience_pineapple
+          min_quantity: 1
+          max_quantity: 3
+        - item_key: villain_card
           min_quantity: 1
           max_quantity: 1
       random_item_groups:
         - label: zhang_clan_card
-          chance: 0.1
+          chance: 0.3
           min_quantity: 1
           max_quantity: 1
           choices:
             - item_key: zhang_clan_card
               weight: 1
-        - label: villain_card
-          chance: 0.5
-          min_quantity: 1
-          max_quantity: 1
-          choices:
-            - item_key: villain_card
-              weight: 1
         - label: book_comrade_command
-          chance: 0.025
+          chance: 0.1
           min_quantity: 1
           max_quantity: 1
           choices:
@@ -254,15 +237,12 @@ items:
             - item_key: equip_liekongxue
               weight: 1
         - label: 弓正橙弓
-          chance: 0.02
+          chance: 0.07
           min_quantity: 1
           max_quantity: 1
           choices:
             - item_key: equip_huihugong
               weight: 1
-      blueprint_material_support: {}
-      blueprint_forging_requirements: {}
-      experience_fruit_source: battle_salvage
 
   - key: mission_chest_v3_sengoku_fenghualu
     name: 战国风华录宝箱
@@ -278,9 +258,6 @@ items:
     image: mission_chest_v1.png
     effect_payload:
       mission_reward_version: 1
-      mission_key: sengoku_fenghualu
-      reward_theme: 战国收集：银两、补血丹与日本战国人物卡（配商铺卷轴兑换织田信长、九位全服唯一紫将与森兰丸）
-      reward_balance_version: 3
       resources:
         silver: 20000
       item_rewards:
@@ -290,11 +267,11 @@ items:
       random_item_groups:
         - label: 战国人物卡
           chance: 1.0
-          min_quantity: 1
-          max_quantity: 3
+          min_quantity: 2
+          max_quantity: 4
           choices:
             - item_key: sengoku_card_oda_nobunaga
-              weight: 60
+              weight: 90
             - item_key: sengoku_card_tokugawa_ieyasu
               weight: 100
             - item_key: sengoku_card_uesugi_kenshin
@@ -320,9 +297,6 @@ items:
           choices:
             - item_key: experience_pineapple
               weight: 1
-      blueprint_material_support: {}
-      blueprint_forging_requirements: {}
-      experience_fruit_source: battle_salvage
 
 
   - key: grain
@@ -1754,8 +1728,6 @@ items:
           min_quantity: 1
           max_quantity: 1
           choices:
-            - item_key: book_meteor_pierce_moon
-              weight: 1
             - item_key: book_flower_rain
               weight: 1
             - item_key: book_soul_erode
@@ -1763,6 +1735,10 @@ items:
             - item_key: book_red_lotus_dance
               weight: 1
             - item_key: book_fatal_chain_sword
+              weight: 1
+            - item_key: book_tangseng_sermon
+              weight: 1
+            - item_key: book_thunder_nine_heavens
               weight: 1
         - chance: 0.01
           min_quantity: 1
@@ -1853,9 +1829,9 @@ items:
       action: summon_guest
       choices:
         - template_key: pubayi_blue
-          weight: 10
+          weight: 40
         - template_key: pubayi_green
-          weight: 90
+          weight: 60
 
   - key: panfeng_guest_card
     name: 潘凤门客卡
@@ -1909,7 +1885,7 @@ items:
     subcategory: guest_summon
     rarity: purple
     tradeable: true
-    price: 6000000
+    price: 4000000
     storage_space: 150
     is_usable: true
     image: zhuyingtai_guest_scroll.png
@@ -1956,7 +1932,7 @@ items:
     subcategory: guest_summon
     rarity: blue
     tradeable: true
-    price: 3000000
+    price: 2000000
     storage_space: 100
     is_usable: true
     image: liangshanbo_guest_scroll.png
@@ -1978,7 +1954,7 @@ items:
     subcategory: guest_summon
     rarity: blue
     tradeable: true
-    price: 3000000
+    price: 2000000
     storage_space: 100
     is_usable: true
     image: edward_blue_guest_scroll.png
@@ -2001,7 +1977,7 @@ items:
     subcategory: guest_summon
     rarity: purple
     tradeable: true
-    price: 5000000
+    price: 3500000
     storage_space: 150
     is_usable: true
     image: edward_purple_guest_scroll.png
@@ -2024,7 +2000,7 @@ items:
     subcategory: guest_summon
     rarity: green
     tradeable: true
-    price: 1500000
+    price: 800000
     storage_space: 75
     is_usable: true
     image: mawencai_guest_scroll.png
@@ -2080,10 +2056,8 @@ items:
       confirm_ok_text: 兑换所选门客
       choices:
         - template_key: hero_yang_zheng_purple
-          label: 杨铮
           weight: 1
         - template_key: hero_di_qinglin
-          label: 狄青麟
           weight: 1
 
   - key: zhaoyun_guest_scroll
@@ -2139,7 +2113,6 @@ items:
     storage_space: 1
     is_usable: false
     image: super_guest_summon_card.png
-    effect_payload: {}
 
   - key: sengoku_card_tokugawa_ieyasu
     name: 德川家康人物卡
@@ -2153,7 +2126,6 @@ items:
     storage_space: 1
     is_usable: false
     image: chiyou_card.png
-    effect_payload: {}
 
   - key: sengoku_card_uesugi_kenshin
     name: 上杉谦信人物卡
@@ -2167,7 +2139,6 @@ items:
     storage_space: 1
     is_usable: false
     image: chiyou_card.png
-    effect_payload: {}
 
   - key: sengoku_card_toyotomi_hideyoshi
     name: 丰臣秀吉人物卡
@@ -2181,7 +2152,6 @@ items:
     storage_space: 1
     is_usable: false
     image: chiyou_card.png
-    effect_payload: {}
 
   - key: sengoku_card_takeda_shingen
     name: 武田信玄人物卡
@@ -2195,7 +2165,6 @@ items:
     storage_space: 1
     is_usable: false
     image: chiyou_card.png
-    effect_payload: {}
 
   - key: sengoku_card_sanada_yukimura
     name: 真田幸村人物卡
@@ -2209,7 +2178,6 @@ items:
     storage_space: 1
     is_usable: false
     image: chiyou_card.png
-    effect_payload: {}
 
   - key: sengoku_card_otani_yoshitsugu
     name: 大谷吉继人物卡
@@ -2223,7 +2191,6 @@ items:
     storage_space: 1
     is_usable: false
     image: chiyou_card.png
-    effect_payload: {}
 
   - key: sengoku_card_mori_motonari
     name: 毛利元就人物卡
@@ -2237,7 +2204,6 @@ items:
     storage_space: 1
     is_usable: false
     image: chiyou_card.png
-    effect_payload: {}
 
   - key: sengoku_card_sanada_masayuki
     name: 真田昌幸人物卡
@@ -2251,7 +2217,6 @@ items:
     storage_space: 1
     is_usable: false
     image: chiyou_card.png
-    effect_payload: {}
 
   - key: sengoku_card_ishida_mitsunari
     name: 石田三成人物卡
@@ -2265,7 +2230,6 @@ items:
     storage_space: 1
     is_usable: false
     image: chiyou_card.png
-    effect_payload: {}
 
   # 日本战国商铺召唤卷轴（11 种）
   - key: sengoku_oda_nobunaga_guest_scroll
@@ -2276,7 +2240,7 @@ items:
     subcategory: guest_summon
     rarity: orange
     tradeable: true
-    price: 8000000
+    price: 6000000
     storage_space: 200
     is_usable: true
     image: zhuyingtai_guest_scroll.png
@@ -2301,7 +2265,7 @@ items:
     subcategory: guest_summon
     rarity: purple
     tradeable: true
-    price: 6000000
+    price: 4000000
     storage_space: 150
     is_usable: true
     image: zhuyingtai_guest_scroll.png
@@ -2326,7 +2290,7 @@ items:
     subcategory: guest_summon
     rarity: purple
     tradeable: true
-    price: 6000000
+    price: 4000000
     storage_space: 150
     is_usable: true
     image: zhuyingtai_guest_scroll.png
@@ -2351,7 +2315,7 @@ items:
     subcategory: guest_summon
     rarity: purple
     tradeable: true
-    price: 6000000
+    price: 4000000
     storage_space: 150
     is_usable: true
     image: zhuyingtai_guest_scroll.png
@@ -2376,7 +2340,7 @@ items:
     subcategory: guest_summon
     rarity: purple
     tradeable: true
-    price: 6000000
+    price: 4000000
     storage_space: 150
     is_usable: true
     image: zhuyingtai_guest_scroll.png
@@ -2401,7 +2365,7 @@ items:
     subcategory: guest_summon
     rarity: purple
     tradeable: true
-    price: 6000000
+    price: 4000000
     storage_space: 150
     is_usable: true
     image: zhuyingtai_guest_scroll.png
@@ -2426,7 +2390,7 @@ items:
     subcategory: guest_summon
     rarity: purple
     tradeable: true
-    price: 6000000
+    price: 4000000
     storage_space: 150
     is_usable: true
     image: zhuyingtai_guest_scroll.png
@@ -2451,7 +2415,7 @@ items:
     subcategory: guest_summon
     rarity: purple
     tradeable: true
-    price: 6000000
+    price: 4000000
     storage_space: 150
     is_usable: true
     image: zhuyingtai_guest_scroll.png
@@ -2476,7 +2440,7 @@ items:
     subcategory: guest_summon
     rarity: purple
     tradeable: true
-    price: 6000000
+    price: 4000000
     storage_space: 150
     is_usable: true
     image: zhuyingtai_guest_scroll.png
@@ -2501,7 +2465,7 @@ items:
     subcategory: guest_summon
     rarity: purple
     tradeable: true
-    price: 6000000
+    price: 4000000
     storage_space: 150
     is_usable: true
     image: zhuyingtai_guest_scroll.png
@@ -2526,7 +2490,7 @@ items:
     subcategory: guest_summon
     rarity: blue
     tradeable: true
-    price: 3000000
+    price: 2000000
     storage_space: 100
     is_usable: true
     image: liangshanbo_guest_scroll.png
@@ -3467,19 +3431,27 @@ items:
         - equip_yiqiyaopai
         - equip_luopan
       skill_book_chance: 0.1
-      skill_book_keys:
-        - book_thunder_nine_heavens
-        - book_tangseng_sermon
-        - book_red_lotus_dance
-        - book_fatal_chain_sword
-        - book_soul_erode
-        - book_five_thunder_descent
-        - book_dragon_break_curse # 破龙咒
-        - book_endless_chatter    # 唧唧歪歪
-        - book_steadfast_planning # 静水筹谋
-        - book_iron_wall_heart    # 铁壁心法
-        - book_last_chance_revival # 绝处逢生
-        - book_draw_enemy_blades   # 招锋引敌
+      skill_book_choices:
+        - item_key: book_flower_rain
+          weight: 12
+        - item_key: book_soul_erode
+          weight: 12
+        - item_key: book_red_lotus_dance
+          weight: 12
+        - item_key: book_fatal_chain_sword
+          weight: 12
+        - item_key: book_tangseng_sermon
+          weight: 12
+        - item_key: book_thunder_nine_heavens
+          weight: 12
+        - item_key: book_last_chance_revival
+          weight: 12
+        - item_key: book_draw_enemy_blades
+          weight: 12
+        - item_key: book_five_thunder_descent
+          weight: 2
+        - item_key: book_prison_break_blade
+          weight: 2
 
   # ---------- 帮会护院箱 ----------
 
@@ -3675,7 +3647,7 @@ items:
 
   - key: guild_skill_book_box_blue
     name: 帮会中级技能书箱
-    description: 帮会藏书阁整理的进阶书箱，必得1本蓝色或紫色技能书，紫色概率约14.15%。
+    description: 帮会藏书阁整理的进阶书箱，必得1本蓝色技能书。
     effect_type: loot_box
     category: chest_supply
     subcategory: guild_work_chest
@@ -3696,16 +3668,18 @@ items:
           weight: 16
         - item_key: book_fatal_chain_sword
           weight: 15
-        - item_key: book_meteor_pierce_moon
-          weight: 15
         - item_key: book_last_chance_revival
           weight: 12
         - item_key: book_draw_enemy_blades
           weight: 12
+        - item_key: book_tangseng_sermon
+          weight: 10
+        - item_key: book_thunder_nine_heavens
+          weight: 10
 
   - key: guild_skill_book_box_purple
     name: 帮会高级技能书箱
-    description: 必得1本紫色技能书，不再开出蓝色技能书。
+    description: 必得1本常规紫色技能书，不再开出蓝色技能书。
     effect_type: loot_box
     category: chest_supply
     subcategory: guild_work_chest
@@ -3719,23 +3693,21 @@ items:
       skill_book_chance: 1
       skill_book_choices:
         - item_key: book_five_thunder_descent
-          weight: 18
-        - item_key: book_brahma_true_fire
-          weight: 16
-        - item_key: book_hell_instant_formation
-          weight: 15
+          weight: 20
         - item_key: book_prison_break_blade
-          weight: 15
-        - item_key: book_comrade_command
-          weight: 12
+          weight: 20
+        - item_key: book_hell_instant_formation
+          weight: 16
+        - item_key: book_meteor_pierce_moon
+          weight: 16
         - item_key: book_desperate_beast
-          weight: 12
-        - item_key: book_bloodthirsty_fury
-          weight: 10
+          weight: 14
+        - item_key: book_comrade_command
+          weight: 14
 
   - key: guild_skill_book_box_refined
     name: 帮会精研技能书箱
-    description: 精研秘籍，独立抽取2本紫色技能书，每本均为紫色，可能重复。
+    description: 精研秘籍，独立抽取2本紫色技能书，含少量高阶秘籍，可能重复。
     effect_type: loot_box
     category: chest_supply
     subcategory: guild_work_chest
@@ -3749,42 +3721,50 @@ items:
       skill_book_chance: 1
       skill_book_choices:
         - item_key: book_five_thunder_descent
-          weight: 22
-        - item_key: book_brahma_true_fire
-          weight: 22
+          weight: 16
+        - item_key: book_prison_break_blade
+          weight: 16
         - item_key: book_hell_instant_formation
-          weight: 18
-        - item_key: book_city_felling_strike
-          weight: 18
-        - item_key: book_comrade_command
-          weight: 16
-        - item_key: book_desperate_beast
-          weight: 16
-        - item_key: book_bloodthirsty_fury
           weight: 14
+        - item_key: book_meteor_pierce_moon
+          weight: 14
+        - item_key: book_desperate_beast
+          weight: 13
+        - item_key: book_comrade_command
+          weight: 13
+        - item_key: book_brahma_true_fire
+          weight: 5
+        - item_key: book_city_felling_strike
+          weight: 5
+        - item_key: book_bloodthirsty_fury
+          weight: 4
       random_item_groups:
         - chance: 1
           min_quantity: 1
           max_quantity: 1
           choices:
             - item_key: book_five_thunder_descent
-              weight: 22
-            - item_key: book_brahma_true_fire
-              weight: 22
+              weight: 16
+            - item_key: book_prison_break_blade
+              weight: 16
             - item_key: book_hell_instant_formation
-              weight: 18
-            - item_key: book_city_felling_strike
-              weight: 18
-            - item_key: book_comrade_command
-              weight: 16
-            - item_key: book_desperate_beast
-              weight: 16
-            - item_key: book_bloodthirsty_fury
               weight: 14
+            - item_key: book_meteor_pierce_moon
+              weight: 14
+            - item_key: book_desperate_beast
+              weight: 13
+            - item_key: book_comrade_command
+              weight: 13
+            - item_key: book_brahma_true_fire
+              weight: 5
+            - item_key: book_city_felling_strike
+              weight: 5
+            - item_key: book_bloodthirsty_fury
+              weight: 4
 
   - key: guild_skill_book_box_master
     name: 帮会宗师技能秘匣
-    description: 宗师秘藏，独立抽取3本紫色技能书，含五雷降世、奇策突袭等高阶秘籍，可能重复。
+    description: 宗师秘藏，独立抽取3本紫色技能书，有机会获得梵天真火、倾城一击、奇策突袭等高阶秘籍，可能重复。
     effect_type: loot_box
     category: chest_supply
     subcategory: guild_work_chest
@@ -3798,62 +3778,74 @@ items:
       skill_book_chance: 1
       skill_book_choices:
         - item_key: book_five_thunder_descent
-          weight: 22
-        - item_key: book_brahma_true_fire
-          weight: 22
-        - item_key: book_stratagem_burst
-          weight: 20
-        - item_key: book_city_felling_strike
-          weight: 18
+          weight: 15
+        - item_key: book_prison_break_blade
+          weight: 15
         - item_key: book_hell_instant_formation
-          weight: 18
-        - item_key: book_comrade_command
-          weight: 16
+          weight: 12
+        - item_key: book_meteor_pierce_moon
+          weight: 12
         - item_key: book_desperate_beast
-          weight: 16
+          weight: 12
+        - item_key: book_comrade_command
+          weight: 12
+        - item_key: book_brahma_true_fire
+          weight: 6
+        - item_key: book_city_felling_strike
+          weight: 6
+        - item_key: book_stratagem_burst
+          weight: 5
         - item_key: book_bloodthirsty_fury
-          weight: 14
+          weight: 5
       random_item_groups:
         - chance: 1
           min_quantity: 1
           max_quantity: 1
           choices:
             - item_key: book_five_thunder_descent
-              weight: 22
-            - item_key: book_brahma_true_fire
-              weight: 22
-            - item_key: book_stratagem_burst
-              weight: 20
-            - item_key: book_city_felling_strike
-              weight: 18
+              weight: 15
+            - item_key: book_prison_break_blade
+              weight: 15
             - item_key: book_hell_instant_formation
-              weight: 18
-            - item_key: book_comrade_command
-              weight: 16
+              weight: 12
+            - item_key: book_meteor_pierce_moon
+              weight: 12
             - item_key: book_desperate_beast
-              weight: 16
+              weight: 12
+            - item_key: book_comrade_command
+              weight: 12
+            - item_key: book_brahma_true_fire
+              weight: 6
+            - item_key: book_city_felling_strike
+              weight: 6
+            - item_key: book_stratagem_burst
+              weight: 5
             - item_key: book_bloodthirsty_fury
-              weight: 14
+              weight: 5
         - chance: 1
           min_quantity: 1
           max_quantity: 1
           choices:
             - item_key: book_five_thunder_descent
-              weight: 22
-            - item_key: book_brahma_true_fire
-              weight: 22
-            - item_key: book_stratagem_burst
-              weight: 20
-            - item_key: book_city_felling_strike
-              weight: 18
+              weight: 15
+            - item_key: book_prison_break_blade
+              weight: 15
             - item_key: book_hell_instant_formation
-              weight: 18
-            - item_key: book_comrade_command
-              weight: 16
+              weight: 12
+            - item_key: book_meteor_pierce_moon
+              weight: 12
             - item_key: book_desperate_beast
-              weight: 16
+              weight: 12
+            - item_key: book_comrade_command
+              weight: 12
+            - item_key: book_brahma_true_fire
+              weight: 6
+            - item_key: book_city_felling_strike
+              weight: 6
+            - item_key: book_stratagem_burst
+              weight: 5
             - item_key: book_bloodthirsty_fury
-              weight: 14
+              weight: 5
 
   # ---------- 帮会装备箱 ----------
 
@@ -4303,13 +4295,13 @@ items:
     effect_type: skill_book
     category: guest_growth
     subcategory: skill_book
-    image: skill2.png
+    image: skill3.png
     rarity: purple
     effect_payload:
       skill_key: meteor_pierce_moon
       skill_name: 流星贯月
     tradeable: true
-    price: 240000
+    price: 660000
     storage_space: 125
 
   # ---------- 文系技能书（绿色品质）----------
@@ -4385,7 +4377,7 @@ items:
       skill_key: taiyi_wind
       skill_name: 太乙生风
     tradeable: true
-    price: 200000
+    price: 80000
     storage_space: 50
 
   # ---------- 通用被动技能书（绿色品质）----------
@@ -4452,7 +4444,7 @@ items:
 
   - key: book_red_lotus_dance
     name: 《红莲之舞》秘术
-    description: 记载业火红莲召唤之法的珍贵典籍。
+    description: 记载红莲身法与疾劲武技的珍贵典籍，以武力与敏捷制敌。
     effect_type: skill_book
     category: guest_growth
     subcategory: skill_book
@@ -4526,20 +4518,20 @@ items:
     price: 240000
     storage_space: 75
 
-  # ---------- 文系技能书（紫色品质）----------
+  # ---------- 文系技能书（高阶蓝色品质）----------
   - key: book_thunder_nine_heavens
     name: 《雷动九天》秘术
     description: 九天神雷的召唤秘法，威力惊天动地。
     effect_type: skill_book
     category: guest_growth
     subcategory: skill_book
-    image: skill3.png
+    image: skill2.png
     rarity: blue
     effect_payload:
       skill_key: thunder_nine_heavens
       skill_name: 雷动九天
     tradeable: true
-    price: 600000
+    price: 320000
     storage_space: 75
 
   - key: book_tangseng_sermon
@@ -4548,15 +4540,16 @@ items:
     effect_type: skill_book
     category: guest_growth
     subcategory: skill_book
-    image: skill3.png
+    image: skill2.png
     rarity: blue
     effect_payload:
       skill_key: tangseng_sermon
       skill_name: 唐僧说禅
     tradeable: true
-    price: 550000
+    price: 300000
     storage_space: 75
 
+  # ---------- 文系技能书（紫色品质）----------
   - key: book_five_thunder_descent
     name: 《五雷降世》秘术
     description: 道家至高雷法，召唤五行雷霆同时降临。
@@ -10343,3122 +10336,6 @@ items:
       force: 32
       defense: 19
       agility: 24
-  # ---------- 个人任务专属宝箱：银两之外的奖励统一在仓库开启 ----------
-  - key: mission_chest_mid_autumn_moon_palace_trial
-    name: 广寒宫试炼宝箱
-    description: 月宫打包的小惊喜，嫦娥说别偷吃。
-    effect_type: loot_box
-    category: chest_supply
-    subcategory: mission_chest
-    rarity: blue
-    tradeable: false
-    price: 0
-    storage_space: 5
-    is_usable: true
-    image: mission_chest_v1.png
-    effect_payload:
-      mission_reward_version: 1
-      mission_key: mid_autumn_moon_palace_trial
-      reward_theme: 节日收集：月饼兑换与月宫门客
-      item_rewards:
-      - item_key: experience_fruit
-        min_quantity: 20
-        max_quantity: 20
-      - item_key: mid_autumn_mooncake
-        min_quantity: 1
-        max_quantity: 1
-      - item_key: buxuedan
-        min_quantity: 2
-        max_quantity: 2
-      random_item_groups:
-      - label: mid_autumn_mooncake_bonus_1
-        chance: 0.55
-        min_quantity: 1
-        max_quantity: 1
-        choices:
-        - item_key: mid_autumn_mooncake
-          weight: 1
-      - label: mid_autumn_mooncake_bonus_2
-        chance: 0.25
-        min_quantity: 2
-        max_quantity: 2
-        choices:
-        - item_key: mid_autumn_mooncake
-          weight: 1
-      - label: mid_autumn_mooncake_bonus_4
-        chance: 0.08
-        min_quantity: 4
-        max_quantity: 4
-        choices:
-        - item_key: mid_autumn_mooncake
-          weight: 1
-      - label: mid_autumn_mooncake_bonus_10
-        chance: 0.015
-        min_quantity: 10
-        max_quantity: 10
-        choices:
-        - item_key: mid_autumn_mooncake
-          weight: 1
-      - label: jade_rabbit_summon_scroll
-        chance: 0.08
-        min_quantity: 1
-        max_quantity: 1
-        choices:
-        - item_key: jade_rabbit_summon_scroll
-          weight: 1
-      - label: wu_gang_summon_scroll
-        chance: 0.05
-        min_quantity: 1
-        max_quantity: 1
-        choices:
-        - item_key: wu_gang_summon_scroll
-          weight: 1
-      - label: chang_e_summon_scroll
-        chance: 0.03
-        min_quantity: 1
-        max_quantity: 1
-        choices:
-        - item_key: chang_e_summon_scroll
-          weight: 1
-      reward_balance_version: 2
-      blueprint_material_support: {}
-      blueprint_forging_requirements: {}
-
-  - key: mission_chest_kasukabe_daisakusen
-    name: 春日部大作战宝箱
-    description: 小新的神秘收藏，打开前先喊一声：动感光波！
-    effect_type: loot_box
-    category: chest_supply
-    subcategory: mission_chest
-    rarity: blue
-    tradeable: false
-    price: 0
-    storage_space: 5
-    is_usable: true
-    image: mission_chest_v1.png
-    effect_payload:
-      mission_reward_version: 1
-      mission_key: kasukabe_daisakusen
-      reward_theme: 活动收集：蜡笔兑换与动感超人专属装备
-      item_rewards:
-      - item_key: experience_fruit
-        min_quantity: 77
-        max_quantity: 77
-      - item_key: kasukabe_crayon
-        min_quantity: 1
-        max_quantity: 1
-      - item_key: buxuedan
-        min_quantity: 2
-        max_quantity: 2
-      random_item_groups:
-      - label: kasukabe_crayon_bonus_1
-        chance: 0.55
-        min_quantity: 1
-        max_quantity: 1
-        choices:
-        - item_key: kasukabe_crayon
-          weight: 1
-      - label: kasukabe_crayon_bonus_2
-        chance: 0.25
-        min_quantity: 2
-        max_quantity: 2
-        choices:
-        - item_key: kasukabe_crayon
-          weight: 1
-      - label: kasukabe_crayon_bonus_4
-        chance: 0.08
-        min_quantity: 4
-        max_quantity: 4
-        choices:
-        - item_key: kasukabe_crayon
-          weight: 1
-      - label: kasukabe_crayon_bonus_10
-        chance: 0.015
-        min_quantity: 10
-        max_quantity: 10
-        choices:
-        - item_key: kasukabe_crayon
-          weight: 1
-      - label: experience_pineapple
-        chance: 0.35
-        min_quantity: 3
-        max_quantity: 3
-        choices:
-        - item_key: experience_pineapple
-          weight: 1
-      - label: experience_watermelon
-        chance: 0.05
-        min_quantity: 1
-        max_quantity: 1
-        choices:
-        - item_key: experience_watermelon
-          weight: 1
-      - label: buxuedan
-        chance: 0.45
-        min_quantity: 6
-        max_quantity: 6
-        choices:
-        - item_key: buxuedan
-          weight: 1
-      - label: fangdajing
-        chance: 0.18
-        min_quantity: 2
-        max_quantity: 2
-        choices:
-        - item_key: fangdajing
-          weight: 1
-      - label: mission_card
-        chance: 0.02
-        min_quantity: 1
-        max_quantity: 1
-        choices:
-        - item_key: mission_card
-          weight: 1
-      - label: 主题装备
-        chance: 0.39
-        min_quantity: 1
-        max_quantity: 1
-        choices:
-        - item_key: equip_action_mask
-          weight: 10000
-        - item_key: equip_shiro_leash
-          weight: 10000
-        - item_key: equip_kasukabe_satchel
-          weight: 8000
-        - item_key: equip_action_beam_glove
-          weight: 6000
-        - item_key: equip_nohara_pan
-          weight: 5000
-      reward_balance_version: 2
-      blueprint_material_support: {}
-      blueprint_forging_requirements: {}
-
-  - key: mission_chest_huashan_lunjian
-    name: 华山论贱宝箱
-    description: 嘴上论贱，手里论宝。打开看看谁更有料！
-    effect_type: loot_box
-    category: chest_supply
-    subcategory: mission_chest
-    rarity: green
-    tradeable: false
-    price: 0
-    storage_space: 5
-    is_usable: true
-    image: mission_chest_v1.png
-    effect_payload:
-      mission_reward_version: 1
-      mission_key: huashan_lunjian
-      reward_theme: 新手文武入门：折扇、轻盔与驭雷术
-      item_rewards:
-      - item_key: experience_fruit
-        min_quantity: 2
-        max_quantity: 2
-      - item_key: zhixuesan
-        min_quantity: 2
-        max_quantity: 2
-      - item_key: tong
-        min_quantity: 5
-        max_quantity: 5
-      - item_key: xi
-        min_quantity: 2
-        max_quantity: 2
-      - item_key: tie
-        min_quantity: 1
-        max_quantity: 1
-      random_item_groups:
-      - label: book_thunder_control
-        chance: 0.05
-        min_quantity: 1
-        max_quantity: 1
-        choices:
-        - item_key: book_thunder_control
-          weight: 1
-      - label: huashan_equipment_pool
-        chance: 0.6
-        min_quantity: 1
-        max_quantity: 1
-        choices:
-        - item_key: equip_shushengzhesan
-          weight: 1
-        - item_key: equip_yanlingmao
-          weight: 1
-      reward_balance_version: 2
-      blueprint_material_support: {}
-      blueprint_forging_requirements: {}
-
-  - key: mission_chest_wagangzhai_nixi
-    name: 瓦岗寨的逆袭宝箱
-    description: 守住了庄园，也守住了这箱好东西。
-    effect_type: loot_box
-    category: chest_supply
-    subcategory: mission_chest
-    rarity: blue
-    tradeable: false
-    price: 0
-    storage_space: 5
-    is_usable: true
-    image: mission_chest_v1.png
-    effect_payload:
-      mission_reward_version: 1
-      mission_key: wagangzhai_nixi
-      reward_theme: 庄园防守：重甲、军阵饰品与玄甲战驹
-      item_rewards:
-      - item_key: experience_fruit
-        min_quantity: 81
-        max_quantity: 81
-      - item_key: buxuedan
-        min_quantity: 2
-        max_quantity: 2
-      - item_key: tong
-        min_quantity: 8
-        max_quantity: 8
-      - item_key: xi
-        min_quantity: 5
-        max_quantity: 5
-      - item_key: tie
-        min_quantity: 3
-        max_quantity: 3
-      random_item_groups:
-      - label: book_ice_curse
-        chance: 0.2
-        min_quantity: 1
-        max_quantity: 1
-        choices:
-        - item_key: book_ice_curse
-          weight: 1
-      - label: book_fatal_chain_sword
-        chance: 0.04
-        min_quantity: 1
-        max_quantity: 1
-        choices:
-        - item_key: book_fatal_chain_sword
-          weight: 1
-      - label: experience_pineapple
-        chance: 0.3
-        min_quantity: 5
-        max_quantity: 5
-        choices:
-        - item_key: experience_pineapple
-          weight: 1
-      - label: 军阵目标
-        chance: 0.11
-        min_quantity: 1
-        max_quantity: 1
-        choices:
-        - item_key: equip_pojunhufu
-          weight: 6
-        - item_key: equip_xuanjiazhanju
-          weight: 5
-      - label: 主题装备
-        chance: 0.34
-        min_quantity: 1
-        max_quantity: 1
-        choices:
-        - item_key: equip_feiyunzui
-          weight: 10000
-        - item_key: equip_xuantiekui
-          weight: 7000
-        - item_key: equip_hantiekui
-          weight: 6000
-        - item_key: equip_wujinjia
-          weight: 6000
-        - item_key: equip_linwenzhanjia
-          weight: 5000
-      reward_balance_version: 2
-      blueprint_material_support: {}
-      blueprint_forging_requirements: {}
-
-  - key: mission_chest_jingyanggang
-    name: 景阳冈宝箱
-    description: 打虎归来，喝口酒，开个箱！
-    effect_type: loot_box
-    category: chest_supply
-    subcategory: mission_chest
-    rarity: green
-    tradeable: false
-    price: 0
-    storage_space: 5
-    is_usable: true
-    image: mission_chest_v1.png
-    effect_payload:
-      mission_reward_version: 1
-      mission_key: jingyanggang
-      reward_theme: 新手猎虎：虎皮靴与虎纹盔
-      item_rewards:
-      - item_key: experience_fruit
-        min_quantity: 1
-        max_quantity: 1
-      - item_key: zhixuesan
-        min_quantity: 2
-        max_quantity: 2
-      - item_key: tong
-        min_quantity: 5
-        max_quantity: 5
-      - item_key: xi
-        min_quantity: 2
-        max_quantity: 2
-      - item_key: tie
-        min_quantity: 1
-        max_quantity: 1
-      random_item_groups:
-      - label: jingyang_equipment_pool
-        chance: 0.5
-        min_quantity: 1
-        max_quantity: 1
-        choices:
-        - item_key: equip_hupixue
-          weight: 1
-        - item_key: equip_huwenkui
-          weight: 1
-      reward_balance_version: 2
-      blueprint_material_support: {}
-      blueprint_forging_requirements: {}
-
-  - key: mission_chest_wulongshan
-    name: 乌龙山宝箱
-    description: 山贼攒了半年的家当，今天归你开箱。
-    effect_type: loot_box
-    category: chest_supply
-    subcategory: mission_chest
-    rarity: green
-    tradeable: false
-    price: 0
-    storage_space: 5
-    is_usable: true
-    image: mission_chest_v1.png
-    effect_payload:
-      mission_reward_version: 1
-      mission_key: wulongshan
-      reward_theme: 初期武客：棍、盔、靴与入门坐骑
-      item_rewards:
-      - item_key: experience_fruit
-        min_quantity: 4
-        max_quantity: 4
-      - item_key: zhixuesan
-        min_quantity: 2
-        max_quantity: 2
-      - item_key: tong
-        min_quantity: 5
-        max_quantity: 5
-      - item_key: xi
-        min_quantity: 2
-        max_quantity: 2
-      - item_key: tie
-        min_quantity: 1
-        max_quantity: 1
-      random_item_groups:
-      - label: book_dragon_break_curse
-        chance: 0.05
-        min_quantity: 1
-        max_quantity: 1
-        choices:
-        - item_key: book_dragon_break_curse
-          weight: 1
-      - label: wulong_equipment_pool
-        chance: 0.7
-        min_quantity: 1
-        max_quantity: 1
-        choices:
-        - item_key: equip_baoutoukui
-          weight: 1
-        - item_key: equip_tiegugun
-          weight: 1
-        - item_key: equip_youxiaxue
-          weight: 1
-        - item_key: equip_mengguma
-          weight: 1
-      reward_balance_version: 2
-      blueprint_material_support: {}
-      blueprint_forging_requirements: {}
-
-  - key: mission_chest_wagangzhai
-    name: 瓦岗寨宝箱
-    description: 瓦岗好汉的私房宝贝，别告诉程咬金。
-    effect_type: loot_box
-    category: chest_supply
-    subcategory: mission_chest
-    rarity: green
-    tradeable: false
-    price: 0
-    storage_space: 5
-    is_usable: true
-    image: mission_chest_v1.png
-    effect_payload:
-      mission_reward_version: 1
-      mission_key: wagangzhai
-      reward_theme: 初期军阵：甲胄、长兵与军用饰品
-      item_rewards:
-      - item_key: experience_fruit
-        min_quantity: 7
-        max_quantity: 7
-      - item_key: zhixuesan
-        min_quantity: 2
-        max_quantity: 2
-      - item_key: tong
-        min_quantity: 5
-        max_quantity: 5
-      - item_key: xi
-        min_quantity: 2
-        max_quantity: 2
-      - item_key: tie
-        min_quantity: 1
-        max_quantity: 1
-      random_item_groups:
-      - label: wagang_equipment_pool
-        chance: 0.75
-        min_quantity: 1
-        max_quantity: 1
-        choices:
-        - item_key: equip_suozijia
-          weight: 1
-        - item_key: equip_shanwenjia
-          weight: 1
-        - item_key: equip_tiexianjia
-          weight: 1
-        - item_key: equip_pofengji
-          weight: 1
-        - item_key: equip_tongshanchui
-          weight: 1
-        - item_key: equip_tiehufu
-          weight: 1
-        - item_key: equip_yiqiyaopai
-          weight: 1
-        - item_key: equip_xiliangma
-          weight: 1
-        - item_key: equip_chibiao
-          weight: 1
-      reward_balance_version: 2
-      blueprint_material_support: {}
-      blueprint_forging_requirements: {}
-
-  - key: mission_chest_fugui_shanzhuang
-    name: 富贵山庄宝箱
-    description: 富贵人家的小收藏，连箱子都透着阔气。
-    effect_type: loot_box
-    category: chest_supply
-    subcategory: mission_chest
-    rarity: green
-    tradeable: false
-    price: 0
-    storage_space: 5
-    is_usable: true
-    image: mission_chest_v1.png
-    effect_payload:
-      mission_reward_version: 1
-      mission_key: fugui_shanzhuang
-      reward_theme: 初期文客：文房、玉佩与筹谋秘术
-      item_rewards:
-      - item_key: experience_fruit
-        min_quantity: 2
-        max_quantity: 2
-      - item_key: zhixuesan
-        min_quantity: 2
-        max_quantity: 2
-      - item_key: tong
-        min_quantity: 5
-        max_quantity: 5
-      - item_key: xi
-        min_quantity: 2
-        max_quantity: 2
-      - item_key: tie
-        min_quantity: 1
-        max_quantity: 1
-      random_item_groups:
-      - label: book_steadfast_planning
-        chance: 0.05
-        min_quantity: 1
-        max_quantity: 1
-        choices:
-        - item_key: book_steadfast_planning
-          weight: 1
-      - label: fugui_equipment_pool
-        chance: 0.8
-        min_quantity: 1
-        max_quantity: 1
-        choices:
-        - item_key: equip_yupei
-          weight: 1
-        - item_key: equip_fudai
-          weight: 1
-        - item_key: equip_zhujian
-          weight: 1
-        - item_key: equip_moyuyan
-          weight: 1
-      reward_balance_version: 2
-      blueprint_material_support: {}
-      blueprint_forging_requirements: {}
-
-  - key: mission_chest_shizipo_heidian
-    name: 十字坡黑店宝箱
-    description: 掌柜说这是贵客专享，开箱时记得留个心眼。
-    effect_type: loot_box
-    category: chest_supply
-    subcategory: mission_chest
-    rarity: blue
-    tradeable: false
-    price: 0
-    storage_space: 5
-    is_usable: true
-    image: mission_chest_v1.png
-    effect_payload:
-      mission_reward_version: 1
-      mission_key: shizipo_heidian
-      reward_theme: 中期奇袭：鞭、刀、阴招秘术
-      item_rewards:
-      - item_key: experience_fruit
-        min_quantity: 16
-        max_quantity: 16
-      - item_key: buxuedan
-        min_quantity: 2
-        max_quantity: 2
-      - item_key: tong
-        min_quantity: 8
-        max_quantity: 8
-      - item_key: xi
-        min_quantity: 5
-        max_quantity: 5
-      - item_key: tie
-        min_quantity: 3
-        max_quantity: 3
-      random_item_groups:
-      - label: shizipo_skill_book_random
-        chance: 0.08
-        min_quantity: 1
-        max_quantity: 1
-        choices:
-        - item_key: book_soul_erode
-          weight: 1
-        - item_key: book_draw_enemy_blades
-          weight: 1
-      - label: 主题装备
-        chance: 1.0
-        min_quantity: 1
-        max_quantity: 1
-        choices:
-        - item_key: equip_hushenfu
-          weight: 10000
-        - item_key: equip_tongjing
-          weight: 10000
-        - item_key: equip_fudai
-          weight: 10000
-        - item_key: equip_duanhunbian
-          weight: 20000
-        - item_key: equip_hanyuejian
-          weight: 10000
-        - item_key: equip_lieyandao
-          weight: 10000
-        - item_key: equip_zhenyuechui
-          weight: 10000
-        - item_key: equip_huyaxianglian
-          weight: 10000
-        - item_key: equip_xueyuzhuo
-          weight: 10000
-      reward_balance_version: 2
-      blueprint_material_support: {}
-      blueprint_forging_requirements: {}
-
-  - key: mission_chest_shanhaiguan
-    name: 山海关宝箱
-    description: 守关将士的压箱底，够硬气，也够惊喜。
-    effect_type: loot_box
-    category: chest_supply
-    subcategory: mission_chest
-    rarity: blue
-    tradeable: false
-    price: 0
-    storage_space: 5
-    is_usable: true
-    image: mission_chest_v1.png
-    effect_payload:
-      mission_reward_version: 1
-      mission_key: shanhaiguan
-      reward_theme: 中期守关：军备图纸、坐骑与守御秘术
-      item_rewards:
-      - item_key: experience_fruit
-        min_quantity: 20
-        max_quantity: 20
-      - item_key: buxuedan
-        min_quantity: 2
-        max_quantity: 2
-      - item_key: tong
-        min_quantity: 8
-        max_quantity: 8
-      - item_key: xi
-        min_quantity: 5
-        max_quantity: 5
-      - item_key: tie
-        min_quantity: 3
-        max_quantity: 3
-      random_item_groups:
-      - label: shanhaiguan_skill_book_random
-        chance: 0.09
-        min_quantity: 1
-        max_quantity: 1
-        choices:
-        - item_key: book_iron_wall_heart
-          weight: 5
-        - item_key: book_last_chance_revival
-          weight: 4
-      - label: blueprint_xiaowei_set
-        chance: 0.35
-        min_quantity: 1
-        max_quantity: 1
-        choices:
-        - item_key: blueprint_xiaoweitoukie
-          weight: 1
-        - item_key: blueprint_xiaoweikaijia
-          weight: 1
-        - item_key: blueprint_xiaoweichangxue
-          weight: 1
-        - item_key: blueprint_xiaoweichangjian
-          weight: 1
-      - label: 守关坐骑
-        chance: 0.35
-        min_quantity: 1
-        max_quantity: 1
-        choices:
-        - item_key: equip_zhaoyeyushizi
-          weight: 15
-        - item_key: equip_zhuidian
-          weight: 10
-        - item_key: equip_bailongju
-          weight: 8
-        - item_key: equip_dilu
-          weight: 2
-      - label: 主题装备
-        chance: 0.4
-        min_quantity: 1
-        max_quantity: 1
-        choices:
-        - item_key: equip_luopan
-          weight: 10000
-        - item_key: equip_tiehufu
-          weight: 10000
-        - item_key: equip_feiyukui
-          weight: 10000
-        - item_key: equip_langyakui
-          weight: 10000
-      reward_balance_version: 2
-      blueprint_material_support: {}
-      blueprint_forging_requirements: {}
-
-  - key: mission_chest_shiren_daochang
-    name: 十人道场宝箱
-    description: 十个人的考验，一箱子的修行心得。
-    effect_type: loot_box
-    category: chest_supply
-    subcategory: mission_chest
-    rarity: blue
-    tradeable: false
-    price: 0
-    storage_space: 5
-    is_usable: true
-    image: mission_chest_v1.png
-    effect_payload:
-      mission_reward_version: 1
-      mission_key: shiren_daochang
-      reward_theme: 中期经验试炼：法衣、法器与群体秘术
-      item_rewards:
-      - item_key: experience_fruit
-        min_quantity: 38
-        max_quantity: 38
-      - item_key: experience_peach
-        min_quantity: 9
-        max_quantity: 9
-      - item_key: buxuedan
-        min_quantity: 2
-        max_quantity: 2
-      - item_key: tong
-        min_quantity: 8
-        max_quantity: 8
-      - item_key: xi
-        min_quantity: 5
-        max_quantity: 5
-      - item_key: tie
-        min_quantity: 3
-        max_quantity: 3
-      random_item_groups:
-      - label: shiren_skill_book_random
-        chance: 0.1
-        min_quantity: 1
-        max_quantity: 1
-        choices:
-        - item_key: book_taiyi_wind
-          weight: 1
-        - item_key: book_flower_rain
-          weight: 1
-      - label: 主题装备
-        chance: 0.6
-        min_quantity: 1
-        max_quantity: 1
-        choices:
-        - item_key: equip_tanmunianzhu
-          weight: 10000
-        - item_key: equip_taomujian
-          weight: 10000
-        - item_key: equip_yunwenkui
-          weight: 10000
-        - item_key: equip_yunwenfayi
-          weight: 10000
-        - item_key: equip_xingluoshan
-          weight: 10000
-        - item_key: equip_linghuzhui
-          weight: 10000
-      reward_balance_version: 2
-      blueprint_material_support: {}
-      blueprint_forging_requirements: {}
-
-  - key: mission_chest_jiguanshou_chuxian
-    name: 机关兽初现宝箱
-    description: 咔哒咔哒，机关师的小秘密都在里面。
-    effect_type: loot_box
-    category: chest_supply
-    subcategory: mission_chest
-    rarity: green
-    tradeable: false
-    price: 0
-    storage_space: 5
-    is_usable: true
-    image: mission_chest_v1.png
-    effect_payload:
-      mission_reward_version: 1
-      mission_key: jiguanshou_chuxian
-      reward_theme: 机关入门：绿蓝器械图纸与算筹
-      item_rewards:
-      - item_key: experience_fruit
-        min_quantity: 28
-        max_quantity: 28
-      - item_key: zhixuesan
-        min_quantity: 2
-        max_quantity: 2
-      - item_key: tong
-        min_quantity: 5
-        max_quantity: 5
-      - item_key: xi
-        min_quantity: 2
-        max_quantity: 2
-      - item_key: tie
-        min_quantity: 1
-        max_quantity: 1
-      random_item_groups:
-      - label: 机关入门
-        chance: 0.8
-        min_quantity: 1
-        max_quantity: 1
-        choices:
-        - item_key: blueprint_xiaoxingjiguanshu
-          weight: 3
-        - item_key: blueprint_tongchanjiguan
-          weight: 3
-        - item_key: blueprint_jixiemao
-          weight: 1
-        - item_key: equip_qingtongsuanchou
-          weight: 3
-      reward_balance_version: 2
-      blueprint_material_support:
-        blueprint_jixiemao:
-        - item_key: tong
-          min_quantity: 24
-          max_quantity: 24
-        - item_key: xi
-          min_quantity: 16
-          max_quantity: 16
-        - item_key: tie
-          min_quantity: 12
-          max_quantity: 12
-        - item_key: wood_essence
-          min_quantity: 1
-          max_quantity: 1
-        - item_key: copper_essence
-          min_quantity: 1
-          max_quantity: 1
-        - item_key: xuan_tie_essence
-          min_quantity: 1
-          max_quantity: 1
-        - item_key: zitanmu
-          min_quantity: 2
-          max_quantity: 2
-        - item_key: tiemu
-          min_quantity: 3
-          max_quantity: 3
-        - item_key: heiyuanshi
-          min_quantity: 3
-          max_quantity: 3
-        - item_key: jingangmei
-          min_quantity: 2
-          max_quantity: 2
-        - item_key: paozi
-          min_quantity: 2
-          max_quantity: 2
-        - item_key: zaozi
-          min_quantity: 2
-          max_quantity: 2
-        - item_key: air_stone
-          min_quantity: 1
-          max_quantity: 1
-        blueprint_tongchanjiguan:
-        - item_key: tong
-          min_quantity: 18
-          max_quantity: 18
-        - item_key: xi
-          min_quantity: 12
-          max_quantity: 12
-        - item_key: tie
-          min_quantity: 10
-          max_quantity: 10
-        - item_key: wood_essence
-          min_quantity: 1
-          max_quantity: 1
-        - item_key: copper_essence
-          min_quantity: 1
-          max_quantity: 1
-        - item_key: zitanmu
-          min_quantity: 1
-          max_quantity: 1
-        - item_key: shuiqumu
-          min_quantity: 2
-          max_quantity: 2
-        - item_key: heiyuanshi
-          min_quantity: 1
-          max_quantity: 1
-        - item_key: jingangmei
-          min_quantity: 1
-          max_quantity: 1
-        - item_key: paozi
-          min_quantity: 1
-          max_quantity: 1
-        - item_key: zaozi
-          min_quantity: 2
-          max_quantity: 2
-        - item_key: water_stone
-          min_quantity: 1
-          max_quantity: 1
-        blueprint_xiaoxingjiguanshu:
-        - item_key: tong
-          min_quantity: 17
-          max_quantity: 17
-        - item_key: xi
-          min_quantity: 11
-          max_quantity: 11
-        - item_key: tie
-          min_quantity: 8
-          max_quantity: 8
-        - item_key: wood_essence
-          min_quantity: 1
-          max_quantity: 1
-        - item_key: copper_essence
-          min_quantity: 1
-          max_quantity: 1
-        - item_key: shuiqumu
-          min_quantity: 4
-          max_quantity: 4
-        - item_key: tiemu
-          min_quantity: 1
-          max_quantity: 1
-        - item_key: jingangmei
-          min_quantity: 1
-          max_quantity: 1
-        - item_key: paozi
-          min_quantity: 2
-          max_quantity: 2
-        - item_key: zaozi
-          min_quantity: 1
-          max_quantity: 1
-        - item_key: air_stone
-          min_quantity: 1
-          max_quantity: 1
-      blueprint_forging_requirements:
-        blueprint_jixiemao: 8
-        blueprint_tongchanjiguan: 6
-        blueprint_xiaoxingjiguanshu: 6
-
-  - key: mission_chest_biwu_zhaoqin
-    name: 比武招亲宝箱
-    description: 擂台赢了，宝箱拿了。姻缘嘛，再说！
-    effect_type: loot_box
-    category: chest_supply
-    subcategory: mission_chest
-    rarity: green
-    tradeable: false
-    price: 0
-    storage_space: 5
-    is_usable: true
-    image: mission_chest_v1.png
-    effect_payload:
-      mission_reward_version: 1
-      mission_key: biwu_zhaoqin
-      reward_theme: 初中期武学：护甲、礼器与稀有机关熊图纸
-      item_rewards:
-      - item_key: experience_fruit
-        min_quantity: 2
-        max_quantity: 2
-      - item_key: zhixuesan
-        min_quantity: 2
-        max_quantity: 2
-      - item_key: tong
-        min_quantity: 5
-        max_quantity: 5
-      - item_key: xi
-        min_quantity: 2
-        max_quantity: 2
-      - item_key: tie
-        min_quantity: 1
-        max_quantity: 1
-      random_item_groups:
-      - label: book_endless_chatter
-        chance: 0.05
-        min_quantity: 1
-        max_quantity: 1
-        choices:
-        - item_key: book_endless_chatter
-          weight: 1
-      - label: blueprint_jiguanxiong
-        chance: 0.05
-        min_quantity: 1
-        max_quantity: 1
-        choices:
-        - item_key: blueprint_jiguanxiong
-          weight: 1
-      - label: biwu_equipment_pool
-        chance: 0.8
-        min_quantity: 1
-        max_quantity: 1
-        choices:
-        - item_key: equip_xuantiejia
-          weight: 1
-        - item_key: equip_qingtongsuanchou
-          weight: 1
-        - item_key: equip_tongjing
-          weight: 1
-        - item_key: equip_qingzongma
-          weight: 1
-      reward_balance_version: 2
-      blueprint_material_support:
-        blueprint_jiguanxiong:
-        - item_key: tong
-          min_quantity: 34
-          max_quantity: 34
-        - item_key: xi
-          min_quantity: 23
-          max_quantity: 23
-        - item_key: tie
-          min_quantity: 18
-          max_quantity: 18
-        - item_key: wood_essence
-          min_quantity: 1
-          max_quantity: 1
-        - item_key: copper_essence
-          min_quantity: 2
-          max_quantity: 2
-        - item_key: xuan_tie_essence
-          min_quantity: 1
-          max_quantity: 1
-        - item_key: zitanmu
-          min_quantity: 2
-          max_quantity: 2
-        - item_key: tiemu
-          min_quantity: 7
-          max_quantity: 7
-        - item_key: heiyuanshi
-          min_quantity: 6
-          max_quantity: 6
-        - item_key: jingangmei
-          min_quantity: 5
-          max_quantity: 5
-        - item_key: paozi
-          min_quantity: 4
-          max_quantity: 4
-        - item_key: zaozi
-          min_quantity: 4
-          max_quantity: 4
-        - item_key: gaolu
-          min_quantity: 1
-          max_quantity: 1
-        - item_key: earth_stone
-          min_quantity: 1
-          max_quantity: 1
-        - item_key: fire_stone
-          min_quantity: 1
-          max_quantity: 1
-      blueprint_forging_requirements:
-        blueprint_jiguanxiong: 10
-
-  - key: mission_chest_tianpeng_dijiao_1
-    name: 天蓬地窖一层宝箱
-    description: 天蓬偷偷藏的家底，轻点开，别惊动他。
-    effect_type: loot_box
-    category: chest_supply
-    subcategory: mission_chest
-    rarity: blue
-    tradeable: false
-    price: 0
-    storage_space: 5
-    is_usable: true
-    image: mission_chest_v1.png
-    effect_payload:
-      mission_reward_version: 1
-      mission_key: tianpeng_dijiao_1
-      reward_theme: 中期经验主本：大量经验、文武兼用装备
-      item_rewards:
-      - item_key: experience_fruit
-        min_quantity: 60
-        max_quantity: 60
-      - item_key: experience_pineapple
-        min_quantity: 15
-        max_quantity: 15
-      - item_key: buxuedan
-        min_quantity: 2
-        max_quantity: 2
-      random_item_groups:
-      - label: book_red_lotus_dance
-        chance: 0.05
-        min_quantity: 1
-        max_quantity: 1
-        choices:
-        - item_key: book_red_lotus_dance
-          weight: 1
-      - label: book_tangseng_sermon
-        chance: 0.03
-        min_quantity: 1
-        max_quantity: 1
-        choices:
-        - item_key: book_tangseng_sermon
-          weight: 1
-      - label: 主题装备
-        chance: 0.47
-        min_quantity: 1
-        max_quantity: 1
-        choices:
-        - item_key: equip_junzijian
-          weight: 10000
-        - item_key: equip_yupei
-          weight: 6000
-        - item_key: equip_fudai
-          weight: 6000
-        - item_key: equip_xuanjiazhanbao
-          weight: 5000
-        - item_key: equip_xuanbinggong
-          weight: 6000
-        - item_key: equip_fengyuzan
-          weight: 7000
-        - item_key: equip_xingshashouchuan
-          weight: 7000
-      reward_balance_version: 2
-      blueprint_material_support: {}
-      blueprint_forging_requirements: {}
-
-  - key: mission_chest_tianpeng_dijiao_2
-    name: 天蓬地窖二层宝箱
-    description: 藏得越深，越舍不得给人看。嘘，快开！
-    effect_type: loot_box
-    category: chest_supply
-    subcategory: mission_chest
-    rarity: purple
-    tradeable: false
-    price: 0
-    storage_space: 5
-    is_usable: true
-    image: mission_chest_v1.png
-    effect_payload:
-      mission_reward_version: 1
-      mission_key: tianpeng_dijiao_2
-      reward_theme: 后期经验主本：大量经验、狐仙套图纸与玄术饰品
-      item_rewards:
-      - item_key: experience_fruit
-        min_quantity: 96
-        max_quantity: 96
-      - item_key: buxuedan
-        min_quantity: 4
-        max_quantity: 4
-      random_item_groups:
-      - label: experience_pineapple
-        chance: 0.99
-        min_quantity: 20
-        max_quantity: 20
-        choices:
-        - item_key: experience_pineapple
-          weight: 1
-      - label: blueprint_huxianjian
-        chance: 0.05
-        min_quantity: 1
-        max_quantity: 1
-        choices:
-        - item_key: blueprint_huxianjian
-          weight: 1
-      - label: blueprint_huxianpao
-        chance: 0.1
-        min_quantity: 1
-        max_quantity: 1
-        choices:
-        - item_key: blueprint_huxianpao
-          weight: 1
-      - label: blueprint_huxianxie
-        chance: 0.1
-        min_quantity: 1
-        max_quantity: 1
-        choices:
-        - item_key: blueprint_huxianxie
-          weight: 1
-      - label: 主题装备
-        chance: 0.55
-        min_quantity: 1
-        max_quantity: 1
-        choices:
-        - item_key: equip_zhaoyaojing
-          weight: 15000
-        - item_key: equip_qiankunquan
-          weight: 10000
-        - item_key: equip_tianjiluopan
-          weight: 10000
-        - item_key: equip_lingwenyubi
-          weight: 10000
-        - item_key: equip_guanxingdeng
-          weight: 10000
-      reward_balance_version: 2
-      blueprint_material_support: {}
-      blueprint_forging_requirements: {}
-
-  - key: mission_chest_jiguan_chuniao
-    name: 机关雏鸟宝箱
-    description: 小机关，大梦想。开箱给你的巧手添点灵感！
-    effect_type: loot_box
-    category: chest_supply
-    subcategory: mission_chest
-    rarity: blue
-    tradeable: false
-    price: 0
-    storage_space: 5
-    is_usable: true
-    image: mission_chest_v1.png
-    effect_payload:
-      mission_reward_version: 1
-      mission_key: jiguan_chuniao
-      reward_theme: 中期机关养成：雏鸟图纸与随图纸发放的锻造材料
-      item_rewards:
-      - item_key: experience_fruit
-        min_quantity: 28
-        max_quantity: 28
-      - item_key: buxuedan
-        min_quantity: 2
-        max_quantity: 2
-      - item_key: tong
-        min_quantity: 8
-        max_quantity: 8
-      - item_key: xi
-        min_quantity: 5
-        max_quantity: 5
-      - item_key: tie
-        min_quantity: 3
-        max_quantity: 3
-      random_item_groups:
-      - label: book_thunder_nine_heavens
-        chance: 0.04
-        min_quantity: 1
-        max_quantity: 1
-        choices:
-        - item_key: book_thunder_nine_heavens
-          weight: 1
-      - label: 主题装备
-        chance: 0.15
-        min_quantity: 1
-        max_quantity: 1
-        choices:
-        - item_key: equip_feiyunzui
-          weight: 10000
-        - item_key: equip_luopan
-          weight: 5000
-      - label: 机关雏鸟主图纸
-        chance: 0.4
-        min_quantity: 1
-        max_quantity: 1
-        choices:
-        - item_key: blueprint_jiguanchuniao
-          weight: 1
-      - label: blueprint_mechanism_blue
-        chance: 0.2
-        min_quantity: 1
-        max_quantity: 1
-        choices:
-        - item_key: blueprint_jixiemao
-          weight: 1
-        - item_key: blueprint_kuileimuren
-          weight: 1
-        - item_key: blueprint_qingji
-          weight: 1
-      reward_balance_version: 2
-      blueprint_material_support:
-        blueprint_jiguanchuniao:
-        - item_key: tong
-          min_quantity: 25
-          max_quantity: 25
-        - item_key: xi
-          min_quantity: 17
-          max_quantity: 17
-        - item_key: tie
-          min_quantity: 12
-          max_quantity: 12
-        - item_key: wood_essence
-          min_quantity: 1
-          max_quantity: 1
-        - item_key: copper_essence
-          min_quantity: 1
-          max_quantity: 1
-        - item_key: xuan_tie_essence
-          min_quantity: 1
-          max_quantity: 1
-        - item_key: zitanmu
-          min_quantity: 2
-          max_quantity: 2
-        - item_key: shuiqumu
-          min_quantity: 4
-          max_quantity: 4
-        - item_key: tiemu
-          min_quantity: 1
-          max_quantity: 1
-        - item_key: heiyuanshi
-          min_quantity: 2
-          max_quantity: 2
-        - item_key: jingangmei
-          min_quantity: 1
-          max_quantity: 1
-        - item_key: paozi
-          min_quantity: 2
-          max_quantity: 2
-        - item_key: zaozi
-          min_quantity: 1
-          max_quantity: 1
-        - item_key: air_stone
-          min_quantity: 1
-          max_quantity: 1
-        - item_key: water_stone
-          min_quantity: 1
-          max_quantity: 1
-        blueprint_jixiemao:
-        - item_key: tong
-          min_quantity: 24
-          max_quantity: 24
-        - item_key: xi
-          min_quantity: 16
-          max_quantity: 16
-        - item_key: tie
-          min_quantity: 12
-          max_quantity: 12
-        - item_key: wood_essence
-          min_quantity: 1
-          max_quantity: 1
-        - item_key: copper_essence
-          min_quantity: 1
-          max_quantity: 1
-        - item_key: xuan_tie_essence
-          min_quantity: 1
-          max_quantity: 1
-        - item_key: zitanmu
-          min_quantity: 2
-          max_quantity: 2
-        - item_key: tiemu
-          min_quantity: 3
-          max_quantity: 3
-        - item_key: heiyuanshi
-          min_quantity: 3
-          max_quantity: 3
-        - item_key: jingangmei
-          min_quantity: 2
-          max_quantity: 2
-        - item_key: paozi
-          min_quantity: 2
-          max_quantity: 2
-        - item_key: zaozi
-          min_quantity: 2
-          max_quantity: 2
-        - item_key: air_stone
-          min_quantity: 1
-          max_quantity: 1
-        blueprint_kuileimuren:
-        - item_key: tong
-          min_quantity: 26
-          max_quantity: 26
-        - item_key: xi
-          min_quantity: 18
-          max_quantity: 18
-        - item_key: tie
-          min_quantity: 14
-          max_quantity: 14
-        - item_key: wood_essence
-          min_quantity: 1
-          max_quantity: 1
-        - item_key: copper_essence
-          min_quantity: 2
-          max_quantity: 2
-        - item_key: xuan_tie_essence
-          min_quantity: 1
-          max_quantity: 1
-        - item_key: shuiqumu
-          min_quantity: 3
-          max_quantity: 3
-        - item_key: tiemu
-          min_quantity: 5
-          max_quantity: 5
-        - item_key: heiyuanshi
-          min_quantity: 1
-          max_quantity: 1
-        - item_key: jingangmei
-          min_quantity: 2
-          max_quantity: 2
-        - item_key: paozi
-          min_quantity: 3
-          max_quantity: 3
-        - item_key: zaozi
-          min_quantity: 2
-          max_quantity: 2
-        - item_key: earth_stone
-          min_quantity: 1
-          max_quantity: 1
-        blueprint_qingji:
-        - item_key: tong
-          min_quantity: 23
-          max_quantity: 23
-        - item_key: xi
-          min_quantity: 14
-          max_quantity: 14
-        - item_key: tie
-          min_quantity: 11
-          max_quantity: 11
-        - item_key: wood_essence
-          min_quantity: 1
-          max_quantity: 1
-        - item_key: copper_essence
-          min_quantity: 1
-          max_quantity: 1
-        - item_key: xuan_tie_essence
-          min_quantity: 1
-          max_quantity: 1
-        - item_key: zitanmu
-          min_quantity: 3
-          max_quantity: 3
-        - item_key: tiemu
-          min_quantity: 1
-          max_quantity: 1
-        - item_key: heiyuanshi
-          min_quantity: 3
-          max_quantity: 3
-        - item_key: jingangmei
-          min_quantity: 2
-          max_quantity: 2
-        - item_key: paozi
-          min_quantity: 1
-          max_quantity: 1
-        - item_key: zaozi
-          min_quantity: 2
-          max_quantity: 2
-        - item_key: air_stone
-          min_quantity: 1
-          max_quantity: 1
-      blueprint_forging_requirements:
-        blueprint_jiguanchuniao: 8
-        blueprint_jixiemao: 8
-        blueprint_kuileimuren: 8
-        blueprint_qingji: 8
-
-  - key: mission_chest_dongtian_fudi
-    name: 洞天福地宝箱
-    description: 洞里一天，箱里惊喜。修行也要偶尔拆个礼物。
-    effect_type: loot_box
-    category: chest_supply
-    subcategory: mission_chest
-    rarity: purple
-    tradeable: false
-    price: 0
-    storage_space: 5
-    is_usable: true
-    image: mission_chest_v1.png
-    effect_payload:
-      mission_reward_version: 1
-      mission_key: dongtian_fudi
-      reward_theme: 后期修炼重塑：洗点洗髓、破军军备与洞天灵物
-      item_rewards:
-      - item_key: experience_fruit
-        min_quantity: 30
-        max_quantity: 30
-      - item_key: experience_watermelon
-        min_quantity: 5
-        max_quantity: 5
-      - item_key: buxuedan
-        min_quantity: 4
-        max_quantity: 4
-      - item_key: tong
-        min_quantity: 12
-        max_quantity: 12
-      - item_key: xi
-        min_quantity: 8
-        max_quantity: 8
-      - item_key: tie
-        min_quantity: 5
-        max_quantity: 5
-      random_item_groups:
-      - label: xidianka
-        chance: 0.5
-        min_quantity: 1
-        max_quantity: 1
-        choices:
-        - item_key: xidianka
-          weight: 1
-      - label: xisuidan
-        chance: 0.05
-        min_quantity: 1
-        max_quantity: 1
-        choices:
-        - item_key: xisuidan
-          weight: 1
-      - label: equip_pojunxue
-        chance: 0.1
-        min_quantity: 1
-        max_quantity: 1
-        choices:
-        - item_key: equip_pojunxue
-          weight: 1
-      - label: 洞天军备与灵物
-        chance: 0.6
-        min_quantity: 1
-        max_quantity: 1
-        choices:
-        - item_key: equip_pojunji
-          weight: 16
-        - item_key: equip_pojunkui
-          weight: 16
-        - item_key: equip_pojunzhanjia
-          weight: 16
-        - item_key: equip_longjingzhu
-          weight: 6
-        - item_key: equip_qingshuanglu
-          weight: 6
-      reward_balance_version: 2
-      blueprint_material_support: {}
-      blueprint_forging_requirements: {}
-
-  - key: mission_chest_jiufeng_feihuan
-    name: 九峰匪患宝箱
-    description: 翻过九座山，总得带点好东西回去。
-    effect_type: loot_box
-    category: chest_supply
-    subcategory: mission_chest
-    rarity: blue
-    tradeable: false
-    price: 0
-    storage_space: 5
-    is_usable: true
-    image: mission_chest_v1.png
-    effect_payload:
-      mission_reward_version: 1
-      mission_key: jiufeng_feihuan
-      reward_theme: 中期机动救援：必得凌波鞋、坐骑与木牛流马图纸
-      item_rewards:
-      - item_key: experience_fruit
-        min_quantity: 21
-        max_quantity: 21
-      - item_key: equip_lingboxie
-        min_quantity: 1
-        max_quantity: 1
-      - item_key: buxuedan
-        min_quantity: 2
-        max_quantity: 2
-      - item_key: tong
-        min_quantity: 8
-        max_quantity: 8
-      - item_key: xi
-        min_quantity: 5
-        max_quantity: 5
-      - item_key: tie
-        min_quantity: 3
-        max_quantity: 3
-      random_item_groups:
-      - label: 救援机关
-        chance: 0.03
-        min_quantity: 1
-        max_quantity: 1
-        choices:
-        - item_key: blueprint_muniuliuma
-          weight: 1
-      - label: 主题装备
-        chance: 0.55
-        min_quantity: 1
-        max_quantity: 1
-        choices:
-        - item_key: equip_yemantoukie
-          weight: 10000
-        - item_key: equip_yemankandao
-          weight: 10000
-        - item_key: equip_zhuifengxue
-          weight: 7000
-        - item_key: equip_yingxingxue
-          weight: 7000
-        - item_key: equip_pojunxue
-          weight: 6000
-        - item_key: equip_jinlinxue
-          weight: 6000
-        - item_key: equip_qianliju
-          weight: 6000
-        - item_key: equip_juanmaochitu
-          weight: 3000
-      reward_balance_version: 2
-      blueprint_material_support:
-        blueprint_muniuliuma:
-        - item_key: tong
-          min_quantity: 32
-          max_quantity: 32
-        - item_key: xi
-          min_quantity: 22
-          max_quantity: 22
-        - item_key: tie
-          min_quantity: 17
-          max_quantity: 17
-        - item_key: wood_essence
-          min_quantity: 2
-          max_quantity: 2
-        - item_key: copper_essence
-          min_quantity: 2
-          max_quantity: 2
-        - item_key: xuan_tie_essence
-          min_quantity: 1
-          max_quantity: 1
-        - item_key: zitanmu
-          min_quantity: 4
-          max_quantity: 4
-        - item_key: shuiqumu
-          min_quantity: 6
-          max_quantity: 6
-        - item_key: tiemu
-          min_quantity: 8
-          max_quantity: 8
-        - item_key: heiyuanshi
-          min_quantity: 2
-          max_quantity: 2
-        - item_key: jingangmei
-          min_quantity: 4
-          max_quantity: 4
-        - item_key: paozi
-          min_quantity: 5
-          max_quantity: 5
-        - item_key: zaozi
-          min_quantity: 4
-          max_quantity: 4
-        - item_key: gaolu
-          min_quantity: 1
-          max_quantity: 1
-        - item_key: earth_stone
-          min_quantity: 1
-          max_quantity: 1
-        - item_key: water_stone
-          min_quantity: 1
-          max_quantity: 1
-      blueprint_forging_requirements:
-        blueprint_muniuliuma: 10
-
-  - key: mission_chest_taozi_fenban
-    name: 分桃宝箱
-    description: 桃子分你一半，快乐可不止一半！
-    effect_type: loot_box
-    category: chest_supply
-    subcategory: mission_chest
-    rarity: green
-    tradeable: false
-    price: 0
-    storage_space: 5
-    is_usable: true
-    image: mission_chest_v1.png
-    effect_payload:
-      mission_reward_version: 1
-      mission_key: taozi_fenban
-      reward_theme: 每日经验福利：大量经验桃与竹藤绿装
-      item_rewards:
-      - item_key: experience_fruit
-        min_quantity: 16
-        max_quantity: 16
-      - item_key: experience_peach
-        min_quantity: 15
-        max_quantity: 15
-      - item_key: zhixuesan
-        min_quantity: 2
-        max_quantity: 2
-      random_item_groups:
-      - label: taozi_equipment_pool
-        chance: 0.85
-        min_quantity: 1
-        max_quantity: 1
-        choices:
-        - item_key: equip_qingzhujia
-          weight: 1
-        - item_key: equip_qingtengguan
-          weight: 1
-        - item_key: equip_zhuyelu
-          weight: 1
-        - item_key: equip_tayunxue
-          weight: 1
-        - item_key: equip_jifengxue
-          weight: 1
-        - item_key: equip_hushenfu
-          weight: 1
-        - item_key: equip_taomupai
-          weight: 1
-        - item_key: equip_tanmunianzhu
-          weight: 1
-        - item_key: equip_taomujian
-          weight: 1
-        - item_key: equip_luopan
-          weight: 1
-        - item_key: equip_taxuema
-          weight: 1
-      reward_balance_version: 2
-      blueprint_material_support: {}
-      blueprint_forging_requirements: {}
-
-  - key: mission_chest_simian_chuge
-    name: 四面楚歌宝箱
-    description: 楚歌唱得响，霸王的家底藏得深。
-    effect_type: loot_box
-    category: chest_supply
-    subcategory: mission_chest
-    rarity: purple
-    tradeable: false
-    price: 0
-    storage_space: 5
-    is_usable: true
-    image: mission_chest_v1.png
-    effect_payload:
-      mission_reward_version: 1
-      mission_key: simian_chuge
-      reward_theme: 后期霸王绝境：乌骓、霸王枪盔与被动秘术
-      item_rewards:
-      - item_key: experience_fruit
-        min_quantity: 51
-        max_quantity: 51
-      - item_key: experience_watermelon
-        min_quantity: 2
-        max_quantity: 2
-      - item_key: buxuedan
-        min_quantity: 4
-        max_quantity: 4
-      - item_key: tong
-        min_quantity: 12
-        max_quantity: 12
-      - item_key: xi
-        min_quantity: 8
-        max_quantity: 8
-      - item_key: tie
-        min_quantity: 5
-        max_quantity: 5
-      random_item_groups:
-      - label: equip_wuzhuima
-        chance: 0.5
-        min_quantity: 1
-        max_quantity: 1
-        choices:
-        - item_key: equip_wuzhuima
-          weight: 1
-      - label: equip_bawangqiang
-        chance: 0.1
-        min_quantity: 1
-        max_quantity: 1
-        choices:
-        - item_key: equip_bawangqiang
-          weight: 6
-        - item_key: equip_bawangkui
-          weight: 4
-      - label: passive_skill_book_box
-        chance: 0.06
-        min_quantity: 1
-        max_quantity: 1
-        choices:
-        - item_key: book_steadfast_planning
-          weight: 1
-        - item_key: book_iron_wall_heart
-          weight: 1
-        - item_key: book_last_chance_revival
-          weight: 1
-        - item_key: book_draw_enemy_blades
-          weight: 1
-        - item_key: book_desperate_beast
-          weight: 1
-        - item_key: book_bloodthirsty_fury
-          weight: 1
-        - item_key: book_comrade_command
-          weight: 1
-      reward_balance_version: 2
-      blueprint_material_support: {}
-      blueprint_forging_requirements: {}
-
-  - key: mission_chest_manzu_ruqin
-    name: 蛮族入侵宝箱
-    description: 来时气势汹汹，走时留下满箱战利品。
-    effect_type: loot_box
-    category: chest_supply
-    subcategory: mission_chest
-    rarity: purple
-    tradeable: false
-    price: 0
-    storage_space: 5
-    is_usable: true
-    image: mission_chest_v1.png
-    effect_payload:
-      mission_reward_version: 1
-      mission_key: manzu_ruqin
-      reward_theme: 后期守庄与文客招募：文系秘术、蒲巴乙召唤卡
-      item_rewards:
-      - item_key: experience_fruit
-        min_quantity: 35
-        max_quantity: 35
-      - item_key: buxuedan
-        min_quantity: 4
-        max_quantity: 4
-      - item_key: tong
-        min_quantity: 12
-        max_quantity: 12
-      - item_key: xi
-        min_quantity: 8
-        max_quantity: 8
-      - item_key: tie
-        min_quantity: 5
-        max_quantity: 5
-      random_item_groups:
-      - label: civil_skill_book_box
-        chance: 0.18
-        min_quantity: 1
-        max_quantity: 1
-        choices:
-        - item_key: book_flower_rain
-          weight: 1
-        - item_key: book_soul_erode
-          weight: 1
-        - item_key: book_red_lotus_dance
-          weight: 1
-        - item_key: book_thunder_nine_heavens
-          weight: 1
-        - item_key: book_tangseng_sermon
-          weight: 1
-        - item_key: book_five_thunder_descent
-          weight: 1
-        - item_key: book_brahma_true_fire
-          weight: 1
-      - label: pubayi_guest_card
-        chance: 0.1
-        min_quantity: 1
-        max_quantity: 1
-        choices:
-        - item_key: pubayi_guest_card
-          weight: 1
-      reward_balance_version: 2
-      blueprint_material_support: {}
-      blueprint_forging_requirements: {}
-
-  - key: mission_chest_zhuiji_manzu
-    name: 追击蛮族宝箱
-    description: 追得够快，宝贝就来不及被带走！
-    effect_type: loot_box
-    category: chest_supply
-    subcategory: mission_chest
-    rarity: purple
-    tradeable: false
-    price: 0
-    storage_space: 5
-    is_usable: true
-    image: mission_chest_v1.png
-    effect_payload:
-      mission_reward_version: 1
-      mission_key: zhuiji_manzu
-      reward_theme: 后期追击：玄武军备与塞外名器
-      item_rewards:
-      - item_key: experience_fruit
-        min_quantity: 31
-        max_quantity: 31
-      - item_key: buxuedan
-        min_quantity: 4
-        max_quantity: 4
-      - item_key: tong
-        min_quantity: 12
-        max_quantity: 12
-      - item_key: xi
-        min_quantity: 8
-        max_quantity: 8
-      - item_key: tie
-        min_quantity: 5
-        max_quantity: 5
-      random_item_groups:
-      - label: experience_pineapple
-        chance: 0.8
-        min_quantity: 10
-        max_quantity: 10
-        choices:
-        - item_key: experience_pineapple
-          weight: 1
-      - label: saiwai_equipment_box
-        chance: 0.24
-        min_quantity: 1
-        max_quantity: 1
-        choices:
-        - item_key: equip_xuanwukui
-          weight: 10
-        - item_key: equip_xuanwujia
-          weight: 10
-        - item_key: equip_xuanwuxue
-          weight: 10
-        - item_key: equip_xuanwuchui
-          weight: 10
-        - item_key: equip_jinlun
-          weight: 10
-        - item_key: equip_jinshezui
-          weight: 10
-        - item_key: equip_tiancanbaoyi
-          weight: 10
-        - item_key: equip_jinsirujia
-          weight: 2
-        - item_key: equip_hanxuebaoma
-          weight: 2
-      - label: book_dragon_roar
-        chance: 0.006
-        min_quantity: 1
-        max_quantity: 1
-        choices:
-        - item_key: book_dragon_roar
-          weight: 1
-      reward_balance_version: 2
-      blueprint_material_support: {}
-      blueprint_forging_requirements: {}
-
-  - key: mission_chest_liangshanbo_zhuyingtai
-    name: 梁山伯与祝英台宝箱
-    description: 一箱情意，几分缘分。好人也有好礼收！
-    effect_type: loot_box
-    category: chest_supply
-    subcategory: mission_chest
-    rarity: blue
-    tradeable: false
-    price: 0
-    storage_space: 5
-    is_usable: true
-    image: mission_chest_v1.png
-    effect_payload:
-      mission_reward_version: 1
-      mission_key: liangshanbo_zhuyingtai
-      reward_theme: 中期情缘收集：必得好人卡与霓裳套
-      item_rewards:
-      - item_key: experience_fruit
-        min_quantity: 7
-        max_quantity: 7
-      - item_key: haorenka
-        min_quantity: 1
-        max_quantity: 1
-      - item_key: buxuedan
-        min_quantity: 2
-        max_quantity: 2
-      - item_key: tong
-        min_quantity: 8
-        max_quantity: 8
-      - item_key: xi
-        min_quantity: 5
-        max_quantity: 5
-      - item_key: tie
-        min_quantity: 3
-        max_quantity: 3
-      random_item_groups:
-      - label: nichang_random_piece
-        chance: 0.1
-        min_quantity: 1
-        max_quantity: 1
-        choices:
-        - item_key: equip_nichangyuyi
-          weight: 1
-        - item_key: equip_nichangwuxie
-          weight: 1
-        - item_key: equip_nichangjian
-          weight: 1
-      - label: 主题装备
-        chance: 0.4
-        min_quantity: 1
-        max_quantity: 1
-        choices:
-        - item_key: equip_baguadao
-          weight: 10000
-        - item_key: equip_yiqiyaopai
-          weight: 6000
-        - item_key: equip_zhujian
-          weight: 5000
-        - item_key: equip_moyuyan
-          weight: 5000
-        - item_key: equip_xuantiejie
-          weight: 7000
-        - item_key: equip_liuyunpei
-          weight: 7000
-      reward_balance_version: 2
-      blueprint_material_support: {}
-      blueprint_forging_requirements: {}
-
-  - key: mission_chest_biyou_candeng
-    name: 碧游残灯宝箱
-    description: 灯还没灭，仙家藏的好东西先归你瞧瞧。
-    effect_type: loot_box
-    category: chest_supply
-    subcategory: mission_chest
-    rarity: purple
-    tradeable: false
-    price: 0
-    storage_space: 5
-    is_usable: true
-    image: mission_chest_v1.png
-    effect_payload:
-      mission_reward_version: 1
-      mission_key: biyou_candeng
-      reward_theme: 封神入口：必得阵旗碎片，有机会获得校尉军备与狐仙图纸
-      item_rewards:
-      - item_key: experience_fruit
-        min_quantity: 144
-        max_quantity: 144
-      - item_key: buxuedan
-        min_quantity: 4
-        max_quantity: 4
-      - item_key: tong
-        min_quantity: 12
-        max_quantity: 12
-      - item_key: xi
-        min_quantity: 8
-        max_quantity: 8
-      - item_key: tie
-        min_quantity: 5
-        max_quantity: 5
-      - item_key: wanyin_flag_fragment
-        min_quantity: 1
-        max_quantity: 1
-      random_item_groups:
-      - label: experience_pineapple
-        chance: 0.65
-        min_quantity: 8
-        max_quantity: 8
-        choices:
-        - item_key: experience_pineapple
-          weight: 1
-      - label: book_last_chance_revival
-        chance: 0.05
-        min_quantity: 1
-        max_quantity: 1
-        choices:
-        - item_key: book_last_chance_revival
-          weight: 1
-      - label: equip_baguajing
-        chance: 0.06
-        min_quantity: 1
-        max_quantity: 1
-        choices:
-        - item_key: equip_baguajing
-          weight: 1
-      - label: equip_xiaowei_set
-        chance: 0.35
-        min_quantity: 1
-        max_quantity: 1
-        choices:
-        - item_key: equip_xiaoweitoukui
-          weight: 1
-        - item_key: equip_xiaoweikaijia
-          weight: 1
-        - item_key: equip_xiaoweichangxue
-          weight: 1
-        - item_key: equip_xiaoweichangjian
-          weight: 1
-      - label: equip_huxian_set
-        chance: 0.1
-        min_quantity: 1
-        max_quantity: 1
-        choices:
-        - item_key: blueprint_huxianpao
-          weight: 1
-        - item_key: blueprint_huxianxie
-          weight: 1
-        - item_key: blueprint_huxianjian
-          weight: 1
-      reward_balance_version: 2
-      blueprint_material_support: {}
-      blueprint_forging_requirements: {}
-
-  - key: mission_chest_shier_xianyin
-    name: 十二仙印宝箱
-    description: 十二道仙印封着的小秘密，轮到你揭开了。
-    effect_type: loot_box
-    category: chest_supply
-    subcategory: mission_chest
-    rarity: purple
-    tradeable: false
-    price: 0
-    storage_space: 5
-    is_usable: true
-    image: mission_chest_v1.png
-    effect_payload:
-      mission_reward_version: 1
-      mission_key: shier_xianyin
-      reward_theme: 封神中层：必得玉虚残印，有机会获得阵法秘术与太清玉册
-      item_rewards:
-      - item_key: experience_fruit
-        min_quantity: 207
-        max_quantity: 207
-      - item_key: buxuedan
-        min_quantity: 4
-        max_quantity: 4
-      - item_key: tong
-        min_quantity: 12
-        max_quantity: 12
-      - item_key: xi
-        min_quantity: 8
-        max_quantity: 8
-      - item_key: tie
-        min_quantity: 5
-        max_quantity: 5
-      - item_key: yuxu_broken_seal
-        min_quantity: 1
-        max_quantity: 1
-      random_item_groups:
-      - label: experience_pineapple
-        chance: 0.7
-        min_quantity: 12
-        max_quantity: 12
-        choices:
-        - item_key: experience_pineapple
-          weight: 1
-      - label: book_five_thunder_descent
-        chance: 0.048
-        min_quantity: 1
-        max_quantity: 1
-        choices:
-        - item_key: book_five_thunder_descent
-          weight: 1
-      - label: book_hell_instant_formation
-        chance: 0.048
-        min_quantity: 1
-        max_quantity: 1
-        choices:
-        - item_key: book_hell_instant_formation
-          weight: 1
-      - label: equip_taiqingyuce
-        chance: 0.0096
-        min_quantity: 1
-        max_quantity: 1
-        choices:
-        - item_key: equip_taiqingyuce
-          weight: 1
-      reward_balance_version: 2
-      blueprint_material_support: {}
-      blueprint_forging_requirements: {}
-
-  - key: mission_chest_fengbang_tianmen
-    name: 封榜天门宝箱
-    description: 天门已开，仙家宝库也该分你一份！
-    effect_type: loot_box
-    category: chest_supply
-    subcategory: mission_chest
-    rarity: purple
-    tradeable: false
-    price: 0
-    storage_space: 5
-    is_usable: true
-    image: mission_chest_v1.png
-    effect_payload:
-      mission_reward_version: 1
-      mission_key: fengbang_tianmen
-      reward_theme: 封神终局：诛仙名器、封神法宝与高阶锻造图纸
-      item_rewards:
-      - item_key: experience_fruit
-        min_quantity: 180
-        max_quantity: 180
-      - item_key: buxuedan
-        min_quantity: 4
-        max_quantity: 4
-      - item_key: tong
-        min_quantity: 12
-        max_quantity: 12
-      - item_key: xi
-        min_quantity: 8
-        max_quantity: 8
-      - item_key: tie
-        min_quantity: 5
-        max_quantity: 5
-      - item_key: zhuxian_sword_intent
-        min_quantity: 1
-        max_quantity: 1
-      random_item_groups:
-      - label: experience_pineapple
-        chance: 0.8
-        min_quantity: 15
-        max_quantity: 15
-        choices:
-        - item_key: experience_pineapple
-          weight: 1
-      - label: book_dragon_roar
-        chance: 0.024
-        min_quantity: 1
-        max_quantity: 1
-        choices:
-        - item_key: book_dragon_roar
-          weight: 1
-      - label: book_five_thunder_descent
-        chance: 0.048
-        min_quantity: 1
-        max_quantity: 1
-        choices:
-        - item_key: book_five_thunder_descent
-          weight: 1
-      - label: book_last_chance_revival
-        chance: 0.072
-        min_quantity: 1
-        max_quantity: 1
-        choices:
-        - item_key: book_last_chance_revival
-          weight: 1
-      - label: equip_baguajing
-        chance: 0.08
-        min_quantity: 1
-        max_quantity: 1
-        choices:
-        - item_key: equip_baguajing
-          weight: 1
-      - label: fengshen_equipment_box
-        chance: 0.08
-        min_quantity: 1
-        max_quantity: 1
-        choices:
-        - item_key: equip_hunyuansan
-          weight: 1
-        - item_key: equip_xuanmingdeng
-          weight: 1
-        - item_key: equip_zijinhulu
-          weight: 1
-        - item_key: equip_tianyinguqin
-          weight: 1
-        - item_key: equip_qixingjian
-          weight: 1
-        - item_key: equip_guiyuanzhu
-          weight: 1
-        - item_key: equip_xuanwuyufu
-          weight: 1
-        - item_key: equip_zhurixue
-          weight: 1
-      - label: blueprint_top_blue
-        chance: 0.45
-        min_quantity: 1
-        max_quantity: 1
-        choices:
-        - item_key: blueprint_qinglongkui
-          weight: 1
-        - item_key: blueprint_qinglongjia
-          weight: 1
-        - item_key: blueprint_qinglongxue
-          weight: 1
-        - item_key: blueprint_qinglongdao
-          weight: 1
-      - label: blueprint_top_purple
-        chance: 0.25
-        min_quantity: 1
-        max_quantity: 1
-        choices:
-        - item_key: blueprint_qilinkui
-          weight: 1
-        - item_key: blueprint_qilinjia
-          weight: 1
-        - item_key: blueprint_qilinxue
-          weight: 1
-        - item_key: blueprint_qilindao
-          weight: 1
-      - label: blueprint_top_orange
-        chance: 0.06
-        min_quantity: 1
-        max_quantity: 1
-        choices:
-        - item_key: blueprint_feiyuan
-          weight: 1
-        - item_key: blueprint_chixiaojifeng
-          weight: 1
-        - item_key: blueprint_mojiajiguanren
-          weight: 1
-      - label: 封神至宝
-        chance: 0.15
-        min_quantity: 1
-        max_quantity: 1
-        choices:
-        - item_key: equip_taiqingyuce
-          weight: 1
-        - item_key: equip_fengshenbang
-          weight: 1
-        - item_key: equip_zhuxianjian
-          weight: 1
-      reward_balance_version: 2
-      blueprint_material_support:
-        blueprint_chixiaojifeng:
-        - item_key: tong
-          min_quantity: 53
-          max_quantity: 53
-        - item_key: xi
-          min_quantity: 35
-          max_quantity: 35
-        - item_key: tie
-          min_quantity: 28
-          max_quantity: 28
-        - item_key: xuan_tie_essence
-          min_quantity: 2
-          max_quantity: 2
-        - item_key: zitanmu
-          min_quantity: 7
-          max_quantity: 7
-        - item_key: shuiqumu
-          min_quantity: 5
-          max_quantity: 5
-        - item_key: tiemu
-          min_quantity: 10
-          max_quantity: 10
-        - item_key: heiyuanshi
-          min_quantity: 11
-          max_quantity: 11
-        - item_key: jingangmei
-          min_quantity: 11
-          max_quantity: 11
-        - item_key: paozi
-          min_quantity: 4
-          max_quantity: 4
-        - item_key: zaozi
-          min_quantity: 7
-          max_quantity: 7
-        - item_key: gaolu
-          min_quantity: 4
-          max_quantity: 4
-        - item_key: fire_stone
-          min_quantity: 2
-          max_quantity: 2
-        - item_key: air_stone
-          min_quantity: 1
-          max_quantity: 1
-        blueprint_feiyuan:
-        - item_key: tong
-          min_quantity: 50
-          max_quantity: 50
-        - item_key: xi
-          min_quantity: 34
-          max_quantity: 34
-        - item_key: tie
-          min_quantity: 26
-          max_quantity: 26
-        - item_key: xuan_tie_essence
-          min_quantity: 2
-          max_quantity: 2
-        - item_key: zitanmu
-          min_quantity: 8
-          max_quantity: 8
-        - item_key: shuiqumu
-          min_quantity: 11
-          max_quantity: 11
-        - item_key: tiemu
-          min_quantity: 7
-          max_quantity: 7
-        - item_key: heiyuanshi
-          min_quantity: 6
-          max_quantity: 6
-        - item_key: jingangmei
-          min_quantity: 6
-          max_quantity: 6
-        - item_key: paozi
-          min_quantity: 7
-          max_quantity: 7
-        - item_key: zaozi
-          min_quantity: 4
-          max_quantity: 4
-        - item_key: gaolu
-          min_quantity: 3
-          max_quantity: 3
-        - item_key: air_stone
-          min_quantity: 2
-          max_quantity: 2
-        - item_key: fire_stone
-          min_quantity: 1
-          max_quantity: 1
-        blueprint_mojiajiguanren:
-        - item_key: tong
-          min_quantity: 58
-          max_quantity: 58
-        - item_key: xi
-          min_quantity: 38
-          max_quantity: 38
-        - item_key: tie
-          min_quantity: 31
-          max_quantity: 31
-        - item_key: xuan_tie_essence
-          min_quantity: 2
-          max_quantity: 2
-        - item_key: zitanmu
-          min_quantity: 7
-          max_quantity: 7
-        - item_key: shuiqumu
-          min_quantity: 5
-          max_quantity: 5
-        - item_key: tiemu
-          min_quantity: 13
-          max_quantity: 13
-        - item_key: heiyuanshi
-          min_quantity: 14
-          max_quantity: 14
-        - item_key: jingangmei
-          min_quantity: 13
-          max_quantity: 13
-        - item_key: paozi
-          min_quantity: 6
-          max_quantity: 6
-        - item_key: zaozi
-          min_quantity: 10
-          max_quantity: 10
-        - item_key: gaolu
-          min_quantity: 5
-          max_quantity: 5
-        - item_key: earth_stone
-          min_quantity: 1
-          max_quantity: 1
-        - item_key: fire_stone
-          min_quantity: 1
-          max_quantity: 1
-        - item_key: water_stone
-          min_quantity: 1
-          max_quantity: 1
-      blueprint_forging_requirements:
-        blueprint_chixiaojifeng: 10
-        blueprint_feiyuan: 10
-        blueprint_mojiajiguanren: 10
-
-  - key: mission_chest_zhuolu_zhongyuan
-    name: 逐鹿中原宝箱
-    description: 逐鹿归来，开箱看看上古英雄的收藏。
-    effect_type: loot_box
-    category: chest_supply
-    subcategory: mission_chest
-    rarity: purple
-    tradeable: false
-    price: 0
-    storage_space: 5
-    is_usable: true
-    image: mission_chest_v1.png
-    effect_payload:
-      mission_reward_version: 1
-      mission_key: zhuolu_zhongyuan
-      reward_theme: 上古帝王终局：轩辕、龙冠、玉玺与麒麟青鸾
-      item_rewards:
-      - item_key: experience_fruit
-        min_quantity: 182
-        max_quantity: 182
-      - item_key: buxuedan
-        min_quantity: 4
-        max_quantity: 4
-      - item_key: tong
-        min_quantity: 12
-        max_quantity: 12
-      - item_key: xi
-        min_quantity: 8
-        max_quantity: 8
-      - item_key: tie
-        min_quantity: 5
-        max_quantity: 5
-      - item_key: xuanyuan_sword_intent
-        min_quantity: 1
-        max_quantity: 1
-      random_item_groups:
-      - label: experience_watermelon
-        chance: 0.7
-        min_quantity: 4
-        max_quantity: 4
-        choices:
-        - item_key: experience_watermelon
-          weight: 1
-      - label: book_bloodthirsty_fury
-        chance: 0.06
-        min_quantity: 1
-        max_quantity: 1
-        choices:
-        - item_key: book_bloodthirsty_fury
-          weight: 1
-      - label: book_desperate_beast
-        chance: 0.06
-        min_quantity: 1
-        max_quantity: 1
-        choices:
-        - item_key: book_desperate_beast
-          weight: 1
-      - label: book_prison_break_blade
-        chance: 0.048
-        min_quantity: 1
-        max_quantity: 1
-        choices:
-        - item_key: book_prison_break_blade
-          weight: 1
-      - label: book_city_felling_strike
-        chance: 0.048
-        min_quantity: 1
-        max_quantity: 1
-        choices:
-        - item_key: book_city_felling_strike
-          weight: 1
-      - label: blueprint_top_blue
-        chance: 0.45
-        min_quantity: 1
-        max_quantity: 1
-        choices:
-        - item_key: blueprint_qinglongkui
-          weight: 1
-        - item_key: blueprint_qinglongjia
-          weight: 1
-        - item_key: blueprint_qinglongxue
-          weight: 1
-        - item_key: blueprint_qinglongdao
-          weight: 1
-      - label: blueprint_top_purple
-        chance: 0.25
-        min_quantity: 1
-        max_quantity: 1
-        choices:
-        - item_key: blueprint_qilinkui
-          weight: 1
-        - item_key: blueprint_qilinjia
-          weight: 1
-        - item_key: blueprint_qilinxue
-          weight: 1
-        - item_key: blueprint_qilindao
-          weight: 1
-      - label: blueprint_top_orange
-        chance: 0.06
-        min_quantity: 1
-        max_quantity: 1
-        choices:
-        - item_key: blueprint_feiyuan
-          weight: 1
-        - item_key: blueprint_chixiaojifeng
-          weight: 1
-        - item_key: blueprint_mojiajiguanren
-          weight: 1
-      - label: 上古王权
-        chance: 0.15
-        min_quantity: 1
-        max_quantity: 1
-        choices:
-        - item_key: equip_shanheshejitu
-          weight: 1
-        - item_key: equip_zhoutianxingpan
-          weight: 1
-        - item_key: equip_xuanyuanjian
-          weight: 1
-        - item_key: equip_longhuangguan
-          weight: 1
-        - item_key: equip_chuanguoyuxi
-          weight: 1
-        - item_key: equip_qilin
-          weight: 1
-        - item_key: equip_qingluan
-          weight: 1
-      reward_balance_version: 2
-      blueprint_material_support:
-        blueprint_chixiaojifeng:
-        - item_key: tong
-          min_quantity: 53
-          max_quantity: 53
-        - item_key: xi
-          min_quantity: 35
-          max_quantity: 35
-        - item_key: tie
-          min_quantity: 28
-          max_quantity: 28
-        - item_key: xuan_tie_essence
-          min_quantity: 2
-          max_quantity: 2
-        - item_key: zitanmu
-          min_quantity: 7
-          max_quantity: 7
-        - item_key: shuiqumu
-          min_quantity: 5
-          max_quantity: 5
-        - item_key: tiemu
-          min_quantity: 10
-          max_quantity: 10
-        - item_key: heiyuanshi
-          min_quantity: 11
-          max_quantity: 11
-        - item_key: jingangmei
-          min_quantity: 11
-          max_quantity: 11
-        - item_key: paozi
-          min_quantity: 4
-          max_quantity: 4
-        - item_key: zaozi
-          min_quantity: 7
-          max_quantity: 7
-        - item_key: gaolu
-          min_quantity: 4
-          max_quantity: 4
-        - item_key: fire_stone
-          min_quantity: 2
-          max_quantity: 2
-        - item_key: air_stone
-          min_quantity: 1
-          max_quantity: 1
-        blueprint_feiyuan:
-        - item_key: tong
-          min_quantity: 50
-          max_quantity: 50
-        - item_key: xi
-          min_quantity: 34
-          max_quantity: 34
-        - item_key: tie
-          min_quantity: 26
-          max_quantity: 26
-        - item_key: xuan_tie_essence
-          min_quantity: 2
-          max_quantity: 2
-        - item_key: zitanmu
-          min_quantity: 8
-          max_quantity: 8
-        - item_key: shuiqumu
-          min_quantity: 11
-          max_quantity: 11
-        - item_key: tiemu
-          min_quantity: 7
-          max_quantity: 7
-        - item_key: heiyuanshi
-          min_quantity: 6
-          max_quantity: 6
-        - item_key: jingangmei
-          min_quantity: 6
-          max_quantity: 6
-        - item_key: paozi
-          min_quantity: 7
-          max_quantity: 7
-        - item_key: zaozi
-          min_quantity: 4
-          max_quantity: 4
-        - item_key: gaolu
-          min_quantity: 3
-          max_quantity: 3
-        - item_key: air_stone
-          min_quantity: 2
-          max_quantity: 2
-        - item_key: fire_stone
-          min_quantity: 1
-          max_quantity: 1
-        blueprint_mojiajiguanren:
-        - item_key: tong
-          min_quantity: 58
-          max_quantity: 58
-        - item_key: xi
-          min_quantity: 38
-          max_quantity: 38
-        - item_key: tie
-          min_quantity: 31
-          max_quantity: 31
-        - item_key: xuan_tie_essence
-          min_quantity: 2
-          max_quantity: 2
-        - item_key: zitanmu
-          min_quantity: 7
-          max_quantity: 7
-        - item_key: shuiqumu
-          min_quantity: 5
-          max_quantity: 5
-        - item_key: tiemu
-          min_quantity: 13
-          max_quantity: 13
-        - item_key: heiyuanshi
-          min_quantity: 14
-          max_quantity: 14
-        - item_key: jingangmei
-          min_quantity: 13
-          max_quantity: 13
-        - item_key: paozi
-          min_quantity: 6
-          max_quantity: 6
-        - item_key: zaozi
-          min_quantity: 10
-          max_quantity: 10
-        - item_key: gaolu
-          min_quantity: 5
-          max_quantity: 5
-        - item_key: earth_stone
-          min_quantity: 1
-          max_quantity: 1
-        - item_key: fire_stone
-          min_quantity: 1
-          max_quantity: 1
-        - item_key: water_stone
-          min_quantity: 1
-          max_quantity: 1
-      blueprint_forging_requirements:
-        blueprint_chixiaojifeng: 10
-        blueprint_feiyuan: 10
-        blueprint_mojiajiguanren: 10
-
-  - key: mission_chest_guandu_zhizhan
-    name: 官渡之战宝箱
-    description: 曹军的压箱底，这回不用借东风也能拿。
-    effect_type: loot_box
-    category: chest_supply
-    subcategory: mission_chest
-    rarity: purple
-    tradeable: false
-    price: 0
-    storage_space: 5
-    is_usable: true
-    image: mission_chest_v1.png
-    effect_payload:
-      mission_reward_version: 1
-      mission_key: guandu_zhizhan
-      reward_theme: 三国军备终局：帝王盔甲、神弓与曹氏名驹
-      item_rewards:
-      - item_key: experience_fruit
-        min_quantity: 66
-        max_quantity: 66
-      - item_key: buxuedan
-        min_quantity: 4
-        max_quantity: 4
-      - item_key: tong
-        min_quantity: 12
-        max_quantity: 12
-      - item_key: xi
-        min_quantity: 8
-        max_quantity: 8
-      - item_key: tie
-        min_quantity: 5
-        max_quantity: 5
-      - item_key: guandu_emperor_fragment
-        min_quantity: 1
-        max_quantity: 1
-      random_item_groups:
-      - label: experience_watermelon
-        chance: 0.75
-        min_quantity: 5
-        max_quantity: 5
-        choices:
-        - item_key: experience_watermelon
-          weight: 1
-      - label: 官渡橙色军备
-        chance: 0.15
-        min_quantity: 1
-        max_quantity: 1
-        choices:
-        - item_key: equip_taixudiguan
-          weight: 120
-        - item_key: equip_hundunlongpao
-          weight: 120
-        - item_key: equip_diwangkui
-          weight: 120
-        - item_key: equip_panlonggun
-          weight: 96
-        - item_key: equip_qiankunshengong
-          weight: 96
-        - item_key: equip_changshengjian
-          weight: 36
-      - label: 曹氏名驹
-        chance: 0.25
-        min_quantity: 1
-        max_quantity: 1
-        choices:
-        - item_key: equip_jueying
-          weight: 1
-        - item_key: equip_zhaohuangfeidian
-          weight: 1
-      reward_balance_version: 2
-      blueprint_material_support: {}
-      blueprint_forging_requirements: {}
-
-  - key: mission_chest_huashan_lunjian_advanced
-    name: 华山论剑宝箱
-    description: 论剑论到最后，高手们把私藏也交出来了。
-    effect_type: loot_box
-    category: chest_supply
-    subcategory: mission_chest
-    rarity: purple
-    tradeable: false
-    price: 0
-    storage_space: 5
-    is_usable: true
-    image: mission_chest_v1.png
-    effect_payload:
-      mission_reward_version: 1
-      mission_key: huashan_lunjian_advanced
-      reward_theme: 武林收藏终局：必得一件名器或饕餮鼎图纸
-      item_rewards:
-      - item_key: experience_fruit
-        min_quantity: 185
-        max_quantity: 185
-      - item_key: buxuedan
-        min_quantity: 4
-        max_quantity: 4
-      - item_key: tong
-        min_quantity: 12
-        max_quantity: 12
-      - item_key: xi
-        min_quantity: 8
-        max_quantity: 8
-      - item_key: tie
-        min_quantity: 5
-        max_quantity: 5
-      - item_key: huashan_sword_fragment
-        min_quantity: 1
-        max_quantity: 1
-      random_item_groups:
-      - label: 武林名器
-        chance: 1
-        min_quantity: 1
-        max_quantity: 1
-        choices:
-        - item_key: blueprint_taotieding
-          weight: 85
-        - item_key: equip_yuanyangdao
-          weight: 85
-        - item_key: equip_shenghuoling
-          weight: 85
-        - item_key: equip_duoqinghuan
-          weight: 85
-        - item_key: equip_tulongdao
-          weight: 85
-        - item_key: equip_liekongxue
-          weight: 85
-        - item_key: equip_shuanghuagong
-          weight: 85
-        - item_key: equip_yuxiao
-          weight: 85
-        - item_key: equip_wuqiaojian
-          weight: 85
-        - item_key: equip_tiancanbaoyi
-          weight: 85
-        - item_key: equip_biyudao
-          weight: 85
-        - item_key: equip_libiegou
-          weight: 85
-        - item_key: equip_ziweiruanjian
-          weight: 85
-        - item_key: equip_xiuhuazhen
-          weight: 85
-        - item_key: equip_xuedao
-          weight: 85
-        - item_key: equip_jinshejian
-          weight: 85
-        - item_key: equip_jinshezui
-          weight: 85
-        - item_key: equip_jinlun
-          weight: 85
-        - item_key: equip_yuanyuewandao
-          weight: 27
-        - item_key: equip_tianyamingyuedao
-          weight: 27
-        - item_key: equip_kongquelin
-          weight: 27
-        - item_key: equip_xiaolifeidao
-          weight: 27
-        - item_key: equip_dagoubang
-          weight: 27
-        - item_key: equip_xuantiechongjian
-          weight: 27
-        - item_key: equip_shendiao
-          weight: 27
-        - item_key: equip_shangshanfaeling
-          weight: 27
-        - item_key: equip_ruanweijia
-          weight: 27
-        - item_key: equip_shenxingxue
-          weight: 27
-      reward_balance_version: 2
-      blueprint_material_support:
-        blueprint_taotieding:
-        - item_key: tong
-          min_quantity: 36
-          max_quantity: 36
-        - item_key: xi
-          min_quantity: 24
-          max_quantity: 24
-        - item_key: tie
-          min_quantity: 19
-          max_quantity: 19
-        - item_key: wood_essence
-          min_quantity: 1
-          max_quantity: 1
-        - item_key: copper_essence
-          min_quantity: 2
-          max_quantity: 2
-        - item_key: xuan_tie_essence
-          min_quantity: 1
-          max_quantity: 1
-        - item_key: tiemu
-          min_quantity: 6
-          max_quantity: 6
-        - item_key: heiyuanshi
-          min_quantity: 9
-          max_quantity: 9
-        - item_key: jingangmei
-          min_quantity: 7
-          max_quantity: 7
-        - item_key: paozi
-          min_quantity: 1
-          max_quantity: 1
-        - item_key: zaozi
-          min_quantity: 6
-          max_quantity: 6
-        - item_key: gaolu
-          min_quantity: 2
-          max_quantity: 2
-        - item_key: water_stone
-          min_quantity: 1
-          max_quantity: 1
-        - item_key: earth_stone
-          min_quantity: 1
-          max_quantity: 1
-        - item_key: fire_stone
-          min_quantity: 1
-          max_quantity: 1
-      blueprint_forging_requirements:
-        blueprint_taotieding: 10
-
-  - key: mission_chest_sishui_huaxiong_chengwei
-    name: 汜水关宝箱
-    description: 华雄守关没守住，倒替你看好了这箱宝贝。
-    effect_type: loot_box
-    category: chest_supply
-    subcategory: mission_chest
-    rarity: purple
-    tradeable: false
-    price: 0
-    storage_space: 5
-    is_usable: true
-    image: mission_chest_v1.png
-    effect_payload:
-      mission_reward_version: 1
-      mission_key: sishui_huaxiong_chengwei
-      reward_theme: 飞将入口：必得汜水战报，有机会获得军阵兵器
-      item_rewards:
-      - item_key: experience_fruit
-        min_quantity: 44
-        max_quantity: 44
-      - item_key: sishui_battle_report
-        min_quantity: 1
-        max_quantity: 1
-      - item_key: buxuedan
-        min_quantity: 4
-        max_quantity: 4
-      - item_key: tong
-        min_quantity: 12
-        max_quantity: 12
-      - item_key: xi
-        min_quantity: 8
-        max_quantity: 8
-      - item_key: tie
-        min_quantity: 5
-        max_quantity: 5
-      random_item_groups:
-      - label: experience_watermelon
-        chance: 0.85
-        min_quantity: 5
-        max_quantity: 5
-        choices:
-        - item_key: experience_watermelon
-          weight: 1
-      - label: sishui_equipment_pool
-        chance: 0.1
-        min_quantity: 1
-        max_quantity: 1
-        choices:
-        - item_key: equip_pozhenqiang
-          weight: 1
-        - item_key: equip_chuanyungong
-          weight: 1
-        - item_key: equip_longwenyupei
-          weight: 1
-      - label: equip_zhuyuye
-        chance: 0.005
-        min_quantity: 1
-        max_quantity: 1
-        choices:
-        - item_key: equip_zhuyuye
-          weight: 1
-      reward_balance_version: 2
-      blueprint_material_support: {}
-      blueprint_forging_requirements: {}
-
-  - key: mission_chest_hulao_qunying_zhan_lvbu
-    name: 虎牢关宝箱
-    description: 打过虎牢关，开箱也得有点英雄气！
-    effect_type: loot_box
-    category: chest_supply
-    subcategory: mission_chest
-    rarity: purple
-    tradeable: false
-    price: 0
-    storage_space: 5
-    is_usable: true
-    image: mission_chest_v1.png
-    effect_payload:
-      mission_reward_version: 1
-      mission_key: hulao_qunying_zhan_lvbu
-      reward_theme: 飞将中层：必得虎牢战旗，有机会获得吕布专属名器
-      item_rewards:
-      - item_key: experience_fruit
-        min_quantity: 69
-        max_quantity: 69
-      - item_key: hulao_war_banner
-        min_quantity: 1
-        max_quantity: 1
-      - item_key: buxuedan
-        min_quantity: 4
-        max_quantity: 4
-      - item_key: tong
-        min_quantity: 12
-        max_quantity: 12
-      - item_key: xi
-        min_quantity: 8
-        max_quantity: 8
-      - item_key: tie
-        min_quantity: 5
-        max_quantity: 5
-      - item_key: hulao_halberd_fragment
-        min_quantity: 1
-        max_quantity: 1
-      random_item_groups:
-      - label: experience_watermelon
-        chance: 0.75
-        min_quantity: 5
-        max_quantity: 5
-        choices:
-        - item_key: experience_watermelon
-          weight: 1
-      - label: 主题装备
-        chance: 0.1
-        min_quantity: 1
-        max_quantity: 1
-        choices:
-        - item_key: equip_fangtianhuaji
-          weight: 1
-        - item_key: equip_longlinzhanjia
-          weight: 1
-        - item_key: equip_chituma
-          weight: 1
-      - label: 飞将冠靴
-        chance: 0.06
-        min_quantity: 1
-        max_quantity: 1
-        choices:
-        - item_key: equip_shufazijinkuan
-          weight: 1
-        - item_key: equip_lvbuzhanxue
-          weight: 1
-      reward_balance_version: 2
-      blueprint_material_support: {}
-      blueprint_forging_requirements: {}
-
-  - key: mission_chest_baimenlou_mingyun_jueze
-    name: 白门楼宝箱
-    description: 故事到了白门楼，箱里的缘分还没结束。
-    effect_type: loot_box
-    category: chest_supply
-    subcategory: mission_chest
-    rarity: purple
-    tradeable: false
-    price: 0
-    storage_space: 5
-    is_usable: true
-    image: mission_chest_v1.png
-    effect_payload:
-      mission_reward_version: 1
-      mission_key: baimenlou_mingyun_jueze
-      reward_theme: 飞将招募终局：吕布貂蝉召唤、易容与破军军备
-      item_rewards:
-      - item_key: experience_fruit
-        min_quantity: 177
-        max_quantity: 177
-      - item_key: buxuedan
-        min_quantity: 4
-        max_quantity: 4
-      - item_key: tong
-        min_quantity: 12
-        max_quantity: 12
-      - item_key: xi
-        min_quantity: 8
-        max_quantity: 8
-      - item_key: tie
-        min_quantity: 5
-        max_quantity: 5
-      - item_key: baimenlou_dragon_fragment
-        min_quantity: 1
-        max_quantity: 1
-      random_item_groups:
-      - label: experience_watermelon
-        chance: 0.9
-        min_quantity: 8
-        max_quantity: 8
-        choices:
-        - item_key: experience_watermelon
-          weight: 1
-      - label: lvbu_guest_scroll
-        chance: 0.05
-        min_quantity: 1
-        max_quantity: 1
-        choices:
-        - item_key: lvbu_guest_scroll
-          weight: 1
-      - label: super_guest_disguise_card
-        chance: 0.1
-        min_quantity: 1
-        max_quantity: 1
-        choices:
-        - item_key: super_guest_disguise_card
-          weight: 1
-      - label: diaochan_guest_scroll
-        chance: 0.02
-        min_quantity: 1
-        max_quantity: 1
-        choices:
-        - item_key: diaochan_guest_scroll
-          weight: 1
-      - label: book_dragon_roar
-        chance: 0.036
-        min_quantity: 1
-        max_quantity: 1
-        choices:
-        - item_key: book_dragon_roar
-          weight: 1
-      - label: book_stratagem_burst
-        chance: 0.036
-        min_quantity: 1
-        max_quantity: 1
-        choices:
-        - item_key: book_stratagem_burst
-          weight: 1
-      - label: book_prison_break_blade
-        chance: 0.036
-        min_quantity: 1
-        max_quantity: 1
-        choices:
-        - item_key: book_prison_break_blade
-          weight: 1
-      - label: 白门楼橙色名器
-        chance: 0.1
-        min_quantity: 1
-        max_quantity: 1
-        choices:
-        - item_key: equip_panlonggun
-          weight: 1
-      - label: 白门楼紫色军备
-        chance: 0.35
-        min_quantity: 1
-        max_quantity: 1
-        choices:
-        - item_key: equip_pojunzhanjia
-          weight: 1
-        - item_key: equip_tianjiguan
-          weight: 1
-      - label: 飞将冠靴
-        chance: 0.08
-        min_quantity: 1
-        max_quantity: 1
-        choices:
-        - item_key: equip_shufazijinkuan
-          weight: 1
-        - item_key: equip_lvbuzhanxue
-          weight: 1
-      reward_balance_version: 2
-      blueprint_material_support: {}
-      blueprint_forging_requirements: {}
-
   # ---------- 跨玩法奇珍秘匣 ----------
 
   - key: arena_trial_relic_chest
@@ -13475,7 +10352,6 @@ items:
     is_usable: true
     image: fengshen_equipment_box.png
     effect_payload:
-      show_reward_probabilities: true
       random_item_groups:
       - label: 玄境秘藏
         chance: 1
@@ -13527,7 +10403,6 @@ items:
     is_usable: true
     image: guild_gear_box_purple.png
     effect_payload:
-      show_reward_probabilities: true
       random_item_groups:
       - label: 帮会讨伐秘藏
         chance: 1
@@ -13576,7 +10451,6 @@ items:
     is_usable: true
     image: fengshen_equipment_box.png
     effect_payload:
-      show_reward_probabilities: true
       random_item_groups:
       - label: 上古瑞兽星盘
         chance: 1
@@ -13611,7 +10485,6 @@ items:
       result_quantity: 1
       required_items:
         hulao_halberd_fragment: 59
-      collection_cost: 60
       confirm_title: 兑换方天画戟
       confirm_text: 确认消耗60个虎牢画戟战魂，兑换方天画戟？
       confirm_ok_text: 确认兑换
@@ -13634,7 +10507,6 @@ items:
       result_quantity: 1
       required_items:
         xuanyuan_sword_intent: 59
-      collection_cost: 60
       confirm_title: 兑换轩辕剑
       confirm_text: 确认消耗60个轩辕剑意，兑换轩辕剑？
       confirm_ok_text: 确认兑换
@@ -13657,7 +10529,6 @@ items:
       result_quantity: 1
       required_items:
         baimenlou_dragon_fragment: 59
-      collection_cost: 60
       confirm_title: 兑换龙鳞战甲
       confirm_text: 确认消耗60个白门楼龙鳞战魂，兑换龙鳞战甲？
       confirm_ok_text: 确认兑换
@@ -13680,7 +10551,6 @@ items:
       result_quantity: 1
       required_items:
         guandu_emperor_fragment: 59
-      collection_cost: 60
       confirm_title: 兑换帝王盔
       confirm_text: 确认消耗60个官渡帝王战章，兑换帝王盔？
       confirm_ok_text: 确认兑换
@@ -13703,7 +10573,6 @@ items:
       result_quantity: 1
       required_items:
         huashan_sword_fragment: 59
-      collection_cost: 60
       confirm_title: 兑换玄铁重剑
       confirm_text: 确认消耗60个华山重剑心得，兑换玄铁重剑？
       confirm_ok_text: 确认兑换
@@ -13726,7 +10595,6 @@ items:
       result_quantity: 1
       required_items:
         zhuxian_sword_intent: 59
-      collection_cost: 60
       confirm_title: 兑换诛仙剑
       confirm_text: 确认消耗60个诛仙剑意，兑换诛仙剑？
       confirm_ok_text: 确认兑换
@@ -13745,8 +10613,6 @@ items:
     image: mission_chest_v1.png
     effect_payload:
       mission_reward_version: 1
-      mission_key: mid_autumn_moon_palace_trial
-      reward_theme: 节日收集：月饼兑换与月宫门客
       item_rewards:
       - item_key: mid_autumn_mooncake
         min_quantity: 1
@@ -13804,10 +10670,6 @@ items:
         choices:
         - item_key: chang_e_summon_scroll
           weight: 1
-      reward_balance_version: 3
-      blueprint_material_support: {}
-      blueprint_forging_requirements: {}
-      experience_fruit_source: battle_salvage
 
   - key: mission_chest_v3_kasukabe_daisakusen
     name: 春日部大作战宝箱
@@ -13823,8 +10685,6 @@ items:
     image: mission_chest_v1.png
     effect_payload:
       mission_reward_version: 1
-      mission_key: kasukabe_daisakusen
-      reward_theme: 活动收集：蜡笔兑换与动感超人专属装备
       item_rewards:
       - item_key: kasukabe_crayon
         min_quantity: 1
@@ -13911,10 +10771,6 @@ items:
           weight: 6000
         - item_key: equip_nohara_pan
           weight: 5000
-      reward_balance_version: 3
-      blueprint_material_support: {}
-      blueprint_forging_requirements: {}
-      experience_fruit_source: battle_salvage
 
   - key: mission_chest_v3_huashan_lunjian
     name: 华山论贱宝箱
@@ -13930,8 +10786,6 @@ items:
     image: mission_chest_v1.png
     effect_payload:
       mission_reward_version: 1
-      mission_key: huashan_lunjian
-      reward_theme: 新手起步：基础白装兵刃与初阶青竹绿装
       item_rewards:
       - item_key: zhixuesan
         min_quantity: 2
@@ -13947,14 +10801,14 @@ items:
         max_quantity: 1
       random_item_groups:
       - label: book_thunder_control
-        chance: 0.05
+        chance: 0.5
         min_quantity: 1
         max_quantity: 1
         choices:
         - item_key: book_thunder_control
           weight: 1
       - label: huashan_equipment_pool
-        chance: 0.4
+        chance: 0.6
         min_quantity: 1
         max_quantity: 1
         choices:
@@ -13974,10 +10828,6 @@ items:
           weight: 1
         - item_key: equip_zhuyelu
           weight: 1
-      reward_balance_version: 3
-      blueprint_material_support: {}
-      blueprint_forging_requirements: {}
-      experience_fruit_source: battle_salvage
 
   - key: mission_chest_v3_wagangzhai_nixi
     name: 瓦岗寨的逆袭宝箱
@@ -13993,8 +10843,6 @@ items:
     image: mission_chest_v1.png
     effect_payload:
       mission_reward_version: 1
-      mission_key: wagangzhai_nixi
-      reward_theme: 中阶守城压轴：校尉军备、重盔、四象青龙套图纸与蓝阶剑术
       item_rewards:
       - item_key: buxuedan
         min_quantity: 2
@@ -14010,7 +10858,7 @@ items:
         max_quantity: 3
       random_item_groups:
       - label: book_fatal_chain_sword
-        chance: 0.06
+        chance: 0.2
         min_quantity: 1
         max_quantity: 1
         choices:
@@ -14037,7 +10885,7 @@ items:
         - item_key: blueprint_qinglongdao
           weight: 1
       - label: 守城蓝备
-        chance: 0.34
+        chance: 0.5
         min_quantity: 1
         max_quantity: 1
         choices:
@@ -14053,10 +10901,6 @@ items:
           weight: 1
         - item_key: equip_xiaoweichangjian
           weight: 1
-      reward_balance_version: 3
-      blueprint_material_support: {}
-      blueprint_forging_requirements: {}
-      experience_fruit_source: battle_salvage
 
   - key: mission_chest_v3_jingyanggang
     name: 景阳冈宝箱
@@ -14072,8 +10916,6 @@ items:
     image: mission_chest_v1.png
     effect_payload:
       mission_reward_version: 1
-      mission_key: jingyanggang
-      reward_theme: 新手起步：一蓑烟雨白装与初阶绿靴良驹
       item_rewards:
       - item_key: zhixuesan
         min_quantity: 2
@@ -14089,7 +10931,7 @@ items:
         max_quantity: 1
       random_item_groups:
       - label: jingyang_equipment_pool
-        chance: 0.4
+        chance: 0.6
         min_quantity: 1
         max_quantity: 1
         choices:
@@ -14109,10 +10951,6 @@ items:
           weight: 1
         - item_key: equip_qingcongma
           weight: 1
-      reward_balance_version: 3
-      blueprint_material_support: {}
-      blueprint_forging_requirements: {}
-      experience_fruit_source: battle_salvage
 
   - key: mission_chest_v3_wulongshan
     name: 乌龙山宝箱
@@ -14128,8 +10966,6 @@ items:
     image: mission_chest_v1.png
     effect_payload:
       mission_reward_version: 1
-      mission_key: wulongshan
-      reward_theme: 绿装成型：绿头盔、武器、靴子与良驹
       item_rewards:
       - item_key: zhixuesan
         min_quantity: 2
@@ -14145,14 +10981,14 @@ items:
         max_quantity: 1
       random_item_groups:
       - label: book_dragon_break_curse
-        chance: 0.05
+        chance: 0.6
         min_quantity: 1
         max_quantity: 1
         choices:
         - item_key: book_dragon_break_curse
           weight: 1
       - label: wulong_equipment_pool
-        chance: 0.4
+        chance: 0.6
         min_quantity: 1
         max_quantity: 1
         choices:
@@ -14172,10 +11008,6 @@ items:
           weight: 1
         - item_key: equip_mengguma
           weight: 1
-      reward_balance_version: 3
-      blueprint_material_support: {}
-      blueprint_forging_requirements: {}
-      experience_fruit_source: battle_salvage
 
   - key: mission_chest_v3_wagangzhai
     name: 瓦岗寨宝箱
@@ -14191,8 +11023,6 @@ items:
     image: mission_chest_v1.png
     effect_payload:
       mission_reward_version: 1
-      mission_key: wagangzhai
-      reward_theme: 绿装成型：绿衣甲、重武、战马与寒冰秘术
       item_rewards:
       - item_key: zhixuesan
         min_quantity: 2
@@ -14207,15 +11037,15 @@ items:
         min_quantity: 1
         max_quantity: 1
       random_item_groups:
-      - label: book_ice_curse
-        chance: 0.05
+      - label: book_steadfast_planning
+        chance: 0.3
         min_quantity: 1
         max_quantity: 1
         choices:
-        - item_key: book_ice_curse
+        - item_key: book_steadfast_planning
           weight: 1
       - label: wagang_equipment_pool
-        chance: 0.4
+        chance: 0.6
         min_quantity: 1
         max_quantity: 1
         choices:
@@ -14235,10 +11065,6 @@ items:
           weight: 1
         - item_key: equip_qingzongma
           weight: 1
-      reward_balance_version: 3
-      blueprint_material_support: {}
-      blueprint_forging_requirements: {}
-      experience_fruit_source: battle_salvage
 
   - key: mission_chest_v3_fugui_shanzhuang
     name: 富贵山庄宝箱
@@ -14254,8 +11080,6 @@ items:
     image: mission_chest_v1.png
     effect_payload:
       mission_reward_version: 1
-      mission_key: fugui_shanzhuang
-      reward_theme: 新手饰品专场：初阶绿饰与秘术
       item_rewards:
       - item_key: zhixuesan
         min_quantity: 2
@@ -14270,15 +11094,15 @@ items:
         min_quantity: 1
         max_quantity: 1
       random_item_groups:
-      - label: book_steadfast_planning
-        chance: 0.05
+      - label: book_ice_curse
+        chance: 0.5
         min_quantity: 1
         max_quantity: 1
         choices:
-        - item_key: book_steadfast_planning
+        - item_key: book_ice_curse
           weight: 1
       - label: fugui_equipment_pool
-        chance: 0.38
+        chance: 0.5
         min_quantity: 1
         max_quantity: 1
         choices:
@@ -14298,10 +11122,6 @@ items:
           weight: 1
         - item_key: equip_taomujian
           weight: 1
-      reward_balance_version: 3
-      blueprint_material_support: {}
-      blueprint_forging_requirements: {}
-      experience_fruit_source: battle_salvage
 
   - key: mission_chest_v3_shizipo_heidian
     name: 十字坡黑店宝箱
@@ -14317,8 +11137,6 @@ items:
     image: mission_chest_v1.png
     effect_payload:
       mission_reward_version: 1
-      mission_key: shizipo_heidian
-      reward_theme: 中阶武备：纯蓝武系兵器、武系饰品与蓝秘术
       item_rewards:
       - item_key: buxuedan
         min_quantity: 2
@@ -14334,7 +11152,7 @@ items:
         max_quantity: 3
       random_item_groups:
       - label: 蓝阶秘术
-        chance: 0.08
+        chance: 0.2
         min_quantity: 1
         max_quantity: 1
         choices:
@@ -14343,7 +11161,7 @@ items:
         - item_key: book_draw_enemy_blades
           weight: 1
       - label: 黑店蓝兵
-        chance: 0.36
+        chance: 0.5
         min_quantity: 1
         max_quantity: 1
         choices:
@@ -14363,10 +11181,6 @@ items:
           weight: 1
         - item_key: equip_xueyuzhuo
           weight: 1
-      reward_balance_version: 3
-      blueprint_material_support: {}
-      blueprint_forging_requirements: {}
-      experience_fruit_source: battle_salvage
 
   - key: mission_chest_v3_shanhaiguan
     name: 山海关宝箱
@@ -14382,8 +11196,6 @@ items:
     image: mission_chest_v1.png
     effect_payload:
       mission_reward_version: 1
-      mission_key: shanhaiguan
-      reward_theme: 中阶军阵：蓝阶头盔战甲、名驹、守关秘术与经验菠萝
       item_rewards:
       - item_key: buxuedan
         min_quantity: 2
@@ -14399,7 +11211,7 @@ items:
         max_quantity: 3
       random_item_groups:
       - label: 守关秘术
-        chance: 0.09
+        chance: 0.25
         min_quantity: 1
         max_quantity: 1
         choices:
@@ -14415,7 +11227,7 @@ items:
         - item_key: experience_pineapple
           weight: 1
       - label: 边关蓝备
-        chance: 0.36
+        chance: 0.5
         min_quantity: 1
         max_quantity: 1
         choices:
@@ -14433,10 +11245,6 @@ items:
           weight: 1
         - item_key: equip_zhuidian
           weight: 1
-      reward_balance_version: 3
-      blueprint_material_support: {}
-      blueprint_forging_requirements: {}
-      experience_fruit_source: battle_salvage
 
   - key: mission_chest_v3_shiren_daochang
     name: 十人道场宝箱
@@ -14452,8 +11260,6 @@ items:
     image: mission_chest_v1.png
     effect_payload:
       mission_reward_version: 1
-      mission_key: shiren_daochang
-      reward_theme: 中阶文备：经验桃与纯蓝文系防具兵器
       item_rewards:
       - item_key: experience_peach
         min_quantity: 9
@@ -14472,7 +11278,7 @@ items:
         max_quantity: 3
       random_item_groups:
       - label: 道场秘术
-        chance: 0.1
+        chance: 0.6
         min_quantity: 1
         max_quantity: 1
         choices:
@@ -14481,7 +11287,7 @@ items:
         - item_key: book_flower_rain
           weight: 1
       - label: 道场蓝装
-        chance: 0.36
+        chance: 0.5
         min_quantity: 1
         max_quantity: 1
         choices:
@@ -14501,10 +11307,6 @@ items:
           weight: 1
         - item_key: equip_nichangjian
           weight: 1
-      reward_balance_version: 3
-      blueprint_material_support: {}
-      blueprint_forging_requirements: {}
-      experience_fruit_source: battle_salvage
 
   - key: mission_chest_v3_jiguanshou_chuxian
     name: 机关兽初现宝箱
@@ -14520,8 +11322,6 @@ items:
     image: mission_chest_v1.png
     effect_payload:
       mission_reward_version: 1
-      mission_key: jiguanshou_chuxian
-      reward_theme: 初级机关养成：绿阶器械图纸与配套锻材
       item_rewards:
       - item_key: zhixuesan
         min_quantity: 2
@@ -14536,135 +11336,24 @@ items:
         min_quantity: 1
         max_quantity: 1
       random_item_groups:
+      - label: book_iron_wall_heart
+        chance: 0.1
+        min_quantity: 1
+        max_quantity: 1
+        choices:
+        - item_key: book_iron_wall_heart
+          weight: 1
       - label: 机关入门
-        chance: 0.3
+        chance: 0.6
         min_quantity: 1
         max_quantity: 1
         choices:
         - item_key: blueprint_tongchanjiguan
-          weight: 4
+          weight: 5
         - item_key: blueprint_xiaoxingjiguanshu
-          weight: 4
+          weight: 5
         - item_key: blueprint_jixiemao
           weight: 2
-      reward_balance_version: 3
-      blueprint_material_support:
-        blueprint_jixiemao:
-        - item_key: tong
-          min_quantity: 24
-          max_quantity: 24
-        - item_key: xi
-          min_quantity: 16
-          max_quantity: 16
-        - item_key: tie
-          min_quantity: 12
-          max_quantity: 12
-        - item_key: wood_essence
-          min_quantity: 1
-          max_quantity: 1
-        - item_key: copper_essence
-          min_quantity: 1
-          max_quantity: 1
-        - item_key: xuan_tie_essence
-          min_quantity: 1
-          max_quantity: 1
-        - item_key: zitanmu
-          min_quantity: 2
-          max_quantity: 2
-        - item_key: tiemu
-          min_quantity: 3
-          max_quantity: 3
-        - item_key: heiyuanshi
-          min_quantity: 3
-          max_quantity: 3
-        - item_key: jingangmei
-          min_quantity: 2
-          max_quantity: 2
-        - item_key: paozi
-          min_quantity: 2
-          max_quantity: 2
-        - item_key: zaozi
-          min_quantity: 2
-          max_quantity: 2
-        - item_key: air_stone
-          min_quantity: 1
-          max_quantity: 1
-        blueprint_tongchanjiguan:
-        - item_key: tong
-          min_quantity: 18
-          max_quantity: 18
-        - item_key: xi
-          min_quantity: 12
-          max_quantity: 12
-        - item_key: tie
-          min_quantity: 10
-          max_quantity: 10
-        - item_key: wood_essence
-          min_quantity: 1
-          max_quantity: 1
-        - item_key: copper_essence
-          min_quantity: 1
-          max_quantity: 1
-        - item_key: zitanmu
-          min_quantity: 1
-          max_quantity: 1
-        - item_key: shuiqumu
-          min_quantity: 2
-          max_quantity: 2
-        - item_key: heiyuanshi
-          min_quantity: 1
-          max_quantity: 1
-        - item_key: jingangmei
-          min_quantity: 1
-          max_quantity: 1
-        - item_key: paozi
-          min_quantity: 1
-          max_quantity: 1
-        - item_key: zaozi
-          min_quantity: 2
-          max_quantity: 2
-        - item_key: water_stone
-          min_quantity: 1
-          max_quantity: 1
-        blueprint_xiaoxingjiguanshu:
-        - item_key: tong
-          min_quantity: 17
-          max_quantity: 17
-        - item_key: xi
-          min_quantity: 11
-          max_quantity: 11
-        - item_key: tie
-          min_quantity: 8
-          max_quantity: 8
-        - item_key: wood_essence
-          min_quantity: 1
-          max_quantity: 1
-        - item_key: copper_essence
-          min_quantity: 1
-          max_quantity: 1
-        - item_key: shuiqumu
-          min_quantity: 4
-          max_quantity: 4
-        - item_key: tiemu
-          min_quantity: 1
-          max_quantity: 1
-        - item_key: jingangmei
-          min_quantity: 1
-          max_quantity: 1
-        - item_key: paozi
-          min_quantity: 2
-          max_quantity: 2
-        - item_key: zaozi
-          min_quantity: 1
-          max_quantity: 1
-        - item_key: air_stone
-          min_quantity: 1
-          max_quantity: 1
-      blueprint_forging_requirements:
-        blueprint_jixiemao: 8
-        blueprint_tongchanjiguan: 6
-        blueprint_xiaoxingjiguanshu: 6
-      experience_fruit_source: battle_salvage
 
   - key: mission_chest_v3_biwu_zhaoqin
     name: 比武招亲宝箱
@@ -14680,8 +11369,6 @@ items:
     image: mission_chest_v1.png
     effect_payload:
       mission_reward_version: 1
-      mission_key: biwu_zhaoqin
-      reward_theme: 绿装成型：野蛮两件套、霓裳绿装、高阶绿饰与疾风靴
       item_rewards:
       - item_key: zhixuesan
         min_quantity: 2
@@ -14697,14 +11384,14 @@ items:
         max_quantity: 1
       random_item_groups:
       - label: book_endless_chatter
-        chance: 0.05
+        chance: 0.2
         min_quantity: 1
         max_quantity: 1
         choices:
         - item_key: book_endless_chatter
           weight: 1
       - label: biwu_equipment_pool
-        chance: 0.4
+        chance: 0.6
         min_quantity: 1
         max_quantity: 1
         choices:
@@ -14728,10 +11415,6 @@ items:
           weight: 1
         - item_key: equip_yiqiyaopai
           weight: 1
-      reward_balance_version: 3
-      blueprint_material_support: {}
-      blueprint_forging_requirements: {}
-      experience_fruit_source: battle_salvage
 
   - key: mission_chest_v3_tianpeng_dijiao_1
     name: 天蓬地窖一层宝箱
@@ -14747,8 +11430,6 @@ items:
     image: mission_chest_v1.png
     effect_payload:
       mission_reward_version: 1
-      mission_key: tianpeng_dijiao_1
-      reward_theme: 中阶秘宝：经验菠萝与高阶纯蓝饰品专场
       item_rewards:
       - item_key: experience_pineapple
         min_quantity: 15
@@ -14758,21 +11439,21 @@ items:
         max_quantity: 2
       random_item_groups:
       - label: book_red_lotus_dance
-        chance: 0.05
+        chance: 0.25
         min_quantity: 1
         max_quantity: 1
         choices:
         - item_key: book_red_lotus_dance
           weight: 1
       - label: book_tangseng_sermon
-        chance: 0.03
+        chance: 0.25
         min_quantity: 1
         max_quantity: 1
         choices:
         - item_key: book_tangseng_sermon
           weight: 1
       - label: 地窖蓝饰
-        chance: 0.34
+        chance: 0.5
         min_quantity: 1
         max_quantity: 1
         choices:
@@ -14790,10 +11471,6 @@ items:
           weight: 1
         - item_key: equip_xuantiejie
           weight: 1
-      reward_balance_version: 3
-      blueprint_material_support: {}
-      blueprint_forging_requirements: {}
-      experience_fruit_source: battle_salvage
 
   - key: mission_chest_v3_tianpeng_dijiao_2
     name: 天蓬地窖二层宝箱
@@ -14809,8 +11486,6 @@ items:
     image: mission_chest_v1.png
     effect_payload:
       mission_reward_version: 1
-      mission_key: tianpeng_dijiao_2
-      reward_theme: 高阶秘宝：经验西瓜、天机文系紫装与狐仙套图纸
       item_rewards:
       - item_key: buxuedan
         min_quantity: 4
@@ -14824,7 +11499,7 @@ items:
         - item_key: experience_watermelon
           weight: 1
       - label: 狐仙套图纸
-        chance: 0.15
+        chance: 0.5
         min_quantity: 1
         max_quantity: 1
         choices:
@@ -14849,10 +11524,6 @@ items:
           weight: 1
         - item_key: equip_tianjizhang
           weight: 1
-      reward_balance_version: 3
-      blueprint_material_support: {}
-      blueprint_forging_requirements: {}
-      experience_fruit_source: battle_salvage
 
   - key: mission_chest_v3_jiguan_chuniao
     name: 机关雏鸟宝箱
@@ -14868,8 +11539,6 @@ items:
     image: mission_chest_v1.png
     effect_payload:
       mission_reward_version: 1
-      mission_key: jiguan_chuniao
-      reward_theme: 中阶机关养成：蓝阶器械图纸与配套锻材
       item_rewards:
       - item_key: buxuedan
         min_quantity: 2
@@ -14885,21 +11554,21 @@ items:
         max_quantity: 3
       random_item_groups:
       - label: book_thunder_nine_heavens
-        chance: 0.04
+        chance: 0.15
         min_quantity: 1
         max_quantity: 1
         choices:
         - item_key: book_thunder_nine_heavens
           weight: 1
       - label: 机关雏鸟主图纸
-        chance: 0.14
+        chance: 0.3
         min_quantity: 1
         max_quantity: 1
         choices:
         - item_key: blueprint_jiguanchuniao
           weight: 1
       - label: blueprint_mechanism_blue
-        chance: 0.14
+        chance: 0.2
         min_quantity: 1
         max_quantity: 1
         choices:
@@ -14909,180 +11578,6 @@ items:
           weight: 1
         - item_key: blueprint_qingji
           weight: 1
-      reward_balance_version: 3
-      blueprint_material_support:
-        blueprint_jiguanchuniao:
-        - item_key: tong
-          min_quantity: 25
-          max_quantity: 25
-        - item_key: xi
-          min_quantity: 17
-          max_quantity: 17
-        - item_key: tie
-          min_quantity: 12
-          max_quantity: 12
-        - item_key: wood_essence
-          min_quantity: 1
-          max_quantity: 1
-        - item_key: copper_essence
-          min_quantity: 1
-          max_quantity: 1
-        - item_key: xuan_tie_essence
-          min_quantity: 1
-          max_quantity: 1
-        - item_key: zitanmu
-          min_quantity: 2
-          max_quantity: 2
-        - item_key: shuiqumu
-          min_quantity: 4
-          max_quantity: 4
-        - item_key: tiemu
-          min_quantity: 1
-          max_quantity: 1
-        - item_key: heiyuanshi
-          min_quantity: 2
-          max_quantity: 2
-        - item_key: jingangmei
-          min_quantity: 1
-          max_quantity: 1
-        - item_key: paozi
-          min_quantity: 2
-          max_quantity: 2
-        - item_key: zaozi
-          min_quantity: 1
-          max_quantity: 1
-        - item_key: air_stone
-          min_quantity: 1
-          max_quantity: 1
-        - item_key: water_stone
-          min_quantity: 1
-          max_quantity: 1
-        blueprint_jixiemao:
-        - item_key: tong
-          min_quantity: 24
-          max_quantity: 24
-        - item_key: xi
-          min_quantity: 16
-          max_quantity: 16
-        - item_key: tie
-          min_quantity: 12
-          max_quantity: 12
-        - item_key: wood_essence
-          min_quantity: 1
-          max_quantity: 1
-        - item_key: copper_essence
-          min_quantity: 1
-          max_quantity: 1
-        - item_key: xuan_tie_essence
-          min_quantity: 1
-          max_quantity: 1
-        - item_key: zitanmu
-          min_quantity: 2
-          max_quantity: 2
-        - item_key: tiemu
-          min_quantity: 3
-          max_quantity: 3
-        - item_key: heiyuanshi
-          min_quantity: 3
-          max_quantity: 3
-        - item_key: jingangmei
-          min_quantity: 2
-          max_quantity: 2
-        - item_key: paozi
-          min_quantity: 2
-          max_quantity: 2
-        - item_key: zaozi
-          min_quantity: 2
-          max_quantity: 2
-        - item_key: air_stone
-          min_quantity: 1
-          max_quantity: 1
-        blueprint_kuileimuren:
-        - item_key: tong
-          min_quantity: 26
-          max_quantity: 26
-        - item_key: xi
-          min_quantity: 18
-          max_quantity: 18
-        - item_key: tie
-          min_quantity: 14
-          max_quantity: 14
-        - item_key: wood_essence
-          min_quantity: 1
-          max_quantity: 1
-        - item_key: copper_essence
-          min_quantity: 2
-          max_quantity: 2
-        - item_key: xuan_tie_essence
-          min_quantity: 1
-          max_quantity: 1
-        - item_key: shuiqumu
-          min_quantity: 3
-          max_quantity: 3
-        - item_key: tiemu
-          min_quantity: 5
-          max_quantity: 5
-        - item_key: heiyuanshi
-          min_quantity: 1
-          max_quantity: 1
-        - item_key: jingangmei
-          min_quantity: 2
-          max_quantity: 2
-        - item_key: paozi
-          min_quantity: 3
-          max_quantity: 3
-        - item_key: zaozi
-          min_quantity: 2
-          max_quantity: 2
-        - item_key: earth_stone
-          min_quantity: 1
-          max_quantity: 1
-        blueprint_qingji:
-        - item_key: tong
-          min_quantity: 23
-          max_quantity: 23
-        - item_key: xi
-          min_quantity: 14
-          max_quantity: 14
-        - item_key: tie
-          min_quantity: 11
-          max_quantity: 11
-        - item_key: wood_essence
-          min_quantity: 1
-          max_quantity: 1
-        - item_key: copper_essence
-          min_quantity: 1
-          max_quantity: 1
-        - item_key: xuan_tie_essence
-          min_quantity: 1
-          max_quantity: 1
-        - item_key: zitanmu
-          min_quantity: 3
-          max_quantity: 3
-        - item_key: tiemu
-          min_quantity: 1
-          max_quantity: 1
-        - item_key: heiyuanshi
-          min_quantity: 3
-          max_quantity: 3
-        - item_key: jingangmei
-          min_quantity: 2
-          max_quantity: 2
-        - item_key: paozi
-          min_quantity: 1
-          max_quantity: 1
-        - item_key: zaozi
-          min_quantity: 2
-          max_quantity: 2
-        - item_key: air_stone
-          min_quantity: 1
-          max_quantity: 1
-      blueprint_forging_requirements:
-        blueprint_jiguanchuniao: 8
-        blueprint_jixiemao: 8
-        blueprint_kuileimuren: 8
-        blueprint_qingji: 8
-      experience_fruit_source: battle_salvage
 
   - key: mission_chest_v3_dongtian_fudi
     name: 洞天福地宝箱
@@ -15098,8 +11593,6 @@ items:
     image: mission_chest_v1.png
     effect_payload:
       mission_reward_version: 1
-      mission_key: dongtian_fudi
-      reward_theme: 高阶修行：洗点洗髓、武林名器与饕餮鼎图纸
       item_rewards:
       - item_key: experience_watermelon
         min_quantity: 4
@@ -15118,21 +11611,21 @@ items:
         max_quantity: 5
       random_item_groups:
       - label: xidianka
-        chance: 0.35
+        chance: 0.5
         min_quantity: 1
         max_quantity: 1
         choices:
         - item_key: xidianka
           weight: 1
       - label: xisuidan
-        chance: 0.04
+        chance: 0.3
         min_quantity: 1
         max_quantity: 1
         choices:
         - item_key: xisuidan
           weight: 1
       - label: 雪山名器
-        chance: 0.25
+        chance: 0.3
         min_quantity: 1
         max_quantity: 1
         choices:
@@ -15149,63 +11642,12 @@ items:
         - item_key: equip_zijinhulu
           weight: 1
       - label: 饕餮鼎图纸
-        chance: 0.06
+        chance: 0.15
         min_quantity: 1
         max_quantity: 1
         choices:
         - item_key: blueprint_taotieding
           weight: 1
-      reward_balance_version: 3
-      blueprint_material_support:
-        blueprint_taotieding:
-        - item_key: tong
-          min_quantity: 36
-          max_quantity: 36
-        - item_key: xi
-          min_quantity: 24
-          max_quantity: 24
-        - item_key: tie
-          min_quantity: 19
-          max_quantity: 19
-        - item_key: wood_essence
-          min_quantity: 1
-          max_quantity: 1
-        - item_key: copper_essence
-          min_quantity: 2
-          max_quantity: 2
-        - item_key: xuan_tie_essence
-          min_quantity: 1
-          max_quantity: 1
-        - item_key: tiemu
-          min_quantity: 6
-          max_quantity: 6
-        - item_key: heiyuanshi
-          min_quantity: 9
-          max_quantity: 9
-        - item_key: jingangmei
-          min_quantity: 7
-          max_quantity: 7
-        - item_key: paozi
-          min_quantity: 1
-          max_quantity: 1
-        - item_key: zaozi
-          min_quantity: 6
-          max_quantity: 6
-        - item_key: gaolu
-          min_quantity: 2
-          max_quantity: 2
-        - item_key: water_stone
-          min_quantity: 1
-          max_quantity: 1
-        - item_key: earth_stone
-          min_quantity: 1
-          max_quantity: 1
-        - item_key: fire_stone
-          min_quantity: 1
-          max_quantity: 1
-      blueprint_forging_requirements:
-        blueprint_taotieding: 10
-      experience_fruit_source: battle_salvage
 
   - key: mission_chest_v3_jiufeng_feihuan
     name: 九峰匪患宝箱
@@ -15221,8 +11663,6 @@ items:
     image: mission_chest_v1.png
     effect_payload:
       mission_reward_version: 1
-      mission_key: jiufeng_feihuan
-      reward_theme: 中阶行军：纯蓝战靴与蓝阶良驹专场
       item_rewards:
       - item_key: buxuedan
         min_quantity: 2
@@ -15238,7 +11678,7 @@ items:
         max_quantity: 3
       random_item_groups:
       - label: 九峰靴驹
-        chance: 0.36
+        chance: 0.77
         min_quantity: 1
         max_quantity: 1
         choices:
@@ -15258,10 +11698,6 @@ items:
           weight: 1
         - item_key: equip_juanmaochitu
           weight: 1
-      reward_balance_version: 3
-      blueprint_material_support: {}
-      blueprint_forging_requirements: {}
-      experience_fruit_source: battle_salvage
 
   - key: mission_chest_v3_taozi_fenban
     name: 分桃宝箱
@@ -15277,8 +11713,6 @@ items:
     image: mission_chest_v1.png
     effect_payload:
       mission_reward_version: 1
-      mission_key: taozi_fenban
-      reward_theme: 经验专精：每日十五经验桃与修行补给
       item_rewards:
       - item_key: experience_peach
         min_quantity: 15
@@ -15301,10 +11735,13 @@ items:
         choices:
         - item_key: buxuedan
           weight: 1
-      reward_balance_version: 3
-      blueprint_material_support: {}
-      blueprint_forging_requirements: {}
-      experience_fruit_source: battle_salvage
+      - label: book_taiyi_wind
+        chance: 0.3
+        min_quantity: 1
+        max_quantity: 1
+        choices:
+        - item_key: book_taiyi_wind
+          weight: 1
 
   - key: mission_chest_v3_simian_chuge
     name: 四面楚歌宝箱
@@ -15320,8 +11757,6 @@ items:
     image: mission_chest_v1.png
     effect_payload:
       mission_reward_version: 1
-      mission_key: simian_chuge
-      reward_theme: 高阶武备：霸王神装、紫阶名驹与凤翎套图纸
       item_rewards:
       - item_key: experience_watermelon
         min_quantity: 2
@@ -15340,24 +11775,18 @@ items:
         max_quantity: 5
       random_item_groups:
       - label: 被动秘术
-        chance: 0.06
+        chance: 0.2
         min_quantity: 1
         max_quantity: 1
         choices:
-        - item_key: book_steadfast_planning
-          weight: 1
-        - item_key: book_iron_wall_heart
-          weight: 1
         - item_key: book_last_chance_revival
           weight: 1
         - item_key: book_draw_enemy_blades
           weight: 1
         - item_key: book_desperate_beast
           weight: 1
-        - item_key: book_bloodthirsty_fury
-          weight: 1
       - label: 霸王名驹
-        chance: 0.26
+        chance: 0.4
         min_quantity: 1
         max_quantity: 1
         choices:
@@ -15372,7 +11801,7 @@ items:
         - item_key: equip_zhurixue
           weight: 1
       - label: 凤翎套图纸
-        chance: 0.14
+        chance: 0.2
         min_quantity: 1
         max_quantity: 1
         choices:
@@ -15382,10 +11811,6 @@ items:
           weight: 1
         - item_key: blueprint_fenghuangyu
           weight: 1
-      reward_balance_version: 3
-      blueprint_material_support: {}
-      blueprint_forging_requirements: {}
-      experience_fruit_source: battle_salvage
 
   - key: mission_chest_v3_manzu_ruqin
     name: 蛮族入侵宝箱
@@ -15393,7 +11818,7 @@ items:
     effect_type: loot_box
     category: chest_supply
     subcategory: mission_chest
-    rarity: purple
+    rarity: blue
     tradeable: false
     price: 0
     storage_space: 5
@@ -15401,24 +11826,29 @@ items:
     image: mission_chest_v1.png
     effect_payload:
       mission_reward_version: 1
-      mission_key: manzu_ruqin
-      reward_theme: 后期守庄与文客招募：文系秘术、蒲巴乙召唤卡
       item_rewards:
       - item_key: buxuedan
-        min_quantity: 4
-        max_quantity: 4
+        min_quantity: 2
+        max_quantity: 2
       - item_key: tong
-        min_quantity: 12
-        max_quantity: 12
-      - item_key: xi
         min_quantity: 8
         max_quantity: 8
-      - item_key: tie
+      - item_key: xi
         min_quantity: 5
         max_quantity: 5
+      - item_key: tie
+        min_quantity: 3
+        max_quantity: 3
       random_item_groups:
-      - label: civil_skill_book_box
-        chance: 0.18
+      - label: experience_pineapple
+        chance: 0.45
+        min_quantity: 5
+        max_quantity: 5
+        choices:
+        - item_key: experience_pineapple
+          weight: 1
+      - label: 蓝阶文系秘术
+        chance: 0.3
         min_quantity: 1
         max_quantity: 1
         choices:
@@ -15432,21 +11862,13 @@ items:
           weight: 1
         - item_key: book_tangseng_sermon
           weight: 1
-        - item_key: book_five_thunder_descent
-          weight: 1
-        - item_key: book_brahma_true_fire
-          weight: 1
       - label: pubayi_guest_card
-        chance: 0.1
+        chance: 0.15
         min_quantity: 1
         max_quantity: 1
         choices:
         - item_key: pubayi_guest_card
           weight: 1
-      reward_balance_version: 3
-      blueprint_material_support: {}
-      blueprint_forging_requirements: {}
-      experience_fruit_source: battle_salvage
 
   - key: mission_chest_v3_zhuiji_manzu
     name: 追击蛮族宝箱
@@ -15462,8 +11884,6 @@ items:
     image: mission_chest_v1.png
     effect_payload:
       mission_reward_version: 1
-      mission_key: zhuiji_manzu
-      reward_theme: 高阶军备：塞外玄武四件套成品与龙吟秘术
       item_rewards:
       - item_key: buxuedan
         min_quantity: 4
@@ -15486,14 +11906,21 @@ items:
         - item_key: experience_pineapple
           weight: 1
       - label: book_dragon_roar
-        chance: 0.01
+        chance: 0.1
         min_quantity: 1
         max_quantity: 1
         choices:
         - item_key: book_dragon_roar
           weight: 1
+      - label: book_five_thunder_descent
+        chance: 0.1
+        min_quantity: 1
+        max_quantity: 1
+        choices:
+        - item_key: book_five_thunder_descent
+          weight: 1
       - label: 塞外玄武
-        chance: 0.24
+        chance: 0.35
         min_quantity: 1
         max_quantity: 1
         choices:
@@ -15507,10 +11934,13 @@ items:
           weight: 1
         - item_key: equip_tiancanbaoyi
           weight: 1
-      reward_balance_version: 3
-      blueprint_material_support: {}
-      blueprint_forging_requirements: {}
-      experience_fruit_source: battle_salvage
+      - label: pubayi_guest_card
+        chance: 0.25
+        min_quantity: 1
+        max_quantity: 1
+        choices:
+        - item_key: pubayi_guest_card
+          weight: 1
 
   - key: mission_chest_v3_liangshanbo_zhuyingtai
     name: 梁山伯与祝英台宝箱
@@ -15526,8 +11956,6 @@ items:
     image: mission_chest_v1.png
     effect_payload:
       mission_reward_version: 1
-      mission_key: liangshanbo_zhuyingtai
-      reward_theme: 中阶书院：好人卡与纯蓝书院名器
       item_rewards:
       - item_key: haorenka
         min_quantity: 1
@@ -15545,8 +11973,36 @@ items:
         min_quantity: 3
         max_quantity: 3
       random_item_groups:
+      - label: haorenka_bonus_1
+        chance: 0.55
+        min_quantity: 1
+        max_quantity: 1
+        choices:
+        - item_key: haorenka
+          weight: 1
+      - label: haorenka_bonus_2
+        chance: 0.25
+        min_quantity: 2
+        max_quantity: 2
+        choices:
+        - item_key: haorenka
+          weight: 1
+      - label: haorenka_bonus_4
+        chance: 0.08
+        min_quantity: 4
+        max_quantity: 4
+        choices:
+        - item_key: haorenka
+          weight: 1
+      - label: haorenka_bonus_10
+        chance: 0.015
+        min_quantity: 10
+        max_quantity: 10
+        choices:
+        - item_key: haorenka
+          weight: 1
       - label: 书院蓝器
-        chance: 0.36
+        chance: 0.5
         min_quantity: 1
         max_quantity: 1
         choices:
@@ -15560,10 +12016,6 @@ items:
           weight: 1
         - item_key: equip_chuanyungong
           weight: 1
-      reward_balance_version: 3
-      blueprint_material_support: {}
-      blueprint_forging_requirements: {}
-      experience_fruit_source: battle_salvage
 
   - key: mission_chest_v3_biyou_candeng
     name: 碧游残灯宝箱
@@ -15579,8 +12031,6 @@ items:
     image: mission_chest_v1.png
     effect_payload:
       mission_reward_version: 1
-      mission_key: biyou_candeng
-      reward_theme: 封神入口：道门法宝紫装与紫阶机关图纸
       item_rewards:
       - item_key: buxuedan
         min_quantity: 4
@@ -15603,14 +12053,14 @@ items:
         - item_key: experience_pineapple
           weight: 1
       - label: book_last_chance_revival
-        chance: 0.05
+        chance: 0.2
         min_quantity: 1
         max_quantity: 1
         choices:
         - item_key: book_last_chance_revival
           weight: 1
       - label: 道门紫宝
-        chance: 0.26
+        chance: 0.35
         min_quantity: 1
         max_quantity: 1
         choices:
@@ -15625,7 +12075,7 @@ items:
         - item_key: equip_xuanmingdeng
           weight: 1
       - label: 道门机关图纸
-        chance: 0.1
+        chance: 0.2
         min_quantity: 1
         max_quantity: 1
         choices:
@@ -15633,110 +12083,6 @@ items:
           weight: 1
         - item_key: blueprint_muniuliuma
           weight: 1
-      reward_balance_version: 3
-      blueprint_material_support:
-        blueprint_kuileiren:
-        - item_key: tong
-          min_quantity: 35
-          max_quantity: 35
-        - item_key: xi
-          min_quantity: 23
-          max_quantity: 23
-        - item_key: tie
-          min_quantity: 18
-          max_quantity: 18
-        - item_key: wood_essence
-          min_quantity: 1
-          max_quantity: 1
-        - item_key: copper_essence
-          min_quantity: 2
-          max_quantity: 2
-        - item_key: xuan_tie_essence
-          min_quantity: 1
-          max_quantity: 1
-        - item_key: zitanmu
-          min_quantity: 3
-          max_quantity: 3
-        - item_key: shuiqumu
-          min_quantity: 2
-          max_quantity: 2
-        - item_key: tiemu
-          min_quantity: 8
-          max_quantity: 8
-        - item_key: heiyuanshi
-          min_quantity: 6
-          max_quantity: 6
-        - item_key: jingangmei
-          min_quantity: 4
-          max_quantity: 4
-        - item_key: paozi
-          min_quantity: 4
-          max_quantity: 4
-        - item_key: zaozi
-          min_quantity: 5
-          max_quantity: 5
-        - item_key: gaolu
-          min_quantity: 1
-          max_quantity: 1
-        - item_key: earth_stone
-          min_quantity: 1
-          max_quantity: 1
-        - item_key: air_stone
-          min_quantity: 1
-          max_quantity: 1
-        blueprint_muniuliuma:
-        - item_key: tong
-          min_quantity: 32
-          max_quantity: 32
-        - item_key: xi
-          min_quantity: 22
-          max_quantity: 22
-        - item_key: tie
-          min_quantity: 17
-          max_quantity: 17
-        - item_key: wood_essence
-          min_quantity: 2
-          max_quantity: 2
-        - item_key: copper_essence
-          min_quantity: 2
-          max_quantity: 2
-        - item_key: xuan_tie_essence
-          min_quantity: 1
-          max_quantity: 1
-        - item_key: zitanmu
-          min_quantity: 4
-          max_quantity: 4
-        - item_key: shuiqumu
-          min_quantity: 6
-          max_quantity: 6
-        - item_key: tiemu
-          min_quantity: 8
-          max_quantity: 8
-        - item_key: heiyuanshi
-          min_quantity: 2
-          max_quantity: 2
-        - item_key: jingangmei
-          min_quantity: 4
-          max_quantity: 4
-        - item_key: paozi
-          min_quantity: 5
-          max_quantity: 5
-        - item_key: zaozi
-          min_quantity: 4
-          max_quantity: 4
-        - item_key: gaolu
-          min_quantity: 1
-          max_quantity: 1
-        - item_key: earth_stone
-          min_quantity: 1
-          max_quantity: 1
-        - item_key: water_stone
-          min_quantity: 1
-          max_quantity: 1
-      blueprint_forging_requirements:
-        blueprint_kuileiren: 10
-        blueprint_muniuliuma: 10
-      experience_fruit_source: battle_salvage
 
   - key: mission_chest_v3_shier_xianyin
     name: 十二仙印宝箱
@@ -15752,8 +12098,6 @@ items:
     image: mission_chest_v1.png
     effect_payload:
       mission_reward_version: 1
-      mission_key: shier_xianyin
-      reward_theme: 封神中层：高阶仙门紫宝、仙印橙饰与紫秘术
       item_rewards:
       - item_key: buxuedan
         min_quantity: 4
@@ -15776,14 +12120,14 @@ items:
         - item_key: experience_watermelon
           weight: 1
       - label: book_five_thunder_descent
-        chance: 0.05
+        chance: 0.3
         min_quantity: 1
         max_quantity: 1
         choices:
         - item_key: book_five_thunder_descent
           weight: 1
       - label: book_hell_instant_formation
-        chance: 0.05
+        chance: 0.3
         min_quantity: 1
         max_quantity: 1
         choices:
@@ -15805,7 +12149,7 @@ items:
         - item_key: equip_zijinhulu
           weight: 1
       - label: 仙印橙饰
-        chance: 0.025
+        chance: 0.15
         min_quantity: 1
         max_quantity: 1
         choices:
@@ -15815,10 +12159,6 @@ items:
           weight: 1
         - item_key: equip_qiankunzhu
           weight: 1
-      reward_balance_version: 3
-      blueprint_material_support: {}
-      blueprint_forging_requirements: {}
-      experience_fruit_source: battle_salvage
 
   - key: mission_chest_v3_fengbang_tianmen
     name: 封榜天门宝箱
@@ -15834,8 +12174,6 @@ items:
     image: mission_chest_v1.png
     effect_payload:
       mission_reward_version: 1
-      mission_key: fengbang_tianmen
-      reward_theme: 封神终章：诛仙剑意保底、封神橙宝与橙器械图
       item_rewards:
       - item_key: buxuedan
         min_quantity: 6
@@ -15861,21 +12199,21 @@ items:
         - item_key: experience_watermelon
           weight: 1
       - label: book_dragon_roar
-        chance: 0.03
+        chance: 0.3
         min_quantity: 1
         max_quantity: 1
         choices:
         - item_key: book_dragon_roar
           weight: 1
-      - label: book_five_thunder_descent
-        chance: 0.05
+      - label: book_brahma_true_fire
+        chance: 0.3
         min_quantity: 1
         max_quantity: 1
         choices:
-        - item_key: book_five_thunder_descent
+        - item_key: book_brahma_true_fire
           weight: 1
       - label: 仙门锻材
-        chance: 0.1
+        chance: 0.55
         min_quantity: 1
         max_quantity: 1
         choices:
@@ -15897,21 +12235,21 @@ items:
         - item_key: yijinjing
           weight: 1
       - label: chunqiu_coin
-        chance: 0.15
+        chance: 0.66
         min_quantity: 1
         max_quantity: 1
         choices:
         - item_key: chunqiu_coin
           weight: 1
       - label: xisuidan
-        chance: 0.035
+        chance: 0.15
         min_quantity: 1
         max_quantity: 1
         choices:
         - item_key: xisuidan
           weight: 1
       - label: 封神至宝
-        chance: 0.06
+        chance: 0.15
         min_quantity: 1
         max_quantity: 1
         choices:
@@ -15928,7 +12266,7 @@ items:
         - item_key: equip_hundunlongpao
           weight: 1
       - label: blueprint_top_orange
-        chance: 0.03
+        chance: 0.15
         min_quantity: 1
         max_quantity: 1
         choices:
@@ -15938,145 +12276,6 @@ items:
           weight: 1
         - item_key: blueprint_mojiajiguanren
           weight: 1
-      reward_balance_version: 3
-      blueprint_material_support:
-        blueprint_chixiaojifeng:
-        - item_key: tong
-          min_quantity: 53
-          max_quantity: 53
-        - item_key: xi
-          min_quantity: 35
-          max_quantity: 35
-        - item_key: tie
-          min_quantity: 28
-          max_quantity: 28
-        - item_key: xuan_tie_essence
-          min_quantity: 2
-          max_quantity: 2
-        - item_key: zitanmu
-          min_quantity: 7
-          max_quantity: 7
-        - item_key: shuiqumu
-          min_quantity: 5
-          max_quantity: 5
-        - item_key: tiemu
-          min_quantity: 10
-          max_quantity: 10
-        - item_key: heiyuanshi
-          min_quantity: 11
-          max_quantity: 11
-        - item_key: jingangmei
-          min_quantity: 11
-          max_quantity: 11
-        - item_key: paozi
-          min_quantity: 4
-          max_quantity: 4
-        - item_key: zaozi
-          min_quantity: 7
-          max_quantity: 7
-        - item_key: gaolu
-          min_quantity: 4
-          max_quantity: 4
-        - item_key: fire_stone
-          min_quantity: 2
-          max_quantity: 2
-        - item_key: air_stone
-          min_quantity: 1
-          max_quantity: 1
-        blueprint_feiyuan:
-        - item_key: tong
-          min_quantity: 50
-          max_quantity: 50
-        - item_key: xi
-          min_quantity: 34
-          max_quantity: 34
-        - item_key: tie
-          min_quantity: 26
-          max_quantity: 26
-        - item_key: xuan_tie_essence
-          min_quantity: 2
-          max_quantity: 2
-        - item_key: zitanmu
-          min_quantity: 8
-          max_quantity: 8
-        - item_key: shuiqumu
-          min_quantity: 11
-          max_quantity: 11
-        - item_key: tiemu
-          min_quantity: 7
-          max_quantity: 7
-        - item_key: heiyuanshi
-          min_quantity: 6
-          max_quantity: 6
-        - item_key: jingangmei
-          min_quantity: 6
-          max_quantity: 6
-        - item_key: paozi
-          min_quantity: 7
-          max_quantity: 7
-        - item_key: zaozi
-          min_quantity: 4
-          max_quantity: 4
-        - item_key: gaolu
-          min_quantity: 3
-          max_quantity: 3
-        - item_key: air_stone
-          min_quantity: 2
-          max_quantity: 2
-        - item_key: fire_stone
-          min_quantity: 1
-          max_quantity: 1
-        blueprint_mojiajiguanren:
-        - item_key: tong
-          min_quantity: 58
-          max_quantity: 58
-        - item_key: xi
-          min_quantity: 38
-          max_quantity: 38
-        - item_key: tie
-          min_quantity: 31
-          max_quantity: 31
-        - item_key: xuan_tie_essence
-          min_quantity: 2
-          max_quantity: 2
-        - item_key: zitanmu
-          min_quantity: 7
-          max_quantity: 7
-        - item_key: shuiqumu
-          min_quantity: 5
-          max_quantity: 5
-        - item_key: tiemu
-          min_quantity: 13
-          max_quantity: 13
-        - item_key: heiyuanshi
-          min_quantity: 14
-          max_quantity: 14
-        - item_key: jingangmei
-          min_quantity: 13
-          max_quantity: 13
-        - item_key: paozi
-          min_quantity: 6
-          max_quantity: 6
-        - item_key: zaozi
-          min_quantity: 10
-          max_quantity: 10
-        - item_key: gaolu
-          min_quantity: 5
-          max_quantity: 5
-        - item_key: earth_stone
-          min_quantity: 1
-          max_quantity: 1
-        - item_key: fire_stone
-          min_quantity: 1
-          max_quantity: 1
-        - item_key: water_stone
-          min_quantity: 1
-          max_quantity: 1
-      blueprint_forging_requirements:
-        blueprint_chixiaojifeng: 10
-        blueprint_feiyuan: 10
-        blueprint_mojiajiguanren: 10
-      experience_fruit_source: battle_salvage
 
   - key: mission_chest_v3_zhuolu_zhongyuan
     name: 蚩尤宝箱
@@ -16092,8 +12291,6 @@ items:
     image: mission_chest_v1.png
     effect_payload:
       mission_reward_version: 1
-      mission_key: zhuolu_zhongyuan
-      reward_theme: 逐鹿蚩尤：蚩尤卡、轩辕剑意、北斗七星甲、上古神兵与修行珍品
       item_rewards:
       - item_key: chiyou_card
         min_quantity: 1
@@ -16129,22 +12326,22 @@ items:
           weight: 50
           quantity: 1
         - item_key: blueprint_chiyoujia
-          weight: 20
+          weight: 25
           quantity: 1
         - item_key: equip_chiyouzhanxue
-          weight: 15
+          weight: 25
           quantity: 1
         - item_key: equip_tuwujian
-          weight: 10
+          weight: 20
           quantity: 1
         - item_key: equip_xuanyuanjian
-          weight: 5
+          weight: 15
           quantity: 1
         - item_key: equip_longhuangguan
-          weight: 4
+          weight: 15
           quantity: 1
         - item_key: chunqiu_coin
-          weight: 386
+          weight: 340
           quantity: 2
         - item_key: experience_watermelon
           weight: 100
@@ -16155,10 +12352,6 @@ items:
         - item_key: xisuidan
           weight: 30
           quantity: 1
-      reward_balance_version: 3
-      blueprint_material_support: {}
-      blueprint_forging_requirements: {}
-      experience_fruit_source: battle_salvage
 
   - key: mission_chest_v3_guandu_zhizhan
     name: 官渡之战宝箱
@@ -16174,8 +12367,6 @@ items:
     image: mission_chest_v1.png
     effect_payload:
       mission_reward_version: 1
-      mission_key: guandu_zhizhan
-      reward_theme: 官渡遗库：帝王战章保底、帝王橙备与高阶紫备
       item_rewards:
       - item_key: buxuedan
         min_quantity: 4
@@ -16200,8 +12391,15 @@ items:
         choices:
         - item_key: experience_watermelon
           weight: 1
+      - label: book_brahma_true_fire
+        chance: 0.1
+        min_quantity: 1
+        max_quantity: 1
+        choices:
+        - item_key: book_brahma_true_fire
+          weight: 1
       - label: 官渡橙色军备
-        chance: 0.04
+        chance: 0.2
         min_quantity: 1
         max_quantity: 1
         choices:
@@ -16212,7 +12410,7 @@ items:
         - item_key: equip_heshibi
           weight: 1
       - label: 官渡高阶紫备
-        chance: 0.22
+        chance: 0.3
         min_quantity: 1
         max_quantity: 1
         choices:
@@ -16224,10 +12422,6 @@ items:
           weight: 1
         - item_key: equip_pojunkui
           weight: 1
-      reward_balance_version: 3
-      blueprint_material_support: {}
-      blueprint_forging_requirements: {}
-      experience_fruit_source: battle_salvage
 
   - key: mission_chest_v3_huashan_lunjian_advanced
     name: 华山论剑宝箱
@@ -16243,8 +12437,6 @@ items:
     image: mission_chest_v1.png
     effect_payload:
       mission_reward_version: 1
-      mission_key: huashan_lunjian_advanced
-      reward_theme: 华山绝顶：重剑心得保底、武林橙器与绝顶修为
       item_rewards:
       - item_key: buxuedan
         min_quantity: 4
@@ -16270,28 +12462,28 @@ items:
         - item_key: experience_watermelon
           weight: 1
       - label: yijinjing
-        chance: 0.25
+        chance: 0.55
         min_quantity: 1
         max_quantity: 1
         choices:
         - item_key: yijinjing
           weight: 1
       - label: chunqiu_coin
-        chance: 0.18
+        chance: 0.25
         min_quantity: 1
         max_quantity: 1
         choices:
         - item_key: chunqiu_coin
           weight: 1
       - label: xisuidan
-        chance: 0.035
+        chance: 0.2
         min_quantity: 1
         max_quantity: 1
         choices:
         - item_key: xisuidan
           weight: 1
       - label: 武林橙器
-        chance: 0.045
+        chance: 0.35
         min_quantity: 1
         max_quantity: 1
         choices:
@@ -16305,10 +12497,6 @@ items:
           weight: 1
         - item_key: equip_shendiao
           weight: 1
-      reward_balance_version: 3
-      blueprint_material_support: {}
-      blueprint_forging_requirements: {}
-      experience_fruit_source: battle_salvage
 
   - key: mission_chest_v3_zhanlong_yanshan_shizi
     name: 燕山识龙宝箱
@@ -16324,8 +12512,6 @@ items:
     image: mission_chest_v1.png
     effect_payload:
       mission_reward_version: 1
-      mission_key: zhanlong_yanshan_shizi
-      reward_theme: 燕山识英雄：高阶紫兵、麒麟图纸、流星贯月与初阶橙珍
       item_rewards:
       - item_key: buxuedan
         min_quantity: 4
@@ -16348,7 +12534,7 @@ items:
         - item_key: experience_watermelon
           weight: 1
       - label: book_meteor_pierce_moon
-        chance: 0.05
+        chance: 0.15
         min_quantity: 1
         max_quantity: 1
         choices:
@@ -16374,7 +12560,7 @@ items:
         - item_key: equip_dilu
           weight: 1
       - label: blueprint_top_purple
-        chance: 0.12
+        chance: 0.15
         min_quantity: 1
         max_quantity: 1
         choices:
@@ -16387,7 +12573,7 @@ items:
         - item_key: blueprint_qilindao
           weight: 1
       - label: 燕山橙珍
-        chance: 0.03
+        chance: 0.1
         min_quantity: 1
         max_quantity: 1
         choices:
@@ -16395,10 +12581,6 @@ items:
           weight: 1
         - item_key: equip_heshibi
           weight: 1
-      reward_balance_version: 3
-      blueprint_material_support: {}
-      blueprint_forging_requirements: {}
-      experience_fruit_source: battle_salvage
 
   - key: mission_chest_v3_zhanlong_changban_tuwei
     name: 长坂突围宝箱
@@ -16414,8 +12596,6 @@ items:
     image: mission_chest_v1.png
     effect_payload:
       mission_reward_version: 1
-      mission_key: zhanlong_changban_tuwei
-      reward_theme: 长坂突围：修行珍品、名驹与当阳橙珍
       item_rewards:
       - item_key: buxuedan
         min_quantity: 4
@@ -16438,14 +12618,14 @@ items:
         - item_key: experience_watermelon
           weight: 1
       - label: book_bloodthirsty_fury
-        chance: 0.06
+        chance: 0.2
         min_quantity: 1
         max_quantity: 1
         choices:
         - item_key: book_bloodthirsty_fury
           weight: 1
       - label: book_desperate_beast
-        chance: 0.06
+        chance: 0.1
         min_quantity: 1
         max_quantity: 1
         choices:
@@ -16459,14 +12639,14 @@ items:
         - item_key: yijinjing
           weight: 1
       - label: chunqiu_coin
-        chance: 0.15
+        chance: 0.24
         min_quantity: 1
         max_quantity: 1
         choices:
         - item_key: chunqiu_coin
           weight: 1
       - label: 长坂紫骏
-        chance: 0.1
+        chance: 0.24
         min_quantity: 1
         max_quantity: 1
         choices:
@@ -16475,7 +12655,7 @@ items:
         - item_key: equip_xuanjiazhanju
           weight: 1
       - label: 长坂橙珍
-        chance: 0.04
+        chance: 0.17
         min_quantity: 1
         max_quantity: 1
         choices:
@@ -16483,10 +12663,6 @@ items:
           weight: 1
         - item_key: equip_shuduanbaijinpao
           weight: 1
-      reward_balance_version: 3
-      blueprint_material_support: {}
-      blueprint_forging_requirements: {}
-      experience_fruit_source: battle_salvage
 
   - key: mission_chest_v3_zhanlong_changban_duanqiao
     name: 当阳试胆宝箱
@@ -16502,8 +12678,6 @@ items:
     image: mission_chest_v1.png
     effect_payload:
       mission_reward_version: 1
-      mission_key: zhanlong_changban_duanqiao
-      reward_theme: 长坂断桥：修行珍品、当阳橙珍与顶级紫秘术
       item_rewards:
       - item_key: buxuedan
         min_quantity: 5
@@ -16526,14 +12700,14 @@ items:
         - item_key: experience_watermelon
           weight: 1
       - label: book_prison_break_blade
-        chance: 0.06
+        chance: 0.35
         min_quantity: 1
         max_quantity: 1
         choices:
         - item_key: book_prison_break_blade
           weight: 1
       - label: book_city_felling_strike
-        chance: 0.06
+        chance: 0.26
         min_quantity: 1
         max_quantity: 1
         choices:
@@ -16547,21 +12721,21 @@ items:
         - item_key: yijinjing
           weight: 1
       - label: chunqiu_coin
-        chance: 0.15
+        chance: 0.25
         min_quantity: 1
         max_quantity: 1
         choices:
         - item_key: chunqiu_coin
           weight: 1
       - label: xisuidan
-        chance: 0.03
+        chance: 0.15
         min_quantity: 1
         max_quantity: 1
         choices:
         - item_key: xisuidan
           weight: 1
       - label: 当阳橙珍
-        chance: 0.045
+        chance: 0.24
         min_quantity: 1
         max_quantity: 1
         choices:
@@ -16571,10 +12745,6 @@ items:
           weight: 1
         - item_key: equip_heshibi
           weight: 1
-      reward_balance_version: 3
-      blueprint_material_support: {}
-      blueprint_forging_requirements: {}
-      experience_fruit_source: battle_salvage
 
   - key: mission_chest_v3_zhanlong_wuhu_shizhen
     name: 五虎演武宝箱
@@ -16590,8 +12760,6 @@ items:
     image: mission_chest_v1.png
     effect_payload:
       mission_reward_version: 1
-      mission_key: zhanlong_wuhu_shizhen
-      reward_theme: 五虎终章：赵云名器、橙器械图与赵云卷轴
       item_rewards:
       - item_key: buxuedan
         min_quantity: 6
@@ -16614,14 +12782,14 @@ items:
         - item_key: experience_watermelon
           weight: 1
       - label: zhaoyun_guest_scroll
-        chance: 0.01
+        chance: 0.07
         min_quantity: 1
         max_quantity: 1
         choices:
         - item_key: zhaoyun_guest_scroll
           weight: 1
       - label: blueprint_top_orange
-        chance: 0.035
+        chance: 0.35
         min_quantity: 1
         max_quantity: 1
         choices:
@@ -16632,7 +12800,7 @@ items:
         - item_key: blueprint_mojiajiguanren
           weight: 1
       - label: 五虎锻材
-        chance: 0.1
+        chance: 0.67
         min_quantity: 1
         max_quantity: 1
         choices:
@@ -16654,21 +12822,21 @@ items:
         - item_key: yijinjing
           weight: 1
       - label: chunqiu_coin
-        chance: 0.18
+        chance: 0.55
         min_quantity: 1
         max_quantity: 1
         choices:
         - item_key: chunqiu_coin
           weight: 1
       - label: xisuidan
-        chance: 0.04
+        chance: 0.56
         min_quantity: 1
         max_quantity: 1
         choices:
         - item_key: xisuidan
           weight: 1
       - label: 赵云名器
-        chance: 0.065
+        chance: 0.25
         min_quantity: 1
         max_quantity: 1
         choices:
@@ -16678,145 +12846,6 @@ items:
           weight: 2
         - item_key: equip_chituma
           weight: 1
-      reward_balance_version: 3
-      blueprint_material_support:
-        blueprint_chixiaojifeng:
-        - item_key: tong
-          min_quantity: 53
-          max_quantity: 53
-        - item_key: xi
-          min_quantity: 35
-          max_quantity: 35
-        - item_key: tie
-          min_quantity: 28
-          max_quantity: 28
-        - item_key: xuan_tie_essence
-          min_quantity: 2
-          max_quantity: 2
-        - item_key: zitanmu
-          min_quantity: 7
-          max_quantity: 7
-        - item_key: shuiqumu
-          min_quantity: 5
-          max_quantity: 5
-        - item_key: tiemu
-          min_quantity: 10
-          max_quantity: 10
-        - item_key: heiyuanshi
-          min_quantity: 11
-          max_quantity: 11
-        - item_key: jingangmei
-          min_quantity: 11
-          max_quantity: 11
-        - item_key: paozi
-          min_quantity: 4
-          max_quantity: 4
-        - item_key: zaozi
-          min_quantity: 7
-          max_quantity: 7
-        - item_key: gaolu
-          min_quantity: 4
-          max_quantity: 4
-        - item_key: fire_stone
-          min_quantity: 2
-          max_quantity: 2
-        - item_key: air_stone
-          min_quantity: 1
-          max_quantity: 1
-        blueprint_feiyuan:
-        - item_key: tong
-          min_quantity: 50
-          max_quantity: 50
-        - item_key: xi
-          min_quantity: 34
-          max_quantity: 34
-        - item_key: tie
-          min_quantity: 26
-          max_quantity: 26
-        - item_key: xuan_tie_essence
-          min_quantity: 2
-          max_quantity: 2
-        - item_key: zitanmu
-          min_quantity: 8
-          max_quantity: 8
-        - item_key: shuiqumu
-          min_quantity: 11
-          max_quantity: 11
-        - item_key: tiemu
-          min_quantity: 7
-          max_quantity: 7
-        - item_key: heiyuanshi
-          min_quantity: 6
-          max_quantity: 6
-        - item_key: jingangmei
-          min_quantity: 6
-          max_quantity: 6
-        - item_key: paozi
-          min_quantity: 7
-          max_quantity: 7
-        - item_key: zaozi
-          min_quantity: 4
-          max_quantity: 4
-        - item_key: gaolu
-          min_quantity: 3
-          max_quantity: 3
-        - item_key: air_stone
-          min_quantity: 2
-          max_quantity: 2
-        - item_key: fire_stone
-          min_quantity: 1
-          max_quantity: 1
-        blueprint_mojiajiguanren:
-        - item_key: tong
-          min_quantity: 58
-          max_quantity: 58
-        - item_key: xi
-          min_quantity: 38
-          max_quantity: 38
-        - item_key: tie
-          min_quantity: 31
-          max_quantity: 31
-        - item_key: xuan_tie_essence
-          min_quantity: 2
-          max_quantity: 2
-        - item_key: zitanmu
-          min_quantity: 7
-          max_quantity: 7
-        - item_key: shuiqumu
-          min_quantity: 5
-          max_quantity: 5
-        - item_key: tiemu
-          min_quantity: 13
-          max_quantity: 13
-        - item_key: heiyuanshi
-          min_quantity: 14
-          max_quantity: 14
-        - item_key: jingangmei
-          min_quantity: 13
-          max_quantity: 13
-        - item_key: paozi
-          min_quantity: 6
-          max_quantity: 6
-        - item_key: zaozi
-          min_quantity: 10
-          max_quantity: 10
-        - item_key: gaolu
-          min_quantity: 5
-          max_quantity: 5
-        - item_key: earth_stone
-          min_quantity: 1
-          max_quantity: 1
-        - item_key: fire_stone
-          min_quantity: 1
-          max_quantity: 1
-        - item_key: water_stone
-          min_quantity: 1
-          max_quantity: 1
-      blueprint_forging_requirements:
-        blueprint_chixiaojifeng: 10
-        blueprint_feiyuan: 10
-        blueprint_mojiajiguanren: 10
-      experience_fruit_source: battle_salvage
 
   - key: mission_chest_v3_sishui_huaxiong_chengwei
     name: 汜水关宝箱
@@ -16832,8 +12861,6 @@ items:
     image: mission_chest_v1.png
     effect_payload:
       mission_reward_version: 1
-      mission_key: sishui_huaxiong_chengwei
-      reward_theme: 飞将前哨：高阶紫兵名驹、麒麟套图纸与重型紫器械图纸
       item_rewards:
       - item_key: buxuedan
         min_quantity: 4
@@ -16855,6 +12882,13 @@ items:
         choices:
         - item_key: experience_watermelon
           weight: 1
+      - label: book_comrade_command
+        chance: 0.2
+        min_quantity: 1
+        max_quantity: 1
+        choices:
+        - item_key: book_comrade_command
+          weight: 1
       - label: 关前紫备
         chance: 0.26
         min_quantity: 1
@@ -16873,7 +12907,7 @@ items:
         - item_key: equip_qilinzui
           weight: 1
       - label: blueprint_top_purple
-        chance: 0.12
+        chance: 0.22
         min_quantity: 1
         max_quantity: 1
         choices:
@@ -16886,7 +12920,7 @@ items:
         - item_key: blueprint_qilindao
           weight: 1
       - label: 重型紫器械图纸
-        chance: 0.12
+        chance: 0.2
         min_quantity: 1
         max_quantity: 1
         choices:
@@ -16894,104 +12928,6 @@ items:
           weight: 1
         - item_key: blueprint_xuanwujigui
           weight: 1
-      reward_balance_version: 3
-      blueprint_material_support:
-        blueprint_jiguanxiong:
-        - item_key: tong
-          min_quantity: 34
-          max_quantity: 34
-        - item_key: xi
-          min_quantity: 23
-          max_quantity: 23
-        - item_key: tie
-          min_quantity: 18
-          max_quantity: 18
-        - item_key: wood_essence
-          min_quantity: 1
-          max_quantity: 1
-        - item_key: copper_essence
-          min_quantity: 2
-          max_quantity: 2
-        - item_key: xuan_tie_essence
-          min_quantity: 1
-          max_quantity: 1
-        - item_key: zitanmu
-          min_quantity: 2
-          max_quantity: 2
-        - item_key: tiemu
-          min_quantity: 7
-          max_quantity: 7
-        - item_key: heiyuanshi
-          min_quantity: 6
-          max_quantity: 6
-        - item_key: jingangmei
-          min_quantity: 5
-          max_quantity: 5
-        - item_key: paozi
-          min_quantity: 4
-          max_quantity: 4
-        - item_key: zaozi
-          min_quantity: 4
-          max_quantity: 4
-        - item_key: gaolu
-          min_quantity: 1
-          max_quantity: 1
-        - item_key: earth_stone
-          min_quantity: 1
-          max_quantity: 1
-        - item_key: fire_stone
-          min_quantity: 1
-          max_quantity: 1
-        blueprint_xuanwujigui:
-        - item_key: tong
-          min_quantity: 37
-          max_quantity: 37
-        - item_key: xi
-          min_quantity: 25
-          max_quantity: 25
-        - item_key: tie
-          min_quantity: 20
-          max_quantity: 20
-        - item_key: wood_essence
-          min_quantity: 1
-          max_quantity: 1
-        - item_key: copper_essence
-          min_quantity: 2
-          max_quantity: 2
-        - item_key: xuan_tie_essence
-          min_quantity: 1
-          max_quantity: 1
-        - item_key: zitanmu
-          min_quantity: 1
-          max_quantity: 1
-        - item_key: tiemu
-          min_quantity: 7
-          max_quantity: 7
-        - item_key: heiyuanshi
-          min_quantity: 8
-          max_quantity: 8
-        - item_key: jingangmei
-          min_quantity: 5
-          max_quantity: 5
-        - item_key: paozi
-          min_quantity: 2
-          max_quantity: 2
-        - item_key: zaozi
-          min_quantity: 5
-          max_quantity: 5
-        - item_key: gaolu
-          min_quantity: 2
-          max_quantity: 2
-        - item_key: water_stone
-          min_quantity: 1
-          max_quantity: 1
-        - item_key: earth_stone
-          min_quantity: 1
-          max_quantity: 1
-      blueprint_forging_requirements:
-        blueprint_jiguanxiong: 10
-        blueprint_xuanwujigui: 10
-      experience_fruit_source: battle_salvage
 
   - key: mission_chest_v3_hulao_qunying_zhan_lvbu
     name: 虎牢关宝箱
@@ -17007,8 +12943,6 @@ items:
     image: mission_chest_v1.png
     effect_payload:
       mission_reward_version: 1
-      mission_key: hulao_qunying_zhan_lvbu
-      reward_theme: 虎牢血战：画戟战魂保底与吕布五件套
       item_rewards:
       - item_key: buxuedan
         min_quantity: 4
@@ -17034,7 +12968,7 @@ items:
         - item_key: experience_watermelon
           weight: 1
       - label: 虎牢高阶紫备
-        chance: 0.22
+        chance: 0.34
         min_quantity: 1
         max_quantity: 1
         choices:
@@ -17047,7 +12981,7 @@ items:
         - item_key: equip_qilinzui
           weight: 1
       - label: 飞将名器
-        chance: 0.045
+        chance: 0.15
         min_quantity: 1
         max_quantity: 1
         choices:
@@ -17061,10 +12995,6 @@ items:
           weight: 1
         - item_key: equip_lvbuzhanxue
           weight: 1
-      reward_balance_version: 3
-      blueprint_material_support: {}
-      blueprint_forging_requirements: {}
-      experience_fruit_source: battle_salvage
 
   - key: mission_chest_v3_baimenlou_mingyun_jueze
     name: 白门楼宝箱
@@ -17080,8 +13010,6 @@ items:
     image: mission_chest_v1.png
     effect_payload:
       mission_reward_version: 1
-      mission_key: baimenlou_mingyun_jueze
-      reward_theme: 飞将终章：龙鳞战魂保底、吕布全套与绝世卷轴
       item_rewards:
       - item_key: buxuedan
         min_quantity: 6
@@ -17114,35 +13042,35 @@ items:
         - item_key: lvbu_guest_scroll
           weight: 1
       - label: super_guest_disguise_card
-        chance: 0.1
+        chance: 0.15
         min_quantity: 1
         max_quantity: 1
         choices:
         - item_key: super_guest_disguise_card
           weight: 1
       - label: diaochan_guest_scroll
-        chance: 0.02
+        chance: 0.05
         min_quantity: 1
         max_quantity: 1
         choices:
         - item_key: diaochan_guest_scroll
           weight: 1
       - label: book_dragon_roar
-        chance: 0.04
+        chance: 0.15
         min_quantity: 1
         max_quantity: 1
         choices:
         - item_key: book_dragon_roar
           weight: 1
       - label: book_stratagem_burst
-        chance: 0.04
+        chance: 0.15
         min_quantity: 1
         max_quantity: 1
         choices:
         - item_key: book_stratagem_burst
           weight: 1
       - label: book_prison_break_blade
-        chance: 0.04
+        chance: 0.15
         min_quantity: 1
         max_quantity: 1
         choices:
@@ -17163,14 +13091,14 @@ items:
         - item_key: chunqiu_coin
           weight: 1
       - label: xisuidan
-        chance: 0.035
+        chance: 0.15
         min_quantity: 1
         max_quantity: 1
         choices:
         - item_key: xisuidan
           weight: 1
       - label: 白门楼橙色名器
-        chance: 0.06
+        chance: 0.15
         min_quantity: 1
         max_quantity: 1
         choices:
@@ -17184,10 +13112,6 @@ items:
           weight: 1
         - item_key: equip_lvbuzhanxue
           weight: 1
-      reward_balance_version: 3
-      blueprint_material_support: {}
-      blueprint_forging_requirements: {}
-      experience_fruit_source: battle_salvage
 
   - key: mission_chest_v3_yaolu_hujing
     name: 药庐护经宝箱
@@ -17204,30 +13128,27 @@ items:
     image: mission_chest_v1.png
     effect_payload:
       mission_reward_version: 1
-      reward_balance_version: 3
-      mission_key: yaolu_hujing
-      reward_theme: 易筋修行
       item_rewards:
       - item_key: yijinjing
         min_quantity: 1
         max_quantity: 1
       random_item_groups:
       - label: xisuidan
-        chance: 0.01
+        chance: 0.08
         min_quantity: 1
         max_quantity: 1
         choices:
         - item_key: xisuidan
           weight: 1
       - label: millennium_zhuguo
-        chance: 0.005
+        chance: 0.05
         min_quantity: 1
         max_quantity: 1
         choices:
         - item_key: millennium_zhuguo
           weight: 1
       - label: 初级技能书
-        chance: 0.05
+        chance: 0.5
         min_quantity: 1
         max_quantity: 1
         choices:
@@ -17245,9 +13166,6 @@ items:
           weight: 18
         - item_key: book_iron_wall_heart
           weight: 18
-      blueprint_material_support: {}
-      blueprint_forging_requirements: {}
-      experience_fruit_source: battle_salvage
   - key: mission_chest_v3_xisui_yougu
     name: 洗髓幽谷宝箱
     description: 打开必得易筋经×2，另有机会获得洗髓丹、千年朱果及一本中级技能书。
@@ -17263,57 +13181,49 @@ items:
     image: mission_chest_v1.png
     effect_payload:
       mission_reward_version: 1
-      reward_balance_version: 3
-      mission_key: xisui_yougu
-      reward_theme: 易筋修行
       item_rewards:
       - item_key: yijinjing
         min_quantity: 2
         max_quantity: 2
       random_item_groups:
       - label: xisuidan
-        chance: 0.03
+        chance: 0.15
         min_quantity: 1
         max_quantity: 1
         choices:
         - item_key: xisuidan
           weight: 1
       - label: millennium_zhuguo
-        chance: 0.01
+        chance: 0.05
         min_quantity: 1
         max_quantity: 1
         choices:
         - item_key: millennium_zhuguo
           weight: 1
       - label: 中级技能书
-        chance: 0.05
+        chance: 0.55
         min_quantity: 1
         max_quantity: 1
         choices:
-        - &id001
-          item_key: book_flower_rain
+        - item_key: book_flower_rain
           weight: 18
-        - &id002
-          item_key: book_soul_erode
+        - item_key: book_soul_erode
           weight: 18
-        - &id003
-          item_key: book_red_lotus_dance
+        - item_key: book_red_lotus_dance
           weight: 16
-        - &id004
-          item_key: book_fatal_chain_sword
+        - item_key: book_fatal_chain_sword
           weight: 15
-        - &id005
-          item_key: book_last_chance_revival
+        - item_key: book_last_chance_revival
           weight: 12
-        - &id006
-          item_key: book_draw_enemy_blades
+        - item_key: book_draw_enemy_blades
           weight: 12
-      blueprint_material_support: {}
-      blueprint_forging_requirements: {}
-      experience_fruit_source: battle_salvage
+        - item_key: book_tangseng_sermon
+          weight: 10
+        - item_key: book_thunder_nine_heavens
+          weight: 10
   - key: mission_chest_v3_yijin_mijing
     name: 易筋秘境宝箱
-    description: 打开必得易筋经×4，另有机会获得洗髓丹、千年朱果及一本中级技能书。
+    description: 打开必得易筋经×4，另有机会获得洗髓丹、千年朱果及一本高级技能书。
     effect_type: loot_box
     category: chest_supply
     subcategory: mission_chest
@@ -17326,42 +13236,42 @@ items:
     image: mission_chest_v1.png
     effect_payload:
       mission_reward_version: 1
-      reward_balance_version: 3
-      mission_key: yijin_mijing
-      reward_theme: 易筋修行
       item_rewards:
       - item_key: yijinjing
         min_quantity: 4
         max_quantity: 4
       random_item_groups:
       - label: xisuidan
-        chance: 0.05
+        chance: 0.2
         min_quantity: 1
         max_quantity: 1
         choices:
         - item_key: xisuidan
           weight: 1
       - label: millennium_zhuguo
-        chance: 0.02
+        chance: 0.07
         min_quantity: 1
         max_quantity: 1
         choices:
         - item_key: millennium_zhuguo
           weight: 1
-      - label: 中级技能书
-        chance: 0.05
+      - label: 高级技能书
+        chance: 0.35
         min_quantity: 1
         max_quantity: 1
         choices:
-        - *id001
-        - *id002
-        - *id003
-        - *id004
-        - *id005
-        - *id006
-      blueprint_material_support: {}
-      blueprint_forging_requirements: {}
-      experience_fruit_source: battle_salvage
+        - item_key: book_five_thunder_descent
+          weight: 20
+        - item_key: book_prison_break_blade
+          weight: 20
+        - item_key: book_hell_instant_formation
+          weight: 16
+        - item_key: book_meteor_pierce_moon
+          weight: 16
+        - item_key: book_desperate_beast
+          weight: 14
+        - item_key: book_comrade_command
+          weight: 14
 
   - key: mission_chest_v3_chongyang_plague_god
     name: 重阳除瘟宝箱
@@ -17377,8 +13287,6 @@ items:
     image: mission_chest_v1.png
     effect_payload:
       mission_reward_version: 1
-      mission_key: chongyang_plague_god
-      reward_theme: 重阳除瘟：随机好人卡、茱萸叶与恒景召唤卷轴
       item_rewards:
       - item_key: haorenka
         min_quantity: 1
@@ -17425,23 +13333,19 @@ items:
         - item_key: haorenka
           weight: 1
       - label: equip_zhuyuye
-        chance: 0.06
+        chance: 0.15
         min_quantity: 1
         max_quantity: 1
         choices:
         - item_key: equip_zhuyuye
           weight: 1
       - label: hengjing_guest_scroll
-        chance: 0.03
+        chance: 0.06
         min_quantity: 1
         max_quantity: 1
         choices:
         - item_key: hengjing_guest_scroll
           weight: 1
-      reward_balance_version: 3
-      blueprint_material_support: {}
-      blueprint_forging_requirements: {}
-      experience_fruit_source: battle_salvage
 
   - key: mission_chest_v3_kunlun_fengtian_tan
     name: 昆仑封天宝箱
@@ -17457,8 +13361,6 @@ items:
     image: mission_chest_v1.png
     effect_payload:
       mission_reward_version: 1
-      mission_key: kunlun_fengtian_tan
-      reward_theme: 昆仑封天：洗髓丹、春秋币、上古镇世至宝、绝版神驹神令、漆黑之剑、灵魂容器与神意破虚
       item_rewards:
       - item_key: xisuidan
         min_quantity: 1
@@ -17468,7 +13370,7 @@ items:
         max_quantity: 3
       random_item_groups:
       - label: 绝版神驹神令
-        chance: 0.15
+        chance: 0.3
         min_quantity: 1
         max_quantity: 1
         choices:
@@ -17479,7 +13381,7 @@ items:
         - item_key: equip_jianghuling
           weight: 1
       - label: 上古镇世至宝
-        chance: 0.12
+        chance: 0.3
         min_quantity: 1
         max_quantity: 1
         choices:
@@ -17507,7 +13409,7 @@ items:
         - item_key: dark_sword_agility
           weight: 1
       - label: millennium_zhuguo
-        chance: 0.08
+        chance: 0.1
         min_quantity: 1
         max_quantity: 1
         choices:
@@ -17521,20 +13423,16 @@ items:
         - item_key: soul_container
           weight: 1
       - label: super_guest_disguise_card
-        chance: 0.05
+        chance: 0.1
         min_quantity: 1
         max_quantity: 1
         choices:
         - item_key: super_guest_disguise_card
           weight: 1
       - label: book_shenyi_poxu
-        chance: 0.1
+        chance: 0.15
         min_quantity: 1
         max_quantity: 1
         choices:
         - item_key: book_shenyi_poxu
           weight: 1
-      reward_balance_version: 3
-      blueprint_material_support: {}
-      blueprint_forging_requirements: {}
-      experience_fruit_source: battle_salvage

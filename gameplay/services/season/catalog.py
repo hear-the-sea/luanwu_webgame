@@ -119,7 +119,9 @@ def validate_rules(rules: Any) -> dict[str, Any]:
         ("weekly_pvp_cap", 10000),
         ("pvp_daily_same_opponent", 10),
     ):
-        _positive_int(rules.get(field), field, maximum=maximum)
+        # 历史赛季快照仍可能包含这些旧限额键，仅在显式提供时做合法性校验。
+        if field in rules:
+            _positive_int(rules.get(field), field, maximum=maximum)
     roster = rules.get("roster")
     if not isinstance(roster, dict) or roster.get("history_pattern") != "history_*.yaml":
         raise ImproperlyConfigured("赛季历史人物来源必须为 history_*.yaml")

@@ -29,11 +29,10 @@ DEFAULT_COALITION: dict[str, Any] = {
     "max_members": 5,
     "frontline_capacity": 3000,
     "commander_guest_limit": 3,
-    "reinforcement_interval_seconds": 60,
-    "reinforcement_per_tick": 300,
     "wave_interval_seconds": 60,
     "max_waves": 50,
 }
+LEGACY_COALITION_KEYS = frozenset({"reinforcement_interval_seconds", "reinforcement_per_tick"})
 DEFAULT_AUTO_DEVELOPMENT: dict[str, Any] = {
     "level_thresholds": [0, 1000, 3000, 6000, 10000, 15000],
     "activity_points": {
@@ -70,12 +69,24 @@ def validate_campaign_rules(value: Any) -> dict[str, Any]:
         raise ImproperlyConfigured("阵营战规则必须为映射")
     try:
         coalition = value.get("coalition", DEFAULT_COALITION)
-        if not isinstance(coalition, dict) or set(coalition) != set(DEFAULT_COALITION):
+        required_coalition_keys = set(DEFAULT_COALITION)
+        allowed_coalition_keys = required_coalition_keys | LEGACY_COALITION_KEYS
+        if (
+            not isinstance(coalition, dict)
+            or not required_coalition_keys <= set(coalition)
+            or not set(coalition) <= allowed_coalition_keys
+        ):
             raise ImproperlyConfigured("联合攻防规则必须完整配置集结及前线参数")
         if not isinstance(coalition["enabled"], bool):
             raise ImproperlyConfigured("联合攻防开关必须为布尔值")
-        for key in ("rally_seconds", "reinforcement_interval_seconds", "wave_interval_seconds"):
+        for key in ("rally_seconds", "wave_interval_seconds"):
             _integer(coalition[key], "coalition." + key, maximum=86400)
+        if "reinforcement_interval_seconds" in coalition:
+            _integer(
+                coalition["reinforcement_interval_seconds"],
+                "coalition.reinforcement_interval_seconds",
+                maximum=86400,
+            )
         for key in ("min_members", "max_members"):
             _integer(coalition[key], "coalition." + key, maximum=5)
         if coalition["max_members"] < coalition["min_members"]:
@@ -83,11 +94,12 @@ def validate_campaign_rules(value: Any) -> dict[str, Any]:
         _integer(coalition["frontline_capacity"], "coalition.frontline_capacity", maximum=100000)
         _integer(coalition["commander_guest_limit"], "coalition.commander_guest_limit", maximum=3)
         _integer(coalition["max_waves"], "coalition.max_waves", maximum=1000)
-        _integer(
-            coalition["reinforcement_per_tick"],
-            "coalition.reinforcement_per_tick",
-            maximum=coalition["frontline_capacity"],
-        )
+        if "reinforcement_per_tick" in coalition:
+            _integer(
+                coalition["reinforcement_per_tick"],
+                "coalition.reinforcement_per_tick",
+                maximum=coalition["frontline_capacity"],
+            )
         if not isinstance(value.get("day_gates_enabled", True), bool):
             raise ImproperlyConfigured("赛季天数解锁开关必须为布尔值")
         _integer(value["version"], "version", minimum=2, maximum=2)

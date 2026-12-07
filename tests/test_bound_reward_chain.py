@@ -44,10 +44,10 @@ def test_bound_coin_chest_blueprint_equipment_chain_preserves_mixed_quantities(d
         effect_type="loot_box",
         is_usable=True,
         effect_payload={
-            "item_rewards": [{"item_key": blueprint.key, "min_quantity": 1, "max_quantity": 1}],
-            "blueprint_material_support": {
-                blueprint.key: [{"item_key": material.key, "min_quantity": 2, "max_quantity": 2}]
-            },
+            "item_rewards": [
+                {"item_key": blueprint.key, "min_quantity": 1, "max_quantity": 1},
+                {"item_key": material.key, "min_quantity": 2, "max_quantity": 2},
+            ],
             "random_item_groups": [
                 {"chance": 1, "choices": [{"item_key": medicine.key, "weight": 1}], "min_quantity": 3}
             ],

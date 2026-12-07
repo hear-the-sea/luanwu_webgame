@@ -131,7 +131,7 @@ def test_wanxian_key_bosses_use_exclusive_skills() -> None:
         assert len(skill["name"]) == 4
         assert skill["kind"] == "active"
         assert skill["rarity"] == "purple"
-        assert skill["base_probability"] >= 0.7
+        assert "base_probability" not in skill
         assert skill["targets"] >= 2
         assert skill["damage_formula"]["base"] >= 2800
 

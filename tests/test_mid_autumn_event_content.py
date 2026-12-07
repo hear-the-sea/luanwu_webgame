@@ -27,11 +27,12 @@ GREEN_SKILL_BOOK_KEYS = [
     "book_iron_wall_heart",
 ]
 BLUE_SKILL_BOOK_KEYS = [
-    "book_meteor_pierce_moon",
     "book_flower_rain",
     "book_soul_erode",
     "book_red_lotus_dance",
     "book_fatal_chain_sword",
+    "book_tangseng_sermon",
+    "book_thunder_nine_heavens",
 ]
 
 

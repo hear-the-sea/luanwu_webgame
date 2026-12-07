@@ -60,7 +60,7 @@ def test_all_orange_and_purple_equipment_have_active_obtainable_sources():
 
     for entry in items.values():
         payload = entry.get("effect_payload") or {}
-        if payload.get("action") == "synthesize_item" and payload.get("collection_cost"):
+        if payload.get("action") == "synthesize_item" and entry["key"] in (payload.get("required_items") or {}):
             obtainable.add(payload["result_item_key"])
 
     for recipe in recipes:
@@ -111,7 +111,7 @@ def test_cross_mode_configs_and_60_piece_pity_contracts():
     baimen = items["baimenlou_dragon_fragment"]
     assert baimen["name"] == "白门楼龙鳞战魂"
     assert baimen["effect_payload"]["result_item_key"] == "equip_longlinzhanjia"
-    assert baimen["effect_payload"]["collection_cost"] == 60
+    assert "collection_cost" not in baimen["effect_payload"]
     assert baimen["effect_payload"]["required_items"] == {"baimenlou_dragon_fragment": 59}
     assert "60个" in baimen["description"]
 
@@ -294,7 +294,8 @@ def test_migrations_0300_and_guilds_0046_sync_idempotently(django_user_model, se
     old_frag.refresh_from_db()
     assert old_frag.name == "白门楼龙鳞战魂"
     assert old_frag.effect_payload["result_item_key"] == "equip_longlinzhanjia"
-    assert old_frag.effect_payload["collection_cost"] == 60
+    assert "collection_cost" not in old_frag.effect_payload
+    assert old_frag.effect_payload["required_items"] == {"baimenlou_dragon_fragment": 59}
 
     old_chest.refresh_from_db()
     choices = old_chest.effect_payload["random_item_groups"][0]["choices"]

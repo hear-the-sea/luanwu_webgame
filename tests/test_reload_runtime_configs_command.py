@@ -135,7 +135,6 @@ def test_reload_runtime_configs_updates_arena_coop_module_constants(monkeypatch)
                         "recruiting_lock_timeout": 9,
                     },
                     "runtime": {
-                        "auto_start_scan_seconds": 15,
                         "completed_retention_seconds": 321,
                     },
                     "contribution": {
@@ -294,7 +293,7 @@ def test_reload_runtime_configs_updates_guild_module_constants(monkeypatch):
                         "names": {"forging_equipment_forge": "刷新锻造"},
                         "descriptions": {"forging_equipment_forge": "刷新后的科技简介"},
                     },
-                    "warehouse": {"exchange_costs": {"gear_green": 77}, "daily_exchange_limit": 15},
+                    "warehouse": {"daily_exchange_limit": 15},
                     "hero_pool": {
                         "slot_limit": 4,
                         "battle_lineup_limit": 30,

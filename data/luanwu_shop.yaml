@@ -72,13 +72,13 @@ items:
     reward_quantity: 1
 
   - key: edward_blue_guest_scroll
-    price: 15
+    price: 10
     item_key: edward_blue_guest_scroll
     reward_type: item
     reward_quantity: 1
 
   - key: edward_purple_guest_scroll
-    price: 30
+    price: 20
     item_key: edward_purple_guest_scroll
     reward_type: item
     reward_quantity: 1

@@ -942,57 +942,13 @@ def _apply_tool(item: InventoryItem) -> Dict[str, Any]:
     raise ItemNotUsableError(item.template.name, message="未知的道具效果")
 
 
-def _normalize_blueprint_material_support(payload: dict[str, Any]) -> dict[str, list[dict[str, Any]]]:
-    raw = payload.get("blueprint_material_support", {})
-    if not isinstance(raw, dict):
-        raise ItemNotConfiguredError("blueprint_material_support 配置异常")
-    support = {}
-    for key, entries in raw.items():
-        blueprint_key = _normalize_non_empty_string(key, field_name="blueprint_material_support")
-        normalized = _normalize_item_reward_entries(entries, field_name="blueprint_material_support")
-        if any(entry["min_quantity"] != entry["max_quantity"] for entry in normalized):
-            raise ItemNotConfiguredError("图纸配套材料必须为固定数量")
-        support[blueprint_key] = normalized
-    return support
-
-
-def _grant_blueprint_material_support(
-    item: InventoryItem,
-    reward_key: str,
-    quantity: int,
-    support: dict[str, list[dict[str, Any]]],
-    templates: dict[str, ItemTemplate],
-    rewards: list[str] | None,
-) -> dict[str, int]:
-    entries = support.get(reward_key, [])
-    grants: dict[str, int] = {}
-    for entry in entries:
-        amount = int(entry["min_quantity"]) * quantity
-        if amount > 0:
-            key = str(entry["item_key"])
-            grants[key] = grants.get(key, 0) + amount
-    if grants:
-        add_items_to_inventory_locked(
-            item.manor,
-            grants,
-            templates=templates,
-            is_bound=inventory_use_source_is_bound(item),
-        )
-        if rewards is not None:
-            rewards.append(
-                "图纸配套材料：" + "、".join(f"{templates[key].name}×{amount}" for key, amount in grants.items())
-            )
-    return {templates[key].name: amount for key, amount in grants.items()}
-
-
 def _parse_loot_box_config(item: InventoryItem) -> dict[str, Any]:
     """解析并校验宝箱配置，批量开启时仅校验和预加载模板一次。"""
     payload = _require_effect_payload_dict(item)
     if not payload:
         raise ItemNotConfiguredError()
 
-    blueprint_support = _normalize_blueprint_material_support(payload)
-    strict_rewards = payload.get("mission_reward_version") == 1 or bool(blueprint_support)
+    strict_rewards = payload.get("mission_reward_version") == 1
     resources = _normalize_resource_reward_mapping(payload.get("resources"), field_name="resources")
     item_rewards = _normalize_item_reward_entries(payload.get("item_rewards"), field_name="item_rewards")
     random_item_groups = _normalize_random_item_groups(
@@ -1000,17 +956,13 @@ def _parse_loot_box_config(item: InventoryItem) -> dict[str, Any]:
         field_name="random_item_groups",
     )
 
-    reward_templates: dict[str, ItemTemplate] = {}
     # 专属任务宝箱不可静默丢失奖励。先校验全部候选，缺模板时
     # 保留整箱等待配置修复；普通历史宝箱维持原有兼容策略。
     if strict_rewards:
         configured_keys = {str(reward["item_key"]) for reward in item_rewards}
         for group in random_item_groups:
             configured_keys.update(str(choice["item_key"]) for choice in group["choices"])
-        configured_keys.update(blueprint_support)
-        configured_keys.update(str(entry["item_key"]) for entries in blueprint_support.values() for entry in entries)
-        reward_templates = {template.key: template for template in ItemTemplate.objects.filter(key__in=configured_keys)}
-        available_keys = set(reward_templates)
+        available_keys = set(ItemTemplate.objects.filter(key__in=configured_keys).values_list("key", flat=True))
         if not configured_keys or configured_keys - available_keys:
             raise ItemNotConfiguredError("宝箱奖励配置尚未完整同步，宝箱已保留，请稍后再试")
 
@@ -1057,9 +1009,7 @@ def _parse_loot_box_config(item: InventoryItem) -> dict[str, Any]:
     )
 
     return {
-        "blueprint_support": blueprint_support,
         "strict_rewards": strict_rewards,
-        "reward_templates": reward_templates,
         "resources": resources,
         "item_rewards": item_rewards,
         "random_item_groups": random_item_groups,
@@ -1082,15 +1032,12 @@ def _roll_and_grant_single_loot_box(
     skipped_bonus_items: list[str],
     total_resources: dict[str, int],
     total_items: dict[str, int],
-    total_blueprint_materials: dict[str, int],
     total_gears: dict[str, int],
     total_skill_books: dict[str, int],
 ) -> int:
     """执行单次宝箱掷骰与发放，返回本次随机银两实际入账值。"""
     manor = item.manor
     strict_rewards: bool = config["strict_rewards"]
-    blueprint_support: dict[str, list[dict[str, Any]]] = config["blueprint_support"]
-    reward_templates: dict[str, ItemTemplate] = config["reward_templates"]
     source_is_bound = inventory_use_source_is_bound(item)
     granted_random_silver = 0
 
@@ -1126,11 +1073,6 @@ def _roll_and_grant_single_loot_box(
                 total_items[name] = total_items.get(name, 0) + amount
                 if single_rewards is not None:
                     single_rewards.append(f"物品【{name}】×{amount}")
-            support_grants = _grant_blueprint_material_support(
-                item, item_key, quantity, blueprint_support, reward_templates, single_rewards
-            )
-            for name, amount in support_grants.items():
-                total_blueprint_materials[name] = total_blueprint_materials.get(name, 0) + amount
         except ItemNotFoundError as exc:
             if strict_rewards:
                 raise ItemNotConfiguredError("宝箱奖励配置异常，宝箱已保留") from exc
@@ -1175,11 +1117,6 @@ def _roll_and_grant_single_loot_box(
                 total_items[name] = total_items.get(name, 0) + amount
                 if single_rewards is not None:
                     single_rewards.append(f"物品【{name}】×{amount}")
-            support_grants = _grant_blueprint_material_support(
-                item, item_key, quantity, blueprint_support, reward_templates, single_rewards
-            )
-            for name, amount in support_grants.items():
-                total_blueprint_materials[name] = total_blueprint_materials.get(name, 0) + amount
         except ItemNotFoundError as exc:
             if strict_rewards:
                 raise ItemNotConfiguredError("宝箱奖励配置异常，宝箱已保留") from exc
@@ -1297,7 +1234,6 @@ def _apply_loot_box_batch(item: InventoryItem, quantity: int = 1) -> Dict[str, A
     skipped_bonus_items: list[str] = []
     total_resources: dict[str, int] = {}
     total_items: dict[str, int] = {}
-    total_blueprint_materials: dict[str, int] = {}
     total_gears: dict[str, int] = {}
     total_skill_books: dict[str, int] = {}
     total_random_silver = 0
@@ -1316,7 +1252,6 @@ def _apply_loot_box_batch(item: InventoryItem, quantity: int = 1) -> Dict[str, A
                 skipped_bonus_items=skipped_bonus_items,
                 total_resources=total_resources,
                 total_items=total_items,
-                total_blueprint_materials=total_blueprint_materials,
                 total_gears=total_gears,
                 total_skill_books=total_skill_books,
             )
@@ -1343,10 +1278,6 @@ def _apply_loot_box_batch(item: InventoryItem, quantity: int = 1) -> Dict[str, A
 
     for name, amount in total_items.items():
         aggregated_rewards.append(f"物品【{name}】×{amount}")
-    if total_blueprint_materials:
-        aggregated_rewards.append(
-            "图纸配套材料：" + "、".join(f"{name}×{amount}" for name, amount in total_blueprint_materials.items())
-        )
     for name, amount in total_gears.items():
         aggregated_rewards.append(f"装备【{name}】" if amount == 1 else f"装备【{name}】×{amount}")
     for name, amount in total_skill_books.items():

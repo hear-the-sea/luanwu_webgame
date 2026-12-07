@@ -321,28 +321,24 @@ class Manor(models.Model):
     @property
     def calculated_silver_capacity(self) -> int:
         """
-        银库容量：根据银库建筑等级计算。
-        1级: 20,000  30级: 40,000,000
-        公式: base * (growth ^ (level - 1))
-        growth ≈ 1.299657
+        银库容量：根据银库建筑等级计算（1级 20,000，30级 40,000,000）。
+        复用 manor.core.calculate_building_capacity，避免双处公式漂移。
         """
+        from ..services.manor.core import calculate_building_capacity
+
         level = self.get_building_level(BuildingKeys.SILVER_VAULT)
-        base = 20000
-        growth = 1.299657
-        return int(base * (growth ** (level - 1)))
+        return calculate_building_capacity(level, is_silver_vault=True)
 
     @property
     def calculated_grain_capacity(self) -> int:
         """
-        粮仓容量：根据粮仓建筑等级计算。
-        1级: 20,000  20级: 10,500,000
-        公式: base * (growth ^ (level - 1))
-        growth ≈ 1.3905
+        粮仓容量：根据粮仓建筑等级计算（1级 20,000，20级 10,500,000）。
+        复用 manor.core.calculate_building_capacity，避免双处公式漂移。
         """
+        from ..services.manor.core import calculate_building_capacity
+
         level = self.get_building_level(BuildingKeys.GRANARY)
-        base = 20000
-        growth = 1.3905
-        return int(base * (growth ** (level - 1)))
+        return calculate_building_capacity(level, is_silver_vault=False)
 
     @property
     def livestock_production_multiplier(self) -> float:

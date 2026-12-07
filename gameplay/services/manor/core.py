@@ -57,8 +57,52 @@ if TYPE_CHECKING:
     from ..resources import ResourceProductionBasis
 
 CAPACITY_BASE = 20000
-CAPACITY_GROWTH_SILVER = 1.299657
-CAPACITY_GROWTH_GRAIN = 1.3905
+CAPACITY_MAX_SILVER = 40_000_000
+CAPACITY_MAX_GRAIN = 10_500_000
+# 前期集中提速的平滑衰减曲线：首级（1→2 级）倍率分别设为 1.70 / 1.80，
+# 对数增长率按 (1 - progress)^power 平滑收口，满级精确保持 4000 万 / 1050 万且每级绝对增量严格递增。
+CAPACITY_EARLY_GROWTH_SILVER = 1.70
+CAPACITY_EARLY_GROWTH_GRAIN = 1.80
+CAPACITY_TAPER_POWER = 2.0
+
+
+def _build_capacity_table(
+    *,
+    base: int,
+    max_level: int,
+    max_capacity: int,
+    early_growth: float,
+    taper_power: float,
+) -> tuple[tuple[int, ...], float]:
+    steps = max_level - 1
+    log_span = math.log(max_capacity / base)
+    log_first = math.log(early_growth)
+    weights = [(1.0 - idx / (steps - 1)) ** taper_power for idx in range(steps)]
+    weight_sum = sum(weights)
+    min_rate = (log_span - log_first * weight_sum) / (steps - weight_sum)
+
+    table = [base]
+    acc = 0.0
+    for idx, weight in enumerate(weights):
+        acc += min_rate + (log_first - min_rate) * weight
+        table.append(max_capacity if idx == steps - 1 else round(base * math.exp(acc)))
+    return tuple(table), math.exp(min_rate)
+
+
+_SILVER_CAPACITY_TABLE, _SILVER_LAST_STEP_RATIO = _build_capacity_table(
+    base=CAPACITY_BASE,
+    max_level=BUILDING_MAX_LEVELS[BuildingKeys.SILVER_VAULT],
+    max_capacity=CAPACITY_MAX_SILVER,
+    early_growth=CAPACITY_EARLY_GROWTH_SILVER,
+    taper_power=CAPACITY_TAPER_POWER,
+)
+_GRAIN_CAPACITY_TABLE, _GRAIN_LAST_STEP_RATIO = _build_capacity_table(
+    base=CAPACITY_BASE,
+    max_level=BUILDING_MAX_LEVELS[BuildingKeys.GRANARY],
+    max_capacity=CAPACITY_MAX_GRAIN,
+    early_growth=CAPACITY_EARLY_GROWTH_GRAIN,
+    taper_power=CAPACITY_TAPER_POWER,
+)
 
 
 class BuildingUpgradeQuoteStaleError(ValueError):
@@ -128,8 +172,17 @@ class BuildingUpgradeResult:
 
 
 def calculate_building_capacity(level: int, is_silver_vault: bool = False) -> int:
-    growth = CAPACITY_GROWTH_SILVER if is_silver_vault else CAPACITY_GROWTH_GRAIN
-    return int(CAPACITY_BASE * (growth ** (level - 1)))
+    normalized_level = int(level)
+    if normalized_level <= 1:
+        return CAPACITY_BASE
+
+    table = _SILVER_CAPACITY_TABLE if is_silver_vault else _GRAIN_CAPACITY_TABLE
+    if normalized_level <= len(table):
+        return table[normalized_level - 1]
+
+    # 超出配置满级时按末级增长率平稳外推，保证容量单调递增。
+    last_ratio = _SILVER_LAST_STEP_RATIO if is_silver_vault else _GRAIN_LAST_STEP_RATIO
+    return round(table[-1] * (last_ratio ** (normalized_level - len(table))))
 
 
 def calculate_building_upgrade_resource_cost(

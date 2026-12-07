@@ -44,7 +44,6 @@ heroes:
     growth_range:
     - 5
     - 7
-    recruitable: true
     attribute_weights:
       force: 6
       intellect: 38
@@ -109,7 +108,6 @@ heroes:
     growth_range:
     - 7
     - 9
-    recruitable: true
     attribute_weights:
       force: 44
       intellect: 8
@@ -160,8 +158,7 @@ heroes:
     - 12
     recruitable: false
     attribute_weights:
-      force: 42
-      intellect: 10
-      defense: 20
-      agility: 18
-      luck: 10
+      force: 46
+      intellect: 12
+      defense: 22
+      agility: 20

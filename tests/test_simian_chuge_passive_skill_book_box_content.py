@@ -31,9 +31,16 @@ def test_simian_chuge_drops_passive_skill_book_box_at_configured_rate():
     items = {row["key"]: row for row in _load_yaml("item_templates.yaml")["items"]}
     assert_random_group(
         mission_reward_payload(missions["simian_chuge"], items),
-        0.06,
+        0.09,
         1,
-        dict.fromkeys(_current_passive_skill_book_keys(items) - {"book_comrade_command"}, 1),
+        dict.fromkeys(
+            {
+                "book_last_chance_revival",
+                "book_draw_enemy_blades",
+                "book_desperate_beast",
+            },
+            1,
+        ),
     )
 
 

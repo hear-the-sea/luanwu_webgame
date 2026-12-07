@@ -80,16 +80,16 @@ def test_drop_tier_alignment_and_zero_orange_inflation():
     )
     assert "experience_pineapple" in shanhaiguan_keys
 
-    # 2b. 战国风华录宝箱：织田信长人物卡权重上调至 60（总权重 960，单箱命中 6.25%），每次掉落 1~3 张
+    # 2b. 战国风华录宝箱：织田信长人物卡权重上调至 90（总权重 990），每次掉落 2~4 张
     sengoku_card_group = next(
         g
         for g in items["mission_chest_v3_sengoku_fenghualu"]["effect_payload"]["random_item_groups"]
         if g["label"] == "战国人物卡"
     )
-    assert (sengoku_card_group["min_quantity"], sengoku_card_group["max_quantity"]) == (1, 3)
+    assert (sengoku_card_group["min_quantity"], sengoku_card_group["max_quantity"]) == (2, 4)
     sengoku_weights = {c["item_key"]: c["weight"] for c in sengoku_card_group["choices"]}
-    assert sengoku_weights["sengoku_card_oda_nobunaga"] == 60
-    assert sum(sengoku_weights.values()) == 960
+    assert sengoku_weights["sengoku_card_oda_nobunaga"] == 90
+    assert sum(sengoku_weights.values()) == 990
 
     # 3. 洞天福地去玄武图纸/破军紫备，承接华山武林紫器（含天蚕宝衣稳住 P8 紫甲供给）+ 饕餮鼎图纸
     dongtian_keys = _choice_keys(items["mission_chest_v3_dongtian_fudi"]["effect_payload"])
@@ -157,44 +157,44 @@ def test_drop_tier_alignment_and_zero_orange_inflation():
         assert (forge_group["chance"], forge_group["min_quantity"], forge_group["max_quantity"]) == (0.1, 1, 1)
 
     assert _orange_drop_rates(items, recipes, "mission_chest_v3_huashan_lunjian_advanced") == {
-        "equip_xuantiechongjian": 0.009,
-        "equip_yitianjian": 0.009,
-        "equip_dagoubang": 0.009,
-        "equip_ruanweijia": 0.009,
-        "equip_shendiao": 0.009,
+        "equip_xuantiechongjian": 0.018,
+        "equip_yitianjian": 0.018,
+        "equip_dagoubang": 0.018,
+        "equip_ruanweijia": 0.018,
+        "equip_shendiao": 0.018,
     }
     assert _orange_drop_rates(items, recipes, "mission_chest_v3_fengbang_tianmen") == {
-        "equip_zhuxianjian": 0.01,
-        "equip_fengshenbang": 0.01,
-        "equip_shanheshejitu": 0.01,
-        "equip_qiankunshengong": 0.01,
-        "equip_taiqingyuce": 0.01,
-        "equip_hundunlongpao": 0.01,
-        "blueprint_feiyuan": 0.01,
-        "blueprint_chixiaojifeng": 0.01,
-        "blueprint_mojiajiguanren": 0.01,
+        "equip_zhuxianjian": round(0.1 / 6, 6),
+        "equip_fengshenbang": round(0.1 / 6, 6),
+        "equip_shanheshejitu": round(0.1 / 6, 6),
+        "equip_qiankunshengong": round(0.1 / 6, 6),
+        "equip_taiqingyuce": round(0.1 / 6, 6),
+        "equip_hundunlongpao": round(0.1 / 6, 6),
+        "blueprint_feiyuan": round(0.05 / 3, 6),
+        "blueprint_chixiaojifeng": round(0.05 / 3, 6),
+        "blueprint_mojiajiguanren": round(0.05 / 3, 6),
     }
     assert _orange_drop_rates(items, recipes, "mission_chest_v3_baimenlou_mingyun_jueze") == {
-        "equip_fangtianhuaji": 0.012,
-        "equip_longlinzhanjia": 0.012,
-        "equip_chituma": 0.012,
-        "equip_shufazijinkuan": 0.012,
-        "equip_lvbuzhanxue": 0.012,
+        "equip_fangtianhuaji": 0.02,
+        "equip_longlinzhanjia": 0.02,
+        "equip_chituma": 0.02,
+        "equip_shufazijinkuan": 0.02,
+        "equip_lvbuzhanxue": 0.02,
     }
     assert _orange_drop_rates(items, recipes, "mission_chest_v3_zhanlong_wuhu_shizhen") == {
-        "equip_shuduanbaijinpao": 0.026,
-        "equip_longdanqiang": 0.026,
-        "equip_chituma": 0.013,
-        "blueprint_feiyuan": round(0.035 / 3, 6),
-        "blueprint_chixiaojifeng": round(0.035 / 3, 6),
-        "blueprint_mojiajiguanren": round(0.035 / 3, 6),
+        "equip_shuduanbaijinpao": 0.044,
+        "equip_longdanqiang": 0.044,
+        "equip_chituma": 0.022,
+        "blueprint_feiyuan": round(0.05 / 3, 6),
+        "blueprint_chixiaojifeng": round(0.05 / 3, 6),
+        "blueprint_mojiajiguanren": round(0.05 / 3, 6),
     }
     assert _orange_drop_rates(items, recipes, "mission_chest_v3_zhuolu_zhongyuan") == {
-        "blueprint_chiyoujia": 0.02,
-        "equip_chiyouzhanxue": 0.015,
-        "equip_tuwujian": 0.01,
-        "equip_xuanyuanjian": 0.005,
-        "equip_longhuangguan": 0.004,
+        "blueprint_chiyoujia": 0.025,
+        "equip_chiyouzhanxue": 0.025,
+        "equip_tuwujian": 0.02,
+        "equip_xuanyuanjian": 0.015,
+        "equip_longhuangguan": 0.015,
     }
 
 
@@ -235,14 +235,12 @@ def test_migration_0313_is_idempotent_preserves_images_and_real_open_grants_mate
         assert tpl.effect_payload == items[key]["effect_payload"]
         assert tpl.description == items[key]["description"]
 
-    # 真实开启同步后的洞天福地宝箱，验证饕餮鼎图纸及其配套锻材正常发放
+    # 真实开启同步后的洞天福地宝箱，验证饕餮鼎图纸正常发放
     dongtian_tpl = ItemTemplate.objects.get(key="mission_chest_v3_dongtian_fudi")
     payload = dongtian_tpl.effect_payload
-    needed = (
-        {r["item_key"] for r in payload["item_rewards"]}
-        | {c["item_key"] for g in payload["random_item_groups"] for c in g["choices"]}
-        | {m["item_key"] for mats in payload["blueprint_material_support"].values() for m in mats}
-    )
+    needed = {r["item_key"] for r in payload["item_rewards"]} | {
+        c["item_key"] for g in payload["random_item_groups"] for c in g["choices"]
+    }
     for k in needed:
         entry = items[k]
         ItemTemplate.objects.update_or_create(

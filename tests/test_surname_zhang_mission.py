@@ -104,8 +104,8 @@ def test_surname_zhang_yaml_and_difficulty_contract():
 
     payload = mission_reward_payload(mission, items)
     assert_fixed_reward(payload, "experience_pineapple", 1)
-    assert_random_group(payload, 0.1, 1, {"zhang_clan_card": 1})
-    assert_random_group(payload, 0.5, 1, {"villain_card": 1})
+    assert_fixed_reward(payload, "villain_card", 1)
+    assert_random_group(payload, 0.3, 1, {"zhang_clan_card": 1})
     assert_random_group(payload, 0.025, 1, {"book_comrade_command": 1})
     assert_random_group(payload, 0.15, 1, {"equip_shuanghuagong": 1, "equip_liekongxue": 1})
     assert_random_group(payload, 0.02, 1, {"equip_huihugong": 1})
@@ -131,7 +131,9 @@ def test_surname_zhang_yaml_and_difficulty_contract():
 
     li_payload = mission_reward_payload(missions["surname_legend_li"], items)
     assert_fixed_reward(li_payload, "li_plum", 2)
-    assert_random_group(li_payload, 0.15, 1, {"equip_qingshuanglu": 1, "equip_longjingzhu": 1})
+    assert_fixed_reward(li_payload, "villain_card", 1)
+    assert_random_group(li_payload, 0.3, 1, {"li_clan_card": 1})
+    assert_random_group(li_payload, 0.22, 1, {"equip_qingshuanglu": 1, "equip_longjingzhu": 1})
 
     # 原副本对应紫装与《同袍号令》已移出瘦身
     dongtian_keys = reward_item_keys(mission_reward_payload(missions["dongtian_fudi"], items))
@@ -329,17 +331,15 @@ def test_0304_migration_is_idempotent_stores_webp_and_preserves_unrelated(
 
 @pytest.mark.django_db
 @pytest.mark.parametrize(
-    "zhang_roll,villain_roll,expected_zhang,expected_villain",
-    [(0.099, 0.499, 1, 1), (0.1, 0.499, 0, 1), (0.099, 0.5, 1, 0), (0.1, 0.5, 0, 0)],
+    "zhang_roll,expected_zhang",
+    [(0.299, 1), (0.3, 0)],
 )
 def test_zhang_chest_real_use_has_fixed_pineapple_and_independent_card_boundaries(
     surname_zhang_content,
     manor_with_user,
     monkeypatch,
     zhang_roll,
-    villain_roll,
     expected_zhang,
-    expected_villain,
 ):
     manor, _ = manor_with_user
     box = InventoryItem.objects.create(
@@ -348,7 +348,7 @@ def test_zhang_chest_real_use_has_fixed_pineapple_and_independent_card_boundarie
         quantity=1,
         bound_quantity=1,
     )
-    rolls = iter([zhang_roll, villain_roll, 0.99, 0.99, 0.99])
+    rolls = iter([zhang_roll, 0.99, 0.99, 0.99])
     monkeypatch.setattr(inventory_random, "random", lambda: next(rolls))
     monkeypatch.setattr(inventory_random, "uniform", lambda low, high: low)
 
@@ -356,8 +356,8 @@ def test_zhang_chest_real_use_has_fixed_pineapple_and_independent_card_boundarie
     assert not InventoryItem.objects.filter(pk=box.pk).exists()
     for key, expected in [
         ("experience_pineapple", 1),
+        ("villain_card", 1),
         ("zhang_clan_card", expected_zhang),
-        ("villain_card", expected_villain),
         ("book_comrade_command", 0),
         ("equip_huihugong", 0),
     ]:
@@ -378,7 +378,7 @@ def test_zhang_chest_real_use_grants_comrade_command_and_bow_purple_gear(
         quantity=1,
         bound_quantity=1,
     )
-    rolls = iter([0.99, 0.99, 0.024, 0.14, 0.99])
+    rolls = iter([0.99, 0.024, 0.14, 0.99])
     monkeypatch.setattr(inventory_random, "random", lambda: next(rolls, 0.9))
     monkeypatch.setattr(inventory_random, "uniform", lambda low, high: low)
 
@@ -460,7 +460,7 @@ def test_0307_migration_syncs_huihugong_gear_template_webp_and_chest_drop(
 
     # 真实开启张氏宝箱验证 2% 独立掉落边界与绑定继承
     box = InventoryItem.objects.create(manor=manor, template=chest, quantity=1, bound_quantity=1)
-    rolls = iter([0.99, 0.99, 0.99, 0.99, bow_roll])
+    rolls = iter([0.99, 0.99, 0.99, bow_roll])
     monkeypatch.setattr(inventory_random, "random", lambda: next(rolls, 0.9))
     monkeypatch.setattr(inventory_random, "uniform", lambda low, high: low)
 
@@ -626,7 +626,7 @@ def test_0305_rebalance_surname_drops_syncs_chests_clears_skills_and_preserves_i
                 "is_usable": True,
                 "image": image_path,
                 "effect_payload": {
-                    "mission_key": items[key]["effect_payload"]["mission_key"],
+                    "mission_reward_version": 1,
                     "item_rewards": [],
                     "random_item_groups": [],
                 },
@@ -690,14 +690,15 @@ def test_0305_rebalance_surname_drops_syncs_chests_clears_skills_and_preserves_i
         "surname_zhang_zaochi_fierce_tide",
     }
 
-    # 真实开启更新后的李氏宝箱，验证可产出木子紫珍装备
+    # 真实开启更新后的李氏宝箱，验证可产出木子紫珍装备与必得恶人卡
     box = InventoryItem.objects.create(manor=manor, template=li_chest, quantity=1, bound_quantity=1)
-    rolls = iter([0.99, 0.99, 0.14])
+    rolls = iter([0.99, 0.21])
     monkeypatch.setattr(inventory_random, "random", lambda: next(rolls, 0.9))
     monkeypatch.setattr(inventory_random, "uniform", lambda low, high: low)
     use_inventory_item(box, manor)
     assert next(rolls, None) is None
     assert InventoryItem.objects.get(manor=manor, template__key="li_plum").quantity == 2
+    assert InventoryItem.objects.get(manor=manor, template__key="villain_card").quantity == 1
     li_gear_rows = [
         row
         for row in InventoryItem.objects.filter(manor=manor).select_related("template")

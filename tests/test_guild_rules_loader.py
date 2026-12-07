@@ -53,7 +53,6 @@ def test_normalize_guild_rules_merges_and_clamps_values():
                 "descriptions": {"forging_equipment_forge": "新的科技简介"},
             },
             "warehouse": {
-                "exchange_costs": {"gear_green": "60"},
                 "daily_exchange_limit": "12",
             },
             "hero_pool": {
@@ -98,7 +97,6 @@ def test_normalize_guild_rules_merges_and_clamps_values():
         "2": {"red_ruby": 333, "gold_bar": 155},
     }
     assert loaded["technology"]["names"]["wolf_soul_container"] == "灵魂容器"
-    assert loaded["warehouse"]["exchange_costs"]["gear_green"] == 60
     assert loaded["warehouse"]["daily_exchange_limit"] == 12
     assert loaded["hero_pool"]["slot_limit"] == 2
     assert loaded["hero_pool"]["battle_lineup_limit"] == 20

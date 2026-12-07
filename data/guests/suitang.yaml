@@ -6,7 +6,6 @@ heroes:
     flavor: 隋唐名将，勇冠三军，战场上敢为先锋，屡立奇功。其人忠义有节，重视军纪与士气，能令部下信服。传闻他守门护民、为民请命，既是猛将也是仁将，声望遍及军中与民间。出自《隋唐演义》。无论成败如何，秦叔宝所面对的战场条件都具有典型性，因此其经验常被后人用作比较案例。
     default_gender: male
     default_morality: 80
-    recruitable: true
     avatar: monkey/隋唐演义/秦叔宝.png
     growth_range:
     - 7
@@ -23,7 +22,6 @@ heroes:
     flavor: 银枪白马，骁勇善战，身法迅捷如风，冲阵时如银电贯空。年少英气逼人，心思却谨慎，擅长以奇招克敌。演义中他是罗艺之子、秦琼的表弟，出身将门，曾与秦琼等人在瓦岗军中并肩作战，后归唐效力；淤泥河一战中计陷于河岸，被乱箭射死。出自《隋唐演义》。其短暂一生以少年意气与沙场锋芒留下鲜明形象。
     default_gender: male
     default_morality: 75
-    recruitable: true
     growth_range:
     - 7
     - 11
@@ -39,7 +37,6 @@ heroes:
     flavor: 号混世魔王，性格豪爽直率，言行不拘小节，笑骂皆真。其人武力刚猛，冲锋时气势如虹，常凭一股蛮劲破敌阵。虽粗中有细，关键时刻能护住同伴，令人又敬又服。出自《隋唐演义》。其关键决断对政局节奏产生了放大效应，也因此成为研究隋唐时期政治机制时难以绕开的节点。
     default_gender: male
     default_morality: 70
-    recruitable: true
     growth_range:
     - 6
     - 11
@@ -53,7 +50,6 @@ heroes:
     archetype: military
     default_gender: male
     default_morality: 35
-    recruitable: true
     avatar: monkey_wu_male2.png
     growth_range:
     - 7
@@ -69,7 +65,6 @@ heroes:
     archetype: military
     default_gender: male
     default_morality: 70
-    recruitable: true
     avatar: monkey_wu_male3.png
     growth_range:
     - 7
@@ -85,7 +80,6 @@ heroes:
     archetype: military
     default_gender: male
     default_morality: 75
-    recruitable: true
     avatar: monkey_wu_male4.png
     growth_range:
     - 6
@@ -101,7 +95,6 @@ heroes:
     archetype: military
     default_gender: male
     default_morality: 85
-    recruitable: true
     avatar: monkey_wu_male5.png
     growth_range:
     - 6
@@ -117,7 +110,6 @@ heroes:
     archetype: military
     default_gender: female
     default_morality: 85
-    recruitable: true
     avatar: monkey_wu_female.png
     growth_range:
     - 7
@@ -133,7 +125,6 @@ heroes:
     archetype: military
     default_gender: male
     default_morality: 65
-    recruitable: true
     avatar: monkey_wu_male7.png
     growth_range:
     - 7
@@ -149,7 +140,6 @@ heroes:
     archetype: military
     default_gender: male
     default_morality: 80
-    recruitable: true
     avatar: monkey_wu_male8.png
     growth_range:
     - 7
@@ -165,7 +155,6 @@ heroes:
     archetype: military
     default_gender: male
     default_morality: 80
-    recruitable: true
     avatar: pig_wu_male6.png
     growth_range:
     - 7
@@ -183,7 +172,6 @@ heroes:
     is_world_unique: true
     default_gender: male
     default_morality: 50
-    recruitable: true
     avatar: monkey_wu_male1.png
     growth_range:
     - 8
@@ -200,7 +188,6 @@ heroes:
     archetype: military
     default_gender: male
     default_morality: 60
-    recruitable: true
     avatar: monkey_wu_male11.png
     growth_range:
     - 5
@@ -216,7 +203,6 @@ heroes:
     archetype: military
     default_gender: male
     default_morality: 68
-    recruitable: true
     avatar: monkey/隋唐演义/尚师徒.png
     growth_range:
     - 5
@@ -232,7 +218,6 @@ heroes:
     archetype: military
     default_gender: male
     default_morality: 50
-    recruitable: true
     avatar: pig/武054.png
     growth_range:
     - 5
@@ -248,7 +233,6 @@ heroes:
     archetype: military
     default_gender: male
     default_morality: 78
-    recruitable: true
     avatar: monkey_wu_male2.png
     growth_range:
     - 5
@@ -264,7 +248,6 @@ heroes:
     archetype: military
     default_gender: male
     default_morality: 82
-    recruitable: true
     avatar: monkey_wu_male6.png
     growth_range:
     - 5
@@ -280,7 +263,6 @@ heroes:
     archetype: military
     default_gender: male
     default_morality: 55
-    recruitable: true
     avatar: pig_wu_male1.png
     growth_range:
     - 5
@@ -296,7 +278,6 @@ heroes:
     archetype: military
     default_gender: male
     default_morality: 80
-    recruitable: true
     avatar: pig/武053.png
     growth_range:
     - 5
@@ -312,7 +293,6 @@ heroes:
     archetype: military
     default_gender: male
     default_morality: 72
-    recruitable: true
     avatar: monkey/其他随机角色/武107_男.png
     growth_range:
     - 5
@@ -328,7 +308,6 @@ heroes:
     archetype: military
     default_gender: male
     default_morality: 82
-    recruitable: true
     avatar: monkey/其他随机角色/武107_男.png
     growth_range:
     - 5
@@ -344,7 +323,6 @@ heroes:
     archetype: military
     default_gender: male
     default_morality: 58
-    recruitable: true
     avatar: monkey/其他随机角色/武126_男.png
     growth_range:
     - 5
@@ -360,7 +338,6 @@ heroes:
     archetype: military
     default_gender: male
     default_morality: 65
-    recruitable: true
     avatar: pig/武054.png
     growth_range:
     - 5
@@ -376,7 +353,6 @@ heroes:
     archetype: military
     default_gender: male
     default_morality: 78
-    recruitable: true
     avatar: pig/武062.png
     growth_range:
     - 5
@@ -394,7 +370,6 @@ heroes:
     flavor: 大明府黄脸汉将，秦琼义子，位列隋唐四猛之一，号称“铜锤将”。他手使一对八棱梅花亮银锤，勇猛绝伦，曾助瓦岗军大破铜旗阵，更在阵前一锤砸死突厥大将红海，少年英气令敌军闻风丧胆。出自《隋唐演义》。
     default_gender: male
     default_morality: 80
-    recruitable: true
     growth_range:
     - 6
     - 9
@@ -408,7 +383,6 @@ heroes:
     archetype: civil
     default_gender: female
     default_morality: 82
-    recruitable: true
     avatar: monkey/其他随机角色/文170_女.png
     growth_range:
     - 5
@@ -425,7 +399,6 @@ heroes:
     archetype: military
     default_gender: male
     default_morality: 85
-    recruitable: true
     avatar: monkey_wu_male8.png
     growth_range:
     - 4
@@ -441,7 +414,6 @@ heroes:
     archetype: military
     default_gender: male
     default_morality: 78
-    recruitable: true
     avatar: pig/武014.png
     growth_range:
     - 4
@@ -457,7 +429,6 @@ heroes:
     archetype: military
     default_gender: male
     default_morality: 76
-    recruitable: true
     avatar: pig/武088.png
     growth_range:
     - 3
@@ -473,7 +444,6 @@ heroes:
     archetype: military
     default_gender: male
     default_morality: 74
-    recruitable: true
     avatar: pig_wu_male4.png
     growth_range:
     - 3
@@ -489,7 +459,6 @@ heroes:
     archetype: military
     default_gender: female
     default_morality: 68
-    recruitable: true
     avatar: monkey_wu_female3.png
     growth_range:
     - 4
@@ -505,7 +474,6 @@ heroes:
     archetype: military
     default_gender: male
     default_morality: 65
-    recruitable: true
     avatar: pig/武013.png
     growth_range:
     - 4
@@ -521,7 +489,6 @@ heroes:
     archetype: military
     default_gender: female
     default_morality: 72
-    recruitable: true
     avatar: monkey_wu_female3.png
     growth_range:
     - 3
@@ -537,7 +504,6 @@ heroes:
     archetype: military
     default_gender: female
     default_morality: 78
-    recruitable: true
     avatar: monkey_wu_female3.png
     growth_range:
     - 3
@@ -553,7 +519,6 @@ heroes:
     archetype: military
     default_gender: female
     default_morality: 80
-    recruitable: true
     avatar: monkey/其他随机角色/武129_女.png
     growth_range:
     - 3
@@ -569,7 +534,6 @@ heroes:
     archetype: military
     default_gender: female
     default_morality: 76
-    recruitable: true
     avatar: monkey_wu_female3.png
     growth_range:
     - 3
@@ -585,7 +549,6 @@ heroes:
     archetype: military
     default_gender: female
     default_morality: 72
-    recruitable: true
     avatar: monkey/其他随机角色/武083_女_.png
     growth_range:
     - 3
@@ -601,7 +564,6 @@ heroes:
     archetype: military
     default_gender: female
     default_morality: 75
-    recruitable: true
     avatar: monkey/其他随机角色/武127_女.png
     growth_range:
     - 3
@@ -617,7 +579,6 @@ heroes:
     archetype: military
     default_gender: female
     default_morality: 70
-    recruitable: true
     avatar: monkey_wu_female3.png
     growth_range:
     - 3
@@ -633,7 +594,6 @@ heroes:
     archetype: civil
     default_gender: female
     default_morality: 74
-    recruitable: true
     avatar: monkey/其他随机角色/文166_女.png
     growth_range:
     - 3
@@ -649,7 +609,6 @@ heroes:
     archetype: civil
     default_gender: female
     default_morality: 80
-    recruitable: true
     avatar: monkey/其他随机角色/文167_女.png
     growth_range:
     - 3
@@ -665,7 +624,6 @@ heroes:
     archetype: civil
     default_gender: male
     default_morality: 82
-    recruitable: true
     avatar: monkey/其他随机角色/文133_男.png
     growth_range:
     - 4
@@ -681,7 +639,6 @@ heroes:
     archetype: civil
     default_gender: male
     default_morality: 78
-    recruitable: true
     avatar: monkey/其他随机角色/文110_男.png
     growth_range:
     - 3
@@ -697,7 +654,6 @@ heroes:
     archetype: military
     default_gender: male
     default_morality: 70
-    recruitable: true
     avatar: monkey_wu_male10.png
     growth_range:
     - 3
@@ -713,7 +669,6 @@ heroes:
     archetype: military
     default_gender: male
     default_morality: 70
-    recruitable: true
     avatar: pig/武054.png
     growth_range:
     - 3
@@ -729,7 +684,6 @@ heroes:
     archetype: civil
     default_gender: male
     default_morality: 92
-    recruitable: true
     avatar: pig_wen_male1.png
     growth_range:
     - 4
@@ -745,7 +699,6 @@ heroes:
     archetype: military
     default_gender: male
     default_morality: 84
-    recruitable: true
     avatar: monkey_wu_male2.png
     growth_range:
     - 3
@@ -761,7 +714,6 @@ heroes:
     archetype: military
     default_gender: male
     default_morality: 72
-    recruitable: true
     avatar: pig/武058.png
     growth_range:
     - 3
@@ -777,7 +729,6 @@ heroes:
     archetype: civil
     default_gender: male
     default_morality: 15
-    recruitable: true
     avatar: monkey/其他随机角色/文107_男.png
     growth_range:
     - 3
@@ -793,7 +744,6 @@ heroes:
     archetype: military
     default_gender: male
     default_morality: 60
-    recruitable: true
     avatar: pig/武010.png
     growth_range:
     - 3
@@ -809,7 +759,6 @@ heroes:
     archetype: military
     default_gender: male
     default_morality: 25
-    recruitable: true
     avatar: pig/武062.png
     growth_range:
     - 3
@@ -825,7 +774,6 @@ heroes:
     archetype: military
     default_gender: male
     default_morality: 78
-    recruitable: true
     avatar: pig/武049.png
     growth_range:
     - 3
@@ -841,7 +789,6 @@ heroes:
     archetype: military
     default_gender: male
     default_morality: 45
-    recruitable: true
     avatar: monkey/其他随机角色/武052_男.png
     growth_range:
     - 4

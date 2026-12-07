@@ -43,7 +43,8 @@ def test_equipment_boxes_have_exact_orange_odds_and_exclude_exclusive_rewards():
     excluded = {
         item["effect_payload"]["result_item_key"]
         for item in ITEMS.values()
-        if item.get("effect_payload", {}).get("collection_cost")
+        if (item.get("effect_payload") or {}).get("action") == "synthesize_item"
+        and item["key"] in ((item.get("effect_payload") or {}).get("required_items") or {})
     } | {"equip_chiyoujia", "equip_chiyouzhanxue", "equip_longdanqiang", "equip_longhuangguan"}
     for key, count, orange_chance in [
         ("guild_gear_box_purple", 1, Fraction(0)),

@@ -89,9 +89,9 @@ def test_synthesis_inherits_source_or_material_binding(django_user_model, bound_
 
 
 @pytest.mark.parametrize("bound_source", [True, False])
-def test_loot_box_binding_covers_items_gear_books_and_blueprint_support(django_user_model, monkeypatch, bound_source):
+def test_loot_box_binding_covers_items_gear_and_books(django_user_model, monkeypatch, bound_source):
     manor = _manor(django_user_model)
-    keys = ["reward_blueprint", "support_material", "reward_random", "reward_weapon", "reward_book"]
+    keys = ["reward_blueprint", "reward_random", "reward_weapon", "reward_book"]
     for key in keys:
         ItemTemplate.objects.create(key=key, name=key, effect_type="equip_weapon" if key == "reward_weapon" else "tool")
     box = _item(
@@ -102,9 +102,6 @@ def test_loot_box_binding_covers_items_gear_books_and_blueprint_support(django_u
         usable=True,
         payload={
             "item_rewards": [{"item_key": "reward_blueprint", "min_quantity": 1, "max_quantity": 1}],
-            "blueprint_material_support": {
-                "reward_blueprint": [{"item_key": "support_material", "min_quantity": 3, "max_quantity": 3}]
-            },
             "random_item_groups": [
                 {
                     "chance": 1,

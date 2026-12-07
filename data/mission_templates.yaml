@@ -39,17 +39,11 @@
 #                 - stratagem_burst
 #             - special_hero_dongfang_bubai  # 不配置skills则使用模板默认技能
 #
-#       * 最多3个门客（由 MAX_SQUAD 常量决定）
-#       * 不填则无敌方门客
+#       * 支持按任务需求配置多名敌方门客（不填则无敌方门客）
 #       * 技能优先级：单独配置 > enemy_technology.guest_skills > 模板初始技能
 #
 #   - enemy_troops: 敌方护院（小兵）配置（可选，字典）
-#       * 格式：{兵种key: 数量}
-#       * 可用兵种：dao_ke, dao_jie, dao_sheng (刀系)
-#                   qiang_bing, qiang_jiang, qiang_shuai (枪系)
-#                   jian_shi, jian_hao, jian_sheng (剑系)
-#                   quan_tu, quan_shi, quan_zong (拳系)
-#                   gong_shou, archer, gong_sheng (弓系)
+#       * 格式：{兵种key: 数量}，兵种 key 见 data/troop_templates.yaml
 #       * 示例：dao_ke: 500 表示 500 个刀客
 #
 # 【敌方强度配置】
@@ -122,11 +116,10 @@
 #         示例：equip_tiejian: 0.1  # 10%概率掉落铁剑
 #       * 字典格式：{chance: 概率, count: 数量} 支持概率+数量组合
 #         示例：experience_pineapple: {chance: 0.3, count: 5}
-#       * 可用物品类型：
+#       * 常用物品类型见 data/item_templates.yaml：
 #         - 资源：silver (银两)
 #         - 道具：experience_peach (经验桃), buxuedan (补血丹), fangdajing (放大镜)
-#         - 技能书：book_dragon_roar (龙吟), book_phoenix_dance (凤舞) 等
-#         - 装备：equip_caomao (草帽), equip_buyi (布衣), equip_tiejian (铁剑) 等
+#         - 任务宝箱：mission_chest_v3_<任务key>（奖励明细配置于 data/item_templates.yaml）
 #
 # ============================================================
 # 配置示例
@@ -142,7 +135,6 @@ missions:
 
       助纣为虐的恶来奉命赶尽杀绝，率领精兵封住去路，连那株救命的李树也不肯放过。附近百姓有心相助，却敌不过他的凶猛重戟，只得向各庄园求援。还请庄园主率领门客击退恶来，护住母子二人，让这段“木子成李”的传说得以流传。
     battle_type: task1
-    is_defense: false
     guest_only: false
     enemy_guests:
       - key: task_surname_li_elai
@@ -158,7 +150,6 @@ missions:
     drop_table:
       silver: 40000
       mission_chest_v3_surname_legend_li: 1
-    probability_drop_table: {}
     available_weekdays: []
     base_travel_time: 1200
     daily_limit: 3
@@ -173,7 +164,6 @@ missions:
 
       凿齿长牙如凿、手执青铜重盾与古戈，唯恐弓阵普及断其劫掠之路，遂率箭神与枪王精锐夜袭弓正营地，妄图焚毁弓坊、抢夺造弓秘法。其绝技「凿牙崩盾」可同时压制多名对手士气，血线危急时更会触发「凶牙狂潮」横扫三人。还请庄园主率领门客与护院驰援营地，击退凿齿，护住初成神弓，让这段“弓长成张”的传说流传后世。
     battle_type: task1
-    is_defense: false
     guest_only: false
     enemy_guests:
       - key: task_surname_zhang_zaochi
@@ -189,7 +179,6 @@ missions:
     drop_table:
       silver: 40000
       mission_chest_v3_surname_legend_zhang: 1
-    probability_drop_table: {}
     available_weekdays: []
     base_travel_time: 1200
     daily_limit: 3
@@ -206,7 +195,6 @@ missions:
 
       刀戟交鸣之声已随海风传入庄园，古绘卷中的战国群英正静候破阵之人。还请庄园主点齐门客与护院赴阵一战，于刀光剑影间见证异域豪杰的盛世风华，并将散落阵中的战国人物信物收入囊中。
     battle_type: task1
-    is_defense: false
     guest_only: false
     enemy_guests:
       - key: task_sengoku_oda_nobunaga
@@ -231,7 +219,6 @@ missions:
     drop_table:
       silver: 45000
       mission_chest_v3_sengoku_fenghualu: 1
-    probability_drop_table: {}
     available_weekdays: []
     base_travel_time: 1200
     daily_limit: 3
@@ -250,7 +237,6 @@ missions:
 
       坛中六圣各掌一脉法则：神农招锋护阵、女娲以五色补天化解单次绝杀并可绝境回气、伏羲展开先天八卦反震来袭攻势、李耳凭绝顶身法抢先封禁眩晕、孙武督战令全军护院攻守倍增，轩辕更会在血线告急时引动九州龙脉横扫四方。唯有人马齐备、洗髓精良、神兵器械与帮会科技皆至大成者，方有一战破坛之望。胜者可得「昆仑封天宝箱」，必得洗髓丹与春秋币，并有机会斩获传国玉玺、麒麟、青鸾、周天星盘、成品蚩尤甲、绝版神驹神令、漆黑之剑、灵魂容器与《神意破虚》秘笈。
     battle_type: task1
-    is_defense: false
     guest_only: false
     enemy_guests:
     - key: task_kunlun_xuanyuan
@@ -275,7 +261,6 @@ missions:
     drop_table:
       silver: 300000
       mission_chest_v3_kunlun_fengtian_tan: 1
-    probability_drop_table: {}
     base_travel_time: 1200
     daily_limit: 1
     mission_card_daily_limit: 0
@@ -297,7 +282,6 @@ missions:
 
       瘟神擅以「瘟瘴侵蚀」削弱来敌攻势，待其生命低于三成半时，更会引动「疫气弥漫」，同时侵袭多名门客。还请庄园主率门客与精锐护院驰援山麓，助恒景破除瘴阵、击退瘟神，护得一方百姓安宁。战后可获「重阳除瘟宝箱」，内含随机数量好人卡，并有机会收获紫色饰品「茱萸叶」与「恒景召唤卷轴」。
     battle_type: task1
-    is_defense: false
     guest_only: false
     enemy_guests:
     - key: task_chongyang_plague_god
@@ -314,7 +298,6 @@ missions:
     drop_table:
       silver: 55000
       mission_chest_v3_chongyang_plague_god: 1
-    probability_drop_table: {}
     base_travel_time: 1200
     daily_limit: 3
     mission_card_daily_limit: 3
@@ -921,7 +904,7 @@ missions:
 
   - key: manzu_ruqin
     name: 蛮族入侵
-    difficulty: advanced
+    difficulty: intermediate
     description: |
       北方的蛮族首领大胡子单于觊觎中原的土地已久，如今终于集结大军，挥师南下。一场战乱即将席卷而来，中原的庄主们却还浑然不知。军中有个名叫蒲巴乙的小伙子，父亲是胡人，母亲是汉人，平日只想安稳度日，却被强征入伍，在军营中干起了杂活。
 
@@ -932,15 +915,15 @@ missions:
     - key: task_barbarian_chanyu
       label: 单于
     enemy_technology:
-      level: 10
-      guest_level: 100
-      guest_bonus: 0.95
+      level: 8
+      guest_level: 80
+      guest_bonus: 0.28
     enemy_troops:
-      qiang_wang: 2500
-      arrow_god: 2000
-      bloodthirsty_cavalry: 2000
+      qiang_wang: 1100
+      arrow_god: 850
+      bloodthirsty_cavalry: 850
     drop_table:
-      silver: 85000
+      silver: 50000
       mission_chest_v3_manzu_ruqin: 1
     base_travel_time: 1800
     daily_limit: 3
@@ -966,7 +949,7 @@ missions:
       guest_level: 100
       guest_bonus: 0.36
     drop_table:
-      silver: 55000
+      silver: 65000
       mission_chest_v3_zhuiji_manzu: 1
     daily_limit: 3
     mission_card_daily_limit: 2
@@ -1502,7 +1485,6 @@ missions:
     difficulty: junior
     description: 山中药师携经归庐，却被成群盗匪堵住山道。刀客结阵护住匪首，匪首伺机快攻。护送药师脱险，药庐愿以珍藏经卷相赠。
     battle_type: task1
-    is_defense: false
     guest_only: false
     enemy_guests:
     - key: task_cultivation_road_blade
@@ -1532,7 +1514,6 @@ missions:
     - key: task_cultivation_bandit_leader
       skills: []
       label: 劫经匪首
-    enemy_troops: {}
     enemy_technology:
       level: 4
       guest_level: 32
@@ -1540,7 +1521,6 @@ missions:
     entry_cost: {}
     drop_table:
       mission_chest_v3_yaolu_hujing: 1
-    probability_drop_table: {}
     available_weekdays: []
     display_order: 9
     base_travel_time: 1200
@@ -1552,7 +1532,6 @@ missions:
     difficulty: intermediate
     description: 幽谷药香不散，剑客结阵守谷，药师以言语扰敌。闯过守谷人的考验，便可带走谷中修行珍品。只重护甲，未必挡得住药师的攻势。
     battle_type: task1
-    is_defense: false
     guest_only: false
     enemy_guests:
     - key: task_cultivation_valley_swordsman
@@ -1592,7 +1571,6 @@ missions:
     entry_cost: {}
     drop_table:
       mission_chest_v3_xisui_yougu: 1
-    probability_drop_table: {}
     available_weekdays: []
     display_order: 1000
     base_travel_time: 1200
@@ -1604,7 +1582,6 @@ missions:
     difficulty: advanced
     description: 古寺深处别有洞天。金刚护法引敌护阵，明心护法诵经伤敌，伏魔护法快攻破阵。胜过三位护法，可获经卷、灵丹与遗留武学。
     battle_type: task1
-    is_defense: false
     guest_only: false
     enemy_guests:
     - key: task_cultivation_vajra_guard
@@ -1630,7 +1607,6 @@ missions:
     entry_cost: {}
     drop_table:
       mission_chest_v3_yijin_mijing: 1
-    probability_drop_table: {}
     available_weekdays: []
     display_order: 1000
     base_travel_time: 1200

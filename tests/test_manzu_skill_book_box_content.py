@@ -2,18 +2,21 @@ from pathlib import Path
 
 import yaml
 
-from tests.mission_reward_content_helpers import assert_random_group, mission_reward_payload
+from tests.mission_reward_content_helpers import assert_fixed_reward, assert_random_group, mission_reward_payload
 
 DATA_DIR = Path(__file__).resolve().parents[1] / "data"
-CIVIL_BLUE_PLUS_BOOK_KEYS = {
+CIVIL_BLUE_BOOK_KEYS = {
     "book_flower_rain",
     "book_soul_erode",
     "book_red_lotus_dance",
     "book_thunder_nine_heavens",
     "book_tangseng_sermon",
+}
+CIVIL_PURPLE_BOOK_KEYS = {
     "book_five_thunder_descent",
     "book_brahma_true_fire",
 }
+CIVIL_BLUE_PLUS_BOOK_KEYS = CIVIL_BLUE_BOOK_KEYS | CIVIL_PURPLE_BOOK_KEYS
 SAIWAI_PURPLE_GEAR_KEYS = {
     "equip_xuanwukui",
     "equip_xuanwujia",
@@ -32,10 +35,21 @@ def _load_yaml(filename: str) -> dict:
 
 def test_manzu_invasion_drops_civil_skill_book_box_at_configured_rate():
     missions = {row["key"]: row for row in _load_yaml("mission_templates.yaml")["missions"]}
+    items = {row["key"]: row for row in _load_yaml("item_templates.yaml")["items"]}
+    mission = missions["manzu_ruqin"]
+    chest = items["mission_chest_v3_manzu_ruqin"]
+    payload = mission_reward_payload(mission, items)
 
-    assert_random_group(
-        mission_reward_payload(missions["manzu_ruqin"]), 0.18, 1, dict.fromkeys(CIVIL_BLUE_PLUS_BOOK_KEYS, 1)
-    )
+    assert mission["difficulty"] == "intermediate"
+    assert mission["drop_table"]["silver"] == 50000
+    assert chest["rarity"] == "blue"
+    assert_fixed_reward(payload, "buxuedan", 2)
+    assert_fixed_reward(payload, "tong", 8)
+    assert_fixed_reward(payload, "xi", 5)
+    assert_fixed_reward(payload, "tie", 3)
+    assert_random_group(payload, 0.45, 5, {"experience_pineapple": 1})
+    assert_random_group(payload, 0.12, 1, dict.fromkeys(CIVIL_BLUE_BOOK_KEYS, 1))
+    assert_random_group(payload, 0.15, 1, {"pubayi_guest_card": 1})
 
 
 def test_zhuiji_manzu_uses_chase_themed_rewards():
@@ -43,8 +57,11 @@ def test_zhuiji_manzu_uses_chase_themed_rewards():
     drop_table = missions["zhuiji_manzu"]["drop_table"]
     payload = mission_reward_payload(missions["zhuiji_manzu"])
 
-    assert drop_table["silver"] == 55000
+    assert missions["zhuiji_manzu"]["difficulty"] == "advanced"
+    assert drop_table["silver"] == 65000
     assert_random_group(payload, 0.8, 12, {"experience_pineapple": 1})
+    assert_random_group(payload, 0.012, 1, {"book_dragon_roar": 1})
+    assert_random_group(payload, 0.04, 1, {"book_five_thunder_descent": 1})
     assert_random_group(
         payload,
         0.24,
@@ -60,7 +77,7 @@ def test_zhuiji_manzu_uses_chase_themed_rewards():
             1,
         ),
     )
-    assert_random_group(payload, 0.01, 1, {"book_dragon_roar": 1})
+    assert_random_group(payload, 0.25, 1, {"pubayi_guest_card": 1})
 
 
 def test_saiwai_equipment_box_is_purple_with_a_rare_orange_gear_layer():

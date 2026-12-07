@@ -48,8 +48,8 @@ def test_player_copy_snapshots_match_current_yaml():
     wuhu_chest = items["mission_chest_v3_zhanlong_wuhu_shizhen"]
     groups = {group["label"]: group for group in wuhu_chest["effect_payload"]["random_item_groups"]}
     assert "赵云招募卷轴" in wuhu_chest["description"]
-    assert groups["zhaoyun_guest_scroll"]["chance"] == 0.01
-    assert groups["赵云名器"]["chance"] == 0.065
+    assert groups["zhaoyun_guest_scroll"]["chance"] == 0.04
+    assert groups["赵云名器"]["chance"] == 0.11
     assert groups["赵云名器"]["choices"] == [
         {"item_key": "equip_shuduanbaijinpao", "weight": 2},
         {"item_key": "equip_longdanqiang", "weight": 2},

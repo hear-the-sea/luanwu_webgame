@@ -591,6 +591,7 @@ heroes:
   purple:
   - key: hist_suitang_0200_wudaozi
     name: 吴道子
+    avatar: monkey/104-03_吴道子.png
     default_gender: male
     archetype: civil
     flavor: 阳翟人，早年曾学书法于张旭、贺知章，未成而改习绘画。唐玄宗时召入宫廷，任内教博士。他擅画佛道人物与寺观壁画，曾在长安、洛阳寺观留下大量作品，所绘衣纹被称为“吴带当风”。相传他于大同殿一日画成嘉陵江三百里山水。后世尊其为“画圣”，传世《送子天王图》一般视为宋人摹本。

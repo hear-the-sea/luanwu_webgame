@@ -46,7 +46,7 @@ def test_zhanlong_chain_guarantees_each_next_entry_and_allows_five_cards_per_mis
             expected_drops[token_key] = 1
         assert mission["drop_table"] == expected_drops
         payload = items[chest_key]["effect_payload"]
-        assert payload["mission_key"] == mission["key"]
+        assert payload["mission_reward_version"] == 1
         if token_key:
             assert all(row["item_key"] != token_key for row in payload["item_rewards"])
             assert chain[index + 1]["entry_cost"] == {token_key: 1}
@@ -107,8 +107,6 @@ def test_zhanlong_chests_resolve_rewards_and_keep_scroll_roll_independent():
         assert (DATA / "images/items" / chest["image"]).is_file()
         payload = chest["effect_payload"]
         assert payload["mission_reward_version"] == 1
-        assert payload["reward_balance_version"] == 3
-        assert payload["experience_fruit_source"] == "battle_salvage"
         for reward in payload["item_rewards"]:
             assert reward["item_key"] in items
             assert reward["min_quantity"] == reward["max_quantity"] > 0
@@ -117,14 +115,14 @@ def test_zhanlong_chests_resolve_rewards_and_keep_scroll_roll_independent():
             assert all(choice["item_key"] in items for choice in group["choices"])
     second = items["mission_chest_v3_" + MISSION_KEYS[1]]["effect_payload"]
     mount_group = next(group for group in second["random_item_groups"] if group["label"] == "长坂橙珍")
-    assert mount_group["chance"] == 0.04
+    assert mount_group["chance"] == 0.07
     assert mount_group["choices"] == [
         {"item_key": "equip_hanxuebaoma", "weight": 1},
         {"item_key": "equip_shuduanbaijinpao", "weight": 1},
     ]
     final = items["mission_chest_v3_" + MISSION_KEYS[3]]["effect_payload"]
     scroll_group = next(group for group in final["random_item_groups"] if group["label"] == "zhaoyun_guest_scroll")
-    assert scroll_group["chance"] == 0.01
+    assert scroll_group["chance"] == 0.04
     assert scroll_group["min_quantity"] == scroll_group["max_quantity"] == 1
     assert scroll_group["choices"] == [{"item_key": "zhaoyun_guest_scroll", "weight": 1}]
     assert all(reward["item_key"] != "zhaoyun_guest_scroll" for reward in final["item_rewards"])

@@ -144,9 +144,19 @@ def test_frozen_migration_matches_current_chain_and_skill_configuration():
         if key.startswith("mission_chest_v3_"):
             for field in ("name", "effect_type", "rarity", "tradeable", "is_usable", "storage_space", "image"):
                 assert expected[field] == final_defaults[field]
-            assert expected["effect_payload"]["mission_key"] == final_defaults["effect_payload"]["mission_key"]
-            assert expected["effect_payload"]["reward_balance_version"] == 3
+            assert expected["effect_payload"]["mission_reward_version"] == 1
         else:
+            if key == "chiyou_card":
+                final_defaults = {
+                    **final_defaults,
+                    "effect_payload": {
+                        **final_defaults["effect_payload"],
+                        "choices": [
+                            {k: v for k, v in choice.items() if k != "label"}
+                            for choice in final_defaults["effect_payload"]["choices"]
+                        ],
+                    },
+                }
             assert expected == final_defaults
     for source in rules.IMAGE_SOURCES.values():
         assert (DATA / "images" / source).is_file()

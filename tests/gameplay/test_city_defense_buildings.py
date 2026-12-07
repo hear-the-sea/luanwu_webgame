@@ -39,19 +39,19 @@ def test_wall_and_arrow_tower_templates_use_budgeted_defense_upgrade_curve():
     assert arrow_tower["category"] == "city_defense"
     assert wall["base_cost"] == {"silver": 18000}
     assert arrow_tower["base_cost"] == {"silver": 18000}
-    assert wall["cost_growth"] == 1.85
-    assert arrow_tower["cost_growth"] == 1.85
+    assert "cost_growth" not in wall
+    assert "cost_growth" not in arrow_tower
     assert wall["base_upgrade_time"] == 900
     assert arrow_tower["base_upgrade_time"] == 1200
-    assert wall["time_growth"] == 1.85
-    assert arrow_tower["time_growth"] == 1.85
+    assert "time_growth" not in wall
+    assert "time_growth" not in arrow_tower
     assert wall["upgrade_time_budget"] == 864000
     assert arrow_tower["upgrade_time_budget"] == 864000
-    assert wall["time_curve"] == 1.08
-    assert arrow_tower["time_curve"] == 1.08
-    assert wall["upgrade_cost_budget"] == {"silver": 1000000}
-    assert arrow_tower["upgrade_cost_budget"] == {"silver": 1000000}
-    assert wall["cost_curve"] == 1.10
-    assert arrow_tower["cost_curve"] == 1.10
+    assert wall["time_curve"] == 1.35
+    assert arrow_tower["time_curve"] == 1.35
+    assert wall["upgrade_cost_budget"] == {"silver": 3000000}
+    assert arrow_tower["upgrade_cost_budget"] == {"silver": 3000000}
+    assert wall["cost_curve"] == 1.50
+    assert arrow_tower["cost_curve"] == 1.50
     assert BUILDING_MAX_LEVELS[BUILDING_KEYS.WALL] == 10
     assert BUILDING_MAX_LEVELS[BUILDING_KEYS.ARROW_TOWER] == 10

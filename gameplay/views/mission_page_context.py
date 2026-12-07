@@ -237,11 +237,6 @@ def build_task_board_context(request: HttpRequest) -> dict[str, Any]:
             reward_keys.update(
                 choice["item_key"] for group in payload.get("random_item_groups", []) for choice in group["choices"]
             )
-            reward_keys.update(
-                reward["item_key"]
-                for entries in payload.get("blueprint_material_support", {}).values()
-                for reward in entries
-            )
             reward_templates = get_item_templates_by_keys(reward_keys)
             context["selected_chest_preview"] = mission_helpers.build_chest_reward_preview(box, reward_templates)
             break

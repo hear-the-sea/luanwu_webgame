@@ -97,17 +97,6 @@ DEFAULT_GUILD_RULES: dict[str, Any] = {
         "descriptions": TECHNOLOGY_DEFAULT_DESCRIPTIONS,
     },
     "warehouse": {
-        "exchange_costs": {
-            "gear_green": 50,
-            "gear_blue": 150,
-            "gear_purple": 500,
-            "gear_orange": 2000,
-            "exp_small": 30,
-            "exp_medium": 100,
-            "exp_large": 400,
-            "resource_pack_common": 20,
-            "resource_pack_advanced": 80,
-        },
         "daily_exchange_limit": 10,
     },
     "cavalry_recruitment": {
@@ -329,11 +318,6 @@ def normalize_guild_rules(raw: Any) -> dict[str, Any]:
             "descriptions": technology_descriptions,
         },
         "warehouse": {
-            "exchange_costs": _normalize_int_map(
-                config["warehouse"].get("exchange_costs"),
-                DEFAULT_GUILD_RULES["warehouse"]["exchange_costs"],
-                minimum=0,
-            ),
             "daily_exchange_limit": _to_positive_int(
                 config["warehouse"].get("daily_exchange_limit"),
                 DEFAULT_GUILD_RULES["warehouse"]["daily_exchange_limit"],
@@ -472,7 +456,7 @@ def refresh_guild_constants() -> None:
     global TROOP_CONTRIBUTION_RATES, DAILY_TROOP_CONTRIBUTION_LIMIT
     global TECH_UPGRADE_COSTS, TECH_UPGRADE_COST_CURVES, TECH_UPGRADE_COST_CURVE_BY_TECH
     global TECH_UPGRADE_COST_OVERRIDES, TECH_PRODUCTION_UPKEEP, TECH_NAMES, TECH_DESCRIPTIONS
-    global EXCHANGE_COSTS, DAILY_EXCHANGE_LIMIT
+    global DAILY_EXCHANGE_LIMIT
     global GUILD_HERO_POOL_SLOT_LIMIT, GUILD_BATTLE_LINEUP_LIMIT, GUILD_DISPATCH_GUEST_BASE_LIMIT
     global GUILD_HERO_POOL_REPLACE_COOLDOWN_SECONDS
     global GUILD_PVP_RULES
@@ -506,7 +490,6 @@ def refresh_guild_constants() -> None:
     TECH_NAMES = _GUILD_RULES["technology"]["names"]
     TECH_DESCRIPTIONS = _GUILD_RULES["technology"]["descriptions"]
 
-    EXCHANGE_COSTS = _GUILD_RULES["warehouse"]["exchange_costs"]
     DAILY_EXCHANGE_LIMIT = _GUILD_RULES["warehouse"]["daily_exchange_limit"]
 
     GUILD_HERO_POOL_SLOT_LIMIT = _GUILD_RULES["hero_pool"]["slot_limit"]
@@ -560,7 +543,6 @@ TECH_NAMES = _GUILD_RULES["technology"]["names"]
 TECH_DESCRIPTIONS = _GUILD_RULES["technology"]["descriptions"]
 
 # ============ 帮会仓库 ============
-EXCHANGE_COSTS = _GUILD_RULES["warehouse"]["exchange_costs"]
 DAILY_EXCHANGE_LIMIT = _GUILD_RULES["warehouse"]["daily_exchange_limit"]
 
 # ============ 帮会门客池 ============

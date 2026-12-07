@@ -205,11 +205,11 @@
       "ceiling_exceeded": false
     },
     "manzu_ruqin": {
-      "value": 44,
-      "label": "2个太阳＋3个月亮",
+      "value": 16,
+      "label": "1个太阳",
       "summary": "4颗星＝1个月亮，4个月亮＝1个太阳，4个太阳＝1个皇冠。防守评级已计入同档城墙与箭塔，守军按同档常规规模保守估算；正式防守可使用全庄园闲置门客与库存护院。",
-      "profile": 9,
-      "win_rate": 1,
+      "profile": 7,
+      "win_rate": 0.7,
       "ceiling_exceeded": false
     },
     "zhuiji_manzu": {

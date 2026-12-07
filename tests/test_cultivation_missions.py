@@ -20,7 +20,7 @@ counter_troops_310 = import_module("gameplay.migrations.0310_rebalance_mission_c
 DATA = Path(__file__).resolve().parents[1] / "data"
 ITEMS = {row["key"]: row for row in yaml.safe_load((DATA / "item_templates.yaml").read_text())["items"]}
 MISSIONS = {row["key"]: row for row in yaml.safe_load((DATA / "mission_templates.yaml").read_text())["missions"]}
-TIERS = [("yaolu_hujing", 2, 1, 0.01, 0.005), ("xisui_yougu", 2, 2, 0.03, 0.01), ("yijin_mijing", 1, 4, 0.05, 0.02)]
+TIERS = [("yaolu_hujing", 2, 1, 0.01, 0.005), ("xisui_yougu", 2, 2, 0.03, 0.01), ("yijin_mijing", 1, 4, 0.08, 0.04)]
 
 
 @pytest.mark.parametrize("key,limit,books,wash,fruit", TIERS)
@@ -54,6 +54,41 @@ def test_cultivation_rewards_and_frozen_migration_match(key, limit, books, wash,
     expected = deepcopy(rules.CHEST_DEFAULTS[chest_key])
     expected["description"] = book_rules.CHEST_BOOK_REWARDS[chest_key]["description"]
     expected["effect_payload"] = book_rules.update_book_rewards(chest_key, expected["effect_payload"])
+    rarity = {"yaolu_hujing": "green", "xisui_yougu": "blue", "yijin_mijing": "purple"}[key]
+    pool = [
+        row
+        for row in ITEMS["guild_skill_book_box_" + rarity]["effect_payload"]["skill_book_choices"]
+        if ITEMS[row["item_key"]]["rarity"] == rarity
+    ]
+    book_chance = 0.08 if key == "yijin_mijing" else 0.05
+    if key == "xisui_yougu":
+        # 0328 补齐蓝阶高阶文书《唐僧说禅》《雷动九天》，与帮会中级蓝箱同步为 8 本纯蓝书。
+        expected["effect_payload"]["random_item_groups"][2]["choices"] = deepcopy(pool)
+    elif key == "yijin_mijing":
+        expected["description"] = "打开必得易筋经×4，另有机会获得洗髓丹、千年朱果及一本高级技能书。"
+        expected["effect_payload"]["random_item_groups"] = [
+            {
+                "label": "xisuidan",
+                "chance": 0.08,
+                "min_quantity": 1,
+                "max_quantity": 1,
+                "choices": [{"item_key": "xisuidan", "weight": 1}],
+            },
+            {
+                "label": "millennium_zhuguo",
+                "chance": 0.04,
+                "min_quantity": 1,
+                "max_quantity": 1,
+                "choices": [{"item_key": "millennium_zhuguo", "weight": 1}],
+            },
+            {
+                "label": "高级技能书",
+                "chance": 0.08,
+                "min_quantity": 1,
+                "max_quantity": 1,
+                "choices": deepcopy(pool),
+            },
+        ]
     assert defaults == expected
     assert not chest["tradeable"] and not chest["default_bound"]
     payload = chest["effect_payload"]
@@ -63,14 +98,8 @@ def test_cultivation_rewards_and_frozen_migration_match(key, limit, books, wash,
     assert not reward_item_keys(payload) & {"mission_card", "recruitment_card"}
     for material in ("yijinjing", "millennium_zhuguo"):
         assert ITEMS[material]["tradeable"] and not ITEMS[material]["default_bound"]
-    rarity = "green" if key == "yaolu_hujing" else "blue"
-    pool = [
-        row
-        for row in ITEMS["guild_skill_book_box_" + rarity]["effect_payload"]["skill_book_choices"]
-        if ITEMS[row["item_key"]]["rarity"] == rarity
-    ]
-    assert_random_group(payload, 0.05, 1, {row["item_key"]: row["weight"] for row in pool})
-    assert len(pool) == (7 if rarity == "green" else 6)
+    assert_random_group(payload, book_chance, 1, {row["item_key"]: row["weight"] for row in pool})
+    assert len(pool) == {"green": 7, "blue": 8, "purple": 6}[rarity]
     assert all(ITEMS[row["item_key"]]["rarity"] == rarity for row in pool)
     assert len(payload["random_item_groups"]) == 3
 
@@ -155,8 +184,9 @@ def test_real_mission_chests_grant_independent_rewards_and_unbound_materials(
             assert granted[material].quantity == 1 and granted[material].bound_quantity == 0
     book_keys = {k for k in granted if k.startswith("book_")}
     assert len(book_keys) == int(roll == 0)
+    expected_book_rarity = {"yaolu_hujing": "green", "xisui_yougu": "blue", "yijin_mijing": "purple"}[key]
     for book_key in book_keys:
-        assert granted[book_key].template.rarity == ("green" if key == "yaolu_hujing" else "blue")
+        assert granted[book_key].template.rarity == expected_book_rarity
 
 
 @pytest.mark.django_db

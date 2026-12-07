@@ -66,9 +66,6 @@ coalition:
   frontline_capacity: 3000
   # 每名玩家可派遣的门客数量上限，每波双方最多各15名门客。
   commander_guest_limit: 3
-  # 旧前线补充参数保留兼容，军团后备按波进入，不自动补满。
-  reinforcement_interval_seconds: 60
-  reinforcement_per_tick: 300
   wave_interval_seconds: 60
   max_waves: 50
 economy:
@@ -349,19 +346,12 @@ contribution:
 
 # 三资源经济采用当季快照；旧季缺少该区块时保持旧结算。
 resource_economy:
-  resources:
-  - grain
-  - wood
-  - iron
   settlement_seconds: 300
   population:
     smoothing_previous_weight: 0.75
     growth_previous_weight: 0
     growth_refresh_immediate: true
-    qualification: completed_effective_activity
-    empty_faction_production: false
   initial_grant:
-    once_per_faction: true
     fixed:
       grain: 800
       wood: 500
@@ -386,7 +376,6 @@ resource_economy:
     - 1.36
     - 1.48
     - 1.6
-    carry_fractional_remainders: true
   pve:
     # 旧出征没有此快照，仍按原单场规则结算。
     collection_waves: {enabled: true, max_waves: 5, interval_seconds: 300, level_step: 2, win_percent: 25}
@@ -399,7 +388,6 @@ resource_economy:
     - 0.5
     reward_after_budget: 0
     failure_resource_multiplier: 0.25
-    failure_consumes_reward_tier: true
     grain_run:
       grain: 6000
       wood: 600
@@ -418,13 +406,10 @@ resource_economy:
       iron: 1500
     action_merit: 30
     effective_material_merit: true
-    exploration_daily_limit: 2
-    exploration_uses_material_tier: false
     exploration_resources:
       grain: 50
       wood: 30
       iron: 20
-    intelligence_bonus_percent: 20
   training:
     normal_cost_per_10:
       grain: 60
@@ -446,9 +431,6 @@ resource_economy:
     normal_initial_per_active: 400
     cavalry_daily_capacity_per_active: 100
     cavalry_target_per_active: 500
-    cavalry_initial: 0
-    cavalry_requires_site: forest:camp
-    cavalry_full_technology: true
   operations:
     march_grain_per_100_per_10_minutes: 4
     garrison_normal_grain_per_100_per_hour: 8
@@ -456,7 +438,6 @@ resource_economy:
     battle_normal_grain_per_100_per_wave: 3
     cavalry_battle_cost_multiplier: 3
     courier_grain_per_order: 5
-    guest_only_pve_and_explore_grain: 0
     siege_cost_per_100_actual_wall:
       wood: 80
       iron: 50
@@ -468,39 +449,21 @@ resource_economy:
     participation_full_value: 80
     participation_merit: 30
     target_food_hours: 6
-    reserve_inflight_site_demand: true
-    reward_for_unneeded_delivery: false
-    pure_consumption_npc_orders: false
-    target_repair_demand_uses_actual_missing_wall: true
     resource_value_weights:
       grain: 1
       wood: 2
       iron: 3
-  capture:
-    created_resources:
-      grain: 0
-      wood: 0
-      iron: 0
-    keep_existing_local_resources: true
   storage:
     reference_income_days: 3
     reference_pve_daily:
       grain: 8000
       wood: 3000
       iron: 3000
-    preserve_existing_overflow: true
-    reserve_existing_convoy_cargo: true
   site_effects:
     forest:granary:
       passive_grain_bonus_percent: 10
     river:docks:
       cargo_capacity_bonus_percent: 20
-    forest:camp:
-      enables_cavalry: true
-    river:town:
-      resource_bonus_percent: 0
-    mountain:gate:
-      resource_bonus_percent: 0
     total_resource_production_bonus_cap_percent: 15
   enabled: true
 

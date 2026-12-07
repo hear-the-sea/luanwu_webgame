@@ -5,11 +5,7 @@ skills:
     name: 九阳护体
     rarity: purple
     description: 九阳真气流转周身，血线压低后会稳定回春续战。
-    base_probability: 0.8
     kind: passive
-    damage_formula:
-      base: 0
-    targets: 1
     passive_config:
       triggers:
         - timing: action_before
@@ -26,11 +22,7 @@ skills:
     name: 乾坤大挪移
     rarity: purple
     description: 每回合开始时有75%概率挪移劲力，本回合反震所受伤害的10%（单次最多8000），并将单次伤害超过16000的部分压缩至35%。
-    base_probability: 0.75
     kind: passive
-    damage_formula:
-      base: 0
-    targets: 1
     passive_config:
       triggers:
         - timing: round_start
@@ -52,11 +44,7 @@ skills:
     name: 明教号令
     rarity: purple
     description: 每回合开始时，每有一名护卫存活，张无忌本回合造成的伤害提高8%，最多提高32%；击败护卫可削弱号令。
-    base_probability: 1.0
     kind: passive
-    damage_formula:
-      base: 0
-    targets: 1
     passive_config:
       triggers:
         - timing: round_start
@@ -119,11 +107,7 @@ skills:
     name: 圣火狂势
     rarity: purple
     description: 每回合开始时，若血量不高于75%，本回合自身伤害提高25%；不高于45%时改为提高50%。可与明教号令叠加，不提供卸力或反震。
-    base_probability: 1.0
     kind: passive
-    damage_formula:
-      base: 0
-    targets: 1
     passive_config:
       triggers:
         - timing: round_start
@@ -158,7 +142,6 @@ skills:
     name: 蝠影掠命
     rarity: purple
     description: 韦一笑化作残影扑杀后排，专噬低血。
-    base_probability: 0.8
     kind: active
     damage_formula:
       base: 1680
@@ -173,7 +156,6 @@ skills:
     name: 乾坤圣火印
     rarity: purple
     description: 九阳与圣火并行，挟挪移劲道轰击两名强敌。
-    base_probability: 0.8
     kind: active
     damage_formula:
       base: 3600
@@ -188,7 +170,6 @@ skills:
     name: 光明左使
     rarity: purple
     description: 杨逍执掌左使威势，一击贯穿来敌阵形。
-    base_probability: 0.78
     kind: active
     damage_formula:
       base: 2400
@@ -203,7 +184,6 @@ skills:
     name: 旗火齐发
     rarity: purple
     description: 五行旗前后呼应，旗火与劲弩同时压向敌阵。
-    base_probability: 0.72
     kind: active
     damage_formula:
       base: 1800
@@ -218,11 +198,7 @@ skills:
     name: 明教战意
     rarity: purple
     description: 教众在教主坐镇时战意高昂，随战局阶段同步抬升杀势。
-    base_probability: 0.75
     kind: passive
-    damage_formula:
-      base: 0
-    targets: 1
     passive_config:
       triggers:
         - timing: round_start
@@ -310,11 +286,7 @@ skills:
     name: 五行旗护阵
     rarity: purple
     description: 两旗互相掩护并为张无忌稳固阵脚；旗阵未破时会压低来敌杀伤。
-    base_probability: 0.75
     kind: passive
-    damage_formula:
-      base: 0
-    targets: 1
     passive_config:
       triggers:
         - timing: round_start

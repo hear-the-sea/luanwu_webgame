@@ -123,48 +123,24 @@ heroes:
       archetype: civil
       recruitable: false
       default_gender: female
-      custom_stats:
-        force: 36
-        intellect: 40
-        defense: 19
-        agility: 42
-        luck: 120
     - key: task_shiren_xuanyuansanguang
       name: 轩辕三光
       avatar: monkey/任务/轩辕三光.png
       archetype: civil
       recruitable: false
       default_gender: male
-      custom_stats:
-        force: 36
-        intellect: 40
-        defense: 19
-        agility: 42
-        luck: 120
     - key: task_shiren_tiezhan
       name: 铁战
       avatar: monkey/任务/铁战.png
       archetype: military
       recruitable: false
       default_gender: male
-      custom_stats:
-        force: 51
-        intellect: 15
-        defense: 44
-        agility: 37
-        luck: 50
     - key: task_shiren_luoshixiongdi
       name: 罗氏兄弟
       avatar: monkey/任务/罗氏兄弟.png
       archetype: military
       recruitable: false
       default_gender: male
-      custom_stats:
-        force: 51
-        intellect: 15
-        defense: 44
-        agility: 37
-        luck: 50
     - key: task_shizipo_sun_erniang
       name: 孙二娘
       avatar: monkey/任务/孙二娘.png

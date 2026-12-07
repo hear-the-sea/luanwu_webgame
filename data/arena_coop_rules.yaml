@@ -8,7 +8,6 @@ registration:
   recruiting_lock_timeout: 5
 
 runtime:
-  auto_start_scan_seconds: 30
   virtual_fill_wait_seconds: 7200
   completed_retention_seconds: 86400
 

@@ -12,7 +12,6 @@ recipes:
     result_item_key: equip_xiaoweitoukui
     required_forging: 5
     quantity_out: 1
-    description: 校尉头盔图纸，蓝色四件套的入门部件之一。
     costs:
       tong: 27
       xi: 17
@@ -29,7 +28,6 @@ recipes:
     result_item_key: equip_xiaoweikaijia
     required_forging: 5
     quantity_out: 1
-    description: 校尉铠甲图纸，强调军阵防护，材料消耗在同套装中最高。
     costs:
       tong: 36
       xi: 22
@@ -46,7 +44,6 @@ recipes:
     result_item_key: equip_xiaoweichangxue
     required_forging: 5
     quantity_out: 1
-    description: 校尉长靴图纸，材料相对轻一些，便于成套补齐。
     costs:
       tong: 22
       xi: 12
@@ -62,7 +59,6 @@ recipes:
     result_item_key: equip_xiaoweichangjian
     required_forging: 5
     quantity_out: 1
-    description: 校尉长剑图纸，适合中阶军阵门客使用。
     costs:
       tong: 32
       xi: 20
@@ -79,7 +75,6 @@ recipes:
     result_item_key: equip_qinglongkui
     required_forging: 5
     quantity_out: 1
-    description: 四象套装头盔图纸，兼顾灵性与防护。
     costs:
       tong: 29
       xi: 17
@@ -97,7 +92,6 @@ recipes:
     result_item_key: equip_qinglongjia
     required_forging: 5
     quantity_out: 1
-    description: 四象套装护甲图纸，材料扎实，兼顾智力成长。
     costs:
       tong: 36
       xi: 22
@@ -116,7 +110,6 @@ recipes:
     result_item_key: equip_qinglongxue
     required_forging: 5
     quantity_out: 1
-    description: 四象套装战靴图纸，消耗略低，方便拼成四件套。
     costs:
       tong: 22
       xi: 12
@@ -132,7 +125,6 @@ recipes:
     result_item_key: equip_qinglongdao
     required_forging: 5
     quantity_out: 1
-    description: 四象套装武器图纸，兼顾力道与术法加成。
     costs:
       tong: 32
       xi: 20
@@ -151,7 +143,6 @@ recipes:
     result_item_key: equip_huxianpao
     required_forging: 7
     quantity_out: 1
-    description: 狐仙袍图纸，偏术法与气运路线的紫色三件套核心部件。
     costs:
       tong: 41
       xi: 27
@@ -172,7 +163,6 @@ recipes:
     result_item_key: equip_huxianxie
     required_forging: 7
     quantity_out: 1
-    description: 狐仙鞋图纸，灵巧部件，材料低于法袍与宝剑。
     costs:
       tong: 32
       xi: 20
@@ -193,7 +183,6 @@ recipes:
     result_item_key: equip_huxianjian
     required_forging: 7
     quantity_out: 1
-    description: 狐仙剑图纸，兼顾力道与灵性，属于紫色三件套武器位。
     costs:
       tong: 39
       xi: 24
@@ -215,7 +204,6 @@ recipes:
     result_item_key: equip_qilinkui
     required_forging: 9
     quantity_out: 1
-    description: 麒麟盔图纸，顶阶四件套头部部件。
     costs:
       tong: 46
       xi: 29
@@ -233,7 +221,6 @@ recipes:
     result_item_key: equip_qilinjia
     required_forging: 9
     quantity_out: 1
-    description: 麒麟甲图纸，顶阶护甲位，材料消耗在麒麟套中最高。
     costs:
       tong: 56
       xi: 36
@@ -252,7 +239,6 @@ recipes:
     result_item_key: equip_qilinxue
     required_forging: 9
     quantity_out: 1
-    description: 麒麟靴图纸，用于补齐整套机动性。
     costs:
       tong: 36
       xi: 22
@@ -271,7 +257,6 @@ recipes:
     result_item_key: equip_qilindao
     required_forging: 9
     quantity_out: 1
-    description: 麒麟刀图纸，顶阶四件套武器位，强调杀伤与压制。
     costs:
       tong: 51
       xi: 32
@@ -289,7 +274,6 @@ recipes:
     result_item_key: equip_xuanwukui
     required_forging: 9
     quantity_out: 1
-    description: 玄武盔图纸，偏耐久与防御路线的顶阶部件。
     costs:
       tong: 48
       xi: 32
@@ -306,7 +290,6 @@ recipes:
     result_item_key: equip_xuanwujia
     required_forging: 9
     quantity_out: 1
-    description: 玄武甲图纸，顶阶四件套中最重的防具位。
     costs:
       tong: 58
       xi: 39
@@ -325,7 +308,6 @@ recipes:
     result_item_key: equip_xuanwuxue
     required_forging: 9
     quantity_out: 1
-    description: 玄武靴图纸，强调稳固与阵地机动。
     costs:
       tong: 39
       xi: 24
@@ -344,7 +326,6 @@ recipes:
     result_item_key: equip_xuanwuchui
     required_forging: 9
     quantity_out: 1
-    description: 玄武锤图纸，兼顾力量与耐久，是玄武套装武器核心。
     costs:
       tong: 53
       xi: 34
@@ -364,7 +345,6 @@ recipes:
     result_item_key: equip_fenglingguan
     required_forging: 7
     quantity_out: 1
-    description: 凤翎冠图纸，偏智力与气运的紫色三件套头部部件。
     costs:
       tong: 36
       xi: 22
@@ -384,7 +364,6 @@ recipes:
     result_item_key: equip_fenglingshan
     required_forging: 7
     quantity_out: 1
-    description: 凤翎扇图纸，术法输出位，材料略高于头部部件。
     costs:
       tong: 41
       xi: 24
@@ -405,7 +384,6 @@ recipes:
     result_item_key: equip_fenghuangyu
     required_forging: 7
     quantity_out: 1
-    description: 凤凰羽图纸，凤翎套装饰品位，金属消耗低于常规防具与武器。
     costs:
       tong: 29
       xi: 17
@@ -425,7 +403,6 @@ recipes:
     result_item_key: equip_xiaoxingjiguanshu
     required_forging: 6
     quantity_out: 1
-    description: 小型机关鼠图纸，入门器械中最轻巧的一支，依旧需要完整机簧与风行辅材。
     costs:
       tong: 34
       xi: 22
@@ -443,7 +420,6 @@ recipes:
     result_item_key: equip_tongchanjiguan
     required_forging: 6
     quantity_out: 1
-    description: 铜蝉机关图纸，薄翼与传声机括都需要更精细的金属与灵材配比。
     costs:
       tong: 36
       xi: 24
@@ -462,7 +438,6 @@ recipes:
     result_item_key: equip_jixiemao
     required_forging: 8
     quantity_out: 1
-    description: 机械猫图纸，灵巧关节与潜行机簧让其成本明显高于常规蓝装。
     costs:
       tong: 48
       xi: 32
@@ -482,7 +457,6 @@ recipes:
     result_item_key: equip_jiguanchuniao
     required_forging: 8
     quantity_out: 1
-    description: 机关雏鸟图纸，羽翼滑翔结构复杂，额外需要风行与灵水辅材稳固机件。
     costs:
       tong: 51
       xi: 34
@@ -504,7 +478,6 @@ recipes:
     result_item_key: equip_kuileimuren
     required_forging: 8
     quantity_out: 1
-    description: 傀儡木人图纸，躯干承压结构沉重，木精与土性辅材消耗都高于常规蓝装。
     costs:
       tong: 53
       xi: 36
@@ -524,7 +497,6 @@ recipes:
     result_item_key: equip_qingji
     required_forging: 8
     quantity_out: 1
-    description: 庆忌图纸，轻灵小巧但工艺精细，仍需完整玄铁与风性辅材配合。
     costs:
       tong: 46
       xi: 29
@@ -544,7 +516,6 @@ recipes:
     result_item_key: equip_taotieding
     required_forging: 10
     quantity_out: 1
-    description: 饕餮鼎图纸，兼具祭器与器械之重，铸造所需金属与精华远超常规紫装。
     costs:
       tong: 72
       xi: 48
@@ -566,7 +537,6 @@ recipes:
     result_item_key: equip_jiguanxiong
     required_forging: 10
     quantity_out: 1
-    description: 机关熊图纸，重载骨架与驱动机括都需要更高强度的材料投入。
     costs:
       tong: 68
       xi: 46
@@ -588,7 +558,6 @@ recipes:
     result_item_key: equip_muniuliuma
     required_forging: 10
     quantity_out: 1
-    description: 木牛流马图纸，承载与续行结构极重，对木精、玄铁与水土辅材要求都更高。
     costs:
       tong: 65
       xi: 44
@@ -611,7 +580,6 @@ recipes:
     result_item_key: equip_kuileiren
     required_forging: 10
     quantity_out: 1
-    description: 傀儡人图纸，关节联动与平衡校准复杂，属于高成本紫阶器械。
     costs:
       tong: 70
       xi: 46
@@ -634,7 +602,6 @@ recipes:
     result_item_key: equip_xuanwujigui
     required_forging: 10
     quantity_out: 1
-    description: 玄武机龟图纸，防御型器械的代表，装甲与水土稳固成本都被显著拉高。
     costs:
       tong: 75
       xi: 51
@@ -656,7 +623,6 @@ recipes:
     result_item_key: equip_feiyuan
     required_forging: 10
     quantity_out: 1
-    description: 飞鸢图纸，顶阶飞行器械的机关与外翼都极其昂贵，远超常规橙装。
     costs:
       tong: 101
       xi: 68
@@ -677,7 +643,6 @@ recipes:
     result_item_key: equip_chixiaojifeng
     required_forging: 10
     quantity_out: 1
-    description: 赤霄机凤图纸，赤铜羽翼与高温驱动核心令其成为顶阶高耗器械之一。
     costs:
       tong: 106
       xi: 70
@@ -698,7 +663,6 @@ recipes:
     result_item_key: equip_mojiajiguanren
     required_forging: 10
     quantity_out: 1
-    description: 墨家机关人图纸，顶阶机关造物的核心蓝图，金属、玄铁与多系属性石消耗均为器械之最。
     costs:
       tong: 116
       xi: 77
@@ -720,7 +684,6 @@ recipes:
     result_item_key: equip_chiyoujia
     required_forging: 10
     quantity_out: 1
-    description: 消耗北斗七星铠甲各一件与一张图纸，锻造蚩尤甲，无需其他材料。
     costs:
       equip_tianshukaijia: 1
       equip_tianxuankaijia: 1

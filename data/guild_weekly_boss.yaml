@@ -92,7 +92,6 @@ bosses:
     allow_troops: true
     recommend_troops: true
     enemy_level: 50
-    hp_scale: 1.0
     stat_scale: 0.52
     guests:
     - key: guild_blackwind_assault_blade
@@ -129,7 +128,6 @@ bosses:
     allow_troops: false
     recommend_troops: false
     enemy_level: 76
-    hp_scale: 1.0
     stat_scale: 0.78
     guests:
     - key: guild_blackwind_gate_overseer
@@ -157,8 +155,6 @@ bosses:
       skills:
       - brahma_true_fire
       - five_thunder_descent
-    troops: {}
-    technology: {}
   - stage: 3
     name: 三阶段·斩主将
     mechanism: 纯门客终极总攻（禁止携带护院）。黑风守将亲自压阵，血厚攻烈，需全帮高战连日接力斩杀。
@@ -166,7 +162,6 @@ bosses:
     allow_troops: false
     recommend_troops: false
     enemy_level: 96
-    hp_scale: 1.0
     stat_scale: 1.12
     guests:
     - key: guild_blackwind_gate_general
@@ -183,8 +178,6 @@ bosses:
       skills:
       - guild_blackwind_overseer_order
       - shenyi_poxu
-    troops: {}
-    technology: {}
 - key: changban_cavalry_trilogy
   name: 长坂虎豹·连环破阵
   description: 虎豹前锋携轻骑守关可由全帮齐攻，随后名将纯门客迎战，终章正面对决常胜将军与虎豹都督。
@@ -196,7 +189,6 @@ bosses:
     allow_troops: true
     recommend_troops: true
     enemy_level: 52
-    hp_scale: 1.0
     stat_scale: 0.58
     guests:
     - key: task_zhanlong_tiebeixiong
@@ -226,7 +218,6 @@ bosses:
     allow_troops: false
     recommend_troops: false
     enemy_level: 74
-    hp_scale: 1.0
     stat_scale: 0.53
     guests:
     - key: task_zhanlong_guanyu
@@ -247,8 +238,6 @@ bosses:
       skills:
       - zhanlong_xiliang_charge
       - bloodthirsty_fury
-    troops: {}
-    technology: {}
   - stage: 3
     name: 三阶段·斩虎豹主将
     mechanism: 纯门客终极总攻（禁止携带护院）。曹纯与赵云联手守阵，需全帮高战连日集火斩将。
@@ -256,7 +245,6 @@ bosses:
     allow_troops: false
     recommend_troops: false
     enemy_level: 92
-    hp_scale: 1.0
     stat_scale: 0.62
     guests:
     - key: task_zhanlong_caochun
@@ -273,8 +261,6 @@ bosses:
       skills:
       - zhanlong_dragon_guard
       - zhanlong_dragon_assault
-    troops: {}
-    technology: {}
 - key: hulao_wushuang_trilogy
   name: 虎牢无双·群英讨伐
   description: 先携护院破外围陷阵军，再纯门客闯文武双护，终章全帮连日集火正面对决无双战神吕布。
@@ -286,7 +272,6 @@ bosses:
     allow_troops: true
     recommend_troops: true
     enemy_level: 52
-    hp_scale: 1.0
     stat_scale: 0.54
     guests:
     - key: task_baimenlou_gaoshun
@@ -317,7 +302,6 @@ bosses:
     allow_troops: false
     recommend_troops: false
     enemy_level: 66
-    hp_scale: 1.0
     stat_scale: 0.36
     guests:
     - key: task_baimenlou_chengong
@@ -344,8 +328,6 @@ bosses:
       skills:
       - wanxian_yuxu_tianfa
       - steadfast_planning
-    troops: {}
-    technology: {}
   - stage: 3
     name: 三阶段·斩无双战神
     mechanism: 纯门客终极总攻（禁止携带护院）。吕布坐镇虎牢关楼，靠全帮成员每日接力将其斩落马下。
@@ -353,7 +335,6 @@ bosses:
     allow_troops: false
     recommend_troops: false
     enemy_level: 94
-    hp_scale: 1.0
     stat_scale: 0.66
     guests:
     - key: task_hulao_lvbu
@@ -370,5 +351,3 @@ bosses:
       skills:
       - surname_li_elai_last_stand
       - desperate_beast
-    troops: {}
-    technology: {}

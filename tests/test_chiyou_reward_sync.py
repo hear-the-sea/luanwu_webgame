@@ -98,12 +98,20 @@ def test_reward_migration_freezes_current_equipment_and_recipe():
         if key.startswith("mission_chest_v3_"):
             for field in ("name", "effect_type", "rarity", "tradeable", "is_usable", "storage_space", "image"):
                 assert final_defaults[field] == expected[field]
-            assert expected["effect_payload"]["mission_key"] == final_defaults["effect_payload"]["mission_key"]
-            assert expected["effect_payload"]["reward_balance_version"] == 3
+            assert expected["effect_payload"]["mission_reward_version"] == 1
         else:
+            if key == "chiyou_card":
+                final_defaults["effect_payload"] = {
+                    **final_defaults["effect_payload"],
+                    "choices": [
+                        {k: v for k, v in choice.items() if k != "label"}
+                        for choice in final_defaults["effect_payload"]["choices"]
+                    ],
+                }
             assert final_defaults == expected
     recipes = yaml.safe_load((DATA / "forge_blueprints.yaml").read_text())["recipes"]
-    assert rules.ARMOR_RECIPE == next(row for row in recipes if row["blueprint_key"] == "blueprint_chiyoujia")
+    expected_recipe = {k: v for k, v in rules.ARMOR_RECIPE.items() if k != "description"}
+    assert expected_recipe == next(row for row in recipes if row["blueprint_key"] == "blueprint_chiyoujia")
     heroes = yaml.safe_load((DATA / "guests/chiyou_exchange.yaml").read_text())["heroes"]["purple"]
     for hero in heroes:
         defaults = rules.GUEST_DEFAULTS[hero["key"]]

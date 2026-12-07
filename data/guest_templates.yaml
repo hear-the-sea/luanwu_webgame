@@ -1,15 +1,6 @@
-# 门客模板配置
-# 门客英雄数据已拆分到 data/guests/ 目录下
-# - gulong.yaml: 古龙作品
-# - liangyshen.yaml: 梁羽生作品
-# - wenruian.yaml: 温瑞安作品
-# - huangyi.yaml: 黄易作品
-# - suitang.yaml: 隋唐演义
-# - jinyong.yaml: 金庸作品
-# - hermits.yaml: 隐士门客（特殊）
-# - base.yaml: 基础模板
-# - original.yaml: 原创门客
-# - special.yaml: 特殊/隐藏BOSS
+# 门客模板基础配置
+# 本文件维护品质基础属性档位（attribute_profiles）与聚贤庄招募池（pools）；
+# 全部门客英雄名录拆分存放在 data/guests/*.yaml，由 load_guest_templates 按文件名自动扫描合并。
 
 attribute_profiles:
   black:

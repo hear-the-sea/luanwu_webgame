@@ -25,32 +25,20 @@ ITEMS = {entry["key"]: entry for entry in yaml.safe_load((DATA / "item_templates
 MISSIONS = yaml.safe_load((DATA / "mission_templates.yaml").read_text())["missions"]
 MISSION_CHEST_MISSIONS = [mission for mission in MISSIONS if "mission_chest_v3_" + mission["key"] in ITEMS]
 BOXES = [ITEMS["mission_chest_v3_" + mission["key"]] for mission in MISSION_CHEST_MISSIONS]
-HISTORICAL_BOXES = [
-    ITEMS["mission_chest_" + mission["key"]]
-    for mission in MISSION_CHEST_MISSIONS
-    if "mission_chest_" + mission["key"] in ITEMS
-]
-ALL_BOXES = BOXES + HISTORICAL_BOXES
+ALL_BOXES = BOXES
 
 
 def _reward_keys(box):
     payload = box["effect_payload"]
-    return (
-        {x["item_key"] for x in payload["item_rewards"]}
-        | {choice["item_key"] for group in payload["random_item_groups"] for choice in group["choices"]}
-        | {
-            reward["item_key"]
-            for entries in payload.get("blueprint_material_support", {}).values()
-            for reward in entries
-        }
-    )
+    return {x["item_key"] for x in payload["item_rewards"]} | {
+        choice["item_key"] for group in payload["random_item_groups"] for choice in group["choices"]
+    }
 
 
 def test_all_personal_missions_award_one_named_chest_and_only_progression_tokens_directly():
     assert len(MISSION_CHEST_MISSIONS) == len(BOXES) == 44
-    assert len(HISTORICAL_BOXES) == 32
-    assert len({box["key"] for box in ALL_BOXES}) == 76
-    assert len({box["effect_payload"]["mission_key"] for box in BOXES}) == 44
+    assert not any(key.startswith("mission_chest_") and not key.startswith("mission_chest_v3_") for key in ITEMS)
+    assert len({box["key"] for box in ALL_BOXES}) == 44
     for mission in MISSION_CHEST_MISSIONS:
         drops = mission["drop_table"]
         box_keys = {key for key in drops if key.startswith("mission_chest_")}
@@ -64,10 +52,7 @@ def test_all_personal_missions_award_one_named_chest_and_only_progression_tokens
             else set()
         )
         assert set(drops) - {"silver"} - box_keys == expected_direct
-        assert box["effect_payload"]["mission_key"] == mission["key"]
         assert box["effect_payload"]["mission_reward_version"] == 1
-        assert box["effect_payload"]["reward_balance_version"] == 3
-        assert box["effect_payload"]["experience_fruit_source"] == "battle_salvage"
         assert box_key == "mission_chest_v3_" + mission["key"]
         assert "experience_fruit" not in _reward_keys(box)
         assert box["name"].endswith("宝箱")
@@ -103,42 +88,19 @@ def test_chest_rewards_are_complete_and_devices_have_craftable_blueprints_only()
             assert all(choice["weight"] > 0 for choice in group["choices"])
 
 
-def test_historical_boxes_keep_experience_fruit_and_the_same_remaining_reward_pools():
-    specialized_unchanged = {
-        "surname_legend_li",
-        "mid_autumn_moon_palace_trial",
-        "kasukabe_daisakusen",
-        "manzu_ruqin",
-    }
-    for historical in HISTORICAL_BOXES:
-        box = ITEMS["mission_chest_v3_" + historical["effect_payload"]["mission_key"]]
+def test_active_v3_boxes_omit_experience_fruit_progression_tokens_and_blueprint_recipes():
+    for box in BOXES:
         payload = box["effect_payload"]
-        old_payload = historical["effect_payload"]
-        assert payload["mission_key"] == old_payload["mission_key"]
-        assert "experience_fruit_source" not in old_payload
         assert "experience_fruit" not in _reward_keys(box)
-        if payload["mission_key"] == "zhuolu_zhongyuan":
-            # 旧逐鹿箱保留原奖励；新箱已改为蚩尤主题，旧池分配到战龙四关。
-            assert box["name"] == "蚩尤宝箱"
-            assert "chiyou_card" in _reward_keys(box)
-            assert "xuanyuan_sword_intent" in _reward_keys(historical)
-            assert "xuanyuan_sword_intent" in _reward_keys(box)
-            continue
-        fruit_rewards = [row for row in old_payload["item_rewards"] if row["item_key"] == "experience_fruit"]
-        assert len(fruit_rewards) == 1
-        assert 1 <= fruit_rewards[0]["min_quantity"] == fruit_rewards[0]["max_quantity"]
+        assert "blueprint_material_support" not in payload
+        assert "blueprint_forging_requirements" not in payload
         token_key = progression_token_rules.CHEST_TOKENS.get(box["key"])
         if token_key:
-            assert token_key in _reward_keys(historical)
             assert token_key not in _reward_keys(box)
-        if payload["mission_key"] in specialized_unchanged:
-            assert payload["item_rewards"] == [
-                row
-                for row in old_payload["item_rewards"]
-                if row["item_key"] != "experience_fruit" and row["item_key"] != token_key
-            ]
-            for field in ("random_item_groups", "blueprint_material_support", "blueprint_forging_requirements"):
-                assert payload[field] == old_payload[field]
+    zhuolu = ITEMS["mission_chest_v3_zhuolu_zhongyuan"]
+    assert zhuolu["name"] == "蚩尤宝箱"
+    assert "chiyou_card" in _reward_keys(zhuolu)
+    assert "xuanyuan_sword_intent" in _reward_keys(zhuolu)
 
 
 @pytest.mark.parametrize("box", ALL_BOXES, ids=lambda box: box["key"])
@@ -212,9 +174,6 @@ def test_each_real_chest_opens_atomically_and_cannot_be_used_twice(box, django_u
         ("mission_chest_v3_jiguanshou_chuxian", "blueprint_jixiemao"),
         ("mission_chest_v3_jiguan_chuniao", "blueprint_jiguanchuniao"),
         ("mission_chest_v3_dongtian_fudi", "blueprint_taotieding"),
-        ("mission_chest_jiguanshou_chuxian", "blueprint_jixiemao"),
-        ("mission_chest_jiguan_chuniao", "blueprint_jiguanchuniao"),
-        ("mission_chest_huashan_lunjian_advanced", "blueprint_taotieding"),
     ],
 )
 @pytest.mark.django_db
@@ -321,7 +280,7 @@ def test_all_current_and_legacy_task_chests_display_task_chest_category():
         "huashan_wulin_chest",
     }
     boxes = [entry for key, entry in ITEMS.items() if key.startswith("mission_chest_") or key in legacy_keys]
-    assert len(boxes) == 82
+    assert len(boxes) == 50
     for entry in boxes:
         template = ItemTemplate(key=entry["key"], effect_type=entry["effect_type"])
         assert InventoryItem(template=template).category_display == "任务宝箱"
@@ -389,7 +348,7 @@ def test_all_yaml_mission_chest_previews_hide_probabilities_and_sort_descending(
         preview = build_chest_reward_preview(SimpleNamespace(name=entry["name"], effect_payload=payload), templates)
         assert "%" not in str(preview) and "％" not in str(preview), f"{key} preview leaked percentage: {preview}"
 
-    assert checked >= 70
+    assert checked >= 44
 
     li_preview = build_chest_reward_preview(
         SimpleNamespace(
@@ -398,7 +357,8 @@ def test_all_yaml_mission_chest_previews_hide_probabilities_and_sort_descending(
         ),
         templates,
     )
-    assert li_preview["possible"] == ["恶人卡", "李氏卡", "青霜鹿", "龙睛珠"]
+    assert li_preview["guaranteed"] == ["李子", "恶人卡"]
+    assert li_preview["possible"] == ["李氏卡", "青霜鹿", "龙睛珠"]
 
     zhang_preview = build_chest_reward_preview(
         SimpleNamespace(
@@ -407,12 +367,12 @@ def test_all_yaml_mission_chest_previews_hide_probabilities_and_sort_descending(
         ),
         templates,
     )
+    assert zhang_preview["guaranteed"] == ["经验菠萝", "恶人卡"]
     assert zhang_preview["possible"] == [
-        "恶人卡",
         "张氏卡",
+        "《同袍号令》秘术",
         "霜华弓",
         "裂空靴",
-        "《同袍号令》秘术",
         "挥弧弓",
     ]
 

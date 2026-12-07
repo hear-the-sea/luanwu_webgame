@@ -10,15 +10,11 @@ from django.core.exceptions import ImproperlyConfigured
 
 RESOURCES = ("grain", "wood", "iron")
 DEFAULT_RESOURCE_ECONOMY: dict[str, Any] = {
-    "resources": ["grain", "wood", "iron"],
     "settlement_seconds": 300,
     "population": {
         "smoothing_previous_weight": 0.75,
-        "qualification": "completed_effective_activity",
-        "empty_faction_production": False,
     },
     "initial_grant": {
-        "once_per_faction": True,
         "fixed": {"grain": 800, "wood": 500, "iron": 300},
         "per_active": {"grain": 1600, "wood": 900, "iron": 700},
     },
@@ -26,21 +22,16 @@ DEFAULT_RESOURCE_ECONOMY: dict[str, Any] = {
         "daily_fixed": {"grain": 500, "wood": 300, "iron": 200},
         "daily_per_active": {"grain": 600, "wood": 350, "iron": 250},
         "logistics_multipliers": [1, 1.12, 1.24, 1.36, 1.48, 1.6],
-        "carry_fractional_remainders": True,
     },
     "pve": {
         "material_reward_multipliers": [1, 1, 1, 1, 0.5, 0.5],
         "reward_after_budget": 0,
         "failure_resource_multiplier": 0.25,
-        "failure_consumes_reward_tier": True,
         "grain_run": {"grain": 6000, "wood": 600, "iron": 300},
         "wood_run": {"grain": 1200, "wood": 3000, "iron": 600},
         "iron_run": {"grain": 1200, "wood": 600, "iron": 3000},
         "mixed_run": {"grain": 4000, "wood": 1500, "iron": 1500},
-        "exploration_daily_limit": 2,
-        "exploration_uses_material_tier": False,
         "exploration_resources": {"grain": 50, "wood": 30, "iron": 20},
-        "intelligence_bonus_percent": 20,
     },
     "training": {
         "normal_cost_per_10": {"grain": 60, "wood": 15, "iron": 15},
@@ -51,9 +42,6 @@ DEFAULT_RESOURCE_ECONOMY: dict[str, Any] = {
         "normal_initial_per_active": 400,
         "cavalry_daily_capacity_per_active": 100,
         "cavalry_target_per_active": 500,
-        "cavalry_initial": 0,
-        "cavalry_requires_site": "forest:camp",
-        "cavalry_full_technology": True,
     },
     "operations": {
         "march_grain_per_100_per_10_minutes": 4,
@@ -62,7 +50,6 @@ DEFAULT_RESOURCE_ECONOMY: dict[str, Any] = {
         "battle_normal_grain_per_100_per_wave": 3,
         "cavalry_battle_cost_multiplier": 3,
         "courier_grain_per_order": 5,
-        "guest_only_pve_and_explore_grain": 0,
         "siege_cost_per_100_actual_wall": {"wood": 80, "iron": 50},
         "repair_cost_per_100_actual_wall": {"wood": 120, "iron": 60},
     },
@@ -70,24 +57,14 @@ DEFAULT_RESOURCE_ECONOMY: dict[str, Any] = {
         "cargo_capacity": 1200,
         "resource_value_weights": {"grain": 1, "wood": 2, "iron": 3},
         "target_food_hours": 6,
-        "reserve_inflight_site_demand": True,
-        "reward_for_unneeded_delivery": False,
-        "pure_consumption_npc_orders": False,
-        "target_repair_demand_uses_actual_missing_wall": True,
     },
-    "capture": {"created_resources": {"grain": 0, "wood": 0, "iron": 0}, "keep_existing_local_resources": True},
     "storage": {
         "reference_income_days": 3,
         "reference_pve_daily": {"grain": 8000, "wood": 3000, "iron": 3000},
-        "preserve_existing_overflow": True,
-        "reserve_existing_convoy_cargo": True,
     },
     "site_effects": {
         "forest:granary": {"passive_grain_bonus_percent": 10},
         "river:docks": {"cargo_capacity_bonus_percent": 20},
-        "forest:camp": {"enables_cavalry": True},
-        "river:town": {"resource_bonus_percent": 0},
-        "mountain:gate": {"resource_bonus_percent": 0},
         "total_resource_production_bonus_cap_percent": 15,
     },
     "enabled": True,
@@ -174,7 +151,7 @@ def validate_resource_rules(campaign: dict[str, Any]) -> None:
             or value["storage"]["reference_income_days"] < 1
         ):
             raise ValueError("结算/仓库周期")
-        if value["resources"] != list(RESOURCES):
+        if "resources" in value and value["resources"] != list(RESOURCES):
             raise ValueError("资源列表")
         for key in (
             "normal_daily_capacity_per_active",

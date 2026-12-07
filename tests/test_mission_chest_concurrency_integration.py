@@ -72,7 +72,11 @@ def test_collection_threshold_can_only_be_redeemed_once_concurrently(django_user
     template = ItemTemplate.objects.create(
         key=token["key"], name=token["name"], effect_type="tool", is_usable=True, effect_payload=payload
     )
-    item = InventoryItem.objects.create(manor=manor, template=template, quantity=payload["collection_cost"])
+    item = InventoryItem.objects.create(
+        manor=manor,
+        template=template,
+        quantity=payload["required_items"][token["key"]] + 1,
+    )
     barrier = threading.Barrier(2)
     successes, expected_errors, unexpected_errors = [], [], []
 

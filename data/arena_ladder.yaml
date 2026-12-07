@@ -1,5 +1,4 @@
 season:
-  anchor_date: "2026-12-06"
   duration_days: 45
   initial_score: 0
   min_score: 0

@@ -75,28 +75,8 @@ cavalry_recruitment:
   max_batch: 2000
   seconds_per_unit: 30
 
-# 帮会仓库兑换规则。
+# 帮会仓库兑换规则（具体物品兑换贡献度定义在 data/warehouse_production.yaml）。
 warehouse:
-  # 成员兑换 1 件对应物品所需的个人当前贡献度。
-  exchange_costs:
-    # 绿色装备箱。
-    gear_green: 50
-    # 蓝色装备箱。
-    gear_blue: 200
-    # 紫色装备箱。
-    gear_purple: 500
-    # 橙色装备箱。
-    gear_orange: 2000
-    # 小型经验类道具。
-    exp_small: 30
-    # 中型经验类道具。
-    exp_medium: 100
-    # 大型经验类道具。
-    exp_large: 400
-    # 普通资源礼包。
-    resource_pack_common: 20
-    # 高级资源礼包。
-    resource_pack_advanced: 80
   # 单个成员每天可执行的仓库兑换次数上限。
   daily_exchange_limit: 10
 

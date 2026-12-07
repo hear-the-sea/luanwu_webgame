@@ -7,7 +7,7 @@ from gameplay.models import InventoryItem
 from gameplay.services.manor.core import ensure_manor
 from guilds.models import Guild, GuildMember, GuildWarehouse
 from guilds.services import warehouse_config
-from guilds.services.warehouse import add_item_to_warehouse, exchange_item, produce_equipment, produce_soul_containers
+from guilds.services.warehouse import add_item_to_warehouse, exchange_item, produce_equipment, produce_technology_items
 
 pytest_plugins = ("tests.guild_warehouse_service.support",)
 
@@ -201,26 +201,36 @@ def test_produce_experience_keeps_earlier_tier_outputs(django_user_model, tech_l
     assert outputs == expected_outputs
 
 
+def test_retired_warehouse_blocks_keep_exchange_whitelist_and_weekly_limits():
+    allowed_keys = warehouse_config.get_warehouse_production_item_keys()
+
+    for expected_key, expected_limit in [
+        ("guild_guard_box_basic", 4),
+        ("guild_guard_box_advanced", 3),
+        ("guild_guard_box_elite", 2),
+        ("guild_guard_box_refined", 1),
+        ("guild_guard_box_master", 1),
+        ("resource_pack_silver", 0),
+        ("resource_pack_grain", 0),
+        ("resource_pack_mixed", 0),
+        ("resource_pack_advanced", 0),
+        ("blueprint_xiaoxingjiguanshu", 5),
+        ("blueprint_tongchanjiguan", 5),
+        ("blueprint_jixiemao", 4),
+        ("blueprint_jiguanchuniao", 4),
+        ("blueprint_taotieding", 3),
+    ]:
+        assert expected_key in allowed_keys
+        assert warehouse_config.get_weekly_personal_limit(expected_key) == expected_limit
+
+    assert "mysticism" not in warehouse_config.get_warehouse_production()
+
+
 @pytest.mark.django_db
-def test_produce_guard_items_level_ten_uses_master_box(django_user_model):
-    from guilds.services.warehouse import produce_guard_items
-
-    leader = django_user_model.objects.create_user(username="guild_guard_level_ten", password="pass123")
-    ensure_manor(leader)
-    guild = Guild.objects.create(name="十级护院帮", founder=leader, is_active=True)
-
-    produce_guard_items(guild, 10)
-
-    master_box = GuildWarehouse.objects.get(guild=guild, item_key="guild_guard_box_master")
-    assert master_box.quantity == 2
-    assert master_box.contribution_cost == 360
-
-
-@pytest.mark.django_db
-def test_mysticism_produces_and_exchanges_one_soul_container_for_5000_contribution(django_user_model):
-    leader = django_user_model.objects.create_user(username="guild_mysticism_leader", password="pass123")
+def test_wolf_soul_container_produces_and_exchanges_one_soul_container_for_5000_contribution(django_user_model):
+    leader = django_user_model.objects.create_user(username="guild_wolf_soul_leader", password="pass123")
     manor = ensure_manor(leader)
-    guild = Guild.objects.create(name="神秘学帮", founder=leader, is_active=True)
+    guild = Guild.objects.create(name="聚魂帮", founder=leader, is_active=True)
     member = GuildMember.objects.create(
         guild=guild,
         user=leader,
@@ -228,7 +238,7 @@ def test_mysticism_produces_and_exchanges_one_soul_container_for_5000_contributi
         current_contribution=5000,
     )
 
-    produce_soul_containers(guild, 1)
+    produce_technology_items(guild, "wolf_soul_container", 1)
 
     warehouse_item = GuildWarehouse.objects.get(guild=guild, item_key="soul_container")
     assert warehouse_item.quantity == 1
@@ -244,11 +254,13 @@ def test_mysticism_produces_and_exchanges_one_soul_container_for_5000_contributi
 
 
 @pytest.mark.django_db
-def test_mysticism_level_three_produces_each_unlocked_item_once(django_user_model):
-    leader = django_user_model.objects.create_user(username="guild_mysticism_level_three", password="pass123")
-    guild = Guild.objects.create(name="三级神秘学帮", founder=leader, is_active=True)
+def test_active_hero_techs_produce_rebirth_reset_and_marrow_items(django_user_model):
+    leader = django_user_model.objects.create_user(username="guild_hero_tech_leader", password="pass123")
+    guild = Guild.objects.create(name="英雄线帮", founder=leader, is_active=True)
 
-    produce_soul_containers(guild, 3)
+    produce_technology_items(guild, "hero_rebirth_card", 1)
+    produce_technology_items(guild, "hero_reset_card", 1)
+    produce_technology_items(guild, "hero_marrow_pill", 1)
 
     produced = {
         item_key: (quantity, contribution_cost)
@@ -259,9 +271,8 @@ def test_mysticism_level_three_produces_each_unlocked_item_once(django_user_mode
         )
     }
     assert produced == {
-        "soul_container": (1, 5000),
-        "guest_rebirth_card": (1, 1000),
-        "xidianka": (1, 1000),
+        "guest_rebirth_card": (1, 300),
+        "xidianka": (1, 250),
         "xisuidan": (1, 3000),
     }
 

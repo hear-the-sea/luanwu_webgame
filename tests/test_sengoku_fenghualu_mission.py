@@ -142,12 +142,12 @@ def test_sengoku_templates_mission_and_shop_catalog_synced():
         assert card.is_usable is False
         assert card.storage_space == 1
 
-    # 商铺售价校验：织田 1200 万，9 紫各 900 万，森兰丸 450 万
+    # 商铺售价校验（0329 调价后）：织田 900 万，9 紫各 600 万，森兰丸 300 万
     reload_shop_config()
-    assert get_buy_price("sengoku_oda_nobunaga_guest_scroll") == 12_000_000
-    assert get_buy_price("sengoku_mori_ranmaru_guest_scroll") == 4_500_000
+    assert get_buy_price("sengoku_oda_nobunaga_guest_scroll") == 9_000_000
+    assert get_buy_price("sengoku_mori_ranmaru_guest_scroll") == 3_000_000
     for scroll_key in SENGOKU_WORLD_UNIQUE_SCROLL_TARGETS:
-        assert get_buy_price(scroll_key) == 9_000_000
+        assert get_buy_price(scroll_key) == 6_000_000
 
 
 @pytest.mark.django_db
@@ -188,8 +188,8 @@ def test_sengoku_chest_drops_buxuedan_and_multiple_sengoku_cards(django_user_mod
             "quantity", flat=True
         )
     )
-    # 每箱保底掉落 1~3 张战国人物卡，5 箱合计必在 5~15 张之间
-    assert 5 <= card_total <= 15
+    # 每箱保底掉落 2~4 张战国人物卡，5 箱合计必在 10~20 张之间
+    assert 10 <= card_total <= 20
 
 
 @pytest.mark.django_db

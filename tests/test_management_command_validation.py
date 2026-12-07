@@ -285,8 +285,8 @@ def test_default_mission_templates_define_junior_mission_tiering():
             "enemy_technology": {"level": 10, "guest_level": 100, "guest_bonus": 0.82},
         },
         "manzu_ruqin": {
-            "difficulty": "advanced",
-            "enemy_technology": {"level": 10, "guest_level": 100, "guest_bonus": 0.95},
+            "difficulty": "intermediate",
+            "enemy_technology": {"level": 8, "guest_level": 80, "guest_bonus": 0.28},
         },
         "zhuiji_manzu": {
             "difficulty": "advanced",
@@ -512,7 +512,7 @@ def test_default_mission_templates_import_wanxian_niming_chain():
     assert "fengbang_torn_page" not in reward_item_keys(fengbang_payload)
     assert_random_group(
         fengbang_payload,
-        0.06,
+        0.1,
         1,
         {
             "equip_zhuxianjian": 1,
@@ -564,12 +564,12 @@ def test_default_mission_templates_import_zhuolu_zhongyuan():
             "equip_tianquankaijia": 50,
             "equip_yuhengkaijia": 50,
             "equip_kaiyangkaijia": 50,
-            "blueprint_chiyoujia": 20,
-            "equip_chiyouzhanxue": 15,
-            "equip_tuwujian": 10,
-            "equip_xuanyuanjian": 5,
-            "equip_longhuangguan": 4,
-            "chunqiu_coin": 386,
+            "blueprint_chiyoujia": 25,
+            "equip_chiyouzhanxue": 25,
+            "equip_tuwujian": 20,
+            "equip_xuanyuanjian": 15,
+            "equip_longhuangguan": 15,
+            "chunqiu_coin": 340,
             "experience_watermelon": 100,
             "yijinjing": 80,
             "xisuidan": 30,

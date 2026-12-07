@@ -1,10 +1,6 @@
 # 赛季创建时保存本配置快照；修改不会影响已经开始的赛季。
-max_guests: 3
+# 行动次数、出征门客上限等战役参数定义在 data/season_campaign.yaml。
 summon_pick_count: 3
-daily_actions: 6
-weekly_pve_cap: 30
-weekly_pvp_cap: 70
-pvp_daily_same_opponent: 1
 
 # 阵营依据明确的角色数据来源分类；不根据姓名或人物简介猜测。
 # 历史来源同 key 优先。神话、修仙、原创和基础乡民不进入候选名单。

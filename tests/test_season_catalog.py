@@ -38,8 +38,8 @@ def test_every_reward_and_shop_item_exists_in_real_item_catalog():
 
 def test_returned_rules_and_catalog_entries_cannot_mutate_cached_configuration():
     rules = catalog.load_rules()
-    rules["daily_actions"] = 100
-    assert catalog.load_rules()["daily_actions"] == 6
+    rules["summon_pick_count"] = 9
+    assert catalog.load_rules()["summon_pick_count"] == 3
     rewards = catalog.reward_catalog("fiction")
     rewards[0]["items"].clear()
     assert catalog.reward_catalog("fiction")[0]["items"]

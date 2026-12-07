@@ -143,7 +143,7 @@ def validate_arena_coop_rules(data: dict, *, file: str = "arena_coop_rules.yaml"
 
     runtime = data.get("runtime")
     if isinstance(runtime, dict):
-        for field_name in ("auto_start_scan_seconds", "virtual_fill_wait_seconds", "completed_retention_seconds"):
+        for field_name in ("virtual_fill_wait_seconds", "completed_retention_seconds"):
             value = runtime.get(field_name)
             if value is None:
                 continue

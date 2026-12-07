@@ -7,7 +7,6 @@ heroes:
     flavor: 影视改编作素素，原著作素女。她性情温柔，身处战国烽烟，却不失一颗安静而坚韧的心。她是项少龙早期相遇的红颜，以真心相待，不争锋头；后在乱世中为守节自尽。出自黄易小说《寻秦记》。
     default_gender: female
     default_morality: 85
-    recruitable: true
     growth_range:
     - 3
     - 7
@@ -23,7 +22,6 @@ heroes:
     flavor: 谷姿仙明艳温婉，情深而不失主见。她身处《覆雨翻云》的江湖暗潮，守得住自己的选择，也经得起风雨的推搡；温柔是她的底色，绝非她的软肋。她不是只会临窗叹气的闺中人，风雨真到门前，自有一番担当。出自黄易小说《覆雨翻云》。
     default_gender: female
     default_morality: 80
-    recruitable: true
     growth_range:
     - 3
     - 7
@@ -39,7 +37,6 @@ heroes:
     flavor: 纪惜惜是浪翻云的亡妻，琴艺与风骨俱佳。她早逝于江湖风雨，却在浪翻云心中留下经年不散的回响；那一场失去，改变了一个温润之人的剑道。人已不在，琴声却像旧梦，偏偏最会挑人心口落弦。出自黄易小说《覆雨翻云》。
     default_gender: female
     default_morality: 85
-    recruitable: true
     growth_range:
     - 3
     - 7
@@ -55,7 +52,6 @@ heroes:
     flavor: 乌廷芳出身赵国名门，性情明艳爽利，骄傲中自有真情。她与项少龙由冲突到相知，爱恨来得直，心意也守得真。其父乌应元为乌家堡堡主、牧马世家家主；她后随项少龙入秦，在秦国咸阳定居下来。出自黄易小说《寻秦记》。
     default_gender: female
     default_morality: 70
-    recruitable: true
     growth_range:
     - 3
     - 8
@@ -71,7 +67,6 @@ heroes:
     flavor: 赵倩为赵国宗室之女，受封公主，温婉之外更有一股不肯向乱世低头的勇气。她与项少龙几经波折，由疑忌走向相知，始终守着自尊与担当。她后来随项少龙赴秦，途中在红松林遭燕、韩及吕不韦伏兵射杀，未能抵达秦地。出自黄易小说《寻秦记》。
     default_gender: female
     default_morality: 75
-    recruitable: true
     growth_range:
     - 3
     - 7
@@ -87,7 +82,6 @@ heroes:
     flavor: 荆俊机敏善谋，胆气也不输人。追随项少龙闯荡战国，他常在险局中另辟生路；外表似乎玩世不恭，骨子里却把兄弟情义看得极重。敌人若想猜透他的心思，往往先得准备一副好算盘，可惜算盘未必够用。出自黄易小说《寻秦记》。
     default_gender: male
     default_morality: 70
-    recruitable: true
     growth_range:
     - 3
     - 7
@@ -103,7 +97,6 @@ heroes:
     flavor: 赵雅出身赵国王室，姿容与心计并重，深谙宫廷与权势的进退之道。她与项少龙纠葛颇深，柔情可以是真，算计也未必是假；在乱世里，她首先要保住的，是自己的位置与性命。她的笑意越温柔，旁人越该把退路留好。出自黄易小说《寻秦记》。
     default_gender: female
     default_morality: 40
-    recruitable: true
     growth_range:
     - 3
     - 7
@@ -119,7 +112,6 @@ heroes:
     flavor: 宋师道是岭南宋阀大公子，温润如玉、气度从容，颇有世家风范。他既习家传刀法，又善理阀中庶务与商道交涉，遇事不疾不徐、进退有度。生平痴情于傅君婥，纵知立场悬殊仍以礼相待，乱世之中难得守住一份君子本心。出自黄易小说《大唐双龙传》。
     default_gender: male
     default_morality: 82
-    recruitable: true
     growth_range:
     - 4
     - 7
@@ -135,7 +127,6 @@ heroes:
     flavor: 荣凤祥是东都洛阳名震商界的富商巨贾，表面上八面玲珑、广结达官贵人，暗地里却是魔门安插在中原的资深宿老。他精于财计商道与权谋斡旋，暗中操控洛阳帮派与黑市情报，笑脸背后藏着极深的算计与杀机。出自黄易小说《大唐双龙传》。
     default_gender: male
     default_morality: 24
-    recruitable: true
     growth_range:
     - 4
     - 7
@@ -151,7 +142,6 @@ heroes:
     flavor: 辟守玄是魔门真传道高手，昔年邪极宗四位成名宿老之一，身法诡异莫测、招式阴狠毒辣。他生性多疑好斗，与尤鸟倦等人既互相提防又屡屡勾结，为争夺邪帝舍利在中原掀起重重血雨，是白道豪杰极难防范的暗夜强敌。出自黄易小说《大唐双龙传》。
     default_gender: male
     default_morality: 20
-    recruitable: true
     growth_range:
     - 4
     - 7
@@ -167,7 +157,6 @@ heroes:
     flavor: 芭黛儿是来自西域的奇女子，容姿异域明艳，既有过人的胆识与外交手腕，又通晓西域秘术与江湖情报。她周旋于突厥、西域诸国与中原群雄之间，心思活络、进退自如，在错综复杂的丝路暗战中屡屡化险为夷。出自黄易小说《大唐双龙传》。
     default_gender: female
     default_morality: 55
-    recruitable: true
     growth_range:
     - 3
     - 7
@@ -183,7 +172,6 @@ heroes:
     flavor: 单琬晶是东溟派公主，单美仙爱女，自幼随母掌管海外兵械生意，养成骄傲果决的性子。她武艺承自东溟一脉，身法迅捷，出手狠辣不留余地；看似刁蛮难驯，实则重情重义，一旦认定了人，便肯顶着满城风雨相护到底。出自黄易小说《大唐双龙传》。
     default_gender: female
     default_morality: 68
-    recruitable: true
     growth_range:
     - 4
     - 7
@@ -199,7 +187,6 @@ heroes:
     flavor: 董淑妮出身洛阳名门董家，生得娇艳明媚，自小惯看权贵风云，极善揣摩人心与权衡利害。她曾对寇仲心生爱慕，却又在家族利益与乱世浮沉间左右摇摆。美貌与机变是她的护身符，在刀光剑影的东都城里步步为营。出自黄易小说《大唐双龙传》。
     default_gender: female
     default_morality: 48
-    recruitable: true
     growth_range:
     - 3
     - 6
@@ -215,7 +202,6 @@ heroes:
     flavor: 宣永原为海沙帮与江南义军出身的奇才，后追随寇仲投身少帅军，成为帐下极受倚重的军师与水师统领。他精通江河舟师调度、兵法奇谋与后勤整编，性情沉稳干练，在少帅军转战南北的数场恶战中屡出妙计。出自黄易小说《大唐双龙传》。
     default_gender: male
     default_morality: 78
-    recruitable: true
     growth_range:
     - 4
     - 7
@@ -231,7 +217,6 @@ heroes:
     flavor: 香玉山是巴陵香家少主，外表风度翩翩、出手阔绰，实则心术不正、野心极盛。他暗中经营人口贩卖与黑道勾当，与魔门及各方势力暗通款曲，极擅借刀杀人与权钱交易，在梁都与双龙展开了一场险象环生的暗战。出自黄易小说《大唐双龙传》。
     default_gender: male
     default_morality: 18
-    recruitable: true
     growth_range:
     - 3
     - 7
@@ -247,7 +232,6 @@ heroes:
     flavor: 尤鸟倦人称“倒行逆施”，原为邪极宗高手，行事向来反其道而行，专挑世人意想不到的角度下毒手。他身法怪异、招式阴狠，常在江湖浑水中趁火打劫，既敢算计正道豪杰，也敢与魔门同道勾心斗角，是令各方头痛的枭雄。出自黄易小说《大唐双龙传》。
     default_gender: male
     default_morality: 22
-    recruitable: true
     growth_range:
     - 4
     - 7
@@ -263,7 +247,6 @@ heroes:
     flavor: 边不负是阴癸派长老、祝玉妍师弟，人称“隐形人”，极擅敛息潜行与环刃奇招。他生性阴毒好色、心胸狭隘，常借阴癸派威势在暗处设局陷害江湖正道。虽品行卑劣，一身魔门内功与突袭手段却颇为棘手，不可小觑。出自黄易小说《大唐双龙传》。
     default_gender: male
     default_morality: 18
-    recruitable: true
     growth_range:
     - 4
     - 7
@@ -279,7 +262,6 @@ heroes:
     flavor: 金环真是魔门邪极宗宿老之一，容貌冶艳却心肠毒辣，一对金环兵刃既可近身搏杀，又能远程袭敌。她长年隐匿江湖暗中蓄力，为争夺邪帝舍利重出中原，行事诡诈多变，连同门宿敌亦不敢轻易背对她的锋芒。出自黄易小说《大唐双龙传》。
     default_gender: female
     default_morality: 22
-    recruitable: true
     growth_range:
     - 4
     - 7
@@ -295,7 +277,6 @@ heroes:
     flavor: 伏难陀是来自天竺的瑜伽武学宗师，也是跋锋寒早年习武的授业恩师。他专精天竺古法内功与奇诡拳脚，周身筋骨柔韧异常，发力角度常出中原武者意料。其性情冷傲孤僻，唯武道至上，曾随突厥势力南下与中原高手争锋。出自黄易小说《大唐双龙传》。
     default_gender: male
     default_morality: 48
-    recruitable: true
     growth_range:
     - 4
     - 7
@@ -311,7 +292,6 @@ heroes:
     flavor: 嘉祥是佛门四大圣僧之一，佛学造诣精深，禅功修为浑厚纯正，在天下白道武林中素享盛名。他随慈航静斋与净念禅院奔走于乱世之中，以佛门定力护持正道、平息魔门风波，既能辩法安人心，也能施展佛门绝学退敌。出自黄易小说《大唐双龙传》。
     default_gender: male
     default_morality: 88
-    recruitable: true
     growth_range:
     - 4
     - 7
@@ -327,7 +307,6 @@ heroes:
     flavor: 任少名是铁骑会帮主，雄踞竟陵一带，麾下精骑云集、号令严明。他出身世家又久历沙场，枪法与统兵之道俱有章法，一心欲趁隋末乱局逐鹿中原。虽在竟陵一役败于双龙与少帅军之手，其枭雄气概仍令对手不敢轻视。出自黄易小说《大唐双龙传》。
     default_gender: male
     default_morality: 45
-    recruitable: true
     growth_range:
     - 4
     - 7
@@ -343,7 +322,6 @@ heroes:
     flavor: 云玉真是巨鲲帮帮主，容貌冶艳、八面玲珑，以一介女子之身掌管漕运大帮，手段颇为老辣。她初时周旋于宇文化及与双龙之间，处处权衡利益，后来在乱世大潮中看清人心向背，几番相助寇仲，显露出江湖奇女子的果敢。出自黄易小说《大唐双龙传》。
     default_gender: female
     default_morality: 55
-    recruitable: true
     growth_range:
     - 3
     - 7
@@ -359,7 +337,6 @@ heroes:
     flavor: 虚夜月是鬼王虚若无的掌上明珠，生性古灵精怪、爱憎分明，一身家传轻功与剑法灵巧多变。她初入江湖便与韩柏结下不解之缘，嘴上不饶人，心里却把情义看得极重。风雨来临时从不退缩，总能以笑声冲散几分江湖肃杀。出自黄易小说《覆雨翻云》。
     default_gender: female
     default_morality: 80
-    recruitable: true
     growth_range:
     - 4
     - 7
@@ -375,7 +352,6 @@ heroes:
     flavor: 上官鹰是怒蛟帮少帮主，接掌庞大水帮基业后一心欲与浪翻云比肩，一度因心性猜忌险遭强敌离间。历经怒蛟岛血火劫难之后，他彻底看清江湖险恶与兄弟真情，挥兵御敌、重振帮威，展现出一方帮主应有的担当。出自黄易小说《覆雨翻云》。
     default_gender: male
     default_morality: 65
-    recruitable: true
     growth_range:
     - 4
     - 7
@@ -391,7 +367,6 @@ heroes:
     flavor: 寒碧翠是怒蛟帮女中豪杰，英姿飒爽、剑法犀利，在帮中素有威望。她倾心于戚长征，却不作寻常儿女态，每逢怒蛟岛遇险便提剑上阵、与诸兄弟并肩死战。江湖风浪再大，她都守着怒蛟旗帜与心中所爱，毫不动摇。出自黄易小说《覆雨翻云》。
     default_gender: female
     default_morality: 78
-    recruitable: true
     growth_range:
     - 3
     - 7
@@ -407,7 +382,6 @@ heroes:
     flavor: 凌战天是怒蛟帮副帮主，浪翻云与上官鹰的铁血兄弟，人称怒蛟岛的定海神针。他性格刚烈沉稳，练就一身铜皮铁骨般的硬功与重兵器绝技，驻守水寨御敌无数。只要凌战天立在城头，敌人便知想踏平怒蛟岛绝非易事。出自黄易小说《覆雨翻云》。
     default_gender: male
     default_morality: 82
-    recruitable: true
     growth_range:
     - 4
     - 7
@@ -423,7 +397,6 @@ heroes:
     flavor: 白芳华出身江南名门，性情温婉娴静而极有韧性，琴书才情俱佳。她与风行烈相知相恋，即便面对魔师宫与各方势力的重重追杀，依旧不离不弃、沉静相守。乱世飘萍之中，她的聪慧与柔情是风行烈最温暖的归处。出自黄易小说《覆雨翻云》。
     default_gender: female
     default_morality: 84
-    recruitable: true
     growth_range:
     - 3
     - 6
@@ -439,7 +412,6 @@ heroes:
     flavor: 善柔原为墨家门下，后沦为战国乱世中的顶尖女刺客，身手矫捷、剑法冷冽。她是项少龙初临战国时最先结识的江湖人，表面冷漠重利，骨子里却藏着侠女心肠。多次暗中救护项少龙脱险，爱意深藏剑锋之下而不言。出自黄易小说《寻秦记》。
     default_gender: female
     default_morality: 65
-    recruitable: true
     growth_range:
     - 4
     - 7
@@ -455,7 +427,6 @@ heroes:
     flavor: 琴清是秦国少有的博学才女，曾任公子嬴政太傅，端庄清雅、见识卓绝。她虽为守节寡妇，却不拘礼教成见，与项少龙论史谈兵、心意相通。在咸阳暗潮汹涌的宫廷政局中，她以冷静与智慧助项少龙屡破危局。出自黄易小说《寻秦记》。
     default_gender: female
     default_morality: 85
-    recruitable: true
     growth_range:
     - 4
     - 7
@@ -471,7 +442,6 @@ heroes:
     flavor: 陶方是乌家堡大总管，精明干练、阅历极深，上通列国商路，下管牧场家业。他慧眼识珠，最早看重项少龙的不凡本领，此后一路鼎力扶持，在赵、秦两国之间为其打点人脉、筹措银钱，是最令人放心的老成谋士。出自黄易小说《寻秦记》。
     default_gender: male
     default_morality: 78
-    recruitable: true
     growth_range:
     - 3
     - 7
@@ -487,7 +457,6 @@ heroes:
     flavor: 高彦人称“大嘴巴”，是边荒集里消息最灵通的活地图，也是燕飞过命的生死兄弟。他平日插科打诨、嘴上没个把门，关键时刻却胆大心细，极擅刺探敌情与随机应变。边荒集风波迭起，少了他这张嘴与这颗脑袋便少了一半生机。出自黄易小说《边荒传说》。
     default_gender: male
     default_morality: 75
-    recruitable: true
     growth_range:
     - 3
     - 7
@@ -503,7 +472,6 @@ heroes:
     flavor: 慕容战是边荒集声名赫赫的传奇猛将，出身鲜卑名族却洒脱不羁，与燕飞、刘裕结为莫逆之交。他使一口大刀刚猛无俦，沙场冲阵所向披靡，既能率领边荒义士血战强敌，也重江湖情义，是乱世中最痛快的铁血汉子。出自黄易小说《边荒传说》。
     default_gender: male
     default_morality: 76
-    recruitable: true
     growth_range:
     - 4
     - 7
@@ -519,7 +487,6 @@ heroes:
     flavor: 白清儿是阴癸派年轻一代的娇艳妖女，婠婠师妹，修习天魔大法与魅惑秘术，最擅察言观色与暗处施毒计。她虽不及师姐那般深不可测，却同样心狠手辣、机变百出，在洛阳与关中屡次替魔门刺探机密、搅动风云。出自黄易小说《大唐双龙传》。
     default_gender: female
     default_morality: 24
-    recruitable: true
     growth_range:
     - 4
     - 7
@@ -535,7 +502,6 @@ heroes:
     flavor: 江海流是边荒集第一大帮边荒帮帮主，豪迈仗义、武功高绝，凭一双铁拳与过人威望在南北夹缝中撑起一片法外净土。他极重江湖道义，对燕飞与边荒群雄多有照拂，面对胡汉强敌来犯始终迎锋而立，是一方绿林巨擘。出自黄易小说《边荒传说》。
     default_gender: male
     default_morality: 78
-    recruitable: true
     growth_range:
     - 4
     - 7
@@ -552,7 +518,6 @@ heroes:
     flavor: 滕翼是项少龙早年结识的生死兄弟，为人沉稳寡言，重义守诺。他武艺扎实，临阵能独当一面，平日里又肯替同伴收拾残局，是队伍中极可倚重的人物；项少龙辗转列国、立足关中，多得其臂助。出自黄易小说《寻秦记》。
     default_gender: male
     default_morality: 80
-    recruitable: true
     growth_range:
     - 5
     - 9
@@ -568,7 +533,6 @@ heroes:
     flavor: 宋鲁是宋阀高手，性情豪迈爽直，重诺重义。乱世行军，他能冲锋，也能稳住阵脚；论绝世锋芒或许不抢头彩，论可靠二字却少有人能与他争。这样的兄弟，江湖上很难遇到，遇到后最好别轻易弄丢。出自黄易小说《大唐双龙传》。
     default_gender: male
     default_morality: 80
-    recruitable: true
     growth_range:
     - 5
     - 9
@@ -584,7 +548,6 @@ heroes:
     flavor: 沈落雁是瓦岗军中以智计闻名的女军师，人称“俏军师”。她容色出众，更善审时度势、布局用间，辅佐李密周旋于群雄之间。乱世之中，谋士的冷静与身不由己的无奈在她身上并存。出自黄易小说《大唐双龙传》。
     default_gender: female
     default_morality: 60
-    recruitable: true
     growth_range:
     - 5
     - 9
@@ -600,7 +563,6 @@ heroes:
     flavor: 单美仙是东溟派掌门，性情刚烈，行事果断，兼有江湖女子的英气与威势。她掌一派、历风波，不靠谁的怜惜立足，遇事更习惯自己拔剑解决。若她说“此事到此为止”，通常只是提醒对方先把遗言想好。出自黄易小说《大唐双龙传》。
     default_gender: female
     default_morality: 70
-    recruitable: true
     growth_range:
     - 5
     - 9
@@ -616,7 +578,6 @@ heroes:
     flavor: 侯希白是花间派传人，人称“多情公子”，一柄美人扇不离手，画笔与武功都颇有风流。看似爱花惜美、潇洒不羁，实则心怀正义，重朋友、知进退。别人以画留名，他偶尔还顺手用画迷惑对手。出自黄易小说《大唐双龙传》。
     default_gender: male
     default_morality: 70
-    recruitable: true
     growth_range:
     - 5
     - 9
@@ -632,7 +593,6 @@ heroes:
     flavor: 范良极号称盗王，行事诡奇，身法与心思一样难捉摸。虽有一身绝顶武学，他却不肯把自己拴在任何旗号之下，时而出手，时而旁观，叫敌友都摸不准他的算盘。江湖最怕的不是高手笑，而是高手笑完还不说打算做什么。出自黄易小说《覆雨翻云》。
     default_gender: male
     default_morality: 45
-    recruitable: true
     growth_range:
     - 6
     - 9
@@ -648,7 +608,6 @@ heroes:
     flavor: 杨虚彦是魔门补天阁传人，人称“影子刺客”。他精于潜行、易容与一击毙命，常把真实身份与杀意一同藏进暗处；出手时如阴影自墙上落下，防不胜防。其行事冷峻寡言，游走于各方势力之间，是《大唐双龙传》中极难捉摸的杀手。出自黄易小说《大唐双龙传》。
     default_gender: male
     default_morality: 25
-    recruitable: true
     growth_range:
     - 5
     - 9
@@ -664,7 +623,6 @@ heroes:
     flavor: 连晋本是剑术高手，锋芒颇盛，却因野心与怨恨一步步走上歧路。他曾投身赵国权贵门下，凭剑术谋取地位；与项少龙结怨后屡次暗施辣手，阴狠之处较剑法更甚。他善于借势，也敢以险招搏命，在赵国朝堂与江湖之间周旋。出自黄易小说《寻秦记》。
     default_gender: male
     default_morality: 25
-    recruitable: true
     growth_range:
     - 5
     - 9
@@ -680,7 +638,6 @@ heroes:
     flavor: 任青媞是天师道圣女、孙恩爱徒，冷艳孤高、武学天赋极高，深得天师道绝学真传。她奉师命统领教中精锐周旋南北，行事果决狠辣，与燕飞等人几番生死交锋，既展现出一代女高手的凌厉锋芒，亦暗藏难言情劫。出自黄易小说《边荒传说》。
     default_gender: female
     default_morality: 42
-    recruitable: true
     growth_range:
     - 5
     - 9
@@ -696,7 +653,6 @@ heroes:
     flavor: 傅君婥是高句丽奕剑大师傅采林首徒，剑术超群、清艳绝伦。她奉师命潜入中原行刺杨广，机缘巧合下收留并照拂年少的寇仲与徐子陵，被双龙视若慈母。为护两兄弟免遭宇文化及毒手，她力战殉身，成为双龙一生难忘的羁绊。出自黄易小说《大唐双龙传》。
     default_gender: female
     default_morality: 85
-    recruitable: true
     growth_range:
     - 5
     - 9
@@ -712,7 +668,6 @@ heroes:
     flavor: 解晖是巴蜀独尊堡堡主，川中第一豪门领袖，威震西南武林数十载。他武功深沉霸道，更兼城府深厚、精于纵横权衡，坐镇蜀中静观隋末天下易主，既能以强横武力震慑魔门宵小，亦懂审时度势保全一族兴盛。出自黄易小说《大唐双龙传》。
     default_gender: male
     default_morality: 60
-    recruitable: true
     growth_range:
     - 5
     - 9
@@ -728,7 +683,6 @@ heroes:
     flavor: 岳山号称“霸刀”，乃隋唐之际威震江湖的一代刀道名宿，一手换日大法与霸刀绝学刚猛无俦。当年他曾与天刀宋缺一战惜败，此后远隐潜修，其留下的霸刀威名仍令魔门天君席应闻风色变，堪称刀中豪杰。出自黄易小说《大唐双龙传》。
     default_gender: male
     default_morality: 65
-    recruitable: true
     growth_range:
     - 6
     - 9
@@ -744,7 +698,6 @@ heroes:
     flavor: 曲傲人称“铁勒飞鹰”，雄踞草原铁勒部，乃仅次于三大宗师的塞外绝顶高手。他一身长生诀觊觎之心与霸道掌法同样凌厉，曾亲率众徒南下中原与双龙及跋锋寒死斗。性情高傲狠辣，却也有草原霸主不肯低头的凶悍气势。出自黄易小说《大唐双龙传》。
     default_gender: male
     default_morality: 35
-    recruitable: true
     growth_range:
     - 6
     - 9
@@ -760,7 +713,6 @@ heroes:
     flavor: 纪千千是东晋建康城名动天下的第一才女与名妓，色艺双绝、气度高华，令谢安、燕飞等南北豪杰皆为之倾倒。她身处乱世漩涡，却能以从容与大义周旋于群雄之间，与燕飞生死相许，成为边荒烽火中最耀眼的一抹绝色。出自黄易小说《边荒传说》。
     default_gender: female
     default_morality: 84
-    recruitable: true
     growth_range:
     - 5
     - 9
@@ -776,7 +728,6 @@ heroes:
     flavor: 柳摇枝是花间派当代传人，人称“花贼”，轻功身法冠绝当世，行事风流诡奇、亦正亦邪。他既继承了魔门花间一脉的绝顶武学，又偏偏不肯受庞斑与域外势力驱使，在明初江湖里来去如风，令敌友皆难测其深浅。出自黄易小说《覆雨翻云》。
     default_gender: male
     default_morality: 48
-    recruitable: true
     growth_range:
     - 6
     - 9
@@ -792,7 +743,6 @@ heroes:
     flavor: 靳冰云是慈航静斋高徒，清丽冷艳、剑心澄明。她奉师门之命化作庞斑剑下情劫，孤身入魔师宫侍奉左右，以无上定力与牺牲精神替天下正道争取二十年喘息之机。一剑在手既藏冰雪寒意，亦含大义柔情。出自黄易小说《覆雨翻云》。
     default_gender: female
     default_morality: 84
-    recruitable: true
     growth_range:
     - 6
     - 9
@@ -808,7 +758,6 @@ heroes:
     flavor: 端木菱是大周神都名门出身的奇女子，容貌清雅、聪慧过人，既擅琴棋智计，亦习得高明剑艺。她在武周权争与塞外暗潮交织的险局中与龙鹰相知同行，屡屡以敏锐洞察识破阴谋，堪称盛唐江湖难得的红颜智囊。出自黄易小说《日月当空》。
     default_gender: female
     default_morality: 80
-    recruitable: true
     growth_range:
     - 5
     - 9
@@ -824,7 +773,6 @@ heroes:
     flavor: 里赤媚是天命教教主，魔师庞斑座下第一大将，修炼天魅凝阴大法，身法如鬼魅难测。他纵横中原与塞外，杀人无声无息，曾数度逼得怒蛟帮与正道高手陷入绝境。虽甘居庞斑之下，其武学造诣已足以震慑当世武林。出自黄易小说《覆雨翻云》。
     default_gender: male
     default_morality: 22
-    recruitable: true
     growth_range:
     - 6
     - 9
@@ -840,7 +788,6 @@ heroes:
     flavor: 程苍古是边荒集最负盛名的绝顶剑手，人称“边荒第一快剑”，剑势冷冽如秋霜，出手瞬息即分生死。他性情孤傲却极重诺言，与燕飞、慕容战并肩血战胡汉强敌，在边荒烽火中以一柄长剑刻下不朽侠名。出自黄易小说《边荒传说》。
     default_gender: male
     default_morality: 74
-    recruitable: true
     growth_range:
     - 6
     - 9
@@ -856,7 +803,6 @@ heroes:
     flavor: 曹秋道是战国末年齐国第一剑客、稷下学宫供奉，剑术出神入化，被公认为当世剑道宗师。他平素淡泊名利，唯痴迷于剑理极限，与项少龙一见如故、惺惺相惜。其剑势大巧不工、随心所欲，令七国武者无不仰望。出自黄易小说《寻秦记》。
     default_gender: male
     default_morality: 78
-    recruitable: true
     growth_range:
     - 6
     - 9
@@ -872,7 +818,6 @@ heroes:
     flavor: 纪嫣然才情出众，既有倾城之色，也有洞察时局的聪慧。她与项少龙相知相守，在战国乱世中不只以柔情相伴，更以胆识与谋略护住彼此。才女若只会吟诗，那是世人的误会；诗文之外，她还藏着一柄不肯低头的剑。出自黄易小说《寻秦记》。
     default_gender: female
     default_morality: 75
-    recruitable: true
     growth_range:
     - 6
     - 9
@@ -888,7 +833,6 @@ heroes:
     flavor: 宋玉致出身岭南宋阀，明丽而有主见，是寇仲心中难以割舍的牵挂。乱世之中，她并非只在后方等待，而是以自己的立场与坚韧守住家国和真情。能让少帅在江山与儿女情之间反复掂量，这分量自然不轻。出自黄易小说《大唐双龙传》。
     default_gender: female
     default_morality: 80
-    recruitable: true
     growth_range:
     - 6
     - 9
@@ -904,7 +848,6 @@ heroes:
     flavor: 商秀珣是飞马牧场场主，爽朗果决，既能驭马，也能驭住一方势力。她不以柔弱示人，面对乱世与情感都敢作敢当；徐子陵与她的相遇，少不了风波，也少不了真心。牧场账本和江湖刀光，她一样都不肯交给别人代管。出自黄易小说《大唐双龙传》。
     default_gender: female
     default_morality: 75
-    recruitable: true
     growth_range:
     - 5
     - 9
@@ -920,7 +863,6 @@ heroes:
     flavor: 虚若无人称“鬼王”，是朱元璋最为倚重的谋臣与心腹，长年居于鬼王府中运筹帷幄。他看似病弱文雅，实则深藏绝世武功与过人胆识，洞悉朝堂暗流与江湖格局。每逢大明倾危之际，总能以奇谋稳住大局，令魔师宫也忌惮三分。出自黄易小说《覆雨翻云》。
     default_gender: male
     default_morality: 72
-    recruitable: true
     growth_range:
     - 6
     - 9
@@ -936,7 +878,6 @@ heroes:
     flavor: 单玉如是媚宗宗主，天命教中的红粉军师，容色倾城而心肠狠辣。她精于魅惑之术与纵横捭阖的阴谋，常以温柔乡作陷阱，令无数江湖好手神魂颠倒、身败名裂。在庞斑南下中原的大局中，她是暗线布局里最毒的一枚棋子。出自黄易小说《覆雨翻云》。
     default_gender: female
     default_morality: 20
-    recruitable: true
     growth_range:
     - 5
     - 9
@@ -952,7 +893,6 @@ heroes:
     flavor: 元宗是战国末年墨家巨子，一身墨子剑法已臻化境，胸怀兼爱非攻之志。他因门派内变遭严平等人追杀，临危之际将墨子剑法与巨子令传付项少龙，托其匡扶侠义。虽未能亲见乱世止戈，其风骨与剑道却借后人传扬七国。出自黄易小说《寻秦记》。
     default_gender: male
     default_morality: 88
-    recruitable: true
     growth_range:
     - 5
     - 9
@@ -968,7 +908,6 @@ heroes:
     flavor: 兰特本是边陲默默无闻的少年，凭借过人悟性与不屈意志，历经血战磨砺终成纵横大陆的传奇大剑师。他手持神剑迎战巫帝与异族大军，以一己之力改写净土存亡之局，既有统帅千军的豪情，也有直指剑道极境的孤勇。出自黄易小说《大剑师传奇》。
     default_gender: male
     default_morality: 80
-    recruitable: true
     growth_range:
     - 6
     - 9
@@ -985,7 +924,6 @@ heroes:
     flavor: 祝玉妍是阴癸派宗主，魔门中极具威势的高手，修习天魔大法，心思深沉、手段凌厉。她与慈航静斋争斗多年，又与石之轩有一段纠缠难解的旧情，恩义与怨恨早已分不清。她收婠婠为徒，把阴癸派的野心与骄傲一并传下。她若肯对你温柔，多半是棋局已经落子。出自黄易小说《大唐双龙传》。
     default_gender: female
     default_morality: 25
-    recruitable: true
     growth_range:
     - 7
     - 11
@@ -1001,7 +939,6 @@ heroes:
     flavor: 厉若海号称“枪王”，是邪异门主，也是风行烈的授业恩师。他一杆丈二红枪纵横江湖，枪法凌厉霸道，性情孤高，不拘正邪名目。为掩护风行烈等人脱身，他明知不敌仍向庞斑发起决战，以燎原枪法燃尽最后生机。出自黄易小说《覆雨翻云》。
     default_gender: male
     default_morality: 50
-    recruitable: true
     growth_range:
     - 7
     - 11
@@ -1017,7 +954,6 @@ heroes:
     flavor: 秦梦瑶是慈航静斋传人，清雅出尘而心志坚定。她奉师门之命入世，修习慈航剑典，一举一动都关系着天下气运；与韩柏相遇后，她在相处中逐渐面对自己的情意，也在师门使命与个人心愿之间艰难取舍。出自黄易小说《覆雨翻云》。
     default_gender: female
     default_morality: 80
-    recruitable: true
     growth_range:
     - 7
     - 11
@@ -1033,7 +969,6 @@ heroes:
     flavor: 石之轩人称“邪王”，兼具花间派与补天阁两脉绝学，是魔门最令人忌惮的宗师之一。他才智、武功皆深不可测，却因人格分裂与旧日情仇在正邪之间反复沉浮；石青璇是他无法割舍的女儿，也是他人性尚存的证明。对手若以为他只有一张面孔，通常已经输了半局。出自黄易小说《大唐双龙传》。
     default_gender: male
     default_morality: 40
-    recruitable: true
     growth_range:
     - 7
     - 11
@@ -1049,7 +984,6 @@ heroes:
     flavor: 宁道奇号“散人”，是中原三大宗师之一，道门修为与武学造诣皆已入化境。他平日飘然世外，却与慈航静斋渊源深厚，在天下大势的关键处屡有出手。其散手八扑看似平淡，实则变化无穷，曾与宋缺等绝顶高手比武争锋。出自黄易小说《大唐双龙传》。
     default_gender: male
     default_morality: 85
-    recruitable: true
     growth_range:
     - 7
     - 11
@@ -1065,7 +999,6 @@ heroes:
     flavor: 师妃暄是慈航静斋传人，奉师门之命入世择天下明主，肩负的是江山而非一人一剑。她清冷自持，武功与心志皆不凡，却在徐子陵面前第一次真正触及儿女情长。她最终选择成全大局，把私人情意留在身后。她的难处不在不会选择，而在每个选择都要付出代价。出自黄易小说《大唐双龙传》。
     default_gender: female
     default_morality: 90
-    recruitable: true
     growth_range:
     - 7
     - 11
@@ -1081,7 +1014,6 @@ heroes:
     flavor: 婠婠是阴癸派圣女，祝玉妍的弟子，天资、容貌与心机皆属上乘。她修习天魔大法，视师妃暄为宿敌，行事妖娆多变，却并非只知以美色惑人。她与徐子陵几番纠缠，骄傲、执着与立场一层层显出锋芒；纵有心动，也不肯轻易低头。她笑得越甜，旁人越该先护好心神。出自黄易小说《大唐双龙传》。
     default_gender: female
     default_morality: 55
-    recruitable: true
     growth_range:
     - 7
     - 11
@@ -1097,7 +1029,6 @@ heroes:
     flavor: 寇仲出身扬州草莽，与徐子陵同习《长生诀》，却怀着一颗逐鹿天下的帝王之心。他创建少帅军，在群雄争霸中从街头少年杀到一方少帅；豪气、机变与野心同在，也始终把兄弟和宋玉致放在心上。若江山只能选一件，他偏要先问问心上人答不答应。出自黄易小说《大唐双龙传》。
     default_gender: male
     default_morality: 70
-    recruitable: true
     growth_range:
     - 7
     - 11
@@ -1113,7 +1044,6 @@ heroes:
     flavor: 徐子陵与寇仲同修《长生诀》，却走上远离争霸、追求天人合一的道路。他性情淡泊，悟性通透，武功臻于化境仍不以强凌人；与师妃暄的情缘，则是他求道途中最难放下的一缕尘心。一个要打天下，一个想看破天下，兄弟俩连志向都能走成两条路。出自黄易小说《大唐双龙传》。
     default_gender: male
     default_morality: 85
-    recruitable: true
     growth_range:
     - 7
     - 11
@@ -1129,7 +1059,6 @@ heroes:
     flavor: 浪翻云人称“覆雨剑”，是《覆雨翻云》中站在武道绝巅的剑客。他出身怒蛟帮，与纪惜惜相知相惜，纪惜惜之死却令他心如寒灰。多年沉潜之后，他将悲痛化入剑道，最终与庞斑在拦江岛一战，两人双双破碎虚空。看似只递一剑，实则那一剑之前，已经走过半生风雨。出自黄易小说《覆雨翻云》。
     default_gender: male
     default_morality: 70
-    recruitable: true
     growth_range:
     - 8
     - 11
@@ -1145,7 +1074,6 @@ heroes:
     flavor: 毕玄人称“武尊”，是纵横草原的绝顶高手，与宁道奇、傅采林并列当世三大宗师。他出身突厥，修炼炎阳奇功，武学刚猛炽烈，气势如大漠烈日，一拳既出便带着焚尽万物的威压。他重视武者尊严，哪怕与中原高手为敌，也不失堂堂之风。出自黄易小说《大唐双龙传》。
     default_gender: male
     default_morality: 60
-    recruitable: true
     growth_range:
     - 6
     - 11
@@ -1161,7 +1089,6 @@ heroes:
     flavor: 傅采林是高句丽国师，人称“奕剑大师”，以奕剑术名震天下。他把棋理化入剑道，落子如剑、出剑如棋，招式之间尽是全局算计。他门下弟子傅君婥等人也曾入中原行走，牵动隋末群雄的局势。与中原高手相逢时，他争的是剑道高下，也守着一代宗师的风骨。出自黄易小说《大唐双龙传》。
     default_gender: male
     default_morality: 65
-    recruitable: true
     growth_range:
     - 6
     - 11
@@ -1177,7 +1104,6 @@ heroes:
     flavor: 韩柏是《覆雨翻云》的主角，原本只是市井少年，却因一场机缘卷入魔门与正道的棋局。他性情洒脱、重情重义，既有风流本事，也有关键时刻扛事的担当。他与秦梦瑶的情缘几经波折；因身负魔种，他屡遭魔门与正道高手追索。出自黄易小说《覆雨翻云》。
     default_gender: male
     default_morality: 68
-    recruitable: true
     growth_range:
     - 7
     - 11
@@ -1193,7 +1119,6 @@ heroes:
     flavor: 庞斑人称“魔师”，是《覆雨翻云》中压得群雄屏息的绝世高手。他统御魔师宫，修成道心种魔大法，野心、武学与气魄俱臻巅峰。他与浪翻云在拦江岛的一战，早已不只是胜负，更像两条武道的正面相撞；最终两人同证破碎虚空。出自黄易小说《覆雨翻云》。
     default_gender: male
     default_morality: 25
-    recruitable: true
     growth_range:
     - 8
     - 11
@@ -1209,7 +1134,6 @@ heroes:
     flavor: 厉工号称“血手”，乃南宋末年威震武林的绝世魔道宗师，毕生痴迷武道极境，以血手印横行天下未逢抗手。他苦修紫血大法十载后挑战无上宗师令东来，终在十绝关前受其点化、勘破生死执念，是距离破碎虚空仅一步之遥的传奇人物。出自黄易小说《破碎虚空》。
     default_gender: male
     default_morality: 45
-    recruitable: true
     growth_range:
     - 7
     - 11
@@ -1225,7 +1149,6 @@ heroes:
     flavor: 燕飞是边荒集走出的传奇剑客，手执蝶恋花神剑，生性洒脱重义，与刘裕、慕容战共抗南北强敌。他因缘际会融合丹劫奇功与天道感悟，在战火连天的东晋乱世里一路破境登峰，最终与孙恩决战后破碎虚空，留名武道青史。出自黄易小说《边荒传说》。
     default_gender: male
     default_morality: 85
-    recruitable: true
     growth_range:
     - 7
     - 11
@@ -1241,7 +1164,6 @@ heroes:
     flavor: 向雨田号称“邪帝”，乃魔门数百年来最惊才绝艳的旷世奇才，唯二练成道心种魔大法极境之人。他早在东晋边荒时代便纵横天下，游戏红尘、不拘正邪，连魔门圣舍利亦由其亲手留存，是贯穿黄易多部奇书的神话级宗师。出自黄易小说《边荒传说》。
     default_gender: male
     default_morality: 50
-    recruitable: true
     growth_range:
     - 8
     - 11
@@ -1257,7 +1179,6 @@ heroes:
     flavor: 龙鹰是邪帝向雨田隔代传人，身负道心种魔大法，在大周盛唐交错的风云里潇洒入世。他机变百出、风流不羁，既敢与武周权贵周旋，也能以魔种真气抗衡塞外强敌，在庙堂暗战与江湖剑影间闯出一条唯我独尊的奇路。出自黄易小说《日月当空》。
     default_gender: male
     default_morality: 62
-    recruitable: true
     growth_range:
     - 7
     - 11
@@ -1273,7 +1194,6 @@ heroes:
     flavor: 风过庭是净土大陆声名最盛的绝顶大剑师，亦是引领兰特踏上剑道巅峰的恩师与明灯。他剑术通神、兵法超群，面对巫帝大军压境以一己之力撑起人类防线，其超然气度与绝世剑意成为整片大陆敬仰的丰碑。出自黄易小说《大剑师传奇》。
     default_gender: male
     default_morality: 88
-    recruitable: true
     growth_range:
     - 7
     - 11
@@ -1289,7 +1209,6 @@ heroes:
     flavor: 跋锋寒来自草原，是纵横塞外的绝顶高手，豪迈不羁，尊重强者，也守自己的规矩。与寇仲、徐子陵相识后，他由对手成为惺惺相惜的朋友，立场可以相争，侠气却不必相让。草原的风教他快，江湖的交锋教他敬。出自黄易小说《大唐双龙传》。
     default_gender: male
     default_morality: 70
-    recruitable: true
     growth_range:
     - 7
     - 11
@@ -1305,7 +1224,6 @@ heroes:
     flavor: 风行烈是枪王厉若海门下的传人，性情磊落，枪法凌厉。师门风云与江湖血火磨出他的坚忍，却没有磨掉他的赤子之心；他行事干脆，认定的情义便不会轻易放手。这样的枪，刺出去是锋芒，收回来是分寸。出自黄易小说《覆雨翻云》。
     default_gender: male
     default_morality: 75
-    recruitable: true
     growth_range:
     - 7
     - 11
@@ -1321,7 +1239,6 @@ heroes:
     flavor: 鹰缘是布达拉宫一代活佛，德高望重、佛法精深，更身怀高深莫测的密宗奇功。他早已看破世间名利与正邪纷争，静观天下气运流转，曾以禅机与佛理点化秦梦瑶与韩柏，助其勘破武道心障，是超然物外的得道高僧。出自黄易小说《覆雨翻云》。
     default_gender: male
     default_morality: 90
-    recruitable: true
     growth_range:
     - 7
     - 11
@@ -1337,7 +1254,6 @@ heroes:
     flavor: 八师巴是蒙古密宗第一大宗师，修成变天击地大法，精神修为与武道境界皆已逼近天人之限。他深谋远虑、气度恢弘，为阻中原武道崛起亲赴惊雁宫外与传鹰决战。那一役超越了凡俗胜负，成为破碎虚空一脉的千古绝唱。出自黄易小说《破碎虚空》。
     default_gender: male
     default_morality: 55
-    recruitable: true
     growth_range:
     - 7
     - 11
@@ -1355,7 +1271,6 @@ heroes:
     flavor: 传鹰是《破碎虚空》的主角，南宋末年崛起于江湖的绝顶刀客。他因缘际会进入惊雁宫，参悟战神图录之秘，手持鹰刀纵横乱世。少年意气与绝世武学在他身上汇成一条求道之路，尽头不是称霸，而是破碎虚空、超越武道极境。他最终踏空而去，只留给江湖一个背影。出自黄易小说《破碎虚空》。
     default_gender: male
     default_morality: 75
-    recruitable: true
     growth_range:
     - 9
     - 14
@@ -1372,7 +1287,6 @@ heroes:
     flavor: 项少龙本是现代特种部队成员，一场时空实验将他抛回战国末年。他凭训练有素的身手、后世见识与临机应变，在七国风云中步步求生，既卷入权谋厮杀，也结识红颜知己。他辅佐少年嬴政登上秦王之位，最终在功成之后选择远离庙堂。这场穿越不是换一处江湖，而是骤然接手战国乱局。出自黄易小说《寻秦记》。
     default_gender: male
     default_morality: 75
-    recruitable: true
     growth_range:
     - 8
     - 14
@@ -1389,7 +1303,6 @@ heroes:
     flavor: 令东来是黄易武侠中破碎虚空的传奇宗师，事迹多留在前辈高手的追述里。他不以称霸江湖为志，而是一心以武入道，追寻越过凡尘的终极境界；其留下的武学与行踪，都成了后世高手仰望的谜。出自黄易小说《破碎虚空》。
     default_gender: male
     default_morality: 75
-    recruitable: true
     growth_range:
     - 9
     - 14

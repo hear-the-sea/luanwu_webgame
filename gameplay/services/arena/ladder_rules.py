@@ -130,7 +130,6 @@ def load_arena_ladder_rules() -> dict[str, Any]:
 
     return {
         "season": {
-            "anchor_date": str(season_raw.get("anchor_date") or "2026-12-06").strip(),
             "duration_days": _int(season_raw.get("duration_days"), 45, minimum=1),
             "initial_score": _int(season_raw.get("initial_score"), 0, minimum=0),
             "min_score": _int(season_raw.get("min_score"), 0, minimum=0),

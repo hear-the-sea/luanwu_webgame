@@ -49,12 +49,12 @@ def test_chiyou_chest_guarantees_card_and_exactly_one_weighted_extra_reward():
     expected = {key: (50, 1) for key in ARMOR_KEYS}
     expected.update(
         {
-            "blueprint_chiyoujia": (20, 1),
-            "equip_chiyouzhanxue": (15, 1),
-            "equip_tuwujian": (10, 1),
-            "equip_xuanyuanjian": (5, 1),
-            "equip_longhuangguan": (4, 1),
-            "chunqiu_coin": (386, 2),
+            "blueprint_chiyoujia": (25, 1),
+            "equip_chiyouzhanxue": (25, 1),
+            "equip_tuwujian": (20, 1),
+            "equip_xuanyuanjian": (15, 1),
+            "equip_longhuangguan": (15, 1),
+            "chunqiu_coin": (340, 2),
             "experience_watermelon": (100, 5),
             "yijinjing": (80, 1),
             "xisuidan": (30, 1),
@@ -63,12 +63,12 @@ def test_chiyou_chest_guarantees_card_and_exactly_one_weighted_extra_reward():
     assert {key: (choice["weight"], choice["quantity"]) for key, choice in choices.items()} == expected
     assert set(choices) <= items.keys()
     assert "equip_chiyoujia" not in choices
-    assert not payload["blueprint_material_support"]
+    assert "blueprint_material_support" not in payload
 
 
 def test_old_zhuolu_rewards_move_once_across_zhanlong_chain_without_changing_odds():
     items = _items()
-    historical = items["mission_chest_zhuolu_zhongyuan"]["effect_payload"]
+    assert "mission_chest_zhuolu_zhongyuan" not in items
     chain = [_payload(items, key) for key in CHAIN_KEYS]
     stage_groups = [{group["label"]: group for group in payload["random_item_groups"]} for payload in chain]
     assert "blueprint_top_blue" not in stage_groups[0]
@@ -78,16 +78,13 @@ def test_old_zhuolu_rewards_move_once_across_zhanlong_chain_without_changing_odd
     assert stage_groups[1]["book_desperate_beast"]["chance"] == 0.06
     assert stage_groups[2]["book_prison_break_blade"]["chance"] == 0.06
     assert stage_groups[2]["book_city_felling_strike"]["chance"] == 0.06
-    assert stage_groups[3]["blueprint_top_orange"]["chance"] == 0.035
+    assert stage_groups[3]["blueprint_top_orange"]["chance"] == 0.05
     assert "上古王权" not in stage_groups[3]
     intent = {"item_key": "xuanyuan_sword_intent", "min_quantity": 1, "max_quantity": 1}
     assert not any(intent in payload["item_rewards"] for payload in chain)
     assert intent in _payload(items, "zhuolu_zhongyuan")["item_rewards"]
-    assert chain[-1]["blueprint_material_support"] == historical["blueprint_material_support"]
-    assert chain[-1]["blueprint_forging_requirements"] == historical["blueprint_forging_requirements"]
-    assert all(not payload["blueprint_material_support"] for payload in chain[:-1])
-    assert not any(row["item_key"] == "chiyou_card" for row in historical["item_rewards"])
-    assert items["mission_chest_zhuolu_zhongyuan"]["name"] == "逐鹿中原宝箱"
+    assert all("blueprint_material_support" not in payload for payload in chain)
+    assert all("blueprint_forging_requirements" not in payload for payload in chain)
 
 
 def test_chiyou_cards_require_one_hundred_and_offer_an_explicit_choice():
@@ -101,8 +98,8 @@ def test_chiyou_cards_require_one_hundred_and_offer_an_explicit_choice():
     assert payload["required_items"] == {"chiyou_card": 99}
     assert not payload.get("exclusive_template_keys")
     assert payload["choices"] == [
-        {"template_key": "hero_yang_zheng_purple", "label": "杨铮", "weight": 1},
-        {"template_key": "hero_di_qinglin", "label": "狄青麟", "weight": 1},
+        {"template_key": "hero_yang_zheng_purple", "weight": 1},
+        {"template_key": "hero_di_qinglin", "weight": 1},
     ]
 
 
@@ -147,13 +144,13 @@ def test_zhanlong_keeps_entry_tokens_mount_and_independent_zhaoyun_scroll():
         assert missions[mission_key]["drop_table"].get(token) == 1
         assert all(row["item_key"] != token for row in payload["item_rewards"])
     mount_group = next(group for group in chain[1]["random_item_groups"] if group["label"] == "长坂橙珍")
-    assert mount_group["chance"] == 0.04
+    assert mount_group["chance"] == 0.07
     assert {choice["item_key"] for choice in mount_group["choices"]} == {
         "equip_hanxuebaoma",
         "equip_shuduanbaijinpao",
     }
     scroll_group = next(group for group in chain[3]["random_item_groups"] if group["label"] == "zhaoyun_guest_scroll")
-    assert scroll_group["chance"] == 0.01
+    assert scroll_group["chance"] == 0.04
     assert scroll_group["choices"] == [{"item_key": "zhaoyun_guest_scroll", "weight": 1}]
     for payload in chain:
         for key, quantity in (("buxuedan", 6), ("tong", 20), ("xi", 12), ("tie", 8)):

@@ -201,11 +201,5 @@ def test_jiguan_chuniao_has_a_separate_target_blueprint_without_duplicate_extra_
         sum(choice["item_key"] == main_key for group in payload["random_item_groups"] for choice in group["choices"])
         == 1
     )
-    recipes = yaml.safe_load((DATA_DIR / "forge_blueprints.yaml").read_text(encoding="utf-8"))["recipes"]
-    recipe_costs = {row["blueprint_key"]: row["costs"] for row in recipes}
-    assert set(payload["blueprint_material_support"]) == extra_keys | {main_key}
-    for key, rewards in payload["blueprint_material_support"].items():
-        assert {row["item_key"]: row["min_quantity"] for row in rewards} == {
-            material: cost // 2 for material, cost in recipe_costs[key].items() if cost // 2 > 0
-        }
-        assert all(row["min_quantity"] == row["max_quantity"] for row in rewards)
+    assert "blueprint_material_support" not in payload
+    assert "blueprint_forging_requirements" not in payload

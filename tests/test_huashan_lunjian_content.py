@@ -96,14 +96,14 @@ def test_wulin_chest_guarantees_one_equipment_pick_with_fifteen_percent_orange()
     assert chest["storage_space"] == 5
     assert chest["tradeable"] is False
     assert not any(row["item_key"] == "experience_fruit" for row in payload["item_rewards"])
-    assert_fixed_reward(items["mission_chest_huashan_lunjian_advanced"]["effect_payload"], "experience_fruit", 185)
+    assert "mission_chest_huashan_lunjian_advanced" not in items
     assert_fixed_reward(payload, "huashan_sword_fragment", 1)
-    assert_random_group(payload, 0.045, 1, dict.fromkeys(EXPECTED_ORANGE_GEAR_KEYS, 1))
+    assert_random_group(payload, 0.09, 1, dict.fromkeys(EXPECTED_ORANGE_GEAR_KEYS, 1))
     assert_random_group(payload, 0.25, 1, {"yijinjing": 1})
     assert_random_group(payload, 0.18, 1, {"chunqiu_coin": 1})
     assert_random_group(payload, 0.035, 1, {"xisuidan": 1})
-    assert not payload["blueprint_material_support"]
-    assert not payload["blueprint_forging_requirements"]
+    assert "blueprint_material_support" not in payload
+    assert "blueprint_forging_requirements" not in payload
 
     # 华山论剑下放的武林紫器与饕餮鼎图纸已归位至洞天福地宝箱
     dongtian_payload = mission_reward_payload(missions["dongtian_fudi"], items)
@@ -122,11 +122,8 @@ def test_wulin_chest_guarantees_one_equipment_pick_with_fifteen_percent_orange()
     recipes = _load_yaml("forge_blueprints.yaml")["recipes"]
     recipe = next(row for row in recipes if row["blueprint_key"] == "blueprint_taotieding")
     assert recipe["result_item_key"] == "equip_taotieding"
-    support = dongtian_payload["blueprint_material_support"]["blueprint_taotieding"]
-    assert {row["item_key"]: row["min_quantity"] for row in support} == {
-        key: quantity // 2 for key, quantity in recipe["costs"].items() if quantity // 2 > 0
-    }
-    assert all(row["min_quantity"] == row["max_quantity"] for row in support)
+    assert "blueprint_material_support" not in dongtian_payload
+    assert "blueprint_forging_requirements" not in dongtian_payload
     assert all(
         items[key]["effect_type"].startswith("equip_") for key in EXPECTED_PURPLE_GEAR_KEYS + EXPECTED_ORANGE_GEAR_KEYS
     )

@@ -1,0 +1,264 @@
+"""技能书分层分布、毕业书稀缺度约束与迁移 0328 回归测试。"""
+
+from __future__ import annotations
+
+from copy import deepcopy
+from importlib import import_module
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+import yaml
+from django.apps import apps
+from django.db import connection
+
+from gameplay.management.commands.load_item_templates import _build_item_defaults
+from gameplay.models import InventoryItem, ItemTemplate
+from gameplay.services.inventory import use as inventory_use
+from gameplay.services.manor.core import ensure_manor
+from guests.models import Skill
+from tests.mission_reward_content_helpers import assert_random_group, reward_item_keys
+
+DATA = Path(__file__).resolve().parents[1] / "data"
+migration_0328 = import_module("gameplay.migrations.0328_rebalance_skill_book_distribution")
+
+ALL_GREEN_BOOKS = {
+    "book_ice_curse",
+    "book_thunder_control",
+    "book_dragon_break_curse",
+    "book_endless_chatter",
+    "book_taiyi_wind",
+    "book_steadfast_planning",
+    "book_iron_wall_heart",
+}
+ALL_BLUE_BOOKS = {
+    "book_flower_rain",
+    "book_soul_erode",
+    "book_red_lotus_dance",
+    "book_fatal_chain_sword",
+    "book_last_chance_revival",
+    "book_draw_enemy_blades",
+    "book_tangseng_sermon",
+    "book_thunder_nine_heavens",
+}
+ROUTINE_PURPLE_BOOKS = {
+    "book_five_thunder_descent",
+    "book_prison_break_blade",
+    "book_hell_instant_formation",
+    "book_meteor_pierce_moon",
+    "book_desperate_beast",
+    "book_comrade_command",
+}
+GUILD_BIS_PURPLE_BOOKS = {
+    "book_brahma_true_fire",
+    "book_city_felling_strike",
+    "book_stratagem_burst",
+    "book_bloodthirsty_fury",
+}
+EXCLUSIVE_BIS_PURPLE_BOOKS = {
+    "book_dragon_roar",
+    "book_shenyi_poxu",
+    "book_ceyin_heji",
+    "book_qizheng_xiangsheng",
+}
+ALL_BIS_PURPLE_BOOKS = GUILD_BIS_PURPLE_BOOKS | EXCLUSIVE_BIS_PURPLE_BOOKS
+
+
+def _load_yaml_by_key(filename: str, root_key: str) -> dict[str, dict]:
+    payload = yaml.safe_load((DATA / filename).read_text(encoding="utf-8"))
+    return {entry["key"]: entry for entry in payload[root_key]}
+
+
+def test_skill_book_prices_schema_and_tier_separation():
+    items = _load_yaml_by_key("item_templates.yaml", "items")
+    skills = _load_yaml_by_key("guest_skills.yaml", "skills")
+    missions = _load_yaml_by_key("mission_templates.yaml", "missions")
+
+    # 1. dragon_roar 显式声明 kind: active
+    assert skills["dragon_roar"]["kind"] == "active"
+
+    # 2. 技能书定价严格按品质单调递增（无跨档倒挂）
+    books = [entry for entry in items.values() if entry.get("effect_type") == "skill_book"]
+    assert len(books) == 29
+    green_prices = [b["price"] for b in books if b["rarity"] == "green"]
+    blue_prices = [b["price"] for b in books if b["rarity"] == "blue"]
+    purple_prices = [b["price"] for b in books if b["rarity"] == "purple"]
+    assert max(green_prices) == 80000 < min(blue_prices)
+    assert max(blue_prices) == 320000 < min(purple_prices)
+    assert items["book_meteor_pierce_moon"]["price"] == 660000
+
+    # 3. 帮会书箱严格分层与毕业书占比收紧
+    blue_choices = items["guild_skill_book_box_blue"]["effect_payload"]["skill_book_choices"]
+    assert {c["item_key"] for c in blue_choices} == ALL_BLUE_BOOKS
+    assert all(items[c["item_key"]]["rarity"] == "blue" for c in blue_choices)
+
+    purple_choices = items["guild_skill_book_box_purple"]["effect_payload"]["skill_book_choices"]
+    assert {c["item_key"] for c in purple_choices} == ROUTINE_PURPLE_BOOKS
+    assert sum(c["weight"] for c in purple_choices) == 100
+
+    refined_payload = items["guild_skill_book_box_refined"]["effect_payload"]
+    for draw in [refined_payload["skill_book_choices"], *(g["choices"] for g in refined_payload["random_item_groups"])]:
+        assert sum(c["weight"] for c in draw) == 100
+        assert {c["item_key"] for c in draw} == ROUTINE_PURPLE_BOOKS | {
+            "book_brahma_true_fire",
+            "book_city_felling_strike",
+            "book_bloodthirsty_fury",
+        }
+        assert sum(c["weight"] for c in draw if c["item_key"] in ALL_BIS_PURPLE_BOOKS) == 14
+
+    master_payload = items["guild_skill_book_box_master"]["effect_payload"]
+    for draw in [master_payload["skill_book_choices"], *(g["choices"] for g in master_payload["random_item_groups"])]:
+        assert sum(c["weight"] for c in draw) == 100
+        assert {c["item_key"] for c in draw} == ROUTINE_PURPLE_BOOKS | GUILD_BIS_PURPLE_BOOKS
+        assert sum(c["weight"] for c in draw if c["item_key"] in ALL_BIS_PURPLE_BOOKS) == 22
+
+    # 4. 4 本独占毕业书不进任何帮会箱、打工箱或月饼
+    for box_key in (
+        "guild_skill_book_box_green",
+        "guild_skill_book_box_blue",
+        "guild_skill_book_box_purple",
+        "guild_skill_book_box_refined",
+        "guild_skill_book_box_master",
+        "work_chest_small",
+        "work_chest_medium",
+        "work_chest_large",
+        "mid_autumn_mooncake",
+    ):
+        ep = items[box_key]["effect_payload"]
+        pool_keys = (
+            set(ep.get("skill_book_keys") or [])
+            | {c["item_key"] for c in ep.get("skill_book_choices") or []}
+            | {c["item_key"] for g in ep.get("random_item_groups") or [] for c in g.get("choices") or []}
+        )
+        assert EXCLUSIVE_BIS_PURPLE_BOOKS.isdisjoint(pool_keys), box_key
+
+    # 5. 高级打工箱：去绿书、无毕业紫书，8 蓝 (96%) + 2 常规紫 (4%)
+    large_ep = items["work_chest_large"]["effect_payload"]
+    assert "skill_book_keys" not in large_ep
+    large_choices = large_ep["skill_book_choices"]
+    assert sum(c["weight"] for c in large_choices) == 100
+    assert {c["item_key"] for c in large_choices} == ALL_BLUE_BOOKS | {
+        "book_five_thunder_descent",
+        "book_prison_break_blade",
+    }
+    assert sum(c["weight"] for c in large_choices if items[c["item_key"]]["rarity"] == "purple") == 4
+
+    # 6. 全部 7 本绿书均有直接初级任务来源（0330 互换并上调：富贵山庄《寒冰咒》50%、瓦岗寨《静水筹谋》30%，其余保持 5%）
+    direct_junior_books: dict[str, float] = {}
+    for mission in missions.values():
+        if mission["difficulty"] != "junior" or mission["key"].startswith("guild_personal_"):
+            continue
+        chest_ep = items["mission_chest_v3_" + mission["key"]]["effect_payload"]
+        for group in chest_ep["random_item_groups"]:
+            if len(group["choices"]) == 1:
+                key = group["choices"][0]["item_key"]
+                if key.startswith("book_"):
+                    direct_junior_books[key] = group["chance"]
+    assert set(direct_junior_books) == ALL_GREEN_BOOKS
+    assert direct_junior_books["book_ice_curse"] == 0.5
+    assert direct_junior_books["book_steadfast_planning"] == 0.3
+    for key in ALL_GREEN_BOOKS - {"book_ice_curse", "book_steadfast_planning"}:
+        assert direct_junior_books[key] == 0.05
+
+    # 7. 低门槛高级关不掉梵天/嗜血，高难关承接
+    zhuiji_ep = items["mission_chest_v3_zhuiji_manzu"]["effect_payload"]
+    assert "book_brahma_true_fire" not in reward_item_keys(zhuiji_ep)
+    assert_random_group(zhuiji_ep, 0.012, 1, {"book_dragon_roar": 1})
+    assert_random_group(zhuiji_ep, 0.04, 1, {"book_five_thunder_descent": 1})
+
+    simian_ep = items["mission_chest_v3_simian_chuge"]["effect_payload"]
+    assert "book_bloodthirsty_fury" not in reward_item_keys(simian_ep)
+    assert_random_group(
+        simian_ep,
+        0.09,
+        1,
+        {"book_last_chance_revival": 1, "book_draw_enemy_blades": 1, "book_desperate_beast": 1},
+    )
+
+    assert_random_group(
+        items["mission_chest_v3_sishui_huaxiong_chengwei"]["effect_payload"], 0.04, 1, {"book_comrade_command": 1}
+    )
+    assert_random_group(
+        items["mission_chest_v3_guandu_zhizhan"]["effect_payload"], 0.03, 1, {"book_brahma_true_fire": 1}
+    )
+    fengbang_ep = items["mission_chest_v3_fengbang_tianmen"]["effect_payload"]
+    assert "book_five_thunder_descent" not in reward_item_keys(fengbang_ep)
+    assert_random_group(fengbang_ep, 0.04, 1, {"book_brahma_true_fire": 1})
+
+    # 历史 v2 官渡宝箱已从 YAML 清理
+    assert "mission_chest_guandu_zhizhan" not in items
+
+
+@pytest.mark.django_db
+def test_migration_0328_is_idempotent_reversible_and_opens_updated_boxes(django_user_model, monkeypatch):
+    items = _load_yaml_by_key("item_templates.yaml", "items")
+    schema = SimpleNamespace(connection=connection)
+
+    target_keys = (
+        tuple(migration_0328.BOOK_PRICE_UPDATES)
+        + tuple(migration_0328.GUILD_BOX_UPDATES)
+        + ("work_chest_large", "mid_autumn_mooncake")
+        + migration_0328.MISSION_CHEST_KEYS
+    )
+    preserved_images: dict[str, str] = {}
+    for key in target_keys:
+        defaults = _build_item_defaults(items[key])
+        img = f"items/preserved_0328_{key}.webp"
+        preserved_images[key] = img
+        defaults["image"] = img
+        ItemTemplate.objects.update_or_create(key=key, defaults=defaults)
+
+    dragon, _ = Skill.objects.update_or_create(key="dragon_roar", defaults={"name": "龙吟破阵", "rarity": "purple"})
+
+    # 先回滚构造 0327 状态快照
+    migration_0328.revert_skill_book_distribution(apps, schema)
+    reverted_state = {
+        key: (tpl.price, tpl.description, deepcopy(tpl.effect_payload))
+        for key in target_keys
+        for tpl in [ItemTemplate.objects.get(key=key)]
+    }
+    assert reverted_state["book_meteor_pierce_moon"][0] == 240000
+    assert reverted_state["book_taiyi_wind"][0] == 200000
+    assert "skill_book_keys" in reverted_state["work_chest_large"][2]
+    assert "skill_book_choices" not in reverted_state["work_chest_large"][2]
+    assert "book_brahma_true_fire" in reward_item_keys(reverted_state["mission_chest_v3_zhuiji_manzu"][2])
+    assert "book_brahma_true_fire" not in reward_item_keys(reverted_state["mission_chest_v3_guandu_zhizhan"][2])
+
+    # 连续正向执行两次，验证幂等且与当前 YAML 完全一致
+    for _ in range(2):
+        migration_0328.apply_skill_book_distribution(apps, schema)
+
+    for key in target_keys:
+        tpl = ItemTemplate.objects.get(key=key)
+        assert str(tpl.image) == preserved_images[key]
+        assert tpl.price == int(items[key].get("price") or 0), key
+        assert tpl.description == items[key]["description"], key
+        assert tpl.effect_payload == items[key]["effect_payload"], key
+
+    dragon.refresh_from_db()
+    assert dragon.kind == "active"
+
+    # 真实开启高级打工宝箱与帮会中级蓝箱（全命中）
+    for book_key in ALL_BLUE_BOOKS | ROUTINE_PURPLE_BOOKS | GUILD_BIS_PURPLE_BOOKS:
+        ItemTemplate.objects.update_or_create(key=book_key, defaults=_build_item_defaults(items[book_key]))
+    for extra_key in ("fangdajing", "shuiqumu", "tiemu", "gaolu", "chunqiu_coin", "equip_caomao"):
+        if extra_key in items:
+            ItemTemplate.objects.update_or_create(key=extra_key, defaults=_build_item_defaults(items[extra_key]))
+    manor = ensure_manor(django_user_model.objects.create_user(username="mig_0328_open_tester"))
+    large_inv = InventoryItem.objects.create(
+        manor=manor, template=ItemTemplate.objects.get(key="work_chest_large"), quantity=1
+    )
+    monkeypatch.setattr(inventory_use.inventory_random, "random", lambda: 0.0)
+    monkeypatch.setattr(inventory_use.inventory_random, "randint", lambda a, b: a)
+    monkeypatch.setattr(inventory_use.inventory_random, "choice", lambda seq: seq[0])
+    monkeypatch.setattr(inventory_use, "weighted_random_choice", lambda keys, weights, rng: keys[0])
+    res = inventory_use.use_inventory_item(large_inv, manor)
+    assert res["rewards"]
+    assert InventoryItem.objects.get(manor=manor, template__key="book_flower_rain").quantity == 1
+
+    # 再次回滚验证与第一次回滚快照完全一致
+    migration_0328.revert_skill_book_distribution(apps, schema)
+    for key in target_keys:
+        tpl = ItemTemplate.objects.get(key=key)
+        assert (tpl.price, tpl.description, tpl.effect_payload) == reverted_state[key], key
+        assert str(tpl.image) == preserved_images[key]

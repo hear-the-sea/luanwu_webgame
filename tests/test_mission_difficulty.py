@@ -178,6 +178,8 @@ def test_defense_benchmark_and_endgame_rating_hierarchy():
     assert "城墙与箭塔" in ratings["wagangzhai_nixi"]["summary"]
     assert "城墙与箭塔" in ratings["manzu_ruqin"]["summary"]
     assert ratings["wagangzhai_nixi"]["value"] <= 12
+    assert ratings["wagangzhai_nixi"]["value"] < ratings["manzu_ruqin"]["value"] < ratings["zhuiji_manzu"]["value"]
+    assert ratings["manzu_ruqin"]["value"] == 16
     assert ratings["yijin_mijing"]["value"] > ratings["xisui_yougu"]["value"] > ratings["yaolu_hujing"]["value"]
     assert (
         ratings["fengbang_tianmen"]["value"]

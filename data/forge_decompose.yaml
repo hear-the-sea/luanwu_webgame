@@ -55,7 +55,6 @@ chance_rewards:
   blue:
     wood_essence: 0.8
     copper_essence: 0.75
-    iron_essence: 0.5
     xuan_tie_essence: 0.25
     air_stone: 0.12
     fire_stone: 0.12

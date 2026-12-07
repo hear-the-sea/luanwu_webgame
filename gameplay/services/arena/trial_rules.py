@@ -131,16 +131,24 @@ def load_arena_trial_rules() -> dict[str, Any]:
         normalized_floors.append(cleaned_floor)
 
     normalized_floors.sort(key=lambda item: int(item["floor"]))
+    ranking_min_floor = max(1, int(cycle.get("ranking_min_floor") or DEFAULT_ARENA_TRIAL_RANKING_MIN_FLOOR))
+    normalized_ranking_rewards: list[dict[str, Any]] = []
+    for raw_tier in ranking_rewards:
+        tier = copy.deepcopy(ensure_mapping(raw_tier, logger=logger, context="arena trial.ranking_rewards"))
+        if not tier:
+            continue
+        tier["min_floor"] = max(ranking_min_floor, int(tier.get("min_floor") or ranking_min_floor))
+        normalized_ranking_rewards.append(tier)
     return {
         "cycle": {
             "anchor_date": str(cycle.get("anchor_date") or "2026-11-16"),
             "duration_days": max(1, int(cycle.get("duration_days") or 14)),
             "max_guests_per_team": max(1, int(cycle.get("max_guests_per_team") or 5)),
-            "ranking_min_floor": max(1, int(cycle.get("ranking_min_floor") or DEFAULT_ARENA_TRIAL_RANKING_MIN_FLOOR)),
+            "ranking_min_floor": ranking_min_floor,
             "themes": normalized_themes,
         },
         "floors": normalized_floors,
-        "ranking_rewards": copy.deepcopy(ranking_rewards),
+        "ranking_rewards": normalized_ranking_rewards,
     }
 
 
