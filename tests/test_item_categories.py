@@ -35,7 +35,7 @@ def test_all_yaml_items_have_explicit_valid_two_tier_categories():
     assert validation.is_valid, [str(err) for err in validation.errors]
 
     items = raw["items"]
-    assert len(items) == 594
+    assert len(items) == 596
     for entry in items:
         assert entry.get("category"), f"{entry['key']} missing explicit category"
         assert entry.get("subcategory"), f"{entry['key']} missing explicit subcategory"
@@ -97,6 +97,11 @@ def test_all_yaml_items_have_explicit_valid_two_tier_categories():
             ItemCategoryKey.CHEST_SUPPLY,
             ItemSubcategoryKey.MISSION_CHEST,
         )
+    for book_key in ("book_ceyin_heji", "book_qizheng_xiangsheng"):
+        assert (by_key[book_key]["category"], by_key[book_key]["subcategory"]) == (
+            ItemCategoryKey.GUEST_GROWTH,
+            ItemSubcategoryKey.SKILL_BOOK,
+        )
 
     counts_by_cat: dict[str, int] = {}
     for entry in items:
@@ -104,7 +109,7 @@ def test_all_yaml_items_have_explicit_valid_two_tier_categories():
     assert counts_by_cat == {
         ItemCategoryKey.EQUIPMENT: 281,
         ItemCategoryKey.CHEST_SUPPLY: 112,
-        ItemCategoryKey.GUEST_GROWTH: 103,
+        ItemCategoryKey.GUEST_GROWTH: 105,
         ItemCategoryKey.BLUEPRINT_FRAGMENT: 46,
         ItemCategoryKey.MATERIAL_TOKEN: 36,
         ItemCategoryKey.UTILITY_ITEM: 16,

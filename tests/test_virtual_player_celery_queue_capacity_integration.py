@@ -155,6 +155,15 @@ def test_real_timer_maintenance_queue_preserves_fair_batches(
     # worker can execute tasks against the transactional test database.
     queue_name = f"{configured_queue_name}.test.{uuid4().hex}"
 
+    # Production sets CELERY_TASK_IGNORE_RESULT = True to avoid Redis result bloat,
+    # and Celery freezes that flag onto the registered task class at bind time.
+    # Re-enable result publishing only for this probe so result.get() awaits all
+    # queued batches and observes each task's returned maintained count.
+    registered_task = celery_app.tasks[scan_virtual_player_maintenance_task.name]
+    monkeypatch.setattr(celery_app.conf, "task_ignore_result", False)
+    monkeypatch.setattr(registered_task, "ignore_result", False)
+    monkeypatch.setattr(registered_task, "__trace__", None)
+
     dispatched_at: list[float] = []
     heartbeat_thread = threading.Thread(target=_heartbeat_worker, name="virtual-player-safety-heartbeat", daemon=True)
     try:
@@ -176,6 +185,7 @@ def test_real_timer_maintenance_queue_preserves_fair_batches(
                         scan_virtual_player_maintenance_task.apply_async(
                             kwargs={"limit": _TASK_BATCH_LIMIT},
                             queue=queue_name,
+                            ignore_result=False,
                         )
                     )
                 result_values = [result.get(timeout=600) for result in results]

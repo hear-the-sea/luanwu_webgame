@@ -538,7 +538,7 @@ class TestCoreViews:
         assert "1.5 倍行军时间" in body
         assert "10% 交易税" in body
         assert "冻结对应金条" in body
-        assert "最低中标价（第 N 名出价）统一结算" in body
+        assert "最低中标价（末位中标出价）统一结算" in body
         assert "只能加价、不能主动撤单或降价" in body
         assert "合成装备时" in body
         assert "guide-summary" not in body

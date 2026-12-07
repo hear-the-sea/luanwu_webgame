@@ -253,7 +253,7 @@ def test_execute_prisoner_destroys_guest_without_returning_and_notifies_real_own
     assert not Guest.objects.filter(manor=original, template=template).exists()
     notice = Message.objects.get(manor=original, title="门客被处决通知")
     assert "处决测试门客" in notice.body
-    assert "Lv.35" in notice.body
+    assert "35级" in notice.body
     assert "已被对方处决" in notice.body
     assert notice.attachments == {}
 

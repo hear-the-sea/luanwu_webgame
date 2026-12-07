@@ -525,7 +525,7 @@ def _send_executed_prisoner_notice(prisoner: JailPrisoner) -> Message | None:
         manor=prisoner.original_manor,
         kind=Message.Kind.SYSTEM,
         title="门客被处决通知",
-        body=f"此前被庄园「{captor_name}」关押的门客「{prisoner.display_name}」（Lv.{level}）已被对方处决，{suffix}",
+        body=f"此前被庄园「{captor_name}」关押的门客「{prisoner.display_name}」（{level}级）已被对方处决，{suffix}",
     )
 
 
