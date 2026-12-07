@@ -110,7 +110,6 @@ BOT_PROFILE_DIRECT_IMPORTS = {
     "gameplay/services/arena/virtual_reserve_fill.py": "reserve candidate reads and row locks",
     "gameplay/services/arena/virtual_reserve_pool.py": "reserve candidate reads, row locks, and state checks",
     "gameplay/services/jail.py": "read-only virtual captor selection for bounded daily cleanup",
-    "gameplay/services/jail_expiration.py": "read-only virtual captor check for prisoner expiration policy",
     "gameplay/services/jail_return.py": "read-only virtual original-manor check during prisoner return settlement",
     "gameplay/services/raid/combat/loot.py": "read-only virtual defender rarity cap for raid loot",
     "gameplay/services/raid/combat/loot_protection.py": "read-only virtual defender check for raid loot protection rules",
@@ -145,7 +144,6 @@ BOT_PROFILE_DIRECT_IMPORTS = {
     "scripts/simulate_virtual_players.py": "isolated simulation population setup, lifecycle snapshots, and audit reads",
     "guests/services/loyalty.py": "exclude virtual-player guests from loyalty mutations while keeping the guest service boundary explicit",
     "guests/services/template_reconciliation.py": "read-only virtual manor exclusion when sending guest rarity downgrade compensation messages",
-    "guests/services/training.py": "read-only dedicated ladder bot exclusion when starting auto-training",
 }
 
 BOT_PROFILE_RELATION_READERS = {

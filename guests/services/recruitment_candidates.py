@@ -107,10 +107,7 @@ def build_candidate_batch(
             for rarity, items in templates_by_rarity.items()
         }
     )
-    template_ids = {entry.template_id for entry in effective_pool_entries if entry.template_id}
-    template_ids.update(template.id for templates in effective_templates_by_rarity.values() for template in templates)
-    template_ids.update(template.id for template in hermit_templates)
-    template_families = get_non_repeatable_family_template_ids_by_id(template_ids)
+    template_families_cache: dict[int, set[int]] = {}
     for _ in range(resolved_draw_count):
         template = choose_template_from_entries(
             effective_pool_entries,
@@ -148,7 +145,11 @@ def build_candidate_batch(
         )
         if should_exclude_candidate_template(template, non_repeatable_rarities=non_repeatable_rarities):
             excluded_ids.add(template.id)
-            excluded_ids.update(template_families.get(template.id, set()))
+            if template.id not in template_families_cache:
+                template_families_cache[template.id] = get_non_repeatable_family_template_ids_by_id((template.id,)).get(
+                    template.id, set()
+                )
+            excluded_ids.update(template_families_cache[template.id])
     return candidates_to_create
 
 

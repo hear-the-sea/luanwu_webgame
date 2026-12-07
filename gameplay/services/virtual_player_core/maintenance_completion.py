@@ -37,6 +37,7 @@ logger = logging.getLogger(__name__)
 COMPLETION_RECONCILE_TASK_NAME = "gameplay.reconcile_virtual_player_maintenance_completion"
 COMPLETION_RECONCILE_DEDUP_SECONDS = 6 * 60 * 60
 COMPLETION_RECONCILE_BATCH_SIZE = 200
+_CYCLE_COMPLETION_LOOKBACK_LIMIT = 16
 
 _DOMAIN_TO_SOURCE: dict[str, str] = {
     BotMaintenanceCompletionEvent.DomainKind.BUILDING_UPGRADE: "building.upgrade_complete_at",
@@ -105,6 +106,67 @@ def _queue_reconcile_task(event_id: int) -> bool:
     )
 
 
+def _guest_training_completion_requires_reconcile(
+    *,
+    profile_id: int,
+    domain_object_id: int,
+    origin_completed_at: datetime,
+    now: datetime,
+) -> bool:
+    """仅当存在待对账训练动作、旧版提交态周期或可唤醒冷却池时才写入对账事件。
+
+    虚拟玩家门客的常规全局自动修炼会高频触发升级完成，属性点已在
+    ``finalize_guest_training`` 内同步分配；若无对应周期动作或冷却唤醒需求，
+    写入 ``BotMaintenanceCompletionEvent`` 并调度对账任务只会产生大量空转锁竞争。
+    """
+    expected_completion = _datetime_payload(origin_completed_at) or ""
+    recent_cycles = list(
+        BotMaintenanceCycle.objects.filter(
+            profile_id=int(profile_id),
+            trigger=BotMaintenanceCycle.Trigger.SCHEDULED,
+        )
+        .order_by("-cycle_ordinal", "-id")
+        .values(
+            "current_action_state",
+            "last_action_completion_source",
+            "started_at",
+            "payload",
+        )[:_CYCLE_COMPLETION_LOOKBACK_LIMIT]
+    )
+    if not recent_cycles:
+        return False
+
+    completion_source = _DOMAIN_TO_SOURCE[BotMaintenanceCompletionEvent.DomainKind.GUEST_TRAINING]
+    for index, cycle_row in enumerate(recent_cycles):
+        payload = cycle_row.get("payload")
+        if isinstance(payload, Mapping):
+            for item in payload.get("pending_domain_actions") or ():
+                if (
+                    isinstance(item, Mapping)
+                    and str(item.get("domain_event_kind")) == BotMaintenanceCompletionEvent.DomainKind.GUEST_TRAINING
+                    and int(item.get("domain_object_id") or 0) == int(domain_object_id)
+                    and str(item.get("expected_completion_at") or "") == expected_completion
+                ):
+                    return True
+            if index == 0:
+                _remaining, woken = wake_candidate_pool_cooldowns(
+                    payload,
+                    domain_event_kind=BotMaintenanceCompletionEvent.DomainKind.GUEST_TRAINING,
+                    now=now,
+                )
+                if woken:
+                    return True
+        if (
+            index == 0
+            and str(cycle_row.get("current_action_state") or "") == BotMaintenanceCycle.ActionState.SUBMITTED
+            and str(cycle_row.get("last_action_completion_source") or "") == completion_source
+            and cycle_row.get("started_at") is not None
+            and origin_completed_at >= cycle_row["started_at"]
+        ):
+            return True
+    return False
+
+
 def record_virtual_player_maintenance_completion(
     *,
     manor_id: int | None,
@@ -137,11 +199,21 @@ def record_virtual_player_maintenance_completion(
             manor_id=normalized_manor_id,
             engine_version=2,
             policy_version=2,
+            is_ladder_dedicated=False,
         )
         .values_list("id", flat=True)
         .first()
     )
     if profile_id is None:
+        return None
+    if normalized_kind == BotMaintenanceCompletionEvent.DomainKind.GUEST_TRAINING and not (
+        _guest_training_completion_requires_reconcile(
+            profile_id=int(profile_id),
+            domain_object_id=normalized_object_id,
+            origin_completed_at=normalized_time,
+            now=normalized_available_at,
+        )
+    ):
         return None
     event_id = _event_identity(
         profile_id=int(profile_id),
@@ -442,7 +514,7 @@ def _find_cycle_for_completion(
         BotMaintenanceCycle.objects.select_for_update()
         .select_related("profile")
         .filter(profile_id=int(profile_id), trigger=BotMaintenanceCycle.Trigger.SCHEDULED)
-        .order_by("-cycle_ordinal", "-id")
+        .order_by("-cycle_ordinal", "-id")[:_CYCLE_COMPLETION_LOOKBACK_LIMIT]
     )
     if not cycles:
         return None

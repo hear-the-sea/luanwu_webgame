@@ -192,6 +192,10 @@ class BotMaintenanceCycle(models.Model):
                 fields=["profile", "trigger", "status", "-cycle_ordinal", "-id"],
                 name="bot_maint_cycle_latest_idx",
             ),
+            models.Index(
+                fields=["status", "completed_at", "id"],
+                name="bot_maint_cycle_ret_idx",
+            ),
         ]
 
     def __str__(self) -> str:
@@ -267,6 +271,10 @@ class BotMaintenanceCompletionEvent(models.Model):
                 fields=["profile", "status", "origin_completed_at"],
                 name="bot_maint_completion_prof_idx",
             ),
+            models.Index(
+                fields=["status", "processed_at", "id"],
+                name="bot_maint_completion_ret_idx",
+            ),
         ]
 
     def __str__(self) -> str:
@@ -328,6 +336,10 @@ class BotMaintenanceAttempt(models.Model):
             models.Index(
                 fields=["archetype", "trigger", "action_kind", "outcome", "completed_at"],
                 name="bot_maint_attempt_dims_idx",
+            ),
+            models.Index(
+                fields=["completed_at", "outcome", "id"],
+                name="bot_maint_attempt_ret_idx",
             ),
         ]
 

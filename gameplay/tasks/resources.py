@@ -23,7 +23,7 @@ def sync_resource_production_task(limit: int | None = None) -> int:
     if isinstance(requested_limit, bool) or not isinstance(requested_limit, int):
         raise ValueError("resource sync task limit must be an integer")
     batch_size = max(1, requested_limit)
-    configured_transaction_batch_size: object = getattr(settings, "RESOURCE_SYNC_TRANSACTION_BATCH_SIZE", 50)
+    configured_transaction_batch_size: object = getattr(settings, "RESOURCE_SYNC_TRANSACTION_BATCH_SIZE", 20)
     if isinstance(configured_transaction_batch_size, bool) or not isinstance(configured_transaction_batch_size, int):
         raise ValueError("resource sync transaction batch size must be an integer")
     transaction_batch_size = max(1, configured_transaction_batch_size)

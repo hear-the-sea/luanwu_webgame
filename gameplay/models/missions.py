@@ -86,6 +86,7 @@ class MissionRun(models.Model):
             models.Index(fields=["status", "return_at"]),
             models.Index(fields=["manor", "status"]),
             models.Index(fields=["manor", "-started_at"]),
+            models.Index(fields=["status", "completed_at", "id"], name="mission_run_ret_idx"),
         ]
 
     def __str__(self) -> str:

@@ -184,8 +184,27 @@ def apply_guild_production_cost_discount(total_cost: int, guild_tech_level: int)
     return max(1, (normalized_cost * remaining_percent + 99) // 100)
 
 
+def get_resource_production_tech_keys() -> tuple[str, ...]:
+    return _technology_catalog.build_resource_production_tech_keys(
+        load_technology_templates_func=load_technology_templates,
+    )
+
+
 def get_player_technologies(manor: Any) -> Dict[str, int]:
     return {tech.tech_key: tech.level for tech in manor.technologies.all()}
+
+
+def get_player_resource_production_technologies(manor: Any) -> Dict[str, int]:
+    """仅查询影响资源产出的科技等级，避免单庄园产量计算加载全部战斗科技。"""
+    resource_tech_keys = get_resource_production_tech_keys()
+    if not resource_tech_keys:
+        return {}
+    return {
+        str(tech_key): int(level)
+        for tech_key, level in manor.technologies.filter(tech_key__in=resource_tech_keys).values_list(
+            "tech_key", "level"
+        )
+    }
 
 
 def build_player_battle_technology_payload(manor: Any) -> Dict[str, Dict[str, int]]:

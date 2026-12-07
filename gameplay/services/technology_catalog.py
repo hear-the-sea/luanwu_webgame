@@ -78,7 +78,26 @@ def build_troop_to_class_index(
     return index
 
 
+@lru_cache(maxsize=4)
+def build_resource_production_tech_keys(
+    load_technology_templates_func: Callable[[], dict[str, Any]] = load_technology_templates,
+) -> tuple[str, ...]:
+    """提取所有作用于资源产出的科技 key，避免资源结算拉取无关战斗科技行。"""
+    data = load_technology_templates_func()
+    keys: list[str] = []
+    seen: set[str] = set()
+    for tech in data.get("technologies", []) or []:
+        if not isinstance(tech, dict) or tech.get("effect_type") != "resource_production":
+            continue
+        tech_key = str(tech.get("key") or "").strip()
+        if tech_key and tech_key not in seen:
+            seen.add(tech_key)
+            keys.append(tech_key)
+    return tuple(keys)
+
+
 def clear_technology_cache() -> None:
     load_technology_templates.cache_clear()
     build_technology_index.cache_clear()
     build_troop_to_class_index.cache_clear()
+    build_resource_production_tech_keys.cache_clear()

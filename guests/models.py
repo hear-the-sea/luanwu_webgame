@@ -90,6 +90,12 @@ class GuestTemplate(models.Model):
     class Meta:
         verbose_name = "门客模板"
         verbose_name_plural = "门客模板"
+        indexes = [
+            models.Index(
+                fields=["is_world_unique", "recruitable", "rarity"],
+                name="guest_tpl_unique_rec_rar_idx",
+            ),
+        ]
 
     def __str__(self) -> str:
         return self.name
@@ -628,6 +634,7 @@ class GuestRecruitment(models.Model):
             models.Index(fields=["manor", "status", "complete_at"], name="guest_recruit_msc_idx"),
             models.Index(fields=["status", "complete_at"], name="guest_recruit_sc_idx"),
             models.Index(fields=["manor", "status", "started_at", "pool"], name="guest_recr_manor_day_pool_idx"),
+            models.Index(fields=["finished_at", "status", "id"], name="guest_recruit_ret_idx"),
         ]
         constraints = [
             models.UniqueConstraint(

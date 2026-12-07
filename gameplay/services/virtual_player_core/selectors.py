@@ -22,6 +22,15 @@ def virtual_guest_owner_expression() -> Exists:
     return Exists(BotProfile.objects.filter(manor_id=OuterRef("manor_id")))
 
 
+def auto_training_excluded_virtual_guest_expression() -> Exists:
+    """识别不应启动自动修炼的虚拟玩家门客（排位宿敌与休眠/失效档案）。"""
+    return Exists(
+        BotProfile.objects.filter(manor_id=OuterRef("manor_id")).filter(
+            Q(is_ladder_dedicated=True) | ~Q(state__in=VIRTUAL_PROFILE_MAINTAINED_STATES)
+        )
+    )
+
+
 def configured_keys(config: dict[str, Any], field: str) -> list[str]:
     projection = config.get("projection") or {}
     raw = projection.get(field) or []
@@ -362,6 +371,7 @@ def managed_stock_effect_types() -> frozenset[str]:
 
 __all__ = [
     "active_real_player_count",
+    "auto_training_excluded_virtual_guest_expression",
     "band_filter_kwargs",
     "configured_item_keys",
     "configured_keys",

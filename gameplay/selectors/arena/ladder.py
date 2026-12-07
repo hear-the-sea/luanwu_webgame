@@ -93,18 +93,37 @@ def _resolve_slot_avatar_url(
     return avatar_map.get(str(snap.get("template_key") or ""), "")
 
 
-def _serialize_lineup_side(manor_id: int, *, side: str) -> dict[str, Any]:
-    slots = list(
-        ArenaLadderLineupSlot.objects.filter(manor_id=manor_id, side=side).order_by("team_no", "slot_order", "id")
+def _serialize_lineup_side(
+    manor_id: int,
+    *,
+    side: str,
+    slots: list[ArenaLadderLineupSlot] | None = None,
+    owned_guests_by_id: dict[int, Guest] | None = None,
+) -> dict[str, Any]:
+    resolved_slots = (
+        slots
+        if slots is not None
+        else list(
+            ArenaLadderLineupSlot.objects.filter(manor_id=manor_id, side=side).order_by("team_no", "slot_order", "id")
+        )
     )
-    raw_guest_ids = [int(s.guest_id) for s in slots if s.guest_id is not None]
-    owned_guests_by_id = {
-        int(g.pk): g for g in Guest.objects.filter(manor_id=manor_id, pk__in=raw_guest_ids).select_related("template")
-    }
+    if owned_guests_by_id is None:
+        raw_guest_ids = [int(s.guest_id) for s in resolved_slots if s.guest_id is not None]
+        resolved_guests_by_id = (
+            {
+                int(g.pk): g
+                for g in Guest.objects.filter(manor_id=manor_id, pk__in=raw_guest_ids).select_related("template")
+            }
+            if raw_guest_ids
+            else {}
+        )
+    else:
+        resolved_guests_by_id = owned_guests_by_id
     fallback_tpl_keys = {
         str((s.snapshot or {}).get("template_key") or "")
-        for s in slots
-        if (s.snapshot or {}).get("template_key") and (s.guest_id is None or int(s.guest_id) not in owned_guests_by_id)
+        for s in resolved_slots
+        if (s.snapshot or {}).get("template_key")
+        and (s.guest_id is None or int(s.guest_id) not in resolved_guests_by_id)
     }
     avatar_map = load_avatar_map(fallback_tpl_keys) if fallback_tpl_keys else {}
 
@@ -113,8 +132,8 @@ def _serialize_lineup_side(manor_id: int, *, side: str) -> dict[str, Any]:
     invalidated_count = 0
     total_power = 0
 
-    for slot in slots:
-        live_guest = owned_guests_by_id.get(int(slot.guest_id)) if slot.guest_id is not None else None
+    for slot in resolved_slots:
+        live_guest = resolved_guests_by_id.get(int(slot.guest_id)) if slot.guest_id is not None else None
         valid = live_guest is not None and bool(slot.snapshot)
         if not valid:
             invalidated_count += 1
@@ -335,14 +354,30 @@ def build_ladder_page_context(manor: Manor, *, now: datetime | None = None) -> d
                 }
             )
 
-    # 攻防阵容与庄园全部可编排门客（按实时战力降序，便于玩家一键推荐或挑选）
-    attack_lineup = _serialize_lineup_side(int(manor.pk), side=ArenaLadderLineupSlot.Side.ATTACK)
-    defense_lineup = _serialize_lineup_side(int(manor.pk), side=ArenaLadderLineupSlot.Side.DEFENSE)
+    # 攻防阵容与庄园全部可编排门客（合并一次查询并复用门客映射，避免同页重复查表）
     owned_guests = list(
         Guest.objects.filter(manor=manor)
         .select_related("template")
         .prefetch_related("skills", "gear_items__template")
         .order_by("-level", "id")
+    )
+    owned_guests_by_id = {int(g.pk): g for g in owned_guests}
+    all_lineup_slots = list(
+        ArenaLadderLineupSlot.objects.filter(manor_id=int(manor.pk)).order_by("team_no", "slot_order", "id")
+    )
+    attack_slots = [slot for slot in all_lineup_slots if slot.side == ArenaLadderLineupSlot.Side.ATTACK]
+    defense_slots = [slot for slot in all_lineup_slots if slot.side == ArenaLadderLineupSlot.Side.DEFENSE]
+    attack_lineup = _serialize_lineup_side(
+        int(manor.pk),
+        side=ArenaLadderLineupSlot.Side.ATTACK,
+        slots=attack_slots,
+        owned_guests_by_id=owned_guests_by_id,
+    )
+    defense_lineup = _serialize_lineup_side(
+        int(manor.pk),
+        side=ArenaLadderLineupSlot.Side.DEFENSE,
+        slots=defense_slots,
+        owned_guests_by_id=owned_guests_by_id,
     )
     owned_guests_payload: list[dict[str, Any]] = []
     for g in owned_guests:

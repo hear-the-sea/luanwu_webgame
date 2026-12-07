@@ -234,9 +234,9 @@ def get_hourly_rates(manor: "Manor") -> Dict[str, float]:
     """
     from guilds.services.technology import get_guild_resource_bonuses_for_users
 
-    from ..services.technology import get_player_technologies
+    from ..services.technology import get_player_resource_production_technologies
 
-    tech_levels = get_player_technologies(manor)
+    tech_levels = get_player_resource_production_technologies(manor)
     guild_bonuses = get_guild_resource_bonuses_for_users((manor.user_id,)).get(manor.user_id, {})
     return calculate_hourly_rates(
         manor.buildings.select_related("building_type"),

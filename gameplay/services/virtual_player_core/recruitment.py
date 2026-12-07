@@ -244,7 +244,7 @@ class _VirtualRecruitmentScanContext:
                 int(template.id): template
                 for template in GuestTemplate.objects.filter(recruitable=True, is_world_unique=False)
                 .exclude(rarity=GuestRarity.ORANGE)
-                .prefetch_related("initial_skills")
+                .defer("flavor")
             }
         if not all_ids.issubset(self.snapshot_templates_by_id):
             return None
@@ -864,12 +864,15 @@ def _snapshot_templates(snapshot: Mapping[str, Any]) -> tuple[dict[str, list[Gue
     scan_ctx = _SCAN_CONTEXT.get()
     templates = scan_ctx.get_snapshot_templates(all_ids) if scan_ctx is not None else None
     if templates is None:
-        templates = {
-            int(template.id): template
-            for template in GuestTemplate.objects.filter(id__in=all_ids, recruitable=True, is_world_unique=False)
+        queryset = (
+            GuestTemplate.objects.filter(recruitable=True, is_world_unique=False)
             .exclude(rarity=GuestRarity.ORANGE)
-            .prefetch_related("initial_skills")
-        }
+            .defer("flavor")
+        )
+        if len(all_ids) <= 256:
+            templates = {int(template.id): template for template in queryset.filter(id__in=all_ids)}
+        else:
+            templates = {int(template.id): template for template in queryset if int(template.id) in all_ids}
     missing_ids = all_ids - set(templates)
     if missing_ids:
         raise VirtualRecruitmentError("冻结的虚拟招募门客模板已不可招募")

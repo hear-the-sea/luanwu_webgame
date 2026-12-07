@@ -273,13 +273,16 @@ def scan_guest_training(limit: int = 1000) -> int:
 
         remaining = batch_limit - len(due_guests)
         if remaining > 0:
-            from gameplay.services.virtual_player_core.selectors import virtual_guest_owner_expression
+            from gameplay.services.virtual_player_core.selectors import (
+                auto_training_excluded_virtual_guest_expression,
+                virtual_guest_owner_expression,
+            )
             from gameplay.services.virtual_player_core.training_gate import virtual_auto_training_write_guard
 
             orphan_query = (
                 Guest.objects.select_related("template")
                 .filter(~virtual_guest_owner_expression() | virtual_auto_training_write_guard(now=now))
-                .exclude(manor__bot_profile__is_ladder_dedicated=True)
+                .filter(~auto_training_excluded_virtual_guest_expression())
                 .filter(
                     status=GuestStatus.IDLE,
                     level__lt=int(GUEST.MAX_LEVEL),

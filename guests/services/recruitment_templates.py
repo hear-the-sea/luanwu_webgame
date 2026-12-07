@@ -42,10 +42,17 @@ def _get_recruitable_templates_by_rarity(*, include_world_unique: bool = False) 
     if cached is not None:
         cached_template_ids_by_rarity: Dict[str, List[int]] = cached
         all_template_ids = [template_id for ids in cached_template_ids_by_rarity.values() for template_id in ids]
-        queryset = GuestTemplate.objects.filter(id__in=all_template_ids, recruitable=True)
+        if not all_template_ids:
+            return {rarity: [] for rarity in cached_template_ids_by_rarity}
+        queryset = GuestTemplate.objects.filter(recruitable=True, is_hermit=False).defer("flavor")
         if not include_world_unique:
             queryset = queryset.filter(is_world_unique=False)
-        templates_by_id = {template.id: template for template in queryset}
+        if len(all_template_ids) <= 256:
+            queryset = queryset.filter(id__in=all_template_ids)
+            templates_by_id = {template.id: template for template in queryset}
+        else:
+            allowed_ids = set(all_template_ids)
+            templates_by_id = {template.id: template for template in queryset if template.id in allowed_ids}
         cached_result: Dict[str, List[GuestTemplate]] = {}
         for rarity, ids in cached_template_ids_by_rarity.items():
             cached_result[rarity] = [
@@ -53,7 +60,7 @@ def _get_recruitable_templates_by_rarity(*, include_world_unique: bool = False) 
             ]
         return cached_result
 
-    queryset = GuestTemplate.objects.filter(recruitable=True)
+    queryset = GuestTemplate.objects.filter(recruitable=True, is_hermit=False).defer("flavor")
     if not include_world_unique:
         queryset = queryset.filter(is_world_unique=False)
     all_templates = list(queryset)
@@ -61,9 +68,6 @@ def _get_recruitable_templates_by_rarity(*, include_world_unique: bool = False) 
     template_ids_by_rarity: Dict[str, List[int]] = {}
 
     for template in all_templates:
-        if template.is_hermit:
-            continue
-
         if template.rarity not in result:
             result[template.rarity] = []
             template_ids_by_rarity[template.rarity] = []

@@ -98,10 +98,15 @@ def load_resource_production_bases(
 
     if technology_levels is None:
         resolved_technology_levels: dict[int, dict[str, int]] = defaultdict(dict)
-        for manor_id, tech_key, level in PlayerTechnology.objects.filter(manor_id__in=manor_ids).values_list(
-            "manor_id", "tech_key", "level"
-        ):
-            resolved_technology_levels[int(manor_id)][str(tech_key)] = int(level)
+        from .technology import get_resource_production_tech_keys
+
+        resource_tech_keys = get_resource_production_tech_keys()
+        if resource_tech_keys:
+            for manor_id, tech_key, level in PlayerTechnology.objects.filter(
+                manor_id__in=manor_ids,
+                tech_key__in=resource_tech_keys,
+            ).values_list("manor_id", "tech_key", "level"):
+                resolved_technology_levels[int(manor_id)][str(tech_key)] = int(level)
     else:
         resolved_technology_levels = {
             int(manor_id): {str(tech_key): int(level) for tech_key, level in levels.items()}
