@@ -534,7 +534,7 @@ def test_purchase_market_listing_logs_warning_when_post_commit_mail_flag_save_fa
 
     monkeypatch.setattr(MarketTransaction, "save", flaky_save)
 
-    with caplog.at_level(logging.WARNING, logger="trade.services.market_commands"):
+    with caplog.at_level(logging.WARNING, logger="trade.services.market_service"):
         tx = market_service.purchase_listing(buyer, listing.id)
 
     assert tx.pk is not None

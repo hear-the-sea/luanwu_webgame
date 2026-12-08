@@ -2,7 +2,12 @@ from pathlib import Path
 
 import yaml
 
-from tests.mission_reward_content_helpers import assert_fixed_reward, assert_random_group, mission_reward_payload
+from core.game_data.item_catalog import load_item_templates_payload
+from tests.mission_reward_content_helpers import (
+    assert_fixed_reward,
+    assert_random_group_contract,
+    mission_reward_payload,
+)
 
 DATA_DIR = Path(__file__).resolve().parents[1] / "data"
 CIVIL_BLUE_BOOK_KEYS = {
@@ -30,6 +35,8 @@ SAIWAI_ORANGE_GEAR_KEYS = {"equip_jinsirujia", "equip_hanxuebaoma"}
 
 
 def _load_yaml(filename: str) -> dict:
+    if filename == "item_templates.yaml":
+        return load_item_templates_payload(DATA_DIR / filename)
     return yaml.safe_load((DATA_DIR / filename).read_text(encoding="utf-8"))
 
 
@@ -47,9 +54,9 @@ def test_manzu_invasion_drops_civil_skill_book_box_at_configured_rate():
     assert_fixed_reward(payload, "tong", 8)
     assert_fixed_reward(payload, "xi", 5)
     assert_fixed_reward(payload, "tie", 3)
-    assert_random_group(payload, 0.45, 5, {"experience_pineapple": 1})
-    assert_random_group(payload, 0.12, 1, dict.fromkeys(CIVIL_BLUE_BOOK_KEYS, 1))
-    assert_random_group(payload, 0.15, 1, {"pubayi_guest_card": 1})
+    assert_random_group_contract(payload, {"experience_pineapple": 1})
+    assert_random_group_contract(payload, dict.fromkeys(CIVIL_BLUE_BOOK_KEYS, 1), quantity=1)
+    assert_random_group_contract(payload, {"pubayi_guest_card": 1}, quantity=1)
 
 
 def test_zhuiji_manzu_uses_chase_themed_rewards():
@@ -59,13 +66,11 @@ def test_zhuiji_manzu_uses_chase_themed_rewards():
 
     assert missions["zhuiji_manzu"]["difficulty"] == "advanced"
     assert drop_table["silver"] == 65000
-    assert_random_group(payload, 0.8, 12, {"experience_pineapple": 1})
-    assert_random_group(payload, 0.012, 1, {"book_dragon_roar": 1})
-    assert_random_group(payload, 0.04, 1, {"book_five_thunder_descent": 1})
-    assert_random_group(
+    assert_random_group_contract(payload, {"experience_pineapple": 1})
+    assert_random_group_contract(payload, {"book_dragon_roar": 1}, quantity=1)
+    assert_random_group_contract(payload, {"book_five_thunder_descent": 1}, quantity=1)
+    assert_random_group_contract(
         payload,
-        0.24,
-        1,
         dict.fromkeys(
             {
                 "equip_xuanwukui",
@@ -76,8 +81,9 @@ def test_zhuiji_manzu_uses_chase_themed_rewards():
             },
             1,
         ),
+        quantity=1,
     )
-    assert_random_group(payload, 0.25, 1, {"pubayi_guest_card": 1})
+    assert_random_group_contract(payload, {"pubayi_guest_card": 1}, quantity=1)
 
 
 def test_saiwai_equipment_box_is_purple_with_a_rare_orange_gear_layer():

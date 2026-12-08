@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import re
+import sys
 from copy import copy
 from pathlib import Path
 
@@ -62,8 +63,12 @@ def new_sheet(workbook, title, headers, rows):
 
 
 def main():
+    if str(ROOT) not in sys.path:
+        sys.path.insert(0, str(ROOT))
+    from core.game_data.item_catalog import load_item_templates_by_key
+
     missions = yaml.safe_load((ROOT / "data/mission_templates.yaml").read_text())["missions"]
-    items = {x["key"]: x for x in yaml.safe_load((ROOT / "data/item_templates.yaml").read_text())["items"]}
+    items = load_item_templates_by_key(ROOT / "data/item_templates.yaml")
     recipes = {
         x["blueprint_key"]: x for x in yaml.safe_load((ROOT / "data/forge_blueprints.yaml").read_text())["recipes"]
     }

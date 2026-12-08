@@ -14,7 +14,6 @@ from django.db import IntegrityError, transaction
 from django.db.models import F
 from django.utils import timezone
 
-from common.utils.celery import safe_apply_async
 from core.exceptions import MessageError
 from core.exceptions.recruitment_extended import (
     TroopRecruitmentNotFoundError,
@@ -22,6 +21,7 @@ from core.exceptions.recruitment_extended import (
     TroopTemplateNotFoundError,
 )
 from core.utils import safe_int, safe_non_negative_int, safe_positive_int
+from core.utils.celery import safe_apply_async
 from core.utils.imports import is_missing_target_import
 from core.utils.infrastructure import DATABASE_INFRASTRUCTURE_EXCEPTIONS, NOTIFICATION_INFRASTRUCTURE_EXCEPTIONS
 

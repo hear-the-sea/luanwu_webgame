@@ -180,6 +180,7 @@ def get_arena_wheel_summary_context(
 
     from django.utils import timezone
 
+    from gameplay.services.arena import core as arena_core
     from gameplay.services.arena import wheel_core
 
     current_time = timezone.now()
@@ -191,7 +192,7 @@ def get_arena_wheel_summary_context(
         .exclude(status=ArenaWheelEntry.Status.CANCELLED)
         .count()
     )
-    remaining_daily = max(0, wheel_core.ARENA_DAILY_PARTICIPATION_LIMIT - today_count)
+    remaining_daily = max(0, arena_core.ARENA_DAILY_PARTICIPATION_LIMIT - today_count)
     active_entry = (
         ArenaWheelEntry.objects.select_related("event")
         .prefetch_related("entry_guests__guest__template")
@@ -229,7 +230,7 @@ def get_arena_wheel_summary_context(
     return {
         "arena_wheel_today_participations": today_count,
         "arena_wheel_remaining_daily": remaining_daily,
-        "arena_wheel_daily_limit": wheel_core.ARENA_DAILY_PARTICIPATION_LIMIT,
+        "arena_wheel_daily_limit": arena_core.ARENA_DAILY_PARTICIPATION_LIMIT,
         "arena_wheel_event": {
             "name": "金羽擂台",
             "subtitle": "",
@@ -241,7 +242,7 @@ def get_arena_wheel_summary_context(
             "player_limit": wheel_core.ARENA_WHEEL_PLAYER_LIMIT,
             "guest_limit_per_entry": wheel_core.ARENA_WHEEL_MAX_GUESTS_PER_ENTRY,
             "prepare_duration_seconds": wheel_core.ARENA_WHEEL_PREPARE_DURATION_SECONDS,
-            "daily_limit": wheel_core.ARENA_DAILY_PARTICIPATION_LIMIT,
+            "daily_limit": arena_core.ARENA_DAILY_PARTICIPATION_LIMIT,
             "registration_hint": "需选择 10 名空闲门客；满 6 人后随机分队并进入准备期。",
             "summary_metrics": build_summary_metrics(
                 ("报名人数", f"{wheel_core.ARENA_WHEEL_PLAYER_LIMIT} 人满员开战"),
@@ -260,8 +261,8 @@ def get_arena_wheel_summary_context(
         "arena_wheel_recruiting_event": recruiting_event,
         "arena_wheel_available_guests": available_guests,
         "arena_wheel_selected_guest_ids": selected_guest_ids,
-        "arena_wheel_can_afford_registration": manor.silver >= wheel_core.ARENA_REGISTRATION_SILVER_COST,
-        "arena_wheel_registration_silver_cost": wheel_core.ARENA_REGISTRATION_SILVER_COST,
+        "arena_wheel_can_afford_registration": manor.silver >= arena_core.ARENA_REGISTRATION_SILVER_COST,
+        "arena_wheel_registration_silver_cost": arena_core.ARENA_REGISTRATION_SILVER_COST,
     }
 
 

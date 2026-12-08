@@ -9,7 +9,6 @@ source =
     gameplay
     guests
     guilds
-    tasks
     trade
     websocket
 omit =

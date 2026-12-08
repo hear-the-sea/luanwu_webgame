@@ -1,18 +1,40 @@
 from __future__ import annotations
 
-from collections.abc import Iterable
-from datetime import datetime, timedelta
+import hashlib
+import logging
+from collections.abc import Callable, Iterable
+from datetime import datetime, time, timedelta
 from typing import Any
 
 from django.db import transaction
-from django.db.models import F
-from django.db.models.functions import Least
+from django.db.models import Exists, F, OuterRef, Q
+from django.db.models.functions import Greatest, Least
+from django.utils import timezone
 
+from core.config import GUEST_LOYALTY
+from core.exceptions import MessageError
+from core.utils.db_locks import self_lock_targets
+from core.utils.infrastructure import (
+    DATABASE_INFRASTRUCTURE_EXCEPTIONS,
+    InfrastructureExceptions,
+    combine_infrastructure_exceptions,
+)
 from guests.models import Guest, GuestStatus
+from guests.services.custom_guest import CUSTOM_GUEST_TEMPLATE_KEYS, is_custom_guest
+from guests.services.world_unique import is_world_unique_guest, release_world_unique_guest_after_defection
+
+logger = logging.getLogger(__name__)
 
 MAX_GUEST_LOYALTY = 100
 VIRTUAL_PLAYER_GUEST_LOYALTY = 60
 INJURY_LOYALTY_DECAY_INTERVAL = timedelta(hours=3)
+DEFECTION_PROBABILITY = GUEST_LOYALTY.DEFECTION_PROBABILITY
+DEFECTION_BATCH_SIZE = GUEST_LOYALTY.DEFECTION_BATCH_SIZE
+DEFECTION_QUERY_CHUNK_SIZE = GUEST_LOYALTY.DEFECTION_QUERY_CHUNK_SIZE
+GUEST_DEFECTION_MESSAGE_EXCEPTIONS: InfrastructureExceptions = combine_infrastructure_exceptions(
+    MessageError,
+    infrastructure_exceptions=DATABASE_INFRASTRUCTURE_EXCEPTIONS,
+)
 
 
 def is_virtual_player_guest(guest: Any) -> bool:
@@ -126,3 +148,261 @@ def process_injury_loyalty_decay_for_guest(guest_id: int, *, now: datetime) -> i
     if intervals > 0:
         guest.save(update_fields=["loyalty", "injury_loyalty_processed_at"])
     return intervals
+
+
+def should_defect(
+    guest_id: int,
+    date_value: Any,
+    *,
+    probability: float,
+    hasher: Callable[[bytes], Any] = hashlib.sha256,
+) -> bool:
+    """按日期与门客 ID 确定性判定当日是否触发低忠诚度叛逃。"""
+    payload = f"{date_value.isoformat()}:{int(guest_id)}".encode("utf-8")
+    digest = hasher(payload).digest()
+    value = int.from_bytes(digest[:8], "big") / 2**64
+    return value < float(probability)
+
+
+def build_defection_message_payload(guest: Any, *, returned_to_wild: bool = False) -> dict[str, Any]:
+    rarity_display = guest.template.get_rarity_display()
+    unique_note = "\n- 去向：全服唯一门客已重归在野" if returned_to_wild else ""
+    return {
+        "manor": guest.manor,
+        "kind": "system",
+        "title": "【门客叛逃】门客离开了庄园",
+        "body": (
+            f"由于长期未支付工资，您的门客 {guest.display_name}（等级{guest.level}）"
+            f"对您失去了信任，已经离开了庄园。\n\n"
+            f"门客信息：\n"
+            f"- 名称：{guest.display_name}\n"
+            f"- 等级：{guest.level}\n"
+            f"- 稀有度：{rarity_display}\n"
+            f"- 叛逃时忠诚度：{guest.loyalty}"
+            f"{unique_note}\n\n"
+            f"提示：请及时支付门客工资以保持他们的忠诚。"
+        ),
+    }
+
+
+def process_defection_batch(
+    guest_ids: list[int],
+    *,
+    create_message: Callable[..., Any],
+    retry_exceptions: InfrastructureExceptions = DATABASE_INFRASTRUCTURE_EXCEPTIONS,
+) -> int:
+    from gameplay.models import Manor, SeasonExpedition
+    from guests.models import GearItem, GuestDefection, WorldUniqueGuest
+    from guests.services.status import collect_injury_recovery_occupied_guest_ids
+
+    lock_targets = self_lock_targets()
+    defection_count = 0
+    for guest_id in guest_ids:
+        try:
+            message_payload = None
+            processed = False
+
+            with transaction.atomic():
+                # 先只读定位父行，严格遵守 Manor -> WorldUniqueGuest -> Guest 锁序。
+                meta = (
+                    Guest.objects.filter(id=guest_id)
+                    .values("manor_id", "template_id", "template__is_world_unique")
+                    .first()
+                )
+                if meta is None or meta["manor_id"] is None:
+                    continue
+                locked_manor = Manor.objects.select_for_update().filter(pk=meta["manor_id"]).first()
+                if locked_manor is None:
+                    continue
+
+                is_unique_candidate = bool(meta["template__is_world_unique"]) or (
+                    WorldUniqueGuest.objects.filter(owner_guest_id=guest_id).exists()
+                )
+                if is_unique_candidate:
+                    WorldUniqueGuest.objects.select_for_update(of=lock_targets).filter(
+                        template_id=meta["template_id"]
+                    ).first()
+
+                guest = (
+                    Guest.objects.select_for_update(of=lock_targets)
+                    .select_related("template")
+                    .filter(id=guest_id, manor_id=locked_manor.pk)
+                    .first()
+                )
+                if guest is None or is_custom_guest(guest):
+                    continue
+                # 处于出征/打工/竞技或活跃任务/踢馆/赛季占用中的门客延迟叛逃至归队后处理。
+                if guest.status not in {GuestStatus.IDLE, GuestStatus.INJURED, GuestStatus.VACATION}:
+                    continue
+                if collect_injury_recovery_occupied_guest_ids(locked_manor.pk, [guest.pk]):
+                    continue
+                if SeasonExpedition.objects.filter(guests=guest).exclude(status="completed").exists():
+                    continue
+                guest.manor = locked_manor
+                unique_defection = is_world_unique_guest(guest) or is_unique_candidate
+
+                defection, created = GuestDefection.objects.get_or_create(
+                    guest_id=guest.id,
+                    defaults={
+                        "manor": locked_manor,
+                        "guest_name": guest.display_name,
+                        "guest_level": guest.level,
+                        "guest_rarity": guest.rarity,
+                        "loyalty_at_defection": guest.loyalty,
+                    },
+                )
+                if not created:
+                    logger.warning(
+                        "Guest defection already recorded; deleting lingering guest record: "
+                        "guest_id=%d defection_id=%d",
+                        guest.id,
+                        defection.id,
+                    )
+
+                returned_to_wild = False
+                if unique_defection:
+                    released = release_world_unique_guest_after_defection(
+                        locked_manor,
+                        guest_id=guest.pk,
+                        template_key=guest.template.key,
+                    )
+                    if released is not None:
+                        returned_to_wild = True
+                    else:
+                        # 兜底清理没有对应 SERVING 唯一状态行的孤立记录，避免阻塞叛逃。
+                        GearItem.objects.filter(guest_id=guest.pk).delete()
+                        guest.delete()
+                else:
+                    # 门客叛逃时销毁其身上穿戴的装备，避免触发 SET_NULL 留下仓库不可见的孤儿装备。
+                    GearItem.objects.filter(guest_id=guest.pk).delete()
+                    guest.delete()
+
+                if created:
+                    message_payload = build_defection_message_payload(
+                        guest,
+                        returned_to_wild=returned_to_wild,
+                    )
+                processed = True
+
+            if message_payload is not None:
+                try:
+                    create_message(**message_payload)
+                except GUEST_DEFECTION_MESSAGE_EXCEPTIONS:
+                    logger.exception("Failed to send defection message for guest %d", guest_id)
+
+            if processed:
+                defection_count += 1
+        except retry_exceptions:
+            # Per-guest defection failure should not abort the batch; the guest
+            # will remain with low loyalty and be retried on the next daily run.
+            logger.exception("Failed to process defection for guest %d", guest_id)
+
+    return defection_count
+
+
+def _chunked_guest_update(
+    queryset: Any,
+    *,
+    chunk_size: int = 500,
+    idempotency_filter: Q | None = None,
+    **update_kwargs: Any,
+) -> int:
+    total_updated = 0
+    last_id = 0
+    while True:
+        chunk_ids = list(queryset.filter(id__gt=last_id).order_by("id").values_list("id", flat=True)[:chunk_size])
+        if not chunk_ids:
+            break
+        update_qs = Guest.objects.filter(id__in=chunk_ids)
+        if idempotency_filter is not None:
+            update_qs = update_qs.filter(idempotency_filter)
+        total_updated += update_qs.update(**update_kwargs)
+        last_id = int(chunk_ids[-1])
+        if len(chunk_ids) < chunk_size:
+            break
+    return total_updated
+
+
+def run_daily_loyalty_settlement(
+    *,
+    should_defect_fn: Callable[..., bool] = should_defect,
+    process_defection_batch_fn: Callable[..., int] = process_defection_batch,
+    probability: float = DEFECTION_PROBABILITY,
+    batch_size: int = DEFECTION_BATCH_SIZE,
+    query_chunk_size: int = DEFECTION_QUERY_CHUNK_SIZE,
+) -> tuple[int, int]:
+    """执行每日门客忠诚度增减与低忠诚度叛逃抽样结算，返回 (更新门客数, 叛逃门客数)。"""
+    from gameplay.services.utils.messages import create_message
+    from guests.models import SalaryPayment
+
+    today = timezone.localdate()
+    yesterday = today - timedelta(days=1)
+    yesterday_start = timezone.make_aware(datetime.combine(yesterday, time.min))
+
+    paid_yesterday_exists = Exists(SalaryPayment.objects.filter(for_date=yesterday, guest_id=OuterRef("pk")))
+    virtual_normalized_count = _chunked_guest_update(
+        Guest.objects.filter(manor__bot_profile__isnull=False).exclude(
+            loyalty=VIRTUAL_PLAYER_GUEST_LOYALTY,
+            injury_loyalty_processed_at__isnull=True,
+        ),
+        loyalty=VIRTUAL_PLAYER_GUEST_LOYALTY,
+        loyalty_processed_for_date=today,
+        injury_loyalty_processed_at=None,
+    )
+    unprocessed_today_filter = Q(loyalty_processed_for_date__lt=today) | Q(loyalty_processed_for_date__isnull=True)
+    base_qs = Guest.objects.filter(
+        unprocessed_today_filter,
+        manor__bot_profile__isnull=True,
+    )
+
+    creation_day_exempt_qs = base_qs.filter(created_at__gte=yesterday_start)
+    salary_eligible_qs = base_qs.filter(created_at__lt=yesterday_start)
+
+    paid_qs = salary_eligible_qs.filter(paid_yesterday_exists)
+    unpaid_qs = salary_eligible_qs.filter(~paid_yesterday_exists)
+
+    increased_count = _chunked_guest_update(
+        paid_qs,
+        idempotency_filter=unprocessed_today_filter,
+        loyalty=Least(100, F("loyalty") + 1),
+        loyalty_processed_for_date=today,
+    )
+    decreased_count = _chunked_guest_update(
+        unpaid_qs,
+        idempotency_filter=unprocessed_today_filter,
+        loyalty=Greatest(0, F("loyalty") - 1),
+        loyalty_processed_for_date=today,
+    )
+    exempt_count = _chunked_guest_update(
+        creation_day_exempt_qs,
+        idempotency_filter=unprocessed_today_filter,
+        loyalty_processed_for_date=today,
+    )
+
+    defection_count = 0
+    batch: list[int] = []
+    defection_candidate_ids = (
+        Guest.objects.filter(
+            created_at__lt=yesterday_start,
+            loyalty_processed_for_date=today,
+            loyalty__lt=30,
+            manor__bot_profile__isnull=True,
+        )
+        .filter(~paid_yesterday_exists)
+        .exclude(template__key__in=CUSTOM_GUEST_TEMPLATE_KEYS)
+        .values_list("id", flat=True)
+    )
+
+    for guest_id in defection_candidate_ids.iterator(chunk_size=query_chunk_size):
+        guest_id_int = int(guest_id)
+        if should_defect_fn(guest_id_int, today, probability=probability, hasher=hashlib.sha256):
+            batch.append(guest_id_int)
+            if len(batch) >= batch_size:
+                defection_count += process_defection_batch_fn(batch, create_message=create_message)
+                batch = []
+
+    if batch:
+        defection_count += process_defection_batch_fn(batch, create_message=create_message)
+
+    updated_count = virtual_normalized_count + increased_count + decreased_count + exempt_count
+    return updated_count, defection_count

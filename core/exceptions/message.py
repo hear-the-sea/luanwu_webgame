@@ -20,13 +20,6 @@ class MessageNotFoundError(MessageError):
     default_message = "该消息不存在"
 
 
-class AttachmentNotFoundError(MessageError):
-    """附件不存在"""
-
-    error_code = "ATTACHMENT_NOT_FOUND"
-    default_message = "该消息没有附件"
-
-
 class AttachmentAlreadyClaimedError(MessageError):
     """附件已领取"""
 

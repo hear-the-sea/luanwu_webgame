@@ -4,8 +4,8 @@ from core.exceptions import GuestItemConfigurationError
 from gameplay.models import InventoryItem, ItemTemplate
 from gameplay.services.inventory.guest_items import use_guest_rarity_upgrade_item, use_guest_rebirth_card
 from gameplay.services.manor.core import ensure_manor
+from guests.growth_engine import allocate_level_up_attributes
 from guests.models import GearItem, GearSlot, GearTemplate, Guest, GuestSkill, GuestStatus, GuestTemplate, Skill
-from guests.utils.attribute_growth import allocate_level_up_attributes
 from tests.inventory_guest_items.support_upgrade import (
     _prepare_rarity_upgrade_blue_to_purple_case,
     _prepare_rarity_upgrade_case,

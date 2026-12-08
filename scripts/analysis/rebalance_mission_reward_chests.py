@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import re
+import sys
 from copy import deepcopy
 from pathlib import Path
 
@@ -76,10 +77,57 @@ def group(label, chance, keys):
     }
 
 
+def _render_item_block(entry: dict) -> str:
+    rendered = yaml.safe_dump({"items": [entry]}, allow_unicode=True, sort_keys=False, width=120).split("items:\n", 1)[
+        1
+    ]
+    return "\n".join("  " + line for line in rendered.splitlines()) + "\n\n"
+
+
+def _rewrite_item_yaml_files(index_path: Path, changed: dict[str, dict]) -> None:
+    from core.game_data.item_catalog import resolve_item_fragment_paths
+
+    root = yaml.safe_load(index_path.read_text(encoding="utf-8")) or {}
+    fragment_paths = resolve_item_fragment_paths(index_path, root)
+    target_paths = fragment_paths or [index_path]
+    written: set[str] = set()
+    file_texts: dict[Path, str] = {}
+
+    for target_path in target_paths:
+        original = target_path.read_text(encoding="utf-8")
+        blocks = re.split(r"(?=^  - key: )", original, flags=re.M)
+        modified = False
+        for i, block in enumerate(blocks):
+            match = re.match(r"  - key: (\S+)", block)
+            if not match or match[1] not in changed:
+                continue
+            key = match[1]
+            written.add(key)
+            blocks[i] = _render_item_block(changed[key])
+            modified = True
+        if modified:
+            file_texts[target_path] = "".join(blocks)
+
+    missing_keys = [key for key in changed if key not in written]
+    if missing_keys:
+        by_name = {path.name: path for path in target_paths}
+        for key in missing_keys:
+            default_name = "mission_chests.yaml" if key.startswith("mission_chest_") else "tools_and_cards.yaml"
+            dest = by_name.get(default_name, target_paths[0])
+            base_text = file_texts.get(dest, dest.read_text(encoding="utf-8"))
+            file_texts[dest] = base_text.rstrip() + "\n\n" + _render_item_block(changed[key])
+
+    for dest, text in file_texts.items():
+        dest.write_text(text.rstrip() + "\n", encoding="utf-8")
+
+
 def main():
+    if str(ROOT) not in sys.path:
+        sys.path.insert(0, str(ROOT))
+    from core.game_data.item_catalog import load_item_templates_by_key
+
     path = ROOT / "data/item_templates.yaml"
-    original = path.read_text()
-    items = {x["key"]: x for x in yaml.safe_load(original)["items"]}
+    items = load_item_templates_by_key(path)
     missions = {x["key"]: x for x in yaml.safe_load((ROOT / "data/mission_templates.yaml").read_text())["missions"]}
     active_chest_keys = {
         key for mission in missions.values() for key in mission["drop_table"] if key.startswith("mission_chest_v3_")
@@ -240,25 +288,7 @@ def main():
         payload["blueprint_forging_requirements"] = {bp: recipes[bp]["required_forging"] for bp in support}
         box["description"] = CHEST_DESCRIPTIONS[mk]
         changed[key] = box
-    blocks = re.split(r"(?=^  - key: )", original, flags=re.M)
-    written = set()
-    for i, block in enumerate(blocks):
-        match = re.match(r"  - key: (\S+)", block)
-        if not match or match[1] not in changed:
-            continue
-        key = match[1]
-        written.add(key)
-        rendered = yaml.safe_dump({"items": [changed[key]]}, allow_unicode=True, sort_keys=False, width=120).split(
-            "items:\n", 1
-        )[1]
-        blocks[i] = "\n".join("  " + line for line in rendered.splitlines()) + "\n\n"
-    text = "".join(blocks)
-    for key in changed.keys() - written:
-        rendered = yaml.safe_dump({"items": [changed[key]]}, allow_unicode=True, sort_keys=False, width=120).split(
-            "items:\n", 1
-        )[1]
-        text += "\n".join("  " + line for line in rendered.splitlines()) + "\n\n"
-    path.write_text(text.rstrip() + "\n")
+    _rewrite_item_yaml_files(path, changed)
     report = ROOT / "reports/mission_reward_design_20261001.json"
     plan = json.loads(report.read_text())
     plan["reward_balance_version"] = 3

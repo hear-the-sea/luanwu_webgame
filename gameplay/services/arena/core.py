@@ -600,11 +600,12 @@ def run_due_arena_rounds(*, now: datetime | None = None, limit: int = 20) -> int
 def cleanup_expired_tournaments(
     *,
     now: datetime | None = None,
-    grace_seconds: int = ARENA_COMPLETED_RETENTION_SECONDS,
+    grace_seconds: int | None = None,
     limit: int = 50,
 ) -> int:
     current_time = now or timezone.now()
-    retention_seconds = max(0, int(grace_seconds))
+    resolved_grace = ARENA_COMPLETED_RETENTION_SECONDS if grace_seconds is None else grace_seconds
+    retention_seconds = max(0, int(resolved_grace))
     cutoff_time = current_time - timedelta(seconds=retention_seconds)
     with transaction.atomic():
         stale_ids = list(

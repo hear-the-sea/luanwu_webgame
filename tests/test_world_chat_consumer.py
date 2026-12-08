@@ -94,10 +94,10 @@ class WorldChatConsumerTests(SimpleTestCase):
         self.assertEqual(payload["ts"], 1700000000001)
 
     def test_normalize_text_escapes_and_removes_controls(self):
-        from websocket.services.message_builder import normalize_text
+        from gameplay.services.chat import normalize_world_chat_text
 
         raw = "<b>hi</b>\x01\n\n\n\nworld  "
-        normalized = normalize_text(raw)
+        normalized = normalize_world_chat_text(raw)
         self.assertEqual(normalized, "&lt;b&gt;hi&lt;/b&gt;\n\n\nworld")
 
     def test_receive_json_ping_returns_pong(self):
@@ -349,7 +349,6 @@ def test_world_chat_infrastructure_error_has_neutral_owner():
 def test_world_chat_legacy_support_and_backend_apis_are_removed():
     from websocket.backends import chat_history
     from websocket.consumers import world_chat_support
-    from websocket.services import message_builder
 
     for legacy_wrapper in (
         "append_history_sync_for_consumer",
@@ -362,8 +361,6 @@ def test_world_chat_legacy_support_and_backend_apis_are_removed():
     ):
         assert not hasattr(world_chat_support, legacy_wrapper), legacy_wrapper
     assert not hasattr(chat_history, "remove_history_sync")
-    assert not hasattr(message_builder, "next_id_sync")
-    assert not hasattr(message_builder, "build_message_sync")
 
 
 @pytest.mark.django_db(transaction=True)

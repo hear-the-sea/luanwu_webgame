@@ -4,6 +4,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
 
+const targetModalSource = fs.readFileSync(path.resolve(__dirname, "..", "warehouse-target-modal.js"), "utf8");
 const source = fs.readFileSync(path.resolve(__dirname, "..", "warehouse-page.js"), "utf8");
 
 function createEventTarget(initial = {}) {
@@ -83,6 +84,7 @@ function createWarehouseSearchEnv(fetch) {
     scrollTo() {},
   };
   const context = { window, document, sessionStorage, fetch, console, URL, setTimeout, clearTimeout };
+  vm.runInNewContext(targetModalSource, context, { filename: "warehouse-target-modal.js" });
   vm.runInNewContext(source, context, { filename: "warehouse-page.js" });
   listeners.get("DOMContentLoaded")();
 

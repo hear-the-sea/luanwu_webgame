@@ -33,7 +33,6 @@ from gameplay.models.items import (
     normalize_message_attachment_buckets,
     normalize_message_guest_return,
 )
-from gameplay.services.jail_return import expire_pending_return_for_message_if_needed
 from gameplay.services.manor.core import get_manor
 from gameplay.services.resources import project_resource_production_for_read
 from gameplay.services.scout_reports import split_scout_report_details
@@ -148,6 +147,10 @@ def _build_attachment_details(message: Any) -> dict[str, Any]:
         destination = str(raw_guest_return.get("destination") or "").strip()
         destination_label = {"manor": "聚贤庄", "xiaoyao": "逍遥山庄"}.get(destination, "")
         skills = raw_guest_return.get("skills")
+        is_expired = (
+            bool(raw_guest_return.get("expired", False))
+            or (expires_at_dt is not None and not timezone.is_naive(expires_at_dt) and expires_at_dt <= timezone.now())
+        ) and not message.is_claimed
         attachment_details["guest_return"] = {
             "prisoner_id": int(raw_guest_return["prisoner_id"]),
             "guest_name": str(raw_guest_return.get("guest_name") or "门客"),
@@ -157,7 +160,7 @@ def _build_attachment_details(message: Any) -> dict[str, Any]:
             "skills": [str(name) for name in skills] if isinstance(skills, list) else [],
             "is_world_unique": bool(raw_guest_return.get("is_world_unique", False)),
             "expires_at_display": expires_at_display,
-            "expired": bool(raw_guest_return.get("expired", False)) and not message.is_claimed,
+            "expired": is_expired,
             "destination_label": destination_label,
         }
 
@@ -391,10 +394,6 @@ def view_message(request: HttpRequest, pk: int) -> HttpResponse:
     # 战报消息跳转到战报详情
     if message.battle_report_id:
         return redirect("battle:report_detail", pk=message.battle_report_id)
-
-    if not message.is_claimed and normalize_message_guest_return(message.attachments) is not None:
-        if expire_pending_return_for_message_if_needed(message.pk):
-            message.refresh_from_db()
 
     attachment_details = _build_attachment_details(message)
 

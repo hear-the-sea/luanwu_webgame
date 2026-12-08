@@ -6,6 +6,7 @@ import yaml
 
 from core.config import GUEST
 from core.game_data.equipment_value import item_power
+from core.game_data.item_catalog import load_item_templates_by_key
 
 ITEM_TEMPLATES_PATH = Path(__file__).resolve().parent.parent / "data" / "item_templates.yaml"
 FORGE_EQUIPMENT_PATH = Path(__file__).resolve().parent.parent / "data" / "forge_equipment.yaml"
@@ -124,7 +125,6 @@ RESOURCE_STORAGE = {
     "yuxu_broken_seal": 20,
     "sishui_battle_report": 10,
     "hulao_war_banner": 15,
-    "baimenlou_fate_seal": 20,
 }
 RESOURCE_PACK_STORAGE = {
     "resource_pack_silver": 25,
@@ -176,8 +176,7 @@ STRATEGIC_ITEM_STORAGE = {
 
 
 def _load_item_templates() -> dict[str, dict]:
-    payload = yaml.safe_load(ITEM_TEMPLATES_PATH.read_text(encoding="utf-8"))
-    return {row["key"]: row for row in payload["items"]}
+    return load_item_templates_by_key(ITEM_TEMPLATES_PATH)
 
 
 def _load_forge_equipment() -> dict[str, dict]:

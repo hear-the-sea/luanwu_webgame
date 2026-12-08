@@ -24,11 +24,6 @@ ARROW_TOWER_MAX_HP = CITY_DEFENSE_MAX_HP[BUILDING_KEYS.ARROW_TOWER]
 ARROW_TOWER_MAX_ATTACK = 1500
 ARROW_TOWER_MAX_DEFENSE = 150
 
-CITY_DEFENSE_NAMES = {
-    BUILDING_KEYS.WALL: "城墙",
-    BUILDING_KEYS.ARROW_TOWER: "箭塔",
-}
-
 
 def _clamp_level(level: Any) -> int:
     return clamp_city_defense_level(level)

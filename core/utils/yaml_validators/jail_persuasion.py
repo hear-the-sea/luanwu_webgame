@@ -5,12 +5,13 @@ from __future__ import annotations
 from string import Formatter
 from typing import Any, TypeGuard
 
+from core.config import RARITY_ORDER
 from core.utils.jail_persuasion_copy_contract import PUBLISHED_COPY_KEYS
 
 from .base import ValidationResult, _check_type
 
 METHODS = ("kindness", "bribe", "reason", "might")
-RARITIES = ("black", "gray", "green", "red", "blue", "purple", "orange")
+RARITIES = RARITY_ORDER
 RECRUITMENT_MODES = ("standard", "negotiated", "heartfelt")
 ALLOWED_COST_RESOURCES = {"silver", "grain", "gold_bar"}
 ALLOWED_PLACEHOLDERS = {

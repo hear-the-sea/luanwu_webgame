@@ -1,0 +1,1158 @@
+# 绿色品质装备
+# 条目数：63（由 data/item_templates.yaml 索引自动聚合加载）
+
+items:
+  - key: equip_tieyekui
+    name: 铁叶盔
+    description: 有不错的保护效果，但是太过沉重，压着脑袋很难受。
+    effect_type: equip_helmet
+    category: equipment
+    subcategory: equip_helmet
+    rarity: green
+    tradeable: true
+    price: 800
+    storage_space: 75
+    image: equip_tieyekui.png
+    effect_payload:
+      hp: 190
+      defense: 14
+      force: 9
+      required_level: 10
+
+  - key: equip_yulindin
+    name: 鱼鳞顶
+    description: 鱼鳞状的铜片编成，轻便而坚固。
+    effect_type: equip_helmet
+    category: equipment
+    subcategory: equip_helmet
+    rarity: green
+    tradeable: true
+    price: 1500
+    storage_space: 75
+    image: equip_yulindin.png
+    effect_payload:
+      hp: 220
+      defense: 10
+      force: 1
+      agility: 3
+      required_level: 10
+
+  - key: equip_baihongkui
+    name: 白虹盔
+    description: 精钢铸就，盔顶白缨飘飘，威武不凡。
+    effect_type: equip_helmet
+    category: equipment
+    subcategory: equip_helmet
+    rarity: green
+    tradeable: true
+    price: 3000
+    storage_space: 75
+    image: equip_baihongkui.png
+    effect_payload:
+      hp: 140
+      defense: 10
+      force: 3
+      troop_capacity: 9
+      required_level: 10
+
+  - key: equip_yemantoukie
+    name: 野蛮头盔
+    description: 北方蛮族的战利品，以兽皮与铁铆拼制，带有异域风格。
+    effect_type: equip_helmet
+    category: equipment
+    subcategory: equip_helmet
+    rarity: green
+    tradeable: true
+    price: 2000
+    storage_space: 75
+    image: equip_yemantoukie.png
+    effect_payload:
+      hp: 130
+      defense: 8
+      force: 15
+      set_key: yeman_set
+      set_description: 野蛮套装
+      set_bonus:
+        pieces: 2
+        bonus:
+          hp: 250
+          force: 20
+          defense: 8
+      required_level: 15
+
+  - key: equip_huwenkui
+    name: 虎纹盔
+    description: 据说是某位虎将的遗物，虎纹威猛，煞气逼人。
+    effect_type: equip_helmet
+    category: equipment
+    subcategory: equip_helmet
+    rarity: green
+    tradeable: true
+    price: 2500
+    storage_space: 75
+    image: equip_huwenkui.png
+    effect_payload:
+      hp: 210
+      defense: 15
+      force: 15
+      required_level: 20
+
+  - key: equip_baoutoukui
+    name: 豹头盔
+    description: 豹首造型的头盔，相传为豹子头林冲年轻时所佩。
+    effect_type: equip_helmet
+    category: equipment
+    subcategory: equip_helmet
+    rarity: green
+    tradeable: true
+    price: 2800
+    storage_space: 75
+    image: equip_baoutoukui.png
+    effect_payload:
+      hp: 170
+      defense: 16
+      agility: 10
+      required_level: 20
+
+  - key: equip_yanlingmao
+    name: 雁翎帽
+    description: 以雁翎装饰的轻帽，是江湖侠客间广为流传的款式。
+    effect_type: equip_helmet
+    category: equipment
+    subcategory: equip_helmet
+    rarity: green
+    tradeable: true
+    price: 2200
+    storage_space: 75
+    image: equip_yanlingmao.png
+    effect_payload:
+      hp: 170
+      defense: 12
+      agility: 13
+      required_level: 20
+
+  - key: equip_qingtengguan
+    name: 青藤冠
+    description: 以藤蔓与玉扣编织而成，据说出自某位隐居山林的高人之手。
+    effect_type: equip_helmet
+    category: equipment
+    subcategory: equip_helmet
+    rarity: green
+    tradeable: true
+    price: 2600
+    storage_space: 75
+    image: equip_qingtengguan.png
+    effect_payload:
+      hp: 190
+      defense: 11
+      intellect: 14
+      required_level: 15
+
+  - key: equip_housipao
+    name: 厚丝袍
+    description: 用油浸泡过的粗丝织成，又软又轻，但却能抵挡普通刀剑。
+    effect_type: equip_armor
+    category: equipment
+    subcategory: equip_armor
+    rarity: green
+    tradeable: true
+    price: 800
+    storage_space: 75
+    image: equip_housipao.png
+    effect_payload:
+      hp: 200
+      defense: 14
+      intellect: 9
+      agility: 5
+      required_level: 10
+
+  - key: equip_shapijia
+    name: 鲨皮甲
+    description: 鲨鱼皮做成的铠甲，是轻便铠甲中最坚固的。
+    effect_type: equip_armor
+    category: equipment
+    subcategory: equip_armor
+    rarity: green
+    tradeable: true
+    price: 1500
+    storage_space: 75
+    image: equip_shapijia.png
+    effect_payload:
+      hp: 170
+      defense: 12
+      force: 6
+      agility: 3
+      required_level: 10
+
+  - key: equip_suozijia
+    name: 锁子甲
+    description: 西域工匠的杰作，环环相扣，传入中原已逾百年。
+    effect_type: equip_armor
+    category: equipment
+    subcategory: equip_armor
+    rarity: green
+    tradeable: true
+    price: 2000
+    storage_space: 75
+    image: equip_suozijia.png
+    effect_payload:
+      hp: 250
+      defense: 17
+      agility: 7
+      required_level: 20
+
+  - key: equip_xuantiejia
+    name: 玄铁甲
+    description: 以稀有玄铁锻造的重甲，据传出自"铁胆神侯"之手。
+    effect_type: equip_armor
+    category: equipment
+    subcategory: equip_armor
+    rarity: green
+    tradeable: true
+    price: 2500
+    storage_space: 75
+    image: equip_xuantiejia.png
+    effect_payload:
+      hp: 460
+      defense: 19
+      required_level: 20
+
+  - key: equip_shanwenjia
+    name: 山纹甲
+    description: 甲面刻有五岳山纹，相传是五岳派镇派之物。
+    effect_type: equip_armor
+    category: equipment
+    subcategory: equip_armor
+    rarity: green
+    tradeable: true
+    price: 2800
+    storage_space: 75
+    image: equip_shanwenjia.png
+    effect_payload:
+      hp: 350
+      defense: 17
+      force: 7
+      required_level: 15
+
+  - key: equip_qingzhujia
+    name: 青竹甲
+    description: 以蜀中翠竹片编织而成，是巴蜀匠人的独门手艺。
+    effect_type: equip_armor
+    category: equipment
+    subcategory: equip_armor
+    rarity: green
+    tradeable: true
+    price: 2200
+    storage_space: 75
+    image: equip_qingzhujia.png
+    effect_payload:
+      hp: 170
+      defense: 17
+      force: 4
+      agility: 8
+      required_level: 15
+
+  - key: equip_tiexianjia
+    name: 铁线甲
+    description: 以铁线缠织加固的战甲，源自北方军中的改良工艺。
+    effect_type: equip_armor
+    category: equipment
+    subcategory: equip_armor
+    rarity: green
+    tradeable: true
+    price: 3000
+    storage_space: 75
+    image: equip_tiexianjia.png
+    effect_payload:
+      hp: 270
+      defense: 14
+      force: 9
+      troop_capacity: 7
+      required_level: 15
+
+  - key: equip_nichangyuyi
+    name: 霓裳羽衣
+    description: 以流霞丝与细甲片缀成的羽衣，轻灵不失护身之力，文武门客都能穿出从容气度。
+    effect_type: equip_armor
+    category: equipment
+    subcategory: equip_armor
+    rarity: green
+    tradeable: true
+    price: 2800
+    storage_space: 75
+    image: equip_nichangyuyi.png
+    effect_payload:
+      hp: 40
+      defense: 13
+      intellect: 11
+      luck: 8
+      set_key: nichang_set
+      set_description: 霓裳
+      set_bonus:
+        pieces: 3
+        bonus:
+          hp: 120
+          intellect: 15
+          agility: 8
+          luck: 12
+      required_level: 15
+
+  - key: equip_gangpianxue
+    name: 钢片靴
+    description: 缀有薄钢片的短靴，虽然笨重些，却牢固了不少。
+    effect_type: equip_shoes
+    category: equipment
+    subcategory: equip_shoes
+    rarity: green
+    tradeable: true
+    price: 800
+    storage_space: 75
+    image: equip_gangpianxue.png
+    effect_payload:
+      hp: 170
+      defense: 7
+      force: 3
+      agility: 9
+      required_level: 10
+
+  - key: equip_yanyuxue
+    name: 燕羽靴
+    description: 非常轻快的薄底靴，有燕子样轻灵的感觉。
+    effect_type: equip_shoes
+    category: equipment
+    subcategory: equip_shoes
+    rarity: green
+    tradeable: true
+    price: 1500
+    storage_space: 75
+    image: equip_yanyuxue.png
+    effect_payload:
+      hp: 120
+      defense: 5
+      force: 3
+      agility: 14
+      required_level: 10
+
+  - key: equip_hupixue
+    name: 虎皮靴
+    description: 以猛虎皮革制成，相传是某位打虎英雄的战利品。
+    effect_type: equip_shoes
+    category: equipment
+    subcategory: equip_shoes
+    rarity: green
+    tradeable: true
+    price: 2000
+    storage_space: 75
+    image: equip_hupixue.png
+    effect_payload:
+      hp: 190
+      defense: 5
+      force: 9
+      agility: 11
+      required_level: 10
+
+  - key: equip_tayunxue
+    name: 踏云靴
+    description: 道门弟子修行所穿，相传踏云子祖师曾穿此靴登仙。
+    effect_type: equip_shoes
+    category: equipment
+    subcategory: equip_shoes
+    rarity: green
+    tradeable: true
+    price: 2200
+    storage_space: 75
+    image: equip_tayunxue.png
+    effect_payload:
+      hp: 100
+      defense: 2
+      intellect: 11
+      agility: 16
+      required_level: 15
+
+  - key: equip_jifengxue
+    name: 疾风靴
+    description: 神行太保戴宗的弟子所制，暗藏甲马神行之术。
+    effect_type: equip_shoes
+    category: equipment
+    subcategory: equip_shoes
+    rarity: green
+    tradeable: true
+    price: 2500
+    storage_space: 75
+    image: equip_jifengxue.png
+    effect_payload:
+      hp: 140
+      defense: 5
+      agility: 21
+      required_level: 20
+
+  - key: equip_youxiaxue
+    name: 游侠靴
+    description: 江湖侠客们偏爱的款式，在各地驿站都能见到。
+    effect_type: equip_shoes
+    category: equipment
+    subcategory: equip_shoes
+    rarity: green
+    tradeable: true
+    price: 2300
+    storage_space: 75
+    image: equip_youxiaxue.png
+    effect_payload:
+      hp: 190
+      defense: 4
+      force: 7
+      agility: 19
+      required_level: 20
+
+  - key: equip_zhuyelu
+    name: 竹叶履
+    description: 以翠竹叶片装饰的轻履，是竹林隐士的标志之物。
+    effect_type: equip_shoes
+    category: equipment
+    subcategory: equip_shoes
+    rarity: green
+    tradeable: true
+    price: 2100
+    storage_space: 75
+    image: equip_zhuyelu.png
+    effect_payload:
+      hp: 140
+      defense: 9
+      agility: 19
+      required_level: 15
+
+  - key: equip_nichangwuxie
+    name: 霓裳舞鞋
+    description: 鞋底柔韧而稳，鞋面缀有彩羽流纹，既便于腾挪闪转，也能稳住长途奔袭时的气息。
+    effect_type: equip_shoes
+    category: equipment
+    subcategory: equip_shoes
+    rarity: green
+    tradeable: true
+    price: 2400
+    storage_space: 75
+    image: equip_nichangwuxie.png
+    effect_payload:
+      hp: 130
+      defense: 4
+      intellect: 7
+      agility: 18
+      set_key: nichang_set
+      set_description: 霓裳
+      set_bonus:
+        pieces: 3
+        bonus:
+          hp: 120
+          intellect: 15
+          agility: 8
+          luck: 12
+      required_level: 15
+
+  - key: equip_qingmangjian
+    name: 青芒剑
+    description: 当代名师铸的宝剑，剑锋有青光透出。
+    effect_type: equip_weapon
+    category: equipment
+    subcategory: equip_weapon
+    rarity: green
+    tradeable: true
+    price: 800
+    storage_space: 75
+    image: equip_qingmangjian.png
+    effect_payload:
+      required_level: 15
+      hp: 100
+      defense: 4
+      force: 14
+      agility: 4
+
+  - key: equip_duanmajian
+    name: 断马剑
+    description: 特长特厚的刀刃，一击甚至可以将马斩断。
+    effect_type: equip_weapon
+    category: equipment
+    subcategory: equip_weapon
+    rarity: green
+    tradeable: true
+    price: 1500
+    storage_space: 75
+    image: equip_duanmajian.png
+    effect_payload:
+      force: 17
+      agility: 7
+      required_level: 10
+
+  - key: equip_tongchangdao
+    name: 铜长刀
+    description: 使用铜和钢混合打造，看起来闪闪发亮。
+    effect_type: equip_weapon
+    category: equipment
+    subcategory: equip_weapon
+    rarity: green
+    tradeable: true
+    price: 800
+    storage_space: 75
+    image: equip_tongchangdao.png
+    effect_payload:
+      hp: 130
+      defense: 6
+      force: 16
+      intellect: 3
+      required_level: 20
+
+  - key: equip_jingtiedao
+    name: 精铁刀
+    description: 上好精铁打造而成，锋利无比。
+    effect_type: equip_weapon
+    category: equipment
+    subcategory: equip_weapon
+    rarity: green
+    tradeable: true
+    price: 1500
+    storage_space: 75
+    image: jingtiedao.png
+    effect_payload:
+      hp: 110
+      defense: 2
+      force: 19
+      agility: 3
+      required_level: 15
+
+  - key: equip_hutoumao
+    name: 虎头矛
+    description: 矛头上刻有虎头吞刃，让人望而生畏。
+    effect_type: equip_weapon
+    category: equipment
+    subcategory: equip_weapon
+    rarity: green
+    tradeable: true
+    price: 800
+    storage_space: 75
+    image: equip_hutoumao.png
+    effect_payload:
+      defense: 3
+      force: 15
+      troop_capacity: 14
+      required_level: 10
+
+  - key: equip_pansheqiang
+    name: 盘蛇枪
+    description: 枪身柔性十足，在高手手中如出洞毒蛇般狠辣。
+    effect_type: equip_weapon
+    category: equipment
+    subcategory: equip_weapon
+    rarity: green
+    tradeable: true
+    price: 1500
+    storage_space: 75
+    image: equip_pansheqiang.png
+    effect_payload:
+      force: 14
+      agility: 4
+      troop_capacity: 18
+      required_level: 10
+
+  - key: equip_tietaigong
+    name: 铁胎弓
+    description: 弓身以钢片加固，得有相当的臂力才能拉开。
+    effect_type: equip_weapon
+    category: equipment
+    subcategory: equip_weapon
+    rarity: green
+    tradeable: true
+    price: 800
+    storage_space: 75
+    image: equip_tietaigong.png
+    effect_payload:
+      defense: 3
+      force: 10
+      agility: 8
+      required_level: 15
+
+  - key: equip_shenbigong
+    name: 神臂弓
+    description: 机括击发的弩机，力可穿透铁甲。
+    effect_type: equip_weapon
+    category: equipment
+    subcategory: equip_weapon
+    rarity: green
+    tradeable: true
+    price: 1500
+    storage_space: 75
+    image: shenbigong.png
+    effect_payload:
+      force: 14
+      agility: 11
+      required_level: 10
+
+  - key: equip_jicibian
+    name: 棘刺鞭
+    description: 鞭身带有荆棘倒刺，抽人可不是一般的痛。
+    effect_type: equip_weapon
+    category: equipment
+    subcategory: equip_weapon
+    rarity: green
+    tradeable: true
+    price: 800
+    storage_space: 75
+    image: jicibian.png
+    effect_payload:
+      force: 14
+      agility: 4
+      luck: 8
+      required_level: 10
+
+  - key: equip_jiulonggangbian
+    name: 九龙钢鞭
+    description: 钢鞭分九节，铸有九龙盘身，精光耀眼。
+    effect_type: equip_weapon
+    category: equipment
+    subcategory: equip_weapon
+    rarity: green
+    tradeable: true
+    price: 1500
+    storage_space: 75
+    image: jiulonggangbian.png
+    effect_payload:
+      defense: 3
+      force: 12
+      agility: 9
+      luck: 4
+      required_level: 10
+
+  - key: equip_mingshejiebian
+    name: 冥蛇节鞭
+    description: 鞭身乌黑，做蛇形蠕动噬人。
+    effect_type: equip_weapon
+    category: equipment
+    subcategory: equip_weapon
+    rarity: green
+    tradeable: true
+    price: 3000
+    storage_space: 75
+    image: equip_mingshejiebian.png
+    effect_payload:
+      hp: 50
+      force: 8
+      agility: 5
+      luck: 12
+      required_level: 15
+
+  - key: equip_yemankandao
+    name: 野蛮砍刀
+    description: 北方蛮族的战利品，刀身带有异域纹饰，做工粗犷。
+    effect_type: equip_weapon
+    category: equipment
+    subcategory: equip_weapon
+    rarity: green
+    tradeable: true
+    price: 2000
+    storage_space: 75
+    image: equip_yemankandao.png
+    effect_payload:
+      force: 34
+      set_key: yeman_set
+      set_description: 野蛮套装
+      set_bonus:
+        pieces: 2
+        bonus:
+          hp: 250
+          force: 20
+          defense: 8
+      required_level: 15
+
+  - key: equip_tiegugun
+    name: 铁骨棍
+    description: 以精铁为芯、硬木为皮的哨棍，是少林护法僧的常用兵器。
+    effect_type: equip_weapon
+    category: equipment
+    subcategory: equip_weapon
+    rarity: green
+    tradeable: true
+    price: 2000
+    storage_space: 75
+    image: equip_tiegugun.png
+    effect_payload:
+      hp: 80
+      defense: 10
+      force: 15
+      required_level: 20
+
+  - key: equip_tongshanchui
+    name: 铜山锤
+    description: 仿照铜山形状铸造的重锤，据说是某位力士的心爱之物。
+    effect_type: equip_weapon
+    category: equipment
+    subcategory: equip_weapon
+    rarity: green
+    tradeable: true
+    price: 2000
+    storage_space: 75
+    image: equip_tongshanchui.png
+    effect_payload:
+      hp: 150
+      defense: 6
+      force: 22
+      required_level: 20
+
+  - key: equip_pofengji
+    name: 破风戟
+    description: 戟刃锋利可破风声，相传是仿照吕布方天画戟所铸。
+    effect_type: equip_weapon
+    category: equipment
+    subcategory: equip_weapon
+    rarity: green
+    tradeable: true
+    price: 2000
+    storage_space: 75
+    image: equip_pofengji.png
+    effect_payload:
+      force: 21
+      agility: 5
+      troop_capacity: 13
+      required_level: 20
+
+  - key: equip_shushengzhesan
+    name: 书生折扇
+    description: 看似文人雅物，扇骨却以精钢铸成，是文人侠客的专属。
+    effect_type: equip_weapon
+    category: equipment
+    subcategory: equip_weapon
+    rarity: green
+    tradeable: true
+    price: 2000
+    storage_space: 75
+    image: equip_shushengzhesan.png
+    effect_payload:
+      force: 4
+      intellect: 21
+      luck: 10
+      required_level: 20
+
+  - key: equip_tongling
+    name: 铜铃
+    description: 道观门前悬挂的风铃，铃音清脆可驱邪避厄。
+    effect_type: equip_ornament
+    category: equipment
+    subcategory: equip_ornament
+    rarity: green
+    tradeable: true
+    price: 2000
+    storage_space: 75
+    image: equip_tongling.png
+    effect_payload:
+      agility: 5
+      luck: 16
+      required_level: 10
+
+  - key: equip_yupei
+    name: 玉佩
+    description: 温润的随身玉佩，是江南大户人家子弟的常见饰物。
+    effect_type: equip_ornament
+    category: equipment
+    subcategory: equip_ornament
+    rarity: green
+    tradeable: true
+    price: 2000
+    storage_space: 75
+    image: equip_yupei.png
+    effect_payload:
+      hp: 140
+      defense: 5
+      troop_capacity: 26
+      required_level: 15
+
+  - key: equip_hushenfu
+    name: 护身符
+    description: 寺庙高僧开光的平安符，以黄纸朱砂绘制。
+    effect_type: equip_ornament
+    category: equipment
+    subcategory: equip_ornament
+    rarity: green
+    tradeable: true
+    price: 2000
+    storage_space: 75
+    image: equip_hushenfu.png
+    effect_payload:
+      hp: 120
+      defense: 13
+      force: 6
+      required_level: 20
+
+  - key: equip_taomupai
+    name: 桃木牌
+    description: 以桃木雕刻的辟邪牌，据传源自茅山道士的法器。
+    effect_type: equip_ornament
+    category: equipment
+    subcategory: equip_ornament
+    rarity: green
+    tradeable: true
+    price: 2000
+    storage_space: 75
+    image: equip_taomupai.png
+    effect_payload:
+      defense: 11
+      intellect: 4
+      luck: 10
+      required_level: 20
+
+  - key: equip_fudai
+    name: 福袋
+    description: 绣有"福"字的红布袋，装着平安符与铜钱，是民间习俗之物。
+    effect_type: equip_ornament
+    category: equipment
+    subcategory: equip_ornament
+    rarity: green
+    tradeable: true
+    price: 2000
+    storage_space: 75
+    image: equip_fudai.png
+    effect_payload:
+      hp: 80
+      defense: 4
+      luck: 16
+      required_level: 10
+
+  - key: equip_tiehufu
+    name: 铁护符
+    description: 以精铁铸成的护身符，是军中将士的护身之物。
+    effect_type: equip_ornament
+    category: equipment
+    subcategory: equip_ornament
+    rarity: green
+    tradeable: true
+    price: 2000
+    storage_space: 75
+    image: equip_tiehufu.png
+    effect_payload:
+      hp: 150
+      defense: 11
+      required_level: 20
+      luck: 10
+
+  - key: equip_tanmunianzhu
+    name: 檀木念珠
+    description: 以檀香木制成的佛珠，是僧人日常修持之物。
+    effect_type: equip_ornament
+    category: equipment
+    subcategory: equip_ornament
+    rarity: green
+    tradeable: true
+    price: 2000
+    storage_space: 75
+    image: equip_tanmunianzhu.png
+    effect_payload:
+      defense: 4
+      force: 4
+      intellect: 11
+      troop_capacity: 10
+      luck: 10
+      required_level: 20
+
+  - key: equip_yiqiyaopai
+    name: 义气腰牌
+    description: 江湖义气堂的信物，佩戴者可在各地驿站通行。
+    effect_type: equip_ornament
+    category: equipment
+    subcategory: equip_ornament
+    rarity: green
+    tradeable: true
+    price: 2000
+    storage_space: 75
+    image: equip_yiqiyaopai.png
+    effect_payload:
+      hp: 80
+      defense: 4
+      force: 15
+      troop_capacity: 16
+      required_level: 20
+
+  - key: equip_taomujian
+    name: 桃木剑
+    description: 以桃木制成的辟邪法器，常为文士与道门弟子所用。
+    effect_type: equip_ornament
+    category: equipment
+    subcategory: equip_ornament
+    rarity: green
+    tradeable: true
+    price: 2000
+    storage_space: 75
+    image: equip_taomujian.png
+    effect_payload:
+      hp: 50
+      defense: 9
+      intellect: 14
+      required_level: 15
+
+  - key: equip_tongjing
+    name: 铜镜
+    description: 常见的铜镜器物，可用以照面亦可镇邪。
+    effect_type: equip_ornament
+    category: equipment
+    subcategory: equip_ornament
+    rarity: green
+    tradeable: true
+    price: 2000
+    storage_space: 75
+    image: equip_tongjing.png
+    effect_payload:
+      hp: 190
+      defense: 11
+      intellect: 4
+      required_level: 15
+
+  - key: equip_luopan
+    name: 罗盘
+    description: 用于辨别方位与风水格局的器物，是术数之士的随身之物。
+    effect_type: equip_ornament
+    category: equipment
+    subcategory: equip_ornament
+    rarity: green
+    tradeable: true
+    price: 2000
+    storage_space: 75
+    image: equip_luopan.png
+    effect_payload:
+      intellect: 15
+      agility: 4
+      luck: 5
+      required_level: 10
+
+  - key: equip_zhujian
+    name: 竹简
+    description: 记载典籍的竹简，墨迹犹新，似仍留有旧主的气息。
+    effect_type: equip_ornament
+    category: equipment
+    subcategory: equip_ornament
+    rarity: green
+    tradeable: true
+    price: 2000
+    storage_space: 75
+    image: equip_zhujian.png
+    effect_payload:
+      hp: 80
+      intellect: 18
+      troop_capacity: 10
+      required_level: 15
+
+  - key: equip_moyuyan
+    name: 墨玉砚
+    description: 以墨玉雕成的砚台，质地温润，是文士案头的雅物。
+    effect_type: equip_ornament
+    category: equipment
+    subcategory: equip_ornament
+    rarity: green
+    tradeable: true
+    price: 2000
+    storage_space: 75
+    image: equip_moyuyan.png
+    effect_payload:
+      hp: 170
+      defense: 6
+      intellect: 18
+      required_level: 15
+
+  - key: equip_qingtongsuanchou
+    name: 青铜算筹
+    description: 青铜制的算筹，适合推演算术与机关术，是匠门入门之物。
+    effect_type: equip_ornament
+    category: equipment
+    subcategory: equip_ornament
+    rarity: green
+    tradeable: true
+    price: 2000
+    storage_space: 75
+    image: equip_qingtongsuanchou.png
+    effect_payload:
+      intellect: 15
+      luck: 15
+      required_level: 10
+
+  - key: equip_xiaoxingjiguanshu
+    name: 小型机关鼠
+    description: 鲁班传人所制的入门之作，以铜丝为须，机簧为心，可自行奔走。
+    effect_type: equip_device
+    category: equipment
+    subcategory: equip_device
+    rarity: green
+    tradeable: true
+    price: 2000
+    storage_space: 75
+    image: equip_xiaoxingjiguanshu.png
+    effect_payload:
+      hp: 340
+      force: 10
+      agility: 10
+      troop_stat_bonus:
+        dao:
+          hp_pct: 0.005
+        qiang:
+          hp_pct: 0.005
+        jian:
+          hp_pct: 0.005
+        quan:
+          hp_pct: 0.005
+        gong:
+          hp_pct: 0.005
+        scout:
+          hp_pct: 0.005
+      required_level: 15
+
+  - key: equip_tongchanjiguan
+    name: 铜蝉机关
+    description: 战国时期的墨家遗物，薄翼振动时发出蝉鸣，可传声数里之外。
+    effect_type: equip_device
+    category: equipment
+    subcategory: equip_device
+    rarity: green
+    tradeable: true
+    price: 2000
+    storage_space: 75
+    image: equip_tongchanjiguan.png
+    effect_payload:
+      hp: 170
+      agility: 10
+      force: 10
+      intellect: 4
+      troop_stat_bonus:
+        dao:
+          attack_pct: 0.005
+        qiang:
+          attack_pct: 0.005
+        jian:
+          attack_pct: 0.005
+        quan:
+          attack_pct: 0.005
+        gong:
+          attack_pct: 0.005
+        scout:
+          attack_pct: 0.005
+      required_level: 10
+
+  - key: equip_qingtongzhijiaodoushi
+    name: 青铜之角斗士
+    description: 青铜甲片与机簧拼装的角斗士机关偶，持剑护卫冲锋阵线。
+    effect_type: equip_device
+    category: equipment
+    subcategory: equip_device
+    rarity: green
+    tradeable: true
+    price: 2000
+    storage_space: 75
+    image: equip_qingtongzhijiaodoushi.png
+    effect_payload:
+      hp: 250
+      defense: 7
+      force: 10
+      agility: 7
+      troop_stat_bonus:
+        quan:
+          attack_pct: 0.005
+      required_level: 20
+
+  - key: equip_dawanma
+    name: 大宛马
+    description: 产自中亚费尔干纳盆地的稀有马种，其纯血种也称为汗血马，耐力奇佳，但育种饲养难度极大。
+    effect_type: equip_mount
+    category: equipment
+    subcategory: equip_mount
+    rarity: green
+    tradeable: true
+    price: 1500
+    storage_space: 100
+    image: equip_dawanma.png
+    effect_payload:
+      hp: 220
+      defense: 10
+      agility: 18
+      required_level: 10
+
+  - key: equip_xiliangma
+    name: 西凉马
+    description: 产自西凉边塞的战马，历经风沙磨砺，耐力惊人。
+    effect_type: equip_mount
+    category: equipment
+    subcategory: equip_mount
+    rarity: green
+    tradeable: true
+    price: 2000
+    storage_space: 100
+    image: equip_xiliangma.png
+    effect_payload:
+      hp: 150
+      defense: 4
+      force: 6
+      agility: 22
+      required_level: 20
+
+  - key: equip_mengguma
+    name: 蒙古马
+    description: 草原民族世代相传的马种，矮小精悍，耐寒耐饥。
+    effect_type: equip_mount
+    category: equipment
+    subcategory: equip_mount
+    rarity: green
+    tradeable: true
+    price: 2000
+    storage_space: 100
+    image: equip_mengguma.png
+    effect_payload:
+      hp: 200
+      defense: 10
+      force: 5
+      agility: 12
+      troop_capacity: 7
+      required_level: 15
+
+  - key: equip_taxuema
+    name: 踏雪马
+    description: 毛色雪白的骏马，据传可在雪地上飞奔如履平地。
+    effect_type: equip_mount
+    category: equipment
+    subcategory: equip_mount
+    rarity: green
+    tradeable: true
+    price: 2000
+    storage_space: 100
+    image: equip_taxuema.png
+    effect_payload:
+      defense: 4
+      agility: 20
+      luck: 12
+      required_level: 10
+
+  - key: equip_qingzongma
+    name: 青鬃马
+    description: 鬃毛青亮如丝的骏马，是官府驿站的上等马匹。
+    effect_type: equip_mount
+    category: equipment
+    subcategory: equip_mount
+    rarity: green
+    tradeable: true
+    price: 2000
+    storage_space: 100
+    image: equip_qingzongma.png
+    effect_payload:
+      hp: 140
+      defense: 5
+      agility: 21
+      troop_capacity: 9
+      required_level: 20
+
+  - key: equip_chibiao
+    name: 赤骠
+    description: 通体枣红的战马，据传是某位将军征战沙场的坐骑。
+    effect_type: equip_mount
+    category: equipment
+    subcategory: equip_mount
+    rarity: green
+    tradeable: true
+    price: 2000
+    storage_space: 100
+    image: equip_chibiao.png
+    effect_payload:
+      hp: 170
+      defense: 8
+      force: 8
+      agility: 14
+      required_level: 10

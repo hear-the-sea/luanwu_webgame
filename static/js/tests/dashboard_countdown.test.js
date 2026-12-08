@@ -152,6 +152,7 @@ function createDashboardEnvironment(fetchResponses, storageData = new Map()) {
   };
   windowObj.window = windowObj;
   windowObj.document = documentObj;
+  windowObj.GameHttp = require("../game_http.js");
 
   let fetchCallCount = 0;
   const context = {

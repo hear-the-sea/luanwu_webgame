@@ -3,13 +3,11 @@ from __future__ import annotations
 import logging
 from collections import Counter
 from collections.abc import Collection, Sequence
-from dataclasses import dataclass
 from datetime import datetime, timedelta
-from enum import StrEnum
 from hashlib import sha256
 from time import monotonic
 from typing import Any, cast
-from uuid import UUID, uuid4
+from uuid import uuid4
 
 from django.db import DatabaseError, transaction
 from django.db.models import Count, Exists, F, OuterRef, Prefetch, Q, Window
@@ -28,7 +26,6 @@ from gameplay.models import (
     BotPopulationControl,
     BotProfile,
 )
-from gameplay.models.arena_virtual import ARENA_RESERVE_MEMBER_LEASE_AGE
 from gameplay.services.arena.snapshots import build_entry_guest_snapshot
 from gameplay.services.virtual_player_core.contracts import (
     AcceleratedGrowthOutcome,
@@ -37,19 +34,16 @@ from gameplay.services.virtual_player_core.contracts import (
 )
 from gameplay.services.virtual_player_core.growth_control import growth_control_digest_for_route
 from gameplay.services.virtual_player_core.maintenance import (
-    V2MaintenanceError,
     accelerate_virtual_player_growth,
     completed_busy_arena_training_assignments,
     discard_uncommitted_arena_training_assignment,
 )
-from gameplay.services.virtual_player_core.maintenance_arena_projection import ArenaSelectedPowerProjectionError
 from gameplay.services.virtual_player_core.maintenance_cycle import CycleTrigger, record_durable_attempt
 from gameplay.services.virtual_player_core.population_runtime import (
     get_virtual_player_capacity,
     reactivate_retired_virtual_player_with_capacity,
     reactivate_virtual_player_profile,
 )
-from gameplay.services.virtual_player_core.projection import PRESTIGE_BANDS
 from gameplay.services.virtual_player_core.recovery import (
     RecoveryFailureClass,
     classify_failure,
@@ -78,19 +72,13 @@ from .low_population_budget import (
 )
 from .low_population_policy import growth_batch_limits, growth_interval, low_population_enabled
 from .rules import load_arena_rules
-from .virtual_lineups import (
-    BotLineupEvaluation,
-    InvalidVirtualLineupSnapshot,
-    LineupSelectionContext,
-    evaluate_lineup_snapshots,
-    lineup_power_window,
-)
+from .virtual_lineups import InvalidVirtualLineupSnapshot  # noqa: F401
+from .virtual_lineups import BotLineupEvaluation, LineupSelectionContext, evaluate_lineup_snapshots, lineup_power_window
 from .virtual_protection import is_virtual_profile_arena_match_eligible, with_arena_reconciliation_state
 from .virtual_reserve_growth_budget import (
     ARENA_GROWTH_MAX_ATTEMPTS_PER_TASK,
     ARENA_GROWTH_MAX_SLOT_ATTEMPTS,
     ArenaGrowthAttemptOutcome,
-    ArenaGrowthBudgetError,
     InvalidArenaGrowthBudgetError,
     cancel_arena_growth_attempt,
     finalize_arena_growth_attempt,
@@ -98,6 +86,37 @@ from .virtual_reserve_growth_budget import (
     reserve_arena_growth_attempt,
     selected_growth_bps,
     serialize_arena_growth_budget_entries,
+)
+from .virtual_reserve_models import ARENA_REARM_JITTER_MAX  # noqa: F401
+from .virtual_reserve_models import (
+    _ARENA_GROWTH_MEMBER_BUSINESS_ERRORS,
+    _GROWTH_BUSINESS_ERROR_LEASE_REASON,
+    _GROWTH_BUSINESS_ERROR_REASON,
+    _GUEST_RARITY_RANK,
+    _PRESTIGE_BAND_INDEX,
+    ARENA_GROWTH_MAX_MEMBERS_PER_DEMAND,
+    ARENA_MAX_GUEST_LEVEL_STEP,
+    ARENA_SLOTS_PER_ROUND,
+    BUSY_RETRY_INITIAL_DELAY,
+    EXHAUSTED_LEASE_GRACE,
+    GROWTH_CLAIM_LEASE,
+    GROWTH_RETRY_MAX_DELAY,
+    MAX_RESERVE_MEMBER_LEASE_AGE,
+    POST_FILL_GROWTH_INTERVAL,
+    PRE_FILL_APPROACHING_MIN_INTERVAL,
+    PRE_FILL_GROWTH_INTERVAL,
+    TRAINING_SUBSIDY_MAX_BAND_DISTANCE,
+    ArenaReserveCandidateAssessment,
+    ArenaReserveCandidateDisposition,
+    ArenaVirtualGrowthClaim,
+    ArenaVirtualGrowthTarget,
+    ReserveReplenishmentResult,
+    _admission_stall_reason_is_explicit,
+    _arena_rearm_jitter,
+    _ArenaReachabilityAssessment,
+    _CandidateLeaseRejected,
+    _demand_lineup_mode,
+    _demand_retry_delay,
 )
 from .virtual_reserve_observability import log_demand_event
 from .virtual_reserve_policy import (
@@ -177,66 +196,6 @@ def _record_arena_growth_attempt_audit(
     )
 
 
-ARENA_SLOTS_PER_ROUND = 8
-MAX_RESERVE_MEMBER_LEASE_AGE = ARENA_RESERVE_MEMBER_LEASE_AGE
-EXHAUSTED_LEASE_GRACE = timedelta(minutes=30)
-# Arena replenishment training may advance a guest by up to ten levels in one
-# direct, subsidized action.  The formal training quote still clamps the
-# actual increment at the guest max level and the candidate event cap.
-ARENA_MAX_GUEST_LEVEL_STEP = 10
-PRE_FILL_GROWTH_INTERVAL = timedelta(hours=1)
-POST_FILL_GROWTH_INTERVAL = timedelta(minutes=15)
-PRE_FILL_APPROACHING_MIN_INTERVAL = timedelta(minutes=5)
-GROWTH_CLAIM_LEASE = timedelta(minutes=5)
-GROWTH_RETRY_MAX_DELAY = timedelta(hours=1)
-ARENA_REARM_JITTER_MAX = timedelta(seconds=45)
-ARENA_GROWTH_MAX_MEMBERS_PER_DEMAND = 8
-RESERVE_LEASE_RESUME_GRACE = GROWTH_RETRY_MAX_DELAY
-BUSY_RETRY_INITIAL_DELAY = timedelta(minutes=5)
-DEMAND_RETRY_INITIAL = timedelta(minutes=5)
-DEMAND_RETRY_MAX = timedelta(hours=1)
-_GUEST_RARITY_RANK = {rarity.value: index for index, rarity in enumerate(GuestRarity)}
-TRAINING_SUBSIDY_MAX_BAND_DISTANCE = 1
-_PRESTIGE_BAND_INDEX = {band: index for index, band in enumerate(PRESTIGE_BANDS)}
-_ADMISSION_STALL_EXPLICIT_REASONS = frozenset(
-    {
-        "arena_cross_band_training_disallowed",
-        "arena_strength_envelope_mismatch",
-        "arena_strength_segment_mismatch",
-        "arena_training_policy_unavailable",
-        "global_training_capacity",
-        "domain_constraint",
-        "insufficient_resource",
-        "salary_runway_protected",
-        "target_unreachable_by_cap",
-        "replacement_budget_exhausted",
-    }
-)
-_GROWTH_BUSINESS_ERROR_REASON = "growth_business_error"
-_GROWTH_BUSINESS_ERROR_LEASE_REASON = "growth_business_error_lease_deadline"
-_ARENA_GROWTH_MEMBER_BUSINESS_ERRORS = (
-    ArenaGrowthBudgetError,
-    ArenaSelectedPowerProjectionError,
-    InvalidVirtualLineupSnapshot,
-    V2MaintenanceError,
-)
-
-
-@dataclass(frozen=True)
-class ReserveReplenishmentResult:
-    ready_count: int
-    training_count: int
-    recovered_abandoned: int
-    recovered_retired: int
-    creation_needed: int
-    warm_target_count: int = 0
-
-
-def _demand_retry_delay(failure_count: int) -> timedelta:
-    exponent = min(max(0, int(failure_count) - 1), 6)
-    return min(DEMAND_RETRY_MAX, DEMAND_RETRY_INITIAL * (2**exponent))
-
-
 def record_demand_failure_locked(
     demand: ArenaVirtualDemand,
     *,
@@ -301,106 +260,6 @@ def record_demand_progress_locked(
             "updated_at",
         ]
     )
-
-
-@dataclass(frozen=True)
-class ArenaVirtualGrowthTarget:
-    critical_guest_count: int
-    preferred_guest_count: int
-    minimum_guest_level: int
-    recruitment_rarity_cap: str | None
-    selected_power_lower_bound: int
-    selected_power_upper_bound: int
-
-    @property
-    def minimum_guest_count(self) -> int:
-        return self.critical_guest_count
-
-    @property
-    def guest_rarity_cap(self) -> str | None:
-        return self.recruitment_rarity_cap
-
-    def objective(
-        self,
-        *,
-        selected_power_before: int,
-        max_guest_level_step: int,
-        target_team_power: int,
-        lineup_mode: str,
-        lineup_event_id: int,
-        lineup_max_size: int,
-    ) -> ArenaGrowthObjective:
-        return ArenaGrowthObjective(
-            critical_guest_count=self.critical_guest_count,
-            preferred_guest_count=self.preferred_guest_count,
-            selected_power_lower_bound=self.selected_power_lower_bound,
-            selected_power_upper_bound=self.selected_power_upper_bound,
-            selected_power_before=selected_power_before,
-            target_team_power=target_team_power,
-            lineup_mode=lineup_mode,
-            lineup_event_id=lineup_event_id,
-            lineup_max_size=lineup_max_size,
-            minimum_guest_level=self.minimum_guest_level,
-            recruitment_rarity_cap=self.recruitment_rarity_cap,
-            max_guest_level_step=max_guest_level_step,
-        )
-
-
-@dataclass(frozen=True, slots=True)
-class ArenaVirtualGrowthClaim:
-    member_id: int
-    demand_id: int
-    profile_id: int
-    claim_token: UUID
-    claimed_at: datetime
-    claim_expires_at: datetime
-    operation_id: str
-    attempt_ordinal: int
-    request_digest_schema: int
-    control_snapshot_digest: str
-    policy_checksum: str
-    requested_at: datetime
-    demand_version: int
-    member_version: int
-    power_before: int
-    eligible_guest_count_before: int
-    target_team_power: int
-    lineup_mode: str
-    lineup_event_id: int
-    lineup_max_size: int
-    round_ordinal: int
-    action_ordinal_in_round: int
-    target: ArenaVirtualGrowthTarget
-    slot_attempt_ordinal: int = 1
-
-
-@dataclass(frozen=True, slots=True)
-class _ArenaReachabilityAssessment:
-    reachable: bool
-    max_selected_power: int | None = None
-    reason: str = ""
-
-
-class ArenaReserveCandidateDisposition(StrEnum):
-    """The single candidate classification shared by planning and leasing."""
-
-    READY = "ready"
-    TRAINING = "training"
-    EXHAUSTED = "exhausted"
-    REJECTED = "rejected"
-
-
-@dataclass(frozen=True, slots=True)
-class ArenaReserveCandidateAssessment:
-    disposition: ArenaReserveCandidateDisposition
-    evaluation: BotLineupEvaluation
-    roster_target_count: int
-    reachability_reason: str = ""
-    max_selected_power: int | None = None
-
-
-class _CandidateLeaseRejected(RuntimeError):
-    pass
 
 
 def _arena_snapshot_guest_queryset():
@@ -475,14 +334,6 @@ def evaluate_bot_lineup(
         min_power_percent=min_power_percent,
         max_power_percent=max_power_percent,
     )
-
-
-def _demand_lineup_mode(demand: object) -> str | None:
-    if getattr(demand, "tournament_id", None) is not None:
-        return "tournament"
-    if getattr(demand, "coop_event_id", None) is not None:
-        return "coop"
-    return None
 
 
 def _max_lineup_size_for_demand(demand: ArenaVirtualDemand) -> int:
@@ -925,14 +776,6 @@ def _growth_interval_for_demand(demand: ArenaVirtualDemand, *, now) -> timedelta
     return growth_interval(fill_at=fill_at, now=now, normal=normal)
 
 
-def _arena_rearm_jitter(*, member_id: int, round_ordinal: int, action_ordinal: int) -> timedelta:
-    """Return a stable, bounded positive delay for the next arena round."""
-
-    digest = sha256(f"arena-rearm:{int(member_id)}:{int(round_ordinal)}:{int(action_ordinal)}".encode("utf-8")).digest()
-    seconds = int.from_bytes(digest[:4], "big") % (int(ARENA_REARM_JITTER_MAX.total_seconds()) + 1)
-    return timedelta(seconds=seconds)
-
-
 def _reserve_growth_engine_version(*, now: datetime | None = None) -> int | None:
     from gameplay.services.runtime_configs import RuntimeRoutingError, lock_virtual_player_routing
 
@@ -1073,17 +916,6 @@ def _consume_reserve_attempt_locked(
         ]
     )
     return True
-
-
-def _admission_stall_reason_is_explicit(reason: str) -> bool:
-    normalized = str(reason).strip()
-    return bool(
-        normalized in _ADMISSION_STALL_EXPLICIT_REASONS
-        or normalized.endswith("_cap")
-        or normalized.endswith("_cap_reached")
-        or normalized.endswith("_cap_retry_limit")
-        or normalized.endswith("_round_limit")
-    )
 
 
 def _demand_stalled_without_explained_constraint(
@@ -1962,6 +1794,139 @@ def _lease_candidate(
         return None
 
 
+def _scan_active_reserve_candidates(
+    *,
+    demand: ArenaVirtualDemand,
+    candidate_engine_version: int,
+    target_cell: tuple[str, str],
+    supply_band_priority: Sequence[str],
+    occupied_manor_ids: Collection[int] | None,
+    candidate_context: _ArenaReserveCandidateContext,
+    slots_needed: int,
+    ready_needed: int,
+    retry_deferred: bool,
+    growth_admission_allowed: bool,
+    now: datetime,
+) -> tuple[int, int, bool, list[tuple[int, int, int]]]:
+    made_ready_progress = False
+    training_candidates: list[tuple[int, int, int]] = []
+    target_region = target_cell[0]
+    for priority_index, target_band in enumerate(supply_band_priority):
+        if slots_needed <= 0 and ready_needed <= 0:
+            break
+        active_candidates = _candidate_queryset(
+            VIRTUAL_PROFILE_ARENA_ELIGIBLE_STATES,
+            engine_version=candidate_engine_version,
+            target_cell=(target_region, target_band),
+            occupied_manor_ids=occupied_manor_ids,
+        )
+        for profile in active_candidates.iterator(chunk_size=100):
+            if slots_needed <= 0 and ready_needed <= 0:
+                break
+            if not is_virtual_profile_arena_match_eligible(profile, now=now):
+                continue
+            assessment = assess_arena_reserve_candidate(
+                demand,
+                profile,
+                candidate_context=candidate_context,
+            )
+            if assessment.disposition is ArenaReserveCandidateDisposition.READY:
+                member = _lease_candidate(
+                    demand=demand,
+                    profile_id=profile.id,
+                    allowed_states=VIRTUAL_PROFILE_ARENA_ELIGIBLE_STATES,
+                    member_state=ArenaVirtualReserveMember.State.READY,
+                    engine_version=candidate_engine_version,
+                    target_cell=target_cell,
+                    supply_band_priority=supply_band_priority,
+                    now=now,
+                    allow_ready_replacement=growth_admission_allowed,
+                )
+                if member is not None:
+                    made_ready_progress = True
+                    ready_needed = max(0, ready_needed - 1)
+                    slots_needed = max(0, slots_needed - 1)
+            elif (
+                not retry_deferred
+                and growth_admission_allowed
+                and assessment.disposition is ArenaReserveCandidateDisposition.TRAINING
+            ):
+                training_candidates.append((priority_index, assessment.evaluation.selected_power, profile.id))
+    return slots_needed, ready_needed, made_ready_progress, training_candidates
+
+
+def _recover_inactive_reserve_candidates(
+    *,
+    demand: ArenaVirtualDemand,
+    source_state: str,
+    candidate_engine_version: int,
+    target_cell: tuple[str, str],
+    supply_band_priority: Sequence[str],
+    occupied_manor_ids: Collection[int] | None,
+    candidate_context: _ArenaReserveCandidateContext,
+    slots_needed: int,
+    materialization_attempt_limit: int,
+    materialization_attempts_used: int,
+    now: datetime,
+    enforce_capacity_cap: bool = False,
+) -> tuple[int, int, int, bool]:
+    recovered = 0
+    made_ready_progress = False
+    hard_cap, maintained_count = get_virtual_player_capacity(now=now) if enforce_capacity_cap else (0, 0)
+    target_region = target_cell[0]
+
+    def _cap_reached() -> bool:
+        return (
+            slots_needed <= 0
+            or materialization_attempts_used >= materialization_attempt_limit
+            or (enforce_capacity_cap and hard_cap > 0 and maintained_count >= hard_cap)
+        )
+
+    for target_band in supply_band_priority:
+        if _cap_reached():
+            break
+        inactive_candidates = _candidate_queryset(
+            [source_state],
+            engine_version=candidate_engine_version,
+            target_cell=(target_region, target_band),
+            occupied_manor_ids=occupied_manor_ids,
+        )
+        for profile in inactive_candidates.iterator(chunk_size=100):
+            if _cap_reached():
+                break
+            if not is_virtual_profile_arena_match_eligible(profile, now=now):
+                continue
+            if (
+                assess_arena_reserve_candidate(
+                    demand,
+                    profile,
+                    candidate_context=candidate_context,
+                ).disposition
+                is not ArenaReserveCandidateDisposition.READY
+            ):
+                continue
+            attempt_before = _reserve_attempt_count(demand)
+            member = _lease_candidate(
+                demand=demand,
+                profile_id=profile.id,
+                allowed_states=[source_state],
+                member_state=ArenaVirtualReserveMember.State.READY,
+                engine_version=candidate_engine_version,
+                target_cell=target_cell,
+                supply_band_priority=supply_band_priority,
+                now=now,
+                recover=True,
+            )
+            materialization_attempts_used += max(0, _reserve_attempt_count(demand) - attempt_before)
+            if member is not None:
+                made_ready_progress = True
+                recovered += 1
+                if enforce_capacity_cap:
+                    maintained_count += 1
+                slots_needed -= 1
+    return slots_needed, materialization_attempts_used, recovered, made_ready_progress
+
+
 @transaction.atomic
 def replenish_virtual_reserve(demand_id: int, *, now=None) -> ReserveReplenishmentResult:
     current_time = now or timezone.now()
@@ -2074,48 +2039,20 @@ def replenish_virtual_reserve(demand_id: int, *, now=None) -> ReserveReplenishme
     )
 
     if target_cell is not None and supply_band_priority is not None:
-        target_region = target_cell[0]
-        for priority_index, target_band in enumerate(supply_band_priority):
-            if slots_needed <= 0 and ready_needed <= 0:
-                break
-            active_candidates = _candidate_queryset(
-                VIRTUAL_PROFILE_ARENA_ELIGIBLE_STATES,
-                engine_version=candidate_engine_version,
-                target_cell=(target_region, target_band),
-                occupied_manor_ids=occupied_manor_ids,
-            )
-            for profile in active_candidates.iterator(chunk_size=100):
-                if slots_needed <= 0 and ready_needed <= 0:
-                    break
-                if not is_virtual_profile_arena_match_eligible(profile, now=current_time):
-                    continue
-                assessment = assess_arena_reserve_candidate(
-                    demand,
-                    profile,
-                    candidate_context=candidate_context,
-                )
-                if assessment.disposition is ArenaReserveCandidateDisposition.READY:
-                    member = _lease_candidate(
-                        demand=demand,
-                        profile_id=profile.id,
-                        allowed_states=VIRTUAL_PROFILE_ARENA_ELIGIBLE_STATES,
-                        member_state=ArenaVirtualReserveMember.State.READY,
-                        engine_version=candidate_engine_version,
-                        target_cell=target_cell,
-                        supply_band_priority=supply_band_priority,
-                        now=current_time,
-                        allow_ready_replacement=growth_admission_allowed,
-                    )
-                    if member is not None:
-                        made_ready_progress = True
-                        ready_needed = max(0, ready_needed - 1)
-                        slots_needed = max(0, slots_needed - 1)
-                elif (
-                    not retry_deferred
-                    and growth_admission_allowed
-                    and assessment.disposition is ArenaReserveCandidateDisposition.TRAINING
-                ):
-                    training_candidates.append((priority_index, assessment.evaluation.selected_power, profile.id))
+        slots_needed, ready_needed, active_ready_progress, training_candidates = _scan_active_reserve_candidates(
+            demand=demand,
+            candidate_engine_version=candidate_engine_version,
+            target_cell=target_cell,
+            supply_band_priority=supply_band_priority,
+            occupied_manor_ids=occupied_manor_ids,
+            candidate_context=candidate_context,
+            slots_needed=slots_needed,
+            ready_needed=ready_needed,
+            retry_deferred=retry_deferred,
+            growth_admission_allowed=growth_admission_allowed,
+            now=current_time,
+        )
+        made_ready_progress = made_ready_progress or active_ready_progress
 
     if retry_deferred:
         if made_ready_progress:
@@ -2143,47 +2080,25 @@ def replenish_virtual_reserve(demand_id: int, *, now=None) -> ReserveReplenishme
         and target_cell is not None
         and supply_band_priority is not None
     ):
-        target_region = target_cell[0]
-        for target_band in supply_band_priority:
-            abandoned_candidates = _candidate_queryset(
-                [BotProfile.State.ABANDONED],
-                engine_version=candidate_engine_version,
-                target_cell=(target_region, target_band),
-                occupied_manor_ids=occupied_manor_ids,
-            )
-            for profile in abandoned_candidates.iterator(chunk_size=100):
-                if slots_needed <= 0 or materialization_attempts_used >= materialization_attempt_limit:
-                    break
-                if not is_virtual_profile_arena_match_eligible(profile, now=current_time):
-                    continue
-                if (
-                    assess_arena_reserve_candidate(
-                        demand,
-                        profile,
-                        candidate_context=candidate_context,
-                    ).disposition
-                    is not ArenaReserveCandidateDisposition.READY
-                ):
-                    continue
-                attempt_before = _reserve_attempt_count(demand)
-                member = _lease_candidate(
-                    demand=demand,
-                    profile_id=profile.id,
-                    allowed_states=[BotProfile.State.ABANDONED],
-                    member_state=ArenaVirtualReserveMember.State.READY,
-                    engine_version=candidate_engine_version,
-                    target_cell=target_cell,
-                    supply_band_priority=supply_band_priority,
-                    now=current_time,
-                    recover=True,
-                )
-                materialization_attempts_used += max(0, _reserve_attempt_count(demand) - attempt_before)
-                if member is not None:
-                    made_ready_progress = True
-                    recovered_abandoned += 1
-                    slots_needed -= 1
-            if slots_needed <= 0 or materialization_attempts_used >= materialization_attempt_limit:
-                break
+        (
+            slots_needed,
+            materialization_attempts_used,
+            recovered_abandoned,
+            abandoned_progress,
+        ) = _recover_inactive_reserve_candidates(
+            demand=demand,
+            source_state=BotProfile.State.ABANDONED,
+            candidate_engine_version=candidate_engine_version,
+            target_cell=target_cell,
+            supply_band_priority=supply_band_priority,
+            occupied_manor_ids=occupied_manor_ids,
+            candidate_context=candidate_context,
+            slots_needed=slots_needed,
+            materialization_attempt_limit=materialization_attempt_limit,
+            materialization_attempts_used=materialization_attempts_used,
+            now=current_time,
+        )
+        made_ready_progress = made_ready_progress or abandoned_progress
 
     if (
         slots_needed > 0
@@ -2192,57 +2107,26 @@ def replenish_virtual_reserve(demand_id: int, *, now=None) -> ReserveReplenishme
         and target_cell is not None
         and supply_band_priority is not None
     ):
-        hard_cap, maintained_count = get_virtual_player_capacity(now=current_time)
-        target_region = target_cell[0]
-        for target_band in supply_band_priority:
-            retired_candidates = _candidate_queryset(
-                [BotProfile.State.RETIRED],
-                engine_version=candidate_engine_version,
-                target_cell=(target_region, target_band),
-                occupied_manor_ids=occupied_manor_ids,
-            )
-            for profile in retired_candidates.iterator(chunk_size=100):
-                if (
-                    slots_needed <= 0
-                    or materialization_attempts_used >= materialization_attempt_limit
-                    or (hard_cap > 0 and maintained_count >= hard_cap)
-                ):
-                    break
-                if not is_virtual_profile_arena_match_eligible(profile, now=current_time):
-                    continue
-                if (
-                    assess_arena_reserve_candidate(
-                        demand,
-                        profile,
-                        candidate_context=candidate_context,
-                    ).disposition
-                    is not ArenaReserveCandidateDisposition.READY
-                ):
-                    continue
-                attempt_before = _reserve_attempt_count(demand)
-                member = _lease_candidate(
-                    demand=demand,
-                    profile_id=profile.id,
-                    allowed_states=[BotProfile.State.RETIRED],
-                    member_state=ArenaVirtualReserveMember.State.READY,
-                    engine_version=candidate_engine_version,
-                    target_cell=target_cell,
-                    supply_band_priority=supply_band_priority,
-                    now=current_time,
-                    recover=True,
-                )
-                materialization_attempts_used += max(0, _reserve_attempt_count(demand) - attempt_before)
-                if member is not None:
-                    made_ready_progress = True
-                    recovered_retired += 1
-                    maintained_count += 1
-                    slots_needed -= 1
-            if (
-                slots_needed <= 0
-                or materialization_attempts_used >= materialization_attempt_limit
-                or (hard_cap > 0 and maintained_count >= hard_cap)
-            ):
-                break
+        (
+            slots_needed,
+            materialization_attempts_used,
+            recovered_retired,
+            retired_progress,
+        ) = _recover_inactive_reserve_candidates(
+            demand=demand,
+            source_state=BotProfile.State.RETIRED,
+            candidate_engine_version=candidate_engine_version,
+            target_cell=target_cell,
+            supply_band_priority=supply_band_priority,
+            occupied_manor_ids=occupied_manor_ids,
+            candidate_context=candidate_context,
+            slots_needed=slots_needed,
+            materialization_attempt_limit=materialization_attempt_limit,
+            materialization_attempts_used=materialization_attempts_used,
+            now=current_time,
+            enforce_capacity_cap=True,
+        )
+        made_ready_progress = made_ready_progress or retired_progress
 
     if growth_admission_allowed:
         for _priority_index, _power, profile_id in sorted(
@@ -2575,6 +2459,158 @@ def _record_training_assignment_from_receipt(
         member.growth_round_training_guest_ids = [*ids, raw_target]
 
 
+def _prepare_new_growth_operation_locked(
+    *,
+    demand: ArenaVirtualDemand,
+    member: ArenaVirtualReserveMember,
+    now: datetime,
+    growth_targets: dict[tuple[int, int, int], ArenaVirtualGrowthTarget],
+) -> bool:
+    """Evaluate a due TRAINING member and stamp a fresh growth operation onto it.
+
+    Returns True when the member is ready to reserve a growth budget claim, or
+    False when the member was promoted to READY, deleted, or marked EXHAUSTED.
+    """
+    evaluation = _evaluate_profile_for_demand(demand, member.profile)
+    member.current_lineup_power = int(evaluation.selected_power)
+    member.last_checked_at = now
+    if evaluation.is_ready:
+        member.state = ArenaVirtualReserveMember.State.READY
+        member.next_acceleration_at = None
+        member.lease_paused_at = None
+        _clear_growth_retry(member)
+        member.save(
+            update_fields=[
+                "state",
+                "current_lineup_power",
+                "next_acceleration_at",
+                "last_checked_at",
+                "growth_retry_streak",
+                "growth_retry_reason",
+                "lease_paused_at",
+                "updated_at",
+            ]
+        )
+        record_demand_progress_locked(demand, now=now)
+        return False
+    if not evaluation.snapshots:
+        member.delete()
+        return False
+    if member.roster_target_count is None:
+        member.roster_target_count = _roster_target_for_member(
+            demand,
+            profile_id=int(member.profile_id),
+            current_guest_count=_current_guest_count_for_profile(member.profile),
+        )
+    target_key = (
+        int(demand.id),
+        int(demand.version),
+        int(member.roster_target_count),
+    )
+    growth_target = growth_targets.get(target_key)
+    if growth_target is None:
+        growth_target = _growth_target_for_demand(
+            demand,
+            roster_target_count=int(member.roster_target_count),
+        )
+        growth_targets[target_key] = growth_target
+    reachability = _arena_growth_reachability(
+        demand=demand,
+        profile=member.profile,
+        selected_power=int(member.current_lineup_power),
+        growth_target=growth_target,
+        growth_round_training_guest_ids=tuple(member.growth_round_training_guest_ids or ()),
+    )
+    if not reachability.reachable:
+        member.state = ArenaVirtualReserveMember.State.EXHAUSTED
+        member.next_acceleration_at = None
+        member.last_checked_at = now
+        member.growth_retry_reason = reachability.reason
+        member.lease_paused_at = None
+        member.save(
+            update_fields=[
+                "state",
+                "current_lineup_power",
+                "roster_target_count",
+                "next_acceleration_at",
+                "last_checked_at",
+                "growth_retry_reason",
+                "lease_paused_at",
+                "updated_at",
+            ]
+        )
+        record_demand_failure_locked(
+            demand,
+            reason=reachability.reason,
+            now=now,
+        )
+        log_demand_event(
+            "arena_virtual_profile_exhausted",
+            demand,
+            message="arena virtual profile target is unreachable under roster or event constraints",
+            level=logging.WARNING,
+            failure_reason=reachability.reason,
+            profile_id=int(member.profile_id),
+            power_before=int(member.current_lineup_power),
+            max_selected_power=reachability.max_selected_power,
+            target_power_lower_bound=growth_target.selected_power_lower_bound,
+            growth_rounds=int(member.growth_rounds_started),
+            member_state=str(member.state),
+        )
+        return False
+    # Allocate lifecycle identity and the next ordered slot only once for
+    # a new business operation.  An expired claim retries the same slot
+    # and therefore does not reset the round or slot ordinal.
+    if not member.growth_round_id:
+        member.growth_rounds_started = int(member.growth_rounds_started) + 1
+        member.growth_round_id = f"arena-round-{uuid4().hex}"
+        member.growth_action_ordinal_in_round = 0
+        member.growth_slot_attempt_ordinal = 0
+        member.growth_round_training_guest_ids = []
+    # A retryable BUSY/NO_ACTION may consume the fifth slot attempt.  The
+    # next claim closes that slot and allocates the next one; it must not
+    # spin forever on the same slot or reset the lifecycle ledger.
+    if int(member.growth_slot_attempt_ordinal) >= ARENA_GROWTH_MAX_SLOT_ATTEMPTS:
+        member.growth_slot_attempt_ordinal = 0
+    if member.growth_slot_attempt_ordinal == 0:
+        if int(member.growth_action_ordinal_in_round) >= ARENA_SLOTS_PER_ROUND:
+            member.growth_rounds_started = int(member.growth_rounds_started) + 1
+            member.growth_round_id = f"arena-round-{uuid4().hex}"
+            member.growth_action_ordinal_in_round = 0
+            member.growth_round_training_guest_ids = []
+        member.growth_action_ordinal_in_round = int(member.growth_action_ordinal_in_round) + 1
+    member.growth_operation_id = f"arena-growth-{uuid4().hex}"
+    member.growth_attempt_ordinal = 0
+    member.growth_request_digest_schema = 3
+    member.growth_policy_checksum = str(member.profile.policy_checksum or "").strip()
+    member.growth_control_snapshot_digest = growth_control_digest_for_route(
+        region=str(member.profile.manor.region),
+        prestige_band=str(member.profile.current_prestige_band),
+        now=now,
+    )
+    member.growth_requested_at = now
+    member.growth_demand_version = int(demand.version)
+    member.growth_member_version = int(member.evaluated_version)
+    member.growth_power_before = int(member.current_lineup_power)
+    member.growth_eligible_guest_count_before = _eligible_guest_count_for_profile(
+        member.profile,
+    )
+    member.growth_minimum_guest_count = growth_target.minimum_guest_count
+    member.growth_minimum_guest_level = growth_target.minimum_guest_level
+    member.growth_guest_rarity_cap = growth_target.guest_rarity_cap or ""
+    lineup_mode = "tournament" if demand.tournament_id is not None else "coop"
+    lineup_event_id = int(demand.tournament_id or demand.coop_event_id or 0)
+    member.growth_objective_payload = growth_target.objective(
+        selected_power_before=int(member.growth_power_before),
+        max_guest_level_step=ARENA_MAX_GUEST_LEVEL_STEP,
+        target_team_power=int(demand.target_team_power),
+        lineup_mode=lineup_mode,
+        lineup_event_id=lineup_event_id,
+        lineup_max_size=_max_lineup_size_for_demand(demand),
+    ).to_payload()
+    return True
+
+
 @transaction.atomic
 def _claim_due_virtual_reserve_growth(
     *,
@@ -2678,144 +2714,13 @@ def _claim_due_virtual_reserve_growth(
         if int(member.evaluated_version) != int(demand.version):
             return None
 
-    if not has_existing_claim:
-        evaluation = _evaluate_profile_for_demand(demand, member.profile)
-        member.current_lineup_power = int(evaluation.selected_power)
-        member.last_checked_at = now
-        if evaluation.is_ready:
-            member.state = ArenaVirtualReserveMember.State.READY
-            member.next_acceleration_at = None
-            member.lease_paused_at = None
-            _clear_growth_retry(member)
-            member.save(
-                update_fields=[
-                    "state",
-                    "current_lineup_power",
-                    "next_acceleration_at",
-                    "last_checked_at",
-                    "growth_retry_streak",
-                    "growth_retry_reason",
-                    "lease_paused_at",
-                    "updated_at",
-                ]
-            )
-            record_demand_progress_locked(demand, now=now)
-            return None
-        if not evaluation.snapshots:
-            member.delete()
-            return None
-        if member.roster_target_count is None:
-            member.roster_target_count = _roster_target_for_member(
-                demand,
-                profile_id=int(member.profile_id),
-                current_guest_count=_current_guest_count_for_profile(member.profile),
-            )
-        target_key = (
-            int(demand.id),
-            int(demand.version),
-            int(member.roster_target_count),
-        )
-        growth_target = growth_targets.get(target_key)
-        if growth_target is None:
-            growth_target = _growth_target_for_demand(
-                demand,
-                roster_target_count=int(member.roster_target_count),
-            )
-            growth_targets[target_key] = growth_target
-        reachability = _arena_growth_reachability(
-            demand=demand,
-            profile=member.profile,
-            selected_power=int(member.current_lineup_power),
-            growth_target=growth_target,
-            growth_round_training_guest_ids=tuple(member.growth_round_training_guest_ids or ()),
-        )
-        if not reachability.reachable:
-            member.state = ArenaVirtualReserveMember.State.EXHAUSTED
-            member.next_acceleration_at = None
-            member.last_checked_at = now
-            member.growth_retry_reason = reachability.reason
-            member.lease_paused_at = None
-            member.save(
-                update_fields=[
-                    "state",
-                    "current_lineup_power",
-                    "roster_target_count",
-                    "next_acceleration_at",
-                    "last_checked_at",
-                    "growth_retry_reason",
-                    "lease_paused_at",
-                    "updated_at",
-                ]
-            )
-            record_demand_failure_locked(
-                demand,
-                reason=reachability.reason,
-                now=now,
-            )
-            log_demand_event(
-                "arena_virtual_profile_exhausted",
-                demand,
-                message="arena virtual profile target is unreachable under roster or event constraints",
-                level=logging.WARNING,
-                failure_reason=reachability.reason,
-                profile_id=int(member.profile_id),
-                power_before=int(member.current_lineup_power),
-                max_selected_power=reachability.max_selected_power,
-                target_power_lower_bound=growth_target.selected_power_lower_bound,
-                growth_rounds=int(member.growth_rounds_started),
-                member_state=str(member.state),
-            )
-            return None
-        # Allocate lifecycle identity and the next ordered slot only once for
-        # a new business operation.  An expired claim retries the same slot
-        # and therefore does not reset the round or slot ordinal.
-        if not member.growth_round_id:
-            member.growth_rounds_started = int(member.growth_rounds_started) + 1
-            member.growth_round_id = f"arena-round-{uuid4().hex}"
-            member.growth_action_ordinal_in_round = 0
-            member.growth_slot_attempt_ordinal = 0
-            member.growth_round_training_guest_ids = []
-        # A retryable BUSY/NO_ACTION may consume the fifth slot attempt.  The
-        # next claim closes that slot and allocates the next one; it must not
-        # spin forever on the same slot or reset the lifecycle ledger.
-        if int(member.growth_slot_attempt_ordinal) >= ARENA_GROWTH_MAX_SLOT_ATTEMPTS:
-            member.growth_slot_attempt_ordinal = 0
-        if member.growth_slot_attempt_ordinal == 0:
-            if int(member.growth_action_ordinal_in_round) >= ARENA_SLOTS_PER_ROUND:
-                member.growth_rounds_started = int(member.growth_rounds_started) + 1
-                member.growth_round_id = f"arena-round-{uuid4().hex}"
-                member.growth_action_ordinal_in_round = 0
-                member.growth_round_training_guest_ids = []
-            member.growth_action_ordinal_in_round = int(member.growth_action_ordinal_in_round) + 1
-        member.growth_operation_id = f"arena-growth-{uuid4().hex}"
-        member.growth_attempt_ordinal = 0
-        member.growth_request_digest_schema = 3
-        member.growth_policy_checksum = str(member.profile.policy_checksum or "").strip()
-        member.growth_control_snapshot_digest = growth_control_digest_for_route(
-            region=str(member.profile.manor.region),
-            prestige_band=str(member.profile.current_prestige_band),
-            now=now,
-        )
-        member.growth_requested_at = now
-        member.growth_demand_version = int(demand.version)
-        member.growth_member_version = int(member.evaluated_version)
-        member.growth_power_before = int(member.current_lineup_power)
-        member.growth_eligible_guest_count_before = _eligible_guest_count_for_profile(
-            member.profile,
-        )
-        member.growth_minimum_guest_count = growth_target.minimum_guest_count
-        member.growth_minimum_guest_level = growth_target.minimum_guest_level
-        member.growth_guest_rarity_cap = growth_target.guest_rarity_cap or ""
-        lineup_mode = "tournament" if demand.tournament_id is not None else "coop"
-        lineup_event_id = int(demand.tournament_id or demand.coop_event_id or 0)
-        member.growth_objective_payload = growth_target.objective(
-            selected_power_before=int(member.growth_power_before),
-            max_guest_level_step=ARENA_MAX_GUEST_LEVEL_STEP,
-            target_team_power=int(demand.target_team_power),
-            lineup_mode=lineup_mode,
-            lineup_event_id=lineup_event_id,
-            lineup_max_size=_max_lineup_size_for_demand(demand),
-        ).to_payload()
+    if not has_existing_claim and not _prepare_new_growth_operation_locked(
+        demand=demand,
+        member=member,
+        now=now,
+        growth_targets=growth_targets,
+    ):
+        return None
     try:
         budget_entries = parse_arena_growth_budget_entries(
             member.arena_growth_budget_entries,
@@ -2917,249 +2822,210 @@ def _growth_claim_is_current(
     )
 
 
-@transaction.atomic
-def _finalize_virtual_reserve_growth(
-    claim: ArenaVirtualGrowthClaim,
+def _finalize_growth_busy(
     *,
-    growth_outcome: AcceleratedGrowthOutcome,
-    retry_reason: str = "",
+    demand: ArenaVirtualDemand,
+    member: ArenaVirtualReserveMember,
+    claim: ArenaVirtualGrowthClaim,
     now: datetime,
 ) -> bool:
-    demand = (
-        ArenaVirtualDemand.objects.select_for_update()
-        .select_related("tournament", "coop_event")
-        .filter(pk=claim.demand_id)
-        .first()
+    handled_at = claim.claimed_at
+    deadline = _no_action_lease_deadline(member, now=max(handled_at, now))
+    retry_at = _schedule_growth_retry(
+        member,
+        handled_at=handled_at,
+        reason="profile_busy",
+        initial_delay=BUSY_RETRY_INITIAL_DELAY,
     )
-    if demand is None:
-        return False
-    member = (
-        ArenaVirtualReserveMember.objects.select_for_update(of=self_lock_targets())
-        .select_related("profile", "profile__manor")
-        .filter(pk=claim.member_id, demand_id=demand.id)
-        .first()
+    member.last_checked_at = handled_at
+    if max(handled_at, now) >= deadline:
+        member.state = ArenaVirtualReserveMember.State.EXHAUSTED
+        member.next_acceleration_at = None
+        member.growth_retry_reason = "growth_busy_lease_deadline"
+        member.lease_paused_at = None
+        event = "arena_virtual_profile_exhausted"
+        message = "arena virtual profile training exhausted"
+        busy_event_fields: dict[str, Any] = {
+            "failure_reason": "growth_busy_lease_deadline",
+            "lease_deadline": deadline.isoformat(),
+        }
+    else:
+        member.next_acceleration_at = min(deadline, retry_at)
+        event = "arena_virtual_profile_growth_deferred"
+        message = "arena virtual profile growth deferred"
+        busy_event_fields = {"failure_reason": "profile_busy", "lease_deadline": deadline.isoformat()}
+    _finalize_growth_budget_attempt(member, claim, outcome=ArenaGrowthAttemptOutcome.BUSY)
+    _record_growth_slot_result(member, outcome=ArenaGrowthAttemptOutcome.BUSY)
+    _clear_growth_claim(member)
+    member.save(
+        update_fields=[
+            "state",
+            "next_acceleration_at",
+            "last_checked_at",
+            "growth_retry_streak",
+            "growth_retry_reason",
+            "arena_growth_budget_entries",
+            "lease_paused_at",
+            *_GROWTH_CLAIM_FIELDS,
+            "updated_at",
+        ]
     )
-    if member is None or member.growth_claim_token != claim.claim_token:
-        return False
-    member.demand = demand
-    if not _growth_claim_is_current(member, claim):
-        return False
-    if demand.status != ArenaVirtualDemand.Status.ACTIVE:
-        member.delete()
-        return True
+    log_demand_event(
+        event,
+        demand,
+        message=message,
+        profile_id=claim.profile_id,
+        power_before=claim.power_before,
+        growth_rounds=int(member.growth_rounds_started),
+        member_state=str(member.state),
+        **busy_event_fields,
+    )
+    return True
 
+
+def _finalize_growth_paused(
+    *,
+    demand: ArenaVirtualDemand,
+    member: ArenaVirtualReserveMember,
+    claim: ArenaVirtualGrowthClaim,
+    now: datetime,
+) -> bool:
+    budget_entries = parse_arena_growth_budget_entries(
+        member.arena_growth_budget_entries,
+        now=max(claim.claimed_at, now),
+    )
+    member.arena_growth_budget_entries = serialize_arena_growth_budget_entries(
+        cancel_arena_growth_attempt(budget_entries, attempt_id=str(claim.claim_token))
+    )
+    _record_growth_slot_result(member, outcome=ArenaGrowthAttemptOutcome.NO_ACTION, retry_reason="growth_paused")
+    member.next_acceleration_at = max(claim.claimed_at, now)
+    member.last_checked_at = claim.claimed_at
+    # Keep the pause reason visible to the same-round scheduler.  The budget
+    # reservation was refunded, but repeatedly invoking a paused maintenance
+    # path across all eight slots would be a hot loop.
+    _clear_growth_retry(member)
+    member.growth_retry_reason = "growth_paused"
+    _clear_growth_claim(member)
+    member.save(
+        update_fields=[
+            "next_acceleration_at",
+            "last_checked_at",
+            "growth_retry_streak",
+            "growth_retry_reason",
+            "arena_growth_budget_entries",
+            *_GROWTH_CLAIM_FIELDS,
+            "updated_at",
+        ]
+    )
+    log_demand_event(
+        "arena_virtual_profile_growth_deferred",
+        demand,
+        message="arena virtual profile growth deferred while maintenance was paused",
+        failure_reason="growth_paused",
+        profile_id=claim.profile_id,
+        power_before=claim.power_before,
+        power_after=claim.power_before,
+        growth_rounds=int(member.growth_rounds_started),
+        member_state=str(member.state),
+    )
+    return True
+
+
+def _finalize_growth_no_action(
+    *,
+    demand: ArenaVirtualDemand,
+    member: ArenaVirtualReserveMember,
+    claim: ArenaVirtualGrowthClaim,
+    retry_reason: str,
+    now: datetime,
+) -> bool:
+    handled_at = claim.claimed_at
+    deadline = _no_action_lease_deadline(member, now=max(handled_at, now))
+    member.last_checked_at = handled_at
+    no_action_reason = str(retry_reason or "growth_no_action")[:64]
+    retry_at = _schedule_growth_retry(
+        member,
+        handled_at=handled_at,
+        reason=no_action_reason,
+        initial_delay=_growth_interval_for_demand(demand, now=handled_at),
+    )
+    if max(handled_at, now) >= deadline:
+        member.state = ArenaVirtualReserveMember.State.EXHAUSTED
+        member.next_acceleration_at = None
+        exhausted_reason = "no_action_lease_deadline"
+        member.growth_retry_reason = exhausted_reason
+        member.lease_paused_at = None
+        event = "arena_virtual_profile_exhausted"
+        message = "arena virtual profile training exhausted"
+        event_fields: dict[str, Any] = {
+            "failure_reason": exhausted_reason,
+            "power_after": claim.power_before,
+            "retry_reason": no_action_reason,
+        }
+    else:
+        member.next_acceleration_at = min(deadline, retry_at)
+        event = "arena_virtual_profile_growth_deferred"
+        message = "arena virtual profile growth deferred"
+        event_fields = {
+            "failure_reason": no_action_reason,
+            "lease_deadline": deadline.isoformat(),
+        }
+    _finalize_growth_budget_attempt(member, claim, outcome=ArenaGrowthAttemptOutcome.NO_ACTION)
+    _record_growth_slot_result(member, outcome=ArenaGrowthAttemptOutcome.NO_ACTION, retry_reason=no_action_reason)
+    if no_action_reason == _GROWTH_BUSINESS_ERROR_REASON:
+        # Remove only this operation's known-uncommitted reservation;
+        # commit-uncertain and receipt-backed rows remain reconciliation fences.
+        discard_uncommitted_arena_training_assignment(
+            member_id=int(claim.member_id),
+            round_ordinal=int(claim.round_ordinal),
+            action_ordinal_in_round=int(claim.action_ordinal_in_round),
+            operation_id=claim.operation_id,
+        )
+    _record_training_assignment_from_receipt(
+        member,
+        claim,
+        status=(
+            ArenaReserveTrainingAssignment.Status.ASSIGNED
+            if no_action_reason in {"profile_busy", "resource_snapshot_changed", "growth_business_error"}
+            else ArenaReserveTrainingAssignment.Status.NO_ACTION
+        ),
+        reason=no_action_reason,
+    )
+    _clear_growth_claim(member)
+    member.save(
+        update_fields=[
+            "state",
+            "next_acceleration_at",
+            "last_checked_at",
+            "growth_retry_streak",
+            "growth_retry_reason",
+            "arena_growth_budget_entries",
+            "lease_paused_at",
+            *_GROWTH_CLAIM_FIELDS,
+            "updated_at",
+        ]
+    )
+    log_demand_event(
+        event,
+        demand,
+        message=message,
+        profile_id=claim.profile_id,
+        power_before=claim.power_before,
+        growth_rounds=int(member.growth_rounds_started),
+        member_state=str(member.state),
+        **event_fields,
+    )
+    return True
+
+
+def _finalize_growth_grown(
+    *,
+    demand: ArenaVirtualDemand,
+    member: ArenaVirtualReserveMember,
+    claim: ArenaVirtualGrowthClaim,
+) -> bool:
     handled_at = claim.claimed_at
     power_before = claim.power_before
-    _record_arena_growth_attempt_audit(
-        claim,
-        growth_outcome=growth_outcome,
-        reason=retry_reason,
-    )
-    if growth_outcome is AcceleratedGrowthOutcome.BUSY:
-        deadline = _no_action_lease_deadline(member, now=max(handled_at, now))
-        retry_at = _schedule_growth_retry(
-            member,
-            handled_at=handled_at,
-            reason="profile_busy",
-            initial_delay=BUSY_RETRY_INITIAL_DELAY,
-        )
-        member.last_checked_at = handled_at
-        if max(handled_at, now) >= deadline:
-            member.state = ArenaVirtualReserveMember.State.EXHAUSTED
-            member.next_acceleration_at = None
-            member.growth_retry_reason = "growth_busy_lease_deadline"
-            member.lease_paused_at = None
-            event = "arena_virtual_profile_exhausted"
-            message = "arena virtual profile training exhausted"
-            busy_event_fields: dict[str, Any] = {
-                "failure_reason": "growth_busy_lease_deadline",
-                "lease_deadline": deadline.isoformat(),
-            }
-        else:
-            member.next_acceleration_at = min(deadline, retry_at)
-            event = "arena_virtual_profile_growth_deferred"
-            message = "arena virtual profile growth deferred"
-            busy_event_fields = {"failure_reason": "profile_busy", "lease_deadline": deadline.isoformat()}
-        _finalize_growth_budget_attempt(
-            member,
-            claim,
-            outcome=ArenaGrowthAttemptOutcome.BUSY,
-        )
-        _record_growth_slot_result(member, outcome=ArenaGrowthAttemptOutcome.BUSY)
-        _clear_growth_claim(member)
-        member.save(
-            update_fields=[
-                "state",
-                "next_acceleration_at",
-                "last_checked_at",
-                "growth_retry_streak",
-                "growth_retry_reason",
-                "arena_growth_budget_entries",
-                "lease_paused_at",
-                *_GROWTH_CLAIM_FIELDS,
-                "updated_at",
-            ]
-        )
-        log_demand_event(
-            event,
-            demand,
-            message=message,
-            profile_id=claim.profile_id,
-            power_before=power_before,
-            growth_rounds=int(member.growth_rounds_started),
-            member_state=str(member.state),
-            **busy_event_fields,
-        )
-        return True
-    if growth_outcome is AcceleratedGrowthOutcome.PAUSED:
-        budget_entries = parse_arena_growth_budget_entries(
-            member.arena_growth_budget_entries,
-            now=max(claim.claimed_at, now),
-        )
-        member.arena_growth_budget_entries = serialize_arena_growth_budget_entries(
-            cancel_arena_growth_attempt(
-                budget_entries,
-                attempt_id=str(claim.claim_token),
-            )
-        )
-        _record_growth_slot_result(member, outcome=ArenaGrowthAttemptOutcome.NO_ACTION, retry_reason="growth_paused")
-        member.next_acceleration_at = max(claim.claimed_at, now)
-        member.last_checked_at = claim.claimed_at
-        # Keep the pause reason visible to the same-round scheduler.  The
-        # budget reservation was refunded, but repeatedly invoking a paused
-        # maintenance path across all eight slots would be a hot loop.
-        _clear_growth_retry(member)
-        member.growth_retry_reason = "growth_paused"
-        _clear_growth_claim(member)
-        member.save(
-            update_fields=[
-                "next_acceleration_at",
-                "last_checked_at",
-                "growth_retry_streak",
-                "growth_retry_reason",
-                "arena_growth_budget_entries",
-                *_GROWTH_CLAIM_FIELDS,
-                "updated_at",
-            ]
-        )
-        log_demand_event(
-            "arena_virtual_profile_growth_deferred",
-            demand,
-            message="arena virtual profile growth deferred while maintenance was paused",
-            failure_reason="growth_paused",
-            profile_id=claim.profile_id,
-            power_before=power_before,
-            power_after=power_before,
-            growth_rounds=int(member.growth_rounds_started),
-            member_state=str(member.state),
-        )
-        return True
-    if growth_outcome is AcceleratedGrowthOutcome.INELIGIBLE:
-        growth_rounds = int(member.growth_rounds_started)
-        member.delete()
-        log_demand_event(
-            "arena_virtual_profile_released",
-            demand,
-            message="arena virtual profile released from training",
-            failure_reason="growth_ineligible",
-            profile_id=claim.profile_id,
-            power_before=power_before,
-            power_after=power_before,
-            growth_rounds=growth_rounds,
-            member_state="released",
-        )
-        return True
-    if growth_outcome is AcceleratedGrowthOutcome.NO_ACTION:
-        deadline = _no_action_lease_deadline(member, now=max(handled_at, now))
-        member.last_checked_at = handled_at
-        no_action_reason = str(retry_reason or "growth_no_action")[:64]
-        retry_at = _schedule_growth_retry(
-            member,
-            handled_at=handled_at,
-            reason=no_action_reason,
-            initial_delay=_growth_interval_for_demand(demand, now=handled_at),
-        )
-        if max(handled_at, now) >= deadline:
-            member.state = ArenaVirtualReserveMember.State.EXHAUSTED
-            member.next_acceleration_at = None
-            exhausted_reason = "no_action_lease_deadline"
-            member.growth_retry_reason = exhausted_reason
-            member.lease_paused_at = None
-            event = "arena_virtual_profile_exhausted"
-            message = "arena virtual profile training exhausted"
-            event_fields: dict[str, Any] = {
-                "failure_reason": exhausted_reason,
-                "power_after": power_before,
-                "retry_reason": no_action_reason,
-            }
-        else:
-            member.next_acceleration_at = min(deadline, retry_at)
-            event = "arena_virtual_profile_growth_deferred"
-            message = "arena virtual profile growth deferred"
-            event_fields = {
-                "failure_reason": no_action_reason,
-                "lease_deadline": deadline.isoformat(),
-            }
-        _finalize_growth_budget_attempt(
-            member,
-            claim,
-            outcome=ArenaGrowthAttemptOutcome.NO_ACTION,
-        )
-        _record_growth_slot_result(
-            member,
-            outcome=ArenaGrowthAttemptOutcome.NO_ACTION,
-            retry_reason=no_action_reason,
-        )
-        if no_action_reason == _GROWTH_BUSINESS_ERROR_REASON:
-            # The planner reserves the guest before dispatch.  A recoverable
-            # business exception rolls back the execution/receipt transaction
-            # but not that separate reservation transaction, so remove only
-            # this operation's known-uncommitted assignment. Commit-uncertain
-            # and receipt-backed rows remain reconciliation fences.
-            discard_uncommitted_arena_training_assignment(
-                member_id=int(claim.member_id),
-                round_ordinal=int(claim.round_ordinal),
-                action_ordinal_in_round=int(claim.action_ordinal_in_round),
-                operation_id=claim.operation_id,
-            )
-        _record_training_assignment_from_receipt(
-            member,
-            claim,
-            status=(
-                ArenaReserveTrainingAssignment.Status.ASSIGNED
-                if no_action_reason in {"profile_busy", "resource_snapshot_changed", "growth_business_error"}
-                else ArenaReserveTrainingAssignment.Status.NO_ACTION
-            ),
-            reason=no_action_reason,
-        )
-        _clear_growth_claim(member)
-        member.save(
-            update_fields=[
-                "state",
-                "next_acceleration_at",
-                "last_checked_at",
-                "growth_retry_streak",
-                "growth_retry_reason",
-                "arena_growth_budget_entries",
-                "lease_paused_at",
-                *_GROWTH_CLAIM_FIELDS,
-                "updated_at",
-            ]
-        )
-        log_demand_event(
-            event,
-            demand,
-            message=message,
-            profile_id=claim.profile_id,
-            power_before=power_before,
-            growth_rounds=int(member.growth_rounds_started),
-            member_state=str(member.state),
-            **event_fields,
-        )
-        return True
-    if growth_outcome is not AcceleratedGrowthOutcome.GROWN:
-        raise ValueError(f"Unsupported accelerated growth outcome: {growth_outcome!r}")
-
     evaluation = _evaluate_member(member)
     if not evaluation.snapshots:
         growth_rounds = int(member.growth_rounds_started)
@@ -3183,10 +3049,7 @@ def _finalize_virtual_reserve_growth(
         mode=_demand_lineup_mode(demand),
     )
     selected_lineup_gap_before = max(0, ready_lower_bound - power_before)
-    selected_lineup_gap_after = max(
-        0,
-        ready_lower_bound - int(evaluation.selected_power),
-    )
+    selected_lineup_gap_after = max(0, ready_lower_bound - int(evaluation.selected_power))
     readiness_progress = bool(
         evaluation.is_ready
         or eligible_guest_count_after > claim.eligible_guest_count_before
@@ -3201,10 +3064,7 @@ def _finalize_virtual_reserve_growth(
         member.next_acceleration_at = None
         member.lease_paused_at = None
     else:
-        member.next_acceleration_at = handled_at + _growth_interval_for_demand(
-            demand,
-            now=handled_at,
-        )
+        member.next_acceleration_at = handled_at + _growth_interval_for_demand(demand, now=handled_at)
     member.last_checked_at = handled_at
     _finalize_growth_budget_attempt(
         member,
@@ -3270,6 +3130,74 @@ def _finalize_virtual_reserve_growth(
     if readiness_progress:
         record_demand_progress_locked(demand, now=handled_at)
     return True
+
+
+@transaction.atomic
+def _finalize_virtual_reserve_growth(
+    claim: ArenaVirtualGrowthClaim,
+    *,
+    growth_outcome: AcceleratedGrowthOutcome,
+    retry_reason: str = "",
+    now: datetime,
+) -> bool:
+    demand = (
+        ArenaVirtualDemand.objects.select_for_update()
+        .select_related("tournament", "coop_event")
+        .filter(pk=claim.demand_id)
+        .first()
+    )
+    if demand is None:
+        return False
+    member = (
+        ArenaVirtualReserveMember.objects.select_for_update(of=self_lock_targets())
+        .select_related("profile", "profile__manor")
+        .filter(pk=claim.member_id, demand_id=demand.id)
+        .first()
+    )
+    if member is None or member.growth_claim_token != claim.claim_token:
+        return False
+    member.demand = demand
+    if not _growth_claim_is_current(member, claim):
+        return False
+    if demand.status != ArenaVirtualDemand.Status.ACTIVE:
+        member.delete()
+        return True
+
+    _record_arena_growth_attempt_audit(
+        claim,
+        growth_outcome=growth_outcome,
+        reason=retry_reason,
+    )
+    if growth_outcome is AcceleratedGrowthOutcome.BUSY:
+        return _finalize_growth_busy(demand=demand, member=member, claim=claim, now=now)
+    if growth_outcome is AcceleratedGrowthOutcome.PAUSED:
+        return _finalize_growth_paused(demand=demand, member=member, claim=claim, now=now)
+    if growth_outcome is AcceleratedGrowthOutcome.INELIGIBLE:
+        growth_rounds = int(member.growth_rounds_started)
+        member.delete()
+        log_demand_event(
+            "arena_virtual_profile_released",
+            demand,
+            message="arena virtual profile released from training",
+            failure_reason="growth_ineligible",
+            profile_id=claim.profile_id,
+            power_before=claim.power_before,
+            power_after=claim.power_before,
+            growth_rounds=growth_rounds,
+            member_state="released",
+        )
+        return True
+    if growth_outcome is AcceleratedGrowthOutcome.NO_ACTION:
+        return _finalize_growth_no_action(
+            demand=demand,
+            member=member,
+            claim=claim,
+            retry_reason=retry_reason,
+            now=now,
+        )
+    if growth_outcome is not AcceleratedGrowthOutcome.GROWN:
+        raise ValueError(f"Unsupported accelerated growth outcome: {growth_outcome!r}")
+    return _finalize_growth_grown(demand=demand, member=member, claim=claim)
 
 
 @transaction.atomic
@@ -3388,6 +3316,51 @@ def _log_growth_member_business_error(
     )
 
 
+def _record_growth_phase_failure(
+    *,
+    exc: Exception,
+    member_id: int,
+    demand_id: int,
+    profile_id: int,
+    operation_id: str,
+    phase: str,
+    is_database_error: bool,
+    now: datetime | None = None,
+    check_known_rolled_back: bool = False,
+) -> bool:
+    """Persist recovery telemetry and log a failure for a growth phase.
+
+    Returns True when the exception is a transient rollback error.
+    """
+    is_lock_rollback = is_transient_mysql_rollback_error(exc)
+    known_rolled_back = is_lock_rollback or (
+        check_known_rolled_back and bool(getattr(exc, "_vp_commit_known_rolled_back", False))
+    )
+    failure_code = (
+        classify_failure(exc, commit_uncertain=not known_rolled_back) if is_database_error else classify_failure(exc)
+    )
+    recovery_kwargs: dict[str, Any] = {
+        "scope": "arena_member",
+        "entity_key": f"member:{int(member_id)}",
+        "failure_code": failure_code,
+        "error": exc,
+        "operation_id": operation_id,
+        "payload": {"demand_id": int(demand_id), "profile_id": int(profile_id), "phase": phase},
+    }
+    if now is not None:
+        recovery_kwargs["now"] = now
+    record_recovery_failure(**recovery_kwargs)
+    _log_growth_member_business_error(
+        exc=exc,
+        member_id=int(member_id),
+        demand_id=int(demand_id),
+        profile_id=int(profile_id),
+        operation_id=operation_id,
+        phase=f"{phase}_database_failure" if is_database_error else f"{phase}_unexpected_failure",
+    )
+    return is_lock_rollback
+
+
 def _grow_due_virtual_reserves_once(
     *,
     now=None,
@@ -3464,44 +3437,26 @@ def _grow_due_virtual_reserves_once(
             )
             continue
         except (DatabaseError, SafetyProviderError) as exc:
-            diagnostic_operation_id = f"arena-growth-claim-{uuid4().hex}"
-            is_lock_rollback = is_transient_mysql_rollback_error(exc)
-            record_recovery_failure(
-                scope="arena_member",
-                entity_key=f"member:{int(member_id)}",
-                failure_code=classify_failure(exc, commit_uncertain=not is_lock_rollback),
-                error=exc,
-                operation_id=diagnostic_operation_id,
-                payload={"demand_id": int(demand_id), "profile_id": int(profile_id), "phase": "claim"},
-            )
-            _log_growth_member_business_error(
+            if _record_growth_phase_failure(
                 exc=exc,
                 member_id=int(member_id),
                 demand_id=int(demand_id),
                 profile_id=int(profile_id),
-                operation_id=diagnostic_operation_id,
-                phase="claim_database_failure",
-            )
-            if is_lock_rollback:
+                operation_id=f"arena-growth-claim-{uuid4().hex}",
+                phase="claim",
+                is_database_error=True,
+            ):
                 continue
             raise
         except Exception as exc:
-            diagnostic_operation_id = f"arena-growth-claim-{uuid4().hex}"
-            record_recovery_failure(
-                scope="arena_member",
-                entity_key=f"member:{int(member_id)}",
-                failure_code=classify_failure(exc),
-                error=exc,
-                operation_id=diagnostic_operation_id,
-                payload={"demand_id": int(demand_id), "profile_id": int(profile_id), "phase": "claim"},
-            )
-            _log_growth_member_business_error(
+            _record_growth_phase_failure(
                 exc=exc,
                 member_id=int(member_id),
                 demand_id=int(demand_id),
                 profile_id=int(profile_id),
-                operation_id=diagnostic_operation_id,
-                phase="claim_unexpected_failure",
+                operation_id=f"arena-growth-claim-{uuid4().hex}",
+                phase="claim",
+                is_database_error=False,
             )
             continue
         if claim is None:
@@ -3545,42 +3500,26 @@ def _grow_due_virtual_reserves_once(
             growth_outcome = AcceleratedGrowthOutcome.NO_ACTION
             retry_reason = _GROWTH_BUSINESS_ERROR_REASON
         except (DatabaseError, SafetyProviderError) as exc:
-            known_rolled_back = is_transient_mysql_rollback_error(exc) or bool(
-                getattr(exc, "_vp_commit_known_rolled_back", False)
-            )
-            record_recovery_failure(
-                scope="arena_member",
-                entity_key=f"member:{int(claim.member_id)}",
-                failure_code=classify_failure(exc, commit_uncertain=not known_rolled_back),
-                error=exc,
-                operation_id=claim.operation_id,
-                payload={"demand_id": int(claim.demand_id), "profile_id": int(claim.profile_id), "phase": "execute"},
-            )
-            _log_growth_member_business_error(
+            _record_growth_phase_failure(
                 exc=exc,
                 member_id=claim.member_id,
                 demand_id=claim.demand_id,
                 profile_id=claim.profile_id,
                 operation_id=claim.operation_id,
-                phase="execute_database_failure",
+                phase="execute",
+                is_database_error=True,
+                check_known_rolled_back=True,
             )
             raise
         except Exception as exc:
-            record_recovery_failure(
-                scope="arena_member",
-                entity_key=f"member:{int(claim.member_id)}",
-                failure_code=classify_failure(exc),
-                error=exc,
-                operation_id=claim.operation_id,
-                payload={"demand_id": int(claim.demand_id), "profile_id": int(claim.profile_id), "phase": "execute"},
-            )
-            _log_growth_member_business_error(
+            _record_growth_phase_failure(
                 exc=exc,
                 member_id=claim.member_id,
                 demand_id=claim.demand_id,
                 profile_id=claim.profile_id,
                 operation_id=claim.operation_id,
-                phase="execute_unexpected_failure",
+                phase="execute",
+                is_database_error=False,
             )
             continue
         lease_check_at = max(timezone.now(), current_time)
@@ -3592,52 +3531,28 @@ def _grow_due_virtual_reserves_once(
                 now=lease_check_at,
             )
         except (DatabaseError, SafetyProviderError) as exc:
-            known_rolled_back = is_transient_mysql_rollback_error(exc) or bool(
-                getattr(exc, "_vp_commit_known_rolled_back", False)
-            )
-            record_recovery_failure(
-                scope="arena_member",
-                entity_key=f"member:{int(claim.member_id)}",
-                failure_code=classify_failure(exc, commit_uncertain=not known_rolled_back),
-                error=exc,
-                operation_id=claim.operation_id,
-                payload={
-                    "demand_id": int(claim.demand_id),
-                    "profile_id": int(claim.profile_id),
-                    "phase": "finalize",
-                },
-                now=lease_check_at,
-            )
-            _log_growth_member_business_error(
+            _record_growth_phase_failure(
                 exc=exc,
                 member_id=claim.member_id,
                 demand_id=claim.demand_id,
                 profile_id=claim.profile_id,
                 operation_id=claim.operation_id,
-                phase="finalize_database_failure",
+                phase="finalize",
+                is_database_error=True,
+                now=lease_check_at,
+                check_known_rolled_back=True,
             )
             raise
         except Exception as exc:
-            record_recovery_failure(
-                scope="arena_member",
-                entity_key=f"member:{int(claim.member_id)}",
-                failure_code=classify_failure(exc),
-                error=exc,
-                operation_id=claim.operation_id,
-                payload={
-                    "demand_id": int(claim.demand_id),
-                    "profile_id": int(claim.profile_id),
-                    "phase": "finalize",
-                },
-                now=lease_check_at,
-            )
-            _log_growth_member_business_error(
+            _record_growth_phase_failure(
                 exc=exc,
                 member_id=claim.member_id,
                 demand_id=claim.demand_id,
                 profile_id=claim.profile_id,
                 operation_id=claim.operation_id,
-                phase="finalize_unexpected_failure",
+                phase="finalize",
+                is_database_error=False,
+                now=lease_check_at,
             )
             continue
         if finalized:

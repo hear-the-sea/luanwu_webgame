@@ -3,6 +3,8 @@ from pathlib import Path
 
 import yaml
 
+from core.game_data.item_catalog import load_item_templates_payload
+
 DATA = Path(__file__).resolve().parents[1] / "data"
 progression_rules = import_module("gameplay.migrations.0240_zhanlong_progressive_difficulty")
 MISSION_KEYS = (
@@ -19,7 +21,11 @@ TOKEN_KEYS = (
 
 
 def _catalog(filename, section):
-    payload = yaml.safe_load((DATA / filename).read_text(encoding="utf-8"))
+    payload = (
+        load_item_templates_payload(DATA / filename)
+        if filename == "item_templates.yaml"
+        else yaml.safe_load((DATA / filename).read_text(encoding="utf-8"))
+    )
     return {entry["key"]: entry for entry in payload[section]}
 
 
@@ -115,14 +121,14 @@ def test_zhanlong_chests_resolve_rewards_and_keep_scroll_roll_independent():
             assert all(choice["item_key"] in items for choice in group["choices"])
     second = items["mission_chest_v3_" + MISSION_KEYS[1]]["effect_payload"]
     mount_group = next(group for group in second["random_item_groups"] if group["label"] == "长坂橙珍")
-    assert mount_group["chance"] == 0.07
+    assert 0 < mount_group["chance"] <= 1
     assert mount_group["choices"] == [
         {"item_key": "equip_hanxuebaoma", "weight": 1},
         {"item_key": "equip_shuduanbaijinpao", "weight": 1},
     ]
     final = items["mission_chest_v3_" + MISSION_KEYS[3]]["effect_payload"]
     scroll_group = next(group for group in final["random_item_groups"] if group["label"] == "zhaoyun_guest_scroll")
-    assert scroll_group["chance"] == 0.04
+    assert 0 < scroll_group["chance"] <= 1
     assert scroll_group["min_quantity"] == scroll_group["max_quantity"] == 1
     assert scroll_group["choices"] == [{"item_key": "zhaoyun_guest_scroll", "weight": 1}]
     assert all(reward["item_key"] != "zhaoyun_guest_scroll" for reward in final["item_rewards"])

@@ -17,7 +17,7 @@ def test_guild_tech_daily_production_runs_and_updates_last_production_at(monkeyp
         "retry",
         lambda *_a, **_k: (_ for _ in ()).throw(AssertionError("retry should not be called")),
     )
-    monkeypatch.setattr("common.utils.celery.safe_apply_async", dispatch_immediately)
+    monkeypatch.setattr("core.utils.celery.safe_apply_async", dispatch_immediately)
 
     founder = django_user_model.objects.create_user(username="g_founder", password="pass")
     guild = Guild.objects.create(name="G1", founder=founder, is_active=True)
@@ -307,7 +307,7 @@ def test_guild_tech_daily_production_retries_when_dispatch_fails(monkeypatch, dj
     Guild.objects.create(name="G-dispatch", founder=founder, is_active=True)
 
     monkeypatch.setattr(
-        "common.utils.celery.safe_apply_async",
+        "core.utils.celery.safe_apply_async",
         lambda *_a, **_k: (_ for _ in ()).throw(OperationalError("dispatch failed")),
     )
 
@@ -334,7 +334,7 @@ def test_guild_tech_daily_production_programming_error_bubbles_up(monkeypatch, d
     Guild.objects.create(name="G-dispatch-programming", founder=founder, is_active=True)
 
     monkeypatch.setattr(
-        "common.utils.celery.safe_apply_async",
+        "core.utils.celery.safe_apply_async",
         lambda *_a, **_k: (_ for _ in ()).throw(AssertionError("broken guild dispatch contract")),
     )
     monkeypatch.setattr(

@@ -10,13 +10,14 @@ import yaml
 ROOT_DIR = Path(__file__).resolve().parents[1]
 
 
-def test_pytest_testpaths_include_app_local_test_directories():
+def test_pytest_testpaths_include_canonical_tests_directory():
     config = configparser.ConfigParser()
     config.read(ROOT_DIR / "pytest.ini")
 
     testpaths = {line.strip() for line in config["pytest"]["testpaths"].splitlines() if line.strip()}
 
-    assert {"tests", "guests/tests"}.issubset(testpaths)
+    assert testpaths == {"tests"}
+    assert not (ROOT_DIR / "guests" / "tests").exists()
 
 
 def test_pytest_uses_real_time_game_clock_even_with_accelerated_local_env():
@@ -242,12 +243,11 @@ def test_makefile_exposes_javascript_quality_gate():
 
 def test_ci_workflows_use_the_reproducible_development_lock():
     expected_install = "python -m pip install -r requirements-dev.lock.txt"
-    for workflow_name in ("ci.yml", "virtual_player_readiness.yml"):
-        workflow_content = (ROOT_DIR / ".github" / "workflows" / workflow_name).read_text(encoding="utf-8")
+    workflow_content = (ROOT_DIR / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
 
-        assert expected_install in workflow_content
-        assert "python -m pip check" in workflow_content
-        assert "pip install -r requirements-dev.txt" not in workflow_content
+    assert expected_install in workflow_content
+    assert "python -m pip check" in workflow_content
+    assert "pip install -r requirements-dev.txt" not in workflow_content
 
 
 def test_ci_type_check_and_integration_diagnostics_are_pinned():

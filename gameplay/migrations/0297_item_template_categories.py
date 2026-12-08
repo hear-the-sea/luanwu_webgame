@@ -8,17 +8,18 @@ from pathlib import Path
 from django.conf import settings
 from django.db import migrations, models
 
-from core.utils.yaml_loader import load_yaml_data
 from gameplay.item_categories import ITEM_CATEGORY_CHOICES, ITEM_SUBCATEGORY_CHOICES, resolve_item_taxonomy
 
 logger = logging.getLogger(__name__)
 
 
 def _load_yaml_taxonomy_map() -> dict[str, tuple[str, str]]:
+    from core.game_data.item_catalog import load_item_templates_payload
+
     yaml_path = Path(settings.BASE_DIR) / "data" / "item_templates.yaml"
     if not yaml_path.is_file():
         return {}
-    raw = load_yaml_data(yaml_path, logger=logger, context="migration item_templates taxonomy", default={})
+    raw = load_item_templates_payload(yaml_path, logger_override=logger, context="migration item_templates taxonomy")
     items = raw.get("items") if isinstance(raw, dict) else None
     if not isinstance(items, list):
         return {}

@@ -12,16 +12,24 @@ import gameplay.services.recruitment.recruitment as troop_recruitment
 import guilds.services.warehouse_config as warehouse_config
 import trade.services.auction_config as auction_config
 import trade.services.shop_config as shop_config
+from core.game_data.item_catalog import load_item_templates_payload
 
 
 def test_warehouse_production_item_keys_exist_in_item_templates():
     base_dir = Path(__file__).resolve().parents[1]
     production = yaml.safe_load((base_dir / "data" / "warehouse_production.yaml").read_text(encoding="utf-8"))
-    item_templates = yaml.safe_load((base_dir / "data" / "item_templates.yaml").read_text(encoding="utf-8"))
+    item_templates = load_item_templates_payload((base_dir / "data" / "item_templates.yaml"))
     item_keys = {entry["key"] for entry in item_templates["items"]}
 
     missing = []
     for section, section_data in production.items():
+        if section == "legacy_exchange_whitelist":
+            assert isinstance(section_data, list)
+            for idx, entry in enumerate(section_data):
+                item_key = entry.get("item_key")
+                if item_key not in item_keys:
+                    missing.append((section, idx, item_key))
+            continue
         for level, entries in (section_data.get("levels") or {}).items():
             for entry in entries:
                 item_key = entry.get("item_key")

@@ -22,7 +22,6 @@ PROJECT_PACKAGES = {
     "gameplay",
     "guests",
     "guilds",
-    "tasks",
     "trade",
     "websocket",
 }
@@ -46,7 +45,13 @@ def _module_name_for_path(py_path: Path) -> Optional[str]:
     return ".".join(parts) if parts else None
 
 
-def _resolve_relative(from_module: str, level: int, to_module: Optional[str]) -> Optional[str]:
+def _resolve_relative(
+    from_module: str,
+    level: int,
+    to_module: Optional[str],
+    *,
+    is_package: bool = False,
+) -> Optional[str]:
     """
     Resolve ast.ImportFrom(level=N, module=...) into an absolute module string.
     """
@@ -54,9 +59,10 @@ def _resolve_relative(from_module: str, level: int, to_module: Optional[str]) ->
         return to_module
 
     base_parts = from_module.split(".")
-    if len(base_parts) < level:
+    drop = level - 1 if is_package else level
+    if len(base_parts) < drop:
         return None
-    prefix = base_parts[: len(base_parts) - level]
+    prefix = base_parts[: len(base_parts) - drop] if drop > 0 else base_parts
 
     if to_module:
         return ".".join(prefix + to_module.split("."))
@@ -69,6 +75,7 @@ def _top_level_imports(module: str, py_path: Path) -> Set[str]:
     except Exception:
         return set()
 
+    is_package = py_path.stem == "__init__"
     imported: Set[str] = set()
     for node in tree.body:
         if isinstance(node, ast.Import):
@@ -76,9 +83,14 @@ def _top_level_imports(module: str, py_path: Path) -> Set[str]:
                 if alias.name:
                     imported.add(alias.name)
         elif isinstance(node, ast.ImportFrom):
-            mod = _resolve_relative(module, node.level or 0, node.module)
+            mod = _resolve_relative(module, node.level or 0, node.module, is_package=is_package)
             if mod:
-                imported.add(mod)
+                if mod != module:
+                    imported.add(mod)
+                if node.module is None:
+                    for alias in node.names:
+                        if alias.name and alias.name != "*":
+                            imported.add(f"{mod}.{alias.name}")
     return imported
 
 

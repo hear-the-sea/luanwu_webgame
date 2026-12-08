@@ -12,27 +12,21 @@ from typing import Any, Dict, List, Optional
 from django.core.cache import cache
 from django.db.models import Q
 
+from core.utils.cache_resilience import best_effort_cache_get, best_effort_cache_set
+
 from ..constants import UIConstants
 from ..models import Manor
 from .utils.cache import CACHE_TIMEOUT_MEDIUM, CACHE_TIMEOUT_RANKING, CacheKeys, get_or_set
-from .utils.cache_exceptions import CACHE_INFRASTRUCTURE_EXCEPTIONS
 
 logger = logging.getLogger(__name__)
 
 
 def _safe_cache_get(key: str):
-    try:
-        return cache.get(key)
-    except CACHE_INFRASTRUCTURE_EXCEPTIONS as exc:
-        logger.warning("Ranking cache.get failed: key=%s error=%s", key, exc, exc_info=True)
-        return None
+    return best_effort_cache_get(cache, key, logger=logger, component="ranking_service")
 
 
 def _safe_cache_set(key: str, value: int, timeout: int) -> None:
-    try:
-        cache.set(key, value, timeout=timeout)
-    except CACHE_INFRASTRUCTURE_EXCEPTIONS as exc:
-        logger.warning("Ranking cache.set failed: key=%s error=%s", key, exc, exc_info=True)
+    best_effort_cache_set(cache, key, value, timeout, logger=logger, component="ranking_service")
 
 
 def get_prestige_ranking(limit: int = UIConstants.RANKING_DEFAULT_LIMIT) -> List[Dict[str, Any]]:

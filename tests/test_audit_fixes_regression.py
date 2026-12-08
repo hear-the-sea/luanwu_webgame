@@ -28,7 +28,7 @@ from core.middleware.request_id import RequestIDMiddleware
 from core.utils.image_utils import convert_image_content_to_webp, normalize_webp_stem
 from core.utils.network import get_asgi_client_ip
 from gameplay.constants import PVPConstants
-from gameplay.models import InventoryItem, ItemTemplate, Manor, MissionRun, MissionTemplate, PlayerTroop, ScoutRecord
+from gameplay.models import InventoryItem, ItemTemplate, MissionRun, MissionTemplate, PlayerTroop, ScoutRecord
 from gameplay.services.manor.core import ensure_manor
 from gameplay.services.missions_impl.finalization_helpers import return_attacker_troops_after_mission
 from gameplay.services.missions_impl.retreat_command import request_retreat
@@ -42,7 +42,7 @@ from guilds.services.weekly_boss import (
     get_or_create_active_weekly_boss_cycle,
     get_or_create_guild_weekly_boss_instance,
 )
-from trade.services.market_commands import purchase_market_listing
+from trade.services import market_service
 from websocket.consumers.session_guard import SingleSessionWebSocketMixin
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -374,25 +374,25 @@ def test_market_purchase_tax_uses_ceiling_to_prevent_micro_purchase_evasion(monk
 
     from trade.models import MarketListing
 
-    monkeypatch.setattr("trade.services.market_commands.transaction.atomic", nullcontext)
+    monkeypatch.setattr("trade.services.market_service.transaction.atomic", nullcontext)
+    monkeypatch.setattr("trade.services.market_service.TRANSACTION_TAX_RATE", 0.10)
     captured_tx: list[dict] = []
     for unit_price, expected_tax in ((1, 1), (9, 1), (10, 1), (11, 2)):
         captured_tx.clear()
         listing = SimpleNamespace(
             id=1,
             status=MarketListing.Status.ACTIVE,
+            is_expired=False,
             expires_at=timezone.now() + timedelta(hours=1),
             seller_id=2,
             quantity=10,
             unit_price=unit_price,
             total_price=unit_price * 10,
-            item_template=SimpleNamespace(name="铜矿"),
+            item_template=SimpleNamespace(key="copper_ore", name="铜矿"),
             save=MagicMock(),
         )
         listing_qs = MagicMock()
-        listing_qs.select_for_update.return_value.select_related.return_value.filter.return_value.first.return_value = (
-            listing
-        )
+        listing_qs.select_for_update.return_value.filter.return_value.first.return_value = listing
         listing_model = SimpleNamespace(objects=listing_qs, Status=MarketListing.Status)
         tx_model = SimpleNamespace(
             objects=SimpleNamespace(
@@ -402,25 +402,20 @@ def test_market_purchase_tax_uses_ceiling_to_prevent_micro_purchase_evasion(monk
         buyer = SimpleNamespace(pk=1)
         seller = SimpleNamespace(pk=2)
 
-        purchase_market_listing(
-            buyer,
-            1,
-            quantity=1,
-            transaction_tax_rate=0.10,
-            manor_model=Manor,
-            market_listing_model=listing_model,
-            market_transaction_model=tx_model,
-            get_locked_listing_for_purchase=lambda **_k: listing,
-            validate_listing_for_purchase=lambda *_a, **_k: None,
-            lock_purchase_parties=lambda **_k: (buyer, seller),
-            validate_market_buy_or_list_access=lambda _m: None,
-            pay_market_purchase=lambda *_a, **_k: None,
-            settle_market_sale_proceeds=lambda *_a, **kw: kw["silver_amount"],
-            grant_listing_item_to_buyer_locked=lambda **_k: None,
-            grant_market_item_locked=lambda **_k: None,
-            send_purchase_notifications=lambda **_k: (True, True),
-            schedule_market_stats_cache_invalidation=lambda: None,
+        monkeypatch.setattr("trade.services.market_service.MarketListing", listing_model)
+        monkeypatch.setattr("trade.services.market_service.MarketTransaction", tx_model)
+        monkeypatch.setattr("trade.services.market_service._lock_purchase_parties", lambda _b, _s: (buyer, seller))
+        monkeypatch.setattr("trade.services.market_service.validate_market_buy_or_list_access", lambda _m: None)
+        monkeypatch.setattr("trade.services.market_service.pay_market_purchase", lambda *_a, **_k: None)
+        monkeypatch.setattr(
+            "trade.services.market_service.settle_market_sale_proceeds",
+            lambda *_a, **kw: kw["silver_amount"],
         )
+        monkeypatch.setattr("trade.services.market_service.grant_market_item_locked", lambda *_a, **_k: None)
+        monkeypatch.setattr("trade.services.market_service._send_purchase_notifications", lambda **_k: (True, True))
+        monkeypatch.setattr("trade.services.market_service._schedule_market_stats_cache_invalidation", lambda: None)
+
+        market_service.purchase_listing(buyer, 1, quantity=1)
 
         assert len(captured_tx) == 1
         assert captured_tx[0]["total_price"] == unit_price
@@ -797,9 +792,9 @@ def test_second_pass_audit_fixes_battle_retreat_guild_admin_images_and_cursor(dj
     from django.core.files.base import ContentFile
     from django.core.files.storage import FileSystemStorage
 
-    from battle.arena_coop import _apply_softcap_once, _multiplier_from_sources
     from battle.combatants_pkg.guest_builder import _normalize_override_keys
     from battle.models import BattleReport
+    from battle.modifier_evaluation import _apply_softcap_once, _multiplier_from_sources
     from battle.simulation.target_selection import _target_weight
     from battle.tasks import _attach_report_to_mission_run
     from core.utils.image_utils import (

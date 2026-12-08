@@ -236,7 +236,10 @@ def sample_real_ladder_benchmarks(
             high_rarity_ratios.append(high_cnt / len(guests))
             avg_xisuidans.append(sum(int(g.xisuidan_used) for g in guests) / len(guests))
             avg_gears.append(sum(len(list(g.gear_items.all())) for g in guests) / len(guests))
-            powers = [int(snapshot_power(build_entry_guest_snapshot(g), formula_version=2)) for g in guests]
+            powers = [
+                int(snapshot_power(build_entry_guest_snapshot(g, use_prefetched_skills=True), formula_version=2))
+                for g in guests
+            ]
             avg_powers.append(sum(powers) / len(powers))
 
     sample_count = len(guest_counts)
@@ -389,22 +392,13 @@ def sync_virtual_participant_lineup(
 
 
 def _infer_ladder_prestige_band(prestige: int) -> str:
+    from gameplay.services.virtual_player_core.config import load_virtual_player_v2_config
+
     value = max(0, int(prestige or 0))
-    if value < 500:
-        return "newbie"
-    if value < 2000:
-        return "junior"
-    if value < 8000:
-        return "middle"
-    if value < 30000:
-        return "senior"
-    if value < 60000:
-        return "veteran"
-    if value < 120000:
-        return "elite"
-    if value < 240000:
-        return "legend"
-    return "mythic"
+    v2_config = load_virtual_player_v2_config()
+    if v2_config is not None:
+        return v2_config.band_for_prestige(value).name
+    return "newbie"
 
 
 def _pick_natural_manor_name(
@@ -1188,7 +1182,10 @@ def _grow_single_dedicated_rival(
         # 计算当前单门客均战力，启动真人战力护栏（超过目标分位 1.05x 暂停继续升级/换高品装/洗髓）
         current_avg_power = 0.0
         if existing_guests:
-            powers = [int(snapshot_power(build_entry_guest_snapshot(g), formula_version=2)) for g in existing_guests]
+            powers = [
+                int(snapshot_power(build_entry_guest_snapshot(g, use_prefetched_skills=True), formula_version=2))
+                for g in existing_guests
+            ]
             current_avg_power = sum(powers) / len(powers)
         power_capped = bool(existing_guests) and current_avg_power >= target_guest_power * _POWER_CAP_MULTIPLIER
 

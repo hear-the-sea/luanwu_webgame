@@ -5,7 +5,7 @@ import logging
 from django.core.cache import cache
 
 from core.utils import safe_non_negative_int
-from gameplay.services.utils.cache_exceptions import CACHE_INFRASTRUCTURE_EXCEPTIONS
+from core.utils.cache_resilience import best_effort_cache_get, best_effort_cache_set
 
 logger = logging.getLogger(__name__)
 
@@ -13,18 +13,11 @@ SIDEBAR_RANK_CACHE_TIMEOUT = 30
 
 
 def _safe_cache_get(key: str, default=None):
-    try:
-        return cache.get(key, default)
-    except CACHE_INFRASTRUCTURE_EXCEPTIONS:
-        logger.warning("Failed to read cache key: %s", key, exc_info=True)
-        return default
+    return best_effort_cache_get(cache, key, default, logger=logger, component="sidebar_selector")
 
 
 def _safe_cache_set(key: str, value, timeout: int) -> None:
-    try:
-        cache.set(key, value, timeout=timeout)
-    except CACHE_INFRASTRUCTURE_EXCEPTIONS:
-        logger.warning("Failed to write cache key: %s", key, exc_info=True)
+    best_effort_cache_set(cache, key, value, timeout, logger=logger, component="sidebar_selector")
 
 
 def load_sidebar_rank(manor) -> int:

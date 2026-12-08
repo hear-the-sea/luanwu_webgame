@@ -16,11 +16,10 @@ from django.shortcuts import redirect
 from django.views.decorators.http import require_POST
 from django.views.generic import TemplateView
 
-from accounts.custom_guest_grant import grant_custom_guest_card_on_entry
-from core.decorators import flash_unexpected_view_error
 from core.exceptions import GameError
 from core.utils import sanitize_error_message
 from core.utils.rate_limit import rate_limit_redirect
+from core.utils.view_error_mapping import flash_view_error
 from gameplay.selectors.core import get_dashboard_context, get_ranking_page_context, get_settings_page_context
 from gameplay.selectors.home import get_home_context
 from gameplay.services.action_points import ACTION_POINTS_MAX, get_current_action_points
@@ -39,7 +38,7 @@ def _handle_unexpected_core_error(
     log_message: str,
     log_args: tuple[object, ...],
 ) -> None:
-    flash_unexpected_view_error(
+    flash_view_error(
         request,
         exc,
         log_message=log_message,
@@ -86,8 +85,6 @@ class HomeView(TemplateView):
                 project_fn=project_manor_activity_for_read,
             )
             manor = prepared_manor.manor
-            if self.request.headers.get("X-Nav-Prefetch") != "1":
-                grant_custom_guest_card_on_entry(user, manor=manor)
             production_basis = (
                 prepared_manor.projection_result
                 if prepared_manor.projection_succeeded

@@ -8,6 +8,7 @@ from django.conf import settings
 from django.core.management import call_command
 from django.core.management.base import BaseCommand, CommandError
 
+from core.game_data.item_catalog import load_item_templates_payload
 from core.utils.image_utils import (
     build_deterministic_webp_asset_name,
     compress_and_resize_image,
@@ -15,7 +16,6 @@ from core.utils.image_utils import (
     resolve_image_source_path,
     save_deterministic_webp_asset,
 )
-from core.utils.yaml_loader import ensure_mapping, load_yaml_data
 from gameplay.item_categories import resolve_item_taxonomy
 from gameplay.models import ItemTemplate
 from gameplay.services.equipment_template_sync import synchronize_equipment_templates
@@ -26,13 +26,11 @@ logger = logging.getLogger(__name__)
 
 def _load_payload(file_path: Path):
     if file_path.suffix.lower() in {".yaml", ".yml"}:
-        raw = load_yaml_data(
+        return load_item_templates_payload(
             file_path,
-            logger=logger,
+            logger_override=logger,
             context="item templates import file",
-            default={},
         )
-        return ensure_mapping(raw, logger=logger, context="item templates import root")
     with file_path.open("r", encoding="utf-8") as fh:
         if file_path.suffix.lower() == ".json":
             payload = json.load(fh)

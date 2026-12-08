@@ -12,6 +12,7 @@ import yaml
 from django.apps import apps
 from django.db import connection
 
+from core.game_data.item_catalog import load_item_templates_payload
 from gameplay.constants import BUILDING_MAX_LEVELS, BuildingKeys
 from gameplay.models import Building, BuildingType, ItemTemplate
 from gameplay.services.manor.core import calculate_building_capacity, ensure_manor
@@ -22,7 +23,7 @@ migration_0329 = import_module("gameplay.migrations.0329_lower_guest_scroll_pric
 
 
 def test_scroll_prices_in_yaml_match_0329_and_avoid_arbitrage():
-    items = {entry["key"]: entry for entry in yaml.safe_load((DATA / "item_templates.yaml").read_text())["items"]}
+    items = {entry["key"]: entry for entry in load_item_templates_payload((DATA / "item_templates.yaml"))["items"]}
     luanwu = {entry["key"]: entry for entry in yaml.safe_load((DATA / "luanwu_shop.yaml").read_text())["items"]}
 
     for key, (prev_price, new_price) in migration_0329.SCROLL_PRICE_UPDATES.items():

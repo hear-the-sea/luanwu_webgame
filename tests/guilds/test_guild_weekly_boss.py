@@ -12,6 +12,7 @@ from django.utils import timezone
 
 from battle.models import TroopTemplate
 from core.exceptions import GuildValidationError
+from core.game_data.item_catalog import load_item_templates_payload
 from gameplay.models import ItemTemplate, Message, PlayerTroop, RaidRun
 from gameplay.services.manor.core import ensure_manor
 from gameplay.utils.template_loader import resolve_item_display_names_by_keys
@@ -57,7 +58,7 @@ def _load_all_reference_keys() -> tuple[set[str], set[str], set[str], set[str]]:
     troop_keys = {
         str(e["key"]).strip() for e in (troops_doc.get("troops") or []) if isinstance(e, dict) and e.get("key")
     }
-    items_doc = yaml.safe_load((DATA_DIR / "item_templates.yaml").read_text(encoding="utf-8")) or {}
+    items_doc = load_item_templates_payload((DATA_DIR / "item_templates.yaml")) or {}
     item_keys = {str(e["key"]).strip() for e in (items_doc.get("items") or []) if isinstance(e, dict) and e.get("key")}
     return guest_keys, skill_keys, troop_keys, item_keys
 

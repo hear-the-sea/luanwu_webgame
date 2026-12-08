@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+from dataclasses import dataclass, field
 from typing import Any
 
 from django.contrib import messages
@@ -12,9 +13,25 @@ from gameplay.services.resources import project_resource_production_for_read
 from gameplay.views.read_helpers import prepare_manor_for_read
 
 from ..services.recruitment_shared import RETAINERS_PER_CANDIDATE
-from .recruit_runtime import CandidateActionOutcome, RecruitViewResolutionError
 
 logger = logging.getLogger(__name__)
+
+
+@dataclass(frozen=True)
+class RecruitViewResolutionError:
+    message: str
+    message_level: str = "error"
+    status: int = 400
+
+
+@dataclass(frozen=True)
+class CandidateActionOutcome:
+    action: str
+    affected_count: int = 0
+    retainers_gained: int = 0
+    succeeded: list[Any] = field(default_factory=list)
+    failed: list[Any] = field(default_factory=list)
+    error_message: str | None = None
 
 
 def format_duration(seconds: int) -> str:

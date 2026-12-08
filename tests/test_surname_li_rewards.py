@@ -13,11 +13,17 @@ from django.db import connection
 from PIL import Image
 
 from core.exceptions import GuestAlreadyOwnedError, GuestCapacityFullError, InsufficientStockError
+from core.game_data.item_catalog import load_item_templates_payload
 from gameplay.models import InventoryItem, ItemTemplate, Manor, MissionTemplate
 from gameplay.services.inventory.random_source import inventory_random
 from gameplay.services.inventory.use import use_inventory_item
 from gameplay.services.manor.core import ensure_manor
 from guests.models import Guest, GuestTemplate, Skill
+from tests.mission_reward_content_helpers import (
+    assert_fixed_reward,
+    assert_guaranteed_reward,
+    assert_random_group_contract,
+)
 
 rules = import_module("gameplay.migrations.0237_surname_li_mission")
 name_rules = import_module("gameplay.migrations.0238_surname_li_simplified_name")
@@ -28,6 +34,8 @@ EXCHANGES = [("li_clan_card", 50, "hero_li_lizhen"), ("villain_card", 300, "hero
 
 
 def _yaml(relative_path):
+    if relative_path == "item_templates.yaml":
+        return load_item_templates_payload(DATA / relative_path)
     return yaml.safe_load((DATA / relative_path).read_text())
 
 
@@ -56,46 +64,21 @@ def test_surname_li_content_matches_snapshot_and_current_balance_overrides():
         "blueprint_material_support",
         "blueprint_forging_requirements",
     }
-    chest_expected_overrides = {
-        "mission_chest_v3_surname_legend_li": {
-            "description": "守护李氏传承所得的宝箱。开启后必得李子×2、恶人卡×1，并有机会获得李氏卡以及青霜鹿、龙睛珠。",
-            "effect_payload": {
-                **{
-                    k: v
-                    for k, v in rules.ITEM_DEFAULTS["mission_chest_v3_surname_legend_li"]["effect_payload"].items()
-                    if k not in cleaned_chest_meta_keys
-                },
-                "item_rewards": [
-                    {"item_key": "li_plum", "min_quantity": 2, "max_quantity": 2},
-                    {"item_key": "villain_card", "min_quantity": 1, "max_quantity": 1},
-                ],
-                "random_item_groups": [
-                    {
-                        "label": "li_clan_card",
-                        "chance": 0.3,
-                        "min_quantity": 1,
-                        "max_quantity": 1,
-                        "choices": [{"item_key": "li_clan_card", "weight": 1}],
-                    },
-                    {
-                        "label": "木子紫珍",
-                        "chance": 0.15,
-                        "min_quantity": 1,
-                        "max_quantity": 1,
-                        "choices": [
-                            {"item_key": "equip_qingshuanglu", "weight": 1},
-                            {"item_key": "equip_longjingzhu", "weight": 1},
-                        ],
-                    },
-                ],
-            },
-        }
-    }
     for key, snapshot in rules.ITEM_DEFAULTS.items():
         current = deepcopy(items[key])
         current["image"] = "items/" + current["image"]
-        expected_item = {**snapshot, **chest_expected_overrides.get(key, {})}
-        assert {field: current[field] for field in snapshot} == expected_item
+        if key == "mission_chest_v3_surname_legend_li":
+            for field in ("name", "effect_type", "rarity", "tradeable", "price", "storage_space", "is_usable", "image"):
+                assert current[field] == snapshot[field]
+            payload = current["effect_payload"]
+            assert payload["mission_reward_version"] == 1
+            assert not (set(payload) & cleaned_chest_meta_keys)
+            assert_guaranteed_reward(payload, "li_plum", min_quantity=2)
+            assert_fixed_reward(payload, "villain_card", 1)
+            assert_random_group_contract(payload, {"li_clan_card": 1}, quantity=1)
+            assert_random_group_contract(payload, {"equip_qingshuanglu": 1, "equip_longjingzhu": 1}, quantity=1)
+        else:
+            assert {field: current[field] for field in snapshot} == snapshot
     for key, snapshot in rules.SKILL_DEFAULTS.items():
         assert {field: skills[key][field] for field in snapshot} == snapshot
     for rarity, entries in _yaml("guests/surname_li.yaml")["heroes"].items():

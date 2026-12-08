@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from core.utils.yaml_schema import ValidationResult
+from core.utils.yaml_validators import ValidationResult
 
 
 def assert_valid(result: ValidationResult) -> None:

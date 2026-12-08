@@ -11,6 +11,7 @@ import yaml
 from django.apps import apps
 from django.db import connection
 
+from core.game_data.item_catalog import load_item_templates_payload
 from tests.test_player_facing_copy import WUHU_CHEST_DESCRIPTION
 
 rules = import_module("gameplay.migrations.0220_zhanlong_quest_chain")
@@ -42,7 +43,12 @@ DATA = Path(__file__).resolve().parents[1] / "data"
 
 
 def _catalog(filename, section):
-    return {row["key"]: row for row in yaml.safe_load((DATA / filename).read_text())[section]}
+    payload = (
+        load_item_templates_payload(DATA / filename)
+        if filename == "item_templates.yaml"
+        else yaml.safe_load((DATA / filename).read_text())
+    )
+    return {row["key"]: row for row in payload[section]}
 
 
 def test_frozen_migration_matches_current_chain_and_skill_configuration():

@@ -1,6 +1,6 @@
 import pytest
 
-from gameplay.views.production_helpers import (
+from gameplay.selectors.production_helpers import (
     annotate_blueprint_synthesis_options,
     build_categories_with_all,
     get_filtered_equipment_options,

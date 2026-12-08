@@ -48,7 +48,7 @@ class GuestStatus(models.TextChoices):
 
 
 # 成长率配置已移除，改用直接数值成长
-# 属性分配逻辑见 guests/utils/attribute_growth.py
+# 属性分配逻辑见 guests/growth_engine.py
 
 
 class GuestTemplate(models.Model):

@@ -25,6 +25,7 @@ async function runUpdate({ deadline, revision, updated }) {
     querySelectorAll: (selector) => selector === "[data-season-home-event]" ? [row] : [],
   };
   const window = {
+    GameHttp: require("../game_http.js"),
     localStorage: { getItem: () => null }, location: { href: "https://example.test/" },
     setInterval: () => 1, setTimeout: () => 1, clearTimeout: () => {},
   };

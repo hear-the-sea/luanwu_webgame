@@ -147,11 +147,6 @@ def _resolve_user_display_name(user: Any) -> str:
     return str(display_name or getattr(user, "username", "") or "系统")
 
 
-def get_guild_whitelisted_item_keys(guild: Guild) -> set[str]:
-    """查询帮会当前全部免审批白名单物品 key。"""
-    return set(GuildExchangeWhitelist.objects.filter(guild=guild).values_list("item_key", flat=True))
-
-
 def add_exchange_whitelist_item(guild: Guild, operator: Any, item_key: str) -> dict[str, Any]:
     """帮主或管理员添加领用白名单，并按提交顺序尝试自动发放已有待审批申请。"""
     normalized_key = _normalize_item_key(item_key)

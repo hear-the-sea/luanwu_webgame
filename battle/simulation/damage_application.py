@@ -180,7 +180,7 @@ def _apply_reflect(
 ) -> _UnitDamageApplication:
     """Apply reflected secondary damage without normal-attack multipliers."""
 
-    from ..arena_coop import get_arena_coop_reflect_values
+    from ..modifier_evaluation import get_arena_coop_reflect_values
 
     reflect_ratio = (
         0 if ranged_attack and target.troop_class == "jian" else target.tech_effects.get("damage_reflect", 0)
@@ -258,13 +258,13 @@ def _apply_counter_status(
         return ()
 
     from ..utils.status_effects import CONTROL_STATUS_EFFECTS, apply_status_effect, get_status_label
-    from .damage_calculation import _status_chance_multiplier
+    from .damage_calculation import status_chance_multiplier
 
     # 被动受击反击不属于先攻主动控场，不叠加防守方先攻折减，仅按进攻方智力抗控折算。
     chance_mult = max(
         0.0,
         float(
-            _status_chance_multiplier(
+            status_chance_multiplier(
                 target,
                 actor,
                 battle_engine_version,
@@ -339,10 +339,10 @@ def _apply_counter_with_effect(
     counter_damage = counter_attack_value * counter_mult
     if chosen["use_defense"]:
         from ..combat_math import effective_defense_value
-        from .damage_calculation import _calculate_damage_reduction, _calculate_defense_value
+        from .damage_calculation import calculate_damage_reduction, calculate_defense_value
 
-        defense_value = _calculate_defense_value(target, actor, effective_defense_value)
-        damage_reduction = _calculate_damage_reduction(
+        defense_value = calculate_defense_value(target, actor, effective_defense_value)
+        damage_reduction = calculate_damage_reduction(
             target, actor, defense_value, battle_engine_version=battle_engine_version
         )
         counter_damage *= 1.0 - damage_reduction

@@ -40,6 +40,15 @@ from ..utils.resource_calculator import (
     get_hourly_rates,
     get_personnel_grain_cost_per_hour,
 )
+from .grain_ledger import (
+    GRAIN_ITEM_KEY,
+    _load_warehouse_grain_ledger_locked,
+    _set_warehouse_grain_quantity_on_locked_item,
+    clear_warehouse_grain_projection,
+    get_warehouse_grain_quantity,
+    get_warehouse_grain_quantity_locked,
+    set_warehouse_grain_quantity_locked,
+)
 from .upkeep_attrition import apply_upkeep_deficit_attrition_locked, compute_silver_settlement_with_bank_upkeep
 
 logger = logging.getLogger(__name__)
@@ -220,6 +229,16 @@ def load_resource_production_basis(
 ) -> ResourceProductionBasis:
     if not getattr(manor, "pk", None):
         raise AssertionError("production basis requires a persisted manor")
+    if (
+        retainer_count is None
+        and int(getattr(manor, "retainer_count", 0) or 0) > 0
+        and all(value is None for value in (guest_count, troop_count, buildings, technology_levels))
+    ):
+        from ..models import BotProfile
+
+        # 与批量加载保持一致：V2 虚拟玩家不消费家丁，按 0 计。
+        if BotProfile.objects.filter(manor_id=manor.pk, engine_version=2).exists():
+            retainer_count = 0
     if retainer_count is not None and all(
         value is None for value in (guest_count, troop_count, buildings, technology_levels)
     ):
@@ -309,10 +328,6 @@ def _load_warehouse_grain_quantity_locked(
     grain_template: ItemTemplate | None = None,
     grain_template_resolved: bool = False,
 ) -> int:
-    # Delay import to avoid circular dependency:
-    # resources -> inventory package -> inventory.use -> resources.
-    from .inventory.core import get_warehouse_grain_quantity_locked
-
     return get_warehouse_grain_quantity_locked(
         manor,
         grain_template=grain_template,
@@ -327,8 +342,6 @@ def _set_warehouse_grain_quantity_locked(
     grain_template: ItemTemplate | None = None,
     grain_template_resolved: bool = False,
 ) -> int:
-    from .inventory.core import set_warehouse_grain_quantity_locked
-
     return set_warehouse_grain_quantity_locked(
         manor,
         quantity,
@@ -338,14 +351,10 @@ def _set_warehouse_grain_quantity_locked(
 
 
 def _load_warehouse_grain_quantity_for_read(manor: Manor) -> int:
-    from .inventory.core import get_warehouse_grain_quantity
-
     return get_warehouse_grain_quantity(manor)
 
 
 def _clear_warehouse_grain_projection(manor: Manor) -> None:
-    from .inventory.core import clear_warehouse_grain_projection
-
     clear_warehouse_grain_projection(manor)
 
 
@@ -732,8 +741,6 @@ def settle_resource_production_locked(
     preserve_truncated_remainder: bool = False,
 ) -> Dict[str, int]:
     """在 Manor 锁内结算产出，可按资源限制正向增量。"""
-    from .inventory.core import _load_warehouse_grain_ledger_locked, _set_warehouse_grain_quantity_on_locked_item
-
     _require_atomic_block("settle_resource_production_locked")
     current_time = now or timezone.now()
     normalized_limits = (
@@ -877,8 +884,6 @@ def settle_resource_production_for_users_locked(
         return
     bases_by_manor = load_resource_production_bases(manor_list)
     buffs_by_manor = load_resource_production_buff_windows([manor.pk for manor in manor_list])
-    from .inventory.core import GRAIN_ITEM_KEY
-
     grain_template = ItemTemplate.objects.filter(key=GRAIN_ITEM_KEY).only("id", "key").first()
     for manor in manor_list:
         settle_resource_production_locked(
@@ -1021,9 +1026,10 @@ def grant_resources_locked(
     if not normalized_rewards:
         return {}, {}
     _require_atomic_block("grant_resources_locked")
-    _load_warehouse_grain_quantity_locked(manor)
     if sync_production:
         _sync_resource_production_locked(manor)
+    elif ResourceType.GRAIN in normalized_rewards:
+        _load_warehouse_grain_quantity_locked(manor)
 
     credited: Dict[str, int] = {}
     overflow: Dict[str, int] = {}
@@ -1178,8 +1184,6 @@ def sync_resource_production_batch(
             return 0
 
         if not grain_template_resolved:
-            from .inventory.core import GRAIN_ITEM_KEY
-
             grain_template = ItemTemplate.objects.filter(key=GRAIN_ITEM_KEY).only("id", "key").first()
             grain_template_resolved = True
 

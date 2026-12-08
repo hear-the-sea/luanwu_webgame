@@ -9,13 +9,13 @@ from dataclasses import dataclass
 from enum import Enum
 
 from core.utils.infrastructure import INFRASTRUCTURE_EXCEPTIONS
-from websocket.backends.worker_lease import (
-    WORKER_KEY_PREFIX,
-    decode_worker_owned_member,
-    encode_worker_owned_member,
-    is_versioned_worker_owned_member,
-    worker_lease_key,
+from websocket.backends.slot_lease import (
+    LUA_PRUNE_ZSET_SLOTS_TEMPLATE,
+    prune_zset_slots_python,
+    refresh_zset_slot,
+    release_zset_slot,
 )
+from websocket.backends.worker_lease import WORKER_KEY_PREFIX, encode_worker_owned_member
 from websocket.exceptions import WebSocketConnectionLimitUnavailable
 
 
@@ -34,7 +34,8 @@ class IPCapacityDecision:
     malformed_members: int
 
 
-ACQUIRE_IP_CAPACITY_SCRIPT = """
+ACQUIRE_IP_CAPACITY_SCRIPT = (
+    """
 local connections_key = KEYS[1]
 local throttle_key = KEYS[2]
 local connection_limit = tonumber(ARGV[1])
@@ -44,24 +45,9 @@ local rate = tonumber(ARGV[4])
 local burst = tonumber(ARGV[5])
 local throttle_ttl = tonumber(ARGV[6])
 local worker_key_prefix = ARGV[7]
-local redis_time = redis.call('TIME')
-local now = tonumber(redis_time[1]) + tonumber(redis_time[2]) / 1000000
-local expired_pruned = redis.call('ZREMRANGEBYSCORE', connections_key, '-inf', now)
-local dead_worker_pruned = 0
-local malformed_members = 0
-
-for _, existing_member in ipairs(redis.call('ZRANGE', connections_key, 0, -1)) do
-  if string.sub(existing_member, 1, 3) == 'v2|' then
-    local worker_id, connection_id = string.match(existing_member, '^v2|([0-9a-f]+)|(.+)$')
-    if not worker_id or string.len(worker_id) ~= 32 or not connection_id then
-      malformed_members = malformed_members + 1
-    elseif redis.call('EXISTS', worker_key_prefix .. worker_id) == 0 then
-      dead_worker_pruned = dead_worker_pruned + redis.call('ZREM', connections_key, existing_member)
-    end
-  end
-end
-
-local active_count = redis.call('ZCARD', connections_key)
+"""
+    + LUA_PRUNE_ZSET_SLOTS_TEMPLATE.format(key_var="connections_key")
+    + """
 local state = redis.call('HMGET', throttle_key, 'tokens', 'updated_at')
 local tokens = tonumber(state[1])
 local updated_at = tonumber(state[2])
@@ -88,6 +74,7 @@ redis.call('ZADD', connections_key, now + slot_ttl, member)
 redis.call('EXPIRE', connections_key, slot_ttl * 2)
 return {1, active_count + 1, expired_pruned, dead_worker_pruned, malformed_members}
 """
+)
 
 REFRESH_IP_CAPACITY_SCRIPT = """
 local connections_key = KEYS[1]
@@ -188,22 +175,7 @@ def acquire_ip_capacity(
             )
             return _decision_from_redis(result)
 
-        before_prune = int(redis.zcard(connections_key) or 0)
-        redis.zremrangebyscore(connections_key, "-inf", now)
-        expired_pruned = before_prune - int(redis.zcard(connections_key) or 0)
-        dead_worker_pruned = 0
-        malformed_members = 0
-        for existing_member in redis.zrange(connections_key, 0, -1):
-            decoded = decode_worker_owned_member(existing_member)
-            if decoded is None:
-                if is_versioned_worker_owned_member(existing_member):
-                    malformed_members += 1
-                continue
-            existing_worker_id, _existing_connection_id = decoded
-            if not redis.exists(worker_lease_key(existing_worker_id)):
-                dead_worker_pruned += int(redis.zrem(connections_key, existing_member) or 0)
-
-        active_count = int(redis.zcard(connections_key) or 0)
+        stats = prune_zset_slots_python(redis, key=connections_key, now=now)
         tokens = _as_float(redis.hget(throttle_key, "tokens"), float(capacity))
         updated_at = _as_float(redis.hget(throttle_key, "updated_at"), now)
         tokens = min(float(capacity), tokens + max(0.0, now - updated_at) * rate)
@@ -212,31 +184,31 @@ def acquire_ip_capacity(
             redis.expire(throttle_key, throttle_ttl)
             return IPCapacityDecision(
                 IPCapacityResult.RATE_LIMITED,
-                active_count,
-                expired_pruned,
-                dead_worker_pruned,
-                malformed_members,
+                stats.active_count,
+                stats.expired_pruned,
+                stats.dead_worker_pruned,
+                stats.malformed_members,
             )
 
         redis.hset(throttle_key, mapping={"tokens": max(0.0, tokens - 1.0), "updated_at": now})
         redis.expire(throttle_key, throttle_ttl)
-        if active_count >= limit:
+        if stats.active_count >= limit:
             redis.expire(connections_key, ttl * 2)
             return IPCapacityDecision(
                 IPCapacityResult.CONNECTION_LIMITED,
-                active_count,
-                expired_pruned,
-                dead_worker_pruned,
-                malformed_members,
+                stats.active_count,
+                stats.expired_pruned,
+                stats.dead_worker_pruned,
+                stats.malformed_members,
             )
         redis.zadd(connections_key, {member: now + ttl})
         redis.expire(connections_key, ttl * 2)
         return IPCapacityDecision(
             IPCapacityResult.ACQUIRED,
-            active_count + 1,
-            expired_pruned,
-            dead_worker_pruned,
-            malformed_members,
+            stats.active_count + 1,
+            stats.expired_pruned,
+            stats.dead_worker_pruned,
+            stats.malformed_members,
         )
     except INFRASTRUCTURE_EXCEPTIONS as exc:
         raise WebSocketConnectionLimitUnavailable("WebSocket IP capacity unavailable") from exc
@@ -256,20 +228,15 @@ def refresh_ip_capacity_slot(
     connections_key, _ = _capacity_keys(client_ip)
     member = encode_worker_owned_member(worker_id, connection_id)
     try:
-        if hasattr(redis, "eval"):
-            result = redis.eval(
-                REFRESH_IP_CAPACITY_SCRIPT,
-                1,
-                connections_key,
-                member,
-                str(ttl),
-            )
-            return bool(int(result or 0))
-        if redis.zscore(connections_key, member) is None:
-            return False
-        redis.zadd(connections_key, {member: now + ttl})
-        redis.expire(connections_key, ttl * 2)
-        return True
+        return refresh_zset_slot(
+            redis,
+            key=connections_key,
+            member=member,
+            ttl=ttl,
+            now=now,
+            script=REFRESH_IP_CAPACITY_SCRIPT,
+            eval_args=(member, str(ttl)),
+        )
     except INFRASTRUCTURE_EXCEPTIONS as exc:
         raise WebSocketConnectionLimitUnavailable("WebSocket IP capacity unavailable") from exc
 
@@ -278,11 +245,6 @@ def release_ip_capacity_slot(redis, *, client_ip: str, worker_id: str, connectio
     connections_key, _ = _capacity_keys(client_ip)
     member = encode_worker_owned_member(worker_id, connection_id)
     try:
-        if hasattr(redis, "eval"):
-            redis.eval(RELEASE_IP_CAPACITY_SCRIPT, 1, connections_key, member)
-            return
-        redis.zrem(connections_key, member)
-        if int(redis.zcard(connections_key) or 0) == 0:
-            redis.delete(connections_key)
+        release_zset_slot(redis, key=connections_key, member=member, script=RELEASE_IP_CAPACITY_SCRIPT)
     except INFRASTRUCTURE_EXCEPTIONS as exc:
         raise WebSocketConnectionLimitUnavailable("WebSocket IP capacity unavailable") from exc

@@ -9,6 +9,7 @@ from django.utils import timezone
 from core.exceptions import GuildMembershipError, GuildValidationError
 
 from ..models import Guild, GuildMember, GuildPersonalMissionParticipation, GuildResourceLog
+from .contribution import grant_member_contribution_locked
 from .warehouse import add_item_to_warehouse
 
 PERSONAL_GUILD_MISSION_WEEKLY_LIMIT = 10
@@ -175,18 +176,7 @@ def settle_personal_guild_mission_drops(run, drops: dict[str, int]) -> dict[str,
         )
         if member is not None:
             week_start, _week_end = _get_week_bounds()
-            reset_date = week_start.date()
-            weekly_contribution = (
-                F("weekly_contribution") + contribution
-                if member.weekly_reset_at and member.weekly_reset_at >= reset_date
-                else contribution
-            )
-            GuildMember.objects.filter(pk=member.pk).update(
-                total_contribution=F("total_contribution") + contribution,
-                current_contribution=F("current_contribution") + contribution,
-                weekly_contribution=weekly_contribution,
-                weekly_reset_at=reset_date,
-            )
+            grant_member_contribution_locked(member, contribution, today=week_start.date())
             guild_drops["guild_contribution"] = contribution
 
     contribution_not_credited = contribution > 0 and "guild_contribution" not in guild_drops

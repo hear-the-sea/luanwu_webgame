@@ -18,7 +18,7 @@ from guests.services.custom_guest import ensure_custom_guest_card
 from guests.services.recruitment_guests import create_guest_from_template
 from guests.services.roster import dismiss_guest
 from guests.tasks import _process_defection_batch
-from trade.services.market_listing_helpers import load_tradeable_item_template
+from trade.services.market_service import load_market_item_template
 from trade.services.shop_config import get_sell_price_by_template
 from trade.services.shop_service import sell_item
 
@@ -82,7 +82,7 @@ def test_custom_card_cannot_be_sold_or_listed_even_if_configuration_or_binding_i
     with pytest.raises(ItemNotConfiguredError, match="不可出售"):
         sell_item(manor, template.key, 1)
     with pytest.raises(TradeValidationError, match="不可交易"):
-        load_tradeable_item_template(item_template_model=ItemTemplate, item_key=template.key)
+        load_market_item_template(template.key)
     assert get_sell_price_by_template(template) == 0
     assert InventoryItem.objects.get(manor=manor, template=template).quantity == 1
 

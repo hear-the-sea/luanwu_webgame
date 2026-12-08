@@ -23,7 +23,7 @@ from django.utils import timezone
 
 from accounts.models import User
 from gameplay.models import Building, BuildingType, InventoryItem, ItemTemplate, Manor, ResourceEvent, ResourceType
-from gameplay.services import resources
+from gameplay.services import grain_ledger, resources
 from gameplay.services.inventory import core as inventory_core
 
 pytestmark = pytest.mark.django_db
@@ -78,6 +78,7 @@ def _freeze_clock(monkeypatch, baseline, now):
         return Value(now, output_field=DateTimeField())
 
     monkeypatch.setattr(inventory_core, "Now", sql_now)
+    monkeypatch.setattr(grain_ledger, "Now", sql_now)
     monkeypatch.setattr(baseline.inventory, "Now", sql_now)
 
 
@@ -359,7 +360,7 @@ def test_resource_reuse_rolls_back_complete_chunk_on_later_failure(monkeypatch, 
     manor_ids = [manor.pk for manor in manors]
     before = _ledger_snapshot(manor_ids)
     if failure_stage == "inventory":
-        target = inventory_core
+        target = resources
         function_name = "_set_warehouse_grain_quantity_on_locked_item"
     else:
         target = resources

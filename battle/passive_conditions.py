@@ -11,13 +11,11 @@ def _hp_ratio(unit: Any) -> float:
     return float(getattr(unit, "hp", 0) or 0) / max_hp
 
 
-def _state_payload(actor: Any) -> dict[str, Any]:
+def read_battle_state(actor: Any) -> Mapping[str, Any]:
     state = getattr(actor, "battle_state", None)
     if isinstance(state, dict):
         return state
-    state = {}
-    setattr(actor, "battle_state", state)
-    return state
+    return {}
 
 
 def _ally_units(context: dict[str, Any], actor: Any) -> list[Any]:
@@ -63,7 +61,7 @@ def conditions_match(conditions: dict[str, Any], context: dict[str, Any]) -> boo
     actor = context["actor"]
     target = context.get("target")
     actor_ratio = _hp_ratio(actor)
-    state = _state_payload(actor)
+    state = read_battle_state(actor)
 
     if "hp_ratio_lt" in conditions and actor_ratio >= float(conditions["hp_ratio_lt"]):
         return False

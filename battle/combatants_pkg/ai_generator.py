@@ -48,7 +48,7 @@ def allocate_ai_attribute_points(guest: Guest, total_points: int, *, rng: random
     Returns:
         Allocation dict {"force": X, "intellect": Y, "defense": Z, "agility": W}
     """
-    from guests.utils.attribute_growth import CIVIL_ATTRIBUTE_WEIGHTS, MILITARY_ATTRIBUTE_WEIGHTS
+    from guests.growth_rules import CIVIL_ATTRIBUTE_WEIGHTS, MILITARY_ATTRIBUTE_WEIGHTS
 
     if guest.archetype == "military":
         weights = MILITARY_ATTRIBUTE_WEIGHTS
@@ -85,8 +85,8 @@ def build_named_ai_guests(
     Returns:
         AI guest list with attributes grown based on level
     """
+    from guests.growth_engine import allocate_level_up_attributes
     from guests.growth_rules import RARITY_SKILL_POINT_GAINS
-    from guests.utils.attribute_growth import allocate_level_up_attributes
 
     normalized_level = _normalize_ai_guest_level(level)
     parsed_configs: List[Dict[str, Any]] = []

@@ -11,10 +11,6 @@ import gameplay.tasks.virtual_players as virtual_player_tasks
 from gameplay.models import BotProfile, BotRuntimeRoutingState
 from gameplay.services import runtime_configs
 from gameplay.services.virtual_player_core import maintenance, population_runtime
-from gameplay.services.virtual_player_core.profile_management import (
-    ProfileManagementError,
-    enroll_virtual_players_batch,
-)
 
 pytestmark = pytest.mark.django_db
 
@@ -139,11 +135,6 @@ def test_v2_roll_keeps_profiles_in_all_supported_regions(
     assert not any(
         getattr(record, "event", None) == "virtual_player_unsupported_region_retired" for record in caplog.records
     )
-
-
-def test_legacy_v1_enrollment_is_retired() -> None:
-    with pytest.raises(ProfileManagementError, match="legacy V1 enrollment is retired"):
-        enroll_virtual_players_batch(batch_size=10, apply=True)
 
 
 def test_scheduled_maintenance_logs_safety_preflight_rejection(

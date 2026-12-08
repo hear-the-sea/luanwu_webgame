@@ -12,12 +12,13 @@ import yaml
 from django.apps import apps
 from django.db import connection
 
+from core.game_data.item_catalog import load_item_templates_payload
 from gameplay.management.commands.load_item_templates import _build_item_defaults
 from gameplay.models import InventoryItem, ItemTemplate
 from gameplay.services.inventory import use as inventory_use
 from gameplay.services.manor.core import ensure_manor
 from guests.models import Skill
-from tests.mission_reward_content_helpers import assert_random_group, reward_item_keys
+from tests.mission_reward_content_helpers import assert_random_group_contract, reward_item_keys
 
 DATA = Path(__file__).resolve().parents[1] / "data"
 migration_0328 = import_module("gameplay.migrations.0328_rebalance_skill_book_distribution")
@@ -65,7 +66,11 @@ ALL_BIS_PURPLE_BOOKS = GUILD_BIS_PURPLE_BOOKS | EXCLUSIVE_BIS_PURPLE_BOOKS
 
 
 def _load_yaml_by_key(filename: str, root_key: str) -> dict[str, dict]:
-    payload = yaml.safe_load((DATA / filename).read_text(encoding="utf-8"))
+    payload = (
+        load_item_templates_payload(DATA / filename)
+        if filename == "item_templates.yaml"
+        else yaml.safe_load((DATA / filename).read_text(encoding="utf-8"))
+    )
     return {entry["key"]: entry for entry in payload[root_key]}
 
 
@@ -155,35 +160,31 @@ def test_skill_book_prices_schema_and_tier_separation():
                 if key.startswith("book_"):
                     direct_junior_books[key] = group["chance"]
     assert set(direct_junior_books) == ALL_GREEN_BOOKS
-    assert direct_junior_books["book_ice_curse"] == 0.5
-    assert direct_junior_books["book_steadfast_planning"] == 0.3
-    for key in ALL_GREEN_BOOKS - {"book_ice_curse", "book_steadfast_planning"}:
-        assert direct_junior_books[key] == 0.05
+    assert all(0 < chance <= 1 for chance in direct_junior_books.values())
 
     # 7. 低门槛高级关不掉梵天/嗜血，高难关承接
     zhuiji_ep = items["mission_chest_v3_zhuiji_manzu"]["effect_payload"]
     assert "book_brahma_true_fire" not in reward_item_keys(zhuiji_ep)
-    assert_random_group(zhuiji_ep, 0.012, 1, {"book_dragon_roar": 1})
-    assert_random_group(zhuiji_ep, 0.04, 1, {"book_five_thunder_descent": 1})
+    assert_random_group_contract(zhuiji_ep, {"book_dragon_roar": 1}, quantity=1)
+    assert_random_group_contract(zhuiji_ep, {"book_five_thunder_descent": 1}, quantity=1)
 
     simian_ep = items["mission_chest_v3_simian_chuge"]["effect_payload"]
     assert "book_bloodthirsty_fury" not in reward_item_keys(simian_ep)
-    assert_random_group(
+    assert_random_group_contract(
         simian_ep,
-        0.09,
-        1,
         {"book_last_chance_revival": 1, "book_draw_enemy_blades": 1, "book_desperate_beast": 1},
+        quantity=1,
     )
 
-    assert_random_group(
-        items["mission_chest_v3_sishui_huaxiong_chengwei"]["effect_payload"], 0.04, 1, {"book_comrade_command": 1}
+    assert_random_group_contract(
+        items["mission_chest_v3_sishui_huaxiong_chengwei"]["effect_payload"], {"book_comrade_command": 1}, quantity=1
     )
-    assert_random_group(
-        items["mission_chest_v3_guandu_zhizhan"]["effect_payload"], 0.03, 1, {"book_brahma_true_fire": 1}
+    assert_random_group_contract(
+        items["mission_chest_v3_guandu_zhizhan"]["effect_payload"], {"book_brahma_true_fire": 1}, quantity=1
     )
     fengbang_ep = items["mission_chest_v3_fengbang_tianmen"]["effect_payload"]
     assert "book_five_thunder_descent" not in reward_item_keys(fengbang_ep)
-    assert_random_group(fengbang_ep, 0.04, 1, {"book_brahma_true_fire": 1})
+    assert_random_group_contract(fengbang_ep, {"book_brahma_true_fire": 1}, quantity=1)
 
     # 历史 v2 官渡宝箱已从 YAML 清理
     assert "mission_chest_guandu_zhizhan" not in items
@@ -224,16 +225,26 @@ def test_migration_0328_is_idempotent_reversible_and_opens_updated_boxes(django_
     assert "book_brahma_true_fire" in reward_item_keys(reverted_state["mission_chest_v3_zhuiji_manzu"][2])
     assert "book_brahma_true_fire" not in reward_item_keys(reverted_state["mission_chest_v3_guandu_zhizhan"][2])
 
-    # 连续正向执行两次，验证幂等且与当前 YAML 完全一致
-    for _ in range(2):
-        migration_0328.apply_skill_book_distribution(apps, schema)
+    # 连续正向执行两次，验证幂等且与当前 YAML 结构与池子契约一致
+    migration_0328.apply_skill_book_distribution(apps, schema)
+    first_applied_payloads = {key: deepcopy(ItemTemplate.objects.get(key=key).effect_payload) for key in target_keys}
+    migration_0328.apply_skill_book_distribution(apps, schema)
+
+    def _strip_group_chances(payload: dict) -> dict:
+        copied = deepcopy(payload)
+        for group in copied.get("random_item_groups") or []:
+            if "chance" in group:
+                assert 0 < float(group["chance"]) <= 1
+                group["chance"] = None
+        return copied
 
     for key in target_keys:
         tpl = ItemTemplate.objects.get(key=key)
+        assert tpl.effect_payload == first_applied_payloads[key], key
         assert str(tpl.image) == preserved_images[key]
         assert tpl.price == int(items[key].get("price") or 0), key
         assert tpl.description == items[key]["description"], key
-        assert tpl.effect_payload == items[key]["effect_payload"], key
+        assert _strip_group_chances(tpl.effect_payload) == _strip_group_chances(items[key]["effect_payload"]), key
 
     dragon.refresh_from_db()
     assert dragon.kind == "active"

@@ -3,12 +3,12 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-import yaml
 from django.apps import apps
 from django.db import connection
 from django.template import Context, Template
 from django.urls import reverse
 
+from core.game_data.item_catalog import load_item_templates_payload
 from gameplay.models import InventoryItem, ItemTemplate
 from gameplay.templatetags.gameplay_extras import GUILD_CARD_TECHNOLOGY_ICONS
 from guilds.technology_tree import TECHNOLOGY_ROUTES
@@ -52,7 +52,7 @@ def test_wrath_icon_reuses_technology_illustration_and_regular_items_keep_their_
 @pytest.mark.django_db
 def test_equalization_template_migration_matches_catalog():
     migration = importlib.import_module("gameplay.migrations.0213_guild_resource_equalization_cards")
-    catalog = yaml.safe_load((Path(__file__).resolve().parents[1] / "data/item_templates.yaml").read_text())
+    catalog = load_item_templates_payload((Path(__file__).resolve().parents[1] / "data/item_templates.yaml"))
     for resource in ("grain", "silver"):
         ItemTemplate.objects.update_or_create(
             key=f"guild_{resource}_boost_card",

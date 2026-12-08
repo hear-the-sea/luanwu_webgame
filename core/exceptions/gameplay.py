@@ -394,10 +394,3 @@ class SalaryAlreadyPaidError(SalaryError):
             if message is None:
                 message = "所有门客今日工资已支付"
             super().__init__(message)
-
-
-class NoGuestToPayError(SalaryError):
-    """没有门客需要支付"""
-
-    error_code = "NO_GUEST_TO_PAY"
-    default_message = "所有门客今日工资已支付"

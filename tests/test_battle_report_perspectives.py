@@ -256,6 +256,8 @@ def test_fist_heal_is_compact_and_preserves_viewer_visibility(viewer, side, heal
 @pytest.mark.parametrize("battle_type", ["raid", "arena"])
 @pytest.mark.parametrize("viewer_id,expected", [(50, "attacker"), (60, "defender")])
 def test_historical_pvp_viewer_side_does_not_change_after_capture(monkeypatch, battle_type, viewer_id, expected):
+    from battle import report_access
+
     for name in (
         "_load_mission_run_for_report",
         "_load_raid_run_for_report",
@@ -264,9 +266,9 @@ def test_historical_pvp_viewer_side_does_not_change_after_capture(monkeypatch, b
         "_load_guild_mission_run_for_report",
         "_load_guild_raid_run_for_report",
     ):
-        monkeypatch.setattr(view_helpers, name, lambda _report: None)
+        monkeypatch.setattr(report_access, name, lambda _report: None)
     infer = Mock(return_value="defender" if expected == "attacker" else "attacker")
-    monkeypatch.setattr(view_helpers, "infer_side_from_guest_ownership", infer)
+    monkeypatch.setattr(report_access, "infer_side_from_guest_ownership", infer)
     messages = Mock()
     messages.filter.return_value.exists.return_value = viewer_id == 60
     report = SimpleNamespace(battle_type=battle_type, manor_id=50, messages=messages)

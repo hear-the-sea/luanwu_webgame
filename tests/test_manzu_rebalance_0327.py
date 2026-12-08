@@ -12,17 +12,22 @@ import yaml
 from django.apps import apps
 from django.db import connection
 
+from core.game_data.item_catalog import load_item_templates_payload
 from gameplay.models import InventoryItem, ItemTemplate, MissionTemplate
 from gameplay.services.inventory import use as inventory_use
 from gameplay.services.manor.core import ensure_manor
-from tests.mission_reward_content_helpers import assert_random_group, reward_item_keys
+from tests.mission_reward_content_helpers import assert_random_group_contract, reward_item_keys
 
 DATA = Path(__file__).resolve().parents[1] / "data"
 migration_0327 = import_module("gameplay.migrations.0327_rebalance_manzu_missions_and_pubayi_card")
 
 
 def _load_yaml_by_key(filename: str, root_key: str) -> dict[str, dict]:
-    payload = yaml.safe_load((DATA / filename).read_text(encoding="utf-8"))
+    payload = (
+        load_item_templates_payload(DATA / filename)
+        if filename == "item_templates.yaml"
+        else yaml.safe_load((DATA / filename).read_text(encoding="utf-8"))
+    )
     return {entry["key"]: entry for entry in payload[root_key]}
 
 
@@ -34,13 +39,27 @@ def test_0327_snapshots_match_current_yaml_and_preserve_legacy_v2_chests():
         for field_name, expected_value in expected_fields.items():
             assert missions[mission_key][field_name] == expected_value
 
-    for item_key in ("pubayi_guest_card", "mission_chest_v3_manzu_ruqin"):
-        for field_name, expected_value in migration_0327.ITEM_UPDATES[item_key].items():
-            assert items[item_key][field_name] == expected_value
+    cleaned_chest_meta_keys = {
+        "mission_key",
+        "reward_theme",
+        "reward_balance_version",
+        "experience_fruit_source",
+        "blueprint_material_support",
+        "blueprint_forging_requirements",
+    }
+    for field_name, expected_value in migration_0327.ITEM_UPDATES["pubayi_guest_card"].items():
+        assert items["pubayi_guest_card"][field_name] == expected_value
+    manzu_payload = items["mission_chest_v3_manzu_ruqin"]["effect_payload"]
+    assert not (set(manzu_payload) & cleaned_chest_meta_keys)
+    assert manzu_payload["item_rewards"] == (
+        migration_0327.ITEM_UPDATES["mission_chest_v3_manzu_ruqin"]["effect_payload"]["item_rewards"]
+    )
+    assert_random_group_contract(manzu_payload, {"experience_pineapple": 1})
+    assert_random_group_contract(manzu_payload, {"pubayi_guest_card": 1}, quantity=1)
 
     # 追击蛮族宝箱的技能书条目后续由 0328 进一步收紧，蒲巴乙门客卡与基础补给保持 0327 契约
     zhuiji_payload = items["mission_chest_v3_zhuiji_manzu"]["effect_payload"]
-    assert_random_group(zhuiji_payload, 0.25, 1, {"pubayi_guest_card": 1})
+    assert_random_group_contract(zhuiji_payload, {"pubayi_guest_card": 1}, quantity=1)
     assert (
         zhuiji_payload["item_rewards"]
         == migration_0327.ITEM_UPDATES["mission_chest_v3_zhuiji_manzu"]["effect_payload"]["item_rewards"]

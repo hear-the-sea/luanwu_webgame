@@ -14,8 +14,8 @@ def test_building_upgrade_concurrency_limit(django_user_model, monkeypatch):
 
     user = django_user_model.objects.create_user(username="limit_building", password="pass12345")
     manor = ensure_manor(user)
-    manor.grain = 500000
-    manor.silver = 500000
+    manor.grain = 2_000_000
+    manor.silver = 2_000_000
     manor.save(update_fields=["grain", "silver"])
 
     buildings = list(manor.buildings.order_by("pk")[:4])

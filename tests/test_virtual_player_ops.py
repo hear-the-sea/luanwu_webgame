@@ -1,34 +1,15 @@
 from __future__ import annotations
 
-import ast
 from datetime import timedelta
 from pathlib import Path
 
 import pytest
 from django.contrib import admin
 from django.contrib.admin.sites import AdminSite
-from django.core.management import call_command
-from django.core.management.base import CommandError
 from django.test import RequestFactory, override_settings
 from django.utils import timezone
 
 from gameplay.services.manor.core import ensure_manor
-
-
-def test_generate_virtual_players_command_uses_public_service_api():
-    command_path = Path("gameplay/management/commands/generate_virtual_players.py")
-    tree = ast.parse(command_path.read_text(encoding="utf-8"))
-    private_imports = {"_prestige_bands", "_projection_for_band", "_weighted_archetype"}
-
-    imported_private_names = {
-        alias.name
-        for node in ast.walk(tree)
-        if isinstance(node, ast.ImportFrom) and node.module == "gameplay.services.virtual_players"
-        for alias in node.names
-        if alias.name in private_imports
-    }
-
-    assert imported_private_names == set()
 
 
 def test_virtual_player_yaml_is_registered_and_validates_bad_values(tmp_path):
@@ -95,15 +76,9 @@ def test_virtual_player_default_skill_and_gear_keys_exist_in_source_configs():
     )
     projection = config["projection"]
 
-    guest_skills = load_yaml_data(
-        Path("data/guest_skills.yaml"),
-        logger=None,
-        context="guest skills config",
-        default={},
-    )
-    skill_keys = {row["key"] for row in guest_skills.get("skills") or []}
-    assert set(projection["extra_skill_keys"]) <= skill_keys
-    assert set(projection["high_tier_skill_keys"]) <= skill_keys
+    assert "extra_skill_keys" not in projection
+    assert "high_tier_skill_keys" not in projection
+    assert "inventory_items_per_action" not in projection
 
     assert projection["guest_template_keys"] == "__all__"
     assert projection["gear_template_keys"] == "__all__"
@@ -111,13 +86,13 @@ def test_virtual_player_default_skill_and_gear_keys_exist_in_source_configs():
     assert projection["technology_keys"] == "__all__"
     assert projection["item_template_keys"] == "__all_tradeable__"
     assert projection["inventory_rare_color_set"] == ["red", "purple", "orange"]
-    assert projection["inventory_items_per_action"]["balanced"] == 4
+    assert projection["inventory_template_slots_by_archetype"]["balanced"] == 4
 
 
 @override_settings(VIRTUAL_PLAYER_CONFIG={"enabled": False})
 def test_runtime_reload_refreshes_virtual_player_config_summary():
     from gameplay.services.runtime_configs import format_runtime_config_summary, reload_runtime_configs
-    from gameplay.services.virtual_players import clear_virtual_player_config_cache
+    from gameplay.services.virtual_player_core.config import clear_virtual_player_config_cache
 
     clear_virtual_player_config_cache()
     summary = reload_runtime_configs()
@@ -280,34 +255,3 @@ def test_bot_profile_admin_due_filter_partitions_all_profiles(django_user_model)
     assert no_ids == {future.id, retired.id, stale.id}
     assert yes_ids.isdisjoint(no_ids)
     assert yes_ids | no_ids == set(queryset.values_list("id", flat=True))
-
-
-@pytest.mark.django_db
-def test_generate_virtual_players_dry_run_does_not_create_rows(settings):
-    with pytest.raises(CommandError, match="direct virtual-player generation is retired"):
-        call_command(
-            "generate_virtual_players",
-            "--region",
-            "north",
-            "--prestige-band",
-            "newbie",
-            "--count",
-            "3",
-            "--dry-run",
-            verbosity=1,
-        )
-
-
-@pytest.mark.django_db
-def test_generate_virtual_players_command_creates_requested_count(settings):
-    with pytest.raises(CommandError, match="direct virtual-player generation is retired"):
-        call_command(
-            "generate_virtual_players",
-            "--region",
-            "north",
-            "--prestige-band",
-            "newbie",
-            "--count",
-            "2",
-            verbosity=0,
-        )

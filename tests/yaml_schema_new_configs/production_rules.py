@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from core.utils.yaml_schema import validate_ranch_production, validate_smithy_production, validate_stable_production
+from core.utils.yaml_validators import validate_ranch_production, validate_smithy_production, validate_stable_production
 from tests.yaml_schema_new_configs.support import assert_invalid
 
 

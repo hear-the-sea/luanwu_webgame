@@ -437,16 +437,9 @@ DEFAULT_VIRTUAL_PLAYER_CONFIG: dict[str, Any] = {
         "active_days": [30, 90],
         "abandoned_days": [14, 45],
         "next_growth_hours": [2, 18],
-        "empty_hit_stale_threshold": 3,
-        "empty_hit_window_hours": 24,
-        "stale_no_interaction_days": 30,
     },
     "growth": {
-        "catch_up_ratio": 0.25,
-        "slowing_ratio_multiplier": 0.5,
-        "max_building_step": 2,
         "max_guest_level_step": 3,
-        "max_prestige_step": 500,
         "stage_caps": {
             "newbie": 3,
             "junior": 6,
@@ -465,14 +458,6 @@ DEFAULT_VIRTUAL_PLAYER_CONFIG: dict[str, Any] = {
     "projection": {
         "guest_template_keys": [],
         "gear_template_keys": [],
-        "extra_skill_keys": [],
-        "extra_skills_per_guest": [0, 0],
-        "high_tier_skill_keys": [],
-        "high_tier_skill_chance": 0.0,
-        "high_tier_skills_per_guest": [1, 1],
-        "early_stage_skill_max": 6,
-        "early_stage_skill_count": [0, 1],
-        "multi_skill_passive_focus_chance": 0.75,
         "troop_template_keys": [],
         "technology_keys": [],
         "gear_max_rarity_by_stage": {
@@ -600,7 +585,6 @@ DEFAULT_VIRTUAL_PLAYER_CONFIG: dict[str, Any] = {
             11: "purple",
             16: "orange",
         },
-        "inventory_batch_max_per_cycle": 1,
         "inventory_color_weights_by_prestige_band": {},
         "virtual_troop_costs": {
             "silver_base": 100,

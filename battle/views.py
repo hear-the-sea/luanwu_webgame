@@ -13,30 +13,32 @@ from django.views.generic import DetailView
 from core.utils.http import resolve_safe_return_url
 
 from .models import BattleReport
-from .troops import load_troop_templates
-from .view_helpers import (
-    attach_avatar_urls,
+from .report_access import resolve_report_runtime_context
+from .report_presentation import (
     build_arena_matchup_context,
     build_battle_prelude,
     build_matchup_display,
     build_raid_matchup_context,
     build_report_title,
-    build_reward_context,
     build_rounds_display,
     build_side_labels,
     collect_template_keys,
     load_avatar_map,
-    resolve_capture_loss_label,
     resolve_city_defense_perspective,
-    resolve_display_drops,
-    resolve_display_losses,
     resolve_equipment_bonus_perspective,
     resolve_perspective,
-    resolve_report_runtime_context,
     serialize_casualty_rows,
     serialize_city_defense_rows,
     serialize_troops,
+    with_avatar_urls,
 )
+from .report_rewards import (
+    build_reward_context,
+    resolve_capture_loss_label,
+    resolve_display_drops,
+    resolve_display_losses,
+)
+from .troops import load_troop_templates
 
 if TYPE_CHECKING:
     from gameplay.models import Manor
@@ -91,8 +93,9 @@ class BattleReportDetailView(LoginRequiredMixin, DetailView):
         report_id = report.pk
 
         def _check_arena_match() -> bool:
-            return (
-                ArenaMatch.objects.filter(battle_report_id=report_id)
+            matched = (
+                ArenaMatch.objects.select_related("attacker_entry__manor", "defender_entry__manor")
+                .filter(battle_report_id=report_id)
                 .filter(
                     Q(tournament__status="running")
                     | Q(
@@ -100,11 +103,15 @@ class BattleReportDetailView(LoginRequiredMixin, DetailView):
                         tournament__ended_at__gte=now - timedelta(seconds=arena_core.ARENA_COMPLETED_RETENTION_SECONDS),
                     )
                 )
-                .exists()
+                .first()
             )
+            if matched is not None:
+                self._preloaded_report_records["arena_match"] = matched
+                return True
+            return False
 
         def _check_arena_coop() -> bool:
-            return (
+            matched = (
                 ArenaCoopEvent.objects.filter(battle_report_id=report_id)
                 .filter(
                     Q(entries__manor=manor)
@@ -114,32 +121,44 @@ class BattleReportDetailView(LoginRequiredMixin, DetailView):
                         ended_at__gte=now - timedelta(seconds=arena_coop_core.ARENA_COOP_COMPLETED_RETENTION_SECONDS),
                     )
                 )
-                .exists()
+                .first()
             )
+            if matched is not None:
+                self._preloaded_report_records["arena_coop_event"] = matched
+                return True
+            return False
 
         def _check_arena_ring() -> bool:
-            return (
+            matched = (
                 ArenaRingMatch.objects.filter(battle_report_id=report_id)
                 .filter(
                     Q(tenure__ended_at__isnull=True)
                     | Q(tenure__ended_at__gt=now - timedelta(hours=24))
                     | Q(defender=manor)
                 )
-                .exists()
+                .first()
             )
+            if matched is not None:
+                self._preloaded_report_records["arena_ring_match"] = matched
+                return True
+            return False
 
         def _check_arena_ladder() -> bool:
-            return (
-                ArenaLadderMatch.objects.filter(
-                    Q(bout_1_report_id=report_id) | Q(bout_2_report_id=report_id) | Q(bout_3_report_id=report_id)
-                )
+            matched = (
+                ArenaLadderMatch.objects.select_related("attacker_manor__user", "defender_manor__user")
+                .filter(Q(bout_1_report_id=report_id) | Q(bout_2_report_id=report_id) | Q(bout_3_report_id=report_id))
                 .filter(Q(attacker_manor_id=manor.pk) | Q(defender_manor_id=manor.pk))
-                .exists()
+                .first()
             )
+            if matched is not None:
+                self._preloaded_report_records["arena_ladder_match"] = matched
+                return True
+            return False
 
         def _check_arena_wheel() -> bool:
-            return (
-                ArenaWheelBout.objects.filter(battle_report_id=report_id)
+            matched = (
+                ArenaWheelBout.objects.select_related("event", "team_a_entry__manor", "team_b_entry__manor")
+                .filter(battle_report_id=report_id)
                 .filter(
                     Q(event__status__in=["preparing", "running"])
                     | Q(
@@ -148,8 +167,12 @@ class BattleReportDetailView(LoginRequiredMixin, DetailView):
                         - timedelta(seconds=arena_wheel_core.ARENA_WHEEL_COMPLETED_RETENTION_SECONDS),
                     )
                 )
-                .exists()
+                .first()
             )
+            if matched is not None:
+                self._preloaded_report_records["arena_wheel_bout"] = matched
+                return True
+            return False
 
         def _check_season() -> bool:
             return SeasonAction.objects.filter(report_id=report_id, member__manor_id=manor.pk).exists()
@@ -190,6 +213,7 @@ class BattleReportDetailView(LoginRequiredMixin, DetailView):
         return any(checks_by_name[name]() for name in ordered_names)
 
     def get_object(self, queryset: QuerySet[BattleReport] | None = None) -> BattleReport:
+        self._preloaded_report_records: dict[str, Any] = {}
         manor = self._get_request_manor()
         if manor is None:
             raise Http404("战报不存在")
@@ -233,17 +257,21 @@ class BattleReportDetailView(LoginRequiredMixin, DetailView):
         viewer_manor_id = manor.id if manor is not None else 0
         troop_definitions = load_troop_templates()
 
-        report_runtime = resolve_report_runtime_context(report, manor_id=viewer_manor_id)
+        report_runtime = resolve_report_runtime_context(
+            report,
+            manor_id=viewer_manor_id,
+            preloaded=getattr(self, "_preloaded_report_records", None),
+        )
         player_side = str(report_runtime["player_side"])
         side_context = build_side_labels(player_side=player_side, winner=report.winner)
         context["arena_wheel_teams"] = report_runtime.get("arena_wheel_teams", [])
 
-        attacker_team = report.attacker_team or []
-        defender_team = report.defender_team or []
-        template_keys = collect_template_keys(attacker_team, defender_team, report.rounds or [])
+        attacker_team_raw = report.attacker_team or []
+        defender_team_raw = report.defender_team or []
+        template_keys = collect_template_keys(attacker_team_raw, defender_team_raw, report.rounds or [])
         avatar_map = load_avatar_map(template_keys)
-        attach_avatar_urls(attacker_team, avatar_map)
-        attach_avatar_urls(defender_team, avatar_map)
+        attacker_team = with_avatar_urls(attacker_team_raw, avatar_map)
+        defender_team = with_avatar_urls(defender_team_raw, avatar_map)
         context["battle_rounds"] = build_rounds_display(
             report.rounds or [],
             avatar_map,
@@ -254,6 +282,8 @@ class BattleReportDetailView(LoginRequiredMixin, DetailView):
         my_team, enemy_team, my_troops_raw, enemy_troops_raw, my_loss, enemy_loss = resolve_perspective(
             report,
             player_side,
+            attacker_team=attacker_team,
+            defender_team=defender_team,
         )
         my_city_defenses_raw, enemy_city_defenses_raw = resolve_city_defense_perspective(report, player_side)
         my_equipment_bonuses, enemy_equipment_bonuses = resolve_equipment_bonus_perspective(report, player_side)

@@ -1,0 +1,689 @@
+# 基础材料、货币、畜牧产出、药品、经验果、资源包与任务信物
+# 条目数：51（由 data/item_templates.yaml 索引自动聚合加载）
+
+items:
+  - key: grain
+    name: 粮食
+    description: 粮食是庄园发展的基本物资，可用于日常供给与庄园生产，也可出售换取银两。
+    effect_type: resource
+    category: material_token
+    subcategory: currency_supply
+    rarity: black
+    tradeable: true
+    price: 1
+    storage_space: 1
+    is_usable: false
+    image: grain.png
+
+  - key: tong
+    name: 铜
+    description: 常见的金属原料，可用于装备锻造与冶炼。
+    effect_type: resource
+    category: material_token
+    subcategory: crafting_material
+    rarity: black
+    tradeable: true
+    price: 50
+    storage_space: 2
+    is_usable: false
+    image: copper.png
+
+  - key: xi
+    name: 锡
+    description: 铜可以换取锡，锡是各种装备锻造的原材料。
+    effect_type: resource
+    category: material_token
+    subcategory: crafting_material
+    rarity: black
+    tradeable: true
+    price: 150
+    storage_space: 3
+    is_usable: false
+    image: tin.png
+
+  - key: tie
+    name: 铁
+    description: 锡可以换取铁，铁是锻造高级装备的重要原材料。
+    effect_type: resource
+    category: material_token
+    subcategory: crafting_material
+    rarity: black
+    tradeable: true
+    price: 500
+    storage_space: 5
+    is_usable: false
+    image: iron.png
+
+  - key: gold_bar
+    name: 金条
+    description: 纯金炼制的金条，价值连城。
+    effect_type: resource
+    category: material_token
+    subcategory: currency_supply
+    tradeable: true
+    price: 800000
+    image: golden.png
+    rarity: green
+    storage_space: 250
+    is_usable: false
+
+  - key: red_ruby
+    name: 红宝石
+    description: 帮会扩容科技升级所需的稀有宝石。
+    effect_type: resource
+    category: material_token
+    subcategory: currency_supply
+    rarity: blue
+    tradeable: true
+    price: 500000
+    storage_space: 150
+    is_usable: false
+    image: red_ruby.png
+
+  - key: chunqiu_coin
+    name: 春秋币
+    description: 流传于春秋旧世的珍稀货币，价值非凡，是少数势力才能掌握的高级资源。
+    effect_type: resource
+    category: material_token
+    subcategory: currency_supply
+    rarity: blue
+    tradeable: true
+    price: 500000
+    storage_space: 150
+    is_usable: false
+    image: chunqiu_coin.png
+
+  - key: haorenka
+    name: 好人卡
+    description: 乱舞最有囤积价值的道具之一，是成为好人的重要证明。
+    effect_type: resource
+    category: guest_growth
+    subcategory: guest_summon
+    rarity: green
+    tradeable: true
+    price: 1000
+    storage_space: 100
+    is_usable: false
+    image: haorenka.png
+
+  - key: resource_pack_silver
+    name: 帮会银两补给包
+    description: 帮会资源补给科技生产的银两包，使用后获得5000银两，超出银库上限的部分不会入账。
+    effect_type: resource_pack
+    category: chest_supply
+    subcategory: resource_pack
+    rarity: green
+    tradeable: false
+    price: 0
+    storage_space: 25
+    is_usable: true
+    image: resource_pack_silver.png
+    effect_payload:
+      silver: 5000
+
+  - key: resource_pack_grain
+    name: 帮会粮食补给包
+    description: 帮会资源补给科技生产的粮食包，使用后获得5000粮食，超出粮仓上限的部分不会入账。
+    effect_type: resource_pack
+    category: chest_supply
+    subcategory: resource_pack
+    rarity: green
+    tradeable: false
+    price: 0
+    storage_space: 25
+    is_usable: true
+    image: resource_pack_grain.png
+    effect_payload:
+      grain: 5000
+
+  - key: resource_pack_mixed
+    name: 帮会混合补给包
+    description: 帮会资源补给科技生产的混合资源包，使用后获得5000银两和5000粮食，超出容量上限的部分不会入账。
+    effect_type: resource_pack
+    category: chest_supply
+    subcategory: resource_pack
+    rarity: blue
+    tradeable: false
+    price: 0
+    storage_space: 50
+    is_usable: true
+    image: resource_pack_mixed.png
+    effect_payload:
+      silver: 5000
+      grain: 5000
+
+  - key: resource_pack_advanced
+    name: 帮会高级补给包
+    description: 帮会资源补给科技生产的高级资源包，使用后获得12000银两和8000粮食，超出容量上限的部分不会入账。
+    effect_type: resource_pack
+    category: chest_supply
+    subcategory: resource_pack
+    rarity: purple
+    tradeable: false
+    price: 0
+    storage_space: 100
+    is_usable: true
+    image: resource_pack_advanced.png
+    effect_payload:
+      silver: 12000
+      grain: 8000
+
+  - key: wood_essence
+    name: 木质精华
+    description: 经林间灵气缓慢凝成的晶质碎片，色泽温润如新木，握在掌心时会透出淡淡草木清香与细微暖意。
+    effect_type: resource
+    category: material_token
+    subcategory: crafting_material
+    rarity: green
+    tradeable: true
+    price: 800
+    storage_space: 5
+    is_usable: false
+    image: wood_essence.png
+
+  - key: copper_essence
+    name: 铜质精华
+    description: 由高纯铜矿反复凝练而成，表面泛着柔和赤金色光泽，轻轻敲击时会发出清亮短促的金鸣之声。
+    effect_type: resource
+    category: material_token
+    subcategory: crafting_material
+    rarity: green
+    tradeable: true
+    price: 1200
+    storage_space: 5
+    is_usable: false
+    image: copper_essence.png
+
+  # 历史存量材料：已停止新增产出，线上玩家背包与集市仍有存量，保留以维持兼容
+  - key: iron_essence
+    name: 铁质精华
+    description: 精炼铁华沉淀后的核心结晶，质地沉稳厚重，边缘隐约泛冷光，入手便能感到一股坚实而安定的力量。
+    effect_type: resource
+    category: material_token
+    subcategory: crafting_material
+    rarity: blue
+    tradeable: true
+    price: 3000
+    storage_space: 10
+    is_usable: false
+    image: iron_essence.png
+
+  - key: xuan_tie_essence
+    name: 玄铁精华
+    description: 取自深层玄铁矿脉的稀有精华，色泽幽暗却内蕴微芒，静置时如夜色沉水，细看又有星点般流光游走。
+    effect_type: resource
+    category: material_token
+    subcategory: crafting_material
+    rarity: blue
+    tradeable: true
+    price: 5000
+    storage_space: 10
+    is_usable: false
+    image: xuan_tie_essence.png
+
+  - key: fire_stone
+    name: 火焰之石
+    description: 蕴含炽烈火元之力的矿石，触手微烫，石纹间常有赤红光泽流转，靠近时仿佛能听见细碎火星噼啪作响。
+    effect_type: resource
+    category: material_token
+    subcategory: crafting_material
+    rarity: blue
+    tradeable: true
+    price: 4000
+    storage_space: 10
+    is_usable: false
+    image: fire_stone.png
+
+  - key: water_stone
+    name: 纯水之石
+    description: 蕴有澄澈水元之力的矿石，触感清凉如晨露，石心常见淡蓝纹理，仿佛能映出静水涟漪般的光影。
+    effect_type: resource
+    category: material_token
+    subcategory: crafting_material
+    rarity: blue
+    tradeable: true
+    price: 4000
+    storage_space: 10
+    is_usable: false
+    image: water_stone.png
+
+  - key: earth_stone
+    name: 大地之石
+    description: 承载厚重大地气息的矿石，纹路粗朴而古拙，置于案上自有沉稳气场，仿佛山岳余脉被凝进了石中。
+    effect_type: resource
+    category: material_token
+    subcategory: crafting_material
+    rarity: blue
+    tradeable: true
+    price: 4000
+    storage_space: 10
+    is_usable: false
+    image: earth_stone.png
+
+  - key: air_stone
+    name: 空气之石
+    description: 汇聚流动风元之力而生的矿石，质地轻灵通透，转动时可见细微银线游移，如同风痕在石面悄然掠过。
+    effect_type: resource
+    category: material_token
+    subcategory: crafting_material
+    rarity: blue
+    tradeable: true
+    price: 4000
+    storage_space: 10
+    is_usable: false
+    image: air_stone.png
+
+  - key: zitanmu
+    name: 紫檀木
+    description: 质地致密、纹理细腻的名贵硬木，是打造高阶装备木质结构的优质原料。
+    effect_type: resource
+    category: material_token
+    subcategory: crafting_material
+    rarity: green
+    tradeable: true
+    price: 900
+    storage_space: 5
+    is_usable: false
+    image: zitanmu.png
+
+  - key: heiyuanshi
+    name: 黑原石
+    description: 含有高密度矿质的粗矿原石，常用于锻造核心部件的初步冶炼。
+    effect_type: resource
+    category: material_token
+    subcategory: crafting_material
+    rarity: green
+    tradeable: true
+    price: 950
+    storage_space: 5
+    is_usable: false
+    image: heiyuanshi.png
+
+  - key: jingangmei
+    name: 金刚煤
+    description: 耐烧且热值极高的燃料煤块，可稳定提供高温锻造所需火力。
+    effect_type: resource
+    category: material_token
+    subcategory: crafting_material
+    rarity: green
+    tradeable: true
+    price: 1200
+    storage_space: 5
+    is_usable: false
+    image: jingangmei.png
+
+  - key: tiemu
+    name: 铁木
+    description: 兼具韧性与强度的特种木材，适合制作承力结构与复合装备框架。
+    effect_type: resource
+    category: material_token
+    subcategory: crafting_material
+    rarity: green
+    tradeable: true
+    price: 850
+    storage_space: 5
+    is_usable: false
+    image: tiemu.png
+
+  - key: shuiqumu
+    name: 水曲木
+    description: 富有弹性且易加工的木材，常用于中阶装备的柄部与护件制作。
+    effect_type: resource
+    category: material_token
+    subcategory: crafting_material
+    rarity: black
+    tradeable: true
+    price: 300
+    storage_space: 2
+    is_usable: false
+    image: shuiqumu.png
+
+  - key: paozi
+    name: 刨子
+    description: 木工精修常用工具，可用于处理木材表面与接缝，提高部件契合度。
+    effect_type: resource
+    category: material_token
+    subcategory: crafting_material
+    rarity: black
+    tradeable: true
+    price: 320
+    storage_space: 2
+    is_usable: false
+    image: paozi.png
+
+  - key: zaozi
+    name: 凿子
+    description: 用于开槽与雕刻金石结构的基础工具，是装备细部加工的必备用具。
+    effect_type: resource
+    category: material_token
+    subcategory: crafting_material
+    rarity: black
+    tradeable: true
+    price: 350
+    storage_space: 2
+    is_usable: false
+    image: zaozi.png
+
+  - key: gaolu
+    name: 高炉
+    description: 小型锻造高炉组件，可用于高温熔炼与进阶装备制作流程。
+    effect_type: resource
+    category: material_token
+    subcategory: crafting_material
+    rarity: blue
+    tradeable: true
+    price: 5000
+    storage_space: 20
+    is_usable: false
+    image: gaolu.png
+
+  - key: ji
+    name: 鸡
+    description: 家养土鸡，在市面上非常受欢迎。
+    effect_type: resource
+    category: material_token
+    subcategory: ranch_produce
+    rarity: black
+    tradeable: true
+    price: 100
+    storage_space: 5
+    is_usable: false
+    image: ji.png
+
+  - key: ya
+    name: 鸭
+    description: 家养肉鸭，生长迅速、饲养简单，肉质鲜美。
+    effect_type: resource
+    category: material_token
+    subcategory: ranch_produce
+    rarity: black
+    tradeable: true
+    price: 200
+    storage_space: 5
+    is_usable: false
+    image: ya.png
+
+  - key: e
+    name: 鹅
+    description: 江山白鹅，羽毛洁白，肉质细嫩，也常被农家用来看家护院。
+    effect_type: resource
+    category: material_token
+    subcategory: ranch_produce
+    rarity: black
+    tradeable: true
+    price: 400
+    storage_space: 10
+    is_usable: false
+    image: e.png
+
+  - key: zhu
+    name: 猪
+    description: 高老庄大肥猪，要致富，先养猪。
+    effect_type: resource
+    category: material_token
+    subcategory: ranch_produce
+    rarity: black
+    tradeable: true
+    price: 800
+    storage_space: 15
+    is_usable: false
+    image: zhu.png
+
+  - key: niu
+    name: 牛
+    description: 老子山大青牛，身躯庞大，角似镰刀，快如奔马。
+    effect_type: resource
+    category: material_token
+    subcategory: ranch_produce
+    rarity: green
+    tradeable: true
+    price: 1500
+    storage_space: 20
+    is_usable: false
+    image: niu.png
+
+  - key: zhixuesan
+    name: 止血散
+    description: 廉价的疗伤药物，效果也很一般。
+    effect_type: medicine
+    category: guest_growth
+    subcategory: medicine_exp
+    rarity: black
+    tradeable: true
+    price: 100
+    storage_space: 2
+    effect_payload:
+      hp: 50
+    image: zhixuesan.png
+
+  - key: jinchuangyao
+    name: 金创药
+    description: 常见的疗伤药，口袋不鼓时的最佳选择。
+    effect_type: medicine
+    category: guest_growth
+    subcategory: medicine_exp
+    rarity: black
+    tradeable: true
+    price: 200
+    storage_space: 2
+    effect_payload:
+      hp: 100
+    image: jinchuangyao.png
+
+  - key: baijiwan
+    name: 白芨丸
+    description: 昂贵的止血药，平民是不敢问津的。
+    effect_type: medicine
+    category: guest_growth
+    subcategory: medicine_exp
+    rarity: black
+    tradeable: true
+    price: 400
+    storage_space: 2
+    effect_payload:
+      hp: 200
+    image: baijiwan.png
+
+  - key: baicaodan
+    name: 白草丹
+    description: 百草炼制而成，非常珍贵。
+    effect_type: medicine
+    category: guest_growth
+    subcategory: medicine_exp
+    rarity: black
+    tradeable: true
+    price: 800
+    storage_space: 2
+    effect_payload:
+      hp: 400
+    image: baicaodan.png
+
+  - key: buxuedan
+    name: 补血丹
+    description: 多种草药制作而成的伤药。
+    effect_type: medicine
+    category: guest_growth
+    subcategory: medicine_exp
+    effect_payload:
+      hp: 500
+    rarity: black
+    tradeable: true
+    price: 500
+    storage_space: 2
+    image: buxuedan.png
+
+  - key: dingxiangdan
+    name: 丁香丹
+    description: 提炼极其复杂，香味厚重，是珍贵的疗伤珍品。
+    effect_type: medicine
+    category: guest_growth
+    subcategory: medicine_exp
+    rarity: green
+    tradeable: true
+    price: 1500
+    storage_space: 5
+    effect_payload:
+      hp: 800
+    image: dingxiangdan.png
+
+  - key: tianxiangyuluwan
+    name: 天香玉露丸
+    description: 入手清凉，沁人心脾，如霜似玉，功效非凡。
+    effect_type: medicine
+    category: guest_growth
+    subcategory: medicine_exp
+    rarity: green
+    tradeable: true
+    price: 3000
+    storage_space: 5
+    effect_payload:
+      hp: 1500
+    image: tianxiangyuluwan.png
+
+  - key: experience_fruit
+    name: 经验果
+    description: 使用后可减少指定门客1小时的升级时间。
+    effect_type: experience_items
+    category: guest_growth
+    subcategory: medicine_exp
+    rarity: green
+    tradeable: true
+    price: 50
+    storage_space: 5
+    is_usable: false
+    effect_payload:
+      time: 3600
+    image: experience_fruit.png
+
+  - key: experience_peach
+    name: 经验桃子
+    description: 减少门客升级时间8小时。
+    effect_type: experience_items
+    category: guest_growth
+    subcategory: medicine_exp
+    rarity: green
+    effect_payload:
+      time: 28800
+    tradeable: true
+    price: 1000
+    storage_space: 5
+    image: experience_peach.png
+
+  - key: experience_pineapple
+    name: 经验菠萝
+    description: 减少门客升级时间16小时。
+    effect_type: experience_items
+    category: guest_growth
+    subcategory: medicine_exp
+    rarity: blue
+    effect_payload:
+      time: 57600
+    tradeable: true
+    price: 3000
+    storage_space: 10
+    image: experience_pineapple.png
+
+  - key: experience_watermelon
+    name: 经验西瓜
+    description: 减少门客升级时间24小时。
+    effect_type: experience_items
+    category: guest_growth
+    subcategory: medicine_exp
+    rarity: purple
+    effect_payload:
+      time: 86400
+    tradeable: true
+    price: 12000
+    storage_space: 20
+    image: experience_watermelon.png
+
+  - key: wanyin_flag_fragment
+    name: 万仙阵旗残片
+    description: 万仙阵门破碎后遗落的阵旗残片，仍残留碧游宫聚众成阵的气息。
+    effect_type: resource
+    category: material_token
+    subcategory: quest_token
+    rarity: blue
+    tradeable: false
+    price: 0
+    storage_space: 10
+    is_usable: false
+    image: wanyin_flag_fragment.png
+
+  - key: yuxu_broken_seal
+    name: 玉虚碎印
+    description: 十二道玉虚仙印破碎后凝成的残片，可短暂撬开封榜天门的禁制。
+    effect_type: resource
+    category: material_token
+    subcategory: quest_token
+    rarity: purple
+    tradeable: false
+    price: 0
+    storage_space: 20
+    is_usable: false
+    image: yuxu_broken_seal.png
+
+  - key: zhanlong_white_horse_token
+    name: 白马银枪令
+    description: 燕山相识的白袍小将所赠信物，凭此可赴长坂接应赵云，进入战龙在野第二关时消耗一枚。
+    effect_type: resource
+    category: material_token
+    subcategory: quest_token
+    rarity: blue
+    tradeable: false
+    price: 0
+    storage_space: 10
+    is_usable: false
+    image: zhanlong_white_horse_token.png
+
+  - key: zhanlong_changban_guard_token
+    name: 长坂护主令
+    description: 长坂接应队伍传递的护主军令，凭此可前往长坂桥，进入战龙在野第三关时消耗一枚。
+    effect_type: resource
+    category: material_token
+    subcategory: quest_token
+    rarity: purple
+    tradeable: false
+    price: 0
+    storage_space: 10
+    is_usable: false
+    image: zhanlong_changban_guard_token.png
+
+  - key: zhanlong_dangyang_valor_letter
+    name: 当阳义勇书
+    description: 记录当阳义勇事迹的荐书，凭此可赴蜀营演武之约，进入战龙在野第四关时消耗一封。
+    effect_type: resource
+    category: material_token
+    subcategory: quest_token
+    rarity: purple
+    tradeable: false
+    price: 0
+    storage_space: 10
+    is_usable: false
+    image: zhanlong_dangyang_valor_letter.png
+
+  - key: sishui_battle_report
+    name: 汜水关战报
+    description: 击败华雄后从汜水关军帐中取得的战报，记录着通往虎牢关的军情与暗号，是继续追击董卓军的凭证。
+    effect_type: resource
+    category: material_token
+    subcategory: quest_token
+    rarity: blue
+    tradeable: false
+    price: 0
+    storage_space: 10
+    is_usable: false
+    image: sishui_battle_report.png
+
+  - key: hulao_war_banner
+    name: 虎牢关战旗
+    description: 从吕布出阵后的虎牢关战场上夺下的残旗，旗中仍凝着并州铁骑的战意，可作为前往白门楼的军令。
+    effect_type: resource
+    category: material_token
+    subcategory: quest_token
+    rarity: purple
+    tradeable: false
+    price: 0
+    storage_space: 15
+    is_usable: false
+    image: hulao_war_banner.png

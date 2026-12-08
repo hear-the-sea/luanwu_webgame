@@ -63,8 +63,8 @@ def validate_target_manor(attacker: Manor, target: Manor, *, now: datetime | Non
         raise ItemNotUsableError(message=reason or "当前无法对该庄园使用目标卡")
 
 
-def _get_locked_target(item: InventoryItem, *, action: str) -> Manor:
-    target = getattr(item, "_use_target_manor", None)
+def _get_locked_target(item: InventoryItem, *, action: str, target_manor: Manor | None = None) -> Manor:
+    target = target_manor if target_manor is not None else getattr(item, "_use_target_manor", None)
     if not isinstance(target, Manor):
         raise ItemNotUsableError(item.template.name, message="请选择目标庄园")
     validate_target_manor(item.manor, target)
@@ -179,9 +179,9 @@ def _release_expired_occupations_for_manor(target: Manor, *, now: datetime) -> N
         occupation.delete()
 
 
-def use_slave_card(item: InventoryItem) -> dict[str, Any]:
+def use_slave_card(item: InventoryItem, *, target_manor: Manor | None = None) -> dict[str, Any]:
     action = "occupy_target_guest"
-    target = _get_locked_target(item, action=action)
+    target = _get_locked_target(item, action=action, target_manor=target_manor)
     now = timezone.now()
     _release_expired_occupations_for_manor(target, now=now)
 
@@ -222,9 +222,9 @@ def use_slave_card(item: InventoryItem) -> dict[str, Any]:
     }
 
 
-def use_steal_card(item: InventoryItem) -> dict[str, Any]:
+def use_steal_card(item: InventoryItem, *, target_manor: Manor | None = None) -> dict[str, Any]:
     action = "steal_target_item"
-    target = _get_locked_target(item, action=action)
+    target = _get_locked_target(item, action=action, target_manor=target_manor)
     from .random_source import inventory_random
 
     candidates = list(
@@ -267,9 +267,9 @@ def use_steal_card(item: InventoryItem) -> dict[str, Any]:
     }
 
 
-def use_injury_card(item: InventoryItem) -> dict[str, Any]:
+def use_injury_card(item: InventoryItem, *, target_manor: Manor | None = None) -> dict[str, Any]:
     action = "injure_target_guest"
-    target = _get_locked_target(item, action=action)
+    target = _get_locked_target(item, action=action, target_manor=target_manor)
     from .random_source import inventory_random
 
     candidates = list(Guest.objects.select_for_update().filter(manor=target, status=GuestStatus.IDLE).order_by("pk"))
@@ -299,20 +299,29 @@ def use_injury_card(item: InventoryItem) -> dict[str, Any]:
     }
 
 
-def use_silver_transfer_card(item: InventoryItem) -> dict[str, Any]:
-    return _use_resource_equalization_card(item, resource="silver", label="银两", capacity_label="银库")
+def use_silver_transfer_card(item: InventoryItem, *, target_manor: Manor | None = None) -> dict[str, Any]:
+    return _use_resource_equalization_card(
+        item, resource="silver", label="银两", capacity_label="银库", target_manor=target_manor
+    )
 
 
-def use_grain_transfer_card(item: InventoryItem) -> dict[str, Any]:
-    return _use_resource_equalization_card(item, resource="grain", label="粮食", capacity_label="粮仓")
+def use_grain_transfer_card(item: InventoryItem, *, target_manor: Manor | None = None) -> dict[str, Any]:
+    return _use_resource_equalization_card(
+        item, resource="grain", label="粮食", capacity_label="粮仓", target_manor=target_manor
+    )
 
 
 def _use_resource_equalization_card(
-    item: InventoryItem, *, resource: str, label: str, capacity_label: str
+    item: InventoryItem,
+    *,
+    resource: str,
+    label: str,
+    capacity_label: str,
+    target_manor: Manor | None = None,
 ) -> dict[str, Any]:
     """Average settled balances, discarding the user's capacity overflow and fractional units."""
     action = f"transfer_target_{resource}"
-    target = _get_locked_target(item, action=action)
+    target = _get_locked_target(item, action=action, target_manor=target_manor)
     source = item.manor
     now = timezone.now()
 
@@ -399,10 +408,10 @@ def _use_resource_equalization_card(
     }
 
 
-def use_sheep_wrath_card(item: InventoryItem) -> dict[str, Any]:
+def use_sheep_wrath_card(item: InventoryItem, *, target_manor: Manor | None = None) -> dict[str, Any]:
     """Consume gold bars and clear target manor silver, grain, and manor troops."""
     action = "sheep_wrath_target"
-    target = _get_locked_target(item, action=action)
+    target = _get_locked_target(item, action=action, target_manor=target_manor)
     source = item.manor
     now = timezone.now()
 

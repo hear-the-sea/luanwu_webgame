@@ -4,6 +4,7 @@ import pytest
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
 
+from core.game_data.item_catalog import load_item_templates_payload
 from gameplay.models import InventoryItem, ItemTemplate
 from gameplay.services.buildings import forge as forge_service
 from gameplay.services.buildings.forge_helpers import (
@@ -46,14 +47,11 @@ def test_to_decompose_category_merges_weapon_categories():
 def test_all_blueprint_recipes_and_decomposable_equipment_map_to_visible_forge_categories():
     from pathlib import Path
 
-    import yaml
     from django.conf import settings
 
     from gameplay.services.buildings.forge_decompose import NON_DECOMPOSABLE_EQUIPMENT_EFFECT_TYPES
 
-    items_raw = yaml.safe_load((Path(settings.BASE_DIR) / "data" / "item_templates.yaml").read_text(encoding="utf-8"))[
-        "items"
-    ]
+    items_raw = load_item_templates_payload((Path(settings.BASE_DIR) / "data" / "item_templates.yaml"))["items"]
     items_by_key = {item["key"]: item for item in items_raw}
 
     recipes = forge_service.load_forge_blueprint_config().get("recipes", [])

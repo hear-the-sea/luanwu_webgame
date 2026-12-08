@@ -10,10 +10,10 @@ from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
 
-from common.utils.celery import safe_apply_async, safe_apply_async_with_dedup
+import gameplay.services.raid.utils as raid_utils
+from core.utils.celery import safe_apply_async, safe_apply_async_with_dedup
 from gameplay.services.action_points import consume_action_points_for_expedition
 from gameplay.services.battle_snapshots import build_guest_battle_snapshots
-from gameplay.services.raid import utils as raid_utils
 from gameplay.services.resources import grant_resources_locked
 from guests.models import Guest, GuestStatus
 

@@ -12,6 +12,7 @@ from django.utils import timezone
 
 from battle.models import BattleReport
 from gameplay.models import ArenaWheelBout, ArenaWheelEntry, ArenaWheelEntryGuest, ArenaWheelEvent, Manor, Message
+from gameplay.services.arena import core as arena_core
 from gameplay.services.arena import wheel_core
 from gameplay.services.arena.snapshots import build_entry_guest_snapshot
 from guests.models import GuestStatus
@@ -22,7 +23,7 @@ pytestmark = pytest.mark.django_db
 
 def test_wheel_registration_and_manual_cancellation_release_guests_without_refund(manor_factory):
     manor, _user = manor_factory(username="wheel_registration_cancel")
-    manor.silver = wheel_core.ARENA_REGISTRATION_SILVER_COST * 2
+    manor.silver = arena_core.ARENA_REGISTRATION_SILVER_COST * 2
     manor.save(update_fields=["silver"])
     template = create_guest_template("wheel_registration_cancel_guest")
     guests = [create_guest(manor, template, str(index)) for index in range(10)]
@@ -32,7 +33,7 @@ def test_wheel_registration_and_manual_cancellation_release_guests_without_refun
     assert result.event.status == ArenaWheelEvent.Status.RECRUITING
     assert result.entry.status == ArenaWheelEntry.Status.REGISTERED
     assert result.entry.entry_guests.count() == 10
-    assert Manor.objects.get(pk=manor.pk).silver == wheel_core.ARENA_REGISTRATION_SILVER_COST
+    assert Manor.objects.get(pk=manor.pk).silver == arena_core.ARENA_REGISTRATION_SILVER_COST
     assert set(manor.guests.filter(pk__in=[guest.pk for guest in guests]).values_list("status", flat=True)) == {
         GuestStatus.ARENA
     }
@@ -41,7 +42,7 @@ def test_wheel_registration_and_manual_cancellation_release_guests_without_refun
 
     result.entry.refresh_from_db()
     assert result.entry.status == ArenaWheelEntry.Status.CANCELLED
-    assert Manor.objects.get(pk=manor.pk).silver == wheel_core.ARENA_REGISTRATION_SILVER_COST
+    assert Manor.objects.get(pk=manor.pk).silver == arena_core.ARENA_REGISTRATION_SILVER_COST
     assert set(manor.guests.filter(pk__in=[guest.pk for guest in guests]).values_list("status", flat=True)) == {
         GuestStatus.IDLE
     }
@@ -259,7 +260,7 @@ def test_recruiting_event_lock_is_released_after_outer_transaction_commit(
 @pytest.fixture
 def wheel_registration_roster(manor_factory, monkeypatch):
     manor, _user = manor_factory(username="wheel_creation_lock")
-    manor.silver = wheel_core.ARENA_REGISTRATION_SILVER_COST * 2
+    manor.silver = arena_core.ARENA_REGISTRATION_SILVER_COST * 2
     manor.save(update_fields=["silver"])
     template = create_guest_template("wheel_creation_lock_guest")
     guests = [create_guest(manor, template, str(index)) for index in range(10)]
@@ -285,7 +286,7 @@ def test_registration_late_failure_rolls_back_before_releasing_creation_lock(
     def release_after_rollback(key, **kwargs):
         assert not ArenaWheelEvent.objects.exists()
         assert not ArenaWheelEntry.objects.exists()
-        assert Manor.objects.get(pk=manor.pk).silver == wheel_core.ARENA_REGISTRATION_SILVER_COST * 2
+        assert Manor.objects.get(pk=manor.pk).silver == arena_core.ARENA_REGISTRATION_SILVER_COST * 2
         assert not manor.guests.exclude(status=GuestStatus.IDLE).exists()
         released_tokens.append(kwargs["lock_token"])
         release(key, **kwargs)

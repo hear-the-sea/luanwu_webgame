@@ -14,6 +14,12 @@ from typing import Any, Dict, List, Optional, Tuple
 from django.db import IntegrityError, models
 from django.utils import timezone
 
+import gameplay.services.raid.scout_finalize as scout_finalize_command
+import gameplay.services.raid.scout_followups as scout_followups
+import gameplay.services.raid.scout_intel as scout_intel
+import gameplay.services.raid.scout_refresh as scout_refresh_command
+import gameplay.services.raid.scout_return as scout_return_command
+import gameplay.services.raid.scout_start as scout_start_command
 from battle.models import TroopTemplate
 from core.exceptions import ScoutStartError
 from core.utils.time_scale import scale_duration
@@ -26,11 +32,6 @@ from ..expedition_limits import (
     get_personal_expedition_limit,
 )
 from ..technology import get_player_technology_level
-from . import scout_finalize as scout_finalize_command
-from . import scout_followups, scout_intel
-from . import scout_refresh as scout_refresh_command
-from . import scout_return as scout_return_command
-from . import scout_start as scout_start_command
 from .utils import calculate_distance, can_attack_target
 
 logger = logging.getLogger(__name__)

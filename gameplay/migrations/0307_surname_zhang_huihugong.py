@@ -7,7 +7,6 @@ from copy import deepcopy
 from pathlib import Path
 from typing import Any
 
-import yaml
 from django.conf import settings
 from django.core.files.storage import default_storage
 from django.db import migrations, transaction
@@ -32,9 +31,10 @@ EQUIPMENT_PAYLOADS: dict[str, dict[str, Any]] = {
 
 
 def _load_item_entries_by_key() -> dict[str, dict[str, Any]]:
+    from core.game_data.item_catalog import load_item_templates_by_key
+
     yaml_path = Path(settings.BASE_DIR) / "data" / "item_templates.yaml"
-    payload = yaml.safe_load(yaml_path.read_text(encoding="utf-8")) or {}
-    return {str(row["key"]): row for row in (payload.get("items") or []) if isinstance(row, dict) and row.get("key")}
+    return load_item_templates_by_key(yaml_path)
 
 
 def _store_compressed_webp(key: str, relative_source: str) -> str:

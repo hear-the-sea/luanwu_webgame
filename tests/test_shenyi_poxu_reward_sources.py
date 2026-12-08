@@ -4,18 +4,21 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-import yaml
+
+from core.game_data.item_catalog import load_item_templates_payload
 
 rules = import_module("gameplay.migrations.0201_shenyi_poxu_reward_sources")
 ITEMS = {
     row["key"]: row
-    for row in yaml.safe_load((Path(__file__).resolve().parents[1] / "data/item_templates.yaml").read_text())["items"]
+    for row in load_item_templates_payload((Path(__file__).resolve().parents[1] / "data/item_templates.yaml"))["items"]
 }
 CHESTS = (*rules.MISSION_CHESTS, rules.GUILD_CHEST)
+ACTIVE_CHESTS = tuple(key for key in CHESTS if key in ITEMS)
 
 
-@pytest.mark.parametrize("key", CHESTS)
+@pytest.mark.parametrize("key", ACTIVE_CHESTS)
 def test_legacy_reward_sources_removed_from_current_yaml_and_only_kunlun_drops_book(key):
+    assert "mission_chest_fengbang_tianmen" not in ITEMS
     payload = ITEMS[key]["effect_payload"]
     # 0303 已将《神意破虚》秘笈收敛为昆仑封天坛独占产出，封榜天门与帮会宗师秘匣不再产出
     assert rules.BOOK_KEY not in repr(payload)
@@ -54,7 +57,7 @@ def test_reward_migration_updates_only_target_chests_and_is_idempotent():
 
 
 @pytest.mark.django_db
-@pytest.mark.parametrize("key", CHESTS)
+@pytest.mark.parametrize("key", ACTIVE_CHESTS)
 def test_chests_can_grant_the_new_book_bound_to_source(django_user_model, monkeypatch, key):
     from gameplay.models import InventoryItem, ItemTemplate
     from gameplay.services.inventory import use as inventory_use

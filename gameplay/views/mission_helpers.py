@@ -11,7 +11,6 @@ from django.shortcuts import redirect
 from django.urls import reverse
 from django.utils import timezone
 
-from core.decorators import flash_unexpected_view_error
 from core.exceptions import GameError
 from core.utils import safe_int, sanitize_error_message
 from core.utils.locked_actions import (
@@ -20,6 +19,7 @@ from core.utils.locked_actions import (
     build_scoped_action_lock_key,
     release_scoped_action_lock,
 )
+from core.utils.view_error_mapping import flash_view_error
 from gameplay.models import MissionTemplate, ResourceType
 
 logger = logging.getLogger(__name__)
@@ -44,7 +44,7 @@ def handle_unexpected_mission_error(
     log_args: tuple[object, ...],
     logger_instance: logging.Logger | None = None,
 ) -> None:
-    flash_unexpected_view_error(
+    flash_view_error(
         request,
         exc,
         log_message=log_message,

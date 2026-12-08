@@ -14,6 +14,8 @@ from dataclasses import dataclass
 from types import MappingProxyType
 from typing import Any, Mapping, Sequence
 
+from core.config import RARITY_ORDER, RARITY_RANK
+
 
 class VirtualAssetError(ValueError):
     """Raised when a virtual asset definition or projection is invalid."""
@@ -40,8 +42,8 @@ VIRTUAL_PRESTIGE_BANDS = (
     "mythic",
 )
 
-VIRTUAL_RARITY_ORDER = ("black", "gray", "green", "red", "blue", "purple", "orange")
-VIRTUAL_RARITY_RANK = {rarity: index for index, rarity in enumerate(VIRTUAL_RARITY_ORDER)}
+VIRTUAL_RARITY_ORDER = RARITY_ORDER
+VIRTUAL_RARITY_RANK = dict(RARITY_RANK)
 VIRTUAL_RARE_COLORS = frozenset({"red", "purple", "orange"})
 
 

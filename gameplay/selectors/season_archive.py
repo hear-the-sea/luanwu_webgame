@@ -13,29 +13,23 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 
+from core.utils.cache_resilience import best_effort_cache_get, best_effort_cache_set
+from core.utils.infrastructure import CACHE_INFRASTRUCTURE_EXCEPTIONS
 from gameplay.models import ItemTemplate, SeasonAction, SeasonMember
 from gameplay.services.season.catalog import has_summon_catalog, reward_catalog
 from gameplay.services.season.playability_rules import playability_rules
 from gameplay.services.season.weekly_campaign import week_bounds, week_number
 from gameplay.services.utils.cache import CacheKeys
-from gameplay.services.utils.cache_exceptions import CACHE_INFRASTRUCTURE_EXCEPTIONS
 
 logger = logging.getLogger(__name__)
 
 
 def _safe_cache_get(key: str) -> Any:
-    try:
-        return cache.get(key)
-    except CACHE_INFRASTRUCTURE_EXCEPTIONS as exc:
-        logger.warning("Season archive cache.get failed: key=%s error=%s", key, exc, exc_info=True)
-        return None
+    return best_effort_cache_get(cache, key, logger=logger, component="season_archive")
 
 
 def _safe_cache_set(key: str, value: Any, timeout: int) -> None:
-    try:
-        cache.set(key, value, timeout=timeout)
-    except CACHE_INFRASTRUCTURE_EXCEPTIONS as exc:
-        logger.warning("Season archive cache.set failed: key=%s error=%s", key, exc, exc_info=True)
+    best_effort_cache_set(cache, key, value, timeout, logger=logger, component="season_archive")
 
 
 def _cache_ttl() -> int:

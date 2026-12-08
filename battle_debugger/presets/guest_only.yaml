@@ -6,7 +6,7 @@ description: "5个Lv100门客 vs 5个Lv100门客，测试门客互殴平衡性"
 
 attacker:
   guests:
-    - template: special_hero_dugu_qiubai
+    - template: hero_dugu_qiubai
       level: 100
       force: 500
       intellect: 300
@@ -37,7 +37,7 @@ attacker:
       skills:
         - dragon_roar
 
-    - template: special_hero_sao_di_seng
+    - template: hero_sao_di_seng
       level: 100
       archetype: civil
       force: 300
@@ -48,7 +48,7 @@ attacker:
       skills:
         - stratagem_burst
 
-    - template: hero_zhao_yun
+    - template: hist_sljnbc_0012
       level: 100
       force: 470
       intellect: 290
@@ -77,7 +77,7 @@ defender:
       agility: 160
       luck: 140
 
-    - template: special_hero_dongfang_bubai
+    - template: hero_dongfang_bubai
       level: 100
       force: 500
       intellect: 300

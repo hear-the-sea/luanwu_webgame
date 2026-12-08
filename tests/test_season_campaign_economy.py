@@ -7,6 +7,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from core.exceptions import GameError
+from core.game_data.item_catalog import load_item_templates_payload
 from gameplay.models import InventoryItem, ItemTemplate, Manor, PlayerTroop
 from gameplay.models.season import Season, SeasonFaction, SeasonMember, SeasonSite
 from gameplay.services.season.campaign_rewards import claim_final_locked, freeze_rankings_locked
@@ -477,7 +478,7 @@ def test_configuration_uses_existing_troop_and_technology_and_reward_keys():
     root = settings.BASE_DIR / "data"
     troops = yaml.safe_load((root / "troop_templates.yaml").read_text())["troops"]
     technology = yaml.safe_load((root / "technology_templates.yaml").read_text())["technologies"]
-    items = yaml.safe_load((root / "item_templates.yaml").read_text())["items"]
+    items = load_item_templates_payload((root / "item_templates.yaml"))["items"]
     assert set(config["economy"]["initial_troops"]) <= {row["key"] for row in troops}
     assert set(config["economy"]["technology_keys"]) <= {row["key"] for row in technology}
     assert set(config["rewards"]["winner_items"]) <= {row["key"] for row in items}

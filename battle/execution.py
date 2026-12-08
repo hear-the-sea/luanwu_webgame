@@ -42,7 +42,7 @@ from .random_context import (
     BattleRandomContext,
 )
 from .rewards import dispatch_battle_message, grant_battle_rewards
-from .simulation_core import simulate_battle
+from .simulation import simulate_battle
 
 _DEFAULT_ATTACKER_MANOR = object()
 

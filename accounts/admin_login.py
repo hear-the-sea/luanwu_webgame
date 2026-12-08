@@ -4,7 +4,12 @@ from django import forms
 from django.core.cache import cache
 from django.core.validators import validate_ipv46_address
 
-from .login_runtime import login_attempt_keys, login_lock_keys, normalize_login_throttle_username
+from .login_throttle import (
+    local_login_cache_delete,
+    login_attempt_keys,
+    login_lock_keys,
+    normalize_login_throttle_username,
+)
 
 
 class LoginRestrictionsClearError(Exception):
@@ -27,8 +32,6 @@ class ClearLoginRestrictionsForm(forms.Form):
 
 
 def clear_login_restrictions(*, username: str = "", ip: str = "") -> None:
-    from .views import _local_login_cache_delete
-
     if not username and not ip:
         raise ValueError("A username or IP address is required")
     keys = []
@@ -43,4 +46,4 @@ def clear_login_restrictions(*, username: str = "", ip: str = "") -> None:
     if cache.get_many(keys):
         raise LoginRestrictionsClearError("Login restriction keys remain after deletion")
     for key in keys:
-        _local_login_cache_delete(key)
+        local_login_cache_delete(key)

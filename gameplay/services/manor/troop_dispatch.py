@@ -5,6 +5,7 @@ from __future__ import annotations
 from django.utils import timezone
 
 from core.exceptions import TroopLoadoutError
+from core.utils.db_locks import self_lock_targets
 
 from ...models import Manor, PlayerTroop, TroopBankStorage
 
@@ -22,14 +23,14 @@ def deduct_dispatch_troops_locked(manor: Manor, loadout: dict[str, int]) -> None
 
     manor_troops = {
         troop.troop_template.key: troop
-        for troop in PlayerTroop.objects.select_for_update(of=("self",))
+        for troop in PlayerTroop.objects.select_for_update(of=self_lock_targets())
         .filter(manor=manor, troop_template__key__in=loadout)
         .select_related("troop_template")
         .order_by("troop_template_id")
     }
     bank_troops = {
         troop.troop_template.key: troop
-        for troop in TroopBankStorage.objects.select_for_update(of=("self",))
+        for troop in TroopBankStorage.objects.select_for_update(of=self_lock_targets())
         .filter(manor=manor, troop_template__key__in=loadout)
         .select_related("troop_template")
         .order_by("troop_template_id")

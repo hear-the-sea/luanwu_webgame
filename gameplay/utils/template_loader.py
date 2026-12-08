@@ -13,8 +13,9 @@ from typing import TYPE_CHECKING, Any, Dict, Iterable, List
 
 from django.conf import settings
 
+from core.game_data.item_catalog import load_item_templates_payload
 from core.utils.template_loader import load_templates_by_key
-from core.utils.yaml_loader import ensure_list, ensure_mapping, load_yaml_data
+from core.utils.yaml_loader import ensure_list, ensure_mapping
 
 if TYPE_CHECKING:
     from battle.models import TroopTemplate
@@ -85,12 +86,11 @@ def get_item_template_names_by_keys(keys: Iterable[str]) -> Dict[str, str]:
 
 @lru_cache(maxsize=1)
 def load_item_template_yaml_catalog() -> dict[str, dict[str, Any]]:
-    """读取并缓存 data/item_templates.yaml 中的物品定义映射。"""
-    raw = load_yaml_data(
+    """读取并缓存物品模板 YAML 配置（自动聚合 data/items/*.yaml）。"""
+    raw = load_item_templates_payload(
         ITEM_TEMPLATES_YAML_PATH,
-        logger=logger,
+        logger_override=logger,
         context="item templates catalog",
-        default={},
     )
     root = ensure_mapping(raw, logger=logger, context="item templates catalog root")
     items = ensure_list(root.get("items"), logger=logger, context="item templates catalog.items")

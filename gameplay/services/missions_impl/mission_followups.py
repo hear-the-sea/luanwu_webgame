@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Any, Dict, List, Mapping
 
-from common.utils.celery import safe_apply_async, safe_apply_async_with_dedup
+from core.utils.celery import safe_apply_async, safe_apply_async_with_dedup
 
 from .execution_launch_runtime import (
     dispatch_complete_mission_task_entry,

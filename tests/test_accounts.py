@@ -9,6 +9,7 @@ from django.test import RequestFactory, override_settings
 from django.urls import reverse
 from redis.exceptions import RedisError
 
+from accounts import login_throttle
 from accounts import views as account_views
 from accounts.forms import SignUpForm
 from gameplay.services.manor.core import ensure_manor
@@ -358,75 +359,75 @@ def _build_login_request(remote_addr: str = "127.0.0.1"):
 @pytest.mark.django_db
 def test_login_attempts_lock_after_limit(monkeypatch):
     cache.clear()
-    monkeypatch.setattr(account_views, "LOGIN_ATTEMPT_LIMIT", 3)
-    monkeypatch.setattr(account_views, "LOGIN_ATTEMPT_WINDOW", 60)
-    monkeypatch.setattr(account_views, "LOGIN_LOCKOUT_DURATION", 120)
+    monkeypatch.setattr(login_throttle, "LOGIN_ATTEMPT_LIMIT", 3)
+    monkeypatch.setattr(login_throttle, "LOGIN_ATTEMPT_WINDOW", 60)
+    monkeypatch.setattr(login_throttle, "LOGIN_LOCKOUT_DURATION", 120)
 
     request = _build_login_request()
 
-    assert account_views._record_failed_attempt(request, "tester") == 1
-    assert account_views._check_login_attempts(request, "tester")[0] is False
-    assert account_views._record_failed_attempt(request, "tester") == 2
-    assert account_views._check_login_attempts(request, "tester")[0] is False
+    assert login_throttle.record_failed_attempt(request, "tester") == 1
+    assert login_throttle.check_login_attempts(request, "tester")[0] is False
+    assert login_throttle.record_failed_attempt(request, "tester") == 2
+    assert login_throttle.check_login_attempts(request, "tester")[0] is False
 
-    assert account_views._record_failed_attempt(request, "tester") == 3
-    is_locked, _remaining = account_views._check_login_attempts(request, "tester")
+    assert login_throttle.record_failed_attempt(request, "tester") == 3
+    is_locked, _remaining = login_throttle.check_login_attempts(request, "tester")
     assert is_locked is True
 
 
 @pytest.mark.django_db
 def test_clear_login_attempts_removes_lock(monkeypatch):
     cache.clear()
-    monkeypatch.setattr(account_views, "LOGIN_ATTEMPT_LIMIT", 2)
-    monkeypatch.setattr(account_views, "LOGIN_ATTEMPT_WINDOW", 60)
-    monkeypatch.setattr(account_views, "LOGIN_LOCKOUT_DURATION", 120)
+    monkeypatch.setattr(login_throttle, "LOGIN_ATTEMPT_LIMIT", 2)
+    monkeypatch.setattr(login_throttle, "LOGIN_ATTEMPT_WINDOW", 60)
+    monkeypatch.setattr(login_throttle, "LOGIN_LOCKOUT_DURATION", 120)
 
     request = _build_login_request(remote_addr="10.0.0.2")
-    account_views._record_failed_attempt(request, "tester2")
-    account_views._record_failed_attempt(request, "tester2")
-    assert account_views._check_login_attempts(request, "tester2")[0] is True
+    login_throttle.record_failed_attempt(request, "tester2")
+    login_throttle.record_failed_attempt(request, "tester2")
+    assert login_throttle.check_login_attempts(request, "tester2")[0] is True
 
-    account_views._clear_login_attempts(request, "tester2")
-    assert account_views._check_login_attempts(request, "tester2")[0] is False
+    login_throttle.clear_login_attempts(request, "tester2")
+    assert login_throttle.check_login_attempts(request, "tester2")[0] is False
 
 
 @pytest.mark.django_db
 def test_clear_login_attempts_can_preserve_ip_bucket(monkeypatch):
     cache.clear()
-    monkeypatch.setattr(account_views, "LOGIN_ATTEMPT_LIMIT", 2)
-    monkeypatch.setattr(account_views, "LOGIN_IP_ATTEMPT_LIMIT", 2)
-    monkeypatch.setattr(account_views, "LOGIN_ATTEMPT_WINDOW", 60)
-    monkeypatch.setattr(account_views, "LOGIN_LOCKOUT_DURATION", 120)
+    monkeypatch.setattr(login_throttle, "LOGIN_ATTEMPT_LIMIT", 2)
+    monkeypatch.setattr(login_throttle, "LOGIN_IP_ATTEMPT_LIMIT", 2)
+    monkeypatch.setattr(login_throttle, "LOGIN_ATTEMPT_WINDOW", 60)
+    monkeypatch.setattr(login_throttle, "LOGIN_LOCKOUT_DURATION", 120)
 
     request = _build_login_request(remote_addr="10.0.0.22")
-    account_views._record_failed_attempt(request, "tester_ip_preserved")
-    account_views._record_failed_attempt(request, "tester_ip_preserved")
+    login_throttle.record_failed_attempt(request, "tester_ip_preserved")
+    login_throttle.record_failed_attempt(request, "tester_ip_preserved")
 
-    ip_key, username_key = account_views._get_login_attempt_key(request, "tester_ip_preserved")
-    ip_lock_key, username_lock_key = account_views._get_login_lock_key(request, "tester_ip_preserved")
+    ip_key, username_key = login_throttle.get_login_attempt_key(request, "tester_ip_preserved")
+    ip_lock_key, username_lock_key = login_throttle.get_login_lock_key(request, "tester_ip_preserved")
 
-    account_views._clear_login_attempts(request, "tester_ip_preserved", clear_ip=False)
+    login_throttle.clear_login_attempts(request, "tester_ip_preserved", clear_ip=False)
 
     assert cache.get(username_key) is None
     assert cache.get(username_lock_key) is None
     assert cache.get(ip_key) is not None
     assert cache.get(ip_lock_key) is not None
-    assert account_views._check_login_attempts(request, "another_user")[0] is True
+    assert login_throttle.check_login_attempts(request, "another_user")[0] is True
 
 
 @pytest.mark.django_db
 def test_login_view_preserves_ip_bucket_after_success(client, monkeypatch):
     cache.clear()
-    monkeypatch.setattr(account_views, "LOGIN_ATTEMPT_LIMIT", 3)
-    monkeypatch.setattr(account_views, "LOGIN_ATTEMPT_WINDOW", 60)
-    monkeypatch.setattr(account_views, "LOGIN_LOCKOUT_DURATION", 120)
+    monkeypatch.setattr(login_throttle, "LOGIN_ATTEMPT_LIMIT", 3)
+    monkeypatch.setattr(login_throttle, "LOGIN_ATTEMPT_WINDOW", 60)
+    monkeypatch.setattr(login_throttle, "LOGIN_LOCKOUT_DURATION", 120)
 
     user = User.objects.create_user(username="login_success_user", password="StrongPass123!")
     request = _build_login_request(remote_addr="10.0.0.30")
-    ip_key, username_key = account_views._get_login_attempt_key(request, user.username)
-    ip_lock_key, username_lock_key = account_views._get_login_lock_key(request, user.username)
+    ip_key, username_key = login_throttle.get_login_attempt_key(request, user.username)
+    ip_lock_key, username_lock_key = login_throttle.get_login_lock_key(request, user.username)
 
-    assert account_views._record_failed_attempt(request, user.username) == 1
+    assert login_throttle.record_failed_attempt(request, user.username) == 1
     assert cache.get(ip_key) == 1
 
     response = client.post(
@@ -440,7 +441,7 @@ def test_login_view_preserves_ip_bucket_after_success(client, monkeypatch):
     assert cache.get(username_lock_key) is None
     assert cache.get(ip_key) == 1
     assert cache.get(ip_lock_key) is None
-    assert account_views._check_login_attempts(request, "another_user")[0] is False
+    assert login_throttle.check_login_attempts(request, "another_user")[0] is False
 
 
 @pytest.mark.parametrize(
@@ -454,41 +455,41 @@ def test_login_view_preserves_ip_bucket_after_success(client, monkeypatch):
 def test_login_throttle_keys_normalize_equivalent_usernames(left, right):
     request = _build_login_request(remote_addr="10.0.0.31")
 
-    assert account_views._get_login_attempt_key(request, left) == account_views._get_login_attempt_key(request, right)
-    assert account_views._get_login_lock_key(request, left) == account_views._get_login_lock_key(request, right)
+    assert login_throttle.get_login_attempt_key(request, left) == login_throttle.get_login_attempt_key(request, right)
+    assert login_throttle.get_login_lock_key(request, left) == login_throttle.get_login_lock_key(request, right)
 
 
 @pytest.mark.django_db
 def test_check_login_attempts_respects_username_lock(monkeypatch):
     request = _build_login_request(remote_addr="10.0.0.8")
-    _ip_lock_key, username_lock_key = account_views._get_login_lock_key(request, "locked_user")
+    _ip_lock_key, username_lock_key = login_throttle.get_login_lock_key(request, "locked_user")
 
     def fake_cache_get(key, default=None):
         if key == username_lock_key:
             return 1
         return default
 
-    monkeypatch.setattr(account_views.cache, "get", fake_cache_get)
-    monkeypatch.setattr(account_views.cache, "ttl", lambda _key: 60, raising=False)
+    monkeypatch.setattr(login_throttle.cache, "get", fake_cache_get)
+    monkeypatch.setattr(login_throttle.cache, "ttl", lambda _key: 60, raising=False)
 
-    assert account_views._check_login_attempts(request, "locked_user")[0] is True
+    assert login_throttle.check_login_attempts(request, "locked_user")[0] is True
 
 
 @pytest.mark.django_db
 def test_check_login_attempts_fallback_ttl_when_cache_ttl_invalid(monkeypatch):
     request = _build_login_request(remote_addr="10.0.0.9")
-    ip_lock_key, _username_lock_key = account_views._get_login_lock_key(request, "locked_user_2")
+    ip_lock_key, _username_lock_key = login_throttle.get_login_lock_key(request, "locked_user_2")
 
     def fake_cache_get(key, default=None):
         if key == ip_lock_key:
             return 1
         return default
 
-    monkeypatch.setattr(account_views.cache, "get", fake_cache_get)
-    monkeypatch.setattr(account_views.cache, "ttl", lambda _key: -1, raising=False)
-    monkeypatch.setattr(account_views, "LOGIN_LOCKOUT_DURATION", 123)
+    monkeypatch.setattr(login_throttle.cache, "get", fake_cache_get)
+    monkeypatch.setattr(login_throttle.cache, "ttl", lambda _key: -1, raising=False)
+    monkeypatch.setattr(login_throttle, "LOGIN_LOCKOUT_DURATION", 123)
 
-    is_locked, ttl = account_views._check_login_attempts(request, "locked_user_2")
+    is_locked, ttl = login_throttle.check_login_attempts(request, "locked_user_2")
     assert is_locked is True
     assert ttl == 123
 
@@ -499,13 +500,13 @@ def test_increment_attempt_counter_fail_closed_on_incr_error_in_production(monke
     """生产环境下 cache.incr 失败时 fail-closed，返回 LOGIN_ATTEMPT_LIMIT 触发锁定。"""
     key = "login_attempts:test-corrupt"
 
-    monkeypatch.setattr(account_views.cache, "add", lambda *args, **kwargs: False)
+    monkeypatch.setattr(login_throttle.cache, "add", lambda *args, **kwargs: False)
     monkeypatch.setattr(
-        account_views.cache, "incr", lambda *_args, **_kwargs: (_ for _ in ()).throw(ConnectionError("no incr"))
+        login_throttle.cache, "incr", lambda *_args, **_kwargs: (_ for _ in ()).throw(ConnectionError("no incr"))
     )
 
-    attempts = account_views._increment_attempt_counter(key)
-    assert attempts == account_views.LOGIN_ATTEMPT_LIMIT
+    attempts = login_throttle.increment_attempt_counter(key)
+    assert attempts == login_throttle.LOGIN_ATTEMPT_LIMIT
 
 
 @pytest.mark.django_db
@@ -515,14 +516,14 @@ def test_increment_attempt_counter_debug_fallback_resets_on_non_numeric_cache_va
     key = "login_attempts:test-corrupt-debug"
     set_mock = Mock()
 
-    monkeypatch.setattr(account_views.cache, "add", lambda *args, **kwargs: False)
+    monkeypatch.setattr(login_throttle.cache, "add", lambda *args, **kwargs: False)
     monkeypatch.setattr(
-        account_views.cache, "incr", lambda *_args, **_kwargs: (_ for _ in ()).throw(ConnectionError("no incr"))
+        login_throttle.cache, "incr", lambda *_args, **_kwargs: (_ for _ in ()).throw(ConnectionError("no incr"))
     )
-    monkeypatch.setattr(account_views.cache, "get", lambda *_args, **_kwargs: "not-a-number")
-    monkeypatch.setattr(account_views.cache, "set", set_mock)
+    monkeypatch.setattr(login_throttle.cache, "get", lambda *_args, **_kwargs: "not-a-number")
+    monkeypatch.setattr(login_throttle.cache, "set", set_mock)
 
-    attempts = account_views._increment_attempt_counter(key)
+    attempts = login_throttle.increment_attempt_counter(key)
     assert attempts == 1
     set_mock.assert_called_once()
     assert set_mock.call_args[0][1] == 1
@@ -535,29 +536,29 @@ def test_increment_attempt_counter_fail_closed_when_cache_add_raises_in_producti
     key = "login_attempts:test-cache-error"
 
     monkeypatch.setattr(
-        account_views.cache, "add", lambda *args, **kwargs: (_ for _ in ()).throw(ConnectionError("add fail"))
+        login_throttle.cache, "add", lambda *args, **kwargs: (_ for _ in ()).throw(ConnectionError("add fail"))
     )
 
-    attempts = account_views._increment_attempt_counter(key)
-    assert attempts == account_views.LOGIN_ATTEMPT_LIMIT
+    attempts = login_throttle.increment_attempt_counter(key)
+    assert attempts == login_throttle.LOGIN_ATTEMPT_LIMIT
 
 
 @pytest.mark.django_db
 def test_check_login_attempts_uses_local_lock_when_cache_get_errors(monkeypatch):
     request = _build_login_request(remote_addr="10.0.0.10")
-    ip_lock_key, _username_lock_key = account_views._get_login_lock_key(request, "tester")
-    account_views._LOCAL_LOGIN_CACHE.clear()
-    account_views._local_login_cache_set(ip_lock_key, 1, timeout=account_views.LOGIN_LOCKOUT_DURATION)
+    ip_lock_key, _username_lock_key = login_throttle.get_login_lock_key(request, "tester")
+    login_throttle._LOCAL_LOGIN_CACHE.clear()
+    login_throttle.local_login_cache_set(ip_lock_key, 1, timeout=login_throttle.LOGIN_LOCKOUT_DURATION)
 
     monkeypatch.setattr(
-        account_views.cache,
+        login_throttle.cache,
         "get",
         lambda *_args, **_kwargs: (_ for _ in ()).throw(ConnectionError("cache down")),
     )
 
-    is_locked, ttl = account_views._check_login_attempts(request, "tester")
+    is_locked, ttl = login_throttle.check_login_attempts(request, "tester")
     assert is_locked is True
-    assert ttl == account_views.LOGIN_LOCKOUT_DURATION
+    assert ttl == login_throttle.LOGIN_LOCKOUT_DURATION
 
 
 @pytest.mark.django_db
@@ -565,42 +566,42 @@ def test_check_login_attempts_uses_local_lock_when_cache_get_errors(monkeypatch)
 def test_record_failed_attempt_fail_closed_when_cache_ops_fail_in_production(monkeypatch):
     """生产环境下 cache.add 抛异常时 fail-closed：首次尝试即返回 LOGIN_ATTEMPT_LIMIT 并触发锁定。"""
     request = _build_login_request(remote_addr="10.0.0.13")
-    account_views._LOCAL_LOGIN_CACHE.clear()
-    monkeypatch.setattr(account_views, "LOGIN_ATTEMPT_LIMIT", 2)
-    monkeypatch.setattr(account_views, "LOGIN_ATTEMPT_WINDOW", 60)
-    monkeypatch.setattr(account_views, "LOGIN_LOCKOUT_DURATION", 120)
+    login_throttle._LOCAL_LOGIN_CACHE.clear()
+    monkeypatch.setattr(login_throttle, "LOGIN_ATTEMPT_LIMIT", 2)
+    monkeypatch.setattr(login_throttle, "LOGIN_ATTEMPT_WINDOW", 60)
+    monkeypatch.setattr(login_throttle, "LOGIN_LOCKOUT_DURATION", 120)
     monkeypatch.setattr(
-        account_views.cache,
+        login_throttle.cache,
         "add",
         lambda *_args, **_kwargs: (_ for _ in ()).throw(ConnectionError("cache add down")),
     )
 
     # 首次 cache.add 失败 → fail-closed → 返回 LOGIN_ATTEMPT_LIMIT(2) → 触发锁定
-    result = account_views._record_failed_attempt(request, "tester_fail_closed")
-    assert result == account_views.LOGIN_ATTEMPT_LIMIT
-    assert account_views._check_login_attempts(request, "tester_fail_closed")[0] is True
+    result = login_throttle.record_failed_attempt(request, "tester_fail_closed")
+    assert result == login_throttle.LOGIN_ATTEMPT_LIMIT
+    assert login_throttle.check_login_attempts(request, "tester_fail_closed")[0] is True
 
 
 @pytest.mark.django_db
 def test_check_login_attempts_fallback_ttl_when_cache_ttl_errors(monkeypatch):
     request = _build_login_request(remote_addr="10.0.0.11")
-    ip_lock_key, _username_lock_key = account_views._get_login_lock_key(request, "locked_user_3")
+    ip_lock_key, _username_lock_key = login_throttle.get_login_lock_key(request, "locked_user_3")
 
     def fake_cache_get(key, default=None):
         if key == ip_lock_key:
             return 1
         return default
 
-    monkeypatch.setattr(account_views.cache, "get", fake_cache_get)
+    monkeypatch.setattr(login_throttle.cache, "get", fake_cache_get)
     monkeypatch.setattr(
-        account_views.cache,
+        login_throttle.cache,
         "ttl",
         lambda *_args, **_kwargs: (_ for _ in ()).throw(ConnectionError("ttl fail")),
         raising=False,
     )
-    monkeypatch.setattr(account_views, "LOGIN_LOCKOUT_DURATION", 321)
+    monkeypatch.setattr(login_throttle, "LOGIN_LOCKOUT_DURATION", 321)
 
-    is_locked, ttl = account_views._check_login_attempts(request, "locked_user_3")
+    is_locked, ttl = login_throttle.check_login_attempts(request, "locked_user_3")
     assert is_locked is True
     assert ttl == 321
 
@@ -609,13 +610,13 @@ def test_check_login_attempts_fallback_ttl_when_cache_ttl_errors(monkeypatch):
 def test_clear_login_attempts_tolerates_cache_delete_errors(monkeypatch):
     request = _build_login_request(remote_addr="10.0.0.12")
     delete_mock = Mock(side_effect=ConnectionError("delete fail"))
-    monkeypatch.setattr(account_views.cache, "delete", delete_mock)
-    account_views._LOCAL_LOGIN_CACHE.clear()
-    account_views._local_login_cache_set("login_attempts:ip:10.0.0.12", 2, timeout=60)
+    monkeypatch.setattr(login_throttle.cache, "delete", delete_mock)
+    login_throttle._LOCAL_LOGIN_CACHE.clear()
+    login_throttle.local_login_cache_set("login_attempts:ip:10.0.0.12", 2, timeout=60)
 
-    account_views._clear_login_attempts(request, "tester")
+    login_throttle.clear_login_attempts(request, "tester")
     assert delete_mock.call_count >= 2
-    assert not account_views._LOCAL_LOGIN_CACHE
+    assert not login_throttle._LOCAL_LOGIN_CACHE
 
 
 @pytest.mark.django_db
@@ -623,13 +624,13 @@ def test_check_login_attempts_runtime_marker_cache_get_bubbles_up(monkeypatch):
     request = _build_login_request(remote_addr="10.0.0.14")
 
     monkeypatch.setattr(
-        account_views.cache,
+        login_throttle.cache,
         "get",
         lambda *_args, **_kwargs: (_ for _ in ()).throw(RuntimeError("cache down")),
     )
 
     with pytest.raises(RuntimeError, match="cache down"):
-        account_views._check_login_attempts(request, "tester_runtime_marker")
+        login_throttle.check_login_attempts(request, "tester_runtime_marker")
 
 
 @pytest.mark.django_db
@@ -637,8 +638,8 @@ def test_increment_attempt_counter_runtime_marker_cache_add_bubbles_up(monkeypat
     key = "login_attempts:test-runtime-marker"
 
     monkeypatch.setattr(
-        account_views.cache, "add", lambda *args, **kwargs: (_ for _ in ()).throw(RuntimeError("cache add down"))
+        login_throttle.cache, "add", lambda *args, **kwargs: (_ for _ in ()).throw(RuntimeError("cache add down"))
     )
 
     with pytest.raises(RuntimeError, match="cache add down"):
-        account_views._increment_attempt_counter(key)
+        login_throttle.increment_attempt_counter(key)

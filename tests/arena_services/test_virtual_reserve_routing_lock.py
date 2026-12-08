@@ -49,3 +49,14 @@ def test_replenishment_fails_closed_when_routing_lock_cannot_be_acquired(monkeyp
 
     assert result == ReserveReplenishmentResult(0, 0, 0, 0, 0)
     assert not demand.reserve_members.exists()
+
+
+@pytest.mark.django_db(transaction=True)
+def test_replenishment_owns_atomic_transaction_for_routing_lock():
+    demand = _create_tournament_demand()
+
+    # Must acquire lock_virtual_player_routing() inside its own atomic block
+    # without requiring the caller to wrap replenish_virtual_reserve().
+    result = replenish_virtual_reserve(demand.id, now=timezone.now())
+
+    assert isinstance(result, ReserveReplenishmentResult)

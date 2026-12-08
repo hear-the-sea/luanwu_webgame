@@ -12,12 +12,11 @@ from django.utils import timezone
 
 from core.utils import safe_non_negative_int
 from core.utils.degradation import CACHE_FALLBACK, REDIS_FAILURE, record_degradation
-from core.utils.infrastructure import INFRASTRUCTURE_EXCEPTIONS
+from core.utils.infrastructure import CACHE_INFRASTRUCTURE_EXCEPTIONS, INFRASTRUCTURE_EXCEPTIONS
 from gameplay.services.online_presence_backend import ONLINE_USERS_TTL_SECONDS, count_online_users
 from gameplay.services.online_presence_backend import (
     get_redis_connection_if_supported as _get_redis_connection_if_supported,
 )
-from gameplay.services.utils.cache_exceptions import CACHE_INFRASTRUCTURE_EXCEPTIONS
 
 logger = logging.getLogger(__name__)
 
@@ -70,19 +69,6 @@ def get_redis_connection(*_args: Any, **_kwargs: Any):
     return _get_redis_connection_if_supported()
 
 
-def _safe_cache_get(key: str, default=None):
-    if _stats_cache_circuit_is_open():
-        return default
-    try:
-        value = cache.get(key, default)
-    except CACHE_INFRASTRUCTURE_EXCEPTIONS:
-        _trip_stats_cache_circuit()
-        logger.warning("Failed to read cache key: %s", key, exc_info=True)
-        return default
-    _clear_stats_cache_circuit()
-    return value
-
-
 def _safe_cache_set(key: str, value, timeout: int) -> None:
     if _stats_cache_circuit_is_open():
         return
@@ -91,16 +77,6 @@ def _safe_cache_set(key: str, value, timeout: int) -> None:
     except CACHE_INFRASTRUCTURE_EXCEPTIONS:
         _trip_stats_cache_circuit()
         logger.warning("Failed to write cache key: %s", key, exc_info=True)
-
-
-def _safe_cache_delete(key: str) -> None:
-    if _stats_cache_circuit_is_open():
-        return
-    try:
-        cache.delete(key)
-    except CACHE_INFRASTRUCTURE_EXCEPTIONS:
-        _trip_stats_cache_circuit()
-        logger.warning("Failed to delete cache key: %s", key, exc_info=True)
 
 
 def _cleanup_local_stats_cache(now: float) -> None:
@@ -218,10 +194,6 @@ def load_online_user_count() -> int:
     try:
         online_count = _load_online_user_count_from_redis()
     except NotImplementedError:
-        if not cache_available:
-            local_fallback = _get_local_stats_cache(ONLINE_USERS_CACHE_KEY)
-            if local_fallback is not None:
-                return local_fallback
         online_count = _load_online_user_count_from_db()
         _persist_stat_cache(ONLINE_USERS_CACHE_KEY, online_count, timeout=ONLINE_USERS_FALLBACK_CACHE_TIMEOUT)
         return online_count

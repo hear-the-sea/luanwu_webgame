@@ -1,6 +1,6 @@
 import pytest
 
-from core.utils.yaml_schema import get_supported_yaml_configs, validate_arena_ring_rules
+from core.utils.yaml_validators import get_supported_yaml_configs, validate_arena_ring_rules
 from gameplay.services.arena import ring_rules
 
 

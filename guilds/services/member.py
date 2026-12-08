@@ -659,22 +659,3 @@ def transfer_leadership(current_leader_member, new_leader_member):
             new_leader_user_id,
         )
     )
-
-
-def get_member_rankings(guild, ranking_type="total"):
-    """
-    获取成员排行榜
-
-    Args:
-        guild: Guild对象
-        ranking_type: 'total'(总贡献) 或 'weekly'(本周贡献)
-
-    Returns:
-        QuerySet
-    """
-    members = guild.members.filter(is_active=True).select_related("user", "user__manor")
-
-    if ranking_type == "weekly":
-        return members.order_by("-weekly_contribution", "-total_contribution")[:10]
-    else:
-        return members.order_by("-total_contribution", "-joined_at")[:10]

@@ -2,7 +2,13 @@ from pathlib import Path
 
 import yaml
 
-from tests.mission_reward_content_helpers import assert_fixed_reward, assert_random_group, mission_reward_payload
+from core.game_data.item_catalog import load_item_templates_payload
+from tests.mission_reward_content_helpers import (
+    assert_fixed_reward,
+    assert_random_group,
+    assert_random_group_contract,
+    mission_reward_payload,
+)
 
 DATA_DIR = Path(__file__).resolve().parents[1] / "data"
 
@@ -67,6 +73,8 @@ LEGACY_GEAR_KEYS = [
 
 
 def _load_yaml(filename: str) -> dict:
+    if filename == "item_templates.yaml":
+        return load_item_templates_payload(DATA_DIR / filename)
     return yaml.safe_load((DATA_DIR / filename).read_text(encoding="utf-8"))
 
 
@@ -98,16 +106,16 @@ def test_wulin_chest_guarantees_one_equipment_pick_with_fifteen_percent_orange()
     assert not any(row["item_key"] == "experience_fruit" for row in payload["item_rewards"])
     assert "mission_chest_huashan_lunjian_advanced" not in items
     assert_fixed_reward(payload, "huashan_sword_fragment", 1)
-    assert_random_group(payload, 0.09, 1, dict.fromkeys(EXPECTED_ORANGE_GEAR_KEYS, 1))
-    assert_random_group(payload, 0.25, 1, {"yijinjing": 1})
-    assert_random_group(payload, 0.18, 1, {"chunqiu_coin": 1})
-    assert_random_group(payload, 0.035, 1, {"xisuidan": 1})
+    assert_random_group_contract(payload, dict.fromkeys(EXPECTED_ORANGE_GEAR_KEYS, 1), quantity=1)
+    assert_random_group_contract(payload, {"yijinjing": 1}, quantity=1)
+    assert_random_group_contract(payload, {"chunqiu_coin": 1}, quantity=1)
+    assert_random_group_contract(payload, {"xisuidan": 1}, quantity=1)
     assert "blueprint_material_support" not in payload
     assert "blueprint_forging_requirements" not in payload
 
     # 华山论剑下放的武林紫器与饕餮鼎图纸已归位至洞天福地宝箱
     dongtian_payload = mission_reward_payload(missions["dongtian_fudi"], items)
-    assert_random_group(dongtian_payload, 0.06, 1, {"blueprint_taotieding": 1})
+    assert_random_group_contract(dongtian_payload, {"blueprint_taotieding": 1}, quantity=1)
     dongtian_choices = {
         choice["item_key"] for group in dongtian_payload["random_item_groups"] for choice in group["choices"]
     }

@@ -80,7 +80,10 @@ jobs:
 
       - name: Lint (flake8)
         run: |
-          python -m flake8 --jobs=1 accounts battle gameplay guests guilds trade core websocket config tests scripts battle_debugger
+          python -m flake8 --jobs=1 accounts battle common gameplay guests guilds trade core websocket config tests scripts battle_debugger
+
+      - name: Check import cycles
+        run: python scripts/check_import_cycles.py
 
       - name: Type check (mypy)
         env:
@@ -89,7 +92,7 @@ jobs:
           DJANGO_SECRET_KEY: "ci-only-not-a-real-secret-key-change-me-1234567890"
           DJANGO_STRICT_INFRA_CONFIG: "0"
         run: |
-          python -m mypy accounts battle common config core gameplay guests guilds tasks trade websocket
+          python -m mypy accounts battle common config core gameplay guests guilds trade websocket
 
       - name: Unit Tests (pytest)
         env:
@@ -135,7 +138,7 @@ jobs:
   #   - core/utils/cache_lock.py          → 分布式锁行为（locmem 是进程内锁）
   #   - gameplay/services/arena/**        → 并发状态机（依赖 select_for_update 行锁）
   #   - gameplay/models/arena.py          → DB 约束变更（MySQL 约束在 SQLite 下部分不生效）
-  #   - common/utils/celery.py            → 任务调度（broker 行为需真实 Redis）
+  #   - core/utils/celery.py              → 任务调度（broker 行为需真实 Redis）
   #   - 任何含 select_for_update() 的路径  → SQLite 下 select_for_update 是 no-op
   #   - 任何含分布式锁（cache_lock）的路径  → 跨进程互斥需真实 Redis
   #
@@ -292,128 +295,3 @@ jobs:
         with:
           name: coverage-integration-${{ matrix.suite }}
           path: coverage-integration-${{ matrix.suite }}.xml
-
-  gate-d1:
-    name: gate-d1
-    if: ${{ github.event_name == 'push' && needs.integration-tests.result == 'success' }}
-    needs: integration-tests
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
-
-    services:
-      mysql:
-        image: mysql:8.4
-        env:
-          MYSQL_DATABASE: webgame
-          MYSQL_USER: webgame
-          MYSQL_PASSWORD: webgame
-          MYSQL_ROOT_PASSWORD: root
-        ports:
-          - 3306:3306
-        options: >-
-          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot"
-          --health-interval=10s
-          --health-timeout=5s
-          --health-retries=10
-      redis:
-        image: redis:7-alpine
-        ports:
-          - 6379:6379
-        options: >-
-          --health-cmd="redis-cli ping"
-          --health-interval=10s
-          --health-timeout=5s
-          --health-retries=10
-
-    env:
-      DJANGO_DEBUG: "0"
-      DJANGO_ALLOWED_HOSTS: "localhost,127.0.0.1"
-      DJANGO_SECRET_KEY: "ci-only-not-a-real-secret-key-change-me-1234567890"
-      DJANGO_STRICT_INFRA_CONFIG: "0"
-      DJANGO_SECURE_SSL_REDIRECT: "0"
-      DJANGO_TEST_USE_ENV_SERVICES: "1"
-      DJANGO_DB_ENGINE: "django.db.backends.mysql"
-      DJANGO_DB_NAME: "webgame"
-      DJANGO_DB_USER: "root"
-      DJANGO_DB_PASSWORD: "root"
-      DJANGO_DB_HOST: "127.0.0.1"
-      DJANGO_DB_PORT: "3306"
-      REDIS_URL: "redis://127.0.0.1:6379"
-      REDIS_BROKER_URL: "redis://127.0.0.1:6379/0"
-      REDIS_RESULT_URL: "redis://127.0.0.1:6379/0"
-      REDIS_CHANNEL_URL: "redis://127.0.0.1:6379/1"
-      REDIS_CACHE_URL: "redis://127.0.0.1:6379/2"
-
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-          cache: "pip"
-
-      - name: Install dependencies
-        run: |
-          python -m pip install --upgrade pip
-          if [ ! -f requirements-dev.lock.txt ]; then
-            echo "requirements-dev.lock.txt is required for CI" >&2
-            exit 1
-          fi
-          python -m pip install -r requirements-dev.lock.txt
-          python -m pip check
-
-      - name: Install service probe CLI tools
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y mysql-client redis-tools
-
-      - name: Wait for MySQL and Redis
-        run: |
-          ready=0
-          for i in {1..30}; do
-            if nc -z 127.0.0.1 3306 && nc -z 127.0.0.1 6379; then
-              ready=1
-              break
-            fi
-            sleep 2
-          done
-          if [ "$ready" -ne 1 ]; then
-            echo "MySQL or Redis did not become ready within 60 seconds" >&2
-            nc -vz 127.0.0.1 3306 || true
-            nc -vz 127.0.0.1 6379 || true
-            exit 1
-          fi
-
-      - name: Generate commit-bound Gate D1 evidence
-        run: |
-          set -o pipefail
-          make gate-d1-evidence \
-            GATE_D1_EVIDENCE_OUTPUT="test-results/gate-d1/gate-d1-${GITHUB_SHA}.yaml" \
-            GATE_D1_EXPECTED_COMMIT="${GITHUB_SHA}" 2>&1 | tee /tmp/gate-d1.log
-          make verify-gate-d1-evidence \
-            GATE_D1_EVIDENCE_OUTPUT="test-results/gate-d1/gate-d1-${GITHUB_SHA}.yaml" \
-            GATE_D1_EXPECTED_COMMIT="${GITHUB_SHA}" 2>&1 | tee -a /tmp/gate-d1.log
-
-      - name: Upload Gate D1 Diagnostics
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: gate-d1-diagnostics-${{ github.sha }}
-          path: /tmp/gate-d1.log
-          if-no-files-found: ignore
-          retention-days: 7
-
-      - name: Upload commit-bound Gate D1 evidence
-        uses: actions/upload-artifact@v4
-        with:
-          name: gate-d1-evidence-${{ github.sha }}
-          path: test-results/gate-d1/gate-d1-${{ github.sha }}.yaml
-          if-no-files-found: error
-          retention-days: 30
-
-  # Gate D1 runs only after the broad integration matrix succeeds. This keeps
-  # a failing integration run from spending another hour on overlapping
-  # evidence suites; the integration artifacts remain the failure diagnostic.

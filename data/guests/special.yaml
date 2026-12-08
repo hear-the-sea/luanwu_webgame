@@ -700,20 +700,6 @@ heroes:
         agility: 42
         luck: 162
         base_hp: 72000
-  red:
-    - key: task_barbarian_vanguard
-      name: 蛮族先锋统领
-      archetype: military
-      recruitable: false
-      default_gender: male
-      avatar: monkey/任务/座山雕.png
-      custom_stats:
-        force: 228
-        intellect: 104
-        defense: 188
-        agility: 136
-        luck: 82
-        base_hp: 2400
   orange:
     - key: task_wanxian_nangong_lie
       name: 南宫烈

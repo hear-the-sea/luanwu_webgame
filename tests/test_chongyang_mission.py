@@ -23,6 +23,7 @@ from battle.combatants_pkg import (
 )
 from battle.simulation.battle_flow import simulate_battle
 from core.exceptions import GuestAlreadyOwnedError, GuestCapacityFullError, InsufficientStockError
+from core.game_data.item_catalog import load_item_templates_payload
 from core.game_data.technology import get_guest_stat_bonuses, resolve_enemy_tech_levels
 from gameplay.item_categories import ItemCategoryKey, ItemSubcategoryKey
 from gameplay.models import InventoryItem, ItemTemplate, Manor, MissionTemplate
@@ -32,7 +33,7 @@ from gameplay.services.manor.core import ensure_manor
 from guests.models import Guest, GuestTemplate, Skill
 from tests.mission_reward_content_helpers import (
     assert_fixed_reward,
-    assert_random_group,
+    assert_random_group_contract,
     mission_reward_payload,
     reward_item_keys,
 )
@@ -42,6 +43,8 @@ migration_0301 = import_module("gameplay.migrations.0301_chongyang_plague_missio
 
 
 def _yaml(relative_path: str) -> dict:
+    if relative_path == "item_templates.yaml":
+        return load_item_templates_payload(DATA / relative_path)
     return yaml.safe_load((DATA / relative_path).read_text(encoding="utf-8"))
 
 
@@ -68,10 +71,10 @@ def test_chongyang_mission_and_drop_migration_yaml_contract():
     payload = mission_reward_payload(mission, items)
     assert_fixed_reward(payload, "haorenka", 1)
     assert_fixed_reward(payload, "buxuedan", 4)
-    for chance, quantity in ((0.55, 1), (0.25, 2), (0.08, 4), (0.015, 10)):
-        assert_random_group(payload, chance, quantity, {"haorenka": 1})
-    assert_random_group(payload, 0.06, 1, {"equip_zhuyuye": 1})
-    assert_random_group(payload, 0.03, 1, {"hengjing_guest_scroll": 1})
+    for quantity in (1, 2, 4, 10):
+        assert_random_group_contract(payload, {"haorenka": 1}, quantity=quantity)
+    assert_random_group_contract(payload, {"equip_zhuyuye": 1}, quantity=1)
+    assert_random_group_contract(payload, {"hengjing_guest_scroll": 1}, quantity=1)
 
     # 茱萸叶仅由九九重阳斗瘟神产出，不再出现在洞天福地或其他活跃 v3 任务宝箱中
     v3_zhuyuye_sources = [

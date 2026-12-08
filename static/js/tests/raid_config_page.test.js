@@ -9,6 +9,7 @@ const template = fs.readFileSync(
 );
 const styles = fs.readFileSync(path.resolve(__dirname, "../../../src/input.css"), "utf8");
 
+global.GameHttp = require("../game_http.js");
 global.document = {
   getElementById() {
     return null;

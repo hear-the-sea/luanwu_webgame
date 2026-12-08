@@ -8,16 +8,13 @@ from django.test import override_settings
 from django.utils import timezone
 
 from accounts import email_delivery
-from accounts.email_delivery import (
-    create_email_verification_delivery,
-    process_email_verification_delivery,
-    schedule_due_email_verification_deliveries,
-    schedule_email_verification_delivery_after_commit,
-)
+from accounts import tasks as account_tasks
+from accounts.email_delivery import create_email_verification_delivery, process_email_verification_delivery
 from accounts.email_providers import EMAIL_PROVIDER_BREVO, EMAIL_PROVIDER_RESEND
 from accounts.email_quota import quota_month, reserve_email_send_slot
 from accounts.email_verification import EmailVerificationDeliveryError, send_email_verification_message
 from accounts.models import EmailVerificationDelivery
+from accounts.tasks import schedule_due_email_verification_deliveries, schedule_email_verification_delivery_after_commit
 
 pytestmark = pytest.mark.django_db(transaction=True)
 
@@ -157,7 +154,7 @@ def test_delivery_scanner_only_dispatches_due_or_expired_rows(django_user_model,
         dispatched.append(int(args[0]))
         return True
 
-    monkeypatch.setattr(email_delivery, "safe_apply_async", _dispatch)
+    monkeypatch.setattr(account_tasks, "safe_apply_async", _dispatch)
 
     assert schedule_due_email_verification_deliveries(limit=10) == 3
     assert set(dispatched) == {pending.id, due_retry.id, expired_processing.id}
@@ -180,7 +177,7 @@ def test_smtp_delivery_is_dispatched_after_commit(django_user_model, monkeypatch
         dispatched.append(int(args[0]))
         return True
 
-    monkeypatch.setattr(email_delivery, "safe_apply_async", _dispatch)
+    monkeypatch.setattr(account_tasks, "safe_apply_async", _dispatch)
 
     with transaction.atomic():
         schedule_email_verification_delivery_after_commit(delivery.id)

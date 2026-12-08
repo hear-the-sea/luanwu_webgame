@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Any, Dict
+from typing import Any, Callable, Dict
 
 from ...models import Manor, MissionTemplate
 from .constants import PLAYER_MISSION_TROOP_LOSS_RATE
@@ -43,7 +43,7 @@ def _normalize_guest_configs(raw) -> list[EnemyGuestConfig]:
     return normalize_enemy_guest_configs(raw)
 
 
-def _resolve_defender_max_squad(defender_setup: Dict[str, object]) -> int | None:
+def _resolve_defender_max_squad(defender_setup: Dict[str, object] | None) -> int | None:
     if not defender_setup:
         return None
     guest_configs = _normalize_guest_configs(defender_setup.get("guest_keys"))
@@ -104,31 +104,38 @@ def _normalize_guest_skills(config: Dict[str, object]) -> list[str] | None:
     return skills or None
 
 
-def generate_sync_battle_report(
+def simulate_mission_battle_report(
     *,
     manor: Manor,
-    mission: MissionTemplate,
-    guests,
+    mission: MissionTemplate | None,
+    guests: Any,
     loadout: Dict[str, int],
-    defender_setup: Dict[str, object],
-    travel_seconds: int,
-    seed=None,
+    battle_type: str,
+    defender_setup: Dict[str, object] | None,
+    drop_table: Dict[str, object] | None,
+    opponent_name: str | None,
+    travel_seconds: int | None,
+    fill_default_troops: bool = False,
+    seed: int | None = None,
+    simulate_report_fn: Callable[..., Any] | None = None,
 ):
-    """Sync battle report helper used when Celery is unavailable."""
-
+    """Single authoritative mission battle report builder shared by sync fallback and Celery task."""
     from battle.random_context import RNG_STREAM_AI_GROWTH, BattleRandomContext
-    from battle.services import simulate_report
+
+    if simulate_report_fn is None:
+        from battle.services import simulate_report
+
+        report_fn: Callable[..., Any] = simulate_report
+    else:
+        report_fn = simulate_report_fn
 
     normalized_loadout = _normalize_troop_loadout(loadout)
     random_context = BattleRandomContext.create(seed)
 
-    if mission.is_defense:
+    if mission and mission.is_defense:
         from battle.combatants_pkg import build_named_ai_guests
-        from gameplay.services.technology import (
-            build_player_battle_technology_payload,
-            get_guest_stat_bonuses,
-            resolve_enemy_tech_levels,
-        )
+        from core.game_data.technology import get_guest_stat_bonuses, resolve_enemy_tech_levels
+        from gameplay.services.technology import build_player_battle_technology_payload
 
         tech_conf = _normalize_enemy_technology_config(mission.enemy_technology)
         attacker_guest_level = _coerce_enemy_guest_level(tech_conf)
@@ -141,9 +148,9 @@ def generate_sync_battle_report(
         attacker_guest_bonuses = get_guest_stat_bonuses(tech_conf)
         attacker_guest_skills = _normalize_guest_skills(tech_conf)
         enemy_troops = _normalize_troop_loadout(mission.enemy_troops)
-        return simulate_report(
+        return report_fn(
             manor=manor,
-            battle_type=mission.battle_type or "task",
+            battle_type=battle_type,
             seed=random_context.base_seed,
             rng_version=random_context.rng_version,
             troop_loadout=enemy_troops,
@@ -157,7 +164,7 @@ def generate_sync_battle_report(
             defender_manor=manor,
             defender_max_squad=len(guests) if guests else None,
             drop_table={},
-            opponent_name=mission.name,
+            opponent_name=opponent_name or mission.name,
             travel_seconds=travel_seconds,
             send_message=False,
             auto_reward=False,
@@ -174,26 +181,53 @@ def generate_sync_battle_report(
             defender_troop_loss_rate=PLAYER_MISSION_TROOP_LOSS_RATE if normalized_loadout else None,
         )
 
-    return simulate_report(
+    normalized_defender_setup = _normalize_mapping(defender_setup)
+    return report_fn(
         manor=manor,
-        battle_type=mission.battle_type or "task",
+        battle_type=battle_type,
         seed=random_context.base_seed,
         rng_version=random_context.rng_version,
         troop_loadout=normalized_loadout,
-        fill_default_troops=False,
+        fill_default_troops=fill_default_troops,
         attacker_guests=guests,
-        defender_setup=defender_setup,
+        defender_setup=normalized_defender_setup,
         defender_manor=None,
-        drop_table=_normalize_mapping(mission.drop_table),
-        opponent_name=mission.name,
+        drop_table=_normalize_mapping(drop_table),
+        opponent_name=opponent_name or (mission.name if mission else None),
         travel_seconds=travel_seconds,
         send_message=False,
         auto_reward=False,
         drop_handler=None,
-        defender_max_squad=_resolve_defender_max_squad(defender_setup),
+        defender_max_squad=_resolve_defender_max_squad(normalized_defender_setup),
         max_squad=getattr(manor, "max_squad_size", None),
         apply_damage=False,
         apply_victory_loyalty=False,
         use_lock=False,
-        attacker_troop_loss_rate=PLAYER_MISSION_TROOP_LOSS_RATE if normalized_loadout else None,
+        attacker_troop_loss_rate=(PLAYER_MISSION_TROOP_LOSS_RATE if mission and normalized_loadout else None),
+    )
+
+
+def generate_sync_battle_report(
+    *,
+    manor: Manor,
+    mission: MissionTemplate,
+    guests,
+    loadout: Dict[str, int],
+    defender_setup: Dict[str, object],
+    travel_seconds: int,
+    seed=None,
+):
+    """Sync battle report helper used when Celery is unavailable."""
+    return simulate_mission_battle_report(
+        manor=manor,
+        mission=mission,
+        guests=guests,
+        loadout=loadout,
+        battle_type=mission.battle_type or "task",
+        defender_setup=defender_setup,
+        drop_table=mission.drop_table,
+        opponent_name=mission.name,
+        travel_seconds=travel_seconds,
+        fill_default_troops=False,
+        seed=seed,
     )

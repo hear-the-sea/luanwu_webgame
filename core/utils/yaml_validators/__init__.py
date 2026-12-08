@@ -20,8 +20,9 @@ from .production import (
     validate_stable_production,
     validate_technology_templates,
 )
-from .registry import get_supported_yaml_configs, validate_all_configs
+from .registry import SUPPORTED_YAML_CONFIGS, get_supported_yaml_configs, validate_all_configs
 from .rules import (
+    validate_arena_coop_rules,
     validate_arena_rewards,
     validate_arena_ring_rules,
     validate_arena_rules,
@@ -34,10 +35,12 @@ from .rules import (
 from .templates import (
     validate_building_templates,
     validate_guest_templates,
+    validate_guild_mission_templates,
     validate_item_templates,
     validate_mission_templates,
     validate_troop_templates,
 )
+from .virtual_players import validate_virtual_player_names, validate_virtual_players
 
 __all__ = [
     # base types
@@ -47,6 +50,7 @@ __all__ = [
     "validate_item_templates",
     "validate_building_templates",
     "validate_guest_templates",
+    "validate_guild_mission_templates",
     "validate_troop_templates",
     "validate_mission_templates",
     # gear
@@ -60,6 +64,7 @@ __all__ = [
     # rules
     "validate_arena_rules",
     "validate_arena_ring_rules",
+    "validate_arena_coop_rules",
     "validate_arena_ladder",
     "validate_arena_trial",
     "validate_arena_rewards",
@@ -75,7 +80,11 @@ __all__ = [
     "validate_guest_skills",
     "validate_guest_growth_rules",
     "validate_technology_templates",
+    # virtual players
+    "validate_virtual_players",
+    "validate_virtual_player_names",
     # registry
     "validate_all_configs",
     "get_supported_yaml_configs",
+    "SUPPORTED_YAML_CONFIGS",
 ]

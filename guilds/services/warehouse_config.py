@@ -49,6 +49,17 @@ TECH_PRODUCTION_CONFIG_KEY_BY_TECH_KEY = {
 }
 
 
+LEGACY_EXCHANGE_WHITELIST_KEY = "legacy_exchange_whitelist"
+
+
+@dataclass(frozen=True)
+class LegacyExchangeWhitelistItem:
+    """历史存量兑换白名单条目（不再自动产出，仅保留兑换校验与个人周限购）。"""
+
+    item_key: str
+    weekly_personal_limit: int = 0
+
+
 @dataclass
 class ProductionItem:
     """单个产出物品配置"""
@@ -71,22 +82,35 @@ class TechProduction:
         return self.levels.get(level, [])
 
 
-def load_warehouse_production() -> Dict[str, TechProduction]:
-    """加载仓库产出配置"""
-    raw = load_yaml_data(
-        WAREHOUSE_PRODUCTION_PATH,
-        logger=logger,
-        context="guild warehouse production config",
-        default={},
-    )
+def _parse_warehouse_config(
+    raw: object,
+) -> tuple[Dict[str, TechProduction], tuple[LegacyExchangeWhitelistItem, ...]]:
     data = ensure_mapping(raw, logger=logger, context="warehouse production root")
 
     result: Dict[str, TechProduction] = {}
+    legacy_whitelist: list[LegacyExchangeWhitelistItem] = []
 
     for tech_key_raw, tech_data_raw in data.items():
         tech_key = str(tech_key_raw or "").strip()
         if not tech_key:
             continue
+        if tech_key == LEGACY_EXCHANGE_WHITELIST_KEY:
+            entries = ensure_list(
+                tech_data_raw, logger=logger, context="warehouse production.legacy_exchange_whitelist"
+            )
+            for entry_raw in entries:
+                entry = ensure_mapping(
+                    entry_raw, logger=logger, context="warehouse production.legacy_exchange_whitelist.item"
+                )
+                item_key = str(entry.get("item_key") or "").strip()
+                if not item_key:
+                    continue
+                weekly_personal_limit = safe_non_negative_int(entry.get("weekly_personal_limit"))
+                legacy_whitelist.append(
+                    LegacyExchangeWhitelistItem(item_key=item_key, weekly_personal_limit=weekly_personal_limit)
+                )
+            continue
+
         tech_data = ensure_mapping(tech_data_raw, logger=logger, context=f"warehouse production [{tech_key}]")
         levels_data = ensure_mapping(tech_data.get("levels"), logger=logger, context=f"{tech_key}.levels")
         levels: Dict[int, List[ProductionItem]] = {}
@@ -121,21 +145,44 @@ def load_warehouse_production() -> Dict[str, TechProduction]:
 
         result[tech_key] = TechProduction(tech_key=tech_key, levels=levels)
 
-    return result
+    return result, tuple(legacy_whitelist)
+
+
+def load_warehouse_production() -> Dict[str, TechProduction]:
+    """加载现役科技仓库产出配置（不含历史存量兑换白名单）。"""
+    raw = load_yaml_data(
+        WAREHOUSE_PRODUCTION_PATH,
+        logger=logger,
+        context="guild warehouse production config",
+        default={},
+    )
+    production, _legacy_whitelist = _parse_warehouse_config(raw)
+    return production
 
 
 @lru_cache(maxsize=1)
-def _load_warehouse_production_cached() -> Dict[str, TechProduction]:
-    """缓存版本的配置加载"""
-    return load_warehouse_production()
+def _load_warehouse_config_cached() -> tuple[Dict[str, TechProduction], tuple[LegacyExchangeWhitelistItem, ...]]:
+    """缓存版本的完整仓库配置加载（现役产出 + 历史存量兑换白名单）。"""
+    raw = load_yaml_data(
+        WAREHOUSE_PRODUCTION_PATH,
+        logger=logger,
+        context="guild warehouse production config",
+        default={},
+    )
+    return _parse_warehouse_config(raw)
 
 
 def get_warehouse_production() -> Dict[str, TechProduction]:
     """获取仓库产出配置（带缓存）"""
-    return _load_warehouse_production_cached()
+    return _load_warehouse_config_cached()[0]
 
 
-_DERIVED_CACHE_SOURCE: Dict[str, TechProduction] | None = None
+def get_legacy_exchange_whitelist() -> tuple[LegacyExchangeWhitelistItem, ...]:
+    """获取已退役科技的历史存量兑换白名单（带缓存）。"""
+    return _load_warehouse_config_cached()[1]
+
+
+_DERIVED_CACHE_SOURCE: tuple[Dict[str, TechProduction], tuple[LegacyExchangeWhitelistItem, ...]] | None = None
 _DERIVED_ITEM_KEYS: frozenset[str] = frozenset()
 _DERIVED_WEEKLY_LIMITS: dict[str, int] = {}
 
@@ -143,7 +190,7 @@ _DERIVED_WEEKLY_LIMITS: dict[str, int] = {}
 def reload_warehouse_production() -> None:
     """重新加载配置（清除缓存）"""
     global _DERIVED_CACHE_SOURCE
-    _load_warehouse_production_cached.cache_clear()
+    _load_warehouse_config_cached.cache_clear()
     _DERIVED_CACHE_SOURCE = None
 
 
@@ -180,7 +227,13 @@ def get_technology_production_items(tech_key: str, level: int) -> List[Productio
 def _get_derived_production_index() -> tuple[frozenset[str], dict[str, int]]:
     global _DERIVED_CACHE_SOURCE, _DERIVED_ITEM_KEYS, _DERIVED_WEEKLY_LIMITS
     production = get_warehouse_production()
-    if _DERIVED_CACHE_SOURCE is production:
+    legacy_whitelist = get_legacy_exchange_whitelist()
+    source_key = (production, legacy_whitelist)
+    if (
+        _DERIVED_CACHE_SOURCE is not None
+        and _DERIVED_CACHE_SOURCE[0] is production
+        and _DERIVED_CACHE_SOURCE[1] is legacy_whitelist
+    ):
         return _DERIVED_ITEM_KEYS, _DERIVED_WEEKLY_LIMITS
 
     item_keys: set[str] = set()
@@ -193,10 +246,16 @@ def _get_derived_production_index() -> tuple[frozenset[str], dict[str, int]]:
                 item_keys.add(item.item_key)
                 if item.weekly_personal_limit > limits.get(item.item_key, 0):
                     limits[item.item_key] = item.weekly_personal_limit
+    for legacy_item in legacy_whitelist:
+        if not legacy_item.item_key:
+            continue
+        item_keys.add(legacy_item.item_key)
+        if legacy_item.weekly_personal_limit > limits.get(legacy_item.item_key, 0):
+            limits[legacy_item.item_key] = legacy_item.weekly_personal_limit
     frozen_keys = frozenset(item_keys)
     _DERIVED_ITEM_KEYS = frozen_keys
     _DERIVED_WEEKLY_LIMITS = limits
-    _DERIVED_CACHE_SOURCE = production
+    _DERIVED_CACHE_SOURCE = source_key
     return frozen_keys, limits
 
 

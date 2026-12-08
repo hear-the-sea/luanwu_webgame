@@ -25,8 +25,8 @@ from core.exceptions import (
 from core.utils.cache_lock import acquire_best_effort_lock, release_best_effort_lock
 from core.utils.db_locks import self_lock_targets
 from gameplay.models import ArenaWheelBout, ArenaWheelEntry, ArenaWheelEntryGuest, ArenaWheelEvent, Manor, Message
+from gameplay.services.arena import core as arena_core
 from gameplay.services.arena import helpers as arena_helpers
-from gameplay.services.arena.core import ARENA_DAILY_PARTICIPATION_LIMIT, ARENA_REGISTRATION_SILVER_COST
 from gameplay.services.arena.helpers import credit_coins
 from gameplay.services.arena.match_helpers import resolve_report_winner
 from gameplay.services.arena.registration_helpers import (
@@ -225,8 +225,9 @@ def _register_arena_wheel_entry_locked(
         .exclude(status=ArenaWheelEntry.Status.CANCELLED)
         .count()
     )
-    if daily_count >= ARENA_DAILY_PARTICIPATION_LIMIT:
-        raise ArenaParticipationLimitError(ARENA_DAILY_PARTICIPATION_LIMIT)
+    daily_limit = arena_core.ARENA_DAILY_PARTICIPATION_LIMIT
+    if daily_count >= daily_limit:
+        raise ArenaParticipationLimitError(daily_limit)
 
     if ArenaWheelEntry.objects.filter(
         manor=locked_manor,
@@ -240,7 +241,7 @@ def _register_arena_wheel_entry_locked(
         raise ArenaEntryStateError("您已有进行中的三对三车轮战报名，请等待本场结束")
 
     selected_guests = load_selected_registration_guests_locked(locked_manor, selected_guest_ids)
-    deduct_registration_silver_locked(locked_manor, silver_cost=ARENA_REGISTRATION_SILVER_COST)
+    deduct_registration_silver_locked(locked_manor, silver_cost=arena_core.ARENA_REGISTRATION_SILVER_COST)
     event = _get_or_create_recruiting_event_locked(error_cleanup_callbacks=error_cleanup_callbacks)
     entry = (
         ArenaWheelEntry.objects.select_for_update()

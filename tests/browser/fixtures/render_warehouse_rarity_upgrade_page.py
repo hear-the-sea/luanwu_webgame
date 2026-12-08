@@ -7,13 +7,13 @@ from types import SimpleNamespace as Obj
 
 import django
 import pytest  # noqa: F401 - 使用项目隔离测试配置。
-import yaml
 from django.db import connection
 from django.template.loader import render_to_string
 
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings")
 django.setup()
 
+from core.game_data.item_catalog import load_item_templates_by_key  # noqa: E402
 from gameplay.models import ItemTemplate  # noqa: E402
 from gameplay.services.inventory.guest_reset_helpers import get_rarity_conversion_block_reason  # noqa: E402
 from guests.models import Guest, GuestStatus, GuestTemplate  # noqa: E402
@@ -68,7 +68,7 @@ if scenario not in {"mixed", "blocked", "empty"}:
     raise ValueError(f"未知场景：{scenario}")
 
 catalog_path = Path(__file__).resolve().parents[3] / "data" / "item_templates.yaml"
-catalog = {config["key"]: config for config in yaml.safe_load(catalog_path.read_text(encoding="utf-8"))["items"]}
+catalog = load_item_templates_by_key(catalog_path)
 item_keys = (
     "green_to_blue_pill",
     "blue_to_purple_pill",

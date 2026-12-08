@@ -22,7 +22,7 @@ def test_use_xisuidan_guarantees_progress_up_to_cap_when_reroll_is_worse(monkeyp
     manor, guest, item = _prepare_xisuidan_case(django_user_model, "worse")
 
     monkeypatch.setattr(
-        "guests.utils.attribute_growth.allocate_level_up_attributes",
+        "guests.growth_engine.allocate_level_up_attributes",
         lambda *_args, **_kwargs: {"force": 10, "intellect": 10, "defense": 10, "agility": 10},
     )
 
@@ -49,7 +49,7 @@ def test_use_xisuidan_applies_better_rescue_growth(monkeypatch, django_user_mode
     guest.save(update_fields=["force", "intellect", "defense_stat", "agility"])
 
     monkeypatch.setattr(
-        "guests.utils.attribute_growth.allocate_level_up_attributes",
+        "guests.growth_engine.allocate_level_up_attributes",
         lambda *_args, **_kwargs: {"force": 100, "intellect": 95, "defense": 100, "agility": 95},
     )
 

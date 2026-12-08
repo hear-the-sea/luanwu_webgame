@@ -22,6 +22,7 @@ from guests.services.skills import (
     collect_non_equipment_skill_attributes,
     has_non_equipment_skill_requirements,
 )
+from guests.utils.equipment_utils import GearSetInfoEntry, resolve_gear_template_set_info_map, template_has_set_info
 
 from .asset_policy import VIRTUAL_PLAYER_EXCLUDED_TROOP_KEYS, VIRTUAL_PLAYER_RETAINER_COUNT
 from .bootstrap_assets import RARITY_RANK
@@ -479,6 +480,8 @@ def _project_virtual_gear_guest(
     equipped_items: tuple[GearItem, ...],
     *,
     replaced_item: GearItem | None = None,
+    base_set_info: Mapping[str, GearSetInfoEntry] | None = None,
+    recompute_set_bonus: bool = True,
 ) -> Guest:
     """Project the same replacement and set-bonus semantics as real equip."""
 
@@ -502,11 +505,13 @@ def _project_virtual_gear_guest(
     # The persisted guest already contains the old set bonus.  Passing the
     # projected gear list lets the shared helper remove that old bonus and add
     # the new one without touching the database during planning.
-    apply_set_bonuses(
-        projected_guest,
-        gear_items=(*projected_items, cast(GearItem, SimpleNamespace(template=template))),
-        persist=False,
-    )
+    if recompute_set_bonus:
+        apply_set_bonuses(
+            projected_guest,
+            gear_items=(*projected_items, cast(GearItem, SimpleNamespace(template=template))),
+            persist=False,
+            base_set_info=base_set_info,
+        )
     return projected_guest
 
 
@@ -514,13 +519,22 @@ def _project_guest_without_gear(
     guest: Guest,
     removed_item: GearItem,
     equipped_items: tuple[GearItem, ...],
+    *,
+    base_set_info: Mapping[str, GearSetInfoEntry] | None = None,
+    recompute_set_bonus: bool = True,
 ) -> Guest:
     guest_items = tuple(item for item in equipped_items if int(item.guest_id or 0) == int(guest.id))
     remaining_items = tuple(item for item in guest_items if int(item.id) != int(removed_item.id))
     projected_guest = copy(guest)
     updates: set[str] = set()
     apply_template_stats_to_guest(projected_guest, removed_item.template, -1, updates)
-    apply_set_bonuses(projected_guest, gear_items=remaining_items, persist=False)
+    if recompute_set_bonus:
+        apply_set_bonuses(
+            projected_guest,
+            gear_items=remaining_items,
+            persist=False,
+            base_set_info=base_set_info,
+        )
     return projected_guest
 
 
@@ -587,15 +601,30 @@ def build_virtual_equipment_candidates(
     preferred_roles = set(development_plan.preferred_guest_archetypes)
     candidates: list[DevelopmentIntent] = []
     specs: dict[str, MaintenanceActionSpec] = {}
-    sorted_templates = sorted(gear_templates, key=lambda item: (str(item.slot), str(item.key), int(item.id)))
+    idle_guests = [guest for guest in sorted(guests, key=lambda item: int(item.id)) if guest.status == GuestStatus.IDLE]
+    eligible_templates = [
+        template
+        for template in sorted(gear_templates, key=lambda item: (str(item.slot), str(item.key), int(item.id)))
+        if RARITY_RANK.get(str(template.rarity).strip().lower(), len(RARITY_RANK)) <= rarity_cap
+    ]
+    if not idle_guests or not eligible_templates:
+        return (), {}
+    idle_guest_ids = {int(guest.id) for guest in idle_guests}
+    involved_templates = [
+        *eligible_templates,
+        *(item.template for item in equipped_items if int(item.guest_id or 0) in idle_guest_ids),
+    ]
+    base_set_info = resolve_gear_template_set_info_map(involved_templates)
+    template_entries = [(template, template_has_set_info(template, base_set_info)) for template in eligible_templates]
     formula_version = arena_power_formula_version()
-    for guest in sorted(guests, key=lambda item: int(item.id)):
-        if guest.status != GuestStatus.IDLE:
-            continue
+    for guest in idle_guests:
         guest_skill_keys = (
             None if guest_skill_keys_by_guest is None else tuple(guest_skill_keys_by_guest.get(int(guest.id), ()))
         )
         guest_items = tuple(equipped_by_guest[int(guest.id)])
+        guest_has_set_context = bool(guest.gear_set_bonus) or any(
+            template_has_set_info(item.template, base_set_info) for item in guest_items
+        )
         before_power = _guest_power(guest, skill_keys=guest_skill_keys)
         same_slot_by_slot: dict[str, list[GearItem]] = defaultdict(list)
         for item in guest_items:
@@ -608,16 +637,20 @@ def build_virtual_equipment_candidates(
                         slot_items,
                         key=lambda existing: (
                             _guest_power(
-                                _project_guest_without_gear(guest, existing, guest_items),
+                                _project_guest_without_gear(
+                                    guest,
+                                    existing,
+                                    guest_items,
+                                    base_set_info=base_set_info,
+                                    recompute_set_bonus=guest_has_set_context,
+                                ),
                                 skill_keys=guest_skill_keys,
                             ),
                             -int(existing.id),
                         ),
                     )
-        for template in sorted_templates:
+        for template, tpl_has_set in template_entries:
             if guest.level < template.required_level:
-                continue
-            if RARITY_RANK.get(str(template.rarity).strip().lower(), len(RARITY_RANK)) > rarity_cap:
                 continue
             slot = str(template.slot)
             same_slot = same_slot_by_slot.get(slot, [])
@@ -635,6 +668,8 @@ def build_virtual_equipment_candidates(
                 template,
                 guest_items,
                 replaced_item=replaced_item,
+                base_set_info=base_set_info,
+                recompute_set_bonus=(guest_has_set_context or tpl_has_set),
             )
             after_power = calculate_guest_arena_power(
                 force=int(projected_guest.force),

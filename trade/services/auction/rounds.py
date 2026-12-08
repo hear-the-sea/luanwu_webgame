@@ -9,6 +9,7 @@ from django.core.cache import cache
 from django.utils import timezone
 
 from core.utils import safe_int
+from core.utils.cache_resilience import best_effort_cache_add
 from core.utils.infrastructure import (
     CACHE_INFRASTRUCTURE_EXCEPTIONS,
     DATABASE_INFRASTRUCTURE_EXCEPTIONS,
@@ -20,8 +21,11 @@ from gameplay.services.utils.messages import create_message
 from gameplay.services.utils.notifications import notify_user
 from trade.models import AuctionBid, AuctionDelivery, AuctionRound, AuctionSlot
 from trade.services.auction.bidding import get_slot_ranking
-from trade.services.auction.delivery_outbox import create_auction_delivery, process_auction_delivery
-from trade.services.auction.rounds_delivery_support import grant_auction_item_directly_impl
+from trade.services.auction.delivery_outbox import (
+    create_auction_delivery,
+    grant_auction_item_directly,
+    process_auction_delivery,
+)
 from trade.services.auction.rounds_lifecycle_support import create_auction_round_impl, settle_auction_round_impl
 from trade.services.auction.rounds_settlement_support import (
     consume_winning_bid_frozen_gold_bars_impl,
@@ -35,7 +39,6 @@ from trade.services.auction_config import (
     get_auction_settings,
     get_enabled_auction_items,
 )
-from trade.services.cache_resilience import best_effort_cache_add
 
 logger = logging.getLogger(__name__)
 
@@ -195,4 +198,4 @@ def _process_winning_delivery(delivery_id: int) -> None:
 
 def _grant_auction_item_directly(manor: Manor, item_template: ItemTemplate, quantity: int) -> None:
     """Fallback path when reward message creation fails."""
-    grant_auction_item_directly_impl(manor, item_template, quantity, safe_int_func=safe_int)
+    grant_auction_item_directly(manor, item_template, quantity, safe_int_func=safe_int)

@@ -5,8 +5,9 @@ from typing import Any, Literal
 
 from django.utils import timezone
 
-from common.utils.celery import safe_apply_async
+import gameplay.services.raid.scout_refresh as scout_refresh_command
 from core.exceptions import MessageError
+from core.utils.celery import safe_apply_async
 from core.utils.imports import is_missing_target_import
 from core.utils.infrastructure import (
     DATABASE_INFRASTRUCTURE_EXCEPTIONS,
@@ -17,7 +18,6 @@ from core.utils.side_effects import DEFAULT_SIDE_EFFECT_EXCEPTIONS, schedule_bes
 
 from ..scout_reports import build_scout_report_body
 from ..utils.messages import create_message
-from . import scout_refresh as scout_refresh_command
 
 logger = logging.getLogger(__name__)
 SCOUT_MESSAGE_DELIVERY_EXCEPTIONS: InfrastructureExceptions = combine_infrastructure_exceptions(

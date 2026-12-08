@@ -5,8 +5,8 @@ from typing import TYPE_CHECKING
 
 from django.db import transaction
 
-from common.utils.celery import safe_apply_async
 from core.exceptions import MessageError
+from core.utils.celery import safe_apply_async
 from core.utils.imports import is_missing_target_import
 from core.utils.infrastructure import DATABASE_INFRASTRUCTURE_EXCEPTIONS, NOTIFICATION_INFRASTRUCTURE_EXCEPTIONS
 from gameplay.services.utils.messages import create_message

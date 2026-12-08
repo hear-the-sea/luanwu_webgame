@@ -12,6 +12,8 @@ from typing import Any
 
 from django.db.models import Case, IntegerField, Q, When
 
+from core.config import RARITY_RANK
+
 
 @dataclass(frozen=True)
 class SubcategorySpec:
@@ -202,7 +204,6 @@ QUEST_TOKEN_KEYS: frozenset[str] = frozenset(
         "zhanlong_dangyang_valor_letter",
         "sishui_battle_report",
         "hulao_war_banner",
-        "baimenlou_fate_seal",
     }
 )
 
@@ -244,15 +245,7 @@ _PVP_STRATEGY_ACTIONS: frozenset[str] = frozenset(
     }
 )
 
-ITEM_RARITY_RANK: dict[str, int] = {
-    "orange": 6,
-    "purple": 5,
-    "blue": 4,
-    "red": 3,
-    "green": 2,
-    "gray": 1,
-    "black": 0,
-}
+ITEM_RARITY_RANK: dict[str, int] = dict(RARITY_RANK)
 
 ITEM_RARITY_FILTER_OPTIONS: tuple[dict[str, str], ...] = (
     {"key": "all", "label": "全部品质"},

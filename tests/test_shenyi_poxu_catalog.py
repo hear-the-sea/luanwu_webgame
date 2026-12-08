@@ -6,6 +6,8 @@ from types import SimpleNamespace
 import pytest
 import yaml
 
+from core.game_data.item_catalog import load_item_templates_payload
+
 migration = importlib.import_module("gameplay.migrations.0199_shenyi_poxu_skill_book")
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -31,7 +33,7 @@ def test_shenyi_poxu_config_has_balanced_single_target_formula_and_learning_gate
 
 
 def test_shenyi_poxu_book_matches_snapshot_and_has_only_requested_sources():
-    rows = yaml.safe_load((ROOT / "data/item_templates.yaml").read_text())["items"]
+    rows = load_item_templates_payload((ROOT / "data/item_templates.yaml"))["items"]
     matches = [row for row in rows if row["key"] == migration.BOOK_KEY]
     assert len(matches) == 1
     row = matches[0]

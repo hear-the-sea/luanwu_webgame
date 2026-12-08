@@ -8,7 +8,7 @@ from typing import Any, Dict, List
 from django.conf import settings
 from django.utils import timezone
 
-from common.utils.celery import safe_apply_async
+from core.utils.celery import safe_apply_async
 from core.utils.infrastructure import NOTIFICATION_INFRASTRUCTURE_EXCEPTIONS
 from core.utils.time_scale import scale_duration
 from guests.query_utils import guest_template_rarity_rank_case

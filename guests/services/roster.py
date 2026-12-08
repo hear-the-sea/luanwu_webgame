@@ -78,3 +78,18 @@ def dismiss_guest(guest: Guest) -> DismissGuestResult:
             locked_guest.delete()
 
     return DismissGuestResult(guest_name=guest_name, gear_summary=gear_summary)
+
+
+def switch_guest_avatar(manor: Manor, guest_pk: int, appearance: str) -> bool:
+    """在事务行锁内切换门客原形象/易容形象，返回切换后的 use_original_avatar 值。"""
+    if appearance not in {"original", "disguise"}:
+        raise GuestError("请选择有效的门客形象")
+    with transaction.atomic():
+        guest = manor.guests.select_for_update().filter(pk=guest_pk).first()
+        if guest is None:
+            raise GuestNotFoundError()
+        if not guest.can_switch_avatar:
+            raise GuestError("该门客尚未使用易容卡")
+        guest.use_original_avatar = appearance == "original"
+        guest.save(update_fields=["use_original_avatar"])
+        return bool(guest.use_original_avatar)

@@ -18,11 +18,6 @@
   const wsUrl = `${scheme}://${window.location.host}${wsPath}`;
   const reconnectPolicy = window.WebSocketReconnectPolicy.createReconnectPolicy();
 
-  let socket;
-  let reconnectTimer = null;
-  let stabilityTimer = null;
-  let suspended = false;
-  let terminal = false;
   let currentUnreadCount = readCurrentUnreadCount();
 
   function renderUnreadCount() {
@@ -212,98 +207,30 @@
     });
   }
 
-  function clearStabilityTimer() {
-    if (stabilityTimer === null) return;
-    clearTimeout(stabilityTimer);
-    stabilityTimer = null;
-  }
-
-  function connect() {
-    if (suspended || terminal) return;
-    if (socket && (socket.readyState === WebSocket.OPEN || socket.readyState === WebSocket.CONNECTING)) return;
-    const currentSocket = new WebSocket(wsUrl);
-    socket = currentSocket;
-
-    currentSocket.onopen = () => {
-      if (socket !== currentSocket) return;
-      clearStabilityTimer();
-      const scheduledStabilityTimer = setTimeout(() => {
-        if (socket !== currentSocket || stabilityTimer !== scheduledStabilityTimer) return;
-        stabilityTimer = null;
-        reconnectPolicy.markStable();
-      }, STABLE_CONNECTION_DELAY);
-      stabilityTimer = scheduledStabilityTimer;
-    };
-
-    currentSocket.onmessage = (event) => {
-      if (socket !== currentSocket) return;
+  const connection = window.WebSocketReconnectPolicy.createManagedWebSocket({
+    wsUrl,
+    WebSocketCtor: window.WebSocket,
+    setTimeoutFn: setTimeout,
+    clearTimeoutFn: clearTimeout,
+    reconnectPolicy,
+    stableDelayMs: STABLE_CONNECTION_DELAY,
+    closeOnError: true,
+    onMessage(event) {
       let payload;
       try {
         payload = JSON.parse(event.data);
-      } catch (e) {
+      } catch (_error) {
         return;
       }
       handlePayload(payload);
-    };
-
-    currentSocket.onclose = (event) => {
-      if (socket !== currentSocket) return;
-      socket = null;
-      clearStabilityTimer();
-      const closeCode = event && event.code;
-      if (!reconnectPolicy.shouldReconnect(closeCode)) {
-        terminal = true;
-        if (reconnectTimer !== null) {
-          clearTimeout(reconnectTimer);
-          reconnectTimer = null;
-        }
-        return;
-      }
-      if (reconnectTimer !== null) return;
-      const scheduledReconnectTimer = setTimeout(() => {
-        if (suspended || terminal || socket !== null || reconnectTimer !== scheduledReconnectTimer) return;
-        reconnectTimer = null;
-        connect();
-      }, reconnectPolicy.nextDelay(closeCode));
-      reconnectTimer = scheduledReconnectTimer;
-    };
-
-    currentSocket.onerror = () => {
-      if (socket !== currentSocket) return;
-      currentSocket.close();
-    };
-  }
-
-  function suspendConnection() {
-    if (suspended) return;
-    suspended = true;
-    if (reconnectTimer !== null) {
-      clearTimeout(reconnectTimer);
-      reconnectTimer = null;
-    }
-    clearStabilityTimer();
-    const currentSocket = socket;
-    socket = null;
-    if (currentSocket && (currentSocket.readyState === WebSocket.OPEN || currentSocket.readyState === WebSocket.CONNECTING)) {
-      try {
-        currentSocket.close();
-      } catch (_error) {
-        // The page has already released its reference and timers.
-      }
-    }
-  }
-
-  function restoreConnection() {
-    if (!suspended) return;
-    suspended = false;
-    connect();
-  }
+    },
+  });
 
   document.addEventListener("DOMContentLoaded", () => {
     // 连接 WebSocket
-    connect();
+    connection.connect();
   });
   document.addEventListener("partial-nav:loaded", renderUnreadCount);
-  window.addEventListener("pagehide", suspendConnection);
-  window.addEventListener("pageshow", restoreConnection);
+  window.addEventListener("pagehide", connection.suspend);
+  window.addEventListener("pageshow", connection.resume);
 })();

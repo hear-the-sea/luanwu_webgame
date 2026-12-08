@@ -9,11 +9,9 @@ from django.db import transaction
 
 from core.exceptions import GameError
 from core.utils.infrastructure import DATABASE_INFRASTRUCTURE_EXCEPTIONS
-from gameplay.services.missions_impl.constants import PLAYER_MISSION_TROOP_LOSS_RATE
-from gameplay.services.missions_impl.enemy_guest_configs import EnemyGuestConfig, normalize_enemy_guest_configs
+from gameplay.services.missions_impl.sync_report import _normalize_troop_loadout, simulate_mission_battle_report
 from guests.models import Guest
 
-from .random_context import RNG_STREAM_AI_GROWTH, BattleRandomContext
 from .services import simulate_report
 
 logger = logging.getLogger(__name__)
@@ -47,103 +45,6 @@ def _normalize_guest_ids(raw) -> list[int]:
     if not isinstance(raw, (list, tuple, set)):
         raise AssertionError(f"invalid mission guest_ids: {raw!r}")
     return [cast(int, _normalize_positive_int(entry, field_name="guest_id")) for entry in raw]
-
-
-def _normalize_enemy_technology_config(raw) -> dict:
-    if raw is None:
-        return {}
-    if isinstance(raw, dict):
-        normalized: dict = {}
-        for key, value in raw.items():
-            if not isinstance(key, str):
-                raise AssertionError(f"invalid mission enemy technology key: {key!r}")
-            key_str = key.strip()
-            if not key_str:
-                raise AssertionError(f"invalid mission enemy technology key: {key!r}")
-            normalized[key_str] = value
-        return normalized
-    raise AssertionError(f"invalid mission enemy technology: {raw!r}")
-
-
-def _normalize_mapping(raw) -> dict:
-    if raw is None:
-        return {}
-    if isinstance(raw, dict):
-        normalized: dict = {}
-        for key, value in raw.items():
-            if not isinstance(key, str):
-                raise AssertionError(f"invalid mission mapping key: {key!r}")
-            key_str = key.strip()
-            if not key_str:
-                raise AssertionError(f"invalid mission mapping key: {key!r}")
-            normalized[key_str] = value
-        return normalized
-    raise AssertionError(f"invalid mission mapping payload: {raw!r}")
-
-
-def _normalize_guest_configs(raw) -> list[EnemyGuestConfig]:
-    return normalize_enemy_guest_configs(raw)
-
-
-def _resolve_defender_max_squad(defender_setup: dict | None) -> int | None:
-    if not defender_setup:
-        return None
-    guest_configs = _normalize_guest_configs(defender_setup.get("guest_keys"))
-    return len(guest_configs) or None
-
-
-def _normalize_troop_loadout(raw) -> dict[str, int]:
-    if raw is None:
-        return {}
-    if not isinstance(raw, dict):
-        raise AssertionError(f"invalid mission troop loadout: {raw!r}")
-    normalized: dict[str, int] = {}
-    for key, value in raw.items():
-        if not isinstance(key, str):
-            raise AssertionError(f"invalid mission troop loadout key: {key!r}")
-        key_str = key.strip()
-        if not key_str:
-            raise AssertionError(f"invalid mission troop loadout key: {key!r}")
-        if isinstance(value, bool):
-            raise AssertionError(f"invalid mission troop loadout quantity: {value!r}")
-        try:
-            qty = int(value)
-        except (TypeError, ValueError):
-            raise AssertionError(f"invalid mission troop loadout quantity: {value!r}") from None
-        if qty < 0:
-            raise AssertionError(f"invalid mission troop loadout quantity: {value!r}")
-        normalized[key_str] = qty
-    return normalized
-
-
-def _coerce_enemy_guest_level(config: dict, default: int = 50) -> int:
-    raw_level = config.get("guest_level", default)
-    if isinstance(raw_level, bool):
-        raise AssertionError(f"invalid mission enemy guest level: {raw_level!r}")
-    try:
-        level = int(raw_level)
-    except (TypeError, ValueError) as exc:
-        raise AssertionError(f"invalid mission enemy guest level: {raw_level!r}") from exc
-    if level <= 0:
-        raise AssertionError(f"invalid mission enemy guest level: {raw_level!r}")
-    return level
-
-
-def _normalize_guest_skills(config: dict) -> list[str] | None:
-    raw = config.get("guest_skills")
-    if raw is None:
-        return None
-    if not isinstance(raw, (list, tuple, set)):
-        raise AssertionError(f"invalid mission enemy guest skills: {raw!r}")
-    skills: list[str] = []
-    for item in raw:
-        if not isinstance(item, str):
-            raise AssertionError(f"invalid mission enemy guest skills entry: {item!r}")
-        key = item.strip()
-        if not key:
-            raise AssertionError(f"invalid mission enemy guest skills entry: {item!r}")
-        skills.append(key)
-    return skills or None
 
 
 def _normalize_guest_snapshots_payload(raw) -> list[dict]:
@@ -298,82 +199,20 @@ def generate_report_task(
             )
         battle_guests = cast(list[Guest], guests)
 
-        random_context = BattleRandomContext.create(seed)
-
-        if mission and mission.is_defense:
-            from battle.combatants_pkg import build_named_ai_guests
-            from core.game_data.technology import get_guest_stat_bonuses, resolve_enemy_tech_levels
-            from gameplay.services.technology import build_player_battle_technology_payload
-
-            tech_conf = _normalize_enemy_technology_config(mission.enemy_technology)
-            attacker_guest_level = _coerce_enemy_guest_level(tech_conf)
-            attacker_guests = build_named_ai_guests(
-                _normalize_guest_configs(mission.enemy_guests),
-                level=attacker_guest_level,
-                rng=random_context.rng(RNG_STREAM_AI_GROWTH),
-            )
-            attacker_tech_levels = resolve_enemy_tech_levels(tech_conf)
-            attacker_guest_bonuses = get_guest_stat_bonuses(tech_conf)
-            attacker_guest_skills = _normalize_guest_skills(tech_conf)
-            enemy_troops = _normalize_troop_loadout(mission.enemy_troops)
-            report = simulate_report(
-                manor=manor,
-                battle_type=normalized_battle_type,
-                seed=random_context.base_seed,
-                rng_version=random_context.rng_version,
-                troop_loadout=enemy_troops,
-                fill_default_troops=False,
-                attacker_guests=attacker_guests,
-                defender_setup={
-                    "troop_loadout": normalized_troop_loadout,
-                    "technology": build_player_battle_technology_payload(manor),
-                },
-                defender_guests=battle_guests,
-                defender_manor=manor,
-                defender_max_squad=len(guests) if guests else None,
-                drop_table={},
-                opponent_name=opponent_name or mission.name,
-                travel_seconds=normalized_travel_seconds,
-                send_message=False,
-                auto_reward=False,
-                drop_handler=None,
-                max_squad=len(attacker_guests) if attacker_guests else None,
-                apply_damage=False,
-                apply_victory_loyalty=False,
-                use_lock=False,  # 修复：门客已DEPLOYED，不需要锁校验
-                attacker_tech_levels=attacker_tech_levels,
-                attacker_guest_bonuses=attacker_guest_bonuses or None,
-                attacker_guest_skills=attacker_guest_skills,
-                attacker_manor=None,
-                validate_attacker_troop_capacity=False,
-                defender_troop_loss_rate=PLAYER_MISSION_TROOP_LOSS_RATE if normalized_troop_loadout else None,
-            )
-        else:
-            report = simulate_report(
-                manor=manor,
-                battle_type=normalized_battle_type,
-                seed=random_context.base_seed,
-                rng_version=random_context.rng_version,
-                troop_loadout=normalized_troop_loadout,
-                fill_default_troops=fill_default_troops,
-                attacker_guests=battle_guests,
-                defender_setup=_normalize_mapping(defender_setup),
-                defender_manor=None,
-                drop_table=_normalize_mapping(drop_table),
-                opponent_name=opponent_name or (mission.name if mission else None),
-                travel_seconds=normalized_travel_seconds,
-                send_message=False,
-                auto_reward=False,
-                drop_handler=None,
-                defender_max_squad=_resolve_defender_max_squad(defender_setup),
-                max_squad=getattr(manor, "max_squad_size", None),
-                apply_damage=False,
-                apply_victory_loyalty=False,
-                use_lock=False,  # 修复：门客已DEPLOYED，不需要锁校验
-                attacker_troop_loss_rate=(
-                    PLAYER_MISSION_TROOP_LOSS_RATE if mission and normalized_troop_loadout else None
-                ),
-            )
+        report = simulate_mission_battle_report(
+            manor=manor,
+            mission=mission,
+            guests=battle_guests,
+            loadout=normalized_troop_loadout,
+            battle_type=normalized_battle_type,
+            defender_setup=defender_setup,
+            drop_table=drop_table,
+            opponent_name=opponent_name,
+            travel_seconds=normalized_travel_seconds,
+            fill_default_troops=fill_default_troops,
+            seed=seed,
+            simulate_report_fn=simulate_report,
+        )
 
         if normalized_run_id is not None:
             created_report_id = int(report.pk)

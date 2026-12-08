@@ -60,11 +60,7 @@ from trade.services.auction.gold_bars import consume_available_gold_bars_locked
 
 from ..models import BotProfile, JailInteractionLog, JailPrisoner, Manor, Message, OathBond
 from .inventory.core import get_item_quantity
-from .jail_expiration import (
-    JAIL_MAX_HOLD_DURATION,
-    release_expired_prisoner_if_needed,
-    release_expired_prisoners_for_captor,
-)
+from .jail_expiration import JAIL_MAX_HOLD_DURATION, jail_expiration_cutoff, release_expired_prisoner_if_needed
 from .jail_persuasion.eligibility import (
     RECRUIT_NEGOTIATED,
     RECRUIT_STANDARD,
@@ -217,9 +213,13 @@ def _get_prisoner_recruit_repeatable_keys(template_key: str) -> tuple[str, ...]:
 
 
 def list_held_prisoners(manor: Manor) -> List[JailPrisoner]:
-    release_expired_prisoners_for_captor(manor)
+    """只读查询未过期的在押囚徒；到期释放交由定时任务与显式写操作执行。"""
     return list(
-        JailPrisoner.objects.filter(captor=manor, status=JailPrisoner.Status.HELD)
+        JailPrisoner.objects.filter(
+            captor=manor,
+            status=JailPrisoner.Status.HELD,
+            captured_at__gt=jail_expiration_cutoff(),
+        )
         .select_related("guest_template", "original_manor")
         .order_by("-captured_at")
     )

@@ -6,7 +6,8 @@ from pathlib import Path
 import pytest
 import yaml
 
-from core.utils.yaml_schema import (
+from core.game_data.item_catalog import load_item_templates_payload
+from core.utils.yaml_validators import (
     validate_all_configs,
     validate_arena_rules,
     validate_auction_items,
@@ -31,10 +32,7 @@ class TestRealConfigsPassValidation:
         return Path(__file__).resolve().parents[2] / "data"
 
     def test_item_templates_valid(self, data_dir):
-        import yaml
-
-        with (data_dir / "item_templates.yaml").open("r", encoding="utf-8") as handle:
-            data = yaml.safe_load(handle)
+        data = load_item_templates_payload(data_dir / "item_templates.yaml")
         assert_valid(validate_item_templates(data))
 
     def test_building_templates_valid(self, data_dir):
@@ -70,8 +68,7 @@ class TestRealConfigsPassValidation:
 
         with (data_dir / "mission_templates.yaml").open("r", encoding="utf-8") as handle:
             mission_data = yaml.safe_load(handle)
-        with (data_dir / "item_templates.yaml").open("r", encoding="utf-8") as handle:
-            item_data = yaml.safe_load(handle)
+        item_data = load_item_templates_payload(data_dir / "item_templates.yaml")
         with (data_dir / "troop_templates.yaml").open("r", encoding="utf-8") as handle:
             troop_data = yaml.safe_load(handle)
 
@@ -86,8 +83,7 @@ class TestRealConfigsPassValidation:
 
         with (data_dir / "forge_equipment.yaml").open("r", encoding="utf-8") as handle:
             forge_data = yaml.safe_load(handle)
-        with (data_dir / "item_templates.yaml").open("r", encoding="utf-8") as handle:
-            item_data = yaml.safe_load(handle)
+        item_data = load_item_templates_payload(data_dir / "item_templates.yaml")
 
         item_keys = {item["key"] for item in item_data.get("items", []) if isinstance(item, dict) and "key" in item}
         assert_valid(validate_forge_equipment(forge_data, item_keys=item_keys))
@@ -97,8 +93,7 @@ class TestRealConfigsPassValidation:
 
         with (data_dir / "forge_blueprints.yaml").open("r", encoding="utf-8") as handle:
             forge_data = yaml.safe_load(handle)
-        with (data_dir / "item_templates.yaml").open("r", encoding="utf-8") as handle:
-            item_data = yaml.safe_load(handle)
+        item_data = load_item_templates_payload(data_dir / "item_templates.yaml")
 
         item_keys = {item["key"] for item in item_data.get("items", []) if isinstance(item, dict) and "key" in item}
         assert_valid(validate_forge_blueprints(forge_data, item_keys=item_keys))
@@ -133,8 +128,7 @@ class TestRealConfigsPassValidation:
 
         with (data_dir / "forge_blueprints.yaml").open("r", encoding="utf-8") as handle:
             forge_data = yaml.safe_load(handle)
-        with (data_dir / "item_templates.yaml").open("r", encoding="utf-8") as handle:
-            item_data = yaml.safe_load(handle)
+        item_data = load_item_templates_payload(data_dir / "item_templates.yaml")
 
         item_keys = {item["key"] for item in item_data.get("items", []) if isinstance(item, dict) and "key" in item}
         blueprint_keys = {
@@ -168,8 +162,7 @@ class TestRealConfigsPassValidation:
 
         with (data_dir / "forge_blueprints.yaml").open("r", encoding="utf-8") as handle:
             forge_data = yaml.safe_load(handle)
-        with (data_dir / "item_templates.yaml").open("r", encoding="utf-8") as handle:
-            item_data = yaml.safe_load(handle)
+        item_data = load_item_templates_payload(data_dir / "item_templates.yaml")
 
         item_keys = {item["key"] for item in item_data.get("items", []) if isinstance(item, dict) and "key" in item}
         blueprint_keys = {
@@ -192,8 +185,7 @@ class TestRealConfigsPassValidation:
 
         with (data_dir / "forge_blueprints.yaml").open("r", encoding="utf-8") as handle:
             forge_data = yaml.safe_load(handle)
-        with (data_dir / "item_templates.yaml").open("r", encoding="utf-8") as handle:
-            item_data = yaml.safe_load(handle)
+        item_data = load_item_templates_payload(data_dir / "item_templates.yaml")
 
         item_keys = {item["key"] for item in item_data.get("items", []) if isinstance(item, dict) and "key" in item}
         blueprint_keys = {
@@ -210,8 +202,7 @@ class TestRealConfigsPassValidation:
 
         with (data_dir / "shop_items.yaml").open("r", encoding="utf-8") as handle:
             shop_data = yaml.safe_load(handle)
-        with (data_dir / "item_templates.yaml").open("r", encoding="utf-8") as handle:
-            item_data = yaml.safe_load(handle)
+        item_data = load_item_templates_payload(data_dir / "item_templates.yaml")
 
         item_keys = {item["key"] for item in item_data.get("items", []) if isinstance(item, dict) and "key" in item}
         assert_valid(validate_shop_items(shop_data, item_keys=item_keys))
@@ -219,8 +210,7 @@ class TestRealConfigsPassValidation:
     def test_luanwu_shop_valid(self, data_dir):
         with (data_dir / "luanwu_shop.yaml").open("r", encoding="utf-8") as handle:
             luanwu_shop_data = yaml.safe_load(handle)
-        with (data_dir / "item_templates.yaml").open("r", encoding="utf-8") as handle:
-            item_data = yaml.safe_load(handle)
+        item_data = load_item_templates_payload(data_dir / "item_templates.yaml")
 
         item_keys = {item["key"] for item in item_data.get("items", []) if isinstance(item, dict) and "key" in item}
         assert_valid(validate_luanwu_shop(luanwu_shop_data, item_keys=item_keys))
@@ -245,8 +235,7 @@ class TestRealConfigsPassValidation:
             "book_qizheng_xiangsheng",
         }
 
-        with (data_dir / "item_templates.yaml").open("r", encoding="utf-8") as handle:
-            item_data = yaml.safe_load(handle)
+        item_data = load_item_templates_payload(data_dir / "item_templates.yaml")
         with (data_dir / "shop_items.yaml").open("r", encoding="utf-8") as handle:
             shop_data = yaml.safe_load(handle)
         with (data_dir / "auction_items.yaml").open("r", encoding="utf-8") as handle:
@@ -358,7 +347,9 @@ class TestRealConfigsPassValidation:
         forge_path = tmp_path / "forge_blueprints.yaml"
         item_path = tmp_path / "item_templates.yaml"
         forge_data = yaml.safe_load(forge_path.read_text(encoding="utf-8"))
-        item_data = yaml.safe_load(item_path.read_text(encoding="utf-8"))
+        item_data = load_item_templates_payload(item_path)
+        item_data.pop("sources", None)
+        shutil.rmtree(tmp_path / "items", ignore_errors=True)
         recipe = forge_data["recipes"][0]
         items_by_key = {item["key"]: item for item in item_data["items"]}
 

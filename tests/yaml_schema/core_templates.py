@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from core.utils.yaml_schema import (
+from core.utils.yaml_validators import (
     validate_building_templates,
     validate_guest_templates,
     validate_item_templates,

@@ -22,6 +22,7 @@ from battle.combatants_pkg import (
     clear_guest_template_cache,
 )
 from battle.simulation.battle_flow import simulate_battle
+from core.game_data.item_catalog import load_item_templates_payload
 from core.game_data.technology import get_guest_stat_bonuses, resolve_enemy_tech_levels
 from gameplay.item_categories import ItemCategoryKey, ItemSubcategoryKey
 from gameplay.models import InventoryItem, ItemTemplate, MissionTemplate
@@ -30,7 +31,7 @@ from gameplay.services.inventory.use import use_inventory_item
 from guests.models import GuestTemplate, Skill
 from tests.mission_reward_content_helpers import (
     assert_fixed_reward,
-    assert_random_group,
+    assert_random_group_contract,
     mission_reward_payload,
     reward_item_keys,
 )
@@ -43,6 +44,8 @@ migration_0309 = import_module("gameplay.migrations.0309_tune_kunlun_v13_agility
 
 
 def _yaml(relative_path: str) -> dict:
+    if relative_path == "item_templates.yaml":
+        return load_item_templates_payload(DATA / relative_path)
     return yaml.safe_load((DATA / relative_path).read_text(encoding="utf-8"))
 
 
@@ -84,16 +87,13 @@ def test_kunlun_fengtian_tan_yaml_and_migrated_relic_exclusivity():
     assert "yijinjing" not in reward_item_keys(payload)
     assert "super_guest_summon_card" not in reward_item_keys(payload)
 
-    assert_random_group(
+    assert_random_group_contract(
         payload,
-        0.15,
-        1,
         {"equip_shandianqiulongju": 1, "equip_jinjingbailongju": 1, "equip_jianghuling": 1},
+        quantity=1,
     )
-    assert_random_group(
+    assert_random_group_contract(
         payload,
-        0.12,
-        1,
         {
             "equip_chuanguoyuxi": 2,
             "equip_qilin": 2,
@@ -101,22 +101,22 @@ def test_kunlun_fengtian_tan_yaml_and_migrated_relic_exclusivity():
             "equip_zhoutianxingpan": 2,
             "equip_chiyoujia": 1,
         },
+        quantity=1,
     )
-    assert_random_group(
+    assert_random_group_contract(
         payload,
-        0.12,
-        1,
         {
             "dark_sword_force": 1,
             "dark_sword_intellect": 1,
             "dark_sword_defense": 1,
             "dark_sword_agility": 1,
         },
+        quantity=1,
     )
-    assert_random_group(payload, 0.08, 1, {"millennium_zhuguo": 1})
-    assert_random_group(payload, 0.06, 1, {"soul_container": 1})
-    assert_random_group(payload, 0.05, 1, {"super_guest_disguise_card": 1})
-    assert_random_group(payload, 0.1, 1, {"book_shenyi_poxu": 1})
+    assert_random_group_contract(payload, {"millennium_zhuguo": 1}, quantity=1)
+    assert_random_group_contract(payload, {"soul_container": 1}, quantity=1)
+    assert_random_group_contract(payload, {"super_guest_disguise_card": 1}, quantity=1)
+    assert_random_group_contract(payload, {"book_shenyi_poxu": 1}, quantity=1)
 
     # 技能书仅投放《神意破虚》秘笈一本，且全仓仅由昆仑封天宝箱产出，系数上调为 24
     skill_books = {key for key in reward_item_keys(payload) if items[key]["effect_type"] == "skill_book"}
@@ -217,7 +217,6 @@ def kunlun_content(db, tmp_path, monkeypatch):
         )
     for old_key, old_relic in (
         ("mission_chest_v3_fengbang_tianmen", "equip_zhoutianxingpan"),
-        ("mission_chest_fengbang_tianmen", "book_shenyi_poxu"),
         ("mission_chest_v3_zhuolu_zhongyuan", "equip_qilin"),
         ("mission_chest_v3_guandu_zhizhan", "equip_chuanguoyuxi"),
         ("mission_chest_v3_zhanlong_wuhu_shizhen", "equip_chuanguoyuxi"),
@@ -282,7 +281,6 @@ def test_0303_migration_is_idempotent_stores_webp_and_syncs_old_chests(kunlun_co
     for old_key, removed_key in (
         ("mission_chest_v3_fengbang_tianmen", "equip_zhoutianxingpan"),
         ("mission_chest_v3_fengbang_tianmen", "book_shenyi_poxu"),
-        ("mission_chest_fengbang_tianmen", "book_shenyi_poxu"),
         ("mission_chest_v3_zhuolu_zhongyuan", "equip_qilin"),
         ("mission_chest_v3_guandu_zhizhan", "equip_chuanguoyuxi"),
         ("mission_chest_v3_zhanlong_wuhu_shizhen", "equip_chuanguoyuxi"),

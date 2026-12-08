@@ -7,13 +7,13 @@ from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 from PIL import Image
 
+from core.game_data.item_catalog import load_item_templates_payload
 from core.utils.image_utils import (
     build_deterministic_webp_asset_name,
     compress_and_resize_image,
     resolve_image_source_path,
     save_deterministic_webp_asset,
 )
-from core.utils.yaml_loader import load_yaml_data
 from gameplay.models import ItemTemplate
 
 logger = logging.getLogger(__name__)
@@ -28,11 +28,10 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):
         source_root = Path(settings.BASE_DIR) / "data" / "images" / "items"
-        payload = load_yaml_data(
+        payload = load_item_templates_payload(
             Path(settings.BASE_DIR) / "data" / "item_templates.yaml",
-            logger=logger,
+            logger_override=logger,
             context="item image repair config",
-            default={},
         )
         if not isinstance(payload, dict) or not isinstance(payload.get("items"), list):
             raise CommandError("物品图片配置格式错误")

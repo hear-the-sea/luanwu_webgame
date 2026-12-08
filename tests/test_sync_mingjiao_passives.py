@@ -4,8 +4,8 @@ import pytest
 from django.core.management import call_command
 from django.core.management.base import CommandError
 
-from battle.arena_coop import adjust_arena_coop_damage
 from battle.combatants_pkg.guest_builder import _serialize_skill
+from battle.modifier_evaluation import adjust_arena_coop_damage
 from guests.management.commands.sync_mingjiao_passives import SKILL_KEYS
 from guests.models import GuestTemplate, Skill
 from tests.test_battle_damage_invariants import _make_guest

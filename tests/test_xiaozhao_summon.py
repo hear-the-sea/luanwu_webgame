@@ -1,9 +1,9 @@
 from pathlib import Path
 
 import pytest
-import yaml
 
 from core.exceptions import GuestAlreadyOwnedError, GuestCapacityFullError, InsufficientStockError
+from core.game_data.item_catalog import load_item_templates_by_key
 from gameplay.models import InventoryItem, ItemTemplate
 from gameplay.services.inventory.use import use_inventory_item
 from gameplay.services.manor.core import ensure_manor
@@ -20,7 +20,7 @@ GUEST_KEY = "hero_jinyong_0215"
 def summon_case(django_user_model):
     """使用正式道具配置，验证仓库已有召唤流程的完整配方。"""
     data_path = Path(__file__).resolve().parent.parent / "data" / "item_templates.yaml"
-    rows = {row["key"]: row for row in yaml.safe_load(data_path.read_text(encoding="utf-8"))["items"]}
+    rows = load_item_templates_by_key(data_path)
     manor = ensure_manor(django_user_model.objects.create_user(username="xiaozhao_summon"))
     guest_template = GuestTemplate.objects.create(
         key=GUEST_KEY,

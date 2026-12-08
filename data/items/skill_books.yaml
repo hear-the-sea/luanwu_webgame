@@ -1,0 +1,441 @@
+# 绿/蓝/紫品质门客技能书（green=skill1.png, blue=skill2.png, purple=skill3.png）
+# 条目数：29（由 data/item_templates.yaml 索引自动聚合加载）
+
+items:
+  - key: book_dragon_roar
+    name: 《龙吟破阵》秘术
+    description: 以龙吟之势震慑敌军的绝学。
+    effect_type: skill_book
+    category: guest_growth
+    subcategory: skill_book
+    image: skill3.png
+    rarity: purple
+    effect_payload:
+      skill_key: dragon_roar
+      skill_name: 龙吟破阵
+    tradeable: true
+    price: 1000000
+    storage_space: 125
+
+  - key: book_stratagem_burst
+    name: 《奇策突袭》秘术
+    description: 随机对敌人造成高额伤害并可能眩晕的武学秘籍。
+    effect_type: skill_book
+    category: guest_growth
+    subcategory: skill_book
+    image: skill3.png
+    rarity: purple
+    effect_payload:
+      skill_key: stratagem_burst
+      skill_name: 奇策突袭
+    tradeable: true
+    price: 800000
+    storage_space: 125
+
+  - key: book_prison_break_blade
+    name: 《破狱狂刀》秘术
+    description: 记载霸烈刀势的绝学秘本，一刀既出如破狱开山。
+    effect_type: skill_book
+    category: guest_growth
+    subcategory: skill_book
+    image: skill3.png
+    rarity: purple
+    effect_payload:
+      skill_key: prison_break_blade
+      skill_name: 破狱狂刀
+    tradeable: true
+    price: 700000
+    storage_space: 125
+
+  - key: book_city_felling_strike
+    name: 《倾城一击》秘术
+    description: 凝全身劲力于一点的绝世杀招，讲求一击倾城。
+    effect_type: skill_book
+    category: guest_growth
+    subcategory: skill_book
+    image: skill3.png
+    rarity: purple
+    effect_payload:
+      skill_key: city_felling_strike
+      skill_name: 倾城一击
+    tradeable: true
+    price: 750000
+    storage_space: 125
+
+  - key: book_fatal_chain_sword
+    name: 《夺命连环剑》秘术
+    description: 讲究连绵快剑与身法衔接的敏捷系剑谱。
+    effect_type: skill_book
+    category: guest_growth
+    subcategory: skill_book
+    image: skill2.png
+    rarity: blue
+    effect_payload:
+      skill_key: fatal_chain_sword
+      skill_name: 夺命连环剑
+    tradeable: true
+    price: 260000
+    storage_space: 75
+
+  - key: book_meteor_pierce_moon
+    name: 《流星贯月》秘术
+    description: 以极致突进穿透敌阵的身法剑术秘籍。
+    effect_type: skill_book
+    category: guest_growth
+    subcategory: skill_book
+    image: skill3.png
+    rarity: purple
+    effect_payload:
+      skill_key: meteor_pierce_moon
+      skill_name: 流星贯月
+    tradeable: true
+    price: 660000
+    storage_space: 125
+
+  - key: book_ice_curse
+    name: 《寒冰咒》秘术
+    description: 记载玄冰咒语的古籍，习得后可召唤寒气侵袭敌人。
+    effect_type: skill_book
+    category: guest_growth
+    subcategory: skill_book
+    image: skill1.png
+    rarity: green
+    effect_payload:
+      skill_key: ice_curse
+      skill_name: 寒冰咒
+    tradeable: true
+    price: 50000
+    storage_space: 50
+
+  - key: book_thunder_control
+    name: 《驭雷术》秘术
+    description: 道家秘传的引雷之法，可借天雷之力攻敌。
+    effect_type: skill_book
+    category: guest_growth
+    subcategory: skill_book
+    image: skill1.png
+    rarity: green
+    effect_payload:
+      skill_key: thunder_control
+      skill_name: 驭雷术
+    tradeable: true
+    price: 55000
+    storage_space: 50
+
+  - key: book_dragon_break_curse
+    name: 《破龙咒》秘术
+    description: 专破护甲坚固之敌的咒法秘籍。
+    effect_type: skill_book
+    category: guest_growth
+    subcategory: skill_book
+    image: skill1.png
+    rarity: green
+    effect_payload:
+      skill_key: dragon_break_curse
+      skill_name: 破龙咒
+    tradeable: true
+    price: 60000
+    storage_space: 50
+
+  - key: book_endless_chatter
+    name: 《唧唧歪歪》秘术
+    description: 以言语扰乱敌心的奇门心法，令人又爱又恨。
+    effect_type: skill_book
+    category: guest_growth
+    subcategory: skill_book
+    image: skill1.png
+    rarity: green
+    effect_payload:
+      skill_key: endless_chatter
+      skill_name: 唧唧歪歪
+    tradeable: true
+    price: 45000
+    storage_space: 50
+
+  - key: book_taiyi_wind
+    name: 《太乙生风》秘术
+    description: 太乙门不传之秘，可化真气为狂风席卷战场。
+    effect_type: skill_book
+    category: guest_growth
+    subcategory: skill_book
+    image: skill1.png
+    rarity: green
+    effect_payload:
+      skill_key: taiyi_wind
+      skill_name: 太乙生风
+    tradeable: true
+    price: 80000
+    storage_space: 50
+
+  - key: book_steadfast_planning
+    name: 《静水筹谋》秘术
+    description: 记载临阵静观与借势放大的心法，适合智谋型门客研习。
+    effect_type: skill_book
+    category: guest_growth
+    subcategory: skill_book
+    image: skill1.png
+    rarity: green
+    effect_payload:
+      skill_key: steadfast_planning
+      skill_name: 静水筹谋
+    tradeable: true
+    price: 65000
+    storage_space: 50
+
+  - key: book_iron_wall_heart
+    name: 《铁壁心法》秘术
+    description: 讲究稳守中宫、卸去冲击的护身心法，适合防御扎实的门客。
+    effect_type: skill_book
+    category: guest_growth
+    subcategory: skill_book
+    image: skill1.png
+    rarity: green
+    effect_payload:
+      skill_key: iron_wall_heart
+      skill_name: 铁壁心法
+    tradeable: true
+    price: 65000
+    storage_space: 50
+
+  - key: book_flower_rain
+    name: 《天花乱坠》秘术
+    description: 佛门辩经绝学，口吐莲花，舌灿生辉。
+    effect_type: skill_book
+    category: guest_growth
+    subcategory: skill_book
+    image: skill2.png
+    rarity: blue
+    effect_payload:
+      skill_key: flower_rain
+      skill_name: 天花乱坠
+    tradeable: true
+    price: 180000
+    storage_space: 75
+
+  - key: book_soul_erode
+    name: 《销魂蚀骨》秘术
+    description: 阴毒法术秘籍，可侵蚀敌人精魄。
+    effect_type: skill_book
+    category: guest_growth
+    subcategory: skill_book
+    image: skill2.png
+    rarity: blue
+    effect_payload:
+      skill_key: soul_erode
+      skill_name: 销魂蚀骨
+    tradeable: true
+    price: 220000
+    storage_space: 75
+
+  - key: book_red_lotus_dance
+    name: 《红莲之舞》秘术
+    description: 记载红莲身法与疾劲武技的珍贵典籍，以武力与敏捷制敌。
+    effect_type: skill_book
+    category: guest_growth
+    subcategory: skill_book
+    image: skill2.png
+    rarity: blue
+    effect_payload:
+      skill_key: red_lotus_dance
+      skill_name: 红莲之舞
+    tradeable: true
+    price: 210000
+    storage_space: 75
+
+  - key: book_desperate_beast
+    name: 《困兽犹斗》秘术
+    description: 记载绝境反扑与逆势爆发的武道心法。
+    effect_type: skill_book
+    category: guest_growth
+    subcategory: skill_book
+    image: skill3.png
+    rarity: purple
+    effect_payload:
+      skill_key: desperate_beast
+      skill_name: 困兽犹斗
+    tradeable: true
+    price: 700000
+    storage_space: 125
+
+  - key: book_last_chance_revival
+    name: 《绝处逢生》秘术
+    description: 记录险境中强行回气、稳住生机的保命法门。
+    effect_type: skill_book
+    category: guest_growth
+    subcategory: skill_book
+    image: skill2.png
+    rarity: blue
+    effect_payload:
+      skill_key: last_chance_revival
+      skill_name: 绝处逢生
+    tradeable: true
+    price: 260000
+    storage_space: 75
+
+  - key: book_bloodthirsty_fury
+    name: 《嗜血狂怒》秘术
+    description: 以血催火、燃尽气机的狂怒秘术。
+    effect_type: skill_book
+    category: guest_growth
+    subcategory: skill_book
+    image: skill3.png
+    rarity: purple
+    effect_payload:
+      skill_key: bloodthirsty_fury
+      skill_name: 嗜血狂怒
+    tradeable: true
+    price: 820000
+    storage_space: 125
+
+  - key: book_draw_enemy_blades
+    name: 《招锋引敌》秘术
+    description: 吸引对手出手攻击自己的诱敌法门。
+    effect_type: skill_book
+    category: guest_growth
+    subcategory: skill_book
+    image: skill2.png
+    rarity: blue
+    effect_payload:
+      skill_key: draw_enemy_blades
+      skill_name: 招锋引敌
+    tradeable: true
+    price: 240000
+    storage_space: 75
+
+  - key: book_thunder_nine_heavens
+    name: 《雷动九天》秘术
+    description: 九天神雷的召唤秘法，威力惊天动地。
+    effect_type: skill_book
+    category: guest_growth
+    subcategory: skill_book
+    image: skill2.png
+    rarity: blue
+    effect_payload:
+      skill_key: thunder_nine_heavens
+      skill_name: 雷动九天
+    tradeable: true
+    price: 320000
+    storage_space: 75
+
+  - key: book_tangseng_sermon
+    name: 《唐僧说禅》秘术
+    description: 据说是唐三藏亲传的念经心法，令听者昏昏欲睡。
+    effect_type: skill_book
+    category: guest_growth
+    subcategory: skill_book
+    image: skill2.png
+    rarity: blue
+    effect_payload:
+      skill_key: tangseng_sermon
+      skill_name: 唐僧说禅
+    tradeable: true
+    price: 300000
+    storage_space: 75
+
+  - key: book_five_thunder_descent
+    name: 《五雷降世》秘术
+    description: 道家至高雷法，召唤五行雷霆同时降临。
+    effect_type: skill_book
+    category: guest_growth
+    subcategory: skill_book
+    image: skill3.png
+    rarity: purple
+    effect_payload:
+      skill_key: five_thunder_descent
+      skill_name: 五雷降世
+    tradeable: true
+    price: 700000
+    storage_space: 125
+
+  - key: book_brahma_true_fire
+    name: 《梵天真火》秘术
+    description: 传说中的梵天圣火召唤之法，烈焰滔天。
+    effect_type: skill_book
+    category: guest_growth
+    subcategory: skill_book
+    image: skill3.png
+    rarity: purple
+    effect_payload:
+      skill_key: brahma_true_fire
+      skill_name: 梵天真火
+    tradeable: true
+    price: 750000
+    storage_space: 125
+
+  - key: book_shenyi_poxu
+    name: 《神意破虚》秘笈
+    description: 记载神意与内劲相合的破敌之法，可供门客研习「神意破虚」。
+    effect_type: skill_book
+    category: guest_growth
+    subcategory: skill_book
+    image: skill3.png
+    rarity: purple
+    effect_payload:
+      skill_key: shenyi_poxu
+      skill_name: 神意破虚
+    tradeable: true
+    price: 750000
+    storage_space: 125
+    is_usable: false
+
+  - key: book_comrade_command
+    name: 《同袍号令》秘术
+    description: 统合队伍节奏的号令秘卷，可让同袍攻势更为齐整。
+    effect_type: skill_book
+    category: guest_growth
+    subcategory: skill_book
+    image: skill3.png
+    rarity: purple
+    effect_payload:
+      skill_key: comrade_command
+      skill_name: 同袍号令
+    tradeable: true
+    price: 620000
+    storage_space: 125
+
+  - key: book_ceyin_heji
+    name: 《策印合击》秘术
+    description: 记载集火标靶与协同策印之法的谋略秘卷，可供门客研习「策印合击」。
+    effect_type: skill_book
+    category: guest_growth
+    subcategory: skill_book
+    image: skill3.png
+    rarity: purple
+    effect_payload:
+      skill_key: ceyin_heji
+      skill_name: 策印合击
+    tradeable: true
+    price: 680000
+    storage_space: 125
+    is_usable: false
+
+  - key: book_qizheng_xiangsheng
+    name: 《奇正相生》秘术
+    description: 融汇兵家奇正变阵之道的战术秘卷，文武门客皆可研习「奇正相生」。
+    effect_type: skill_book
+    category: guest_growth
+    subcategory: skill_book
+    image: skill3.png
+    rarity: purple
+    effect_payload:
+      skill_key: qizheng_xiangsheng
+      skill_name: 奇正相生
+    tradeable: true
+    price: 700000
+    storage_space: 125
+    is_usable: false
+
+  - key: book_hell_instant_formation
+    name: 《瞬狱杀阵》秘术
+    description: 记载高速幻身与连环杀阵的禁招残卷。
+    effect_type: skill_book
+    category: guest_growth
+    subcategory: skill_book
+    image: skill3.png
+    rarity: purple
+    effect_payload:
+      skill_key: hell_instant_formation
+      skill_name: 瞬狱杀阵
+    tradeable: true
+    price: 680000
+    storage_space: 125

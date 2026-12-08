@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Any, Callable
 
-from .combat import refresh_raid_runs
+from .combat.runs import refresh_raid_runs
 from .scout import refresh_scout_records
 
 

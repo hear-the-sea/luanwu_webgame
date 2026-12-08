@@ -15,13 +15,12 @@ from common.constants.virtual_players import (
     VIRTUAL_PLAYER_INVENTORY_EFFECT_TYPES,
     VIRTUAL_PLAYER_TECHNOLOGY_TARGET_KEYS,
 )
+from core.config import RARITY_RANK
 
 from .base import ValidationResult, _check_positive, _check_type
 
 _SELECTION_SENTINELS = {"__all__", "__all_tradeable__"}
-_RARITY_RANKS = {
-    rarity: rank for rank, rarity in enumerate(("black", "gray", "green", "red", "blue", "purple", "orange"))
-}
+_RARITY_RANKS = dict(RARITY_RANK)
 _GEAR_RARITIES = set(_RARITY_RANKS)
 _COMBAT_PERSONAS = VIRTUAL_PLAYER_ARCHETYPES
 _LIFECYCLE_PERSONAS = {"tourist", "casual", "committed", "veteran"}
@@ -90,19 +89,24 @@ _V2_REFERENCE_SNAPSHOT_CATALOG_ENTRY_FIELDS = frozenset(
 )
 _V2_REFERENCE_SNAPSHOT_CATALOG_ENTRY_REQUIRED_FIELDS = frozenset({"schema_version", "digest", "artifact_path"})
 _V2_GATE_D2_EVIDENCE_ENTRY_FIELDS = frozenset({"schema_version", "digest"})
-_V2_POLICY_FIELDS = frozenset(
+_V2_POLICY_OPTIONAL_LEGACY_FIELDS = frozenset(
+    {
+        "gear_upgrade_threshold",
+        "roster_tiers",
+        "personas",
+    }
+)
+_V2_POLICY_REQUIRED_FIELDS = frozenset(
     {
         "checksum",
         "max_development_actions",
         "anchor_k",
         "prestige_band_growth",
         "starter_snapshots",
-        "gear_upgrade_threshold",
-        "roster_tiers",
         "troop_mix",
-        "personas",
     }
 )
+_V2_POLICY_FIELDS = _V2_POLICY_REQUIRED_FIELDS | _V2_POLICY_OPTIONAL_LEGACY_FIELDS
 _V2_REFERENCE_CALIBRATION_THRESHOLD_VALUES = {
     "normalized_wasserstein_max": 0.25,
     "normalized_quantile_deviation_p10_max": 0.35,
@@ -968,46 +972,48 @@ def _validate_v2_ratio_groups(
     file: str,
     path: str,
 ) -> None:
-    gear_range = _v2_numeric_range(
-        policy.get("gear_upgrade_threshold"),
-        result=result,
-        file=file,
-        path=f"{path}.gear_upgrade_threshold",
-        maximum=1.0,
-    )
-    if gear_range is not None and gear_range[0] <= 0:
-        result.add(file, f"{path}.gear_upgrade_threshold", "lower bound must be positive")
+    if "gear_upgrade_threshold" in policy:
+        gear_range = _v2_numeric_range(
+            policy.get("gear_upgrade_threshold"),
+            result=result,
+            file=file,
+            path=f"{path}.gear_upgrade_threshold",
+            maximum=1.0,
+        )
+        if gear_range is not None and gear_range[0] <= 0:
+            result.add(file, f"{path}.gear_upgrade_threshold", "lower bound must be positive")
 
-    roster = _v2_mapping(
-        policy.get("roster_tiers"),
-        result=result,
-        file=file,
-        path=f"{path}.roster_tiers",
-    )
-    roster_names = ("core", "secondary", "bench")
-    if roster is not None:
-        allowed = frozenset(roster_names)
-        _reject_unknown_fields(roster, allowed, result=result, file=file, path=f"{path}.roster_tiers")
-        _require_fields(roster, allowed, result=result, file=file, path=f"{path}.roster_tiers")
-        ranges = [
-            _v2_numeric_range(
-                roster.get(name),
-                result=result,
-                file=file,
-                path=f"{path}.roster_tiers.{name}",
-                maximum=1.0,
-            )
-            for name in roster_names
-        ]
-        if all(item is not None for item in ranges):
-            core, secondary, bench = ranges
-            assert core is not None and secondary is not None and bench is not None
-            if not (bench[1] <= secondary[0] and secondary[1] <= core[0]):
-                result.add(
-                    file,
-                    f"{path}.roster_tiers",
-                    "tier ranges must be ordered bench, secondary, core",
+    if "roster_tiers" in policy:
+        roster = _v2_mapping(
+            policy.get("roster_tiers"),
+            result=result,
+            file=file,
+            path=f"{path}.roster_tiers",
+        )
+        roster_names = ("core", "secondary", "bench")
+        if roster is not None:
+            allowed = frozenset(roster_names)
+            _reject_unknown_fields(roster, allowed, result=result, file=file, path=f"{path}.roster_tiers")
+            _require_fields(roster, allowed, result=result, file=file, path=f"{path}.roster_tiers")
+            ranges = [
+                _v2_numeric_range(
+                    roster.get(name),
+                    result=result,
+                    file=file,
+                    path=f"{path}.roster_tiers.{name}",
+                    maximum=1.0,
                 )
+                for name in roster_names
+            ]
+            if all(item is not None for item in ranges):
+                core, secondary, bench = ranges
+                assert core is not None and secondary is not None and bench is not None
+                if not (bench[1] <= secondary[0] and secondary[1] <= core[0]):
+                    result.add(
+                        file,
+                        f"{path}.roster_tiers",
+                        "tier ranges must be ordered bench, secondary, core",
+                    )
 
     troop_mix = _v2_mapping(policy.get("troop_mix"), result=result, file=file, path=f"{path}.troop_mix")
     troop_names = ("primary", "secondary", "scout")
@@ -1034,16 +1040,17 @@ def _validate_v2_ratio_groups(
                     "ratio ranges cannot be normalized to a total of 1",
                 )
 
-    personas = _v2_mapping(policy.get("personas"), result=result, file=file, path=f"{path}.personas")
-    if personas is not None:
-        expected = frozenset(VIRTUAL_PLAYER_ARCHETYPES)
-        _reject_unknown_fields(personas, expected, result=result, file=file, path=f"{path}.personas")
-        _require_fields(personas, expected, result=result, file=file, path=f"{path}.personas")
-        for archetype in VIRTUAL_PLAYER_ARCHETYPES:
-            persona_path = f"{path}.personas.{archetype}"
-            persona = _v2_mapping(personas.get(archetype), result=result, file=file, path=persona_path)
-            if persona:
-                _reject_unknown_fields(persona, frozenset(), result=result, file=file, path=persona_path)
+    if "personas" in policy:
+        personas = _v2_mapping(policy.get("personas"), result=result, file=file, path=f"{path}.personas")
+        if personas is not None:
+            expected = frozenset(VIRTUAL_PLAYER_ARCHETYPES)
+            _reject_unknown_fields(personas, expected, result=result, file=file, path=f"{path}.personas")
+            _require_fields(personas, expected, result=result, file=file, path=f"{path}.personas")
+            for archetype in VIRTUAL_PLAYER_ARCHETYPES:
+                persona_path = f"{path}.personas.{archetype}"
+                persona = _v2_mapping(personas.get(archetype), result=result, file=file, path=persona_path)
+                if persona:
+                    _reject_unknown_fields(persona, frozenset(), result=result, file=file, path=persona_path)
 
 
 def _validate_v2_policy(
@@ -1056,7 +1063,7 @@ def _validate_v2_policy(
     path: str,
 ) -> None:
     _reject_unknown_fields(policy, _V2_POLICY_FIELDS, result=result, file=file, path=path)
-    _require_fields(policy, _V2_POLICY_FIELDS, result=result, file=file, path=path)
+    _require_fields(policy, _V2_POLICY_REQUIRED_FIELDS, result=result, file=file, path=path)
     declared_checksum = policy.get("checksum")
     if (
         not isinstance(declared_checksum, str)
@@ -2168,4 +2175,100 @@ def validate_virtual_players(data: dict, *, file: str = "virtual_players.yaml") 
     if "bot_development_v2" in data:
         _validate_bot_development_v2(data["bot_development_v2"], result=result, file=file)
 
+    return result
+
+
+_VIRTUAL_PLAYER_NAME_CORPUS_KEYS = frozenset(
+    {
+        "common_surnames",
+        "a_prefix_chars",
+        "da_prefix_chars",
+        "xiao_prefix_chars",
+        "everyday_core_names",
+        "everyday_female_names",
+        "everyday_food_fruit_names",
+        "wordplay_surname_tuple",
+        "natural_de_manor_owners",
+        "everyday_digit_ok_bases",
+        "surname_honorifics",
+        "mixed_zh_latin",
+        "human_first_names",
+        "latin_game_handles",
+        "common_pinyin_surnames",
+        "pinyin_handles",
+        "pinyin_surname_initials",
+        "pinyin_given_initials",
+        "forbidden_initial_substrings",
+        "keyboard_prefixes",
+        "modern_slg_life",
+        "modern_naming_fatigue",
+        "modern_pets",
+        "modern_anime_game",
+        "modern_low_band_only",
+        "modern_short_num_ok",
+        "history_persons",
+        "history_idioms_chunqiu",
+        "flora_plant_names",
+        "poetic_standalone",
+        "poetic_left",
+        "poetic_right",
+        "wuxia_curated",
+        "wuxia_city_verbs",
+        "wuxia_city_realms",
+        "wuxia_sea_verbs",
+        "wuxia_sea_realms",
+        "classical_estates",
+        "scenic_estate_prefixes",
+        "scenic_estate_suffixes",
+        "family_estate_suffixes_high_ok",
+        "stem_trailing_manor_suffixes",
+        "scenic_single_char_suffixes",
+        "legacy_robotic_markers",
+        "legacy_encyclopedia_exact",
+        "valid_lao_words",
+        "estate_diversity_suffixes",
+        "colloquial_lead_chars",
+        "franchise_by_name",
+        "base_diversity_caps",
+    }
+)
+
+
+def validate_virtual_player_names(data: Any) -> ValidationResult:
+    """Validate data/virtual_player_names.yaml name corpus lists."""
+    file = "virtual_player_names.yaml"
+    result = ValidationResult()
+    if not isinstance(data, dict):
+        result.add(file, "<root>", "expected a mapping of name corpus lists")
+        return result
+    missing = sorted(_VIRTUAL_PLAYER_NAME_CORPUS_KEYS - set(data))
+    for key in missing:
+        result.add(file, key, "missing required virtual player name corpus list")
+    for key, values in data.items():
+        if key == "franchise_by_name":
+            if not isinstance(values, dict) or not values:
+                result.add(file, key, "expected a non-empty string-to-string mapping")
+                continue
+            for entry_key, entry_val in values.items():
+                if not isinstance(entry_key, str) or not entry_key.strip():
+                    result.add(file, f"{key}.{entry_key}", "expected a non-empty string key")
+                if not isinstance(entry_val, str) or not entry_val.strip():
+                    result.add(file, f"{key}.{entry_key}", "expected a non-empty string value")
+            continue
+        if key == "base_diversity_caps":
+            if not isinstance(values, dict) or not values:
+                result.add(file, key, "expected a non-empty string-to-int mapping")
+                continue
+            for entry_key, entry_val in values.items():
+                if not isinstance(entry_key, str) or not entry_key.strip():
+                    result.add(file, f"{key}.{entry_key}", "expected a non-empty string key")
+                if isinstance(entry_val, bool) or not isinstance(entry_val, int) or entry_val <= 0:
+                    result.add(file, f"{key}.{entry_key}", "expected a positive integer")
+            continue
+        if not isinstance(values, list) or not values:
+            result.add(file, str(key), "expected a non-empty list of strings")
+            continue
+        for idx, entry in enumerate(values):
+            if not isinstance(entry, str) or not entry.strip():
+                result.add(file, f"{key}[{idx}]", "expected a non-empty string")
     return result

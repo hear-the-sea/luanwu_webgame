@@ -17,10 +17,10 @@ from django.urls import reverse
 from django.views.decorators.http import require_POST
 from django.views.generic import TemplateView
 
-from core.decorators import flash_unexpected_view_error
 from core.exceptions import GameError, WorkNotInProgressError
 from core.utils import safe_positive_int, safe_redirect_url, sanitize_error_message
 from core.utils.rate_limit import rate_limit_json, rate_limit_redirect
+from core.utils.view_error_mapping import flash_view_error
 from gameplay.models import WorkAssignment, WorkTemplate
 from gameplay.selectors.work import get_work_page_context
 from gameplay.services.manor.core import get_manor, project_manor_activity_for_read
@@ -50,7 +50,7 @@ def _handle_unexpected_work_error(
     log_message: str,
     log_args: tuple[object, ...],
 ) -> None:
-    flash_unexpected_view_error(
+    flash_view_error(
         request,
         exc,
         log_message=log_message,

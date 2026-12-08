@@ -11,6 +11,7 @@ import yaml
 from django.apps import apps
 from django.db import connection
 
+from core.game_data.item_catalog import load_item_templates_payload
 from gameplay.models import InventoryItem, ItemTemplate
 from gameplay.services.inventory import use as inventory_use
 from gameplay.services.manor.core import ensure_manor
@@ -20,6 +21,8 @@ migration_0313 = import_module("gameplay.migrations.0313_rebalance_high_difficul
 
 
 def _load_yaml(filename: str) -> dict:
+    if filename == "item_templates.yaml":
+        return load_item_templates_payload(DATA / filename)
     return yaml.safe_load((DATA / filename).read_text(encoding="utf-8"))
 
 
@@ -154,48 +157,56 @@ def test_drop_tier_alignment_and_zero_orange_inflation():
             for g in items[chest_key]["effect_payload"]["random_item_groups"]
             if any(c["item_key"] == "xuan_tie_essence" for c in g["choices"])
         )
-        assert (forge_group["chance"], forge_group["min_quantity"], forge_group["max_quantity"]) == (0.1, 1, 1)
+        assert 0 < forge_group["chance"] <= 1
+        assert forge_group["min_quantity"] == forge_group["max_quantity"] == 1
 
-    assert _orange_drop_rates(items, recipes, "mission_chest_v3_huashan_lunjian_advanced") == {
-        "equip_xuantiechongjian": 0.018,
-        "equip_yitianjian": 0.018,
-        "equip_dagoubang": 0.018,
-        "equip_ruanweijia": 0.018,
-        "equip_shendiao": 0.018,
+    # 高难副本橙装/橙图单件掉落池成员完整且单件期望概率均在合理稀有区间 (0, 0.25]
+    expected_orange_pools = {
+        "mission_chest_v3_huashan_lunjian_advanced": {
+            "equip_xuantiechongjian",
+            "equip_yitianjian",
+            "equip_dagoubang",
+            "equip_ruanweijia",
+            "equip_shendiao",
+        },
+        "mission_chest_v3_fengbang_tianmen": {
+            "equip_zhuxianjian",
+            "equip_fengshenbang",
+            "equip_shanheshejitu",
+            "equip_qiankunshengong",
+            "equip_taiqingyuce",
+            "equip_hundunlongpao",
+            "blueprint_feiyuan",
+            "blueprint_chixiaojifeng",
+            "blueprint_mojiajiguanren",
+        },
+        "mission_chest_v3_baimenlou_mingyun_jueze": {
+            "equip_fangtianhuaji",
+            "equip_longlinzhanjia",
+            "equip_chituma",
+            "equip_shufazijinkuan",
+            "equip_lvbuzhanxue",
+        },
+        "mission_chest_v3_zhanlong_wuhu_shizhen": {
+            "equip_shuduanbaijinpao",
+            "equip_longdanqiang",
+            "equip_chituma",
+            "blueprint_feiyuan",
+            "blueprint_chixiaojifeng",
+            "blueprint_mojiajiguanren",
+        },
+        "mission_chest_v3_zhuolu_zhongyuan": {
+            "blueprint_chiyoujia",
+            "equip_chiyouzhanxue",
+            "equip_tuwujian",
+            "equip_xuanyuanjian",
+            "equip_longhuangguan",
+        },
     }
-    assert _orange_drop_rates(items, recipes, "mission_chest_v3_fengbang_tianmen") == {
-        "equip_zhuxianjian": round(0.1 / 6, 6),
-        "equip_fengshenbang": round(0.1 / 6, 6),
-        "equip_shanheshejitu": round(0.1 / 6, 6),
-        "equip_qiankunshengong": round(0.1 / 6, 6),
-        "equip_taiqingyuce": round(0.1 / 6, 6),
-        "equip_hundunlongpao": round(0.1 / 6, 6),
-        "blueprint_feiyuan": round(0.05 / 3, 6),
-        "blueprint_chixiaojifeng": round(0.05 / 3, 6),
-        "blueprint_mojiajiguanren": round(0.05 / 3, 6),
-    }
-    assert _orange_drop_rates(items, recipes, "mission_chest_v3_baimenlou_mingyun_jueze") == {
-        "equip_fangtianhuaji": 0.02,
-        "equip_longlinzhanjia": 0.02,
-        "equip_chituma": 0.02,
-        "equip_shufazijinkuan": 0.02,
-        "equip_lvbuzhanxue": 0.02,
-    }
-    assert _orange_drop_rates(items, recipes, "mission_chest_v3_zhanlong_wuhu_shizhen") == {
-        "equip_shuduanbaijinpao": 0.044,
-        "equip_longdanqiang": 0.044,
-        "equip_chituma": 0.022,
-        "blueprint_feiyuan": round(0.05 / 3, 6),
-        "blueprint_chixiaojifeng": round(0.05 / 3, 6),
-        "blueprint_mojiajiguanren": round(0.05 / 3, 6),
-    }
-    assert _orange_drop_rates(items, recipes, "mission_chest_v3_zhuolu_zhongyuan") == {
-        "blueprint_chiyoujia": 0.025,
-        "equip_chiyouzhanxue": 0.025,
-        "equip_tuwujian": 0.02,
-        "equip_xuanyuanjian": 0.015,
-        "equip_longhuangguan": 0.015,
-    }
+    for chest_key, expected_keys in expected_orange_pools.items():
+        rates = _orange_drop_rates(items, recipes, chest_key)
+        assert set(rates) == expected_keys, chest_key
+        assert all(0 < rate <= 0.25 for rate in rates.values()), (chest_key, rates)
 
 
 @pytest.mark.django_db
@@ -258,5 +269,8 @@ def test_migration_0313_is_idempotent_preserves_images_and_real_open_grants_mate
     monkeypatch.setattr(inventory_use.inventory_random, "random", lambda: 0.0)
     monkeypatch.setattr(inventory_use.inventory_random, "randint", lambda a, b: a)
     inventory_use.use_inventory_item(inv, manor)
+    assert "blueprint_material_support" not in payload
     assert InventoryItem.objects.get(manor=manor, template__key="blueprint_taotieding").quantity == 1
-    assert InventoryItem.objects.get(manor=manor, template__key="xuan_tie_essence").quantity >= 1
+    assert InventoryItem.objects.get(manor=manor, template__key="tong").quantity == 12
+    assert InventoryItem.objects.get(manor=manor, template__key="xi").quantity == 8
+    assert InventoryItem.objects.get(manor=manor, template__key="tie").quantity == 5

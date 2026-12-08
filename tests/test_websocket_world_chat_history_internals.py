@@ -201,7 +201,7 @@ def test_world_chat_get_history_sync_skips_old_and_malformed_entries(monkeypatch
     fake = _FakeRedis()
 
     # Fix time so cutoff_ms is deterministic.
-    monkeypatch.setattr("websocket.consumers.time.time", lambda: 2000.0)
+    monkeypatch.setattr("websocket.backends.chat_history.time.time", lambda: 2000.0)
     cutoff_ms = int((2000.0 - 900) * 1000)
 
     recent = {"type": "message", "ts": cutoff_ms + 1000, "text": "new"}
@@ -250,7 +250,7 @@ def test_world_chat_get_history_sync_programming_error_bubbles_up(monkeypatch):
 
 def test_world_chat_append_history_sync_pushes_and_trims(monkeypatch):
     fake = _FakeRedis()
-    monkeypatch.setattr("websocket.consumers.time.time", lambda: 2000.0)
+    monkeypatch.setattr("websocket.backends.chat_history.time.time", lambda: 2000.0)
 
     cutoff_ms = int((2000.0 - 900) * 1000)
     msg1 = {"type": "message", "ts": cutoff_ms + 1, "text": "a"}
@@ -276,7 +276,7 @@ def test_world_chat_delivery_marker_survives_history_eviction(monkeypatch):
     from websocket.backends.chat_history import WorldChatDeliveryStage
 
     fake = _FakeRedis()
-    monkeypatch.setattr("websocket.consumers.time.time", lambda: 2000.0)
+    monkeypatch.setattr("websocket.backends.chat_history.time.time", lambda: 2000.0)
     original = {
         "type": "message",
         "operation_id": "original-operation",
@@ -340,7 +340,7 @@ def test_world_chat_broadcasted_marker_skips_history_write(monkeypatch):
     from websocket.backends.chat_history import WorldChatDeliveryStage
 
     fake = _FakeRedis()
-    monkeypatch.setattr("websocket.consumers.time.time", lambda: 2000.0)
+    monkeypatch.setattr("websocket.backends.chat_history.time.time", lambda: 2000.0)
     marker_key = "chat:world:delivery:already-broadcasted"
     fake.set(marker_key, "broadcasted")
     fake._lists[HISTORY_KEY] = [json.dumps({"type": "message", "ts": 1_999_000})]
@@ -367,7 +367,7 @@ def test_world_chat_delivery_marker_ttl_is_explicitly_applied_after_broadcast(mo
     )
 
     fake = _FakeRedis()
-    monkeypatch.setattr("websocket.consumers.time.time", lambda: 2000.0)
+    monkeypatch.setattr("websocket.backends.chat_history.time.time", lambda: 2000.0)
     marker_key = "chat:world:delivery:marker-lifecycle"
 
     assert (
@@ -437,7 +437,7 @@ def test_world_chat_append_history_sync_is_idempotent_by_delivery_marker(monkeyp
     from websocket.backends.chat_history import WorldChatDeliveryStage, append_history_sync
 
     fake = _FakeRedis()
-    monkeypatch.setattr("websocket.consumers.time.time", lambda: 2000.0)
+    monkeypatch.setattr("websocket.backends.chat_history.time.time", lambda: 2000.0)
     first = {
         "type": "message",
         "operation_id": "op-1",
@@ -748,7 +748,7 @@ def test_world_chat_rate_limit_sync_raises_when_redis_errors(monkeypatch):
 
 def test_world_chat_rate_limit_sync_rejects_after_limit(monkeypatch):
     fake = _FakeRedis()
-    monkeypatch.setattr("websocket.consumers.time.time", lambda: 2000.0)
+    monkeypatch.setattr("websocket.backends.rate_limiter.time.time", lambda: 2000.0)
 
     def _rate_limit():
         return rate_limit_sync(
@@ -775,20 +775,20 @@ def test_world_chat_rate_limit_sync_blocks_burst_across_sliding_window_boundary(
         )
 
     # Exhaust quota near a nominal bucket boundary.
-    monkeypatch.setattr("websocket.consumers.time.time", lambda: 15.999)
+    monkeypatch.setattr("websocket.backends.rate_limiter.time.time", lambda: 15.999)
     assert _rate_limit() == (True, None)
     assert _rate_limit() == (True, None)
 
     # Sliding-window throttling keeps the previous sends inside the last 8s window,
     # so the quota is still exhausted immediately after t=16.0.
-    monkeypatch.setattr("websocket.consumers.time.time", lambda: 16.0)
+    monkeypatch.setattr("websocket.backends.rate_limiter.time.time", lambda: 16.0)
     allowed, retry_after = _rate_limit()
     assert allowed is False
     assert retry_after == 8
 
     # Once the oldest send has fallen out of the 8s sliding window, sends are
     # admitted again.
-    monkeypatch.setattr("websocket.consumers.time.time", lambda: 24.0)
+    monkeypatch.setattr("websocket.backends.rate_limiter.time.time", lambda: 24.0)
     assert _rate_limit() == (True, None)
 
 
@@ -842,7 +842,7 @@ def test_world_chat_consumer_history_keeps_within_7_days_and_prunes_older(monkey
     fake = _FakeRedis()
     consumer = _build_consumer(fake)
     now_seconds = 10 * 24 * 60 * 60
-    monkeypatch.setattr("websocket.consumers.time.time", lambda: float(now_seconds))
+    monkeypatch.setattr("websocket.backends.chat_history.time.time", lambda: float(now_seconds))
 
     within_week = {
         "type": "message",

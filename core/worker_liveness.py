@@ -17,6 +17,9 @@ from celery import bootsteps
 from celery.signals import task_received
 from celery.worker import state
 from redis import Redis
+from redis.exceptions import RedisError
+
+WORKER_LIVENESS_BROKER_EXCEPTIONS = (RedisError, OSError, TimeoutError)
 
 logger = logging.getLogger(__name__)
 
@@ -131,7 +134,7 @@ class RedisConsumerSupervisor(bootsteps.StartStopStep):
         while not self.stopped.wait(self.interval):
             try:
                 backlog = self._backlog()
-            except Exception:
+            except WORKER_LIVENESS_BROKER_EXCEPTIONS:
                 # A storage/network outage is not evidence that this worker's
                 # consumer alone is broken. Never create a restart storm.
                 self.detector.observe(monotonic(), None, self._busy())
@@ -154,7 +157,11 @@ class RedisConsumerSupervisor(bootsteps.StartStopStep):
             return
         try:
             backlog = self._backlog()
-        except Exception:
+        except WORKER_LIVENESS_BROKER_EXCEPTIONS:
+            logger.warning(
+                "Redis consumer supervision could not re-verify backlog after SIGTERM grace; skipping hard exit",
+                exc_info=True,
+            )
             return
         if not self._busy() and backlog > 0:
             logger.critical("Worker did not finish graceful shutdown; exiting idle main process")

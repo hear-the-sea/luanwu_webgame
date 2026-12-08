@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import math
+import time
 import uuid
 
 from core.utils.infrastructure import INFRASTRUCTURE_EXCEPTIONS
@@ -44,10 +45,7 @@ return {1, 0}
 
 
 def _now_ts() -> float:
-    # Preserve test monkeypatching via `websocket.consumers.time.time`.
-    from websocket.consumers import time as consumers_time
-
-    return float(consumers_time.time())
+    return float(time.time())
 
 
 def _direct_rate_limit_sync(

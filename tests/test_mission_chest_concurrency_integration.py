@@ -4,10 +4,10 @@ import threading
 from pathlib import Path
 
 import pytest
-import yaml
 from django.db import connection, connections
 
 from core.exceptions import InsufficientStockError, ItemNotFoundError
+from core.game_data.item_catalog import load_item_templates_payload
 from gameplay.models import InventoryItem, ItemTemplate, Manor
 from gameplay.services.inventory.use import use_inventory_item
 from gameplay.services.manor.core import ensure_manor
@@ -64,7 +64,7 @@ def test_same_mission_chest_can_only_be_opened_once_concurrently(django_user_mod
 def test_collection_threshold_can_only_be_redeemed_once_concurrently(django_user_model):
     if connection.vendor == "sqlite":
         pytest.skip("This test requires real row locks")
-    config = yaml.safe_load((Path(__file__).resolve().parents[1] / "data" / "item_templates.yaml").read_text())
+    config = load_item_templates_payload((Path(__file__).resolve().parents[1] / "data" / "item_templates.yaml"))
     token = next(x for x in config["items"] if x["key"] == "zhuxian_sword_intent")
     payload = token["effect_payload"]
     manor = ensure_manor(django_user_model.objects.create_user(username="collection_concurrent"))

@@ -7,6 +7,7 @@ from django.db.models import Sum
 from django.utils import timezone
 
 from common.constants.resources import ResourceType
+from core.utils.cache_resilience import best_effort_cache_get, best_effort_cache_set
 from guests.services.recruitment_queries import (
     _get_pool_daily_draw_limit,
     bulk_count_pool_draws_today,
@@ -19,7 +20,6 @@ from guests.services.recruitment_quota import RECRUITMENT_CARD_KEY, bulk_get_rec
 
 from ..models import InventoryItem, ItemTemplate
 from ..services.utils.cache import CACHE_TIMEOUT_SHORT, recruitment_hall_context_cache_key
-from ..services.utils.cache_exceptions import CACHE_INFRASTRUCTURE_EXCEPTIONS
 
 logger = logging.getLogger(__name__)
 
@@ -97,18 +97,11 @@ def _load_recruitment_records_payload(manor, records_limit: int) -> list[dict]:
 
 
 def _safe_cache_get(key: str):
-    try:
-        return cache.get(key)
-    except CACHE_INFRASTRUCTURE_EXCEPTIONS as exc:
-        logger.warning("Recruitment hall cache.get failed: key=%s error=%s", key, exc, exc_info=True)
-        return None
+    return best_effort_cache_get(cache, key, logger=logger, component="recruitment_hall")
 
 
 def _safe_cache_set(key: str, value: dict, timeout: int) -> None:
-    try:
-        cache.set(key, value, timeout=timeout)
-    except CACHE_INFRASTRUCTURE_EXCEPTIONS as exc:
-        logger.warning("Recruitment hall cache.set failed: key=%s error=%s", key, exc, exc_info=True)
+    best_effort_cache_set(cache, key, value, timeout, logger=logger, component="recruitment_hall")
 
 
 def get_recruitment_hall_context(manor, records_limit: int, *, use_cache: bool = True) -> dict:

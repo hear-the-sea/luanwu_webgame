@@ -27,14 +27,8 @@ from guests.services.equipment_stats import apply_set_bonuses
 from guests.services.health import _MedicineStock, _plan_batch_healing
 from guests.services.template_identity import _is_non_repeatable
 from trade.models import AuctionBid, AuctionRound, AuctionSlot
+from trade.services import bank_service
 from trade.services.auction.selectors import get_slots_bid_info_batch
-from trade.services.bank_flows import build_bank_info_payload
-from trade.services.rate_calculations import (
-    calculate_dynamic_rate,
-    calculate_gold_bar_cost,
-    calculate_next_rate,
-    calculate_progressive_factor,
-)
 
 
 def test_black_rarity_hermit_is_non_repeatable():
@@ -176,22 +170,9 @@ def test_build_bank_info_payload_queries_today_exchange_count_once(django_user_m
         calls["today"] += 1
         return 3
 
-    monkeypatch.setattr("trade.services.rate_calculations.get_today_exchange_count_value", _count_once)
-    payload = build_bank_info_payload(
-        manor,
-        get_effective_gold_supply_data=lambda: (1000, "live"),
-        resolve_pricing_status=lambda _source: (False, ""),
-        get_today_exchange_count=_count_once,
-        calculate_supply_factor_from_supply=lambda _supply: 1.0,
-        calculate_dynamic_rate=calculate_dynamic_rate,
-        calculate_next_rate=calculate_next_rate,
-        calculate_progressive_factor=calculate_progressive_factor,
-        calculate_gold_bar_cost=calculate_gold_bar_cost,
-        gold_bar_base_price=10000,
-        gold_bar_fee_rate=0.05,
-        gold_bar_min_price=5000,
-        gold_bar_max_price=50000,
-    )
+    monkeypatch.setattr(bank_service, "_get_effective_gold_supply_data", lambda: (1000, "db"))
+    monkeypatch.setattr(bank_service, "get_today_exchange_count", _count_once)
+    payload = bank_service.get_bank_info(manor)
     assert calls["today"] == 1
     assert payload["today_count"] == 3
 
@@ -393,6 +374,7 @@ def test_exchange_whitelist_enforces_max_entries_cap(django_user_model, monkeypa
 
 def test_warehouse_fallback_image_probe_is_cached(monkeypatch):
     from guilds.services import warehouse as guild_warehouse
+    from guilds.services import warehouse_display
 
     guild_warehouse._resolve_fallback_item_image_url.cache_clear()
     calls = {"exists": 0}
@@ -401,8 +383,8 @@ def test_warehouse_fallback_image_probe_is_cached(monkeypatch):
         calls["exists"] += 1
         return path.endswith(".webp")
 
-    monkeypatch.setattr(guild_warehouse.default_storage, "exists", _fake_exists)
-    monkeypatch.setattr(guild_warehouse.default_storage, "url", lambda path: f"/media/{path}")
+    monkeypatch.setattr(warehouse_display.default_storage, "exists", _fake_exists)
+    monkeypatch.setattr(warehouse_display.default_storage, "url", lambda path: f"/media/{path}")
 
     url1 = guild_warehouse.get_item_display_image_url("custom_x", None, {"image": "custom_x.png"})
     url2 = guild_warehouse.get_item_display_image_url("custom_x", None, {"image": "custom_x.png"})

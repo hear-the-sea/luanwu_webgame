@@ -5,7 +5,8 @@ from itertools import combinations
 from types import SimpleNamespace
 
 import pytest
-import yaml
+
+from core.game_data.item_catalog import load_item_templates_payload
 
 migration = importlib.import_module("gameplay.migrations.0198_equipment_balance_and_requirements")
 
@@ -13,7 +14,7 @@ migration = importlib.import_module("gameplay.migrations.0198_equipment_balance_
 def test_static_config_matches_immutable_approved_snapshot():
     from pathlib import Path
 
-    rows = yaml.safe_load((Path(__file__).resolve().parents[1] / "data/item_templates.yaml").read_text())["items"]
+    rows = load_item_templates_payload((Path(__file__).resolve().parents[1] / "data/item_templates.yaml"))["items"]
     equipment = {row["key"]: row["effect_payload"] for row in rows if row.get("effect_type", "").startswith("equip_")}
     specialization = importlib.import_module("gameplay.migrations.0211_equipment_specialization")
     guild_mounts = importlib.import_module("gameplay.migrations.0214_guild_orange_mounts")

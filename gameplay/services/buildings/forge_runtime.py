@@ -6,8 +6,8 @@ from typing import Any
 from django.db import transaction
 from django.utils import timezone
 
-from common.utils.celery import safe_apply_async
 from core.exceptions import ForgeOperationError
+from core.utils.celery import safe_apply_async
 from core.utils.time_scale import scale_duration
 from gameplay.constants import BuildingKeys
 from gameplay.models import EquipmentProduction, InventoryItem, ItemTemplate

@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 from pathlib import Path
 
+from core.game_data.item_catalog import load_item_templates_payload, resolve_item_fragment_paths
 from core.utils.yaml_loader import load_yaml_data
 
 from .activities import validate_arena_ladder, validate_arena_trial, validate_guild_weekly_boss
@@ -45,7 +46,7 @@ from .templates import (
     validate_mission_templates,
     validate_troop_templates,
 )
-from .virtual_players import validate_virtual_players
+from .virtual_players import validate_virtual_player_names, validate_virtual_players
 
 logger = logging.getLogger(__name__)
 
@@ -81,6 +82,7 @@ SUPPORTED_YAML_CONFIGS = (
     "guild_mission_templates.yaml",
     "guild_weekly_boss.yaml",
     "virtual_players.yaml",
+    "virtual_player_names.yaml",
     "jail_persuasion_profiles.yaml",
     "season_rules.yaml",
     "season_campaign.yaml",
@@ -139,8 +141,29 @@ def validate_all_configs(data_dir: str | Path) -> ValidationResult:
             return None
         return data
 
-    # Load all configs
+    # Load all configs (item_templates.yaml automatically aggregates data/items/*.yaml when present)
     item_data = _load("item_templates.yaml")
+    if isinstance(item_data, dict):
+        fragment_paths = resolve_item_fragment_paths(data_path / "item_templates.yaml", item_data)
+        if fragment_paths:
+            resolved_data_path = data_path.resolve()
+            for frag_path in fragment_paths:
+                rel_name = (
+                    str(frag_path.relative_to(resolved_data_path))
+                    if frag_path.is_relative_to(resolved_data_path)
+                    else frag_path.name
+                )
+                if not frag_path.exists():
+                    result.add(rel_name, "<file>", f"file not found: {frag_path}")
+                    continue
+                frag_data = load_yaml_data(frag_path, logger=logger, context=f"validate {rel_name}", default=None)
+                if not isinstance(frag_data, dict) or not isinstance(frag_data.get("items"), list):
+                    result.add(rel_name, "<file>", "expected mapping with an 'items' list")
+            item_data = load_item_templates_payload(
+                data_path / "item_templates.yaml",
+                logger_override=logger,
+                context="validate item_templates.yaml",
+            )
     building_data = _load("building_templates.yaml")
     guest_data = _load("guest_templates.yaml")
     troop_data = _load("troop_templates.yaml")
@@ -171,6 +194,7 @@ def validate_all_configs(data_dir: str | Path) -> ValidationResult:
     guild_mission_data = _load("guild_mission_templates.yaml")
     guild_weekly_boss_data = _load("guild_weekly_boss.yaml")
     virtual_players_data = _load("virtual_players.yaml")
+    virtual_player_names_data = _load("virtual_player_names.yaml")
     jail_persuasion_data = _load("jail_persuasion_profiles.yaml")
     season_rules_data = _load("season_rules.yaml")
     season_campaign_data = _load("season_campaign.yaml")
@@ -304,6 +328,9 @@ def validate_all_configs(data_dir: str | Path) -> ValidationResult:
 
     if virtual_players_data is not None:
         result.merge(validate_virtual_players(virtual_players_data))
+
+    if virtual_player_names_data is not None:
+        result.merge(validate_virtual_player_names(virtual_player_names_data))
 
     if jail_persuasion_data is not None:
         result.merge(validate_jail_persuasion_profiles(jail_persuasion_data))

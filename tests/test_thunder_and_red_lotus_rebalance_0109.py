@@ -13,6 +13,7 @@ from django.apps import apps
 from django.db import connection
 
 from battle.utils.battle_calculator import calculate_skill_bonus
+from core.game_data.item_catalog import load_item_templates_payload
 from gameplay.management.commands.load_item_templates import _build_item_defaults
 from gameplay.models import ItemTemplate
 from gameplay.services.arena.ladder_virtual import _classify_skill_affinity
@@ -23,7 +24,11 @@ migration_0109 = import_module("guests.migrations.0109_rebalance_thunder_and_red
 
 
 def _load_yaml_by_key(filename: str, root_key: str) -> dict[str, dict]:
-    payload = yaml.safe_load((DATA / filename).read_text(encoding="utf-8"))
+    payload = (
+        load_item_templates_payload(DATA / filename)
+        if filename == "item_templates.yaml"
+        else yaml.safe_load((DATA / filename).read_text(encoding="utf-8"))
+    )
     return {entry["key"]: entry for entry in payload[root_key]}
 
 

@@ -10,9 +10,9 @@ from django.core.cache import cache
 from django.db.models import Q
 from django.utils import timezone
 
-from common.utils import celery as celery_utils
-from common.utils.celery import safe_apply_async_with_dedup
+from core.utils import celery as celery_utils
 from core.utils.atomic_cache import clear_local_int_id_set_fallback, get_int_id_set, merge_int_id_set
+from core.utils.celery import safe_apply_async_with_dedup
 from core.utils.infrastructure import (
     CACHE_INFRASTRUCTURE_EXCEPTIONS,
     DATABASE_INFRASTRUCTURE_EXCEPTIONS,

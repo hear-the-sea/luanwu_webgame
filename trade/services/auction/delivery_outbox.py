@@ -10,13 +10,14 @@ from django.db.models import F
 from django.utils import timezone
 
 from core.exceptions import InsufficientSpaceError, MessageError
+from core.utils import safe_int
 from core.utils.infrastructure import DATABASE_INFRASTRUCTURE_EXCEPTIONS
 from core.utils.side_effects import schedule_best_effort_after_commit
 from gameplay.models import ItemTemplate, Manor, Message
+from gameplay.services.inventory.core import add_item_to_inventory_locked
 from gameplay.services.utils.messages import create_message
 from gameplay.services.utils.notifications import notify_user
 from trade.models import AuctionBid, AuctionDelivery, AuctionSlot
-from trade.services.auction.rounds_delivery_support import grant_auction_item_directly_impl
 
 logger = logging.getLogger(__name__)
 
@@ -51,15 +52,31 @@ def _safe_notify_user(user_id: int, payload: dict) -> None:
     notify_user(user_id, payload, log_context="auction won notification")
 
 
-def _safe_int(value: Any, default: int) -> int:
-    try:
-        return int(value or default)
-    except (TypeError, ValueError):
-        return int(default)
+def grant_auction_item_directly(
+    manor: Manor,
+    item_template: ItemTemplate,
+    quantity: int,
+    *,
+    safe_int_func: Callable[[Any, int], int] = safe_int,
+) -> None:
+    """Fallback path when reward message creation fails."""
+    resolved_quantity = safe_int_func(quantity, 0)
+    if resolved_quantity <= 0:
+        return
+
+    with transaction.atomic():
+        locked_manor = Manor.objects.select_for_update().get(pk=manor.pk)
+        add_item_to_inventory_locked(
+            locked_manor,
+            item_template.key,
+            resolved_quantity,
+            template=item_template,
+            is_bound=False,
+        )
 
 
 def _grant_item_directly(manor: Manor, item_template: ItemTemplate, quantity: int) -> None:
-    grant_auction_item_directly_impl(manor, item_template, quantity, safe_int_func=_safe_int)
+    grant_auction_item_directly(manor, item_template, quantity)
 
 
 def process_auction_delivery(

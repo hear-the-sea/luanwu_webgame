@@ -5,12 +5,12 @@ import random
 import pytest
 
 from battle.arena_coop import (
-    adjust_arena_coop_damage,
     configure_arena_coop_enemy_guest,
     sync_arena_coop_combat_state,
     try_trigger_arena_coop_pre_action_heal,
 )
 from battle.constants import get_battle_config
+from battle.modifier_evaluation import adjust_arena_coop_damage
 from battle.simulation.battle_flow import simulate_battle
 from guests.management.commands.load_guest_templates import Command
 

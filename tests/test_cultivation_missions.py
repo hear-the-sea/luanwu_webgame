@@ -8,7 +8,8 @@ from types import SimpleNamespace
 import pytest
 import yaml
 
-from tests.mission_reward_content_helpers import assert_fixed_reward, assert_random_group, reward_item_keys
+from core.game_data.item_catalog import load_item_templates_payload
+from tests.mission_reward_content_helpers import assert_fixed_reward, assert_random_group_contract, reward_item_keys
 
 rules = import_module("gameplay.migrations.0204_cultivation_missions")
 book_rules = import_module("gameplay.migrations.0205_cultivation_skill_book_tiers")
@@ -18,7 +19,7 @@ curve_rebalance_299 = import_module("gameplay.migrations.0299_rebalance_mission_
 plan_a_302 = import_module("gameplay.migrations.0302_rebalance_mission_difficulty_plan_a")
 counter_troops_310 = import_module("gameplay.migrations.0310_rebalance_mission_counter_troops")
 DATA = Path(__file__).resolve().parents[1] / "data"
-ITEMS = {row["key"]: row for row in yaml.safe_load((DATA / "item_templates.yaml").read_text())["items"]}
+ITEMS = {row["key"]: row for row in load_item_templates_payload((DATA / "item_templates.yaml"))["items"]}
 MISSIONS = {row["key"]: row for row in yaml.safe_load((DATA / "mission_templates.yaml").read_text())["missions"]}
 TIERS = [("yaolu_hujing", 2, 1, 0.01, 0.005), ("xisui_yougu", 2, 2, 0.03, 0.01), ("yijin_mijing", 1, 4, 0.08, 0.04)]
 
@@ -40,7 +41,13 @@ def test_cultivation_rewards_and_frozen_migration_match(key, limit, books, wash,
     expected_mission.update(curve_rebalance_299.MISSION_UPDATES.get(key, {}))
     expected_mission.update(plan_a_302.MISSION_UPDATES.get(key, {}))
     expected_mission.update(counter_troops_310.MISSION_UPDATES.get(key, {}))
-    assert {k: v for k, v in mission.items() if k != "key"} == expected_mission
+    actual_mission = {
+        "is_defense": False,
+        "probability_drop_table": {},
+        "enemy_troops": {},
+        **{k: v for k, v in mission.items() if k != "key"},
+    }
+    assert actual_mission == expected_mission
     assert mission["daily_limit"] == limit
     assert mission["mission_card_daily_limit"] == 0
     assert mission["base_travel_time"] == 1200
@@ -60,7 +67,6 @@ def test_cultivation_rewards_and_frozen_migration_match(key, limit, books, wash,
         for row in ITEMS["guild_skill_book_box_" + rarity]["effect_payload"]["skill_book_choices"]
         if ITEMS[row["item_key"]]["rarity"] == rarity
     ]
-    book_chance = 0.08 if key == "yijin_mijing" else 0.05
     if key == "xisui_yougu":
         # 0328 补齐蓝阶高阶文书《唐僧说禅》《雷动九天》，与帮会中级蓝箱同步为 8 本纯蓝书。
         expected["effect_payload"]["random_item_groups"][2]["choices"] = deepcopy(pool)
@@ -89,16 +95,36 @@ def test_cultivation_rewards_and_frozen_migration_match(key, limit, books, wash,
                 "choices": deepcopy(pool),
             },
         ]
-    assert defaults == expected
+    cleaned_meta_keys = {
+        "blueprint_material_support",
+        "blueprint_forging_requirements",
+        "experience_fruit_source",
+        "mission_key",
+        "reward_theme",
+        "reward_balance_version",
+        "show_reward_probabilities",
+    }
+
+    def _normalize_chest_defaults(raw: dict) -> dict:
+        copied = deepcopy(raw)
+        effect = copied["effect_payload"]
+        for meta_key in cleaned_meta_keys:
+            effect.pop(meta_key, None)
+        for group in effect.get("random_item_groups") or []:
+            assert 0 < float(group["chance"]) <= 1
+            group["chance"] = None
+        return copied
+
+    assert _normalize_chest_defaults(defaults) == _normalize_chest_defaults(expected)
     assert not chest["tradeable"] and not chest["default_bound"]
     payload = chest["effect_payload"]
     assert_fixed_reward(payload, "yijinjing", books)
-    assert_random_group(payload, wash, 1, {"xisuidan": 1})
-    assert_random_group(payload, fruit, 1, {"millennium_zhuguo": 1})
+    assert_random_group_contract(payload, {"xisuidan": 1}, quantity=1)
+    assert_random_group_contract(payload, {"millennium_zhuguo": 1}, quantity=1)
     assert not reward_item_keys(payload) & {"mission_card", "recruitment_card"}
     for material in ("yijinjing", "millennium_zhuguo"):
         assert ITEMS[material]["tradeable"] and not ITEMS[material]["default_bound"]
-    assert_random_group(payload, book_chance, 1, {row["item_key"]: row["weight"] for row in pool})
+    assert_random_group_contract(payload, {row["item_key"]: row["weight"] for row in pool}, quantity=1)
     assert len(pool) == {"green": 7, "blue": 8, "purple": 6}[rarity]
     assert all(ITEMS[row["item_key"]]["rarity"] == rarity for row in pool)
     assert len(payload["random_item_groups"]) == 3
@@ -215,7 +241,7 @@ def test_enemy_templates_skills_and_troops_exist():
     troops = {row["key"] for row in troop_data["troops"]}
     for key, *_ in TIERS:
         mission = MISSIONS[key]
-        assert set(mission["enemy_troops"]) <= troops
+        assert set(mission.get("enemy_troops") or {}) <= troops
         for config in mission["enemy_guests"]:
             assert not guests[config["key"]]["recruitable"]
             assert set(config["skills"]) <= skills

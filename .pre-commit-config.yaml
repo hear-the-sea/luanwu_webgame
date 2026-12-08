@@ -13,7 +13,7 @@ repos:
     rev: 7.3.0
     hooks:
       - id: flake8
-        args: ["--jobs=1", "accounts", "battle", "gameplay", "guests", "guilds", "trade", "core", "websocket", "config", "tests"]
+        args: ["--jobs=1", "accounts", "battle", "common", "gameplay", "guests", "guilds", "trade", "core", "websocket", "config", "tests", "scripts", "battle_debugger"]
   - repo: local
     hooks:
       - id: mypy
@@ -22,7 +22,7 @@ repos:
         language: system
         types: [python]
         args: ["--config-file=pyproject.toml"]
-        files: ^(accounts|battle|common|config|core|gameplay|guests|guilds|tasks|trade|websocket)/.*\.py$
+        files: ^(accounts|battle|common|config|core|gameplay|guests|guilds|trade|websocket)/.*\.py$
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v4.6.0
     hooks:

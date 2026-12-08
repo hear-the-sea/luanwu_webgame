@@ -8,6 +8,7 @@ from django.utils import timezone
 
 from battle.models import TroopTemplate
 from core.exceptions import InsufficientStockError, ItemInsufficientError, ItemNotUsableError
+from core.game_data.item_catalog import load_item_templates_payload
 from gameplay.constants import PVPConstants
 from gameplay.models import InventoryItem, ItemTemplate, Manor, PlayerTroop, TargetItemEffectCooldown, TroopBankStorage
 from gameplay.services.inventory.core import set_warehouse_grain_quantity_locked
@@ -433,14 +434,13 @@ def test_sheep_wrath_description_matches_yaml_and_migration():
     from pathlib import Path
     from types import SimpleNamespace
 
-    import yaml
     from django.apps import apps
     from django.db import connection
 
     migration = import_module("gameplay.migrations.0315_update_sheep_wrath_description")
     items = {
         entry["key"]: entry
-        for entry in yaml.safe_load((Path(__file__).resolve().parents[1] / "data/item_templates.yaml").read_text())[
+        for entry in load_item_templates_payload((Path(__file__).resolve().parents[1] / "data/item_templates.yaml"))[
             "items"
         ]
     }

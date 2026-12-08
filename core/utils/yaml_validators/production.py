@@ -5,6 +5,7 @@ from __future__ import annotations
 import math
 
 from battle.active_config import ACTIVE_OPTION_KEYS, VALID_ACTIVE_SUPPORT_EFFECTS, VALID_SUPPORT_PARAMS_BY_EFFECT
+from core.config import RARITY_ORDER
 
 from .base import ValidationResult, _check_in, _check_positive, _check_required_fields, _check_type, _check_unique_keys
 
@@ -13,7 +14,12 @@ from .base import ValidationResult, _check_in, _check_positive, _check_required_
 # ---------------------------------------------------------------------------
 
 
-def validate_ranch_production(data: dict, *, file: str = "ranch_production.yaml") -> ValidationResult:
+def _validate_grain_production_yaml(
+    data: dict,
+    *,
+    file: str,
+    item_keys: set[str] | None = None,
+) -> ValidationResult:
     result = ValidationResult()
 
     if not isinstance(data, dict):
@@ -35,6 +41,9 @@ def validate_ranch_production(data: dict, *, file: str = "ranch_production.yaml"
             result.add(file, path, "expected a mapping")
             continue
 
+        if item_keys is not None and item_key not in item_keys:
+            result.add(file, path, f"production key '{item_key}' not found in item_templates.yaml")
+
         _check_required_fields(item_data, ["grain_cost", "base_duration"], result=result, file=file, path=path)
 
         grain_cost = item_data.get("grain_cost")
@@ -50,6 +59,10 @@ def validate_ranch_production(data: dict, *, file: str = "ranch_production.yaml"
             )
 
     return result
+
+
+def validate_ranch_production(data: dict, *, file: str = "ranch_production.yaml") -> ValidationResult:
+    return _validate_grain_production_yaml(data, file=file)
 
 
 # ---------------------------------------------------------------------------
@@ -63,52 +76,14 @@ def validate_stable_production(
     file: str = "stable_production.yaml",
     item_keys: set[str] | None = None,
 ) -> ValidationResult:
-    result = ValidationResult()
-
-    if not isinstance(data, dict):
-        result.add(file, "<root>", "expected a mapping at root level")
-        return result
-
-    production = data.get("production")
-    if production is None:
-        result.add(file, "<root>", "missing required key 'production'")
-        return result
-
-    if not isinstance(production, dict):
-        result.add(file, "production", "expected a mapping")
-        return result
-
-    for equip_key, item_data in production.items():
-        path = f"production.{equip_key}"
-        if not isinstance(item_data, dict):
-            result.add(file, path, "expected a mapping")
-            continue
-
-        if item_keys is not None and equip_key not in item_keys:
-            result.add(file, path, f"production key '{equip_key}' not found in item_templates.yaml")
-
-        _check_required_fields(item_data, ["grain_cost", "base_duration"], result=result, file=file, path=path)
-
-        grain_cost = item_data.get("grain_cost")
-        if grain_cost is not None:
-            _check_type(grain_cost, (int, float), result=result, file=file, path=path, field_name="grain_cost")
-            _check_positive(grain_cost, result=result, file=file, path=path, field_name="grain_cost", allow_zero=False)
-
-        base_duration = item_data.get("base_duration")
-        if base_duration is not None:
-            _check_type(base_duration, int, result=result, file=file, path=path, field_name="base_duration")
-            _check_positive(
-                base_duration, result=result, file=file, path=path, field_name="base_duration", allow_zero=False
-            )
-
-    return result
+    return _validate_grain_production_yaml(data, file=file, item_keys=item_keys)
 
 
 # ---------------------------------------------------------------------------
 # Schema: guest_skills.yaml
 # ---------------------------------------------------------------------------
 
-VALID_SKILL_RARITIES = {"black", "gray", "green", "red", "blue", "purple", "orange"}
+VALID_SKILL_RARITIES = set(RARITY_ORDER)
 VALID_SKILL_KINDS = {"active", "passive"}
 VALID_PASSIVE_TIMINGS = {
     "battle_start",
@@ -564,7 +539,7 @@ def validate_guest_skills(data: dict, *, file: str = "guest_skills.yaml") -> Val
 # Schema: guest_growth_rules.yaml
 # ---------------------------------------------------------------------------
 
-VALID_GROWTH_RARITIES = {"black", "gray", "green", "red", "blue", "purple", "orange"}
+VALID_GROWTH_RARITIES = set(RARITY_ORDER)
 VALID_GROWTH_ARCHETYPES = {"military", "civil"}
 
 

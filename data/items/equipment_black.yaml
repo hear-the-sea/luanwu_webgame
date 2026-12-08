@@ -1,0 +1,507 @@
+# 黑色（普通/新手）品质装备
+# 条目数：27（由 data/item_templates.yaml 索引自动聚合加载）
+
+items:
+  - key: equip_caomao
+    name: 斗笠
+    description: 由棕叶编织而成的宽边帽，可以简单遮蔽风雨。
+    effect_type: equip_helmet
+    category: equipment
+    subcategory: equip_helmet
+    image: equip_caomao.png
+    rarity: black
+    effect_payload:
+      hp: 210
+      defense: 9
+      force: 4
+      set_key: starter_cloth_set
+      set_description: 一蓑烟雨
+      set_bonus:
+        pieces: 4
+        bonus:
+          hp: 120
+          force: 12
+          troop_capacity: 12
+          luck: 10
+      required_level: 1
+    tradeable: false
+    price: 0
+    storage_space: 50
+
+  - key: equip_suoyi
+    name: 蓑衣
+    description: 以莎草编织而成，劳动人民遮风避雨的必需品。
+    effect_type: equip_armor
+    category: equipment
+    subcategory: equip_armor
+    rarity: black
+    effect_payload:
+      hp: 80
+      defense: 9
+      force: 4
+      agility: 4
+      set_key: starter_cloth_set
+      set_description: 一蓑烟雨
+      set_bonus:
+        pieces: 4
+        bonus:
+          hp: 120
+          force: 12
+          troop_capacity: 12
+          luck: 10
+      required_level: 1
+    tradeable: false
+    price: 0
+    storage_space: 50
+    image: buyi.png
+
+  - key: equip_caoxie
+    name: 草鞋
+    description: 由稻草编织而成的鞋子，透水但也透气。
+    effect_type: equip_shoes
+    category: equipment
+    subcategory: equip_shoes
+    rarity: black
+    image: equip_caoxie.png
+    effect_payload:
+      hp: 170
+      defense: 4
+      agility: 9
+      set_key: starter_cloth_set
+      set_description: 一蓑烟雨
+      set_bonus:
+        pieces: 4
+        bonus:
+          hp: 120
+          force: 12
+          troop_capacity: 12
+          luck: 10
+      required_level: 1
+    tradeable: false
+    price: 0
+    storage_space: 50
+
+  - key: equip_tiejian
+    name: 铁剑
+    description: 一柄简朴耐用的铁剑，适合初入江湖之人防身。
+    effect_type: equip_weapon
+    category: equipment
+    subcategory: equip_weapon
+    rarity: black
+    image: equip_tiejian.png
+    effect_payload:
+      defense: 3
+      force: 13
+      set_key: starter_cloth_set
+      set_description: 一蓑烟雨
+      set_bonus:
+        pieces: 4
+        bonus:
+          hp: 120
+          force: 12
+          troop_capacity: 12
+          luck: 10
+      required_level: 1
+    tradeable: false
+    price: 0
+    storage_space: 50
+
+  - key: equip_bumao
+    name: 布帽
+    description: 一般老百姓戴的帽子，遮风遮日用。
+    effect_type: equip_helmet
+    category: equipment
+    subcategory: equip_helmet
+    rarity: black
+    tradeable: true
+    price: 100
+    storage_space: 50
+    image: equip_bumao.png
+    effect_payload:
+      hp: 90
+      defense: 4
+      intellect: 6
+      agility: 4
+      required_level: 1
+
+  - key: equip_niupimao
+    name: 牛皮帽
+    description: 既能御寒，又能稍微保护脑袋。
+    effect_type: equip_helmet
+    category: equipment
+    subcategory: equip_helmet
+    rarity: black
+    tradeable: true
+    price: 300
+    storage_space: 50
+    image: equip_niupimao.png
+    effect_payload:
+      hp: 90
+      defense: 9
+      force: 4
+      agility: 4
+      required_level: 10
+
+  - key: equip_zhubiankui
+    name: 竹编盔
+    description: 终南山道士所编，取材自千年古竹林，轻巧透气。
+    effect_type: equip_helmet
+    category: equipment
+    subcategory: equip_helmet
+    rarity: black
+    tradeable: true
+    price: 200
+    storage_space: 50
+    image: equip_zhubiankui.png
+    effect_payload:
+      hp: 260
+      defense: 13
+      required_level: 10
+
+  - key: equip_bupao
+    name: 布袍
+    description: 普通老百姓穿的衣服，所谓布衣。
+    effect_type: equip_armor
+    category: equipment
+    subcategory: equip_armor
+    rarity: black
+    tradeable: true
+    price: 100
+    storage_space: 50
+    image: equip_bupao.png
+    effect_payload:
+      hp: 130
+      defense: 9
+      intellect: 8
+      required_level: 1
+
+  - key: equip_shengpijia
+    name: 生皮甲
+    description: 没经过硝制的动物皮做成的护甲，防御力很弱。
+    effect_type: equip_armor
+    category: equipment
+    subcategory: equip_armor
+    rarity: black
+    tradeable: true
+    price: 300
+    storage_space: 50
+    image: equip_shengpijia.png
+    effect_payload:
+      hp: 130
+      defense: 10
+      force: 3
+      required_level: 5
+
+  - key: equip_cubujia
+    name: 粗布甲
+    description: 多层粗布压缝而成，出自军中后勤的批量制作。
+    effect_type: equip_armor
+    category: equipment
+    subcategory: equip_armor
+    rarity: black
+    tradeable: true
+    price: 200
+    storage_space: 50
+    image: equip_cubujia.png
+    effect_payload:
+      hp: 130
+      defense: 10
+      troop_capacity: 5
+      required_level: 10
+
+  - key: equip_buxie
+    name: 布鞋
+    description: 手工缝制的布鞋，价格和质量一样低劣。
+    effect_type: equip_shoes
+    category: equipment
+    subcategory: equip_shoes
+    rarity: black
+    tradeable: true
+    price: 100
+    storage_space: 50
+    image: equip_buxie.png
+    effect_payload:
+      hp: 70
+      defense: 3
+      intellect: 3
+      agility: 5
+      required_level: 5
+
+  - key: equip_yangpixue
+    name: 羊皮靴
+    description: 羔皮做的短靴，看来相当结实。
+    effect_type: equip_shoes
+    category: equipment
+    subcategory: equip_shoes
+    rarity: black
+    tradeable: true
+    price: 300
+    storage_space: 50
+    image: equip_yangpixue.png
+    effect_payload:
+      hp: 100
+      defense: 2
+      force: 3
+      agility: 7
+      required_level: 1
+
+  - key: equip_mabuxue
+    name: 麻布靴
+    description: 军中士卒的标配鞋履，耐穿且易于大量制作。
+    effect_type: equip_shoes
+    category: equipment
+    subcategory: equip_shoes
+    rarity: black
+    tradeable: true
+    price: 200
+    storage_space: 50
+    image: equip_mabuxue.png
+    effect_payload:
+      hp: 130
+      defense: 7
+      intellect: 4
+      agility: 5
+      required_level: 10
+
+  - key: equip_duanjian
+    name: 短剑
+    description: 粗钢打造的剑，勉强够防身用。
+    effect_type: equip_weapon
+    category: equipment
+    subcategory: equip_weapon
+    rarity: black
+    tradeable: true
+    price: 100
+    storage_space: 50
+    image: duanjian.png
+    effect_payload:
+      hp: 50
+      force: 5
+      intellect: 5
+      agility: 5
+      required_level: 1
+
+  - key: equip_changjian
+    name: 长剑
+    description: 兵器铺必备的东西，行走江湖时可用来防身和装潇洒。
+    effect_type: equip_weapon
+    category: equipment
+    subcategory: equip_weapon
+    rarity: black
+    tradeable: true
+    price: 300
+    storage_space: 50
+    image: changjian.png
+    effect_payload:
+      hp: 100
+      force: 12
+      intellect: 3
+      agility: 2
+      required_level: 5
+
+  - key: equip_duandao
+    name: 短刀
+    description: 粗钢打造的刀，勉强够防身用。
+    effect_type: equip_weapon
+    category: equipment
+    subcategory: equip_weapon
+    rarity: black
+    tradeable: true
+    price: 100
+    storage_space: 50
+    image: equip_duandao.png
+    effect_payload:
+      hp: 50
+      defense: 1
+      force: 10
+      agility: 2
+      required_level: 1
+
+  - key: equip_dakandao
+    name: 大砍刀
+    description: 江湖豪客常用的刀，相当好使。
+    effect_type: equip_weapon
+    category: equipment
+    subcategory: equip_weapon
+    rarity: black
+    tradeable: true
+    price: 300
+    storage_space: 50
+    image: equip_dakandao.png
+    effect_payload:
+      hp: 60
+      force: 13
+      required_level: 5
+
+  - key: equip_changqiang
+    name: 长枪
+    description: 普通的红缨点钢枪，士兵常使的武器。
+    effect_type: equip_weapon
+    category: equipment
+    subcategory: equip_weapon
+    rarity: black
+    tradeable: true
+    price: 100
+    storage_space: 50
+    image: changqiang.png
+    effect_payload:
+      hp: 130
+      force: 8
+      troop_capacity: 13
+      required_level: 1
+
+  - key: equip_baoweiqiang
+    name: 豹尾枪
+    description: 头有兽尾为饰，看来稍微华贵些。
+    effect_type: equip_weapon
+    category: equipment
+    subcategory: equip_weapon
+    rarity: black
+    tradeable: true
+    price: 300
+    storage_space: 50
+    image: equip_baoweiqiang.png
+    effect_payload:
+      defense: 3
+      force: 7
+      troop_capacity: 10
+      required_level: 10
+
+  - key: equip_changgong
+    name: 长弓
+    description: 白木制的弓，随处可见的东西。
+    effect_type: equip_weapon
+    category: equipment
+    subcategory: equip_weapon
+    rarity: black
+    tradeable: true
+    price: 100
+    storage_space: 50
+    image: changgong.png
+    effect_payload:
+      force: 8
+      agility: 5
+      required_level: 1
+
+  - key: equip_fanqugong
+    name: 反曲弓
+    description: 以干角筋胶丝漆六材制成的弓，相当精致。
+    effect_type: equip_weapon
+    category: equipment
+    subcategory: equip_weapon
+    rarity: black
+    tradeable: true
+    price: 300
+    storage_space: 50
+    image: fanqugong.png
+    effect_payload:
+      defense: 3
+      force: 12
+      agility: 5
+      required_level: 5
+
+  - key: equip_changbian
+    name: 长鞭
+    description: 细藤搓成的鞭子，通常只能用来赶羊。
+    effect_type: equip_weapon
+    category: equipment
+    subcategory: equip_weapon
+    rarity: black
+    tradeable: true
+    price: 100
+    storage_space: 50
+    image: changbian.png
+    effect_payload:
+      force: 7
+      agility: 7
+      luck: 4
+      required_level: 10
+
+  - key: equip_niupibian
+    name: 牛皮鞭
+    description: 生牛皮编制的长鞭，相当难用。
+    effect_type: equip_weapon
+    category: equipment
+    subcategory: equip_weapon
+    rarity: black
+    tradeable: true
+    price: 300
+    storage_space: 50
+    image: niupibian.png
+    effect_payload:
+      hp: 30
+      force: 10
+      agility: 4
+      luck: 6
+      required_level: 10
+
+  - key: equip_zaohongma
+    name: 枣红马
+    description: 体形高大的良马，背脊宽厚，鬃毛紫红，四蹄粗壮，奔行迅捷且善于负重。
+    effect_type: equip_mount
+    category: equipment
+    subcategory: equip_mount
+    rarity: black
+    tradeable: true
+    price: 620
+    storage_space: 75
+    image: equip_zaohongma.png
+    effect_payload:
+      hp: 30
+      defense: 3
+      force: 3
+      agility: 8
+      required_level: 1
+
+  - key: equip_huangbiaoma
+    name: 黄膘马
+    description: 蒙古马系列，体形并非太高大，但四肢却有力，骨骼结实，经过调训后，在战场上临危不惧，是理想的战马。
+    effect_type: equip_mount
+    category: equipment
+    subcategory: equip_mount
+    rarity: black
+    tradeable: true
+    price: 975
+    storage_space: 75
+    image: equip_huangbiaoma.png
+    effect_payload:
+      hp: 130
+      defense: 7
+      agility: 10
+      required_level: 10
+
+  - key: equip_qingcongma
+    name: 青骢马
+    description: 毛色青白相间的良驹，常见于江南水乡的驿站马厩。
+    effect_type: equip_mount
+    category: equipment
+    subcategory: equip_mount
+    rarity: black
+    tradeable: true
+    price: 800
+    storage_space: 75
+    image: equip_qingcongma.png
+    effect_payload:
+      hp: 120
+      defense: 3
+      intellect: 5
+      agility: 10
+      required_level: 10
+
+  - key: equip_xiaomaolv
+    name: 小毛驴
+    description: 农家常见的代步牲口，性情温顺，脚程稳健。
+    effect_type: equip_mount
+    category: equipment
+    subcategory: equip_mount
+    rarity: black
+    tradeable: true
+    price: 600
+    storage_space: 75
+    image: equip_xiaomaolv.png
+    effect_payload:
+      hp: 70
+      defense: 4
+      agility: 9
+      luck: 6
+      required_level: 5

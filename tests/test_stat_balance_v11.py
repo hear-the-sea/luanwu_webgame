@@ -9,10 +9,10 @@ import pytest
 from battle.combatants_pkg.core import Combatant
 from battle.random_context import CURRENT_BATTLE_ENGINE_VERSION
 from battle.simulation.damage_calculation import (
-    _intellect_skill_damage_reduction,
-    _status_chance_multiplier,
     calculate_attack_damage,
+    intellect_skill_damage_reduction,
     process_status_effects,
+    status_chance_multiplier,
 )
 from core.config import GUEST
 from guests.guest_rules import compute_guest_attack_attribute_component
@@ -76,15 +76,15 @@ def test_v11_intellect_reduces_skill_burst_damage_and_preserves_v10_replay():
     skill = [{"name": "火计", "kind": "active", "damage_formula": {"base": 2000}}]
 
     assert CURRENT_BATTLE_ENGINE_VERSION == "15"
-    assert _intellect_skill_damage_reduction(high_int_target, "10") == 0.0
-    assert _intellect_skill_damage_reduction(high_int_target, "11") == pytest.approx(400 / 1600)
-    assert _intellect_skill_damage_reduction(high_int_target, "12") == pytest.approx(400 / 1600)
-    assert _intellect_skill_damage_reduction(high_int_target, "13") == pytest.approx(400 / 1600)
-    assert _intellect_skill_damage_reduction(high_int_target, "14") == pytest.approx(400 / 1600)
-    assert _intellect_skill_damage_reduction(high_int_target, "15") == pytest.approx(400 / 1600)
+    assert intellect_skill_damage_reduction(high_int_target, "10") == 0.0
+    assert intellect_skill_damage_reduction(high_int_target, "11") == pytest.approx(400 / 1600)
+    assert intellect_skill_damage_reduction(high_int_target, "12") == pytest.approx(400 / 1600)
+    assert intellect_skill_damage_reduction(high_int_target, "13") == pytest.approx(400 / 1600)
+    assert intellect_skill_damage_reduction(high_int_target, "14") == pytest.approx(400 / 1600)
+    assert intellect_skill_damage_reduction(high_int_target, "15") == pytest.approx(400 / 1600)
     # 约 565 智触及 32% 上限
     capped_target = _make_guest(name="极智门客", side="defender", intellect=565)
-    assert _intellect_skill_damage_reduction(capped_target, "11") == pytest.approx(0.32)
+    assert intellect_skill_damage_reduction(capped_target, "11") == pytest.approx(0.32)
 
     # 版本 10 历史回放不受智力策防影响，保持 2.0x PvP 技能额外伤害倍率
     v10_low = calculate_attack_damage(
@@ -178,11 +178,11 @@ def test_v11_preemptive_damage_and_status_chance_are_scaled_with_intellect_resis
     assert preempt_v11.damage == pytest.approx(normal_v11.damage * 0.7, abs=2)
 
     # 控制概率折减：先攻 0.7 × 目标 400 智抗控 (1 - 400/2000 = 0.80) = 0.56
-    assert _status_chance_multiplier(vanguard, target, "10") == 1.0
-    assert _status_chance_multiplier(vanguard, target, "11") == pytest.approx(0.7 * 0.80)
+    assert status_chance_multiplier(vanguard, target, "10") == 1.0
+    assert status_chance_multiplier(vanguard, target, "11") == pytest.approx(0.7 * 0.80)
     # 约 686 智触及 30% 抗控上限
     capped_target = _make_guest(name="高抗门客", side="defender", intellect=686)
-    assert _status_chance_multiplier(main_force, capped_target, "11") == pytest.approx(0.70)
+    assert status_chance_multiplier(main_force, capped_target, "11") == pytest.approx(0.70)
 
     stun_skill = [
         {"name": "震慑", "kind": "active", "status_effect": "stunned", "status_probability": 1.0, "status_duration": 1}

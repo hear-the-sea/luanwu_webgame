@@ -5,6 +5,7 @@ import yaml
 from PIL import Image
 
 from core.exceptions import ArenaRewardLimitError
+from core.game_data.item_catalog import load_item_templates_payload
 from gameplay.models import ArenaExchangeRecord, InventoryItem, ItemTemplate
 from gameplay.services.arena.core import exchange_arena_reward
 from gameplay.services.manor.core import ensure_manor
@@ -20,7 +21,7 @@ GLADIATOR_DEVICES = (
 
 
 def _item_config(item_key: str) -> dict:
-    items = yaml.safe_load((BASE_DIR / "data/item_templates.yaml").read_text(encoding="utf-8"))["items"]
+    items = load_item_templates_payload((BASE_DIR / "data/item_templates.yaml"))["items"]
     return next(item for item in items if item["key"] == item_key)
 
 

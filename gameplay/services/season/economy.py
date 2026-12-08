@@ -293,11 +293,11 @@ def grant_pve_locked(
     else:
         reward_resources = {key: amount if won else amount // 4 for key, amount in activity["resources"].items()}
     if won:
-        from .activities import _intel_query
+        from .activities import intel_query
         from .development_rules import feature_rules
 
         if feature_rules(member.season, "activities")["enabled"]:
-            intel = _intel_query(member, now).filter(node_key=node_key, payload__bonus_available=True).first()
+            intel = intel_query(member, now).filter(node_key=node_key, payload__bonus_available=True).first()
             if intel:
                 percent = int(intel.payload.get("bonus_percent", 0))
                 reward_resources = {key: value * (100 + percent) // 100 for key, value in reward_resources.items()}

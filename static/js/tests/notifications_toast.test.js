@@ -175,6 +175,7 @@ function createNotificationsHarness({
       clearTimeout: clearFakeTimeout,
       WebSocket: FakeWebSocket,
       WebSocketReconnectPolicy: {
+        ...reconnectPolicyApi,
         createReconnectPolicy(options = {}) {
           return reconnectPolicyApi.createReconnectPolicy({ ...options, randomFn: () => random });
         },

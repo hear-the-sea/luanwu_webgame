@@ -14,6 +14,7 @@ from django.db import DatabaseError, transaction
 from django.db.models import Sum
 
 from core.exceptions import TradeValidationError, TroopCapacityFullError
+from core.utils.db_locks import self_lock_targets
 
 from ...models import Manor, PlayerTroop, TroopBankStorage
 from .troop_capacity import (
@@ -252,7 +253,7 @@ def deposit_troops_to_bank(
         settle_resource_production_locked(locked_manor, note="钱庄护院变动前结算")
 
     player_troop = (
-        PlayerTroop.objects.select_for_update(of=("self",))
+        PlayerTroop.objects.select_for_update(of=self_lock_targets())
         .filter(manor=locked_manor, troop_template__key=troop_key)
         .select_related("troop_template")
         .first()
@@ -302,7 +303,7 @@ def withdraw_troops_from_bank(
         settle_resource_production_locked(locked_manor, note="钱庄护院变动前结算")
 
     bank_troop = (
-        TroopBankStorage.objects.select_for_update(of=("self",))
+        TroopBankStorage.objects.select_for_update(of=self_lock_targets())
         .filter(manor=locked_manor, troop_template__key=troop_key)
         .select_related("troop_template")
         .first()
@@ -358,7 +359,7 @@ def _transfer_available_troops(manor: Manor, *, category: str, deposit: bool) ->
     settle_resource_production_locked(locked_manor, note="钱庄护院变动前结算")
     source_model: type[PlayerTroop] | type[TroopBankStorage] = PlayerTroop if deposit else TroopBankStorage
     source_rows: list[PlayerTroop | TroopBankStorage] = list(
-        source_model.objects.select_for_update(of=("self",))
+        source_model.objects.select_for_update(of=self_lock_targets())
         .filter(manor=locked_manor, count__gt=0)
         .select_related("troop_template")
         .order_by("troop_template__priority", "troop_template__key")

@@ -316,29 +316,3 @@ class ConfigLoader:
 
 
 # ============ 默认参数 ============
-
-DEFAULT_TUNABLE_PARAMS = {
-    # 屠戮倍率
-    "slaughter_multiplier": 30,
-    # 攻击倍率
-    "troop_attack_divisor_vs_guest": 4.0,
-    "troop_attack_divisor_vs_troop": 1.0,
-    # 防御倍率
-    "troop_defense_divisor": 2.0,
-    # 减伤公式
-    "guest_vs_troop_reduction_coeff": 0.005,
-    "guest_vs_troop_reduction_cap": 0.75,
-    "other_reduction_base": 120,
-    "other_reduction_coeff": 0.85,
-    # 五行相克
-    "counter_multiplier": 1.5,
-    # 暴击
-    "crit_chance": 0.05,
-    "crit_multiplier": 1.5,
-    # 先锋惩罚
-    "preemptive_penalty": 0.8,
-    # 目标选择
-    "priority_target_weight": 0.6,
-    # 回合上限
-    "max_rounds": 16,
-}

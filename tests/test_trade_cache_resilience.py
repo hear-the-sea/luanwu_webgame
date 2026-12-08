@@ -5,7 +5,7 @@ from unittest.mock import MagicMock
 import pytest
 from django.db import DatabaseError
 
-from trade.services.cache_resilience import (
+from core.utils.cache_resilience import (
     best_effort_cache_add,
     best_effort_cache_delete,
     best_effort_cache_get,

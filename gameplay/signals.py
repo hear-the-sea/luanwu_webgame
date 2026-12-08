@@ -10,7 +10,7 @@ from django.db.models.signals import post_delete, post_save
 from django.dispatch import receiver
 
 from accounts.register_runtime import PUBLIC_REAL_USER_REGISTRATION_MARKER
-from common.utils.celery import safe_apply_async
+from core.utils.celery import safe_apply_async
 
 from .models import ItemTemplate
 from .services.equipment_template_sync import invalidate_gear_set_catalog_cache

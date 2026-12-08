@@ -138,7 +138,7 @@ def finalize_guild_cavalry_training(guild_id: int) -> int:
 
 
 def _schedule_cavalry_training(guild_id: int, duration: int) -> None:
-    from common.utils.celery import safe_apply_async
+    from core.utils.celery import safe_apply_async
     from guilds.tasks import complete_guild_cavalry_training
 
     # 长时任务由数据库扫描兜底，避免长时间占用 broker 的 ETA 队列。

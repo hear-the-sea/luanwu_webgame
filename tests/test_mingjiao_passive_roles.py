@@ -4,7 +4,7 @@ from pathlib import Path
 import pytest
 import yaml
 
-from battle.arena_coop import adjust_arena_coop_damage
+from battle.modifier_evaluation import adjust_arena_coop_damage
 from battle.passives import run_passives_for_timing
 from battle.simulation.damage_application import apply_damage_results
 from battle.status_manager import prepare_combatants_for_round

@@ -159,13 +159,6 @@ def calculate_buy_price(base_price: Any) -> int | None:
     return math.ceil(parsed * BUY_PRICE_MULTIPLIER)
 
 
-def get_item_price(item_key: str) -> int | None:
-    """
-    获取商品购买价格。
-    """
-    return get_buy_price(item_key)
-
-
 def get_sell_price(item_key: str) -> int:
     """
     获取物品回收价格（即基准价格）

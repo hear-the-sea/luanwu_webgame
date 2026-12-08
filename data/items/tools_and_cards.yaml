@@ -1,0 +1,1700 @@
+# 功能道具、门客召唤卡、战魂合成碎片、加速/免战/改名/变装道具
+# 条目数：89（由 data/item_templates.yaml 索引自动聚合加载）
+
+items:
+  - key: mingjiao_holy_fire_token
+    name: 明教圣火令
+    description: 圣火不熄，故人有约。通关围攻光明顶时有机会获得；集齐12个明教圣火令与1000火种后，在仓库使用小昭招募卷轴，可邀紫色门客「小昭」入庄。不可交易。
+    effect_type: tool
+    category: guest_growth
+    subcategory: guest_summon
+    rarity: purple
+    tradeable: false
+    default_bound: true
+    price: 0
+    storage_space: 1
+    is_usable: false
+    image: mingjiao_holy_fire_token.png
+
+  - key: mingjiao_fire_seed
+    name: 火种
+    description: 光明顶上留存的一缕圣火，微光虽小，但星星之火可以燎原。与明教圣火令一同用于招募小昭，不可交易。
+    effect_type: tool
+    category: guest_growth
+    subcategory: guest_summon
+    rarity: blue
+    tradeable: false
+    default_bound: true
+    price: 0
+    storage_space: 1
+    is_usable: false
+    image: mingjiao_fire_seed.png
+
+  - key: xiaozhao_recruit_scroll
+    name: 小昭招募卷轴
+    description: 仓库中使用并消耗12个明教圣火令与1000火种后，可获得紫色门客「小昭」。若庄园已拥有该门客，则无法再次获得。
+    effect_type: tool
+    category: guest_growth
+    subcategory: guest_summon
+    rarity: purple
+    tradeable: true
+    price: 4000000
+    storage_space: 150
+    is_usable: true
+    image: zhuyingtai_guest_scroll.png
+    effect_payload:
+      action: summon_guest
+      required_items:
+        mingjiao_holy_fire_token: 12
+        mingjiao_fire_seed: 1000
+      exclusive_template_keys:
+      - hero_jinyong_0215
+      choices:
+      - template_key: hero_jinyong_0215
+        weight: 100
+
+  - key: li_plum
+    name: 李子
+    description: 李树结下的紫色甘果。每次使用一颗，为本庄园全体门客各回复5000点生命值，不超过各自生命上限；无人需要治疗时不消耗。
+    effect_type: tool
+    category: guest_growth
+    subcategory: medicine_exp
+    rarity: purple
+    tradeable: false
+    price: 0
+    storage_space: 25
+    is_usable: true
+    image: surname_li/plum.webp
+    effect_payload:
+      action: heal_all_guests
+      hp: 5000
+
+  - key: li_clan_card
+    name: 李氏卡
+    description: 记录李氏传承的信物。集齐50张后使用，可兑换紫色门客「李利贞」；每个庄园限拥有一位，已拥有时不消耗卡片。
+    effect_type: tool
+    category: guest_growth
+    subcategory: guest_summon
+    rarity: purple
+    tradeable: false
+    price: 0
+    storage_space: 25
+    is_usable: true
+    image: surname_li/li_clan_card.webp
+    effect_payload:
+      action: summon_guest
+      required_items:
+        li_clan_card: 49
+      exclusive_template_keys:
+      - hero_li_lizhen
+      choices:
+      - template_key: hero_li_lizhen
+        weight: 1
+
+  - key: villain_card
+    name: 恶人卡
+    description: 凝聚恶煞气息的信物。集齐300张后使用，可兑换紫色门客「黑山老妖」；每个庄园限拥有一位，已拥有时不消耗卡片。
+    effect_type: tool
+    category: guest_growth
+    subcategory: guest_summon
+    rarity: purple
+    tradeable: false
+    price: 0
+    storage_space: 25
+    is_usable: true
+    image: surname_li/villain_card.webp
+    effect_payload:
+      action: summon_guest
+      required_items:
+        villain_card: 299
+      exclusive_template_keys:
+      - hero_heishan_laoyao
+      choices:
+      - template_key: hero_heishan_laoyao
+        weight: 1
+
+  - key: zhang_clan_card
+    name: 张氏卡
+    description: 记录张氏传承的信物。集齐50张后使用，可兑换紫色门客「张挥」；每个庄园限拥有一位，已拥有时不消耗卡片。
+    effect_type: tool
+    category: guest_growth
+    subcategory: guest_summon
+    rarity: purple
+    tradeable: false
+    price: 0
+    storage_space: 25
+    is_usable: true
+    image: surname_zhang/zhang_clan_card.webp
+    effect_payload:
+      action: summon_guest
+      required_items:
+        zhang_clan_card: 49
+      exclusive_template_keys:
+      - hero_zhang_hui
+      choices:
+      - template_key: hero_zhang_hui
+        weight: 1
+
+  - key: experience_peach_recipe
+    name: 经验桃子合成图纸
+    description: 使用后消耗1张图纸和16个经验果，合成1个经验桃子。
+    effect_type: tool
+    category: blueprint_fragment
+    subcategory: synthesis_recipe
+    rarity: green
+    tradeable: true
+    price: 1000
+    storage_space: 10
+    is_usable: true
+    effect_payload:
+      action: synthesize_item
+      result_item_key: experience_peach
+      result_quantity: 1
+      required_items:
+        experience_fruit: 16
+      confirm_title: 合成经验桃子
+      confirm_text: 确认消耗16个经验果，合成1个经验桃子吗？
+      confirm_ok_text: 确认合成
+    image: blueprint_experience_peach.png
+
+  - key: experience_pineapple_recipe
+    name: 经验菠萝合成图纸
+    description: 使用后消耗1张图纸和32个经验果，合成1个经验菠萝。
+    effect_type: tool
+    category: blueprint_fragment
+    subcategory: synthesis_recipe
+    rarity: blue
+    tradeable: true
+    price: 3000
+    storage_space: 25
+    is_usable: true
+    effect_payload:
+      action: synthesize_item
+      result_item_key: experience_pineapple
+      result_quantity: 1
+      required_items:
+        experience_fruit: 32
+      confirm_title: 合成经验菠萝
+      confirm_text: 确认消耗32个经验果，合成1个经验菠萝吗？
+      confirm_ok_text: 确认合成
+    image: blueprint_experience_pineapple.png
+
+  - key: experience_watermelon_recipe
+    name: 经验西瓜合成图纸
+    description: 使用后消耗1张图纸和48个经验果，合成1个经验西瓜。
+    effect_type: tool
+    category: blueprint_fragment
+    subcategory: synthesis_recipe
+    rarity: purple
+    tradeable: true
+    price: 12000
+    storage_space: 50
+    is_usable: true
+    effect_payload:
+      action: synthesize_item
+      result_item_key: experience_watermelon
+      result_quantity: 1
+      required_items:
+        experience_fruit: 48
+      confirm_title: 合成经验西瓜
+      confirm_text: 确认消耗48个经验果，合成1个经验西瓜吗？
+      confirm_ok_text: 确认合成
+    image: blueprint_experience_watermelon.png
+
+  # 历史存量道具：线上玩家背包与集市仍有存量，保留以维持兼容
+  - key: junior_guest_card
+    name: 初级门客卡
+    description: 初入江湖的招贤信物，使用后随机招募一名普通文门客或武门客。
+    effect_type: tool
+    category: guest_growth
+    subcategory: guest_summon
+    rarity: black
+    tradeable: true
+    price: 1000
+    storage_space: 50
+    is_usable: true
+    image: junior_guest_card.png
+    effect_payload:
+      action: summon_guest
+      choices:
+      - template_key: base_gray_civil
+        weight: 50
+      - template_key: base_gray_military
+        weight: 50
+
+  - key: fangdajing
+    name: 放大镜
+    description: 用于查看招募门客的稀有度。
+    effect_type: tool
+    category: utility_item
+    subcategory: manor_utility
+    rarity: green
+    tradeable: true
+    price: 2000
+    storage_space: 10
+    image: magnifier.png
+
+  - key: action_point_potion
+    name: 行动力药水
+    description: 使用后恢复200点行动力，行动力不会超过上限1000点。
+    effect_type: tool
+    category: utility_item
+    subcategory: manor_utility
+    rarity: blue
+    tradeable: true
+    price: 2000
+    storage_space: 25
+    is_usable: true
+    effect_payload:
+      action: restore_action_points
+      amount: 200
+      confirm_title: 使用行动力药水
+      confirm_text: 使用后恢复200点行动力，超过上限的部分不会返还。确认使用吗？
+      confirm_ok_text: 确认使用
+    image: action_point_potion.png
+
+  - key: manor_rename_card
+    name: 庄园命名卡
+    description: 使用后可为庄园更换名称，名称需唯一且符合规范。
+    effect_type: tool
+    category: utility_item
+    subcategory: manor_utility
+    rarity: blue
+    tradeable: true
+    price: 5000
+    storage_space: 25
+    is_usable: false
+    image: manor_rename_card.png
+
+  - key: jade_rabbit_summon_scroll
+    name: 玉兔召唤卷轴
+    description: 记有月宫药杵印记的召唤卷轴。使用时消耗卷轴与5个月饼，可招募绿色门客「玉兔」；庄园已拥有玉兔时无法再次招募。
+    effect_type: tool
+    category: guest_growth
+    subcategory: guest_summon
+    rarity: green
+    tradeable: true
+    price: 30000
+    storage_space: 10
+    is_usable: true
+    image: mawencai_guest_scroll.png
+    effect_payload:
+      action: summon_guest
+      required_items:
+        mid_autumn_mooncake: 5
+      exclusive_template_keys:
+      - myth_moon_jade_rabbit
+      choices:
+      - template_key: myth_moon_jade_rabbit
+        weight: 100
+
+  - key: wu_gang_summon_scroll
+    name: 吴刚召唤卷轴
+    description: 留有月桂斧痕的召唤卷轴。使用时消耗卷轴与60个月饼，可招募蓝色门客「吴刚」；庄园已拥有吴刚时无法再次招募。
+    effect_type: tool
+    category: guest_growth
+    subcategory: guest_summon
+    rarity: blue
+    tradeable: true
+    price: 60000
+    storage_space: 25
+    is_usable: true
+    image: liangshanbo_guest_scroll.png
+    effect_payload:
+      action: summon_guest
+      required_items:
+        mid_autumn_mooncake: 60
+      exclusive_template_keys:
+      - myth_moon_wu_gang
+      choices:
+      - template_key: myth_moon_wu_gang
+        weight: 100
+
+  - key: chang_e_summon_scroll
+    name: 嫦娥召唤卷轴
+    description: 浸润广寒月华的召唤卷轴。使用时消耗卷轴与120个月饼，可招募紫色门客「嫦娥」；庄园已拥有嫦娥时无法再次招募。
+    effect_type: tool
+    category: guest_growth
+    subcategory: guest_summon
+    rarity: purple
+    tradeable: true
+    price: 120000
+    storage_space: 50
+    is_usable: true
+    image: zhuyingtai_guest_scroll.png
+    effect_payload:
+      action: summon_guest
+      required_items:
+        mid_autumn_mooncake: 120
+      exclusive_template_keys:
+      - hist_xianqin_0413
+      choices:
+      - template_key: hist_xianqin_0413
+        weight: 100
+
+  - key: pubayi_guest_card
+    name: 蒲巴乙门客卡
+    description: 使用后有概率招募到绿色或蓝色门客「蒲巴乙」。
+    effect_type: tool
+    category: guest_growth
+    subcategory: guest_summon
+    rarity: blue
+    tradeable: true
+    price: 2000
+    storage_space: 100
+    is_usable: true
+    image: pubayi_guest_card.png
+    effect_payload:
+      action: summon_guest
+      choices:
+      - template_key: pubayi_blue
+        weight: 40
+      - template_key: pubayi_green
+        weight: 60
+
+  - key: panfeng_guest_card
+    name: 潘凤门客卡
+    description: 使用后可直接招募绿色门客「潘凤」。
+    effect_type: tool
+    category: guest_growth
+    subcategory: guest_summon
+    rarity: green
+    tradeable: true
+    price: 20000
+    storage_space: 75
+    is_usable: true
+    image: panfeng_guest_card.png
+    effect_payload:
+      action: summon_guest
+      exclusive_template_keys:
+      - hist_sljnbc_0590
+      - hist_sljnbc_0590_blue
+      - hist_sljnbc_0590_purple
+      choices:
+      - template_key: hist_sljnbc_0590
+        weight: 100
+
+  - key: xingdaorong_guest_card
+    name: 邢道荣门客卡
+    description: 使用后可直接招募绿色门客「邢道荣」。
+    effect_type: tool
+    category: guest_growth
+    subcategory: guest_summon
+    rarity: green
+    tradeable: true
+    price: 20000
+    storage_space: 75
+    is_usable: true
+    image: xingdaorong_guest_card.png
+    effect_payload:
+      action: summon_guest
+      exclusive_template_keys:
+      - hist_sljnbc_0589
+      - hist_sljnbc_0589_blue
+      - hist_sljnbc_0589_purple
+      choices:
+      - template_key: hist_sljnbc_0589
+        weight: 100
+
+  - key: zhuyingtai_guest_scroll
+    name: 祝英台门客合成卷轴
+    description: 仓库中使用后消耗360张好人卡，可获得紫色门客「祝英台」。若庄园已拥有该门客，则无法再次获得。
+    effect_type: tool
+    category: guest_growth
+    subcategory: guest_summon
+    rarity: purple
+    tradeable: true
+    price: 4000000
+    storage_space: 150
+    is_usable: true
+    image: zhuyingtai_guest_scroll.png
+    effect_payload:
+      action: summon_guest
+      required_items:
+        haorenka: 360
+      exclusive_template_keys:
+      - orig_zhu_yingtai
+      choices:
+      - template_key: orig_zhu_yingtai
+        weight: 100
+
+  - key: hengjing_guest_scroll
+    name: 恒景召唤卷轴
+    description: 浸染重阳茱萸清气的召唤卷轴。仓库中使用后消耗卷轴与360张好人卡，可招募紫色门客「恒景」；若庄园已拥有该门客，则无法再次招募。
+    effect_type: tool
+    category: guest_growth
+    subcategory: guest_summon
+    rarity: purple
+    tradeable: true
+    price: 6000000
+    storage_space: 150
+    is_usable: true
+    image: zhuyingtai_guest_scroll.png
+    effect_payload:
+      action: summon_guest
+      required_items:
+        haorenka: 360
+      exclusive_template_keys:
+      - hero_heng_jing
+      confirm_title: 使用确认
+      confirm_text: 确认使用「恒景召唤卷轴」？将消耗 360 张好人卡，并招募紫色门客「恒景」。
+      confirm_ok_text: 确认召唤
+      choices:
+      - template_key: hero_heng_jing
+        weight: 100
+
+  - key: liangshanbo_guest_scroll
+    name: 梁山伯门客合成卷轴
+    description: 仓库中使用后消耗210张好人卡，可获得蓝色门客「梁山伯」。若庄园已拥有该门客，则无法再次获得。
+    effect_type: tool
+    category: guest_growth
+    subcategory: guest_summon
+    rarity: blue
+    tradeable: true
+    price: 2000000
+    storage_space: 100
+    is_usable: true
+    image: liangshanbo_guest_scroll.png
+    effect_payload:
+      action: summon_guest
+      required_items:
+        haorenka: 210
+      exclusive_template_keys:
+      - orig_liang_shanbo
+      choices:
+      - template_key: orig_liang_shanbo
+        weight: 100
+
+  - key: edward_blue_guest_scroll
+    name: 蓝色爱德华召唤卷轴
+    description: 来自异域的炼金术卷轴，封存着战斗炼金术士爱德华的召唤印记。仓库中使用后消耗50根金条，可获得蓝色门客「爱德华」。
+    effect_type: tool
+    category: guest_growth
+    subcategory: guest_summon
+    rarity: blue
+    tradeable: true
+    price: 2000000
+    storage_space: 100
+    is_usable: true
+    image: edward_blue_guest_scroll.png
+    effect_payload:
+      action: summon_guest
+      required_items:
+        gold_bar: 50
+      confirm_title: 使用确认
+      confirm_text: 确认使用「蓝色爱德华召唤卷轴」？将消耗 50 根金条，并获得 1 名蓝色门客「爱德华」。
+      confirm_ok_text: 确认使用
+      choices:
+      - template_key: orig_edward_blue
+        weight: 100
+
+  - key: edward_purple_guest_scroll
+    name: 紫色爱德华召唤卷轴
+    description: 以高阶炼金术刻印而成的珍贵卷轴，蕴含更强的召唤共鸣。仓库中使用后消耗150根金条，可获得紫色门客「爱德华」。
+    effect_type: tool
+    category: guest_growth
+    subcategory: guest_summon
+    rarity: purple
+    tradeable: true
+    price: 3500000
+    storage_space: 150
+    is_usable: true
+    image: edward_purple_guest_scroll.png
+    effect_payload:
+      action: summon_guest
+      required_items:
+        gold_bar: 150
+      confirm_title: 使用确认
+      confirm_text: 确认使用「紫色爱德华召唤卷轴」？将消耗 150 根金条，并获得 1 名紫色门客「爱德华」。
+      confirm_ok_text: 确认使用
+      choices:
+      - template_key: orig_edward_purple
+        weight: 100
+
+  - key: mawencai_guest_scroll
+    name: 马文才门客合成卷轴
+    description: 仓库中使用后消耗90张好人卡，可获得绿色门客「马文才」。若庄园已拥有该门客，则无法再次获得。
+    effect_type: tool
+    category: guest_growth
+    subcategory: guest_summon
+    rarity: green
+    tradeable: true
+    price: 800000
+    storage_space: 75
+    is_usable: true
+    image: mawencai_guest_scroll.png
+    effect_payload:
+      action: summon_guest
+      required_items:
+        haorenka: 90
+      exclusive_template_keys:
+      - orig_ma_wencai
+      choices:
+      - template_key: orig_ma_wencai
+        weight: 100
+
+  - key: lvbu_guest_scroll
+    name: 吕布招募卷轴
+    description: 从白门楼决战中寻得的名将卷轴。使用后可直接招募橙色门客「吕布」；吕布全服仅有一名，使用卷轴时会显示其当前状态，若已被其他玩家持有则卷轴不会消耗。
+    effect_type: tool
+    category: guest_growth
+    subcategory: guest_summon
+    rarity: orange
+    tradeable: true
+    price: 8000000
+    storage_space: 200
+    is_usable: true
+    image: zhuyingtai_guest_scroll.png
+    effect_payload:
+      action: summon_guest
+      exclusive_template_keys:
+      - hist_sljnbc_0013
+      choices:
+      - template_key: hist_sljnbc_0013
+        weight: 100
+
+  - key: chiyou_card
+    name: 蚩尤卡
+    description: 逐鹿中原蚩尤宝箱中取得的招贤信物。集齐100张后，可选择招募紫色门客「杨铮」或「狄青麟」中的一位。两位门客各自全服唯一，若所选门客已被其他庄园招募，则无法兑换且不消耗蚩尤卡。
+    effect_type: tool
+    category: guest_growth
+    subcategory: guest_summon
+    rarity: purple
+    tradeable: false
+    price: 0
+    storage_space: 25
+    is_usable: true
+    image: chiyou_card.png
+    effect_payload:
+      action: summon_guest
+      player_choice: true
+      required_items:
+        chiyou_card: 99
+      confirm_title: 选择兑换门客
+      confirm_text: 确认消耗100张「蚩尤卡」兑换所选紫色门客？
+      confirm_ok_text: 兑换所选门客
+      choices:
+      - template_key: hero_yang_zheng_purple
+        weight: 1
+      - template_key: hero_di_qinglin
+        weight: 1
+
+  - key: zhaoyun_guest_scroll
+    name: 赵云招募卷轴
+    description: 使用后可直接招募橙色门客「赵云」；若庄园已拥有该门客，则无法再次招募。
+    effect_type: tool
+    category: guest_growth
+    subcategory: guest_summon
+    rarity: orange
+    tradeable: false
+    price: 8000000
+    storage_space: 200
+    is_usable: true
+    image: zhuyingtai_guest_scroll.png
+    effect_payload:
+      action: summon_guest
+      exclusive_template_keys:
+      - hist_sljnbc_0012
+      choices:
+      - template_key: hist_sljnbc_0012
+        weight: 100
+
+  - key: diaochan_guest_scroll
+    name: 貂蝉招募卷轴
+    description: 从白门楼决战中寻得的名将卷轴。使用后可直接招募紫色门客「貂蝉」；若庄园已拥有该门客，则无法再次招募。
+    effect_type: tool
+    category: guest_growth
+    subcategory: guest_summon
+    rarity: purple
+    tradeable: true
+    price: 8000000
+    storage_space: 150
+    is_usable: true
+    image: zhuyingtai_guest_scroll.png
+    effect_payload:
+      action: summon_guest
+      exclusive_template_keys:
+      - hist_sljnbc_0425
+      choices:
+      - template_key: hist_sljnbc_0425
+        weight: 100
+
+  - key: sengoku_card_oda_nobunaga
+    name: 织田信长人物卡
+    description: 出自「战国风华录」的霸主信物。集齐 200 张并配合商铺「织田信长召唤卷轴」可召唤橙色门客「织田信长」，也可混入任意战国人物卡累计 200 张召唤「森兰丸」。
+    effect_type: tool
+    category: guest_growth
+    subcategory: guest_summon
+    rarity: orange
+    tradeable: true
+    price: 8000
+    storage_space: 1
+    is_usable: false
+    image: super_guest_summon_card.png
+
+  - key: sengoku_card_tokugawa_ieyasu
+    name: 德川家康人物卡
+    description: 出自「战国风华录」的大名信物。集齐 200 张并配合商铺「德川家康召唤卷轴」可召唤全服唯一紫色门客「德川家康」，也可计入「森兰丸」任意 200 张召唤池。
+    effect_type: tool
+    category: guest_growth
+    subcategory: guest_summon
+    rarity: purple
+    tradeable: true
+    price: 5000
+    storage_space: 1
+    is_usable: false
+    image: chiyou_card.png
+
+  - key: sengoku_card_uesugi_kenshin
+    name: 上杉谦信人物卡
+    description: 出自「战国风华录」的大名信物。集齐 200 张并配合商铺「上杉谦信召唤卷轴」可召唤全服唯一紫色门客「上杉谦信」，也可计入「森兰丸」任意 200 张召唤池。
+    effect_type: tool
+    category: guest_growth
+    subcategory: guest_summon
+    rarity: purple
+    tradeable: true
+    price: 5000
+    storage_space: 1
+    is_usable: false
+    image: chiyou_card.png
+
+  - key: sengoku_card_toyotomi_hideyoshi
+    name: 丰臣秀吉人物卡
+    description: 出自「战国风华录」的大名信物。集齐 200 张并配合商铺「丰臣秀吉召唤卷轴」可召唤全服唯一紫色门客「丰臣秀吉」，也可计入「森兰丸」任意 200 张召唤池。
+    effect_type: tool
+    category: guest_growth
+    subcategory: guest_summon
+    rarity: purple
+    tradeable: true
+    price: 5000
+    storage_space: 1
+    is_usable: false
+    image: chiyou_card.png
+
+  - key: sengoku_card_takeda_shingen
+    name: 武田信玄人物卡
+    description: 出自「战国风华录」的大名信物。集齐 200 张并配合商铺「武田信玄召唤卷轴」可召唤全服唯一紫色门客「武田信玄」，也可计入「森兰丸」任意 200 张召唤池。
+    effect_type: tool
+    category: guest_growth
+    subcategory: guest_summon
+    rarity: purple
+    tradeable: true
+    price: 5000
+    storage_space: 1
+    is_usable: false
+    image: chiyou_card.png
+
+  - key: sengoku_card_sanada_yukimura
+    name: 真田幸村人物卡
+    description: 出自「战国风华录」的大名信物。集齐 200 张并配合商铺「真田幸村召唤卷轴」可召唤全服唯一紫色门客「真田幸村」，也可计入「森兰丸」任意 200 张召唤池。
+    effect_type: tool
+    category: guest_growth
+    subcategory: guest_summon
+    rarity: purple
+    tradeable: true
+    price: 5000
+    storage_space: 1
+    is_usable: false
+    image: chiyou_card.png
+
+  - key: sengoku_card_otani_yoshitsugu
+    name: 大谷吉继人物卡
+    description: 出自「战国风华录」的大名信物。集齐 200 张并配合商铺「大谷吉继召唤卷轴」可召唤全服唯一紫色门客「大谷吉继」，也可计入「森兰丸」任意 200 张召唤池。
+    effect_type: tool
+    category: guest_growth
+    subcategory: guest_summon
+    rarity: purple
+    tradeable: true
+    price: 5000
+    storage_space: 1
+    is_usable: false
+    image: chiyou_card.png
+
+  - key: sengoku_card_mori_motonari
+    name: 毛利元就人物卡
+    description: 出自「战国风华录」的大名信物。集齐 200 张并配合商铺「毛利元就召唤卷轴」可召唤全服唯一紫色门客「毛利元就」，也可计入「森兰丸」任意 200 张召唤池。
+    effect_type: tool
+    category: guest_growth
+    subcategory: guest_summon
+    rarity: purple
+    tradeable: true
+    price: 5000
+    storage_space: 1
+    is_usable: false
+    image: chiyou_card.png
+
+  - key: sengoku_card_sanada_masayuki
+    name: 真田昌幸人物卡
+    description: 出自「战国风华录」的大名信物。集齐 200 张并配合商铺「真田昌幸召唤卷轴」可召唤全服唯一紫色门客「真田昌幸」，也可计入「森兰丸」任意 200 张召唤池。
+    effect_type: tool
+    category: guest_growth
+    subcategory: guest_summon
+    rarity: purple
+    tradeable: true
+    price: 5000
+    storage_space: 1
+    is_usable: false
+    image: chiyou_card.png
+
+  - key: sengoku_card_ishida_mitsunari
+    name: 石田三成人物卡
+    description: 出自「战国风华录」的大名信物。集齐 200 张并配合商铺「石田三成召唤卷轴」可召唤全服唯一紫色门客「石田三成」，也可计入「森兰丸」任意 200 张召唤池。
+    effect_type: tool
+    category: guest_growth
+    subcategory: guest_summon
+    rarity: purple
+    tradeable: true
+    price: 5000
+    storage_space: 1
+    is_usable: false
+    image: chiyou_card.png
+
+  - key: sengoku_oda_nobunaga_guest_scroll
+    name: 织田信长召唤卷轴
+    description: 商铺售卖的战国召唤卷轴。消耗本卷轴与 200 张「织田信长人物卡」，即可召唤非唯一橙色门客「织田信长」（同一庄园最多同时持有 1 名）。
+    effect_type: tool
+    category: guest_growth
+    subcategory: guest_summon
+    rarity: orange
+    tradeable: true
+    price: 6000000
+    storage_space: 200
+    is_usable: true
+    image: zhuyingtai_guest_scroll.png
+    effect_payload:
+      action: summon_guest
+      confirm_title: 召唤织田信长
+      confirm_text: 确认消耗本卷轴与 200 张「织田信长人物卡」，召唤橙色门客「织田信长」？
+      confirm_ok_text: 确认召唤
+      required_items:
+        sengoku_card_oda_nobunaga: 200
+      exclusive_template_keys:
+      - sengoku_oda_nobunaga
+      choices:
+      - template_key: sengoku_oda_nobunaga
+        weight: 100
+
+  - key: sengoku_tokugawa_ieyasu_guest_scroll
+    name: 德川家康召唤卷轴
+    description: 商铺售卖的战国召唤卷轴。消耗本卷轴与 200 张「德川家康人物卡」，即可召唤全服唯一紫色门客「德川家康」；使用界面可查看其当前仕官情况，若已仕官于他人庄园则不会消耗任何物品。
+    effect_type: tool
+    category: guest_growth
+    subcategory: guest_summon
+    rarity: purple
+    tradeable: true
+    price: 4000000
+    storage_space: 150
+    is_usable: true
+    image: zhuyingtai_guest_scroll.png
+    effect_payload:
+      action: summon_guest
+      confirm_title: 召唤德川家康
+      confirm_text: 确认消耗本卷轴与 200 张「德川家康人物卡」，召唤全服唯一紫色门客「德川家康」？
+      confirm_ok_text: 确认召唤
+      required_items:
+        sengoku_card_tokugawa_ieyasu: 200
+      exclusive_template_keys:
+      - sengoku_tokugawa_ieyasu
+      choices:
+      - template_key: sengoku_tokugawa_ieyasu
+        weight: 100
+
+  - key: sengoku_uesugi_kenshin_guest_scroll
+    name: 上杉谦信召唤卷轴
+    description: 商铺售卖的战国召唤卷轴。消耗本卷轴与 200 张「上杉谦信人物卡」，即可召唤全服唯一紫色门客「上杉谦信」；使用界面可查看其当前仕官情况，若已仕官于他人庄园则不会消耗任何物品。
+    effect_type: tool
+    category: guest_growth
+    subcategory: guest_summon
+    rarity: purple
+    tradeable: true
+    price: 4000000
+    storage_space: 150
+    is_usable: true
+    image: zhuyingtai_guest_scroll.png
+    effect_payload:
+      action: summon_guest
+      confirm_title: 召唤上杉谦信
+      confirm_text: 确认消耗本卷轴与 200 张「上杉谦信人物卡」，召唤全服唯一紫色门客「上杉谦信」？
+      confirm_ok_text: 确认召唤
+      required_items:
+        sengoku_card_uesugi_kenshin: 200
+      exclusive_template_keys:
+      - sengoku_uesugi_kenshin
+      choices:
+      - template_key: sengoku_uesugi_kenshin
+        weight: 100
+
+  - key: sengoku_toyotomi_hideyoshi_guest_scroll
+    name: 丰臣秀吉召唤卷轴
+    description: 商铺售卖的战国召唤卷轴。消耗本卷轴与 200 张「丰臣秀吉人物卡」，即可召唤全服唯一紫色门客「丰臣秀吉」；使用界面可查看其当前仕官情况，若已仕官于他人庄园则不会消耗任何物品。
+    effect_type: tool
+    category: guest_growth
+    subcategory: guest_summon
+    rarity: purple
+    tradeable: true
+    price: 4000000
+    storage_space: 150
+    is_usable: true
+    image: zhuyingtai_guest_scroll.png
+    effect_payload:
+      action: summon_guest
+      confirm_title: 召唤丰臣秀吉
+      confirm_text: 确认消耗本卷轴与 200 张「丰臣秀吉人物卡」，召唤全服唯一紫色门客「丰臣秀吉」？
+      confirm_ok_text: 确认召唤
+      required_items:
+        sengoku_card_toyotomi_hideyoshi: 200
+      exclusive_template_keys:
+      - sengoku_toyotomi_hideyoshi
+      choices:
+      - template_key: sengoku_toyotomi_hideyoshi
+        weight: 100
+
+  - key: sengoku_takeda_shingen_guest_scroll
+    name: 武田信玄召唤卷轴
+    description: 商铺售卖的战国召唤卷轴。消耗本卷轴与 200 张「武田信玄人物卡」，即可召唤全服唯一紫色门客「武田信玄」；使用界面可查看其当前仕官情况，若已仕官于他人庄园则不会消耗任何物品。
+    effect_type: tool
+    category: guest_growth
+    subcategory: guest_summon
+    rarity: purple
+    tradeable: true
+    price: 4000000
+    storage_space: 150
+    is_usable: true
+    image: zhuyingtai_guest_scroll.png
+    effect_payload:
+      action: summon_guest
+      confirm_title: 召唤武田信玄
+      confirm_text: 确认消耗本卷轴与 200 张「武田信玄人物卡」，召唤全服唯一紫色门客「武田信玄」？
+      confirm_ok_text: 确认召唤
+      required_items:
+        sengoku_card_takeda_shingen: 200
+      exclusive_template_keys:
+      - sengoku_takeda_shingen
+      choices:
+      - template_key: sengoku_takeda_shingen
+        weight: 100
+
+  - key: sengoku_sanada_yukimura_guest_scroll
+    name: 真田幸村召唤卷轴
+    description: 商铺售卖的战国召唤卷轴。消耗本卷轴与 200 张「真田幸村人物卡」，即可召唤全服唯一紫色门客「真田幸村」；使用界面可查看其当前仕官情况，若已仕官于他人庄园则不会消耗任何物品。
+    effect_type: tool
+    category: guest_growth
+    subcategory: guest_summon
+    rarity: purple
+    tradeable: true
+    price: 4000000
+    storage_space: 150
+    is_usable: true
+    image: zhuyingtai_guest_scroll.png
+    effect_payload:
+      action: summon_guest
+      confirm_title: 召唤真田幸村
+      confirm_text: 确认消耗本卷轴与 200 张「真田幸村人物卡」，召唤全服唯一紫色门客「真田幸村」？
+      confirm_ok_text: 确认召唤
+      required_items:
+        sengoku_card_sanada_yukimura: 200
+      exclusive_template_keys:
+      - sengoku_sanada_yukimura
+      choices:
+      - template_key: sengoku_sanada_yukimura
+        weight: 100
+
+  - key: sengoku_otani_yoshitsugu_guest_scroll
+    name: 大谷吉继召唤卷轴
+    description: 商铺售卖的战国召唤卷轴。消耗本卷轴与 200 张「大谷吉继人物卡」，即可召唤全服唯一紫色门客「大谷吉继」；使用界面可查看其当前仕官情况，若已仕官于他人庄园则不会消耗任何物品。
+    effect_type: tool
+    category: guest_growth
+    subcategory: guest_summon
+    rarity: purple
+    tradeable: true
+    price: 4000000
+    storage_space: 150
+    is_usable: true
+    image: zhuyingtai_guest_scroll.png
+    effect_payload:
+      action: summon_guest
+      confirm_title: 召唤大谷吉继
+      confirm_text: 确认消耗本卷轴与 200 张「大谷吉继人物卡」，召唤全服唯一紫色门客「大谷吉继」？
+      confirm_ok_text: 确认召唤
+      required_items:
+        sengoku_card_otani_yoshitsugu: 200
+      exclusive_template_keys:
+      - sengoku_otani_yoshitsugu
+      choices:
+      - template_key: sengoku_otani_yoshitsugu
+        weight: 100
+
+  - key: sengoku_mori_motonari_guest_scroll
+    name: 毛利元就召唤卷轴
+    description: 商铺售卖的战国召唤卷轴。消耗本卷轴与 200 张「毛利元就人物卡」，即可召唤全服唯一紫色门客「毛利元就」；使用界面可查看其当前仕官情况，若已仕官于他人庄园则不会消耗任何物品。
+    effect_type: tool
+    category: guest_growth
+    subcategory: guest_summon
+    rarity: purple
+    tradeable: true
+    price: 4000000
+    storage_space: 150
+    is_usable: true
+    image: zhuyingtai_guest_scroll.png
+    effect_payload:
+      action: summon_guest
+      confirm_title: 召唤毛利元就
+      confirm_text: 确认消耗本卷轴与 200 张「毛利元就人物卡」，召唤全服唯一紫色门客「毛利元就」？
+      confirm_ok_text: 确认召唤
+      required_items:
+        sengoku_card_mori_motonari: 200
+      exclusive_template_keys:
+      - sengoku_mori_motonari
+      choices:
+      - template_key: sengoku_mori_motonari
+        weight: 100
+
+  - key: sengoku_sanada_masayuki_guest_scroll
+    name: 真田昌幸召唤卷轴
+    description: 商铺售卖的战国召唤卷轴。消耗本卷轴与 200 张「真田昌幸人物卡」，即可召唤全服唯一紫色门客「真田昌幸」；使用界面可查看其当前仕官情况，若已仕官于他人庄园则不会消耗任何物品。
+    effect_type: tool
+    category: guest_growth
+    subcategory: guest_summon
+    rarity: purple
+    tradeable: true
+    price: 4000000
+    storage_space: 150
+    is_usable: true
+    image: zhuyingtai_guest_scroll.png
+    effect_payload:
+      action: summon_guest
+      confirm_title: 召唤真田昌幸
+      confirm_text: 确认消耗本卷轴与 200 张「真田昌幸人物卡」，召唤全服唯一紫色门客「真田昌幸」？
+      confirm_ok_text: 确认召唤
+      required_items:
+        sengoku_card_sanada_masayuki: 200
+      exclusive_template_keys:
+      - sengoku_sanada_masayuki
+      choices:
+      - template_key: sengoku_sanada_masayuki
+        weight: 100
+
+  - key: sengoku_ishida_mitsunari_guest_scroll
+    name: 石田三成召唤卷轴
+    description: 商铺售卖的战国召唤卷轴。消耗本卷轴与 200 张「石田三成人物卡」，即可召唤全服唯一紫色门客「石田三成」；使用界面可查看其当前仕官情况，若已仕官于他人庄园则不会消耗任何物品。
+    effect_type: tool
+    category: guest_growth
+    subcategory: guest_summon
+    rarity: purple
+    tradeable: true
+    price: 4000000
+    storage_space: 150
+    is_usable: true
+    image: zhuyingtai_guest_scroll.png
+    effect_payload:
+      action: summon_guest
+      confirm_title: 召唤石田三成
+      confirm_text: 确认消耗本卷轴与 200 张「石田三成人物卡」，召唤全服唯一紫色门客「石田三成」？
+      confirm_ok_text: 确认召唤
+      required_items:
+        sengoku_card_ishida_mitsunari: 200
+      exclusive_template_keys:
+      - sengoku_ishida_mitsunari
+      choices:
+      - template_key: sengoku_ishida_mitsunari
+        weight: 100
+
+  - key: sengoku_mori_ranmaru_guest_scroll
+    name: 森兰丸召唤卷轴
+    description: 商铺售卖的战国召唤卷轴。消耗本卷轴与任意日本战国人物卡合计 200 张，即可召唤非唯一蓝色门客「森兰丸」（同一庄园最多同时持有 1 名）。
+    effect_type: tool
+    category: guest_growth
+    subcategory: guest_summon
+    rarity: blue
+    tradeable: true
+    price: 2000000
+    storage_space: 100
+    is_usable: true
+    image: liangshanbo_guest_scroll.png
+    effect_payload:
+      action: summon_guest
+      confirm_title: 召唤森兰丸
+      confirm_text: 请选择要消耗的日本战国人物卡（合计 200 张），召唤蓝色门客「森兰丸」。
+      confirm_ok_text: 确认召唤
+      required_item_pool:
+        total_quantity: 200
+        item_keys:
+        - sengoku_card_tokugawa_ieyasu
+        - sengoku_card_uesugi_kenshin
+        - sengoku_card_toyotomi_hideyoshi
+        - sengoku_card_takeda_shingen
+        - sengoku_card_sanada_yukimura
+        - sengoku_card_otani_yoshitsugu
+        - sengoku_card_mori_motonari
+        - sengoku_card_sanada_masayuki
+        - sengoku_card_ishida_mitsunari
+        - sengoku_card_oda_nobunaga
+      exclusive_template_keys:
+      - sengoku_mori_ranmaru
+      choices:
+      - template_key: sengoku_mori_ranmaru
+        weight: 100
+
+  - key: peerless_general_upgrade_token
+    name: 《上将的自我修养》残卷1
+    description: 上将也得读书！可将潘凤或邢道荣升为蓝色品质。升阶后回到1级，属性重新生成，技能清空，装备退回仓库。
+    effect_type: tool
+    category: guest_growth
+    subcategory: guest_cultivation
+    rarity: blue
+    tradeable: true
+    price: 50000
+    storage_space: 25
+    is_usable: true
+    image: peerless_general_upgrade_token.png
+    effect_payload:
+      action: upgrade_guest_rarity
+      source_template_keys:
+      - hist_sljnbc_0589
+      - hist_sljnbc_0590
+      target_template_map:
+        hist_sljnbc_0589: hist_sljnbc_0589_blue
+        hist_sljnbc_0590: hist_sljnbc_0590_blue
+
+  - key: peerless_general_upgrade_token_2
+    name: 《上将的自我修养》残卷2
+    description: 上将进修第二课！可将蓝色的潘凤或邢道荣升为紫色品质。升阶后回到1级，属性重新生成，技能清空，装备退回仓库。
+    effect_type: tool
+    category: guest_growth
+    subcategory: guest_cultivation
+    rarity: purple
+    tradeable: true
+    price: 200000
+    storage_space: 50
+    is_usable: true
+    image: peerless_general_upgrade_token_2.png
+    effect_payload:
+      action: upgrade_guest_rarity
+      source_template_keys:
+      - hist_sljnbc_0589_blue
+      - hist_sljnbc_0590_blue
+      target_template_map:
+        hist_sljnbc_0589_blue: hist_sljnbc_0589_purple
+        hist_sljnbc_0590_blue: hist_sljnbc_0590_purple
+
+  - key: green_to_blue_pill
+    name: 绿转蓝丸子
+    description: 吃颗丸子，潜力更上一层。仅可将可招募的绿色门客升为蓝色品质。每名门客只能使用一次绿转蓝或蓝转紫丸子，不能连续升阶。升阶后回到1级，属性重新生成，技能清空，装备退回仓库。
+    effect_type: tool
+    category: guest_growth
+    subcategory: guest_cultivation
+    rarity: blue
+    tradeable: true
+    price: 50000
+    storage_space: 25
+    is_usable: true
+    image: green_to_blue_pill.png
+    effect_payload:
+      action: upgrade_guest_rarity
+      source_rarity: green
+      target_rarity: blue
+
+  - key: blue_to_purple_pill
+    name: 蓝转紫丸子
+    description: 吃颗丸子，向高手再迈一步。仅可将可招募的蓝色门客升为紫色品质。每名门客只能使用一次绿转蓝或蓝转紫丸子，不能连续升阶。升阶后回到1级，属性重新生成，技能清空，装备退回仓库。
+    effect_type: tool
+    category: guest_growth
+    subcategory: guest_cultivation
+    rarity: purple
+    tradeable: true
+    price: 200000
+    storage_space: 50
+    is_usable: true
+    image: blue_to_purple_pill.png
+    effect_payload:
+      action: upgrade_guest_rarity
+      source_rarity: blue
+      target_rarity: purple
+
+  - key: small_trumpet
+    name: 小喇叭
+    description: 在世界频道发言时消耗，让你的声音传遍江湖。
+    effect_type: tool
+    category: utility_item
+    subcategory: manor_utility
+    rarity: green
+    tradeable: true
+    price: 100
+    storage_space: 10
+    is_usable: false
+    image: small_trumpet.png
+
+  - key: peace_shield_small
+    name: 免战牌·小
+    description: 使用后获得8小时保护，期间无法被侦察和踢馆，也无法侦察和踢馆他人。
+    effect_type: tool
+    category: utility_item
+    subcategory: manor_utility
+    rarity: green
+    tradeable: true
+    price: 500
+    storage_space: 25
+    is_usable: true
+    image: peace_shield_small.png
+    effect_payload:
+      duration: 28800
+
+  - key: peace_shield_medium
+    name: 免战牌·中
+    description: 使用后获得24小时保护，期间无法被侦察和踢馆，也无法侦察和踢馆他人。
+    effect_type: tool
+    category: utility_item
+    subcategory: manor_utility
+    rarity: blue
+    tradeable: true
+    price: 1500
+    storage_space: 50
+    is_usable: true
+    image: peace_shield_medium.png
+    effect_payload:
+      duration: 86400
+
+  - key: peace_shield_large
+    name: 免战牌·大
+    description: 使用后获得3天保护，期间无法被侦察和踢馆，也无法侦察和踢馆他人。
+    effect_type: tool
+    category: utility_item
+    subcategory: manor_utility
+    rarity: purple
+    tradeable: true
+    price: 4000
+    storage_space: 100
+    is_usable: true
+    image: peace_shield_large.png
+    effect_payload:
+      duration: 259200
+
+  - key: mission_card
+    name: 任务卡
+    description: 使用后可为指定任务增加1次今日挑战次数。在任务详情页面使用。
+    effect_type: tool
+    category: utility_item
+    subcategory: manor_utility
+    rarity: blue
+    tradeable: true
+    price: 1000
+    storage_space: 25
+    is_usable: false
+    image: mission_card.png
+
+  - key: recruitment_card
+    name: 招募卡
+    description: 给聚贤庄递张请帖，再请一位豪杰！在聚贤庄使用，为所选招募增加1次今日次数。
+    effect_type: tool
+    category: utility_item
+    subcategory: manor_utility
+    rarity: blue
+    tradeable: true
+    price: 1000
+    storage_space: 25
+    is_usable: false
+    image: recruitment_card.png
+
+  - key: recruitment_speedup_card
+    name: 招募加速卡
+    description: 八百里加急招贤令，在聚贤庄使用，可立即完成当前正在进行的门客招募。
+    effect_type: tool
+    category: utility_item
+    subcategory: manor_utility
+    rarity: blue
+    tradeable: true
+    price: 2000
+    storage_space: 25
+    is_usable: false
+    image: recruitment_speedup_card.png
+
+  - key: custom_guest_card
+    name: 自定义门客卡
+    description: 使用后可创建一名绿色专属门客，自定姓名与形象，并通过吞噬装备培养成长。每个庄园限拥有一名专属门客。
+    rarity: green
+    tradeable: false
+    default_bound: true
+    effect_payload:
+      action: create_custom_guest
+    effect_type: tool
+    category: guest_growth
+    subcategory: guest_summon
+    image: custom_guest_card.png
+    price: 0
+    storage_space: 1
+    is_usable: true
+
+  - key: yijinjing
+    name: 易筋经
+    description: 记载易筋锻骨之法的武学经卷，可用于专属门客升阶及橙色强化。尝试无论成败均会消耗，失败后本阶段成功率提升。
+    rarity: purple
+    tradeable: true
+    default_bound: false
+    effect_payload:
+      action: advance_custom_guest
+    effect_type: tool
+    category: guest_growth
+    subcategory: guest_cultivation
+    image: yijinjing.png
+    price: 0
+    storage_space: 1
+    is_usable: false
+
+  - key: millennium_zhuguo
+    name: 千年朱果
+    description: 千年方熟的灵果，可重置专属门客的成长方向，使武力、智力、防御与敏捷的成长倾向恢复均衡；保留现有品质与强化成果。
+    rarity: orange
+    tradeable: true
+    default_bound: false
+    effect_payload:
+      action: reset_custom_guest_weights
+    effect_type: tool
+    category: guest_growth
+    subcategory: guest_cultivation
+    image: millennium_zhuguo.png
+    price: 0
+    storage_space: 1
+    is_usable: false
+
+  - key: dark_sword_force
+    name: 漆黑之剑（武）
+    description: 通体漆黑的古朴长剑，剑意凌厉。在专属门客吞噬修行中使用，吞噬后可为专属门客增加200点武力成长权重，不消耗每日吞噬装备次数。
+    rarity: orange
+    tradeable: true
+    default_bound: false
+    effect_payload:
+      action: custom_guest_devour
+      weight_stat: force
+      weight_gain: 200
+    effect_type: tool
+    category: guest_growth
+    subcategory: guest_cultivation
+    image: dark_sword_force.png
+    price: 0
+    storage_space: 1
+    is_usable: false
+
+  - key: dark_sword_intellect
+    name: 漆黑之剑（智）
+    description: 通体漆黑的清雅文剑，剑气澄明。在专属门客吞噬修行中使用，吞噬后可为专属门客增加200点智力成长权重，不消耗每日吞噬装备次数。
+    rarity: orange
+    tradeable: true
+    default_bound: false
+    effect_payload:
+      action: custom_guest_devour
+      weight_stat: intellect
+      weight_gain: 200
+    effect_type: tool
+    category: guest_growth
+    subcategory: guest_cultivation
+    image: dark_sword_intellect.png
+    price: 0
+    storage_space: 1
+    is_usable: false
+
+  - key: dark_sword_defense
+    name: 漆黑之剑（防）
+    description: 通体漆黑的厚重古剑，剑势沉稳。在专属门客吞噬修行中使用，吞噬后可为专属门客增加200点防御成长权重，不消耗每日吞噬装备次数。
+    rarity: orange
+    tradeable: true
+    default_bound: false
+    effect_payload:
+      action: custom_guest_devour
+      weight_stat: defense
+      weight_gain: 200
+    effect_type: tool
+    category: guest_growth
+    subcategory: guest_cultivation
+    image: dark_sword_defense.png
+    price: 0
+    storage_space: 1
+    is_usable: false
+
+  - key: dark_sword_agility
+    name: 漆黑之剑（敏）
+    description: 通体漆黑的轻灵细剑，剑影如风。在专属门客吞噬修行中使用，吞噬后可为专属门客增加200点敏捷成长权重，不消耗每日吞噬装备次数。
+    rarity: orange
+    tradeable: true
+    default_bound: false
+    effect_payload:
+      action: custom_guest_devour
+      weight_stat: agility
+      weight_gain: 200
+    effect_type: tool
+    category: guest_growth
+    subcategory: guest_cultivation
+    image: dark_sword_agility.png
+    price: 0
+    storage_space: 1
+    is_usable: false
+
+  - key: guest_rebirth_card
+    name: 门客重生卡
+    description: 使用后将指定门客重生至1级，属性点重置，可重新分配成长方向。已学技能全部清空，已穿戴装备全部卸下并归还仓库。
+    effect_type: tool
+    category: guest_growth
+    subcategory: guest_cultivation
+    rarity: purple
+    tradeable: true
+    price: 50000
+    storage_space: 50
+    is_usable: true
+    image: guest_rebirth_card.png
+    effect_payload:
+      action: rebirth_guest
+
+  - key: super_guest_disguise_card
+    name: 超级门客易容卡
+    description: 使用后可将任意门客的显示形象替换为吕布，并使其生命+800、武力+20、敏捷+20。效果不会重复叠加。
+    effect_type: tool
+    category: guest_growth
+    subcategory: guest_cultivation
+    rarity: orange
+    tradeable: true
+    price: 200000
+    storage_space: 100
+    is_usable: true
+    image: super_guest_disguise_card.png
+    effect_payload:
+      action: disguise_guest
+      avatar_override: lvbu_monkey
+      hp: 800
+      force: 20
+      agility: 20
+
+  - key: super_guest_summon_card
+    name: 超级门客召唤卡
+    description: 使用后从当前在野的可招募橙色门客中，随机召唤一名庄园尚未拥有的门客；全服无在野可招募橙色门客时无法使用且不会消耗道具。
+    effect_type: tool
+    category: guest_growth
+    subcategory: guest_summon
+    rarity: orange
+    tradeable: true
+    price: 8000000
+    storage_space: 100
+    is_usable: true
+    image: super_guest_summon_card.png
+    effect_payload:
+      action: summon_unobtained_orange_guest
+
+  - key: guest_disguise_card
+    name: 门客易容卡
+    description: 使用后可为指定门客重新选择显示形象，只改变显示形象，不改变门客属性。
+    effect_type: tool
+    category: guest_growth
+    subcategory: guest_cultivation
+    rarity: purple
+    tradeable: true
+    price: 50000
+    storage_space: 50
+    is_usable: true
+    image: guest_disguise_card.png
+    effect_payload:
+      action: disguise_guest_avatar
+      avatar_prefixes:
+      - monkey
+      - pig
+      - duck
+
+  - key: xisuidan
+    name: 洗髓丹
+    description: 珍贵的灵丹，可重新随机门客升级获得的成长点数。新的成长点数保证不低于当前值，有机会获得更高的属性成长。
+    effect_type: tool
+    category: guest_growth
+    subcategory: guest_cultivation
+    rarity: orange
+    tradeable: true
+    price: 200000
+    storage_space: 150
+    is_usable: true
+    image: xisuidan.png
+    effect_payload:
+      action: reroll_growth
+
+  - key: xidianka
+    name: 洗点卡
+    description: 使用后可重置指定门客的属性点分配，已分配的属性点将全部返还，可重新分配。
+    effect_type: tool
+    category: guest_growth
+    subcategory: guest_cultivation
+    rarity: blue
+    tradeable: true
+    price: 10000
+    storage_space: 25
+    is_usable: true
+    image: xidianka.png
+    effect_payload:
+      action: reset_allocation
+
+  - key: soul_container
+    name: 灵魂容器
+    description: 可将一名30级及以上、处于空闲或休假状态的绿色、蓝色或紫色门客融合为不可交易的饰品，饰品属性随原门客而定。融合后该门客消失，原装备卸下保留；专属门客与全服唯一门客不可融合。
+    effect_type: tool
+    category: guest_growth
+    subcategory: guest_cultivation
+    rarity: orange
+    tradeable: true
+    price: 350000
+    storage_space: 200
+    is_usable: true
+    image: soul_container.png
+    effect_payload:
+      action: soul_fusion
+      min_level: 30
+      allowed_rarities:
+      - green
+      - blue
+      - purple
+
+  - key: guild_slave_card
+    name: 奴隶卡
+    description: 对可攻击的目标庄园使用，使一名空闲门客被占用1小时。同一庄园1小时内最多受到一张奴隶卡影响。
+    effect_type: tool
+    category: utility_item
+    subcategory: pvp_strategy
+    rarity: blue
+    tradeable: true
+    default_bound: false
+    price: 0
+    storage_space: 25
+    is_usable: true
+    image: guild_slave_card.png
+    effect_payload:
+      action: occupy_target_guest
+
+  - key: guild_theft_card
+    name: 抢夺卡
+    description: 对可攻击的目标庄园使用，随机夺取仓库中一件可交易、未绑定的蓝色及以上物品。同一庄园1小时内最多受到一张抢夺卡影响。
+    effect_type: tool
+    category: utility_item
+    subcategory: pvp_strategy
+    rarity: blue
+    tradeable: true
+    default_bound: false
+    price: 0
+    storage_space: 25
+    is_usable: true
+    image: guild_theft_card.png
+    effect_payload:
+      action: steal_target_item
+
+  - key: guild_injury_card
+    name: 重伤卡
+    description: 对可攻击的目标庄园使用，使一名门客重伤并将生命降至1。同一庄园1小时内最多受到一张重伤卡影响。
+    effect_type: tool
+    category: utility_item
+    subcategory: pvp_strategy
+    rarity: blue
+    tradeable: true
+    default_bound: false
+    price: 0
+    storage_space: 25
+    is_usable: true
+    image: guild_injury_card.png
+    effect_payload:
+      action: injure_target_guest
+
+  - key: guild_grain_boost_card
+    name: 均粮卡
+    description: 对可攻击的目标庄园使用，将双方现有粮食相加后平分，双方各取平均值（向下取整）；超出我方粮仓上限的部分直接丢弃。同一庄园1小时内最多受到一张均粮卡影响。
+    effect_type: tool
+    category: utility_item
+    subcategory: pvp_strategy
+    rarity: blue
+    tradeable: true
+    default_bound: false
+    price: 0
+    storage_space: 25
+    is_usable: true
+    image: guild_grain_boost_card.png
+    effect_payload:
+      action: transfer_target_grain
+
+  - key: guild_silver_boost_card
+    name: 均贫卡
+    description: 对可攻击的目标庄园使用，将双方现有银两相加后平分，双方各取平均值（向下取整）；超出我方银库上限的部分直接丢弃。同一庄园1小时内最多受到一张均贫卡影响。
+    effect_type: tool
+    category: utility_item
+    subcategory: pvp_strategy
+    rarity: blue
+    tradeable: true
+    default_bound: false
+    price: 0
+    storage_space: 25
+    is_usable: true
+    image: guild_silver_boost_card.png
+    effect_payload:
+      action: transfer_target_silver
+
+  - key: guild_sheep_wrath
+    name: 羊的愤怒
+    description: 对可攻击的目标庄园使用，消耗使用者1根金条，清空目标庄园的银两、粮食及庄园内全部护院。同一庄园1小时内最多受到一次羊的愤怒影响。
+    effect_type: tool
+    category: utility_item
+    subcategory: pvp_strategy
+    rarity: purple
+    tradeable: true
+    default_bound: false
+    price: 0
+    storage_space: 50
+    is_usable: true
+    image: guild_sheep_wrath.png
+    effect_payload:
+      action: sheep_wrath_target
+
+  - key: kasukabe_crayon
+    name: 小新的蜡笔
+    description: 春日部大作战中回收的神奇蜡笔。集齐150个后可在仓库中使用，招募紫色武门客「蜡笔小新」。
+    effect_type: tool
+    category: guest_growth
+    subcategory: guest_summon
+    rarity: blue
+    tradeable: true
+    price: 30000
+    storage_space: 25
+    is_usable: true
+    image: kasukabe_crayon.png
+    effect_payload:
+      action: summon_guest
+      required_items:
+        kasukabe_crayon: 149
+      exclusive_template_keys:
+      - orig_crayon_shinchan_purple
+      confirm_title: 使用确认
+      confirm_text: 确认消耗150个「小新的蜡笔」？将获得紫色武门客「蜡笔小新」。
+      confirm_ok_text: 招募蜡笔小新
+      choices:
+      - template_key: orig_crayon_shinchan_purple
+        weight: 100
+
+  - key: hulao_halberd_fragment
+    name: 虎牢画戟战魂
+    description: 虎牢关的战意未散，画戟正等着新主人。集齐60个，在仓库使用可兑换方天画戟。
+    effect_type: tool
+    category: blueprint_fragment
+    subcategory: equip_fragment
+    rarity: orange
+    tradeable: false
+    price: 0
+    storage_space: 1
+    is_usable: true
+    image: hulao_halberd_fragment_v1.png
+    effect_payload:
+      action: synthesize_item
+      result_item_key: equip_fangtianhuaji
+      result_quantity: 1
+      required_items:
+        hulao_halberd_fragment: 59
+      confirm_title: 兑换方天画戟
+      confirm_text: 确认消耗60个虎牢画戟战魂，兑换方天画戟？
+      confirm_ok_text: 确认兑换
+
+  - key: xuanyuan_sword_intent
+    name: 轩辕剑意
+    description: 一缕轩辕剑意，离神剑又近一步。集齐60个，在仓库使用可兑换轩辕剑。
+    effect_type: tool
+    category: blueprint_fragment
+    subcategory: equip_fragment
+    rarity: orange
+    tradeable: false
+    price: 0
+    storage_space: 1
+    is_usable: true
+    image: xuanyuan_sword_intent_v1.png
+    effect_payload:
+      action: synthesize_item
+      result_item_key: equip_xuanyuanjian
+      result_quantity: 1
+      required_items:
+        xuanyuan_sword_intent: 59
+      confirm_title: 兑换轩辕剑
+      confirm_text: 确认消耗60个轩辕剑意，兑换轩辕剑？
+      confirm_ok_text: 确认兑换
+
+  - key: baimenlou_dragon_fragment
+    name: 白门楼龙鳞战魂
+    description: 龙鳞战意藏于战魂，攒够便能唤出龙鳞战甲。集齐60个，在仓库使用可兑换龙鳞战甲。
+    effect_type: tool
+    category: blueprint_fragment
+    subcategory: equip_fragment
+    rarity: orange
+    tradeable: false
+    price: 0
+    storage_space: 1
+    is_usable: true
+    image: baimenlou_dragon_fragment_v1.png
+    effect_payload:
+      action: synthesize_item
+      result_item_key: equip_longlinzhanjia
+      result_quantity: 1
+      required_items:
+        baimenlou_dragon_fragment: 59
+      confirm_title: 兑换龙鳞战甲
+      confirm_text: 确认消耗60个白门楼龙鳞战魂，兑换龙鳞战甲？
+      confirm_ok_text: 确认兑换
+
+  - key: guandu_emperor_fragment
+    name: 官渡帝王战章
+    description: 官渡一战的功勋，攒够换顶威风的盔。集齐60个，在仓库使用可兑换帝王盔。
+    effect_type: tool
+    category: blueprint_fragment
+    subcategory: equip_fragment
+    rarity: orange
+    tradeable: false
+    price: 0
+    storage_space: 1
+    is_usable: true
+    image: guandu_emperor_fragment_v1.png
+    effect_payload:
+      action: synthesize_item
+      result_item_key: equip_diwangkui
+      result_quantity: 1
+      required_items:
+        guandu_emperor_fragment: 59
+      confirm_title: 兑换帝王盔
+      confirm_text: 确认消耗60个官渡帝王战章，兑换帝王盔？
+      confirm_ok_text: 确认兑换
+
+  - key: huashan_sword_fragment
+    name: 华山重剑心得
+    description: 重剑无锋，高手的心得也得慢慢攒。集齐60个，在仓库使用可兑换玄铁重剑。
+    effect_type: tool
+    category: blueprint_fragment
+    subcategory: equip_fragment
+    rarity: orange
+    tradeable: false
+    price: 0
+    storage_space: 1
+    is_usable: true
+    image: huashan_sword_fragment_v1.png
+    effect_payload:
+      action: synthesize_item
+      result_item_key: equip_xuantiechongjian
+      result_quantity: 1
+      required_items:
+        huashan_sword_fragment: 59
+      confirm_title: 兑换玄铁重剑
+      confirm_text: 确认消耗60个华山重剑心得，兑换玄铁重剑？
+      confirm_ok_text: 确认兑换
+
+  - key: zhuxian_sword_intent
+    name: 诛仙剑意
+    description: 仙剑余威未散，攒够便能请它出山。集齐60个，在仓库使用可兑换诛仙剑。
+    effect_type: tool
+    category: blueprint_fragment
+    subcategory: equip_fragment
+    rarity: orange
+    tradeable: false
+    price: 0
+    storage_space: 1
+    is_usable: true
+    image: zhuxian_sword_intent_v1.png
+    effect_payload:
+      action: synthesize_item
+      result_item_key: equip_zhuxianjian
+      result_quantity: 1
+      required_items:
+        zhuxian_sword_intent: 59
+      confirm_title: 兑换诛仙剑
+      confirm_text: 确认消耗60个诛仙剑意，兑换诛仙剑？
+      confirm_ok_text: 确认兑换

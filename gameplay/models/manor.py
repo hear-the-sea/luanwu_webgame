@@ -11,6 +11,7 @@ from common.constants.resources import ResourceType
 from core.config import MANOR
 
 from ..constants import BUILDING_INITIAL_LEVELS, BUILDING_MAX_LEVELS, BuildingKeys
+from ..utils.curves import allocate_upgrade_budget as _allocate_upgrade_budget
 
 # ============ 庄园容量常量 ============
 
@@ -447,37 +448,6 @@ class BuildingType(models.Model):
 
     def __str__(self) -> str:
         return self.name
-
-
-def _allocate_upgrade_budget(
-    total_budget: int,
-    floor_amount: int,
-    curve_growth: float,
-    step_count: int,
-) -> list[int]:
-    """
-    将全等级预算分配到每一次升级。
-
-    预算型曲线保留每级基础底线，把剩余预算按“受控几何权重”分配：
-    weight = curve_growth ^ step_index。
-    总预算决定累计消耗，curve_growth 只决定相邻等级的递增幅度；
-    因此不会再用“末级是首级几倍”作为隐含目标，也不会出现旧指数公式的失控长尾。
-    """
-    if step_count <= 0:
-        return []
-
-    floor_amount = max(0, int(floor_amount))
-    total_budget = max(int(total_budget), floor_amount * step_count)
-    curve_growth = max(1.0, float(curve_growth))
-    if step_count == 1:
-        return [total_budget]
-
-    weights = [curve_growth**index for index in range(step_count)]
-    remaining_budget = total_budget - floor_amount * step_count
-    weight_total = sum(weights)
-    allocations = [math.floor(remaining_budget * weight / weight_total) for weight in weights]
-    allocations[-1] += remaining_budget - sum(allocations)
-    return [floor_amount + allocation for allocation in allocations]
 
 
 class Building(models.Model):

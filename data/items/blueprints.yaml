@@ -1,0 +1,484 @@
+# 装备锻造与机关图纸（锻造配方见 data/forge_blueprints.yaml）
+# 条目数：37（由 data/item_templates.yaml 索引自动聚合加载）
+
+items:
+  - key: blueprint_xiaoweitoukie
+    name: 校尉头盔图纸
+    description: 军中校尉制式头盔的锻造图，持有后方可在铁匠铺合成校尉头盔，且每次合成都会消耗1张。
+    effect_type: tool
+    category: blueprint_fragment
+    subcategory: forge_blueprint
+    rarity: blue
+    tradeable: true
+    price: 2000
+    storage_space: 75
+    is_usable: false
+    image: blueprint_xiaoweitoukie.png
+
+  - key: blueprint_xiaoweikaijia
+    name: 校尉铠甲图纸
+    description: 军中校尉制式铠甲的锻造图，持有后方可在铁匠铺合成校尉铠甲，且每次合成都会消耗1张。
+    effect_type: tool
+    category: blueprint_fragment
+    subcategory: forge_blueprint
+    rarity: blue
+    tradeable: true
+    price: 2000
+    storage_space: 75
+    is_usable: false
+    image: blueprint_xiaoweikaijia.png
+
+  - key: blueprint_xiaoweichangxue
+    name: 校尉长靴图纸
+    description: 军中校尉制式长靴的锻造图，持有后方可在铁匠铺合成校尉长靴，且每次合成都会消耗1张。
+    effect_type: tool
+    category: blueprint_fragment
+    subcategory: forge_blueprint
+    rarity: blue
+    tradeable: true
+    price: 2000
+    storage_space: 75
+    is_usable: false
+    image: blueprint_xiaoweichangxue.png
+
+  - key: blueprint_xiaoweichangjian
+    name: 校尉长剑图纸
+    description: 军中校尉制式长剑的锻造图，持有后方可在铁匠铺合成校尉长剑，且每次合成都会消耗1张。
+    effect_type: tool
+    category: blueprint_fragment
+    subcategory: forge_blueprint
+    rarity: blue
+    tradeable: true
+    price: 2000
+    storage_space: 75
+    is_usable: false
+    image: blueprint_xiaoweichangjian.png
+
+  - key: blueprint_qinglongkui
+    name: 青龙盔图纸
+    description: 四象套装头盔部件的铸造图，持有后方可在铁匠铺合成青龙盔，且每次合成都会消耗1张。
+    effect_type: tool
+    category: blueprint_fragment
+    subcategory: forge_blueprint
+    rarity: blue
+    tradeable: true
+    price: 2000
+    storage_space: 75
+    is_usable: false
+    image: blueprint_qinglongkui.png
+
+  - key: blueprint_qinglongjia
+    name: 青龙甲图纸
+    description: 四象套装护甲部件的铸造图，持有后方可在铁匠铺合成青龙甲，且每次合成都会消耗1张。
+    effect_type: tool
+    category: blueprint_fragment
+    subcategory: forge_blueprint
+    rarity: blue
+    tradeable: true
+    price: 2000
+    storage_space: 75
+    is_usable: false
+    image: blueprint_qinglongjia.png
+
+  - key: blueprint_qinglongxue
+    name: 青龙靴图纸
+    description: 四象套装战靴部件的铸造图，持有后方可在铁匠铺合成青龙靴，且每次合成都会消耗1张。
+    effect_type: tool
+    category: blueprint_fragment
+    subcategory: forge_blueprint
+    rarity: blue
+    tradeable: true
+    price: 2000
+    storage_space: 75
+    is_usable: false
+    image: blueprint_qinglongxue.png
+
+  - key: blueprint_qinglongdao
+    name: 青龙刀图纸
+    description: 四象套装武器部件的铸造图，持有后方可在铁匠铺合成青龙刀，且每次合成都会消耗1张。
+    effect_type: tool
+    category: blueprint_fragment
+    subcategory: forge_blueprint
+    rarity: blue
+    tradeable: true
+    price: 2000
+    storage_space: 75
+    is_usable: false
+    image: blueprint_qinglongdao.png
+
+  - key: blueprint_huxianpao
+    name: 狐仙袍图纸
+    description: 狐仙套装法袍的织炼图，持有后方可在铁匠铺合成狐仙袍，且每次合成都会消耗1张。
+    effect_type: tool
+    category: blueprint_fragment
+    subcategory: forge_blueprint
+    rarity: purple
+    tradeable: true
+    price: 6000
+    storage_space: 125
+    is_usable: false
+    image: blueprint_huxianpao.png
+
+  - key: blueprint_huxianxie
+    name: 狐仙鞋图纸
+    description: 狐仙套装战鞋的织炼图，持有后方可在铁匠铺合成狐仙鞋，且每次合成都会消耗1张。
+    effect_type: tool
+    category: blueprint_fragment
+    subcategory: forge_blueprint
+    rarity: purple
+    tradeable: true
+    price: 6000
+    storage_space: 125
+    is_usable: false
+    image: blueprint_huxianxie.png
+
+  - key: blueprint_huxianjian
+    name: 狐仙剑图纸
+    description: 狐仙套装宝剑的铸造图，持有后方可在铁匠铺合成狐仙剑，且每次合成都会消耗1张。
+    effect_type: tool
+    category: blueprint_fragment
+    subcategory: forge_blueprint
+    rarity: purple
+    tradeable: true
+    price: 6000
+    storage_space: 125
+    is_usable: false
+    image: blueprint_huxianjian.png
+
+  - key: blueprint_qilinkui
+    name: 麒麟盔图纸
+    description: 麒麟套装头盔部件的铸造图，持有后方可在铁匠铺合成麒麟盔，且每次合成都会消耗1张。
+    effect_type: tool
+    category: blueprint_fragment
+    subcategory: forge_blueprint
+    rarity: purple
+    tradeable: true
+    price: 6000
+    storage_space: 125
+    is_usable: false
+    image: blueprint_qilinkui.png
+
+  - key: blueprint_qilinjia
+    name: 麒麟甲图纸
+    description: 麒麟套装护甲部件的铸造图，持有后方可在铁匠铺合成麒麟甲，且每次合成都会消耗1张。
+    effect_type: tool
+    category: blueprint_fragment
+    subcategory: forge_blueprint
+    rarity: purple
+    tradeable: true
+    price: 6000
+    storage_space: 125
+    is_usable: false
+    image: blueprint_qilinjia.png
+
+  - key: blueprint_qilinxue
+    name: 麒麟靴图纸
+    description: 麒麟套装战靴部件的铸造图，持有后方可在铁匠铺合成麒麟靴，且每次合成都会消耗1张。
+    effect_type: tool
+    category: blueprint_fragment
+    subcategory: forge_blueprint
+    rarity: purple
+    tradeable: true
+    price: 6000
+    storage_space: 125
+    is_usable: false
+    image: blueprint_qilinxue.png
+
+  - key: blueprint_qilindao
+    name: 麒麟刀图纸
+    description: 麒麟套装武器部件的铸造图，持有后方可在铁匠铺合成麒麟刀，且每次合成都会消耗1张。
+    effect_type: tool
+    category: blueprint_fragment
+    subcategory: forge_blueprint
+    rarity: purple
+    tradeable: true
+    price: 6000
+    storage_space: 125
+    is_usable: false
+    image: blueprint_qilindao.png
+
+  - key: blueprint_xuanwukui
+    name: 玄武盔图纸
+    description: 玄武套装头盔部件的铸造图，持有后方可在铁匠铺合成玄武盔，且每次合成都会消耗1张。
+    effect_type: tool
+    category: blueprint_fragment
+    subcategory: forge_blueprint
+    rarity: purple
+    tradeable: true
+    price: 6000
+    storage_space: 125
+    is_usable: false
+    image: blueprint_xuanwukui.png
+
+  - key: blueprint_xuanwujia
+    name: 玄武甲图纸
+    description: 玄武套装护甲部件的铸造图，持有后方可在铁匠铺合成玄武甲，且每次合成都会消耗1张。
+    effect_type: tool
+    category: blueprint_fragment
+    subcategory: forge_blueprint
+    rarity: purple
+    tradeable: true
+    price: 6000
+    storage_space: 125
+    is_usable: false
+    image: blueprint_xuanwujia.png
+
+  - key: blueprint_xuanwuxue
+    name: 玄武靴图纸
+    description: 玄武套装战靴部件的铸造图，持有后方可在铁匠铺合成玄武靴，且每次合成都会消耗1张。
+    effect_type: tool
+    category: blueprint_fragment
+    subcategory: forge_blueprint
+    rarity: purple
+    tradeable: true
+    price: 6000
+    storage_space: 125
+    is_usable: false
+    image: blueprint_xuanwuxue.png
+
+  - key: blueprint_xuanwuchui
+    name: 玄武锤图纸
+    description: 玄武套装武器部件的铸造图，持有后方可在铁匠铺合成玄武锤，且每次合成都会消耗1张。
+    effect_type: tool
+    category: blueprint_fragment
+    subcategory: forge_blueprint
+    rarity: purple
+    tradeable: true
+    price: 6000
+    storage_space: 125
+    is_usable: false
+    image: blueprint_xuanwuchui.png
+
+  - key: blueprint_fenglingguan
+    name: 凤翎冠图纸
+    description: 凤翎套装头部部件的锻制图，持有后方可在铁匠铺合成凤翎冠，且每次合成都会消耗1张。
+    effect_type: tool
+    category: blueprint_fragment
+    subcategory: forge_blueprint
+    rarity: purple
+    tradeable: true
+    price: 6000
+    storage_space: 125
+    is_usable: false
+    image: blueprint_fenglingguan.png
+
+  - key: blueprint_fenglingshan
+    name: 凤翎扇图纸
+    description: 凤翎套装武器部件的锻制图，持有后方可在铁匠铺合成凤翎扇，且每次合成都会消耗1张。
+    effect_type: tool
+    category: blueprint_fragment
+    subcategory: forge_blueprint
+    rarity: purple
+    tradeable: true
+    price: 6000
+    storage_space: 125
+    is_usable: false
+    image: blueprint_fenglingshan.png
+
+  - key: blueprint_fenghuangyu
+    name: 凤凰羽图纸
+    description: 凤翎套装饰品部件的锻制图，持有后方可在铁匠铺合成凤凰羽，且每次合成都会消耗1张。
+    effect_type: tool
+    category: blueprint_fragment
+    subcategory: forge_blueprint
+    rarity: purple
+    tradeable: true
+    price: 6000
+    storage_space: 125
+    is_usable: false
+    image: blueprint_fenghuangyu.png
+
+  - key: blueprint_xiaoxingjiguanshu
+    name: 小型机关鼠图纸
+    description: 小型机关鼠的构造图，持有后方可在铁匠铺合成小型机关鼠，且每次合成都会消耗1张。
+    effect_type: tool
+    category: blueprint_fragment
+    subcategory: forge_blueprint
+    rarity: green
+    tradeable: true
+    price: 18000
+    storage_space: 50
+    is_usable: false
+    image: blueprint_xiaoxingjiguanshu.png
+
+  - key: blueprint_tongchanjiguan
+    name: 铜蝉机关图纸
+    description: 铜蝉机关的构造图，持有后方可在铁匠铺合成铜蝉机关，且每次合成都会消耗1张。
+    effect_type: tool
+    category: blueprint_fragment
+    subcategory: forge_blueprint
+    rarity: green
+    tradeable: true
+    price: 18000
+    storage_space: 50
+    is_usable: false
+    image: blueprint_tongchanjiguan.png
+
+  - key: blueprint_jixiemao
+    name: 机械猫图纸
+    description: 机械猫的锻造图，持有后方可在铁匠铺合成机械猫，且每次合成都会消耗1张。
+    effect_type: tool
+    category: blueprint_fragment
+    subcategory: forge_blueprint
+    rarity: blue
+    tradeable: true
+    price: 2000
+    storage_space: 75
+    is_usable: false
+    image: blueprint_jixiemao.png
+
+  - key: blueprint_jiguanchuniao
+    name: 机关雏鸟图纸
+    description: 机关雏鸟的锻造图，持有后方可在铁匠铺合成机关雏鸟，且每次合成都会消耗1张。
+    effect_type: tool
+    category: blueprint_fragment
+    subcategory: forge_blueprint
+    rarity: blue
+    tradeable: true
+    price: 2000
+    storage_space: 75
+    is_usable: false
+    image: blueprint_jiguanchuniao.png
+
+  - key: blueprint_kuileimuren
+    name: 傀儡木人图纸
+    description: 傀儡木人的锻造图，持有后方可在铁匠铺合成傀儡木人，且每次合成都会消耗1张。
+    effect_type: tool
+    category: blueprint_fragment
+    subcategory: forge_blueprint
+    rarity: blue
+    tradeable: true
+    price: 2000
+    storage_space: 75
+    is_usable: false
+    image: blueprint_kuileimuren.png
+
+  - key: blueprint_qingji
+    name: 庆忌图纸
+    description: 庆忌的锻造图，持有后方可在铁匠铺合成庆忌，且每次合成都会消耗1张。
+    effect_type: tool
+    category: blueprint_fragment
+    subcategory: forge_blueprint
+    rarity: blue
+    tradeable: true
+    price: 2000
+    storage_space: 75
+    is_usable: false
+    image: blueprint_qingji.png
+
+  - key: blueprint_taotieding
+    name: 饕餮鼎图纸
+    description: 饕餮鼎的铸造图，持有后方可在铁匠铺合成饕餮鼎，且每次合成都会消耗1张。
+    effect_type: tool
+    category: blueprint_fragment
+    subcategory: forge_blueprint
+    rarity: purple
+    tradeable: true
+    price: 6000
+    storage_space: 125
+    is_usable: false
+    image: blueprint_taotieding.png
+
+  - key: blueprint_jiguanxiong
+    name: 机关熊图纸
+    description: 机关熊的铸造图，持有后方可在铁匠铺合成机关熊，且每次合成都会消耗1张。
+    effect_type: tool
+    category: blueprint_fragment
+    subcategory: forge_blueprint
+    rarity: purple
+    tradeable: true
+    price: 6000
+    storage_space: 125
+    is_usable: false
+    image: blueprint_jiguanxiong.png
+
+  - key: blueprint_muniuliuma
+    name: 木牛流马图纸
+    description: 木牛流马的铸造图，持有后方可在铁匠铺合成木牛流马，且每次合成都会消耗1张。
+    effect_type: tool
+    category: blueprint_fragment
+    subcategory: forge_blueprint
+    rarity: purple
+    tradeable: true
+    price: 6000
+    storage_space: 125
+    is_usable: false
+    image: blueprint_muniuliuma.png
+
+  - key: blueprint_kuileiren
+    name: 傀儡人图纸
+    description: 傀儡人的铸造图，持有后方可在铁匠铺合成傀儡人，且每次合成都会消耗1张。
+    effect_type: tool
+    category: blueprint_fragment
+    subcategory: forge_blueprint
+    rarity: purple
+    tradeable: true
+    price: 6000
+    storage_space: 125
+    is_usable: false
+    image: blueprint_kuileiren.png
+
+  - key: blueprint_xuanwujigui
+    name: 玄武机龟图纸
+    description: 玄武机龟的铸造图，持有后方可在铁匠铺合成玄武机龟，且每次合成都会消耗1张。
+    effect_type: tool
+    category: blueprint_fragment
+    subcategory: forge_blueprint
+    rarity: purple
+    tradeable: true
+    price: 6000
+    storage_space: 125
+    is_usable: false
+    image: blueprint_xuanwujigui.png
+
+  - key: blueprint_feiyuan
+    name: 飞鸢图纸
+    description: 飞鸢的锻造图，持有后方可在铁匠铺合成飞鸢，且每次合成都会消耗1张。
+    effect_type: tool
+    category: blueprint_fragment
+    subcategory: forge_blueprint
+    rarity: orange
+    tradeable: true
+    price: 20000
+    storage_space: 200
+    is_usable: false
+    image: blueprint_feiyuan.png
+
+  - key: blueprint_chixiaojifeng
+    name: 赤霄机凤图纸
+    description: 赤霄机凤的锻造图，持有后方可在铁匠铺合成赤霄机凤，且每次合成都会消耗1张。
+    effect_type: tool
+    category: blueprint_fragment
+    subcategory: forge_blueprint
+    rarity: orange
+    tradeable: true
+    price: 20000
+    storage_space: 200
+    is_usable: false
+    image: blueprint_chixiaojifeng.png
+
+  - key: blueprint_mojiajiguanren
+    name: 墨家机关人图纸
+    description: 墨家机关人的锻造图，持有后方可在铁匠铺合成墨家机关人，且每次合成都会消耗1张。
+    effect_type: tool
+    category: blueprint_fragment
+    subcategory: forge_blueprint
+    rarity: orange
+    tradeable: true
+    price: 20000
+    storage_space: 200
+    is_usable: false
+    image: blueprint_mojiajiguanren.png
+
+  - key: blueprint_chiyoujia
+    name: 蚩尤甲图纸
+    description: 蚩尤甲锻造图，锻造技达到10级后，可在铁匠铺消耗七种北斗铠甲各一件与本图纸，合成一件蚩尤甲。
+    effect_type: tool
+    category: blueprint_fragment
+    subcategory: forge_blueprint
+    rarity: orange
+    tradeable: true
+    price: 6000
+    storage_space: 200
+    is_usable: false
+    image: blueprint_chiyoujia.png

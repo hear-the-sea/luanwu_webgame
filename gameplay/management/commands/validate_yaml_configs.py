@@ -5,7 +5,7 @@ from pathlib import Path
 from django.conf import settings
 from django.core.management.base import BaseCommand
 
-from core.utils.yaml_schema import get_supported_yaml_configs, validate_all_configs
+from core.utils.yaml_validators import get_supported_yaml_configs, validate_all_configs
 
 
 class Command(BaseCommand):

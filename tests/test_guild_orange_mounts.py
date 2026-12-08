@@ -4,10 +4,10 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-import yaml
 from django.apps import apps
 from django.db import connection
 
+from core.game_data.item_catalog import load_item_templates_payload
 from gameplay.models import InventoryItem, ItemTemplate
 from gameplay.services.equipment_affixes import build_equipment_affix_payload, equipment_affix_key
 from guests.models import GearItem, GearTemplate
@@ -24,7 +24,7 @@ slot_role_288 = importlib.import_module("gameplay.migrations.0288_equipment_slot
 
 
 def test_orange_mount_catalog_has_distinct_roles_and_matches_migration():
-    catalog = yaml.safe_load((Path(__file__).resolve().parents[1] / "data/item_templates.yaml").read_text())
+    catalog = load_item_templates_payload((Path(__file__).resolve().parents[1] / "data/item_templates.yaml"))
     items = {item["key"]: item for item in catalog["items"]}
     current_payloads = {}
     for key, payload in migration.EQUIPMENT_PAYLOADS.items():

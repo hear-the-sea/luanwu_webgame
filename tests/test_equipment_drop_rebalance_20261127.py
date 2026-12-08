@@ -15,6 +15,7 @@ from django.db import connection
 from django.utils import timezone
 from PIL import Image
 
+from core.game_data.item_catalog import load_item_templates_payload
 from gameplay.item_categories import ItemCategoryKey, ItemSubcategoryKey, infer_item_taxonomy
 from gameplay.models import ArenaTrialCycle, InventoryItem, ItemTemplate
 from gameplay.services.inventory import use as inventory_use
@@ -35,6 +36,8 @@ RELIC_CHEST_KEYS = (
 
 
 def _load_yaml(filename: str) -> dict:
+    if filename == "item_templates.yaml":
+        return load_item_templates_payload(DATA / filename)
     return yaml.safe_load((DATA / filename).read_text(encoding="utf-8"))
 
 

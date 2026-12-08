@@ -13,9 +13,8 @@ from core.exceptions import ItemNotFoundError, TradeValidationError
 from gameplay.models import InventoryItem, ItemTemplate
 from gameplay.services.manor.core import ensure_manor
 from trade.models import GoldBarExchangeLog
-from trade.services import bank_service, bank_supply_runtime
+from trade.services import bank_service
 from trade.services.bank_pricing import GoldBarPricingUnavailableError
-from trade.services.bank_runtime import get_today_exchange_count
 
 
 def _ensure_gold_bar_template() -> ItemTemplate:
@@ -54,22 +53,21 @@ def test_calculate_progressive_factor_caps():
         (datetime(2026, 9, 18, 16, 0, tzinfo=datetime_timezone.utc), date(2026, 9, 19)),
     ],
 )
-def test_get_today_exchange_count_uses_shanghai_local_date(utc_now, expected_exchange_date):
+def test_get_today_exchange_count_uses_shanghai_local_date(monkeypatch, utc_now, expected_exchange_date):
     captured_filters = {}
 
-    def aggregate_quantity(**filters):
-        captured_filters.update(filters)
-        return {"total": 0}
+    class _FakeQuerySet:
+        def aggregate(self, **_kwargs):
+            return {"total": 0}
 
-    assert (
-        get_today_exchange_count(
-            manor=object(),
-            aggregate_quantity=aggregate_quantity,
-            now_func=lambda: utc_now,
-            safe_int=lambda value, _default: int(value),
-        )
-        == 0
-    )
+    def _fake_filter(**filters):
+        captured_filters.update(filters)
+        return _FakeQuerySet()
+
+    monkeypatch.setattr(bank_service.timezone, "now", lambda: utc_now)
+    monkeypatch.setattr(bank_service.GoldBarExchangeLog.objects, "filter", _fake_filter)
+
+    assert bank_service.get_today_exchange_count(object()) == 0
     assert captured_filters["exchange_date"] == expected_exchange_date
 
 
@@ -459,36 +457,6 @@ def test_bank_lock_release_fails_closed_when_owner_release_returns_false(monkeyp
     assert cache_delete_calls == []
 
 
-def test_default_bank_supply_lock_release_fails_closed_when_owner_release_returns_false(monkeypatch):
-    cache_get_calls: list[str] = []
-    cache_delete_calls: list[str] = []
-
-    monkeypatch.setattr(bank_supply_runtime._hooks, "release_cache_lock_if_owner", None)
-    monkeypatch.setattr(
-        bank_supply_runtime,
-        "release_cache_key_if_owner",
-        lambda *_args, **_kwargs: False,
-    )
-    monkeypatch.setattr(
-        bank_supply_runtime,
-        "safe_cache_get_value",
-        lambda key, default=None: cache_get_calls.append(key),
-    )
-    monkeypatch.setattr(
-        bank_supply_runtime,
-        "safe_cache_delete_value",
-        lambda key: cache_delete_calls.append(key),
-    )
-
-    bank_supply_runtime.release_cache_lock_if_owner_value(
-        "gold-supply:lock",
-        "expired-owner-token",
-    )
-
-    assert cache_get_calls == []
-    assert cache_delete_calls == []
-
-
 @pytest.mark.django_db
 def test_get_effective_gold_supply_includes_active_market_listings_and_active_guild_warehouses(django_user_model):
     from datetime import timedelta
@@ -553,7 +521,7 @@ def test_get_effective_gold_supply_includes_active_market_listings_and_active_gu
     GuildWarehouse.objects.create(guild=active_guild, item_key=bank_service.GOLD_BAR_ITEM_KEY, quantity=8)
     GuildWarehouse.objects.create(guild=inactive_guild, item_key=bank_service.GOLD_BAR_ITEM_KEY, quantity=50)
 
-    supply, source = bank_supply_runtime.get_effective_gold_supply_data(fail_closed=True)
+    supply, source = bank_service.get_effective_gold_supply_data(fail_closed=True)
     assert source == "db"
     assert supply == 12 + 25 + 8
 
@@ -569,13 +537,13 @@ def test_get_effective_gold_supply_strict_waits_for_cache_backfill_under_lock_co
             return 777 if reads["count"] >= 3 else None
         return default
 
-    monkeypatch.setattr(bank_supply_runtime, "STRICT_SUPPLY_LOCK_WAIT_SECONDS", 1.0)
-    monkeypatch.setattr(bank_supply_runtime, "STRICT_SUPPLY_LOCK_POLL_INTERVAL_SECONDS", 0.01)
-    monkeypatch.setattr(bank_supply_runtime.time, "sleep", lambda seconds: sleeps.append(seconds))
+    monkeypatch.setattr(bank_service, "STRICT_SUPPLY_LOCK_WAIT_SECONDS", 1.0)
+    monkeypatch.setattr(bank_service, "STRICT_SUPPLY_LOCK_POLL_INTERVAL_SECONDS", 0.01)
+    monkeypatch.setattr(bank_service.time, "sleep", lambda seconds: sleeps.append(seconds))
     monkeypatch.setattr(bank_service.cache, "get", fake_get)
     monkeypatch.setattr(bank_service.cache, "add", lambda *_args, **_kwargs: False)
 
-    supply, source = bank_supply_runtime.get_effective_gold_supply_data(fail_closed=True)
+    supply, source = bank_service.get_effective_gold_supply_data(fail_closed=True)
     assert (supply, source) == (777, "cache")
     assert len(sleeps) == 2
 
@@ -590,16 +558,16 @@ def test_get_effective_gold_supply_strict_acquires_lock_after_holder_releases(mo
         add_attempts["count"] += 1
         return add_attempts["count"] >= 2
 
-    monkeypatch.setattr(bank_supply_runtime, "STRICT_SUPPLY_LOCK_WAIT_SECONDS", 1.0)
-    monkeypatch.setattr(bank_supply_runtime, "STRICT_SUPPLY_LOCK_POLL_INTERVAL_SECONDS", 0.01)
-    monkeypatch.setattr(bank_supply_runtime.time, "sleep", lambda _s: None)
-    monkeypatch.setattr(bank_supply_runtime, "_query_effective_gold_supply", lambda: 321)
+    monkeypatch.setattr(bank_service, "STRICT_SUPPLY_LOCK_WAIT_SECONDS", 1.0)
+    monkeypatch.setattr(bank_service, "STRICT_SUPPLY_LOCK_POLL_INTERVAL_SECONDS", 0.01)
+    monkeypatch.setattr(bank_service.time, "sleep", lambda _s: None)
+    monkeypatch.setattr(bank_service, "_query_effective_gold_supply", lambda: 321)
     monkeypatch.setattr(bank_service.cache, "get", lambda *_args, **_kwargs: None)
     monkeypatch.setattr(bank_service.cache, "add", fake_add)
     monkeypatch.setattr(bank_service, "_safe_cache_set", lambda *_args, **_kwargs: None)
     monkeypatch.setattr(bank_service, "_release_cache_lock_if_owner", lambda key, _tok: released.append(key))
 
-    supply, source = bank_supply_runtime.get_effective_gold_supply_data(fail_closed=True)
+    supply, source = bank_service.get_effective_gold_supply_data(fail_closed=True)
     assert (supply, source) == (321, "db")
     assert add_attempts["count"] == 2
     assert released == [f"{bank_service.SUPPLY_CACHE_KEY}:lock"]

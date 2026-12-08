@@ -25,7 +25,7 @@ def test_complete_horse_production_reschedules(monkeypatch):
 
     monkeypatch.setattr("gameplay.models.HorseProduction", _HorseProduction)
     monkeypatch.setattr("gameplay.services.buildings.stable.finalize_horse_production", lambda *_args, **_kwargs: True)
-    monkeypatch.setattr(tasks.timezone, "now", lambda: now)
+    monkeypatch.setattr("gameplay.tasks.production.timezone.now", lambda: now)
 
     called = {}
 
@@ -171,8 +171,8 @@ def test_complete_technology_upgrade_reschedules(monkeypatch):
     tech = SimpleNamespace(upgrade_complete_at=now + timedelta(seconds=10))
 
     patch_model(monkeypatch, "gameplay.models.PlayerTechnology", first_result=tech)
-    monkeypatch.setattr(tasks.timezone, "now", lambda: now)
-    monkeypatch.setattr(tasks, "finalize_technology_upgrade", lambda *_args, **_kwargs: True)
+    monkeypatch.setattr("gameplay.tasks.technology.timezone.now", lambda: now)
+    monkeypatch.setattr("gameplay.tasks.technology.finalize_technology_upgrade", lambda *_args, **_kwargs: True)
 
     called = {}
 

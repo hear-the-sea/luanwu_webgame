@@ -13,9 +13,9 @@ from django.db import DatabaseError
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import redirect
 
-from core.decorators import unexpected_error_response
 from core.exceptions import GameError
 from core.utils import json_error, json_success, safe_positive_int, sanitize_error_message
+from core.utils.view_error_mapping import action_error_response
 
 
 def parse_positive_quantity(raw_quantity: str | None, default: int = 1) -> int | None:
@@ -90,11 +90,12 @@ def unexpected_inventory_error_response(
     log_args: tuple[object, ...],
     logger_instance: logging.Logger,
 ) -> HttpResponse:
-    return unexpected_error_response(
+    return action_error_response(
         request,
         exc,
         is_ajax=is_ajax,
-        redirect_url=redirect_url,
+        redirect_to=redirect_url,
+        fallback_status=500,
         log_message=log_message,
         log_args=log_args,
         logger_instance=logger_instance,

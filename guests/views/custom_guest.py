@@ -386,15 +386,20 @@ def custom_guest_action_view(request, pk=None, inventory_id=None, action="create
             action,
         ):
             raise GameError("确认信息已失效，请重新操作")
-        with transaction.atomic():
-            manor = Manor.objects.select_for_update().get(pk=manor.pk)
-            guest = Guest.objects.get(pk=pk, manor=manor) if pk else None
-            params = payload["params"]
-            if payload["state"] != _state(manor, guest, params.get("inventory_id") or inventory_id):
-                raise GameError("养成或库存已变化，请重新确认")
-            if not cache.add(f"custom-guest-confirm:{payload['nonce']}", True, timeout=600):
-                raise GameError("此操作已处理，请刷新页面")
-            result = _execute(manor, guest, inventory_id, params)
+        nonce_key = f"custom-guest-confirm:{payload['nonce']}"
+        if not cache.add(nonce_key, True, timeout=600):
+            raise GameError("此操作已处理，请刷新页面")
+        try:
+            with transaction.atomic():
+                manor = Manor.objects.select_for_update().get(pk=manor.pk)
+                guest = Guest.objects.get(pk=pk, manor=manor) if pk else None
+                params = payload["params"]
+                if payload["state"] != _state(manor, guest, params.get("inventory_id") or inventory_id):
+                    raise GameError("养成或库存已变化，请重新确认")
+                result = _execute(manor, guest, inventory_id, params)
+        except Exception:
+            cache.delete(nonce_key)
+            raise
         messages.success(request, result.get("message", "操作完成"))
         if action == "create":
             return redirect("guests:detail", pk=result["guest_id"])

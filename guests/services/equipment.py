@@ -5,10 +5,10 @@
 from __future__ import annotations
 
 import logging
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 
 from django.core.cache import cache
-from django.db import connection, transaction
+from django.db import transaction
 from django.db.models import QuerySet
 
 from core.exceptions import (
@@ -21,9 +21,11 @@ from core.exceptions import (
     GuestOwnershipError,
     ItemNotFoundError,
 )
+from core.utils.cache_resilience import best_effort_cache_delete_many
+from core.utils.db_locks import self_lock_targets
+from core.utils.infrastructure import CACHE_INFRASTRUCTURE_EXCEPTIONS
 from gameplay.models import InventoryItem, ItemTemplate, Manor
 from gameplay.services.inventory import core as inventory_core
-from gameplay.services.utils.cache_exceptions import CACHE_INFRASTRUCTURE_EXCEPTIONS
 
 from ..models import GearItem, GearSlot, GearTemplate, Guest, GuestStatus
 from ..utils.equipment_utils import EQUIP_SLOT_MAP
@@ -34,16 +36,15 @@ from .equipment_inventory import (
     resolve_equippable_gear,
     resolve_inventory_equippable_gear_locked,
 )
-from .equipment_payloads import (
-    GEAR_EXTRA_STAT_FIELDS,
-    build_gear_template_defaults,
-    build_gear_template_preview,
-    normalize_extra_stats,
-    same_base_equipment,
+from .equipment_payloads import build_gear_template_defaults, build_gear_template_preview, same_base_equipment
+from .equipment_stats import (
+    UNSIGNED_GUEST_STAT_FIELDS,
+    apply_set_bonuses,
+    apply_template_stats_to_guest,
+    normalize_active_set_bonus,
+    remove_extra_stats_from_guest,
+    slot_capacity,
 )
-from .equipment_stats import apply_set_bonuses, apply_template_stats_to_guest, normalize_active_set_bonus, slot_capacity
-
-_UNSIGNED_GUEST_STAT_FIELDS = frozenset({"force", "intellect", "defense_stat", "agility", "luck"})
 
 logger = logging.getLogger(__name__)
 
@@ -69,10 +70,7 @@ def gear_options_cache_key(manor_id: int, slot: str) -> str:
 
 
 def _safe_cache_delete_many(keys: list[str]) -> None:
-    try:
-        cache.delete_many(keys)
-    except CACHE_INFRASTRUCTURE_EXCEPTIONS as exc:
-        logger.warning("Gear options cache.delete_many failed: keys_count=%s error=%s", len(keys), exc, exc_info=True)
+    best_effort_cache_delete_many(cache, keys, logger=logger, component="gear_options")
 
 
 def _clear_gear_options_cache(manor_id: int, *, slots: set[str] | None = None) -> None:
@@ -132,9 +130,7 @@ def give_gear(manor: Manor, template: GearTemplate, *, is_bound: bool = False) -
 
 def _lock_gear_items(queryset: QuerySet[GearItem]) -> QuerySet[GearItem]:
     # 模板只用于读取属性；锁住关联模板会与虚拟玩家初始化时的全目录锁形成死锁。
-    if connection.features.has_select_for_update_of:
-        return queryset.select_for_update(of=("self",))
-    return queryset.select_for_update()
+    return queryset.select_for_update(of=self_lock_targets())
 
 
 def return_guest_gear_to_inventory_locked(manor: Manor, guest: Guest) -> int:
@@ -157,17 +153,7 @@ def return_guest_gear_to_inventory_locked(manor: Manor, guest: Guest) -> int:
     updates: set[str] = set()
     returned_count = 0
     for gear in gear_items:
-        extra_stats = normalize_extra_stats(gear.template.extra_stats)
-        for key, field in GEAR_EXTRA_STAT_FIELDS.items():
-            value = extra_stats.get(key)
-            if not value:
-                continue
-            current_value = int(getattr(guest, field, 0) or 0)
-            new_value = current_value - value
-            if field in _UNSIGNED_GUEST_STAT_FIELDS:
-                new_value = max(0, new_value)
-            setattr(guest, field, new_value)
-            updates.add(field)
+        remove_extra_stats_from_guest(guest, gear.template, updates)
 
         slots.add(gear.template.slot)
         if is_virtual_manor:
@@ -200,7 +186,7 @@ def return_guest_gear_to_inventory_locked(manor: Manor, guest: Guest) -> int:
                 continue
             current_value = int(getattr(guest, field, 0) or 0)
             new_value = current_value - prev_value
-            if field in _UNSIGNED_GUEST_STAT_FIELDS:
+            if field in UNSIGNED_GUEST_STAT_FIELDS:
                 new_value = max(0, new_value)
             setattr(guest, field, new_value)
             updates.add(field)
@@ -232,18 +218,8 @@ def _clear_replaced_items(
     allow_virtual_discard: bool = False,
 ) -> None:
     for item in existing_items:
-        guest.attack_bonus -= item.template.attack_bonus
-        guest.defense_bonus -= item.template.defense_bonus
+        apply_template_stats_to_guest(guest, item.template, -1, updates)
         updates.update({"attack_bonus", "defense_bonus"})
-        extra_stats = normalize_extra_stats(item.template.extra_stats)
-        for key, field in GEAR_EXTRA_STAT_FIELDS.items():
-            value = extra_stats.get(key)
-            if value:
-                new_value = int(getattr(guest, field, 0) or 0) - value
-                if field in _UNSIGNED_GUEST_STAT_FIELDS:
-                    new_value = max(0, new_value)
-                setattr(guest, field, new_value)
-                updates.add(field)
         item.guest = None
         item.save(update_fields=["guest"])
 
@@ -508,18 +484,8 @@ def unequip_guest_item(gear: GearItem, guest: Guest, *, allow_injured: bool = Fa
     if not item_template:
         raise ItemNotFoundError("找不到对应的装备模板，无法入库")
 
-    extra_stats = normalize_extra_stats(gear.template.extra_stats)
     updates = {"attack_bonus", "defense_bonus"}
-    guest.attack_bonus -= gear.template.attack_bonus
-    guest.defense_bonus -= gear.template.defense_bonus
-    for key, field in GEAR_EXTRA_STAT_FIELDS.items():
-        value = extra_stats.get(key)
-        if value:
-            new_value = int(getattr(guest, field, 0) or 0) - value
-            if field in _UNSIGNED_GUEST_STAT_FIELDS:
-                new_value = max(0, new_value)
-            setattr(guest, field, new_value)
-            updates.add(field)
+    apply_template_stats_to_guest(guest, gear.template, -1, updates)
     gear.guest = None
     gear.inventory_backed = True
     gear.save(update_fields=["guest", "inventory_backed"])
@@ -540,3 +506,13 @@ def unequip_guest_item(gear: GearItem, guest: Guest, *, allow_injured: bool = Fa
 
     _schedule_gear_options_cache_clear(guest.manor_id, slots={gear.template.slot})
     return gear
+
+
+def unequip_guest_items(guest: Guest, gears: Sequence[GearItem]) -> int:
+    """在单一事务中为门客批量卸下多件装备，避免视图层自持事务。"""
+    with transaction.atomic():
+        removed = 0
+        for gear in gears:
+            unequip_guest_item(gear, guest)
+            removed += 1
+        return removed

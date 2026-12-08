@@ -27,7 +27,7 @@ from guests.growth_engine import (
     reroll_guest_growth,
     reset_guest_allocation,
 )
-from guests.models import GuestStatus
+from guests.models import Guest, GuestStatus
 from guests.services.world_unique import ensure_guest_not_world_unique
 
 from .core import add_item_to_inventory_locked, consume_inventory_item_locked, inventory_use_source_is_bound
@@ -58,6 +58,7 @@ from .soul_fusion_helpers import (  # noqa: F401
     _normalize_soul_fusion_min_level,
     _roll_biased_value,
     _roll_soul_fusion_stats,
+    ensure_soul_fusion_image_ready,
     get_soul_fusion_requirements,
     guest_is_eligible_for_soul_fusion,
 )
@@ -273,7 +274,7 @@ def use_xisuidan(
     # 死锁预防：统一锁顺序 Manor -> InventoryItem -> Guest
     manor = Manor.objects.select_for_update().get(pk=manor.pk)
 
-    from guests.utils.attribute_growth import allocate_level_up_attributes
+    from guests.growth_engine import allocate_level_up_attributes
 
     locked_item, guest = _validate_guest_item_use(
         manor,
@@ -399,74 +400,86 @@ def use_guest_rarity_upgrade_item(
     }
 
 
-@transaction.atomic
 def use_soul_container(
     manor: Manor, item: InventoryItem, guest_id: int, *, binding_mode: str | None = None
 ) -> Dict[str, Any]:
     """使用灵魂容器，融合门客并生成一件专属饰品。"""
-    manor = Manor.objects.select_for_update().get(pk=manor.pk)
-
-    locked_item, guest = _validate_guest_item_use(
-        manor,
-        item,
-        guest_id,
-        "soul_fusion",
-        allowed_statuses=SOUL_FUSION_ALLOWED_GUEST_STATUSES,
-        binding_mode=binding_mode,
+    # 在进入数据库行锁前预热共享 WebP 图标，避免在事务锁内执行磁盘/压缩 I/O
+    preview_rarity = Guest.objects.filter(pk=guest_id, manor=manor).values_list("template__rarity", flat=True).first()
+    preview_config = SOUL_FUSION_RESULT_CONFIG.get(str(preview_rarity or "").strip())
+    prepared_image_name = (
+        ensure_soul_fusion_image_ready(str(preview_config["image"])) if preview_config is not None else None
     )
-    from guests.services.custom_guest import is_custom_guest
 
-    if is_custom_guest(guest):
-        raise GuestItemConfigurationError("专属门客无法进行灵魂融合")
-    ensure_guest_not_world_unique(guest, action="灵魂融合")
+    with transaction.atomic():
+        manor = Manor.objects.select_for_update().get(pk=manor.pk)
 
-    payload = locked_item.template.effect_payload or {}
-    min_level, allowed_rarities = get_soul_fusion_requirements(payload)
+        locked_item, guest = _validate_guest_item_use(
+            manor,
+            item,
+            guest_id,
+            "soul_fusion",
+            allowed_statuses=SOUL_FUSION_ALLOWED_GUEST_STATUSES,
+            binding_mode=binding_mode,
+        )
+        from guests.services.custom_guest import is_custom_guest
 
-    if guest.level < min_level:
-        raise GuestNotRequirementError(
+        if is_custom_guest(guest):
+            raise GuestItemConfigurationError("专属门客无法进行灵魂融合")
+        ensure_guest_not_world_unique(guest, action="灵魂融合")
+
+        payload = locked_item.template.effect_payload or {}
+        min_level, allowed_rarities = get_soul_fusion_requirements(payload)
+
+        if guest.level < min_level:
+            raise GuestNotRequirementError(
+                guest,
+                "level",
+                min_level,
+                guest.level,
+                message=f"仅可融合{min_level}级及以上门客",
+            )
+
+        guest_rarity = str(getattr(getattr(guest, "template", None), "rarity", "") or "").strip()
+        if guest_rarity not in allowed_rarities:
+            raise GuestItemConfigurationError("仅可融合绿色、蓝色或紫色门客")
+
+        config = SOUL_FUSION_RESULT_CONFIG.get(guest_rarity)
+        if not config:
+            raise GuestItemConfigurationError("该门客的灵魂尚不足以稳定成器")
+
+        guest_name = guest.display_name
+        source_stats = _extract_soul_fusion_source_stats(guest)
+        rng = inventory_random.Random()
+        rolled_stats = _roll_soul_fusion_stats(guest, source_stats, config, rng)
+        generated_template = _create_soul_fusion_ornament_template(
             guest,
-            "level",
-            min_level,
-            guest.level,
-            message=f"仅可融合{min_level}级及以上门客",
+            config,
+            rolled_stats,
+            prepared_image_name=(prepared_image_name if guest_rarity == str(preview_rarity or "").strip() else None),
+        )
+        generated_item = add_item_to_inventory_locked(
+            manor,
+            generated_template.key,
+            1,
+            template=generated_template,
+            is_bound=inventory_use_source_is_bound(locked_item),
         )
 
-    guest_rarity = str(getattr(getattr(guest, "template", None), "rarity", "") or "").strip()
-    if guest_rarity not in allowed_rarities:
-        raise GuestItemConfigurationError("仅可融合绿色、蓝色或紫色门客")
+        unequipped_count = _detach_guest_gears_for_reset(guest, action_label="灵魂融合", manor=manor)
+        guest.delete()
+        consume_inventory_item_locked(locked_item, 1, binding_mode=binding_mode)
 
-    config = SOUL_FUSION_RESULT_CONFIG.get(guest_rarity)
-    if not config:
-        raise GuestItemConfigurationError("该门客的灵魂尚不足以稳定成器")
+        extra_parts = [f"获得饰品【{generated_template.name}】", _format_soul_fusion_stat_summary(rolled_stats)]
+        if unequipped_count > 0:
+            extra_parts.append(f"原装备已归还仓库（{unequipped_count}件）")
 
-    guest_name = guest.display_name
-    source_stats = _extract_soul_fusion_source_stats(guest)
-    rng = inventory_random.Random()
-    rolled_stats = _roll_soul_fusion_stats(guest, source_stats, config, rng)
-    generated_template = _create_soul_fusion_ornament_template(guest, config, rolled_stats)
-    generated_item = add_item_to_inventory_locked(
-        manor,
-        generated_template.key,
-        1,
-        template=generated_template,
-        is_bound=inventory_use_source_is_bound(locked_item),
-    )
-
-    unequipped_count = _detach_guest_gears_for_reset(guest, action_label="灵魂融合", manor=manor)
-    guest.delete()
-    consume_inventory_item_locked(locked_item, 1, binding_mode=binding_mode)
-
-    extra_parts = [f"获得饰品【{generated_template.name}】", _format_soul_fusion_stat_summary(rolled_stats)]
-    if unequipped_count > 0:
-        extra_parts.append(f"原装备已归还仓库（{unequipped_count}件）")
-
-    return {
-        "guest_name": guest_name,
-        "item_name": generated_template.name,
-        "item_rarity": generated_template.rarity,
-        "generated_item_id": generated_item.id,
-        "stats": rolled_stats,
-        "unequipped_count": unequipped_count,
-        "_message": f"门客 {guest_name} 已完成灵魂融合，{'，'.join(extra_parts)}",
-    }
+        return {
+            "guest_name": guest_name,
+            "item_name": generated_template.name,
+            "item_rarity": generated_template.rarity,
+            "generated_item_id": generated_item.id,
+            "stats": rolled_stats,
+            "unequipped_count": unequipped_count,
+            "_message": f"门客 {guest_name} 已完成灵魂融合，{'，'.join(extra_parts)}",
+        }

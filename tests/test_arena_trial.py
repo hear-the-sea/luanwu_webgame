@@ -12,6 +12,7 @@ from django.utils import timezone
 
 from battle.models import BattleReport, TroopTemplate
 from core.exceptions import ActionPointsInsufficientError, ArenaGuestSelectionError
+from core.game_data.item_catalog import load_item_templates_payload
 from gameplay.models import (
     ArenaTrialAttempt,
     ArenaTrialCycle,
@@ -66,7 +67,7 @@ def _load_skill_keys_from_yaml() -> set[str]:
 
 
 def _load_item_names_from_yaml() -> dict[str, str]:
-    doc = yaml.safe_load((DATA_DIR / "item_templates.yaml").read_text(encoding="utf-8")) or {}
+    doc = load_item_templates_payload((DATA_DIR / "item_templates.yaml")) or {}
     return {
         str(entry["key"]).strip(): str(entry.get("name") or "").strip()
         for entry in (doc.get("items") or [])

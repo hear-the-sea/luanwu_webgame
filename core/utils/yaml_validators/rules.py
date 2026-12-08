@@ -490,6 +490,47 @@ def validate_warehouse_production(data: dict, *, file: str = "warehouse_producti
 
     for tech_key, tech_data in data.items():
         path = tech_key
+        if tech_key == "legacy_exchange_whitelist":
+            if not isinstance(tech_data, list):
+                result.add(file, path, "expected a list of legacy whitelist items")
+                continue
+            seen_legacy_keys: set[str] = set()
+            for idx, item in enumerate(tech_data):
+                item_path = f"{path}[{idx}]"
+                if not isinstance(item, dict):
+                    result.add(file, item_path, "expected a mapping")
+                    continue
+                _check_required_fields(item, ["item_key"], result=result, file=file, path=item_path)
+                item_key = item.get("item_key")
+                if item_key is not None:
+                    _check_type(item_key, str, result=result, file=file, path=item_path, field_name="item_key")
+                    if isinstance(item_key, str):
+                        if not item_key.strip():
+                            result.add(file, item_path, "field 'item_key' must be non-empty")
+                        elif item_key in seen_legacy_keys:
+                            result.add(file, item_path, f"duplicate item_key '{item_key}'")
+                        else:
+                            seen_legacy_keys.add(item_key)
+                weekly_personal_limit = item.get("weekly_personal_limit")
+                if weekly_personal_limit is not None:
+                    _check_type(
+                        weekly_personal_limit,
+                        int,
+                        result=result,
+                        file=file,
+                        path=item_path,
+                        field_name="weekly_personal_limit",
+                    )
+                    _check_positive(
+                        weekly_personal_limit,
+                        result=result,
+                        file=file,
+                        path=item_path,
+                        field_name="weekly_personal_limit",
+                        allow_zero=False,
+                    )
+            continue
+
         if tech_key not in VALID_WAREHOUSE_TECH_KEYS:
             result.add(file, path, f"unknown tech section '{tech_key}'")
 

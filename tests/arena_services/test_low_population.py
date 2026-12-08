@@ -223,7 +223,7 @@ def test_immediate_reconcile_deduplicates_per_event_and_retries_dispatch_failure
 
     from django.core.cache.backends.locmem import LocMemCache
 
-    from common.utils import celery as celery_utils
+    from core.utils import celery as celery_utils
     from gameplay.services.arena import virtual_reserve_demand
 
     monkeypatch.setattr(celery_utils, "cache", LocMemCache("arena-low-population-test", {}))

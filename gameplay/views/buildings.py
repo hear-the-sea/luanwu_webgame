@@ -18,10 +18,10 @@ from django.utils.decorators import method_decorator
 from django.views.decorators.http import require_POST
 from django.views.generic import TemplateView
 
-from core.decorators import flash_unexpected_view_error
 from core.exceptions import GameError
 from core.utils import safe_redirect_url, sanitize_error_message
 from core.utils.rate_limit import rate_limit_json, rate_limit_redirect
+from core.utils.view_error_mapping import flash_view_error
 from gameplay.models import Building
 from gameplay.services.city_defense import repair_city_defense
 from gameplay.services.manor.core import cancel_building_upgrade, finalize_upgrades, get_manor, start_upgrade
@@ -42,7 +42,7 @@ def _handle_unexpected_building_error(
     log_message: str,
     log_args: tuple[object, ...],
 ) -> None:
-    flash_unexpected_view_error(
+    flash_view_error(
         request,
         exc,
         log_message=log_message,

@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass
-from datetime import datetime
 
 from django.db import transaction
 
@@ -64,12 +63,6 @@ def _require_v2_development_stopped() -> None:
         raise ProfileManagementError("V2 profile repair requires Maintenance development writes to be stopped")
 
 
-def _require_v2_enrollment_cutover() -> None:
-    routing = lock_virtual_player_routing()
-    if routing.maintenance_mode is not MaintenanceMode.V2_CUTOVER:
-        raise ProfileManagementError("V2 profile enrollment requires maintenance_mode=v2_cutover")
-
-
 def _plan_for_identity(
     identity: ProfilePlanIdentity,
     *,
@@ -91,20 +84,6 @@ def _plan_for_identity(
         context=context,
         archetype=identity.archetype,
         catalog=development_plan_catalog_v1(),
-    )
-
-
-@transaction.atomic
-def enroll_virtual_players_batch(
-    *,
-    after_id: int = 0,
-    batch_size: int = 100,
-    apply: bool = False,
-    enrolled_at: datetime | None = None,
-    config: VirtualPlayerV2Config | None = None,
-) -> BatchOperationSummary:
-    raise ProfileManagementError(
-        "legacy V1 enrollment is retired; materialize new profiles through the active policy-2 population path"
     )
 
 
@@ -415,7 +394,6 @@ def rollout_virtual_player_policy_batch(
 __all__ = [
     "BatchOperationSummary",
     "ProfileManagementError",
-    "enroll_virtual_players_batch",
     "reclassify_virtual_player_prestige_bands_batch",
     "repair_virtual_player_plan",
     "repair_virtual_player_rng",

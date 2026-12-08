@@ -16,7 +16,6 @@ from django.conf import settings
 from django.core.cache import cache
 from django.db import transaction
 
-from common.utils.celery import safe_apply_async
 from core.exceptions import (
     InsufficientResourceError,
     TechnologyConcurrentUpgradeLimitError,
@@ -24,6 +23,7 @@ from core.exceptions import (
     TechnologyNotFoundError,
     TechnologyUpgradeInProgressError,
 )
+from core.utils.celery import safe_apply_async
 from core.utils.time_scale import scale_duration
 from core.utils.yaml_loader import load_yaml_data
 

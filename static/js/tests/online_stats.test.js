@@ -83,6 +83,7 @@ function createOnlineStatsHarness({ random = 0.5 } = {}) {
   const windowObj = {
     WebSocket: FakeWebSocket,
     WebSocketReconnectPolicy: {
+      ...reconnectPolicyApi,
       createReconnectPolicy(options = {}) {
         return reconnectPolicyApi.createReconnectPolicy({ ...options, randomFn: () => random });
       },

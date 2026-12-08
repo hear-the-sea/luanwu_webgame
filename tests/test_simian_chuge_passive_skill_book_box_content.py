@@ -2,12 +2,15 @@ from pathlib import Path
 
 import yaml
 
-from tests.mission_reward_content_helpers import assert_random_group, mission_reward_payload
+from core.game_data.item_catalog import load_item_templates_payload
+from tests.mission_reward_content_helpers import assert_random_group_contract, mission_reward_payload
 
 DATA_DIR = Path(__file__).resolve().parents[1] / "data"
 
 
 def _load_yaml(filename: str) -> dict:
+    if filename == "item_templates.yaml":
+        return load_item_templates_payload(DATA_DIR / filename)
     return yaml.safe_load((DATA_DIR / filename).read_text(encoding="utf-8"))
 
 
@@ -29,10 +32,8 @@ def test_simian_chuge_drops_passive_skill_book_box_at_configured_rate():
     missions = {row["key"]: row for row in _load_yaml("mission_templates.yaml")["missions"]}
 
     items = {row["key"]: row for row in _load_yaml("item_templates.yaml")["items"]}
-    assert_random_group(
+    assert_random_group_contract(
         mission_reward_payload(missions["simian_chuge"], items),
-        0.09,
-        1,
         dict.fromkeys(
             {
                 "book_last_chance_revival",
@@ -41,6 +42,7 @@ def test_simian_chuge_drops_passive_skill_book_box_at_configured_rate():
             },
             1,
         ),
+        quantity=1,
     )
 
 

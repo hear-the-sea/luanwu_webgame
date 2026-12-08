@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from core.utils.yaml_schema import validate_guest_growth_rules, validate_guild_rules, validate_technology_templates
+from core.utils.yaml_validators import validate_guest_growth_rules, validate_guild_rules, validate_technology_templates
 from tests.yaml_schema_new_configs.support import assert_invalid
 
 

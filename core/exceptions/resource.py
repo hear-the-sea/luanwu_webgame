@@ -116,26 +116,6 @@ class EquipmentSlotFullError(CapacityError):
         super().__init__(message, slot=slot)
 
 
-class TreasuryCapacityFullError(CapacityError):
-    """藏宝阁空间不足"""
-
-    error_code = "TREASURY_CAPACITY_FULL"
-
-    def __init__(
-        self,
-        required_space: int,
-        remaining_space: int,
-        message: str | None = None,
-    ):
-        if message is None:
-            message = f"藏宝阁空间不足，剩余空间：{remaining_space}，需要空间：{required_space}"
-        super().__init__(
-            message,
-            required_space=required_space,
-            remaining_space=remaining_space,
-        )
-
-
 class InsufficientSpaceError(CapacityError):
     """空间不足"""
 

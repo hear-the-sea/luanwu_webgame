@@ -3,25 +3,26 @@ from importlib import import_module
 from pathlib import Path
 
 import pytest
-import yaml
+
+from core.game_data.item_catalog import load_item_templates_payload
 
 rules = import_module("gameplay.migrations.0200_reduce_chest_card_rewards")
 ITEMS = {
     row["key"]: row
-    for row in yaml.safe_load((Path(__file__).resolve().parents[1] / "data/item_templates.yaml").read_text())["items"]
+    for row in load_item_templates_payload((Path(__file__).resolve().parents[1] / "data/item_templates.yaml"))["items"]
 }
 BASELINES = {
     "work_chest_small": (0.5, 0.5),
     "work_chest_medium": (2 / 3, 1),
     "work_chest_large": (1, 2),
     "mid_autumn_mooncake": (0.05, 0.05),
-    "mission_chest_kasukabe_daisakusen": (0.08, 0.08),
     "mission_chest_v3_kasukabe_daisakusen": (0.08, 0.08),
 }
 
 
 @pytest.mark.parametrize("key", BASELINES)
 def test_each_chest_card_probability_and_expected_quantity_fall_by_at_least_half(key):
+    assert "mission_chest_kasukabe_daisakusen" not in ITEMS
     payload = ITEMS[key]["effect_payload"]
     groups = [g for g in payload["random_item_groups"] if g["choices"] == [{"item_key": "mission_card", "weight": 1}]]
     assert len(groups) == 1

@@ -1,5 +1,4 @@
-from guests import growth_rules
-from guests.utils import attribute_growth
+from guests import growth_engine, growth_rules
 
 
 def test_normalize_guest_growth_rules_merges_and_clamps_values():
@@ -51,7 +50,7 @@ def test_clear_guest_growth_rules_cache_refreshes_exported_constants(monkeypatch
 
         assert growth_rules.RARITY_HP_PROFILES["blue"]["base"] == 777
         assert growth_rules.RARITY_ATTRIBUTE_GROWTH_RANGE["blue"] == (7, 12)
-        assert attribute_growth.RARITY_ATTRIBUTE_GROWTH_RANGE["blue"] == (7, 12)
-        assert attribute_growth.MILITARY_ATTRIBUTE_WEIGHTS["force"] == 55
+        assert growth_engine.RARITY_ATTRIBUTE_GROWTH_RANGE["blue"] == (7, 12)
+        assert growth_engine.MILITARY_ATTRIBUTE_WEIGHTS["force"] == 55
 
     growth_rules.clear_guest_growth_rules_cache()

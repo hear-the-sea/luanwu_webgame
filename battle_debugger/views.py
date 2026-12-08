@@ -195,7 +195,7 @@ def simulate(request):
                 if value:
                     parsed = safe_float(value, default=None)
                     if parsed is not None:
-                        overrides[param_name] = parsed
+                        overrides[f"tunable_params.{param_name}"] = parsed
 
         if overrides:
             config = loader.merge_config(config, overrides)

@@ -35,14 +35,16 @@ from .recruitment import _virtual_recruitment_rarity_distribution
 from .strategy import BotDevelopmentPlan
 from .virtual_assets import (
     VIRTUAL_RARE_COLORS,
+    VIRTUAL_RARITY_ORDER,
+    VIRTUAL_RARITY_RANK,
     VirtualAssetCandidate,
     VirtualAssetError,
     draw_inventory_batch,
     inventory_rarity_cap_for_band,
 )
 
-RARITY_ORDER = ("black", "gray", "green", "red", "blue", "purple", "orange")
-RARITY_RANK = {rarity: index for index, rarity in enumerate(RARITY_ORDER)}
+RARITY_ORDER = VIRTUAL_RARITY_ORDER
+RARITY_RANK = VIRTUAL_RARITY_RANK
 EMPTY_PAYLOAD_DIGEST = "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
 
 # 模拟正常玩家各声望段位的主力养成结构（最多 5 槽，与满级 5 级结义林保护上限严格对齐）；

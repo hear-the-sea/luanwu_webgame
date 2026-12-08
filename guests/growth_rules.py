@@ -5,13 +5,14 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
+from core.config import RARITY_ORDER
 from core.utils.yaml_loader import ensure_mapping, load_yaml_data
 
 logger = logging.getLogger(__name__)
 GUEST_GROWTH_RULES_PATH = Path(__file__).resolve().parent.parent / "data" / "guest_growth_rules.yaml"
 GUEST_TEMPLATES_PATH = Path(__file__).resolve().parent.parent / "data" / "guest_templates.yaml"
 
-RARITY_KEYS = ("black", "gray", "green", "red", "blue", "purple", "orange")
+RARITY_KEYS = RARITY_ORDER
 ATTRIBUTE_KEYS = ("force", "intellect", "defense", "agility")
 ARCHETYPE_KEYS = ("civil", "military")
 

@@ -28,9 +28,15 @@ from core.exceptions import (
     MessageNotFoundError,
     NoAttachmentError,
 )
+from core.utils.cache_resilience import (
+    best_effort_cache_add,
+    best_effort_cache_delete,
+    best_effort_cache_delete_many,
+    best_effort_cache_get,
+    best_effort_cache_set,
+)
 from core.utils.db_locks import self_lock_targets
 from gameplay.record_retention import MAX_RECORD_RETENTION_DAYS
-from gameplay.services.utils.cache_exceptions import CACHE_INFRASTRUCTURE_EXCEPTIONS
 
 from ...models import ItemTemplate, Manor, Message, ResourceEvent
 from ...models.items import (
@@ -73,26 +79,15 @@ class MessageBulkClaimResult:
 
 
 def _safe_cache_get(key: str, default=None):
-    try:
-        return cache.get(key, default)
-    except CACHE_INFRASTRUCTURE_EXCEPTIONS:
-        logger.warning("messages cache.get failed: key=%s", key, exc_info=True)
-        return default
+    return best_effort_cache_get(cache, key, default, logger=logger, component="messages")
 
 
 def _safe_cache_set(key: str, value, timeout: int) -> None:
-    try:
-        cache.set(key, value, timeout=timeout)
-    except CACHE_INFRASTRUCTURE_EXCEPTIONS:
-        logger.warning("messages cache.set failed: key=%s", key, exc_info=True)
+    best_effort_cache_set(cache, key, value, timeout, logger=logger, component="messages")
 
 
 def _safe_cache_add(key: str, value, timeout: int) -> bool:
-    try:
-        return bool(cache.add(key, value, timeout=timeout))
-    except CACHE_INFRASTRUCTURE_EXCEPTIONS:
-        logger.warning("messages cache.add failed: key=%s", key, exc_info=True)
-        return False
+    return best_effort_cache_add(cache, key, value, timeout, logger=logger, component="messages")
 
 
 def _allow_cleanup_via_local_fallback(manor_id: int, interval_seconds: int) -> bool:
@@ -122,17 +117,11 @@ def _allow_cleanup_via_local_fallback(manor_id: int, interval_seconds: int) -> b
 
 
 def _safe_cache_delete(key: str) -> None:
-    try:
-        cache.delete(key)
-    except CACHE_INFRASTRUCTURE_EXCEPTIONS:
-        logger.warning("messages cache.delete failed: key=%s", key, exc_info=True)
+    best_effort_cache_delete(cache, key, logger=logger, component="messages")
 
 
 def _safe_cache_delete_many(keys: list[str]) -> None:
-    try:
-        cache.delete_many(keys)
-    except CACHE_INFRASTRUCTURE_EXCEPTIONS:
-        logger.warning("messages cache.delete_many failed: keys_count=%s", len(keys), exc_info=True)
+    best_effort_cache_delete_many(cache, keys, logger=logger, component="messages")
 
 
 def _invalidate_unread_count_cache(manor_id: int) -> None:

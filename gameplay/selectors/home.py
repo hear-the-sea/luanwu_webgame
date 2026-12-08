@@ -9,6 +9,7 @@ from django.db.models import Q
 from django.utils import timezone
 
 from core.utils import safe_int
+from core.utils.cache_resilience import best_effort_cache_get, best_effort_cache_set
 from guests.guest_upkeep_rules import get_guest_salary_for_rarity
 from guests.models import GuestStatus
 from guilds.services.guild_pvp_display import (
@@ -24,7 +25,6 @@ from ..services.resources import ResourceProductionBasis
 from ..services.season.availability import season_gameplay_enabled
 from ..services.technology import get_technology_template
 from ..services.utils.cache import CacheKeys
-from ..services.utils.cache_exceptions import CACHE_INFRASTRUCTURE_EXCEPTIONS
 from ..services.utils.query_optimization import optimize_guest_queryset
 from .home_season import get_home_season_events
 
@@ -44,18 +44,11 @@ def _normalize_hourly_rates(hourly_rates) -> dict[str, int]:
 
 
 def _safe_cache_get(key: str):
-    try:
-        return cache.get(key)
-    except CACHE_INFRASTRUCTURE_EXCEPTIONS as exc:
-        logger.warning("Home selector cache.get failed: key=%s error=%s", key, exc, exc_info=True)
-        return None
+    return best_effort_cache_get(cache, key, logger=logger, component="home_selector")
 
 
 def _safe_cache_set(key: str, value, timeout: int) -> None:
-    try:
-        cache.set(key, value, timeout=timeout)
-    except CACHE_INFRASTRUCTURE_EXCEPTIONS as exc:
-        logger.warning("Home selector cache.set failed: key=%s error=%s", key, exc, exc_info=True)
+    best_effort_cache_set(cache, key, value, timeout, logger=logger, component="home_selector")
 
 
 def get_home_context(manor, *, production_basis: ResourceProductionBasis | None = None) -> dict:

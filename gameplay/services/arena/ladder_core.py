@@ -1098,7 +1098,8 @@ def draw_ladder_candidates(
                 .order_by("-level", "id")[:yx_cap_total]
             )
             my_effective_power = sum(
-                int(snapshot_power(build_entry_guest_snapshot(g), formula_version=2)) for g in top_guests
+                int(snapshot_power(build_entry_guest_snapshot(g, use_prefetched_skills=True), formula_version=2))
+                for g in top_guests
             )
         # 精细化游侠新手可战胜带：上限贴合己方实时战力（下限 550），优先匹配 0.70x~1.05x 有挑战且可战胜的对手
         friendly_power_cap = max(550, int(round(my_effective_power * 1.12)))

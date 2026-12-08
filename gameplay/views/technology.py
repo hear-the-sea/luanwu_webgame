@@ -17,10 +17,10 @@ from django.urls import reverse
 from django.views.decorators.http import require_POST
 from django.views.generic import TemplateView
 
-from core.decorators import flash_unexpected_view_error
 from core.exceptions import GameError
 from core.utils import safe_redirect_url, sanitize_error_message
 from core.utils.rate_limit import rate_limit_json, rate_limit_redirect
+from core.utils.view_error_mapping import flash_view_error
 from gameplay.selectors.technology import (
     get_technology_page_context,
     normalize_martial_troop_class,
@@ -54,7 +54,7 @@ def _handle_unexpected_technology_error(
     log_message: str,
     log_args: tuple[object, ...],
 ) -> None:
-    flash_unexpected_view_error(
+    flash_view_error(
         request,
         exc,
         log_message=log_message,

@@ -7,12 +7,16 @@ from typing import Any, TypeVar
 
 from django.db.models import Q
 
-from common.utils.celery import persistent_eta_max_seconds, should_defer_long_eta
+from core.utils.celery import persistent_eta_max_seconds, should_defer_long_eta
 from core.utils.infrastructure import InfrastructureExceptions
 
 RecordT = TypeVar("RecordT")
 
 DEFAULT_TASK_DEDUP_TIMEOUT = 5
+
+
+class TaskRescheduleDispatchError(RuntimeError):
+    """Raised when a timer task fails to enqueue its future reschedule."""
 
 
 def maybe_reschedule_for_future(
@@ -54,7 +58,7 @@ def maybe_reschedule_for_future(
                 log_message=log_message,
             )
             if not dispatched:
-                raise RuntimeError(failure_message)
+                raise TaskRescheduleDispatchError(failure_message)
             return "rescheduled", now
     return None, now
 

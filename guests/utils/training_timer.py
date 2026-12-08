@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from common.utils.celery import persistent_eta_max_seconds
+from core.utils.celery import persistent_eta_max_seconds
 from guests.models import Guest
 from guests.training_runtime import ensure_training_timer as _ensure_training_timer_impl
 from guests.training_runtime import remaining_training_seconds as _remaining_training_seconds_impl

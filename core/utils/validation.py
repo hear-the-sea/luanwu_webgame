@@ -7,7 +7,7 @@
 from __future__ import annotations
 
 import json
-from typing import Any, Dict, List, Optional, TypeVar, overload
+from typing import Any, Dict, Optional, TypeVar, overload
 from urllib.parse import unquote
 
 from django.http import HttpRequest
@@ -217,35 +217,6 @@ def safe_float(
             result = min(max_val, result)
 
     return result
-
-
-def safe_int_list(values: List[str], default: Optional[List[int]] = None) -> List[int]:
-    """
-    安全地将字符串列表转换为整数列表。
-
-    跳过无法转换的值。
-
-    Args:
-        values: 字符串列表
-        default: 转换失败或空列表时的默认值
-
-    Returns:
-        整数列表
-    """
-    if default is None:
-        default = []
-
-    if not values:
-        return default
-
-    result = []
-    for v in values:
-        try:
-            result.append(int(v))
-        except (ValueError, TypeError):
-            continue
-
-    return result if result else default
 
 
 def safe_ordering(value: str, default: str, allowed: Optional[set] = None) -> str:

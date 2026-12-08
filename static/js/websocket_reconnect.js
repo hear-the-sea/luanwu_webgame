@@ -25,6 +25,7 @@
   const DEFAULT_TRANSIENT_BASE_MS = 2000;
   const DEFAULT_TRANSIENT_MAX_MS = 15000;
   const DEFAULT_PERSISTENT_MAX_MS = 60000;
+  const DEFAULT_STABLE_CONNECTION_DELAY_MS = 30000;
 
   function normalizePositiveNumber(value, fallback) {
     return Number.isFinite(value) && value > 0 ? value : fallback;
@@ -90,8 +91,155 @@
     };
   }
 
+  function createManagedWebSocket(options = {}) {
+    const wsUrl = options.wsUrl;
+    const WebSocketCtor = options.WebSocketCtor || (typeof WebSocket !== "undefined" ? WebSocket : null);
+    const setTimeoutFn = options.setTimeoutFn || setTimeout;
+    const clearTimeoutFn = options.clearTimeoutFn || clearTimeout;
+    const reconnectPolicy = options.reconnectPolicy || createReconnectPolicy(options.policyOptions);
+    const stableDelayMs = normalizePositiveNumber(
+      options.stableDelayMs,
+      DEFAULT_STABLE_CONNECTION_DELAY_MS,
+    );
+    const closeOnError = Boolean(options.closeOnError);
+
+    let socket = null;
+    let reconnectTimer = null;
+    let stabilityTimer = null;
+    let suspended = false;
+    let terminal = false;
+
+    function clearReconnectTimer() {
+      if (reconnectTimer === null) return;
+      clearTimeoutFn(reconnectTimer);
+      reconnectTimer = null;
+    }
+
+    function clearStabilityTimer() {
+      if (stabilityTimer === null) return;
+      clearTimeoutFn(stabilityTimer);
+      stabilityTimer = null;
+    }
+
+    function connect() {
+      if (suspended || terminal || !WebSocketCtor) return;
+      if (socket && (socket.readyState === WebSocketCtor.OPEN || socket.readyState === WebSocketCtor.CONNECTING)) {
+        return;
+      }
+      clearReconnectTimer();
+
+      let currentSocket;
+      try {
+        currentSocket = new WebSocketCtor(wsUrl);
+      } catch (error) {
+        if (typeof options.onCreateError === "function") {
+          options.onCreateError(error);
+        }
+        return;
+      }
+      socket = currentSocket;
+
+      currentSocket.onopen = (event) => {
+        if (socket !== currentSocket || suspended) return;
+        if (typeof options.onOpen === "function") {
+          options.onOpen(event, currentSocket);
+        }
+        clearStabilityTimer();
+        const scheduledTimer = setTimeoutFn(() => {
+          if (socket !== currentSocket || stabilityTimer !== scheduledTimer) return;
+          stabilityTimer = null;
+          reconnectPolicy.markStable();
+          if (typeof options.onStable === "function") {
+            options.onStable(currentSocket);
+          }
+        }, stableDelayMs);
+        stabilityTimer = scheduledTimer;
+      };
+
+      currentSocket.onmessage = (event) => {
+        if (socket !== currentSocket || suspended) return;
+        if (typeof options.onMessage === "function") {
+          options.onMessage(event, currentSocket);
+        }
+      };
+
+      currentSocket.onerror = (error) => {
+        if (socket !== currentSocket || suspended) return;
+        if (typeof options.onError === "function") {
+          options.onError(error, currentSocket);
+        }
+        if (closeOnError) {
+          try {
+            currentSocket.close();
+          } catch (_closeError) {
+            // ignore
+          }
+        }
+      };
+
+      currentSocket.onclose = (event) => {
+        if (socket !== currentSocket || suspended) return;
+        socket = null;
+        clearStabilityTimer();
+        const closeCode = event && event.code;
+        if (typeof options.onClose === "function") {
+          options.onClose(event, currentSocket);
+        }
+        if (suspended) return;
+        if (!reconnectPolicy.shouldReconnect(closeCode)) {
+          terminal = true;
+          clearReconnectTimer();
+          return;
+        }
+        if (reconnectTimer !== null) return;
+        const scheduledTimer = setTimeoutFn(() => {
+          if (suspended || terminal || socket !== null || reconnectTimer !== scheduledTimer) return;
+          reconnectTimer = null;
+          connect();
+        }, reconnectPolicy.nextDelay(closeCode));
+        reconnectTimer = scheduledTimer;
+      };
+    }
+
+    function suspend() {
+      if (suspended) return;
+      suspended = true;
+      clearReconnectTimer();
+      clearStabilityTimer();
+      const currentSocket = socket;
+      socket = null;
+      if (
+        currentSocket &&
+        WebSocketCtor &&
+        (currentSocket.readyState === WebSocketCtor.OPEN || currentSocket.readyState === WebSocketCtor.CONNECTING)
+      ) {
+        try {
+          currentSocket.close();
+        } catch (_error) {
+          // The page has already released its reference and timers.
+        }
+      }
+    }
+
+    function resume() {
+      if (!suspended) return;
+      suspended = false;
+      if (typeof options.onResume === "function") {
+        options.onResume();
+      }
+      connect();
+    }
+
+    return {
+      connect,
+      suspend,
+      resume,
+    };
+  }
+
   return {
     CLOSE_CODES,
     createReconnectPolicy,
+    createManagedWebSocket,
   };
 });

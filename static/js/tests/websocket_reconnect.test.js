@@ -156,3 +156,74 @@ test("persistent jitter stays capped without raising the service unavailable cei
     [2200, 4400, 8800, 15000, 15000, 15000],
   );
 });
+
+test("createManagedWebSocket clears pending reconnect timer on manual connect and honors suspend inside onClose", () => {
+  const timers = new Map();
+  let nextTimerId = 1;
+  const setTimeoutFn = (fn, delay) => {
+    const id = nextTimerId++;
+    timers.set(id, { fn, delay });
+    return id;
+  };
+  const clearTimeoutFn = (id) => {
+    timers.delete(id);
+  };
+
+  const createdSockets = [];
+  class FakeWebSocket {
+    constructor(url) {
+      this.url = url;
+      this.readyState = FakeWebSocket.CONNECTING;
+      this.closed = false;
+      createdSockets.push(this);
+    }
+    close() {
+      this.closed = true;
+      this.readyState = FakeWebSocket.CLOSED;
+    }
+  }
+  FakeWebSocket.CONNECTING = 0;
+  FakeWebSocket.OPEN = 1;
+  FakeWebSocket.CLOSING = 2;
+  FakeWebSocket.CLOSED = 3;
+
+  let suspendOnNextClose = false;
+  const managed = policyApi.createManagedWebSocket({
+    url: "ws://example.test/ws/test/",
+    WebSocketCtor: FakeWebSocket,
+    setTimeoutFn,
+    clearTimeoutFn,
+    reconnectPolicy: policyApi.createReconnectPolicy({ randomFn: () => 0.5 }),
+    onClose: () => {
+      if (suspendOnNextClose) {
+        managed.suspend();
+      }
+    },
+  });
+
+  managed.connect();
+  assert.equal(createdSockets.length, 1);
+
+  // First close schedules a reconnect timer.
+  createdSockets[0].onclose({ code: 1006 });
+  assert.equal(timers.size, 1);
+
+  // Manual connect before timer fires must clear the old timer so subsequent close can still retry.
+  managed.connect();
+  assert.equal(createdSockets.length, 2);
+  assert.equal(timers.size, 0);
+
+  createdSockets[1].onclose({ code: 1006 });
+  assert.equal(timers.size, 1);
+
+  // Fire scheduled reconnect to open socket #3.
+  const [[timerId, entry]] = Array.from(timers.entries());
+  timers.delete(timerId);
+  entry.fn();
+  assert.equal(createdSockets.length, 3);
+
+  // Suspending from inside onClose must prevent scheduling another reconnect timer.
+  suspendOnNextClose = true;
+  createdSockets[2].onclose({ code: 1006 });
+  assert.equal(timers.size, 0);
+});

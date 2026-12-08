@@ -5,15 +5,15 @@ from datetime import timedelta
 from pathlib import Path
 
 import pytest
-import yaml
 from django.utils import timezone
+
+from core.game_data.item_catalog import load_item_templates_by_key
 
 ITEM_TEMPLATES_PATH = Path(__file__).resolve().parent.parent / "data" / "item_templates.yaml"
 
 
 def _load_item_templates() -> dict[str, dict]:
-    payload = yaml.safe_load(ITEM_TEMPLATES_PATH.read_text(encoding="utf-8"))
-    return {row["key"]: row for row in payload["items"]}
+    return load_item_templates_by_key(ITEM_TEMPLATES_PATH)
 
 
 def test_red_ruby_and_chunqiu_coin_are_distinct_resource_items():

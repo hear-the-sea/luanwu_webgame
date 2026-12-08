@@ -24,7 +24,6 @@ from .defender_setup import build_defender_guest_and_loadout as _build_defender_
 from .deployment import BATTLE_ORPHANED_DEPLOYED_RECOVERY_COUNTER as _BATTLE_ORPHANED_DEPLOYED_RECOVERY_COUNTER
 from .deployment import ORPHAN_DEPLOYED_GUEST_GRACE_SECONDS as _ORPHAN_DEPLOYED_GUEST_GRACE_SECONDS
 from .deployment import acquire_battle_deployment_leases as _acquire_battle_deployment_leases_from_deployment
-from .deployment import collect_active_deployment_guest_ids as _collect_active_deployment_guest_ids_from_deployment
 from .deployment import filter_releasable_battle_lease_guest_ids as _filter_releasable_battle_leases_from_deployment
 from .deployment import find_orphaned_deployed_guest_ids as _find_orphaned_deployed_guest_ids_from_deployment
 from .deployment import record_orphaned_guest_recovery as _record_orphaned_guest_recovery_from_deployment
@@ -57,36 +56,6 @@ _extract_defender_tech_profile = _execution._extract_defender_tech_profile
 validate_troop_capacity = _execution.validate_troop_capacity
 
 
-def _load_locked_battle_participants(
-    guest_ids: list[int],
-    *,
-    primary_guest_ids: list[int],
-    secondary_guest_ids: list[int],
-) -> tuple[list[Guest], list[Guest], list[Guest]]:
-    return _load_locked_battle_participants_from_locking(
-        guest_ids,
-        primary_guest_ids=primary_guest_ids,
-        secondary_guest_ids=secondary_guest_ids,
-        lock_guest_rows_fn=_lock_guest_rows,
-    )
-
-
-def _collect_active_deployment_guest_ids(
-    candidate_ids: list[int],
-    *,
-    grace_seconds: int = ORPHAN_DEPLOYED_GUEST_GRACE_SECONDS,
-) -> set[int]:
-    return _collect_active_deployment_guest_ids_from_deployment(candidate_ids, grace_seconds=grace_seconds)
-
-
-def _find_orphaned_deployed_guest_ids(
-    candidate_ids: list[int],
-    *,
-    grace_seconds: int = ORPHAN_DEPLOYED_GUEST_GRACE_SECONDS,
-) -> list[int]:
-    return _find_orphaned_deployed_guest_ids_from_deployment(candidate_ids, grace_seconds=grace_seconds)
-
-
 def _record_orphaned_guest_recovery(orphaned_ids: list[int], recovered_count: int) -> None:
     _record_orphaned_guest_recovery_from_deployment(
         orphaned_ids,
@@ -94,22 +63,6 @@ def _record_orphaned_guest_recovery(orphaned_ids: list[int], recovered_count: in
         logger_override=logger,
         increment_counter_fn=increment_degraded_counter,
     )
-
-
-def _acquire_battle_deployment_leases(
-    guest_ids: list[int],
-    *,
-    lease_seconds: int = ORPHAN_DEPLOYED_GUEST_GRACE_SECONDS,
-) -> dict[int, str]:
-    return _acquire_battle_deployment_leases_from_deployment(guest_ids, lease_seconds=lease_seconds)
-
-
-def _filter_releasable_battle_lease_guest_ids(leases: dict[int, str]) -> list[int]:
-    return _filter_releasable_battle_leases_from_deployment(leases)
-
-
-def _release_battle_deployment_leases(leases: dict[int, str]) -> None:
-    _release_battle_deployment_leases_from_deployment(leases)
 
 
 def recover_orphaned_deployed_guests(
@@ -123,7 +76,7 @@ def recover_orphaned_deployed_guests(
         idle_status=GuestStatus.IDLE,
         guest_ids=guest_ids,
         grace_seconds=grace_seconds,
-        find_orphaned_deployed_guest_ids_fn=_find_orphaned_deployed_guest_ids,
+        find_orphaned_deployed_guest_ids_fn=_find_orphaned_deployed_guest_ids_from_deployment,
         record_orphaned_guest_recovery_fn=_record_orphaned_guest_recovery,
     )
 
@@ -139,7 +92,7 @@ def _recover_orphaned_locked_guest_statuses(
         deployed_status=GuestStatus.DEPLOYED,
         idle_status=GuestStatus.IDLE,
         grace_seconds=grace_seconds,
-        find_orphaned_deployed_guest_ids_fn=_find_orphaned_deployed_guest_ids,
+        find_orphaned_deployed_guest_ids_fn=_find_orphaned_deployed_guest_ids_from_deployment,
         record_orphaned_guest_recovery_fn=_record_orphaned_guest_recovery,
     )
 
@@ -237,15 +190,16 @@ def lock_guests_for_battle(
         with transaction.atomic():
             # Keep the DB transaction limited to lock acquisition + state transition.
             _lock_manor_rows(_collect_manor_ids(manor, guests, other_guests))
-            _locked_primary, _locked_secondary, locked_participants = _load_locked_battle_participants(
+            _locked_primary, _locked_secondary, locked_participants = _load_locked_battle_participants_from_locking(
                 guest_ids,
                 primary_guest_ids=primary_guest_ids,
                 secondary_guest_ids=secondary_guest_ids,
+                lock_guest_rows_fn=_lock_guest_rows,
             )
 
             _recover_orphaned_locked_guest_statuses(locked_participants, grace_seconds=grace_seconds)
             _validate_locked_guest_statuses(locked_participants)
-            acquired_leases = _acquire_battle_deployment_leases(guest_ids, lease_seconds=grace_seconds)
+            acquired_leases = _acquire_battle_deployment_leases_from_deployment(guest_ids, lease_seconds=grace_seconds)
             _mark_locked_guests_deployed(locked_participants)
         locked = True
 
@@ -257,12 +211,12 @@ def lock_guests_for_battle(
             if locked:
                 with transaction.atomic():
                     _lock_guest_rows(guest_ids)
-                    releasable_ids = _filter_releasable_battle_lease_guest_ids(acquired_leases)
+                    releasable_ids = _filter_releasable_battle_leases_from_deployment(acquired_leases)
                     if releasable_ids:
                         _release_deployed_guests(releasable_ids)
         finally:
             if acquired_leases:
-                _release_battle_deployment_leases(acquired_leases)
+                _release_battle_deployment_leases_from_deployment(acquired_leases)
 
 
 def simulate_report(

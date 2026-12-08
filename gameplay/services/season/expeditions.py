@@ -16,8 +16,8 @@ from django.urls import reverse
 from django.utils import timezone
 
 from battle.services import validate_troop_capacity
-from common.utils.celery import safe_apply_async
 from core.exceptions import GameError
+from core.utils.celery import safe_apply_async
 from core.utils.time_scale import scale_duration
 from gameplay.models import Manor, Season, SeasonAction, SeasonExpedition, SeasonMember, SeasonRally
 from gameplay.services.battle_snapshots import build_guest_battle_snapshots

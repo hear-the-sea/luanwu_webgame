@@ -25,15 +25,14 @@ from redis.exceptions import ConnectionError as RedisConnectionError
 from redis.exceptions import InvalidResponse, OutOfMemoryError, ResponseError
 from redis.exceptions import TimeoutError as RedisTimeoutError
 
-from accounts import login_runtime
+from accounts import login_throttle
 from accounts import utils as account_utils
-from accounts import views as account_views
 from accounts.models import UserActiveSession
-from common.utils import celery as celery_utils
 from core.middleware.single_session import SingleSessionMiddleware
 from core.sessions import SessionStore as ResilientSessionStore
-from core.utils import cache_lock, side_effects, task_monitoring
-from core.utils.infrastructure import CACHE_INFRASTRUCTURE_EXCEPTIONS
+from core.utils import cache_lock
+from core.utils import celery as celery_utils
+from core.utils import side_effects, task_monitoring
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 
@@ -454,17 +453,15 @@ def test_login_runtime_increment_handles_expiry_value_error_between_add_and_incr
             touch_calls.append((key, timeout))
             return True
 
-    attempts = login_runtime.increment_attempt_counter(
+    attempts = login_throttle.increment_attempt_counter(
         "login_attempts:user:alice",
         cache_obj=_RaceCache(),
-        logger=logging.getLogger(__name__),
         settings_obj=SimpleNamespace(DEBUG=False),
-        infrastructure_exceptions=CACHE_INFRASTRUCTURE_EXCEPTIONS,
-        login_attempt_limit=5,
+        limit=5,
         login_attempt_window=300,
-        safe_cache_get=lambda _k, default=0: default,
-        safe_cache_set=lambda _k, _v, timeout=0: None,
-        local_cache_set=lambda k, v, timeout: local_calls.append((k, v, timeout)),
+        safe_get=lambda _k, default=0: default,
+        safe_set=lambda _k, _v, timeout=0: None,
+        local_set=lambda k, v, timeout: local_calls.append((k, v, timeout)),
         increment_degraded_counter=lambda component, *, cache_unavailable=False: degraded_calls.append(
             (component, cache_unavailable)
         ),
@@ -501,17 +498,15 @@ def test_login_runtime_passes_cache_unavailable_true_on_degraded_counter(failure
             del timeout
             return True
 
-    attempts = login_runtime.increment_attempt_counter(
+    attempts = login_throttle.increment_attempt_counter(
         "login_attempts:ip:203.0.113.10",
         cache_obj=_FailingCache(),
-        logger=logging.getLogger(__name__),
         settings_obj=SimpleNamespace(DEBUG=False),
-        infrastructure_exceptions=CACHE_INFRASTRUCTURE_EXCEPTIONS,
-        login_attempt_limit=7,
+        limit=7,
         login_attempt_window=300,
-        safe_cache_get=lambda _k, default=0: default,
-        safe_cache_set=lambda _k, _v, timeout=0: None,
-        local_cache_set=lambda _k, _v, timeout: None,
+        safe_get=lambda _k, default=0: default,
+        safe_set=lambda _k, _v, timeout=0: None,
+        local_set=lambda _k, _v, timeout: None,
         increment_degraded_counter=lambda component, *, cache_unavailable=False: degraded_calls.append(
             (component, cache_unavailable)
         ),
@@ -524,7 +519,7 @@ def test_login_runtime_passes_cache_unavailable_true_on_degraded_counter(failure
 @override_settings(DEBUG=False)
 def test_accounts_views_increment_attempt_counter_skips_cache_when_recording_degradation(monkeypatch) -> None:
     monkeypatch.setattr(
-        account_views.cache,
+        login_throttle.cache,
         "add",
         lambda *_args, **_kwargs: (_ for _ in ()).throw(ConnectionInterrupted(connection=None)),
     )
@@ -535,9 +530,9 @@ def test_accounts_views_increment_attempt_counter_skips_cache_when_recording_deg
     )
 
     before = task_monitoring.get_degraded_counter("login_security_degraded")
-    attempts = account_views._increment_attempt_counter("login_attempts:user:outage")
+    attempts = login_throttle.increment_attempt_counter("login_attempts:user:outage")
 
-    assert attempts == account_views.LOGIN_ATTEMPT_LIMIT
+    assert attempts == login_throttle.LOGIN_ATTEMPT_LIMIT
     assert task_monitoring.get_degraded_counter("login_security_degraded") == before + 1
 
 

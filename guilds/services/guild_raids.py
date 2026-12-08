@@ -18,8 +18,8 @@ from battle.random_context import (
 )
 from battle.replay_audit import audit_battle_replay_metadata
 from battle.services import validate_troop_capacity
-from common.utils.celery import safe_apply_async
 from core.exceptions import BattlePreparationError, GuildValidationError, InvalidBattleSnapshotError
+from core.utils.celery import safe_apply_async
 from core.utils.db_locks import self_lock_targets
 from gameplay.models import Manor
 from gameplay.services.battle_salvage import calculate_battle_salvage

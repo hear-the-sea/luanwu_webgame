@@ -6,7 +6,6 @@ from copy import deepcopy
 from pathlib import Path
 from typing import Any
 
-import yaml
 from django.conf import settings
 from django.db import migrations, transaction
 
@@ -36,13 +35,10 @@ UPDATED_CHEST_KEYS: tuple[str, ...] = (
 
 
 def _load_item_entries_by_key() -> dict[str, dict[str, Any]]:
+    from core.game_data.item_catalog import load_item_templates_by_key
+
     yaml_path = Path(settings.BASE_DIR) / "data" / "item_templates.yaml"
-    payload = yaml.safe_load(yaml_path.read_text(encoding="utf-8")) or {}
-    return {
-        str(entry["key"]): entry
-        for entry in (payload.get("items") or [])
-        if isinstance(entry, dict) and entry.get("key")
-    }
+    return load_item_templates_by_key(yaml_path)
 
 
 def _build_template_fields(entry: dict[str, Any]) -> dict[str, Any]:

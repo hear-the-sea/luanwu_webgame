@@ -1,9 +1,9 @@
 from pathlib import Path
 
 import pytest
-import yaml
 
 from core.exceptions import NoTemplateAvailableError
+from core.game_data.item_catalog import load_item_templates_payload
 from gameplay.models import InventoryItem, ItemTemplate
 from gameplay.services.inventory.use import use_inventory_item
 from gameplay.services.manor.core import ensure_manor
@@ -131,7 +131,7 @@ def test_super_guest_summon_does_not_consume_card_when_all_recruitable_oranges_a
 
 def test_super_guest_summon_item_config_and_icon_are_present():
     project_root = Path(__file__).resolve().parents[2]
-    item_config = yaml.safe_load((project_root / "data" / "item_templates.yaml").read_text(encoding="utf-8"))
+    item_config = load_item_templates_payload((project_root / "data" / "item_templates.yaml"))
     item = next(row for row in item_config["items"] if row["key"] == "super_guest_summon_card")
 
     assert item["name"] == "超级门客召唤卡"

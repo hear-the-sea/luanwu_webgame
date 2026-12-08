@@ -10,6 +10,7 @@ import pytest
 import yaml
 
 from core.exceptions import ItemNotConfiguredError, ItemNotFoundError
+from core.game_data.item_catalog import load_item_templates_payload
 from gameplay.models import InventoryItem, ItemTemplate, MissionTemplate
 from gameplay.services.inventory import use as inventory_use
 from gameplay.services.manor.core import ensure_manor
@@ -21,7 +22,7 @@ from gameplay.views.mission_helpers import build_chest_reward_preview
 
 DATA = Path(__file__).resolve().parents[1] / "data"
 progression_token_rules = import_module("gameplay.migrations.0273_direct_mission_progression_tokens")
-ITEMS = {entry["key"]: entry for entry in yaml.safe_load((DATA / "item_templates.yaml").read_text())["items"]}
+ITEMS = {entry["key"]: entry for entry in load_item_templates_payload((DATA / "item_templates.yaml"))["items"]}
 MISSIONS = yaml.safe_load((DATA / "mission_templates.yaml").read_text())["missions"]
 MISSION_CHEST_MISSIONS = [mission for mission in MISSIONS if "mission_chest_v3_" + mission["key"] in ITEMS]
 BOXES = [ITEMS["mission_chest_v3_" + mission["key"]] for mission in MISSION_CHEST_MISSIONS]

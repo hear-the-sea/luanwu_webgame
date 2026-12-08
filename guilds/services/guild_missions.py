@@ -11,8 +11,8 @@ from django.db import transaction
 from django.utils import timezone
 
 from battle.execution import BattleOptions, execute_battle
-from common.utils.celery import safe_apply_async
 from core.exceptions import BattlePreparationError, GuildValidationError, InvalidBattleSnapshotError
+from core.utils.celery import safe_apply_async
 from core.utils.db_locks import self_lock_targets
 from core.utils.infrastructure import DATABASE_INFRASTRUCTURE_EXCEPTIONS
 from gameplay.models import Manor

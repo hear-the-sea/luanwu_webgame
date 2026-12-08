@@ -9,8 +9,7 @@ from typing import Any
 from django.conf import settings
 from django.core.cache import cache
 
-from core.utils.infrastructure import INFRASTRUCTURE_EXCEPTIONS
-from gameplay.services.utils.cache_exceptions import CACHE_INFRASTRUCTURE_EXCEPTIONS
+from core.utils.infrastructure import CACHE_INFRASTRUCTURE_EXCEPTIONS, INFRASTRUCTURE_EXCEPTIONS
 
 from .online_presence_backend import (
     ONLINE_USER_TOUCH_CACHE_KEY_PREFIX,

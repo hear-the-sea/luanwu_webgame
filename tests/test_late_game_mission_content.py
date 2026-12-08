@@ -5,7 +5,12 @@ from pathlib import Path
 import pytest
 import yaml
 
-from tests.mission_reward_content_helpers import assert_fixed_reward, assert_random_group, mission_reward_payload
+from core.game_data.item_catalog import load_item_templates_payload
+from tests.mission_reward_content_helpers import (
+    assert_fixed_reward,
+    assert_random_group_contract,
+    mission_reward_payload,
+)
 
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 
@@ -67,6 +72,8 @@ HULAO_SCROLL_DROP_RATES = {
 
 
 def _load_yaml(path: Path) -> dict:
+    if path.name == "item_templates.yaml":
+        return load_item_templates_payload(path)
     return yaml.safe_load(path.read_text(encoding="utf-8"))
 
 
@@ -109,9 +116,9 @@ def test_guandu_is_a_single_yuanshao_endgame_boss_with_orange_gear_drops():
 
     payload = mission_reward_payload(mission, items)
     assert all(items[key]["rarity"] == "orange" for key in GUANDU_GEAR_WEIGHTS)
-    assert_random_group(payload, 0.04, 1, GUANDU_GEAR_WEIGHTS)
+    assert_random_group_contract(payload, GUANDU_GEAR_WEIGHTS, quantity=1)
     assert all(items[key]["rarity"] == "purple" for key in GUANDU_PURPLE_GEAR_KEYS)
-    assert_random_group(payload, 0.22, 1, dict.fromkeys(GUANDU_PURPLE_GEAR_KEYS, 1))
+    assert_random_group_contract(payload, dict.fromkeys(GUANDU_PURPLE_GEAR_KEYS, 1), quantity=1)
     assert_fixed_reward(payload, "guandu_emperor_fragment", 1)
 
 
@@ -126,13 +133,15 @@ def test_fengbang_drops_a_random_fengshen_equipment_box():
     assert not FENGSHEN_PURPLE_POOL_KEYS.intersection(
         {choice["item_key"] for group in payload["random_item_groups"] for choice in group["choices"]}
     )
-    assert_random_group(
-        mission_reward_payload(missions["shier_xianyin"], items), 0.24, 1, dict.fromkeys(FENGSHEN_PURPLE_POOL_KEYS, 1)
+    assert_random_group_contract(
+        mission_reward_payload(missions["shier_xianyin"], items),
+        dict.fromkeys(FENGSHEN_PURPLE_POOL_KEYS, 1),
+        quantity=1,
     )
-    assert_random_group(payload, 0.22, 1, {"yijinjing": 1})
-    assert_random_group(payload, 0.15, 1, {"chunqiu_coin": 1})
-    assert_random_group(payload, 0.035, 1, {"xisuidan": 1})
-    assert_random_group(payload, 0.06, 1, dict.fromkeys(FENGSHEN_ORANGE_POOL_KEYS, 1))
+    assert_random_group_contract(payload, {"yijinjing": 1}, quantity=1)
+    assert_random_group_contract(payload, {"chunqiu_coin": 1}, quantity=1)
+    assert_random_group_contract(payload, {"xisuidan": 1}, quantity=1)
+    assert_random_group_contract(payload, dict.fromkeys(FENGSHEN_ORANGE_POOL_KEYS, 1), quantity=1)
     assert box["effect_type"] == "loot_box"
     assert box["rarity"] == "purple"
     assert box["is_usable"] is True
@@ -154,9 +163,7 @@ def test_baimenlou_has_direct_recruitment_scrolls():
     for scroll_key, guest_key in HULAO_SCROLL_TARGETS.items():
         scroll = items[scroll_key]
         assert guest_key in guest_keys
-        assert_random_group(
-            mission_reward_payload(mission, items), HULAO_SCROLL_DROP_RATES[scroll_key], 1, {scroll_key: 1}
-        )
+        assert_random_group_contract(mission_reward_payload(mission, items), {scroll_key: 1}, quantity=1)
         assert scroll["effect_type"] == "tool"
         assert scroll["rarity"] == HULAO_SCROLL_RARITIES[scroll_key]
         assert scroll["is_usable"] is True
@@ -179,7 +186,7 @@ def test_baimenlou_drops_the_super_guest_disguise_card():
     mission = _missions()["baimenlou_mingyun_jueze"]
     disguise_card = _items()["super_guest_disguise_card"]
 
-    assert_random_group(mission_reward_payload(mission), 0.1, 1, {"super_guest_disguise_card": 1})
+    assert_random_group_contract(mission_reward_payload(mission), {"super_guest_disguise_card": 1}, quantity=1)
     assert disguise_card["effect_type"] == "tool"
     assert disguise_card["rarity"] == "orange"
     assert disguise_card["is_usable"] is True

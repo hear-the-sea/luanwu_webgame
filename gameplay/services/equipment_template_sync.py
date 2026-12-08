@@ -14,7 +14,12 @@ from gameplay.services.equipment_affixes import BASE_KEY_FIELD, BASE_NAME_FIELD
 from guests.models import GearItem, GearTemplate, Guest
 from guests.services.equipment_payloads import build_gear_template_defaults, normalize_active_set_bonus, require_string
 from guests.services.equipment_stats import apply_template_stats_to_guest
-from guests.utils.equipment_utils import EQUIP_SLOT_MAP, SET_STAT_FIELD_MAP, compute_set_bonus
+from guests.utils.equipment_utils import (
+    EQUIP_SLOT_MAP,
+    SET_STAT_FIELD_MAP,
+    clear_gear_template_set_info_cache,
+    compute_set_bonus,
+)
 
 LEGACY_EQUIPMENT_KEY_ALIASES = {
     "equip_xiaoweitoukie": "equip_xiaoweitoukui",
@@ -24,6 +29,7 @@ GEAR_SET_CATALOG_CACHE_TTL_SECONDS = 300
 
 
 def invalidate_gear_set_catalog_cache() -> None:
+    clear_gear_template_set_info_cache()
     try:
         cache.delete(GEAR_SET_CATALOG_CACHE_KEY)
     except CACHE_INFRASTRUCTURE_EXCEPTIONS:
@@ -421,6 +427,7 @@ def synchronize_equipment_templates(
         )
         if dry_run:
             transaction.set_rollback(True)
+            clear_gear_template_set_info_cache()
         else:
             transaction.on_commit(invalidate_gear_set_catalog_cache, robust=True)
         return report

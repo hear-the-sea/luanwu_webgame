@@ -15,7 +15,7 @@ from django.utils import timezone
 from core.exceptions import PeaceShieldUnavailableError
 
 from ...models import Manor
-from .combat import get_active_raid_count, get_incoming_raids
+from .combat.travel import get_active_raid_count, get_incoming_raids
 
 
 def activate_peace_shield(manor: Manor, duration_seconds: int) -> None:

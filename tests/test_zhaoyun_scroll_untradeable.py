@@ -5,20 +5,20 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-import yaml
 from django.apps import apps
 from django.db import connection
 
 from core.exceptions import TradeValidationError
+from core.game_data.item_catalog import load_item_templates_list
 from gameplay.models import ItemTemplate
-from trade.services.market_listing_helpers import load_tradeable_item_template
+from trade.services.market_service import load_market_item_template
 
 rules = import_module("gameplay.migrations.0236_zhaoyun_scroll_untradeable")
 
 
 def test_zhaoyun_scroll_config_is_untradeable():
     path = Path(__file__).resolve().parent.parent / "data" / "item_templates.yaml"
-    items = yaml.safe_load(path.read_text(encoding="utf-8"))["items"]
+    items = load_item_templates_list(path)
     scroll = next(item for item in items if item["key"] == "zhaoyun_guest_scroll")
     assert scroll["tradeable"] is False
 
@@ -36,4 +36,4 @@ def test_migration_disables_existing_scroll_trading_without_changing_other_field
     other.refresh_from_db()
     assert other.tradeable is True
     with pytest.raises(TradeValidationError, match="该物品不可交易"):
-        load_tradeable_item_template(item_template_model=ItemTemplate, item_key=scroll.key)
+        load_market_item_template(scroll.key)

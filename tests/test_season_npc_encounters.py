@@ -13,6 +13,7 @@ from django.urls import reverse
 
 from battle.combatants_pkg.cache import clear_guest_template_cache
 from core.exceptions import GameError
+from core.game_data.item_catalog import load_item_templates_payload
 from gameplay.services.season import expeditions
 from gameplay.services.season.campaign_rules import load_campaign_rules, validate_campaign_rules
 from gameplay.services.season.combat import build_lineup, prepare_combat, pve_lineup
@@ -91,7 +92,7 @@ def test_collection_npc_progression_and_skills_reach_battle(resource_campaign, n
     assert lineups[1]["guests"][0]["skill_keys"] == ["endless_chatter"]
     assert [guest["skill_keys"] for guest in lineups[2]["guests"]] == [["fatal_chain_sword"], ["endless_chatter"]]
     assert all(Skill.objects.get(key=key).kind == "active" for key in ("endless_chatter", "fatal_chain_sword"))
-    items = yaml.safe_load((Path(__file__).resolve().parents[1] / "data/item_templates.yaml").read_text())["items"]
+    items = load_item_templates_payload((Path(__file__).resolve().parents[1] / "data/item_templates.yaml"))["items"]
     learnable = {
         item.get("effect_payload", {}).get("skill_key") for item in items if item.get("effect_type") == "skill_book"
     }

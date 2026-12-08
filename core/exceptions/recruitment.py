@@ -15,13 +15,6 @@ class RecruitmentError(GameError):
     error_code = "RECRUITMENT_ERROR"
 
 
-class PoolNotConfiguredError(RecruitmentError):
-    """卡池未配置"""
-
-    error_code = "POOL_NOT_CONFIGURED"
-    default_message = "卡池尚未配置门客"
-
-
 class NoTemplateAvailableError(RecruitmentError):
     """没有可用模板"""
 

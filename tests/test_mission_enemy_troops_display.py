@@ -7,7 +7,7 @@ from django.core.management import call_command
 from django.urls import reverse
 
 from battle.models import TroopTemplate
-from core.utils.yaml_schema import validate_mission_templates
+from core.utils.yaml_validators import validate_mission_templates
 from gameplay.models import MissionTemplate
 from gameplay.services.missions_impl.launch_post_actions import build_defender_setup_and_drop_table
 from gameplay.services.missions_impl.sync_report import _normalize_guest_configs, _normalize_mapping

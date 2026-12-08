@@ -23,9 +23,6 @@ DEFAULT_LUCK = 50
 LEGACY_VANGUARD_RATIO = 0.25
 VANGUARD_RATIO = 0.20
 
-# Import from parent module to avoid circular imports
-MAX_SQUAD = 5  # Will be overridden by constants import
-
 
 def _resolve_battle_avatar_url(guest: Guest) -> str:
     from guests.avatar import has_guest_avatar_override, resolve_guest_avatar_url

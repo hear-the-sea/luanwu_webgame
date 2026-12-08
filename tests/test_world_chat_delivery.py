@@ -475,12 +475,10 @@ def test_create_world_chat_attempt_rejects_empty_normalized_text(
 
 def test_world_chat_normalization_has_one_source_and_truncates_to_200_characters():
     from gameplay.services.chat import normalize_world_chat_text
-    from websocket.services.message_builder import normalize_text
 
     raw = f"  <b>{'x' * 205}</b>\x01\r\n\r\n\r\n\r\nend  "
     normalized = normalize_world_chat_text(raw)
 
-    assert normalize_text(raw) == normalized
     assert normalized.startswith("&lt;b&gt;")
     assert "\x01" not in normalized
     assert len(normalized) == 200

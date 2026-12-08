@@ -76,8 +76,10 @@ def test_planned_restart_service_uses_v2_active_compare_and_set_fence(monkeypatc
         calls.append(kwargs)
         return _summary()
 
+    from gameplay.services.virtual_player_core import runtime_routing
+
     monkeypatch.setattr(
-        runtime_configs,
+        runtime_routing,
         "transition_virtual_player_routing_operation",
         fake_transition,
     )

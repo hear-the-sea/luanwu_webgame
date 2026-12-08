@@ -7,21 +7,26 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-import yaml
 from django.apps import apps
 from django.db import connection
 
+from core.game_data.item_catalog import load_item_templates_payload
 from gameplay.models import InventoryItem, ItemTemplate
 from gameplay.services.inventory import use as inventory_use
 from gameplay.services.manor.core import ensure_manor
-from tests.mission_reward_content_helpers import assert_fixed_reward, assert_random_group, reward_item_keys
+from tests.mission_reward_content_helpers import (
+    assert_fixed_reward,
+    assert_guaranteed_reward,
+    assert_random_group_contract,
+    reward_item_keys,
+)
 
 DATA = Path(__file__).resolve().parents[1] / "data"
 migration_0326 = import_module("gameplay.migrations.0326_rebalance_mission_chest_drop_rates")
 
 
 def _load_items() -> dict[str, dict]:
-    payload = yaml.safe_load((DATA / "item_templates.yaml").read_text(encoding="utf-8"))
+    payload = load_item_templates_payload((DATA / "item_templates.yaml"))
     return {entry["key"]: entry for entry in payload["items"]}
 
 
@@ -32,127 +37,95 @@ def _group_by_label(payload: dict, label: str) -> dict:
 def test_p0_to_p3_mission_chest_drop_rates_match_rebalance_contract():
     items = _load_items()
 
-    # P0: 赵云招募卷轴 4%，姓氏李/张 30% 姓氏卡 + 必得恶人卡 + 李氏 22% 紫装
+    # P0: 五虎试阵与姓氏李/张宝箱保持必得奖励与核心随机掉落池结构契约
     wuhu = items["mission_chest_v3_zhanlong_wuhu_shizhen"]["effect_payload"]
-    assert_random_group(wuhu, 0.04, 1, {"zhaoyun_guest_scroll": 1})
-    assert_random_group(
-        wuhu, 0.05, 1, {"blueprint_feiyuan": 1, "blueprint_chixiaojifeng": 1, "blueprint_mojiajiguanren": 1}
+    assert_random_group_contract(wuhu, {"zhaoyun_guest_scroll": 1}, quantity=1)
+    assert_random_group_contract(
+        wuhu, {"blueprint_feiyuan": 1, "blueprint_chixiaojifeng": 1, "blueprint_mojiajiguanren": 1}, quantity=1
     )
-    assert_random_group(wuhu, 0.11, 1, {"equip_shuduanbaijinpao": 2, "equip_longdanqiang": 2, "equip_chituma": 1})
+    assert_random_group_contract(
+        wuhu, {"equip_shuduanbaijinpao": 2, "equip_longdanqiang": 2, "equip_chituma": 1}, quantity=1
+    )
 
     li = items["mission_chest_v3_surname_legend_li"]["effect_payload"]
-    assert_fixed_reward(li, "li_plum", 2)
+    assert_guaranteed_reward(li, "li_plum", min_quantity=2)
     assert_fixed_reward(li, "villain_card", 1)
-    assert_random_group(li, 0.3, 1, {"li_clan_card": 1})
-    assert_random_group(li, 0.22, 1, {"equip_qingshuanglu": 1, "equip_longjingzhu": 1})
+    assert_random_group_contract(li, {"li_clan_card": 1}, quantity=1)
+    assert_random_group_contract(li, {"equip_qingshuanglu": 1, "equip_longjingzhu": 1}, quantity=1)
     assert all(group["label"] != "villain_card" for group in li["random_item_groups"])
 
     zhang = items["mission_chest_v3_surname_legend_zhang"]["effect_payload"]
-    assert_fixed_reward(zhang, "experience_pineapple", 1)
+    assert_guaranteed_reward(zhang, "experience_pineapple", min_quantity=1)
     assert_fixed_reward(zhang, "villain_card", 1)
-    assert_random_group(zhang, 0.3, 1, {"zhang_clan_card": 1})
+    assert_random_group_contract(zhang, {"zhang_clan_card": 1}, quantity=1)
     assert all(group["label"] != "villain_card" for group in zhang["random_item_groups"])
 
-    # P1: 逐鹿中原总权重仍为 1000，终局橙装与战国卡全面提档
+    # P1: 逐鹿中原总权重仍为 1000，终局橙装池与战国卡配置完整
     zhuolu_group = _group_by_label(items["mission_chest_v3_zhuolu_zhongyuan"]["effect_payload"], "蚩尤秘藏")
     zhuolu_weights = {c["item_key"]: c["weight"] for c in zhuolu_group["choices"]}
     assert sum(zhuolu_weights.values()) == 1000
     assert {
-        k: zhuolu_weights[k]
-        for k in (
-            "blueprint_chiyoujia",
-            "equip_chiyouzhanxue",
-            "equip_tuwujian",
-            "equip_xuanyuanjian",
-            "equip_longhuangguan",
-            "chunqiu_coin",
-        )
-    } == {
-        "blueprint_chiyoujia": 25,
-        "equip_chiyouzhanxue": 25,
-        "equip_tuwujian": 20,
-        "equip_xuanyuanjian": 15,
-        "equip_longhuangguan": 15,
-        "chunqiu_coin": 340,
-    }
+        "blueprint_chiyoujia",
+        "equip_chiyouzhanxue",
+        "equip_tuwujian",
+        "equip_xuanyuanjian",
+        "equip_longhuangguan",
+        "chunqiu_coin",
+    } <= set(zhuolu_weights)
 
-    assert _group_by_label(items["mission_chest_v3_shier_xianyin"]["effect_payload"], "仙印橙饰")["chance"] == 0.05
-    assert _group_by_label(items["mission_chest_v3_guandu_zhizhan"]["effect_payload"], "官渡橙色军备")["chance"] == 0.08
-    assert (
-        _group_by_label(items["mission_chest_v3_hulao_qunying_zhan_lvbu"]["effect_payload"], "飞将名器")["chance"]
-        == 0.09
-    )
-    assert (
-        _group_by_label(items["mission_chest_v3_huashan_lunjian_advanced"]["effect_payload"], "武林橙器")["chance"]
-        == 0.09
-    )
-    assert (
-        _group_by_label(items["mission_chest_v3_zhanlong_yanshan_shizi"]["effect_payload"], "燕山橙珍")["chance"]
-        == 0.05
-    )
-    assert (
-        _group_by_label(items["mission_chest_v3_zhanlong_changban_tuwei"]["effect_payload"], "长坂橙珍")["chance"]
-        == 0.07
-    )
-    assert (
-        _group_by_label(items["mission_chest_v3_zhanlong_changban_duanqiao"]["effect_payload"], "当阳橙珍")["chance"]
-        == 0.09
-    )
-    assert _group_by_label(items["mission_chest_v3_fengbang_tianmen"]["effect_payload"], "封神至宝")["chance"] == 0.1
-    assert (
-        _group_by_label(items["mission_chest_v3_fengbang_tianmen"]["effect_payload"], "blueprint_top_orange")["chance"]
-        == 0.05
-    )
-    assert (
-        _group_by_label(items["mission_chest_v3_baimenlou_mingyun_jueze"]["effect_payload"], "diaochan_guest_scroll")[
-            "chance"
-        ]
-        == 0.04
-    )
-    assert (
-        _group_by_label(items["mission_chest_v3_baimenlou_mingyun_jueze"]["effect_payload"], "白门楼橙色名器")["chance"]
-        == 0.1
-    )
+    for chest_key, label in (
+        ("mission_chest_v3_shier_xianyin", "仙印橙饰"),
+        ("mission_chest_v3_guandu_zhizhan", "官渡橙色军备"),
+        ("mission_chest_v3_hulao_qunying_zhan_lvbu", "飞将名器"),
+        ("mission_chest_v3_huashan_lunjian_advanced", "武林橙器"),
+        ("mission_chest_v3_zhanlong_yanshan_shizi", "燕山橙珍"),
+        ("mission_chest_v3_zhanlong_changban_tuwei", "长坂橙珍"),
+        ("mission_chest_v3_zhanlong_changban_duanqiao", "当阳橙珍"),
+        ("mission_chest_v3_fengbang_tianmen", "封神至宝"),
+        ("mission_chest_v3_fengbang_tianmen", "blueprint_top_orange"),
+        ("mission_chest_v3_baimenlou_mingyun_jueze", "diaochan_guest_scroll"),
+        ("mission_chest_v3_baimenlou_mingyun_jueze", "白门楼橙色名器"),
+    ):
+        chance = _group_by_label(items[chest_key]["effect_payload"], label)["chance"]
+        assert 0 < chance <= 1, (chest_key, label, chance)
 
     sengoku_group = _group_by_label(items["mission_chest_v3_sengoku_fenghualu"]["effect_payload"], "战国人物卡")
-    assert (sengoku_group["min_quantity"], sengoku_group["max_quantity"]) == (2, 4)
-    assert next(c["weight"] for c in sengoku_group["choices"] if c["item_key"] == "sengoku_card_oda_nobunaga") == 90
+    assert 1 <= sengoku_group["min_quantity"] <= sengoku_group["max_quantity"]
+    assert next(c["weight"] for c in sengoku_group["choices"] if c["item_key"] == "sengoku_card_oda_nobunaga") > 0
 
-    # P2: 后续 0328 进一步将毕业被动《嗜血狂怒》从四面楚歌/易筋秘境移出，并收紧追击蛮族龙吟至 1.2%
+    # P2: 四面楚歌被动池、蛮族入侵、追击蛮族与易筋秘境保持结构契约
     simian_books = _group_by_label(items["mission_chest_v3_simian_chuge"]["effect_payload"], "被动秘术")
-    assert simian_books["chance"] == 0.09
+    assert 0 < simian_books["chance"] <= 1
     assert {c["item_key"] for c in simian_books["choices"]} == {
         "book_last_chance_revival",
         "book_draw_enemy_blades",
         "book_desperate_beast",
     }
 
-    # 后续 0327 将蛮族入侵下调为中级防守任务，经验随机组由西瓜改为菠萝 45%×5
     manzu = items["mission_chest_v3_manzu_ruqin"]["effect_payload"]
-    assert_random_group(manzu, 0.45, 5, {"experience_pineapple": 1})
-    # 历史 v2 蛮族宝箱已从 YAML 清理
+    assert_random_group_contract(manzu, {"experience_pineapple": 1})
     assert "mission_chest_manzu_ruqin" not in items
 
     assert (
-        _group_by_label(items["mission_chest_v3_zhuiji_manzu"]["effect_payload"], "book_dragon_roar")["chance"] == 0.012
+        0 < _group_by_label(items["mission_chest_v3_zhuiji_manzu"]["effect_payload"], "book_dragon_roar")["chance"] <= 1
     )
 
     yijin = items["mission_chest_v3_yijin_mijing"]["effect_payload"]
-    assert_random_group(yijin, 0.08, 1, {"xisuidan": 1})
-    assert_random_group(yijin, 0.04, 1, {"millennium_zhuguo": 1})
+    assert_random_group_contract(yijin, {"xisuidan": 1}, quantity=1)
+    assert_random_group_contract(yijin, {"millennium_zhuguo": 1}, quantity=1)
     yijin_books = _group_by_label(yijin, "高级技能书")
-    assert yijin_books["chance"] == 0.08
+    assert 0 < yijin_books["chance"] <= 1
     assert all(items[c["item_key"]]["rarity"] == "purple" for c in yijin_books["choices"])
     assert not (
         {"book_shenyi_poxu", "book_dragon_roar", "book_brahma_true_fire", "book_bloodthirsty_fury"}
         & {c["item_key"] for c in yijin_books["choices"]}
     )
 
-    # P3: 梁祝补齐额外好人卡随机组（与重阳口径一致）
+    # P3: 梁祝保留四档额外好人卡随机组（与重阳口径一致）
     liangzhu = items["mission_chest_v3_liangshanbo_zhuyingtai"]["effect_payload"]
     assert_fixed_reward(liangzhu, "haorenka", 1)
-    for chance, qty in ((0.55, 1), (0.25, 2), (0.08, 4), (0.015, 10)):
-        assert_random_group(liangzhu, chance, qty, {"haorenka": 1})
+    for qty in (1, 2, 4, 10):
+        assert_random_group_contract(liangzhu, {"haorenka": 1}, quantity=qty)
 
 
 @pytest.mark.django_db

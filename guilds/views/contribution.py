@@ -8,7 +8,7 @@ from typing import Any
 from django.contrib.auth.decorators import login_required
 from django.db.models import Sum
 from django.http import HttpResponse
-from django.shortcuts import get_object_or_404, redirect, render
+from django.shortcuts import redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
@@ -237,18 +237,6 @@ def contribution_ranking(request: Any) -> HttpResponse:
     )
 
     return render(request, "guilds/contribution_ranking.html", context)
-
-
-@login_required
-@require_guild_member
-def resource_status(request: Any) -> HttpResponse:
-    """资源状态"""
-    member = request.guild_member
-    manor = get_object_or_404(Manor, user=request.user)
-
-    context = build_guild_resource_context(member, manor=manor, page_mode="resources")
-
-    return render(request, "guilds/resources.html", context)
 
 
 @login_required

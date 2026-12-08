@@ -7,7 +7,7 @@ description: "对比不同等级门客的属性差异，验证等级成长系统
 attacker:
   guests:
     # 高等级门客组
-    - template: special_hero_dugu_qiubai
+    - template: hero_dugu_qiubai
       level: 100
       skills:
         - dragon_roar
@@ -20,17 +20,17 @@ attacker:
     - template: hero_xiao_feng
       level: 80
 
-    - template: hero_zhao_yun
+    - template: hist_sljnbc_0012
       level: 60
 
-    - template: special_hero_sao_di_seng
+    - template: hero_sao_di_seng
       level: 40
       archetype: civil
 
 defender:
   guests:
     # 低等级门客组
-    - template: special_hero_dugu_qiubai
+    - template: hero_dugu_qiubai
       level: 50
 
     - template: hero_zhang_sanfeng
@@ -39,10 +39,10 @@ defender:
     - template: hero_xiao_feng
       level: 50
 
-    - template: hero_zhao_yun
+    - template: hist_sljnbc_0012
       level: 50
 
-    - template: special_hero_sao_di_seng
+    - template: hero_sao_di_seng
       level: 50
       archetype: civil
 

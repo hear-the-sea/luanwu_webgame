@@ -399,6 +399,15 @@ def test_opening_warehouse_settles_overdue_training(cavalry_world, client):
     assert GuildWarehouse.objects.get(guild=guild, item_key=CAVALRY_ITEM_KEY).quantity == 2
 
 
+def test_opening_technology_settles_overdue_training(cavalry_world, client):
+    guild, member, _manor, _template = cavalry_world
+    recruit_guild_cavalry(guild, member.user, 2)
+    GuildCavalryTraining.objects.filter(guild=guild).update(complete_at=timezone.now())
+    client.force_login(member.user)
+    assert client.get(reverse("guilds:technology")).status_code == 200
+    assert GuildWarehouse.objects.get(guild=guild, item_key=CAVALRY_ITEM_KEY).quantity == 2
+
+
 def test_cavalry_migration_preserves_levels_and_reopens_completed_wolf_route(cavalry_world):
     from importlib import import_module
     from types import SimpleNamespace

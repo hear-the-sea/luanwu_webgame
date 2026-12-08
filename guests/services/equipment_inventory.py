@@ -142,10 +142,6 @@ def _list_free_gear_option_records(manor: Manor, *, slot: str) -> list[tuple[dic
     return records
 
 
-def list_free_gear_options(manor: Manor, *, slot: str) -> list[dict[str, Any]]:
-    return [entry for entry, _standalone_count in _list_free_gear_option_records(manor, slot=slot)]
-
-
 def list_available_inventory_gear_options(manor: Manor, *, slot: str) -> list[dict[str, Any]]:
     effect_types = [key for key, mapped_slot in EQUIP_SLOT_MAP.items() if mapped_slot == slot]
     if not effect_types:
@@ -256,58 +252,6 @@ def resolve_equippable_gear(manor: Manor, choice: str | GearItem, *, slot: str |
             return gear
 
     return get_or_create_free_gear_for_template_key(manor, template_key=raw_choice, slot=slot)
-
-
-def resolve_equippable_gear_locked(
-    manor: Manor,
-    choice: str,
-    *,
-    slot: str | None = None,
-) -> ResolvedEquippableGear:
-    raw_choice = choice.strip()
-    if not raw_choice:
-        raise EquipmentError("请选择可用装备")
-
-    from core.utils.db_locks import self_lock_targets
-
-    lock_targets = self_lock_targets()
-    if raw_choice.isdigit():
-        gear = (
-            manor.gears.select_for_update(of=lock_targets)
-            .select_related("template")
-            .filter(pk=int(raw_choice), guest__isnull=True)
-            .first()
-        )
-        if gear is not None:
-            if slot and gear.template.slot != slot:
-                raise EquipmentError("装备槽位不匹配")
-            return ResolvedEquippableGear(gear=gear, consumed_inventory=False)
-
-    inventory_item = (
-        InventoryItem.objects.select_for_update(of=lock_targets)
-        .select_related("template")
-        .filter(
-            manor=manor,
-            template__key=raw_choice,
-            storage_location=InventoryItem.StorageLocation.WAREHOUSE,
-            quantity__gt=0,
-        )
-        .order_by("id")
-        .first()
-    )
-    if inventory_item is None:
-        raise ItemNotFoundError("未找到可用装备")
-
-    resolved = _materialize_warehouse_gear_locked(
-        manor,
-        inventory_item,
-        expected_slot=slot,
-    )
-    from gameplay.services.inventory.core import consume_inventory_item_locked
-
-    resolved.gear.is_bound = bool(consume_inventory_item_locked(inventory_item, 1))
-    resolved.gear.save(update_fields=["is_bound"])
-    return ResolvedEquippableGear(gear=resolved.gear, consumed_inventory=True)
 
 
 def _materialize_warehouse_gear_locked(

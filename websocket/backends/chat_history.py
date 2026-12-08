@@ -4,13 +4,13 @@ from __future__ import annotations
 
 import json
 import logging
+import time
 from enum import StrEnum
 
 from redis.exceptions import ResponseError
 
 from core.utils.degradation import CHAT_HISTORY_DEGRADED, record_degradation
-from core.utils.infrastructure import INFRASTRUCTURE_EXCEPTIONS
-from gameplay.services.utils.cache_exceptions import CACHE_INFRASTRUCTURE_EXCEPTIONS
+from core.utils.infrastructure import CACHE_INFRASTRUCTURE_EXCEPTIONS, INFRASTRUCTURE_EXCEPTIONS
 from websocket.exceptions import WorldChatInfrastructureError
 
 logger = logging.getLogger(__name__)
@@ -71,10 +71,7 @@ class WorldChatDeliveryStage(StrEnum):
 
 
 def _now_ts() -> float:
-    # Preserve test monkeypatching via `websocket.consumers.time.time`.
-    from websocket.consumers import time as consumers_time
-
-    return float(consumers_time.time())
+    return float(time.time())
 
 
 def trim_history_by_time_fallback(

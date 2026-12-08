@@ -19,7 +19,6 @@ from .building import (
     BuildingConcurrentUpgradeLimitError,
     BuildingError,
     BuildingMaxLevelError,
-    BuildingNotBuiltError,
     BuildingNotFoundError,
     BuildingUpgradingError,
     ForgeOperationError,
@@ -52,7 +51,6 @@ from .gameplay import (
     MissionGuestSelectionError,
     MissionSquadSizeExceededError,
     MissionTroopLoadoutError,
-    NoGuestToPayError,
     OathBondAlreadyExistsError,
     OathBondError,
     OathCapacityFullError,
@@ -82,7 +80,6 @@ from .guest import (
     GuestAlreadyOwnedError,
     GuestError,
     GuestFullHpError,
-    GuestInjuredError,
     GuestItemConfigurationError,
     GuestItemOwnershipError,
     GuestMaxLevelError,
@@ -120,18 +117,11 @@ from .item import (
     ItemNotUsableError,
     ItemResourceOverflowConfirmationRequired,
 )
-from .message import (
-    AttachmentAlreadyClaimedError,
-    AttachmentNotFoundError,
-    MessageError,
-    MessageNotFoundError,
-    NoAttachmentError,
-)
+from .message import AttachmentAlreadyClaimedError, MessageError, MessageNotFoundError, NoAttachmentError
 from .recruitment import (
     AttributePointError,
     InvalidAllocationError,
     NoTemplateAvailableError,
-    PoolNotConfiguredError,
     RecruitmentAlreadyInProgressError,
     RecruitmentCandidateStateError,
     RecruitmentDailyLimitExceededError,
@@ -153,7 +143,6 @@ from .resource import (
     ResourceError,
     RetainerCapacityFullError,
     SkillSlotFullError,
-    TreasuryCapacityFullError,
     TroopCapacityFullError,
 )
 from .task import TaskDispatchError, TaskRescheduleError
@@ -180,7 +169,6 @@ __all__ = [
     "TroopCapacityFullError",
     "SkillSlotFullError",
     "EquipmentSlotFullError",
-    "TreasuryCapacityFullError",
     "InsufficientSpaceError",
     # Trade
     "TradeError",
@@ -193,7 +181,6 @@ __all__ = [
     "GuestNotIdleError",
     "GuestItemOwnershipError",
     "GuestItemConfigurationError",
-    "GuestInjuredError",
     "GuestMaxLevelError",
     "GuestTrainingInProgressError",
     "GuestTrainingUnavailableError",
@@ -262,7 +249,6 @@ __all__ = [
     "WorkLimitExceededError",
     "SalaryError",
     "SalaryAlreadyPaidError",
-    "NoGuestToPayError",
     # Building & Technology
     "BuildingError",
     "BuildingConcurrentUpgradeLimitError",
@@ -271,7 +257,6 @@ __all__ = [
     "BuildingUpgradingError",
     "ProductionCancelError",
     "ProductionStartError",
-    "BuildingNotBuiltError",
     "BuildingNotFoundError",
     "TechnologyError",
     "TechnologyNotFoundError",
@@ -281,12 +266,10 @@ __all__ = [
     # Message
     "MessageError",
     "MessageNotFoundError",
-    "AttachmentNotFoundError",
     "AttachmentAlreadyClaimedError",
     "NoAttachmentError",
     # Recruitment & Attribute
     "RecruitmentError",
-    "PoolNotConfiguredError",
     "NoTemplateAvailableError",
     "RecruitmentAlreadyInProgressError",
     "RecruitmentDailyLimitExceededError",

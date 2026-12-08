@@ -132,6 +132,7 @@ async function loadMapPage({ searchQuery = "", results = [], total = 1, pageSize
   };
   context.window.window = context.window;
   context.window.document = document;
+  context.window.GameHttp = require("../game_http.js");
   vm.createContext(context);
   vm.runInContext(scriptSource, context, { filename: "map-page.js" });
   await new Promise((resolve) => setImmediate(resolve));

@@ -19,12 +19,12 @@ from gameplay.models import Manor
 from gameplay.services import technology as player_technology_service
 
 from .. import constants as guild_constants
-from ..models import Guild, GuildMember, GuildResourceLog, GuildTechnology, GuildWarehouse
+from ..models import Guild, GuildMember, GuildResourceLog, GuildTechnology
 from ..technology_tree import TECHNOLOGY_NODE_BY_KEY, TECHNOLOGY_ROUTES, is_technology_route_complete
 from .guild import create_announcement
 from .resource_locks import GuildResourceLockScope, lock_guild_resource_manors, settle_guild_resource_manors
 from .utils import get_active_membership, lock_active_member_for_guild
-from .warehouse import spend_guild_warehouse_items_locked
+from .warehouse import add_item_to_warehouse, spend_guild_warehouse_items_locked
 
 logger = logging.getLogger(__name__)
 WAREHOUSE_TECH_RESOURCE_KEYS = ("red_ruby", "grain", "gold_bar")
@@ -252,16 +252,18 @@ def _calculate_route_investment(guild: Guild, route: dict, levels: dict[str, int
 
 
 def _credit_guild_warehouse_items_locked(guild: Guild, amounts: dict[str, int]) -> None:
-    """将科技退款记入帮会资产，不计为科技产出。"""
+    """将科技退款记入帮会资产，不计为科技产出（复用重试安全入库防止并发删行丢退款）。"""
     for item_key, amount in amounts.items():
         if amount <= 0:
             continue
-        item, _created = GuildWarehouse.objects.get_or_create(
-            guild=guild,
-            item_key=item_key,
-            defaults={"contribution_cost": int(guild_constants.CONTRIBUTION_RATES.get(item_key, 0) or 0)},
+        add_item_to_warehouse(
+            guild,
+            item_key,
+            int(amount),
+            int(guild_constants.CONTRIBUTION_RATES.get(item_key, 0) or 0),
+            count_as_production=False,
+            preserve_existing_cost=True,
         )
-        GuildWarehouse.objects.filter(pk=item.pk).update(quantity=F("quantity") + amount)
 
 
 def get_guild_technology_levels(guild: Guild | None) -> dict[str, int]:

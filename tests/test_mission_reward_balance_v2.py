@@ -6,12 +6,13 @@ import pytest
 import yaml
 
 from core.exceptions import InsufficientStockError
+from core.game_data.item_catalog import load_item_templates_payload
 from gameplay.models import InventoryItem, ItemTemplate
 from gameplay.services.inventory import use as inventory_use
 from gameplay.services.manor.core import ensure_manor
 
 DATA = Path(__file__).resolve().parents[1] / "data"
-ITEMS = {x["key"]: x for x in yaml.safe_load((DATA / "item_templates.yaml").read_text())["items"]}
+ITEMS = {x["key"]: x for x in load_item_templates_payload((DATA / "item_templates.yaml"))["items"]}
 MISSIONS = yaml.safe_load((DATA / "mission_templates.yaml").read_text())["missions"]
 MISSION_CHEST_MISSIONS = [mission for mission in MISSIONS if "mission_chest_v3_" + mission["key"] in ITEMS]
 BOXES = [ITEMS["mission_chest_v3_" + mission["key"]] for mission in MISSION_CHEST_MISSIONS]

@@ -7,7 +7,7 @@ from django.conf import settings
 from django_redis.exceptions import ConnectionInterrupted
 from kombu.exceptions import OperationalError
 
-from common.utils import celery as celery_utils
+from core.utils import celery as celery_utils
 
 
 class _Task:

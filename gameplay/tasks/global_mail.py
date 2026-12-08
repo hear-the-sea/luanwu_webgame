@@ -7,9 +7,9 @@ from celery import shared_task
 from django.core.cache import cache
 from django.utils import timezone
 
-from common.utils.celery import safe_apply_async
 from core.exceptions import MessageError
 from core.utils.atomic_cache import clear_local_int_id_set_fallback, get_int_id_set, merge_int_id_set
+from core.utils.celery import safe_apply_async
 from core.utils.infrastructure import (
     CACHE_INFRASTRUCTURE_EXCEPTIONS,
     DATABASE_INFRASTRUCTURE_EXCEPTIONS,

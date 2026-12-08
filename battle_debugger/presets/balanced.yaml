@@ -7,7 +7,7 @@ description: "3个门客(Lv80-100) + 500混合小兵 vs 2000枪王，测试基�
 attacker:
   guests:
     # 独孤求败 - 橙色武将，主攻手
-    - template: special_hero_dugu_qiubai
+    - template: hero_dugu_qiubai
       level: 100
       force: 500
       intellect: 300
@@ -19,7 +19,7 @@ attacker:
         - stratagem_burst
 
     # 扫地僧 - 橙色文官，辅助输出
-    - template: special_hero_sao_di_seng
+    - template: hero_sao_di_seng
       level: 90
       archetype: civil
       force: 300
@@ -31,7 +31,7 @@ attacker:
         - stratagem_burst
 
     # 赵云 - 绿色武将，均衡型
-    - template: hero_zhao_yun
+    - template: hist_sljnbc_0012
       level: 80
       force: 400
       intellect: 250

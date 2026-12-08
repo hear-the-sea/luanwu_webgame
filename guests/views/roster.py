@@ -9,8 +9,9 @@ import logging
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
-from django.db import DatabaseError, transaction
+from django.db import DatabaseError
 from django.db.models import Prefetch
+from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect
 from django.utils import timezone
 from django.utils.decorators import method_decorator
@@ -18,7 +19,7 @@ from django.views.decorators.http import require_POST
 from django.views.generic import TemplateView
 
 from core.config import GUEST
-from core.exceptions import GameError
+from core.exceptions import GameError, GuestNotFoundError
 from core.utils import sanitize_error_message
 from core.utils.rate_limit import rate_limit_page_get, rate_limit_redirect
 
@@ -26,7 +27,7 @@ from ..forms import AllocateSkillPointsForm
 from ..models import GearItem, GearSlot, GuestSkill, GuestStatus, Skill
 from ..services.equipment_inventory import attach_troop_device_bonus_summaries
 from ..services.recruitment_queries import available_guests
-from ..services.roster import dismiss_guest
+from ..services.roster import dismiss_guest, switch_guest_avatar
 from ..services.skills import (
     collect_non_equipment_skill_attributes,
     collect_skill_requirements,
@@ -394,18 +395,15 @@ def switch_avatar_view(request, pk: int):
     from gameplay.services.manor.core import get_manor
 
     manor = get_manor(request.user)
-    appearance = request.POST.get("appearance")
-    if appearance not in {"original", "disguise"}:
-        messages.error(request, "请选择有效的门客形象")
-        return redirect("guests:detail", pk=pk)
-    with transaction.atomic():
-        guest = get_object_or_404(manor.guests.select_for_update(), pk=pk)
-        if not guest.can_switch_avatar:
-            messages.error(request, "该门客尚未使用易容卡")
-        else:
-            guest.use_original_avatar = appearance == "original"
-            guest.save(update_fields=["use_original_avatar"])
-            messages.success(request, "已切换为原形象" if guest.use_original_avatar else "已切换为易容形象")
+    appearance = request.POST.get("appearance") or ""
+    try:
+        use_original = switch_guest_avatar(manor, pk, appearance)
+    except GuestNotFoundError as exc:
+        raise Http404("门客不存在") from exc
+    except GameError as exc:
+        messages.error(request, sanitize_error_message(exc))
+    else:
+        messages.success(request, "已切换为原形象" if use_original else "已切换为易容形象")
     return redirect("guests:detail", pk=pk)
 
 

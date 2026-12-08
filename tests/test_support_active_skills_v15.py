@@ -12,9 +12,9 @@ import pytest
 import yaml
 from django.template.loader import render_to_string
 
-from battle.arena_coop import adjust_arena_coop_damage
 from battle.combatants_pkg.core import Combatant
 from battle.combatants_pkg.guest_builder import _serialize_skill
+from battle.modifier_evaluation import adjust_arena_coop_damage
 from battle.random_context import CURRENT_BATTLE_ENGINE_VERSION, SUPPORT_ACTIVE_SKILLS_V15_ENGINE_VERSIONS
 from battle.simulation.attack_execution import perform_attack
 from battle.simulation.battle_flow import simulate_battle
@@ -26,7 +26,8 @@ from battle.support_effects import (
     execute_support_active_skill,
     get_effective_luck,
 )
-from core.utils.yaml_schema import validate_guest_skills, validate_item_templates
+from core.game_data.item_catalog import load_item_templates_payload
+from core.utils.yaml_validators import validate_guest_skills, validate_item_templates
 from gameplay.services.arena.coop_damage import aggregate_event_damage
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -162,7 +163,7 @@ def test_v15_version_registry_and_legacy_v14_replay_isolation():
 
 def test_yaml_configs_and_schema_validation_for_support_active_skills():
     skills_doc = yaml.safe_load((ROOT / "data/guest_skills.yaml").read_text(encoding="utf-8"))
-    items_doc = yaml.safe_load((ROOT / "data/item_templates.yaml").read_text(encoding="utf-8"))
+    items_doc = load_item_templates_payload((ROOT / "data/item_templates.yaml"))
     assert validate_guest_skills(skills_doc).is_valid
     assert validate_item_templates(items_doc).is_valid
 

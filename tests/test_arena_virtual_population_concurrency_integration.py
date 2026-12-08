@@ -23,14 +23,14 @@ from gameplay.services.arena.virtual_reserve_pool import (
     replenish_virtual_reserve,
 )
 from gameplay.services.arena.virtual_reserve_reconcile import reconcile_coop_demand, reconcile_tournament_demand
-from gameplay.services.virtual_player_core.contracts import AcceleratedGrowthOutcome
-from gameplay.services.virtual_player_core.safety_metrics import record_safety_heartbeat
-from gameplay.services.virtual_players import (
+from gameplay.services.virtual_player_core.contracts import (
+    AcceleratedGrowthOutcome,
     BotProjectionConfig,
     PopulationMutationStatus,
-    create_virtual_player_with_capacity,
-    retire_virtual_player_if_unprotected,
 )
+from gameplay.services.virtual_player_core.maintenance import retire_virtual_player_if_unprotected
+from gameplay.services.virtual_player_core.population_runtime import create_virtual_player_with_capacity
+from gameplay.services.virtual_player_core.safety_metrics import record_safety_heartbeat
 from tests.arena_services.test_virtual_backfill import _add_real_arena_entry, _add_real_coop_entry
 from tests.arena_services.test_virtual_backfill import _create_bot_profile as _create_bot_profile_unenrolled
 

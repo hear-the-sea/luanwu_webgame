@@ -32,7 +32,7 @@ from guests.models import Guest, GuestStatus
 from guests.services.status import active_raid_guest_ids
 
 from ..models import Guild, GuildMember, GuildWeeklyBossAttack, GuildWeeklyBossCycle, GuildWeeklyBossInstance
-from .contribution import MAX_CONTRIBUTION
+from .contribution import grant_member_contribution_locked
 from .guild_missions import get_guild_mission_week_bounds
 from .utils import lock_active_member_for_guild
 from .warehouse import add_item_to_warehouse
@@ -734,25 +734,8 @@ def execute_weekly_boss_attack(
             effective_damage // silver_step * 2500,
         )
 
-        # 个人即时帮贡与银两到账
-        weekly_base = (
-            0
-            if (locked_member.weekly_reset_at is None or locked_member.weekly_reset_at < week_start_date)
-            else int(locked_member.weekly_contribution or 0)
-        )
-        new_total = min(MAX_CONTRIBUTION, int(locked_member.total_contribution or 0) + contribution_reward)
-        new_current = min(MAX_CONTRIBUTION, int(locked_member.current_contribution or 0) + contribution_reward)
-        new_weekly = min(MAX_CONTRIBUTION, weekly_base + contribution_reward)
-        GuildMember.objects.filter(pk=locked_member.pk).update(
-            total_contribution=new_total,
-            current_contribution=new_current,
-            weekly_contribution=new_weekly,
-            weekly_reset_at=(
-                today
-                if locked_member.weekly_reset_at is None or locked_member.weekly_reset_at < week_start_date
-                else locked_member.weekly_reset_at
-            ),
-        )
+        # 个人即时帮贡与银两到账（统一跨周周一重置边界与上限保护）
+        grant_member_contribution_locked(locked_member, contribution_reward, today=week_start_date)
         grant_resources_locked(locked_manor, {"silver": silver_reward}, note=f"帮会周常讨伐（{stage_name}）")
 
         # 扣减阶段共享血池并判断是否破阶

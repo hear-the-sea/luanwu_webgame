@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import math
 
+from core.config import RARITY_ORDER
 from gameplay.item_categories import SUBCATEGORY_TO_CATEGORY, VALID_ITEM_CATEGORIES, VALID_ITEM_SUBCATEGORIES
 
 from .base import ValidationResult, _check_in, _check_positive, _check_required_fields, _check_type, _check_unique_keys
@@ -32,7 +33,7 @@ VALID_ITEM_EFFECT_TYPES = {
 _VALID_ITEM_CATEGORY_SET = set(VALID_ITEM_CATEGORIES)
 _VALID_ITEM_SUBCATEGORY_SET = set(VALID_ITEM_SUBCATEGORIES)
 
-VALID_ITEM_RARITIES = {"black", "gray", "green", "red", "blue", "purple", "orange"}
+VALID_ITEM_RARITIES = set(RARITY_ORDER)
 
 
 def validate_item_templates(data: dict, *, file: str = "item_templates.yaml") -> ValidationResult:
@@ -303,7 +304,7 @@ def validate_building_templates(data: dict, *, file: str = "building_templates.y
 # Schema: guest_templates.yaml
 # ---------------------------------------------------------------------------
 
-VALID_GUEST_RARITIES = {"black", "gray", "green", "red", "blue", "purple", "orange"}
+VALID_GUEST_RARITIES = set(RARITY_ORDER)
 VALID_GUEST_ARCHETYPES = {"military", "civil"}
 
 

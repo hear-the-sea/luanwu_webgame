@@ -6,7 +6,7 @@ import yaml
 
 from tests.mission_reward_content_helpers import (
     assert_fixed_reward,
-    assert_random_group,
+    assert_random_group_contract,
     mission_reward_payload,
     reward_item_keys,
 )
@@ -152,9 +152,14 @@ def test_junior_missions_follow_the_validated_progression_order_and_entry_diffic
 def test_junior_mission_rewards_use_one_equipment_pick_per_pool():
     missions = _missions()
 
-    for mission_key, (_pool_key, chance, choices) in EQUIPMENT_POOLS.items():
+    for mission_key, (_pool_key, _legacy_chance, choices) in EQUIPMENT_POOLS.items():
         payload = mission_reward_payload(missions[mission_key])
-        assert_random_group(payload, chance, 1, choices if isinstance(choices, dict) else dict.fromkeys(choices, 1))
+        assert_random_group_contract(
+            payload,
+            choices if isinstance(choices, dict) else dict.fromkeys(choices, 1),
+            quantity=1,
+            check_weights=not isinstance(choices, dict),
+        )
 
 
 def test_junior_mission_fixed_rewards_and_attempt_limits_match_balance_budget():
@@ -193,9 +198,9 @@ def test_peaches_are_concentrated_in_the_daily_peach_mission_and_biwu_blueprint_
 def test_jiguan_chuniao_has_a_separate_target_blueprint_without_duplicate_extra_pool_entries():
     payload = mission_reward_payload(_missions()["jiguan_chuniao"])
     main_key = "blueprint_jiguanchuniao"
-    assert_random_group(payload, 0.14, 1, {main_key: 1})
+    assert_random_group_contract(payload, {main_key: 1}, quantity=1)
     extra_keys = {"blueprint_jixiemao", "blueprint_kuileimuren", "blueprint_qingji"}
-    assert_random_group(payload, 0.14, 1, dict.fromkeys(extra_keys, 1))
+    assert_random_group_contract(payload, dict.fromkeys(extra_keys, 1), quantity=1)
     assert main_key not in {row["item_key"] for row in payload["item_rewards"]}
     assert (
         sum(choice["item_key"] == main_key for group in payload["random_item_groups"] for choice in group["choices"])

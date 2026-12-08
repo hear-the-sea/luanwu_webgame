@@ -42,17 +42,35 @@ def build_weekly_contribution_increment_updates(
     *,
     today: date | None = None,
 ) -> dict[str, Any]:
-    """生成带跨周自动重置语义的本周贡献更新字段。"""
+    """生成带跨周自动重置语义与安全上限的本周贡献更新字段。"""
     week_start_date = get_contribution_week_start_date(today)
     if member_locked.weekly_reset_at is None or member_locked.weekly_reset_at < week_start_date:
         return {
-            "weekly_contribution": contribution,
+            "weekly_contribution": min(MAX_CONTRIBUTION, contribution),
             "weekly_reset_at": week_start_date,
         }
     return {
-        "weekly_contribution": F("weekly_contribution") + contribution,
+        "weekly_contribution": min(MAX_CONTRIBUTION, int(member_locked.weekly_contribution or 0) + contribution),
         "weekly_reset_at": member_locked.weekly_reset_at,
     }
+
+
+def grant_member_contribution_locked(
+    member_locked: GuildMember,
+    contribution: int,
+    *,
+    today: date | None = None,
+    extra_updates: dict[str, Any] | None = None,
+) -> None:
+    """在持有 GuildMember 行锁时统一增加总贡献、当前贡献与本周贡献（统一周边界与安全上限）。"""
+    updates: dict[str, Any] = {
+        "total_contribution": min(MAX_CONTRIBUTION, int(member_locked.total_contribution or 0) + contribution),
+        "current_contribution": min(MAX_CONTRIBUTION, int(member_locked.current_contribution or 0) + contribution),
+        **build_weekly_contribution_increment_updates(member_locked, contribution, today=today),
+    }
+    if extra_updates:
+        updates.update(extra_updates)
+    GuildMember.objects.filter(pk=member_locked.pk).update(**updates)
 
 
 def calculate_resource_contribution(resource_type: str, amount: int) -> int:
@@ -204,16 +222,17 @@ def donate_resource(member, resource_type, amount):
                 guild_constants.CONTRIBUTION_RATES[resource_type],
             )
 
-        # 步骤5：使用F()表达式原子性地更新成员贡献和每日统计
-        # 注意：每日计数不能用F()表达式，因为需要在重置后再累加
-        GuildMember.objects.filter(pk=member_locked.pk).update(
-            total_contribution=F("total_contribution") + contribution,
-            current_contribution=F("current_contribution") + contribution,
-            **build_weekly_contribution_increment_updates(member_locked, contribution, today=today),
-            daily_donation_silver=new_daily_silver,
-            daily_donation_grain=new_daily_grain,
-            daily_donation_gold_bar=new_daily_gold_bar,
-            daily_donation_reset_at=today,
+        # 步骤5：统一更新成员贡献（带跨周重置与上限保护）及每日统计
+        grant_member_contribution_locked(
+            member_locked,
+            contribution,
+            today=today,
+            extra_updates={
+                "daily_donation_silver": new_daily_silver,
+                "daily_donation_grain": new_daily_grain,
+                "daily_donation_gold_bar": new_daily_gold_bar,
+                "daily_donation_reset_at": today,
+            },
         )
 
         # 步骤6：记录捐赠日志

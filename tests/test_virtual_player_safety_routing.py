@@ -120,8 +120,10 @@ def test_safety_auto_resume_rearms_demands_before_translating_reserve_leases(mon
         "gameplay.services.arena.virtual_reserve_pool.resume_virtual_reserve_member_leases",
         lambda: calls.append("resume") or 0,
     )
+    from gameplay.services.virtual_player_core import runtime_routing
+
     monkeypatch.setattr(
-        runtime_configs,
+        runtime_routing,
         "_rearm_arena_demands_for_active_routing",
         lambda: calls.append("rearm"),
     )

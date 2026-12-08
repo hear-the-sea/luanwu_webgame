@@ -25,15 +25,6 @@ def test_population_planner_module_has_no_django_or_orm_imports():
     assert not any(name == "gameplay.models" or name.startswith("gameplay.models.") for name in imported_modules)
 
 
-def test_legacy_population_import_path_reexports_new_implementation():
-    from gameplay.services import virtual_player_population as legacy_module
-
-    assert legacy_module.PopulationCell is population_module.PopulationCell
-    assert legacy_module.PlannedPopulationCell is population_module.PlannedPopulationCell
-    assert legacy_module.PopulationPlan is population_module.PopulationPlan
-    assert legacy_module.plan_population_cells is population_module.plan_population_cells
-
-
 def test_arena_materialization_deficit_consumes_available_handoff():
     empty_supply = ArenaHandoffSupply()
 

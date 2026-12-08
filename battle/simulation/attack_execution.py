@@ -23,7 +23,6 @@ from ..support_effects import (
     execute_support_active_skill,
     is_support_active_skill,
     mark_active_skill_cooldown,
-    try_trigger_ceyin_detonation,
 )
 from .constants import TROOP_EXTRA_ATTACK_INTERVAL, TROOP_GROUP_DAMAGE_MULTIPLIER
 from .damage_application import (
@@ -34,6 +33,7 @@ from .damage_application import (
 )
 from .damage_calculation import calculate_attack_damage, calculate_passive_true_damage, process_status_effects
 from .report_state import snapshot_unit_state
+from .support_followup import try_trigger_ceyin_detonation
 from .target_selection import is_ranged_attack, select_attack_targets
 from .types import AttackLogEntry, AttackSkill, AttackType, _SelectedAttackTargets
 from .utils import alive, calculate_dodge_chance

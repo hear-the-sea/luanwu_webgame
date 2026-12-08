@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass
 from typing import Any, Callable, Generic, TypeVar
 
@@ -8,8 +9,12 @@ from django.http import HttpRequest
 from django.shortcuts import get_object_or_404
 
 from core.exceptions import GameError
+from core.utils.infrastructure import DATABASE_INFRASTRUCTURE_EXCEPTIONS
+from core.utils.validation import sanitize_error_message
 from guilds import constants as guild_constants
 from guilds.models import Guild, GuildAnnouncement, GuildApplication, GuildMember
+
+logger = logging.getLogger(__name__)
 
 ActionResultT = TypeVar("ActionResultT")
 
@@ -39,6 +44,10 @@ def execute_guild_action(
         result = action()
     except GameError as exc:
         messages.error(request, error_message_formatter(exc))
+        return GuildActionOutcome(succeeded=False)
+    except DATABASE_INFRASTRUCTURE_EXCEPTIONS as exc:
+        logger.exception("Guild view action database infrastructure failure: path=%s", request.path)
+        messages.error(request, sanitize_error_message(exc))
         return GuildActionOutcome(succeeded=False)
 
     resolved_success_message = success_message(result) if callable(success_message) else success_message

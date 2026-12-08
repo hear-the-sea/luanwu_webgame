@@ -94,7 +94,7 @@ def test_loot_box_displays_actual_variant_and_preserves_binding(django_user_mode
 
 
 def test_auction_freezes_variant_before_bidding_and_keeps_it_on_delivery(django_user_model, monkeypatch):
-    from trade.services.auction.rounds_delivery_support import grant_auction_item_directly_impl
+    from trade.services.auction.delivery_outbox import grant_auction_item_directly
     from trade.services.auction.rounds_lifecycle_support import create_auction_round_impl
     from trade.services.auction_config import AuctionItemConfig, AuctionSettings
 
@@ -121,7 +121,7 @@ def test_auction_freezes_variant_before_bidding_and_keeps_it_on_delivery(django_
         "gameplay.services.equipment_affixes.roll_equipment_reward_items_locked",
         lambda *args, **kwargs: pytest.fail("auction delivery must not reroll"),
     )
-    grant_auction_item_directly_impl(manor, slot.item_template, 1, safe_int_func=lambda value, fallback: int(value))
+    grant_auction_item_directly(manor, slot.item_template, 1, safe_int_func=lambda value, fallback: int(value))
     assert (
         InventoryItem.objects.get(manor=manor, template_id=slot.item_template_id).template_id == slot.item_template_id
     )

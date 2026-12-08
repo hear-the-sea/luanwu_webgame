@@ -6,14 +6,15 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-import yaml
+
+from core.game_data.item_catalog import load_item_templates_payload
 
 migration = importlib.import_module("gameplay.migrations.0211_equipment_specialization")
 previous = importlib.import_module("gameplay.migrations.0198_equipment_balance_and_requirements")
 
 
 def _items():
-    rows = yaml.safe_load((Path(__file__).resolve().parents[1] / "data/item_templates.yaml").read_text())["items"]
+    rows = load_item_templates_payload((Path(__file__).resolve().parents[1] / "data/item_templates.yaml"))["items"]
     return {row["key"]: row for row in rows}
 
 

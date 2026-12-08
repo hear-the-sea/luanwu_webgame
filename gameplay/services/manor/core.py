@@ -6,20 +6,16 @@ from __future__ import annotations
 
 import logging
 import math
-import time
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta
-from threading import Lock
 from typing import TYPE_CHECKING
 
-from django.conf import settings
-from django.core.cache import cache
 from django.db import transaction
 from django.utils import timezone
 
-from common.utils.celery import safe_apply_async
 from core.exceptions import BuildingConcurrentUpgradeLimitError, BuildingMaxLevelError, BuildingUpgradingError
+from core.utils.celery import safe_apply_async
 from core.utils.db_locks import self_lock_targets
 from core.utils.imports import is_missing_target_import
 from core.utils.infrastructure import NOTIFICATION_INFRASTRUCTURE_EXCEPTIONS
@@ -48,10 +44,9 @@ from gameplay.services.manor.naming import rename_manor as _rename_manor
 from gameplay.services.manor.naming import validate_manor_name as _validate_manor_name
 
 from ...constants import BUILDING_MAX_LEVELS, MAX_CONCURRENT_BUILDING_UPGRADES, BuildingKeys
-from ...models import ArenaTournament, Building, Manor, Message, MissionRun, RaidRun, ResourceEvent, ScoutRecord
+from ...models import Building, Manor, Message, ResourceEvent
 from ..utils.cache import invalidate_home_stats_cache
 from ..utils.notifications import notify_user
-from . import refresh as _refresh
 
 if TYPE_CHECKING:
     from ..resources import ResourceProductionBasis
@@ -218,101 +213,6 @@ is_manor_name_available = _is_manor_name_available
 rename_manor = _rename_manor
 validate_manor_name = _validate_manor_name
 _deliver_active_global_mail_campaigns = __deliver_active_global_mail_campaigns
-
-_LOCAL_REFRESH_FALLBACK: dict[int, float] = {}
-_LOCAL_REFRESH_FALLBACK_LOCK = Lock()
-_LOCAL_REFRESH_FALLBACK_MAX_SIZE = 10000
-_LOCAL_REFRESH_FALLBACK_CLEANUP_BATCH = 2000
-_LOCAL_REFRESH_FALLBACK_EVICT_COUNT = 1000
-
-
-def _cleanup_local_fallback_cache(now_monotonic: float, stale_threshold: float) -> None:
-    _refresh.cleanup_local_fallback_cache(
-        _LOCAL_REFRESH_FALLBACK,
-        max_size=_LOCAL_REFRESH_FALLBACK_MAX_SIZE,
-        cleanup_batch=_LOCAL_REFRESH_FALLBACK_CLEANUP_BATCH,
-        evict_count=_LOCAL_REFRESH_FALLBACK_EVICT_COUNT,
-        now_monotonic=now_monotonic,
-        stale_threshold=stale_threshold,
-    )
-
-
-def _should_skip_refresh_by_local_fallback(manor_id: int, min_interval: int) -> bool:
-    return _refresh.should_skip_refresh_by_local_fallback(
-        _LOCAL_REFRESH_FALLBACK,
-        state_lock=_LOCAL_REFRESH_FALLBACK_LOCK,
-        max_size=_LOCAL_REFRESH_FALLBACK_MAX_SIZE,
-        cleanup_batch=_LOCAL_REFRESH_FALLBACK_CLEANUP_BATCH,
-        evict_count=_LOCAL_REFRESH_FALLBACK_EVICT_COUNT,
-        manor_id=manor_id,
-        min_interval=min_interval,
-        monotonic_func=time.monotonic,
-    )
-
-
-def _has_due_manor_refresh_work(manor_id: int, now: datetime | None = None) -> bool:
-    return _refresh.has_due_manor_refresh_work(
-        mission_run_model=MissionRun,
-        scout_record_model=ScoutRecord,
-        raid_run_model=RaidRun,
-        arena_tournament_model=ArenaTournament,
-        manor_id=manor_id,
-        now=now or timezone.now(),
-        logger=logger,
-    )
-
-
-def _noop_manor_step(_manor: Manor) -> None:
-    return None
-
-
-def _run_manor_refresh(
-    manor: Manor,
-    *,
-    prefer_async: bool,
-    include_activity_refresh: bool,
-    sync_resource_projection_func: Callable[[Manor], None],
-) -> None:
-    from ..arena.core import refresh_arena_activity
-    from ..missions import refresh_mission_runs
-    from ..raid import refresh_raid_runs, refresh_scout_records
-
-    _refresh.refresh_manor_state(
-        manor,
-        prefer_async=prefer_async,
-        include_activity_refresh=include_activity_refresh,
-        settings_obj=settings,
-        cache_backend=cache,
-        logger=logger,
-        timezone_module=timezone,
-        finalize_upgrades_func=finalize_upgrades,
-        has_due_manor_refresh_work_func=_has_due_manor_refresh_work,
-        should_skip_refresh_by_local_fallback_func=_should_skip_refresh_by_local_fallback,
-        sync_resource_production_func=sync_resource_projection_func,
-        refresh_mission_runs_func=refresh_mission_runs,
-        refresh_scout_records_func=refresh_scout_records,
-        refresh_raid_runs_func=refresh_raid_runs,
-        refresh_arena_activity_func=refresh_arena_activity,
-    )
-
-
-def refresh_manor_state(
-    manor: Manor,
-    *,
-    prefer_async: bool = False,
-    include_activity_refresh: bool = False,
-) -> None:
-    from ..resources import sync_resource_production
-
-    def sync_resource_projection(current_manor: Manor) -> None:
-        sync_resource_production(current_manor)
-
-    _run_manor_refresh(
-        manor,
-        prefer_async=prefer_async,
-        include_activity_refresh=include_activity_refresh,
-        sync_resource_projection_func=sync_resource_projection,
-    )
 
 
 def project_manor_activity_for_read(

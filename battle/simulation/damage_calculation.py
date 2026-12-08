@@ -66,7 +66,7 @@ def _finalize_damage(value: float) -> int:
     return max(1, int(value))
 
 
-def _calculate_defense_value(
+def calculate_defense_value(
     actor: "Combatant",
     target: "Combatant",
     effective_defense_value_fn: Callable[["Combatant", "Combatant"], float],
@@ -142,7 +142,7 @@ def _apply_softcap(base_reduction: float) -> float:
     return base_reduction
 
 
-def _calculate_damage_reduction(
+def calculate_damage_reduction(
     actor: "Combatant",
     target: "Combatant",
     defense_value: float,
@@ -212,7 +212,7 @@ def _target_intellect(target: "Combatant") -> float:
     return max(0.0, float(raw or 0))
 
 
-def _intellect_skill_damage_reduction(target: "Combatant", battle_engine_version: str) -> float:
+def intellect_skill_damage_reduction(target: "Combatant", battle_engine_version: str) -> float:
     if battle_engine_version not in STAT_BALANCE_V11_ENGINE_VERSIONS or target.kind != "guest":
         return 0.0
     intellect = _target_intellect(target)
@@ -221,7 +221,7 @@ def _intellect_skill_damage_reduction(target: "Combatant", battle_engine_version
     return min(INTELLECT_SKILL_DR_HARDCAP, intellect / (intellect + INTELLECT_SKILL_DR_CONSTANT))
 
 
-def _status_chance_multiplier(
+def status_chance_multiplier(
     actor: "Combatant",
     target: "Combatant",
     battle_engine_version: str,
@@ -339,7 +339,7 @@ def _apply_guest_vs_troop_split_scaling(
     return base_damage * slaughter_mult + skill_damage * skill_multiplier
 
 
-def _guest_skill_vs_guest_multiplier(battle_engine_version: str) -> float:
+def guest_skill_vs_guest_multiplier(battle_engine_version: str) -> float:
     if battle_engine_version in STAT_BALANCE_V11_ENGINE_VERSIONS:
         return V11_GUEST_SKILL_VS_GUEST_MULTIPLIER
     return GUEST_SKILL_VS_GUEST_MULTIPLIER
@@ -353,7 +353,7 @@ def _apply_guest_vs_guest_split_scaling(
     battle_engine_version: str = CURRENT_BATTLE_ENGINE_VERSION,
 ) -> float:
     skill_damage = total_damage - base_damage
-    skill_multiplier = _guest_skill_vs_guest_multiplier(battle_engine_version)
+    skill_multiplier = guest_skill_vs_guest_multiplier(battle_engine_version)
     return base_damage + skill_damage * skill_multiplier * (1.0 - skill_damage_reduction)
 
 
@@ -456,7 +456,7 @@ def process_status_effects(
             damage = damage * (1 - damage_penalty)
         return damage
 
-    status_mult = _status_chance_multiplier(actor, target, battle_engine_version)
+    status_mult = status_chance_multiplier(actor, target, battle_engine_version)
     return apply_skill_statuses(skills, target, rng, status_chance_multiplier=status_mult)
 
 
@@ -472,7 +472,7 @@ def _apply_final_damage_modifiers(
     include_passive_true_damage: bool,
 ) -> float:
     """共用同一末端数值链，暴击标记比较也计入减伤、软上限及最终取整。"""
-    from ..arena_coop import adjust_arena_coop_damage
+    from ..modifier_evaluation import adjust_arena_coop_damage
 
     city_defense_multiplier = _city_defense_damage_multiplier(
         actor, target, enable_siege_damage_bonus=enable_siege_damage_bonus
@@ -533,7 +533,7 @@ def calculate_attack_damage(
 
     attack_value: float = effective_attack_value(actor, target, troop_attack_strength=troop_attack_strength)
 
-    defense_value = _calculate_defense_value(actor, target, effective_defense_value)
+    defense_value = calculate_defense_value(actor, target, effective_defense_value)
     attack_value, defense_value = _apply_attack_and_defense_tech_effects(
         actor,
         target,
@@ -543,7 +543,7 @@ def calculate_attack_damage(
         battle_engine_version=battle_engine_version,
     )
     attack_value = _apply_troop_counter_bonus(actor, target, attack_value)
-    damage_reduction = _calculate_damage_reduction(
+    damage_reduction = calculate_damage_reduction(
         actor, target, defense_value, battle_engine_version=battle_engine_version
     )
 
@@ -604,9 +604,9 @@ def calculate_attack_damage(
         battle_engine_version=battle_engine_version,
     )
 
-    skill_dr = _intellect_skill_damage_reduction(target, battle_engine_version)
+    skill_dr = intellect_skill_damage_reduction(target, battle_engine_version)
     troop_skill_mult = _guest_skill_vs_troop_multiplier(battle_engine_version)
-    guest_skill_mult = _guest_skill_vs_guest_multiplier(battle_engine_version)
+    guest_skill_mult = guest_skill_vs_guest_multiplier(battle_engine_version)
     noncritical_burst_damage = None
     if damage_component == "burst":
         # 倍率和斩杀造成的额外伤害也属于技能增量，不能把普攻基础重复计入。

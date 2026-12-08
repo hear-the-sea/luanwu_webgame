@@ -10,8 +10,8 @@ from celery import shared_task
 from django.db import ProgrammingError
 from django.utils import timezone
 
-from common.utils.celery import safe_apply_async
 from core.utils import safe_int, safe_non_negative_int
+from core.utils.celery import safe_apply_async
 from core.utils.infrastructure import DATABASE_CACHE_INFRASTRUCTURE_EXCEPTIONS, DATABASE_INFRASTRUCTURE_EXCEPTIONS
 from core.utils.task_monitoring import increment_degraded_counter
 from trade.models import ShopStock

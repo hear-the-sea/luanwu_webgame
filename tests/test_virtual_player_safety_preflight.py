@@ -206,3 +206,17 @@ def test_v2_maintenance_pauses_before_attempt_or_business_work(monkeypatch) -> N
     assert result.outcome is MaintenanceOutcome.PAUSED
     assert result.reason == "safety_monitor_heartbeat_missing"
     assert not BotSafetyMetricEvent.objects.exists()
+
+
+def test_runtime_preflight_binds_the_cross_app_migration_closure() -> None:
+    from gameplay.services.virtual_player_core import runtime_preflight
+
+    required = runtime_preflight.REQUIRED_RUNTIME_MIGRATIONS
+
+    assert len(required) == len(set(required))
+    assert {app for app, _name in required} == {"gameplay", "guests"}
+    assert required[-3:] == (
+        ("gameplay", "0176_virtual_player_recruitment_due_and_cycle_budget"),
+        ("gameplay", "0177_virtual_player_attempt_trigger_dimensions_index"),
+        ("guests", "0071_guestrecruitment_virtual_source"),
+    )

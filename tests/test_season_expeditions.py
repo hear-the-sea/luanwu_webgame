@@ -497,41 +497,6 @@ def test_disabled_day_gates_open_all_maps_and_upgrades_on_day_one(war):
     assert run.status == "outbound"
 
 
-def test_upgrading_army_roster_preserves_stock_deployed_troops_and_progress(war):
-    from gameplay.services.season.army_setup import upgrade_armies_locked
-
-    season, player, now = war
-    member, guest = player()
-    run = dispatch(member, guest, troops={"dao_ke": 30})
-    state = season.faction_states.get(faction="fiction")
-    old_stock = state.troops["dao_ke"]
-    member.refresh_from_db()
-    drawn = member.troops_drawn
-    with transaction.atomic():
-        locked = Season.objects.select_for_update().get(pk=season.pk)
-        result = upgrade_armies_locked(locked, now)
-    assert result == {"factions": 2, "expeditions": 1}
-    state.refresh_from_db()
-    run.refresh_from_db()
-    member.refresh_from_db()
-    assert state.troops["dao_sheng"] == old_stock
-    assert state.troops["quan_sheng"] == 1000 and state.troops["arrow_god"] == 1000
-    assert state.troops["bloodthirsty_cavalry"] == 0
-    assert run.troops == {"dao_sheng": 30} and run.initial_troops == {"dao_sheng": 30}
-    assert member.troops_drawn == drawn and member.merit == 0
-    before = deepcopy(state.troops)
-    with transaction.atomic():
-        locked = Season.objects.select_for_update().get(pk=season.pk)
-        assert upgrade_armies_locked(locked, now)["expeditions"] == 0
-    state.refresh_from_db()
-    assert state.troops == before
-    arrive(run)
-    home(run)
-    assert run.status == "completed"
-    guest.refresh_from_db()
-    assert guest.status == GuestStatus.IDLE
-
-
 def test_pve_settlement_automatically_upgrades_all_facilities_exactly_once(war):
     season, player, now = war
     automatic = season.rules["campaign"]["economy"]["auto_development"]

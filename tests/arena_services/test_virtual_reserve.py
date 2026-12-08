@@ -689,7 +689,9 @@ def test_routing_pause_and_resume_owns_training_lease_transition(monkeypatch, tr
         "gameplay.services.virtual_player_core.safety_preflight.check_v2_development_write_preflight",
         lambda: SimpleNamespace(allowed=True, reason=""),
     )
-    monkeypatch.setattr(runtime_configs, "_rearm_arena_demands_for_active_routing", lambda: None)
+    from gameplay.services.virtual_player_core import runtime_routing
+
+    monkeypatch.setattr(runtime_routing, "_rearm_arena_demands_for_active_routing", lambda: None)
     runtime_configs.transition_virtual_player_routing_operation(
         expected_revision=4,
         expected_bootstrap_mode="v2_active",
@@ -729,8 +731,10 @@ def test_routing_resume_rearms_demand_before_translating_member_leases(monkeypat
         "gameplay.services.virtual_player_core.safety_preflight.check_v2_development_write_preflight",
         lambda: SimpleNamespace(allowed=True, reason=""),
     )
+    from gameplay.services.virtual_player_core import runtime_routing
+
     monkeypatch.setattr(
-        runtime_configs,
+        runtime_routing,
         "_rearm_arena_demands_for_active_routing",
         lambda: calls.append("rearm"),
     )
@@ -777,8 +781,10 @@ def test_routing_resume_rolls_back_member_lease_translation_when_rearm_fails(mon
         "gameplay.services.virtual_player_core.safety_preflight.check_v2_development_write_preflight",
         lambda: SimpleNamespace(allowed=True, reason=""),
     )
+    from gameplay.services.virtual_player_core import runtime_routing
+
     monkeypatch.setattr(
-        runtime_configs,
+        runtime_routing,
         "_rearm_arena_demands_for_active_routing",
         lambda: (_ for _ in ()).throw(RuntimeError("rearm failed")),
     )
@@ -2195,7 +2201,7 @@ def test_population_retargeting_rechecks_lease_before_band_update(
     from django.db.models.query import QuerySet
 
     from gameplay.services.virtual_player_core import population_runtime
-    from gameplay.services.virtual_player_population import PlannedPopulationCell, PopulationPlan
+    from gameplay.services.virtual_player_core.population import PlannedPopulationCell, PopulationPlan
 
     profile = _create_bot_profile("reserve_retarget_race")
     region = profile.manor.region
@@ -2239,7 +2245,7 @@ def test_population_retargeting_rechecks_lease_before_band_update(
 
 @pytest.mark.django_db
 def test_lifecycle_retirement_skips_leased_profile_and_resumes_after_release(reserve_demand, monkeypatch):
-    from gameplay.services.virtual_players import maintain_due_virtual_players
+    from gameplay.services.virtual_player_core.maintenance import maintain_due_virtual_players
 
     now = timezone.now()
     monkeypatch.setattr(

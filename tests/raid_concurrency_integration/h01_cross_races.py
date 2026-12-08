@@ -12,7 +12,6 @@ from django.utils import timezone
 
 from battle.models import BattleReport
 from gameplay.models import ArenaTournament, ArenaVirtualDemand, ArenaVirtualReserveMember, BotProfile, RaidRun
-from gameplay.services import virtual_players
 from gameplay.services.arena.virtual_reserve_pool import evaluate_bot_lineup, replenish_virtual_reserve
 from gameplay.services.raid.combat import battle as combat_battle
 from gameplay.services.virtual_player_core import maintenance as virtual_player_maintenance
@@ -226,7 +225,7 @@ def test_h01_raid_callback_racing_maintenance_skips_locked_profile(monkeypatch, 
         run=run,
         profile=profile,
         now=now,
-        competitor=lambda: virtual_players.maintain_due_virtual_players(now=now, limit=1),
+        competitor=lambda: virtual_player_maintenance.maintain_due_virtual_players(now=now, limit=1),
     )
 
     assert competitor_finished is True

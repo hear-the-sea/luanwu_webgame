@@ -194,17 +194,51 @@ def _build_result_timestamps(travel_seconds: int | None) -> tuple:
     return starts_at, completed_at
 
 
-def _resolve_standard_round(
-    attacker_units: List["Combatant"],
-    defender_units: List["Combatant"],
+def _run_round_start_phase(
+    attacker_team: List["Combatant"],
+    defender_team: List["Combatant"],
     rng: random.Random,
     round_no: int,
-    battle_engine_version: str = CURRENT_BATTLE_ENGINE_VERSION,
-) -> Dict[str, Any]:
-    from ..arena_coop import sync_arena_coop_combat_state, try_trigger_arena_coop_pre_action_heal
+    events: List[Dict[str, Any]],
+) -> None:
+    from ..arena_coop import sync_arena_coop_combat_state
+    from ..passives import run_passives_for_timing
+    from ..status_manager import prepare_combatants_for_round
+
+    prepare_combatants_for_round(attacker_team, defender_team, round_no, promote_pending=True)
+    for status_event in sync_arena_coop_combat_state(attacker_team, defender_team, round_no):
+        _append_status_event(events, status_event)
+    for unit in alive(attacker_team) + alive(defender_team):
+        passive_events: List[Dict[str, Any]] = []
+        run_passives_for_timing(
+            "round_start",
+            actor=unit,
+            target=None,
+            attacker_team=attacker_team,
+            defender_team=defender_team,
+            round_no=round_no,
+            event_sink=passive_events,
+            rng=rng,
+        )
+        _append_passive_events(events, passive_events)
+
+
+def _execute_actor_turn(
+    actor: "Combatant",
+    attacker_team: List["Combatant"],
+    defender_team: List["Combatant"],
+    rng: random.Random,
+    *,
+    round_no: int,
+    round_priority: int,
+    priority_tag: int | None,
+    events: List[Dict[str, Any]],
+    battle_engine_version: str,
+) -> None:
+    from ..arena_coop import try_trigger_arena_coop_pre_action_heal
     from ..modifier_lifecycle import clear_action_modifiers
     from ..passives import run_passives_for_timing
-    from ..status_manager import prepare_combatants_for_round, try_trigger_battle_heal_on_action
+    from ..status_manager import try_trigger_battle_heal_on_action
     from ..support_effects import capture_active_support_effects, consume_active_support_effects
     from ..utils.status_effects import (
         capture_active_status_effects,
@@ -212,80 +246,86 @@ def _resolve_standard_round(
         handle_pre_action_status,
     )
 
-    lineups = snapshot_round_lineups(attacker_units, defender_units)
-    prepare_combatants_for_round(attacker_units, defender_units, round_no, promote_pending=True)
-    events: List[Dict[str, Any]] = []
-    for status_event in sync_arena_coop_combat_state(attacker_units, defender_units, round_no):
-        _append_status_event(events, status_event)
-    for unit in alive(attacker_units) + alive(defender_units):
-        passive_events: List[Dict[str, Any]] = []
-        run_passives_for_timing(
-            "round_start",
-            actor=unit,
-            target=None,
-            attacker_team=attacker_units,
-            defender_team=defender_units,
-            round_no=round_no,
-            event_sink=passive_events,
-            rng=rng,
-        )
-        _append_passive_events(events, passive_events)
-
-    for actor in determine_turn_order(attacker_units, defender_units, rng, battle_engine_version=battle_engine_version):
-        if actor.hp <= 0:
-            continue
-        active_statuses = capture_active_status_effects(actor)
-        active_support = capture_active_support_effects(actor)
-        if handle_pre_action_status(actor, events):
-            consume_active_status_effects(actor, active_statuses)
-            consume_active_support_effects(actor, active_support)
-            clear_action_modifiers(attacker_units + defender_units)
-            continue
-        passive_events = []
-        run_passives_for_timing(
-            "action_before",
-            actor=actor,
-            target=None,
-            attacker_team=attacker_units,
-            defender_team=defender_units,
-            round_no=round_no,
-            event_sink=passive_events,
-            rng=rng,
-        )
-        _append_passive_events(events, passive_events)
-
-        _append_heal_event(events, try_trigger_arena_coop_pre_action_heal(actor))
-        _append_heal_event(
-            events,
-            try_trigger_battle_heal_on_action(actor, rng, battle_engine_version=battle_engine_version),
-        )
-        _append_attack_event(
-            events,
-            _perform_versioned_attack(
-                actor,
-                attacker_units,
-                defender_units,
-                rng,
-                round_priority=0,
-                battle_engine_version=battle_engine_version,
-            ),
-        )
-        passive_events = []
-        run_passives_for_timing(
-            "action_end",
-            actor=actor,
-            target=None,
-            attacker_team=attacker_units,
-            defender_team=defender_units,
-            round_no=round_no,
-            event_sink=passive_events,
-            rng=rng,
-        )
-        _append_passive_events(events, passive_events)
+    if actor.hp <= 0:
+        return
+    active_statuses = capture_active_status_effects(actor)
+    active_support = capture_active_support_effects(actor)
+    # 先判定控制状态（眩晕/冻结等）
+    if handle_pre_action_status(actor, events):
         consume_active_status_effects(actor, active_statuses)
         consume_active_support_effects(actor, active_support)
-        clear_action_modifiers(attacker_units + defender_units)
+        clear_action_modifiers(attacker_team + defender_team)
+        return
+    passive_events: List[Dict[str, Any]] = []
+    run_passives_for_timing(
+        "action_before",
+        actor=actor,
+        target=None,
+        attacker_team=attacker_team,
+        defender_team=defender_team,
+        round_no=round_no,
+        event_sink=passive_events,
+        rng=rng,
+    )
+    _append_passive_events(events, passive_events)
+    # 未被控制的单位，在行动前尝试触发五气朝元（拳类武艺科技）
+    _append_heal_event(events, try_trigger_arena_coop_pre_action_heal(actor))
+    _append_heal_event(
+        events,
+        try_trigger_battle_heal_on_action(actor, rng, battle_engine_version=battle_engine_version),
+    )
+    _append_attack_event(
+        events,
+        _perform_versioned_attack(
+            actor,
+            attacker_team,
+            defender_team,
+            rng,
+            round_priority=round_priority,
+            battle_engine_version=battle_engine_version,
+        ),
+        priority_tag,
+    )
+    passive_events = []
+    run_passives_for_timing(
+        "action_end",
+        actor=actor,
+        target=None,
+        attacker_team=attacker_team,
+        defender_team=defender_team,
+        round_no=round_no,
+        event_sink=passive_events,
+        rng=rng,
+    )
+    _append_passive_events(events, passive_events)
+    consume_active_status_effects(actor, active_statuses)
+    consume_active_support_effects(actor, active_support)
+    clear_action_modifiers(attacker_team + defender_team)
 
+
+def _resolve_standard_round(
+    attacker_units: List["Combatant"],
+    defender_units: List["Combatant"],
+    rng: random.Random,
+    round_no: int,
+    battle_engine_version: str = CURRENT_BATTLE_ENGINE_VERSION,
+) -> Dict[str, Any]:
+    lineups = snapshot_round_lineups(attacker_units, defender_units)
+    events: List[Dict[str, Any]] = []
+    _run_round_start_phase(attacker_units, defender_units, rng, round_no, events)
+
+    for actor in determine_turn_order(attacker_units, defender_units, rng, battle_engine_version=battle_engine_version):
+        _execute_actor_turn(
+            actor,
+            attacker_units,
+            defender_units,
+            rng,
+            round_no=round_no,
+            round_priority=0,
+            priority_tag=None,
+            events=events,
+            battle_engine_version=battle_engine_version,
+        )
         if not alive(defender_units) or not alive(attacker_units):
             break
 
@@ -298,17 +338,6 @@ def resolve_priority_phases(
     rng: random.Random,
     battle_engine_version: str = CURRENT_BATTLE_ENGINE_VERSION,
 ) -> Tuple[List[Dict[str, Any]], int]:
-    from ..arena_coop import sync_arena_coop_combat_state, try_trigger_arena_coop_pre_action_heal
-    from ..modifier_lifecycle import clear_action_modifiers
-    from ..passives import run_passives_for_timing
-    from ..status_manager import prepare_combatants_for_round, try_trigger_battle_heal_on_action
-    from ..support_effects import capture_active_support_effects, consume_active_support_effects
-    from ..utils.status_effects import (
-        capture_active_status_effects,
-        consume_active_status_effects,
-        handle_pre_action_status,
-    )
-
     participants = alive(attacker_team) + alive(defender_team)
     priority_values = sorted({c.priority for c in participants if c.priority < 0})
     if not priority_values:
@@ -321,82 +350,22 @@ def resolve_priority_phases(
     for priority in staged_priorities:
         lineups = snapshot_round_lineups(attacker_team, defender_team)
         events: List[Dict[str, Any]] = []
-        prepare_combatants_for_round(attacker_team, defender_team, next_round_no, promote_pending=True)
-        for status_event in sync_arena_coop_combat_state(attacker_team, defender_team, next_round_no):
-            _append_status_event(events, status_event)
-        phase_units = alive(attacker_team) + alive(defender_team)
-        for unit in phase_units:
-            passive_events: List[Dict[str, Any]] = []
-            run_passives_for_timing(
-                "round_start",
-                actor=unit,
-                target=None,
-                attacker_team=attacker_team,
-                defender_team=defender_team,
-                round_no=next_round_no,
-                event_sink=passive_events,
-                rng=rng,
-            )
-            _append_passive_events(events, passive_events)
+        _run_round_start_phase(attacker_team, defender_team, rng, next_round_no, events)
         phase_attackers = _iter_phase_attackers(
             attacker_team, defender_team, rng, priority, battle_engine_version=battle_engine_version
         )
         for actor in phase_attackers:
-            if actor.hp <= 0:
-                continue
-            active_statuses = capture_active_status_effects(actor)
-            active_support = capture_active_support_effects(actor)
-            # 先判定控制状态（眩晕/冻结等）
-            if handle_pre_action_status(actor, events):
-                consume_active_status_effects(actor, active_statuses)
-                consume_active_support_effects(actor, active_support)
-                clear_action_modifiers(attacker_team + defender_team)
-                continue
-            passive_events = []
-            run_passives_for_timing(
-                "action_before",
-                actor=actor,
-                target=None,
-                attacker_team=attacker_team,
-                defender_team=defender_team,
+            _execute_actor_turn(
+                actor,
+                attacker_team,
+                defender_team,
+                rng,
                 round_no=next_round_no,
-                event_sink=passive_events,
-                rng=rng,
+                round_priority=priority,
+                priority_tag=priority,
+                events=events,
+                battle_engine_version=battle_engine_version,
             )
-            _append_passive_events(events, passive_events)
-            # 未被控制的单位，在行动前尝试触发五气朝元（拳类武艺科技）
-            _append_heal_event(events, try_trigger_arena_coop_pre_action_heal(actor))
-            _append_heal_event(
-                events,
-                try_trigger_battle_heal_on_action(actor, rng, battle_engine_version=battle_engine_version),
-            )
-            _append_attack_event(
-                events,
-                _perform_versioned_attack(
-                    actor,
-                    attacker_team,
-                    defender_team,
-                    rng,
-                    round_priority=priority,
-                    battle_engine_version=battle_engine_version,
-                ),
-                priority,
-            )
-            passive_events = []
-            run_passives_for_timing(
-                "action_end",
-                actor=actor,
-                target=None,
-                attacker_team=attacker_team,
-                defender_team=defender_team,
-                round_no=next_round_no,
-                event_sink=passive_events,
-                rng=rng,
-            )
-            _append_passive_events(events, passive_events)
-            consume_active_status_effects(actor, active_statuses)
-            consume_active_support_effects(actor, active_support)
-            clear_action_modifiers(attacker_team + defender_team)
         _append_waiting_units(events, attacker_team, defender_team, priority)
         rounds.append({"round": next_round_no, "lineups": lineups, "events": events, "priority": priority})
         next_round_no += 1

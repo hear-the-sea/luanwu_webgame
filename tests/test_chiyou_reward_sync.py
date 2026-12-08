@@ -10,6 +10,7 @@ from django.apps import apps
 from django.db import connection
 
 from core.exceptions import GuestAlreadyOwnedError, GuestCapacityFullError, InsufficientStockError, ItemNotUsableError
+from core.game_data.item_catalog import load_item_templates_payload
 from gameplay.models import InventoryItem, ItemTemplate
 from gameplay.services.inventory.use import use_inventory_item
 from guests.models import Guest, GuestTemplate, WorldUniqueGuest
@@ -43,7 +44,7 @@ def exchange_world(db, settings, tmp_path, manor_factory):
 
 
 def test_reward_migration_freezes_current_equipment_and_recipe():
-    entries = {row["key"]: row for row in yaml.safe_load((DATA / "item_templates.yaml").read_text())["items"]}
+    entries = {row["key"]: row for row in load_item_templates_payload((DATA / "item_templates.yaml"))["items"]}
     for key, defaults in {**rules.ITEM_DEFAULTS, **equipment_rules.ITEM_DEFAULTS}.items():
         expected = {
             field: value for field, value in entries[key].items() if field not in {"key", "category", "subcategory"}
@@ -275,7 +276,7 @@ def test_actual_chest_draws_seven_armors_blueprint_boots_and_coins_then_forges(e
     stock.delete()
     coin_data = next(
         row
-        for row in yaml.safe_load((DATA / "item_templates.yaml").read_text())["items"]
+        for row in load_item_templates_payload((DATA / "item_templates.yaml"))["items"]
         if row["key"] == "chunqiu_coin"
     )
     ItemTemplate.objects.update_or_create(

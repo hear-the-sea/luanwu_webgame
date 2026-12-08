@@ -25,7 +25,12 @@ from guests.services.skills import (
     collect_non_equipment_skill_attributes,
     has_non_equipment_skill_requirements,
 )
-from guests.utils.equipment_utils import SET_STAT_FIELD_MAP, compute_set_bonus
+from guests.utils.equipment_utils import (
+    SET_STAT_FIELD_MAP,
+    compute_set_bonus,
+    resolve_gear_template_set_info_map,
+    template_has_set_info,
+)
 
 from .bootstrap_assets import RARITY_ORDER, RARITY_RANK
 from .inventory_budget import inventory_daily_cap_limits
@@ -561,6 +566,14 @@ def build_equipment_equip_candidates(
     lineup_power_before = float(strength_before.components["arena_lineup_power"])
     troop_total = float(strength_before.components["troop_total"])
     replacement_threshold = 0.08 + 0.07 * float(development_plan.inertia_bias)
+    involved_templates = [
+        *(preview for _item, preview in equipment_options),
+        *(gear.template for gear in loaded_gear_items),
+    ]
+    base_set_info = resolve_gear_template_set_info_map(involved_templates)
+    option_entries = [
+        (item, preview, template_has_set_info(preview, base_set_info)) for item, preview in equipment_options
+    ]
     for guest in candidate_guests:
         guest_id = int(guest.id)
         equipped = gear_by_guest[guest_id]
@@ -585,7 +598,10 @@ def build_equipment_equip_candidates(
         )
         persisted_state = {field: int(getattr(guest, field) or 0) for field in _PROJECTED_GUEST_FIELDS}
         current_set_bonus = normalize_active_set_bonus(guest.gear_set_bonus)
-        for item, preview in equipment_options:
+        guest_has_set_context = bool(current_set_bonus) or any(
+            template_has_set_info(gear.template, base_set_info) for gear in equipped
+        )
+        for item, preview, preview_has_set in option_entries:
             if guest.level < preview.required_level:
                 continue
             slot = str(preview.slot)
@@ -616,11 +632,16 @@ def build_equipment_equip_candidates(
                 sign=1,
             )
 
-            projected_gears: list[object] = [
-                gear for gear in equipped if not replacing or str(gear.template.slot) != slot
-            ]
-            projected_gears.append(SimpleNamespace(template=preview))
-            new_set_bonus = normalize_active_set_bonus(compute_set_bonus(projected_gears))
+            if guest_has_set_context or preview_has_set:
+                projected_gears: list[object] = [
+                    gear for gear in equipped if not replacing or str(gear.template.slot) != slot
+                ]
+                projected_gears.append(SimpleNamespace(template=preview))
+                new_set_bonus = normalize_active_set_bonus(
+                    compute_set_bonus(projected_gears, base_set_info=base_set_info)
+                )
+            else:
+                new_set_bonus = {}
             _apply_active_set_bonus(
                 projected_state,
                 new_set_bonus,

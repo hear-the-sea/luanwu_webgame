@@ -1,12 +1,9 @@
-# 帮会仓库科技产出配置
+# 帮会仓库科技产出与历史存量兑换白名单配置
 #
 # 配置说明：
-# - tech_key: 科技标识符
-# - levels: 各等级的产出配置
-#   - item_key: 物品标识符
-#   - quantity: 产出数量
-#   - contribution_cost: 兑换所需贡献度
-#   - weekly_personal_limit: 每名成员每周兑换上限，省略表示不限购
+# - <tech_key>: 现役科技标识符（每日按科技等级产出并入库）
+#   - levels: 各等级的产出配置（item_key / quantity / contribution_cost / 可选 weekly_personal_limit）
+# - legacy_exchange_whitelist: 已退役科技的历史存量物品兑换白名单与个人周限购（不再自动产出）
 
 # 装备锻造科技
 equipment:
@@ -142,31 +139,6 @@ equipment:
         contribution_cost: 70
         weekly_personal_limit: 4
 
-# 护院军备科技（已退役，仅保留存量库存兑换白名单与个人周限购；不再自动产出）
-guard:
-  levels:
-    1:
-      - item_key: guild_guard_box_basic
-        quantity: 1
-        contribution_cost: 90
-        weekly_personal_limit: 4
-      - item_key: guild_guard_box_advanced
-        quantity: 1
-        contribution_cost: 180
-        weekly_personal_limit: 3
-      - item_key: guild_guard_box_elite
-        quantity: 1
-        contribution_cost: 260
-        weekly_personal_limit: 2
-      - item_key: guild_guard_box_refined
-        quantity: 1
-        contribution_cost: 320
-        weekly_personal_limit: 1
-      - item_key: guild_guard_box_master
-        quantity: 1
-        contribution_cost: 360
-        weekly_personal_limit: 1
-
 # 武学研习科技
 experience:
   levels:
@@ -301,25 +273,7 @@ experience:
         contribution_cost: 80
         weekly_personal_limit: 4
 
-# 资源补给科技（已退役，仅保留存量库存兑换白名单；不再自动产出）
-resource:
-  levels:
-    1:
-      - item_key: resource_pack_silver
-        quantity: 1
-        contribution_cost: 20
-      - item_key: resource_pack_grain
-        quantity: 1
-        contribution_cost: 20
-      - item_key: resource_pack_mixed
-        quantity: 1
-        contribution_cost: 20
-      - item_key: resource_pack_advanced
-        quantity: 1
-        contribution_cost: 80
-
-# 新科技树产出。旧 gear/guard/resource 规则保留用于兼容历史库存上限显示，
-# 新生产任务只读取科技树中声明的节点键，因此这些旧项不会继续新增库存。
+# 新科技树产出
 hero_fruit_blueprint:
   levels:
     1:
@@ -610,31 +564,6 @@ forging_mechanism_blueprint:
         contribution_cost: 500
         weekly_personal_limit: 4
 
-# 旧版固定图纸产出，仅供兑换升级前已入库的图纸；科技调度不会读取此配置。
-legacy_forging_mechanism_blueprint:
-  levels:
-    1:
-      - item_key: blueprint_xiaoxingjiguanshu
-        quantity: 1
-        contribution_cost: 100
-        weekly_personal_limit: 5
-      - item_key: blueprint_tongchanjiguan
-        quantity: 1
-        contribution_cost: 200
-        weekly_personal_limit: 5
-      - item_key: blueprint_jixiemao
-        quantity: 1
-        contribution_cost: 500
-        weekly_personal_limit: 4
-      - item_key: blueprint_jiguanchuniao
-        quantity: 1
-        contribution_cost: 800
-        weekly_personal_limit: 4
-      - item_key: blueprint_taotieding
-        quantity: 1
-        contribution_cost: 2500
-        weekly_personal_limit: 3
-
 forging_slave_card:
   levels:
     1:
@@ -688,3 +617,33 @@ forging_injury_card:
         quantity: 7
         contribution_cost: 700
         weekly_personal_limit: 4
+
+# ============ 历史存量兑换白名单（已退役科技产物，不再自动产出） ============
+legacy_exchange_whitelist:
+  # 原护院军备科技
+  - item_key: guild_guard_box_basic
+    weekly_personal_limit: 4
+  - item_key: guild_guard_box_advanced
+    weekly_personal_limit: 3
+  - item_key: guild_guard_box_elite
+    weekly_personal_limit: 2
+  - item_key: guild_guard_box_refined
+    weekly_personal_limit: 1
+  - item_key: guild_guard_box_master
+    weekly_personal_limit: 1
+  # 原资源补给科技
+  - item_key: resource_pack_silver
+  - item_key: resource_pack_grain
+  - item_key: resource_pack_mixed
+  - item_key: resource_pack_advanced
+  # 原旧版固定机关图纸产出
+  - item_key: blueprint_xiaoxingjiguanshu
+    weekly_personal_limit: 5
+  - item_key: blueprint_tongchanjiguan
+    weekly_personal_limit: 5
+  - item_key: blueprint_jixiemao
+    weekly_personal_limit: 4
+  - item_key: blueprint_jiguanchuniao
+    weekly_personal_limit: 4
+  - item_key: blueprint_taotieding
+    weekly_personal_limit: 3

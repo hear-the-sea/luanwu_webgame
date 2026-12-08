@@ -33,7 +33,6 @@ from __future__ import annotations
 import logging
 import threading
 from collections import defaultdict
-from datetime import date, timedelta
 from time import monotonic
 from typing import Any
 
@@ -41,7 +40,14 @@ from django.core.cache import cache
 
 from core.utils import task_monitoring_registry
 from core.utils.atomic_cache import increment_counter
-from core.utils.degradation import CELERY_TASK_RETRY, record_degradation
+from core.utils.degradation import _LOCAL_DEGRADED_COUNTERS  # noqa: F401
+from core.utils.degradation import _LOCAL_DEGRADED_COUNTERS_LOCK  # noqa: F401
+from core.utils.degradation import (
+    CELERY_TASK_RETRY,
+    get_local_degraded_counter,
+    record_degradation,
+    record_local_degraded_counter,
+)
 from core.utils.infrastructure import CACHE_INFRASTRUCTURE_EXCEPTIONS
 
 logger = logging.getLogger(__name__)
@@ -75,9 +81,6 @@ _metrics: dict[str, dict[str, int]] = defaultdict(lambda: {field: 0 for field in
 _metrics_lock = threading.Lock()
 _registry_lock = threading.Lock()
 _registered_tasks: dict[str, float] = {}
-_LOCAL_DEGRADED_COUNTERS: dict[str, int] = defaultdict(int)
-_LOCAL_DEGRADED_COUNTERS_LOCK = threading.Lock()
-_LOCAL_DEGRADED_RETENTION_DAYS = 7
 
 
 # ---------------------------------------------------------------------------
@@ -334,22 +337,6 @@ def reset_task_metrics() -> None:
 _DEGRADED_COUNTER_TTL = 86400  # 24 hours
 
 
-def _prune_local_degraded_counters_locked(today: date) -> None:
-    cutoff = today - timedelta(days=_LOCAL_DEGRADED_RETENTION_DAYS - 1)
-    stale_keys: list[str] = []
-    for counter_key in _LOCAL_DEGRADED_COUNTERS:
-        raw_date = counter_key.rsplit(":", 1)[-1]
-        try:
-            entry_date = date.fromisoformat(raw_date)
-        except ValueError:
-            stale_keys.append(counter_key)
-            continue
-        if entry_date < cutoff:
-            stale_keys.append(counter_key)
-    for stale_key in stale_keys:
-        _LOCAL_DEGRADED_COUNTERS.pop(stale_key, None)
-
-
 def increment_degraded_counter(component: str, *, cache_unavailable: bool = False) -> None:
     """
     Increment the degraded-path counter for a named component.
@@ -362,15 +349,13 @@ def increment_degraded_counter(component: str, *, cache_unavailable: bool = Fals
     block the request or WebSocket worker, so those events stay in a small
     process-local counter until the cache is available again.
     """
+    if cache_unavailable:
+        record_local_degraded_counter(component)
+        return
     from django.utils import timezone
 
     today_date = timezone.localdate()
     key = f"degraded:{component}:{today_date.isoformat()}"
-    if cache_unavailable:
-        with _LOCAL_DEGRADED_COUNTERS_LOCK:
-            _prune_local_degraded_counters_locked(today_date)
-            _LOCAL_DEGRADED_COUNTERS[key] += 1
-        return
     try:
         increment_counter(key, ttl=_DEGRADED_COUNTER_TTL)
     except CACHE_INFRASTRUCTURE_EXCEPTIONS:
@@ -387,8 +372,7 @@ def get_degraded_counter(component: str, *, date_str: str | None = None) -> int:
     if date_str is None:
         date_str = timezone.localdate().isoformat()
     key = f"degraded:{component}:{date_str}"
-    with _LOCAL_DEGRADED_COUNTERS_LOCK:
-        local_count = _LOCAL_DEGRADED_COUNTERS.get(key, 0)
+    local_count = get_local_degraded_counter(component, date_str=date_str)
     try:
         value = cache.get(key)
         return int(value or 0) + local_count

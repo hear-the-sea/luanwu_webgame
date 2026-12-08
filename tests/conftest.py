@@ -134,6 +134,16 @@ def _reset_bootstrap_catalog_cache():
 
 
 @pytest.fixture(autouse=True)
+def _reset_gear_template_set_info_cache():
+    """逐测试清理进程内装备基础套装元数据缓存，避免事务回滚或批量更新污染其他用例。"""
+    from guests.utils.equipment_utils import clear_gear_template_set_info_cache
+
+    clear_gear_template_set_info_cache()
+    yield
+    clear_gear_template_set_info_cache()
+
+
+@pytest.fixture(autouse=True)
 def _reset_stats_cache_circuit():
     from gameplay.selectors import stats
 

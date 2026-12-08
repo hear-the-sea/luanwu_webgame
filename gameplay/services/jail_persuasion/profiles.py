@@ -11,6 +11,7 @@ from typing import Any
 
 from django.conf import settings
 
+from core.config import RARITY_ORDER
 from core.utils.jail_persuasion_copy_contract import PUBLISHED_COPY_KEYS
 from core.utils.yaml_loader import load_yaml_data
 
@@ -370,7 +371,7 @@ def normalize_profiles(raw: Any) -> dict[str, Any]:
                 minimum=0,
                 maximum=8,
             )
-            for rarity in ("black", "gray", "green", "red", "blue", "purple", "orange")
+            for rarity in RARITY_ORDER
         },
         "black_hermit": _require_int(
             difficulty_raw.get("black_hermit"),
@@ -508,7 +509,7 @@ def normalize_profiles(raw: Any) -> dict[str, Any]:
                 minimum=0,
                 maximum=100,
             )
-            for rarity in ("black", "gray", "green", "red", "blue", "purple", "orange")
+            for rarity in RARITY_ORDER
         },
         "black_hermit_penalty": _require_int(
             success_probability_raw.get("black_hermit_penalty"),

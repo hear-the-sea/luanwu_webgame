@@ -322,6 +322,8 @@ UNSAFE_TEMPLATE_KEY_FALLBACK_RE = re.compile(r"\|default(?:_if_none)?:\s*(?:[A-Z
 VISIBLE_TEXT_ATTRIBUTES = {"title", "alt", "placeholder", "aria-label"}
 PRESENTATION_FALLBACK_FILES = (
     "battle/troops.py",
+    "battle/report_presentation.py",
+    "battle/report_rewards.py",
     "battle/view_helpers.py",
     "gameplay/models/items.py",
     "gameplay/selectors/arena/common.py",

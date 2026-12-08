@@ -1,27 +1,24 @@
 """
 Item usage logic (warehouse-usable items + guest-target items).
 
-This module depends on the core inventory operations in `core.py`.
+This module orchestrates item locking, validation, and dispatch while delegating
+specialized domains to `payload_validation.py`, `guest_summon.py`, and `loot_boxes.py`.
 """
 
 from __future__ import annotations
 
 import logging
-import math
-from typing import Any, Callable, Dict, List
+from typing import Any, Callable, Dict
 
 from django.db import transaction
 from django.db.models import F
 
 from common.utils.random_utils import weighted_random_choice
 from core.exceptions import (
-    GuestAlreadyOwnedError,
-    GuestCapacityFullError,
     ItemNotConfiguredError,
     ItemNotFoundError,
     ItemNotUsableError,
     ItemResourceOverflowConfirmationRequired,
-    NoTemplateAvailableError,
 )
 from gameplay.models import InventoryItem, ItemTemplate, Manor, ResourceEvent, ResourceType
 from gameplay.services.resources import grant_resources, grant_resources_locked, preview_resource_grant
@@ -34,27 +31,37 @@ from .core import (
     add_items_to_inventory_locked,
     consume_inventory_item_for_manor_locked,
     consume_inventory_item_locked,
-    inventory_use_source_is_bound,
     validate_inventory_item_group,
 )
-from .guest_items import (  # noqa: F401
-    use_guest_disguise_card,
-    use_guest_rarity_upgrade_item,
-    use_guest_rebirth_card,
-    use_soul_container,
-    use_super_guest_disguise_card,
-    use_xidianka,
-    use_xisuidan,
+from .guest_summon import apply_guest_summon, apply_super_guest_summon
+from .loot_boxes import apply_loot_box_batch
+from .payload_validation import (
+    RESOURCE_LABELS,
+    ItemUseContext,
+    build_resource_overflow_confirmation_message,
+    build_resource_overflow_confirmation_snapshot,
+    format_resource_grant_message,
+)
+from .payload_validation import format_resource_parts as _format_resource_parts  # noqa: F401
+from .payload_validation import (
+    normalize_granted_resource_mapping,
+    normalize_non_empty_string,
+    normalize_optional_tool_action,
+    normalize_positive_config_int,
+)
+from .payload_validation import normalize_random_item_groups as _normalize_random_item_groups  # noqa: F401
+from .payload_validation import (
+    normalize_required_item_pool_config,
+    normalize_resource_reward_mapping,
+    require_effect_payload_dict,
 )
 from .random_source import inventory_random
 
 logger = logging.getLogger(__name__)
 
-ItemEffectHandler = Callable[[InventoryItem], dict[str, Any]]
+ItemEffectHandler = Callable[[InventoryItem, ItemUseContext], dict[str, Any]]
 
 MAX_LOOT_BOX_BATCH_OPEN = 10
-
-RESOURCE_LABELS = dict(ResourceType.choices)
 
 # 不在仓库使用的物品提示信息
 NON_WAREHOUSE_MESSAGES: dict[str, str] = {
@@ -64,177 +71,13 @@ NON_WAREHOUSE_MESSAGES: dict[str, str] = {
 }
 
 
-def _require_effect_payload_dict(item: InventoryItem) -> dict[str, Any]:
-    payload = item.template.effect_payload
-    if payload is None:
-        return {}
-    if not isinstance(payload, dict):
-        raise ItemNotConfiguredError("effect_payload 配置异常")
-    return payload
-
-
-def _normalize_non_empty_string(raw: Any, *, field_name: str) -> str:
-    if not isinstance(raw, str) or not raw.strip():
-        raise ItemNotConfiguredError(f"{field_name} 配置异常")
-    return raw.strip()
-
-
-def _normalize_positive_config_int(raw: Any, *, field_name: str) -> int:
-    if isinstance(raw, bool):
-        raise ItemNotConfiguredError(f"{field_name} 配置异常")
-    try:
-        value = int(raw)
-    except (TypeError, ValueError) as exc:
-        raise ItemNotConfiguredError(f"{field_name} 配置异常") from exc
-    if value <= 0:
-        raise ItemNotConfiguredError(f"{field_name} 配置异常")
-    return value
-
-
-def _normalize_non_empty_string_list(raw: Any, *, field_name: str) -> list[str]:
-    if not isinstance(raw, list):
-        raise ItemNotConfiguredError(f"{field_name} 配置异常")
-    normalized: list[str] = []
-    for entry in raw:
-        normalized.append(_normalize_non_empty_string(entry, field_name=field_name))
-    return normalized
-
-
-def _normalize_weighted_item_choices(
-    raw: Any, *, field_name: str, allow_quantity: bool = False
-) -> list[dict[str, int | str]]:
-    if not isinstance(raw, list) or not raw:
-        raise ItemNotConfiguredError(f"{field_name} 配置异常")
-
-    normalized: list[dict[str, int | str]] = []
-    for entry in raw:
-        if not isinstance(entry, dict):
-            raise ItemNotConfiguredError(f"{field_name} 配置异常")
-        normalized.append(
-            {
-                "item_key": _normalize_non_empty_string(entry.get("item_key"), field_name=field_name),
-                "weight": _normalize_positive_config_int(entry.get("weight"), field_name=field_name),
-            }
-        )
-        if allow_quantity and "quantity" in entry:
-            quantity = entry["quantity"]
-            if isinstance(quantity, bool) or not isinstance(quantity, int) or quantity <= 0:
-                raise ItemNotConfiguredError(f"{field_name} 配置异常")
-            normalized[-1]["quantity"] = quantity
-    return normalized
-
-
-def _normalize_non_negative_config_int(raw: Any, *, field_name: str) -> int:
-    if isinstance(raw, bool):
-        raise ItemNotConfiguredError(f"{field_name} 配置异常")
-    try:
-        value = int(raw)
-    except (TypeError, ValueError) as exc:
-        raise ItemNotConfiguredError(f"{field_name} 配置异常") from exc
-    if value < 0:
-        raise ItemNotConfiguredError(f"{field_name} 配置异常")
-    return value
-
-
-def _normalize_optional_tool_action(payload: dict[str, Any]) -> str | None:
-    action = payload.get("action")
-    if action is None:
-        return None
-    return _normalize_non_empty_string(action, field_name="action")
-
-
-def _normalize_resource_reward_mapping(raw: Any, *, field_name: str) -> dict[str, int]:
-    if raw is None:
-        return {}
-    if not isinstance(raw, dict):
-        raise ItemNotConfiguredError(f"{field_name} 配置异常")
-    normalized: dict[str, int] = {}
-    for resource_key, raw_amount in raw.items():
-        normalized_key = _normalize_non_empty_string(resource_key, field_name=field_name)
-        normalized[normalized_key] = _normalize_non_negative_config_int(raw_amount, field_name=field_name)
-    return normalized
-
-
-def _normalize_item_reward_entries(raw: Any, *, field_name: str) -> list[dict[str, int | str]]:
-    if raw is None:
-        return []
-    if not isinstance(raw, list):
-        raise ItemNotConfiguredError(f"{field_name} 配置异常")
-
-    normalized: list[dict[str, int | str]] = []
-    for entry in raw:
-        if not isinstance(entry, dict):
-            raise ItemNotConfiguredError(f"{field_name} 配置异常")
-        item_key = _normalize_non_empty_string(entry.get("item_key"), field_name=field_name)
-        min_quantity = _normalize_non_negative_config_int(entry.get("min_quantity", 1), field_name=field_name)
-        max_quantity = _normalize_non_negative_config_int(
-            entry.get("max_quantity", min_quantity), field_name=field_name
-        )
-        if max_quantity < min_quantity:
-            raise ItemNotConfiguredError(f"{field_name} 配置异常")
-        normalized.append(
-            {
-                "item_key": item_key,
-                "min_quantity": min_quantity,
-                "max_quantity": max_quantity,
-            }
-        )
-    return normalized
-
-
-def _normalize_granted_resource_mapping(raw: Any, *, contract_name: str) -> dict[str, int]:
-    if not isinstance(raw, dict):
-        raise AssertionError(f"invalid {contract_name}: {raw!r}")
-    normalized: dict[str, int] = {}
-    for resource_key, raw_amount in raw.items():
-        if not isinstance(resource_key, str) or not resource_key.strip():
-            raise AssertionError(f"invalid {contract_name} resource key: {resource_key!r}")
-        if raw_amount is None or isinstance(raw_amount, bool) or not isinstance(raw_amount, int):
-            raise AssertionError(f"invalid {contract_name} amount: {raw_amount!r}")
-        if raw_amount < 0:
-            raise AssertionError(f"invalid {contract_name} amount: {raw_amount!r}")
-        normalized[resource_key.strip()] = raw_amount
-    return normalized
-
-
-def _collect_weighted_template_choices(choices: list) -> tuple[list[str], list[int]]:
-    template_keys: List[str] = []
-    weights: List[int] = []
-    for entry in choices:
-        if not isinstance(entry, dict):
-            # Payload is developer-controlled; misconfig should not silently change behavior.
-            raise ItemNotConfiguredError("门客召唤卡 choices 配置异常")
-        template_key = _normalize_non_empty_string(entry.get("template_key"), field_name="choices")
-        weight = _normalize_positive_config_int(entry.get("weight"), field_name="choices")
-        template_keys.append(template_key)
-        weights.append(weight)
-    return template_keys, weights
-
-
-def _weighted_choose_template_key(template_keys: List[str], weights: List[int]) -> str:
-    total_weight = sum(weights)
-    roll = inventory_random.random() * total_weight
-    chosen_key = template_keys[-1]
-    cumulative = 0
-    for template_key, weight in zip(template_keys, weights):
-        cumulative += weight
-        if roll < cumulative:
-            chosen_key = template_key
-            break
-    return chosen_key
-
-
-def _ensure_guest_capacity(manor: Manor) -> None:
-    if manor.active_guest_count >= manor.guest_capacity:
-        raise GuestCapacityFullError()
-
-
 def _consume_single_required_item_locked(
     manor: Manor,
     normalized_key: str,
     amount: int,
     *,
     source_item: InventoryItem | None = None,
+    source_is_bound: bool = False,
 ) -> int:
     if (
         source_item is not None
@@ -248,7 +91,7 @@ def _consume_single_required_item_locked(
         source_item.refresh_from_db(fields=["quantity", "bound_quantity"])
         if source_item.quantity < amount + 1:
             raise InsufficientStockError(source_item.template.name, amount + 1, source_item.quantity)
-        reserved_bound = int(inventory_use_source_is_bound(source_item))
+        reserved_bound = int(source_is_bound)
         bound_amount = min(max(0, source_item.bound_quantity - reserved_bound), amount)
         bound_used = 0
         if bound_amount:
@@ -259,28 +102,15 @@ def _consume_single_required_item_locked(
     return consume_inventory_item_for_manor_locked(manor, normalized_key, amount)
 
 
-def _normalize_required_item_pool_config(payload: dict[str, Any]) -> tuple[int, list[str]] | None:
-    pool = payload.get("required_item_pool")
-    if pool is None:
-        return None
-    if not isinstance(pool, dict):
-        raise ItemNotConfiguredError("required_item_pool 配置异常")
-    total_quantity = _normalize_positive_config_int(pool.get("total_quantity"), field_name="required_item_pool")
-    raw_keys = _normalize_non_empty_string_list(pool.get("item_keys"), field_name="required_item_pool")
-    item_keys = list(dict.fromkeys(raw_keys))
-    if not item_keys or len(item_keys) != len(raw_keys):
-        raise ItemNotConfiguredError("required_item_pool 配置异常")
-    return total_quantity, item_keys
-
-
 def _consume_required_item_pool_locked(
     manor: Manor,
     payload: dict[str, Any],
     *,
     bound_counts: dict[str, int] | None = None,
     source_item: InventoryItem | None = None,
+    context: ItemUseContext | None = None,
 ) -> bool:
-    pool_config = _normalize_required_item_pool_config(payload)
+    pool_config = normalize_required_item_pool_config(payload)
     if pool_config is None:
         return False
 
@@ -290,7 +120,8 @@ def _consume_required_item_pool_locked(
     total_quantity, allowed_keys = pool_config
     allowed_set = set(allowed_keys)
     item_name = source_item.template.name if source_item is not None else "召唤道具"
-    raw_selection = getattr(source_item, "_required_item_pool_consumption", None) if source_item is not None else None
+    raw_selection = context.required_item_pool_consumption if context is not None else None
+    source_is_bound = context.source_is_bound if context is not None else False
 
     consumption_plan: dict[str, int] = {}
     if raw_selection is not None:
@@ -357,6 +188,7 @@ def _consume_required_item_pool_locked(
             item_key,
             amount,
             source_item=source_item,
+            source_is_bound=source_is_bound,
         )
         if bound_counts is not None:
             bound_counts[item_key] = bound_counts.get(item_key, 0) + bound_used
@@ -370,8 +202,10 @@ def _consume_required_items_locked(
     *,
     bound_counts: dict[str, int] | None = None,
     source_item: InventoryItem | None = None,
+    context: ItemUseContext | None = None,
 ) -> bool:
     required_items = payload.get("required_items")
+    source_is_bound = context.source_is_bound if context is not None else False
     used_bound_material = False
     if required_items is not None:
         if not isinstance(required_items, dict):
@@ -380,8 +214,8 @@ def _consume_required_items_locked(
 
         normalized_items: list[tuple[str, int]] = []
         for item_key, raw_amount in required_items.items():
-            normalized_key = _normalize_non_empty_string(item_key, field_name="required_items")
-            amount = _normalize_positive_config_int(raw_amount, field_name="required_items")
+            normalized_key = normalize_non_empty_string(item_key, field_name="required_items")
+            amount = normalize_positive_config_int(raw_amount, field_name="required_items")
             normalized_items.append((normalized_key, amount))
         for normalized_key, amount in sorted(normalized_items, key=lambda pair: pair[0]):
             bound_used = _consume_single_required_item_locked(
@@ -389,6 +223,7 @@ def _consume_required_items_locked(
                 normalized_key,
                 amount,
                 source_item=source_item,
+                source_is_bound=source_is_bound,
             )
             if bound_counts is not None:
                 bound_counts[normalized_key] = bound_used
@@ -399,6 +234,7 @@ def _consume_required_items_locked(
         payload,
         bound_counts=bound_counts,
         source_item=source_item,
+        context=context,
     )
     return used_bound_material or used_pool_bound
 
@@ -418,8 +254,8 @@ def _grant_item_resources(
             ResourceEvent.Reason.ITEM_USE,
             sync_production=False,
         )
-        credited = _normalize_granted_resource_mapping(credited_raw, contract_name="inventory resource grant result")
-        overflow = _normalize_granted_resource_mapping(overflow_raw, contract_name="inventory resource overflow result")
+        credited = normalize_granted_resource_mapping(credited_raw, contract_name="inventory resource grant result")
+        overflow = normalize_granted_resource_mapping(overflow_raw, contract_name="inventory resource overflow result")
         # 粮食也有可交易的库存行；绑定资源包的实际入账数量必须继承绑定，
         # 容量溢出的部分没有进入库存，不能增加绑定数量。
         if is_bound and credited.get("grain", 0):
@@ -440,7 +276,7 @@ def _grant_item_resources(
         ResourceEvent.Reason.ITEM_USE,
         sync_production=False,
     )
-    credited = _normalize_granted_resource_mapping(credited_raw, contract_name="inventory resource grant result")
+    credited = normalize_granted_resource_mapping(credited_raw, contract_name="inventory resource grant result")
     overflow = {
         resource: amount - credited.get(resource, 0)
         for resource, amount in payload.items()
@@ -449,116 +285,10 @@ def _grant_item_resources(
     return credited, overflow
 
 
-def _format_resource_parts(resources: dict[str, int]) -> list[str]:
-    return [f"{RESOURCE_LABELS.get(key, '未知资源')}+{value}" for key, value in resources.items()]
-
-
-def _format_resource_grant_message(credited: dict[str, int], overflow: dict[str, int]) -> str:
-    credited_text = "、".join(_format_resource_parts(credited)) if credited else "无"
-    message = f"实际获得：{credited_text}"
-    if overflow:
-        message += f"；因容量上限未获得：{'、'.join(_format_resource_parts(overflow))}"
-    return message
-
-
-def _build_resource_overflow_confirmation_message(
-    *,
-    item_name: str,
-    requested: dict[str, int],
-    credited: dict[str, int],
-    overflow: dict[str, int],
-) -> str:
-    requested_text = "、".join(_format_resource_parts(requested))
-    credited_text = "、".join(_format_resource_parts(credited)) if credited else "无"
-    overflow_text = "、".join(_format_resource_parts(overflow))
-    return (
-        f"「{item_name}」包含：{requested_text}。"
-        f"当前可实际获得：{credited_text}；因容量上限将无法获得：{overflow_text}。"
-        "道具仍会消耗1个，是否继续使用？"
-    )
-
-
-def _build_resource_overflow_confirmation_snapshot(
-    item: InventoryItem,
-    requested: dict[str, int],
-    credited: dict[str, int],
-    overflow: dict[str, int],
-) -> dict[str, object]:
-    return {
-        "item_id": item.pk,
-        "manor_id": item.manor_id,
-        "item_quantity": item.quantity,
-        "source_binding_mode": getattr(item, "_use_binding_mode", None),
-        "requested_resources": requested,
-        "credited_resources": credited,
-        "overflow_resources": overflow,
-    }
-
-
-def _normalize_probability(value: Any, *, field_name: str) -> float:
-    """Normalize probability config to [0, 1]. Supports 0.1 or 10 (percent)."""
-    if value is None or value == "":
-        return 0.0
-    if isinstance(value, bool):
-        raise ItemNotConfiguredError(f"{field_name} 配置异常")
-
-    try:
-        prob = float(value)
-    except (TypeError, ValueError):
-        raise ItemNotConfiguredError(f"{field_name} 配置异常")
-    if not math.isfinite(prob):
-        raise ItemNotConfiguredError(f"{field_name} 配置异常")
-
-    if prob < 0:
-        raise ItemNotConfiguredError(f"{field_name} 配置异常")
-    if prob > 1:
-        if prob <= 100:
-            prob = prob / 100.0
-        else:
-            raise ItemNotConfiguredError(f"{field_name} 配置异常")
-    return prob
-
-
-def _normalize_random_item_groups(raw: Any, *, field_name: str) -> list[dict[str, Any]]:
-    if raw is None:
-        return []
-    if not isinstance(raw, list):
-        raise ItemNotConfiguredError(f"{field_name} 配置异常")
-
-    normalized: list[dict[str, Any]] = []
-    for entry in raw:
-        if not isinstance(entry, dict) or "chance" not in entry:
-            raise ItemNotConfiguredError(f"{field_name} 配置异常")
-        try:
-            chance = _normalize_probability(entry.get("chance"), field_name=field_name)
-            min_quantity = _normalize_non_negative_config_int(
-                entry.get("min_quantity", 1),
-                field_name=field_name,
-            )
-            max_quantity = _normalize_non_negative_config_int(
-                entry.get("max_quantity", min_quantity),
-                field_name=field_name,
-            )
-            choices = _normalize_weighted_item_choices(entry.get("choices"), field_name=field_name, allow_quantity=True)
-        except ItemNotConfiguredError as exc:
-            raise ItemNotConfiguredError(f"{field_name} 配置异常") from exc
-        if max_quantity < min_quantity:
-            raise ItemNotConfiguredError(f"{field_name} 配置异常")
-        normalized.append(
-            {
-                "chance": chance,
-                "min_quantity": min_quantity,
-                "max_quantity": max_quantity,
-                "choices": choices,
-            }
-        )
-    return normalized
-
-
-def _apply_resource_pack(item: InventoryItem) -> Dict[str, Any]:
+def _apply_resource_pack(item: InventoryItem, context: ItemUseContext) -> Dict[str, Any]:
     """使用资源包，发放资源奖励。"""
-    normalized_payload = _normalize_resource_reward_mapping(
-        _require_effect_payload_dict(item),
+    normalized_payload = normalize_resource_reward_mapping(
+        require_effect_payload_dict(item),
         field_name="effect_payload",
     )
     if not normalized_payload:
@@ -567,13 +297,13 @@ def _apply_resource_pack(item: InventoryItem) -> Dict[str, Any]:
         item.manor,
         normalized_payload,
         item.template.name,
-        is_bound=inventory_use_source_is_bound(item),
+        is_bound=context.source_is_bound,
     )
     return {
         **granted_resources,
         "credited_resources": granted_resources,
         "overflow_resources": overflow_resources,
-        "_message": _format_resource_grant_message(granted_resources, overflow_resources),
+        "_message": format_resource_grant_message(granted_resources, overflow_resources),
     }
 
 
@@ -581,11 +311,10 @@ def _apply_peace_shield(item: InventoryItem) -> Dict[str, Any]:
     """使用免战牌，激活保护状态。"""
     from gameplay.services.raid import activate_peace_shield
 
-    payload = _require_effect_payload_dict(item)
-    duration = _normalize_positive_config_int(payload.get("duration"), field_name="duration")
+    payload = require_effect_payload_dict(item)
+    duration = normalize_positive_config_int(payload.get("duration"), field_name="duration")
 
-    manor = item.manor
-    activate_peace_shield(manor, duration)
+    activate_peace_shield(item.manor, duration)
     hours = duration // 3600
     return {
         "duration_seconds": duration,
@@ -596,8 +325,8 @@ def _apply_peace_shield(item: InventoryItem) -> Dict[str, Any]:
 
 def _apply_restore_action_points(item: InventoryItem) -> Dict[str, Any]:
     """Restore the manor's action points, capped at the configured maximum."""
-    payload = _require_effect_payload_dict(item)
-    amount = _normalize_positive_config_int(payload.get("amount"), field_name="amount")
+    payload = require_effect_payload_dict(item)
+    amount = normalize_positive_config_int(payload.get("amount"), field_name="amount")
     before = get_current_action_points(item.manor)
     after = restore_action_points(item.manor, amount)
     gained = max(0, after - before)
@@ -609,11 +338,11 @@ def _apply_restore_action_points(item: InventoryItem) -> Dict[str, Any]:
     }
 
 
-def _apply_item_synthesis(item: InventoryItem) -> Dict[str, Any]:
+def _apply_item_synthesis(item: InventoryItem, context: ItemUseContext) -> Dict[str, Any]:
     """Consume the configured recipe inputs and grant the configured item output."""
-    payload = _require_effect_payload_dict(item)
-    result_key = _normalize_non_empty_string(payload.get("result_item_key"), field_name="result_item_key")
-    result_quantity = _normalize_positive_config_int(
+    payload = require_effect_payload_dict(item)
+    result_key = normalize_non_empty_string(payload.get("result_item_key"), field_name="result_item_key")
+    result_quantity = normalize_positive_config_int(
         payload.get("result_quantity", 1),
         field_name="result_quantity",
     )
@@ -631,13 +360,13 @@ def _apply_item_synthesis(item: InventoryItem) -> Dict[str, Any]:
     ):
         from core.exceptions import InsufficientStockError
 
-        same_item_cost = _normalize_positive_config_int(required_items[item.template.key], field_name="required_items")
+        same_item_cost = normalize_positive_config_int(required_items[item.template.key], field_name="required_items")
         if item.quantity < same_item_cost + 1:
             raise InsufficientStockError(item.template.name, same_item_cost + 1, item.quantity)
-    source_is_bound = inventory_use_source_is_bound(item)
+    source_is_bound = context.source_is_bound
     bound_counts: dict[str, int] = {}
     used_bound_material = _consume_required_items_locked(
-        item.manor, payload, bound_counts=bound_counts, source_item=item
+        item.manor, payload, bound_counts=bound_counts, source_item=item, context=context
     )
     output_is_bound = source_is_bound or used_bound_material
     if str(result_template.effect_type).startswith("equip_"):
@@ -658,221 +387,22 @@ def _apply_item_synthesis(item: InventoryItem) -> Dict[str, Any]:
     }
 
 
-def _apply_guest_summon(item: InventoryItem) -> Dict[str, Any]:
-    """
-    使用门客召唤卡：按权重随机获得一个门客模板并直接加入聚贤庄。
-    """
-    payload = _require_effect_payload_dict(item)
-    choices = payload.get("choices")
-    if not isinstance(choices, list):
-        raise ItemNotConfiguredError("choices 配置异常")
-
-    template_keys, weights = _collect_weighted_template_choices(choices)
-    if not template_keys:
-        raise ItemNotConfiguredError("choices 配置异常")
-
-    player_choice = payload.get("player_choice", False)
-    if not isinstance(player_choice, bool):
-        raise ItemNotConfiguredError("player_choice 配置异常")
-    selected_key = getattr(item, "_selected_guest_template_key", None)
-    if player_choice:
-        if not isinstance(selected_key, str) or selected_key not in template_keys:
-            raise ItemNotUsableError(item.template.name, message="请选择有效的兑换门客")
-        chosen_key = selected_key
-    else:
-        if selected_key is not None:
-            raise ItemNotUsableError(item.template.name, message="此物品不支持选择兑换门客")
-        chosen_key = _weighted_choose_template_key(template_keys, weights)
-
-    manor = item.manor
-    _ensure_guest_capacity(manor)
-
-    from guests.models import GuestTemplate
-    from guests.services.recruitment_guests import build_recruitment_custom_name, create_guest_from_template
-    from guests.services.template_identity import get_owned_non_repeatable_template_ids
-    from guests.services.training import ensure_auto_training
-    from guests.services.world_unique import (
-        claim_world_unique_guest_from_scroll,
-        is_world_unique_summon_source,
-        is_world_unique_template,
-    )
-
-    template = GuestTemplate.objects.filter(key=chosen_key).first()
-    if not template:
-        raise ItemNotConfiguredError(f"门客模板不存在: {chosen_key}")
-
-    if is_world_unique_template(template) and not is_world_unique_summon_source(item.template.key, template.key):
-        raise ItemNotUsableError(
-            template.name,
-            message="全服唯一门客只能通过专属召唤卷轴获得",
-        )
-
-    exclusive_template_keys_raw = payload.get("exclusive_template_keys")
-    normalized_exclusive_keys: list[str] = []
-    if exclusive_template_keys_raw is not None:
-        normalized_exclusive_keys = _normalize_non_empty_string_list(
-            exclusive_template_keys_raw,
-            field_name="exclusive_template_keys",
-        )
-        if normalized_exclusive_keys:
-            exclusive_template_ids = set(
-                GuestTemplate.objects.filter(key__in=normalized_exclusive_keys).values_list("id", flat=True)
-            )
-            if manor.guests.filter(
-                template__key__in=normalized_exclusive_keys
-            ).exists() or exclusive_template_ids & get_owned_non_repeatable_template_ids(manor.id):
-                raise GuestAlreadyOwnedError(template)
-
-    _consume_required_items_locked(manor, payload, source_item=item)
-
-    summon_rng = inventory_random.Random()
-    custom_name = build_recruitment_custom_name(template, summon_rng)
-    if is_world_unique_template(template):
-        guest = claim_world_unique_guest_from_scroll(
-            manor,
-            item.template.key,
-            template,
-            custom_name=custom_name,
-            rng=summon_rng,
-        )
-    else:
-        guest = create_guest_from_template(
-            manor=manor,
-            template=template,
-            custom_name=custom_name,
-            rng=summon_rng,
-            assign_fallback_avatar=True,
-        )
-        ensure_auto_training(guest)
-
-    rarity_display = template.get_rarity_display()
-    return {
-        "获得门客": guest.display_name,
-        "稀有度": rarity_display,
-        "全服唯一": is_world_unique_template(template),
-        "_message": f"获得门客 {guest.display_name}（{rarity_display}）",
-    }
-
-
-def _apply_super_guest_summon(item: InventoryItem) -> Dict[str, Any]:
-    """从当前在野且本庄园尚未拥有的可招募橙色门客中随机召唤一名。"""
-    from guests.models import GuestRarity
-    from guests.services.recruitment_guests import build_recruitment_custom_name, create_guest_from_template
-    from guests.services.recruitment_templates import _get_recruitable_templates_by_rarity
-    from guests.services.template_identity import get_owned_non_repeatable_template_ids
-    from guests.services.training import ensure_auto_training
-    from guests.services.world_unique import (
-        claim_recruitable_world_unique_guest_locked,
-        get_occupied_world_unique_template_ids,
-        is_world_unique_template,
-    )
-
-    manor = item.manor
-    _ensure_guest_capacity(manor)
-
-    templates_by_rarity = _get_recruitable_templates_by_rarity(include_world_unique=True)
-    recruitable_orange_templates = [
-        template
-        for template in templates_by_rarity.get(GuestRarity.ORANGE, [])
-        if template.recruitable and not template.is_hermit
-    ]
-    owned_template_ids = get_owned_non_repeatable_template_ids(manor.id)
-    occupied_unique_ids = get_occupied_world_unique_template_ids()
-    available_templates = [
-        template
-        for template in recruitable_orange_templates
-        if template.id not in owned_template_ids and template.id not in occupied_unique_ids
-    ]
-    if not available_templates:
-        raise NoTemplateAvailableError("当前全服已无在野的可招募橙色门客")
-
-    summon_rng = inventory_random.Random()
-    remaining_templates = list(available_templates)
-    skipped_unique_templates: list[Any] = []
-    guest = None
-    chosen_template = None
-    # 首轮随机探测使用 skip_locked=True，避免并发随机顺序探测 WorldUniqueGuest 行产生 AB-BA 死锁。
-    while remaining_templates:
-        template = inventory_random.choice(remaining_templates)
-        if is_world_unique_template(template):
-            claimed = claim_recruitable_world_unique_guest_locked(
-                manor,
-                template,
-                custom_name=build_recruitment_custom_name(template, summon_rng),
-                rng=summon_rng,
-                grant_skills=True,
-                assign_fallback_avatar=True,
-                skip_locked=True,
-            )
-            if claimed is not None:
-                guest = claimed
-                chosen_template = template
-                break
-            skipped_unique_templates.append(template)
-            remaining_templates = [candidate for candidate in remaining_templates if candidate.id != template.id]
-            continue
-
-        guest = create_guest_from_template(
-            manor=manor,
-            template=template,
-            custom_name=build_recruitment_custom_name(template, summon_rng),
-            rng=summon_rng,
-            assign_fallback_avatar=True,
-        )
-        chosen_template = template
-        break
-
-    # 若首轮因并发锁跳过而未命中，按 template_id 升序做一次稳定阻塞兜底，杜绝锁序交叉与误报空池。
-    if guest is None and skipped_unique_templates:
-        for template in sorted(skipped_unique_templates, key=lambda item_tpl: int(item_tpl.id)):
-            claimed = claim_recruitable_world_unique_guest_locked(
-                manor,
-                template,
-                custom_name=build_recruitment_custom_name(template, summon_rng),
-                rng=summon_rng,
-                grant_skills=True,
-                assign_fallback_avatar=True,
-                skip_locked=False,
-            )
-            if claimed is not None:
-                guest = claimed
-                chosen_template = template
-                break
-
-    if guest is None or chosen_template is None:
-        raise NoTemplateAvailableError("当前全服已无在野的可招募橙色门客")
-
-    ensure_auto_training(guest)
-
-    rarity_display = chosen_template.get_rarity_display()
-    result: Dict[str, Any] = {
-        "获得门客": guest.display_name,
-        "稀有度": rarity_display,
-        "_message": f"获得门客 {guest.display_name}（{rarity_display}）",
-    }
-    if is_world_unique_template(chosen_template):
-        result["全服唯一"] = True
-    return result
-
-
-def _apply_tool(item: InventoryItem) -> Dict[str, Any]:
-    """
-    使用道具类物品（统一 effect_type=tool）。
-    """
-    payload = _require_effect_payload_dict(item)
-    normalized_action = _normalize_optional_tool_action(payload)
+def _apply_tool(item: InventoryItem, context: ItemUseContext) -> Dict[str, Any]:
+    """使用道具类物品（统一 effect_type=tool）。"""
+    payload = require_effect_payload_dict(item)
+    normalized_action = normalize_optional_tool_action(payload)
     if normalized_action == "heal_all_guests":
         from .manor_healing import heal_manor_guests_locked
 
         return heal_manor_guests_locked(item, payload.get("hp"))
     if normalized_action == "temporary_resource_production_boost":
-        resource_type = _normalize_non_empty_string(payload.get("resource_type"), field_name="resource_type")
+        resource_type = normalize_non_empty_string(payload.get("resource_type"), field_name="resource_type")
         if resource_type not in {ResourceType.GRAIN, ResourceType.SILVER}:
             raise ItemNotConfiguredError("resource_type 配置异常")
-        bonus_percent = _normalize_positive_config_int(payload.get("bonus_percent"), field_name="bonus_percent")
+        bonus_percent = normalize_positive_config_int(payload.get("bonus_percent"), field_name="bonus_percent")
         if bonus_percent > 100:
             raise ItemNotConfiguredError("bonus_percent 配置异常")
-        duration_hours = _normalize_positive_config_int(payload.get("duration_hours"), field_name="duration_hours")
+        duration_hours = normalize_positive_config_int(payload.get("duration_hours"), field_name="duration_hours")
         from gameplay.services.resources import activate_resource_production_boost_locked
 
         buff = activate_resource_production_boost_locked(
@@ -914,19 +444,23 @@ def _apply_tool(item: InventoryItem) -> Dict[str, Any]:
             "transfer_target_silver": use_silver_transfer_card,
             "sheep_wrath_target": use_sheep_wrath_card,
         }
-        return target_handlers[normalized_action](item)
+        return target_handlers[normalized_action](item, target_manor=context.target_manor)
     if normalized_action == "summon_guest":
-        return _apply_guest_summon(item)
+        return apply_guest_summon(
+            item,
+            context=context,
+            rng=inventory_random,
+            consume_required_items_fn=_consume_required_items_locked,
+        )
     if normalized_action == SUPER_GUEST_SUMMON_ACTION:
-        return _apply_super_guest_summon(item)
+        return apply_super_guest_summon(item, rng=inventory_random)
     if normalized_action == "synthesize_item":
-        return _apply_item_synthesis(item)
+        return _apply_item_synthesis(item, context)
     if normalized_action == "restore_action_points":
         return _apply_restore_action_points(item)
     if normalized_action == "complete_recruitment":
         raise ItemNotUsableError(item.template.name, message="招募加速卡请在聚贤庄中使用")
     if normalized_action == "rebirth_guest":
-        # 门客重生卡需要选择目标门客，抛出提示让前端引导选择
         raise ItemNotUsableError(item.template.name, message="请选择要重生的门客")
     if normalized_action == "upgrade_guest_rarity":
         raise ItemNotUsableError(item.template.name, message="请选择要升阶的门客")
@@ -942,359 +476,21 @@ def _apply_tool(item: InventoryItem) -> Dict[str, Any]:
     raise ItemNotUsableError(item.template.name, message="未知的道具效果")
 
 
-def _parse_loot_box_config(item: InventoryItem) -> dict[str, Any]:
-    """解析并校验宝箱配置，批量开启时仅校验和预加载模板一次。"""
-    payload = _require_effect_payload_dict(item)
-    if not payload:
-        raise ItemNotConfiguredError()
-
-    strict_rewards = payload.get("mission_reward_version") == 1
-    resources = _normalize_resource_reward_mapping(payload.get("resources"), field_name="resources")
-    item_rewards = _normalize_item_reward_entries(payload.get("item_rewards"), field_name="item_rewards")
-    random_item_groups = _normalize_random_item_groups(
-        payload.get("random_item_groups"),
-        field_name="random_item_groups",
+def _apply_loot_box(item: InventoryItem, context: ItemUseContext | None = None) -> Dict[str, Any]:
+    effective_context = (
+        context if context is not None else ItemUseContext(source_is_bound=bool(getattr(item, "bound_quantity", 0)))
     )
-
-    # 专属任务宝箱不可静默丢失奖励。先校验全部候选，缺模板时
-    # 保留整箱等待配置修复；普通历史宝箱维持原有兼容策略。
-    if strict_rewards:
-        configured_keys = {str(reward["item_key"]) for reward in item_rewards}
-        for group in random_item_groups:
-            configured_keys.update(str(choice["item_key"]) for choice in group["choices"])
-        available_keys = set(ItemTemplate.objects.filter(key__in=configured_keys).values_list("key", flat=True))
-        if not configured_keys or configured_keys - available_keys:
-            raise ItemNotConfiguredError("宝箱奖励配置尚未完整同步，宝箱已保留，请稍后再试")
-
-    silver_min: int | None = None
-    silver_max: int | None = None
-    silver_min_raw = payload.get("silver_min")
-    silver_max_raw = payload.get("silver_max")
-    if silver_min_raw is not None or silver_max_raw is not None:
-        if isinstance(silver_min_raw, bool) or isinstance(silver_max_raw, bool):
-            raise ItemNotConfiguredError("silver_min/silver_max 配置异常")
-        try:
-            silver_min = int(silver_min_raw if silver_min_raw is not None else 0)
-            silver_max = int(silver_max_raw if silver_max_raw is not None else silver_min)
-        except (TypeError, ValueError):
-            raise ItemNotConfiguredError("silver_min/silver_max 配置异常")
-
-        if silver_min < 0 or silver_max < 0 or silver_max < silver_min:
-            raise ItemNotConfiguredError("silver_min/silver_max 配置异常")
-
-    gear_keys_raw = payload.get("gear_keys")
-    gear_keys = (
-        _normalize_non_empty_string_list(gear_keys_raw, field_name="gear_keys") if gear_keys_raw is not None else []
+    return apply_loot_box_batch(
+        item,
+        quantity=1,
+        context=effective_context,
+        rng=inventory_random,
+        grant_item_resources_fn=_grant_item_resources,
+        roll_equipment_reward_items_fn=roll_equipment_reward_items_locked,
+        add_items_to_inventory_fn=add_items_to_inventory_locked,
+        add_item_to_inventory_fn=add_item_to_inventory_locked,
+        weighted_random_choice_fn=weighted_random_choice,
     )
-    gear_choices_raw = payload.get("gear_choices")
-    gear_choices = (
-        _normalize_weighted_item_choices(gear_choices_raw, field_name="gear_choices")
-        if gear_choices_raw is not None
-        else []
-    )
-    gear_chance = _normalize_probability(payload.get("gear_chance"), field_name="gear_chance")
-
-    skill_book_chance = _normalize_probability(payload.get("skill_book_chance"), field_name="skill_book_chance")
-    skill_book_keys_raw = payload.get("skill_book_keys")
-    skill_book_keys = (
-        _normalize_non_empty_string_list(skill_book_keys_raw, field_name="skill_book_keys")
-        if skill_book_keys_raw is not None
-        else []
-    )
-    skill_book_choices_raw = payload.get("skill_book_choices")
-    skill_book_choices = (
-        _normalize_weighted_item_choices(skill_book_choices_raw, field_name="skill_book_choices")
-        if skill_book_choices_raw is not None
-        else []
-    )
-
-    return {
-        "strict_rewards": strict_rewards,
-        "resources": resources,
-        "item_rewards": item_rewards,
-        "random_item_groups": random_item_groups,
-        "silver_min": silver_min,
-        "silver_max": silver_max,
-        "gear_keys": gear_keys,
-        "gear_choices": gear_choices,
-        "gear_chance": gear_chance,
-        "skill_book_chance": skill_book_chance,
-        "skill_book_keys": skill_book_keys,
-        "skill_book_choices": skill_book_choices,
-    }
-
-
-def _roll_and_grant_single_loot_box(
-    item: InventoryItem,
-    config: dict[str, Any],
-    *,
-    single_rewards: list[str] | None,
-    skipped_bonus_items: list[str],
-    total_resources: dict[str, int],
-    total_items: dict[str, int],
-    total_gears: dict[str, int],
-    total_skill_books: dict[str, int],
-) -> int:
-    """执行单次宝箱掷骰与发放，返回本次随机银两实际入账值。"""
-    manor = item.manor
-    strict_rewards: bool = config["strict_rewards"]
-    source_is_bound = inventory_use_source_is_bound(item)
-    granted_random_silver = 0
-
-    # 1. 固定资源掉落（可选）
-    resources: dict[str, int] = config["resources"]
-    if resources:
-        result, _overflow = _grant_item_resources(
-            manor,
-            resources,
-            item.template.name,
-            is_bound=source_is_bound,
-        )
-        for res_key, amount in result.items():
-            if amount > 0:
-                total_resources[res_key] = total_resources.get(res_key, 0) + amount
-        if single_rewards is not None:
-            parts = _format_resource_parts(result)
-            single_rewards.append("资源：" + "、".join(parts))
-
-    # 2. 普通物品掉落（随机数量，可选）
-    for reward in config["item_rewards"]:
-        item_key = str(reward["item_key"])
-        quantity = inventory_random.randint(int(reward["min_quantity"]), int(reward["max_quantity"]))
-        if quantity <= 0:
-            continue
-        try:
-            actual_items, actual_templates = roll_equipment_reward_items_locked(
-                {item_key: quantity}, rng=inventory_random
-            )
-            add_items_to_inventory_locked(manor, actual_items, templates=actual_templates, is_bound=source_is_bound)
-            for key, amount in actual_items.items():
-                name = actual_templates[key].name
-                total_items[name] = total_items.get(name, 0) + amount
-                if single_rewards is not None:
-                    single_rewards.append(f"物品【{name}】×{amount}")
-        except ItemNotFoundError as exc:
-            if strict_rewards:
-                raise ItemNotConfiguredError("宝箱奖励配置异常，宝箱已保留") from exc
-            logger.warning(
-                "loot box item reward grant skipped: manor_id=%s loot_box_item_id=%s reward_item_key=%s error=%s",
-                manor.id,
-                item.id,
-                item_key,
-                exc,
-            )
-            skipped_bonus_items.append(item_key)
-
-    # 3. 独立概率物品组（每组命中后按权重选择一种物品）
-    for group in config["random_item_groups"]:
-        if inventory_random.random() >= float(group["chance"]):
-            continue
-        choices = group["choices"]
-        weights = [float(choice["weight"]) for choice in choices]
-        if any("quantity" in choice for choice in choices):
-            selected_choice = weighted_random_choice(choices, weights, inventory_random)
-            item_key = str(selected_choice["item_key"])
-        else:
-            # 保留历史宝箱传入物品 key 的调用约定及随机序列。
-            item_key = weighted_random_choice(
-                [str(choice["item_key"]) for choice in choices], weights, inventory_random
-            )
-            selected_choice = {}
-        quantity = (
-            int(selected_choice["quantity"])
-            if "quantity" in selected_choice
-            else inventory_random.randint(int(group["min_quantity"]), int(group["max_quantity"]))
-        )
-        if quantity <= 0:
-            continue
-        try:
-            actual_items, actual_templates = roll_equipment_reward_items_locked(
-                {item_key: quantity}, rng=inventory_random
-            )
-            add_items_to_inventory_locked(manor, actual_items, templates=actual_templates, is_bound=source_is_bound)
-            for key, amount in actual_items.items():
-                name = actual_templates[key].name
-                total_items[name] = total_items.get(name, 0) + amount
-                if single_rewards is not None:
-                    single_rewards.append(f"物品【{name}】×{amount}")
-        except ItemNotFoundError as exc:
-            if strict_rewards:
-                raise ItemNotConfiguredError("宝箱奖励配置异常，宝箱已保留") from exc
-            logger.warning(
-                "loot box random item group grant skipped: manor_id=%s loot_box_item_id=%s reward_item_key=%s error=%s",
-                manor.id,
-                item.id,
-                item_key,
-                exc,
-            )
-            skipped_bonus_items.append(item_key)
-
-    # 4. 随机银两（可选）
-    silver_min = config["silver_min"]
-    silver_max = config["silver_max"]
-    if silver_min is not None and silver_max is not None:
-        rolled_silver = inventory_random.randint(silver_min, silver_max)
-        if rolled_silver > 0:
-            silver_result, _overflow = _grant_item_resources(
-                manor,
-                {"silver": rolled_silver},
-                item.template.name,
-            )
-            granted_random_silver = silver_result.get("silver", 0)
-            if granted_random_silver > 0 and single_rewards is not None:
-                single_rewards.append(f"银两+{granted_random_silver}")
-
-    # 5. 装备掉落（概率，随机一件）
-    gear_chance: float = config["gear_chance"]
-    gear_choices: list[dict[str, int | str]] = config["gear_choices"]
-    gear_keys: list[str] = config["gear_keys"]
-    if gear_chance > 0 and (gear_choices or gear_keys) and inventory_random.random() < gear_chance:
-        from guests.models import GearTemplate
-        from guests.services.equipment import give_gear
-        from guests.utils.equipment_utils import EQUIP_SLOT_MAP
-
-        if gear_choices:
-            choice_keys = [str(entry["item_key"]) for entry in gear_choices]
-            choice_weights = [float(entry["weight"]) for entry in gear_choices]
-            gear_key = weighted_random_choice(choice_keys, choice_weights, inventory_random)
-        else:
-            gear_key = inventory_random.choice(gear_keys)
-
-        item_template = ItemTemplate.objects.filter(key=gear_key).first()
-        if item_template and item_template.effect_type in EQUIP_SLOT_MAP:
-            actual_items, actual_templates = roll_equipment_reward_items_locked(
-                {gear_key: 1}, templates={gear_key: item_template}, rng=inventory_random
-            )
-            add_items_to_inventory_locked(manor, actual_items, templates=actual_templates, is_bound=source_is_bound)
-            for key, amount in actual_items.items():
-                name = actual_templates[key].name
-                total_gears[name] = total_gears.get(name, 0) + amount
-                if single_rewards is not None:
-                    single_rewards.append(f"装备【{name}】")
-        else:
-            gear_template = GearTemplate.objects.filter(key=gear_key).first()
-            if gear_template:
-                # Keep supporting legacy gear-only keys that do not have an
-                # ItemTemplate representation in the warehouse.
-                gear = give_gear(manor, gear_template, is_bound=source_is_bound)
-                name = gear.template.name
-                total_gears[name] = total_gears.get(name, 0) + 1
-                if single_rewards is not None:
-                    single_rewards.append(f"装备【{name}】")
-            else:
-                skipped_bonus_items.append(gear_key)
-
-    # 6. 技能书掉落（概率，随机一本）
-    skill_book_chance: float = config["skill_book_chance"]
-    skill_book_choices: list[dict[str, int | str]] = config["skill_book_choices"]
-    skill_book_keys: list[str] = config["skill_book_keys"]
-    if (
-        skill_book_chance > 0
-        and (skill_book_choices or skill_book_keys)
-        and inventory_random.random() < skill_book_chance
-    ):
-        if skill_book_choices:
-            choice_keys = [str(entry["item_key"]) for entry in skill_book_choices]
-            choice_weights = [float(entry["weight"]) for entry in skill_book_choices]
-            book_key = weighted_random_choice(choice_keys, choice_weights, inventory_random)
-        else:
-            book_key = inventory_random.choice(skill_book_keys)
-        try:
-            book_template = ItemTemplate.objects.filter(key=book_key).first()
-            if book_template is None:
-                raise ItemNotFoundError(book_key)
-            add_item_to_inventory_locked(
-                manor,
-                book_key,
-                1,
-                template=book_template,
-                is_bound=source_is_bound,
-            )
-            book_name = book_template.name or "未知技能书"
-            total_skill_books[book_name] = total_skill_books.get(book_name, 0) + 1
-            if single_rewards is not None:
-                single_rewards.append(f"技能书【{book_name}】")
-        except ItemNotFoundError as exc:
-            logger.warning(
-                "loot box bonus item grant skipped: manor_id=%s loot_box_item_id=%s bonus_item_key=%s error=%s",
-                manor.id,
-                item.id,
-                book_key,
-                exc,
-            )
-            skipped_bonus_items.append(book_key)
-
-    return granted_random_silver
-
-
-def _apply_loot_box_batch(item: InventoryItem, quantity: int = 1) -> Dict[str, Any]:
-    """使用一个或多个宝箱类物品，批量开启时聚合展示总奖励。"""
-    config = _parse_loot_box_config(item)
-    single_rewards: list[str] | None = [] if quantity == 1 else None
-    skipped_bonus_items: list[str] = []
-    total_resources: dict[str, int] = {}
-    total_items: dict[str, int] = {}
-    total_gears: dict[str, int] = {}
-    total_skill_books: dict[str, int] = {}
-    total_random_silver = 0
-
-    binding_mode = getattr(item, "_use_binding_mode", None)
-    initial_bound_quantity = int(item.bound_quantity)
-    initial_source_is_bound = inventory_use_source_is_bound(item)
-    try:
-        for roll_index in range(quantity):
-            if quantity > 1 and binding_mode is None:
-                setattr(item, "_use_source_is_bound", roll_index < initial_bound_quantity)
-            total_random_silver += _roll_and_grant_single_loot_box(
-                item,
-                config,
-                single_rewards=single_rewards,
-                skipped_bonus_items=skipped_bonus_items,
-                total_resources=total_resources,
-                total_items=total_items,
-                total_gears=total_gears,
-                total_skill_books=total_skill_books,
-            )
-    finally:
-        setattr(item, "_use_source_is_bound", initial_source_is_bound)
-
-    if quantity == 1:
-        rewards = single_rewards if single_rewards is not None else []
-        reward_text = "、".join(rewards) if rewards else "空"
-        return {
-            "rewards": rewards,
-            "skipped_bonus_items": skipped_bonus_items,
-            "_message": f"打开宝箱获得：{reward_text}",
-        }
-
-    aggregated_rewards: list[str] = []
-    if total_resources:
-        merged_resources = dict(total_resources)
-        if total_random_silver > 0:
-            merged_resources["silver"] = merged_resources.get("silver", 0) + total_random_silver
-        aggregated_rewards.append("资源：" + "、".join(_format_resource_parts(merged_resources)))
-    elif total_random_silver > 0:
-        aggregated_rewards.append(f"银两+{total_random_silver}")
-
-    for name, amount in total_items.items():
-        aggregated_rewards.append(f"物品【{name}】×{amount}")
-    for name, amount in total_gears.items():
-        aggregated_rewards.append(f"装备【{name}】" if amount == 1 else f"装备【{name}】×{amount}")
-    for name, amount in total_skill_books.items():
-        aggregated_rewards.append(f"技能书【{name}】" if amount == 1 else f"技能书【{name}】×{amount}")
-
-    reward_text = "、".join(aggregated_rewards) if aggregated_rewards else "空"
-    return {
-        "rewards": aggregated_rewards,
-        "skipped_bonus_items": skipped_bonus_items,
-        "opened_count": quantity,
-        "_message": f"开启 {quantity} 个宝箱获得：{reward_text}",
-    }
-
-
-def _apply_loot_box(item: InventoryItem) -> Dict[str, Any]:
-    """使用单个宝箱类物品，按配置发放多种奖励。"""
-    return _apply_loot_box_batch(item, quantity=1)
 
 
 ITEM_EFFECT_HANDLERS: dict[str, ItemEffectHandler] = {
@@ -1316,23 +512,7 @@ def use_inventory_item(
     guest_template_key: str | None = None,
     required_item_pool_consumption: dict[str, int] | None = None,
 ) -> Dict[str, Any]:
-    """
-    使用背包物品（仓库可用）。
-
-    Args:
-        item: 要使用的物品实例
-        manor: 庄园实例（可选，用于安全校验）
-        quantity: 使用数量（仅宝箱支持大于 1 的批量开启）
-        resource_overflow_confirmation: 已确认的资源发放快照
-
-    Returns:
-        使用效果摘要字典
-
-    Raises:
-        ItemNotFoundError: 物品不存在或不属于指定庄园
-        InsufficientStockError: 物品数量不足
-        ItemNotUsableError: 物品不可用
-    """
+    """使用背包物品（仓库可用）。"""
     from core.exceptions import InsufficientStockError
 
     if not item.pk:
@@ -1385,7 +565,6 @@ def use_inventory_item(
         "storage_location": InventoryItem.StorageLocation.WAREHOUSE,
     }
     if manor is not None:
-        # 如果提供了manor，校验物品归属
         query_filter["manor"] = locked_source_manor
 
     from core.utils.db_locks import self_lock_targets
@@ -1400,7 +579,6 @@ def use_inventory_item(
         if manor is not None:
             raise ItemNotFoundError("物品不存在或不属于您的庄园")
         raise InsufficientStockError(item.template.name, normalized_quantity, 0)
-    setattr(locked_item, "_use_target_manor", locked_target_manor)
 
     template = locked_item.template
     if not template.is_usable:
@@ -1415,13 +593,12 @@ def use_inventory_item(
         raise InsufficientStockError(locked_item.template.name, normalized_quantity, locked_item.quantity)
 
     validate_inventory_item_group(locked_item, normalized_quantity, binding_mode)
-    setattr(locked_item, "_use_binding_mode", binding_mode)
-    setattr(locked_item, "_selected_guest_template_key", guest_template_key)
-    setattr(locked_item, "_required_item_pool_consumption", required_item_pool_consumption)
-    setattr(
-        locked_item,
-        "_use_source_is_bound",
-        binding_mode == "bound" if binding_mode is not None else locked_item.bound_quantity > 0,
+    use_context = ItemUseContext(
+        source_is_bound=binding_mode == "bound" if binding_mode is not None else locked_item.bound_quantity > 0,
+        binding_mode=binding_mode,
+        target_manor=locked_target_manor,
+        selected_guest_template_key=guest_template_key,
+        required_item_pool_consumption=required_item_pool_consumption,
     )
     if required_item_pool_consumption is not None:
         locked_payload = template.effect_payload
@@ -1436,8 +613,8 @@ def use_inventory_item(
     handler = ITEM_EFFECT_HANDLERS.get(template.effect_type)
     if handler:
         if template.effect_type == ItemTemplate.EffectType.RESOURCE_PACK:
-            requested_resources = _normalize_resource_reward_mapping(
-                _require_effect_payload_dict(locked_item),
+            requested_resources = normalize_resource_reward_mapping(
+                require_effect_payload_dict(locked_item),
                 field_name="effect_payload",
             )
             if not requested_resources:
@@ -1447,11 +624,12 @@ def use_inventory_item(
                 requested_resources,
             )
             if overflow_resources:
-                confirmation_snapshot = _build_resource_overflow_confirmation_snapshot(
+                confirmation_snapshot = build_resource_overflow_confirmation_snapshot(
                     locked_item,
                     requested_resources,
                     credited_resources,
                     overflow_resources,
+                    binding_mode=use_context.binding_mode,
                 )
                 if resource_overflow_confirmation != confirmation_snapshot:
                     raise ItemResourceOverflowConfirmationRequired(
@@ -1460,7 +638,7 @@ def use_inventory_item(
                         credited_resources,
                         overflow_resources,
                         confirmation_snapshot,
-                        message=_build_resource_overflow_confirmation_message(
+                        message=build_resource_overflow_confirmation_message(
                             item_name=template.name,
                             requested=requested_resources,
                             credited=credited_resources,
@@ -1468,9 +646,19 @@ def use_inventory_item(
                         ),
                     )
         if template.effect_type == ItemTemplate.EffectType.LOOT_BOX:
-            effect_summary = _apply_loot_box_batch(locked_item, quantity=normalized_quantity)
+            effect_summary = apply_loot_box_batch(
+                locked_item,
+                quantity=normalized_quantity,
+                context=use_context,
+                rng=inventory_random,
+                grant_item_resources_fn=_grant_item_resources,
+                roll_equipment_reward_items_fn=roll_equipment_reward_items_locked,
+                add_items_to_inventory_fn=add_items_to_inventory_locked,
+                add_item_to_inventory_fn=add_item_to_inventory_locked,
+                weighted_random_choice_fn=weighted_random_choice,
+            )
         else:
-            effect_summary = handler(locked_item)
+            effect_summary = handler(locked_item, use_context)
     else:
         effect_type = template.effect_type or ""
         if effect_type.startswith("equip_"):

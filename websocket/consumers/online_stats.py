@@ -12,7 +12,8 @@ from django_redis import get_redis_connection
 from redis.exceptions import NoScriptError
 
 from core.utils.cache_lock import acquire_best_effort_lock
-from core.utils.infrastructure import DATABASE_INFRASTRUCTURE_EXCEPTIONS
+from core.utils.cache_resilience import best_effort_cache_delete, best_effort_cache_get, best_effort_cache_set
+from core.utils.infrastructure import CACHE_INFRASTRUCTURE_EXCEPTIONS, DATABASE_INFRASTRUCTURE_EXCEPTIONS
 from gameplay.selectors.stats import TOTAL_USERS_CACHE_KEY, TOTAL_USERS_CACHE_TIMEOUT, load_total_user_count
 from gameplay.services.online_presence_backend import (
     ONLINE_USERS_CACHE_KEY,
@@ -21,7 +22,6 @@ from gameplay.services.online_presence_backend import (
     ONLINE_WS_USERS_ZSET_KEY,
     count_online_users,
 )
-from gameplay.services.utils.cache_exceptions import CACHE_INFRASTRUCTURE_EXCEPTIONS
 from websocket.close_codes import AUTHENTICATION_REQUIRED_CLOSE_CODE
 from websocket.close_codes import INVALID_SESSION_CLOSE_CODE as STALE_SESSION_CLOSE_CODE
 from websocket.runtime import websocket_db_sync_to_async
@@ -226,23 +226,13 @@ class OnlineStatsConsumer(SingleSessionWebSocketMixin, AsyncJsonWebsocketConsume
         return get_redis_connection("default")
 
     def _safe_cache_get(self, key: str):
-        try:
-            return cache.get(key)
-        except CACHE_INFRASTRUCTURE_EXCEPTIONS as exc:
-            logger.warning("Online stats cache.get failed: key=%s error=%s", key, exc, exc_info=True)
-            return None
+        return best_effort_cache_get(cache, key, logger=logger, component="online_stats")
 
     def _safe_cache_set(self, key: str, value: int, timeout: int) -> None:
-        try:
-            cache.set(key, value, timeout=timeout)
-        except CACHE_INFRASTRUCTURE_EXCEPTIONS as exc:
-            logger.warning("Online stats cache.set failed: key=%s error=%s", key, exc, exc_info=True)
+        best_effort_cache_set(cache, key, value, timeout, logger=logger, component="online_stats")
 
     def _safe_cache_delete(self, key: str) -> None:
-        try:
-            cache.delete(key)
-        except CACHE_INFRASTRUCTURE_EXCEPTIONS as exc:
-            logger.warning("Online stats cache.delete failed: key=%s error=%s", key, exc, exc_info=True)
+        best_effort_cache_delete(cache, key, logger=logger, component="online_stats")
 
     def _touch_online_user_sync(self, user_id: int, now_ts: float) -> None:
         redis = self._get_redis()

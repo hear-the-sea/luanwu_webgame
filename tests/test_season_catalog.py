@@ -5,6 +5,7 @@ import yaml
 from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
 
+from core.game_data.item_catalog import load_item_templates_payload
 from gameplay.services.season import catalog
 from gameplay.services.season.campaign_rules import load_campaign_rules
 from guests.models import Guest, GuestTemplate
@@ -25,7 +26,7 @@ def test_faction_sources_are_explicit_disjoint_and_exclude_other_rosters():
 
 
 def test_every_reward_and_shop_item_exists_in_real_item_catalog():
-    data = yaml.safe_load((Path(settings.BASE_DIR) / "data" / "item_templates.yaml").read_text())
+    data = load_item_templates_payload((Path(settings.BASE_DIR) / "data" / "item_templates.yaml"))
     actual_keys = {entry["key"] for entry in data["items"]}
     rules = catalog.load_rules()
     for faction in catalog.FACTIONS:

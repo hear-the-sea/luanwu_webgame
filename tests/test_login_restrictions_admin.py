@@ -10,8 +10,7 @@ from django.test import Client, RequestFactory
 from django.urls import reverse
 from redis.exceptions import ConnectionError as RedisConnectionError
 
-from accounts import admin_login
-from accounts import views as account_views
+from accounts import admin_login, login_throttle
 
 pytestmark = pytest.mark.django_db
 
@@ -20,9 +19,9 @@ pytestmark = pytest.mark.django_db
 def isolated_login_cache(monkeypatch):
     # 独立缓存只存放本文件的测试数据，不清空应用缓存。
     isolated_cache = LocMemCache(f"admin-login-restrictions-{uuid4()}", {})
-    monkeypatch.setattr(account_views, "cache", isolated_cache)
+    monkeypatch.setattr(login_throttle, "cache", isolated_cache)
     monkeypatch.setattr(admin_login, "cache", isolated_cache)
-    monkeypatch.setattr(account_views, "_LOCAL_LOGIN_CACHE", {})
+    monkeypatch.setattr(login_throttle, "_LOCAL_LOGIN_CACHE", {})
     return isolated_cache
 
 
@@ -46,15 +45,15 @@ def operator_client(client, operator):
 
 def restriction_keys(username="blocked_user", ip="203.0.113.51"):
     request = RequestFactory().post("/login/", REMOTE_ADDR=ip)
-    ip_attempt, user_attempt = account_views._get_login_attempt_key(request, username)
-    ip_lock, user_lock = account_views._get_login_lock_key(request, username)
+    ip_attempt, user_attempt = login_throttle.get_login_attempt_key(request, username)
+    ip_lock, user_lock = login_throttle.get_login_lock_key(request, username)
     return {"username": (user_attempt, user_lock), "ip": (ip_attempt, ip_lock)}
 
 
 def seed_restrictions(keys):
     for key in keys:
-        account_views.cache.set(key, 5, timeout=60)
-        account_views._local_login_cache_set(key, 5, timeout=60, unsynced=True)
+        login_throttle.cache.set(key, 5, timeout=60)
+        login_throttle.local_login_cache_set(key, 5, timeout=60, unsynced=True)
 
 
 @pytest.mark.parametrize("targets", [("username",), ("ip",), ("username", "ip")])
@@ -72,11 +71,11 @@ def test_admin_clears_only_selected_restrictions(operator_client, restriction_ur
     assert response.status_code == 302
     assert response.url == reverse("admin:accounts_user_changelist")
     for key in selected_keys:
-        assert account_views.cache.get(key) is None
-        assert account_views._local_login_cache_get(key) is None
+        assert login_throttle.cache.get(key) is None
+        assert login_throttle.local_login_cache_get(key) is None
     for key in (all_keys - selected_keys) | other_keys:
-        assert account_views.cache.get(key) == 5
-        assert account_views._local_login_cache_get(key) == 5
+        assert login_throttle.cache.get(key) == 5
+        assert login_throttle.local_login_cache_get(key) == 5
     assert any(message.level == messages.SUCCESS for message in get_messages(response.wsgi_request))
     entry = LogEntry.objects.get(user=operator)
     assert entry.action_flag == CHANGE
@@ -91,7 +90,7 @@ def test_admin_unlocks_actual_login_check(operator_client, restriction_url, scop
     targets = ("username", "ip") if scope == "both" else (scope,)
     buckets = restriction_keys()
     seed_restrictions(key for target in targets for key in buckets[target])
-    assert account_views._check_login_attempts(request, "blocked_user")[0] is True
+    assert login_throttle.check_login_attempts(request, "blocked_user")[0] is True
 
     response = operator_client.post(
         restriction_url,
@@ -99,7 +98,7 @@ def test_admin_unlocks_actual_login_check(operator_client, restriction_url, scop
     )
 
     assert response.status_code == 302
-    assert account_views._check_login_attempts(request, "blocked_user") == (False, 0)
+    assert login_throttle.check_login_attempts(request, "blocked_user") == (False, 0)
 
 
 def test_admin_normalizes_username_like_login(operator_client, restriction_url):
@@ -109,15 +108,15 @@ def test_admin_normalizes_username_like_login(operator_client, restriction_url):
     response = operator_client.post(restriction_url, {"username": "  ＢＬＯＣＫＥＤ_USER  "})
 
     assert response.status_code == 302
-    assert all(account_views.cache.get(key) is None for key in keys)
+    assert all(login_throttle.cache.get(key) is None for key in keys)
 
 
 def test_valid_password_login_succeeds_after_admin_unlock(operator_client, django_user_model, restriction_url):
     user = django_user_model.objects.create_user(username="blocked_user", password="StrongPass123!")
     login_client = Client()
     request = RequestFactory().post("/login/", REMOTE_ADDR="203.0.113.51")
-    for _ in range(account_views.LOGIN_ATTEMPT_LIMIT):
-        account_views._record_failed_attempt(request, user.username)
+    for _ in range(login_throttle.LOGIN_ATTEMPT_LIMIT):
+        login_throttle.record_failed_attempt(request, user.username)
     credentials = {"username": user.username, "password": "StrongPass123!"}
     login_url = reverse("accounts:login")
 
@@ -141,7 +140,7 @@ def test_admin_preserves_ipv6_text_used_by_login(operator_client, restriction_ur
     response = operator_client.post(restriction_url, {"ip": ip_address})
 
     assert response.status_code == 302
-    assert all(account_views.cache.get(key) is None for key in keys)
+    assert all(login_throttle.cache.get(key) is None for key in keys)
 
 
 def test_get_form_does_not_clear_restrictions(operator_client, restriction_url):
@@ -153,7 +152,7 @@ def test_get_form_does_not_clear_restrictions(operator_client, restriction_url):
     assert response.status_code == 200
     assert 'name="username"' in response.content.decode()
     assert 'name="ip"' in response.content.decode()
-    assert all(account_views.cache.get(key) == 5 for key in keys)
+    assert all(login_throttle.cache.get(key) == 5 for key in keys)
     assert not LogEntry.objects.exists()
 
 
@@ -174,7 +173,7 @@ def test_invalid_form_does_not_clear_restrictions(operator_client, restriction_u
 
     assert response.status_code == 200
     assert response.context["form"].errors
-    assert all(account_views.cache.get(key) == 5 for key in keys)
+    assert all(login_throttle.cache.get(key) == 5 for key in keys)
     assert not LogEntry.objects.exists()
 
 
@@ -197,7 +196,7 @@ def test_clear_restrictions_requires_change_user_permission(
     response = getattr(client, method)(restriction_url, {"username": "blocked_user"})
 
     assert response.status_code == (403 if identity in ("staff", "view_only") else 302)
-    assert all(account_views.cache.get(key) == 5 for key in keys)
+    assert all(login_throttle.cache.get(key) == 5 for key in keys)
     assert not LogEntry.objects.exists()
 
 
@@ -210,7 +209,7 @@ def test_clear_restrictions_requires_csrf_token(operator, restriction_url):
     response = client.post(restriction_url, {"username": "blocked_user"})
 
     assert response.status_code == 403
-    assert all(account_views.cache.get(key) == 5 for key in keys)
+    assert all(login_throttle.cache.get(key) == 5 for key in keys)
     assert not LogEntry.objects.exists()
 
 
@@ -223,11 +222,11 @@ def test_cache_failure_does_not_report_success(operator_client, restriction_url,
         raise RedisConnectionError("test cache unavailable")
 
     if failure == "delete_error":
-        monkeypatch.setattr(account_views.cache, "delete_many", unavailable)
+        monkeypatch.setattr(login_throttle.cache, "delete_many", unavailable)
     elif failure == "read_error":
-        monkeypatch.setattr(account_views.cache, "get_many", unavailable)
+        monkeypatch.setattr(login_throttle.cache, "get_many", unavailable)
     else:
-        monkeypatch.setattr(account_views.cache, "delete_many", lambda _keys: None)
+        monkeypatch.setattr(login_throttle.cache, "delete_many", lambda _keys: None)
 
     response = operator_client.post(restriction_url, {"username": "blocked_user"})
 
@@ -235,7 +234,7 @@ def test_cache_failure_does_not_report_success(operator_client, restriction_url,
     assert response.context["form"].errors
     assert not any(message.level == messages.SUCCESS for message in get_messages(response.wsgi_request))
     assert not LogEntry.objects.exists()
-    assert all(account_views._local_login_cache_get(key) == 5 for key in keys)
+    assert all(login_throttle.local_login_cache_get(key) == 5 for key in keys)
 
 
 @pytest.mark.parametrize("can_change", [True, False])

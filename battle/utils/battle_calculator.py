@@ -122,38 +122,6 @@ def calculate_skill_bonus(skill: dict, actor: "Combatant", target: "Combatant") 
     return total
 
 
-def casualty_modifier(team: List["Combatant"], is_winner: bool) -> float:
-    """
-    计算伤亡概率修正值。
-
-    Hook for 科技/道具调整阵亡概率，默认不做变更。
-
-    Args:
-        team: 队伍列表
-        is_winner: 是否胜利方
-
-    Returns:
-        修正值（浮点数）
-    """
-    return 0.0
-
-
-def casualty_probability(team: List["Combatant"], is_winner: bool) -> float:
-    """
-    计算最终伤亡概率。
-
-    Args:
-        team: 队伍列表
-        is_winner: 是否胜利方
-
-    Returns:
-        伤亡概率（0.05 ~ 0.95）
-    """
-    base = CASUALTY_BASE_PROBABILITY
-    modifier = casualty_modifier(team, is_winner)
-    return max(0.05, min(0.95, base + modifier))
-
-
 def calculate_team_losses(
     team: List["Combatant"],
     is_winner: bool,

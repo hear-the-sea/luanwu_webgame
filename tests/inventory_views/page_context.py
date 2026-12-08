@@ -217,7 +217,11 @@ class TestInventoryPageContext:
 
         assert response.status_code == 200
         body = response.content.decode("utf-8")
+        assert "js/game_http.js" in body
+        assert "js/warehouse-target-modal.js" in body
         assert "js/warehouse-page.js" in body
+        assert body.index("js/game_http.js") < body.index("js/warehouse-target-modal.js")
+        assert body.index("js/warehouse-target-modal.js") < body.index("js/warehouse-page.js")
         assert "const warehouseModalState" not in body
         assert "onclick=" not in body
         assert "onchange=" not in body

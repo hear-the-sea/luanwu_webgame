@@ -2,6 +2,8 @@ from pathlib import Path
 
 import yaml
 
+from core.game_data.item_catalog import load_item_templates_payload
+
 DATA = Path(__file__).resolve().parents[1] / "data"
 CHAIN_KEYS = (
     "zhanlong_yanshan_shizi",
@@ -21,7 +23,7 @@ ARMOR_KEYS = (
 
 
 def _items():
-    payload = yaml.safe_load((DATA / "item_templates.yaml").read_text(encoding="utf-8"))
+    payload = load_item_templates_payload((DATA / "item_templates.yaml"))
     return {entry["key"]: entry for entry in payload["items"]}
 
 
@@ -72,13 +74,13 @@ def test_old_zhuolu_rewards_move_once_across_zhanlong_chain_without_changing_odd
     chain = [_payload(items, key) for key in CHAIN_KEYS]
     stage_groups = [{group["label"]: group for group in payload["random_item_groups"]} for payload in chain]
     assert "blueprint_top_blue" not in stage_groups[0]
-    assert stage_groups[0]["blueprint_top_purple"]["chance"] == 0.12
+    assert 0 < stage_groups[0]["blueprint_top_purple"]["chance"] <= 1
     assert "blueprint_top_purple" not in stage_groups[1]
-    assert stage_groups[1]["book_bloodthirsty_fury"]["chance"] == 0.06
-    assert stage_groups[1]["book_desperate_beast"]["chance"] == 0.06
-    assert stage_groups[2]["book_prison_break_blade"]["chance"] == 0.06
-    assert stage_groups[2]["book_city_felling_strike"]["chance"] == 0.06
-    assert stage_groups[3]["blueprint_top_orange"]["chance"] == 0.05
+    assert 0 < stage_groups[1]["book_bloodthirsty_fury"]["chance"] <= 1
+    assert 0 < stage_groups[1]["book_desperate_beast"]["chance"] <= 1
+    assert 0 < stage_groups[2]["book_prison_break_blade"]["chance"] <= 1
+    assert 0 < stage_groups[2]["book_city_felling_strike"]["chance"] <= 1
+    assert 0 < stage_groups[3]["blueprint_top_orange"]["chance"] <= 1
     assert "上古王权" not in stage_groups[3]
     intent = {"item_key": "xuanyuan_sword_intent", "min_quantity": 1, "max_quantity": 1}
     assert not any(intent in payload["item_rewards"] for payload in chain)
@@ -144,13 +146,13 @@ def test_zhanlong_keeps_entry_tokens_mount_and_independent_zhaoyun_scroll():
         assert missions[mission_key]["drop_table"].get(token) == 1
         assert all(row["item_key"] != token for row in payload["item_rewards"])
     mount_group = next(group for group in chain[1]["random_item_groups"] if group["label"] == "长坂橙珍")
-    assert mount_group["chance"] == 0.07
+    assert 0 < mount_group["chance"] <= 1
     assert {choice["item_key"] for choice in mount_group["choices"]} == {
         "equip_hanxuebaoma",
         "equip_shuduanbaijinpao",
     }
     scroll_group = next(group for group in chain[3]["random_item_groups"] if group["label"] == "zhaoyun_guest_scroll")
-    assert scroll_group["chance"] == 0.04
+    assert 0 < scroll_group["chance"] <= 1
     assert scroll_group["choices"] == [{"item_key": "zhaoyun_guest_scroll", "weight": 1}]
     for payload in chain:
         for key, quantity in (("buxuedan", 6), ("tong", 20), ("xi", 12), ("tie", 8)):

@@ -26,6 +26,7 @@ from django.db.models import Exists, F, OuterRef, Q
 from django.utils import timezone
 
 from common.utils.random_utils import cumulative_choice
+from core.config import RARITY_RANK
 from core.exceptions import InsufficientResourceError, NoTemplateAvailableError, RecruitmentError
 from gameplay.models import (
     ArenaCoopEntryGuest,
@@ -1032,9 +1033,7 @@ def _guest_power(guest: Guest) -> int:
 
 
 def _candidate_sort_key(candidate: _DrawnGuest) -> tuple[int, int, int]:
-    rarity_rank = {
-        rarity: index for index, rarity in enumerate(("black", "gray", "green", "red", "blue", "purple", "orange"))
-    }.get(str(candidate.rarity), -1)
+    rarity_rank = RARITY_RANK.get(str(candidate.rarity), -1)
     return rarity_rank, _guest_power(candidate.guest), -int(candidate.template_id)
 
 
@@ -1088,14 +1087,12 @@ def _cleanup_replaced_guest_references_locked(*, profile_id: int, victim_id: int
 
 
 def _replacement_guest(*, guests: list[Guest], candidate: _DrawnGuest) -> Guest | None:
-    rarity_order = ("black", "gray", "green", "red", "blue", "purple", "orange")
-    rarity_rank = {rarity: index for index, rarity in enumerate(rarity_order)}
-    candidate_rank = rarity_rank.get(str(candidate.rarity), -1)
+    candidate_rank = RARITY_RANK.get(str(candidate.rarity), -1)
     eligible: list[tuple[int, int, Guest]] = []
     for guest in guests:
         if guest.status != GuestStatus.IDLE:
             continue
-        guest_rank = rarity_rank.get(str(guest.rarity), -1)
+        guest_rank = RARITY_RANK.get(str(guest.rarity), -1)
         if candidate_rank <= guest_rank:
             continue
         eligible.append((guest_rank, int(guest.id), guest))

@@ -16,7 +16,7 @@ from django.core.cache import cache
 from django.db.models import F, Sum
 from django.utils import timezone
 
-from gameplay.services.utils.cache_exceptions import CACHE_INFRASTRUCTURE_EXCEPTIONS
+from core.utils.cache_resilience import best_effort_cache_delete, best_effort_cache_get, best_effort_cache_set
 from gameplay.services.virtual_player_state_policy import VIRTUAL_PROFILE_ATTACKABLE_STATES
 
 from ...constants import PVPConstants
@@ -39,25 +39,15 @@ def _recent_attacks_cache_ttl_seconds() -> int:
 
 
 def _safe_cache_get(key: str) -> int | None:
-    try:
-        return cache.get(key)
-    except CACHE_INFRASTRUCTURE_EXCEPTIONS:
-        logger.warning("raid utils cache.get failed: key=%s", key, exc_info=True)
-        return None
+    return best_effort_cache_get(cache, key, logger=logger, component="raid_utils")
 
 
 def _safe_cache_set(key: str, value: int, timeout: int) -> None:
-    try:
-        cache.set(key, int(value), timeout=timeout)
-    except CACHE_INFRASTRUCTURE_EXCEPTIONS:
-        logger.warning("raid utils cache.set failed: key=%s", key, exc_info=True)
+    best_effort_cache_set(cache, key, int(value), timeout, logger=logger, component="raid_utils")
 
 
 def _safe_cache_delete(key: str) -> None:
-    try:
-        cache.delete(key)
-    except CACHE_INFRASTRUCTURE_EXCEPTIONS:
-        logger.warning("raid utils cache.delete failed: key=%s", key, exc_info=True)
+    best_effort_cache_delete(cache, key, logger=logger, component="raid_utils")
 
 
 def invalidate_recent_attacks_cache(defender_id: int) -> None:

@@ -17,10 +17,10 @@ from django.views.generic import TemplateView
 import gameplay.services.arena.coop_core as arena_coop_core
 import gameplay.services.arena.core as arena_core
 import gameplay.services.arena.wheel_core as arena_wheel_core
-from core.decorators import flash_unexpected_view_error
 from core.exceptions import ArenaGuestSelectionError, GameError
 from core.utils import resolve_safe_return_url, safe_positive_int, sanitize_error_message
 from core.utils.rate_limit import rate_limit_json, rate_limit_redirect
+from core.utils.view_error_mapping import flash_view_error
 from gameplay.selectors.arena.details import (
     get_arena_coop_event_detail_context,
     get_arena_event_detail_context,
@@ -61,7 +61,7 @@ def _handle_unexpected_arena_error(
     log_message: str,
     log_args: tuple[object, ...],
 ) -> None:
-    flash_unexpected_view_error(
+    flash_view_error(
         request,
         exc,
         log_message=log_message,

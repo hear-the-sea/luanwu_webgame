@@ -6,7 +6,7 @@ from typing import Any, Callable
 
 from django.utils import timezone
 
-from common.utils.celery import safe_apply_async_with_dedup
+from core.utils.celery import safe_apply_async_with_dedup
 from core.utils.imports import is_missing_target_import
 
 from ...models import ScoutRecord

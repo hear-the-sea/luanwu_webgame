@@ -143,7 +143,7 @@ def test_soul_fusion_generated_ornament_inherits_binding(django_user_model, monk
     )
     monkeypatch.setattr(
         "gameplay.services.inventory.guest_items._create_soul_fusion_ornament_template",
-        lambda *_args: ornament_template,
+        lambda *_args, **_kwargs: ornament_template,
     )
     result = use_soul_container(manor, source, guest.id)
     reward = InventoryItem.objects.get(pk=result["generated_item_id"])

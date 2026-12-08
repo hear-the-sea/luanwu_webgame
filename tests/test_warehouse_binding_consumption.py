@@ -99,7 +99,7 @@ def test_xisuidan_consumes_only_selected_group(django_user_model, monkeypatch, b
     item.bound_quantity = 1
     item.save(update_fields=["quantity", "bound_quantity"])
     monkeypatch.setattr(
-        "guests.utils.attribute_growth.allocate_level_up_attributes",
+        "guests.growth_engine.allocate_level_up_attributes",
         lambda *_args, **_kwargs: {"force": 120, "intellect": 120, "defense": 120, "agility": 120},
     )
     use_xisuidan(manor, item, guest.pk, binding_mode=binding_mode)

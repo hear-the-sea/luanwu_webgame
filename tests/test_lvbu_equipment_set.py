@@ -6,7 +6,6 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-import yaml
 from django.apps import apps
 from django.contrib.auth import get_user_model
 from django.db import connection
@@ -23,6 +22,7 @@ from battle.simulation.attack_execution import perform_attack
 from battle.simulation.battle_flow import simulate_battle
 from battle.view_helpers import build_rounds_display
 from core.game_data.equipment_value import item_power
+from core.game_data.item_catalog import load_item_templates_payload
 from gameplay.models import InventoryItem, ItemTemplate
 from gameplay.services.equipment_affixes import get_or_create_equipment_affix_template
 from gameplay.services.manor.core import ensure_manor
@@ -71,7 +71,7 @@ class _SequenceRng:
 
 
 def _load_yaml_items() -> dict[str, dict]:
-    return {row["key"]: row for row in yaml.safe_load((DATA / "item_templates.yaml").read_text())["items"]}
+    return {row["key"]: row for row in load_item_templates_payload((DATA / "item_templates.yaml"))["items"]}
 
 
 def _setup_lvbu_templates():
@@ -543,9 +543,7 @@ def test_0276_lvbu_equipment_set_migration_syncs_items_affixes_and_chests_idempo
         "equip_fangtianhuaji",
         "equip_longlinzhanjia",
         "equip_chituma",
-        "mission_chest_hulao_qunying_zhan_lvbu",
         "mission_chest_v3_hulao_qunying_zhan_lvbu",
-        "mission_chest_baimenlou_mingyun_jueze",
         "mission_chest_v3_baimenlou_mingyun_jueze",
     ):
         row = yaml_items[key]
@@ -617,12 +615,11 @@ def test_0276_lvbu_equipment_set_migration_syncs_items_affixes_and_chests_idempo
     )
     assert GearTemplate.objects.get(key=affix_halberd.key).set_key == "lvbu_set"
 
-    for chest_key in (
+    for retired_chest_key in (
         "mission_chest_hulao_qunying_zhan_lvbu",
         "mission_chest_baimenlou_mingyun_jueze",
     ):
-        chest = ItemTemplate.objects.get(key=chest_key)
-        assert chest.effect_payload == yaml_items[chest_key]["effect_payload"]
+        assert retired_chest_key not in yaml_items
 
     for chest_key in (
         "mission_chest_v3_hulao_qunying_zhan_lvbu",

@@ -87,21 +87,8 @@
     let isSubmitting = false;
 
     function getCSRFToken() {
-      const meta = currentDocument.querySelector('meta[name="csrf-token"]');
-      const metaToken = meta ? meta.getAttribute("content") : "";
-      if (metaToken && metaToken !== "NOTPROVIDED") {
-        return metaToken;
-      }
-
-      const input = currentDocument.querySelector('input[name="csrfmiddlewaretoken"]');
-      if (input && input.value) {
-        return input.value;
-      }
-
-      const cookie = (currentDocument.cookie || "")
-        .split("; ")
-        .find((row) => row.startsWith("csrftoken="));
-      return cookie ? decodeURIComponent(cookie.split("=")[1]) : "";
+      const httpApi = (scope && scope.GameHttp) || (typeof globalThis !== "undefined" ? globalThis.GameHttp : null);
+      return httpApi ? httpApi.getCSRFToken(currentDocument) : "";
     }
 
     function showAlert(message, options) {

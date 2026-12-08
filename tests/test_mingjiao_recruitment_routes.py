@@ -2,11 +2,11 @@ from io import StringIO
 from pathlib import Path
 
 import pytest
-import yaml
 from django.core.management import call_command
 from PIL import Image
 
 from core.exceptions import TradeValidationError
+from core.game_data.item_catalog import load_item_templates_payload
 from gameplay.models import InventoryItem, ItemTemplate
 from gameplay.services.arena.core import exchange_arena_reward
 from gameplay.services.inventory.core import add_item_to_inventory
@@ -19,7 +19,7 @@ BASE_DIR = Path(__file__).resolve().parents[1]
 
 
 def _create_items():
-    entries = yaml.safe_load((BASE_DIR / "data/item_templates.yaml").read_text())["items"]
+    entries = load_item_templates_payload((BASE_DIR / "data/item_templates.yaml"))["items"]
     keys = {"mingjiao_holy_fire_token", "mingjiao_fire_seed", "xiaozhao_recruit_scroll"}
     for entry in entries:
         if entry["key"] in keys:

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Callable
 
-from django.db import DatabaseError, transaction
+from django.db import DatabaseError, ProgrammingError, transaction
 from django.db.models import QuerySet
 from django.utils import timezone
 
@@ -133,6 +133,8 @@ def expire_listings_queryset(
                     log_context="market expired notification",
                     log_message="market notify_user failed",
                 )
+            except ProgrammingError:
+                raise
             except DatabaseError as exc:
                 logger.exception("%s %s 时数据库操作出错: %s", log_label, listing_id, exc)
                 continue

@@ -4,6 +4,7 @@ from pathlib import Path
 
 import yaml
 
+from core.game_data.item_catalog import load_item_templates_payload
 from tests.mission_reward_content_helpers import assert_fixed_reward, assert_random_group, mission_reward_payload
 
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
@@ -17,6 +18,8 @@ GEAR_KEYS = {
 
 
 def _load_yaml(path: Path) -> dict:
+    if path.name == "item_templates.yaml":
+        return load_item_templates_payload(path)
     return yaml.safe_load(path.read_text(encoding="utf-8"))
 
 

@@ -10,7 +10,6 @@ from core.utils.infrastructure import (
     combine_infrastructure_exceptions,
 )
 
-MARKET_NOTIFICATION_INFRASTRUCTURE_EXCEPTIONS: InfrastructureExceptions = DATABASE_INFRASTRUCTURE_EXCEPTIONS
 MARKET_MESSAGE_DELIVERY_EXCEPTIONS: InfrastructureExceptions = combine_infrastructure_exceptions(
     MessageError,
     infrastructure_exceptions=DATABASE_INFRASTRUCTURE_EXCEPTIONS,

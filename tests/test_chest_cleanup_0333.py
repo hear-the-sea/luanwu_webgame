@@ -7,10 +7,10 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-import yaml
 from django.apps import apps
 from django.db import connection
 
+from core.game_data.item_catalog import load_item_templates_by_key
 from gameplay.management.commands.load_item_templates import _build_item_defaults
 from gameplay.models import InventoryItem, ItemTemplate
 from gameplay.services.inventory import use as inventory_use
@@ -22,12 +22,14 @@ migration_0333 = import_module("gameplay.migrations.0333_strip_chest_blueprint_s
 
 
 def _load_items_by_key() -> dict[str, dict]:
-    payload = yaml.safe_load((DATA / "item_templates.yaml").read_text(encoding="utf-8"))
-    return {entry["key"]: entry for entry in payload["items"]}
+    return load_item_templates_by_key(DATA / "item_templates.yaml")
 
 
 def test_item_templates_cleaned_of_v2_chests_and_blueprint_recipe_fields():
-    raw_text = (DATA / "item_templates.yaml").read_text(encoding="utf-8")
+    raw_text = "\n".join(
+        path.read_text(encoding="utf-8")
+        for path in [DATA / "item_templates.yaml", *sorted((DATA / "items").glob("*.yaml"))]
+    )
     items = _load_items_by_key()
 
     # 1. 不再残留历史 v2 任务宝箱与宝箱内嵌图纸配方字段

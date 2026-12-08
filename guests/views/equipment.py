@@ -18,9 +18,9 @@ from django.views.decorators.http import require_GET, require_POST
 
 from core.exceptions import EquipmentError, GameError
 from core.utils import is_ajax_request, json_error, json_success
+from core.utils.cache_resilience import best_effort_cache_get, best_effort_cache_set
 from core.utils.rate_limit import rate_limit_redirect
 from core.utils.validation import safe_positive_int, safe_redirect_url, sanitize_error_message
-from gameplay.services.utils.cache_exceptions import CACHE_INFRASTRUCTURE_EXCEPTIONS
 
 from ..forms import EquipForm
 from ..models import GearSlot, Guest
@@ -31,18 +31,11 @@ logger = logging.getLogger(__name__)
 
 
 def _safe_cache_get(key: str) -> Any:
-    try:
-        return cache.get(key)
-    except CACHE_INFRASTRUCTURE_EXCEPTIONS as exc:
-        logger.warning("Gear options cache.get failed: key=%s error=%s", key, exc, exc_info=True)
-        return None
+    return best_effort_cache_get(cache, key, logger=logger, component="gear_options")
 
 
 def _safe_cache_set(key: str, value: object, timeout: int) -> None:
-    try:
-        cache.set(key, value, timeout=timeout)
-    except CACHE_INFRASTRUCTURE_EXCEPTIONS as exc:
-        logger.warning("Gear options cache.set failed: key=%s error=%s", key, exc, exc_info=True)
+    best_effort_cache_set(cache, key, value, timeout, logger=logger, component="gear_options")
 
 
 @login_required
@@ -157,13 +150,7 @@ def unequip_view(request: HttpRequest) -> HttpResponse:
         return redirect(next_url)
 
     try:
-        from django.db import transaction
-
-        with transaction.atomic():
-            removed = 0
-            for gear in gears:
-                equipment_service.unequip_guest_item(gear, guest)
-                removed += 1
+        removed = equipment_service.unequip_guest_items(guest, gears)
         if removed:
             messages.success(request, f"{guest.display_name} 卸下 {removed} 件装备")
         else:

@@ -6,13 +6,14 @@ from pathlib import Path
 import pytest
 import yaml
 
+from core.game_data.item_catalog import load_item_templates_payload
 from gameplay.management.commands.load_item_templates import _build_item_defaults
 from gameplay.models import InventoryItem, ItemTemplate
 from gameplay.services.inventory import use as inventory_use
 from gameplay.services.manor.core import ensure_manor
 
 DATA = Path(__file__).resolve().parents[1] / "data"
-ITEMS = {item["key"]: item for item in yaml.safe_load((DATA / "item_templates.yaml").read_text())["items"]}
+ITEMS = {item["key"]: item for item in load_item_templates_payload((DATA / "item_templates.yaml"))["items"]}
 
 
 def _draws(key, choices_field):

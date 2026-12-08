@@ -12,7 +12,7 @@ from celery import current_app
 from django.db.models import Prefetch
 from django.utils import timezone
 
-from common.utils.celery import safe_apply_async_with_dedup
+from core.utils.celery import safe_apply_async_with_dedup
 from gameplay.models import (
     ArenaCoopEntry,
     ArenaCoopEntryGuest,

@@ -37,18 +37,6 @@ class GuestNotIdleError(GuestError):
         super().__init__(message, guest_name=guest_name, guest_status=guest_status)
 
 
-class GuestInjuredError(GuestError):
-    """门客重伤"""
-
-    error_code = "GUEST_INJURED"
-
-    def __init__(self, guest: Any, message: str | None = None):
-        guest_name = getattr(guest, "display_name", str(guest))
-        if message is None:
-            message = f"{guest_name} 处于重伤状态，请先治疗"
-        super().__init__(message, guest_name=guest_name)
-
-
 class GuestMaxLevelError(GuestError):
     """门客已达等级上限"""
 

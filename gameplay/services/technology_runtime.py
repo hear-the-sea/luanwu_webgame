@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING, Any, Callable
 from django.db import transaction
 from django.db.models import F
 
-from gameplay.services.utils.cache_exceptions import CACHE_INFRASTRUCTURE_EXCEPTIONS
+from core.utils.infrastructure import CACHE_INFRASTRUCTURE_EXCEPTIONS
 
 if TYPE_CHECKING:
     from ..models import PlayerTechnology

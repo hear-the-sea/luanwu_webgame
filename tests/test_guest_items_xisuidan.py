@@ -83,7 +83,7 @@ def test_use_xisuidan_rerolls_growth_from_current_stats(monkeypatch, django_user
         assert levels == 99
         return {"force": 230, "intellect": 300, "defense": 250, "agility": 350}
 
-    monkeypatch.setattr("guests.utils.attribute_growth.allocate_level_up_attributes", fake_allocate_level_up_attributes)
+    monkeypatch.setattr("guests.growth_engine.allocate_level_up_attributes", fake_allocate_level_up_attributes)
 
     result = use_xisuidan(manor, item, guest.id)
 

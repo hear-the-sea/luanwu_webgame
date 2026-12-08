@@ -62,17 +62,6 @@ class ForgeOperationError(BuildingError):
     error_code = "FORGE_OPERATION_ERROR"
 
 
-class BuildingNotBuiltError(BuildingError):
-    """建筑尚未建造"""
-
-    error_code = "BUILDING_NOT_BUILT"
-
-    def __init__(self, building_name: str, message: str | None = None):
-        if message is None:
-            message = f"{building_name}尚未建造"
-        super().__init__(message, building_name=building_name)
-
-
 class BuildingNotFoundError(BuildingError):
     """建筑不存在"""
 

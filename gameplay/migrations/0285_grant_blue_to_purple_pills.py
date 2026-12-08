@@ -5,9 +5,9 @@ from __future__ import annotations
 from django.core.cache import cache
 from django.db import migrations, transaction
 
+from core.utils.infrastructure import CACHE_INFRASTRUCTURE_EXCEPTIONS
 from gameplay.models.items import message_has_protected_attachments
 from gameplay.services.utils.cache import CacheKeys
-from gameplay.services.utils.cache_exceptions import CACHE_INFRASTRUCTURE_EXCEPTIONS
 
 CAMPAIGN_KEY = "blue-to-purple-pill-gift-20261123"
 GIFT_ITEM_KEY = "blue_to_purple_pill"

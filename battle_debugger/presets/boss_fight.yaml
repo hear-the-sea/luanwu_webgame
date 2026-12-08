@@ -6,7 +6,7 @@ description: "3个Lv100门客 + 1000小兵 vs 超强BOSS + 3000护卫，测试�
 
 attacker:
   guests:
-    - template: special_hero_dugu_qiubai
+    - template: hero_dugu_qiubai
       level: 100
       force: 500
       intellect: 300
@@ -46,7 +46,7 @@ attacker:
 defender:
   guests:
     # BOSS - 超高属性
-    - template: special_hero_dongfang_bubai
+    - template: hero_dongfang_bubai
       level: 100
       force: 800    # +60%
       intellect: 480

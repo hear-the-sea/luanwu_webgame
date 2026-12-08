@@ -13,10 +13,9 @@ from datetime import datetime, timedelta
 from functools import partial
 from typing import TYPE_CHECKING, Any, Dict, TypedDict
 
-from django.db import connection, transaction
+from django.db import transaction
 from django.utils import timezone
 
-from common.utils.celery import safe_apply_async_with_dedup
 from core.config import GUEST
 from core.exceptions import (
     GuestItemConfigurationError,
@@ -28,6 +27,8 @@ from core.exceptions import (
     GuestTrainingUnavailableError,
     InsufficientStockError,
 )
+from core.utils.celery import safe_apply_async_with_dedup
+from core.utils.db_locks import self_lock_targets
 from core.utils.imports import is_missing_target_import
 from gameplay.services.inventory import core as inventory_core
 from gameplay.services.resources import spend_resources_locked
@@ -450,20 +451,10 @@ def _try_enqueue_complete_guest_training(guest: Guest, *, countdown: int, source
         if not is_missing_target_import(exc, "guests.tasks"):
             raise
         logger.warning(
-            "Failed to import celery task; finalize guest training immediately",
+            "Failed to import celery task; deferring guest training completion to periodic scan",
             extra={"guest_id": guest.id, "source": source},
             exc_info=True,
         )
-        # 仅在开发/测试环境下允许瞬间完成训练
-        # 生产环境应该保持 training_complete_at，依赖定时任务结算
-        from django.conf import settings
-
-        if settings.DEBUG:
-            logger.debug("DEBUG模式：允许瞬间完成训练")
-            finalize_guest_training(guest, now=guest.training_complete_at)
-        else:
-            # 生产环境：保持训练时间不变，让定时任务处理
-            logger.warning("生产环境：保持训练完成时间，等待定时任务结算")
         return
 
     # Training timers can be touched by several request/task paths at once
@@ -496,18 +487,9 @@ def _try_enqueue_complete_guest_training(guest: Guest, *, countdown: int, source
     )
     if not dispatched:
         logger.warning(
-            "Failed to enqueue guest training task; finalize guest training immediately",
+            "Failed to enqueue guest training task; deferring guest training completion to periodic scan",
             extra={"guest_id": guest.id, "countdown": countdown, "source": source},
         )
-        # 仅在开发/测试环境下允许瞬间完成训练
-        from django.conf import settings
-
-        if settings.DEBUG:
-            logger.debug("DEBUG模式：允许瞬间完成训练")
-            finalize_guest_training(guest, now=guest.training_complete_at)
-        else:
-            # 生产环境：保持训练时间不变，让定时任务处理
-            logger.warning("生产环境：保持训练完成时间，等待定时任务结算")
 
 
 def ensure_auto_training(guest: Guest, now: datetime | None = None) -> bool:
@@ -547,10 +529,7 @@ def ensure_auto_training_batch(guests: Sequence[Guest], now: datetime | None = N
             .filter(pk__in=guest_ids)
             .order_by("pk")
         )
-        if connection.features.has_select_for_update_of:
-            locked_guests_qs = locked_guests_qs.select_for_update(of=("self",))
-        else:
-            locked_guests_qs = locked_guests_qs.select_for_update()
+        locked_guests_qs = locked_guests_qs.select_for_update(of=self_lock_targets())
         locked_guests = list(locked_guests_qs)
         if len(locked_guests) != len(guest_ids):
             raise Guest.DoesNotExist("One or more guests no longer exist")
@@ -815,10 +794,7 @@ def reduce_training_time(manor: Manor, seconds: int, now: datetime | None = None
             )
             .order_by("id")
         )
-        if connection.features.has_select_for_update_of:
-            locked_guests_qs = locked_guests_qs.select_for_update(of=("self",))
-        else:
-            locked_guests_qs = locked_guests_qs.select_for_update()
+        locked_guests_qs = locked_guests_qs.select_for_update(of=self_lock_targets())
 
         locked_guests_by_id = {guest.id: guest for guest in locked_guests_qs}
         touched_guest_ids: set[int] = set()

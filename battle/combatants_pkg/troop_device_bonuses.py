@@ -291,24 +291,6 @@ def _guest_uses_device_source_schema(guest: Any) -> bool:
     return is_live_guest_model(guest) or bool(getattr(guest, "has_troop_device_bonus_sources", False))
 
 
-def build_troop_device_bonuses_by_guest(guests: Iterable[Any]) -> list[TroopStatBonuses]:
-    """Return each guest's own device contribution, preserving input order."""
-
-    guest_list = list(guests)
-    sources_by_guest = build_troop_device_bonus_sources_by_guest(guest_list)
-    bonuses_by_guest: list[TroopStatBonuses] = []
-    for guest, guest_sources in zip(guest_list, sources_by_guest, strict=True):
-        guest_bonuses: TroopStatBonuses = {}
-        if _guest_uses_device_source_schema(guest):
-            guest_bonuses = build_troop_device_bonuses_from_sources(guest_sources)
-        else:
-            serialized_bonuses = getattr(guest, "troop_device_bonuses", None)
-            if isinstance(serialized_bonuses, Mapping):
-                _merge_normalized_troop_device_bonuses(guest_bonuses, serialized_bonuses)
-        bonuses_by_guest.append(guest_bonuses)
-    return bonuses_by_guest
-
-
 def build_troop_device_bonus_summary(guests: Iterable[Any]) -> TroopDeviceBonusSummary:
     """Aggregate active devices and cap each template at five effective copies."""
 

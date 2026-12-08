@@ -2,7 +2,11 @@ from __future__ import annotations
 
 import pytest
 
-from core.utils.yaml_schema import validate_arena_rewards, validate_guest_skills, validate_recruitment_rarity_weights
+from core.utils.yaml_validators import (
+    validate_arena_rewards,
+    validate_guest_skills,
+    validate_recruitment_rarity_weights,
+)
 from tests.yaml_schema_new_configs.support import assert_invalid
 
 

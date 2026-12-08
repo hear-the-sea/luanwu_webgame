@@ -5,8 +5,8 @@ import logging
 from celery import shared_task
 from django.utils import timezone
 
-from common.utils.celery import safe_apply_async_with_dedup
 from core.exceptions import TroopCapacityFullError
+from core.utils.celery import safe_apply_async_with_dedup
 from core.utils.infrastructure import (
     DATABASE_INFRASTRUCTURE_EXCEPTIONS,
     InfrastructureExceptions,

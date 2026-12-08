@@ -1,9 +1,9 @@
 from django.test import RequestFactory
 
-from core.decorators import expects_json, is_ajax_request
+from core.utils.http import accepts_json, is_ajax_request
 
 
-def test_core_decorators_is_ajax_request_uses_xml_http_request_header():
+def test_http_is_ajax_request_uses_xml_http_request_header():
     rf = RequestFactory()
     ajax_request = rf.get("/", HTTP_X_REQUESTED_WITH="XMLHttpRequest")
     normal_request = rf.get("/")
@@ -12,10 +12,10 @@ def test_core_decorators_is_ajax_request_uses_xml_http_request_header():
     assert is_ajax_request(normal_request) is False
 
 
-def test_core_decorators_expects_json_is_case_insensitive():
+def test_http_accepts_json_is_case_insensitive():
     rf = RequestFactory()
     json_request = rf.get("/", HTTP_ACCEPT="Application/JSON")
     normal_request = rf.get("/", HTTP_ACCEPT="text/html")
 
-    assert expects_json(json_request) is True
-    assert expects_json(normal_request) is False
+    assert accepts_json(json_request) is True
+    assert accepts_json(normal_request) is False

@@ -13,7 +13,7 @@ from django.db import IntegrityError, transaction
 from django.db.models import Exists, OuterRef, Q
 from django.utils import timezone
 
-from common.utils.celery import safe_apply_async
+from core.utils.celery import safe_apply_async
 from core.utils.infrastructure import DATABASE_INFRASTRUCTURE_EXCEPTIONS
 from gameplay.constants import VIRTUAL_PLAYER_REGION_KEYS
 from gameplay.models import BotExternalStrengthReconciliation, BotProfile

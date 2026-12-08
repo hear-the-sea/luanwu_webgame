@@ -32,6 +32,14 @@ description: >-
    ```
    - 记录当前运行中的 `WEBGAME_IMAGE` 作为**回滚镜像**。
    - 核对 `docker inspect` 中的 Compose 配置文件清单，避免漏掉额外叠加文件。
+   - **虚拟玩家 V2 `policy_checksum` 变更预检（必查）**：当本次改动涉及 `data/virtual_players.yaml` 或 `gameplay/services/virtual_player_core/` 时，发布前必须对比本地新代码与线上 `BotPolicyRelease` 的 `policy_checksum`：
+     ```bash
+     # 本地预期新 checksum
+     python3 manage.py shell -c 'from gameplay.services.virtual_player_core.config import load_virtual_player_v2_config; print("LOCAL:", load_virtual_player_v2_config().policy(2).checksum)'
+     # 线上当前 checksum 与 routing revision（只读）
+     remote_ssh 'cd /root/code && docker compose --env-file .env.docker -f docker-compose.prod.yml exec -T web python manage.py shell -c "from gameplay.models import BotPolicyRelease, BotRuntimeRoutingState; print(\"PROD_RELEASE:\", list(BotPolicyRelease.objects.values(\"version\", \"checksum\"))); print(\"PROD_ROUTING:\", list(BotRuntimeRoutingState.objects.values(\"revision\", \"bootstrap_mode\", \"maintenance_mode\", \"pause_reason\")))"'
+     ```
+     若两者不同且线上处于 `v2_active`，**严禁仅重启容器了事**，必须在下方第 3 节按计划暂停 -> 迁移/重建 -> `align_virtual_player_policy` -> 恢复 `v2_active` 的原子流程完成对齐。
 3. **高风险操作确认**：
    - 在执行线上镜像替换、容器重建或数据库写入前，必须向用户清晰说明新旧镜像 tag、涉及服务、迁移/数据改动与回滚方案，获得明确确认后再动手。
 
@@ -107,7 +115,11 @@ description: >-
    # 若有门客/任务/物品等模板数据变更，按需执行（或定向更新受影响字段）：
    # remote_ssh "set -euo pipefail; cd /root/code; docker compose --env-file .env.docker -f docker-compose.prod.yml run --rm -T -e DJANGO_COLLECTSTATIC=0 web python manage.py bootstrap_game_data --skip-images"
 
+   # 若本地与线上虚拟玩家 V2 policy_checksum 发生变化，先 dry-run 再 --apply 原子对齐：
+   # remote_ssh "set -euo pipefail; cd /root/code; docker compose --env-file .env.docker -f docker-compose.prod.yml run --rm -T -e DJANGO_COLLECTSTATIC=0 web python manage.py align_virtual_player_policy --expected-routing-revision <REV> --expected-pause-reason '<REASON>' --expected-policy-checksum <OLD> --target-policy-checksum <NEW> --apply"
+
    remote_ssh "set -euo pipefail; cd /root/code; docker compose --env-file .env.docker -f docker-compose.prod.yml up -d --force-recreate --no-deps web worker worker_battle worker_timer worker_timer_scan worker_timer_safety worker_timer_maintenance beat"
+   # 若发布前因计划重启或 policy_checksum 对齐暂停了 V2 维护，重启就绪后再恢复 maintenance_mode=v2_active。
    ```
    - **只改应用代码时严禁重建** `db`、`redis`、`redis_runtime`、`caddy`。
    - **严禁使用 `docker compose down -v`** 或随意附加 `--remove-orphans`（`code-redis_runtime-1` 属于独立 runtime Redis 容器，Compose 仅用 `-f docker-compose.prod.yml` 时会将其提示为 orphan，绝不可误删）。

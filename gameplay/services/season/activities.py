@@ -16,9 +16,12 @@ from .economy import grant_activity_resources_locked, produce_locked
 from .resource_rules import resource_rules
 
 
-def _intel_query(member: Any, now: datetime) -> Any:
+def intel_query(member: Any, now: datetime) -> Any:
     query = SeasonIntel.objects.filter(season=member.season, expires_at__gt=now)
     return query.filter(faction=member.faction) if member.faction else query.filter(member=member, faction="")
+
+
+_intel_query = intel_query
 
 
 def _used_orders(member: Any, mode: str, now: datetime, *, npc_only: bool = False) -> int:
@@ -59,7 +62,7 @@ def prepare_activity_locked(
         if scout_site not in campaign_rules(member.season)["sites"]:
             raise GameError("请选择有效的侦察据点")
         activity["scout_site_key"] = scout_site
-        if _intel_query(member, now).filter(payload__target_site_key=scout_site).exists():
+        if intel_query(member, now).filter(payload__target_site_key=scout_site).exists():
             raise GameError("本区域已有有效情报，请查看情报或参与讨伐")
         used = member.intel_records.filter(created_at__date=timezone.localdate(now)).count()
         reserved_discoveries = member.expeditions.filter(
@@ -168,7 +171,7 @@ def settle_exploration_locked(run: Any, now: datetime) -> dict[str, Any]:
     target_key = run.result.get("activity", {}).get("scout_site_key") or (
         "mountain:gate" if run.node_key.startswith("mountain:") else "forest:camp"
     )
-    if _intel_query(run.member, now).filter(payload__target_site_key=target_key).exists():
+    if intel_query(run.member, now).filter(payload__target_site_key=target_key).exists():
         # 友军已完成相同情报时，本队没有执行新的有效探索。
         # 保持实际行军与返程，归队后由现有幂等账本退回出征和领兵额度。
         refundable = not bool(run.report_id)

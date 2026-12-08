@@ -11,32 +11,26 @@ from django.core.cache import cache
 from django.db import ProgrammingError, transaction
 from django_redis import get_redis_connection
 
-from common.utils.celery import safe_apply_async
 from core.exceptions import InsufficientStockError
-from core.utils.infrastructure import DATABASE_INFRASTRUCTURE_EXCEPTIONS
+from core.utils.cache_resilience import best_effort_cache_get, best_effort_cache_set
+from core.utils.celery import safe_apply_async
+from core.utils.infrastructure import CACHE_INFRASTRUCTURE_EXCEPTIONS, DATABASE_INFRASTRUCTURE_EXCEPTIONS
 from gameplay.services.manor.bootstrap import ManorNotFoundError
-from gameplay.services.utils.cache_exceptions import CACHE_INFRASTRUCTURE_EXCEPTIONS
 from gameplay.services.world_chat_delivery import (
     WORLD_CHAT_HISTORY_TTL_SECONDS,
     WorldChatOperationConflictError,
     WorldChatValidationError,
     create_world_chat_attempt,
 )
+from websocket.backends.chat_history import get_history_sync
+from websocket.backends.rate_limiter import rate_limit_sync
 from websocket.close_codes import AUTHENTICATION_REQUIRED_CLOSE_CODE
 from websocket.close_codes import INVALID_SESSION_CLOSE_CODE as STALE_SESSION_CLOSE_CODE
 from websocket.exceptions import WorldChatInfrastructureError
 from websocket.runtime import websocket_db_sync_to_async
 
 from .session_guard import SingleSessionWebSocketMixin, WebSocketSessionValidationResult
-from .world_chat_support import (
-    filter_chat_message_payload,
-    get_history_sync_for_consumer,
-    rate_limit_sync_for_consumer,
-    resolve_display_name_sync,
-    safe_cache_get,
-    safe_cache_set,
-    send_connect_payloads,
-)
+from .world_chat_support import filter_chat_message_payload, resolve_display_name_sync, send_connect_payloads
 
 User = get_user_model()
 
@@ -268,21 +262,23 @@ class WorldChatConsumer(SingleSessionWebSocketMixin, AsyncJsonWebsocketConsumer)
         return get_redis_connection("default")
 
     def _safe_cache_get(self, key: str):
-        return safe_cache_get(
+        return best_effort_cache_get(
             cache,
             key,
-            logger_instance=logger,
-            cache_infrastructure_exceptions=CACHE_INFRASTRUCTURE_EXCEPTIONS,
+            logger=logger,
+            component="world_chat_cache",
+            infrastructure_exceptions=CACHE_INFRASTRUCTURE_EXCEPTIONS,
         )
 
     def _safe_cache_set(self, key: str, value: str, timeout: int) -> None:
-        safe_cache_set(
+        best_effort_cache_set(
             cache,
             key,
             value,
             timeout,
-            logger_instance=logger,
-            cache_infrastructure_exceptions=CACHE_INFRASTRUCTURE_EXCEPTIONS,
+            logger=logger,
+            component="world_chat_cache",
+            infrastructure_exceptions=CACHE_INFRASTRUCTURE_EXCEPTIONS,
         )
 
     @websocket_db_sync_to_async
@@ -339,7 +335,7 @@ class WorldChatConsumer(SingleSessionWebSocketMixin, AsyncJsonWebsocketConsumer)
 
     def _get_history_sync(self) -> list[dict]:
         redis = self._get_redis()
-        messages, degraded = get_history_sync_for_consumer(
+        messages, degraded = get_history_sync(
             redis,
             history_key=self.HISTORY_KEY,
             history_on_connect=self.HISTORY_ON_CONNECT,
@@ -355,7 +351,7 @@ class WorldChatConsumer(SingleSessionWebSocketMixin, AsyncJsonWebsocketConsumer)
 
     def _rate_limit_sync(self, user_id: int | None) -> tuple[bool, int | None]:
         redis = self._get_redis()
-        return rate_limit_sync_for_consumer(
+        return rate_limit_sync(
             user_id,
             redis,
             rate_limit_window_seconds=self.RATE_LIMIT_WINDOW_SECONDS,

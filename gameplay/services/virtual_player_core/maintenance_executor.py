@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
 
-from django.db import connection, transaction
+from django.db import transaction
 from django.db.models import Exists, IntegerField, Max, OuterRef, Subquery, Sum
 from django.utils import timezone
 
@@ -44,6 +44,7 @@ from core.exceptions import (
     TroopCapacityFullError,
     TroopRecruitmentError,
 )
+from core.utils.db_locks import self_lock_targets
 from gameplay.constants import BuildingKeys
 from gameplay.models import (
     BotExternalStrengthReconciliation,
@@ -1268,10 +1269,7 @@ def execute_virtual_player_v2_maintenance_plan(
             for_date=timezone.localdate(plan.planned_at),
         )
         revalidation_guest_query = revalidation_guest_query.annotate(maintenance_salary_paid=Exists(salary_paid))
-    if connection.features.has_select_for_update_of:
-        revalidation_guest_query = revalidation_guest_query.select_for_update(of=("self",))
-    else:
-        revalidation_guest_query = revalidation_guest_query.select_for_update()
+    revalidation_guest_query = revalidation_guest_query.select_for_update(of=self_lock_targets())
     revalidation_guests = tuple(revalidation_guest_query.order_by("id"))
     locked_guest = None
     if plan.target_id is not None and plan.action_kind != "guest_healing":

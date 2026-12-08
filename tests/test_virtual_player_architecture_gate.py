@@ -22,64 +22,12 @@ RUNTIME_SOURCE_ROOTS = tuple(
         "guests",
         "guilds",
         "scripts",
-        "tasks",
         "trade",
         "websocket",
     )
 )
 
-VIRTUAL_PLAYER_FACADE_EXPORTS = {
-    "AcceleratedGrowthOutcome",
-    "BotProjectionConfig",
-    "MaintenanceBusinessMetric",
-    "PopulationMutationResult",
-    "PopulationMutationStatus",
-    "accelerate_virtual_player_growth",
-    "clear_virtual_player_config_cache",
-    "create_virtual_player",
-    "create_virtual_player_with_capacity",
-    "create_virtual_players_for_band",
-    "get_virtual_player_capacity",
-    "load_virtual_player_config",
-    "maintain_due_virtual_players",
-    "maintenance_business_metrics_queryset",
-    "plan_virtual_player_population",
-    "reactivate_retired_virtual_player_with_capacity",
-    "reactivate_virtual_player_profile",
-    "request_virtual_player_backfill_for_region_search",
-    "query_maintenance_business_metrics",
-    "retire_virtual_player_if_unprotected",
-    "roll_virtual_player_population",
-    "virtual_player_prestige_bands",
-}
-
-VIRTUAL_RESERVE_FACADE_EXPORTS = {
-    "fill_due_coop_reserve",
-    "fill_due_tournament_reserve",
-    "grow_due_virtual_reserves",
-    "queue_virtual_reserve_reconcile",
-    "reconcile_coop_demand",
-    "reconcile_coop_demand_locked",
-    "reconcile_tournament_demand",
-    "reconcile_tournament_demand_locked",
-    "replenish_virtual_reserve",
-    "scan_virtual_reserve_demands",
-}
-
-VIRTUAL_PLAYER_RULES_COMPAT_EXPORTS = {
-    "DEFAULT_COMBAT_PERSONAS",
-    "STRENGTH_QUANTILES",
-    "LifecycleDates",
-    "apply_combat_persona",
-    "apply_stable_troop_variation",
-    "bounded_approach",
-    "choose_lifecycle",
-    "choose_strength_quantile",
-    "nearest_rank_quantile",
-}
-
 PURE_VIRTUAL_PLAYER_RULE_OWNERS = (
-    "gameplay/services/virtual_player_core/calibration.py",
     "gameplay/services/virtual_player_core/lifecycle.py",
     "gameplay/services/virtual_player_core/runtime_helpers.py",
     "gameplay/services/virtual_player_core/maintenance_rules.py",
@@ -366,48 +314,18 @@ def _bot_profile_relation_reader_paths() -> set[str]:
     return paths
 
 
-def test_virtual_player_facade_freezes_the_gate_a_public_contract() -> None:
-    from gameplay.services import virtual_players
-
-    assert set(virtual_players.__all__) == VIRTUAL_PLAYER_FACADE_EXPORTS
-    assert len(virtual_players.__all__) == len(set(virtual_players.__all__)) == 22
-    assert all(hasattr(virtual_players, name) for name in virtual_players.__all__)
-    _assert_thin_facade(GAMEPLAY_ROOT / "services" / "virtual_players.py")
-
-
-def test_virtual_player_facade_consumers_are_explicit_and_only_import_public_names() -> None:
-    consumers = _facade_imports("gameplay.services.virtual_players")
-
-    assert consumers == {}
-
-
-def test_virtual_player_rule_consumers_use_the_real_owners() -> None:
+def test_retired_virtual_player_compatibility_facades_are_removed() -> None:
+    retired_paths = (
+        GAMEPLAY_ROOT / "services" / "virtual_players.py",
+        GAMEPLAY_ROOT / "services" / "virtual_player_population.py",
+        GAMEPLAY_ROOT / "services" / "virtual_player_rules.py",
+        GAMEPLAY_ROOT / "services" / "arena" / "virtual_reserve.py",
+    )
+    assert all(not path.exists() for path in retired_paths)
+    assert _facade_imports("gameplay.services.virtual_players") == {}
+    assert _facade_imports("gameplay.services.virtual_player_population") == {}
     assert _facade_imports("gameplay.services.virtual_player_rules") == {}
-
-
-def test_virtual_player_rules_compatibility_module_is_a_thin_explicit_reexport() -> None:
-    from gameplay.services import virtual_player_rules
-    from gameplay.services.virtual_player_core import lifecycle
-    from gameplay.services.virtual_player_core import runtime_helpers as projection
-
-    expected_owners = {
-        "DEFAULT_COMBAT_PERSONAS": projection.DEFAULT_COMBAT_PERSONAS,
-        "STRENGTH_QUANTILES": projection.STRENGTH_QUANTILES,
-        "LifecycleDates": lifecycle.LifecycleDates,
-        "apply_combat_persona": projection.apply_combat_persona,
-        "apply_stable_troop_variation": projection.apply_stable_troop_variation,
-        "bounded_approach": projection.bounded_approach,
-        "choose_lifecycle": lifecycle.choose_lifecycle,
-        "choose_strength_quantile": projection.choose_strength_quantile,
-        "nearest_rank_quantile": projection.nearest_rank_quantile,
-    }
-
-    assert set(virtual_player_rules.__all__) == VIRTUAL_PLAYER_RULES_COMPAT_EXPORTS
-    assert all(getattr(virtual_player_rules, name) is owner for name, owner in expected_owners.items())
-
-    facade_path = GAMEPLAY_ROOT / "services" / "virtual_player_rules.py"
-    tree = ast.parse(facade_path.read_text(encoding="utf-8"), filename=str(facade_path))
-    assert not any(isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)) for node in tree.body)
+    assert _facade_imports("gameplay.services.arena.virtual_reserve") == {}
 
 
 def test_virtual_player_core_package_root_does_not_aggregate_owner_symbols() -> None:
@@ -445,18 +363,6 @@ def test_virtual_player_core_package_root_does_not_aggregate_owner_symbols() -> 
     assert permit_references == {"_reactivate_or_create_virtual_player"}
 
 
-def test_gate_evidence_binds_every_public_and_internal_bootstrap_owner() -> None:
-    from gameplay.services.virtual_player_core import gate_evidence
-
-    public_facade = "gameplay/services/virtual_players.py"
-    bootstrap_owner = "gameplay/services/virtual_player_core/bootstrap.py"
-
-    assert public_facade in gate_evidence.GATE_D1_REQUIRED_SOURCE_FILES
-    assert public_facade in gate_evidence.GATE_E_REQUIRED_SOURCE_FILES
-    assert bootstrap_owner in gate_evidence.GATE_D1_REQUIRED_SOURCE_FILES
-    assert bootstrap_owner in gate_evidence.GATE_E_REQUIRED_SOURCE_FILES
-
-
 @pytest.mark.parametrize("relative_path", PURE_VIRTUAL_PLAYER_RULE_OWNERS)
 def test_virtual_player_rule_owners_are_framework_independent(
     relative_path: str,
@@ -480,22 +386,8 @@ def test_virtual_player_rule_owners_are_framework_independent(
     )
 
 
-def test_virtual_reserve_facade_freezes_confirmed_production_entrypoints() -> None:
-    from gameplay.services.arena import virtual_reserve
-
-    assert set(virtual_reserve.__all__) == VIRTUAL_RESERVE_FACADE_EXPORTS
-    assert len(virtual_reserve.__all__) == len(set(virtual_reserve.__all__)) == 10
-    assert all(hasattr(virtual_reserve, name) for name in virtual_reserve.__all__)
-    assert "ReserveReplenishmentResult" not in virtual_reserve.__all__
-    assert "ArenaVirtualGrowthTarget" not in virtual_reserve.__all__
-    _assert_thin_facade(GAMEPLAY_ROOT / "services" / "arena" / "virtual_reserve.py")
+def test_virtual_lineups_module_is_framework_independent() -> None:
     _assert_framework_independent(GAMEPLAY_ROOT / "services" / "arena" / "virtual_lineups.py")
-
-
-def test_virtual_reserve_production_consumers_only_import_public_names() -> None:
-    consumers = _facade_imports("gameplay.services.arena.virtual_reserve")
-
-    assert consumers == {}
 
 
 def test_bot_profile_direct_import_inventory_is_frozen_with_a_purpose_for_every_reader() -> None:
@@ -559,22 +451,7 @@ def test_gate_a_bot_profile_write_owner_ratchet_blocks_new_bypasses() -> None:
     )
 
 
-def test_gate_activation_readiness_is_owned_by_evidence_workflows() -> None:
-    ready_call_owners: dict[str, set[str]] = {
-        "gate_d1_ready=True": set(),
-        "gate_e_ready=True": set(),
-    }
-    for path in GAMEPLAY_ROOT.rglob("*.py"):
-        source = path.read_text(encoding="utf-8")
-        relative_path = path.relative_to(PROJECT_ROOT).as_posix()
-        for marker in ready_call_owners:
-            if marker in source:
-                ready_call_owners[marker].add(relative_path)
-
-    assert ready_call_owners == {
-        "gate_d1_ready=True": {"gameplay/services/virtual_player_core/gate_d1_exit_workflow.py"},
-        "gate_e_ready=True": {"gameplay/services/virtual_player_core/gate_e_cutover_workflow.py"},
-    }
+def test_generic_routing_command_has_no_gate_cutover_flags() -> None:
     generic_command = (GAMEPLAY_ROOT / "management" / "commands" / "transition_virtual_player_routing.py").read_text(
         encoding="utf-8"
     )
@@ -794,7 +671,6 @@ def test_arena_reverse_dependency_debt_is_explicit_and_cannot_grow() -> None:
                     in reserve_modules
                     | {
                         "gameplay.services.arena.match_helpers",
-                        "gameplay.services.arena.virtual_reserve",
                     }
                 ):
                     reverse_edges.add(edge)
@@ -880,7 +756,6 @@ def test_arena_reverse_dependency_debt_is_explicit_and_cannot_grow() -> None:
 
 def test_arena_task_reverse_dependency_debt_is_explicit() -> None:
     task_path = PROJECT_ROOT / "gameplay" / "tasks" / "arena.py"
-    reserve_path = PROJECT_ROOT / "gameplay" / "services" / "arena" / "virtual_reserve.py"
     task_imports: dict[str, set[str]] = {}
     task_tree = ast.parse(task_path.read_text(encoding="utf-8"), filename=str(task_path))
     for node in ast.walk(task_tree):
@@ -912,10 +787,3 @@ def test_arena_task_reverse_dependency_debt_is_explicit() -> None:
             "record_arena_shortage_observation",
         },
     }
-
-    reserve_tree = ast.parse(reserve_path.read_text(encoding="utf-8"), filename=str(reserve_path))
-    assert not any(
-        isinstance(node, ast.ImportFrom)
-        and _resolve_import("gameplay.services.arena.virtual_reserve", node) == "gameplay.tasks.arena"
-        for node in ast.walk(reserve_tree)
-    )

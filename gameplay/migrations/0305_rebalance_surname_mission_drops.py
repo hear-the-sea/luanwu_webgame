@@ -35,6 +35,10 @@ CLEARED_INITIAL_SKILL_GUEST_KEYS: tuple[str, ...] = (
 
 def _load_yaml(relative_path: str) -> dict[str, Any]:
     yaml_path = Path(settings.BASE_DIR) / "data" / relative_path
+    if relative_path == "item_templates.yaml":
+        from core.game_data.item_catalog import load_item_templates_payload
+
+        return load_item_templates_payload(yaml_path)
     return yaml.safe_load(yaml_path.read_text(encoding="utf-8")) or {}
 
 

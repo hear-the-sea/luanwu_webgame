@@ -2,12 +2,9 @@ from __future__ import annotations
 
 from contextlib import contextmanager
 from datetime import UTC, datetime
-from io import StringIO
 
 import pytest
 from django.contrib.auth import get_user_model
-from django.core.management import call_command
-from django.core.management.base import CommandError
 from django.db import connection, transaction
 from django.test.utils import CaptureQueriesContext
 
@@ -23,7 +20,6 @@ from gameplay.models import (
     PlayerTechnology,
     PlayerTroop,
 )
-from gameplay.services import virtual_players
 from gameplay.services.virtual_player_core import bootstrap, population_runtime
 from gameplay.services.virtual_player_core.config import V2_PRESTIGE_BAND_NAMES
 from gameplay.services.virtual_player_core.contracts import BotProjectionConfig, PopulationMutationStatus
@@ -78,7 +74,7 @@ def _captured_dml(captured: CaptureQueriesContext) -> list[str]:
 
 
 def _create_through_public_facade(*, seed: int) -> BotProfile:
-    return virtual_players.create_virtual_player(
+    return bootstrap.create_virtual_player(
         region="north",
         prestige_band="newbie",
         archetype=BotProfile.Archetype.BALANCED,
@@ -260,39 +256,6 @@ def test_v2_active_public_creation_requires_the_population_consumer(
     assert capacity_result.profile is None
     assert batch == []
     assert BotProfile.objects.count() == profile_count
-
-
-@pytest.mark.parametrize(
-    "bootstrap_mode",
-    [
-        BotRuntimeRoutingState.BootstrapMode.V2_ACTIVE,
-        BotRuntimeRoutingState.BootstrapMode.V2_PAUSED,
-    ],
-)
-def test_generate_command_fails_closed_when_direct_creation_is_unavailable(
-    bootstrap_mode: str,
-    released_v2_policy,
-    game_data,
-) -> None:
-    _set_bootstrap_mode(bootstrap_mode)
-    before = _bootstrap_graph_counts()
-
-    with pytest.raises(
-        CommandError,
-        match="(V2 creation must run through population reconciliation|unknown prestige band|direct virtual-player generation is retired)",
-    ):
-        call_command(
-            "generate_virtual_players",
-            "--region",
-            "north",
-            "--prestige-band",
-            "newbie",
-            "--count",
-            "2",
-            stdout=StringIO(),
-        )
-
-    assert _bootstrap_graph_counts() == before
 
 
 def test_v2_active_public_reactivation_requires_the_population_consumer(

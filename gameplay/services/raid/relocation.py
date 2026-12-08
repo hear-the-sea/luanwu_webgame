@@ -17,7 +17,7 @@ from core.exceptions import ItemInsufficientError, ItemNotFoundError, Relocation
 from ...constants import REGION_DICT, PVPConstants
 from ...models import Manor
 from ..manor.coordinates import is_occupied_manor_location_conflict
-from .combat import get_active_raid_count, get_incoming_raids
+from .combat.travel import get_active_raid_count, get_incoming_raids
 from .utils import get_asset_level
 
 RELOCATION_COORDINATE_RETRY_LIMIT = 5
@@ -46,6 +46,19 @@ def get_relocation_cost(manor: Manor) -> int:
         return PVPConstants.RELOCATION_COST_WEALTHY
 
 
+def _validate_relocation_state(manor: Manor) -> None:
+    if not manor.can_relocate:
+        if manor.is_under_newbie_protection:
+            raise RelocationError("新手保护期内无法迁移")
+        raise RelocationError("迁移冷却中，请稍后再试")
+
+    if get_active_raid_count(manor) > 0:
+        raise RelocationError("有出征中的队伍，无法迁移")
+
+    if get_incoming_raids(manor):
+        raise RelocationError("有敌军来袭，无法迁移")
+
+
 def relocate_manor(manor: Manor, new_region: str) -> Tuple[int, int]:
     """
     迁移庄园到新地区。
@@ -64,23 +77,8 @@ def relocate_manor(manor: Manor, new_region: str) -> Tuple[int, int]:
     if new_region not in REGION_DICT:
         raise RelocationError("无效的地区")
 
-    # 检查迁移条件
-    if not manor.can_relocate:
-        if manor.is_under_newbie_protection:
-            raise RelocationError("新手保护期内无法迁移")
-        raise RelocationError("迁移冷却中，请稍后再试")
-
-    # 检查是否有出征中的队伍
-    active_raids = get_active_raid_count(manor)
-    if active_raids > 0:
-        raise RelocationError("有出征中的队伍，无法迁移")
-
-    # 检查是否有敌军来袭
-    incoming = get_incoming_raids(manor)
-    if incoming:
-        raise RelocationError("有敌军来袭，无法迁移")
-
-    cost = get_relocation_cost(manor)
+    # 锁外预检快速拒绝明显不合法的请求；权威校验在行锁内二次执行以防 TOCTOU
+    _validate_relocation_state(manor)
 
     from trade.services.auction.gold_bars import consume_available_gold_bars_locked
 
@@ -89,6 +87,8 @@ def relocate_manor(manor: Manor, new_region: str) -> Tuple[int, int]:
         try:
             with transaction.atomic():
                 locked_manor = Manor.objects.select_for_update().get(pk=manor.pk)
+                _validate_relocation_state(locked_manor)
+                cost = get_relocation_cost(locked_manor)
                 try:
                     consume_available_gold_bars_locked(locked_manor, cost)
                 except (ItemInsufficientError, ItemNotFoundError) as exc:

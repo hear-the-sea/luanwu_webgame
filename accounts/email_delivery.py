@@ -6,13 +6,9 @@ import logging
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
-from django.conf import settings
 from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
-
-from common.utils.celery import safe_apply_async
-from core.utils.infrastructure import DATABASE_INFRASTRUCTURE_EXCEPTIONS
 
 from .email_providers import alternate_email_provider
 from .email_quota import (
@@ -60,43 +56,24 @@ def create_email_verification_delivery(
     )
 
 
-def schedule_email_verification_delivery_after_commit(delivery_id: int) -> None:
-    """Dispatch the outbox after commit without making SMTP part of the request."""
-
-    def _dispatch() -> None:
-        try:
-            if getattr(settings, "EMAIL_BACKEND", "") != "django.core.mail.backends.smtp.EmailBackend":
-                # LocMem/console backends are deterministic, local transports. Running
-                # them inline keeps hermetic tests and local development observable while
-                # real SMTP always stays outside the web request.
-                process_email_verification_delivery(delivery_id)
-                return
-
-            from .tasks import send_email_verification_delivery_task
-
-            safe_apply_async(
-                send_email_verification_delivery_task,
-                args=[int(delivery_id)],
-                logger=logger,
-                log_message="email verification outbox dispatch failed",
-                log_extra={"delivery_id": int(delivery_id), "degraded": True},
+def get_due_email_verification_delivery_ids(*, limit: int = EMAIL_DELIVERY_SCAN_BATCH_SIZE) -> list[int]:
+    """Return due and lease-expired outbox row IDs for recovery scheduling."""
+    now = timezone.now()
+    pending_before = now - timedelta(seconds=EMAIL_DELIVERY_PENDING_GRACE_SECONDS)
+    normalized_limit = max(1, min(int(limit), 1000))
+    return list(
+        EmailVerificationDelivery.objects.filter(
+            Q(
+                status=EmailVerificationDelivery.Status.PENDING,
+                next_attempt_at__isnull=True,
+                created_at__lte=pending_before,
             )
-        except DATABASE_INFRASTRUCTURE_EXCEPTIONS:
-            logger.warning(
-                "Email verification outbox remains pending after dispatch infrastructure failure: delivery_id=%s",
-                delivery_id,
-                exc_info=True,
-            )
-        except Exception:
-            # The row is the durable source of truth. A scheduler scan can recover
-            # any callback or broker failure without turning a successful signup into
-            # a 500 response.
-            logger.exception(
-                "Unexpected email verification outbox dispatch failure: delivery_id=%s",
-                delivery_id,
-            )
-
-    transaction.on_commit(_dispatch)
+            | Q(status=EmailVerificationDelivery.Status.RETRY, next_attempt_at__lte=now)
+            | Q(status=EmailVerificationDelivery.Status.PROCESSING, lease_until__lte=now)
+        )
+        .order_by("created_at")
+        .values_list("id", flat=True)[:normalized_limit]
+    )
 
 
 def _next_local_day_start(now: datetime) -> datetime:
@@ -365,43 +342,6 @@ def process_email_verification_delivery(delivery_id: int) -> bool:
         return True
 
 
-def schedule_due_email_verification_deliveries(*, limit: int = EMAIL_DELIVERY_SCAN_BATCH_SIZE) -> int:
-    """Enqueue due and lease-expired outbox rows for recovery."""
-
-    now = timezone.now()
-    pending_before = now - timedelta(seconds=EMAIL_DELIVERY_PENDING_GRACE_SECONDS)
-    normalized_limit = max(1, min(int(limit), 1000))
-    delivery_ids = list(
-        EmailVerificationDelivery.objects.filter(
-            Q(
-                status=EmailVerificationDelivery.Status.PENDING,
-                next_attempt_at__isnull=True,
-                created_at__lte=pending_before,
-            )
-            | Q(status=EmailVerificationDelivery.Status.RETRY, next_attempt_at__lte=now)
-            | Q(status=EmailVerificationDelivery.Status.PROCESSING, lease_until__lte=now)
-        )
-        .order_by("created_at")
-        .values_list("id", flat=True)[:normalized_limit]
-    )
-    if not delivery_ids:
-        return 0
-
-    from .tasks import send_email_verification_delivery_task
-
-    dispatched = 0
-    for delivery_id in delivery_ids:
-        if safe_apply_async(
-            send_email_verification_delivery_task,
-            args=[int(delivery_id)],
-            logger=logger,
-            log_message="email verification recovery dispatch failed",
-            log_extra={"delivery_id": int(delivery_id), "degraded": True},
-        ):
-            dispatched += 1
-    return dispatched
-
-
 __all__ = [
     "EMAIL_DELIVERY_LEASE_SECONDS",
     "EMAIL_DELIVERY_MAX_ATTEMPTS",
@@ -409,7 +349,6 @@ __all__ = [
     "EMAIL_DELIVERY_RETRY_BASE_SECONDS",
     "EMAIL_DELIVERY_SCAN_BATCH_SIZE",
     "create_email_verification_delivery",
+    "get_due_email_verification_delivery_ids",
     "process_email_verification_delivery",
-    "schedule_due_email_verification_deliveries",
-    "schedule_email_verification_delivery_after_commit",
 ]

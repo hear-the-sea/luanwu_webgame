@@ -5,8 +5,6 @@ from __future__ import annotations
 import pytest
 from django.core.cache import cache
 from django.db import transaction
-from django.http import Http404
-from django.test import RequestFactory
 from django.urls import NoReverseMatch, reverse
 
 from core.exceptions import GameError
@@ -18,8 +16,6 @@ from gameplay.services.inventory.core import (
 )
 from gameplay.services.manor.core import ensure_manor
 from guilds.models import Guild, GuildBlueprintRewardClaim, GuildMember
-from guilds.services.blueprint_rewards import WEEKLY_BLUEPRINT_CAPS, claim_guild_blueprint_reward
-from guilds.views.blueprint_rewards import claim_blueprint_reward
 
 pytestmark = pytest.mark.django_db
 
@@ -51,39 +47,6 @@ def test_legacy_guild_blueprint_claim_route_is_disabled(client, django_user_mode
     assert response.status_code == 404
     assert not GuildBlueprintRewardClaim.objects.filter(member=member).exists()
     assert not InventoryItem.objects.filter(manor=user.manor, template__key="blueprint_feiyuan").exists()
-
-
-def test_legacy_guild_blueprint_claim_view_raises_404_if_called_directly(django_user_model) -> None:
-    user, _member = _create_member(django_user_model, "sec_bp_direct")
-    request = RequestFactory().post("/guilds/blueprints/blueprint_feiyuan/claim/")
-    request.user = user
-
-    with pytest.raises(Http404):
-        claim_blueprint_reward(request, "blueprint_feiyuan")
-
-
-def test_guild_blueprint_service_cap_error_uses_chinese_rarity_label(monkeypatch, django_user_model) -> None:
-    user, member = _create_member(django_user_model, "sec_bp_cap_label")
-
-    class _OrangeBlueprint:
-        key = "blueprint_feiyuan"
-        rarity = "orange"
-
-    monkeypatch.setattr(
-        "guilds.services.blueprint_rewards.load_blueprint_catalog",
-        lambda: {_OrangeBlueprint.key: _OrangeBlueprint()},
-    )
-    monkeypatch.setattr(
-        "guilds.services.blueprint_rewards.load_guild_rules",
-        lambda: {"blueprint_rewards": {"choices": {"orange": [_OrangeBlueprint.key]}}},
-    )
-    monkeypatch.setattr("guilds.services.blueprint_rewards.add_item_to_inventory_locked", lambda *_a, **_kw: None)
-
-    for _ in range(WEEKLY_BLUEPRINT_CAPS["orange"]):
-        claim_guild_blueprint_reward(member, _OrangeBlueprint.key)
-
-    with pytest.raises(ValueError, match="本周橙色图纸领取次数已达上限"):
-        claim_guild_blueprint_reward(member, _OrangeBlueprint.key)
 
 
 @pytest.mark.parametrize("invalid_amount", [0, -1, -100, True, False, None])

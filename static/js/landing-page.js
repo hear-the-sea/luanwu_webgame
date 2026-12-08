@@ -19,21 +19,7 @@
   }
 
   function getCSRFToken() {
-    const meta = document.querySelector('meta[name="csrf-token"]');
-    const metaToken = meta ? meta.getAttribute("content") : "";
-    if (metaToken && metaToken !== "NOTPROVIDED") {
-      return metaToken;
-    }
-
-    const input = document.querySelector('input[name="csrfmiddlewaretoken"]');
-    if (input && input.value) {
-      return input.value;
-    }
-
-    const cookie = document.cookie
-      .split("; ")
-      .find((row) => row.startsWith("csrftoken="));
-    return cookie ? decodeURIComponent(cookie.split("=")[1]) : "";
+    return window.GameHttp ? window.GameHttp.getCSRFToken(document) : "";
   }
 
   async function confirmAction(message, options) {

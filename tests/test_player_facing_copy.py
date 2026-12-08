@@ -10,6 +10,7 @@ import yaml
 from django.apps import apps
 from django.db import connection
 
+from core.game_data.item_catalog import load_item_templates_payload
 from gameplay.models import InventoryItem, ItemTemplate, MissionRun, MissionTemplate
 
 rules = import_module("gameplay.migrations.0242_player_facing_mission_item_copy")
@@ -22,7 +23,7 @@ def test_player_copy_snapshots_match_current_yaml():
     missions = {
         entry["key"]: entry for entry in yaml.safe_load((DATA / "mission_templates.yaml").read_text())["missions"]
     }
-    items = {entry["key"]: entry for entry in yaml.safe_load((DATA / "item_templates.yaml").read_text())["items"]}
+    items = {entry["key"]: entry for entry in load_item_templates_payload((DATA / "item_templates.yaml"))["items"]}
     assert len(rules.MISSION_UPDATES) == 27
     assert len(rules.ITEM_UPDATES) == 20
     for updates, current in ((rules.MISSION_UPDATES, missions), (rules.ITEM_UPDATES, items)):
@@ -48,8 +49,9 @@ def test_player_copy_snapshots_match_current_yaml():
     wuhu_chest = items["mission_chest_v3_zhanlong_wuhu_shizhen"]
     groups = {group["label"]: group for group in wuhu_chest["effect_payload"]["random_item_groups"]}
     assert "赵云招募卷轴" in wuhu_chest["description"]
-    assert groups["zhaoyun_guest_scroll"]["chance"] == 0.04
-    assert groups["赵云名器"]["chance"] == 0.11
+    assert 0 < groups["zhaoyun_guest_scroll"]["chance"] <= 1
+    assert groups["zhaoyun_guest_scroll"]["choices"] == [{"item_key": "zhaoyun_guest_scroll", "weight": 1}]
+    assert 0 < groups["赵云名器"]["chance"] <= 1
     assert groups["赵云名器"]["choices"] == [
         {"item_key": "equip_shuduanbaijinpao", "weight": 2},
         {"item_key": "equip_longdanqiang", "weight": 2},

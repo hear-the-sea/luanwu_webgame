@@ -536,7 +536,7 @@ class TestCoreViews:
         assert "阵容快照" in body
         assert "个人任务、踢馆、侦察共享 5 支部队上限" in body
         assert "1.5 倍行军时间" in body
-        assert "PVP 掠夺规则" in body
+        assert "踢馆掠夺规则" in body
         assert "银两会留保底" in body
         assert "不会一次搬空" in body
         assert "连输有免抢保护" in body

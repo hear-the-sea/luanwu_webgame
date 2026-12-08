@@ -11,6 +11,7 @@ import yaml
 from django.apps import apps
 from django.db import connection
 
+from core.game_data.item_catalog import load_item_templates_payload
 from gameplay.management.commands.load_item_templates import _build_item_defaults
 from gameplay.models import ItemTemplate
 from guests.growth_rules import DEFAULT_GUEST_GROWTH_RULES
@@ -29,6 +30,8 @@ EXPONENTIAL_COST_BUILDINGS = frozenset({"silver_vault", "treasury", "juxianzhuan
 
 
 def _load_yaml(relative_path: str) -> dict:
+    if relative_path == "item_templates.yaml":
+        return load_item_templates_payload(DATA / relative_path)
     return yaml.safe_load((DATA / relative_path).read_text(encoding="utf-8"))
 
 

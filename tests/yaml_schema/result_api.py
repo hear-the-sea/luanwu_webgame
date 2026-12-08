@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from core.utils.yaml_schema import ValidationResult
+from core.utils.yaml_validators import ValidationResult
 
 
 class TestValidationResultAPI:

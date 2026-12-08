@@ -8,7 +8,7 @@ from celery import current_app
 from django.db import transaction
 from django.db.models import Count
 
-from common.utils.celery import safe_apply_async
+from core.utils.celery import safe_apply_async
 from gameplay.models import ArenaCoopEntry, ArenaEntry, ArenaVirtualDemand, ArenaVirtualReserveMember
 from gameplay.services.virtual_player_core.config import load_virtual_player_v2_config
 from gameplay.services.virtual_player_core.safety_metrics import (

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from core.utils.yaml_schema import (
+from core.utils.yaml_validators import (
     validate_forge_blueprints,
     validate_forge_equipment,
     validate_luanwu_shop,

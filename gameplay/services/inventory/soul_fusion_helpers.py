@@ -4,11 +4,13 @@ Soul Fusion calculations and template generation helpers.
 
 from __future__ import annotations
 
+from functools import lru_cache
 from pathlib import Path
 from typing import Any
 from uuid import uuid4
 
 from django.conf import settings
+from django.core.files.base import ContentFile
 
 from core.config import GUEST
 from core.utils.image_utils import compress_and_resize_image
@@ -250,20 +252,43 @@ def _roll_soul_fusion_stats(guest: Guest, source_stats: dict[str, int], config: 
     }
 
 
-def _create_soul_fusion_ornament_template(guest: Guest, config: dict[str, Any], stats: dict[str, int]) -> ItemTemplate:
-    key = f"soulorn_{uuid4().hex[:20]}"
-    spirit_tone = "武魂炽烈" if guest.archetype == GuestArchetype.MILITARY else "灵识澄明"
-    description = (
-        f"{config['description']} 此器由{guest.display_name}之魂淬炼而成，{spirit_tone}，"
-        "因此属性会随原主底蕴而波动。"
-    )
-    image_path = Path(settings.BASE_DIR) / "data" / "images" / "items" / str(config["image"])
+@lru_cache(maxsize=8)
+def _load_compressed_soul_fusion_image_bytes(image_name: str) -> tuple[str, bytes]:
+    image_path = Path(settings.BASE_DIR) / "data" / "images" / "items" / str(image_name)
     compressed_image, image_filename = compress_and_resize_image(
         image_path,
         max_size=(200, 200),
         quality=85,
         convert_to_webp=True,
     )
+    return image_filename, compressed_image.read()
+
+
+def ensure_soul_fusion_image_ready(image_name: str) -> str:
+    """Ensure the shared WebP icon exists in storage without holding DB row locks."""
+    image_field = ItemTemplate._meta.get_field("image")
+    storage = image_field.storage
+    image_filename, image_bytes = _load_compressed_soul_fusion_image_bytes(str(image_name))
+    target_name = f"items/{image_filename}"
+    if not storage.exists(target_name):
+        target_name = storage.save(target_name, ContentFile(image_bytes))
+    return target_name
+
+
+def _create_soul_fusion_ornament_template(
+    guest: Guest,
+    config: dict[str, Any],
+    stats: dict[str, int],
+    *,
+    prepared_image_name: str | None = None,
+) -> ItemTemplate:
+    key = f"soulorn_{uuid4().hex[:20]}"
+    spirit_tone = "武魂炽烈" if guest.archetype == GuestArchetype.MILITARY else "灵识澄明"
+    description = (
+        f"{config['description']} 此器由{guest.display_name}之魂淬炼而成，{spirit_tone}，"
+        "因此属性会随原主底蕴而波动。"
+    )
+    resolved_image_name = prepared_image_name or ensure_soul_fusion_image_ready(str(config["image"]))
     template = ItemTemplate.objects.create(
         key=key,
         name=str(config["name"]),
@@ -277,8 +302,8 @@ def _create_soul_fusion_ornament_template(guest: Guest, config: dict[str, Any], 
         price=int(config["price"]),
         storage_space=100,
         is_usable=False,
+        image=resolved_image_name,
     )
-    template.image.save(image_filename, compressed_image, save=True)
     return template
 
 

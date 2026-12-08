@@ -51,3 +51,10 @@ def test_player_template_contract_reports_inline_script_and_event(tmp_path: Path
         ("inline-event", 2),
         ("inline-script", 3),
     ]
+
+
+def test_base_template_loads_game_http_before_extra_scripts() -> None:
+    base_html = (PROJECT_ROOT / "templates" / "base.html").read_text(encoding="utf-8")
+    assert "js/game_http.js" in base_html
+    assert "{% block extra_scripts %}" in base_html
+    assert base_html.index("js/game_http.js") < base_html.index("{% block extra_scripts %}")

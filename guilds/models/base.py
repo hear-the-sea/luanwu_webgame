@@ -1,3 +1,4 @@
+from django.apps import apps
 from django.contrib.auth import get_user_model
 from django.core.validators import MaxLengthValidator, MinLengthValidator
 from django.db import models
@@ -14,7 +15,7 @@ class GuildQuerySet(models.QuerySet):
         return self.annotate(_member_count=Count("members", filter=Q(members__is_active=True)))
 
     def with_leader(self):
-        from .member import GuildMember
+        GuildMember = apps.get_model("guilds", "GuildMember")
 
         return self.prefetch_related(
             Prefetch(

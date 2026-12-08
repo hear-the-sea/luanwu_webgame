@@ -4,6 +4,7 @@ from pathlib import Path
 import yaml
 from PIL import Image
 
+from core.game_data.item_catalog import load_item_templates_payload
 from gameplay.item_categories import resolve_item_taxonomy
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -14,7 +15,7 @@ dark_sword_rules = import_module("gameplay.migrations.0293_custom_guest_dark_swo
 
 
 def test_custom_guest_catalog_matches_migration_and_generated_images():
-    items = {row["key"]: row for row in yaml.safe_load((ROOT / "data/item_templates.yaml").read_text())["items"]}
+    items = {row["key"]: row for row in load_item_templates_payload((ROOT / "data/item_templates.yaml"))["items"]}
     for key, defaults in rules.ITEM_DEFAULTS.items():
         merged = {
             "key": key,
@@ -91,7 +92,7 @@ def test_custom_guest_template_catalog_matches_migration_and_standard_hp():
 
 
 def test_dark_sword_devour_items_match_migration():
-    items = {row["key"]: row for row in yaml.safe_load((ROOT / "data/item_templates.yaml").read_text())["items"]}
+    items = {row["key"]: row for row in load_item_templates_payload((ROOT / "data/item_templates.yaml"))["items"]}
     assert set(dark_sword_rules.ITEM_DEFAULTS) == {
         "dark_sword_force",
         "dark_sword_intellect",

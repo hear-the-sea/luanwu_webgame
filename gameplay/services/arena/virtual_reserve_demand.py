@@ -10,7 +10,7 @@ from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
 
-from common.utils.celery import safe_apply_async, safe_apply_async_with_dedup
+from core.utils.celery import safe_apply_async, safe_apply_async_with_dedup
 from gameplay.models import ArenaCoopEntry, ArenaCoopEvent, ArenaEntry, ArenaTournament, ArenaVirtualDemand
 from gameplay.services.virtual_player_core.population_runtime import merge_population_recompute_demand_for_prestige
 from gameplay.services.virtual_player_core.runtime_assessment import assess_virtual_player_runtime

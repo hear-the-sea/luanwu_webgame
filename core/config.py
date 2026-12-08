@@ -4,7 +4,7 @@
 集中管理游戏中的各类常量配置，便于统一调整和维护。
 
 使用示例:
-    from core.config import GuestConfig, BattleConfig, TimeConfig
+    from core.config import GuestConfig, BattleConfig
 
     max_level = GuestConfig.MAX_LEVEL
     hp_per_defense = GuestConfig.DEFENSE_TO_HP_MULTIPLIER
@@ -13,30 +13,8 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Dict, FrozenSet
-
-# ============ 时间配置 ============
-
-
-@dataclass(frozen=True)
-class TimeConfig:
-    """时间相关配置（单位：秒）"""
-
-    MINUTE: int = 60
-    HOUR: int = 3600
-    DAY: int = 86400
-
-    # 生命值恢复
-    HP_RECOVERY_INTERVAL: int = 600  # 10分钟更新一次
-    HP_FULL_RECOVERY_TIME: int = 24 * 3600  # 24小时完全恢复
-
-    # 资源更新
-    RESOURCE_UPDATE_INTERVAL: int = 60  # 1分钟
-
-    # 训练检查
-    TRAINING_CHECK_INTERVAL: int = 60
-
 
 # ============ 门客配置 ============
 
@@ -156,76 +134,9 @@ class BuildingKeys:
 # ============ 稀有度配置 ============
 
 
-@dataclass(frozen=True)
-class RarityConfig:
-    """稀有度相关配置"""
-
-    # 稀有度顺序（从低到高）
-    ORDER: tuple = ("black", "gray", "green", "blue", "red", "purple", "orange")
-
-    # 稀有度基础HP
-    HP_PROFILES: Dict[str, int] = field(default_factory=dict)  # 在 __post_init__ 中设置
-
-    # 稀有度工资
-    SALARY: Dict[str, int] = field(default_factory=dict)  # 在 __post_init__ 中设置
-
-    def __post_init__(self):
-        # 由于 frozen=True，需要通过 object.__setattr__ 设置
-        object.__setattr__(
-            self,
-            "HP_PROFILES",
-            {
-                "black": 900,
-                "gray": 1100,
-                "green": 1400,
-                "red": 1550,
-                "blue": 1700,
-                "purple": 2400,
-                "orange": 2800,
-            },
-        )
-        object.__setattr__(
-            self,
-            "SALARY",
-            {
-                "black": 500,
-                "gray": 1000,
-                "green": 2000,
-                "red": 3000,
-                "blue": 4000,
-                "purple": 15000,
-                "orange": 30000,
-            },
-        )
-
-
-# ============ 装备槽位配置 ============
-
-
-@dataclass(frozen=True)
-class EquipmentConfig:
-    """装备系统配置"""
-
-    # 每个槽位的容量
-    SLOT_CAPACITY: Dict[str, int] = field(default_factory=dict)
-
-    # 可多装备的槽位
-    MULTI_EQUIP_SLOTS: FrozenSet[str] = frozenset({"device", "ornament"})
-
-    def __post_init__(self):
-        object.__setattr__(
-            self,
-            "SLOT_CAPACITY",
-            {
-                "helmet": 1,
-                "armor": 1,
-                "weapon": 1,
-                "shoes": 1,
-                "mount": 1,
-                "device": 3,
-                "ornament": 3,
-            },
-        )
+# 稀有度全局唯一业务顺序（从低到高）与排序权重
+RARITY_ORDER: tuple[str, ...] = ("black", "gray", "green", "red", "blue", "purple", "orange")
+RARITY_RANK: Dict[str, int] = {rarity: rank for rank, rarity in enumerate(RARITY_ORDER)}
 
 
 # ============ 招募配置 ============
@@ -246,19 +157,6 @@ class RecruitmentConfig:
     PURPLE_PITY_LIMIT: int = 5000
 
 
-# ============ 打工配置 ============
-
-
-@dataclass(frozen=True)
-class WorkConfig:
-    """打工系统配置"""
-
-    # 工作区时长（秒）
-    JUNIOR_DURATION: int = 2 * 3600  # 2小时
-    INTERMEDIATE_DURATION: int = 3 * 3600  # 3小时
-    SENIOR_DURATION: int = 4 * 3600  # 4小时
-
-
 # ============ 仓库配置 ============
 
 
@@ -275,21 +173,6 @@ class WarehouseConfig:
             "hist_sljnbc_0590_blue",
         }
     )
-
-
-# ============ 技术配置 ============
-
-
-@dataclass(frozen=True)
-class TechnologyConfig:
-    """技术系统配置"""
-
-    # 升级时间计算
-    BASE_UPGRADE_TIME: int = 60  # 基础60秒
-    TIME_GROWTH_FACTOR: float = 1.4  # 时间成长系数
-
-    # 最高等级
-    MAX_LEVEL: int = 10
 
 
 # ============ 门客忠诚度配置 ============
@@ -357,17 +240,12 @@ class TradeConfig:
 # ============ 单例实例 ============
 
 # 提供全局访问的配置实例
-TIME = TimeConfig()
 GUEST = GuestConfig()
 MANOR = ManorConfig()
 BATTLE = BattleConfig()
 BUILDING_KEYS = BuildingKeys()
-RARITY = RarityConfig()
-EQUIPMENT = EquipmentConfig()
 RECRUITMENT = RecruitmentConfig()
-WORK = WorkConfig()
 WAREHOUSE = WarehouseConfig()
-TECHNOLOGY = TechnologyConfig()
 GUEST_LOYALTY = GuestLoyaltyConfig()
 SECURITY = SecurityConfig()
 MESSAGE = MessageConfig()

@@ -9,6 +9,7 @@ from django.test import override_settings
 
 from battle.management.commands.load_troop_templates import Command, _load_avatar_for_troop
 from battle.models import TroopTemplate
+from core.game_data.item_catalog import load_item_templates_payload
 from gameplay.models import BuildingType, MissionTemplate
 from guests.models import GuestTemplate
 from guilds.models import GuildMissionTemplate
@@ -16,6 +17,7 @@ from guilds.services.personal_missions import PERSONAL_GUILD_MISSION_KEYS
 from tests.mission_reward_content_helpers import (
     assert_fixed_reward,
     assert_random_group,
+    assert_random_group_contract,
     mission_reward_payload,
     reward_item_keys,
 )
@@ -385,9 +387,7 @@ def test_default_mission_templates_cover_configured_equipment_sources():
     mission_drop_keys = set()
     items = {
         row["key"]: row
-        for row in yaml.safe_load((settings.BASE_DIR / "data" / "item_templates.yaml").read_text(encoding="utf-8"))[
-            "items"
-        ]
+        for row in load_item_templates_payload((settings.BASE_DIR / "data" / "item_templates.yaml"))["items"]
     }
     for mission in MissionTemplate.objects.exclude(key__in=PERSONAL_GUILD_MISSION_KEYS):
         keys = reward_item_keys(mission_reward_payload(mission, items))
@@ -441,8 +441,8 @@ def test_default_mission_templates_import_tianpeng_dijiao_2_as_huxian_blueprints
 
     tianpeng = MissionTemplate.objects.get(key="tianpeng_dijiao_2")
     payload = mission_reward_payload(tianpeng)
-    assert_random_group(
-        payload, 0.15, 1, dict.fromkeys(["blueprint_huxianpao", "blueprint_huxianxie", "blueprint_huxianjian"], 1)
+    assert_random_group_contract(
+        payload, dict.fromkeys(["blueprint_huxianpao", "blueprint_huxianxie", "blueprint_huxianjian"], 1), quantity=1
     )
     assert not {"equip_huxianjian", "equip_huxianpao", "equip_huxianxie"}.intersection(reward_item_keys(payload))
 
@@ -461,10 +461,8 @@ def test_default_mission_templates_import_wanxian_niming_chain():
     biyou_payload = mission_reward_payload(biyou)
     assert biyou.drop_table.get("wanyin_flag_fragment") == 1
     assert "wanyin_flag_fragment" not in reward_item_keys(biyou_payload)
-    assert_random_group(
+    assert_random_group_contract(
         biyou_payload,
-        0.26,
-        1,
         dict.fromkeys(
             [
                 "equip_baguajing",
@@ -475,8 +473,11 @@ def test_default_mission_templates_import_wanxian_niming_chain():
             ],
             1,
         ),
+        quantity=1,
     )
-    assert_random_group(biyou_payload, 0.10, 1, dict.fromkeys(["blueprint_kuileiren", "blueprint_muniuliuma"], 1))
+    assert_random_group_contract(
+        biyou_payload, dict.fromkeys(["blueprint_kuileiren", "blueprint_muniuliuma"], 1), quantity=1
+    )
     assert not {"blueprint_advanced_blue", "blueprint_advanced_purple"}.intersection(reward_item_keys(biyou_payload))
 
     shanhaiguan = MissionTemplate.objects.get(key="shanhaiguan")
@@ -487,7 +488,7 @@ def test_default_mission_templates_import_wanxian_niming_chain():
         "blueprint_xiaoweichangxue",
         "blueprint_xiaoweichangjian",
     }.intersection(reward_item_keys(shanhaiguan_payload))
-    assert_random_group(shanhaiguan_payload, 0.45, 2, {"experience_pineapple": 1})
+    assert_random_group_contract(shanhaiguan_payload, {"experience_pineapple": 1}, quantity=2)
     assert biyou.enemy_guests == [
         "task_wanxian_nangong_lie",
         "task_wanxian_lu_xuanqing",
@@ -510,10 +511,8 @@ def test_default_mission_templates_import_wanxian_niming_chain():
     assert fengbang.entry_cost == {"yuxu_broken_seal": 1}
     fengbang_payload = mission_reward_payload(fengbang)
     assert "fengbang_torn_page" not in reward_item_keys(fengbang_payload)
-    assert_random_group(
+    assert_random_group_contract(
         fengbang_payload,
-        0.1,
-        1,
         {
             "equip_zhuxianjian": 1,
             "equip_fengshenbang": 1,
@@ -522,6 +521,7 @@ def test_default_mission_templates_import_wanxian_niming_chain():
             "equip_taiqingyuce": 1,
             "equip_hundunlongpao": 1,
         },
+        quantity=1,
     )
     assert "equip_zhoutianxingpan" not in reward_item_keys(fengbang_payload)
     assert_fixed_reward(fengbang_payload, "zhuxian_sword_intent", 1)

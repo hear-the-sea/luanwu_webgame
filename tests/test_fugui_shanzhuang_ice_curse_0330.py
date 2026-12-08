@@ -8,10 +8,10 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-import yaml
 from django.apps import apps
 from django.db import connection
 
+from core.game_data.item_catalog import load_item_templates_payload
 from gameplay.management.commands.load_item_templates import _build_item_defaults
 from gameplay.models import InventoryItem, ItemTemplate
 from gameplay.services.inventory import use as inventory_use
@@ -24,7 +24,7 @@ migration_0330 = import_module("gameplay.migrations.0330_fugui_shanzhuang_ice_cu
 
 
 def _load_items_by_key() -> dict[str, dict]:
-    payload = yaml.safe_load((DATA / "item_templates.yaml").read_text(encoding="utf-8"))
+    payload = load_item_templates_payload((DATA / "item_templates.yaml"))
     return {entry["key"]: entry for entry in payload["items"]}
 
 

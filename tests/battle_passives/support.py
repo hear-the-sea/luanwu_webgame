@@ -1,7 +1,7 @@
 import random
 from types import SimpleNamespace
 
-from battle.arena_coop import adjust_arena_coop_damage
+from battle.modifier_evaluation import adjust_arena_coop_damage
 from battle.passive_conditions import conditions_match
 from battle.passive_effects import apply_effect
 from battle.passives import run_passives_for_timing

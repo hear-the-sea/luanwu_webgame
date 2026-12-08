@@ -5,26 +5,7 @@ from __future__ import annotations
 from datetime import date
 from typing import Any
 
-from .base import ValidationResult, _check_positive, _check_required_fields, _check_type, _check_unique_keys
-
-
-def _is_int(value: Any) -> bool:
-    return isinstance(value, int) and not isinstance(value, bool)
-
-
-def _check_positive_int(
-    value: Any,
-    *,
-    result: ValidationResult,
-    file: str,
-    path: str,
-    field_name: str,
-    allow_zero: bool = False,
-) -> bool:
-    if not _is_int(value):
-        result.add(file, path, f"field '{field_name}' expected int, got {type(value).__name__}")
-        return False
-    return _check_positive(value, result=result, file=file, path=path, field_name=field_name, allow_zero=allow_zero)
+from .base import ValidationResult, _check_positive_int, _check_required_fields, _check_type, _check_unique_keys
 
 
 def _check_item_quantity_map(

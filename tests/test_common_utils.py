@@ -22,13 +22,6 @@ def test_resourcetype_is_shared():
     assert CommonResourceType.SILVER == "silver"
 
 
-def test_resolve_drop_rewards_is_shared():
-    from common.utils.loot import resolve_drop_rewards as common_resolve
-    from gameplay.utils.loot_generator import resolve_drop_rewards as gameplay_resolve
-
-    assert gameplay_resolve is common_resolve
-
-
 def test_resolve_drop_rewards_rules_are_stable():
     from common.utils.loot import resolve_drop_rewards
 
@@ -95,7 +88,7 @@ def test_resolve_drop_rewards_supports_random_count_ranges():
 def test_safe_apply_async_swallows_dispatch_errors():
     from kombu.exceptions import OperationalError
 
-    from common.utils.celery import safe_apply_async
+    from core.utils.celery import safe_apply_async
 
     class DummyTask:
         def apply_async(self, *args, **kwargs):

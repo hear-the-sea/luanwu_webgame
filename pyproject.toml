@@ -67,7 +67,6 @@ files = [
     "gameplay",
     "guests",
     "guilds",
-    "tasks",
     "trade",
     "websocket",
 ]
@@ -135,10 +134,7 @@ module = [
     "guests.templatetags.__init__",
     "guests.templatetags.guest_extras",
     "guests.views.__init__",
-    "guests.views.common",
     "guests.views.read_helpers",
-    "guests.views.recruit_action_runtime",
-    "guests.views.recruit_handlers",
     "guests.views.salary",
     "guilds.admin",
     "guilds.management.commands.__init__",
@@ -167,7 +163,6 @@ module = [
     "gameplay.views.messages",
     "gameplay.views.missions",
     "gameplay.views.production",
-    "gameplay.views.production_helpers",
     "gameplay.views.production_page_context",
     "gameplay.views.recruitment",
     "gameplay.views.technology",
@@ -175,7 +170,6 @@ module = [
     "trade.views",
     "guests.views.recruit",
     "guests.views.recruit_responses",
-    "guests.views.recruit_runtime",
 ]
 ignore_errors = false
 disallow_untyped_defs = true
@@ -197,14 +191,12 @@ ignore_errors = false
 [[tool.mypy.overrides]]
 module = [
     "accounts.utils",
-    "battle.simulation_core",
-    "common.utils.celery",
+    "core.utils.celery",
     "core.middleware.*",
     "core.utils.cache_lock",
     "core.utils.degradation",
     "core.utils.task_monitoring",
     "core.utils.yaml_loader",
-    "core.utils.yaml_schema",
     "gameplay.services.arena.core",
     "gameplay.services.arena.coop_battle",
     "gameplay.services.arena.coop_core",
@@ -244,7 +236,6 @@ module = [
     "guilds.views.technology",
     "trade.selectors",
     "trade.services.auction.rounds",
-    "trade.services.auction.rounds_delivery_support",
     "trade.services.auction.rounds_lifecycle_support",
     "trade.services.auction.rounds_settlement_support",
     "trade.services.bank_service",

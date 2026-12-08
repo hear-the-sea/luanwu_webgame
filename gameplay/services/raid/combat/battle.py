@@ -12,6 +12,7 @@ from uuid import uuid4
 from django.db import transaction
 from django.utils import timezone
 
+import gameplay.services.raid.combat.runs as combat_runs
 from battle.random_context import (
     LEGACY_BATTLE_ENGINE_VERSION,
     RNG_STREAM_CAPTURE,
@@ -20,9 +21,9 @@ from battle.random_context import (
     current_replay_metadata,
 )
 from battle.replay_audit import audit_battle_replay_metadata
-from common.utils.celery import safe_apply_async
 from core.exceptions import BattlePreparationError, InvalidBattleSnapshotError, MessageError
 from core.utils import safe_positive_int
+from core.utils.celery import safe_apply_async
 from core.utils.imports import is_missing_target_import
 from core.utils.infrastructure import (
     DATABASE_INFRASTRUCTURE_EXCEPTIONS,
@@ -55,7 +56,6 @@ from guests.models import Guest, GuestStatus
 
 from ....models import Manor, PlayerTroop, RaidRun
 from ...recruitment.troops import apply_defender_troop_losses
-from . import runs as combat_runs
 
 # Re-export capture helpers so existing imports from battle keep working.
 from .battle_guest_damage import apply_guest_damage_from_report as _apply_guest_damage_from_report_impl

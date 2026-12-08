@@ -23,7 +23,7 @@ from core.game_data.troop_device_bonus_display import format_raw_troop_device_bo
 from core.utils import safe_int, safe_non_negative_int
 from gameplay.item_categories import build_item_category_q, normalize_category_filter
 from gameplay.models import InventoryItem, ItemTemplate, Manor, ResourceEvent
-from gameplay.models.items import ITEM_EFFECT_TYPE_LABELS, get_item_effect_type_label, normalize_item_effect_type
+from gameplay.models.items import get_item_effect_type_label, normalize_item_effect_type
 from gameplay.services.inventory.core import add_item_to_inventory_locked, consume_inventory_item_locked
 from gameplay.services.resources import grant_resources_locked, spend_resources_locked
 from gameplay.utils.template_loader import get_item_templates_by_keys
@@ -84,10 +84,6 @@ class SellableItemDisplay:
         if self.is_bound:
             return max(0, int(self.inventory_item.bound_quantity))
         return self.inventory_item.unbound_quantity
-
-
-# 效果类型到种类名称映射（单一来源，来自 gameplay.models.items）
-EFFECT_TYPE_CATEGORY = ITEM_EFFECT_TYPE_LABELS
 
 
 def _normalize_mapping(raw: Any) -> dict:

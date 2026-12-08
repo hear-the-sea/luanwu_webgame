@@ -31,7 +31,7 @@ async function setup(page) {
     content.scrollTop = content.scrollHeight;
   });
   const maxHeight = await page.locator(".task-detail-dialog").evaluate(element => getComputedStyle(element).maxHeight);
-  for (const script of ["dashboard", "tooltip", "tasks_page_core", "tasks-page"]) {
+  for (const script of ["game_http", "dashboard", "tooltip", "tasks_page_core", "tasks-page"]) {
     await page.addScriptTag({ path: path.join(root, "static/js", `${script}.js`) });
   }
   return maxHeight;

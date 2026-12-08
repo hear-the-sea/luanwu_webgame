@@ -14,7 +14,7 @@ from typing import Callable, TypeVar, cast
 from django.core.cache import cache
 
 from core.utils.cache_lock import acquire_best_effort_lock, release_best_effort_lock
-from gameplay.services.utils.cache_exceptions import CACHE_INFRASTRUCTURE_EXCEPTIONS
+from core.utils.infrastructure import CACHE_INFRASTRUCTURE_EXCEPTIONS
 
 logger = logging.getLogger(__name__)
 

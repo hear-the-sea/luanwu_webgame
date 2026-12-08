@@ -6,7 +6,7 @@ from django.core.cache.backends.locmem import LocMemCache
 from django.test import Client, RequestFactory
 from django.urls import reverse
 
-from accounts import views as account_views
+from accounts import login_throttle
 from accounts.admin_authentication import ThrottledAdminAuthenticationForm
 
 pytestmark = pytest.mark.django_db
@@ -17,10 +17,10 @@ IP = "203.0.113.120"
 @pytest.fixture(autouse=True)
 def isolated_throttle(monkeypatch):
     isolated = LocMemCache(f"admin-authentication-{uuid4()}", {})
-    monkeypatch.setattr(account_views, "cache", isolated)
-    monkeypatch.setattr(account_views, "_LOCAL_LOGIN_CACHE", {})
-    monkeypatch.setattr(account_views, "LOGIN_ATTEMPT_LIMIT", 3)
-    monkeypatch.setattr(account_views, "LOGIN_IP_ATTEMPT_LIMIT", 5)
+    monkeypatch.setattr(login_throttle, "cache", isolated)
+    monkeypatch.setattr(login_throttle, "_LOCAL_LOGIN_CACHE", {})
+    monkeypatch.setattr(login_throttle, "LOGIN_ATTEMPT_LIMIT", 3)
+    monkeypatch.setattr(login_throttle, "LOGIN_IP_ATTEMPT_LIMIT", 5)
     return isolated
 
 
@@ -31,7 +31,7 @@ def staff(django_user_model):
 
 def _keys(username):
     request = RequestFactory().post(reverse("admin:login"), REMOTE_ADDR=IP)
-    return account_views._get_login_attempt_key(request, username), account_views._get_login_lock_key(request, username)
+    return login_throttle.get_login_attempt_key(request, username), login_throttle.get_login_lock_key(request, username)
 
 
 def test_admin_failures_use_the_shared_account_and_ip_counters(client, staff, isolated_throttle):
@@ -48,7 +48,7 @@ def test_admin_failures_use_the_shared_account_and_ip_counters(client, staff, is
 
 
 def test_admin_account_lock_cannot_be_bypassed_via_normal_login(client, staff):
-    for _ in range(account_views.LOGIN_ATTEMPT_LIMIT):
+    for _ in range(login_throttle.LOGIN_ATTEMPT_LIMIT):
         client.post(reverse("admin:login"), {"username": staff.username, "password": "wrong"}, REMOTE_ADDR=IP)
     response = client.post(
         reverse("accounts:login"), {"username": staff.username, "password": PASSWORD}, REMOTE_ADDR="198.51.100.121"
@@ -61,11 +61,11 @@ def test_admin_account_lock_cannot_be_bypassed_via_normal_login(client, staff):
 @pytest.mark.parametrize("lock_scope", ["account", "ip"])
 def test_normal_login_lock_blocks_admin_before_password_authentication(client, staff, monkeypatch, lock_scope):
     if lock_scope == "account":
-        for _ in range(account_views.LOGIN_ATTEMPT_LIMIT):
+        for _ in range(login_throttle.LOGIN_ATTEMPT_LIMIT):
             client.post(reverse("accounts:login"), {"username": staff.username, "password": "wrong"}, REMOTE_ADDR=IP)
         remote_ip = "198.51.100.121"
     else:
-        for index in range(account_views.LOGIN_IP_ATTEMPT_LIMIT):
+        for index in range(login_throttle.LOGIN_IP_ATTEMPT_LIMIT):
             client.post(
                 reverse("accounts:login"), {"username": f"unknown_staff_{index}", "password": "wrong"}, REMOTE_ADDR=IP
             )
@@ -99,7 +99,7 @@ def test_correct_password_still_requires_active_staff(
 
 def test_staff_success_clears_only_account_bucket_and_keeps_ip_evidence(client, staff, isolated_throttle):
     request = RequestFactory().post(reverse("accounts:login"), REMOTE_ADDR=IP)
-    account_views._record_failed_attempt(request, staff.username)
+    login_throttle.record_failed_attempt(request, staff.username)
     attempts, locks = _keys(staff.username)
     response = client.post(
         reverse("admin:login"),
@@ -112,8 +112,8 @@ def test_staff_success_clears_only_account_bucket_and_keeps_ip_evidence(client, 
     assert isolated_throttle.get(attempts[0]) == 1
     assert isolated_throttle.get(attempts[1]) is None
     assert isolated_throttle.get(locks[1]) is None
-    assert account_views._local_login_cache_get(attempts[0]) == 1
-    assert account_views._local_login_cache_get(attempts[1]) is None
+    assert login_throttle.local_login_cache_get(attempts[0]) == 1
+    assert login_throttle.local_login_cache_get(attempts[1]) is None
 
 
 def test_admin_login_without_next_uses_django_default_redirect(client, staff):
@@ -146,7 +146,7 @@ def test_admin_login_still_enforces_csrf(staff):
     response = client.post(reverse("admin:login"), {"username": staff.username, "password": PASSWORD}, REMOTE_ADDR=IP)
     assert response.status_code == 403
     assert "_auth_user_id" not in client.session
-    assert all(account_views.cache.get(key) is None for key in _keys(staff.username)[0])
+    assert all(login_throttle.cache.get(key) is None for key in _keys(staff.username)[0])
 
 
 def test_admin_login_remains_public_with_django_login_required_middleware(client, settings):

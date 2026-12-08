@@ -1,12 +1,6 @@
-# 兼容入口清单（2026-09）
+# 兼容入口清单（2026-12 更新）
 
-2026-09-10 复核结论：仓内生产代码未发现 `virtual_players`、`virtual_player_population`、
-`virtual_reserve`、`virtual_player_rules` 这些旧入口的业务消费者；测试、架构门禁和外部调用
-登记仍要求它们保持可导入。由于当前没有可核验的外部脚本名称、仓库地址和迁移联系人，本轮
-不删除兼容门面，只保留显式薄重导出。下一次复核前必须补齐外部消费者登记或提交删除评审，
-否则按无外部消费者进入退场流程。
-
-只记录当前仍明确保留的兼容入口，不再记录已经删除的历史 facade。
+本清单只记录当前仍明确保留的兼容入口；已于 2026-12 清理退场的历史门面（`battle/simulation_core.py`、`gameplay/services/virtual_players.py`、`gameplay/services/virtual_player_population.py`、`gameplay/services/virtual_player_rules.py`、`gameplay/services/arena/virtual_reserve.py`、`gameplay/services/utils/cache_exceptions.py`、`core/utils/yaml_schema.py`、`guests/utils/attribute_growth.py`、`gameplay/views/production_helpers.py`、`gameplay/utils/loot_generator.py`、`tasks/celery.py`、`websocket/services/message_builder.py`、`gameplay/services/arena/ring_rewards.py`、`gameplay/services/pvp_runtime/protection.py`）不再保留。
 
 原则：
 
@@ -16,83 +10,31 @@
 
 ## 当前保留项
 
-### `battle/simulation_core.py`
-
-- 责任人：`daniel`（仓库维护者）。
-- 消费者：历史导入路径、测试与外部脚本可能仍使用 `battle.simulation_core`。
-- 外部消费者登记：当前没有可核验的脚本名称或仓库地址；复核日前未补登记则按“无外部消费者”处理。
-- 保留原因：战斗模拟已拆到 `battle/simulation/`，该文件继续重导出公开 API，避免一次性打断旧导入。
-- 退场条件：仓内 `rg "simulation_core"` 只剩本文档与退场测试；外部调用方完成迁移后删除该文件。
-- 下次复核日期：`2026-09-30`。
-
 ### `gameplay/models/__init__.py`
 
 - 责任人：`daniel`（仓库维护者）。
-- 消费者：大量现有代码仍使用 `from gameplay.models import Manor, InventoryItem, RaidRun, ...`。
-- 外部消费者登记：Django app 与仓内生产代码；未登记独立外部消费者。
-- 保留原因：`gameplay.models` 已拆包，但 Django app 与历史导入路径仍依赖包根模型导出。
-- 退场条件：生产代码改为从具体模型子模块导入；迁移与 Django autodiscovery 不再需要包根导出后，收缩为最小 app 标记。
-- 下次复核日期：`2026-09-30`。
+- 消费者：Django app autodiscovery 与仓内大量模块（`from gameplay.models import ...`）。
+- 外部消费者登记：无独立外部消费者。
+- 保留原因：Django 标准模型包根导出入口。
+- 退场条件：作为稳定 Django 包根入口保留；禁止继续扩展非模型聚合逻辑。
+- 下次复核日期：`2027-06-30`。
 
 ### `guilds/models/__init__.py`
 
 - 责任人：`daniel`（仓库维护者）。
-- 消费者：帮会服务、视图、测试仍使用 `from guilds.models import ...`。
-- 外部消费者登记：未登记独立外部消费者。
-- 保留原因：`guilds.models` 已拆包，但包根导出仍是当前稳定模型入口。
-- 退场条件：生产代码迁移到具体模型子模块；保留期内不得继续扩大 `__all__` 以外的聚合行为。
-- 下次复核日期：`2026-09-30`。
-
-### `guests/services/recruitment.py`
-
-- 责任人：`daniel`（仓库维护者）。
-- 消费者：页面、任务、测试仍依赖 `guests.services.recruitment` 作为门客招募公开入口。
-- 外部消费者登记：未登记独立外部消费者。
-- 保留原因：查询、候选、结算与 follow-up 已拆到子模块，该文件承接历史公开 API 与 monkeypatch 路径。
-- 退场条件：调用方全部迁移到明确子模块入口，并为公开 service contract 补齐替代导入测试后删除兼容导出。
-- 下次复核日期：`2026-09-30`。
+- 消费者：Django app autodiscovery、帮会服务/视图/测试。
+- 外部消费者登记：无独立外部消费者。
+- 保留原因：Django 标准模型包根导出入口。
+- 退场条件：作为稳定 Django 包根入口保留；禁止继续扩大 `__all__` 以外的聚合行为。
+- 下次复核日期：`2027-06-30`。
 
 ### `gameplay/services/technology.py`
 
 - 责任人：`daniel`（仓库维护者）。
 - 消费者：视图、帮会科技联动与测试仍依赖 `gameplay.services.technology`。
-- 外部消费者登记：未登记独立外部消费者。
-- 保留原因：技术系统规则计算与运行态已拆分，该文件继续承接历史公开 API。
-- 退场条件：调用方迁移到 `technology_catalog`、`technology_runtime`、`technology_helpers` 等明确职责模块；退场前不得继续承载新增业务分支。
-- 下次复核日期：`2026-09-30`。
+- 外部消费者登记：无独立外部消费者。
+- 保留原因：技术系统规则计算与运行态已拆分，后续按 Wave 2 迁移调用方后退场。
+- 退场条件：将残余业务分支下沉并迁移调用方至 `technology_catalog` / `technology_runtime` / `technology_rules` 后删除。
+- 下次复核日期：`2027-01-31`。
 
-### `gameplay/services/virtual_players.py`
-
-- 责任人：`daniel`（仓库维护者）。
-- 消费者：仓内生产消费者为零；仅为已登记的外部运维脚本保留兼容窗口，仓内 facade 契约测试不计作生产消费者。
-- 外部消费者登记：存在登记声明，但本工作区没有脚本名称、仓库地址或迁移联系人；`2026-10-15` 前必须补齐，否则视为无外部消费者。
-- 保留原因：Gate B 已把实现和仓内调用迁到第 5.3 节真实 owner；该文件只以显式 `__all__` 重导出冻结的 19 个公共符号，不包含 ORM、事务或业务实现。
-- 退场条件：外部运维脚本完成一个发布窗口的迁移后删除；若其中部分符号经独立评审成为稳定公共入口，可继续保留薄门面，但不得恢复私有实现或未登记重导出。
-- 下次复核日期：`2026-10-15`。
-
-### `gameplay/services/virtual_player_population.py`
-
-- 责任人：`daniel`（仓库维护者）。
-- 消费者：现有纯人口规划测试及可能使用旧路径的外部分析脚本。
-- 外部消费者登记：当前没有可核验的脚本名称或仓库地址；`2026-10-15` 前未补登记则按“无外部消费者”处理。
-- 保留原因：该文件只重导出 `virtual_player_core.population` 的纯规划契约，避免架构迁移同时打断历史导入。
-- 退场条件：仓内消费者迁到真实 owner，外部分析脚本完成兼容窗口，且 import characterization test 证明旧路径不再需要。
-- 下次复核日期：`2026-10-15`。
-
-### `gameplay/services/arena/virtual_reserve.py`
-
-- 责任人：`daniel`（仓库维护者）。
-- 消费者：仓内生产消费者为零；仅为兼容窗口内已登记的外部调用保留，仓内 facade 契约测试不计作生产消费者。
-- 外部消费者登记：存在登记声明，但本工作区没有调用方名称、仓库地址或迁移联系人；`2026-10-15` 前必须补齐，否则视为无外部消费者。
-- 保留原因：Gate B 已将 demand state、reconcile、pool、fill 和 scan 迁到独立 owner；该文件只重导出冻结的 11 个公共入口，DTO、异常和下划线函数不构成公共契约。
-- 退场条件：外部消费者完成一个兼容窗口的迁移后删除；若仍需保留稳定入口，该文件必须继续保持无 ORM、无事务、无业务逻辑。
-- 下次复核日期：`2026-10-15`。
-
-### `gameplay/services/virtual_player_rules.py`
-
-- 责任人：`daniel`（仓库维护者）。
-- 消费者：仓内运行时与测试已迁到真实 owner；旧路径只为兼容窗口内已确认的外部分析脚本保留。
-- 外部消费者登记：存在确认声明，但本工作区没有脚本名称、仓库地址或迁移联系人；`2026-10-15` 前必须补齐，否则视为无外部消费者。
-- 保留原因：该文件只以显式 `__all__` 重导出 `virtual_player_core.lifecycle` 和 `virtual_player_core.runtime_helpers` 的当前公开纯规则，不包含 ORM 或业务写入实现。
-- 退场条件：外部分析脚本完成一个兼容窗口的导入迁移，且 import characterization test 证明旧路径不再需要后删除整个文件。
-- 下次复核日期：`2026-10-15`。
+> 说明：`guests/services/recruitment.py` 经复核并非兼容壳，而是 `docs/write_model_boundaries.md` 指定的门客招募主写命令入口，已从本兼容清单移出。

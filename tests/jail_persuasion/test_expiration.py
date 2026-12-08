@@ -20,10 +20,16 @@ def _expire(prisoner: JailPrisoner) -> None:
     JailPrisoner.objects.filter(pk=prisoner.pk).update(captured_at=captured_at)
 
 
-def test_listing_releases_expired_prisoners_without_returning_them(persuasion_world):
+def test_listing_filters_expired_prisoners_read_only_and_explicit_cleanup_releases(persuasion_world):
+    from gameplay.services.jail_expiration import release_expired_prisoners_for_captor
+
     _expire(persuasion_world.prisoner)
 
     assert list_held_prisoners(persuasion_world.captor) == []
+    persuasion_world.prisoner.refresh_from_db()
+    assert persuasion_world.prisoner.status == JailPrisoner.Status.HELD
+
+    release_expired_prisoners_for_captor(persuasion_world.captor)
     persuasion_world.prisoner.refresh_from_db()
     assert persuasion_world.prisoner.status == JailPrisoner.Status.RELEASED
     assert not Guest.objects.filter(

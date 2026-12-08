@@ -64,10 +64,16 @@ def test_get_warehouse_production_item_keys_collects_unique_items_across_all_tec
             ),
         },
     )
+    monkeypatch.setattr(
+        warehouse_config,
+        "get_legacy_exchange_whitelist",
+        lambda: (warehouse_config.LegacyExchangeWhitelistItem("legacy_guard_box", 2),),
+    )
 
     assert warehouse_config.get_warehouse_production_item_keys() == frozenset(
-        {"guild_box_green", "guild_box_blue", "soul_container"}
+        {"guild_box_green", "guild_box_blue", "soul_container", "legacy_guard_box"}
     )
+    assert warehouse_config.get_weekly_personal_limit("legacy_guard_box") == 2
 
 
 @pytest.mark.django_db
@@ -339,3 +345,23 @@ def test_add_item_to_warehouse_preserve_existing_cost_protects_paid_stack(guild_
     new_loot = GuildWarehouse.objects.get(guild=guild, item_key="brand_new_free_loot")
     assert (fruit.quantity, fruit.contribution_cost) == (7, 120)
     assert (new_loot.quantity, new_loot.contribution_cost) == (1, 0)
+
+
+@pytest.mark.django_db
+def test_add_item_to_warehouse_preserve_existing_cost_keeps_cost_even_when_default_nonzero(
+    guild_member_with_warehouse_item,
+):
+    guild, _member = guild_member_with_warehouse_item
+    GuildWarehouse.objects.create(guild=guild, item_key="gold_bar", quantity=3, contribution_cost=250)
+
+    add_item_to_warehouse(
+        guild,
+        "gold_bar",
+        2,
+        100,
+        count_as_production=False,
+        preserve_existing_cost=True,
+    )
+
+    row = GuildWarehouse.objects.get(guild=guild, item_key="gold_bar")
+    assert (row.quantity, row.contribution_cost, row.total_produced) == (5, 250, 0)

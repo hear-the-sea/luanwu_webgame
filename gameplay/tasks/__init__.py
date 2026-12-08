@@ -14,13 +14,6 @@ This package contains all Celery tasks for the gameplay module, organized by dom
 
 from __future__ import annotations
 
-# Re-export commonly used imports for backward compatibility
-from django.utils import timezone
-
-from gameplay.models import MissionRun
-from gameplay.services.manor.core import finalize_building_upgrade
-from gameplay.services.technology import finalize_technology_upgrade
-
 # Arena
 from gameplay.tasks.arena import (
     collect_arena_fill_service_outcomes,
@@ -118,11 +111,6 @@ from gameplay.tasks.world_chat import (
 __all__ = [
     "settle_seasons_task",
     "advance_season_expedition_task",
-    # Backward compatibility
-    "timezone",
-    "MissionRun",
-    "finalize_building_upgrade",
-    "finalize_technology_upgrade",
     # Missions
     "complete_mission_task",
     "scan_due_missions",

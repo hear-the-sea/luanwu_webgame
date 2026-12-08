@@ -85,42 +85,47 @@ def _patch_defense_value(cm, params: Dict[str, Any], originals: Dict[str, Any]) 
     cm.effective_defense_value = custom_defense
 
 
-def _patch_crit_chance(sc, params: Dict[str, Any], originals: Dict[str, Any]) -> None:
+def _patch_crit_chance(dc, params: Dict[str, Any], originals: Dict[str, Any]) -> None:
     if "crit_chance" not in params:
         return
 
-    originals["crit"] = sc.calculate_crit_chance
-    chance = params["crit_chance"]
-
-    def custom_crit(actor):
-        return chance
-
-    sc.calculate_crit_chance = custom_crit
+    originals["crit"] = dc.BASE_CRIT_CHANCE
+    dc.BASE_CRIT_CHANCE = params["crit_chance"]
 
 
-def _patch_priority_target_weight(sc, params: Dict[str, Any], originals: Dict[str, Any]) -> None:
+def _patch_priority_target_weight(ts, params: Dict[str, Any], originals: Dict[str, Any]) -> None:
     if "priority_target_weight" not in params:
         return
 
-    originals["priority_weight"] = sc.PRIORITY_TARGET_WEIGHT
-    sc.PRIORITY_TARGET_WEIGHT = params["priority_target_weight"]
+    originals["priority_weight"] = ts.PRIORITY_TARGET_WEIGHT
+    ts.PRIORITY_TARGET_WEIGHT = params["priority_target_weight"]
 
 
-def _apply_battle_param_patches(cm, sc, params: Dict[str, Any], originals: Dict[str, Any]) -> None:
+def _patch_counter_multiplier(dc, params: Dict[str, Any], originals: Dict[str, Any]) -> None:
+    if "counter_multiplier" not in params:
+        return
+
+    originals["counter_multiplier"] = dc.COUNTER_DAMAGE_MULTIPLIER
+    dc.COUNTER_DAMAGE_MULTIPLIER = params["counter_multiplier"]
+
+
+def _apply_battle_param_patches(cm, dc, ts, params: Dict[str, Any], originals: Dict[str, Any]) -> None:
     _patch_slaughter_multiplier(cm, params, originals)
     _patch_attack_value(cm, params, originals)
     _patch_defense_value(cm, params, originals)
-    _patch_crit_chance(sc, params, originals)
-    _patch_priority_target_weight(sc, params, originals)
+    _patch_crit_chance(dc, params, originals)
+    _patch_priority_target_weight(ts, params, originals)
+    _patch_counter_multiplier(dc, params, originals)
 
 
-def _restore_battle_param_patches(cm, sc, originals: Dict[str, Any]) -> None:
+def _restore_battle_param_patches(cm, dc, ts, originals: Dict[str, Any]) -> None:
     restore_handlers = {
         "slaughter": lambda value: setattr(cm, "calculate_slaughter_multiplier", value),
         "attack": lambda value: setattr(cm, "effective_attack_value", value),
         "defense": lambda value: setattr(cm, "effective_defense_value", value),
-        "crit": lambda value: setattr(sc, "calculate_crit_chance", value),
-        "priority_weight": lambda value: setattr(sc, "PRIORITY_TARGET_WEIGHT", value),
+        "crit": lambda value: setattr(dc, "BASE_CRIT_CHANCE", value),
+        "priority_weight": lambda value: setattr(ts, "PRIORITY_TARGET_WEIGHT", value),
+        "counter_multiplier": lambda value: setattr(dc, "COUNTER_DAMAGE_MULTIPLIER", value),
     }
     for key, value in originals.items():
         handler = restore_handlers.get(key)
@@ -151,17 +156,18 @@ def patch_battle_params(params: Dict[str, Any]):
     import threading
 
     import battle.combat_math as cm
-    import battle.simulation_core as sc
+    import battle.simulation.damage_calculation as dc
+    import battle.simulation.target_selection as ts
 
     lock = globals().setdefault("_PATCH_BATTLE_PARAMS_LOCK", threading.Lock())
     with lock:
         originals: Dict[str, Any] = {}
-        _apply_battle_param_patches(cm, sc, params, originals)
+        _apply_battle_param_patches(cm, dc, ts, params, originals)
 
         try:
             yield
         finally:
-            _restore_battle_param_patches(cm, sc, originals)
+            _restore_battle_param_patches(cm, dc, ts, originals)
 
 
 # ============ 战斗模拟器 ============
@@ -196,7 +202,7 @@ class BattleSimulator:
         """
         from battle.combatants_pkg import assign_agility_based_priorities
         from battle.random_context import RNG_STREAM_AI_GROWTH, RNG_STREAM_COMBAT, BattleRandomContext
-        from battle.simulation_core import simulate_battle
+        from battle.simulation import simulate_battle
 
         random_context = BattleRandomContext.create(seed)
         ai_rng = random_context.rng(RNG_STREAM_AI_GROWTH)

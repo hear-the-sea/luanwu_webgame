@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from core.utils.yaml_schema import validate_arena_coop_rules, validate_arena_rules, validate_trade_market_rules
+from core.utils.yaml_validators import validate_arena_coop_rules, validate_arena_rules, validate_trade_market_rules
 from tests.yaml_schema.support import assert_has_error, assert_valid
 
 

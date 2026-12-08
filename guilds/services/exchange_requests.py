@@ -30,18 +30,17 @@ from .warehouse import (
     _get_current_week_start_at,
     _get_item_display_image_url,
     _get_projected_resource_quantity,
-    _is_free_guild_battle_reward_item,
-    _is_real_guild_resource_item,
     _should_exchange_projected_resource_item,
     calculate_resource_exchange_cost,
     execute_exchange_locked,
     get_member_weekly_exchange_quantity,
     is_resource_exchange_item,
+    is_warehouse_item_exchangeable,
     resolve_warehouse_item_display_meta,
     resolve_warehouse_item_display_name,
     resolve_warehouse_item_display_name_with_db,
 )
-from .warehouse_config import get_warehouse_production_item_keys, get_weekly_personal_limit
+from .warehouse_config import get_weekly_personal_limit
 
 logger = logging.getLogger(__name__)
 
@@ -155,18 +154,11 @@ def _validate_exchange_request_submission_locked(
             display_meta = resolve_warehouse_item_display_meta(item_key)
             if template is None and not display_meta:
                 raise GuildWarehouseError("物品不存在")
-            is_usable = template.is_usable if template is not None else bool(display_meta.get("is_usable", False))
-            effect_type = str(getattr(template, "effect_type", "") or display_meta.get("effect_type", "") or "")
-            free_template_stub = type("TemplateStub", (), {"key": item_key, "effect_type": effect_type})()
-            can_claim_free_battle_reward = _is_free_guild_battle_reward_item(
-                template=template if template is not None else free_template_stub,
+            if not is_warehouse_item_exchangeable(
+                item_key,
+                template=template,
+                display_meta=display_meta,
                 contribution_cost=warehouse_item.contribution_cost,
-            )
-            if (
-                not _is_real_guild_resource_item(item_key)
-                and not is_usable
-                and not can_claim_free_battle_reward
-                and item_key not in get_warehouse_production_item_keys()
             ):
                 raise GuildWarehouseError("此物品不可在帮会资产中直接使用")
 
