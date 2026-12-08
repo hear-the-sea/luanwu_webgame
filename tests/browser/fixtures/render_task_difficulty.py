@@ -39,10 +39,8 @@ context = {
     "request": request,
     "user": request.user,
     "active_tab": "junior",
-    "mission_data": [
-        task("easy", "初级演练", 1, "一星", "junior"),
-        task("intermediate", "中级演练", 4, "一月", "intermediate"),
-    ],
+    "junior_mission_data": [task("easy", "初级演练", 1, "一星", "junior")],
+    "intermediate_mission_data": [task("intermediate", "中级演练", 4, "一月", "intermediate")],
     "advanced_mission_data": [
         task("hard", "高级演练", 128, "双皇冠"),
         task("unrated", "新增演练"),
