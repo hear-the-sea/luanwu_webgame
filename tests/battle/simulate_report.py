@@ -40,7 +40,11 @@ def test_simulate_report_creates_battle(game_data, django_user_model):
     assert charging_events
     assert all(event["actor_state"]["side"] == event["side"] for event in charging_events)
     assert any(event.get("preemptive") for event in first_round["events"])
-    assert all("agility" in event for event in first_round["events"] if "damage" in event)
+    assert all(
+        "actor" in event and "target" in event and "agility" not in event
+        for event in first_round["events"]
+        if "damage" in event
+    )
     assert sum(report.attacker_troops.values()) > 0
     assert report.attacker_team and all("initial_hp" in entry and "level" in entry for entry in report.attacker_team)
     assert report.defender_team and all("initial_hp" in entry and "level" in entry for entry in report.defender_team)

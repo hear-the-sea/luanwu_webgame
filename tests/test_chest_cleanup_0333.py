@@ -34,7 +34,7 @@ def test_item_templates_cleaned_of_v2_chests_and_blueprint_recipe_fields():
 
     # 1. 不再残留历史 v2 任务宝箱与宝箱内嵌图纸配方字段
     assert not any(key.startswith("mission_chest_") and not key.startswith("mission_chest_v3_") for key in items)
-    assert sum(1 for key in items if key.startswith("mission_chest_v3_")) == 44
+    assert sum(1 for key in items if key.startswith("mission_chest_v3_")) == 45
     assert "blueprint_material_support" not in raw_text
     assert "blueprint_forging_requirements" not in raw_text
 

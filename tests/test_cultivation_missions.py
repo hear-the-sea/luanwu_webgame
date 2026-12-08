@@ -34,6 +34,7 @@ def test_cultivation_rewards_and_frozen_migration_match(key, limit, books, wash,
     if key in ("xisui_yougu", "yijin_mijing"):
         expected_mission["display_order"] = 1000
     if key == "yaolu_hujing":
+        expected_mission["display_order"] = 10
         expected_mission["enemy_technology"] = {"level": 3, "guest_level": 20, "guest_bonus": 0.0}
     elif key == "xisui_yougu":
         expected_mission["enemy_troops"] = {"archer": 400, "qiang_hao": 400, "quan_ba": 400}

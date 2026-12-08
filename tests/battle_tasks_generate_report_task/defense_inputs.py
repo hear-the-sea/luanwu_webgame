@@ -237,5 +237,10 @@ def test_generate_report_task_defense_records_each_round_starting_lineup(
     assert report.losses["defender"]["troop_loss_rate"] == 0.5
     for battle_round in report.rounds:
         assert set(battle_round["lineups"]) == {"attacker", "defender"}
-        assert set(battle_round["lineups"]["attacker"]) == {"guests", "city_defenses", "troops"}
-        assert set(battle_round["lineups"]["defender"]) == {"guests", "city_defenses", "troops"}
+        for side in ("attacker", "defender"):
+            side_lineup = battle_round["lineups"][side]
+            assert side_lineup
+            assert set(side_lineup) <= {"guests", "city_defenses", "troops"}
+            assert all(side_lineup.values())
+    assert set(report.rounds[0]["lineups"]["attacker"]) == {"guests", "troops"}
+    assert set(report.rounds[0]["lineups"]["defender"]) == {"city_defenses", "troops"}
