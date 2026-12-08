@@ -199,21 +199,21 @@ items:
         - item_key: mid_autumn_mooncake
           weight: 1
       - label: jade_rabbit_summon_scroll
-        chance: 0.08
+        chance: 0.1
         min_quantity: 1
         max_quantity: 1
         choices:
         - item_key: jade_rabbit_summon_scroll
           weight: 1
       - label: wu_gang_summon_scroll
-        chance: 0.05
+        chance: 0.08
         min_quantity: 1
         max_quantity: 1
         choices:
         - item_key: wu_gang_summon_scroll
           weight: 1
       - label: chang_e_summon_scroll
-        chance: 0.03
+        chance: 0.05
         min_quantity: 1
         max_quantity: 1
         choices:

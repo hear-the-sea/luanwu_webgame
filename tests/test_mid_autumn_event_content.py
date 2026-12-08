@@ -87,9 +87,9 @@ def test_mid_autumn_mission_contract():
     for chance, quantity in ((0.55, 1), (0.25, 2), (0.08, 4), (0.015, 10)):
         assert_random_group(payload, chance, quantity, {"mid_autumn_mooncake": 1})
     for key, chance in (
-        ("jade_rabbit_summon_scroll", 0.08),
-        ("wu_gang_summon_scroll", 0.05),
-        ("chang_e_summon_scroll", 0.03),
+        ("jade_rabbit_summon_scroll", 0.1),
+        ("wu_gang_summon_scroll", 0.08),
+        ("chang_e_summon_scroll", 0.05),
     ):
         assert_random_group(payload, chance, 1, {key: 1})
 
@@ -220,3 +220,50 @@ def test_mid_autumn_scroll_contract(key, name, rarity, cost, guest_key, image):
         "exclusive_template_keys": [guest_key],
         "choices": [{"template_key": guest_key, "weight": 100}],
     }
+
+
+@pytest.mark.django_db
+def test_migration_0337_updates_mid_autumn_scroll_chances_idempotently_and_reversibly():
+    from importlib import import_module
+    from types import SimpleNamespace
+
+    from django.apps import apps
+    from django.db import connection
+
+    from gameplay.models import ItemTemplate
+
+    migration_0337 = import_module("gameplay.migrations.0337_mid_autumn_scroll_drop_rates")
+    chest, _ = ItemTemplate.objects.update_or_create(
+        key=migration_0337.CHEST_KEY,
+        defaults={
+            "name": "广寒宫试炼宝箱",
+            "effect_type": ItemTemplate.EffectType.LOOT_BOX,
+            "is_usable": True,
+            "effect_payload": {
+                "mission_reward_version": 1,
+                "item_rewards": [],
+                "random_item_groups": [
+                    {
+                        "label": label,
+                        "chance": chance,
+                        "min_quantity": 1,
+                        "max_quantity": 1,
+                        "choices": [{"item_key": label, "weight": 1}],
+                    }
+                    for label, chance in migration_0337.PREV_SCROLL_CHANCES.items()
+                ],
+            },
+        },
+    )
+    schema = SimpleNamespace(connection=connection)
+    for _ in range(2):
+        migration_0337.apply_mid_autumn_scroll_drop_rates(apps, schema)
+
+    chest.refresh_from_db()
+    applied = {g["label"]: g["chance"] for g in chest.effect_payload["random_item_groups"]}
+    assert applied == migration_0337.NEW_SCROLL_CHANCES
+
+    migration_0337.revert_mid_autumn_scroll_drop_rates(apps, schema)
+    chest.refresh_from_db()
+    reverted = {g["label"]: g["chance"] for g in chest.effect_payload["random_item_groups"]}
+    assert reverted == migration_0337.PREV_SCROLL_CHANCES
