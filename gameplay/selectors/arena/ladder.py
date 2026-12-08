@@ -99,6 +99,7 @@ def _serialize_lineup_side(
     side: str,
     slots: list[ArenaLadderLineupSlot] | None = None,
     owned_guests_by_id: dict[int, Guest] | None = None,
+    live_guest_metrics: dict[int, tuple[int, int]] | None = None,
 ) -> dict[str, Any]:
     resolved_slots = (
         slots
@@ -130,6 +131,7 @@ def _serialize_lineup_side(
     team1: list[dict[str, Any]] = []
     team2: list[dict[str, Any]] = []
     invalidated_count = 0
+    upgraded_count = 0
     total_power = 0
 
     for slot in resolved_slots:
@@ -138,6 +140,11 @@ def _serialize_lineup_side(
         if not valid:
             invalidated_count += 1
         snap = slot.snapshot or {}
+        snap_level = int(snap.get("level") or 1)
+        if valid and live_guest_metrics is not None and slot.guest_id is not None:
+            metrics = live_guest_metrics.get(int(slot.guest_id))
+            if metrics is not None and (metrics[0] > snap_level or metrics[1] > int(slot.power)):
+                upgraded_count += 1
         entry = {
             "slot_id": int(slot.pk),
             "guest_id": int(slot.guest_id) if slot.guest_id is not None else None,
@@ -145,7 +152,7 @@ def _serialize_lineup_side(
             "display_name": str(snap.get("display_name") or "未知门客"),
             "rarity": str(snap.get("rarity") or "black"),
             "archetype": str(snap.get("archetype") or "military"),
-            "level": int(snap.get("level") or 1),
+            "level": snap_level,
             "power": int(slot.power),
             "avatar_url": _resolve_slot_avatar_url(slot, live_guest=live_guest, avatar_map=avatar_map),
             "valid": valid,
@@ -166,6 +173,8 @@ def _serialize_lineup_side(
         "team2_valid_count": sum(1 for item in team2 if item["valid"]),
         "valid_count": sum(1 for item in (*team1, *team2) if item["valid"]),
         "invalidated_count": invalidated_count,
+        "upgraded_count": upgraded_count,
+        "needs_sync": upgraded_count > 0,
         "total_power": total_power,
     }
 
@@ -362,6 +371,25 @@ def build_ladder_page_context(manor: Manor, *, now: datetime | None = None) -> d
         .order_by("-level", "id")
     )
     owned_guests_by_id = {int(g.pk): g for g in owned_guests}
+    owned_guests_payload: list[dict[str, Any]] = []
+    live_guest_metrics: dict[int, tuple[int, int]] = {}
+    for g in owned_guests:
+        snap = build_entry_guest_snapshot(g, use_prefetched_skills=True)
+        live_power = int(snapshot_power(snap, formula_version=2))
+        live_level = int(g.level)
+        live_guest_metrics[int(g.pk)] = (live_level, live_power)
+        owned_guests_payload.append(
+            {
+                "id": int(g.pk),
+                "display_name": str(g.display_name),
+                "rarity": str(g.rarity),
+                "level": live_level,
+                "power": live_power,
+                "avatar_url": str(g.avatar_url or ""),
+            }
+        )
+    owned_guests_payload.sort(key=lambda item: (-int(item["power"]), -int(item["level"]), int(item["id"])))
+
     all_lineup_slots = list(
         ArenaLadderLineupSlot.objects.filter(manor_id=int(manor.pk)).order_by("team_no", "slot_order", "id")
     )
@@ -372,27 +400,15 @@ def build_ladder_page_context(manor: Manor, *, now: datetime | None = None) -> d
         side=ArenaLadderLineupSlot.Side.ATTACK,
         slots=attack_slots,
         owned_guests_by_id=owned_guests_by_id,
+        live_guest_metrics=live_guest_metrics,
     )
     defense_lineup = _serialize_lineup_side(
         int(manor.pk),
         side=ArenaLadderLineupSlot.Side.DEFENSE,
         slots=defense_slots,
         owned_guests_by_id=owned_guests_by_id,
+        live_guest_metrics=live_guest_metrics,
     )
-    owned_guests_payload: list[dict[str, Any]] = []
-    for g in owned_guests:
-        snap = build_entry_guest_snapshot(g, use_prefetched_skills=True)
-        owned_guests_payload.append(
-            {
-                "id": int(g.pk),
-                "display_name": str(g.display_name),
-                "rarity": str(g.rarity),
-                "level": int(g.level),
-                "power": int(snapshot_power(snap, formula_version=2)),
-                "avatar_url": str(g.avatar_url or ""),
-            }
-        )
-    owned_guests_payload.sort(key=lambda item: (-int(item["power"]), -int(item["level"]), int(item["id"])))
 
     # 最近对战与可复仇防守记录（独立查询防守战败记录，避免被 25 场进攻记录挤出复仇窗口）
     recent_matches: list[dict[str, Any]] = []

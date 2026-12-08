@@ -359,6 +359,7 @@ def save_ladder_lineup(
     team1_guest_ids: Iterable[int | str],
     team2_guest_ids: Iterable[int | str],
     skip_prestige_check: bool = False,
+    auto_init_empty_defense: bool = False,
 ) -> dict[str, Any]:
     """整阵原子保存进攻/防守双队门客快照（一次性对全部所选门客实时拍照，杜绝装备复刻漏洞）。"""
     rules = load_arena_ladder_rules()
@@ -407,6 +408,17 @@ def save_ladder_lineup(
     if len(guests_by_id) != len(all_ids):
         raise ArenaLadderError("所选门客不存在或已不属于当前庄园")
 
+    had_valid_attack_before = (
+        ArenaLadderLineupSlot.objects.filter(
+            manor=locked_manor,
+            side=ArenaLadderLineupSlot.Side.ATTACK,
+            guest__isnull=False,
+            guest__manor=locked_manor,
+        ).exists()
+        if side == ArenaLadderLineupSlot.Side.ATTACK
+        else True
+    )
+
     ArenaLadderLineupSlot.objects.filter(manor=locked_manor, side=side).delete()
 
     slots_to_create: list[ArenaLadderLineupSlot] = []
@@ -437,6 +449,35 @@ def save_ladder_lineup(
             )
     ArenaLadderLineupSlot.objects.bulk_create(slots_to_create)
 
+    auto_initialized_defense = False
+    if auto_init_empty_defense and side == ArenaLadderLineupSlot.Side.ATTACK:
+        has_valid_defense = ArenaLadderLineupSlot.objects.filter(
+            manor=locked_manor,
+            side=ArenaLadderLineupSlot.Side.DEFENSE,
+            guest__isnull=False,
+            guest__manor=locked_manor,
+        ).exists()
+        if not has_valid_defense:
+            ArenaLadderLineupSlot.objects.filter(
+                manor=locked_manor,
+                side=ArenaLadderLineupSlot.Side.DEFENSE,
+            ).delete()
+            defense_clones = [
+                ArenaLadderLineupSlot(
+                    manor=locked_manor,
+                    side=ArenaLadderLineupSlot.Side.DEFENSE,
+                    team_no=slot.team_no,
+                    slot_order=slot.slot_order,
+                    guest=slot.guest,
+                    original_guest_id=slot.original_guest_id,
+                    snapshot=deepcopy(slot.snapshot),
+                    power=slot.power,
+                )
+                for slot in slots_to_create
+            ]
+            ArenaLadderLineupSlot.objects.bulk_create(defense_clones)
+            auto_initialized_defense = True
+
     return {
         "side": side,
         "team1_count": len(t1_ids),
@@ -445,6 +486,8 @@ def save_ladder_lineup(
         "team1_power": team1_power,
         "team2_power": team2_power,
         "total_power": team1_power + team2_power,
+        "auto_initialized_defense": auto_initialized_defense,
+        "first_attack_setup": side == ArenaLadderLineupSlot.Side.ATTACK and not had_valid_attack_before,
     }
 
 
@@ -1041,12 +1084,13 @@ def draw_ladder_candidates(
     ordered_rows = list(
         ArenaLadderParticipant.objects.filter(season=season)
         .order_by("-score", "-peak_score", "id")
-        .values_list("manor_id", "last_defeated_at")
+        .values_list("manor_id", "last_defeated_at", "score")
     )
     if len(ordered_rows) <= 1:
         return []
 
-    manor_ids_all = [int(mid) for mid, _ in ordered_rows]
+    manor_ids_all = [int(mid) for mid, _, _ in ordered_rows]
+    score_by_mid = {int(mid): int(sc) for mid, _, sc in ordered_rows}
     try:
         my_idx = manor_ids_all.index(int(participant.manor_id))
     except ValueError:
@@ -1066,7 +1110,7 @@ def draw_ladder_candidates(
     cooldown_cutoff = current_time - timedelta(seconds=cooldown_seconds)
     excluded_strict = {int(participant.manor_id)}
     soft_excluded = set()
-    for mid, last_defeated_at in ordered_rows:
+    for mid, last_defeated_at, _sc in ordered_rows:
         mid_int = int(mid)
         if today_counts.get(mid_int, 0) >= same_opp_limit:
             excluded_strict.add(mid_int)
@@ -1078,9 +1122,18 @@ def draw_ladder_candidates(
     picked: list[int] = []
     picked_set: set[int] = set(excluded_strict)
 
-    # 游侠段位新手战力保护：在赛季中后期或软重置后，避免新手刷出的 4 名对手全是高战大佬。
-    # 对游侠段位玩家，优先保证最多 2 个候选席位处于「可战胜战力带」（有效防守战力 <= max(1500, 己方战力 * 1.15)）。
-    if str(participant.tier_key or "youxia") == "youxia" and count >= 2:
+    my_tier_key = str(participant.tier_key or "youxia")
+    is_youxia = my_tier_key == "youxia"
+    is_early_xiaowei = my_tier_key == "xiaowei" and int(participant.score) < 1450
+    need_power_matching = (is_youxia and count >= 2) or (is_early_xiaowei and count >= 4)
+
+    eligible_cand_ids = [mid for mid in manor_ids_all if mid not in picked_set]
+    empty_defense_ids: set[int] = set()
+    def_power_list: list[tuple[int, int]] = []
+    def_power_by_mid: dict[int, int] = {}
+    my_effective_power = 0
+
+    if need_power_matching and eligible_cand_ids:
         yx_cap_total, yx_cap_team = get_unified_lineup_caps(rules=resolved)
         my_atk_t1, my_atk_t2, _ = load_effective_lineup_teams(
             int(participant.manor_id),
@@ -1101,63 +1154,175 @@ def draw_ladder_candidates(
                 int(snapshot_power(build_entry_guest_snapshot(g, use_prefetched_skills=True), formula_version=2))
                 for g in top_guests
             )
-        # 精细化游侠新手可战胜带：上限贴合己方实时战力（下限 550），优先匹配 0.70x~1.05x 有挑战且可战胜的对手
-        friendly_power_cap = max(550, int(round(my_effective_power * 1.12)))
-        desired_friendly_power = max(350, int(round(my_effective_power * 0.85)))
 
-        eligible_cand_ids = [mid for mid in manor_ids_all if mid not in picked_set]
-        if eligible_cand_ids:
-            def_slots_by_mid: dict[int, tuple[list[int], list[int]]] = {mid: ([], []) for mid in eligible_cand_ids}
-            for mid, team_no, pwr in (
-                ArenaLadderLineupSlot.objects.filter(
-                    manor_id__in=eligible_cand_ids,
-                    side=ArenaLadderLineupSlot.Side.DEFENSE,
-                    guest__isnull=False,
+        def_slots_by_mid: dict[int, tuple[list[int], list[int]]] = {mid: ([], []) for mid in eligible_cand_ids}
+        for mid, team_no, pwr in (
+            ArenaLadderLineupSlot.objects.filter(
+                manor_id__in=eligible_cand_ids,
+                side=ArenaLadderLineupSlot.Side.DEFENSE,
+                guest__isnull=False,
+                guest__manor_id=F("manor_id"),
+            )
+            .order_by("manor_id", "team_no", "slot_order", "id")
+            .values_list("manor_id", "team_no", "power")
+        ):
+            t1_p, t2_p = def_slots_by_mid[int(mid)]
+            if int(team_no) == 1:
+                t1_p.append(int(pwr))
+            else:
+                t2_p.append(int(pwr))
+
+        for mid in eligible_cand_ids:
+            t1_p, t2_p = def_slots_by_mid[mid]
+            eff_t1 = t1_p[:yx_cap_team]
+            rem_cap = max(0, yx_cap_total - len(eff_t1))
+            eff_t2 = t2_p[: min(rem_cap, yx_cap_team)]
+            if not eff_t1 and eff_t2:
+                eff_t1 = eff_t2[:yx_cap_team]
+                eff_t2 = []
+            eff_pwr = sum(eff_t1) + sum(eff_t2)
+            def_power_list.append((eff_pwr, mid))
+            def_power_by_mid[mid] = eff_pwr
+            if eff_pwr <= 0:
+                empty_defense_ids.add(mid)
+
+        def _pick_power_band_candidate(
+            *,
+            min_power: int,
+            max_power: int,
+            desired_power: int,
+            min_score: int | None = None,
+            window_size: int = 6,
+        ) -> int | None:
+            def _filter(*, allow_soft: bool, enforce_min_score: bool) -> list[tuple[int, int]]:
+                rows: list[tuple[int, int]] = []
+                for pwr, mid in def_power_list:
+                    if mid in picked_set or pwr <= 0:
+                        continue
+                    if not allow_soft and mid in soft_excluded:
+                        continue
+                    if pwr < min_power or pwr > max_power:
+                        continue
+                    if enforce_min_score and min_score is not None and score_by_mid.get(mid, 0) < min_score:
+                        continue
+                    rows.append((pwr, mid))
+                return rows
+
+            pool = _filter(allow_soft=False, enforce_min_score=True) or _filter(allow_soft=True, enforce_min_score=True)
+            if not pool and min_score is not None:
+                pool = _filter(allow_soft=False, enforce_min_score=False) or _filter(
+                    allow_soft=True, enforce_min_score=False
                 )
-                .order_by("manor_id", "team_no", "slot_order", "id")
-                .values_list("manor_id", "team_no", "power")
-            ):
-                t1_p, t2_p = def_slots_by_mid[int(mid)]
-                if int(team_no) == 1:
-                    t1_p.append(int(pwr))
-                else:
-                    t2_p.append(int(pwr))
+            if not pool:
+                return None
+            pool.sort(key=lambda item: (abs(item[0] - desired_power), item[1]))
+            top_window = pool[: max(1, window_size)]
+            _chosen_pwr, chosen_mid = generator.choice(top_window)
+            picked.append(chosen_mid)
+            picked_set.add(chosen_mid)
+            return chosen_mid
 
-            def_power_list: list[tuple[int, int]] = []
-            for mid in eligible_cand_ids:
-                t1_p, t2_p = def_slots_by_mid[mid]
-                eff_t1 = t1_p[:yx_cap_team]
-                rem_cap = max(0, yx_cap_total - len(eff_t1))
-                eff_t2 = t2_p[: min(rem_cap, yx_cap_team)]
-                if not eff_t1 and eff_t2:
-                    eff_t1 = eff_t2[:yx_cap_team]
-                    eff_t2 = []
-                eff_pwr = sum(eff_t1) + sum(eff_t2)
-                def_power_list.append((eff_pwr, mid))
-
+        if is_youxia:
+            # 游侠梯度战力保护（避免“2 送分 + 2 绝望墙”两极分化）：
+            # 槽位 1：稳健可赢（0.65x~0.90x，锚点 0.80x），保障每日 3 胜领奖体验；
+            # 槽位 2：势均力敌（0.88x~1.10x，锚点 0.97x），适合明牌观察双队田忌赛马博弈；
+            # 槽位 3（4 槽时）：小越级挑战（1.05x~1.32x，锚点 1.15x），提供可突破的成长目标；
+            # 槽位 4：由名次桶填入排位冲刺对手（过滤过弱木桩）。
+            friendly_power_cap = max(360, int(round(my_effective_power * 1.12)))
             friendly_slots_target = min(2, count // 2)
-            # 先选非近期受挫且战力在可战胜带内的对手（排除 0 战空壳，优先贴近 0.85x 己方战力）
-            non_soft_friendly = [
-                (pwr, mid) for pwr, mid in def_power_list if mid not in soft_excluded and 0 < pwr <= friendly_power_cap
-            ]
-            all_friendly = [(pwr, mid) for pwr, mid in def_power_list if 0 < pwr <= friendly_power_cap]
-            friendly_pool = non_soft_friendly or all_friendly
-            if friendly_pool:
-                friendly_pool.sort(key=lambda item: (abs(item[0] - desired_friendly_power), item[1]))
-                top_window = friendly_pool[: max(friendly_slots_target * 4, 8)]
-                generator.shuffle(top_window)
-                for _pwr, mid in top_window[:friendly_slots_target]:
-                    picked.append(mid)
-                    picked_set.add(mid)
-            elif def_power_list:
-                # 若全池都比新手强（极端早期/小池），仍兜底选出防守战力最低的 2 名对手
-                non_soft_weakest = [(pwr, mid) for pwr, mid in def_power_list if mid not in soft_excluded]
-                weak_pool = sorted(non_soft_weakest or def_power_list, key=lambda item: (item[0], item[1]))
-                for _pwr, mid in weak_pool[:friendly_slots_target]:
+
+            if len(picked) < friendly_slots_target:
+                picked_safe = _pick_power_band_candidate(
+                    min_power=max(1, int(round(my_effective_power * 0.65))),
+                    max_power=max(340, int(round(my_effective_power * 0.90))),
+                    desired_power=max(260, int(round(my_effective_power * 0.80))),
+                )
+                if picked_safe is None:
+                    picked_safe = _pick_power_band_candidate(
+                        min_power=max(1, int(round(my_effective_power * 0.55))),
+                        max_power=friendly_power_cap,
+                        desired_power=max(280, int(round(my_effective_power * 0.85))),
+                    )
+                if picked_safe is None:
+                    _pick_power_band_candidate(
+                        min_power=1,
+                        max_power=friendly_power_cap,
+                        desired_power=max(280, int(round(my_effective_power * 0.85))),
+                        window_size=2,
+                    )
+
+            if len(picked) < friendly_slots_target:
+                picked_even = _pick_power_band_candidate(
+                    min_power=max(1, int(round(my_effective_power * 0.88))),
+                    max_power=max(420, int(round(my_effective_power * 1.10))),
+                    desired_power=max(340, int(round(my_effective_power * 0.97))),
+                )
+                if picked_even is None:
+                    picked_even = _pick_power_band_candidate(
+                        min_power=max(1, int(round(my_effective_power * 0.55))),
+                        max_power=friendly_power_cap,
+                        desired_power=max(320, int(round(my_effective_power * 0.92))),
+                    )
+                if picked_even is None:
+                    _pick_power_band_candidate(
+                        min_power=1,
+                        max_power=friendly_power_cap,
+                        desired_power=max(320, int(round(my_effective_power * 0.92))),
+                        window_size=2,
+                    )
+
+            # 若全池都比新手强（极端早期/小池），优先从非空防守阵容中兜底选出最弱对手，避免匹配 0 战空壳
+            if len(picked) < friendly_slots_target and def_power_list:
+                need_more = friendly_slots_target - len(picked)
+                nonzero_remaining = [(pwr, mid) for pwr, mid in def_power_list if mid not in picked_set and pwr > 0]
+                non_soft_weakest = [(pwr, mid) for pwr, mid in nonzero_remaining if mid not in soft_excluded]
+                weak_pool = sorted(non_soft_weakest or nonzero_remaining, key=lambda item: (item[0], item[1]))
+                if not weak_pool:
+                    remaining_all = [(pwr, mid) for pwr, mid in def_power_list if mid not in picked_set]
+                    non_soft_all = [(pwr, mid) for pwr, mid in remaining_all if mid not in soft_excluded]
+                    weak_pool = sorted(non_soft_all or remaining_all, key=lambda item: (item[0], item[1]))
+                for _pwr, mid in weak_pool[:need_more]:
                     picked.append(mid)
                     picked_set.add(mid)
 
-    def _pick_from_range(start_idx: int, end_idx: int, *, allow_soft: bool = False) -> int | None:
+            # 第 3 槽：在 4 槽模式下再补 1 名小越级挑战（1.05x~1.32x），让玩家有可攻克的高回报目标
+            if count >= 4 and len(picked) < count - 1:
+                _pick_power_band_candidate(
+                    min_power=max(1, int(round(my_effective_power * 1.05))),
+                    max_power=max(520, int(round(my_effective_power * 1.32))),
+                    desired_power=max(420, int(round(my_effective_power * 1.15))),
+                )
+        elif is_early_xiaowei:
+            # 校尉初期软着陆（1200~1449 分）：保留 1 个贴合实力的可赢博弈席位（0.78x~1.05x，锚点 0.90x），
+            # 其余 3 席全按名次段正常竞争，避免刚晋级瞬间 4 槽全撞高战墙
+            _pick_power_band_candidate(
+                min_power=max(1, int(round(my_effective_power * 0.78))),
+                max_power=max(500, int(round(my_effective_power * 1.05))),
+                desired_power=max(400, int(round(my_effective_power * 0.90))),
+                min_score=700,
+                window_size=4,
+            )
+    elif eligible_cand_ids:
+        non_empty_defense_ids = set(
+            ArenaLadderLineupSlot.objects.filter(
+                manor_id__in=eligible_cand_ids,
+                side=ArenaLadderLineupSlot.Side.DEFENSE,
+                guest__isnull=False,
+                guest__manor_id=F("manor_id"),
+            )
+            .values_list("manor_id", flat=True)
+            .distinct()
+        )
+        empty_defense_ids = {mid for mid in eligible_cand_ids if mid not in non_empty_defense_ids}
+
+    def _pick_from_range(
+        start_idx: int,
+        end_idx: int,
+        *,
+        allow_soft: bool = False,
+        allow_empty_defense: bool = False,
+        min_power: int = 0,
+    ) -> int | None:
         lo = max(0, start_idx)
         hi = min(total - 1, end_idx)
         if lo > hi:
@@ -1165,7 +1330,10 @@ def draw_ladder_candidates(
         pool = [
             manor_ids_all[i]
             for i in range(lo, hi + 1)
-            if manor_ids_all[i] not in picked_set and (allow_soft or manor_ids_all[i] not in soft_excluded)
+            if manor_ids_all[i] not in picked_set
+            and (allow_soft or manor_ids_all[i] not in soft_excluded)
+            and (allow_empty_defense or manor_ids_all[i] not in empty_defense_ids)
+            and (min_power <= 0 or def_power_by_mid.get(manor_ids_all[i], 0) >= min_power)
         ]
         if not pool:
             return None
@@ -1177,28 +1345,73 @@ def draw_ladder_candidates(
     # 4 个梯度桶（索引越小排名越靠前：高越级 / 中越级 / 势均力敌 / 身后保底）
     far_ahead_lo = max(0, my_idx - max(60, int(total * 0.35)))
     far_ahead_hi = max(0, my_idx - max(20, int(total * 0.15)))
-    buckets = [
-        (far_ahead_lo, far_ahead_hi),  # 槽位 1：高越级
-        (max(0, my_idx - 20), max(0, my_idx - 4)),  # 槽位 2：中越级
-        (max(0, my_idx - 5), min(total - 1, my_idx + 5)),  # 槽位 3：势均力敌
-        (min(total - 1, my_idx + 5), min(total - 1, my_idx + 30)),  # 槽位 4：身后保底
-    ]
+    youxia_rank_min_power = (
+        int(round(my_effective_power * 0.65)) if (is_youxia and def_power_by_mid and my_effective_power > 0) else 0
+    )
+    if is_youxia:
+        # 游侠已有 2~3 个战力梯度槽，剩余 1~2 个名次槽优先挑满足实力底线的中越级/高越级作为排位冲刺目标
+        buckets = [
+            (max(0, my_idx - 20), max(0, my_idx - 4)),  # 中越级
+            (far_ahead_lo, far_ahead_hi),  # 高越级
+            (max(0, my_idx - 5), min(total - 1, my_idx + 5)),  # 势均力敌
+            (min(total - 1, my_idx + 5), min(total - 1, my_idx + 30)),  # 身后保底
+        ]
+    else:
+        buckets = [
+            (far_ahead_lo, far_ahead_hi),  # 槽位 1：高越级
+            (max(0, my_idx - 20), max(0, my_idx - 4)),  # 槽位 2：中越级
+            (max(0, my_idx - 5), min(total - 1, my_idx + 5)),  # 槽位 3：势均力敌
+            (min(total - 1, my_idx + 5), min(total - 1, my_idx + 30)),  # 槽位 4：身后保底
+        ]
     for lo, hi in buckets:
         if len(picked) >= count:
             break
-        if _pick_from_range(lo, hi, allow_soft=False) is None:
-            _pick_from_range(lo, hi, allow_soft=True)
+        if (
+            _pick_from_range(
+                lo,
+                hi,
+                allow_soft=False,
+                allow_empty_defense=False,
+                min_power=youxia_rank_min_power,
+            )
+            is None
+        ):
+            _pick_from_range(
+                lo,
+                hi,
+                allow_soft=True,
+                allow_empty_defense=False,
+                min_power=youxia_rank_min_power,
+            )
 
-    # 榜首或小池兜底：就近补齐至 5 名
-    radius = 10
-    while len(picked) < count and radius <= max(total, 50):
-        added = _pick_from_range(my_idx - radius, my_idx + radius, allow_soft=False)
-        if added is None:
-            added = _pick_from_range(my_idx - radius, my_idx + radius, allow_soft=True)
-        if added is None:
-            if my_idx - radius <= 0 and my_idx + radius >= total - 1:
-                break
-            radius *= 2
+    # 榜首或小池兜底：先就近补齐满足实力底线且有效防守的对手，不足时再依次放开实力底线与空防兜底
+    fallback_passes = (
+        [(False, youxia_rank_min_power), (False, 0), (True, 0)]
+        if youxia_rank_min_power > 0
+        else [(False, 0), (True, 0)]
+    )
+    for allow_empty_def, min_pwr in fallback_passes:
+        radius = 10
+        while len(picked) < count and radius <= max(total, 50):
+            added = _pick_from_range(
+                my_idx - radius,
+                my_idx + radius,
+                allow_soft=False,
+                allow_empty_defense=allow_empty_def,
+                min_power=min_pwr,
+            )
+            if added is None:
+                added = _pick_from_range(
+                    my_idx - radius,
+                    my_idx + radius,
+                    allow_soft=True,
+                    allow_empty_defense=allow_empty_def,
+                    min_power=min_pwr,
+                )
+            if added is None:
+                if my_idx - radius <= 0 and my_idx + radius >= total - 1:
+                    break
+                radius *= 2
 
     # 最终按排名从高到低展示给玩家（越靠前越强）
     idx_map = {mid: i for i, mid in enumerate(manor_ids_all)}
@@ -1207,7 +1420,12 @@ def draw_ladder_candidates(
 
 
 @transaction.atomic
-def ensure_participant_and_candidates(manor: Manor, *, now: datetime | None = None) -> ArenaLadderParticipant:
+def ensure_participant_and_candidates(
+    manor: Manor,
+    *,
+    now: datetime | None = None,
+    redraw_if_unplayed: bool = False,
+) -> ArenaLadderParticipant:
     """玩家打开或操作排位赛时确保已入榜且持有当前赛季候选对手。"""
     rules = load_arena_ladder_rules()
     current_time = now or timezone.now()
@@ -1216,7 +1434,8 @@ def ensure_participant_and_candidates(manor: Manor, *, now: datetime | None = No
     season = get_or_create_active_ladder_season(now=current_time)
     participant = get_or_create_participant_locked(season, locked_manor, now=current_time, rules=rules)
     sync_participant_tier_locked(season, participant, allow_shield=False, rules=rules)
-    if not participant.candidate_manor_ids:
+    should_draw = not participant.candidate_manor_ids or (redraw_if_unplayed and int(participant.matches_played) == 0)
+    if should_draw:
         participant.candidate_manor_ids = draw_ladder_candidates(season, participant, now=current_time, rules=rules)
         participant.save(update_fields=["candidate_manor_ids", "updated_at"])
     return participant

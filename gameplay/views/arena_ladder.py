@@ -94,8 +94,13 @@ def arena_ladder_save_lineup_view(request):
             side=side,
             team1_guest_ids=team1_ids,
             team2_guest_ids=team2_ids,
+            auto_init_empty_defense=True,
         )
-        ensure_participant_and_candidates(manor)
+        auto_initialized_defense = bool(result.get("auto_initialized_defense"))
+        ensure_participant_and_candidates(
+            manor,
+            redraw_if_unplayed=bool(result.get("first_attack_setup")),
+        )
     except GameError as exc:
         _handle_known_arena_error(request, exc)
     except DATABASE_INFRASTRUCTURE_EXCEPTIONS as exc:  # pragma: no cover
@@ -107,10 +112,19 @@ def arena_ladder_save_lineup_view(request):
         )
     else:
         side_label = "进攻" if side == ArenaLadderLineupSlot.Side.ATTACK else "防守"
-        messages.success(
-            request,
-            f"已保存{side_label}双队快照：一队 {result['team1_count']} 人、二队 {result['team2_count']} 人。",
-        )
+        if auto_initialized_defense:
+            messages.success(
+                request,
+                (
+                    f"已保存进攻双队快照（一队 {result['team1_count']} 人、二队 {result['team2_count']} 人），"
+                    "并已自动同步为初始防守阵容，可在「防守阵容」中随时单独调整。"
+                ),
+            )
+        else:
+            messages.success(
+                request,
+                f"已保存{side_label}双队快照：一队 {result['team1_count']} 人、二队 {result['team2_count']} 人。",
+            )
     return redirect("gameplay:arena_ladder")
 
 

@@ -16,6 +16,7 @@ from gameplay.models import (
     ArenaLadderSeason,
     BotProfile,
     ItemTemplate,
+    Manor,
     Message,
 )
 from gameplay.selectors.arena.ladder import build_ladder_page_context, get_manor_ladder_official_title
@@ -1225,16 +1226,16 @@ def test_youxia_newbie_protection_stratified_pool_and_friendly_power_candidates(
     from gameplay.services.virtual_player_core.selectors import list_active_ordinary_bot_manors_for_ladder
 
     now = timezone.now()
-    # 1. 验证普通复用虚拟池按三档声望分层配额抽取，不会全抽满级 mythic 大佬
+    # 1. 验证普通复用虚拟池按真实 V2 三档声望分层配额抽取（含 junior 与 senior），不会全抽满级 mythic 大佬
     created_bands = [
-        ("newbie", 600),
-        ("newbie", 700),
-        ("early", 1200),
+        ("newbie", 400),
+        ("junior", 1200),
         ("middle", 3000),
-        ("veteran", 6000),
-        ("mythic", 30000),
-        ("mythic", 40000),
-        ("mythic", 50000),
+        ("senior", 12000),
+        ("veteran", 40000),
+        ("elite", 80000),
+        ("legend", 150000),
+        ("mythic", 300000),
     ]
     for idx, (band, prest) in enumerate(created_bands):
         u = django_user_model.objects.create_user(username=f"strat_bot_{idx}", password="password123")
@@ -1254,8 +1255,10 @@ def test_youxia_newbie_protection_stratified_pool_and_friendly_power_candidates(
             retire_at=now + timedelta(days=60),
         )
     picked_ordinary = list_active_ordinary_bot_manors_for_ladder(exclude_manor_ids=set(), limit=5)
-    picked_prestiges = [int(m.prestige) for m, _ in picked_ordinary]
-    assert any(p <= 1200 for p in picked_prestiges), "游侠托底必须包含 newbie/early 低声望普通 Bot"
+    picked_bands = {BotProfile.objects.get(manor=m).current_prestige_band for m, _ in picked_ordinary}
+    assert picked_bands & {"newbie", "junior"}, "游侠托底必须包含 newbie/junior 低声望普通 Bot"
+    assert "junior" in picked_bands, "真实 V2 junior（500~2000）段位普通 Bot 必须命中第一档配额"
+    assert picked_bands & {"middle", "senior", "veteran"}, "中坚档必须承接 middle/senior/veteran 普通 Bot"
 
     # 2. 验证游侠段位萌新在满池大佬混战时，4 名候选里至少 2 名落在可战胜战力带
     rules = load_arena_ladder_rules()
@@ -1363,12 +1366,13 @@ def test_ladder_permanent_youxia_rookies_calibrated_and_isolated_from_auto_train
     rules = load_arena_ladder_rules()
     season = get_or_create_active_ladder_season(now=now)
 
-    # 准备灰/绿/蓝/紫门客模板
-    for rarity, prefix in (
-        (GuestRarity.GRAY, "rk_gray"),
-        (GuestRarity.GREEN, "rk_green"),
-        (GuestRarity.BLUE, "rk_blue"),
-        (GuestRarity.PURPLE, "rk_purple"),
+    # 准备黑/灰/绿/蓝/紫门客模板（基础血量贴合正式品质档位）
+    for rarity, prefix, base_hp in (
+        (GuestRarity.BLACK, "rk_black", 100),
+        (GuestRarity.GRAY, "rk_gray", 250),
+        (GuestRarity.GREEN, "rk_green", 400),
+        (GuestRarity.BLUE, "rk_blue", 600),
+        (GuestRarity.PURPLE, "rk_purple", 800),
     ):
         for idx in range(6):
             GuestTemplate.objects.get_or_create(
@@ -1377,12 +1381,12 @@ def test_ladder_permanent_youxia_rookies_calibrated_and_isolated_from_auto_train
                     "name": f"{prefix}_{idx}",
                     "rarity": rarity,
                     "archetype": GuestArchetype.MILITARY,
-                    "base_attack": 30,
-                    "base_intellect": 15,
-                    "base_defense": 25,
+                    "base_attack": 28,
+                    "base_intellect": 12,
+                    "base_defense": 22,
                     "base_agility": 20,
                     "base_luck": 10,
-                    "base_hp": 1200,
+                    "base_hp": base_hp,
                     "recruitable": True,
                     "is_world_unique": False,
                 },
@@ -1424,7 +1428,7 @@ def test_ladder_permanent_youxia_rookies_calibrated_and_isolated_from_auto_train
     gears_by_slot = _eligible_gear_templates_by_slot()
     skill_pool = _eligible_skills()
 
-    # 将第 1 个常驻新秀设为初入江湖（quantile=0.08），验证其门客数 4~5 名、仅灰/绿、6~12 级且绝不触发自动修炼
+    # 将第 1 个常驻新秀设为初入茅庐（quantile=0.08），验证其门客数 3~4 名、黑/灰为主、3~8 级、带自然人名且绝不触发自动修炼
     dedicated_rows = list_dedicated_ladder_bot_manors(limit=10)
     first_manor, first_arch, _ = dedicated_rows[0]
     BotProfile.objects.filter(manor=first_manor).update(ladder_target_quantile=0.08)
@@ -1440,15 +1444,16 @@ def test_ladder_permanent_youxia_rookies_calibrated_and_isolated_from_auto_train
         rng=random.Random(101),
     )
     first_guests = list(Guest.objects.filter(manor=first_manor))
-    assert 4 <= len(first_guests) <= 5
-    assert all(g.rarity in {GuestRarity.GRAY, GuestRarity.GREEN} for g in first_guests)
-    assert all(6 <= int(g.level) <= 12 for g in first_guests)
+    assert 3 <= len(first_guests) <= 4
+    assert all(g.rarity in {GuestRarity.BLACK, GuestRarity.GRAY} for g in first_guests)
+    assert all(3 <= int(g.level) <= 8 for g in first_guests)
+    assert all(bool((g.custom_name or "").strip()) for g in first_guests)
     # 排位专属新秀严禁被全局自动修炼推向 100 级
     assert ensure_auto_training(first_guests[0], now=now) is False
     first_guests[0].refresh_from_db()
     assert first_guests[0].training_complete_at is None
 
-    # 同步所有 4 名新秀上阵，并验证虚拟对局模拟后积分始终被软封顶在游侠段（<= 900）
+    # 同步所有 4 名新秀上阵，并验证虚拟对局模拟后积分按分位被软封顶在游侠段（最低档 <= 300，全局 <= 900）
     for m, arch, q in dedicated_rows:
         p, _ = ArenaLadderParticipant.objects.get_or_create(
             season=season,
@@ -1464,6 +1469,14 @@ def test_ladder_permanent_youxia_rookies_calibrated_and_isolated_from_auto_train
         p = ArenaLadderParticipant.objects.get(season=season, manor=m)
         assert int(p.score) <= _ROOKIE_SCORE_SOFT_CEILING
         assert p.tier_key == "youxia"
+    # 初入茅庐档（q=0.08）若参与过对局，积分受分层软顶约束不会飙高
+    from gameplay.services.arena.ladder_virtual import _rookie_score_ceiling_for_quantile
+
+    assert _rookie_score_ceiling_for_quantile(0.08, max_ceiling=3100) == 300
+    assert _rookie_score_ceiling_for_quantile(0.20, max_ceiling=3100) == 450
+    assert _rookie_score_ceiling_for_quantile(0.30, max_ceiling=3100) == 600
+    assert _rookie_score_ceiling_for_quantile(0.38, max_ceiling=3100) == 750
+    assert _rookie_score_ceiling_for_quantile(0.46, max_ceiling=3100) == _ROOKIE_SCORE_SOFT_CEILING
 
     # 验证即使历史高段位宿敌主键更小且数量超限，按分位拉取仍能完整返回全部常驻新秀
     _create_dedicated_ladder_rivals(
@@ -2490,3 +2503,514 @@ def test_high_quantile_rival_prefers_archetype_fitting_skills_and_fixes_mismatch
     assert civil_active_2.key not in learned_after
     assert len(learned_after) == 3
     assert learned_after & {mil_passive.key, def_support.key}
+
+
+@pytest.mark.django_db
+def test_youxia_gradient_matchmaking_early_xiaowei_soft_landing_and_zero_defense_exclusion(django_user_model):
+    import random
+
+    from gameplay.services.arena.ladder_core import draw_ladder_candidates, get_or_create_active_ladder_season
+
+    now = timezone.now()
+    rules = load_arena_ladder_rules()
+    season = get_or_create_active_ladder_season(now=now)
+
+    # 构造己方新手（2 名 20 级门客，基础战力记作 P）
+    u_me = django_user_model.objects.create_user(username="grad_me", password="password123")
+    m_me = get_manor(u_me)
+    m_me.prestige = 800
+    m_me.save(update_fields=["prestige"])
+    mg1 = _make_guest(m_me, key="grad_me_1", level=20, force=120, hp_bonus=500)
+    mg2 = _make_guest(m_me, key="grad_me_2", level=20, force=120, hp_bonus=500)
+    my_lineup = save_ladder_lineup(m_me, side="attack", team1_guest_ids=[mg1.id], team2_guest_ids=[mg2.id])
+    my_power = int(my_lineup["total_power"])
+    p_me = ArenaLadderParticipant.objects.create(
+        season=season, manor=m_me, score=0, peak_score=0, tier_key="youxia", is_virtual=False
+    )
+
+    def _add_opp(
+        tag: str,
+        *,
+        score: int,
+        tier_key: str,
+        level: int,
+        force: int,
+        hp_bonus: int,
+        set_def: bool = True,
+        single_guest: bool = False,
+    ):
+        u = django_user_model.objects.create(username=f"grad_{tag}")
+        m = get_manor(u)
+        m.prestige = 1200
+        m.save(update_fields=["prestige"])
+        pwr = 0
+        if set_def:
+            g1 = _make_guest(m, key=f"grad_{tag}_1", level=level, force=force, hp_bonus=hp_bonus)
+            if single_guest:
+                res = save_ladder_lineup(m, side="defense", team1_guest_ids=[g1.id], team2_guest_ids=[])
+            else:
+                g2 = _make_guest(m, key=f"grad_{tag}_2", level=level, force=force, hp_bonus=hp_bonus)
+                res = save_ladder_lineup(m, side="defense", team1_guest_ids=[g1.id], team2_guest_ids=[g2.id])
+            pwr = int(res["total_power"])
+        ArenaLadderParticipant.objects.create(
+            season=season, manor=m, score=score, peak_score=score, tier_key=tier_key, is_virtual=True
+        )
+        return m.id, pwr
+
+    # 3 个无防守空壳 + 1 个防守门客已易主的失效空壳（验证不会在有效对手充足时被抽出来白嫖）
+    empty_ids = {
+        _add_opp(f"empty_{i}", score=100 + i * 50, tier_key="youxia", level=10, force=50, hp_bonus=0, set_def=False)[0]
+        for i in range(3)
+    }
+    transferred_id, _ = _add_opp("transferred", score=260, tier_key="youxia", level=18, force=110, hp_bonus=400)
+    buyer_u = django_user_model.objects.create(username="grad_buyer")
+    buyer_m = get_manor(buyer_u)
+    Guest.objects.filter(manor_id=transferred_id).update(manor=buyer_m)
+    empty_ids.add(transferred_id)
+
+    # 8 个极弱萌新木桩（~0.18x 战力，score 280~308，紧贴 0 分榜尾之上；验证游侠第 4 槽不会抽成送菜靶子）
+    pinata_ids: set[int] = set()
+    for i in range(8):
+        pid, p_pwr = _add_opp(
+            f"pinata_{i}",
+            score=280 + i * 4,
+            tier_key="youxia",
+            level=2,
+            force=20,
+            hp_bonus=0,
+            single_guest=True,
+        )
+        assert p_pwr < 0.50 * my_power
+        pinata_ids.add(pid)
+
+    # 1 个稳健可赢（~0.76x）、1 个势均力敌（~0.98x）、1 个小越级（~1.24x，落在游侠 1.05~1.32x 且在校尉软着陆 1.05x 之上）
+    safe_id, safe_pwr = _add_opp("safe", score=450, tier_key="youxia", level=16, force=95, hp_bonus=300)
+    even_id, even_pwr = _add_opp("even", score=720, tier_key="youxia", level=20, force=118, hp_bonus=480)
+    stretch_id, stretch_pwr = _add_opp("stretch", score=860, tier_key="youxia", level=24, force=142, hp_bonus=650)
+    assert 0.65 * my_power <= safe_pwr <= 0.84 * my_power
+    assert 0.88 * my_power <= even_pwr <= 1.05 * my_power
+    assert 1.19 * my_power <= stretch_pwr <= 1.32 * my_power
+
+    # 36 个高战校尉/诸侯大佬（32 名分布在 1155~1465，4 名在 1520~1580），使 1500 分名次桶（含身后 +30）完全落在校尉群体内
+    whale_ids: set[int] = set()
+    whale_scores = [1155 + i * 10 for i in range(32)] + [1520, 1540, 1560, 1580]
+    for idx, sc in enumerate(whale_scores):
+        wid, _ = _add_opp(
+            f"whale_{idx}",
+            score=sc,
+            tier_key="xiaowei",
+            level=85,
+            force=900,
+            hp_bonus=12000,
+            single_guest=True,
+        )
+        whale_ids.add(wid)
+
+    # 1. 游侠段 4 槽应覆盖：稳健可赢 + 势均力敌 + 小越级 + 名次冲刺，且 0 空壳命中、0 过弱木桩命中
+    yx_cands = draw_ladder_candidates(season, p_me, now=now, rules=rules, rng=random.Random(19))
+    assert len(yx_cands) == 4
+    assert not (set(yx_cands) & empty_ids)
+    assert not (set(yx_cands) & pinata_ids)
+    assert safe_id in yx_cands
+    assert even_id in yx_cands
+    assert stretch_id in yx_cands
+
+    # 2. 刚晋级校尉初期（score=1250 < 1450）：软着陆保留 1 个贴合实力席位（0.78x~1.05x 优先高分 even_id），其余为正常校尉竞争对手
+    p_me.score = 1250
+    p_me.tier_key = "xiaowei"
+    p_me.save(update_fields=["score", "tier_key"])
+    xw_early_cands = draw_ladder_candidates(season, p_me, now=now, rules=rules, rng=random.Random(23))
+    assert len(xw_early_cands) == 4
+    assert not (set(xw_early_cands) & empty_ids)
+    assert even_id in xw_early_cands
+    assert sum(1 for cid in xw_early_cands if cid in whale_ids) == 3
+
+    # 3. 校尉高分（score=1500 >= 1450）：恢复纯名次段匹配，不再触发初期战力软着陆
+    p_me.score = 1500
+    p_me.save(update_fields=["score"])
+    xw_late_cands = draw_ladder_candidates(season, p_me, now=now, rules=rules, rng=random.Random(29))
+    assert len(xw_late_cands) == 4
+    assert not (set(xw_late_cands) & empty_ids)
+    assert all(cid in whale_ids for cid in xw_late_cands)
+
+
+@pytest.mark.django_db
+def test_first_attack_lineup_save_auto_initializes_defense_and_shows_onboarding_sync_hints(client, django_user_model):
+    u = django_user_model.objects.create_user(username="ladder_onboard_u", password="password123")
+    m = get_manor(u)
+    m.prestige = 600
+    m.save(update_fields=["prestige"])
+    g1 = _make_guest(m, key="onb_g1", level=12, force=80)
+    g2 = _make_guest(m, key="onb_g2", level=10, force=70)
+    g3 = _make_guest(m, key="onb_g3", level=9, force=65)
+
+    client.force_login(u)
+
+    # 1. 首进未配进攻阵容：展示醒目布阵引导条，且严禁出现「战力」文案
+    r0 = client.get(reverse("gameplay:arena_ladder"))
+    assert r0.status_code == 200
+    html0 = r0.content.decode("utf-8")
+    assert "尚未配置进攻双队阵容" in html0
+    assert "前往快速布阵" in html0
+    assert "战力" not in html0
+
+    # 2. 首次保存进攻阵容且防守为空 -> 自动同步初始化防守阵容
+    resp_save = client.post(
+        reverse("gameplay:arena_ladder_save_lineup"),
+        {"side": "attack", "team1_guest_ids": [g1.id], "team2_guest_ids": [g2.id]},
+        follow=True,
+    )
+    assert resp_save.status_code == 200
+    html1 = resp_save.content.decode("utf-8")
+    assert "自动同步为初始防守阵容" in html1
+    assert "尚未配置进攻双队阵容" not in html1
+    def_ids = list(
+        ArenaLadderLineupSlot.objects.filter(manor=m, side=ArenaLadderLineupSlot.Side.DEFENSE)
+        .order_by("team_no", "slot_order")
+        .values_list("guest_id", flat=True)
+    )
+    assert def_ids == [g1.id, g2.id]
+
+    # 3. 再次修改进攻阵容时，已存在的防守阵容保持独立不被覆盖
+    client.post(
+        reverse("gameplay:arena_ladder_save_lineup"),
+        {"side": "attack", "team1_guest_ids": [g1.id], "team2_guest_ids": [g3.id]},
+    )
+    def_ids_after = list(
+        ArenaLadderLineupSlot.objects.filter(manor=m, side=ArenaLadderLineupSlot.Side.DEFENSE)
+        .order_by("team_no", "slot_order")
+        .values_list("guest_id", flat=True)
+    )
+    assert def_ids_after == [g1.id, g2.id]
+
+    # 4. 门客升级/属性提升后，页面高亮提示同步门客最新属性；同步后提示消失
+    g1.level = 16
+    g1.force = 140
+    g1.save(update_fields=["level", "force"])
+    ctx_stale = build_ladder_page_context(m)
+    assert ctx_stale["attack_lineup"]["needs_sync"] is True
+    assert ctx_stale["attack_lineup"]["upgraded_count"] == 1
+    assert ctx_stale["defense_lineup"]["needs_sync"] is True
+    html_stale = client.get(reverse("gameplay:arena_ladder")).content.decode("utf-8")
+    assert "名门客等级或属性已提升" in html_stale
+    assert "战力" not in html_stale
+
+    client.post(reverse("gameplay:arena_ladder_sync_lineup"), {"side": "attack"})
+    ctx_synced = build_ladder_page_context(m)
+    assert ctx_synced["attack_lineup"]["needs_sync"] is False
+    assert ctx_synced["defense_lineup"]["needs_sync"] is True
+
+    # 5. 若原防守阵容门客全部易主失效，重新保存进攻阵容时应原子自动重建有效防守阵容
+    u_buyer = django_user_model.objects.create(username="ladder_onboard_buyer")
+    m_buyer = get_manor(u_buyer)
+    g4 = _make_guest(m, key="onb_g4", level=15, force=110)
+    g2.manor = m_buyer
+    g2.save(update_fields=["manor"])
+    # 先把防守切到单将 g2（再易主后防守 0 有效门客）
+    ArenaLadderLineupSlot.objects.filter(manor=m, side=ArenaLadderLineupSlot.Side.DEFENSE).exclude(guest=g2).delete()
+    resp_rebuild = client.post(
+        reverse("gameplay:arena_ladder_save_lineup"),
+        {"side": "attack", "team1_guest_ids": [g1.id], "team2_guest_ids": [g4.id]},
+        follow=True,
+    )
+    assert "自动同步为初始防守阵容" in resp_rebuild.content.decode("utf-8")
+    rebuilt_def_ids = list(
+        ArenaLadderLineupSlot.objects.filter(manor=m, side=ArenaLadderLineupSlot.Side.DEFENSE)
+        .order_by("team_no", "slot_order")
+        .values_list("guest_id", flat=True)
+    )
+    assert rebuilt_def_ids == [g1.id, g4.id]
+
+
+@pytest.mark.django_db
+def test_first_attack_save_redraws_stale_unplayed_candidates_for_free(client, django_user_model):
+    now = timezone.now()
+    season = get_or_create_active_ladder_season(now=now)
+
+    # 创建 4 个低战（~500）与 4 个中高战（~3000）对手
+    low_ids: set[int] = set()
+    high_ids: set[int] = set()
+    for i in range(4):
+        ul = django_user_model.objects.create(username=f"redraw_low_{i}")
+        ml = get_manor(ul)
+        ml.prestige = 600
+        ml.save(update_fields=["prestige"])
+        gl = _make_guest(ml, key=f"rd_low_{i}", level=5, force=40, hp_bonus=0)
+        save_ladder_lineup(ml, side="defense", team1_guest_ids=[gl.id], team2_guest_ids=[])
+        ArenaLadderParticipant.objects.create(
+            season=season, manor=ml, score=280 + i * 5, peak_score=280 + i * 5, tier_key="youxia", is_virtual=True
+        )
+        low_ids.add(ml.id)
+
+        uh = django_user_model.objects.create(username=f"redraw_high_{i}")
+        mh = get_manor(uh)
+        mh.prestige = 2000
+        mh.save(update_fields=["prestige"])
+        gh1 = _make_guest(mh, key=f"rd_high_{i}_1", level=35, force=240, hp_bonus=1200)
+        gh2 = _make_guest(mh, key=f"rd_high_{i}_2", level=35, force=240, hp_bonus=1200)
+        save_ladder_lineup(mh, side="defense", team1_guest_ids=[gh1.id], team2_guest_ids=[gh2.id])
+        ArenaLadderParticipant.objects.create(
+            season=season, manor=mh, score=720 + i * 10, peak_score=720 + i * 10, tier_key="youxia", is_virtual=True
+        )
+        high_ids.add(mh.id)
+
+    u = django_user_model.objects.create_user(username="redraw_newbie", password="password123")
+    m = get_manor(u)
+    m.prestige = 600
+    m.save(update_fields=["prestige"])
+    g1 = _make_guest(m, key="rd_me_1", level=5, force=40, hp_bonus=0)
+    g2 = _make_guest(m, key="rd_me_2", level=5, force=40, hp_bonus=0)
+
+    client.force_login(u)
+    # 1. 玩家裸装首次 GET 进入页面 -> 按低战预估锁定了首批低战候选
+    assert client.get(reverse("gameplay:arena_ladder")).status_code == 200
+    p = ArenaLadderParticipant.objects.get(season=season, manor=m)
+    initial_cands = list(p.candidate_manor_ids)
+    assert len(initial_cands) == 4
+    assert sum(1 for cid in initial_cands if cid in low_ids) >= 2
+
+    # 2. 玩家出门强化门客后回来首次保存进攻阵容 -> 自动免费重抽候选匹配高战档位，不扣刷新次数
+    for g in (g1, g2):
+        g.level = 35
+        g.force = 240
+        g.defense_stat = 120
+        g.agility = 80
+        g.hp_bonus = 1200
+        g.save(update_fields=["level", "force", "defense_stat", "agility", "hp_bonus"])
+    client.post(
+        reverse("gameplay:arena_ladder_save_lineup"),
+        {"side": "attack", "team1_guest_ids": [g1.id], "team2_guest_ids": [g2.id]},
+    )
+    p.refresh_from_db()
+    assert int(p.daily_refreshes_used) == 0
+    assert sum(1 for cid in p.candidate_manor_ids if cid in high_ids) >= 3
+
+
+@pytest.mark.django_db
+def test_legacy_production_youxia_rookies_self_heal_and_profile_normalization(django_user_model):
+    import random
+
+    from gameplay.services.arena.ladder_virtual import (
+        LadderRealBenchmark,
+        _eligible_gear_templates_by_slot,
+        _eligible_skills,
+        _grow_single_dedicated_rival,
+    )
+    from gameplay.services.virtual_player_core.profile_store import normalize_dedicated_ladder_rookie_profiles
+    from guests.models import GearItem, GearSlot, GearTemplate, GuestSkill, Skill, SkillKind
+
+    now = timezone.now()
+    season = get_or_create_active_ladder_season(now=now)
+
+    # 准备黑/灰/绿模板 + 灰/绿装 + 虚拟技能
+    tpl_black_map: list[GuestTemplate] = []
+    for idx in range(4):
+        tpl_black_map.append(
+            GuestTemplate.objects.create(
+                key=f"legacy_blk_{idx}",
+                name=f"黑阶乡勇{idx}",
+                archetype=GuestArchetype.MILITARY,
+                rarity=GuestRarity.BLACK,
+                base_attack=12,
+                base_intellect=10,
+                base_defense=10,
+                base_agility=10,
+                base_luck=5,
+                base_hp=100,
+                recruitable=True,
+            )
+        )
+    gry_tpls: list[GuestTemplate] = []
+    for idx in range(4):
+        gry_tpls.append(
+            GuestTemplate.objects.create(
+                key=f"legacy_gry_{idx}",
+                name=f"灰阶卒长{idx}",
+                archetype=GuestArchetype.MILITARY,
+                rarity=GuestRarity.GRAY,
+                base_attack=22,
+                base_intellect=16,
+                base_defense=18,
+                base_agility=16,
+                base_luck=8,
+                base_hp=250,
+                recruitable=True,
+            )
+        )
+    green_tpls: list[GuestTemplate] = []
+    for idx in range(5):
+        green_tpls.append(
+            GuestTemplate.objects.create(
+                key=f"legacy_grn_{idx}",
+                name=f"绿阶偏将{idx}",
+                archetype=GuestArchetype.MILITARY,
+                rarity=GuestRarity.GREEN,
+                base_attack=38,
+                base_intellect=24,
+                base_defense=30,
+                base_agility=24,
+                base_luck=10,
+                base_hp=420,
+                recruitable=True,
+            )
+        )
+    GearTemplate.objects.create(
+        key="legacy_gray_wpn",
+        name="旧木枪",
+        slot=GearSlot.WEAPON,
+        rarity=GuestRarity.GRAY,
+        required_level=1,
+        attack_bonus=15,
+    )
+    green_wpn = GearTemplate.objects.create(
+        key="legacy_green_wpn",
+        name="精铁枪",
+        slot=GearSlot.WEAPON,
+        rarity=GuestRarity.GREEN,
+        required_level=5,
+        attack_bonus=60,
+    )
+    legacy_skill = Skill.objects.create(
+        key="legacy_v_skill",
+        name="旧版猛击",
+        rarity=GuestRarity.GREEN,
+        kind=SkillKind.ACTIVE,
+        base_power=120,
+    )
+
+    # 模拟老服存量：25 名常驻新秀分布在旧 [0.05, 0.45) 区间且含非法 "early" 分段
+    legacy_manors: list[Manor] = []
+    for i in range(25):
+        q = round(0.05 + 0.40 * (i / 25.0), 4)
+        u = django_user_model.objects.create(username=f"legacy_rookie_{i}")
+        m = get_manor(u)
+        m.prestige = 700 + i * 50
+        m.save(update_fields=["prestige"])
+        old_band = "newbie" if q < 0.25 else ("early" if q < 0.35 else "middle")
+        BotProfile.objects.create(
+            manor=m,
+            archetype="balanced",
+            state=BotProfile.State.ACTIVE,
+            prestige_band=old_band,
+            target_prestige_band=old_band,
+            current_prestige_band=old_band,
+            growth_seed=100 + i,
+            growth_stage=2,
+            guest_count_target=10,
+            next_growth_at=now + timedelta(days=3650),
+            abandon_at=now + timedelta(days=3650),
+            retire_at=now + timedelta(days=3650),
+            engine_version=1,
+            is_ladder_dedicated=True,
+            ladder_target_quantile=q,
+        )
+        ArenaLadderParticipant.objects.create(
+            season=season,
+            manor=m,
+            score=890 if i == 0 else 400,
+            peak_score=890 if i == 0 else 400,
+            tier_key="youxia",
+            is_virtual=True,
+        )
+        legacy_manors.append(m)
+
+    # 给最低分位老服假人（q=0.05）塞入旧版超标阵容：5 名 12 级绿将 + 绿武 + 虚拟技能 + 890 分
+    lowest_manor = legacy_manors[0]
+    for tpl in green_tpls:
+        og = Guest.objects.create(
+            manor=lowest_manor,
+            template=tpl,
+            level=12,
+            force=90,
+            intellect=40,
+            defense_stat=60,
+            agility=45,
+            luck=10,
+            current_hp=1200,
+        )
+        GearItem.objects.create(manor=lowest_manor, guest=og, template=green_wpn)
+        GuestSkill.objects.create(guest=og, skill=legacy_skill, source=GuestSkill.Source.VIRTUAL)
+
+    # 1. 验证 BotProfile 规范化幂等修复 "early" 非法分段 + 重映射旧 [0.05, 0.45) 窄区间到 [0.05, 0.49)
+    updated_profiles = normalize_dedicated_ladder_rookie_profiles(rookie_quantile_threshold=0.50)
+    assert updated_profiles > 0
+    assert not BotProfile.objects.filter(is_ladder_dedicated=True, current_prestige_band="early").exists()
+    max_q_after = max(
+        float(q)
+        for q in BotProfile.objects.filter(is_ladder_dedicated=True, ladder_target_quantile__lt=0.50).values_list(
+            "ladder_target_quantile", flat=True
+        )
+    )
+    assert max_q_after > 0.46
+    # 二次调用严格幂等，0 写入
+    assert normalize_dedicated_ladder_rookie_profiles(rookie_quantile_threshold=0.50) == 0
+
+    # 2. 验证超标老服 Band-1 假人单轮自愈收敛：5 名 12 级绿将 -> 3 名黑/灰 4 级自然姓名新将，0 虚拟技能
+    bench = LadderRealBenchmark(
+        sample_count=10,
+        p50_guest_count=12,
+        p90_guest_count=20,
+        p50_avg_level=50,
+        p90_avg_level=80,
+        p98_avg_level=90,
+        p50_high_rarity_ratio=0.4,
+        p90_high_rarity_ratio=0.8,
+        p50_guest_power=4000,
+        p90_guest_power=12000,
+        p98_guest_power=16000,
+        p50_xisuidan=2.0,
+        p90_xisuidan=6.0,
+        p50_gear_count=5.0,
+        p90_gear_count=7.0,
+    )
+    tpls_by_r = {
+        GuestRarity.BLACK: tpl_black_map,
+        GuestRarity.GRAY: gry_tpls,
+        GuestRarity.GREEN: green_tpls,
+    }
+    gears_by_s = _eligible_gear_templates_by_slot()
+    skills_p = _eligible_skills()
+    actions1 = _grow_single_dedicated_rival(
+        manor_id=lowest_manor.id,
+        quantile=0.05,
+        benchmark=bench,
+        templates_by_rarity=tpls_by_r,
+        gears_by_slot=gears_by_s,
+        skill_pool=skills_p,
+        catchup_ratio=0.5,
+        rng=random.Random(77),
+    )
+    assert actions1 > 0
+    healed_guests = list(Guest.objects.filter(manor=lowest_manor).select_related("template"))
+    assert len(healed_guests) == 3
+    assert all(str(g.rarity) in {GuestRarity.BLACK, GuestRarity.GRAY} for g in healed_guests)
+    assert all(3 <= int(g.level) <= 5 for g in healed_guests)
+    assert all((g.custom_name or "").strip() for g in healed_guests)
+    assert GuestSkill.objects.filter(guest__manor=lowest_manor, source=GuestSkill.Source.VIRTUAL).count() == 0
+    assert GearItem.objects.filter(guest__manor=lowest_manor).count() == 0
+
+    # 二次运行完全幂等，无多余折腾
+    actions2 = _grow_single_dedicated_rival(
+        manor_id=lowest_manor.id,
+        quantile=0.05,
+        benchmark=bench,
+        templates_by_rarity=tpls_by_r,
+        gears_by_slot=gears_by_s,
+        skill_pool=skills_p,
+        catchup_ratio=0.5,
+        rng=random.Random(78),
+    )
+    assert actions2 == 0
+
+    # 3. 验证老服超顶积分（890 分）在一次虚拟流动中立即钳回 Band-1 上限（<= 300 分）
+    from gameplay.services.arena.ladder_virtual import simulate_virtual_ladder_circulation
+
+    simulate_virtual_ladder_circulation(
+        season,
+        rules=load_arena_ladder_rules(),
+        now=now,
+        pairs=10,
+        rng=random.Random(88),
+    )
+    p_lowest = ArenaLadderParticipant.objects.get(season=season, manor=lowest_manor)
+    assert int(p_lowest.score) <= 300

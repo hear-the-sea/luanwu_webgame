@@ -48,6 +48,13 @@
     color: #a62c1e;
 }
 
+.ladder-guide-banner,
+.ladder-sync-hint {
+    border: 1px solid #d9b46c;
+    background: #fdf6e3;
+    color: #70490f;
+}
+
 .ladder-team-tab.is-active {
     background: #8c4a27;
     color: #fffdf8;

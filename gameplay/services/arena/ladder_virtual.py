@@ -10,6 +10,7 @@ from typing import Any
 
 from django.contrib.auth import get_user_model
 from django.db import IntegrityError, transaction
+from django.db.models import F
 from django.utils import timezone
 
 from core.config import GUEST
@@ -33,7 +34,10 @@ from gameplay.services.virtual_player_core.identity import (
     extract_manor_name_stem,
     generate_unique_manor_name,
 )
-from gameplay.services.virtual_player_core.profile_store import create_dedicated_ladder_bot_profile
+from gameplay.services.virtual_player_core.profile_store import (
+    create_dedicated_ladder_bot_profile,
+    normalize_dedicated_ladder_rookie_profiles,
+)
 from gameplay.services.virtual_player_core.selectors import (
     count_dedicated_ladder_bot_profiles_by_tier,
     get_ladder_bot_meta_by_manor_ids,
@@ -63,7 +67,7 @@ from guests.models import (
 from guests.rarity import GUEST_RARITY_ORDER
 from guests.services.custom_guest import CUSTOM_GUEST_TEMPLATE_KEYS
 from guests.services.equipment_stats import apply_set_bonuses, apply_template_stats_to_guest, slot_capacity
-from guests.services.recruitment_guests import create_guest_from_template
+from guests.services.recruitment_guests import build_recruitment_custom_name, create_guest_from_template
 from guests.services.skills import assert_guest_meets_skill_requirements, collect_non_equipment_skill_attributes
 from guests.services.training import auto_allocate_bot_manor_guest_points_locked, auto_allocate_guest_attribute_points
 
@@ -120,6 +124,22 @@ _LADDER_VIRTUAL_SYNC_LOCK_TIMEOUT = 600
 
 def _is_rookie_quantile(quantile: float) -> bool:
     return float(quantile) < _ROOKIE_QUANTILE_THRESHOLD
+
+
+def _rookie_score_ceiling_for_quantile(quantile: float, *, max_ceiling: int) -> int:
+    """按游侠常驻新秀实力分位分层设定积分软顶，避免低战新秀全部挤到 900 分导致 0 分萌新过快被吹进校尉。"""
+    q = max(0.05, min(0.49, float(quantile)))
+    if q < 0.14:
+        cap = 300
+    elif q < 0.23:
+        cap = 450
+    elif q < 0.32:
+        cap = 600
+    elif q < 0.41:
+        cap = 750
+    else:
+        cap = _ROOKIE_SCORE_SOFT_CEILING
+    return min(int(max_ceiling), cap)
 
 
 @dataclass(frozen=True)
@@ -498,6 +518,18 @@ def _eligible_skills() -> list[Skill]:
     return skills
 
 
+def _rookie_max_rarity_for_quantile(quantile: float) -> str:
+    """游侠常驻新秀各分位允许保留的最高门客品阶（用于老服存量超标新秀自愈收敛）。"""
+    q = float(quantile)
+    if q < 0.14:
+        return GuestRarity.GRAY
+    if q < 0.30:
+        return GuestRarity.GREEN
+    if q < 0.43:
+        return GuestRarity.BLUE
+    return GuestRarity.PURPLE
+
+
 def _choose_rarity_for_quantile(
     quantile: float,
     *,
@@ -507,21 +539,31 @@ def _choose_rarity_for_quantile(
 ) -> str:
     roll = rng.random()
     if _is_rookie_quantile(quantile):
-        if quantile < 0.15:
-            # 初入江湖（4~5 名灰/绿门客为主，贴合刚满 500 声望新玩家，兼顾合理挑战感）
-            return GuestRarity.GRAY if roll < 0.55 else GuestRarity.GREEN
-        if quantile < 0.25:
-            # 小试牛刀（绿将为主，搭配少量灰/蓝将）
-            if roll < 0.20:
+        if quantile < 0.14:
+            # 初入茅庐（3~4 名黑/灰门客，贴合刚满 500 声望尚未配齐装的萌新）
+            return GuestRarity.BLACK if roll < 0.70 else GuestRarity.GRAY
+        if quantile < 0.23:
+            # 初出江湖（4~5 名黑/灰为主、少量绿将，贴合第 1~2 天商铺装新手）
+            if roll < 0.30:
+                return GuestRarity.BLACK
+            return GuestRarity.GRAY if roll < 0.80 else GuestRarity.GREEN
+        if quantile < 0.30:
+            # 小试牛刀下段（灰/绿将过渡，错峰避开 q=0.32 装备/技能台阶）
+            if roll < 0.10:
+                return GuestRarity.BLACK
+            return GuestRarity.GRAY if roll < 0.50 else GuestRarity.GREEN
+        if quantile < 0.36:
+            # 小试牛刀上段 / 江湖新锐衔接（绿将为主，少量灰/蓝将平滑过桥）
+            if roll < 0.15:
                 return GuestRarity.GRAY
-            return GuestRarity.GREEN if roll < 0.80 else GuestRarity.BLUE
-        if quantile < 0.35:
-            # 江湖新锐（绿/蓝将平滑进阶）
+            return GuestRarity.GREEN if roll < 0.75 else GuestRarity.BLUE
+        if quantile < 0.43:
+            # 江湖新锐（绿/蓝将平滑进阶，错峰避开 q=0.41 档位分界）
             return GuestRarity.GREEN if roll < 0.45 else GuestRarity.BLUE
-        # 游侠劲敌（蓝将为主，少量紫将衔接中高段）
-        if roll < 0.15:
+        # 游侠劲敌（蓝将为主、少量绿/紫将，平滑衔接校尉段位）
+        if roll < 0.20:
             return GuestRarity.GREEN
-        return GuestRarity.BLUE if roll < 0.80 else GuestRarity.PURPLE
+        return GuestRarity.BLUE if roll < 0.90 else GuestRarity.PURPLE
 
     high_ratio = benchmark.p50_high_rarity_ratio + (
         benchmark.p90_high_rarity_ratio - benchmark.p50_high_rarity_ratio
@@ -538,7 +580,9 @@ def _choose_rarity_for_quantile(
 def _target_gear_rarity_for_guest(*, guest_level: int, quantile: float) -> str:
     """结合门客当前等级与目标分位确定合理穿装品质，避免低级门客穿神装或满级穿绿装。"""
     if _is_rookie_quantile(quantile):
-        if quantile < 0.25 or guest_level < 20:
+        if quantile < 0.18:
+            return GuestRarity.GRAY
+        if quantile < 0.43 or guest_level < 31:
             return GuestRarity.GREEN
         return GuestRarity.BLUE
     if guest_level < 20:
@@ -623,12 +667,35 @@ def _sync_guest_gears_compliant(
     updates: set[str] = set()
     changed = 0
 
-    # 1. 先检查并卸下任何违规越级装（required_level > guest_level）或超容量多余装
+    is_rookie = _is_rookie_quantile(quantile)
+    if quantile < 0.08:
+        active_single_slots: tuple[str, ...] = ()
+    elif quantile < 0.14:
+        active_single_slots = (GearSlot.WEAPON,)
+    elif quantile < 0.22:
+        active_single_slots = (GearSlot.WEAPON, GearSlot.ARMOR)
+    elif quantile < 0.34:
+        active_single_slots = (GearSlot.WEAPON, GearSlot.ARMOR, GearSlot.HELMET)
+    elif quantile < 0.40:
+        active_single_slots = (GearSlot.WEAPON, GearSlot.ARMOR, GearSlot.HELMET, GearSlot.SHOES)
+    else:
+        active_single_slots = _EQUIP_SLOTS_SINGLE
+    slot_targets: list[tuple[str, int]] = [
+        *((slot, 1) for slot in active_single_slots),
+        (GearSlot.ORNAMENT, min(slot_capacity(GearSlot.ORNAMENT), target_multi_ornaments)),
+        (GearSlot.DEVICE, min(slot_capacity(GearSlot.DEVICE), target_multi_devices)),
+    ]
+    slot_target_map: dict[str, int] = dict(slot_targets)
+
+    # 1. 先检查并卸下任何违规越级装（required_level > guest_level）、超容量多余装，以及新秀超档位/超品质旧装
     for slot, slot_items in list(items_by_slot.items()):
         cap = slot_capacity(slot)
+        if is_rookie:
+            cap = min(cap, int(slot_target_map.get(slot, 0)))
         kept: list[GearItem] = []
         for idx, item in enumerate(slot_items):
-            if int(item.template.required_level) > guest_level or idx >= cap:
+            over_rookie_rarity = is_rookie and _rarity_rank(str(item.template.rarity)) > max_rarity_rank
+            if int(item.template.required_level) > guest_level or idx >= cap or over_rookie_rarity:
                 updates.update({"attack_bonus", "defense_bonus"})
                 apply_template_stats_to_guest(guest, item.template, -1, updates)
                 item.delete()
@@ -648,19 +715,7 @@ def _sync_guest_gears_compliant(
         if preferred_set_key:
             break
 
-    # 2. 按槽位目标数量补装或换代升级（触顶战力护栏时仅补空基础槽，不再高品换代）
-    if quantile < 0.15:
-        active_single_slots: tuple[str, ...] = (GearSlot.WEAPON, GearSlot.ARMOR)
-    elif quantile < 0.25:
-        active_single_slots = (GearSlot.WEAPON, GearSlot.ARMOR, GearSlot.HELMET)
-    else:
-        active_single_slots = _EQUIP_SLOTS_SINGLE
-    slot_targets: list[tuple[str, int]] = [
-        *((slot, 1) for slot in active_single_slots),
-        (GearSlot.ORNAMENT, min(slot_capacity(GearSlot.ORNAMENT), target_multi_ornaments)),
-        (GearSlot.DEVICE, min(slot_capacity(GearSlot.DEVICE), target_multi_devices)),
-    ]
-
+    # 2. 按槽位目标数量补装或换代升级（触顶战力护栏时：新秀暂停继续补装，中高段宿敌仅补空基础槽不换高品装）
     for slot, desired_count in slot_targets:
         if desired_count <= 0:
             continue
@@ -673,7 +728,7 @@ def _sync_guest_gears_compliant(
 
         # 2a. 空位补装
         while len(worn) < desired_count:
-            if power_capped and slot in {GearSlot.ORNAMENT, GearSlot.DEVICE}:
+            if power_capped and (is_rookie or slot in {GearSlot.ORNAMENT, GearSlot.DEVICE}):
                 break
             picked = _pick_compliant_gear_template(
                 pool,
@@ -728,6 +783,9 @@ def _sync_guest_gears_compliant(
     if changed > 0:
         all_current_items = [item for slot_items in items_by_slot.values() for item in slot_items]
         apply_set_bonuses(guest, gear_items=all_current_items, persist=True)
+        prefetched_cache = getattr(guest, "_prefetched_objects_cache", None)
+        if isinstance(prefetched_cache, dict):
+            prefetched_cache.pop("gear_items", None)
     return changed
 
 
@@ -861,10 +919,13 @@ def _sync_guest_skills_compliant(
 ) -> int:
     """清理违规非玩家技能，按门客等级/四维门槛学习技能，并在高分位时按职业定位偏好平滑优化技能结构。"""
     base_max_slots = int(GUEST.MAX_SKILL_SLOTS)
-    if quantile < 0.25:
+    is_rookie = _is_rookie_quantile(quantile)
+    if quantile < 0.14:
+        max_slots = 0
+    elif quantile < 0.34:
+        max_slots = min(base_max_slots, 1)
+    elif quantile < 0.45:
         max_slots = min(base_max_slots, 2)
-    elif _is_rookie_quantile(quantile):
-        max_slots = min(base_max_slots, 3)
     else:
         max_slots = base_max_slots
     desired_rarity = _target_gear_rarity_for_guest(guest_level=int(guest.level), quantile=quantile)
@@ -889,8 +950,25 @@ def _sync_guest_skills_compliant(
             kept_links.append(link)
     current_links = kept_links
 
-    if not skill_pool:
+    # 常驻新秀若历史残留过多虚拟技能（或超过档位上限），优先裁剪多余虚拟技能自愈，保留模板自带技能
+    if is_rookie and len(current_links) > max_slots:
+        virtual_links = [lk for lk in current_links if lk.source != GuestSkill.Source.TEMPLATE]
+        virtual_links.sort(key=lambda lk: (-_rarity_rank(str(lk.skill.rarity)), -int(lk.skill.base_power), -int(lk.pk)))
+        excess = len(current_links) - max_slots
+        for link in virtual_links[:excess]:
+            link.delete()
+            current_links.remove(link)
+            changed += 1
+
+    def _finish_skill_sync() -> int:
+        if changed > 0:
+            prefetched_cache = getattr(guest, "_prefetched_objects_cache", None)
+            if isinstance(prefetched_cache, dict):
+                prefetched_cache.pop("skills", None)
         return changed
+
+    if not skill_pool or max_slots <= 0:
+        return _finish_skill_sync()
 
     owned_ids = {int(link.skill_id) for link in current_links}
     non_equipment_attrs = collect_non_equipment_skill_attributes(guest)
@@ -902,11 +980,11 @@ def _sync_guest_skills_compliant(
         and _skill_meets_guest_requirements(s, guest, non_equipment_attributes=non_equipment_attrs)
     ]
     if not eligible:
-        return changed
+        return _finish_skill_sync()
 
-    # 1. 空技能位直接补齐（高分位启用文/武/辅助定位偏好加权抽样，逐槽感知主被动搭配）
+    # 1. 空技能位直接补齐（高分位启用文/武/辅助定位偏好加权抽样，逐槽感知主被动搭配；新秀触顶战力护栏则暂停补学）
     needed = max(0, max_slots - len(current_links))
-    if needed > 0:
+    if needed > 0 and not (is_rookie and power_capped):
         top_rank = max(_rarity_rank(str(s.rarity)) for s in eligible)
         preferred = [s for s in eligible if _rarity_rank(str(s.rarity)) >= max(0, top_rank - 1)]
         if use_role_preference:
@@ -929,7 +1007,7 @@ def _sync_guest_skills_compliant(
             )
             owned_ids.add(int(skill.pk))
             changed += 1
-        return changed
+        return _finish_skill_sync()
 
     # 2. 技能位已满且未触顶战力时：优先升阶低品旧技能；高分位同时温和纠偏同品错配技能
     if not power_capped and current_links:
@@ -982,7 +1060,7 @@ def _sync_guest_skills_compliant(
                         defaults={"source": GuestSkill.Source.VIRTUAL},
                     )
                     changed += 1
-    return changed
+    return _finish_skill_sync()
 
 
 def _compute_target_for_quantile(norm_q: float, benchmark: LadderRealBenchmark) -> tuple[int, int, int, int, int, int]:
@@ -1025,38 +1103,44 @@ def _compute_target_for_quantile(norm_q: float, benchmark: LadderRealBenchmark) 
 def _compute_rookie_target_for_quantile(quantile: float) -> tuple[int, int, int, int, int, int]:
     """为游侠常驻新秀梯度（quantile < 0.50）计算固定成长目标，永不随老服时间膨胀。
 
-    4 档平滑递进：
-    - 初入江湖 [0.05, 0.15)：4~5 名灰/绿门客，6~12 级，单将战力 150~250
-    - 小试牛刀 [0.15, 0.25)：5~6 名绿/少量蓝门客，13~20 级，单将战力 270~430
-    - 江湖新锐 [0.25, 0.35)：6~8 名绿/蓝门客，21~32 级，单将战力 460~730
-    - 游侠劲敌 [0.35, 0.50)：8~10 名蓝/少量紫门客，33~45 级，单将战力 780~1150
+    5 档无断层平滑递进（对应玩家刚满 500 声望至第 14 天冲校尉的全周期）：
+    - 初入茅庐 [0.05, 0.14)：3~4 名黑/灰门客，4~8 级，单将战力 140~230（总战力约 500~950）
+    - 初出江湖 [0.14, 0.23)：4~5 名黑/灰/少量绿门客，9~14 级，单将战力 240~380（总战力约 1,050~1,900）
+    - 小试牛刀 [0.23, 0.32)：5~6 名灰/绿门客，15~22 级，单将战力 420~680（总战力约 2,100~4,000）
+    - 江湖新锐 [0.32, 0.41)：6~7 名绿/蓝门客，23~31 级，单将战力 720~1,150（总战力约 4,300~8,000）
+    - 游侠劲敌 [0.41, 0.50)：7~8 名蓝/少量绿紫门客，32~40 级，单将战力 1,250~2,100（总战力约 9,000~17,000）
     """
     q = max(0.05, min(0.49, float(quantile)))
-    if q < 0.15:
-        t = (q - 0.05) / 0.10
-        target_guests = 4 if q < 0.10 else 5
-        target_level = int(round(6 + 6 * t))
-        target_power = int(round(150 + 100 * t))
+    if q < 0.14:
+        t = (q - 0.05) / 0.09
+        target_guests = 3 if q < 0.10 else 4
+        target_level = int(round(4 + 4 * t))
+        target_power = int(round(140 + 90 * t))
         return target_guests, target_level, target_power, 0, 0, 0
-    if q < 0.25:
-        t = (q - 0.15) / 0.10
-        target_guests = 5 if q < 0.20 else 6
-        target_level = int(round(13 + 7 * t))
-        target_power = int(round(270 + 160 * t))
+    if q < 0.23:
+        t = (q - 0.14) / 0.09
+        target_guests = 4 if q < 0.18 else 5
+        target_level = int(round(9 + 5 * t))
+        target_power = int(round(240 + 140 * t))
         return target_guests, target_level, target_power, 0, 0, 0
-    if q < 0.35:
-        t = (q - 0.25) / 0.10
-        target_guests = int(round(6 + 2 * t))
-        target_level = int(round(21 + 11 * t))
-        target_power = int(round(460 + 270 * t))
-        return target_guests, target_level, target_power, 0, 1, 0
-    t = (q - 0.35) / 0.14
-    target_guests = int(round(8 + 2 * t))
-    target_level = int(round(33 + 12 * t))
-    target_power = int(round(780 + 370 * t))
-    target_ornaments = 2 if q >= 0.42 else 1
-    target_devices = 1 if q >= 0.43 else 0
-    return target_guests, target_level, target_power, 1, target_ornaments, target_devices
+    if q < 0.32:
+        t = (q - 0.23) / 0.09
+        target_guests = 5 if q < 0.28 else 6
+        target_level = int(round(15 + 7 * t))
+        target_power = int(round(420 + 260 * t))
+        return target_guests, target_level, target_power, 0, 0, 0
+    if q < 0.41:
+        t = (q - 0.32) / 0.09
+        target_guests = 6 if q < 0.37 else 7
+        target_level = int(round(23 + 8 * t))
+        target_power = int(round(720 + 500 * t))
+        return target_guests, target_level, target_power, 0, 0, 0
+    t = (q - 0.41) / 0.08
+    target_guests = 7 if q < 0.45 else 8
+    target_level = int(round(32 + 8 * t))
+    target_power = int(round(1280 + 820 * t))
+    target_ornaments = 1 if q >= 0.45 else 0
+    return target_guests, target_level, target_power, 0, target_ornaments, 0
 
 
 def _pick_guest_template(
@@ -1066,7 +1150,14 @@ def _pick_guest_template(
     owned_template_ids: set[int],
     rng: random.Random,
 ) -> GuestTemplate | None:
-    if desired_rarity in {GuestRarity.BLACK, GuestRarity.GRAY, GuestRarity.GREEN}:
+    if desired_rarity == GuestRarity.BLACK:
+        fallback_order: list[str] = [
+            GuestRarity.BLACK,
+            GuestRarity.GRAY,
+            GuestRarity.GREEN,
+            GuestRarity.BLUE,
+        ]
+    elif desired_rarity in {GuestRarity.GRAY, GuestRarity.GREEN}:
         fallback_order = [
             desired_rarity,
             GuestRarity.GREEN,
@@ -1135,8 +1226,9 @@ def _grow_single_dedicated_rival(
             .prefetch_related("skills", "gear_items__template")
             .order_by("id")
         )
-        # 清理任何历史残留的自动修炼计划，确保排位专属宿敌与常驻新秀绝不越线升级
+        # 清理任何历史残留的自动修炼计划，并顺手为无自定义姓名的黑/灰门客补齐自然人名
         for guest in existing_guests:
+            guest_fix_fields: list[str] = []
             if (
                 guest.training_complete_at is not None
                 or int(guest.training_target_level or 0) != 0
@@ -1145,14 +1237,60 @@ def _grow_single_dedicated_rival(
                 guest.training_complete_at = None
                 guest.training_target_level = 0
                 guest.training_remaining_seconds = None
-                guest.save(
-                    update_fields=["training_complete_at", "training_target_level", "training_remaining_seconds"]
+                guest_fix_fields.extend(["training_complete_at", "training_target_level", "training_remaining_seconds"])
+            if not (guest.custom_name or "").strip():
+                generated_name = build_recruitment_custom_name(guest.template, rng)
+                if generated_name:
+                    guest.custom_name = generated_name
+                    guest_fix_fields.append("custom_name")
+            if guest_fix_fields:
+                guest.save(update_fields=guest_fix_fields)
+        # 0. 游侠常驻新秀存量自愈：老服已有超编/超品阶/超等级新秀按当前目标档位安全收敛，保证老服新服体验一致
+        if is_rookie and existing_guests:
+            if len(existing_guests) > target_guests:
+                existing_guests.sort(key=lambda g: (_rarity_rank(str(g.rarity)), int(g.level), int(g.pk)))
+                extras = existing_guests[target_guests:]
+                existing_guests = existing_guests[:target_guests]
+                for extra in extras:
+                    GearItem.objects.filter(guest=extra).delete()
+                    extra.delete()
+                    actions += 1
+
+            max_rookie_rarity_rank = _rarity_rank(_rookie_max_rarity_for_quantile(quantile))
+            has_compliant_rarity_templates = any(
+                templates_by_rarity.get(r)
+                for r in (
+                    GuestRarity.BLACK,
+                    GuestRarity.GRAY,
+                    GuestRarity.GREEN,
+                    GuestRarity.BLUE,
+                    GuestRarity.PURPLE,
                 )
+                if _rarity_rank(r) <= max_rookie_rarity_rank
+            )
+            kept_rookie_guests: list[Guest] = []
+            for guest in existing_guests:
+                over_level = int(guest.level) > target_level + 2
+                over_rarity = (
+                    has_compliant_rarity_templates and _rarity_rank(str(guest.rarity)) > max_rookie_rarity_rank
+                )
+                if over_level or over_rarity:
+                    GearItem.objects.filter(guest=guest).delete()
+                    guest.delete()
+                    actions += 1
+                else:
+                    kept_rookie_guests.append(guest)
+            existing_guests = kept_rookie_guests
+
         owned_template_ids = {int(g.template_id) for g in existing_guests}
 
-        # 1. 补齐门客数量至目标规模
+        # 1. 补齐门客数量至目标规模（常驻新秀一次性补足目标编制，避免自愈替换后残留空编）
         deficit = max(0, target_guests - len(existing_guests))
-        to_add = min(deficit, 4) if existing_guests else min(target_guests, 12)
+        to_add = (
+            min(deficit, target_guests)
+            if is_rookie
+            else (min(deficit, 4) if existing_guests else min(target_guests, 12))
+        )
         for offset in range(to_add):
             desired_rarity = _choose_rarity_for_quantile(
                 quantile,
@@ -1171,6 +1309,7 @@ def _grow_single_dedicated_rival(
             new_guest = create_guest_from_template(
                 manor=manor,
                 template=picked_tpl,
+                custom_name=build_recruitment_custom_name(picked_tpl, rng),
                 rng=rng,
                 grant_skills=True,
                 save=True,
@@ -1217,6 +1356,7 @@ def _grow_single_dedicated_rival(
                         fresh = create_guest_from_template(
                             manor=manor,
                             template=picked_tpl,
+                            custom_name=build_recruitment_custom_name(picked_tpl, rng),
                             rng=rng,
                             grant_skills=True,
                             save=True,
@@ -1298,6 +1438,15 @@ def _grow_single_dedicated_rival(
                     )
                     actions += 1
 
+        # 升级完成后重算单门客均战力，防止首轮新建 1 级白板门客绕过战力护栏在同轮直接穿装学满超标
+        if existing_guests:
+            post_level_powers = [
+                int(snapshot_power(build_entry_guest_snapshot(g, use_prefetched_skills=True), formula_version=2))
+                for g in existing_guests
+            ]
+            current_avg_power = sum(post_level_powers) / len(post_level_powers)
+            power_capped = current_avg_power >= target_guest_power * _POWER_CAP_MULTIPLIER
+
         # 4. 按真人洗髓进度对核心高等级门客执行合法洗髓（每轮最多 3 名，每次 1 次；副队洗髓目标按 0.75 梯次衰减）
         if not power_capped and target_xisuidan > 0:
             xisuidan_done = 0
@@ -1325,10 +1474,18 @@ def _grow_single_dedicated_rival(
             if item.guest_id is not None:
                 gears_by_guest.setdefault(int(item.guest_id), []).append(item)
 
+        power_cap_threshold = target_guest_power * _POWER_CAP_MULTIPLIER
         for idx, guest in enumerate(existing_guests):
             is_reserve = (not is_rookie) and idx >= _CORE_ROSTER_SIZE
             guest_ornaments = int(target_ornaments * _RESERVE_EXTRA_GEAR_RATIO) if is_reserve else target_ornaments
             guest_devices = int(target_devices * _RESERVE_EXTRA_GEAR_RATIO) if is_reserve else target_devices
+            guest_power_capped = power_capped or (
+                is_rookie
+                and int(
+                    snapshot_power(build_entry_guest_snapshot(guest, use_prefetched_skills=True), formula_version=2)
+                )
+                >= power_cap_threshold
+            )
             actions += _sync_guest_gears_compliant(
                 manor=manor,
                 guest=guest,
@@ -1337,14 +1494,21 @@ def _grow_single_dedicated_rival(
                 quantile=quantile,
                 target_multi_ornaments=guest_ornaments,
                 target_multi_devices=guest_devices,
-                power_capped=power_capped,
+                power_capped=guest_power_capped,
                 rng=rng,
+            )
+            skill_power_capped = power_capped or (
+                is_rookie
+                and int(
+                    snapshot_power(build_entry_guest_snapshot(guest, use_prefetched_skills=True), formula_version=2)
+                )
+                >= power_cap_threshold
             )
             actions += _sync_guest_skills_compliant(
                 guest=guest,
                 skill_pool=skill_pool,
                 quantile=quantile,
-                power_capped=power_capped,
+                power_capped=skill_power_capped,
                 rng=rng,
             )
 
@@ -1377,7 +1541,7 @@ def _create_dedicated_ladder_rivals(
         # 采用黄金比例低差异序列均匀铺满目标分位区间
         low_discrepancy = ((seq - 1) * 0.61803398875) % 1.0
         if is_rookie:
-            quantile = round(0.05 + 0.40 * low_discrepancy, 4)
+            quantile = round(0.05 + 0.44 * low_discrepancy, 4)
             prestige = int(550 + (quantile - 0.05) * 9000)
             username = f"ladder_rookie_{seq:04d}_{rng.randint(1000, 9999)}"
         else:
@@ -1519,8 +1683,11 @@ def simulate_virtual_ladder_circulation(
     simulated = 0
     wending_virtual_count = sum(1 for p in virtual_rows if int(p.score) >= wending_min_score)
     total = len(virtual_rows)
-    rookie_manor_ids = {mid for mid, (is_ded, _arch, q) in meta_map.items() if is_ded and _is_rookie_quantile(q)}
-    rookie_ceiling = min(virtual_soft_ceiling, _ROOKIE_SCORE_SOFT_CEILING)
+    rookie_ceilings_by_manor = {
+        mid: _rookie_score_ceiling_for_quantile(q, max_ceiling=virtual_soft_ceiling)
+        for mid, (is_ded, _arch, q) in meta_map.items()
+        if is_ded and _is_rookie_quantile(q)
+    }
 
     # 内存推演区分攻防角色并按日上限限流，落库前按主键升序加行锁把增量叠加到最新库值，避免覆盖并发真人战果
     sim_scores: dict[int, int] = {}
@@ -1572,7 +1739,7 @@ def simulate_virtual_ladder_circulation(
 
     def _apply_score_update(manor_id: int, old_score: int, raw_delta: int) -> int:
         nonlocal wending_virtual_count
-        ceiling = rookie_ceiling if manor_id in rookie_manor_ids else virtual_soft_ceiling
+        ceiling = rookie_ceilings_by_manor.get(manor_id, virtual_soft_ceiling)
         if raw_delta >= 0:
             new_score = min(ceiling, old_score + raw_delta)
             if (
@@ -1677,7 +1844,12 @@ def simulate_virtual_ladder_circulation(
         defense_count_deltas[def_pk] = defense_count_deltas.get(def_pk, 0) + 1
         simulated += 1
 
-    touched_pks = sorted(set(attack_count_deltas.keys()) | set(defense_count_deltas.keys()))
+    over_ceiling_rookie_pks = {
+        int(p.pk)
+        for p in virtual_rows
+        if int(p.manor_id) in rookie_ceilings_by_manor and int(p.score) > rookie_ceilings_by_manor[int(p.manor_id)]
+    }
+    touched_pks = sorted(set(attack_count_deltas.keys()) | set(defense_count_deltas.keys()) | over_ceiling_rookie_pks)
     if touched_pks:
         touched_manor_ids: list[int] = []
         with transaction.atomic():
@@ -1704,7 +1876,7 @@ def simulate_virtual_ladder_circulation(
                     applied_def_loss = min(def_loss_deltas.get(pk, 0), def_loss_cap)
                 delta_score = atk_score_deltas.get(pk, 0) + applied_def_gain - applied_def_loss
 
-                p_ceiling = rookie_ceiling if int(p.manor_id) in rookie_manor_ids else virtual_soft_ceiling
+                p_ceiling = rookie_ceilings_by_manor.get(int(p.manor_id), virtual_soft_ceiling)
                 new_score = max(min_score, min(p_ceiling, int(p.score) + delta_score))
                 p.score = new_score
                 if new_score > int(p.peak_score):
@@ -1860,7 +2032,8 @@ def sync_arena_ladder_virtual_pool(
                 )
                 enrolled_ordinary += 1
 
-        # 2. 补充排位专属池：优先补齐 40 名游侠常驻新秀（永不随老服膨胀），再补齐 160 名动态中高段宿敌
+        # 2. 补充排位专属池：先幂等修复老服存量新秀的非法分段/窄分位，再补齐 40 名游侠常驻新秀与 160 名中高段宿敌
+        normalize_dedicated_ladder_rookie_profiles(rookie_quantile_threshold=_ROOKIE_QUANTILE_THRESHOLD)
         existing_rookies, existing_high = count_dedicated_ladder_bot_profiles_by_tier(
             rookie_quantile_threshold=_ROOKIE_QUANTILE_THRESHOLD
         )
@@ -1931,6 +2104,7 @@ def sync_arena_ladder_virtual_pool(
                 manor_id__in=all_virtual_manor_ids,
                 side=ArenaLadderLineupSlot.Side.DEFENSE,
                 guest__isnull=False,
+                guest__manor_id=F("manor_id"),
             ).values_list("manor_id", flat=True)
         )
         dedicated_candidates = [

@@ -228,12 +228,12 @@ def count_dedicated_ladder_bot_profiles_by_tier(*, rookie_quantile_threshold: fl
 
 
 _LADDER_ORDINARY_BAND_TIERS: tuple[tuple[tuple[str, ...], float], ...] = (
-    # 40% 新手/前期（newbie/early）：托底游侠段位，确保新玩家在开服中后期仍能稳定匹配到实力相近对手
-    (("newbie", "early"), 0.40),
-    # 35% 中坚（middle/veteran）：平滑承接游侠高分至校尉/诸侯
-    (("middle", "veteran"), 0.35),
-    # 25% 高阶（elite/master/legend/mythic）：协同 200 名排位专属宿敌支撑中高段位竞争
-    (("elite", "master", "legend", "mythic"), 0.25),
+    # 40% 新手/前期（newbie/junior）：托底游侠段位，确保新玩家在开服中后期仍能稳定匹配到实力相近对手
+    (("newbie", "junior"), 0.40),
+    # 35% 中坚（middle/senior/veteran）：平滑承接游侠高分至校尉/诸侯
+    (("middle", "senior", "veteran"), 0.35),
+    # 25% 高阶（elite/legend/mythic）：协同排位专属宿敌支撑中高段位竞争
+    (("elite", "legend", "mythic"), 0.25),
 )
 
 
@@ -257,14 +257,14 @@ def list_active_ordinary_bot_manors_for_ladder(
     selected: list[tuple[Manor, str]] = []
     picked_ids: set[int] = set(exclude_manor_ids)
 
-    # 先按三档声望梯度各自抽取配额（新手段按声望升序优先取真正低战号，中高段均匀抽取）
+    # 先按三档声望梯度各自抽取配额（新手段与中坚段按声望升序确保低中段平滑衔接，高阶段按降序支撑头部竞争）
     for idx, (bands, ratio) in enumerate(_LADDER_ORDINARY_BAND_TIERS):
         remaining = limit - len(selected)
         if remaining <= 0:
             break
         quota = max(1, int(round(limit * ratio))) if limit >= len(_LADDER_ORDINARY_BAND_TIERS) else remaining
         quota = min(quota, remaining)
-        order_fields = ("manor__prestige", "id") if idx == 0 else ("-manor__prestige", "id")
+        order_fields = ("manor__prestige", "id") if idx <= 1 else ("-manor__prestige", "id")
         tier_rows = list(
             base_qs.filter(current_prestige_band__in=bands)
             .exclude(manor_id__in=picked_ids)

@@ -1199,6 +1199,10 @@ def set_inventory_template_keys(profile: BotProfile, *, template_keys: list[str]
     profile.save(update_fields=["inventory_template_keys", "updated_at"])
 
 
+def _rookie_v2_prestige_band_for_quantile(quantile: float) -> str:
+    return "newbie" if quantile < 0.20 else ("junior" if quantile < 0.35 else "middle")
+
+
 def create_dedicated_ladder_bot_profile(
     *,
     manor: Manor,
@@ -1209,7 +1213,7 @@ def create_dedicated_ladder_bot_profile(
 ) -> BotProfile:
     """在权威 BotProfile 写入口创建不落大地图的排位专属虚拟宿敌档案（含游侠常驻新秀与中高段宿敌）。"""
     if quantile < 0.50:
-        band = "newbie" if quantile < 0.25 else ("early" if quantile < 0.35 else "middle")
+        band = _rookie_v2_prestige_band_for_quantile(quantile)
         target_band = band
         current_band = band
         stage = 2 if quantile < 0.25 else 5
@@ -1239,6 +1243,55 @@ def create_dedicated_ladder_bot_profile(
     )
 
 
+def normalize_dedicated_ladder_rookie_profiles(*, rookie_quantile_threshold: float = 0.50) -> int:
+    """在权威 BotProfile 写入口幂等修复存量游侠常驻新秀的历史非法分段（early）与窄分位区间。"""
+    rookies = list(
+        BotProfile.objects.filter(
+            is_ladder_dedicated=True,
+            ladder_target_quantile__isnull=False,
+            ladder_target_quantile__lt=float(rookie_quantile_threshold),
+        ).order_by("id")
+    )
+    if not rookies:
+        return 0
+    quantiles = [float(p.ladder_target_quantile or 0.0) for p in rookies]
+    should_rescale = len(rookies) >= 20 and min(quantiles) >= 0.049 and max(quantiles) <= 0.455
+    valid_rookie_bands = {"newbie", "junior", "middle"}
+    to_update: list[BotProfile] = []
+    for profile in rookies:
+        changed = False
+        q = float(profile.ladder_target_quantile or 0.0)
+        if should_rescale:
+            rescaled = round(0.05 + ((q - 0.05) / 0.40) * 0.44, 4)
+            rescaled = max(0.05, min(0.49, rescaled))
+            if abs(rescaled - q) >= 1e-4:
+                profile.ladder_target_quantile = rescaled
+                q = rescaled
+                changed = True
+        desired_band = _rookie_v2_prestige_band_for_quantile(q)
+        if (
+            str(profile.prestige_band or "") not in valid_rookie_bands
+            or str(profile.target_prestige_band or "") not in valid_rookie_bands
+            or str(profile.current_prestige_band or "") not in valid_rookie_bands
+            or (should_rescale and str(profile.current_prestige_band or "") != desired_band)
+        ):
+            profile.prestige_band = desired_band
+            profile.target_prestige_band = desired_band
+            profile.current_prestige_band = desired_band
+            changed = True
+        if changed:
+            to_update.append(profile)
+    if not to_update:
+        return 0
+    with transaction.atomic():
+        BotProfile.objects.bulk_update(
+            to_update,
+            ["ladder_target_quantile", "prestige_band", "target_prestige_band", "current_prestige_band"],
+            batch_size=100,
+        )
+    return len(to_update)
+
+
 __all__ = [
     "ExternalStrengthProfileSyncResult",
     "ForcedSettlementBudgetWriteResult",
@@ -1253,6 +1306,7 @@ __all__ = [
     "any_v2_profiles_exist",
     "create_active_profile",
     "create_dedicated_ladder_bot_profile",
+    "normalize_dedicated_ladder_rookie_profiles",
     "commit_maintenance_cycle",
     "defer_profile_retirement",
     "lock_maintained_profile",

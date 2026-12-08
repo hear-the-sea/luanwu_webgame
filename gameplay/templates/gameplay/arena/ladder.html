@@ -5,7 +5,7 @@
 
 {% block extra_head %}
 {{ block.super }}
-<link rel="stylesheet" href="{% static 'css/arena-ladder.css' %}?v=20261206-6">
+<link rel="stylesheet" href="{% static 'css/arena-ladder.css' %}?v=20261208-1">
 {% endblock %}
 
 {% block arena_body %}
@@ -160,6 +160,12 @@
             </div>
         </div>
         <div class="tw-panel-content">
+            {% if attack_lineup.valid_count <= 0 %}
+            <div class="mb-3 p-3 rounded ladder-guide-banner text-xs flex items-center justify-between flex-wrap gap-2">
+                <span>尚未配置进攻双队阵容，暂不可发起挑战。请先前往下方点击「一键推荐双队」并保存进攻阵容快照（首次保存将自动同步为初始防守阵容）。</span>
+                <a href="#arena-ladder-lineup-section" class="tw-btn-primary tw-btn-sm shrink-0">前往快速布阵</a>
+            </div>
+            {% endif %}
             {% if not candidates %}
             <div class="p-4 text-center space-y-2">
                 <p class="text-sm text-text-muted">当前暂无可匹配的候选对手，可点击右上角「刷新对手」重新匹配。</p>
@@ -228,6 +234,7 @@
                             <input type="hidden" name="target_manor_id" value="{{ opp.manor_id }}">
                             <input type="hidden" name="action_token" value="">
                             <button type="submit" class="tw-btn-primary tw-btn-sm"
+                                    {% if attack_lineup.valid_count <= 0 %}title="请先在下方保存进攻阵容后再发起挑战"{% endif %}
                                     {% if remaining_challenges <= 0 or not opp.can_challenge_more or attack_lineup.valid_count <= 0 %}disabled{% endif %}>
                                 挑战（{{ action_point_cost }}行动力）
                             </button>
@@ -274,6 +281,11 @@
                     提示：历史进攻快照人数已超过双队统一编制上限（总计 {{ lineup_max_guests }} 名、单队 {{ lineup_max_per_team }} 名），开战时将按槽位顺序自动截断，建议点击「同步门客最新属性」或手动调整。
                 </div>
                 {% endif %}
+                {% if attack_lineup.needs_sync %}
+                <div class="mb-3 p-2 rounded ladder-sync-hint text-xs">
+                    提示：当前进攻阵容中有 {{ attack_lineup.upgraded_count }} 名门客等级或属性已提升，建议点击「同步门客最新属性」更新快照后再迎战。
+                </div>
+                {% endif %}
                 <div class="flex items-center justify-between flex-wrap gap-2 mb-3 text-xs">
                     <div>
                         当前已存进攻快照：一队 {{ attack_lineup.team1_valid_count }} / {{ lineup_max_per_team }} 人 · 二队 {{ attack_lineup.team2_valid_count }} / {{ lineup_max_per_team }} 人（合计 {{ attack_lineup.valid_count }} / {{ lineup_max_guests }}）
@@ -282,7 +294,7 @@
                     <form method="post" action="{% url 'gameplay:arena_ladder_sync_lineup' %}" class="inline">
                         {% csrf_token %}
                         <input type="hidden" name="side" value="attack">
-                        <button type="submit" class="tw-btn-secondary tw-btn-sm">同步门客最新属性</button>
+                        <button type="submit" class="{% if attack_lineup.needs_sync %}tw-btn-primary{% else %}tw-btn-secondary{% endif %} tw-btn-sm">同步门客最新属性</button>
                     </form>
                     {% endif %}
                 </div>
@@ -384,6 +396,11 @@
                     提示：历史防守快照人数已超过双队统一编制上限（总计 {{ lineup_max_guests }} 名、单队 {{ lineup_max_per_team }} 名），迎战时将按槽位顺序自动截断，建议点击「同步门客最新属性」或手动调整。
                 </div>
                 {% endif %}
+                {% if defense_lineup.needs_sync %}
+                <div class="mb-3 p-2 rounded ladder-sync-hint text-xs">
+                    提示：当前防守阵容中有 {{ defense_lineup.upgraded_count }} 名门客等级或属性已提升，建议点击「同步门客最新属性」更新守阵快照。
+                </div>
+                {% endif %}
                 <div class="flex items-center justify-between flex-wrap gap-2 mb-3 text-xs">
                     <div>
                         当前已存防守快照：一队 {{ defense_lineup.team1_valid_count }} / {{ lineup_max_per_team }} 人 · 二队 {{ defense_lineup.team2_valid_count }} / {{ lineup_max_per_team }} 人（合计 {{ defense_lineup.valid_count }} / {{ lineup_max_guests }}）
@@ -392,7 +409,7 @@
                     <form method="post" action="{% url 'gameplay:arena_ladder_sync_lineup' %}" class="inline">
                         {% csrf_token %}
                         <input type="hidden" name="side" value="defense">
-                        <button type="submit" class="tw-btn-secondary tw-btn-sm">同步门客最新属性</button>
+                        <button type="submit" class="{% if defense_lineup.needs_sync %}tw-btn-primary{% else %}tw-btn-secondary{% endif %} tw-btn-sm">同步门客最新属性</button>
                     </form>
                     {% endif %}
                 </div>
