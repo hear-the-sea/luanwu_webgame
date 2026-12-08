@@ -23,8 +23,9 @@ def test_current_ratings_cover_all_45_missions_and_zhanlong_difficulty_increases
     payload = json.loads((ROOT / "data/mission_difficulty_ratings.json").read_text())
     ratings = payload["ratings"]
     missions = yaml.safe_load((ROOT / "data/mission_templates.yaml").read_text())["missions"]
-    assert len(ratings) == len(missions) == 47
+    assert len(ratings) == len(missions) == 48
     assert set(ratings) == {mission["key"] for mission in missions}
+    assert ratings["fugui_shanzhuang"]["value"] <= ratings["yingxiong_jiumei"]["value"] < ratings["wulongshan"]["value"]
     assert (
         ratings["shanhaiguan"]["value"]
         < ratings["mid_autumn_moon_palace_trial"]["value"]

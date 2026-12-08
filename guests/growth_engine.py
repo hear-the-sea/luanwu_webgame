@@ -355,11 +355,15 @@ def resolve_guest_growth_bounds(guest: "Guest") -> tuple[int, int]:
 
 
 def compute_xisuidan_growth_cap(guest: "Guest") -> int:
-    """计算门客当前等级对应的洗髓总成长上限（成长区间 70% 分位）。"""
+    """计算门客当前等级对应的洗髓总成长上限（专属门客开放至理论满上限，普通门客为成长区间 70% 分位）。"""
     levels = max(0, int(guest.level) - 1)
     if levels <= 0:
         return 0
+    from guests.services.custom_guest import is_custom_guest
+
     min_growth, max_growth = resolve_guest_growth_bounds(guest)
+    if is_custom_guest(guest):
+        return levels * max_growth
     if max_growth <= min_growth:
         return levels * min_growth
     return int(round(levels * (min_growth + (max_growth - min_growth) * XISUIDAN_CAP_QUANTILE)))

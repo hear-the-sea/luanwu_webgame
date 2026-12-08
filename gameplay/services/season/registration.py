@@ -44,9 +44,9 @@ def _balance_profiles(members: list[SeasonMember], now: datetime, config: dict[s
         Guest.objects.filter(manor_id__in=manor_ids)
         .exclude(status=GuestStatus.INJURED)
         .select_related("template")
-        .prefetch_related("skills")
+        .prefetch_related("skills", "gear_items__template")
     ):
-        snapshot = build_entry_guest_snapshot(guest)
+        snapshot = build_entry_guest_snapshot(guest, use_prefetched_skills=True)
         snapshot["current_hp"] = snapshot["max_hp"]
         powers[guest.manor_id].append(snapshot_power(snapshot, formula_version=2))
     active: dict[int, set[Any]] = {key: set() for key in manor_ids}

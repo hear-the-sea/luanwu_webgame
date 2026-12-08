@@ -25,7 +25,7 @@ TOKENS = [
 
 
 def test_v3_has_daily_fengshen_progression_and_bounded_collection_goals():
-    assert len(BOXES) == 44 and len(TOKENS) == 6
+    assert len(BOXES) == 45 and len(TOKENS) == 6
     assert all(x["effect_payload"]["mission_reward_version"] == 1 for x in BOXES)
     for chest_key, token_key in (
         ("mission_chest_v3_biyou_candeng", "wanyin_flag_fragment"),

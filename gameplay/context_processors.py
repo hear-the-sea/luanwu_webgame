@@ -85,15 +85,15 @@ def _populate_authenticated_context(context: dict[str, Any], request) -> None:
     except DatabaseError:
         logger.warning("Failed to load protection status", exc_info=True)
 
+    if not _should_include_home_sidebar(request):
+        return
+
     try:
         from gameplay.services.inventory.core import get_warehouse_grain_quantity
 
         context["sidebar_grain_quantity"] = get_warehouse_grain_quantity(manor)
     except DatabaseError:
         logger.warning("Failed to load warehouse grain quantity", exc_info=True)
-
-    if not _should_include_home_sidebar(request):
-        return
 
     context["sidebar_prestige"] = manor.prestige
     sidebar_action_points = sidebar_selector.load_sidebar_action_points(manor)

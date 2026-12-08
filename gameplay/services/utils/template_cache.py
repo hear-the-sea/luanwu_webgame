@@ -30,8 +30,15 @@ def clear_gear_template_cache() -> None:
     clear_gear_template_set_info_cache()
 
 
+def clear_item_template_cache() -> None:
+    from gameplay.utils.template_loader import clear_item_template_effect_type_cache
+
+    clear_item_template_effect_type_cache()
+
+
 def clear_all_template_caches() -> None:
     clear_building_template_cache()
     clear_technology_template_cache()
     clear_troop_template_caches()
     clear_gear_template_cache()
+    clear_item_template_cache()

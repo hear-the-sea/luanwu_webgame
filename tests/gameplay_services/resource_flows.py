@@ -736,3 +736,56 @@ def test_locked_resource_settlement_reuses_resolved_grain_template_for_ledger_wr
     assert settled == {ResourceType.GRAIN: 100}
     item_template_table = grain_template._meta.db_table.lower()
     assert not any(item_template_table in query["sql"].lower() for query in captured.captured_queries)
+
+
+@pytest.mark.django_db
+@override_settings(RESOURCE_SYNC_MIN_INTERVAL_SECONDS=5, RESOURCE_SYNC_TASK_MIN_INTERVAL_SECONDS=300)
+def test_resource_sync_task_respects_task_min_interval_independently_of_interactive_interval(monkeypatch):
+    recent_user = User.objects.create_user(username="resource_task_interval_recent", password="test123")
+    stale_user = User.objects.create_user(username="resource_task_interval_stale", password="test123")
+    recent_manor = ensure_manor(recent_user)
+    stale_manor = ensure_manor(stale_user)
+    settled_at = timezone.now()
+    recent_updated_at = settled_at - timezone.timedelta(seconds=60)
+    stale_updated_at = settled_at - timezone.timedelta(seconds=305)
+    Manor.objects.filter(pk=recent_manor.pk).update(resource_updated_at=recent_updated_at)
+    Manor.objects.filter(pk=stale_manor.pk).update(resource_updated_at=stale_updated_at)
+    recent_manor.refresh_from_db(fields=["resource_updated_at"])
+    stale_manor.refresh_from_db(fields=["resource_updated_at"])
+
+    monkeypatch.setattr("gameplay.tasks.resources.timezone.now", lambda: settled_at)
+    monkeypatch.setattr("gameplay.services.resources.timezone.now", lambda: settled_at)
+
+    processed = sync_resource_production_task(limit=10)
+    assert processed == 1
+
+    recent_manor.refresh_from_db(fields=["resource_updated_at"])
+    stale_manor.refresh_from_db(fields=["resource_updated_at"])
+    assert recent_manor.resource_updated_at == recent_updated_at
+    assert stale_manor.resource_updated_at == settled_at
+
+    # Interactive single-manor sync still uses RESOURCE_SYNC_MIN_INTERVAL_SECONDS=5.
+    sync_resource_production(recent_manor, persist=True)
+    assert recent_manor.resource_updated_at == settled_at
+
+
+@pytest.mark.django_db
+@override_settings(RESOURCE_SYNC_MIN_INTERVAL_SECONDS=5)
+def test_sync_resource_production_batch_respects_explicit_min_interval_override(monkeypatch):
+    user = User.objects.create_user(username="resource_batch_explicit_interval", password="test123")
+    manor = ensure_manor(user)
+    settled_at = timezone.now()
+    Manor.objects.filter(pk=manor.pk).update(resource_updated_at=settled_at - timezone.timedelta(seconds=60))
+
+    def fail_if_basis_loads(_manors):
+        raise AssertionError("manor inside explicit min_interval_seconds must be skipped")
+
+    monkeypatch.setattr("gameplay.services.resources.load_resource_production_bases", fail_if_basis_loads)
+
+    processed = sync_resource_production_batch(
+        [manor.id],
+        grain_template_resolved=True,
+        now=settled_at,
+        min_interval_seconds=300,
+    )
+    assert processed == 0

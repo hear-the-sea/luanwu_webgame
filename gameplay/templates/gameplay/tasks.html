@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load gameplay_extras static %}
+{% load gameplay_extras guest_extras static %}
 
 {% block title %}任务{% endblock %}
 
@@ -21,90 +21,12 @@
         <div class="tw-mission-content">
             <!-- Junior Tab -->
             <div id="tab-junior" class="mission-tab-content{% if active_tab == 'junior' %} active{% endif %}"{% if active_tab != 'junior' %} style="display: none;"{% endif %}>
-                <table class="tw-mission-table">
-                    <thead>
-                        <tr>
-                            <th class="tw-mission-name-col">任务名称</th>
-                            <th class="tw-mission-difficulty-col text-center">任务难度</th>
-                            <th class="tw-mission-meta-col text-center">类型</th>
-                            <th class="tw-mission-meta-col text-center">今日剩余</th>
-                            <th class="tw-mission-action-col text-center">操作</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                    {% for item in mission_data %}
-                        {% if item.mission.difficulty == 'junior' %}
-                        {% with mission=item.mission %}
-                        <tr>
-                            <td class="tw-mission-name-col">
-                                {% include "gameplay/includes/task_board_mission_name.html" %}
-                            </td>
-                            <td class="tw-mission-difficulty-col text-center">{% include "gameplay/includes/task_difficulty_rating.html" %}</td>
-                            <td class="tw-mission-meta-col text-center">
-                                <span class="tw-chip">
-                                    {% if mission.is_defense %}防守{% elif mission.guest_only %}门客{% else %}护院{% endif %}
-                                </span>
-                            </td>
-                            <td class="tw-mission-meta-col text-center">
-                                <span class="tw-chip">{{ item.remaining }} / {{ item.daily_limit }}</span>
-                            </td>
-                            <td class="tw-mission-action-col text-center">
-                                <a class="{% if item.remaining > 0 %}tw-btn-primary{% else %}tw-btn-secondary{% endif %} tw-btn-sm" href="?mission={{ mission.key }}">详情</a>
-                            </td>
-                        </tr>
-                        {% endwith %}
-                        {% endif %}
-                    {% empty %}
-                        <tr>
-                            <td colspan="5" class="tw-muted text-center py-8">暂无可领取的任务。</td>
-                        </tr>
-                    {% endfor %}
-                    </tbody>
-                </table>
+                {% include "gameplay/includes/task_board_mission_table.html" with items=junior_mission_data %}
             </div>
 
             <!-- Intermediate Tab -->
             <div id="tab-intermediate" class="mission-tab-content{% if active_tab == 'intermediate' %} active{% endif %}"{% if active_tab != 'intermediate' %} style="display: none;"{% endif %}>
-                <table class="tw-mission-table">
-                    <thead>
-                        <tr>
-                            <th class="tw-mission-name-col">任务名称</th>
-                            <th class="tw-mission-difficulty-col text-center">任务难度</th>
-                            <th class="tw-mission-meta-col text-center">类型</th>
-                            <th class="tw-mission-meta-col text-center">今日剩余</th>
-                            <th class="tw-mission-action-col text-center">操作</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                    {% for item in mission_data %}
-                        {% if item.mission.difficulty == 'intermediate' %}
-                        {% with mission=item.mission %}
-                        <tr>
-                            <td class="tw-mission-name-col">
-                                {% include "gameplay/includes/task_board_mission_name.html" %}
-                            </td>
-                            <td class="tw-mission-difficulty-col text-center">{% include "gameplay/includes/task_difficulty_rating.html" %}</td>
-                            <td class="tw-mission-meta-col text-center">
-                                <span class="tw-chip">
-                                    {% if mission.is_defense %}防守{% elif mission.guest_only %}门客{% else %}护院{% endif %}
-                                </span>
-                            </td>
-                            <td class="tw-mission-meta-col text-center">
-                                <span class="tw-chip">{{ item.remaining }} / {{ item.daily_limit }}</span>
-                            </td>
-                            <td class="tw-mission-action-col text-center">
-                                <a class="{% if item.remaining > 0 %}tw-btn-primary{% else %}tw-btn-secondary{% endif %} tw-btn-sm" href="?mission={{ mission.key }}">详情</a>
-                            </td>
-                        </tr>
-                        {% endwith %}
-                        {% endif %}
-                    {% empty %}
-                        <tr>
-                            <td colspan="5" class="tw-muted text-center py-8">暂无可领取的任务。</td>
-                        </tr>
-                    {% endfor %}
-                    </tbody>
-                </table>
+                {% include "gameplay/includes/task_board_mission_table.html" with items=intermediate_mission_data %}
             </div>
 
             <!-- Advanced Tab -->
@@ -138,12 +60,20 @@
                         </thead>
                         <tbody>
                         {% for item in guild_personal_mission_data %}
-                            {% with mission=item.mission %}
+                            {% with mission=item.mission rating=item.difficulty_rating %}
                             <tr>
                                 <td class="tw-mission-name-col">
-                                    {% include "gameplay/includes/task_board_mission_name.html" %}
+                                    <div class="task-mission-name">
+                                        <a class="tw-mission-name-link font-bold text-text-primary no-underline hover:no-underline" href="?mission={{ mission.key }}">{{ mission.name }}</a>
+                                    </div>
                                 </td>
-                                <td class="tw-mission-difficulty-col text-center">{% include "gameplay/includes/task_difficulty_rating.html" %}</td>
+                                <td class="tw-mission-difficulty-col text-center">
+                                    {% if rating %}
+                                    <span class="task-difficulty-rating" role="img" aria-label="任务难度 {{ rating.value }}" title="{{ rating.value }}">{{ rating.value|attribute_icons }}</span>
+                                    {% else %}
+                                    <span class="task-difficulty-pending">待评估</span>
+                                    {% endif %}
+                                </td>
                                 <td class="tw-mission-meta-col text-center">
                                     <span class="tw-chip">
                                         {% if mission.is_defense %}防守{% elif mission.guest_only %}门客{% else %}护院{% endif %}

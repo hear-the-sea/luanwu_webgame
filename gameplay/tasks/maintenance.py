@@ -30,7 +30,15 @@ logger = logging.getLogger(__name__)
 
 RESOURCE_EVENT_RETENTION_DAYS = MAX_RECORD_RETENTION_DAYS
 ARENA_EXCHANGE_RETENTION_DAYS = MAX_RECORD_RETENTION_DAYS
-BATTLE_REPORT_RETENTION_DAYS = MAX_RECORD_RETENTION_DAYS
+BATTLE_REPORT_RETENTION_DAYS = bounded_retention_days(
+    getattr(settings, "BATTLE_REPORT_RETENTION_DAYS", MAX_RECORD_RETENTION_DAYS)
+)
+GUEST_RECRUITMENT_RETENTION_DAYS = bounded_retention_days(
+    getattr(settings, "GUEST_RECRUITMENT_RETENTION_DAYS", MAX_RECORD_RETENTION_DAYS)
+)
+BOT_COMPLETION_EVENT_RETENTION_DAYS = bounded_retention_days(
+    getattr(settings, "BOT_COMPLETION_EVENT_RETENTION_DAYS", MAX_RECORD_RETENTION_DAYS)
+)
 WORLD_CHAT_ATTEMPT_RETENTION_DAYS = MAX_RECORD_RETENTION_DAYS
 EMAIL_DELIVERY_RETENTION_DAYS = 30
 ARENA_FILL_SERVICE_RETENTION_DAYS = bounded_retention_days(
@@ -41,6 +49,7 @@ VIRTUAL_PLAYER_SAFETY_AUDIT_RETENTION_DAYS = bounded_retention_days(
 )
 CLEANUP_TASK_BATCH_SIZE = 500
 CLEANUP_HISTORY_BATCH_SIZE = max(1, int(getattr(settings, "CLEANUP_HISTORY_BATCH_SIZE", 1000)))
+CLEANUP_BATTLE_REPORT_BATCH_SIZE = max(1, int(getattr(settings, "CLEANUP_BATTLE_REPORT_BATCH_SIZE", 50)))
 
 
 def _jail_cleanup_as_of(value: str | datetime | None) -> datetime:
@@ -73,7 +82,7 @@ def _batched_delete_before(
         ids_to_delete = list(queryset.order_by(time_field, "pk").values_list("pk", flat=True)[:effective_batch_size])
         if not ids_to_delete:
             return total_deleted
-        deleted, _ = queryset.filter(pk__in=ids_to_delete).delete()
+        deleted, _ = queryset.filter(pk__in=ids_to_delete).only("pk").delete()
         total_deleted += int(deleted)
         if not deleted or len(ids_to_delete) < effective_batch_size:
             return total_deleted
@@ -129,7 +138,6 @@ def cleanup_old_data_task():
         cutoff=arena_exchange_cutoff,
         base_queryset=eligible_arena_exchange_records(cutoff=arena_exchange_cutoff, now=now),
     )
-    battle_report_deleted = _batched_delete_before(BattleReport, time_field="created_at", cutoff=battle_report_cutoff)
     max_batches = max(1, int(getattr(settings, "CLEANUP_TASK_MAX_BATCHES", 240)))
     budget_seconds = max(0.01, float(getattr(settings, "CLEANUP_TASK_BUDGET_SECONDS", 5.0)))
     message_result = delete_expired_messages(
@@ -172,6 +180,10 @@ def cleanup_old_data_task():
             break
 
     terminal_deleted: dict[str, int] = {}
+    terminal_retention_days = {
+        "guests.GuestRecruitment": GUEST_RECRUITMENT_RETENTION_DAYS,
+        "gameplay.BotMaintenanceCompletionEvent": BOT_COMPLETION_EVENT_RETENTION_DAYS,
+    }
     for model_path, time_field in (
         ("guests.GuestRecruitment", "finished_at"),
         ("gameplay.MissionRun", "completed_at"),
@@ -179,7 +191,8 @@ def cleanup_old_data_task():
         ("gameplay.BotMaintenanceCycle", "completed_at"),
         ("gameplay.BotMaintenanceAttempt", "completed_at"),
     ):
-        terminal_cutoff = now - timedelta(days=MAX_RECORD_RETENTION_DAYS)
+        retention_days = terminal_retention_days.get(model_path, MAX_RECORD_RETENTION_DAYS)
+        terminal_cutoff = now - timedelta(days=retention_days)
         queryset = eligible_record_queryset(model_path, cutoff=terminal_cutoff)
         model_deleted = 0
         terminal_deadline = time.monotonic() + budget_seconds
@@ -196,6 +209,15 @@ def cleanup_old_data_task():
             if deleted == 0 or len(ids) < CLEANUP_TASK_BATCH_SIZE or time.monotonic() >= terminal_deadline:
                 break
         terminal_deleted[model_path] = model_deleted
+
+    # 在过期 Message / Ring / MissionRun 清理完毕后再按小批次清理大体积战报，
+    # 避免对即将删除的子表白做 SET NULL 更新，也避免单批删除 1000 条大 JSON 战报导致长事务卡顿。
+    battle_report_deleted = _batched_delete_before(
+        BattleReport,
+        time_field="created_at",
+        cutoff=battle_report_cutoff,
+        batch_size=CLEANUP_BATTLE_REPORT_BATCH_SIZE,
+    )
 
     expired_sessions_deleted = _batched_delete_before(
         Session,

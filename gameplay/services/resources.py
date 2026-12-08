@@ -52,6 +52,14 @@ from .grain_ledger import (
 from .upkeep_attrition import apply_upkeep_deficit_attrition_locked, compute_silver_settlement_with_bank_upkeep
 
 logger = logging.getLogger(__name__)
+_DEFAULT_GET_PERSONNEL_GRAIN_COST_PER_HOUR = get_personnel_grain_cost_per_hour
+
+
+def _resolve_personnel_grain_cost_per_hour(manor: Manor, *, bank_troop_count: int) -> int:
+    """复用已查询的兵站守军数，同时兼容外部或测试对 1 参数版本的 monkeypatch。"""
+    if get_personnel_grain_cost_per_hour is _DEFAULT_GET_PERSONNEL_GRAIN_COST_PER_HOUR:
+        return get_personnel_grain_cost_per_hour(manor, bank_troop_count=bank_troop_count)
+    return get_personnel_grain_cost_per_hour(manor)
 
 
 @dataclass(frozen=True, slots=True)
@@ -246,12 +254,13 @@ def load_resource_production_basis(
         # runtime overrides of get_hourly_rates) while allowing V2 to replace
         # only the retainer component of the personnel cost.
         current_retainer_count = max(0, int(manor.retainer_count or 0))
-        personnel_cost = get_personnel_grain_cost_per_hour(manor)
+        bank_troop_count = get_bank_troop_count(manor)
+        personnel_cost = _resolve_personnel_grain_cost_per_hour(manor, bank_troop_count=bank_troop_count)
         personnel_cost += max(0, int(retainer_count)) - current_retainer_count
         return ResourceProductionBasis(
             hourly_rates=tuple(sorted(get_hourly_rates(manor).items())),
             personnel_grain_cost_per_hour=max(0, int(personnel_cost)),
-            bank_troop_count=get_bank_troop_count(manor),
+            bank_troop_count=bank_troop_count,
         )
     if any(value is not None for value in (guest_count, troop_count, buildings, technology_levels)):
         return load_resource_production_bases(
@@ -262,10 +271,11 @@ def load_resource_production_basis(
             buildings_by_manor=(None if buildings is None else {int(manor.pk): tuple(buildings)}),
             technology_levels=(None if technology_levels is None else {int(manor.pk): dict(technology_levels)}),
         )[int(manor.pk)]
+    bank_troop_count = get_bank_troop_count(manor)
     return ResourceProductionBasis(
         hourly_rates=tuple(sorted(get_hourly_rates(manor).items())),
-        personnel_grain_cost_per_hour=get_personnel_grain_cost_per_hour(manor),
-        bank_troop_count=get_bank_troop_count(manor),
+        personnel_grain_cost_per_hour=_resolve_personnel_grain_cost_per_hour(manor, bank_troop_count=bank_troop_count),
+        bank_troop_count=bank_troop_count,
     )
 
 
@@ -1158,6 +1168,7 @@ def sync_resource_production_batch(
     grain_template: ItemTemplate | None = None,
     grain_template_resolved: bool = False,
     now: datetime | None = None,
+    min_interval_seconds: int | None = None,
 ) -> int:
     """在一个受控分块事务内结算多个庄园的资源产出。
 
@@ -1171,7 +1182,12 @@ def sync_resource_production_batch(
         return 0
 
     current_time = now or timezone.now()
-    min_interval = max(0, int(getattr(settings, "RESOURCE_SYNC_MIN_INTERVAL_SECONDS", 0)))
+    configured_min_interval = (
+        getattr(settings, "RESOURCE_SYNC_MIN_INTERVAL_SECONDS", 0)
+        if min_interval_seconds is None
+        else min_interval_seconds
+    )
+    min_interval = max(0, int(configured_min_interval))
     eligible_before = current_time - timedelta(seconds=min_interval)
     with transaction.atomic():
         eligible_queryset = Manor.objects.filter(pk__in=normalized_ids)

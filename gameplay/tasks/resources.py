@@ -28,7 +28,11 @@ def sync_resource_production_task(limit: int | None = None) -> int:
         raise ValueError("resource sync transaction batch size must be an integer")
     transaction_batch_size = max(1, configured_transaction_batch_size)
     now = timezone.now()
-    min_interval = max(0, int(getattr(settings, "RESOURCE_SYNC_MIN_INTERVAL_SECONDS", 0)))
+    min_interval = max(
+        0,
+        int(getattr(settings, "RESOURCE_SYNC_MIN_INTERVAL_SECONDS", 0)),
+        int(getattr(settings, "RESOURCE_SYNC_TASK_MIN_INTERVAL_SECONDS", 0)),
+    )
     # 排除排位专属宿敌与已退役虚拟玩家，把全局资源结算带宽集中留给真实玩家与活跃普通庄园
     manor_queryset = Manor.objects.filter(
         Q(bot_profile__isnull=True)
@@ -50,6 +54,7 @@ def sync_resource_production_task(limit: int | None = None) -> int:
             grain_template=grain_template,
             grain_template_resolved=True,
             now=now,
+            min_interval_seconds=min_interval,
         )
     logger.info("Settled resource production: processed=%d", processed)
     return processed

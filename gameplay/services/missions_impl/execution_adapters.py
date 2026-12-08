@@ -46,7 +46,9 @@ def load_locked_mission_run(*, mission_run_model: Any, run_pk: int):
 def mark_run_completed(locked_run: Any, now: Any) -> None:
     locked_run.status = locked_run.Status.COMPLETED
     locked_run.completed_at = now
-    locked_run.save(update_fields=["status", "completed_at"])
+    # 终态任务不再回读出征门客快照，及时清空避免大 JSON 驻留 15 天撑爆表空间
+    locked_run.guest_snapshots = []
+    locked_run.save(update_fields=["status", "completed_at", "guest_snapshots"])
 
 
 def build_mission_drops_with_salvage_adapter(

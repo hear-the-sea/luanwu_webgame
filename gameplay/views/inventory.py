@@ -37,7 +37,7 @@ from gameplay.services.inventory.guest_items import (
     use_xisuidan,
 )
 from gameplay.services.inventory.use import MAX_LOOT_BOX_BATCH_OPEN, use_inventory_item
-from gameplay.services.manor.core import get_manor, project_manor_activity_for_read
+from gameplay.services.manor.core import get_manor
 from gameplay.services.manor.treasury import move_item_to_treasury, move_item_to_warehouse
 from gameplay.services.resources import project_resource_production_for_read
 from gameplay.views.inventory_action_support import (
@@ -50,7 +50,7 @@ from gameplay.views.inventory_action_support import (
     success_response,
     unexpected_inventory_error_response,
 )
-from gameplay.views.read_helpers import get_prepared_manor_for_read
+from gameplay.views.read_helpers import clear_prepared_manor, get_prepared_manor_for_read, set_prepared_manor
 from guests.services.recruitment import refresh_guest_recruitments
 
 from .runtime_refresh_support import run_refresh_api
@@ -221,12 +221,10 @@ class WarehouseView(LoginRequiredMixin, TemplateView):
 
     def get_context_data(self, **kwargs: Any) -> dict[str, Any]:
         context = super().get_context_data(**kwargs)
-        manor = get_prepared_manor_for_read(
-            self.request,
-            project_fn=project_manor_activity_for_read,
-            logger=logger,
-            source="warehouse_view",
-        )
+        # 仓库页不展示侧边栏银两/粮食，也不依赖实时产出投影，直接加载庄园跳过 10 条读侧投影 SQL
+        clear_prepared_manor(self.request)
+        manor = get_manor(self.request.user)
+        set_prepared_manor(self.request, manor)
         context["manor"] = manor
 
         current_tab = self.request.GET.get("tab", "warehouse")

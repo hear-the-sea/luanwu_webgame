@@ -58,14 +58,17 @@ def get_mission_extra_attempts(manor: Manor, mission: MissionTemplate) -> int:
 def bulk_get_mission_extra_attempts(manor: Manor, missions: List[MissionTemplate]) -> Dict[str, int]:
     from ...models import MissionExtraAttempt
 
-    _, _, today_date = get_today_date_range()
-    extras = MissionExtraAttempt.objects.filter(manor=manor, date=today_date, mission__in=missions).select_related(
-        "mission"
-    )
-
     result = {m.key: 0 for m in missions}
-    for extra in extras:
-        result[extra.mission.key] = _resolve_non_negative_int(extra.extra_count, field_name="extra attempts")
+    if not missions:
+        return result
+    mission_key_by_id = {int(m.pk): m.key for m in missions if m.pk is not None}
+    _, _, today_date = get_today_date_range()
+    # 按 (manor, date) 直接查 mission_id + extra_count，避免 179 元素 IN 与 MissionTemplate JOIN
+    rows = MissionExtraAttempt.objects.filter(manor=manor, date=today_date).values_list("mission_id", "extra_count")
+    for mission_id, raw_extra_count in rows:
+        mission_key = mission_key_by_id.get(int(mission_id))
+        if mission_key is not None:
+            result[mission_key] = _resolve_non_negative_int(raw_extra_count, field_name="extra attempts")
     return result
 
 
@@ -145,15 +148,18 @@ def mission_attempts_today(manor: Manor, mission: MissionTemplate) -> int:
 def bulk_mission_attempts_today(manor: Manor, missions: List[MissionTemplate]) -> Dict[str, int]:
     from django.db.models import Count
 
+    result = {m.key: 0 for m in missions}
+    if not missions:
+        return result
+    mission_key_by_id = {int(m.pk): m.key for m in missions if m.pk is not None}
     start_of_day, end_of_day, _ = get_today_date_range()
     counts = (
         manor.mission_runs.filter(started_at__gte=start_of_day, started_at__lt=end_of_day)
-        .values("mission__key")
+        .values("mission_id")
         .annotate(count=Count("id"))
     )
-    result = {m.key: 0 for m in missions}
     for row in counts:
-        key = row["mission__key"]
-        if key in result:
-            result[key] = row["count"]
+        mission_key = mission_key_by_id.get(int(row["mission_id"]))
+        if mission_key is not None:
+            result[mission_key] = row["count"]
     return result

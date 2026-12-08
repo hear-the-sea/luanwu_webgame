@@ -1,3 +1,4 @@
+{% load guest_extras %}
 <table class="tw-mission-table">
     <thead>
         <tr>
@@ -10,12 +11,20 @@
     </thead>
     <tbody>
     {% for item in items %}
-        {% with mission=item.mission %}
+        {% with mission=item.mission rating=item.difficulty_rating %}
         <tr>
             <td class="tw-mission-name-col">
-                {% include "gameplay/includes/task_board_mission_name.html" %}
+                <div class="task-mission-name">
+                    <a class="tw-mission-name-link font-bold text-text-primary no-underline hover:no-underline" href="?mission={{ mission.key }}">{{ mission.name }}</a>
+                </div>
             </td>
-            <td class="tw-mission-difficulty-col text-center">{% include "gameplay/includes/task_difficulty_rating.html" %}</td>
+            <td class="tw-mission-difficulty-col text-center">
+                {% if rating %}
+                <span class="task-difficulty-rating" role="img" aria-label="任务难度 {{ rating.value }}" title="{{ rating.value }}">{{ rating.value|attribute_icons }}</span>
+                {% else %}
+                <span class="task-difficulty-pending">待评估</span>
+                {% endif %}
+            </td>
             <td class="tw-mission-meta-col text-center">
                 <span class="tw-chip">
                     {% if mission.is_defense %}防守{% elif mission.guest_only %}门客{% else %}护院{% endif %}

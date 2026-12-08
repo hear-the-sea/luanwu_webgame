@@ -179,18 +179,18 @@ def test_xisuidan_tiers_cap_and_custom_guest_enhancement_scaling(django_user_mod
         defaults={"guest": custom, "enhancement_level": 0},
     )
 
-    # 校验 70% 分位统一封顶公式
+    # 校验普通门客 70% 分位封顶与专属门客理论满上限（max * 99）
     assert compute_xisuidan_growth_cap(guest) == 1208
     assert compute_xisuidan_growth_cap(top_guest) == 1238
-    assert compute_xisuidan_growth_cap(custom) == 1148
+    assert compute_xisuidan_growth_cap(custom) == 1386
     progress.enhancement_level = 1
     progress.save(update_fields=["enhancement_level"])
     custom.refresh_from_db()
-    assert compute_xisuidan_growth_cap(custom) == 1218
+    assert compute_xisuidan_growth_cap(custom) == 1485
     progress.enhancement_level = 2
     progress.save(update_fields=["enhancement_level"])
     custom.refresh_from_db()
-    assert compute_xisuidan_growth_cap(custom) == 1287
+    assert compute_xisuidan_growth_cap(custom) == 1584
 
     def low_rescue(*_a, **_kw):
         return {"force": 200, "intellect": 200, "defense": 200, "agility": 200}
@@ -263,9 +263,25 @@ def test_xisuidan_tiers_cap_and_custom_guest_enhancement_scaling(django_user_mod
     assert by_id[guest.id].xisuidan_growth_capped is True
     assert by_id[guest.id].xisuidan_is_custom is False
     assert by_id[custom.id].xisuidan_growth_total == 1200
-    assert by_id[custom.id].xisuidan_growth_cap == 1287
+    assert by_id[custom.id].xisuidan_growth_cap == 1584
     assert by_id[custom.id].xisuidan_growth_capped is False
     assert by_id[custom.id].xisuidan_is_custom is True
+
+    # 7. 专属门客橙+2 可突破旧 1287 限制，一直洗到 16 * 99 = 1584 封顶
+    custom.force = custom.initial_force + 1570
+    custom.intellect = custom.initial_intellect
+    custom.defense_stat = custom.initial_defense
+    custom.agility = custom.initial_agility
+    custom.save(update_fields=["force", "intellect", "defense_stat", "agility"])
+    r_custom_cap = reroll_guest_growth(custom, rng=_TierRng(0.01, 30), allocate_level_up_attributes_func=low_rescue)
+    assert r_custom_cap.old_total == 1570
+    assert r_custom_cap.new_total == 1584
+    assert r_custom_cap.growth_diff == 14
+    assert r_custom_cap.growth_cap == 1584
+    r_custom_after = reroll_guest_growth(custom, rng=_TierRng(0.01, 30), allocate_level_up_attributes_func=low_rescue)
+    assert r_custom_after.tier == "capped"
+    assert r_custom_after.new_total == 1584
+    assert r_custom_after.growth_diff == 0
 
 
 @pytest.mark.django_db
@@ -312,5 +328,5 @@ def test_use_xisuidan_rejects_under_level_normal_guest_and_tolerates_missing_cus
         required_actions={"reroll_growth"},
     )
     assert len(sel.guests_for_xisuidan) == 1
-    # 橙阶专属基础 [6, 14] -> 70% 分位 11.6 -> round(99 * 11.6) = 1148
-    assert sel.guests_for_xisuidan[0].xisuidan_growth_cap == 1148
+    # 橙阶专属基础 [6, 14] -> 理论满上限 99 * 14 = 1386
+    assert sel.guests_for_xisuidan[0].xisuidan_growth_cap == 1386

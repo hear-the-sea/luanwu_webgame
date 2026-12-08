@@ -9,6 +9,7 @@ from core.game_data.troop_device_bonus_display import format_aggregated_troop_de
 from guests.models import GuestTemplate
 
 from .report_access import _load_report_message_for_manor
+from .report_compaction import hydrate_event_for_display
 from .report_events import (
     group_action_recovery_events,
     group_inline_support_events,
@@ -307,7 +308,7 @@ def build_rounds_display(
         events = group_action_recovery_events(
             group_inline_support_events(
                 prepare_passive_display_events(
-                    event
+                    hydrate_event_for_display(event)
                     for event in (raw_round.get("events") or [])
                     if isinstance(event, dict) and not _is_dust_ruse_event(event)
                 )

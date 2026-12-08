@@ -135,12 +135,15 @@ def _reset_bootstrap_catalog_cache():
 
 @pytest.fixture(autouse=True)
 def _reset_gear_template_set_info_cache():
-    """逐测试清理进程内装备基础套装元数据缓存，避免事务回滚或批量更新污染其他用例。"""
+    """逐测试清理进程内装备套装与物品 effect_type ID 缓存，避免事务回滚或批量更新污染其他用例。"""
+    from gameplay.utils.template_loader import clear_item_template_effect_type_cache
     from guests.utils.equipment_utils import clear_gear_template_set_info_cache
 
     clear_gear_template_set_info_cache()
+    clear_item_template_effect_type_cache()
     yield
     clear_gear_template_set_info_cache()
+    clear_item_template_effect_type_cache()
 
 
 @pytest.fixture(autouse=True)

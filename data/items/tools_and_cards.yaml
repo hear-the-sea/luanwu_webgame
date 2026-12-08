@@ -396,6 +396,46 @@ items:
       - template_key: hist_sljnbc_0589
         weight: 100
 
+  - key: sun_aniu_guest_card
+    name: 孙阿牛门客卡
+    description: 使用后可直接招募绿色门客「孙阿牛」；庄园已拥有孙阿牛时无法再次招募。
+    effect_type: tool
+    category: guest_growth
+    subcategory: guest_summon
+    rarity: green
+    tradeable: true
+    price: 1000
+    storage_space: 75
+    is_usable: true
+    image: junior_guest_card.png
+    effect_payload:
+      action: summon_guest
+      exclusive_template_keys:
+      - orig_sun_aniu
+      choices:
+      - template_key: orig_sun_aniu
+        weight: 100
+
+  - key: xiaomei_guest_card
+    name: 小美门客卡
+    description: 使用后可直接招募蓝色门客「小美」；庄园已拥有小美时无法再次招募。
+    effect_type: tool
+    category: guest_growth
+    subcategory: guest_summon
+    rarity: blue
+    tradeable: true
+    price: 2000
+    storage_space: 100
+    is_usable: true
+    image: junior_guest_card.png
+    effect_payload:
+      action: summon_guest
+      exclusive_template_keys:
+      - orig_xiaomei
+      choices:
+      - template_key: orig_xiaomei
+        weight: 100
+
   - key: zhuyingtai_guest_scroll
     name: 祝英台门客合成卷轴
     description: 仓库中使用后消耗360张好人卡，可获得紫色门客「祝英台」。若庄园已拥有该门客，则无法再次获得。

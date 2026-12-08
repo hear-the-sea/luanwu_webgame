@@ -15,8 +15,10 @@ from core.fields import WebPImageField
 from core.game_data.troop_device_bonus_display import format_raw_troop_device_bonus
 from gameplay.item_categories import (
     ITEM_CATEGORY_CHOICES,
+    ITEM_SUBCATEGORY_BY_KEY,
     ITEM_SUBCATEGORY_CHOICES,
     LEGACY_MISSION_CHEST_ITEM_KEYS,
+    SUBCATEGORY_TO_CATEGORY,
     get_category_label,
     get_full_category_label,
     get_subcategory_label,
@@ -175,27 +177,31 @@ class ItemTemplate(models.Model):
     def __str__(self) -> str:
         return self.name
 
-    @property
-    def resolved_category(self) -> str:
-        resolved_cat, _resolved_sub = resolve_item_taxonomy(
-            category=self.category,
-            subcategory=self.subcategory,
+    def _resolve_taxonomy(self) -> tuple[str, str]:
+        # 绝大多数持久化模板已写入合法的 (category, subcategory)，直接 O(1) 查表，
+        # 避免在 defer("effect_payload") 轻量查询路径中触发对大 JSON 列的延迟回查。
+        raw_cat = str(self.category or "").strip()
+        raw_sub = str(self.subcategory or "").strip()
+        if raw_sub in ITEM_SUBCATEGORY_BY_KEY:
+            expected_cat = SUBCATEGORY_TO_CATEGORY[raw_sub]
+            if not raw_cat or raw_cat == expected_cat:
+                return expected_cat, raw_sub
+        payload = self.effect_payload if isinstance(self.effect_payload, dict) else None
+        return resolve_item_taxonomy(
+            category=raw_cat,
+            subcategory=raw_sub,
             key=self.key or "",
             effect_type=self.effect_type,
-            effect_payload=self.effect_payload if isinstance(self.effect_payload, dict) else None,
+            effect_payload=payload,
         )
-        return resolved_cat
+
+    @property
+    def resolved_category(self) -> str:
+        return self._resolve_taxonomy()[0]
 
     @property
     def resolved_subcategory(self) -> str:
-        _resolved_cat, resolved_sub = resolve_item_taxonomy(
-            category=self.category,
-            subcategory=self.subcategory,
-            key=self.key or "",
-            effect_type=self.effect_type,
-            effect_payload=self.effect_payload if isinstance(self.effect_payload, dict) else None,
-        )
-        return resolved_sub
+        return self._resolve_taxonomy()[1]
 
     @property
     def category_label(self) -> str:

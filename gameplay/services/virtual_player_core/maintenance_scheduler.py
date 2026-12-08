@@ -209,23 +209,6 @@ def _scheduled_planning_snapshots(
         ):
             troop_counts_mutable[int(manor_id)].append((str(troop_key), int(count)))
 
-    warehouse_items_mutable: dict[int, list[InventoryItem]] = defaultdict(list)
-    medicine_items_mutable: dict[int, list[InventoryItem]] = defaultdict(list)
-    if manor_ids:
-        for item in (
-            InventoryItem.objects.filter(
-                manor_id__in=manor_ids,
-                storage_location=InventoryItem.StorageLocation.WAREHOUSE,
-            )
-            .filter(Q(quantity__gt=0) | Q(template__key=GRAIN_ITEM_KEY))
-            .select_related("template")
-            .order_by("manor_id", "template__key", "id")
-        ):
-            manor_id = int(item.manor_id)
-            warehouse_items_mutable[manor_id].append(item)
-            if item.template.effect_type == ItemTemplate.EffectType.MEDICINE:
-                medicine_items_mutable[manor_id].append(item)
-
     all_inventory_template_keys = tuple(
         dict.fromkeys(
             (
@@ -242,6 +225,46 @@ def _scheduled_planning_snapshots(
         str(template.key): template
         for template in ItemTemplate.objects.filter(key__in=all_inventory_template_keys).order_by("key")
     }
+
+    warehouse_items_mutable: dict[int, list[InventoryItem]] = defaultdict(list)
+    medicine_items_mutable: dict[int, list[InventoryItem]] = defaultdict(list)
+    if manor_ids:
+        # 避免跨表 OR (quantity__gt=0 | template__key='grain') 破坏 inventory_manor_loc_qty_idx 索引范围扫描：
+        # 先走纯 quantity > 0 索引扫描，仅对未命中粮食行的庄园按 template_id 补查可能存在的 0 数量兼容行。
+        manors_with_grain: set[int] = set()
+        for item in (
+            InventoryItem.objects.filter(
+                manor_id__in=manor_ids,
+                storage_location=InventoryItem.StorageLocation.WAREHOUSE,
+                quantity__gt=0,
+            )
+            .select_related("template")
+            .order_by("manor_id", "template__key", "id")
+        ):
+            manor_id = int(item.manor_id)
+            warehouse_items_mutable[manor_id].append(item)
+            if item.template.key == GRAIN_ITEM_KEY:
+                manors_with_grain.add(manor_id)
+            if item.template.effect_type == ItemTemplate.EffectType.MEDICINE:
+                medicine_items_mutable[manor_id].append(item)
+
+        grain_template = inventory_templates_by_key.get(GRAIN_ITEM_KEY)
+        missing_grain_manor_ids = tuple(mid for mid in manor_ids if mid not in manors_with_grain)
+        if grain_template is not None and missing_grain_manor_ids:
+            for item in (
+                InventoryItem.objects.filter(
+                    manor_id__in=missing_grain_manor_ids,
+                    template_id=grain_template.id,
+                    storage_location=InventoryItem.StorageLocation.WAREHOUSE,
+                    quantity=0,
+                )
+                .select_related("template")
+                .order_by("manor_id", "id")
+            ):
+                manor_id = int(item.manor_id)
+                warehouse_items_mutable[manor_id].append(item)
+                warehouse_items_mutable[manor_id].sort(key=lambda row: (str(row.template.key), int(row.id)))
+
     all_warehouse_items = tuple(item for manor_id in manor_ids for item in warehouse_items_mutable.get(manor_id, ()))
     skills = _skills_for_warehouse_items(all_warehouse_items)
 

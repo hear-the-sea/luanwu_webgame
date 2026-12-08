@@ -77,14 +77,14 @@ def build_lineup(manor: Any, guest_ids: list[int], maximum: int = 3) -> dict[str
         Guest.objects.select_for_update(of=self_lock_targets())
         .filter(manor=manor, id__in=guest_ids)
         .select_related("template")
-        .prefetch_related("skills")
+        .prefetch_related("skills", "gear_items__template")
         .order_by("id")
     )
     if len(guests) != len(guest_ids) or any(guest.status == GuestStatus.INJURED for guest in guests):
         raise GameError("所选门客不存在或处于重伤状态")
     snapshots = []
     for guest in guests:
-        snapshot = build_entry_guest_snapshot(guest)
+        snapshot = build_entry_guest_snapshot(guest, use_prefetched_skills=True)
         snapshot.update(guest_id=guest.pk, current_hp=snapshot["max_hp"])
         snapshots.append(snapshot)
     return {"guests": snapshots, "power": sum(snapshot_guest_strength(s) for s in snapshots)}

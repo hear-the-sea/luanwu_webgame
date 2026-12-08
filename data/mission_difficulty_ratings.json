@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "simulation_report": "reports/mission_difficulty_simulation_20261205.json",
-  "simulation_battles": 20680,
+  "simulation_battles": 21120,
   "seeds_per_profile": 40,
   "ratings": {
     "surname_legend_li": {
@@ -106,6 +106,14 @@
       "summary": "4颗星＝1个月亮，4个月亮＝1个太阳，4个太阳＝1个皇冠。评级来自战斗模拟，阵容与技能搭配会影响实战。",
       "profile": 2,
       "win_rate": 1,
+      "ceiling_exceeded": false
+    },
+    "yingxiong_jiumei": {
+      "value": 2,
+      "label": "2颗星",
+      "summary": "4颗星＝1个月亮，4个月亮＝1个太阳，4个太阳＝1个皇冠。评级来自战斗模拟，阵容与技能搭配会影响实战。",
+      "profile": 2,
+      "win_rate": 0.775,
       "ceiling_exceeded": false
     },
     "shizipo_heidian": {

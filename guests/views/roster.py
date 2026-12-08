@@ -169,18 +169,24 @@ def _build_gear_set_context(gear_items):
 
 def _build_skill_books_context(manor, guest, guest_skill_records, gear_items):
     from gameplay.models import InventoryItem, ItemTemplate
+    from gameplay.utils.template_loader import get_item_template_ids_by_effect_types
 
     skill_books = []
     if len(guest_skill_records) >= MAX_GUEST_SKILL_SLOTS:
         return skill_books
 
+    skill_book_template_ids = get_item_template_ids_by_effect_types((ItemTemplate.EffectType.SKILL_BOOK,))
+    if not skill_book_template_ids:
+        return skill_books
+
     skill_book_items = (
         manor.inventory_items.filter(
-            template__effect_type=ItemTemplate.EffectType.SKILL_BOOK,
+            template_id__in=skill_book_template_ids,
             storage_location=InventoryItem.StorageLocation.WAREHOUSE,
+            quantity__gt=0,
         )
         .select_related("template")
-        .only("id", "quantity", "template__name", "template__description", "template__effect_payload")
+        .only("id", "quantity", "template_id", "template__name", "template__description", "template__effect_payload")
         .order_by("template__name")
     )
     skill_key_entries = []
@@ -254,6 +260,7 @@ class RosterView(LoginRequiredMixin, TemplateView):
 
     def get_context_data(self, **kwargs):
         from gameplay.models import InventoryItem, ItemTemplate
+        from gameplay.utils.template_loader import get_item_template_ids_by_effect_types
         from guests.services.salary import bulk_check_salary_paid, get_guest_salary
 
         context = super().get_context_data(**kwargs)
@@ -263,18 +270,27 @@ class RosterView(LoginRequiredMixin, TemplateView):
             source="guest_roster_view",
             available_guests_fn=available_guests,
         )
-        exp_items = list(
-            manor.inventory_items.select_related("template").filter(
-                template__effect_type=ItemTemplate.EffectType.EXPERIENCE_ITEM,
-                storage_location=InventoryItem.StorageLocation.WAREHOUSE,
-            )
+        # 合并经验道具与药品为单次 template_id__in 精确索引点查，避免两次全仓扫描与大字段反序列化
+        roster_item_template_ids = get_item_template_ids_by_effect_types(
+            (ItemTemplate.EffectType.EXPERIENCE_ITEM, ItemTemplate.EffectType.MEDICINE)
         )
-        medicine_items = list(
-            manor.inventory_items.select_related("template").filter(
-                template__effect_type=ItemTemplate.EffectType.MEDICINE,
-                storage_location=InventoryItem.StorageLocation.WAREHOUSE,
+        exp_items: list[InventoryItem] = []
+        medicine_items: list[InventoryItem] = []
+        if roster_item_template_ids:
+            roster_items = (
+                manor.inventory_items.filter(
+                    template_id__in=roster_item_template_ids,
+                    storage_location=InventoryItem.StorageLocation.WAREHOUSE,
+                    quantity__gt=0,
+                )
+                .select_related("template")
+                .only("id", "quantity", "template_id", "template__name", "template__effect_type")
             )
-        )
+            for item in roster_items:
+                if item.template.effect_type == ItemTemplate.EffectType.EXPERIENCE_ITEM:
+                    exp_items.append(item)
+                elif item.template.effect_type == ItemTemplate.EffectType.MEDICINE:
+                    medicine_items.append(item)
 
         # 合并非归闲与归闲门客 ID，单次批量查询今日工资支付状态（与 pay_all_salaries 语义一致）。
         today = timezone.localdate()

@@ -490,6 +490,11 @@ def _finalize_battle_results(
             apply_city_defense_battle_damage(options.defender_manor, defender_city_defense_rows)
 
         report_factory = BattleReport.objects.create if options.persist_report else BattleReport
+        stored_rounds = simulation.rounds
+        if options.persist_report:
+            from .report_compaction import compact_rounds_for_storage
+
+            stored_rounds = compact_rounds_for_storage(simulation.rounds)
         report = report_factory(
             manor=manor,
             opponent_name=opponent_label,
@@ -502,7 +507,7 @@ def _finalize_battle_results(
             defender_troops=defender_loadout,
             defender_city_defenses=defender_city_defense_rows,
             defender_equipment_bonuses=list(defender_equipment_bonuses or []),
-            rounds=simulation.rounds,
+            rounds=stored_rounds,
             losses=simulation.losses,
             drops=simulation.drops,
             winner=simulation.winner,

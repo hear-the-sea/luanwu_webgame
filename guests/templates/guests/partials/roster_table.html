@@ -18,25 +18,26 @@
             </thead>
             <tbody>
                 {% for item in guests_with_salary %}
-                {% with guest=item.guest %}
+                {% with guest=item.guest avatar_url=item.guest.avatar_url %}
+                {% url 'guests:detail' guest.id as detail_url %}
                 <tr class="guest-row" data-guest-id="{{ guest.id }}">
                     <td class="guest-col-name">
-                        <a href="{% url 'guests:detail' guest.id %}"
+                        <a href="{{ detail_url }}"
                             class="guest-name-link rarity-text {{ guest.rarity|rarity_class }}">
                             {{ guest.display_name }}
                         </a>
-                        <a href="{% url 'guests:detail' guest.id %}"
+                        <a href="{{ detail_url }}"
                            class="guest-mobile-header-link"
                            aria-label="查看 {{ guest.display_name }} 详情"></a>
                     </td>
                     <td class="guest-col-avatar">
-                        <a href="{% url 'guests:detail' guest.id %}"
+                        <a href="{{ detail_url }}"
                            class="guest-avatar-link"
                            title="查看 {{ guest.display_name }} 详情"
                            aria-label="查看 {{ guest.display_name }} 详情">
                             <div class="guest-avatar">
-                                {% if guest.avatar_url %}
-                                <img src="{{ guest.avatar_url }}" alt="{{ guest.display_name }}" loading="{% if forloop.counter <= 8 %}eager{% else %}lazy{% endif %}" decoding="async" width="48" height="48">
+                                {% if avatar_url %}
+                                <img src="{{ avatar_url }}" alt="{{ guest.display_name }}" loading="{% if forloop.counter <= 8 %}eager{% else %}lazy{% endif %}" decoding="async" width="48" height="48">
                                 {% else %}
                                 {{ guest.display_name|first|default:"?" }}
                                 {% endif %}

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections.abc import Iterable
 from types import SimpleNamespace
 from typing import Any
 
@@ -169,6 +170,10 @@ class ArenaGuestSnapshotProxy:
         return self._rarity
 
 
+def _sorted_prefetched_skills(skills: Iterable[Any]) -> list[Any]:
+    return sorted(skills, key=lambda skill: (int(getattr(skill, "id", 0) or 0), str(getattr(skill, "key", ""))))
+
+
 def serialize_guest_skill_keys(guest, *, use_prefetched_skills: bool = False) -> list[str]:
     skills = getattr(guest, "skills", None)
     values_list = getattr(skills, "values_list", None)
@@ -178,11 +183,15 @@ def serialize_guest_skill_keys(guest, *, use_prefetched_skills: bool = False) ->
         # ORDER BY contract, so keep their original database lookup order unless
         # the caller explicitly opts into prefetched skills.
         if isinstance(prefetched, list) and (use_prefetched_skills or len(prefetched) <= 1):
-            return [str(skill.key).strip() for skill in prefetched if str(skill.key).strip()]
+            ordered = (
+                _sorted_prefetched_skills(prefetched) if use_prefetched_skills and len(prefetched) > 1 else prefetched
+            )
+            return [str(skill.key).strip() for skill in ordered if str(skill.key).strip()]
         if use_prefetched_skills and skills is not None:
             prefetched_cache = getattr(guest, "_prefetched_objects_cache", None) or {}
             if "skills" in prefetched_cache:
-                return [str(skill.key).strip() for skill in skills.all() if str(skill.key).strip()]
+                ordered = _sorted_prefetched_skills(skills.all())
+                return [str(skill.key).strip() for skill in ordered if str(skill.key).strip()]
         return [str(key).strip() for key in values_list("key", flat=True) if str(key).strip()]
     return [str(key).strip() for key in (getattr(guest, "_override_skills", None) or []) if str(key).strip()]
 

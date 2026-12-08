@@ -62,7 +62,7 @@ def build_ring_lineup(
         Guest.objects.select_for_update(of=self_lock_targets())
         .filter(manor=manor, pk__in=ids)
         .select_related("template")
-        .prefetch_related("skills")
+        .prefetch_related("skills", "gear_items__template")
         .order_by("id")
     )
     if len(guests) != len(ids) or any(g.status == GuestStatus.INJURED for g in guests):
@@ -75,7 +75,7 @@ def build_ring_lineup(
     snapshots = []
     sources = build_troop_device_bonus_sources_by_guest(guests)
     for guest, device_sources in zip(guests, sources):
-        snapshot = build_entry_guest_snapshot(guest)
+        snapshot = build_entry_guest_snapshot(guest, use_prefetched_skills=True)
         snapshot.update(
             guest_id=guest.pk,
             current_hp=snapshot["max_hp"],

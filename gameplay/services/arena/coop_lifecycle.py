@@ -279,7 +279,7 @@ def upsert_entry_with_snapshots_locked(
                 entry=entry,
                 guest=guest,
                 slot_index=index,
-                snapshot=build_entry_guest_snapshot(guest),
+                snapshot=build_entry_guest_snapshot(guest, use_prefetched_skills=True),
             )
             for index, guest in enumerate(selected_guests)
         ]

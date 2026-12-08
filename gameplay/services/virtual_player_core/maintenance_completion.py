@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Mapping
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, datetime
 from typing import Any, cast
 
 from celery import current_app
@@ -22,12 +22,10 @@ from gameplay.models import (
     PlayerTechnology,
 )
 from guests.models import Guest, GuestRecruitment
-from guests.services.salary import bulk_check_salary_paid, quote_all_salaries
 
 from .archetype_pacing import pacing_from_cycle_payload
 from .config import load_virtual_player_config
 from .maintenance_cycle import CANDIDATE_POOL_COOLDOWN_PAYLOAD_KEY, wake_candidate_pool_cooldowns
-from .maintenance_resources import VIRTUAL_PLAYER_SALARY_SCALE, salary_runway_commitment
 from .oath_policy import sync_virtual_player_oath_bonds_locked
 from .profile_store import set_next_growth_at
 from .reference_snapshots import load_manor_strength_summary
@@ -244,53 +242,6 @@ def _serialize_strength(summary: Any) -> dict[str, Any]:
     }
 
 
-def _queue_times(
-    *,
-    manor_id: int,
-) -> dict[str, list[dict[str, Any]]]:
-    return {
-        "building": [
-            {
-                "id": int(row["id"]),
-                "completion_at": _datetime_payload(row["upgrade_complete_at"]),
-            }
-            for row in Building.objects.filter(manor_id=manor_id, is_upgrading=True)
-            .order_by("upgrade_complete_at", "id")
-            .values("id", "upgrade_complete_at")
-        ],
-        "technology": [
-            {
-                "id": int(row["id"]),
-                "completion_at": _datetime_payload(row["upgrade_complete_at"]),
-            }
-            for row in PlayerTechnology.objects.filter(manor_id=manor_id, is_upgrading=True)
-            .order_by("upgrade_complete_at", "id")
-            .values("id", "upgrade_complete_at")
-        ],
-        "guest_training": [
-            {
-                "id": int(row["id"]),
-                "completion_at": _datetime_payload(row["training_complete_at"]),
-            }
-            for row in Guest.objects.filter(manor_id=manor_id, training_complete_at__isnull=False)
-            .order_by("training_complete_at", "id")
-            .values("id", "training_complete_at")
-        ],
-        "guest_recruitment": [
-            {
-                "id": int(row["id"]),
-                "completion_at": _datetime_payload(row["complete_at"]),
-            }
-            for row in GuestRecruitment.objects.filter(
-                manor_id=manor_id,
-                status=GuestRecruitment.Status.PENDING,
-            )
-            .order_by("complete_at", "id")
-            .values("id", "complete_at")
-        ],
-    }
-
-
 def _domain_object_snapshot(
     *,
     domain_event_kind: str,
@@ -369,78 +320,16 @@ def _domain_object_snapshot(
     return snapshot
 
 
-def _salary_snapshot(
-    manor: Manor,
-    guests: tuple[Guest, ...],
-    *,
-    now: datetime,
-    salary_enabled: bool,
-) -> dict[str, Any]:
-    today: date = timezone.localdate(now)
-    guest_ids = [int(guest.id) for guest in guests]
-    tomorrow_date = today + timedelta(days=1)
-    if not salary_enabled:
-        return {
-            "enabled": False,
-            "current": {
-                "for_date": today.isoformat(),
-                "guest_ids": guest_ids,
-                "unpaid_guest_ids": [],
-                "total_amount": 0,
-                "payable_from_current_silver": True,
-            },
-            "next_day": {
-                "for_date": tomorrow_date.isoformat(),
-                "guest_ids": guest_ids,
-                "unpaid_guest_ids": [],
-                "total_amount": 0,
-            },
-            "protected_silver": 0,
-        }
-    paid_today = bulk_check_salary_paid([int(guest.id) for guest in guests], today)
-    current = quote_all_salaries(
-        manor,
-        for_date=today,
-        guests=guests,
-        paid_guest_ids=paid_today,
-        salary_scale=VIRTUAL_PLAYER_SALARY_SCALE,
-    )
-    next_day = quote_all_salaries(
-        manor,
-        for_date=tomorrow_date,
-        guests=guests,
-        paid_guest_ids=set(),
-        salary_scale=VIRTUAL_PLAYER_SALARY_SCALE,
-    )
-    return {
-        "enabled": True,
-        "current": {
-            "for_date": current.for_date.isoformat(),
-            "guest_ids": list(current.guest_ids),
-            "unpaid_guest_ids": list(current.unpaid_guest_ids),
-            "total_amount": int(current.total_amount),
-            "payable_from_current_silver": int(manor.silver or 0) >= int(current.total_amount),
-        },
-        "next_day": {
-            "for_date": next_day.for_date.isoformat(),
-            "guest_ids": list(next_day.guest_ids),
-            "unpaid_guest_ids": list(next_day.unpaid_guest_ids),
-            "total_amount": int(next_day.total_amount),
-        },
-        "protected_silver": int(salary_runway_commitment(int(next_day.total_amount))),
-    }
-
-
 def _effective_state_snapshot(
     *,
     event: BotMaintenanceCompletionEvent,
     profile: BotProfile,
     manor: Manor,
     now: datetime,
+    include_strength: bool = True,
 ) -> dict[str, Any]:
-    guests = tuple(Guest.objects.filter(manor_id=manor.id).select_related("template").order_by("id"))
-    strength = load_manor_strength_summary(manor_id=int(manor.id), guests=guests)
-    return {
+    """构建轻量级对账有效状态摘要（移除未消费的薪资全员名单与全量在途队列以抑制大表膨胀和锁内 SQL）。"""
+    payload: dict[str, Any] = {
         "recorded_at": _datetime_payload(now),
         "profile": {
             "id": int(profile.id),
@@ -453,28 +342,43 @@ def _effective_state_snapshot(
             "object_id": int(event.domain_object_id),
             "origin_completed_at": _datetime_payload(event.origin_completed_at),
             "source": _DOMAIN_TO_SOURCE[str(event.domain_event_kind)],
-            "object": _domain_object_snapshot(
-                domain_event_kind=str(event.domain_event_kind),
-                domain_object_id=int(event.domain_object_id),
-                manor_id=int(manor.id),
-            ),
         },
-        "strength": _serialize_strength(strength),
         "resources": {
             "silver": int(manor.silver or 0),
             "grain": int(manor.grain or 0),
-            "silver_capacity": int(manor.silver_capacity or 0),
-            "grain_capacity": int(manor.grain_capacity or 0),
             "resource_updated_at": _datetime_payload(manor.resource_updated_at),
         },
-        "salary": _salary_snapshot(
-            manor,
-            guests,
-            now=now,
-            salary_enabled=int(profile.policy_version) != 2,
-        ),
-        "queues": _queue_times(manor_id=int(manor.id)),
     }
+    if include_strength:
+        guests = tuple(Guest.objects.filter(manor_id=manor.id).select_related("template").order_by("id"))
+        strength = load_manor_strength_summary(manor_id=int(manor.id), guests=guests)
+        payload["domain"]["object"] = _domain_object_snapshot(
+            domain_event_kind=str(event.domain_event_kind),
+            domain_object_id=int(event.domain_object_id),
+            manor_id=int(manor.id),
+        )
+        payload["strength"] = _serialize_strength(strength)
+    return payload
+
+
+def _compact_event_effective_state(effective_state: Mapping[str, Any]) -> dict[str, Any]:
+    domain = effective_state.get("domain") or {}
+    resources = effective_state.get("resources") or {}
+    compact: dict[str, Any] = {
+        "recorded_at": effective_state.get("recorded_at"),
+        "domain": {
+            "kind": domain.get("kind"),
+            "object_id": domain.get("object_id"),
+        },
+        "resources": {
+            "silver": resources.get("silver"),
+            "grain": resources.get("grain"),
+        },
+    }
+    strength = effective_state.get("strength")
+    if isinstance(strength, Mapping) and "composite" in strength:
+        compact["strength"] = {"composite": strength["composite"]}
+    return compact
 
 
 def _matching_pending_action(
@@ -732,12 +636,6 @@ def reconcile_virtual_player_maintenance_completion(
 
         auto_allocate_bot_manor_guest_points_locked(manor)
 
-    effective_state = _effective_state_snapshot(
-        event=event,
-        profile=profile,
-        manor=manor,
-        now=current_time,
-    )
     if (
         event.domain_event_kind == BotMaintenanceCompletionEvent.DomainKind.BUILDING_UPGRADE
         and Building.objects.filter(
@@ -750,14 +648,23 @@ def reconcile_virtual_player_maintenance_completion(
         manor.invalidate_building_cache()
         sync_virtual_player_oath_bonds_locked(manor)
     cycle_match = _find_cycle_for_completion(profile_id=int(profile.id), event=event)
+    has_cycle_match = cycle_match is not None and not independent_virtual_recruitment
+    effective_state = _effective_state_snapshot(
+        event=event,
+        profile=profile,
+        manor=manor,
+        now=current_time,
+        include_strength=has_cycle_match,
+    )
     result_summary: dict[str, Any] = {
         "status": "reconciled",
         "profile_id": int(profile.id),
         "cycle_id": None,
         "independent_domain_queue": independent_virtual_recruitment,
-        "effective_state": effective_state,
+        "effective_state": _compact_event_effective_state(effective_state),
     }
-    if cycle_match is not None and not independent_virtual_recruitment:
+    if has_cycle_match:
+        assert cycle_match is not None
         cycle, pending_actions, matching_action = cycle_match
         payload = dict(cycle.payload or {})
         result_summary["cycle_id"] = str(cycle.cycle_id)
@@ -774,7 +681,7 @@ def reconcile_virtual_player_maintenance_completion(
                 "effective_state": effective_state,
             }
         )
-        payload["completion_reconcile_history"] = history[-16:]
+        payload["completion_reconcile_history"] = history[-5:]
         payload["last_completion_reconcile"] = history[-1]
         _reconcile_cycle_schedule(
             cycle,

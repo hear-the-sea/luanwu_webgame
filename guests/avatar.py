@@ -436,11 +436,12 @@ def resolve_guest_avatar_url(guest: object) -> str:
                 return str(default_storage.url(original_path) or "")
             except (AttributeError, ValueError):
                 pass
-    elif has_guest_avatar_override(guest):
+    else:
         override_key = getattr(guest, "avatar_override_key", "")
         if isinstance(override_key, str) and override_key.strip() == SUPER_GUEST_DISGUISE_AVATAR_KEY:
             return default_storage.url(SUPER_GUEST_DISGUISE_AVATAR_PATH)
 
+        # 单次检查 avatar_asset_key 存在性，避免先调 has_guest_avatar_override 再重复触发磁盘 stat()
         asset_path = _resolve_guest_avatar_asset_path(guest)
         if asset_path:
             try:

@@ -1120,20 +1120,36 @@ def _cancel_pending_guest_training_events(*, profile_id: int, guest_id: int) -> 
     completion reconciliation uses the same order.
     """
 
+    # 先无锁收集匹配主键再按主键删除，避免在 (profile_id, status) 二级索引上产生 Gap Lock 阻塞并发完成事件插入
     event_ids = tuple(
-        BotMaintenanceCompletionEvent.objects.select_for_update()
-        .filter(
+        BotMaintenanceCompletionEvent.objects.filter(
             profile_id=int(profile_id),
             domain_event_kind=BotMaintenanceCompletionEvent.DomainKind.GUEST_TRAINING,
             domain_object_id=int(guest_id),
             status=BotMaintenanceCompletionEvent.Status.PENDING,
-        )
-        .values_list("id", flat=True)
+        ).values_list("id", flat=True)
     )
     if not event_ids:
         return 0
-    deleted, _details = BotMaintenanceCompletionEvent.objects.filter(pk__in=event_ids).delete()
+    deleted, _details = BotMaintenanceCompletionEvent.objects.filter(
+        pk__in=event_ids,
+        status=BotMaintenanceCompletionEvent.Status.PENDING,
+    ).delete()
     return int(deleted)
+
+
+_TERMINAL_RECRUITMENT_SNAPSHOT_STRIPPED_KEYS = frozenset({"template_ids_by_rarity", "entries"})
+
+
+def _compact_terminal_pool_snapshot(snapshot: Mapping[str, Any] | None) -> dict[str, Any]:
+    """裁剪终态招募审计快照中的全量卡池模板 ID 与条目清单（仅 PENDING 抽卡阶段需要）。"""
+    if not isinstance(snapshot, Mapping):
+        return {}
+    return {
+        key: deepcopy(value)
+        for key, value in snapshot.items()
+        if key not in _TERMINAL_RECRUITMENT_SNAPSHOT_STRIPPED_KEYS
+    }
 
 
 def _defer_completion_locked(recruitment: GuestRecruitment, *, current_time: datetime, reason: str) -> None:
@@ -1158,7 +1174,13 @@ def _mark_virtual_completion_locked(
     recruitment.finished_at = current_time
     recruitment.result_count = int(result_count)
     recruitment.error_message = str(reason)[:255]
-    recruitment.save(update_fields=["status", "finished_at", "result_count", "error_message"])
+    update_fields = ["status", "finished_at", "result_count", "error_message"]
+    if isinstance(recruitment.pool_snapshot, Mapping) and (
+        "template_ids_by_rarity" in recruitment.pool_snapshot or "entries" in recruitment.pool_snapshot
+    ):
+        recruitment.pool_snapshot = _compact_terminal_pool_snapshot(recruitment.pool_snapshot)
+        update_fields.append("pool_snapshot")
+    recruitment.save(update_fields=update_fields)
 
 
 def _eligible_profile_queryset(*, now: datetime):
@@ -1226,7 +1248,7 @@ def _create_virtual_recruitment_audit_locked(
     result_count: int,
     reason: str = "",
 ) -> GuestRecruitment:
-    snapshot = dict(prepared.snapshot)
+    snapshot = _compact_terminal_pool_snapshot(prepared.snapshot)
     snapshot["settlement"] = {
         "mode": "instant_batch",
         "result_count": int(result_count),
@@ -1266,7 +1288,7 @@ def _create_virtual_capacity_terminal_audit_locked(
 ) -> GuestRecruitment:
     """Consume a skipped daily slot after a full roster has ended the batch."""
 
-    terminal_snapshot = deepcopy(dict(snapshot)) if isinstance(snapshot, Mapping) else {}
+    terminal_snapshot = _compact_terminal_pool_snapshot(snapshot)
     pool_data = terminal_snapshot.get("pool")
     if not isinstance(pool_data, Mapping):
         pool_data = {}

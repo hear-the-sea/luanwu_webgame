@@ -327,6 +327,7 @@ def test_default_mission_templates_import_configured_display_order():
         "jingyanggang",
         "huashan_lunjian",
         "fugui_shanzhuang",
+        "yingxiong_jiumei",
         "wulongshan",
         "wagangzhai",
         "biwu_zhaoqin",

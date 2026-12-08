@@ -301,3 +301,38 @@ def test_arena_skill_snapshot_prefetch_benchmark(arena_skill_world, monkeypatch,
             sort_keys=True,
         )
     )
+
+
+def test_arena_demand_evaluation_uses_prefetched_multi_skills_with_zero_n_plus_one(arena_skill_world):
+    world = arena_skill_world((3,), profile_count=3, guests_per_profile=4)
+    profiles = list(
+        pool._candidate_queryset(
+            [BotProfile.State.ACTIVE],
+            target_cell=("north", "newbie"),
+            occupied_manor_ids=set(),
+        )
+    )
+    expected_keys = [skill.key for skill in sorted(world.skills, key=lambda s: (s.id, s.key))]
+    with CaptureQueriesContext(connection) as snapshot_queries:
+        built_snapshots = [pool._profile_lineup_snapshots(profile, use_prefetched_skills=True) for profile in profiles]
+    assert len(snapshot_queries) == 0
+    assert all(len(group) == 4 for group in built_snapshots)
+    for group in built_snapshots:
+        for snapshot in group:
+            assert snapshot["skill_keys"] == expected_keys
+
+    demand = SimpleNamespace(
+        tournament_id=1,
+        coop_event_id=None,
+        coop_event=None,
+        target_guest_count=2,
+        target_team_power=5000,
+        power_formula_version=2,
+    )
+    with CaptureQueriesContext(connection) as eval_queries:
+        for profile in profiles:
+            evaluation = pool._evaluate_profile_for_demand(demand, profile)
+            assert evaluation.snapshots
+            for snapshot in evaluation.snapshots:
+                assert snapshot["skill_keys"] == expected_keys
+    assert len(eval_queries) == 0

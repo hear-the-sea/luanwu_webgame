@@ -64,6 +64,51 @@ heroes:
         agility: 86
         luck: 50
         base_hp: 1740
+    - key: task_yingxiong_huadan
+      name: 花旦
+      archetype: civil
+      recruitable: false
+      default_gender: female
+      default_morality: 30
+      avatar: 46-03_花旦.png
+      flavor: 游走青石镇一带野戏班的台柱花旦，生就一副伶俐眉眼与好嗓音，白日里在戏台上水袖翻飞、顾盼生姿，极擅哄骗看客与探听商旅底细。入夜卸妆后却心狠手辣，步法轻灵刁钻，专挑落单旅人下手，是戏班诱拐劫掠的头号耳目与谋主。
+      custom_stats:
+        force: 56
+        intellect: 92
+        defense: 64
+        agility: 92
+        luck: 60
+        base_hp: 760
+    - key: task_yingxiong_laosheng
+      name: 老生
+      archetype: military
+      recruitable: false
+      default_gender: male
+      default_morality: 35
+      avatar: 46-04_老生.png
+      flavor: 野戏班明面上的班主老生，早年曾随军押运粮草，后因犯案流落江湖，便拉起草台班子作掩护。他平日里挂须长袍、言谈沉稳，颇具长者威仪，实则工于心计且下盘扎实，临阵时惯于居中坐镇、以厚重招式稳住阵脚，极难被轻易击溃。
+      custom_stats:
+        force: 96
+        intellect: 58
+        defense: 92
+        agility: 70
+        luck: 52
+        base_hp: 1040
+    - key: task_yingxiong_wuchou
+      name: 武丑
+      archetype: military
+      recruitable: false
+      default_gender: male
+      default_morality: 25
+      avatar: 46-06_武丑.png
+      flavor: 野戏班里身手最狠辣的武丑，自幼在江湖卖艺打滚，练就一身窜房越脊、腾挪翻滚的敏捷功夫。台上常以插科打诨逗笑观众，台下却最喜趁乱贴身抢攻，出手又快又毒，专责替戏班看押肉票、阻截追兵，是青石镇乡民最为忌惮的凶徒。
+      custom_stats:
+        force: 104
+        intellect: 46
+        defense: 68
+        agility: 94
+        luck: 56
+        base_hp: 820
     - key: task_matchmaking_bear
       name: 机关熊
       archetype: military

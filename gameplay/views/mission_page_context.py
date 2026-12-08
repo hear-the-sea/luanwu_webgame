@@ -81,18 +81,6 @@ def build_task_board_context(request: HttpRequest) -> dict[str, Any]:
     regular_missions = [mission for mission in missions if not is_personal_guild_mission(mission)]
     attempts = bulk_mission_attempts_today(manor, missions)
     extra_attempts = bulk_get_mission_extra_attempts(manor, missions)
-    enemy_keys, troop_keys, drop_keys = mission_helpers.collect_mission_asset_keys(missions)
-    guest_templates = {
-        tpl.key: tpl for tpl in GuestTemplate.objects.filter(key__in=enemy_keys).only("key", "name", "avatar", "rarity")
-    }
-    guest_labels = {key: tpl.name for key, tpl in guest_templates.items()}
-
-    troop_templates_objs = get_troop_templates_by_keys(troop_keys)
-    item_templates = get_item_templates_by_keys(drop_keys)
-    loot_labels = {key: tpl.name for key, tpl in item_templates.items()}
-    loot_rarities = {key: (tpl.rarity or "default") for key, tpl in item_templates.items()}
-    book_labels = {book.key: book.name for book in SkillBook.objects.filter(key__in=drop_keys)}
-    loot_labels.update(book_labels)
 
     mission_data = mission_helpers.build_mission_data(regular_missions, attempts, extra_attempts)
     guild_personal_status = get_personal_guild_mission_status(request.user)
@@ -121,61 +109,117 @@ def build_task_board_context(request: HttpRequest) -> dict[str, Any]:
         active_tab = "series" if selected_mission.key in SERIES_MISSION_KEYS else selected_mission.difficulty
     if not selected_mission and requested_tab in VALID_MISSION_TABS:
         active_tab = requested_tab
-    available_guests = (
-        manor.guests.filter(status=GuestStatus.IDLE)
-        .select_related("template")
-        .only(
-            "id",
-            "manor_id",
-            "level",
-            "current_hp",
-            "status",
-            "custom_name",
-            "avatar_override_key",
-            "avatar_asset_key",
-            "original_avatar_asset_key",
-            "use_original_avatar",
-            "hp_bonus",
-            "defense_stat",
-            "troop_capacity_bonus",
-            "template__id",
-            "template__key",
-            "template__name",
-            "template__avatar",
-            "template__rarity",
-            "template__archetype",
-            "template__base_hp",
-        )
-    )
 
-    mission_card_count = get_item_quantity(manor, mission_helpers.MISSION_CARD_KEY)
-    selected_mission_card_uses = extra_attempts.get(selected_mission.key, 0) if selected_mission else 0
-    mission_card_daily_limit = (
-        get_mission_card_daily_limit(selected_mission) if selected_mission else MISSION_CARD_DAILY_LIMIT_PER_MISSION
-    )
-    troop_templates, config_items = build_troop_config()
-    expedition_usage = get_personal_expedition_usage(manor)
+    junior_mission_data: list[dict[str, Any]] = []
+    intermediate_mission_data: list[dict[str, Any]] = []
+    advanced_mission_data: list[dict[str, Any]] = []
+    series_mission_data: list[dict[str, Any]] = []
+    for item in mission_data:
+        mission = item["mission"]
+        if mission.key in SERIES_MISSION_KEYS:
+            series_mission_data.append(item)
+        elif mission.difficulty == MissionTemplate.Difficulty.JUNIOR:
+            junior_mission_data.append(item)
+        elif mission.difficulty == MissionTemplate.Difficulty.INTERMEDIATE:
+            intermediate_mission_data.append(item)
+        elif mission.difficulty == MissionTemplate.Difficulty.ADVANCED:
+            advanced_mission_data.append(item)
+
+    # 列表页（未选中具体任务）不渲染出征/详情弹窗，延迟加载所有详情态资产与部队查询；
+    # 即使选中任务，也仅加载当前这 1 个任务所需的敌将/兵种/掉落模板（避免全量加载 179 个任务的数百条大 JSON）。
+    guest_templates: dict[str, GuestTemplate] = {}
+    guest_labels: dict[str, str] = {}
+    troop_templates_objs: dict[str, Any] = {}
+    item_templates: dict[str, Any] = {}
+    book_labels: dict[str, str] = {}
+    loot_labels: dict[str, str] = {}
+    loot_rarities: dict[str, str] = {}
+    troop_labels: dict[str, str] = {}
+    config_items: list[dict[str, Any]] = []
+    mission_card_count = 0
+    selected_mission_card_uses = 0
+    mission_card_daily_limit = MISSION_CARD_DAILY_LIMIT_PER_MISSION
+    expedition_usage: Any = None
+    active_expedition_count = 0
+    max_expeditions = 0
+    expedition_limit_reached = False
+    player_troops: list[Any] = []
+    available_guests: Any = []
+
+    if selected_mission is not None:
+        enemy_keys, troop_keys, drop_keys = mission_helpers.collect_mission_asset_keys([selected_mission])
+        if enemy_keys:
+            guest_templates = {
+                tpl.key: tpl
+                for tpl in GuestTemplate.objects.filter(key__in=enemy_keys).only("key", "name", "avatar", "rarity")
+            }
+            guest_labels = {key: tpl.name for key, tpl in guest_templates.items()}
+        if troop_keys:
+            troop_templates_objs = get_troop_templates_by_keys(troop_keys)
+        if drop_keys:
+            item_templates = get_item_templates_by_keys(drop_keys)
+            loot_labels = {key: tpl.name for key, tpl in item_templates.items()}
+            loot_rarities = {key: (tpl.rarity or "default") for key, tpl in item_templates.items()}
+            book_labels = {book.key: book.name for book in SkillBook.objects.filter(key__in=drop_keys)}
+            loot_labels.update(book_labels)
+
+        available_guests = (
+            manor.guests.filter(status=GuestStatus.IDLE)
+            .select_related("template")
+            .only(
+                "id",
+                "manor_id",
+                "level",
+                "current_hp",
+                "status",
+                "custom_name",
+                "avatar_override_key",
+                "avatar_asset_key",
+                "original_avatar_asset_key",
+                "use_original_avatar",
+                "hp_bonus",
+                "defense_stat",
+                "troop_capacity_bonus",
+                "template__id",
+                "template__key",
+                "template__name",
+                "template__avatar",
+                "template__rarity",
+                "template__archetype",
+                "template__base_hp",
+            )
+        )
+        mission_card_count = get_item_quantity(manor, mission_helpers.MISSION_CARD_KEY)
+        selected_mission_card_uses = extra_attempts.get(selected_mission.key, 0)
+        mission_card_daily_limit = get_mission_card_daily_limit(selected_mission)
+        troop_templates, config_items = build_troop_config()
+        troop_labels = {key: data.get("label", "未知兵种") for key, data in troop_templates.items()}
+        expedition_usage = get_personal_expedition_usage(manor)
+        active_expedition_count = expedition_usage.total
+        max_expeditions = expedition_usage.limit
+        expedition_limit_reached = expedition_usage.is_full
+        if not selected_mission.is_defense and not selected_mission.guest_only:
+            player_troops = get_player_troops(manor, include_bank=True)
 
     context: dict[str, Any] = {
         "manor": manor,
         "expedition_usage": expedition_usage,
-        "active_expedition_count": expedition_usage.total,
-        "max_expeditions": expedition_usage.limit,
-        "expedition_limit_reached": expedition_usage.is_full,
+        "active_expedition_count": active_expedition_count,
+        "max_expeditions": max_expeditions,
+        "expedition_limit_reached": expedition_limit_reached,
         "missions": missions,
         "attempts_today": attempts,
         "mission_data": mission_data,
-        "advanced_mission_data": [
-            item
-            for item in mission_data
-            if item["mission"].difficulty == MissionTemplate.Difficulty.ADVANCED
-            and item["mission"].key not in SERIES_MISSION_KEYS
-        ],
-        "series_mission_data": [item for item in mission_data if item["mission"].key in SERIES_MISSION_KEYS],
+        "junior_mission_data": junior_mission_data,
+        "intermediate_mission_data": intermediate_mission_data,
+        "advanced_mission_data": advanced_mission_data,
+        "series_mission_data": series_mission_data,
         "guild_personal_mission_data": guild_personal_mission_data,
         "guild_personal_mission_status": guild_personal_status,
         "selected_mission": selected_mission,
-        "selected_enemy_troop_rows": mission_helpers.build_enemy_troop_display_rows(selected_mission),
+        "selected_enemy_troop_rows": (
+            mission_helpers.build_enemy_troop_display_rows(selected_mission) if selected_mission is not None else []
+        ),
         "selected_is_guild_mission": selected_is_guild_mission,
         "selected_guild_weekly_remaining": guild_personal_status["remaining"],
         "selected_guild_has_membership": guild_personal_status["has_guild"],
@@ -196,11 +240,11 @@ def build_task_board_context(request: HttpRequest) -> dict[str, Any]:
         "chiyou_unique_guest_statuses": [],
         "available_guests": available_guests,
         "troop_config": config_items,
-        "player_troops": get_player_troops(manor, include_bank=True),
+        "player_troops": player_troops,
         "guest_labels": guest_labels,
         "guest_templates": guest_templates,
         "troop_templates_objs": troop_templates_objs,
-        "troop_labels": {key: data.get("label", "未知兵种") for key, data in troop_templates.items()},
+        "troop_labels": troop_labels,
         "max_squad": getattr(manor, "max_squad_size", 5),
     }
 

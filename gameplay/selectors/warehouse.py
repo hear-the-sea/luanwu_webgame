@@ -599,15 +599,22 @@ def get_warehouse_context(
 
     context = {
         "manor": manor,
-        "frozen_gold_bars": get_frozen_gold_bars(manor),
+        "frozen_gold_bars": 0,
         "current_tab": normalized_tab,
     }
 
+    # 第一阶段延迟加载大文本/大 JSON 列，仅对分页后的 20 条补拉完整 ItemTemplate
+    _deferred_template_fields = ("template__description", "template__effect_payload", "template__image")
+
     if normalized_tab == "treasury":
-        all_items = manor.inventory_items.filter(
-            storage_location=InventoryItem.StorageLocation.TREASURY,
-            quantity__gt=0,
-        ).select_related("template")
+        all_items = (
+            manor.inventory_items.filter(
+                storage_location=InventoryItem.StorageLocation.TREASURY,
+                quantity__gt=0,
+            )
+            .select_related("template")
+            .defer(*_deferred_template_fields)
+        )
 
         treasury_capacity = get_treasury_capacity(manor)
         treasury_used = get_treasury_used_space(manor)
@@ -620,10 +627,14 @@ def get_warehouse_context(
             min(100, int(treasury_used * 100 / treasury_capacity)) if treasury_capacity > 0 else 0
         )
     else:
-        all_items = manor.inventory_items.filter(
-            storage_location=InventoryItem.StorageLocation.WAREHOUSE,
-            quantity__gt=0,
-        ).select_related("template")
+        all_items = (
+            manor.inventory_items.filter(
+                storage_location=InventoryItem.StorageLocation.WAREHOUSE,
+                quantity__gt=0,
+            )
+            .select_related("template")
+            .defer(*_deferred_template_fields)
+        )
 
     items = all_items
     if normalized_category != "all" or normalized_subcategory != "all":
@@ -650,8 +661,6 @@ def get_warehouse_context(
         )
     )
 
-    frozen_gold = context["frozen_gold_bars"] if normalized_tab == "warehouse" else 0
-
     warehouse_items, _warehouse_grain_item, resolved_grain_quantity, injected_legacy_grain = (
         _ensure_warehouse_grain_item(
             items,
@@ -665,6 +674,13 @@ def get_warehouse_context(
             usable_only=normalized_usable_only,
         )
     )
+
+    # 仅在仓库标签且实际存在未绑定金条时查询冻结金条，避免无金条/藏宝阁访问的无效聚合查询
+    has_unbound_gold_bar = normalized_tab == "warehouse" and any(
+        item.template.key == "gold_bar" and item.unbound_quantity > 0 for item in warehouse_items
+    )
+    frozen_gold = get_frozen_gold_bars(manor) if has_unbound_gold_bar else 0
+    context["frozen_gold_bars"] = frozen_gold
 
     category_counts, subcategory_counts = _compute_taxonomy_counts(
         all_items=all_items,
@@ -715,6 +731,20 @@ def get_warehouse_context(
     paginator = Paginator(warehouse_rows, WAREHOUSE_PAGE_SIZE)
     page_obj = paginator.get_page(page)
     items_list = list(page_obj)
+    # 第二阶段：仅为当前页展示的 <=20 条物品批量补全完整 ItemTemplate（含 description/effect_payload/image）
+    page_template_ids = tuple(
+        dict.fromkeys(
+            int(item.template_id)
+            for item in items_list
+            if getattr(item, "template_id", None) is not None and item.template.get_deferred_fields()
+        )
+    )
+    if page_template_ids:
+        hydrated_templates = ItemTemplate.objects.in_bulk(page_template_ids)
+        for item in items_list:
+            hydrated = hydrated_templates.get(int(item.template_id))
+            if hydrated is not None:
+                item.template = hydrated
     if normalized_tab == "warehouse":
         _annotate_world_unique_scroll_use_status(items_list, manor=manor)
         _annotate_player_choice_guest_cards(items_list)

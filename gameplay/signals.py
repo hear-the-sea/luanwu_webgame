@@ -149,5 +149,11 @@ def create_manor_for_user(sender, instance, created, **kwargs):
 def invalidate_gear_set_catalog_on_item_template_change(sender, instance, **kwargs) -> None:
     if kwargs.get("raw"):
         return
-    invalidate_gear_set_catalog_cache()
-    transaction.on_commit(invalidate_gear_set_catalog_cache, robust=True)
+    from gameplay.utils.template_loader import clear_item_template_effect_type_cache
+
+    def _invalidate_all() -> None:
+        invalidate_gear_set_catalog_cache()
+        clear_item_template_effect_type_cache()
+
+    _invalidate_all()
+    transaction.on_commit(_invalidate_all, robust=True)

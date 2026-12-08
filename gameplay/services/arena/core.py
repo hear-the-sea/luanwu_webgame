@@ -270,7 +270,7 @@ def _register_arena_entry_locked(
         tournament=tournament,
         locked_manor=locked_manor,
         selected_guests=selected_guests,
-        build_entry_guest_snapshot=build_entry_guest_snapshot,
+        build_entry_guest_snapshot=partial(build_entry_guest_snapshot, use_prefetched_skills=True),
     )
 
     entry_count = tournament.entries.count()

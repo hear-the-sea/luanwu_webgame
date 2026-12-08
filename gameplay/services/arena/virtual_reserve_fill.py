@@ -156,6 +156,7 @@ def _select_bot_lineup(
     power_formula_version: int | None = None,
     min_power_percent: int | None = None,
     max_power_percent: int | None = None,
+    use_prefetched_skills: bool = False,
 ) -> list[dict]:
     resolved_max_lineup_size = max_lineup_size
     if resolved_max_lineup_size is None:
@@ -184,6 +185,7 @@ def _select_bot_lineup(
         ),
         min_power_percent=min_power_percent,
         max_power_percent=max_power_percent,
+        use_prefetched_skills=use_prefetched_skills,
     )
     return list(evaluation.snapshots) if evaluation.is_ready else []
 
@@ -223,6 +225,7 @@ def _eligible_bot_profile_ids(
             power_formula_version=power_formula_version,
             min_power_percent=min_power_percent,
             max_power_percent=max_power_percent,
+            use_prefetched_skills=True,
         )
         if not lineup:
             continue
@@ -280,6 +283,7 @@ def _lock_eligible_bot_lineups(
                     power_formula_version=power_formula_version,
                     min_power_percent=min_power_percent,
                     max_power_percent=max_power_percent,
+                    use_prefetched_skills=True,
                 )
                 if lineup:
                     selected.append((profile, lineup))

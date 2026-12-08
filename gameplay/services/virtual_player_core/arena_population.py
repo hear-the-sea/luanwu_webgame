@@ -490,6 +490,7 @@ def arena_handoff_supply_by_cell(
     # cycle during Django app initialization.
     from gameplay.services.arena.virtual_reserve_pool import (
         ArenaReserveCandidateDisposition,
+        _profile_lineup_snapshots,
         assess_arena_reserve_candidate,
     )
 
@@ -552,6 +553,8 @@ def arena_handoff_supply_by_cell(
             matching_contexts.append((priority_index, cell, context_index, context))
         if matching_contexts:
             edges: list[int] = []
+            # 同一候选虚拟玩家命中多个需求上下文时，仅构建一次门客快照复用，避免重复计算属性/套装与重复查技能
+            profile_snapshots = _profile_lineup_snapshots(profile, use_prefetched_skills=True)
             for _priority_index, cell, context_index, context in sorted(
                 matching_contexts,
                 key=lambda row: (row[0], row[1], row[2]),
@@ -560,6 +563,7 @@ def arena_handoff_supply_by_cell(
                     context.demand,
                     profile,
                     reference_snapshots_override=context.reference_snapshots,
+                    prebuilt_snapshots=profile_snapshots,
                 )
                 if assessment.disposition is ArenaReserveCandidateDisposition.READY or (
                     training_admission_allowed and assessment.disposition is ArenaReserveCandidateDisposition.TRAINING

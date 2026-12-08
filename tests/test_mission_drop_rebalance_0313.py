@@ -53,9 +53,11 @@ def test_drop_tier_alignment_and_zero_orange_inflation():
     items = {entry["key"]: entry for entry in _load_yaml("item_templates.yaml")["items"]}
     recipes = {entry["blueprint_key"]: entry for entry in _load_yaml("forge_blueprints.yaml")["recipes"]}
 
-    # 1. 初级比武招亲承接霓裳绿装且严守纯绿装（不掺蓝装）
+    # 1. 初级英雄救美承接霓裳绿装，比武招亲严守纯绿装（不掺蓝装）
+    yingxiong_keys = _choice_keys(items["mission_chest_v3_yingxiong_jiumei"]["effect_payload"])
+    assert {"equip_nichangyuyi", "equip_nichangwuxie"} <= yingxiong_keys
     biwu_keys = _choice_keys(items["mission_chest_v3_biwu_zhaoqin"]["effect_payload"])
-    assert {"equip_nichangyuyi", "equip_nichangwuxie"} <= biwu_keys
+    assert not ({"equip_nichangyuyi", "equip_nichangwuxie"} & biwu_keys)
     assert all(items[k]["rarity"] == "green" for k in biwu_keys if items[k]["effect_type"].startswith("equip_"))
 
     # 2. 十人道场补齐霓裳剑（严守纯蓝装，衔接 P4 比武招亲的霓裳绿装）；

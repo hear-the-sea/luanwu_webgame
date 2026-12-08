@@ -35,22 +35,33 @@ from gameplay.services.arena.fill_service_retention import (
     eligible_fill_service_episodes,
     fill_service_outcomes_for_retention,
 )
-from gameplay.tasks.maintenance import ARENA_FILL_SERVICE_RETENTION_DAYS, VIRTUAL_PLAYER_SAFETY_AUDIT_RETENTION_DAYS
+from gameplay.tasks.maintenance import (
+    ARENA_FILL_SERVICE_RETENTION_DAYS,
+    BATTLE_REPORT_RETENTION_DAYS,
+    BOT_COMPLETION_EVENT_RETENTION_DAYS,
+    GUEST_RECRUITMENT_RETENTION_DAYS,
+    VIRTUAL_PLAYER_SAFETY_AUDIT_RETENTION_DAYS,
+)
 
 # 清理配置：模型 -> (默认保留天数, 时间字段名)
 CLEANUP_CONFIG = {
     "gameplay.ResourceEvent": (MAX_RECORD_RETENTION_DAYS, "created_at"),
     "gameplay.ArenaExchangeRecord": (MAX_RECORD_RETENTION_DAYS, "created_at"),
-    "battle.BattleReport": (MAX_RECORD_RETENTION_DAYS, "created_at"),
     "gameplay.Message": (min(MAX_RECORD_RETENTION_DAYS, MESSAGE.RETENTION_DAYS), "created_at"),
     "guilds.GuildResourceLog": (MAX_RECORD_RETENTION_DAYS, "created_at"),
     "guilds.GuildDonationLog": (MAX_RECORD_RETENTION_DAYS, "donated_at"),
     "guilds.GuildExchangeLog": (MAX_RECORD_RETENTION_DAYS, "exchanged_at"),
     "gameplay.BotSafetyDecisionAudit": (VIRTUAL_PLAYER_SAFETY_AUDIT_RETENTION_DAYS, "created_at"),
+    "battle.BattleReport": (BATTLE_REPORT_RETENTION_DAYS, "created_at"),
+}
+
+_TERMINAL_RETENTION_DAYS = {
+    "guests.GuestRecruitment": GUEST_RECRUITMENT_RETENTION_DAYS,
+    "gameplay.BotMaintenanceCompletionEvent": BOT_COMPLETION_EVENT_RETENTION_DAYS,
 }
 
 TERMINAL_CLEANUP_CONFIG = {
-    model_path: (MAX_RECORD_RETENTION_DAYS, time_field)
+    model_path: (_TERMINAL_RETENTION_DAYS.get(model_path, MAX_RECORD_RETENTION_DAYS), time_field)
     for model_path, time_field in TERMINAL_RECORD_TIME_FIELDS.items()
 }
 
@@ -249,7 +260,7 @@ class Command(BaseCommand):
             if terminal_only:
                 deleted = delete_eligible_record_batch(model_path, cutoff=cutoff, record_ids=ids_to_delete)
             else:
-                deleted, _ = eligible.filter(pk__in=ids_to_delete).delete()
+                deleted, _ = eligible.filter(pk__in=ids_to_delete).only("pk").delete()
             deleted_total += deleted
 
             if deleted < batch_size:

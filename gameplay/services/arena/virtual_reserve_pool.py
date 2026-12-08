@@ -274,14 +274,14 @@ def _arena_snapshot_guest_queryset():
     )
 
 
-def _profile_lineup_snapshots(profile: BotProfile) -> list[dict]:
+def _profile_lineup_snapshots(profile: BotProfile, *, use_prefetched_skills: bool = False) -> list[dict]:
     prefetched_guests = getattr(profile.manor, "arena_idle_guests", None)
     guests = (
         list(prefetched_guests)
         if prefetched_guests is not None
         else list(_arena_snapshot_guest_queryset().filter(manor_id=profile.manor_id))
     )
-    return [build_entry_guest_snapshot(guest) for guest in guests]
+    return [build_entry_guest_snapshot(guest, use_prefetched_skills=use_prefetched_skills) for guest in guests]
 
 
 def _eligible_guest_count_for_profile(profile: BotProfile) -> int:
@@ -313,14 +313,21 @@ def evaluate_bot_lineup(
     power_formula_version: int = 1,
     min_power_percent: int | None = None,
     max_power_percent: int | None = None,
+    use_prefetched_skills: bool = False,
+    prebuilt_snapshots: Sequence[dict[str, Any]] | None = None,
 ) -> BotLineupEvaluation:
     if max_lineup_size is None:
         if str(mode) == "tournament":
             max_lineup_size = int(load_arena_rules()["registration"]["max_guests_per_entry"])
         else:
             max_lineup_size = int(load_arena_coop_rules()["registration"]["guest_limit_per_entry"])
+    snapshots = (
+        list(prebuilt_snapshots)
+        if prebuilt_snapshots is not None
+        else _profile_lineup_snapshots(profile, use_prefetched_skills=use_prefetched_skills)
+    )
     return evaluate_lineup_snapshots(
-        _profile_lineup_snapshots(profile),
+        snapshots,
         context=LineupSelectionContext(
             mode=str(mode),
             event_id=int(event_id),
@@ -1253,6 +1260,18 @@ def reevaluate_existing_members(
     members = list(
         demand.reserve_members.select_for_update(of=self_lock_targets())
         .select_related("profile", "profile__manor")
+        .prefetch_related(
+            Prefetch(
+                "profile__manor__guests",
+                queryset=_arena_snapshot_guest_queryset(),
+                to_attr="arena_idle_guests",
+            ),
+            Prefetch(
+                "profile__manor__guests",
+                queryset=Guest.objects.only("id", "manor_id", "template_id").order_by("id"),
+                to_attr="arena_all_guests",
+            ),
+        )
         .order_by("id")
     )
     for member in members:
@@ -1291,7 +1310,7 @@ def reevaluate_existing_members(
             member.roster_target_count = _roster_target_for_member(
                 demand,
                 profile_id=int(member.profile_id),
-                current_guest_count=member.profile.manor.guests.count(),
+                current_guest_count=_current_guest_count_for_profile(member.profile),
             )
         else:
             member.roster_target_count = max(
@@ -1479,6 +1498,7 @@ def _evaluate_profile_for_demand(
     profile: BotProfile,
     *,
     preferred_guest_count: int | None = None,
+    prebuilt_snapshots: Sequence[dict[str, Any]] | None = None,
 ):
     mode = "tournament" if demand.tournament_id is not None else "coop"
     event_id = demand.tournament_id or demand.coop_event_id
@@ -1497,6 +1517,8 @@ def _evaluate_profile_for_demand(
         max_lineup_size=_max_lineup_size_for_demand(demand),
         preferred_guest_count=preferred_guest_count,
         power_formula_version=int(getattr(demand, "power_formula_version", 1)),
+        use_prefetched_skills=True,
+        prebuilt_snapshots=prebuilt_snapshots,
     )
 
 
@@ -1506,6 +1528,7 @@ def assess_arena_reserve_candidate(
     *,
     candidate_context: _ArenaReserveCandidateContext | None = None,
     reference_snapshots_override: Sequence[dict[str, Any]] | None = None,
+    prebuilt_snapshots: Sequence[dict[str, Any]] | None = None,
 ) -> ArenaReserveCandidateAssessment:
     """Classify a profile exactly as the reserve writer will before leasing it.
 
@@ -1515,7 +1538,7 @@ def assess_arena_reserve_candidate(
     profile that the writer would immediately reject or exhaust.
     """
 
-    evaluation = _evaluate_profile_for_demand(demand, profile)
+    evaluation = _evaluate_profile_for_demand(demand, profile, prebuilt_snapshots=prebuilt_snapshots)
     current_guest_count = _current_guest_count_for_profile(profile)
     roster_target_count = _roster_target_for_member(
         demand,

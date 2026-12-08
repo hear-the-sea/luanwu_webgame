@@ -330,7 +330,7 @@ def test_registration_failure_reusing_event_does_not_release_another_creation_lo
     cache.set(lock_key, "another-owner", timeout=30)
     released = []
 
-    def fail_snapshot(_guest):
+    def fail_snapshot(_guest, **_kwargs):
         raise RuntimeError("late registration failure")
 
     monkeypatch.setattr(wheel_core, "build_entry_guest_snapshot", fail_snapshot)
@@ -348,7 +348,7 @@ def test_registration_failure_does_not_release_replaced_creation_lock(wheel_regi
     manor, guests = wheel_registration_roster
     lock_key = wheel_core.ARENA_WHEEL_REGISTRATION_LOCK_KEY
 
-    def fail_after_lock_replacement(_guest):
+    def fail_after_lock_replacement(_guest, **_kwargs):
         assert cache.get(lock_key)
         cache.set(lock_key, "replacement-owner", timeout=30)
         raise RuntimeError("late registration failure")

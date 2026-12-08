@@ -201,8 +201,8 @@ def test_prod_compose_declares_8gb_memory_guardrails_and_single_child_baseline()
             "${CELERY_TIMER_WORKER_MEMORY_RESERVATION:-512m}",
         ),
         "worker_timer_scan": (
-            "${CELERY_WORKER_MEMORY_LIMIT:-256m}",
-            "${CELERY_WORKER_MEMORY_RESERVATION:-160m}",
+            "${CELERY_TIMER_SCAN_MEMORY_LIMIT:-256m}",
+            "${CELERY_TIMER_SCAN_MEMORY_RESERVATION:-160m}",
         ),
         "worker_timer_safety": (
             "${CELERY_TIMER_SAFETY_MEMORY_LIMIT:-512m}",
@@ -242,6 +242,11 @@ def test_prod_compose_declares_8gb_memory_guardrails_and_single_child_baseline()
 
     assert services["db"]["command"] == [
         "--innodb-buffer-pool-size=${MYSQL_INNODB_BUFFER_POOL_SIZE:-768M}",
+        "--innodb-redo-log-capacity=${MYSQL_INNODB_REDO_LOG_CAPACITY:-512M}",
+        "--innodb-io-capacity=${MYSQL_INNODB_IO_CAPACITY:-1000}",
+        "--innodb-io-capacity-max=${MYSQL_INNODB_IO_CAPACITY_MAX:-2000}",
+        "--innodb-flush-log-at-trx-commit=${MYSQL_INNODB_FLUSH_LOG_AT_TRX_COMMIT:-2}",
+        "--sync-binlog=${MYSQL_SYNC_BINLOG:-100}",
         "--max-connections=${MYSQL_MAX_CONNECTIONS:-96}",
         "--thread-cache-size=${MYSQL_THREAD_CACHE_SIZE:-32}",
         "--wait-timeout=${MYSQL_WAIT_TIMEOUT:-600}",
@@ -249,6 +254,10 @@ def test_prod_compose_declares_8gb_memory_guardrails_and_single_child_baseline()
         "--tmp-table-size=${MYSQL_TMP_TABLE_SIZE:-16M}",
         "--max-heap-table-size=${MYSQL_MAX_HEAP_TABLE_SIZE:-16M}",
     ]
+    redis_command = services["redis"]["command"][-1]
+    assert "--appendonly ${REDIS_APPENDONLY:-yes}" in redis_command
+    assert "--appendfsync ${REDIS_APPENDFSYNC:-everysec}" in redis_command
+    assert "--no-appendfsync-on-rewrite ${REDIS_NO_APPENDFSYNC_ON_REWRITE:-yes}" in redis_command
     redis_environment = services["redis"]["environment"]
     assert redis_environment["REDIS_MAXMEMORY"] == "${REDIS_MAXMEMORY:-256mb}"
     assert redis_environment["REDIS_MAXMEMORY_POLICY"] == "${REDIS_MAXMEMORY_POLICY:-noeviction}"
@@ -287,6 +296,11 @@ def test_prod_env_example_matches_8gb_memory_and_queue_baseline() -> None:
     assert values["REDIS_SOCKET_TIMEOUT"] == "2"
     assert values["REDIS_CHANNEL_SOCKET_TIMEOUT"] == "10"
     assert values["MYSQL_INNODB_BUFFER_POOL_SIZE"] == "768M"
+    assert values["MYSQL_INNODB_REDO_LOG_CAPACITY"] == "512M"
+    assert values["MYSQL_INNODB_IO_CAPACITY"] == "1000"
+    assert values["MYSQL_INNODB_IO_CAPACITY_MAX"] == "2000"
+    assert values["MYSQL_INNODB_FLUSH_LOG_AT_TRX_COMMIT"] == "2"
+    assert values["MYSQL_SYNC_BINLOG"] == "100"
     assert values["MYSQL_MAX_CONNECTIONS"] == "96"
     assert values["MYSQL_THREAD_CACHE_SIZE"] == "32"
     assert values["MYSQL_WAIT_TIMEOUT"] == "600"
@@ -294,8 +308,16 @@ def test_prod_env_example_matches_8gb_memory_and_queue_baseline() -> None:
     assert values["DJANGO_DB_CONN_MAX_AGE"] == "60"
     assert values["DJANGO_DB_CONN_HEALTH_CHECKS"] == "1"
     assert values["DJANGO_ONLINE_PRESENCE_FAILURE_COOLDOWN_SECONDS"] == "30"
+    assert values["DJANGO_RESOURCE_SYNC_TASK_MIN_INTERVAL_SECONDS"] == "300"
+    assert values["DJANGO_CLEANUP_BATTLE_REPORT_BATCH_SIZE"] == "50"
+    assert values["DJANGO_BATTLE_REPORT_RETENTION_DAYS"] == "7"
+    assert values["DJANGO_GUEST_RECRUITMENT_RETENTION_DAYS"] == "3"
+    assert values["DJANGO_BOT_COMPLETION_EVENT_RETENTION_DAYS"] == "3"
     assert values["REDIS_MAXMEMORY"] == "256mb"
     assert values["REDIS_MAXMEMORY_POLICY"] == "noeviction"
+    assert values["REDIS_APPENDONLY"] == "yes"
+    assert values["REDIS_APPENDFSYNC"] == "everysec"
+    assert values["REDIS_NO_APPENDFSYNC_ON_REWRITE"] == "yes"
 
     # Every Compose fallback must agree with the production template. Count
     # shared worker limits once per service, not once per environment key.

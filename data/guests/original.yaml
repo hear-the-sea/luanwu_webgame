@@ -49,6 +49,22 @@ heroes:
       intellect: 38
       defense: 16
       agility: 40
+  - key: orig_sun_aniu
+    name: 孙阿牛
+    archetype: military
+    avatar: 孙阿牛.png
+    flavor: 出身青石镇乡里的朴实汉子，常年替商队挑担护货，炼就了一副结实筋骨与一副热心肠。虽未拜过名门大派，手里一条粗木扁担与几路护身庄稼把式却使得虎虎生风。眼见同行女子落入匪手，他明知寡不敌众仍挺身死战、负伤突围报信，投效庄园后亦是最肯替东家冲锋抗敌的忠厚好汉。
+    default_gender: male
+    default_morality: 82
+    growth_range:
+    - 5
+    - 7
+    recruitable: false
+    attribute_weights:
+      force: 42
+      intellect: 8
+      defense: 30
+      agility: 20
   blue:
   - key: pubayi_blue
     name: 蒲巴乙
@@ -113,6 +129,22 @@ heroes:
       intellect: 8
       defense: 32
       agility: 16
+  - key: orig_xiaomei
+    name: 小美
+    archetype: civil
+    avatar: xiaomei.png
+    flavor: 自幼随父兄往来南北行商的聪慧女子，不仅熟稔账目商情与人情世故，更有临危不乱的胆识与细腻眼界。途经青石镇时遭野戏班诱骗扣押，却在暗中记下匪徒布防与暗号，替前来相救的庄园众人指明了破局之机。脱险后她感念侠义之恩，愿留驻庄园献策筹谋，成为文政与战阵皆可倚重的机敏谋士。
+    default_gender: female
+    default_morality: 88
+    growth_range:
+    - 6
+    - 9
+    recruitable: false
+    attribute_weights:
+      force: 10
+      intellect: 45
+      defense: 17
+      agility: 28
   purple:
   - key: orig_zhu_yingtai
     name: 祝英台

@@ -473,7 +473,7 @@ missions:
   - key: wulongshan
     name: 乌龙山
     difficulty: junior
-    display_order: 4
+    display_order: 5
     description: |
       湘黔边界的乌龙山鲜有人迹，一帮强盗盘踞于此，以山寨为大本营。他们趁乱世四处行凶，烧杀掳掠，无恶不作，种种罪行令人发指。朝野上下为之震动，朝廷号召各方能人尽快剿灭这帮流寇。
     battle_type: task1
@@ -497,7 +497,7 @@ missions:
   - key: wagangzhai
     name: 瓦岗寨
     difficulty: junior
-    display_order: 5
+    display_order: 6
     description: |
       瓦岗寨原来的寨主翟让被程咬金击败后让出寨主之位。程咬金自号“大魔国混世魔王”，带领瓦岗军四处踢馆打劫，引得各地庄园主怨声载道。大家决定联手攻打瓦岗寨，保卫家园。
     battle_type: task1
@@ -534,6 +534,35 @@ missions:
     drop_table:
       silver: 14000
       mission_chest_v3_fugui_shanzhuang: 1
+    daily_limit: 3
+    mission_card_daily_limit: 3
+
+  - key: yingxiong_jiumei
+    name: 英雄救美
+    difficulty: junior
+    display_order: 4
+    description: |
+      官道旁的青石镇历来商旅不绝，每逢集市庙会更是摩肩接踵、灯火通明。近来镇口来了个自称行遍南北的游走戏班，白日里搭台鸣锣、唱念做打热闹非凡，引得十里八乡的百姓纷纷驻足围观，私底下却早与盘踞周遭的亡命之徒暗通款曲，借着人声鼎沸之际四处窥伺孤身过境的商客与女眷。
+
+      这日傍晚戏文方歇，途经镇上的女子小美遭人哄骗诱入后院扣押，眼看便要连夜被裹挟出镇。同行的乡里汉子孙阿牛察觉有异，当即抄起扁担闯进戏棚拼死相护，苦战良久却终究寡不敌众、负伤突围。情急之下，他顾不上包扎伤口，连夜奔赴附近庄园递信求援，盼有侠义之士出手救出小美、清肃镇中匪患。
+    battle_type: task1
+    guest_only: false
+    enemy_guests:
+    - key: task_yingxiong_huadan
+      label: 花旦
+    - key: task_yingxiong_laosheng
+      label: 老生
+    - key: task_yingxiong_wuchou
+      label: 武丑
+    enemy_troops:
+      dao_ke: 100
+    enemy_technology:
+      level: 3
+      guest_level: 20
+      guest_bonus: 0.05
+    drop_table:
+      silver: 15000
+      mission_chest_v3_yingxiong_jiumei: 1
     daily_limit: 3
     mission_card_daily_limit: 3
 
@@ -622,7 +651,7 @@ missions:
   - key: jiguanshou_chuxian
     name: 机关兽初现
     difficulty: junior
-    display_order: 7
+    display_order: 8
     description: |
       乔家村以制作灵活轻巧、栩栩如生的「机械猫」闻名于天下。「机械猫」又称「钟离猫」，相传墨家子弟孙钟离路过此地时，恰逢村中鼠患肆虐，便取当地木材，仿照猫形制成机关，帮助村民除鼠。经历代村民不断改良，「机械猫」已生出几分灵性，也成为日常劳作的好帮手。某日，铁匠乔大牛家中被盗，八只刚制成的「机械猫」趁房门未锁逃离村子，在附近肆虐作乱，搅得村民苦不堪言。
     battle_type: task1
@@ -656,7 +685,7 @@ missions:
   - key: biwu_zhaoqin
     name: 比武招亲
     difficulty: junior
-    display_order: 6
+    display_order: 7
     description: |
       苏州首富杜万年之女杜莞尔芳龄二八，登门求亲者络绎不绝。杜老爷既不想得罪朝廷中人，也不愿把女儿嫁给草莽之士，于是想出一招比武招亲。奇就奇在代杜千金出战的并非真人，而是一只机关熊。此熊周身关节灵活，体内机关重重，力大无穷。比武当天，众人接连败阵，最终竟由穷小子管无介拔得头筹。原来小姐早已对他芳心暗许，只因父亲拘泥于门第，才迟迟不能成婚。管无介在众人帮助下得到铸熊大师珍藏的图纸，找准机关熊的要害，一击制胜。杜老爷当着众人的面无法食言，只得将女儿许配给他，一对有情人终成眷属。
     battle_type: task1
@@ -840,7 +869,7 @@ missions:
   - key: taozi_fenban
     name: 我的桃子分你一半
     difficulty: junior
-    display_order: 8
+    display_order: 9
     description: |
       终南山为道教发祥地之一。据传，周康王时，函谷关关令尹喜，在山中结草为楼，每日登草楼观星望气。一日圣人老子经过此关，尹喜忙把老子请到楼观，执弟子礼，请其讲经著书。老子为尹喜讲授《道德经》五千言后飘然而去。传说今日楼观台的说经台就是当年老子讲经之处。道教产生后，尊老子为道祖，尹喜为文始真人，奉《道德经》为根本经典。于是终南山上的楼观成了"天下道林张本之地"。
 
@@ -1522,7 +1551,7 @@ missions:
     drop_table:
       mission_chest_v3_yaolu_hujing: 1
     available_weekdays: []
-    display_order: 9
+    display_order: 10
     base_travel_time: 1200
     daily_limit: 2
     mission_card_daily_limit: 0

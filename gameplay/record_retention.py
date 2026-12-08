@@ -98,7 +98,7 @@ def delete_eligible_record_batch(model_path: str, *, cutoff: datetime, record_id
     database_alias = model.objects.db
     if model_path not in {"gameplay.BotMaintenanceAttempt", "gameplay.BotMaintenanceCycle"}:
         eligible = eligible_record_queryset(model_path, cutoff=cutoff).using(database_alias).filter(pk__in=ids)
-        deleted, _ = eligible.delete()
+        deleted, _ = eligible.only("pk").delete()
         return int(deleted)
 
     with transaction.atomic(using=database_alias):
@@ -140,7 +140,7 @@ def delete_eligible_record_batch(model_path: str, *, cutoff: datetime, record_id
         if not eligible_ids:
             return 0
 
-        deleted, _ = model.objects.using(database_alias).filter(pk__in=eligible_ids).delete()
+        deleted, _ = model.objects.using(database_alias).filter(pk__in=eligible_ids).only("pk").delete()
         return int(deleted)
 
 
