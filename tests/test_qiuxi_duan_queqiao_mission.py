@@ -552,6 +552,8 @@ def test_migration_0340_full_qixi_lifecycle_progress_summon_dismiss_and_ui(tmp_p
         detail_resp = client.get(reverse("guests:detail", args=[niulang.pk]))
         html = detail_resp.content.decode()
         assert "10 / 500" in html
+        assert "qixi-magpie-hint" not in html
+        assert "秋夕断鹊桥每次 +2" not in html
         assert "专属不可遗忘" not in html
         assert "牛郎专属技能（不可遗忘）：" not in html
         assert reverse("guests:forget_skill", args=[niulang.pk]) not in html

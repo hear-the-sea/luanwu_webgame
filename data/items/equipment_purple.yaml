@@ -1182,7 +1182,7 @@ items:
           hp_pct: 0.0025
       required_level: 55
     tradeable: true
-    price: 0
+    price: 16000
     storage_space: 150
     image: taotieding.png
 

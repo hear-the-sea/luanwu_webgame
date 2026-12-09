@@ -27,8 +27,20 @@ MIN_FORGE_MATERIAL_TOTAL = {
     ("blue", "set"): 13,
     ("blue", "device"): 21,
     ("purple", "set"): 24,
-    ("purple", "device"): 49,
+    ("purple", "device"): 38,
     ("orange", "device"): 90,
+}
+DEVICE_EXP_FRUIT_REQUIREMENTS = {
+    "green": ("experience_peach", 20),
+    "blue": ("experience_pineapple", 30),
+    "purple": ("experience_watermelon", 50),
+    "orange": ("experience_watermelon", 60),
+}
+MAX_RECIPE_COST_KINDS = {
+    "green": 10,
+    "blue": 11,
+    "purple": 13,
+    "orange": 16,
 }
 MIN_ELEMENT_STONE_TOTAL = {"green": 1, "blue": 1, "purple": 2, "orange": 5}
 SUPPORTED_EQUIPMENT_STATS = {"hp", "force", "intellect", "defense", "agility", "luck", "troop_capacity"}
@@ -460,6 +472,7 @@ def test_blueprint_material_costs_enforce_collection_gates():
         stone_costs = {key: int(costs[key]) for key in ELEMENT_STONE_KEYS if key in costs}
 
         assert len(material_costs) >= 2, blueprint_key
+        assert len(costs) <= MAX_RECIPE_COST_KINDS[rarity], blueprint_key
         assert sum(material_costs.values()) >= MIN_FORGE_MATERIAL_TOTAL[(rarity, kind)], blueprint_key
         assert sum(stone_costs.values()) >= MIN_ELEMENT_STONE_TOTAL[rarity], blueprint_key
         assert "chunqiu_coin" not in costs, blueprint_key
@@ -468,70 +481,78 @@ def test_blueprint_material_costs_enforce_collection_gates():
             assert "gaolu" not in costs, blueprint_key
         elif rarity == "purple":
             assert int(costs.get("gaolu", 0)) >= 1, blueprint_key
+            assert "wood_essence" not in costs and "copper_essence" not in costs, blueprint_key
+            assert int(costs.get("xuan_tie_essence", 0)) >= 3, blueprint_key
         else:
             assert int(costs["gaolu"]) == orange_gaolu_costs[blueprint_key], blueprint_key
+            assert "wood_essence" not in costs and "copper_essence" not in costs, blueprint_key
+            assert int(costs.get("xuan_tie_essence", 0)) >= 10, blueprint_key
+
+        if kind == "device" and rarity in DEVICE_EXP_FRUIT_REQUIREMENTS:
+            fruit_key, expected_fruit_qty = DEVICE_EXP_FRUIT_REQUIREMENTS[rarity]
+            assert int(costs.get(fruit_key, 0)) == expected_fruit_qty, blueprint_key
+        else:
+            for fruit_key, _qty in DEVICE_EXP_FRUIT_REQUIREMENTS.values():
+                assert fruit_key not in costs, blueprint_key
+
+    for bp_key in ("blueprint_xiaoxingjiguanshu", "blueprint_tongchanjiguan", "blueprint_jiguanxiong"):
+        assert int(items[bp_key]["price"]) == 1000, bp_key
+    assert int(items["equip_taotieding"]["price"]) == 16000
 
     representative_costs = {
         "blueprint_xiaoweikaijia": {
-            "tiemu": 6,
-            "heiyuanshi": 9,
-            "jingangmei": 6,
+            "tiemu": 4,
+            "heiyuanshi": 5,
+            "jingangmei": 3,
             "zaozi": 6,
             "earth_stone": 3,
         },
         "blueprint_huxianpao": {
-            "zitanmu": 11,
-            "shuiqumu": 12,
-            "tiemu": 4,
-            "jingangmei": 4,
-            "paozi": 8,
-            "zaozi": 3,
+            "zitanmu": 7,
+            "shuiqumu": 10,
+            "paozi": 7,
             "gaolu": 2,
             "water_stone": 3,
         },
         "blueprint_taotieding": {
-            "tiemu": 12,
-            "heiyuanshi": 18,
-            "jingangmei": 15,
-            "paozi": 3,
+            "tiemu": 7,
+            "heiyuanshi": 10,
+            "jingangmei": 6,
             "zaozi": 12,
             "gaolu": 4,
-            "water_stone": 2,
-            "earth_stone": 3,
             "fire_stone": 3,
+            "earth_stone": 3,
         },
         "blueprint_feiyuan": {
-            "zitanmu": 17,
-            "shuiqumu": 22,
-            "tiemu": 15,
-            "heiyuanshi": 12,
-            "jingangmei": 12,
-            "paozi": 15,
-            "zaozi": 9,
+            "zitanmu": 16,
+            "shuiqumu": 27,
+            "tiemu": 10,
+            "paozi": 20,
+            "zaozi": 10,
             "gaolu": 7,
             "air_stone": 4,
-            "fire_stone": 3,
+            "water_stone": 3,
         },
         "blueprint_chixiaojifeng": {
-            "zitanmu": 15,
-            "shuiqumu": 10,
-            "tiemu": 20,
-            "heiyuanshi": 22,
-            "jingangmei": 22,
-            "paozi": 9,
+            "zitanmu": 14,
+            "shuiqumu": 12,
+            "tiemu": 12,
+            "heiyuanshi": 14,
+            "jingangmei": 11,
+            "paozi": 12,
             "zaozi": 15,
             "gaolu": 8,
             "fire_stone": 5,
             "air_stone": 3,
         },
         "blueprint_mojiajiguanren": {
-            "zitanmu": 15,
-            "shuiqumu": 10,
-            "tiemu": 27,
-            "heiyuanshi": 29,
-            "jingangmei": 27,
-            "paozi": 12,
-            "zaozi": 20,
+            "zitanmu": 14,
+            "shuiqumu": 16,
+            "tiemu": 16,
+            "heiyuanshi": 16,
+            "jingangmei": 12,
+            "paozi": 14,
+            "zaozi": 18,
             "gaolu": 10,
             "earth_stone": 3,
             "fire_stone": 3,

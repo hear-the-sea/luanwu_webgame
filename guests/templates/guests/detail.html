@@ -92,7 +92,7 @@
                     <div class="skill-slot-main">
                         <strong>技能位 {{ slot.index }}：</strong>
                         {% if slot.record %}
-                            <span><span class="rarity-text {{ slot.skill.rarity|rarity_class }}">{{ slot.skill.name }}</span> <span class="skill-kind-badge skill-kind-badge--{{ slot.skill.kind }}">{{ slot.skill.get_kind_display }}技能</span> — {{ slot.skill.description }}</span>
+                            <span><span class="rarity-text {{ slot.skill.rarity|rarity_class }}">{{ slot.skill.name }}</span> <span class="skill-kind-badge skill-kind-badge--{{ slot.skill.kind }}">{{ slot.skill.get_kind_display }}技能</span>{% if slot.is_suppressed %} <span class="tw-muted">（受「伐桂」影响已失效，可遗忘）</span>{% endif %} — {{ slot.skill.description }}</span>
                             {% if qixi_magpie and slot.skill.key == qixi_magpie.skill_key %}
                                 <div class="qixi-magpie-panel" data-qixi-progress="{{ qixi_magpie.progress }}" data-qixi-target="{{ qixi_magpie.target }}">
                                     <div class="qixi-magpie-header">
@@ -106,8 +106,6 @@
                                                     {% csrf_token %}
                                                     <button type="submit" class="tw-btn-primary tw-btn-sm">召唤织女</button>
                                                 </form>
-                                            {% else %}
-                                                <span class="qixi-magpie-hint">秋夕断鹊桥每次 +2，其余战斗 +1（竞技场限天下布武、围攻光明顶、金羽擂台；单场至多计 3 次）</span>
                                             {% endif %}
                                         {% endif %}
                                     </div>

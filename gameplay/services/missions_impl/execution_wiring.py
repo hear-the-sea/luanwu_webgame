@@ -33,6 +33,7 @@ def build_finalize_mission_dependencies(
             build_defense_report_if_needed,
             guest_template_rarity_rank_case=guest_template_rarity_rank_case,
             generate_sync_battle_report=generate_sync_battle_report,
+            logger=logger,
         ),
         "extract_report_guest_state": extract_report_guest_state,
         "select_guests_for_finalize": select_guests_for_finalize,

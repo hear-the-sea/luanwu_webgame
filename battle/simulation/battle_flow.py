@@ -297,6 +297,15 @@ def _execute_actor_turn(
         event_sink=passive_events,
         rng=rng,
     )
+    from ..support_effects import check_liangzhu_butterfly_triggers
+
+    passive_events.extend(
+        check_liangzhu_butterfly_triggers(
+            attacker_team,
+            defender_team,
+            battle_engine_version=battle_engine_version,
+        )
+    )
     _append_passive_events(events, passive_events)
     consume_active_status_effects(actor, active_statuses)
     consume_active_support_effects(actor, active_support)
@@ -412,6 +421,24 @@ def simulate_battle(
             rng=rng,
         )
         _append_passive_events(battle_start_events, passive_events)
+    from ..support_effects import initialize_liangzhu_battle_effects, initialize_wugang_battle_effects
+
+    _append_passive_events(
+        battle_start_events,
+        initialize_liangzhu_battle_effects(
+            attacker_units,
+            defender_units,
+            battle_engine_version=battle_engine_version,
+        ),
+    )
+    _append_passive_events(
+        battle_start_events,
+        initialize_wugang_battle_effects(
+            attacker_units,
+            defender_units,
+            battle_engine_version=battle_engine_version,
+        ),
+    )
     if battle_engine_version == CURRENT_BATTLE_ENGINE_VERSION:
         priority_rounds, next_round_start = resolve_priority_phases(attacker_units, defender_units, rng)
     else:

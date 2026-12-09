@@ -68,7 +68,12 @@ from guests.rarity import GUEST_RARITY_ORDER
 from guests.services.custom_guest import CUSTOM_GUEST_TEMPLATE_KEYS
 from guests.services.equipment_stats import apply_set_bonuses, apply_template_stats_to_guest, slot_capacity
 from guests.services.recruitment_guests import build_recruitment_custom_name, create_guest_from_template
-from guests.services.skills import assert_guest_meets_skill_requirements, collect_non_equipment_skill_attributes
+from guests.services.skills import (
+    NO_ACTIVE_SKILL_PASSIVE_KEYS,
+    assert_guest_meets_skill_requirements,
+    collect_non_equipment_skill_attributes,
+    is_unforgettable_skill,
+)
 from guests.services.training import auto_allocate_bot_manor_guest_points_locked, auto_allocate_guest_attribute_points
 
 from .ladder_core import (
@@ -794,12 +799,14 @@ def _skill_meets_guest_requirements(
     guest: Guest,
     *,
     non_equipment_attributes: dict[str, int] | None = None,
+    learned_skill_keys: set[str] | None = None,
 ) -> bool:
     try:
         assert_guest_meets_skill_requirements(
             guest,
             skill,
             non_equipment_attributes=non_equipment_attributes,
+            learned_skill_keys=learned_skill_keys,
         )
     except GuestNotRequirementError:
         return False
@@ -936,12 +943,16 @@ def _sync_guest_skills_compliant(
     allowed_ids = {int(s.pk) for s in skill_pool}
     changed = 0
 
-    # 0. 先清理任何任务/活动/BOSS专属技能或非技能书来源的违规技能，避免历史遗留污染战报
+    # 0. 先清理任何任务/活动/BOSS专属技能、非技能书来源违规技能，以及携带「伐桂」门客的历史残留主动技
+    forbids_active_skills = any(str(link.skill.key or "") in NO_ACTIVE_SKILL_PASSIVE_KEYS for link in current_links)
     kept_links: list[GuestSkill] = []
     for link in current_links:
         skill_key = str(link.skill.key or "")
-        is_disallowed = not is_virtual_player_skill_allowed(skill_key) or (
-            bool(allowed_ids) and int(link.skill_id) not in allowed_ids and link.source != GuestSkill.Source.TEMPLATE
+        is_protected = link.source == GuestSkill.Source.TEMPLATE or is_unforgettable_skill(link.skill)
+        is_disallowed = not is_protected and (
+            not is_virtual_player_skill_allowed(skill_key)
+            or (bool(allowed_ids) and int(link.skill_id) not in allowed_ids)
+            or (forbids_active_skills and str(link.skill.kind or "active") == "active")
         )
         if is_disallowed:
             link.delete()
@@ -950,9 +961,13 @@ def _sync_guest_skills_compliant(
             kept_links.append(link)
     current_links = kept_links
 
-    # 常驻新秀若历史残留过多虚拟技能（或超过档位上限），优先裁剪多余虚拟技能自愈，保留模板自带技能
+    # 常驻新秀若历史残留过多虚拟技能（或超过档位上限），优先裁剪多余虚拟技能自愈，保留模板自带与不可遗忘技能
     if is_rookie and len(current_links) > max_slots:
-        virtual_links = [lk for lk in current_links if lk.source != GuestSkill.Source.TEMPLATE]
+        virtual_links = [
+            lk
+            for lk in current_links
+            if lk.source != GuestSkill.Source.TEMPLATE and not is_unforgettable_skill(lk.skill)
+        ]
         virtual_links.sort(key=lambda lk: (-_rarity_rank(str(lk.skill.rarity)), -int(lk.skill.base_power), -int(lk.pk)))
         excess = len(current_links) - max_slots
         for link in virtual_links[:excess]:
@@ -971,13 +986,19 @@ def _sync_guest_skills_compliant(
         return _finish_skill_sync()
 
     owned_ids = {int(link.skill_id) for link in current_links}
+    owned_keys = {str(link.skill.key or "") for link in current_links}
     non_equipment_attrs = collect_non_equipment_skill_attributes(guest)
     eligible = [
         s
         for s in skill_pool
         if int(s.pk) not in owned_ids
         and _rarity_rank(str(s.rarity)) <= max_skill_rank
-        and _skill_meets_guest_requirements(s, guest, non_equipment_attributes=non_equipment_attrs)
+        and _skill_meets_guest_requirements(
+            s,
+            guest,
+            non_equipment_attributes=non_equipment_attrs,
+            learned_skill_keys=owned_keys,
+        )
     ]
     if not eligible:
         return _finish_skill_sync()
@@ -1009,9 +1030,14 @@ def _sync_guest_skills_compliant(
             changed += 1
         return _finish_skill_sync()
 
-    # 2. 技能位已满且未触顶战力时：优先升阶低品旧技能；高分位同时温和纠偏同品错配技能
-    if not power_capped and current_links:
-        weakest_link = min(current_links, key=lambda lk: (_rarity_rank(str(lk.skill.rarity)), int(lk.skill.base_power)))
+    # 2. 技能位已满且未触顶战力时：优先升阶低品旧技能（永不替换模板自带或不可遗忘专属技能）；高分位同时温和纠偏同品错配技能
+    replaceable_links = [
+        lk for lk in current_links if lk.source != GuestSkill.Source.TEMPLATE and not is_unforgettable_skill(lk.skill)
+    ]
+    if not power_capped and replaceable_links and len(current_links) <= max_slots:
+        weakest_link = min(
+            replaceable_links, key=lambda lk: (_rarity_rank(str(lk.skill.rarity)), int(lk.skill.base_power))
+        )
         weakest_rank = _rarity_rank(str(weakest_link.skill.rarity))
         upgrades = [s for s in eligible if _rarity_rank(str(s.rarity)) > weakest_rank]
         if upgrades:
@@ -1031,11 +1057,7 @@ def _sync_guest_skills_compliant(
             )
             changed += 1
         elif use_role_preference:
-            mismatched_links = [
-                lk
-                for lk in current_links
-                if lk.source != GuestSkill.Source.TEMPLATE and _is_skill_mismatched_for_guest(lk.skill, guest)
-            ]
+            mismatched_links = [lk for lk in replaceable_links if _is_skill_mismatched_for_guest(lk.skill, guest)]
             if mismatched_links:
                 target_link = min(
                     mismatched_links,
@@ -1183,6 +1205,26 @@ def _pick_guest_template(
     return None
 
 
+def _ensure_ladder_guest_avatar(guest: Guest) -> None:
+    """为无模板头像或按性别选图的基础门客补齐实例头像（独立确定性 RNG，不扰动成长随机流）。"""
+    from guests.avatar import prepare_guest_avatar_asset, uses_instance_avatar_generation
+
+    if guest.avatar_asset_key:
+        return
+    template = guest.template
+    if template.avatar and not uses_instance_avatar_generation(template.key):
+        return
+    asset_key = prepare_guest_avatar_asset(
+        archetype=guest.archetype,
+        gender=guest.gender,
+        rng=random.Random(f"ladder-guest-avatar:{guest.pk}"),
+        template_key=template.key,
+    )
+    if asset_key:
+        guest.avatar_asset_key = asset_key
+        guest.save(update_fields=["avatar_asset_key"])
+
+
 def _grow_single_dedicated_rival(
     *,
     manor_id: int,
@@ -1314,6 +1356,7 @@ def _grow_single_dedicated_rival(
                 grant_skills=True,
                 save=True,
             )
+            _ensure_ladder_guest_avatar(new_guest)
             owned_template_ids.add(int(picked_tpl.pk))
             existing_guests.append(new_guest)
             actions += 1
@@ -1361,6 +1404,7 @@ def _grow_single_dedicated_rival(
                             grant_skills=True,
                             save=True,
                         )
+                        _ensure_ladder_guest_avatar(fresh)
                         if old_level > 1:
                             apply_training_completion(fresh, levels_gained=min(old_level - 1, max(1, target_level - 1)))
                             auto_allocate_guest_attribute_points(fresh)

@@ -336,3 +336,84 @@ def test_backfill_supports_black_template_curated_avatar_and_rejects_unlisted_di
 
     assert guest.avatar_asset_key == get_guest_avatar_asset_name("black/29-08_女辎重兵.png")
     assert ensure_guest_avatar_asset("other/29-08_女辎重兵.png") == ""
+
+
+@pytest.mark.django_db
+def test_conversion_template_reuse_and_migration_0111_sync_source_avatar(avatar_manor):
+    from importlib import import_module
+    from types import SimpleNamespace
+
+    from django.apps import apps
+    from django.db import connection
+
+    from gameplay.services.inventory.guest_reset_helpers import _get_or_create_rarity_conversion_template
+    from guests.constants import RARITY_CONVERSION_TEMPLATE_KEY_PREFIX
+
+    source = GuestTemplate.objects.create(
+        key="hero_avatar_sync_source",
+        name="石绣云",
+        rarity="green",
+        archetype="civil",
+        recruitable=True,
+        avatar="guests/monkey_wen_female10.webp",
+    )
+    stale_conv = GuestTemplate.objects.create(
+        key=f"{RARITY_CONVERSION_TEMPLATE_KEY_PREFIX}blue_{source.pk}",
+        name="石绣云",
+        rarity="blue",
+        archetype="civil",
+        recruitable=False,
+        avatar="",
+    )
+    source_stale = GuestTemplate.objects.create(
+        key="hero_avatar_sync_stale",
+        name="鲍三娘",
+        rarity="blue",
+        archetype="military",
+        recruitable=True,
+        avatar="guests/monkey_wu_female3.webp",
+    )
+    outdated_conv = GuestTemplate.objects.create(
+        key=f"{RARITY_CONVERSION_TEMPLATE_KEY_PREFIX}purple_{source_stale.pk}",
+        name="鲍三娘",
+        rarity="purple",
+        archetype="military",
+        recruitable=False,
+        avatar="guests/old_random.webp",
+    )
+
+    # 存量未易容转换门客身上因旧空模板写入的随机 avatar_asset_key 应被清理，已易容门客保持不变
+    plain_conv_guest = Guest.objects.create(
+        manor=avatar_manor,
+        template=stale_conv,
+        avatar_asset_key="guests/stale_random_fallback.webp",
+    )
+    disguised_conv_guest = Guest.objects.create(
+        manor=avatar_manor,
+        template=stale_conv,
+        avatar_asset_key="guests/custom_disguise.webp",
+        original_avatar_asset_key="guests/monkey_wen_female10.webp",
+        super_disguise_applied=True,
+    )
+
+    migration = import_module("guests.migrations.0111_sync_conversion_template_avatars")
+    schema = SimpleNamespace(connection=connection)
+    for _ in range(2):
+        migration.sync_rarity_conversion_avatars(apps, schema)
+
+    stale_conv.refresh_from_db()
+    outdated_conv.refresh_from_db()
+    plain_conv_guest.refresh_from_db()
+    disguised_conv_guest.refresh_from_db()
+    assert stale_conv.avatar.name == "guests/monkey_wen_female10.webp"
+    assert outdated_conv.avatar.name == "guests/monkey_wu_female3.webp"
+    assert plain_conv_guest.avatar_asset_key == ""
+    assert disguised_conv_guest.avatar_asset_key == "guests/custom_disguise.webp"
+
+    # 复用已有转换模板时，若源模板头像后续更新，也应同步更新转换模板头像。
+    source.avatar = "guests/monkey_wen_female9.webp"
+    source.save(update_fields=["avatar"])
+    guest = Guest.objects.create(manor=avatar_manor, template=source)
+    reused = _get_or_create_rarity_conversion_template(guest, target_rarity="blue")
+    assert reused.pk == stale_conv.pk
+    assert reused.avatar.name == "guests/monkey_wen_female9.webp"

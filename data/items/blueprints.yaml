@@ -296,7 +296,7 @@ items:
     subcategory: forge_blueprint
     rarity: green
     tradeable: true
-    price: 18000
+    price: 1000
     storage_space: 50
     is_usable: false
     image: blueprint_xiaoxingjiguanshu.png
@@ -309,7 +309,7 @@ items:
     subcategory: forge_blueprint
     rarity: green
     tradeable: true
-    price: 18000
+    price: 1000
     storage_space: 50
     is_usable: false
     image: blueprint_tongchanjiguan.png
@@ -322,7 +322,7 @@ items:
     subcategory: forge_blueprint
     rarity: green
     tradeable: true
-    price: 18000
+    price: 1000
     storage_space: 50
     is_usable: false
     image: blueprint_jiguanxiong.png

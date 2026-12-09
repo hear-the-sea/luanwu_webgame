@@ -113,16 +113,22 @@ SKILL_POOLS: dict[str, dict[str, tuple[tuple[str, ...], tuple[str, ...]]]] = {
         ),
     },
     "blue_early": {
-        "military": (("fatal_chain_sword", "thunder_control"), ("iron_wall_heart", "draw_enemy_blades")),
+        "military": (
+            ("fatal_chain_sword", "red_lotus_dance", "thunder_control"),
+            ("iron_wall_heart", "draw_enemy_blades"),
+        ),
         "civil": (
             ("flower_rain", "soul_erode", "taiyi_wind", "dragon_break_curse"),
             ("steadfast_planning", "iron_wall_heart"),
         ),
     },
     "blue_full": {
-        "military": (("fatal_chain_sword", "thunder_control"), ("last_chance_revival", "iron_wall_heart")),
+        "military": (
+            ("fatal_chain_sword", "red_lotus_dance", "thunder_control"),
+            ("last_chance_revival", "iron_wall_heart"),
+        ),
         "civil": (
-            ("thunder_nine_heavens", "tangseng_sermon", "red_lotus_dance", "flower_rain"),
+            ("tangseng_sermon", "thunder_nine_heavens", "flower_rain"),
             ("steadfast_planning", "last_chance_revival", "iron_wall_heart"),
         ),
     },
@@ -132,7 +138,7 @@ SKILL_POOLS: dict[str, dict[str, tuple[tuple[str, ...], tuple[str, ...]]]] = {
             ("desperate_beast", "last_chance_revival", "iron_wall_heart"),
         ),
         "civil": (
-            ("five_thunder_descent", "thunder_nine_heavens", "red_lotus_dance"),
+            ("five_thunder_descent", "tangseng_sermon", "thunder_nine_heavens"),
             ("comrade_command", "steadfast_planning", "last_chance_revival"),
         ),
     },
@@ -853,7 +859,7 @@ def main():
     parser.add_argument("--pilot", action="store_true")
     parser.add_argument("--mission", action="append")
     parser.add_argument("--workers", type=int, default=1)
-    parser.add_argument("--output", default="reports/mission_difficulty_simulation_20261205.json")
+    parser.add_argument("--output", default="reports/mission_difficulty_simulation_20261209.json")
     parser.add_argument("--from-report", action="store_true")
     parser.add_argument("--ratings-output", default="data/mission_difficulty_ratings.json")
     args = parser.parse_args()
@@ -886,6 +892,7 @@ def main():
         "data/troop_templates.yaml",
         "data/technology_templates.yaml",
         "gameplay/services/city_defense_rules.py",
+        "guests/services/skills.py",
     ]
     sources += [str(path.relative_to(ROOT)) for path in sorted((ROOT / "data/guests").glob("*.yaml"))]
     sources += [str(path.relative_to(ROOT)) for path in sorted((ROOT / "battle").rglob("*.py"))]

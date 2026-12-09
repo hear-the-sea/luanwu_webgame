@@ -1493,7 +1493,7 @@ skills:
   - key: zhinv_cloud_brocade
     name: 云锦织霞
     rarity: purple
-    description: 织出流霞云锦攻向随机一名敌人，造成基于智力的策略伤害，同时为我方当前生命比例最低的存活门客（含自身）施加「云锦护佑」（所受伤害降低10%，持续2回合）并回复气血（上限5%最大生命）。若牛郎在队且存活，优先对牛郎释放，减伤提升至15%且气血回复上限提高至8%；重复触发可刷新护佑回合数并继续回血。
+    description: 指尖裁霞织锦，流光破阵袭向一名敌人，造成基于智力的策略伤害；同时以云锦护持己方气血比例最低的存活门客（含自身），使其两回合内所受伤害降低并回复少量气血。若牛郎在阵且存活，则相和施展「鹊桥同心·云锦护佑」优先对其施展，减伤与回血俱有增益。
     kind: active
     damage_formula:
       base: 1370
@@ -1517,3 +1517,42 @@ skills:
           heal_hp_cap: 0.05
           bond_heal_mult: 1.6
           bond_heal_hp_cap: 0.08
+
+  # ---------- 梁祝专属门客自带技能（不可遗忘）----------
+  - key: liang_shanbo_pavilion_escort
+    name: 十八相送
+    rarity: blue
+    description: 凝策攻向一名敌人，造成基于智力与防御的策略伤害，同时为我方防御最低的存活门客（祝英台在队且存活时锁定祝英台）施加2回合「长亭相护」：当梁山伯生命高于25%时，代其分担30%所受伤害；重复触发可刷新持续回合。
+    kind: active
+    damage_formula:
+      base: 980
+      ally:
+        intellect: 6.8
+        defense: 1.8
+        luck: 0.45
+      enemy:
+        defense: 0.25
+        intellect: 0.2
+    targets: 1
+    passive_config:
+      active:
+        support_effect: liang_shanbo_pavilion_escort
+        support_params:
+          duration_rounds: 2
+          share_ratio: 0.3
+          min_protector_hp_ratio: 0.25
+
+  - key: zhu_yingtai_butterfly_transcendence
+    name: 化蝶
+    rarity: purple
+    description: 战斗开始获得3层「情切」（最多3层）；每当梁山伯通过「长亭相护」替自己分担伤害时积累1层「情切」，释放主动技能时耗尽全部层数，每层使本次技能伤害提升8%。当梁山伯与祝英台同时出战且任一人率先阵亡时，另一名存活者立刻触发「梁祝·化蝶」，净化自身全部异常状态并回复30%最大生命，余下整场战斗伤害提升15%、运势提升30（每场战斗至多触发一次）。
+    kind: passive
+    passive_config: {}
+
+  # ---------- 吴刚专属门客自带技能（不可遗忘）----------
+  - key: wu_gang_axe_cleave
+    name: 伐桂
+    rarity: blue
+    description: 久伐月桂只重刚猛一斧：无法释放主动技能（亦无法学习主动技能书），但普通攻击伤害翻倍（×2）。
+    kind: passive
+    passive_config: {}

@@ -30,10 +30,21 @@ _QIZHENG_ZHENG_KEY = "_qizheng_zheng"
 _QIZHENG_HEAL_ROUND_KEY = "_qizheng_heal_round"
 _ZHINV_BROCADE_DR_KEY = "_zhinv_brocade_dr"
 _NIULANG_BOND_DMG_KEY = "_niulang_bond_dmg"
+_LIANG_ESCORT_KEY = "_liang_pavilion_escort"
+_BUTTERFLY_STACKS_KEY = "_zhu_butterfly_stacks"
+_BUTTERFLY_SKILL_BURST_KEY = "_zhu_butterfly_skill_burst"
+_BUTTERFLY_TRANSCEND_AURA_KEY = "_liangzhu_butterfly_aura"
+_BUTTERFLY_PAIR_KEY = "_liangzhu_bond_pair"
 _CEYIN_WEIGHT_SOURCE_KEY = "ceyin_mark"
 
 NIULANG_TEMPLATE_KEY = "orig_niulang"
 ZHINV_TEMPLATE_KEY = "orig_zhinv"
+LIANG_SHANBO_TEMPLATE_KEY = "orig_liang_shanbo"
+ZHU_YINGTAI_TEMPLATE_KEY = "orig_zhu_yingtai"
+LIANG_SHANBO_SKILL_KEY = "liang_shanbo_pavilion_escort"
+ZHU_YINGTAI_SKILL_KEY = "zhu_yingtai_butterfly_transcendence"
+WU_GANG_TEMPLATE_KEY = "myth_moon_wu_gang"
+WU_GANG_SKILL_KEY = "wu_gang_axe_cleave"
 
 DEFAULT_NIULANG_BOND_ALLY_DMG_BONUS = 0.12
 DEFAULT_NIULANG_BOND_ALLY_DURATION_ACTIONS = 1
@@ -46,6 +57,18 @@ DEFAULT_ZHINV_HEAL_INT_MULT = 2.2
 DEFAULT_ZHINV_HEAL_HP_CAP = 0.05
 DEFAULT_ZHINV_BOND_HEAL_MULT = 1.6
 DEFAULT_ZHINV_BOND_HEAL_HP_CAP = 0.08
+
+DEFAULT_LIANG_ESCORT_DURATION_ROUNDS = 2
+DEFAULT_LIANG_ESCORT_SHARE_RATIO = 0.30
+DEFAULT_LIANG_ESCORT_MIN_HP_RATIO = 0.25
+
+DEFAULT_BUTTERFLY_INITIAL_STACKS = 3
+DEFAULT_BUTTERFLY_MAX_STACKS = 3
+DEFAULT_BUTTERFLY_DMG_PER_STACK = 0.08
+DEFAULT_BUTTERFLY_DEATH_HEAL_RATIO = 0.30
+DEFAULT_BUTTERFLY_DEATH_DMG_BONUS = 0.15
+DEFAULT_BUTTERFLY_DEATH_LUCK_BONUS = 30.0
+DEFAULT_WU_GANG_NORMAL_ATTACK_MULT = 2.0
 
 # ============ 默认数值常量 ============
 
@@ -181,17 +204,25 @@ def mark_active_skill_cooldown(actor: Any, skill: dict[str, Any]) -> None:
 
 
 def get_effective_luck(unit: Any) -> float:
-    """获取包含【出奇】临时运势加成后的有效运势（上限 300）。"""
+    """获取包含【出奇】与【梁祝·化蝶】运势加成后的有效运势（上限 300）。"""
 
     raw_luck = getattr(unit, "luck", None)
     base_luck = max(1.0, float(50.0 if raw_luck is None else raw_luck))
     state = getattr(unit, "battle_state", None)
+    total_bonus = 0.0
     if isinstance(state, dict):
         qi = state.get(_QIZHENG_QI_KEY)
         if isinstance(qi, dict) and int(qi.get("active", 0) or 0) > 0:
             luck_bonus = float(qi.get("luck_bonus", 0.0) or 0.0)
             if luck_bonus > 0:
-                return min(LUCK_HARD_CAP, base_luck + luck_bonus)
+                total_bonus += luck_bonus
+        aura = state.get(_BUTTERFLY_TRANSCEND_AURA_KEY)
+        if isinstance(aura, dict):
+            aura_luck = float(aura.get("luck_bonus", 0.0) or 0.0)
+            if aura_luck > 0:
+                total_bonus += aura_luck
+    if total_bonus > 0:
+        return min(LUCK_HARD_CAP, base_luck + total_bonus)
     return base_luck
 
 
@@ -214,24 +245,36 @@ def _combined_support_dr_multiplier(unit: Any) -> float:
 
 
 def apply_support_outgoing_damage(actor: Any, target: Any, damage: float) -> float:
-    """应用【出奇】与【鹊桥同心】的增伤乘区（对护院减半）。"""
+    """应用【出奇】【鹊桥同心】及【化蝶·情切/梁祝·化蝶】的增伤乘区。"""
 
     if damage <= 0:
         return 0.0
     state = getattr(actor, "battle_state", None)
     if not isinstance(state, dict):
         return damage
-    total_bonus = 0.0
+    troop_halved_bonus = 0.0
     for key in (_QIZHENG_QI_KEY, _NIULANG_BOND_DMG_KEY):
         payload = state.get(key)
         if isinstance(payload, dict) and int(payload.get("active", 0) or 0) > 0:
             bonus = float(payload.get("dmg_bonus", 0.0) or 0.0)
             if bonus > 0:
-                total_bonus += bonus
+                troop_halved_bonus += bonus
+    if troop_halved_bonus > 0 and getattr(target, "kind", "") == "troop":
+        troop_halved_bonus *= 0.5
+
+    full_bonus = 0.0
+    burst_bonus = float(state.get(_BUTTERFLY_SKILL_BURST_KEY, 0.0) or 0.0)
+    if burst_bonus > 0:
+        full_bonus += burst_bonus
+    aura = state.get(_BUTTERFLY_TRANSCEND_AURA_KEY)
+    if isinstance(aura, dict):
+        aura_dmg = float(aura.get("dmg_bonus", 0.0) or 0.0)
+        if aura_dmg > 0:
+            full_bonus += aura_dmg
+
+    total_bonus = troop_halved_bonus + full_bonus
     if total_bonus <= 0:
         return damage
-    if getattr(target, "kind", "") == "troop":
-        total_bonus *= 0.5
     return damage * (1.0 + total_bonus)
 
 
@@ -308,6 +351,19 @@ def advance_support_effects_for_round(
                 brocade["rounds_left"] = max(0, int(brocade.get("rounds_left", 0) or 0) - 1)
             if int(brocade.get("rounds_left", 0) or 0) <= 0:
                 state.pop(_ZHINV_BROCADE_DR_KEY, None)
+
+        escort = state.get(_LIANG_ESCORT_KEY)
+        if isinstance(escort, dict):
+            applied_round = int(escort.get("applied_round", 0) or 0)
+            if round_no > applied_round:
+                escort["rounds_left"] = max(0, int(escort.get("rounds_left", 0) or 0) - 1)
+            protector = escort.get("protector")
+            if (
+                int(escort.get("rounds_left", 0) or 0) <= 0
+                or protector is None
+                or int(getattr(protector, "hp", 0) or 0) <= 0
+            ):
+                state.pop(_LIANG_ESCORT_KEY, None)
 
         for key in (_QIZHENG_QI_KEY, _QIZHENG_ZHENG_KEY, _NIULANG_BOND_DMG_KEY):
             payload = state.get(key)
@@ -847,6 +903,521 @@ def _apply_zhinv_cloud_brocade(
     return [event]
 
 
+def _is_liang_shanbo_unit(unit: Any) -> bool:
+    return getattr(unit, "kind", "") == "guest" and (
+        getattr(unit, "template_key", "") == LIANG_SHANBO_TEMPLATE_KEY
+        or _unit_has_skill_key(unit, LIANG_SHANBO_SKILL_KEY)
+    )
+
+
+def _is_zhuyingtai_unit(unit: Any) -> bool:
+    return getattr(unit, "kind", "") == "guest" and (
+        getattr(unit, "template_key", "") == ZHU_YINGTAI_TEMPLATE_KEY
+        or _unit_has_skill_key(unit, ZHU_YINGTAI_SKILL_KEY)
+    )
+
+
+def _unit_has_huadie_passive(unit: Any) -> bool:
+    return _unit_has_skill_key(unit, ZHU_YINGTAI_SKILL_KEY)
+
+
+def unit_forbids_active_skills(
+    unit: Any,
+    *,
+    battle_engine_version: str = CURRENT_BATTLE_ENGINE_VERSION,
+) -> bool:
+    """判断单位是否因携带「伐桂」等专属被动而禁止在战斗中释放主动技能。"""
+
+    if battle_engine_version not in SUPPORT_ACTIVE_SKILLS_V15_ENGINE_VERSIONS:
+        return False
+    return _unit_has_skill_key(unit, WU_GANG_SKILL_KEY)
+
+
+def get_wu_gang_normal_attack_multiplier(
+    actor: Any,
+    *,
+    battle_engine_version: str = CURRENT_BATTLE_ENGINE_VERSION,
+) -> float:
+    """获取吴刚专属被动「伐桂」的普攻伤害倍率（v15 起生效，历史回放返回 1.0）。"""
+
+    if battle_engine_version not in SUPPORT_ACTIVE_SKILLS_V15_ENGINE_VERSIONS:
+        return 1.0
+    if _unit_has_skill_key(actor, WU_GANG_SKILL_KEY):
+        return DEFAULT_WU_GANG_NORMAL_ATTACK_MULT
+    return 1.0
+
+
+def initialize_wugang_battle_effects(
+    attacker_team: list["Combatant"],
+    defender_team: list["Combatant"],
+    *,
+    battle_engine_version: str = CURRENT_BATTLE_ENGINE_VERSION,
+) -> list[dict[str, Any]]:
+    """开战阶段记录吴刚专属被动「伐桂」生效提示，便于战报直观展示。"""
+
+    if battle_engine_version not in SUPPORT_ACTIVE_SKILLS_V15_ENGINE_VERSIONS:
+        return []
+
+    events: list[dict[str, Any]] = []
+    for unit in chain(alive(attacker_team), alive(defender_team)):
+        if unit.kind != "guest" or not _unit_has_skill_key(unit, WU_GANG_SKILL_KEY):
+            continue
+        detail = "无法释放主动技能，普通攻击伤害翻倍"
+        events.append(
+            {
+                "type": "passive",
+                "side": unit.side,
+                "unit": unit.name,
+                "target_name": unit.name,
+                "effect": "伐桂",
+                "source_actor": unit.name,
+                "source_guest_id": unit.guest_id,
+                "detail_message": detail,
+                "message": detail,
+                "unit_state": snapshot_unit_state(unit),
+            }
+        )
+    return events
+
+
+def _apply_liang_shanbo_pavilion_escort(
+    actor: "Combatant",
+    ally_team: list["Combatant"],
+    skill: dict[str, Any],
+) -> list[dict[str, Any]]:
+    """梁山伯「十八相送」伴生护持：为己方防御最低存活门客（祝英台在队且存活时锁定祝英台）挂2回合「长亭相护」。"""
+
+    living_allies = [unit for unit in alive(ally_team) if unit.kind == "guest" and unit is not actor]
+    if not living_allies:
+        return []
+
+    params = _resolve_active_option(skill, "support_params", {}) or {}
+    duration_rounds = int(params.get("duration_rounds", DEFAULT_LIANG_ESCORT_DURATION_ROUNDS))
+    share_ratio = float(params.get("share_ratio", DEFAULT_LIANG_ESCORT_SHARE_RATIO))
+    min_hp_ratio = float(params.get("min_protector_hp_ratio", DEFAULT_LIANG_ESCORT_MIN_HP_RATIO))
+
+    def _lowest_defense_key(unit: "Combatant") -> tuple[float, float, int]:
+        return (
+            float(getattr(unit, "defense", 0) or 0),
+            float(getattr(unit, "hp", 0) or 0),
+            int(getattr(unit, "combatant_slot", 0) or 0),
+        )
+
+    living_zhuyingtai = [unit for unit in living_allies if _is_zhuyingtai_unit(unit)]
+    target = (
+        min(living_zhuyingtai, key=_lowest_defense_key)
+        if living_zhuyingtai
+        else min(living_allies, key=_lowest_defense_key)
+    )
+
+    # 同一名梁山伯同一时间仅护持最新目标，避免无祝英台时同时替多名队友分担。
+    for ally in ally_team:
+        if ally is target:
+            continue
+        ally_state = getattr(ally, "battle_state", None)
+        if isinstance(ally_state, dict):
+            old_escort = ally_state.get(_LIANG_ESCORT_KEY)
+            if isinstance(old_escort, dict) and old_escort.get("protector") is actor:
+                ally_state.pop(_LIANG_ESCORT_KEY, None)
+
+    current_round = int(getattr(actor, "current_round", 0) or 0)
+    target_state = _state_payload(target)
+    existing = target_state.get(_LIANG_ESCORT_KEY)
+    existing_protector = existing.get("protector") if isinstance(existing, dict) else None
+    refreshed = (
+        isinstance(existing, dict)
+        and int(existing.get("rounds_left", 0) or 0) > 0
+        and existing_protector is actor
+        and int(getattr(existing_protector, "hp", 0) or 0) > 0
+    )
+    target_state[_LIANG_ESCORT_KEY] = {
+        "protector": actor,
+        "protector_name": actor.name,
+        "protector_guest_id": actor.guest_id,
+        "share_ratio": share_ratio,
+        "min_protector_hp_ratio": min_hp_ratio,
+        "rounds_left": (
+            max(int(existing.get("rounds_left", 0) or 0), duration_rounds)
+            if refreshed and isinstance(existing, dict)
+            else duration_rounds
+        ),
+        "applied_round": current_round,
+    }
+
+    share_pct = int(round(share_ratio * 100))
+    hp_pct = int(round(min_hp_ratio * 100))
+    refresh_prefix = "刷新护持，" if refreshed else ""
+    detail = f"{refresh_prefix}{actor.name}生命>{hp_pct}%时代为分担{share_pct}%所受伤害（持续 {duration_rounds} 回合）"
+    return [
+        {
+            "type": "passive",
+            "side": actor.side,
+            "unit": target.name,
+            "target_name": target.name,
+            "effect": "长亭相护",
+            "skill_label": "主动技能",
+            "source_actor": actor.name,
+            "source_guest_id": actor.guest_id,
+            "detail_message": detail,
+            "message": f"由 {actor.name} 施展：{detail}",
+            "unit_state": snapshot_unit_state(target),
+        }
+    ]
+
+
+def initialize_liangzhu_battle_effects(
+    attacker_team: list["Combatant"],
+    defender_team: list["Combatant"],
+    *,
+    battle_engine_version: str = CURRENT_BATTLE_ENGINE_VERSION,
+) -> list[dict[str, Any]]:
+    """开战阶段初始化祝英台「化蝶」开场 3 层「情切」及梁祝同队阵亡联动契约。"""
+
+    if battle_engine_version not in SUPPORT_ACTIVE_SKILLS_V15_ENGINE_VERSIONS:
+        return []
+
+    events: list[dict[str, Any]] = []
+    for team in (attacker_team, defender_team):
+        living_guests = [unit for unit in alive(team) if unit.kind == "guest"]
+        huadie_holders = [unit for unit in living_guests if _unit_has_huadie_passive(unit)]
+        for holder in huadie_holders:
+            state = _state_payload(holder)
+            state[_BUTTERFLY_STACKS_KEY] = {
+                "stacks": DEFAULT_BUTTERFLY_INITIAL_STACKS,
+                "max_stacks": DEFAULT_BUTTERFLY_MAX_STACKS,
+                "dmg_per_stack": DEFAULT_BUTTERFLY_DMG_PER_STACK,
+            }
+            pct = int(round(DEFAULT_BUTTERFLY_DMG_PER_STACK * 100))
+            detail = (
+                f"获得 {DEFAULT_BUTTERFLY_INITIAL_STACKS} 层「情切」"
+                f"（最多 {DEFAULT_BUTTERFLY_MAX_STACKS} 层，释放技能耗尽层数每层伤害+{pct}%）"
+            )
+            events.append(
+                {
+                    "type": "passive",
+                    "side": holder.side,
+                    "unit": holder.name,
+                    "target_name": holder.name,
+                    "effect": "化蝶·情切",
+                    "source_actor": holder.name,
+                    "source_guest_id": holder.guest_id,
+                    "detail_message": detail,
+                    "message": detail,
+                    "unit_state": snapshot_unit_state(holder),
+                }
+            )
+
+        living_liangs = [unit for unit in living_guests if _is_liang_shanbo_unit(unit)]
+        living_zhus = [unit for unit in huadie_holders if _is_zhuyingtai_unit(unit)]
+        paired_pairs: list[tuple[Combatant, Combatant]] = []
+        unmatched_liangs = list(living_liangs)
+        unmatched_zhus = list(living_zhus)
+        # 多玩家混编（合战/联合作战）优先配对同归属玩家的梁祝。
+        for liang in list(unmatched_liangs):
+            owner_id = getattr(liang, "owner_entry_id", None)
+            if owner_id is None:
+                continue
+            matched_zhu = next(
+                (z for z in unmatched_zhus if z is not liang and getattr(z, "owner_entry_id", None) == owner_id),
+                None,
+            )
+            if matched_zhu is not None:
+                paired_pairs.append((liang, matched_zhu))
+                unmatched_liangs.remove(liang)
+                unmatched_zhus.remove(matched_zhu)
+        for liang, zhu in zip(unmatched_liangs, unmatched_zhus):
+            if liang is not zhu:
+                paired_pairs.append((liang, zhu))
+        for liang, zhu in paired_pairs:
+            triggered_box = [False]
+            _state_payload(liang)[_BUTTERFLY_PAIR_KEY] = {
+                "partner": zhu,
+                "triggered_box": triggered_box,
+                "heal_ratio": DEFAULT_BUTTERFLY_DEATH_HEAL_RATIO,
+                "dmg_bonus": DEFAULT_BUTTERFLY_DEATH_DMG_BONUS,
+                "luck_bonus": DEFAULT_BUTTERFLY_DEATH_LUCK_BONUS,
+            }
+            _state_payload(zhu)[_BUTTERFLY_PAIR_KEY] = {
+                "partner": liang,
+                "triggered_box": triggered_box,
+                "heal_ratio": DEFAULT_BUTTERFLY_DEATH_HEAL_RATIO,
+                "dmg_bonus": DEFAULT_BUTTERFLY_DEATH_DMG_BONUS,
+                "luck_bonus": DEFAULT_BUTTERFLY_DEATH_LUCK_BONUS,
+            }
+    return events
+
+
+def consume_butterfly_stacks_for_skill(
+    actor: "Combatant",
+    *,
+    battle_engine_version: str = CURRENT_BATTLE_ENGINE_VERSION,
+) -> list[dict[str, Any]]:
+    """释放主动技能前耗尽全部「情切」层数，将每层 +8% 技能伤害加成挂载至本次技能段。"""
+
+    if battle_engine_version not in SUPPORT_ACTIVE_SKILLS_V15_ENGINE_VERSIONS:
+        return []
+    state = getattr(actor, "battle_state", None)
+    if not isinstance(state, dict):
+        return []
+    stack_payload = state.get(_BUTTERFLY_STACKS_KEY)
+    if not isinstance(stack_payload, dict):
+        return []
+    stacks = max(0, int(stack_payload.get("stacks", 0) or 0))
+    if stacks <= 0:
+        return []
+
+    dmg_per_stack = float(stack_payload.get("dmg_per_stack", DEFAULT_BUTTERFLY_DMG_PER_STACK) or 0.0)
+    total_bonus = stacks * dmg_per_stack
+    stack_payload["stacks"] = 0
+    state[_BUTTERFLY_SKILL_BURST_KEY] = total_bonus
+
+    pct = int(round(total_bonus * 100))
+    detail = f"耗尽 {stacks} 层「情切」，本次技能伤害+{pct}%"
+    return [
+        {
+            "type": "passive",
+            "side": actor.side,
+            "unit": actor.name,
+            "target_name": actor.name,
+            "effect": "化蝶·情切",
+            "source_actor": actor.name,
+            "source_guest_id": actor.guest_id,
+            "detail_message": detail,
+            "message": detail,
+            "unit_state": snapshot_unit_state(actor),
+        }
+    ]
+
+
+def clear_butterfly_skill_burst(actor: Any) -> None:
+    """技能段结束后立即清理本次「情切」增伤，避免泄露到紧随其后的普通攻击。"""
+
+    state = getattr(actor, "battle_state", None)
+    if isinstance(state, dict):
+        state.pop(_BUTTERFLY_SKILL_BURST_KEY, None)
+
+
+def resolve_pavilion_escort_damage_share(
+    target: "Combatant",
+    damage: int | float,
+    *,
+    target_team: list["Combatant"],
+    damage_source: Any | None = None,
+    share_source_kind: str = "direct",
+    battle_engine_version: str = CURRENT_BATTLE_ENGINE_VERSION,
+) -> tuple[int | float, list[dict[str, Any]], "Combatant | None", int]:
+    """结算「长亭相护」伤害分担：梁山伯血量 >25% 时替受护门客承担 30% 伤害。"""
+
+    if battle_engine_version not in SUPPORT_ACTIVE_SKILLS_V15_ENGINE_VERSIONS:
+        return damage, [], None, 0
+    if damage <= 0 or target.hp <= 0:
+        return damage, [], None, 0
+    state = getattr(target, "battle_state", None)
+    if not isinstance(state, dict):
+        return damage, [], None, 0
+    escort = state.get(_LIANG_ESCORT_KEY)
+    if not isinstance(escort, dict) or int(escort.get("rounds_left", 0) or 0) <= 0:
+        return damage, [], None, 0
+
+    protector = escort.get("protector")
+    if protector is None or protector is target or protector not in target_team:
+        return damage, [], None, 0
+    min_hp_ratio = float(escort.get("min_protector_hp_ratio", DEFAULT_LIANG_ESCORT_MIN_HP_RATIO))
+    protector_max_hp = max(1, int(getattr(protector, "max_hp", 0) or 0))
+    if protector.hp <= 0 or float(protector.hp) <= float(protector_max_hp) * min_hp_ratio:
+        return damage, [], None, 0
+
+    share_ratio = float(escort.get("share_ratio", DEFAULT_LIANG_ESCORT_SHARE_RATIO))
+    shared_raw = int(float(damage) * share_ratio)
+    if shared_raw <= 0:
+        return damage, [], None, 0
+
+    from .combat_math import troop_unit_hp
+    from .simulation.damage_application import _apply_unit_damage
+
+    shared_app = _apply_unit_damage(protector, shared_raw, troop_unit_hp)
+    remaining_damage = max(0.0, float(damage) - float(shared_raw))
+    if protector.hp <= 0:
+        state.pop(_LIANG_ESCORT_KEY, None)
+
+    defeated_suffix = "，力竭阵亡" if protector.hp <= 0 else ""
+    damage_kind_label = {
+        "reflect": "反震伤害",
+        "counter": "反击伤害",
+        "deferred_counter": "反击伤害",
+    }.get(share_source_kind, "伤害")
+    detail = f"替{target.name}分担{damage_kind_label}{defeated_suffix}"
+    event: dict[str, Any] = {
+        "type": "passive",
+        "skill_label": "护持效果",
+        "side": protector.side,
+        "unit": protector.name,
+        "target_name": protector.name,
+        "effect": "长亭相护",
+        "lost": shared_app.applied_damage,
+        "shared_source_kind": share_source_kind,
+        "source_actor": protector.name,
+        "source_guest_id": protector.guest_id,
+        "detail_message": detail,
+        "message": detail,
+        "unit_state": snapshot_unit_state(protector),
+    }
+    if damage_source is not None:
+        source_side = getattr(damage_source, "side", None)
+        if source_side in ("attacker", "defender"):
+            event["shared_from_side"] = source_side
+        source_guest_id = getattr(damage_source, "guest_id", None)
+        if source_guest_id is not None:
+            event["shared_from_guest_id"] = source_guest_id
+        source_owner_entry_id = getattr(damage_source, "owner_entry_id", None)
+        if source_owner_entry_id is not None:
+            event["shared_from_owner_entry_id"] = source_owner_entry_id
+        source_kind = getattr(damage_source, "kind", None)
+        if source_kind:
+            event["shared_from_kind"] = source_kind
+    if target.guest_id is not None:
+        event["protected_guest_id"] = target.guest_id
+    if target.template_key:
+        event["protected_template_key"] = target.template_key
+    if target.is_boss:
+        event["protected_is_boss"] = True
+    if shared_app.defeated:
+        event["protector_defeated"] = True
+    return remaining_damage, [event], protector, shared_app.applied_damage
+
+
+def record_pavilion_escort_after_hit(
+    target: "Combatant",
+    *,
+    protector: "Combatant | None",
+    shared_applied_damage: int,
+    battle_engine_version: str = CURRENT_BATTLE_ENGINE_VERSION,
+) -> list[dict[str, Any]]:
+    """梁山伯替祝英台分担伤害后，若祝英台存活且携带「化蝶」，积累 1 层「情切」（最多 3 层）。"""
+
+    if battle_engine_version not in SUPPORT_ACTIVE_SKILLS_V15_ENGINE_VERSIONS:
+        return []
+    if protector is None or shared_applied_damage <= 0 or target.hp <= 0:
+        return []
+    if not (_is_liang_shanbo_unit(protector) and _is_zhuyingtai_unit(target) and _unit_has_huadie_passive(target)):
+        return []
+
+    state = _state_payload(target)
+    stack_payload = state.get(_BUTTERFLY_STACKS_KEY)
+    if not isinstance(stack_payload, dict):
+        stack_payload = {
+            "stacks": 0,
+            "max_stacks": DEFAULT_BUTTERFLY_MAX_STACKS,
+            "dmg_per_stack": DEFAULT_BUTTERFLY_DMG_PER_STACK,
+        }
+        state[_BUTTERFLY_STACKS_KEY] = stack_payload
+
+    max_stacks = max(1, int(stack_payload.get("max_stacks", DEFAULT_BUTTERFLY_MAX_STACKS) or 0))
+    before = max(0, int(stack_payload.get("stacks", 0) or 0))
+    after = min(max_stacks, before + 1)
+    stack_payload["stacks"] = after
+    if after <= before:
+        return []
+
+    detail = f"{protector.name}替其分担伤害，积累 1 层「情切」（当前 {after}/{max_stacks} 层）"
+    return [
+        {
+            "type": "passive",
+            "side": target.side,
+            "unit": target.name,
+            "target_name": target.name,
+            "effect": "化蝶·情切",
+            "source_actor": target.name,
+            "source_guest_id": target.guest_id,
+            "detail_message": detail,
+            "message": detail,
+            "unit_state": snapshot_unit_state(target),
+        }
+    ]
+
+
+def check_liangzhu_butterfly_triggers(
+    attacker_team: list["Combatant"],
+    defender_team: list["Combatant"],
+    *,
+    battle_engine_version: str = CURRENT_BATTLE_ENGINE_VERSION,
+) -> list[dict[str, Any]]:
+    """当梁山伯与祝英台同时出战且任一人率先阵亡时，另一名存活者立刻触发「梁祝·化蝶」（每场至多一次）。"""
+
+    if battle_engine_version not in SUPPORT_ACTIVE_SKILLS_V15_ENGINE_VERSIONS:
+        return []
+
+    from .utils.status_effects import get_status_label
+
+    events: list[dict[str, Any]] = []
+    for unit in chain(attacker_team, defender_team):
+        state = getattr(unit, "battle_state", None)
+        if not isinstance(state, dict):
+            continue
+        pair = state.get(_BUTTERFLY_PAIR_KEY)
+        if not isinstance(pair, dict):
+            continue
+        triggered_box = pair.get("triggered_box")
+        if not isinstance(triggered_box, list) or not triggered_box or triggered_box[0]:
+            continue
+        if unit.hp > 0:
+            continue
+        survivor = pair.get("partner")
+        if survivor is None or survivor.hp <= 0:
+            continue
+
+        triggered_box[0] = True
+        pair["partner"] = None
+        survivor_state = _state_payload(survivor)
+        survivor_pair = survivor_state.get(_BUTTERFLY_PAIR_KEY)
+        if isinstance(survivor_pair, dict):
+            survivor_pair["partner"] = None
+        cleansed_labels = [
+            get_status_label(status_key)
+            for status_key, payload in list((getattr(survivor, "status_effects", None) or {}).items())
+            if isinstance(payload, dict)
+            and (int(payload.get("active", 0) or 0) > 0 or int(payload.get("pending", 0) or 0) > 0)
+        ]
+        if isinstance(getattr(survivor, "status_effects", None), dict):
+            survivor.status_effects.clear()
+
+        heal_ratio = float(pair.get("heal_ratio", DEFAULT_BUTTERFLY_DEATH_HEAL_RATIO))
+        dmg_bonus = float(pair.get("dmg_bonus", DEFAULT_BUTTERFLY_DEATH_DMG_BONUS))
+        luck_bonus = float(pair.get("luck_bonus", DEFAULT_BUTTERFLY_DEATH_LUCK_BONUS))
+
+        heal_target = max(1, int(round(max(1, int(survivor.max_hp)) * heal_ratio)))
+        healed = min(heal_target, max(0, int(survivor.max_hp) - int(survivor.hp)))
+        if healed > 0:
+            survivor.hp += healed
+
+        _state_payload(survivor)[_BUTTERFLY_TRANSCEND_AURA_KEY] = {
+            "dmg_bonus": dmg_bonus,
+            "luck_bonus": luck_bonus,
+        }
+
+        dmg_pct = int(round(dmg_bonus * 100))
+        luck_int = int(round(luck_bonus))
+        cleanse_part = f"净化{'、'.join(cleansed_labels)}" if cleansed_labels else "净化全部异常状态"
+        detail = f"{unit.name}率先阵亡，悲恸化蝶：{cleanse_part}，余下战斗伤害+{dmg_pct}%、运势+{luck_int}"
+        event: dict[str, Any] = {
+            "type": "passive",
+            "side": survivor.side,
+            "unit": survivor.name,
+            "target_name": survivor.name,
+            "effect": "梁祝·化蝶",
+            "source_actor": survivor.name,
+            "source_guest_id": survivor.guest_id,
+            "detail_message": detail,
+            "message": detail,
+            "unit_state": snapshot_unit_state(survivor),
+        }
+        if healed > 0:
+            event["healed"] = healed
+            event["effective_healed"] = healed
+        events.append(event)
+    return events
+
+
 def execute_support_active_skill(
     actor: "Combatant",
     skill: dict[str, Any],
@@ -866,6 +1437,8 @@ def execute_support_active_skill(
         return _apply_niulang_star_magpie(actor, ally_team, skill)
     if effect_type == "zhinv_cloud_brocade":
         return _apply_zhinv_cloud_brocade(actor, ally_team, skill)
+    if effect_type == "liang_shanbo_pavilion_escort":
+        return _apply_liang_shanbo_pavilion_escort(actor, ally_team, skill)
     return []
 
 

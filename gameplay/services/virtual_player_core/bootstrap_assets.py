@@ -11,6 +11,7 @@ from core.config import GUEST
 from gameplay.constants import BuildingKeys
 from gameplay.services.manor.core import calculate_building_capacity
 from guests.services.equipment_stats import slot_capacity
+from guests.services.skills import NO_ACTIVE_SKILL_PASSIVE_KEYS, UNFORGETTABLE_SKILL_KEYS
 from guests.utils.recruitment_utils import HERMIT_RARITY
 from guests.utils.recruitment_variance import apply_recruitment_variance
 
@@ -374,6 +375,11 @@ def _weighted_guest_choice(
     return weighted[-1][0]
 
 
+def _locked_initial_skills(template: GuestCatalogEntry) -> tuple[str, ...]:
+    locked = tuple(dict.fromkeys(key for key in template.initial_skill_keys if key in UNFORGETTABLE_SKILL_KEYS))
+    return locked[: int(GUEST.MAX_SKILL_SLOTS)]
+
+
 def _guest_arena_power(
     template: GuestCatalogEntry,
     attributes: GuestSeedAttributes,
@@ -511,9 +517,22 @@ def _rebalance_guests_within_arena_budget(
         entries: Sequence[GuestCatalogEntry],
     ) -> tuple[tuple[GuestSeedAttributes, ...], tuple[int, ...], int, int]:
         attrs = tuple(guest_seed_attributes(context, ordinal=idx + 1, template=tpl) for idx, tpl in enumerate(entries))
-        bases = tuple(_guest_arena_power(tpl, attr, level=1) for tpl, attr in zip(entries, attrs))
+        bases = tuple(
+            _guest_arena_power(tpl, attr, level=1, skill_keys=_locked_initial_skills(tpl))
+            for tpl, attr in zip(entries, attrs)
+        )
         rem = target_arena_power - sum(bases)
-        first_inc = _guest_arena_power(entries[0], attrs[0], level=max_guest_level) - bases[0] if entries else 0
+        first_inc = (
+            _guest_arena_power(
+                entries[0],
+                attrs[0],
+                level=max_guest_level,
+                skill_keys=_locked_initial_skills(entries[0]),
+            )
+            - bases[0]
+            if entries
+            else 0
+        )
         return attrs, bases, rem, first_inc
 
     non_repeatable_used = {entry.key for entry in selected if not _is_repeatable_bootstrap_guest(entry)}
@@ -713,18 +732,28 @@ def _guest_targets(
         if ordinal == 1:
             level = max_guest_level
         attributes = seed_attributes[index]
-        level_power = _guest_arena_power(template, attributes, level=level) - base_powers[index]
+        locked_skills = _locked_initial_skills(template)
+        level_power = (
+            _guest_arena_power(template, attributes, level=level, skill_keys=locked_skills) - base_powers[index]
+        )
         # Reserve every guest's initial strength before allocating level HP,
         # keeping the first core guest at the requested maximum level.
         if ordinal == 1 and level_power > remaining_level_power:
             raise BootstrapAssetPlanningError("guest maximum level exceeds the bootstrap arena cap")
         while level_power > remaining_level_power and level > 1:
             level -= 1
-            level_power = _guest_arena_power(template, attributes, level=level) - base_powers[index]
+            level_power = (
+                _guest_arena_power(template, attributes, level=level, skill_keys=locked_skills) - base_powers[index]
+            )
         remaining_level_power -= level_power
 
+        forbids_active = any(key in NO_ACTIVE_SKILL_PASSIVE_KEYS for key in template.initial_skill_keys)
         eligible_skills = [
-            skill for skill in catalog.skills if _skill_is_eligible(skill, level=level, attributes=attributes)
+            skill
+            for skill in catalog.skills
+            if _skill_is_eligible(skill, level=level, attributes=attributes)
+            and skill.key not in locked_skills
+            and (not forbids_active or str(skill.kind or "active").lower() != "active")
         ]
         eligible_skills.sort(
             key=lambda skill: (
@@ -740,13 +769,22 @@ def _guest_targets(
                 skill.key,
             )
         )
-        skill_target_count = min(
-            int(GUEST.MAX_SKILL_SLOTS),
-            1 + level // 20,
-            len(eligible_skills),
-        )
-        skill_keys = tuple(skill.key for skill in eligible_skills[:skill_target_count])
-        if any(key not in skill_by_key for key in skill_keys):
+        if locked_skills:
+            skill_target_count = min(
+                int(GUEST.MAX_SKILL_SLOTS),
+                max(len(locked_skills), 1 + level // 20),
+                len(locked_skills) + len(eligible_skills),
+            )
+            extra_count = max(0, skill_target_count - len(locked_skills))
+            skill_keys = locked_skills + tuple(skill.key for skill in eligible_skills[:extra_count])
+        else:
+            skill_target_count = min(
+                int(GUEST.MAX_SKILL_SLOTS),
+                1 + level // 20,
+                len(eligible_skills),
+            )
+            skill_keys = tuple(skill.key for skill in eligible_skills[:skill_target_count])
+        if any(key not in skill_by_key and key not in locked_skills for key in skill_keys):
             raise BootstrapAssetPlanningError("bootstrap selected an unknown skill")
         gear_keys = _gear_targets(
             context=context,
@@ -784,7 +822,7 @@ def _guest_targets(
         while extras_power > remaining_level_power and trimmed_gear:
             trimmed_gear.pop()
             extras_power = _extras_power(trimmed_gear, trimmed_skills)
-        while extras_power > remaining_level_power and trimmed_skills:
+        while extras_power > remaining_level_power and len(trimmed_skills) > len(locked_skills):
             trimmed_skills.pop()
             extras_power = _extras_power(trimmed_gear, trimmed_skills)
         gear_keys = tuple(trimmed_gear)

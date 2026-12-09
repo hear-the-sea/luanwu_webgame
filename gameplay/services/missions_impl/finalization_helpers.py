@@ -22,15 +22,131 @@ def _require_sequence_payload(raw: Any, *, field_name: str) -> List[Any]:
     return list(raw)
 
 
+def _build_offense_fallback_report(
+    locked_run: Any,
+    *,
+    generate_sync_battle_report: Callable[..., Any],
+    logger: Any = None,
+) -> Any:
+    """在进攻任务返程时若异步战报尚未生成，基于出发快照同步兜底补算战报。"""
+    from core.exceptions import GameError
+    from core.utils.db_locks import self_lock_targets
+    from guests.models import Guest
+
+    from ..battle_snapshots import (
+        InvalidBattleSnapshotError,
+        build_guest_battle_snapshots,
+        build_guest_snapshot_proxies,
+    )
+    from .launch_post_actions import build_defender_setup_and_drop_table
+    from .sync_report import _normalize_guest_configs, _normalize_mapping, _normalize_troop_loadout
+
+    loadout = _normalize_troop_loadout(getattr(locked_run, "troop_loadout", None))
+    raw_snapshots = getattr(locked_run, "guest_snapshots", None) or []
+    battle_guests: List[Any] = []
+    if raw_snapshots:
+        try:
+            battle_guests = build_guest_snapshot_proxies(raw_snapshots, include_guest_identity=True)
+        except InvalidBattleSnapshotError:
+            if logger is not None:
+                logger.error(
+                    "任务返程兜底解析出发门客快照失败，尝试回退任务关联门客: run_id=%s manor_id=%s",
+                    locked_run.id,
+                    getattr(locked_run, "manor_id", None),
+                    extra={"degraded": True, "component": "mission_offense_report_fallback", "run_id": locked_run.id},
+                    exc_info=True,
+                )
+    if not battle_guests:
+        guests_rel = getattr(locked_run, "guests", None)
+        if guests_rel is not None:
+            qs = guests_rel.select_related("template").prefetch_related("skills", "gear_items__template").order_by("id")
+            if hasattr(qs, "select_for_update"):
+                qs = qs.select_for_update(of=self_lock_targets())
+            live_guests = list(qs)
+            if live_guests and all(isinstance(guest, Guest) for guest in live_guests):
+                # 冻结为只读战斗快照代理，避免兜底战斗前触发 live Guest 的 recover_guest_hp 写副作用。
+                battle_guests = build_guest_snapshot_proxies(
+                    build_guest_battle_snapshots(live_guests, include_identity=True),
+                    include_guest_identity=True,
+                )
+            else:
+                battle_guests = live_guests
+
+    if not battle_guests:
+        if logger is not None:
+            logger.error(
+                "任务返程时进攻战报缺失且无可用门客，跳过兜底补算: run_id=%s manor_id=%s",
+                locked_run.id,
+                getattr(locked_run, "manor_id", None),
+                extra={"degraded": True, "component": "mission_offense_report_fallback", "run_id": locked_run.id},
+            )
+        return None
+
+    defender_setup, drop_table = build_defender_setup_and_drop_table(
+        locked_run.mission,
+        loadout,
+        normalize_guest_configs=_normalize_guest_configs,
+        normalize_mapping=_normalize_mapping,
+        now=getattr(locked_run, "started_at", None),
+    )
+    if logger is not None:
+        logger.warning(
+            "任务返程时进攻战报缺失，执行同步兜底补算: run_id=%s manor_id=%s mission=%s",
+            locked_run.id,
+            getattr(locked_run, "manor_id", None),
+            getattr(locked_run.mission, "key", ""),
+            extra={"degraded": True, "component": "mission_offense_report_fallback", "run_id": locked_run.id},
+        )
+    try:
+        report = generate_sync_battle_report(
+            manor=locked_run.manor,
+            mission=locked_run.mission,
+            guests=battle_guests,
+            loadout=loadout,
+            defender_setup=defender_setup,
+            drop_table=drop_table,
+            travel_seconds=int(getattr(locked_run, "travel_time", 0) or 0),
+            seed=None,
+            validate_attacker_troop_capacity=False,
+        )
+    except GameError:
+        if logger is not None:
+            logger.error(
+                "任务返程进攻战报兜底补算失败，降级无战报完成以释放门客与护院: run_id=%s manor_id=%s",
+                locked_run.id,
+                getattr(locked_run, "manor_id", None),
+                extra={"degraded": True, "component": "mission_offense_report_fallback", "run_id": locked_run.id},
+                exc_info=True,
+            )
+        return None
+    locked_run.battle_report = report
+    locked_run.save(update_fields=["battle_report"])
+    return report
+
+
 def build_defense_report_if_needed(
     locked_run: Any,
     *,
     guest_template_rarity_rank_case: Callable[[str], Any],
     generate_sync_battle_report: Callable[..., Any],
+    logger: Any = None,
 ) -> Any:
     report = locked_run.battle_report
-    if report or locked_run.is_retreating or not locked_run.mission.is_defense:
+    if report is None and getattr(locked_run, "battle_report_id", None):
+        # MySQL REPEATABLE READ 下 LEFT OUTER JOIN 未锁右表可能看到旧快照 NULL；按主键当前读补拉已挂接战报。
+        from battle.models import BattleReport
+
+        report = BattleReport.objects.select_for_update().filter(pk=locked_run.battle_report_id).first()
+        if report is not None:
+            locked_run.battle_report = report
+    if report or locked_run.is_retreating:
         return report
+    if not locked_run.mission.is_defense:
+        return _build_offense_fallback_report(
+            locked_run,
+            generate_sync_battle_report=generate_sync_battle_report,
+            logger=logger,
+        )
 
     from core.utils.db_locks import self_lock_targets
     from guests.models import GuestStatus

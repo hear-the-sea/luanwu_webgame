@@ -370,6 +370,8 @@ def build_virtual_skill_learning_candidates(
         if guest.status != GuestStatus.IDLE:
             continue
         learned = learned_by_guest[int(guest.id)]
+        if len(learned) > MAX_GUEST_SKILL_SLOTS:
+            continue
         slots_full = len(learned) >= MAX_GUEST_SKILL_SLOTS
         if slots_full and not allow_skill_replacement:
             continue
@@ -397,7 +399,12 @@ def build_virtual_skill_learning_candidates(
             if int(skill.id) in learned:
                 continue
             try:
-                assert_guest_meets_skill_requirements(guest, skill, non_equipment_attributes=non_equipment_attributes)
+                assert_guest_meets_skill_requirements(
+                    guest,
+                    skill,
+                    non_equipment_attributes=non_equipment_attributes,
+                    learned_skill_keys=learned_keys,
+                )
             except GuestNotRequirementError:
                 continue
             replace_guest_skill_id: int | None = None

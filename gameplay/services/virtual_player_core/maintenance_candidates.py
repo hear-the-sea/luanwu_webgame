@@ -401,7 +401,12 @@ def build_skill_learning_candidates(
             if int(skill.id) in learned_skill_ids:
                 continue
             try:
-                assert_guest_meets_skill_requirements(guest, skill, non_equipment_attributes=non_equipment_attributes)
+                assert_guest_meets_skill_requirements(
+                    guest,
+                    skill,
+                    non_equipment_attributes=non_equipment_attributes,
+                    learned_skill_keys=learned_keys,
+                )
             except GuestNotRequirementError:
                 continue
             item = book_by_skill_key[skill_key]

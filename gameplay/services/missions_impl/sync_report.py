@@ -118,6 +118,7 @@ def simulate_mission_battle_report(
     fill_default_troops: bool = False,
     seed: int | None = None,
     simulate_report_fn: Callable[..., Any] | None = None,
+    validate_attacker_troop_capacity: bool = True,
 ):
     """Single authoritative mission battle report builder shared by sync fallback and Celery task."""
     from battle.random_context import RNG_STREAM_AI_GROWTH, BattleRandomContext
@@ -182,6 +183,12 @@ def simulate_mission_battle_report(
         )
 
     normalized_defender_setup = _normalize_mapping(defender_setup)
+    raw_max_squad = getattr(manor, "max_squad_size", None)
+    effective_max_squad = (
+        max(len(guests), int(raw_max_squad or 0))
+        if (not validate_attacker_troop_capacity and guests)
+        else raw_max_squad
+    )
     return report_fn(
         manor=manor,
         battle_type=battle_type,
@@ -199,10 +206,11 @@ def simulate_mission_battle_report(
         auto_reward=False,
         drop_handler=None,
         defender_max_squad=_resolve_defender_max_squad(normalized_defender_setup),
-        max_squad=getattr(manor, "max_squad_size", None),
+        max_squad=effective_max_squad,
         apply_damage=False,
         apply_victory_loyalty=False,
         use_lock=False,
+        validate_attacker_troop_capacity=validate_attacker_troop_capacity,
         attacker_troop_loss_rate=(PLAYER_MISSION_TROOP_LOSS_RATE if mission and normalized_loadout else None),
     )
 
@@ -216,6 +224,8 @@ def generate_sync_battle_report(
     defender_setup: Dict[str, object],
     travel_seconds: int,
     seed=None,
+    drop_table: Dict[str, object] | None = None,
+    validate_attacker_troop_capacity: bool = True,
 ):
     """Sync battle report helper used when Celery is unavailable."""
     return simulate_mission_battle_report(
@@ -225,9 +235,10 @@ def generate_sync_battle_report(
         loadout=loadout,
         battle_type=mission.battle_type or "task",
         defender_setup=defender_setup,
-        drop_table=mission.drop_table,
+        drop_table=mission.drop_table if drop_table is None else drop_table,
         opponent_name=mission.name,
         travel_seconds=travel_seconds,
         fill_default_troops=False,
         seed=seed,
+        validate_attacker_troop_capacity=validate_attacker_troop_capacity,
     )

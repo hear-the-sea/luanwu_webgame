@@ -169,6 +169,7 @@ def test_get_blueprint_synthesis_options_reads_device_blueprint_from_runtime_con
         _create_item_template("jingangmei", "金刚煤", "resource", "green"),
         _create_item_template("paozi", "刨子", "resource", "black"),
         _create_item_template("zaozi", "凿子", "resource", "black"),
+        _create_item_template("experience_peach", "经验桃子", "experience_items", "green"),
     ]
 
     InventoryItem.objects.create(manor=manor, template=blueprint, quantity=2)

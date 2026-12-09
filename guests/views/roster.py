@@ -32,6 +32,7 @@ from ..services.skills import (
     collect_non_equipment_skill_attributes,
     collect_skill_requirements,
     collect_unmet_skill_requirements,
+    guest_forbids_active_skills,
     is_unforgettable_skill,
 )
 from ..services.vacation import get_xiaoyao_action_context
@@ -216,7 +217,10 @@ def _build_skill_books_context(manor, guest, guest_skill_records, gear_items):
         skill = skills.get(key)
         requirements = collect_skill_requirements(skill, guest=guest, non_equipment_attributes=non_equipment_attributes)
         unmet_requirements = collect_unmet_skill_requirements(
-            guest, skill, non_equipment_attributes=non_equipment_attributes
+            guest,
+            skill,
+            non_equipment_attributes=non_equipment_attributes,
+            learned_skill_keys=learned_skill_keys,
         )
         already_learned = bool(skill and skill.key in learned_skill_keys)
         display_meta = _skill_book_display_meta(entry, skill, payload)
@@ -371,8 +375,11 @@ class GuestDetailView(LoginRequiredMixin, TemplateView):
             key=lambda record: (record.learned_at, record.id),
         )
         gear_sets, gear_set_map = _build_gear_set_context(gear_items)
+        learned_skill_keys = {record.skill.key for record in guest_skill_records}
+        forbids_active_skills = guest_forbids_active_skills(guest, learned_skill_keys=learned_skill_keys)
         skill_slots = []
-        for idx in range(MAX_GUEST_SKILL_SLOTS):
+        slot_count = max(MAX_GUEST_SKILL_SLOTS, len(guest_skill_records))
+        for idx in range(slot_count):
             record = guest_skill_records[idx] if idx < len(guest_skill_records) else None
             skill_slots.append(
                 {
@@ -380,6 +387,9 @@ class GuestDetailView(LoginRequiredMixin, TemplateView):
                     "record": record,
                     "skill": record.skill if record else None,
                     "can_forget": (not is_unforgettable_skill(record.skill)) if record else False,
+                    "is_suppressed": bool(
+                        forbids_active_skills and record and str(record.skill.kind or "active") == "active"
+                    ),
                 }
             )
         from gameplay.services.qixi_magpie import get_qixi_magpie_skill_panel_context
@@ -393,7 +403,7 @@ class GuestDetailView(LoginRequiredMixin, TemplateView):
                 "slot_panels": slot_panels,
                 "slot_panels_map": {panel["value"]: panel for panel in slot_panels},
                 "skill_slots": skill_slots,
-                "skill_capacity": MAX_GUEST_SKILL_SLOTS,
+                "skill_capacity": slot_count,
                 "skill_count": len(guest_skill_records),
                 "skill_books": skill_books,
                 "qixi_magpie": qixi_magpie,

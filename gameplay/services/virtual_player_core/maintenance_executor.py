@@ -834,10 +834,31 @@ def _execute_guest_recruitment_action_locked(
                 custom_name=build_recruitment_custom_name(template, rng),
                 rng=rng,
                 grant_skills=False,
+                assign_fallback_avatar=True,
                 save=True,
             )
         )
     created_guests = tuple(created_guest_rows)
+    from guests.models import GuestSkill
+    from guests.services.skills import UNFORGETTABLE_SKILL_KEYS
+
+    mandatory_skills = list(template.initial_skills.filter(key__in=UNFORGETTABLE_SKILL_KEYS).order_by("id"))
+    updated_guest_skill_keys: dict[int, tuple[str, ...]] | None = (
+        dict(state.guest_skill_keys) if state.guest_skill_keys is not None else None
+    )
+    if mandatory_skills and created_guests:
+        GuestSkill.objects.bulk_create(
+            [
+                GuestSkill(guest=created_guest, skill=mandatory_skill, source=GuestSkill.Source.TEMPLATE)
+                for created_guest in created_guests
+                for mandatory_skill in mandatory_skills
+            ],
+            ignore_conflicts=True,
+        )
+        if updated_guest_skill_keys is not None:
+            mandatory_skill_keys = tuple(str(skill.key) for skill in mandatory_skills)
+            for created_guest in created_guests:
+                updated_guest_skill_keys[int(created_guest.id)] = mandatory_skill_keys
     sync_virtual_player_oath_bonds_locked(manor, guests=(*state.guests, *created_guests))
     for created_guest in created_guests:
         resolve_maintenance_hook("ensure_auto_training", ensure_auto_training)(created_guest, now=plan.planned_at)
@@ -845,7 +866,7 @@ def _execute_guest_recruitment_action_locked(
         guests=(*state.guests, *created_guests),
         buildings=state.buildings,
         troop_total=state.troop_total,
-        guest_skill_keys=state.guest_skill_keys,
+        guest_skill_keys=updated_guest_skill_keys,
         inventory_grants=state.inventory_grants,
     )
 

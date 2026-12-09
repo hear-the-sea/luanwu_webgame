@@ -237,7 +237,7 @@ def test_jiguanxiong_is_green_device_with_aligned_blueprint_recipe_and_guild_box
 
     bp = items["blueprint_jiguanxiong"]
     assert bp["rarity"] == "green"
-    assert bp["price"] == 18000
+    assert bp["price"] == 1000
     assert bp["storage_space"] == 50
 
     recipe = recipes["blueprint_jiguanxiong"]
@@ -373,7 +373,7 @@ def test_migration_0341_syncs_jiguanxiong_templates_worn_guest_and_chests_idempo
     assert equip_item.image.name == "items/keep_equip_jiguanxiong.webp"
 
     bp_item = ItemTemplate.objects.get(key="blueprint_jiguanxiong")
-    assert (bp_item.rarity, bp_item.price, bp_item.storage_space) == ("green", 18000, 50)
+    assert (bp_item.rarity, bp_item.price, bp_item.storage_space) == ("green", 1000, 50)
     assert bp_item.image.name == "items/keep_bp_jiguanxiong.webp"
 
     biwu_chest = ItemTemplate.objects.get(key="mission_chest_v3_biwu_zhaoqin")
@@ -403,3 +403,88 @@ def test_jiguan_chuniao_has_a_separate_target_blueprint_without_duplicate_extra_
     )
     assert "blueprint_material_support" not in payload
     assert "blueprint_forging_requirements" not in payload
+
+
+@pytest.mark.django_db
+def test_migration_0342_syncs_green_device_blueprint_and_taotieding_prices_and_fruit_synthesis(
+    django_user_model, monkeypatch
+):
+    from importlib import import_module
+    from types import SimpleNamespace
+
+    from django.apps import apps
+    from django.db import connection
+
+    from gameplay.models import InventoryItem, ItemTemplate
+    from gameplay.services.buildings import forge as forge_service
+    from gameplay.services.buildings import forge_blueprints
+    from gameplay.services.inventory.core import add_items_to_inventory_locked
+    from gameplay.services.manor.core import ensure_manor
+
+    migration = import_module("gameplay.migrations.0342_sync_device_blueprint_and_taotieding_prices")
+    for key in ("blueprint_xiaoxingjiguanshu", "blueprint_tongchanjiguan", "blueprint_jiguanxiong"):
+        ItemTemplate.objects.update_or_create(
+            key=key,
+            defaults={"name": key, "effect_type": ItemTemplate.EffectType.TOOL, "rarity": "green", "price": 18000},
+        )
+    ItemTemplate.objects.update_or_create(
+        key="equip_taotieding",
+        defaults={"name": "饕餮鼎", "effect_type": "equip_device", "rarity": "purple", "price": 0},
+    )
+    ItemTemplate.objects.update_or_create(
+        key="affix_force__equip_taotieding",
+        defaults={"name": "勇武·饕餮鼎", "effect_type": "equip_device", "rarity": "purple", "price": 0},
+    )
+
+    schema = SimpleNamespace(connection=connection)
+    for _ in range(2):
+        migration.sync_device_blueprint_and_taotieding_prices(apps, schema)
+
+    for key in ("blueprint_xiaoxingjiguanshu", "blueprint_tongchanjiguan", "blueprint_jiguanxiong"):
+        assert ItemTemplate.objects.get(key=key).price == 1000
+    assert ItemTemplate.objects.get(key="equip_taotieding").price == 16000
+    assert ItemTemplate.objects.get(key="affix_force__equip_taotieding").price == 16000
+
+    # 验证绿色机关兽合成真实要求并扣除 20 个经验桃子
+    user = django_user_model.objects.create_user(username="mig_0342_synth_tester")
+    manor = ensure_manor(user)
+    recipe_index = forge_blueprints.build_blueprint_recipe_index(forge_service.load_forge_blueprint_config())
+    recipe = recipe_index["blueprint_xiaoxingjiguanshu"]
+    assert recipe["costs"]["experience_peach"] == 20
+    assert recipe_index["blueprint_jixiemao"]["costs"]["experience_pineapple"] == 30
+    assert recipe_index["blueprint_taotieding"]["costs"]["experience_watermelon"] == 50
+    assert recipe_index["blueprint_feiyuan"]["costs"]["experience_watermelon"] == 60
+    assert recipe_index["blueprint_chixiaojifeng"]["costs"]["experience_watermelon"] == 60
+    assert recipe_index["blueprint_mojiajiguanren"]["costs"]["experience_watermelon"] == 60
+
+    monkeypatch.setattr(forge_blueprints.technology_service, "get_player_technology_level", lambda *_: 10)
+    needed_keys = {"blueprint_xiaoxingjiguanshu", "equip_xiaoxingjiguanshu", *recipe["costs"].keys()}
+    for item_key in needed_keys:
+        if not ItemTemplate.objects.filter(key=item_key).exists():
+            eff = "equip_device" if item_key.startswith("equip_") else ItemTemplate.EffectType.RESOURCE
+            ItemTemplate.objects.create(key=item_key, name=item_key, effect_type=eff, rarity="green")
+
+    from django.db import transaction
+
+    with transaction.atomic():
+        add_items_to_inventory_locked(
+            manor,
+            {"blueprint_xiaoxingjiguanshu": 1, **{k: v for k, v in recipe["costs"].items() if k != "experience_peach"}},
+        )
+        add_items_to_inventory_locked(manor, {"experience_peach": 19})
+
+    from core.exceptions import ForgeOperationError
+
+    with pytest.raises(ForgeOperationError, match="不足"):
+        forge_blueprints.synthesize_equipment_with_blueprint(
+            manor, "blueprint_xiaoxingjiguanshu", 1, recipe_index=recipe_index
+        )
+
+    with transaction.atomic():
+        add_items_to_inventory_locked(manor, {"experience_peach": 1})
+
+    result = forge_blueprints.synthesize_equipment_with_blueprint(
+        manor, "blueprint_xiaoxingjiguanshu", 1, recipe_index=recipe_index
+    )
+    assert result["result_key"] == "equip_xiaoxingjiguanshu"
+    assert not InventoryItem.objects.filter(manor=manor, template__key="experience_peach", quantity__gt=0).exists()

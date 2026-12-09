@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "simulation_report": "reports/mission_difficulty_simulation_20261205.json",
-  "simulation_battles": 21120,
+  "simulation_report": "reports/mission_difficulty_simulation_20261209.json",
+  "simulation_battles": 21560,
   "seeds_per_profile": 40,
   "ratings": {
     "surname_legend_li": {
@@ -316,6 +316,14 @@
       "win_rate": 1,
       "ceiling_exceeded": false
     },
+    "qiuxi_duan_queqiao": {
+      "value": 4,
+      "label": "1个月亮",
+      "summary": "4颗星＝1个月亮，4个月亮＝1个太阳，4个太阳＝1个皇冠。评级来自战斗模拟，阵容与技能搭配会影响实战。",
+      "profile": 4,
+      "win_rate": 0.725,
+      "ceiling_exceeded": false
+    },
     "xisui_yougu": {
       "value": 15,
       "label": "3个月亮＋3颗星",
@@ -386,14 +394,6 @@
       "summary": "4颗星＝1个月亮，4个月亮＝1个太阳，4个太阳＝1个皇冠。评级来自战斗模拟，阵容与技能搭配会影响实战。",
       "profile": 11,
       "win_rate": 0.975,
-      "ceiling_exceeded": false
-    },
-    "qiuxi_duan_queqiao": {
-      "value": 5,
-      "label": "1个月亮＋1颗星",
-      "summary": "4颗星＝1个月亮，4个月亮＝1个太阳，4个太阳＝1个皇冠。评级来自战斗模拟，阵容与技能搭配会影响实战。",
-      "profile": 5,
-      "win_rate": 1,
       "ceiling_exceeded": false
     }
   }

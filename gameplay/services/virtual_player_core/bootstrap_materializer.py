@@ -30,6 +30,7 @@ from gameplay.services.manor.troop_capacity import MANOR_TROOP_CAPACITY
 from guests.models import GearItem, GearTemplate, Guest, GuestSkill, GuestTemplate, Skill
 from guests.services.equipment_stats import apply_set_bonuses, apply_template_stats_to_guest, slot_capacity
 from guests.services.recruitment_guests import create_guest_from_template
+from guests.services.skills import NO_ACTIVE_SKILL_PASSIVE_KEYS, UNFORGETTABLE_SKILL_KEYS
 from guests.utils.equipment_utils import SET_STAT_FIELD_MAP
 
 from .bootstrap_assets import (
@@ -330,6 +331,7 @@ def _materialize_guests(
             template=guest_templates[target.template_key],
             rng=rng,
             grant_skills=False,
+            assign_fallback_avatar=True,
             save=False,
         )
         expected = guest_seed_attributes(
@@ -475,14 +477,32 @@ def _materialize_guests(
         if len(target.skill_keys) > int(GUEST.MAX_SKILL_SLOTS):
             raise BootstrapMaterializationError("bootstrap skills exceed the guest skill capacity")
         template_initial_skills = set(guest_catalog[target.template_key].initial_skill_keys)
+        mandatory_initial_skills = template_initial_skills & UNFORGETTABLE_SKILL_KEYS
+        forbids_active = bool(template_initial_skills & NO_ACTIVE_SKILL_PASSIVE_KEYS)
+        if len(target.skill_keys) != len(target.skill_learned_day_offsets):
+            raise BootstrapMaterializationError("materialized skill history does not match the blueprint")
+        if mandatory_initial_skills and not mandatory_initial_skills.issubset(set(target.skill_keys)):
+            raise BootstrapMaterializationError("bootstrap guest missing mandatory initial skill")
         for key, offset in zip(
             target.skill_keys,
             target.skill_learned_day_offsets,
             strict=True,
         ):
+            if key in mandatory_initial_skills:
+                skill_rows.append(
+                    GuestSkill(
+                        guest=guest,
+                        skill=skill_templates[key],
+                        source=GuestSkill.Source.TEMPLATE,
+                        learned_at=_history_time(account_created_at, int(offset)),
+                    )
+                )
+                continue
             skill_entry = skill_catalog.get(key)
             if skill_entry is None:
                 raise BootstrapMaterializationError("bootstrap skill references an unavailable template")
+            if forbids_active and str(skill_entry.kind or "active").lower() == "active":
+                raise BootstrapMaterializationError("bootstrap guest cannot learn active skills")
             if not (
                 int(guest.level) >= skill_entry.required_level
                 and int(guest.force) >= skill_entry.required_force

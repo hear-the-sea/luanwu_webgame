@@ -431,7 +431,7 @@ def get_recruitment_options(manor: Manor) -> List[Dict[str, Any]]:
         # 检查装备状态（从缓存的批量查询结果）
         equipment_list = recruit_config.get("equipment", [])
         equipment_status = []
-        can_afford = True
+        equipment_satisfied = True
 
         for item_key in equipment_list:
             have = item_quantities.get(item_key, 0)
@@ -448,12 +448,13 @@ def get_recruitment_options(manor: Manor) -> List[Dict[str, Any]]:
                 }
             )
             if have < 1:
-                can_afford = False
+                equipment_satisfied = False
 
         # 检查家丁
         retainer_cost = recruit_config.get("retainer_cost", 1)
         retainer_satisfied = manor.retainer_count >= retainer_cost
         capacity_satisfied = capacity_remaining >= 1
+        resources_satisfied = equipment_satisfied and retainer_satisfied
 
         options.append(
             {
@@ -478,7 +479,7 @@ def get_recruitment_options(manor: Manor) -> List[Dict[str, Any]]:
                 "base_duration": base_duration,
                 "actual_duration": actual_duration,
                 "max_quantity": max_quantity,
-                "can_afford": can_afford and retainer_satisfied and capacity_satisfied,
+                "can_afford": resources_satisfied and capacity_satisfied,
                 "is_recruiting": is_recruiting,
             }
         )

@@ -26,7 +26,16 @@ if TYPE_CHECKING:
     from gameplay.models import InventoryItem, Manor
 
 MAX_GUEST_SKILL_SLOTS = int(GUEST.MAX_SKILL_SLOTS)
-UNFORGETTABLE_SKILL_KEYS = frozenset({"niulang_star_magpie", "zhinv_cloud_brocade"})
+UNFORGETTABLE_SKILL_KEYS = frozenset(
+    {
+        "niulang_star_magpie",
+        "zhinv_cloud_brocade",
+        "liang_shanbo_pavilion_escort",
+        "zhu_yingtai_butterfly_transcendence",
+        "wu_gang_axe_cleave",
+    }
+)
+NO_ACTIVE_SKILL_PASSIVE_KEYS = frozenset({"wu_gang_axe_cleave"})
 
 
 def is_unforgettable_skill(skill: Skill | str | None) -> bool:
@@ -35,6 +44,24 @@ def is_unforgettable_skill(skill: Skill | str | None) -> bool:
         return False
     key = skill if isinstance(skill, str) else str(getattr(skill, "key", "") or "")
     return key.strip() in UNFORGETTABLE_SKILL_KEYS
+
+
+def guest_forbids_active_skills(
+    guest: Guest | None,
+    *,
+    learned_skill_keys: Iterable[str] | None = None,
+) -> bool:
+    """判断门客是否携带「伐桂」等禁止释放/学习主动技能的专属被动。"""
+    if guest is None:
+        return False
+    if learned_skill_keys is not None:
+        return any(str(key or "").strip() in NO_ACTIVE_SKILL_PASSIVE_KEYS for key in learned_skill_keys)
+    if getattr(guest, "pk", None) is not None:
+        return guest.guest_skills.filter(skill__key__in=NO_ACTIVE_SKILL_PASSIVE_KEYS).exists()
+    template = getattr(guest, "template", None)
+    if template is not None and hasattr(template, "initial_skills"):
+        return template.initial_skills.filter(key__in=NO_ACTIVE_SKILL_PASSIVE_KEYS).exists()
+    return False
 
 
 SKILL_REQUIREMENT_FIELDS = (
@@ -122,16 +149,21 @@ def collect_unmet_skill_requirements(
     skill: Skill | None,
     *,
     non_equipment_attributes: Mapping[str, int] | None = None,
+    learned_skill_keys: Iterable[str] | None = None,
 ) -> list[str]:
     if skill is None:
         return []
+    unmet: list[str] = []
+    if str(getattr(skill, "kind", "active") or "active") == "active" and guest_forbids_active_skills(
+        guest, learned_skill_keys=learned_skill_keys
+    ):
+        unmet.append("已携带专属被动「伐桂」，无法学习主动技能")
     requirements = list(_iter_skill_requirements(guest, skill))
     if non_equipment_attributes is None and any(
         requirement_type != "level" and _non_equipment_minimum(skill, required)
         for requirement_type, _label, required, _actual in requirements
     ):
         non_equipment_attributes = collect_non_equipment_skill_attributes(guest)
-    unmet: list[str] = []
     for requirement_type, label, required, actual in requirements:
         if actual is not None and actual < required:
             unmet.append(f"{label}需 ≥ {required}（当前 {actual}）")
@@ -144,8 +176,22 @@ def collect_unmet_skill_requirements(
 
 
 def assert_guest_meets_skill_requirements(
-    guest: Guest, skill: Skill, *, non_equipment_attributes: Mapping[str, int] | None = None
+    guest: Guest,
+    skill: Skill,
+    *,
+    non_equipment_attributes: Mapping[str, int] | None = None,
+    learned_skill_keys: Iterable[str] | None = None,
 ) -> None:
+    if str(getattr(skill, "kind", "active") or "active") == "active" and guest_forbids_active_skills(
+        guest, learned_skill_keys=learned_skill_keys
+    ):
+        raise GuestNotRequirementError(
+            guest,
+            "skill_kind",
+            0,
+            0,
+            message=f"{guest.display_name} 已携带专属被动「伐桂」，无法学习主动技能",
+        )
     requirements = list(_iter_skill_requirements(guest, skill))
     for requirement_type, _label, required, actual in requirements:
         if actual is not None and actual < required:
@@ -283,6 +329,9 @@ def learn_guest_skill_from_virtual_book_locked(
         raise GuestSkillAlreadyLearnedError(locked_guest, skill)
     assert_guest_meets_skill_requirements(locked_guest, skill)
     current_skill_count = locked_guest.guest_skills.count()
+    if current_skill_count > MAX_GUEST_SKILL_SLOTS:
+        # 存量迁移补授专属技后超出常规 3 槽上限的门客，1 换 1 删掉旧技后仍满槽，禁止再通过虚拟书替换。
+        raise SkillSlotFullError("技能位已满")
     if current_skill_count >= MAX_GUEST_SKILL_SLOTS:
         if replace_guest_skill_id is None:
             raise SkillSlotFullError("技能位已满")

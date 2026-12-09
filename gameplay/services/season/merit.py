@@ -168,6 +168,28 @@ def battle_merit_shares(
                     healed,
                     troop=event.get("unit_state", {}).get("kind") == "troop",
                 )
+            if (
+                event.get("type") == "passive"
+                and event.get("effect") == "长亭相护"
+                and (event.get("skill_label") == "护持效果" or event.get("lost"))
+            ):
+                shared_lost = max(0, int(event.get("lost", 0) or 0))
+                if shared_lost:
+                    if event_side == side:
+                        add(
+                            "tank",
+                            event.get("source_guest_id"),
+                            shared_lost,
+                            troop=event.get("unit_state", {}).get("kind") == "troop",
+                        )
+                    shared_from_side = event.get("shared_from_side")
+                    if shared_from_side == side:
+                        add(
+                            "damage",
+                            event.get("shared_from_guest_id"),
+                            shared_lost,
+                            troop=event.get("shared_from_kind") == "troop",
+                        )
     # 老战报缺事件时只能按实际生命损失识别承伤，不根据战力或过量伤害虚构表现。
     if not any(any(row.values()) for row in scores.values()):
         entries = report.attacker_team if side == "attacker" else report.defender_team

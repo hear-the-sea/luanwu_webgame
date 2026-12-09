@@ -37,6 +37,13 @@
                                         {% if book.requirements %}
                                             <div class="tw-muted">学习要求：{{ book.requirements_text }}</div>
                                         {% endif %}
+                                        {% if not book.already_learned and book.unmet_requirements %}
+                                            {% for reason in book.unmet_requirements %}
+                                                {% if "无法学习主动技能" in reason %}
+                                                    <div class="tw-muted">{{ reason }}</div>
+                                                {% endif %}
+                                            {% endfor %}
+                                        {% endif %}
                                     {% else %}
                                         <div class="skill-book-skill-meta">
                                             <div class="skill-book-skill-name rarity-text rarity-default">

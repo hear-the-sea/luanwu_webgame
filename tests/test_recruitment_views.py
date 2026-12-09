@@ -13,6 +13,8 @@ from battle.models import TroopTemplate
 from core.exceptions import TroopRecruitmentError
 from gameplay.constants import BuildingKeys
 from gameplay.models import PlayerTroop, TroopBankStorage, TroopRecruitment
+from gameplay.services.manor.troop_capacity import MANOR_TROOP_CAPACITY
+from tests.troop_recruitment_service.support import create_tool_template, set_inventory
 
 
 @pytest.mark.django_db
@@ -54,6 +56,84 @@ class TestRecruitmentViews:
         body = response.content.decode("utf-8")
         assert '弓箭手 <span class="production-option-card__owned">庄园现有 345</span>' in body
         assert '快箭手 <span class="production-option-card__owned">庄园现有 0</span>' in body
+
+    def test_troop_recruitment_shows_capacity_full_instead_of_insufficient_resources(self, game_data, manor_with_user):
+        manor, client = manor_with_user
+        manor.buildings.filter(building_type__key=BuildingKeys.LIANGGONG_CHANG).update(level=1)
+        manor.retainer_count = 10
+        manor.save(update_fields=["retainer_count"])
+
+        horse = create_tool_template("equip_zaohongma", "枣红马")
+        set_inventory(manor, horse, 10)
+        scout = TroopTemplate.objects.get(key="scout")
+        PlayerTroop.objects.update_or_create(
+            manor=manor,
+            troop_template=scout,
+            defaults={"count": MANOR_TROOP_CAPACITY},
+        )
+
+        response = client.get(reverse("gameplay:troop_recruitment") + "?category=scout")
+
+        assert response.status_code == 200
+        body = response.content.decode("utf-8")
+        assert ">庄园护院已满</button>" in body
+        assert ">资源不足</button>" not in body
+        assert 'id="quantity-scout"' not in body
+
+    def test_troop_recruitment_capacity_full_precedes_resource_shortage_and_keeps_shortage_hints(
+        self, game_data, manor_with_user
+    ):
+        manor, client = manor_with_user
+        manor.buildings.filter(building_type__key=BuildingKeys.LIANGGONG_CHANG).update(level=1)
+        manor.retainer_count = 0
+        manor.save(update_fields=["retainer_count"])
+        scout = TroopTemplate.objects.get(key="scout")
+        PlayerTroop.objects.update_or_create(
+            manor=manor,
+            troop_template=scout,
+            defaults={"count": MANOR_TROOP_CAPACITY},
+        )
+
+        response = client.get(reverse("gameplay:troop_recruitment") + "?category=scout")
+
+        assert response.status_code == 200
+        body = response.content.decode("utf-8")
+        assert ">庄园护院已满</button>" in body
+        assert ">资源不足</button>" not in body
+        assert 'class="is-insufficient">家丁 0/1<' in body
+        assert 'id="quantity-scout"' not in body
+
+    def test_troop_recruitment_shows_insufficient_resources_when_capacity_available(self, game_data, manor_with_user):
+        manor, client = manor_with_user
+        manor.buildings.filter(building_type__key=BuildingKeys.LIANGGONG_CHANG).update(level=1)
+        manor.retainer_count = 0
+        manor.save(update_fields=["retainer_count"])
+
+        response = client.get(reverse("gameplay:troop_recruitment") + "?category=scout")
+
+        assert response.status_code == 200
+        body = response.content.decode("utf-8")
+        assert ">资源不足</button>" in body
+        assert ">庄园护院已满</button>" not in body
+        assert 'id="quantity-scout"' in body
+
+    def test_troop_recruitment_shows_submit_button_when_capacity_and_resources_satisfied(
+        self, game_data, manor_with_user
+    ):
+        manor, client = manor_with_user
+        manor.buildings.filter(building_type__key=BuildingKeys.LIANGGONG_CHANG).update(level=1)
+        manor.retainer_count = 10
+        manor.save(update_fields=["retainer_count"])
+        horse = create_tool_template("equip_zaohongma", "枣红马")
+        set_inventory(manor, horse, 10)
+
+        response = client.get(reverse("gameplay:troop_recruitment") + "?category=scout")
+
+        assert response.status_code == 200
+        body = response.content.decode("utf-8")
+        assert '<button type="submit" class="tw-btn-primary w-full">招募</button>' in body
+        assert ">庄园护院已满</button>" not in body
+        assert ">资源不足</button>" not in body
 
     def test_troop_recruitment_page_active_queue_has_refresh_endpoint(self, manor_with_user):
         manor, client = manor_with_user

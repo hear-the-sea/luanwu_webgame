@@ -11,6 +11,7 @@ HYBRID_SUPPORT_ACTIVE_EFFECTS = frozenset(
     {
         "niulang_star_magpie",
         "zhinv_cloud_brocade",
+        "liang_shanbo_pavilion_escort",
     }
 )
 
@@ -56,6 +57,13 @@ VALID_SUPPORT_PARAMS_BY_EFFECT: dict[str, frozenset[str]] = {
             "heal_hp_cap",
             "bond_heal_mult",
             "bond_heal_hp_cap",
+        }
+    ),
+    "liang_shanbo_pavilion_escort": frozenset(
+        {
+            "duration_rounds",
+            "share_ratio",
+            "min_protector_hp_ratio",
         }
     ),
 }

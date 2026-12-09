@@ -141,9 +141,36 @@ def secondary_attack_kind(attack: object, parent: object = None, round_priority:
     return "normal"
 
 
+def _is_liangzhu_hit_reaction_event(event: Mapping[str, Any]) -> bool:
+    if event.get("type") != "passive":
+        return False
+    if event.get("skill_label") == "主动技能":
+        return False
+    effect = str(event.get("effect") or "")
+    if effect == "梁祝·化蝶":
+        return True
+    if effect == "长亭相护":
+        return event.get("skill_label") == "护持效果" or bool(event.get("lost"))
+    if effect == "化蝶·情切" and "分担伤害" in str(event.get("message") or event.get("detail_message") or ""):
+        return True
+    return False
+
+
+def _find_preceding_attack_for_reaction(result: list[dict[str, Any]]) -> dict[str, Any] | None:
+    """回溯寻找触发受击反应的最近一条攻击事件（跳过同次攻击弹出的 hit_taken/attack_after 被动）。"""
+    for candidate in reversed(result):
+        if candidate.get("type") == "passive" and candidate.get("skill_label") != "主动技能":
+            continue
+        if candidate.get("type") in (None, "attack") and not candidate.get("status"):
+            return candidate
+        return None
+    return None
+
+
 def prepare_passive_display_events(events: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
     """将受击被动留在对应攻击下方，区分生效提示与实际反震结算。"""
     result: list[dict[str, Any]] = []
+    merged_any = False
     for event in events:
         if not isinstance(event, dict):
             continue
@@ -151,6 +178,7 @@ def prepare_passive_display_events(events: Iterable[dict[str, Any]]) -> list[dic
         if row.get("type") == "passive" and row.get("effect") == "乾坤大挪移":
             state = row.get("unit_state") or {}
             if state.get("current") == 0 or state.get("status") == "empty":
+                merged_any = True
                 continue
             legacy_hit_notice = row.get("message") == "卸力反震"
             if legacy_hit_notice:
@@ -164,11 +192,39 @@ def prepare_passive_display_events(events: Iterable[dict[str, Any]]) -> list[dic
                 and report_event_side(previous, target=True) == report_event_side(row)
             ):
                 previous["passive_events_after"] = [*previous.get("passive_events_after", []), row]
+                merged_any = True
+                continue
+        if _is_liangzhu_hit_reaction_event(row):
+            previous = _find_preceding_attack_for_reaction(result)
+            if previous is not None:
+                additional_attacks = previous.get("additional_attacks")
+                additional_targets = previous.get("additional_targets")
+                if (
+                    isinstance(additional_attacks, list)
+                    and additional_attacks
+                    and isinstance(additional_attacks[-1], dict)
+                ):
+                    attach_target = additional_attacks[-1]
+                elif (
+                    row.get("effect") == "梁祝·化蝶"
+                    and isinstance(additional_targets, list)
+                    and additional_targets
+                    and isinstance(additional_targets[-1], dict)
+                ):
+                    attach_target = additional_targets[-1]
+                else:
+                    attach_target = previous
+                attach_target["passive_events_after"] = [*attach_target.get("passive_events_after", []), row]
+                merged_any = True
                 continue
         for key in ("additional_targets", "additional_attacks", "passive_events_before", "passive_events_after"):
             if isinstance(row.get(key), list):
                 row[key] = prepare_passive_display_events(row[key])
         result.append(row)
+    if merged_any:
+        for order_no, row in enumerate(result, start=1):
+            if "order" in row:
+                row["order"] = order_no
     return result
 
 

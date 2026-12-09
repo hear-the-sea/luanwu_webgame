@@ -267,6 +267,8 @@ def _validate_support_params(
         "bond_dr_mult",
         "heal_hp_cap",
         "bond_heal_hp_cap",
+        "share_ratio",
+        "min_protector_hp_ratio",
     }
     strict_positive_keys = {"weight_mult", "qi_dmg_int_div", "bond_heal_mult"}
     for param_key, param_val in support_params.items():

@@ -84,7 +84,7 @@
         <div class="production-panel-body">
             <div class="production-option-grid">
                 {% for troop in recruitment_page_obj %}
-                <article class="production-option-card {% if not troop.is_unlocked %}is-locked{% elif is_recruiting %}is-disabled{% endif %}">
+                <article class="production-option-card {% if not troop.is_unlocked %}is-locked{% elif is_recruiting or not troop.capacity_satisfied %}is-disabled{% endif %}">
                     <header class="production-option-card__header">
                         <div>
                             <h3>{{ troop.name }} <span class="production-option-card__owned">庄园现有 {{ troop.owned_count|default:0 }}</span></h3>
@@ -124,6 +124,8 @@
                         <button type="button" class="tw-btn-secondary w-full" disabled>未解锁</button>
                         {% elif is_recruiting %}
                         <button type="button" class="tw-btn-secondary w-full" disabled>招募中</button>
+                        {% elif not troop.capacity_satisfied %}
+                        <button type="button" class="tw-btn-secondary w-full" disabled>庄园护院已满</button>
                         {% else %}
                         <div class="production-quantity-row">
                             <label for="quantity-{{ troop.key }}">数量</label>

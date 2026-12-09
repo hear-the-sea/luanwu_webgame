@@ -113,6 +113,7 @@ class _UnitDamageApplication:
     hp_after: int
     strength_before: int
     strength_after: int
+    reaction_passive_events: tuple[PassiveLogEntry, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -125,6 +126,7 @@ class _DamageApplication:
     reflect_effect: str = ""
     counter_effect: str = ""
     counter_status_inflicted: tuple[str, ...] = ()
+    reaction_passive_events: tuple[PassiveLogEntry, ...] = ()
 
     @property
     def display_damage(self) -> int:

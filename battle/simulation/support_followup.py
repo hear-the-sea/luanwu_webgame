@@ -9,7 +9,12 @@ from typing import TYPE_CHECKING, Any, cast
 from ..modifier_evaluation import adjust_arena_coop_damage
 from ..passives import run_passives_for_timing
 from ..random_context import CURRENT_BATTLE_ENGINE_VERSION, SUPPORT_ACTIVE_SKILLS_V15_ENGINE_VERSIONS
-from ..support_effects import _CEYIN_MARK_KEY
+from ..support_effects import (
+    _CEYIN_MARK_KEY,
+    check_liangzhu_butterfly_triggers,
+    record_pavilion_escort_after_hit,
+    resolve_pavilion_escort_damage_share,
+)
 from ..utils.battle_calculator import calculate_skill_bonus
 from .constants import PREEMPTIVE_DAMAGE_REDUCTION
 from .damage_application import apply_damage_results
@@ -79,17 +84,52 @@ def try_trigger_ceyin_detonation(
         # 仅应用目标侧减伤与软上限，不叠加攻击者的出奇或被动增伤乘区。
         adjusted_dmg = adjust_arena_coop_damage(caster_proxy, target, raw_dmg)
         final_dmg = max(1, int(adjusted_dmg))
+        ally_team = attacker_team if attacker.side == "attacker" else defender_team
+        caster_unit = next(
+            (
+                unit
+                for unit in ally_team
+                if unit.guest_id == mark.get("source_guest_id")
+                and unit.owner_entry_id == mark.get("source_owner_entry_id")
+                and unit.combatant_slot == mark.get("source_slot")
+                and unit.name == mark.get("source_name")
+            ),
+            None,
+        )
+        damage_source = caster_unit or SimpleNamespace(
+            side=str(mark.get("source_side") or attacker.side),
+            guest_id=mark.get("source_guest_id"),
+            owner_entry_id=mark.get("source_owner_entry_id"),
+            kind="guest",
+        )
+        caster_unit = caster_unit or attacker
+        target_team = defender_team if target.side == "defender" else attacker_team
+        effective_dmg, escort_events, escort_protector, escort_shared = resolve_pavilion_escort_damage_share(
+            target,
+            final_dmg,
+            target_team=target_team,
+            damage_source=damage_source,
+            battle_engine_version=battle_engine_version,
+        )
 
         applied = apply_damage_results(
             attacker,
             target,
-            final_dmg,
+            effective_dmg,
             rng,
             trigger_reactions=False,
             battle_engine_version=battle_engine_version,
         )
         target_state_snapshot = snapshot_unit_state(target)
-        after_events: list[dict[str, Any]] = []
+        after_events: list[dict[str, Any]] = list(escort_events)
+        after_events.extend(
+            record_pavilion_escort_after_hit(
+                target,
+                protector=escort_protector,
+                shared_applied_damage=escort_shared,
+                battle_engine_version=battle_engine_version,
+            )
+        )
         run_passives_for_timing(
             "hit_taken",
             actor=target,
@@ -101,17 +141,12 @@ def try_trigger_ceyin_detonation(
             rng=rng,
             battle_engine_version=battle_engine_version,
         )
-
-        ally_team = attacker_team if attacker.side == "attacker" else defender_team
-        caster_unit = next(
-            (
-                unit
-                for unit in ally_team
-                if unit.guest_id == mark.get("source_guest_id")
-                and unit.combatant_slot == mark.get("source_slot")
-                and unit.name == mark.get("source_name")
-            ),
-            attacker,
+        after_events.extend(
+            check_liangzhu_butterfly_triggers(
+                attacker_team,
+                defender_team,
+                battle_engine_version=battle_engine_version,
+            )
         )
 
         target_app = applied.target

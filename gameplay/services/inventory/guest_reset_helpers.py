@@ -243,15 +243,35 @@ def _resolve_rarity_conversion_base_stats(source_template: GuestTemplate, *, tar
     return {field: int(getattr(source_template, field) or 0) for field in RARITY_CONVERSION_BASE_STAT_FIELDS}
 
 
-def _sync_conversion_template_base_stats(template: GuestTemplate, base_stats: dict[str, int]) -> GuestTemplate:
+def _sync_conversion_template_base_stats(
+    template: GuestTemplate,
+    base_stats: dict[str, int],
+    *,
+    source_avatar: str = "",
+    source_initial_skill_ids: list[int] | None = None,
+) -> GuestTemplate:
+    from django.core.cache import cache
+
     changed_fields: list[str] = []
     for field in RARITY_CONVERSION_BASE_STAT_FIELDS:
         target_value = int(base_stats[field])
         if int(getattr(template, field) or 0) != target_value:
             setattr(template, field, target_value)
             changed_fields.append(field)
+    current_avatar = template.avatar.name if template.avatar else ""
+    if source_avatar and current_avatar != source_avatar:
+        template.avatar = source_avatar
+        changed_fields.append("avatar")
     if changed_fields:
         template.save(update_fields=changed_fields)
+    skills_changed = False
+    if source_initial_skill_ids is not None:
+        current_skill_ids = set(template.initial_skills.values_list("id", flat=True))
+        if current_skill_ids != set(source_initial_skill_ids):
+            template.initial_skills.set(source_initial_skill_ids)
+            skills_changed = True
+    if changed_fields or skills_changed:
+        transaction.on_commit(lambda: cache.delete("battle:guest_templates"), robust=True)
     return template
 
 
@@ -267,13 +287,19 @@ def _get_or_create_rarity_conversion_template(guest: Guest, *, target_rarity: st
     _require_higher_rarity(source_rarity, normalized_target_rarity)
     target_base_stats = _resolve_rarity_conversion_base_stats(source_template, target_rarity=normalized_target_rarity)
     conversion_key = f"{RARITY_CONVERSION_TEMPLATE_KEY_PREFIX}{normalized_target_rarity}_{source_template.pk}"
+    source_avatar = source_template.avatar.name if source_template.avatar else ""
+    source_initial_skill_ids = list(source_template.initial_skills.values_list("id", flat=True))
     target_template = GuestTemplate.objects.select_for_update().filter(key=conversion_key).first()
     if target_template:
         if target_template.rarity != normalized_target_rarity:
             raise GuestItemConfigurationError("目标稀有度模板配置错误")
-        return _sync_conversion_template_base_stats(target_template, target_base_stats)
+        return _sync_conversion_template_base_stats(
+            target_template,
+            target_base_stats,
+            source_avatar=source_avatar,
+            source_initial_skill_ids=source_initial_skill_ids,
+        )
 
-    source_avatar = source_template.avatar.name if source_template.avatar else ""
     source_attribute_weights = source_template.attribute_weights
     if not isinstance(source_attribute_weights, dict):
         source_attribute_weights = {}
@@ -282,7 +308,7 @@ def _get_or_create_rarity_conversion_template(guest: Guest, *, target_rarity: st
         # 嵌套 atomic 提供 savepoint：唯一约束冲突回滚到 savepoint 后，
         # 外层事务仍可继续查询，不会因 PG 事务中止而失败。
         with transaction.atomic():
-            return GuestTemplate.objects.create(
+            created = GuestTemplate.objects.create(
                 key=conversion_key,
                 name=source_template.name,
                 archetype=source_template.archetype,
@@ -303,6 +329,9 @@ def _get_or_create_rarity_conversion_template(guest: Guest, *, target_rarity: st
                 growth_range=[],
                 attribute_weights=dict(source_attribute_weights),
             )
+            if source_initial_skill_ids:
+                created.initial_skills.set(source_initial_skill_ids)
+            return created
     except IntegrityError:
         # 另一个事务先创建了同 key 模板；重新读取并返回，保持幂等。
         existing = GuestTemplate.objects.select_for_update().filter(key=conversion_key).first()
@@ -310,7 +339,12 @@ def _get_or_create_rarity_conversion_template(guest: Guest, *, target_rarity: st
             raise
         if existing.rarity != normalized_target_rarity:
             raise GuestItemConfigurationError("目标稀有度模板配置错误")
-        return _sync_conversion_template_base_stats(existing, target_base_stats)
+        return _sync_conversion_template_base_stats(
+            existing,
+            target_base_stats,
+            source_avatar=source_avatar,
+            source_initial_skill_ids=source_initial_skill_ids,
+        )
 
 
 def get_rarity_conversion_block_reason(guest: Guest) -> str | None:

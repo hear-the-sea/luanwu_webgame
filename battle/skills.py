@@ -6,7 +6,7 @@ from typing import Dict, List
 from core.game_data.equipment_value import skill_trigger_chance
 
 from .random_context import CURRENT_BATTLE_ENGINE_VERSION
-from .support_effects import get_effective_luck, is_active_skill_eligible
+from .support_effects import get_effective_luck, is_active_skill_eligible, unit_forbids_active_skills
 from .utils.battle_calculator import calculate_skill_bonus
 from .utils.status_effects import CONTROL_STATUS_EFFECTS, apply_status_effect, get_status_label
 
@@ -44,12 +44,15 @@ def trigger_skills(
     triggered_active: List[Dict] = []
 
     # 运势决定默认触发率；主动技能可通过 trigger_chance 单独覆盖
+    forbid_active = unit_forbids_active_skills(attacker, battle_engine_version=battle_engine_version)
     luck = get_effective_luck(attacker)
     chance = skill_trigger_chance(luck)
 
     for skill in attacker.skills:
         if not _is_active_skill(skill):
             triggered.append(skill)
+            continue
+        if forbid_active:
             continue
         if not is_active_skill_eligible(
             attacker,

@@ -169,6 +169,57 @@ def _apply_unit_damage(unit: "Combatant", damage: int | float, troop_unit_hp_fn)
     )
 
 
+def _apply_retaliation_damage_with_escort(
+    victim: "Combatant",
+    source: "Combatant",
+    damage: int | float,
+    troop_unit_hp_fn,
+    *,
+    victim_team: list["Combatant"] | None,
+    share_source_kind: str,
+    battle_engine_version: str,
+) -> _UnitDamageApplication:
+    """Apply reflect/counter damage while allowing pavilion escort damage sharing."""
+    if victim_team is None or damage <= 0 or victim.hp <= 0:
+        return _apply_unit_damage(victim, damage, troop_unit_hp_fn)
+
+    from ..support_effects import record_pavilion_escort_after_hit, resolve_pavilion_escort_damage_share
+
+    remaining_damage, escort_events, protector, shared_applied = resolve_pavilion_escort_damage_share(
+        victim,
+        damage,
+        target_team=victim_team,
+        damage_source=source,
+        share_source_kind=share_source_kind,
+        battle_engine_version=battle_engine_version,
+    )
+    application = _apply_unit_damage(victim, remaining_damage, troop_unit_hp_fn)
+    if not escort_events:
+        return application
+
+    reaction_events: list[dict[str, Any]] = list(escort_events)
+    reaction_events.extend(
+        record_pavilion_escort_after_hit(
+            victim,
+            protector=protector,
+            shared_applied_damage=shared_applied,
+            battle_engine_version=battle_engine_version,
+        )
+    )
+    return _UnitDamageApplication(
+        raw_damage=application.raw_damage,
+        applied_damage=application.applied_damage,
+        overkill_damage=application.overkill_damage,
+        kills=application.kills,
+        defeated=application.defeated,
+        hp_before=application.hp_before,
+        hp_after=application.hp_after,
+        strength_before=application.strength_before,
+        strength_after=application.strength_after,
+        reaction_passive_events=tuple(reaction_events),
+    )
+
+
 def _apply_reflect(
     actor: "Combatant",
     target: "Combatant",
@@ -177,6 +228,8 @@ def _apply_reflect(
     ranged_attack: bool,
     target_hp_before: int,
     troop_unit_hp_fn,
+    actor_team: list["Combatant"] | None = None,
+    battle_engine_version: str = CURRENT_BATTLE_ENGINE_VERSION,
 ) -> _UnitDamageApplication:
     """Apply reflected secondary damage without normal-attack multipliers."""
 
@@ -195,7 +248,15 @@ def _apply_reflect(
         max_reflect = special_cap if special_cap > 0 else max_reflect
 
     reflect_damage = min(damage * reflect_ratio, max_reflect)
-    return _apply_unit_damage(actor, reflect_damage, troop_unit_hp_fn)
+    return _apply_retaliation_damage_with_escort(
+        actor,
+        target,
+        reflect_damage,
+        troop_unit_hp_fn,
+        victim_team=actor_team,
+        share_source_kind="reflect",
+        battle_engine_version=battle_engine_version,
+    )
 
 
 def _collect_counter_candidates(
@@ -289,6 +350,8 @@ def _apply_counter_with_effect(
     troop_unit_hp_fn,
     *,
     ranged_attack: bool,
+    actor_team: list["Combatant"] | None = None,
+    share_source_kind: str = "counter",
     battle_engine_version: str = CURRENT_BATTLE_ENGINE_VERSION,
 ) -> tuple[_UnitDamageApplication, str, tuple[str, ...]]:
     """Apply counter secondary damage without normal-attack multipliers."""
@@ -347,10 +410,18 @@ def _apply_counter_with_effect(
         )
         counter_damage *= 1.0 - damage_reduction
 
-    application = _apply_unit_damage(actor, counter_damage, troop_unit_hp_fn)
+    application = _apply_retaliation_damage_with_escort(
+        actor,
+        target,
+        counter_damage,
+        troop_unit_hp_fn,
+        victim_team=actor_team,
+        share_source_kind=share_source_kind,
+        battle_engine_version=battle_engine_version,
+    )
     statuses = (
         _apply_counter_status(actor, target, chosen, rng, battle_engine_version=battle_engine_version)
-        if application.raw_damage > 0
+        if (application.raw_damage > 0 or bool(application.reaction_passive_events))
         else ()
     )
     return application, str(chosen["name"] or ""), statuses
@@ -364,6 +435,8 @@ def _apply_counter(
     troop_unit_hp_fn,
     *,
     ranged_attack: bool,
+    actor_team: list["Combatant"] | None = None,
+    share_source_kind: str = "counter",
     battle_engine_version: str = CURRENT_BATTLE_ENGINE_VERSION,
 ) -> _UnitDamageApplication:
     application, _effect_name, _statuses = _apply_counter_with_effect(
@@ -373,6 +446,8 @@ def _apply_counter(
         effective_attack_value_fn,
         troop_unit_hp_fn,
         ranged_attack=ranged_attack,
+        actor_team=actor_team,
+        share_source_kind=share_source_kind,
         battle_engine_version=battle_engine_version,
     )
     return application
@@ -383,6 +458,7 @@ def resolve_deferred_qiang_wang_counters(
     pending: list["Combatant"],
     rng: random.Random,
     *,
+    actor_team: list["Combatant"] | None = None,
     battle_engine_version: str,
 ) -> Iterator[tuple["Combatant", _UnitDamageApplication]]:
     from ..combat_math import effective_attack_value, troop_unit_hp
@@ -397,9 +473,11 @@ def resolve_deferred_qiang_wang_counters(
             effective_attack_value,
             troop_unit_hp,
             ranged_attack=False,
+            actor_team=actor_team,
+            share_source_kind="deferred_counter",
             battle_engine_version=battle_engine_version,
         )
-        if application.applied_damage > 0:
+        if application.applied_damage > 0 or bool(application.reaction_passive_events):
             yield target, application
 
 
@@ -411,6 +489,7 @@ def apply_damage_results(
     *,
     ranged_attack: bool = False,
     trigger_reactions: bool = True,
+    actor_team: list["Combatant"] | None = None,
     battle_engine_version: str = CURRENT_BATTLE_ENGINE_VERSION,
 ) -> _DamageApplication:
     """
@@ -437,6 +516,8 @@ def apply_damage_results(
         ranged_attack=ranged_attack,
         target_hp_before=target_application.hp_before,
         troop_unit_hp_fn=troop_unit_hp,
+        actor_team=actor_team,
+        battle_engine_version=battle_engine_version,
     )
     counter_application, counter_effect_name, counter_statuses = _apply_counter_with_effect(
         actor,
@@ -445,7 +526,13 @@ def apply_damage_results(
         effective_attack_value,
         troop_unit_hp,
         ranged_attack=ranged_attack,
+        actor_team=actor_team,
+        share_source_kind="counter",
         battle_engine_version=battle_engine_version,
+    )
+    reaction_passive_events = (
+        *reflect_application.reaction_passive_events,
+        *counter_application.reaction_passive_events,
     )
 
     return _DamageApplication(
@@ -460,9 +547,18 @@ def apply_damage_results(
                 and target.tech_effects.get("damage_reflect", 0) > 0
                 else str(target.battle_modifiers.get("reflect_name") or "反震")
             )
-            if reflect_application.raw_damage > 0
+            if (reflect_application.raw_damage > 0 or bool(reflect_application.reaction_passive_events))
             else ""
         ),
-        counter_effect=counter_effect_name if counter_application.raw_damage > 0 else "",
-        counter_status_inflicted=counter_statuses if counter_application.raw_damage > 0 else (),
+        counter_effect=(
+            counter_effect_name
+            if (counter_application.raw_damage > 0 or bool(counter_application.reaction_passive_events))
+            else ""
+        ),
+        counter_status_inflicted=(
+            counter_statuses
+            if (counter_application.raw_damage > 0 or bool(counter_application.reaction_passive_events))
+            else ()
+        ),
+        reaction_passive_events=reaction_passive_events,
     )

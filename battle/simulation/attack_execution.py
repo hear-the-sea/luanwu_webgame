@@ -19,11 +19,16 @@ from ..random_context import (
     TROOP_GROUP_DAMAGE_BONUS_ENGINE_VERSIONS,
 )
 from ..support_effects import (
+    check_liangzhu_butterfly_triggers,
+    clear_butterfly_skill_burst,
     collect_hit_targets_from_attack_event,
+    consume_butterfly_stacks_for_skill,
     execute_support_active_skill,
     is_hybrid_support_active_skill,
     is_support_active_skill,
     mark_active_skill_cooldown,
+    record_pavilion_escort_after_hit,
+    resolve_pavilion_escort_damage_share,
 )
 from .constants import TROOP_EXTRA_ATTACK_INTERVAL, TROOP_GROUP_DAMAGE_MULTIPLIER
 from .damage_application import (
@@ -184,13 +189,23 @@ def _apply_extra_target_true_damage(
         value=float(effect.get("value") or 0),
         troop_value_multiplier=float(effect.get("troop_value_multiplier") or 1.0),
     )
+    actor_team = attacker_team if actor.side == "attacker" else defender_team
+    target_team = defender_team if target.side == "defender" else attacker_team
+    effective_damage, escort_events, escort_protector, escort_shared = resolve_pavilion_escort_damage_share(
+        target,
+        damage,
+        target_team=target_team,
+        damage_source=actor,
+        battle_engine_version=battle_engine_version,
+    )
     ranged_attack = is_ranged_attack(actor, round_priority)
     application = apply_damage_results(
         actor,
         target,
-        damage,
+        effective_damage,
         rng,
         ranged_attack=ranged_attack and battle_engine_version in GROUPED_ATTACK_ENGINE_VERSIONS,
+        actor_team=actor_team,
         battle_engine_version=battle_engine_version,
     )
     damage_contract = _read_damage_contract(application, target)
@@ -198,7 +213,16 @@ def _apply_extra_target_true_damage(
     counter_applied_damage, counter_overkill_damage = _read_secondary_damage(application, "counter")
     actor_state = snapshot_unit_state(actor)
     target_state = snapshot_unit_state(target)
-    passive_events_after: list[dict[str, Any]] = []
+    passive_events_after: list[dict[str, Any]] = list(escort_events)
+    passive_events_after.extend(
+        record_pavilion_escort_after_hit(
+            target,
+            protector=escort_protector,
+            shared_applied_damage=escort_shared,
+            battle_engine_version=battle_engine_version,
+        )
+    )
+    passive_events_after.extend(getattr(application, "reaction_passive_events", ()))
     run_passives_for_timing(
         "hit_taken",
         actor=target,
@@ -221,6 +245,13 @@ def _apply_extra_target_true_damage(
             rng=rng,
             battle_engine_version=battle_engine_version,
         )
+    passive_events_after.extend(
+        check_liangzhu_butterfly_triggers(
+            attacker_team,
+            defender_team,
+            battle_engine_version=battle_engine_version,
+        )
+    )
 
     extra_entry: AttackLogEntry = {
         "actor": actor.name,
@@ -438,18 +469,36 @@ def _perform_single_attack(
                     }
                 )
 
+        actor_team = attacker_team if actor.side == "attacker" else defender_team
         ranged_attack = is_ranged_attack(actor, round_priority)
+        escort_events: list[dict[str, Any]] = []
+        escort_protector: Combatant | None = None
+        escort_shared = 0
         if attack_phase == "burst" and damage_to_apply <= 0:
             applied = apply_damage_results(
-                actor, current_target, 0, rng, trigger_reactions=False, battle_engine_version=battle_engine_version
+                actor,
+                current_target,
+                0,
+                rng,
+                trigger_reactions=False,
+                actor_team=actor_team,
+                battle_engine_version=battle_engine_version,
             )
         else:
+            damage_to_apply, escort_events, escort_protector, escort_shared = resolve_pavilion_escort_damage_share(
+                current_target,
+                damage_to_apply,
+                target_team=opposing_team,
+                damage_source=actor,
+                battle_engine_version=battle_engine_version,
+            )
             applied = apply_damage_results(
                 actor,
                 current_target,
                 damage_to_apply,
                 rng,
                 ranged_attack=ranged_attack and battle_engine_version in GROUPED_ATTACK_ENGINE_VERSIONS,
+                actor_team=actor_team,
                 battle_engine_version=battle_engine_version,
             )
         damage_contract = _read_damage_contract(applied, current_target)
@@ -458,7 +507,16 @@ def _perform_single_attack(
         actor_state = snapshot_unit_state(actor)
         target_state = snapshot_unit_state(current_target)
         actor_defeated = actor_defeated or applied.actor_defeated
-        passive_events_after: list[dict[str, Any]] = []
+        passive_events_after: list[dict[str, Any]] = list(escort_events)
+        passive_events_after.extend(
+            record_pavilion_escort_after_hit(
+                current_target,
+                protector=escort_protector,
+                shared_applied_damage=escort_shared,
+                battle_engine_version=battle_engine_version,
+            )
+        )
+        passive_events_after.extend(getattr(applied, "reaction_passive_events", ()))
         if attack_phase != "burst" or damage_to_apply > 0:
             run_passives_for_timing(
                 "hit_taken",
@@ -554,6 +612,16 @@ def _perform_single_attack(
 
         if actor_defeated:
             break
+
+    if action_logs:
+        # 多目标 AOE 同步结算后再触发「梁祝·化蝶」，避免同发双杀时因目标顺序抢跑回血救活。
+        butterfly_events = check_liangzhu_butterfly_triggers(
+            attacker_team,
+            defender_team,
+            battle_engine_version=battle_engine_version,
+        )
+        if butterfly_events:
+            action_logs[-1].setdefault("passive_events_after", []).extend(butterfly_events)
 
     if extra_target_effects:
         remaining_extra_target_effects = [
@@ -700,18 +768,28 @@ def _perform_guest_attack(
         event_sink=before_events,
         rng=rng,
     )
-    primary = _perform_single_attack(
-        actor,
-        attacker_team,
-        defender_team,
-        rng,
-        round_priority,
-        battle_engine_version=battle_engine_version,
-        selection=active_selection,
-        attack_phase="burst" if is_burst_phase else "normal",
-        finalize_action=False,
-        run_actor_attack_passives=False,
-    )
+    if is_burst_phase and support_enabled:
+        before_events.extend(
+            consume_butterfly_stacks_for_skill(
+                actor,
+                battle_engine_version=battle_engine_version,
+            )
+        )
+    try:
+        primary = _perform_single_attack(
+            actor,
+            attacker_team,
+            defender_team,
+            rng,
+            round_priority,
+            battle_engine_version=battle_engine_version,
+            selection=active_selection,
+            attack_phase="burst" if is_burst_phase else "normal",
+            finalize_action=False,
+            run_actor_attack_passives=False,
+        )
+    finally:
+        clear_butterfly_skill_burst(actor)
     if primary is None:
         _mark_action_complete(actor)
         return None
@@ -901,8 +979,13 @@ def perform_attack(
     if event is None:
         return None
 
+    actor_team = attacker_team if actor.side == "attacker" else defender_team
     for source, application in resolve_deferred_qiang_wang_counters(
-        actor, pending, rng, battle_engine_version=battle_engine_version
+        actor,
+        pending,
+        rng,
+        actor_team=actor_team,
+        battle_engine_version=battle_engine_version,
     ):
         # 独立事件放在技能、普攻及追加命中之后，不能借用最终其他目标的反击字段。
         counter: AttackLogEntry = {
@@ -940,6 +1023,16 @@ def perform_attack(
             "target_state": snapshot_unit_state(actor),
             "reaction_type": "counter",
         }
+        counter_passive_events: list[dict[str, Any]] = list(application.reaction_passive_events)
+        counter_passive_events.extend(
+            check_liangzhu_butterfly_triggers(
+                attacker_team,
+                defender_team,
+                battle_engine_version=battle_engine_version,
+            )
+        )
+        if counter_passive_events:
+            counter["passive_events_after"] = counter_passive_events
         event.setdefault("additional_attacks", []).append(counter)
     event["actor_state"] = snapshot_unit_state(actor)
     event["actor_defeated"] = bool(event.get("actor_defeated") or actor.hp <= 0)

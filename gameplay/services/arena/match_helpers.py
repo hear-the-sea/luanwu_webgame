@@ -2,8 +2,9 @@ from __future__ import annotations
 
 import logging
 import random
+from collections.abc import Mapping
 from fractions import Fraction
-from typing import TYPE_CHECKING, TypeVar, cast
+from typing import TYPE_CHECKING, Any, TypeVar, cast
 
 from django.db import transaction
 
@@ -252,14 +253,50 @@ def _team_hp_ratio(team: object) -> Fraction:
     return Fraction(remaining_hp, initial_hp) if initial_hp > 0 else Fraction(0, 1)
 
 
+def _is_counted_pavilion_escort_share(passive: object) -> bool:
+    return (
+        isinstance(passive, dict)
+        and passive.get("type") == "passive"
+        and passive.get("effect") == "长亭相护"
+        and bool(passive.get("skill_label") == "护持效果" or passive.get("lost"))
+        and str(passive.get("shared_source_kind") or "direct") in {"direct", "deferred_counter"}
+    )
+
+
+def _pavilion_escort_damage_source_side(passive: Mapping[str, Any]) -> str | None:
+    shared_from_side = passive.get("shared_from_side")
+    if shared_from_side in ("attacker", "defender"):
+        return str(shared_from_side)
+    protector_side = passive.get("side")
+    if protector_side == "attacker":
+        return "defender"
+    if protector_side == "defender":
+        return "attacker"
+    return None
+
+
 def _side_combat_metrics(report, side: str) -> tuple[int, int]:
     applied_damage = 0
     kills = 0
     for event in iter_damage_events(getattr(report, "rounds", None)):
-        if event.get("side") != side:
+        if _is_counted_pavilion_escort_share(event):
+            if _pavilion_escort_damage_source_side(event) == side:
+                applied_damage += max(0, int(event.get("lost", 0) or 0))
+                if event.get("protector_defeated"):
+                    kills += 1
             continue
-        applied_damage += max(0, int(event.get("applied_damage", event.get("damage", 0)) or 0))
-        kills += max(0, int(event.get("kills", 0) or 0))
+        if event.get("side") == side:
+            applied_damage += max(0, int(event.get("applied_damage", event.get("damage", 0)) or 0))
+            kills += max(0, int(event.get("kills", 0) or 0))
+        passive_after = event.get("passive_events_after")
+        if isinstance(passive_after, list):
+            for passive in passive_after:
+                if not _is_counted_pavilion_escort_share(passive):
+                    continue
+                if _pavilion_escort_damage_source_side(passive) == side:
+                    applied_damage += max(0, int(passive.get("lost", 0) or 0))
+                    if passive.get("protector_defeated"):
+                        kills += 1
     return applied_damage, kills
 
 

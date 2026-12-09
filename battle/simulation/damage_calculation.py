@@ -526,6 +526,7 @@ def calculate_attack_damage(
     """
     from ..combat_math import calculate_slaughter_multiplier, effective_attack_value, effective_defense_value
     from ..skills import skill_damage_bonus
+    from ..support_effects import get_wu_gang_normal_attack_multiplier
 
     versioned_slaughter_multiplier = partial(
         calculate_slaughter_multiplier, battle_engine_version=battle_engine_version
@@ -562,6 +563,15 @@ def calculate_attack_damage(
     is_crit = rng.random() < crit_chance
     if is_crit:
         base_damage *= CRIT_DAMAGE_MULTIPLIER
+
+    if damage_component != "burst":
+        normal_attack_mult = get_wu_gang_normal_attack_multiplier(
+            actor,
+            battle_engine_version=battle_engine_version,
+        )
+        if normal_attack_mult != 1.0:
+            base_damage *= normal_attack_mult
+            base_damage_without_crit *= normal_attack_mult
 
     bonus = skill_damage_bonus(skills, actor, target)
     base_damage_value = base_damage

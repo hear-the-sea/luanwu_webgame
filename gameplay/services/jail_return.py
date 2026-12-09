@@ -125,10 +125,15 @@ def has_non_repeatable_duplicate_guest(manor: Manor, template: GuestTemplate) ->
 
 
 def _snapshot_skill_names(snapshot: dict[str, Any], template: GuestTemplate) -> list[str]:
+    from guests.services.skills import UNFORGETTABLE_SKILL_KEYS
+
     raw_skills = snapshot.get("skills")
     if isinstance(raw_skills, list) and raw_skills:
         keys = [str(entry.get("skill_key") or "").strip() for entry in raw_skills if isinstance(entry, dict)]
         keys = [key for key in keys if key]
+        for tpl_key in template.initial_skills.values_list("key", flat=True):
+            if tpl_key in UNFORGETTABLE_SKILL_KEYS and tpl_key not in keys:
+                keys.insert(0, tpl_key)
         if keys:
             name_map = dict(Skill.objects.filter(key__in=keys).values_list("key", "name"))
             return [name_map[key] for key in keys if key in name_map]
@@ -155,19 +160,31 @@ def _restore_guest_skills_from_snapshot(guest: Guest, snapshot: dict[str, Any]) 
             source = GuestSkill.Source.TEMPLATE
         ordered_entries.append((skill_key, source))
 
+    from guests.services.skills import UNFORGETTABLE_SKILL_KEYS
+
+    # 强制合并模板当前自带的不可遗忘专属技能，避免被俘期间新增的专属技能迁移导致门客出狱后永久缺失。
+    for tpl_skill_key in guest.template.initial_skills.values_list("key", flat=True).order_by("id"):
+        if tpl_skill_key in UNFORGETTABLE_SKILL_KEYS and tpl_skill_key not in seen_keys:
+            seen_keys.add(tpl_skill_key)
+            ordered_entries.insert(0, (tpl_skill_key, GuestSkill.Source.TEMPLATE))
+
     max_slots = int(GUEST.MAX_SKILL_SLOTS)
     if not ordered_entries:
         return
-    skills_by_key = {skill.key: skill for skill in Skill.objects.filter(key__in=[key for key, _ in ordered_entries])}
-    created = 0
-    for skill_key, source in ordered_entries:
-        if created >= max_slots:
-            break
-        skill = skills_by_key.get(skill_key)
-        if skill is None:
-            continue
-        GuestSkill.objects.create(guest=guest, skill=skill, source=source)
-        created += 1
+    # 不可遗忘专属技能优先恢复，且允许存量 4 技能（3 旧技 + 1 专属）完整无损归还。
+    unforgettable_entries = [item for item in ordered_entries if item[0] in UNFORGETTABLE_SKILL_KEYS]
+    regular_entries = [item for item in ordered_entries if item[0] not in UNFORGETTABLE_SKILL_KEYS]
+    effective_limit = max_slots + len(unforgettable_entries) if unforgettable_entries else max_slots
+    selected_entries = (unforgettable_entries + regular_entries)[:effective_limit]
+
+    skills_by_key = {skill.key: skill for skill in Skill.objects.filter(key__in=[key for key, _ in selected_entries])}
+    rows = [
+        GuestSkill(guest=guest, skill=skills_by_key[skill_key], source=source)
+        for skill_key, source in selected_entries
+        if skill_key in skills_by_key
+    ]
+    if rows:
+        GuestSkill.objects.bulk_create(rows, ignore_conflicts=True)
 
 
 def _build_guest_kwargs_from_snapshot(
