@@ -69,7 +69,7 @@ DEVICE_TROOP_BONUS_DESIGN = {
     "equip_jiguanchuniao": {"gong": {"attack_pct": 0.01}},
     "equip_kuileimuren": {"qiang": {"hp_pct": 0.01}},
     "equip_qingji": {"jian": {"attack_pct": 0.01}},
-    "equip_jiguanxiong": {"quan": {"attack_pct": 0.01}},
+    "equip_jiguanxiong": {"quan": {"attack_pct": 0.005}},
     "equip_muniuliuma": {troop_class: {"hp_pct": 0.005} for troop_class in ALL_DEVICE_TROOP_CLASSES},
     "equip_kuileiren": {"jian": {"attack_pct": 0.005, "defense_pct": 0.005, "hp_pct": 0.005}},
     "equip_xuanwujigui": {"qiang": {"attack_pct": 0.005, "defense_pct": 0.005, "hp_pct": 0.005}},

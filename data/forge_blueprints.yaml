@@ -434,6 +434,23 @@ recipes:
       zaozi: 4
       water_stone: 2
 
+  - blueprint_key: blueprint_jiguanxiong
+    result_item_key: equip_jiguanxiong
+    required_forging: 6
+    quantity_out: 1
+    costs:
+      tong: 35
+      xi: 23
+      tie: 18
+      wood_essence: 2
+      copper_essence: 3
+      tiemu: 5
+      heiyuanshi: 4
+      jingangmei: 3
+      paozi: 4
+      zaozi: 4
+      earth_stone: 2
+
   - blueprint_key: blueprint_jixiemao
     result_item_key: equip_jixiemao
     required_forging: 8
@@ -532,27 +549,6 @@ recipes:
       water_stone: 2
       earth_stone: 3
       fire_stone: 3
-
-  - blueprint_key: blueprint_jiguanxiong
-    result_item_key: equip_jiguanxiong
-    required_forging: 10
-    quantity_out: 1
-    costs:
-      tong: 68
-      xi: 46
-      tie: 36
-      wood_essence: 3
-      copper_essence: 4
-      xuan_tie_essence: 3
-      zitanmu: 4
-      tiemu: 15
-      heiyuanshi: 12
-      jingangmei: 10
-      paozi: 8
-      zaozi: 9
-      gaolu: 3
-      earth_stone: 3
-      fire_stone: 2
 
   - blueprint_key: blueprint_muniuliuma
     result_item_key: equip_muniuliuma

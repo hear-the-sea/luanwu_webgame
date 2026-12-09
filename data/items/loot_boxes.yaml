@@ -1177,6 +1177,8 @@ items:
           weight: 1
         - item_key: blueprint_tongchanjiguan
           weight: 1
+        - item_key: blueprint_jiguanxiong
+          weight: 1
 
   - key: guild_mechanism_blueprint_box_2
     name: 帮会机关兽图纸宝箱·进阶
@@ -1197,9 +1199,11 @@ items:
         max_quantity: 1
         choices:
         - item_key: blueprint_xiaoxingjiguanshu
-          weight: 18
+          weight: 12
         - item_key: blueprint_tongchanjiguan
-          weight: 18
+          weight: 12
+        - item_key: blueprint_jiguanxiong
+          weight: 12
         - item_key: blueprint_jixiemao
           weight: 1
         - item_key: blueprint_jiguanchuniao
@@ -1228,23 +1232,21 @@ items:
         max_quantity: 1
         choices:
         - item_key: blueprint_jixiemao
-          weight: 45
+          weight: 9
         - item_key: blueprint_jiguanchuniao
-          weight: 45
+          weight: 9
         - item_key: blueprint_kuileimuren
-          weight: 45
+          weight: 9
         - item_key: blueprint_qingji
-          weight: 45
+          weight: 9
         - item_key: blueprint_taotieding
-          weight: 4
-        - item_key: blueprint_jiguanxiong
-          weight: 4
+          weight: 1
         - item_key: blueprint_muniuliuma
-          weight: 4
+          weight: 1
         - item_key: blueprint_kuileiren
-          weight: 4
+          weight: 1
         - item_key: blueprint_xuanwujigui
-          weight: 4
+          weight: 1
 
   - key: guild_mechanism_blueprint_box_4
     name: 帮会机关兽图纸宝箱·珍藏
@@ -1265,8 +1267,6 @@ items:
         max_quantity: 1
         choices:
         - item_key: blueprint_taotieding
-          weight: 1
-        - item_key: blueprint_jiguanxiong
           weight: 1
         - item_key: blueprint_muniuliuma
           weight: 1
@@ -1295,8 +1295,6 @@ items:
         choices:
         - item_key: blueprint_taotieding
           weight: 27
-        - item_key: blueprint_jiguanxiong
-          weight: 27
         - item_key: blueprint_muniuliuma
           weight: 27
         - item_key: blueprint_kuileiren
@@ -1304,11 +1302,11 @@ items:
         - item_key: blueprint_xuanwujigui
           weight: 27
         - item_key: blueprint_feiyuan
-          weight: 5
+          weight: 4
         - item_key: blueprint_chixiaojifeng
-          weight: 5
+          weight: 4
         - item_key: blueprint_mojiajiguanren
-          weight: 5
+          weight: 4
 
   - key: arena_trial_relic_chest
     name: 演武玄境秘匣

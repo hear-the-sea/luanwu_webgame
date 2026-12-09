@@ -1059,6 +1059,13 @@ items:
           weight: 1
         - item_key: equip_yiqiyaopai
           weight: 1
+      - label: blueprint_jiguanxiong
+        chance: 0.2
+        min_quantity: 1
+        max_quantity: 1
+        choices:
+        - item_key: blueprint_jiguanxiong
+          weight: 1
 
   - key: mission_chest_v3_tianpeng_dijiao_1
     name: 天蓬地窖一层宝箱
@@ -2568,8 +2575,6 @@ items:
         min_quantity: 1
         max_quantity: 1
         choices:
-        - item_key: blueprint_jiguanxiong
-          weight: 1
         - item_key: blueprint_xuanwujigui
           weight: 1
 

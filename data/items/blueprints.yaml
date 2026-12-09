@@ -314,6 +314,19 @@ items:
     is_usable: false
     image: blueprint_tongchanjiguan.png
 
+  - key: blueprint_jiguanxiong
+    name: 机关熊图纸
+    description: 机关熊的构造图，持有后方可在铁匠铺合成机关熊，且每次合成都会消耗1张。
+    effect_type: tool
+    category: blueprint_fragment
+    subcategory: forge_blueprint
+    rarity: green
+    tradeable: true
+    price: 18000
+    storage_space: 50
+    is_usable: false
+    image: blueprint_jiguanxiong.png
+
   - key: blueprint_jixiemao
     name: 机械猫图纸
     description: 机械猫的锻造图，持有后方可在铁匠铺合成机械猫，且每次合成都会消耗1张。
@@ -378,19 +391,6 @@ items:
     storage_space: 125
     is_usable: false
     image: blueprint_taotieding.png
-
-  - key: blueprint_jiguanxiong
-    name: 机关熊图纸
-    description: 机关熊的铸造图，持有后方可在铁匠铺合成机关熊，且每次合成都会消耗1张。
-    effect_type: tool
-    category: blueprint_fragment
-    subcategory: forge_blueprint
-    rarity: purple
-    tradeable: true
-    price: 6000
-    storage_space: 125
-    is_usable: false
-    image: blueprint_jiguanxiong.png
 
   - key: blueprint_muniuliuma
     name: 木牛流马图纸

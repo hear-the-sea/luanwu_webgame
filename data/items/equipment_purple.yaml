@@ -1,5 +1,5 @@
 # 紫色品质装备
-# 条目数：74（由 data/item_templates.yaml 索引自动聚合加载）
+# 条目数：73（由 data/item_templates.yaml 索引自动聚合加载）
 
 items:
   - key: equip_qilinkui
@@ -1275,27 +1275,6 @@ items:
       intellect: 39
       defense: 10
       agility: 9
-
-  - key: equip_jiguanxiong
-    name: 机关熊
-    description: 蜀中工匠依照山中黑熊制作，内藏齿轮发条，力大无穷。
-    effect_type: equip_device
-    category: equipment
-    subcategory: equip_device
-    rarity: purple
-    tradeable: true
-    price: 16000
-    storage_space: 150
-    image: equip_jiguanxiong.png
-    effect_payload:
-      troop_stat_bonus:
-        quan:
-          attack_pct: 0.01
-      required_level: 50
-      hp: 390
-      force: 26
-      defense: 13
-      agility: 7
 
   - key: equip_muniuliuma
     name: 木牛流马
