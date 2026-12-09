@@ -721,6 +721,14 @@ def _execute_raid_battle(run: RaidRun) -> Any:
     from gameplay.services.city_defense import apply_city_defense_battle_damage
 
     apply_city_defense_battle_damage(defender, getattr(report, "defender_city_defenses", []) or [])
+    from gameplay.services.qixi_magpie import record_qixi_magpie_progress_from_report
+
+    record_qixi_magpie_progress_from_report(
+        report,
+        source_key=f"battle_report:{report.pk}" if getattr(report, "pk", None) else f"raid_run:{run.pk}",
+        attacker_manor_id=attacker.pk,
+        defender_manor_id=defender.pk,
+    )
 
     return report
 

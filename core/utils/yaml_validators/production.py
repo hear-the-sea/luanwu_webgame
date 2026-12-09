@@ -255,9 +255,20 @@ def _validate_support_params(
     allowed_keys = VALID_SUPPORT_PARAMS_BY_EFFECT.get(support_effect) if isinstance(support_effect, str) else None
     if support_effect is None:
         result.add(file, path, "support_params requires a valid support_effect")
-    int_keys = {"duration_rounds", "duration_actions", "max_charges"}
-    ratio_keys = {"heavy_dr_threshold", "qi_dmg_base", "qi_dmg_cap", "zheng_dr_mult", "zheng_heal_hp_cap"}
-    strict_positive_keys = {"weight_mult", "qi_dmg_int_div"}
+    int_keys = {"duration_rounds", "duration_actions", "bond_ally_duration_actions", "max_charges"}
+    ratio_keys = {
+        "heavy_dr_threshold",
+        "qi_dmg_base",
+        "qi_dmg_cap",
+        "zheng_dr_mult",
+        "zheng_heal_hp_cap",
+        "bond_ally_dmg_bonus",
+        "dr_mult",
+        "bond_dr_mult",
+        "heal_hp_cap",
+        "bond_heal_hp_cap",
+    }
+    strict_positive_keys = {"weight_mult", "qi_dmg_int_div", "bond_heal_mult"}
     for param_key, param_val in support_params.items():
         param_path = f"{path}.{param_key}"
         if allowed_keys is not None and param_key not in allowed_keys:

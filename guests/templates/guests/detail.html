@@ -89,22 +89,51 @@
         <ul class="skill-list">
             {% for slot in skill_slots %}
                 <li class="skill-slot">
-                    <div>
+                    <div class="skill-slot-main">
                         <strong>技能位 {{ slot.index }}：</strong>
                         {% if slot.record %}
                             <span><span class="rarity-text {{ slot.skill.rarity|rarity_class }}">{{ slot.skill.name }}</span> <span class="skill-kind-badge skill-kind-badge--{{ slot.skill.kind }}">{{ slot.skill.get_kind_display }}技能</span> — {{ slot.skill.description }}</span>
+                            {% if qixi_magpie and slot.skill.key == qixi_magpie.skill_key %}
+                                <div class="qixi-magpie-panel" data-qixi-progress="{{ qixi_magpie.progress }}" data-qixi-target="{{ qixi_magpie.target }}">
+                                    <div class="qixi-magpie-header">
+                                        {% if qixi_magpie.has_zhinv %}
+                                            <span class="qixi-magpie-title">鹊桥状态</span>
+                                            <span class="qixi-magpie-done-badge">鹊桥已成 · 织女已入庄</span>
+                                        {% else %}
+                                            <span class="qixi-magpie-title">鹊桥进度：<strong>{{ qixi_magpie.progress }} / {{ qixi_magpie.target }}</strong></span>
+                                            {% if qixi_magpie.can_summon %}
+                                                <form method="post" action="{% url 'guests:summon_zhinv' guest.id %}" class="qixi-magpie-summon-form">
+                                                    {% csrf_token %}
+                                                    <button type="submit" class="tw-btn-primary tw-btn-sm">召唤织女</button>
+                                                </form>
+                                            {% else %}
+                                                <span class="qixi-magpie-hint">秋夕断鹊桥每次 +2，其余战斗 +1（竞技场限天下布武、围攻光明顶、金羽擂台；单场至多计 3 次）</span>
+                                            {% endif %}
+                                        {% endif %}
+                                    </div>
+                                    {% if not qixi_magpie.has_zhinv %}
+                                        <div class="qixi-magpie-bar" role="progressbar" aria-valuenow="{{ qixi_magpie.progress }}" aria-valuemin="0" aria-valuemax="{{ qixi_magpie.target }}">
+                                            <div class="qixi-magpie-fill" style="width: {{ qixi_magpie.percent }}%;"></div>
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            {% endif %}
                         {% else %}
                             <span>空闲，可通过技能书学习。</span>
                         {% endif %}
                     </div>
                     <div class="skill-slot-actions">
                         {% if slot.record %}
-                            <form method="post" action="{% url 'guests:forget_skill' guest.id %}">
-                                {% csrf_token %}
-                                <input type="hidden" name="guest_skill_id" value="{{ slot.record.id }}">
-                                <input type="hidden" name="next" value="{% url 'guests:detail' guest.id %}">
-                                <button type="submit" class="tw-btn-secondary">遗忘技能</button>
-                            </form>
+                            {% if slot.can_forget %}
+                                <form method="post" action="{% url 'guests:forget_skill' guest.id %}">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="guest_skill_id" value="{{ slot.record.id }}">
+                                    <input type="hidden" name="next" value="{% url 'guests:detail' guest.id %}">
+                                    <button type="submit" class="tw-btn-secondary">遗忘技能</button>
+                                </form>
+                            {% else %}
+                                <button type="button" class="tw-btn-secondary" disabled title="不可遗忘">遗忘技能</button>
+                            {% endif %}
                         {% else %}
                             <button type="button" class="tw-btn-primary tw-btn-sm open-skill-modal" data-slot="{{ slot.index }}" {% if not skill_books %}disabled{% endif %}>
                                 学习技能

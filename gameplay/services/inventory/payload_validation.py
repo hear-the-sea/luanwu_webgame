@@ -263,10 +263,17 @@ def build_resource_overflow_confirmation_message(
     requested: dict[str, int],
     credited: dict[str, int],
     overflow: dict[str, int],
+    quantity: int = 1,
 ) -> str:
     requested_text = "、".join(format_resource_parts(requested))
     credited_text = "、".join(format_resource_parts(credited)) if credited else "无"
     overflow_text = "、".join(format_resource_parts(overflow))
+    if quantity > 1:
+        return (
+            f"使用 {quantity} 个「{item_name}」共包含：{requested_text}。"
+            f"当前可实际获得：{credited_text}；因容量上限将无法获得：{overflow_text}。"
+            f"道具仍会消耗{quantity}个，是否继续使用？"
+        )
     return (
         f"「{item_name}」包含：{requested_text}。"
         f"当前可实际获得：{credited_text}；因容量上限将无法获得：{overflow_text}。"
@@ -281,11 +288,13 @@ def build_resource_overflow_confirmation_snapshot(
     overflow: dict[str, int],
     *,
     binding_mode: str | None = None,
+    quantity: int = 1,
 ) -> dict[str, object]:
     return {
         "item_id": item.pk,
         "manor_id": item.manor_id,
         "item_quantity": item.quantity,
+        "use_quantity": quantity,
         "source_binding_mode": binding_mode,
         "requested_resources": requested,
         "credited_resources": credited,

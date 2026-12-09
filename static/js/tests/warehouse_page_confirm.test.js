@@ -666,18 +666,24 @@ test("warehouse loot box batch open updates row and sidebar in place without rel
   assert.equal(env.submitButton.textContent, "使用");
   assert.equal(env.batchMaxButton.disabled, false);
 
-  // 2) 剩余降至 1 个时移除批量控件，保留单次使用按钮
+  // 2) 剩余降至 1 个时保留输入框与「开1个」按钮，维持操作列对齐
   await env.dispatchSubmit();
   assert.equal(env.calls.reload, 0);
   assert.equal(env.quantityCell.textContent, "1");
-  assert.equal(env.isQtyInputRemoved(), true);
-  assert.equal(env.isBatchBtnRemoved(), true);
-  assert.equal(env.formClasses.has("tw-use-batch-form"), false);
+  assert.equal(env.isQtyInputRemoved(), false);
+  assert.equal(env.isBatchBtnRemoved(), false);
+  assert.equal(env.formClasses.has("tw-use-batch-form"), true);
+  assert.equal(env.useQtyInput.max, "1");
+  assert.equal(env.useQtyInput.value, "1");
+  assert.equal(env.batchMaxButton.dataset.batchMax, "1");
+  assert.equal(env.batchMaxButton.textContent, "开1个");
+  assert.equal(env.batchMaxButton.disabled, false);
   assert.equal(env.submitButton.disabled, false);
 
-  // 3) 剩余归零时移除行并插入空状态提示，仍然不整页刷新
-  await env.dispatchSubmit();
+  // 3) 点击「开1个」将剩余归零，移除行并插入空状态提示，仍然不整页刷新
+  await env.clickBatchMax();
   assert.equal(env.calls.reload, 0);
+  assert.equal(env.calls.fetch[2].options.body.get("quantity"), "1");
   assert.equal(env.isRowRemoved(), true);
   assert.equal(env.appendedEmptyRows.length, 1);
   assert.equal(env.sidebarSilver.textContent, "1600/50000");

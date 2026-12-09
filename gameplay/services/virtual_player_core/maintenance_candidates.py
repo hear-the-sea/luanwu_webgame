@@ -224,6 +224,15 @@ def _normalized_inventory_template_keys(value: object) -> tuple[str, ...]:
     return tuple(normalized)
 
 
+_LOW_CARDINALITY_EFFECT_TYPES = frozenset(
+    {
+        ItemTemplate.EffectType.EXPERIENCE_ITEM,
+        ItemTemplate.EffectType.MEDICINE,
+        ItemTemplate.EffectType.SKILL_BOOK,
+    }
+)
+
+
 def _warehouse_items(
     *,
     manor_id: int,
@@ -240,7 +249,15 @@ def _warehouse_items(
         .order_by("template__key", "id")
     )
     if effect_types is not None:
-        queryset = queryset.filter(template__effect_type__in=effect_types)
+        if effect_types and all(effect_type in _LOW_CARDINALITY_EFFECT_TYPES for effect_type in effect_types):
+            from gameplay.utils.template_loader import get_item_template_ids_by_effect_types
+
+            template_ids = get_item_template_ids_by_effect_types(effect_types)
+            if not template_ids:
+                return ()
+            queryset = queryset.filter(template_id__in=template_ids)
+        else:
+            queryset = queryset.filter(template__effect_type__in=effect_types)
     if template_keys is not None:
         queryset = queryset.filter(template__key__in=template_keys)
     return tuple(queryset)

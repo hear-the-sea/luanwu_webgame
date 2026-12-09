@@ -504,7 +504,7 @@
     const maxBatch = Number.isFinite(rawMaxBatch) ? Math.max(0, rawMaxBatch) : 1;
     const useQtyInput = form.querySelector(".tw-use-quantity-input");
     const batchMaxBtn = form.querySelector(".js-batch-open-max");
-    if (maxBatch > 1) {
+    if (maxBatch >= 1) {
       if (useQtyInput) {
         useQtyInput.max = String(maxBatch);
         const currentVal = Number.parseInt(useQtyInput.value, 10);

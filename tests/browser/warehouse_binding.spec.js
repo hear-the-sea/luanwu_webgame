@@ -22,7 +22,7 @@ for (const width of [320, 375, 1280]) {
     await page.setViewportSize({ width, height: 900 });
     await prepare(page);
     const rows = page.locator(".tw-warehouse-table tbody tr");
-    await expect(rows).toHaveCount(4);
+    await expect(rows).toHaveCount(5);
     await expect(rows.nth(0).locator(".tw-item-name")).toHaveText("洗髓丹（绑定）");
     await expect(rows.nth(1).locator(".tw-item-name")).toHaveText("洗髓丹");
     await expect(rows.nth(0).locator("td").nth(2)).toHaveText("10");
@@ -62,8 +62,38 @@ for (const mode of ["bound", "unbound"]) {
 test("ordinary item forms carry each row's binding group", async ({ page }) => {
   await prepare(page);
   for (const mode of ["bound", "unbound"]) {
-    await expect(page.locator(`tr[data-binding-mode="${mode}"] form[action*="/use/"] input[name="binding_mode"]`)).toHaveValue(mode);
+    const inputs = page.locator(`tr[data-binding-mode="${mode}"] form[action*="/use/"] input[name="binding_mode"]`);
+    const count = await inputs.count();
+    expect(count).toBeGreaterThan(0);
+    for (let i = 0; i < count; i += 1) {
+      await expect(inputs.nth(i)).toHaveValue(mode);
+    }
   }
+});
+
+test("single-quantity chest/resource pack aligns batch input and open-1 button with multi-quantity rows", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await prepare(page);
+  const rows = page.locator(".tw-warehouse-table tbody tr");
+  const multiBoxRow = rows.nth(3);
+  const singlePackRow = rows.nth(4);
+
+  await expect(singlePackRow.locator(".tw-use-quantity-input")).toHaveValue("1");
+  await expect(singlePackRow.locator(".tw-use-quantity-input")).toHaveAttribute("max", "1");
+  await expect(singlePackRow.locator(".js-batch-open-max")).toHaveText("开1个");
+  await expect(singlePackRow.locator(".js-batch-open-max")).toHaveAttribute("data-batch-max", "1");
+
+  const multiInputBox = await multiBoxRow.locator(".tw-use-quantity-input").boundingBox();
+  const singleInputBox = await singlePackRow.locator(".tw-use-quantity-input").boundingBox();
+  const multiUseBox = await multiBoxRow.locator('form[action*="/use/"] button[type="submit"]').boundingBox();
+  const singleUseBox = await singlePackRow.locator('form[action*="/use/"] button[type="submit"]').boundingBox();
+  const multiQuickBox = await multiBoxRow.locator(".js-batch-open-max").boundingBox();
+  const singleQuickBox = await singlePackRow.locator(".js-batch-open-max").boundingBox();
+
+  expect(Math.abs(multiInputBox.x - singleInputBox.x)).toBeLessThanOrEqual(1);
+  expect(Math.abs(multiUseBox.x - singleUseBox.x)).toBeLessThanOrEqual(1);
+  expect(Math.abs(multiQuickBox.x - singleQuickBox.x)).toBeLessThanOrEqual(1);
+  expect(Math.abs(multiQuickBox.width - singleQuickBox.width)).toBeLessThanOrEqual(1);
 });
 
 test("loot box batch button submits requested quantity and updates row in place without reloading", async ({ page }) => {
@@ -122,10 +152,16 @@ test("loot box batch button submits requested quantity and updates row in place 
     quantity: "4",
   });
   await expect(unboundBoxRow.locator("[data-warehouse-quantity-cell]")).toHaveText("1");
-  await expect(unboundBoxRow.locator(".js-batch-open-max")).toHaveCount(0);
-  await expect(unboundBoxRow.locator(".tw-use-quantity-input")).toHaveCount(0);
+  await expect(unboundBoxRow.locator(".js-batch-open-max")).toHaveText("开1个");
+  await expect(unboundBoxRow.locator(".js-batch-open-max")).toHaveAttribute("data-batch-max", "1");
+  await expect(unboundBoxRow.locator(".tw-use-quantity-input")).toHaveValue("1");
+  await expect(unboundBoxRow.locator(".tw-use-quantity-input")).toHaveAttribute("max", "1");
 
-  await unboundBoxRow.locator('form[action*="/use/"] button[type="submit"]').click();
+  await unboundBoxRow.locator(".js-batch-open-max").click();
   await expect.poll(() => page.evaluate(() => window.captured.length)).toBe(2);
-  await expect(page.locator(".tw-warehouse-table tbody tr")).toHaveCount(3);
+  expect(await page.evaluate(() => window.captured[1].data)).toMatchObject({
+    binding_mode: "unbound",
+    quantity: "1",
+  });
+  await expect(page.locator(".tw-warehouse-table tbody tr")).toHaveCount(4);
 });

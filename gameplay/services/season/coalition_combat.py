@@ -300,6 +300,12 @@ def fight_coalitions_locked(
         report.losses = {**report.losses, "season_effects": {**report.losses.get("season_effects", {}), **effects}}
     report.battle_type = "season"
     report.save(force_insert=True)
+    from gameplay.services.qixi_magpie import record_qixi_magpie_progress_from_report
+
+    record_qixi_magpie_progress_from_report(
+        report,
+        source_key=f"battle_report:{report.pk}",
+    )
     if tower:
         tower_result = settle_tower_support_locked(site, report, tower)
         report.losses = {

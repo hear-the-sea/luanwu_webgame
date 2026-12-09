@@ -9,7 +9,7 @@ from datetime import datetime, timedelta
 from typing import Any
 
 from django.db import connection, transaction
-from django.db.models import IntegerField, Q, Subquery
+from django.db.models import IntegerField, Subquery
 from django.utils import timezone
 
 from core.exceptions import (
@@ -273,12 +273,17 @@ def _healable_guests(guests: tuple[Guest, ...]) -> tuple[Guest, ...]:
 
 
 def _available_medicine_items(manor_id: int) -> tuple[InventoryItem, ...]:
+    from gameplay.utils.template_loader import get_item_template_ids_by_effect_types
+
+    medicine_template_ids = get_item_template_ids_by_effect_types((ItemTemplate.EffectType.MEDICINE,))
+    if not medicine_template_ids:
+        return ()
     return tuple(
         InventoryItem.objects.filter(
             manor_id=manor_id,
             quantity__gt=0,
             storage_location=InventoryItem.StorageLocation.WAREHOUSE,
-            template__effect_type=ItemTemplate.EffectType.MEDICINE,
+            template_id__in=medicine_template_ids,
         )
         .select_related("template")
         .order_by("template__key", "id")
@@ -286,15 +291,31 @@ def _available_medicine_items(manor_id: int) -> tuple[InventoryItem, ...]:
 
 
 def _available_warehouse_items(manor_id: int) -> tuple[InventoryItem, ...]:
-    return tuple(
+    # 避免跨表 OR (quantity__gt=0 | template__key='grain') 导致无法命中 inventory_manor_loc_qty_idx 索引范围扫描
+    items = list(
         InventoryItem.objects.filter(
             manor_id=manor_id,
             storage_location=InventoryItem.StorageLocation.WAREHOUSE,
+            quantity__gt=0,
         )
-        .filter(Q(quantity__gt=0) | Q(template__key=GRAIN_ITEM_KEY))
         .select_related("template")
         .order_by("template__key", "id")
     )
+    if not any(item.template.key == GRAIN_ITEM_KEY for item in items):
+        zero_grain = (
+            InventoryItem.objects.filter(
+                manor_id=manor_id,
+                storage_location=InventoryItem.StorageLocation.WAREHOUSE,
+                template__key=GRAIN_ITEM_KEY,
+                quantity=0,
+            )
+            .select_related("template")
+            .first()
+        )
+        if zero_grain is not None:
+            items.append(zero_grain)
+            items.sort(key=lambda row: (str(row.template.key), int(row.id)))
+    return tuple(items)
 
 
 def _warehouse_grain_quantity_from_snapshot(

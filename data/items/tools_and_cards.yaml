@@ -436,6 +436,26 @@ items:
       - template_key: orig_xiaomei
         weight: 100
 
+  - key: niulang_guest_card
+    name: 牛郎门客卡
+    description: 使用后可直接招募蓝色门客「牛郎」（自带技能「星河唤鹊」）；庄园已拥有牛郎时无法再次招募。
+    effect_type: tool
+    category: guest_growth
+    subcategory: guest_summon
+    rarity: blue
+    tradeable: true
+    price: 2000
+    storage_space: 100
+    is_usable: true
+    image: junior_guest_card.png
+    effect_payload:
+      action: summon_guest
+      exclusive_template_keys:
+      - orig_niulang
+      choices:
+      - template_key: orig_niulang
+        weight: 100
+
   - key: zhuyingtai_guest_scroll
     name: 祝英台门客合成卷轴
     description: 仓库中使用后消耗360张好人卡，可获得紫色门客「祝英台」。若庄园已拥有该门客，则无法再次获得。

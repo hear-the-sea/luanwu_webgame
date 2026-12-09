@@ -55,7 +55,7 @@ technologies:
     name: 建筑学
     icon_key: architecture_tools_v2
     category: basic
-    description: 学会砍价和偷工减料的艺术，盖房子更省钱。升级降低建筑成本
+    description: 学会砍价和偷工减料的艺术，盖房子更省钱。升级降低建筑成本（不影响升级建筑获得的声望）
     effect_type: building_cost_reduction
     effect_per_level: 0.05
     max_level: 10

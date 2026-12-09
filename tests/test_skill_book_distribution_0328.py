@@ -92,30 +92,32 @@ def test_skill_book_prices_schema_and_tier_separation():
     assert max(blue_prices) == 320000 < min(purple_prices)
     assert items["book_meteor_pierce_moon"]["price"] == 660000
 
-    # 3. 帮会书箱严格分层与毕业书占比收紧
-    blue_choices = items["guild_skill_book_box_blue"]["effect_payload"]["skill_book_choices"]
-    assert {c["item_key"] for c in blue_choices} == ALL_BLUE_BOOKS
-    assert all(items[c["item_key"]]["rarity"] == "blue" for c in blue_choices)
+    # 3. 帮会书箱严格按新 3 级体系分层（1级蓝85%+常规紫15%，2级常规紫90%+毕业紫10%，3级常规紫75%+毕业紫25%）
+    blue_payload = items["guild_skill_book_box_blue"]["effect_payload"]
+    assert "random_item_groups" not in blue_payload
+    blue_choices = blue_payload["skill_book_choices"]
+    assert {c["item_key"] for c in blue_choices} == ALL_BLUE_BOOKS | ROUTINE_PURPLE_BOOKS
+    assert sum(c["weight"] for c in blue_choices) == 200
+    assert sum(c["weight"] for c in blue_choices if c["item_key"] in ALL_BLUE_BOOKS) == 170
+    assert sum(c["weight"] for c in blue_choices if c["item_key"] in ROUTINE_PURPLE_BOOKS) == 30
 
     purple_choices = items["guild_skill_book_box_purple"]["effect_payload"]["skill_book_choices"]
     assert {c["item_key"] for c in purple_choices} == ROUTINE_PURPLE_BOOKS
     assert sum(c["weight"] for c in purple_choices) == 100
 
     refined_payload = items["guild_skill_book_box_refined"]["effect_payload"]
-    for draw in [refined_payload["skill_book_choices"], *(g["choices"] for g in refined_payload["random_item_groups"])]:
-        assert sum(c["weight"] for c in draw) == 100
-        assert {c["item_key"] for c in draw} == ROUTINE_PURPLE_BOOKS | {
-            "book_brahma_true_fire",
-            "book_city_felling_strike",
-            "book_bloodthirsty_fury",
-        }
-        assert sum(c["weight"] for c in draw if c["item_key"] in ALL_BIS_PURPLE_BOOKS) == 14
+    assert "random_item_groups" not in refined_payload
+    refined_choices = refined_payload["skill_book_choices"]
+    assert sum(c["weight"] for c in refined_choices) == 200
+    assert {c["item_key"] for c in refined_choices} == ROUTINE_PURPLE_BOOKS | GUILD_BIS_PURPLE_BOOKS
+    assert sum(c["weight"] for c in refined_choices if c["item_key"] in ALL_BIS_PURPLE_BOOKS) == 20
 
     master_payload = items["guild_skill_book_box_master"]["effect_payload"]
-    for draw in [master_payload["skill_book_choices"], *(g["choices"] for g in master_payload["random_item_groups"])]:
-        assert sum(c["weight"] for c in draw) == 100
-        assert {c["item_key"] for c in draw} == ROUTINE_PURPLE_BOOKS | GUILD_BIS_PURPLE_BOOKS
-        assert sum(c["weight"] for c in draw if c["item_key"] in ALL_BIS_PURPLE_BOOKS) == 22
+    assert "random_item_groups" not in master_payload
+    master_choices = master_payload["skill_book_choices"]
+    assert sum(c["weight"] for c in master_choices) == 400
+    assert {c["item_key"] for c in master_choices} == ROUTINE_PURPLE_BOOKS | GUILD_BIS_PURPLE_BOOKS
+    assert sum(c["weight"] for c in master_choices if c["item_key"] in ALL_BIS_PURPLE_BOOKS) == 100
 
     # 4. 4 本独占毕业书不进任何帮会箱、打工箱或月饼
     for box_key in (
@@ -238,13 +240,24 @@ def test_migration_0328_is_idempotent_reversible_and_opens_updated_boxes(django_
                 group["chance"] = None
         return copied
 
+    superseded_by_0052 = {
+        "guild_skill_book_box_blue",
+        "guild_skill_book_box_refined",
+        "guild_skill_book_box_master",
+    }
     for key in target_keys:
         tpl = ItemTemplate.objects.get(key=key)
         assert tpl.effect_payload == first_applied_payloads[key], key
         assert str(tpl.image) == preserved_images[key]
         assert tpl.price == int(items[key].get("price") or 0), key
-        assert tpl.description == items[key]["description"], key
-        assert _strip_group_chances(tpl.effect_payload) == _strip_group_chances(items[key]["effect_payload"]), key
+        if key in superseded_by_0052:
+            # 历史迁移 0328 的三档帮会书箱已由 guilds/0052 演进至新 3 级体系，这里验证 0328 自身目标快照一致。
+            expected_0328 = migration_0328.GUILD_BOX_UPDATES[key]
+            assert tpl.description == expected_0328["description"], key
+            assert tpl.effect_payload == expected_0328["effect_payload"], key
+        else:
+            assert tpl.description == items[key]["description"], key
+            assert _strip_group_chances(tpl.effect_payload) == _strip_group_chances(items[key]["effect_payload"]), key
 
     dragon.refresh_from_db()
     assert dragon.kind == "active"

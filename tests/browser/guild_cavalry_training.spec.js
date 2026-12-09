@@ -78,9 +78,9 @@ for (const width of [320, 1280]) {
     const detail = page.locator('[data-tech-detail="forging_equipment_forge"]');
     await expect(detail).toBeVisible();
     await expect(detail.getByRole("heading", { name: "装备锻造" })).toBeVisible();
-    await expect(detail).toContainText("等级 10 / 10");
-    await expect(detail).toContainText("帮会绿装箱 ×2");
-    await expect(detail).toContainText("帮会精铸装备箱 ×2");
-    await expect(detail).toContainText("帮会宗师秘匣 ×2");
+    await expect(detail).toContainText("等级 3 / 3");
+    await expect(detail).toContainText("帮会蓝装箱 ×2");
+    await expect(detail).toContainText("帮会精铸装备箱 ×1");
+    await expect(detail).toContainText("帮会宗师秘匣 ×1");
   });
 }

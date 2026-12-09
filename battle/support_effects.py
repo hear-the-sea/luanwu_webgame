@@ -12,7 +12,7 @@ from __future__ import annotations
 from itertools import chain
 from typing import TYPE_CHECKING, Any, Iterable
 
-from .active_config import VALID_ACTIVE_SUPPORT_EFFECTS
+from .active_config import HYBRID_SUPPORT_ACTIVE_EFFECTS, PURE_SUPPORT_ACTIVE_EFFECTS, VALID_ACTIVE_SUPPORT_EFFECTS
 from .modifier_lifecycle import refresh_modifier_projections
 from .random_context import CURRENT_BATTLE_ENGINE_VERSION, SUPPORT_ACTIVE_SKILLS_V15_ENGINE_VERSIONS
 from .simulation.report_state import snapshot_unit_state
@@ -28,7 +28,24 @@ _CEYIN_MARK_KEY = "_ceyin_mark"
 _QIZHENG_QI_KEY = "_qizheng_qi"
 _QIZHENG_ZHENG_KEY = "_qizheng_zheng"
 _QIZHENG_HEAL_ROUND_KEY = "_qizheng_heal_round"
+_ZHINV_BROCADE_DR_KEY = "_zhinv_brocade_dr"
+_NIULANG_BOND_DMG_KEY = "_niulang_bond_dmg"
 _CEYIN_WEIGHT_SOURCE_KEY = "ceyin_mark"
+
+NIULANG_TEMPLATE_KEY = "orig_niulang"
+ZHINV_TEMPLATE_KEY = "orig_zhinv"
+
+DEFAULT_NIULANG_BOND_ALLY_DMG_BONUS = 0.12
+DEFAULT_NIULANG_BOND_ALLY_DURATION_ACTIONS = 1
+
+DEFAULT_ZHINV_DURATION_ROUNDS = 2
+DEFAULT_ZHINV_DR_MULT = 0.90
+DEFAULT_ZHINV_BOND_DR_MULT = 0.85
+DEFAULT_ZHINV_HEAL_BASE = 200.0
+DEFAULT_ZHINV_HEAL_INT_MULT = 2.2
+DEFAULT_ZHINV_HEAL_HP_CAP = 0.05
+DEFAULT_ZHINV_BOND_HEAL_MULT = 1.6
+DEFAULT_ZHINV_BOND_HEAL_HP_CAP = 0.08
 
 # ============ 默认数值常量 ============
 
@@ -89,7 +106,15 @@ def get_support_effect_type(skill: dict[str, Any]) -> str:
 
 
 def is_support_active_skill(skill: dict[str, Any]) -> bool:
-    return str(skill.get("kind", "active")) == "active" and bool(get_support_effect_type(skill))
+    return (
+        str(skill.get("kind", "active")) == "active" and get_support_effect_type(skill) in PURE_SUPPORT_ACTIVE_EFFECTS
+    )
+
+
+def is_hybrid_support_active_skill(skill: dict[str, Any]) -> bool:
+    return (
+        str(skill.get("kind", "active")) == "active" and get_support_effect_type(skill) in HYBRID_SUPPORT_ACTIVE_EFFECTS
+    )
 
 
 def is_active_skill_eligible(
@@ -170,23 +195,44 @@ def get_effective_luck(unit: Any) -> float:
     return base_luck
 
 
+def _combined_support_dr_multiplier(unit: Any) -> float:
+    state = getattr(unit, "battle_state", None)
+    if not isinstance(state, dict):
+        return 1.0
+    combined = 1.0
+    zheng = state.get(_QIZHENG_ZHENG_KEY)
+    if isinstance(zheng, dict) and (int(zheng.get("active", 0) or 0) > 0 or int(zheng.get("pending", 0) or 0) > 0):
+        dr_mult = float(zheng.get("dr_mult", 1.0) or 1.0)
+        if 0.0 < dr_mult < 1.0:
+            combined *= dr_mult
+    brocade = state.get(_ZHINV_BROCADE_DR_KEY)
+    if isinstance(brocade, dict) and int(brocade.get("rounds_left", 0) or 0) > 0:
+        dr_mult = float(brocade.get("dr_mult", 1.0) or 1.0)
+        if 0.0 < dr_mult < 1.0:
+            combined *= dr_mult
+    return combined
+
+
 def apply_support_outgoing_damage(actor: Any, target: Any, damage: float) -> float:
-    """应用【出奇】的增伤乘区（对护院减半）。"""
+    """应用【出奇】与【鹊桥同心】的增伤乘区（对护院减半）。"""
 
     if damage <= 0:
         return 0.0
     state = getattr(actor, "battle_state", None)
     if not isinstance(state, dict):
         return damage
-    qi = state.get(_QIZHENG_QI_KEY)
-    if not isinstance(qi, dict) or int(qi.get("active", 0) or 0) <= 0:
-        return damage
-    dmg_bonus = float(qi.get("dmg_bonus", 0.0) or 0.0)
-    if dmg_bonus <= 0:
+    total_bonus = 0.0
+    for key in (_QIZHENG_QI_KEY, _NIULANG_BOND_DMG_KEY):
+        payload = state.get(key)
+        if isinstance(payload, dict) and int(payload.get("active", 0) or 0) > 0:
+            bonus = float(payload.get("dmg_bonus", 0.0) or 0.0)
+            if bonus > 0:
+                total_bonus += bonus
+    if total_bonus <= 0:
         return damage
     if getattr(target, "kind", "") == "troop":
-        dmg_bonus *= 0.5
-    return damage * (1.0 + dmg_bonus)
+        total_bonus *= 0.5
+    return damage * (1.0 + total_bonus)
 
 
 def apply_support_incoming_damage(
@@ -195,19 +241,11 @@ def apply_support_incoming_damage(
     *,
     existing_incoming_multiplier: float = 1.0,
 ) -> float:
-    """应用【守正】的减伤乘区，并对非首领门客维持全局承伤底线 0.45（永不反向增伤）。"""
+    """应用【守正】与【云锦护佑】的减伤乘区，并对非首领门客维持全局承伤底线 0.45（永不反向增伤）。"""
 
     if damage <= 0:
         return 0.0
-    state = getattr(target, "battle_state", None)
-    if not isinstance(state, dict):
-        return damage
-    zheng = state.get(_QIZHENG_ZHENG_KEY)
-    if not isinstance(zheng, dict) or (
-        int(zheng.get("active", 0) or 0) <= 0 and int(zheng.get("pending", 0) or 0) <= 0
-    ):
-        return damage
-    dr_mult = float(zheng.get("dr_mult", 1.0) or 1.0)
+    dr_mult = _combined_support_dr_multiplier(target)
     if dr_mult <= 0 or dr_mult >= 1.0:
         return damage
     if getattr(target, "kind", "") == "guest" and not getattr(target, "is_boss", False):
@@ -263,7 +301,15 @@ def advance_support_effects_for_round(
                 state.pop(_CEYIN_MARK_KEY, None)
         _sync_ceyin_target_weight(unit)
 
-        for key in (_QIZHENG_QI_KEY, _QIZHENG_ZHENG_KEY):
+        brocade = state.get(_ZHINV_BROCADE_DR_KEY)
+        if isinstance(brocade, dict):
+            applied_round = int(brocade.get("applied_round", 0) or 0)
+            if round_no > applied_round:
+                brocade["rounds_left"] = max(0, int(brocade.get("rounds_left", 0) or 0) - 1)
+            if int(brocade.get("rounds_left", 0) or 0) <= 0:
+                state.pop(_ZHINV_BROCADE_DR_KEY, None)
+
+        for key in (_QIZHENG_QI_KEY, _QIZHENG_ZHENG_KEY, _NIULANG_BOND_DMG_KEY):
             payload = state.get(key)
             if not isinstance(payload, dict):
                 continue
@@ -280,13 +326,13 @@ def advance_support_effects_for_round(
 
 
 def capture_active_support_effects(actor: Any) -> dict[str, int]:
-    """记录行动开始时已经生效的【出奇/守正】状态，供行动结束后精确扣减一次。"""
+    """记录行动开始时已经生效的【出奇/守正/鹊桥同心】状态，供行动结束后精确扣减一次。"""
 
     state = getattr(actor, "battle_state", None)
     if not isinstance(state, dict):
         return {}
     captured: dict[str, int] = {}
-    for key in (_QIZHENG_QI_KEY, _QIZHENG_ZHENG_KEY):
+    for key in (_QIZHENG_QI_KEY, _QIZHENG_ZHENG_KEY, _NIULANG_BOND_DMG_KEY):
         payload = state.get(key)
         if isinstance(payload, dict):
             active = max(0, int(payload.get("active", 0) or 0))
@@ -332,17 +378,13 @@ def _unit_incoming_multiplier(unit: Any) -> float:
     else:
         total = 1.0
 
-    state = getattr(unit, "battle_state", None)
-    if isinstance(state, dict):
-        zheng = state.get(_QIZHENG_ZHENG_KEY)
-        if isinstance(zheng, dict) and (int(zheng.get("active", 0) or 0) > 0 or int(zheng.get("pending", 0) or 0) > 0):
-            dr_mult = float(zheng.get("dr_mult", 1.0) or 1.0)
-            if 0.0 < dr_mult < 1.0:
-                if getattr(unit, "kind", "") == "guest" and not getattr(unit, "is_boss", False):
-                    if total > GLOBAL_NON_BOSS_INCOMING_DR_FLOOR:
-                        total = max(GLOBAL_NON_BOSS_INCOMING_DR_FLOOR, total * dr_mult)
-                else:
-                    total *= dr_mult
+    dr_mult = _combined_support_dr_multiplier(unit)
+    if 0.0 < dr_mult < 1.0:
+        if getattr(unit, "kind", "") == "guest" and not getattr(unit, "is_boss", False):
+            if total > GLOBAL_NON_BOSS_INCOMING_DR_FLOOR:
+                total = max(GLOBAL_NON_BOSS_INCOMING_DR_FLOOR, total * dr_mult)
+        else:
+            total *= dr_mult
     return total
 
 
@@ -632,6 +674,179 @@ def _apply_qizheng_xiangsheng(
     return events
 
 
+def _unit_has_skill_key(unit: Any, skill_key: str) -> bool:
+    for skill in getattr(unit, "skills", None) or ():
+        if isinstance(skill, dict) and str(skill.get("key") or "") == skill_key:
+            return True
+    return False
+
+
+def _is_niulang_unit(unit: Any) -> bool:
+    return getattr(unit, "kind", "") == "guest" and (
+        getattr(unit, "template_key", "") == NIULANG_TEMPLATE_KEY or _unit_has_skill_key(unit, "niulang_star_magpie")
+    )
+
+
+def _is_zhinv_unit(unit: Any) -> bool:
+    return getattr(unit, "kind", "") == "guest" and (
+        getattr(unit, "template_key", "") == ZHINV_TEMPLATE_KEY or _unit_has_skill_key(unit, "zhinv_cloud_brocade")
+    )
+
+
+def _apply_niulang_star_magpie(
+    actor: "Combatant",
+    ally_team: list["Combatant"],
+    skill: dict[str, Any],
+) -> list[dict[str, Any]]:
+    """牛郎「星河唤鹊」伴生连携：若织女在队且存活，触发鹊影助势提升织女下一次行动伤害。"""
+
+    living_zhinv = [unit for unit in alive(ally_team) if _is_zhinv_unit(unit)]
+    if not living_zhinv:
+        return []
+
+    params = _resolve_active_option(skill, "support_params", {}) or {}
+    ally_dmg_bonus = float(params.get("bond_ally_dmg_bonus", DEFAULT_NIULANG_BOND_ALLY_DMG_BONUS))
+    ally_duration = int(params.get("bond_ally_duration_actions", DEFAULT_NIULANG_BOND_ALLY_DURATION_ACTIONS))
+
+    events: list[dict[str, Any]] = []
+    zhinv_target = min(
+        living_zhinv,
+        key=lambda u: (float(u.hp) / float(max(1, u.max_hp)), int(u.hp), int(u.combatant_slot or 0)),
+    )
+    if ally_dmg_bonus > 0 and ally_duration > 0:
+        defer = bool(getattr(zhinv_target, "has_acted_this_round", False)) or (zhinv_target is actor)
+        zhinv_state = _state_payload(zhinv_target)
+        existing = zhinv_state.get(_NIULANG_BOND_DMG_KEY)
+        if isinstance(existing, dict):
+            existing["dmg_bonus"] = max(float(existing.get("dmg_bonus", 0.0) or 0.0), ally_dmg_bonus)
+            if defer:
+                existing["pending"] = max(int(existing.get("pending", 0) or 0), ally_duration)
+            else:
+                existing["active"] = max(int(existing.get("active", 0) or 0), ally_duration)
+        else:
+            zhinv_state[_NIULANG_BOND_DMG_KEY] = {
+                "dmg_bonus": ally_dmg_bonus,
+                "active": 0 if defer else ally_duration,
+                "pending": ally_duration if defer else 0,
+            }
+        dmg_pct = int(round(ally_dmg_bonus * 100))
+        detail = f"{actor.name}挥鞭唤群鹊，{zhinv_target.name}攻势渐猛，下一次行动伤害+{dmg_pct}%"
+        events.append(
+            {
+                "type": "passive",
+                "side": actor.side,
+                "unit": zhinv_target.name,
+                "target_name": zhinv_target.name,
+                "effect": "鹊桥同心·鹊影助势",
+                "skill_label": "主动技能",
+                "source_actor": actor.name,
+                "source_guest_id": actor.guest_id,
+                "detail_message": detail,
+                "message": f"由 {actor.name} 施展：{detail}",
+                "unit_state": snapshot_unit_state(zhinv_target),
+            }
+        )
+
+    return events
+
+
+def _apply_zhinv_cloud_brocade(
+    actor: "Combatant",
+    ally_team: list["Combatant"],
+    skill: dict[str, Any],
+) -> list[dict[str, Any]]:
+    """织女「云锦织霞」伴生护佑：为生命比例最低存活门客（含自身；牛郎在队且存活时优先牛郎且增强）挂2回合减伤并少量回血。"""
+
+    living_guests = [unit for unit in alive(ally_team) if unit.kind == "guest"]
+    if not living_guests:
+        return []
+
+    params = _resolve_active_option(skill, "support_params", {}) or {}
+    duration_rounds = int(params.get("duration_rounds", DEFAULT_ZHINV_DURATION_ROUNDS))
+    base_dr_mult = float(params.get("dr_mult", DEFAULT_ZHINV_DR_MULT))
+    bond_dr_mult = float(params.get("bond_dr_mult", DEFAULT_ZHINV_BOND_DR_MULT))
+    heal_base = float(params.get("heal_base", DEFAULT_ZHINV_HEAL_BASE))
+    heal_int_mult = float(params.get("heal_int_mult", DEFAULT_ZHINV_HEAL_INT_MULT))
+    heal_hp_cap = float(params.get("heal_hp_cap", DEFAULT_ZHINV_HEAL_HP_CAP))
+    bond_heal_mult = float(params.get("bond_heal_mult", DEFAULT_ZHINV_BOND_HEAL_MULT))
+    bond_heal_hp_cap = float(params.get("bond_heal_hp_cap", DEFAULT_ZHINV_BOND_HEAL_HP_CAP))
+
+    living_niulang = [unit for unit in living_guests if _is_niulang_unit(unit)]
+
+    def _lowest_hp_ratio_key(unit: "Combatant") -> tuple[float, float, float, int]:
+        max_hp = max(1, int(unit.max_hp))
+        return (float(unit.hp) / float(max_hp), float(unit.hp), -float(max_hp), int(unit.combatant_slot or 0))
+
+    if living_niulang:
+        bond_active = True
+        target = min(living_niulang, key=_lowest_hp_ratio_key)
+        effective_dr_mult = bond_dr_mult
+        effective_heal_mult = bond_heal_mult
+        effective_heal_cap = bond_heal_hp_cap
+    else:
+        bond_active = False
+        target = min(living_guests, key=_lowest_hp_ratio_key)
+        effective_dr_mult = base_dr_mult
+        effective_heal_mult = 1.0
+        effective_heal_cap = heal_hp_cap
+
+    current_round = int(getattr(actor, "current_round", 0) or 0)
+    target_state = _state_payload(target)
+    existing = target_state.get(_ZHINV_BROCADE_DR_KEY)
+    already_in_brocade = isinstance(existing, dict) and int(existing.get("rounds_left", 0) or 0) > 0
+    if already_in_brocade and isinstance(existing, dict):
+        existing["dr_mult"] = min(float(existing.get("dr_mult", 1.0) or 1.0), effective_dr_mult)
+        existing["rounds_left"] = max(int(existing.get("rounds_left", 0) or 0), duration_rounds)
+        existing["applied_round"] = current_round
+    else:
+        target_state[_ZHINV_BROCADE_DR_KEY] = {
+            "dr_mult": effective_dr_mult,
+            "rounds_left": duration_rounds,
+            "applied_round": current_round,
+        }
+
+    caster_int = float(getattr(actor, "intellect_attr", 0) or 0)
+    healed = 0
+    if 0 < target.hp < target.max_hp:
+        raw_heal = min(
+            (heal_base + caster_int * heal_int_mult) * effective_heal_mult,
+            target.max_hp * effective_heal_cap,
+        )
+        if raw_heal > 0:
+            healed = min(max(1, int(raw_heal)), target.max_hp - target.hp)
+            target.hp += healed
+
+    dr_pct = int(round((1.0 - effective_dr_mult) * 100))
+    effect_label = "鹊桥同心·云锦护佑" if bond_active else "云锦护佑"
+    if bond_active:
+        if already_in_brocade:
+            detail = f"{actor.name}在阵前相和，刷新{target.name}所受伤害-{dr_pct}%（持续 {duration_rounds} 回合）"
+        else:
+            detail = f"{actor.name}在阵前相和，{target.name}所受伤害-{dr_pct}%（持续 {duration_rounds} 回合）"
+    else:
+        if already_in_brocade:
+            detail = f"刷新所受伤害-{dr_pct}%（持续 {duration_rounds} 回合）"
+        else:
+            detail = f"所受伤害-{dr_pct}%（持续 {duration_rounds} 回合）"
+    event: dict[str, Any] = {
+        "type": "passive",
+        "side": actor.side,
+        "unit": target.name,
+        "target_name": target.name,
+        "effect": effect_label,
+        "skill_label": "主动技能",
+        "source_actor": actor.name,
+        "source_guest_id": actor.guest_id,
+        "detail_message": detail,
+        "message": f"由 {actor.name} 施展：{detail}",
+        "unit_state": snapshot_unit_state(target),
+    }
+    if healed > 0:
+        event["healed"] = healed
+        event["effective_healed"] = healed
+    return [event]
+
+
 def execute_support_active_skill(
     actor: "Combatant",
     skill: dict[str, Any],
@@ -647,6 +862,10 @@ def execute_support_active_skill(
         return _apply_ceyin_heji(actor, opposing_team, skill)
     if effect_type == "qizheng_xiangsheng":
         return _apply_qizheng_xiangsheng(actor, ally_team, skill)
+    if effect_type == "niulang_star_magpie":
+        return _apply_niulang_star_magpie(actor, ally_team, skill)
+    if effect_type == "zhinv_cloud_brocade":
+        return _apply_zhinv_cloud_brocade(actor, ally_team, skill)
     return []
 
 

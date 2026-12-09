@@ -1466,3 +1466,54 @@ skills:
           zheng_heal_base: 1200.0
           zheng_heal_int_mult: 10.0
           zheng_heal_hp_cap: 0.16
+
+  # ---------- 七夕专属门客自带技能（不可遗忘）----------
+  - key: niulang_star_magpie
+    name: 星河唤鹊
+    rarity: blue
+    description: 引动星河鹊影突袭两名敌人，造成基于武力与敏捷的伤害；在任务、帮会、踢馆、赛季及竞技场（仅天下布武、围攻光明顶、金羽擂台）中发动均可累计鹊桥进度（《秋夕断鹊桥》每次+2，其余战斗每次+1，单场最多计3次），满500后可在技能处召唤织女。若织女在队且存活，发动时触发「鹊桥同心·鹊影助势」，提升织女下一次行动伤害。
+    kind: active
+    damage_formula:
+      base: 1020
+      ally:
+        force: 5.2
+        agility: 2.3
+        luck: 0.45
+      enemy:
+        defense: 0.25
+        agility: 0.15
+    targets: 2
+    passive_config:
+      active:
+        support_effect: niulang_star_magpie
+        support_params:
+          bond_ally_dmg_bonus: 0.12
+          bond_ally_duration_actions: 1
+
+  - key: zhinv_cloud_brocade
+    name: 云锦织霞
+    rarity: purple
+    description: 织出流霞云锦攻向随机一名敌人，造成基于智力的策略伤害，同时为我方当前生命比例最低的存活门客（含自身）施加「云锦护佑」（所受伤害降低10%，持续2回合）并回复气血（上限5%最大生命）。若牛郎在队且存活，优先对牛郎释放，减伤提升至15%且气血回复上限提高至8%；重复触发可刷新护佑回合数并继续回血。
+    kind: active
+    damage_formula:
+      base: 1370
+      ally:
+        force: 0.4
+        intellect: 9.6
+        luck: 1.2
+      enemy:
+        defense: 0.2
+        intellect: 0.25
+    targets: 1
+    passive_config:
+      active:
+        support_effect: zhinv_cloud_brocade
+        support_params:
+          duration_rounds: 2
+          dr_mult: 0.9
+          bond_dr_mult: 0.85
+          heal_base: 200.0
+          heal_int_mult: 2.2
+          heal_hp_cap: 0.05
+          bond_heal_mult: 1.6
+          bond_heal_hp_cap: 0.08

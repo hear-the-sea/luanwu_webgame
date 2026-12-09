@@ -2169,16 +2169,48 @@ def test_v2_cross_band_building_upgrade_uses_target_reference_and_cadence(
     permissive_reference,
     monkeypatch,
 ) -> None:
+    from gameplay.services.manor.core import finalize_building_upgrade
+
     plan = _prepare_cross_band_building_plan(active_v2_profile, monkeypatch)
+    assert isinstance(plan.action_spec, BuildingUpgradeActionSpec)
 
     result = maintenance.execute_virtual_player_v2_maintenance_plan(plan)
 
     active_v2_profile.refresh_from_db()
     active_v2_profile.manor.refresh_from_db()
+    building = Building.objects.get(pk=plan.action_spec.building_id)
     assert result.outcome is MaintenanceOutcome.APPLIED
+    assert building.is_upgrading is True
+    assert building.upgrade_complete_at is not None
+    # 定时建筑升级的声望在完成时发放，启动计时器阶段声望和当前声望段保持一致
+    assert active_v2_profile.manor.prestige == 499
+    assert active_v2_profile.current_prestige_band == "newbie"
+    assert active_v2_profile.next_growth_at == plan.next_growth_at_after
+
+    assert (
+        finalize_building_upgrade(
+            building,
+            now=building.upgrade_complete_at,
+            send_notification=False,
+        )
+        is True
+    )
+    event_id = maintenance_completion.record_virtual_player_maintenance_completion(
+        manor_id=active_v2_profile.manor_id,
+        domain_event_kind=BotMaintenanceCompletionEvent.DomainKind.BUILDING_UPGRADE,
+        domain_object_id=building.id,
+        origin_completed_at=building.upgrade_complete_at,
+    )
+    assert event_id is not None
+    maintenance_completion.reconcile_virtual_player_maintenance_completion(
+        event_id,
+        now=building.upgrade_complete_at,
+    )
+
+    active_v2_profile.refresh_from_db()
+    active_v2_profile.manor.refresh_from_db()
     assert active_v2_profile.manor.prestige == plan.action_spec.prestige_after
     assert active_v2_profile.current_prestige_band == "junior"
-    assert active_v2_profile.next_growth_at == plan.next_growth_at_after
 
 
 @pytest.mark.django_db

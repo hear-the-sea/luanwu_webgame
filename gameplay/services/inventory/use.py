@@ -8,7 +8,7 @@ specialized domains to `payload_validation.py`, `guest_summon.py`, and `loot_box
 from __future__ import annotations
 
 import logging
-from typing import Any, Callable, Dict
+from typing import Any, Callable, Dict, Mapping
 
 from django.db import transaction
 from django.db.models import F
@@ -62,6 +62,12 @@ logger = logging.getLogger(__name__)
 ItemEffectHandler = Callable[[InventoryItem, ItemUseContext], dict[str, Any]]
 
 MAX_LOOT_BOX_BATCH_OPEN = 10
+BATCH_USABLE_EFFECT_TYPES = frozenset(
+    {
+        ItemTemplate.EffectType.LOOT_BOX,
+        ItemTemplate.EffectType.RESOURCE_PACK,
+    }
+)
 
 # 不在仓库使用的物品提示信息
 NON_WAREHOUSE_MESSAGES: dict[str, str] = {
@@ -285,26 +291,74 @@ def _grant_item_resources(
     return credited, overflow
 
 
-def _apply_resource_pack(item: InventoryItem, context: ItemUseContext) -> Dict[str, Any]:
-    """使用资源包，发放资源奖励。"""
+def _scale_resource_mapping(resources: Mapping[str, int], quantity: int) -> dict[str, int]:
+    return {resource: amount * quantity for resource, amount in resources.items()}
+
+
+def _merge_resource_totals(target: dict[str, int], delta: Mapping[str, int]) -> None:
+    for resource, amount in delta.items():
+        if amount > 0:
+            target[resource] = target.get(resource, 0) + amount
+
+
+def _apply_resource_pack_batch(
+    item: InventoryItem,
+    context: ItemUseContext,
+    *,
+    quantity: int = 1,
+) -> Dict[str, Any]:
+    """使用一个或多个资源包，发放资源奖励。"""
     normalized_payload = normalize_resource_reward_mapping(
         require_effect_payload_dict(item),
         field_name="effect_payload",
     )
     if not normalized_payload:
         raise ItemNotConfiguredError()
-    granted_resources, overflow_resources = _grant_item_resources(
-        item.manor,
-        normalized_payload,
-        item.template.name,
-        is_bound=context.source_is_bound,
-    )
-    return {
+
+    if quantity > 1 and context.binding_mode is None:
+        bound_count = min(int(item.bound_quantity), quantity)
+        unbound_count = quantity - bound_count
+    elif context.source_is_bound:
+        bound_count = quantity
+        unbound_count = 0
+    else:
+        bound_count = 0
+        unbound_count = quantity
+
+    note = item.template.name if quantity == 1 else f"{item.template.name} ×{quantity}"
+    granted_resources: dict[str, int] = {}
+    overflow_resources: dict[str, int] = {}
+    for batch_count, batch_is_bound in ((bound_count, True), (unbound_count, False)):
+        if batch_count <= 0:
+            continue
+        batch_payload = (
+            normalized_payload if batch_count == 1 else _scale_resource_mapping(normalized_payload, batch_count)
+        )
+        batch_note = note if batch_count == quantity else f"{item.template.name} ×{batch_count}"
+        batch_credited, batch_overflow = _grant_item_resources(
+            item.manor,
+            batch_payload,
+            batch_note,
+            is_bound=batch_is_bound,
+        )
+        _merge_resource_totals(granted_resources, batch_credited)
+        _merge_resource_totals(overflow_resources, batch_overflow)
+
+    message = format_resource_grant_message(granted_resources, overflow_resources)
+    result: Dict[str, Any] = {
         **granted_resources,
         "credited_resources": granted_resources,
         "overflow_resources": overflow_resources,
-        "_message": format_resource_grant_message(granted_resources, overflow_resources),
+        "_message": message if quantity == 1 else f"使用 {quantity} 个，{message}",
     }
+    if quantity > 1:
+        result["used_count"] = quantity
+    return result
+
+
+def _apply_resource_pack(item: InventoryItem, context: ItemUseContext) -> Dict[str, Any]:
+    """使用单个资源包，发放资源奖励。"""
+    return _apply_resource_pack_batch(item, context, quantity=1)
 
 
 def _apply_peace_shield(item: InventoryItem) -> Dict[str, Any]:
@@ -584,10 +638,14 @@ def use_inventory_item(
     if not template.is_usable:
         raise ItemNotUsableError(template.name, "not_warehouse_usable")
     if normalized_quantity > 1:
-        if template.effect_type != ItemTemplate.EffectType.LOOT_BOX:
+        if template.effect_type not in BATCH_USABLE_EFFECT_TYPES:
             raise ItemNotUsableError(template.name, message="该物品不支持批量使用")
         if normalized_quantity > MAX_LOOT_BOX_BATCH_OPEN:
-            raise ItemNotUsableError(template.name, message=f"单次最多同时开启 {MAX_LOOT_BOX_BATCH_OPEN} 个宝箱")
+            item_label = "宝箱" if template.effect_type == ItemTemplate.EffectType.LOOT_BOX else "资源包"
+            raise ItemNotUsableError(
+                template.name,
+                message=f"单次最多同时开启 {MAX_LOOT_BOX_BATCH_OPEN} 个{item_label}",
+            )
 
     if locked_item.quantity < normalized_quantity:
         raise InsufficientStockError(locked_item.template.name, normalized_quantity, locked_item.quantity)
@@ -613,12 +671,17 @@ def use_inventory_item(
     handler = ITEM_EFFECT_HANDLERS.get(template.effect_type)
     if handler:
         if template.effect_type == ItemTemplate.EffectType.RESOURCE_PACK:
-            requested_resources = normalize_resource_reward_mapping(
+            per_pack_resources = normalize_resource_reward_mapping(
                 require_effect_payload_dict(locked_item),
                 field_name="effect_payload",
             )
-            if not requested_resources:
+            if not per_pack_resources:
                 raise ItemNotConfiguredError()
+            requested_resources = (
+                per_pack_resources
+                if normalized_quantity == 1
+                else _scale_resource_mapping(per_pack_resources, normalized_quantity)
+            )
             credited_resources, overflow_resources = preview_resource_grant(
                 locked_item.manor,
                 requested_resources,
@@ -630,6 +693,7 @@ def use_inventory_item(
                     credited_resources,
                     overflow_resources,
                     binding_mode=use_context.binding_mode,
+                    quantity=normalized_quantity,
                 )
                 if resource_overflow_confirmation != confirmation_snapshot:
                     raise ItemResourceOverflowConfirmationRequired(
@@ -643,6 +707,7 @@ def use_inventory_item(
                             requested=requested_resources,
                             credited=credited_resources,
                             overflow=overflow_resources,
+                            quantity=normalized_quantity,
                         ),
                     )
         if template.effect_type == ItemTemplate.EffectType.LOOT_BOX:
@@ -656,6 +721,12 @@ def use_inventory_item(
                 add_items_to_inventory_fn=add_items_to_inventory_locked,
                 add_item_to_inventory_fn=add_item_to_inventory_locked,
                 weighted_random_choice_fn=weighted_random_choice,
+            )
+        elif template.effect_type == ItemTemplate.EffectType.RESOURCE_PACK:
+            effect_summary = _apply_resource_pack_batch(
+                locked_item,
+                use_context,
+                quantity=normalized_quantity,
             )
         else:
             effect_summary = handler(locked_item, use_context)

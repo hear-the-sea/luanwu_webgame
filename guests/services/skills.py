@@ -7,6 +7,7 @@ from django.db import transaction
 
 from core.config import GUEST
 from core.exceptions import (
+    GuestError,
     GuestItemConfigurationError,
     GuestItemOwnershipError,
     GuestNotFoundError,
@@ -25,6 +26,17 @@ if TYPE_CHECKING:
     from gameplay.models import InventoryItem, Manor
 
 MAX_GUEST_SKILL_SLOTS = int(GUEST.MAX_SKILL_SLOTS)
+UNFORGETTABLE_SKILL_KEYS = frozenset({"niulang_star_magpie", "zhinv_cloud_brocade"})
+
+
+def is_unforgettable_skill(skill: Skill | str | None) -> bool:
+    """判断技能是否为门客专属不可遗忘技能。"""
+    if skill is None:
+        return False
+    key = skill if isinstance(skill, str) else str(getattr(skill, "key", "") or "")
+    return key.strip() in UNFORGETTABLE_SKILL_KEYS
+
+
 SKILL_REQUIREMENT_FIELDS = (
     ("level", "required_level", "level", "等级"),
     ("force", "required_force", "force", "武力"),
@@ -274,11 +286,18 @@ def learn_guest_skill_from_virtual_book_locked(
     if current_skill_count >= MAX_GUEST_SKILL_SLOTS:
         if replace_guest_skill_id is None:
             raise SkillSlotFullError("技能位已满")
+        from core.utils.db_locks import self_lock_targets
+
         replaced_skill = (
-            GuestSkill.objects.select_for_update().filter(pk=int(replace_guest_skill_id), guest=locked_guest).first()
+            GuestSkill.objects.select_for_update(of=self_lock_targets())
+            .select_related("skill")
+            .filter(pk=int(replace_guest_skill_id), guest=locked_guest)
+            .first()
         )
         if replaced_skill is None:
             raise GuestItemConfigurationError("待替换技能已发生变化")
+        if is_unforgettable_skill(replaced_skill.skill):
+            raise GuestError(f"专属技能「{replaced_skill.skill.name}」不可遗忘或替换")
         replaced_skill.delete()
     elif replace_guest_skill_id is not None:
         raise GuestItemConfigurationError("技能位未满，待替换技能状态已发生变化")
@@ -332,6 +351,8 @@ def forget_guest_skill(guest: Guest, guest_skill_id: int) -> str:
         locked_guest_skill = locked_guest.guest_skills.select_related("skill").filter(pk=guest_skill_id).first()
         if locked_guest_skill is None:
             raise GuestSkillNotFoundError("未找到要遗忘的技能")
+        if is_unforgettable_skill(locked_guest_skill.skill):
+            raise GuestError(f"专属技能「{locked_guest_skill.skill.name}」不可遗忘")
 
         skill_name = locked_guest_skill.skill.name
         locked_guest_skill.delete()

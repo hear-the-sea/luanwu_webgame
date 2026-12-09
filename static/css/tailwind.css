@@ -1900,6 +1900,11 @@
   width: 3.5rem;
 }
 
+.tw-action-use .js-batch-open-max {
+  min-width: 4.5rem;
+  white-space: nowrap;
+}
+
 @media (max-width: 640px) {
   .tw-work-card .tw-card-actions > .tw-action-treasury {
     flex-direction: column;
@@ -8127,6 +8132,10 @@ body:has(.tw-arena-page),
 
 .min-w-\[320px\] {
   min-width: 320px;
+}
+
+.min-w-\[4\.5rem\] {
+  min-width: 4.5rem;
 }
 
 .min-w-\[60px\] {

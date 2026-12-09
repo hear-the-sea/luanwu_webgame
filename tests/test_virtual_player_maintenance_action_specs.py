@@ -366,6 +366,26 @@ def test_building_and_technology_projection_match_their_frozen_specs() -> None:
 
     assert building_intent.action_kind == "building_upgrade"
     assert technology_intent.action_kind == "technology_upgrade"
+    deferred_building_intent = project_maintenance_action_intent(
+        spec=building,
+        source_prestige_band="settler",
+        target_prestige_band="settler",
+        strength_before=BASE_STRENGTH,
+        strength_after=BASE_STRENGTH,
+        utility_score=1.0,
+        defer_completion=True,
+    )
+    assert deferred_building_intent.strength_after == BASE_STRENGTH
+    with pytest.raises(MaintenanceActionSpecError, match="does not match"):
+        project_maintenance_action_intent(
+            spec=building,
+            source_prestige_band="settler",
+            target_prestige_band="settler",
+            strength_before=BASE_STRENGTH,
+            strength_after=_strength(prestige=91),
+            utility_score=1.0,
+            defer_completion=True,
+        )
     with pytest.raises(MaintenanceActionSpecError, match="does not match"):
         project_maintenance_action_intent(
             spec=replace(building, core_building_level_after=6),

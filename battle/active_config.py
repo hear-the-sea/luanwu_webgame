@@ -1,11 +1,20 @@
 """存储于 Skill.passive_config.active 的主动技能可选参数。"""
 
-VALID_ACTIVE_SUPPORT_EFFECTS = frozenset(
+PURE_SUPPORT_ACTIVE_EFFECTS = frozenset(
     {
         "ceyin_heji",
         "qizheng_xiangsheng",
     }
 )
+
+HYBRID_SUPPORT_ACTIVE_EFFECTS = frozenset(
+    {
+        "niulang_star_magpie",
+        "zhinv_cloud_brocade",
+    }
+)
+
+VALID_ACTIVE_SUPPORT_EFFECTS = PURE_SUPPORT_ACTIVE_EFFECTS | HYBRID_SUPPORT_ACTIVE_EFFECTS
 
 VALID_SUPPORT_PARAMS_BY_EFFECT: dict[str, frozenset[str]] = {
     "ceyin_heji": frozenset(
@@ -29,6 +38,24 @@ VALID_SUPPORT_PARAMS_BY_EFFECT: dict[str, frozenset[str]] = {
             "zheng_heal_base",
             "zheng_heal_int_mult",
             "zheng_heal_hp_cap",
+        }
+    ),
+    "niulang_star_magpie": frozenset(
+        {
+            "bond_ally_dmg_bonus",
+            "bond_ally_duration_actions",
+        }
+    ),
+    "zhinv_cloud_brocade": frozenset(
+        {
+            "duration_rounds",
+            "dr_mult",
+            "bond_dr_mult",
+            "heal_base",
+            "heal_int_mult",
+            "heal_hp_cap",
+            "bond_heal_mult",
+            "bond_heal_hp_cap",
         }
     ),
 }

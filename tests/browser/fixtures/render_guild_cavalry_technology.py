@@ -15,7 +15,7 @@ from guilds.services.warehouse import get_technology_daily_output_display  # noq
 from guilds.technology_tree import TECHNOLOGY_ROUTES  # noqa: E402
 
 can_manage = "--member" not in sys.argv
-levels = {"wolf_bloodthirsty_cavalry": 1, "forging_equipment_forge": 10}
+levels = {"wolf_bloodthirsty_cavalry": 1, "forging_equipment_forge": 3}
 routes = []
 for route in TECHNOLOGY_ROUTES:
     nodes = [

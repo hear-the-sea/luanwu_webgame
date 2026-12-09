@@ -276,7 +276,7 @@ class TestRealConfigsPassValidation:
             "green_to_blue_pill": (1, 1),
             "xidianka": (1, 1),
             "soul_container": (1, 1),
-            "auction_ancient_relic_chest": (50, 5),
+            "auction_ancient_relic_chest": (20, 5),
         }
         assert all(
             item["slots"] == 1

@@ -21,6 +21,7 @@ from ..random_context import (
 from ..support_effects import (
     collect_hit_targets_from_attack_event,
     execute_support_active_skill,
+    is_hybrid_support_active_skill,
     is_support_active_skill,
     mark_active_skill_cooldown,
 )
@@ -635,6 +636,11 @@ def _perform_guest_attack(
     support_skill = (
         next((skill for skill in selection.skills if is_support_active_skill(skill)), None) if support_enabled else None
     )
+    hybrid_support_skill = (
+        next((skill for skill in selection.skills if is_hybrid_support_active_skill(skill)), None)
+        if support_enabled and support_skill is None
+        else None
+    )
 
     if not selection.skills and not consistent_action:
         return _perform_single_attack(
@@ -674,6 +680,15 @@ def _perform_guest_attack(
             return None
         active_selection = normal_after_support
         is_burst_phase = False
+    elif hybrid_support_skill is not None:
+        inline_support_events.extend(
+            execute_support_active_skill(
+                actor,
+                hybrid_support_skill,
+                attacker_team=attacker_team,
+                defender_team=defender_team,
+            )
+        )
 
     run_passives_for_timing(
         "attack_before",

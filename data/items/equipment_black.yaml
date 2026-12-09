@@ -118,10 +118,10 @@ items:
     storage_space: 50
     image: equip_bumao.png
     effect_payload:
-      hp: 90
-      defense: 4
-      intellect: 6
-      agility: 4
+      hp: 60
+      defense: 3
+      intellect: 5
+      agility: 2
       required_level: 1
 
   - key: equip_niupimao
@@ -170,9 +170,9 @@ items:
     storage_space: 50
     image: equip_bupao.png
     effect_payload:
-      hp: 130
-      defense: 9
-      intellect: 8
+      hp: 90
+      defense: 6
+      intellect: 5
       required_level: 1
 
   - key: equip_shengpijia
@@ -187,8 +187,8 @@ items:
     storage_space: 50
     image: equip_shengpijia.png
     effect_payload:
-      hp: 130
-      defense: 10
+      hp: 90
+      defense: 6
       force: 3
       required_level: 5
 
@@ -221,10 +221,10 @@ items:
     storage_space: 50
     image: equip_buxie.png
     effect_payload:
-      hp: 70
-      defense: 3
-      intellect: 3
-      agility: 5
+      hp: 60
+      defense: 2
+      intellect: 2
+      agility: 3
       required_level: 5
 
   - key: equip_yangpixue
@@ -239,10 +239,10 @@ items:
     storage_space: 50
     image: equip_yangpixue.png
     effect_payload:
-      hp: 100
-      defense: 2
-      force: 3
-      agility: 7
+      hp: 70
+      defense: 1
+      force: 2
+      agility: 5
       required_level: 1
 
   - key: equip_mabuxue
@@ -275,10 +275,10 @@ items:
     storage_space: 50
     image: duanjian.png
     effect_payload:
-      hp: 50
-      force: 5
-      intellect: 5
-      agility: 5
+      hp: 40
+      force: 4
+      intellect: 3
+      agility: 3
       required_level: 1
 
   - key: equip_changjian
@@ -293,10 +293,10 @@ items:
     storage_space: 50
     image: changjian.png
     effect_payload:
-      hp: 100
-      force: 12
-      intellect: 3
-      agility: 2
+      hp: 70
+      force: 9
+      intellect: 2
+      agility: 1
       required_level: 5
 
   - key: equip_duandao
@@ -311,9 +311,9 @@ items:
     storage_space: 50
     image: equip_duandao.png
     effect_payload:
-      hp: 50
+      hp: 30
       defense: 1
-      force: 10
+      force: 5
       agility: 2
       required_level: 1
 
@@ -329,8 +329,8 @@ items:
     storage_space: 50
     image: equip_dakandao.png
     effect_payload:
-      hp: 60
-      force: 13
+      hp: 40
+      force: 9
       required_level: 5
 
   - key: equip_changqiang
@@ -345,9 +345,9 @@ items:
     storage_space: 50
     image: changqiang.png
     effect_payload:
-      hp: 130
-      force: 8
-      troop_capacity: 13
+      hp: 80
+      force: 5
+      troop_capacity: 9
       required_level: 1
 
   - key: equip_baoweiqiang
@@ -362,9 +362,9 @@ items:
     storage_space: 50
     image: equip_baoweiqiang.png
     effect_payload:
-      defense: 3
-      force: 7
-      troop_capacity: 10
+      defense: 2
+      force: 5
+      troop_capacity: 6
       required_level: 10
 
   - key: equip_changgong
@@ -379,8 +379,8 @@ items:
     storage_space: 50
     image: changgong.png
     effect_payload:
-      force: 8
-      agility: 5
+      force: 6
+      agility: 3
       required_level: 1
 
   - key: equip_fanqugong
@@ -395,9 +395,9 @@ items:
     storage_space: 50
     image: fanqugong.png
     effect_payload:
-      defense: 3
-      force: 12
-      agility: 5
+      defense: 2
+      force: 6
+      agility: 4
       required_level: 5
 
   - key: equip_changbian
@@ -429,10 +429,10 @@ items:
     storage_space: 50
     image: niupibian.png
     effect_payload:
-      hp: 30
-      force: 10
-      agility: 4
-      luck: 6
+      hp: 20
+      force: 6
+      agility: 3
+      luck: 4
       required_level: 10
 
   - key: equip_zaohongma
@@ -447,10 +447,10 @@ items:
     storage_space: 75
     image: equip_zaohongma.png
     effect_payload:
-      hp: 30
-      defense: 3
+      hp: 20
+      defense: 2
       force: 3
-      agility: 8
+      agility: 5
       required_level: 1
 
   - key: equip_huangbiaoma
@@ -465,9 +465,9 @@ items:
     storage_space: 75
     image: equip_huangbiaoma.png
     effect_payload:
-      hp: 130
-      defense: 7
-      agility: 10
+      hp: 90
+      defense: 5
+      agility: 6
       required_level: 10
 
   - key: equip_qingcongma

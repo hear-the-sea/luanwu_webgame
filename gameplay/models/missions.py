@@ -154,3 +154,54 @@ class MissionExtraAttempt(models.Model):
 
     def __str__(self) -> str:
         return f"{self.manor} - {self.mission.name} - {self.date} (+{self.extra_count})"
+
+
+class QixiMagpieProgress(models.Model):
+    """庄园七夕鹊桥搭桥进度（用于牛郎「星河唤鹊」累计唤鹊并召唤织女）。"""
+
+    manor = models.OneToOneField(
+        "gameplay.Manor",
+        on_delete=models.CASCADE,
+        related_name="qixi_magpie_progress",
+        verbose_name="庄园",
+    )
+    progress = models.PositiveIntegerField(default=0, verbose_name="当前鹊桥进度")
+    summoned_count = models.PositiveIntegerField(default=0, verbose_name="累计召唤织女次数")
+    last_summoned_at = models.DateTimeField(null=True, blank=True, verbose_name="最近召唤时间")
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "七夕鹊桥进度"
+        verbose_name_plural = "七夕鹊桥进度"
+
+    def __str__(self) -> str:
+        return f"{self.manor} - 鹊桥进度 {self.progress}"
+
+
+class QixiMagpieProgressLog(models.Model):
+    """七夕鹊桥单场战斗结算幂等记录（召唤织女后自动清理本庄园旧记录）。"""
+
+    manor = models.ForeignKey(
+        "gameplay.Manor",
+        on_delete=models.CASCADE,
+        related_name="qixi_magpie_progress_logs",
+        verbose_name="庄园",
+    )
+    source_key = models.CharField(max_length=96, verbose_name="来源战报标识")
+    triggers = models.PositiveSmallIntegerField(default=0, verbose_name="有效触发次数")
+    delta = models.PositiveSmallIntegerField(default=0, verbose_name="增加进度")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "七夕鹊桥结算日志"
+        verbose_name_plural = "七夕鹊桥结算日志"
+        constraints = [
+            models.UniqueConstraint(
+                fields=("manor", "source_key"),
+                name="uniq_qixi_magpie_manor_source",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.manor} - {self.source_key} (+{self.delta})"

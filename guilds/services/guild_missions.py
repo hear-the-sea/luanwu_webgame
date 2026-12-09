@@ -685,5 +685,12 @@ def _finalize_guild_mission_run_atomic(
     locked_run.completed_at = finalized_at
     locked_run.battle_report = report
     locked_run.save(update_fields=["status", "completed_at", "battle_report"])
+    from gameplay.services.qixi_magpie import record_qixi_magpie_progress_from_report
+
+    record_qixi_magpie_progress_from_report(
+        report,
+        source_key=f"battle_report:{report.pk}" if getattr(report, "pk", None) else f"guild_mission:{locked_run.pk}",
+        allowed_sides=("attacker",),
+    )
     _schedule_guild_mission_report_messages(locked_run, report)
     return True

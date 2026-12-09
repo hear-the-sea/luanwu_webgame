@@ -540,6 +540,7 @@ def test_arena_ladder_page_and_home_sidebar_render(client, django_user_model, dj
     assert "保存进攻/防守阵容快照后门客属性将固定。" in html
     assert "同步最新属性快照" not in html
     assert "同步门客最新属性" in html
+    assert html.count("*保存快照后门客属性将固定，若需要更新请点击同步") == 2
     assert "tw-btn-add" in html
     assert "补买 1 次挑战（20 角斗币）" in html
     # 排行榜在页面顶端，阶段奖励在最底端且默认折叠

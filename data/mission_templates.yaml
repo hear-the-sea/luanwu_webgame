@@ -1556,6 +1556,39 @@ missions:
     daily_limit: 2
     mission_card_daily_limit: 0
 
+  - key: qiuxi_duan_queqiao
+    name: 秋夕断鹊桥
+    difficulty: junior
+    display_order: 11
+    description: |
+      初秋露冷，七夕将近。照旧例，人间四方喜鹊本该于此时群飞入云，替分隔银汉两岸的牛郎与织女衔枝成桥。可今年节期未至，一伙自称奉命巡查天规的星河巡卒却提前南下凡间，在庄园外的望川渡口张起星网、鸣锣驱鸟，将满林蓄势北飞的喜鹊惊散四方，硬生生截断了今年的赴约之路。
+
+      渡口芦苇边，只剩一名披着旧蓑衣、牵着老黄牛的年轻汉子孤身死守——正是借老牛残灵下凡探路的牛郎。他武艺寻常，却死死护着几只未散的幼鹊，不肯让一年一会再成空谈。领头的玉簪校尉却仗着人多势众步步紧逼，眼看渡口最后的鹊影也要散尽。
+
+      庄园巡夜家丁听闻林间鹊鸣凄切，连忙驰归报信。大队护院行军声势浩大恐惊散渡口残鹊，还请庄园主轻装点齐门客赴渡口解围，击退星河差役、护住归鹊；待迎回牛郎后，随军施展「星河唤鹊」重聚五百鹊羽，便可续起鹊桥迎回织女。
+    battle_type: task1
+    guest_only: true
+    enemy_guests:
+    - key: task_qiuxi_tianhe_xunzu
+      label: 天河巡卒
+      skills:
+      - iron_wall_heart
+    - key: task_qiuxi_quque_sili
+      label: 驱鹊司吏
+    - key: task_qiuxi_yuzan_xiaowei
+      label: 玉簪校尉
+    enemy_technology:
+      level: 5
+      guest_level: 70
+      guest_bonus: 0.45
+    drop_table:
+      silver: 15000
+      mission_chest_v3_qiuxi_duan_queqiao: 1
+    available_weekdays: []
+    base_travel_time: 1200
+    daily_limit: 3
+    mission_card_daily_limit: 3
+
   - key: xisui_yougu
     name: 洗髓幽谷
     difficulty: intermediate

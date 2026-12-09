@@ -29,8 +29,8 @@ class TestGuildCreation:
         assert membership.is_active is True
         assert guild.technologies.count() == len(guild_constants.get_supported_guild_technology_configs())
         assert not guild.technologies.filter(tech_key="military_study").exists()
-        assert guild.technologies.get(tech_key="forging_equipment_forge").max_level == 10
-        assert guild.technologies.get(tech_key="hero_skill_books").max_level == 10
+        assert guild.technologies.get(tech_key="forging_equipment_forge").max_level == 3
+        assert guild.technologies.get(tech_key="hero_skill_books").max_level == 3
         assert guild.technologies.get(tech_key="wolf_soul_container").max_level == 3
         assert guild.technologies.get(tech_key="troop_tactics").max_level == 10
         assert guild.technologies.get(tech_key="guild_lineup_capacity").max_level == 20

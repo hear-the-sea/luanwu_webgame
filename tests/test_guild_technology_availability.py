@@ -69,6 +69,7 @@ def test_blue_purple_pill_is_enabled_upgrades_produces_every_7_days_and_complete
     GuildTechnology.objects.filter(guild=guild, tech_key="hero_green_blue_pill").update(level=0)
 
     GuildWarehouse.objects.create(guild=guild, item_key="grain", quantity=100000000)
+    GuildWarehouse.objects.create(guild=guild, item_key="gold_bar", quantity=1000)
     GuildWarehouse.objects.create(guild=guild, item_key="red_ruby", quantity=1000)
 
     with pytest.raises(GuildTechnologyError, match="前置科技未达到1级"):
@@ -106,7 +107,7 @@ def test_blue_purple_pill_is_enabled_upgrades_produces_every_7_days_and_complete
     ]
     assert get_technology_daily_output_display(BLUE_PURPLE_KEY, 1) == "蓝转紫丸子 ×1"
 
-    now = timezone.now()
+    now = timezone.localtime(timezone.now()).replace(hour=0, minute=1, second=0, microsecond=0)
     monkeypatch.setattr("guilds.tasks.timezone.now", lambda: now)
     process_single_guild_production.run(guild.pk)
     pill_stock = GuildWarehouse.objects.get(guild=guild, item_key="blue_to_purple_pill")
@@ -189,7 +190,9 @@ def test_disabled_existing_technology_does_not_produce_through_any_entry(technol
 def test_last_open_hero_upgrade_completes_route_without_disabled_node(technology_world, disabled_blue_purple_node):
     guild, member = technology_world
     seed_hero_route(guild, unfinished_key="hero_skill_books")
+    GuildWarehouse.objects.create(guild=guild, item_key="grain", quantity=100000000, contribution_cost=2)
     GuildWarehouse.objects.create(guild=guild, item_key="gold_bar", quantity=10000000, contribution_cost=50)
+    GuildWarehouse.objects.create(guild=guild, item_key="red_ruby", quantity=10000, contribution_cost=50)
     upgrade_technology(guild, "hero_skill_books", member.user)
     guild.refresh_from_db()
     assert guild.active_technology_route == ""
@@ -280,13 +283,14 @@ def test_page_disables_locked_node_and_offers_next_route_for_existing_guild(
 def test_equipment_forge_unlocks_mechanism_blueprint(technology_world):
     guild, member = technology_world
     equipment_forge = GuildTechnology.objects.create(
-        guild=guild, tech_key="forging_equipment_forge", level=0, max_level=10
+        guild=guild, tech_key="forging_equipment_forge", level=0, max_level=3
     )
     mechanism_blueprint = GuildTechnology.objects.create(
         guild=guild, tech_key="forging_mechanism_blueprint", level=0, max_level=5
     )
-    gold = GuildWarehouse.objects.create(guild=guild, item_key="gold_bar", quantity=100, contribution_cost=1200)
-    ruby = GuildWarehouse.objects.create(guild=guild, item_key="red_ruby", quantity=100, contribution_cost=1200)
+    grain = GuildWarehouse.objects.create(guild=guild, item_key="grain", quantity=100_000_000, contribution_cost=2)
+    gold = GuildWarehouse.objects.create(guild=guild, item_key="gold_bar", quantity=500, contribution_cost=1200)
+    ruby = GuildWarehouse.objects.create(guild=guild, item_key="red_ruby", quantity=500, contribution_cost=1200)
     with pytest.raises(GuildTechnologyError, match="请先选择并开启该科技路线"):
         upgrade_technology(guild, "forging_equipment_forge", member.user)
     Guild.objects.filter(pk=guild.pk).update(active_technology_route="forging")
@@ -294,26 +298,34 @@ def test_equipment_forge_unlocks_mechanism_blueprint(technology_world):
         upgrade_technology(guild, "forging_mechanism_blueprint", member.user)
     gold.refresh_from_db()
     ruby.refresh_from_db()
-    assert gold.quantity == 100
+    assert gold.quantity == 500
     upgrade_technology(guild, "forging_equipment_forge", member.user)
+    grain.refresh_from_db()
     gold.refresh_from_db()
+    ruby.refresh_from_db()
     equipment_forge.refresh_from_db()
-    assert gold.quantity == 96
+    assert grain.quantity == 80_000_000
+    assert gold.quantity == 455
+    assert ruby.quantity == 360
     assert equipment_forge.level == 1
     upgrade_technology(guild, "forging_mechanism_blueprint", member.user)
+    grain.refresh_from_db()
     gold.refresh_from_db()
     ruby.refresh_from_db()
     mechanism_blueprint.refresh_from_db()
-    assert gold.quantity == 89
-    assert ruby.quantity == 93
+    assert grain.quantity == 74_000_000
+    assert gold.quantity == 445
+    assert ruby.quantity == 324
     assert mechanism_blueprint.level == 1
 
 
 def test_equipment_forge_upgrade_form_submits_csrf_token(technology_world):
     guild, member = technology_world
     Guild.objects.filter(pk=guild.pk).update(active_technology_route="forging")
-    GuildTechnology.objects.create(guild=guild, tech_key="forging_equipment_forge", level=0, max_level=10)
-    GuildWarehouse.objects.create(guild=guild, item_key="gold_bar", quantity=100, contribution_cost=1200)
+    GuildTechnology.objects.create(guild=guild, tech_key="forging_equipment_forge", level=0, max_level=3)
+    GuildWarehouse.objects.create(guild=guild, item_key="grain", quantity=50_000_000, contribution_cost=2)
+    GuildWarehouse.objects.create(guild=guild, item_key="gold_bar", quantity=500, contribution_cost=1200)
+    GuildWarehouse.objects.create(guild=guild, item_key="red_ruby", quantity=500, contribution_cost=1200)
 
     client = Client(enforce_csrf_checks=True)
     client.force_login(member.user)
@@ -366,7 +378,7 @@ def test_equipment_forge_migration_reopens_completed_route_without_resetting_pro
 
 def test_equipment_forge_is_in_the_forging_tree_and_shows_daily_boxes(technology_world, client):
     guild, member = technology_world
-    GuildTechnology.objects.create(guild=guild, tech_key="forging_equipment_forge", level=10, max_level=10)
+    GuildTechnology.objects.create(guild=guild, tech_key="forging_equipment_forge", level=3, max_level=3)
     client.force_login(member.user)
     response = client.get(reverse("guilds:technology"))
     assert response.status_code == 200
@@ -379,14 +391,241 @@ def test_equipment_forge_is_in_the_forging_tree_and_shows_daily_boxes(technology
         for node in forging["nodes"]
         if node["key"] in {"forging_slave_card", "forging_theft_card", "forging_injury_card"}
     }
-    assert node["max_level"] == 10
+    assert node["max_level"] == 3
     assert node["requires"] == ()
     assert blueprint["requires"] == ("forging_equipment_forge",)
     assert node_keys.index("forging_equipment_forge") < node_keys.index("forging_mechanism_blueprint")
     assert set(tactical_cards) == {"forging_slave_card", "forging_theft_card", "forging_injury_card"}
     assert all(card["requires"] == ("forging_equipment_forge",) for card in tactical_cards.values())
-    assert "帮会宗师秘匣 ×2" in node["daily_output"]
-    assert "帮会精铸装备箱 ×2" in node["daily_output"]
+    assert "帮会蓝装箱 ×2" in node["daily_output"]
+    assert "帮会精铸装备箱 ×1" in node["daily_output"]
+    assert "帮会宗师秘匣 ×1" in node["daily_output"]
+
+
+def test_wolf_orange_horses_scale_production_interval_3_2_1_by_level(technology_world, client, monkeypatch):
+    from datetime import timedelta
+    from decimal import Decimal
+
+    from django.utils import timezone
+
+    guild, member = technology_world
+    GuildWarehouse.objects.create(guild=guild, item_key="grain", quantity=100_000_000)
+    horse = GuildTechnology.objects.create(
+        guild=guild, tech_key="wolf_lightning_horse", category="wolf", level=1, max_level=3
+    )
+    white = GuildTechnology.objects.create(
+        guild=guild, tech_key="wolf_golden_white_horse", category="wolf", level=2, max_level=3
+    )
+
+    upkeep = production_service.get_guild_technology_daily_upkeep(guild)
+    # Lv1 lightning: 6000 / 3 = 2000 contrib/d; Lv2 white: 10000 / 2 = 5000 contrib/d -> total 7000 contrib/d
+    assert upkeep == {"silver": Decimal("420000"), "grain": Decimal("630000")}
+
+    client.force_login(member.user)
+    response = client.get(reverse("guilds:technology"))
+    wolf = next(route for route in response.context["technology_routes"] if route["key"] == "wolf")
+    nodes = {node["key"]: node for node in wolf["nodes"]}
+    assert nodes["wolf_lightning_horse"]["production_interval_days"] == 3
+    assert nodes["wolf_lightning_horse"]["current_effect"] == "每3天产出已解锁"
+    assert nodes["wolf_lightning_horse"]["next_effect"] == "每2天产出已解锁"
+    assert nodes["wolf_golden_white_horse"]["production_interval_days"] == 2
+    assert nodes["wolf_golden_white_horse"]["current_effect"] == "每2天产出已解锁"
+    assert nodes["wolf_golden_white_horse"]["next_effect"] == "每日产出已解锁"
+
+    now = timezone.localtime(timezone.now()).replace(hour=0, minute=1, second=0, microsecond=0)
+    monkeypatch.setattr("guilds.tasks.timezone.now", lambda: now)
+    process_single_guild_production.run(guild.pk)
+    assert GuildWarehouse.objects.get(guild=guild, item_key="equip_shandianqiulongju").quantity == 1
+    assert GuildWarehouse.objects.get(guild=guild, item_key="equip_jinjingbailongju").quantity == 1
+
+    # Day +2 (even 10s earlier due to Celery beat jitter): white horse (2-day interval) produces again;
+    # lightning horse (3-day interval) does not yet.
+    monkeypatch.setattr("guilds.tasks.timezone.now", lambda: now + timedelta(days=2) - timedelta(seconds=10))
+    process_single_guild_production.run(guild.pk)
+    assert GuildWarehouse.objects.get(guild=guild, item_key="equip_shandianqiulongju").quantity == 1
+    assert GuildWarehouse.objects.get(guild=guild, item_key="equip_jinjingbailongju").quantity == 2
+
+    # Day +3: lightning horse (3-day interval) produces again; white horse (last ran on Day +2) does not.
+    monkeypatch.setattr("guilds.tasks.timezone.now", lambda: now + timedelta(days=3))
+    process_single_guild_production.run(guild.pk)
+    assert GuildWarehouse.objects.get(guild=guild, item_key="equip_shandianqiulongju").quantity == 2
+    assert GuildWarehouse.objects.get(guild=guild, item_key="equip_jinjingbailongju").quantity == 2
+
+    # Upgrade lightning horse to Lv3 -> produces every day (1 horse/day).
+    horse.level = 3
+    horse.save(update_fields=["level"])
+    monkeypatch.setattr("guilds.tasks.timezone.now", lambda: now + timedelta(days=4))
+    process_single_guild_production.run(guild.pk)
+    assert GuildWarehouse.objects.get(guild=guild, item_key="equip_shandianqiulongju").quantity == 3
+    assert GuildWarehouse.objects.get(guild=guild, item_key="equip_jinjingbailongju").quantity == 3
+    assert white.level == 2
+
+
+def test_migration_0051_rebalances_equipment_forge_levels_warehouse_costs_and_box_templates_idempotently(
+    django_user_model,
+):
+    from importlib import import_module
+    from types import SimpleNamespace
+
+    from django.apps import apps
+    from django.db import connection
+
+    from gameplay.models import ItemTemplate
+
+    migration = import_module("guilds.migrations.0051_rebalance_guild_tech_and_gear_boxes")
+    founder = django_user_model.objects.create_user(username="mig_0051_founder")
+    ensure_manor(founder)
+
+    cases = [(0, 0), (1, 1), (6, 1), (7, 2), (8, 2), (9, 3), (10, 3)]
+    techs = []
+    for idx, (old_level, expected_level) in enumerate(cases):
+        g = Guild.objects.create(name=f"迁移0051帮_{idx}", founder=founder, is_active=True)
+        t = GuildTechnology.objects.create(
+            guild=g, tech_key="forging_equipment_forge", category="forging", level=old_level, max_level=10
+        )
+        techs.append((t, expected_level))
+
+    wh_guild = Guild.objects.create(name="迁移0051仓库帮", founder=founder, is_active=True)
+    refined_wh = GuildWarehouse.objects.create(
+        guild=wh_guild, item_key="guild_gear_box_refined_purple", quantity=2, contribution_cost=1500
+    )
+    master_wh = GuildWarehouse.objects.create(
+        guild=wh_guild, item_key="guild_gear_box_master", quantity=1, contribution_cost=2500
+    )
+
+    for box_key in ("guild_gear_box_refined_purple", "guild_gear_box_master"):
+        ItemTemplate.objects.update_or_create(
+            key=box_key,
+            defaults={
+                "name": "旧帮会箱",
+                "description": "旧概率10%",
+                "effect_type": ItemTemplate.EffectType.LOOT_BOX,
+                "effect_payload": {"gear_chance": 1, "gear_choices": [{"item_key": "equip_panlonggun", "weight": 1}]},
+                "rarity": "purple",
+                "is_usable": True,
+                "image": f"items/keep_{box_key}.webp",
+            },
+        )
+
+    migration.rebalance_guild_tech_and_gear_boxes(apps, SimpleNamespace(connection=connection))
+    # 再次运行保持幂等（不会把已映射的 2/3 级再次压回 1 级）。
+    migration.rebalance_guild_tech_and_gear_boxes(apps, SimpleNamespace(connection=connection))
+
+    for tech, expected_level in techs:
+        tech.refresh_from_db()
+        assert (tech.level, tech.max_level) == (expected_level, 3)
+
+    refined_wh.refresh_from_db()
+    master_wh.refresh_from_db()
+    assert refined_wh.contribution_cost == 2000
+    assert master_wh.contribution_cost == 3500
+
+    for box_key in ("guild_gear_box_refined_purple", "guild_gear_box_master"):
+        tpl = ItemTemplate.objects.get(key=box_key)
+        assert "5%" in tpl.description
+        assert tpl.default_bound is False
+        assert tpl.image.name == f"items/keep_{box_key}.webp"
+
+
+def test_migration_0052_rebalances_skill_books_levels_warehouse_costs_and_box_templates_idempotently(
+    django_user_model,
+):
+    from importlib import import_module
+    from types import SimpleNamespace
+
+    from django.apps import apps
+    from django.db import connection
+
+    from gameplay.models import ItemTemplate
+
+    migration = import_module("guilds.migrations.0052_rebalance_guild_skill_and_gear_boxes_3tier")
+    founder = django_user_model.objects.create_user(username="mig_0052_founder")
+    ensure_manor(founder)
+
+    cases = [(0, 0), (1, 1), (6, 1), (7, 2), (8, 2), (9, 3), (10, 3)]
+    techs = []
+    for idx, (old_level, expected_level) in enumerate(cases):
+        g = Guild.objects.create(name=f"迁移0052帮_{idx}", founder=founder, is_active=True)
+        t = GuildTechnology.objects.create(
+            guild=g, tech_key="hero_skill_books", category="hero", level=old_level, max_level=10
+        )
+        techs.append((t, expected_level))
+
+    wh_guild = Guild.objects.create(name="迁移0052仓库帮", founder=founder, is_active=True)
+    wh_rows = {}
+    for item_key in migration.UPDATED_WAREHOUSE_CONTRIBUTION_COSTS:
+        wh_rows[item_key] = GuildWarehouse.objects.create(
+            guild=wh_guild, item_key=item_key, quantity=2, contribution_cost=999
+        )
+
+    for box_key in migration.UPDATED_GUILD_BOX_KEYS:
+        ItemTemplate.objects.update_or_create(
+            key=box_key,
+            defaults={
+                "name": "旧帮会箱",
+                "description": "旧文案",
+                "effect_type": ItemTemplate.EffectType.LOOT_BOX,
+                "effect_payload": {
+                    "skill_book_chance": 1,
+                    "skill_book_choices": [{"item_key": "book_ice_curse", "weight": 1}],
+                },
+                "rarity": "purple",
+                "is_usable": True,
+                "image": f"items/keep_0052_{box_key}.webp",
+            },
+        )
+
+    # 若帮会当前在研英雄系且其余节点已满、仅门客技能书为 9/10 级，压缩至 3/3 满级后应同步结算完成态。
+    completing_guild = Guild.objects.create(
+        name="迁移0052满线帮",
+        founder=founder,
+        is_active=True,
+        active_technology_route="hero",
+        completed_technology_routes=["wolf"],
+    )
+    hero_route = next(route for route in TECHNOLOGY_ROUTES if route["key"] == "hero")
+    for node in hero_route["nodes"]:
+        if not node["enabled"]:
+            continue
+        if node["key"] == "hero_skill_books":
+            GuildTechnology.objects.create(
+                guild=completing_guild, tech_key="hero_skill_books", category="hero", level=9, max_level=10
+            )
+        else:
+            GuildTechnology.objects.create(
+                guild=completing_guild,
+                tech_key=node["key"],
+                category="hero",
+                level=int(node["max_level"]),
+                max_level=int(node["max_level"]),
+            )
+
+    migration.rebalance_guild_skill_and_gear_boxes_3tier(apps, SimpleNamespace(connection=connection))
+    # 再次运行保持幂等（不会把已映射的 2/3 级再次压回 1 级）。
+    migration.rebalance_guild_skill_and_gear_boxes_3tier(apps, SimpleNamespace(connection=connection))
+
+    completing_guild.refresh_from_db()
+    assert completing_guild.active_technology_route == ""
+    assert completing_guild.completed_technology_routes == ["wolf", "hero"]
+
+    for tech, expected_level in techs:
+        tech.refresh_from_db()
+        assert (tech.level, tech.max_level) == (expected_level, 3)
+
+    for item_key, expected_cost in migration.UPDATED_WAREHOUSE_CONTRIBUTION_COSTS.items():
+        wh_rows[item_key].refresh_from_db()
+        assert wh_rows[item_key].contribution_cost == expected_cost
+
+    for box_key in migration.UPDATED_GUILD_BOX_KEYS:
+        tpl = ItemTemplate.objects.get(key=box_key)
+        assert "random_item_groups" not in tpl.effect_payload
+        assert tpl.default_bound is False
+        assert tpl.image.name == f"items/keep_0052_{box_key}.webp"
+    assert "85%" in ItemTemplate.objects.get(key="guild_gear_box_blue").description
+    assert "15%" in ItemTemplate.objects.get(key="guild_gear_box_master").description
+    assert "85%" in ItemTemplate.objects.get(key="guild_skill_book_box_blue").description
+    assert "10%" in ItemTemplate.objects.get(key="guild_skill_book_box_refined").description
+    assert "25%" in ItemTemplate.objects.get(key="guild_skill_book_box_master").description
 
 
 def test_sheep_wrath_node_hides_redeemable_item_details(technology_world, client):

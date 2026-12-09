@@ -81,17 +81,30 @@ def test_normalize_guild_rules_merges_and_clamps_values():
     assert loaded["technology"]["names"]["guild_lineup_capacity"] == "出战位扩容"
     assert loaded["technology"]["descriptions"]["forging_equipment_forge"] == "新的科技简介"
     assert loaded["technology"]["descriptions"]["guild_lineup_capacity"] == "提高帮会任务上阵护院容量。"
-    assert loaded["technology"]["upgrade_costs"]["guild_lineup_capacity"] == {"red_ruby": 5}
-    assert loaded["technology"]["upgrade_costs"]["guild_dispatch_capacity"] == {"gold_bar": 2}
+    assert loaded["technology"]["upgrade_costs"]["guild_lineup_capacity"] == {
+        "silver": 400000,
+        "grain": 400000,
+        "red_ruby": 7,
+    }
+    assert loaded["technology"]["upgrade_costs"]["guild_dispatch_capacity"] == {
+        "silver": 400000,
+        "grain": 400000,
+        "gold_bar": 1,
+    }
     assert loaded["technology"]["upgrade_cost_overrides"].get("guild_lineup_capacity", {}) == {}
     assert "guild_dispatch_capacity" not in loaded["technology"]["upgrade_cost_overrides"]
-    assert loaded["technology"]["upgrade_costs"]["wolf_soul_container"] == {"red_ruby": 200}
+    assert loaded["technology"]["upgrade_costs"]["wolf_soul_container"] == {
+        "silver": 25000000,
+        "grain": 25000000,
+        "gold_bar": 26,
+        "red_ruby": 145,
+    }
     assert loaded["technology"]["production_upkeep"] == {
         "silver_per_contribution": 70,
         "grain_per_contribution": 90,
     }
     assert loaded["technology"]["upgrade_cost_curves"]["standard_10"]["2"] == 3
-    assert loaded["technology"]["upgrade_cost_curves"]["standard_10"]["10"] == 350
+    assert loaded["technology"]["upgrade_cost_curves"]["standard_10"]["10"] == 55
     assert loaded["technology"]["upgrade_cost_curve_by_tech"]["forging_equipment_forge"] == "standard_10"
     assert loaded["technology"]["upgrade_cost_overrides"]["wolf_soul_container"] == {
         "2": {"red_ruby": 333, "gold_bar": 155},

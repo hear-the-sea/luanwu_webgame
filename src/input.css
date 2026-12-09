@@ -971,6 +971,10 @@
     @apply w-14;
   }
 
+  .tw-action-use .js-batch-open-max {
+    @apply min-w-[4.5rem] whitespace-nowrap;
+  }
+
   .tw-action-treasury {
     @apply flex items-center gap-2 justify-end;
   }

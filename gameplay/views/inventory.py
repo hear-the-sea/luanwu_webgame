@@ -23,7 +23,7 @@ from core.exceptions import GameError, ItemResourceOverflowConfirmationRequired
 from core.utils import is_ajax_request, json_error, safe_int, safe_positive_int
 from core.utils.rate_limit import rate_limit_json, rate_limit_page_get, rate_limit_redirect
 from gameplay.constants import UIConstants
-from gameplay.models import InventoryItem, ItemTemplate
+from gameplay.models import InventoryItem
 from gameplay.selectors.recruitment import get_recruitment_hall_context
 from gameplay.selectors.warehouse import get_warehouse_context
 from gameplay.services.inventory.core import get_warehouse_grain_quantity
@@ -36,7 +36,7 @@ from gameplay.services.inventory.guest_items import (
     use_xidianka,
     use_xisuidan,
 )
-from gameplay.services.inventory.use import MAX_LOOT_BOX_BATCH_OPEN, use_inventory_item
+from gameplay.services.inventory.use import BATCH_USABLE_EFFECT_TYPES, MAX_LOOT_BOX_BATCH_OPEN, use_inventory_item
 from gameplay.services.manor.core import get_manor
 from gameplay.services.manor.treasury import move_item_to_treasury, move_item_to_warehouse
 from gameplay.services.resources import project_resource_production_for_read
@@ -253,12 +253,7 @@ class WarehouseView(LoginRequiredMixin, TemplateView):
         return context
 
 
-_IN_PLACE_USE_EFFECT_TYPES = frozenset(
-    {
-        ItemTemplate.EffectType.LOOT_BOX,
-        ItemTemplate.EffectType.RESOURCE_PACK,
-    }
-)
+_IN_PLACE_USE_EFFECT_TYPES = BATCH_USABLE_EFFECT_TYPES
 
 
 def _build_in_place_use_response_data(
@@ -284,7 +279,7 @@ def _build_in_place_use_response_data(
     grain_quantity = get_warehouse_grain_quantity(manor)
     max_batch_quantity = (
         min(remaining_quantity, MAX_LOOT_BOX_BATCH_OPEN)
-        if effect_type == ItemTemplate.EffectType.LOOT_BOX
+        if effect_type in BATCH_USABLE_EFFECT_TYPES
         else (1 if remaining_quantity > 0 else 0)
     )
     return {

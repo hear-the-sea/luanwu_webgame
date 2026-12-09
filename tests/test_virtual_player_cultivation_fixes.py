@@ -966,7 +966,7 @@ def test_p1_5_p1_6_p1_14_resource_basis_useful_buildings_and_free_upgrade_presti
         quote = quote_building_upgrade(locked_m, locked_b)
         result = apply_building_upgrade_free_locked(locked_m, locked_b, quote)
     v2_bot.manor.refresh_from_db(fields=["prestige"])
-    expected_gain = int(dict(quote.resource_cost).get("silver", 0)) // 1000
+    expected_gain = quote.prestige_silver_cost // 1000
     assert result.prestige_gained == expected_gain
     assert v2_bot.manor.prestige == prestige_before + expected_gain
 

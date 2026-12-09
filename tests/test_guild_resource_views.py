@@ -323,7 +323,7 @@ def test_guild_warehouse_page_renders_production_items_without_item_templates(gu
     body = response.content.decode("utf-8")
     assert "帮会宗师秘匣" in body
     assert (
-        "独立抽取2件装备，每件非套装紫装概率88%、帮会橙装（金丝软甲/神行靴/盘龙棍）概率12%，至少获得1件橙装的概率为22.56%；可能重复，不含套装成品、任务专属和收集兑换装备。"
+        "随机获得1件装备，非套装紫装概率85%、帮会橙装（金丝软甲/神行靴/盘龙棍）概率15%；不含套装成品、任务专属和收集兑换装备。"
         in body
     )
     assert "<h3>guild_gear_box_master</h3>" not in body

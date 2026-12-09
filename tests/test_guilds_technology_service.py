@@ -25,26 +25,65 @@ def test_calculate_tech_upgrade_cost_uses_staged_curves_without_exponential_fall
     with pytest.raises(GuildTechnologyError, match="缺少升至3级的费用配置"):
         calculate_tech_upgrade_cost("unknown", 2)
 
-    assert calculate_tech_upgrade_cost("forging_equipment_forge", 1) == {"gold_bar": 8}
-    assert calculate_tech_upgrade_cost("forging_equipment_forge", 8) == {"gold_bar": 900}
-    assert calculate_tech_upgrade_cost("forging_equipment_forge", 9) == {"gold_bar": 2100}
-    assert calculate_tech_upgrade_cost("march_speed", 4) == {"gold_bar": 192}
-    assert calculate_tech_upgrade_cost("guild_lineup_capacity", 19) == {"red_ruby": 150}
-    assert calculate_tech_upgrade_cost("guild_dispatch_capacity", 19) == {"gold_bar": 60}
+    assert calculate_tech_upgrade_cost("forging_equipment_forge", 1) == {
+        "silver": 48_000_000,
+        "grain": 40_000_000,
+        "gold_bar": 90,
+        "red_ruby": 280,
+    }
+    assert calculate_tech_upgrade_cost("forging_equipment_forge", 2) == {
+        "silver": 96_000_000,
+        "grain": 80_000_000,
+        "gold_bar": 180,
+        "red_ruby": 560,
+    }
+    assert calculate_tech_upgrade_cost("hero_skill_books", 2) == {
+        "silver": 72_000_000,
+        "grain": 60_000_000,
+        "gold_bar": 160,
+        "red_ruby": 480,
+    }
+    assert calculate_tech_upgrade_cost("march_speed", 4) == {
+        "silver": 19_200_000,
+        "grain": 19_200_000,
+        "gold_bar": 24,
+    }
+    assert calculate_tech_upgrade_cost("guild_lineup_capacity", 19) == {
+        "silver": 8_000_000,
+        "grain": 8_000_000,
+        "red_ruby": 140,
+    }
+    assert calculate_tech_upgrade_cost("guild_dispatch_capacity", 19) == {
+        "silver": 8_000_000,
+        "grain": 8_000_000,
+        "gold_bar": 20,
+    }
 
 
 def test_requested_guild_technology_maximum_costs_are_exact():
     from guilds.services.technology import calculate_tech_upgrade_cost
 
     expected_totals = {
-        "forging_equipment_forge": (10, {"gold_bar": 3752}),
-        "forging_mechanism_blueprint": (5, {"gold_bar": 236, "red_ruby": 236}),
-        "hero_skill_books": (10, {"gold_bar": 3752}),
-        "troop_tactics": (10, {"silver": 200_000_220, "grain": 200_000_220}),
-        "sheep_farmland": (3, {"silver": 22_500_000, "grain": 22_500_000, "gold_bar": 29}),
-        "march_speed": (5, {"gold_bar": 286}),
-        "guild_lineup_capacity": (20, {"red_ruby": 1482}),
-        "guild_dispatch_capacity": (20, {"gold_bar": 598}),
+        "forging_equipment_forge": (
+            3,
+            {"silver": 168_000_000, "grain": 140_000_000, "gold_bar": 315, "red_ruby": 980},
+        ),
+        "forging_mechanism_blueprint": (
+            5,
+            {"silver": 133_000_000, "grain": 114_000_000, "gold_bar": 190, "red_ruby": 684},
+        ),
+        "hero_skill_books": (
+            3,
+            {"silver": 126_000_000, "grain": 105_000_000, "gold_bar": 280, "red_ruby": 840},
+        ),
+        "troop_tactics": (
+            10,
+            {"silver": 369_600_000, "grain": 369_600_000, "gold_bar": 168, "red_ruby": 504},
+        ),
+        "sheep_farmland": (3, {"silver": 56_000_000, "grain": 56_000_000, "gold_bar": 21}),
+        "march_speed": (5, {"silver": 41_600_000, "grain": 41_600_000, "gold_bar": 52}),
+        "guild_lineup_capacity": (20, {"silver": 84_000_000, "grain": 84_000_000, "red_ruby": 1470}),
+        "guild_dispatch_capacity": (20, {"silver": 84_000_000, "grain": 84_000_000, "gold_bar": 210}),
     }
 
     for tech_key, (max_level, expected) in expected_totals.items():
@@ -70,8 +109,11 @@ def test_guild_technology_cost_curves_are_strictly_increasing_and_keep_expensive
     from guilds import constants as guild_constants
 
     minimum_final_multipliers = {
-        "standard_10": 350,
-        "welfare_5": 60,
+        "standard_10": 55,
+        "welfare_5": 12,
+        "research_5": 8,
+        "research_3": 4,
+        "cavalry_10": 21,
         "capacity_20": 20,
     }
     for curve_key, minimum_final_multiplier in minimum_final_multipliers.items():
@@ -407,7 +449,7 @@ def test_upgrade_technology_happy_path(monkeypatch, django_user_model):
     tech.refresh_from_db()
     guild.refresh_from_db()
     assert tech.level == 1
-    assert guild.silver == 999999
+    assert guild.silver == 599999
     assert GuildResourceLog.objects.filter(guild=guild, action="tech_upgrade").exists()
     assert announcements
 
@@ -425,25 +467,29 @@ def test_upgrade_technology_spends_grain_and_gold_bar_from_warehouse(monkeypatch
 
     operator = django_user_model.objects.create_user(username="tech_operator_warehouse_cost", password="pass")
     founder = django_user_model.objects.create_user(username="tech_founder_warehouse_cost", password="pass")
-    guild = Guild.objects.create(name="TechWarehouseCost", founder=founder, silver=0, grain=0, gold_bar=0)
+    guild = Guild.objects.create(name="TechWarehouseCost", founder=founder, silver=2_000_000, grain=0, gold_bar=0)
     GuildTechnology.objects.create(guild=guild, tech_key="march_speed", level=0, max_level=5)
-    gold_bar_row = GuildWarehouse.objects.create(guild=guild, item_key="gold_bar", quantity=4, contribution_cost=50)
+    grain_row = GuildWarehouse.objects.create(guild=guild, item_key="grain", quantity=2_000_000, contribution_cost=2)
+    gold_bar_row = GuildWarehouse.objects.create(guild=guild, item_key="gold_bar", quantity=15, contribution_cost=50)
 
     upgrade_technology(guild, "march_speed", operator)
 
     guild.refresh_from_db()
+    grain_row.refresh_from_db()
     gold_bar_row.refresh_from_db()
 
-    assert guild.silver == 0
+    assert guild.silver == 400_000
     assert guild.grain == 0
     assert guild.gold_bar == 0
-    assert gold_bar_row.quantity == 1
-    assert gold_bar_row.total_exchanged == 3
+    assert grain_row.quantity == 400_000
+    assert grain_row.total_exchanged == 1_600_000
+    assert gold_bar_row.quantity == 13
+    assert gold_bar_row.total_exchanged == 2
 
 
 @pytest.mark.django_db
 def test_upgrade_technology_uses_runtime_troop_tactics_cap_for_legacy_rows(monkeypatch, django_user_model):
-    from guilds.models import Guild, GuildTechnology
+    from guilds.models import Guild, GuildTechnology, GuildWarehouse
     from guilds.services.technology import upgrade_technology
 
     monkeypatch.setattr(
@@ -457,12 +503,13 @@ def test_upgrade_technology_uses_runtime_troop_tactics_cap_for_legacy_rows(monke
     guild = Guild.objects.create(
         name="TechRuntimeTroopCapGuild",
         founder=founder,
-        silver=10_000_000,
+        silver=50_000_000,
         grain=0,
         gold_bar=0,
     )
     tech = GuildTechnology.objects.create(guild=guild, tech_key="troop_tactics", level=5, max_level=5)
     _seed_basic_tech_upgrade_warehouse_costs(guild)
+    GuildWarehouse.objects.create(guild=guild, item_key="red_ruby", quantity=100, contribution_cost=0)
 
     upgrade_technology(guild, "troop_tactics", operator)
 
@@ -626,16 +673,17 @@ def test_upgrade_technology_insufficient_resources(monkeypatch, django_user_mode
 
     operator = django_user_model.objects.create_user(username="tech_operator3", password="pass")
     founder = django_user_model.objects.create_user(username="tech_founder6", password="pass")
-    guild = Guild.objects.create(name="TechGuild6", founder=founder, silver=0, grain=0, gold_bar=0)
-    tech = GuildTechnology.objects.create(guild=guild, tech_key="guild_dispatch_capacity", level=0, max_level=20)
+    guild = Guild.objects.create(name="TechGuild6", founder=founder, silver=1_000_000, grain=0, gold_bar=0)
+    tech = GuildTechnology.objects.create(guild=guild, tech_key="guild_dispatch_capacity", level=1, max_level=20)
+    GuildWarehouse.objects.create(guild=guild, item_key="grain", quantity=1_000_000, contribution_cost=2)
     gold_bar = GuildWarehouse.objects.create(guild=guild, item_key="gold_bar", quantity=1, contribution_cost=50)
 
-    with pytest.raises(GuildTechnologyError, match="帮会资产金条不足，需要3"):
+    with pytest.raises(GuildTechnologyError, match="帮会资产金条不足，需要2"):
         upgrade_technology(guild, "guild_dispatch_capacity", operator)
 
     tech.refresh_from_db()
     gold_bar.refresh_from_db()
-    assert tech.level == 0
+    assert tech.level == 1
     assert gold_bar.quantity == 1
 
 
@@ -652,9 +700,10 @@ def test_upgrade_new_guild_dispatch_capacity_tech_consumes_gold_bar_at_low_level
 
     operator = django_user_model.objects.create_user(username="tech_operator_red_ruby", password="pass")
     founder = django_user_model.objects.create_user(username="tech_founder_red_ruby", password="pass")
-    guild = Guild.objects.create(name="TechGuildRedRuby", founder=founder, silver=0, grain=0, gold_bar=0)
+    guild = Guild.objects.create(name="TechGuildRedRuby", founder=founder, silver=400_000, grain=0, gold_bar=0)
     tech = GuildTechnology.objects.create(guild=guild, tech_key="guild_dispatch_capacity", level=0, max_level=5)
-    gold = GuildWarehouse.objects.create(guild=guild, item_key="gold_bar", quantity=3, contribution_cost=0)
+    grain = GuildWarehouse.objects.create(guild=guild, item_key="grain", quantity=400_000, contribution_cost=0)
+    gold = GuildWarehouse.objects.create(guild=guild, item_key="gold_bar", quantity=1, contribution_cost=0)
 
     upgrade_technology(guild, "guild_dispatch_capacity", operator)
 
@@ -662,6 +711,7 @@ def test_upgrade_new_guild_dispatch_capacity_tech_consumes_gold_bar_at_low_level
     guild.refresh_from_db()
 
     assert tech.level == 1
+    assert not GuildWarehouse.objects.filter(pk=grain.pk).exists()
     assert not GuildWarehouse.objects.filter(pk=gold.pk).exists()
     assert guild.silver == 0
     assert guild.grain == 0
@@ -669,7 +719,7 @@ def test_upgrade_new_guild_dispatch_capacity_tech_consumes_gold_bar_at_low_level
     assert GuildResourceLog.objects.filter(
         guild=guild,
         action="tech_upgrade",
-        note__contains="金条×3",
+        note__contains="金条×1",
     ).exists()
 
 
@@ -686,9 +736,10 @@ def test_upgrade_guild_dispatch_capacity_tech_consumes_only_gold_bars_at_high_le
 
     operator = django_user_model.objects.create_user(username="tech_operator_capacity_high", password="pass")
     founder = django_user_model.objects.create_user(username="tech_founder_capacity_high", password="pass")
-    guild = Guild.objects.create(name="TechGuildCapacityHigh", founder=founder, silver=0, grain=0, gold_bar=0)
+    guild = Guild.objects.create(name="TechGuildCapacityHigh", founder=founder, silver=6_400_000, grain=0, gold_bar=0)
     tech = GuildTechnology.objects.create(guild=guild, tech_key="guild_dispatch_capacity", level=15, max_level=20)
-    gold = GuildWarehouse.objects.create(guild=guild, item_key="gold_bar", quantity=48, contribution_cost=0)
+    grain = GuildWarehouse.objects.create(guild=guild, item_key="grain", quantity=6_400_000, contribution_cost=0)
+    gold = GuildWarehouse.objects.create(guild=guild, item_key="gold_bar", quantity=16, contribution_cost=0)
     ruby = GuildWarehouse.objects.create(guild=guild, item_key="red_ruby", quantity=36, contribution_cost=0)
 
     upgrade_technology(guild, "guild_dispatch_capacity", operator)
@@ -696,13 +747,14 @@ def test_upgrade_guild_dispatch_capacity_tech_consumes_only_gold_bars_at_high_le
     tech.refresh_from_db()
     ruby.refresh_from_db()
     assert tech.level == 16
+    assert not GuildWarehouse.objects.filter(pk=grain.pk).exists()
     assert not GuildWarehouse.objects.filter(pk=gold.pk).exists()
     assert ruby.quantity == 36
     assert GuildResourceLog.objects.filter(
         guild=guild,
         action="tech_upgrade",
-        gold_bar_change=-48,
-        note__contains="出征位扩容至16级（消耗金条×48）",
+        gold_bar_change=-16,
+        note__contains="出征位扩容至16级（消耗银两×6400000、粮食×6400000、金条×16）",
     ).exists()
 
 
@@ -723,7 +775,7 @@ def test_upgrade_soul_container_uses_tree_cost_curve_and_stops_at_level_three(mo
     guild = Guild.objects.create(
         name="TechGuildSoulContainer",
         founder=founder,
-        silver=0,
+        silver=175_000_000,
         grain=0,
         gold_bar=0,
         active_technology_route="wolf",
@@ -736,33 +788,50 @@ def test_upgrade_soul_container_uses_tree_cost_curve_and_stops_at_level_three(mo
         level=0,
         max_level=3,
     )
-    GuildWarehouse.objects.create(guild=guild, item_key="red_ruby", quantity=3750, contribution_cost=0)
+    GuildWarehouse.objects.create(guild=guild, item_key="grain", quantity=175_000_000, contribution_cost=0)
+    GuildWarehouse.objects.create(guild=guild, item_key="gold_bar", quantity=182, contribution_cost=0)
+    GuildWarehouse.objects.create(guild=guild, item_key="red_ruby", quantity=1015, contribution_cost=0)
 
-    assert calculate_tech_upgrade_cost("wolf_soul_container", 0) == {"red_ruby": 300}
-    assert calculate_tech_upgrade_cost("wolf_soul_container", 1) == {"red_ruby": 1050}
-    assert calculate_tech_upgrade_cost("wolf_soul_container", 2) == {"red_ruby": 2400}
+    assert calculate_tech_upgrade_cost("wolf_soul_container", 0) == {
+        "silver": 25_000_000,
+        "grain": 25_000_000,
+        "gold_bar": 26,
+        "red_ruby": 145,
+    }
+    assert calculate_tech_upgrade_cost("wolf_soul_container", 1) == {
+        "silver": 50_000_000,
+        "grain": 50_000_000,
+        "gold_bar": 52,
+        "red_ruby": 290,
+    }
+    assert calculate_tech_upgrade_cost("wolf_soul_container", 2) == {
+        "silver": 100_000_000,
+        "grain": 100_000_000,
+        "gold_bar": 104,
+        "red_ruby": 580,
+    }
 
     upgrade_technology(guild, "wolf_soul_container", operator)
 
     tech.refresh_from_db()
     assert tech.level == 1
-    assert GuildWarehouse.objects.get(guild=guild, item_key="red_ruby").quantity == 3450
+    assert GuildWarehouse.objects.get(guild=guild, item_key="red_ruby").quantity == 870
     assert GuildResourceLog.objects.filter(
         guild=guild,
         action="tech_upgrade",
-        note__contains="灵魂容器至1级（消耗红宝石×300）",
+        note__contains="灵魂容器至1级（消耗银两×25000000、粮食×25000000、金条×26、红宝石×145）",
     ).exists()
 
     upgrade_technology(guild, "wolf_soul_container", operator)
 
     tech.refresh_from_db()
     assert tech.level == 2
-    assert GuildWarehouse.objects.get(guild=guild, item_key="red_ruby").quantity == 2400
+    assert GuildWarehouse.objects.get(guild=guild, item_key="red_ruby").quantity == 580
     assert GuildResourceLog.objects.filter(
         guild=guild,
         action="tech_upgrade",
-        gold_bar_change=0,
-        note__contains="灵魂容器至2级（消耗红宝石×1050）",
+        gold_bar_change=-52,
+        note__contains="灵魂容器至2级（消耗银两×50000000、粮食×50000000、金条×52、红宝石×290）",
     ).exists()
 
     upgrade_technology(guild, "wolf_soul_container", operator)
@@ -773,8 +842,8 @@ def test_upgrade_soul_container_uses_tree_cost_curve_and_stops_at_level_three(mo
     assert GuildResourceLog.objects.filter(
         guild=guild,
         action="tech_upgrade",
-        gold_bar_change=0,
-        note__contains="灵魂容器至3级（消耗红宝石×2400）",
+        gold_bar_change=-104,
+        note__contains="灵魂容器至3级（消耗银两×100000000、粮食×100000000、金条×104、红宝石×580）",
     ).exists()
 
     with pytest.raises(GuildTechnologyError, match="科技已达最高等级"):
@@ -816,22 +885,22 @@ def test_reset_technology_route_clears_levels_and_refunds_half_of_each_resource(
 
     refund = reset_technology_route(guild, "hero", operator)
 
-    assert refund == {"silver": 111000, "grain": 72000, "gold_bar": 2, "red_ruby": 1}
+    assert refund == {"silver": 11000000, "grain": 8800000, "gold_bar": 9, "red_ruby": 15}
     guild.refresh_from_db()
     assert guild.active_technology_route == ""
     assert guild.completed_technology_routes == ["wolf"]
-    assert guild.silver == 113500
+    assert guild.silver == 11002500
     for tech in tech_rows:
         tech.refresh_from_db()
         assert tech.level == 0
         assert tech.last_production_at is None
-    assert GuildWarehouse.objects.get(guild=guild, item_key="grain").quantity == 72000
-    assert GuildWarehouse.objects.get(guild=guild, item_key="gold_bar").quantity == 2
-    assert GuildWarehouse.objects.get(guild=guild, item_key="red_ruby").quantity == 1
+    assert GuildWarehouse.objects.get(guild=guild, item_key="grain").quantity == 8800000
+    assert GuildWarehouse.objects.get(guild=guild, item_key="gold_bar").quantity == 9
+    assert GuildWarehouse.objects.get(guild=guild, item_key="red_ruby").quantity == 15
 
     log = GuildResourceLog.objects.get(guild=guild, action="tech_reset")
-    assert (log.silver_change, log.grain_change, log.gold_bar_change) == (111000, 72000, 2)
-    assert "红宝石×1" in log.note
+    assert (log.silver_change, log.grain_change, log.gold_bar_change) == (11000000, 8800000, 9)
+    assert "红宝石×15" in log.note
 
     select_technology_route(guild, "hero", operator)
     guild.refresh_from_db()
@@ -855,7 +924,12 @@ def test_upgrade_soul_container_does_not_partially_spend_when_rubies_are_insuffi
 
     operator = django_user_model.objects.create_user(username="tech_operator_soul_container_short", password="pass")
     founder = django_user_model.objects.create_user(username="tech_founder_soul_container_short", password="pass")
-    guild = Guild.objects.create(name="TechGuildSoulContainerShort", founder=founder, active_technology_route="wolf")
+    guild = Guild.objects.create(
+        name="TechGuildSoulContainerShort",
+        founder=founder,
+        silver=60_000_000,
+        active_technology_route="wolf",
+    )
     GuildTechnology.objects.create(guild=guild, tech_key="wolf_bloodthirsty_cavalry", level=1, max_level=1)
     tech = GuildTechnology.objects.create(
         guild=guild,
@@ -864,15 +938,17 @@ def test_upgrade_soul_container_does_not_partially_spend_when_rubies_are_insuffi
         level=1,
         max_level=3,
     )
-    ruby = GuildWarehouse.objects.create(guild=guild, item_key="red_ruby", quantity=599, contribution_cost=0)
+    GuildWarehouse.objects.create(guild=guild, item_key="grain", quantity=60_000_000, contribution_cost=0)
+    GuildWarehouse.objects.create(guild=guild, item_key="gold_bar", quantity=200, contribution_cost=0)
+    ruby = GuildWarehouse.objects.create(guild=guild, item_key="red_ruby", quantity=200, contribution_cost=0)
 
-    with pytest.raises(GuildTechnologyError, match="帮会资产红宝石不足，需要1050"):
+    with pytest.raises(GuildTechnologyError, match="帮会资产红宝石不足，需要290"):
         upgrade_technology(guild, "wolf_soul_container", operator)
 
     tech.refresh_from_db()
     ruby.refresh_from_db()
     assert tech.level == 1
-    assert ruby.quantity == 599
+    assert ruby.quantity == 200
 
 
 @pytest.mark.django_db

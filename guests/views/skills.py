@@ -187,3 +187,32 @@ def forget_skill_view(request, pk: int):
 
     messages.info(request, f"{guest.display_name} 已遗忘 {skill_name}")
     return redirect("guests:detail", pk=guest.pk)
+
+
+@login_required
+@require_POST
+@rate_limit_redirect("guest_summon_zhinv", limit=15, window_seconds=60)
+def summon_zhinv_view(request, pk: int):
+    """在牛郎「星河唤鹊」技能处召唤紫色门客「织女」。"""
+    from gameplay.services.manor.core import get_manor
+    from gameplay.services.qixi_magpie import summon_zhinv_from_magpie_bridge
+
+    manor = get_manor(request.user)
+    try:
+        guest = get_object_or_404(Guest.objects.for_manor(manor).with_template(), pk=pk)
+        zhinv = summon_zhinv_from_magpie_bridge(manor, guest.pk)
+    except GameError as exc:
+        messages.error(request, sanitize_error_message(exc))
+        return redirect("guests:detail", pk=pk)
+    except DatabaseError as exc:
+        logger.exception(
+            "Unexpected Zhinv summon database error: manor_id=%s user_id=%s guest_id=%s",
+            getattr(manor, "id", None),
+            getattr(request.user, "id", None),
+            pk,
+        )
+        messages.error(request, sanitize_error_message(exc))
+        return redirect("guests:detail", pk=pk)
+
+    messages.success(request, f"鹊桥合龙，已成功召唤紫色门客「{zhinv.display_name}」入驻聚贤庄！")
+    return redirect("guests:detail", pk=zhinv.pk)

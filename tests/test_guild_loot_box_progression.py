@@ -26,18 +26,66 @@ def _draws(key, choices_field):
     return draws
 
 
-def test_high_skill_boxes_guarantee_increasing_numbers_of_purple_books():
-    for key, count in [
-        ("guild_skill_book_box_purple", 1),
-        ("guild_skill_book_box_refined", 2),
-        ("guild_skill_book_box_master", 3),
-    ]:
+def test_three_tier_skill_boxes_follow_85_15_90_10_and_75_25_progression():
+    all_blue_books = {
+        "book_flower_rain",
+        "book_soul_erode",
+        "book_red_lotus_dance",
+        "book_fatal_chain_sword",
+        "book_last_chance_revival",
+        "book_draw_enemy_blades",
+        "book_tangseng_sermon",
+        "book_thunder_nine_heavens",
+    }
+    routine_purple_books = {
+        "book_five_thunder_descent",
+        "book_prison_break_blade",
+        "book_hell_instant_formation",
+        "book_meteor_pierce_moon",
+        "book_desperate_beast",
+        "book_comrade_command",
+    }
+    guild_bis_purple_books = {
+        "book_brahma_true_fire",
+        "book_city_felling_strike",
+        "book_stratagem_burst",
+        "book_bloodthirsty_fury",
+    }
+    exclusive_books = {"book_dragon_roar", "book_shenyi_poxu", "book_ceyin_heji", "book_qizheng_xiangsheng"}
+
+    specs = [
+        ("guild_skill_book_box_blue", all_blue_books, routine_purple_books, Fraction(85, 100), Fraction(15, 100)),
+        (
+            "guild_skill_book_box_refined",
+            routine_purple_books,
+            guild_bis_purple_books,
+            Fraction(90, 100),
+            Fraction(10, 100),
+        ),
+        (
+            "guild_skill_book_box_master",
+            routine_purple_books,
+            guild_bis_purple_books,
+            Fraction(75, 100),
+            Fraction(25, 100),
+        ),
+    ]
+    for key, primary_pool, high_pool, primary_odds, high_odds in specs:
+        assert not ITEMS[key].get("default_bound", False)
         draws = _draws(key, "skill_book_choices")
-        assert len(draws) == count
-        assert all(ITEMS[entry["item_key"]]["rarity"] == "purple" for draw in draws for entry in draw)
+        assert len(draws) == 1
+        draw = draws[0]
+        draw_keys = {entry["item_key"] for entry in draw}
+        assert draw_keys == primary_pool | high_pool
+        assert draw_keys.isdisjoint(exclusive_books)
+        total = sum(entry["weight"] for entry in draw)
+        primary_weight = sum(entry["weight"] for entry in draw if entry["item_key"] in primary_pool)
+        high_weight = sum(entry["weight"] for entry in draw if entry["item_key"] in high_pool)
+        assert Fraction(primary_weight, total) == primary_odds
+        assert Fraction(high_weight, total) == high_odds
 
 
-def test_equipment_boxes_have_exact_orange_odds_and_exclude_exclusive_rewards():
+def test_equipment_boxes_have_exact_tier_odds_and_exclude_exclusive_rewards():
     recipes = yaml.safe_load((DATA / "forge_blueprints.yaml").read_text())["recipes"]
     blueprint_results = {recipe["result_item_key"] for recipe in recipes}
     guild_orange_pool = {"equip_jinsirujia", "equip_shenxingxue", "equip_panlonggun"}
@@ -47,25 +95,28 @@ def test_equipment_boxes_have_exact_orange_odds_and_exclude_exclusive_rewards():
         if (item.get("effect_payload") or {}).get("action") == "synthesize_item"
         and item["key"] in ((item.get("effect_payload") or {}).get("required_items") or {})
     } | {"equip_chiyoujia", "equip_chiyouzhanxue", "equip_longdanqiang", "equip_longhuangguan"}
-    for key, count, orange_chance in [
-        ("guild_gear_box_purple", 1, Fraction(0)),
-        ("guild_gear_box_refined_purple", 1, Fraction(1, 10)),
-        ("guild_gear_box_master", 2, Fraction(3, 25)),
+    for key, expected_rarity_odds in [
+        ("guild_gear_box_blue", {"blue": Fraction(85, 100), "purple": Fraction(15, 100), "orange": Fraction(0)}),
+        (
+            "guild_gear_box_refined_purple",
+            {"blue": Fraction(0), "purple": Fraction(95, 100), "orange": Fraction(5, 100)},
+        ),
+        ("guild_gear_box_master", {"blue": Fraction(0), "purple": Fraction(85, 100), "orange": Fraction(15, 100)}),
     ]:
+        assert not ITEMS[key].get("default_bound", False)
         draws = _draws(key, "gear_choices")
-        assert len(draws) == count
-        for draw in draws:
-            total = sum(entry["weight"] for entry in draw)
-            orange = sum(entry["weight"] for entry in draw if ITEMS[entry["item_key"]]["rarity"] == "orange")
-            assert Fraction(orange, total) == orange_chance
-            draw_keys = {entry["item_key"] for entry in draw}
-            assert not draw_keys & excluded
-            assert not draw_keys & blueprint_results
-            assert all(ITEMS[item_key]["rarity"] in {"purple", "orange"} for item_key in draw_keys)
-            assert all(not (ITEMS[item_key].get("effect_payload") or {}).get("set_key") for item_key in draw_keys)
-            orange_keys = {item_key for item_key in draw_keys if ITEMS[item_key]["rarity"] == "orange"}
-            assert orange_keys == (guild_orange_pool if orange_chance > 0 else set())
-    assert 1 - (1 - Fraction(3, 25)) ** 2 == Fraction(2256, 10000)
+        assert len(draws) == 1
+        draw = draws[0]
+        total = sum(entry["weight"] for entry in draw)
+        for rarity, expected_odds in expected_rarity_odds.items():
+            rarity_weight = sum(entry["weight"] for entry in draw if ITEMS[entry["item_key"]]["rarity"] == rarity)
+            assert Fraction(rarity_weight, total) == expected_odds
+        draw_keys = {entry["item_key"] for entry in draw}
+        assert not draw_keys & excluded
+        assert not draw_keys & blueprint_results
+        assert all(not (ITEMS[item_key].get("effect_payload") or {}).get("set_key") for item_key in draw_keys)
+        orange_keys = {item_key for item_key in draw_keys if ITEMS[item_key]["rarity"] == "orange"}
+        assert orange_keys == (guild_orange_pool if expected_rarity_odds["orange"] > 0 else set())
 
 
 @pytest.mark.django_db
@@ -75,14 +126,16 @@ def test_equipment_boxes_have_exact_orange_odds_and_exclude_exclusive_rewards():
     [
         ("guild_skill_book_box_green", ["green"]),
         ("guild_skill_book_box_blue", ["blue"]),
+        ("guild_skill_book_box_blue", ["purple"]),
         ("guild_skill_book_box_purple", ["purple"]),
-        ("guild_skill_book_box_refined", ["purple", "purple"]),
-        ("guild_skill_book_box_master", ["purple", "purple", "purple"]),
+        ("guild_skill_book_box_refined", ["purple"]),
+        ("guild_skill_book_box_master", ["purple"]),
+        ("guild_gear_box_blue", ["blue"]),
+        ("guild_gear_box_blue", ["purple"]),
         ("guild_gear_box_refined_purple", ["purple"]),
         ("guild_gear_box_refined_purple", ["orange"]),
-        ("guild_gear_box_master", ["purple", "purple"]),
-        ("guild_gear_box_master", ["orange", "orange"]),
-        ("guild_gear_box_master", ["orange", "purple"]),
+        ("guild_gear_box_master", ["purple"]),
+        ("guild_gear_box_master", ["orange"]),
     ],
 )
 def test_actual_opening_grants_every_draw_and_preserves_binding(

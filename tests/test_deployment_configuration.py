@@ -191,9 +191,9 @@ def test_prod_compose_declares_8gb_memory_guardrails_and_single_child_baseline()
         "redis": ("${REDIS_MEMORY_LIMIT:-512m}", "${REDIS_MEMORY_RESERVATION:-128m}"),
         "db": ("${MYSQL_MEMORY_LIMIT:-2048m}", "${MYSQL_MEMORY_RESERVATION:-1024m}"),
         "web": ("${WEB_MEMORY_LIMIT:-1024m}", "${WEB_MEMORY_RESERVATION:-512m}"),
-        "worker": ("${CELERY_WORKER_MEMORY_LIMIT:-256m}", "${CELERY_WORKER_MEMORY_RESERVATION:-160m}"),
+        "worker": ("${CELERY_WORKER_MEMORY_LIMIT:-384m}", "${CELERY_WORKER_MEMORY_RESERVATION:-160m}"),
         "worker_battle": (
-            "${CELERY_WORKER_MEMORY_LIMIT:-256m}",
+            "${CELERY_WORKER_MEMORY_LIMIT:-384m}",
             "${CELERY_WORKER_MEMORY_RESERVATION:-160m}",
         ),
         "worker_timer": (
@@ -201,7 +201,7 @@ def test_prod_compose_declares_8gb_memory_guardrails_and_single_child_baseline()
             "${CELERY_TIMER_WORKER_MEMORY_RESERVATION:-512m}",
         ),
         "worker_timer_scan": (
-            "${CELERY_TIMER_SCAN_MEMORY_LIMIT:-256m}",
+            "${CELERY_TIMER_SCAN_MEMORY_LIMIT:-384m}",
             "${CELERY_TIMER_SCAN_MEMORY_RESERVATION:-160m}",
         ),
         "worker_timer_safety": (
@@ -334,7 +334,7 @@ def test_prod_env_example_matches_8gb_memory_and_queue_baseline() -> None:
             memory[field] = int(fallback[:-1])
             totals[field] += memory[field]
         assert 0 < memory["mem_reservation"] <= memory["mem_limit"]
-    assert totals == {"mem_limit": 7104, "mem_reservation": 3552}
+    assert totals == {"mem_limit": 7488, "mem_reservation": 3552}
 
 
 def test_prod_env_requires_a_non_empty_redis_password() -> None:

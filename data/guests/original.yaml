@@ -145,6 +145,24 @@ heroes:
       intellect: 45
       defense: 17
       agility: 28
+  - key: orig_niulang
+    name: 牛郎
+    archetype: military
+    avatar: 40-08_牛郎.png
+    flavor: 相传牛郎本是乡野孤童，少时被兄嫂分出家门，只带着一头相依为命的老黄牛垦荒耕作、安身立命。他性情淳厚木讷，待人却最重情义与信诺，常年披星戴月、挥鞭扶犁，练就了一副结实筋骨与遇事绝不退缩的倔强脾气。后来在老牛指点下，他与下凡的织女结为连理，男耕女织、膝下成双，本以为粗茶淡饭便是一生；奈何天规无情、玉簪划下茫茫银汉，生生隔断良缘，唯有每岁七夕群鹊搭桥，方得隔河一会。如今七夕前夜鹊桥遭阻，他孤身守在望川渡口护住残鹊，宁愿暂别田垄、随侠义庄主征战四方，只盼以牧鞭重唤惊散的喜鹊，续起那座纵隔银河也不肯断的星桥。
+    default_gender: male
+    default_morality: 90
+    growth_range:
+    - 5
+    - 8
+    recruitable: false
+    skills:
+    - niulang_star_magpie
+    attribute_weights:
+      force: 36
+      intellect: 10
+      defense: 30
+      agility: 24
   purple:
   - key: orig_zhu_yingtai
     name: 祝英台
@@ -194,3 +212,21 @@ heroes:
       intellect: 12
       defense: 22
       agility: 20
+  - key: orig_zhinv
+    name: 织女
+    archetype: civil
+    avatar: 40-07_织女.png
+    flavor: 相传织女本是天河东岸司掌云锦的仙女，长年端坐星机之前，指尖穿梭流霞与月华，织出的天衣无缝生辉、映彻九霄。她向来温婉沉静，却因厌倦清冷孤寂的云宫岁月至凡尘一游，与憨厚守信的牛郎相知相许，甘愿褪去仙衣、亲执梭杼，在人间烟火里过起平淡笃实的日子。即便后来被召回天庭、隔着浩渺银汉遥遥相望，她也从未放下心头那盏不肯熄灭的凡间灯火，年复一年守着七夕之约。待五百鹊羽聚成星桥，她携云锦织梭踏霞而至，暂随牛郎留驻庄园；身临战阵时，她既能引霞光星梭克敌制胜，亦以柔韧云锦护佑同袍，宁静之中自有不容轻折的锋芒。
+    default_gender: female
+    default_morality: 95
+    growth_range:
+    - 7
+    - 12
+    recruitable: false
+    skills:
+    - zhinv_cloud_brocade
+    attribute_weights:
+      force: 10
+      intellect: 42
+      defense: 18
+      agility: 30

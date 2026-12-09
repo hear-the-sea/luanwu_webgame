@@ -12,7 +12,7 @@ from .views.recruit import (
 )
 from .views.roster import GuestDetailView, RosterView, dismiss_guest_view, switch_avatar_view
 from .views.salary import pay_all_salaries_view, pay_salary_view
-from .views.skills import forget_skill_view, learn_skill_view
+from .views.skills import forget_skill_view, learn_skill_view, summon_zhinv_view
 from .views.training import allocate_points_view, check_training_view, use_experience_item_view
 
 app_name = "guests"
@@ -29,6 +29,7 @@ urlpatterns = [
     path("<int:pk>/dismiss/", dismiss_guest_view, name="dismiss"),
     path("<int:pk>/learn-skill/", learn_skill_view, name="learn_skill"),
     path("<int:pk>/forget-skill/", forget_skill_view, name="forget_skill"),
+    path("<int:pk>/summon-zhinv/", summon_zhinv_view, name="summon_zhinv"),
     path("<int:pk>/allocate-points/", allocate_points_view, name="allocate_points"),
     path("<int:pk>/use-exp-item/", use_experience_item_view, name="use_exp_item"),
     path("<int:pk>/use-medicine/", use_medicine_item_view, name="use_medicine_item"),

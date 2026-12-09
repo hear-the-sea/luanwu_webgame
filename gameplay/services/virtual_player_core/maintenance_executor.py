@@ -1751,7 +1751,10 @@ def execute_virtual_player_v2_maintenance_plan(
                     outcome = MaintenanceOutcome.APPLIED
                     action_kind = plan.action_kind
                     reason = ""
-                    if plan.intent.target_prestige_band != plan.current_prestige_band:
+                    if (
+                        plan.intent.target_prestige_band != plan.current_prestige_band
+                        and final_strength.components["prestige"] != plan.strength_before.components["prestige"]
+                    ):
                         profile_store.set_current_prestige_band(
                             profile,
                             prestige_band=plan.intent.target_prestige_band,

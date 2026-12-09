@@ -711,6 +711,14 @@ def execute_weekly_boss_attack(
                 validate_attacker_troop_capacity=False,
             ),
         )
+        from gameplay.services.qixi_magpie import record_qixi_magpie_progress_from_report
+
+        record_qixi_magpie_progress_from_report(
+            report,
+            source_key=f"battle_report:{report.pk}" if getattr(report, "pk", None) else None,
+            attacker_manor_id=locked_manor.pk,
+            allowed_sides=("attacker",),
+        )
 
         # 真实护院战损结算并归还幸存护院
         troops_lost: dict[str, int] = {}

@@ -109,6 +109,51 @@ heroes:
         agility: 94
         luck: 56
         base_hp: 820
+    - key: task_qiuxi_tianhe_xunzu
+      name: 天河巡卒
+      archetype: military
+      recruitable: false
+      default_gender: male
+      default_morality: 45
+      avatar: monkey/任务/守卫.png
+      flavor: 奉命南下巡查星河渡口的普通天河巡卒，身披铁甲、手持长枪与圆盾，平时只认死理不问情由。虽不算绝顶高手，却胜在下盘稳健、恪守阵位，专门负责替巡查差役挡住渡口来援之人。
+      custom_stats:
+        force: 82
+        intellect: 42
+        defense: 98
+        agility: 66
+        luck: 48
+        base_hp: 1120
+    - key: task_qiuxi_quque_sili
+      name: 驱鹊司吏
+      archetype: civil
+      recruitable: false
+      default_gender: male
+      default_morality: 35
+      avatar: monkey/任务/清算符诏.png
+      flavor: 手执天规文书与金算盘的星河差吏，最擅按律核查人间七夕赴约的鹊群数量。此人公事公办、铁面无私，一路沿望川渡口张网驱鹊，正是导致今年鹊桥迟迟难成的始作俑者。
+      custom_stats:
+        force: 52
+        intellect: 94
+        defense: 66
+        agility: 88
+        luck: 55
+        base_hp: 780
+    - key: task_qiuxi_yuzan_xiaowei
+      name: 玉簪校尉
+      archetype: military
+      recruitable: false
+      default_gender: male
+      default_morality: 40
+      avatar: monkey/任务/金甲神兵.png
+      flavor: 统领望川渡口巡查差役的领队校尉，身着金甲、手持重锤与圆盾，自诩奉天命阻断银汉归途。其招式大开大合、声势唬人，却因轻视凡间侠士而布防松懈，是渡口一战的主要首领。
+      custom_stats:
+        force: 106
+        intellect: 54
+        defense: 94
+        agility: 84
+        luck: 54
+        base_hp: 1060
     - key: task_matchmaking_bear
       name: 机关熊
       archetype: military

@@ -64,7 +64,7 @@ from .manor import (
     Manor,
     ResourceType,
 )
-from .missions import MissionExtraAttempt, MissionRun, MissionTemplate
+from .missions import MissionExtraAttempt, MissionRun, MissionTemplate, QixiMagpieProgress, QixiMagpieProgressLog
 from .progression import (
     EquipmentProduction,
     HorseProduction,
@@ -200,6 +200,8 @@ __all__ = [
     "MissionTemplate",
     "MissionRun",
     "MissionExtraAttempt",
+    "QixiMagpieProgress",
+    "QixiMagpieProgressLog",
     # progression/work/production
     "PlayerTechnology",
     "WorkTemplate",

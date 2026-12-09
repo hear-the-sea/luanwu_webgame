@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import random
 from dataclasses import dataclass
-from datetime import timedelta
 from decimal import Decimal
 
 from django.db import transaction
@@ -13,7 +12,7 @@ from guests.rarity import GUEST_RARITY_ORDER
 
 from .. import constants as guild_constants
 from ..models import Guild, GuildResourceLog, GuildTechnology, GuildWarehouse
-from ..technology_tree import PRODUCTION_TECH_KEYS, TECHNOLOGY_NODE_BY_KEY
+from ..technology_tree import PRODUCTION_TECH_KEYS, TECHNOLOGY_NODE_BY_KEY, resolve_node_production_interval_days
 from .warehouse import add_item_to_warehouse, get_item_rarity_map
 from .warehouse_config import ProductionItem, get_technology_production_items
 
@@ -44,7 +43,7 @@ def get_guild_technology_daily_upkeep(guild: Guild) -> dict[str, Decimal]:
         guild=guild, tech_key__in=PRODUCTION_TECH_KEYS, level__gt=0
     ).values_list("tech_key", "level")
     for tech_key, level in technologies:
-        interval_days = max(1, int(TECHNOLOGY_NODE_BY_KEY[tech_key].get("production_interval_days", 1) or 1))
+        interval_days = resolve_node_production_interval_days(TECHNOLOGY_NODE_BY_KEY.get(tech_key), level)
         contribution = sum(
             max(0, int(item.quantity or 0)) * max(0, int(item.contribution_cost or 0))
             for item in get_technology_production_items(tech_key, level)
@@ -63,13 +62,9 @@ def _is_technology_production_due(tech: GuildTechnology, now) -> bool:
     if last_production_at is None:
         return True
 
-    interval_days = max(
-        1,
-        int(TECHNOLOGY_NODE_BY_KEY.get(tech.tech_key, {}).get("production_interval_days", 1) or 1),
-    )
-    if interval_days == 1:
-        return timezone.localdate(last_production_at) < timezone.localdate(now)
-    return last_production_at + timedelta(days=interval_days) <= now
+    interval_days = resolve_node_production_interval_days(TECHNOLOGY_NODE_BY_KEY.get(tech.tech_key), tech.level)
+    elapsed_days = (timezone.localdate(now) - timezone.localdate(last_production_at)).days
+    return elapsed_days >= interval_days
 
 
 def _collect_due_technology_candidates(

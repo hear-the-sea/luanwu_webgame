@@ -69,7 +69,9 @@ def test_cultivation_rewards_and_frozen_migration_match(key, limit, books, wash,
         if ITEMS[row["item_key"]]["rarity"] == rarity
     ]
     if key == "xisui_yougu":
-        # 0328 补齐蓝阶高阶文书《唐僧说禅》《雷动九天》，与帮会中级蓝箱同步为 8 本纯蓝书。
+        # 0328 补齐蓝阶高阶文书《唐僧说禅》《雷动九天》，洗髓幽谷保持 8 本纯蓝书权重池。
+        migration_0328 = import_module("gameplay.migrations.0328_rebalance_skill_book_distribution")
+        pool = deepcopy(migration_0328.NEW_BLUE_BOX_CHOICES)
         expected["effect_payload"]["random_item_groups"][2]["choices"] = deepcopy(pool)
     elif key == "yijin_mijing":
         expected["description"] = "打开必得易筋经×4，另有机会获得洗髓丹、千年朱果及一本高级技能书。"

@@ -42,8 +42,8 @@ def test_technology_page_renders_public_capacity_effects_and_costs(guild_tech_cl
     assert public_nodes["guild_lineup_capacity"]["current_effect"] == "20 名"
     assert public_nodes["guild_dispatch_capacity"]["current_effect"] == "6 名"
     assert public_nodes["guild_dispatch_capacity"]["next_effect"] == "7 名"
-    assert "红宝石×5" in content
-    assert "金条×4" in content
+    assert "红宝石×7" in content
+    assert "金条×12" in content
     assert 'data-route-tab="public"' in content
 
 

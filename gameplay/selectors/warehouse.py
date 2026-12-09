@@ -30,7 +30,7 @@ from guests.services.world_unique import (
 from ..models import InventoryItem, ItemTemplate
 from ..services.inventory.core import get_warehouse_grain_quantity
 from ..services.inventory.guest_item_selector import GUEST_MODAL_TOOL_ACTIONS, build_guest_item_selection_context
-from ..services.inventory.use import MAX_LOOT_BOX_BATCH_OPEN
+from ..services.inventory.use import BATCH_USABLE_EFFECT_TYPES, MAX_LOOT_BOX_BATCH_OPEN
 from ..services.manor.treasury import get_treasury_capacity, get_treasury_deposit_block_reason, get_treasury_used_space
 
 # 每页显示的物品数量
@@ -757,11 +757,13 @@ def get_warehouse_context(
         if (
             normalized_tab == "warehouse"
             and getattr(item, "can_use_in_warehouse", False)
-            and item.template.effect_type == ItemTemplate.EffectType.LOOT_BOX
-            and display_qty > 1
+            and item.template.effect_type in BATCH_USABLE_EFFECT_TYPES
+            and display_qty >= 1
         ):
+            item.supports_batch_use = True
             item.loot_box_batch_max = min(display_qty, MAX_LOOT_BOX_BATCH_OPEN)
         else:
+            item.supports_batch_use = False
             item.loot_box_batch_max = 1
 
     # 仅在当前页实际存在需要选择门客的道具时，才查询门客表并构建对应的弹窗候选列表，

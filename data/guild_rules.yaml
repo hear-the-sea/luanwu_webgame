@@ -60,7 +60,7 @@ contribution:
   min_donation_amount: 1
 
 # 帮会科技树配置由 guilds/technology_tree.py 提供默认节点、费用和升级曲线；
-# 路线升级的额外成本按已完成路线数复利增长，每完成一条路线乘以1.2。
+# 路线升级的额外成本按已完成路线数复利增长，每完成一条路线乘以1.1。
 technology:
   # 科技物品产出时，按每件物品的兑换贡献价 C 扣除帮会资源。
   production_upkeep:

@@ -825,7 +825,7 @@ items:
 
   - key: guild_skill_book_box_blue
     name: 帮会中级技能书箱
-    description: 帮会藏书阁整理的进阶书箱，必得1本蓝色技能书。
+    description: 帮会藏书阁整理的蓝紫技能书箱，随机获得1本技能书（蓝色技能书85%、常规紫色技能书15%）。
     effect_type: loot_box
     category: chest_supply
     subcategory: guild_work_chest
@@ -839,21 +839,33 @@ items:
       skill_book_chance: 1
       skill_book_choices:
       - item_key: book_flower_rain
-        weight: 18
+        weight: 27
       - item_key: book_soul_erode
-        weight: 18
+        weight: 27
       - item_key: book_red_lotus_dance
-        weight: 16
+        weight: 24
       - item_key: book_fatal_chain_sword
-        weight: 15
+        weight: 22
       - item_key: book_last_chance_revival
-        weight: 12
+        weight: 19
       - item_key: book_draw_enemy_blades
-        weight: 12
+        weight: 19
       - item_key: book_tangseng_sermon
-        weight: 10
+        weight: 16
       - item_key: book_thunder_nine_heavens
-        weight: 10
+        weight: 16
+      - item_key: book_five_thunder_descent
+        weight: 6
+      - item_key: book_prison_break_blade
+        weight: 6
+      - item_key: book_hell_instant_formation
+        weight: 5
+      - item_key: book_meteor_pierce_moon
+        weight: 5
+      - item_key: book_desperate_beast
+        weight: 4
+      - item_key: book_comrade_command
+        weight: 4
 
   - key: guild_skill_book_box_purple
     name: 帮会高级技能书箱
@@ -885,7 +897,7 @@ items:
 
   - key: guild_skill_book_box_refined
     name: 帮会精研技能书箱
-    description: 精研秘籍，独立抽取2本紫色技能书，含少量高阶秘籍，可能重复。
+    description: 帮会精研秘籍，随机获得1本紫色技能书（常规紫色技能书90%、帮会毕业紫色技能书10%）。
     effect_type: loot_box
     category: chest_supply
     subcategory: guild_work_chest
@@ -899,131 +911,61 @@ items:
       skill_book_chance: 1
       skill_book_choices:
       - item_key: book_five_thunder_descent
-        weight: 16
+        weight: 36
       - item_key: book_prison_break_blade
-        weight: 16
+        weight: 36
       - item_key: book_hell_instant_formation
-        weight: 14
+        weight: 28
       - item_key: book_meteor_pierce_moon
-        weight: 14
+        weight: 28
       - item_key: book_desperate_beast
-        weight: 13
+        weight: 26
       - item_key: book_comrade_command
-        weight: 13
+        weight: 26
       - item_key: book_brahma_true_fire
         weight: 5
       - item_key: book_city_felling_strike
         weight: 5
-      - item_key: book_bloodthirsty_fury
-        weight: 4
-      random_item_groups:
-      - chance: 1
-        min_quantity: 1
-        max_quantity: 1
-        choices:
-        - item_key: book_five_thunder_descent
-          weight: 16
-        - item_key: book_prison_break_blade
-          weight: 16
-        - item_key: book_hell_instant_formation
-          weight: 14
-        - item_key: book_meteor_pierce_moon
-          weight: 14
-        - item_key: book_desperate_beast
-          weight: 13
-        - item_key: book_comrade_command
-          weight: 13
-        - item_key: book_brahma_true_fire
-          weight: 5
-        - item_key: book_city_felling_strike
-          weight: 5
-        - item_key: book_bloodthirsty_fury
-          weight: 4
-
-  - key: guild_skill_book_box_master
-    name: 帮会宗师技能秘匣
-    description: 宗师秘藏，独立抽取3本紫色技能书，有机会获得梵天真火、倾城一击、奇策突袭等高阶秘籍，可能重复。
-    effect_type: loot_box
-    category: chest_supply
-    subcategory: guild_work_chest
-    rarity: purple
-    tradeable: false
-    price: 0
-    storage_space: 100
-    is_usable: true
-    image: guild_skill_book_box_purple.png
-    effect_payload:
-      skill_book_chance: 1
-      skill_book_choices:
-      - item_key: book_five_thunder_descent
-        weight: 15
-      - item_key: book_prison_break_blade
-        weight: 15
-      - item_key: book_hell_instant_formation
-        weight: 12
-      - item_key: book_meteor_pierce_moon
-        weight: 12
-      - item_key: book_desperate_beast
-        weight: 12
-      - item_key: book_comrade_command
-        weight: 12
-      - item_key: book_brahma_true_fire
-        weight: 6
-      - item_key: book_city_felling_strike
-        weight: 6
       - item_key: book_stratagem_burst
         weight: 5
       - item_key: book_bloodthirsty_fury
         weight: 5
-      random_item_groups:
-      - chance: 1
-        min_quantity: 1
-        max_quantity: 1
-        choices:
-        - item_key: book_five_thunder_descent
-          weight: 15
-        - item_key: book_prison_break_blade
-          weight: 15
-        - item_key: book_hell_instant_formation
-          weight: 12
-        - item_key: book_meteor_pierce_moon
-          weight: 12
-        - item_key: book_desperate_beast
-          weight: 12
-        - item_key: book_comrade_command
-          weight: 12
-        - item_key: book_brahma_true_fire
-          weight: 6
-        - item_key: book_city_felling_strike
-          weight: 6
-        - item_key: book_stratagem_burst
-          weight: 5
-        - item_key: book_bloodthirsty_fury
-          weight: 5
-      - chance: 1
-        min_quantity: 1
-        max_quantity: 1
-        choices:
-        - item_key: book_five_thunder_descent
-          weight: 15
-        - item_key: book_prison_break_blade
-          weight: 15
-        - item_key: book_hell_instant_formation
-          weight: 12
-        - item_key: book_meteor_pierce_moon
-          weight: 12
-        - item_key: book_desperate_beast
-          weight: 12
-        - item_key: book_comrade_command
-          weight: 12
-        - item_key: book_brahma_true_fire
-          weight: 6
-        - item_key: book_city_felling_strike
-          weight: 6
-        - item_key: book_stratagem_burst
-          weight: 5
-        - item_key: book_bloodthirsty_fury
-          weight: 5
+
+  - key: guild_skill_book_box_master
+    name: 帮会宗师技能秘匣
+    description: 帮会宗师秘藏，随机获得1本紫色技能书（常规紫色技能书75%、帮会毕业紫色技能书25%）。
+    effect_type: loot_box
+    category: chest_supply
+    subcategory: guild_work_chest
+    rarity: purple
+    tradeable: false
+    price: 0
+    storage_space: 100
+    is_usable: true
+    image: guild_skill_book_box_purple.png
+    effect_payload:
+      skill_book_chance: 1
+      skill_book_choices:
+      - item_key: book_five_thunder_descent
+        weight: 60
+      - item_key: book_prison_break_blade
+        weight: 60
+      - item_key: book_hell_instant_formation
+        weight: 48
+      - item_key: book_meteor_pierce_moon
+        weight: 48
+      - item_key: book_desperate_beast
+        weight: 42
+      - item_key: book_comrade_command
+        weight: 42
+      - item_key: book_brahma_true_fire
+        weight: 25
+      - item_key: book_city_felling_strike
+        weight: 25
+      - item_key: book_stratagem_burst
+        weight: 25
+      - item_key: book_bloodthirsty_fury
+        weight: 25
 
   - key: guild_gear_box_green
     name: 帮会绿装箱
@@ -1059,7 +1001,7 @@ items:
 
   - key: guild_gear_box_blue
     name: 帮会蓝装箱
-    description: 帮会锻造坊打造的进阶装备箱，可开出一件蓝色装备。
+    description: 帮会锻造坊打造的蓝紫装备箱，随机获得1件装备，非套装蓝装概率85%、非套装紫装概率15%；不含套装成品、锻造图纸、任务专属和收集兑换装备。
     effect_type: loot_box
     category: chest_supply
     subcategory: guild_work_chest
@@ -1072,22 +1014,38 @@ items:
     effect_payload:
       gear_chance: 1
       gear_choices:
-      - item_key: equip_jiaodoushitoukui
-        weight: 15
-      - item_key: equip_jiaodoushixiongjia
-        weight: 15
-      - item_key: equip_jiaodoushizhixue
-        weight: 15
-      - item_key: equip_xiaoweichangjian
-        weight: 12
-      - item_key: equip_qinglongdao
-        weight: 11
+      - item_key: equip_xuantiekui
+        weight: 17
+      - item_key: equip_wujinjia
+        weight: 17
+      - item_key: equip_linwenzhanjia
+        weight: 17
+      - item_key: equip_lingboxie
+        weight: 17
       - item_key: equip_pozhenqiang
-        weight: 11
+        weight: 17
       - item_key: equip_chuanyungong
-        weight: 11
+        weight: 17
       - item_key: equip_longwenyupei
-        weight: 10
+        weight: 17
+      - item_key: equip_xuantiejie
+        weight: 17
+      - item_key: equip_pojunkui
+        weight: 3
+      - item_key: equip_pojunzhanjia
+        weight: 3
+      - item_key: equip_liekongxue
+        weight: 3
+      - item_key: equip_bawangqiang
+        weight: 3
+      - item_key: equip_qixingjian
+        weight: 3
+      - item_key: equip_pojunhufu
+        weight: 3
+      - item_key: equip_baguajing
+        weight: 3
+      - item_key: equip_tiancanbaoyi
+        weight: 3
 
   - key: guild_gear_box_purple
     name: 帮会紫装箱
@@ -1123,7 +1081,7 @@ items:
 
   - key: guild_gear_box_refined_purple
     name: 帮会精铸装备箱
-    description: 随机获得1件装备，非套装紫装概率90%、帮会橙装（金丝软甲/神行靴/盘龙棍）概率10%；不含套装成品、任务专属和收集兑换装备。
+    description: 随机获得1件装备，非套装紫装概率95%、帮会橙装（金丝软甲/神行靴/盘龙棍）概率5%；不含套装成品、任务专属和收集兑换装备。
     effect_type: loot_box
     category: chest_supply
     subcategory: guild_work_chest
@@ -1137,21 +1095,21 @@ items:
       gear_chance: 1
       gear_choices:
       - item_key: equip_bawangkui
-        weight: 27
+        weight: 57
       - item_key: equip_pojunkui
-        weight: 27
+        weight: 57
       - item_key: equip_tiancanbaoyi
-        weight: 27
+        weight: 57
       - item_key: equip_pojunzhanjia
-        weight: 27
+        weight: 57
       - item_key: equip_zhurixue
-        weight: 27
+        weight: 57
       - item_key: equip_jinlun
-        weight: 27
+        weight: 57
       - item_key: equip_qixingjian
-        weight: 27
+        weight: 57
       - item_key: equip_xuanwuyufu
-        weight: 27
+        weight: 57
       - item_key: equip_jinsirujia
         weight: 8
       - item_key: equip_shenxingxue
@@ -1161,7 +1119,7 @@ items:
 
   - key: guild_gear_box_master
     name: 帮会宗师秘匣
-    description: 独立抽取2件装备，每件非套装紫装概率88%、帮会橙装（金丝软甲/神行靴/盘龙棍）概率12%，至少获得1件橙装的概率为22.56%；可能重复，不含套装成品、任务专属和收集兑换装备。
+    description: 随机获得1件装备，非套装紫装概率85%、帮会橙装（金丝软甲/神行靴/盘龙棍）概率15%；不含套装成品、任务专属和收集兑换装备。
     effect_type: loot_box
     category: chest_supply
     subcategory: guild_work_chest
@@ -1175,54 +1133,27 @@ items:
       gear_chance: 1
       gear_choices:
       - item_key: equip_bawangkui
-        weight: 11
+        weight: 17
       - item_key: equip_pojunkui
-        weight: 11
+        weight: 17
       - item_key: equip_tiancanbaoyi
-        weight: 11
+        weight: 17
       - item_key: equip_pojunzhanjia
-        weight: 11
+        weight: 17
       - item_key: equip_zhurixue
-        weight: 11
+        weight: 17
       - item_key: equip_jinlun
-        weight: 11
+        weight: 17
       - item_key: equip_qixingjian
-        weight: 11
+        weight: 17
       - item_key: equip_xuanwuyufu
-        weight: 11
+        weight: 17
       - item_key: equip_jinsirujia
-        weight: 4
+        weight: 8
       - item_key: equip_shenxingxue
-        weight: 4
+        weight: 8
       - item_key: equip_panlonggun
-        weight: 4
-      random_item_groups:
-      - chance: 1
-        min_quantity: 1
-        max_quantity: 1
-        choices:
-        - item_key: equip_bawangkui
-          weight: 11
-        - item_key: equip_pojunkui
-          weight: 11
-        - item_key: equip_tiancanbaoyi
-          weight: 11
-        - item_key: equip_pojunzhanjia
-          weight: 11
-        - item_key: equip_zhurixue
-          weight: 11
-        - item_key: equip_jinlun
-          weight: 11
-        - item_key: equip_qixingjian
-          weight: 11
-        - item_key: equip_xuanwuyufu
-          weight: 11
-        - item_key: equip_jinsirujia
-          weight: 4
-        - item_key: equip_shenxingxue
-          weight: 4
-        - item_key: equip_panlonggun
-          weight: 4
+        weight: 8
 
   - key: guild_mechanism_blueprint_box_1
     name: 帮会机关兽图纸宝箱·初阶

@@ -29,7 +29,7 @@ def guild_resource_world(django_user_model):
     GuildMember.objects.create(guild=guild, user=leader, position="leader")
     member = GuildMember.objects.create(guild=guild, user=player, position="member")
     GuildTechnology.objects.create(guild=guild, tech_key="sheep_farmland", category="sheep", level=1, max_level=3)
-    GuildWarehouse.objects.create(guild=guild, item_key="grain", quantity=10000000)
+    GuildWarehouse.objects.create(guild=guild, item_key="grain", quantity=50000000)
     GuildWarehouse.objects.create(guild=guild, item_key="gold_bar", quantity=10000)
     return guild, leader, member
 

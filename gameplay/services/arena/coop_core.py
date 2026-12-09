@@ -511,6 +511,16 @@ def run_due_arena_coop_events(*, now: datetime | None = None, limit: int = 20) -
                 logger=logger,
                 activity_kind="arena_coop_event",
             )
+            from gameplay.services.qixi_magpie import record_qixi_magpie_progress_from_report
+
+            record_qixi_magpie_progress_from_report(
+                report,
+                source_key=(
+                    f"battle_report:{report.pk}" if getattr(report, "pk", None) else f"arena_coop:{locked_event.pk}"
+                ),
+                owner_entry_manor_map={int(entry.pk): int(entry.manor_id) for entry in registered_entries},
+                allowed_sides=("attacker",),
+            )
             settle_coop_event_locked(
                 locked_event,
                 report,

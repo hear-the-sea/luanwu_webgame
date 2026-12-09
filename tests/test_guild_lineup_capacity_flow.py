@@ -16,14 +16,20 @@ from tests.guild_pvp_service.support import create_guest, create_guild_with_lead
 
 
 @pytest.mark.django_db
-@pytest.mark.parametrize("initial_level,upgrade_cost,capacity", [(0, 6, 21), (19, 150, 40)])
+@pytest.mark.parametrize(
+    "initial_level,silver_cost,grain_cost,upgrade_cost,capacity",
+    [(0, 400_000, 400_000, 7, 21), (19, 8_000_000, 8_000_000, 140, 40)],
+)
 def test_lineup_upgrade_unlocks_slots_and_full_defense_without_expanding_dispatch(
-    django_user_model, initial_level, upgrade_cost, capacity
+    django_user_model, initial_level, silver_cost, grain_cost, upgrade_cost, capacity
 ):
     guild, leader, leader_manor = create_guild_with_leader(django_user_model, f"扩容{initial_level}")
+    guild.silver = silver_cost
+    guild.save(update_fields=["silver"])
     tech = GuildTechnology.objects.create(
         guild=guild, tech_key="guild_lineup_capacity", category="public", level=initial_level, max_level=20
     )
+    GuildWarehouse.objects.create(guild=guild, item_key="grain", quantity=grain_cost, contribution_cost=0)
     rubies = GuildWarehouse.objects.create(guild=guild, item_key="red_ruby", quantity=upgrade_cost, contribution_cost=0)
     template = create_template(f"lineup_capacity_flow_{initial_level}")
     entries = []

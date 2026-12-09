@@ -602,6 +602,14 @@ def _run_bout(
     )
     if report is not None:
         audit_battle_replay_metadata(bout, report, logger=logger, activity_kind="arena_wheel_bout")
+        from gameplay.services.qixi_magpie import record_qixi_magpie_progress_from_report
+
+        record_qixi_magpie_progress_from_report(
+            report,
+            source_key=f"battle_report:{report.pk}" if getattr(report, "pk", None) else f"arena_wheel:{bout.pk}",
+            attacker_manor_id=attacker_entry.manor_id,
+            defender_manor_id=defender_entry.manor_id,
+        )
     result = f"本场胜者：{winner_entry.manor.display_name}。" if winner_entry else "双方本轮各淘汰一名玩家。"
     body = f"{team_a_entry.manor.display_name} 对阵 {team_b_entry.manor.display_name}，{result}\n{winner_note}"
     if entries is None:

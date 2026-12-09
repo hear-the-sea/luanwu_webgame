@@ -190,6 +190,8 @@ PRISONER_RECRUIT_DUPLICATE_TEMPLATE_GROUPS = {
     "orig_ma_wencai": ("orig_ma_wencai",),
     "orig_liang_shanbo": ("orig_liang_shanbo",),
     "orig_zhu_yingtai": ("orig_zhu_yingtai",),
+    "orig_niulang": ("orig_niulang",),
+    "orig_zhinv": ("orig_zhinv",),
 }
 
 

@@ -254,7 +254,7 @@
                                     <form
                                         method="post"
                                         action="{% url 'gameplay:use_item' entry.id %}"
-                                        {% if entry.loot_box_batch_max|default:1 > 1 %}class="tw-use-batch-form"{% endif %}
+                                        {% if entry.supports_batch_use or entry.loot_box_batch_max|default:1 > 1 %}class="tw-use-batch-form"{% endif %}
                                         {% if entry.world_unique_use_status_summary %}
                                         data-world-unique-guest-name="{{ entry.world_unique_use_guest_name }}"
                                         data-world-unique-status-summary="{{ entry.world_unique_use_status_summary }}"
@@ -270,26 +270,28 @@
                                     >
                                         {% csrf_token %}
                                         <input type="hidden" name="binding_mode" value="{{ entry.binding_mode }}">
-                                        {% if entry.loot_box_batch_max|default:1 > 1 %}
+                                        {% if entry.supports_batch_use or entry.loot_box_batch_max|default:1 > 1 %}
                                         <input
                                             type="number"
                                             name="quantity"
                                             value="1"
                                             min="1"
-                                            max="{{ entry.loot_box_batch_max }}"
+                                            max="{{ entry.loot_box_batch_max|default:1 }}"
                                             inputmode="numeric"
                                             autocomplete="off"
                                             class="tw-quantity-input tw-use-quantity-input"
                                             aria-label="开启数量"
+                                            {% if entry.quantity <= 0 %}disabled{% endif %}
                                         >
                                         {% endif %}
                                         <button type="submit" class="tw-btn-primary tw-btn-sm" {% if entry.quantity <= 0 %}disabled{% endif %}>使用</button>
-                                        {% if entry.loot_box_batch_max|default:1 > 1 %}
+                                        {% if entry.supports_batch_use or entry.loot_box_batch_max|default:1 > 1 %}
                                         <button
                                             type="button"
                                             class="tw-btn-secondary tw-btn-sm js-batch-open-max"
-                                            data-batch-max="{{ entry.loot_box_batch_max }}"
-                                        >开{{ entry.loot_box_batch_max }}个</button>
+                                            data-batch-max="{{ entry.loot_box_batch_max|default:1 }}"
+                                            {% if entry.quantity <= 0 %}disabled{% endif %}
+                                        >开{{ entry.loot_box_batch_max|default:1 }}个</button>
                                         {% endif %}
                                     </form>
                                     {% endif %}

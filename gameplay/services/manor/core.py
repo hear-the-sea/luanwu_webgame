@@ -121,6 +121,11 @@ class BuildingUpgradeQuote:
     duration_seconds: int
     upgrading_count: int
 
+    @property
+    def prestige_silver_cost(self) -> int:
+        """Return the prestige-eligible silver cost (unaffected by cost discounts)."""
+        return calculate_building_upgrade_prestige_silver(dict(self.base_cost), dict(self.resource_cost))
+
     def to_payload(self) -> dict[str, object]:
         return {
             "base_cost": dict(self.base_cost),
@@ -190,6 +195,17 @@ def calculate_building_upgrade_resource_cost(
     return {
         str(resource): max(1, math.ceil(int(amount) * reduction_multiplier)) for resource, amount in base_cost.items()
     }
+
+
+def calculate_building_upgrade_prestige_silver(
+    base_cost: Mapping[str, int],
+    resource_cost: Mapping[str, int] | None = None,
+) -> int:
+    """Return the prestige-eligible silver cost (unaffected by cost discounts)."""
+
+    base_silver = int(base_cost.get("silver", 0))
+    actual_silver = int((resource_cost or {}).get("silver", 0))
+    return max(0, base_silver, actual_silver)
 
 
 logger = logging.getLogger(__name__)
@@ -359,10 +375,9 @@ def _consume_building_upgrade_quote_locked(
     quote: BuildingUpgradeQuote,
     *,
     sync_production: bool,
-) -> int:
+) -> None:
     _require_building_upgrade_atomic()
     from ..resources import spend_resources_locked
-    from .prestige import add_prestige_silver_locked
 
     spend_resources_locked(
         manor,
@@ -370,10 +385,6 @@ def _consume_building_upgrade_quote_locked(
         quote.building_name,
         ResourceEvent.Reason.UPGRADE_COST,
         sync_production=sync_production,
-    )
-    return add_prestige_silver_locked(
-        manor,
-        dict(quote.resource_cost).get("silver", 0),
     )
 
 
@@ -392,10 +403,16 @@ def _apply_building_upgrade_result_locked(
     building: Building,
     *,
     completed_at: datetime,
-) -> tuple[int, int]:
+    prestige_silver_cost: int | None = None,
+) -> tuple[int, int, int]:
     _require_building_upgrade_atomic()
     _validate_building_upgrade_ownership(manor, building)
     previous_level = int(building.level)
+    resolved_prestige_silver = (
+        calculate_building_upgrade_prestige_silver(building.next_level_cost())
+        if prestige_silver_cost is None
+        else max(0, int(prestige_silver_cost))
+    )
 
     building_update_fields = ["level", "is_upgrading", "upgrade_complete_at"]
     building_key = str(building.building_type.key)
@@ -434,9 +451,14 @@ def _apply_building_upgrade_result_locked(
     if capacity_update_fields:
         manor.save(update_fields=capacity_update_fields)
 
+    # 建筑升级仅在完成落盘时按折前原价银两发放声望，避免建筑学减免缩水声望或“开始→取消”循环刷声望。
+    from .prestige import add_prestige_silver_locked
+
+    prestige_gained = add_prestige_silver_locked(manor, resolved_prestige_silver) if resolved_prestige_silver > 0 else 0
+
     building.manor = manor
     _schedule_building_cache_invalidation(manor)
-    return previous_level, int(building.level)
+    return previous_level, int(building.level), prestige_gained
 
 
 def apply_building_upgrade_locked(
@@ -457,15 +479,16 @@ def apply_building_upgrade_locked(
         buildings=buildings,
         technology_levels=technology_levels,
     )
-    prestige_gained = _consume_building_upgrade_quote_locked(
+    _consume_building_upgrade_quote_locked(
         manor,
         quote,
         sync_production=sync_production,
     )
-    previous_level, level = _apply_building_upgrade_result_locked(
+    previous_level, level, prestige_gained = _apply_building_upgrade_result_locked(
         manor,
         building,
         completed_at=timezone.now(),
+        prestige_silver_cost=quote.prestige_silver_cost,
     )
     return BuildingUpgradeResult(
         manor_id=int(manor.pk),
@@ -502,16 +525,13 @@ def apply_building_upgrade_free_locked(
         buildings=buildings,
         technology_levels=technology_levels,
     )
-    previous_level, level = _apply_building_upgrade_result_locked(
+    # 储备池免费补贴升建筑同步计入等效声望，避免只涨门客战力不涨声望产生“低声望超高战力号”
+    previous_level, level, prestige_gained = _apply_building_upgrade_result_locked(
         manor,
         building,
         completed_at=timezone.now(),
+        prestige_silver_cost=quote.prestige_silver_cost,
     )
-    # 储备池免费补贴升建筑同步计入等效声望，避免只涨门客战力不涨声望产生“低声望超高战力号”
-    from .prestige import add_prestige_silver_locked
-
-    equivalent_silver = int(dict(quote.resource_cost).get("silver", 0))
-    prestige_gained = add_prestige_silver_locked(manor, equivalent_silver) if equivalent_silver > 0 else 0
     return BuildingUpgradeResult(
         manor_id=int(manor.pk),
         building_id=int(building.pk),

@@ -32,6 +32,7 @@ from ..services.skills import (
     collect_non_equipment_skill_attributes,
     collect_skill_requirements,
     collect_unmet_skill_requirements,
+    is_unforgettable_skill,
 )
 from ..services.vacation import get_xiaoyao_action_context
 from .read_helpers import get_prepared_guest_detail_for_read, get_prepared_guest_roster_for_read
@@ -378,8 +379,12 @@ class GuestDetailView(LoginRequiredMixin, TemplateView):
                     "index": idx + 1,
                     "record": record,
                     "skill": record.skill if record else None,
+                    "can_forget": (not is_unforgettable_skill(record.skill)) if record else False,
                 }
             )
+        from gameplay.services.qixi_magpie import get_qixi_magpie_skill_panel_context
+
+        qixi_magpie = get_qixi_magpie_skill_panel_context(manor, guest)
         skill_books = _build_skill_books_context(manor, guest, guest_skill_records, gear_items)
         slot_panels = _build_slot_panels(slots, equipped, slot_capacity)
         context.update(
@@ -391,6 +396,7 @@ class GuestDetailView(LoginRequiredMixin, TemplateView):
                 "skill_capacity": MAX_GUEST_SKILL_SLOTS,
                 "skill_count": len(guest_skill_records),
                 "skill_books": skill_books,
+                "qixi_magpie": qixi_magpie,
                 "skill_point_form": AllocateSkillPointsForm(manor=manor, initial={"guest": guest}),
                 "gear_sets": gear_sets,
                 "gear_set_map": gear_set_map,

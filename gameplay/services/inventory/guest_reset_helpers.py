@@ -189,9 +189,12 @@ def prepare_guest_for_reset(
     action_label: str,
     manor: Manor | None = None,
 ) -> GuestResetPreparation:
+    from guests.services.skills import UNFORGETTABLE_SKILL_KEYS
+
     unequipped_count = detach_guest_gears_for_reset(guest, action_label=action_label, manor=manor)
-    skills_count = guest.guest_skills.count()
-    guest.guest_skills.all().delete()
+    clearable_skills = guest.guest_skills.exclude(skill__key__in=UNFORGETTABLE_SKILL_KEYS)
+    skills_count = clearable_skills.count()
+    clearable_skills.delete()
     return GuestResetPreparation(
         guest_name=guest.display_name,
         old_level=guest.level,

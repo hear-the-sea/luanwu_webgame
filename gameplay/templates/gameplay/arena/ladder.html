@@ -287,8 +287,9 @@
                 </div>
                 {% endif %}
                 <div class="flex items-center justify-between flex-wrap gap-2 mb-3 text-xs">
-                    <div>
-                        当前已存进攻快照：一队 {{ attack_lineup.team1_valid_count }} / {{ lineup_max_per_team }} 人 · 二队 {{ attack_lineup.team2_valid_count }} / {{ lineup_max_per_team }} 人（合计 {{ attack_lineup.valid_count }} / {{ lineup_max_guests }}）
+                    <div class="flex items-center flex-wrap gap-2">
+                        <span>当前已存进攻快照：一队 {{ attack_lineup.team1_valid_count }} / {{ lineup_max_per_team }} 人 · 二队 {{ attack_lineup.team2_valid_count }} / {{ lineup_max_per_team }} 人（合计 {{ attack_lineup.valid_count }} / {{ lineup_max_guests }}）</span>
+                        <span class="text-text-muted">*保存快照后门客属性将固定，若需要更新请点击同步</span>
                     </div>
                     {% if attack_lineup.valid_count > 0 %}
                     <form method="post" action="{% url 'gameplay:arena_ladder_sync_lineup' %}" class="inline">
@@ -402,8 +403,9 @@
                 </div>
                 {% endif %}
                 <div class="flex items-center justify-between flex-wrap gap-2 mb-3 text-xs">
-                    <div>
-                        当前已存防守快照：一队 {{ defense_lineup.team1_valid_count }} / {{ lineup_max_per_team }} 人 · 二队 {{ defense_lineup.team2_valid_count }} / {{ lineup_max_per_team }} 人（合计 {{ defense_lineup.valid_count }} / {{ lineup_max_guests }}）
+                    <div class="flex items-center flex-wrap gap-2">
+                        <span>当前已存防守快照：一队 {{ defense_lineup.team1_valid_count }} / {{ lineup_max_per_team }} 人 · 二队 {{ defense_lineup.team2_valid_count }} / {{ lineup_max_per_team }} 人（合计 {{ defense_lineup.valid_count }} / {{ lineup_max_guests }}）</span>
+                        <span class="text-text-muted">*保存快照后门客属性将固定，若需要更新请点击同步</span>
                     </div>
                     {% if defense_lineup.valid_count > 0 %}
                     <form method="post" action="{% url 'gameplay:arena_ladder_sync_lineup' %}" class="inline">

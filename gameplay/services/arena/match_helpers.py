@@ -522,6 +522,14 @@ def _resolve_match_locked(
         raise AssertionError("arena match resolution cannot persist outside create_scheduled_match")
 
     if saved:
+        from gameplay.services.qixi_magpie import record_qixi_magpie_progress_from_report
+
+        record_qixi_magpie_progress_from_report(
+            report,
+            source_key=f"battle_report:{report.pk}" if getattr(report, "pk", None) else f"arena_match:{match.pk}",
+            attacker_manor_id=attacker_entry.manor_id,
+            defender_manor_id=defender_entry.manor_id,
+        )
 
         def _send_messages() -> None:
             send_arena_battle_messages(

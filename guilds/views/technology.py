@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from decimal import Decimal
 from typing import Any
 
 from django.contrib.auth.decorators import login_required
@@ -24,7 +25,12 @@ from ..models import GuildTechnology
 from ..services import technology as technology_service
 from ..services.cavalry import finalize_guild_cavalry_training, get_guild_cavalry_recruitment_state
 from ..services.warehouse import get_guild_material_balances, get_technology_daily_output_display
-from ..technology_tree import PUBLIC_TECHNOLOGIES, TECHNOLOGY_ROUTES, is_technology_route_complete
+from ..technology_tree import (
+    PUBLIC_TECHNOLOGIES,
+    TECHNOLOGY_ROUTES,
+    get_technology_production_interval_days,
+    is_technology_route_complete,
+)
 from .helpers import build_guild_member_context, execute_guild_action, load_ordered_technologies
 
 RESOURCE_LABELS = {
@@ -75,7 +81,7 @@ def _format_level_effect(node: dict[str, Any], level: int) -> str:
     if key in {"sheep_metallurgy", "sheep_breeding", "sheep_horsemanship"}:
         return f"速度 +{level * 10}% · 单次上限 +{level * 10}% · 消耗 -{level * 5}%" if level else "未激活"
     if node.get("production"):
-        interval_days = max(1, int(node.get("production_interval_days", 1) or 1))
+        interval_days = get_technology_production_interval_days(key, level)
         output_period = f"每{interval_days}天产出" if interval_days > 1 else "每日产出"
         return f"{output_period}已解锁" if level else "未激活"
     if node["max_level"] == 1:
@@ -122,7 +128,7 @@ def _build_display_node(
         "next_effect": next_effect,
         "upgrade_cost": upgrade_cost,
         "daily_output": daily_output,
-        "production_interval_days": max(1, int(node.get("production_interval_days", 1) or 1)),
+        "production_interval_days": get_technology_production_interval_days(node["key"], level or 1),
         "route_key": route_key or "public",
     }
 
@@ -144,7 +150,7 @@ def technology_list(request: Any) -> HttpResponse:
         active_definition, {key: tech.level for key, tech in tech_by_key.items()}
     )
     completed_routes = list(guild.completed_technology_routes or [])
-    route_multiplier = technology_service.ROUTE_COST_MULTIPLIER ** len(completed_routes)
+    route_multiplier = Decimal(str(technology_service.ROUTE_COST_MULTIPLIER)) ** len(completed_routes)
     route_keys = {route["key"] for route in TECHNOLOGY_ROUTES}
     default_route_key = (active_route if active_route in route_keys else "") or next(
         (route["key"] for route in TECHNOLOGY_ROUTES if route["key"] not in completed_routes),

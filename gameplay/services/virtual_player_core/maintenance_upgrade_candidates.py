@@ -87,8 +87,12 @@ def build_building_upgrade_candidates(
             raise MaintenanceUpgradeCandidateError(
                 "free building subsidy is only valid for the Juxianzhuang arena capacity action"
             )
-        silver_cost = dict(quote.resource_cost).get("silver", 0)
-        prestige_after = _project_prestige_after(manor, silver_cost=silver_cost)
+        completion_prestige_after = _project_prestige_after(
+            manor,
+            silver_cost=quote.prestige_silver_cost,
+        )
+        prestige_before = int(strength_before.components["prestige"])
+        projected_prestige_after = prestige_before if defer_completion else completion_prestige_after
         core_before = int(strength_before.components["core_building_level"])
         projected_core_after = (
             max(core_before, quote.target_level)
@@ -104,19 +108,19 @@ def build_building_upgrade_candidates(
             level_before=quote.current_level,
             level_after=quote.target_level,
             resource_costs=quote.resource_cost,
-            prestige_after=prestige_after,
+            prestige_after=completion_prestige_after,
             core_building_level_after=completion_core_after,
         )
         strength_after = _project_strength(
             strength_before,
-            prestige_after=prestige_after,
+            prestige_after=projected_prestige_after,
             core_building_level_after=projected_core_after,
         )
         focus_weight = 1.0 + (len(focus_rank) - focus_rank[quote.building_key]) / max(1, len(focus_rank))
         structural_gain = max(0, projected_core_after - core_before)
         prestige_gain = max(
             0,
-            prestige_after - int(strength_before.components["prestige"]),
+            completion_prestige_after - prestige_before,
         )
         utility_score = (focus_weight + 2.0 * structural_gain + float(prestige_gain)) / max(
             1, sum(amount for _resource, amount in quote.resource_cost)
@@ -125,7 +129,7 @@ def build_building_upgrade_candidates(
             spec=spec,
             source_prestige_band=prestige_band,
             target_prestige_band=_resolved_target_band(
-                prestige_after,
+                completion_prestige_after,
                 prestige_band_for=prestige_band_for,
             ),
             strength_before=strength_before,

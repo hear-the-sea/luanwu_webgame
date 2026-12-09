@@ -138,20 +138,24 @@ def test_produce_equipment_reads_latest_runtime_warehouse_production_config(djan
     ("tech_level", "expected_outputs"),
     [
         (
-            3,
+            1,
             {
-                "guild_gear_box_green": (2, 70),
-                "guild_gear_box_blue": (1, 300),
+                "guild_gear_box_blue": (2, 500),
             },
         ),
         (
-            10,
+            2,
             {
-                "guild_gear_box_green": (2, 70),
-                "guild_gear_box_blue": (2, 300),
-                "guild_gear_box_purple": (2, 1000),
-                "guild_gear_box_refined_purple": (2, 1500),
-                "guild_gear_box_master": (2, 2500),
+                "guild_gear_box_blue": (2, 500),
+                "guild_gear_box_refined_purple": (1, 1500),
+            },
+        ),
+        (
+            3,
+            {
+                "guild_gear_box_blue": (2, 500),
+                "guild_gear_box_refined_purple": (1, 1500),
+                "guild_gear_box_master": (1, 3000),
             },
         ),
     ],
@@ -174,20 +178,24 @@ def test_produce_equipment_keeps_earlier_tier_outputs(django_user_model, tech_le
     ("tech_level", "expected_outputs"),
     [
         (
-            3,
+            1,
             {
-                "guild_skill_book_box_green": (2, 80),
-                "guild_skill_book_box_blue": (1, 180),
+                "guild_skill_book_box_blue": (2, 300),
             },
         ),
         (
-            10,
+            2,
             {
-                "guild_skill_book_box_green": (2, 80),
-                "guild_skill_book_box_blue": (2, 180),
-                "guild_skill_book_box_purple": (2, 500),
-                "guild_skill_book_box_refined": (2, 1000),
-                "guild_skill_book_box_master": (2, 2000),
+                "guild_skill_book_box_blue": (2, 300),
+                "guild_skill_book_box_refined": (1, 1000),
+            },
+        ),
+        (
+            3,
+            {
+                "guild_skill_book_box_blue": (2, 300),
+                "guild_skill_book_box_refined": (1, 1000),
+                "guild_skill_book_box_master": (1, 2000),
             },
         ),
     ],
@@ -216,6 +224,10 @@ def test_retired_warehouse_blocks_keep_exchange_whitelist_and_weekly_limits():
         ("guild_guard_box_elite", 2),
         ("guild_guard_box_refined", 1),
         ("guild_guard_box_master", 1),
+        ("guild_gear_box_green", 4),
+        ("guild_gear_box_purple", 2),
+        ("guild_skill_book_box_green", 4),
+        ("guild_skill_book_box_purple", 1),
         ("resource_pack_silver", 0),
         ("resource_pack_grain", 0),
         ("resource_pack_mixed", 0),

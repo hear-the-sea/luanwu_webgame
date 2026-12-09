@@ -11,13 +11,15 @@ os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings")
 django.setup()
 
 
-def row(item_id, name, mode, quantity, action=None):
+def row(item_id, name, mode, quantity, action=None, effect_type=None):
+    resolved_effect_type = effect_type or ("tool" if action else "loot_box")
+    supports_batch_use = resolved_effect_type in {"loot_box", "resource_pack"} and quantity >= 1
     template = Obj(
         name=name,
         rarity="blue",
         image=None,
         description="测试道具说明",
-        effect_type="tool" if action else "loot_box",
+        effect_type=resolved_effect_type,
         effect_payload={"action": action} if action else {},
     )
     return Obj(
@@ -29,9 +31,10 @@ def row(item_id, name, mode, quantity, action=None):
         quantity=quantity,
         transferable_quantity=quantity if mode == "unbound" else 0,
         treasury_deposit_blocked=False,
-        category_display="道具",
+        category_display="资源包" if resolved_effect_type == "resource_pack" else "道具",
         can_use_in_warehouse=True,
-        loot_box_batch_max=min(quantity, 10) if not action and quantity > 1 else 1,
+        supports_batch_use=supports_batch_use,
+        loot_box_batch_max=min(quantity, 10) if supports_batch_use else 1,
     )
 
 
@@ -95,6 +98,7 @@ context = {
         row(101, "洗髓丹", "unbound", 3, "reroll_growth"),
         row(102, "宝箱", "bound", 2),
         row(102, "宝箱", "unbound", 4),
+        row(103, "中袋银两", "unbound", 1, effect_type="resource_pack"),
     ],
     "guests_for_xisuidan": [
         Obj(

@@ -24,10 +24,10 @@ from gameplay.models import (
 from guests.models import Guest, GuestRecruitment
 
 from .archetype_pacing import pacing_from_cycle_payload
-from .config import load_virtual_player_config
+from .config import load_virtual_player_config, load_virtual_player_v2_config
 from .maintenance_cycle import CANDIDATE_POOL_COOLDOWN_PAYLOAD_KEY, wake_candidate_pool_cooldowns
 from .oath_policy import sync_virtual_player_oath_bonds_locked
-from .profile_store import set_next_growth_at
+from .profile_store import set_current_prestige_band, set_next_growth_at
 from .reference_snapshots import load_manor_strength_summary
 
 logger = logging.getLogger(__name__)
@@ -636,17 +636,21 @@ def reconcile_virtual_player_maintenance_completion(
 
         auto_allocate_bot_manor_guest_points_locked(manor)
 
-    if (
-        event.domain_event_kind == BotMaintenanceCompletionEvent.DomainKind.BUILDING_UPGRADE
-        and Building.objects.filter(
+    if event.domain_event_kind == BotMaintenanceCompletionEvent.DomainKind.BUILDING_UPGRADE:
+        if int(profile.engine_version) == 2:
+            v2_config = load_virtual_player_v2_config()
+            if v2_config is not None:
+                actual_band = v2_config.band_for_prestige(int(manor.prestige or 0)).name
+                if actual_band != str(profile.current_prestige_band):
+                    set_current_prestige_band(profile, prestige_band=actual_band)
+        if Building.objects.filter(
             pk=int(event.domain_object_id),
             manor_id=int(manor.id),
             building_type__key=BuildingKeys.OATH_GROVE,
-        ).exists()
-    ):
-        # V2 结义林升级采用异步计时器，升级实际落盘后在此同步新增防俘名额。
-        manor.invalidate_building_cache()
-        sync_virtual_player_oath_bonds_locked(manor)
+        ).exists():
+            # V2 结义林升级采用异步计时器，升级实际落盘后在此同步新增防俘名额。
+            manor.invalidate_building_cache()
+            sync_virtual_player_oath_bonds_locked(manor)
     cycle_match = _find_cycle_for_completion(profile_id=int(profile.id), event=event)
     has_cycle_match = cycle_match is not None and not independent_virtual_recruitment
     effective_state = _effective_state_snapshot(

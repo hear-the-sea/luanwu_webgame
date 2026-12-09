@@ -57,6 +57,28 @@ def finalize_mission_run(
 
         mark_run_completed(locked_run, now)
 
+        if report and not locked_run.is_retreating:
+            from gameplay.services.qixi_magpie import (
+                QIUXI_MISSION_KEY,
+                QIXI_MAGPIE_DEFAULT_PER_TRIGGER,
+                QIXI_MAGPIE_QIUXI_PER_TRIGGER,
+                record_qixi_magpie_progress_from_report,
+            )
+
+            per_trigger = (
+                QIXI_MAGPIE_QIUXI_PER_TRIGGER
+                if str(getattr(locked_run.mission, "key", "") or "") == QIUXI_MISSION_KEY
+                else QIXI_MAGPIE_DEFAULT_PER_TRIGGER
+            )
+            record_qixi_magpie_progress_from_report(
+                report,
+                per_trigger=per_trigger,
+                source_key=f"mission_run:{locked_run.pk}",
+                attacker_manor_id=locked_run.manor_id if player_side == "attacker" else None,
+                defender_manor_id=locked_run.manor_id if player_side == "defender" else None,
+                allowed_sides=(player_side,),
+            )
+
         if (
             report
             and not locked_run.is_retreating

@@ -32,6 +32,7 @@ def test_static_config_matches_immutable_approved_snapshot():
     slot_rebalance_288 = importlib.import_module("gameplay.migrations.0288_equipment_slot_role_rebalance")
     device_luck_290 = importlib.import_module("gameplay.migrations.0290_device_luck_rebalance")
     surname_zhang_307 = importlib.import_module("gameplay.migrations.0307_surname_zhang_huihugong")
+    shop_downgrade_338 = importlib.import_module("gameplay.migrations.0338_shop_equipment_tier_downgrade")
     feature_equipment = {
         key: item["effect_payload"]
         for migration in (chiyou, zhaoyun)
@@ -61,6 +62,8 @@ def test_static_config_matches_immutable_approved_snapshot():
     for key, new_stats in device_luck_290.EQUIPMENT_STAT_UPDATES.items():
         expected[key] = device_luck_290.merge_stat_payload(expected[key], new_stats)
     expected.update(surname_zhang_307.EQUIPMENT_PAYLOADS)
+    for key, new_stats in shop_downgrade_338.EQUIPMENT_STAT_UPDATES.items():
+        expected[key] = shop_downgrade_338.merge_stat_payload(expected[key], new_stats)
     assert len(equipment) == 281
     assert equipment == expected
 
@@ -559,7 +562,12 @@ def test_0275_equipment_balance_calibration_reconciles_worn_affix_and_set_idempo
         "required_level": 80,
     }
     assert ItemTemplate.objects.get(key="equip_chuanguoyuxi").effect_payload["troop_capacity"] == 92
-    assert guest.gear_set_bonus == {"hp": 220, "defense": 8, "force": 22, "troop_capacity": 30}
+    assert guest.gear_set_bonus == {
+        "hp": 220,
+        "defense": 8,
+        "force": 22,
+        "troop_capacity": 30,
+    }
 
     # 验证词缀版踏天靴同步了重算后的四维转换。
     tatian_affix_tpl.refresh_from_db()
@@ -604,7 +612,14 @@ def test_equipment_catalog_maintains_archetype_differentiation():
 
     from tests.test_item_template_equipment_balance import _load_item_templates
 
-    non_hp_stats = ("defense", "force", "intellect", "agility", "luck", "troop_capacity")
+    non_hp_stats = (
+        "defense",
+        "force",
+        "intellect",
+        "agility",
+        "luck",
+        "troop_capacity",
+    )
     items = _load_item_templates()
     groups = defaultdict(list)
     for key, row in items.items():
@@ -666,7 +681,9 @@ def test_equipment_luck_rarity_ceilings_are_monotonic():
 
 
 @pytest.mark.django_db
-def test_luck_progression_migration_syncs_worn_affixes_and_preserves_naked_stats(django_user_model):
+def test_luck_progression_migration_syncs_worn_affixes_and_preserves_naked_stats(
+    django_user_model,
+):
     from django.apps import apps
     from django.db import connection
 
@@ -685,7 +702,13 @@ def test_luck_progression_migration_syncs_worn_affixes_and_preserves_naked_stats
         name="周天星盘",
         effect_type="equip_ornament",
         rarity="orange",
-        effect_payload={"hp": 200, "defense": 26, "agility": 14, "luck": 24, "required_level": 75},
+        effect_payload={
+            "hp": 200,
+            "defense": 26,
+            "agility": 14,
+            "luck": 24,
+            "required_level": 75,
+        },
     )
     affix_key = luck_278._affix_key("equip_diwangkui", "force", 50)
     affix_item = ItemTemplate.objects.create(
@@ -721,7 +744,16 @@ def test_luck_progression_migration_syncs_worn_affixes_and_preserves_naked_stats
         extra = {
             k: v
             for k, v in item.effect_payload.items()
-            if k in {"hp", "force", "intellect", "defense", "agility", "luck", "troop_capacity"}
+            if k
+            in {
+                "hp",
+                "force",
+                "intellect",
+                "defense",
+                "agility",
+                "luck",
+                "troop_capacity",
+            }
         }
         gear_tpl = GearTemplate.objects.create(
             key=item.key,
@@ -752,7 +784,9 @@ def test_luck_progression_migration_syncs_worn_affixes_and_preserves_naked_stats
 
 
 @pytest.mark.django_db
-def test_0279_callback_rebalance_syncs_worn_affixes_and_keeps_strict_rarity_bounds(django_user_model):
+def test_0279_callback_rebalance_syncs_worn_affixes_and_keeps_strict_rarity_bounds(
+    django_user_model,
+):
     from django.apps import apps
     from django.db import connection
 
@@ -773,8 +807,20 @@ def test_0279_callback_rebalance_syncs_worn_affixes_and_keeps_strict_rarity_boun
     guest.save(update_fields=["level", "current_hp"])
     naked = {field: getattr(guest, field) for field in set(callback_279.STAT_FIELDS.values())}
 
-    old_xiuhuazhen = {"hp": 40, "force": 24, "agility": 15, "luck": 6, "required_level": 55}
-    old_lightning = {"hp": 260, "defense": 10, "force": 24, "agility": 32, "required_level": 80}
+    old_xiuhuazhen = {
+        "hp": 40,
+        "force": 24,
+        "agility": 15,
+        "luck": 6,
+        "required_level": 55,
+    }
+    old_lightning = {
+        "hp": 260,
+        "defense": 10,
+        "force": 24,
+        "agility": 32,
+        "required_level": 80,
+    }
 
     xiu_base, _ = ItemTemplate.objects.update_or_create(
         key="equip_xiuhuazhen",
@@ -884,7 +930,9 @@ def test_0279_callback_rebalance_syncs_worn_affixes_and_keeps_strict_rarity_boun
 
 
 @pytest.mark.django_db
-def test_0284_equipment_luck_rebalance_syncs_worn_affixes_and_preserves_naked_stats(django_user_model):
+def test_0284_equipment_luck_rebalance_syncs_worn_affixes_and_preserves_naked_stats(
+    django_user_model,
+):
     from django.apps import apps
     from django.db import connection
 
@@ -903,7 +951,13 @@ def test_0284_equipment_luck_rebalance_syncs_worn_affixes_and_preserves_naked_st
     guest.save(update_fields=["level", "current_hp"])
     naked = {field: getattr(guest, field) for field in set(rebalance_284.STAT_FIELDS.values())}
 
-    old_jinsirujia = {"hp": 540, "defense": 24, "agility": 20, "luck": 20, "required_level": 70}
+    old_jinsirujia = {
+        "hp": 540,
+        "defense": 24,
+        "agility": 20,
+        "luck": 20,
+        "required_level": 70,
+    }
     old_diwangkui = {
         "hp": 420,
         "defense": 36,
@@ -1057,7 +1111,9 @@ def test_0284_equipment_luck_rebalance_syncs_worn_affixes_and_preserves_naked_st
 
 
 @pytest.mark.django_db
-def test_0287_equipment_tier_and_standalone_rebalance_eliminates_inversions_without_inflation(django_user_model):
+def test_0287_equipment_tier_and_standalone_rebalance_eliminates_inversions_without_inflation(
+    django_user_model,
+):
     from django.apps import apps
     from django.db import connection
 
@@ -1167,8 +1223,18 @@ def test_0287_equipment_tier_and_standalone_rebalance_eliminates_inversions_with
                 expected += tianji_affix_tpl.extra_stats.get(stat, 0)
         assert getattr(guest, field) == expected, field
 
-    # 校验全 7 槽位零跨品质倒挂、零紫散件弱于紫套装、且最高有效生命不膨胀。
+    # 校验全 7 槽位非商店装备零跨品质倒挂、零紫散件弱于紫套装、商店直售装独立低一档且内部不倒挂、最高有效生命不膨胀。
+    from pathlib import Path
+
+    import yaml
+
     catalog = _load_item_templates()
+    shop_cfg = yaml.safe_load(
+        (Path(__file__).resolve().parents[1] / "data/shop_items.yaml").read_text(encoding="utf-8")
+    )
+    shop_equip_keys = {
+        str(entry["item_key"]) for entry in shop_cfg["items"] if str(entry["item_key"]).startswith("equip_")
+    }
 
     def best_pw(payload):
         return max(item_power(payload, archetype=a, stage="late") for a in ("military", "civil", "neutral"))
@@ -1177,9 +1243,13 @@ def test_0287_equipment_tier_and_standalone_rebalance_eliminates_inversions_with
         prev_max = None
         for rarity in ("black", "green", "blue", "purple", "orange"):
             rows = [
-                (best_pw(r["effect_payload"]), bool(r["effect_payload"].get("set_key")), k)
+                (
+                    best_pw(r["effect_payload"]),
+                    bool(r["effect_payload"].get("set_key")),
+                    k,
+                )
                 for k, r in catalog.items()
-                if r.get("effect_type") == f"equip_{slot}" and r.get("rarity") == rarity
+                if r.get("effect_type") == f"equip_{slot}" and r.get("rarity") == rarity and k not in shop_equip_keys
             ]
             if not rows:
                 continue
@@ -1193,6 +1263,34 @@ def test_0287_equipment_tier_and_standalone_rebalance_eliminates_inversions_with
                     assert min(solos)[0] > max(sets)[0], (slot, min(solos), max(sets))
             prev_max = rows[-1][0]
 
+        shop_blacks = [
+            best_pw(r["effect_payload"])
+            for k, r in catalog.items()
+            if k in shop_equip_keys and r.get("effect_type") == f"equip_{slot}" and r.get("rarity") == "black"
+        ]
+        shop_greens = [
+            best_pw(r["effect_payload"])
+            for k, r in catalog.items()
+            if k in shop_equip_keys and r.get("effect_type") == f"equip_{slot}" and r.get("rarity") == "green"
+        ]
+        nonshop_greens = [
+            best_pw(r["effect_payload"])
+            for k, r in catalog.items()
+            if k not in shop_equip_keys and r.get("effect_type") == f"equip_{slot}" and r.get("rarity") == "green"
+        ]
+        if shop_blacks and shop_greens:
+            assert max(shop_blacks) < min(shop_greens), (
+                slot,
+                max(shop_blacks),
+                min(shop_greens),
+            )
+        if shop_greens and nonshop_greens:
+            assert max(shop_greens) < min(nonshop_greens), (
+                slot,
+                max(shop_greens),
+                min(nonshop_greens),
+            )
+
     assert (
         catalog["equip_tianjilu"]["effect_payload"]["intellect"]
         > catalog["equip_huxianxie"]["effect_payload"]["intellect"]
@@ -1202,7 +1300,9 @@ def test_0287_equipment_tier_and_standalone_rebalance_eliminates_inversions_with
 
 
 @pytest.mark.django_db
-def test_0288_equipment_slot_role_rebalance_preserves_luck_and_soul_ornaments_idempotently(django_user_model):
+def test_0288_equipment_slot_role_rebalance_preserves_luck_and_soul_ornaments_idempotently(
+    django_user_model,
+):
     from django.apps import apps
     from django.db import connection
 
@@ -1222,7 +1322,14 @@ def test_0288_equipment_slot_role_rebalance_preserves_luck_and_soul_ornaments_id
     naked = {field: getattr(guest, field) for field in set(rebalance_288.STAT_FIELDS.values())}
 
     old_sword = {"hp": 420, "defense": 32, "force": 92, "required_level": 80}
-    old_soul = {"hp": 2200, "force": 38, "intellect": 35, "agility": 28, "luck": 26, "required_level": 55}
+    old_soul = {
+        "hp": 2200,
+        "force": 38,
+        "intellect": 35,
+        "agility": 28,
+        "luck": 26,
+        "required_level": 55,
+    }
 
     sword_base, _ = ItemTemplate.objects.update_or_create(
         key="equip_xuantiechongjian",
@@ -1308,7 +1415,9 @@ def test_0288_equipment_slot_role_rebalance_preserves_luck_and_soul_ornaments_id
 
 
 @pytest.mark.django_db
-def test_0290_device_luck_rebalance_updates_worn_devices_idempotently(django_user_model):
+def test_0290_device_luck_rebalance_updates_worn_devices_idempotently(
+    django_user_model,
+):
     from django.apps import apps
     from django.db import connection
 
@@ -1337,13 +1446,26 @@ def test_0290_device_luck_rebalance_updates_worn_devices_idempotently(django_use
             "equip_huangjinzhijiaodoushi",
             "黄金之角斗士",
             "purple",
-            {"hp": 390, "defense": 13, "force": 21, "agility": 10, "required_level": 60},
+            {
+                "hp": 390,
+                "defense": 13,
+                "force": 21,
+                "agility": 10,
+                "required_level": 60,
+            },
         ),
         (
             "equip_taotieding",
             "饕餮鼎",
             "purple",
-            {"hp": 390, "defense": 13, "force": 16, "intellect": 21, "luck": 14, "required_level": 55},
+            {
+                "hp": 390,
+                "defense": 13,
+                "force": 16,
+                "intellect": 21,
+                "luck": 14,
+                "required_level": 55,
+            },
         ),
     ]
     worn_templates = []
@@ -1396,3 +1518,131 @@ def test_0290_device_luck_rebalance_updates_worn_devices_idempotently(django_use
                 if target == field:
                     expected += tpl.extra_stats.get(stat, 0)
         assert getattr(guest, field) == expected, field
+
+
+@pytest.mark.django_db
+def test_0338_shop_equipment_tier_downgrade_reconciles_worn_items_and_enforces_tier_gap(
+    django_user_model,
+):
+    from pathlib import Path
+
+    import yaml
+    from django.apps import apps
+    from django.db import connection
+
+    from gameplay.models import ItemTemplate
+    from guests.guest_rules import compute_guest_max_hp
+    from guests.models import GearItem, GearTemplate
+    from guests.services.equipment_stats import apply_template_stats_to_guest
+    from tests.test_equipment_template_sync import _create_guest
+
+    downgrade_338 = importlib.import_module("gameplay.migrations.0338_shop_equipment_tier_downgrade")
+
+    shop_cfg = yaml.safe_load(
+        (Path(__file__).resolve().parents[1] / "data/shop_items.yaml").read_text(encoding="utf-8")
+    )
+    shop_equip_keys = {
+        str(entry["item_key"]) for entry in shop_cfg["items"] if str(entry["item_key"]).startswith("equip_")
+    }
+    assert set(downgrade_338.EQUIPMENT_STAT_UPDATES) == shop_equip_keys
+    assert len(downgrade_338.EQUIPMENT_STAT_UPDATES) == 35
+    assert "equip_niupimao" not in downgrade_338.EQUIPMENT_STAT_UPDATES
+    assert "equip_changbian" not in downgrade_338.EQUIPMENT_STAT_UPDATES
+
+    manor, guest = _create_guest(django_user_model, "shop_downgrade_338")
+    guest.level = 20
+    guest.current_hp = compute_guest_max_hp(guest)
+    guest.save(update_fields=["level", "current_hp"])
+    naked = {field: getattr(guest, field) for field in set(downgrade_338.STAT_FIELDS.values())}
+
+    old_items = [
+        (
+            "equip_bumao",
+            "布帽",
+            "helmet",
+            "black",
+            {"hp": 90, "defense": 4, "intellect": 6, "agility": 4, "required_level": 1},
+        ),
+        (
+            "equip_dawanma",
+            "大宛马",
+            "mount",
+            "green",
+            {"hp": 220, "defense": 10, "agility": 18, "required_level": 10},
+        ),
+        (
+            "equip_niupimao",
+            "牛皮帽",
+            "helmet",
+            "black",
+            {"hp": 90, "defense": 9, "force": 4, "agility": 4, "required_level": 10},
+        ),
+    ]
+    worn_templates = []
+    for key, name, slot, rarity, old_payload in old_items:
+        ItemTemplate.objects.update_or_create(
+            key=key,
+            defaults={
+                "name": name,
+                "effect_type": f"equip_{slot}",
+                "rarity": rarity,
+                "effect_payload": dict(old_payload),
+            },
+        )
+        tpl, _ = GearTemplate.objects.update_or_create(
+            key=key,
+            defaults={
+                "name": name,
+                "slot": slot,
+                "rarity": rarity,
+                "base_key": key,
+                "base_name": name,
+                "extra_stats": {s: old_payload[s] for s in downgrade_338.STAT_FIELDS if s in old_payload},
+            },
+        )
+        if key != "equip_niupimao":
+            GearItem.objects.create(manor=manor, guest=guest, template=tpl)
+            updates: set[str] = set()
+            apply_template_stats_to_guest(guest, tpl, 1, updates)
+            guest.current_hp = compute_guest_max_hp(guest)
+            updates.add("current_hp")
+            guest.save(update_fields=list(updates))
+            worn_templates.append(tpl)
+
+    downgrade_338.apply_shop_equipment_tier_downgrade(apps, SimpleNamespace(connection=connection))
+    downgrade_338.apply_shop_equipment_tier_downgrade(apps, SimpleNamespace(connection=connection))
+
+    guest.refresh_from_db()
+    for tpl in worn_templates:
+        tpl.refresh_from_db()
+        item = ItemTemplate.objects.get(key=tpl.key)
+        expected_stats = downgrade_338.EQUIPMENT_STAT_UPDATES[tpl.key]
+        assert tpl.extra_stats == expected_stats
+        for stat, value in expected_stats.items():
+            assert item.effect_payload[stat] == value
+
+    # 确认非商店黑装牛皮帽未被迁移改动。
+    niupimao = ItemTemplate.objects.get(key="equip_niupimao")
+    assert niupimao.effect_payload == {
+        "hp": 90,
+        "defense": 9,
+        "force": 4,
+        "agility": 4,
+        "required_level": 10,
+    }
+
+    assert guest.current_hp == compute_guest_max_hp(guest)
+    for field, bare in naked.items():
+        expected = bare
+        for tpl in worn_templates:
+            for stat, target in downgrade_338.STAT_FIELDS.items():
+                if target == field:
+                    expected += tpl.extra_stats.get(stat, 0)
+        assert getattr(guest, field) == expected, field
+
+    # 再次验证受伤门客幂等运行不会被错误回血。
+    guest.current_hp = 10
+    guest.save(update_fields=["current_hp"])
+    downgrade_338.apply_shop_equipment_tier_downgrade(apps, SimpleNamespace(connection=connection))
+    guest.refresh_from_db()
+    assert guest.current_hp == 10

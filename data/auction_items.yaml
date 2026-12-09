@@ -62,6 +62,6 @@ items:
   - item_key: auction_ancient_relic_chest
     slots: 1
     quantity_per_slot: 1
-    starting_price: 50
+    starting_price: 20
     min_increment: 5
     enabled: true

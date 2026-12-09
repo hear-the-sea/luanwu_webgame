@@ -610,9 +610,10 @@ def project_maintenance_action_intent(
         expected_core_level = (
             strength_before.components["core_building_level"] if defer_completion else spec.core_building_level_after
         )
+        expected_prestige = strength_before.components["prestige"] if defer_completion else spec.prestige_after
         if (
             strength_after.components["core_building_level"] != expected_core_level
-            or strength_after.components["prestige"] != spec.prestige_after
+            or strength_after.components["prestige"] != expected_prestige
         ):
             raise MaintenanceActionSpecError("building strength projection does not match its action spec")
     elif isinstance(spec, TechnologyUpgradeActionSpec):

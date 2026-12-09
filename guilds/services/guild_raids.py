@@ -550,6 +550,12 @@ def _process_guild_raid_battle_atomic(
         logger=logger,
         activity_kind="guild_raid_run",
     )
+    from gameplay.services.qixi_magpie import record_qixi_magpie_progress_from_report
+
+    record_qixi_magpie_progress_from_report(
+        report,
+        source_key=f"battle_report:{report.pk}" if getattr(report, "pk", None) else f"guild_raid:{locked_run.pk}",
+    )
     if defender_setup:
         guild_troops.apply_guild_troop_losses(
             guild=defender_locked,

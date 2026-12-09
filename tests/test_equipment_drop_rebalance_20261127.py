@@ -122,9 +122,11 @@ def test_cross_mode_configs_and_60_piece_pity_contracts():
     auction_by_key = {item.item_key: item for item in get_enabled_auction_items()}
     assert "auction_ancient_relic_chest" in auction_by_key
     ancient_slot = auction_by_key["auction_ancient_relic_chest"]
-    assert (ancient_slot.slots, ancient_slot.quantity_per_slot, ancient_slot.starting_price) == (1, 1, 50)
+    assert (ancient_slot.slots, ancient_slot.quantity_per_slot, ancient_slot.starting_price) == (1, 1, 20)
 
-    # 狼系橙坐骑帮会仓库成本与限购收紧
+    # 狼系橙坐骑帮会仓库成本、限购与 3/2/1 天周期收敛
+    from guilds.technology_tree import get_technology_production_interval_days
+
     lightning = {lvl: get_production_items("wolf_lightning_horse", lvl)[0] for lvl in (1, 2, 3)}
     assert [
         (lightning[lvl].quantity, lightning[lvl].contribution_cost, lightning[lvl].weekly_personal_limit)
@@ -132,8 +134,9 @@ def test_cross_mode_configs_and_60_piece_pity_contracts():
     ] == [
         (1, 6000, 1),
         (1, 6000, 1),
-        (2, 6000, 1),
+        (1, 6000, 1),
     ]
+    assert [get_technology_production_interval_days("wolf_lightning_horse", lvl) for lvl in (1, 2, 3)] == [3, 2, 1]
     white = {lvl: get_production_items("wolf_golden_white_horse", lvl)[0] for lvl in (1, 2, 3)}
     assert [
         (white[lvl].quantity, white[lvl].contribution_cost, white[lvl].weekly_personal_limit) for lvl in (1, 2, 3)
@@ -142,6 +145,7 @@ def test_cross_mode_configs_and_60_piece_pity_contracts():
         (1, 10000, 1),
         (1, 10000, 1),
     ]
+    assert [get_technology_production_interval_days("wolf_golden_white_horse", lvl) for lvl in (1, 2, 3)] == [3, 2, 1]
 
     # 演武秘境仅在 F30 与 F35 首通发放演武玄境秘匣，排行奖励不包含
     trial = _load_yaml("arena_trial.yaml")

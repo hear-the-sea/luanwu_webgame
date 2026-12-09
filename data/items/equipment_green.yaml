@@ -14,9 +14,9 @@ items:
     storage_space: 75
     image: equip_tieyekui.png
     effect_payload:
-      hp: 190
-      defense: 14
-      force: 9
+      hp: 120
+      defense: 10
+      force: 5
       required_level: 10
 
   - key: equip_yulindin
@@ -31,10 +31,10 @@ items:
     storage_space: 75
     image: equip_yulindin.png
     effect_payload:
-      hp: 220
-      defense: 10
+      hp: 150
+      defense: 7
       force: 1
-      agility: 3
+      agility: 2
       required_level: 10
 
   - key: equip_baihongkui
@@ -49,10 +49,10 @@ items:
     storage_space: 75
     image: equip_baihongkui.png
     effect_payload:
-      hp: 140
-      defense: 10
-      force: 3
-      troop_capacity: 9
+      hp: 90
+      defense: 7
+      force: 2
+      troop_capacity: 6
       required_level: 10
 
   - key: equip_yemantoukie
@@ -160,10 +160,10 @@ items:
     storage_space: 75
     image: equip_housipao.png
     effect_payload:
-      hp: 200
-      defense: 14
-      intellect: 9
-      agility: 5
+      hp: 140
+      defense: 9
+      intellect: 6
+      agility: 4
       required_level: 10
 
   - key: equip_shapijia
@@ -178,10 +178,10 @@ items:
     storage_space: 75
     image: equip_shapijia.png
     effect_payload:
-      hp: 170
-      defense: 12
-      force: 6
-      agility: 3
+      hp: 110
+      defense: 8
+      force: 4
+      agility: 2
       required_level: 10
 
   - key: equip_suozijia
@@ -309,10 +309,10 @@ items:
     storage_space: 75
     image: equip_gangpianxue.png
     effect_payload:
-      hp: 170
-      defense: 7
-      force: 3
-      agility: 9
+      hp: 120
+      defense: 5
+      force: 2
+      agility: 6
       required_level: 10
 
   - key: equip_yanyuxue
@@ -327,10 +327,10 @@ items:
     storage_space: 75
     image: equip_yanyuxue.png
     effect_payload:
-      hp: 120
-      defense: 5
-      force: 3
-      agility: 14
+      hp: 80
+      defense: 4
+      force: 2
+      agility: 9
       required_level: 10
 
   - key: equip_hupixue
@@ -461,10 +461,10 @@ items:
     image: equip_qingmangjian.png
     effect_payload:
       required_level: 15
-      hp: 100
-      defense: 4
-      force: 14
-      agility: 4
+      hp: 70
+      defense: 3
+      force: 9
+      agility: 3
 
   - key: equip_duanmajian
     name: 断马剑
@@ -478,8 +478,8 @@ items:
     storage_space: 75
     image: equip_duanmajian.png
     effect_payload:
-      force: 17
-      agility: 7
+      force: 11
+      agility: 5
       required_level: 10
 
   - key: equip_tongchangdao
@@ -494,10 +494,10 @@ items:
     storage_space: 75
     image: equip_tongchangdao.png
     effect_payload:
-      hp: 130
-      defense: 6
-      force: 16
-      intellect: 3
+      hp: 90
+      defense: 4
+      force: 11
+      intellect: 2
       required_level: 20
 
   - key: equip_jingtiedao
@@ -512,10 +512,10 @@ items:
     storage_space: 75
     image: jingtiedao.png
     effect_payload:
-      hp: 110
+      hp: 70
       defense: 2
-      force: 19
-      agility: 3
+      force: 12
+      agility: 2
       required_level: 15
 
   - key: equip_hutoumao
@@ -530,9 +530,9 @@ items:
     storage_space: 75
     image: equip_hutoumao.png
     effect_payload:
-      defense: 3
-      force: 15
-      troop_capacity: 14
+      defense: 2
+      force: 10
+      troop_capacity: 9
       required_level: 10
 
   - key: equip_pansheqiang
@@ -547,9 +547,9 @@ items:
     storage_space: 75
     image: equip_pansheqiang.png
     effect_payload:
-      force: 14
-      agility: 4
-      troop_capacity: 18
+      force: 9
+      agility: 3
+      troop_capacity: 12
       required_level: 10
 
   - key: equip_tietaigong
@@ -564,9 +564,9 @@ items:
     storage_space: 75
     image: equip_tietaigong.png
     effect_payload:
-      defense: 3
-      force: 10
-      agility: 8
+      defense: 2
+      force: 7
+      agility: 5
       required_level: 15
 
   - key: equip_shenbigong
@@ -581,8 +581,8 @@ items:
     storage_space: 75
     image: shenbigong.png
     effect_payload:
-      force: 14
-      agility: 11
+      force: 10
+      agility: 7
       required_level: 10
 
   - key: equip_jicibian
@@ -597,9 +597,9 @@ items:
     storage_space: 75
     image: jicibian.png
     effect_payload:
-      force: 14
-      agility: 4
-      luck: 8
+      force: 9
+      agility: 3
+      luck: 5
       required_level: 10
 
   - key: equip_jiulonggangbian
@@ -614,10 +614,10 @@ items:
     storage_space: 75
     image: jiulonggangbian.png
     effect_payload:
-      defense: 3
-      force: 12
-      agility: 9
-      luck: 4
+      defense: 2
+      force: 8
+      agility: 6
+      luck: 3
       required_level: 10
 
   - key: equip_mingshejiebian
@@ -632,10 +632,10 @@ items:
     storage_space: 75
     image: equip_mingshejiebian.png
     effect_payload:
-      hp: 50
-      force: 8
-      agility: 5
-      luck: 12
+      hp: 40
+      force: 5
+      agility: 3
+      luck: 9
       required_level: 15
 
   - key: equip_yemankandao
@@ -1062,9 +1062,9 @@ items:
     storage_space: 100
     image: equip_dawanma.png
     effect_payload:
-      hp: 220
-      defense: 10
-      agility: 18
+      hp: 140
+      defense: 7
+      agility: 12
       required_level: 10
 
   - key: equip_xiliangma

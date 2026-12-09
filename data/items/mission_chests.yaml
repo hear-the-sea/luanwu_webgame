@@ -728,6 +728,49 @@ items:
         - item_key: equip_nichangwuxie
           weight: 1
 
+  - key: mission_chest_v3_qiuxi_duan_queqiao
+    name: 望川鹊影宝箱
+    description: 击退望川渡口星河差役后留下的谢礼，里头收着乡邻筹备的伤药矿料，还有机会寻得牛郎留下的门客信物。
+    effect_type: loot_box
+    category: chest_supply
+    subcategory: mission_chest
+    rarity: green
+    tradeable: false
+    price: 0
+    storage_space: 5
+    is_usable: true
+    image: mission_chest_v1.png
+    effect_payload:
+      mission_reward_version: 1
+      item_rewards:
+      - item_key: zhixuesan
+        min_quantity: 2
+        max_quantity: 2
+      - item_key: tong
+        min_quantity: 5
+        max_quantity: 5
+      - item_key: xi
+        min_quantity: 2
+        max_quantity: 2
+      - item_key: tie
+        min_quantity: 1
+        max_quantity: 1
+      random_item_groups:
+      - label: niulang_guest_card
+        chance: 0.1
+        min_quantity: 1
+        max_quantity: 1
+        choices:
+        - item_key: niulang_guest_card
+          weight: 1
+      - label: 望川补给
+        chance: 0.35
+        min_quantity: 2
+        max_quantity: 2
+        choices:
+        - item_key: buxuedan
+          weight: 1
+
   - key: mission_chest_v3_shizipo_heidian
     name: 十字坡黑店宝箱
     description: 掌柜说这是贵客专享，开箱时记得留个心眼。

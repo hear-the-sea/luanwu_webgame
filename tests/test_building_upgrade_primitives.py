@@ -431,7 +431,10 @@ def test_start_upgrade_matches_quote_cost_and_duration(
     manor.invalidate_building_cache()
     building = _building(manor, BuildingKeys.FORGE)
     quote = manor_core.quote_building_upgrade(manor, building)
+    base_costs = dict(quote.base_cost)
     costs = dict(quote.resource_cost)
+    assert quote.prestige_silver_cost == base_costs[ResourceType.SILVER]
+    assert costs[ResourceType.SILVER] < base_costs[ResourceType.SILVER]
     before_level = building.level
     schedule = Mock()
     monkeypatch.setattr(manor_core, "schedule_building_completion", schedule)
@@ -446,6 +449,8 @@ def test_start_upgrade_matches_quote_cost_and_duration(
     assert building.upgrade_complete_at == fixed_now + timedelta(seconds=quote.duration_seconds)
     assert manor.silver == 100_000 - costs[ResourceType.SILVER]
     assert manor.grain == 100_000 - costs[ResourceType.GRAIN]
+    assert manor.prestige_silver_spent == 0
+    assert manor.prestige == 0
     assert set(
         ResourceEvent.objects.filter(
             manor=manor,
@@ -456,6 +461,21 @@ def test_start_upgrade_matches_quote_cost_and_duration(
     scheduled_building, scheduled_duration = schedule.call_args.args
     assert scheduled_building.pk == building.pk
     assert scheduled_duration == quote.duration_seconds
+
+    assert (
+        manor_core.finalize_building_upgrade(
+            building,
+            now=building.upgrade_complete_at,
+            send_notification=False,
+        )
+        is True
+    )
+    manor.refresh_from_db()
+    building.refresh_from_db()
+    assert building.level == before_level + 1
+    assert building.is_upgrading is False
+    assert manor.prestige_silver_spent == base_costs[ResourceType.SILVER]
+    assert manor.prestige == base_costs[ResourceType.SILVER] // 1000
 
 
 @pytest.mark.django_db
@@ -503,3 +523,202 @@ def test_start_upgrade_rejects_when_building_action_points_are_insufficient(
     assert manor.action_points == ACTION_POINT_BUILDING_UPGRADE_COST - 1
     assert (manor.silver, manor.grain) == before_resources
     assert building.is_upgrading is False
+
+
+@pytest.mark.django_db
+def test_architecture_discount_does_not_reduce_building_upgrade_prestige(
+    manor_factory,
+    monkeypatch,
+) -> None:
+    manor, _user = manor_factory(username="building_architecture_prestige_full")
+    _fund_manor(
+        manor,
+        silver=500_000,
+        grain=500_000,
+        capacity=500_000,
+        prestige=0,
+        prestige_silver_spent=0,
+    )
+    PlayerTechnology.objects.update_or_create(
+        manor=manor,
+        tech_key="architecture",
+        defaults={"level": 10},
+    )
+    monkeypatch.setattr(manor_core, "schedule_building_completion", Mock())
+
+    # 1) apply_building_upgrade_locked: 扣折后银两，按折前原价计声望
+    vault = _building(manor, BuildingKeys.SILVER_VAULT)
+    vault_quote = manor_core.quote_building_upgrade(manor, vault)
+    vault_base_silver = dict(vault_quote.base_cost)[ResourceType.SILVER]
+    vault_actual_silver = dict(vault_quote.resource_cost)[ResourceType.SILVER]
+    assert vault_actual_silver < vault_base_silver
+    assert vault_quote.prestige_silver_cost == vault_base_silver
+
+    apply_result = _apply_quote(manor, vault, vault_quote)
+    manor.refresh_from_db()
+    assert manor.silver == 500_000 - vault_actual_silver
+    assert manor.prestige_silver_spent == vault_base_silver
+    assert manor.prestige == vault_base_silver // 1000
+    assert apply_result.prestige_gained == vault_base_silver // 1000
+
+    # 2) start_building_upgrade_locked: 开始时仅扣折后银两、不发声望；完成后按折前原价计声望
+    granary = _building(manor, BuildingKeys.GRANARY)
+    granary_quote = manor_core.quote_building_upgrade(manor, granary)
+    granary_base_silver = dict(granary_quote.base_cost)[ResourceType.SILVER]
+    granary_actual_silver = dict(granary_quote.resource_cost)[ResourceType.SILVER]
+    assert granary_actual_silver < granary_base_silver
+    silver_before_start = manor.silver
+    spent_before_start = manor.prestige_silver_spent
+    prestige_before_start = manor.prestige
+
+    with transaction.atomic():
+        locked_manor = Manor.objects.select_for_update().get(pk=manor.pk)
+        locked_granary = (
+            Building.objects.select_for_update()
+            .select_related("building_type")
+            .get(pk=granary.pk, manor_id=locked_manor.pk)
+        )
+        manor_core.start_building_upgrade_locked(
+            locked_manor,
+            locked_granary,
+            granary_quote,
+            sync_production=False,
+        )
+
+    manor.refresh_from_db()
+    granary.refresh_from_db()
+    assert manor.silver == silver_before_start - granary_actual_silver
+    assert manor.prestige_silver_spent == spent_before_start
+    assert manor.prestige == prestige_before_start
+
+    assert (
+        manor_core.finalize_building_upgrade(
+            granary,
+            now=granary.upgrade_complete_at,
+            send_notification=False,
+        )
+        is True
+    )
+    assert (
+        manor_core.finalize_building_upgrade(
+            granary,
+            now=granary.upgrade_complete_at,
+            send_notification=False,
+        )
+        is False
+    )
+    manor.refresh_from_db()
+    expected_spent_after_start = spent_before_start + granary_base_silver
+    assert manor.prestige_silver_spent == expected_spent_after_start
+    assert manor.prestige == expected_spent_after_start // 1000
+
+    # 3) apply_building_upgrade_free_locked: 不扣资源，等效声望同样按折前原价计入
+    juxian = _building(manor, BuildingKeys.JUXIAN_ZHUANG)
+    juxian_quote = manor_core.quote_building_upgrade(manor, juxian)
+    juxian_base_silver = dict(juxian_quote.base_cost)[ResourceType.SILVER]
+    juxian_actual_silver = dict(juxian_quote.resource_cost)[ResourceType.SILVER]
+    assert juxian_actual_silver < juxian_base_silver
+    silver_before_free = manor.silver
+    spent_before_free = manor.prestige_silver_spent
+    prestige_before_free = manor.prestige
+
+    with transaction.atomic():
+        locked_manor = Manor.objects.select_for_update().get(pk=manor.pk)
+        locked_juxian = (
+            Building.objects.select_for_update()
+            .select_related("building_type")
+            .get(pk=juxian.pk, manor_id=locked_manor.pk)
+        )
+        free_result = manor_core.apply_building_upgrade_free_locked(
+            locked_manor,
+            locked_juxian,
+            juxian_quote,
+        )
+
+    manor.refresh_from_db()
+    expected_spent_after_free = spent_before_free + juxian_base_silver
+    assert manor.silver == silver_before_free
+    assert manor.prestige_silver_spent == expected_spent_after_free
+    assert manor.prestige == expected_spent_after_free // 1000
+    assert free_result.prestige_gained == manor.prestige - prestige_before_free
+
+
+@pytest.mark.django_db
+def test_cancel_building_upgrade_does_not_grant_prestige_even_with_architecture(
+    manor_factory,
+    monkeypatch,
+) -> None:
+    manor, _user = manor_factory(username="building_cancel_no_prestige_farm")
+    _fund_manor(
+        manor,
+        silver=500_000,
+        grain=500_000,
+        capacity=500_000,
+        prestige=0,
+        prestige_silver_spent=0,
+    )
+    PlayerTechnology.objects.update_or_create(
+        manor=manor,
+        tech_key="architecture",
+        defaults={"level": 10},
+    )
+    monkeypatch.setattr(manor_core, "schedule_building_completion", Mock())
+    building = _building(manor, BuildingKeys.CITANG)
+    quote = manor_core.quote_building_upgrade(manor, building)
+    actual_silver = dict(quote.resource_cost)[ResourceType.SILVER]
+    assert actual_silver < dict(quote.base_cost)[ResourceType.SILVER]
+
+    manor_core.start_upgrade(building)
+    manor.refresh_from_db()
+    assert manor.silver == 500_000 - actual_silver
+    assert manor.prestige_silver_spent == 0
+    assert manor.prestige == 0
+
+    assert manor_core.cancel_building_upgrade(manor, building.pk) is True
+    manor.refresh_from_db()
+    building.refresh_from_db()
+    assert building.is_upgrading is False
+    assert building.level == 1
+    assert manor.prestige_silver_spent == 0
+    assert manor.prestige == 0
+
+
+@pytest.mark.django_db
+def test_finalize_building_upgrade_uses_original_cost_even_if_architecture_changes_midway(
+    manor_factory,
+    monkeypatch,
+) -> None:
+    manor, _user = manor_factory(username="building_midway_architecture_change")
+    _fund_manor(
+        manor,
+        silver=500_000,
+        grain=500_000,
+        capacity=500_000,
+        prestige=0,
+        prestige_silver_spent=0,
+    )
+    arch, _created = PlayerTechnology.objects.update_or_create(
+        manor=manor,
+        tech_key="architecture",
+        defaults={"level": 2},
+    )
+    monkeypatch.setattr(manor_core, "schedule_building_completion", Mock())
+    building = _building(manor, BuildingKeys.SILVER_VAULT)
+    quote = manor_core.quote_building_upgrade(manor, building)
+    expected_base_silver = dict(quote.base_cost)[ResourceType.SILVER]
+
+    manor_core.start_upgrade(building)
+    arch.level = 10
+    arch.save(update_fields=["level"])
+
+    assert (
+        manor_core.finalize_building_upgrade(
+            building,
+            now=building.upgrade_complete_at,
+            send_notification=False,
+        )
+        is True
+    )
+    manor.refresh_from_db()
+    assert manor.prestige_silver_spent == expected_base_silver
+    assert manor.prestige == expected_base_silver // 1000

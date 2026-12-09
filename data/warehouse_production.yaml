@@ -5,273 +5,67 @@
 #   - levels: 各等级的产出配置（item_key / quantity / contribution_cost / 可选 weekly_personal_limit）
 # - legacy_exchange_whitelist: 已退役科技的历史存量物品兑换白名单与个人周限购（不再自动产出）
 
-# 装备锻造科技
+# 装备锻造科技（3级：1级蓝装箱×2，2级追加精铸箱×1，3级追加宗师秘匣×1）
 equipment:
   levels:
     1:
-      - item_key: guild_gear_box_green
-        quantity: 1
-        contribution_cost: 70
-        weekly_personal_limit: 4
+      - item_key: guild_gear_box_blue
+        quantity: 2
+        contribution_cost: 500
+        weekly_personal_limit: 2
     2:
-      - item_key: guild_gear_box_green
+      - item_key: guild_gear_box_refined_purple
+        quantity: 1
+        contribution_cost: 1500
+        weekly_personal_limit: 1
+      - item_key: guild_gear_box_blue
         quantity: 2
-        contribution_cost: 70
-        weekly_personal_limit: 4
+        contribution_cost: 500
+        weekly_personal_limit: 2
     3:
-      - item_key: guild_gear_box_blue
-        quantity: 1
-        contribution_cost: 300
-        weekly_personal_limit: 3
-      - item_key: guild_gear_box_green
-        quantity: 2
-        contribution_cost: 70
-        weekly_personal_limit: 4
-    4:
-      - item_key: guild_gear_box_blue
-        quantity: 2
-        contribution_cost: 300
-        weekly_personal_limit: 3
-      - item_key: guild_gear_box_green
-        quantity: 2
-        contribution_cost: 70
-        weekly_personal_limit: 4
-    5:
-      - item_key: guild_gear_box_purple
-        quantity: 1
-        contribution_cost: 1000
-        weekly_personal_limit: 1
-      - item_key: guild_gear_box_blue
-        quantity: 2
-        contribution_cost: 300
-        weekly_personal_limit: 3
-      - item_key: guild_gear_box_green
-        quantity: 2
-        contribution_cost: 70
-        weekly_personal_limit: 4
-    6:
-      - item_key: guild_gear_box_purple
-        quantity: 2
-        contribution_cost: 1000
-        weekly_personal_limit: 1
-      - item_key: guild_gear_box_blue
-        quantity: 2
-        contribution_cost: 300
-        weekly_personal_limit: 3
-      - item_key: guild_gear_box_green
-        quantity: 2
-        contribution_cost: 70
-        weekly_personal_limit: 4
-    7:
-      - item_key: guild_gear_box_refined_purple
-        quantity: 1
-        contribution_cost: 1500
-        weekly_personal_limit: 1
-      - item_key: guild_gear_box_purple
-        quantity: 2
-        contribution_cost: 1000
-        weekly_personal_limit: 1
-      - item_key: guild_gear_box_blue
-        quantity: 2
-        contribution_cost: 300
-        weekly_personal_limit: 3
-      - item_key: guild_gear_box_green
-        quantity: 2
-        contribution_cost: 70
-        weekly_personal_limit: 4
-    8:
-      - item_key: guild_gear_box_refined_purple
-        quantity: 2
-        contribution_cost: 1500
-        weekly_personal_limit: 1
-      - item_key: guild_gear_box_purple
-        quantity: 2
-        contribution_cost: 1000
-        weekly_personal_limit: 1
-      - item_key: guild_gear_box_blue
-        quantity: 2
-        contribution_cost: 300
-        weekly_personal_limit: 3
-      - item_key: guild_gear_box_green
-        quantity: 2
-        contribution_cost: 70
-        weekly_personal_limit: 4
-    9:
       - item_key: guild_gear_box_master
         quantity: 1
-        contribution_cost: 2500
+        contribution_cost: 3000
         weekly_personal_limit: 1
       - item_key: guild_gear_box_refined_purple
-        quantity: 2
+        quantity: 1
         contribution_cost: 1500
-        weekly_personal_limit: 1
-      - item_key: guild_gear_box_purple
-        quantity: 2
-        contribution_cost: 1000
         weekly_personal_limit: 1
       - item_key: guild_gear_box_blue
         quantity: 2
-        contribution_cost: 300
-        weekly_personal_limit: 3
-      - item_key: guild_gear_box_green
-        quantity: 2
-        contribution_cost: 70
-        weekly_personal_limit: 4
-    10:
-      - item_key: guild_gear_box_master
-        quantity: 2
-        contribution_cost: 2500
-        weekly_personal_limit: 1
-      - item_key: guild_gear_box_refined_purple
-        quantity: 2
-        contribution_cost: 1500
-        weekly_personal_limit: 1
-      - item_key: guild_gear_box_purple
-        quantity: 2
-        contribution_cost: 1000
-        weekly_personal_limit: 1
-      - item_key: guild_gear_box_blue
-        quantity: 2
-        contribution_cost: 300
-        weekly_personal_limit: 3
-      - item_key: guild_gear_box_green
-        quantity: 2
-        contribution_cost: 70
-        weekly_personal_limit: 4
+        contribution_cost: 500
+        weekly_personal_limit: 2
 
-# 武学研习科技
+# 门客技能书科技（3级：1级中级书箱×2，2级追加精研书箱×1，3级追加宗师秘匣×1）
 experience:
   levels:
     1:
-      - item_key: guild_skill_book_box_green
-        quantity: 1
-        contribution_cost: 80
-        weekly_personal_limit: 4
+      - item_key: guild_skill_book_box_blue
+        quantity: 2
+        contribution_cost: 300
+        weekly_personal_limit: 3
     2:
-      - item_key: guild_skill_book_box_green
+      - item_key: guild_skill_book_box_refined
+        quantity: 1
+        contribution_cost: 1000
+        weekly_personal_limit: 1
+      - item_key: guild_skill_book_box_blue
         quantity: 2
-        contribution_cost: 80
-        weekly_personal_limit: 4
+        contribution_cost: 300
+        weekly_personal_limit: 3
     3:
-      - item_key: guild_skill_book_box_blue
-        quantity: 1
-        contribution_cost: 180
-        weekly_personal_limit: 3
-      - item_key: guild_skill_book_box_green
-        quantity: 2
-        contribution_cost: 80
-        weekly_personal_limit: 4
-    4:
-      - item_key: guild_skill_book_box_blue
-        quantity: 2
-        contribution_cost: 180
-        weekly_personal_limit: 3
-      - item_key: guild_skill_book_box_green
-        quantity: 2
-        contribution_cost: 80
-        weekly_personal_limit: 4
-    5:
-      - item_key: guild_skill_book_box_purple
-        quantity: 1
-        contribution_cost: 500
-        weekly_personal_limit: 1
-      - item_key: guild_skill_book_box_blue
-        quantity: 2
-        contribution_cost: 180
-        weekly_personal_limit: 3
-      - item_key: guild_skill_book_box_green
-        quantity: 2
-        contribution_cost: 80
-        weekly_personal_limit: 4
-    6:
-      - item_key: guild_skill_book_box_purple
-        quantity: 2
-        contribution_cost: 500
-        weekly_personal_limit: 1
-      - item_key: guild_skill_book_box_blue
-        quantity: 2
-        contribution_cost: 180
-        weekly_personal_limit: 3
-      - item_key: guild_skill_book_box_green
-        quantity: 2
-        contribution_cost: 80
-        weekly_personal_limit: 4
-    7:
-      - item_key: guild_skill_book_box_refined
-        quantity: 1
-        contribution_cost: 1000
-        weekly_personal_limit: 1
-      - item_key: guild_skill_book_box_purple
-        quantity: 2
-        contribution_cost: 500
-        weekly_personal_limit: 1
-      - item_key: guild_skill_book_box_blue
-        quantity: 2
-        contribution_cost: 180
-        weekly_personal_limit: 3
-      - item_key: guild_skill_book_box_green
-        quantity: 2
-        contribution_cost: 80
-        weekly_personal_limit: 4
-    8:
-      - item_key: guild_skill_book_box_refined
-        quantity: 2
-        contribution_cost: 1000
-        weekly_personal_limit: 1
-      - item_key: guild_skill_book_box_purple
-        quantity: 2
-        contribution_cost: 500
-        weekly_personal_limit: 1
-      - item_key: guild_skill_book_box_blue
-        quantity: 2
-        contribution_cost: 180
-        weekly_personal_limit: 3
-      - item_key: guild_skill_book_box_green
-        quantity: 2
-        contribution_cost: 80
-        weekly_personal_limit: 4
-    9:
       - item_key: guild_skill_book_box_master
         quantity: 1
         contribution_cost: 2000
         weekly_personal_limit: 1
       - item_key: guild_skill_book_box_refined
-        quantity: 2
+        quantity: 1
         contribution_cost: 1000
-        weekly_personal_limit: 1
-      - item_key: guild_skill_book_box_purple
-        quantity: 2
-        contribution_cost: 500
         weekly_personal_limit: 1
       - item_key: guild_skill_book_box_blue
         quantity: 2
-        contribution_cost: 180
+        contribution_cost: 300
         weekly_personal_limit: 3
-      - item_key: guild_skill_book_box_green
-        quantity: 2
-        contribution_cost: 80
-        weekly_personal_limit: 4
-    10:
-      - item_key: guild_skill_book_box_master
-        quantity: 2
-        contribution_cost: 2000
-        weekly_personal_limit: 1
-      - item_key: guild_skill_book_box_refined
-        quantity: 2
-        contribution_cost: 1000
-        weekly_personal_limit: 1
-      - item_key: guild_skill_book_box_purple
-        quantity: 2
-        contribution_cost: 500
-        weekly_personal_limit: 1
-      - item_key: guild_skill_book_box_blue
-        quantity: 2
-        contribution_cost: 180
-        weekly_personal_limit: 3
-      - item_key: guild_skill_book_box_green
-        quantity: 2
-        contribution_cost: 80
-        weekly_personal_limit: 4
 
 # 新科技树产出
 hero_fruit_blueprint:
@@ -425,7 +219,7 @@ wolf_lightning_horse:
         weekly_personal_limit: 1
     3:
       - item_key: equip_shandianqiulongju
-        quantity: 2
+        quantity: 1
         contribution_cost: 6000
         weekly_personal_limit: 1
 
@@ -636,6 +430,16 @@ legacy_exchange_whitelist:
   - item_key: resource_pack_grain
   - item_key: resource_pack_mixed
   - item_key: resource_pack_advanced
+  # 原旧版装备锻造退役装备箱（3级重做后不再新产，保留存量兑换）
+  - item_key: guild_gear_box_green
+    weekly_personal_limit: 4
+  - item_key: guild_gear_box_purple
+    weekly_personal_limit: 2
+  # 原旧版门客技能书退役书箱（3级重做后不再新产，保留存量兑换）
+  - item_key: guild_skill_book_box_green
+    weekly_personal_limit: 4
+  - item_key: guild_skill_book_box_purple
+    weekly_personal_limit: 1
   # 原旧版固定机关图纸产出
   - item_key: blueprint_xiaoxingjiguanshu
     weekly_personal_limit: 5

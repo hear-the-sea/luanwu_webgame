@@ -14,7 +14,7 @@ from guilds.models import Guild, GuildMember, GuildTechnology, GuildWarehouse
 from guilds.services.technology import get_guild_resource_bonuses_for_users
 from guilds.services.warehouse_config import get_technology_production_items
 from guilds.tasks import process_single_guild_production
-from guilds.technology_tree import PRODUCTION_TECH_KEYS, TECHNOLOGY_NODE_BY_KEY
+from guilds.technology_tree import PRODUCTION_TECH_KEYS, TECHNOLOGY_NODE_BY_KEY, get_technology_production_interval_days
 
 pytestmark = pytest.mark.django_db
 
@@ -59,8 +59,7 @@ def test_all_production_nodes_reach_warehouse_once_per_date(guild_world, monkeyp
     guild, _member = guild_world
     starting_resources = _fund_guild_technology_production(guild)
     expected = Counter()
-    daily_expected = Counter()
-    interval_expected_by_days: dict[int, Counter] = {}
+    tech_schedules: list[tuple[int, dict[str, int]]] = []
     contribution_cost = 0
     for key in PRODUCTION_TECH_KEYS:
         effective = min(level, TECHNOLOGY_NODE_BY_KEY[key]["max_level"])
@@ -70,12 +69,11 @@ def test_all_production_nodes_reach_warehouse_once_per_date(guild_world, monkeyp
         output = {item.item_key: item.quantity for item in outputs}
         expected.update(output)
         contribution_cost += sum(item.quantity * item.contribution_cost for item in outputs)
-        interval_days = TECHNOLOGY_NODE_BY_KEY[key]["production_interval_days"]
-        if interval_days == 1:
-            daily_expected.update(output)
-        else:
-            interval_expected_by_days.setdefault(interval_days, Counter()).update(output)
+        interval_days = get_technology_production_interval_days(key, effective)
+        tech_schedules.append((interval_days, output))
+
     now = timezone.now()
+    last_ran_day = [0] * len(tech_schedules)
     monkeypatch.setattr("guilds.tasks.timezone.now", lambda: now)
     process_single_guild_production.run(guild.pk)
     assert _produced_warehouse_quantities(guild) == dict(expected)
@@ -88,24 +86,15 @@ def test_all_production_nodes_reach_warehouse_once_per_date(guild_world, monkeyp
     assert GuildTechnology.objects.filter(guild=guild, last_production_at__isnull=True).count() == 0
     process_single_guild_production.run(guild.pk)
     assert _produced_warehouse_quantities(guild) == dict(expected)
-    monkeypatch.setattr("guilds.tasks.timezone.now", lambda: now + timedelta(days=1))
-    process_single_guild_production.run(guild.pk)
-    expected.update(daily_expected)
-    assert _produced_warehouse_quantities(guild) == dict(expected)
-    monkeypatch.setattr("guilds.tasks.timezone.now", lambda: now + timedelta(days=3))
-    process_single_guild_production.run(guild.pk)
-    expected.update(daily_expected)
-    assert _produced_warehouse_quantities(guild) == dict(expected)
-    monkeypatch.setattr("guilds.tasks.timezone.now", lambda: now + timedelta(days=5))
-    process_single_guild_production.run(guild.pk)
-    expected.update(daily_expected)
-    expected.update(interval_expected_by_days.get(5, ()))
-    assert _produced_warehouse_quantities(guild) == dict(expected)
-    monkeypatch.setattr("guilds.tasks.timezone.now", lambda: now + timedelta(days=7))
-    process_single_guild_production.run(guild.pk)
-    expected.update(daily_expected)
-    expected.update(interval_expected_by_days.get(7, ()))
-    assert _produced_warehouse_quantities(guild) == dict(expected)
+
+    for day_offset in (1, 3, 5, 7):
+        monkeypatch.setattr("guilds.tasks.timezone.now", lambda d=day_offset: now + timedelta(days=d))
+        process_single_guild_production.run(guild.pk)
+        for idx, (interval_days, output) in enumerate(tech_schedules):
+            if day_offset - last_ran_day[idx] >= interval_days:
+                expected.update(output)
+                last_ran_day[idx] = day_offset
+        assert _produced_warehouse_quantities(guild) == dict(expected)
 
 
 def test_mechanism_blueprint_production_keeps_current_cumulative_box_config():
@@ -151,15 +140,15 @@ def test_inactive_guild_and_unresearched_production_do_not_create_items(guild_wo
     assert not GuildWarehouse.objects.filter(guild=guild).exists()
 
 
-@pytest.mark.parametrize("level", range(1, 11))
+@pytest.mark.parametrize("level", range(1, 4))
 def test_forging_equipment_uses_legacy_boxes_once_per_day(guild_world, level):
     from guilds.services.warehouse import get_technology_daily_output_display
     from guilds.services.warehouse_config import get_production_items
 
     guild, _member = guild_world
     _fund_guild_technology_production(guild)
-    GuildTechnology.objects.create(guild=guild, tech_key="forging_equipment_forge", level=level, max_level=10)
-    GuildTechnology.objects.create(guild=guild, tech_key="equipment_forge", level=level, max_level=10)
+    GuildTechnology.objects.create(guild=guild, tech_key="forging_equipment_forge", level=level, max_level=3)
+    GuildTechnology.objects.create(guild=guild, tech_key="equipment_forge", level=level, max_level=3)
     expected = {
         item.item_key: (item.quantity, item.contribution_cost) for item in get_production_items("equipment", level)
     }
@@ -171,7 +160,11 @@ def test_forging_equipment_uses_legacy_boxes_once_per_day(guild_world, level):
     }
     assert actual == expected
     display = get_technology_daily_output_display("forging_equipment_forge", level)
-    assert f"帮会绿装箱 ×{2 if level > 1 else 1}" in display
+    assert "帮会蓝装箱 ×2" in display
+    if level >= 2:
+        assert "帮会精铸装备箱 ×1" in display
+    if level >= 3:
+        assert "帮会宗师秘匣 ×1" in display
     assert GuildTechnology.objects.get(guild=guild, tech_key="equipment_forge").last_production_at is None
 
 
@@ -244,7 +237,7 @@ def test_sheep_technology_upgrade_settles_members_at_the_previous_rate(guild_wor
     manor = ensure_manor(member.user)
     Guild.objects.filter(pk=guild.pk).update(silver=100_000_000, active_technology_route="sheep")
     GuildTechnology.objects.create(guild=guild, tech_key="sheep_farmland", category="sheep", level=1, max_level=3)
-    GuildWarehouse.objects.create(guild=guild, item_key="grain", quantity=10_000_000)
+    GuildWarehouse.objects.create(guild=guild, item_key="grain", quantity=50_000_000)
     GuildWarehouse.objects.create(guild=guild, item_key="gold_bar", quantity=10_000)
     now = timezone.now() + timedelta(seconds=1)
     starting_grain, expected_gain = _prepare_old_rate_grain_interval(monkeypatch, manor, now)

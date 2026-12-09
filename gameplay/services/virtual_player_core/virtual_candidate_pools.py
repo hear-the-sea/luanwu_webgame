@@ -404,9 +404,13 @@ def build_virtual_skill_learning_candidates(
             replace_skill_key: str | None = None
             if slots_full:
                 # 枚举最多 3 个已有技能位，寻找替换后综合战力最高的 1 换 1 槽位（例如主动技换更强主动技同时保留被动倍率）。
+                from guests.services.skills import UNFORGETTABLE_SKILL_KEYS
+
                 best_after_power = -1
                 best_replace: tuple[int, str] | None = None
                 for row_id, row_key in learned_rows:
+                    if row_key in UNFORGETTABLE_SKILL_KEYS:
+                        continue
                     candidate_keys = tuple(key for key in learned_keys if key != row_key) + (skill_key,)
                     candidate_power = _guest_power(guest, skill_keys=candidate_keys)
                     if candidate_power > best_after_power or (

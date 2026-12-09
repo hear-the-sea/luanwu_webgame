@@ -356,9 +356,9 @@ def test_reload_runtime_configs_updates_guild_service_runtime_values(monkeypatch
                 type("Entry", (), {"last_submitted_at": submitted_at})()
             )
 
-            assert cost == {"silver": 147000, "grain": 63000, "gold_bar": 3}
-            assert level_two_cost == {"silver": 735000, "grain": 315000, "gold_bar": 12}
-            assert lineup_cost == {"red_ruby": 6}
+            assert cost == {"silver": 7000, "grain": 3000, "gold_bar": 2, "red_ruby": 140}
+            assert level_two_cost == {"silver": 35000, "grain": 15000, "gold_bar": 10, "red_ruby": 700}
+            assert lineup_cost == {"silver": 400000, "grain": 400000, "red_ruby": 7}
             assert int((cooldown_until - submitted_at).total_seconds()) == 120
     finally:
         clear_guild_rules_cache()

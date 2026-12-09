@@ -655,6 +655,29 @@
   margin-top: 0.5rem;
 }
 
+.guest-detail .skill-slot {
+  gap: 1rem;
+}
+
+.guest-detail .skill-slot-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.guest-detail .skill-slot-actions {
+  flex-shrink: 0;
+  align-items: center;
+}
+
+.guest-detail .skill-slot-actions button {
+  white-space: nowrap;
+}
+
+.guest-detail .skill-slot-actions button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
 .skill-kind-badge {
   display: inline-flex;
   align-items: center;
@@ -679,6 +702,63 @@
   border-color: #9aaf8d;
   background: #eaf1e5;
   color: #4d6541;
+}
+
+.qixi-magpie-panel {
+  margin-top: 0.55rem;
+  padding-top: 0.5rem;
+  border-top: 1px dashed rgba(139, 69, 19, 0.22);
+}
+
+.qixi-magpie-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.qixi-magpie-title {
+  font-size: 0.85rem;
+  color: #5c3a1e;
+}
+
+.qixi-magpie-hint {
+  font-size: 0.76rem;
+  color: #8b6a46;
+}
+
+.qixi-magpie-done-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.15rem 0.5rem;
+  border: 1px solid #c39bd3;
+  border-radius: 999px;
+  background: #f5e6fa;
+  color: #6c3483;
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+
+.qixi-magpie-summon-form {
+  display: inline-flex;
+  margin: 0;
+}
+
+.qixi-magpie-bar {
+  margin-top: 0.4rem;
+  height: 0.45rem;
+  width: 100%;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #ead9bf;
+}
+
+.qixi-magpie-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #5a8fd6 0%, #9b59b6 100%);
+  transition: width 0.25s ease;
 }
 
 #skill-book-modal .tw-modal-content {
