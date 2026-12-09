@@ -1306,11 +1306,49 @@
   }
 }
 
+@media (max-width: 768px) {
+  /* 移动端帮会子导航取消横向滚动，改为两排（5×2）或未入帮会单排（4×1） */
+  .tw-guild-subnav {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 4px;
+    overflow: visible;
+    padding: 0.5rem 0 0.1rem;
+  }
+
+  .tw-guild-context-bar--guest .tw-guild-subnav {
+    grid-column: 1 / -1;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .tw-guild-subnav-link {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    min-height: 32px;
+    padding: 0.35rem 0.15rem;
+    border: 1px solid rgba(139, 69, 19, 0.2);
+    background: rgba(255, 248, 231, 0.72);
+    font-size: 0.78rem;
+    text-align: center;
+  }
+
+  .tw-guild-subnav-link::after {
+    right: 0.35rem;
+    left: 0.35rem;
+  }
+
+  .tw-guild-subnav-link.is-active {
+    border-color: var(--guild-cinnabar);
+  }
+}
+
 @media (max-width: 720px) {
   .tw-guild-context-bar {
     grid-template-columns: 62px minmax(0, 1fr);
-    gap: 0.7rem;
-    margin-bottom: 1rem;
+    gap: 0.65rem;
+    margin-bottom: 0.9rem;
     padding: 0.65rem;
   }
 
@@ -1331,11 +1369,6 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-  }
-
-  .tw-guild-subnav-link {
-    padding: 0.48rem 0.62rem;
-    font-size: 0.84rem;
   }
 
   .tw-guild-page .tw-section-header {
@@ -1574,6 +1607,17 @@
   }
 
   .tw-guild-page .tw-guild-stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 360px) {
+  .tw-guild-subnav-link {
+    font-size: 0.72rem;
+    padding: 0.35rem 0.1rem;
+  }
+
+  .tw-guild-context-bar--guest .tw-guild-subnav {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

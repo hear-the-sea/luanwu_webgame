@@ -56,15 +56,17 @@
 
         {% if user.is_authenticated %}
         <div class="info-bar" id="info-bar">
-            <span>服务器时间: {% now "Y-m-d H:i:s" %}</span>
-            <span>
-                当前在线: <span id="online-user-count">{{ online_user_count }}</span> 人
-                用户总数: <span id="total-user-count">{{ total_user_count }}</span>
-                {% if header_protection_status.is_protected %}
-                您的状态: 受保护{% if header_protection_status.type_display or header_protection_status.remaining_display %}（{% if header_protection_status.type_display %}{{ header_protection_status.type_display }}{% endif %}{% if header_protection_status.type_display and header_protection_status.remaining_display %}，{% endif %}{% if header_protection_status.remaining_display %}剩余{{ header_protection_status.remaining_display }}{% endif %}）{% endif %}
-                {% else %}
-                您的状态: 未受保护
-                {% endif %}
+            <span class="info-bar-time">服务器时间: {% now "Y-m-d H:i:s" %}</span>
+            <span class="info-bar-meta">
+                <span class="info-bar-item">当前在线: <span id="online-user-count">{{ online_user_count }}</span> 人</span>
+                <span class="info-bar-item">用户总数: <span id="total-user-count">{{ total_user_count }}</span></span>
+                <span class="info-bar-item info-bar-status">
+                    {% if header_protection_status.is_protected %}
+                    您的状态: 受保护{% if header_protection_status.type_display or header_protection_status.remaining_display %}（{% if header_protection_status.type_display %}{{ header_protection_status.type_display }}{% endif %}{% if header_protection_status.type_display and header_protection_status.remaining_display %}，{% endif %}{% if header_protection_status.remaining_display %}剩余{{ header_protection_status.remaining_display }}{% endif %}）{% endif %}
+                    {% else %}
+                    您的状态: 未受保护
+                    {% endif %}
+                </span>
             </span>
         </div>
         {% endif %}

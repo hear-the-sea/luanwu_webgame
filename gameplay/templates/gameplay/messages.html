@@ -215,27 +215,87 @@
     @media (max-width: 640px) {
         .msg-header {
             flex-direction: column;
-            align-items: flex-start;
+            align-items: stretch;
+            gap: 0.65rem;
         }
-        .msg-table th:last-child,
-        .msg-table td:last-child {
+        .msg-header-actions {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 0.45rem;
+            width: 100%;
+        }
+        .msg-header-actions form {
+            margin: 0;
+        }
+        .msg-header-actions button {
+            width: 100%;
+            padding: 0.4rem 0.35rem;
+            font-size: 0.82rem;
+        }
+        .msg-card {
+            margin-top: 10px;
+        }
+        .msg-table,
+        .msg-table thead,
+        .msg-table tbody {
+            display: block;
+            width: 100%;
+        }
+        .msg-table thead tr {
+            display: grid;
+            grid-template-columns: 3.25rem minmax(0, 1fr);
+        }
+        .msg-table thead th:last-child {
             display: none;
         }
-        .msg-table th,
-        .msg-table td {
-            padding-left: 0.5rem;
-            padding-right: 0.5rem;
+        .msg-table thead th {
+            padding: 0.55rem 0.5rem;
         }
         .msg-table th.msg-selection-column {
-            width: 4.75rem;
+            width: auto;
+            padding-left: 0.25rem;
+            padding-right: 0.25rem;
+            white-space: nowrap;
+        }
+        .msg-table tbody tr {
+            display: grid;
+            grid-template-columns: 3.25rem minmax(0, 1fr);
+            padding: 0.65rem 0.5rem 0.65rem 0;
+            row-gap: 0.25rem;
+            align-items: start;
+        }
+        .msg-table tbody td {
+            display: block;
+            padding: 0;
+            text-align: left;
+        }
+        .msg-table tbody td.msg-selection-cell {
+            grid-row: 1 / 3;
+            align-self: center;
+            text-align: center;
+            padding: 0 0.25rem;
+        }
+        .msg-table tbody td:last-child {
+            grid-column: 2;
+            text-align: left;
         }
         .msg-content {
-            flex-direction: column;
-            align-items: flex-start;
-            gap: 0.3rem;
+            flex-direction: row;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.35rem 0.45rem;
+        }
+        .msg-title {
+            flex: 1 0 100%;
+            order: -1;
+            font-size: 0.94rem;
+            line-height: 1.4;
+        }
+        .msg-time {
+            font-size: 0.76rem;
         }
         .msg-pagination .btn-secondary {
-            padding: 0.3rem 0.4rem;
+            padding: 0.3rem 0.45rem;
         }
         .msg-pagination {
             gap: 0.3rem;
@@ -243,8 +303,17 @@
         .msg-page-info {
             padding: 0 0.3rem;
         }
+        .msg-footer {
+            padding: 0.65rem 0.75rem;
+        }
+        .msg-footer-actions {
+            width: 100%;
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
         .msg-footer-actions .btn-small {
-            padding: 0.3rem 0.5rem;
+            width: 100%;
+            padding: 0.4rem 0.5rem;
         }
     }
 </style>

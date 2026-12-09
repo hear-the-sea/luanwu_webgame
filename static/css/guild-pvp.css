@@ -68,7 +68,7 @@
   border-radius: 999px;
   background: rgba(88, 116, 75, 0.08);
   color: var(--gpvp-green);
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   font-weight: 800;
 }
 
@@ -132,7 +132,7 @@
 .gpvp-page .gpvp-run-kicker,
 .gpvp-page .gpvp-run-eta small {
   color: var(--text-muted);
-  font-size: 0.66rem;
+  font-size: 0.75rem;
   font-weight: 700;
 }
 
@@ -299,7 +299,7 @@
   border-radius: 999px;
   background: rgba(238, 228, 206, 0.55);
   color: var(--text-secondary);
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   white-space: nowrap;
 }
 
@@ -354,7 +354,7 @@
   background: rgba(255, 253, 246, 0.72);
   color: var(--text-secondary);
   cursor: pointer;
-  font-size: 0.67rem;
+  font-size: 0.75rem;
   font-weight: 700;
   transition: border-color 150ms ease, background-color 150ms ease, color 150ms ease;
 }
@@ -507,7 +507,7 @@
 .gpvp-page .gpvp-target-row-meta > span:first-child {
   overflow: hidden;
   color: var(--text-muted);
-  font-size: 0.62rem;
+  font-size: 0.75rem;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -515,8 +515,8 @@
 .gpvp-page .gpvp-target-row-note {
   overflow: hidden;
   color: var(--text-muted);
-  font-size: 0.63rem;
-  line-height: 1.3;
+  font-size: 0.75rem;
+  line-height: 1.35;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -651,8 +651,8 @@
 .gpvp-page .gpvp-guest-option .tw-guest-stats-sm {
   display: block;
   color: var(--text-muted);
-  font-size: 0.63rem;
-  line-height: 1.3;
+  font-size: 0.75rem;
+  line-height: 1.35;
 }
 
 .gpvp-page .gpvp-guest-select-mark {
@@ -744,7 +744,7 @@
 
 .gpvp-page .gpvp-troop-copy span {
   color: var(--text-muted);
-  font-size: 0.62rem;
+  font-size: 0.75rem;
 }
 
 .gpvp-page .gpvp-troop-controls {
@@ -791,7 +791,7 @@
 .gpvp-page .gpvp-troop-controls .gpvp-fill-button {
   min-width: 2.4rem;
   color: var(--gpvp-red);
-  font-size: 0.66rem;
+  font-size: 0.75rem;
 }
 
 .gpvp-page .gpvp-submit-actions {
@@ -836,7 +836,7 @@
 
 .gpvp-page .gpvp-launch-summary small {
   color: var(--text-muted);
-  font-size: 0.62rem;
+  font-size: 0.75rem;
   font-weight: 700;
 }
 
@@ -952,7 +952,7 @@
   }
 
   .gpvp-page .gpvp-run-copy p {
-    font-size: 0.66rem;
+    font-size: 0.75rem;
   }
 
   .gpvp-page .gpvp-run-eta {
@@ -992,7 +992,7 @@
   .gpvp-page .gpvp-chip {
     padding-right: 0.4rem;
     padding-left: 0.4rem;
-    font-size: 0.62rem;
+    font-size: 0.75rem;
   }
 
   .gpvp-page .gpvp-target-row {
@@ -1066,7 +1066,7 @@
   }
 
   .gpvp-page .gpvp-launch-summary strong {
-    font-size: 0.68rem;
+    font-size: 0.78rem;
   }
 
   .gpvp-page .gpvp-submit-actions .tw-btn-primary {

@@ -1240,31 +1240,72 @@
 }
 
 @media (max-width: 640px) {
-  .tw-building-card--manor.tw-work-card--no-match {
+  .manor-buildings-page .tw-category-tabs {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+    margin-bottom: 0.85rem;
+  }
+
+  .manor-buildings-page .tw-tab-item {
+    padding: 0.48rem 0.25rem;
+    font-size: 0.8rem;
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  .tw-building-card--manor.tw-work-card {
     flex-direction: column;
   }
 
-  .tw-building-card--manor.tw-work-card--no-match .tw-building-media {
+  .tw-building-card--manor.tw-work-card .tw-building-media {
     flex: 0 0 auto;
     width: 100%;
+    padding: 8px;
     border-right: 0;
     border-bottom: 2px solid var(--border-light);
   }
 
-  .tw-building-card--manor.tw-work-card--no-match .tw-building-main {
+  .tw-building-card--manor.tw-work-card .tw-building-corner-frame {
+    --corner-size: 16px;
+    width: 112px;
+    height: 112px;
+  }
+
+  .tw-building-card--manor.tw-work-card .tw-building-main {
     width: 100%;
   }
 
-  .tw-building-card--manor .tw-building-media {
-    flex: 0 0 176px;
+  .tw-building-card--manor:not(.tw-arena-hero-card):not(.tw-work-card) .tw-building-media {
+    flex: 0 0 112px;
     padding: 6px;
   }
 
-  .tw-building-card--manor .tw-building-corner-frame {
-    --corner-size: 20px;
+  .tw-building-card--manor:not(.tw-arena-hero-card):not(.tw-work-card) .tw-building-corner-frame {
+    --corner-size: 14px;
     --corner-notch: 34%;
-    width: 160px;
-    height: 160px;
+    width: 100px;
+    height: 100px;
+  }
+
+  .tw-building-card--manor:not(.tw-arena-hero-card) header {
+    padding: 0.65rem 0.75rem;
+  }
+
+  .tw-building-card--manor:not(.tw-arena-hero-card) dl {
+    padding: 0.55rem 0.75rem;
+  }
+
+  .tw-building-card--manor:not(.tw-arena-hero-card) .tw-card-actions {
+    padding: 0.5rem 0.75rem 0.75rem;
+  }
+
+  .tw-building-card--manor:not(.tw-arena-hero-card) .tw-building-headline {
+    gap: 6px;
+  }
+
+  .tw-building-card--manor:not(.tw-arena-hero-card) .tw-building-headline h3 {
+    font-size: 0.95rem;
   }
 
   .tw-building-card--manor .tw-next-cost-list {
@@ -1304,6 +1345,23 @@
     .tw-work-card .tw-card-actions .tw-btn-primary {
     width: 100%;
     min-width: 0;
+  }
+}
+
+@media (max-width: 380px) {
+  .tw-building-card--manor:not(.tw-arena-hero-card):not(.tw-work-card) .tw-building-media {
+    flex: 0 0 94px;
+  }
+
+  .tw-building-card--manor:not(.tw-arena-hero-card):not(.tw-work-card) .tw-building-corner-frame {
+    width: 82px;
+    height: 82px;
+  }
+}
+
+@media (max-width: 350px) {
+  .manor-buildings-page .tw-category-tabs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
@@ -9257,18 +9315,28 @@ body:has(.tw-arena-page),
     border: none;
   }
 
-  .tw-shop-table tbody tr td:nth-child(2)::before {
+  #shop-buy-section .tw-shop-table tbody tr td:nth-child(2)::before {
     content: "种类: ";
     color: var(--text-muted);
   }
 
-  .tw-shop-table tbody tr td:nth-child(3)::before {
+  #shop-buy-section .tw-shop-table tbody tr td:nth-child(3)::before {
     content: "价格: ";
     color: var(--text-muted);
   }
 
-  .tw-shop-table tbody tr td:nth-child(4)::before {
+  #shop-buy-section .tw-shop-table tbody tr td:nth-child(4)::before {
     content: "库存: ";
+    color: var(--text-muted);
+  }
+
+  #shop-sell-section .tw-shop-table tbody tr td:nth-child(2)::before {
+    content: "拥有数量: ";
+    color: var(--text-muted);
+  }
+
+  #shop-sell-section .tw-shop-table tbody tr td:nth-child(3)::before {
+    content: "回收价格: ";
     color: var(--text-muted);
   }
 
@@ -9616,6 +9684,10 @@ body:has(.tw-arena-page),
 }
 
 @media (min-width: 640px) {
+  .sm\:mb-4 {
+    margin-bottom: 1rem;
+  }
+
   .sm\:grid-cols-3 {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
@@ -9626,6 +9698,14 @@ body:has(.tw-arena-page),
 
   .sm\:items-center {
     align-items: center;
+  }
+
+  .sm\:gap-3 {
+    gap: 0.75rem;
+  }
+
+  .sm\:p-3 {
+    padding: 0.75rem;
   }
 }
 

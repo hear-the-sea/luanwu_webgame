@@ -210,8 +210,8 @@
   background: rgba(255, 248, 231, 0.75);
   padding: 0.1rem 0.45rem;
   color: var(--text-muted);
-  font-size: 0.68rem;
-  line-height: 1rem;
+  font-size: 0.75rem;
+  line-height: 1.15rem;
 }
 
 .jail-muted {
@@ -277,7 +277,7 @@
 
 .jail-choice-hint {
   color: var(--text-muted);
-  font-size: 0.7rem;
+  font-size: 0.78rem;
   font-weight: 500;
 }
 
@@ -324,7 +324,7 @@
   align-items: center;
   padding: 0.1rem 0.45rem;
   border-radius: 999px;
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   font-weight: 600;
   border: 1px solid rgba(139, 69, 19, 0.18);
   background: rgba(255, 248, 231, 0.9);
@@ -353,7 +353,7 @@
 
 .jail-dialogue-delta {
   color: var(--text-muted);
-  font-size: 0.7rem;
+  font-size: 0.76rem;
 }
 
 .jail-dialogue-text {
@@ -373,10 +373,10 @@
 .jail-method-note {
   display: inline-flex;
   align-items: center;
-  padding: 0.06rem 0.4rem;
+  padding: 0.08rem 0.42rem;
   border-radius: 999px;
-  font-size: 0.64rem;
-  line-height: 1.25;
+  font-size: 0.75rem;
+  line-height: 1.3;
   border: 1px solid rgba(139, 69, 19, 0.16);
   background: rgba(240, 230, 212, 0.75);
   color: var(--text-muted);
@@ -404,7 +404,7 @@
 
 .jail-method-warn {
   color: #9e1f2d;
-  font-size: 0.66rem;
+  font-size: 0.75rem;
   font-weight: 500;
 }
 
@@ -420,7 +420,7 @@
   font-style: normal;
   padding: 0.08rem 0.42rem;
   border-radius: 999px;
-  font-size: 0.66rem;
+  font-size: 0.75rem;
   font-weight: 600;
   border: 1px solid rgba(139, 69, 19, 0.18);
   background: rgba(255, 248, 231, 0.85);
@@ -506,8 +506,8 @@
 .jail-method span,
 .jail-speaker-select > span {
   color: var(--text-muted);
-  font-size: 0.68rem;
-  line-height: 1.35;
+  font-size: 0.76rem;
+  line-height: 1.4;
   overflow-wrap: anywhere;
 }
 
@@ -529,7 +529,7 @@
   border-radius: 0.35rem;
   background: var(--bg-panel);
   color: var(--text-primary);
-  font-size: 0.72rem;
+  font-size: 0.8rem;
 }
 
 .jail-offer-grid {

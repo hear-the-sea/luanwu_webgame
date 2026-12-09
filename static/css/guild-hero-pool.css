@@ -1,5 +1,5 @@
 .ghp-page {
-    --ghp-panel-height: clamp(30rem, calc(100vh - 18rem), 44rem);
+    --ghp-panel-height: clamp(22rem, calc(100vh - 16rem), 44rem);
     --ghp-surface: linear-gradient(180deg, var(--bg-panel) 0%, var(--bg-card) 100%);
     --ghp-border: rgba(108, 72, 42, 0.18);
     --ghp-shadow: 0 18px 36px rgba(62, 41, 19, 0.12);
@@ -126,14 +126,14 @@
 
 .ghp-roster-scroll {
     flex: 1;
-    min-height: 22rem;
+    min-height: 16rem;
     max-height: var(--ghp-panel-height);
     padding-right: 0.35rem;
 }
 
 .ghp-lineup-scroll {
-    min-height: 16rem;
-    max-height: min(22rem, calc(100vh - 31rem));
+    min-height: 12rem;
+    max-height: clamp(12rem, calc(100vh - 26rem), 22rem);
     padding-right: 0.35rem;
 }
 

@@ -242,3 +242,96 @@
 .season-faction-tip small{display:block;margin-top:3px;color:#d7c4a4;font-size:10px}
 @media(max-width:700px){.season-modal .season-guest-list .season-guest-choice .season-portrait{width:48px;height:55px}}
 @media(prefers-reduced-motion:reduce){.season-faction-star{transition:none}}
+
+/* 护眼可读性底线：消除 1080p 及移动端下 9px~11px 极小字与偏淡浅褐对比度问题 */
+.season-page,
+.season-modal {
+  --season-muted: #665139;
+}
+
+.season-joinable-shortcut,
+.season-team-token strong small,
+.season-team-token > span > span,
+.season-team-token > span > small,
+.season-reservation-token,
+.season-pending-reservation p,
+.season-reward-track b,
+.season-reward-track small,
+.season-army-slots small,
+.season-rally-banner .season-eyebrow,
+.season-march-target .season-eyebrow,
+.season-rally-banner p,
+.season-rally-banner > .season-chip,
+.season-march-target > .season-chip,
+.season-party-slot > small,
+.season-rally-timing,
+.season-rally-timing small,
+.season-joined-mark,
+.season-march-party small,
+.season-march-footer,
+.season-node-modal .tw-modal-header .season-eyebrow,
+.season-modal .season-fort-health > span,
+.season-modal .season-health-grid b small,
+.season-modal .season-guard-note,
+.season-modal .season-guest-list .season-guest-info > small,
+.season-modal .season-guest-list .season-guest-info > em,
+.season-modal .season-troop-identity small,
+.season-warehouse-balance > span,
+.season-treasure-heading .season-eyebrow,
+.season-modal .season-reward-list p,
+.season-modal .season-reward-threshold,
+.season-item-visual > small,
+.season-modal .season-loot-card > .season-reward-threshold,
+.season-loot-card > small,
+.season-modal .season-loot-card > p,
+.season-weekly .season-brief-heading .season-eyebrow,
+.season-rank-table > div > small,
+.season-modal .season-site-list small,
+.season-exchange-pair > span,
+.season-modal .season-inline-help,
+.season-modal .season-inline-help p,
+.season-faction-tip small {
+  font-size: 12px;
+}
+
+.season-team-token strong small,
+.season-team-token > span > span,
+.season-team-token > span > small,
+.season-reservation-token,
+.season-pending-reservation p,
+.season-reward-track b,
+.season-reward-track small,
+.season-army-slots small,
+.season-rally-banner p,
+.season-rally-timing,
+.season-march-party small,
+.season-march-footer,
+.season-modal .season-guest-list .season-guest-info > em,
+.season-treasure-heading p,
+.season-modal .season-reward-list p,
+.season-modal .season-reward-threshold,
+.season-item-visual > small,
+.season-loot-card > small,
+.season-rank-table > div > small,
+.season-modal .season-inline-help {
+  color: #6b5236;
+}
+
+.season-region-rallies,
+.season-leader-mark {
+  font-size: 11px;
+}
+
+@media (max-width: 700px) {
+  .season-team-token strong small,
+  .season-team-token > span > small,
+  .season-army-slots small,
+  .season-map-tools .season-button,
+  .season-reward-track small,
+  .season-reward-track b,
+  .season-modal .season-health-grid b small,
+  .season-item-visual > small,
+  .season-march-party p {
+    font-size: 11.5px;
+  }
+}

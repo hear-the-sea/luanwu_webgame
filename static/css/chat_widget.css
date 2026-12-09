@@ -336,13 +336,19 @@
 
 @media (max-width: 640px) {
   .chat-widget {
-    right: 12px;
-    bottom: 12px;
+    right: 10px;
+    bottom: 10px;
+  }
+
+  .chat-fab {
+    width: 46px;
+    height: 46px;
+    font-size: 15px;
   }
 
   .chat-panel {
-    width: calc(100vw - 24px);
+    width: calc(100vw - 20px);
     height: min(62vh, 520px);
-    bottom: 64px;
+    bottom: 56px;
   }
 }

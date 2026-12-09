@@ -141,17 +141,18 @@
   .research-tab strong { font-size: .9375rem; }
   .research-tab small { display: none; }
   .research-atlas-heading { padding: .65rem .75rem; }
-  .research-subtabs { gap: .4rem; padding: .65rem .75rem; }
-  .research-subtab { flex: 1 0 26%; min-height: 40px; padding: .4rem .5rem; }
-  .research-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; padding: .75rem 4.5rem .75rem .75rem; }
+  .research-subtabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .35rem; padding: .6rem .65rem; }
+  .research-subtab { min-height: 36px; padding: .35rem .25rem; font-size: .82rem; }
+  .research-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; padding: .75rem .75rem 4.25rem; }
   .research-node-button { min-height: 200px; padding: .75rem .25rem .6rem; }
-  .research-legend { justify-content: center; padding-right: 4.5rem; }
+  .research-legend { justify-content: center; padding-right: 1rem; }
   .research-detail-heading { gap: .75rem; padding: 1rem 2.8rem 1rem 1rem; }
   .research-detail-heading > img { width: 72px; height: 72px; }
   .research-dialog h3 { font-size: 1.2rem; }
   .research-detail-body { padding: 1rem; }
 }
 @media (max-width: 360px) {
+  .research-subtabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .research-grid { grid-template-columns: minmax(0, 1fr); }
 }
 @media (prefers-reduced-motion: reduce) {
