@@ -5,7 +5,10 @@ const MEDIA_IMAGE_CACHE = "webgame-img-media-v2";
 const ACTIVE_CACHES = new Set([STATIC_IMAGE_CACHE, MEDIA_IMAGE_CACHE]);
 
 const MAX_STATIC_ENTRIES = 400;
-const MAX_MEDIA_ENTRIES = 500;
+const MAX_MEDIA_ENTRIES = 1500;
+const MEDIA_FRESH_WINDOW_MS = 24 * 60 * 60 * 1000;
+const TRIM_WRITE_INTERVAL = 25;
+const MAX_AGE_RE = /(?:^|,)\s*max-age=(\d+)/i;
 
 const IMAGE_PATH_PREFIXES = [
   "/static/images/",
@@ -48,6 +51,57 @@ function isCacheableResponse(response) {
 
 const trimInFlight = new Map();
 const trimPending = new Set();
+const writeCounts = new Map();
+
+function getHeaderValue(response, name) {
+  if (!response || !response.headers || typeof response.headers.get !== "function") {
+    return null;
+  }
+  return response.headers.get(name);
+}
+
+function isMediaResponseFresh(response) {
+  const dateHeader = getHeaderValue(response, "date");
+  const cacheControl = getHeaderValue(response, "cache-control");
+  if (!dateHeader || !cacheControl) {
+    return false;
+  }
+  const match = MAX_AGE_RE.exec(cacheControl);
+  if (!match) {
+    return false;
+  }
+  const maxAgeMs = Number(match[1]) * 1000;
+  if (!Number.isFinite(maxAgeMs) || maxAgeMs <= 0) {
+    return false;
+  }
+  const parsedDate = Date.parse(dateHeader);
+  if (!Number.isFinite(parsedDate)) {
+    return false;
+  }
+  const ageMs = Date.now() - parsedDate;
+  return ageMs >= 0 && ageMs < Math.min(maxAgeMs, MEDIA_FRESH_WINDOW_MS);
+}
+
+function hasSameCacheValidator(cachedResponse, networkResponse) {
+  if (!cachedResponse || !networkResponse) {
+    return false;
+  }
+  const cachedEtag = getHeaderValue(cachedResponse, "etag");
+  const netEtag = getHeaderValue(networkResponse, "etag");
+  if (cachedEtag && netEtag && cachedEtag === netEtag) {
+    return true;
+  }
+  const cachedModified = getHeaderValue(cachedResponse, "last-modified");
+  const netModified = getHeaderValue(networkResponse, "last-modified");
+  const cachedLength = getHeaderValue(cachedResponse, "content-length");
+  const netLength = getHeaderValue(networkResponse, "content-length");
+  return Boolean(
+    cachedModified
+    && netModified
+    && cachedModified === netModified
+    && (!cachedLength || !netLength || cachedLength === netLength)
+  );
+}
 
 async function trimCache(cacheName, cache, maxEntries) {
   if (trimInFlight.has(cacheName)) {
@@ -82,7 +136,13 @@ async function putInCache(cacheName, request, response, maxEntries) {
   try {
     const cache = await caches.open(cacheName);
     await cache.put(request, response.clone());
-    await trimCache(cacheName, cache, maxEntries);
+    const writes = (writeCounts.get(cacheName) || 0) + 1;
+    if (writes >= TRIM_WRITE_INTERVAL) {
+      writeCounts.set(cacheName, 0);
+      await trimCache(cacheName, cache, maxEntries);
+    } else {
+      writeCounts.set(cacheName, writes);
+    }
   } catch (_err) {
     // 浏览器配额受限时静默忽略缓存写入
   }
@@ -120,10 +180,15 @@ async function handleStaleWhileRevalidate(request, event) {
       await cache.delete(request).catch(() => {});
     }
   }
+  if (usableCached && isMediaResponseFresh(usableCached)) {
+    return usableCached;
+  }
   const fetchPromise = fetch(request)
     .then(async (networkResponse) => {
       if (isCacheableResponse(networkResponse)) {
-        await putInCache(MEDIA_IMAGE_CACHE, request, networkResponse, MAX_MEDIA_ENTRIES);
+        if (!hasSameCacheValidator(usableCached, networkResponse)) {
+          await putInCache(MEDIA_IMAGE_CACHE, request, networkResponse, MAX_MEDIA_ENTRIES);
+        }
       } else if (networkResponse && (networkResponse.status === 404 || networkResponse.status === 410)) {
         await cache.delete(request).catch(() => {});
       }

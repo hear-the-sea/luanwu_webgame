@@ -46,17 +46,16 @@ def test_chiyou_chest_guarantees_card_and_exactly_one_weighted_extra_reward():
     assert group["chance"] == 1
     assert group["min_quantity"] == group["max_quantity"] == 1
     choices = {choice["item_key"]: choice for choice in group["choices"]}
-    assert len(choices) == len(group["choices"]) == 16
+    assert len(choices) == len(group["choices"]) == 15
     assert sum(choice["weight"] for choice in choices.values()) == 1000
     expected = {key: (50, 1) for key in ARMOR_KEYS}
     expected.update(
         {
             "blueprint_chiyoujia": (25, 1),
-            "equip_chiyouzhanxue": (25, 1),
-            "equip_tuwujian": (20, 1),
+            "equip_chiyouzhanxue": (30, 1),
+            "equip_tuwujian": (25, 1),
             "equip_xuanyuanjian": (15, 1),
-            "equip_longhuangguan": (15, 1),
-            "chunqiu_coin": (340, 2),
+            "chunqiu_coin": (345, 2),
             "experience_watermelon": (100, 5),
             "yijinjing": (80, 1),
             "xisuidan": (30, 1),

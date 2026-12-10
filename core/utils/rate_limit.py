@@ -122,19 +122,18 @@ def _build_cache_key(scope: str, identifier: str) -> str:
 
 
 def _increment_cache_counter(cache_key: str, window_seconds: int) -> int:
-    def _safe_cache_add() -> bool:
-        return bool(cache.add(cache_key, 1, timeout=window_seconds))
-
-    def _safe_cache_incr() -> int:
-        return int(cache.incr(cache_key))
-
+    # 窗口内 95%+ 请求已存在键，先 incr 可将正常路径从 2 次 RTT 降为 1 次；
+    # 首次命中或键已过期时再走 add 建键，兼容所有缓存后端与并发创建竞争。
     try:
-        if _safe_cache_add():
-            return 1
-        return _safe_cache_incr()
+        return int(cache.incr(cache_key))
     except ValueError:
-        cache.set(cache_key, 1, timeout=window_seconds)
-        return 1
+        if cache.add(cache_key, 1, timeout=window_seconds):
+            return 1
+        try:
+            return int(cache.incr(cache_key))
+        except ValueError:
+            cache.set(cache_key, 1, timeout=window_seconds)
+            return 1
 
 
 def _get_rate_limit_count(cache_key: str, window_seconds: int, log_prefix: str) -> int | None:

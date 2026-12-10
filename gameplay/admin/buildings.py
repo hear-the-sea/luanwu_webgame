@@ -5,7 +5,7 @@ from ..models import Building, BuildingType, WorkAssignment, WorkTemplate
 
 @admin.register(BuildingType)
 class BuildingTypeAdmin(admin.ModelAdmin):
-    list_display = ("name", "resource_type", "base_rate_per_hour", "rate_growth")
+    list_display = ("name", "resource_type", "base_rate_per_hour", "rate_growth", "rate_curve")
     list_filter = ("resource_type",)
     search_fields = ("name", "key")
 

@@ -1,10 +1,11 @@
 # 建筑配置文件
 # 分类: resource(资源生产), storage(仓储设施), production(生产加工), personnel(人员管理), special(特殊建筑), city_defense(城防建筑)
 #
-# 升级曲线：
-# - upgrade_time_budget / upgrade_cost_budget：从当前起始等级升到满级的总预算；0/缺省时沿用旧指数公式。
-# - time_curve / cost_curve：逐级增长系数 g，按 weight = g^step_index 分配剩余预算；总预算仍精确控制累计消耗。
-# - base_upgrade_time / base_cost：每级基础底线，不再承担“把总预算硬顶出来”的职责。
+# 升级与产出曲线：
+# - rate_curve：资源建筑每级产量增量的逐级增长倍率（缺省 1.0 为原线性增长；>1.0 时每级绝对增量平滑放大）。
+# - upgrade_time_budget / upgrade_cost_budget：全等级累计预算（当前 22 座建筑已统一使用预算制）。
+# - time_curve / cost_curve：逐级增长系数 g，按 weight = g^step_index 分配剩余预算；总预算精确控制累计消耗。
+# - base_upgrade_time / base_cost：每级基础底线（0 级起建建筑在 0→1 级直接使用基础值）。
 
 categories:
   - key: resource
@@ -31,13 +32,14 @@ buildings:
   - key: farm
     name: 农田
     category: resource
-    description: 兵马未动，粮草先行。江湖中人行走四方，腹中无粮可走不远。升级可提升粮食产量。
+    description: 兵马未动，粮草先行。江湖中人行走四方，腹中无粮可走不远。升级提升粮食产量，满级50级。
     resource_type: grain
     base_rate_per_hour: 1500
     rate_growth: 0.8
+    rate_curve: 1.012
     base_upgrade_time: 180
-    upgrade_time_budget: 1728000
-    time_curve: 1.10
+    upgrade_time_budget: 5184000
+    time_curve: 1.12
     base_cost:
       silver: 170
     upgrade_cost_budget:
@@ -47,201 +49,211 @@ buildings:
   - key: tax_office
     name: 税务司
     category: resource
-    description: 有道是"钱能通神"，行走江湖哪能没有银两傍身？此处便是生财之道。升级可提升银两产量。
+    description: 有道是“钱能通神”，行走江湖哪能没有银两傍身？此处便是生财之道。升级提升银两产量，满级30级。
     resource_type: silver
     base_rate_per_hour: 1200
     rate_growth: 0.8
+    rate_curve: 1.05
     base_upgrade_time: 210
-    upgrade_time_budget: 1728000
-    time_curve: 1.16
+    upgrade_time_budget: 5184000
+    time_curve: 1.18
     base_cost:
       silver: 450
     upgrade_cost_budget:
       silver: 10000000
-    cost_curve: 1.45
+    cost_curve: 1.32
 
   - key: bathhouse
     name: 澡堂
     category: resource
-    description: 刀光剑影之后，且来此处洗去一身风尘。热汤沐浴，疲惫尽消，内力恢复更快。升级可提升银两产量和门客恢复速度。
+    description: 刀光剑影之后，且来此处洗去一身风尘。热汤沐浴，伤疲尽消。升级提升银两产量与门客气血自然恢复速度（每级+10%，满级20级+200%）。
     resource_type: silver
     base_rate_per_hour: 345
     rate_growth: 1
+    rate_curve: 1.06
     base_upgrade_time: 300
-    upgrade_time_budget: 864000
-    time_curve: 1.22
+    upgrade_time_budget: 3024000
+    time_curve: 1.24
     base_cost:
       silver: 850
     upgrade_cost_budget:
       silver: 4000000
-    cost_curve: 1.40
+    cost_curve: 1.32
 
   - key: latrine
     name: 茅厕
     category: resource
-    description: 英雄也有三急时。此处虽不雅，却能化腐朽为神奇，肥水不流外人田。升级可提升粮食和银两产量。
+    description: 英雄也有三急时。此处虽不雅，却能化腐朽为神奇，肥水不流外人田。升级同步提升等量粮食和银两产量，满级20级。
     resource_type: grain
     base_rate_per_hour: 430
     rate_growth: 1.2
+    rate_curve: 1.03
     base_upgrade_time: 300
-    upgrade_time_budget: 864000
-    time_curve: 1.22
+    upgrade_time_budget: 3024000
+    time_curve: 1.24
     base_cost:
       silver: 550
     upgrade_cost_budget:
       silver: 4000000
-    cost_curve: 1.40
+    cost_curve: 1.32
 
   # ==================== 仓储设施 ====================
   - key: granary
     name: 粮仓
     category: storage
-    description: 积谷防饥，乃立身之本。粮仓充盈，方能养得起三千门客。升级可提升粮食存储上限。
+    description: 积谷防饥，乃立身之本。粮仓充盈，方能养得起三千门客。升级提升粮食存储上限，满级20级可容4000万石。
     resource_type: grain
     base_upgrade_time: 300
-    upgrade_time_budget: 1728000
-    time_curve: 1.25
+    upgrade_time_budget: 3888000
+    time_curve: 1.24
     base_cost:
       silver: 950
     upgrade_cost_budget:
-      silver: 5000000
-    cost_curve: 1.50
+      silver: 8000000
+    cost_curve: 1.38
 
   - key: silver_vault
     name: 银库
     category: storage
-    description: 千金散尽还复来，但总得有个地方存着不是？此库固若金汤，宵小莫近。升级可提升银两存储上限。
+    description: 千金散尽还复来，但总得有个地方存着不是？此库固若金汤，宵小莫近。升级提升银两存储上限（满级30级可容4000万两），并同步提高踢馆免掠保底银两（容量的10%，最低5万两）。
     resource_type: silver
     base_upgrade_time: 300
-    upgrade_time_budget: 2592000
+    upgrade_time_budget: 5184000
     time_curve: 1.18
     base_cost:
       silver: 1100
-    cost_growth: 1.35
+    upgrade_cost_budget:
+      silver: 20000000
+    cost_curve: 1.32
 
   - key: treasury
     name: 藏宝阁
     category: storage
-    description: 江湖奇珍，武林秘宝，尽藏于此。机关重重，纵是飞贼也难窥其中奥秘。升级可提升物品存储上限。
+    description: 江湖奇珍，武林秘宝，尽藏于此。机关重重，纵是飞贼也难窥其中奥秘。用于存放非绑定珍品以防踢馆掠夺（不含粮食与春秋币），1级500空间，每级+500，满级20级10000空间。
     resource_type: silver
     base_upgrade_time: 600
-    upgrade_time_budget: 2592000
-    time_curve: 1.22
+    upgrade_time_budget: 3888000
+    time_curve: 1.24
     base_cost:
       silver: 7500
-    cost_growth: 1.4
+    upgrade_cost_budget:
+      silver: 12000000
+    cost_curve: 1.35
 
   # ==================== 生产加工 ====================
   - key: ranch
     name: 畜牧场
     category: production
-    description: 六畜兴旺，庄园之福。鸡鸣犬吠，牛羊成群，好一派田园气象。升级可提升制造速度。
+    description: 六畜兴旺，庄园之福。鸡鸣犬吠，牛羊成群，好一派田园气象。配合养殖术养殖家畜，升级每级减少5%养殖耗时（满级10级减少50%），满级解锁2条并行队列。
     resource_type: grain
     base_upgrade_time: 300
-    upgrade_time_budget: 864000
-    time_curve: 1.35
+    upgrade_time_budget: 3024000
+    time_curve: 1.52
     base_cost:
       silver: 800
     upgrade_cost_budget:
-      silver: 2500000
+      silver: 5000000
     cost_curve: 1.50
 
   - key: smithy
     name: 冶炼坊
     category: production
-    description: 冶炼坊能够冶炼金属和制作药品。
+    description: 炉火纯青，百炼成钢；药香袅袅，济世活人。可配合冶炼技冶炼金属，也可自制疗伤药品。升级每级减少5%制作耗时（满级10级减少50%）、逐步解锁高阶药品并提升单次制药上限（每级+100），满级解锁2条并行队列。
     resource_type: silver
     base_upgrade_time: 300
-    upgrade_time_budget: 864000
-    time_curve: 1.35
+    upgrade_time_budget: 3024000
+    time_curve: 1.52
     base_cost:
       silver: 1000
     upgrade_cost_budget:
-      silver: 2500000
+      silver: 5000000
     cost_curve: 1.50
 
   - key: stable
     name: 马房
     category: production
-    description: 宝马配英雄，良驹值千金。此处所养皆是千里良驹，日行八百不在话下。
+    description: 宝马配英雄，良驹值千金。此处所养皆是千里良驹，日行八百不在话下。配合驯马术驯养战马，升级每级减少5%驯马耗时（满级10级减少50%），满级解锁2条并行队列。
     resource_type: grain
     base_upgrade_time: 300
-    upgrade_time_budget: 864000
-    time_curve: 1.35
+    upgrade_time_budget: 3024000
+    time_curve: 1.52
     base_cost:
       silver: 980
     upgrade_cost_budget:
-      silver: 2500000
+      silver: 5000000
     cost_curve: 1.50
 
   - key: forge
     name: 铁匠铺
     category: production
-    description: 工欲善其事，必先利其器。名师出高徒，此处铸造的兵刃，削铁如泥。
+    description: 工欲善其事，必先利其器。名师出高徒，此处可配合锻造技锻造兵甲、图纸合成高阶装备及分解绿装以上装备。升级每级减少5%常规锻造耗时（满级10级减少50%），满级解锁2条并行锻造队列。
     resource_type: silver
     base_upgrade_time: 300
-    upgrade_time_budget: 864000
-    time_curve: 1.35
+    upgrade_time_budget: 3024000
+    time_curve: 1.52
     base_cost:
       grain: 500
       silver: 500
     upgrade_cost_budget:
-      grain: 1000000
-      silver: 2500000
+      grain: 2000000
+      silver: 5000000
     cost_curve: 1.50
 
   # ==================== 人员管理 ====================
   - key: juxianzhuang
     name: 聚贤庄
     category: personnel
-    description: 天下英雄，入我彀中。广纳贤才，礼贤下士，方能成就一番霸业。初始0级可容纳5位门客，每升一级增加1位，满级15级可容纳20位。
+    description: 天下英雄，入我彀中。广纳贤才，礼贤下士，方能成就一番霸业。此处可招募门客与家丁，初始0级可容纳5位门客，每升一级增加1位，满级15级可容纳20位（不含归闲门客）。
     resource_type: silver
     base_upgrade_time: 3107
-    upgrade_time_budget: 15552000
-    time_curve: 1.10
+    upgrade_time_budget: 20736000
+    time_curve: 1.15
     base_cost:
       grain: 3432
       silver: 17164
-    cost_growth: 1.7
+    upgrade_cost_budget:
+      grain: 15000000
+      silver: 75000000
+    cost_curve: 1.60
 
   - key: jiadingfang
     name: 家丁房
     category: personnel
-    description: 养兵千日，用兵一时。家丁虽非高手，却是庄园根基，不可或缺。升级可提升家丁容纳上限。
+    description: 养兵千日，用兵一时。家丁虽非高手，却是庄园根基，不可或缺。1级可容纳150位家丁，每升一级增加100位，满级30级可容纳3050位。
     resource_type: grain
     base_upgrade_time: 300
-    upgrade_time_budget: 2160000
-    time_curve: 1.16
+    upgrade_time_budget: 5184000
+    time_curve: 1.18
     base_cost:
       silver: 420
     upgrade_cost_budget:
-      silver: 8000000
-    cost_curve: 1.40
+      silver: 10000000
+    cost_curve: 1.28
 
   - key: lianggongchang
     name: 练功场
     category: personnel
-    description: 台上一分钟，台下十年功。此处挥汗如雨，只为他日扬名立万。升级可提升训练速度。
+    description: 台上一分钟，台下十年功。此处专司操练家丁招募护院，挥汗如雨只为沙场立功。升级提升护院招募速度（2级起每级约+3.33%，满级10级约+30%）。
     resource_type: grain
     base_upgrade_time: 300
-    upgrade_time_budget: 864000
-    time_curve: 1.35
+    upgrade_time_budget: 3024000
+    time_curve: 1.52
     base_cost:
       silver: 550
     upgrade_cost_budget:
-      silver: 2500000
+      silver: 5000000
     cost_curve: 1.50
 
   - key: tavern
     name: 酒馆
     category: personnel
-    description: 江湖儿女，把酒言欢。三杯两盏淡酒，道尽天下英雄事。消息灵通，人脉广博。升级可提升银两收入和招募候选人数。
+    description: 江湖儿女，把酒言欢。三杯两盏淡酒，道尽天下英雄事。消息灵通，人脉广博。升级提升银两收入并增加聚贤庄单次招募候选人数（每级+1位，满级10级+10位）。
     resource_type: silver
     base_rate_per_hour: 345
     rate_growth: 0.211
     base_upgrade_time: 300
-    upgrade_time_budget: 864000
-    time_curve: 1.35
+    upgrade_time_budget: 3024000
+    time_curve: 1.52
     base_cost:
       silver: 1150
     upgrade_cost_budget:
@@ -252,18 +264,18 @@ buildings:
   - key: citang
     name: 祠堂
     category: special
-    description: 慎终追远，不忘先祖。祠堂香火鼎盛，庇佑子孙，庄园气运加持。升级可减少建筑时间并提升招募速度。
+    description: 慎终追远，不忘先祖。祠堂香火鼎盛，庇佑子孙，庄园气运加持。2级起每级减少5%建筑升级耗时（满级5级减少20%）并提升6.25%护院招募速度（满级提升25%）。
     resource_type: silver
     base_upgrade_time: 3600
-    upgrade_time_budget: 2592000
-    time_curve: 1.03
+    upgrade_time_budget: 3024000
+    time_curve: 2.40
     base_cost:
       grain: 5000
       silver: 10000
     upgrade_cost_budget:
       grain: 5000000
       silver: 10000000
-    cost_curve: 1.03
+    cost_curve: 2.50
 
   - key: youxibaota
     name: 悠嘻宝塔
@@ -271,83 +283,89 @@ buildings:
     description: 登高望远，运筹帷幄。立于塔顶，可观四方风云，调兵遣将，决胜千里。初始0级可派出5位门客，每升一级增加1位，满级15级可同时派出20位。
     resource_type: grain
     base_upgrade_time: 3107
-    upgrade_time_budget: 15552000
-    time_curve: 1.10
+    upgrade_time_budget: 20736000
+    time_curve: 1.15
     base_cost:
       grain: 4038
       silver: 20193
-    cost_growth: 1.7
+    upgrade_cost_budget:
+      grain: 18000000
+      silver: 90000000
+    cost_curve: 1.60
 
   - key: jail
     name: 监牢
     category: special
-    description: 牢门一闭，江湖恩怨自有去处。踢馆胜利后有概率俘获对方出战门客。升级可提升可关押人数上限。
+    description: 牢门一闭，江湖恩怨自有去处。踢馆进攻或防守胜利时均有概率俘获敌方门客，关押期间可招降收编、释放或处决（最多关押30天）。升级提升关押上限（1~5人）并提高每名囚徒每日招降互动次数（满级5级每日3次）。
     resource_type: silver
     base_upgrade_time: 600
-    upgrade_time_budget: 2592000
-    time_curve: 1.03
+    upgrade_time_budget: 4752000
+    time_curve: 2.40
     base_cost:
       grain: 800
       silver: 1200
     upgrade_cost_budget:
       grain: 6666667
       silver: 10000000
-    cost_curve: 1.03
+    cost_curve: 2.50
 
   - key: oath_grove
     name: 结义林
     category: special
-    description: 古木参天，清风拂面，此地曾是江湖豪杰焚香结义之所。相传升级可提升结义人数上限。
+    description: 古木参天，清风拂面，江湖豪杰于此焚香结义，生死与共。结义门客在踢馆战败时不会被俘获（专属与全服唯一门客不可结义）。升级提升结义人数上限，满级5级可结义5人。
     resource_type: silver
     base_upgrade_time: 600
-    upgrade_time_budget: 2592000
-    time_curve: 1.03
+    upgrade_time_budget: 4752000
+    time_curve: 2.40
     base_cost:
       grain: 800
       silver: 1200
     upgrade_cost_budget:
       grain: 6666667
       silver: 10000000
-    cost_curve: 1.03
+    cost_curve: 2.50
 
   - key: xiaoyao_shanzhuang
     name: 逍遥山庄
     category: special
-    description: 江湖奔波久了，也该歇歇脚。空闲门客可来此归闲，暂不参战与出征；庄园防守战败时仍有较低概率被俘；每升一级增加一处居所，随时可以召回。
+    description: 江湖奔波久了，也该歇歇脚。空闲门客可来此归闲（全服唯一门客不可归闲），不占聚贤庄名额、暂不参战与出征，但仍照常耗粮领薪；庄园防守战败时仍有较低概率被俘。初始0级，每升一级增加1处居所（满级10处），聚贤庄有空位时可随时召回。
     resource_type: silver
-    base_upgrade_time: 3107
-    upgrade_time_budget: 15552000
-    time_curve: 1.10
+    base_upgrade_time: 3600
+    upgrade_time_budget: 10368000
+    time_curve: 1.24
     base_cost:
-      grain: 3432
-      silver: 17164
-    cost_growth: 1.7
+      grain: 10000
+      silver: 50000
+    upgrade_cost_budget:
+      grain: 6000000
+      silver: 30000000
+    cost_curve: 1.45
 
   # ==================== 城防建筑 ====================
   - key: wall
     name: 城墙
     category: city_defense
-    description: 高墙深垒，敌至城下先撞此关。升级提升战斗中的城墙血量与防御，满级30000血。
+    description: 高墙深垒，敌至城下先撞此关。守城战中存活时有80%概率拦截敌方攻击，升级提升血量与防御（满级10级30000血、300防）；受损后每小时自然恢复5%最大血量，也可按1银两/血立即修复。
     resource_type: silver
     base_upgrade_time: 900
-    upgrade_time_budget: 864000
-    time_curve: 1.35
+    upgrade_time_budget: 3024000
+    time_curve: 1.52
     base_cost:
       silver: 18000
     upgrade_cost_budget:
-      silver: 3000000
+      silver: 6000000
     cost_curve: 1.50
 
   - key: arrow_tower
     name: 箭塔
     category: city_defense
-    description: 箭楼凌空，敌军未近先闻弦响。升级提升血量、防御与攻击，满级可同时攻击3个目标。
+    description: 箭楼凌空，敌军未近先闻弦响。守城战中每回合固定最先出手，升级提升血量、防御与攻击（满级10级15000血、1500攻、150防），5级起同时攻击2个目标、满级同时攻击3个目标；受损后每小时自然恢复5%最大血量，也可按1银两/血立即修复。
     resource_type: silver
     base_upgrade_time: 1200
-    upgrade_time_budget: 864000
-    time_curve: 1.35
+    upgrade_time_budget: 3024000
+    time_curve: 1.52
     base_cost:
       silver: 18000
     upgrade_cost_budget:
-      silver: 3000000
+      silver: 6000000
     cost_curve: 1.50

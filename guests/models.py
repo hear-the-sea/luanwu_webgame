@@ -331,6 +331,19 @@ class Guest(models.Model):
                 name="guest_hp_recovery_scan_idx",
             ),
             models.Index(
+                fields=[
+                    "status",
+                    "last_hp_recovery_at",
+                    "current_hp",
+                    "level",
+                    "defense_stat",
+                    "hp_bonus",
+                    "template",
+                    "id",
+                ],
+                name="guest_hp_rec_cover_idx",
+            ),
+            models.Index(
                 fields=["status", "injury_loyalty_processed_at", "id"],
                 name="guest_injury_loyalty_idx",
             ),

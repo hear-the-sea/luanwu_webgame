@@ -192,6 +192,8 @@ def _challenge(
     )
     if report.pk is not None:
         raise AssertionError("ring simulation must return an unsaved battle report")
+    if hasattr(report, "prepare_rounds_for_storage"):
+        report.prepare_rounds_for_storage()
     # 模拟期间换阵、换任、到期或并发消耗挑战次数时，拒绝过时结果。
     # 幂等检查优先于版本检查；并发同凭证只保存胜出的那一份战报。
     with transaction.atomic():

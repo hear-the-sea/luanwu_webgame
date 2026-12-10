@@ -13,7 +13,6 @@ from django.db import DatabaseError
 from django.http import HttpRequest, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse, reverse_lazy
-from django.utils import timezone
 from django.utils.decorators import method_decorator
 from django.views.decorators.http import require_POST
 from django.views.generic import TemplateView
@@ -25,6 +24,7 @@ from core.utils.view_error_mapping import flash_view_error
 from gameplay.models import Building
 from gameplay.services.city_defense import repair_city_defense
 from gameplay.services.manor.core import cancel_building_upgrade, finalize_upgrades, get_manor, start_upgrade
+from gameplay.utils.datetime_format import format_local_eta
 
 from .runtime_refresh_support import run_refresh_api
 
@@ -76,11 +76,7 @@ class UpgradeBuildingView(LoginRequiredMixin, TemplateView):
         )
         try:
             start_upgrade(building)
-            eta = (
-                timezone.localtime(building.upgrade_complete_at).strftime("%H:%M:%S")
-                if building.upgrade_complete_at
-                else ""
-            )
+            eta = format_local_eta(building.upgrade_complete_at)
             messages.success(request, f"{building.building_type.name} 开始升级，完成时间 {eta}")
         except GameError as exc:
             _handle_known_building_error(request, exc)

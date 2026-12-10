@@ -568,6 +568,10 @@ class Message(models.Model):
                 fields=["is_deletion_protected", "created_at", "id"],
                 name="message_protected_cleanup_idx",
             ),
+            models.Index(
+                fields=["battle_report", "manor", "-created_at"],
+                name="msg_report_manor_cr_idx",
+            ),
         ]
 
     def __str__(self) -> str:

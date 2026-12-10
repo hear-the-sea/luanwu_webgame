@@ -7,7 +7,6 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 
 from django.db import transaction
-from django.db.models import Q
 from django.utils import timezone
 
 from .email_providers import alternate_email_provider
@@ -61,19 +60,34 @@ def get_due_email_verification_delivery_ids(*, limit: int = EMAIL_DELIVERY_SCAN_
     now = timezone.now()
     pending_before = now - timedelta(seconds=EMAIL_DELIVERY_PENDING_GRACE_SECONDS)
     normalized_limit = max(1, min(int(limit), 1000))
-    return list(
+    # 拆分为 3 条分别走 (status, created_at)/(status, next_attempt_at)/(status, lease_until) 索引的小查询再归并。
+    pending_rows = list(
         EmailVerificationDelivery.objects.filter(
-            Q(
-                status=EmailVerificationDelivery.Status.PENDING,
-                next_attempt_at__isnull=True,
-                created_at__lte=pending_before,
-            )
-            | Q(status=EmailVerificationDelivery.Status.RETRY, next_attempt_at__lte=now)
-            | Q(status=EmailVerificationDelivery.Status.PROCESSING, lease_until__lte=now)
+            status=EmailVerificationDelivery.Status.PENDING,
+            next_attempt_at__isnull=True,
+            created_at__lte=pending_before,
         )
-        .order_by("created_at")
-        .values_list("id", flat=True)[:normalized_limit]
+        .order_by("created_at", "id")
+        .values_list("created_at", "id")[:normalized_limit]
     )
+    retry_rows = list(
+        EmailVerificationDelivery.objects.filter(
+            status=EmailVerificationDelivery.Status.RETRY,
+            next_attempt_at__lte=now,
+        )
+        .order_by("created_at", "id")
+        .values_list("created_at", "id")[:normalized_limit]
+    )
+    expired_processing_rows = list(
+        EmailVerificationDelivery.objects.filter(
+            status=EmailVerificationDelivery.Status.PROCESSING,
+            lease_until__lte=now,
+        )
+        .order_by("created_at", "id")
+        .values_list("created_at", "id")[:normalized_limit]
+    )
+    merged = sorted({*pending_rows, *retry_rows, *expired_processing_rows}, key=lambda row: (row[0], row[1]))
+    return [int(row[1]) for row in merged[:normalized_limit]]
 
 
 def _next_local_day_start(now: datetime) -> datetime:

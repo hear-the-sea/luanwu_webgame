@@ -251,9 +251,12 @@ class OnlineStatsConsumer(SingleSessionWebSocketMixin, AsyncJsonWebsocketConsume
         pipe.expire(count_key, self.ONLINE_USERS_TTL * 2)
         pipe.zadd(self.ONLINE_WS_USERS_KEY, {int(user_id): float(now_ts)})
         pipe.expire(self.ONLINE_WS_USERS_KEY, self.ONLINE_USERS_TTL * 2)
-        pipe.execute()
+        results = pipe.execute()
 
-        self._safe_cache_delete(self.ONLINE_COUNT_CACHE_KEY)
+        # 仅当用户新加入 WS 在线集合（或多标签首条连接）时立即失效人数缓存，避免多标签切换高频击穿缓存。
+        zadd_added = results[2] if isinstance(results, (list, tuple)) and len(results) >= 3 else None
+        if zadd_added is None or int(zadd_added) > 0:
+            self._safe_cache_delete(self.ONLINE_COUNT_CACHE_KEY)
 
     def _remove_online_connection_sync(self, user_id: int) -> int:
         global _online_stats_remove_script_sha
@@ -278,7 +281,8 @@ class OnlineStatsConsumer(SingleSessionWebSocketMixin, AsyncJsonWebsocketConsume
             remaining_raw = redis.eval(_ONLINE_STATS_REMOVE_SCRIPT, *script_args)
 
         remaining = int(remaining_raw or 0)
-        self._safe_cache_delete(self.ONLINE_COUNT_CACHE_KEY)
+        if remaining <= 0:
+            self._safe_cache_delete(self.ONLINE_COUNT_CACHE_KEY)
         return remaining
 
     def _cleanup_expired_users_sync(self, now_ts: float) -> int:

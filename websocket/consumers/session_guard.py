@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import random
 import time
 from enum import Enum
 from importlib import import_module
@@ -105,7 +106,8 @@ def is_websocket_session_valid(scope: dict) -> bool:
 
 
 class SingleSessionWebSocketMixin:
-    SESSION_VALIDATION_CACHE_SECONDS = 5.0
+    SESSION_VALIDATION_CACHE_SECONDS = 30.0
+    SESSION_VALIDATION_JITTER_RATIO = 0.2
     SESSION_VALIDATION_UNAVAILABLE_CLOSE_CODE = SERVICE_UNAVAILABLE_CLOSE_CODE
     CONNECTION_LIMIT_REACHED_CLOSE_CODE = CAPACITY_LIMIT_CLOSE_CODE
     _single_session_valid_until: float = 0.0
@@ -156,7 +158,15 @@ class SingleSessionWebSocketMixin:
         return self._session_validation_now() < float(getattr(self, "_single_session_valid_until", 0.0) or 0.0)
 
     def _remember_session_validation(self) -> None:
-        self._single_session_valid_until = self._session_validation_now() + float(self.SESSION_VALIDATION_CACHE_SECONDS)
+        base_seconds = float(
+            getattr(settings, "WEBSOCKET_SESSION_VALIDATION_CACHE_SECONDS", self.SESSION_VALIDATION_CACHE_SECONDS)
+        )
+        jitter_ratio = max(0.0, min(0.5, float(getattr(self, "SESSION_VALIDATION_JITTER_RATIO", 0.0))))
+        if base_seconds > 0 and jitter_ratio > 0:
+            effective_seconds = base_seconds * random.uniform(1.0 - jitter_ratio, 1.0 + jitter_ratio)
+        else:
+            effective_seconds = max(0.0, base_seconds)
+        self._single_session_valid_until = self._session_validation_now() + effective_seconds
 
     async def receive(self, text_data: str | None = None, bytes_data: bytes | None = None, **kwargs: Any) -> None:
         if bytes_data is not None or not text_data:

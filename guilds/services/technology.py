@@ -20,7 +20,7 @@ from gameplay.models import Manor
 from gameplay.services import technology as player_technology_service
 
 from .. import constants as guild_constants
-from ..models import Guild, GuildMember, GuildResourceLog, GuildTechnology
+from ..models import Guild, GuildResourceLog, GuildTechnology
 from ..technology_tree import TECHNOLOGY_NODE_BY_KEY, TECHNOLOGY_ROUTES, is_technology_route_complete
 from .guild import create_announcement
 from .resource_locks import GuildResourceLockScope, lock_guild_resource_manors, settle_guild_resource_manors
@@ -68,8 +68,12 @@ def _can_upgrade_guild_technology(tech: GuildTechnology) -> bool:
     return tech.level < get_effective_guild_tech_max_level(tech.tech_key, tech.max_level)
 
 
+_WOLF_GUILD_TECH_KEYS = ("wolf_berserk", "wolf_force", "wolf_defense", "wolf_agility", "wolf_hp")
+
+
 def build_guild_troop_tech_levels(guild: Guild) -> dict[str, int]:
-    troop_tactics_level = get_guild_tech_level(guild, "troop_tactics")
+    guild_levels = get_guild_technology_levels(guild)
+    troop_tactics_level = int(guild_levels.get("troop_tactics", 0) or 0)
     troop_tactics_max_level = get_effective_guild_tech_max_level("troop_tactics", TROOP_TACTICS_RUNTIME_MAX_LEVEL)
     projected_level = max(0, min(troop_tactics_level, troop_tactics_max_level))
 
@@ -85,8 +89,7 @@ def build_guild_troop_tech_levels(guild: Guild) -> dict[str, int]:
         personal_max_level = safe_non_negative_int(template.get("max_level"))
         mapped_level = (projected_level * personal_max_level) // troop_tactics_max_level
         resolved[tech_key] = min(personal_max_level, mapped_level)
-    guild_levels = get_guild_technology_levels(guild)
-    for tech_key in ("wolf_berserk", "wolf_force", "wolf_defense", "wolf_agility", "wolf_hp"):
+    for tech_key in _WOLF_GUILD_TECH_KEYS:
         if tech_key in guild_levels:
             resolved[tech_key] = guild_levels[tech_key]
     return resolved
@@ -97,16 +100,16 @@ def get_manor_guild_troop_tech_levels(manor: Manor) -> dict[str, int]:
     if not user_id:
         return {}
 
-    membership = (
-        GuildMember.objects.filter(user_id=user_id, is_active=True, guild__is_active=True)
-        .select_related("guild")
-        .first()
-    )
-    if membership is None:
-        return {}
-
-    guild_levels = build_guild_troop_tech_levels(membership.guild)
-    return {key: level for key, level in guild_levels.items() if key.startswith("wolf_")}
+    # 单次 JOIN 仅拉取 wolf_* 5 项嗜血铁骑帮会科技，替代原 4 次表查询。
+    return {
+        tech_key: int(level or 0)
+        for tech_key, level in GuildTechnology.objects.filter(
+            guild__members__user_id=user_id,
+            guild__members__is_active=True,
+            guild__is_active=True,
+            tech_key__in=_WOLF_GUILD_TECH_KEYS,
+        ).values_list("tech_key", "level")
+    }
 
 
 def _route_cost_multiplier(guild: Guild | None, tech_key: str) -> Decimal:

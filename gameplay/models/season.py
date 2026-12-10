@@ -295,4 +295,8 @@ class SeasonExpedition(models.Model):
         verbose_name = "赛季队伍"
         verbose_name_plural = "赛季队伍"
         ordering = ["-launched_at", "-id"]
-        indexes = [models.Index(fields=["status", "due_at"], name="season_exp_due_idx")]
+        indexes = [
+            models.Index(fields=["status", "due_at"], name="season_exp_due_idx"),
+            models.Index(fields=["member", "status"], name="season_exp_member_status_idx"),
+            models.Index(fields=["member", "-launched_at"], name="season_exp_member_launch_idx"),
+        ]

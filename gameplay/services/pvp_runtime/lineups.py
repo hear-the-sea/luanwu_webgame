@@ -21,7 +21,7 @@ def select_player_defender_lineup(manor: Manor) -> list[Guest]:
         manor.guests.select_for_update(of=self_lock_targets())
         .filter(status=GuestStatus.IDLE)
         .select_related("template")
-        .prefetch_related("skills")
+        .prefetch_related("skills", "gear_items__template")
         .annotate(_template_rarity_rank=guest_template_rarity_rank_case("template__rarity"))
         .order_by("-_template_rarity_rank", "-level", "id")[:limit]
     )

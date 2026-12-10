@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "simulation_report": "reports/mission_difficulty_simulation_20261209.json",
-  "simulation_battles": 21560,
+  "simulation_report": "reports/mission_difficulty_simulation_20261210.json",
+  "simulation_battles": 22000,
   "seeds_per_profile": 40,
   "ratings": {
     "surname_legend_li": {
@@ -69,11 +69,11 @@
       "ceiling_exceeded": false
     },
     "wagangzhai_nixi": {
-      "value": 12,
-      "label": "3个月亮",
+      "value": 14,
+      "label": "3个月亮＋2颗星",
       "summary": "4颗星＝1个月亮，4个月亮＝1个太阳，4个太阳＝1个皇冠。防守评级已计入同档城墙与箭塔，守军按同档常规规模保守估算；正式防守可使用全庄园闲置门客与库存护院。",
-      "profile": 6,
-      "win_rate": 0.8,
+      "profile": 7,
+      "win_rate": 1,
       "ceiling_exceeded": false
     },
     "jingyanggang": {
@@ -213,11 +213,11 @@
       "ceiling_exceeded": false
     },
     "manzu_ruqin": {
-      "value": 16,
-      "label": "1个太阳",
+      "value": 19,
+      "label": "1个太阳＋3颗星",
       "summary": "4颗星＝1个月亮，4个月亮＝1个太阳，4个太阳＝1个皇冠。防守评级已计入同档城墙与箭塔，守军按同档常规规模保守估算；正式防守可使用全庄园闲置门客与库存护院。",
-      "profile": 7,
-      "win_rate": 0.7,
+      "profile": 8,
+      "win_rate": 1,
       "ceiling_exceeded": false
     },
     "zhuiji_manzu": {
@@ -273,6 +273,14 @@
       "label": "3个太阳＋2个月亮＋3颗星",
       "summary": "4颗星＝1个月亮，4个月亮＝1个太阳，4个太阳＝1个皇冠。评级来自战斗模拟，阵容与技能搭配会影响实战。",
       "profile": 10,
+      "win_rate": 1,
+      "ceiling_exceeded": false
+    },
+    "tiangong_weicheng": {
+      "value": 80,
+      "label": "1个皇冠＋1个太阳",
+      "summary": "4颗星＝1个月亮，4个月亮＝1个太阳，4个太阳＝1个皇冠。防守评级已计入同档城墙与箭塔，守军按同档常规规模保守估算；正式防守可使用全庄园闲置门客与库存护院。",
+      "profile": 11,
       "win_rate": 1,
       "ceiling_exceeded": false
     },

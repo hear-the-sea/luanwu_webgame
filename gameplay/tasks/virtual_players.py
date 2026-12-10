@@ -306,10 +306,21 @@ def monitor_virtual_player_safety_task(limit: int = 50) -> dict[str, object]:
 def cleanup_virtual_player_safety_metrics_task(
     batch_size: int = 1_000,
 ) -> dict[str, object]:
+    max_batches = max(1, int(getattr(settings, "CLEANUP_SAFETY_METRICS_MAX_BATCHES", 20)))
+    budget_seconds = max(0.01, float(getattr(settings, "CLEANUP_TASK_BUDGET_SECONDS", 5.0)))
+    deadline = monotonic() + budget_seconds
     result = cleanup_safety_metric_retention(batch_size=batch_size)
+    events_deleted = result.events_deleted
+    windows_deleted = result.windows_deleted
+    for _ in range(max_batches - 1):
+        if (result.events_deleted < batch_size and result.windows_deleted < batch_size) or monotonic() >= deadline:
+            break
+        result = cleanup_safety_metric_retention(batch_size=batch_size)
+        events_deleted += result.events_deleted
+        windows_deleted += result.windows_deleted
     return {
-        "events_deleted": result.events_deleted,
-        "windows_deleted": result.windows_deleted,
+        "events_deleted": events_deleted,
+        "windows_deleted": windows_deleted,
         "event_cutoff": result.event_cutoff.isoformat(),
         "window_cutoff": result.window_cutoff.isoformat(),
     }

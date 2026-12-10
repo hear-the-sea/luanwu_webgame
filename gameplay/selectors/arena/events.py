@@ -62,15 +62,18 @@ def get_arena_events_context(manor: Manor) -> dict:
     running_rows.sort(key=running_row_sort_key)
     context["running_tournaments"] = running_rows
     context["running_tournament_card_rows"] = [build_running_tournament_card_row(row) for row in running_rows]
-    coop_events = list(
+    coop_active = list(
         ArenaCoopEvent.objects.filter(
-            Q(status__in=[ArenaCoopEvent.Status.PREPARING, ArenaCoopEvent.Status.RUNNING])
-            | Q(
-                status__in=[ArenaCoopEvent.Status.COMPLETED, ArenaCoopEvent.Status.CANCELLED],
-                ended_at__gte=current_time - timedelta(seconds=arena_coop_core.ARENA_COOP_COMPLETED_RETENTION_SECONDS),
-            )
+            status__in=[ArenaCoopEvent.Status.PREPARING, ArenaCoopEvent.Status.RUNNING],
         ).order_by("-created_at", "-id")
     )
+    coop_completed = list(
+        ArenaCoopEvent.objects.filter(
+            status__in=[ArenaCoopEvent.Status.COMPLETED, ArenaCoopEvent.Status.CANCELLED],
+            ended_at__gte=current_time - timedelta(seconds=arena_coop_core.ARENA_COOP_COMPLETED_RETENTION_SECONDS),
+        ).order_by("-created_at", "-id")[:60]
+    )
+    coop_events = coop_active + coop_completed
     my_coop_ids = set(
         ArenaCoopEntry.objects.filter(manor=manor, event_id__in=[event.id for event in coop_events])
         .exclude(status=ArenaCoopEntry.Status.CANCELLED)
@@ -98,30 +101,33 @@ def get_arena_events_context(manor: Manor) -> dict:
         else:
             completed_cards.append(card)
 
-    wheel_events = list(
+    wheel_entry_count = Count(
+        "entries",
+        filter=Q(
+            entries__status__in=[
+                ArenaWheelEntry.Status.REGISTERED,
+                ArenaWheelEntry.Status.ACTIVE,
+                ArenaWheelEntry.Status.ELIMINATED,
+                ArenaWheelEntry.Status.COMPLETED,
+            ]
+        ),
+    )
+    wheel_active = list(
         ArenaWheelEvent.objects.filter(
-            Q(status__in=[ArenaWheelEvent.Status.PREPARING, ArenaWheelEvent.Status.RUNNING])
-            | Q(
-                status__in=[ArenaWheelEvent.Status.COMPLETED, ArenaWheelEvent.Status.CANCELLED],
-                ended_at__gte=current_time
-                - timedelta(seconds=arena_wheel_core.ARENA_WHEEL_COMPLETED_RETENTION_SECONDS),
-            )
+            status__in=[ArenaWheelEvent.Status.PREPARING, ArenaWheelEvent.Status.RUNNING],
         )
-        .annotate(
-            entry_count=Count(
-                "entries",
-                filter=Q(
-                    entries__status__in=[
-                        ArenaWheelEntry.Status.REGISTERED,
-                        ArenaWheelEntry.Status.ACTIVE,
-                        ArenaWheelEntry.Status.ELIMINATED,
-                        ArenaWheelEntry.Status.COMPLETED,
-                    ]
-                ),
-            )
-        )
+        .annotate(entry_count=wheel_entry_count)
         .order_by("-created_at", "-id")
     )
+    wheel_completed = list(
+        ArenaWheelEvent.objects.filter(
+            status__in=[ArenaWheelEvent.Status.COMPLETED, ArenaWheelEvent.Status.CANCELLED],
+            ended_at__gte=current_time - timedelta(seconds=arena_wheel_core.ARENA_WHEEL_COMPLETED_RETENTION_SECONDS),
+        )
+        .annotate(entry_count=wheel_entry_count)
+        .order_by("-created_at", "-id")[:60]
+    )
+    wheel_events = wheel_active + wheel_completed
     my_wheel_event_ids = set(
         ArenaWheelEntry.objects.filter(manor=manor, event_id__in=[event.id for event in wheel_events])
         .exclude(status=ArenaWheelEntry.Status.CANCELLED)

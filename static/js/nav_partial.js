@@ -18,23 +18,33 @@
   const SECTION_IDS = ["main-nav", "info-bar", PAGE_SHELL_ID];
   const EXTRA_HEAD_START_MARKER = "PAGE_EXTRA_HEAD_START";
   const EXTRA_HEAD_END_MARKER = "PAGE_EXTRA_HEAD_END";
+  const STYLESHEET_LOAD_TIMEOUT_MS = 400;
   const PREFETCH_DELAY_MS = 150;
   const PREFETCH_TTL_MS = 6000;
   const PREFETCH_MAX_ENTRIES = 2;
   const PREWARM_IMAGE_LIMIT = 6;
   const partialNavCore = window.PartialNavCore;
   let currentRenderedHref = window.location.href;
-  const allowedPaths = new Set(
-    Array.from(document.querySelectorAll(NAV_LINK_SELECTOR))
-      .map((link) => {
-        try {
-          return new URL(link.href, window.location.href).pathname;
-        } catch (error) {
-          return "";
+  const allowedPaths = new Set();
+  const allowedRedirectPrefixes = new Set();
+  Array.from(document.querySelectorAll(NAV_LINK_SELECTOR)).forEach((link) => {
+    try {
+      const pathname = new URL(link.href, window.location.href).pathname;
+      if (pathname) {
+        allowedPaths.add(pathname);
+      }
+      const rawRedirectPrefix =
+        typeof link.getAttribute === "function" ? (link.getAttribute("data-partial-redirect-prefix") || "").trim() : "";
+      if (rawRedirectPrefix) {
+        const prefixPath = new URL(rawRedirectPrefix, window.location.href).pathname;
+        if (prefixPath) {
+          allowedRedirectPrefixes.add(prefixPath);
         }
-      })
-      .filter(Boolean)
-  );
+      }
+    } catch (error) {
+      // ignore invalid nav link href
+    }
+  });
 
   let requestSeq = 0;
   let activeNavigationController = null;
@@ -44,6 +54,9 @@
   let activePrefetchPromise = null;
   let prefetchHoverTimer = null;
   let prefetchHoverHref = "";
+  const preloadedStylesheetHrefs = new Set();
+  let progressBarEl = null;
+  let progressHideTimer = null;
   const loadedScriptUrls = new Set(
     Array.from(document.querySelectorAll("script[src]"))
       .map((scriptEl) => {
@@ -85,10 +98,30 @@
   function isAllowedPartialUrl(url) {
     try {
       const parsed = new URL(url, window.location.href);
-      return allowedPaths.has(parsed.pathname);
+      if (allowedPaths.has(parsed.pathname)) {
+        return true;
+      }
+      for (const prefix of allowedRedirectPrefixes) {
+        if (parsed.pathname.startsWith(prefix)) {
+          return true;
+        }
+      }
+      return false;
     } catch (error) {
       return false;
     }
+  }
+
+  function isWhitelistedRedirect(targetUrl, finalUrl) {
+    if (!targetUrl || !finalUrl || targetUrl.origin !== finalUrl.origin) {
+      return false;
+    }
+    for (const prefix of allowedRedirectPrefixes) {
+      if (targetUrl.pathname === prefix && finalUrl.pathname.startsWith(prefix)) {
+        return true;
+      }
+    }
+    return false;
   }
 
   async function fetchDocument(url, signal, options) {
@@ -174,9 +207,108 @@
       return targetUrl.href;
     }
     if (fetchResult.redirected || !sameRequestLocation(finalUrl, targetUrl)) {
+      if (isWhitelistedRedirect(targetUrl, finalUrl)) {
+        return "";
+      }
       return finalUrl.href;
     }
     return "";
+  }
+
+  function resolveCommittedUrl(targetUrl, fetchResult) {
+    if (fetchResult && fetchResult.finalUrl) {
+      try {
+        const finalUrl = new URL(fetchResult.finalUrl, targetUrl.href);
+        if (isWhitelistedRedirect(targetUrl, finalUrl)) {
+          return finalUrl;
+        }
+      } catch (_err) {
+        // fallback to targetUrl
+      }
+    }
+    return targetUrl;
+  }
+
+  function ensureProgressBar() {
+    if (progressBarEl && progressBarEl.isConnected !== false) {
+      return progressBarEl;
+    }
+    if (!document.body || typeof document.createElement !== "function" || typeof document.body.appendChild !== "function") {
+      return null;
+    }
+    const bar = document.createElement("div");
+    if (!bar || !bar.classList || typeof bar.setAttribute !== "function") {
+      return null;
+    }
+    bar.id = "partial-nav-progress";
+    bar.className = "partial-nav-progress";
+    bar.setAttribute("aria-hidden", "true");
+    document.body.appendChild(bar);
+    progressBarEl = bar;
+    return bar;
+  }
+
+  function setNavigationLoadingState(targetPathname) {
+    if (document.documentElement && document.documentElement.dataset) {
+      document.documentElement.dataset.partialNavLoading = "1";
+    }
+    if (typeof document.querySelectorAll === "function") {
+      Array.from(document.querySelectorAll(NAV_LINK_SELECTOR)).forEach((tab) => {
+        if (!tab || !tab.classList || typeof tab.classList.toggle !== "function") {
+          return;
+        }
+        let tabPath = "";
+        try {
+          tabPath = new URL(tab.href, window.location.href).pathname;
+        } catch (_err) {
+          // keep empty tabPath on malformed href
+        }
+        tab.classList.toggle("nav-tab--loading", Boolean(targetPathname) && tabPath === targetPathname);
+      });
+    }
+    if (progressHideTimer !== null && typeof clearTimeout === "function") {
+      clearTimeout(progressHideTimer);
+      progressHideTimer = null;
+    }
+    const bar = ensureProgressBar();
+    if (bar && bar.classList) {
+      bar.classList.remove("is-done");
+      bar.classList.add("is-active");
+    }
+  }
+
+  function clearNavigationLoadingState(completed) {
+    if (document.documentElement && document.documentElement.dataset) {
+      delete document.documentElement.dataset.partialNavLoading;
+    }
+    if (typeof document.querySelectorAll === "function") {
+      Array.from(document.querySelectorAll(NAV_LINK_SELECTOR)).forEach((tab) => {
+        if (tab && tab.classList && typeof tab.classList.remove === "function") {
+          tab.classList.remove("nav-tab--loading");
+        }
+      });
+    }
+    if (progressHideTimer !== null && typeof clearTimeout === "function") {
+      clearTimeout(progressHideTimer);
+      progressHideTimer = null;
+    }
+    if (progressBarEl && progressBarEl.classList) {
+      if (completed) {
+        progressBarEl.classList.add("is-done");
+        if (typeof setTimeout === "function") {
+          progressHideTimer = setTimeout(() => {
+            progressHideTimer = null;
+            if (progressBarEl && progressBarEl.classList) {
+              progressBarEl.classList.remove("is-active", "is-done");
+            }
+          }, 180);
+        } else {
+          progressBarEl.classList.remove("is-active", "is-done");
+        }
+      } else {
+        progressBarEl.classList.remove("is-active", "is-done");
+      }
+    }
   }
 
   function findHeadMarkers(doc) {
@@ -194,29 +326,142 @@
     return { start, end };
   }
 
-  function syncExtraHead(nextDocument) {
+  function isStylesheetLink(node) {
+    if (!node || node.nodeType !== Node.ELEMENT_NODE || node.tagName !== "LINK") {
+      return false;
+    }
+    const rel = typeof node.getAttribute === "function" ? (node.getAttribute("rel") || "").toLowerCase() : "";
+    return rel.split(/\s+/).includes("stylesheet");
+  }
+
+  function resolveStylesheetHref(node) {
+    const rawHref = typeof node.getAttribute === "function" ? node.getAttribute("href") : "";
+    if (!rawHref) {
+      return "";
+    }
+    try {
+      return new URL(rawHref, window.location.href).href;
+    } catch (_err) {
+      return rawHref;
+    }
+  }
+
+  function waitForStylesheet(linkEl, signal) {
+    if (!linkEl || typeof linkEl.addEventListener !== "function") {
+      return Promise.resolve();
+    }
+    if (linkEl.sheet) {
+      return Promise.resolve();
+    }
+    return new Promise((resolve) => {
+      let settled = false;
+      let timerId = null;
+      const cleanup = () => {
+        if (timerId !== null && typeof clearTimeout === "function") {
+          clearTimeout(timerId);
+          timerId = null;
+        }
+        if (typeof linkEl.removeEventListener === "function") {
+          linkEl.removeEventListener("load", done);
+          linkEl.removeEventListener("error", done);
+        }
+        if (signal && typeof signal.removeEventListener === "function") {
+          signal.removeEventListener("abort", done);
+        }
+      };
+      const done = () => {
+        if (settled) return;
+        settled = true;
+        cleanup();
+        resolve();
+      };
+      linkEl.addEventListener("load", done, { once: true });
+      linkEl.addEventListener("error", done, { once: true });
+      if (signal && typeof signal.addEventListener === "function") {
+        if (signal.aborted) {
+          done();
+          return;
+        }
+        signal.addEventListener("abort", done, { once: true });
+      }
+      if (typeof setTimeout === "function") {
+        timerId = setTimeout(done, STYLESHEET_LOAD_TIMEOUT_MS);
+      }
+    });
+  }
+
+  function prepareExtraHeadSync(nextDocument, signal) {
     const currentMarkers = findHeadMarkers(document);
     const nextMarkers = findHeadMarkers(nextDocument);
     if (!currentMarkers.start || !currentMarkers.end || !nextMarkers.start || !nextMarkers.end) {
-      return;
+      return null;
     }
 
-    // Remove previous per-page head nodes.
+    const existingNodes = [];
+    const existingStylesheetsByHref = new Map();
     let currentNode = currentMarkers.start.nextSibling;
     while (currentNode && currentNode !== currentMarkers.end) {
-      const nextSibling = currentNode.nextSibling;
-      currentNode.remove();
-      currentNode = nextSibling;
+      existingNodes.push(currentNode);
+      if (isStylesheetLink(currentNode)) {
+        const href = resolveStylesheetHref(currentNode);
+        if (href) {
+          existingStylesheetsByHref.set(href, currentNode);
+        }
+      }
+      currentNode = currentNode.nextSibling;
     }
 
-    // Insert new page-specific head nodes. Skip scripts to avoid global re-execution issues.
+    const retainedStylesheetHrefs = new Set();
+    const insertedStylesheets = [];
+    const pendingStylesheetWaits = [];
+    const nonStylesheetNextNodes = [];
+
     let nextNode = nextMarkers.start.nextSibling;
     while (nextNode && nextNode !== nextMarkers.end) {
       if (!(nextNode.nodeType === Node.ELEMENT_NODE && nextNode.tagName === "SCRIPT")) {
-        document.head.insertBefore(nextNode.cloneNode(true), currentMarkers.end);
+        if (isStylesheetLink(nextNode)) {
+          const href = resolveStylesheetHref(nextNode);
+          if (href && existingStylesheetsByHref.has(href)) {
+            retainedStylesheetHrefs.add(href);
+          } else {
+            const clonedLink = nextNode.cloneNode(true);
+            document.head.insertBefore(clonedLink, currentMarkers.end);
+            insertedStylesheets.push(clonedLink);
+            pendingStylesheetWaits.push(waitForStylesheet(clonedLink, signal));
+          }
+        } else {
+          nonStylesheetNextNodes.push(nextNode);
+        }
       }
       nextNode = nextNode.nextSibling;
     }
+
+    return {
+      waitReady: pendingStylesheetWaits.length > 0 ? Promise.all(pendingStylesheetWaits) : null,
+      rollback() {
+        insertedStylesheets.forEach((node) => {
+          if (typeof node.remove === "function") {
+            node.remove();
+          }
+        });
+      },
+      commit() {
+        existingNodes.forEach((node) => {
+          if (isStylesheetLink(node)) {
+            const href = resolveStylesheetHref(node);
+            if (href && retainedStylesheetHrefs.has(href)) {
+              return;
+            }
+          }
+          if (typeof node.remove === "function") {
+            node.remove();
+          }
+        });
+        nonStylesheetNextNodes.forEach((node) => {
+          document.head.insertBefore(node.cloneNode(true), currentMarkers.end);
+        });
+      },
+    };
   }
 
   function executeInlineScript(code) {
@@ -382,6 +627,42 @@
     return true;
   }
 
+  function prewarmDocumentStylesheets(nextDocument) {
+    if (!nextDocument || !document.head || typeof document.createElement !== "function" || typeof document.head.appendChild !== "function") {
+      return;
+    }
+    const nextMarkers = findHeadMarkers(nextDocument);
+    if (!nextMarkers.start || !nextMarkers.end) {
+      return;
+    }
+    let nextNode = nextMarkers.start.nextSibling;
+    while (nextNode && nextNode !== nextMarkers.end) {
+      if (isStylesheetLink(nextNode)) {
+        const href = resolveStylesheetHref(nextNode);
+        if (href && !preloadedStylesheetHrefs.has(href)) {
+          preloadedStylesheetHrefs.add(href);
+          const preloadEl = document.createElement("link");
+          if (preloadEl && typeof preloadEl.setAttribute === "function") {
+            preloadEl.setAttribute("rel", "preload");
+            preloadEl.setAttribute("as", "style");
+            preloadEl.setAttribute("href", href);
+            const cleanup = () => {
+              if (typeof preloadEl.remove === "function") {
+                preloadEl.remove();
+              }
+            };
+            if (typeof preloadEl.addEventListener === "function") {
+              preloadEl.addEventListener("load", cleanup, { once: true });
+              preloadEl.addEventListener("error", cleanup, { once: true });
+            }
+            document.head.appendChild(preloadEl);
+          }
+        }
+      }
+      nextNode = nextNode.nextSibling;
+    }
+  }
+
   function startPrefetch(href) {
     if (!shouldAllowPrefetch() || activeNavigationController) {
       return;
@@ -418,6 +699,7 @@
           return null;
         }
         storePrefetch(canonicalHref, fetchResult);
+        prewarmDocumentStylesheets(fetchResult.document);
         prewarmDocumentImages(fetchResult.document);
         return fetchResult;
       })
@@ -458,6 +740,8 @@
     activeNavigationController = navigationController;
     const { signal } = navigationController;
     const currentRequestSeq = ++requestSeq;
+    let completed = false;
+    setNavigationLoadingState(targetUrl.pathname);
     const setNavPendingFlag = (pending) => {
       if (!document.documentElement || !document.documentElement.dataset) {
         return;
@@ -490,22 +774,37 @@
         return;
       }
 
+      const committedUrl = resolveCommittedUrl(targetUrl, fetchResult);
       const nextDocument = fetchResult.document;
       if (!isAuthenticatedDocument(nextDocument)) {
         window.location.href = fetchResult.finalUrl || targetUrl.href;
         return;
       }
 
+      const extraHeadPlan = prepareExtraHeadSync(nextDocument, signal);
+      if (extraHeadPlan && extraHeadPlan.waitReady) {
+        await extraHeadPlan.waitReady;
+        if (currentRequestSeq !== requestSeq || signal.aborted) {
+          extraHeadPlan.rollback();
+          return;
+        }
+      }
+
       // 仅在确认要替换 DOM 时再通知当前页面清理，避免 429 原地留页或中途取消时误毁当前页状态。
-      document.dispatchEvent(new CustomEvent("partial-nav:started", { detail: { url: targetUrl.href } }));
+      document.dispatchEvent(new CustomEvent("partial-nav:started", { detail: { url: committedUrl.href } }));
 
       const replaced = replaceCoreSections(nextDocument);
       if (!replaced) {
-        window.location.href = targetUrl.href;
+        if (extraHeadPlan) {
+          extraHeadPlan.rollback();
+        }
+        window.location.href = committedUrl.href;
         return;
       }
 
-      syncExtraHead(nextDocument);
+      if (extraHeadPlan) {
+        extraHeadPlan.commit();
+      }
       updatePageMeta(nextDocument);
       setNavPendingFlag(true);
       try {
@@ -518,12 +817,13 @@
       }
 
       if (!options || options.pushState !== false) {
-        window.history.pushState({ partialNav: true }, "", targetUrl.href);
+        window.history.pushState({ partialNav: true }, "", committedUrl.href);
       }
-      currentRenderedHref = targetUrl.href;
+      currentRenderedHref = committedUrl.href;
+      completed = true;
 
-      restoreScroll(targetUrl);
-      document.dispatchEvent(new CustomEvent("partial-nav:loaded", { detail: { url: targetUrl.href } }));
+      restoreScroll(committedUrl);
+      document.dispatchEvent(new CustomEvent("partial-nav:loaded", { detail: { url: committedUrl.href } }));
     } catch (error) {
       if (signal.aborted || currentRequestSeq !== requestSeq || (error && error.name === "AbortError")) {
         return;
@@ -547,6 +847,9 @@
       if (activeNavigationController === navigationController) {
         activeNavigationController = null;
       }
+      if (currentRequestSeq === requestSeq) {
+        clearNavigationLoadingState(completed);
+      }
     }
   }
 
@@ -565,6 +868,32 @@
     event.preventDefault();
     navigate(link.href, { pushState: true });
   });
+
+  function triggerPressPrefetch(event) {
+    if (!event || !event.target || typeof event.target.closest !== "function") {
+      return;
+    }
+    if (event.isPrimary === false) {
+      return;
+    }
+    if (typeof event.button === "number" && event.button !== 0) {
+      return;
+    }
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+      return;
+    }
+    const link = event.target.closest(NAV_LINK_SELECTOR);
+    if (!isEligiblePrefetchTarget(link)) {
+      return;
+    }
+    clearPrefetchHoverTimer();
+    startPrefetch(link.href);
+  }
+
+  document.addEventListener("pointerdown", triggerPressPrefetch, { passive: true });
+  if (typeof window.PointerEvent !== "function") {
+    document.addEventListener("touchstart", triggerPressPrefetch, { passive: true });
+  }
 
   document.addEventListener("pointerover", (event) => {
     if (!event || event.pointerType === "touch" || typeof setTimeout !== "function") {

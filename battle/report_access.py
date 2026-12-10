@@ -4,7 +4,6 @@ from collections.abc import Mapping
 from typing import TYPE_CHECKING, Any
 
 from django.apps import apps
-from django.db.models import Q
 
 from guests.models import Guest
 
@@ -67,13 +66,12 @@ def _load_arena_ladder_match_for_report(report: "BattleReport"):
     if not report_id:
         return None
     ArenaLadderMatch = apps.get_model("gameplay", "ArenaLadderMatch")
-    return (
-        ArenaLadderMatch.objects.filter(
-            Q(bout_1_report_id=report_id) | Q(bout_2_report_id=report_id) | Q(bout_3_report_id=report_id)
-        )
-        .select_related("attacker_manor__user", "defender_manor__user")
-        .first()
-    )
+    base_qs = ArenaLadderMatch.objects.select_related("attacker_manor__user", "defender_manor__user")
+    for col in ("bout_1_report_id", "bout_2_report_id", "bout_3_report_id"):
+        matched = base_qs.filter(**{col: report_id}).first()
+        if matched is not None:
+            return matched
+    return None
 
 
 def _load_guild_mission_run_for_report(report: "BattleReport"):
@@ -93,13 +91,25 @@ def _load_guild_weekly_boss_attack_for_report(report: "BattleReport"):
     return GuildWeeklyBossAttack.objects.filter(battle_report=report).first()
 
 
-def _load_report_message_for_manor(report: "BattleReport", *, manor_id: int):
+def _load_report_message_for_manor(
+    report: "BattleReport",
+    *,
+    manor_id: int,
+    preloaded: Mapping[str, Any] | None = None,
+):
     report_id = getattr(report, "pk", None)
     if not report_id:
         return None
 
-    Message = apps.get_model("gameplay", "Message")
-    messages = Message.objects.filter(battle_report_id=report_id, manor_id=manor_id).order_by("-created_at", "-id")
+    if preloaded and "report_messages" in preloaded:
+        messages = preloaded["report_messages"]
+    else:
+        Message = apps.get_model("gameplay", "Message")
+        messages = list(
+            Message.objects.filter(battle_report_id=report_id, manor_id=manor_id)
+            .only("id", "title", "attachments")
+            .order_by("-created_at", "-id")[:5]
+        )
     auxiliary_titles = {"门客被俘通知", "唯一门客失去通知", "监牢俘虏被夺通知", "监牢俘虏夺取通知"}
     first_message = None
     for message in messages:
@@ -151,7 +161,13 @@ def resolve_report_raid_run(report: "BattleReport"):
     return _load_raid_run_for_report(report)
 
 
-def _resolve_guild_raid_player_side(guild_raid_run: Any, *, report: "BattleReport", manor_id: int) -> str | None:
+def _resolve_guild_raid_player_side(
+    guild_raid_run: Any,
+    *,
+    report: "BattleReport",
+    manor_id: int,
+    preloaded: Mapping[str, Any] | None = None,
+) -> str | None:
     GuildMember = apps.get_model("guilds", "GuildMember")
     if GuildMember.objects.filter(
         guild_id=guild_raid_run.defender_guild_id,
@@ -166,7 +182,7 @@ def _resolve_guild_raid_player_side(guild_raid_run: Any, *, report: "BattleRepor
     ).exists():
         return "attacker"
 
-    report_message = _load_report_message_for_manor(report, manor_id=manor_id)
+    report_message = _load_report_message_for_manor(report, manor_id=manor_id, preloaded=preloaded)
     if report_message is None:
         return None
 
@@ -216,14 +232,25 @@ def _build_arena_wheel_context(arena_wheel_bout: Any, *, manor_id: int) -> dict[
     }
 
 
-def _resolve_guild_raid_context(guild_raid_run: Any, *, report: "BattleReport", manor_id: int) -> dict[str, Any]:
-    guild_raid_player_side = _resolve_guild_raid_player_side(guild_raid_run, report=report, manor_id=manor_id)
+def _resolve_guild_raid_context(
+    guild_raid_run: Any,
+    *,
+    report: "BattleReport",
+    manor_id: int,
+    preloaded: Mapping[str, Any] | None = None,
+) -> dict[str, Any]:
+    guild_raid_player_side = _resolve_guild_raid_player_side(
+        guild_raid_run,
+        report=report,
+        manor_id=manor_id,
+        preloaded=preloaded,
+    )
     if guild_raid_player_side is None:
         guild_raid_player_side = infer_side_from_guest_ownership(report, manor_id)
     if guild_raid_player_side is None:
         if report.manor_id == manor_id:
             guild_raid_player_side = "attacker"
-        elif report.messages.filter(manor_id=manor_id).exists():
+        elif (preloaded and preloaded.get("report_messages")) or report.messages.filter(manor_id=manor_id).exists():
             guild_raid_player_side = "defender"
         else:
             guild_raid_player_side = "attacker"
@@ -253,7 +280,7 @@ def _resolve_arena_runtime_context(
 
     # Preserve the recipient's team perspective after expired wheel events are cleaned up.
     if getattr(report, "battle_type", "") == "arena":
-        report_message = _load_report_message_for_manor(report, manor_id=manor_id)
+        report_message = _load_report_message_for_manor(report, manor_id=manor_id, preloaded=cache_map)
         attachments = getattr(report_message, "attachments", None)
         wheel_snapshot = attachments.get("arena_wheel") if isinstance(attachments, dict) else None
         if isinstance(wheel_snapshot, dict) and wheel_snapshot.get("player_side") in {"attacker", "defender"}:
@@ -366,7 +393,7 @@ def resolve_report_runtime_context(
         checked_tables.add("guild_raid")
         guild_raid_run = _load_guild_raid_run_for_report(report)
         if guild_raid_run:
-            return _resolve_guild_raid_context(guild_raid_run, report=report, manor_id=manor_id)
+            return _resolve_guild_raid_context(guild_raid_run, report=report, manor_id=manor_id, preloaded=cache_map)
 
     if battle_type == "guild_mission":
         checked_tables.add("guild_mission")
@@ -379,6 +406,13 @@ def resolve_report_runtime_context(
             "player_side": "defender" if mission_run.mission.is_defense else "attacker",
             "raid_run": None,
         }
+    # 任务/常规遭遇战报过期清理 MissionRun 后不会归属到竞技/掠夺/帮会表，直接短路避免 10 表探测。
+    if battle_type in {"task", "task1", "skirmish"}:
+        if report.manor_id == manor_id:
+            return {"player_side": "attacker", "raid_run": None}
+        if cache_map.get("report_messages") or report.messages.filter(manor_id=manor_id).exists():
+            return {"player_side": "defender", "raid_run": None}
+        return {"player_side": "attacker", "raid_run": None}
 
     # 兼容历史/自定义 battle_type 战报的兜底查找链（跳过上方已查过且未命中的表）。
     raid_run = _load_raid_run_for_report(report)

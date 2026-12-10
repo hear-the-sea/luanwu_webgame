@@ -634,7 +634,9 @@ def _execute_raid_battle(run: RaidRun) -> Any:
     attacker = run.attacker
     defender = run.defender
     attacker_guests = list(
-        run.guests.select_for_update(of=lock_targets).select_related("template").prefetch_related("skills")
+        run.guests.select_for_update(of=lock_targets)
+        .select_related("template")
+        .prefetch_related("skills", "gear_items__template")
     )
     loadout = validate_battle_troop_loadout(run.troop_loadout)
     attacker_guest_ids = {guest.id for guest in attacker_guests}

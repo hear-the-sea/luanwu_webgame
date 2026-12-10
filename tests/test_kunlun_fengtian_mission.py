@@ -98,7 +98,8 @@ def test_kunlun_fengtian_tan_yaml_and_migrated_relic_exclusivity():
             "equip_chuanguoyuxi": 2,
             "equip_qilin": 2,
             "equip_qingluan": 2,
-            "equip_zhoutianxingpan": 2,
+            "equip_taixudiguan": 2,
+            "equip_wujixingxue": 2,
             "equip_chiyoujia": 1,
         },
         quantity=1,
@@ -133,12 +134,13 @@ def test_kunlun_fengtian_tan_yaml_and_migrated_relic_exclusivity():
         "ally_min": {"stats": ["force", "intellect"], "coefficient": 24},
     }
 
-    # 四件迁入至宝与三件绝版顶橙在全部活跃 v3 任务宝箱中仅由昆仑封天坛产出
+    # 迁入至宝与三件绝版顶橙在全部活跃 v3 任务宝箱中仅由昆仑封天坛产出（周天星盘下放至天工围城）
     exclusive_relics = (
         "equip_chuanguoyuxi",
         "equip_qilin",
         "equip_qingluan",
-        "equip_zhoutianxingpan",
+        "equip_taixudiguan",
+        "equip_wujixingxue",
         "equip_shandianqiulongju",
         "equip_jinjingbailongju",
         "equip_jianghuling",
@@ -188,6 +190,8 @@ def kunlun_content(db, tmp_path, monkeypatch):
         "equip_chuanguoyuxi",
         "equip_qilin",
         "equip_qingluan",
+        "equip_taixudiguan",
+        "equip_wujixingxue",
         "equip_zhoutianxingpan",
         "equip_chiyoujia",
         "dark_sword_force",

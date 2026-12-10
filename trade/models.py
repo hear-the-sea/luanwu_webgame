@@ -134,7 +134,7 @@ class MarketListing(models.Model):
             models.Index(fields=["status", "-listed_at"]),
             models.Index(fields=["item_template", "status"]),
             models.Index(fields=["seller", "status"]),
-            models.Index(fields=["expires_at", "status"]),
+            models.Index(fields=["status", "expires_at"], name="mkt_list_status_exp_idx"),
         ]
 
     def __str__(self):
@@ -375,6 +375,10 @@ class AuctionBid(models.Model):
             models.Index(fields=["slot", "manor"]),
             models.Index(fields=["manor", "status"]),
             models.Index(fields=["status", "created_at"]),
+            models.Index(
+                fields=["slot", "status", "-amount", "created_at", "id"],
+                name="auction_bid_slot_rank_idx",
+            ),
         ]
 
     def __str__(self):

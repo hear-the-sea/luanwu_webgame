@@ -34,28 +34,44 @@ def run_passives_for_timing(
     rng: Any,
     battle_engine_version: str | None = None,
 ) -> None:
-    context = {
-        "timing": timing,
-        "actor": actor,
-        "target": target,
-        "attacker_team": attacker_team,
-        "defender_team": defender_team,
-        "round_no": round_no,
-        "event_sink": event_sink,
-        "rng": rng,
-        "battle_engine_version": battle_engine_version,
-    }
+    skills = getattr(actor, "skills", None)
+    if not skills:
+        return
 
-    for skill in getattr(actor, "skills", []) or []:
+    context: dict[str, Any] | None = None
+    for skill in skills:
         # 主动技能也可附带自身的条件转换规则，无需额外占用一个被动技能。
-        if str(skill.get("kind") or "") not in {"passive", "active"}:
+        kind = skill.get("kind")
+        if kind != "passive" and kind != "active":
             continue
-        config = skill.get("passive_config") or {}
-        context["skill_key"] = str(skill.get("key") or "").strip() or "__direct__"
-        context["skill_name"] = str(skill.get("name") or "").strip()
-        for trigger in config.get("triggers") or []:
-            if str(trigger.get("timing") or "") != timing:
+        config = skill.get("passive_config")
+        if not config:
+            continue
+        triggers = config.get("triggers")
+        if not triggers:
+            continue
+        skill_key: str | None = None
+        skill_name: str | None = None
+        for trigger in triggers:
+            if trigger.get("timing") != timing:
                 continue
+            if context is None:
+                context = {
+                    "timing": timing,
+                    "actor": actor,
+                    "target": target,
+                    "attacker_team": attacker_team,
+                    "defender_team": defender_team,
+                    "round_no": round_no,
+                    "event_sink": event_sink,
+                    "rng": rng,
+                    "battle_engine_version": battle_engine_version,
+                }
+            if skill_key is None:
+                skill_key = str(skill.get("key") or "").strip() or "__direct__"
+                skill_name = str(skill.get("name") or "").strip()
+            context["skill_key"] = skill_key
+            context["skill_name"] = skill_name
             if not conditions_match(trigger.get("conditions") or {}, context):
                 continue
             if not _trigger_chance_matches(trigger, rng):

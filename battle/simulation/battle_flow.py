@@ -11,7 +11,21 @@ from typing import TYPE_CHECKING, Any, Dict, List, Tuple
 
 from django.utils import timezone
 
+from ..arena_coop import try_trigger_arena_coop_pre_action_heal
+from ..modifier_lifecycle import clear_action_modifiers
+from ..passives import run_passives_for_timing
 from ..random_context import CURRENT_BATTLE_ENGINE_VERSION
+from ..status_manager import try_trigger_battle_heal_on_action
+from ..support_effects import (
+    capture_active_support_effects,
+    check_liangzhu_butterfly_triggers,
+    consume_active_support_effects,
+)
+from ..utils.status_effects import (
+    capture_active_status_effects,
+    consume_active_status_effects,
+    handle_pre_action_status,
+)
 from .attack_execution import perform_attack
 from .constants import MAX_ALLOWED_PRIORITY, MIN_ALLOWED_PRIORITY
 from .report_state import snapshot_round_lineups, snapshot_unit_state
@@ -235,17 +249,6 @@ def _execute_actor_turn(
     events: List[Dict[str, Any]],
     battle_engine_version: str,
 ) -> None:
-    from ..arena_coop import try_trigger_arena_coop_pre_action_heal
-    from ..modifier_lifecycle import clear_action_modifiers
-    from ..passives import run_passives_for_timing
-    from ..status_manager import try_trigger_battle_heal_on_action
-    from ..support_effects import capture_active_support_effects, consume_active_support_effects
-    from ..utils.status_effects import (
-        capture_active_status_effects,
-        consume_active_status_effects,
-        handle_pre_action_status,
-    )
-
     if actor.hp <= 0:
         return
     active_statuses = capture_active_status_effects(actor)
@@ -254,7 +257,8 @@ def _execute_actor_turn(
     if handle_pre_action_status(actor, events):
         consume_active_status_effects(actor, active_statuses)
         consume_active_support_effects(actor, active_support)
-        clear_action_modifiers(attacker_team + defender_team)
+        clear_action_modifiers(attacker_team)
+        clear_action_modifiers(defender_team)
         return
     passive_events: List[Dict[str, Any]] = []
     run_passives_for_timing(
@@ -297,8 +301,6 @@ def _execute_actor_turn(
         event_sink=passive_events,
         rng=rng,
     )
-    from ..support_effects import check_liangzhu_butterfly_triggers
-
     passive_events.extend(
         check_liangzhu_butterfly_triggers(
             attacker_team,
@@ -309,7 +311,8 @@ def _execute_actor_turn(
     _append_passive_events(events, passive_events)
     consume_active_status_effects(actor, active_statuses)
     consume_active_support_effects(actor, active_support)
-    clear_action_modifiers(attacker_team + defender_team)
+    clear_action_modifiers(attacker_team)
+    clear_action_modifiers(defender_team)
 
 
 def _resolve_standard_round(

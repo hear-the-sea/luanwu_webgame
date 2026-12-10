@@ -273,9 +273,19 @@ def dispatch_locked(
     opening = npc_opening_profile(season, snapshots, 1, run_result["npc_level"])
     if opening:
         run_result["npc_opening"] = opening
+    from ..technology import get_march_speed_bonus
+
     minimum_travel = scale_duration(exp["minimum_travel_seconds"], minimum=1)
     base_travel = exp.get("mode_travel_seconds", {}).get(mode, exp["travel_seconds"][key])
-    travel = max(minimum_travel, travel_time_seconds(base_travel, guests, loadout))
+    travel = max(
+        minimum_travel,
+        travel_time_seconds(
+            base_travel,
+            guests,
+            loadout,
+            march_speed_bonus=get_march_speed_bonus(member.manor),
+        ),
+    )
     if mode == "transport":
         run_result["transport_seconds"] = scale_duration(exp["transport_seconds"], minimum=1)
     from .site_benefits import gate_march_bonus, season_travel_seconds
@@ -922,19 +932,22 @@ def _fight(
         attacker_manor_id=run.member.manor_id,
         defender_manor_id=defender.member.manor_id if defender else None,
     )
+    losses_updated = False
     if tower:
         tower_result = settle_tower_support_locked(site, report, tower)
         report.losses = {
             **report.losses,
             "season_effects": {**report.losses.get("season_effects", {}), "tower": tower_result},
         }
-        report.save(update_fields=["losses"])
+        losses_updated = True
     if gate:
         gate_result = settle_gate_locked(site, report, gate)
         report.losses = {
             **report.losses,
             "season_effects": {**report.losses.get("season_effects", {}), "gate": gate_result},
         }
+        losses_updated = True
+    if losses_updated:
         report.save(update_fields=["losses"])
     _apply_side(run, report, "attacker", now)
     if not waves:

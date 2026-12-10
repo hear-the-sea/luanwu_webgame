@@ -37,6 +37,7 @@ def load_locked_mission_run(*, mission_run_model: Any, run_pk: int):
     return (
         mission_run_model.objects.select_for_update(of=self_lock_targets())
         .select_related("mission", "manor", "battle_report")
+        .defer("battle_report__rounds", "battle_report__rounds_compressed")
         .prefetch_related("guests")
         .filter(pk=run_pk)
         .first()

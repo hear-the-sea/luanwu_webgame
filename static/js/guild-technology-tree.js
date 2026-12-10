@@ -315,6 +315,16 @@
     if (routeKey) selectRoute(routeKey);
     requestedNode.click();
   }
+  const handleResize = () => {
+    if (!trees.some((tree) => tree.isConnected)) {
+      window.removeEventListener("resize", handleResize);
+      return;
+    }
+    scheduleLayout();
+  };
   scheduleLayout();
-  window.addEventListener("resize", scheduleLayout, { passive: true });
+  window.addEventListener("resize", handleResize, { passive: true });
+  document.addEventListener("partial-nav:started", () => {
+    window.removeEventListener("resize", handleResize);
+  }, { once: true });
 })();

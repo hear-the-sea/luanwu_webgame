@@ -18,6 +18,9 @@
   let marketCountdownElements = [];
   let auctionCountdownElement = null;
   let auctionRemaining = -1;
+  let auctionLastTickAt = 0;
+  let auctionLastText = null;
+  let auctionLastColor = null;
   const marketCountdownState = new WeakMap();
 
   function stopCountdownTimerIfIdle() {
@@ -35,6 +38,9 @@
     marketCountdownElements = [];
     auctionCountdownElement = null;
     auctionRemaining = -1;
+    auctionLastTickAt = 0;
+    auctionLastText = null;
+    auctionLastColor = null;
     stopCountdownTimerIfIdle();
   }
 
@@ -134,31 +140,57 @@
     }
   }
 
-  function updateAuctionCountdown() {
+  function updateAuctionCountdown(isInitial) {
     const countdownElement = auctionCountdownElement;
     if (!countdownElement || !countdownElement.isConnected) {
       auctionCountdownElement = null;
       auctionRemaining = -1;
+      auctionLastTickAt = 0;
+      auctionLastText = null;
+      auctionLastColor = null;
       stopCountdownTimerIfIdle();
       return;
     }
 
-    countdownElement.textContent = tradeCore.formatAuctionCountdown(auctionRemaining);
-    countdownElement.style.color =
+    const nowMs = Date.now();
+    if (!isInitial) {
+      const elapsedSeconds = auctionLastTickAt > 0 ? Math.floor((nowMs - auctionLastTickAt) / 1000) : 0;
+      const step = elapsedSeconds >= 1 ? elapsedSeconds : 1;
+      auctionRemaining = Math.max(0, auctionRemaining - step);
+    }
+    auctionLastTickAt = nowMs;
+
+    const text = tradeCore.formatAuctionCountdown(auctionRemaining);
+    if (auctionLastText !== text) {
+      countdownElement.textContent = text;
+      auctionLastText = text;
+    }
+    const color =
       auctionRemaining <= 0
         ? "var(--text-muted)"
         : auctionRemaining < ONE_HOUR_SECONDS
           ? "#FF6B6B"
           : "var(--text-secondary)";
-    auctionRemaining -= 1;
+    if (auctionLastColor !== color) {
+      countdownElement.style.color = color;
+      auctionLastColor = color;
+    }
+    if (auctionRemaining <= 0) {
+      auctionCountdownElement = null;
+      auctionLastTickAt = 0;
+      stopCountdownTimerIfIdle();
+    }
   }
 
   function tickCountdowns() {
+    if (document.visibilityState === "hidden") {
+      return;
+    }
     if (marketCountdownRoot) {
       updateMarketCountdowns();
     }
     if (auctionCountdownElement) {
-      updateAuctionCountdown();
+      updateAuctionCountdown(false);
     }
   }
 
@@ -182,6 +214,9 @@
     if (!countdownElement) {
       auctionCountdownElement = null;
       auctionRemaining = -1;
+      auctionLastTickAt = 0;
+      auctionLastText = null;
+      auctionLastColor = null;
       stopCountdownTimerIfIdle();
       return;
     }
@@ -190,13 +225,19 @@
     if (remaining < 0) {
       auctionCountdownElement = null;
       auctionRemaining = -1;
+      auctionLastTickAt = 0;
+      auctionLastText = null;
+      auctionLastColor = null;
       stopCountdownTimerIfIdle();
       return;
     }
 
     auctionCountdownElement = countdownElement;
     auctionRemaining = remaining;
-    updateAuctionCountdown();
+    auctionLastTickAt = Date.now();
+    auctionLastText = null;
+    auctionLastColor = null;
+    updateAuctionCountdown(true);
     if (auctionCountdownElement) {
       ensureCountdownTimer();
     }

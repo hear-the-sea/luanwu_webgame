@@ -43,7 +43,7 @@
     </section>
 
     {% if current_mode == 'synthesize' %}
-        <p class="production-option-detail">装备绑定由实际使用的图纸决定，优先消耗绑定图纸；其他材料的绑定不影响产物，无需图纸的装备为非绑定。</p>
+        <p class="production-option-detail">装备绑定由实际使用的图纸与装备底材决定，优先消耗绑定图纸或底材；其余普通材料的绑定不影响产物，无需图纸的装备为非绑定。</p>
         {% if active_forgings %}
         <section class="production-panel production-queue-panel">
             <div class="production-panel-heading">

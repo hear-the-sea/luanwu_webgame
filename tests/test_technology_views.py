@@ -23,8 +23,8 @@ class TestTechnologyViews:
         content = response.content.decode("utf-8")
         assert 'class="tw-building-headline"' in content
         assert "等级 0 /" in content
-        assert "当前效果" not in content
-        assert "升级后" not in content
+        assert "当前效果" in content
+        assert "下级效果" in content
         assert "小时" in content and "分钟" in content
 
     def test_technology_martial_tab(self, manor_with_user):
@@ -34,8 +34,8 @@ class TestTechnologyViews:
         assert response.status_code == 200
         assert response.context["current_tab"] == "martial"
         content = response.content.decode("utf-8")
-        assert "当前效果" not in content
-        assert "升级后" not in content
+        assert "当前效果" in content
+        assert "下级效果" in content
         assert "小时" in content and "分钟" in content
 
     def test_dao_armor_break_is_visible_and_researchable(self, manor_with_user):

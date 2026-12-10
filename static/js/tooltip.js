@@ -288,8 +288,17 @@
             requestUpdate();
         }
 
+        const boundListeners = [];
+        function addManagedListener(target, type, handler, listenerOptions) {
+            if (!target || typeof target.addEventListener !== 'function') {
+                return;
+            }
+            target.addEventListener(type, handler, listenerOptions);
+            boundListeners.push([target, type, handler, listenerOptions]);
+        }
+
         if (config.enableHover) {
-            document.addEventListener('mouseover', function(event) {
+            addManagedListener(document, 'mouseover', function(event) {
                 if (eventTargetMatchesIgnore(event.target, config.ignoreSelector)) {
                     return;
                 }
@@ -300,7 +309,7 @@
             });
 
             if (config.trackPointer) {
-                document.addEventListener('mousemove', throttle(function(event) {
+                addManagedListener(document, 'mousemove', throttle(function(event) {
                     if (eventTargetMatchesIgnore(event.target, config.ignoreSelector)) {
                         return;
                     }
@@ -312,7 +321,7 @@
                 }, 32));
             }
 
-            document.addEventListener('mouseout', function(event) {
+            addManagedListener(document, 'mouseout', function(event) {
                 const cell = event.target?.closest?.(config.cellSelector);
                 if (cell && cell === activeCell && (!event.relatedTarget || !cell.contains(event.relatedTarget))) {
                     clearActiveCell();
@@ -321,7 +330,7 @@
         }
 
         if (config.enableTouch) {
-            document.addEventListener('click', function(event) {
+            addManagedListener(document, 'click', function(event) {
                 if (eventTargetMatchesIgnore(event.target, config.ignoreSelector)) {
                     return;
                 }
@@ -358,20 +367,39 @@
             }
         }, 16);
 
-        root.addEventListener('scroll', handleScroll, { passive: true });
-        document.addEventListener('scroll', handleScroll, { passive: true, capture: true });
+        // capture: true 在 document 上同时捕获窗口与嵌套容器滚动，避免重复绑定 window.scroll
+        addManagedListener(document, 'scroll', handleScroll, { passive: true, capture: true });
 
-        root.addEventListener('resize', throttle(function() {
+        addManagedListener(root, 'resize', throttle(function() {
             if (activeCell) {
                 requestUpdate();
             }
         }, 100));
 
-        document.addEventListener('keydown', function(event) {
+        addManagedListener(document, 'keydown', function(event) {
             if (event.key === 'Escape' && activeCell) {
                 clearActiveCell();
             }
         });
+
+        function teardown() {
+            if (rafId && typeof cancelAnimationFrame === 'function') {
+                cancelAnimationFrame(rafId);
+                rafId = null;
+            }
+            clearActiveCell();
+            boundListeners.forEach(function(entry) {
+                const [target, type, handler, listenerOptions] = entry;
+                if (typeof target.removeEventListener === 'function') {
+                    target.removeEventListener(type, handler, listenerOptions);
+                }
+            });
+            boundListeners.length = 0;
+            delete tooltipRegistry[config.key];
+        }
+
+        addManagedListener(document, 'partial-nav:started', teardown, { once: true });
+        return teardown;
     }
 
     return {

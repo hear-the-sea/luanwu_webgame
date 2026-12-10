@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import copy
+import logging
 import random
 from datetime import datetime
 from datetime import timezone as dt_timezone
@@ -37,6 +38,8 @@ from .guild_missions import get_guild_mission_week_bounds
 from .utils import lock_active_member_for_guild
 from .warehouse import add_item_to_warehouse
 from .weekly_boss_rules import get_boss_stage_config, load_guild_weekly_boss_rules
+
+logger = logging.getLogger(__name__)
 
 
 def _filter_existing_bound_items(raw_items: dict[str, Any] | None) -> dict[str, int]:
@@ -158,6 +161,66 @@ def _grant_weekly_boss_race_rewards_locked(
             break
 
 
+WEEKLY_BOSS_RACE_CACHE_TTL = 20
+
+
+def weekly_boss_race_cache_key(cycle_id: int) -> str:
+    return f"guilds:weekly_boss:race_top20:v1:{int(cycle_id)}"
+
+
+def invalidate_weekly_boss_race_cache(cycle_id: int | None) -> None:
+    if not cycle_id:
+        return
+    from django.core.cache import cache
+
+    from core.utils.cache_resilience import best_effort_cache_delete
+
+    best_effort_cache_delete(
+        cache,
+        weekly_boss_race_cache_key(int(cycle_id)),
+        logger=logger,
+        component="weekly_boss_race",
+    )
+
+
+def get_weekly_boss_race_top20(cycle_id: int) -> list[dict[str, Any]]:
+    """读取周常讨伐全服前 20 竞速榜（带 20 秒短缓存，并在出刀后自动失效）。"""
+    from django.core.cache import cache
+
+    from core.utils.infrastructure import CACHE_INFRASTRUCTURE_EXCEPTIONS
+
+    cache_key = weekly_boss_race_cache_key(cycle_id)
+    try:
+        cached = cache.get(cache_key)
+        if isinstance(cached, list):
+            return cached
+    except CACHE_INFRASTRUCTURE_EXCEPTIONS:
+        logger.debug("weekly boss race cache get failed: cycle_id=%s", cycle_id, exc_info=True)
+
+    rows = [
+        {
+            "guild_id": int(inst.guild_id),
+            "guild_name": inst.guild.name,
+            "cleared_stages": int(inst.cleared_stages),
+            "total_damage_dealt": int(inst.total_damage_dealt),
+        }
+        for inst in (
+            GuildWeeklyBossInstance.objects.filter(
+                cycle_id=cycle_id,
+                guild__is_active=True,
+                total_damage_dealt__gt=0,
+            )
+            .select_related("guild")
+            .order_by("-cleared_stages", F("cleared_at").asc(nulls_last=True), "-total_damage_dealt", "guild_id")[:20]
+        )
+    ]
+    try:
+        cache.set(cache_key, rows, timeout=WEEKLY_BOSS_RACE_CACHE_TTL)
+    except CACHE_INFRASTRUCTURE_EXCEPTIONS:
+        logger.debug("weekly boss race cache set failed: cycle_id=%s", cycle_id, exc_info=True)
+    return rows
+
+
 def _settle_weekly_boss_instance_atomic(
     *,
     cycle_id: int,
@@ -168,6 +231,7 @@ def _settle_weekly_boss_instance_atomic(
     race_rewards: list[dict[str, Any]],
     by_stages: dict[str, Any],
     top_bonus_cfg: dict[str, Any],
+    known_settled_user_ids: set[int] | None = None,
 ) -> None:
     """阶段 B：按帮会拆分短事务，严格遵循 Manor(pk ASC) -> Guild -> GuildWeeklyBossInstance 锁序。"""
     candidate_manor_ids = sorted(
@@ -212,16 +276,27 @@ def _settle_weekly_boss_instance_atomic(
                 )
 
                 # 2. 帮内参与成员按伤害占比分红（邮件发放银两/道具 + 角斗币直接入账；每人每周期仅领一份分红）
-                settled_user_ids = {
-                    int(uid)
-                    for uid in GuildWeeklyBossAttack.objects.filter(
-                        instance__cycle_id=cycle_id,
-                        instance__dividend_settled=True,
-                        instance__guild__is_active=True,
+                candidate_user_ids = [int(row["user_id"]) for row in raw_damage_rows]
+                unchecked_user_ids = (
+                    [uid for uid in candidate_user_ids if uid not in known_settled_user_ids]
+                    if known_settled_user_ids is not None
+                    else candidate_user_ids
+                )
+                settled_user_ids: set[int] = (
+                    set(known_settled_user_ids) if known_settled_user_ids is not None else set()
+                )
+                if unchecked_user_ids:
+                    settled_user_ids.update(
+                        int(uid)
+                        for uid in GuildWeeklyBossAttack.objects.filter(
+                            user_id__in=unchecked_user_ids,
+                            instance__cycle_id=cycle_id,
+                            instance__dividend_settled=True,
+                            instance__guild__is_active=True,
+                        )
+                        .exclude(instance_id=locked_instance.pk)
+                        .values_list("user_id", flat=True)
                     )
-                    .exclude(instance_id=locked_instance.pk)
-                    .values_list("user_id", flat=True)
-                }
                 damage_rows = [row for row in raw_damage_rows if int(row["user_id"]) not in settled_user_ids]
                 if damage_rows:
                     stage_pool = by_stages.get(str(locked_instance.cleared_stages)) or by_stages.get("0") or {}
@@ -237,6 +312,7 @@ def _settle_weekly_boss_instance_atomic(
                         min_amount=int(stage_pool.get("min_silver") or 20000),
                     )
                     messages_payload: list[dict[str, Any]] = []
+                    coin_updated_manors: list[Manor] = []
                     for member_rank, row in enumerate(damage_rows, start=1):
                         manor_obj = manors_map.get(int(row["manor_id"]))
                         if manor_obj is None:
@@ -244,7 +320,8 @@ def _settle_weekly_boss_instance_atomic(
                         coins = coin_shares.get(manor_obj.pk, 0)
                         silver = silver_shares.get(manor_obj.pk, 0)
                         if coins > 0:
-                            Manor.objects.filter(pk=manor_obj.pk).update(arena_coins=F("arena_coins") + coins)
+                            manor_obj.arena_coins = int(manor_obj.arena_coins or 0) + coins
+                            coin_updated_manors.append(manor_obj)
                         bonus_items = (
                             _filter_existing_bound_items(top_bonus_cfg.get(str(member_rank)))
                             if locked_instance.cleared_stages >= 1
@@ -268,10 +345,14 @@ def _settle_weekly_boss_instance_atomic(
                                 "attachments": attachments,
                             }
                         )
+                    if coin_updated_manors:
+                        Manor.objects.bulk_update(coin_updated_manors, ["arena_coins"])
                     if messages_payload:
                         from gameplay.services.utils.messages import bulk_create_messages
 
                         bulk_create_messages(messages_payload)
+                if known_settled_user_ids is not None:
+                    known_settled_user_ids.update(int(row["user_id"]) for row in raw_damage_rows)
 
             locked_instance.final_rank = rank_idx
             locked_instance.dividend_settled = True
@@ -304,6 +385,7 @@ def settle_due_weekly_boss_cycles(*, now: datetime | None = None) -> int:
         by_stages = dividend_cfg.get("by_cleared_stages") or {}
         top_bonus_cfg = dividend_cfg.get("top_member_bonus_items") or {}
 
+        known_settled_user_ids: set[int] = set()
         for instance_id, guild_id, rank_idx in frozen_rows:
             _settle_weekly_boss_instance_atomic(
                 cycle_id=cycle_id,
@@ -314,6 +396,7 @@ def settle_due_weekly_boss_cycles(*, now: datetime | None = None) -> int:
                 race_rewards=race_rewards,
                 by_stages=by_stages,
                 top_bonus_cfg=top_bonus_cfg,
+                known_settled_user_ids=known_settled_user_ids,
             )
 
         with transaction.atomic():
@@ -786,6 +869,8 @@ def execute_weekly_boss_attack(
                 "cleared_at",
             ]
         )
+        cycle_id_for_cache = int(cycle.pk)
+        transaction.on_commit(lambda: invalidate_weekly_boss_race_cache(cycle_id_for_cache))
 
         attack = GuildWeeklyBossAttack.objects.create(
             instance=locked_instance,

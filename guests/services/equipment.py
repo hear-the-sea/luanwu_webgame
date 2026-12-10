@@ -152,29 +152,34 @@ def return_guest_gear_to_inventory_locked(manor: Manor, guest: Guest) -> int:
     slots: set[str] = set()
     updates: set[str] = set()
     returned_count = 0
-    for gear in gear_items:
-        remove_extra_stats_from_guest(guest, gear.template, updates)
-
-        slots.add(gear.template.slot)
-        if is_virtual_manor:
-            gear.delete()
-            continue
-
-        item_template = ItemTemplate.objects.filter(key=gear.template.key).first()
-        if not item_template:
-            raise ItemNotFoundError("找不到对应的装备模板，无法返还库存")
-
-        gear.guest = None
-        gear.inventory_backed = True
-        gear.save(update_fields=["guest", "inventory_backed"])
-        inventory_core.add_item_to_inventory_locked(
-            manor,
-            item_template.key,
-            1,
-            template=item_template,
-            is_bound=gear.is_bound,
-        )
-        returned_count += 1
+    if gear_items and is_virtual_manor:
+        for gear in gear_items:
+            remove_extra_stats_from_guest(guest, gear.template, updates)
+            slots.add(gear.template.slot)
+        GearItem.objects.filter(pk__in=[gear.pk for gear in gear_items]).delete()
+    elif gear_items:
+        gear_keys = {gear.template.key for gear in gear_items}
+        templates_by_key = ItemTemplate.objects.in_bulk(gear_keys, field_name="key")
+        returned_gears: list[GearItem] = []
+        for gear in gear_items:
+            remove_extra_stats_from_guest(guest, gear.template, updates)
+            slots.add(gear.template.slot)
+            item_template = templates_by_key.get(gear.template.key)
+            if not item_template:
+                raise ItemNotFoundError("找不到对应的装备模板，无法返还库存")
+            gear.guest = None
+            gear.inventory_backed = True
+            returned_gears.append(gear)
+            inventory_core.add_item_to_inventory_locked(
+                manor,
+                item_template.key,
+                1,
+                template=item_template,
+                is_bound=gear.is_bound,
+            )
+            returned_count += 1
+        if returned_gears:
+            GearItem.objects.bulk_update(returned_gears, ["guest", "inventory_backed"])
 
     previous_set_bonus = normalize_active_set_bonus(guest.gear_set_bonus)
     if previous_set_bonus:
@@ -217,21 +222,26 @@ def _clear_replaced_items(
     *,
     allow_virtual_discard: bool = False,
 ) -> None:
+    if not existing_items:
+        return
+    if allow_virtual_discard:
+        # 虚拟玩家替换装备统一销毁虚拟投影实例，严禁回流到真实仓库产生可被掠夺的免费装备。
+        for item in existing_items:
+            apply_template_stats_to_guest(guest, item.template, -1, updates)
+            updates.update({"attack_bonus", "defense_bonus"})
+        GearItem.objects.filter(pk__in=[item.pk for item in existing_items]).delete()
+        return
+
+    templates_by_key = ItemTemplate.objects.in_bulk(
+        {item.template.key for item in existing_items},
+        field_name="key",
+    )
     for item in existing_items:
         apply_template_stats_to_guest(guest, item.template, -1, updates)
         updates.update({"attack_bonus", "defense_bonus"})
-        item.guest = None
-        item.save(update_fields=["guest"])
-
-        if allow_virtual_discard:
-            # 虚拟玩家替换装备统一销毁虚拟投影实例，严禁回流到真实仓库产生可被掠夺的免费装备。
-            item.delete()
-            continue
-
-        item_template = ItemTemplate.objects.filter(key=item.template.key).first()
+        item_template = templates_by_key.get(item.template.key)
         if not item_template:
             raise ItemNotFoundError("找不到对应的装备模板，无法返还库存")
-
         inventory_core.add_item_to_inventory_locked(
             manor,
             item_template.key,
@@ -239,8 +249,9 @@ def _clear_replaced_items(
             template=item_template,
             is_bound=item.is_bound,
         )
+        item.guest = None
         item.inventory_backed = True
-        item.save(update_fields=["inventory_backed"])
+    GearItem.objects.bulk_update(existing_items, ["guest", "inventory_backed"])
 
 
 def _require_atomic_block(name: str) -> None:
@@ -328,12 +339,12 @@ def _apply_gear_to_locked_guest(
     gear.save(update_fields=["guest", "inventory_backed", "is_bound"])
 
     apply_template_stats_to_guest(guest, gear.template, +1, updates)
-    guest.save(update_fields=list(updates))
-    apply_set_bonuses(guest)
+    apply_set_bonuses(guest, persist=False, updates_out=updates)
 
     if guest.current_hp > guest.max_hp:
         guest.current_hp = guest.max_hp
-        guest.save(update_fields=["current_hp"])
+        updates.add("current_hp")
+    guest.save(update_fields=list(updates))
 
     _schedule_gear_options_cache_clear(guest.manor_id, slots={resolved_slot})
     return gear
@@ -468,7 +479,7 @@ def unequip_guest_item(gear: GearItem, guest: Guest, *, allow_injured: bool = Fa
         pk=guest.pk,
         manor_id=locked_manor.pk,
     )
-    gear = GearItem.objects.select_for_update().get(pk=gear.pk)
+    gear = GearItem.objects.select_for_update(of=self_lock_targets()).select_related("template").get(pk=gear.pk)
     allowed_statuses = {GuestStatus.IDLE}
     if allow_injured:
         allowed_statuses.add(GuestStatus.INJURED)
@@ -489,12 +500,12 @@ def unequip_guest_item(gear: GearItem, guest: Guest, *, allow_injured: bool = Fa
     gear.guest = None
     gear.inventory_backed = True
     gear.save(update_fields=["guest", "inventory_backed"])
-    guest.save(update_fields=list(updates))
-    apply_set_bonuses(guest)
+    apply_set_bonuses(guest, persist=False, updates_out=updates)
 
     if guest.current_hp > guest.max_hp:
         guest.current_hp = guest.max_hp
-        guest.save(update_fields=["current_hp"])
+        updates.add("current_hp")
+    guest.save(update_fields=list(updates))
 
     inventory_core.add_item_to_inventory_locked(
         locked_manor,

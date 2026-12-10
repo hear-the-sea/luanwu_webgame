@@ -170,11 +170,13 @@
                                 <input type="checkbox" name="guest_ids" value="{{ row.guest.id }}" class="boss-guest-checkbox" data-capacity="{{ row.troop_capacity }}"{% if row.used_today %} data-locked-today="1"{% endif %}{% if row.disabled %} disabled data-unavailable="1"{% endif %}>
                                 <span class="tw-raid-guest-card">
                                     <span class="tw-guest-avatar">
-                                        {% if row.guest.avatar_url %}
-                                        <img src="{{ row.guest.avatar_url }}" width="34" height="34" alt="{{ row.guest.display_name }}" loading="lazy" decoding="async">
+                                        {% with avatar_url=row.guest.avatar_url %}
+                                        {% if avatar_url %}
+                                        <img src="{{ avatar_url }}" width="34" height="34" alt="{{ row.guest.display_name }}" loading="lazy" decoding="async">
                                         {% else %}
                                         <span class="tw-avatar-placeholder">{{ row.guest.display_name|slice:":1" }}</span>
                                         {% endif %}
+                                        {% endwith %}
                                     </span>
                                     <span class="tw-guest-details">
                                         <span class="tw-guest-info-row">

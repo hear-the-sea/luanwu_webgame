@@ -17,7 +17,13 @@ def normalize_mission_loadout(raw: Dict[str, int] | None) -> Dict[str, int]:
     return normalize_loadout_util(raw, templates)
 
 
-def travel_time_seconds(base_time: int, guests, troop_loadout: Dict[str, int]) -> int:
+def travel_time_seconds(
+    base_time: int,
+    guests,
+    troop_loadout: Dict[str, int],
+    *,
+    march_speed_bonus: float = 0.0,
+) -> int:
     from battle.troops import load_troop_templates
 
     from ...utils.resource_calculator import calculate_travel_time
@@ -25,5 +31,11 @@ def travel_time_seconds(base_time: int, guests, troop_loadout: Dict[str, int]) -
     templates = load_troop_templates()
     if not templates and troop_loadout:
         raise AssertionError("mission troop templates must not be empty")
-    travel_seconds = calculate_travel_time(base_time, guests, troop_loadout, templates)
+    travel_seconds = calculate_travel_time(
+        base_time,
+        guests,
+        troop_loadout,
+        templates,
+        march_speed_bonus=march_speed_bonus,
+    )
     return scale_duration(travel_seconds, minimum=1)

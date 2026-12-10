@@ -7,7 +7,7 @@ from datetime import datetime
 from typing import Any
 
 from django.db import IntegrityError, transaction
-from django.db.models import Sum
+from django.db.models import Count, Q, Sum
 from django.utils import timezone
 
 import guilds.constants as guild_constants
@@ -508,10 +508,11 @@ def cancel_pending_exchange_requests_for_guild_locked(
 
 def get_pending_exchange_request_counts(guild: Guild, member: GuildMember) -> tuple[int, int]:
     """返回 (全帮待审批数, 当前成员待审批数)。"""
-    base_qs = GuildExchangeRequest.objects.filter(guild=guild, status="pending")
-    guild_pending = base_qs.count()
-    my_pending = base_qs.filter(member=member).count()
-    return guild_pending, my_pending
+    counts = GuildExchangeRequest.objects.filter(guild=guild, status="pending").aggregate(
+        guild_pending=Count("id"),
+        my_pending=Count("id", filter=Q(member=member)),
+    )
+    return int(counts["guild_pending"] or 0), int(counts["my_pending"] or 0)
 
 
 def resolve_live_stock_map(guild: Guild, item_keys: set[str]) -> dict[str, int]:

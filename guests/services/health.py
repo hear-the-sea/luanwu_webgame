@@ -301,6 +301,122 @@ def recover_guest_hp(
         schedule_resumed_guest_training(guest, source="injury_recovery")
 
 
+def recover_guests_hp_batch(
+    guests: list[Guest],
+    now: datetime | None = None,
+    *,
+    skip_full_hp_timestamp_write: bool = True,
+) -> None:
+    """战前批量结算多名门客的自然回血，跳过满血非重伤门客的无意义 UPDATE 并合并批量写库。"""
+    if not guests:
+        return
+    current_time = now or timezone.now()
+    candidates: list[Guest] = []
+    for guest in guests:
+        if not getattr(guest, "pk", None):
+            continue
+        is_injured = guest.status == GuestStatus.INJURED
+        if skip_full_hp_timestamp_write and not is_injured and guest.current_hp >= guest.max_hp:
+            continue
+        candidates.append(guest)
+    if not candidates:
+        return
+
+    from core.config import BuildingKeys
+    from gameplay.models import Building
+
+    manor_ids = {int(guest.manor_id) for guest in candidates if getattr(guest, "manor_id", None)}
+    bathhouse_levels = (
+        dict(
+            Building.objects.filter(
+                manor_id__in=manor_ids,
+                building_type__key=BuildingKeys.BATHHOUSE,
+            ).values_list("manor_id", "level")
+        )
+        if manor_ids
+        else {}
+    )
+    hp_multipliers = {mid: 1.0 + int(bathhouse_levels.get(mid, 0) or 0) * 0.10 for mid in manor_ids}
+
+    dirty_guests: list[Guest] = []
+    dirty_fields: set[str] = set()
+    resumed_guests: list[Guest] = []
+    for guest in candidates:
+        last = guest.last_hp_recovery_at or guest.created_at or current_time
+        injury_decay_intervals = apply_injury_loyalty_decay(guest, now=current_time)
+        loyalty_fields = ["loyalty", "injury_loyalty_processed_at"] if injury_decay_intervals > 0 else []
+        if guest.current_hp >= guest.max_hp:
+            local_fields = list(loyalty_fields)
+            resumed_training = False
+            if last != current_time:
+                guest.last_hp_recovery_at = current_time
+                local_fields.append("last_hp_recovery_at")
+            if guest.status == GuestStatus.INJURED:
+                transition = prepare_guest_status_transition(
+                    guest, status_after_injury_recovery(guest), now=current_time
+                )
+                resumed_training = transition.resumed_training
+                local_fields.extend(GUEST_STATUS_UPDATE_FIELDS)
+                clear_injury_loyalty_decay(guest)
+                if "injury_loyalty_processed_at" not in local_fields:
+                    local_fields.append("injury_loyalty_processed_at")
+            if local_fields:
+                dirty_guests.append(guest)
+                dirty_fields.update(local_fields)
+            if resumed_training:
+                resumed_guests.append(guest)
+            continue
+
+        elapsed = (current_time - last).total_seconds()
+        if elapsed < TimeConstants.HP_RECOVERY_INTERVAL:
+            if loyalty_fields:
+                dirty_guests.append(guest)
+                dirty_fields.update(loyalty_fields)
+            continue
+
+        per_second = max(1, (guest.max_hp - 1) / TimeConstants.HP_FULL_RECOVERY_TIME)
+        resolved_hp_multiplier = (
+            hp_multipliers.get(int(guest.manor_id), 1.0) if getattr(guest, "manor_id", None) else 1.0
+        )
+        guest.current_hp, intervals = _guest_health_rules.compute_recovered_hp(
+            current_hp=guest.current_hp,
+            max_hp=guest.max_hp,
+            elapsed_seconds=elapsed,
+            recovery_interval_seconds=TimeConstants.HP_RECOVERY_INTERVAL,
+            scaled_recovery_per_second=scale_value(per_second),
+            hp_multiplier=resolved_hp_multiplier,
+            is_injured=guest.status == GuestStatus.INJURED,
+            injured_recovery_rate_factor=INJURED_RECOVERY_RATE_FACTOR,
+        )
+        if intervals <= 0:
+            if loyalty_fields:
+                dirty_guests.append(guest)
+                dirty_fields.update(loyalty_fields)
+            continue
+        guest.last_hp_recovery_at = last + timedelta(seconds=intervals * TimeConstants.HP_RECOVERY_INTERVAL)
+        local_fields = ["current_hp", "last_hp_recovery_at", *loyalty_fields]
+        resumed_training = False
+        if guest.status == GuestStatus.INJURED and _guest_health_rules.should_clear_injured_status(
+            current_hp=guest.current_hp,
+            max_hp=guest.max_hp,
+        ):
+            transition = prepare_guest_status_transition(guest, status_after_injury_recovery(guest), now=current_time)
+            resumed_training = transition.resumed_training
+            local_fields.extend(GUEST_STATUS_UPDATE_FIELDS)
+            clear_injury_loyalty_decay(guest)
+            if "injury_loyalty_processed_at" not in local_fields:
+                local_fields.append("injury_loyalty_processed_at")
+        dirty_guests.append(guest)
+        dirty_fields.update(local_fields)
+        if resumed_training:
+            resumed_guests.append(guest)
+
+    if dirty_guests and dirty_fields:
+        Guest.objects.bulk_update(dirty_guests, sorted(dirty_fields))
+    for guest in resumed_guests:
+        schedule_resumed_guest_training(guest, source="injury_recovery")
+
+
 @transaction.atomic
 def recover_guest_hp_for_guest(
     guest_id: int,

@@ -157,6 +157,20 @@ def get_blueprint_synthesis_options(
     if not recipes:
         return []
 
+    # 先检查玩家仓库实际拥有的图纸，零图纸直接短路，避免无条件拉取全量 38 套配方模板与词缀展开查询。
+    blueprint_keys = {recipe["blueprint_key"] for recipe in recipes}
+    owned_blueprint_keys = set(
+        InventoryItem.objects.filter(
+            manor=manor,
+            template__key__in=blueprint_keys,
+            storage_location=InventoryItem.StorageLocation.WAREHOUSE,
+            quantity__gt=0,
+        ).values_list("template__key", flat=True)
+    )
+    if not owned_blueprint_keys:
+        return []
+    recipes = [recipe for recipe in recipes if recipe["blueprint_key"] in owned_blueprint_keys]
+
     all_keys = collect_recipe_related_keys(recipes)
     template_map = {tpl.key: tpl for tpl in ItemTemplate.objects.filter(key__in=all_keys)}
     material_keys = {key for recipe in recipes for key in recipe["costs"]}

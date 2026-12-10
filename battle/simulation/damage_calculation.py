@@ -5,9 +5,12 @@
 from __future__ import annotations
 
 import random
-from functools import partial
 from typing import TYPE_CHECKING, Callable, List, Literal, overload
 
+from core.config import BUILDING_KEYS
+
+from ..combat_math import calculate_slaughter_multiplier, effective_attack_value, effective_defense_value
+from ..modifier_evaluation import adjust_arena_coop_damage
 from ..random_context import (
     CURRENT_BATTLE_ENGINE_VERSION,
     GONG_MELEE_BASE_RATIO_ENGINE_VERSIONS,
@@ -16,7 +19,11 @@ from ..random_context import (
     GUEST_TROOP_BALANCE_ENGINE_VERSIONS,
     PREEMPTIVE_PHASE_ONLY_DAMAGE_V13_ENGINE_VERSIONS,
     STAT_BALANCE_V11_ENGINE_VERSIONS,
+    WALL_DEFENSE_CONSTANT_V16_ENGINE_VERSIONS,
 )
+from ..skills import apply_skill_statuses, skill_damage_bonus
+from ..support_effects import get_wu_gang_normal_attack_multiplier
+from ..utils.status_effects import get_damage_penalty, get_defense_multiplier
 from .constants import (
     ARROW_TOWER_VS_GUEST_DAMAGE_MULTIPLIER,
     ARROW_TOWER_VS_TROOP_DAMAGE_MULTIPLIER,
@@ -52,6 +59,7 @@ from .constants import (
     V11_PREEMPTIVE_DAMAGE_REDUCTION,
     V11_TROOP_VS_GUEST_DEFENSE_CONSTANT,
     V14_GONG_MELEE_BASE_DAMAGE_RATIO,
+    V16_WALL_DEFENSE_CONSTANT,
 )
 from .target_selection import is_ranged_attack
 from .types import AttackSkill, _DamageCalculation
@@ -71,8 +79,6 @@ def calculate_defense_value(
     target: "Combatant",
     effective_defense_value_fn: Callable[["Combatant", "Combatant"], float],
 ) -> float:
-    from ..utils.status_effects import get_defense_multiplier
-
     if target.kind != "troop":
         defense = float(target.defense)
     elif actor.kind == "guest":
@@ -149,17 +155,32 @@ def calculate_damage_reduction(
     *,
     battle_engine_version: str = CURRENT_BATTLE_ENGINE_VERSION,
 ) -> float:
-    pair = (actor.kind, target.kind)
-    if pair == ("guest", "troop"):
+    actor_kind = actor.kind
+    target_kind = target.kind
+    if actor_kind == "guest" and target_kind == "troop":
         base_reduction = defense_value / (defense_value + GUEST_VS_TROOP_DEFENSE_CONSTANT)
         return min(base_reduction, HARDCAP)
 
-    use_v11 = battle_engine_version in STAT_BALANCE_V11_ENGINE_VERSIONS
-    constants = {
-        ("guest", "guest"): V11_GUEST_VS_GUEST_DEFENSE_CONSTANT if use_v11 else GUEST_VS_GUEST_DEFENSE_CONSTANT,
-        ("troop", "guest"): V11_TROOP_VS_GUEST_DEFENSE_CONSTANT if use_v11 else TROOP_VS_GUEST_DEFENSE_CONSTANT,
-    }
-    defense_constant = constants.get(pair, DEFAULT_DEFENSE_CONSTANT)
+    if (
+        target_kind == "city_defense"
+        and target.template_key == BUILDING_KEYS.WALL
+        and battle_engine_version in WALL_DEFENSE_CONSTANT_V16_ENGINE_VERSIONS
+    ):
+        defense_constant = V16_WALL_DEFENSE_CONSTANT
+    elif actor_kind == "guest" and target_kind == "guest":
+        defense_constant = (
+            V11_GUEST_VS_GUEST_DEFENSE_CONSTANT
+            if battle_engine_version in STAT_BALANCE_V11_ENGINE_VERSIONS
+            else GUEST_VS_GUEST_DEFENSE_CONSTANT
+        )
+    elif actor_kind == "troop" and target_kind == "guest":
+        defense_constant = (
+            V11_TROOP_VS_GUEST_DEFENSE_CONSTANT
+            if battle_engine_version in STAT_BALANCE_V11_ENGINE_VERSIONS
+            else TROOP_VS_GUEST_DEFENSE_CONSTANT
+        )
+    else:
+        defense_constant = DEFAULT_DEFENSE_CONSTANT
     base_reduction = defense_value / (defense_value + defense_constant)
     return min(HARDCAP, _apply_softcap(base_reduction))
 
@@ -189,8 +210,6 @@ def _calculate_base_damage(
 def _city_defense_damage_multiplier(
     actor: "Combatant", target: "Combatant", *, enable_siege_damage_bonus: bool = True
 ) -> float:
-    from core.config import BUILDING_KEYS
-
     if target.kind == "city_defense":
         if actor.kind == "troop":
             siege_bonus = actor.tech_effects.get("siege_damage", 0) if enable_siege_damage_bonus else 0
@@ -445,9 +464,6 @@ def process_status_effects(
     注意：
     - 为避免改变随机序列，"inflict" 必须在所有命中结算（含反击概率判定）完成后调用。
     """
-    from ..skills import apply_skill_statuses
-    from ..utils.status_effects import get_damage_penalty
-
     if phase == "damage_penalty":
         if damage is None:
             raise AssertionError("damage_penalty phase requires 'damage'")
@@ -472,8 +488,6 @@ def _apply_final_damage_modifiers(
     include_passive_true_damage: bool,
 ) -> float:
     """共用同一末端数值链，暴击标记比较也计入减伤、软上限及最终取整。"""
-    from ..modifier_evaluation import adjust_arena_coop_damage
-
     city_defense_multiplier = _city_defense_damage_multiplier(
         actor, target, enable_siege_damage_bonus=enable_siege_damage_bonus
     )
@@ -524,14 +538,6 @@ def calculate_attack_damage(
 
     该函数不直接修改 actor/target 的血量或兵力，专注于"伤害数值"的计算。
     """
-    from ..combat_math import calculate_slaughter_multiplier, effective_attack_value, effective_defense_value
-    from ..skills import skill_damage_bonus
-    from ..support_effects import get_wu_gang_normal_attack_multiplier
-
-    versioned_slaughter_multiplier = partial(
-        calculate_slaughter_multiplier, battle_engine_version=battle_engine_version
-    )
-
     attack_value: float = effective_attack_value(actor, target, troop_attack_strength=troop_attack_strength)
 
     defense_value = calculate_defense_value(actor, target, effective_defense_value)
@@ -603,16 +609,19 @@ def calculate_attack_damage(
         rng=rng,
         battle_engine_version=battle_engine_version,
     )
-    total_damage_value = _apply_post_damage_modifiers(
-        actor,
-        target,
-        skills,
-        round_priority=round_priority,
-        damage=total_damage_value,
-        is_double_strike=is_double_strike,
-        rng=rng,
-        battle_engine_version=battle_engine_version,
-    )
+    if total_damage_value == base_damage:
+        total_damage_value = base_damage_value
+    else:
+        total_damage_value = _apply_post_damage_modifiers(
+            actor,
+            target,
+            skills,
+            round_priority=round_priority,
+            damage=total_damage_value,
+            is_double_strike=is_double_strike,
+            rng=rng,
+            battle_engine_version=battle_engine_version,
+        )
 
     skill_dr = intellect_skill_damage_reduction(target, battle_engine_version)
     troop_skill_mult = _guest_skill_vs_troop_multiplier(battle_engine_version)
@@ -643,14 +652,11 @@ def calculate_attack_damage(
             elif target.kind == "guest":
                 noncritical_burst_damage *= guest_skill_mult * (1.0 - skill_dr)
     elif actor.kind == "guest" and target.kind == "troop":
-        damage = _apply_guest_vs_troop_split_scaling(
-            actor,
-            target,
-            base_damage=base_damage_value,
-            total_damage=total_damage_value,
-            calculate_slaughter_multiplier_fn=versioned_slaughter_multiplier,
-            battle_engine_version=battle_engine_version,
-        )
+        slaughter_mult = calculate_slaughter_multiplier(actor, target, battle_engine_version=battle_engine_version)
+        if slaughter_mult == 1.0:
+            damage = total_damage_value
+        else:
+            damage = base_damage_value * slaughter_mult + (total_damage_value - base_damage_value) * troop_skill_mult
     elif actor.kind == "guest" and target.kind == "guest":
         damage = _apply_guest_vs_guest_split_scaling(
             base_damage=base_damage_value,
@@ -658,23 +664,36 @@ def calculate_attack_damage(
             skill_damage_reduction=skill_dr,
             battle_engine_version=battle_engine_version,
         )
+    elif target.kind == "troop":
+        slaughter_mult = calculate_slaughter_multiplier(actor, target, battle_engine_version=battle_engine_version)
+        damage = total_damage_value if slaughter_mult == 1.0 else total_damage_value * slaughter_mult
     else:
-        damage = _apply_slaughter_multiplier(actor, target, total_damage_value, versioned_slaughter_multiplier)
+        damage = total_damage_value
 
-    finalize_modifiers = partial(
-        _apply_final_damage_modifiers,
+    include_passive_true_damage = damage_component != "burst"
+    damage = _apply_final_damage_modifiers(
         actor,
         target,
+        damage,
         round_priority=round_priority,
         troop_damage_multiplier=troop_damage_multiplier,
         enable_siege_damage_bonus=enable_siege_damage_bonus,
         enable_ranged_damage_reduction=enable_ranged_damage_reduction,
-        include_passive_true_damage=damage_component != "burst",
+        include_passive_true_damage=include_passive_true_damage,
     )
-    damage = finalize_modifiers(damage)
     # 辅助技能允许零伤害；普攻和历史混合攻击保留原有伤害下限。
     damage = max(0, int(damage)) if damage_component == "burst" else _finalize_damage(damage)
     if noncritical_burst_damage is not None:
-        is_crit = damage > max(0, int(finalize_modifiers(noncritical_burst_damage)))
+        noncrit_final = _apply_final_damage_modifiers(
+            actor,
+            target,
+            noncritical_burst_damage,
+            round_priority=round_priority,
+            troop_damage_multiplier=troop_damage_multiplier,
+            enable_siege_damage_bonus=enable_siege_damage_bonus,
+            enable_ranged_damage_reduction=enable_ranged_damage_reduction,
+            include_passive_true_damage=include_passive_true_damage,
+        )
+        is_crit = damage > max(0, int(noncrit_final))
 
     return _DamageCalculation(damage=damage, is_crit=is_crit, is_double_strike=is_double_strike)

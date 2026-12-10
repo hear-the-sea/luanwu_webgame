@@ -41,6 +41,7 @@ def test_custom_guest_catalog_matches_migration_and_generated_images():
             "mission_chest_v3_baimenlou_mingyun_jueze",
             "mission_chest_v3_fengbang_tianmen",
             "mission_chest_v3_huashan_lunjian_advanced",
+            "mission_chest_v3_tiangong_weicheng",
             "mission_chest_v3_xisui_yougu",
             "mission_chest_v3_yaolu_hujing",
             "mission_chest_v3_yijin_mijing",

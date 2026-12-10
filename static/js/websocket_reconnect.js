@@ -102,12 +102,15 @@
       DEFAULT_STABLE_CONNECTION_DELAY_MS,
     );
     const closeOnError = Boolean(options.closeOnError);
+    const nowFn = typeof options.nowFn === "function" ? options.nowFn : () => Date.now();
+    const minWakeIntervalMs = normalizePositiveNumber(options.minWakeIntervalMs, 1500);
 
     let socket = null;
     let reconnectTimer = null;
     let stabilityTimer = null;
     let suspended = false;
     let terminal = false;
+    let lastWakeAt = -Infinity;
 
     function clearReconnectTimer() {
       if (reconnectTimer === null) return;
@@ -230,10 +233,28 @@
       connect();
     }
 
+    function wake() {
+      if (suspended || terminal || !WebSocketCtor) return false;
+      if (socket && (socket.readyState === WebSocketCtor.OPEN || socket.readyState === WebSocketCtor.CONNECTING)) {
+        return false;
+      }
+      const now = Number(nowFn());
+      if (Number.isFinite(now) && now - lastWakeAt < minWakeIntervalMs) {
+        return false;
+      }
+      lastWakeAt = Number.isFinite(now) ? now : 0;
+      if (typeof options.onResume === "function") {
+        options.onResume();
+      }
+      connect();
+      return true;
+    }
+
     return {
       connect,
       suspend,
       resume,
+      wake,
     };
   }
 

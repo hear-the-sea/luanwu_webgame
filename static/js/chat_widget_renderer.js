@@ -57,7 +57,8 @@
     }
 
     function appendSystem(text, opts) {
-      const shouldScroll = shouldAutoScroll();
+      const panelOpen = Boolean(getIsOpen());
+      const shouldScroll = panelOpen ? shouldAutoScroll() : false;
 
       const line = document.createElement("div");
       line.className = "chat-line is-system";
@@ -72,7 +73,6 @@
 
       line.appendChild(bubble);
       messagesEl.appendChild(line);
-      pruneOldMessages();
       trimDomMessages();
 
       if (shouldScroll) {
@@ -89,7 +89,8 @@
       if (!messageDeduplicator.accept(normalized)) return;
 
       const renderOptions = opts || {};
-      const shouldScroll = renderOptions.deferScroll ? false : shouldAutoScroll();
+      const panelOpen = Boolean(getIsOpen());
+      const shouldScroll = !renderOptions.deferScroll && panelOpen ? shouldAutoScroll() : false;
       const line = document.createElement("div");
       line.className = "chat-line";
       line.dataset.ts = String(normalized.timestamp);
@@ -123,7 +124,6 @@
 
       (renderOptions.appendTarget || messagesEl).appendChild(line);
       if (!renderOptions.deferMaintenance) {
-        pruneOldMessages();
         trimDomMessages();
       }
 
@@ -132,7 +132,7 @@
       }
 
       const fromHistory = Boolean(renderOptions.fromHistory);
-      if (core.shouldMarkUnread({ isOpen: getIsOpen(), isSelf: normalized.isSelf, fromHistory })) {
+      if (core.shouldMarkUnread({ isOpen: panelOpen, isSelf: normalized.isSelf, fromHistory })) {
         setUnreadDot(true);
       }
     }

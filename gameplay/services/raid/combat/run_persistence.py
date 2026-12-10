@@ -77,7 +77,8 @@ def get_active_raids(manor: Any, *, raid_run_model: Any) -> list[Any]:
                 raid_run_model.Status.RETREATED,
             ],
         )
-        .select_related("defender", "battle_report")
+        .select_related("defender__user", "battle_report")
+        .defer("battle_report__rounds", "battle_report__rounds_compressed")
         .order_by("-started_at")
     )
 
@@ -85,6 +86,7 @@ def get_active_raids(manor: Any, *, raid_run_model: Any) -> list[Any]:
 def get_raid_history(manor: Any, *, raid_run_model: Any, q_object: Any, limit: int = 20) -> list[Any]:
     return list(
         raid_run_model.objects.filter(q_object(attacker=manor) | q_object(defender=manor))
-        .select_related("attacker", "defender", "battle_report")
+        .select_related("attacker__user", "defender__user", "battle_report")
+        .defer("battle_report__rounds", "battle_report__rounds_compressed")
         .order_by("-started_at")[:limit]
     )

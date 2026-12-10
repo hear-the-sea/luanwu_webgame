@@ -140,7 +140,7 @@ def build_scout_report_body(defender_name: str, intel: dict[str, Any]) -> str:
     lines.extend(["", f"【情报时间】{time_label}", "情报采集后，庄内情况可能有所变化。"])
     next_unlock = get_scout_intel_progress(level)["next_unlock"]
     if next_unlock:
-        lines.extend(["", f"侦查术达到 {next_unlock['level']} 级，可查明{next_unlock['name']}。"])
+        lines.extend(["", f"侦察术达到 {next_unlock['level']} 级，可查明{next_unlock['name']}。"])
     body = "\n".join(lines)
     if level >= 200:
         body += SCOUT_DEFENSE_DETAILS_SEPARATOR + "\n\n".join(

@@ -62,9 +62,15 @@ function createDocument(options) {
 
   return {
     title,
+    documentElement: {
+      dataset: {},
+    },
     head: {
       childNodes: [],
       insertBefore() {},
+      appendChild(node) {
+        return node;
+      },
     },
     body: {
       appendChild(node) {
@@ -72,8 +78,25 @@ function createDocument(options) {
       },
     },
     createElement() {
+      const classes = new Set();
       return {
+        id: "",
+        className: "",
         textContent: "",
+        isConnected: true,
+        classList: {
+          add(...names) {
+            names.forEach((name) => classes.add(name));
+          },
+          remove(...names) {
+            names.forEach((name) => classes.delete(name));
+          },
+          contains(name) {
+            return classes.has(name);
+          },
+        },
+        setAttribute() {},
+        addEventListener() {},
         remove() {},
       };
     },
@@ -112,18 +135,47 @@ function createDocument(options) {
   };
 }
 
-function createNavLink(href) {
+function createNavLink(href, attributes = {}) {
+  const classes = new Set();
+  const attrMap = new Map(Object.entries(attributes));
   return {
     href,
     target: "",
+    classList: {
+      add(name) {
+        classes.add(name);
+      },
+      remove(name) {
+        classes.delete(name);
+      },
+      toggle(name, force) {
+        if (force === undefined) {
+          if (classes.has(name)) {
+            classes.delete(name);
+            return false;
+          }
+          classes.add(name);
+          return true;
+        }
+        if (force) {
+          classes.add(name);
+          return true;
+        }
+        classes.delete(name);
+        return false;
+      },
+      contains(name) {
+        return classes.has(name);
+      },
+    },
     getAttribute(name) {
       if (name === "href") {
         return href;
       }
-      return null;
+      return attrMap.has(name) ? String(attrMap.get(name)) : null;
     },
-    hasAttribute() {
-      return false;
+    hasAttribute(name) {
+      return name === "href" || attrMap.has(name);
     },
   };
 }
@@ -160,15 +212,17 @@ function createPartialNavHarness({
     "https://example.com/manor/guests/",
     "https://example.com/manor/warehouse/",
   ],
+  linkAttributesByHref = {},
   runPageScripts = null,
   navigatorObj = undefined,
   enableTimers = false,
 } = {}) {
   const scriptPath = path.resolve(__dirname, "..", "nav_partial.js");
   const scriptSource = fs.readFileSync(scriptPath, "utf8");
+  const navLinks = allowedHrefs.map((href) => createNavLink(href, linkAttributesByHref[href] || {}));
   const currentDocument = createDocument({
     title: "春秋乱世庄园主",
-    navLinks: allowedHrefs.map(createNavLink),
+    navLinks,
     csrfContent: "old-token",
   });
   const fetchCalls = [];
@@ -256,6 +310,7 @@ function createPartialNavHarness({
 
   const clickListener = currentDocument._listeners.get("click");
   assert.ok(clickListener, "expected nav_partial.js to register a click listener");
+  const pointerDownListener = currentDocument._listeners.get("pointerdown");
   const pointerOverListener = currentDocument._listeners.get("pointerover");
   const pointerOutListener = currentDocument._listeners.get("pointerout");
 
@@ -265,6 +320,27 @@ function createPartialNavHarness({
     fetchCalls,
     historyCalls,
     location,
+    navLinks,
+    pressDown(href, { pointerType = "touch", button = 0, isPrimary = true, linkAttributes = {} } = {}) {
+      const link = navLinks.find((item) => item.href === href) || createNavLink(href, linkAttributes);
+      if (pointerDownListener) {
+        pointerDownListener({
+          pointerType,
+          button,
+          isPrimary,
+          metaKey: false,
+          ctrlKey: false,
+          shiftKey: false,
+          altKey: false,
+          target: {
+            closest(selector) {
+              return selector === '.game-nav a.nav-tab[data-partial-nav="1"]' ? link : null;
+            },
+          },
+        });
+      }
+      return link;
+    },
     hover(href, { pointerType = "mouse" } = {}) {
       const link = createNavLink(href);
       if (pointerOverListener) {
@@ -556,4 +632,97 @@ test("saveData network setting skips hover prefetch", async () => {
   await new Promise((resolve) => setTimeout(resolve, 180));
 
   assert.deepEqual(harness.fetchCalls, []);
+});
+
+test("touch pointerdown starts immediate prefetch and click reuses single request", async () => {
+  let resolveFetch;
+  const pendingResponse = new Promise((resolve) => {
+    resolveFetch = resolve;
+  });
+  const harness = createPartialNavHarness();
+  const targetUrl = "https://example.com/manor/guests/";
+  harness.setFetchImplementation(() => pendingResponse);
+
+  harness.pressDown(targetUrl, { pointerType: "touch" });
+  assert.deepEqual(harness.fetchCalls, [targetUrl]);
+
+  harness.navigate(targetUrl);
+  assert.equal(harness.currentDocument.documentElement.dataset.partialNavLoading, "1");
+  assert.equal(harness.navLinks[0].classList.contains("nav-tab--loading"), true);
+
+  resolveFetch(harness.makeResponse(createDocument({ csrfContent: "touch-token" })));
+  await flushAsyncWork();
+
+  assert.deepEqual(harness.fetchCalls, [targetUrl]);
+  assert.deepEqual(harness.historyCalls, [targetUrl]);
+  assert.equal(harness.currentDocument._csrfMeta.getAttribute("content"), "touch-token");
+  assert.equal(harness.currentDocument.documentElement.dataset.partialNavLoading, undefined);
+  assert.equal(harness.navLinks[0].classList.contains("nav-tab--loading"), false);
+});
+
+test("touch pointerdown respects data-no-prefetch and saveData", () => {
+  const targetUrl = "https://example.com/guilds/";
+  const harness = createPartialNavHarness({
+    allowedHrefs: [targetUrl, "https://example.com/manor/guests/"],
+    linkAttributesByHref: {
+      [targetUrl]: { "data-no-prefetch": "1" },
+    },
+  });
+
+  harness.pressDown(targetUrl, { pointerType: "touch" });
+  assert.deepEqual(harness.fetchCalls, []);
+
+  const saveDataHarness = createPartialNavHarness({
+    navigatorObj: { connection: { saveData: true } },
+  });
+  saveDataHarness.pressDown("https://example.com/manor/guests/", { pointerType: "touch" });
+  assert.deepEqual(saveDataHarness.fetchCalls, []);
+});
+
+test("whitelisted data-partial-redirect-prefix swaps DOM and pushes final URL without hard reload", async () => {
+  const hallUrl = "https://example.com/guilds/";
+  const guildDetailUrl = "https://example.com/guilds/11/";
+  const harness = createPartialNavHarness({
+    allowedHrefs: [hallUrl, "https://example.com/manor/guests/"],
+    linkAttributesByHref: {
+      [hallUrl]: { "data-no-prefetch": "1", "data-partial-redirect-prefix": "/guilds/" },
+    },
+  });
+  harness.queueResponse(
+    harness.makeResponse(createDocument({ csrfContent: "guild-token" }), {
+      redirected: true,
+      responseUrl: guildDetailUrl,
+    }),
+  );
+
+  harness.navigate(hallUrl);
+  await flushAsyncWork();
+
+  assert.deepEqual(harness.historyCalls, [guildDetailUrl]);
+  assert.equal(harness.location.href, guildDetailUrl);
+  assert.equal(harness.currentDocument._csrfMeta.getAttribute("content"), "guild-token");
+  assert.notEqual(harness.currentDocument._elements.get("page-shell").replacedBy, null);
+});
+
+test("whitelisted redirect still hard navigates when redirected outside allowed prefix", async () => {
+  const hallUrl = "https://example.com/guilds/";
+  const loginUrl = "https://example.com/accounts/login/?next=/guilds/";
+  const harness = createPartialNavHarness({
+    allowedHrefs: [hallUrl],
+    linkAttributesByHref: {
+      [hallUrl]: { "data-no-prefetch": "1", "data-partial-redirect-prefix": "/guilds/" },
+    },
+  });
+  harness.queueResponse(
+    harness.makeResponse(createDocument({ authenticated: false }), {
+      redirected: true,
+      responseUrl: loginUrl,
+    }),
+  );
+
+  harness.navigate(hallUrl);
+  await flushAsyncWork();
+
+  assert.equal(harness.location.href, loginUrl);
+  assertNoPartialMutation(harness);
 });

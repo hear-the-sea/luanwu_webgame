@@ -2,6 +2,46 @@
 # 由 load_guest_templates 导入 Skill 表；对应技能书道具定义在 data/item_templates.yaml。
 
 skills:
+  # ---------- 天工围城：公输班专属技能 ----------
+  - key: tiangong_nine_changes
+    name: 九变机括
+    rarity: orange
+    kind: active
+    description: 公输班以34%固定概率催动九变机括侵袭两名敌人，有55%概率使其士气低落（2回合）；云梯再变触发后转为同时侵袭三人。
+    targets: 2
+    damage_formula:
+      base: 880
+      ally: {intellect: 2.85, agility: 1.0}
+      enemy: {intellect: 0.22, defense: 0.14}
+    status_effect: weakened
+    status_probability: 0.55
+    status_duration: 2
+    passive_config:
+      active:
+        trigger_chance: 0.34
+
+  - key: tiangong_ladder_shift
+    name: 云梯再变
+    rarity: orange
+    kind: passive
+    description: 生命低于35%时重构攻城云梯，运势增加80，九变机括改为同时侵袭三名敌人，每场战斗仅触发一次，持续至战斗结束。
+    passive_config:
+      triggers:
+        - timing: hit_taken
+          conditions:
+            hp_ratio_lt: 0.35
+          effects: &tiangong_ladder_shift_effects
+            - type: enrage
+              luck_bonus: 80
+              skill_key: tiangong_nine_changes
+              targets: 3
+              log_name: 云梯再变
+              message: 公输班当场重构云梯机括，运势大涨，九变机括转为同时侵袭三人！
+        - timing: action_before
+          conditions:
+            hp_ratio_lt: 0.35
+          effects: *tiangong_ladder_shift_effects
+
   # ---------- 昆仑封天坛：太古六圣专属技能 ----------
   - key: kunlun_xuanyuan_sword
     name: 轩辕圣剑

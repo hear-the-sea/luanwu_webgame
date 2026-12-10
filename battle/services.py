@@ -42,6 +42,7 @@ from .locking import lock_manor_rows as _lock_manor_rows
 from .locking import mark_locked_guests_deployed as _mark_locked_guests_deployed
 from .locking import refresh_guest_instances as _refresh_guest_instances
 from .locking import release_deployed_guests as _release_deployed_guests
+from .locking import sync_guest_instances_from_locked as _sync_guest_instances_from_locked
 from .locking import validate_locked_guest_statuses as _validate_locked_guest_statuses
 from .models import BattleReport
 from .random_context import CURRENT_BATTLE_ENGINE_VERSION, CURRENT_RNG_VERSION
@@ -54,6 +55,8 @@ ORPHAN_DEPLOYED_GUEST_GRACE_SECONDS = _ORPHAN_DEPLOYED_GUEST_GRACE_SECONDS
 
 _extract_defender_tech_profile = _execution._extract_defender_tech_profile
 validate_troop_capacity = _execution.validate_troop_capacity
+_DEFAULT_REFRESH_GUEST_INSTANCES = _refresh_guest_instances
+_DEFAULT_RELEASE_DEPLOYED_GUESTS = _release_deployed_guests
 
 
 def _record_orphaned_guest_recovery(orphaned_ids: list[int], recovered_count: int) -> None:
@@ -203,17 +206,26 @@ def lock_guests_for_battle(
             _mark_locked_guests_deployed(locked_participants)
         locked = True
 
-        _refresh_guest_instances(guests)
-        _refresh_guest_instances(other_guests)
+        if _refresh_guest_instances is _DEFAULT_REFRESH_GUEST_INSTANCES:
+            _sync_guest_instances_from_locked(guests, locked_participants)
+            if other_guests:
+                _sync_guest_instances_from_locked(other_guests, locked_participants)
+        else:
+            _refresh_guest_instances(guests)
+            if other_guests:
+                _refresh_guest_instances(other_guests)
         yield guests
     finally:
         try:
             if locked:
                 with transaction.atomic():
-                    _lock_guest_rows(guest_ids)
+                    locked_for_release = _lock_guest_rows(guest_ids)
                     releasable_ids = _filter_releasable_battle_leases_from_deployment(acquired_leases)
                     if releasable_ids:
-                        _release_deployed_guests(releasable_ids)
+                        if _release_deployed_guests is _DEFAULT_RELEASE_DEPLOYED_GUESTS:
+                            _release_deployed_guests(releasable_ids, locked_guests=locked_for_release)
+                        else:
+                            _release_deployed_guests(releasable_ids)
         finally:
             if acquired_leases:
                 _release_battle_deployment_leases_from_deployment(acquired_leases)
@@ -267,7 +279,7 @@ def simulate_report(
         attacker_guests: 攻击方门客列表
         defender_setup: 防守方配置
         defender_guests: 防守方门客列表（真实门客，用于PVP等场景）
-        defender_max_squad: 防守方最大出战人数（如PVP防守方的游侠宝塔上限）
+        defender_max_squad: 防守方最大出战人数（如PVP防守方的悠嘻宝塔上限）
         drop_table: 掉落表
         opponent_name: 对手名称
         travel_seconds: 行军时间（秒）

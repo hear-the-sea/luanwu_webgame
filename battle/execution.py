@@ -13,7 +13,7 @@ from core.exceptions import BattlePreparationError
 from core.utils import require_positive_int
 from guests.guest_combat_stats import is_live_guest_model, resolve_guest_combat_stats
 from guests.models import Guest, GuestStatus
-from guests.services.health import recover_guest_hp
+from guests.services.health import recover_guest_hp, recover_guests_hp_batch
 from guests.services.loyalty import grant_battle_victory_loyalty, start_injury_loyalty_decay
 from guests.services.status import GUEST_STATUS_UPDATE_FIELDS, prepare_guest_status_transition
 
@@ -124,10 +124,18 @@ def _normalize_skill_keys(raw: Any, *, contract_name: str) -> List[str] | None:
     return keys or None
 
 
+_DEFAULT_RECOVER_GUEST_HP = recover_guest_hp
+
+
 def _recover_guest_hp_batch(guests: List[Any], now) -> None:
-    for guest in guests:
-        if is_live_guest_model(guest) and guest.pk:
-            recover_guest_hp(guest, now=now)
+    live_guests = [guest for guest in guests if is_live_guest_model(guest) and guest.pk]
+    if not live_guests:
+        return
+    if recover_guest_hp is _DEFAULT_RECOVER_GUEST_HP:
+        recover_guests_hp_batch(live_guests, now=now)
+        return
+    for guest in live_guests:
+        recover_guest_hp(guest, now=now)
 
 
 def _resolve_battle_rng(
@@ -422,6 +430,38 @@ def _finalize_battle_results(
         simulation.seed,
         rng_version=options.rng_version,
     )
+    # 锁外预序列化阵容、城防与压缩回合数据，避免在 Manor 行锁内执行 CPU 密集裁剪和 zlib 压缩。
+    attacker_team_rows = [serialize_guest_for_report(c) for c in attacker_guests_comb]
+    defender_team_rows = [serialize_guest_for_report(c) for c in defender_guests_comb]
+    defender_city_defense_rows = serialize_city_defenses_for_report(defender_city_defenses)
+    attacker_equipment_rows = list(attacker_equipment_bonuses or [])
+    defender_equipment_rows = list(defender_equipment_bonuses or [])
+
+    report = BattleReport(
+        manor=manor,
+        opponent_name=opponent_label,
+        battle_type=options.battle_type,
+        attacker_team=attacker_team_rows,
+        attacker_troops=normalized_loadout,
+        attacker_city_defenses=[],
+        attacker_equipment_bonuses=attacker_equipment_rows,
+        defender_team=defender_team_rows,
+        defender_troops=defender_loadout,
+        defender_city_defenses=defender_city_defense_rows,
+        defender_equipment_bonuses=defender_equipment_rows,
+        rounds=simulation.rounds,
+        losses=simulation.losses,
+        drops=simulation.drops,
+        winner=simulation.winner,
+        starts_at=simulation.starts_at,
+        completed_at=simulation.completed_at,
+        seed=simulation.seed,
+        rng_version=resolved_random_context.rng_version,
+        battle_engine_version=options.battle_engine_version,
+    )
+    if options.persist_report:
+        report.prepare_rounds_for_storage()
+
     with transaction.atomic() if options.persist_report else nullcontext():
         if options.persist_report and options.apply_damage and options.defender_manor is not None:
             manor_ids = sorted(
@@ -483,40 +523,15 @@ def _finalize_battle_results(
                 )
                 simulation.losses["defender"]["hp_updates"] = defender_hp_updates
 
-        defender_city_defense_rows = serialize_city_defenses_for_report(defender_city_defenses)
         if options.apply_damage and options.defender_manor is not None:
             from gameplay.services.city_defense import apply_city_defense_battle_damage
 
             apply_city_defense_battle_damage(options.defender_manor, defender_city_defense_rows)
 
-        report_factory = BattleReport.objects.create if options.persist_report else BattleReport
-        stored_rounds = simulation.rounds
         if options.persist_report:
-            from .report_compaction import compact_rounds_for_storage
-
-            stored_rounds = compact_rounds_for_storage(simulation.rounds)
-        report = report_factory(
-            manor=manor,
-            opponent_name=opponent_label,
-            battle_type=options.battle_type,
-            attacker_team=[serialize_guest_for_report(c) for c in attacker_guests_comb],
-            attacker_troops=normalized_loadout,
-            attacker_city_defenses=[],
-            attacker_equipment_bonuses=list(attacker_equipment_bonuses or []),
-            defender_team=[serialize_guest_for_report(c) for c in defender_guests_comb],
-            defender_troops=defender_loadout,
-            defender_city_defenses=defender_city_defense_rows,
-            defender_equipment_bonuses=list(defender_equipment_bonuses or []),
-            rounds=stored_rounds,
-            losses=simulation.losses,
-            drops=simulation.drops,
-            winner=simulation.winner,
-            starts_at=simulation.starts_at,
-            completed_at=simulation.completed_at,
-            seed=simulation.seed,
-            rng_version=resolved_random_context.rng_version,
-            battle_engine_version=options.battle_engine_version,
-        )
+            report.losses = simulation.losses
+            report.drops = simulation.drops
+            report.save(force_insert=True)
         if options.send_message:
             transaction.on_commit(lambda: dispatch_battle_message(manor, opponent_label, report))
         return report
@@ -642,6 +657,48 @@ def _validate_snapshot_options(
         raise ValueError("prepared battle teams require side-effect-free snapshot combat")
 
 
+def _clone_combatant(unit: Combatant) -> Combatant:
+    """轻量克隆战斗单位：仅拷贝战斗期间可能被修改的可变容器，避免整棵 PreparedBattleTeams 深拷贝。"""
+    return Combatant(
+        name=unit.name,
+        attack=unit.attack,
+        defense=unit.defense,
+        hp=unit.hp,
+        max_hp=unit.max_hp,
+        side=unit.side,
+        rarity=unit.rarity,
+        luck=unit.luck,
+        agility=unit.agility,
+        priority=unit.priority,
+        kind=unit.kind,
+        troop_strength=unit.troop_strength,
+        initial_troop_strength=unit.initial_troop_strength,
+        initial_hp=unit.initial_hp,
+        unit_attack=unit.unit_attack,
+        unit_defense=unit.unit_defense,
+        unit_hp=unit.unit_hp,
+        skills=[deepcopy(skill) for skill in unit.skills] if unit.skills else [],
+        template_key=unit.template_key,
+        force_attr=unit.force_attr,
+        intellect_attr=unit.intellect_attr,
+        defense_attr=unit.defense_attr,
+        guest_id=unit.guest_id,
+        owner_entry_id=unit.owner_entry_id,
+        combatant_slot=unit.combatant_slot,
+        is_boss=unit.is_boss,
+        level=unit.level,
+        battle_modifiers=deepcopy(unit.battle_modifiers) if unit.battle_modifiers else {},
+        battle_state=deepcopy(unit.battle_state) if unit.battle_state else {},
+        status_effects={k: dict(v) for k, v in unit.status_effects.items()} if unit.status_effects else {},
+        has_acted_this_round=unit.has_acted_this_round,
+        current_round=unit.current_round,
+        last_round_acted=unit.last_round_acted,
+        troop_class=unit.troop_class,
+        avatar_url=unit.avatar_url,
+        tech_effects=dict(unit.tech_effects) if unit.tech_effects else {},
+    )
+
+
 def execute_prepared_snapshot_battle(manor, prepared: PreparedBattleTeams) -> BattleReport:
     """使用已固定的团队运行纯内存模拟；重复执行不会修改准备好的输入。"""
     _validate_snapshot_options(
@@ -649,30 +706,34 @@ def execute_prepared_snapshot_battle(manor, prepared: PreparedBattleTeams) -> Ba
     )
     if manor.pk != prepared.manor_id:
         raise ValueError("prepared battle teams belong to another manor")
-    battle = deepcopy(prepared)
-    options = battle.options
+    options = prepared.options
+    attacker_guests = [_clone_combatant(unit) for unit in prepared.attacker_guests]
+    attacker_troops = [_clone_combatant(unit) for unit in prepared.attacker_troops]
+    defender_guests = [_clone_combatant(unit) for unit in prepared.defender_guests]
+    defender_troops = [_clone_combatant(unit) for unit in prepared.defender_troops]
+    defender_city_defenses = [_clone_combatant(unit) for unit in prepared.defender_city_defenses]
     simulation, label = _execute_simulation(
-        battle.attacker_guests + battle.attacker_troops,
-        battle.defender_guests + battle.defender_troops + battle.defender_city_defenses,
+        attacker_guests + attacker_troops,
+        defender_guests + defender_troops + defender_city_defenses,
         options,
-        battle.config,
-        battle.random_context.rng(RNG_STREAM_COMBAT),
-        battle.random_context.base_seed,
+        prepared.config,
+        prepared.random_context.rng(RNG_STREAM_COMBAT),
+        prepared.random_context.base_seed,
     )
     return _finalize_battle_results(
         manor,
         simulation,
-        battle.guests,
-        battle.attacker_guests,
-        battle.defender_guests,
-        battle.defender_city_defenses,
-        battle.attacker_loadout,
-        battle.defender_loadout,
+        prepared.guests,
+        attacker_guests,
+        defender_guests,
+        defender_city_defenses,
+        dict(prepared.attacker_loadout),
+        dict(prepared.defender_loadout),
         options,
         label,
-        battle.random_context,
-        attacker_equipment_bonuses=battle.attacker_equipment,
-        defender_equipment_bonuses=battle.defender_equipment,
+        prepared.random_context,
+        attacker_equipment_bonuses=list(prepared.attacker_equipment),
+        defender_equipment_bonuses=list(prepared.defender_equipment),
     )
 
 

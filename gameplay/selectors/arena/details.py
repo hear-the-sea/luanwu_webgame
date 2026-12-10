@@ -53,9 +53,9 @@ def get_arena_event_detail_context(manor: Manor, tournament_id: int, selected_ro
     is_mine = ArenaEntry.objects.filter(tournament=tournament, manor=manor).exists()
     all_matches = list(
         ArenaMatch.objects.select_related(
-            "attacker_entry__manor",
-            "defender_entry__manor",
-            "winner_entry__manor",
+            "attacker_entry__manor__user",
+            "defender_entry__manor__user",
+            "winner_entry__manor__user",
         )
         .filter(tournament=tournament)
         .order_by("round_number", "match_index", "id")
@@ -157,7 +157,9 @@ def get_arena_coop_event_detail_context(manor: Manor, event_id: int) -> dict | N
     context.update(get_arena_coop_summary_context(manor))
 
     contributions = list(
-        ArenaCoopContribution.objects.select_related("entry__manor").filter(event=event).order_by("damage_rank", "id")
+        ArenaCoopContribution.objects.select_related("entry__manor__user")
+        .filter(event=event)
+        .order_by("damage_rank", "id")
     )
     real_contributions = [row for row in contributions if row.entry.source == ArenaCoopEntry.Source.PLAYER]
     virtual_contributions = [row for row in contributions if row.entry.source == ArenaCoopEntry.Source.VIRTUAL]
@@ -207,7 +209,7 @@ def get_arena_wheel_event_detail_context(manor: Manor, event_id: int) -> dict | 
 
     entries = list(
         ArenaWheelEntry.objects.filter(event=event)
-        .select_related("manor")
+        .select_related("manor__user")
         .prefetch_related(
             Prefetch(
                 "entry_guests",
@@ -269,9 +271,9 @@ def get_arena_wheel_event_detail_context(manor: Manor, event_id: int) -> dict | 
     bouts = list(
         ArenaWheelBout.objects.filter(event=event)
         .select_related(
-            "team_a_entry__manor",
-            "team_b_entry__manor",
-            "winner_entry__manor",
+            "team_a_entry__manor__user",
+            "team_b_entry__manor__user",
+            "winner_entry__manor__user",
         )
         .order_by("bout_number", "id")
     )

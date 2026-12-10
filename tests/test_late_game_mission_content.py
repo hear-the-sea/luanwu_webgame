@@ -40,7 +40,7 @@ FENGSHEN_ORANGE_POOL_KEYS = {
     "equip_fengshenbang",
     "equip_shanheshejitu",
     "equip_qiankunshengong",
-    "equip_taiqingyuce",
+    "equip_changshengjian",
     "equip_hundunlongpao",
 }
 

@@ -222,7 +222,7 @@ def list_held_prisoners(manor: Manor) -> List[JailPrisoner]:
             status=JailPrisoner.Status.HELD,
             captured_at__gt=jail_expiration_cutoff(),
         )
-        .select_related("guest_template", "original_manor")
+        .select_related("guest_template", "original_manor__user")
         .order_by("-captured_at")
     )
 

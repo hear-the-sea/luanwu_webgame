@@ -459,7 +459,23 @@ def get_troop_stat_bonuses(
 
 
 def get_march_speed_bonus(manor: Any) -> float:
-    return get_tech_bonus(manor, "march_speed")
+    if manor is None or not hasattr(manor, "technologies"):
+        return 0.0
+    level = get_player_technology_level(manor, "march_art")
+    if level <= 0:
+        return 0.0
+    template = get_technology_template("march_art")
+    if not template:
+        return 0.0
+    max_level = _technology_rules.coerce_int(template.get("max_level"), default=0)
+    if max_level > 0:
+        level = min(level, max_level)
+    effect_per_level = _technology_rules.coerce_float(template.get("effect_per_level"), default=0.0)
+    return max(0.0, level * effect_per_level)
+
+
+def get_march_time_factor(manor: Any) -> float:
+    return 1.0 / (1.0 + get_march_speed_bonus(manor))
 
 
 def get_building_cost_reduction(manor: Any) -> float:

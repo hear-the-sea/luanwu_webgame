@@ -207,6 +207,9 @@ def test_apply_building_upgrade_locked_commits_one_level_cost_events_and_prestig
     manor, _user = manor_factory(username="building_apply_success")
     _fund_manor(
         manor,
+        silver=100_000,
+        grain=100_000,
+        capacity=100_000,
         prestige=0,
         prestige_silver_spent=900,
     )
@@ -229,8 +232,8 @@ def test_apply_building_upgrade_locked_commits_one_level_cost_events_and_prestig
     assert building.level == before_level + 1
     assert building.is_upgrading is False
     assert building.upgrade_complete_at is None
-    assert manor.silver == 50_000 - costs[ResourceType.SILVER]
-    assert manor.grain == 50_000 - costs[ResourceType.GRAIN]
+    assert manor.silver == 100_000 - costs[ResourceType.SILVER]
+    assert manor.grain == 100_000 - costs[ResourceType.GRAIN]
     expected_spent = 900 + costs[ResourceType.SILVER]
     assert manor.prestige_silver_spent == expected_spent
     assert manor.prestige == expected_spent // 1000

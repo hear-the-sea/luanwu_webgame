@@ -20,7 +20,6 @@ from gameplay.services.buildings.ranch import (
     get_livestock_queue_capacity,
     get_max_livestock_quantity,
     get_ranch_speed_bonus,
-    has_active_livestock_production,
 )
 from gameplay.services.buildings.smithy import (
     get_active_smelting_productions,
@@ -29,7 +28,6 @@ from gameplay.services.buildings.smithy import (
     get_metal_options,
     get_smelting_queue_capacity,
     get_smithy_speed_bonus,
-    has_active_smelting_production,
 )
 from gameplay.services.buildings.stable import (
     get_active_productions,
@@ -37,7 +35,6 @@ from gameplay.services.buildings.stable import (
     get_horse_queue_capacity,
     get_max_production_quantity,
     get_stable_speed_bonus,
-    has_active_production,
 )
 from gameplay.services.technology import (
     get_guild_production_effects,
@@ -70,7 +67,7 @@ def get_stable_page_context(manor: Any) -> dict[str, Any]:
         "guild_production_effects": get_guild_production_effects(guild_tech_level),
         "horsemanship_level": get_player_technology_level(manor, "horsemanship"),
         "max_production_quantity": get_max_production_quantity(manor, guild_tech_level=guild_tech_level),
-        "is_producing": has_active_production(manor),
+        "is_producing": bool(active_productions),
         "active_production_count": len(active_productions),
         "production_queue_capacity": queue_capacity,
         "production_queue_full": len(active_productions) >= queue_capacity,
@@ -97,7 +94,7 @@ def get_ranch_page_context(manor: Any) -> dict[str, Any]:
         "guild_production_effects": get_guild_production_effects(guild_tech_level),
         "animal_husbandry_level": get_player_technology_level(manor, "animal_husbandry"),
         "max_livestock_quantity": get_max_livestock_quantity(manor, guild_tech_level=guild_tech_level),
-        "is_producing": has_active_livestock_production(manor),
+        "is_producing": bool(active_productions),
         "active_production_count": len(active_productions),
         "production_queue_capacity": queue_capacity,
         "production_queue_full": len(active_productions) >= queue_capacity,
@@ -139,7 +136,7 @@ def get_smithy_page_context(manor: Any, *, current_category: str | None = None) 
         "smelting_level": get_player_technology_level(manor, "smelting"),
         "max_smelting_quantity": max_smelting_quantity,
         "max_current_quantity": max_current_quantity,
-        "is_producing": has_active_smelting_production(manor),
+        "is_producing": bool(active_productions),
         "active_production_count": len(active_productions),
         "production_queue_capacity": queue_capacity,
         "production_queue_full": len(active_productions) >= queue_capacity,
@@ -166,7 +163,6 @@ def get_forge_page_context(
 ) -> dict[str, Any]:
     forging_level = get_player_technology_level(manor, "forging")
     max_quantity = forge_service.get_max_forging_quantity(manor)
-    is_forging = forge_service.has_active_forging(manor)
     normalized_mode = _normalize_forge_mode(current_mode, default="synthesize")
 
     active_categories = DECOMPOSE_CATEGORIES
@@ -175,31 +171,38 @@ def get_forge_page_context(
         active_categories=active_categories,
         weapon_categories=DECOMPOSE_WEAPON_CATEGORIES,
     )
-    equipment_list = get_filtered_equipment_options(
-        manor=manor,
-        current_category=normalized_category,
-        weapon_categories=DECOMPOSE_WEAPON_CATEGORIES,
-        get_equipment_options=forge_service.get_equipment_options,
-    )
-    paginator = Paginator(equipment_list, items_per_page)
-    page_obj = paginator.get_page(page)
+    if normalized_mode == "synthesize":
+        equipment_list = get_filtered_equipment_options(
+            manor=manor,
+            current_category=normalized_category,
+            weapon_categories=DECOMPOSE_WEAPON_CATEGORIES,
+            get_equipment_options=forge_service.get_equipment_options,
+        )
+        page_obj = Paginator(equipment_list, items_per_page).get_page(page)
 
-    blueprint_synthesis_options = annotate_blueprint_synthesis_options(
-        forge_service.get_blueprint_synthesis_options(manor),
-        active_categories=active_categories,
-        current_category=normalized_category,
-        infer_equipment_category=forge_service.infer_equipment_category,
-        to_decompose_category=forge_service.to_decompose_category,
-    )
-    blueprint_paginator = Paginator(blueprint_synthesis_options, blueprint_items_per_page)
-    blueprint_page_obj = blueprint_paginator.get_page(blueprint_page)
+        blueprint_synthesis_options = annotate_blueprint_synthesis_options(
+            forge_service.get_blueprint_synthesis_options(manor),
+            active_categories=active_categories,
+            current_category=normalized_category,
+            infer_equipment_category=forge_service.infer_equipment_category,
+            to_decompose_category=forge_service.to_decompose_category,
+        )
+        blueprint_page_obj = Paginator(blueprint_synthesis_options, blueprint_items_per_page).get_page(blueprint_page)
+        empty_decompose_items: list[dict[str, Any]] = []
+        decompose_page_obj = Paginator(empty_decompose_items, decompose_items_per_page).get_page(1)
+    else:
+        empty_forge_items: list[dict[str, Any]] = []
+        page_obj = Paginator(empty_forge_items, items_per_page).get_page(1)
+        blueprint_synthesis_options = []
+        empty_blueprint_items: list[dict[str, Any]] = []
+        blueprint_page_obj = Paginator(empty_blueprint_items, blueprint_items_per_page).get_page(1)
+        decompose_category = resolve_decompose_category(normalized_category)
+        decomposable_equipment = forge_service.get_decomposable_equipment_options(manor, category=decompose_category)
+        decompose_page_obj = Paginator(decomposable_equipment, decompose_items_per_page).get_page(page)
 
-    decompose_category = resolve_decompose_category(normalized_category)
-    decomposable_equipment = forge_service.get_decomposable_equipment_options(manor, category=decompose_category)
-    decompose_paginator = Paginator(decomposable_equipment, decompose_items_per_page)
-    decompose_page_obj = decompose_paginator.get_page(page)
     speed_bonus = forge_service.get_forge_speed_bonus(manor)
     active_forgings = forge_service.get_active_forgings(manor)
+    is_forging = bool(active_forgings)
     queue_capacity = forge_service.get_forging_queue_capacity(manor)
 
     return {

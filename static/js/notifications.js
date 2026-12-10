@@ -231,6 +231,16 @@
     connection.connect();
   });
   document.addEventListener("partial-nav:loaded", renderUnreadCount);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && typeof connection.wake === "function") {
+      connection.wake();
+    }
+  });
+  window.addEventListener("online", () => {
+    if (typeof connection.wake === "function") {
+      connection.wake();
+    }
+  });
   window.addEventListener("pagehide", connection.suspend);
   window.addEventListener("pageshow", connection.resume);
 })();

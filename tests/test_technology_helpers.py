@@ -74,7 +74,133 @@ def test_build_technology_display_entry_caps_upgrade_fields_at_max_level():
     assert entry["upgrade_cost"] is None
     assert entry["upgrade_duration"] is None
     assert entry["next_effect"] is None
+    assert entry["next_effect_label"] is None
     assert entry["can_upgrade"] is False
+
+
+def test_format_technology_effect_label_covers_all_special_and_standard_rules():
+    assert (
+        technology_helpers.format_technology_effect_label({"effect_type": "scout_bonus", "effect_per_level": 0.01}, 50)
+        == "侦察/反侦察成功率修正 ±50%"
+    )
+    assert (
+        technology_helpers.format_technology_effect_label({"effect_type": "march_speed", "effect_per_level": 0.05}, 0)
+        == "行军速度 +0%"
+    )
+    assert (
+        technology_helpers.format_technology_effect_label({"effect_type": "march_speed", "effect_per_level": 0.05}, 10)
+        == "行军速度 +50%（耗时约 67%）"
+    )
+    assert (
+        technology_helpers.format_technology_effect_label(
+            {"effect_type": "building_cost_reduction", "effect_per_level": 0.05}, 10
+        )
+        == "建筑升级费用 -50%"
+    )
+    assert (
+        technology_helpers.format_technology_effect_label(
+            {"effect_type": "horse_production_limit", "effect_per_level": 100}, 0
+        )
+        == "未解锁"
+    )
+    assert (
+        technology_helpers.format_technology_effect_label(
+            {"effect_type": "horse_production_limit", "effect_per_level": 100}, 5
+        )
+        == "单次驯马上限 500 匹"
+    )
+    assert (
+        technology_helpers.format_technology_effect_label({"effect_type": "forging_unlock", "effect_per_level": 50}, 10)
+        == "单次普通锻造上限 500 件（可用 ≤10 级配方）"
+    )
+    assert (
+        technology_helpers.format_technology_effect_label(
+            {"effect_type": "resource_production", "effect_per_level": 0.05}, 30
+        )
+        == "农田粮食产量 +150%"
+    )
+    assert (
+        technology_helpers.format_technology_effect_label({"effect_type": "troop_attack", "effect_per_level": 0.15}, 10)
+        == "攻击力 +150%"
+    )
+    assert (
+        technology_helpers.format_technology_effect_label(
+            {"effect_type": "sword_damage_bonus", "effect_per_level": 0.10, "defense_ignore_per_level": 0.02}, 10
+        )
+        == "无视防御 20%，对剑系增伤 +100%"
+    )
+    assert (
+        technology_helpers.format_technology_effect_label(
+            {"effect_type": "damage_reflect", "effect_per_level": 0.05}, 0
+        )
+        == "近战反伤 0%"
+    )
+    assert (
+        technology_helpers.format_technology_effect_label(
+            {"effect_type": "damage_reflect", "effect_per_level": 0.05}, 1
+        )
+        == "近战反伤 15%"
+    )
+    assert (
+        technology_helpers.format_technology_effect_label(
+            {"effect_type": "damage_reflect", "effect_per_level": 0.05}, 5
+        )
+        == "近战反伤 35%"
+    )
+    assert (
+        technology_helpers.format_technology_effect_label(
+            {"effect_type": "preemptive_strike", "effect_per_level": 0.10}, 0
+        )
+        == "未解锁先攻回合"
+    )
+    assert (
+        technology_helpers.format_technology_effect_label(
+            {"effect_type": "preemptive_strike", "effect_per_level": 0.10}, 1
+        )
+        == "先攻回合伤害 60%"
+    )
+    assert (
+        technology_helpers.format_technology_effect_label(
+            {"effect_type": "ranged_defense", "effect_per_level": 0.10}, 0
+        )
+        == "远程防御 +0%，远程减伤 10%"
+    )
+    assert (
+        technology_helpers.format_technology_effect_label(
+            {"effect_type": "ranged_defense", "effect_per_level": 0.10}, 5
+        )
+        == "远程防御 +50%，远程减伤 20%"
+    )
+    assert (
+        technology_helpers.format_technology_effect_label(
+            {"effect_type": "ranged_defense", "effect_per_level": 0.10}, 10
+        )
+        == "远程防御 +100%，远程减伤 30%"
+    )
+    assert (
+        technology_helpers.format_technology_effect_label({"effect_type": "extra_range", "effect_per_level": 0.10}, 0)
+        == "未解锁额外远程回合"
+    )
+    assert (
+        technology_helpers.format_technology_effect_label({"effect_type": "extra_range", "effect_per_level": 0.10}, 1)
+        == "额外远程回合伤害 45%"
+    )
+    assert (
+        technology_helpers.format_technology_effect_label({"effect_type": "extra_range", "effect_per_level": 0.10}, 5)
+        == "额外远程回合伤害 85%"
+    )
+    assert (
+        technology_helpers.format_technology_effect_label({"effect_type": "melee_attack", "effect_per_level": 0.10}, 0)
+        == "普通回合近战攻击 80%"
+    )
+    assert (
+        technology_helpers.format_technology_effect_label({"effect_type": "melee_attack", "effect_per_level": 0.10}, 10)
+        == "普通回合近战攻击 160%"
+    )
+    assert (
+        technology_helpers.format_technology_effect_label({"effect_type": "recruit_limit", "effect_per_level": 50}, 7)
+        == "单次募兵上限 350 人"
+    )
 
 
 def test_group_martial_technology_entries_uses_business_order_and_name_fallback():

@@ -227,3 +227,58 @@ test("createManagedWebSocket clears pending reconnect timer on manual connect an
   createdSockets[2].onclose({ code: 1006 });
   assert.equal(timers.size, 0);
 });
+
+test("createManagedWebSocket wake interrupts backoff with throttling and never revives terminal closes", () => {
+  const timers = new Map();
+  let nextTimerId = 1;
+  let nowMs = 5000;
+  const createdSockets = [];
+
+  class FakeWebSocket {
+    constructor(url) {
+      this.url = url;
+      this.readyState = FakeWebSocket.CONNECTING;
+      createdSockets.push(this);
+    }
+    close() {
+      this.readyState = FakeWebSocket.CLOSED;
+    }
+  }
+  FakeWebSocket.CONNECTING = 0;
+  FakeWebSocket.OPEN = 1;
+  FakeWebSocket.CLOSED = 3;
+
+  const managed = policyApi.createManagedWebSocket({
+    wsUrl: "ws://example.test/ws/test/",
+    WebSocketCtor: FakeWebSocket,
+    setTimeoutFn: (fn, delay) => {
+      const id = nextTimerId++;
+      timers.set(id, { fn, delay });
+      return id;
+    },
+    clearTimeoutFn: (id) => timers.delete(id),
+    nowFn: () => nowMs,
+    minWakeIntervalMs: 1500,
+    reconnectPolicy: policyApi.createReconnectPolicy({ randomFn: () => 0.5 }),
+  });
+
+  managed.connect();
+  createdSockets[0].onclose({ code: 1006 });
+  assert.equal(timers.size, 1);
+
+  assert.equal(managed.wake(), true);
+  assert.equal(createdSockets.length, 2);
+  assert.equal(timers.size, 0);
+
+  createdSockets[1].onclose({ code: 1006 });
+  nowMs += 400;
+  assert.equal(managed.wake(), false);
+  nowMs += 1500;
+  assert.equal(managed.wake(), true);
+  assert.equal(createdSockets.length, 3);
+
+  createdSockets[2].onclose({ code: 4403 });
+  nowMs += 5000;
+  assert.equal(managed.wake(), false);
+  assert.equal(createdSockets.length, 3);
+});

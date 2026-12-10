@@ -1,5 +1,5 @@
 # 功能道具、门客召唤卡、战魂合成碎片、加速/免战/改名/变装道具
-# 条目数：89（由 data/item_templates.yaml 索引自动聚合加载）
+# 条目数：93（由 data/item_templates.yaml 索引自动聚合加载）
 
 items:
   - key: mingjiao_holy_fire_token
@@ -1757,4 +1757,26 @@ items:
         zhuxian_sword_intent: 59
       confirm_title: 兑换诛仙剑
       confirm_text: 确认消耗60个诛仙剑意，兑换诛仙剑？
+      confirm_ok_text: 确认兑换
+
+  - key: tiangong_moshou_fragment
+    name: 墨守云履残卷
+    description: 墨门守城典籍中遗落的云履制法残卷。集齐60个，在仓库使用可兑换墨守云履。
+    effect_type: tool
+    category: blueprint_fragment
+    subcategory: equip_fragment
+    rarity: orange
+    tradeable: false
+    price: 0
+    storage_space: 1
+    is_usable: true
+    image: tiangong_weicheng/tiangong_moshou_fragment_v1.png
+    effect_payload:
+      action: synthesize_item
+      result_item_key: equip_moshouyunlv
+      result_quantity: 1
+      required_items:
+        tiangong_moshou_fragment: 59
+      confirm_title: 兑换墨守云履
+      confirm_text: 确认消耗60个墨守云履残卷，兑换墨守云履？
       confirm_ok_text: 确认兑换

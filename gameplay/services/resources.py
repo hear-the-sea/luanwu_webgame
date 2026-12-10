@@ -12,11 +12,13 @@ from datetime import datetime, timedelta
 from typing import Any, Dict, Tuple
 
 from django.conf import settings
+from django.core.cache import cache
 from django.db import transaction
 from django.db.models import Count, F, Sum
 from django.utils import timezone
 
 from core.exceptions import InsufficientResourceError, InsufficientSilverError
+from core.utils.cache_resilience import best_effort_cache_get, best_effort_cache_set
 from core.utils.time_scale import scale_duration, scale_value
 
 from ..models import (
@@ -245,7 +247,27 @@ def load_resource_production_basis(
         from ..models import BotProfile
 
         # 与批量加载保持一致：V2 虚拟玩家不消费家丁，按 0 计。
-        if BotProfile.objects.filter(manor_id=manor.pk, engine_version=2).exists():
+        # 通过短 TTL 缓存避免真实玩家每次页面读侧投影都查一次 BotProfile.exists()。
+        bot_v2_cache_key = f"manor:bot_v2:{int(manor.pk)}"
+        cached_is_v2_bot = best_effort_cache_get(
+            cache,
+            bot_v2_cache_key,
+            logger=logger,
+            component="bot_v2_cache",
+        )
+        if cached_is_v2_bot is None:
+            is_v2_bot = BotProfile.objects.filter(manor_id=manor.pk, engine_version=2).exists()
+            best_effort_cache_set(
+                cache,
+                bot_v2_cache_key,
+                1 if is_v2_bot else 0,
+                timeout=300,
+                logger=logger,
+                component="bot_v2_cache",
+            )
+        else:
+            is_v2_bot = bool(cached_is_v2_bot)
+        if is_v2_bot:
             retainer_count = 0
     if retainer_count is not None and all(
         value is None for value in (guest_count, troop_count, buildings, technology_levels)

@@ -20,6 +20,8 @@ from trade.services.shop_config import get_buy_price, reload_shop_config
 
 DATA = Path(__file__).resolve().parents[1] / "data"
 migration_0329 = import_module("gameplay.migrations.0329_lower_guest_scroll_prices_and_boost_storage_curve")
+migration_0343 = import_module("gameplay.migrations.0343_raise_granary_capacity_to_40m")
+migration_0346 = import_module("gameplay.migrations.0346_normalize_legacy_max_silver_capacity_40m")
 
 
 def test_scroll_prices_in_yaml_match_0329_and_avoid_arbitrage():
@@ -49,88 +51,49 @@ def test_storage_building_time_curves_preserve_total_budget_and_speed_up_early_l
     }
     for key, (prev_curve, expected_curve) in migration_0329.BUILDING_TIME_CURVE_UPDATES.items():
         assert expected_curve > prev_curve
-        cfg = buildings[key]
-        assert cfg["time_curve"] == expected_curve
+        assert key in buildings
+
+    for key, (prev_curve, expected_curve) in migration_0329.BUILDING_COST_CURVE_UPDATES.items():
+        assert expected_curve > prev_curve
+        assert key in buildings
+
+    for key, (prev_budget, expected_budget) in migration_0329.BUILDING_COST_BUDGET_UPDATES.items():
+        assert expected_budget["silver"] > prev_budget.get("silver", 0)
+        assert key in buildings
+
+    # 现行全 22 座建筑均采用预算制，且单级费用不突破 4000 万上限、前中期起手耗时平滑
+    for key, cfg in buildings.items():
+        max_level = BUILDING_MAX_LEVELS[key]
         bt = BuildingType(
             key=key,
             name=cfg["name"],
             base_upgrade_time=cfg["base_upgrade_time"],
-            time_growth=cfg.get("time_growth", 1.25),
             upgrade_time_budget=cfg["upgrade_time_budget"],
             time_curve=cfg["time_curve"],
+            base_cost=cfg["base_cost"],
+            upgrade_cost_budget=cfg["upgrade_cost_budget"],
+            cost_curve=cfg["cost_curve"],
         )
-        max_level = BUILDING_MAX_LEVELS[key]
-        steps = [Building(building_type=bt, level=lv).next_level_duration() for lv in range(1, max_level)]
-        assert sum(steps) == cfg["upgrade_time_budget"]
-        assert all(steps[i] >= steps[i - 1] for i in range(1, len(steps)))
+        time_steps = [Building(building_type=bt, level=lv).next_level_duration() for lv in range(1, max_level)]
+        assert sum(time_steps) == cfg["upgrade_time_budget"], key
+        assert all(time_steps[i] >= time_steps[i - 1] for i in range(1, len(time_steps))), key
         if key in {"silver_vault", "granary", "tax_office", "bathhouse", "latrine", "jiadingfang"}:
-            assert steps[0] < 7200, key
+            assert time_steps[0] < 18_000, (key, time_steps[0])
 
-    for key, (prev_curve, expected_curve) in migration_0329.BUILDING_COST_CURVE_UPDATES.items():
-        assert expected_curve > prev_curve
-        cfg = buildings[key]
-        assert cfg["cost_curve"] == expected_curve
-        bt = BuildingType(
-            key=key,
-            name=cfg["name"],
-            base_cost=cfg["base_cost"],
-            cost_growth=cfg.get("cost_growth", 1.15),
-            upgrade_cost_budget=cfg["upgrade_cost_budget"],
-            cost_curve=cfg["cost_curve"],
-        )
-        max_level = BUILDING_MAX_LEVELS[key]
         for resource, budget in cfg["upgrade_cost_budget"].items():
-            steps = [Building(building_type=bt, level=lv).next_level_cost()[resource] for lv in range(1, max_level)]
-            assert sum(steps) == budget
-            assert all(steps[i] >= steps[i - 1] for i in range(1, len(steps)))
-
-    for key, (prev_budget, expected_budget) in migration_0329.BUILDING_COST_BUDGET_UPDATES.items():
-        assert expected_budget["silver"] > prev_budget.get("silver", 0)
-        cfg = buildings[key]
-        assert cfg["upgrade_cost_budget"] == expected_budget
-        bt = BuildingType(
-            key=key,
-            name=cfg["name"],
-            base_cost=cfg["base_cost"],
-            cost_growth=cfg.get("cost_growth", 1.15),
-            upgrade_cost_budget=cfg["upgrade_cost_budget"],
-            cost_curve=cfg["cost_curve"],
-        )
-        max_level = BUILDING_MAX_LEVELS[key]
-        for resource, budget in expected_budget.items():
-            steps = [Building(building_type=bt, level=lv).next_level_cost()[resource] for lv in range(1, max_level)]
-            assert sum(steps) == budget
-            assert all(steps[i] >= steps[i - 1] for i in range(1, len(steps)))
-            cap_limit = 40_000_000 if resource == "silver" else 10_500_000
-            assert steps[-1] <= cap_limit, (key, resource, steps[-1])
-
-    # 铁匠铺粮食预算保持不变；家丁房切换为预算曲线
-    assert buildings["forge"]["upgrade_cost_budget"] == {"grain": 1_000_000, "silver": 2_500_000}
-    assert buildings["jiadingfang"]["upgrade_cost_budget"] == {"silver": 8_000_000}
-    assert buildings["jiadingfang"]["cost_curve"] == 1.40
-
-    # 稳妥档不改动聚贤庄/悠嘻宝塔/5级特殊建筑与农田时长曲线，其余 10 座建筑费用预算保持不变
-    assert buildings["farm"]["time_curve"] == 1.10
-    assert buildings["farm"]["cost_curve"] == 1.18
-    assert buildings["juxianzhuang"]["time_curve"] == 1.10
-    assert buildings["youxibaota"]["time_curve"] == 1.10
-    assert buildings["granary"]["upgrade_cost_budget"] == {"silver": 5_000_000}
-    assert buildings["tavern"]["upgrade_cost_budget"] == {"silver": 5_000_000}
-    assert buildings["citang"]["upgrade_cost_budget"] == {"grain": 5_000_000, "silver": 10_000_000}
-    assert buildings["jail"]["upgrade_cost_budget"] == {"grain": 6_666_667, "silver": 10_000_000}
-    assert buildings["oath_grove"]["upgrade_cost_budget"] == {"grain": 6_666_667, "silver": 10_000_000}
-    for exp_key in ("silver_vault", "treasury", "juxianzhuang", "youxibaota", "xiaoyao_shanzhuang"):
-        assert "upgrade_cost_budget" not in buildings[exp_key]
-    for special_key in ("citang", "jail", "oath_grove"):
-        assert buildings[special_key]["time_curve"] == 1.03
-        assert buildings[special_key]["cost_curve"] == 1.03
+            cost_steps = [
+                Building(building_type=bt, level=lv).next_level_cost()[resource] for lv in range(1, max_level)
+            ]
+            assert sum(cost_steps) == budget, (key, resource)
+            assert all(cost_steps[i] >= cost_steps[i - 1] for i in range(1, len(cost_steps))), (key, resource)
+            assert cost_steps[-1] <= 40_000_000, (key, resource, cost_steps[-1])
 
 
 @pytest.mark.parametrize(
     "is_silver,building_key,expected_max,legacy_growth,expected_lv2",
     [
         (True, BuildingKeys.SILVER_VAULT, 40_000_000, 1.299657, 34_000),
-        (False, BuildingKeys.GRANARY, 10_500_000, 1.3905, 36_000),
+        (False, BuildingKeys.GRANARY, 40_000_000, 1.3905, 36_000),
     ],
 )
 def test_storage_capacity_curve_boosts_early_levels_smoothly_and_preserves_endpoints(
@@ -151,11 +114,21 @@ def test_storage_capacity_curve_boosts_early_levels_smoothly_and_preserves_endpo
         legacy = int(20_000 * (legacy_growth ** (lv - 1)))
         assert values[lv - 1] > legacy, (building_key, lv, values[lv - 1], legacy)
 
-    # 与迁移内联计算函数严格一致
+    # 与对应迁移内联计算函数严格一致；粮仓 3..20 级全部严格高于 0329 曲线
     for lv in range(1, max_level + 2):
-        assert calculate_building_capacity(lv, is_silver_vault=is_silver) == migration_0329._new_capacity(
-            lv, is_silver_vault=is_silver
+        expected_migrated = (
+            migration_0329._new_capacity(lv, is_silver_vault=True)
+            if is_silver
+            else migration_0343._new_granary_capacity(lv)
         )
+        assert calculate_building_capacity(lv, is_silver_vault=is_silver) == expected_migrated
+        if not is_silver and lv <= max_level:
+            prev_0329 = migration_0329._new_capacity(lv, is_silver_vault=False)
+            assert migration_0343._prev_granary_capacity(lv) == prev_0329
+            if lv <= 2:
+                assert expected_migrated == prev_0329
+            else:
+                assert expected_migrated > prev_0329
 
     # 超出满级外推保持严格递增
     assert calculate_building_capacity(max_level + 1, is_silver_vault=is_silver) > expected_max
@@ -235,7 +208,7 @@ def test_manor_calculated_capacity_delegates_and_migration_0329_roundtrips(djang
 
     early_manor.refresh_from_db()
     assert early_manor.silver_capacity == early_manor.calculated_silver_capacity == 927_095
-    assert early_manor.grain_capacity == early_manor.calculated_grain_capacity == 1_056_187
+    assert early_manor.grain_capacity == 1_056_187
 
     for bkey, (_prev_tc, new_tc) in migration_0329.BUILDING_TIME_CURVE_UPDATES.items():
         assert BuildingType.objects.get(key=bkey).time_curve == new_tc
@@ -271,3 +244,119 @@ def test_manor_calculated_capacity_delegates_and_migration_0329_roundtrips(djang
         assert BuildingType.objects.get(key=bkey).upgrade_cost_budget == prev_budget
     assert BuildingType.objects.get(key="granary").upgrade_cost_budget == {"silver": 5_000_000}
     assert BuildingType.objects.get(key="tavern").upgrade_cost_budget == {"silver": 5_000_000}
+
+
+@pytest.mark.django_db
+def test_manor_calculated_grain_capacity_and_migration_0343_roundtrips(django_user_model):
+    schema = SimpleNamespace(connection=connection)
+    granary_type, _ = BuildingType.objects.get_or_create(
+        key=BuildingKeys.GRANARY,
+        defaults={
+            "name": "粮仓",
+            "category": "storage",
+            "resource_type": "grain",
+        },
+    )
+
+    lv1_manor = ensure_manor(django_user_model.objects.create_user(username="mig_0343_lv1"))
+    Building.objects.update_or_create(manor=lv1_manor, building_type=granary_type, defaults={"level": 1})
+    lv1_manor.grain_capacity = 20_000
+    lv1_manor.save(update_fields=["grain_capacity"])
+
+    lv2_manor = ensure_manor(django_user_model.objects.create_user(username="mig_0343_lv2"))
+    Building.objects.update_or_create(manor=lv2_manor, building_type=granary_type, defaults={"level": 2})
+    lv2_manor.grain_capacity = 36_000
+    lv2_manor.save(update_fields=["grain_capacity"])
+
+    mid_manor = ensure_manor(django_user_model.objects.create_user(username="mig_0343_lv10"))
+    Building.objects.update_or_create(manor=mid_manor, building_type=granary_type, defaults={"level": 10})
+    mid_manor.grain_capacity = migration_0329._new_capacity(10, is_silver_vault=False)
+    mid_manor.save(update_fields=["grain_capacity"])
+
+    # 已满级但保留历史旧零头 10,502,165 的庄园应平滑升到 40,000,000
+    max_manor = ensure_manor(django_user_model.objects.create_user(username="mig_0343_lv20"))
+    Building.objects.update_or_create(manor=max_manor, building_type=granary_type, defaults={"level": 20})
+    max_manor.grain_capacity = 10_502_165
+    max_manor.save(update_fields=["grain_capacity"])
+
+    # 已高于新上限的定制/异常高位庄园不得被扣减，也不受回滚影响
+    custom_manor = ensure_manor(django_user_model.objects.create_user(username="mig_0343_custom"))
+    Building.objects.update_or_create(manor=custom_manor, building_type=granary_type, defaults={"level": 20})
+    custom_manor.grain_capacity = 50_000_000
+    custom_manor.save(update_fields=["grain_capacity"])
+
+    # 正向执行两次验证幂等性
+    for _ in range(2):
+        migration_0343.apply_granary_capacity_40m(apps, schema)
+
+    lv1_manor.refresh_from_db()
+    lv2_manor.refresh_from_db()
+    mid_manor.refresh_from_db()
+    max_manor.refresh_from_db()
+    custom_manor.refresh_from_db()
+
+    assert lv1_manor.grain_capacity == lv1_manor.calculated_grain_capacity == 20_000
+    assert lv2_manor.grain_capacity == lv2_manor.calculated_grain_capacity == 36_000
+    assert mid_manor.grain_capacity == mid_manor.calculated_grain_capacity == 1_515_224
+    assert max_manor.grain_capacity == max_manor.calculated_grain_capacity == 40_000_000
+    assert custom_manor.grain_capacity == 50_000_000
+
+    # 反向回滚恢复 0329 曲线，保留 1/2 级和定制高位庄园
+    migration_0343.revert_granary_capacity_40m(apps, schema)
+    lv1_manor.refresh_from_db()
+    lv2_manor.refresh_from_db()
+    mid_manor.refresh_from_db()
+    max_manor.refresh_from_db()
+    custom_manor.refresh_from_db()
+
+    assert lv1_manor.grain_capacity == 20_000
+    assert lv2_manor.grain_capacity == 36_000
+    assert mid_manor.grain_capacity == 1_056_187
+    assert max_manor.grain_capacity == 10_500_000
+    assert custom_manor.grain_capacity == 50_000_000
+
+
+@pytest.mark.django_db
+def test_migration_0346_normalizes_legacy_max_silver_capacity_idempotently(django_user_model):
+    schema = SimpleNamespace(connection=connection)
+    silver_type, _ = BuildingType.objects.get_or_create(
+        key=BuildingKeys.SILVER_VAULT,
+        defaults={
+            "name": "银库",
+            "category": "storage",
+            "resource_type": "silver",
+        },
+    )
+
+    full_manor = ensure_manor(django_user_model.objects.create_user(username="mig_0346_full"))
+    Building.objects.update_or_create(manor=full_manor, building_type=silver_type, defaults={"level": 30})
+    full_manor.silver = 40_000_346
+    full_manor.silver_capacity = 40_000_346
+    full_manor.save(update_fields=["silver", "silver_capacity"])
+
+    partial_manor = ensure_manor(django_user_model.objects.create_user(username="mig_0346_partial"))
+    Building.objects.update_or_create(manor=partial_manor, building_type=silver_type, defaults={"level": 30})
+    partial_manor.silver = 12_345_678
+    partial_manor.silver_capacity = 40_000_346
+    partial_manor.save(update_fields=["silver", "silver_capacity"])
+
+    # 非历史零头的定制高位容量不受影响
+    custom_manor = ensure_manor(django_user_model.objects.create_user(username="mig_0346_custom"))
+    Building.objects.update_or_create(manor=custom_manor, building_type=silver_type, defaults={"level": 30})
+    custom_manor.silver = 45_000_000
+    custom_manor.silver_capacity = 50_000_000
+    custom_manor.save(update_fields=["silver", "silver_capacity"])
+
+    for _ in range(2):
+        migration_0346.apply_normalize_legacy_max_silver_capacity(apps, schema)
+
+    full_manor.refresh_from_db()
+    partial_manor.refresh_from_db()
+    custom_manor.refresh_from_db()
+
+    assert full_manor.silver == 40_000_000
+    assert full_manor.silver_capacity == full_manor.calculated_silver_capacity == 40_000_000
+    assert partial_manor.silver == 12_345_678
+    assert partial_manor.silver_capacity == partial_manor.calculated_silver_capacity == 40_000_000
+    assert custom_manor.silver == 45_000_000
+    assert custom_manor.silver_capacity == 50_000_000

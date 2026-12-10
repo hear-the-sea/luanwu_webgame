@@ -88,14 +88,23 @@ def _get_hermit_templates() -> List[GuestTemplate]:
     cache_key = str(CacheKeys.HERMIT_TEMPLATES)
     cached = cache.get(cache_key)
     if cached is not None:
-        return list(GuestTemplate.objects.filter(id__in=cached))
+        if not cached:
+            return []
+        return list(
+            GuestTemplate.objects.filter(
+                id__in=cached,
+                rarity=GuestRarity.BLACK,
+                is_hermit=True,
+                recruitable=True,
+            ).defer("flavor")
+        )
 
     templates = list(
         GuestTemplate.objects.filter(
             rarity=GuestRarity.BLACK,
             is_hermit=True,
             recruitable=True,
-        )
+        ).defer("flavor")
     )
     template_ids = [template.id for template in templates]
     cache.set(cache_key, template_ids, timeout=int(CACHE_TIMEOUT_CONFIG))

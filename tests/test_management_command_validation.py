@@ -60,6 +60,7 @@ buildings:
     resource_type: silver
     base_rate_per_hour: bad
     rate_growth: bad
+    rate_curve: bad
     base_upgrade_time: bad
     time_growth: bad
     cost_growth: bad
@@ -74,6 +75,7 @@ buildings:
     building = BuildingType.objects.get(key="cmd_building_bad_numbers")
     assert building.base_rate_per_hour == 0
     assert building.rate_growth == 0.0
+    assert building.rate_curve == 1.0
     assert building.base_upgrade_time == 60
     assert building.time_growth == 1.25
     assert building.cost_growth == 1.35
@@ -334,6 +336,7 @@ def test_default_mission_templates_import_configured_display_order():
         "jiguanshou_chuxian",
         "taozi_fenban",
         "yaolu_hujing",
+        "qiuxi_duan_queqiao",
     ]
 
 
@@ -519,7 +522,7 @@ def test_default_mission_templates_import_wanxian_niming_chain():
             "equip_fengshenbang": 1,
             "equip_shanheshejitu": 1,
             "equip_qiankunshengong": 1,
-            "equip_taiqingyuce": 1,
+            "equip_changshengjian": 1,
             "equip_hundunlongpao": 1,
         },
         quantity=1,
@@ -566,11 +569,10 @@ def test_default_mission_templates_import_zhuolu_zhongyuan():
             "equip_yuhengkaijia": 50,
             "equip_kaiyangkaijia": 50,
             "blueprint_chiyoujia": 25,
-            "equip_chiyouzhanxue": 25,
-            "equip_tuwujian": 20,
+            "equip_chiyouzhanxue": 30,
+            "equip_tuwujian": 25,
             "equip_xuanyuanjian": 15,
-            "equip_longhuangguan": 15,
-            "chunqiu_coin": 340,
+            "chunqiu_coin": 345,
             "experience_watermelon": 100,
             "yijinjing": 80,
             "xisuidan": 30,

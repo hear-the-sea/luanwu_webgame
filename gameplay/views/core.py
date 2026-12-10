@@ -126,13 +126,20 @@ class GuideView(LoginRequiredMixin, TemplateView):
 
     def get_context_data(self, **kwargs: Any) -> dict[str, Any]:
         context = super().get_context_data(**kwargs)
-        manor = get_prepared_manor_for_read(
+        prepared_manor = get_prepared_manor_for_read_result(
             self.request,
             project_fn=project_resource_production_for_read,
             logger=logger,
             source="guide_view",
         )
-        hourly_rates = get_hourly_rates(manor)
+        manor = prepared_manor.manor
+        production_basis = (
+            prepared_manor.projection_result
+            if prepared_manor.projection_succeeded
+            and isinstance(prepared_manor.projection_result, ResourceProductionBasis)
+            else None
+        )
+        hourly_rates = dict(production_basis.hourly_rates) if production_basis is not None else get_hourly_rates(manor)
         context["manor"] = manor
         context["guide_snapshot"] = {
             "action_points": get_current_action_points(manor),

@@ -112,6 +112,7 @@
         },
         body: formData,
         credentials: "same-origin",
+        keepalive: true,
         signal,
       });
       if (!response.ok) {
@@ -141,31 +142,26 @@
         }
 
         event.preventDefault();
-        link.dataset.processing = "true";
         const targetUrl = link.getAttribute("href");
-        const controller = new AbortController();
-        const timeoutId = window.setTimeout(() => controller.abort(), 4000);
+        const messageId = link.dataset.messageId;
 
-        markMessageAsReadAsync(link.dataset.messageId, controller.signal)
+        updateUnreadCount(getCurrentUnreadCount() - 1);
+        markMessageCardAsRead(link);
+
+        // 发起 keepalive POST 标记已读后立即跳转，不再阻塞整次 RTT 等待响应
+        markMessageAsReadAsync(messageId)
           .then((data) => {
             if (data && typeof data.unread_count === "number") {
               updateUnreadCount(data.unread_count);
-            } else {
-              updateUnreadCount(getCurrentUnreadCount() - 1);
             }
           })
           .catch((error) => {
-            updateUnreadCount(getCurrentUnreadCount() - 1);
             console.warn("Mark message as read failed:", error.message);
-          })
-          .finally(() => {
-            window.clearTimeout(timeoutId);
-            delete link.dataset.processing;
-            markMessageCardAsRead(link);
-            if (targetUrl) {
-              window.location.href = targetUrl;
-            }
           });
+
+        if (targetUrl) {
+          window.location.href = targetUrl;
+        }
       });
     });
   };

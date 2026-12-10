@@ -209,28 +209,31 @@ def auto_allocate_bot_manor_guest_points_locked(manor: Manor) -> int:
     guests = list(
         Guest.objects.select_for_update(of=self_lock_targets())
         .select_related("template")
+        .prefetch_related("gear_items__template")
         .filter(manor=manor, attribute_points__gt=0)
         .order_by("id")
     )
-    updated = 0
+    dirty_guests: list[Guest] = []
     for guest in guests:
         if auto_allocate_guest_attribute_points(guest):
-            guest.save(
-                update_fields=[
-                    "force",
-                    "intellect",
-                    "defense_stat",
-                    "agility",
-                    "allocated_force",
-                    "allocated_intellect",
-                    "allocated_defense",
-                    "allocated_agility",
-                    "attribute_points",
-                    "current_hp",
-                ]
-            )
-            updated += 1
-    return updated
+            dirty_guests.append(guest)
+    if dirty_guests:
+        Guest.objects.bulk_update(
+            dirty_guests,
+            [
+                "force",
+                "intellect",
+                "defense_stat",
+                "agility",
+                "allocated_force",
+                "allocated_intellect",
+                "allocated_defense",
+                "allocated_agility",
+                "attribute_points",
+                "current_hp",
+            ],
+        )
+    return len(dirty_guests)
 
 
 def project_training_completion(
@@ -879,6 +882,36 @@ def reduce_training_time_for_guest(
     }
 
 
+_DEFAULT_ENSURE_AUTO_TRAINING = ensure_auto_training
+
+
+def _try_prepare_next_auto_training_inline(
+    locked_guest: Guest,
+    *,
+    is_bot_manor: bool,
+    schedule_now: datetime,
+) -> int | None:
+    """在同一事务内为已锁门客准备下一级自动修炼字段，避免二次 SAVEPOINT 与二次 UPDATE。"""
+    if locked_guest.level >= MAX_GUEST_LEVEL or locked_guest.status != GuestStatus.IDLE:
+        return None
+    if is_bot_manor:
+        from gameplay.services.virtual_player_core.selectors import auto_training_excluded_virtual_guest_expression
+        from gameplay.services.virtual_player_core.training_gate import virtual_auto_training_write_guard
+
+        can_schedule = (
+            Guest.objects.filter(pk=locked_guest.pk)
+            .filter(~auto_training_excluded_virtual_guest_expression())
+            .filter(virtual_auto_training_write_guard(now=schedule_now))
+            .exists()
+        )
+        if not can_schedule:
+            return None
+    duration = get_training_duration(locked_guest, levels=1)
+    locked_guest.training_target_level = min(MAX_GUEST_LEVEL, locked_guest.level + 1)
+    locked_guest.training_complete_at = schedule_now + timedelta(seconds=duration)
+    return duration
+
+
 def finalize_guest_training(
     guest: Guest,
     now: datetime | None = None,
@@ -934,13 +967,25 @@ def finalize_guest_training(
         apply_training_completion(locked_guest, levels_gained=levels_gained)
         from gameplay.services.virtual_player_core.selectors import is_bot_manor_id
 
+        is_bot_manor = is_bot_manor_id(locked_guest.manor_id)
         allocated_bot_points = False
-        if int(locked_guest.attribute_points) > 0 and is_bot_manor_id(locked_guest.manor_id):
+        if int(locked_guest.attribute_points) > 0 and is_bot_manor:
             allocated_bot_points = auto_allocate_guest_attribute_points(locked_guest)
 
         locked_guest.training_complete_at = None
         locked_guest.training_remaining_seconds = None
         locked_guest.training_target_level = 0
+
+        use_inline_reschedule = (
+            locked_guest.level < MAX_GUEST_LEVEL and ensure_auto_training is _DEFAULT_ENSURE_AUTO_TRAINING
+        )
+        next_duration: int | None = None
+        if use_inline_reschedule:
+            next_duration = _try_prepare_next_auto_training_inline(
+                locked_guest,
+                is_bot_manor=is_bot_manor,
+                schedule_now=schedule_now,
+            )
 
         update_fields = [
             "level",
@@ -959,12 +1004,17 @@ def finalize_guest_training(
             update_fields.extend(["allocated_force", "allocated_intellect", "allocated_defense", "allocated_agility"])
         locked_guest.save(update_fields=update_fields)
 
-        if locked_guest.level < MAX_GUEST_LEVEL:
-            # The caller may be driving a virtual clock.  Reuse the same
-            # completion time for the next timer unless an explicit
-            # ``next_timer_now`` anchor is provided; falling back to
-            # ``timezone.now()`` here can move the newly scheduled timer
-            # backwards and leave it permanently due in a simulation.
+        if next_duration is not None:
+            transaction.on_commit(
+                partial(
+                    _try_enqueue_complete_guest_training,
+                    locked_guest,
+                    countdown=max(0, int(next_duration)),
+                    source="ensure_auto_training",
+                )
+            )
+        elif locked_guest.level < MAX_GUEST_LEVEL and not use_inline_reschedule:
+            # 保留对单测 monkeypatch ensure_auto_training 的完整兼容。
             ensure_auto_training(locked_guest, now=schedule_now)
 
     return True

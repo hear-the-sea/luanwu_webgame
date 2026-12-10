@@ -411,17 +411,17 @@ def build_luanwu_shop_context(manor: Manor) -> dict[str, object]:
 
     shop_config = load_luanwu_shop_config()
     currency_item_key = shop_config.currency_item_key
-    currency_quantity = get_item_quantity(manor, currency_item_key)
-    bound_currency_quantity = (
+    currency_row = (
         InventoryItem.objects.filter(
             manor=manor,
             template__key=currency_item_key,
             storage_location=InventoryItem.StorageLocation.WAREHOUSE,
         )
-        .values_list("bound_quantity", flat=True)
+        .values_list("quantity", "bound_quantity")
         .first()
-        or 0
     )
+    currency_quantity = int(currency_row[0] or 0) if currency_row else 0
+    bound_currency_quantity = int(currency_row[1] or 0) if currency_row else 0
     device_blueprints = get_device_blueprint_templates()
     templates = {
         template.key: template

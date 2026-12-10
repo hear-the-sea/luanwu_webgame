@@ -1,0 +1,75 @@
+# 天工围城高级防守副本：公输班与楚军攻城锐士敌将（仅限副本使用，不进入招募池）。
+heroes:
+  orange:
+    - key: task_tiangong_gongshuban
+      name: 公输班
+      archetype: civil
+      recruitable: false
+      default_gender: male
+      default_morality: 62
+      avatar: monkey/任务/公输班.png
+      flavor: >-
+        列国闻名的鲁国大匠公输班，精研木石铜铁与军械机括之道，奉楚王之命耗费三载造出攻城云梯与连发机弩。此刻他亲登中军望楼统筹九变攻城大阵，神色笃定而倨傲，惯以「九变机括」越过高墙持续压制守军气势；一旦陷入苦战、气血跌落三成半，便会当场重构云梯机括，令法阵威势陡增并同时侵袭三路守将，是整支围城大军真正的中枢与谋主。
+      skills: [tiangong_nine_changes, tiangong_ladder_shift, steadfast_planning]
+      custom_stats:
+        force: 190
+        intellect: 410
+        defense: 330
+        agility: 245
+        luck: 190
+        base_hp: 52000
+
+    - key: task_tiangong_ram_captain
+      name: 冲车校尉
+      archetype: military
+      recruitable: false
+      default_gender: male
+      default_morality: 50
+      avatar: monkey/任务/冲车校尉.png
+      flavor: >-
+        统率楚军铁甲冲车营的重装校尉，身披双层玄铁札甲、手执蒙皮包铜重盾，专责顶着城头箭雨强推冲车撞击庄园城门。他深知守军箭塔先手齐射之威，临阵时主动以「招锋引敌」揽下四面火力，再凭「铁壁心法」硬扛高墙反扑，将战线死死钉在城门之下，为后排攻城云梯与连弩阵撑开推进空间。
+      skills: [iron_wall_heart, draw_enemy_blades]
+      custom_stats:
+        force: 310
+        intellect: 120
+        defense: 410
+        agility: 165
+        luck: 130
+        base_hp: 65000
+
+    - key: task_tiangong_vanguard
+      name: 楚军破阵先锋
+      archetype: military
+      recruitable: false
+      default_gender: male
+      default_morality: 48
+      avatar: monkey/任务/楚军破阵先锋.png
+      flavor: >-
+        楚国南征北战选拔出的先登死士统领，头戴赤羽铜盔、手持长柄青铜重戈，最擅在冲车撕开防线缺口的一瞬抢先登城搏杀。他出招凶猛绝决，既能挥出「倾城一击」重创守阵主力，又能在鏖战中越战越勇、凭「嗜血狂暴」不断压低我方城防与门客血线，稍有疏忽便会被其撕碎整段防线。
+      skills: [city_felling_strike, bloodthirsty_fury]
+      custom_stats:
+        force: 390
+        intellect: 130
+        defense: 330
+        agility: 235
+        luck: 155
+        base_hp: 46000
+
+  purple:
+    - key: task_tiangong_crossbowman
+      name: 机括连弩手
+      archetype: military
+      recruitable: false
+      default_gender: male
+      default_morality: 45
+      avatar: monkey/任务/机括连弩手.png
+      flavor: >-
+        配属公输班云梯车队的精锐机弩射手，手持可连续上弦击发的青铜机括连弩，依托高耸云梯居高临下俯射庄园城头。他们身手轻捷、抢攻迅疾，惯于以「流星赶月」频频点杀守军后排脆皮文臣，待战局陷入绝境时更会催动「困兽之斗」拼死反击，是攻城阵中极难忽视的高速远程威胁。
+      skills: [meteor_pierce_moon, desperate_beast]
+      custom_stats:
+        force: 340
+        intellect: 115
+        defense: 270
+        agility: 285
+        luck: 145
+        base_hp: 34000

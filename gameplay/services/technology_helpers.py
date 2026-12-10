@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from typing import Any, Callable, Dict, Iterable, Sequence
 
+from battle.simulation.constants import V14_GONG_MELEE_BASE_DAMAGE_RATIO
 from core.exceptions import MessageError
 from core.utils.imports import is_missing_target_import
 from core.utils.infrastructure import (
@@ -11,6 +12,7 @@ from core.utils.infrastructure import (
     combine_infrastructure_exceptions,
 )
 
+from ..constants import PVPConstants
 from .scout_intel_rules import get_scout_intel_progress
 from .technology_rules import calculate_upgrade_duration
 
@@ -19,6 +21,113 @@ TECHNOLOGY_MESSAGE_BEST_EFFORT_EXCEPTIONS: InfrastructureExceptions = combine_in
     MessageError,
     infrastructure_exceptions=DATABASE_INFRASTRUCTURE_EXCEPTIONS,
 )
+
+
+def _format_percent_number(value: float) -> str:
+    rounded = round(value, 1)
+    if rounded == int(rounded):
+        return str(int(rounded))
+    return f"{rounded:.1f}"
+
+
+def format_technology_effect_label(tech: Dict[str, Any], level: int) -> str:
+    """按个人科技真实生效公式格式化指定等级的效果说明。"""
+    normalized_level = max(0, int(level or 0))
+    effect_type = str(tech.get("effect_type") or "")
+    per_level = float(tech.get("effect_per_level") or 0.0)
+    pct_str = _format_percent_number(normalized_level * per_level * 100.0)
+
+    if effect_type == "scout_bonus":
+        rate_per_level = round(PVPConstants.SCOUT_TECH_RATE_PER_LEVEL * 100.0, 2)
+        return f"侦察/反侦察成功率修正 ±{_format_percent_number(normalized_level * rate_per_level)}%"
+
+    if effect_type == "march_speed":
+        bonus = normalized_level * per_level
+        if bonus <= 0:
+            return "行军速度 +0%"
+        duration_pct = round(100.0 / (1.0 + bonus))
+        return f"行军速度 +{pct_str}%（耗时约 {duration_pct}%）"
+
+    if effect_type == "building_cost_reduction":
+        return f"建筑升级费用 -{pct_str}%"
+
+    if effect_type == "resource_production":
+        return f"农田粮食产量 +{pct_str}%"
+
+    batch_limit_templates = {
+        "horse_production_limit": ("单次驯马上限", "匹"),
+        "livestock_production_limit": ("单次养殖上限", "只"),
+        "smelting_production_limit": ("单次冶炼上限", "个"),
+        "recruit_limit": ("单次募兵上限", "人"),
+    }
+    if effect_type in batch_limit_templates:
+        label, unit = batch_limit_templates[effect_type]
+        if normalized_level <= 0:
+            return "未解锁"
+        return f"{label} {int(normalized_level * per_level)} {unit}"
+
+    if effect_type == "forging_unlock":
+        if normalized_level <= 0:
+            return "未解锁"
+        return f"单次普通锻造上限 {int(normalized_level * per_level)} 件（可用 ≤{normalized_level} 级配方）"
+
+    stat_labels = {
+        "troop_attack": "攻击力",
+        "troop_defense": "防御力",
+        "troop_agility": "敏捷",
+        "troop_hp": "生命值",
+    }
+    if effect_type in stat_labels:
+        return f"{stat_labels[effect_type]} +{pct_str}%"
+
+    if effect_type == "double_strike_chance":
+        return f"双倍伤害概率 {pct_str}%"
+
+    if effect_type == "sword_damage_bonus":
+        ignore_per_level = float(tech.get("defense_ignore_per_level") or 0.0)
+        ignore_pct = _format_percent_number(normalized_level * ignore_per_level * 100.0)
+        return f"无视防御 {ignore_pct}%，对剑系增伤 +{pct_str}%"
+
+    if effect_type == "siege_damage":
+        return f"攻城伤害 +{pct_str}%"
+
+    if effect_type == "counter_attack_chance":
+        return f"近战反击概率 {pct_str}%"
+
+    if effect_type == "damage_reflect":
+        if normalized_level <= 0:
+            return "近战反伤 0%"
+        total_reflect = _format_percent_number(10.0 + normalized_level * per_level * 100.0)
+        return f"近战反伤 {total_reflect}%"
+
+    if effect_type == "preemptive_strike":
+        if normalized_level <= 0:
+            return "未解锁先攻回合"
+        total_preempt = _format_percent_number(50.0 + normalized_level * per_level * 100.0)
+        return f"先攻回合伤害 {total_preempt}%"
+
+    if effect_type == "ranged_defense":
+        ranged_dr = 30 if normalized_level >= 10 else 20 if normalized_level >= 5 else 10
+        return f"远程防御 +{pct_str}%，远程减伤 {ranged_dr}%"
+
+    if effect_type == "battle_heal_chance":
+        return f"行动前回血概率 {pct_str}%"
+
+    if effect_type == "extra_range":
+        if normalized_level <= 0:
+            return "未解锁额外远程回合"
+        total_range = _format_percent_number(35.0 + normalized_level * per_level * 100.0)
+        return f"额外远程回合伤害 {total_range}%"
+
+    if effect_type == "melee_attack":
+        effective_pct = _format_percent_number(
+            V14_GONG_MELEE_BASE_DAMAGE_RATIO * 100.0 * (1.0 + normalized_level * per_level)
+        )
+        return f"普通回合近战攻击 {effective_pct}%"
+
+    if effect_type:
+        return f"+{pct_str}%"
+    return ""
 
 
 def build_technology_display_entry(
@@ -49,6 +158,8 @@ def build_technology_display_entry(
     effect_per_level = tech.get("effect_per_level", 0.10)
     current_effect = level * effect_per_level * 100
     next_effect = (level + 1) * effect_per_level * 100 if level < max_level else None
+    current_effect_label = format_technology_effect_label(tech, level)
+    next_effect_label = format_technology_effect_label(tech, level + 1) if level < max_level else None
 
     entry = {
         "key": tech_key,
@@ -64,6 +175,8 @@ def build_technology_display_entry(
         "upgrade_duration": upgrade_duration,
         "current_effect": current_effect,
         "next_effect": next_effect,
+        "current_effect_label": current_effect_label,
+        "next_effect_label": next_effect_label,
         "effect_per_level": effect_per_level,
         "can_upgrade": level < max_level and not is_upgrading,
         "is_upgrading": is_upgrading,

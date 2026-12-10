@@ -6,9 +6,10 @@ const vm = require("node:vm");
 
 test("chat widget page lifecycle suspends and restores its connection and pruning timer", () => {
   const listeners = new Map();
+  const docListeners = new Map();
   const intervals = new Map();
   let nextInterval = 1;
-  const calls = { connect: 0, suspend: 0, resume: 0 };
+  const calls = { connect: 0, suspend: 0, resume: 0, wake: 0 };
   let rendererConfig = null;
   const elements = new Map();
   for (const id of [
@@ -26,8 +27,9 @@ test("chat widget page lifecycle suspends and restores its connection and prunin
   }
   const context = {
     document: {
+      visibilityState: "visible",
       getElementById(id) { return elements.get(id); },
-      addEventListener() {},
+      addEventListener(type, listener) { docListeners.set(type, listener); },
     },
     localStorage: { getItem() { return null; }, setItem() {} },
     setInterval(callback) {
@@ -56,6 +58,7 @@ test("chat widget page lifecycle suspends and restores its connection and prunin
             connect() { calls.connect++; },
             suspend() { calls.suspend++; },
             resume() { calls.resume++; },
+            wake() { calls.wake++; },
           };
         },
       },
@@ -69,6 +72,11 @@ test("chat widget page lifecycle suspends and restores its connection and prunin
   assert.equal(calls.connect, 1);
   assert.equal(intervals.size, 1);
   assert.equal(listeners.has("visibilitychange"), false);
+  assert.equal(docListeners.has("visibilitychange"), true);
+  assert.equal(listeners.has("online"), true);
+  docListeners.get("visibilitychange")();
+  listeners.get("online")();
+  assert.equal(calls.wake, 2);
   listeners.get("pagehide")({ persisted: true });
   listeners.get("pagehide")({ persisted: true });
   assert.equal(calls.suspend, 2);

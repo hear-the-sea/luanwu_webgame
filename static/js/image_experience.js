@@ -40,41 +40,43 @@
     clearSkeletonIfIdle(frame);
   }
 
-  function enhanceSingleImage(img) {
+  function isImageEligibleForSkeleton(img) {
     if (!img || img.getAttribute("data-img-enhanced") === "1") {
-      return;
+      return false;
     }
     if (!img.getAttribute("src")) {
-      return;
+      return false;
     }
     if (typeof img.closest === "function" && img.closest(SKIP_CONTAINER_SELECTOR)) {
-      return;
+      return false;
     }
+    return true;
+  }
 
+  function isHiddenOrClosedAncestor(img) {
+    if (typeof img.closest !== "function") {
+      return false;
+    }
+    const hiddenAncestor = img.closest("[hidden]");
+    if (
+      hiddenAncestor
+      && (hiddenAncestor.hidden === true
+        || (typeof hiddenAncestor.hasAttribute === "function" && hiddenAncestor.hasAttribute("hidden")))
+    ) {
+      return true;
+    }
+    const closedDetails = img.closest("details:not([open])");
+    return Boolean(closedDetails && closedDetails.tagName === "DETAILS" && closedDetails.open === false);
+  }
+
+  function isOffscreenLazyRect(rect, viewportHeight) {
+    return Boolean(rect && viewportHeight > 0 && (rect.bottom < -120 || rect.top > viewportHeight + 240));
+  }
+
+  function applyImageEnhancement(img, shouldShowSkeleton) {
     img.setAttribute("data-img-enhanced", "1");
-
-    // 已经命中浏览器缓存或已开始渐进解码呈现出图像像素时，直接立显避免闪白
-    if (img.complete || (typeof img.naturalWidth === "number" && img.naturalWidth > 0)) {
+    if (!shouldShowSkeleton) {
       return;
-    }
-
-    // 跳过隐藏面板、默认折叠的 details 或视口外的懒加载图片，避免批量挂起无意义的 shimmer 动画与 10 秒定时器
-    if (typeof img.closest === "function") {
-      const hiddenAncestor = img.closest("[hidden]");
-      if (hiddenAncestor && (hiddenAncestor.hidden === true || (typeof hiddenAncestor.hasAttribute === "function" && hiddenAncestor.hasAttribute("hidden")))) {
-        return;
-      }
-      const closedDetails = img.closest("details:not([open])");
-      if (closedDetails && closedDetails.tagName === "DETAILS" && closedDetails.open === false) {
-        return;
-      }
-    }
-    if (img.getAttribute("loading") === "lazy" && typeof img.getBoundingClientRect === "function") {
-      const rect = img.getBoundingClientRect();
-      const viewportHeight = window.innerHeight || 0;
-      if (viewportHeight > 0 && (rect.bottom < -120 || rect.top > viewportHeight + 240)) {
-        return;
-      }
     }
 
     const frame = typeof img.closest === "function" ? img.closest(SKELETON_FRAME_SELECTOR) : null;
@@ -110,14 +112,65 @@
     }
   }
 
+  function enhanceSingleImage(img) {
+    if (!isImageEligibleForSkeleton(img)) {
+      return;
+    }
+
+    // 已经命中浏览器缓存或已开始渐进解码呈现出图像像素时，直接立显避免闪白
+    if (img.complete || (typeof img.naturalWidth === "number" && img.naturalWidth > 0)) {
+      applyImageEnhancement(img, false);
+      return;
+    }
+
+    // 跳过隐藏面板、默认折叠的 details 或视口外的懒加载图片，避免批量挂起无意义的 shimmer 动画与 10 秒定时器
+    if (isHiddenOrClosedAncestor(img)) {
+      applyImageEnhancement(img, false);
+      return;
+    }
+    if (img.getAttribute("loading") === "lazy" && typeof img.getBoundingClientRect === "function") {
+      const rect = img.getBoundingClientRect();
+      const viewportHeight = window.innerHeight || 0;
+      if (isOffscreenLazyRect(rect, viewportHeight)) {
+        applyImageEnhancement(img, false);
+        return;
+      }
+    }
+
+    applyImageEnhancement(img, true);
+  }
+
   function enhanceImages(root) {
     const scope = root || document;
     if (!scope || typeof scope.querySelectorAll !== "function") {
       return;
     }
     const images = scope.querySelectorAll("img");
+    const viewportHeight = window.innerHeight || 0;
+    const plan = [];
+
+    // 第一阶段纯读取几何与状态信息，避免循环内读写交错导致 O(N) 强制同步重排
     for (let i = 0; i < images.length; i += 1) {
-      enhanceSingleImage(images[i]);
+      const img = images[i];
+      if (!isImageEligibleForSkeleton(img)) {
+        continue;
+      }
+      let shouldShowSkeleton = true;
+      if (img.complete || (typeof img.naturalWidth === "number" && img.naturalWidth > 0)) {
+        shouldShowSkeleton = false;
+      } else if (isHiddenOrClosedAncestor(img)) {
+        shouldShowSkeleton = false;
+      } else if (img.getAttribute("loading") === "lazy" && typeof img.getBoundingClientRect === "function") {
+        if (isOffscreenLazyRect(img.getBoundingClientRect(), viewportHeight)) {
+          shouldShowSkeleton = false;
+        }
+      }
+      plan.push({ img, shouldShowSkeleton });
+    }
+
+    // 第二阶段统一写入属性并绑定事件
+    for (let i = 0; i < plan.length; i += 1) {
+      applyImageEnhancement(plan[i].img, plan[i].shouldShowSkeleton);
     }
   }
 

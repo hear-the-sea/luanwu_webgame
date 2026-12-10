@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Dict, List
 
-from django.db.models import QuerySet
+from django.db.models import Count, Q, QuerySet
 
 from core.utils import safe_int
 from gameplay.item_categories import build_item_category_q, build_item_rarity_q
@@ -26,9 +26,12 @@ def get_active_slots(
     rarity: str = None,
     search_query: str = None,
     order_by: str = "-current_price",
+    *,
+    current_round=None,
 ) -> QuerySet:
     """获取当前活跃的拍卖位列表。"""
-    current_round = get_current_round()
+    if current_round is None:
+        current_round = get_current_round()
     if not current_round:
         return AuctionSlot.objects.none()
 
@@ -65,14 +68,15 @@ def get_active_slots(
     return queryset.order_by(order_by, "-id")
 
 
-def get_my_bids(manor: Manor, include_history: bool = False) -> QuerySet:
+def get_my_bids(manor: Manor, include_history: bool = False, *, current_round=None) -> QuerySet:
     """获取我的出价记录。"""
     queryset = AuctionBid.objects.filter(manor=manor).select_related(
         "slot__item_template", "slot__round", "slot__highest_bidder"
     )
 
     if not include_history:
-        current_round = get_current_round()
+        if current_round is None:
+            current_round = get_current_round()
         if current_round:
             queryset = queryset.filter(slot__round=current_round)
         else:
@@ -169,25 +173,27 @@ def get_slots_bid_info_batch(slots: List[AuctionSlot], manor: Manor = None) -> D
         return {}
 
     slot_ids = [slot.id for slot in slots]
+    # 仅拉取排名所需的 3 个标量字段，避免批量实例化 AuctionBid ORM 对象。
     all_bids = list(
-        AuctionBid.objects.filter(slot_id__in=slot_ids, status=AuctionBid.Status.ACTIVE).order_by(
-            "slot_id", "-amount", "created_at", "id"
-        )
+        AuctionBid.objects.filter(slot_id__in=slot_ids, status=AuctionBid.Status.ACTIVE)
+        .order_by("slot_id", "-amount", "created_at", "id")
+        .values_list("slot_id", "manor_id", "amount")
     )
 
-    bids_by_slot: Dict[int, List[AuctionBid]] = {}
-    for bid in all_bids:
-        bids_by_slot.setdefault(bid.slot_id, []).append(bid)
+    bids_by_slot: Dict[int, List[tuple[int, int]]] = {}
+    for slot_id, bidder_id, amount in all_bids:
+        bids_by_slot.setdefault(slot_id, []).append((bidder_id, amount))
 
     result: Dict[int, Dict] = {}
+    manor_id = manor.id if manor else None
     for slot in slots:
         ranking = bids_by_slot.get(slot.id, [])
         winner_count = _get_winner_count(slot)
         bidder_count = len(ranking)
-        if len(ranking) >= winner_count:
-            cutoff_price = ranking[winner_count - 1].amount
+        if bidder_count >= winner_count:
+            cutoff_price = ranking[winner_count - 1][1]
         elif ranking:
-            cutoff_price = ranking[-1].amount
+            cutoff_price = ranking[-1][1]
         else:
             cutoff_price = slot.starting_price
 
@@ -200,12 +206,12 @@ def get_slots_bid_info_batch(slots: List[AuctionSlot], manor: Manor = None) -> D
             "is_safe": None,
         }
 
-        if manor:
-            my_bid = next((b for b in ranking if b.manor_id == manor.id), None)
-            if my_bid:
-                info["my_bid_amount"] = my_bid.amount
-                my_rank = next((i + 1 for i, b in enumerate(ranking) if b.manor_id == manor.id), None)
-                info["is_safe"] = my_rank is not None and my_rank <= winner_count
+        if manor_id is not None:
+            for index, (bidder_id, amount) in enumerate(ranking, start=1):
+                if bidder_id == manor_id:
+                    info["my_bid_amount"] = amount
+                    info["is_safe"] = index <= winner_count
+                    break
 
         result[slot.id] = info
 
@@ -228,13 +234,18 @@ def get_auction_stats(manor: Manor = None) -> Dict:
     if current_round:
         stats["current_round"] = current_round.round_number
         stats["time_remaining"] = current_round.time_remaining
-        stats["total_slots"] = current_round.slots.count()
-        stats["active_slots"] = current_round.slots.filter(status=AuctionSlot.Status.ACTIVE).count()
+        slot_counts = current_round.slots.aggregate(
+            total=Count("id"),
+            active=Count("id", filter=Q(status=AuctionSlot.Status.ACTIVE)),
+        )
+        stats["total_slots"] = int(slot_counts["total"] or 0)
+        stats["active_slots"] = int(slot_counts["active"] or 0)
 
     if manor:
         if current_round:
             stats["my_leading_count"] = get_my_safe_slots_count(manor, current_round=current_round)
-        stats["my_frozen_gold_bars"] = get_frozen_gold_bars(manor)
-        stats["available_gold_bars"] = get_available_gold_bars(manor)
+        frozen_gold_bars = get_frozen_gold_bars(manor)
+        stats["my_frozen_gold_bars"] = frozen_gold_bars
+        stats["available_gold_bars"] = get_available_gold_bars(manor, frozen_gold_bars=frozen_gold_bars)
 
     return stats

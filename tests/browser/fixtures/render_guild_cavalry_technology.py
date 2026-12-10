@@ -44,7 +44,7 @@ for route in TECHNOLOGY_ROUTES:
             "completed": False,
             "selectable": False,
             "is_default": route["key"] == "hero",
-            "icon_asset": f"images/guild_technology/route_{route['key']}.png",
+            "icon_asset": f"images/guild_technology/route_{route['key']}.webp",
         }
     )
 

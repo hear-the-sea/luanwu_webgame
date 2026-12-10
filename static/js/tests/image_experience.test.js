@@ -177,3 +177,33 @@ test("registers root service worker on window load", () => {
   assert.equal(registerCalls[0].url, "/sw.js");
   assert.equal(registerCalls[0].opts.scope, "/");
 });
+
+test("enhanceImages batches layout reads before attribute writes to avoid layout thrashing", () => {
+  const ops = [];
+  const imgs = [];
+  const frame = createFakeFrame(() => imgs);
+
+  for (let i = 0; i < 3; i += 1) {
+    const img = createFakeElement(
+      { src: `/media/items/item_${i}.webp`, loading: "lazy" },
+      { complete: false, frame }
+    );
+    const originalSetAttr = img.setAttribute.bind(img);
+    img.setAttribute = (name, value) => {
+      ops.push(`write:${i}:${name}`);
+      originalSetAttr(name, value);
+    };
+    img.getBoundingClientRect = () => {
+      ops.push(`read:${i}`);
+      return { top: 100, bottom: 200 };
+    };
+    imgs.push(img);
+  }
+
+  loadImageExperience({ images: imgs });
+
+  const lastReadIndex = ops.reduce((acc, op, idx) => (op.startsWith("read:") ? idx : acc), -1);
+  const firstWriteIndex = ops.findIndex((op) => op.startsWith("write:"));
+  assert.ok(lastReadIndex >= 0, "expected lazy images to be measured");
+  assert.ok(firstWriteIndex > lastReadIndex, `expected all reads before writes, got ${ops.join(", ")}`);
+});

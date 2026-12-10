@@ -5,13 +5,13 @@
 # 不再用固定的末级/首级倍数倒推初始价格；当前所有技术统一使用预算曲线。
 
 upgrade_profiles:
-  # 武艺技术统一按 10 天 / 200 万银两的满级预算执行；不同最高等级
-  # 仍由同一套预算公式自动分摊，避免为 5/7/10 级分别硬编码价格。
+  # 武艺基础四维默认按 25 天 / 300 万银两、曲线 1.40 执行；
+  # 5 级/10 级特殊技与 7 级造兵术在各自条目内显式覆盖周期与曲线。
   martial:
-    upgrade_time_budget: 864000
-    time_curve: 1.08
-    upgrade_cost_budget: 2000000
-    cost_curve: 1.20
+    upgrade_time_budget: 2160000
+    time_curve: 1.40
+    upgrade_cost_budget: 3000000
+    cost_curve: 1.40
 
 categories:
   - key: basic
@@ -24,116 +24,116 @@ categories:
 technologies:
   # ==================== 基本技术 ====================
   - key: scout_art
-    name: 侦查术
+    name: 侦察术
     icon_key: scout_tools_v2
     category: basic
-    description: 探子眼神更毒辣，打听消息更有一套。升级提升侦察和反侦察能力，每达到50级，还能多摸清一层庄园底细
+    description: 探子眼神更毒辣，打听消息更有一套。升级提升侦察与反侦察成功率（双方每差1级修正1%，区间1%~95%），每达到50级还能多摸清一层庄园底细。
     effect_type: scout_bonus
-    effect_per_level: 0.05
+    effect_per_level: 0.01
     max_level: 200
     base_cost: 8000
-    upgrade_time_budget: 15552000
-    time_curve: 1.01
-    upgrade_cost_budget: 200000000
-    cost_curve: 1.01
+    upgrade_time_budget: 20736000
+    time_curve: 1.018
+    upgrade_cost_budget: 80000000
+    cost_curve: 1.022
 
   - key: march_art
     name: 行军术
     icon_key: march_boots_v2
     category: basic
-    description: 腿脚利索点，别让敌人跑了，也别让自己跑不掉。升级提升部队移动速度
+    description: 腿脚利索点，别让敌人跑了，也别让自己跑不掉。升级提升踢馆、侦察、个人进攻任务与赛季个人出征的行军速度（每级+5%，满级10级+50%）。
     effect_type: march_speed
-    effect_per_level: 0.10
+    effect_per_level: 0.05
     max_level: 10
     base_cost: 8000
-    upgrade_time_budget: 1728000
-    time_curve: 1.08
+    upgrade_time_budget: 2592000
+    time_curve: 1.40
     upgrade_cost_budget: 10000000
-    cost_curve: 1.20
+    cost_curve: 1.40
 
   - key: architecture
     name: 建筑学
     icon_key: architecture_tools_v2
     category: basic
-    description: 学会砍价和偷工减料的艺术，盖房子更省钱。升级降低建筑成本（不影响升级建筑获得的声望）
+    description: 学会砍价和精打细算的艺术，盖房子更省钱。升级降低建筑升级费用（每级-5%，满级10级-50%，不影响升级建筑获得的声望）。
     effect_type: building_cost_reduction
     effect_per_level: 0.05
     max_level: 10
     base_cost: 8000
-    upgrade_time_budget: 864000
-    time_curve: 1.08
-    upgrade_cost_budget: 3000000
-    cost_curve: 1.20
+    upgrade_time_budget: 1728000
+    time_curve: 1.40
+    upgrade_cost_budget: 5000000
+    cost_curve: 1.40
 
   # ==================== 生产技术 ====================
   - key: horsemanship
     name: 驯马术
     category: production
-    description: 从野马变乖宝宝，骑出去倍儿有面子。升级提升产量上限并解锁高级马匹
+    description: 从野马变乖宝宝，骑出去倍儿有面子。升级提升马房单次驯马上限（每级+100匹，满级1000匹），并于1/3/5级依次解锁高级马匹。
     effect_type: horse_production_limit
     effect_per_level: 100
     max_level: 10
     base_cost: 8000
-    upgrade_time_budget: 864000
-    time_curve: 1.08
-    upgrade_cost_budget: 1000000
-    cost_curve: 1.20
+    upgrade_time_budget: 1296000
+    time_curve: 1.45
+    upgrade_cost_budget: 2000000
+    cost_curve: 1.40
 
   - key: animal_husbandry
     name: 养殖术
     category: production
-    description: 从养鸡开始的畜牧人生，终极目标是养牛当大户。升级提升产量上限并解锁高级家畜
+    description: 从养鸡开始的畜牧人生，终极目标是养牛当大户。升级提升畜牧场单次养殖上限（每级+50只，满级500只），并于1/3/5/7/9级依次解锁鸡/鸭/鹅/猪/牛。
     effect_type: livestock_production_limit
     effect_per_level: 50
     max_level: 10
     base_cost: 8000
-    upgrade_time_budget: 864000
-    time_curve: 1.08
-    upgrade_cost_budget: 1000000
-    cost_curve: 1.20
+    upgrade_time_budget: 1296000
+    time_curve: 1.45
+    upgrade_cost_budget: 2000000
+    cost_curve: 1.40
 
   - key: smelting
     name: 冶炼技
     category: production
-    description: 玩火的艺术，把石头变成闪闪发光的金属块。升级提升产量上限并解锁高级金属
+    description: 玩火的艺术，把石头变成闪闪发光的金属块。升级提升冶炼坊单次金属冶炼上限（每级+100个，满级1000个），并于1/2/3级解锁铜/锡/铁（药品由冶炼坊建筑等级解锁）。
     effect_type: smelting_production_limit
     effect_per_level: 100
     max_level: 10
     base_cost: 8000
-    upgrade_time_budget: 864000
-    time_curve: 1.08
-    upgrade_cost_budget: 1000000
-    cost_curve: 1.20
+    upgrade_time_budget: 1296000
+    time_curve: 1.45
+    upgrade_cost_budget: 2000000
+    cost_curve: 1.40
 
   - key: forging
     name: 锻造技
     category: production
-    description: 叮叮当当打铁匠，等级越高打的装备越唬人。升级提升产量上限并解锁高级装备
+    description: 叮叮当当打铁匠，等级越高打的装备越唬人。升级提升铁匠铺单次普通锻造上限（每级+50件，满级500件），并解锁高阶装备锻造与图纸合成。
     effect_type: forging_unlock
     effect_per_level: 50
     max_level: 10
     base_cost: 8000
-    upgrade_time_budget: 864000
-    time_curve: 1.08
-    upgrade_cost_budget: 1000000
-    cost_curve: 1.20
+    upgrade_time_budget: 1296000
+    time_curve: 1.45
+    upgrade_cost_budget: 2000000
+    cost_curve: 1.40
 
   # ==================== 武艺技术 - 刀类 ====================
   - key: dao_attack
     name: 力劈华山
     category: martial
     troop_class: dao
-    description: 刀砍得更狠，一刀下去山都能劈开（夸张了点）。升级提升攻击力
+    description: 刀砍得更狠，一刀下去山都能劈开（夸张了点）。升级提升刀系护院攻击力（每级+10%，满级+100%）。
     effect_type: troop_attack
     effect_per_level: 0.10
     max_level: 10
     base_cost: 8000
 
   - key: dao_defense
-    name: 横炼铁杉
+    name: 横练铁衫
     category: martial
     troop_class: dao
-    description: 皮糙肉厚，挨打不疼，敌人砍你跟挠痒痒似的。升级提升防御力
+    description: 皮糙肉厚，挨打不疼，敌人砍你跟挠痒痒似的。升级提升刀系护院防御力（每级+10%，满级+100%）。
     effect_type: troop_defense
     effect_per_level: 0.10
     max_level: 10
@@ -143,17 +143,17 @@ technologies:
     name: 疾风碎步
     category: martial
     troop_class: dao
-    description: 脚底抹油，跑得飞快，追人逃命两不误。升级提升敏捷
+    description: 脚底抹油，跑得飞快，追人逃命两不误。升级提升刀系护院敏捷（每级+10%，满级+100%）。
     effect_type: troop_agility
     effect_per_level: 0.10
     max_level: 10
     base_cost: 8000
 
   - key: dao_hp
-    name: 蓄日回元
+    name: 旭日回元
     category: martial
     troop_class: dao
-    description: 血条变长，能多挨几下，死前还能多喊两句。升级提升生命值
+    description: 血条变长，能多挨几下，死前还能多喊两句。升级提升刀系护院生命值（每级+10%，满级+100%）。
     effect_type: troop_hp
     effect_per_level: 0.10
     max_level: 10
@@ -163,22 +163,26 @@ technologies:
     name: 狂狼必杀
     category: martial
     troop_class: dao
-    description: 砍一刀送一刀，买一送一大酬宾。升级提升造成双倍伤害的概率。
+    description: 刀势癫狂，一刀打出两刀威。升级提升刀系护院造成双倍伤害的概率（每级+10%，满级5级50%）。
     effect_type: double_strike_chance
     effect_per_level: 0.10
     max_level: 5
     base_cost: 20000
+    upgrade_time_budget: 2592000
+    time_curve: 1.65
+    cost_curve: 1.65
 
   - key: dao_armor_break
     name: 破甲一击
     category: martial
     troop_class: dao
-    description: 刀系攻击所有目标时，每级无视2%防御；攻击剑系护院时，每级额外增加10%伤害。最高10级，满级无视20%防御，对剑系额外增加100%伤害。
+    description: 重刀破甲，专克锋芒。刀系攻击所有目标时，每级无视2%防御；攻击剑系护院时，每级额外增加10%伤害（满级10级无视20%防御，对剑系额外+100%伤害）。
     effect_type: sword_damage_bonus
     effect_per_level: 0.10
     defense_ignore_per_level: 0.02
     max_level: 10
     base_cost: 20000
+    upgrade_time_budget: 2592000
     icon_key: dao_armor_chick_v3
 
   # ==================== 武艺技术 - 枪类 ====================
@@ -186,7 +190,7 @@ technologies:
     name: 破日枪法
     category: martial
     troop_class: qiang
-    description: 一枪戳穿天，太阳都得躲着走。升级提升攻击力
+    description: 一枪戳穿天，太阳都得躲着走。升级提升枪系护院攻击力（每级+10%，满级+100%）。
     effect_type: troop_attack
     effect_per_level: 0.10
     max_level: 10
@@ -196,7 +200,7 @@ technologies:
     name: 金钟罡气
     category: martial
     troop_class: qiang
-    description: 浑身金光护体，刀枪不入（大概）。升级提升防御力
+    description: 浑身金光护体，刀枪不入（大概）。升级提升枪系护院防御力（每级+10%，满级+100%）。
     effect_type: troop_defense
     effect_per_level: 0.10
     max_level: 10
@@ -206,7 +210,7 @@ technologies:
     name: 乾坤挪移
     category: martial
     troop_class: qiang
-    description: 身法飘逸，敌人都不知道你从哪冒出来的。升级提升敏捷
+    description: 身法飘逸，敌人都不知道你从哪冒出来的。升级提升枪系护院敏捷（每级+10%，满级+100%）。
     effect_type: troop_agility
     effect_per_level: 0.10
     max_level: 10
@@ -216,7 +220,7 @@ technologies:
     name: 体血倍增
     category: martial
     troop_class: qiang
-    description: 血牛本牛，打不死的小强精神。升级提升生命值
+    description: 血牛本牛，打不死的小强精神。升级提升枪系护院生命值（每级+10%，满级+100%）。
     effect_type: troop_hp
     effect_per_level: 0.10
     max_level: 10
@@ -226,28 +230,32 @@ technologies:
     name: 攻坚破城
     category: martial
     troop_class: qiang
-    description: 专业拆迁队，城墙见了都发抖。升级提升攻城伤害
+    description: 专业拆迁队，城墙箭塔见了都发抖。升级提升枪系护院对城墙、箭塔及赛季城防的攻城伤害（每级+10%，满级+100%）。
     effect_type: siege_damage
     effect_per_level: 0.10
     max_level: 10
     base_cost: 20000
+    upgrade_time_budget: 2592000
 
   - key: qiang_counter
     name: 反戈一击
     category: martial
     troop_class: qiang
-    description: 你敢打我？我还手！礼尚往来懂不懂。升级提升反击概率，反击伤害最多按当前1000名护院计算
+    description: 你敢打我？我还手！礼尚往来懂不懂。受近战攻击且存活时有概率反击（每级+10%，满级5级50%），造成30%无视防御伤害且最多按当前1000名护院计算（枪王每回合对同一攻击者最多判定1次）。
     effect_type: counter_attack_chance
     effect_per_level: 0.10
     max_level: 5
     base_cost: 20000
+    upgrade_time_budget: 2592000
+    time_curve: 1.65
+    cost_curve: 1.65
 
   # ==================== 武艺技术 - 剑类 ====================
   - key: jian_attack
     name: 长虹贯日
     category: martial
     troop_class: jian
-    description: 剑气冲天，帅到没朋友，顺便伤害也高。升级提升攻击力
+    description: 剑气冲天，帅到没朋友，顺便伤害也高。升级提升剑系护院攻击力（每级+10%，满级+100%）。
     effect_type: troop_attack
     effect_per_level: 0.10
     max_level: 10
@@ -257,7 +265,7 @@ technologies:
     name: 纯阳护体
     category: martial
     troop_class: jian
-    description: 正气凛然，邪魔外道近不了身。升级提升防御力
+    description: 正气凛然，邪魔外道近不了身。升级提升剑系护院防御力（每级+10%，满级+100%）。
     effect_type: troop_defense
     effect_per_level: 0.10
     max_level: 10
@@ -267,7 +275,7 @@ technologies:
     name: 飘絮身法
     category: martial
     troop_class: jian
-    description: 轻功了得，飘来飘去像个仙儿。升级提升敏捷
+    description: 轻功了得，飘来飘去像个仙儿。升级提升剑系护院敏捷（每级+10%，满级+100%）。
     effect_type: troop_agility
     effect_per_level: 0.10
     max_level: 10
@@ -277,7 +285,7 @@ technologies:
     name: 回春转气
     category: martial
     troop_class: jian
-    description: 内功深厚，气血充盈，越打越精神。升级提升生命值
+    description: 内功深厚，气血充盈，越打越精神。升级提升剑系护院生命值（每级+10%，满级+100%）。
     effect_type: troop_hp
     effect_per_level: 0.10
     max_level: 10
@@ -287,28 +295,34 @@ technologies:
     name: 护身剑罡
     category: martial
     troop_class: jian
-    description: 自带刺甲，打我一下你也疼，公平交易。升级提升反伤比例
+    description: 自带刺甲，打我一下你也疼，公平交易。受近战攻击时反弹伤害（不反弹弓系远程/先攻回合），1级反伤15%，每级+5%，满级5级35%（受攻击方攻击力与自身受击前生命120%封顶）。
     effect_type: damage_reflect
     effect_per_level: 0.05
     max_level: 5
     base_cost: 20000
+    upgrade_time_budget: 2592000
+    time_curve: 1.65
+    cost_curve: 1.65
 
   - key: jian_preempt
     name: 驭剑之术
     category: martial
     troop_class: jian
-    description: 剑比人快，还没开打剑就飞出去了。升级提升先手伤害
+    description: 剑比人快，还没开打剑就飞出去了。1级即解锁先攻回合出手，先攻回合伤害60%起步，每级+10%，满级5级100%（普通回合始终全额伤害）。
     effect_type: preemptive_strike
     effect_per_level: 0.10
     max_level: 5
     base_cost: 20000
+    upgrade_time_budget: 2592000
+    time_curve: 1.65
+    cost_curve: 1.65
 
   # ==================== 武艺技术 - 拳类 ====================
   - key: quan_attack
     name: 通背神拳
     category: martial
     troop_class: quan
-    description: 拳头硬邦邦，一拳一个小朋友。升级提升攻击力
+    description: 拳头硬邦邦，一拳一个小朋友。升级提升拳系护院攻击力（每级+15%，满级+150%）。
     effect_type: troop_attack
     effect_per_level: 0.15
     max_level: 10
@@ -318,7 +332,7 @@ technologies:
     name: 金钟罩体
     category: martial
     troop_class: quan
-    description: 铜皮铁骨，打我就是打铁。升级提升防御力
+    description: 铜皮铁骨，打我就是打铁。升级提升拳系护院防御力（每级+10%，满级+100%）。
     effect_type: troop_defense
     effect_per_level: 0.10
     max_level: 10
@@ -328,7 +342,7 @@ technologies:
     name: 凌波渡虚
     category: martial
     troop_class: quan
-    description: 踩着空气跑，物理学家看了直摇头。升级提升敏捷
+    description: 踩着空气跑，物理学家看了直摇头。升级提升拳系护院敏捷（每级+10%，满级+100%）。
     effect_type: troop_agility
     effect_per_level: 0.10
     max_level: 10
@@ -338,7 +352,7 @@ technologies:
     name: 炼气回元
     category: martial
     troop_class: quan
-    description: 气血两旺，能吃能打能扛揍。升级提升生命值
+    description: 气血两旺，能吃能打能扛揍。升级提升拳系护院生命值（每级+15%，满级+150%）。
     effect_type: troop_hp
     effect_per_level: 0.15
     max_level: 10
@@ -348,28 +362,32 @@ technologies:
     name: 万宗归流
     category: martial
     troop_class: quan
-    description: 拳系自带10%远程伤害减免；每级提升10%远程防御值；达到5级时科技额外减伤10%，达到10级时科技额外减伤20%，与基础减免相加后分别为20%和30%
+    description: 拳劲如潮，箭雨难侵。拳系对弓系远程/先攻回合自带10%伤害减免，每级提升10%远程防御值；达到5级与10级时额外各增10%远程减伤，合计分别达20%与30%。
     effect_type: ranged_defense
     effect_per_level: 0.10
     max_level: 10
     base_cost: 20000
+    upgrade_time_budget: 2592000
 
   - key: quan_heal
     name: 五气朝元
     category: martial
     troop_class: quan
-    description: 打着打着血就回来了，神奇不神奇。升级提升回血概率（进攻恢复当前生命10%，防守恢复13%；当前兵力超过1000名后超出部分递减，单次最多按等效2000名护院计算）
+    description: 打着打着血就回来了，神奇不神奇。行动前（未受控时）有概率回血（每级+10%，满级5级50%；进攻恢复当前生命10%，防守恢复13%；等效兵力超过1000名后超出部分递减，单次最多按等效2000名护院计算，不超过初始兵力）。
     effect_type: battle_heal_chance
     effect_per_level: 0.10
     max_level: 5
     base_cost: 20000
+    upgrade_time_budget: 2592000
+    time_curve: 1.65
+    cost_curve: 1.65
 
   # ==================== 武艺技术 - 弓箭类 ====================
   - key: gong_attack
     name: 百步穿杨
     category: martial
     troop_class: gong
-    description: 射得准，射得狠，蚊子都能一箭钉墙上。升级提升攻击力
+    description: 射得准，射得狠，蚊子都能一箭钉墙上。升级提升弓系护院攻击力（每级+10%，满级+100%）。
     effect_type: troop_attack
     effect_per_level: 0.10
     max_level: 10
@@ -379,7 +397,7 @@ technologies:
     name: 天地反转
     category: martial
     troop_class: gong
-    description: 弓箭手也能挨打了，不再是一碰就碎的脆皮。升级提升防御力
+    description: 弓箭手也能挨打了，不再是一碰就碎的脆皮。升级提升弓系护院防御力（每级+10%，满级+100%）。
     effect_type: troop_defense
     effect_per_level: 0.10
     max_level: 10
@@ -389,7 +407,7 @@ technologies:
     name: 御风追月
     category: martial
     troop_class: gong
-    description: 跑得快，站位骚，打完就跑真奇妙。升级提升敏捷
+    description: 跑得快，站位骚，打完就跑真奇妙。升级提升弓系护院敏捷（每级+10%，满级+100%）。
     effect_type: troop_agility
     effect_per_level: 0.10
     max_level: 10
@@ -399,7 +417,7 @@ technologies:
     name: 云流转气
     category: martial
     troop_class: gong
-    description: 多喝枸杞养生茶，血量蹭蹭往上涨。升级提升生命值
+    description: 多喝枸杞养生茶，血量蹭蹭往上涨。升级提升弓系护院生命值（每级+10%，满级+100%）。
     effect_type: troop_hp
     effect_per_level: 0.10
     max_level: 10
@@ -409,89 +427,113 @@ technologies:
     name: 凤舞九天
     category: martial
     troop_class: gong
-    description: 射程拉满，敌人还没看清你在哪就中箭了。升级提升远程伤害
+    description: 射程拉满，敌人还没看清你在哪就先吃一轮箭雨。1级即解锁额外远程回合率先齐射，该回合伤害45%起步，每级+10%，满级5级85%（不影响先攻回合全额伤害）。
     effect_type: extra_range
     effect_per_level: 0.10
     max_level: 5
     base_cost: 20000
+    upgrade_time_budget: 2592000
+    time_curve: 1.65
+    cost_curve: 1.65
 
   - key: gong_melee
     name: 短刃杀法
     category: martial
     troop_class: gong
-    description: 被近身了也不慌，掏出小刀就是干。升级提升近战攻击
+    description: 被近身了也不慌，掏出小刀就是干。弓系普通回合近战基础攻击为80%，升级每级在此基础上提升10%（满级10级达160%）。
     effect_type: melee_attack
     effect_per_level: 0.10
     max_level: 10
     base_cost: 20000
+    upgrade_time_budget: 2592000
 
   # ==================== 生产技术 ====================
   - key: farming
     name: 农耕术
     icon_key: farming_v2
     category: production
-    description: 种地的学问，让庄稼长得比隔壁老王家的好。升级提升粮食产量
+    description: 种地的学问，让庄稼长得比隔壁老王家的好。升级提升农田粮食产量（每级+5%，满级30级+150%，不影响茅厕产出）。
     effect_type: resource_production
     resource_type: grain
     building_key: farm
     effect_per_level: 0.05
     max_level: 30
     base_cost: 6400
-    upgrade_time_budget: 1728000
-    time_curve: 1.02
-    upgrade_cost_budget: 8000000
-    cost_curve: 1.02
+    upgrade_time_budget: 3888000
+    time_curve: 1.13
+    upgrade_cost_budget: 12000000
+    cost_curve: 1.13
 
   # ==================== 武艺技术 - 造兵术 ====================
   - key: dao_recruit
     name: 造兵术-刀
     category: martial
     troop_class: dao
-    description: 批量生产刀客，人多力量大，砍人更带劲。升级解锁高级护院并提升单次招募上限
+    description: 批量生产刀客，人多力量大，砍人更带劲。1/3/5/7级依次解锁四阶刀系护院，每级提升单次招募上限50人（满级7级350人）。
     effect_type: recruit_limit
     effect_per_level: 50
     max_level: 7
     base_cost: 8000
+    upgrade_time_budget: 1296000
+    time_curve: 1.45
+    upgrade_cost_budget: 2000000
+    cost_curve: 1.45
 
   - key: qiang_recruit
     name: 造兵术-枪
     category: martial
     troop_class: qiang
-    description: 枪兵流水线，戳人小能手量产中。升级解锁高级护院并提升单次招募上限
+    description: 枪兵流水线，戳人小能手量产中。1/3/5/7级依次解锁四阶枪系护院，每级提升单次招募上限50人（满级7级350人）。
     effect_type: recruit_limit
     effect_per_level: 50
     max_level: 7
     base_cost: 8000
+    upgrade_time_budget: 1296000
+    time_curve: 1.45
+    upgrade_cost_budget: 2000000
+    cost_curve: 1.45
 
   - key: jian_recruit
     name: 造兵术-剑
     category: martial
     troop_class: jian
-    description: 剑客批发部，帅哥美女管够。升级解锁高级护院并提升单次招募上限
+    description: 剑客批发部，帅哥美女管够。1/3/5/7级依次解锁四阶剑系护院，每级提升单次招募上限50人（满级7级350人）。
     effect_type: recruit_limit
     effect_per_level: 50
     max_level: 7
     base_cost: 8000
+    upgrade_time_budget: 1296000
+    time_curve: 1.45
+    upgrade_cost_budget: 2000000
+    cost_curve: 1.45
 
   - key: quan_recruit
     name: 造兵术-拳
     category: martial
     troop_class: quan
-    description: 拳师培训班扩招，能打的越来越多。升级解锁高级护院并提升单次招募上限
+    description: 拳师培训班扩招，能打的越来越多。1/3/5/7级依次解锁四阶拳系护院，每级提升单次招募上限50人（满级7级350人）。
     effect_type: recruit_limit
     effect_per_level: 50
     max_level: 7
     base_cost: 8000
+    upgrade_time_budget: 1296000
+    time_curve: 1.45
+    upgrade_cost_budget: 2000000
+    cost_curve: 1.45
 
   - key: gong_recruit
     name: 造兵术-弓
     category: martial
     troop_class: gong
-    description: 弓箭手速成班，射箭不用瞄也能中。升级解锁高级护院并提升单次招募上限
+    description: 弓箭手速成班，射箭不用瞄也能中。1/3/5/7级依次解锁四阶弓系护院，每级提升单次招募上限50人（满级7级350人）。
     effect_type: recruit_limit
     effect_per_level: 50
     max_level: 7
     base_cost: 8000
+    upgrade_time_budget: 1296000
+    time_curve: 1.45
+    upgrade_cost_budget: 2000000
+    cost_curve: 1.45
 
 # 兵种分类映射
 troop_classes:

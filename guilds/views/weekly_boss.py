@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from django.contrib.auth.decorators import login_required
-from django.db.models import Count, F, Sum
+from django.db.models import Count, Sum
 from django.http import HttpResponse
 from django.shortcuts import redirect, render
 from django.utils import timezone
@@ -20,7 +20,7 @@ from guests.models import Guest, GuestStatus, GuestTemplate
 from guests.services.status import active_raid_guest_ids
 
 from ..decorators import require_guild_member
-from ..models import GuildMember, GuildWeeklyBossAttack, GuildWeeklyBossInstance
+from ..models import GuildMember, GuildWeeklyBossAttack
 from ..services import guild_dispatch as guild_dispatch_service
 from ..services import weekly_boss as weekly_boss_service
 from ..services.weekly_boss_rules import get_boss_stage_config, load_guild_weekly_boss_rules
@@ -215,25 +215,19 @@ def build_weekly_boss_page_context(member: GuildMember, *, now=None) -> dict[str
         )
         row["is_me"] = int(row["user_id"]) == int(member.user_id)
 
-    guild_race_qs = (
-        GuildWeeklyBossInstance.objects.filter(cycle=cycle, guild__is_active=True, total_damage_dealt__gt=0)
-        .select_related("guild")
-        .order_by("-cleared_stages", F("cleared_at").asc(nulls_last=True), "-total_damage_dealt", "guild_id")[:20]
-        if cycle_persisted
-        else []
-    )
+    race_entries = weekly_boss_service.get_weekly_boss_race_top20(cycle.pk) if cycle_persisted else []
     guild_race_rows: list[dict[str, Any]] = []
     my_guild_rank: int | None = None
-    for idx, race_inst in enumerate(guild_race_qs, start=1):
-        is_mine = race_inst.guild_id == guild.pk
+    for idx, entry in enumerate(race_entries, start=1):
+        is_mine = int(entry["guild_id"]) == int(guild.pk)
         if is_mine:
             my_guild_rank = idx
         guild_race_rows.append(
             {
                 "rank": idx,
-                "guild_name": race_inst.guild.name,
-                "cleared_stages": int(race_inst.cleared_stages),
-                "total_damage_dealt": int(race_inst.total_damage_dealt),
+                "guild_name": entry["guild_name"],
+                "cleared_stages": int(entry["cleared_stages"]),
+                "total_damage_dealt": int(entry["total_damage_dealt"]),
                 "is_mine": is_mine,
             }
         )

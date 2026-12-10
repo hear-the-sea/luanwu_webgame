@@ -223,12 +223,16 @@ def validate_building_templates(data: dict, *, file: str = "building_templates.y
                 _check_type(val, (int, float), result=result, file=file, path=path, field_name=num_field)
                 _check_positive(val, result=result, file=file, path=path, field_name=num_field)
 
-        for float_field in ("rate_growth", "time_growth", "cost_growth", "time_curve", "cost_curve"):
+        for float_field in ("rate_growth", "rate_curve", "time_growth", "cost_growth", "time_curve", "cost_curve"):
             val = bld.get(float_field)
             if val is not None:
                 _check_type(val, (int, float), result=result, file=file, path=path, field_name=float_field)
                 _check_positive(val, result=result, file=file, path=path, field_name=float_field)
-                if float_field in {"time_curve", "cost_curve"} and isinstance(val, (int, float)) and val < 1:
+                if (
+                    float_field in {"rate_curve", "time_curve", "cost_curve"}
+                    and isinstance(val, (int, float))
+                    and val < 1
+                ):
                     result.add(file, f"{path}.{float_field}", "must be greater than or equal to 1")
 
         upgrade_time_budget = bld.get("upgrade_time_budget")

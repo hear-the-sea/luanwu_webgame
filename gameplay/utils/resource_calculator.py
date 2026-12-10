@@ -310,13 +310,21 @@ def _resolve_mission_loadout_quantity(raw: Any, *, field_name: str) -> int:
     return quantity
 
 
-def calculate_travel_time(base_time: int, guests, troop_loadout: Dict[str, int], troop_templates: Dict) -> int:
+def calculate_travel_time(
+    base_time: int,
+    guests,
+    troop_loadout: Dict[str, int],
+    troop_templates: Dict,
+    *,
+    march_speed_bonus: float = 0.0,
+) -> int:
     """
-    计算任务旅行时间，考虑门客平均敏捷加成。
+    计算任务旅行时间，考虑门客平均敏捷加成与行军术速度加成。
 
     计算规则：
     - 平均敏捷在 0 至 600 区间内按比例缩减时间
     - 敏捷最多减少65%时间
+    - 行军术按 实际时间 / (1 + 行军术速度加成) 进一步缩减
     - 兵种配置仅参与载荷校验，不影响任务时长
     - 最少旅行时间为10秒
 
@@ -325,6 +333,7 @@ def calculate_travel_time(base_time: int, guests, troop_loadout: Dict[str, int],
         guests: 门客列表
         troop_loadout: 兵力配置
         troop_templates: 兵种模板
+        march_speed_bonus: 行军术速度加成（每级 +5%，满级 0.50）
 
     Returns:
         实际旅行时间（秒）
@@ -349,6 +358,9 @@ def calculate_travel_time(base_time: int, guests, troop_loadout: Dict[str, int],
             max(0.0, avg_agility) * MISSION_AGILITY_REDUCTION_CAP / MISSION_MAX_AGILITY_FOR_REDUCTION,
         )
         final_time = int(base_time * (1 - agility_reduction))
+    resolved_march_bonus = max(0.0, float(march_speed_bonus or 0.0))
+    if resolved_march_bonus > 0:
+        final_time = int(final_time / (1.0 + resolved_march_bonus))
     final_time = max(MIN_TRAVEL_TIME, final_time)
 
     # 应用全局时间流速倍率

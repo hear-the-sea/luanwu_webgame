@@ -37,7 +37,7 @@ def visible_tenures(now: Any = None) -> Any:
     now = now or timezone.now()
     return ArenaRingTenure.objects.filter(
         Q(ended_at__isnull=True) | Q(ended_at__gt=now - timedelta(hours=24))
-    ).select_related("ring", "manor")
+    ).select_related("ring", "manor__user")
 
 
 def _normalize_query_params(params: Any) -> dict[str, list[str]]:
@@ -61,7 +61,7 @@ def get_ring_event_rows(manor: Manor, params: Any = None) -> dict[str, Any]:
     query = _normalize_query_params(params)
     groups = []
     for ring in (
-        ArenaRing.objects.filter(key__in=RING_PRESENTATION).select_related("current_tenure__manor").order_by("id")
+        ArenaRing.objects.filter(key__in=RING_PRESENTATION).select_related("current_tenure__manor__user").order_by("id")
     ):
         parameter = f"{ring.key}_page"
         history = visible_tenures(now).filter(ring=ring).order_by("-started_at", "-id")
@@ -184,7 +184,7 @@ def get_arena_rings_context(manor: Manor) -> dict[str, Any]:
                 stock[key]["selected"] = count
     ring_rows = []
     for ring in (
-        ArenaRing.objects.filter(key__in=RING_PRESENTATION).select_related("current_tenure__manor").order_by("id")
+        ArenaRing.objects.filter(key__in=RING_PRESENTATION).select_related("current_tenure__manor__user").order_by("id")
     ):
         tenure = ring.current_tenure
         mine = tenure is not None and tenure.manor_id == manor.id
@@ -227,7 +227,7 @@ def get_ring_event_detail_context(manor: Manor, tenure_id: int, page: Any = 1) -
     if tenure is None:
         return None
     context = build_common_context(manor)
-    matches = tenure.matches.select_related("attacker", "defender", "winner").order_by("-created_at")
+    matches = tenure.matches.select_related("attacker__user", "defender__user", "winner__user").order_by("-created_at")
     match_page = Paginator(matches, 30).get_page(page)
     context.update(
         {
@@ -244,7 +244,7 @@ def get_ring_event_detail_context(manor: Manor, tenure_id: int, page: Any = 1) -
 
 def get_ring_inspection_context(manor: Manor, inspection_id: int) -> dict[str, Any] | None:
     inspection = (
-        ArenaRingInspection.objects.select_related("tenure__ring", "tenure__manor")
+        ArenaRingInspection.objects.select_related("tenure__ring", "tenure__manor__user")
         .filter(pk=inspection_id, buyer=manor)
         .first()
     )

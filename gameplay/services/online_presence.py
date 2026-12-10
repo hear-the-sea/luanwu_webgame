@@ -84,8 +84,12 @@ def _refresh_online_presence_for_user(*, user_id: int, username: str) -> None:
         if redis is None:
             return
         now_ts = float(time.time())
-        touch_http_presence(redis, user_id=int(user_id), now_ts=now_ts, ttl_seconds=ONLINE_USERS_TTL_SECONDS)
-        if _safe_cache_delete(ONLINE_USERS_CACHE_KEY):
+        added = touch_http_presence(redis, user_id=int(user_id), now_ts=now_ts, ttl_seconds=ONLINE_USERS_TTL_SECONDS)
+        # 仅在成员首次加入在线集合（或驱动未返回新增计数）时失效人数缓存，避免已在线玩家 15s 续期频繁击穿 5s 缓存。
+        if added is None or added > 0:
+            if _safe_cache_delete(ONLINE_USERS_CACHE_KEY):
+                _clear_presence_circuit()
+        else:
             _clear_presence_circuit()
     except NotImplementedError:
         return

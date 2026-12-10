@@ -251,6 +251,7 @@ def test_prod_compose_declares_8gb_memory_guardrails_and_single_child_baseline()
         "--thread-cache-size=${MYSQL_THREAD_CACHE_SIZE:-32}",
         "--wait-timeout=${MYSQL_WAIT_TIMEOUT:-600}",
         "--binlog-expire-logs-seconds=${MYSQL_BINLOG_EXPIRE_LOGS_SECONDS:-86400}",
+        "--max-binlog-size=${MYSQL_MAX_BINLOG_SIZE:-256M}",
         "--tmp-table-size=${MYSQL_TMP_TABLE_SIZE:-16M}",
         "--max-heap-table-size=${MYSQL_MAX_HEAP_TABLE_SIZE:-16M}",
     ]
@@ -305,14 +306,20 @@ def test_prod_env_example_matches_8gb_memory_and_queue_baseline() -> None:
     assert values["MYSQL_THREAD_CACHE_SIZE"] == "32"
     assert values["MYSQL_WAIT_TIMEOUT"] == "600"
     assert values["MYSQL_BINLOG_EXPIRE_LOGS_SECONDS"] == "86400"
+    assert values["MYSQL_MAX_BINLOG_SIZE"] == "256M"
     assert values["DJANGO_DB_CONN_MAX_AGE"] == "60"
     assert values["DJANGO_DB_CONN_HEALTH_CHECKS"] == "1"
     assert values["DJANGO_ONLINE_PRESENCE_FAILURE_COOLDOWN_SECONDS"] == "30"
     assert values["DJANGO_RESOURCE_SYNC_TASK_MIN_INTERVAL_SECONDS"] == "300"
     assert values["DJANGO_CLEANUP_BATTLE_REPORT_BATCH_SIZE"] == "50"
+    assert values["DJANGO_RESOURCE_EVENT_RETENTION_DAYS"] == "7"
     assert values["DJANGO_BATTLE_REPORT_RETENTION_DAYS"] == "7"
+    assert values["DJANGO_MISSION_RUN_RETENTION_DAYS"] == "7"
     assert values["DJANGO_GUEST_RECRUITMENT_RETENTION_DAYS"] == "3"
     assert values["DJANGO_BOT_COMPLETION_EVENT_RETENTION_DAYS"] == "3"
+    assert values["DJANGO_BOT_MAINTENANCE_CYCLE_RETENTION_DAYS"] == "3"
+    assert values["DJANGO_BOT_MAINTENANCE_ATTEMPT_RETENTION_DAYS"] == "3"
+    assert values["DJANGO_BOT_SAFETY_METRIC_EVENT_RETENTION_DAYS"] == "3"
     assert values["REDIS_MAXMEMORY"] == "256mb"
     assert values["REDIS_MAXMEMORY_POLICY"] == "noeviction"
     assert values["REDIS_APPENDONLY"] == "yes"
@@ -541,6 +548,7 @@ def test_caddyfile_preserves_static_media_and_proxy_behavior() -> None:
     assert "root * /srv/staticfiles" in caddyfile
     assert "root * /srv/media" in caddyfile
     assert "reverse_proxy web:8000" in caddyfile
+    assert "protocols h1 h2" in caddyfile
     assert "trusted_proxies static {$CADDY_TRUSTED_PROXIES}" in caddyfile
     assert "trusted_proxies_strict" in caddyfile
     assert "client_ip_headers X-Forwarded-For" in caddyfile

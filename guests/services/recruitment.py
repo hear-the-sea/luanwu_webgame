@@ -125,6 +125,7 @@ def _build_recruitment_candidates(
     seed: int | None = None,
     total_draw_count: int | None = None,
     clear_existing: bool = True,
+    require_pks: bool = True,
 ) -> List[RecruitmentCandidate]:
     """生成候选门客（不处理资源扣除）。"""
     from gameplay.models import Manor as ManorModel
@@ -168,6 +169,7 @@ def _build_recruitment_candidates(
         manor=locked_manor,
         candidates_to_create=candidates_to_create,
         invalidate_cache=_recruitment_shared.invalidate_recruitment_hall_cache,
+        require_pks=require_pks,
     )
     pity.save(update_fields=["purple_misses", "orange_misses"])
     return candidates
@@ -332,6 +334,7 @@ def finalize_guest_recruitment(
                 seed=locked.seed,
                 total_draw_count=locked.draw_count,
                 clear_existing=True,
+                require_pks=False,
             )
         except RecruitmentError as exc:
             logger.warning(
@@ -414,6 +417,7 @@ def complete_active_guest_recruitment_locked(
         seed=locked.seed,
         total_draw_count=locked.draw_count,
         clear_existing=True,
+        require_pks=False,
     )
     candidate_count = len(candidates)
     _mark_recruitment_completed_locked(locked, current_time=current_time, result_count=candidate_count)

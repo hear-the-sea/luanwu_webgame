@@ -12,6 +12,7 @@ from core.config import MANOR
 
 from ..constants import BUILDING_INITIAL_LEVELS, BUILDING_MAX_LEVELS, BuildingKeys
 from ..utils.curves import allocate_upgrade_budget as _allocate_upgrade_budget
+from ..utils.curves import calculate_building_hourly_rate
 
 # ============ 庄园容量常量 ============
 
@@ -134,6 +135,11 @@ class Manor(models.Model):
         blank=True,
         help_text="庄园迁移30天冷却",
     )
+    resource_sync_enabled = models.BooleanField(
+        "启用定时资源结算",
+        default=True,
+        help_text="用于排除排位专属宿敌与已退役虚拟玩家，使定时资源结算走单表复合索引。",
+    )
 
     class Meta:
         verbose_name = "庄园"
@@ -148,6 +154,10 @@ class Manor(models.Model):
             models.Index(fields=["region", "coordinate_x", "coordinate_y"]),
             models.Index(fields=["prestige"]),
             models.Index(fields=["resource_updated_at", "id"], name="manor_resource_updated_idx"),
+            models.Index(
+                fields=["resource_sync_enabled", "resource_updated_at", "id"],
+                name="manor_res_sync_upd_idx",
+            ),
         ]
 
     def __str__(self) -> str:
@@ -295,7 +305,7 @@ class Manor(models.Model):
     @property
     def max_squad_size(self) -> int:
         """
-        出战上限：基础值 + 游侠宝塔等级 × 每级增量，封顶 SQUAD_SIZE_MAX。
+        出战上限：基础值 + 悠嘻宝塔等级 × 每级增量，封顶 SQUAD_SIZE_MAX。
         0级5人，每级+1人，15级满级20人。
         """
         level = self.get_building_level(BuildingKeys.YOUXIA_BAOTA)
@@ -333,7 +343,7 @@ class Manor(models.Model):
     @property
     def calculated_grain_capacity(self) -> int:
         """
-        粮仓容量：根据粮仓建筑等级计算（1级 20,000，20级 10,500,000）。
+        粮仓容量：根据粮仓建筑等级计算（1级 20,000，20级 40,000,000）。
         复用 manor.core.calculate_building_capacity，避免双处公式漂移。
         """
         from ..services.manor.core import calculate_building_capacity
@@ -432,6 +442,7 @@ class BuildingType(models.Model):
     resource_type = models.CharField(max_length=16, choices=ResourceType.choices)
     base_rate_per_hour = models.PositiveIntegerField("一级产量(每小时)", default=50)
     rate_growth = models.FloatField("每级增长系数", default=0.15)
+    rate_curve = models.FloatField("产量逐级增长系数", default=1.0)
     base_upgrade_time = models.PositiveIntegerField("一级建造时间(秒)", default=60)
     time_growth = models.FloatField("时间成长系数", default=1.25)
     upgrade_time_budget = models.PositiveBigIntegerField("全等级时长预算(秒)", default=0)
@@ -473,20 +484,14 @@ class Building(models.Model):
         return f"{self.manor.user.username}-{self.building_type.name}-Lv{self.level}"
 
     def hourly_rate(self) -> float:
-        growth = 1 + self.building_type.rate_growth * (self.level - 1)
-        return self.building_type.base_rate_per_hour * growth
-
-    def _upgrade_reference(self) -> "Building":
-        """逍遥山庄的十次升级对应聚贤庄第6至15级。"""
-        if self.building_type.key != BuildingKeys.XIAOYAO_SHANZHUANG:
-            return self
-        reference_type = BuildingType.objects.get(key=BuildingKeys.JUXIAN_ZHUANG)
-        return Building(building_type=reference_type, level=self.level + 5)
+        return calculate_building_hourly_rate(
+            base_rate_per_hour=self.building_type.base_rate_per_hour,
+            rate_growth=self.building_type.rate_growth,
+            level=self.level,
+            rate_curve=self.building_type.rate_curve,
+        )
 
     def next_level_cost(self) -> Dict[str, int]:
-        reference = self._upgrade_reference()
-        if reference is not self:
-            return reference.next_level_cost()
         target_level = self.level + 1
         max_level = BUILDING_MAX_LEVELS.get(str(self.building_type.key))
         budget_map = self.building_type.upgrade_cost_budget or {}
@@ -510,9 +515,6 @@ class Building(models.Model):
         return result
 
     def next_level_duration(self) -> int:
-        reference = self._upgrade_reference()
-        if reference is not self:
-            return reference.next_level_duration()
         max_level = BUILDING_MAX_LEVELS.get(str(self.building_type.key))
         budget = int(self.building_type.upgrade_time_budget or 0)
         if budget > 0 and max_level is not None:

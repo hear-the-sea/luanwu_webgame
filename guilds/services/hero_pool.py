@@ -5,7 +5,7 @@ from datetime import datetime, timedelta
 from typing import Any
 
 from django.db import transaction
-from django.db.models import F, Prefetch, Q
+from django.db.models import F, Prefetch, Q, QuerySet
 from django.utils import timezone
 
 from core.config import GUEST
@@ -250,10 +250,30 @@ def add_lineup_entry(
         raise GuildValidationError("该门客池条目不存在")
     _assert_entry_valid_or_cleanup(entry=pool_entry, guild_id=locked_guild.id)
 
-    cleanup_invalid_hero_pool_entries_for_guild(guild_id=locked_guild.id, limit=200)
-    lineup_rows = list(
-        GuildBattleLineupEntry.objects.select_for_update().filter(guild=locked_guild).order_by("slot_index")
+    # 仅校验当前出战名单（最多十余条）对应的门客池条目是否失效，避免在 Guild 写锁内对全帮门客池执行 4 路跨表 OR 扫描。
+    raw_lineup_rows = list(
+        GuildBattleLineupEntry.objects.select_for_update(of=("self",))
+        .select_related("pool_entry__owner_member", "pool_entry__source_guest__manor")
+        .filter(guild=locked_guild)
+        .order_by("slot_index")
     )
+    stale_pool_entry_ids: list[int] = []
+    lineup_rows: list[GuildBattleLineupEntry] = []
+    for row in raw_lineup_rows:
+        entry_obj = row.pool_entry
+        member_obj = entry_obj.owner_member
+        guest_obj = entry_obj.source_guest
+        if (
+            guest_obj is None
+            or not member_obj.is_active
+            or member_obj.guild_id != locked_guild.id
+            or guest_obj.manor.user_id != member_obj.user_id
+        ):
+            stale_pool_entry_ids.append(entry_obj.id)
+        else:
+            lineup_rows.append(row)
+    if stale_pool_entry_ids:
+        GuildHeroPoolEntry.objects.filter(id__in=stale_pool_entry_ids).delete()
     lineup_limit = get_guild_lineup_capacity(locked_guild)
     if any(row.pool_entry_id == pool_entry.id for row in lineup_rows):
         raise GuildValidationError("该门客已在出战名单中")
@@ -316,13 +336,28 @@ def _invalid_hero_pool_q() -> Q:
     )
 
 
+def _collect_invalid_hero_pool_ids(base_qs: QuerySet[GuildHeroPoolEntry], *, batch_size: int) -> list[int]:
+    """将 4 路跨表 OR 拆分为 4 条单条件查询合并 ID，提升大表定时清理的索引命中率。"""
+    collected: set[int] = set()
+    for condition in (
+        Q(source_guest__isnull=True),
+        Q(owner_member__is_active=False),
+        ~Q(owner_member__guild_id=F("guild_id")),
+        ~Q(source_guest__manor__user_id=F("owner_member__user_id")),
+    ):
+        remaining = batch_size - len(collected)
+        if remaining <= 0:
+            break
+        qs = base_qs.filter(condition).order_by("id").values_list("id", flat=True)
+        if collected:
+            qs = qs.exclude(id__in=collected)
+        collected.update(qs[:remaining])
+    return sorted(collected)[:batch_size]
+
+
 def cleanup_invalid_hero_pool_entries(*, limit: int = 500) -> int:
     batch_size = max(1, int(limit))
-    invalid_ids = list(
-        GuildHeroPoolEntry.objects.filter(_invalid_hero_pool_q())
-        .order_by("id")
-        .values_list("id", flat=True)[:batch_size]
-    )
+    invalid_ids = _collect_invalid_hero_pool_ids(GuildHeroPoolEntry.objects.all(), batch_size=batch_size)
     if not invalid_ids:
         return 0
     GuildHeroPoolEntry.objects.filter(id__in=invalid_ids).delete()
@@ -331,11 +366,9 @@ def cleanup_invalid_hero_pool_entries(*, limit: int = 500) -> int:
 
 def cleanup_invalid_hero_pool_entries_for_guild(*, guild_id: int, limit: int = 100) -> int:
     batch_size = max(1, int(limit))
-    invalid_ids = list(
-        GuildHeroPoolEntry.objects.filter(guild_id=guild_id)
-        .filter(_invalid_hero_pool_q())
-        .order_by("id")
-        .values_list("id", flat=True)[:batch_size]
+    invalid_ids = _collect_invalid_hero_pool_ids(
+        GuildHeroPoolEntry.objects.filter(guild_id=guild_id),
+        batch_size=batch_size,
     )
     if not invalid_ids:
         return 0
@@ -515,6 +548,7 @@ def get_hero_pool_guest_detail_context(member: GuildMember, *, pool_entry_id: in
                     "template__key",
                     "template__name",
                     "template__slot",
+                    "template__required_level",
                     "template__rarity",
                     "template__set_key",
                     "template__set_description",

@@ -50,6 +50,12 @@ class ArenaRingTenure(models.Model):
                 name="ring_one_active_per_manor",
             )
         ]
+        indexes = [
+            models.Index(
+                fields=["ring", "manor", "ended_at"],
+                name="ring_tenure_ring_manor_end_idx",
+            )
+        ]
 
 
 class ArenaRingMatch(models.Model):
@@ -83,7 +89,11 @@ class ArenaRingMatch(models.Model):
             models.Index(
                 fields=["reward_date", "pair_low", "pair_high"],
                 name="ring_pair_day_idx",
-            )
+            ),
+            models.Index(
+                fields=["tenure", "attacker", "created_at"],
+                name="ring_match_ten_atk_cr_idx",
+            ),
         ]
 
 
@@ -122,3 +132,11 @@ class ArenaRingInspection(models.Model):
 
     def __str__(self):
         return f"擂台侦察 #{self.pk}"
+
+    class Meta:
+        indexes = [
+            models.Index(
+                fields=["buyer", "tenure", "version"],
+                name="ring_insp_buyer_ten_ver_idx",
+            )
+        ]

@@ -65,9 +65,9 @@ class BattleReportDetailView(LoginRequiredMixin, DetailView):
     def get_queryset(self) -> QuerySet[BattleReport]:
         return BattleReport.objects.select_related("manor")
 
-    def _can_view_report(self, report: BattleReport, manor: Manor) -> bool:
+    def _can_view_report(self, report_id: int, report_manor_id: int, battle_type_raw: str, manor: Manor) -> bool:
         # 1) 战报归属方直接放行（覆盖绝大多数请求，0 额外 SQL）。
-        if report.manor_id == manor.pk:
+        if report_manor_id == manor.pk:
             return True
 
         from gameplay.models import (
@@ -81,8 +81,14 @@ class BattleReportDetailView(LoginRequiredMixin, DetailView):
         )
         from guilds.models import GuildWeeklyBossAttack
 
-        # 2) 站内信收件人直接放行（单表索引 EXISTS）。
-        if Message.objects.filter(battle_report_id=report.pk, manor_id=manor.pk).exists():
+        # 2) 站内信收件人直接放行，同时预缓存轻量消息供视角解析复用，避免重复查 gameplay_message。
+        matched_messages = list(
+            Message.objects.filter(battle_report_id=report_id, manor_id=manor.pk)
+            .only("id", "title", "attachments")
+            .order_by("-created_at", "-id")[:5]
+        )
+        if matched_messages:
+            self._preloaded_report_records["report_messages"] = matched_messages
             return True
 
         import gameplay.services.arena.coop_core as arena_coop_core
@@ -90,7 +96,6 @@ class BattleReportDetailView(LoginRequiredMixin, DetailView):
         import gameplay.services.arena.wheel_core as arena_wheel_core
 
         now = timezone.now()
-        report_id = report.pk
 
         def _check_arena_match() -> bool:
             matched = (
@@ -144,12 +149,15 @@ class BattleReportDetailView(LoginRequiredMixin, DetailView):
             return False
 
         def _check_arena_ladder() -> bool:
-            matched = (
-                ArenaLadderMatch.objects.select_related("attacker_manor__user", "defender_manor__user")
-                .filter(Q(bout_1_report_id=report_id) | Q(bout_2_report_id=report_id) | Q(bout_3_report_id=report_id))
-                .filter(Q(attacker_manor_id=manor.pk) | Q(defender_manor_id=manor.pk))
-                .first()
+            base_qs = ArenaLadderMatch.objects.select_related("attacker_manor__user", "defender_manor__user").filter(
+                Q(attacker_manor_id=manor.pk) | Q(defender_manor_id=manor.pk)
             )
+            # 拆分为按单列 FK 索引短路查询，避免 3 列 OR 退化为全表扫描。
+            matched = None
+            for col in ("bout_1_report_id", "bout_2_report_id", "bout_3_report_id"):
+                matched = base_qs.filter(**{col: report_id}).first()
+                if matched is not None:
+                    break
             if matched is not None:
                 self._preloaded_report_records["arena_ladder_match"] = matched
                 return True
@@ -196,9 +204,9 @@ class BattleReportDetailView(LoginRequiredMixin, DetailView):
             "season": _check_season,
             "guild_boss": _check_guild_boss,
         }
-        battle_type = str(getattr(report, "battle_type", "") or "").strip()
+        battle_type = str(battle_type_raw or "").strip()
         # 封闭私密战报类型不存在跨玩法旁观权限，无需对未授权请求探测 7 张竞技/赛季/帮会 BOSS 表。
-        if battle_type in {"raid", "task", "arena_trial", "guild_raid", "guild_mission"}:
+        if battle_type in {"raid", "task", "task1", "skirmish", "arena_trial", "guild_raid", "guild_mission"}:
             return False
         priority_map = {
             "season": ("season",),
@@ -218,12 +226,18 @@ class BattleReportDetailView(LoginRequiredMixin, DetailView):
         if manor is None:
             raise Http404("战报不存在")
         pk = self.kwargs.get(self.pk_url_kwarg)
-        qs = self.get_queryset() if queryset is None else queryset
-        # 先按轻量字段完成鉴权，避免对未授权探测提前加载大体积 rounds JSON。
-        report_stub = qs.only("id", "manor_id", "battle_type").filter(pk=pk).first()
-        if report_stub is None or not self._can_view_report(report_stub, manor):
+        # 仅在 BattleReport 单表按主键拉取 3 个标量鉴权，避免无意义的 Manor 全表 JOIN 与 rounds BLOB 加载。
+        stub_source = BattleReport.objects if queryset is None else queryset
+        report_stub = stub_source.filter(pk=pk).values("id", "manor_id", "battle_type").first()
+        if report_stub is None or not self._can_view_report(
+            int(report_stub["id"]),
+            int(report_stub["manor_id"]),
+            str(report_stub["battle_type"] or ""),
+            manor,
+        ):
             raise Http404("战报不存在")
-        report = qs.filter(pk=report_stub.pk).first()
+        qs = self.get_queryset() if queryset is None else queryset
+        report = qs.filter(pk=report_stub["id"]).first()
         if report is None:
             raise Http404("战报不存在")
         return report
@@ -268,16 +282,17 @@ class BattleReportDetailView(LoginRequiredMixin, DetailView):
 
         attacker_team_raw = report.attacker_team or []
         defender_team_raw = report.defender_team or []
-        template_keys = collect_template_keys(attacker_team_raw, defender_team_raw, report.rounds or [])
+        rounds_data = report.rounds or []
+        template_keys = collect_template_keys(attacker_team_raw, defender_team_raw, rounds_data)
         avatar_map = load_avatar_map(template_keys)
         attacker_team = with_avatar_urls(attacker_team_raw, avatar_map)
         defender_team = with_avatar_urls(defender_team_raw, avatar_map)
         context["battle_rounds"] = build_rounds_display(
-            report.rounds or [],
+            rounds_data,
             avatar_map,
             left_side=str(side_context["left_side"]),
         )
-        context["battle_prelude"] = build_battle_prelude(report.rounds or [], template_keys)
+        context["battle_prelude"] = build_battle_prelude(rounds_data, template_keys)
 
         my_team, enemy_team, my_troops_raw, enemy_troops_raw, my_loss, enemy_loss = resolve_perspective(
             report,

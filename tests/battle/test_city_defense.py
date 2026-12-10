@@ -20,9 +20,16 @@ from battle.city_defense import (
 from battle.combatants_pkg.core import Combatant
 from battle.execution import BattleOptions, _finalize_battle_results
 from battle.models import BattleReport
+from battle.random_context import (
+    CURRENT_BATTLE_ENGINE_VERSION,
+    SUPPORT_ACTIVE_SKILLS_V15_ENGINE_VERSIONS,
+    TROOP_GROUP_DAMAGE_BONUS_ENGINE_VERSIONS,
+    WALL_DEFENSE_CONSTANT_V16_ENGINE_VERSIONS,
+)
 from battle.simulation.attack_execution import perform_attack
 from battle.simulation.battle_flow import simulate_battle
-from battle.simulation.damage_calculation import calculate_attack_damage
+from battle.simulation.constants import V16_WALL_DEFENSE_CONSTANT
+from battle.simulation.damage_calculation import calculate_attack_damage, calculate_damage_reduction
 from battle.simulation.target_selection import select_target_with_priority
 from battle.simulation.turn_order import determine_turn_order
 from battle.status_manager import prepare_combatants_for_round
@@ -496,3 +503,67 @@ def test_serialize_city_defenses_for_report_keeps_level_and_stats():
             "defense": 300,
         }
     ]
+
+
+def test_v16_wall_defense_constant_reduces_wall_dr_while_isolating_tower_and_v15_replay():
+    assert CURRENT_BATTLE_ENGINE_VERSION == "16"
+    assert V16_WALL_DEFENSE_CONSTANT == 400.0
+    assert "16" in WALL_DEFENSE_CONSTANT_V16_ENGINE_VERSIONS
+    assert "15" not in WALL_DEFENSE_CONSTANT_V16_ENGINE_VERSIONS
+    assert "16" in SUPPORT_ACTIVE_SKILLS_V15_ENGINE_VERSIONS
+    assert "16" not in TROOP_GROUP_DAMAGE_BONUS_ENGINE_VERSIONS
+
+    guest = _unit("进攻门客", side="attacker", kind="guest", attack=550)
+    troop = _unit("进攻护院", side="attacker", kind="troop", attack=40_000, hp=60_000)
+    troop.troop_strength = 1_000
+    troop.initial_troop_strength = 1_000
+    troop.unit_attack = 40
+    troop.troop_class = "dao"
+    troop.tech_effects = {"defense_ignore": 0.20}
+
+    wall = _unit("城墙", side="defender", kind="city_defense", hp=WALL_MAX_HP, attack=0)
+    wall.template_key = BUILDING_KEYS.WALL
+    wall.defense = WALL_MAX_DEFENSE
+
+    tower = _unit("箭塔", side="defender", kind="city_defense", hp=ARROW_TOWER_MAX_HP, attack=ARROW_TOWER_MAX_ATTACK)
+    tower.template_key = BUILDING_KEYS.ARROW_TOWER
+    tower.defense = ARROW_TOWER_MAX_DEFENSE
+
+    # 版本 16：满级城墙（300 防）采用 K=400，减伤从 60.71% 降至 42.86%；版本 15 回放保持原减伤。
+    expected_v16_wall_dr = 300 / (300 + 400)
+    expected_v15_wall_dr = 0.5 + (300 / (300 + 120) - 0.5) * 0.5
+    assert calculate_damage_reduction(guest, wall, 300.0, battle_engine_version="16") == pytest.approx(
+        expected_v16_wall_dr
+    )
+    assert calculate_damage_reduction(troop, wall, 300.0, battle_engine_version="16") == pytest.approx(
+        expected_v16_wall_dr
+    )
+    assert calculate_damage_reduction(guest, wall, 300.0, battle_engine_version="15") == pytest.approx(
+        expected_v15_wall_dr
+    )
+
+    # 箭塔仍沿用默认防御常数 120，不受城墙常数调整影响。
+    expected_tower_dr = 0.5 + (150 / (150 + 120) - 0.5) * 0.5
+    assert calculate_damage_reduction(guest, tower, 150.0, battle_engine_version="16") == pytest.approx(
+        expected_tower_dr
+    )
+    assert calculate_damage_reduction(guest, tower, 150.0, battle_engine_version="15") == pytest.approx(
+        expected_tower_dr
+    )
+
+    # 实战伤害断言：门客平 A 满级城墙在 v16 下由 648 提升至 942；刀系 20% 破甲后减伤为 240/640 = 37.5%。
+    v16_guest_dmg = calculate_attack_damage(
+        guest, wall, [], _FixedRandom([0.99]), round_priority=0, battle_engine_version="16"
+    ).damage
+    v15_guest_dmg = calculate_attack_damage(
+        guest, wall, [], _FixedRandom([0.99]), round_priority=0, battle_engine_version="15"
+    ).damage
+    assert v16_guest_dmg == int(550 * (1 - expected_v16_wall_dr) * 3.0)
+    assert v15_guest_dmg == int(550 * (1 - expected_v15_wall_dr) * 3.0)
+    assert v16_guest_dmg > v15_guest_dmg
+
+    v16_dao_dmg = calculate_attack_damage(
+        troop, wall, [], _FixedRandom([0.99]), round_priority=0, battle_engine_version="16"
+    ).damage
+    expected_dao_dr = 240 / (240 + 400)
+    assert v16_dao_dmg == int((40 * (1_000 / 1.5)) * (1 - expected_dao_dr) * 0.5)

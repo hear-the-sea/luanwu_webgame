@@ -4,7 +4,12 @@ const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
 
-function createFakeResponse(body, { status = 200, type = "basic", contentType = "image/webp", redirected = false } = {}) {
+function createFakeResponse(
+  body,
+  { status = 200, type = "basic", contentType = "image/webp", redirected = false, extraHeaders = {} } = {}
+) {
+  const normalizedHeaders = new Map([["content-type", contentType]]);
+  Object.entries(extraHeaders).forEach(([k, v]) => normalizedHeaders.set(k.toLowerCase(), v));
   return {
     body,
     status,
@@ -13,11 +18,12 @@ function createFakeResponse(body, { status = 200, type = "basic", contentType = 
     redirected,
     headers: {
       get(key) {
-        return key.toLowerCase() === "content-type" ? contentType : null;
+        const lower = key.toLowerCase();
+        return normalizedHeaders.has(lower) ? normalizedHeaders.get(lower) : null;
       },
     },
     clone() {
-      return createFakeResponse(body, { status, type, contentType, redirected });
+      return createFakeResponse(body, { status, type, contentType, redirected, extraHeaders });
     },
   };
 }
@@ -180,4 +186,30 @@ test("uses stale-while-revalidate for media images and cleans old cache versions
   assert.equal(second.response.body, "v1");
   const third = await sw.dispatchFetch(req);
   assert.equal(third.response.body, "v2");
+});
+
+test("skips background fetch when media response is still within fresh cache window", async () => {
+  const sw = createSwHarness({
+    fetchImpl: async () =>
+      createFakeResponse("fresh-img", {
+        extraHeaders: {
+          date: new Date().toUTCString(),
+          "cache-control": "public, max-age=604800",
+          etag: '"abc123"',
+        },
+      }),
+  });
+  const req = {
+    method: "GET",
+    url: "https://luanwu.top/media/items/fresh.webp",
+    destination: "image",
+  };
+
+  const first = await sw.dispatchFetch(req);
+  assert.equal(first.response.body, "fresh-img");
+  assert.equal(sw.fetchCalls.length, 1);
+
+  const second = await sw.dispatchFetch(req);
+  assert.equal(second.response.body, "fresh-img");
+  assert.equal(sw.fetchCalls.length, 1);
 });

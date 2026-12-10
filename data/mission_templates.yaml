@@ -235,7 +235,7 @@ missions:
     description: |
       封神榜归位、蚩尤伏诛之后，中原龙脉与先天八卦遥相呼应，昆仑绝巅云雾散尽，现出一座尘封万古的「封天古坛」。人皇轩辕、先天伏羲、补天女娲、百草神农携道祖李耳与兵圣孙武显化圣影，坐镇坛上，并调动五千八百天兵精锐结成霸道刀圣古阵，检验天下庄园主的终极成色。
 
-      坛中六圣各掌一脉法则：神农招锋护阵、女娲以五色补天化解单次绝杀并可绝境回气、伏羲展开先天八卦反震来袭攻势、李耳凭绝顶身法抢先封禁眩晕、孙武督战令全军护院攻守倍增，轩辕更会在血线告急时引动九州龙脉横扫四方。唯有人马齐备、洗髓精良、神兵器械与帮会科技皆至大成者，方有一战破坛之望。胜者可得「昆仑封天宝箱」，必得洗髓丹与春秋币，并有机会斩获传国玉玺、麒麟、青鸾、周天星盘、成品蚩尤甲、绝版神驹神令、漆黑之剑、灵魂容器与《神意破虚》秘笈。
+      坛中六圣各掌一脉法则：神农招锋护阵、女娲以五色补天化解单次绝杀并可绝境回气、伏羲展开先天八卦反震来袭攻势、李耳凭绝顶身法抢先封禁眩晕、孙武督战令全军护院攻守倍增，轩辕更会在血线告急时引动九州龙脉横扫四方。唯有人马齐备、洗髓精良、神兵器械与帮会科技皆至大成者，方有一战破坛之望。胜者可得「昆仑封天宝箱」，必得洗髓丹与春秋币，并有机会斩获传国玉玺、麒麟、青鸾、太虚帝冠、无极行靴、成品蚩尤甲、绝版神驹神令、漆黑之剑、灵魂容器与《神意破虚》秘笈。
     battle_type: task1
     guest_only: false
     enemy_guests:
@@ -1162,6 +1162,51 @@ missions:
       silver: 120000
       mission_chest_v3_guandu_zhizhan: 1
     base_travel_time: 1200
+    daily_limit: 1
+    mission_card_daily_limit: 2
+
+  # ========================================
+  # 高级防守任务：天工围城
+  # ========================================
+  - key: tiangong_weicheng
+    name: 天工围城
+    display_order: 1000
+    difficulty: advanced
+    is_defense: true
+    guest_only: false
+    available_weekdays: []
+    description: |
+      楚王意图北上争霸，命巧匠公输班倾尽府库奇木精铜，耗费三载造出高逾数丈的攻城云梯、铁甲冲车与连发机弩。大军正式出征前，公输班自恃“九设攻城之机变，天下无城不可破”，竟借演兵试械之名，亲率楚军锐士与百架机关战车直逼庄园，扬言要在三更前拆尽庄园高墙，向天下诸侯立威。
+
+      墨门游侠闻讯星夜驰报：此番围城非同寻常劫掠，公输班亲坐中军高楼操控「九变机括」，专以奇策与法阵越墙压制守军，血线告急时更会连环催动机变；阵前两翼，厚甲「冲车校尉」顶着箭雨强撞城门并招锋引敌，「楚军破阵先锋」持重戈紧随撕裂缺口，后排两队「机括连弩手」借云梯居高俯射，专挑守阵薄弱处疾攻。更棘手的是，城外集结了刀圣、枪王、箭神与铁骑混编的攻城联军，单一兵种难以尽数克制。
+
+      哨塔烽火已燃，攻城云梯正一步步推近护庄壕沟，半个时辰后便将抵近城下。请庄园主即刻修缮城墙与箭塔、点齐庄园闲置门客与库存护院共赴城头，依墨门守御之法顶住公输九变的连环攻势！若能守住庄园、折断云梯，便可缴获「天工围城宝箱」，必得「墨守云履残卷」与行军补给，并有机会斩获踏天靴、墨守云履、龙皇冠、金丝软甲与周天星盘等天工奇珍。
+    battle_type: task1
+    enemy_guests:
+    - key: task_tiangong_gongshuban
+      label: 公输班
+    - key: task_tiangong_ram_captain
+      label: 冲车校尉
+    - key: task_tiangong_vanguard
+      label: 楚军破阵先锋
+    - key: task_tiangong_crossbowman
+      label: 机括连弩手
+    - key: task_tiangong_crossbowman
+      label: 机括连弩手
+    enemy_troops:
+      dao_sheng: 1850
+      qiang_wang: 1850
+      arrow_god: 1650
+      bloodthirsty_cavalry: 1250
+    enemy_technology:
+      level: 10
+      guest_level: 100
+      guest_bonus: 0.43
+    entry_cost: {}
+    drop_table:
+      silver: 140000
+      mission_chest_v3_tiangong_weicheng: 1
+    base_travel_time: 1800
     daily_limit: 1
     mission_card_daily_limit: 2
 

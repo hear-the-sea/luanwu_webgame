@@ -73,6 +73,21 @@ def refresh_population_locked(season: Any, now: datetime, *, force: bool = False
     config = feature_rules(season, "population")
     if not config["enabled"]:
         return {}
+    resource_config = resource_rules(season)
+    previous = population_profile(season)
+    population_rules = resource_config.get("population", {})
+    growth_refresh = resource_config["enabled"] and population_rules.get("growth_refresh_immediate", False)
+    both_factions_started = all(
+        previous.get("factions", {}).get(faction, {}).get("count", 0) > 0 for faction in ("fiction", "history")
+    )
+    if (
+        not force
+        and season.population_updated_at
+        and now < season.population_updated_at + timedelta(seconds=config["refresh_seconds"])
+        and both_factions_started
+        and not growth_refresh
+    ):
+        return previous
     since = now - timedelta(days=config["active_days"])
     # 补账凭证的 created_at 是写入时间，实际活动时间保存在 occurred_at。
     # 日期过滤缩小候选集，最终以带时区的事件时间精确比较。
@@ -93,16 +108,12 @@ def refresh_population_locked(season: Any, now: datetime, *, force: bool = False
         launched_at__lte=now,
         status__in=("gathering", "outbound", "stationed", "transporting", "returning"),
     ).values("member_id")
-    resource_config = resource_rules(season)
     participant_filter = (
         Q(pk__in=active_ids) if resource_config["enabled"] else Q(pk__in=active_ids) | Q(pk__in=deployed_ids)
     )
     members = season.members.filter(participant_filter).distinct()
     counts = {faction: members.filter(faction=faction).count() for faction in ("fiction", "history")}
-    previous = population_profile(season)
     new_faction_started = any(counts[f] and not previous.get("factions", {}).get(f, {}).get("count", 0) for f in counts)
-    population_rules = resource_config.get("population", {})
-    growth_refresh = resource_config["enabled"] and population_rules.get("growth_refresh_immediate", False)
     increased = any(counts[f] > previous.get("factions", {}).get(f, {}).get("count", 0) for f in counts)
     daily_due = bool(
         season.population_updated_at

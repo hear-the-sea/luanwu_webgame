@@ -33,10 +33,10 @@ BUILDING_MAX_LEVELS = {
     BuildingKeys.ARROW_TOWER: 10,  # 箭塔：满级15000血，最多同时攻击3个目标
     # 仓储设施
     BuildingKeys.SILVER_VAULT: 30,  # 银库：满级4000万两
-    BuildingKeys.GRANARY: 20,  # 粮仓：满级1050万石
+    BuildingKeys.GRANARY: 20,  # 粮仓：满级4000万石
     # 资源产出建筑
-    BuildingKeys.BATHHOUSE: 20,  # 澡堂：满级每小时产银1000两+门客回血200%
-    BuildingKeys.LATRINE: 20,  # 茅厕：满级每小时产粮1000+产银1000两
+    BuildingKeys.BATHHOUSE: 20,  # 澡堂：满级基础每小时产银约11992两+门客回血200%
+    BuildingKeys.LATRINE: 20,  # 茅厕：满级基础每小时产粮约13390+产银约13390两
     BuildingKeys.TAVERN: 10,  # 酒馆：满级每小时产银1000两+候选人数+10
     "farm": 50,  # 农田：满级50级
     "tax_office": 30,  # 税务司：满级30级

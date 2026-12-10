@@ -55,6 +55,7 @@ def apply_set_bonuses(
     gear_items: Iterable[GearItem] | None = None,
     persist: bool = True,
     base_set_info: Mapping[str, GearSetInfoEntry] | None = None,
+    updates_out: set[str] | None = None,
 ) -> dict[str, int]:
     """
     重新计算套装效果，并将其数值写回门客属性。上一轮套装效果会被先撤销。
@@ -91,6 +92,8 @@ def apply_set_bonuses(
 
     guest.gear_set_bonus = current
     updates.add("gear_set_bonus")
+    if updates_out is not None:
+        updates_out.update(updates)
     if updates and persist:
         guest.save(update_fields=list(updates))
     return current

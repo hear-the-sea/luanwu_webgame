@@ -612,6 +612,10 @@ class BotSafetyMetricEvent(models.Model):
                 fields=["metric_name", "occurred_at"],
                 name="bot_safe_evt_metric_occ_idx",
             ),
+            models.Index(
+                fields=["occurred_at", "event_id"],
+                name="bot_safe_evt_occ_eid_idx",
+            ),
         ]
 
     def __str__(self) -> str:

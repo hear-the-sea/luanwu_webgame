@@ -19,7 +19,7 @@ from core.exceptions import GameError, InsufficientStockError
 from core.utils import safe_positive_int, sanitize_error_message
 from core.utils.rate_limit import rate_limit_redirect
 from gameplay.services.luanwu_shop import build_luanwu_shop_context, purchase_luanwu_shop_item
-from gameplay.services.manor.core import get_manor, project_manor_activity_for_read
+from gameplay.services.manor.core import get_manor
 from gameplay.views.read_helpers import get_prepared_manor_for_read
 
 logger = logging.getLogger(__name__)
@@ -34,9 +34,9 @@ class LuanwuShopView(LoginRequiredMixin, TemplateView):
         context = super().get_context_data(**kwargs)
         manor = get_prepared_manor_for_read(
             self.request,
-            project_fn=project_manor_activity_for_read,
+            project_fn=None,
             logger=logger,
-            source="luanwu_shop_view",
+            source="gameplay.views.luanwu_shop",
         )
         context["manor"] = manor
         context.update(build_luanwu_shop_context(manor))

@@ -80,7 +80,10 @@ def test_normalize_guild_rules_merges_and_clamps_values():
     assert loaded["technology"]["names"]["forging_equipment_forge"] == "新装备锻造"
     assert loaded["technology"]["names"]["guild_lineup_capacity"] == "出战位扩容"
     assert loaded["technology"]["descriptions"]["forging_equipment_forge"] == "新的科技简介"
-    assert loaded["technology"]["descriptions"]["guild_lineup_capacity"] == "提高帮会任务上阵护院容量。"
+    assert (
+        loaded["technology"]["descriptions"]["guild_lineup_capacity"]
+        == "提高帮会出战名单的门客容量（基础20名，每级+1名，满级40名），适用于帮会任务与帮会PVP。"
+    )
     assert loaded["technology"]["upgrade_costs"]["guild_lineup_capacity"] == {
         "silver": 400000,
         "grain": 400000,

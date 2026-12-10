@@ -83,12 +83,13 @@ def apply_city_defense_battle_damage(
         return
 
     with transaction.atomic():
-        buildings = (
+        buildings = list(
             Building.objects.select_for_update(of=self_lock_targets())
             .select_related("building_type")
             .filter(manor=manor, building_type__key__in=rows_by_key.keys())
             .order_by("pk")
         )
+        updated_buildings: list[Building] = []
         for building in buildings:
             row = rows_by_key[building.building_type.key]
             max_hp = city_defense_max_hp(building.building_type.key, building.level)
@@ -115,7 +116,9 @@ def apply_city_defense_battle_damage(
 
             building.current_hp = settled_hp
             building.hp_updated_at = now
-            building.save(update_fields=["current_hp", "hp_updated_at"])
+            updated_buildings.append(building)
+        if updated_buildings:
+            Building.objects.bulk_update(updated_buildings, ["current_hp", "hp_updated_at"])
 
 
 def repair_city_defense(building: Building, *, now: datetime | None = None) -> int:

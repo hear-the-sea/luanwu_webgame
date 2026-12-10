@@ -84,6 +84,7 @@ services:
       - --thread-cache-size=${MYSQL_THREAD_CACHE_SIZE:-32}
       - --wait-timeout=${MYSQL_WAIT_TIMEOUT:-600}
       - --binlog-expire-logs-seconds=${MYSQL_BINLOG_EXPIRE_LOGS_SECONDS:-86400}
+      - --max-binlog-size=${MYSQL_MAX_BINLOG_SIZE:-256M}
       - --tmp-table-size=${MYSQL_TMP_TABLE_SIZE:-16M}
       - --max-heap-table-size=${MYSQL_MAX_HEAP_TABLE_SIZE:-16M}
     healthcheck:

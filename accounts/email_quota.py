@@ -173,23 +173,26 @@ def get_email_quota_status(*, now: datetime | None = None) -> EmailQuotaStatus:
     monthly_count = EmailSendQuota.objects.filter(month=month).values_list("sent_count", flat=True).first()
     monthly_exhausted = int(monthly_count or 0) >= monthly_limit
 
-    configured_provider_count = 0
-    available_provider = False
+    configured_limits: dict[str, int] = {}
     for provider in EMAIL_PROVIDER_ORDER:
         config = get_email_provider_config(provider)
         if config.daily_limit <= 0 or not is_email_provider_configured(provider):
             continue
-        configured_provider_count += 1
-        daily_count = (
+        configured_limits[provider] = int(config.daily_limit)
+
+    configured_provider_count = len(configured_limits)
+    available_provider = False
+    if configured_limits:
+        daily_counts = dict(
             EmailProviderDailyQuota.objects.filter(
-                provider=provider,
+                provider__in=list(configured_limits.keys()),
                 day=day,
-            )
-            .values_list("sent_count", flat=True)
-            .first()
+            ).values_list("provider", "sent_count")
         )
-        if int(daily_count or 0) < int(config.daily_limit):
-            available_provider = True
+        for provider, daily_limit in configured_limits.items():
+            if int(daily_counts.get(provider) or 0) < daily_limit:
+                available_provider = True
+                break
 
     return EmailQuotaStatus(
         monthly_exhausted=monthly_exhausted,

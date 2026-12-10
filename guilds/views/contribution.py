@@ -58,17 +58,20 @@ def _load_gold_bar_inventory(manor: Manor) -> int:
 
 
 def _load_donatable_grain(manor: Manor) -> int:
-    quantity = get_warehouse_grain_quantity(manor)
-    bound_quantity = (
+    # 单次查询同时读取仓库粮食总量与绑定量，避免对同一库存行查询两次。
+    row = (
         InventoryItem.objects.filter(
             manor=manor,
             template__key="grain",
             storage_location=InventoryItem.StorageLocation.WAREHOUSE,
         )
-        .values_list("bound_quantity", flat=True)
+        .values_list("quantity", "bound_quantity")
         .first()
-        or 0
     )
+    if row is None:
+        return get_warehouse_grain_quantity(manor)
+    quantity = max(0, int(row[0] or 0))
+    bound_quantity = max(0, int(row[1] or 0))
     return max(0, quantity - bound_quantity)
 
 

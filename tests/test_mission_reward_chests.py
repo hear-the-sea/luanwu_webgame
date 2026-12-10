@@ -37,9 +37,9 @@ def _reward_keys(box):
 
 
 def test_all_personal_missions_award_one_named_chest_and_only_progression_tokens_directly():
-    assert len(MISSION_CHEST_MISSIONS) == len(BOXES) == 45
+    assert len(MISSION_CHEST_MISSIONS) == len(BOXES) == 47
     assert not any(key.startswith("mission_chest_") and not key.startswith("mission_chest_v3_") for key in ITEMS)
-    assert len({box["key"] for box in ALL_BOXES}) == 45
+    assert len({box["key"] for box in ALL_BOXES}) == 47
     for mission in MISSION_CHEST_MISSIONS:
         drops = mission["drop_table"]
         box_keys = {key for key in drops if key.startswith("mission_chest_")}
@@ -281,7 +281,7 @@ def test_all_current_and_legacy_task_chests_display_task_chest_category():
         "huashan_wulin_chest",
     }
     boxes = [entry for key, entry in ITEMS.items() if key.startswith("mission_chest_") or key in legacy_keys]
-    assert len(boxes) == 51
+    assert len(boxes) == 53
     for entry in boxes:
         template = ItemTemplate(key=entry["key"], effect_type=entry["effect_type"])
         assert InventoryItem(template=template).category_display == "任务宝箱"
@@ -386,11 +386,11 @@ def test_all_yaml_mission_chest_previews_hide_probabilities_and_sort_descending(
     )
     assert chiyou_preview["possible"][0] == "春秋币"
     assert chiyou_preview["possible"][-5:] == [
-        "蚩尤甲图纸",
         "蚩尤战靴",
+        "洗髓丹",
+        "蚩尤甲图纸",
         "屠巫剑",
         "轩辕剑",
-        "龙皇冠",
     ]
 
     # 多组重复配置的同类奖励在“可能获得”中应自动去重只展示一次

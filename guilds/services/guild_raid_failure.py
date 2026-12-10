@@ -45,6 +45,7 @@ def fail_guild_raid_and_release_resources(
     locked_run = (
         GuildRaidRun.objects.select_for_update(of=self_lock_targets())
         .select_related("attacker_guild", "defender_guild", "battle_report")
+        .defer("battle_report__rounds", "battle_report__rounds_compressed")
         .filter(pk=run_id)
         .first()
     )

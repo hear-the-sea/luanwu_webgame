@@ -41,5 +41,14 @@ class BattleReportAdmin(admin.ModelAdmin):
         return (
             super()
             .get_queryset(request)
-            .defer("rounds", "attacker_team", "defender_team", "attacker_troops", "defender_troops", "losses", "drops")
+            .defer(
+                "rounds",
+                "rounds_compressed",
+                "attacker_team",
+                "defender_team",
+                "attacker_troops",
+                "defender_troops",
+                "losses",
+                "drops",
+            )
         )

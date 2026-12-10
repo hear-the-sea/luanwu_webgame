@@ -19,11 +19,11 @@ from scripts.analysis.rate_mission_difficulty import (
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def test_current_ratings_cover_all_45_missions_and_zhanlong_difficulty_increases():
+def test_current_ratings_cover_all_missions_and_zhanlong_difficulty_increases():
     payload = json.loads((ROOT / "data/mission_difficulty_ratings.json").read_text())
     ratings = payload["ratings"]
     missions = yaml.safe_load((ROOT / "data/mission_templates.yaml").read_text())["missions"]
-    assert len(ratings) == len(missions) == 49
+    assert len(ratings) == len(missions) == 50
     assert set(ratings) == {mission["key"] for mission in missions}
     assert ratings["fugui_shanzhuang"]["value"] <= ratings["yingxiong_jiumei"]["value"] < ratings["wulongshan"]["value"]
     assert (
@@ -178,9 +178,17 @@ def test_defense_benchmark_and_endgame_rating_hierarchy():
     ratings = load_mission_difficulty_ratings()
     assert "城墙与箭塔" in ratings["wagangzhai_nixi"]["summary"]
     assert "城墙与箭塔" in ratings["manzu_ruqin"]["summary"]
-    assert ratings["wagangzhai_nixi"]["value"] <= 12
+    assert "城墙与箭塔" in ratings["tiangong_weicheng"]["summary"]
+    # v16 城墙防御常数调整为 K=400 后，防守本梯度仍保持 瓦岗寨逆袭(14) < 蛮族入侵(19) < 追击蛮族(27) < 天工围城(80)
+    assert ratings["wagangzhai_nixi"]["value"] <= 14
     assert ratings["wagangzhai_nixi"]["value"] < ratings["manzu_ruqin"]["value"] < ratings["zhuiji_manzu"]["value"]
-    assert ratings["manzu_ruqin"]["value"] == 16
+    assert ratings["manzu_ruqin"]["value"] == 19
+    assert (
+        ratings["guandu_zhizhan"]["value"]
+        < ratings["tiangong_weicheng"]["value"]
+        < ratings["huashan_lunjian_advanced"]["value"]
+    )
+    assert ratings["tiangong_weicheng"]["value"] == 80
     assert ratings["yijin_mijing"]["value"] > ratings["xisui_yougu"]["value"] > ratings["yaolu_hujing"]["value"]
     assert (
         ratings["fengbang_tianmen"]["value"]

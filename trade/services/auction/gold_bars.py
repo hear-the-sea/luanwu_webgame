@@ -31,10 +31,10 @@ def get_frozen_gold_bars(manor: Manor) -> int:
     return int(result["total"] or 0)
 
 
-def get_available_gold_bars(manor: Manor) -> int:
+def get_available_gold_bars(manor: Manor, *, frozen_gold_bars: int | None = None) -> int:
     """获取可用于拍卖的非绑定、未冻结金条数量。"""
     total = get_unbound_gold_bars(manor)
-    frozen = get_frozen_gold_bars(manor)
+    frozen = get_frozen_gold_bars(manor) if frozen_gold_bars is None else int(frozen_gold_bars)
     return max(0, int(total) - int(frozen))
 
 

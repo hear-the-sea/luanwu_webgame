@@ -16,7 +16,7 @@ from django.views.generic import TemplateView
 from core.exceptions import GameError
 from core.utils import sanitize_error_message
 from core.utils.rate_limit import rate_limit_redirect
-from gameplay.services.manor.core import get_manor, project_manor_activity_for_read
+from gameplay.services.manor.core import get_manor
 from gameplay.views.read_helpers import get_prepared_manor_for_read
 from guests.models import GuestStatus
 from guests.services.vacation import move_guest_to_xiaoyao, return_guest_from_xiaoyao
@@ -31,9 +31,9 @@ class XiaoyaoShanzhuangView(LoginRequiredMixin, TemplateView):
         context = super().get_context_data(**kwargs)
         manor = get_prepared_manor_for_read(
             self.request,
-            project_fn=project_manor_activity_for_read,
+            project_fn=None,
             logger=logger,
-            source="xiaoyao_shanzhuang_view",
+            source="gameplay.views.xiaoyao",
         )
         guests = list(
             manor.guests.filter(status=GuestStatus.VACATION).select_related("template").order_by("-level", "id")

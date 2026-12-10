@@ -23,7 +23,7 @@ from . import recruitment_batch as _recruitment_batch
 from . import recruitment_finalize_helpers as _recruitment_finalize_helpers
 from .custom_guest import CUSTOM_GUEST_TEMPLATE_KEYS
 from .recruitment_shared import RETAINERS_PER_CANDIDATE, invalidate_recruitment_hall_cache
-from .training import ensure_auto_training
+from .training import ensure_auto_training, ensure_auto_training_batch
 from .world_unique import (
     claim_recruitable_world_unique_guest_locked,
     claim_replacement_recruitable_world_unique_guest_locked,
@@ -50,8 +50,12 @@ _preload_templates = _recruitment_batch.preload_templates
 
 
 def _ensure_training_started_for_guests(guests: list[Guest]) -> None:
-    for guest in guests:
-        ensure_auto_training(guest)
+    if not guests:
+        return
+    if len(guests) == 1:
+        ensure_auto_training(guests[0])
+        return
+    ensure_auto_training_batch(guests)
 
 
 def grant_template_skills(guest: Guest) -> None:
@@ -514,6 +518,69 @@ def discard_candidates(candidates: List[RecruitmentCandidate]) -> int:
 
 def retain_candidates(candidates: List[RecruitmentCandidate]) -> tuple[int, str | None, int]:
     """批量将候选门客转为家丁，遇到首个业务失败时停止，返回 (转化候选数, 错误提示, 实得家丁数)。"""
+    if not candidates:
+        return 0, None, 0
+
+    if len(candidates) == 1:
+        try:
+            return 1, None, convert_candidate_to_retainer(candidates[0])
+        except GameError as exc:
+            return 0, str(exc), 0
+
+    # 先校验候选身份是否属于同一庄园；如跨庄园则退回逐条路径保持一致语义。
+    validated_identities: list[tuple[int, int] | None] = []
+    manor_ids: set[int] = set()
+    for candidate in candidates:
+        try:
+            identity = _validate_retainer_candidate_identity(candidate)
+        except GameError:
+            validated_identities.append(None)
+            break
+        validated_identities.append(identity)
+        manor_ids.add(identity[1])
+
+    if len(manor_ids) == 1 and all(item is not None for item in validated_identities):
+        from gameplay.models import Manor
+
+        manor_id = next(iter(manor_ids))
+        requested_ids = [item[0] for item in validated_identities if item is not None]
+        retained = 0
+        gained_retainers = 0
+        error_message: str | None = None
+        converted_ids: list[int] = []
+
+        with transaction.atomic():
+            manor = Manor.objects.select_for_update().get(pk=manor_id)
+            locked_ids = set(
+                RecruitmentCandidate.objects.select_for_update()
+                .filter(manor_id=manor_id, id__in=requested_ids)
+                .order_by("id")
+                .values_list("id", flat=True)
+            )
+            seen_converted: set[int] = set()
+            for candidate_id in requested_ids:
+                if candidate_id not in locked_ids or candidate_id in seen_converted:
+                    error_message = str(RecruitmentCandidateStateError())
+                    break
+                try:
+                    remaining = _ensure_retainer_capacity_available(manor)
+                except GameError as exc:
+                    error_message = str(exc)
+                    break
+                delta = min(int(RETAINERS_PER_CANDIDATE), remaining)
+                manor.retainer_count += delta
+                gained_retainers += delta
+                retained += 1
+                converted_ids.append(candidate_id)
+                seen_converted.add(candidate_id)
+
+            if converted_ids:
+                manor.save(update_fields=["retainer_count"])
+                RecruitmentCandidate.objects.filter(id__in=converted_ids).delete()
+                invalidate_recruitment_hall_cache(manor_id)
+
+        return retained, error_message, gained_retainers
+
     retained = 0
     gained_retainers = 0
     error_message = None

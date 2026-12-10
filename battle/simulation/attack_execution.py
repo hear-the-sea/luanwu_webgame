@@ -24,6 +24,7 @@ from ..support_effects import (
     collect_hit_targets_from_attack_event,
     consume_butterfly_stacks_for_skill,
     execute_support_active_skill,
+    has_active_ceyin_mark_on_team,
     is_hybrid_support_active_skill,
     is_support_active_skill,
     mark_active_skill_cooldown,
@@ -835,7 +836,11 @@ def _perform_guest_attack(
                 last_segment = normal
                 last_target = normal_selection.engaged_targets[0]
 
-    if support_enabled:
+    if (
+        support_enabled
+        and actor.kind == "guest"
+        and has_active_ceyin_mark_on_team(opposing_team, source_side=actor.side)
+    ):
         hit_targets = collect_hit_targets_from_attack_event(primary, opposing_team)
         detonation = try_trigger_ceyin_detonation(
             actor,

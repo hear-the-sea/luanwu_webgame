@@ -446,6 +446,8 @@ def run_due_arena_coop_events(*, now: datetime | None = None, limit: int = 20) -
                 if len(pre_entries) >= pre_event.player_limit:
                     try:
                         pre_simulated_report = simulate_coop_battle_off_lock(pre_event, pre_entries)
+                        if hasattr(pre_simulated_report, "prepare_rounds_for_storage"):
+                            pre_simulated_report.prepare_rounds_for_storage()
                         expected_entry_ids = [entry.pk for entry in pre_entries]
                     except (InvalidBattleSnapshotError, GameError, DatabaseError):
                         logger.debug(

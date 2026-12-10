@@ -254,6 +254,7 @@ class HorseProduction(models.Model):
         ordering = ["-started_at"]
         indexes = [
             models.Index(fields=["status", "complete_at"], name="horse_status_complete_idx"),
+            models.Index(fields=["manor", "status", "complete_at"], name="horse_manor_status_cmp_idx"),
         ]
 
     def __str__(self) -> str:
@@ -294,6 +295,7 @@ class LivestockProduction(models.Model):
         ordering = ["-started_at"]
         indexes = [
             models.Index(fields=["status", "complete_at"], name="livestock_status_complete_idx"),
+            models.Index(fields=["manor", "status", "complete_at"], name="livestock_manor_status_cmp_idx"),
         ]
 
     def __str__(self) -> str:
@@ -336,6 +338,7 @@ class SmeltingProduction(models.Model):
         ordering = ["-started_at"]
         indexes = [
             models.Index(fields=["status", "complete_at"], name="smelting_status_complete_idx"),
+            models.Index(fields=["manor", "status", "complete_at"], name="smelting_manor_status_cmp_idx"),
         ]
 
     def __str__(self) -> str:
@@ -435,6 +438,7 @@ class TroopRecruitment(models.Model):
         ordering = ["-started_at"]
         indexes = [
             models.Index(fields=["status", "complete_at"], name="troop_status_complete_idx"),
+            models.Index(fields=["manor", "status", "complete_at"], name="troop_manor_status_cmp_idx"),
         ]
         constraints = [
             models.UniqueConstraint(

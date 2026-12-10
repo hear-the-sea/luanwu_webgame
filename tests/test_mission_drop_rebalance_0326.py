@@ -69,7 +69,6 @@ def test_p0_to_p3_mission_chest_drop_rates_match_rebalance_contract():
         "equip_chiyouzhanxue",
         "equip_tuwujian",
         "equip_xuanyuanjian",
-        "equip_longhuangguan",
         "chunqiu_coin",
     } <= set(zhuolu_weights)
 

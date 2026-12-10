@@ -21,15 +21,12 @@ def _build_dao_effects(bonus: Callable[[str], float], effects: Dict[str, float])
 
 
 def _build_dao_armor_break_effects(effects: Dict[str, float], tech_levels: Dict[str, int]) -> None:
-    from core.game_data.technology import load_technology_templates
+    from core.game_data.technology import get_technology_template_by_key
 
     level = max(0, safe_int(tech_levels.get("dao_armor_break", 0), default=0) or 0)
     if level <= 0:
         return
-    template = next(
-        (tech for tech in load_technology_templates().get("technologies", []) if tech.get("key") == "dao_armor_break"),
-        None,
-    )
+    template = get_technology_template_by_key("dao_armor_break")
     if template is None:
         return
     level = min(level, int(template["max_level"]))

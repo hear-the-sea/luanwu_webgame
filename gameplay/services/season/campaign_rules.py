@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import copy
+import json
 import logging
 import math
+from functools import lru_cache
 from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -347,7 +349,8 @@ def validate_campaign_rules(value: Any) -> dict[str, Any]:
     return value
 
 
-def load_campaign_rules() -> dict[str, Any]:
+@lru_cache(maxsize=1)
+def _load_validated_campaign_rules_cached() -> dict[str, Any]:
     value = load_yaml_data(
         Path(settings.BASE_DIR) / "data/season_campaign.yaml",
         logger=logger,
@@ -355,12 +358,27 @@ def load_campaign_rules() -> dict[str, Any]:
         default={},
         raise_on_error=True,
     )
-    return copy.deepcopy(validate_campaign_rules(value))
+    return validate_campaign_rules(value)
+
+
+@lru_cache(maxsize=32)
+def _validate_campaign_snapshot_cached(serialized_snapshot: str) -> dict[str, Any]:
+    return validate_campaign_rules(json.loads(serialized_snapshot))
+
+
+def load_campaign_rules() -> dict[str, Any]:
+    return copy.deepcopy(_load_validated_campaign_rules_cached())
 
 
 def campaign_rules(season: Any = None) -> dict[str, Any]:
     snapshot = season.rules.get("campaign") if season is not None else None
-    return copy.deepcopy(validate_campaign_rules(snapshot)) if snapshot is not None else load_campaign_rules()
+    if snapshot is None:
+        return load_campaign_rules()
+    try:
+        serialized = json.dumps(snapshot, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
+    except TypeError:
+        return copy.deepcopy(validate_campaign_rules(snapshot))
+    return copy.deepcopy(_validate_campaign_snapshot_cached(serialized))
 
 
 def coalition_rules(season: Any = None) -> dict[str, Any]:

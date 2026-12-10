@@ -114,8 +114,6 @@
       const troopCapacity = loadoutForm.querySelector("[data-task-troop-capacity]");
       const capacityStatus = loadoutForm.querySelector("[data-task-capacity-status]");
       const submitButton = loadoutForm.querySelector("[data-task-submit]");
-      const quickButton = loadoutForm.querySelector("[data-task-quick-launch]");
-      const quickAllowed = Boolean(quickButton && !quickButton.disabled);
       const parseCount = (value) => Math.max(0, Number.parseInt(value, 10) || 0);
       const checkedGuests = () => guestInputs.filter((input) => input.checked);
       const currentCapacity = () => checkedGuests().reduce(
@@ -124,6 +122,28 @@
       const currentTroopTotal = () => troopInputs.reduce(
         (total, input) => total + parseCount(input.value), 0
       );
+      const otherTroopTotal = (currentInput) => troopInputs.reduce(
+        (total, input) => total + (input === currentInput ? 0 : parseCount(input.value)),
+        0
+      );
+      const maxAllowedForInput = (input) => Math.min(
+        parseCount(input.dataset.max),
+        Math.max(0, currentCapacity() - otherTroopTotal(input))
+      );
+      const showAlert = (message, options) => {
+        if (typeof window.gameAlert === "function") {
+          return window.gameAlert(message, options);
+        }
+        if (typeof window.alert === "function") {
+          window.alert(message);
+        }
+        return Promise.resolve();
+      };
+      const requireSelectedGuest = () => {
+        if (checkedGuests().length > 0) return true;
+        showAlert("请先选择门客", { title: "提示" });
+        return false;
+      };
 
       const updateLoadout = () => {
         const guestCount = checkedGuests().length;
@@ -134,30 +154,31 @@
         if (troopCapacity) troopCapacity.textContent = String(capacity);
         if (capacityStatus) {
           const overCapacity = troops > capacity;
-          capacityStatus.textContent = guestCount === 0
-            ? troops > 0
-              ? "已携带护院，请选择门客或全部清零"
-              : "可先配置护院；选择门客后计算带兵上限"
-            : overCapacity
-              ? `已超出带兵上限 ${troops - capacity} 人`
-              : `还可携带 ${capacity - troops} 人`;
+          const needsWarning = overCapacity || (guestCount === 0 && troops > 0);
+          capacityStatus.hidden = !needsWarning;
+          capacityStatus.textContent = !needsWarning
+            ? ""
+            : guestCount === 0
+              ? "已携带护院，请先选择门客或全部清零"
+              : `已超出带兵上限 ${troops - capacity} 人`;
           capacityStatus.classList.toggle("is-over-limit", overCapacity);
           capacityStatus.setAttribute("role", overCapacity ? "alert" : "status");
         }
         if (submitButton) {
-          submitButton.disabled = guestCount === 0 || troops > capacity || loadoutForm.dataset.quickPending === "1";
-        }
-        if (quickButton) {
-          quickButton.disabled = !quickAllowed || maxSquadSize === 0
-            || !guestInputs.some((input) => !input.disabled) || loadoutForm.dataset.quickPending === "1";
+          submitButton.disabled = guestCount === 0 || troops > capacity;
         }
       };
 
       loadoutForm.addEventListener("task-loadout:restore", updateLoadout);
 
       const setTroopValue = (input, requested) => {
-        const inventoryMax = parseCount(input.dataset.max);
-        const next = Math.min(parseCount(requested), inventoryMax);
+        const parsed = parseCount(requested);
+        if (parsed > 0 && !requireSelectedGuest()) {
+          input.value = "0";
+          updateLoadout();
+          return;
+        }
+        const next = Math.min(parsed, maxAllowedForInput(input));
         input.value = String(next);
         updateLoadout();
       };
@@ -166,11 +187,7 @@
         input.addEventListener("change", () => {
           if (checkedGuests().length > maxSquadSize) {
             input.checked = false;
-            if (typeof window.gameAlert === "function") {
-              window.gameAlert(`最多只能选择 ${maxSquadSize} 名门客出征`, { title: "选择限制" });
-            } else {
-              window.alert(`最多只能选择 ${maxSquadSize} 名门客出征`);
-            }
+            showAlert(`最多只能选择 ${maxSquadSize} 名门客出征`, { title: "选择限制" });
           }
           updateLoadout();
         });
@@ -198,22 +215,69 @@
       });
 
       troopInputs.forEach((input) => {
-        input.addEventListener("input", updateLoadout);
+        input.addEventListener("input", () => {
+          const raw = String(input.value ?? "").trim();
+          if (raw === "") {
+            updateLoadout();
+            return;
+          }
+          const parsed = Number.parseInt(raw, 10);
+          if (!Number.isFinite(parsed) || parsed < 0) {
+            input.value = "0";
+            updateLoadout();
+            return;
+          }
+          if (parsed > 0 && !requireSelectedGuest()) {
+            input.value = "0";
+            updateLoadout();
+            return;
+          }
+          const maxAllowed = maxAllowedForInput(input);
+          if (parsed > maxAllowed) {
+            input.value = String(maxAllowed);
+          }
+          updateLoadout();
+        });
         input.addEventListener("change", () => setTroopValue(input, input.value));
       });
 
       loadoutForm.querySelectorAll("[data-task-adjust]").forEach((button) => {
         button.addEventListener("click", () => {
           const input = troopInputs.find((item) => item.dataset.troopKey === button.dataset.troopKey);
-          if (input) setTroopValue(input, parseCount(input.value) + Number.parseInt(button.dataset.taskAdjust, 10));
+          if (!input) return;
+          const delta = Number.parseInt(button.dataset.taskAdjust, 10) || 0;
+          if (delta > 0 && !requireSelectedGuest()) return;
+          setTroopValue(input, parseCount(input.value) + delta);
         });
       });
 
       loadoutForm.querySelectorAll("[data-task-fill]").forEach((button) => {
         button.addEventListener("click", () => {
           const input = troopInputs.find((item) => item.dataset.troopKey === button.dataset.taskFill);
-          if (input) setTroopValue(input, input.dataset.max);
+          if (!input) return;
+          if (!requireSelectedGuest()) return;
+          setTroopValue(input, input.dataset.max);
         });
+      });
+
+      loadoutForm.querySelector("[data-task-one-each-troops]")?.addEventListener("click", () => {
+        if (!requireSelectedGuest()) return;
+        const disabledTotal = troopInputs.reduce(
+          (total, input) => total + (input.disabled ? parseCount(input.value) : 0),
+          0
+        );
+        let remaining = Math.max(0, currentCapacity() - disabledTotal);
+        troopInputs.forEach((input) => {
+          if (input.disabled) return;
+          const inventoryMax = parseCount(input.dataset.max);
+          if (inventoryMax > 0 && remaining > 0) {
+            input.value = "1";
+            remaining -= 1;
+          } else {
+            input.value = "0";
+          }
+        });
+        updateLoadout();
       });
 
       loadoutForm.querySelector("[data-task-clear-troops]")?.addEventListener("click", () => {
@@ -221,42 +285,6 @@
           input.value = "0";
         });
         updateLoadout();
-      });
-
-      quickButton?.addEventListener("click", async () => {
-        if (quickButton.disabled || loadoutForm.dataset.quickPending === "1") return;
-        const plannedGuests = guestInputs.filter((input) => !input.disabled).slice(0, maxSquadSize);
-        const plannedTroops = troopInputs.filter((input) => !input.disabled && parseCount(input.dataset.max) > 0);
-        loadoutForm.dataset.quickPending = "1";
-        updateLoadout();
-        let submitted = false;
-        try {
-          const message = loadoutForm.dataset.taskGuestOnly === "1"
-            ? `将自动选择 ${plannedGuests.length} 名门客出征，是否确认？`
-            : `将自动选择 ${plannedTroops.length} 种护院，每种携带 1 个（共 ${plannedTroops.length} 个），并派遣 ${plannedGuests.length} 名门客。是否确认出征？`;
-          const options = { title: "快速出征", okText: "确认出征" };
-          const confirmed = typeof window.gameConfirm === "function"
-            ? await window.gameConfirm(message, options)
-            : window.gameDialog?.confirm
-              ? await window.gameDialog.confirm(message, options)
-              : window.confirm(message);
-          if (!confirmed) return;
-          guestInputs.forEach((input) => {
-            input.checked = plannedGuests.includes(input);
-          });
-          troopInputs.forEach((input) => {
-            input.value = plannedTroops.includes(input) ? "1" : "0";
-          });
-          delete loadoutForm.dataset.quickPending;
-          updateLoadout();
-          if (!submitButton || submitButton.disabled) return;
-          loadoutForm.dataset.quickPending = "1";
-          loadoutForm.requestSubmit(submitButton);
-          submitted = true;
-        } finally {
-          if (!submitted) delete loadoutForm.dataset.quickPending;
-          updateLoadout();
-        }
       });
 
       updateLoadout();
@@ -322,7 +350,6 @@
     if (!event.persisted) return;
     const form = document.querySelector("[data-task-loadout]");
     if (!form) return;
-    delete form.dataset.quickPending;
     form.dispatchEvent(new Event("task-loadout:restore"));
   });
 })();

@@ -84,15 +84,15 @@
       factionTip.style.left = `${left}px`;
       factionTip.style.top = `${top}px`;
     };
-    [root, ...overlays].forEach(scope => scope.querySelectorAll("[data-season-faction-star]").forEach((star) => {
-      star.addEventListener("click", (event) => {
+    document.addEventListener("click", (event) => {
+      const star = event.target?.closest?.("[data-season-faction-star]");
+      if (star && (root.contains(star) || overlays.some((overlay) => overlay.contains(star)))) {
         event.preventDefault();
         event.stopPropagation();
         if (activeFactionStar === star) closeFactionTip();
         else openFactionTip(star);
-      }, { signal });
-    }));
-    document.addEventListener("click", (event) => {
+        return;
+      }
       if (!factionTip.contains(event.target)) closeFactionTip();
     }, { signal });
     document.addEventListener("keydown", (event) => {
@@ -126,18 +126,44 @@
         }, { signal });
       });
     }));
-    const countdowns = [
+    const countdownItems = [
       ...root.querySelectorAll("[data-season-countdown]"),
       ...overlays.flatMap((overlay) => Array.from(overlay.querySelectorAll("[data-season-countdown]"))),
-    ];
-    const updateCountdowns = () => countdowns.forEach((element) => {
-      const deadline = Date.parse(element.dataset.seasonCountdown);
-      if (!Number.isFinite(deadline)) return;
-      const remaining = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
-      element.textContent = remaining ? `${Math.floor(remaining / 60)}分${String(remaining % 60).padStart(2, "0")}秒` : "等待结算，请刷新";
-    });
+    ]
+      .map((element) => ({
+        element,
+        deadline: Date.parse(element.dataset.seasonCountdown),
+        lastText: null,
+      }))
+      .filter((item) => Number.isFinite(item.deadline));
+    let countdownTimer = null;
+    const updateCountdowns = () => {
+      if (document.visibilityState === "hidden") return;
+      const nowMs = Date.now();
+      let hasRemaining = false;
+      countdownItems.forEach((item) => {
+        const remaining = Math.max(0, Math.ceil((item.deadline - nowMs) / 1000));
+        if (remaining > 0) hasRemaining = true;
+        const text = remaining
+          ? `${Math.floor(remaining / 60)}分${String(remaining % 60).padStart(2, "0")}秒`
+          : "等待结算，请刷新";
+        if (item.lastText !== text) {
+          item.element.textContent = text;
+          item.lastText = text;
+        }
+      });
+      if (!hasRemaining && countdownTimer !== null) {
+        window.clearInterval(countdownTimer);
+        countdownTimer = null;
+      }
+    };
     updateCountdowns();
-    const countdownTimer = countdowns.length ? window.setInterval(updateCountdowns, 1000) : null;
+    if (countdownItems.some((item) => item.deadline > Date.now())) {
+      countdownTimer = window.setInterval(updateCountdowns, 1000);
+    }
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") updateCountdowns();
+    }, { signal });
 
     const mapData = document.getElementById("season-map-data");
     let maps = [];
@@ -209,6 +235,8 @@
     window.addEventListener("hashchange", followViewHash, { signal });
     followViewHash();
 
+    const regionPreparers = new Map();
+    const invalidateStageRectsCallbacks = [];
     const tabs = Array.from(root.querySelectorAll("[data-season-tab]"));
     const regions = Array.from(root.querySelectorAll("[data-season-region]"));
     const storageKey = `season-region-${root.dataset.seasonId}`;
@@ -221,6 +249,8 @@
         if (active && moveFocus) tab.focus();
       });
       regions.forEach((region) => { region.hidden = region.dataset.seasonRegion !== key; });
+      invalidateStageRectsCallbacks.forEach((fn) => fn());
+      regionPreparers.get(key)?.();
       try { window.localStorage.setItem(storageKey, key); } catch (error) { /* 私密浏览仍可正常切换。 */ }
     };
     let savedRegion = "";
@@ -241,11 +271,15 @@
     });
 
     const recordSets = [];
+    const hoverRafIds = new Set();
     maps.forEach((map) => {
       const stage = Array.from(root.querySelectorAll("[data-season-map]")).find((element) => element.dataset.seasonMap === map.key);
       if (!stage) return;
+      const regionEl = stage.closest("[data-season-region]");
       const buttons = Array.from(stage.querySelectorAll("[data-season-building]"));
       const records = [];
+      const maskTasks = [];
+      let regionActivated = false;
       recordSets.push(records);
       map.nodes.forEach((node) => {
         const button = buttons.find((element) => element.dataset.seasonBuilding === node.key);
@@ -263,7 +297,7 @@
         const record = { node, button, mask: null };
         records.push(record);
         const prepareMask = () => {
-          if (signal.aborted || !image.naturalWidth || record.mask) return;
+          if (signal.aborted || !regionActivated || !image.naturalWidth || record.mask) return;
           try {
             const canvas = document.createElement("canvas");
             canvas.width = Math.min(320, image.naturalWidth);
@@ -280,15 +314,49 @@
           }
         };
         image.addEventListener("load", prepareMask, { signal });
-        if (image.complete) prepareMask();
+        maskTasks.push(() => {
+          if (image.complete) prepareMask();
+        });
       });
+
+      const activateRegionMasks = () => {
+        if (regionActivated) return;
+        regionActivated = true;
+        maskTasks.forEach((task) => task());
+      };
+      regionPreparers.set(map.key, activateRegionMasks);
+      if (!regionEl || !regionEl.hidden) {
+        activateRegionMasks();
+      }
 
       let active = null;
       let pointerStart = null;
+      let cachedStageRect = null;
+      let pendingMoveEvent = null;
+      let moveRafId = null;
+      const invalidateStageRect = () => {
+        cachedStageRect = null;
+      };
+      invalidateStageRectsCallbacks.push(invalidateStageRect);
+      window.addEventListener("resize", invalidateStageRect, { passive: true, signal });
+      window.addEventListener("scroll", invalidateStageRect, { passive: true, capture: true, signal });
+
       const clearHover = () => {
+        if (moveRafId !== null) {
+          window.cancelAnimationFrame(moveRafId);
+          hoverRafIds.delete(moveRafId);
+          moveRafId = null;
+        }
+        pendingMoveEvent = null;
         active?.button.classList.remove("is-hovered");
         active = null;
         stage.classList.remove("is-pointing");
+      };
+      const getStageRect = () => {
+        if (!cachedStageRect || cachedStageRect.width <= 0 || cachedStageRect.height <= 0) {
+          cachedStageRect = stage.getBoundingClientRect();
+        }
+        return cachedStageRect;
       };
       const locate = (event) => {
         const sign = event.target.closest?.(".map-wooden-sign");
@@ -296,22 +364,42 @@
           const button = sign.closest("[data-season-building]");
           return records.find((record) => record.button === button) || null;
         }
-        const rect = stage.getBoundingClientRect();
+        const rect = getStageRect();
+        if (!rect || rect.width <= 0 || rect.height <= 0) return null;
         return hitNode(records, (event.clientX - rect.left) * 1448 / rect.width, (event.clientY - rect.top) * 1086 / rect.height);
       };
-      stage.addEventListener("pointermove", (event) => {
-        if (event.pointerType === "touch") return;
+      const flushHover = () => {
+        if (moveRafId !== null) {
+          hoverRafIds.delete(moveRafId);
+          moveRafId = null;
+        }
+        const event = pendingMoveEvent;
+        pendingMoveEvent = null;
+        if (!event || signal.aborted) return;
         const next = locate(event);
         if (next === active) return;
-        clearHover();
+        active?.button.classList.remove("is-hovered");
         active = next;
         if (active) {
           active.button.classList.add("is-hovered");
           stage.classList.add("is-pointing");
+        } else {
+          stage.classList.remove("is-pointing");
+        }
+      };
+      stage.addEventListener("pointermove", (event) => {
+        if (event.pointerType === "touch") return;
+        pendingMoveEvent = event;
+        if (moveRafId === null) {
+          moveRafId = window.requestAnimationFrame(flushHover);
+          hoverRafIds.add(moveRafId);
         }
       }, { signal });
       stage.addEventListener("pointerleave", clearHover, { signal });
-      stage.addEventListener("pointerdown", (event) => { pointerStart = { x: event.clientX, y: event.clientY }; }, { signal });
+      stage.addEventListener("pointerdown", (event) => {
+        invalidateStageRect();
+        pointerStart = { x: event.clientX, y: event.clientY };
+      }, { signal });
       stage.addEventListener("click", (event) => {
         // 键盘激活建筑按钮由通用弹窗管理器处理。
         if (event.target.closest("[data-season-building]")) return;
@@ -438,6 +526,8 @@
       factionTip.remove();
       controller.abort();
       if (countdownTimer !== null) window.clearInterval(countdownTimer);
+      hoverRafIds.forEach((rafId) => window.cancelAnimationFrame(rafId));
+      hoverRafIds.clear();
       recordSets.forEach((records) => records.forEach((record) => { record.mask = null; }));
       overlays.forEach((overlay) => {
         window.GuildModal?.close(overlay);

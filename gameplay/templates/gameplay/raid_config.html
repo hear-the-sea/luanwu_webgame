@@ -65,6 +65,7 @@
           data-expedition-limit-reached="{% if expedition_limit_reached %}1{% else %}0{% endif %}"
           data-pvp-route-seconds="{{ target_info.travel_route_seconds|unlocalize }}"
           data-pvp-region-factor="{{ target_info.travel_region_factor|unlocalize }}"
+          data-pvp-march-factor="{{ target_info.travel_march_factor|default:1|unlocalize }}"
           data-pvp-time-scale="{{ pvp_time_scale_multiplier|unlocalize }}"
           data-map-url="{% url 'gameplay:map' %}">
         <div class="tw-raid-loadout-grid">

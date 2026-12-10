@@ -42,7 +42,7 @@ def _enable_xiaoyao(manor, level: int = 1) -> Building:
 
 
 @pytest.mark.django_db
-def test_xiaoyao_starts_at_zero_and_matches_juxianzhuang_last_ten_upgrades(manor_factory):
+def test_xiaoyao_starts_at_zero_and_uses_independent_budget_curve(manor_factory):
     manor, _user = manor_factory(username="xiaoyao_upgrade_curve")
     xiaoyao = manor.buildings.select_related("building_type").get(building_type__key=BuildingKeys.XIAOYAO_SHANZHUANG)
     juxian = manor.buildings.select_related("building_type").get(building_type__key=BuildingKeys.JUXIAN_ZHUANG)
@@ -50,11 +50,30 @@ def test_xiaoyao_starts_at_zero_and_matches_juxianzhuang_last_ten_upgrades(manor
     assert xiaoyao.level == 0
     assert manor.xiaoyao_capacity == 0
     assert BUILDING_MAX_LEVELS[BuildingKeys.XIAOYAO_SHANZHUANG] == 10
-    for level in range(10):
+    assert xiaoyao.next_level_cost() == xiaoyao.building_type.base_cost == {"grain": 10_000, "silver": 50_000}
+    assert xiaoyao.next_level_duration() == xiaoyao.building_type.base_upgrade_time == 3600
+
+    silver_steps = []
+    grain_steps = []
+    duration_steps = []
+    for level in range(1, 10):
         xiaoyao.level = level
-        juxian.level = level + 5
-        assert xiaoyao.next_level_cost() == juxian.next_level_cost()
-        assert xiaoyao.next_level_duration() == juxian.next_level_duration()
+        cost = xiaoyao.next_level_cost()
+        silver_steps.append(cost["silver"])
+        grain_steps.append(cost["grain"])
+        duration_steps.append(xiaoyao.next_level_duration())
+
+    assert sum(silver_steps) == 30_000_000
+    assert sum(grain_steps) == 6_000_000
+    assert sum(duration_steps) == 10_368_000
+    assert all(silver_steps[i] >= silver_steps[i - 1] for i in range(1, len(silver_steps)))
+    assert all(grain_steps[i] >= grain_steps[i - 1] for i in range(1, len(grain_steps)))
+    assert all(duration_steps[i] >= duration_steps[i - 1] for i in range(1, len(duration_steps)))
+
+    # 独立定价显著低于聚贤庄末级
+    juxian.level = 14
+    assert silver_steps[-1] < juxian.next_level_cost()["silver"]
+
     xiaoyao.level = 10
     xiaoyao.save(update_fields=["level"])
     manor.invalidate_building_cache()

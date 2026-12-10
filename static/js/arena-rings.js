@@ -1,9 +1,17 @@
 (function () {
   "use strict";
 
+  const movedOverlays = [];
   document.querySelectorAll(".ring-loadout-overlay").forEach((overlay) => {
     document.body.appendChild(overlay);
+    movedOverlays.push(overlay);
   });
+  if (movedOverlays.length > 0) {
+    document.addEventListener("partial-nav:started", () => {
+      movedOverlays.forEach((overlay) => overlay.remove());
+      movedOverlays.length = 0;
+    }, { once: true });
+  }
 
   document.querySelectorAll("[data-ring-lineup-form]").forEach((form) => {
     const guests = Array.from(form.querySelectorAll('input[name="guest_ids"]'));

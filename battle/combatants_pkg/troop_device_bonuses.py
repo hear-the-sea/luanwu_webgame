@@ -12,7 +12,7 @@ from typing import Any
 
 from gameplay.models import ItemTemplate
 from guests.guest_combat_stats import is_live_guest_model
-from guests.models import GearItem
+from guests.models import GearItem, GearSlot
 
 ALLOWED_TROOP_CLASSES = frozenset({"dao", "qiang", "jian", "quan", "gong", "scout"})
 ALLOWED_STATS = frozenset({"hp", "attack", "defense"})
@@ -64,14 +64,19 @@ def _collect_equipped_template_keys_by_guest(guests: Iterable[Any]) -> dict[int,
         if "gear_items" in prefetched:
             items = sorted(guest.gear_items.all(), key=lambda item: item.id or 0)
             if all(getattr(item, "_state", None) is None or "template" in item._state.fields_cache for item in items):
-                keys_by_guest[guest_id] = [item.template.key for item in items if getattr(item.template, "key", None)]
+                # 仅器械槽位装备会携带 troop_stat_bonus，未穿器械时直接跳过 ItemTemplate 查询。
+                keys_by_guest[guest_id] = [
+                    item.template.key
+                    for item in items
+                    if getattr(item.template, "slot", None) == GearSlot.DEVICE and getattr(item.template, "key", None)
+                ]
                 continue
         keys_by_guest[guest_id] = []
         unprefetched_ids.append(guest_id)
 
     if unprefetched_ids:
         for guest_id, template_key in (
-            GearItem.objects.filter(guest_id__in=unprefetched_ids)
+            GearItem.objects.filter(guest_id__in=unprefetched_ids, template__slot=GearSlot.DEVICE)
             .order_by("id")
             .values_list("guest_id", "template__key")
         ):

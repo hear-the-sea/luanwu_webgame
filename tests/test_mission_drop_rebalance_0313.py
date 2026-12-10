@@ -176,7 +176,7 @@ def test_drop_tier_alignment_and_zero_orange_inflation():
             "equip_fengshenbang",
             "equip_shanheshejitu",
             "equip_qiankunshengong",
-            "equip_taiqingyuce",
+            "equip_changshengjian",
             "equip_hundunlongpao",
             "blueprint_feiyuan",
             "blueprint_chixiaojifeng",
@@ -202,7 +202,6 @@ def test_drop_tier_alignment_and_zero_orange_inflation():
             "equip_chiyouzhanxue",
             "equip_tuwujian",
             "equip_xuanyuanjian",
-            "equip_longhuangguan",
         },
     }
     for chest_key, expected_keys in expected_orange_pools.items():

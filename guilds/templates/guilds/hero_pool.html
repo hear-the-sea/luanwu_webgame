@@ -151,11 +151,13 @@
                         <div class="tw-guild-hero-slot-meta">
                             <div class="tw-guild-guest-mini-card tw-guild-guest-mini-card--slot m-0">
                                 {% url 'guilds:hero_pool_guest_detail' slot.entry.id as slot_guest_detail_url %}
-                                {% if slot.entry.source_guest.avatar_url %}
-                                {% include "guilds/_guest_avatar.html" with avatar_url=slot.entry.source_guest.avatar_url guest_name=slot.entry.source_guest.display_name detail_url=slot_guest_detail_url only %}
+                                {% with avatar_url=slot.entry.source_guest.avatar_url %}
+                                {% if avatar_url %}
+                                {% include "guilds/_guest_avatar.html" with avatar_url=avatar_url guest_name=slot.entry.source_guest.display_name detail_url=slot_guest_detail_url only %}
                                 {% else %}
                                 {% include "guilds/_guest_avatar.html" with guest_name=slot.entry.source_guest.display_name detail_url=slot_guest_detail_url only %}
                                 {% endif %}
+                                {% endwith %}
                                 <button
                                     type="button"
                                     class="ghp-guest-trigger tw-guild-guest-mini-meta"

@@ -1,5 +1,5 @@
 # 橙色品质装备
-# 条目数：51（由 data/item_templates.yaml 索引自动聚合加载）
+# 条目数：52（由 data/item_templates.yaml 索引自动聚合加载）
 
 items:
   - key: equip_longhuangguan
@@ -353,6 +353,25 @@ items:
           status_duration: 1
         effect_description: 近战受击有40%概率以6.5倍武力反击，反击时有30%概率造成虚弱（1回合）
       required_level: 75
+
+  - key: equip_moshouyunlv
+    name: 墨守云履
+    description: 以墨门轻木暗枢衬底、青帛纳云纹缝制的守城战履，步履轻稳且便于登城调度，历来是墨家守阵谋士的得意行装。
+    effect_type: equip_shoes
+    category: equipment
+    subcategory: equip_shoes
+    rarity: orange
+    tradeable: true
+    price: 50000
+    storage_space: 200
+    image: tiangong_weicheng/equip_moshouyunlv.png
+    effect_payload:
+      required_level: 70
+      hp: 240
+      defense: 23
+      intellect: 30
+      agility: 16
+      troop_capacity: 16
 
   - key: equip_yitianjian
     name: 倚天剑

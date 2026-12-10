@@ -289,10 +289,31 @@
       initialRemainingMs,
       lastText: null,
     });
+    syncTickTimer();
   }
 
   function unregisterCountdownElement(el) {
     countdownCache.delete(el);
+    syncTickTimer();
+  }
+
+  function stopTickTimer() {
+    if (tickTimerId !== null) {
+      clearInterval(tickTimerId);
+      tickTimerId = null;
+    }
+  }
+
+  function syncTickTimer() {
+    if (!cacheInitialized) return;
+    const shouldRun = countdownCache.size > 0 && document.visibilityState !== "hidden";
+    if (shouldRun) {
+      if (tickTimerId === null) {
+        tickTimerId = setInterval(tick, 1000);
+      }
+    } else {
+      stopTickTimer();
+    }
   }
 
   function isElementConnected(el) {
@@ -383,11 +404,19 @@
     observeMutationRoot();
   }
 
+  function disconnectMutationObserver() {
+    if (mutationObserver && typeof mutationObserver.disconnect === "function") {
+      mutationObserver.disconnect();
+    }
+    observedMutationRoot = null;
+  }
+
   function refreshAfterPartialNavigation() {
     if (!observerInitialized) return;
     refreshCache();
     observeMutationRoot();
     tick();
+    syncTickTimer();
   }
 
   function formatCountdown(diffMs, style) {
@@ -635,14 +664,15 @@
       }
       return false;
     });
+    syncTickTimer();
   }
 
   function boot() {
-    if (tickTimerId !== null) return;
+    if (observerInitialized) return;
     initCache();
     setupMutationObserver();
     tick();
-    tickTimerId = setInterval(tick, 1000);
+    syncTickTimer();
   }
 
   function setupReloadInteractionGuards() {
@@ -652,11 +682,21 @@
     ["pointerdown", "touchstart", "click", "keydown", "submit"].forEach((eventName) => {
       document.addEventListener(eventName, deferReload, true);
     });
-    document.addEventListener("partial-nav:started", cancelPendingAutoRefresh);
+    document.addEventListener("partial-nav:started", () => {
+      cancelPendingAutoRefresh();
+      stopTickTimer();
+      disconnectMutationObserver();
+    });
     document.addEventListener("visibilitychange", () => {
-      if (document.visibilityState === "visible" && reloadPending && reloadTimerId === null) {
-        armPageReload(PAGE_RELOAD_DELAY_MS);
+      if (document.visibilityState === "visible") {
+        if (reloadPending && reloadTimerId === null) {
+          armPageReload(PAGE_RELOAD_DELAY_MS);
+        }
+        if (countdownCache.size > 0) {
+          tick();
+        }
       }
+      syncTickTimer();
     });
   }
 

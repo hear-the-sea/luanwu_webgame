@@ -1,5 +1,8 @@
 {
 	servers {
+		# Disable HTTP/3 (UDP 443) so cross-border clients stay on TCP HTTP/2 + BBR
+		# instead of hitting ISP UDP/QUIC throttling and packet loss.
+		protocols h1 h2
 		# Empty by default; only explicitly configured upstream proxies are trusted.
 		trusted_proxies static {$CADDY_TRUSTED_PROXIES}
 		trusted_proxies_strict

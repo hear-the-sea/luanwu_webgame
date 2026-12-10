@@ -70,6 +70,7 @@ apply_common_field_labels(
         "arena_coins": "角斗币",
         "base_rate_per_hour": "基础时产",
         "rate_growth": "成长系数",
+        "rate_curve": "产量曲线",
         "deliveries_count": "投递数量",
     },
 )

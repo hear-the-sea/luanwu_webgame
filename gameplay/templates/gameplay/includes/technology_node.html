@@ -22,6 +22,12 @@
             <div class="research-mastery"><span>研习进度</span><span>{{ tech.level }} / {{ tech.max_level }}</span></div>
             <progress class="research-progress" value="{{ tech.level }}" max="{{ tech.max_level }}" aria-label="{{ tech.name }}研习等级">{{ tech.level }} / {{ tech.max_level }}</progress>
             <dl class="research-details">
+                {% if tech.current_effect_label %}
+                <div><dt>当前效果</dt><dd>{{ tech.current_effect_label }}</dd></div>
+                {% endif %}
+                {% if tech.next_effect_label %}
+                <div><dt>下级效果</dt><dd>{{ tech.next_effect_label }}</dd></div>
+                {% endif %}
                 {% if tech.scout_intel_progress %}
                 <div><dt>侦察情报</dt><dd>基础情报{% for unlock in tech.scout_intel_progress.unlocked %}、{{ unlock.name }}{% endfor %}</dd></div>
                 {% if tech.scout_intel_progress.next_unlock %}

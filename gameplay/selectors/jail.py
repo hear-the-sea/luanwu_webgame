@@ -200,6 +200,7 @@ def build_prisoner_state(
     used_speaker_ids: set[int] | None = None,
     known_method_outcomes: dict[str, set[str]] | None = None,
     known_used_speaker_methods_today: set[str] | None = None,
+    known_recent_logs: list[Any] | None = None,
 ) -> dict[str, Any]:
     local_date = today or timezone.localdate()
     profile = load_jail_persuasion_profiles()
@@ -236,6 +237,15 @@ def build_prisoner_state(
             if log_date == local_date and log_method in {METHOD_REASON, METHOD_MIGHT}:
                 used_speaker_methods_today.add(str(log_method))
 
+    recent_logs = (
+        known_recent_logs
+        if known_recent_logs is not None
+        else list(
+            JailInteractionLog.objects.filter(prisoner=prisoner, captor=manor).order_by("-created_at", "-id")[
+                :HISTORY_LIMIT
+            ]
+        )
+    )
     history = [
         {
             "id": int(log.id),
@@ -258,9 +268,7 @@ def build_prisoner_state(
             ),
             "created_at": log.created_at.isoformat() if log.created_at else "",
         }
-        for log in JailInteractionLog.objects.filter(prisoner=prisoner, captor=manor).order_by("-created_at", "-id")[
-            :HISTORY_LIMIT
-        ]
+        for log in recent_logs
     ]
     offers: dict[str, dict[str, Any]] = {}
     for mode in RECRUITMENT_MODES:
@@ -389,6 +397,14 @@ def build_prisoner_states(
         outcomes_by_prisoner[pid][str(log_method)].add(str(log_outcome))
         if log_date == local_date and log_method in {METHOD_REASON, METHOD_MIGHT}:
             used_methods_by_prisoner[pid].add(str(log_method))
+    recent_logs_by_prisoner: dict[int, list[JailInteractionLog]] = defaultdict(list)
+    for log in JailInteractionLog.objects.filter(
+        prisoner_id__in=prisoner_ids,
+        captor=manor,
+    ).order_by("-created_at", "-id"):
+        bucket = recent_logs_by_prisoner[int(log.prisoner_id)]
+        if len(bucket) < HISTORY_LIMIT:
+            bucket.append(log)
     return [
         build_prisoner_state(
             manor,
@@ -399,6 +415,7 @@ def build_prisoner_states(
             used_speaker_ids=used_speaker_ids,
             known_method_outcomes=outcomes_by_prisoner.get(int(prisoner.id), {}),
             known_used_speaker_methods_today=used_methods_by_prisoner.get(int(prisoner.id), set()),
+            known_recent_logs=recent_logs_by_prisoner.get(int(prisoner.id), []),
         )
         for prisoner in prisoners
     ]

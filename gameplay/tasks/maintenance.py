@@ -28,16 +28,27 @@ from gameplay.services.jail_return import cleanup_expired_pending_return_prisone
 
 logger = logging.getLogger(__name__)
 
-RESOURCE_EVENT_RETENTION_DAYS = MAX_RECORD_RETENTION_DAYS
+RESOURCE_EVENT_RETENTION_DAYS = bounded_retention_days(
+    getattr(settings, "RESOURCE_EVENT_RETENTION_DAYS", MAX_RECORD_RETENTION_DAYS)
+)
 ARENA_EXCHANGE_RETENTION_DAYS = MAX_RECORD_RETENTION_DAYS
 BATTLE_REPORT_RETENTION_DAYS = bounded_retention_days(
     getattr(settings, "BATTLE_REPORT_RETENTION_DAYS", MAX_RECORD_RETENTION_DAYS)
+)
+MISSION_RUN_RETENTION_DAYS = bounded_retention_days(
+    getattr(settings, "MISSION_RUN_RETENTION_DAYS", MAX_RECORD_RETENTION_DAYS)
 )
 GUEST_RECRUITMENT_RETENTION_DAYS = bounded_retention_days(
     getattr(settings, "GUEST_RECRUITMENT_RETENTION_DAYS", MAX_RECORD_RETENTION_DAYS)
 )
 BOT_COMPLETION_EVENT_RETENTION_DAYS = bounded_retention_days(
     getattr(settings, "BOT_COMPLETION_EVENT_RETENTION_DAYS", MAX_RECORD_RETENTION_DAYS)
+)
+BOT_MAINTENANCE_CYCLE_RETENTION_DAYS = bounded_retention_days(
+    getattr(settings, "BOT_MAINTENANCE_CYCLE_RETENTION_DAYS", MAX_RECORD_RETENTION_DAYS)
+)
+BOT_MAINTENANCE_ATTEMPT_RETENTION_DAYS = bounded_retention_days(
+    getattr(settings, "BOT_MAINTENANCE_ATTEMPT_RETENTION_DAYS", MAX_RECORD_RETENTION_DAYS)
 )
 WORLD_CHAT_ATTEMPT_RETENTION_DAYS = MAX_RECORD_RETENTION_DAYS
 EMAIL_DELIVERY_RETENTION_DAYS = 30
@@ -182,7 +193,10 @@ def cleanup_old_data_task():
     terminal_deleted: dict[str, int] = {}
     terminal_retention_days = {
         "guests.GuestRecruitment": GUEST_RECRUITMENT_RETENTION_DAYS,
+        "gameplay.MissionRun": MISSION_RUN_RETENTION_DAYS,
         "gameplay.BotMaintenanceCompletionEvent": BOT_COMPLETION_EVENT_RETENTION_DAYS,
+        "gameplay.BotMaintenanceCycle": BOT_MAINTENANCE_CYCLE_RETENTION_DAYS,
+        "gameplay.BotMaintenanceAttempt": BOT_MAINTENANCE_ATTEMPT_RETENTION_DAYS,
     }
     for model_path, time_field in (
         ("guests.GuestRecruitment", "finished_at"),

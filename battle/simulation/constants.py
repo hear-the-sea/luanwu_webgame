@@ -134,6 +134,9 @@ TROOP_VS_CITY_DEFENSE_DAMAGE_MULTIPLIER = 0.5
 ARROW_TOWER_VS_GUEST_DAMAGE_MULTIPLIER = 3.0
 ARROW_TOWER_VS_TROOP_DAMAGE_MULTIPLIER = 2.0
 
+# 版本 16：城墙独立防御减伤常数（满级 300 防减伤由 60.7% 降至 42.9%，历史版本沿用默认常数 120）
+V16_WALL_DEFENSE_CONSTANT = 400.0
+
 # ============ 优先级阶段配置 ============
 
 # 允许的最小优先级值（防止配置错误导致无限循环）

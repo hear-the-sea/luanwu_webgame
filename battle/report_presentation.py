@@ -308,14 +308,27 @@ def build_rounds_display(
         events = group_action_recovery_events(
             group_inline_support_events(
                 prepare_passive_display_events(
-                    hydrate_event_for_display(event)
-                    for event in (raw_round.get("events") or [])
-                    if isinstance(event, dict) and not _is_dust_ruse_event(event)
-                )
+                    (
+                        hydrate_event_for_display(event)
+                        for event in (raw_round.get("events") or [])
+                        if isinstance(event, dict) and not _is_dust_ruse_event(event)
+                    ),
+                    copy_events=False,
+                ),
+                copy_events=False,
             )
         )
-        attacker_events = [event for event in events if report_event_side(event) == "attacker"]
-        defender_events = [event for event in events if report_event_side(event) == "defender"]
+        attacker_events: list[dict[str, Any]] = []
+        defender_events: list[dict[str, Any]] = []
+        unassigned_events: list[dict[str, Any]] = []
+        for event in events:
+            side = report_event_side(event)
+            if side == "attacker":
+                attacker_events.append(event)
+            elif side == "defender":
+                defender_events.append(event)
+            else:
+                unassigned_events.append(event)
         left_lineup, right_lineup = (
             (defender_lineup, attacker_lineup)
             if resolved_left_side == "defender"
@@ -340,7 +353,7 @@ def build_rounds_display(
                 "defender_events": defender_events,
                 "left_events": left_events,
                 "right_events": right_events,
-                "unassigned_events": [event for event in events if not report_event_side(event)],
+                "unassigned_events": unassigned_events,
             }
         )
     return display_rounds

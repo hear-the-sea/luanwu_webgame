@@ -8,10 +8,17 @@
 
 from __future__ import annotations
 
+import json
+import zlib
 from collections.abc import Mapping
 from typing import Any
 
 from battle.simulation.report_state import _status_for_percent
+
+# 压缩战报回合存储魔数前缀，用于区分版本并防止误解压损坏载荷
+ROUNDS_STORAGE_MAGIC = b"ZBR1"
+_ROUNDS_ZLIB_LEVEL = 6
+_DEFAULT_CHARGING_MESSAGE = "冲锋中"
 
 # 仅用于内存模拟与战斗引擎单测校验，落库后所有业务统计与前端模板均不读取的诊断字段
 _STORAGE_DROPPED_EVENT_KEYS = frozenset(
@@ -81,6 +88,9 @@ _STORAGE_OMIT_IF_EMPTY_LIST_KEYS = frozenset(
 
 _STORAGE_OMIT_IF_NONE_KEYS = frozenset(
     {
+        "actor_guest_id",
+        "target_guest_id",
+        "source_guest_id",
         "actor_owner_entry_id",
         "target_owner_entry_id",
         "actor_combatant_slot",
@@ -115,9 +125,12 @@ def _compact_unit_state_for_storage(state: Any) -> Any:
 def _compact_event_for_storage(event: Any) -> Any:
     if not isinstance(event, Mapping):
         return event
+    is_charging_event = event.get("status") == "charging"
     compacted: dict[str, Any] = {}
     for key, value in event.items():
         if key in _STORAGE_DROPPED_EVENT_KEYS:
+            continue
+        if is_charging_event and key == "message" and value == _DEFAULT_CHARGING_MESSAGE:
             continue
         if key in _STORAGE_OMIT_IF_NONE_KEYS and value is None:
             continue
@@ -213,6 +226,8 @@ def hydrate_event_for_display(event: Any) -> Any:
     if not isinstance(event, Mapping):
         return event
     hydrated = dict(event)
+    if hydrated.get("status") == "charging" and not hydrated.get("message"):
+        hydrated["message"] = _DEFAULT_CHARGING_MESSAGE
     for key in _UNIT_STATE_KEYS:
         if key in hydrated:
             hydrated[key] = hydrate_unit_state(hydrated[key])
@@ -221,3 +236,27 @@ def hydrate_event_for_display(event: Any) -> Any:
         if isinstance(nested, list):
             hydrated[key] = [hydrate_event_for_display(item) for item in nested]
     return hydrated
+
+
+def compress_rounds_payload(rounds: Any) -> bytes | None:
+    """将战报回合列表以紧凑 UTF-8 JSON + zlib 压缩编码；空值返回 None。"""
+    if not rounds:
+        return None
+    if not isinstance(rounds, list):
+        raise ValueError("Battle report rounds payload must be a list")
+    encoded = json.dumps(rounds, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    return ROUNDS_STORAGE_MAGIC + zlib.compress(encoded, level=_ROUNDS_ZLIB_LEVEL)
+
+
+def decompress_rounds_payload(blob: bytes | bytearray | memoryview | None) -> list[dict[str, Any]]:
+    """解压由 compress_rounds_payload 生成的战报回合二进制载荷。"""
+    if not blob:
+        return []
+    raw = bytes(blob)
+    if not raw.startswith(ROUNDS_STORAGE_MAGIC):
+        raise ValueError("Unsupported compressed battle report rounds header")
+    decoded = zlib.decompress(raw[len(ROUNDS_STORAGE_MAGIC) :]).decode("utf-8")
+    parsed = json.loads(decoded)
+    if not isinstance(parsed, list):
+        raise ValueError("Compressed battle report rounds payload must decode to a list")
+    return parsed

@@ -1,5 +1,5 @@
-# 全部 44 个个人任务宝箱（mission_chest_v3_*）掉率与奖励配置
-# 条目数：44（由 data/item_templates.yaml 索引自动聚合加载）
+# 全部 47 个个人任务宝箱（mission_chest_v3_*）掉率与奖励配置
+# 条目数：47（由 data/item_templates.yaml 索引自动聚合加载）
 
 items:
   - key: mission_chest_v3_surname_legend_li
@@ -1912,7 +1912,7 @@ items:
           weight: 1
         - item_key: equip_qiankunshengong
           weight: 1
-        - item_key: equip_taiqingyuce
+        - item_key: equip_changshengjian
           weight: 1
         - item_key: equip_hundunlongpao
           weight: 1
@@ -1930,7 +1930,7 @@ items:
 
   - key: mission_chest_v3_zhuolu_zhongyuan
     name: 蚩尤宝箱
-    description: 逐鹿之战的兵主宝箱，必得一张蚩尤卡与一缕轩辕剑意，再从北斗七星甲、蚩尤甲图纸、蚩尤战靴、屠巫剑、轩辕剑、龙皇冠、春秋币与修行珍品中额外抽取一项奖励。
+    description: 逐鹿之战的兵主宝箱，必得一张蚩尤卡与一缕轩辕剑意，再从北斗七星甲、蚩尤甲图纸、蚩尤战靴、屠巫剑、轩辕剑、春秋币与修行珍品中额外抽取一项奖励。
     effect_type: loot_box
     category: chest_supply
     subcategory: mission_chest
@@ -1980,19 +1980,16 @@ items:
           weight: 25
           quantity: 1
         - item_key: equip_chiyouzhanxue
-          weight: 25
+          weight: 30
           quantity: 1
         - item_key: equip_tuwujian
-          weight: 20
+          weight: 25
           quantity: 1
         - item_key: equip_xuanyuanjian
           weight: 15
           quantity: 1
-        - item_key: equip_longhuangguan
-          weight: 15
-          quantity: 1
         - item_key: chunqiu_coin
-          weight: 340
+          weight: 345
           quantity: 2
         - item_key: experience_watermelon
           weight: 100
@@ -3000,7 +2997,7 @@ items:
 
   - key: mission_chest_v3_kunlun_fengtian_tan
     name: 昆仑封天宝箱
-    description: 破开昆仑封天坛太古圣阵所得的终极宝匣。开启必得洗髓丹与春秋币，并有机会获得传国玉玺、麒麟、青鸾、周天星盘、成品蚩尤甲、闪电虬龙驹、金睛白龙驹、江湖令、漆黑之剑、千年朱果、灵魂容器、超级门客易容卡及《神意破虚》秘笈。
+    description: 破开昆仑封天坛太古圣阵所得的终极宝匣。开启必得洗髓丹与春秋币，并有机会获得传国玉玺、麒麟、青鸾、太虚帝冠、无极行靴、成品蚩尤甲、闪电虬龙驹、金睛白龙驹、江湖令、漆黑之剑、千年朱果、灵魂容器、超级门客易容卡及《神意破虚》秘笈。
     effect_type: loot_box
     category: chest_supply
     subcategory: mission_chest
@@ -3032,7 +3029,7 @@ items:
         - item_key: equip_jianghuling
           weight: 1
       - label: 上古镇世至宝
-        chance: 0.3
+        chance: 0.33
         min_quantity: 1
         max_quantity: 1
         choices:
@@ -3042,7 +3039,9 @@ items:
           weight: 2
         - item_key: equip_qingluan
           weight: 2
-        - item_key: equip_zhoutianxingpan
+        - item_key: equip_taixudiguan
+          weight: 2
+        - item_key: equip_wujixingxue
           weight: 2
         - item_key: equip_chiyoujia
           weight: 1
@@ -3086,4 +3085,107 @@ items:
         max_quantity: 1
         choices:
         - item_key: book_shenyi_poxu
+          weight: 1
+
+  - key: mission_chest_v3_tiangong_weicheng
+    name: 天工围城宝箱
+    description: 击退公输班九变攻城大阵所得的守城宝箱。开启必得墨守云履残卷×1与行军矿料补给，并有机会获得高阶紫防、天工锻材、修行珍品，以及踏天靴、墨守云履、龙皇冠、金丝软甲与周天星盘。
+    effect_type: loot_box
+    category: chest_supply
+    subcategory: mission_chest
+    rarity: purple
+    tradeable: false
+    price: 0
+    storage_space: 5
+    is_usable: true
+    image: mission_chest_v1.webp
+    effect_payload:
+      mission_reward_version: 1
+      item_rewards:
+      - item_key: buxuedan
+        min_quantity: 5
+        max_quantity: 5
+      - item_key: tong
+        min_quantity: 16
+        max_quantity: 16
+      - item_key: xi
+        min_quantity: 10
+        max_quantity: 10
+      - item_key: tie
+        min_quantity: 6
+        max_quantity: 6
+      - item_key: tiangong_moshou_fragment
+        min_quantity: 1
+        max_quantity: 1
+      random_item_groups:
+      - label: experience_watermelon
+        chance: 0.8
+        min_quantity: 6
+        max_quantity: 6
+        choices:
+        - item_key: experience_watermelon
+          weight: 1
+      - label: yijinjing
+        chance: 0.25
+        min_quantity: 1
+        max_quantity: 1
+        choices:
+        - item_key: yijinjing
+          weight: 1
+      - label: chunqiu_coin
+        chance: 0.25
+        min_quantity: 1
+        max_quantity: 1
+        choices:
+        - item_key: chunqiu_coin
+          weight: 1
+      - label: xisuidan
+        chance: 0.18
+        min_quantity: 1
+        max_quantity: 1
+        choices:
+        - item_key: xisuidan
+          weight: 1
+      - label: 天工锻材
+        chance: 0.45
+        min_quantity: 1
+        max_quantity: 1
+        choices:
+        - item_key: xuan_tie_essence
+          weight: 3
+        - item_key: fire_stone
+          weight: 2
+        - item_key: water_stone
+          weight: 2
+        - item_key: earth_stone
+          weight: 2
+        - item_key: air_stone
+          weight: 2
+      - label: 墨守高阶紫备
+        chance: 0.3
+        min_quantity: 1
+        max_quantity: 1
+        choices:
+        - item_key: equip_tianjiguan
+          weight: 1
+        - item_key: equip_tianjilu
+          weight: 1
+        - item_key: equip_bawangkui
+          weight: 1
+        - item_key: equip_zhurixue
+          weight: 1
+      - label: 天工奇珍
+        chance: 0.16
+        min_quantity: 1
+        max_quantity: 1
+        choices:
+        - item_key: equip_tatianxue
+          weight: 1
+        - item_key: equip_moshouyunlv
+          weight: 1
+        - item_key: equip_longhuangguan
+          weight: 1
+        - item_key: equip_jinsirujia
+          weight: 1
+        - item_key: equip_zhoutianxingpan
           weight: 1

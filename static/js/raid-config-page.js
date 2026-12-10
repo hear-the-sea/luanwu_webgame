@@ -60,6 +60,7 @@
     const expeditionLimitReached = form.dataset.expeditionLimitReached === "1";
     const routeSeconds = Number(form.dataset.pvpRouteSeconds || 0);
     const regionFactor = Number(form.dataset.pvpRegionFactor || 1);
+    const marchFactor = Number(form.dataset.pvpMarchFactor || 1);
     const timeScale = Number(form.dataset.pvpTimeScale || 1);
 
     const guestInputs = Array.from(form.querySelectorAll("[data-raid-guest]"));
@@ -132,7 +133,7 @@
         routeSeconds,
         guestAgilities: checkedGuests().map((input) => input.dataset.agility),
         troopCounts: troopInputs.map((input) => input.value),
-        externalFactor: regionFactor,
+        externalFactor: regionFactor * marchFactor,
         timeScale,
       });
     }

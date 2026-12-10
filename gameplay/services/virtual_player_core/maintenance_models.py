@@ -41,6 +41,7 @@ from gameplay.services.recruitment.recruitment import TroopRecruitmentQuote
 from gameplay.services.resources import ResourceProductionBasis
 from gameplay.services.runtime_configs import CalibrationRoute
 from gameplay.services.technology import TechnologyUpgradeQuote, get_resource_production_bonus_from_levels
+from gameplay.utils.curves import calculate_building_hourly_rate
 from guests.models import GearItem, GearTemplate, Guest, GuestRarity, GuestSkill, Skill
 from guests.rarity import GUEST_RARITY_ORDER
 from guests.services.health import MedicineUseQuote
@@ -326,11 +327,12 @@ def _economic_recovery_score(
             res_type,
             building_key=str(building_type.key),
         )
-        return (
-            float(building_type.base_rate_per_hour)
-            * (1.0 + float(building_type.rate_growth) * max(0, int(level) - 1))
-            * (1.0 + float(res_bonus))
-        )
+        return calculate_building_hourly_rate(
+            base_rate_per_hour=building_type.base_rate_per_hour,
+            rate_growth=building_type.rate_growth,
+            level=level,
+            rate_curve=getattr(building_type, "rate_curve", 1.0),
+        ) * (1.0 + float(res_bonus))
 
     production_delta = max(0.0, rate(target_level) - rate(int(building.level)))
     # 茅厕产粮的同时产出等额基础银两，合并计入综合产出回报避免低估 ROI。

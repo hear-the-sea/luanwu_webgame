@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import logging
+import threading
+import time
 from typing import Callable
 
 from django.conf import settings
@@ -19,6 +21,10 @@ from core.utils.responses import json_error
 logger = logging.getLogger(__name__)
 _SESSION_VERIFY_CACHE_SUFFIX = ":verified"
 _SESSION_VERIFY_CACHE_TTL_SECONDS = min(USER_SESSION_CACHE_TTL, 300) if USER_SESSION_CACHE_TTL > 0 else 300
+_LOCAL_VERIFY_SKIP_TTL_SECONDS = min(_SESSION_VERIFY_CACHE_TTL_SECONDS, 60)
+_LOCAL_VERIFY_MAX_ENTRIES = 8192
+_local_verify_lock = threading.Lock()
+_local_verified_until: dict[tuple[int, str], float] = {}
 _SESSION_UNAVAILABLE_MESSAGE = "系统繁忙，请稍后再试"
 _SESSION_UNAVAILABLE_HTML = (
     "<!DOCTYPE html>"
@@ -85,22 +91,50 @@ def _ensure_active_session_key(user_id: int, current_session_key: str) -> str:
     return session_key
 
 
-def _should_verify_matching_session(user_id: int) -> bool:
+def _is_locally_verified(user_id: int, current_session_key: str) -> bool:
+    if _LOCAL_VERIFY_SKIP_TTL_SECONDS <= 0:
+        return False
+    now = time.monotonic()
+    with _local_verify_lock:
+        expires_at = _local_verified_until.get((user_id, current_session_key))
+        return expires_at is not None and expires_at > now
+
+
+def _remember_locally_verified(user_id: int, current_session_key: str) -> None:
+    if _LOCAL_VERIFY_SKIP_TTL_SECONDS <= 0:
+        return
+    now = time.monotonic()
+    with _local_verify_lock:
+        if len(_local_verified_until) >= _LOCAL_VERIFY_MAX_ENTRIES:
+            expired = [key for key, ts in _local_verified_until.items() if ts <= now]
+            for key in expired:
+                _local_verified_until.pop(key, None)
+            if len(_local_verified_until) >= _LOCAL_VERIFY_MAX_ENTRIES:
+                _local_verified_until.clear()
+        _local_verified_until[(user_id, current_session_key)] = now + _LOCAL_VERIFY_SKIP_TTL_SECONDS
+
+
+def _should_verify_matching_session(user_id: int, current_session_key: str = "") -> bool:
+    if current_session_key and _is_locally_verified(user_id, current_session_key):
+        return False
     verify_key = f"{USER_SESSION_CACHE_PREFIX}{user_id}{_SESSION_VERIFY_CACHE_SUFFIX}"
     try:
-        return bool(cache.add(verify_key, "1", timeout=_SESSION_VERIFY_CACHE_TTL_SECONDS))
+        needs_verify = bool(cache.add(verify_key, "1", timeout=_SESSION_VERIFY_CACHE_TTL_SECONDS))
     except CACHE_INFRASTRUCTURE_EXCEPTIONS:
         logger.debug("Failed to write single-session verification marker for user %s", user_id, exc_info=True)
         # When cache markers are unavailable, fall back to DB verification instead of
         # trusting a potentially stale cache entry for the full session lifetime.
         return True
+    if not needs_verify and current_session_key:
+        _remember_locally_verified(user_id, current_session_key)
+    return needs_verify
 
 
 def _validate_active_session_key(user_id: int, current_session_key: str) -> bool:
     active_session_key = _load_active_session_key(user_id)
     if not active_session_key:
         active_session_key = _ensure_active_session_key(user_id, current_session_key)
-    elif active_session_key == current_session_key and _should_verify_matching_session(user_id):
+    elif active_session_key == current_session_key and _should_verify_matching_session(user_id, current_session_key):
         active_session_key = _ensure_active_session_key(user_id, current_session_key)
 
     if active_session_key and active_session_key != current_session_key:

@@ -42,7 +42,6 @@ from gameplay.services.jail import (
 from gameplay.services.jail_persuasion.interactions import interact_prisoner, observe_prisoner
 from gameplay.services.jail_persuasion.milestones import resolve_milestone
 from gameplay.services.manor.core import get_manor
-from gameplay.services.resources import project_resource_production_for_read
 from gameplay.views.jail_action_support import message_redirect, run_locked_json_action, run_locked_redirect_action
 from gameplay.views.jail_payloads import build_jail_status_payload, build_oath_status_payload
 from gameplay.views.read_helpers import get_prepared_manor_for_read
@@ -163,9 +162,9 @@ class JailView(LoginRequiredMixin, TemplateView):
         context = super().get_context_data(**kwargs)
         manor = get_prepared_manor_for_read(
             self.request,
-            project_fn=project_resource_production_for_read,
+            project_fn=None,
             logger=logger,
-            source="jail_view",
+            source="gameplay.views.jail",
         )
         context["manor"] = manor
         context.update(get_jail_page_context(manor))
@@ -179,9 +178,9 @@ class OathGroveView(LoginRequiredMixin, TemplateView):
         context = super().get_context_data(**kwargs)
         manor = get_prepared_manor_for_read(
             self.request,
-            project_fn=project_resource_production_for_read,
+            project_fn=None,
             logger=logger,
-            source="oath_grove_view",
+            source="gameplay.views.jail",
         )
         context["manor"] = manor
         context.update(get_oath_grove_page_context(manor))

@@ -34,6 +34,7 @@ def _lock_raid_roots(run_id: int) -> tuple[Manor, Manor, RaidRun] | None:
     locked_run = (
         RaidRun.objects.select_for_update(of=self_lock_targets())
         .select_related("attacker", "defender", "battle_report")
+        .defer("battle_report__rounds", "battle_report__rounds_compressed")
         .prefetch_related("guests")
         .filter(pk=run_id)
         .first()

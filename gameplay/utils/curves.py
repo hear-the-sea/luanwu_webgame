@@ -32,3 +32,33 @@ def allocate_upgrade_budget(
     allocations = [math.floor(remaining_budget * weight / weight_total) for weight in weights]
     allocations[-1] += remaining_budget - sum(allocations)
     return [floor_amount + allocation for allocation in allocations]
+
+
+def calculate_building_hourly_rate(
+    *,
+    base_rate_per_hour: float | int,
+    rate_growth: float,
+    level: int,
+    rate_curve: float = 1.0,
+) -> float:
+    """
+    计算资源建筑在指定等级下的基础小时产量。
+
+    - level <= 1 返回 base_rate_per_hour；
+    - rate_curve == 1.0 时严格退化为线性公式 base * (1 + rate_growth * (level - 1))；
+    - rate_curve > 1.0 时每级绝对增量按 rate_curve 等比放大，
+      在 1..max 全等级零退化的同时平滑抬升中后期单级回报。
+    """
+    base = max(0.0, float(base_rate_per_hour))
+    if base <= 0.0:
+        return 0.0
+    steps = max(0, int(level) - 1)
+    if steps == 0:
+        return base
+    growth = max(0.0, float(rate_growth))
+    if growth <= 0.0:
+        return base
+    curve = float(rate_curve)
+    if not math.isfinite(curve) or curve < 1.0 or abs(curve - 1.0) < 1e-12:
+        return base * (1.0 + growth * steps)
+    return base * (1.0 + growth * ((curve**steps) - 1.0) / (curve - 1.0))

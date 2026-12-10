@@ -116,6 +116,7 @@ class GuildWeeklyBossAttack(models.Model):
         indexes = [
             models.Index(fields=["instance", "user", "attack_date"], name="gwba_daily_member_idx"),
             models.Index(fields=["instance", "-created_at"], name="gwba_inst_created_idx"),
+            models.Index(fields=["user", "attack_date"], name="gwba_user_date_idx"),
         ]
 
     def __str__(self) -> str:

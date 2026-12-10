@@ -26,7 +26,7 @@ EXPECTED_ICON_BY_RARITY = {
 }
 VALID_ATTRIBUTE_WEIGHT_KEYS = frozenset({"force", "intellect", "defense", "agility"})
 AVATAR_EXEMPT_FILES = frozenset({"base.yaml", "custom.yaml"})
-EXPONENTIAL_COST_BUILDINGS = frozenset({"silver_vault", "treasury", "juxianzhuang", "youxibaota", "xiaoyao_shanzhuang"})
+EXPONENTIAL_COST_BUILDINGS: frozenset[str] = frozenset()
 
 
 def _load_yaml(relative_path: str) -> dict:
@@ -200,18 +200,20 @@ def test_cleaned_yaml_invariants_across_repo():
         assert mission.get("probability_drop_table") != {}, mission["key"]
         assert mission.get("enemy_troops") != {}, mission["key"]
 
-    # 建筑配置已移除未读字段与预算模式下的失效增长率
+    # 建筑配置已移除未读字段与预算模式下的失效增长率（全 22 座建筑已统一为预算模式）
     for building in _load_yaml("building_templates.yaml")["buildings"]:
         key = building["key"]
         assert "icon" not in building, key
         assert "time_growth" not in building, key
         assert building.get("base_rate_per_hour") != 0, key
         assert building.get("rate_growth") != 0.0, key
+        assert building.get("rate_curve") != 1.0, key
         if key in EXPONENTIAL_COST_BUILDINGS:
             assert "cost_growth" in building, key
             assert "upgrade_cost_budget" not in building, key
         else:
             assert "cost_growth" not in building, key
+            assert "upgrade_cost_budget" in building, key
 
     # 商城、锻造、分解、拍卖行
     for shop_item in _load_yaml("shop_items.yaml")["items"]:

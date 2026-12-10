@@ -71,7 +71,8 @@ def build_troop_combatants(
     effective_levels = dict(tech_levels or {})
     if tech_levels is None and manor is not None:
         effective_levels.update({t.tech_key: t.level for t in manor.technologies.all()})
-    if manor is not None:
+    # 帮会兵种科技仅作用于嗜血铁骑（wolf_*），普通战斗未出征铁骑时跳过帮会科技查询。
+    if manor is not None and int(loadout.get("bloodthirsty_cavalry") or 0) > 0:
         from guilds.services.technology import get_manor_guild_troop_tech_levels
 
         for tech_key, level in get_manor_guild_troop_tech_levels(manor).items():

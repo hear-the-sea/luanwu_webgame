@@ -548,6 +548,8 @@ def challenge_arena_trial_floor(
         )
         simulated_reports.append(report)
         total_rounds += max(1, len(report.rounds or []))
+        if hasattr(report, "prepare_rounds_for_storage"):
+            report.prepare_rounds_for_storage()
         if report.winner != "attacker":
             passed = False
             break

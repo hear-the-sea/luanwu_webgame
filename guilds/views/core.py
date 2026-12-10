@@ -161,6 +161,8 @@ def guild_detail(request: Any, guild_id: int) -> HttpResponse:
         if user.guild_membership.guild_id == guild.id:
             is_member = True
             member = user.guild_membership
+            # 复用已查出的 Guild 实例，避免后续访问 member.guild 时再次查询 guilds 表。
+            member.guild = guild
 
     leader = load_guild_leader(guild)
     announcements = load_recent_announcements(guild, limit=1)
@@ -175,15 +177,16 @@ def guild_detail(request: Any, guild_id: int) -> HttpResponse:
         "guild_upgrade_cost": guild_service.calculate_guild_upgrade_cost(guild.level),
     }
     if is_member and member is not None:
-        from ..services.exchange_requests import get_pending_exchange_request_counts
+        from ..models import GuildExchangeRequest
 
         manor = get_object_or_404(Manor, user=request.user)
+        # build_guild_resource_context 已包含 guild_material_balances，无需重复查询。
         context.update(build_guild_resource_context(member, manor=manor))
-        context["guild_material_balances"] = get_guild_material_balances(member.guild)
-        context["tech_production_daily_upkeep"] = get_guild_technology_daily_upkeep(member.guild)
+        context["tech_production_daily_upkeep"] = get_guild_technology_daily_upkeep(guild)
         if member.can_manage:
-            guild_pending, _my_pending = get_pending_exchange_request_counts(member.guild, member)
-            context["pending_exchange_request_count"] = guild_pending
+            context["pending_exchange_request_count"] = GuildExchangeRequest.objects.filter(
+                guild=guild, status="pending"
+            ).count()
 
     return render(request, "guilds/detail.html", context)
 

@@ -53,9 +53,9 @@ if TYPE_CHECKING:
 
 CAPACITY_BASE = 20000
 CAPACITY_MAX_SILVER = 40_000_000
-CAPACITY_MAX_GRAIN = 10_500_000
+CAPACITY_MAX_GRAIN = 40_000_000
 # 前期集中提速的平滑衰减曲线：首级（1→2 级）倍率分别设为 1.70 / 1.80，
-# 对数增长率按 (1 - progress)^power 平滑收口，满级精确保持 4000 万 / 1050 万且每级绝对增量严格递增。
+# 对数增长率按 (1 - progress)^power 平滑收口，银库（30 级）/ 粮仓（20 级）满级均精确保持 4000 万且每级绝对增量严格递增。
 CAPACITY_EARLY_GROWTH_SILVER = 1.70
 CAPACITY_EARLY_GROWTH_GRAIN = 1.80
 CAPACITY_TAPER_POWER = 2.0

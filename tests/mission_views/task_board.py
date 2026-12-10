@@ -183,7 +183,11 @@ class TestTaskBoardPage:
         assert "data-task-select-all" in body
         assert "data-task-clear-guests" in body
         assert f'data-troop-capacity="{guest.troop_capacity}"' in body
+        assert "data-task-one-each-troops" in body
         assert "data-task-clear-troops" in body
+        assert body.index("data-task-one-each-troops") < body.index("data-task-clear-troops")
+        assert "data-task-quick-launch" not in body
+        assert "快速出征" not in body
         assert 'data-task-adjust="-10"' in body
         assert 'data-task-fill="task_board_guard"' in body
         assert 'name="troop_task_board_guard"' in body
@@ -192,6 +196,8 @@ class TestTaskBoardPage:
         mission.save(update_fields=["guest_only"])
         guest_only_body = client.get(reverse("gameplay:tasks") + f"?mission={mission.key}").content.decode("utf-8")
         assert "data-task-select-all" in guest_only_body
+        assert "data-task-one-each-troops" not in guest_only_body
+        assert "data-task-quick-launch" not in guest_only_body
         assert "data-task-adjust" not in guest_only_body
 
     def test_task_board_shows_lubu_status_only_on_baimenlou_detail(self, manor_with_user, monkeypatch):

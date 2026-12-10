@@ -80,32 +80,47 @@
     const signal = options.signal;
 
     const scripts = Array.from(scriptContainer.querySelectorAll("script"));
+    let pendingExternalBatch = [];
+
+    const flushExternalBatch = async () => {
+      if (pendingExternalBatch.length === 0) {
+        return;
+      }
+      const batch = pendingExternalBatch;
+      pendingExternalBatch = [];
+      const tasks = batch.map((absoluteSrc) => {
+        loadedScriptUrls.add(absoluteSrc);
+        return Promise.resolve()
+          .then(() => loadExternalScriptFn(documentObj, absoluteSrc, signal))
+          .catch((error) => {
+            loadedScriptUrls.delete(absoluteSrc);
+            throw error;
+          });
+      });
+      await Promise.all(tasks);
+      throwIfAborted(signal);
+    };
+
     for (const scriptEl of scripts) {
       throwIfAborted(signal);
       const src = scriptEl.getAttribute("src");
       if (src) {
         const absoluteSrc = new URL(src, currentUrl).href;
-        if (loadedScriptUrls.has(absoluteSrc)) {
+        if (loadedScriptUrls.has(absoluteSrc) || pendingExternalBatch.includes(absoluteSrc)) {
           continue;
         }
-
-        loadedScriptUrls.add(absoluteSrc);
-        try {
-          await loadExternalScriptFn(documentObj, absoluteSrc, signal);
-          throwIfAborted(signal);
-        } catch (error) {
-          loadedScriptUrls.delete(absoluteSrc);
-          throw error;
-        }
+        pendingExternalBatch.push(absoluteSrc);
         continue;
       }
 
       const code = scriptEl.textContent || "";
       if (code.trim()) {
+        await flushExternalBatch();
         throwIfAborted(signal);
         executeInlineScript(code);
       }
     }
+    await flushExternalBatch();
   }
 
   return {

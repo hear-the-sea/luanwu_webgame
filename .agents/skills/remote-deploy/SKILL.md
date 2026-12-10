@@ -10,7 +10,11 @@ description: >-
 
 本技能沉淀 `web_game_v5` 通过本地构建 `linux/amd64` Docker 镜像并发布到远端生产服务器的标准流程、验证清单与实战避坑经验。
 
-> **安全边界**：本文件位于 `.agents/skills/`（可能被 Git 追踪），**严禁写入任何 SSH 密码、数据库密码、Token 或其他敏感凭据**。非交互 SSH / SCP 连接统一复用受 `.gitignore` 忽略的本机辅助脚本 `.claude/skills/remote-deploy/remote.sh`（`source` 后使用 `remote_ssh` / `remote_scp`），且不得在日志或回复中输出任何凭据。
+> **安全边界**：本文件位于 `.agents/skills/`（可能被 Git 追踪），**严禁写入任何 SSH 密码、数据库密码、Token 或其他敏感凭据**。非交互 SSH / SCP 连接统一复用受 `.gitignore` 忽略的本机辅助脚本 `.claude/skills/remote-deploy/remote.sh`（`source` 后使用 `remote_ssh` / `remote_scp` 连接当前主生产机，使用 `old_remote_ssh` / `old_remote_scp` 按需访问旧机），且不得在日志或回复中输出任何凭据。
+>
+> **生产拓扑概要（2026-12-10 迁服后）**：
+> - **当前主生产机**：8 核 / 8 GiB RAM + 4 GiB Swap / 60 GB NVMe 单盘（目录 `/root/code`），主域名 `luanwu.raywish.cn`（`www.luanwu.raywish.cn` 301 至主域名），采用**单层内置 Caddy** 独占 80/443，Compose 编排固定叠加 `-f docker-compose.prod.yml -f docker-compose.redis-runtime.yml`。每日 04:15 自动备份至 `/root/backups/`（`zstd`，保留 2 天）。
+> - **旧生产机（预计 `2027-02` 到期失效）**：原应用容器已停用，仅保留内层 `code-caddy-1` 为 `luanwu.top` / `www.luanwu.top` 提供迁服提示页与 5 秒自动跳转至 `https://luanwu.raywish.cn`（外层同机站点不受影响）。2027 年 2 月失效前若需继续保留 `luanwu.top` 跳转，应提前切换 `luanwu.top` 解析。
 
 ---
 
@@ -27,17 +31,17 @@ description: >-
    remote_ssh 'docker images --format "{{.Repository}}:{{.Tag}}\t{{.ID}}\t{{.CreatedAt}}\t{{.Size}}" | head -20'
    remote_ssh "grep -E '^(WEBGAME_IMAGE|DJANGO_RUN_MIGRATIONS|DJANGO_COLLECTSTATIC|DJANGO_SYNC_GUEST_TEMPLATES|CADDY_SITE_ADDRESS)=' /root/code/.env.docker"
    remote_ssh 'docker inspect code-web-1 --format "{{index .Config.Labels \"com.docker.compose.project.config_files\"}}"'
-   remote_ssh 'df -h / /data 2>/dev/null; cd /root/code && docker compose --env-file .env.docker -f docker-compose.prod.yml ps'
-   remote_ssh 'cd /root/code && docker compose --env-file .env.docker -f docker-compose.prod.yml exec -T web python manage.py showmigrations | grep "\[ \]" || echo NO_UNAPPLIED'
+   remote_ssh 'df -h / /data 2>/dev/null; cd /root/code && docker compose --env-file .env.docker -f docker-compose.prod.yml -f docker-compose.redis-runtime.yml ps'
+   remote_ssh 'cd /root/code && docker compose --env-file .env.docker -f docker-compose.prod.yml -f docker-compose.redis-runtime.yml exec -T web python manage.py showmigrations | grep "\[ \]" || echo NO_UNAPPLIED'
    ```
    - 记录当前运行中的 `WEBGAME_IMAGE` 作为**回滚镜像**。
-   - 核对 `docker inspect` 中的 Compose 配置文件清单，避免漏掉额外叠加文件。
+   - 核对 `docker inspect` 中的 Compose 配置文件清单，避免漏掉额外叠加文件（当前主生产机包含 `docker-compose.prod.yml` 与 `docker-compose.redis-runtime.yml`）。
    - **虚拟玩家 V2 `policy_checksum` 变更预检（必查）**：当本次改动涉及 `data/virtual_players.yaml` 或 `gameplay/services/virtual_player_core/` 时，发布前必须对比本地新代码与线上 `BotPolicyRelease` 的 `policy_checksum`：
      ```bash
      # 本地预期新 checksum
      python3 manage.py shell -c 'from gameplay.services.virtual_player_core.config import load_virtual_player_v2_config; print("LOCAL:", load_virtual_player_v2_config().policy(2).checksum)'
      # 线上当前 checksum 与 routing revision（只读）
-     remote_ssh 'cd /root/code && docker compose --env-file .env.docker -f docker-compose.prod.yml exec -T web python manage.py shell -c "from gameplay.models import BotPolicyRelease, BotRuntimeRoutingState; print(\"PROD_RELEASE:\", list(BotPolicyRelease.objects.values(\"version\", \"checksum\"))); print(\"PROD_ROUTING:\", list(BotRuntimeRoutingState.objects.values(\"revision\", \"bootstrap_mode\", \"maintenance_mode\", \"pause_reason\")))"'
+     remote_ssh 'cd /root/code && docker compose --env-file .env.docker -f docker-compose.prod.yml -f docker-compose.redis-runtime.yml exec -T web python manage.py shell -c "from gameplay.models import BotPolicyRelease, BotRuntimeRoutingState; print(\"PROD_RELEASE:\", list(BotPolicyRelease.objects.values(\"version\", \"checksum\"))); print(\"PROD_ROUTING:\", list(BotRuntimeRoutingState.objects.values(\"revision\", \"bootstrap_mode\", \"maintenance_mode\", \"pause_reason\")))"'
      ```
      若两者不同且线上处于 `v2_active`，**严禁仅重启容器了事**，必须在下方第 3 节按计划暂停 -> 迁移/重建 -> `align_virtual_player_policy` -> 恢复 `v2_active` 的原子流程完成对齐。
 3. **高风险操作确认**：
@@ -103,26 +107,26 @@ description: >-
 
 1. **备份 `.env.docker` 并更新 `WEBGAME_IMAGE`**（单条命令直接传参，不混用可能吞 stdin 的 heredoc）：
    ```bash
-   remote_ssh "set -euo pipefail; cd /root/code; cp -a .env.docker .env.docker.bak-\$(date +%Y%m%d%H%M%S); chmod 600 .env.docker*; sed -i 's|^WEBGAME_IMAGE=.*|WEBGAME_IMAGE=${TAG}|' .env.docker; grep '^WEBGAME_IMAGE=' .env.docker; docker compose --env-file .env.docker -f docker-compose.prod.yml config >/dev/null && echo COMPOSE_CONFIG_OK"
+   remote_ssh "set -euo pipefail; cd /root/code; cp -a .env.docker .env.docker.bak-\$(date +%Y%m%d%H%M%S); chmod 600 .env.docker*; sed -i 's|^WEBGAME_IMAGE=.*|WEBGAME_IMAGE=${TAG}|' .env.docker; grep '^WEBGAME_IMAGE=' .env.docker; docker compose --env-file .env.docker -f docker-compose.prod.yml -f docker-compose.redis-runtime.yml config >/dev/null && echo COMPOSE_CONFIG_OK"
    ```
 2. **停后台 → 迁移 → 重建应用容器**：
    - 若虚拟玩家处于 `v2_active`，推荐先用 `prepare_virtual_player_planned_restart --expected-revision <REV> --apply --wait-drain-seconds 30` 打上计划重启围栏并等待在途维护/储备成长排空，再停止后台容器，避免停机中断在途任务。
    ```bash
-   remote_ssh "set -euo pipefail; cd /root/code; docker compose --env-file .env.docker -f docker-compose.prod.yml stop beat worker worker_battle worker_timer worker_timer_scan worker_timer_safety worker_timer_maintenance"
+   remote_ssh "set -euo pipefail; cd /root/code; docker compose --env-file .env.docker -f docker-compose.prod.yml -f docker-compose.redis-runtime.yml stop beat worker worker_battle worker_timer worker_timer_scan worker_timer_safety worker_timer_maintenance"
 
-   remote_ssh "set -euo pipefail; cd /root/code; docker compose --env-file .env.docker -f docker-compose.prod.yml run --rm -T -e DJANGO_COLLECTSTATIC=0 web python manage.py migrate --noinput"
+   remote_ssh "set -euo pipefail; cd /root/code; docker compose --env-file .env.docker -f docker-compose.prod.yml -f docker-compose.redis-runtime.yml run --rm -T -e DJANGO_COLLECTSTATIC=0 web python manage.py migrate --noinput"
 
    # 若有门客/任务/物品等模板数据变更，按需执行（或定向更新受影响字段）：
-   # remote_ssh "set -euo pipefail; cd /root/code; docker compose --env-file .env.docker -f docker-compose.prod.yml run --rm -T -e DJANGO_COLLECTSTATIC=0 web python manage.py bootstrap_game_data --skip-images"
+   # remote_ssh "set -euo pipefail; cd /root/code; docker compose --env-file .env.docker -f docker-compose.prod.yml -f docker-compose.redis-runtime.yml run --rm -T -e DJANGO_COLLECTSTATIC=0 web python manage.py bootstrap_game_data --skip-images"
 
    # 若本地与线上虚拟玩家 V2 policy_checksum 发生变化，先 dry-run 再 --apply 原子对齐：
-   # remote_ssh "set -euo pipefail; cd /root/code; docker compose --env-file .env.docker -f docker-compose.prod.yml run --rm -T -e DJANGO_COLLECTSTATIC=0 web python manage.py align_virtual_player_policy --expected-routing-revision <REV> --expected-pause-reason '<REASON>' --expected-policy-checksum <OLD> --target-policy-checksum <NEW> --apply"
+   # remote_ssh "set -euo pipefail; cd /root/code; docker compose --env-file .env.docker -f docker-compose.prod.yml -f docker-compose.redis-runtime.yml run --rm -T -e DJANGO_COLLECTSTATIC=0 web python manage.py align_virtual_player_policy --expected-routing-revision <REV> --expected-pause-reason '<REASON>' --expected-policy-checksum <OLD> --target-policy-checksum <NEW> --apply"
 
-   remote_ssh "set -euo pipefail; cd /root/code; docker compose --env-file .env.docker -f docker-compose.prod.yml up -d --force-recreate --no-deps web worker worker_battle worker_timer worker_timer_scan worker_timer_safety worker_timer_maintenance beat"
+   remote_ssh "set -euo pipefail; cd /root/code; docker compose --env-file .env.docker -f docker-compose.prod.yml -f docker-compose.redis-runtime.yml up -d --force-recreate --no-deps web worker worker_battle worker_timer worker_timer_scan worker_timer_safety worker_timer_maintenance beat"
    # 若发布前因计划重启或 policy_checksum 对齐暂停了 V2 维护，重启就绪后再恢复 maintenance_mode=v2_active。
    ```
    - **只改应用代码时严禁重建** `db`、`redis`、`redis_runtime`、`caddy`。
-   - **严禁使用 `docker compose down -v`** 或随意附加 `--remove-orphans`（`code-redis_runtime-1` 属于独立 runtime Redis 容器，Compose 仅用 `-f docker-compose.prod.yml` 时会将其提示为 orphan，绝不可误删）。
+   - **严禁使用 `docker compose down -v`** 或随意附加 `--remove-orphans`（生产环境同时运行 `code-redis_runtime-1`，绝不可误删）。
 
 ---
 
@@ -130,18 +134,18 @@ description: >-
 
 ```bash
 remote_ssh 'set -euo pipefail; cd /root/code;
-docker compose --env-file .env.docker -f docker-compose.prod.yml ps;
+docker compose --env-file .env.docker -f docker-compose.prod.yml -f docker-compose.redis-runtime.yml ps;
 docker inspect code-web-1 code-worker-1 code-worker_battle-1 code-worker_timer-1 code-worker_timer_scan-1 code-worker_timer_safety-1 code-worker_timer_maintenance-1 code-beat-1 --format "{{.Name}} image={{.Config.Image}} status={{.State.Status}} health={{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}} restarts={{.RestartCount}} oom={{.State.OOMKilled}}";
-docker compose --env-file .env.docker -f docker-compose.prod.yml exec -T web python scripts/check_web_readiness.py && echo WEB_READY_OK;
-curl -fsS http://127.0.0.1/health/live && echo;
-curl -fsS http://127.0.0.1/health/ready && echo;
-docker compose --env-file .env.docker -f docker-compose.prod.yml exec -T web python manage.py showmigrations | grep "\[ \]" || echo NO_UNAPPLIED_MIGRATIONS;
-docker compose --env-file .env.docker -f docker-compose.prod.yml exec -T worker celery -A config inspect ping -t 10'
+docker compose --env-file .env.docker -f docker-compose.prod.yml -f docker-compose.redis-runtime.yml exec -T web python scripts/check_web_readiness.py && echo WEB_READY_OK;
+curl -fsS https://luanwu.raywish.cn/health/live && echo;
+curl -fsS https://luanwu.raywish.cn/health/ready && echo;
+docker compose --env-file .env.docker -f docker-compose.prod.yml -f docker-compose.redis-runtime.yml exec -T web python manage.py showmigrations | grep "\[ \]" || echo NO_UNAPPLIED_MIGRATIONS;
+docker compose --env-file .env.docker -f docker-compose.prod.yml -f docker-compose.redis-runtime.yml exec -T worker celery -A config inspect ping -t 10'
 ```
 
 再抽查日志与本次改动功能：
-- `docker compose --env-file .env.docker -f docker-compose.prod.yml logs --tail=60 web`
-- `docker compose --env-file .env.docker -f docker-compose.prod.yml logs --tail=30 worker_timer_scan worker_timer_safety worker_timer_maintenance beat`
+- `docker compose --env-file .env.docker -f docker-compose.prod.yml -f docker-compose.redis-runtime.yml logs --tail=60 web`
+- `docker compose --env-file .env.docker -f docker-compose.prod.yml -f docker-compose.redis-runtime.yml logs --tail=30 worker_timer_scan worker_timer_safety worker_timer_maintenance beat`
 - 核对要点：
   - 全部 8 个应用容器（`web`、`beat`、6 个 `worker*`）镜像均为新 tag，`restarts=0`、`oom=false`，`code-web-1` 为 `healthy`。
   - Celery ping 返回 **6 nodes online**（刚重启头几秒可能出现短暂 `missed heartbeat`，随后应立即恢复并有定时任务 `succeeded`）。
@@ -162,10 +166,13 @@ docker compose --env-file .env.docker -f docker-compose.prod.yml exec -T worker 
    - 发布前务必先查远端 `showmigrations`，确认是否需要新建迁移或在发布步骤中做幂等定向字段更新（只改目标字段，不动图标及其他状态）。
 4. **不要对 `code-redis_runtime-1` 执行 `--remove-orphans`**：
    - 生产环境通过独立 compose 启用了 `code-redis_runtime-1`，使用 `-f docker-compose.prod.yml` 时 Docker 会输出 `Found orphan containers ([code-redis_runtime-1])` 警告——这是正常现象，切勿加 `--remove-orphans`。
-5. **临时 tar 包放 `/tmp/` 且即用即删**：
-   - 700MB+ 的镜像压缩包不要放在仓库根目录，避免被误打进下一次 `docker build` 上下文或污染 `git status`；传输并 `docker load` 成功后立刻删除本地与远端 `.tar.gz`。
-6. **回滚原则**：
+5. **60 GB 小盘镜像与临时包纪律**：
+   - 700MB+ 的镜像压缩包放 `/tmp/` 且 `docker load` 成功后立刻删除本地与远端压缩包，避免污染 `git status` 或撑爆 60 GB 根盘。
+   - 每次发版验证稳定后，在远端只保留“当前运行 tag + 1 个回滚 tag”，更早历史 `webgame:*` tag 与构建缓存及时 `docker rmi` / `docker builder prune -af`。
+6. **单文件 bind mount 修改 Caddyfile 注意 inode**：
+   - 替换宿主机 `/root/code/docker/caddy/Caddyfile` 时应原地写入（`cat new > Caddyfile`）或重启 `code-caddy-1`，避免 `cp`/`mv` 切换 inode 后容器内仍读旧文件。
+7. **回滚原则**：
    - 将 `.env.docker` 的 `WEBGAME_IMAGE` 改回发布前记录的旧 tag，执行 `up -d --force-recreate --no-deps` 重建 8 个应用容器。
    - 若新版本已执行不可逆数据库迁移，先评估备份恢复，切勿仅切回旧镜像。
-7. **生产数据定向操作规范**：
+8. **生产数据定向操作规范**：
    - 查人时必须同时核对 `manor.pk`、`manor.name`、`user.pk`、`user.username`，谨防同名小号误匹配；先只读列出精确主号并经用户确认（含发放方式与绑定状态），再在事务内复用项目服务函数执行并回查验证。

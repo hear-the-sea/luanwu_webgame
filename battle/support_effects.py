@@ -1336,6 +1336,29 @@ def record_pavilion_escort_after_hit(
     ]
 
 
+def has_active_ceyin_mark_on_team(
+    opposing_team: list["Combatant"],
+    *,
+    source_side: str,
+) -> bool:
+    """快速判断敌方阵营是否存在可被己方引爆的有效【策印】，避免普通攻击遍历事件树。"""
+    for unit in opposing_team:
+        if unit.hp <= 0:
+            continue
+        state = getattr(unit, "battle_state", None)
+        if not state:
+            continue
+        mark = state.get(_CEYIN_MARK_KEY)
+        if (
+            isinstance(mark, dict)
+            and mark.get("source_side") == source_side
+            and int(mark.get("rounds_left", 0) or 0) > 0
+            and int(mark.get("charges", 0) or 0) > 0
+        ):
+            return True
+    return False
+
+
 def check_liangzhu_butterfly_triggers(
     attacker_team: list["Combatant"],
     defender_team: list["Combatant"],
@@ -1347,74 +1370,79 @@ def check_liangzhu_butterfly_triggers(
     if battle_engine_version not in SUPPORT_ACTIVE_SKILLS_V15_ENGINE_VERSIONS:
         return []
 
-    from .utils.status_effects import get_status_label
-
     events: list[dict[str, Any]] = []
-    for unit in chain(attacker_team, defender_team):
-        state = getattr(unit, "battle_state", None)
-        if not isinstance(state, dict):
-            continue
-        pair = state.get(_BUTTERFLY_PAIR_KEY)
-        if not isinstance(pair, dict):
-            continue
-        triggered_box = pair.get("triggered_box")
-        if not isinstance(triggered_box, list) or not triggered_box or triggered_box[0]:
-            continue
-        if unit.hp > 0:
-            continue
-        survivor = pair.get("partner")
-        if survivor is None or survivor.hp <= 0:
-            continue
+    get_status_label = None
+    for team in (attacker_team, defender_team):
+        for unit in team:
+            if unit.hp > 0:
+                continue
+            state = getattr(unit, "battle_state", None)
+            if not state:
+                continue
+            pair = state.get(_BUTTERFLY_PAIR_KEY)
+            if not isinstance(pair, dict):
+                continue
+            triggered_box = pair.get("triggered_box")
+            if not isinstance(triggered_box, list) or not triggered_box or triggered_box[0]:
+                continue
+            survivor = pair.get("partner")
+            if survivor is None or survivor.hp <= 0:
+                continue
 
-        triggered_box[0] = True
-        pair["partner"] = None
-        survivor_state = _state_payload(survivor)
-        survivor_pair = survivor_state.get(_BUTTERFLY_PAIR_KEY)
-        if isinstance(survivor_pair, dict):
-            survivor_pair["partner"] = None
-        cleansed_labels = [
-            get_status_label(status_key)
-            for status_key, payload in list((getattr(survivor, "status_effects", None) or {}).items())
-            if isinstance(payload, dict)
-            and (int(payload.get("active", 0) or 0) > 0 or int(payload.get("pending", 0) or 0) > 0)
-        ]
-        if isinstance(getattr(survivor, "status_effects", None), dict):
-            survivor.status_effects.clear()
+            if get_status_label is None:
+                from .utils.status_effects import get_status_label as _get_status_label
 
-        heal_ratio = float(pair.get("heal_ratio", DEFAULT_BUTTERFLY_DEATH_HEAL_RATIO))
-        dmg_bonus = float(pair.get("dmg_bonus", DEFAULT_BUTTERFLY_DEATH_DMG_BONUS))
-        luck_bonus = float(pair.get("luck_bonus", DEFAULT_BUTTERFLY_DEATH_LUCK_BONUS))
+                get_status_label = _get_status_label
 
-        heal_target = max(1, int(round(max(1, int(survivor.max_hp)) * heal_ratio)))
-        healed = min(heal_target, max(0, int(survivor.max_hp) - int(survivor.hp)))
-        if healed > 0:
-            survivor.hp += healed
+            triggered_box[0] = True
+            pair["partner"] = None
+            survivor_state = _state_payload(survivor)
+            survivor_pair = survivor_state.get(_BUTTERFLY_PAIR_KEY)
+            if isinstance(survivor_pair, dict):
+                survivor_pair["partner"] = None
+            cleansed_labels = [
+                get_status_label(status_key)
+                for status_key, payload in list((getattr(survivor, "status_effects", None) or {}).items())
+                if isinstance(payload, dict)
+                and (int(payload.get("active", 0) or 0) > 0 or int(payload.get("pending", 0) or 0) > 0)
+            ]
+            if isinstance(getattr(survivor, "status_effects", None), dict):
+                survivor.status_effects.clear()
 
-        _state_payload(survivor)[_BUTTERFLY_TRANSCEND_AURA_KEY] = {
-            "dmg_bonus": dmg_bonus,
-            "luck_bonus": luck_bonus,
-        }
+            heal_ratio = float(pair.get("heal_ratio", DEFAULT_BUTTERFLY_DEATH_HEAL_RATIO))
+            dmg_bonus = float(pair.get("dmg_bonus", DEFAULT_BUTTERFLY_DEATH_DMG_BONUS))
+            luck_bonus = float(pair.get("luck_bonus", DEFAULT_BUTTERFLY_DEATH_LUCK_BONUS))
 
-        dmg_pct = int(round(dmg_bonus * 100))
-        luck_int = int(round(luck_bonus))
-        cleanse_part = f"净化{'、'.join(cleansed_labels)}" if cleansed_labels else "净化全部异常状态"
-        detail = f"{unit.name}率先阵亡，悲恸化蝶：{cleanse_part}，余下战斗伤害+{dmg_pct}%、运势+{luck_int}"
-        event: dict[str, Any] = {
-            "type": "passive",
-            "side": survivor.side,
-            "unit": survivor.name,
-            "target_name": survivor.name,
-            "effect": "梁祝·化蝶",
-            "source_actor": survivor.name,
-            "source_guest_id": survivor.guest_id,
-            "detail_message": detail,
-            "message": detail,
-            "unit_state": snapshot_unit_state(survivor),
-        }
-        if healed > 0:
-            event["healed"] = healed
-            event["effective_healed"] = healed
-        events.append(event)
+            heal_target = max(1, int(round(max(1, int(survivor.max_hp)) * heal_ratio)))
+            healed = min(heal_target, max(0, int(survivor.max_hp) - int(survivor.hp)))
+            if healed > 0:
+                survivor.hp += healed
+
+            _state_payload(survivor)[_BUTTERFLY_TRANSCEND_AURA_KEY] = {
+                "dmg_bonus": dmg_bonus,
+                "luck_bonus": luck_bonus,
+            }
+
+            dmg_pct = int(round(dmg_bonus * 100))
+            luck_int = int(round(luck_bonus))
+            cleanse_part = f"净化{'、'.join(cleansed_labels)}" if cleansed_labels else "净化全部异常状态"
+            detail = f"{unit.name}率先阵亡，悲恸化蝶：{cleanse_part}，余下战斗伤害+{dmg_pct}%、运势+{luck_int}"
+            event: dict[str, Any] = {
+                "type": "passive",
+                "side": survivor.side,
+                "unit": survivor.name,
+                "target_name": survivor.name,
+                "effect": "梁祝·化蝶",
+                "source_actor": survivor.name,
+                "source_guest_id": survivor.guest_id,
+                "detail_message": detail,
+                "message": detail,
+                "unit_state": snapshot_unit_state(survivor),
+            }
+            if healed > 0:
+                event["healed"] = healed
+                event["effective_healed"] = healed
+            events.append(event)
     return events
 
 

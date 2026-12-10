@@ -72,11 +72,13 @@ def acquire_battle_deployment_leases(
     timeout = max(1, int(lease_seconds))
     current_ts = time.time() if now_ts is None else float(now_ts)
     acquired: dict[int, str] = {}
+    payload: dict[str, str] = {}
+    for guest_id in unique_ids:
+        token = _make_battle_deploy_lease_token(now_ts=current_ts)
+        acquired[guest_id] = token
+        payload[build_battle_guest_deploy_lease_key(guest_id)] = token
     try:
-        for guest_id in unique_ids:
-            token = _make_battle_deploy_lease_token(now_ts=current_ts)
-            cache.set(build_battle_guest_deploy_lease_key(guest_id), token, timeout=timeout)
-            acquired[guest_id] = token
+        cache.set_many(payload, timeout=timeout)
     except CACHE_INFRASTRUCTURE_EXCEPTIONS as exc:
         logger.warning(
             "Failed to record battle guest deployment lease (fail-closed): guest_ids=%s error=%s",

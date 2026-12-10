@@ -78,6 +78,8 @@
     const clearTimeoutFn = config.clearTimeoutFn || clearTimeout;
 
     let dragState = null;
+    let dragRafId = null;
+    let pendingDragPos = null;
     let suppressClickUntil = 0;
 
     function applyWidgetPos(left, top) {
@@ -123,32 +125,41 @@
       const vw = windowObj.innerWidth;
       const vh = windowObj.innerHeight;
       const fabRect = fab.getBoundingClientRect();
+      const panelRect = panel.getBoundingClientRect();
+      const panelWidth = panelRect.width;
+      const panelHeight = panelRect.height;
 
-      panel.style.left = "auto";
-      panel.style.right = "0";
-      panel.style.top = "auto";
-      panel.style.bottom = "66px";
-
-      let rect = panel.getBoundingClientRect();
       const availableAbove = fabRect.top - margin;
       const availableBelow = vh - fabRect.bottom - margin;
+      const placeBelow = fabRect.bottom - 66 - panelHeight < margin && availableBelow > availableAbove;
 
-      if (rect.top < margin && availableBelow > availableAbove) {
-        panel.style.bottom = "auto";
-        panel.style.top = "66px";
-        rect = panel.getBoundingClientRect();
+      // 默认右对齐（right: 0），若左侧溢出视口且左对齐不超出右边界则切左对齐
+      let alignLeft = false;
+      if (fabRect.right - panelWidth < margin && fabRect.left + panelWidth <= vw - margin) {
+        alignLeft = true;
       }
 
-      if (rect.left < margin) {
-        panel.style.right = "auto";
-        panel.style.left = "0";
-        rect = panel.getBoundingClientRect();
-      }
+      panel.style.left = alignLeft ? "0" : "auto";
+      panel.style.right = alignLeft ? "auto" : "0";
+      panel.style.top = placeBelow ? "66px" : "auto";
+      panel.style.bottom = placeBelow ? "auto" : "66px";
+    }
 
-      if (rect.right > vw - margin) {
-        panel.style.left = "auto";
-        panel.style.right = "0";
+    function cancelPendingDragFrame() {
+      if (dragRafId !== null && typeof windowObj.cancelAnimationFrame === "function") {
+        windowObj.cancelAnimationFrame(dragRafId);
       }
+      dragRafId = null;
+      pendingDragPos = null;
+    }
+
+    function flushDragPosition() {
+      dragRafId = null;
+      if (!pendingDragPos) return;
+      const { left, top } = pendingDragPos;
+      pendingDragPos = null;
+      applyWidgetPos(left, top);
+      layoutPanel();
     }
 
     function removeDragListeners() {
@@ -184,8 +195,14 @@
         windowObj.innerHeight - height - edgeMarginPx
       );
 
-      applyWidgetPos(nextLeft, nextTop);
-      layoutPanel();
+      pendingDragPos = { left: nextLeft, top: nextTop };
+      if (typeof windowObj.requestAnimationFrame === "function") {
+        if (dragRafId === null) {
+          dragRafId = windowObj.requestAnimationFrame(flushDragPosition);
+        }
+      } else {
+        flushDragPosition();
+      }
     }
 
     function onDragEnd(event) {
@@ -195,6 +212,12 @@
         dragState.handle.releasePointerCapture(event.pointerId);
       } catch (_error) {
         // ignore
+      }
+
+      if (pendingDragPos) {
+        flushDragPosition();
+      } else {
+        cancelPendingDragFrame();
       }
 
       const moved = !!dragState.moved;
@@ -251,6 +274,7 @@
     windowObj.addEventListener("resize", onResize);
 
     function teardown() {
+      cancelPendingDragFrame();
       removeDragListeners();
       windowObj.removeEventListener("resize", onResize);
       widget.classList.remove("is-dragging");

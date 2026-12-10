@@ -98,6 +98,7 @@ class Command(BaseCommand):
                 "resource_type": resource_type,
                 "base_rate_per_hour": safe_non_negative_int(entry.get("base_rate_per_hour"), 0),
                 "rate_growth": _coerce_non_negative_float(entry.get("rate_growth"), 0.0),
+                "rate_curve": max(1.0, _coerce_non_negative_float(entry.get("rate_curve"), 1.0)),
                 "base_upgrade_time": safe_non_negative_int(entry.get("base_upgrade_time"), 60),
                 "time_growth": _coerce_non_negative_float(entry.get("time_growth"), 1.25),
                 "upgrade_time_budget": safe_non_negative_int(entry.get("upgrade_time_budget"), 0),

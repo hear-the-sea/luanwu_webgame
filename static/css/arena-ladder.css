@@ -547,7 +547,7 @@
     content: "";
     position: absolute;
     top: -12%;
-    left: -130%;
+    left: 0;
     width: 55%;
     height: 124%;
     background: linear-gradient(
@@ -556,7 +556,8 @@
         rgba(255, 246, 214, 0.45) 50%,
         transparent 100%
     );
-    transform: skewX(-18deg);
+    transform: translateX(-240%) skewX(-18deg);
+    will-change: transform;
     pointer-events: none;
 }
 
@@ -688,10 +689,10 @@
 
 @keyframes ladder-card-sheen {
     0% {
-        left: -130%;
+        transform: translateX(-240%) skewX(-18deg);
     }
     100% {
-        left: 165%;
+        transform: translateX(300%) skewX(-18deg);
     }
 }
 

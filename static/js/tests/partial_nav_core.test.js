@@ -160,3 +160,53 @@ test("runPageScripts aborts a pending external script and skips later inline cod
   assert.equal(documentObj.appendedScripts[0].removed, true);
   assert.deepEqual(inlineCalls, []);
 });
+
+test("runPageScripts appends consecutive external scripts in parallel before following inline code", async () => {
+  const documentObj = createFakeDocument();
+  const loadedScriptUrls = new Set();
+  const inlineCalls = [];
+  const scriptContainer = {
+    querySelectorAll() {
+      return [
+        { getAttribute: (name) => (name === "src" ? "/static/js/a.js" : null), textContent: "" },
+        { getAttribute: (name) => (name === "src" ? "/static/js/b.js" : null), textContent: "" },
+        { getAttribute: (name) => (name === "src" ? "/static/js/c.js" : null), textContent: "" },
+        { getAttribute: () => null, textContent: "window.__afterBatch = true;" },
+      ];
+    },
+  };
+
+  const runPromise = partialNavCore.runPageScripts({
+    scriptContainer,
+    documentObj,
+    currentUrl: "https://example.com/manor/warehouse/",
+    loadedScriptUrls,
+    executeInlineScript(code) {
+      inlineCalls.push(code);
+    },
+  });
+
+  await Promise.resolve();
+
+  // 三个连续外链脚本应同时发起下载并保持 async = false 顺序执行，且内联脚本尚未执行
+  assert.equal(documentObj.appendedScripts.length, 3);
+  assert.deepEqual(
+    documentObj.appendedScripts.map((s) => [s.src, s.async]),
+    [
+      ["https://example.com/static/js/a.js", false],
+      ["https://example.com/static/js/b.js", false],
+      ["https://example.com/static/js/c.js", false],
+    ]
+  );
+  assert.deepEqual(inlineCalls, []);
+
+  documentObj.appendedScripts[2].onload();
+  documentObj.appendedScripts[0].onload();
+  await Promise.resolve();
+  assert.deepEqual(inlineCalls, []);
+
+  documentObj.appendedScripts[1].onload();
+  await runPromise;
+
+  assert.deepEqual(inlineCalls, ["window.__afterBatch = true;"]);
+});

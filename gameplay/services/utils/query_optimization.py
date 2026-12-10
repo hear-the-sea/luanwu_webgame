@@ -113,7 +113,11 @@ def optimize_mission_run_queryset(queryset: "QuerySet") -> "QuerySet":
     Returns:
         优化后的查询集
     """
-    return queryset.select_related("mission", "manor", "battle_report").prefetch_related("guests__template")
+    return (
+        queryset.select_related("mission", "manor", "battle_report")
+        .defer("battle_report__rounds", "battle_report__rounds_compressed")
+        .prefetch_related("guests__template")
+    )
 
 
 def bulk_get_manor_stats(manor_ids: list) -> dict:

@@ -423,27 +423,39 @@ def _presimulate_running_wheel_bout_off_lock(
     *,
     current_time: datetime,
 ) -> tuple[tuple[int, int, int, int, int], Any] | None:
-    """锁外预模拟进行中车轮战的下一场对局，避免持 6 名玩家 Manor 行锁跑战斗。"""
+    """锁外预模拟待开赛或进行中车轮战的下一场对局，避免持 6 名玩家 Manor 行锁跑战斗。"""
     event = ArenaWheelEvent.objects.filter(pk=event_id).first()
-    if event is None or event.status != ArenaWheelEvent.Status.RUNNING:
+    if event is None or event.status not in {ArenaWheelEvent.Status.PREPARING, ArenaWheelEvent.Status.RUNNING}:
         return None
-    latest_bout = event.bouts.order_by("-bout_number", "-id").first()
-    if latest_bout and latest_bout.created_at + timedelta(seconds=ARENA_WHEEL_BOUT_INTERVAL_SECONDS) > current_time:
-        return None
+    if event.status == ArenaWheelEvent.Status.PREPARING:
+        if not event.prepare_ends_at or event.prepare_ends_at > current_time:
+            return None
+    else:
+        latest_bout = event.bouts.order_by("-bout_number", "-id").first()
+        if latest_bout and latest_bout.created_at + timedelta(seconds=ARENA_WHEEL_BOUT_INTERVAL_SECONDS) > current_time:
+            return None
     entries = list(
-        event.entries.select_related("manor")
+        event.entries.select_related("manor__user")
         .prefetch_related("entry_guests")
         .exclude(status=ArenaWheelEntry.Status.CANCELLED)
         .order_by("team", "team_order", "joined_at", "id")
     )
     team_a = sorted((e for e in entries if e.team == ArenaWheelEvent.Team.A), key=lambda e: e.team_order)
     team_b = sorted((e for e in entries if e.team == ArenaWheelEvent.Team.B), key=lambda e: e.team_order)
-    active_a = next((e for e in team_a if e.pk == event.team_a_active_entry_id), None) or next(
-        (e for e in team_a if e.status == ArenaWheelEntry.Status.ACTIVE), None
-    )
-    active_b = next((e for e in team_b if e.pk == event.team_b_active_entry_id), None) or next(
-        (e for e in team_b if e.status == ArenaWheelEntry.Status.ACTIVE), None
-    )
+    active_a: ArenaWheelEntry | None
+    active_b: ArenaWheelEntry | None
+    if event.status == ArenaWheelEvent.Status.PREPARING:
+        if len(entries) != event.player_limit or len(team_a) != 3 or len(team_b) != 3:
+            return None
+        active_a = team_a[0]
+        active_b = team_b[0]
+    else:
+        active_a = next((e for e in team_a if e.pk == event.team_a_active_entry_id), None) or next(
+            (e for e in team_a if e.status == ArenaWheelEntry.Status.ACTIVE), None
+        )
+        active_b = next((e for e in team_b if e.pk == event.team_b_active_entry_id), None) or next(
+            (e for e in team_b if e.status == ArenaWheelEntry.Status.ACTIVE), None
+        )
     if active_a is None or active_b is None:
         return None
     team_a_guests, _ = _load_active_guest_proxies(active_a)
@@ -482,6 +494,8 @@ def _presimulate_running_wheel_bout_off_lock(
     except (InvalidBattleSnapshotError, GameError, DatabaseError):
         logger.debug("arena wheel off-lock presimulation skipped for event_id=%s", event_id, exc_info=True)
         return None
+    if hasattr(report, "prepare_rounds_for_storage"):
+        report.prepare_rounds_for_storage()
     signature = (
         bout_number,
         int(active_a.pk),
@@ -614,7 +628,7 @@ def _run_bout(
     body = f"{team_a_entry.manor.display_name} 对阵 {team_b_entry.manor.display_name}，{result}\n{winner_note}"
     if entries is None:
         entries = list(
-            event.entries.select_related("manor")
+            event.entries.select_related("manor__user")
             .filter(team__in=[ArenaWheelEvent.Team.A, ArenaWheelEvent.Team.B])
             .exclude(status=ArenaWheelEntry.Status.CANCELLED)
             .order_by("team", "team_order", "id")
@@ -888,7 +902,7 @@ def run_due_arena_wheel_events(*, now: datetime | None = None, limit: int = 20) 
                 continue
             entries = list(
                 event.entries.select_for_update(of=self_lock_targets())
-                .select_related("manor")
+                .select_related("manor__user")
                 .prefetch_related("entry_guests")
                 .exclude(status=ArenaWheelEntry.Status.CANCELLED)
                 .order_by("team", "team_order", "joined_at", "id")

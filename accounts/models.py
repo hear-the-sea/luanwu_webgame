@@ -136,6 +136,7 @@ class EmailVerificationDelivery(models.Model):
         indexes = (
             models.Index(fields=("status", "next_attempt_at"), name="acct_email_del_due_idx"),
             models.Index(fields=("status", "lease_until"), name="acct_email_del_lease_idx"),
+            models.Index(fields=("status", "created_at"), name="acct_email_del_status_cr_idx"),
             models.Index(fields=("user", "created_at"), name="acct_email_del_user_idx"),
         )
 

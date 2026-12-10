@@ -167,14 +167,18 @@ def _find_preceding_attack_for_reaction(result: list[dict[str, Any]]) -> dict[st
     return None
 
 
-def prepare_passive_display_events(events: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
+def prepare_passive_display_events(
+    events: Iterable[dict[str, Any]],
+    *,
+    copy_events: bool = True,
+) -> list[dict[str, Any]]:
     """将受击被动留在对应攻击下方，区分生效提示与实际反震结算。"""
     result: list[dict[str, Any]] = []
     merged_any = False
     for event in events:
         if not isinstance(event, dict):
             continue
-        row = dict(event)
+        row = dict(event) if copy_events else event
         if row.get("type") == "passive" and row.get("effect") == "乾坤大挪移":
             state = row.get("unit_state") or {}
             if state.get("current") == 0 or state.get("status") == "empty":
@@ -219,7 +223,7 @@ def prepare_passive_display_events(events: Iterable[dict[str, Any]]) -> list[dic
                 continue
         for key in ("additional_targets", "additional_attacks", "passive_events_before", "passive_events_after"):
             if isinstance(row.get(key), list):
-                row[key] = prepare_passive_display_events(row[key])
+                row[key] = prepare_passive_display_events(row[key], copy_events=copy_events)
         result.append(row)
     if merged_any:
         for order_no, row in enumerate(result, start=1):
@@ -271,12 +275,19 @@ def _matches_support_caster(attack: Mapping[str, Any], source_guest_id: Any, sou
     return bool(source_actor and attack.get("actor") == source_actor)
 
 
-def group_inline_support_events(events: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
+def group_inline_support_events(
+    events: Iterable[dict[str, Any]],
+    *,
+    copy_events: bool = True,
+) -> list[dict[str, Any]]:
     """将旧战报中独立的辅助主动技能（策印合击、奇正相生）归并到施法者行动条内，并规范化内联展示字段。"""
     rows = list(events)
     attached: dict[int, list[dict[str, Any]]] = {}
     removed: set[int] = set()
+    has_existing_inline = False
     for index, event in enumerate(rows):
+        if not has_existing_inline and isinstance(event.get("support_active_events_before"), list):
+            has_existing_inline = True
         if index in removed or not _is_inline_support_event(event):
             continue
         source_guest_id, source_actor = _support_event_caster(event)
@@ -316,11 +327,19 @@ def group_inline_support_events(events: Iterable[dict[str, Any]]) -> list[dict[s
                 removed.update(batch_indices)
             break
 
+    if not removed and not has_existing_inline:
+        return [dict(event) for event in rows] if copy_events else rows
+
     grouped: list[dict[str, Any]] = []
     for index, event in enumerate(rows):
         if index in removed:
             continue
-        row = {**event, "order": len(grouped) + 1} if removed else dict(event)
+        if copy_events:
+            row = {**event, "order": len(grouped) + 1} if removed else dict(event)
+        else:
+            row = event
+            if removed:
+                row["order"] = len(grouped) + 1
         existing_inline = row.get("support_active_events_before")
         normalized_existing = (
             [_normalize_support_active_entry(item) for item in existing_inline if isinstance(item, Mapping)]

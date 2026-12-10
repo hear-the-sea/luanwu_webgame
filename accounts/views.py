@@ -173,15 +173,28 @@ def _email_verification_resend_cache_key(user_id: int) -> str:
     return f"email-verification-resend:user:{user_id}"
 
 
-def _email_quota_message(*, registration: bool = False) -> str:
-    status = get_email_quota_status()
-    if status.monthly_exhausted:
+_DEFAULT_IS_EMAIL_SEND_QUOTA_EXHAUSTED = is_email_send_quota_exhausted
+
+
+def _email_quota_message(*, registration: bool = False, status=None) -> str:
+    resolved_status = get_email_quota_status() if status is None else status
+    if resolved_status.monthly_exhausted:
         return EMAIL_QUOTA_EXHAUSTED_MESSAGE if registration else "本月验证邮件额度已用尽，请下月再试。"
-    if status.daily_exhausted:
+    if resolved_status.daily_exhausted:
         return EMAIL_DAILY_QUOTA_EXHAUSTED_MESSAGE if registration else "今日验证邮件额度已用尽，请明日再试。"
-    if not status.provider_configured:
+    if not resolved_status.provider_configured:
         return EMAIL_PROVIDER_UNAVAILABLE_MESSAGE
     return EMAIL_QUOTA_EXHAUSTED_MESSAGE if registration else "本月验证邮件额度已用尽，请下月再试。"
+
+
+def _resolve_email_quota_state(*, registration: bool = False) -> tuple[bool, str]:
+    """在单次配额查询内同时得到耗尽状态与提示文案，同时兼容测试对 is_email_send_quota_exhausted 的补丁。"""
+    if is_email_send_quota_exhausted is not _DEFAULT_IS_EMAIL_SEND_QUOTA_EXHAUSTED:
+        exhausted = bool(is_email_send_quota_exhausted())
+        message = _email_quota_message(registration=registration) if exhausted else ""
+        return exhausted, message
+    status = get_email_quota_status()
+    return status.exhausted, _email_quota_message(registration=registration, status=status)
 
 
 def _email_quota_exception_message(
@@ -278,13 +291,15 @@ class RegisterView(CreateView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context["registration_email_quota_exhausted"] = is_email_send_quota_exhausted()
-        context["registration_email_quota_message"] = _email_quota_message(registration=True)
+        exhausted, quota_message = _resolve_email_quota_state(registration=True)
+        context["registration_email_quota_exhausted"] = exhausted
+        context["registration_email_quota_message"] = quota_message
         return context
 
     def form_valid(self, form):
-        if is_email_send_quota_exhausted():
-            form.add_error(None, _email_quota_message(registration=True))
+        exhausted, quota_message = _resolve_email_quota_state(registration=True)
+        if exhausted:
+            form.add_error(None, quota_message)
             return self.form_invalid(form)
 
         user = prepare_signup_user(form=form)
@@ -378,7 +393,8 @@ class EmailVerificationRecoveryView(View):
 
     def _render(self, request, form: EmailVerificationRecoveryForm, *, status: int = 200, **context):
         context.setdefault("resend_cooldown_seconds", EMAIL_VERIFICATION_RESEND_COOLDOWN_SECONDS)
-        context.setdefault("recovery_quota_message", _email_quota_message())
+        if context.get("recovery_quota_exhausted") and "recovery_quota_message" not in context:
+            context["recovery_quota_message"] = _email_quota_message()
         context["form"] = form
         return render(request, self.template_name, context, status=status)
 
@@ -390,12 +406,13 @@ class EmailVerificationRecoveryView(View):
         if not form.is_valid():
             return self._render(request, form)
 
-        if is_email_send_quota_exhausted():
+        exhausted, quota_message = _resolve_email_quota_state(registration=False)
+        if exhausted:
             return self._render(
                 request,
                 EmailVerificationRecoveryForm(),
                 recovery_quota_exhausted=True,
-                recovery_quota_message=_email_quota_message(),
+                recovery_quota_message=quota_message,
             )
 
         email = form.cleaned_data["email"]

@@ -60,6 +60,8 @@
   });
   const connectionController = connectionApi.createConnectionController({
     WebSocketCtor: window.WebSocket,
+    connectTimeoutMs: 10000,
+    pongTimeoutMs: 8000,
     renderer,
     setStatus,
     userId,
@@ -112,7 +114,11 @@
 
     if (isOpen) {
       setUnreadDot(false);
+      if (typeof connectionController.wake === "function") {
+        connectionController.wake();
+      }
       requestAnimationFrame(() => {
+        renderer.pruneOldMessages();
         layoutController.layoutPanel();
         messagesEl.scrollTop = messagesEl.scrollHeight;
         inputEl.focus();
@@ -196,7 +202,12 @@
 
   function startPruning() {
     if (pruneTimer === null) {
-      pruneTimer = setInterval(renderer.pruneOldMessages, 30000);
+      pruneTimer = setInterval(() => {
+        if (document.visibilityState === "hidden" || !isOpen) {
+          return;
+        }
+        renderer.pruneOldMessages();
+      }, 30000);
     }
   }
 
@@ -210,5 +221,15 @@
   window.addEventListener("pageshow", () => {
     connectionController.resume();
     startPruning();
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && typeof connectionController.wake === "function") {
+      connectionController.wake();
+    }
+  });
+  window.addEventListener("online", () => {
+    if (typeof connectionController.wake === "function") {
+      connectionController.wake();
+    }
   });
 })();

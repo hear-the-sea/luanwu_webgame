@@ -221,16 +221,15 @@ def sync_arena_coop_combat_state(
 
 
 def try_trigger_arena_coop_pre_action_heal(actor: Any) -> dict[str, Any] | None:
-    from .simulation.report_state import snapshot_unit_state
-
     if getattr(actor, "hp", 0) <= 0:
         return None
-    if _has_action_before_heal_passive(actor):
+    modifiers = getattr(actor, "battle_modifiers", None)
+    if not isinstance(modifiers, dict):
         return None
-
-    modifiers = _combat_modifiers(actor)
     heal_ratio = float(modifiers.get("self_heal_ratio_on_action", 0.0) or 0.0)
     if heal_ratio <= 0:
+        return None
+    if _has_action_before_heal_passive(actor):
         return None
 
     max_hp = int(getattr(actor, "max_hp", 0) or 0)
@@ -238,6 +237,8 @@ def try_trigger_arena_coop_pre_action_heal(actor: Any) -> dict[str, Any] | None:
     missing_hp = max(0, max_hp - current_hp)
     if missing_hp <= 0:
         return None
+
+    from .simulation.report_state import snapshot_unit_state
 
     healed = max(1, int(max_hp * heal_ratio))
     healed = min(healed, missing_hp)

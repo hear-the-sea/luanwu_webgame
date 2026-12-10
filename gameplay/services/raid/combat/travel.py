@@ -117,11 +117,14 @@ def calculate_raid_travel_time(
     if not is_same_region(attacker, defender):
         cross_region_mult = PVPConstants.RAID_CROSS_REGION_MULTIPLIER
 
+    from ...technology import get_march_time_factor
+
+    march_factor = get_march_time_factor(attacker)
     estimate = calculate_pvp_travel_time(
         route_seconds=base_time + distance_time,
         guests=guests,
         troop_loadout=troop_loadout,
-        external_factor=cross_region_mult,
+        external_factor=cross_region_mult * march_factor,
     )
     return estimate.scaled_seconds
 

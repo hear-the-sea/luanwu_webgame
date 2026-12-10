@@ -36,14 +36,27 @@
     const pingIntervalMs = Number.isFinite(config.pingIntervalMs)
       ? config.pingIntervalMs
       : DEFAULT_PING_INTERVAL_MS;
+    const connectTimeoutMs = Number.isFinite(config.connectTimeoutMs) && config.connectTimeoutMs > 0
+      ? config.connectTimeoutMs
+      : 0;
+    const pongTimeoutMs = Number.isFinite(config.pongTimeoutMs) && config.pongTimeoutMs > 0
+      ? config.pongTimeoutMs
+      : 0;
+    const minWakeIntervalMs = Number.isFinite(config.minWakeIntervalMs) && config.minWakeIntervalMs > 0
+      ? config.minWakeIntervalMs
+      : 1500;
+    const nowFn = typeof config.nowFn === "function" ? config.nowFn : () => Date.now();
 
     let socket = null;
     let reconnectTimer = null;
     let stabilityTimer = null;
     let pingTimer = null;
+    let connectTimeoutTimer = null;
+    let pongTimeoutTimer = null;
     let disposed = false;
     let suspended = false;
     let terminal = false;
+    let lastWakeAt = -Infinity;
     const pendingOperations = new Map();
 
     function sendOperation(operation) {
@@ -89,6 +102,54 @@
       pingTimer = null;
     }
 
+    function clearConnectTimeoutTimer() {
+      if (connectTimeoutTimer === null) return;
+      clearTimeoutFn(connectTimeoutTimer);
+      connectTimeoutTimer = null;
+    }
+
+    function clearPongTimeoutTimer() {
+      if (pongTimeoutTimer === null) return;
+      clearTimeoutFn(pongTimeoutTimer);
+      pongTimeoutTimer = null;
+    }
+
+    function forceCloseStaleSocket(targetSocket) {
+      if (disposed || suspended || socket !== targetSocket) return;
+      clearPingTimer();
+      clearStabilityTimer();
+      clearConnectTimeoutTimer();
+      clearPongTimeoutTimer();
+      socket = null;
+      try {
+        targetSocket.close();
+      } catch (_closeError) {
+        // ignore close failures on half-open sockets
+      }
+      setStatus("已断开", "disconnected");
+      scheduleReconnect(1006);
+    }
+
+    function sendHeartbeatPing(targetSocket) {
+      if (disposed || suspended || socket !== targetSocket || targetSocket.readyState !== WebSocketCtor.OPEN) {
+        return;
+      }
+      try {
+        targetSocket.send(JSON.stringify({ type: "ping" }));
+      } catch (_error) {
+        forceCloseStaleSocket(targetSocket);
+        return;
+      }
+      if (pongTimeoutMs > 0 && pongTimeoutTimer === null) {
+        const scheduledTimer = setTimeoutFn(() => {
+          if (disposed || suspended || socket !== targetSocket || pongTimeoutTimer !== scheduledTimer) return;
+          pongTimeoutTimer = null;
+          forceCloseStaleSocket(targetSocket);
+        }, pongTimeoutMs);
+        pongTimeoutTimer = scheduledTimer;
+      }
+    }
+
     function scheduleReconnect(closeCode) {
       if (disposed || suspended || reconnectTimer !== null) return;
       if (!reconnectPolicy.shouldReconnect(closeCode)) {
@@ -115,13 +176,30 @@
       clearReconnectTimer();
       clearStabilityTimer();
       clearPingTimer();
+      clearConnectTimeoutTimer();
+      clearPongTimeoutTimer();
       setStatus("连接中", "connecting");
 
       const currentSocket = new WebSocketCtor(wsUrl);
       socket = currentSocket;
 
+      if (connectTimeoutMs > 0) {
+        const scheduledConnectTimer = setTimeoutFn(() => {
+          if (disposed || suspended || socket !== currentSocket || connectTimeoutTimer !== scheduledConnectTimer) {
+            return;
+          }
+          connectTimeoutTimer = null;
+          if (currentSocket.readyState === WebSocketCtor.CONNECTING) {
+            forceCloseStaleSocket(currentSocket);
+          }
+        }, connectTimeoutMs);
+        connectTimeoutTimer = scheduledConnectTimer;
+      }
+
       currentSocket.onopen = () => {
         if (disposed || socket !== currentSocket) return;
+        clearConnectTimeoutTimer();
+        clearPongTimeoutTimer();
         setStatus("已连接", "connected");
         clearPingTimer();
         for (const operation of pendingOperations.values()) {
@@ -138,13 +216,7 @@
           }
         }
         pingTimer = setIntervalFn(() => {
-          try {
-            if (socket === currentSocket && currentSocket.readyState === WebSocketCtor.OPEN) {
-              currentSocket.send(JSON.stringify({ type: "ping" }));
-            }
-          } catch (_error) {
-            // ignore
-          }
+          sendHeartbeatPing(currentSocket);
         }, pingIntervalMs);
         const scheduledTimer = setTimeoutFn(() => {
           if (socket !== currentSocket || stabilityTimer !== scheduledTimer) return;
@@ -156,6 +228,7 @@
 
       currentSocket.onmessage = (event) => {
         if (disposed || socket !== currentSocket) return;
+        clearPongTimeoutTimer();
         try {
           const payload = JSON.parse(event.data);
           clearMatchingPending(payload);
@@ -169,6 +242,8 @@
         if (disposed || socket !== currentSocket) return;
         clearPingTimer();
         clearStabilityTimer();
+        clearConnectTimeoutTimer();
+        clearPongTimeoutTimer();
         setStatus("已断开", "disconnected");
         scheduleReconnect(event && event.code);
       };
@@ -215,6 +290,8 @@
       clearReconnectTimer();
       clearStabilityTimer();
       clearPingTimer();
+      clearConnectTimeoutTimer();
+      clearPongTimeoutTimer();
 
       const currentSocket = socket;
       socket = null;
@@ -236,6 +313,26 @@
       connect();
     }
 
+    function wake() {
+      if (disposed || suspended || terminal) return false;
+      const now = Number(nowFn());
+      if (Number.isFinite(now) && now - lastWakeAt < minWakeIntervalMs) {
+        return false;
+      }
+      if (socket && socket.readyState === WebSocketCtor.OPEN) {
+        lastWakeAt = Number.isFinite(now) ? now : 0;
+        sendHeartbeatPing(socket);
+        return true;
+      }
+      if (socket && socket.readyState === WebSocketCtor.CONNECTING) {
+        return false;
+      }
+      lastWakeAt = Number.isFinite(now) ? now : 0;
+      clearReconnectTimer();
+      connect();
+      return true;
+    }
+
     function teardown() {
       disposed = true;
       suspend();
@@ -245,6 +342,7 @@
       connect,
       suspend,
       resume,
+      wake,
       sendText,
       teardown,
     };

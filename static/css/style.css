@@ -154,6 +154,54 @@ a[x-apple-data-detectors]:active {
   border-radius: 4px 4px 0 0;
   font-weight: bold;
   font-size: 16px;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 80ms ease, filter 120ms ease;
+}
+
+.nav-tab:active {
+  transform: scale(0.97);
+  filter: brightness(1.08);
+}
+
+.nav-tab.nav-tab--loading {
+  color: #FFF8E7;
+  background: linear-gradient(to bottom, #9A6736, #754C29);
+  border-color: var(--accent-gold);
+}
+
+.partial-nav-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2.5px;
+  z-index: 9999;
+  pointer-events: none;
+  background: linear-gradient(90deg, #D4A574 0%, #E8B84B 55%, #C84B31 100%);
+  transform-origin: left center;
+  transform: scaleX(0);
+  opacity: 0;
+  will-change: transform, opacity;
+  transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1), opacity 140ms ease;
+}
+
+.partial-nav-progress.is-active {
+  opacity: 1;
+  transform: scaleX(0.76);
+}
+
+.partial-nav-progress.is-done {
+  transform: scaleX(1);
+  opacity: 0;
+  transition: transform 120ms ease-out, opacity 160ms ease 40ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-tab,
+  .partial-nav-progress {
+    transition: none;
+  }
 }
 
 .nav-tab--messages {
@@ -518,6 +566,12 @@ a[x-apple-data-detectors]:active {
     margin-bottom: 0;
   }
 
+  .game-nav > .nav-tab.nav-tab--loading {
+    background: linear-gradient(to bottom, #F4E0B8, #DFC28C);
+    color: var(--text-primary);
+    border-color: var(--accent-gold);
+  }
+
   .game-nav > .nav-tab--messages .nav-badge {
     position: static;
     top: auto;
@@ -632,6 +686,8 @@ a[x-apple-data-detectors]:active {
     border-radius: 4px;
     font-size: 13px;
     line-height: 1.2;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
   }
 
   .resource-status {

@@ -76,6 +76,35 @@ def get_manor_ladder_official_title(manor: Manor) -> dict[str, Any]:
     return payload
 
 
+def _bulk_participant_ranks(
+    season,
+    participants: list[ArenaLadderParticipant],
+) -> dict[int, int]:
+    """用单次条件聚合 COUNT 批量计算多名参赛者实时排名，消除天梯页 N+1 COUNT(*)。"""
+    unique_participants: dict[int, ArenaLadderParticipant] = {}
+    for p in participants:
+        if p is not None and p.pk is not None:
+            unique_participants[int(p.pk)] = p
+    if not unique_participants:
+        return {}
+    if len(unique_participants) == 1:
+        only_p = next(iter(unique_participants.values()))
+        return {int(only_p.pk): compute_participant_rank(season, only_p)}
+    aggregates = {
+        f"r_{pid}": Count(
+            "id",
+            filter=(
+                Q(score__gt=p.score)
+                | Q(score=p.score, peak_score__gt=p.peak_score)
+                | Q(score=p.score, peak_score=p.peak_score, id__lt=p.id)
+            ),
+        )
+        for pid, p in unique_participants.items()
+    }
+    raw_counts = ArenaLadderParticipant.objects.filter(season=season).aggregate(**aggregates)
+    return {pid: int(raw_counts.get(f"r_{pid}") or 0) + 1 for pid in unique_participants}
+
+
 def _resolve_slot_avatar_url(
     slot: ArenaLadderLineupSlot,
     *,
@@ -240,7 +269,6 @@ def build_ladder_page_context(manor: Manor, *, now: datetime | None = None) -> d
     my_score = int(participant.score) if participant else int(rules["season"]["initial_score"])
     my_tier_key = str(participant.tier_key) if participant else "youxia"
     my_tier = get_tier_by_key(my_tier_key, rules=rules)
-    my_rank = compute_participant_rank(season, participant) if (season and participant) else None
 
     # 当日进度统计（跨日展示归零，只读不写库）
     if participant is not None and participant.daily_date == today:
@@ -278,14 +306,28 @@ def build_ladder_page_context(manor: Manor, *, now: datetime | None = None) -> d
     # 候选 4 名对手（按配置上限截断，兼容旧候选缓存）
     candidate_limit = int(rules["entry"]["candidate_count"])
     candidates_payload: list[dict[str, Any]] = []
-    if season is not None and participant is not None and participant.candidate_manor_ids:
-        cand_ids = [int(mid) for mid in participant.candidate_manor_ids[:candidate_limit]]
-        cand_participants = {
+    cand_ids = (
+        [int(mid) for mid in participant.candidate_manor_ids[:candidate_limit]]
+        if (season is not None and participant is not None and participant.candidate_manor_ids)
+        else []
+    )
+    cand_participants = (
+        {
             int(p.manor_id): p
             for p in ArenaLadderParticipant.objects.filter(season=season, manor_id__in=cand_ids).select_related(
                 "manor", "manor__user"
             )
         }
+        if (season is not None and cand_ids)
+        else {}
+    )
+    ranks_by_participant_id = (
+        _bulk_participant_ranks(season, [participant, *cand_participants.values()])
+        if (season is not None and participant is not None)
+        else {}
+    )
+    my_rank = ranks_by_participant_id.get(int(participant.pk)) if participant is not None else None
+    if season is not None and participant is not None and cand_ids:
         defense_map = _bulk_defense_summaries(list(cand_participants.keys()))
         same_day_counts = dict(
             ArenaLadderMatch.objects.filter(
@@ -326,7 +368,7 @@ def build_ladder_page_context(manor: Manor, *, now: datetime | None = None) -> d
                 eff_power = sum(int(item["power"]) for item in eff_t1) + sum(int(item["power"]) for item in eff_t2)
                 eff_valid_count = len(eff_t1) + len(eff_t2)
             used_against = int(same_day_counts.get(mid, 0))
-            opp_rank = compute_participant_rank(season, cp)
+            opp_rank = ranks_by_participant_id.get(int(cp.pk)) or compute_participant_rank(season, cp)
             win_score_gain, _, _ = compute_ladder_score_deltas(
                 attacker_won=True,
                 attacker_score=my_score,

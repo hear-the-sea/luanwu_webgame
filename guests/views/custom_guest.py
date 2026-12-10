@@ -23,7 +23,7 @@ from core.utils import sanitize_error_message
 from core.utils.infrastructure import CACHE_INFRASTRUCTURE_EXCEPTIONS
 from core.utils.rate_limit import rate_limit_redirect
 from core.utils.responses import json_error, json_success
-from gameplay.models import InventoryItem, Manor
+from gameplay.models import InventoryItem, ItemTemplate, Manor
 from gameplay.services.manor.core import get_manor
 from guests.avatar import (
     CUSTOM_GUEST_AVATAR_GROUP_LABELS,
@@ -51,15 +51,23 @@ def _service():
 def _equipment_rows(manor):
     service = _service()
     rows = []
+    # 先在静态 ItemTemplate 维度解析符合条件的模板 ID，使 InventoryItem 命中 (manor, storage_location, template_id) 索引。
+    eligible_template_ids = list(
+        ItemTemplate.objects.filter(
+            Q(
+                effect_type__startswith="equip_",
+                rarity__in=["blue", "purple", "orange"],
+            )
+            | Q(
+                effect_type="tool",
+                effect_payload__action=service.CUSTOM_GUEST_DEVOUR_ACTION,
+            )
+        ).values_list("id", flat=True)
+    )
+    if not eligible_template_ids:
+        return rows
     queryset = manor.inventory_items.select_related("template").filter(
-        Q(
-            template__effect_type__startswith="equip_",
-            template__rarity__in=["blue", "purple", "orange"],
-        )
-        | Q(
-            template__effect_type="tool",
-            template__effect_payload__action=service.CUSTOM_GUEST_DEVOUR_ACTION,
-        ),
+        template_id__in=eligible_template_ids,
         storage_location=InventoryItem.StorageLocation.WAREHOUSE,
         quantity__gt=0,
     )
@@ -115,16 +123,14 @@ def get_custom_guest_panel_context(manor, guest):
         default=context["feeding_remaining"],
     )
     context["has_resettable_weights"] = any(value != 500 for value in context["weights"].values())
-    context["material_quantity"] = sum(
-        manor.inventory_items.filter(template__key="yijinjing", storage_location="warehouse").values_list(
-            "quantity", flat=True
-        )
-    )
-    context["fruit_quantity"] = sum(
-        manor.inventory_items.filter(template__key="millennium_zhuguo", storage_location="warehouse").values_list(
-            "quantity", flat=True
-        )
-    )
+    material_counts = {"yijinjing": 0, "millennium_zhuguo": 0}
+    for template_key, qty in manor.inventory_items.filter(
+        template__key__in=["yijinjing", "millennium_zhuguo"],
+        storage_location="warehouse",
+    ).values_list("template__key", "quantity"):
+        material_counts[template_key] = material_counts.get(template_key, 0) + int(qty or 0)
+    context["material_quantity"] = material_counts["yijinjing"]
+    context["fruit_quantity"] = material_counts["millennium_zhuguo"]
     return {
         "custom_guest": context,
         "custom_guest_biography": build_custom_guest_biography(manor, timezone.localdate(manor.created_at)),
@@ -297,7 +303,7 @@ def _execute(manor, guest, card_id, params):
 def custom_guest_action_view(request, pk=None, inventory_id=None, action="create"):
     is_ajax = request.headers.get("X-Requested-With") == "XMLHttpRequest"
     manor = get_manor(request.user)
-    guest = get_object_or_404(Guest, manor=manor, pk=pk) if pk else None
+    guest = get_object_or_404(Guest.objects.select_related("template"), manor=manor, pk=pk) if pk else None
     if guest and not _service().is_custom_guest(guest):
         return redirect("guests:detail", pk=guest.pk)
     if inventory_id:

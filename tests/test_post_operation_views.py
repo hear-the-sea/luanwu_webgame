@@ -32,18 +32,62 @@ class TestPostOperations:
     def test_upgrade_building_success_message_uses_server_timezone(self, manor_with_user, monkeypatch):
         manor, client = manor_with_user
         building = manor.buildings.first()
+        server_now = datetime(2026, 8, 8, 0, 0, 0, tzinfo=dt_timezone.utc)
         server_eta = datetime(2026, 8, 8, 1, 2, 3, tzinfo=dt_timezone.utc)
 
         def fake_start_upgrade(target):
             target.upgrade_complete_at = server_eta
 
         monkeypatch.setattr("gameplay.views.buildings.start_upgrade", fake_start_upgrade)
+        monkeypatch.setattr("gameplay.utils.datetime_format._current_time", lambda: server_now)
 
         response = client.post(reverse("gameplay:upgrade_building", kwargs={"pk": building.pk}))
         messages = [str(message) for message in get_messages(response.wsgi_request)]
 
         assert response.status_code == 302
         assert any("完成时间 09:02:03" in message for message in messages)
+        assert all("2026-08-08 09:02:03" not in message for message in messages)
+
+    @pytest.mark.parametrize(
+        ("server_now", "server_eta", "expected_eta"),
+        [
+            # 服务器时区（Asia/Shanghai）跨日：2026-12-10 18:12:00 -> 2026-12-11 04:43:58
+            (
+                datetime(2026, 12, 10, 10, 12, 0, tzinfo=dt_timezone.utc),
+                datetime(2026, 12, 10, 20, 43, 58, tzinfo=dt_timezone.utc),
+                "2026-12-11 04:43:58",
+            ),
+            # 同一 UTC 日期但本地跨零点：2026-12-10 23:59:59 -> 2026-12-11 00:00:01
+            (
+                datetime(2026, 12, 10, 15, 59, 59, tzinfo=dt_timezone.utc),
+                datetime(2026, 12, 10, 16, 0, 1, tzinfo=dt_timezone.utc),
+                "2026-12-11 00:00:01",
+            ),
+            # 跨年：2026-12-31 23:30:00 -> 2027-01-01 01:05:00
+            (
+                datetime(2026, 12, 31, 15, 30, 0, tzinfo=dt_timezone.utc),
+                datetime(2026, 12, 31, 17, 5, 0, tzinfo=dt_timezone.utc),
+                "2027-01-01 01:05:00",
+            ),
+        ],
+    )
+    def test_upgrade_building_success_message_includes_date_when_crossing_day(
+        self, manor_with_user, monkeypatch, server_now, server_eta, expected_eta
+    ):
+        manor, client = manor_with_user
+        building = manor.buildings.first()
+
+        def fake_start_upgrade(target):
+            target.upgrade_complete_at = server_eta
+
+        monkeypatch.setattr("gameplay.views.buildings.start_upgrade", fake_start_upgrade)
+        monkeypatch.setattr("gameplay.utils.datetime_format._current_time", lambda: server_now)
+
+        response = client.post(reverse("gameplay:upgrade_building", kwargs={"pk": building.pk}))
+        messages = [str(message) for message in get_messages(response.wsgi_request)]
+
+        assert response.status_code == 302
+        assert any(f"完成时间 {expected_eta}" in message for message in messages)
 
     def test_upgrade_building_known_error_shows_message(self, manor_with_user, monkeypatch):
         manor, client = manor_with_user

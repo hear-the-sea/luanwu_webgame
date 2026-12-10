@@ -106,6 +106,21 @@ _REFRESH_SCALAR_FIELDS = (
 )
 
 
+def sync_guest_instances_from_locked(guests: list[Guest], locked_participants: list[Guest]) -> None:
+    """用刚刚锁定并落库的门客实例同步内存标量字段，避免事务提交后再回查一次 guests 表。"""
+    locked_by_id = {int(guest.pk): guest for guest in locked_participants if guest.pk}
+    if not locked_by_id:
+        return
+    for guest in guests:
+        if not guest.pk:
+            continue
+        source = locked_by_id.get(int(guest.pk))
+        if source is None:
+            continue
+        for field in _REFRESH_SCALAR_FIELDS:
+            setattr(guest, field, getattr(source, field))
+
+
 def refresh_guest_instances(guests: list[Guest]) -> None:
     """刷新已锁门客状态标量字段，保留已预加载的 template/skills/gear_items 缓存。"""
     guest_ids = [int(guest.pk) for guest in guests if guest.pk]
@@ -124,12 +139,20 @@ def refresh_guest_instances(guests: list[Guest]) -> None:
             setattr(guest, field, row[field])
 
 
-def release_deployed_guests(guest_ids: list[int]) -> None:
-    locked_guests = list(
-        Guest.objects.select_for_update().filter(id__in=guest_ids, status=GuestStatus.DEPLOYED).order_by("id")
-    )
+def release_deployed_guests(guest_ids: list[int], *, locked_guests: list[Guest] | None = None) -> None:
+    if locked_guests is not None:
+        id_set = set(guest_ids)
+        target_guests = [
+            guest for guest in locked_guests if guest.pk in id_set and guest.status == GuestStatus.DEPLOYED
+        ]
+    else:
+        target_guests = list(
+            Guest.objects.select_for_update().filter(id__in=guest_ids, status=GuestStatus.DEPLOYED).order_by("id")
+        )
+    if not target_guests:
+        return
     persist_guest_status_transitions(
-        locked_guests,
+        target_guests,
         GuestStatus.IDLE,
         source="battle_release",
     )

@@ -212,6 +212,7 @@ def ensure_guest_avatar_asset(source_filename: str) -> str:
     target_name = get_guest_avatar_asset_name(source_filename)
     try:
         if is_deterministic_webp_asset_fresh(default_storage, target_name, source_path):
+            _mark_avatar_asset_exists(target_name)
             return target_name
         compressed_file, _new_filename = compress_and_resize_image(
             source_path,
@@ -219,15 +220,44 @@ def ensure_guest_avatar_asset(source_filename: str) -> str:
             quality=85,
             convert_to_webp=True,
         )
-        return save_deterministic_webp_asset(default_storage, target_name, compressed_file, overwrite=True)
+        saved_name = save_deterministic_webp_asset(default_storage, target_name, compressed_file, overwrite=True)
+        _mark_avatar_asset_exists(saved_name)
+        return saved_name
     except OSError as exc:
         logger.warning("Failed to prepare guest avatar %s: %s", source_filename, exc)
         return ""
 
 
-def get_guest_disguise_avatar_filenames() -> tuple[str, ...]:
-    """返回门客易容卡可使用的受控头像文件。"""
-    source_dir = Path(settings.BASE_DIR) / "data" / "images" / "guests"
+_AVATAR_ASSET_EXISTS_CACHE_MAX = 2048
+_AVATAR_ASSET_EXISTS_CACHE: set[tuple[str, str]] = set()
+
+
+def _get_default_storage_cache_location() -> str | None:
+    """仅对未被单测 monkeypatch 且带固定本地目录的存储返回缓存目录键。"""
+    location = getattr(default_storage, "location", None)
+    if not location:
+        return None
+    # default_storage 是 Django LazyObject，解包 _wrapped 后再比对未打补丁的底层 exists 方法。
+    wrapped = getattr(default_storage, "_wrapped", default_storage)
+    exists_attr = getattr(default_storage, "exists", None)
+    exists_func = getattr(exists_attr, "__func__", None)
+    if exists_func is None or exists_func is not getattr(type(wrapped), "exists", None):
+        return None
+    return str(location)
+
+
+def _mark_avatar_asset_exists(asset_path: str) -> None:
+    cache_location = _get_default_storage_cache_location()
+    if not asset_path or cache_location is None:
+        return
+    if len(_AVATAR_ASSET_EXISTS_CACHE) >= _AVATAR_ASSET_EXISTS_CACHE_MAX:
+        _AVATAR_ASSET_EXISTS_CACHE.clear()
+    _AVATAR_ASSET_EXISTS_CACHE.add((cache_location, asset_path))
+
+
+@lru_cache(maxsize=8)
+def _cached_disguise_avatar_filenames(base_dir: str) -> tuple[str, ...]:
+    source_dir = Path(base_dir) / "data" / "images" / "guests"
     if not source_dir.exists():
         return ()
 
@@ -249,6 +279,11 @@ def get_guest_disguise_avatar_filenames() -> tuple[str, ...]:
         return rank, normalized_name
 
     return tuple(sorted(filenames, key=sort_key))
+
+
+def get_guest_disguise_avatar_filenames() -> tuple[str, ...]:
+    """返回门客易容卡可使用的受控头像文件。"""
+    return _cached_disguise_avatar_filenames(str(settings.BASE_DIR))
 
 
 def _guest_disguise_avatar_label(filename: str) -> str:
@@ -284,8 +319,10 @@ def get_guest_disguise_avatar_options() -> list[dict[str, str]]:
     return _build_guest_avatar_options(get_guest_disguise_avatar_filenames())
 
 
-def _custom_guest_directory_filenames(directory: Path) -> tuple[str, ...]:
-    source_dir = Path(settings.BASE_DIR) / "data" / "images" / "guests" / directory
+@lru_cache(maxsize=16)
+def _cached_custom_guest_directory_filenames(base_dir: str, directory_posix: str) -> tuple[str, ...]:
+    directory = Path(directory_posix)
+    source_dir = Path(base_dir) / "data" / "images" / "guests" / directory
     if not source_dir.is_dir():
         return ()
     return tuple(
@@ -295,6 +332,10 @@ def _custom_guest_directory_filenames(directory: Path) -> tuple[str, ...]:
             if path.is_file() and path.suffix.lower() in GUEST_AVATAR_EXTENSIONS
         )
     )
+
+
+def _custom_guest_directory_filenames(directory: Path) -> tuple[str, ...]:
+    return _cached_custom_guest_directory_filenames(str(settings.BASE_DIR), directory.as_posix())
 
 
 def get_custom_guest_avatar_catalog() -> dict[str, tuple[str, ...]]:
@@ -413,8 +454,18 @@ def _resolve_guest_avatar_asset_path(guest: object, field_name: str = "avatar_as
         return ""
     if Path(asset_path).name != asset_path.removeprefix(GUEST_AVATAR_STORAGE_PREFIX):
         return ""
+    cache_location = _get_default_storage_cache_location()
+    cache_key = (cache_location, asset_path) if cache_location is not None else None
+    if cache_key is not None and cache_key in _AVATAR_ASSET_EXISTS_CACHE:
+        return asset_path
     try:
-        return asset_path if default_storage.exists(asset_path) else ""
+        if default_storage.exists(asset_path):
+            if cache_key is not None:
+                if len(_AVATAR_ASSET_EXISTS_CACHE) >= _AVATAR_ASSET_EXISTS_CACHE_MAX:
+                    _AVATAR_ASSET_EXISTS_CACHE.clear()
+                _AVATAR_ASSET_EXISTS_CACHE.add(cache_key)
+            return asset_path
+        return ""
     except (OSError, ValueError):
         return ""
 

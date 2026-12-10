@@ -195,7 +195,9 @@ def generate_report_task(
             guests = build_guest_snapshot_proxies(guest_snapshots, include_guest_identity=True)
         else:
             guests = list(
-                Guest.objects.filter(id__in=normalized_guest_ids).select_related("template").prefetch_related("skills")
+                Guest.objects.filter(id__in=normalized_guest_ids)
+                .select_related("template")
+                .prefetch_related("skills", "gear_items__template")
             )
         battle_guests = cast(list[Guest], guests)
 

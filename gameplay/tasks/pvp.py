@@ -271,6 +271,7 @@ def complete_raid_task(self, run_id: int):
     try:
         run = (
             RaidRun.objects.select_related("attacker", "defender", "battle_report")
+            .defer("battle_report__rounds", "battle_report__rounds_compressed")
             .prefetch_related("guests")
             .filter(pk=run_id)
             .first()
@@ -369,6 +370,7 @@ def scan_raid_runs(limit: int = 200):
     # Handle returning but completed
     returning_qs = (
         RaidRun.objects.select_related("attacker", "defender", "battle_report")
+        .defer("battle_report__rounds", "battle_report__rounds_compressed")
         .prefetch_related("guests")
         .filter(Q(return_at__lte=now) | Q(return_at__isnull=True), status=RaidRun.Status.RETURNING)
     )

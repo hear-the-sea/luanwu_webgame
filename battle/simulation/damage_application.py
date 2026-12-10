@@ -9,6 +9,8 @@ from contextlib import contextmanager
 from math import ceil
 from typing import TYPE_CHECKING, Any, Iterator, cast
 
+from ..combat_math import effective_attack_value, troop_unit_hp
+from ..modifier_evaluation import get_arena_coop_reflect_values
 from ..random_context import CURRENT_BATTLE_ENGINE_VERSION, DEFERRED_QIANG_WANG_COUNTER_ENGINE_VERSIONS
 from .types import _DamageApplication, _UnitDamageApplication
 
@@ -232,8 +234,6 @@ def _apply_reflect(
     battle_engine_version: str = CURRENT_BATTLE_ENGINE_VERSION,
 ) -> _UnitDamageApplication:
     """Apply reflected secondary damage without normal-attack multipliers."""
-
-    from ..modifier_evaluation import get_arena_coop_reflect_values
 
     reflect_ratio = (
         0 if ranged_attack and target.troop_class == "jian" else target.tech_effects.get("damage_reflect", 0)
@@ -500,14 +500,13 @@ def apply_damage_results(
 
     该函数会直接修改 `actor` 和 `target` 的状态（HP、兵力等）。
     """
-    from ..combat_math import effective_attack_value, troop_unit_hp
-
     target_application = _apply_unit_damage(target, damage, troop_unit_hp)
     if not trigger_reactions:
+        zero_actor = _snapshot_zero_damage(actor, troop_unit_hp)
         return _DamageApplication(
             target=target_application,
-            reflect=_snapshot_zero_damage(actor, troop_unit_hp),
-            counter=_snapshot_zero_damage(actor, troop_unit_hp),
+            reflect=zero_actor,
+            counter=zero_actor,
         )
     reflect_application = _apply_reflect(
         actor,

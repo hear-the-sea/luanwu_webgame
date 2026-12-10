@@ -74,14 +74,21 @@ def prepare_manor_for_read(
 def get_prepared_manor_for_read_result(
     request: HttpRequest,
     *,
-    project_fn: Callable[[Manor], ProjectionResultT],
+    project_fn: Callable[[Manor], ProjectionResultT] | None,
     logger: logging.Logger,
     source: str,
     on_expected_failure: Callable[[Exception], None] | None = None,
 ) -> PreparedManorRead[ProjectionResultT]:
-    """Load a manor, run its projection, and return the typed projection result."""
+    """Load a manor, optionally run its projection, and return the typed projection result."""
     clear_prepared_manor(request)
     manor = get_manor(request.user)
+    if project_fn is None:
+        set_prepared_manor(request, manor)
+        return PreparedManorRead(
+            manor=manor,
+            projection_result=None,
+            projection_succeeded=True,
+        )
     projection_succeeded, projection_result = _run_manor_read_projection(
         manor,
         project_fn=project_fn,
@@ -104,12 +111,12 @@ def get_prepared_manor_for_read_result(
 def get_prepared_manor_for_read(
     request: HttpRequest,
     *,
-    project_fn: Callable[[Manor], ProjectionResultT],
+    project_fn: Callable[[Manor], ProjectionResultT] | None = None,
     logger: logging.Logger,
     source: str,
     on_expected_failure: Callable[[Exception], None] | None = None,
 ) -> Manor:
-    """Load the current manor and run the standard read projection flow."""
+    """Load the current manor and optionally run the standard read projection flow."""
     return get_prepared_manor_for_read_result(
         request,
         project_fn=project_fn,

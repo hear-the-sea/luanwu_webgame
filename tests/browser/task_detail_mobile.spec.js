@@ -106,3 +106,88 @@ test("partial navigation removes the mounted overlay and repeated initialization
   await expect(page.locator("[data-task-detail-overlay]")).toHaveCount(0);
   await page.locator("#next-page").tap();
 });
+
+for (const width of [320, 375, 390]) {
+  test(`${width}px task dispatch troop rows stay compact without ±10 and place fill right of plus`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await setup(page);
+    const dialog = page.locator(".task-detail-dialog");
+    const firstRow = dialog.locator(".tw-task-troops-section .tw-raid-troop-row").first();
+    const controls = firstRow.locator(".tw-task-troop-controls");
+
+    await expect(controls.locator('[data-task-adjust="-10"]')).toBeHidden();
+    await expect(controls.locator('[data-task-adjust="10"]')).toBeHidden();
+
+    const minusBtn = controls.locator('[data-task-adjust="-1"]');
+    const input = controls.locator("[data-task-troop]");
+    const plusBtn = controls.locator('[data-task-adjust="1"]');
+    const fillBtn = controls.locator("[data-task-fill]");
+    for (const control of [minusBtn, input, plusBtn, fillBtn]) {
+      await expect(control).toBeVisible();
+    }
+
+    const [rowBox, minusBox, inputBox, plusBox, fillBox] = await Promise.all([
+      firstRow.boundingBox(),
+      minusBtn.boundingBox(),
+      input.boundingBox(),
+      plusBtn.boundingBox(),
+      fillBtn.boundingBox(),
+    ]);
+    expect(rowBox.height).toBeLessThanOrEqual(72);
+    expect(Math.abs(inputBox.y - minusBox.y)).toBeLessThanOrEqual(1);
+    expect(Math.abs(plusBox.y - minusBox.y)).toBeLessThanOrEqual(1);
+    expect(Math.abs(fillBox.y - plusBox.y)).toBeLessThanOrEqual(1);
+    expect(inputBox.x).toBeGreaterThan(minusBox.x + minusBox.width - 1);
+    expect(plusBox.x).toBeGreaterThan(inputBox.x + inputBox.width - 1);
+    expect(fillBox.x).toBeGreaterThan(plusBox.x + plusBox.width - 1);
+
+    const overflow = await dialog.evaluate((el) => ({
+      dialog: el.scrollWidth - el.clientWidth,
+      rows: Math.max(...Array.from(el.querySelectorAll(".tw-raid-troop-row")).map((row) => row.scrollWidth - row.clientWidth)),
+    }));
+    expect(overflow.dialog).toBeLessThanOrEqual(1);
+    expect(overflow.rows).toBeLessThanOrEqual(1);
+
+    await page.evaluate(() => {
+      window.capturedAlerts = [];
+      window.gameAlert = (message) => {
+        window.capturedAlerts.push(message);
+      };
+    });
+
+    await plusBtn.tap();
+    await expect(input).toHaveValue("0");
+    expect(await page.evaluate(() => window.capturedAlerts)).toEqual(["请先选择门客"]);
+
+    await dialog.locator("[data-task-select-all]").tap();
+    await plusBtn.tap();
+    await expect(input).toHaveValue("1");
+    await fillBtn.tap();
+    await expect(input).toHaveValue("20");
+    await input.fill("99");
+    await expect(input).toHaveValue("20");
+    await minusBtn.tap();
+    await expect(input).toHaveValue("19");
+  });
+}
+
+test("1280px desktop task dispatch preserves ±10 buttons alongside fill on one row", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await setup(page);
+  const controls = page.locator(".tw-task-troops-section .tw-task-troop-controls").first();
+  const minusTenBtn = controls.locator('[data-task-adjust="-10"]');
+  const plusTenBtn = controls.locator('[data-task-adjust="10"]');
+  const fillBtn = controls.locator("[data-task-fill]");
+  await expect(minusTenBtn).toBeVisible();
+  await expect(plusTenBtn).toBeVisible();
+  await expect(fillBtn).toBeVisible();
+
+  const [minusTenBox, plusTenBox, fillBox] = await Promise.all([
+    minusTenBtn.boundingBox(),
+    plusTenBtn.boundingBox(),
+    fillBtn.boundingBox(),
+  ]);
+  expect(Math.abs(plusTenBox.y - minusTenBox.y)).toBeLessThanOrEqual(1);
+  expect(Math.abs(fillBox.y - plusTenBox.y)).toBeLessThanOrEqual(1);
+  expect(fillBox.x).toBeGreaterThan(plusTenBox.x + plusTenBox.width - 1);
+});

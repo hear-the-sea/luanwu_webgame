@@ -691,3 +691,80 @@ test("resume cannot revive terminal or permanently torn down chat connections", 
   assert.equal(harness.controller.sendText("disposed"), false);
   assert.equal(harness.sockets.length, 1);
 });
+
+test("wake interrupts long reconnect backoff with throttling and probes half-open sockets", () => {
+  FakeWebSocket.instances = [];
+  const timeouts = [];
+  const intervals = [];
+  let nextTimerId = 1;
+  let nowMs = 10000;
+
+  function addTimer(collection, callback, delay) {
+    const timer = { id: nextTimerId++, callback, delay, active: true };
+    collection.push(timer);
+    return timer.id;
+  }
+
+  const controller = chatWidgetConnection.createConnectionController({
+    WebSocketCtor: FakeWebSocket,
+    renderer: { appendSystem() {}, handlePayload() {} },
+    reconnectPolicyApi: {
+      createReconnectPolicy(options = {}) {
+        return global.WebSocketReconnectPolicy.createReconnectPolicy({ ...options, randomFn: () => 0.5 });
+      },
+    },
+    connectTimeoutMs: 10000,
+    pongTimeoutMs: 8000,
+    minWakeIntervalMs: 1500,
+    nowFn: () => nowMs,
+    setStatus() {},
+    setTimeoutFn(callback, delay) {
+      return addTimer(timeouts, callback, delay);
+    },
+    clearTimeoutFn(id) {
+      const t = timeouts.find((item) => item.id === id);
+      if (t) t.active = false;
+    },
+    setIntervalFn(callback, delay) {
+      return addTimer(intervals, callback, delay);
+    },
+    clearIntervalFn(id) {
+      const t = intervals.find((item) => item.id === id);
+      if (t) t.active = false;
+    },
+    wsUrl: "ws://example.com/ws/chat/world/",
+  });
+
+  // 1. Handshake timeout forces stale CONNECTING socket closed and schedules reconnect
+  controller.connect();
+  assert.equal(FakeWebSocket.instances.length, 1);
+  const handshakeTimer = timeouts.find((t) => t.active && t.delay === 10000);
+  assert.ok(handshakeTimer);
+  handshakeTimer.active = false;
+  handshakeTimer.callback();
+  assert.equal(FakeWebSocket.instances[0].readyState, FakeWebSocket.CLOSED);
+
+  // 2. wake() immediately interrupts pending reconnect timer, throttled within 1500ms
+  assert.equal(controller.wake(), true);
+  assert.equal(FakeWebSocket.instances.length, 2);
+  FakeWebSocket.instances[1].emitClose(1006);
+  nowMs += 500;
+  assert.equal(controller.wake(), false);
+  assert.equal(FakeWebSocket.instances.length, 2);
+  nowMs += 1500;
+  assert.equal(controller.wake(), true);
+  assert.equal(FakeWebSocket.instances.length, 3);
+
+  // 3. wake() on an OPEN socket sends heartbeat ping and forces reconnect if pong times out
+  const openSocket = FakeWebSocket.instances[2];
+  openSocket.open();
+  nowMs += 2000;
+  assert.equal(controller.wake(), true);
+  assert.deepEqual(JSON.parse(openSocket.sent[0]), { type: "ping" });
+  const pongTimer = timeouts.find((t) => t.active && t.delay === 8000);
+  assert.ok(pongTimer);
+  pongTimer.active = false;
+  pongTimer.callback();
+  assert.equal(openSocket.readyState, FakeWebSocket.CLOSED);
+  assert.ok(timeouts.some((t) => t.active && t.delay === 1500));
+});

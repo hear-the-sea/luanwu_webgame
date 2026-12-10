@@ -86,11 +86,13 @@
                                                class="guest-input">
                                         <div class="tw-guest-card">
                                             <div class="tw-guest-avatar">
-                                                {% if lineup.pool_entry.source_guest.avatar_url %}
-                                                <img src="{{ lineup.pool_entry.source_guest.avatar_url }}" alt="{{ lineup.pool_entry.source_guest.display_name }}" loading="lazy" decoding="async">
+                                                {% with avatar_url=lineup.pool_entry.source_guest.avatar_url %}
+                                                {% if avatar_url %}
+                                                <img src="{{ avatar_url }}" alt="{{ lineup.pool_entry.source_guest.display_name }}" loading="lazy" decoding="async">
                                                 {% else %}
                                                 <div class="tw-avatar-placeholder">{{ lineup.pool_entry.source_guest.display_name|slice:":1" }}</div>
                                                 {% endif %}
+                                                {% endwith %}
                                             </div>
                                             <div class="tw-guest-details">
                                                 <div class="tw-guest-info-row">

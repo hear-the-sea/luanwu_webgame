@@ -12,7 +12,7 @@ from django.dispatch import receiver
 from accounts.register_runtime import PUBLIC_REAL_USER_REGISTRATION_MARKER
 from core.utils.celery import safe_apply_async
 
-from .models import ItemTemplate
+from .models import BotProfile, ItemTemplate
 from .services.equipment_template_sync import invalidate_gear_set_catalog_cache
 from .services.manor.core import bootstrap_manor
 from .services.manor.prestige import prestige_change_committed
@@ -29,6 +29,9 @@ logger = logging.getLogger(__name__)
 def configure_mysql_connection(sender, connection, **kwargs) -> None:
     """Keep MySQL comparison collation aligned with the application's tables."""
     if connection.vendor != "mysql":
+        return
+    init_command = str((connection.settings_dict.get("OPTIONS") or {}).get("init_command") or "").lower()
+    if "utf8mb4_unicode_ci" in init_command and "utf8mb4" in init_command:
         return
     with connection.cursor() as cursor:
         cursor.execute("SET NAMES utf8mb4 COLLATE utf8mb4_unicode_ci")
@@ -157,3 +160,41 @@ def invalidate_gear_set_catalog_on_item_template_change(sender, instance, **kwar
 
     _invalidate_all()
     transaction.on_commit(_invalidate_all, robust=True)
+
+
+@receiver(post_save, sender=BotProfile, dispatch_uid="gameplay.invalidate_bot_v2_cache_on_save")
+def on_bot_profile_saved(sender, instance, **kwargs) -> None:
+    if kwargs.get("raw") or not getattr(instance, "manor_id", None):
+        return
+    from gameplay.models import Manor
+
+    # 同步维护 Manor.resource_sync_enabled，使定时资源结算免 LEFT JOIN BotProfile + OR 全扫。
+    desired_sync = not bool(instance.is_ladder_dedicated) and instance.state != BotProfile.State.RETIRED
+    Manor.objects.filter(pk=instance.manor_id).exclude(resource_sync_enabled=desired_sync).update(
+        resource_sync_enabled=desired_sync
+    )
+    _invalidate_manor_bot_v2_cache(int(instance.manor_id))
+
+
+@receiver(post_delete, sender=BotProfile, dispatch_uid="gameplay.invalidate_bot_v2_cache_on_delete")
+def on_bot_profile_deleted(sender, instance, **kwargs) -> None:
+    if kwargs.get("raw") or not getattr(instance, "manor_id", None):
+        return
+    from gameplay.models import Manor
+
+    Manor.objects.filter(pk=instance.manor_id, resource_sync_enabled=False).update(resource_sync_enabled=True)
+    _invalidate_manor_bot_v2_cache(int(instance.manor_id))
+
+
+def _invalidate_manor_bot_v2_cache(manor_id: int) -> None:
+    from django.core.cache import cache
+
+    from core.utils.cache_resilience import best_effort_cache_delete
+
+    cache_key = f"manor:bot_v2:{manor_id}"
+
+    def _clear() -> None:
+        best_effort_cache_delete(cache, cache_key, logger=logger, component="bot_v2_cache")
+
+    _clear()
+    transaction.on_commit(_clear, robust=True)

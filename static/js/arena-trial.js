@@ -38,9 +38,9 @@
 
     syncFiveFloorScrollHeight();
     restoreTrialScroll();
-    window.addEventListener("load", syncFiveFloorScrollHeight);
+    window.addEventListener("load", syncFiveFloorScrollHeight, { once: true });
     let resizeRaf = 0;
-    window.addEventListener("resize", function () {
+    const handleResize = function () {
         if (resizeRaf) {
             window.cancelAnimationFrame(resizeRaf);
         }
@@ -48,7 +48,16 @@
             resizeRaf = 0;
             syncFiveFloorScrollHeight();
         });
-    });
+    };
+    window.addEventListener("resize", handleResize, { passive: true });
+    document.addEventListener("partial-nav:started", function () {
+        window.removeEventListener("load", syncFiveFloorScrollHeight);
+        window.removeEventListener("resize", handleResize);
+        if (resizeRaf) {
+            window.cancelAnimationFrame(resizeRaf);
+            resizeRaf = 0;
+        }
+    }, { once: true });
 
     const trialRoot = document.querySelector(".arena-trial");
     if (trialRoot) {

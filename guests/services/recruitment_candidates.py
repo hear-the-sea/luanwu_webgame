@@ -203,6 +203,7 @@ def persist_candidate_batch(
     manor: Manor,
     candidates_to_create: list[RecruitmentCandidate],
     invalidate_cache: Callable[[int | None], None],
+    require_pks: bool = True,
 ) -> list[RecruitmentCandidate]:
     if not candidates_to_create:
         invalidate_cache(getattr(manor, "id", None))
@@ -211,7 +212,7 @@ def persist_candidate_batch(
     connection = connections[recruitment_candidate_model.objects.db]
     can_return_bulk_rows = bool(getattr(connection.features, "can_return_rows_from_bulk_insert", False))
 
-    if can_return_bulk_rows:
+    if can_return_bulk_rows or not require_pks:
         candidates = recruitment_candidate_model.objects.bulk_create(candidates_to_create)
     else:
         candidates = []

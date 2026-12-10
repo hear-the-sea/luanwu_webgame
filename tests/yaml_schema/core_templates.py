@@ -160,6 +160,7 @@ class TestBuildingTemplatesValidation:
                     "category": "resource",
                     "resource_type": "grain",
                     "upgrade_time_budget": 0,
+                    "rate_curve": 0.9,
                     "time_curve": 0.9,
                     "upgrade_cost_budget": {"silver": "invalid"},
                 }
@@ -167,6 +168,7 @@ class TestBuildingTemplatesValidation:
         }
         result = validate_building_templates(data)
         assert_has_error(result, substring="upgrade_time_budget")
+        assert_has_error(result, substring="rate_curve")
         assert_has_error(result, substring="time_curve")
         assert_has_error(result, substring="upgrade_cost_budget.silver")
 

@@ -12,6 +12,7 @@
 
   const registeredOverlays = new WeakSet();
   const overlayStates = new WeakMap();
+  const overlayObservers = new Map();
   let activeOverlay = null;
 
   const getDialog = (overlay) => {
@@ -156,6 +157,7 @@
     if (!overlay || !getDialog(overlay)) {
       return false;
     }
+    registerOverlay(overlay);
     overlay.style.display = "flex";
     activateOverlay(overlay, trigger);
     return true;
@@ -179,8 +181,54 @@
     deactivateOverlay(overlay);
   };
 
+  const unobserveOverlay = (overlay) => {
+    const observer = overlayObservers.get(overlay);
+    if (observer) {
+      observer.disconnect();
+      overlayObservers.delete(overlay);
+    }
+  };
+
+  const pruneDisconnectedOverlays = () => {
+    overlayObservers.forEach((observer, overlay) => {
+      if (!overlay.isConnected) {
+        observer.disconnect();
+        overlayObservers.delete(overlay);
+      }
+    });
+    if (activeOverlay && !activeOverlay.isConnected) {
+      deactivateOverlay(activeOverlay, { restoreFocus: false });
+    }
+  };
+
+  const observeOverlayVisibility = (overlay) => {
+    if (typeof MutationObserver !== "function" || overlayObservers.has(overlay)) {
+      return;
+    }
+    const observer = new MutationObserver(() => {
+      if (!overlay.isConnected) {
+        unobserveOverlay(overlay);
+        if (activeOverlay === overlay) {
+          deactivateOverlay(overlay, { restoreFocus: false });
+        }
+        return;
+      }
+      syncOverlay(overlay);
+    });
+    observer.observe(overlay, {
+      attributes: true,
+      attributeFilter: ["style", "class"],
+      subtree: false,
+    });
+    overlayObservers.set(overlay, observer);
+  };
+
   const registerOverlay = (overlay) => {
-    if (registeredOverlays.has(overlay) || !getDialog(overlay)) {
+    if (!getDialog(overlay)) {
+      return;
+    }
+    observeOverlayVisibility(overlay);
+    if (registeredOverlays.has(overlay)) {
       return;
     }
     registeredOverlays.add(overlay);
@@ -188,6 +236,7 @@
   };
 
   const scanForOverlays = (root) => {
+    pruneDisconnectedOverlays();
     if (!(root instanceof Element)) {
       return;
     }
@@ -195,6 +244,14 @@
       registerOverlay(root);
     }
     root.querySelectorAll(OVERLAY_SELECTOR).forEach(registerOverlay);
+  };
+
+  const teardownPageOverlays = () => {
+    overlayObservers.forEach((observer) => observer.disconnect());
+    overlayObservers.clear();
+    if (activeOverlay) {
+      deactivateOverlay(activeOverlay, { restoreFocus: false });
+    }
   };
 
   const closeActiveOverlay = () => {
@@ -239,27 +296,9 @@
   const init = () => {
     scanForOverlays(document.body);
 
-    const observer = new MutationObserver((mutations) => {
-      mutations.forEach((mutation) => {
-        if (mutation.type === "attributes") {
-          const overlay = mutation.target.closest?.(OVERLAY_SELECTOR);
-          if (overlay) {
-            syncOverlay(overlay);
-          }
-          return;
-        }
-        mutation.addedNodes.forEach(scanForOverlays);
-      });
-
-      if (activeOverlay && !activeOverlay.isConnected) {
-        deactivateOverlay(activeOverlay);
-      }
-    });
-    observer.observe(document.body, {
-      subtree: true,
-      childList: true,
-      attributes: true,
-      attributeFilter: ["class", "style"],
+    document.addEventListener("partial-nav:started", teardownPageOverlays);
+    document.addEventListener("partial-nav:loaded", () => {
+      scanForOverlays(document.body);
     });
 
     document.addEventListener("keydown", (event) => {

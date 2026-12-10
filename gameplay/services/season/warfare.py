@@ -323,6 +323,9 @@ def score_sites_locked(season: Season, now: datetime) -> None:
             state.save(update_fields=["score"])
         site.last_score_at += timedelta(seconds=ticks * interval)
         site.save(update_fields=["last_score_at"])
-    season.fiction_score = factions["fiction"].score
-    season.history_score = factions["history"].score
-    season.save(update_fields=["fiction_score", "history_score"])
+    new_fiction_score = factions["fiction"].score
+    new_history_score = factions["history"].score
+    if season.fiction_score != new_fiction_score or season.history_score != new_history_score:
+        season.fiction_score = new_fiction_score
+        season.history_score = new_history_score
+        season.save(update_fields=["fiction_score", "history_score"])

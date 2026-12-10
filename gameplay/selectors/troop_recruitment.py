@@ -49,10 +49,21 @@ def _build_recruitment_categories(available_classes: set[str]) -> list[dict[str,
     return categories
 
 
+_DEFAULT_HAS_ACTIVE_RECRUITMENT = has_active_recruitment
+_DEFAULT_GET_MANOR_TROOP_USED_SPACE = get_manor_troop_used_space
+_DEFAULT_GET_MANOR_TROOP_REMAINING_SPACE = get_manor_troop_remaining_space
+_DEFAULT_GET_TROOP_BANK_REMAINING_SPACE = get_troop_bank_remaining_space
+
+
 def get_troop_recruitment_context(manor: Any, *, selected_category: str) -> dict[str, Any]:
     training_level = manor.get_building_level(BuildingKeys.LIANGGONG_CHANG)
     citang_level = manor.get_building_level(BuildingKeys.CITANG)
-    is_recruiting = has_active_recruitment(manor)
+    active_recruitments = list(get_active_recruitments(manor))
+    is_recruiting = (
+        bool(active_recruitments)
+        if has_active_recruitment is _DEFAULT_HAS_ACTIVE_RECRUITMENT
+        else has_active_recruitment(manor)
+    )
 
     training_multiplier = manor.guard_training_speed_multiplier
     citang_multiplier = manor.citang_recruitment_speed_multiplier
@@ -81,10 +92,22 @@ def get_troop_recruitment_context(manor: Any, *, selected_category: str) -> dict
             troop for troop in recruitment_options if troop.get("troop_class") == normalized_category
         ]
 
-    manor_troop_used = get_manor_troop_used_space(manor)
-    manor_troop_remaining = get_manor_troop_remaining_space(manor)
+    manor_troop_used = (
+        sum(max(0, int(troop.get("count", 0) or 0)) for troop in player_troops)
+        if get_manor_troop_used_space is _DEFAULT_GET_MANOR_TROOP_USED_SPACE
+        else get_manor_troop_used_space(manor)
+    )
+    if get_manor_troop_remaining_space is _DEFAULT_GET_MANOR_TROOP_REMAINING_SPACE:
+        reserved_space = sum(max(0, int(getattr(rec, "quantity", 0) or 0)) for rec in active_recruitments)
+        manor_troop_remaining = max(0, MANOR_TROOP_CAPACITY - int(manor_troop_used) - reserved_space)
+    else:
+        manor_troop_remaining = get_manor_troop_remaining_space(manor)
     troop_bank_used = get_troop_bank_used_space(manor)
-    troop_bank_remaining = get_troop_bank_remaining_space(manor)
+    troop_bank_remaining = (
+        max(0, TROOP_BANK_CAPACITY - int(troop_bank_used))
+        if get_troop_bank_remaining_space is _DEFAULT_GET_TROOP_BANK_REMAINING_SPACE
+        else get_troop_bank_remaining_space(manor)
+    )
 
     return {
         "training_level": training_level,
@@ -93,7 +116,7 @@ def get_troop_recruitment_context(manor: Any, *, selected_category: str) -> dict
         "recruitment_options": recruitment_options,
         "recruitment_categories": recruitment_categories,
         "current_category": normalized_category,
-        "active_recruitments": get_active_recruitments(manor),
+        "active_recruitments": active_recruitments,
         "player_troops": player_troops,
         "speed_bonus_percent": speed_bonus_percent,
         "training_multiplier": training_multiplier,

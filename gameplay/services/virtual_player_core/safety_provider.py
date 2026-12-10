@@ -11,6 +11,7 @@ from hashlib import sha256
 from typing import Any
 from uuid import uuid4
 
+from django.conf import settings
 from django.db import IntegrityError, connection, transaction
 from django.utils import timezone
 
@@ -21,7 +22,19 @@ from .database_clock import database_utc_now as _database_utc_now
 
 SAFETY_EVENT_SCHEMA_VERSION = 1
 SAFETY_WINDOW_GRACE = timedelta(minutes=5)
-SAFETY_RAW_EVENT_RETENTION = timedelta(days=MAX_RECORD_RETENTION_DAYS)
+SAFETY_RAW_EVENT_MIN_RETENTION_DAYS = 3
+
+
+def _configured_safety_raw_event_retention() -> timedelta:
+    raw_days = getattr(settings, "BOT_SAFETY_METRIC_EVENT_RETENTION_DAYS", MAX_RECORD_RETENTION_DAYS)
+    try:
+        days = int(raw_days)
+    except (TypeError, ValueError):
+        days = MAX_RECORD_RETENTION_DAYS
+    return timedelta(days=min(MAX_RECORD_RETENTION_DAYS, max(SAFETY_RAW_EVENT_MIN_RETENTION_DAYS, days)))
+
+
+SAFETY_RAW_EVENT_RETENTION = _configured_safety_raw_event_retention()
 SAFETY_CLOSED_WINDOW_RETENTION = timedelta(days=MAX_RECORD_RETENTION_DAYS)
 SAFETY_CLEANUP_MAX_BATCH_SIZE = 10_000
 SAFETY_METRIC_VALUE_QUANTUM = Decimal("0.000000000001")
@@ -525,7 +538,7 @@ def _write_event_once(
             if retention_reference_at is None
             else _aware_utc(retention_reference_at, field="retention_reference_at")
         )
-        if canonical.occurred_at < retention_reference - SAFETY_RAW_EVENT_RETENTION:
+        if canonical.occurred_at < retention_reference - _configured_safety_raw_event_retention():
             return None, "event_outside_retention"
 
         locked_windows = _lock_window_rows(
@@ -587,7 +600,7 @@ def _write_events_once(
                 if retention_reference_at is None
                 else _aware_utc(retention_reference_at, field="retention_reference_at")
             )
-            retention_cutoff = retention_reference - SAFETY_RAW_EVENT_RETENTION
+            retention_cutoff = retention_reference - _configured_safety_raw_event_retention()
             for canonical in missing_by_id.values():
                 if canonical.occurred_at < retention_cutoff:
                     return None, "event_outside_retention", canonical.metric_name
@@ -965,16 +978,19 @@ def aggregate_and_finalize_safety_metric_window(
         _lock_window_rows((spec,))
         events = tuple(
             SafetyMetricEventRecord(
-                event_id=event.event_id,
-                metric_name=event.metric_name,
-                occurred_at=event.occurred_at.astimezone(UTC),
-                dimensions=dict(event.dimensions),
-                value=Decimal(event.value),
+                event_id=event_id,
+                metric_name=metric_name,
+                occurred_at=occurred_at.astimezone(UTC),
+                dimensions=dict(dimensions),
+                value=Decimal(value),
             )
-            for event in BotSafetyMetricEvent.objects.filter(
+            for event_id, metric_name, occurred_at, dimensions, value in BotSafetyMetricEvent.objects.filter(
                 occurred_at__gte=spec.start_at,
                 occurred_at__lt=spec.end_at,
-            ).order_by("occurred_at", "event_id")
+            )
+            .order_by("occurred_at", "event_id")
+            .values_list("event_id", "metric_name", "occurred_at", "dimensions", "value")
+            .iterator(chunk_size=2000)
         )
         snapshot = snapshot_builder(
             SafetyMetricWindowAggregationInput(
@@ -1030,7 +1046,7 @@ def cleanup_safety_metric_retention(
         raise InvalidSafetyMetricError(f"batch_size must be between 1 and {SAFETY_CLEANUP_MAX_BATCH_SIZE}")
 
     database_now = _database_utc_now()
-    event_cutoff = database_now - SAFETY_RAW_EVENT_RETENTION
+    event_cutoff = database_now - _configured_safety_raw_event_retention()
     window_cutoff = database_now - SAFETY_CLOSED_WINDOW_RETENTION
 
     with transaction.atomic():
@@ -1099,20 +1115,42 @@ def cleanup_safety_metric_retention(
             .exclude(window_id=routing.last_pause_window_id)
             .order_by("window_end_at", "kind")[:batch_size]
         )
-        window_ids_to_delete = []
-        for window in window_candidates:
-            if not _cursor_covers_window(
+        covered_windows = [
+            window
+            for window in window_candidates
+            if _cursor_covers_window(
                 window,
                 hourly_cursor=hourly_cursor,
                 daily_cursor=daily_cursor,
-            ):
-                continue
-            if BotSafetyMetricEvent.objects.filter(
-                occurred_at__gte=window.window_start_at,
-                occurred_at__lt=window.window_end_at,
-            ).exists():
-                continue
-            window_ids_to_delete.append(window.id)
+            )
+        ]
+        window_ids_to_delete = []
+        if covered_windows:
+            min_start = min(window.window_start_at for window in covered_windows)
+            max_end = max(window.window_end_at for window in covered_windows)
+            # 先用单次范围查询检测全部候选窗口时间跨度内是否存在残留事件，全部清空时省去 N 次 EXISTS。
+            earliest_remaining = (
+                BotSafetyMetricEvent.objects.filter(
+                    occurred_at__gte=min_start,
+                    occurred_at__lt=max_end,
+                )
+                .order_by("occurred_at")
+                .values_list("occurred_at", flat=True)
+                .first()
+            )
+            if earliest_remaining is None:
+                window_ids_to_delete = [window.id for window in covered_windows]
+            else:
+                for window in covered_windows:
+                    if window.window_end_at <= earliest_remaining:
+                        window_ids_to_delete.append(window.id)
+                        continue
+                    if BotSafetyMetricEvent.objects.filter(
+                        occurred_at__gte=window.window_start_at,
+                        occurred_at__lt=window.window_end_at,
+                    ).exists():
+                        continue
+                    window_ids_to_delete.append(window.id)
         if window_ids_to_delete:
             BotSafetyMetricWindow.objects.filter(id__in=window_ids_to_delete).delete()
 

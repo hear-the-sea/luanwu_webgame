@@ -163,6 +163,7 @@ STRATEGIC_ITEM_STORAGE = {
     "baimenlou_dragon_fragment": 1,
     "guandu_emperor_fragment": 1,
     "huashan_sword_fragment": 1,
+    "tiangong_moshou_fragment": 1,
     "peace_shield_small": 25,
     "peace_shield_medium": 50,
     "peace_shield_large": 100,

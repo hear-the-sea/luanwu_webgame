@@ -39,13 +39,17 @@ from gameplay.tasks.maintenance import (
     ARENA_FILL_SERVICE_RETENTION_DAYS,
     BATTLE_REPORT_RETENTION_DAYS,
     BOT_COMPLETION_EVENT_RETENTION_DAYS,
+    BOT_MAINTENANCE_ATTEMPT_RETENTION_DAYS,
+    BOT_MAINTENANCE_CYCLE_RETENTION_DAYS,
     GUEST_RECRUITMENT_RETENTION_DAYS,
+    MISSION_RUN_RETENTION_DAYS,
+    RESOURCE_EVENT_RETENTION_DAYS,
     VIRTUAL_PLAYER_SAFETY_AUDIT_RETENTION_DAYS,
 )
 
 # 清理配置：模型 -> (默认保留天数, 时间字段名)
 CLEANUP_CONFIG = {
-    "gameplay.ResourceEvent": (MAX_RECORD_RETENTION_DAYS, "created_at"),
+    "gameplay.ResourceEvent": (RESOURCE_EVENT_RETENTION_DAYS, "created_at"),
     "gameplay.ArenaExchangeRecord": (MAX_RECORD_RETENTION_DAYS, "created_at"),
     "gameplay.Message": (min(MAX_RECORD_RETENTION_DAYS, MESSAGE.RETENTION_DAYS), "created_at"),
     "guilds.GuildResourceLog": (MAX_RECORD_RETENTION_DAYS, "created_at"),
@@ -57,7 +61,10 @@ CLEANUP_CONFIG = {
 
 _TERMINAL_RETENTION_DAYS = {
     "guests.GuestRecruitment": GUEST_RECRUITMENT_RETENTION_DAYS,
+    "gameplay.MissionRun": MISSION_RUN_RETENTION_DAYS,
     "gameplay.BotMaintenanceCompletionEvent": BOT_COMPLETION_EVENT_RETENTION_DAYS,
+    "gameplay.BotMaintenanceCycle": BOT_MAINTENANCE_CYCLE_RETENTION_DAYS,
+    "gameplay.BotMaintenanceAttempt": BOT_MAINTENANCE_ATTEMPT_RETENTION_DAYS,
 }
 
 TERMINAL_CLEANUP_CONFIG = {

@@ -3402,7 +3402,7 @@ def test_manual_policy2_scheduled_cycle_replay_is_bounded_and_durable(
 
     results = []
     current_time = FIXED_NOW
-    for _ordinal in range(16):
+    for _ordinal in range(32):
         record_safety_heartbeat("safety_monitor", now=current_time)
         result = maintenance.maintain_virtual_player_v2(
             active_v2_profile.id,

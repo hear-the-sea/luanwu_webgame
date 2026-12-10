@@ -4,10 +4,11 @@ from __future__ import annotations
 
 import json
 import logging
+import threading
 import time
 from enum import StrEnum
 
-from redis.exceptions import ResponseError
+from redis.exceptions import NoScriptError, ResponseError
 
 from core.utils.degradation import CHAT_HISTORY_DEGRADED, record_degradation
 from core.utils.infrastructure import CACHE_INFRASTRUCTURE_EXCEPTIONS, INFRASTRUCTURE_EXCEPTIONS
@@ -98,6 +99,12 @@ def trim_history_by_time_fallback(
         redis.rpop(history_key)
 
 
+_TRIM_HISTORY_THROTTLE_SECONDS = 60.0
+_trim_history_lock = threading.Lock()
+_last_trim_monotonic: dict[str, float] = {}
+_trim_script_sha: str | None = None
+
+
 def trim_history_by_time_sync(
     cutoff_ms: int,
     redis,
@@ -106,7 +113,18 @@ def trim_history_by_time_sync(
     history_limit: int,
 ) -> None:
     """Trim expired messages from history using Lua script for O(1) performance."""
+    global _trim_script_sha
     try:
+        if hasattr(redis, "script_load") and hasattr(redis, "evalsha"):
+            sha = _trim_script_sha
+            try:
+                if sha is None:
+                    sha = redis.script_load(TRIM_HISTORY_SCRIPT)
+                    _trim_script_sha = sha
+                redis.evalsha(sha, 1, history_key, cutoff_ms, history_limit)
+                return
+            except NoScriptError:
+                _trim_script_sha = None
         redis.eval(TRIM_HISTORY_SCRIPT, 1, history_key, cutoff_ms, history_limit)
     except ResponseError:
         raise
@@ -114,6 +132,16 @@ def trim_history_by_time_sync(
         # Fallback to Python-based trimming when Lua is unavailable (e.g., in tests)
         logger.debug("Lua script unavailable, using Python fallback: %s", exc)
         trim_history_by_time_fallback(cutoff_ms, redis, history_key=history_key, history_limit=history_limit)
+
+
+def _should_run_periodic_history_trim(history_key: str) -> bool:
+    now = time.monotonic()
+    with _trim_history_lock:
+        last_run = _last_trim_monotonic.get(history_key, 0.0)
+        if now - last_run < _TRIM_HISTORY_THROTTLE_SECONDS:
+            return False
+        _last_trim_monotonic[history_key] = now
+        return True
 
 
 def get_history_sync(
@@ -142,25 +170,34 @@ def get_history_sync(
         return [], True
 
     messages: list[dict] = []
+    saw_stale_or_malformed = False
     for raw in reversed(raw_items or []):
         try:
             if isinstance(raw, (bytes, bytearray)):
                 raw = raw.decode("utf-8")
             msg = json.loads(raw)
             if not isinstance(msg, dict):
+                saw_stale_or_malformed = True
                 continue
             ts = msg.get("ts")
             if isinstance(ts, (int, float)) and int(ts) < cutoff_ms:
+                saw_stale_or_malformed = True
                 continue
             messages.append(msg)
         except MALFORMED_HISTORY_ENTRY_EXCEPTIONS as exc:
+            saw_stale_or_malformed = True
             logger.debug("Skipping malformed world chat history entry: %s", exc)
             continue
 
-    try:
-        trim_history_by_time_sync(cutoff_ms, redis, history_key=history_key, history_limit=history_limit)
-    except INFRASTRUCTURE_EXCEPTIONS as exc:
-        logger.debug("World chat history trim skipped due to Redis error: %s", exc)
+    # 仅当读到过期/损坏条目，或列表接近满窗且超过节流周期时触发尾部裁剪，避免每次建连都执行 Lua 写命令。
+    should_trim = saw_stale_or_malformed or (
+        bool(raw_items) and len(raw_items) >= history_on_connect and _should_run_periodic_history_trim(history_key)
+    )
+    if should_trim:
+        try:
+            trim_history_by_time_sync(cutoff_ms, redis, history_key=history_key, history_limit=history_limit)
+        except INFRASTRUCTURE_EXCEPTIONS as exc:
+            logger.debug("World chat history trim skipped due to Redis error: %s", exc)
     return messages, False
 
 

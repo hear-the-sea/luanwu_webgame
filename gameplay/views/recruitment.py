@@ -27,7 +27,6 @@ from gameplay.constants import UIConstants
 from gameplay.selectors.troop_recruitment import get_troop_recruitment_context
 from gameplay.services.manor.core import get_manor
 from gameplay.services.recruitment.recruitment import refresh_troop_recruitments
-from gameplay.services.resources import project_resource_production_for_read
 from gameplay.views.read_helpers import get_prepared_manor_for_read
 
 from .runtime_refresh_support import run_refresh_api
@@ -77,9 +76,9 @@ class TroopRecruitmentView(LoginRequiredMixin, TemplateView):
         context = super().get_context_data(**kwargs)
         manor = get_prepared_manor_for_read(
             self.request,
-            project_fn=project_resource_production_for_read,
+            project_fn=None,
             logger=logger,
-            source="troop_recruitment_view",
+            source="gameplay.views.recruitment",
         )
         selected_category = (self.request.GET.get("category") or "all").strip() or "all"
 

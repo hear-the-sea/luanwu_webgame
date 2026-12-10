@@ -1738,9 +1738,15 @@ def challenge_ladder_opponent(
         base_seed=base_seed,
         rules=rules,
     )
+    # 锁外预裁剪并压缩 3 局战报回合，缩短后续双庄园行锁持有时间。
+    for bout in sim_result.bouts[:3]:
+        if hasattr(bout.report, "prepare_rounds_for_storage"):
+            bout.report.prepare_rounds_for_storage()
 
-    # 阶段 3：短事务先锁 Manor 再查幂等凭证、二次校验、扣费、存战报、结算积分与刷新候选
+    # 阶段 3：短事务先锁 Manor 再查幂等凭证、二次校验、扣费、存战报、结算积分
     reconcile_season: ArenaLadderSeason | None = None
+    refresh_candidates_season: ArenaLadderSeason | None = None
+    refresh_candidates_participant: ArenaLadderParticipant | None = None
     try:
         with transaction.atomic():
             atk_manor_locked, def_manor_locked = _lock_manor_pair()
@@ -1909,8 +1915,8 @@ def challenge_ladder_opponent(
                 raise _LadderMatchCreateConflict(exc) from exc
 
             if not is_revenge:
-                atk_p.candidate_manor_ids = draw_ladder_candidates(season, atk_p, now=current_time, rules=rules)
-                atk_p.save(update_fields=["candidate_manor_ids", "updated_at"])
+                refresh_candidates_season = season
+                refresh_candidates_participant = atk_p
     except _LadderMatchCreateConflict as conflict:
         use_lock = transaction.get_connection().in_atomic_block
         existing_match = _lookup_existing_match_for_action_token(
@@ -1925,6 +1931,19 @@ def challenge_ladder_opponent(
             if revenge_qs.filter(revenge_of_id=int(revenge_match_id)).exists():
                 raise ArenaLadderError("该场对战已经发起过复仇") from conflict.original
         raise conflict.original
+
+    # 阶段 4：释放双庄园行锁后再抽新候选池，避免持对方庄园锁扫描全赛季参与表。
+    if refresh_candidates_season is not None and refresh_candidates_participant is not None:
+        new_candidates = draw_ladder_candidates(
+            refresh_candidates_season,
+            refresh_candidates_participant,
+            now=current_time,
+            rules=rules,
+        )
+        ArenaLadderParticipant.objects.filter(pk=refresh_candidates_participant.pk).update(
+            candidate_manor_ids=new_candidates,
+            updated_at=timezone.now(),
+        )
 
     if reconcile_season is not None:
         # 阶段 3 提交释放双方行锁后，再以独立短事务校准问鼎 Top 50 边界，避免持局部行锁二次范围加锁死锁。

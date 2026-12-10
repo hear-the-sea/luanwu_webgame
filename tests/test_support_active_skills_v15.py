@@ -120,8 +120,9 @@ def _make_guest(
 
 
 def test_v15_version_registry_and_legacy_v14_replay_isolation():
-    assert CURRENT_BATTLE_ENGINE_VERSION == "15"
+    assert CURRENT_BATTLE_ENGINE_VERSION == "16"
     assert "15" in SUPPORT_ACTIVE_SKILLS_V15_ENGINE_VERSIONS
+    assert "16" in SUPPORT_ACTIVE_SKILLS_V15_ENGINE_VERSIONS
     assert "14" not in SUPPORT_ACTIVE_SKILLS_V15_ENGINE_VERSIONS
 
     ceyin = _yaml_skill("ceyin_heji")

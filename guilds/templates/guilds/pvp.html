@@ -208,7 +208,7 @@
                         {% if lineup_entries %}
                         <div class="tw-guest-selection gpvp-guest-grid gpvp-scroll-panel">
                             {% for entry in lineup_entries %}
-                            {% with guest=entry.pool_entry.source_guest %}
+                            {% with guest=entry.pool_entry.source_guest avatar_url=entry.pool_entry.source_guest.avatar_url %}
                             <label class="tw-guest-checkbox gpvp-guest-option">
                                 <input
                                     type="checkbox"
@@ -216,7 +216,7 @@
                                     value="{{ entry.pool_entry_id }}"
                                     class="guest-input"
                                     data-guest-option
-                                    data-avatar-url="{{ guest.avatar_url }}"
+                                    data-avatar-url="{{ avatar_url }}"
                                     data-guest-name="{{ guest.display_name }}"
                                     data-agility="{{ guest.agility }}"
                                     data-troop-capacity="{{ guest.troop_capacity }}"
@@ -224,8 +224,8 @@
                                 <span class="gpvp-guest-select-mark" aria-hidden="true">✓</span>
                                 <span class="tw-guest-card">
                                     <span class="tw-guest-avatar">
-                                        {% if guest.avatar_url %}
-                                        <img src="{{ guest.avatar_url }}" alt="" width="48" height="48" loading="lazy" decoding="async">
+                                        {% if avatar_url %}
+                                        <img src="{{ avatar_url }}" alt="" width="48" height="48" loading="lazy" decoding="async">
                                         {% else %}
                                         <span class="tw-avatar-placeholder">{{ guest.display_name|slice:":1" }}</span>
                                         {% endif %}

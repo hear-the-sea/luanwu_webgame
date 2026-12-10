@@ -514,8 +514,18 @@
     });
   };
 
+  function teardownRecruitHallUI() {
+    if (candidateObserver) {
+      candidateObserver.disconnect();
+      candidateObserver = null;
+    }
+    candidates = [];
+    selectedIds.clear();
+  }
+
   function initRecruitHallUI() {
     if (!document.getElementById("recruit-pools-section")) {
+      teardownRecruitHallUI();
       return;
     }
     initCandidateList();
@@ -527,5 +537,6 @@
   }
 
   document.addEventListener("DOMContentLoaded", initRecruitHallUI);
+  document.addEventListener("partial-nav:started", teardownRecruitHallUI);
   document.addEventListener("partial-nav:loaded", initRecruitHallUI);
 })();

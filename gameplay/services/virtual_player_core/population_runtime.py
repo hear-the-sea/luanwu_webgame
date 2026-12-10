@@ -794,6 +794,7 @@ def _build_population_plan(
     now,
     target_based_membership: bool | None = None,
     required_engine_version: int | None = None,
+    precomputed_arena_handoff: dict[str, Any] | None = None,
 ) -> PopulationPlan:
     population = config.get("population") or {}
     uses_regional_planning = _uses_regional_population_planning()
@@ -817,15 +818,24 @@ def _build_population_plan(
     runtime_assessment = assess_virtual_player_runtime()
     if required_engine_version == 2 and runtime_assessment.v2_population_activation_allowed:
         arena_demands = arena_population.active_arena_population_demand_by_cell(config)
-    arena_handoff_supply = arena_population.arena_handoff_supply_by_cell(
-        maintained,
-        arena_demands=arena_demands,
-        config=config,
-        target_based=target_based,
-        candidate_engine_version=required_engine_version,
-        ready_handoff_allowed=runtime_assessment.ready_handoff_allowed,
-        training_admission_allowed=runtime_assessment.training_admission_allowed,
-    )
+    if (
+        precomputed_arena_handoff is not None
+        and precomputed_arena_handoff.get("arena_demands") == arena_demands
+        and precomputed_arena_handoff.get("candidate_engine_version") == required_engine_version
+        and precomputed_arena_handoff.get("ready_handoff_allowed") == runtime_assessment.ready_handoff_allowed
+        and precomputed_arena_handoff.get("training_admission_allowed") == runtime_assessment.training_admission_allowed
+    ):
+        arena_handoff_supply = precomputed_arena_handoff["handoff_supply"]
+    else:
+        arena_handoff_supply = arena_population.arena_handoff_supply_by_cell(
+            maintained,
+            arena_demands=arena_demands,
+            config=config,
+            target_based=target_based,
+            candidate_engine_version=required_engine_version,
+            ready_handoff_allowed=runtime_assessment.ready_handoff_allowed,
+            training_admission_allowed=runtime_assessment.training_admission_allowed,
+        )
     regions = _regions()
     bands = tuple(_prestige_bands(config).items())
     real_annotations: dict[str, Count] = {}
@@ -1030,11 +1040,13 @@ def ensure_active_arena_population_recompute_demands(
     current_time = _demand_now(now)
     config = _v2_population_runtime_config()
     arena_demands = arena_population.active_arena_population_demand_by_cell(config)
+    handoff_cache: dict[str, Any] = {}
     arena_population.observe_arena_population_funnel(
         config,
         maintained=_maintained_bot_queryset().filter(engine_version=2, policy_version=2),
         target_based=True,
         now=current_time,
+        handoff_cache_out=handoff_cache,
     )
     if not arena_demands:
         return ()
@@ -1043,6 +1055,7 @@ def ensure_active_arena_population_recompute_demands(
         now=current_time,
         target_based_membership=True,
         required_engine_version=2,
+        precomputed_arena_handoff=handoff_cache or None,
     )
     deficit_cells = {
         key

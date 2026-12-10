@@ -289,7 +289,20 @@ test("raid config template keeps controls and images accessible and layout-stabl
   assert.match(template, /data-agility="{{ guest\.agility }}"/);
   assert.match(template, /data-pvp-route-seconds=/);
   assert.match(template, /data-pvp-region-factor=/);
+  assert.match(template, /data-pvp-march-factor=/);
   assert.match(template, /data-raid-summary-return/);
+});
+
+test("raid config page applies march speed factor to travel preview", () => {
+  const harness = createRaidHarness();
+  harness.root.dataset.pvpMarchFactor = String(1 / 1.5);
+  raidConfigPage.initRaidConfigPage(harness.documentObj, {});
+  harness.guestInputs[0].checked = true;
+  harness.guestInputs[0].on_change();
+
+  assert.equal(harness.intelTravel.textContent, "20分钟");
+  assert.equal(harness.summaryArrival.textContent, "20分钟");
+  assert.equal(harness.summaryReturn.textContent, "40分钟");
 });
 
 test("raid config motion scopes transitions and honors reduced-motion preferences", () => {

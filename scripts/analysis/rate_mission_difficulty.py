@@ -859,7 +859,7 @@ def main():
     parser.add_argument("--pilot", action="store_true")
     parser.add_argument("--mission", action="append")
     parser.add_argument("--workers", type=int, default=1)
-    parser.add_argument("--output", default="reports/mission_difficulty_simulation_20261209.json")
+    parser.add_argument("--output", default="reports/mission_difficulty_simulation_20261210.json")
     parser.add_argument("--from-report", action="store_true")
     parser.add_argument("--ratings-output", default="data/mission_difficulty_ratings.json")
     args = parser.parse_args()

@@ -116,10 +116,14 @@ def calculate_scout_travel_time(attacker: Manor, defender: Manor) -> int:
     """
     计算侦察所需时间（秒）。
 
-    公式：侦察时间 = 距离 × 1 + 30
+    公式：侦察时间 = (距离 × 1 + 30) / (1 + 行军术速度加成)
     """
+    from ..technology import get_march_speed_bonus
+
     distance = calculate_distance(attacker, defender)
-    raw = int(distance * PVPConstants.SCOUT_TRAVEL_TIME_PER_DISTANCE + PVPConstants.SCOUT_BASE_TRAVEL_TIME)
+    base_seconds = distance * PVPConstants.SCOUT_TRAVEL_TIME_PER_DISTANCE + PVPConstants.SCOUT_BASE_TRAVEL_TIME
+    march_bonus = get_march_speed_bonus(attacker)
+    raw = max(1, int(base_seconds / (1.0 + march_bonus))) if march_bonus > 0 else int(base_seconds)
     return scale_duration(raw, minimum=1)
 
 
@@ -282,14 +286,16 @@ def get_active_scouts(manor: Manor) -> List[ScoutRecord]:
     """获取进行中的侦察列表（包括去程和返程）"""
     return list(
         ScoutRecord.objects.filter(attacker=manor, status__in=ACTIVE_SCOUT_STATUSES)
-        .select_related("defender")
+        .select_related("defender__user")
         .order_by("-started_at")
     )
 
 
 def get_scout_history(manor: Manor, limit: int = 20) -> List[ScoutRecord]:
     """获取侦察历史记录"""
-    return list(ScoutRecord.objects.filter(attacker=manor).select_related("defender").order_by("-started_at")[:limit])
+    return list(
+        ScoutRecord.objects.filter(attacker=manor).select_related("defender__user").order_by("-started_at")[:limit]
+    )
 
 
 def can_scout_retreat(record: ScoutRecord) -> bool:

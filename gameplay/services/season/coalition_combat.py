@@ -306,19 +306,22 @@ def fight_coalitions_locked(
         report,
         source_key=f"battle_report:{report.pk}",
     )
+    losses_updated = False
     if tower:
         tower_result = settle_tower_support_locked(site, report, tower)
         report.losses = {
             **report.losses,
             "season_effects": {**report.losses.get("season_effects", {}), "tower": tower_result},
         }
-        report.save(update_fields=["losses"])
+        losses_updated = True
     if gate:
         gate_result = settle_gate_locked(site, report, gate)
         report.losses = {
             **report.losses,
             "season_effects": {**report.losses.get("season_effects", {}), "gate": gate_result},
         }
+        losses_updated = True
+    if losses_updated:
         report.save(update_fields=["losses"])
     _apply_coalition(attackers, attacker_leader, attacker_guests, attack_front, report, "attacker", now)
     if defender_leader:

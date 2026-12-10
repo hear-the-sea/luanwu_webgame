@@ -9,7 +9,7 @@ from datetime import datetime
 from typing import Any
 
 from celery import current_app
-from django.db.models import Prefetch
+from django.db.models import Exists, OuterRef, Prefetch
 from django.utils import timezone
 
 from core.utils.celery import safe_apply_async_with_dedup
@@ -192,6 +192,7 @@ def observe_arena_population_funnel(
     maintained,
     target_based: bool,
     now: datetime,
+    handoff_cache_out: dict[str, Any] | None = None,
 ) -> tuple[ArenaPopulationFunnelObservation, ...]:
     """Emit one low-cardinality shadow observation per active Arena cell."""
 
@@ -210,15 +211,22 @@ def observe_arena_population_funnel(
     if not cells:
         return ()
     runtime_assessment = assess_virtual_player_runtime()
+    cell_demands = {key: cell.materialization_need for key, cell in cells.items()}
     handoff_supply = arena_handoff_supply_by_cell(
         maintained,
-        arena_demands={key: cell.materialization_need for key, cell in cells.items()},
+        arena_demands=cell_demands,
         config=config,
         target_based=target_based,
         candidate_engine_version=runtime_assessment.reserve_engine_version,
         ready_handoff_allowed=runtime_assessment.ready_handoff_allowed,
         training_admission_allowed=runtime_assessment.training_admission_allowed,
     )
+    if handoff_cache_out is not None:
+        handoff_cache_out["arena_demands"] = cell_demands
+        handoff_cache_out["candidate_engine_version"] = runtime_assessment.reserve_engine_version
+        handoff_cache_out["ready_handoff_allowed"] = runtime_assessment.ready_handoff_allowed
+        handoff_cache_out["training_admission_allowed"] = runtime_assessment.training_admission_allowed
+        handoff_cache_out["handoff_supply"] = handoff_supply
     observations: list[ArenaPopulationFunnelObservation] = []
     for (region, prestige_band), cell in sorted(cells.items()):
         handoff_available = handoff_supply.get((region, prestige_band), ArenaHandoffSupply()).available
@@ -317,14 +325,15 @@ def arena_handoff_supply_by_cell(
     if not requested_bands.intersection(_prestige_bands(config)):
         return handoff_supply
 
+    # 用 Exists 替代 manor__guests__status=IDLE + DISTINCT，消除多门客 JOIN 笛卡尔膨胀与临时表去重。
+    has_idle_guest = Guest.objects.filter(manor_id=OuterRef("manor_id"), status=GuestStatus.IDLE)
     eligible_maintained = with_arena_reconciliation_state(
         maintained.filter(
+            Exists(has_idle_guest),
             state__in=VIRTUAL_PROFILE_ARENA_ELIGIBLE_STATES,
             arena_virtual_reserve__isnull=True,
-            manor__guests__status=GuestStatus.IDLE,
         )
         .select_related("manor")
-        .distinct()
         .prefetch_related(
             Prefetch(
                 "manor__guests",

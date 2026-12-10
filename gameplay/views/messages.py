@@ -34,7 +34,6 @@ from gameplay.models.items import (
     normalize_message_guest_return,
 )
 from gameplay.services.manor.core import get_manor
-from gameplay.services.resources import project_resource_production_for_read
 from gameplay.services.scout_reports import split_scout_report_details
 from gameplay.services.utils.messages import (
     MessageDeleteResult,
@@ -340,9 +339,9 @@ class MessageListView(LoginRequiredMixin, TemplateView):
         context = super().get_context_data(**kwargs)
         manor = get_prepared_manor_for_read(
             self.request,
-            project_fn=project_resource_production_for_read,
+            project_fn=None,
             logger=logger,
-            source="messages_view",
+            source="gameplay.views.messages",
         )
         context["manor"] = manor
 

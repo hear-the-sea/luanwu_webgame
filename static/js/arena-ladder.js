@@ -54,6 +54,14 @@
     }
   }
 
+  function teardownTooltip() {
+    if (tooltipEl) {
+      tooltipEl.remove();
+      tooltipEl = null;
+    }
+  }
+  document.addEventListener("partial-nav:started", teardownTooltip);
+
   function initHoverTooltips() {
     var root = document.getElementById("arena-ladder-root");
     if (!root || root.dataset.tooltipBound === "1") {

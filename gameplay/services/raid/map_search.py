@@ -245,16 +245,20 @@ def get_manor_public_info(manor: Manor, viewer: Optional[Manor] = None) -> Dict[
             info["prestige_comparison"] = "equal"
 
         # 基础估算采用160敏捷、1名门客、0护院；配置页会按实际阵容实时修正。
+        from ..technology import get_march_time_factor
+
         route_seconds = PVPConstants.RAID_BASE_TRAVEL_TIME + distance * PVPConstants.RAID_TRAVEL_TIME_PER_DISTANCE
         region_factor = 1.0 if is_same_region(viewer, manor) else PVPConstants.RAID_CROSS_REGION_MULTIPLIER
+        march_factor = get_march_time_factor(viewer)
         estimate = calculate_pvp_travel_time(
             route_seconds=route_seconds,
             guests=[],
             troop_loadout={},
-            external_factor=region_factor,
+            external_factor=region_factor * march_factor,
         )
         info["travel_route_seconds"] = route_seconds
         info["travel_region_factor"] = region_factor
+        info["travel_march_factor"] = march_factor
         info["travel_time"] = estimate.scaled_seconds
         can_attack, reason = can_attack_target(viewer, manor)
         info["can_attack"] = can_attack

@@ -64,7 +64,20 @@ def build_task_board_context(request: HttpRequest) -> dict[str, Any]:
     )
     difficulty_ratings = load_mission_difficulty_ratings()
     missions = mission_helpers.filter_available_missions(
-        list(MissionTemplate.objects.all().order_by("display_order", "id"))
+        list(
+            MissionTemplate.objects.all()
+            .defer(
+                "description",
+                "enemy_guests",
+                "enemy_troops",
+                "enemy_troops_display",
+                "enemy_technology",
+                "entry_cost",
+                "drop_table",
+                "probability_drop_table",
+            )
+            .order_by("display_order", "id")
+        )
     )
     missions = mission_helpers.order_missions_for_task_board(
         missions,
@@ -146,7 +159,10 @@ def build_task_board_context(request: HttpRequest) -> dict[str, Any]:
     player_troops: list[Any] = []
     available_guests: Any = []
 
+    max_squad = 5
     if selected_mission is not None:
+        selected_mission = MissionTemplate.objects.filter(pk=selected_mission.pk).first() or selected_mission
+        max_squad = getattr(manor, "max_squad_size", 5)
         enemy_keys, troop_keys, drop_keys = mission_helpers.collect_mission_asset_keys([selected_mission])
         if enemy_keys:
             guest_templates = {
@@ -245,7 +261,7 @@ def build_task_board_context(request: HttpRequest) -> dict[str, Any]:
         "guest_templates": guest_templates,
         "troop_templates_objs": troop_templates_objs,
         "troop_labels": troop_labels,
-        "max_squad": getattr(manor, "max_squad_size", 5),
+        "max_squad": max_squad,
     }
 
     drop_labels = dict(ResourceType.choices)

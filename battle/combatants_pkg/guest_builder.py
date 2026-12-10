@@ -158,10 +158,46 @@ def _preload_legacy_snapshot_gear_items(guests: list[Guest]) -> dict[int, list[A
     return grouped
 
 
-def _serialize_guest_model_skills(guest: Guest) -> list[dict]:
-    if getattr(guest, "pk", None) is None or not hasattr(guest, "skills"):
-        return []
+def _preload_unprefetched_guest_skills(
+    guests: list[Guest],
+    override_skill_keys: Optional[List[str]],
+) -> dict[int, list[Any]] | None:
+    """对未 prefetch ``skills`` 的实门客做单次批量查询，消除逐门客 N+1 查询技能表。"""
+    unprefetched_ids: list[int] = []
+    seen: set[int] = set()
+    for guest in guests:
+        if not isinstance(guest, Guest) or getattr(guest, "pk", None) is None:
+            continue
+        guest_override_skills = getattr(guest, "_override_skills", None)
+        if guest_override_skills is not None or override_skill_keys is not None:
+            continue
+        prefetched = getattr(guest, "_prefetched_objects_cache", None) or {}
+        if "skills" in prefetched:
+            continue
+        guest_pk = int(guest.pk)
+        if guest_pk not in seen:
+            seen.add(guest_pk)
+            unprefetched_ids.append(guest_pk)
+    if not unprefetched_ids:
+        return None
+    from guests.models import GuestSkill
 
+    grouped: dict[int, list[Any]] = {gid: [] for gid in unprefetched_ids}
+    for gs in GuestSkill.objects.filter(guest_id__in=unprefetched_ids).select_related("skill").order_by("id"):
+        if gs.guest_id is not None and gs.skill is not None:
+            grouped.setdefault(int(gs.guest_id), []).append(gs.skill)
+    return grouped
+
+
+def _serialize_guest_model_skills(
+    guest: Guest,
+    preloaded_skills_by_guest: dict[int, list[Any]] | None = None,
+) -> list[dict]:
+    guest_pk = getattr(guest, "pk", None)
+    if guest_pk is None or not hasattr(guest, "skills"):
+        return []
+    if preloaded_skills_by_guest is not None and int(guest_pk) in preloaded_skills_by_guest:
+        return [_serialize_skill(skill) for skill in preloaded_skills_by_guest[int(guest_pk)]]
     return [_serialize_skill(skill) for skill in guest.skills.all()]
 
 
@@ -226,6 +262,7 @@ def serialize_skills(
     *,
     preloaded_override_skills: list[tuple[str, dict]] | None = None,
     preloaded_gear_items_by_guest: dict[int, list[Any]] | None = None,
+    preloaded_skills_by_guest: dict[int, list[Any]] | None = None,
 ) -> List[dict]:
     """
     Serialize guest skills to battle system format.
@@ -248,7 +285,7 @@ def serialize_skills(
     if override_data is not None:
         base_skills = override_data
     elif getattr(guest, "pk", None) is not None and isinstance(guest, Guest):
-        base_skills = _serialize_guest_model_skills(guest)
+        base_skills = _serialize_guest_model_skills(guest, preloaded_skills_by_guest=preloaded_skills_by_guest)
     else:
         base_skills = _serialize_guest_template_skills(guest)
 
@@ -319,6 +356,7 @@ def build_guest_combatants(
     selected_guests = guests[:use_limit]
     preloaded_override_skills = _preload_override_skills(selected_guests, override_skill_keys)
     preloaded_gear_items = _preload_legacy_snapshot_gear_items(selected_guests)
+    preloaded_guest_skills = _preload_unprefetched_guest_skills(selected_guests, override_skill_keys)
 
     for guest in selected_guests:
         stats = resolve_guest_combat_stats(guest)
@@ -368,6 +406,7 @@ def build_guest_combatants(
                     override_skill_keys=override_skill_keys,
                     preloaded_override_skills=preloaded_override_skills,
                     preloaded_gear_items_by_guest=preloaded_gear_items,
+                    preloaded_skills_by_guest=preloaded_guest_skills,
                 ),
                 force_attr=attributes["force"],
                 intellect_attr=attributes["intellect"],

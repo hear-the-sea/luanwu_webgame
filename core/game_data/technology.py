@@ -88,29 +88,69 @@ def get_troop_class_for_key(troop_key: str) -> Optional[str]:
     return _build_troop_to_class_index().get(troop_key)
 
 
+_TECH_INDEX_CACHE: tuple[int, Dict[str, Dict[str, Any]], Dict[str, list[tuple[str, Optional[str], float]]]] | None = (
+    None
+)
+
+
+def _get_technology_indexes() -> tuple[Dict[str, Dict[str, Any]], Dict[str, list[tuple[str, Optional[str], float]]]]:
+    """按模板对象 id 构建只读索引，兼容单测替换 load_technology_templates 而不命中脏缓存。"""
+    global _TECH_INDEX_CACHE
+    data = load_technology_templates()
+    data_id = id(data)
+    cached = _TECH_INDEX_CACHE
+    if cached is not None and cached[0] == data_id:
+        return cached[1], cached[2]
+
+    by_key: Dict[str, Dict[str, Any]] = {}
+    by_effect_type: Dict[str, list[tuple[str, Optional[str], float]]] = {}
+    for tech in data.get("technologies", []) or []:
+        if not isinstance(tech, dict):
+            continue
+        tech_key = str(tech.get("key") or "").strip()
+        if not tech_key:
+            continue
+        by_key[tech_key] = tech
+        effect_type = tech.get("effect_type")
+        if effect_type:
+            by_effect_type.setdefault(str(effect_type), []).append(
+                (
+                    tech_key,
+                    tech.get("troop_class"),
+                    _coerce_float(tech.get("effect_per_level", 0.10), 0.10),
+                )
+            )
+    _TECH_INDEX_CACHE = (data_id, by_key, by_effect_type)
+    return by_key, by_effect_type
+
+
+def get_technology_template_by_key(tech_key: str) -> Optional[Dict[str, Any]]:
+    by_key, _by_effect = _get_technology_indexes()
+    return by_key.get(tech_key)
+
+
 def get_tech_bonus_from_levels(levels: Dict[str, int], effect_type: str, troop_class: Optional[str] = None) -> float:
     """
     Pure data technology bonus calculation (used for AI/enemy/preview).
 
     Returns a multiplier (e.g. 0.3 means +30%).
     """
-    data = load_technology_templates()
+    if not levels:
+        return 0.0
+    _by_key, by_effect_type = _get_technology_indexes()
+    entries = by_effect_type.get(effect_type)
+    if not entries:
+        return 0.0
     total = 0.0
-    for tech in data.get("technologies", []) or []:
-        if not isinstance(tech, dict):
-            continue
-        if tech.get("effect_type") != effect_type:
-            continue
-        tech_key = str(tech.get("key") or "").strip()
-        if not tech_key:
-            continue
-        tech_troop_class = tech.get("troop_class")
+    for tech_key, tech_troop_class, effect_per_level in entries:
         if tech_troop_class and troop_class and tech_troop_class != troop_class:
             continue
-        level = _coerce_int(levels.get(tech_key, 0), 0)
+        raw_level = levels.get(tech_key)
+        if not raw_level:
+            continue
+        level = _coerce_int(raw_level, 0)
         if level <= 0:
             continue
-        effect_per_level = _coerce_float(tech.get("effect_per_level", 0.10), 0.10)
         total += level * effect_per_level
     return total
 

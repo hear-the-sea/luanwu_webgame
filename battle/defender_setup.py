@@ -57,9 +57,21 @@ def build_defender_guest_and_loadout(
     if defender_guests is not None:
         if len(defender_guests) > defender_limit:
             raise BattlePreparationError(f"最多只能派出 {defender_limit} 名门客出征")
-        for guest in defender_guests[:defender_limit]:
-            if recover_live_guest_hp and is_live_guest_model_fn(guest) and getattr(guest, "pk", None):
-                recover_guest_hp_fn(guest, now=now)
+        if recover_live_guest_hp:
+            from guests.services.health import recover_guest_hp as default_recover_guest_hp
+            from guests.services.health import recover_guests_hp_batch
+
+            live_defenders = [
+                guest
+                for guest in defender_guests[:defender_limit]
+                if is_live_guest_model_fn(guest) and getattr(guest, "pk", None)
+            ]
+            if live_defenders:
+                if recover_guest_hp_fn is default_recover_guest_hp:
+                    recover_guests_hp_batch(live_defenders, now=now)
+                else:
+                    for guest in live_defenders:
+                        recover_guest_hp_fn(guest, now=now)
         defender_guests_comb = build_guest_combatants_fn(defender_guests, side="defender", limit=defender_limit)
         defender_loadout = normalize_troop_loadout_fn(
             _normalize_troop_loadout_input(normalized_setup.get("troop_loadout")),
