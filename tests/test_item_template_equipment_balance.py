@@ -66,7 +66,7 @@ MAX_DIRECT_TROOP_CAPACITY = 500
 MAX_DIRECT_LUCK = 220
 # 摇光铠甲强化先手属性；当前装备组合最高直接敏捷为285。
 MAX_DIRECT_AGILITY = 285
-# 按当前 DEFENSE_TO_HP_MULTIPLIER=40 计算，无前缀、无套装的 11 槽最高直接有效生命为 17770。
+# 按当前 DEFENSE_TO_HP_MULTIPLIER=50 计算，无前缀、无套装的 11 槽最高直接有效生命为 17790。
 MAX_DIRECT_EFFECTIVE_HP = 18000
 MAX_ORANGE_NON_HP_ATTRIBUTE_SUM = 130
 ALL_DEVICE_TROOP_CLASSES = ("dao", "qiang", "jian", "quan", "gong", "scout")

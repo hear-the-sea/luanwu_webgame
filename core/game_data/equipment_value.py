@@ -141,7 +141,7 @@ NEUTRAL_WEIGHTS = StatWeights(
 )
 
 # PvE pure mitigation weights (troop-vs-guest K=200), calibrated against
-# simulated guest-vs-troop battles (total defense = 30 + mitigation = 52/48).
+# simulated guest-vs-troop battles (total defense = DEFENSE_HP_PER_POINT + mitigation).
 PVE_DEFENSE_MITIGATION_WEIGHTS = {
     "military": 22.0,
     "civil": 18.0,
@@ -150,7 +150,7 @@ PVE_DEFENSE_MITIGATION_WEIGHTS = {
 PVE_DEFENSE_WEIGHTS = {key: DEFENSE_HP_PER_POINT + value for key, value in PVE_DEFENSE_MITIGATION_WEIGHTS.items()}
 
 # Stage multipliers for linear ``weights_for`` / ``item_power``.
-# ``defense`` multiplier scales only ``defense_mitigation``; the fixed 30 HP
+# ``defense`` multiplier scales only ``defense_mitigation``; the fixed DEFENSE_HP_PER_POINT
 # component never changes with level stage.
 STAGE_MULTIPLIERS: dict[Stage, dict[str, float]] = {
     "early": {

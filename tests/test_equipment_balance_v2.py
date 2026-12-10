@@ -1117,6 +1117,7 @@ def test_0284_equipment_luck_rebalance_syncs_worn_affixes_and_preserves_naked_st
 @pytest.mark.django_db
 def test_0287_equipment_tier_and_standalone_rebalance_eliminates_inversions_without_inflation(
     django_user_model,
+    monkeypatch,
 ):
     from django.apps import apps
     from django.db import connection
@@ -1239,6 +1240,9 @@ def test_0287_equipment_tier_and_standalone_rebalance_eliminates_inversions_with
     shop_equip_keys = {
         str(entry["item_key"]) for entry in shop_cfg["items"] if str(entry["item_key"]).startswith("equip_")
     }
+
+    # 0287 历史校准基于 40 HP/防预算口径验证零倒挂（当前运行期有效生命上限已在上方与 50 HP/防共同校验）。
+    monkeypatch.setattr("core.game_data.equipment_value.DEFENSE_HP_PER_POINT", 40.0)
 
     def best_pw(payload):
         return max(item_power(payload, archetype=a, stage="late") for a in ("military", "civil", "neutral"))

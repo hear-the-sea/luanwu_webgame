@@ -426,20 +426,20 @@ def test_bot_lineup_evaluation_distinguishes_ready_and_closest_below():
         mode="tournament",
         event_id=10,
         target_guest_count=1,
-        target_team_power=700,
+        target_team_power=760,
     )
     weak_result = evaluate_bot_lineup(
         weak,
         mode="tournament",
         event_id=10,
         target_guest_count=1,
-        target_team_power=700,
+        target_team_power=760,
     )
 
     assert ready_result.is_ready is True
-    assert ready_result.selected_power == 650
+    assert ready_result.selected_power == 700
     assert weak_result.is_ready is False
-    assert weak_result.selected_power == 550
+    assert weak_result.selected_power == 600
 
 
 @pytest.mark.django_db
@@ -581,14 +581,14 @@ def test_bot_lineup_selection_is_stable_per_event_and_varies_across_events():
         mode="tournament",
         event_id=101,
         target_guest_count=2,
-        target_team_power=1340,
+        target_team_power=1480,
     )
     repeated = virtual_reserve_fill._select_bot_lineup(
         profile,
         mode="tournament",
         event_id=101,
         target_guest_count=2,
-        target_team_power=1340,
+        target_team_power=1480,
     )
     event_results = [
         virtual_reserve_fill._select_bot_lineup(
@@ -596,7 +596,7 @@ def test_bot_lineup_selection_is_stable_per_event_and_varies_across_events():
             mode="tournament",
             event_id=event_id,
             target_guest_count=2,
-            target_team_power=1340,
+            target_team_power=1480,
         )
         for event_id in range(101, 121)
     ]
@@ -604,7 +604,7 @@ def test_bot_lineup_selection_is_stable_per_event_and_varies_across_events():
 
     assert first == repeated
     assert len(event_lineups) > 1
-    assert all(1340 * 80 <= _snapshot_power(lineup) * 100 <= 1340 * 120 for lineup in event_results)
+    assert all(1480 * 80 <= _snapshot_power(lineup) * 100 <= 1480 * 120 for lineup in event_results)
 
 
 @pytest.mark.django_db

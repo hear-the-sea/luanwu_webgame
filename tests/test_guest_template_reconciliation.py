@@ -399,4 +399,4 @@ def test_reconcile_updates_guests_and_compensates_only_downgraded_human_manors(d
         downgraded.force,
         flipped.intellect,
     ) == snapshot_before
-    assert GUEST.DEFENSE_TO_HP_MULTIPLIER == 40
+    assert GUEST.DEFENSE_TO_HP_MULTIPLIER == 50

@@ -40,7 +40,7 @@ def test_every_rarity_receives_the_same_fixed_level_hp(rarity, archetype, level,
         defense_stat=100,
         hp_bonus=125,
     )
-    assert guest.max_hp == 5125 + bonus
+    assert guest.max_hp == 6125 + bonus
     assert guest.stat_block()["hp"] == guest.max_hp
     assert resolve_guest_combat_stats(guest).max_hp == guest.max_hp
 
@@ -66,7 +66,7 @@ def test_training_adds_fixed_hp_in_addition_to_existing_defense_growth(levels):
         allocate_level_up_attributes_func=lambda *_: {"force": 0, "intellect": 0, "defense": levels, "agility": 0},
     )
     assert guest.level == 1 + levels
-    assert guest.max_hp == old_max_hp + levels * (70 + 40)
+    assert guest.max_hp == old_max_hp + levels * (70 + 50)
     assert guest.hp_bonus == 125
     assert guest.current_hp == guest.max_hp
 
@@ -123,7 +123,7 @@ def test_existing_guest_level_hp_reaches_the_real_battle_builder(manor_with_user
     template = GuestTemplate.objects.create(key="level_hp_battle", name="等级战斗", base_hp=1000)
     guest = Guest.objects.create(manor=manor, template=template, level=100, defense_stat=100)
     fighter = build_guest_combatants([guest], "attacker")[0]
-    assert fighter.max_hp == fighter.hp == 10940
+    assert fighter.max_hp == fighter.hp == 11940
 
 
 @pytest.mark.django_db
@@ -137,8 +137,8 @@ def test_template_base_hp_sync_keeps_level_hp_and_existing_health_ratio(manor_wi
     Command()._sync_existing_guest_current_hp_for_template_base_hp(template=template, previous_base_hp=1200)
     full.refresh_from_db()
     half.refresh_from_db()
-    assert full.current_hp == full.max_hp == 7140
-    assert half.current_hp == 3570
+    assert full.current_hp == full.max_hp == 7940
+    assert half.current_hp == 3970
 
 
 @pytest.mark.django_db
@@ -224,10 +224,10 @@ def test_archetype_level_hp_gain_migration_preserves_health_ratio(manor_with_use
     mil_half.refresh_from_db()
     civ_full.refresh_from_db()
     civ_zero.refresh_from_db()
-    # 武门客 50 级：1000 + 80*40 + 49*70 = 7630；文门客 50 级：1000 + 80*40 + 49*50 = 6650
-    assert mil_full.current_hp == mil_full.max_hp == 7630
+    # 0101 迁移口径（40 防御系数）：武门客 50 级 7630；文门客 50 级 6650
+    assert mil_full.current_hp == 7630
     assert mil_half.current_hp == 3815
-    assert civ_full.current_hp == civ_full.max_hp == 6650
+    assert civ_full.current_hp == 6650
     assert civ_zero.current_hp == 0
 
     migration.revert_archetype_level_hp_gain(apps, editor)
@@ -237,3 +237,54 @@ def test_archetype_level_hp_gain_migration_preserves_health_ratio(manor_with_use
     assert mil_full.current_hp == 6340
     assert mil_half.current_hp == 3170
     assert civ_full.current_hp == 6340
+
+
+@pytest.mark.django_db
+def test_defense_hp_multiplier_50_migration_preserves_health_ratio(manor_with_user):
+    manor, _ = manor_with_user
+    mil_template = GuestTemplate.objects.create(
+        key="defense_hp_50_mil",
+        name="武门客50血系数迁移",
+        archetype="military",
+        base_hp=1000,
+    )
+    civ_template = GuestTemplate.objects.create(
+        key="defense_hp_50_civ",
+        name="文门客50血系数迁移",
+        archetype="civil",
+        base_hp=1000,
+    )
+    mil_full = Guest.objects.create(manor=manor, template=mil_template, level=50, defense_stat=80)
+    mil_half = Guest.objects.create(manor=manor, template=mil_template, level=50, defense_stat=80)
+    civ_full = Guest.objects.create(manor=manor, template=civ_template, level=50, defense_stat=80)
+    civ_zero = Guest.objects.create(manor=manor, template=civ_template, level=50, defense_stat=80)
+    # 迁移前（40 防御系数）：武 50 级 = 1000 + 80*40 + 49*70 = 7630；文 50 级 = 1000 + 80*40 + 49*50 = 6650
+    Guest.objects.filter(pk=mil_full.pk).update(current_hp=7630)
+    Guest.objects.filter(pk=mil_half.pk).update(current_hp=3815)
+    Guest.objects.filter(pk=civ_full.pk).update(current_hp=6650)
+    Guest.objects.filter(pk=civ_zero.pk).update(current_hp=0, status=GuestStatus.INJURED)
+
+    migration = importlib.import_module("guests.migrations.0115_increase_defense_hp_multiplier_to_50")
+    editor = SimpleNamespace(connection=connection)
+
+    migration.apply_defense_hp_multiplier_50(apps, editor)
+    mil_full.refresh_from_db()
+    mil_half.refresh_from_db()
+    civ_full.refresh_from_db()
+    civ_zero.refresh_from_db()
+    # 迁移后（50 防御系数）：武 50 级 = 8430；文 50 级 = 7450
+    assert mil_full.current_hp == mil_full.max_hp == 8430
+    assert mil_half.current_hp == 4215
+    assert civ_full.current_hp == civ_full.max_hp == 7450
+    assert civ_zero.current_hp == 0
+    assert civ_zero.status == GuestStatus.INJURED
+
+    migration.revert_defense_hp_multiplier_50(apps, editor)
+    mil_full.refresh_from_db()
+    mil_half.refresh_from_db()
+    civ_full.refresh_from_db()
+    civ_zero.refresh_from_db()
+    assert mil_full.current_hp == 7630
+    assert mil_half.current_hp == 3815
+    assert civ_full.current_hp == 6650
+    assert civ_zero.current_hp == 0
