@@ -3192,7 +3192,7 @@ items:
 
   - key: mission_chest_v3_qiannv_youhun
     name: 兰若寺宝箱
-    description: 必得恶人卡×2、经验西瓜×3。有机会获得额外恶人卡×5、宁采臣门客卡（10%，绑定）、《天地无极》秘术（2%，不绑定可交易）、天音古琴、玄冥灯、凤翎扇、天师道袍或赤霞剑。
+    description: 必得恶人卡×2、经验西瓜×2。有机会获得额外恶人卡×5、宁采臣门客卡（10%，绑定）、《天地无极》秘术（2%，不绑定可交易）、天音古琴、玄冥灯、凤翎扇、天师道袍或赤霞剑。
     effect_type: loot_box
     category: chest_supply
     subcategory: mission_chest
@@ -3206,7 +3206,7 @@ items:
       mission_reward_version: 1
       item_rewards:
         - {item_key: villain_card, min_quantity: 2, max_quantity: 2}
-        - {item_key: experience_watermelon, min_quantity: 3, max_quantity: 3}
+        - {item_key: experience_watermelon, min_quantity: 2, max_quantity: 2}
       # 宁采臣门客卡由开箱服务按庄园唯一资格独立判定（10%，绑定；已持有改发经验西瓜×1）；
       # 《天地无极》秘术为不绑定可交易掉落，直接随常规独立随机组每次 2% 判定。
       random_item_groups:
@@ -3223,7 +3223,7 @@ items:
           choices:
             - {item_key: qn_tiandi_book, weight: 1}
         - label: 兰若遗宝
-          chance: 0.03
+          chance: 0.1
           min_quantity: 1
           max_quantity: 1
           choices:
@@ -3231,13 +3231,13 @@ items:
             - {item_key: equip_xuanmingdeng, weight: 1}
             - {item_key: equip_fenglingshan, weight: 1}
         - label: 天师道袍
-          chance: 0.005
+          chance: 0.04
           min_quantity: 1
           max_quantity: 1
           choices:
             - {item_key: equip_tianshidaopao, weight: 1}
         - label: 赤霞剑
-          chance: 0.001
+          chance: 0.02
           min_quantity: 1
           max_quantity: 1
           choices:

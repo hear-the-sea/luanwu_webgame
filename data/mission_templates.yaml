@@ -2000,7 +2000,7 @@ missions:
     enemy_troops: {dao_sheng: 2025, qiang_wang: 1925, arrow_god: 1925, bloodthirsty_cavalry: 1625}
     enemy_technology: {level: 10, guest_level: 100, guest_bonus: 0.35}
     entry_cost: {}
-    drop_table: {silver: 120000, mission_chest_v3_qiannv_youhun: 1}
+    drop_table: {silver: 80000, mission_chest_v3_qiannv_youhun: 1}
     base_travel_time: 1200
     daily_limit: 3
     mission_card_daily_limit: 3

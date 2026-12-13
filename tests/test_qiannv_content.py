@@ -32,7 +32,7 @@ def test_qiannv_content_sync_and_skill_book(tmp_path, settings, manor_with_user)
     mission = MissionTemplate.objects.get(key="qiannv_youhun")
     rescue = rescue_mission(mission)
     assert mission.pk == rescue.pk
-    assert mission.drop_table == {"silver": 120000, "mission_chest_v3_qiannv_youhun": 1}
+    assert mission.drop_table == {"silver": 80000, "mission_chest_v3_qiannv_youhun": 1}
     assert mission.daily_limit == mission.mission_card_daily_limit == 3
     assert rescue.enemy_technology["guest_bonus"] > mission.enemy_technology["guest_bonus"]
     assert sum(rescue.enemy_troops.values()) > sum(mission.enemy_troops.values())
@@ -181,6 +181,26 @@ def test_qiannv_content_sync_and_skill_book(tmp_path, settings, manor_with_user)
     assert chixia_gear.extra_stats == {"hp": 180, "force": 62, "intellect": 24, "defense": 20}
     assert (chixia_affix.effect_payload["intellect"], chixia_affix.effect_payload["defense"]) == (20, 16)
     assert (wearer.force, wearer.intellect, wearer.defense_stat, wearer.agility) == (204, 112, 112, 68)
+
+    # 验证 0362 迁移同步更新任务银两与兰若寺宝箱掉率。
+    rebalance_362 = import_module("gameplay.migrations.0362_qiannv_drop_rate_rebalance").sync_qiannv_drop_rate_rebalance
+    MissionTemplate.objects.filter(key="qiannv_youhun").update(
+        drop_table={"silver": 120000, "mission_chest_v3_qiannv_youhun": 1}
+    )
+    ItemTemplate.objects.filter(key="mission_chest_v3_qiannv_youhun").update(
+        description="旧宝箱说明",
+        effect_payload={"mission_reward_version": 1, "item_rewards": [], "random_item_groups": []},
+    )
+    rebalance_362(apps, SimpleNamespace(connection=connection))
+    mission.refresh_from_db()
+    chest_tpl = ItemTemplate.objects.get(key="mission_chest_v3_qiannv_youhun")
+    assert mission.drop_table == {"silver": 80000, "mission_chest_v3_qiannv_youhun": 1}
+    assert "经验西瓜×2" in chest_tpl.description
+    groups = {g["label"]: g["chance"] for g in chest_tpl.effect_payload["random_item_groups"]}
+    assert groups["兰若遗宝"] == 0.1
+    assert groups["天师道袍"] == 0.04
+    assert groups["赤霞剑"] == 0.02
+    assert groups["天地无极秘术"] == 0.02
     assert chixia.image.storage.exists(chixia.image.name)
     assert bound_stock.quantity == 4 and bound_stock.bound_quantity == 0
     assert "八个纸人" in mission.description
