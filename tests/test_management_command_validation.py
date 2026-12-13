@@ -218,7 +218,7 @@ def test_default_mission_templates_define_junior_mission_tiering():
         },
         "jingyanggang": {
             "difficulty": "junior",
-            "enemy_technology": {"level": 1, "guest_level": 8, "guest_bonus": 0.0},
+            "enemy_technology": {"level": 2, "guest_level": 15, "guest_bonus": 0.0},
         },
         "wulongshan": {
             "difficulty": "junior",

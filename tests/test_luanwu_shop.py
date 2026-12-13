@@ -33,6 +33,7 @@ def test_luanwu_shop_page_shows_products_and_warehouse_coin_balance(django_user_
     coin = _create_item_template("chunqiu_coin", "春秋币", effect_type=ItemTemplate.EffectType.RESOURCE)
     _create_item_template("fangdajing", "放大镜")
     _create_item_template("mission_card", "任务卡")
+    _create_item_template("biwu_zhaoqin_ticket", "比武招亲门票", effect_type=ItemTemplate.EffectType.RESOURCE)
     _create_item_template("recruitment_card", "招募卡")
     _create_item_template("recruitment_speedup_card", "招募加速卡")
     _create_item_template("action_point_potion", "行动力药水", is_usable=True)
@@ -49,13 +50,14 @@ def test_luanwu_shop_page_shows_products_and_warehouse_coin_balance(django_user_
 
     assert response.status_code == second_page.status_code == 200
     assert response.context["chunqiu_coin_quantity"] == 12
-    assert len(response.context["luanwu_shop_products"]) == 15
-    assert len(second_page.context["luanwu_shop_products"]) == 15
+    assert len(response.context["luanwu_shop_products"]) == 16
+    assert len(second_page.context["luanwu_shop_products"]) == 16
     first_body = response.content.decode()
     second_body = second_page.content.decode()
     assert "乱舞商城" in first_body
     assert "放大镜" in first_body
     assert "任务卡" in first_body
+    assert "比武招亲门票" in first_body
     assert "招募卡" in first_body
     assert "招募加速卡" in first_body
     assert "行动力药水" in first_body
@@ -106,6 +108,26 @@ def test_luanwu_shop_recruitment_card_purchase_grants_two_cards_per_coin(django_
     assert result["granted_items"] == {"recruitment_card": 2}
     assert InventoryItem.objects.get(manor=manor, template=coin).quantity == 1
     assert InventoryItem.objects.get(manor=manor, template=recruitment_card).quantity == 2
+
+
+@pytest.mark.django_db
+def test_luanwu_shop_biwu_zhaoqin_ticket_purchase_grants_one_per_coin(django_user_model):
+    user = django_user_model.objects.create_user(username="luanwu_shop_biwu_ticket", password="pass123")
+    manor = ensure_manor(user)
+    coin = _create_item_template("chunqiu_coin", "春秋币", effect_type=ItemTemplate.EffectType.RESOURCE)
+    ticket = _create_item_template(
+        "biwu_zhaoqin_ticket",
+        "比武招亲门票",
+        effect_type=ItemTemplate.EffectType.RESOURCE,
+    )
+    InventoryItem.objects.create(manor=manor, template=coin, quantity=3)
+
+    result = luanwu_shop.purchase_luanwu_shop_item(manor, "biwu_zhaoqin_ticket")
+
+    assert result["total_cost"] == 1
+    assert result["granted_items"] == {"biwu_zhaoqin_ticket": 1}
+    assert InventoryItem.objects.get(manor=manor, template=coin).quantity == 2
+    assert InventoryItem.objects.get(manor=manor, template=ticket).quantity == 1
 
 
 @pytest.mark.django_db
@@ -416,3 +438,119 @@ def test_luanwu_shop_checks_currency_before_random_blueprint_selection(django_us
         )
 
     assert called is False
+
+
+@pytest.mark.django_db
+def test_edward_guest_scrolls_and_0350_migration_are_idempotent_and_reversible():
+    from importlib import import_module
+    from pathlib import Path
+    from types import SimpleNamespace
+
+    from django.apps import apps
+    from django.db import connection
+
+    from core.game_data.item_catalog import load_item_templates_payload
+
+    migration_350 = import_module("gameplay.migrations.0350_rebalance_edward_scroll_gold_bars")
+    data_dir = Path(__file__).resolve().parents[1] / "data"
+    items_by_key = {row["key"]: row for row in load_item_templates_payload(data_dir / "item_templates.yaml")["items"]}
+
+    for key, spec in migration_350.EDWARD_SCROLL_UPDATES.items():
+        yaml_item = items_by_key[key]
+        assert yaml_item["description"] == spec["description"]
+        assert yaml_item["effect_payload"]["required_items"]["gold_bar"] == spec["gold_bar"]
+        assert yaml_item["effect_payload"]["confirm_text"] == spec["confirm_text"]
+
+    assert migration_350.EDWARD_SCROLL_UPDATES["edward_blue_guest_scroll"]["gold_bar"] == 30
+    assert migration_350.EDWARD_SCROLL_UPDATES["edward_purple_guest_scroll"]["gold_bar"] == 80
+
+    blue, _ = ItemTemplate.objects.update_or_create(
+        key="edward_blue_guest_scroll",
+        defaults={
+            "name": "蓝色爱德华召唤卷轴",
+            "description": migration_350.PREVIOUS_EDWARD_SCROLL_UPDATES["edward_blue_guest_scroll"]["description"],
+            "effect_type": ItemTemplate.EffectType.TOOL,
+            "rarity": "blue",
+            "price": 2000000,
+            "is_usable": True,
+            "image": "items/keep_edward_blue.webp",
+            "effect_payload": {
+                "action": "summon_guest",
+                "required_items": {"gold_bar": 50},
+                "confirm_title": "使用确认",
+                "confirm_text": migration_350.PREVIOUS_EDWARD_SCROLL_UPDATES["edward_blue_guest_scroll"][
+                    "confirm_text"
+                ],
+                "confirm_ok_text": "确认使用",
+                "choices": [{"template_key": "orig_edward_blue", "weight": 100}],
+            },
+        },
+    )
+    purple, _ = ItemTemplate.objects.update_or_create(
+        key="edward_purple_guest_scroll",
+        defaults={
+            "name": "紫色爱德华召唤卷轴",
+            "description": migration_350.PREVIOUS_EDWARD_SCROLL_UPDATES["edward_purple_guest_scroll"]["description"],
+            "effect_type": ItemTemplate.EffectType.TOOL,
+            "rarity": "purple",
+            "price": 3500000,
+            "is_usable": True,
+            "image": "items/keep_edward_purple.webp",
+            "effect_payload": {
+                "action": "summon_guest",
+                "required_items": {"gold_bar": 150},
+                "confirm_title": "使用确认",
+                "confirm_text": migration_350.PREVIOUS_EDWARD_SCROLL_UPDATES["edward_purple_guest_scroll"][
+                    "confirm_text"
+                ],
+                "confirm_ok_text": "确认使用",
+                "choices": [{"template_key": "orig_edward_purple", "weight": 100}],
+            },
+        },
+    )
+    unrelated = ItemTemplate.objects.create(
+        key="unrelated_0350_scroll",
+        name="保留卷轴",
+        description="原样保留",
+        effect_type=ItemTemplate.EffectType.TOOL,
+        effect_payload={"action": "summon_guest", "required_items": {"gold_bar": 99}},
+    )
+
+    schema = SimpleNamespace(connection=connection)
+    for _ in range(2):
+        migration_350.apply_edward_scroll_gold_bars(apps, schema)
+
+    blue.refresh_from_db()
+    purple.refresh_from_db()
+    unrelated.refresh_from_db()
+    assert blue.description == migration_350.EDWARD_SCROLL_UPDATES["edward_blue_guest_scroll"]["description"]
+    assert blue.effect_payload["required_items"] == {"gold_bar": 30}
+    assert blue.effect_payload["confirm_text"] == (
+        migration_350.EDWARD_SCROLL_UPDATES["edward_blue_guest_scroll"]["confirm_text"]
+    )
+    assert blue.effect_payload["choices"] == [{"template_key": "orig_edward_blue", "weight": 100}]
+    assert blue.image.name == "items/keep_edward_blue.webp"
+    assert purple.description == migration_350.EDWARD_SCROLL_UPDATES["edward_purple_guest_scroll"]["description"]
+    assert purple.effect_payload["required_items"] == {"gold_bar": 80}
+    assert purple.effect_payload["confirm_text"] == (
+        migration_350.EDWARD_SCROLL_UPDATES["edward_purple_guest_scroll"]["confirm_text"]
+    )
+    assert purple.effect_payload["choices"] == [{"template_key": "orig_edward_purple", "weight": 100}]
+    assert purple.image.name == "items/keep_edward_purple.webp"
+    assert unrelated.effect_payload == {"action": "summon_guest", "required_items": {"gold_bar": 99}}
+
+    migration_350.revert_edward_scroll_gold_bars(apps, schema)
+    blue.refresh_from_db()
+    purple.refresh_from_db()
+    assert blue.description == migration_350.PREVIOUS_EDWARD_SCROLL_UPDATES["edward_blue_guest_scroll"]["description"]
+    assert blue.effect_payload["required_items"] == {"gold_bar": 50}
+    assert blue.effect_payload["confirm_text"] == (
+        migration_350.PREVIOUS_EDWARD_SCROLL_UPDATES["edward_blue_guest_scroll"]["confirm_text"]
+    )
+    assert (
+        purple.description == migration_350.PREVIOUS_EDWARD_SCROLL_UPDATES["edward_purple_guest_scroll"]["description"]
+    )
+    assert purple.effect_payload["required_items"] == {"gold_bar": 150}
+    assert purple.effect_payload["confirm_text"] == (
+        migration_350.PREVIOUS_EDWARD_SCROLL_UPDATES["edward_purple_guest_scroll"]["confirm_text"]
+    )

@@ -73,7 +73,11 @@ from gameplay.services.virtual_player_core.reference_snapshots import (
 from gameplay.services.virtual_player_core.safety_metrics import MAINTENANCE_ATTEMPT_METRIC, record_safety_heartbeat
 from gameplay.services.virtual_player_core.safety_preflight import SafetyWritePreflightResult
 from gameplay.services.virtual_player_core.safety_provider import HARD_VIOLATION_METRIC_NAME, SafetyProviderError
-from gameplay.services.virtual_player_core.virtual_candidate_pools import build_virtual_skill_learning_candidates
+from gameplay.services.virtual_player_core.virtual_candidate_pools import (
+    VIRTUAL_TROOP_BATCH_MAX_QUANTITY,
+    VIRTUAL_TROOP_BATCH_MIN_QUANTITY,
+    build_virtual_skill_learning_candidates,
+)
 from gameplay.services.virtual_player_core.virtual_candidate_pools import (
     build_virtual_troop_candidates as build_virtual_troop_candidates_real,
 )
@@ -3036,6 +3040,7 @@ def test_v2_troop_recruitment_commits_audit_without_scheduling_celery(
     troops_after = dict(domain_after["troops"])
     assert result.outcome is MaintenanceOutcome.APPLIED
     assert result.action_kind == "troop_recruitment"
+    assert VIRTUAL_TROOP_BATCH_MIN_QUANTITY <= quote.quantity <= VIRTUAL_TROOP_BATCH_MAX_QUANTITY
     assert result.shadow_cost["troop_batch_quantity"] == quote.quantity
     assert result.shadow_cost["troop_batch_grain_cost"] == quote.virtual_grain_cost
     assert result.shadow_cost["troop_batch_silver_cost"] == quote.virtual_silver_cost
@@ -3144,6 +3149,133 @@ def test_troop_grain_recheck_rejects_consumed_budget_without_domain_writes(
     assert active_v2_profile.maintenance_sequence == 0
     monkeypatch.setattr(maintenance, "_remaining_virtual_troop_grain_budget", original)
     assert maintenance.execute_virtual_player_v2_maintenance_plan(plan).outcome is MaintenanceOutcome.APPLIED
+
+
+@pytest.mark.django_db
+def test_scheduled_troop_recruitment_is_capped_at_once_per_cycle_even_with_abundant_resources(
+    active_v2_profile, permissive_reference, monkeypatch
+) -> None:
+    initial_plan = _prepare_troop_recruitment_plan(active_v2_profile, monkeypatch)
+    assert initial_plan.troop_recruitment_quote is not None
+    assert (
+        VIRTUAL_TROOP_BATCH_MIN_QUANTITY
+        <= initial_plan.troop_recruitment_quote.quantity
+        <= VIRTUAL_TROOP_BATCH_MAX_QUANTITY
+    )
+
+    first = maintenance.maintain_virtual_player_v2(
+        active_v2_profile.id,
+        trigger=MaintenanceTrigger.SCHEDULED,
+        operation_id="troop-cycle-cap-first",
+        now=FIXED_NOW,
+    )
+    assert first.outcome is MaintenanceOutcome.APPLIED, first.reason
+    assert first.action_kind == "troop_recruitment"
+    assert (
+        VIRTUAL_TROOP_BATCH_MIN_QUANTITY
+        <= first.shadow_cost["troop_batch_quantity"]
+        <= VIRTUAL_TROOP_BATCH_MAX_QUANTITY
+    )
+
+    cycle = BotMaintenanceCycle.objects.get(profile=active_v2_profile, status=BotMaintenanceCycle.Status.OPEN)
+    assert "troop_recruitment" in (cycle.covered_action_kinds or [])
+    assert int((cycle.payload or {}).get("action_kind_counts", {}).get("troop_recruitment", 0)) == 1
+    troops_after_first = dict(
+        PlayerTroop.objects.filter(manor_id=active_v2_profile.manor_id).values_list("troop_template__key", "count")
+    )
+
+    second_at = cycle.next_slot_due_at
+    assert second_at is not None
+    record_safety_heartbeat("safety_monitor", now=second_at)
+    second_plan = maintenance.build_virtual_player_v2_maintenance_plan(
+        active_v2_profile.id,
+        trigger=MaintenanceTrigger.SCHEDULED,
+        now=second_at,
+        _cycle_covered_action_kinds=tuple(cycle.covered_action_kinds or ()),
+        _cycle_action_kind_counts=tuple(sorted(((cycle.payload or {}).get("action_kind_counts") or {}).items())),
+        _scheduled_cycle_slot_due=True,
+    )
+    assert second_plan.action_kind != "troop_recruitment"
+    assert second_plan.troop_candidate_rejections
+    assert all(reason == "troop_cycle_limit_reached" for _cls, reason in second_plan.troop_candidate_rejections)
+
+    second = maintenance.maintain_virtual_player_v2(
+        active_v2_profile.id,
+        trigger=MaintenanceTrigger.SCHEDULED,
+        operation_id="troop-cycle-cap-second",
+        now=second_at,
+    )
+    assert second.action_kind != "troop_recruitment"
+    assert (
+        dict(
+            PlayerTroop.objects.filter(manor_id=active_v2_profile.manor_id).values_list("troop_template__key", "count")
+        )
+        == troops_after_first
+    )
+    assert (
+        BotMaintenanceAttempt.objects.filter(cycle=cycle, action_kind="troop_recruitment", outcome="applied").count()
+        == 1
+    )
+
+    # Opening the next cycle restores the single troop recruitment slot.
+    BotMaintenanceCycle.objects.filter(pk=cycle.pk).update(status=BotMaintenanceCycle.Status.COMPLETED)
+    next_cycle_at = second_at + timedelta(hours=24)
+    BotProfile.objects.filter(pk=active_v2_profile.id).update(next_growth_at=next_cycle_at - timedelta(minutes=1))
+    record_safety_heartbeat("safety_monitor", now=next_cycle_at)
+    next_cycle_result = maintenance.maintain_virtual_player_v2(
+        active_v2_profile.id,
+        trigger=MaintenanceTrigger.SCHEDULED,
+        operation_id="troop-cycle-cap-next-cycle",
+        now=next_cycle_at,
+    )
+    assert next_cycle_result.outcome is MaintenanceOutcome.APPLIED, next_cycle_result.reason
+    assert next_cycle_result.action_kind == "troop_recruitment"
+    assert (
+        VIRTUAL_TROOP_BATCH_MIN_QUANTITY
+        <= next_cycle_result.shadow_cost["troop_batch_quantity"]
+        <= VIRTUAL_TROOP_BATCH_MAX_QUANTITY
+    )
+
+
+@pytest.mark.django_db
+def test_troop_executor_lock_recheck_rejects_second_recruitment_in_same_cycle(
+    active_v2_profile, permissive_reference, monkeypatch
+) -> None:
+    _prepare_troop_recruitment_plan(active_v2_profile, monkeypatch)
+    plan = maintenance.build_virtual_player_v2_maintenance_plan(
+        active_v2_profile.id,
+        trigger=MaintenanceTrigger.SCHEDULED,
+        now=FIXED_NOW,
+        _scheduled_cycle_slot_due=True,
+    )
+    assert plan.action_kind == "troop_recruitment"
+    before = _troop_domain_state(plan)
+    cycle = BotMaintenanceCycle.objects.create(
+        profile=active_v2_profile,
+        cycle_id=f"vp-cycle-{active_v2_profile.id}-1",
+        trigger=BotMaintenanceCycle.Trigger.SCHEDULED,
+        status=BotMaintenanceCycle.Status.OPEN,
+        cycle_ordinal=1,
+        max_actions=16,
+        action_ordinal=1,
+        covered_action_kinds=["troop_recruitment"],
+        payload={"action_kind_counts": {"troop_recruitment": 1}},
+        started_at=FIXED_NOW - timedelta(minutes=20),
+        next_slot_due_at=FIXED_NOW - timedelta(minutes=1),
+        next_decision_at=FIXED_NOW - timedelta(minutes=1),
+    )
+
+    with pytest.raises(maintenance._V2MaintenanceCandidateRejected) as exc_info:
+        maintenance.execute_virtual_player_v2_maintenance_plan(
+            plan,
+            _scheduled_cycle_id=cycle.cycle_id,
+            _locked_scheduled_cycle=cycle,
+        )
+
+    assert exc_info.value.reason == "troop_cycle_limit_reached"
+    assert _troop_domain_state(plan) == before
+    active_v2_profile.refresh_from_db()
+    assert active_v2_profile.maintenance_sequence == 0
 
 
 @pytest.mark.django_db

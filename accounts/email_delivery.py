@@ -17,6 +17,7 @@ from .email_quota import (
 )
 from .email_verification import EmailVerificationDeliveryError, send_email_verification_message
 from .models import EmailVerificationDelivery, User
+from .password_reset import is_password_reset_url_valid_for_user, send_password_reset_message
 
 logger = logging.getLogger(__name__)
 
@@ -32,6 +33,7 @@ class _DeliverySnapshot:
     delivery_id: int
     user_id: int
     email: str
+    purpose: str
     provider: str
     verification_url: str
     fallback_used: bool
@@ -43,11 +45,13 @@ def create_email_verification_delivery(
     user: User,
     reservation: EmailSendReservation,
     verification_url: str,
+    purpose: str = EmailVerificationDelivery.Purpose.EMAIL_VERIFICATION,
 ) -> EmailVerificationDelivery:
-    """Persist one logical verification email inside the caller's transaction."""
+    """Persist one logical transactional email inside the caller's transaction."""
 
     return EmailVerificationDelivery.objects.create(
         user=user,
+        purpose=purpose,
         provider=reservation.provider,
         verification_url=verification_url,
         quota_month=reservation.month,
@@ -179,6 +183,7 @@ def _claim_delivery(delivery_id: int, *, now: datetime) -> _DeliverySnapshot | N
             delivery_id=delivery.id,
             user_id=delivery.user_id,
             email=str(delivery.user.email or ""),
+            purpose=delivery.purpose,
             provider=provider,
             verification_url=delivery.verification_url,
             fallback_used=fallback_used,
@@ -276,6 +281,27 @@ def _mark_delivery_error(
     return bool(updated)
 
 
+def _mark_abandoned(
+    snapshot: _DeliverySnapshot,
+    *,
+    error_code: str,
+    error_message: str,
+    now: datetime,
+) -> None:
+    EmailVerificationDelivery.objects.filter(
+        pk=snapshot.delivery_id,
+        status=EmailVerificationDelivery.Status.PROCESSING,
+        attempts=snapshot.attempts,
+    ).update(
+        status=EmailVerificationDelivery.Status.FAILED,
+        lease_until=None,
+        next_attempt_at=None,
+        last_error_code=error_code,
+        last_error=error_message[:4000],
+        updated_at=now,
+    )
+
+
 def process_email_verification_delivery(delivery_id: int) -> bool:
     """Deliver one outbox row, with one safe provider failover opportunity."""
 
@@ -286,28 +312,48 @@ def process_email_verification_delivery(delivery_id: int) -> bool:
 
     while True:
         user = User.objects.filter(pk=snapshot.user_id).first()
-        if user is None or user.email_verified or user.is_active:
-            # A verified/activated account no longer needs this message. Marking it
-            # failed avoids endless retries while retaining the audit record.
-            EmailVerificationDelivery.objects.filter(
-                pk=snapshot.delivery_id,
-                status=EmailVerificationDelivery.Status.PROCESSING,
-                attempts=snapshot.attempts,
-            ).update(
-                status=EmailVerificationDelivery.Status.FAILED,
-                lease_until=None,
-                last_error_code="user_no_longer_pending",
-                last_error="user is already active or email-verified",
-                updated_at=timezone.now(),
+        if snapshot.purpose == EmailVerificationDelivery.Purpose.EMAIL_VERIFICATION:
+            if user is None or user.email_verified or user.is_active:
+                # A verified/activated account no longer needs this message. Marking it
+                # failed avoids endless retries while retaining the audit record.
+                _mark_abandoned(
+                    snapshot,
+                    error_code="user_no_longer_pending",
+                    error_message="user is already active or email-verified",
+                    now=timezone.now(),
+                )
+                return False
+        elif snapshot.purpose == EmailVerificationDelivery.Purpose.PASSWORD_RESET:
+            if user is None or not is_password_reset_url_valid_for_user(snapshot.verification_url, user):
+                _mark_abandoned(
+                    snapshot,
+                    error_code="password_reset_no_longer_valid",
+                    error_message="password reset link or user state is no longer valid",
+                    now=timezone.now(),
+                )
+                return False
+        else:
+            _mark_abandoned(
+                snapshot,
+                error_code="unsupported_purpose",
+                error_message=f"unsupported email delivery purpose: {snapshot.purpose}",
+                now=timezone.now(),
             )
             return False
 
         try:
-            send_email_verification_message(
-                user=user,
-                verification_url_value=snapshot.verification_url,
-                provider=snapshot.provider,
-            )
+            if snapshot.purpose == EmailVerificationDelivery.Purpose.PASSWORD_RESET:
+                send_password_reset_message(
+                    user=user,
+                    reset_url_value=snapshot.verification_url,
+                    provider=snapshot.provider,
+                )
+            else:
+                send_email_verification_message(
+                    user=user,
+                    verification_url_value=snapshot.verification_url,
+                    provider=snapshot.provider,
+                )
         except EmailVerificationDeliveryError as exc:
             if exc.can_failover and not snapshot.fallback_used:
                 fallback_result = _switch_to_fallback_provider(
@@ -322,6 +368,7 @@ def process_email_verification_delivery(delivery_id: int) -> bool:
                         delivery_id=snapshot.delivery_id,
                         user_id=snapshot.user_id,
                         email=snapshot.email,
+                        purpose=snapshot.purpose,
                         provider=fallback_provider,
                         verification_url=snapshot.verification_url,
                         fallback_used=True,
@@ -330,8 +377,9 @@ def process_email_verification_delivery(delivery_id: int) -> bool:
                     continue
             _mark_delivery_error(snapshot, exc, now=timezone.now())
             logger.warning(
-                "Email verification delivery did not complete: delivery_id=%s provider=%s code=%s",
+                "Account email delivery did not complete: delivery_id=%s purpose=%s provider=%s code=%s",
                 snapshot.delivery_id,
+                snapshot.purpose,
                 snapshot.provider,
                 exc.code,
                 exc_info=True,
@@ -340,16 +388,18 @@ def process_email_verification_delivery(delivery_id: int) -> bool:
 
         if not _mark_sent(snapshot, now=timezone.now()):
             logger.warning(
-                "Email verification delivery completion ignored because claim was superseded: "
-                "delivery_id=%s provider=%s attempts=%s",
+                "Account email delivery completion ignored because claim was superseded: "
+                "delivery_id=%s purpose=%s provider=%s attempts=%s",
                 snapshot.delivery_id,
+                snapshot.purpose,
                 snapshot.provider,
                 snapshot.attempts,
             )
             return False
         logger.info(
-            "Email verification delivery completed: delivery_id=%s provider=%s attempts=%s",
+            "Account email delivery completed: delivery_id=%s purpose=%s provider=%s attempts=%s",
             snapshot.delivery_id,
+            snapshot.purpose,
             snapshot.provider,
             snapshot.attempts,
         )

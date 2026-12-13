@@ -653,6 +653,18 @@ def _ordinary_cycle_coverage_kind(action_kind: str) -> str:
     return str(action_kind)
 
 
+def _troop_recruitment_cycle_count(
+    *,
+    covered_action_kinds: Sequence[str] = (),
+    action_kind_counts: Mapping[str, int] | Sequence[tuple[str, int]] = (),
+) -> int:
+    """Return the committed troop recruitment count recorded in the current cycle."""
+    counts = dict(action_kind_counts) if action_kind_counts else {}
+    recorded_count = max(0, int(counts.get("troop_recruitment", 0) or 0))
+    covered_flag = 1 if "troop_recruitment" in covered_action_kinds else 0
+    return max(recorded_count, covered_flag)
+
+
 _SCHEDULED_PLANNING_PROFILE_ERRORS = (
     DevelopmentPlanError,
     MaintenanceRuleError,

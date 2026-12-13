@@ -1,5 +1,5 @@
 # 紫色品质装备
-# 条目数：73（由 data/item_templates.yaml 索引自动聚合加载）
+# 条目数：75（由 data/item_templates.yaml 索引自动聚合加载）
 
 items:
   - key: equip_qilinkui
@@ -1276,6 +1276,27 @@ items:
       defense: 10
       agility: 9
 
+  - key: equip_jiguanxiong
+    name: 机关熊
+    description: 蜀中工匠依照山中黑熊制作，内藏齿轮发条，力大无穷。
+    effect_type: equip_device
+    category: equipment
+    subcategory: equip_device
+    rarity: purple
+    tradeable: true
+    price: 16000
+    storage_space: 150
+    image: equip_jiguanxiong.png
+    effect_payload:
+      troop_stat_bonus:
+        quan:
+          attack_pct: 0.01
+      required_level: 50
+      hp: 390
+      force: 26
+      defense: 13
+      agility: 7
+
   - key: equip_muniuliuma
     name: 木牛流马
     description: 诸葛武侯北伐时所创，不食草料而能行走，曾运粮于蜀道险峻之处。
@@ -1486,3 +1507,22 @@ items:
       agility: 16
       troop_capacity: 26
       required_level: 60
+
+  - key: equip_tianshidaopao
+    name: 天师道袍
+    description: 衣襟内侧以朱砂书满镇邪符，袖口还留着兰若寺的雨痕。
+    effect_type: equip_armor
+    category: equipment
+    subcategory: equip_armor
+    rarity: purple
+    tradeable: true
+    price: 17000
+    storage_space: 150
+    image: equip_tianjidaopao.png
+    effect_payload:
+      required_level: 55
+      hp: 500
+      defense: 39
+      intellect: 18
+      agility: 6
+      troop_capacity: 7

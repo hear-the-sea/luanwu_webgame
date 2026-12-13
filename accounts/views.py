@@ -20,6 +20,7 @@ from core.utils.rate_limit import rate_limit_redirect
 from gameplay.models import Manor
 from gameplay.services.manor.core import ManorNameConflictError
 
+from .backends import resolve_login_throttle_username
 from .email_delivery import create_email_verification_delivery
 from .email_providers import EMAIL_PROVIDER_RESEND, alternate_email_provider
 from .email_quota import (
@@ -92,7 +93,7 @@ class LoginView(DjangoLoginView):
         """检查是否被锁定"""
         username_hint = None
         if request.method == "POST":
-            username_hint = (request.POST.get("username", "") or "").strip() or None
+            username_hint = resolve_login_throttle_username(request.POST.get("username", ""))
         is_locked, _remaining = check_login_attempts(request, username_hint)
         if is_locked:
             # 安全修复：使用模糊的提示信息，不泄露精确的锁定时间
@@ -102,16 +103,19 @@ class LoginView(DjangoLoginView):
 
     def form_valid(self, form):
         # 登录成功只清理用户名桶；IP 桶保留共享出口上的整体攻击信号。
-        username = form.cleaned_data.get("username", "")
-        clear_login_attempts(self.request, username, clear_ip=False)
+        user = form.get_user()
+        raw_identifier = getattr(user, "username", "") or form.cleaned_data.get("username", "")
+        throttle_username = resolve_login_throttle_username(raw_identifier)
+        clear_login_attempts(self.request, throttle_username, clear_ip=False)
         messages.success(self.request, "欢迎回来，领主大人！")
         return super().form_valid(form)
 
     def form_invalid(self, form):
         # 登录失败，记录尝试次数（基于 IP + 用户名双重限制）
-        username = form.cleaned_data.get("username", "")
-        record_failed_attempt(self.request, username)
-        is_locked, _remaining = check_login_attempts(self.request, username)
+        raw_identifier = form.cleaned_data.get("username") or self.request.POST.get("username", "")
+        throttle_username = resolve_login_throttle_username(raw_identifier)
+        record_failed_attempt(self.request, throttle_username)
+        is_locked, _remaining = check_login_attempts(self.request, throttle_username)
         if not is_locked:
             messages.warning(self.request, "用户名或密码错误，请重试")
         else:

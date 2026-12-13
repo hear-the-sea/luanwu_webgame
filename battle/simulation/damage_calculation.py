@@ -516,6 +516,7 @@ def calculate_attack_damage(
     enable_siege_damage_bonus: bool = True,
     battle_engine_version: str = CURRENT_BATTLE_ENGINE_VERSION,
     damage_component: Literal["combined", "burst"] = "combined",
+    direct_multiplier: float = 1.0,
 ) -> _DamageCalculation:
     """
     计算本次命中对目标造成的最终伤害。
@@ -674,7 +675,7 @@ def calculate_attack_damage(
     damage = _apply_final_damage_modifiers(
         actor,
         target,
-        damage,
+        damage * direct_multiplier,
         round_priority=round_priority,
         troop_damage_multiplier=troop_damage_multiplier,
         enable_siege_damage_bonus=enable_siege_damage_bonus,
@@ -687,7 +688,7 @@ def calculate_attack_damage(
         noncrit_final = _apply_final_damage_modifiers(
             actor,
             target,
-            noncritical_burst_damage,
+            noncritical_burst_damage * direct_multiplier,
             round_priority=round_priority,
             troop_damage_multiplier=troop_damage_multiplier,
             enable_siege_damage_bonus=enable_siege_damage_bonus,

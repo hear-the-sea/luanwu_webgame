@@ -7,6 +7,8 @@ from __future__ import annotations
 import random
 from typing import TYPE_CHECKING, Any, Literal, cast
 
+import battle.simulation.qiannv as qiannv
+
 from ..passive_effects import consume_pending_extra_target_true_damage
 from ..passives import run_passives_for_timing
 from ..random_context import (
@@ -323,6 +325,7 @@ def _perform_single_attack(
     attack_phase: Literal["burst", "normal"] | None = None,
     finalize_action: bool = True,
     run_actor_attack_passives: bool = True,
+    qn_action: dict[str, Any] | None = None,
 ) -> dict[str, Any] | None:
     """
     执行一次攻击（可能包含多目标技能）。
@@ -376,8 +379,20 @@ def _perform_single_attack(
 
     action_logs: list[AttackLogEntry] = []
     actor_defeated = False
-    for idx, current_target in enumerate(selection.engaged_targets):
-        passive_events_before: list[dict[str, Any]] = []
+    actor_team = attacker_team if actor.side == "attacker" else defender_team
+    if qn_action is None:
+        qn_action = {}
+    segment_events: list[dict[str, Any]] = []
+    qiannv.begin_segment(actor, actor_team, selection.skills, qn_action, segment_events)
+    for idx, original_target in enumerate(selection.engaged_targets):
+        # 群攻较早的一段可能已令替人挡刀的燕赤霞阵亡。
+        if original_target.hp <= 0 and qn_action.get("guards"):
+            continue
+        passive_events_before: list[dict[str, Any]] = segment_events if idx == 0 else []
+        current_target = qiannv.redirect_target(original_target, opposing_team, rng, qn_action)
+        if current_target is not original_target:
+            passive_events_before.append(qiannv.guard_event(current_target, original_target))
+            selection.engaged_targets[idx] = current_target
         if run_actor_attack_passives:
             run_passives_for_timing(
                 "attack_before",
@@ -444,6 +459,7 @@ def _perform_single_attack(
             enable_siege_damage_bonus=battle_engine_version in GROUPED_ATTACK_ENGINE_VERSIONS,
             battle_engine_version=battle_engine_version,
             damage_component="burst" if attack_phase == "burst" else "combined",
+            direct_multiplier=qiannv.direct_multiplier(qn_action, selection.skills, current_target),
         )
 
         damage_to_apply: int | float = damage_calc.damage
@@ -470,7 +486,6 @@ def _perform_single_attack(
                     }
                 )
 
-        actor_team = attacker_team if actor.side == "attacker" else defender_team
         ranged_attack = is_ranged_attack(actor, round_priority)
         escort_events: list[dict[str, Any]] = []
         escort_protector: Combatant | None = None
@@ -505,10 +520,13 @@ def _perform_single_attack(
         damage_contract = _read_damage_contract(applied, current_target)
         reflect_applied_damage, reflect_overkill_damage = _read_secondary_damage(applied, "reflect")
         counter_applied_damage, counter_overkill_damage = _read_secondary_damage(applied, "counter")
+        qiannv.tree_drain(actor, damage_contract["applied_damage"], escort_events)
         actor_state = snapshot_unit_state(actor)
         target_state = snapshot_unit_state(current_target)
         actor_defeated = actor_defeated or applied.actor_defeated
         passive_events_after: list[dict[str, Any]] = list(escort_events)
+        if current_target is not original_target:
+            qiannv.gain_sword_qi(current_target, damage_contract["applied_damage"], passive_events_after)
         passive_events_after.extend(
             record_pavilion_escort_after_hit(
                 current_target,
@@ -759,10 +777,12 @@ def _perform_guest_attack(
             )
         )
 
+    qn_action: dict[str, Any] = {}
+    opposing_team = defender_team if actor.side == "attacker" else attacker_team
     run_passives_for_timing(
         "attack_before",
         actor=actor,
-        target=active_selection.engaged_targets[0],
+        target=qiannv.redirect_target(active_selection.engaged_targets[0], opposing_team, rng, qn_action),
         attacker_team=attacker_team,
         defender_team=defender_team,
         round_no=actor.current_round,
@@ -785,6 +805,7 @@ def _perform_guest_attack(
             round_priority,
             battle_engine_version=battle_engine_version,
             selection=active_selection,
+            qn_action=qn_action,
             attack_phase="burst" if is_burst_phase else "normal",
             finalize_action=False,
             run_actor_attack_passives=False,
@@ -807,7 +828,6 @@ def _perform_guest_attack(
 
     last_segment = primary
     last_target = active_selection.engaged_targets[0]
-    opposing_team = defender_team if actor.side == "attacker" else attacker_team
     if is_burst_phase and actor.hp > 0 and not primary.get("actor_defeated") and alive(opposing_team):
         # 重新读取技能结算后的存活名单，不继承技能专属选敌条件，也不重复判定技能。
         normal_selection = select_attack_targets(
@@ -827,6 +847,7 @@ def _perform_guest_attack(
                 round_priority,
                 battle_engine_version=battle_engine_version,
                 selection=normal_selection,
+                qn_action=qn_action,
                 attack_phase="normal",
                 finalize_action=False,
                 run_actor_attack_passives=False,
@@ -917,6 +938,7 @@ def _perform_attack(
     attack_count = 1 + strength_at_action_start // TROOP_EXTRA_ATTACK_INTERVAL
     group_size, remainder = divmod(strength_at_action_start, attack_count)
     attacks: list[dict[str, Any]] = []
+    qn_action: dict[str, Any] = {}
 
     for index in range(attack_count):
         if actor.hp <= 0 or actor.troop_strength <= 0:
@@ -930,6 +952,7 @@ def _perform_attack(
             rng,
             round_priority,
             troop_attack_strength=current_group_size,
+            qn_action=qn_action,
             troop_damage_multiplier=(
                 TROOP_GROUP_DAMAGE_MULTIPLIER
                 if actor.troop_strength >= TROOP_EXTRA_ATTACK_INTERVAL

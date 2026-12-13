@@ -13,6 +13,7 @@ from django.db import transaction
 from django.db.models import Exists, IntegerField, Max, OuterRef, Subquery, Sum
 from django.utils import timezone
 
+from common.constants.virtual_players import VIRTUAL_TROOP_MAX_RECRUITMENTS_PER_CYCLE
 from core.exceptions import (
     BuildingConcurrentUpgradeLimitError,
     BuildingMaxLevelError,
@@ -133,8 +134,10 @@ from .maintenance_models import (
     MaintenancePlan,
     V2MaintenanceError,
     _atomic_if_requested,
+    _cycle_action_kind_counts_from_payload,
     _MaintenancePlanningSnapshot,
     _remaining_virtual_troop_grain_budget,
+    _troop_recruitment_cycle_count,
     _V2MaintenanceCandidateRejected,
     _V2MaintenanceOutcomeError,
     _virtual_troop_grain_rate_budget,
@@ -674,6 +677,7 @@ def _execute_troop_recruitment_action_locked(
     profile: BotProfile,
     manor: Manor,
     plan: MaintenancePlan,
+    locked_scheduled_cycle: BotMaintenanceCycle | None = None,
     policy_release: BotPolicyRelease | None,
     production_basis: Any,
     grain_template: ItemTemplate | None,
@@ -684,6 +688,36 @@ def _execute_troop_recruitment_action_locked(
     assert plan.intent is not None
     if plan.policy_version == 2 and plan.troop_recruitment_quote.troop_key in VIRTUAL_PLAYER_EXCLUDED_TROOP_KEYS:
         raise TroopRecruitmentError("虚拟玩家不支持招募探子")
+    if plan.policy_version == 2 and plan.trigger_policy.trigger is MaintenanceTrigger.SCHEDULED:
+        cycle_troop_count = _troop_recruitment_cycle_count(
+            covered_action_kinds=plan.cycle_covered_action_kinds,
+            action_kind_counts=plan.cycle_action_kind_counts,
+        )
+        effective_cycle = locked_scheduled_cycle
+        if effective_cycle is None:
+            effective_cycle = (
+                BotMaintenanceCycle.objects.filter(
+                    profile_id=profile.id,
+                    trigger=BotMaintenanceCycle.Trigger.SCHEDULED,
+                    status=BotMaintenanceCycle.Status.OPEN,
+                )
+                .only("covered_action_kinds", "payload")
+                .first()
+            )
+        if effective_cycle is not None:
+            locked_cycle_payload = effective_cycle.payload if isinstance(effective_cycle.payload, Mapping) else {}
+            cycle_troop_count = max(
+                cycle_troop_count,
+                _troop_recruitment_cycle_count(
+                    covered_action_kinds=tuple(effective_cycle.covered_action_kinds or ()),
+                    action_kind_counts=_cycle_action_kind_counts_from_payload(locked_cycle_payload),
+                ),
+            )
+        if cycle_troop_count >= VIRTUAL_TROOP_MAX_RECRUITMENTS_PER_CYCLE:
+            raise _V2MaintenanceCandidateRejected(
+                business_key=plan.intent.business_key,
+                reason="troop_cycle_limit_reached",
+            )
     if getattr(plan.troop_recruitment_quote, "source", "recruitment") == "virtual":
         from battle.models import TroopTemplate
 
@@ -1076,6 +1110,7 @@ def _dispatch_controlled_action_locked(
     manor: Manor,
     plan: MaintenancePlan,
     locked_guest: Guest | None,
+    locked_scheduled_cycle: BotMaintenanceCycle | None = None,
     arena_free_subsidy: bool,
     policy_release: BotPolicyRelease | None,
     production_basis: Any,
@@ -1103,6 +1138,7 @@ def _dispatch_controlled_action_locked(
             profile=profile,
             manor=manor,
             plan=plan,
+            locked_scheduled_cycle=locked_scheduled_cycle,
             policy_release=policy_release,
             production_basis=production_basis,
             grain_template=grain_template,
@@ -1730,6 +1766,7 @@ def execute_virtual_player_v2_maintenance_plan(
                             manor=manor,
                             plan=plan,
                             locked_guest=locked_guest,
+                            locked_scheduled_cycle=locked_scheduled_cycle,
                             arena_free_subsidy=arena_free_subsidy,
                             policy_release=_policy_release,
                             production_basis=production_basis,

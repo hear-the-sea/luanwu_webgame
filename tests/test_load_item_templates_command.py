@@ -61,20 +61,20 @@ def test_load_item_templates_imports_edward_scroll_confirm_payload():
 
     assert blue_scroll.effect_type == ItemTemplate.EffectType.TOOL
     assert blue_scroll.is_usable is True
-    assert blue_scroll.effect_payload["required_items"] == {"gold_bar": 50}
+    assert blue_scroll.effect_payload["required_items"] == {"gold_bar": 30}
     assert blue_scroll.effect_payload["confirm_title"] == "使用确认"
     assert blue_scroll.effect_payload["confirm_text"] == (
-        "确认使用「蓝色爱德华召唤卷轴」？将消耗 50 根金条，并获得 1 名蓝色门客「爱德华」。"
+        "确认使用「蓝色爱德华召唤卷轴」？将消耗 30 根金条，并获得 1 名蓝色门客「爱德华」。"
     )
     assert blue_scroll.effect_payload["confirm_ok_text"] == "确认使用"
     assert blue_scroll.effect_payload["choices"] == [{"template_key": "orig_edward_blue", "weight": 100}]
 
     assert purple_scroll.effect_type == ItemTemplate.EffectType.TOOL
     assert purple_scroll.is_usable is True
-    assert purple_scroll.effect_payload["required_items"] == {"gold_bar": 150}
+    assert purple_scroll.effect_payload["required_items"] == {"gold_bar": 80}
     assert purple_scroll.effect_payload["confirm_title"] == "使用确认"
     assert purple_scroll.effect_payload["confirm_text"] == (
-        "确认使用「紫色爱德华召唤卷轴」？将消耗 150 根金条，并获得 1 名紫色门客「爱德华」。"
+        "确认使用「紫色爱德华召唤卷轴」？将消耗 80 根金条，并获得 1 名紫色门客「爱德华」。"
     )
     assert purple_scroll.effect_payload["confirm_ok_text"] == "确认使用"
     assert purple_scroll.effect_payload["choices"] == [{"template_key": "orig_edward_purple", "weight": 100}]

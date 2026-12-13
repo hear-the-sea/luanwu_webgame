@@ -80,7 +80,7 @@
     @apply text-center mt-4 text-text-secondary;
   }
 
-  .tw-auth-card a {
+  .tw-auth-card a:not(.tw-btn-primary):not(.tw-btn-secondary) {
     @apply text-accent-gold hover:underline;
   }
 

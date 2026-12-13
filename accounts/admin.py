@@ -167,6 +167,7 @@ class EmailProviderDailyQuotaAdmin(admin.ModelAdmin):
 class EmailVerificationDeliveryAdmin(admin.ModelAdmin):
     list_display = (
         "user",
+        "purpose",
         "provider",
         "status",
         "attempts",
@@ -175,7 +176,7 @@ class EmailVerificationDeliveryAdmin(admin.ModelAdmin):
         "created_at",
         "sent_at",
     )
-    list_filter = ("status", "provider", "fallback_used")
+    list_filter = ("purpose", "status", "provider", "fallback_used")
     list_select_related = ("user",)
     raw_id_fields = ("user",)
     search_fields = ("user__username", "user__email", "last_error_code")
@@ -196,10 +197,10 @@ class EmailVerificationDeliveryAdmin(admin.ModelAdmin):
             return "-"
         parsed = urlsplit(raw_url)
         path_value = parsed.path or ""
-        marker = "/verify-email/"
-        if marker in path_value:
-            prefix = path_value.split(marker, 1)[0]
-            masked_path = f"{prefix}{marker}[REDACTED]/"
-        else:
-            masked_path = "/[REDACTED]"
+        masked_path = "/[REDACTED]"
+        for marker in ("/verify-email/", "/password-reset/confirm/"):
+            if marker in path_value:
+                prefix = path_value.split(marker, 1)[0]
+                masked_path = f"{prefix}{marker}[REDACTED]/"
+                break
         return urlunsplit((parsed.scheme, parsed.netloc, masked_path, "", ""))

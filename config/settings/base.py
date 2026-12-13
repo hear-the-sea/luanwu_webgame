@@ -175,6 +175,10 @@ MEDIA_ROOT = BASE_DIR / "media"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 AUTH_USER_MODEL = "accounts.User"
+AUTHENTICATION_BACKENDS = [
+    "accounts.backends.EmailOrUsernameModelBackend",
+    "django.contrib.auth.backends.ModelBackend",
+]
 
 LOGIN_REDIRECT_URL = "/"
 LOGOUT_REDIRECT_URL = "/"
@@ -236,6 +240,30 @@ EMAIL_VERIFICATION_RECOVERY_EMAIL_LIMIT = max(
 EMAIL_VERIFICATION_RESEND_IP_WINDOW_SECONDS = max(
     1,
     int(env("EMAIL_VERIFICATION_RESEND_IP_WINDOW_SECONDS", "3600")),
+)
+PASSWORD_RESET_TOKEN_MAX_AGE_SECONDS = max(
+    60,
+    int(env("PASSWORD_RESET_TOKEN_MAX_AGE_SECONDS", "1800")),
+)
+PASSWORD_RESET_COOLDOWN_SECONDS = max(
+    1,
+    int(env("PASSWORD_RESET_COOLDOWN_SECONDS", "60")),
+)
+PASSWORD_RESET_IP_LIMIT = max(
+    1,
+    int(env("PASSWORD_RESET_IP_LIMIT", "20")),
+)
+PASSWORD_RESET_EMAIL_LIMIT = max(
+    1,
+    int(env("PASSWORD_RESET_EMAIL_LIMIT", "10")),
+)
+PASSWORD_RESET_IP_WINDOW_SECONDS = max(
+    1,
+    int(env("PASSWORD_RESET_IP_WINDOW_SECONDS", "3600")),
+)
+PASSWORD_RESET_CONFIRM_IP_LIMIT = max(
+    1,
+    int(env("PASSWORD_RESET_CONFIRM_IP_LIMIT", "30")),
 )
 
 REST_FRAMEWORK = {

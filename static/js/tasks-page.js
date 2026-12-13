@@ -114,6 +114,7 @@
       const troopCapacity = loadoutForm.querySelector("[data-task-troop-capacity]");
       const capacityStatus = loadoutForm.querySelector("[data-task-capacity-status]");
       const submitButton = loadoutForm.querySelector("[data-task-submit]");
+      const rescueButton = loadoutForm.querySelector("[data-rescue-button]");
       const parseCount = (value) => Math.max(0, Number.parseInt(value, 10) || 0);
       const checkedGuests = () => guestInputs.filter((input) => input.checked);
       const currentCapacity = () => checkedGuests().reduce(
@@ -167,7 +168,33 @@
         if (submitButton) {
           submitButton.disabled = guestCount === 0 || troops > capacity;
         }
+        if (rescueButton) {
+          rescueButton.disabled = rescueButton.dataset.ready !== "200" || submitButton.disabled;
+        }
       };
+
+      rescueButton?.addEventListener("click", async () => {
+        if (!loadoutForm.querySelector("[data-ning]:checked")) {
+          await showAlert("抢亲必须派宁采臣出征。", { title: "勇闯鬼门关" });
+          return;
+        }
+        if (!loadoutForm.reportValidity()) return;
+        const warning = "本次将消耗200点浩然正气和一次挑战机会，迎亲队更为凶险（迎亲判官护阵、黑山老妖保留倾城一击并有半血群攻），建议为宁采臣佩戴护身饰品。必须获胜且宁采臣存活；战败、平局、撤退或宁采臣阵亡，正气都会归零。确定抢亲？";
+        const confirmed = typeof window.gameConfirm === "function"
+          ? await window.gameConfirm(warning, { title: "勇闯鬼门关", okText: "消耗200正气抢亲" })
+          : window.confirm(warning);
+        if (!confirmed || rescueButton.disabled) return;
+        const mode = document.createElement("input");
+        mode.type = "hidden";
+        mode.name = "rescue";
+        mode.value = "1";
+        loadoutForm.appendChild(mode);
+        try {
+          loadoutForm.requestSubmit();
+        } finally {
+          mode.remove();
+        }
+      });
 
       loadoutForm.addEventListener("task-loadout:restore", updateLoadout);
 

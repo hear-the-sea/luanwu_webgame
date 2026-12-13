@@ -282,7 +282,7 @@ bot_development_v2:
   # 策略版本 2（唯一现役策略）
   policies:
     "2":
-      checksum: "d4b3b2086d81bab9d6f0fce107ed4d78847d668084ebfff8f0ca358f800b7bfc"
+      checksum: "b431fb1e66ab50f7570940d7c9e65fc8129a5f0a059dd1a8e3b78e6d7f3bf71c"
       max_development_actions: 16
       anchor_k: 5
       prestige_band_growth:
@@ -320,14 +320,14 @@ bot_development_v2:
       starter_snapshots:
         snapshot_version: 1
         profiles:
-          newbie: {prestige: 400, core_building_level: 2, juxianzhuang_level: 2, max_guest_level: 5, guest_count: 2, arena_lineup_power: 1000, troop_total: 500, composite_strength: 2000}
-          junior: {prestige: 1000, core_building_level: 3, juxianzhuang_level: 3, max_guest_level: 10, guest_count: 3, arena_lineup_power: 2000, troop_total: 1000, composite_strength: 4000}
-          middle: {prestige: 3000, core_building_level: 4, juxianzhuang_level: 4, max_guest_level: 15, guest_count: 4, arena_lineup_power: 3000, troop_total: 1500, composite_strength: 6000}
-          senior: {prestige: 10000, core_building_level: 5, juxianzhuang_level: 5, max_guest_level: 20, guest_count: 5, arena_lineup_power: 4000, troop_total: 2000, composite_strength: 8000}
-          veteran: {prestige: 40000, core_building_level: 6, juxianzhuang_level: 6, max_guest_level: 25, guest_count: 6, arena_lineup_power: 5000, troop_total: 2500, composite_strength: 10000}
-          elite: {prestige: 70000, core_building_level: 7, juxianzhuang_level: 7, max_guest_level: 30, guest_count: 7, arena_lineup_power: 6000, troop_total: 3000, composite_strength: 12000}
-          legend: {prestige: 140000, core_building_level: 8, juxianzhuang_level: 8, max_guest_level: 35, guest_count: 8, arena_lineup_power: 7000, troop_total: 3500, composite_strength: 14000}
-          mythic: {prestige: 270000, core_building_level: 9, juxianzhuang_level: 9, max_guest_level: 40, guest_count: 9, arena_lineup_power: 8000, troop_total: 4000, composite_strength: 16000}
+          newbie: {prestige: 400, core_building_level: 2, juxianzhuang_level: 2, max_guest_level: 5, guest_count: 2, arena_lineup_power: 1000, troop_total: 300, composite_strength: 1600}
+          junior: {prestige: 1000, core_building_level: 3, juxianzhuang_level: 3, max_guest_level: 10, guest_count: 3, arena_lineup_power: 2000, troop_total: 600, composite_strength: 3200}
+          middle: {prestige: 3000, core_building_level: 4, juxianzhuang_level: 4, max_guest_level: 15, guest_count: 4, arena_lineup_power: 3000, troop_total: 900, composite_strength: 4800}
+          senior: {prestige: 10000, core_building_level: 5, juxianzhuang_level: 5, max_guest_level: 20, guest_count: 5, arena_lineup_power: 4000, troop_total: 1400, composite_strength: 6800}
+          veteran: {prestige: 40000, core_building_level: 6, juxianzhuang_level: 6, max_guest_level: 25, guest_count: 6, arena_lineup_power: 5000, troop_total: 2000, composite_strength: 9000}
+          elite: {prestige: 70000, core_building_level: 7, juxianzhuang_level: 7, max_guest_level: 30, guest_count: 7, arena_lineup_power: 6000, troop_total: 2400, composite_strength: 10800}
+          legend: {prestige: 140000, core_building_level: 8, juxianzhuang_level: 8, max_guest_level: 35, guest_count: 8, arena_lineup_power: 7000, troop_total: 2700, composite_strength: 12400}
+          mythic: {prestige: 270000, core_building_level: 9, juxianzhuang_level: 9, max_guest_level: 40, guest_count: 9, arena_lineup_power: 8000, troop_total: 3000, composite_strength: 14000}
       troop_mix:
         primary: [0.55, 0.75]
         secondary: [0.15, 0.30]

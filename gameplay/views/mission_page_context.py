@@ -16,6 +16,7 @@ from gameplay.services.missions_impl.attempts import (
     bulk_mission_attempts_today,
     get_mission_card_daily_limit,
 )
+from gameplay.services.qiannv_rewards import QIANNV_BONUS_CHANCES, QIANNV_CHEST_KEY
 from gameplay.services.recruitment.recruitment import get_player_troops
 from gameplay.utils.template_loader import get_item_templates_by_keys, get_troop_templates_by_keys
 from gameplay.views.read_helpers import get_prepared_manor_for_read
@@ -297,6 +298,8 @@ def build_task_board_context(request: HttpRequest) -> dict[str, Any]:
             reward_keys.update(
                 choice["item_key"] for group in payload.get("random_item_groups", []) for choice in group["choices"]
             )
+            if drop["key"] == QIANNV_CHEST_KEY:
+                reward_keys.update(QIANNV_BONUS_CHANCES)
             reward_templates = get_item_templates_by_keys(reward_keys)
             context["selected_chest_preview"] = mission_helpers.build_chest_reward_preview(box, reward_templates)
             break
@@ -308,5 +311,14 @@ def build_task_board_context(request: HttpRequest) -> dict[str, Any]:
         )
         context["selected_entry_cost_items"] = entry_cost_items
         context["can_afford_entry_cost"] = can_afford_entry_cost
+        if selected_mission.key == "qiannv_youhun":
+            from gameplay.services.qiannv import panel
+            from guests.constants import NING_KEY
+
+            qiannv_progress = panel(manor)
+            context["qiannv"] = qiannv_progress
+            context["qiannv_has_ning"] = bool(
+                qiannv_progress.ning_obtained or manor.guests.filter(template__key=NING_KEY).exists()
+            )
 
     return context

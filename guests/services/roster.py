@@ -9,6 +9,7 @@ from core.exceptions import EquipmentError, GuestError, GuestNotFoundError, Gues
 from core.utils.db_locks import self_lock_targets
 from gameplay.models import Manor
 
+from ..constants import QIANNV_GUEST_KEYS
 from ..models import Guest, GuestStatus, WorldUniqueGuest
 from . import equipment as equipment_service
 from .custom_guest import is_custom_guest
@@ -74,8 +75,13 @@ def dismiss_guest(guest: Guest) -> DismissGuestResult:
             if released is None:
                 raise WorldUniqueGuestError(message="唯一门客归属状态异常，无法辞退")
         else:
+            template_key = locked_guest.template.key
             equipment_service.return_guest_gear_to_inventory_locked(locked_manor, locked_guest)
             locked_guest.delete()
+            if template_key in QIANNV_GUEST_KEYS:
+                from gameplay.services.qiannv_rewards import release_dismissed_qiannv_guest_locked
+
+                release_dismissed_qiannv_guest_locked(locked_manor, template_key)
 
     return DismissGuestResult(guest_name=guest_name, gear_summary=gear_summary)
 

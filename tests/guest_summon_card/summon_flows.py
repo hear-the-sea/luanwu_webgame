@@ -394,7 +394,7 @@ def test_edward_blue_scroll_consumes_gold_bars_and_summons_guest(django_user_mod
         is_usable=True,
         effect_payload={
             "action": "summon_guest",
-            "required_items": {"gold_bar": 50},
+            "required_items": {"gold_bar": 30},
             "choices": [{"template_key": blue_edward.key, "weight": 100}],
         },
     )
@@ -416,7 +416,7 @@ def test_edward_blue_scroll_consumes_gold_bars_and_summons_guest(django_user_mod
     assert payload["获得门客"] == "爱德华"
     assert payload["稀有度"] == "蓝"
     gold_bars.refresh_from_db()
-    assert gold_bars.quantity == 30
+    assert gold_bars.quantity == 50
     assert manor.guests.filter(template__key=blue_edward.key).count() == 1
     assert not InventoryItem.objects.filter(pk=scroll.pk).exists()
 
@@ -441,7 +441,7 @@ def test_edward_purple_scroll_consumes_gold_bars_and_summons_guest(django_user_m
         is_usable=True,
         effect_payload={
             "action": "summon_guest",
-            "required_items": {"gold_bar": 150},
+            "required_items": {"gold_bar": 80},
             "choices": [{"template_key": purple_edward.key, "weight": 100}],
         },
     )
@@ -463,7 +463,7 @@ def test_edward_purple_scroll_consumes_gold_bars_and_summons_guest(django_user_m
     assert payload["获得门客"] == "爱德华"
     assert payload["稀有度"] == "紫"
     gold_bars.refresh_from_db()
-    assert gold_bars.quantity == 50
+    assert gold_bars.quantity == 120
     assert manor.guests.filter(template__key=purple_edward.key).count() == 1
     assert not InventoryItem.objects.filter(pk=scroll.pk).exists()
 
@@ -488,7 +488,7 @@ def test_edward_scroll_allows_repeatable_summons(django_user_model):
         is_usable=True,
         effect_payload={
             "action": "summon_guest",
-            "required_items": {"gold_bar": 50},
+            "required_items": {"gold_bar": 30},
             "choices": [{"template_key": blue_edward.key, "weight": 100}],
         },
     )
@@ -510,7 +510,7 @@ def test_edward_scroll_allows_repeatable_summons(django_user_model):
     use_inventory_item(scroll)
 
     gold_bars.refresh_from_db()
-    assert gold_bars.quantity == 20
+    assert gold_bars.quantity == 60
     assert manor.guests.filter(template__key=blue_edward.key).count() == 2
 
 
@@ -534,7 +534,7 @@ def test_edward_scroll_keeps_scroll_when_gold_bars_insufficient(django_user_mode
         is_usable=True,
         effect_payload={
             "action": "summon_guest",
-            "required_items": {"gold_bar": 50},
+            "required_items": {"gold_bar": 30},
             "choices": [{"template_key": blue_edward.key, "weight": 100}],
         },
     )

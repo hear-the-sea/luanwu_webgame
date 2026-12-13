@@ -418,7 +418,7 @@ def _resolve_counter_troops(enemy_troops: dict | None) -> tuple[str, ...]:
     return tuple(chosen)
 
 
-def bootstrap():
+def bootstrap(extra_templates=()):
     import django
     from django.conf import settings
 
@@ -467,6 +467,7 @@ def bootstrap():
         for mission in missions
         for entry in mission.get("enemy_guests", [])
     }
+    required.update(extra_templates)
     profiles = read_yaml("data/guest_templates.yaml")["attribute_profiles"]
     command = Command()
     loaded = set()
@@ -505,7 +506,7 @@ def bootstrap():
 
 
 @lru_cache(maxsize=4096)
-def build_player(index, side, guest_only, seed, counter_troops: tuple[str, ...] = ()):
+def build_player(index, side, guest_only, seed, counter_troops: tuple[str, ...] = (), rescue=False):
     from battle.combatants_pkg import build_guest_combatants, build_named_ai_guests, build_troop_combatants
     from core.game_data.technology import build_uniform_tech_levels
     from guests.models import Skill
@@ -522,13 +523,15 @@ def build_player(index, side, guest_only, seed, counter_troops: tuple[str, ...] 
             gear_tier_keys.append(gear_tier_key)
             slot += 1
     assert len(template_keys) == spec.count
+    if rescue:
+        template_keys[-1] = "orig_ning_caichen"
 
-    with patch(
-        "battle.combatants_pkg.ai_generator.allocate_ai_attribute_points",
-        side_effect=lambda guest, total_points, *, rng: {
-            "intellect" if guest.archetype == "civil" else "force": total_points
-        },
-    ):
+    def allocate_points(guest, total_points, *, rng):
+        if rescue and guest.template.key == "orig_ning_caichen":
+            return {"defense": total_points}
+        return {"intellect" if guest.archetype == "civil" else "force": total_points}
+
+    with patch("battle.combatants_pkg.ai_generator.allocate_ai_attribute_points", side_effect=allocate_points):
         guests = build_named_ai_guests(
             template_keys,
             level=spec.level,
@@ -559,7 +562,7 @@ def build_player(index, side, guest_only, seed, counter_troops: tuple[str, ...] 
                 break
             if not collect_unmet_skill_requirements(guest, Skill.objects.get(key=key), non_equipment_attributes=naked):
                 learned.append(key)
-        guest._override_skills = learned
+        guest._override_skills = ["qn_haoran", *learned[1:]] if rescue and guest is guests[-1] else learned
 
     troop_count = 0 if guest_only else spec.troop_count
     total_capacity = sum(guest.troop_capacity for guest in guests)
@@ -653,7 +656,7 @@ def build_city_defense_benchmark(level, side="defender"):
     ]
 
 
-def evaluate(mission, index, seed):
+def evaluate(mission, index, seed, *, rescue=False):
     from battle.combatants_pkg import (
         assign_agility_based_priorities,
         build_guest_combatants,
@@ -674,7 +677,9 @@ def evaluate(mission, index, seed):
         if (PROFILE_SPECS[index].use_counter_troops and not guest_only)
         else ()
     )
-    player = copy.deepcopy(build_player(index, player_side, guest_only, seed, counter_troops))
+    player = copy.deepcopy(build_player(index, player_side, guest_only, seed, counter_troops, rescue))
+    if rescue:
+        ning = next(unit for unit in player if unit.template_key == "orig_ning_caichen")
     if is_defense:
         player += build_city_defense_benchmark(PROFILE_SPECS[index].technology, side=player_side)
     technology = mission.get("enemy_technology") or {}
@@ -705,6 +710,7 @@ def evaluate(mission, index, seed):
     )
     return dict(
         win=result.winner == player_side,
+        **({"rescued": result.winner == player_side and ning.hp > 0} if rescue else {}),
         rounds=len(result.rounds),
         survivors=sum(unit.hp > 0 for unit in player if unit.kind == "guest"),
     )

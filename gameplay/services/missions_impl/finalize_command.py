@@ -25,6 +25,8 @@ def finalize_mission_run(
 ) -> bool:
     from guests.models import Guest
 
+    from .. import qiannv
+
     now = now or timezone.now()
 
     with transaction.atomic():
@@ -32,6 +34,7 @@ def finalize_mission_run(
         if not locked_run or locked_run.status == locked_run.Status.COMPLETED:
             return False
 
+        story = qiannv.prepare_settlement(locked_run)
         report = build_defense_report_if_needed(locked_run)
         player_side = "defender" if locked_run.mission.is_defense else "attacker"
 
@@ -55,6 +58,10 @@ def finalize_mission_run(
                 now=now,
             )
 
+        # 完成出征会清空快照，先据出发时的阵容和技能判定剧情。
+        rescue = story is not None and story.rescue_run_id == locked_run.pk
+        if story:
+            qiannv.settle_story(locked_run, report, story, participant_ids - defeated_guest_ids)
         mark_run_completed(locked_run, now)
 
         if report and not locked_run.is_retreating:
@@ -72,6 +79,7 @@ def finalize_mission_run(
             )
             record_qixi_magpie_progress_from_report(
                 report,
+                energy_multiplier=0 if rescue else (3 if story else 1),
                 per_trigger=per_trigger,
                 source_key=f"mission_run:{locked_run.pk}",
                 attacker_manor_id=locked_run.manor_id if player_side == "attacker" else None,

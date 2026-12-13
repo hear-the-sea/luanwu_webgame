@@ -6,9 +6,15 @@ import pytest
 from django.utils import timezone
 
 from battle.models import TroopTemplate
+from common.constants.virtual_players import (
+    VIRTUAL_TROOP_BATCH_MAX_QUANTITY,
+    VIRTUAL_TROOP_BATCH_MIN_QUANTITY,
+    VIRTUAL_TROOP_MAX_RECRUITMENTS_PER_CYCLE,
+)
 from core.exceptions import TroopCapacityFullError
 from gameplay.models import Manor, PlayerTroop, TroopBankStorage, TroopRecruitment
 from gameplay.services.manor.core import ensure_manor
+from gameplay.services.virtual_player_core.config import load_virtual_player_v2_config
 from gameplay.services.virtual_player_core.prestige_targets import (
     virtual_core_building_level_for_prestige_band,
     virtual_juxianzhuang_level_for_prestige_band,
@@ -146,3 +152,33 @@ def test_virtual_troop_remaining_space_counts_manor_bank_and_pending_recruitment
         ensure_virtual_troop_capacity_locked(manor, 301, virtual_capacity=1_000)
 
     assert ensure_virtual_troop_capacity_locked(manor, 300, virtual_capacity=1_000) == 0
+
+
+def test_configured_virtual_player_troop_caps_and_runtime_limits() -> None:
+    v2_config = load_virtual_player_v2_config()
+    assert v2_config is not None
+    policy = v2_config.policy(2)
+
+    expected_caps = {
+        "newbie": 300,
+        "junior": 600,
+        "middle": 900,
+        "senior": 1_400,
+        "veteran": 2_000,
+        "elite": 2_400,
+        "legend": 2_700,
+        "mythic": 3_000,
+    }
+    for band, expected in expected_caps.items():
+        assert (
+            virtual_troop_capacity_for_prestige_band(
+                policy_payload=policy.payload,
+                prestige_band=band,
+            )
+            == expected
+        )
+
+    runtime_assets = policy.payload["effective_runtime"]["code_defaults"]["virtual_player_assets"]
+    assert runtime_assets["troop_batch_min_quantity"] == VIRTUAL_TROOP_BATCH_MIN_QUANTITY == 20
+    assert runtime_assets["troop_batch_max_quantity"] == VIRTUAL_TROOP_BATCH_MAX_QUANTITY == 40
+    assert runtime_assets["troop_max_recruitments_per_cycle"] == VIRTUAL_TROOP_MAX_RECRUITMENTS_PER_CYCLE == 1

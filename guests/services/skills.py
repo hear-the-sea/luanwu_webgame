@@ -19,6 +19,7 @@ from core.exceptions import (
     SkillSlotFullError,
 )
 
+from ..constants import QIANNV_GUEST_KEYS
 from ..models import GearItem, Guest, GuestSkill, GuestStatus, Skill
 from .equipment_payloads import normalize_active_set_bonus, normalize_extra_stats
 
@@ -30,12 +31,20 @@ UNFORGETTABLE_SKILL_KEYS = frozenset(
     {
         "niulang_star_magpie",
         "zhinv_cloud_brocade",
+        "qn_haoran",
+        "qn_bailing",
+        "qn_qiankun",
         "liang_shanbo_pavilion_escort",
         "zhu_yingtai_butterfly_transcendence",
         "wu_gang_axe_cleave",
     }
 )
 NO_ACTIVE_SKILL_PASSIVE_KEYS = frozenset({"wu_gang_axe_cleave"})
+TIANDI_REQUIREMENT = "仅宁采臣、聂小倩、燕赤霞可学习天地无极"
+
+
+def _violates_tiandi_requirement(guest: Guest, skill: Skill) -> bool:
+    return skill.key == "qn_tiandi" and guest.template.key not in QIANNV_GUEST_KEYS
 
 
 def is_unforgettable_skill(skill: Skill | str | None) -> bool:
@@ -130,6 +139,8 @@ def collect_skill_requirements(
     if guest is not None and non_equipment_attributes is None and has_non_equipment_skill_requirements(skill):
         non_equipment_attributes = collect_non_equipment_skill_attributes(guest)
     requirements: list[str] = []
+    if skill.key == "qn_tiandi":
+        requirements.append(TIANDI_REQUIREMENT)
     for requirement_type, label, required, actual in _iter_skill_requirements(guest, skill):
         current = f"（当前 {actual}）" if actual is not None else ""
         requirements.append(f"{label}需 ≥ {required}{current}")
@@ -154,6 +165,8 @@ def collect_unmet_skill_requirements(
     if skill is None:
         return []
     unmet: list[str] = []
+    if _violates_tiandi_requirement(guest, skill):
+        unmet.append(TIANDI_REQUIREMENT)
     if str(getattr(skill, "kind", "active") or "active") == "active" and guest_forbids_active_skills(
         guest, learned_skill_keys=learned_skill_keys
     ):
@@ -182,6 +195,8 @@ def assert_guest_meets_skill_requirements(
     non_equipment_attributes: Mapping[str, int] | None = None,
     learned_skill_keys: Iterable[str] | None = None,
 ) -> None:
+    if _violates_tiandi_requirement(guest, skill):
+        raise GuestNotRequirementError(guest, "template", 0, 0, message=TIANDI_REQUIREMENT)
     if str(getattr(skill, "kind", "active") or "active") == "active" and guest_forbids_active_skills(
         guest, learned_skill_keys=learned_skill_keys
     ):

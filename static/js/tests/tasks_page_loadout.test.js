@@ -35,7 +35,7 @@ function element({ dataset = {}, value = "", checked = false } = {}) {
   };
 }
 
-function createLoadoutHarness() {
+function createLoadoutHarness(rescueEnergy) {
   const source = fs.readFileSync(path.resolve(__dirname, "..", "tasks-page.js"), "utf8");
   const alerts = [];
   const guestInputs = [100, 150, 200].map((capacity) => element({
@@ -49,6 +49,8 @@ function createLoadoutHarness() {
   const troopCapacity = element();
   const capacityStatus = element();
   const submitButton = element();
+  const rescueButton = rescueEnergy === undefined ? null : element({ dataset: { ready: String(rescueEnergy) } });
+  const submissions = [];
   const selectAllButton = element();
   const clearGuestsButton = element();
   const oneEachTroopsButton = element();
@@ -62,6 +64,7 @@ function createLoadoutHarness() {
     ["[data-task-troop-capacity]", troopCapacity],
     ["[data-task-capacity-status]", capacityStatus],
     ["[data-task-submit]", submitButton],
+    ["[data-rescue-button]", rescueButton],
     ["[data-task-select-all]", selectAllButton],
     ["[data-task-clear-guests]", clearGuestsButton],
     ["[data-task-one-each-troops]", oneEachTroopsButton],
@@ -74,11 +77,17 @@ function createLoadoutHarness() {
     ["[data-task-fill]", [fillButton]],
   ]);
   const form = element({ dataset: { maxSquadSize: "2" } });
-  form.querySelector = (selector) => singleSelectors.get(selector) || null;
+  form.querySelector = (selector) => selector === "[data-ning]:checked"
+    ? guestInputs.find((guest, index) => index === 0 && guest.checked)
+    : singleSelectors.get(selector) || null;
+  form.reportValidity = () => true;
+  form.appendChild = (input) => { form.mode = input; };
+  form.requestSubmit = () => submissions.push(form.mode?.value);
   form.querySelectorAll = (selector) => multiSelectors.get(selector) || [];
 
   const documentListeners = new Map();
   const document = {
+    createElement: () => ({ remove() { form.mode = null; } }),
     addEventListener(type, handler) {
       documentListeners.set(type, handler);
     },
@@ -101,6 +110,9 @@ function createLoadoutHarness() {
 
   return {
     alerts,
+    window,
+    rescueButton,
+    submissions,
     archerInput,
     capacityStatus,
     clearGuestsButton,
@@ -125,6 +137,25 @@ function createLoadoutHarness() {
     },
   };
 }
+
+test("抢亲只在满正气、选中宁采臣并确认后提交，普通出征不继承抢亲标记", async () => {
+  const low = createLoadoutHarness(199);
+  low.selectAllButton.on_click();
+  assert.equal(low.rescueButton.disabled, true);
+  const ready = createLoadoutHarness(200);
+  ready.guestInputs[1].checked = true;
+  ready.guestInputs[1].on_change();
+  await ready.rescueButton.on_click();
+  assert.match(ready.alerts[0], /宁采臣/);
+  ready.selectAllButton.on_click();
+  ready.window.gameConfirm = async () => false;
+  await ready.rescueButton.on_click();
+  assert.deepEqual(ready.submissions, []);
+  ready.window.gameConfirm = async () => true;
+  await ready.rescueButton.on_click();
+  ready.form.requestSubmit();
+  assert.deepEqual(ready.submissions, ["1", undefined]);
+});
 
 test("mission quick selection respects the squad cap and updates troop capacity", () => {
   const harness = createLoadoutHarness();

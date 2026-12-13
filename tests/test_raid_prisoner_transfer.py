@@ -159,6 +159,38 @@ def test_own_guest_rescue_takes_priority_without_needing_jail_slot(raid_world, s
     assert restored.level == 21
 
 
+@pytest.mark.parametrize(
+    "event,handler",
+    [
+        ("rescue", "_try_rescue_own_prisoner"),
+        ("capture", "_try_capture_losing_guest"),
+        ("third_party_capture", "_try_steal_third_party_prisoner"),
+    ],
+)
+def test_capture_connection_failure_rolls_back_only_failed_event(raid_world, settings, monkeypatch, event, handler):
+    world = raid_world
+    settings.RAID_DEFENDER_DEFEAT_CAPTURE_RATE = 1.0
+    settings.RAID_THIRD_PARTY_PRISONER_STEAL_RATE = 1.0
+    own = _prisoner(world, original_manor=world.winner)
+    third_party = _prisoner(world)
+    resolve = getattr(capture_service, handler)
+
+    def fail_after_write(*args, **kwargs):
+        assert resolve(*args, **kwargs)
+        raise ConnectionError("simulated connection failure")
+
+    monkeypatch.setattr(capture_service, handler, fail_after_write)
+    outcomes = _run_outcomes(world.winner, world.loser, active_guest=world.active)
+
+    assert set(outcomes) == {"rescue", "capture", "third_party_capture"} - {event}
+    own.refresh_from_db()
+    third_party.refresh_from_db()
+    assert own.status == (JailPrisoner.Status.HELD if event == "rescue" else JailPrisoner.Status.RETURNED)
+    assert Guest.objects.filter(manor=world.winner, template=world.template).exists() == (event != "rescue")
+    assert Guest.objects.filter(pk=world.active.pk).exists() == (event == "capture")
+    assert third_party.captor_id == (world.loser.pk if event == "third_party_capture" else world.winner.pk)
+
+
 @pytest.mark.parametrize("capacity,occupied", [(0, False), (1, True)])
 def test_no_third_party_prisoner_is_taken_without_a_free_jail_slot(raid_world, settings, capacity, occupied):
     world = raid_world

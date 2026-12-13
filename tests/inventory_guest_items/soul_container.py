@@ -434,3 +434,54 @@ def test_use_soul_container_rejects_low_level_or_unsupported_rarity(django_user_
 
     item.refresh_from_db()
     assert item.quantity == 1
+
+
+@pytest.mark.parametrize("converted,recruitable", [(False, False), (True, False), (True, True)])
+def test_soul_container_checks_recruitment_source(
+    django_user_model, temporary_item_image_storage, converted, recruitable
+):
+    from gameplay.services.inventory.guest_item_selector import build_guest_item_selection_context
+    from guests.constants import RARITY_CONVERSION_TEMPLATE_KEY_PREFIX
+
+    manor, guest, item = _prepare_soul_container_case(
+        django_user_model,
+        "origin",
+        guest_rarity="blue",
+        archetype="civil",
+        level=60,
+        force=120,
+        intellect=200,
+        defense=140,
+        agility=150,
+        luck=60,
+    )
+    guest.template.recruitable = recruitable
+    guest.template.save(update_fields=["recruitable"])
+    if converted:
+        guest.template = GuestTemplate.objects.create(
+            key=f"{RARITY_CONVERSION_TEMPLATE_KEY_PREFIX}purple_{guest.template_id}",
+            name="升阶门客",
+            archetype="civil",
+            rarity="purple",
+            recruitable=False,
+        )
+        guest.save(update_fields=["template"])
+
+    selection = build_guest_item_selection_context(
+        manor,
+        eligible_guests=[guest],
+        required_actions=["soul_fusion"],
+        tool_payloads=[item.template.effect_payload],
+    )
+    if recruitable:
+        assert selection.guests_for_soul_fusion == [guest]
+        use_soul_container(manor, item, guest.pk)
+        assert not Guest.objects.filter(pk=guest.pk).exists()
+    else:
+        assert selection.guests_for_soul_fusion == []
+        with pytest.raises(GuestItemConfigurationError, match="非招募门客"):
+            use_soul_container(manor, item, guest.pk)
+        item.refresh_from_db()
+        assert item.quantity == 1
+        guest.refresh_from_db()
+        assert not ItemTemplate.objects.filter(key__startswith="soulorn_").exists()

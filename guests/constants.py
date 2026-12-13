@@ -6,6 +6,12 @@ from common.constants.time import TimeConstants  # noqa: F401
 
 RARITY_CONVERSION_TEMPLATE_KEY_PREFIX = "guest_rarity_conversion_"
 
+# 每庄园只能通过剧情获得一次，离庄后不可重新招募。
+NING_KEY = "orig_ning_caichen"
+XIAOQIAN_KEY = "orig_nie_xiaoqian"
+YAN_KEY = "orig_yan_chixia"
+QIANNV_GUEST_KEYS = frozenset({NING_KEY, XIAOQIAN_KEY, YAN_KEY})
+
 # 这些升阶模板代表同一名门客；招募和收编时应按人物判重。
 UPGRADE_TEMPLATE_FAMILIES = (
     ("hist_sljnbc_0589", "hist_sljnbc_0589_blue", "hist_sljnbc_0589_purple"),

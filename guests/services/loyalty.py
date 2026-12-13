@@ -19,6 +19,7 @@ from core.utils.infrastructure import (
     InfrastructureExceptions,
     combine_infrastructure_exceptions,
 )
+from guests.constants import QIANNV_GUEST_KEYS
 from guests.models import Guest, GuestStatus
 from guests.services.custom_guest import CUSTOM_GUEST_TEMPLATE_KEYS, is_custom_guest
 from guests.services.world_unique import is_world_unique_guest, release_world_unique_guest_after_defection
@@ -229,7 +230,7 @@ def process_defection_batch(
                     .filter(id=guest_id, manor_id=locked_manor.pk)
                     .first()
                 )
-                if guest is None or is_custom_guest(guest):
+                if guest is None or is_custom_guest(guest) or guest.template.key in QIANNV_GUEST_KEYS:
                     continue
                 # 处于出征/打工/竞技或活跃任务/踢馆/赛季占用中的门客延迟叛逃至归队后处理。
                 if guest.status not in {GuestStatus.IDLE, GuestStatus.INJURED, GuestStatus.VACATION}:
@@ -389,7 +390,7 @@ def run_daily_loyalty_settlement(
             manor__bot_profile__isnull=True,
         )
         .filter(~paid_yesterday_exists)
-        .exclude(template__key__in=CUSTOM_GUEST_TEMPLATE_KEYS)
+        .exclude(template__key__in=CUSTOM_GUEST_TEMPLATE_KEYS | QIANNV_GUEST_KEYS)
         .values_list("id", flat=True)
     )
 

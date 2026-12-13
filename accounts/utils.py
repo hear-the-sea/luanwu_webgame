@@ -21,6 +21,8 @@ logger = logging.getLogger(__name__)
 
 # 用户 session 映射的缓存 key 前缀
 USER_SESSION_CACHE_PREFIX = "user_session:"
+# 单会话校验标记后缀（与 SingleSessionMiddleware 保持一致）
+USER_SESSION_VERIFY_CACHE_SUFFIX = ":verified"
 # 登录锁前缀（防止并发登录竞态条件）
 USER_LOGIN_LOCK_PREFIX = "login_lock:"
 # 缓存过期时间（与 session 过期时间一致，默认 2 周）
@@ -91,6 +93,70 @@ def _safe_set_cached_session_key(cache_key: str, session_key: str) -> None:
         cache.set(cache_key, session_key, timeout=USER_SESSION_CACHE_TTL)
     except CACHE_INFRASTRUCTURE_EXCEPTIONS:
         logger.debug("Failed to write active session cache for key=%s", cache_key, exc_info=True)
+
+
+def _safe_delete_cached_session_keys(*cache_keys: str) -> None:
+    for cache_key in cache_keys:
+        if not cache_key:
+            continue
+        try:
+            cache.delete(cache_key)
+        except CACHE_INFRASTRUCTURE_EXCEPTIONS:
+            logger.debug("Failed to delete active session cache for key=%s", cache_key, exc_info=True)
+
+
+def invalidate_user_sessions(user_id: int) -> bool:
+    """
+    Invalidate the authoritative active session for a user (e.g., after password change).
+
+    Returns True on success, False when a transient DB/cache error occurred.
+    """
+    cache_key = f"{USER_SESSION_CACHE_PREFIX}{user_id}"
+    verify_cache_key = f"{cache_key}{USER_SESSION_VERIFY_CACHE_SUFFIX}"
+    lock_key = f"{USER_LOGIN_LOCK_PREFIX}{user_id}"
+    lock_token = uuid.uuid4().hex
+    lock_acquired = False
+
+    try:
+        lock_acquired = _acquire_login_lock(lock_key, lock_token)
+        if not lock_acquired:
+            logger.warning("Login lock busy for user %s during session invalidation", user_id)
+
+        user_model = get_user_model()
+        evicted_keys: set[str] = set()
+        cached_session_key = _safe_get_cached_session_key(cache_key)
+        if cached_session_key:
+            evicted_keys.add(cached_session_key)
+
+        with transaction.atomic():
+            locked_user = user_model.objects.select_for_update().filter(pk=user_id).only("pk").first()
+            if locked_user is None:
+                return True
+
+            session_record = UserActiveSession.objects.select_for_update().filter(user_id=user_id).first()
+            if session_record is not None:
+                evicted_keys.add(session_record.session_key)
+                session_record.delete()
+
+            if evicted_keys:
+                Session.objects.filter(session_key__in=evicted_keys).delete()
+
+        for session_key in evicted_keys:
+            _safe_evict_session_cache(session_key)
+        _safe_delete_cached_session_keys(cache_key, verify_cache_key)
+        return True
+    except DATABASE_CACHE_INFRASTRUCTURE_EXCEPTIONS as exc:
+        logger.warning(
+            "Failed to invalidate active session for user %s: %s",
+            user_id,
+            exc,
+            extra={"user_id": user_id, "degraded": True},
+            exc_info=True,
+        )
+        return False
+    finally:
+        if lock_acquired:
+            _release_login_lock(lock_key, lock_token)
 
 
 def _safe_evict_session_cache(session_key: str | None) -> None:

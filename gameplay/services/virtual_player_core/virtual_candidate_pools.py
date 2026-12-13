@@ -9,6 +9,7 @@ from copy import copy
 from types import SimpleNamespace
 from typing import Any, cast
 
+from common.constants.virtual_players import VIRTUAL_TROOP_BATCH_MAX_QUANTITY, VIRTUAL_TROOP_BATCH_MIN_QUANTITY
 from core.exceptions import GuestNotRequirementError
 from gameplay.models import ItemTemplate, Manor
 from gameplay.services.recruitment.recruitment import TroopRecruitmentQuote
@@ -53,8 +54,6 @@ from .virtual_assets import (
 )
 
 _VIRTUAL_INVENTORY_RARITIES = frozenset(VIRTUAL_RARITY_RANK)
-VIRTUAL_TROOP_BATCH_MIN_QUANTITY = 80
-VIRTUAL_TROOP_BATCH_MAX_QUANTITY = 120
 
 
 class VirtualCandidatePoolError(ValueError):
@@ -181,7 +180,11 @@ def build_virtual_troop_candidates(
             if isinstance(raw_quantity, bool) or not isinstance(raw_quantity, int):
                 raise VirtualCandidatePoolError(f"troop batch quantity is invalid for class {troop_class!r}")
             if not VIRTUAL_TROOP_BATCH_MIN_QUANTITY <= raw_quantity <= VIRTUAL_TROOP_BATCH_MAX_QUANTITY:
-                raise VirtualCandidatePoolError(f"troop batch quantity is outside 80-120 for class {troop_class!r}")
+                raise VirtualCandidatePoolError(
+                    f"troop batch quantity is outside "
+                    f"{VIRTUAL_TROOP_BATCH_MIN_QUANTITY}-{VIRTUAL_TROOP_BATCH_MAX_QUANTITY} "
+                    f"for class {troop_class!r}"
+                )
             planned_quantity = raw_quantity
             if remaining_troop_capacity is not None and remaining_troop_capacity < VIRTUAL_TROOP_BATCH_MIN_QUANTITY:
                 reject(

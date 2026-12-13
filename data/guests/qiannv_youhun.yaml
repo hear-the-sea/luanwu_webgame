@@ -1,0 +1,95 @@
+# 倩女幽魂：兰若寺奇遇门客、迎亲队敌将
+heroes:
+  blue:
+    - key: orig_ning_caichen
+      name: 宁采臣
+      archetype: civil
+      recruitable: false
+      default_gender: male
+      default_morality: 98
+      avatar: 39-02_宁采臣.png
+      flavor: 浙江金华书生，家贫志洁，负笈远行，逢雨夜借宿郭北县荒废的兰若寺。寺中鬼影憧憧、妖氛四起，他却不贪夜半横财，亦不惑美色迷魂，唯见白衣孤女受制于千年树妖，便毅然以一介弱冠之身守在孤灯之下。世人皆笑书生手无缚鸡之力，然生死关头，他怀抱孤骨、独赴鬼门，纵面对黑山老妖亦不曾退避半步。胸中一点不欺暗室的浩然正气，胜过世间无数利刃金甲。
+      skills: [qn_haoran]
+      growth_range: [5, 9]
+      attribute_weights: {force: 5, intellect: 50, defense: 30, agility: 15}
+
+  purple:
+    - key: orig_nie_xiaoqian
+      name: 聂小倩
+      archetype: civil
+      recruitable: false
+      default_gender: female
+      default_morality: 85
+      avatar: 39-01_聂小倩.png
+      flavor: 年方二八便客死异乡的清雅女子，孤冢长埋兰若寺外荒林，芳魂为千年树妖姥姥所拘，被迫借月色琴音诱惑过客。纵然身陷幽冥、受尽驱策，她心底仍存一缕未泯良善，不忍清正书生宁采臣枉送性命，甘冒魂飞魄散之险暗中示警相护。待树妖将她强许给枉死城黑山老妖，迎亲阴乐彻夜响起，她袖卷三尺白绫逆风而立，宁焚残魂也要挣断幽冥枷锁，随心上人共返人间烟火。
+      skills: [qn_bailing]
+      growth_range: [6, 11]
+      attribute_weights: {force: 5, intellect: 45, defense: 10, agility: 40}
+
+    - key: orig_yan_chixia
+      name: 燕赤霞
+      archetype: military
+      recruitable: false
+      default_gender: male
+      default_morality: 95
+      avatar: 39-03_燕赤霞.png
+      flavor: 关西豪侠，昔年曾任捕头缉拿群盗，看尽世态炎凉后掷印挂剑，自叹「人比鬼更难测」，独居鬼气森森的兰若古寺，日日伴酒擦剑以求清静。他须发戟张、性情孤傲，嘴上总嫌书生宁采臣迂腐多事，可每逢妖氛逼近、树妖逞凶，背后那口沉重剑匣总先人一步铮然弹开。及至枉死城迎亲轿至，他提葫芦大笑，御剑劈开阴阳鬼门，一声「天地无极，乾坤借法」震彻长夜，护得有情人杀出生天。
+      skills: [qn_qiankun]
+      growth_range: [6, 11]
+      attribute_weights: {force: 42, intellect: 20, defense: 30, agility: 8}
+
+    - key: task_qn_guard
+      name: 黑山鬼将
+      archetype: military
+      recruitable: false
+      default_gender: male
+      default_morality: 15
+      avatar: monkey/任务/孤魂野鬼.png
+      flavor: 黑山老妖的守将，奉命把守鬼门关，阻拦擅闯喜堂的生人。
+      skills: [iron_wall_heart, draw_enemy_blades]
+      custom_stats: {force: 305, intellect: 120, defense: 380, agility: 170, luck: 130, base_hp: 56000}
+
+    - key: task_qn_green
+      name: 小青
+      archetype: civil
+      recruitable: false
+      default_gender: female
+      default_morality: 30
+      avatar: monkey_wen_female6.png
+      flavor: 兰若寺中替树妖盯梢的侍女，常将青丝藏于落叶中，专绊夜行之人。
+      skills: [qn_green]
+      custom_stats: {force: 130, intellect: 340, defense: 252, agility: 300, luck: 170, base_hp: 33000}
+
+  orange:
+    - key: task_qn_black
+      name: 黑山老妖
+      archetype: military
+      recruitable: false
+      default_gender: male
+      default_morality: 10
+      avatar: surname_li/heishan_laoyao.webp
+      flavor: 枉死城主率鬼将赴兰若寺迎亲，喜轿未到，山风已吹熄了整条街的灯火。
+      skills: [city_felling_strike, qn_black]
+      custom_stats: {force: 390, intellect: 150, defense: 330, agility: 265, luck: 165, base_hp: 51000}
+
+    - key: task_qn_tree
+      name: 树妖姥姥
+      archetype: civil
+      recruitable: false
+      default_gender: female
+      default_morality: 10
+      avatar: monkey/宋辽金元/黄道婆.png
+      flavor: 古槐盘根百里，以过客精气滋养千年树身。寺外一枝一叶，都是她的耳目。
+      skills: [stratagem_burst, qn_tree]
+      custom_stats: {force: 185, intellect: 370, defense: 345, agility: 220, luck: 155, base_hp: 45000}
+
+    - key: task_qn_judge
+      name: 迎亲判官
+      archetype: military
+      recruitable: false
+      default_gender: male
+      default_morality: 15
+      avatar: monkey/任务/阴九幽.png
+      flavor: 枉死城中掌婚籍的判官，早在轿前画好了护主的符咒。
+      skills: [qn_judge, draw_enemy_blades]
+      custom_stats: {force: 340, intellect: 160, defense: 350, agility: 260, luck: 150, base_hp: 50000}

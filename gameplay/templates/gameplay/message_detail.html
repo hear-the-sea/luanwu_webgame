@@ -74,6 +74,23 @@
                 </div>
                 {% endif %}
 
+                <!-- 剧情门客附件 -->
+                {% if attachment_details.qiannv_guest %}
+                <div class="msg-guest-return-card">
+                    <div class="msg-guest-return-head">
+                        <span class="msg-guest-return-name">{{ attachment_details.qiannv_guest.guest_name }}</span>
+                        {% if attachment_details.qiannv_guest.rarity_label %}
+                        <span class="msg-guest-return-meta">{{ attachment_details.qiannv_guest.rarity_label }}门客</span>
+                        {% endif %}
+                    </div>
+                    {% if message.is_claimed %}
+                    <div class="msg-guest-return-row">已迎接入聚贤庄。</div>
+                    {% else %}
+                    <div class="msg-guest-return-row">领取后将直接加入聚贤庄（若聚贤庄已满，请先腾出空位再领取）。</div>
+                    {% endif %}
+                </div>
+                {% endif %}
+
                 <!-- 资源列表 -->
                 {% if attachment_details.resources %}
                 <div class="msg-resource-grid">

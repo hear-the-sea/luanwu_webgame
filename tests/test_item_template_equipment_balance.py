@@ -81,7 +81,7 @@ DEVICE_TROOP_BONUS_DESIGN = {
     "equip_jiguanchuniao": {"gong": {"attack_pct": 0.01}},
     "equip_kuileimuren": {"qiang": {"hp_pct": 0.01}},
     "equip_qingji": {"jian": {"attack_pct": 0.01}},
-    "equip_jiguanxiong": {"quan": {"attack_pct": 0.005}},
+    "equip_jiguanxiong": {"quan": {"attack_pct": 0.01}},
     "equip_muniuliuma": {troop_class: {"hp_pct": 0.005} for troop_class in ALL_DEVICE_TROOP_CLASSES},
     "equip_kuileiren": {"jian": {"attack_pct": 0.005, "defense_pct": 0.005, "hp_pct": 0.005}},
     "equip_xuanwujigui": {"qiang": {"attack_pct": 0.005, "defense_pct": 0.005, "hp_pct": 0.005}},
@@ -137,6 +137,7 @@ RESOURCE_STORAGE = {
     "yuxu_broken_seal": 20,
     "sishui_battle_report": 10,
     "hulao_war_banner": 15,
+    "biwu_zhaoqin_ticket": 10,
 }
 RESOURCE_PACK_STORAGE = {
     "resource_pack_silver": 25,
@@ -496,8 +497,9 @@ def test_blueprint_material_costs_enforce_collection_gates():
             for fruit_key, _qty in DEVICE_EXP_FRUIT_REQUIREMENTS.values():
                 assert fruit_key not in costs, blueprint_key
 
-    for bp_key in ("blueprint_xiaoxingjiguanshu", "blueprint_tongchanjiguan", "blueprint_jiguanxiong"):
+    for bp_key in ("blueprint_xiaoxingjiguanshu", "blueprint_tongchanjiguan"):
         assert int(items[bp_key]["price"]) == 1000, bp_key
+    assert int(items["blueprint_jiguanxiong"]["price"]) == 6000
     assert int(items["equip_taotieding"]["price"]) == 16000
 
     representative_costs = {

@@ -1,5 +1,5 @@
 # 基础材料、货币、畜牧产出、药品、经验果、资源包与任务信物
-# 条目数：51（由 data/item_templates.yaml 索引自动聚合加载）
+# 条目数：52（由 data/item_templates.yaml 索引自动聚合加载）
 
 items:
   - key: grain
@@ -687,3 +687,16 @@ items:
     storage_space: 15
     is_usable: false
     image: hulao_war_banner.png
+
+  - key: biwu_zhaoqin_ticket
+    name: 比武招亲门票
+    description: 苏州杜府发出的比武招亲入场帖，进入「比武招亲」任务时消耗1张，可在乱舞商城以春秋币兑换。
+    effect_type: resource
+    category: material_token
+    subcategory: quest_token
+    rarity: blue
+    tradeable: true
+    price: 1000
+    storage_space: 10
+    is_usable: false
+    image: zhanlong_dangyang_valor_letter.png

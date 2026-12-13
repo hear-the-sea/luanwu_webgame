@@ -30,6 +30,7 @@ _QIZHENG_ZHENG_KEY = "_qizheng_zheng"
 _QIZHENG_HEAL_ROUND_KEY = "_qizheng_heal_round"
 _ZHINV_BROCADE_DR_KEY = "_zhinv_brocade_dr"
 _NIULANG_BOND_DMG_KEY = "_niulang_bond_dmg"
+_ACTION_SUPPORT_KEYS = (_QIZHENG_QI_KEY, _QIZHENG_ZHENG_KEY, _NIULANG_BOND_DMG_KEY)
 _LIANG_ESCORT_KEY = "_liang_pavilion_escort"
 _BUTTERFLY_STACKS_KEY = "_zhu_butterfly_stacks"
 _BUTTERFLY_SKILL_BURST_KEY = "_zhu_butterfly_skill_burst"
@@ -203,13 +204,18 @@ def mark_active_skill_cooldown(actor: Any, skill: dict[str, Any]) -> None:
     ready_map[skill_key] = current_round + cooldown_rounds + 1
 
 
-def get_effective_luck(unit: Any) -> float:
-    """获取包含【出奇】与【梁祝·化蝶】运势加成后的有效运势（上限 300）。"""
+def get_effective_luck(unit: Any, *, allies: list[Any] | None = None) -> float:
+    """获取包含【出奇】【浩然正气】与【梁祝·化蝶】运势加成后的有效运势（上限 300）。"""
 
     raw_luck = getattr(unit, "luck", None)
     base_luck = max(1.0, float(50.0 if raw_luck is None else raw_luck))
     state = getattr(unit, "battle_state", None)
     total_bonus = 0.0
+    if allies and _unit_has_skill_key(unit, "qn_haoran"):
+        from .simulation.qiannv import haoran_bond
+
+        if haoran_bond(unit, allies):
+            total_bonus += 50
     if isinstance(state, dict):
         qi = state.get(_QIZHENG_QI_KEY)
         if isinstance(qi, dict) and int(qi.get("active", 0) or 0) > 0:
@@ -231,6 +237,15 @@ def _combined_support_dr_multiplier(unit: Any) -> float:
     if not isinstance(state, dict):
         return 1.0
     combined = 1.0
+    if _unit_has_skill_key(unit, "qn_tiandi"):
+        combined *= 0.92
+    if stacks := state.get("qn_sword_qi"):
+        combined *= 1 - stacks * 0.05
+    judge_until = state.get("qn_judge")
+    if judge_until:
+        max_round = 2 if judge_until is True else int(judge_until)
+        if unit.current_round <= max_round:
+            combined *= 0.85
     zheng = state.get(_QIZHENG_ZHENG_KEY)
     if isinstance(zheng, dict) and (int(zheng.get("active", 0) or 0) > 0 or int(zheng.get("pending", 0) or 0) > 0):
         dr_mult = float(zheng.get("dr_mult", 1.0) or 1.0)
@@ -365,7 +380,7 @@ def advance_support_effects_for_round(
             ):
                 state.pop(_LIANG_ESCORT_KEY, None)
 
-        for key in (_QIZHENG_QI_KEY, _QIZHENG_ZHENG_KEY, _NIULANG_BOND_DMG_KEY):
+        for key in _ACTION_SUPPORT_KEYS:
             payload = state.get(key)
             if not isinstance(payload, dict):
                 continue
@@ -388,7 +403,7 @@ def capture_active_support_effects(actor: Any) -> dict[str, int]:
     if not isinstance(state, dict):
         return {}
     captured: dict[str, int] = {}
-    for key in (_QIZHENG_QI_KEY, _QIZHENG_ZHENG_KEY, _NIULANG_BOND_DMG_KEY):
+    for key in _ACTION_SUPPORT_KEYS:
         payload = state.get(key)
         if isinstance(payload, dict):
             active = max(0, int(payload.get("active", 0) or 0))

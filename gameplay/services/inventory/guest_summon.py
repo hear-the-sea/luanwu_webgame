@@ -12,6 +12,7 @@ from core.exceptions import (
     NoTemplateAvailableError,
 )
 from gameplay.models import InventoryItem, Manor
+from gameplay.services.qiannv_rewards import NING_KEY, record_ning_summon
 
 from .payload_validation import (
     ItemUseContext,
@@ -108,6 +109,8 @@ def apply_guest_summon(
             ).exists() or exclusive_template_ids & get_owned_non_repeatable_template_ids(manor.id):
                 raise GuestAlreadyOwnedError(template)
 
+    if template.key == NING_KEY:
+        record_ning_summon(manor, template)
     consume_required_items_fn(manor, payload, source_item=item, context=context)
 
     summon_rng = rng.Random()

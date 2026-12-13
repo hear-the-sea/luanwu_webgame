@@ -13,7 +13,7 @@ from django.utils import timezone
 from core.exceptions import GuestAlreadyOwnedError, GuestError, GuestNotFoundError
 from gameplay.models import Manor, QixiMagpieProgress, QixiMagpieProgressLog
 from gameplay.services.inventory.guest_summon import ensure_guest_capacity
-from guests.constants import RARITY_CONVERSION_TEMPLATE_KEY_PREFIX
+from guests.constants import NING_KEY, RARITY_CONVERSION_TEMPLATE_KEY_PREFIX
 
 QIUXI_MISSION_KEY = "qiuxi_duan_queqiao"
 NIULANG_TEMPLATE_KEY = "orig_niulang"
@@ -38,25 +38,25 @@ def _resolve_positive_int(raw: Any) -> int | None:
     return val if val > 0 else None
 
 
-def extract_niulang_skill_triggers_from_report(
+def _story_skill_triggers(
     report: Any,
     *,
     attacker_manor_id: int | None = None,
     defender_manor_id: int | None = None,
     owner_entry_manor_map: Mapping[int, int] | None = None,
     allowed_sides: Iterable[str] | None = None,
-) -> dict[int, int]:
-    """从战报回合事件中提取各庄园牛郎发动「星河唤鹊」的次数。
+) -> tuple[dict[int, int], dict[int, int]]:
+    """一次扫描战报，分别统计「星河唤鹊」与「浩然正气」。
 
-    按每个顶层行动事件计数，确保多目标技能单次发动只计 1 次，且在无牛郎发动时零数据库查询。
+    按每个顶层行动事件计数，确保多目标技能单次发动只计 1 次，且均未发动时零数据库查询。
     """
 
     rounds = getattr(report, "rounds", None)
     if not isinstance(rounds, list) or not rounds:
-        return {}
+        return {}, {}
 
     allowed_side_set = set(allowed_sides) if allowed_sides is not None else None
-    matched_events: list[tuple[str, int | None, int | None]] = []
+    matched_events: list[tuple[str, int | None, int | None, bool]] = []
     guest_ids_to_lookup: set[int] = set()
 
     for round_data in rounds:
@@ -69,12 +69,25 @@ def extract_niulang_skill_triggers_from_report(
             if not isinstance(event, Mapping):
                 continue
             actor_template_key = str(event.get("actor_template_key") or "")
-            if actor_template_key != NIULANG_TEMPLATE_KEY and not actor_template_key.startswith(
-                RARITY_CONVERSION_TEMPLATE_KEY_PREFIX
-            ):
-                continue
             skills = event.get("skills")
-            if not isinstance(skills, (list, tuple)) or NIULANG_SKILL_NAME not in skills:
+            if not isinstance(skills, (list, tuple)):
+                continue
+            if actor_template_key == NING_KEY:
+                is_ning = True
+                if "浩然正气" not in skills:
+                    continue
+            elif actor_template_key == NIULANG_TEMPLATE_KEY:
+                is_ning = False
+                if NIULANG_SKILL_NAME not in skills:
+                    continue
+            elif actor_template_key.startswith(RARITY_CONVERSION_TEMPLATE_KEY_PREFIX):
+                if "浩然正气" in skills:
+                    is_ning = True
+                elif NIULANG_SKILL_NAME in skills:
+                    is_ning = False
+                else:
+                    continue
+            else:
                 continue
             side = str(event.get("side") or "")
             if allowed_side_set is not None and side not in allowed_side_set:
@@ -84,10 +97,10 @@ def extract_niulang_skill_triggers_from_report(
             if owner_entry_id is None or owner_entry_manor_map is None or owner_entry_id not in owner_entry_manor_map:
                 if guest_id is not None:
                     guest_ids_to_lookup.add(guest_id)
-            matched_events.append((side, owner_entry_id, guest_id))
+            matched_events.append((side, owner_entry_id, guest_id, is_ning))
 
     if not matched_events:
-        return {}
+        return {}, {}
 
     guest_manor_map: dict[int, int] = {}
     if guest_ids_to_lookup:
@@ -97,8 +110,9 @@ def extract_niulang_skill_triggers_from_report(
             if manor_pk:
                 guest_manor_map[int(guest_pk)] = int(manor_pk)
 
-    counts_by_manor: dict[int, int] = {}
-    for side, owner_entry_id, guest_id in matched_events:
+    magpies: dict[int, int] = {}
+    energy: dict[int, int] = {}
+    for side, owner_entry_id, guest_id, is_ning in matched_events:
         resolved_manor_id: int | None = None
         if owner_entry_id is not None and owner_entry_manor_map is not None:
             resolved_manor_id = _resolve_positive_int(owner_entry_manor_map.get(owner_entry_id))
@@ -111,9 +125,14 @@ def extract_niulang_skill_triggers_from_report(
                 resolved_manor_id = _resolve_positive_int(defender_manor_id)
         if resolved_manor_id is None:
             continue
-        counts_by_manor[resolved_manor_id] = counts_by_manor.get(resolved_manor_id, 0) + 1
+        counts = energy if is_ning else magpies
+        counts[resolved_manor_id] = counts.get(resolved_manor_id, 0) + 1
 
-    return counts_by_manor
+    return magpies, energy
+
+
+def extract_niulang_skill_triggers_from_report(report: Any, **kwargs) -> dict[int, int]:
+    return _story_skill_triggers(report, **kwargs)[0]
 
 
 def _get_or_create_progress_locked(manor_id: int) -> QixiMagpieProgress:
@@ -131,6 +150,7 @@ def record_qixi_magpie_progress_from_report(
     report: Any,
     *,
     per_trigger: int = QIXI_MAGPIE_DEFAULT_PER_TRIGGER,
+    energy_multiplier: int = 1,
     source_key: str | None = None,
     attacker_manor_id: int | None = None,
     defender_manor_id: int | None = None,
@@ -149,13 +169,17 @@ def record_qixi_magpie_progress_from_report(
     if per_trigger <= 0:
         return {}
 
-    triggers_by_manor = extract_niulang_skill_triggers_from_report(
+    triggers_by_manor, energy = _story_skill_triggers(
         report,
         attacker_manor_id=attacker_manor_id,
         defender_manor_id=defender_manor_id,
         owner_entry_manor_map=owner_entry_manor_map,
         allowed_sides=allowed_sides,
     )
+    if energy:
+        from .qiannv import record_energy
+
+        record_energy(energy, source_key, energy_multiplier)
     if not triggers_by_manor:
         return {}
 

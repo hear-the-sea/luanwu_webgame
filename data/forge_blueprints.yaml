@@ -379,21 +379,6 @@ recipes:
       air_stone: 1
       experience_peach: 20
 
-  - blueprint_key: blueprint_jiguanxiong
-    result_item_key: equip_jiguanxiong
-    required_forging: 6
-    quantity_out: 1
-    costs:
-      tong: 22
-      xi: 14
-      tie: 9
-      copper_essence: 4
-      tiemu: 4
-      heiyuanshi: 3
-      zaozi: 7
-      earth_stone: 1
-      experience_peach: 20
-
   - blueprint_key: blueprint_jixiemao
     result_item_key: equip_jixiemao
     required_forging: 8
@@ -477,6 +462,25 @@ recipes:
       gaolu: 4
       fire_stone: 3
       earth_stone: 3
+      experience_watermelon: 50
+
+  - blueprint_key: blueprint_jiguanxiong
+    result_item_key: equip_jiguanxiong
+    required_forging: 10
+    quantity_out: 1
+    costs:
+      tong: 62
+      xi: 40
+      tie: 32
+      xuan_tie_essence: 7
+      tiemu: 10
+      heiyuanshi: 9
+      jingangmei: 6
+      paozi: 6
+      zaozi: 9
+      gaolu: 3
+      earth_stone: 3
+      fire_stone: 2
       experience_watermelon: 50
 
   - blueprint_key: blueprint_muniuliuma

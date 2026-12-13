@@ -204,6 +204,7 @@ QUEST_TOKEN_KEYS: frozenset[str] = frozenset(
         "zhanlong_dangyang_valor_letter",
         "sishui_battle_report",
         "hulao_war_banner",
+        "biwu_zhaoqin_ticket",
     }
 )
 

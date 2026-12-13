@@ -1,5 +1,5 @@
 # 橙色品质装备
-# 条目数：52（由 data/item_templates.yaml 索引自动聚合加载）
+# 条目数：53（由 data/item_templates.yaml 索引自动聚合加载）
 
 items:
   - key: equip_longhuangguan
@@ -1106,3 +1106,21 @@ items:
       force: 32
       defense: 19
       agility: 24
+
+  - key: equip_chixiajian
+    name: 赤霞剑
+    description: 燕赤霞曾仗此剑踏过鬼门关，剑脊映出朝霞般的赤色流光。
+    effect_type: equip_weapon
+    category: equipment
+    subcategory: equip_weapon
+    rarity: orange
+    tradeable: true
+    price: 52000
+    storage_space: 200
+    image: equip_chixiajian.png
+    effect_payload:
+      required_level: 65
+      hp: 180
+      force: 62
+      intellect: 24
+      defense: 20

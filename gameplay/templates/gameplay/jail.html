@@ -43,6 +43,7 @@
           </div>
         </div>
         <div class="jail-prisoner-actions">
+          {% if not p.return_only %}
           <button
             type="button"
             class="tw-btn-secondary tw-btn-sm"
@@ -50,6 +51,7 @@
             data-prisoner-name="{{ p.name }}"
             aria-label="查看 {{ p.name }} 的招降记录"
           >招降记录</button>
+          {% endif %}
           <form
             method="post"
             action="{% url 'gameplay:release_prisoner_view' p.id %}"
@@ -59,6 +61,7 @@
             {% csrf_token %}
             <button type="submit" class="tw-btn-secondary tw-btn-sm" aria-label="释放 {{ p.name }}">释放</button>
           </form>
+          {% if not p.return_only %}
           <form
             method="post"
             action="{% url 'gameplay:execute_prisoner_view' p.id %}"
@@ -68,10 +71,14 @@
             {% csrf_token %}
             <button type="submit" class="tw-btn-danger tw-btn-sm" aria-label="处决 {{ p.name }}">处决</button>
           </form>
+          {% endif %}
         </div>
       </header>
 
       <div class="production-panel-body jail-cell-content jail-prisoner-content">
+        {% if p.return_only %}
+        <p>此人与原庄园有约，不可招降或处决。主动释放或关押期满后将归还原主。</p>
+        {% else %}
         <div class="jail-status-grid">
           <div class="jail-status-item">
             <div class="jail-status-label"><span>心防</span><strong data-jail-heart-value>{{ p.heart }}</strong></div>
@@ -330,6 +337,7 @@
           </div>
           {% endfor %}
         </div>
+        {% endif %}
       </div>
     </article>
     {% endfor %}

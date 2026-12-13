@@ -8,6 +8,7 @@ from typing import Any, Callable, Dict
 from common.utils.random_utils import weighted_random_choice
 from core.exceptions import ItemNotConfiguredError, ItemNotFoundError
 from gameplay.models import InventoryItem, ItemTemplate
+from gameplay.services.qiannv_rewards import QIANNV_BONUS_CHANCES, QIANNV_CHEST_KEY, WATERMELON, roll_chest_bonuses
 
 from .core import add_item_to_inventory_locked, add_items_to_inventory_locked
 from .payload_validation import (
@@ -45,6 +46,9 @@ def parse_loot_box_config(item: InventoryItem) -> dict[str, Any]:
         configured_keys = {str(reward["item_key"]) for reward in item_rewards}
         for group in random_item_groups:
             configured_keys.update(str(choice["item_key"]) for choice in group["choices"])
+        if item.template.key == QIANNV_CHEST_KEY:
+            configured_keys.update(QIANNV_BONUS_CHANCES)
+            configured_keys.add(WATERMELON)
         available_keys = set(ItemTemplate.objects.filter(key__in=configured_keys).values_list("key", flat=True))
         if not configured_keys or configured_keys - available_keys:
             raise ItemNotConfiguredError("宝箱奖励配置尚未完整同步，宝箱已保留，请稍后再试")
@@ -352,6 +356,17 @@ def apply_loot_box_batch(
             total_gears=total_gears,
             total_skill_books=total_skill_books,
         )
+
+    if item.template.key == QIANNV_CHEST_KEY:
+        bonuses = roll_chest_bonuses(item.manor, quantity, rng)
+        if bonuses:
+            templates = ItemTemplate.objects.in_bulk(bonuses, field_name="key")
+            add_items_to_inventory_fn(item.manor, bonuses, templates=templates, is_bound=True)
+            for key, amount in bonuses.items():
+                name = templates[key].name
+                total_items[name] = total_items.get(name, 0) + amount
+                if single_rewards is not None:
+                    single_rewards.append(f"物品【{name}】×{amount}")
 
     if quantity == 1:
         rewards = single_rewards if single_rewards is not None else []

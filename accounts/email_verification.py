@@ -112,32 +112,16 @@ def verification_url(request, token: str) -> str:
     return request.build_absolute_uri(reverse("accounts:verify_email", kwargs={"token": token}))
 
 
-def send_email_verification_message(
+def deliver_provider_email(
     *,
-    request=None,
-    user: User,
-    token: str | None = None,
-    verification_url_value: str | None = None,
+    subject: str,
+    message: str,
+    recipient_email: str,
     provider: str = EMAIL_PROVIDER_RESEND,
 ) -> int:
-    if not user.email:
-        raise ValueError("email verification requires a user email")
+    if not recipient_email:
+        raise ValueError("email delivery requires a recipient email")
 
-    if verification_url_value:
-        url = verification_url_value
-    elif request is not None and token:
-        url = verification_url(request, token)
-    else:
-        raise ValueError("email verification requires a verification URL or request/token pair")
-
-    age_hours = max(1, int(getattr(settings, "EMAIL_VERIFICATION_TOKEN_MAX_AGE_SECONDS", 86400)) // 3600)
-    message = (
-        "欢迎来到春秋乱世庄园主！\n\n"
-        "请点击下面的链接验证你的邮箱，完成注册：\n"
-        f"{url}\n\n"
-        f"该链接将在 {age_hours} 小时后失效。\n"
-        "如果这不是你的操作，请忽略本邮件。"
-    )
     try:
         connection = get_email_provider_connection(provider)
     except ValueError as exc:
@@ -155,10 +139,10 @@ def send_email_verification_message(
 
     try:
         sent_count = send_mail(
-            subject="完成邮箱验证，开启你的春秋乱世之旅",
+            subject=subject,
             message=message,
             from_email=settings.DEFAULT_FROM_EMAIL,
-            recipient_list=[user.email],
+            recipient_list=[recipient_email],
             fail_silently=False,
             connection=connection,
         )
@@ -201,9 +185,43 @@ def send_email_verification_message(
         ) from exc
     if sent_count != 1:
         raise EmailVerificationDeliveryError(
-            "email backend did not accept the verification message",
+            "email backend did not accept the message",
             code="not_accepted",
             can_failover=True,
             handoff_unknown=False,
         )
     return sent_count
+
+
+def send_email_verification_message(
+    *,
+    request=None,
+    user: User,
+    token: str | None = None,
+    verification_url_value: str | None = None,
+    provider: str = EMAIL_PROVIDER_RESEND,
+) -> int:
+    if not user.email:
+        raise ValueError("email verification requires a user email")
+
+    if verification_url_value:
+        url = verification_url_value
+    elif request is not None and token:
+        url = verification_url(request, token)
+    else:
+        raise ValueError("email verification requires a verification URL or request/token pair")
+
+    age_hours = max(1, int(getattr(settings, "EMAIL_VERIFICATION_TOKEN_MAX_AGE_SECONDS", 86400)) // 3600)
+    message = (
+        "欢迎来到春秋乱世庄园主！\n\n"
+        "请点击下面的链接验证你的邮箱，完成注册：\n"
+        f"{url}\n\n"
+        f"该链接将在 {age_hours} 小时后失效。\n"
+        "如果这不是你的操作，请忽略本邮件。"
+    )
+    return deliver_provider_email(
+        subject="完成邮箱验证，开启你的春秋乱世之旅",
+        message=message,
+        recipient_email=user.email,
+        provider=provider,
+    )

@@ -117,6 +117,10 @@ def _append_attack_event(
     if not event:
         return
     for passive_event in _pop_attack_passive_events(event, "passive_events_before"):
+        # 挡刀提示属于当前命中，需跟随攻击行展示，不能分散到对方阵营的独立行动中。
+        if passive_event.get("original_target") is not None:
+            event.setdefault("passive_events_before", []).append(passive_event)
+            continue
         passive_event["order"] = len(events) + 1
         events.append(passive_event)
     event["order"] = len(events) + 1
@@ -124,8 +128,10 @@ def _append_attack_event(
         event["priority_phase"] = priority
         event["preemptive"] = True
     events.append(event)
-    # 分队追加攻击在主事件内展示；命中后的被动也应留在原命中之后。
-    if event.get("additional_attacks"):
+    # 分队追加攻击与挡刀后的剑气提示跟随实际命中行展示。
+    if event.get("additional_attacks") or any(
+        passive.get("original_target") is not None for passive in event.get("passive_events_before", [])
+    ):
         return
     for passive_event in _pop_attack_passive_events(event, "passive_events_after"):
         passive_event["order"] = len(events) + 1
@@ -425,7 +431,15 @@ def simulate_battle(
         )
         _append_passive_events(battle_start_events, passive_events)
     from ..support_effects import initialize_liangzhu_battle_effects, initialize_wugang_battle_effects
+    from .qiannv import protect_black_mountain
 
+    priority_values = [c.priority for c in alive(attacker_units) + alive(defender_units) if c.priority < 0]
+    priority_phase_count = abs(_clamp_min_priority(min(priority_values))) if priority_values else 0
+    for team in (attacker_units, defender_units):
+        _append_passive_events(
+            battle_start_events,
+            protect_black_mountain(team, priority_rounds=priority_phase_count),
+        )
     _append_passive_events(
         battle_start_events,
         initialize_liangzhu_battle_effects(

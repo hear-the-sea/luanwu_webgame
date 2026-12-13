@@ -17,6 +17,7 @@ from gameplay.constants import PVPConstants
 from gameplay.models import BotProfile, JailPrisoner, Manor, Message
 from gameplay.models.items import message_has_protected_attachments
 from gameplay.services.utils.messages import create_message
+from guests.constants import QIANNV_GUEST_KEYS
 from guests.growth_engine import allocate_growth_for_profile
 from guests.growth_rules import RARITY_SKILL_POINT_GAINS
 from guests.guest_rules import compute_guest_level_hp_bonus
@@ -347,11 +348,10 @@ def _build_return_mail_copy(
     guest_name: str,
     level: int,
     captor_name: str,
-    expires_at: datetime,
+    expires_at: datetime | None,
     is_unique: bool,
     duplicate_blocked: bool,
 ) -> tuple[str, str]:
-    expires_display = timezone.localtime(expires_at).strftime("%Y-%m-%d %H:%M")
     if reason == "rescue":
         title = "门客营救归还（待领取）"
         lead = f"你方已从庄园「{captor_name}」的监牢中成功解救门客「{guest_name}」（Lv.{level}），其原等级与技能均已完整保留。"
@@ -366,9 +366,13 @@ def _build_return_mail_copy(
     else:
         reason_note = "因聚贤庄与逍遥山庄均已满员，已通过邮件附件暂存。"
 
-    expiry_note = f"请于 {expires_display}（24小时内）腾出空位并领取附件；逾期未领将自动释放" + (
-        "并重归在野。" if is_unique else "。"
-    )
+    if expires_at is None:
+        expiry_note = "剧情门客归还附件长期保留，腾出空位后即可领取。"
+    else:
+        expires_display = timezone.localtime(expires_at).strftime("%Y-%m-%d %H:%M")
+        expiry_note = f"请于 {expires_display}（24小时内）腾出空位并领取附件；逾期未领将自动释放" + (
+            "并重归在野。" if is_unique else "。"
+        )
     return title, f"{lead}\n\n{reason_note}{expiry_note}"
 
 
@@ -405,7 +409,7 @@ def deliver_prisoner_back_to_original_manor_locked(
     skip_locked_original_manor: bool = False,
     send_direct_notice: bool = True,
 ) -> PrisonerReturnResult:
-    """将关押中的俘虏按「聚贤庄 -> 逍遥山庄 -> 24小时邮件附件」归还原主。
+    """将关押中的俘虏按「聚贤庄 -> 逍遥山庄 -> 邮件附件」归还原主。
 
     调用方必须已在 ``transaction.atomic()`` 内锁定 ``prisoner``。
     """
@@ -486,7 +490,9 @@ def deliver_prisoner_back_to_original_manor_locked(
 
     original_manor = target_manor or prisoner.original_manor
     unique_state = lock_world_unique_prisoner(prisoner)
-    expires_at = current_time + timedelta(hours=int(PVPConstants.JAIL_RETURN_ATTACHMENT_HOLD_HOURS))
+    expires_at = None
+    if template.key not in QIANNV_GUEST_KEYS:
+        expires_at = current_time + timedelta(hours=int(PVPConstants.JAIL_RETURN_ATTACHMENT_HOLD_HOURS))
     snapshot = prisoner.guest_snapshot if isinstance(prisoner.guest_snapshot, dict) else {}
     level = max(1, int(snapshot.get("level", prisoner.original_level) or 1))
     guest_name = (
@@ -513,7 +519,7 @@ def deliver_prisoner_back_to_original_manor_locked(
             "skills": skill_names,
             "is_world_unique": is_unique,
             "reason": reason,
-            "expires_at": expires_at.isoformat(),
+            "expires_at": expires_at.isoformat() if expires_at else None,
             "expired": False,
         }
     }
@@ -565,7 +571,7 @@ def expire_pending_return_prisoner_locked(
     if prisoner.status != JailPrisoner.Status.PENDING_RETURN:
         return False
     current_time = _normalize_utc(now)
-    if prisoner.return_expires_at is not None and _normalize_utc(prisoner.return_expires_at) > current_time:
+    if prisoner.return_expires_at is None or _normalize_utc(prisoner.return_expires_at) > current_time:
         return False
 
     prisoner.status = JailPrisoner.Status.RELEASED

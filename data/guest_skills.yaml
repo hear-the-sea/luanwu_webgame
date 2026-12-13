@@ -741,7 +741,7 @@ skills:
     rarity: purple
     description: 召唤金木水火土五行雷霆同时降临，毁天灭地。
     kind: active
-    damage_formula:
+    damage_formula: &five_thunder_descent_damage
       base: 1825
       ally:
         force: 0.86
@@ -760,7 +760,7 @@ skills:
     rarity: purple
     description: 引动梵天圣火焚尽万物，烈焰滔天，神佛难挡。
     kind: active
-    damage_formula:
+    damage_formula: &brahma_true_fire_damage
       base: 1895
       ally:
         force: 0.6
@@ -1596,3 +1596,108 @@ skills:
     description: 久伐月桂只重刚猛一斧：无法释放主动技能（亦无法学习主动技能书），但普通攻击伤害翻倍（×2）。
     kind: passive
     passive_config: {}
+
+  # ---------- 倩女幽魂 ----------
+  - key: qn_haoran
+    name: 浩然正气
+    rarity: purple
+    kind: active
+    description: 凝聚胸中浩然正气攻向一名敌人，造成基于智力的策略伤害；开战时「正气内敛」，整场大幅降低自身被敌方选为攻击目标的概率。若聂小倩在阵且存活，宁采臣运势提升50，此招威力亦随之显著增强。在个人任务、踢馆、赛季及竞技场（天下布武、围攻光明顶、金羽擂台）中发动均可积攒正气（《倩女幽魂》每次+3，其余战斗每次+1，单场最多计3次），满200点可于《倩女幽魂》任务页发起抢亲。
+    targets: 1
+    damage_formula: *five_thunder_descent_damage
+    passive_config:
+      xiaoqian_formula: *brahma_true_fire_damage
+      triggers:
+        - timing: battle_start
+          effects:
+            - type: emit_log
+              log_name: 浩然正气
+              message: 正气内敛，受击概率↓
+            - type: modify_target_weight
+              value: 0.6
+              target_scope: self
+
+  - key: qn_bailing
+    name: 白绫缚魂
+    rarity: purple
+    kind: active
+    description: 袖卷三尺白绫横扫两名敌人，造成基于智力与敏捷的策略伤害，并各有25%概率将其束缚1回合（无法行动）；若宁采臣在阵且存活，束缚概率提升至35%。开战时「幽魂隐踪」，整场降低自身被敌方选为攻击目标的概率。
+    targets: 2
+    damage_formula:
+      base: 1250
+      ally: {intellect: 6.2, agility: 3.5, luck: 0.5}
+      enemy: {defense: 0.2, intellect: 0.2}
+    passive_config:
+      triggers:
+        - timing: battle_start
+          effects:
+            - type: emit_log
+              log_name: 白绫缚魂
+              message: 幽魂隐踪，受击概率↓
+            - type: modify_target_weight
+              value: 0.8
+              target_scope: self
+
+  - key: qn_qiankun
+    name: 乾坤正法
+    rarity: purple
+    kind: active
+    description: 御剑催动乾坤正法横扫三名敌人，造成基于武力与智力的混合伤害；命中处于控制状态的目标时，对其伤害提升15%（掌握「天地无极」后提升至25%）。每当挺身替同袍承伤且气血受损后，凝聚1层「剑气护体」（最多3层，每层减伤5%）；施展本技时耗尽全部剑气，每层令本次技能伤害提升10%。
+    targets: 3
+    damage_formula:
+      base: 800
+      ally: {force: 4.0, intellect: 2.0, luck: 0.3}
+      enemy: {defense: 0.3}
+
+  - key: qn_tiandi
+    name: 天地无极
+    rarity: purple
+    kind: passive
+    description: 运使正气心法护体，愈伤愈勇（仅宁采臣、聂小倩、燕赤霞可学）：所受普攻与主动技能的直接伤害降低8%；自身每损失10%气血上限，普攻与主动技能的直接伤害提升3%（最高24%）。若为燕赤霞习得，同队宁采臣或聂小倩成为敌方攻击目标时，燕赤霞有50%概率挺身代为迎击，改由自身承受本次攻势。
+    passive_config: {triggers: []}
+
+  - key: qn_green
+    name: 青丝绊影
+    rarity: purple
+    kind: active
+    description: 青丝绊住两名敌人，各有15%概率束缚目标一次行动。
+    targets: 2
+    damage_formula:
+      base: 650
+      ally: {intellect: 3.0, agility: 1.4}
+      enemy: {defense: 0.2, intellect: 0.2}
+
+  - key: qn_tree
+    name: 千藤摄魄
+    rarity: purple
+    kind: passive
+    description: 命中后回复实际伤害12%的生命。
+    passive_config: {triggers: []}
+
+  - key: qn_tree_elite
+    name: 万木噬魂
+    rarity: orange
+    kind: passive
+    description: 命中后回复实际伤害18%的生命，单次最多回复生命上限的6%。
+    passive_config: {triggers: []}
+
+  - key: qn_black
+    name: 黑山怒
+    rarity: purple
+    kind: passive
+    description: 生命首次低于30%时，下次攻击追加一个目标。
+    passive_config: {triggers: []}
+
+  - key: qn_black_elite
+    name: 迎亲煞
+    rarity: orange
+    kind: passive
+    description: 生命首次低于50%时下次行动攻击三人，首次低于30%时下次攻击追加一个目标，同时触发时仅攻击三人。
+    passive_config: {triggers: []}
+
+  - key: qn_judge
+    name: 喜堂护印
+    rarity: orange
+    kind: passive
+    description: 开战时为黑山老妖施加持续至前两个主力回合结束的15%减伤。
+    passive_config: {triggers: []}

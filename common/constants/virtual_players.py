@@ -6,6 +6,12 @@ VIRTUAL_PLAYER_ARCHETYPES = frozenset({"balanced", "rich", "dojo", "guard", "aba
 # players use ordinary combat troops as their permanent guard force.
 VIRTUAL_PLAYER_EXCLUDED_TROOP_KEYS = frozenset({"scout"})
 
+# Daily cultivation batch size and per-cycle frequency caps for V2 virtual
+# player troop recruitment, limiting rapid troop replenishment for salvage farming.
+VIRTUAL_TROOP_BATCH_MIN_QUANTITY = 20
+VIRTUAL_TROOP_BATCH_MAX_QUANTITY = 40
+VIRTUAL_TROOP_MAX_RECRUITMENTS_PER_CYCLE = 1
+
 VIRTUAL_PLAYER_BUILDING_TARGET_KEYS = (
     "arrow_tower",
     "bathhouse",

@@ -20,6 +20,7 @@ STATUS_DEFINITIONS: Dict[str, Dict[str, Any]] = {
         "skip_action": False,
         "defense_multiplier": 0.75,
     },
+    "bound": {"label": "束缚", "message": "被束缚，无法行动", "skip_action": True},
     "stunned": {
         "label": "眩晕",
         "message": "眩晕中",
@@ -35,7 +36,7 @@ STATUS_DEFINITIONS: Dict[str, Dict[str, Any]] = {
 
 
 # 控制类状态列表（对小兵转换为削弱效果）
-CONTROL_STATUS_EFFECTS = {"stunned"}
+CONTROL_STATUS_EFFECTS = {"stunned", "bound"}
 
 
 def get_defense_multiplier(unit: "Combatant") -> float:
@@ -134,6 +135,11 @@ def capture_active_status_effects(actor: "Combatant") -> Dict[str, int]:
 def consume_active_status_effects(actor: "Combatant", active_at_start: Dict[str, int]) -> None:
     """Consume each status active at action start exactly once."""
 
+    state = getattr(actor, "battle_state", None)
+    if state is not None:
+        state.pop("qn_free", None)
+        if "bound" in active_at_start:
+            state["qn_free"] = True
     for status in list(active_at_start):
         payload = actor.status_effects.get(status)
         if not payload:

@@ -35,6 +35,8 @@ def test_static_config_matches_immutable_approved_snapshot():
     shop_downgrade_338 = importlib.import_module("gameplay.migrations.0338_shop_equipment_tier_downgrade")
     jiguanxiong_341 = importlib.import_module("gameplay.migrations.0341_jiguanxiong_green_device_and_biwu_drop")
     tiangong_348 = importlib.import_module("gameplay.migrations.0348_tiangong_weicheng_mission")
+    jiguanxiong_351 = importlib.import_module("gameplay.migrations.0351_jiguanxiong_purple_and_biwu_ticket")
+    qiannv_361 = importlib.import_module("gameplay.migrations.0361_qiannv_chixiajian_archetype_tuning")
     feature_equipment = {
         key: item["effect_payload"]
         for migration in (chiyou, zhaoyun)
@@ -68,7 +70,9 @@ def test_static_config_matches_immutable_approved_snapshot():
         expected[key] = shop_downgrade_338.merge_stat_payload(expected[key], new_stats)
     expected.update(jiguanxiong_341.EQUIPMENT_PAYLOADS)
     expected.update(tiangong_348.EQUIPMENT_PAYLOADS)
-    assert len(equipment) == 282
+    expected.update(jiguanxiong_351.EQUIPMENT_PAYLOADS)
+    expected.update(qiannv_361.EQUIPMENT_PAYLOADS)
+    assert len(equipment) == 284
     assert equipment == expected
 
 

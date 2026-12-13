@@ -509,16 +509,36 @@ def normalize_message_guest_return(attachments: object) -> dict[str, Any] | None
     return guest_return
 
 
+QIANNV_GUEST_ATTACHMENT_ROLES = frozenset({"xiaoqian", "yan"})
+
+
+def normalize_message_qiannv_guest(attachments: object) -> dict[str, Any] | None:
+    """提取倩女幽魂剧情门客待领取附件数据（聚贤庄满员时通过邮件发放）。"""
+    if not isinstance(attachments, dict):
+        return None
+    entry = attachments.get("qiannv_guest")
+    if not isinstance(entry, dict):
+        return None
+    role = entry.get("role")
+    if not isinstance(role, str) or role not in QIANNV_GUEST_ATTACHMENT_ROLES:
+        return None
+    return entry
+
+
 def message_guest_return_is_expired(attachments: object) -> bool:
     guest_return = normalize_message_guest_return(attachments)
     return bool(guest_return and guest_return.get("expired"))
 
 
 def message_has_attachments(attachments: object) -> bool:
-    """仅将非空资源、道具或门客归还附件视为真实附件。"""
+    """仅将非空资源、道具、门客归还或剧情门客附件视为真实附件。"""
     resources, items = normalize_message_attachment_buckets(attachments)
     return bool(
-        resources or items or normalize_bound_message_items(attachments) or normalize_message_guest_return(attachments)
+        resources
+        or items
+        or normalize_bound_message_items(attachments)
+        or normalize_message_guest_return(attachments)
+        or normalize_message_qiannv_guest(attachments)
     )
 
 
@@ -527,7 +547,7 @@ def message_has_protected_attachments(attachments: object, *, is_claimed: bool) 
     if is_claimed:
         return False
     resources, items = normalize_message_attachment_buckets(attachments)
-    if resources or items or normalize_bound_message_items(attachments):
+    if resources or items or normalize_bound_message_items(attachments) or normalize_message_qiannv_guest(attachments):
         return True
     guest_return = normalize_message_guest_return(attachments)
     return bool(guest_return and not guest_return.get("expired"))
@@ -632,6 +652,7 @@ class Message(models.Model):
         resources, items = normalize_message_attachment_buckets(attachments)
         bound_items = normalize_bound_message_items(attachments)
         guest_return = normalize_message_guest_return(attachments)
+        qiannv_guest = normalize_message_qiannv_guest(attachments)
 
         if self.is_claimed and isinstance(attachments, dict):
             claimed = attachments.get("claimed")
@@ -639,6 +660,7 @@ class Message(models.Model):
                 resources, items = normalize_message_attachment_buckets(claimed)
                 bound_items = normalize_bound_message_items(claimed)
                 guest_return = normalize_message_guest_return(claimed) or guest_return
+                qiannv_guest = normalize_message_qiannv_guest(claimed) or qiannv_guest
 
         resource_labels = dict(ResourceType.choices)
         for key, amount in resources.items():
@@ -655,6 +677,9 @@ class Message(models.Model):
             level = int(guest_return.get("level", 1) or 1)
             suffix = "（已过期释放）" if guest_return.get("expired") and not self.is_claimed else ""
             parts.append(f"门客「{guest_name}」Lv.{level}{suffix}")
+        if qiannv_guest:
+            guest_name = str(qiannv_guest.get("guest_name") or "门客")
+            parts.append(f"门客「{guest_name}」")
 
         return "、".join(parts) if parts else "附件"
 

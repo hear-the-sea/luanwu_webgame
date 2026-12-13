@@ -5,6 +5,7 @@ from typing import Iterable
 
 from core.config import WAREHOUSE
 from guests.models import Guest, GuestStatus
+from guests.services.template_identity import recruitable_source_template_ids
 
 from ...models import InventoryItem, ItemTemplate
 from .guest_items import guest_is_eligible_for_soul_fusion
@@ -162,10 +163,12 @@ def build_guest_item_selection_context(
     if "soul_fusion" in active_actions:
         soul_fusion_min_level, soul_fusion_allowed_rarities = _collect_soul_fusion_requirements(payloads)
         soul_fusion_candidates = soul_fusion_guests if soul_fusion_guests is not None else eligible_guests
+        recruitable_ids = recruitable_source_template_ids(guest.template for guest in soul_fusion_candidates)
         guests_for_soul_fusion = [
             guest
             for guest in soul_fusion_candidates
-            if not is_custom_guest(guest)
+            if guest.template_id in recruitable_ids
+            and not is_custom_guest(guest)
             and guest_is_eligible_for_soul_fusion(
                 guest,
                 min_level=soul_fusion_min_level,

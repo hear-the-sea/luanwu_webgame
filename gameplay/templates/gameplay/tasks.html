@@ -156,7 +156,7 @@
                 <div class="task-info tw-task-detail-stack">
                     <section class="tw-task-detail-section">
                         <h5 class="text-text-primary text-lg font-bold mb-3">任务简介</h5>
-                        <p class="tw-muted mb-0">{{ selected_mission.description }}</p>
+                        <p class="tw-muted mb-0">{% if qiannv %}{{ selected_mission.description|linebreaksbr }}{% else %}{{ selected_mission.description }}{% endif %}</p>
                     </section>
                     {% if selected_is_guild_mission %}
                     <section class="tw-task-detail-section">
@@ -277,7 +277,7 @@
                                         {% for guest in available_guests %}
                                             <label class="tw-raid-guest-option">
                                                 <input type="checkbox" name="guest_ids" value="{{ guest.id }}"
-                                                       data-task-guest data-troop-capacity="{{ guest.troop_capacity }}">
+                                                       data-task-guest data-troop-capacity="{{ guest.troop_capacity }}"{% if qiannv and guest.template.key == 'orig_ning_caichen' %} data-ning{% endif %}>
                                                 <span class="tw-raid-guest-card">
                                                     <span class="tw-guest-avatar">
                                                         {% with guest_avatar=guest.avatar_url %}
@@ -367,7 +367,7 @@
                                 </div>
                                 {% endif %}
                             {% endif %}
-                            <div class="flex gap-4 mt-8">
+                            <div class="flex flex-wrap gap-4 mt-8">
                                 {% if selected_is_guild_mission and not selected_guild_has_membership %}
                                     <button type="submit" class="tw-btn-secondary" disabled>加入帮会后参加</button>
                                 {% elif selected_is_guild_mission and selected_guild_weekly_remaining <= 0 %}
@@ -390,8 +390,12 @@
                                     </button>
                                 {% else %}
                                     <button type="submit" class="tw-btn-primary" {% if not selected_mission.is_defense %}data-task-submit{% endif %}>
-                                        {% if selected_mission.is_defense %}接受任务{% else %}派遣出征{% endif %}
+                                        {% if selected_mission.is_defense %}接受任务{% elif qiannv %}普通出征{% else %}派遣出征{% endif %}
                                     </button>
+                                    {% if qiannv and qiannv_has_ning and not qiannv.xiaoqian_obtained and not qiannv.rescue_run_id %}
+                                        <button type="button" class="tw-btn-secondary" data-rescue-button
+                                                data-ready="{{ qiannv.energy }}" disabled>抢亲（200正气）</button>
+                                    {% endif %}
                                 {% endif %}
                                 <a href="{{ task_board_close_url }}" class="tw-btn-secondary" data-task-modal-close>取消</a>
                             </div>
@@ -409,5 +413,5 @@
 <script src="{% static 'js/dashboard.js' %}"></script>
 <script src="{% static 'js/tooltip.js' %}"></script>
 <script src="{% static 'js/tasks_page_core.js' %}"></script>
-<script src="{% static 'js/tasks-page.js' %}?v=20261210-1"></script>
+<script src="{% static 'js/tasks-page.js' %}?v=20261213-2"></script>
 {% endblock %}

@@ -91,7 +91,11 @@ class EmailProviderDailyQuota(models.Model):
 
 
 class EmailVerificationDelivery(models.Model):
-    """Durable outbox record for one email-verification delivery attempt."""
+    """Durable outbox record for one account transactional email delivery attempt."""
+
+    class Purpose(models.TextChoices):
+        EMAIL_VERIFICATION = "email_verification", "注册邮箱验证"
+        PASSWORD_RESET = "password_reset", "邮箱修改密码"
 
     class Status(models.TextChoices):
         PENDING = "pending", "待发送"
@@ -106,6 +110,14 @@ class EmailVerificationDelivery(models.Model):
         on_delete=models.CASCADE,
         related_name="email_verification_deliveries",
         verbose_name="用户",
+    )
+    purpose = models.CharField(
+        "邮件用途",
+        max_length=32,
+        choices=Purpose.choices,
+        default=Purpose.EMAIL_VERIFICATION,
+        db_default=Purpose.EMAIL_VERIFICATION,
+        db_index=True,
     )
     provider = models.CharField("当前邮件供应商", max_length=32, choices=EMAIL_PROVIDER_CHOICES)
     verification_url = models.TextField("验证链接")

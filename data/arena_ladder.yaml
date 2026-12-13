@@ -63,7 +63,7 @@ tiers:
     badge_tone: bronze
   - key: xiaowei
     name: 校尉
-    min_score: 1200
+    min_score: 600
     max_guests: 20
     max_per_team: 14
     hide_lineup: false
@@ -71,7 +71,7 @@ tiers:
     badge_tone: silver
   - key: zhuhou
     name: 诸侯
-    min_score: 1600
+    min_score: 1200
     max_guests: 20
     max_per_team: 14
     hide_lineup: false
@@ -79,7 +79,7 @@ tiers:
     badge_tone: gold
   - key: fangbo
     name: 方伯
-    min_score: 2000
+    min_score: 1800
     max_guests: 20
     max_per_team: 14
     hide_lineup: true
@@ -102,13 +102,13 @@ daily_rewards:
       arena_coins: 0
       silver: 10000
       items:
-        fangdajing: 1
+        fangdajing: 2
         experience_fruit: 5
     xiaowei:
       arena_coins: 0
       silver: 50000
       items:
-        fangdajing: 2
+        fangdajing: 3
         experience_fruit: 10
     zhuhou:
       arena_coins: 0
@@ -138,31 +138,31 @@ season_rewards:
       arena_coins: 50
       silver: 50000
       items:
-        experience_fruit: 10
+        experience_fruit: 100
     xiaowei:
       arena_coins: 100
       silver: 120000
       items:
-        experience_peach: 2
+        experience_peach: 20
     zhuhou:
       arena_coins: 200
       silver: 250000
       items:
-        experience_pineapple: 2
-        recruitment_speedup_card: 2
+        experience_pineapple: 25
+        recruitment_speedup_card: 5
     fangbo:
       arena_coins: 350
       silver: 400000
       items:
-        experience_watermelon: 2
-        recruitment_speedup_card: 3
+        experience_watermelon: 20
+        recruitment_speedup_card: 8
         xisuidan: 2
     wending:
       arena_coins: 500
       silver: 600000
       items:
-        experience_watermelon: 4
-        recruitment_speedup_card: 5
+        experience_watermelon: 40
+        recruitment_speedup_card: 12
         xisuidan: 5
   rank_rewards:
     - min_rank: 1
@@ -172,7 +172,7 @@ season_rewards:
       items:
         chunqiu_coin: 20
         xisuidan: 5
-        experience_watermelon: 5
+        experience_watermelon: 15
         recruitment_speedup_card: 5
     - min_rank: 2
       max_rank: 3
@@ -181,7 +181,7 @@ season_rewards:
       items:
         chunqiu_coin: 12
         xisuidan: 3
-        experience_watermelon: 3
+        experience_watermelon: 10
         recruitment_speedup_card: 3
     - min_rank: 4
       max_rank: 10
@@ -190,7 +190,7 @@ season_rewards:
       items:
         chunqiu_coin: 6
         xisuidan: 2
-        experience_watermelon: 2
+        experience_watermelon: 8
         recruitment_speedup_card: 2
     - min_rank: 11
       max_rank: 50
@@ -199,7 +199,7 @@ season_rewards:
       items:
         chunqiu_coin: 3
         xisuidan: 1
-        experience_pineapple: 2
+        experience_pineapple: 5
         recruitment_speedup_card: 1
 
 virtual_players:

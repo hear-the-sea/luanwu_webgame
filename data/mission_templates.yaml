@@ -461,8 +461,8 @@ missions:
     - key: task_jingyang_tiger
       label: 猛虎
     enemy_technology:
-      level: 1
-      guest_level: 8
+      level: 2
+      guest_level: 15
       guest_bonus: 0.0
     drop_table:
       silver: 8000
@@ -689,6 +689,8 @@ missions:
     description: |
       苏州首富杜万年之女杜莞尔芳龄二八，登门求亲者络绎不绝。杜老爷既不想得罪朝廷中人，也不愿把女儿嫁给草莽之士，于是想出一招比武招亲。奇就奇在代杜千金出战的并非真人，而是一只机关熊。此熊周身关节灵活，体内机关重重，力大无穷。比武当天，众人接连败阵，最终竟由穷小子管无介拔得头筹。原来小姐早已对他芳心暗许，只因父亲拘泥于门第，才迟迟不能成婚。管无介在众人帮助下得到铸熊大师珍藏的图纸，找准机关熊的要害，一击制胜。杜老爷当着众人的面无法食言，只得将女儿许配给他，一对有情人终成眷属。
     battle_type: task1
+    entry_cost:
+      biwu_zhaoqin_ticket: 1
     guest_only: true
     enemy_guests:
     - key: task_matchmaking_bear
@@ -1975,3 +1977,30 @@ missions:
     base_travel_time: 1200
     daily_limit: 10
     mission_card_daily_limit: 0
+
+  - key: qiannv_youhun
+    name: 倩女幽魂
+    display_order: 1000
+    difficulty: advanced
+    description: |
+      郭北县连日阴雨，荒废多年的兰若古寺今夜钟声骤鸣。浓雾之中，一顶猩红喜轿无声停在残垣之外，八个纸人齐齐转头，伴着凄厉唢呐高呼：「吉时已到，请新娘上轿！」
+
+      借宿东厢的书生宁采臣推窗惊望，只见寺外古槐破土而出，千年树妖姥姥驱使枝藤与侍女小青封锁去路，鬼门关前更有黑山老妖亲率鬼将迎亲，欲强娶孤魂聂小倩入枉死城。隐居荒寺的关西剑客燕赤霞提酒抚剑、剑匣微鸣，却并未贸然现身，只静观来人能否杀破妖阵、改写这场幽冥冥婚。
+
+      传闻破阵之后，在寺中遗匣里或能寻得与书生宁采臣结缘的机缘，亦藏有道门遗卷《天地无极》。若宁采臣肯随庄园征战、日积月累养足胸中「浩然正气」，兰若寺便会生出异动，携他亲闯迎亲鬼阵并护其安然归来，方有望截断冥婚、迎回聂小倩；而若宁采臣或聂小倩参悟《天地无极》后再破此地妖阵，林间剑鸣骤起之时，兴许便能惊动那位独来独往的关西剑客现身相投。
+    battle_type: task1
+    guest_only: false
+    available_weekdays: []
+    enemy_guests:
+      - {key: task_qn_guard, label: 黑山鬼将}
+      - {key: task_qn_guard, label: 黑山鬼将}
+      - {key: task_qn_tree, label: 树妖姥姥}
+      - {key: task_qn_green, label: 小青}
+      - {key: task_qn_black, label: 黑山老妖}
+    enemy_troops: {dao_sheng: 2025, qiang_wang: 1925, arrow_god: 1925, bloodthirsty_cavalry: 1625}
+    enemy_technology: {level: 10, guest_level: 100, guest_bonus: 0.35}
+    entry_cost: {}
+    drop_table: {silver: 120000, mission_chest_v3_qiannv_youhun: 1}
+    base_travel_time: 1200
+    daily_limit: 3
+    mission_card_daily_limit: 3

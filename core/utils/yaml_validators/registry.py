@@ -56,6 +56,7 @@ SUPPORTED_YAML_CONFIGS = (
     "guest_templates.yaml",
     "troop_templates.yaml",
     "mission_templates.yaml",
+    "qiannv_rescue.yaml",
     "forge_equipment.yaml",
     "shop_items.yaml",
     "luanwu_shop.yaml",
@@ -168,6 +169,7 @@ def validate_all_configs(data_dir: str | Path) -> ValidationResult:
     guest_data = _load("guest_templates.yaml")
     troop_data = _load("troop_templates.yaml")
     mission_data = _load("mission_templates.yaml")
+    rescue_data = _load("qiannv_rescue.yaml")
     forge_data = _load("forge_equipment.yaml")
     shop_data = _load("shop_items.yaml")
     luanwu_shop_data = _load("luanwu_shop.yaml")
@@ -244,6 +246,18 @@ def validate_all_configs(data_dir: str | Path) -> ValidationResult:
                 mission_data, item_keys=item_keys, item_rarities=item_rarities, troop_keys=troop_keys
             )
         )
+
+    if rescue_data is not None:
+        file = "qiannv_rescue.yaml"
+        if not isinstance(rescue_data, dict) or set(rescue_data) != {
+            "enemy_guests",
+            "enemy_troops",
+            "enemy_technology",
+        }:
+            result.add(file, "<root>", "expected enemy_guests, enemy_troops and enemy_technology")
+        else:
+            variant = {"key": "qiannv_youhun", "name": "枉死城抢亲", **rescue_data}
+            result.merge(validate_mission_templates({"missions": [variant]}, file=file, troop_keys=troop_keys))
 
     if forge_data is not None:
         result.merge(validate_forge_equipment(forge_data, item_keys=item_keys))

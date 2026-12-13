@@ -148,6 +148,8 @@ def launch_mission(
     guest_ids: List[int],
     troop_loadout: Dict[str, int],
     seed=None,
+    *,
+    rescue=False,
 ):
     schedule_completion_followup = partial(
         mission_followups.schedule_mission_completion_task,
@@ -161,6 +163,7 @@ def launch_mission(
         guest_ids,
         troop_loadout,
         seed=seed,
+        rescue=rescue,
         **build_launch_mission_dependencies(
             scale_duration=scale_duration,
             prevalidate_launch_report=partial(

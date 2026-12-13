@@ -12,7 +12,12 @@ from typing import Any
 from django.conf import settings
 from yaml import YAMLError
 
-from common.constants.virtual_players import VIRTUAL_PLAYER_EXCLUDED_TROOP_KEYS
+from common.constants.virtual_players import (
+    VIRTUAL_PLAYER_EXCLUDED_TROOP_KEYS,
+    VIRTUAL_TROOP_BATCH_MAX_QUANTITY,
+    VIRTUAL_TROOP_BATCH_MIN_QUANTITY,
+    VIRTUAL_TROOP_MAX_RECRUITMENTS_PER_CYCLE,
+)
 from core.utils.yaml_loader import load_yaml_data
 from core.utils.yaml_validators.virtual_players import validate_virtual_players
 from gameplay.services.arena.virtual_reserve_growth_budget import (
@@ -71,6 +76,9 @@ EFFECTIVE_RUNTIME_SCHEMA_VERSION = 1
 _EFFECTIVE_RUNTIME_CODE_DEFAULTS = {
     "virtual_player_assets": {
         "excluded_troop_keys": sorted(VIRTUAL_PLAYER_EXCLUDED_TROOP_KEYS),
+        "troop_batch_min_quantity": VIRTUAL_TROOP_BATCH_MIN_QUANTITY,
+        "troop_batch_max_quantity": VIRTUAL_TROOP_BATCH_MAX_QUANTITY,
+        "troop_max_recruitments_per_cycle": VIRTUAL_TROOP_MAX_RECRUITMENTS_PER_CYCLE,
     },
     "maintenance_growth": {
         "strength_growth_mode": "unbounded",

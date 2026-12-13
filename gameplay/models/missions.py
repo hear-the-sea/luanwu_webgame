@@ -205,3 +205,32 @@ class QixiMagpieProgressLog(models.Model):
 
     def __str__(self) -> str:
         return f"{self.manor} - {self.source_key} (+{self.delta})"
+
+
+class QiannvProgress(models.Model):
+    """每庄园一份剧情进度，抢亲出发时绑定本次出征。"""
+
+    manor = models.OneToOneField("gameplay.Manor", on_delete=models.CASCADE)
+    energy = models.PositiveSmallIntegerField(default=0)
+    rescue_run = models.OneToOneField(MissionRun, null=True, blank=True, on_delete=models.SET_NULL)
+    ning_boxes = models.PositiveSmallIntegerField(default=0)
+    book_boxes = models.PositiveSmallIntegerField(default=0)
+    encounters = models.PositiveSmallIntegerField(default=0)
+    ning_obtained = models.BooleanField(default=False)
+    xiaoqian_obtained = models.BooleanField(default=False)
+    yan_obtained = models.BooleanField(default=False)
+    xiaoqian_pending = models.BooleanField(default=False)
+    yan_pending = models.BooleanField(default=False)
+    last_event = models.CharField(max_length=200, blank=True)
+
+
+class QiannvEnergyLog(models.Model):
+    """同一战报只结算一次，抢亲后仍保留去重记录。"""
+
+    progress = models.ForeignKey(QiannvProgress, on_delete=models.CASCADE)
+    source_key = models.CharField(max_length=96)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=("progress", "source_key"), name="uniq_qiannv_energy_source"),
+        ]

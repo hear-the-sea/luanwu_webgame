@@ -451,7 +451,7 @@ def create_mission_report_message(
             manor=locked_run.manor,
             kind="battle",
             title=f"{locked_run.mission.name} 战报",
-            body="",
+            body=getattr(locked_run, "story_result", ""),
             battle_report=report,
         )
     except MessageError as exc:

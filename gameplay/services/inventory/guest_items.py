@@ -28,6 +28,7 @@ from guests.growth_engine import (
     reset_guest_allocation,
 )
 from guests.models import Guest, GuestStatus
+from guests.services.template_identity import recruitable_source_template_ids
 from guests.services.world_unique import ensure_guest_not_world_unique
 
 from .core import add_item_to_inventory_locked, consume_inventory_item_locked, inventory_use_source_is_bound
@@ -427,6 +428,8 @@ def use_soul_container(
         if is_custom_guest(guest):
             raise GuestItemConfigurationError("专属门客无法进行灵魂融合")
         ensure_guest_not_world_unique(guest, action="灵魂融合")
+        if guest.template_id not in recruitable_source_template_ids([guest.template]):
+            raise GuestItemConfigurationError("非招募门客无法进行灵魂融合")
 
         payload = locked_item.template.effect_payload or {}
         min_level, allowed_rarities = get_soul_fusion_requirements(payload)

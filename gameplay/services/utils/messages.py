@@ -46,6 +46,7 @@ from ...models.items import (
     normalize_bound_message_items,
     normalize_message_attachment_buckets,
     normalize_message_guest_return,
+    normalize_message_qiannv_guest,
 )
 from ..inventory.core import add_item_to_inventory_locked
 from ..resources import grant_resources_locked
@@ -552,6 +553,26 @@ def _find_missing_attachment_item_error(
 _EXPIRED_GUEST_RETURN_SENTINEL = object()
 
 
+def _claim_qiannv_guest_attachment_locked(
+    locked_manor: Manor,
+    qiannv_guest: dict[str, object],
+) -> tuple[dict[str, object], str]:
+    """在已锁庄园的事务内领取倩女幽魂剧情门客附件，返回已领取快照与汇总键。"""
+    from ..qiannv_rewards import claim_pending_locked
+
+    role = str(qiannv_guest["role"])
+    recruited_guest = claim_pending_locked(locked_manor, role)
+    claimed_payload: dict[str, object] = {
+        **qiannv_guest,
+        "role": role,
+        "template_key": str(recruited_guest.template.key),
+        "guest_name": recruited_guest.display_name,
+        "rarity": str(recruited_guest.template.rarity),
+        "rarity_label": str(recruited_guest.template.get_rarity_display()),
+    }
+    return claimed_payload, f"qiannv_guest_{recruited_guest.display_name}"
+
+
 def claim_message_attachments(message: Message) -> Dict:
     """
     领取消息附件，将资源、道具或暂存的归还门客发放到玩家账户。
@@ -593,8 +614,10 @@ def _claim_message_attachments_atomic(message: Message) -> Dict | object:
         raise AttachmentAlreadyClaimedError()
     attachments = dict(locked_message.attachments or {})
     guest_return = normalize_message_guest_return(attachments)
+    qiannv_guest = normalize_message_qiannv_guest(attachments)
     claimed_summary: Dict[str, int] = {}
     claimed_guest_return: dict[str, object] | None = None
+    claimed_qiannv_guest: dict[str, object] | None = None
 
     if guest_return is not None:
         from ...models import JailPrisoner
@@ -645,6 +668,10 @@ def _claim_message_attachments_atomic(message: Message) -> Dict | object:
     if missing_error is not None:
         raise missing_error
 
+    if qiannv_guest is not None:
+        claimed_qiannv_guest, summary_key = _claim_qiannv_guest_attachment_locked(manor, qiannv_guest)
+        claimed_summary[summary_key] = 1
+
     claimed_resources, claimed_items, claimed_bound_items = _grant_message_assets_locked(
         manor,
         title=locked_message.title,
@@ -672,6 +699,8 @@ def _claim_message_attachments_atomic(message: Message) -> Dict | object:
         claimed_block["bound_items"] = claimed_bound_items
     if claimed_guest_return is not None:
         claimed_block["guest_return"] = claimed_guest_return
+    if claimed_qiannv_guest is not None:
+        claimed_block["qiannv_guest"] = claimed_qiannv_guest
     attachments["claimed"] = claimed_block
     locked_message.attachments = attachments
     locked_message.save(update_fields=["is_claimed", "is_deletion_protected", "is_read", "attachments"])
@@ -711,7 +740,10 @@ def claim_all_message_attachments(manor: Manor) -> MessageBulkClaimResult:
             return MessageBulkClaimResult(claimed_count=0, claimed_summary={}, failed_count=0, first_error="")
 
         parsed_entries: list[tuple[Message, dict, dict[str, int], dict[str, int], dict[str, int]]] = []
-        guest_return_entries: list[tuple[Message, dict, dict, dict[str, int], dict[str, int], dict[str, int]]] = []
+        guest_return_entries: list[
+            tuple[Message, dict, dict, dict | None, dict[str, int], dict[str, int], dict[str, int]]
+        ] = []
+        qiannv_guest_entries: list[tuple[Message, dict, dict, dict[str, int], dict[str, int], dict[str, int]]] = []
         all_item_keys: set[str] = set()
         failed_count = 0
         first_error = ""
@@ -719,6 +751,7 @@ def claim_all_message_attachments(manor: Manor) -> MessageBulkClaimResult:
         for msg in locked_messages:
             attachments = dict(msg.attachments or {})
             guest_return = normalize_message_guest_return(attachments)
+            qiannv_guest = normalize_message_qiannv_guest(attachments)
             resources, items = normalize_message_attachment_buckets(attachments)
             try:
                 _validate_attachment_bucket(attachments.get("bound_items", {}), "bound_items")
@@ -748,7 +781,11 @@ def claim_all_message_attachments(manor: Manor) -> MessageBulkClaimResult:
             all_item_keys.update(clean_items.keys())
             all_item_keys.update(bound_items.keys())
             if guest_return is not None:
-                guest_return_entries.append((msg, attachments, guest_return, clean_resources, clean_items, bound_items))
+                guest_return_entries.append(
+                    (msg, attachments, guest_return, qiannv_guest, clean_resources, clean_items, bound_items)
+                )
+            elif qiannv_guest is not None:
+                qiannv_guest_entries.append((msg, attachments, qiannv_guest, clean_resources, clean_items, bound_items))
             else:
                 parsed_entries.append((msg, attachments, clean_resources, clean_items, bound_items))
 
@@ -797,7 +834,7 @@ def claim_all_message_attachments(manor: Manor) -> MessageBulkClaimResult:
             prisoner_ids_to_lock = sorted(
                 {
                     int(g_payload["prisoner_id"])
-                    for _g_msg, _g_att, g_payload, _g_res, _g_items, _g_bound in guest_return_entries
+                    for _g_msg, _g_att, g_payload, _q_payload, _g_res, _g_items, _g_bound in guest_return_entries
                     if not g_payload.get("expired")
                 }
             )
@@ -813,7 +850,7 @@ def claim_all_message_attachments(manor: Manor) -> MessageBulkClaimResult:
                 else {}
             )
 
-            for g_msg, g_attachments, g_payload, g_resources, g_items, g_bound_items in guest_return_entries:
+            for g_msg, g_attachments, g_payload, q_payload, g_resources, g_items, g_bound_items in guest_return_entries:
                 if g_payload.get("expired"):
                     mark_return_message_expired_locked(g_msg)
                     failed_count += 1
@@ -851,6 +888,12 @@ def claim_all_message_attachments(manor: Manor) -> MessageBulkClaimResult:
                 try:
                     with transaction.atomic():
                         restored_guest, destination = claim_pending_return_prisoner_locked(locked_manor, prisoner.pk)
+                        q_claimed_payload = None
+                        q_summary_key = None
+                        if q_payload is not None:
+                            q_claimed_payload, q_summary_key = _claim_qiannv_guest_attachment_locked(
+                                locked_manor, q_payload
+                            )
                         g_claimed_resources, g_claimed_items, g_claimed_bound_items = _grant_message_assets_locked(
                             locked_manor,
                             title=g_msg.title,
@@ -873,6 +916,8 @@ def claim_all_message_attachments(manor: Manor) -> MessageBulkClaimResult:
                                 "expired": False,
                             },
                         }
+                        if q_claimed_payload is not None:
+                            claimed_block["qiannv_guest"] = q_claimed_payload
                         if g_bound_items:
                             claimed_block["bound_items"] = g_claimed_bound_items
                         g_attachments["claimed"] = claimed_block
@@ -880,6 +925,8 @@ def claim_all_message_attachments(manor: Manor) -> MessageBulkClaimResult:
                         g_msg.save(update_fields=["is_claimed", "is_deletion_protected", "is_read", "attachments"])
                         key = f"guest_return_{restored_guest.display_name}（Lv.{restored_guest.level}）"
                         guest_claimed_summary[key] = guest_claimed_summary.get(key, 0) + 1
+                        if q_summary_key is not None:
+                            guest_claimed_summary[q_summary_key] = guest_claimed_summary.get(q_summary_key, 0) + 1
                         for res_key, amount in g_claimed_resources.items():
                             if amount:
                                 guest_claimed_summary[res_key] = guest_claimed_summary.get(res_key, 0) + int(amount)
@@ -892,6 +939,64 @@ def claim_all_message_attachments(manor: Manor) -> MessageBulkClaimResult:
                         guest_claimed_count += 1
                 except GameError as exc:
                     if g_resources:
+                        locked_manor.refresh_from_db()
+                    failed_count += 1
+                    if not first_error:
+                        first_error = str(exc)
+
+        if qiannv_guest_entries:
+            for q_msg, q_attachments, q_payload, q_resources, q_items, q_bound_items in qiannv_guest_entries:
+                missing_err = _find_missing_attachment_item_error(q_items, q_bound_items, item_templates_map)
+                if missing_err is not None:
+                    failed_count += 1
+                    if not first_error:
+                        first_error = str(missing_err)
+                    logger.warning(
+                        "claim_all_message_attachments skipped invalid message: manor_id=%s message_id=%s error=%s",
+                        locked_manor.id,
+                        q_msg.id,
+                        missing_err,
+                    )
+                    continue
+                try:
+                    with transaction.atomic():
+                        q_claimed_payload, q_summary_key = _claim_qiannv_guest_attachment_locked(
+                            locked_manor, q_payload
+                        )
+                        q_claimed_resources, q_claimed_items, q_claimed_bound_items = _grant_message_assets_locked(
+                            locked_manor,
+                            title=q_msg.title,
+                            resources=q_resources,
+                            items=q_items,
+                            bound_items=q_bound_items,
+                            item_templates_map=item_templates_map,
+                        )
+                        q_msg.is_claimed = True
+                        q_msg.is_deletion_protected = False
+                        q_msg.is_read = True
+                        claimed_block = {
+                            "resources": q_claimed_resources,
+                            "items": q_claimed_items,
+                            "qiannv_guest": q_claimed_payload,
+                        }
+                        if q_bound_items:
+                            claimed_block["bound_items"] = q_claimed_bound_items
+                        q_attachments["claimed"] = claimed_block
+                        q_msg.attachments = q_attachments
+                        q_msg.save(update_fields=["is_claimed", "is_deletion_protected", "is_read", "attachments"])
+                        guest_claimed_summary[q_summary_key] = guest_claimed_summary.get(q_summary_key, 0) + 1
+                        for res_key, amount in q_claimed_resources.items():
+                            if amount:
+                                guest_claimed_summary[res_key] = guest_claimed_summary.get(res_key, 0) + int(amount)
+                        for item_key, qty in q_claimed_items.items():
+                            summary_key = f"item_{item_key}"
+                            guest_claimed_summary[summary_key] = guest_claimed_summary.get(summary_key, 0) + qty
+                        for item_key, qty in q_claimed_bound_items.items():
+                            summary_key = f"bound_item_{item_key}"
+                            guest_claimed_summary[summary_key] = guest_claimed_summary.get(summary_key, 0) + qty
+                        guest_claimed_count += 1
+                except GameError as exc:
+                    if q_resources:
                         locked_manor.refresh_from_db()
                     failed_count += 1
                     if not first_error:

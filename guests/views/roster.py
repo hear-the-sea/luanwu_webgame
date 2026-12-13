@@ -397,6 +397,18 @@ class GuestDetailView(LoginRequiredMixin, TemplateView):
         from gameplay.services.qixi_magpie import get_qixi_magpie_skill_panel_context
 
         qixi_magpie = get_qixi_magpie_skill_panel_context(manor, guest)
+        if "qn_haoran" in learned_skill_keys:
+            from gameplay.services.qiannv import ENERGY_TARGET, panel
+
+            qiannv_progress = panel(manor)
+            energy = min(ENERGY_TARGET, max(0, int(qiannv_progress.energy or 0)))
+            context["qiannv"] = qiannv_progress
+            context["qiannv_panel"] = {
+                "energy": energy,
+                "target": ENERGY_TARGET,
+                "percent": min(100, int(energy * 100 // ENERGY_TARGET)),
+                "is_full": energy >= ENERGY_TARGET,
+            }
         skill_books = _build_skill_books_context(manor, guest, guest_skill_records, gear_items)
         slot_panels = _build_slot_panels(slots, equipped, slot_capacity)
         context.update(

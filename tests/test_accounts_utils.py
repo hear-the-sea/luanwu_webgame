@@ -427,3 +427,26 @@ def test_login_signal_programming_error_bubbles_up(django_user_model):
 
     with pytest.raises(AssertionError, match="broken session save contract"):
         account_signals.sync_active_session_on_login(sender=None, request=request, user=user)
+
+
+@pytest.mark.django_db
+def test_invalidate_user_sessions_removes_db_and_cached_session(django_user_model, settings):
+    from importlib import import_module
+
+    settings.SESSION_ENGINE = "django.contrib.sessions.backends.cached_db"
+    user = django_user_model.objects.create_user(username="invalidate_session_user", password="pass123")
+    engine = import_module(settings.SESSION_ENGINE)
+
+    store = engine.SessionStore()
+    store["_auth_user_id"] = str(user.id)
+    store.save()
+    session_key = store.session_key
+    assert session_key is not None
+    UserActiveSession.objects.create(user=user, session_key=session_key)
+    account_utils._safe_set_cached_session_key(f"{account_utils.USER_SESSION_CACHE_PREFIX}{user.id}", session_key)
+
+    assert account_utils.invalidate_user_sessions(user.id) is True
+    assert UserActiveSession.objects.filter(user=user).exists() is False
+    assert Session.objects.filter(session_key=session_key).exists() is False
+    assert engine.SessionStore(session_key=session_key).load() == {}
+    assert account_utils._safe_get_cached_session_key(f"{account_utils.USER_SESSION_CACHE_PREFIX}{user.id}") is None

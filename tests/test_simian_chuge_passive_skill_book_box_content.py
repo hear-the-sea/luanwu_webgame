@@ -46,7 +46,7 @@ def test_simian_chuge_drops_passive_skill_book_box_at_configured_rate():
     )
 
 
-def test_passive_skill_book_box_contains_every_current_passive_skill_book():
+def test_passive_skill_book_box_contains_every_nonexclusive_passive_skill_book():
     items = {row["key"]: row for row in _load_yaml("item_templates.yaml")["items"]}
     box = items["passive_skill_book_box"]
     choices = box["effect_payload"]["skill_book_choices"]
@@ -54,7 +54,9 @@ def test_passive_skill_book_box_contains_every_current_passive_skill_book():
 
     assert box["effect_type"] == "loot_box"
     assert box["effect_payload"]["skill_book_chance"] == 1
-    assert choice_keys == _current_passive_skill_book_keys(items)
+    # 天地无极为兰若寺限定，不能通过通用被动技能宝箱获取。
+    assert "qn_tiandi_book" not in choice_keys
+    assert choice_keys | {"qn_tiandi_book"} == _current_passive_skill_book_keys(items)
     assert len(choice_keys) == 7
     assert {choice["weight"] for choice in choices} == {1}
     assert all(items[key]["effect_type"] == "skill_book" for key in choice_keys)

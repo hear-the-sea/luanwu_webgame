@@ -24,6 +24,29 @@ def _conversion_source_template_id(template_key: str) -> int | None:
     return source_id if source_id > 0 else None
 
 
+def recruitable_source_template_ids(templates: Iterable[GuestTemplate]) -> set[int]:
+    """返回来源可招募且非全服唯一的当前模板 ID。升阶丸仅可使用一次。"""
+    eligible = set()
+    converted = {}
+    for template in templates:
+        if template.is_world_unique:
+            continue
+        if template.key.startswith(RARITY_CONVERSION_TEMPLATE_KEY_PREFIX):
+            source_id = _conversion_source_template_id(template.key)
+            if source_id:
+                converted[template.pk] = source_id
+        elif template.recruitable:
+            eligible.add(template.pk)
+    if converted:
+        sources = set(
+            GuestTemplate.objects.filter(
+                pk__in=converted.values(), recruitable=True, is_world_unique=False
+            ).values_list("pk", flat=True)
+        )
+        eligible.update(pk for pk, source in converted.items() if source in sources)
+    return eligible
+
+
 def _is_non_repeatable(rarity: str, is_hermit: bool) -> bool:
     return rarity in NON_REPEATABLE_RARITIES or (rarity == GuestRarity.BLACK and is_hermit)
 

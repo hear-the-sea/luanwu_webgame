@@ -4,6 +4,15 @@
   "simulation_battles": 22000,
   "seeds_per_profile": 40,
   "ratings": {
+    "qiannv_youhun": {
+      "value": 69,
+      "label": "1个皇冠＋1个月亮＋1颗星",
+      "summary": "普通场模拟评级69，抢亲评级93（含宁采臣存活条件）。",
+      "profile": 11,
+      "win_rate": 1,
+      "ceiling_exceeded": false,
+      "rescue_value": 93
+    },
     "surname_legend_li": {
       "value": 19,
       "label": "1个太阳＋3颗星",
@@ -81,7 +90,7 @@
       "label": "一星",
       "summary": "4颗星＝1个月亮，4个月亮＝1个太阳，4个太阳＝1个皇冠。评级来自战斗模拟，阵容与技能搭配会影响实战。",
       "profile": 1,
-      "win_rate": 1,
+      "win_rate": 0.925,
       "ceiling_exceeded": false
     },
     "wulongshan": {

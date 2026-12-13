@@ -1,0 +1,9 @@
+# 抢亲只覆写本次出征的敌阵，与普通模式共用任务、次数和通关奖励。
+enemy_guests:
+  - {key: task_qn_guard, label: 黑山鬼将}
+  - {key: task_qn_judge, label: 迎亲判官, skills: [qn_judge, draw_enemy_blades]}
+  - {key: task_qn_tree, label: 树妖姥姥, skills: [stratagem_burst, qn_tree_elite]}
+  - {key: task_qn_green, label: 小青}
+  - {key: task_qn_black, label: 黑山老妖, skills: [city_felling_strike, qn_black_elite]}
+enemy_troops: {dao_sheng: 2050, qiang_wang: 1950, arrow_god: 1950, bloodthirsty_cavalry: 1650}
+enemy_technology: {level: 10, guest_level: 100, guest_bonus: 0.36}

@@ -4,13 +4,14 @@ from __future__ import annotations
 
 import logging
 import random
-from typing import Any, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional, ParamSpec
 
 from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
 
 from core.utils.db_locks import self_lock_targets
+from core.utils.infrastructure import INFRASTRUCTURE_EXCEPTIONS
 from gameplay.constants import get_raid_capture_guest_rate, get_raid_third_party_steal_rate
 from guests.constants import RARITY_CONVERSION_TEMPLATE_KEY_PREFIX
 from guests.models import Guest, GuestRarity, GuestStatus, GuestTemplate, WorldUniqueGuest
@@ -496,6 +497,33 @@ def _try_capture_losing_guest(
     )
 
 
+_EventParams = ParamSpec("_EventParams")
+
+
+def _settle_capture_event(
+    run: RaidRun,
+    event: str,
+    resolve: Callable[_EventParams, Dict[str, Any] | None],
+    /,
+    *args: _EventParams.args,
+    **kwargs: _EventParams.kwargs,
+) -> Dict[str, Any] | None:
+    """每项事件使用独立保存点，基础设施异常只回滚当前事件。"""
+    try:
+        with transaction.atomic():
+            return resolve(*args, **kwargs)
+    except INFRASTRUCTURE_EXCEPTIONS:
+        run_id = getattr(run, "id", None)
+        logger.warning(
+            "raid capture failed: run_id=%s event=%s",
+            run_id,
+            event,
+            exc_info=True,
+            extra={"degraded": True, "component": "raid_capture_reward", "run_id": run_id},
+        )
+        return None
+
+
 @transaction.atomic
 def _resolve_raid_capture_outcomes(
     run: RaidRun,
@@ -542,12 +570,17 @@ def _resolve_raid_capture_outcomes(
     )
 
     if confirmed_attacker_victory:
-        rescue_payload = _try_rescue_own_prisoner(winner_locked, loser_locked, locked_manors=locked_manors)
+        rescue_payload = _settle_capture_event(
+            run, "rescue", _try_rescue_own_prisoner, winner_locked, loser_locked, locked_manors=locked_manors
+        )
         if rescue_payload:
             outcomes["rescue"] = rescue_payload
 
     if not (is_attacker_victory and not allow_new_guest_capture):
-        capture_payload = _try_capture_losing_guest(
+        capture_payload = _settle_capture_event(
+            run,
+            "capture",
+            _try_capture_losing_guest,
             run,
             report,
             winner_locked,
@@ -559,7 +592,10 @@ def _resolve_raid_capture_outcomes(
             outcomes["capture"] = capture_payload
 
     if confirmed_attacker_victory:
-        third_party_payload = _try_steal_third_party_prisoner(
+        third_party_payload = _settle_capture_event(
+            run,
+            "third_party_capture",
+            _try_steal_third_party_prisoner,
             winner_locked,
             loser_locked,
             rng=rng,

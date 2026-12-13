@@ -23,7 +23,7 @@ def test_current_ratings_cover_all_missions_and_zhanlong_difficulty_increases():
     payload = json.loads((ROOT / "data/mission_difficulty_ratings.json").read_text())
     ratings = payload["ratings"]
     missions = yaml.safe_load((ROOT / "data/mission_templates.yaml").read_text())["missions"]
-    assert len(ratings) == len(missions) == 50
+    assert len(ratings) == len(missions) == 51
     assert set(ratings) == {mission["key"] for mission in missions}
     assert ratings["fugui_shanzhuang"]["value"] <= ratings["yingxiong_jiumei"]["value"] < ratings["wulongshan"]["value"]
     assert (
@@ -304,3 +304,79 @@ def test_0302_plan_a_mission_difficulty_migration_is_idempotent_and_reversible()
         mission = MissionTemplate.objects.get(key=key)
         for field, expected in prev_fields.items():
             assert getattr(mission, field) == expected
+
+
+@pytest.mark.django_db
+def test_0349_jingyanggang_difficulty_migration_is_idempotent_and_reversible():
+    from importlib import import_module
+    from types import SimpleNamespace
+
+    from django.apps import apps
+    from django.db import connection
+
+    from guests.models import GuestTemplate
+
+    migration_349 = import_module("gameplay.migrations.0349_rebalance_jingyanggang_difficulty")
+    yaml_missions = {
+        row["key"]: row
+        for row in yaml.safe_load((ROOT / "data/mission_templates.yaml").read_text(encoding="utf-8"))["missions"]
+    }
+    yaml_special_guests = {
+        row["key"]: row
+        for entries in yaml.safe_load((ROOT / "data/guests/special.yaml").read_text(encoding="utf-8"))[
+            "heroes"
+        ].values()
+        for row in entries
+    }
+
+    tiger_stats = yaml_special_guests["task_jingyang_tiger"]["custom_stats"]
+    assert migration_349.GUEST_STAT_UPDATES["task_jingyang_tiger"] == {
+        "base_attack": tiger_stats["force"],
+        "base_defense": tiger_stats["defense"],
+        "base_agility": tiger_stats["agility"],
+        "base_hp": tiger_stats["base_hp"],
+    }
+    assert migration_349.MISSION_UPDATES["jingyanggang"]["enemy_technology"] == (
+        yaml_missions["jingyanggang"]["enemy_technology"]
+    )
+
+    tiger, _ = GuestTemplate.objects.update_or_create(
+        key="task_jingyang_tiger",
+        defaults={
+            "name": "猛虎",
+            "base_attack": 34,
+            "base_defense": 18,
+            "base_agility": 32,
+            "base_hp": 420,
+            "recruitable": False,
+        },
+    )
+    jingyanggang, _ = MissionTemplate.objects.update_or_create(
+        key="jingyanggang",
+        defaults={
+            "name": "景阳冈",
+            "enemy_technology": {"level": 1, "guest_level": 8, "guest_bonus": 0.0},
+        },
+    )
+    unrelated_mission = MissionTemplate.objects.create(
+        key="unrelated_0349_mission",
+        name="保留任务",
+        enemy_technology={"level": 4, "guest_level": 25, "guest_bonus": 0.05},
+    )
+
+    schema = SimpleNamespace(connection=connection)
+    for _ in range(2):
+        migration_349.apply_jingyanggang_difficulty(apps, schema)
+
+    tiger.refresh_from_db()
+    assert (tiger.base_attack, tiger.base_defense, tiger.base_agility, tiger.base_hp) == (112, 64, 66, 2550)
+    jingyanggang.refresh_from_db()
+    assert jingyanggang.enemy_technology == {"level": 2, "guest_level": 15, "guest_bonus": 0.0}
+    unrelated_mission.refresh_from_db()
+    assert unrelated_mission.enemy_technology == {"level": 4, "guest_level": 25, "guest_bonus": 0.05}
+
+    migration_349.revert_jingyanggang_difficulty(apps, schema)
+    tiger.refresh_from_db()
+    assert (tiger.base_attack, tiger.base_defense, tiger.base_agility, tiger.base_hp) == (34, 18, 32, 420)
+    jingyanggang.refresh_from_db()
+    assert jingyanggang.enemy_technology == {"level": 1, "guest_level": 8, "guest_bonus": 0.0}

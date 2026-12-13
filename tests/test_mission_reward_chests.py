@@ -31,15 +31,18 @@ ALL_BOXES = BOXES
 
 def _reward_keys(box):
     payload = box["effect_payload"]
-    return {x["item_key"] for x in payload["item_rewards"]} | {
-        choice["item_key"] for group in payload["random_item_groups"] for choice in group["choices"]
-    }
+    bonuses = {"qn_ning_card"} if box["key"] == "mission_chest_v3_qiannv_youhun" else set()
+    return (
+        bonuses
+        | {x["item_key"] for x in payload["item_rewards"]}
+        | {choice["item_key"] for group in payload["random_item_groups"] for choice in group["choices"]}
+    )
 
 
 def test_all_personal_missions_award_one_named_chest_and_only_progression_tokens_directly():
-    assert len(MISSION_CHEST_MISSIONS) == len(BOXES) == 47
+    assert len(MISSION_CHEST_MISSIONS) == len(BOXES) == 48
     assert not any(key.startswith("mission_chest_") and not key.startswith("mission_chest_v3_") for key in ITEMS)
-    assert len({box["key"] for box in ALL_BOXES}) == 47
+    assert len({box["key"] for box in ALL_BOXES}) == 48
     for mission in MISSION_CHEST_MISSIONS:
         drops = mission["drop_table"]
         box_keys = {key for key in drops if key.startswith("mission_chest_")}
@@ -281,7 +284,7 @@ def test_all_current_and_legacy_task_chests_display_task_chest_category():
         "huashan_wulin_chest",
     }
     boxes = [entry for key, entry in ITEMS.items() if key.startswith("mission_chest_") or key in legacy_keys]
-    assert len(boxes) == 53
+    assert len(boxes) == 54
     for entry in boxes:
         template = ItemTemplate(key=entry["key"], effect_type=entry["effect_type"])
         assert InventoryItem(template=template).category_display == "任务宝箱"

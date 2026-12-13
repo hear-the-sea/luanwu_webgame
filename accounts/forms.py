@@ -1,7 +1,8 @@
 from __future__ import annotations
 
 from django import forms
-from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
+from django.contrib.auth.forms import AuthenticationForm, SetPasswordForm, UserCreationForm
+from django.core.validators import MaxLengthValidator
 
 from gameplay.constants import REGION_CHOICES, ManorNameConstants
 
@@ -94,8 +95,21 @@ class EmailVerificationRecoveryForm(forms.Form):
 
 
 class LoginForm(AuthenticationForm):
+    error_messages = {
+        **AuthenticationForm.error_messages,
+        "invalid_login": "请输入正确的用户名或邮箱以及密码。请注意密码区分大小写。",
+    }
+
     def __init__(self, *args, **kwargs) -> None:
         super().__init__(*args, **kwargs)
+        username_field = self.fields["username"]
+        username_field.label = "用户名或邮箱"
+        username_field.max_length = 254  # type: ignore[attr-defined]
+        username_field.widget.attrs["maxlength"] = 254
+        username_field.validators = [
+            validator for validator in username_field.validators if not isinstance(validator, MaxLengthValidator)
+        ] + [MaxLengthValidator(254)]
+
         autocomplete_by_name = {"username": "username", "password": "current-password"}
         for name, field in self.fields.items():
             field.widget.attrs.update(
@@ -107,3 +121,38 @@ class LoginForm(AuthenticationForm):
             )
             if name == "username":
                 field.widget.attrs["spellcheck"] = "false"
+
+
+class PasswordResetRequestForm(forms.Form):
+    email = forms.EmailField(label="绑定邮箱", required=True)
+
+    def __init__(self, *args, **kwargs) -> None:
+        super().__init__(*args, **kwargs)
+        self.fields["email"].widget.attrs.update(
+            {
+                "class": "input",
+                "placeholder": "绑定邮箱…",
+                "autocomplete": "email",
+                "spellcheck": "false",
+                "inputmode": "email",
+            },
+        )
+
+    def clean_email(self) -> str:
+        return self.cleaned_data["email"].strip().lower()
+
+
+class PasswordResetConfirmForm(SetPasswordForm):
+    def __init__(self, user, *args, **kwargs) -> None:
+        super().__init__(user, *args, **kwargs)
+        self.fields["new_password1"].label = "新密码"
+        self.fields["new_password2"].label = "确认新密码"
+        for name, field in self.fields.items():
+            field.widget.attrs.update(
+                {
+                    "class": "input",
+                    "placeholder": f"{field.label}…",
+                    "autocomplete": "new-password",
+                },
+            )
+        self.fields["new_password1"].widget.attrs["aria-describedby"] = "id_new_password1_help"

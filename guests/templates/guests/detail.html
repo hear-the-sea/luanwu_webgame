@@ -95,6 +95,29 @@
                         <strong>技能位 {{ slot.index }}：</strong>
                         {% if slot.record %}
                             <span><span class="rarity-text {{ slot.skill.rarity|rarity_class }}">{{ slot.skill.name }}</span> <span class="skill-kind-badge skill-kind-badge--{{ slot.skill.kind }}">{{ slot.skill.get_kind_display }}技能</span>{% if slot.is_suppressed %} <span class="tw-muted">（受「伐桂」影响已失效，可遗忘）</span>{% endif %} — {{ slot.skill.description }}</span>
+                            {% if qiannv and qiannv_panel and slot.skill.key == "qn_haoran" %}
+                                <div class="qixi-magpie-panel" data-qiannv-progress="{{ qiannv_panel.energy }}" data-qiannv-target="{{ qiannv_panel.target }}">
+                                    <div class="qixi-magpie-header">
+                                        {% if qiannv.xiaoqian_pending %}
+                                            <span class="qixi-magpie-done-badge">抢亲成功 · 聂小倩待前往邮件领取</span>
+                                        {% elif qiannv.xiaoqian_obtained %}
+                                            <span class="qixi-magpie-done-badge">抢亲成功 · 聂小倩已获救</span>
+                                        {% elif qiannv.rescue_run_id %}
+                                            <span class="qixi-magpie-done-badge">抢亲途中</span>
+                                        {% else %}
+                                            <span class="qixi-magpie-title">浩然正气：<strong>{{ qiannv_panel.energy }} / {{ qiannv_panel.target }}</strong></span>
+                                            {% if qiannv_panel.is_full %}
+                                                <span class="qixi-magpie-done-badge">兰若寺中发生某种变化，请前往倩女幽魂任务查看</span>
+                                            {% endif %}
+                                        {% endif %}
+                                    </div>
+                                    {% if not qiannv.xiaoqian_obtained and not qiannv.xiaoqian_pending and not qiannv.rescue_run_id %}
+                                        <div class="qixi-magpie-bar" role="progressbar" aria-valuenow="{{ qiannv_panel.energy }}" aria-valuemin="0" aria-valuemax="{{ qiannv_panel.target }}">
+                                            <div class="qixi-magpie-fill" style="width: {{ qiannv_panel.percent }}%;"></div>
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            {% endif %}
                             {% if qixi_magpie and slot.skill.key == qixi_magpie.skill_key %}
                                 <div class="qixi-magpie-panel" data-qixi-progress="{{ qixi_magpie.progress }}" data-qixi-target="{{ qixi_magpie.target }}">
                                     <div class="qixi-magpie-header">

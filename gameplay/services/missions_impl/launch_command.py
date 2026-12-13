@@ -226,12 +226,17 @@ def launch_mission(
     troop_loadout: dict[str, int],
     *,
     seed: Any = None,
+    rescue: bool = False,
     scale_duration,
     prevalidate_launch_report,
     import_launch_post_action_tasks,
     try_prepare_launch_report,
     dispatch_complete_mission_task,
 ) -> MissionRun:
+    if rescue:
+        from ..qiannv import rescue_mission
+
+        mission = rescue_mission(mission)
     validate_mission_attempts(manor, mission)
 
     with transaction.atomic():
@@ -252,6 +257,10 @@ def launch_mission(
         mark_guests_deployed_if_needed(mission, guests)
         guest_snapshots = build_guest_battle_snapshots(guests, include_identity=True)
         run = create_mission_run_record(locked_manor, mission, guests, guest_snapshots, loadout, travel_seconds)
+        if rescue:
+            from ..qiannv import start_rescue
+
+            start_rescue(run)
         from guilds.services.personal_missions import register_personal_guild_mission_run
 
         register_personal_guild_mission_run(mission, locked_manor, run)

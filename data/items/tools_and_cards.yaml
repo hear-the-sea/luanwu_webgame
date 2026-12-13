@@ -1,5 +1,5 @@
 # 功能道具、门客召唤卡、战魂合成碎片、加速/免战/改名/变装道具
-# 条目数：93（由 data/item_templates.yaml 索引自动聚合加载）
+# 条目数：94（由 data/item_templates.yaml 索引自动聚合加载）
 
 items:
   - key: mingjiao_holy_fire_token
@@ -527,7 +527,7 @@ items:
 
   - key: edward_blue_guest_scroll
     name: 蓝色爱德华召唤卷轴
-    description: 来自异域的炼金术卷轴，封存着战斗炼金术士爱德华的召唤印记。仓库中使用后消耗50根金条，可获得蓝色门客「爱德华」。
+    description: 来自异域的炼金术卷轴，封存着战斗炼金术士爱德华的召唤印记。仓库中使用后消耗30根金条，可获得蓝色门客「爱德华」。
     effect_type: tool
     category: guest_growth
     subcategory: guest_summon
@@ -540,9 +540,9 @@ items:
     effect_payload:
       action: summon_guest
       required_items:
-        gold_bar: 50
+        gold_bar: 30
       confirm_title: 使用确认
-      confirm_text: 确认使用「蓝色爱德华召唤卷轴」？将消耗 50 根金条，并获得 1 名蓝色门客「爱德华」。
+      confirm_text: 确认使用「蓝色爱德华召唤卷轴」？将消耗 30 根金条，并获得 1 名蓝色门客「爱德华」。
       confirm_ok_text: 确认使用
       choices:
       - template_key: orig_edward_blue
@@ -550,7 +550,7 @@ items:
 
   - key: edward_purple_guest_scroll
     name: 紫色爱德华召唤卷轴
-    description: 以高阶炼金术刻印而成的珍贵卷轴，蕴含更强的召唤共鸣。仓库中使用后消耗150根金条，可获得紫色门客「爱德华」。
+    description: 以高阶炼金术刻印而成的珍贵卷轴，蕴含更强的召唤共鸣。仓库中使用后消耗80根金条，可获得紫色门客「爱德华」。
     effect_type: tool
     category: guest_growth
     subcategory: guest_summon
@@ -563,9 +563,9 @@ items:
     effect_payload:
       action: summon_guest
       required_items:
-        gold_bar: 150
+        gold_bar: 80
       confirm_title: 使用确认
-      confirm_text: 确认使用「紫色爱德华召唤卷轴」？将消耗 150 根金条，并获得 1 名紫色门客「爱德华」。
+      confirm_text: 确认使用「紫色爱德华召唤卷轴」？将消耗 80 根金条，并获得 1 名紫色门客「爱德华」。
       confirm_ok_text: 确认使用
       choices:
       - template_key: orig_edward_purple
@@ -1488,7 +1488,7 @@ items:
 
   - key: soul_container
     name: 灵魂容器
-    description: 可将一名30级及以上、处于空闲或休假状态的绿色、蓝色或紫色门客融合为不可交易的饰品，饰品属性随原门客而定。融合后该门客消失，原装备卸下保留；专属门客与全服唯一门客不可融合。
+    description: 可将一名30级及以上、空闲或休假的绿、蓝、紫色门客融合为不可交易的饰品。按门客当前品质融合，绿转蓝获得紫色北冥冰链，蓝转紫获得橙色龙纹赤血佩。饰品属性受门客属性影响。非招募门客、专属门客与全服唯一门客不可融合。是否可招募按升阶前判断。融合后门客永久消失，原装备退回仓库。
     effect_type: tool
     category: guest_growth
     subcategory: guest_cultivation
@@ -1780,3 +1780,22 @@ items:
       confirm_title: 兑换墨守云履
       confirm_text: 确认消耗60个墨守云履残卷，兑换墨守云履？
       confirm_ok_text: 确认兑换
+
+  - key: qn_ning_card
+    name: 宁采臣门客卡
+    description: 使用后可招募蓝色文门客宁采臣，自带浩然正气。每座庄园仅限招募一次。不可交易。
+    effect_type: tool
+    category: guest_growth
+    subcategory: guest_summon
+    rarity: blue
+    tradeable: false
+    default_bound: true
+    price: 0
+    storage_space: 25
+    is_usable: true
+    image: junior_guest_card.png
+    effect_payload:
+      action: summon_guest
+      exclusive_template_keys: [orig_ning_caichen]
+      choices:
+        - {template_key: orig_ning_caichen, weight: 100}

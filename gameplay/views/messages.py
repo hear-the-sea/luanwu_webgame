@@ -32,6 +32,7 @@ from gameplay.models.items import (
     normalize_bound_message_items,
     normalize_message_attachment_buckets,
     normalize_message_guest_return,
+    normalize_message_qiannv_guest,
 )
 from gameplay.services.manor.core import get_manor
 from gameplay.services.scout_reports import split_scout_report_details
@@ -90,17 +91,24 @@ def _safe_unread_message_count(manor: Any) -> int:
 
 
 def _build_attachment_details(message: Any) -> dict[str, Any]:
-    attachment_details: dict[str, Any] = {"resources": [], "items": [], "guest_return": None}
+    attachment_details: dict[str, Any] = {
+        "resources": [],
+        "items": [],
+        "guest_return": None,
+        "qiannv_guest": None,
+    }
     if not message.has_attachments:
         return attachment_details
 
     attachments = message.attachments
     raw_guest_return = normalize_message_guest_return(attachments)
+    raw_qiannv_guest = normalize_message_qiannv_guest(attachments)
     if message.is_claimed and isinstance(attachments, dict):
         claimed = attachments.get("claimed")
         if isinstance(claimed, dict):
             attachments = claimed
             raw_guest_return = normalize_message_guest_return(claimed) or raw_guest_return
+            raw_qiannv_guest = normalize_message_qiannv_guest(claimed) or raw_qiannv_guest
 
     resources, items = normalize_message_attachment_buckets(attachments)
     bound_items = normalize_bound_message_items(attachments)
@@ -161,6 +169,15 @@ def _build_attachment_details(message: Any) -> dict[str, Any]:
             "expires_at_display": expires_at_display,
             "expired": is_expired,
             "destination_label": destination_label,
+        }
+
+    if raw_qiannv_guest is not None:
+        attachment_details["qiannv_guest"] = {
+            "role": str(raw_qiannv_guest["role"]),
+            "template_key": str(raw_qiannv_guest.get("template_key") or ""),
+            "guest_name": str(raw_qiannv_guest.get("guest_name") or "门客"),
+            "rarity": str(raw_qiannv_guest.get("rarity") or ""),
+            "rarity_label": str(raw_qiannv_guest.get("rarity_label") or ""),
         }
 
     return attachment_details
@@ -303,6 +320,10 @@ def _format_claimed_summary(claimed_summary: dict[str, int]) -> tuple[str, list[
             guest_label = key[13:] or "门客"
             parts.append(f"门客「{guest_label}」")
             claimed_payload.append({"kind": "guest_return", "key": key, "name": guest_label, "amount": value})
+        elif key.startswith("qiannv_guest_"):
+            guest_label = key[13:] or "门客"
+            parts.append(f"门客「{guest_label}」")
+            claimed_payload.append({"kind": "qiannv_guest", "key": key, "name": guest_label, "amount": value})
         elif key.startswith(("item_", "bound_item_")):
             is_bound = key.startswith("bound_item_")
             item_key = key[11:] if is_bound else key[5:]

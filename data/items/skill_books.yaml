@@ -1,5 +1,5 @@
 # 绿/蓝/紫品质门客技能书（green=skill1.png, blue=skill2.png, purple=skill3.png）
-# 条目数：29（由 data/item_templates.yaml 索引自动聚合加载）
+# 条目数：30（由 data/item_templates.yaml 索引自动聚合加载）
 
 items:
   - key: book_dragon_roar
@@ -438,4 +438,20 @@ items:
       skill_name: 瞬狱杀阵
     tradeable: true
     price: 680000
+    storage_space: 125
+
+  - key: qn_tiandi_book
+    name: 《天地无极》秘术
+    description: 记载正气护体心法的紫色秘卷（仅宁采臣、聂小倩、燕赤霞可学，不绑定可交易）：降低所受直接伤害并在残血时提升自身伤害；宁采臣或聂小倩习得后出征《倩女幽魂》取胜有机会结识燕赤霞，燕赤霞习得后更可替二人挺身承伤。
+    effect_type: skill_book
+    category: guest_growth
+    subcategory: skill_book
+    image: skill3.png
+    rarity: purple
+    effect_payload:
+      skill_key: qn_tiandi
+      skill_name: 天地无极
+    tradeable: true
+    default_bound: false
+    price: 660000
     storage_space: 125

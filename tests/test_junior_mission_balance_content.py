@@ -147,7 +147,11 @@ def test_junior_missions_follow_the_validated_progression_order_and_entry_diffic
             key=lambda row: row[1]["display_order"],
         )
     ] == JUNIOR_ORDER
-    assert missions["jingyanggang"]["enemy_technology"]["guest_level"] == 8
+    assert missions["jingyanggang"]["enemy_technology"] == {
+        "level": 2,
+        "guest_level": 15,
+        "guest_bonus": 0.0,
+    }
     assert missions["huashan_lunjian"]["enemy_technology"] == {
         "level": 2,
         "guest_level": 20,
@@ -194,7 +198,7 @@ def test_junior_mission_fixed_rewards_and_attempt_limits_match_balance_budget():
         assert mission.get("mission_card_daily_limit", 5) == card_limit
 
 
-def test_peaches_are_concentrated_in_the_daily_peach_mission_and_biwu_drops_green_jiguanxiong_blueprint():
+def test_peaches_are_concentrated_in_the_daily_peach_mission_and_biwu_requires_ticket_for_purple_jiguanxiong_blueprint():
     missions = _missions()
 
     for mission_key in JUNIOR_ORDER[:-1]:
@@ -203,6 +207,7 @@ def test_peaches_are_concentrated_in_the_daily_peach_mission_and_biwu_drops_gree
     assert not any(
         key.startswith("equip_") for key in reward_item_keys(mission_reward_payload(missions["taozi_fenban"]))
     )
+    assert missions["biwu_zhaoqin"]["entry_cost"] == {"biwu_zhaoqin_ticket": 1}
     biwu_payload = mission_reward_payload(missions["biwu_zhaoqin"])
     assert_random_group_contract(biwu_payload, {"blueprint_jiguanxiong": 1}, quantity=1)
     biwu_bp_group = next(g for g in biwu_payload["random_item_groups"] if g.get("label") == "blueprint_jiguanxiong")
@@ -212,7 +217,7 @@ def test_peaches_are_concentrated_in_the_daily_peach_mission_and_biwu_drops_gree
     assert "blueprint_xuanwujigui" in reward_item_keys(sishui_payload)
 
 
-def test_jiguanxiong_is_green_device_with_aligned_blueprint_recipe_and_guild_boxes():
+def test_jiguanxiong_is_purple_device_with_aligned_blueprint_recipe_guild_boxes_and_ticket():
     from fractions import Fraction
 
     items = {row["key"]: row for row in load_item_templates_payload(DATA_DIR / "item_templates.yaml")["items"]}
@@ -223,28 +228,40 @@ def test_jiguanxiong_is_green_device_with_aligned_blueprint_recipe_and_guild_box
 
     equip = items["equip_jiguanxiong"]
     assert equip["effect_type"] == "equip_device"
-    assert equip["rarity"] == "green"
-    assert equip["price"] == 2000
-    assert equip["storage_space"] == 75
+    assert equip["rarity"] == "purple"
+    assert equip["price"] == 16000
+    assert equip["storage_space"] == 150
     assert equip["effect_payload"] == {
-        "troop_stat_bonus": {"quan": {"attack_pct": 0.005}},
-        "required_level": 15,
-        "hp": 260,
-        "force": 14,
-        "defense": 6,
-        "agility": 4,
+        "troop_stat_bonus": {"quan": {"attack_pct": 0.01}},
+        "required_level": 50,
+        "hp": 390,
+        "force": 26,
+        "defense": 13,
+        "agility": 7,
     }
 
     bp = items["blueprint_jiguanxiong"]
-    assert bp["rarity"] == "green"
-    assert bp["price"] == 1000
-    assert bp["storage_space"] == 50
+    assert bp["rarity"] == "purple"
+    assert bp["price"] == 6000
+    assert bp["storage_space"] == 125
 
     recipe = recipes["blueprint_jiguanxiong"]
     assert recipe["result_item_key"] == "equip_jiguanxiong"
-    assert recipe["required_forging"] == 6
-    assert "gaolu" not in recipe["costs"]
-    assert "xuan_tie_essence" not in recipe["costs"]
+    assert recipe["required_forging"] == 10
+    assert recipe["costs"]["gaolu"] == 3
+    assert recipe["costs"]["xuan_tie_essence"] == 7
+    assert recipe["costs"]["experience_watermelon"] == 50
+    assert "wood_essence" not in recipe["costs"]
+    assert "copper_essence" not in recipe["costs"]
+
+    ticket = items["biwu_zhaoqin_ticket"]
+    assert ticket["name"] == "比武招亲门票"
+    assert ticket["effect_type"] == "resource"
+    assert ticket["category"] == "material_token"
+    assert ticket["subcategory"] == "quest_token"
+    assert ticket["rarity"] == "blue"
+    assert ticket["tradeable"] is True
+    assert ticket["storage_space"] == 10
 
     expected_guild_boxes = [
         ("guild_mechanism_blueprint_box_1", {"green": Fraction(1)}),
@@ -262,45 +279,50 @@ def test_jiguanxiong_is_green_device_with_aligned_blueprint_recipe_and_guild_box
             by_rarity[r] = by_rarity.get(r, 0) + choice["weight"]
         assert {r: Fraction(w, total_w) for r, w in by_rarity.items()} == expected_odds, box_key
         choice_keys = {c["item_key"] for c in choices}
-        if box_key in {"guild_mechanism_blueprint_box_1", "guild_mechanism_blueprint_box_2"}:
+        if box_key in {
+            "guild_mechanism_blueprint_box_3",
+            "guild_mechanism_blueprint_box_4",
+            "guild_mechanism_blueprint_box_5",
+        }:
             assert "blueprint_jiguanxiong" in choice_keys
         else:
             assert "blueprint_jiguanxiong" not in choice_keys
 
 
 @pytest.mark.django_db
-def test_migration_0341_syncs_jiguanxiong_templates_worn_guest_and_chests_idempotently(django_user_model):
+def test_migration_0351_syncs_jiguanxiong_purple_worn_guest_boxes_and_biwu_ticket_idempotently(django_user_model):
     from importlib import import_module
     from types import SimpleNamespace
 
     from django.apps import apps
     from django.db import connection
 
-    from gameplay.models import ItemTemplate
+    from gameplay.models import ItemTemplate, MissionTemplate
     from gameplay.services.manor.core import ensure_manor
     from guests.models import GearItem, GearSlot, GearTemplate, Guest, GuestArchetype, GuestRarity, GuestTemplate
 
-    migration = import_module("gameplay.migrations.0341_jiguanxiong_green_device_and_biwu_drop")
-    user = django_user_model.objects.create_user(username="mig_0341_tester")
+    migration = import_module("gameplay.migrations.0351_jiguanxiong_purple_and_biwu_ticket")
+    user = django_user_model.objects.create_user(username="mig_0351_tester")
     manor = ensure_manor(user)
 
+    ItemTemplate.objects.filter(key="biwu_zhaoqin_ticket").delete()
     ItemTemplate.objects.update_or_create(
         key="equip_jiguanxiong",
         defaults={
             "name": "机关熊",
             "effect_type": "equip_device",
-            "rarity": "purple",
-            "price": 16000,
-            "storage_space": 150,
+            "rarity": "green",
+            "price": 2000,
+            "storage_space": 75,
             "tradeable": True,
             "image": "items/keep_equip_jiguanxiong.webp",
             "effect_payload": {
-                "troop_stat_bonus": {"quan": {"attack_pct": 0.01}},
-                "required_level": 50,
-                "hp": 390,
-                "force": 26,
-                "defense": 13,
-                "agility": 7,
+                "troop_stat_bonus": {"quan": {"attack_pct": 0.005}},
+                "required_level": 15,
+                "hp": 260,
+                "force": 14,
+                "defense": 6,
+                "agility": 4,
             },
         },
     )
@@ -309,26 +331,62 @@ def test_migration_0341_syncs_jiguanxiong_templates_worn_guest_and_chests_idempo
         defaults={
             "name": "机关熊图纸",
             "effect_type": ItemTemplate.EffectType.TOOL,
-            "rarity": "purple",
-            "price": 6000,
-            "storage_space": 125,
+            "rarity": "green",
+            "price": 1000,
+            "storage_space": 50,
             "tradeable": True,
             "image": "items/keep_bp_jiguanxiong.webp",
         },
     )
     ItemTemplate.objects.update_or_create(
-        key="mission_chest_v3_biwu_zhaoqin",
+        key="guild_mechanism_blueprint_box_1",
         defaults={
-            "name": "比武招亲宝箱",
+            "name": "帮会机关兽图纸宝箱·初阶",
             "effect_type": ItemTemplate.EffectType.LOOT_BOX,
             "rarity": "green",
             "is_usable": True,
-            "effect_payload": {"mission_reward_version": 1, "item_rewards": [], "random_item_groups": []},
+            "effect_payload": {
+                "random_item_groups": [
+                    {
+                        "chance": 1,
+                        "min_quantity": 1,
+                        "max_quantity": 1,
+                        "choices": [{"item_key": "blueprint_jiguanxiong", "weight": 1}],
+                    }
+                ]
+            },
+        },
+    )
+    ItemTemplate.objects.update_or_create(
+        key="guild_mechanism_blueprint_box_4",
+        defaults={
+            "name": "帮会机关兽图纸宝箱·珍藏",
+            "effect_type": ItemTemplate.EffectType.LOOT_BOX,
+            "rarity": "purple",
+            "is_usable": True,
+            "effect_payload": {
+                "random_item_groups": [
+                    {
+                        "chance": 1,
+                        "min_quantity": 1,
+                        "max_quantity": 1,
+                        "choices": [{"item_key": "blueprint_taotieding", "weight": 1}],
+                    }
+                ]
+            },
+        },
+    )
+    MissionTemplate.objects.update_or_create(
+        key="biwu_zhaoqin",
+        defaults={
+            "name": "比武招亲",
+            "difficulty": MissionTemplate.Difficulty.JUNIOR,
+            "entry_cost": {},
         },
     )
 
     guest_tpl, _ = GuestTemplate.objects.update_or_create(
-        key="mig_0341_guest_tpl",
+        key="mig_0351_guest_tpl",
         defaults={
             "name": "测试门客",
             "archetype": GuestArchetype.MILITARY,
@@ -343,51 +401,61 @@ def test_migration_0341_syncs_jiguanxiong_templates_worn_guest_and_chests_idempo
         manor=manor,
         template=guest_tpl,
         level=50,
-        force=100,
+        force=88,
         intellect=40,
-        defense_stat=80,
-        agility=50,
-        hp_bonus=390,
-        current_hp=5000,
+        defense_stat=73,
+        agility=47,
+        hp_bonus=260,
+        current_hp=10000,
     )
     gear_tpl, _ = GearTemplate.objects.update_or_create(
         key="equip_jiguanxiong",
         defaults={
             "name": "机关熊",
             "slot": GearSlot.DEVICE,
-            "rarity": GuestRarity.PURPLE,
-            "required_level": 50,
-            "extra_stats": {"hp": 390, "force": 26, "defense": 13, "agility": 7},
+            "rarity": GuestRarity.GREEN,
+            "required_level": 15,
+            "extra_stats": {"hp": 260, "force": 14, "defense": 6, "agility": 4},
         },
     )
     GearItem.objects.create(manor=manor, template=gear_tpl, guest=guest)
 
     schema = SimpleNamespace(connection=connection)
     for _ in range(2):
-        migration.apply_jiguanxiong_green_device_and_biwu_drop(apps, schema)
+        migration.apply_jiguanxiong_purple_and_biwu_ticket(apps, schema)
 
     equip_item = ItemTemplate.objects.get(key="equip_jiguanxiong")
-    assert (equip_item.rarity, equip_item.price, equip_item.storage_space) == ("green", 2000, 75)
-    assert equip_item.effect_payload["required_level"] == 15
-    assert equip_item.effect_payload["troop_stat_bonus"] == {"quan": {"attack_pct": 0.005}}
+    assert (equip_item.rarity, equip_item.price, equip_item.storage_space) == ("purple", 16000, 150)
+    assert equip_item.effect_payload["required_level"] == 50
+    assert equip_item.effect_payload["troop_stat_bonus"] == {"quan": {"attack_pct": 0.01}}
     assert equip_item.image.name == "items/keep_equip_jiguanxiong.webp"
 
     bp_item = ItemTemplate.objects.get(key="blueprint_jiguanxiong")
-    assert (bp_item.rarity, bp_item.price, bp_item.storage_space) == ("green", 1000, 50)
+    assert (bp_item.rarity, bp_item.price, bp_item.storage_space) == ("purple", 6000, 125)
     assert bp_item.image.name == "items/keep_bp_jiguanxiong.webp"
 
-    biwu_chest = ItemTemplate.objects.get(key="mission_chest_v3_biwu_zhaoqin")
-    assert "blueprint_jiguanxiong" in reward_item_keys(biwu_chest.effect_payload)
+    box1 = ItemTemplate.objects.get(key="guild_mechanism_blueprint_box_1")
+    box4 = ItemTemplate.objects.get(key="guild_mechanism_blueprint_box_4")
+    assert "blueprint_jiguanxiong" not in reward_item_keys(box1.effect_payload)
+    assert "blueprint_jiguanxiong" in reward_item_keys(box4.effect_payload)
+
+    ticket = ItemTemplate.objects.get(key="biwu_zhaoqin_ticket")
+    assert ticket.name == "比武招亲门票"
+    assert (ticket.rarity, ticket.price, ticket.storage_space, ticket.tradeable) == ("blue", 1000, 10, True)
+    assert ticket.image.name.startswith("items/")
+
+    biwu = MissionTemplate.objects.get(key="biwu_zhaoqin")
+    assert biwu.entry_cost == {"biwu_zhaoqin_ticket": 1}
 
     gear_tpl.refresh_from_db()
-    assert (gear_tpl.rarity, gear_tpl.required_level) == ("green", 15)
-    assert gear_tpl.extra_stats == {"hp": 260, "force": 14, "defense": 6, "agility": 4}
+    assert (gear_tpl.rarity, gear_tpl.required_level) == ("purple", 50)
+    assert gear_tpl.extra_stats == {"hp": 390, "force": 26, "defense": 13, "agility": 7}
 
     guest.refresh_from_db()
-    assert guest.force == 100 - (26 - 14)
-    assert guest.defense_stat == 80 - (13 - 6)
-    assert guest.agility == 50 - (7 - 4)
-    assert guest.hp_bonus == 260
+    assert guest.force == 88 + (26 - 14)
+    assert guest.defense_stat == 73 + (13 - 6)
+    assert guest.agility == 47 + (7 - 4)
+    assert guest.hp_bonus == 390
 
 
 def test_jiguan_chuniao_has_a_separate_target_blueprint_without_duplicate_extra_pool_entries():

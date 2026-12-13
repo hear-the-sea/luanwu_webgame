@@ -45,7 +45,8 @@ def trigger_skills(
 
     # 运势决定默认触发率；主动技能可通过 trigger_chance 单独覆盖
     forbid_active = unit_forbids_active_skills(attacker, battle_engine_version=battle_engine_version)
-    luck = get_effective_luck(attacker)
+    allies = attacker_team if getattr(attacker, "side", "") == "attacker" else defender_team
+    luck = get_effective_luck(attacker, allies=allies)
     chance = skill_trigger_chance(luck)
 
     for skill in attacker.skills:
@@ -96,6 +97,8 @@ def apply_skill_statuses(
         chance = float(skill.get("status_probability") or 0.0)
         duration = int(skill.get("status_duration") or 0)
         if not status_effect or chance <= 0 or duration <= 0:
+            continue
+        if status_effect == "bound" and ("bound" in target.status_effects or target.battle_state.get("qn_free")):
             continue
         if rng.random() <= min(1.0, chance * chance_mult):
             already_acted = getattr(target, "has_acted_this_round", False)

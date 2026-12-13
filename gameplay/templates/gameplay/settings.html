@@ -67,5 +67,23 @@
             </div>
         </div>
     </section>
+
+    <section class="tw-panel mt-6">
+        <div class="tw-panel-header">账号安全</div>
+        <div class="tw-panel-content">
+            <div class="mb-4">
+                <div class="flex items-center gap-4 mb-2">
+                    <label class="font-bold min-w-[80px]">绑定邮箱:</label>
+                    <span translate="no">{{ user.email|default:"未绑定" }}</span>
+                </div>
+                <p class="m-0 text-text-muted">通过验证当前绑定邮箱修改登录密码，修改成功后需使用新密码重新登录。</p>
+            </div>
+            <div class="flex items-center gap-4 flex-wrap">
+                <a href="{% url 'accounts:password_reset_request' %}" class="tw-btn-primary">
+                    通过邮箱修改密码
+                </a>
+            </div>
+        </div>
+    </section>
 </section>
 {% endblock %}

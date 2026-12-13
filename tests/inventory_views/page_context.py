@@ -235,9 +235,9 @@ class TestInventoryPageContext:
             is_usable=True,
             effect_payload={
                 "action": "summon_guest",
-                "required_items": {"gold_bar": 50},
+                "required_items": {"gold_bar": 30},
                 "confirm_title": "使用确认",
-                "confirm_text": "确认使用「蓝色爱德华召唤卷轴」？将消耗 50 根金条，并获得 1 名蓝色门客「爱德华」。",
+                "confirm_text": "确认使用「蓝色爱德华召唤卷轴」？将消耗 30 根金条，并获得 1 名蓝色门客「爱德华」。",
                 "confirm_ok_text": "确认使用",
                 "choices": [{"template_key": "orig_edward_blue", "weight": 100}],
             },
@@ -256,7 +256,7 @@ class TestInventoryPageContext:
         assert 'data-confirm-title="使用确认"' in body
         assert 'data-confirm-ok-text="确认使用"' in body
         assert "爱德华召唤卷轴" in body
-        assert "消耗 50 根金条" in body
+        assert "消耗 30 根金条" in body
 
     def test_warehouse_page_keeps_lubu_status_only_in_use_confirmation_metadata(self, manor_with_user):
         manor, client = manor_with_user

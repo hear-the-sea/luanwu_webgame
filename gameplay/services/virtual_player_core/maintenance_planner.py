@@ -10,6 +10,7 @@ from typing import Any
 
 from django.utils import timezone
 
+from common.constants.virtual_players import VIRTUAL_TROOP_MAX_RECRUITMENTS_PER_CYCLE
 from gameplay.constants import BUILDING_MAX_LEVELS, BuildingKeys
 from gameplay.models import BotProfile, Building, ItemTemplate, Manor, PlayerTechnology, ResourceType
 from gameplay.services.manor.core import BuildingUpgradeQuote
@@ -27,7 +28,11 @@ from guests.models import GearTemplate, Guest, GuestStatus, Skill
 from guests.utils.training_calculator import get_training_duration
 
 from .archetype_pacing import ArchetypePacing, resolve_archetype_pacing
-from .asset_policy import filter_virtual_building_focuses, resolve_virtual_technology_focuses
+from .asset_policy import (
+    VIRTUAL_PLAYER_EXCLUDED_TROOP_KEYS,
+    filter_virtual_building_focuses,
+    resolve_virtual_technology_focuses,
+)
 from .config import MaintenanceMode, VirtualPlayerConfigError, load_virtual_player_config, load_virtual_player_v2_config
 from .contracts import (
     ArenaGrowthObjective,
@@ -100,6 +105,7 @@ from .maintenance_models import (
     _prioritize_economic_recovery_candidates,
     _remaining_virtual_troop_grain_budget,
     _resource_aware_building_focuses,
+    _troop_recruitment_cycle_count,
     _V2MaintenanceOutcomeError,
     _VirtualProjectionPools,
     resolve_maintenance_hook,
@@ -1118,8 +1124,25 @@ class _V2MaintenancePlanner:
             warehouse_items=self.warehouse_items,
         )
 
+    def _troop_recruitment_cycle_limit_reached(self) -> bool:
+        if not (self.virtual_asset_policy and self.trigger_policy.trigger is MaintenanceTrigger.SCHEDULED):
+            return False
+        return (
+            _troop_recruitment_cycle_count(
+                covered_action_kinds=self.cycle_covered_action_kinds,
+                action_kind_counts=self.cycle_action_kind_counts,
+            )
+            >= VIRTUAL_TROOP_MAX_RECRUITMENTS_PER_CYCLE
+        )
+
     def _build_troop_stage(self) -> tuple[tuple[DevelopmentIntent, ...], dict[str, TroopRecruitmentQuote]]:
         if self.virtual_asset_policy:
+            if self._troop_recruitment_cycle_limit_reached():
+                for troop_class, _target_weight in self.development_plan.troop_mix:
+                    normalized_class = str(troop_class).strip()
+                    if normalized_class and normalized_class not in VIRTUAL_PLAYER_EXCLUDED_TROOP_KEYS:
+                        self.troop_candidate_rejections.setdefault(normalized_class, "troop_cycle_limit_reached")
+                return (), {}
             try:
                 batch_quantity_by_class = {
                     str(troop_class): self.context.random(
@@ -1381,9 +1404,10 @@ class _V2MaintenancePlanner:
                 if self.scheduled_cycle_slot_due
                 else ()
             )
-            # A virtual inventory batch is a once-per-cycle action.  The durable
-            # cycle is the source of truth, so do not regenerate it after the first
-            # committed batch even if the profile remains due for another slot.
+            # A virtual inventory batch or troop batch is bounded per cycle.
+            # The durable cycle is the source of truth, so do not regenerate
+            # them once the cycle allowance has been consumed.
+            troop_cycle_limited = self._troop_recruitment_cycle_limit_reached()
             scheduled_quality_candidates = tuple(
                 candidate
                 for candidate in scheduled_quality_candidates
@@ -1391,6 +1415,7 @@ class _V2MaintenancePlanner:
                     candidate.action_kind == InventoryAcquisitionActionSpec.action_kind
                     and candidate.action_kind in self.covered
                 )
+                and not (candidate.action_kind == "troop_recruitment" and troop_cycle_limited)
             )
             if self.covered or self.minimum_priority_kinds:
                 scheduled_quality_candidates, scheduled_quality_groups = self._order_cycle_coverage_groups(
@@ -1821,12 +1846,15 @@ class _V2MaintenancePlanner:
                 )
             coverage_set = set(_ORDINARY_CYCLE_COVERAGE_KINDS)
             resolved: list[DevelopmentIntent] = []
+            troop_cycle_limited = self._troop_recruitment_cycle_limit_reached()
             for candidate in candidates:
                 if (
                     group.cycle_filtered
                     and candidate.action_kind == InventoryAcquisitionActionSpec.action_kind
                     and candidate.action_kind in self.covered
                 ):
+                    continue
+                if candidate.action_kind == "troop_recruitment" and troop_cycle_limited:
                     continue
                 candidate_coverage_kind = _ordinary_cycle_coverage_kind(candidate.action_kind)
                 if group.coverage_kind is not None and candidate_coverage_kind != group.coverage_kind:

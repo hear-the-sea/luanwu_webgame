@@ -142,7 +142,10 @@ def get_mission_daily_limit(manor: Manor, mission: MissionTemplate) -> int:
 
 def mission_attempts_today(manor: Manor, mission: MissionTemplate) -> int:
     start_of_day, end_of_day, _ = get_today_date_range()
-    return manor.mission_runs.filter(mission=mission, started_at__gte=start_of_day, started_at__lt=end_of_day).count()
+    runs = manor.mission_runs.filter(mission=mission, started_at__gte=start_of_day, started_at__lt=end_of_day)
+    if getattr(mission, "key", None) == "qiannv_youhun":
+        runs = runs.exclude(status="completed", is_retreating=False, battle_report_id=None)
+    return runs.count()
 
 
 def bulk_mission_attempts_today(manor: Manor, missions: List[MissionTemplate]) -> Dict[str, int]:
@@ -153,11 +156,11 @@ def bulk_mission_attempts_today(manor: Manor, missions: List[MissionTemplate]) -
         return result
     mission_key_by_id = {int(m.pk): m.key for m in missions if m.pk is not None}
     start_of_day, end_of_day, _ = get_today_date_range()
-    counts = (
-        manor.mission_runs.filter(started_at__gte=start_of_day, started_at__lt=end_of_day)
-        .values("mission_id")
-        .annotate(count=Count("id"))
-    )
+    runs = manor.mission_runs.filter(started_at__gte=start_of_day, started_at__lt=end_of_day)
+    for mission_id, key in mission_key_by_id.items():
+        if key == "qiannv_youhun":
+            runs = runs.exclude(mission_id=mission_id, status="completed", is_retreating=False, battle_report_id=None)
+    counts = runs.values("mission_id").annotate(count=Count("id"))
     for row in counts:
         mission_key = mission_key_by_id.get(int(row["mission_id"]))
         if mission_key is not None:

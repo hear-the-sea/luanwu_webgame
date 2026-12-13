@@ -35,7 +35,7 @@ def handle_accept_mission(
     *,
     manor: Any,
     mission: Any,
-    launch_mission_fn: Callable[[Any, Any, list[int], dict[str, int]], Any],
+    launch_mission_fn: Callable[..., Any],
 ) -> HttpResponse:
     if mission.is_defense:
         guest_ids: list[int] = []
@@ -67,6 +67,10 @@ def handle_accept_mission(
         return mission_helpers.mission_tasks_redirect(mission.key)
 
     def _perform_accept() -> None:
+        if request.POST.get("rescue") == "1":
+            launch_mission_fn(manor, mission, guest_ids, raw_loadout, rescue=True)
+            messages.success(request, "抢亲队伍已出发，消耗200点浩然正气。")
+            return
         launch_mission_fn(manor, mission, guest_ids, raw_loadout)
         if mission.is_defense:
             messages.success(request, f"{mission.name} 已进入防守，战报稍后送达。")

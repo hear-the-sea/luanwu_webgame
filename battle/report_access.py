@@ -409,6 +409,10 @@ def resolve_report_runtime_context(
     # 任务/常规遭遇战报过期清理 MissionRun 后不会归属到竞技/掠夺/帮会表，直接短路避免 10 表探测。
     if battle_type in {"task", "task1", "skirmish"}:
         if report.manor_id == manor_id:
+            # 出征记录清理后，防守任务仍可通过守方门客识别玩家视角。
+            if battle_type in {"task", "task1"} and extract_valid_guest_ids(report.defender_team or []):
+                if infer_side_from_guest_ownership(report, manor_id) == "defender":
+                    return {"player_side": "defender", "raid_run": None}
             return {"player_side": "attacker", "raid_run": None}
         if cache_map.get("report_messages") or report.messages.filter(manor_id=manor_id).exists():
             return {"player_side": "defender", "raid_run": None}

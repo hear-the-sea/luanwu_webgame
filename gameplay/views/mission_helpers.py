@@ -21,6 +21,7 @@ from core.utils.locked_actions import (
 )
 from core.utils.view_error_mapping import flash_view_error
 from gameplay.models import MissionTemplate, ResourceType
+from gameplay.services.qiannv_rewards import QIANNV_BONUS_CHANCES, QIANNV_CHEST_KEY
 
 logger = logging.getLogger(__name__)
 
@@ -535,7 +536,13 @@ def build_chest_reward_preview(box: Any, reward_templates: dict[str, Any]) -> di
     possible_best_prob: dict[str, Decimal] = {}
     possible_order: list[str] = []
     possible_entries: dict[str, dict[str, Any]] = {}
-    for group in payload.get("random_item_groups", []):
+    groups = list(payload.get("random_item_groups", []))
+    if getattr(box, "key", None) == QIANNV_CHEST_KEY:
+        groups.extend(
+            {"chance": chance, "choices": [{"item_key": key, "weight": 1}]}
+            for key, chance in QIANNV_BONUS_CHANCES.items()
+        )
+    for group in groups:
         total_weight = sum(Decimal(str(choice["weight"])) for choice in group["choices"])
         for choice in group["choices"]:
             probability = Decimal(str(group["chance"])) * Decimal(str(choice["weight"])) / total_weight

@@ -21,6 +21,12 @@ items:
     reward_type: item
     reward_quantity: 1
 
+  - key: biwu_zhaoqin_ticket
+    price: 1
+    item_key: biwu_zhaoqin_ticket
+    reward_type: item
+    reward_quantity: 1
+
   - key: recruitment_card
     shop_description: 用于增加每日招募次数
     price: 1

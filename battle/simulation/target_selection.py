@@ -21,6 +21,7 @@ from .constants import (
     V12_TROOP_TARGET_REFERENCE_FLOOR,
     V12_TROOP_TARGET_WEIGHT_EXPONENT,
 )
+from .qiannv import black_mountain_targets
 from .types import AttackSkill, _SelectedAttackTargets
 from .utils import alive
 
@@ -290,6 +291,8 @@ def select_attack_targets(
     if isinstance(modifiers, dict):
         city_defense_targets = int(modifiers.get("city_defense_attack_targets", 1) or 1)
     multi_targets = max(multi_targets, city_defense_targets)
+    if actor.template_key == "task_qn_black":
+        multi_targets = max(multi_targets, black_mountain_targets(actor))
     engaged_targets = [primary_target]
 
     available_opponents = [unit for unit in opponents if unit is not primary_target]
