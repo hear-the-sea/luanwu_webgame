@@ -147,7 +147,10 @@ def _enqueue_password_reset_email(request: HttpRequest, target_user: User) -> No
 
 def _apply_sensitive_response_headers(response: HttpResponse) -> HttpResponse:
     response["Cache-Control"] = "no-store"
-    response["Referrer-Policy"] = "no-referrer"
+    # 必须使用 same-origin 而非 no-referrer：浏览器在 no-referrer 页面提交同源表单时
+    # 会将 Origin 请求头降级为 null，触发 Django CSRF Origin 校验 403；
+    # same-origin 同样对跨站外链完全隐藏 Referer，防止链接中的重置 token 泄露。
+    response["Referrer-Policy"] = "same-origin"
     return response
 
 

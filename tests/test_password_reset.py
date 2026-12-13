@@ -102,7 +102,7 @@ def test_anonymous_password_reset_full_flow_and_one_time_invalidation(client, dj
     confirm_get = client.get(confirm_url)
     assert confirm_get.status_code == 200
     assert confirm_get["Cache-Control"] == "no-store"
-    assert confirm_get["Referrer-Policy"] == "no-referrer"
+    assert confirm_get["Referrer-Policy"] == "same-origin"
     assert user.username in confirm_get.content.decode()
     user.refresh_from_db()
     assert user.check_password("OldStrongPass123!") is True
@@ -127,7 +127,7 @@ def test_anonymous_password_reset_full_flow_and_one_time_invalidation(client, dj
     assert confirmed.status_code == 302
     assert confirmed["Location"] == reverse("accounts:login")
     assert confirmed["Cache-Control"] == "no-store"
-    assert confirmed["Referrer-Policy"] == "no-referrer"
+    assert confirmed["Referrer-Policy"] == "same-origin"
 
     user.refresh_from_db()
     assert user.check_password("OldStrongPass123!") is False
@@ -705,3 +705,48 @@ def test_password_reset_token_rejects_expired_by_clock(django_user_model):
     from accounts.password_reset import get_user_from_password_reset_token
 
     assert get_user_from_password_reset_token(old_token) is None
+
+
+@override_settings(
+    ALLOWED_HOSTS=["testserver", "luanwu.raywish.cn"],
+    CSRF_TRUSTED_ORIGINS=["https://luanwu.raywish.cn"],
+    SECURE_PROXY_SSL_HEADER=("HTTP_X_FORWARDED_PROTO", "https"),
+)
+def test_password_reset_confirm_passes_https_csrf_with_same_origin_policy(django_user_model):
+    from django.test import Client
+
+    user = _create_verified_user(
+        django_user_model,
+        username="https_csrf_reset_user",
+        email="https-csrf-reset@example.com",
+    )
+    token = build_password_reset_token(user)
+    confirm_url = reverse("accounts:password_reset_confirm", kwargs={"token": token})
+
+    csrf_client = Client(enforce_csrf_checks=True)
+    get_resp = csrf_client.get(
+        confirm_url,
+        HTTP_HOST="luanwu.raywish.cn",
+        HTTP_X_FORWARDED_PROTO="https",
+    )
+    assert get_resp.status_code == 200
+    assert get_resp["Referrer-Policy"] == "same-origin"
+    csrf_cookie = get_resp.cookies["csrftoken"].value
+
+    post_resp = csrf_client.post(
+        confirm_url,
+        {
+            "csrfmiddlewaretoken": csrf_cookie,
+            "new_password1": "NewHttpsCsrfPass456!",
+            "new_password2": "NewHttpsCsrfPass456!",
+        },
+        HTTP_HOST="luanwu.raywish.cn",
+        HTTP_X_FORWARDED_PROTO="https",
+        HTTP_ORIGIN="https://luanwu.raywish.cn",
+        HTTP_REFERER=f"https://luanwu.raywish.cn{confirm_url}",
+        REMOTE_ADDR="203.0.113.88",
+    )
+    assert post_resp.status_code == 302
+    assert post_resp["Referrer-Policy"] == "same-origin"
+    user.refresh_from_db()
+    assert user.check_password("NewHttpsCsrfPass456!") is True
