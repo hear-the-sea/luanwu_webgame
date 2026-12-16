@@ -4,7 +4,7 @@
 items:
   - key: mingjiao_holy_fire_token
     name: 明教圣火令
-    description: 圣火不熄，故人有约。通关围攻光明顶时有机会获得；集齐12个明教圣火令与1000火种后，在仓库使用小昭招募卷轴，可邀紫色门客「小昭」入庄。不可交易。
+    description: 圣火不熄，故人有约。刻满波斯古文的墨玉令牌，集齐12枚与1000火种并配合「小昭招募卷轴」，即可邀紫色门客「小昭」入庄（不可交易）。
     effect_type: tool
     category: guest_growth
     subcategory: guest_summon
@@ -32,7 +32,7 @@ items:
 
   - key: xiaozhao_recruit_scroll
     name: 小昭招募卷轴
-    description: 仓库中使用并消耗12个明教圣火令与1000火种后，可获得紫色门客「小昭」。若庄园已拥有该门客，则无法再次获得。
+    description: 留着波斯小调字迹的招贤卷轴。在仓库消耗12枚明教圣火令与1000火种即可请来紫色门客「小昭」（每座庄园限招一位）。
     effect_type: tool
     category: guest_growth
     subcategory: guest_summon
@@ -55,7 +55,7 @@ items:
 
   - key: li_plum
     name: 李子
-    description: 李树结下的紫色甘果。每次使用一颗，为本庄园全体门客各回复5000点生命值，不超过各自生命上限；无人需要治疗时不消耗。
+    description: 枝头刚摘的紫皮甘李，一口咬下清润回甘。每次使用可为全庄门客各回复5000点气血（满血则不会白白消耗）。
     effect_type: tool
     category: guest_growth
     subcategory: medicine_exp
@@ -71,7 +71,7 @@ items:
 
   - key: li_clan_card
     name: 李氏卡
-    description: 记录李氏传承的信物。集齐50张后使用，可兑换紫色门客「李利贞」；每个庄园限拥有一位，已拥有时不消耗卡片。
+    description: 刻着指木为姓典故的李氏信物。集齐50张即可请出紫色门客「李利贞」入庄（每座庄园限拥有一位）。
     effect_type: tool
     category: guest_growth
     subcategory: guest_summon
@@ -93,7 +93,7 @@ items:
 
   - key: villain_card
     name: 恶人卡
-    description: 凝聚恶煞气息的信物。集齐300张后使用，可兑换紫色门客「黑山老妖」；每个庄园限拥有一位，已拥有时不消耗卡片。
+    description: 好人卡的反面冤家，摸着都隐隐透出一股阴风。攒够300张便能请动紫色门客「黑山老妖」出山（每座庄园限拥有一位）。
     effect_type: tool
     category: guest_growth
     subcategory: guest_summon
@@ -115,7 +115,7 @@ items:
 
   - key: zhang_clan_card
     name: 张氏卡
-    description: 记录张氏传承的信物。集齐50张后使用，可兑换紫色门客「张挥」；每个庄园限拥有一位，已拥有时不消耗卡片。
+    description: 雕着弧矢弯弓印记的张氏信物。集齐50张即可请出始制弓矢的紫色门客「张挥」入庄（每座庄园限拥有一位）。
     effect_type: tool
     category: guest_growth
     subcategory: guest_summon
@@ -137,7 +137,7 @@ items:
 
   - key: experience_peach_recipe
     name: 经验桃子合成图纸
-    description: 使用后消耗1张图纸和16个经验果，合成1个经验桃子。
+    description: 道观伙房流出的仙桃秘方：消耗本图纸与16个经验果，就能鼓捣出1个香甜的经验桃子。
     effect_type: tool
     category: blueprint_fragment
     subcategory: synthesis_recipe
@@ -159,7 +159,7 @@ items:
 
   - key: experience_pineapple_recipe
     name: 经验菠萝合成图纸
-    description: 使用后消耗1张图纸和32个经验果，合成1个经验菠萝。
+    description: 连天蓬都想偷瞄两眼的果酿秘谱：消耗本图纸与32个经验果，即可合成1个经验菠萝。
     effect_type: tool
     category: blueprint_fragment
     subcategory: synthesis_recipe
@@ -181,7 +181,7 @@ items:
 
   - key: experience_watermelon_recipe
     name: 经验西瓜合成图纸
-    description: 使用后消耗1张图纸和48个经验果，合成1个经验西瓜。
+    description: 夏日解暑的终极果方：消耗本图纸与48个经验果，便能催熟1个大号经验西瓜。
     effect_type: tool
     category: blueprint_fragment
     subcategory: synthesis_recipe
@@ -204,7 +204,7 @@ items:
   # 历史存量道具：线上玩家背包与集市仍有存量，保留以维持兼容
   - key: junior_guest_card
     name: 初级门客卡
-    description: 初入江湖的招贤信物，使用后随机招募一名普通文门客或武门客。
+    description: 一张朴实的江湖英雄帖，虽请不动绝世高人，摇来一位热心的普通文武门客替庄园搭把手还是没问题的。
     effect_type: tool
     category: guest_growth
     subcategory: guest_summon
@@ -224,7 +224,7 @@ items:
 
   - key: fangdajing
     name: 放大镜
-    description: 用于查看招募门客的稀有度。
+    description: 聚贤庄相人专用的琉璃镜，往候选人脸上凑一凑，是草莽路人还是隐藏大侠立刻现出原形。
     effect_type: tool
     category: utility_item
     subcategory: manor_utility
@@ -236,7 +236,7 @@ items:
 
   - key: action_point_potion
     name: 行动力药水
-    description: 使用后恢复200点行动力，行动力不会超过上限1000点。
+    description: 气味提神的秘制劲饮，一口闷下瞬间神清气爽，立回200点行动力（上限1000点）。
     effect_type: tool
     category: utility_item
     subcategory: manor_utility
@@ -255,7 +255,7 @@ items:
 
   - key: manor_rename_card
     name: 庄园命名卡
-    description: 使用后可为庄园更换名称，名称需唯一且符合规范。
+    description: 御赐金匾换字帖，觉得自家山庄名号不够拉风？去设置页换个响彻江湖的新招牌吧。
     effect_type: tool
     category: utility_item
     subcategory: manor_utility
@@ -268,7 +268,7 @@ items:
 
   - key: relocation_order
     name: 迁城令
-    description: 在设置页面使用，消耗1个迁城令即可将庄园迁移至目标地区的随机空位坐标；迁移后冷却7天。
+    description: 盖着兵部朱印的移寨军令。三十六计走为上，在设置页消耗1枚即可举庄迁往目标地区的新坐标（迁移后冷却7天）。
     effect_type: tool
     category: utility_item
     subcategory: manor_utility
@@ -281,7 +281,7 @@ items:
 
   - key: jade_rabbit_summon_scroll
     name: 玉兔召唤卷轴
-    description: 记有月宫药杵印记的召唤卷轴。使用时消耗卷轴与5个月饼，可招募绿色门客「玉兔」；庄园已拥有玉兔时无法再次招募。
+    description: 印着月宫捣药小爪印的卷轴。奉上5个月饼做点心，便能拐回绿色门客「玉兔」（每座庄园限招一位）。
     effect_type: tool
     category: guest_growth
     subcategory: guest_summon
@@ -303,7 +303,7 @@ items:
 
   - key: wu_gang_summon_scroll
     name: 吴刚召唤卷轴
-    description: 留有月桂斧痕的召唤卷轴。使用时消耗卷轴与60个月饼，可招募蓝色门客「吴刚」；庄园已拥有吴刚时无法再次招募。
+    description: 带着桂花木屑与利斧刻痕的卷轴。备齐60个月饼犒劳一番，便能请下砍树砍腻的蓝色门客「吴刚」（每座庄园限招一位）。
     effect_type: tool
     category: guest_growth
     subcategory: guest_summon
@@ -325,7 +325,7 @@ items:
 
   - key: chang_e_summon_scroll
     name: 嫦娥召唤卷轴
-    description: 浸润广寒月华的召唤卷轴。使用时消耗卷轴与120个月饼，可招募紫色门客「嫦娥」；庄园已拥有嫦娥时无法再次招募。
+    description: 浸染清冷月华的素绢宝卷。诚意备足120个月饼，方可邀得广寒仙子、紫色门客「嫦娥」下凡入庄（每座庄园限招一位）。
     effect_type: tool
     category: guest_growth
     subcategory: guest_summon
@@ -347,7 +347,7 @@ items:
 
   - key: pubayi_guest_card
     name: 蒲巴乙门客卡
-    description: 使用后有概率招募到绿色或蓝色门客「蒲巴乙」。
+    description: 那个险些在山坡上出道唱歌、却连夜骑马替中原报信的实在小伙。使用后有机会招到绿色或蓝色门客「蒲巴乙」。
     effect_type: tool
     category: guest_growth
     subcategory: guest_summon
@@ -367,7 +367,7 @@ items:
 
   - key: panfeng_guest_card
     name: 潘凤门客卡
-    description: 使用后可直接招募绿色门客「潘凤」。
+    description: “吾有上将潘凤，可斩华雄！”——至于斩没斩成，招进庄园亲自问他便知。使用后直接招募绿色门客「潘凤」。
     effect_type: tool
     category: guest_growth
     subcategory: guest_summon
@@ -389,7 +389,7 @@ items:
 
   - key: xingdaorong_guest_card
     name: 邢道荣门客卡
-    description: 使用后可直接招募绿色门客「邢道荣」。
+    description: “说出吾名，吓汝一跳！”零陵上将气势这块就没输过。使用后直接招募绿色门客「邢道荣」。
     effect_type: tool
     category: guest_growth
     subcategory: guest_summon
@@ -411,7 +411,7 @@ items:
 
   - key: sun_aniu_guest_card
     name: 孙阿牛门客卡
-    description: 使用后可直接招募绿色门客「孙阿牛」；庄园已拥有孙阿牛时无法再次招募。
+    description: 青石镇憨厚热心的小伙，路见不平总爱先冲上去再说。使用后直接招募绿色门客「孙阿牛」（每座庄园限招一位）。
     effect_type: tool
     category: guest_growth
     subcategory: guest_summon
@@ -431,7 +431,7 @@ items:
 
   - key: xiaomei_guest_card
     name: 小美门客卡
-    description: 使用后可直接招募蓝色门客「小美」；庄园已拥有小美时无法再次招募。
+    description: 戏班里身手不凡的俏姑娘，看似温婉，动起手来可不含糊。使用后直接招募蓝色门客「小美」（每座庄园限招一位）。
     effect_type: tool
     category: guest_growth
     subcategory: guest_summon
@@ -451,7 +451,7 @@ items:
 
   - key: niulang_guest_card
     name: 牛郎门客卡
-    description: 使用后可直接招募蓝色门客「牛郎」（自带技能「星河唤鹊」）；庄园已拥有牛郎时无法再次招募。
+    description: 望川渡口守着银河的痴情汉，吹一声哨便能唤来满天喜鹊。使用后直接招募自带「星河唤鹊」的蓝色门客「牛郎」（每座庄园限招一位）。
     effect_type: tool
     category: guest_growth
     subcategory: guest_summon
@@ -471,7 +471,7 @@ items:
 
   - key: zhuyingtai_guest_scroll
     name: 祝英台门客合成卷轴
-    description: 仓库中使用后消耗360张好人卡，可获得紫色门客「祝英台」。若庄园已拥有该门客，则无法再次获得。
+    description: 夹着半片彩蝶笺的书院旧卷。在仓库奉上360张好人卡表表真心，即可邀来紫色门客「祝英台」（每座庄园限招一位）。
     effect_type: tool
     category: guest_growth
     subcategory: guest_summon
@@ -493,7 +493,7 @@ items:
 
   - key: hengjing_guest_scroll
     name: 恒景召唤卷轴
-    description: 浸染重阳茱萸清气的召唤卷轴。仓库中使用后消耗卷轴与360张好人卡，可招募紫色门客「恒景」；若庄园已拥有该门客，则无法再次招募。
+    description: 浸染重阳茱萸清气的降魔宝卷。在仓库奉上360张好人卡，便可邀得除瘟义士、紫色门客「恒景」入庄（每座庄园限招一位）。
     effect_type: tool
     category: guest_growth
     subcategory: guest_summon
@@ -518,7 +518,7 @@ items:
 
   - key: liangshanbo_guest_scroll
     name: 梁山伯门客合成卷轴
-    description: 仓库中使用后消耗210张好人卡，可获得蓝色门客「梁山伯」。若庄园已拥有该门客，则无法再次获得。
+    description: 十八里相送时写下的端方墨卷。在仓库消耗210张好人卡，即可请来重情重义的蓝色门客「梁山伯」（每座庄园限招一位）。
     effect_type: tool
     category: guest_growth
     subcategory: guest_summon
@@ -586,7 +586,7 @@ items:
 
   - key: mawencai_guest_scroll
     name: 马文才门客合成卷轴
-    description: 仓库中使用后消耗90张好人卡，可获得绿色门客「马文才」。若庄园已拥有该门客，则无法再次获得。
+    description: 北马庄阔少爷的烫金名帖，看着挺讲究，好在只用90张好人卡就能请动这位绿色门客「马文才」（每座庄园限招一位）。
     effect_type: tool
     category: guest_growth
     subcategory: guest_summon
@@ -608,7 +608,7 @@ items:
 
   - key: lvbu_guest_scroll
     name: 吕布招募卷轴
-    description: 从白门楼决战中寻得的名将卷轴。使用后可直接招募橙色门客「吕布」；吕布全服仅有一名，使用卷轴时会显示其当前状态，若已被其他玩家持有则卷轴不会消耗。
+    description: 白门楼决战后遗落的一纸飞将令，字里行间尽是天下无双的傲气。使用可招募全服唯一的橙色门客「吕布」（若已有主则不消耗卷轴）。
     effect_type: tool
     category: guest_growth
     subcategory: guest_summon
@@ -628,7 +628,7 @@ items:
 
   - key: chiyou_card
     name: 蚩尤卡
-    description: 逐鹿中原蚩尤宝箱中取得的招贤信物。集齐100张后，可选择招募紫色门客「杨铮」或「狄青麟」中的一位。两位门客各自全服唯一，若所选门客已被其他庄园招募，则无法兑换且不消耗蚩尤卡。
+    description: 逐鹿古战场上透着玄铁煞气的招贤古牌。集齐100张可择一请出全服唯一的紫色门客「杨铮」或「狄青麟」（若心仪之人已有主则不消耗卡片）。
     effect_type: tool
     category: guest_growth
     subcategory: guest_summon
@@ -654,7 +654,7 @@ items:
 
   - key: zhaoyun_guest_scroll
     name: 赵云招募卷轴
-    description: 使用后可直接招募橙色门客「赵云」；若庄园已拥有该门客，则无法再次招募。
+    description: “常山赵子龙在此！”一纸银枪旧约，见卷如见白袍单骑。使用后可直接招募橙色门客「赵云」（每座庄园限招一位）。
     effect_type: tool
     category: guest_growth
     subcategory: guest_summon
@@ -674,7 +674,7 @@ items:
 
   - key: diaochan_guest_scroll
     name: 貂蝉招募卷轴
-    description: 从白门楼决战中寻得的名将卷轴。使用后可直接招募紫色门客「貂蝉」；若庄园已拥有该门客，则无法再次招募。
+    description: 白门楼风雪散尽后留下的闭月香笺。使用后可直接邀得紫色门客「貂蝉」入庄（每座庄园限招一位）。
     effect_type: tool
     category: guest_growth
     subcategory: guest_summon
@@ -694,7 +694,7 @@ items:
 
   - key: sengoku_card_oda_nobunaga
     name: 织田信长人物卡
-    description: 出自「战国风华录」的霸主信物。集齐 200 张并配合商铺「织田信长召唤卷轴」可召唤橙色门客「织田信长」，也可混入任意战国人物卡累计 200 张召唤「森兰丸」。
+    description: “天下布武”朱印犹新的霸主信物。集齐200张配「织田信长召唤卷轴」可召橙色门客「织田信长」，也可混凑200张战国人物卡召唤「森兰丸」。
     effect_type: tool
     category: guest_growth
     subcategory: guest_summon
@@ -707,7 +707,7 @@ items:
 
   - key: sengoku_card_tokugawa_ieyasu
     name: 德川家康人物卡
-    description: 出自「战国风华录」的大名信物。集齐 200 张并配合商铺「德川家康召唤卷轴」可召唤全服唯一紫色门客「德川家康」，也可计入「森兰丸」任意 200 张召唤池。
+    description: 忍得住百年风云的东海道大名信物。集齐200张配对应卷轴可召全服唯一紫色门客「德川家康」，亦可计入「森兰丸」任意200张召唤池。
     effect_type: tool
     category: guest_growth
     subcategory: guest_summon
@@ -720,7 +720,7 @@ items:
 
   - key: sengoku_card_uesugi_kenshin
     name: 上杉谦信人物卡
-    description: 出自「战国风华录」的大名信物。集齐 200 张并配合商铺「上杉谦信召唤卷轴」可召唤全服唯一紫色门客「上杉谦信」，也可计入「森兰丸」任意 200 张召唤池。
+    description: 旗书“毗”字的越后军神信物。集齐200张配对应卷轴可召全服唯一紫色门客「上杉谦信」，亦可计入「森兰丸」任意200张召唤池。
     effect_type: tool
     category: guest_growth
     subcategory: guest_summon
@@ -733,7 +733,7 @@ items:
 
   - key: sengoku_card_toyotomi_hideyoshi
     name: 丰臣秀吉人物卡
-    description: 出自「战国风华录」的大名信物。集齐 200 张并配合商铺「丰臣秀吉召唤卷轴」可召唤全服唯一紫色门客「丰臣秀吉」，也可计入「森兰丸」任意 200 张召唤池。
+    description: 从草履仆役逆袭为太阁的传奇信物。集齐200张配对应卷轴可召全服唯一紫色门客「丰臣秀吉」，亦可计入「森兰丸」任意200张召唤池。
     effect_type: tool
     category: guest_growth
     subcategory: guest_summon
@@ -746,7 +746,7 @@ items:
 
   - key: sengoku_card_takeda_shingen
     name: 武田信玄人物卡
-    description: 出自「战国风华录」的大名信物。集齐 200 张并配合商铺「武田信玄召唤卷轴」可召唤全服唯一紫色门客「武田信玄」，也可计入「森兰丸」任意 200 张召唤池。
+    description: 疾如风、侵掠如火的甲斐之虎信物。集齐200张配对应卷轴可召全服唯一紫色门客「武田信玄」，亦可计入「森兰丸」任意200张召唤池。
     effect_type: tool
     category: guest_growth
     subcategory: guest_summon
@@ -759,7 +759,7 @@ items:
 
   - key: sengoku_card_sanada_yukimura
     name: 真田幸村人物卡
-    description: 出自「战国风华录」的大名信物。集齐 200 张并配合商铺「真田幸村召唤卷轴」可召唤全服唯一紫色门客「真田幸村」，也可计入「森兰丸」任意 200 张召唤池。
+    description: 一袭赤备、号称日本第一兵的勇将信物。集齐200张配对应卷轴可召全服唯一紫色门客「真田幸村」，亦可计入「森兰丸」任意200张召唤池。
     effect_type: tool
     category: guest_growth
     subcategory: guest_summon
@@ -772,7 +772,7 @@ items:
 
   - key: sengoku_card_otani_yoshitsugu
     name: 大谷吉继人物卡
-    description: 出自「战国风华录」的大名信物。集齐 200 张并配合商铺「大谷吉继召唤卷轴」可召唤全服唯一紫色门客「大谷吉继」，也可计入「森兰丸」任意 200 张召唤池。
+    description: 白巾掩面、以义相许的智将信物。集齐200张配对应卷轴可召全服唯一紫色门客「大谷吉继」，亦可计入「森兰丸」任意200张召唤池。
     effect_type: tool
     category: guest_growth
     subcategory: guest_summon
@@ -785,7 +785,7 @@ items:
 
   - key: sengoku_card_mori_motonari
     name: 毛利元就人物卡
-    description: 出自「战国风华录」的大名信物。集齐 200 张并配合商铺「毛利元就召唤卷轴」可召唤全服唯一紫色门客「毛利元就」，也可计入「森兰丸」任意 200 张召唤池。
+    description: 以“三矢之训”名扬西国的谋圣信物。集齐200张配对应卷轴可召全服唯一紫色门客「毛利元就」，亦可计入「森兰丸」任意200张召唤池。
     effect_type: tool
     category: guest_growth
     subcategory: guest_summon
@@ -798,7 +798,7 @@ items:
 
   - key: sengoku_card_sanada_masayuki
     name: 真田昌幸人物卡
-    description: 出自「战国风华录」的大名信物。集齐 200 张并配合商铺「真田昌幸召唤卷轴」可召唤全服唯一紫色门客「真田昌幸」，也可计入「森兰丸」任意 200 张召唤池。
+    description: 上田城以寡敌众的奇谋老狐信物。集齐200张配对应卷轴可召全服唯一紫色门客「真田昌幸」，亦可计入「森兰丸」任意200张召唤池。
     effect_type: tool
     category: guest_growth
     subcategory: guest_summon
@@ -811,7 +811,7 @@ items:
 
   - key: sengoku_card_ishida_mitsunari
     name: 石田三成人物卡
-    description: 出自「战国风华录」的大名信物。集齐 200 张并配合商铺「石田三成召唤卷轴」可召唤全服唯一紫色门客「石田三成」，也可计入「森兰丸」任意 200 张召唤池。
+    description: 大一大万大吉、誓守旧义的奉行信物。集齐200张配对应卷轴可召全服唯一紫色门客「石田三成」，亦可计入「森兰丸」任意200张召唤池。
     effect_type: tool
     category: guest_growth
     subcategory: guest_summon
@@ -824,7 +824,7 @@ items:
 
   - key: sengoku_oda_nobunaga_guest_scroll
     name: 织田信长召唤卷轴
-    description: 商铺售卖的战国召唤卷轴。消耗本卷轴与 200 张「织田信长人物卡」，即可召唤非唯一橙色门客「织田信长」（同一庄园最多同时持有 1 名）。
+    description: 墨迹凌厉的第六天魔王招贤帖。消耗本卷与200张「织田信长人物卡」，可邀橙色门客「织田信长」入庄（每座庄园限拥有1名）。
     effect_type: tool
     category: guest_growth
     subcategory: guest_summon
@@ -849,7 +849,7 @@ items:
 
   - key: sengoku_tokugawa_ieyasu_guest_scroll
     name: 德川家康召唤卷轴
-    description: 商铺售卖的战国召唤卷轴。消耗本卷轴与 200 张「德川家康人物卡」，即可召唤全服唯一紫色门客「德川家康」；使用界面可查看其当前仕官情况，若已仕官于他人庄园则不会消耗任何物品。
+    description: 盖有葵纹印鉴的招贤宝卷。消耗本卷与200张「德川家康人物卡」，可邀全服唯一紫色门客「德川家康」（若已仕官他人则不消耗物品）。
     effect_type: tool
     category: guest_growth
     subcategory: guest_summon
@@ -874,7 +874,7 @@ items:
 
   - key: sengoku_uesugi_kenshin_guest_scroll
     name: 上杉谦信召唤卷轴
-    description: 商铺售卖的战国召唤卷轴。消耗本卷轴与 200 张「上杉谦信人物卡」，即可召唤全服唯一紫色门客「上杉谦信」；使用界面可查看其当前仕官情况，若已仕官于他人庄园则不会消耗任何物品。
+    description: 犹带越后风雪气的军神招贤卷。消耗本卷与200张「上杉谦信人物卡」，可邀全服唯一紫色门客「上杉谦信」（若已仕官他人则不消耗物品）。
     effect_type: tool
     category: guest_growth
     subcategory: guest_summon
@@ -899,7 +899,7 @@ items:
 
   - key: sengoku_toyotomi_hideyoshi_guest_scroll
     name: 丰臣秀吉召唤卷轴
-    description: 商铺售卖的战国召唤卷轴。消耗本卷轴与 200 张「丰臣秀吉人物卡」，即可召唤全服唯一紫色门客「丰臣秀吉」；使用界面可查看其当前仕官情况，若已仕官于他人庄园则不会消耗任何物品。
+    description: 金箔压纹的太阁招贤卷。消耗本卷与200张「丰臣秀吉人物卡」，可邀全服唯一紫色门客「丰臣秀吉」（若已仕官他人则不消耗物品）。
     effect_type: tool
     category: guest_growth
     subcategory: guest_summon
@@ -924,7 +924,7 @@ items:
 
   - key: sengoku_takeda_shingen_guest_scroll
     name: 武田信玄召唤卷轴
-    description: 商铺售卖的战国召唤卷轴。消耗本卷轴与 200 张「武田信玄人物卡」，即可召唤全服唯一紫色门客「武田信玄」；使用界面可查看其当前仕官情况，若已仕官于他人庄园则不会消耗任何物品。
+    description: 题着“风林火山”四字的招贤军卷。消耗本卷与200张「武田信玄人物卡」，可邀全服唯一紫色门客「武田信玄」（若已仕官他人则不消耗物品）。
     effect_type: tool
     category: guest_growth
     subcategory: guest_summon
@@ -949,7 +949,7 @@ items:
 
   - key: sengoku_sanada_yukimura_guest_scroll
     name: 真田幸村召唤卷轴
-    description: 商铺售卖的战国召唤卷轴。消耗本卷轴与 200 张「真田幸村人物卡」，即可召唤全服唯一紫色门客「真田幸村」；使用界面可查看其当前仕官情况，若已仕官于他人庄园则不会消耗任何物品。
+    description: 系着六文钱红绳的勇将招贤卷。消耗本卷与200张「真田幸村人物卡」，可邀全服唯一紫色门客「真田幸村」（若已仕官他人则不消耗物品）。
     effect_type: tool
     category: guest_growth
     subcategory: guest_summon
@@ -974,7 +974,7 @@ items:
 
   - key: sengoku_otani_yoshitsugu_guest_scroll
     name: 大谷吉继召唤卷轴
-    description: 商铺售卖的战国召唤卷轴。消耗本卷轴与 200 张「大谷吉继人物卡」，即可召唤全服唯一紫色门客「大谷吉继」；使用界面可查看其当前仕官情况，若已仕官于他人庄园则不会消耗任何物品。
+    description: 字迹清峻的义士招贤卷。消耗本卷与200张「大谷吉继人物卡」，可邀全服唯一紫色门客「大谷吉继」（若已仕官他人则不消耗物品）。
     effect_type: tool
     category: guest_growth
     subcategory: guest_summon
@@ -999,7 +999,7 @@ items:
 
   - key: sengoku_mori_motonari_guest_scroll
     name: 毛利元就召唤卷轴
-    description: 商铺售卖的战国召唤卷轴。消耗本卷轴与 200 张「毛利元就人物卡」，即可召唤全服唯一紫色门客「毛利元就」；使用界面可查看其当前仕官情况，若已仕官于他人庄园则不会消耗任何物品。
+    description: 绘有三箭合束徽记的谋主招贤卷。消耗本卷与200张「毛利元就人物卡」，可邀全服唯一紫色门客「毛利元就」（若已仕官他人则不消耗物品）。
     effect_type: tool
     category: guest_growth
     subcategory: guest_summon
@@ -1024,7 +1024,7 @@ items:
 
   - key: sengoku_sanada_masayuki_guest_scroll
     name: 真田昌幸召唤卷轴
-    description: 商铺售卖的战国召唤卷轴。消耗本卷轴与 200 张「真田昌幸人物卡」，即可召唤全服唯一紫色门客「真田昌幸」；使用界面可查看其当前仕官情况，若已仕官于他人庄园则不会消耗任何物品。
+    description: 暗藏奇兵布阵图的招贤密卷。消耗本卷与200张「真田昌幸人物卡」，可邀全服唯一紫色门客「真田昌幸」（若已仕官他人则不消耗物品）。
     effect_type: tool
     category: guest_growth
     subcategory: guest_summon
@@ -1049,7 +1049,7 @@ items:
 
   - key: sengoku_ishida_mitsunari_guest_scroll
     name: 石田三成召唤卷轴
-    description: 商铺售卖的战国召唤卷轴。消耗本卷轴与 200 张「石田三成人物卡」，即可召唤全服唯一紫色门客「石田三成」；使用界面可查看其当前仕官情况，若已仕官于他人庄园则不会消耗任何物品。
+    description: 工整一丝不苟的西军奉行招贤卷。消耗本卷与200张「石田三成人物卡」，可邀全服唯一紫色门客「石田三成」（若已仕官他人则不消耗物品）。
     effect_type: tool
     category: guest_growth
     subcategory: guest_summon
@@ -1074,7 +1074,7 @@ items:
 
   - key: sengoku_mori_ranmaru_guest_scroll
     name: 森兰丸召唤卷轴
-    description: 商铺售卖的战国召唤卷轴。消耗本卷轴与任意日本战国人物卡合计 200 张，即可召唤非唯一蓝色门客「森兰丸」（同一庄园最多同时持有 1 名）。
+    description: 温润清秀的近侍招贤帖。消耗本卷与任意日本战国人物卡合计200张，即可邀来蓝色门客「森兰丸」（每座庄园限拥有1名）。
     effect_type: tool
     category: guest_growth
     subcategory: guest_summon
@@ -1199,7 +1199,7 @@ items:
 
   - key: peace_shield_small
     name: 免战牌·小
-    description: 使用后获得8小时保护，期间无法被侦察和踢馆，也无法侦察和踢馆他人。
+    description: 往大门上一挂，“今夜打烊，谢绝踢馆！”使用后获得8小时免战保护，期间双方互不可侦察或踢馆。
     effect_type: tool
     category: utility_item
     subcategory: manor_utility
@@ -1214,7 +1214,7 @@ items:
 
   - key: peace_shield_medium
     name: 免战牌·中
-    description: 使用后获得24小时保护，期间无法被侦察和踢馆，也无法侦察和踢馆他人。
+    description: 厚实的朱漆免战木牌，专治江湖恩怨没完没了。使用后获得24小时保护，期间双方互不可侦察或踢馆。
     effect_type: tool
     category: utility_item
     subcategory: manor_utility
@@ -1229,7 +1229,7 @@ items:
 
   - key: peace_shield_large
     name: 免战牌·大
-    description: 使用后获得3天保护，期间无法被侦察和踢馆，也无法侦察和踢馆他人。
+    description: 威严的鎏金大牌匾，挂上便能安心闭关种田！使用后获得3天保护，期间双方互不可侦察或踢馆。
     effect_type: tool
     category: utility_item
     subcategory: manor_utility
@@ -1244,7 +1244,7 @@ items:
 
   - key: march_order
     name: 行军令
-    description: 使用后24小时内所有个人出征（个人踢馆、侦察、个人进攻任务、赛季个人出征）时间减少20%；再次使用将刷新持续时间为24小时。
+    description: 刻着飞马纹的急行军符，令箭一出全军脚底生风！24小时内所有个人出征（踢馆、侦察、个人进攻任务与赛季出征）耗时减少20%，重复使用将刷新时长。
     effect_type: tool
     category: utility_item
     subcategory: manor_utility
@@ -1261,7 +1261,7 @@ items:
 
   - key: mission_card
     name: 任务卡
-    description: 使用后可为指定任务增加1次今日挑战次数。在任务详情页面使用。
+    description: 盖着江湖悬赏印的加赛帖，手痒没打过瘾？在任务详情页使用，可为指定任务增加1次今日挑战次数。
     effect_type: tool
     category: utility_item
     subcategory: manor_utility
@@ -1300,7 +1300,7 @@ items:
 
   - key: upgrade_speedup_card
     name: 建筑科技加速卡
-    description: 班门急令，匠心催工。在庄园首页、建筑或科技升级页面使用，每张可减少正在进行中的建筑或科技升级时间1小时（每日全庄园共用限用8张）。不可交易。
+    description: 班门急令，匠心催工。在建筑或科技升级页面使用，每张可减少正在进行中的建筑或科技升级时间1小时（每日全庄园共用限用8张）。不可交易。
     effect_type: tool
     category: utility_item
     subcategory: manor_utility
@@ -1317,7 +1317,7 @@ items:
 
   - key: custom_guest_card
     name: 自定义门客卡
-    description: 使用后可创建一名绿色专属门客，自定姓名与形象，并通过吞噬装备培养成长。每个庄园限拥有一名专属门客。
+    description: 亲手缔造一位只属于你的江湖传人！使用可创建绿色专属门客，自定姓名与容貌，吞噬装备一路养成（每座庄园限拥有一名）。
     rarity: green
     tradeable: false
     default_bound: true
@@ -1333,7 +1333,7 @@ items:
 
   - key: yijinjing
     name: 易筋经
-    description: 记载易筋锻骨之法的武学经卷，可用于专属门客升阶及橙色强化。尝试无论成败均会消耗，失败后本阶段成功率提升。
+    description: 少林秘传的洗髓易筋古卷，专供专属门客破境升阶与橙色强化。无论成败皆会消耗，不过每失败一次，下回成功的把握都会更高。
     rarity: purple
     tradeable: true
     default_bound: false
@@ -1349,7 +1349,7 @@ items:
 
   - key: millennium_zhuguo
     name: 千年朱果
-    description: 千年方熟的灵果，可重置专属门客的成长方向，使武力、智力、防御与敏捷的成长倾向恢复均衡；保留现有品质与强化成果。
+    description: 悬崖绝壁间千年方熟的赤红灵果，服下可将专属门客的四维成长倾向重归均衡，且完好保留现有品质与强化成果。
     rarity: orange
     tradeable: true
     default_bound: false
@@ -1437,7 +1437,7 @@ items:
 
   - key: guest_rebirth_card
     name: 门客重生卡
-    description: 使用后将指定门客重生至1级，属性点重置，可重新分配成长方向。已学技能全部清空，已穿戴装备全部卸下并归还仓库。
+    description: 江湖少有后悔药，但这一张算半颗！使用可令指定门客重归1级、重置成长方向，原学技能将清空，所穿装备则退回仓库。
     effect_type: tool
     category: guest_growth
     subcategory: guest_cultivation
@@ -1452,7 +1452,7 @@ items:
 
   - key: super_guest_disguise_card
     name: 超级门客易容卡
-    description: 使用后可将任意门客的显示形象替换为吕布，并使其生命+800、武力+20、敏捷+20。效果不会重复叠加。
+    description: 戴上这张惟妙惟肖的飞将面具，管他是谁，站出去都有温侯风采！将门客形象易容为吕布，并附赠生命+800、武力+20、敏捷+20（不可叠加）。
     effect_type: tool
     category: guest_growth
     subcategory: guest_cultivation
@@ -1471,7 +1471,7 @@ items:
 
   - key: super_guest_summon_card
     name: 超级门客召唤卡
-    description: 使用后从当前在野的可招募橙色门客中，随机召唤一名庄园尚未拥有的门客；全服无在野可招募橙色门客时无法使用且不会消耗道具。
+    description: 金光闪闪的稀世招贤令，专请隐世不出的绝顶豪杰！随机召唤一名当前在野且未拥有的可招募橙色门客（若无人可召则不消耗）。
     effect_type: tool
     category: guest_growth
     subcategory: guest_summon
@@ -1486,7 +1486,7 @@ items:
 
   - key: guest_disguise_card
     name: 门客易容卡
-    description: 使用后可为指定门客重新选择显示形象，只改变显示形象，不改变门客属性。
+    description: 江湖易容大师的手艺，换张面孔换份心情——可为指定门客重选显示形象，纯属改头换面，不影响任何属性。
     effect_type: tool
     category: guest_growth
     subcategory: guest_cultivation
@@ -1505,7 +1505,7 @@ items:
 
   - key: xisuidan
     name: 洗髓丹
-    description: 珍贵的灵丹，可重新随机门客升级获得的成长点数。新的成长点数保证不低于当前值，有机会获得更高的属性成长。
+    description: 药香扑鼻的伐毛洗髓灵丹，服下可重塑门客的升级成长点数。保底绝不低于当下水准，全看这波能不能脱胎换骨！
     effect_type: tool
     category: guest_growth
     subcategory: guest_cultivation
@@ -1520,7 +1520,7 @@ items:
 
   - key: xidianka
     name: 洗点卡
-    description: 使用后可重置指定门客的属性点分配，已分配的属性点将全部返还，可重新分配。
+    description: 早年加点一时爽，后来想换流派？用它把门客已分配的属性点悉数退还，随你重新斟酌。
     effect_type: tool
     category: guest_growth
     subcategory: guest_cultivation
@@ -1535,7 +1535,7 @@ items:
 
   - key: soul_container
     name: 灵魂容器
-    description: 可将一名30级及以上、空闲或休假的绿、蓝、紫色门客融合为不可交易的饰品。按门客当前品质融合，绿转蓝获得紫色北冥冰链，蓝转紫获得橙色龙纹赤血佩。饰品属性受门客属性影响。非招募门客、专属门客与全服唯一门客不可融合。是否可招募按升阶前判断。融合后门客永久消失，原装备退回仓库。
+    description: 幽光流转的秘宝琉璃匣，可将一名30级以上空闲或休假的可招募绿/蓝/紫门客炼化为不可交易饰品（属性随原门客而定，绿转蓝得紫色北冥冰链，蓝转紫得橙色龙纹赤血佩）。专属、非招募与全服唯一门客不可融合；融合后门客永久消失，原装备退回仓库。
     effect_type: tool
     category: guest_growth
     subcategory: guest_cultivation
@@ -1555,7 +1555,7 @@ items:
 
   - key: guild_slave_card
     name: 奴隶卡
-    description: 对可攻击的目标庄园使用，使一名空闲门客被占用1小时。同一庄园1小时内最多受到一张奴隶卡影响。
+    description: 江湖损招第一式：强拉壮丁！对可攻击的目标庄园使用，拐走一名空闲门客干活1小时（同一庄园1小时内至多中招1次）。
     effect_type: tool
     category: utility_item
     subcategory: pvp_strategy
@@ -1571,7 +1571,7 @@ items:
 
   - key: guild_theft_card
     name: 抢夺卡
-    description: 对可攻击的目标庄园使用，随机夺取仓库中一件可交易、未绑定的蓝色及以上物品。同一庄园1小时内最多受到一张抢夺卡影响。
+    description: 妙手空空的顺手牵羊帖！对可攻击的目标庄园使用，随机摸走仓库一件未绑定、可交易的蓝色及以上珍品（同一庄园1小时内至多中招1次）。
     effect_type: tool
     category: utility_item
     subcategory: pvp_strategy
@@ -1587,7 +1587,7 @@ items:
 
   - key: guild_injury_card
     name: 重伤卡
-    description: 对可攻击的目标庄园使用，使一名门客重伤并将生命降至1。同一庄园1小时内最多受到一张重伤卡影响。
+    description: 夜黑风高闷棍帖！对可攻击的目标庄园使用，令对方一名门客瞬间重伤、气血直跌至1（同一庄园1小时内至多中招1次）。
     effect_type: tool
     category: utility_item
     subcategory: pvp_strategy
@@ -1603,7 +1603,7 @@ items:
 
   - key: guild_grain_boost_card
     name: 均粮卡
-    description: 对可攻击的目标庄园使用，将双方现有粮食相加后平分，双方各取平均值（向下取整）；超出我方粮仓上限的部分直接丢弃。同一庄园1小时内最多受到一张均粮卡影响。
+    description: “你的粮仓太满，我帮你分担点！”对可攻击目标使用，将双方现有粮食合起来平分（超出己方粮仓上限的部分会遗失，同一庄园1小时内至多中招1次）。
     effect_type: tool
     category: utility_item
     subcategory: pvp_strategy
@@ -1619,7 +1619,7 @@ items:
 
   - key: guild_silver_boost_card
     name: 均贫卡
-    description: 对可攻击的目标庄园使用，将双方现有银两相加后平分，双方各取平均值（向下取整）；超出我方银库上限的部分直接丢弃。同一庄园1小时内最多受到一张均贫卡影响。
+    description: 江湖劫富济己经典款！对可攻击目标使用，将双方现有银两合起来平分（超出己方银库上限的部分会遗失，同一庄园1小时内至多中招1次）。
     effect_type: tool
     category: utility_item
     subcategory: pvp_strategy
@@ -1635,7 +1635,7 @@ items:
 
   - key: guild_sheep_wrath
     name: 羊的愤怒
-    description: 对可攻击的目标庄园使用，消耗使用者1根金条，清空目标庄园的银两、粮食及庄园内全部护院。同一庄园1小时内最多受到一次羊的愤怒影响。
+    description: 别惹老实人，更别惹发飙的羊！消耗1根金条对可攻击目标使用，瞬间席卷清空对方庄园的银两、粮食与全部护院（同一庄园1小时内至多中招1次）。
     effect_type: tool
     category: utility_item
     subcategory: pvp_strategy
@@ -1830,7 +1830,7 @@ items:
 
   - key: qn_ning_card
     name: 宁采臣门客卡
-    description: 使用后可招募蓝色文门客宁采臣，自带浩然正气。每座庄园仅限招募一次。不可交易。
+    description: 背着破旧书箱进京赶考的痴情书生，嘴上胆小却守得住一身浩然正气。使用可招募蓝色文门客「宁采臣」（每座庄园限招一次，不可交易）。
     effect_type: tool
     category: guest_growth
     subcategory: guest_summon
@@ -1864,7 +1864,7 @@ items:
 
   - key: genie_guest_card
     name: 灯神门客卡
-    description: 使用后可招募紫色武门客「灯神」，自带专属被动「三愿奇术」。每座庄园仅限招募一次。不可交易。
+    description: 从旧铜灯烟雾里飘出来的西域灵神，平日里爱打盹、话不多，真上了阵却绝不敷衍，自带专属被动「三愿奇术」。使用可招募紫色武门客「灯神」（每座庄园限招一次，不可交易）。
     effect_type: tool
     category: guest_growth
     subcategory: guest_summon
@@ -1883,7 +1883,7 @@ items:
 
   - key: jintong_guest_card
     name: 金童门客卡
-    description: 使用后可招募绿色武门客「金童」，自带专属被动「招财进宝」（打工银两收益提高50%）。每座庄园仅限招募一次。不可交易。
+    description: 怀抱元宝笑眯眯的招财小童，天生自带「招财进宝」，派去打工总能多挣一笔银两。使用可招募绿色武门客「金童」（每座庄园限招一次，不可交易）。
     effect_type: tool
     category: guest_growth
     subcategory: guest_summon
@@ -1902,7 +1902,7 @@ items:
 
   - key: yunv_guest_card
     name: 玉女门客卡
-    description: 使用后可招募绿色文门客「玉女」，自带专属被动「福匣添喜」（打工有50%概率额外获得1个对应打工宝箱）。每座庄园仅限招募一次。不可交易。
+    description: 眉眼含笑的添福小仙女，自带「福匣添喜」，派去打工常有额外宝箱从天而降。使用可招募绿色文门客「玉女」（每座庄园限招一次，不可交易）。
     effect_type: tool
     category: guest_growth
     subcategory: guest_summon

@@ -152,7 +152,7 @@ items:
 
   - key: equip_xiaoweitoukui
     name: 校尉头盔
-    description: 军中校尉制式头盔，上有龙纹标识，象征军阶与荣誉。
+    description: 边军校尉的制式铁盔，盔额铸着盘龙军徽，戴上便是一方营寨的体面与威严。
     effect_type: equip_helmet
     category: equipment
     subcategory: equip_helmet
@@ -205,7 +205,7 @@ items:
 
   - key: equip_xuantiekui
     name: 玄铁盔
-    description: 以罕见玄铁锻成，据传耗费了三位铁匠十年心血。
+    description: 取深山玄铁百炼而成的重盔，相传三位老铁匠轮番挥锤十载方才成器，硬得能磕断凡铁。
     effect_type: equip_helmet
     category: equipment
     subcategory: equip_helmet
@@ -283,7 +283,7 @@ items:
 
   - key: equip_feiyukui
     name: 飞羽盔
-    description: 以百鸟之羽装饰的轻盔，据说曾是某位神箭手的心爱之物。
+    description: 饰以百鸟彩羽的轻巧战盔，迎风展翅如欲凌空，向来是神射手最偏爱的行头。
     effect_type: equip_helmet
     category: equipment
     subcategory: equip_helmet
@@ -300,7 +300,7 @@ items:
 
   - key: equip_yunwenkui
     name: 云纹盔
-    description: 盔面云纹如行云流水，出自名匠"云中子"之手。
+    description: 盔面浮云流转如泼墨山水，落款只刻“云中”二字，戴着竟觉神清气爽。
     effect_type: equip_helmet
     category: equipment
     subcategory: equip_helmet
@@ -317,7 +317,7 @@ items:
 
   - key: equip_xiaoweikaijia
     name: 校尉铠甲
-    description: 军中校尉的制式铠甲，胸口铸有军阶徽记。
+    description: 札甲紧密的校尉战铠，胸前铭着军阶徽记，历经沙场操练依旧寒光森然。
     effect_type: equip_armor
     category: equipment
     subcategory: equip_armor
@@ -414,7 +414,7 @@ items:
 
   - key: equip_linwenzhanjia
     name: 鳞纹战甲
-    description: 仿龙鳞锻造的战甲，据传灵感来自某位铸甲师的梦境。
+    description: 老铸甲师梦游东海后仿龙鳞打造的心血之作，甲片随身形开合，寒光粼粼。
     effect_type: equip_armor
     category: equipment
     subcategory: equip_armor
@@ -466,7 +466,7 @@ items:
 
   - key: equip_xiaoweichangxue
     name: 校尉长靴
-    description: 军中校尉的制式长靴，靴筒刻有军阶标识。
+    description: 护胫加厚的军中校尉长靴，踏进泥泞战壕也不打滑，靴筒刻着醒目的军阶纹。
     effect_type: equip_shoes
     category: equipment
     subcategory: equip_shoes
@@ -566,7 +566,7 @@ items:
 
   - key: equip_zhuifengxue
     name: 追风靴
-    description: 相传某位追风少年穿此靴日行千里，名动江湖。
+    description: 江湖传言穿它能追着晚风跑出百里，信不信由你，反正脚下确实轻快得离谱。
     effect_type: equip_shoes
     category: equipment
     subcategory: equip_shoes
@@ -640,7 +640,7 @@ items:
 
   - key: equip_xiaoweichangjian
     name: 校尉长剑
-    description: 军中校尉的制式配剑，剑柄刻有军阶徽记。
+    description: 校尉巡营佩带的制式长剑，剑格雕着军徽，出鞘清越如龙吟，令行禁止皆凭此剑。
     effect_type: equip_weapon
     category: equipment
     subcategory: equip_weapon
@@ -666,7 +666,7 @@ items:
 
   - key: equip_nichangjian
     name: 霓裳剑
-    description: 剑身修长如舞袖起落，出招时既能借势压人，也适合以灵思与节奏带动战局。
+    description: 剑身修长轻灵，挥舞起来如衣袖翻飞、霞光流转，优雅间已将对手节奏悄然带偏。
     effect_type: equip_weapon
     category: equipment
     subcategory: equip_weapon
@@ -718,7 +718,7 @@ items:
 
   - key: equip_junzijian
     name: 君子剑
-    description: 传说是某位儒门宗师以仁义为剑名所铸，剑身刻有《论语》句。
+    description: 儒门大侠佩剑，剑脊细刻“见贤思齐”古训——虽然名字文雅，削起恶人来一点也不含糊。
     effect_type: equip_weapon
     category: equipment
     subcategory: equip_weapon
@@ -782,7 +782,7 @@ items:
 
   - key: equip_chuanyungong
     name: 穿云弓
-    description: 传说某位神箭手以此弓射穿云雾中的飞鹰，因而得名。
+    description: 曾有神箭手挽此弓一箭穿云落孤鹰，弓弦犹带裂空余响，拉满时风声自生。
     effect_type: equip_weapon
     category: equipment
     subcategory: equip_weapon
@@ -798,7 +798,7 @@ items:
 
   - key: equip_hanyuejian
     name: 寒月剑
-    description: 剑身泛着寒光如月，相传是某位刺客组织头目的佩剑。
+    description: 剑刃清冷如霜月悬空，夜战时寒光一闪，对手往往还没看清来路便已失了先机。
     effect_type: equip_weapon
     category: equipment
     subcategory: equip_weapon
@@ -916,7 +916,7 @@ items:
 
   - key: equip_longwenyupei
     name: 龙纹玉佩
-    description: 雕有龙纹的上等玉佩，据传是某位王爷的旧物。
+    description: 羊脂白玉雕出盘龙戏珠，曾是王府案头珍藏，如今流落江湖，依旧贵气逼人。
     effect_type: equip_ornament
     category: equipment
     subcategory: equip_ornament
@@ -1004,7 +1004,7 @@ items:
 
   - key: equip_xueyuzhuo
     name: 血玉镯
-    description: 以血玉雕成的手镯，据传玉中封存着某位将军的精血。
+    description: 赤红如凝血的古玉手镯，入手微温，传言玉髓里封着沙场名将不散的豪气。
     effect_type: equip_ornament
     category: equipment
     subcategory: equip_ornament
@@ -1021,7 +1021,7 @@ items:
 
   - key: equip_xuantiejie
     name: 玄铁戒
-    description: 以玄铁铸成的戒指，是某位隐世铁匠的心血之作。
+    description: 隐世铁匠以铸剑余料磨成的乌黑指环，看似朴拙不起眼，却沉稳凝神、暗藏锋芒。
     effect_type: equip_ornament
     category: equipment
     subcategory: equip_ornament
@@ -1337,7 +1337,7 @@ items:
 
   - key: equip_zhuidian
     name: 追电
-    description: 奔跑时快如闪电的骏马，据传曾是某位刺客的坐骑。
+    description: 鬃尾漆黑、四蹄似挟电光的绝尘良驹，跑起来只留一道残影，夜行奔袭无人能及。
     effect_type: equip_mount
     category: equipment
     subcategory: equip_mount

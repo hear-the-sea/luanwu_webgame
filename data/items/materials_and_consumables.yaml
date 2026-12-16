@@ -4,7 +4,7 @@
 items:
   - key: grain
     name: 粮食
-    description: 粮食是庄园发展的基本物资，可用于日常供给与庄园生产，也可出售换取银两。
+    description: 颗粒饱满的庄园口粮。人马未动粮草先行，养门客、扩庄园全指望它，手头紧时也能拿去换点银两。
     effect_type: resource
     category: material_token
     subcategory: currency_supply
@@ -17,7 +17,7 @@ items:
 
   - key: tong
     name: 铜
-    description: 常见的金属原料，可用于装备锻造与冶炼。
+    description: 泛着暖黄光泽的粗铜锭，打铁铺里最常见的起手料，既能打造器物，也可进一步冶炼成锡。
     effect_type: resource
     category: material_token
     subcategory: crafting_material
@@ -30,7 +30,7 @@ items:
 
   - key: xi
     name: 锡
-    description: 铜可以换取锡，锡是各种装备锻造的原材料。
+    description: 由铜料反复熔炼而成的银白锡块，质地软润，既可打造兵甲，也是炼铁的必经之料。
     effect_type: resource
     category: material_token
     subcategory: crafting_material
@@ -43,7 +43,7 @@ items:
 
   - key: tie
     name: 铁
-    description: 锡可以换取铁，铁是锻造高级装备的重要原材料。
+    description: 由锡料百炼化成的精铁锭，沉实坚硬，打起趁手神兵来可少不了它的身影。
     effect_type: resource
     category: material_token
     subcategory: crafting_material
@@ -56,7 +56,7 @@ items:
 
   - key: gold_bar
     name: 金条
-    description: 纯金炼制的金条，价值连城。
+    description: 沉甸甸的足金条子，咬一口准留牙印。行走江湖、逛拍卖行，揣上几根腰杆都直了不少。
     effect_type: resource
     category: material_token
     subcategory: currency_supply
@@ -69,7 +69,7 @@ items:
 
   - key: red_ruby
     name: 红宝石
-    description: 帮会扩容科技升级所需的稀有宝石。
+    description: 色如鸽血的珍稀红宝石，在灯下折射出灼灼火彩。各路帮会抢着收购，是钻研扩容科技的硬通货。
     effect_type: resource
     category: material_token
     subcategory: currency_supply
@@ -108,7 +108,7 @@ items:
 
   - key: resource_pack_silver
     name: 帮会银两补给包
-    description: 帮会资源补给科技生产的银两包，使用后获得5000银两，超出银库上限的部分不会入账。
+    description: 帮会账房扎好的沉甸甸钱袋，拆开立得5000银两。记得先瞅一眼银库空位，装不下可就白白漏掉了。
     effect_type: resource_pack
     category: chest_supply
     subcategory: resource_pack
@@ -123,7 +123,7 @@ items:
 
   - key: resource_pack_grain
     name: 帮会粮食补给包
-    description: 帮会资源补给科技生产的粮食包，使用后获得5000粮食，超出粮仓上限的部分不会入账。
+    description: 帮会义仓拨来的大麻袋口粮，拆开立得5000粮食。粮仓爆满时可别硬塞，多出来的不会入账哦。
     effect_type: resource_pack
     category: chest_supply
     subcategory: resource_pack
@@ -138,7 +138,7 @@ items:
 
   - key: resource_pack_mixed
     name: 帮会混合补给包
-    description: 帮会资源补给科技生产的混合资源包，使用后获得5000银两和5000粮食，超出容量上限的部分不会入账。
+    description: 左手一袋米、右手一包银的帮会贴心大礼包，拆开可得5000银两与5000粮食（超出库容的部分不会入账）。
     effect_type: resource_pack
     category: chest_supply
     subcategory: resource_pack
@@ -154,7 +154,7 @@ items:
 
   - key: resource_pack_advanced
     name: 帮会高级补给包
-    description: 帮会资源补给科技生产的高级资源包，使用后获得12000银两和8000粮食，超出容量上限的部分不会入账。
+    description: 帮会大总管亲自封口的厚礼，拆开立得12000银两与8000粮食，足够庄园宽裕好一阵子（超出库容的部分不会入账）。
     effect_type: resource_pack
     category: chest_supply
     subcategory: resource_pack
@@ -275,7 +275,7 @@ items:
 
   - key: zitanmu
     name: 紫檀木
-    description: 质地致密、纹理细腻的名贵硬木，是打造高阶装备木质结构的优质原料。
+    description: 入水即沉、隐带幽香的名贵老紫檀，百年方成大材，用来给名器做柄雕饰最显贵气。
     effect_type: resource
     category: material_token
     subcategory: crafting_material
@@ -288,7 +288,7 @@ items:
 
   - key: heiyuanshi
     name: 黑原石
-    description: 含有高密度矿质的粗矿原石，常用于锻造核心部件的初步冶炼。
+    description: 深山矿洞掘出的乌黑重石，敲开断面闪着冷冽铁星，是老铁匠眼中淬炼神兵的好胚子。
     effect_type: resource
     category: material_token
     subcategory: crafting_material
@@ -301,7 +301,7 @@ items:
 
   - key: jingangmei
     name: 金刚煤
-    description: 耐烧且热值极高的燃料煤块，可稳定提供高温锻造所需火力。
+    description: 乌亮如漆的硬炭块，丢进火炉便能烧出白炽猛火，寻常木炭可熔不动的高阶矿石全靠它伺候。
     effect_type: resource
     category: material_token
     subcategory: crafting_material
@@ -314,7 +314,7 @@ items:
 
   - key: tiemu
     name: 铁木
-    description: 兼具韧性与强度的特种木材，适合制作承力结构与复合装备框架。
+    description: 生于峭壁之间的奇木，斧砍生火花、水浸百年不腐，最适合打造枪杆盾骨与机关大梁。
     effect_type: resource
     category: material_token
     subcategory: crafting_material
@@ -327,7 +327,7 @@ items:
 
   - key: shuiqumu
     name: 水曲木
-    description: 富有弹性且易加工的木材，常用于中阶装备的柄部与护件制作。
+    description: 木纹柔韧舒展的水曲柳木，弯而不折、握感顺手，是做弓臂与刀柄的实在好料。
     effect_type: resource
     category: material_token
     subcategory: crafting_material
@@ -340,7 +340,7 @@ items:
 
   - key: paozi
     name: 刨子
-    description: 木工精修常用工具，可用于处理木材表面与接缝，提高部件契合度。
+    description: 磨得雪亮的木工推刨，顺手一推便是卷曲如花的木屑，打磨木柄榫卯全靠它见功夫。
     effect_type: resource
     category: material_token
     subcategory: crafting_material
@@ -353,7 +353,7 @@ items:
 
   - key: zaozi
     name: 凿子
-    description: 用于开槽与雕刻金石结构的基础工具，是装备细部加工的必备用具。
+    description: 精钢打就的尖口铁凿，锤落处木石听令，雕花刻槽、组装机括少不了它叮当出力。
     effect_type: resource
     category: material_token
     subcategory: crafting_material
@@ -366,7 +366,7 @@ items:
 
   - key: gaolu
     name: 高炉
-    description: 小型锻造高炉组件，可用于高温熔炼与进阶装备制作流程。
+    description: 匠师特制的耐火小高炉，鼓风一起便烈焰呼啸，寻常锻炉炼不透的稀世奇材非得请它出马。
     effect_type: resource
     category: material_token
     subcategory: crafting_material
@@ -500,7 +500,7 @@ items:
 
   - key: buxuedan
     name: 补血丹
-    description: 多种草药制作而成的伤药。
+    description: 多味活血草药搓成的红褐药丸，虽带点苦味，闯关受了伤来上一颗最顶用。
     effect_type: medicine
     category: guest_growth
     subcategory: medicine_exp
@@ -542,7 +542,7 @@ items:
 
   - key: experience_fruit
     name: 经验果
-    description: 使用后可减少指定门客1小时的升级时间。
+    description: 酸甜爽口的江湖奇果，门客嚼上一颗顿觉灵台清明，可缩短1小时升级时间。
     effect_type: experience_items
     category: guest_growth
     subcategory: medicine_exp
@@ -557,7 +557,7 @@ items:
 
   - key: experience_peach
     name: 经验桃子
-    description: 减少门客升级时间8小时。
+    description: 终南山桃林风味的大仙桃，咬下去满嘴汁水与悟性，可缩短门客8小时升级时间。
     effect_type: experience_items
     category: guest_growth
     subcategory: medicine_exp
@@ -571,7 +571,7 @@ items:
 
   - key: experience_pineapple
     name: 经验菠萝
-    description: 减少门客升级时间16小时。
+    description: 连天蓬元帅都惦记着往地窖里藏的金黄大菠萝，香气霸道，可缩短门客16小时升级时间。
     effect_type: experience_items
     category: guest_growth
     subcategory: medicine_exp
@@ -585,7 +585,7 @@ items:
 
   - key: experience_watermelon
     name: 经验西瓜
-    description: 减少门客升级时间24小时。
+    description: 沙甜多汁的冰镇大西瓜，练功累了切开分着吃最解暑，一口气可缩短门客24小时升级时间。
     effect_type: experience_items
     category: guest_growth
     subcategory: medicine_exp
@@ -690,7 +690,7 @@ items:
 
   - key: biwu_zhaoqin_ticket
     name: 比武招亲门票
-    description: 苏州杜府发出的比武招亲入场帖，进入「比武招亲」任务时消耗1张，可在乱舞商城以春秋币兑换。
+    description: 苏州杜府洒金红帖，凭此即可挤上擂台会一会那头机关熊。每次挑战「比武招亲」消耗1张。
     effect_type: resource
     category: material_token
     subcategory: quest_token

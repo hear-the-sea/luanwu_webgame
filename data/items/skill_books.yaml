@@ -4,7 +4,7 @@
 items:
   - key: book_dragon_roar
     name: 《龙吟破阵》秘术
-    description: 以龙吟之势震慑敌军的绝学。
+    description: 泛黄帛卷上以狂草记着音波绝学，练成后长啸一声如真龙出渊，震得敌阵人仰马翻。
     effect_type: skill_book
     category: guest_growth
     subcategory: skill_book
@@ -19,7 +19,7 @@ items:
 
   - key: book_stratagem_burst
     name: 《奇策突袭》秘术
-    description: 随机对敌人造成高额伤害并可能眩晕的武学秘籍。
+    description: 兵行诡道的出奇秘本，专挑对手意想不到的空当狠狠敲上一记，常能打得对方眼冒金星。
     effect_type: skill_book
     category: guest_growth
     subcategory: skill_book
@@ -64,7 +64,7 @@ items:
 
   - key: book_fatal_chain_sword
     name: 《夺命连环剑》秘术
-    description: 讲究连绵快剑与身法衔接的敏捷系剑谱。
+    description: 封皮已磨出剑茧的快剑谱，讲究一剑未落、二剑已至，连绵如骤雨，让对手连喘气的空当都没有。
     effect_type: skill_book
     category: guest_growth
     subcategory: skill_book
@@ -79,7 +79,7 @@ items:
 
   - key: book_meteor_pierce_moon
     name: 《流星贯月》秘术
-    description: 以极致突进穿透敌阵的身法剑术秘籍。
+    description: 记着凌空突进绝技的古旧剑卷，练成后人如流星掠空、剑似长虹贯月，直破前排锋芒。
     effect_type: skill_book
     category: guest_growth
     subcategory: skill_book
@@ -94,7 +94,7 @@ items:
 
   - key: book_ice_curse
     name: 《寒冰咒》秘术
-    description: 记载玄冰咒语的古籍，习得后可召唤寒气侵袭敌人。
+    description: 摸上去凉飕飕的道门小册，翻开几页便觉寒风扑面，夏天揣在怀里倒也解暑。
     effect_type: skill_book
     category: guest_growth
     subcategory: skill_book
@@ -109,7 +109,7 @@ items:
 
   - key: book_thunder_control
     name: 《驭雷术》秘术
-    description: 道家秘传的引雷之法，可借天雷之力攻敌。
+    description: 焦边卷角的道家雷法入门，据说当年抄录这道符时，书房外头连劈了三道响雷。
     effect_type: skill_book
     category: guest_growth
     subcategory: skill_book
@@ -124,7 +124,7 @@ items:
 
   - key: book_dragon_break_curse
     name: 《破龙咒》秘术
-    description: 专破护甲坚固之敌的咒法秘籍。
+    description: 刻在乌木简上的破甲奇咒，任你铁桶重甲护身，在咒力面前也薄如纸糊。
     effect_type: skill_book
     category: guest_growth
     subcategory: skill_book
@@ -169,7 +169,7 @@ items:
 
   - key: book_steadfast_planning
     name: 《静水筹谋》秘术
-    description: 记载临阵静观与借势放大的心法，适合智谋型门客研习。
+    description: 字迹沉静的谋士手札，讲究波澜不惊、后发制人，看准破绽再把胜势层层放大。
     effect_type: skill_book
     category: guest_growth
     subcategory: skill_book
@@ -184,7 +184,7 @@ items:
 
   - key: book_iron_wall_heart
     name: 《铁壁心法》秘术
-    description: 讲究稳守中宫、卸去冲击的护身心法，适合防御扎实的门客。
+    description: 铜皮铁骨的硬气功心法，讲究气沉丹田、不动如山，挨上两拳反而更能站稳脚跟。
     effect_type: skill_book
     category: guest_growth
     subcategory: skill_book
@@ -214,7 +214,7 @@ items:
 
   - key: book_soul_erode
     name: 《销魂蚀骨》秘术
-    description: 阴毒法术秘籍，可侵蚀敌人精魄。
+    description: 以暗紫丝线装订的诡谲残本，字里透着摄人心魄的幽气，正派君子见了多半要皱眉。
     effect_type: skill_book
     category: guest_growth
     subcategory: skill_book
@@ -244,7 +244,7 @@ items:
 
   - key: book_desperate_beast
     name: 《困兽犹斗》秘术
-    description: 记载绝境反扑与逆势爆发的武道心法。
+    description: 刀痕斑驳的亡命拳谱，专讲被逼到墙角时如何拼命反扑——越是险境，出手越狠。
     effect_type: skill_book
     category: guest_growth
     subcategory: skill_book
@@ -289,7 +289,7 @@ items:
 
   - key: book_draw_enemy_blades
     name: 《招锋引敌》秘术
-    description: 吸引对手出手攻击自己的诱敌法门。
+    description: 深谙“拉仇恨”精髓的诱敌奇谱，故意卖个破绽加一句挑衅，包管对手红着眼全往自己身上招呼。
     effect_type: skill_book
     category: guest_growth
     subcategory: skill_book
@@ -304,7 +304,7 @@ items:
 
   - key: book_thunder_nine_heavens
     name: 《雷动九天》秘术
-    description: 九天神雷的召唤秘法，威力惊天动地。
+    description: 封以紫檀函套的高阶雷法孤本，传言练至大成，抬手便能召来九天紫电轰落敌阵。
     effect_type: skill_book
     category: guest_growth
     subcategory: skill_book
@@ -364,7 +364,7 @@ items:
 
   - key: book_shenyi_poxu
     name: 《神意破虚》秘笈
-    description: 记载神意与内劲相合的破敌之法，可供门客研习「神意破虚」。
+    description: 自昆仑绝巅流传的紫金秘笈，讲究文心神意与武道内劲相融，一眼看穿虚实，直破无形。
     effect_type: skill_book
     category: guest_growth
     subcategory: skill_book
@@ -380,7 +380,7 @@ items:
 
   - key: book_comrade_command
     name: 《同袍号令》秘术
-    description: 统合队伍节奏的号令秘卷，可让同袍攻势更为齐整。
+    description: “岂曰无衣，与子同袍。”泛着军帐烽烟气的阵前令谱，可令麾下同袍心意相通、攻势如一。
     effect_type: skill_book
     category: guest_growth
     subcategory: skill_book
@@ -395,7 +395,7 @@ items:
 
   - key: book_ceyin_heji
     name: 《策印合击》秘术
-    description: 记载集火标靶与协同策印之法的谋略秘卷，可供门客研习「策印合击」。
+    description: 点墨成印的合击兵书，先锁敌阵锋芒最盛之人落印标记，再唤全军齐攻引爆奇谋。
     effect_type: skill_book
     category: guest_growth
     subcategory: skill_book
@@ -411,7 +411,7 @@ items:
 
   - key: book_qizheng_xiangsheng
     name: 《奇正相生》秘术
-    description: 融汇兵家奇正变阵之道的战术秘卷，文武门客皆可研习「奇正相生」。
+    description: “凡战者，以正合，以奇胜。”集兵家变阵精髓于一卷，出奇制胜、守正护身，文武皆可参悟。
     effect_type: skill_book
     category: guest_growth
     subcategory: skill_book
@@ -442,7 +442,7 @@ items:
 
   - key: qn_tiandi_book
     name: 《天地无极》秘术
-    description: 记载正气护体心法的紫色秘卷（仅宁采臣、聂小倩、燕赤霞可学，不绑定可交易）：降低所受直接伤害并在残血时提升自身伤害；宁采臣或聂小倩习得后出征《倩女幽魂》取胜有机会结识燕赤霞，燕赤霞习得后更可替二人挺身承伤。
+    description: 兰若寺流传的正气护体秘卷，仅宁采臣、聂小倩与燕赤霞能参透其中玄妙。研习后愈伤愈勇；若由采臣或小倩习得并赴《倩女幽魂》取胜，更有机会引来燕赤霞相助，而燕大侠习得后亦会在阵前替二人挺身挡灾。
     effect_type: skill_book
     category: guest_growth
     subcategory: skill_book

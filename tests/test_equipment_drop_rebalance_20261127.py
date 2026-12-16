@@ -127,7 +127,7 @@ def test_cross_mode_configs_and_60_piece_pity_contracts():
     auction_by_key = {item.item_key: item for item in get_enabled_auction_items()}
     assert "auction_ancient_relic_chest" in auction_by_key
     ancient_slot = auction_by_key["auction_ancient_relic_chest"]
-    assert (ancient_slot.slots, ancient_slot.quantity_per_slot, ancient_slot.starting_price) == (1, 1, 20)
+    assert (ancient_slot.slots, ancient_slot.quantity_per_slot, ancient_slot.starting_price) == (1, 1, 25)
 
     # 狼系橙坐骑帮会仓库成本、限购与 3/2/1 天周期收敛
     from guilds.technology_tree import get_technology_production_interval_days

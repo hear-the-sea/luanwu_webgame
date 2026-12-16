@@ -186,7 +186,7 @@
 
 .landing-dashboard .events-table thead th:first-child {
   flex: 1;
-  min-width: 200px;
+  min-width: 0;
 }
 
 .landing-dashboard .events-col-content {
@@ -195,12 +195,15 @@
 
 .landing-dashboard .events-col-timer {
   width: 120px;
+  flex-shrink: 0;
   padding: 0.5rem 1rem;
 }
 
-.landing-dashboard .events-col-action {
-  width: 132px;
+.landing-dashboard .events-table th.events-col-action {
+  width: 96px;
+  flex-shrink: 0;
   padding: 0.5rem 0.75rem;
+  text-align: center;
 }
 
 .landing-dashboard .events-table tbody {
@@ -235,6 +238,7 @@
 
 .landing-dashboard .events-table tbody tr td:first-child:not(:only-child) {
   flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: row;
   align-items: center;
@@ -252,17 +256,27 @@
 
 .landing-dashboard .events-table tbody tr td:nth-child(2) {
   width: 120px;
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   padding: 0.5rem 1rem;
 }
 
 .landing-dashboard .events-table tbody tr td:nth-child(3) {
-  width: 132px;
+  width: 96px;
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 0.5rem 0.75rem;
+}
+
+.landing-dashboard .events-table tbody tr td:nth-child(3) form {
+  margin: 0;
+}
+
+.landing-dashboard .events-table tbody tr td:nth-child(3) .btn-sm {
+  white-space: nowrap;
 }
 
 .landing-dashboard .events-table tbody tr td:nth-child(2) .muted-text,

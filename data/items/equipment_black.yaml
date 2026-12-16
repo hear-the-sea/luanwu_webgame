@@ -194,7 +194,7 @@ items:
 
   - key: equip_cubujia
     name: 粗布甲
-    description: 多层粗布压缝而成，出自军中后勤的批量制作。
+    description: 几层厚粗布硬生生缝在一起，穿上去像套了件棉被，防刀勉强，挡风倒是一流。
     effect_type: equip_armor
     category: equipment
     subcategory: equip_armor
@@ -247,7 +247,7 @@ items:
 
   - key: equip_mabuxue
     name: 麻布靴
-    description: 军中士卒的标配鞋履，耐穿且易于大量制作。
+    description: 军中大头兵人手一双的粗麻靴，磨脚是磨脚了点，胜在走坏了也不心疼。
     effect_type: equip_shoes
     category: equipment
     subcategory: equip_shoes
@@ -265,7 +265,7 @@ items:
 
   - key: equip_duanjian
     name: 短剑
-    description: 粗钢打造的剑，勉强够防身用。
+    description: 铁匠学徒练手打出来的粗钢短剑，砍柴嫌轻、切菜嫌长，拿来防身将就够用。
     effect_type: equip_weapon
     category: equipment
     subcategory: equip_weapon
@@ -301,7 +301,7 @@ items:
 
   - key: equip_duandao
     name: 短刀
-    description: 粗钢打造的刀，勉强够防身用。
+    description: 朴实无华的粗钢短刀，巷口遇上毛贼时亮出来壮壮胆还挺管用。
     effect_type: equip_weapon
     category: equipment
     subcategory: equip_weapon
@@ -437,7 +437,7 @@ items:
 
   - key: equip_zaohongma
     name: 枣红马
-    description: 体形高大的良马，背脊宽厚，鬃毛紫红，四蹄粗壮，奔行迅捷且善于负重。
+    description: 膘肥体壮的枣红大马，鬃毛油亮如紫缎，驮人拉货样样拿手，走起路来呼哧带风。
     effect_type: equip_mount
     category: equipment
     subcategory: equip_mount
@@ -455,7 +455,7 @@ items:
 
   - key: equip_huangbiaoma
     name: 黄膘马
-    description: 蒙古马系列，体形并非太高大，但四肢却有力，骨骼结实，经过调训后，在战场上临危不惧，是理想的战马。
+    description: 个头不算最高，架不住筋骨敦实、脾气稳当，上了战场听见鼓声都不带怯步的实在好马。
     effect_type: equip_mount
     category: equipment
     subcategory: equip_mount
@@ -490,7 +490,7 @@ items:
 
   - key: equip_xiaomaolv
     name: 小毛驴
-    description: 农家常见的代步牲口，性情温顺，脚程稳健。
+    description: 庄稼地里最讲义气的代步伙伴，走得不算快，胜在省料不挑食，偶尔还会倔着脖子尥个蹶子。
     effect_type: equip_mount
     category: equipment
     subcategory: equip_mount

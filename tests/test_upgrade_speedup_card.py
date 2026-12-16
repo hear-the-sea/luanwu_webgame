@@ -305,13 +305,14 @@ def test_views_render_speedup_buttons_and_handle_post_requests(client, django_us
 
     client.force_login(user)
 
-    # 1. 庄园首页渲染建筑与科技加速按钮
+    # 1. 庄园首页保持简洁，不展示加速按钮（仅在建筑/科技页展示）
     home_resp = client.get(reverse("home"))
     assert home_resp.status_code == 200
     home_html = home_resp.content.decode("utf-8")
-    assert reverse("gameplay:speedup_building_upgrade", args=[building.pk]) in home_html
-    assert reverse("gameplay:speedup_technology_upgrade", args=["architecture"]) in home_html
-    assert "upgrade-speedup.js" in home_html
+    assert reverse("gameplay:speedup_building_upgrade", args=[building.pk]) not in home_html
+    assert reverse("gameplay:speedup_technology_upgrade", args=["architecture"]) not in home_html
+    assert "data-upgrade-speedup-trigger" not in home_html
+    assert "upgrade-speedup.js" not in home_html
 
     # 2. 建筑页面渲染加速按钮
     dash_resp = client.get(reverse("gameplay:buildings_category", args=["resource"]))

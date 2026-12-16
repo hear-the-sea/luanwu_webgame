@@ -240,6 +240,7 @@ def test_migration_0328_is_idempotent_reversible_and_opens_updated_boxes(django_
                 group["chance"] = None
         return copied
 
+    polish_376 = import_module("gameplay.migrations.0376_polish_item_descriptions")
     superseded_by_0052 = {
         "guild_skill_book_box_blue",
         "guild_skill_book_box_refined",
@@ -256,7 +257,11 @@ def test_migration_0328_is_idempotent_reversible_and_opens_updated_boxes(django_
             assert tpl.description == expected_0328["description"], key
             assert tpl.effect_payload == expected_0328["effect_payload"], key
         else:
-            assert tpl.description == items[key]["description"], key
+            if key in migration_0328.GUILD_BOX_UPDATES and key in polish_376.ITEM_DESCRIPTION_UPDATES:
+                assert tpl.description == polish_376.ITEM_DESCRIPTION_UPDATES[key][0], key
+                assert items[key]["description"] == polish_376.ITEM_DESCRIPTION_UPDATES[key][1], key
+            else:
+                assert tpl.description == items[key]["description"], key
             assert _strip_group_chances(tpl.effect_payload) == _strip_group_chances(items[key]["effect_payload"]), key
 
     dragon.refresh_from_db()

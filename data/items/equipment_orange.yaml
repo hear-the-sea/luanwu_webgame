@@ -4,7 +4,7 @@
 items:
   - key: equip_longhuangguan
     name: 龙皇冠
-    description: 相传为远古龙皇遗落人间的宝物，冠身隐有龙吟。
+    description: 上古龙皇遗落人间的至尊宝冠，金鳞盘绕间隐有清越龙吟，戴者自生君临天下之威。
     effect_type: equip_helmet
     category: equipment
     subcategory: equip_helmet
@@ -23,7 +23,7 @@ items:
 
   - key: equip_diwangkui
     name: 帝王盔
-    description: 历代帝王御用的铠甲头盔，象征至高无上的权威。
+    description: 历代雄主亲征沙场所戴的鎏金御盔，日月双纹映照苍穹，盔影所向，群雄俯首。
     effect_type: equip_helmet
     category: equipment
     subcategory: equip_helmet
@@ -42,7 +42,7 @@ items:
 
   - key: equip_taixudiguan
     name: 太虚帝冠
-    description: 传说为太虚剑宗创派祖师所佩，内藏太虚真意。
+    description: 太虚剑宗开派祖师遗留的仙冠，冠顶流云不散，仿佛将一缕太虚剑意封存于方寸之间。
     effect_type: equip_helmet
     category: equipment
     subcategory: equip_helmet
@@ -174,7 +174,7 @@ items:
 
   - key: equip_longlinzhanjia
     name: 龙鳞战甲
-    description: 以真龙脱落之鳞锻造，极为稀有，世间仅存数件。
+    description: 采真龙褪落之鳞片片缀就的传世神甲，赤金霞光吞吐不定，纵是千军矢雨亦难伤分毫。
     effect_type: equip_armor
     category: equipment
     subcategory: equip_armor
@@ -211,7 +211,7 @@ items:
 
   - key: equip_jinsirujia
     name: 金丝软甲
-    description: 以金丝编织的软甲，相传出自波斯国的神秘工坊。
+    description: 波斯巧匠以天蚕丝混百炼赤金织成的绝世内甲，薄如蝉翼却水火不侵，千金难求一件。
     effect_type: equip_armor
     category: equipment
     subcategory: equip_armor
@@ -229,7 +229,7 @@ items:
 
   - key: equip_hundunlongpao
     name: 混沌龙袍
-    description: 以混沌之气淬炼的龙袍，来历成谜，据说出自上古。
+    description: 沐浴太初混沌之气织就的玄金龙袍，袍袖翻动间星河暗涌，传言非大机缘者不可近身。
     effect_type: equip_armor
     category: equipment
     subcategory: equip_armor
@@ -247,7 +247,7 @@ items:
 
   - key: equip_ruanweijia
     name: 软猬甲
-    description: 以千年老刺猬皮制成，来自五毒教的邪门手艺。
+    description: 乌黑柔韧的绝世护身宝甲，刀枪不入不说，谁若胆敢一掌拍上来，反倒先扎得满手生疼。
     effect_type: equip_armor
     category: equipment
     subcategory: equip_armor
@@ -265,7 +265,7 @@ items:
 
   - key: equip_tatianxue
     name: 踏天靴
-    description: 相传可踏天而行，是凌霄宫遗落凡间的神物。
+    description: 凌霄仙宫遗落凡尘的神履，云气绕踝，一步踏出似可扶摇直上九重天阙。
     effect_type: equip_shoes
     category: equipment
     subcategory: equip_shoes
@@ -283,7 +283,7 @@ items:
 
   - key: equip_shenxingxue
     name: 神行靴
-    description: 神行太保戴宗的亲传之物，内藏神行甲马。
+    description: 神行太保戴宗压箱底的亲传宝靴，内藏四道神行甲马，穿上去日行八百里连大气都不喘。
     effect_type: equip_shoes
     category: equipment
     subcategory: equip_shoes
@@ -301,7 +301,7 @@ items:
 
   - key: equip_wujixingxue
     name: 无极行靴
-    description: 无极门祖师的遗物，暗合太极阴阳之理。
+    description: 无极门祖师云游四海所着仙履，暗合阴阳无极之理，进退流转如行云流水、无迹可寻。
     effect_type: equip_shoes
     category: equipment
     subcategory: equip_shoes
@@ -414,7 +414,7 @@ items:
 
   - key: equip_fangtianhuaji
     name: 方天画戟
-    description: 仿吕布方天画戟所铸的神兵，戟身绘有繁复图案。
+    description: 双耳月牙寒光摄魂，戟杆彩绘盘龙缠金。昔年温侯仗之纵横虎牢关，一戟横空，天下英雄皆避其锋。
     effect_type: equip_weapon
     category: equipment
     subcategory: equip_weapon
@@ -451,7 +451,7 @@ items:
 
   - key: equip_xuanyuanjian
     name: 轩辕剑
-    description: 相传为黄帝轩辕所铸的圣剑，是华夏始祖的象征之物。
+    description: 一面刻日月星辰，一面刻山川草木。黄帝采首山之铜铸成的圣道之剑，出鞘便有镇定乾坤之气。
     effect_type: equip_weapon
     category: equipment
     subcategory: equip_weapon
@@ -471,7 +471,7 @@ items:
 
   - key: equip_panlonggun
     name: 盘龙棍
-    description: 棍身盘龙雕刻栩栩如生，据传是丐帮某代帮主的法杖。
+    description: 乌金棍身盘绕一条怒目金龙，传为绝世棍宗遗宝，横扫千军时风雷随棍声齐动。
     effect_type: equip_weapon
     category: equipment
     subcategory: equip_weapon
@@ -490,7 +490,7 @@ items:
 
   - key: equip_zhuxianjian
     name: 诛仙剑
-    description: 传说中诛杀万仙的神剑，出自上古剑仙的遗藏。
+    description: 上古剑阵之首的杀伐神剑，凶威内敛于三尺青锋之中，传言非四剑齐出亦足以震慑仙凡。
     effect_type: equip_weapon
     category: equipment
     subcategory: equip_weapon
@@ -508,7 +508,7 @@ items:
 
   - key: equip_qiankunshengong
     name: 乾坤神弓
-    description: 以乾坤二气铸成的神弓，据传可射日月星辰。
+    description: 纳乾坤二气于弓臂的太古神弓，搭箭引弦时风雷汇聚，相传曾有神射以此弓惊落星辰。
     effect_type: equip_weapon
     category: equipment
     subcategory: equip_weapon
@@ -580,7 +580,7 @@ items:
 
   - key: equip_xiaolifeidao
     name: 小李飞刀
-    description: 传说中"例无虚发"的神奇飞刀，出自飞刀世家李氏。
+    description: 不过三寸七分的薄薄飞刃，寻常铁匠铺里随手就能打出一把——可一旦从探花郎指尖飞出，便永远例无虚发。
     effect_type: equip_weapon
     category: equipment
     subcategory: equip_weapon
@@ -598,7 +598,7 @@ items:
 
   - key: equip_kongquelin
     name: 孔雀翎
-    description: 暗器之王，据传以孔雀尾羽铸成，华美而致命。
+    description: 纯金铸成的暗器之王，机关一启便如孔雀开屏、流光绚烂。只是看过它最美一瞬的人，多半再也没机会开口。
     effect_type: equip_weapon
     category: equipment
     subcategory: equip_weapon
@@ -618,7 +618,7 @@ items:
 
   - key: equip_tianyamingyuedao
     name: 天涯明月刀
-    description: 刀名取自"天涯明月"，相传是某位孤独刀客的佩刀。
+    description: 天涯远不远？明月在何处？一柄漆黑如夜的孤傲长刀，刀光起落处，只有明月照遍天涯。
     effect_type: equip_weapon
     category: equipment
     subcategory: equip_weapon
@@ -656,7 +656,7 @@ items:
 
   - key: equip_changshengjian
     name: 长生剑
-    description: 剑名长生，传说是某位追求长生的剑仙所铸。
+    description: 剑名长生，不因它能令人不老，只因持剑之人纵逢绝境，嘴角依然带着那抹从容不迫的微笑。
     effect_type: equip_weapon
     category: equipment
     subcategory: equip_weapon
@@ -675,7 +675,7 @@ items:
 
   - key: equip_heshibi
     name: 和氏璧
-    description: 相传为卞和所献的绝世美玉，历经多朝流传至今。
+    description: 卞和三献方显真容的绝世神玉，侧视呈碧、正视如雪，历经数朝兴衰，温润光华分毫不减。
     effect_type: equip_ornament
     category: equipment
     subcategory: equip_ornament
@@ -694,7 +694,7 @@ items:
 
   - key: equip_chuanguoyuxi
     name: 传国玉玺
-    description: 仿秦始皇传国玉玺所铸，象征至高权威。
+    description: 方圆四寸，上纽交五龙，正面八字虫鸟篆文如铁画银钩——“受命于天，既寿永昌”。
     effect_type: equip_ornament
     category: equipment
     subcategory: equip_ornament
@@ -714,7 +714,7 @@ items:
 
   - key: equip_qiankunzhu
     name: 乾坤珠
-    description: 据传内藏乾坤二气的宝珠，是上古仙人的遗物。
+    description: 流光溢彩的上古仙珠，细看珠心竟似有日月轮转、阴阳相抱，仿佛把一方小天地揣进了怀里。
     effect_type: equip_ornament
     category: equipment
     subcategory: equip_ornament
@@ -733,7 +733,7 @@ items:
 
   - key: equip_businiaoyu
     name: 不死鸟羽
-    description: 传说中不死鸟脱落的羽毛，据说可使人涅槃重生。
+    description: 烈火焚天中遗落的赤金神羽，入手暖如骄阳，传言蕴着浴火涅槃的一线生机。
     effect_type: equip_ornament
     category: equipment
     subcategory: equip_ornament
@@ -751,7 +751,7 @@ items:
 
   - key: equip_jianghuling
     name: 江湖令
-    description: 武林盟主的信物，持此令者可号令江湖。
+    description: 玄铁鎏金的武林盟主令牌，江湖规矩可以不听，但见了这块令，谁都得先抱拳问一声好。
     effect_type: equip_ornament
     category: equipment
     subcategory: equip_ornament
@@ -770,7 +770,7 @@ items:
 
   - key: equip_shangshanfaeling
     name: 赏善罚恶令
-    description: 六扇门的执法令牌，见令如见官，可赏善罚恶。
+    description: 一面刻赏善，一面刻罚恶。腊八粥未必人人都想喝，可谁接了这块铜牌，多半都要心里咯噔一下。
     effect_type: equip_ornament
     category: equipment
     subcategory: equip_ornament
@@ -827,7 +827,7 @@ items:
 
   - key: equip_zhoutianxingpan
     name: 周天星盘
-    description: 周天星象凝聚的星盘，可推演命数与气运走向。
+    description: 囊括周天二十八宿与日月轨迹的紫金星盘，指针轻旋间似能洞悉气运盈亏、先知战局胜负。
     effect_type: equip_ornament
     category: equipment
     subcategory: equip_ornament
@@ -845,7 +845,7 @@ items:
 
   - key: equip_taiqingyuce
     name: 太清玉册
-    description: 太上老君亲书的道藏精要，以白玉为简，金粉为墨。
+    description: 以昆仑白玉为简、九天金粉为墨书就的道藏真经，展开时清气扑面，令人豁然通达。
     effect_type: equip_ornament
     category: equipment
     subcategory: equip_ornament
@@ -962,7 +962,7 @@ items:
 
   - key: equip_shandianqiulongju
     name: 闪电虬龙驹
-    description: 身形矫健如电、鬃毛似龙的战驹，嘶鸣时仿佛有惊雷相随。侧重敏捷与武力，适合追求先手和进攻的门客。
+    description: 通体电纹隐现、鬃毛飞扬如虬龙的绝世神驹，蹄落生惊雷，纵横沙场时快得只剩一道残影。
     effect_type: equip_mount
     category: equipment
     subcategory: equip_mount
@@ -980,7 +980,7 @@ items:
 
   - key: equip_jinjingbailongju
     name: 金睛白龙驹
-    description: 通体银白、双目金黄的珍稀龙驹，传闻能踏云越岭、日行千里。侧重防御、运势与带兵，适合兼顾生存和统率的门客。
+    description: 雪白如玉、双目灼若流金的珍稀龙驹，踏云越岭如履平地，立于万军阵前更显大将气度。
     effect_type: equip_mount
     category: equipment
     subcategory: equip_mount

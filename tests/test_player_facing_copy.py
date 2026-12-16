@@ -14,9 +14,10 @@ from core.game_data.item_catalog import load_item_templates_payload
 from gameplay.models import InventoryItem, ItemTemplate, MissionRun, MissionTemplate
 
 rules = import_module("gameplay.migrations.0242_player_facing_mission_item_copy")
+polish_376 = import_module("gameplay.migrations.0376_polish_item_descriptions")
 DATA = Path(__file__).resolve().parents[1] / "data"
 # 后续宝箱配置已包含珍稀装备与图纸，现行文案不再罗列抽取概率。
-WUHU_CHEST_DESCRIPTION = "五虎齐聚，演武馈赠。开启可获得演武补给，并有机会额外收获珍稀装备、图纸及赵云招募卷轴。"
+WUHU_CHEST_DESCRIPTION = polish_376.ITEM_DESCRIPTION_UPDATES["mission_chest_v3_zhanlong_wuhu_shizhen"][1]
 
 
 def test_player_copy_snapshots_match_current_yaml():
@@ -35,6 +36,8 @@ def test_player_copy_snapshots_match_current_yaml():
                 description = description.rstrip() + "（注意别晚上出门哦）\n"
             elif key == "mission_chest_v3_zhanlong_wuhu_shizhen":
                 description = WUHU_CHEST_DESCRIPTION
+            elif current is items and key in polish_376.ITEM_DESCRIPTION_UPDATES:
+                description = polish_376.ITEM_DESCRIPTION_UPDATES[key][1]
             assert description == current[key]["description"]
             assert fields["description"].strip()
 
@@ -192,3 +195,103 @@ def test_copy_migration_updates_affixed_equipment_without_rebuilding_it(manor_wi
             == before_other
         )
         assert list(InventoryItem.objects.filter(manor=manor).order_by("id").values()) == before_inventory
+
+
+def test_polish_0376_snapshots_match_current_yaml_and_boxes_avoid_raw_drop_rates():
+    items = {entry["key"]: entry for entry in load_item_templates_payload((DATA / "item_templates.yaml"))["items"]}
+    assert polish_376.ITEM_DESCRIPTION_UPDATES
+    for key, (prev_desc, new_desc) in polish_376.ITEM_DESCRIPTION_UPDATES.items():
+        assert key in items, key
+        assert prev_desc.strip() and new_desc.strip()
+        assert prev_desc != new_desc
+        assert items[key]["description"] == new_desc, key
+        if key in polish_376.UPDATED_EQUIPMENT_KEYS:
+            assert str(items[key]["effect_type"]).startswith("equip_"), key
+
+    forbidden_box_tokens = ("%", "％", "非套装", "毕业", "维克里", "周常", "不含套装", "不再开出")
+    for key, entry in items.items():
+        if entry.get("effect_type") == "loot_box":
+            desc = entry.get("description") or ""
+            assert desc.strip(), key
+            for token in forbidden_box_tokens:
+                assert token not in desc, f"{key} description still contains {token!r}: {desc}"
+
+    luanwu_shop = yaml.safe_load((DATA / "luanwu_shop.yaml").read_text(encoding="utf-8"))
+    device_bp = next(row for row in luanwu_shop["items"] if row["key"] == "device_blueprint")
+    assert "%" not in device_bp["description"]
+
+
+@pytest.mark.django_db
+def test_polish_0376_migration_updates_base_and_affixed_items_idempotently_and_reversibly(manor_with_user):
+    manor, _ = manor_with_user
+    box_key = "guild_gear_box_master"
+    equip_key = "equip_fangtianhuaji"
+    prev_box, new_box = polish_376.ITEM_DESCRIPTION_UPDATES[box_key]
+    prev_equip, new_equip = polish_376.ITEM_DESCRIPTION_UPDATES[equip_key]
+
+    box_tpl, _ = ItemTemplate.objects.update_or_create(
+        key=box_key,
+        defaults={
+            "name": "帮会宗师秘匣",
+            "description": prev_box,
+            "effect_type": "loot_box",
+            "rarity": "purple",
+            "price": 12345,
+            "effect_payload": {"gear_chance": 1, "gear_choices": [{"item_key": "equip_panlonggun", "weight": 1}]},
+        },
+    )
+    equip_tpl, _ = ItemTemplate.objects.update_or_create(
+        key=equip_key,
+        defaults={
+            "name": "方天画戟",
+            "description": prev_equip,
+            "effect_type": "equip_weapon",
+            "rarity": "orange",
+            "price": 54321,
+            "effect_payload": {"required_level": 80, "force": 99},
+        },
+    )
+    affixed_tpl = ItemTemplate.objects.create(
+        key="affix_force__equip_fangtianhuaji_test",
+        name="力量之方天画戟",
+        description=prev_equip,
+        effect_type="equip_weapon",
+        rarity="orange",
+        price=54321,
+        effect_payload={"equipment_base_key": equip_key, "equipment_affix": "force", "force": 120},
+    )
+    unrelated_tool = ItemTemplate.objects.create(
+        key="polish_0376_unrelated_tool",
+        name="无关道具",
+        description="原样保留",
+        effect_type="tool",
+        effect_payload={"equipment_base_key": equip_key, "action": "noop"},
+    )
+    for tpl in (box_tpl, equip_tpl, affixed_tpl, unrelated_tool):
+        InventoryItem.objects.create(manor=manor, template=tpl, quantity=3, bound_quantity=1)
+
+    before_inventory = list(InventoryItem.objects.filter(manor=manor).order_by("id").values())
+    schema = SimpleNamespace(connection=connection)
+
+    for _ in range(2):
+        polish_376.apply_polished_item_descriptions(apps, schema)
+        box_tpl.refresh_from_db()
+        equip_tpl.refresh_from_db()
+        affixed_tpl.refresh_from_db()
+        unrelated_tool.refresh_from_db()
+        assert box_tpl.description == new_box
+        assert equip_tpl.description == new_equip
+        assert affixed_tpl.description == new_equip
+        assert unrelated_tool.description == "原样保留"
+        assert affixed_tpl.effect_payload == {"equipment_base_key": equip_key, "equipment_affix": "force", "force": 120}
+        assert list(InventoryItem.objects.filter(manor=manor).order_by("id").values()) == before_inventory
+
+    polish_376.revert_polished_item_descriptions(apps, schema)
+    box_tpl.refresh_from_db()
+    equip_tpl.refresh_from_db()
+    affixed_tpl.refresh_from_db()
+    unrelated_tool.refresh_from_db()
+    assert box_tpl.description == prev_box
+    assert equip_tpl.description == prev_equip
+    assert affixed_tpl.description == prev_equip
+    assert unrelated_tool.description == "原样保留"

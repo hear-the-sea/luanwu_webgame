@@ -790,3 +790,60 @@ def test_genie_encounter_separates_wish_reward_and_genie_notice_in_ajax_and_flas
     assert "灯神门客卡" not in flash_messages[0]
     assert flash_messages[1].startswith("【奇遇 · 灯神现身】\n")
     assert "\n\n额外获得：灯神门客卡 ×1" in flash_messages[1]
+
+
+def test_aladdin_yaml_uses_updated_genie_jpeg_avatar():
+    import yaml
+
+    aladdin = yaml.safe_load((ROOT / "data" / "guests" / "aladdin_lamp.yaml").read_text(encoding="utf-8"))
+    genie = next(row for row in aladdin["heroes"]["purple"] if row["key"] == GENIE_TEMPLATE_KEY)
+    assert genie["avatar"] == "灯神.jpeg"
+    assert (ROOT / "data" / "images" / "guests" / genie["avatar"]).is_file()
+
+
+@pytest.mark.django_db
+def test_migration_0121_overwrites_stale_genie_webp_and_updates_template(tmp_path, monkeypatch):
+    from django.conf import settings
+    from django.core.files.base import ContentFile
+    from django.core.files.storage import default_storage
+
+    from core.utils.image_utils import compress_and_resize_image
+    from guests.avatar import get_guest_avatar_asset_name
+
+    migration_0121 = import_module("guests.migrations.0121_genie_avatar_update")
+    monkeypatch.setattr(settings, "MEDIA_ROOT", tmp_path)
+    default_storage._wrapped.__dict__.pop("base_location", None)
+    default_storage._wrapped.__dict__.pop("location", None)
+
+    expected_asset = get_guest_avatar_asset_name("灯神.jpeg")
+    stale_bytes = b"STALE_OLD_GENIE_WEBP_BYTES"
+    default_storage.save(expected_asset, ContentFile(stale_bytes))
+    assert default_storage.open(expected_asset, "rb").read() == stale_bytes
+
+    template, _ = GuestTemplate.objects.update_or_create(
+        key=GENIE_TEMPLATE_KEY,
+        defaults={
+            "name": "灯神",
+            "archetype": "military",
+            "rarity": "purple",
+            "avatar": "guests/old_genie.webp",
+        },
+    )
+
+    schema_editor = SimpleNamespace(connection=connection)
+    migration_0121.apply_genie_avatar_update(apps, schema_editor)
+    migration_0121.apply_genie_avatar_update(apps, schema_editor)
+
+    template.refresh_from_db()
+    assert template.avatar.name == expected_asset
+    assert default_storage.exists(expected_asset)
+
+    expected_content, _ = compress_and_resize_image(
+        ROOT / "data" / "images" / "guests" / "灯神.jpeg",
+        max_size=(400, 400),
+        quality=85,
+        convert_to_webp=True,
+    )
+    actual_bytes = default_storage.open(expected_asset, "rb").read()
+    assert actual_bytes != stale_bytes
+    assert actual_bytes == expected_content.read()

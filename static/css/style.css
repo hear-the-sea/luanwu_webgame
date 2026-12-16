@@ -4658,22 +4658,6 @@ img[data-img-state="ready"] {
   display: none;
 }
 
-.event-action-group {
-  display: inline-flex;
-  flex-wrap: nowrap;
-  align-items: center;
-  justify-content: center;
-  gap: 0.35rem;
-}
-
-.event-action-group .btn-sm {
-  white-space: nowrap;
-}
-
-.event-action-group > form {
-  margin: 0;
-}
-
 .upgrade-speedup-dialog {
   position: fixed;
   inset: 0;

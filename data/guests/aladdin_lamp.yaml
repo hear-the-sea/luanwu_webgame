@@ -32,7 +32,7 @@ heroes:
       recruitable: false
       default_gender: male
       default_morality: 72
-      avatar: 灯神.png
+      avatar: 灯神.jpeg
       flavor: 没人说得清这盏铜灯在西域黄沙里埋了多少年。随商队辗转进入中原后，灯中那位灵神本打算找个僻静庄园再睡上几百年，偏偏撞上了手劲奇大、隔三差五就来盘铜壶的庄园主。被吵得实在睡不着，他干脆将旧壶别回腰间，搬进了聚贤庄。平日里他总爱斜倚回廊打盹，话不多，真要披挂上阵却从不含糊——按他的老规矩，只要应承下来，前三回出手绝不敷衍。
       skills: [aladdin_genie_three_wishes]
       growth_range: [7, 12]

@@ -82,7 +82,7 @@ items:
 
   - key: equip_huwenkui
     name: 虎纹盔
-    description: 据说是某位虎将的遗物，虎纹威猛，煞气逼人。
+    description: 盔面浮雕猛虎张口，戴上后眉宇间平添三分煞气，远远看着便像军中悍将。
     effect_type: equip_helmet
     category: equipment
     subcategory: equip_helmet
@@ -116,7 +116,7 @@ items:
 
   - key: equip_yanlingmao
     name: 雁翎帽
-    description: 以雁翎装饰的轻帽，是江湖侠客间广为流传的款式。
+    description: 帽檐斜插一双雪白雁翎，风一吹猎猎作响，是江湖少侠出街最爱显摆的时兴款式。
     effect_type: equip_helmet
     category: equipment
     subcategory: equip_helmet
@@ -133,7 +133,7 @@ items:
 
   - key: equip_qingtengguan
     name: 青藤冠
-    description: 以藤蔓与玉扣编织而成，据说出自某位隐居山林的高人之手。
+    description: 深山老藤配温润玉扣编就的道冠，戴在头上隐有草木清香，颇有几分世外高人的做派。
     effect_type: equip_helmet
     category: equipment
     subcategory: equip_helmet
@@ -203,7 +203,7 @@ items:
 
   - key: equip_xuantiejia
     name: 玄铁甲
-    description: 以稀有玄铁锻造的重甲，据传出自"铁胆神侯"之手。
+    description: 混入玄铁精砂锻成的墨色重甲，入手沉如铁砧，寻常刀剑砍上去只能迸出一串火星。
     effect_type: equip_armor
     category: equipment
     subcategory: equip_armor
@@ -254,7 +254,7 @@ items:
 
   - key: equip_tiexianjia
     name: 铁线甲
-    description: 以铁线缠织加固的战甲，源自北方军中的改良工艺。
+    description: 以韧铁细丝密密绞织而成的边军护甲，穿起来嘎吱作响，挡箭护胸却相当靠谱。
     effect_type: equip_armor
     category: equipment
     subcategory: equip_armor
@@ -335,7 +335,7 @@ items:
 
   - key: equip_hupixue
     name: 虎皮靴
-    description: 以猛虎皮革制成，相传是某位打虎英雄的战利品。
+    description: 斑斓猛虎皮缝制的厚底长靴，当年景阳冈下猎户们瞧见了都忍不住竖大拇指。
     effect_type: equip_shoes
     category: equipment
     subcategory: equip_shoes
@@ -388,7 +388,7 @@ items:
 
   - key: equip_youxiaxue
     name: 游侠靴
-    description: 江湖侠客们偏爱的款式，在各地驿站都能见到。
+    description: 绑腿利落的软底长靴，酒馆茶摊里但凡腰间佩剑的游侠，十个里有八个脚上蹬着它。
     effect_type: equip_shoes
     category: equipment
     subcategory: equip_shoes
@@ -406,7 +406,7 @@ items:
 
   - key: equip_zhuyelu
     name: 竹叶履
-    description: 以翠竹叶片装饰的轻履，是竹林隐士的标志之物。
+    description: 青竹暗纹绣面的轻履，踏过林间落叶沙沙轻响，最配竹林里抚琴品茶的雅士。
     effect_type: equip_shoes
     category: equipment
     subcategory: equip_shoes
@@ -680,7 +680,7 @@ items:
 
   - key: equip_tongshanchui
     name: 铜山锤
-    description: 仿照铜山形状铸造的重锤，据说是某位力士的心爱之物。
+    description: 硕大如小铜山的单手重锤，单是提起来就够一般人喘半天，砸在盾牌上更是震耳欲聋。
     effect_type: equip_weapon
     category: equipment
     subcategory: equip_weapon
@@ -747,7 +747,7 @@ items:
 
   - key: equip_yupei
     name: 玉佩
-    description: 温润的随身玉佩，是江南大户人家子弟的常见饰物。
+    description: 质地温润的江南水玉，系在腰间叮咚轻响，一看便是书香门第或富贵人家的体面物什。
     effect_type: equip_ornament
     category: equipment
     subcategory: equip_ornament
@@ -815,7 +815,7 @@ items:
 
   - key: equip_tiehufu
     name: 铁护符
-    description: 以精铁铸成的护身符，是军中将士的护身之物。
+    description: 边关老兵贴身藏在胸口的小铁牌，上头划满旧刀痕，据说真替旧主挡过一支冷箭。
     effect_type: equip_ornament
     category: equipment
     subcategory: equip_ornament
@@ -832,7 +832,7 @@ items:
 
   - key: equip_tanmunianzhu
     name: 檀木念珠
-    description: 以檀香木制成的佛珠，是僧人日常修持之物。
+    description: 盘得油润发亮的老檀木佛珠，每捻一颗便散出淡淡幽香，躁气上头时盘两圈最管用。
     effect_type: equip_ornament
     category: equipment
     subcategory: equip_ornament
@@ -869,7 +869,7 @@ items:
 
   - key: equip_taomujian
     name: 桃木剑
-    description: 以桃木制成的辟邪法器，常为文士与道门弟子所用。
+    description: 取向阳老桃枝削成的法剑，砍人不够疼，挂在床头驱邪壮胆倒是百试百灵。
     effect_type: equip_ornament
     category: equipment
     subcategory: equip_ornament
@@ -886,7 +886,7 @@ items:
 
   - key: equip_tongjing
     name: 铜镜
-    description: 常见的铜镜器物，可用以照面亦可镇邪。
+    description: 磨得光可鉴人的古朴铜镜，晨起理冠能照出英姿，夜路遇怪还能亮出来晃它一晃。
     effect_type: equip_ornament
     category: equipment
     subcategory: equip_ornament
@@ -903,7 +903,7 @@ items:
 
   - key: equip_luopan
     name: 罗盘
-    description: 用于辨别方位与风水格局的器物，是术数之士的随身之物。
+    description: 天干地支密排一圈的黄铜罗盘，江湖方士看风水、寻古墓全靠这枚颤巍巍的磁针指路。
     effect_type: equip_ornament
     category: equipment
     subcategory: equip_ornament
@@ -920,7 +920,7 @@ items:
 
   - key: equip_zhujian
     name: 竹简
-    description: 记载典籍的竹简，墨迹犹新，似仍留有旧主的气息。
+    description: 麻绳编联的古旧竹简，字里行间留着先贤朱批，展开时仿佛还能听见书院朗朗书声。
     effect_type: equip_ornament
     category: equipment
     subcategory: equip_ornament
@@ -937,7 +937,7 @@ items:
 
   - key: equip_moyuyan
     name: 墨玉砚
-    description: 以墨玉雕成的砚台，质地温润，是文士案头的雅物。
+    description: 黑玉雕就的案头雅砚，研起墨来细腻无声，落笔成章时连墨香都比寻常多留三刻。
     effect_type: equip_ornament
     category: equipment
     subcategory: equip_ornament
@@ -954,7 +954,7 @@ items:
 
   - key: equip_qingtongsuanchou
     name: 青铜算筹
-    description: 青铜制的算筹，适合推演算术与机关术，是匠门入门之物。
+    description: 一束刻有古纹的青铜小筹，匠门弟子算机括、账房先生理银钱，拨弄起来啪嗒作响。
     effect_type: equip_ornament
     category: equipment
     subcategory: equip_ornament
@@ -1052,7 +1052,7 @@ items:
 
   - key: equip_dawanma
     name: 大宛马
-    description: 产自中亚费尔干纳盆地的稀有马种，其纯血种也称为汗血马，耐力奇佳，但育种饲养难度极大。
+    description: 西域大宛进贡的名种骏马，腿长颈秀、耐力惊人，虽还没到日行千里的汗血之境，跑起长途已罕有敌手。
     effect_type: equip_mount
     category: equipment
     subcategory: equip_mount
@@ -1123,7 +1123,7 @@ items:
 
   - key: equip_qingzongma
     name: 青鬃马
-    description: 鬃毛青亮如丝的骏马，是官府驿站的上等马匹。
+    description: 迎风扬起一头青亮长鬃的俊马，脚程轻快，昔年官府传急信最爱挑它打头阵。
     effect_type: equip_mount
     category: equipment
     subcategory: equip_mount
@@ -1141,7 +1141,7 @@ items:
 
   - key: equip_chibiao
     name: 赤骠
-    description: 通体枣红的战马，据传是某位将军征战沙场的坐骑。
+    description: 毛色红亮如晚霞的沙场战驹，马鞍旁还留着几道旧箭擦痕，闻见号角便忍不住刨蹄长嘶。
     effect_type: equip_mount
     category: equipment
     subcategory: equip_mount

@@ -75,9 +75,13 @@ def test_real_auction_config_has_themes_pools_and_red_ruby_ratio():
     assert config.settings.close_hour == 21
     assert config.settings.close_minute == 0
     assert len(config.themes) >= 3
-    assert {"daily_bundle", "rare_rotation", "equipment_showcase"}.issubset(config.pools.keys())
+    assert {"headline_relic", "daily_bundle", "rare_rotation", "equipment_showcase"}.issubset(config.pools.keys())
 
     by_key = {item.item_key: item for item in config.items if item.enabled}
+    assert "relocation_order" not in by_key
+    assert "edward_purple_guest_scroll" not in by_key
+    assert {"millennium_zhuguo", "guest_rebirth_card", "xidianka"}.issubset(by_key.keys())
+
     ruby = by_key["red_ruby"]
     assert ruby.pool == ""
     assert ruby.bundle_quantity == 4
@@ -87,7 +91,48 @@ def test_real_auction_config_has_themes_pools_and_red_ruby_ratio():
 
     headline = by_key["auction_ancient_relic_chest"]
     assert headline.tier == "headline"
-    assert (headline.slots, headline.quantity_per_slot, headline.starting_price) == (1, 1, 20)
+    assert headline.pool == "headline_relic"
+    assert (headline.slots, headline.quantity_per_slot, headline.starting_price, headline.min_increment) == (
+        1,
+        1,
+        25,
+        5,
+    )
+
+    # 毕业秘术与装备全部严格限流为单名额，且价格呈清晰阶梯
+    for item in config.items:
+        if item.pool in {"headline_relic", "rare_rotation", "equipment_showcase"}:
+            assert item.quantity_per_slot == 1
+            assert item.bundle_quantity == 1
+
+    assert by_key["equip_panlonggun"].starting_price == 20
+    assert by_key["equip_shenxingxue"].starting_price == 20
+    assert by_key["equip_jinsirujia"].starting_price == 20
+    assert by_key["equip_jinlun"].starting_price == 10
+    assert by_key["book_brahma_true_fire"].starting_price == 18
+    assert by_key["book_dragon_roar"].starting_price == 18
+    assert by_key["book_five_thunder_descent"].starting_price == 12
+    assert by_key["book_hell_instant_formation"].starting_price == 12
+    assert by_key["book_brahma_true_fire"].starting_price > by_key["book_five_thunder_descent"].starting_price
+    assert by_key["blueprint_feiyuan"].starting_price == 14
+    assert by_key["millennium_zhuguo"].starting_price == 5
+
+    # 三大专场错峰控量，每轮固定 6 格
+    for round_number, expected_theme_key, expected_pools in (
+        (1, "relic_treasure", {"", "headline_relic", "equipment_showcase", "daily_bundle"}),
+        (2, "craft_arsenal", {"", "rare_rotation", "daily_bundle"}),
+        (3, "hero_cultivation", {"", "daily_bundle"}),
+    ):
+        theme, lineup = select_round_lineup(
+            [item for item in config.items if item.enabled],
+            pools=config.pools,
+            themes=config.themes,
+            round_number=round_number,
+            rng=random.Random(20261216 + round_number),
+        )
+        assert theme is not None and theme.key == expected_theme_key
+        assert len(lineup) == 6
+        assert {item.pool for item in lineup} == expected_pools
 
 
 def test_compute_round_end_at_aligns_to_fixed_close_hour(settings):
@@ -504,3 +549,42 @@ def test_validate_auction_items_rejects_blank_and_unhashable_theme_or_pool():
         }
     )
     assert not bad_pool_picks.is_valid
+
+
+@pytest.mark.django_db
+def test_auction_history_view_and_selector_default_to_latest_five_rounds(django_user_model):
+    user = django_user_model.objects.create_user(username="auc_hist_5_u", password="pass12345")
+    manor = ensure_manor(user)
+    manor.prestige = AUCTION_MIN_PRESTIGE
+    manor.save(update_fields=["prestige"])
+
+    tpl = ensure_auction_item_template("auc_hist_5_item")
+    now = timezone.now()
+    for round_no in range(9951, 9958):
+        r = AuctionRound.objects.create(
+            round_number=round_no,
+            theme_name=f"专场{round_no}",
+            status=AuctionRound.Status.COMPLETED,
+            start_at=now - timedelta(days=20 - (round_no - 9950)),
+            end_at=now - timedelta(days=18 - (round_no - 9950)),
+            settled_at=now - timedelta(days=18 - (round_no - 9950)),
+        )
+        AuctionSlot.objects.create(
+            round=r,
+            item_template=tpl,
+            quantity=1,
+            starting_price=5,
+            current_price=10,
+            settlement_price=10,
+            winner_count_actual=1,
+            status=AuctionSlot.Status.SOLD,
+            config_key=tpl.key,
+        )
+
+    default_history = get_recent_auction_history()
+    assert [row["round_number"] for row in default_history] == [9957, 9956, 9955, 9954, 9953]
+
+    rf = RequestFactory()
+    hist_req = rf.get("/trade/?tab=auction&view=history")
+    hist_ctx = get_trade_context(manor=manor, params=build_trade_request_params(hist_req))
+    assert [row["round_number"] for row in hist_ctx["auction_history_rounds"]] == [9957, 9956, 9955, 9954, 9953]

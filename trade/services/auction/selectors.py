@@ -317,9 +317,9 @@ def get_last_sold_prices_map(
     return result
 
 
-def get_recent_auction_history(limit_rounds: int = 8) -> List[Dict]:
-    """获取最近已完成的拍卖轮次及其各拍位成交结果。"""
-    limit = max(1, min(20, safe_int(limit_rounds, 8, min_val=1)))
+def get_recent_auction_history(limit_rounds: int = 5) -> List[Dict]:
+    """获取最近已完成的拍卖轮次及其各拍位成交结果（默认近 5 轮）。"""
+    limit = max(1, min(20, safe_int(limit_rounds, 5, min_val=1)))
     rounds = list(
         AuctionRound.objects.filter(status=AuctionRound.Status.COMPLETED)
         .prefetch_related("slots__item_template")

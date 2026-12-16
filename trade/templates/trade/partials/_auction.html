@@ -2,68 +2,78 @@
 
 <!-- 拍卖行内容 -->
 <div class="flex flex-col">
-    <!-- 拍卖行信息栏 -->
-    <div class="tw-auction-info-bar">
-        <div class="tw-auction-info-item">
-            <span class="label">当前轮次</span>
-            <span class="value">
-                {% if auction_stats.current_round %}
-                第{{ auction_stats.current_round }}轮
-                {% else %}
-                暂无拍卖
-                {% endif %}
-            </span>
+    <!-- 拍卖行卷首总览 -->
+    <section class="tw-auction-info-bar" aria-label="拍卖行概览">
+        <div class="tw-auction-hero-top">
+            <div class="tw-auction-hero-brand">
+                <span class="tw-auction-seal" aria-hidden="true">拍</span>
+                <div class="tw-auction-hero-heading">
+                    <div class="tw-auction-hero-title-row">
+                        <h2 class="tw-auction-hero-title">
+                            {% if auction_stats.current_round %}
+                            第{{ auction_stats.current_round }}轮{% if auction_stats.theme_name %} · {{ auction_stats.theme_name }}{% endif %}
+                            {% else %}
+                            拍卖行暂歇
+                            {% endif %}
+                        </h2>
+                        {% if auction_stats.current_round %}
+                        <span class="tw-auction-hero-badge">暗拍进行中</span>
+                        {% endif %}
+                    </div>
+                    <p class="tw-auction-hero-subtitle">
+                        {% if auction_stats.theme_subtitle %}
+                        {{ auction_stats.theme_subtitle }}
+                        {% elif auction_stats.current_round %}
+                        按最低中标价统一结算，多出退还
+                        {% else %}
+                        每 {{ auction_stats.cycle_days|default:2 }} 天开拍一轮{% if auction_stats.close_time_label %}，固定 {{ auction_stats.close_time_label }} 落槌{% endif %}
+                        {% endif %}
+                    </p>
+                </div>
+            </div>
+            {% if auction_stats.current_round and auction_stats.theme_subtitle %}
+            <span class="tw-auction-theme-rule">按最低中标价统一结算，多出退还</span>
+            {% endif %}
         </div>
-        {% if auction_stats.theme_name %}
-        <div class="tw-auction-info-item tw-auction-info-item--theme">
-            <span class="label">本轮专场</span>
-            <span class="value tw-auction-theme-value">{{ auction_stats.theme_name }}</span>
-        </div>
-        {% endif %}
-        {% if auction_stats.end_at %}
-        <div class="tw-auction-info-item">
-            <span class="label">落槌时间</span>
-            <span class="value">{{ auction_stats.end_at|date:"m-d H:i" }}</span>
-        </div>
-        {% endif %}
-        <div class="tw-auction-info-item">
-            <span class="label">剩余时间</span>
-            <span class="value auction-countdown"
-                  data-remaining="{{ auction_stats.time_remaining }}">
-                {% if auction_stats.time_remaining %}
-                {{ auction_stats.time_remaining|format_countdown }}
-                {% else %}
-                -
-                {% endif %}
-            </span>
-        </div>
-        <div class="tw-auction-info-item">
-            <span class="label">可用金条</span>
-            <span class="value gold-bar">{{ auction_stats.available_gold_bars }}</span>
-        </div>
-        <div class="tw-auction-info-item">
-            <span class="label">冻结金条</span>
-            <span class="value frozen">{{ auction_stats.my_frozen_gold_bars }}</span>
-        </div>
-    </div>
 
-    {% if auction_stats.theme_subtitle %}
-    <div class="tw-auction-theme-banner">
-        <strong>{{ auction_stats.theme_name|default:"本期专场" }}：</strong>
-        <span>{{ auction_stats.theme_subtitle }}</span>
-        <span class="tw-auction-theme-rule">多名额暗拍 · 统一按最低中标价结算并退差额</span>
-    </div>
-    {% endif %}
+        <div class="tw-auction-metrics-grid">
+            <div class="tw-auction-info-item">
+                <span class="label">落槌时间</span>
+                <span class="value">
+                    {% if auction_stats.end_at %}{{ auction_stats.end_at|date:"m-d H:i" }}{% else %}-{% endif %}
+                </span>
+            </div>
+            <div class="tw-auction-info-item">
+                <span class="label">剩余时间</span>
+                <span class="value tw-auction-countdown-val auction-countdown"
+                      data-remaining="{{ auction_stats.time_remaining }}">
+                    {% if auction_stats.time_remaining %}
+                    {{ auction_stats.time_remaining|format_countdown }}
+                    {% else %}
+                    -
+                    {% endif %}
+                </span>
+            </div>
+            <div class="tw-auction-info-item">
+                <span class="label">可用金条</span>
+                <span class="value gold-bar">{{ auction_stats.available_gold_bars }}</span>
+            </div>
+            <div class="tw-auction-info-item">
+                <span class="label">冻结金条</span>
+                <span class="value frozen">{{ auction_stats.my_frozen_gold_bars }}</span>
+            </div>
+        </div>
+    </section>
 
     <!-- 子导航 -->
-    <div class="tw-mode-switch mb-4">
+    <div class="tw-mode-switch tw-auction-subnav mb-4">
         <a href="?tab=auction&view=browse"
            class="tw-mode-btn {% if auction_view == 'browse' or not auction_view %}active{% endif %}">
             浏览竞拍
         </a>
         <a href="?tab=auction&view=my_bids"
            class="tw-mode-btn {% if auction_view == 'my_bids' %}active{% endif %}">
-            我的竞拍
+            我的竞拍{% if auction_stats.my_leading_count %}<span class="tw-auction-nav-pill">{{ auction_stats.my_leading_count }}</span>{% endif %}
         </a>
         <a href="?tab=auction&view=history"
            class="tw-mode-btn {% if auction_view == 'history' %}active{% endif %}">
@@ -149,8 +159,11 @@
 
         {% if headline_slots or regular_slots or auction_slots %}
             {% if headline_slots %}
-            <section class="tw-auction-section" aria-label="本轮焦点拍品">
-                <h3 class="tw-auction-section-title">本轮焦点 · 压轴与明牌鉴宝</h3>
+            <section class="tw-auction-section" aria-label="重点拍品">
+                <div class="tw-auction-section-head">
+                    <h3 class="tw-auction-section-title">重点拍品</h3>
+                    <span class="tw-auction-section-count">共 {{ headline_slots|length }} 项</span>
+                </div>
                 <div class="tw-auction-grid tw-auction-grid--showcase">
                     {% for slot in headline_slots %}
                         {% include "trade/partials/_auction_slot_card.html" with slot=slot is_showcase=True %}
@@ -160,8 +173,11 @@
             {% endif %}
 
             {% if regular_slots %}
-            <section class="tw-auction-section" aria-label="精选轮换拍品">
-                <h3 class="tw-auction-section-title">精选暗拍 · 整包与稀缺轮换</h3>
+            <section class="tw-auction-section" aria-label="{% if headline_slots %}常规拍品{% else %}本轮拍品{% endif %}">
+                <div class="tw-auction-section-head">
+                    <h3 class="tw-auction-section-title">{% if headline_slots %}常规拍品{% else %}本轮拍品{% endif %}</h3>
+                    <span class="tw-auction-section-count">共 {{ regular_slots|length }} 项</span>
+                </div>
                 <div class="tw-auction-grid">
                     {% for slot in regular_slots %}
                         {% include "trade/partials/_auction_slot_card.html" with slot=slot is_showcase=False %}
@@ -332,85 +348,93 @@
     </div>
 
     {% elif auction_view == 'history' %}
-    <!-- 往期成交 -->
+    <!-- 往期成交（仅近 5 轮） -->
     <div id="auction-history-section" class="tw-trade-card">
-        <h3>往期成交记录</h3>
+        <div class="tw-auction-history-section-head">
+            <h3 class="m-0">往期成交记录</h3>
+            <span class="tw-auction-history-cap-hint">仅展示近 5 轮记录</span>
+        </div>
         {% if auction_history_rounds %}
             {% for round_entry in auction_history_rounds %}
-            <section class="tw-auction-history-round">
-                <div class="tw-auction-history-head">
+            <details class="tw-auction-history-round" {% if forloop.first %}open{% endif %}>
+                <summary class="tw-auction-history-head">
                     <div class="tw-auction-history-title">
-                        <strong>第{{ round_entry.round_number }}轮 · {{ round_entry.theme_name }}</strong>
+                        <span class="tw-auction-history-round-no">第{{ round_entry.round_number }}轮</span>
+                        <strong>{{ round_entry.theme_name }}</strong>
                         {% if round_entry.settled_at %}
-                        <span class="text-xs text-text-muted">落槌：{{ round_entry.settled_at|date:"Y-m-d H:i" }}</span>
+                        <span class="text-xs text-text-muted">落槌 {{ round_entry.settled_at|date:"Y-m-d H:i" }}</span>
                         {% endif %}
                     </div>
-                    <div class="tw-auction-history-meta text-xs text-text-secondary">
-                        成交 {{ round_entry.sold_count }} / {{ round_entry.total_slots }} 项 · 合计 {{ round_entry.total_gold_bars }} 金条
+                    <div class="tw-auction-history-meta">
+                        <span class="tw-auction-history-stat">成交 {{ round_entry.sold_count }} / {{ round_entry.total_slots }} 项</span>
+                        <span class="tw-auction-history-stat tw-price gold">{{ round_entry.total_gold_bars }} 金条</span>
+                        <span class="tw-auction-history-chevron" aria-hidden="true"></span>
+                    </div>
+                </summary>
+                <div class="tw-auction-history-body">
+                    <div class="tw-shop-table-wrapper">
+                        <table class="tw-shop-table tw-auction-history-table">
+                            <thead>
+                                <tr>
+                                    <th>拍品</th>
+                                    <th>档次</th>
+                                    <th>中标人数</th>
+                                    <th>统一结算价</th>
+                                    <th>出价次数</th>
+                                    <th>结果</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for row in round_entry.slots %}
+                                <tr class="{% if not row.is_sold %}is-unsold{% endif %}">
+                                    <td>
+                                        <div class="tw-item-cell">
+                                            <div class="tw-item-icon rarity-{{ row.item_template.rarity }}">
+                                                {% if row.item_template.image %}
+                                                <img src="{{ row.item_template.image.url }}"
+                                                     alt="{{ row.item_template.name }}"
+                                                     loading="lazy"
+                                                     decoding="async">
+                                                {% else %}
+                                                <span class="tw-icon-placeholder">
+                                                    {{ row.item_template.name|slice:":1" }}
+                                                </span>
+                                                {% endif %}
+                                            </div>
+                                            <span class="tw-item-name rarity-{{ row.item_template.rarity }}">
+                                                {{ row.display_name }}
+                                            </span>
+                                        </div>
+                                    </td>
+                                    <td data-label="档次">{{ row.slot_label }}</td>
+                                    <td data-label="中标人数" class="tw-tabular-nums">{{ row.winner_count_actual }} / {{ row.winner_quota }} 人</td>
+                                    <td data-label="统一结算价" class="tw-tabular-nums">
+                                        {% if row.is_sold and row.settlement_price %}
+                                        <span class="tw-price gold">{{ row.settlement_price }} 金条</span>
+                                        {% else %}
+                                        <span class="text-text-muted">-</span>
+                                        {% endif %}
+                                    </td>
+                                    <td data-label="出价次数" class="tw-tabular-nums">{{ row.bid_count }}</td>
+                                    <td data-label="结果">
+                                        {% if row.is_sold %}
+                                        <span class="tw-status-safe">{{ row.status_display }}</span>
+                                        {% else %}
+                                        <span class="tw-status-muted">{{ row.status_display }}</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
                     </div>
                 </div>
-                <div class="tw-shop-table-wrapper">
-                    <table class="tw-shop-table">
-                        <thead>
-                            <tr>
-                                <th>拍品</th>
-                                <th>档次</th>
-                                <th>中标人数</th>
-                                <th>统一结算价</th>
-                                <th>出价次数</th>
-                                <th>结果</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {% for row in round_entry.slots %}
-                            <tr>
-                                <td>
-                                    <div class="tw-item-cell">
-                                        <div class="tw-item-icon rarity-{{ row.item_template.rarity }}">
-                                            {% if row.item_template.image %}
-                                            <img src="{{ row.item_template.image.url }}"
-                                                 alt="{{ row.item_template.name }}"
-                                                 loading="lazy"
-                                                 decoding="async">
-                                            {% else %}
-                                            <span class="tw-icon-placeholder">
-                                                {{ row.item_template.name|slice:":1" }}
-                                            </span>
-                                            {% endif %}
-                                        </div>
-                                        <span class="tw-item-name rarity-{{ row.item_template.rarity }}">
-                                            {{ row.display_name }}
-                                        </span>
-                                    </div>
-                                </td>
-                                <td data-label="档次">{{ row.slot_label }}</td>
-                                <td data-label="中标人数">{{ row.winner_count_actual }} / {{ row.winner_quota }} 人</td>
-                                <td data-label="统一结算价">
-                                    {% if row.is_sold and row.settlement_price %}
-                                    <span class="tw-price gold">{{ row.settlement_price }} 金条</span>
-                                    {% else %}
-                                    <span class="text-text-muted">-</span>
-                                    {% endif %}
-                                </td>
-                                <td data-label="出价次数">{{ row.bid_count }}</td>
-                                <td data-label="结果">
-                                    {% if row.is_sold %}
-                                    <span class="tw-status-safe">{{ row.status_display }}</span>
-                                    {% else %}
-                                    <span class="text-text-muted text-xs">{{ row.status_display }}</span>
-                                    {% endif %}
-                                </td>
-                            </tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
-                </div>
-            </section>
+            </details>
             {% endfor %}
         {% else %}
         <div class="tw-empty-hint">
             <p>暂无往期成交记录</p>
-            <p class="text-sm text-text-muted">每轮拍卖落槌结算后，全服成交价将在此展示供估价参考。</p>
+            <p class="text-sm text-text-muted">每轮拍卖落槌结算后，近 5 轮全服成交价将在此展示供估价参考。</p>
         </div>
         {% endif %}
     </div>

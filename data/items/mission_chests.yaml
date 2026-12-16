@@ -4,7 +4,7 @@
 items:
   - key: mission_chest_v3_surname_legend_li
     name: 李氏宝箱
-    description: 守护李氏传承所得的宝箱。开启后必得李子×2、恶人卡×1，并有机会获得李氏卡以及青霜鹿、龙睛珠。
+    description: 李氏宗族奉上的谢礼，箱角还沾着熟透的李子清香。里头除了甘果信物，还有机会翻出李氏秘藏的奇珍异宝。
     effect_type: loot_box
     category: chest_supply
     subcategory: mission_chest
@@ -43,7 +43,7 @@ items:
 
   - key: mission_chest_v3_surname_legend_zhang
     name: 张氏宝箱
-    description: 守护张氏传承所得的宝箱。开启后必得经验菠萝×1、恶人卡×1，并有机会获得张氏卡、《同袍号令》秘术、霜华弓、裂空靴，以及橙色名器挥弧弓。
+    description: 弓正一脉留下的传家宝匣，隐隐透着弧矢星光。打开自有修行补给，更有机会寻得张氏信物、秘术与传说中的挥弧弓。
     effect_type: loot_box
     category: chest_supply
     subcategory: mission_chest
@@ -96,7 +96,7 @@ items:
 
   - key: mission_chest_v3_sengoku_fenghualu
     name: 战国风华录宝箱
-    description: 通关「战国风华录」所得的战国秘匣。开启必得银两与补血丹，随机获得日本战国人物卡，并有机会额外获得经验菠萝。
+    description: 远渡重洋带回的漆金秘匣，刻着战国群雄的家纹。打开除了行军补给，还能抽到东瀛名将信物，运气好更有惊喜加码。
     effect_type: loot_box
     category: chest_supply
     subcategory: mission_chest
@@ -730,7 +730,7 @@ items:
 
   - key: mission_chest_v3_qiuxi_duan_queqiao
     name: 望川鹊影宝箱
-    description: 击退望川渡口星河差役后留下的谢礼，里头收着乡邻筹备的伤药矿料，还有机会寻得牛郎留下的门客信物。
+    description: 望川渡口乡邻凑出的七夕谢礼，扎着一根喜鹊翎。拆开有实用补给，说不定还能翻出牛郎偷偷塞进去的信物。
     effect_type: loot_box
     category: chest_supply
     subcategory: mission_chest
@@ -1937,7 +1937,7 @@ items:
 
   - key: mission_chest_v3_zhuolu_zhongyuan
     name: 蚩尤宝箱
-    description: 逐鹿之战的兵主宝箱，必得一张蚩尤卡与一缕轩辕剑意，再从北斗七星甲、蚩尤甲图纸、蚩尤战靴、屠巫剑、轩辕剑、春秋币与修行珍品中额外抽取一项奖励。
+    description: 逐鹿沙场留下的兵主战匣，煞气与古意交织。打开自有上古剑意与招贤信物，更有机会收获星甲、神兵等稀世珍宝。
     effect_type: loot_box
     category: chest_supply
     subcategory: mission_chest
@@ -2155,7 +2155,7 @@ items:
 
   - key: mission_chest_v3_zhanlong_yanshan_shizi
     name: 燕山识龙宝箱
-    description: 燕山护民之行的任务宝箱，内有行军补给。
+    description: 燕山雪道上并肩退匪后的谢礼，白袍小将顺手塞了些行军干粮，箱底还可能藏着意想不到的好货。
     effect_type: loot_box
     category: chest_supply
     subcategory: mission_chest
@@ -2239,7 +2239,7 @@ items:
 
   - key: mission_chest_v3_zhanlong_changban_tuwei
     name: 长坂突围宝箱
-    description: 长坂接应之行的任务宝箱，内有行军补给，并有机会获得良驹、易筋经与当阳珍稀橙装。
+    description: 从长坂乱军里抢出来的战利匣，风尘仆仆却分量十足。打开除了补给，还有机会撞见神驹、秘经与传世名器。
     effect_type: loot_box
     category: chest_supply
     subcategory: mission_chest
@@ -2321,7 +2321,7 @@ items:
 
   - key: mission_chest_v3_zhanlong_changban_duanqiao
     name: 当阳试胆宝箱
-    description: 长坂桥头较量的任务宝箱，内有行军补给。
+    description: 扛住翼德一声断喝赢来的桥头礼箱，沉甸甸的透着豪气——打开看看，除了补给还有没有压箱底的珍宝！
     effect_type: loot_box
     category: chest_supply
     subcategory: mission_chest
@@ -2403,7 +2403,7 @@ items:
 
   - key: mission_chest_v3_zhanlong_wuhu_shizhen
     name: 五虎演武宝箱
-    description: 五虎齐聚，演武馈赠。开启可获得演武补给，并有机会额外收获珍稀装备、图纸及赵云招募卷轴。
+    description: 五虎齐聚营前奉上的演武大礼！拆开有丰厚补给，更有机会收获珍稀名器、奇巧图纸，乃至常山赵云招募卷轴。
     effect_type: loot_box
     category: chest_supply
     subcategory: mission_chest
@@ -2768,7 +2768,7 @@ items:
 
   - key: mission_chest_v3_yaolu_hujing
     name: 药庐护经宝箱
-    description: 打开必得易筋经×1，另有机会获得洗髓丹、千年朱果及一本初级技能书。
+    description: 山间药庐以草绳捆扎的护经木盒，隐有药香。里头必藏易筋经卷，运气好还能顺带摸出灵丹异果或江湖秘籍。
     effect_type: loot_box
     category: chest_supply
     subcategory: mission_chest
@@ -2822,7 +2822,7 @@ items:
 
   - key: mission_chest_v3_xisui_yougu
     name: 洗髓幽谷宝箱
-    description: 打开必得易筋经×2，另有机会获得洗髓丹、千年朱果及一本中级技能书。
+    description: 幽谷清泉旁寻得的修行宝匣，藏着更厚实的经卷手抄，更有机会一并开出灵丹朱果与精妙秘术。
     effect_type: loot_box
     category: chest_supply
     subcategory: mission_chest
@@ -2878,7 +2878,7 @@ items:
 
   - key: mission_chest_v3_yijin_mijing
     name: 易筋秘境宝箱
-    description: 打开必得易筋经×4，另有机会获得洗髓丹、千年朱果及一本高级技能书。
+    description: 易筋秘境深处供奉的禅门秘匣，经卷分量最足，更有机会撞见洗髓灵丹、千年异果与高阶绝学。
     effect_type: loot_box
     category: chest_supply
     subcategory: mission_chest
@@ -2930,7 +2930,7 @@ items:
 
   - key: mission_chest_v3_chongyang_plague_god
     name: 重阳除瘟宝箱
-    description: 重阳登高除瘟所得的谢礼宝箱。开启必得好人卡与行军补给，并有机会额外获得多张好人卡、紫色饰品「茱萸叶」及「恒景召唤卷轴」。
+    description: 重阳登高除瘟后乡亲们凑齐的红绸礼箱，佩着避邪茱萸香。拆开好人有好报，更有机会结识降魔豪杰恒景。
     effect_type: loot_box
     category: chest_supply
     subcategory: mission_chest
@@ -3004,7 +3004,7 @@ items:
 
   - key: mission_chest_v3_kunlun_fengtian_tan
     name: 昆仑封天宝箱
-    description: 破开昆仑封天坛太古圣阵所得的终极宝匣。开启必得洗髓丹与春秋币，并有机会获得传国玉玺、麒麟、青鸾、太虚帝冠、无极行靴、成品蚩尤甲、闪电虬龙驹、金睛白龙驹、江湖令、漆黑之剑、千年朱果、灵魂容器、超级门客易容卡及《神意破虚》秘笈。
+    description: 破开昆仑太古圣阵请出的至高仙匣，霞光隐现，气象万千。开启自有珍贵灵丹与古币，更有机会收获瑞兽神驹、镇世至宝与稀世秘笈！
     effect_type: loot_box
     category: chest_supply
     subcategory: mission_chest
@@ -3096,7 +3096,7 @@ items:
 
   - key: mission_chest_v3_tiangong_weicheng
     name: 天工围城宝箱
-    description: 击退公输班九变攻城大阵所得的守城宝箱。开启必得墨守云履残卷×1与行军矿料补给，并有机会获得高阶紫防、天工锻材、修行珍品，以及踏天靴、墨守云履、龙皇冠、金丝软甲与周天星盘。
+    description: 拆解公输九变攻城阵后的守城嘉奖，榫卯严密，内藏墨门残卷与匠材补给，更有机会开出高阶宝甲与传世奇珍。
     effect_type: loot_box
     category: chest_supply
     subcategory: mission_chest
@@ -3199,7 +3199,7 @@ items:
 
   - key: mission_chest_v3_qiannv_youhun
     name: 兰若寺宝箱
-    description: 必得恶人卡×2、经验西瓜×2。有机会获得额外恶人卡×5、宁采臣门客卡（10%，绑定）、《天地无极》秘术（2%，不绑定可交易）、天音古琴、玄冥灯、凤翎扇、天师道袍或赤霞剑。
+    description: 兰若寺老槐树下掘出的檀木旧箱，夹着几张泛黄符箓与幽幽兰香。开启自有恶人卡与清甜经验西瓜，更有机会撞见古琴宝剑、稀世秘术与兰若故人。
     effect_type: loot_box
     category: chest_supply
     subcategory: mission_chest

@@ -340,36 +340,16 @@
                               title="预计完成 {{ building.upgrade_complete_at|date:'Y-m-d H:i:s' }}">计算中</span>
                     </td>
                     <td>
-                        <div class="event-action-group">
-                            {% if building.upgrade_complete_at %}
-                            <button type="button"
-                                    class="btn-primary btn-sm"
-                                    data-upgrade-speedup-trigger="1"
-                                    data-speedup-url="{% url 'gameplay:speedup_building_upgrade' building.id %}"
-                                    data-next-url="{% url 'home' %}"
-                                    data-shop-url="{% url 'trade:trade' %}?tab=shop&amp;view=buy&amp;q=建筑科技加速卡"
-                                    data-target-name="{{ building.building_type.name }}"
-                                    data-current-level="{{ building.level }}"
-                                    data-next-level="{{ building.level|add:1 }}"
-                                    data-complete-at="{{ building.upgrade_complete_at|date:'c' }}"
-                                    data-card-count="{{ upgrade_speedup.card_count|default_if_none:0 }}"
-                                    data-daily-used="{{ upgrade_speedup.daily_used|default_if_none:0 }}"
-                                    data-daily-remaining="{{ upgrade_speedup.daily_remaining|default_if_none:0 }}"
-                                    data-daily-limit="{{ upgrade_speedup.daily_limit|default_if_none:8 }}"
-                                    data-shop-price="{{ upgrade_speedup.shop_price|default_if_none:150000 }}"
-                                    title="使用建筑科技加速卡，每张减少1小时（持有 {{ upgrade_speedup.card_count|default_if_none:0 }} 张，今日剩余 {{ upgrade_speedup.daily_remaining|default_if_none:0 }}/{{ upgrade_speedup.daily_limit|default_if_none:8 }} 张）">加速</button>
-                            {% endif %}
-                            <form method="post"
-                                  action="{% url 'gameplay:cancel_building_upgrade' building.id %}"
-                                  class="js-production-cancel-form"
-                                  data-confirm-title="取消建筑升级"
-                                  data-confirm-message="取消后建筑等级不会提升，已消耗的资源和行动力不会返还。确定取消吗？"
-                                  data-confirm-ok-text="确认取消">
-                                {% csrf_token %}
-                                <input type="hidden" name="next" value="{% url 'home' %}">
-                                <button type="submit" class="btn-secondary btn-sm">取消</button>
-                            </form>
-                        </div>
+                        <form method="post"
+                              action="{% url 'gameplay:cancel_building_upgrade' building.id %}"
+                              class="js-production-cancel-form"
+                              data-confirm-title="取消建筑升级"
+                              data-confirm-message="取消后建筑等级不会提升，已消耗的资源和行动力不会返还。确定取消吗？"
+                              data-confirm-ok-text="确认取消">
+                            {% csrf_token %}
+                            <input type="hidden" name="next" value="{% url 'home' %}">
+                            <button type="submit" class="btn-secondary btn-sm">取消</button>
+                        </form>
                     </td>
                 </tr>
                 {% endfor %}
@@ -392,36 +372,16 @@
                               title="预计完成 {{ tech.upgrade_complete_at|date:'Y-m-d H:i:s' }}">计算中</span>
                     </td>
                     <td>
-                        <div class="event-action-group">
-                            {% if tech.upgrade_complete_at %}
-                            <button type="button"
-                                    class="btn-primary btn-sm"
-                                    data-upgrade-speedup-trigger="1"
-                                    data-speedup-url="{% url 'gameplay:speedup_technology_upgrade' tech.tech_key %}"
-                                    data-next-url="{% url 'home' %}"
-                                    data-shop-url="{% url 'trade:trade' %}?tab=shop&amp;view=buy&amp;q=建筑科技加速卡"
-                                    data-target-name="{{ tech.display_name|default:'未知科技' }}"
-                                    data-current-level="{{ tech.level }}"
-                                    data-next-level="{{ tech.level|add:1 }}"
-                                    data-complete-at="{{ tech.upgrade_complete_at|date:'c' }}"
-                                    data-card-count="{{ upgrade_speedup.card_count|default_if_none:0 }}"
-                                    data-daily-used="{{ upgrade_speedup.daily_used|default_if_none:0 }}"
-                                    data-daily-remaining="{{ upgrade_speedup.daily_remaining|default_if_none:0 }}"
-                                    data-daily-limit="{{ upgrade_speedup.daily_limit|default_if_none:8 }}"
-                                    data-shop-price="{{ upgrade_speedup.shop_price|default_if_none:150000 }}"
-                                    title="使用建筑科技加速卡，每张减少1小时（持有 {{ upgrade_speedup.card_count|default_if_none:0 }} 张，今日剩余 {{ upgrade_speedup.daily_remaining|default_if_none:0 }}/{{ upgrade_speedup.daily_limit|default_if_none:8 }} 张）">加速</button>
-                            {% endif %}
-                            <form method="post"
-                                  action="{% url 'gameplay:cancel_technology_upgrade' tech.tech_key %}"
-                                  class="js-production-cancel-form"
-                                  data-confirm-title="取消科技升级"
-                                  data-confirm-message="取消后科技等级不会提升，已消耗的银两不会返还。确定取消吗？"
-                                  data-confirm-ok-text="确认取消">
-                                {% csrf_token %}
-                                <input type="hidden" name="next" value="{% url 'home' %}">
-                                <button type="submit" class="btn-secondary btn-sm">取消</button>
-                            </form>
-                        </div>
+                        <form method="post"
+                              action="{% url 'gameplay:cancel_technology_upgrade' tech.tech_key %}"
+                              class="js-production-cancel-form"
+                              data-confirm-title="取消科技升级"
+                              data-confirm-message="取消后科技等级不会提升，已消耗的银两不会返还。确定取消吗？"
+                              data-confirm-ok-text="确认取消">
+                            {% csrf_token %}
+                            <input type="hidden" name="next" value="{% url 'home' %}">
+                            <button type="submit" class="btn-secondary btn-sm">取消</button>
+                        </form>
                     </td>
                 </tr>
                 {% endfor %}
@@ -535,6 +495,5 @@
 {% block extra_scripts %}
 <script src="{% static 'js/dashboard.js' %}"></script>
 <script src="{% static 'js/production-cancel.js' %}"></script>
-<script src="{% static 'js/upgrade-speedup.js' %}"></script>
 <script src="{% static 'js/landing-page.js' %}"></script>
 {% endblock %}

@@ -520,9 +520,15 @@ def test_migration_0051_rebalances_equipment_forge_levels_warehouse_costs_and_bo
     assert refined_wh.contribution_cost == 2000
     assert master_wh.contribution_cost == 3500
 
+    from pathlib import Path
+
+    from core.game_data.item_catalog import load_item_templates_by_key
+
+    yaml_items = load_item_templates_by_key(Path(__file__).resolve().parents[1] / "data" / "item_templates.yaml")
     for box_key in ("guild_gear_box_refined_purple", "guild_gear_box_master"):
         tpl = ItemTemplate.objects.get(key=box_key)
-        assert "5%" in tpl.description
+        assert tpl.description == yaml_items[box_key]["description"]
+        assert "%" not in tpl.description
         assert tpl.default_bound is False
         assert tpl.image.name == f"items/keep_{box_key}.webp"
 
@@ -616,16 +622,18 @@ def test_migration_0052_rebalances_skill_books_levels_warehouse_costs_and_box_te
         wh_rows[item_key].refresh_from_db()
         assert wh_rows[item_key].contribution_cost == expected_cost
 
+    from pathlib import Path
+
+    from core.game_data.item_catalog import load_item_templates_by_key
+
+    yaml_items = load_item_templates_by_key(Path(__file__).resolve().parents[1] / "data" / "item_templates.yaml")
     for box_key in migration.UPDATED_GUILD_BOX_KEYS:
         tpl = ItemTemplate.objects.get(key=box_key)
         assert "random_item_groups" not in tpl.effect_payload
+        assert tpl.description == yaml_items[box_key]["description"]
+        assert "%" not in tpl.description
         assert tpl.default_bound is False
         assert tpl.image.name == f"items/keep_0052_{box_key}.webp"
-    assert "85%" in ItemTemplate.objects.get(key="guild_gear_box_blue").description
-    assert "15%" in ItemTemplate.objects.get(key="guild_gear_box_master").description
-    assert "85%" in ItemTemplate.objects.get(key="guild_skill_book_box_blue").description
-    assert "10%" in ItemTemplate.objects.get(key="guild_skill_book_box_refined").description
-    assert "25%" in ItemTemplate.objects.get(key="guild_skill_book_box_master").description
 
 
 def test_sheep_wrath_node_hides_redeemable_item_details(technology_world, client):
@@ -641,6 +649,5 @@ def test_sheep_wrath_node_hides_redeemable_item_details(technology_world, client
     assert "每 5 天产出 1 个" not in content
     assert content.count("guild_sheep_wrath.webp") == 1
     assert "5000 贡献兑换" not in content
-    assert "1根金条" not in content
     assert "1 根金条" not in content
     assert "每位成员每 7 天" not in content

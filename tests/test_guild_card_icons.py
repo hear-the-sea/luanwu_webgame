@@ -52,6 +52,7 @@ def test_wrath_icon_reuses_technology_illustration_and_regular_items_keep_their_
 @pytest.mark.django_db
 def test_equalization_template_migration_matches_catalog():
     migration = importlib.import_module("gameplay.migrations.0213_guild_resource_equalization_cards")
+    polish_376 = importlib.import_module("gameplay.migrations.0376_polish_item_descriptions")
     catalog = load_item_templates_payload((Path(__file__).resolve().parents[1] / "data/item_templates.yaml"))
     for resource in ("grain", "silver"):
         ItemTemplate.objects.update_or_create(
@@ -64,7 +65,8 @@ def test_equalization_template_migration_matches_catalog():
         template = ItemTemplate.objects.get(key=key)
         entry = next(item for item in catalog["items"] if item["key"] == key)
         assert template.effect_payload == entry["effect_payload"]
-        assert template.description == entry["description"]
+        assert template.description == polish_376.ITEM_DESCRIPTION_UPDATES[key][0]
+        assert entry["description"] == polish_376.ITEM_DESCRIPTION_UPDATES[key][1]
 
 
 @pytest.mark.django_db

@@ -18,6 +18,7 @@ alignment_rules = import_module("gameplay.migrations.0208_align_cultivation_diff
 curve_rebalance_299 = import_module("gameplay.migrations.0299_rebalance_mission_difficulty_curve")
 plan_a_302 = import_module("gameplay.migrations.0302_rebalance_mission_difficulty_plan_a")
 counter_troops_310 = import_module("gameplay.migrations.0310_rebalance_mission_counter_troops")
+description_polish_377 = import_module("gameplay.migrations.0377_enrich_cultivation_mission_descriptions")
 DATA = Path(__file__).resolve().parents[1] / "data"
 ITEMS = {row["key"]: row for row in load_item_templates_payload((DATA / "item_templates.yaml"))["items"]}
 MISSIONS = {row["key"]: row for row in yaml.safe_load((DATA / "mission_templates.yaml").read_text())["missions"]}
@@ -42,6 +43,8 @@ def test_cultivation_rewards_and_frozen_migration_match(key, limit, books, wash,
     expected_mission.update(curve_rebalance_299.MISSION_UPDATES.get(key, {}))
     expected_mission.update(plan_a_302.MISSION_UPDATES.get(key, {}))
     expected_mission.update(counter_troops_310.MISSION_UPDATES.get(key, {}))
+    if key in description_polish_377.MISSION_DESCRIPTION_UPDATES:
+        expected_mission["description"] = description_polish_377.MISSION_DESCRIPTION_UPDATES[key][1]
     actual_mission = {
         "is_defense": False,
         "probability_drop_table": {},
@@ -118,6 +121,9 @@ def test_cultivation_rewards_and_frozen_migration_match(key, limit, books, wash,
             group["chance"] = None
         return copied
 
+    polish_376 = import_module("gameplay.migrations.0376_polish_item_descriptions")
+    if chest_key in polish_376.ITEM_DESCRIPTION_UPDATES:
+        expected["description"] = polish_376.ITEM_DESCRIPTION_UPDATES[chest_key][1]
     assert _normalize_chest_defaults(defaults) == _normalize_chest_defaults(expected)
     assert not chest["tradeable"] and not chest["default_bound"]
     payload = chest["effect_payload"]
@@ -348,3 +354,28 @@ def test_difficulty_alignment_preserves_rewards_avatars_and_other_missions():
         assert ItemTemplate.objects.get(key=key).effect_payload == payload
     unrelated.refresh_from_db()
     assert unrelated.enemy_troops == {"archer": 123}
+
+
+@pytest.mark.django_db
+def test_cultivation_mission_description_migration_is_idempotent_and_reversible():
+    from django.apps import apps
+    from django.db import connection
+
+    from gameplay.models import MissionTemplate
+
+    schema = SimpleNamespace(connection=connection)
+    rules.create_cultivation_missions(apps, schema)
+    unrelated = MissionTemplate.objects.create(key="unrelated_story_mission", name="保留故事", description="原简介")
+
+    for _ in range(2):
+        description_polish_377.apply_cultivation_mission_descriptions(apps, schema)
+    for key, (_old_desc, new_desc) in description_polish_377.MISSION_DESCRIPTION_UPDATES.items():
+        assert MissionTemplate.objects.get(key=key).description == new_desc
+        assert MISSIONS[key]["description"] == new_desc
+
+    description_polish_377.revert_cultivation_mission_descriptions(apps, schema)
+    for key, (old_desc, _new_desc) in description_polish_377.MISSION_DESCRIPTION_UPDATES.items():
+        assert MissionTemplate.objects.get(key=key).description == old_desc
+
+    unrelated.refresh_from_db()
+    assert unrelated.description == "原简介"

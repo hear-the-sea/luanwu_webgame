@@ -4,7 +4,7 @@
 items:
   - key: fengshen_equipment_box
     name: 封神装备箱
-    description: 封榜天门中截取的天命宝匣，封着碧游宫、玉虚宫与太清道统的遗宝。打开后可随机获得一件封神遗宝。
+    description: 自封榜天门截下的一方仙匣，封着阐截二教与太清一脉散落人间的遗宝。启匣即可随机得一件封神奇珍。
     effect_type: loot_box
     category: chest_supply
     subcategory: mission_chest
@@ -36,7 +36,7 @@ items:
 
   - key: huashan_wulin_chest
     name: 武林宝箱
-    description: 华山绝巅论剑留下的武林秘匣，打开后可从历代名器与奇珍中随机获得一件装备或器械图纸。
+    description: 华山绝顶论剑后留下的秘匣，箱锁上还刻着半道剑痕。打开有机会收获历代江湖名器、稀世奇珍或巧匠图纸。
     effect_type: loot_box
     category: chest_supply
     subcategory: mission_chest
@@ -112,7 +112,7 @@ items:
 
   - key: mid_autumn_mooncake
     name: 月饼
-    description: 广寒宫试炼中获得的中秋月饼，使用后可获得银两、粮食、药品与经验道具，并有机会得到装备、技能书及其他常用物品。
+    description: 广寒宫出炉的桂花大月饼，掰开不仅满口生香，馅里还藏着银粮伤药与各式江湖惊喜——运气好的话，连神兵秘笈都能咬出来。
     effect_type: loot_box
     category: chest_supply
     subcategory: mission_chest
@@ -233,7 +233,7 @@ items:
 
   - key: civil_skill_book_box
     name: 文系技能宝箱
-    description: 从蛮族营帐中缴获的秘卷宝箱，打开后可随机获得一本蓝色或更高品质的文系技能书。
+    description: 从蛮族营帐里翻出的古旧书匣，里头藏着他们没看懂的文修秘卷。打开可随机得一本精妙文系秘术。
     effect_type: loot_box
     category: chest_supply
     subcategory: mission_chest
@@ -263,7 +263,7 @@ items:
 
   - key: passive_skill_book_box
     name: 被动技能宝箱
-    description: 垓下遗落的修行秘卷，打开随机获得一本被动技能书。
+    description: 垓下古战场散落的修行玉匣，收着历代高手压箱底的护身法门。打开可随机习得一本被动秘术。
     effect_type: loot_box
     category: chest_supply
     subcategory: mission_chest
@@ -293,7 +293,7 @@ items:
 
   - key: saiwai_equipment_box
     name: 塞外装备箱
-    description: 从单于败军辎重中缴获的塞外宝箱，打开后必定获得一件紫色或橙色装备。
+    description: 从单于败军辎重里截下的铁皮大箱，满是塞外沙场风霜气。开箱可得紫阶好物，更有机会翻出稀世橙装。
     effect_type: loot_box
     category: chest_supply
     subcategory: mission_chest
@@ -327,7 +327,7 @@ items:
 
   - key: work_chest_small
     name: 打工宝箱（小）
-    description: 打工获得的小型宝箱，打开后获得5000～10000银两，并有机会获得锻造材料、装备、技能书等物品。
+    description: 辛苦做工换来的小木箱，分量不大却沉甸甸的——拆开有工钱银两打底，还可能夹着边角料、兵器或几页秘籍。
     effect_type: loot_box
     category: chest_supply
     subcategory: guild_work_chest
@@ -406,7 +406,7 @@ items:
 
   - key: work_chest_medium
     name: 打工宝箱（中）
-    description: 打工获得的中型宝箱，打开后获得10000～20000银两及锻造材料，并有机会获得装备、技能书等物品。
+    description: 掌柜打赏的体面货箱，里头银两与匠材都挺扎实，走运的话还能顺手摸出趁手装备或秘术残卷。
     effect_type: loot_box
     category: chest_supply
     subcategory: guild_work_chest
@@ -508,7 +508,7 @@ items:
 
   - key: work_chest_large
     name: 打工宝箱（大）
-    description: 打工获得的大型宝箱，打开后获得20000～40000银两及锻造材料，并有机会获得春秋币、装备、技能书等物品。
+    description: 摸鱼是不可能拿到这口大箱的！里头塞满丰厚工钱与精良锻材，更有机会撞见春秋币、稀罕装备与高阶秘术。
     effect_type: loot_box
     category: chest_supply
     subcategory: guild_work_chest
@@ -637,7 +637,7 @@ items:
 
   - key: guild_guard_box_basic
     name: 帮会基础护院箱
-    description: 帮会军备库提供的基础护院装备箱，可开出招募低阶护院所需装备。
+    description: 帮会军备库领出的新丁行装箱，拆开是些朴实耐造的基础护院家什，足够替新招的弟兄凑齐一身行头。
     effect_type: loot_box
     category: chest_supply
     subcategory: guild_work_chest
@@ -669,7 +669,7 @@ items:
 
   - key: guild_guard_box_advanced
     name: 帮会进阶护院箱
-    description: 帮会军备库提供的进阶护院装备箱，可开出招募中阶护院所需装备。
+    description: 帮会军备库配发的进阶兵甲箱，里头备着中阶护院常用的趁手行装，比新丁货色硬气不少。
     effect_type: loot_box
     category: chest_supply
     subcategory: guild_work_chest
@@ -701,7 +701,7 @@ items:
 
   - key: guild_guard_box_elite
     name: 帮会精锐护院箱
-    description: 帮会军备库提供的精锐护院装备箱，可开出招募高阶护院所需装备。
+    description: 专供帮会精锐护院的军械木箱，皮甲钢靴样样齐整，是拉起一支硬茬子护院队的好帮手。
     effect_type: loot_box
     category: chest_supply
     subcategory: guild_work_chest
@@ -733,7 +733,7 @@ items:
 
   - key: guild_guard_box_refined
     name: 帮会精制护院箱
-    description: 帮会军备库提供的精制护院装备箱，偏向高阶护院招募装备。
+    description: 军备库里悉心封存的精制兵匣，装的都是高阶护院梦寐以求的上等行装，开出一件便省去不少操劳。
     effect_type: loot_box
     category: chest_supply
     subcategory: guild_work_chest
@@ -765,7 +765,7 @@ items:
 
   - key: guild_guard_box_master
     name: 帮会宗师护院匣
-    description: 军备库的压箱底，打开随机获得一件绿色护院装备。
+    description: 帮会军备库的压箱底尖货，锁头都擦得发亮，打开随机可得一件上等护院装备。
     effect_type: loot_box
     category: chest_supply
     subcategory: guild_work_chest
@@ -795,7 +795,7 @@ items:
 
   - key: guild_skill_book_box_green
     name: 帮会初级技能书箱
-    description: 帮会藏书阁整理的初级技能书箱，可开出一本绿色技能书。
+    description: 帮会藏书阁角落里抄录整理的入门书匣，虽不算绝世孤本，拿去给门客打底练手正合适。
     effect_type: loot_box
     category: chest_supply
     subcategory: guild_work_chest
@@ -825,7 +825,7 @@ items:
 
   - key: guild_skill_book_box_blue
     name: 帮会中级技能书箱
-    description: 帮会藏书阁整理的蓝紫技能书箱，随机获得1本技能书（蓝色技能书85%、常规紫色技能书15%）。
+    description: 帮会藏书阁二层锁着的精装书匣，多为江湖成名绝技，运气好时还能翻出一本罕见紫阶秘术。
     effect_type: loot_box
     category: chest_supply
     subcategory: guild_work_chest
@@ -869,7 +869,7 @@ items:
 
   - key: guild_skill_book_box_purple
     name: 帮会高级技能书箱
-    description: 必得1本常规紫色技能书，不再开出蓝色技能书。
+    description: 藏书阁顶层供奉的高阶秘匣，里头绝无凡品，启封便能请出一本紫阶江湖秘术。
     effect_type: loot_box
     category: chest_supply
     subcategory: guild_work_chest
@@ -897,7 +897,7 @@ items:
 
   - key: guild_skill_book_box_refined
     name: 帮会精研技能书箱
-    description: 帮会精研秘籍，随机获得1本紫色技能书（常规紫色技能书90%、帮会毕业紫色技能书10%）。
+    description: 帮中长老合力校注的精研书匣，开匣即得紫阶秘术，更有机会撞见帮会秘传的稀世绝学。
     effect_type: loot_box
     category: chest_supply
     subcategory: guild_work_chest
@@ -933,7 +933,7 @@ items:
 
   - key: guild_skill_book_box_master
     name: 帮会宗师技能秘匣
-    description: 帮会宗师秘藏，随机获得1本紫色技能书（常规紫色技能书75%、帮会毕业紫色技能书25%）。
+    description: 历代帮主秘藏于暗格中的宗师书匣，不仅篇篇皆为紫阶秘术，开出稀世压箱绝学的机缘更是高出一截。
     effect_type: loot_box
     category: chest_supply
     subcategory: guild_work_chest
@@ -969,7 +969,7 @@ items:
 
   - key: guild_gear_box_green
     name: 帮会绿装箱
-    description: 帮会锻造坊打造的基础装备箱，可开出一件绿色装备。
+    description: 帮会铁匠新出炉的绿阶军备箱，还带着炭火余温，打开可得一件结实耐用的绿色装备。
     effect_type: loot_box
     category: chest_supply
     subcategory: guild_work_chest
@@ -1001,7 +1001,7 @@ items:
 
   - key: guild_gear_box_blue
     name: 帮会蓝装箱
-    description: 帮会锻造坊打造的蓝紫装备箱，随机获得1件装备，非套装蓝装概率85%、非套装紫装概率15%；不含套装成品、锻造图纸、任务专属和收集兑换装备。
+    description: 帮会锻造坊精心淬炼的兵甲箱，多为精良蓝装，偶有大师手笔混入其中，运气好便能开出一件稀罕紫装。
     effect_type: loot_box
     category: chest_supply
     subcategory: guild_work_chest
@@ -1049,7 +1049,7 @@ items:
 
   - key: guild_gear_box_purple
     name: 帮会紫装箱
-    description: 帮会锻造坊打造的高阶装备箱，可开出一件非套装紫色装备。
+    description: 帮会匠师压阵打造的紫阶宝匣，开箱即得一件成色十足的江湖紫装，拿出手绝不丢份。
     effect_type: loot_box
     category: chest_supply
     subcategory: guild_work_chest
@@ -1081,7 +1081,7 @@ items:
 
   - key: guild_gear_box_refined_purple
     name: 帮会精铸装备箱
-    description: 随机获得1件装备，非套装紫装概率95%、帮会橙装（金丝软甲/神行靴/盘龙棍）概率5%；不含套装成品、任务专属和收集兑换装备。
+    description: 炉火纯青时封匣的精铸宝盒，内藏各路名门紫装，更有机会开出帮会秘藏的传说橙装。
     effect_type: loot_box
     category: chest_supply
     subcategory: guild_work_chest
@@ -1119,7 +1119,7 @@ items:
 
   - key: guild_gear_box_master
     name: 帮会宗师秘匣
-    description: 随机获得1件装备，非套装紫装概率85%、帮会橙装（金丝软甲/神行靴/盘龙棍）概率15%；不含套装成品、任务专属和收集兑换装备。
+    description: 帮会大匠毕生心血凝成的宗师秘匣，不仅保底紫阶名器，更藏着颇高机缘开出镇帮传说橙装。
     effect_type: loot_box
     category: chest_supply
     subcategory: guild_work_chest
@@ -1157,7 +1157,7 @@ items:
 
   - key: guild_mechanism_blueprint_box_1
     name: 帮会机关兽图纸宝箱·初阶
-    description: 打开后随机获得一张绿色机关兽图纸。
+    description: 帮会木工坊随手卷起的初阶图筒，拆开可得一张绿色机关兽图纸，权当给巧匠练手。
     effect_type: loot_box
     category: chest_supply
     subcategory: guild_work_chest
@@ -1180,7 +1180,7 @@ items:
 
   - key: guild_mechanism_blueprint_box_2
     name: 帮会机关兽图纸宝箱·进阶
-    description: 打开后有90%概率获得一张绿色机关兽图纸，10%概率获得一张蓝色机关兽图纸。
+    description: 墨迹工整的进阶机关图匣，多收着精巧绿图，偶尔也会夹带一张罕见的蓝阶机关兽图纸。
     effect_type: loot_box
     category: chest_supply
     subcategory: guild_work_chest
@@ -1213,7 +1213,7 @@ items:
 
   - key: guild_mechanism_blueprint_box_3
     name: 帮会机关兽图纸宝箱·精锐
-    description: 打开后有90%概率获得一张蓝色机关兽图纸，10%概率获得一张紫色机关兽图纸。
+    description: 锁扣繁复的精锐机关匣，内藏蓝阶机关构造图，若有机缘还能翻出紫阶奇巧图纸。
     effect_type: loot_box
     category: chest_supply
     subcategory: guild_work_chest
@@ -1252,7 +1252,7 @@ items:
 
   - key: guild_mechanism_blueprint_box_4
     name: 帮会机关兽图纸宝箱·珍藏
-    description: 打开后随机获得一张紫色机关兽图纸。
+    description: 帮会墨门长老珍藏的机关秘筒，启封可得一张构思绝妙的紫色机关兽图纸。
     effect_type: loot_box
     category: chest_supply
     subcategory: guild_work_chest
@@ -1281,7 +1281,7 @@ items:
 
   - key: guild_mechanism_blueprint_box_5
     name: 帮会机关兽图纸宝箱·宗师
-    description: 打开后有90%概率获得一张紫色机关兽图纸，10%概率获得一张橙色机关兽图纸。
+    description: 刻有鲁班墨印的宗师级机关秘匣，常藏紫阶神工图纸，更有机会一睹传世橙色机关兽图谱。
     effect_type: loot_box
     category: chest_supply
     subcategory: guild_work_chest
@@ -1316,7 +1316,7 @@ items:
 
   - key: arena_trial_relic_chest
     name: 演武玄境秘匣
-    description: 演武秘境高阶试炼的珍藏秘匣，开启必得一件玄门奇珍或养成珍材，有12%概率直接获得太虚帝冠、长生剑、无极行靴或踏天靴。
+    description: 自演武玄境深处请出的仙家秘匣，云纹封印犹带灵气。开启可得修行珍材，更有机会直接请出太虚遗宝等稀世橙装。
     effect_type: loot_box
     category: chest_supply
     subcategory: mission_chest
@@ -1367,7 +1367,7 @@ items:
 
   - key: guild_boss_relic_chest
     name: 黑风秘藏匣
-    description: 帮会周常讨伐的功勋宝匣，开启必得一件江湖名器或养成珍材，有12%概率直接获得盘龙棍、神行靴或金丝软甲。
+    description: 踏平黑风寨后抬回来的功勋铁匣，满是绿林豪客攒下的家底。开箱可得珍稀奇材，更有机会直接摸出传说橙装。
     effect_type: loot_box
     category: chest_supply
     subcategory: mission_chest
@@ -1415,7 +1415,7 @@ items:
 
   - key: auction_ancient_relic_chest
     name: 上古瑞兽奇珍匣
-    description: 维克里拍卖行特供的上古宝匣，开启必得麒麟、青鸾或周天星盘之一。
+    description: 拍卖行压轴呈上的上古宝匣，匣盖未启已隐有祥云流转。开匣必得上古瑞兽或观星至宝一件，绝不空手而归。
     effect_type: loot_box
     category: chest_supply
     subcategory: mission_chest

@@ -4,7 +4,7 @@
 items:
   - key: blueprint_xiaoweitoukie
     name: 校尉头盔图纸
-    description: 军中校尉制式头盔的锻造图，持有后方可在铁匠铺合成校尉头盔，且每次合成都会消耗1张。
+    description: 军械司流出的校尉盔制式样图，墨线工整，连盔顶龙纹的錾刻分寸都标得清清楚楚。带去铁匠铺可照图打造校尉头盔（每次消耗1张）。
     effect_type: tool
     category: blueprint_fragment
     subcategory: forge_blueprint
@@ -17,7 +17,7 @@ items:
 
   - key: blueprint_xiaoweikaijia
     name: 校尉铠甲图纸
-    description: 军中校尉制式铠甲的锻造图，持有后方可在铁匠铺合成校尉铠甲，且每次合成都会消耗1张。
+    description: 边军甲坊的秘传裁甲图，纸角还盖着军需官的朱砂印。带去铁匠铺可照图打造校尉铠甲（每次消耗1张）。
     effect_type: tool
     category: blueprint_fragment
     subcategory: forge_blueprint
@@ -30,7 +30,7 @@ items:
 
   - key: blueprint_xiaoweichangxue
     name: 校尉长靴图纸
-    description: 军中校尉制式长靴的锻造图，持有后方可在铁匠铺合成校尉长靴，且每次合成都会消耗1张。
+    description: 详绘军中长靴版型与护胫甲片的工图，据说老鞋匠看一眼就能哼出军歌。带去铁匠铺可照图打造校尉长靴（每次消耗1张）。
     effect_type: tool
     category: blueprint_fragment
     subcategory: forge_blueprint
@@ -43,7 +43,7 @@ items:
 
   - key: blueprint_xiaoweichangjian
     name: 校尉长剑图纸
-    description: 军中校尉制式长剑的锻造图，持有后方可在铁匠铺合成校尉长剑，且每次合成都会消耗1张。
+    description: 记着淬火火候与剑脊开槽法门的军剑图谱，字迹刚劲如刀劈斧凿。带去铁匠铺可照图打造校尉长剑（每次消耗1张）。
     effect_type: tool
     category: blueprint_fragment
     subcategory: forge_blueprint
@@ -56,7 +56,7 @@ items:
 
   - key: blueprint_qinglongkui
     name: 青龙盔图纸
-    description: 四象套装头盔部件的铸造图，持有后方可在铁匠铺合成青龙盔，且每次合成都会消耗1张。
+    description: 自东方青龙庙摹下的古盔图样，眉间一笔龙角画得活灵活现。带去铁匠铺可照图铸造青龙盔（每次消耗1张）。
     effect_type: tool
     category: blueprint_fragment
     subcategory: forge_blueprint
@@ -69,7 +69,7 @@ items:
 
   - key: blueprint_qinglongjia
     name: 青龙甲图纸
-    description: 四象套装护甲部件的铸造图，持有后方可在铁匠铺合成青龙甲，且每次合成都会消耗1张。
+    description: 绘满龙鳞叠甲巧思的旧卷，展开时仿佛能嗅到古炉烟火气。带去铁匠铺可照图铸造青龙甲（每次消耗1张）。
     effect_type: tool
     category: blueprint_fragment
     subcategory: forge_blueprint
@@ -82,7 +82,7 @@ items:
 
   - key: blueprint_qinglongxue
     name: 青龙靴图纸
-    description: 四象套装战靴部件的铸造图，持有后方可在铁匠铺合成青龙靴，且每次合成都会消耗1张。
+    description: 描有云纹青龙步履形制的秘图，靴底暗藏借力巧思。带去铁匠铺可照图铸造青龙靴（每次消耗1张）。
     effect_type: tool
     category: blueprint_fragment
     subcategory: forge_blueprint
@@ -95,7 +95,7 @@ items:
 
   - key: blueprint_qinglongdao
     name: 青龙刀图纸
-    description: 四象套装武器部件的铸造图，持有后方可在铁匠铺合成青龙刀，且每次合成都会消耗1张。
+    description: 青龙堂压箱底的铸刀残谱，批注里反复叮嘱“开刃必借三更寒水”。带去铁匠铺可照图铸造青龙刀（每次消耗1张）。
     effect_type: tool
     category: blueprint_fragment
     subcategory: forge_blueprint
@@ -108,7 +108,7 @@ items:
 
   - key: blueprint_huxianpao
     name: 狐仙袍图纸
-    description: 狐仙套装法袍的织炼图，持有后方可在铁匠铺合成狐仙袍，且每次合成都会消耗1张。
+    description: 涂山遗落的织炼花样子，淡淡带着一股梅花脂粉香，普通裁缝可不敢接这活儿。带去铁匠铺可照图织炼狐仙袍（每次消耗1张）。
     effect_type: tool
     category: blueprint_fragment
     subcategory: forge_blueprint
@@ -121,7 +121,7 @@ items:
 
   - key: blueprint_huxianxie
     name: 狐仙鞋图纸
-    description: 狐仙套装战鞋的织炼图，持有后方可在铁匠铺合成狐仙鞋，且每次合成都会消耗1张。
+    description: 画着纤巧狐步绣履的秘卷，细看针脚走线竟暗合奇门步法。带去铁匠铺可照图织炼狐仙鞋（每次消耗1张）。
     effect_type: tool
     category: blueprint_fragment
     subcategory: forge_blueprint
@@ -134,7 +134,7 @@ items:
 
   - key: blueprint_huxianjian
     name: 狐仙剑图纸
-    description: 狐仙套装宝剑的铸造图，持有后方可在铁匠铺合成狐仙剑，且每次合成都会消耗1张。
+    description: 轻灵如柳叶的宝剑图谱，空白处还题着半句涂山小诗。带去铁匠铺可照图铸造狐仙剑（每次消耗1张）。
     effect_type: tool
     category: blueprint_fragment
     subcategory: forge_blueprint
@@ -147,7 +147,7 @@ items:
 
   - key: blueprint_qilinkui
     name: 麒麟盔图纸
-    description: 麒麟套装头盔部件的铸造图，持有后方可在铁匠铺合成麒麟盔，且每次合成都会消耗1张。
+    description: 昔年御前大匠手绘的麒麟盔图样，金粉勾勒的瑞兽眉眼威风凛凛。带去铁匠铺可照图铸造麒麟盔（每次消耗1张）。
     effect_type: tool
     category: blueprint_fragment
     subcategory: forge_blueprint
@@ -160,7 +160,7 @@ items:
 
   - key: blueprint_qilinjia
     name: 麒麟甲图纸
-    description: 麒麟套装护甲部件的铸造图，持有后方可在铁匠铺合成麒麟甲，且每次合成都会消耗1张。
+    description: 详载麒麟卫重甲鳞片咬合秘技的图卷，单看线条便觉气度森严。带去铁匠铺可照图铸造麒麟甲（每次消耗1张）。
     effect_type: tool
     category: blueprint_fragment
     subcategory: forge_blueprint
@@ -173,7 +173,7 @@ items:
 
   - key: blueprint_qilinxue
     name: 麒麟靴图纸
-    description: 麒麟套装战靴部件的铸造图，持有后方可在铁匠铺合成麒麟靴，且每次合成都会消耗1张。
+    description: 按瑞兽踏云之势拟就的战靴图谱，兼顾护胫与步履轻捷。带去铁匠铺可照图铸造麒麟靴（每次消耗1张）。
     effect_type: tool
     category: blueprint_fragment
     subcategory: forge_blueprint
@@ -186,7 +186,7 @@ items:
 
   - key: blueprint_qilindao
     name: 麒麟刀图纸
-    description: 麒麟套装武器部件的铸造图，持有后方可在铁匠铺合成麒麟刀，且每次合成都会消耗1张。
+    description: 麒麟卫统领佩刀的秘传铸图，刀柄吞口处的瑞兽雕工最为考究。带去铁匠铺可照图铸造麒麟刀（每次消耗1张）。
     effect_type: tool
     category: blueprint_fragment
     subcategory: forge_blueprint
@@ -199,7 +199,7 @@ items:
 
   - key: blueprint_xuanwukui
     name: 玄武盔图纸
-    description: 玄武套装头盔部件的铸造图，持有后方可在铁匠铺合成玄武盔，且每次合成都会消耗1张。
+    description: 玄武山庄秘藏的龟纹重盔铸图，讲究圆融卸力、百击不裂。带去铁匠铺可照图铸造玄武盔（每次消耗1张）。
     effect_type: tool
     category: blueprint_fragment
     subcategory: forge_blueprint
@@ -212,7 +212,7 @@ items:
 
   - key: blueprint_xuanwujia
     name: 玄武甲图纸
-    description: 玄武套装护甲部件的铸造图，持有后方可在铁匠铺合成玄武甲，且每次合成都会消耗1张。
+    description: 绘着龟甲蛇鳞双层护心法的古谱，边角已被历代铁匠翻得毛边。带去铁匠铺可照图铸造玄武甲（每次消耗1张）。
     effect_type: tool
     category: blueprint_fragment
     subcategory: forge_blueprint
@@ -225,7 +225,7 @@ items:
 
   - key: blueprint_xuanwuxue
     name: 玄武靴图纸
-    description: 玄武套装战靴部件的铸造图，持有后方可在铁匠铺合成玄武靴，且每次合成都会消耗1张。
+    description: 图上细标玄武阵纹步底，号称穿上后站如磐石、稳若泰山。带去铁匠铺可照图铸造玄武靴（每次消耗1张）。
     effect_type: tool
     category: blueprint_fragment
     subcategory: forge_blueprint
@@ -238,7 +238,7 @@ items:
 
   - key: blueprint_xuanwuchui
     name: 玄武锤图纸
-    description: 玄武套装武器部件的铸造图，持有后方可在铁匠铺合成玄武锤，且每次合成都会消耗1张。
+    description: 沉甸甸的重锤铸造图，光看配重标注就让学徒直呼胳膊酸。带去铁匠铺可照图铸造玄武锤（每次消耗1张）。
     effect_type: tool
     category: blueprint_fragment
     subcategory: forge_blueprint
@@ -251,7 +251,7 @@ items:
 
   - key: blueprint_fenglingguan
     name: 凤翎冠图纸
-    description: 凤翎套装头部部件的锻制图，持有后方可在铁匠铺合成凤翎冠，且每次合成都会消耗1张。
+    description: 宫廷尚服局流出的金丝华冠图样，凤尾舒展的弧度极尽华贵。带去铁匠铺可照图锻制凤翎冠（每次消耗1张）。
     effect_type: tool
     category: blueprint_fragment
     subcategory: forge_blueprint
@@ -264,7 +264,7 @@ items:
 
   - key: blueprint_fenglingshan
     name: 凤翎扇图纸
-    description: 凤翎套装武器部件的锻制图，持有后方可在铁匠铺合成凤翎扇，且每次合成都会消耗1张。
+    description: 记着精钢扇骨与凤羽嵌接秘法的雅图，文雅里暗藏杀机。带去铁匠铺可照图锻制凤翎扇（每次消耗1张）。
     effect_type: tool
     category: blueprint_fragment
     subcategory: forge_blueprint
@@ -277,7 +277,7 @@ items:
 
   - key: blueprint_fenghuangyu
     name: 凤凰羽图纸
-    description: 凤翎套装饰品部件的锻制图，持有后方可在铁匠铺合成凤凰羽，且每次合成都会消耗1张。
+    description: 勾勒流火金红羽饰的秘制图谱，据传需借赤炭微火方能留住灵光。带去铁匠铺可照图锻制凤凰羽（每次消耗1张）。
     effect_type: tool
     category: blueprint_fragment
     subcategory: forge_blueprint
@@ -290,7 +290,7 @@ items:
 
   - key: blueprint_xiaoxingjiguanshu
     name: 小型机关鼠图纸
-    description: 小型机关鼠的构造图，持有后方可在铁匠铺合成小型机关鼠，且每次合成都会消耗1张。
+    description: 鲁班传人练手时画下的草图，画满了铜须、发条与小齿轮，看着就想拧两圈。带去铁匠铺可照图组装小型机关鼠（每次消耗1张）。
     effect_type: tool
     category: blueprint_fragment
     subcategory: forge_blueprint
@@ -303,7 +303,7 @@ items:
 
   - key: blueprint_tongchanjiguan
     name: 铜蝉机关图纸
-    description: 铜蝉机关的构造图，持有后方可在铁匠铺合成铜蝉机关，且每次合成都会消耗1张。
+    description: 墨家旧纸上细绘的鸣蝉构型，连铜翼振翅几分能传声数里都写得明明白白。带去铁匠铺可照图打造铜蝉机关（每次消耗1张）。
     effect_type: tool
     category: blueprint_fragment
     subcategory: forge_blueprint
@@ -316,7 +316,7 @@ items:
 
   - key: blueprint_jixiemao
     name: 机械猫图纸
-    description: 机械猫的锻造图，持有后方可在铁匠铺合成机械猫，且每次合成都会消耗1张。
+    description: 乔家村巧匠口耳相传的“钟离猫”图谱，旁注一行小字：“切记锁紧房门，谨防偷跑。”带去铁匠铺可照图打造机械猫（每次消耗1张）。
     effect_type: tool
     category: blueprint_fragment
     subcategory: forge_blueprint
@@ -329,7 +329,7 @@ items:
 
   - key: blueprint_jiguanchuniao
     name: 机关雏鸟图纸
-    description: 机关雏鸟的锻造图，持有后方可在铁匠铺合成机关雏鸟，且每次合成都会消耗1张。
+    description: 江家堡管家之子留下的木鸟构图，翼展轻巧，号称能避箭矢穿云送信。带去铁匠铺可照图打造机关雏鸟（每次消耗1张）。
     effect_type: tool
     category: blueprint_fragment
     subcategory: forge_blueprint
@@ -342,7 +342,7 @@ items:
 
   - key: blueprint_kuileimuren
     name: 傀儡木人图纸
-    description: 傀儡木人的锻造图，持有后方可在铁匠铺合成傀儡木人，且每次合成都会消耗1张。
+    description: 关节标注密密麻麻的木偶机关图，适合初涉傀儡术的匠人照猫画虎。带去铁匠铺可照图打造傀儡木人（每次消耗1张）。
     effect_type: tool
     category: blueprint_fragment
     subcategory: forge_blueprint
@@ -355,7 +355,7 @@ items:
 
   - key: blueprint_qingji
     name: 庆忌图纸
-    description: 庆忌的锻造图，持有后方可在铁匠铺合成庆忌，且每次合成都会消耗1张。
+    description: 依古志异闻绘成的袖珍人马机括图，黄衣黄盖寸许小人，奇思妙想令人拍案。带去铁匠铺可照图打造庆忌（每次消耗1张）。
     effect_type: tool
     category: blueprint_fragment
     subcategory: forge_blueprint
@@ -368,7 +368,7 @@ items:
 
   - key: blueprint_jiguanniu
     name: 机关牛图纸
-    description: 机关牛的锻造图，持有后方可在铁匠铺合成机关牛，且每次合成都会消耗1张。
+    description: 九峰村木匠赵牛连夜画出的改装图，把耕田木牛加满厚甲利刃，硬核得很。带去铁匠铺可照图打造机关牛（每次消耗1张）。
     effect_type: tool
     category: blueprint_fragment
     subcategory: forge_blueprint
@@ -381,7 +381,7 @@ items:
 
   - key: blueprint_taotieding
     name: 饕餮鼎图纸
-    description: 饕餮鼎的铸造图，持有后方可在铁匠铺合成饕餮鼎，且每次合成都会消耗1张。
+    description: 拓自雪山洞天的古鼎铸图，饕餮纹路狰狞古朴，内藏奇门机簧。带去铁匠铺可照图铸造饕餮鼎（每次消耗1张）。
     effect_type: tool
     category: blueprint_fragment
     subcategory: forge_blueprint
@@ -394,7 +394,7 @@ items:
 
   - key: blueprint_jiguanxiong
     name: 机关熊图纸
-    description: 机关熊的铸造图，持有后方可在铁匠铺合成机关熊，且每次合成都会消耗1张。
+    description: 杜府比武招亲时震惊四座的铸熊秘图，满纸皆是重型齿轮与巨力杠杆。带去铁匠铺可照图铸造机关熊（每次消耗1张）。
     effect_type: tool
     category: blueprint_fragment
     subcategory: forge_blueprint
@@ -407,7 +407,7 @@ items:
 
   - key: blueprint_muniuliuma
     name: 木牛流马图纸
-    description: 木牛流马的铸造图，持有后方可在铁匠铺合成木牛流马，且每次合成都会消耗1张。
+    description: 相传录自蜀汉军营的运粮神工图，腹中暗枢精妙绝伦，令后世匠师叹为观止。带去铁匠铺可照图打造木牛流马（每次消耗1张）。
     effect_type: tool
     category: blueprint_fragment
     subcategory: forge_blueprint
@@ -420,7 +420,7 @@ items:
 
   - key: blueprint_kuileiren
     name: 傀儡人图纸
-    description: 傀儡人的铸造图，持有后方可在铁匠铺合成傀儡人，且每次合成都会消耗1张。
+    description: 兼具机括与符纹的高阶傀儡秘谱，拼成之后进退有度，几能乱真。带去铁匠铺可照图打造傀儡人（每次消耗1张）。
     effect_type: tool
     category: blueprint_fragment
     subcategory: forge_blueprint
@@ -433,7 +433,7 @@ items:
 
   - key: blueprint_xuanwujigui
     name: 玄武机龟图纸
-    description: 玄武机龟的铸造图，持有后方可在铁匠铺合成玄武机龟，且每次合成都会消耗1张。
+    description: 龟甲上刻满北方星宿与重型机括的秘卷，光看图纸便知造出来有多抗揍。带去铁匠铺可照图铸造玄武机龟（每次消耗1张）。
     effect_type: tool
     category: blueprint_fragment
     subcategory: forge_blueprint
@@ -446,7 +446,7 @@ items:
 
   - key: blueprint_feiyuan
     name: 飞鸢图纸
-    description: 飞鸢的锻造图，持有后方可在铁匠铺合成飞鸢，且每次合成都会消耗1张。
+    description: 墨子三年削木成鸢的传世绝图，每一处榫卯都算尽了风势流向。带去铁匠铺可照图打造飞鸢（每次消耗1张）。
     effect_type: tool
     category: blueprint_fragment
     subcategory: forge_blueprint
@@ -459,7 +459,7 @@ items:
 
   - key: blueprint_chixiaojifeng
     name: 赤霄机凤图纸
-    description: 赤霄机凤的锻造图，持有后方可在铁匠铺合成赤霄机凤，且每次合成都会消耗1张。
+    description: 仿朱雀凌空之姿绘就的赤铜神工图，羽片层叠如朝霞，乃是机关术巅峰奇想。带去铁匠铺可照图打造赤霄机凤（每次消耗1张）。
     effect_type: tool
     category: blueprint_fragment
     subcategory: forge_blueprint
@@ -472,7 +472,7 @@ items:
 
   - key: blueprint_mojiajiguanren
     name: 墨家机关人图纸
-    description: 墨家机关人的锻造图，持有后方可在铁匠铺合成墨家机关人，且每次合成都会消耗1张。
+    description: 墨家巨子封存的镇派秘图，百道机括环环相扣，常人多看两眼都会头晕。带去铁匠铺可照图打造墨家机关人（每次消耗1张）。
     effect_type: tool
     category: blueprint_fragment
     subcategory: forge_blueprint
@@ -485,7 +485,7 @@ items:
 
   - key: blueprint_chiyoujia
     name: 蚩尤甲图纸
-    description: 蚩尤甲锻造图，锻造技达到10级后，可在铁匠铺消耗七种北斗铠甲各一件与本图纸，合成一件蚩尤甲。
+    description: 以朱砂绘在兽皮上的兵主重甲秘图，煞气逼人。锻造技达10级后，可在铁匠铺齐聚北斗七星甲各一件与本图，熔铸神甲「蚩尤甲」。
     effect_type: tool
     category: blueprint_fragment
     subcategory: forge_blueprint

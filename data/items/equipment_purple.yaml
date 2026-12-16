@@ -4,7 +4,7 @@
 items:
   - key: equip_qilinkui
     name: 麒麟盔
-    description: 仿麒麟头颅锻造，相传是某位开国将军的传家之宝。
+    description: 仿瑞兽麒麟首铸成的紫金重盔，双角威仪森然，昔年开国元勋戴它点兵，三军无不肃然。
     effect_type: equip_helmet
     category: equipment
     subcategory: equip_helmet
@@ -30,7 +30,7 @@ items:
 
   - key: equip_fenglingguan
     name: 凤翎冠
-    description: 以凤凰翎羽点缀的华冠，曾是后宫贵妃所赐之物。
+    description: 以金丝缀满凤凰赤翎的华贵宝冠，流苏轻摇间霞光四溢，举手投足尽是倾城气韵。
     effect_type: equip_helmet
     category: equipment
     subcategory: equip_helmet
@@ -98,7 +98,7 @@ items:
 
   - key: equip_pojunkui
     name: 破军盔
-    description: 破军星位所铸，据传戴者必成一方悍将。
+    description: 依破军星象淬火铸成的猛将战盔，盔额煞气内敛，戴上它便只想着横扫千军。
     effect_type: equip_helmet
     category: equipment
     subcategory: equip_helmet
@@ -117,7 +117,7 @@ items:
 
   - key: equip_tianjiguan
     name: 天机冠
-    description: 以天机门秘法打造，冠中暗藏机括，可察天象变化。
+    description: 天机门秘制道冠，冠内藏着精巧微枢，据说戴久了连明日阴晴都能掐指算个八九不离十。
     effect_type: equip_helmet
     category: equipment
     subcategory: equip_helmet
@@ -161,7 +161,7 @@ items:
 
   - key: equip_qilinjia
     name: 麒麟甲
-    description: 仿麒麟鳞甲锻造，相传曾是某位麒麟卫统领的战甲。
+    description: 细鳞密布的麒麟卫统领重铠，日光斜照时隐现紫金瑞芒，威风与防护俱属上乘。
     effect_type: equip_armor
     category: equipment
     subcategory: equip_armor
@@ -229,7 +229,7 @@ items:
 
   - key: equip_pojunzhanjia
     name: 破军战甲
-    description: 破军星君法相所铸，据传曾助某位将军连破七城。
+    description: 以破军星君法相为型锻成的战甲，曾随悍将连破七城，甲面上犹留箭镞擦出的功勋旧痕。
     effect_type: equip_armor
     category: equipment
     subcategory: equip_armor
@@ -266,7 +266,7 @@ items:
 
   - key: equip_tianshukaijia
     name: 天枢铠甲
-    description: 逐鹿战场流传的北斗七星铠甲之一。厚实甲叶护住要害，偏重生命与正面承伤。
+    description: 逐鹿古战场上流传的北斗七星甲之首。天枢主领星阵，甲叶厚实如磐，披挂上阵便如定海神针般屹立不摇。
     effect_type: equip_armor
     category: equipment
     subcategory: equip_armor
@@ -283,7 +283,7 @@ items:
 
   - key: equip_tianxuankaijia
     name: 天璇铠甲
-    description: 逐鹿战场流传的北斗七星铠甲之一。甲肩便于挥刃发力，偏重武力进攻。
+    description: 北斗七星甲之一，星纹炽烈如锋。肩甲斜削利于抡兵劈斩，穿在身上仿佛浑身战意都要破甲而出。
     effect_type: equip_armor
     category: equipment
     subcategory: equip_armor
@@ -301,7 +301,7 @@ items:
 
   - key: equip_tianjikaijia
     name: 天玑铠甲
-    description: 逐鹿战场流传的北斗七星铠甲之一。甲内刻有观星纹路，偏重智力与术法发挥。
+    description: 北斗七星甲之一，内衬细刻星象灵纹。披之如登高观星，灵台空明，奇谋妙术随心而动。
     effect_type: equip_armor
     category: equipment
     subcategory: equip_armor
@@ -319,7 +319,7 @@ items:
 
   - key: equip_yaoguangkaijia
     name: 摇光铠甲
-    description: 逐鹿战场流传的北斗七星铠甲之一。轻巧甲片随身舒展，偏重敏捷与抢先行动。
+    description: 北斗七星甲之一，取摇光星破军先登之意。甲片轻灵贴身，纵跃挪移如星火掠空，抢尽先手。
     effect_type: equip_armor
     category: equipment
     subcategory: equip_armor
@@ -337,7 +337,7 @@ items:
 
   - key: equip_tianquankaijia
     name: 天权铠甲
-    description: 逐鹿战场流传的北斗七星铠甲之一。层叠护甲环抱周身，偏重防御与稳守阵线。
+    description: 北斗七星甲之一，星象主衡与守。层叠玄甲环护周身，任凭敌阵千钧压顶也能稳守如城。
     effect_type: equip_armor
     category: equipment
     subcategory: equip_armor
@@ -354,7 +354,7 @@ items:
 
   - key: equip_yuhengkaijia
     name: 玉衡铠甲
-    description: 逐鹿战场流传的北斗七星铠甲之一。甲重分布均匀，武力、智力与防护兼顾。
+    description: 北斗七星甲之一，星位居北斗中枢，讲究文武兼济、攻守相衡。穿戴周正妥帖，全无偏颇之弊。
     effect_type: equip_armor
     category: equipment
     subcategory: equip_armor
@@ -372,7 +372,7 @@ items:
 
   - key: equip_kaiyangkaijia
     name: 开阳铠甲
-    description: 逐鹿战场流传的北斗七星铠甲之一。甲上星纹明亮，偏重运势并兼顾基本防护。
+    description: 北斗七星甲之一，甲面星辉流转生瑞。传言吉星高照之时披此战甲，总能在险象环生中逢凶化吉。
     effect_type: equip_armor
     category: equipment
     subcategory: equip_armor
@@ -416,7 +416,7 @@ items:
 
   - key: equip_qilinxue
     name: 麒麟靴
-    description: 仿麒麟蹄形锻造，相传是麒麟卫的标志装备。
+    description: 仿麒麟踏云之姿打造的紫金战靴，走起路来虎虎生风，乃是麒麟卫的招牌行装。
     effect_type: equip_shoes
     category: equipment
     subcategory: equip_shoes
@@ -504,7 +504,7 @@ items:
 
   - key: equip_liekongxue
     name: 裂空靴
-    description: 据传穿上可踏破虚空，是某位飞行高手的遗物。
+    description: 靴帮饰有银翼云纹，蹬地一纵竟带裂空风声，江湖人戏称连屋檐上的野猫都追不上它。
     effect_type: equip_shoes
     category: equipment
     subcategory: equip_shoes
@@ -567,7 +567,7 @@ items:
 
   - key: equip_qilindao
     name: 麒麟刀
-    description: 刀柄雕有麒麟头颅，是麒麟卫统领的佩刀。
+    description: 刀柄吞口雕着昂首麒麟，刀背厚实、刃口如雪，挥斩间大有斩断乱世烽烟之势。
     effect_type: equip_weapon
     category: equipment
     subcategory: equip_weapon
@@ -618,7 +618,7 @@ items:
 
   - key: equip_fenglingshan
     name: 凤翎扇
-    description: 以凤凰翎羽装饰的雅扇，传说是某位宫廷术士的遗物。
+    description: 以赤金凤羽织就扇面的奇门宝扇，轻摇一阵香风，重挥却能卷起漫天烈焰寒芒。
     effect_type: equip_weapon
     category: equipment
     subcategory: equip_weapon
@@ -698,7 +698,7 @@ items:
 
   - key: equip_pojunji
     name: 破军戟
-    description: 以破军星位锻造的神戟，据传持有者必成一方悍将。
+    description: 破军星位淬炼而成的长戟，寒芒吐吞如龙蛇，持之冲阵，大有万夫莫开之勇。
     effect_type: equip_weapon
     category: equipment
     subcategory: equip_weapon
@@ -788,7 +788,7 @@ items:
 
   - key: equip_yuxiao
     name: 玉箫
-    description: 以昆仑玉雕刻的乐器，相传是某位琴魔的心爱之物。
+    description: 昆仑碧玉雕成的长箫，吹奏时既能奏出碧海潮生般的清雅仙音，亦能点穴制敌于无形。
     effect_type: equip_weapon
     category: equipment
     subcategory: equip_weapon
@@ -841,7 +841,7 @@ items:
 
   - key: equip_yuanyangdao
     name: 鸳鸯刀
-    description: 成双成对的鸳鸯刀，相传是某对侠侣的定情之物。
+    description: 一长一短、形影相随的传奇双刀，刀身暗刻“仁者无敌”四字，传言藏着武林最大的秘密。
     effect_type: equip_weapon
     category: equipment
     subcategory: equip_weapon
@@ -877,7 +877,7 @@ items:
 
   - key: equip_wuqiaojian
     name: 乌鞘剑
-    description: 剑入乌木鞘中，剑身雪亮如霜，来历不详。
+    description: 藏于朴素乌木鞘中的奇剑，平日毫不显眼，拔鞘瞬间却雪亮如冰霜映月，令人胆寒。
     effect_type: equip_weapon
     category: equipment
     subcategory: equip_weapon
@@ -895,7 +895,7 @@ items:
 
   - key: equip_biyudao
     name: 碧玉刀
-    description: 刀柄以碧玉雕成，据传是某位富家公子的佩刀。
+    description: 刀柄镶满翠绿七星碧玉，华贵得像富家公子的玩物，偏生讲的是个诚实与奇缘的江湖传奇。
     effect_type: equip_weapon
     category: equipment
     subcategory: equip_weapon
@@ -914,7 +914,7 @@ items:
 
   - key: equip_libiegou
     name: 离别钩
-    description: 钩刃形如弯月，传说是某位浪子临别时所铸，寄托离情。
+    description: 钩刃如残月，冷峻凄清。世人皆问为何铸此离别之兵——“我用离别钩，只不过为了要相聚。”
     effect_type: equip_weapon
     category: equipment
     subcategory: equip_weapon
@@ -932,7 +932,7 @@ items:
 
   - key: equip_duoqinghuan
     name: 多情环
-    description: 环环相扣的奇门兵器，据传是某位痴情剑客的遗物。
+    description: 双环相扣，环身刻满旧痕。江湖人说它本是多情之物，可一旦套上对手兵刃，却比谁都无情。
     effect_type: equip_weapon
     category: equipment
     subcategory: equip_weapon
@@ -951,7 +951,7 @@ items:
 
   - key: equip_xiuhuazhen
     name: 绣花针
-    description: 细如绣针的暗器，传说是某位女侠的独门兵刃。
+    description: 细若发丝的一枚小小银针，看似闺阁绣花之物，落在绝顶高手指尖却足以令天下英雄变色。
     effect_type: equip_weapon
     category: equipment
     subcategory: equip_weapon
@@ -968,7 +968,7 @@ items:
 
   - key: equip_zhuyuye
     name: 茱萸叶
-    description: 佩戴茱萸叶，象征着防止灾祸和祈求健康平安。
+    description: 重阳采下的青翠茱萸香囊，清苦芬芳久散不去，挂在腰间既避瘟邪，又佑江湖一路平安。
     effect_type: equip_ornament
     category: equipment
     subcategory: equip_ornament
@@ -986,7 +986,7 @@ items:
 
   - key: equip_qilinzui
     name: 麒麟坠
-    description: 以麒麟形玉石雕成的坠饰，是麒麟卫的身份标识。
+    description: 整块紫玉雕出的瑞兽坠饰，曾是麒麟卫统领出入禁宫的信物，入手温润却自带威仪。
     effect_type: equip_ornament
     category: equipment
     subcategory: equip_ornament
@@ -1091,7 +1091,7 @@ items:
 
   - key: equip_pojunhufu
     name: 破军虎符
-    description: 仿古代虎符铸造的令牌，据传曾是某位将军的兵符。
+    description: 青铜铸成的古旧虎符，虽已不见当年千军万马，握在掌心仍觉金戈铁马的杀伐气扑面而来。
     effect_type: equip_ornament
     category: equipment
     subcategory: equip_ornament
@@ -1144,7 +1144,7 @@ items:
 
   - key: equip_taotieding
     name: 饕餮鼎
-    description: 因鼎身上的饕餮纹饰而得名，象征着权力和财富，常用于祭祀或重要场合。
+    description: 周身浮雕凶猛饕餮纹的古青铜机关鼎，威严厚重，吞吐风云之际宛如上古王权降临。
     effect_type: equip_device
     category: equipment
     subcategory: equip_device

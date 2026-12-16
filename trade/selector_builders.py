@@ -342,7 +342,7 @@ def build_auction_trade_context(
         history_rounds = (
             _safe_call(
                 get_recent_auction_history,
-                limit_rounds=8,
+                limit_rounds=5,
                 default=[],
                 log_message="load auction history failed",
             )

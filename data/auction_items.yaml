@@ -1,11 +1,11 @@
-# 拍卖行配置 - 维克里多人均价暗拍 + 主题轮换
+# 拍卖行配置 - 维克里多人均价暗拍 + 专场错峰控量
 #
 # 规则说明：
 # 1. 每 2 天开启一轮，固定于晚 21:00 落槌结算。
 # 2. 每个拍卖位有 N 个中标名额（quantity_per_slot = N），每位中标者获得 1 份整包（bundle_quantity 个物品）。
 # 3. 出价最高的前 N 名中标，所有中标者统一按第 N 名的出价（最低中标价）结算，多冻结差额自动退还。
 # 4. 仅公开最低中标价、中标名额、出价人数与自己是否安全，不公开具体排名与前 N-1 名出价。
-# 5. 未指定 pool 的商品每轮常驻；指定 pool 的商品按池内权重与当期主题加成随机抽选。
+# 5. 未指定 pool 的商品每轮常驻；指定 pool 的商品按当期专场 pool_picks 错峰开关并按池内权重抽选。
 
 settings:
   cycle_days: 2
@@ -13,53 +13,53 @@ settings:
   close_minute: 0
 
 pools:
-  daily_bundle:
-    pick_count: 2
-  rare_rotation:
+  headline_relic:
     pick_count: 1
   equipment_showcase:
     pick_count: 1
+  rare_rotation:
+    pick_count: 1
+  daily_bundle:
+    pick_count: 3
 
 themes:
   - key: relic_treasure
     name: 上古珍宝夜
     subtitle: 压轴神匣现世，明牌神兵与红宝石整包同步开拍
+    pool_picks:
+      headline_relic: 1
+      equipment_showcase: 1
+      rare_rotation: 0
+      daily_bundle: 3
     preferred_item_keys:
-      - equip_panlonggun
-      - equip_shenxingxue
-      - equip_jinsirujia
       - aladdin_magic_lamp
+      - millennium_zhuguo
   - key: craft_arsenal
     name: 机关秘术场
-    subtitle: 橙色器械图纸与稀有秘术轮换登场，多人暗拍低价捡漏
+    subtitle: 限量橙色图纸或绝学秘术轮换登场，多人暗拍养成整包
+    pool_picks:
+      headline_relic: 0
+      equipment_showcase: 0
+      rare_rotation: 1
+      daily_bundle: 4
     preferred_item_keys:
-      - blueprint_feiyuan
-      - blueprint_chixiaojifeng
-      - blueprint_mojiajiguanren
-      - blueprint_chiyoujia
-      - relocation_order
+      - soul_container
+      - guest_rebirth_card
+      - xidianka
   - key: hero_cultivation
     name: 群英养成场
-    subtitle: 升阶珍丸与养成整包集中放送，助力门客战力跃升
+    subtitle: 千年朱果、升阶珍丸与养成整包集中放送，助力门客战力跃升
+    pool_picks:
+      headline_relic: 0
+      equipment_showcase: 0
+      rare_rotation: 0
+      daily_bundle: 5
     preferred_item_keys:
+      - millennium_zhuguo
       - blue_to_purple_pill
       - xisuidan
-      - edward_purple_guest_scroll
-      - book_dragon_roar
-      - book_five_thunder_descent
 
 items:
-  # ---------- 常驻压轴 ----------
-  - item_key: auction_ancient_relic_chest
-    slots: 1
-    quantity_per_slot: 1
-    bundle_quantity: 1
-    starting_price: 20
-    min_increment: 5
-    tier: headline
-    slot_label: 压轴神匣
-    enabled: true
-
   # ---------- 常驻帮会珍材（1 金条对应 2 红宝石） ----------
   - item_key: red_ruby
     slots: 1
@@ -71,7 +71,56 @@ items:
     slot_label: 帮会珍材
     enabled: true
 
-  # ---------- 大众整包池（每轮抽 2 格，多人均价） ----------
+  # ---------- 压轴神匣池（仅上古珍宝夜出场，每 6 天 1 匣） ----------
+  - item_key: auction_ancient_relic_chest
+    slots: 1
+    quantity_per_slot: 1
+    bundle_quantity: 1
+    starting_price: 25
+    min_increment: 5
+    tier: headline
+    slot_label: 压轴神匣
+    pool: headline_relic
+    weight: 1
+    enabled: true
+
+  # ---------- 大众养成整包池（按专场抽 3~5 格，多人均价） ----------
+  - item_key: millennium_zhuguo
+    slots: 1
+    quantity_per_slot: 2
+    bundle_quantity: 1
+    starting_price: 5
+    min_increment: 1
+    tier: standard
+    slot_label: 专属灵果
+    pool: daily_bundle
+    weight: 2
+    enabled: true
+
+  - item_key: blue_to_purple_pill
+    slots: 1
+    quantity_per_slot: 3
+    bundle_quantity: 1
+    starting_price: 3
+    min_increment: 1
+    tier: standard
+    slot_label: 升阶珍丸
+    pool: daily_bundle
+    weight: 2
+    enabled: true
+
+  - item_key: soul_container
+    slots: 1
+    quantity_per_slot: 3
+    bundle_quantity: 2
+    starting_price: 2
+    min_increment: 1
+    tier: standard
+    slot_label: 整包捡漏
+    pool: daily_bundle
+    weight: 2
+    enabled: true
+
   - item_key: aladdin_magic_lamp
     slots: 1
     quantity_per_slot: 5
@@ -96,134 +145,113 @@ items:
     weight: 3
     enabled: true
 
-  - item_key: blue_to_purple_pill
+  - item_key: guest_rebirth_card
     slots: 1
     quantity_per_slot: 3
-    bundle_quantity: 1
-    starting_price: 3
-    min_increment: 1
-    tier: standard
-    slot_label: 升阶珍丸
-    pool: daily_bundle
-    weight: 2
-    enabled: true
-
-  - item_key: edward_purple_guest_scroll
-    slots: 1
-    quantity_per_slot: 3
-    bundle_quantity: 1
+    bundle_quantity: 2
     starting_price: 2
     min_increment: 1
     tier: standard
-    slot_label: 聚贤名帖
+    slot_label: 门客重塑
     pool: daily_bundle
     weight: 2
     enabled: true
 
-  - item_key: relocation_order
+  - item_key: xidianka
     slots: 1
     quantity_per_slot: 4
-    bundle_quantity: 2
+    bundle_quantity: 3
     starting_price: 1
     min_increment: 1
     tier: standard
-    slot_label: 行军奇物
+    slot_label: 属性重配
     pool: daily_bundle
     weight: 2
     enabled: true
 
-  - item_key: soul_container
-    slots: 1
-    quantity_per_slot: 3
-    bundle_quantity: 2
-    starting_price: 2
-    min_increment: 1
-    tier: standard
-    slot_label: 整包捡漏
-    pool: daily_bundle
-    weight: 2
-    enabled: true
-
-  # ---------- 稀缺轮换池（每轮抽 1 格） ----------
+  # ---------- 稀缺轮换池（仅机关秘术场抽 1 格，全员单名额） ----------
+  # 橙色图纸（合计权重 8 / 14 ≈ 57%）
   - item_key: blueprint_feiyuan
     slots: 1
     quantity_per_slot: 1
     bundle_quantity: 1
-    starting_price: 8
-    min_increment: 1
-    tier: standard
+    starting_price: 14
+    min_increment: 2
+    tier: featured
     slot_label: 橙色图纸
     pool: rare_rotation
-    weight: 1
+    weight: 2
     enabled: true
 
   - item_key: blueprint_chixiaojifeng
     slots: 1
     quantity_per_slot: 1
     bundle_quantity: 1
-    starting_price: 8
-    min_increment: 1
-    tier: standard
+    starting_price: 14
+    min_increment: 2
+    tier: featured
     slot_label: 橙色图纸
     pool: rare_rotation
-    weight: 1
+    weight: 2
     enabled: true
 
   - item_key: blueprint_mojiajiguanren
     slots: 1
     quantity_per_slot: 1
     bundle_quantity: 1
-    starting_price: 8
-    min_increment: 1
-    tier: standard
+    starting_price: 14
+    min_increment: 2
+    tier: featured
     slot_label: 橙色图纸
     pool: rare_rotation
-    weight: 1
+    weight: 2
     enabled: true
 
   - item_key: blueprint_chiyoujia
     slots: 1
     quantity_per_slot: 1
     bundle_quantity: 1
-    starting_price: 8
-    min_increment: 1
-    tier: standard
+    starting_price: 14
+    min_increment: 2
+    tier: featured
     slot_label: 橙色图纸
+    pool: rare_rotation
+    weight: 2
+    enabled: true
+
+  # T0 顶级毕业秘术（合计权重 2 / 14 ≈ 14%）
+  - item_key: book_brahma_true_fire
+    slots: 1
+    quantity_per_slot: 1
+    bundle_quantity: 1
+    starting_price: 18
+    min_increment: 2
+    tier: featured
+    slot_label: 绝世秘术
     pool: rare_rotation
     weight: 1
     enabled: true
 
   - item_key: book_dragon_roar
     slots: 1
-    quantity_per_slot: 2
+    quantity_per_slot: 1
     bundle_quantity: 1
-    starting_price: 4
-    min_increment: 1
-    tier: standard
-    slot_label: 稀有秘术
+    starting_price: 18
+    min_increment: 2
+    tier: featured
+    slot_label: 绝世秘术
     pool: rare_rotation
-    weight: 2
+    weight: 1
     enabled: true
 
+  # T1 高阶秘术（合计权重 4 / 14 ≈ 29%）
   - item_key: book_five_thunder_descent
     slots: 1
-    quantity_per_slot: 2
+    quantity_per_slot: 1
     bundle_quantity: 1
-    starting_price: 4
-    min_increment: 1
-    tier: standard
-    slot_label: 稀有秘术
-    pool: rare_rotation
-    weight: 2
-    enabled: true
-
-  - item_key: book_brahma_true_fire
-    slots: 1
-    quantity_per_slot: 2
-    bundle_quantity: 1
-    starting_price: 4
-    min_increment: 1
-    tier: standard
+    starting_price: 12
+    min_increment: 2
+    tier: featured
     slot_label: 稀有秘术
     pool: rare_rotation
     weight: 2
@@ -231,23 +259,24 @@ items:
 
   - item_key: book_hell_instant_formation
     slots: 1
-    quantity_per_slot: 2
+    quantity_per_slot: 1
     bundle_quantity: 1
-    starting_price: 4
-    min_increment: 1
-    tier: standard
+    starting_price: 12
+    min_increment: 2
+    tier: featured
     slot_label: 稀有秘术
     pool: rare_rotation
     weight: 2
     enabled: true
 
-  # ---------- 明牌词条装备池（每轮抽 1 格，开拍预滚词条可验货） ----------
+  # ---------- 明牌词条装备池（仅上古珍宝夜抽 1 格，开拍预滚词条可验货） ----------
+  # 紫装（合计权重 12 / 15 = 80%）
   - item_key: equip_jinlun
     slots: 1
     quantity_per_slot: 1
     bundle_quantity: 1
-    starting_price: 6
-    min_increment: 1
+    starting_price: 10
+    min_increment: 2
     tier: featured
     slot_label: 明牌验货
     pool: equipment_showcase
@@ -258,8 +287,8 @@ items:
     slots: 1
     quantity_per_slot: 1
     bundle_quantity: 1
-    starting_price: 6
-    min_increment: 1
+    starting_price: 10
+    min_increment: 2
     tier: featured
     slot_label: 明牌验货
     pool: equipment_showcase
@@ -270,8 +299,8 @@ items:
     slots: 1
     quantity_per_slot: 1
     bundle_quantity: 1
-    starting_price: 6
-    min_increment: 1
+    starting_price: 10
+    min_increment: 2
     tier: featured
     slot_label: 明牌验货
     pool: equipment_showcase
@@ -282,20 +311,21 @@ items:
     slots: 1
     quantity_per_slot: 1
     bundle_quantity: 1
-    starting_price: 6
-    min_increment: 1
+    starting_price: 10
+    min_increment: 2
     tier: featured
     slot_label: 明牌验货
     pool: equipment_showcase
     weight: 3
     enabled: true
 
+  # 橙装（合计权重 3 / 15 = 20%）
   - item_key: equip_panlonggun
     slots: 1
     quantity_per_slot: 1
     bundle_quantity: 1
-    starting_price: 15
-    min_increment: 2
+    starting_price: 20
+    min_increment: 3
     tier: featured
     slot_label: 明牌验货
     pool: equipment_showcase
@@ -306,8 +336,8 @@ items:
     slots: 1
     quantity_per_slot: 1
     bundle_quantity: 1
-    starting_price: 15
-    min_increment: 2
+    starting_price: 20
+    min_increment: 3
     tier: featured
     slot_label: 明牌验货
     pool: equipment_showcase
@@ -318,8 +348,8 @@ items:
     slots: 1
     quantity_per_slot: 1
     bundle_quantity: 1
-    starting_price: 15
-    min_increment: 2
+    starting_price: 20
+    min_increment: 3
     tier: featured
     slot_label: 明牌验货
     pool: equipment_showcase

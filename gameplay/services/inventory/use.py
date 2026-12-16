@@ -542,7 +542,7 @@ def _apply_tool(item: InventoryItem, context: ItemUseContext) -> Dict[str, Any]:
     if normalized_action == "complete_recruitment":
         raise ItemNotUsableError(item.template.name, message="招募加速卡请在聚贤庄中使用")
     if normalized_action == "speedup_upgrade":
-        raise ItemNotUsableError(item.template.name, message="建筑科技加速卡请在庄园首页、建筑或科技升级页面中使用")
+        raise ItemNotUsableError(item.template.name, message="建筑科技加速卡请在建筑或科技升级页面中使用")
     if normalized_action == "rebirth_guest":
         raise ItemNotUsableError(item.template.name, message="请选择要重生的门客")
     if normalized_action == "upgrade_guest_rarity":

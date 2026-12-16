@@ -275,7 +275,7 @@ class TestRealConfigsPassValidation:
         ) == (
             1,
             1,
-            20,
+            25,
             5,
         )
         assert ancient["tier"] == "headline"

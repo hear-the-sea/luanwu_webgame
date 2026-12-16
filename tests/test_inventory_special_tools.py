@@ -438,6 +438,7 @@ def test_sheep_wrath_description_matches_yaml_and_migration():
     from django.db import connection
 
     migration = import_module("gameplay.migrations.0315_update_sheep_wrath_description")
+    polish_376 = import_module("gameplay.migrations.0376_polish_item_descriptions")
     items = {
         entry["key"]: entry
         for entry in load_item_templates_payload((Path(__file__).resolve().parents[1] / "data/item_templates.yaml"))[
@@ -445,7 +446,8 @@ def test_sheep_wrath_description_matches_yaml_and_migration():
         ]
     }
     yaml_description = items["guild_sheep_wrath"]["description"]
-    assert yaml_description == migration.UPDATED_DESCRIPTION
+    assert yaml_description == polish_376.ITEM_DESCRIPTION_UPDATES["guild_sheep_wrath"][1]
+    assert polish_376.ITEM_DESCRIPTION_UPDATES["guild_sheep_wrath"][0] == migration.UPDATED_DESCRIPTION
 
     template = ItemTemplate.objects.get(key="guild_sheep_wrath")
     assert template.description == yaml_description
@@ -458,6 +460,10 @@ def test_sheep_wrath_description_matches_yaml_and_migration():
     migration.update_sheep_wrath_description_forward(apps, schema_editor)
     template.refresh_from_db()
     assert template.description == migration.UPDATED_DESCRIPTION
+
+    polish_376.apply_polished_item_descriptions(apps, schema_editor)
+    template.refresh_from_db()
+    assert template.description == yaml_description
 
 
 def test_slave_card_occupies_guest_for_one_hour_then_releases_it(django_user_model):

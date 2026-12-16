@@ -21,6 +21,7 @@ calibration_275 = importlib.import_module("gameplay.migrations.0275_equipment_ba
 callback_279 = importlib.import_module("gameplay.migrations.0279_equipment_callback_rebalance")
 luck_284 = importlib.import_module("gameplay.migrations.0284_equipment_luck_rebalance")
 slot_role_288 = importlib.import_module("gameplay.migrations.0288_equipment_slot_role_rebalance")
+polish_376 = importlib.import_module("gameplay.migrations.0376_polish_item_descriptions")
 
 
 def test_orange_mount_catalog_has_distinct_roles_and_matches_migration():
@@ -39,7 +40,8 @@ def test_orange_mount_catalog_has_distinct_roles_and_matches_migration():
         item = items[key]
         assert item["effect_payload"] == payload
         assert item["name"] == migration.ITEM_METADATA[key]["name"]
-        assert item["description"] == migration.ITEM_METADATA[key]["description"]
+        assert polish_376.ITEM_DESCRIPTION_UPDATES[key][0] == migration.ITEM_METADATA[key]["description"]
+        assert item["description"] == polish_376.ITEM_DESCRIPTION_UPDATES[key][1]
         assert item["rarity"] == "orange"
         assert item["storage_space"] == 250
         assert item["price"] == 65000

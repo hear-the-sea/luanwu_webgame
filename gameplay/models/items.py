@@ -474,7 +474,7 @@ class InventoryItem(models.Model):
         if self.template.key in {"manor_rename_card", "relocation_order"}:
             return "请在设置页面使用"
         if self.template.key == "upgrade_speedup_card":
-            return "请在首页或建筑/科技升级页面使用"
+            return "请在建筑或科技升级页面使用"
         if self.template.key == "recruitment_speedup_card":
             return "请在聚贤庄招募页面使用"
         if self.template.key == "red_ruby":

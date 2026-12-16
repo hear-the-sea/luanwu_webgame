@@ -116,7 +116,7 @@ items:
 
   - key: device_blueprint
     name: 机关图纸宝箱
-    description: 随机获得一张绿/蓝/紫品质器械图纸（绿50%、蓝35%、紫15%，不含橙色图纸），可在铁匠铺合成对应器械。
+    description: 巧匠们封在漆盒里的随机机关图谱，打开可得一张绿、蓝或紫阶器械图纸，带回铁匠铺便能照图拼出神妙机关。
     price: 10
     reward_type: random_device_blueprint
 

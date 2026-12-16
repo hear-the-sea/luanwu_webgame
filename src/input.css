@@ -3595,7 +3595,11 @@
   }
 
   .tw-price.gold {
-    color: #fbbf24 !important;
+    color: #9a5b08 !important;
+  }
+
+  .tw-tabular-nums {
+    font-variant-numeric: tabular-nums;
   }
 
   /* 银行组件 */
@@ -3944,59 +3948,153 @@
     }
   }
 
-  /* 拍卖组件 */
+  /* 拍卖组件（春秋古风羊皮纸高对比风格） */
   .tw-auction-info-bar {
-    @apply flex flex-wrap gap-4 p-4 bg-bg-card border border-border-primary rounded-lg mb-4;
+    @apply flex flex-col gap-3 p-4 rounded-lg mb-4;
+    border: 1px solid var(--border-light);
+    border-top: 3px solid var(--accent-gold);
+    background: linear-gradient(155deg, var(--bg-panel), var(--bg-card));
+    box-shadow: 0 4px 12px rgba(74, 38, 18, 0.08);
   }
 
-  .tw-auction-info-item {
-    @apply flex flex-col min-w-[100px];
+  .tw-auction-hero-top {
+    @apply flex flex-wrap items-center justify-between gap-2.5 pb-3 border-b;
+    border-color: rgba(193, 154, 107, 0.55);
   }
 
-  .tw-auction-info-item .label {
-    @apply text-sm text-text-secondary mb-1;
+  .tw-auction-hero-brand {
+    @apply flex items-center gap-3 min-w-0 flex-1;
   }
 
-  .tw-auction-info-item .value {
-    @apply text-lg font-semibold text-text-primary;
+  .tw-auction-seal {
+    display: grid;
+    width: 2.35rem;
+    height: 2.35rem;
+    flex: 0 0 2.35rem;
+    place-items: center;
+    transform: rotate(-3deg);
+    border: 2.5px double rgba(143, 59, 43, 0.65);
+    border-radius: 0.4rem 0.2rem;
+    background: rgba(255, 248, 231, 0.85);
+    color: #8f3b2b;
+    font-family: "STKaiti", "KaiTi", "SimSun", serif;
+    font-size: 1.15rem;
+    font-weight: 900;
+    box-shadow: inset 0 0 0 2px rgba(143, 59, 43, 0.06);
   }
 
-  .tw-auction-info-item .value.gold-bar {
-    color: #fbbf24;
+  .tw-auction-hero-heading {
+    @apply flex flex-col gap-0.5 min-w-0;
   }
 
-  .tw-auction-info-item .value.frozen {
-    color: #60a5fa;
+  .tw-auction-hero-title-row {
+    @apply flex flex-wrap items-center gap-2;
   }
 
-  .tw-auction-info-item .value.leading {
-    color: #4ade80;
+  .tw-auction-hero-title {
+    @apply m-0 text-lg font-bold text-text-primary leading-tight;
+    font-family: "STKaiti", "KaiTi", "SimSun", serif;
+    letter-spacing: 0.04em;
   }
 
-  .tw-auction-info-item .value.tw-auction-theme-value {
-    color: #d97706;
+  .tw-auction-hero-badge {
+    @apply inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold;
+    background: rgba(180, 83, 9, 0.14);
+    color: #9a5b08;
+    border: 1px solid rgba(180, 83, 9, 0.35);
   }
 
-  .tw-auction-theme-banner {
-    @apply flex flex-wrap items-center gap-x-2 gap-y-1 px-4 py-2.5 mb-4 rounded-lg border text-sm text-text-primary;
-    background: linear-gradient(90deg, rgba(217, 119, 6, 0.14), rgba(180, 83, 9, 0.04));
-    border-color: rgba(217, 119, 6, 0.35);
+  .tw-auction-hero-subtitle {
+    @apply m-0 text-xs text-text-secondary leading-relaxed;
   }
 
   .tw-auction-theme-rule {
-    @apply text-xs text-text-secondary ml-auto;
+    @apply inline-flex items-center px-2.5 py-1 rounded-md text-xs font-medium text-text-secondary;
+    background: rgba(255, 248, 231, 0.72);
+    border: 1px solid rgba(212, 165, 116, 0.65);
+  }
+
+  .tw-auction-metrics-grid {
+    @apply grid grid-cols-2 sm:grid-cols-4 gap-2.5;
+  }
+
+  .tw-auction-info-item {
+    @apply flex flex-col gap-0.5 px-3 py-2 rounded-md min-w-0;
+    background: rgba(255, 252, 243, 0.76);
+    border: 1px solid rgba(212, 165, 116, 0.62);
+  }
+
+  .tw-auction-info-item .label {
+    @apply text-xs text-text-muted;
+  }
+
+  .tw-auction-info-item .value {
+    @apply text-base font-bold text-text-primary leading-snug;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .tw-auction-info-item .value.tw-auction-countdown-val {
+    color: #8f3b2b;
+  }
+
+  .tw-auction-info-item .value.gold-bar {
+    color: #9a5b08;
+  }
+
+  .tw-auction-info-item .value.frozen {
+    color: #1e4f8a;
+  }
+
+  .tw-auction-info-item .value.leading {
+    color: #166534;
+  }
+
+  .tw-auction-info-item .value.tw-auction-theme-value {
+    color: #9a5b08;
+  }
+
+  .tw-auction-subnav {
+    @apply flex-wrap;
+  }
+
+  .tw-auction-nav-pill {
+    @apply inline-flex items-center justify-center ml-1.5 px-1.5 min-w-[18px] h-[18px] rounded-full text-[11px] font-bold leading-none;
+    background: rgba(22, 101, 52, 0.16);
+    color: #166534;
+    border: 1px solid rgba(22, 101, 52, 0.35);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .tw-mode-btn.active .tw-auction-nav-pill {
+    background: rgba(255, 248, 231, 0.24);
+    color: #fff8e7;
+    border-color: rgba(255, 248, 231, 0.45);
   }
 
   .tw-auction-section {
-    @apply mb-5 last:mb-0;
+    @apply mb-6 last:mb-0;
+  }
+
+  .tw-auction-section-head {
+    @apply flex items-center justify-between gap-2 mb-3 pb-1.5 border-b;
+    border-color: rgba(212, 165, 116, 0.55);
   }
 
   .tw-auction-section-title {
-    @apply text-sm font-semibold text-text-secondary mb-3 tracking-wide;
+    @apply m-0 text-sm font-bold text-text-primary tracking-wide pl-2.5;
+    border-left: 3px solid var(--accent-gold);
+    font-family: "STKaiti", "KaiTi", "SimSun", serif;
+    font-size: 1rem;
+  }
+
+  .tw-auction-section-count {
+    @apply text-xs text-text-muted px-2 py-0.5 rounded-full;
+    background: rgba(230, 210, 165, 0.55);
+    font-variant-numeric: tabular-nums;
   }
 
   .tw-auction-grid {
-    @apply grid grid-cols-1 md:grid-cols-2 gap-3.5;
+    @apply grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5;
   }
 
   .tw-auction-grid--showcase {
@@ -4004,22 +4102,35 @@
   }
 
   .tw-auction-card {
-    @apply flex flex-col justify-between gap-3 p-4 rounded-lg border border-border-primary bg-bg-panel min-w-0;
+    @apply flex flex-col justify-between gap-3 p-3.5 rounded-lg border bg-bg-panel min-w-0 transition-all;
+    border-color: var(--border-light);
+    box-shadow: 0 2px 6px rgba(74, 38, 18, 0.06);
     overflow: visible;
   }
 
+  .tw-auction-card:hover {
+    border-color: var(--border-primary);
+    box-shadow: 0 6px 14px rgba(74, 38, 18, 0.11);
+  }
+
+  .tw-auction-card--showcase {
+    @apply p-4;
+  }
+
   .tw-auction-card--headline {
-    background: linear-gradient(135deg, rgba(245, 158, 11, 0.14), var(--bg-panel) 62%);
-    border-color: rgba(245, 158, 11, 0.55);
+    background: linear-gradient(145deg, rgba(245, 158, 11, 0.14), var(--bg-panel) 58%);
+    border-color: rgba(184, 134, 11, 0.55);
+    border-top: 3px solid #b45309;
   }
 
   .tw-auction-card--featured {
-    background: linear-gradient(135deg, rgba(168, 85, 247, 0.12), var(--bg-panel) 62%);
-    border-color: rgba(168, 85, 247, 0.45);
+    background: linear-gradient(145deg, rgba(168, 85, 247, 0.11), var(--bg-panel) 58%);
+    border-color: rgba(126, 34, 206, 0.42);
+    border-top: 3px solid #7e22ce;
   }
 
   .tw-auction-card.is-safe {
-    box-shadow: inset 0 0 0 1px rgba(74, 222, 128, 0.45);
+    box-shadow: inset 3px 0 0 0 #166534, 0 2px 8px rgba(22, 101, 52, 0.1);
   }
 
   .tw-auction-card-head {
@@ -4041,38 +4152,38 @@
   }
 
   .tw-auction-card-badges {
-    @apply flex flex-wrap gap-1.5;
+    @apply flex flex-wrap gap-1;
   }
 
   .tw-auction-tag {
     @apply inline-block px-1.5 py-0.5 rounded text-[11px] font-semibold leading-tight;
-    background: rgba(139, 69, 19, 0.12);
+    background: rgba(139, 69, 19, 0.1);
     color: var(--text-secondary);
-    border: 1px solid var(--border-light);
+    border: 1px solid rgba(212, 165, 116, 0.7);
   }
 
   .tw-auction-tag--headline {
-    background: rgba(245, 158, 11, 0.2);
-    color: #b45309;
-    border-color: rgba(245, 158, 11, 0.55);
+    background: rgba(180, 83, 9, 0.16);
+    color: #9a5b08;
+    border-color: rgba(180, 83, 9, 0.45);
   }
 
   .tw-auction-tag--featured {
-    background: rgba(168, 85, 247, 0.18);
-    color: #7e22ce;
-    border-color: rgba(168, 85, 247, 0.45);
+    background: rgba(126, 34, 206, 0.12);
+    color: #6b21a8;
+    border-color: rgba(126, 34, 206, 0.35);
   }
 
   .tw-auction-tag--multi {
-    background: rgba(37, 99, 235, 0.12);
-    color: #1d4ed8;
-    border-color: rgba(37, 99, 235, 0.35);
+    background: rgba(30, 79, 138, 0.1);
+    color: #1e4f8a;
+    border-color: rgba(30, 79, 138, 0.32);
   }
 
   .tw-auction-tag--hot {
-    background: rgba(239, 68, 68, 0.15);
-    color: #b91c1c;
-    border-color: rgba(239, 68, 68, 0.4);
+    background: rgba(185, 28, 28, 0.12);
+    color: #991b1b;
+    border-color: rgba(185, 28, 28, 0.35);
   }
 
   .tw-auction-card-name-row {
@@ -4080,36 +4191,51 @@
   }
 
   .tw-auction-bundle-pill {
-    @apply inline-block px-1.5 py-0.5 rounded text-xs font-bold;
-    background: rgba(217, 119, 6, 0.18);
-    color: #b45309;
+    @apply inline-block px-1.5 py-0.5 rounded text-xs font-bold leading-none;
+    background: rgba(180, 83, 9, 0.16);
+    color: #9a5b08;
+    border: 1px solid rgba(180, 83, 9, 0.3);
+    font-variant-numeric: tabular-nums;
   }
 
   .tw-auction-ref-price {
-    @apply text-xs text-text-secondary m-0;
+    @apply text-xs text-text-muted m-0 leading-snug;
     overflow-wrap: anywhere;
   }
 
   .tw-auction-affix-box {
-    @apply flex flex-col gap-0.5 px-2.5 py-1.5 rounded text-xs border border-border-light bg-bg-secondary min-w-0;
+    @apply flex flex-col gap-0.5 px-2.5 py-1.5 rounded text-xs min-w-0;
+    background: rgba(230, 210, 165, 0.36);
+    border: 1px solid rgba(212, 165, 116, 0.65);
+    border-left: 2px solid var(--accent-gold);
   }
 
   .tw-auction-affix-label {
-    @apply text-text-muted font-medium;
+    @apply text-[11px] text-text-muted font-medium;
   }
 
   .tw-auction-affix-value {
-    @apply text-text-primary font-semibold;
+    @apply text-text-primary font-semibold leading-snug;
     overflow-wrap: anywhere;
   }
 
   .tw-auction-sub-note {
     @apply text-xs text-text-secondary m-0 leading-relaxed;
     overflow-wrap: anywhere;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
   }
 
   .tw-auction-card-kpis {
-    @apply grid grid-cols-2 gap-2 m-0 p-2.5 rounded-md bg-bg-secondary border border-border-light;
+    @apply grid grid-cols-2 gap-x-3 gap-y-2 m-0 px-3 py-2.5 rounded-md;
+    background: rgba(242, 230, 214, 0.65);
+    border: 1px solid rgba(212, 165, 116, 0.65);
+  }
+
+  .tw-auction-card-kpis--showcase {
+    @apply sm:grid-cols-4;
   }
 
   .tw-auction-kpi-cell {
@@ -4117,16 +4243,26 @@
   }
 
   .tw-auction-kpi-cell dt {
-    @apply text-[11px] text-text-muted m-0;
+    @apply text-[11px] text-text-muted m-0 leading-tight;
   }
 
   .tw-auction-kpi-cell dd {
-    @apply text-sm font-semibold text-text-primary m-0 flex items-center flex-wrap gap-1;
+    @apply text-sm font-semibold text-text-primary m-0 flex items-center flex-wrap gap-1 leading-snug;
     overflow-wrap: anywhere;
   }
 
+  .tw-auction-kpi-cell--price dd {
+    @apply text-[15px] font-bold;
+  }
+
+  .tw-auction-full-count {
+    color: #9a5b08;
+    font-weight: 700;
+  }
+
   .tw-auction-card-foot {
-    @apply flex items-center justify-between gap-2 pt-2 border-t border-border-light;
+    @apply flex items-center justify-between gap-2 pt-2.5 border-t;
+    border-color: rgba(212, 165, 116, 0.55);
   }
 
   .tw-auction-card-status {
@@ -4137,16 +4273,87 @@
     @apply text-xs text-text-muted;
   }
 
+  .tw-auction-history-section-head {
+    @apply flex flex-wrap items-baseline justify-between gap-2 mb-4 pb-2.5 border-b;
+    border-color: rgba(212, 165, 116, 0.65);
+  }
+
+  .tw-auction-history-cap-hint {
+    @apply text-xs text-text-muted;
+  }
+
   .tw-auction-history-round {
-    @apply mb-5 last:mb-0 border border-border-light rounded-lg p-3 bg-bg-panel;
+    @apply mb-3 last:mb-0 rounded-lg bg-bg-panel overflow-hidden transition-colors;
+    border: 1px solid var(--border-light);
+    box-shadow: 0 1px 4px rgba(74, 38, 18, 0.05);
+  }
+
+  .tw-auction-history-round[open] {
+    border-color: var(--border-inner);
+    box-shadow: 0 3px 10px rgba(74, 38, 18, 0.08);
   }
 
   .tw-auction-history-head {
-    @apply flex flex-wrap items-center justify-between gap-2 mb-3 pb-2 border-b border-border-light;
+    @apply flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 cursor-pointer select-none transition-colors;
+    list-style: none;
+    background: linear-gradient(180deg, rgba(242, 230, 214, 0.72), rgba(242, 230, 214, 0.42));
+  }
+
+  .tw-auction-history-head::-webkit-details-marker {
+    display: none;
+  }
+
+  .tw-auction-history-head:hover {
+    background: rgba(230, 210, 165, 0.55);
+  }
+
+  .tw-auction-history-round[open] > .tw-auction-history-head {
+    border-bottom: 1px solid rgba(212, 165, 116, 0.6);
   }
 
   .tw-auction-history-title {
-    @apply flex flex-wrap items-baseline gap-2 text-sm text-text-primary;
+    @apply flex flex-wrap items-center gap-2 text-sm text-text-primary;
+  }
+
+  .tw-auction-history-round-no {
+    @apply inline-flex items-center px-2 py-0.5 rounded text-xs font-bold;
+    background: rgba(139, 69, 19, 0.12);
+    color: var(--text-primary);
+    border: 1px solid rgba(139, 69, 19, 0.25);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .tw-auction-history-meta {
+    @apply flex items-center gap-2.5 text-xs text-text-secondary;
+  }
+
+  .tw-auction-history-stat {
+    @apply whitespace-nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .tw-auction-history-chevron {
+    display: inline-block;
+    width: 0.45rem;
+    height: 0.45rem;
+    border-right: 2px solid var(--text-muted);
+    border-bottom: 2px solid var(--text-muted);
+    transform: rotate(45deg);
+    transition: transform 0.18s ease;
+    margin-bottom: 2px;
+  }
+
+  .tw-auction-history-round[open] .tw-auction-history-chevron {
+    transform: rotate(-135deg);
+    margin-bottom: -2px;
+  }
+
+  .tw-auction-history-body {
+    @apply p-2.5;
+  }
+
+  .tw-auction-history-table tbody tr.is-unsold {
+    opacity: 0.68;
   }
 
   .tw-auction-table {
@@ -4177,33 +4384,40 @@
   }
 
   .tw-status-safe {
-    @apply inline-block px-2 py-1 rounded text-xs font-semibold;
-    background: rgba(74, 222, 128, 0.15);
-    border: 1px solid #4ade80;
-    color: #4ade80;
+    @apply inline-block px-2 py-0.5 rounded text-xs font-semibold;
+    background: rgba(22, 101, 52, 0.11);
+    border: 1px solid rgba(22, 101, 52, 0.34);
+    color: #166534;
   }
 
   .tw-status-danger {
-    @apply inline-block px-2 py-1 rounded text-xs font-semibold;
-    background: rgba(239, 68, 68, 0.15);
-    border: 1px solid #ef4444;
-    color: #ef4444;
+    @apply inline-block px-2 py-0.5 rounded text-xs font-semibold;
+    background: rgba(185, 28, 28, 0.11);
+    border: 1px solid rgba(185, 28, 28, 0.34);
+    color: #991b1b;
+  }
+
+  .tw-status-muted {
+    @apply inline-block px-2 py-0.5 rounded text-xs font-medium;
+    background: rgba(107, 78, 46, 0.08);
+    border: 1px solid rgba(107, 78, 46, 0.22);
+    color: var(--text-muted);
   }
 
   .tw-full-badge {
-    @apply inline-block px-1.5 py-0.5 rounded text-xs font-semibold ml-1;
-    background: rgba(251, 191, 36, 0.15);
-    border: 1px solid #fbbf24;
-    color: #fbbf24;
+    @apply inline-block px-1.5 py-0.5 rounded text-[11px] font-bold leading-none ml-0.5;
+    background: rgba(180, 83, 9, 0.15);
+    border: 1px solid rgba(180, 83, 9, 0.38);
+    color: #9a5b08;
   }
 
   .tw-btn-bid {
-    @apply px-5 py-2 rounded-md cursor-pointer font-semibold text-sm transition-all whitespace-nowrap;
-    min-width: 72px;
+    @apply px-4 py-1.5 rounded-md cursor-pointer font-semibold text-sm transition-all whitespace-nowrap;
+    min-width: 76px;
     color: var(--text-light);
     background: linear-gradient(180deg, #8B4513 0%, #6B3410 100%);
-    border: 2px solid #5A2D0C;
-    box-shadow: 0 2px 6px rgba(74, 38, 18, 0.15);
+    border: 1.5px solid #5A2D0C;
+    box-shadow: 0 2px 5px rgba(74, 38, 18, 0.16);
   }
 
   .tw-btn-bid:hover {
@@ -4924,15 +5138,36 @@
 
   /* 拍卖表格移动端 */
   .tw-auction-info-bar {
-    flex-direction: column;
-    gap: 0.75rem;
+    padding: 0.75rem;
+    gap: 0.65rem;
+  }
+
+  .tw-auction-seal {
+    width: 2rem;
+    height: 2rem;
+    flex-basis: 2rem;
+    font-size: 1rem;
+  }
+
+  .tw-auction-hero-title {
+    font-size: 1rem;
+  }
+
+  .tw-auction-metrics-grid {
+    gap: 0.5rem;
   }
 
   .tw-auction-info-item {
-    min-width: auto;
-    flex-direction: row;
-    justify-content: space-between;
-    align-items: center;
+    min-width: 0;
+    padding: 0.45rem 0.6rem;
+  }
+
+  .tw-auction-info-item .value {
+    font-size: 0.92rem;
+  }
+
+  .tw-auction-history-body {
+    padding: 0.5rem;
   }
 
   .tw-auction-table {

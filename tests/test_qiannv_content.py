@@ -195,7 +195,8 @@ def test_qiannv_content_sync_and_skill_book(tmp_path, settings, manor_with_user)
     mission.refresh_from_db()
     chest_tpl = ItemTemplate.objects.get(key="mission_chest_v3_qiannv_youhun")
     assert mission.drop_table == {"silver": 80000, "mission_chest_v3_qiannv_youhun": 1}
-    assert "经验西瓜×2" in chest_tpl.description
+    assert "经验西瓜" in chest_tpl.description
+    assert "%" not in chest_tpl.description
     groups = {g["label"]: g["chance"] for g in chest_tpl.effect_payload["random_item_groups"]}
     assert groups["兰若遗宝"] == 0.1
     assert groups["天师道袍"] == 0.04
