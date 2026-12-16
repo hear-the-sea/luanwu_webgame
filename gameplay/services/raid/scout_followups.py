@@ -74,8 +74,14 @@ def send_scout_fail_message(record: Any) -> None:
 
 
 def send_scout_retreat_message(record: Any) -> None:
-    """发送侦察撤退消息。"""
-    body = f"""派往 {record.defender.display_name} 的探子已按命令撤回。
+    """发送侦察撤退消息（含因对方开启保护而自动折返的情况）。"""
+    intel = _normalize_mapping(record.intel_data)
+    blocked_reason = str(intel.get("blocked_reason") or "").strip()
+    if blocked_reason:
+        body = f"""派往 {record.defender.display_name} 的探子因{blocked_reason}自动折返。
+探子已安全返回，未获得情报。"""
+    else:
+        body = f"""派往 {record.defender.display_name} 的探子已按命令撤回。
 探子已安全返回，未获得情报。"""
 
     create_message(

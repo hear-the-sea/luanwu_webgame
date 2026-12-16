@@ -585,6 +585,52 @@ def start_building_upgrade_locked(
     return building
 
 
+def send_building_upgrade_completion_notification(building: Building) -> None:
+    """发送建筑升级完成的系统邮件与在线推送（跳过虚拟玩家）。"""
+    from ..utils.messages import create_message
+    from ..virtual_player_core.selectors import is_bot_manor_id
+
+    if is_bot_manor_id(building.manor_id):
+        return
+
+    try:
+        create_message(
+            manor=building.manor,
+            kind=Message.Kind.SYSTEM,
+            title=f"{building.building_type.name} 升级完成",
+            body=f"等级 {building.level - 1} → {building.level}",
+        )
+    except MANOR_MESSAGE_BEST_EFFORT_EXCEPTIONS as exc:
+        logger.warning(
+            "building upgrade message creation failed: building_id=%s manor_id=%s error=%s",
+            building.id,
+            building.manor_id,
+            exc,
+            exc_info=True,
+        )
+        return
+
+    try:
+        notify_user(
+            building.manor.user_id,
+            {
+                "kind": "system",
+                "title": f"{building.building_type.name} 升级完成",
+                "building_key": building.building_type.key,
+                "level": building.level,
+            },
+            log_context="building upgrade notification",
+        )
+    except NOTIFICATION_INFRASTRUCTURE_EXCEPTIONS as exc:
+        logger.warning(
+            "building upgrade notification failed: building_id=%s manor_id=%s error=%s",
+            building.id,
+            building.manor_id,
+            exc,
+            exc_info=True,
+        )
+
+
 def finalize_building_upgrade(
     building: Building,
     now: datetime | None = None,
@@ -621,48 +667,7 @@ def finalize_building_upgrade(
         building = locked_building
 
     if send_notification:
-        from ..utils.messages import create_message
-        from ..virtual_player_core.selectors import is_bot_manor_id
-
-        if is_bot_manor_id(building.manor_id):
-            return True
-
-        try:
-            create_message(
-                manor=building.manor,
-                kind=Message.Kind.SYSTEM,
-                title=f"{building.building_type.name} 升级完成",
-                body=f"等级 {building.level - 1} → {building.level}",
-            )
-        except MANOR_MESSAGE_BEST_EFFORT_EXCEPTIONS as exc:
-            logger.warning(
-                "building upgrade message creation failed: building_id=%s manor_id=%s error=%s",
-                building.id,
-                building.manor_id,
-                exc,
-                exc_info=True,
-            )
-            return True
-
-        try:
-            notify_user(
-                building.manor.user_id,
-                {
-                    "kind": "system",
-                    "title": f"{building.building_type.name} 升级完成",
-                    "building_key": building.building_type.key,
-                    "level": building.level,
-                },
-                log_context="building upgrade notification",
-            )
-        except NOTIFICATION_INFRASTRUCTURE_EXCEPTIONS as exc:
-            logger.warning(
-                "building upgrade notification failed: building_id=%s manor_id=%s error=%s",
-                building.id,
-                building.manor_id,
-                exc,
-                exc_info=True,
-            )
+        send_building_upgrade_completion_notification(building)
     return True
 
 

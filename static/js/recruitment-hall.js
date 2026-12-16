@@ -407,7 +407,15 @@
         }
 
         const poolName = form.dataset.poolName || "招募";
-        const costText = form.dataset.poolCost || "免费";
+        const resourceCostText = form.dataset.poolCost || "免费";
+        const actionPointCost = Number.parseInt(form.dataset.poolActionPoints || "10", 10) || 0;
+        let costText = resourceCostText;
+        if (actionPointCost > 0) {
+          costText =
+            resourceCostText && resourceCostText !== "免费"
+              ? `${resourceCostText}，行动力 ${actionPointCost}`
+              : `行动力 ${actionPointCost}`;
+        }
         const baseCount = Number.parseInt(form.dataset.poolBase || "0", 10) || 0;
         const bonusCount = Number.parseInt(form.dataset.poolBonus || "0", 10) || 0;
         const durationSeconds = Number.parseInt(form.dataset.poolDuration || "0", 10) || 0;

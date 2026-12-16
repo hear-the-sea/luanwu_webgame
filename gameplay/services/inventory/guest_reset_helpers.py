@@ -20,7 +20,7 @@ from gameplay.models import InventoryItem, ItemTemplate, Manor
 from guests.avatar import prepare_guest_avatar_asset, uses_instance_avatar_generation
 from guests.constants import RARITY_CONVERSION_TEMPLATE_KEY_PREFIX
 from guests.growth_rules import get_rarity_base_attribute_profile
-from guests.models import Guest, GuestRarity, GuestStatus, GuestTemplate
+from guests.models import Guest, GuestRarity, GuestSkill, GuestStatus, GuestTemplate, Skill
 from guests.rarity import GUEST_RARITY_ORDER
 
 from .core import add_item_to_inventory_locked, validate_inventory_item_group
@@ -418,14 +418,51 @@ def roll_guest_template_attributes(template: GuestTemplate, *, rng: Random) -> d
     }
 
 
+def sync_unforgettable_initial_skills(
+    guest: Guest,
+    *,
+    previous_template: GuestTemplate | None,
+    target_template: GuestTemplate,
+) -> tuple[list[str], list[Skill]]:
+    """同步模板自带的不可遗忘专属技能（升阶切换模板时自动替换旧阶专属技能），返回 (被替换的旧key列表, 新授予技能列表)。"""
+    from guests.services.skills import UNFORGETTABLE_SKILL_KEYS
+
+    target_skills = list(target_template.initial_skills.filter(key__in=UNFORGETTABLE_SKILL_KEYS).order_by("id"))
+    target_keys = {skill.key for skill in target_skills}
+
+    replaced_keys: list[str] = []
+    if previous_template is not None and previous_template.pk != target_template.pk:
+        previous_unforgettable_keys = set(
+            previous_template.initial_skills.filter(key__in=UNFORGETTABLE_SKILL_KEYS).values_list("key", flat=True)
+        )
+        obsolete_keys = sorted(previous_unforgettable_keys - target_keys)
+        if obsolete_keys:
+            deleted_count, _ = guest.guest_skills.filter(skill__key__in=obsolete_keys).delete()
+            if deleted_count > 0:
+                replaced_keys = obsolete_keys
+
+    if not target_skills:
+        return replaced_keys, []
+
+    existing_skill_ids = set(guest.guest_skills.values_list("skill_id", flat=True))
+    missing_skills = [skill for skill in target_skills if skill.pk not in existing_skill_ids]
+    if missing_skills:
+        GuestSkill.objects.bulk_create(
+            [GuestSkill(guest=guest, skill=skill, source=GuestSkill.Source.TEMPLATE) for skill in missing_skills],
+            ignore_conflicts=True,
+        )
+    return replaced_keys, missing_skills
+
+
 def apply_guest_template_reset(
     guest: Guest,
     *,
     target_template: GuestTemplate,
     varied_attrs: dict[str, int],
     include_template: bool = False,
-) -> None:
+) -> tuple[list[str], list[Skill]]:
     had_generated_avatar = bool(guest.avatar_asset_key)
+    previous_template = guest.template if include_template else None
     if include_template:
         guest.template = target_template
 
@@ -473,6 +510,11 @@ def apply_guest_template_reset(
         update_fields.insert(0, "template")
     guest.save(update_fields=update_fields)
     guest.restore_full_hp()
+    return sync_unforgettable_initial_skills(
+        guest,
+        previous_template=previous_template,
+        target_template=target_template,
+    )
 
 
 def build_reset_extra_parts(

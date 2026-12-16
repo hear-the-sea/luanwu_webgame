@@ -503,14 +503,14 @@ def test_arena_handoff_supply_batches_demands_and_assigns_each_profile_once(
     eligible = _enroll_test_profile_v2(
         _create_bot_profile(
             "population_handoff_live_cap_eligible",
-            guest_stats=[(150, 150, 50)],
+            guest_stats=[(150, 150, 40)],
         ),
         region="overseas",
     )
     rejected = _enroll_test_profile_v2(
         _create_bot_profile(
             "population_handoff_live_cap_rejected",
-            guest_stats=[(150, 150, 50)],
+            guest_stats=[(150, 150, 40)],
         ),
         region="overseas",
     )
@@ -536,7 +536,7 @@ def test_arena_handoff_supply_batches_demands_and_assigns_each_profile_once(
     ("guest_stats", "target_guest_count"),
     (
         ([(80, 80, 20)], 1),
-        ([(150, 150, 50)], 2),
+        ([(150, 150, 40)], 2),
     ),
     ids=("power-growth", "guest-recruitment"),
 )

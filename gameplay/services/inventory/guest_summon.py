@@ -134,12 +134,19 @@ def apply_guest_summon(
         ensure_auto_training(guest)
 
     rarity_display = template.get_rarity_display()
-    return {
+    cleared_peace_shield = bool(getattr(guest, "_cleared_peace_shield", False))
+    message = f"获得门客 {guest.display_name}（{rarity_display}）"
+    if cleared_peace_shield:
+        message += "，已自动解除当前免战保护"
+    result: Dict[str, Any] = {
         "获得门客": guest.display_name,
         "稀有度": rarity_display,
         "全服唯一": is_world_unique_template(template),
-        "_message": f"获得门客 {guest.display_name}（{rarity_display}）",
+        "_message": message,
     }
+    if cleared_peace_shield:
+        result["已解除免战"] = True
+    return result
 
 
 def apply_super_guest_summon(item: InventoryItem, *, rng: Any) -> Dict[str, Any]:

@@ -27,11 +27,13 @@ from .member_notifications import send_system_message_to_user
 from .utils import lock_active_member_for_guild
 from .warehouse import (
     MANOR_RESOURCE_ITEM_KEYS,
+    NON_EXCHANGEABLE_GUILD_RESOURCE_KEYS,
     _get_current_week_start_at,
     _get_item_display_image_url,
     _get_projected_resource_quantity,
     _should_exchange_projected_resource_item,
     calculate_resource_exchange_cost,
+    ensure_guild_item_exchangeable_key,
     execute_exchange_locked,
     get_member_weekly_exchange_quantity,
     is_resource_exchange_item,
@@ -72,6 +74,8 @@ def _validate_exchange_request_submission_locked(
 ) -> int:
     if not guild_locked.is_active:
         raise GuildWarehouseError("帮会已解散")
+
+    ensure_guild_item_exchangeable_key(item_key)
 
     if item_key == CAVALRY_ITEM_KEY:
         _validate_cavalry_quantity(quantity, operation_label="申请")
@@ -580,9 +584,23 @@ def load_exchange_requests_page_data(
 
         current_stock = live_stock_by_key.get(key, 0)
         stock_sufficient = current_stock >= int(req.quantity or 0)
+        is_non_exchangeable = key in NON_EXCHANGEABLE_GUILD_RESOURCE_KEYS
         setattr(req, "current_stock", current_stock)
         setattr(req, "stock_sufficient", stock_sufficient)
-        setattr(req, "can_approve", bool(member.can_manage and req.status == "pending" and stock_sufficient))
+        setattr(
+            req,
+            "can_approve",
+            bool(member.can_manage and req.status == "pending" and stock_sufficient and not is_non_exchangeable),
+        )
+        setattr(
+            req,
+            "approve_disabled_reason",
+            (
+                "该资源已禁止领用兑换，请拒绝此申请"
+                if is_non_exchangeable
+                else ("库存不足，暂时无法通过" if not stock_sufficient else "")
+            ),
+        )
         setattr(req, "can_cancel", bool(req.member_id == member.id and req.status == "pending"))
 
     return {

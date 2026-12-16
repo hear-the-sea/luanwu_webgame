@@ -10,10 +10,10 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 22
-      intellect: 46
-      defense: 22
-      agility: 10
+      force: 13
+      intellect: 50
+      defense: 26
+      agility: 11
   - key: hist_suitang_0606
     name: 苏颋
     avatar: monkey/其他随机角色/文153_男.png
@@ -52,10 +52,10 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 48
-      intellect: 16
-      defense: 20
-      agility: 16
+      force: 51
+      intellect: 10
+      defense: 22
+      agility: 17
   - key: hist_suitang_0609
     name: 阿史那社尔
     avatar: monkey/其他随机角色/武105_男.png
@@ -66,10 +66,10 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 46
-      intellect: 20
-      defense: 18
-      agility: 16
+      force: 48
+      intellect: 14
+      defense: 20
+      agility: 18
   - key: hist_suitang_0610
     name: 颜杲卿
     avatar: monkey_wen_male8.png
@@ -80,10 +80,10 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 26
-      intellect: 42
-      defense: 22
-      agility: 10
+      force: 15
+      intellect: 45
+      defense: 28
+      agility: 12
   - key: hist_suitang_0611
     name: 南霁云
     avatar: pig/武063.png
@@ -122,10 +122,10 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 42
-      intellect: 18
-      defense: 24
-      agility: 16
+      force: 45
+      intellect: 13
+      defense: 25
+      agility: 17
   - key: hist_suitang_0614
     name: 展子虔
     avatar: monkey/其他随机角色/文_男.png
@@ -248,10 +248,10 @@ heroes:
     - 6
     - 9
     attribute_weights:
-      force: 38
-      intellect: 34
-      defense: 14
-      agility: 14
+      force: 44
+      intellect: 15
+      defense: 17
+      agility: 24
   - key: hist_suitang_0604
     name: 董源
     avatar: monkey/隋唐与五代/董源.png
@@ -304,10 +304,10 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 16
-      intellect: 54
-      defense: 16
-      agility: 14
+      force: 12
+      intellect: 56
+      defense: 17
+      agility: 15
   - key: hist_suitang_0646
     name: 关仝
     avatar: monkey/其他随机角色/文120_男.png
@@ -361,10 +361,10 @@ heroes:
     - 4
     - 7
     attribute_weights:
-      force: 44
-      intellect: 22
-      defense: 20
-      agility: 14
+      force: 48
+      intellect: 14
+      defense: 22
+      agility: 16
   - key: hist_suitang_0624
     name: 丘行恭
     avatar: pig/武057.png
@@ -389,10 +389,10 @@ heroes:
     - 4
     - 7
     attribute_weights:
-      force: 38
-      intellect: 30
-      defense: 20
-      agility: 12
+      force: 42
+      intellect: 15
+      defense: 29
+      agility: 14
   - key: hist_suitang_0626
     name: 薛万均
     avatar: monkey/其他随机角色/武105_男.png
@@ -417,10 +417,10 @@ heroes:
     - 3
     - 7
     attribute_weights:
-      force: 46
-      intellect: 16
-      defense: 20
-      agility: 18
+      force: 47
+      intellect: 13
+      defense: 21
+      agility: 19
   - key: hist_suitang_0628
     name: 姚思廉
     avatar: monkey_wen_male1.png
@@ -529,10 +529,10 @@ heroes:
     - 4
     - 7
     attribute_weights:
-      force: 42
-      intellect: 24
-      defense: 20
-      agility: 14
+      force: 46
+      intellect: 14
+      defense: 23
+      agility: 17
   - key: hist_suitang_0636
     name: 乌重胤
     avatar: monkey/其他随机角色/武118_男.png
@@ -543,10 +543,10 @@ heroes:
     - 3
     - 7
     attribute_weights:
-      force: 40
-      intellect: 26
-      defense: 20
-      agility: 14
+      force: 46
+      intellect: 14
+      defense: 23
+      agility: 17
   - key: hist_suitang_0637
     name: 李颀
     avatar: monkey/其他随机角色/文125_男.png
@@ -655,10 +655,10 @@ heroes:
     - 4
     - 7
     attribute_weights:
-      force: 46
-      intellect: 18
-      defense: 22
-      agility: 14
+      force: 48
+      intellect: 10
+      defense: 25
+      agility: 17
   - key: hist_suitang_0649
     name: 孙晟
     avatar: duck_wen_male2.png
@@ -683,7 +683,7 @@ heroes:
     - 3
     - 7
     attribute_weights:
-      force: 42
-      intellect: 22
-      defense: 22
-      agility: 14
+      force: 46
+      intellect: 14
+      defense: 24
+      agility: 16

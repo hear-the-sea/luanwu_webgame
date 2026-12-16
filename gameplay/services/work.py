@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import random
 from datetime import datetime, timedelta
 from typing import Any, Dict, List
 
@@ -23,10 +24,13 @@ from gameplay.services.action_points import ACTION_POINT_EXPEDITION_COST, consum
 from gameplay.services.inventory.core import add_item_to_inventory_locked
 from gameplay.services.resources import grant_resources_locked
 from gameplay.services.work_requirements import evaluate_work_requirements
+from guests.constants import JINTONG_WORK_SILVER_SKILL_KEY, YUNV_WORK_CHEST_SKILL_KEY
 from guests.models import Guest, GuestStatus
 from guests.services.status import persist_guest_status_transition, persist_guest_status_transitions
 
 MAX_CONCURRENT_WORKERS = 3  # 最多同时打工人数
+YUNV_EXTRA_CHEST_CHANCE = 0.5
+work_random: Any = random.SystemRandom()
 
 WORK_TIER_CHEST_KEYS: dict[str, str] = {
     WorkTemplate.Tier.JUNIOR.value: "work_chest_small",
@@ -331,8 +335,15 @@ def claim_work_reward(assignment: WorkAssignment) -> Dict[str, Any]:
         if locked_assignment.reward_claimed:
             raise WorkRewardClaimedError()
 
-        reward_silver = locked_assignment.work_template.reward_silver
+        base_reward_silver = locked_assignment.work_template.reward_silver
+        work_skill_keys = set(guest.guest_skills.values_list("skill__key", flat=True))
+        silver_bonus_applied = JINTONG_WORK_SILVER_SKILL_KEY in work_skill_keys
+        reward_silver = (base_reward_silver * 3) // 2 if silver_bonus_applied else base_reward_silver
         chest_key = WORK_TIER_CHEST_KEYS[locked_assignment.work_template.tier]
+        extra_chest_triggered = (
+            YUNV_WORK_CHEST_SKILL_KEY in work_skill_keys and work_random.random() < YUNV_EXTRA_CHEST_CHANCE
+        )
+        chest_quantity = 2 if extra_chest_triggered else 1
 
         reward_note = f"{guest.display_name} 在 {locked_assignment.work_template.name} 打工获得报酬"
         credited, _overflow = grant_resources_locked(
@@ -343,7 +354,7 @@ def claim_work_reward(assignment: WorkAssignment) -> Dict[str, Any]:
             sync_production=False,
         )
         credited_silver = credited.get(ResourceType.SILVER, 0)
-        chest_item = add_item_to_inventory_locked(manor, chest_key, 1)
+        chest_item = add_item_to_inventory_locked(manor, chest_key, chest_quantity)
 
         # 标记为已领取
         locked_assignment.reward_claimed = True
@@ -356,7 +367,9 @@ def claim_work_reward(assignment: WorkAssignment) -> Dict[str, Any]:
         "silver": credited_silver,
         "item_key": chest_key,
         "item_name": chest_item.template.name,
-        "item_quantity": 1,
+        "item_quantity": chest_quantity,
+        "silver_bonus_applied": silver_bonus_applied,
+        "extra_chest_triggered": extra_chest_triggered,
     }
 
 
@@ -379,9 +392,13 @@ def claim_work_reward_with_refresh(*, manor: Manor, assignment: WorkAssignment) 
 
 
 def refresh_work_assignments(manor: Manor) -> int:
-    """按同一锁顺序刷新当前庄园到期任务，与全站扫描共用有界结算。"""
+    """按同一锁顺序刷新当前庄园到期任务与奴隶卡占用，与全站扫描共用有界结算。"""
+    now = timezone.now()
+    from gameplay.services.inventory.target_items import release_expired_guest_occupations_for_manor
+
+    release_expired_guest_occupations_for_manor(manor, now=now)
     return _complete_due_work_assignments(
-        now=timezone.now(),
+        now=now,
         limit=max(1, int(getattr(settings, "WORK_COMPLETION_SCAN_LIMIT", 1000))),
         batch_size=max(1, int(getattr(settings, "WORK_COMPLETION_BATCH_SIZE", 250))),
         manor_id=manor.pk,

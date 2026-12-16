@@ -347,6 +347,7 @@ def finalize_technology_upgrade(tech: Any, send_notification: bool = False, now:
     return _technology_runtime.finalize_technology_upgrade(
         tech,
         get_technology_template_func=get_technology_template,
+        calculate_upgrade_cost_func=calculate_upgrade_cost,
         resolve_technology_name_func=_technology_helpers.resolve_technology_name,
         send_technology_completion_notification_func=_technology_helpers.send_technology_completion_notification,
         notify_user_func=_notifications.notify_user,
@@ -475,7 +476,9 @@ def get_march_speed_bonus(manor: Any) -> float:
 
 
 def get_march_time_factor(manor: Any) -> float:
-    return 1.0 / (1.0 + get_march_speed_bonus(manor))
+    from .march_order import get_march_order_time_multiplier
+
+    return (1.0 / (1.0 + get_march_speed_bonus(manor))) * get_march_order_time_multiplier(manor)
 
 
 def get_building_cost_reduction(manor: Any) -> float:

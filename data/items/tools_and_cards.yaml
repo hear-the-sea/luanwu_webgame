@@ -1,5 +1,5 @@
 # 功能道具、门客召唤卡、战魂合成碎片、加速/免战/改名/变装道具
-# 条目数：94（由 data/item_templates.yaml 索引自动聚合加载）
+# 条目数：101（由 data/item_templates.yaml 索引自动聚合加载）
 
 items:
   - key: mingjiao_holy_fire_token
@@ -265,6 +265,19 @@ items:
     storage_space: 25
     is_usable: false
     image: manor_rename_card.png
+
+  - key: relocation_order
+    name: 迁城令
+    description: 在设置页面使用，消耗1个迁城令即可将庄园迁移至目标地区的随机空位坐标；迁移后冷却7天。
+    effect_type: tool
+    category: utility_item
+    subcategory: manor_utility
+    rarity: blue
+    tradeable: true
+    price: 5000
+    storage_space: 25
+    is_usable: false
+    image: relocation_order.png
 
   - key: jade_rabbit_summon_scroll
     name: 玉兔召唤卷轴
@@ -1097,7 +1110,7 @@ items:
 
   - key: peerless_general_upgrade_token
     name: 《上将的自我修养》残卷1
-    description: 上将也得读书！可将潘凤或邢道荣升为蓝色品质。升阶后回到1级，属性重新生成，技能清空，装备退回仓库。
+    description: 上将也得读书！可将潘凤或邢道荣升为蓝色品质。升阶后回到1级，属性重新生成，保留专属技能、其余技能清空，装备退回仓库。
     effect_type: tool
     category: guest_growth
     subcategory: guest_cultivation
@@ -1118,7 +1131,7 @@ items:
 
   - key: peerless_general_upgrade_token_2
     name: 《上将的自我修养》残卷2
-    description: 上将进修第二课！可将蓝色的潘凤或邢道荣升为紫色品质。升阶后回到1级，属性重新生成，技能清空，装备退回仓库。
+    description: 上将进修第二课！可将蓝色的潘凤或邢道荣升为紫色品质，专属技能同步进阶为紫色品质。升阶后回到1级，属性重新生成，其余技能清空，装备退回仓库。
     effect_type: tool
     category: guest_growth
     subcategory: guest_cultivation
@@ -1229,6 +1242,23 @@ items:
     effect_payload:
       duration: 259200
 
+  - key: march_order
+    name: 行军令
+    description: 使用后24小时内所有个人出征（个人踢馆、侦察、个人进攻任务、赛季个人出征）时间减少20%；再次使用将刷新持续时间为24小时。
+    effect_type: tool
+    category: utility_item
+    subcategory: manor_utility
+    rarity: blue
+    tradeable: true
+    price: 1000
+    storage_space: 25
+    is_usable: true
+    image: march_order.png
+    effect_payload:
+      action: march_order_boost
+      duration: 86400
+      reduction_percent: 20
+
   - key: mission_card
     name: 任务卡
     description: 使用后可为指定任务增加1次今日挑战次数。在任务详情页面使用。
@@ -1267,6 +1297,23 @@ items:
     storage_space: 25
     is_usable: false
     image: recruitment_speedup_card.png
+
+  - key: upgrade_speedup_card
+    name: 建筑科技加速卡
+    description: 班门急令，匠心催工。在庄园首页、建筑或科技升级页面使用，每张可减少正在进行中的建筑或科技升级时间1小时（每日全庄园共用限用8张）。不可交易。
+    effect_type: tool
+    category: utility_item
+    subcategory: manor_utility
+    rarity: blue
+    tradeable: false
+    default_bound: true
+    price: 0
+    storage_space: 25
+    is_usable: false
+    image: recruitment_speedup_card.png
+    effect_payload:
+      action: speedup_upgrade
+      seconds: 3600
 
   - key: custom_guest_card
     name: 自定义门客卡
@@ -1799,3 +1846,75 @@ items:
       exclusive_template_keys: [orig_ning_caichen]
       choices:
         - {template_key: orig_ning_caichen, weight: 100}
+
+  - key: aladdin_magic_lamp
+    name: 阿拉丁神灯
+    description: 一盏自西域流落中原的旧铜油灯，壶身早被摩挲得发亮。擦亮灯腹许下心愿，便可能获得各种不同的奖励，更有机会获得传说中的灯神。
+    effect_type: tool
+    category: utility_item
+    subcategory: manor_utility
+    rarity: purple
+    tradeable: true
+    price: 50000
+    storage_space: 50
+    is_usable: true
+    image: aladdin_magic_lamp.png
+    effect_payload:
+      action: aladdin_wish_lamp
+
+  - key: genie_guest_card
+    name: 灯神门客卡
+    description: 使用后可招募紫色武门客「灯神」，自带专属被动「三愿奇术」。每座庄园仅限招募一次。不可交易。
+    effect_type: tool
+    category: guest_growth
+    subcategory: guest_summon
+    rarity: purple
+    tradeable: false
+    default_bound: true
+    price: 0
+    storage_space: 150
+    is_usable: true
+    image: junior_guest_card.png
+    effect_payload:
+      action: summon_guest
+      exclusive_template_keys: [orig_aladdin_genie]
+      choices:
+        - {template_key: orig_aladdin_genie, weight: 100}
+
+  - key: jintong_guest_card
+    name: 金童门客卡
+    description: 使用后可招募绿色武门客「金童」，自带专属被动「招财进宝」（打工银两收益提高50%）。每座庄园仅限招募一次。不可交易。
+    effect_type: tool
+    category: guest_growth
+    subcategory: guest_summon
+    rarity: green
+    tradeable: false
+    default_bound: true
+    price: 0
+    storage_space: 75
+    is_usable: true
+    image: junior_guest_card.png
+    effect_payload:
+      action: summon_guest
+      exclusive_template_keys: [orig_aladdin_jintong]
+      choices:
+        - {template_key: orig_aladdin_jintong, weight: 100}
+
+  - key: yunv_guest_card
+    name: 玉女门客卡
+    description: 使用后可招募绿色文门客「玉女」，自带专属被动「福匣添喜」（打工有50%概率额外获得1个对应打工宝箱）。每座庄园仅限招募一次。不可交易。
+    effect_type: tool
+    category: guest_growth
+    subcategory: guest_summon
+    rarity: green
+    tradeable: false
+    default_bound: true
+    price: 0
+    storage_space: 75
+    is_usable: true
+    image: junior_guest_card.png
+    effect_payload:
+      action: summon_guest
+      exclusive_template_keys: [orig_aladdin_yunv]
+      choices:
+        - {template_key: orig_aladdin_yunv, weight: 100}

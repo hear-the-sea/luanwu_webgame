@@ -515,8 +515,8 @@ heroes:
     - 4
     - 7
     attribute_weights:
-      force: 42
-      intellect: 18
+      force: 45
+      intellect: 15
       defense: 24
       agility: 16
   - key: hist_mingqing_0140
@@ -543,8 +543,8 @@ heroes:
     - 4
     - 7
     attribute_weights:
-      force: 42
-      intellect: 18
+      force: 45
+      intellect: 15
       defense: 24
       agility: 16
   - key: hist_mingqing_0142

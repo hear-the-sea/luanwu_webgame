@@ -119,12 +119,16 @@ def test_request_scout_retreat_recreates_missing_scout_troop_row(django_user_mod
     scout_service.request_scout_retreat(record)
 
     record.refresh_from_db()
-    troop = PlayerTroop.objects.get(manor=attacker, troop_template=scout_template)
     assert record.status == ScoutRecord.Status.RETURNING
     assert record.was_retreated is True
     assert record.return_at == request_time + timedelta(seconds=60)
-    assert troop.count == 2
+    # 撤退期间探子仍在返程途中，不应提前归还
+    assert not PlayerTroop.objects.filter(manor=attacker, troop_template=scout_template).exists()
     assert scheduled == [60]
+
+    scout_service.finalize_scout_return(record, now=request_time + timedelta(seconds=60))
+    troop = PlayerTroop.objects.get(manor=attacker, troop_template=scout_template)
+    assert troop.count == 2
 
 
 @pytest.mark.django_db(transaction=True)

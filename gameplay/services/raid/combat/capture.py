@@ -31,6 +31,8 @@ from ...jail_return import (
     build_prisoner_guest_snapshot,
     deliver_prisoner_back_to_original_manor_locked,
 )
+from ...virtual_player_core.selectors import is_bot_manor_id
+from ...virtual_player_raids.prisoners import compute_bot_prisoner_execute_at
 
 logger = logging.getLogger(__name__)
 
@@ -63,10 +65,23 @@ def _can_attempt_capture(winner: Manor, *, losing_side: str, rng: random.Random)
     return True
 
 
-def _reset_transferred_prisoner_state(prisoner: JailPrisoner, winner: Manor, *, now: Any) -> None:
+def _resolve_bot_execute_at(captor: Manor, captured_at: Any, *, rng: random.Random | None = None) -> Any:
+    if not is_bot_manor_id(captor.pk):
+        return None
+    return compute_bot_prisoner_execute_at(captured_at, rng=rng)
+
+
+def _reset_transferred_prisoner_state(
+    prisoner: JailPrisoner,
+    winner: Manor,
+    *,
+    now: Any,
+    rng: random.Random | None = None,
+) -> None:
     """第三方俘虏易手给新关押方时重置关押计时与所有招降进度，避免串号或白嫖前任养成。"""
     prisoner.captor = winner
     prisoner.captured_at = now
+    prisoner.bot_execute_at = _resolve_bot_execute_at(winner, now, rng=rng)
     prisoner.loyalty = int(prisoner.captured_loyalty)
     prisoner.affinity = 0
     prisoner.stance_method = ""
@@ -82,6 +97,7 @@ def _reset_transferred_prisoner_state(prisoner: JailPrisoner, winner: Manor, *, 
         update_fields=[
             "captor",
             "captured_at",
+            "bot_execute_at",
             "loyalty",
             "affinity",
             "stance_method",
@@ -183,7 +199,7 @@ def _try_steal_third_party_prisoner(
         return None
 
     unique_state = lock_world_unique_prisoner(prisoner)
-    _reset_transferred_prisoner_state(prisoner, winner, now=timezone.now())
+    _reset_transferred_prisoner_state(prisoner, winner, now=timezone.now(), rng=rng)
     transfer_world_unique_prisoner(unique_state, winner)
     return {
         **_capture_guest_payload(
@@ -390,9 +406,16 @@ def _return_captured_guest_gear(run: RaidRun, loser: Manor, target: Guest) -> in
         return None
 
 
+_CONVERSION_SOURCE_RARITY_BY_TARGET: dict[str, GuestRarity] = {
+    GuestRarity.BLUE: GuestRarity.GREEN,
+    GuestRarity.PURPLE: GuestRarity.BLUE,
+}
+
+
 def _resolve_capture_template(template: GuestTemplate) -> GuestTemplate:
     """Store the original template when a dynamically converted guest is captured."""
-    if template.rarity != GuestRarity.BLUE:
+    expected_source_rarity = _CONVERSION_SOURCE_RARITY_BY_TARGET.get(template.rarity)
+    if expected_source_rarity is None:
         return template
 
     template_key = str(template.key or "").strip()
@@ -401,7 +424,7 @@ def _resolve_capture_template(template: GuestTemplate) -> GuestTemplate:
 
     conversion_suffix = template_key[len(RARITY_CONVERSION_TEMPLATE_KEY_PREFIX) :]
     target_rarity, separator, source_template_id_text = conversion_suffix.rpartition("_")
-    if target_rarity != GuestRarity.BLUE or not separator:
+    if target_rarity != template.rarity or not separator:
         return template
 
     try:
@@ -409,7 +432,7 @@ def _resolve_capture_template(template: GuestTemplate) -> GuestTemplate:
     except (TypeError, ValueError):
         return template
 
-    return GuestTemplate.objects.filter(pk=source_template_id, rarity=GuestRarity.GREEN).first() or template
+    return GuestTemplate.objects.filter(pk=source_template_id, rarity=expected_source_rarity).first() or template
 
 
 def _capture_guest_payload(
@@ -469,6 +492,8 @@ def _try_capture_losing_guest(
         return None
     guest_snapshot = build_prisoner_guest_snapshot(target)
 
+    capture_now = timezone.now()
+    bot_execute_at = _resolve_bot_execute_at(winner, capture_now, rng=rng)
     prisoner = JailPrisoner.objects.create(
         captor=winner,
         original_manor=loser,
@@ -482,6 +507,7 @@ def _try_capture_losing_guest(
         loyalty=target.loyalty,
         captured_loyalty=target.loyalty,
         status=JailPrisoner.Status.HELD,
+        bot_execute_at=bot_execute_at,
         raid_run=run,
     )
 

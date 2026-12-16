@@ -14,9 +14,11 @@ from django.utils import timezone
 from ..arena_coop import try_trigger_arena_coop_pre_action_heal
 from ..modifier_lifecycle import clear_action_modifiers
 from ..passives import run_passives_for_timing
-from ..random_context import CURRENT_BATTLE_ENGINE_VERSION
+from ..random_context import CASTER_TURN_ROUND_DURATION_V17_ENGINE_VERSIONS, CURRENT_BATTLE_ENGINE_VERSION
 from ..status_manager import try_trigger_battle_heal_on_action
 from ..support_effects import (
+    advance_caster_support_effects_on_turn_start,
+    advance_dead_caster_support_effects_on_round_end,
     capture_active_support_effects,
     check_liangzhu_butterfly_triggers,
     consume_active_support_effects,
@@ -117,8 +119,8 @@ def _append_attack_event(
     if not event:
         return
     for passive_event in _pop_attack_passive_events(event, "passive_events_before"):
-        # 挡刀提示属于当前命中，需跟随攻击行展示，不能分散到对方阵营的独立行动中。
-        if passive_event.get("original_target") is not None:
+        # 挡刀提示与逐目标技能效果提示属于当前命中，需跟随攻击行展示，不能分散到顶层或对方阵营行动中。
+        if passive_event.get("original_target") is not None or passive_event.get("skill_label") == "技能效果":
             event.setdefault("passive_events_before", []).append(passive_event)
             continue
         passive_event["order"] = len(events) + 1
@@ -220,12 +222,19 @@ def _run_round_start_phase(
     rng: random.Random,
     round_no: int,
     events: List[Dict[str, Any]],
+    battle_engine_version: str = CURRENT_BATTLE_ENGINE_VERSION,
 ) -> None:
     from ..arena_coop import sync_arena_coop_combat_state
     from ..passives import run_passives_for_timing
     from ..status_manager import prepare_combatants_for_round
 
-    prepare_combatants_for_round(attacker_team, defender_team, round_no, promote_pending=True)
+    prepare_combatants_for_round(
+        attacker_team,
+        defender_team,
+        round_no,
+        promote_pending=True,
+        battle_engine_version=battle_engine_version,
+    )
     for status_event in sync_arena_coop_combat_state(attacker_team, defender_team, round_no):
         _append_status_event(events, status_event)
     for unit in alive(attacker_team) + alive(defender_team):
@@ -257,6 +266,14 @@ def _execute_actor_turn(
 ) -> None:
     if actor.hp <= 0:
         return
+    # v17 起，按回合持续的辅助效果在施法者下一回合行动开始时结算并到期（即使受控亦照常推进）。
+    advance_caster_support_effects_on_turn_start(
+        actor,
+        attacker_team,
+        defender_team,
+        round_no=round_no,
+        battle_engine_version=battle_engine_version,
+    )
     active_statuses = capture_active_status_effects(actor)
     active_support = capture_active_support_effects(actor)
     # 先判定控制状态（眩晕/冻结等）
@@ -321,6 +338,20 @@ def _execute_actor_turn(
     clear_action_modifiers(defender_team)
 
 
+def _advance_skip_turn_unit_statuses(
+    attacker_team: List["Combatant"],
+    defender_team: List["Combatant"],
+    *,
+    battle_engine_version: str = CURRENT_BATTLE_ENGINE_VERSION,
+) -> None:
+    if battle_engine_version not in CASTER_TURN_ROUND_DURATION_V17_ENGINE_VERSIONS:
+        return
+    # 城防等 skip_turn=True 的单位不进入出手序列，在回合末统一推进一次状态倒计时，避免破甲等减益永不过期。
+    for unit in (*alive(attacker_team), *alive(defender_team)):
+        if getattr(unit, "battle_modifiers", {}).get("skip_turn") and getattr(unit, "status_effects", None):
+            consume_active_status_effects(unit, capture_active_status_effects(unit))
+
+
 def _resolve_standard_round(
     attacker_units: List["Combatant"],
     defender_units: List["Combatant"],
@@ -330,7 +361,14 @@ def _resolve_standard_round(
 ) -> Dict[str, Any]:
     lineups = snapshot_round_lineups(attacker_units, defender_units)
     events: List[Dict[str, Any]] = []
-    _run_round_start_phase(attacker_units, defender_units, rng, round_no, events)
+    _run_round_start_phase(
+        attacker_units,
+        defender_units,
+        rng,
+        round_no,
+        events,
+        battle_engine_version=battle_engine_version,
+    )
 
     for actor in determine_turn_order(attacker_units, defender_units, rng, battle_engine_version=battle_engine_version):
         _execute_actor_turn(
@@ -347,6 +385,17 @@ def _resolve_standard_round(
         if not alive(defender_units) or not alive(attacker_units):
             break
 
+    _advance_skip_turn_unit_statuses(
+        attacker_units,
+        defender_units,
+        battle_engine_version=battle_engine_version,
+    )
+    advance_dead_caster_support_effects_on_round_end(
+        attacker_units,
+        defender_units,
+        round_no=round_no,
+        battle_engine_version=battle_engine_version,
+    )
     return {"round": round_no, "lineups": lineups, "events": events}
 
 
@@ -357,7 +406,9 @@ def resolve_priority_phases(
     battle_engine_version: str = CURRENT_BATTLE_ENGINE_VERSION,
 ) -> Tuple[List[Dict[str, Any]], int]:
     participants = alive(attacker_team) + alive(defender_team)
-    priority_values = sorted({c.priority for c in participants if c.priority < 0})
+    priority_values = sorted(
+        {int(getattr(c, "priority", 0) or 0) for c in participants if int(getattr(c, "priority", 0) or 0) < 0}
+    )
     if not priority_values:
         return [], 1
     rounds: List[Dict[str, Any]] = []
@@ -368,7 +419,14 @@ def resolve_priority_phases(
     for priority in staged_priorities:
         lineups = snapshot_round_lineups(attacker_team, defender_team)
         events: List[Dict[str, Any]] = []
-        _run_round_start_phase(attacker_team, defender_team, rng, next_round_no, events)
+        _run_round_start_phase(
+            attacker_team,
+            defender_team,
+            rng,
+            next_round_no,
+            events,
+            battle_engine_version=battle_engine_version,
+        )
         phase_attackers = _iter_phase_attackers(
             attacker_team, defender_team, rng, priority, battle_engine_version=battle_engine_version
         )
@@ -384,6 +442,17 @@ def resolve_priority_phases(
                 events=events,
                 battle_engine_version=battle_engine_version,
             )
+        _advance_skip_turn_unit_statuses(
+            attacker_team,
+            defender_team,
+            battle_engine_version=battle_engine_version,
+        )
+        advance_dead_caster_support_effects_on_round_end(
+            attacker_team,
+            defender_team,
+            round_no=next_round_no,
+            battle_engine_version=battle_engine_version,
+        )
         _append_waiting_units(events, attacker_team, defender_team, priority)
         rounds.append({"round": next_round_no, "lineups": lineups, "events": events, "priority": priority})
         next_round_no += 1
@@ -433,7 +502,11 @@ def simulate_battle(
     from ..support_effects import initialize_liangzhu_battle_effects, initialize_wugang_battle_effects
     from .qiannv import protect_black_mountain
 
-    priority_values = [c.priority for c in alive(attacker_units) + alive(defender_units) if c.priority < 0]
+    priority_values = [
+        int(getattr(c, "priority", 0) or 0)
+        for c in alive(attacker_units) + alive(defender_units)
+        if int(getattr(c, "priority", 0) or 0) < 0
+    ]
     priority_phase_count = abs(_clamp_min_priority(min(priority_values))) if priority_values else 0
     for team in (attacker_units, defender_units):
         _append_passive_events(

@@ -189,10 +189,10 @@ heroes:
     - 9
     - 12
     attribute_weights:
-      force: 40
-      intellect: 30
-      defense: 10
-      agility: 20
+      force: 44
+      intellect: 15
+      defense: 16
+      agility: 25
     avatar: moneky/41-02_汉钟离.png
   - key: hero_shen_lang
     name: 沈浪

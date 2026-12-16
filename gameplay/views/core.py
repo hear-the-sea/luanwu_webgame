@@ -20,10 +20,12 @@ from core.exceptions import GameError
 from core.utils import sanitize_error_message
 from core.utils.rate_limit import rate_limit_redirect
 from core.utils.view_error_mapping import flash_view_error
+from gameplay.constants import REGION_DICT
 from gameplay.selectors.core import get_dashboard_context, get_ranking_page_context, get_settings_page_context
 from gameplay.selectors.home import get_home_context
 from gameplay.services.action_points import ACTION_POINTS_MAX, get_current_action_points
 from gameplay.services.manor.core import get_manor, project_manor_activity_for_read, rename_manor
+from gameplay.services.raid.relocation import relocate_manor
 from gameplay.services.resources import ResourceProductionBasis, project_resource_production_for_read
 from gameplay.utils.resource_calculator import get_hourly_rates
 from gameplay.views.read_helpers import get_prepared_manor_for_read, get_prepared_manor_for_read_result
@@ -179,6 +181,39 @@ def rename_manor_view(request: HttpRequest) -> HttpResponse:
             log_args=(
                 getattr(manor, "id", None),
                 getattr(request.user, "id", None),
+            ),
+        )
+
+    return redirect("gameplay:settings")
+
+
+@login_required
+@require_POST
+@rate_limit_redirect("manor_relocate", limit=10, window_seconds=60, redirect_url="gameplay:settings")
+def relocate_manor_view(request: HttpRequest) -> HttpResponse:
+    """庄园迁移（消耗1个迁城令，冷却7天）"""
+    manor = get_manor(request.user)
+    new_region = request.POST.get("new_region", "").strip()
+
+    if not new_region:
+        messages.error(request, "请选择要迁移的目标地区")
+        return redirect("gameplay:settings")
+
+    try:
+        new_x, new_y = relocate_manor(manor, new_region)
+        region_name = REGION_DICT.get(new_region, new_region)
+        messages.success(request, f"庄园已成功迁移至「{region_name}（{new_x}, {new_y}）」")
+    except GameError as exc:
+        _handle_known_core_error(request, exc)
+    except DatabaseError as exc:
+        _handle_unexpected_core_error(
+            request,
+            exc,
+            log_message="Unexpected manor relocate error: manor_id=%s user_id=%s region=%s",
+            log_args=(
+                getattr(manor, "id", None),
+                getattr(request.user, "id", None),
+                new_region,
             ),
         )
 

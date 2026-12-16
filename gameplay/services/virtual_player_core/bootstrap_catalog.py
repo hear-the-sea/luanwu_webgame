@@ -16,6 +16,8 @@ from gameplay.models import BuildingType, ItemTemplate
 from gameplay.services.recruitment.templates import load_troop_templates
 from gameplay.services.technology_catalog import build_technology_index, build_troop_to_class_index
 from guests.models import GearTemplate, GuestTemplate, RecruitmentPoolEntry, Skill
+from guests.services.equipment_payloads import normalize_extra_stats
+from guests.utils.set_bonus_parser import iter_set_bonus_stat_pairs
 
 from .random_context import canonical_json_bytes
 from .skill_policy import extract_skill_book_skill_key, is_virtual_player_skill_allowed
@@ -68,6 +70,8 @@ class GuestCatalogEntry:
     default_morality: int
     initial_skill_keys: tuple[str, ...]
     recruitment_weight: int
+    growth_range: tuple[int, ...] = ()
+    attribute_weights: tuple[tuple[str, int], ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -81,6 +85,8 @@ class GearCatalogEntry:
     extra_stats_digest: str
     set_bonus_digest: str
     required_level: int = 1
+    extra_stats: tuple[tuple[str, int], ...] = ()
+    set_bonus_payload: tuple[tuple[int | None, tuple[tuple[str, int], ...]], ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -302,6 +308,8 @@ def _load_bootstrap_catalog_uncached(
             "base_hp",
             "default_gender",
             "default_morality",
+            "growth_range",
+            "attribute_weights",
         )
     )
     available_guest_keys = {str(row["key"]) for row in guest_rows}
@@ -359,6 +367,46 @@ def _load_bootstrap_catalog_uncached(
             total += max(0, int(entry["weight"] or 0))
         return max(1, total)
 
+    def _freeze_growth_range(raw: object) -> tuple[int, ...]:
+        if not isinstance(raw, (list, tuple)) or len(raw) != 2:
+            return ()
+        try:
+            return (int(raw[0]), int(raw[1]))
+        except (TypeError, ValueError):
+            return ()
+
+    def _freeze_attribute_weights(raw: object) -> tuple[tuple[str, int], ...]:
+        if not isinstance(raw, Mapping):
+            return ()
+        items: list[tuple[str, int]] = []
+        for k in sorted(raw):
+            try:
+                items.append((str(k), int(raw[k])))
+            except (TypeError, ValueError):
+                continue
+        return tuple(items)
+
+    def _freeze_extra_stats(raw: object) -> tuple[tuple[str, int], ...]:
+        normalized = normalize_extra_stats(raw if isinstance(raw, Mapping) else {})
+        return tuple((str(k), int(normalized[k])) for k in sorted(normalized))
+
+    def _freeze_set_bonus_payload(
+        raw: object,
+    ) -> tuple[tuple[int | None, tuple[tuple[str, int], ...]], ...]:
+        pairs: list[tuple[int | None, tuple[tuple[str, int], ...]]] = []
+        for pieces, bonus_map in iter_set_bonus_stat_pairs(raw):
+            if not isinstance(bonus_map, Mapping):
+                continue
+            stat_items: list[tuple[str, int]] = []
+            for stat_key in sorted(bonus_map):
+                try:
+                    stat_items.append((str(stat_key), int(bonus_map[stat_key])))
+                except (TypeError, ValueError):
+                    continue
+            if stat_items:
+                pairs.append((int(pieces) if pieces is not None else None, tuple(stat_items)))
+        return tuple(pairs)
+
     guests = tuple(
         GuestCatalogEntry(
             key=str(row["key"]),
@@ -376,6 +424,8 @@ def _load_bootstrap_catalog_uncached(
             default_morality=int(row["default_morality"] or 0),
             initial_skill_keys=tuple(sorted(initial_skills_by_guest.get(int(row["id"]), ()))),
             recruitment_weight=recruitment_weight(row),
+            growth_range=_freeze_growth_range(row["growth_range"]),
+            attribute_weights=_freeze_attribute_weights(row["attribute_weights"]),
         )
         for row in selected_guest_rows
     )
@@ -415,6 +465,8 @@ def _load_bootstrap_catalog_uncached(
             extra_stats_digest=_payload_digest(row["extra_stats"] or {}),
             set_bonus_digest=_payload_digest(row["set_bonus"] or {}),
             required_level=int(row["required_level"] or 1),
+            extra_stats=_freeze_extra_stats(row["extra_stats"]),
+            set_bonus_payload=_freeze_set_bonus_payload(row["set_bonus"]),
         )
         for row in gear_rows
         if str(row["key"]) in selected_gear_keys

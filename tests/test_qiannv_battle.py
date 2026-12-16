@@ -136,7 +136,7 @@ def test_tiandi_applies_current_hp_bonus_and_adds_qiankun_bonus(skills, hp, bonu
     assert reduced(yan) == pytest.approx(920)
     enemy.status_effects["stunned"] = {"active": 1, "pending": 0}
     event = hit(yan, [yan], [enemy])
-    assert event["skills"] == ["乾坤正法"]
+    assert event["skills"] == ["乾坤借法"]
     assert event["damage"] == pytest.approx(base["damage"] * (1.25 + bonus), abs=2)
     assert event["additional_attacks"][0]["damage"] == pytest.approx(
         base["additional_attacks"][0]["damage"] * (1 + bonus), abs=2
@@ -379,7 +379,34 @@ def test_sword_qi_consumed_once_for_all_targets_without_boosting_normal_attack(s
 
     base, boosted = run(0), run(3)
     assert len(boosted["additional_targets"]) == 2
-    assert sum("消耗3层剑气" in e["message"] for e in boosted["passive_events_before"]) == 1
+    assert (
+        sum(e["effect"] == "乾坤借法" and "消耗3层剑气" in e["message"] for e in boosted["passive_events_before"]) == 1
+    )
     for plain, burst in zip([base, *base["additional_targets"]], [boosted, *boosted["additional_targets"]]):
         assert burst["damage"] == pytest.approx(plain["damage"] * 1.30, abs=2)
     assert boosted["additional_attacks"][0]["damage"] == base["additional_attacks"][0]["damage"]
+
+
+@pytest.mark.django_db
+def test_migration_0117_renames_qn_qiankun_to_jiefa():
+    import importlib
+    from types import SimpleNamespace
+
+    from django.apps import apps
+    from django.db import connection
+
+    from guests.models import Skill
+
+    migration = importlib.import_module("guests.migrations.0117_rename_qn_qiankun_to_jiefa")
+    Skill.objects.update_or_create(
+        key="qn_qiankun",
+        defaults={"name": "乾坤正法", "description": "御剑催动乾坤正法横扫三名敌人", "kind": "active"},
+    )
+    schema = SimpleNamespace(connection=connection)
+    migration.apply_rename_qn_qiankun(apps, schema)
+    migration.apply_rename_qn_qiankun(apps, schema)
+
+    skill = Skill.objects.get(key="qn_qiankun")
+    assert skill.name == "乾坤借法"
+    assert "乾坤借法" in skill.description
+    assert "乾坤正法" not in skill.description

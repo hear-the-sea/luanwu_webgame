@@ -21,6 +21,7 @@ from gameplay.services.utils.messages import create_message
 from gameplay.services.utils.notifications import notify_user
 from trade.models import AuctionBid, AuctionDelivery, AuctionRound, AuctionSlot
 from trade.services.auction.bidding import get_slot_ranking
+from trade.services.auction.broadcast import broadcast_auction_round_settled, broadcast_auction_round_started
 from trade.services.auction.delivery_outbox import (
     create_auction_delivery,
     grant_auction_item_directly,
@@ -35,8 +36,12 @@ from trade.services.auction.rounds_settlement_support import (
 )
 from trade.services.auction_config import (
     AuctionItemConfig,
+    AuctionPoolConfig,
     AuctionSettings,
+    AuctionThemeConfig,
+    get_auction_pools,
     get_auction_settings,
+    get_auction_themes,
     get_enabled_auction_items,
 )
 
@@ -100,6 +105,9 @@ def create_auction_round(
     *,
     get_settings_func: Callable[[], AuctionSettings] | None = None,
     get_enabled_items_func: Callable[[], List[AuctionItemConfig]] | None = None,
+    get_pools_func: Callable[[], dict[str, AuctionPoolConfig]] | None = None,
+    get_themes_func: Callable[[], List[AuctionThemeConfig]] | None = None,
+    on_round_created_func: Callable[[int], Any] | None = None,
 ) -> Optional[AuctionRound]:
     """创建新的拍卖轮次（若已有进行中则跳过）。"""
     return create_auction_round_impl(
@@ -107,6 +115,11 @@ def create_auction_round(
         logger=logger,
         get_settings_func=get_settings_func or get_auction_settings,
         get_enabled_items_func=get_enabled_items_func or get_enabled_auction_items,
+        get_pools_func=get_pools_func or get_auction_pools,
+        get_themes_func=get_themes_func or get_auction_themes,
+        on_round_created_func=(
+            on_round_created_func if on_round_created_func is not None else broadcast_auction_round_started
+        ),
     )
 
 
@@ -114,6 +127,7 @@ def settle_auction_round(
     round_id: int = None,
     *,
     settle_slot_func: Callable[[AuctionSlot], Dict] | None = None,
+    on_round_settled_func: Callable[[int, int, int], Any] | None = None,
 ) -> Dict[str, Any]:
     """结算拍卖轮次。"""
     return settle_auction_round_impl(
@@ -123,6 +137,9 @@ def settle_auction_round(
         safe_int_func=safe_int,
         logger=logger,
         database_exceptions=DATABASE_INFRASTRUCTURE_EXCEPTIONS,
+        on_round_settled_func=(
+            on_round_settled_func if on_round_settled_func is not None else broadcast_auction_round_settled
+        ),
     )
 
 
@@ -179,6 +196,7 @@ def _create_winning_delivery(
         manor=winner,
         settlement_price=settlement_price,
         total_winners=total_winners,
+        quantity=max(1, safe_int(getattr(slot, "bundle_quantity", 1), 1)),
     )
 
 

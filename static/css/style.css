@@ -820,6 +820,8 @@ button:disabled {
   border-radius: 8px;
   margin-bottom: 0.6rem;
   font-weight: 500;
+  line-height: 1.6;
+  white-space: pre-line;
   border: 2px solid;
   box-shadow: 0 2px 8px rgba(74, 38, 18, 0.1);
 }
@@ -3409,6 +3411,9 @@ a.rarity-text:hover {
 .game-dialog-message {
   margin: 0;
   font-size: 0.95rem;
+  line-height: 1.7;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
 }
 
 /* 输入框样式 (用于prompt类型) */
@@ -4646,4 +4651,256 @@ img[data-img-state="ready"] {
   background: linear-gradient(135deg, #fbe0cf, #fde9b2);
   color: #96281b;
   border: 1px solid #d98245;
+}
+
+/* ==================== 建筑/科技加速按钮与确认弹窗 ==================== */
+.tw-tooltip-attrs:empty {
+  display: none;
+}
+
+.event-action-group {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+}
+
+.event-action-group .btn-sm {
+  white-space: nowrap;
+}
+
+.event-action-group > form {
+  margin: 0;
+}
+
+.upgrade-speedup-dialog {
+  position: fixed;
+  inset: 0;
+  width: min(440px, calc(100vw - 24px));
+  max-width: calc(100vw - 24px);
+  max-height: calc(100dvh - 36px);
+  margin: auto;
+  padding: 0;
+  overflow: auto;
+  border: 2px solid var(--border-primary);
+  border-radius: 10px;
+  background: var(--bg-panel);
+  color: var(--text-primary);
+  box-shadow: 0 14px 48px rgba(74, 38, 18, 0.35);
+}
+
+.upgrade-speedup-dialog::backdrop {
+  background: rgba(34, 20, 10, 0.62);
+}
+
+.upgrade-speedup-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.85rem 1rem;
+  border-bottom: 1px solid var(--border-light);
+  background: linear-gradient(180deg, var(--bg-secondary), var(--bg-panel));
+}
+
+.upgrade-speedup-title {
+  margin: 0;
+  font-size: 1.05rem;
+  line-height: 1.4;
+  color: var(--text-primary);
+}
+
+.upgrade-speedup-close {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid var(--border-light);
+  border-radius: 6px;
+  background: var(--bg-panel);
+  color: var(--text-secondary);
+  font-size: 1.3rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.upgrade-speedup-close:hover {
+  border-color: var(--border-primary);
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.upgrade-speedup-body {
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.upgrade-speedup-meta {
+  margin: 0;
+  padding: 0.25rem 0.75rem;
+  border: 1px solid var(--border-light);
+  border-radius: 6px;
+  background: var(--bg-card);
+}
+
+.upgrade-speedup-meta > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.4rem 0;
+  border-bottom: 1px dashed var(--border-light);
+  font-size: 0.875rem;
+}
+
+.upgrade-speedup-meta > div:last-child {
+  border-bottom: none;
+}
+
+.upgrade-speedup-meta dt {
+  color: var(--text-muted);
+}
+
+.upgrade-speedup-meta dd {
+  margin: 0;
+  font-weight: 600;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.upgrade-speedup-qty-box {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.upgrade-speedup-qty-label {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.upgrade-speedup-qty-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.upgrade-speedup-step-btn {
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--border-primary);
+  border-radius: 6px;
+  background: var(--bg-card);
+  color: var(--text-primary);
+  font-size: 1.15rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.upgrade-speedup-step-btn:hover:not(:disabled) {
+  background: var(--bg-hover);
+}
+
+.upgrade-speedup-step-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.upgrade-speedup-qty-input {
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+  padding: 0 0.6rem;
+  border: 1px solid var(--border-primary);
+  border-radius: 6px;
+  background: #fff;
+  color: var(--text-primary);
+  text-align: center;
+  font-size: 0.95rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.upgrade-speedup-quick-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.upgrade-speedup-quick-btn {
+  padding: 0.28rem 0.65rem;
+  border: 1px solid var(--border-light);
+  border-radius: 999px;
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.upgrade-speedup-quick-btn:hover {
+  border-color: var(--border-primary);
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.upgrade-speedup-preview {
+  padding: 0.6rem 0.75rem;
+  border-radius: 6px;
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  font-size: 0.875rem;
+  line-height: 1.55;
+}
+
+.upgrade-speedup-notice {
+  margin: 0;
+  padding: 0.65rem 0.8rem;
+  border: 1px solid var(--border-light);
+  border-radius: 6px;
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+  line-height: 1.6;
+}
+
+.upgrade-speedup-warning {
+  margin: 0;
+  padding: 0.65rem 0.8rem;
+  border: 1px solid #d98245;
+  border-radius: 6px;
+  background: #fff4e5;
+  color: #963d12;
+  font-size: 0.85rem;
+  line-height: 1.55;
+}
+
+.upgrade-speedup-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.6rem;
+  padding: 0.8rem 1rem 1rem;
+  border-top: 1px solid var(--border-light);
+}
+
+.upgrade-speedup-link-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
+
+@media (max-width: 600px) {
+  .upgrade-speedup-footer {
+    flex-direction: column-reverse;
+  }
+
+  .upgrade-speedup-footer .game-dialog-btn {
+    width: 100%;
+  }
 }

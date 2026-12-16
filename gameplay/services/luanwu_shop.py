@@ -16,11 +16,12 @@ from typing import Any
 
 from django.conf import settings
 from django.db import transaction
+from django.utils import timezone
 
 from common.utils.random_utils import weighted_random_choice
 from core.exceptions import GameError, ItemNotFoundError
 from core.utils.yaml_loader import load_yaml_data
-from gameplay.models import InventoryItem, ItemTemplate, Manor
+from gameplay.models import InventoryItem, ItemTemplate, LuanwuShopDailyPurchase, Manor
 from gameplay.services.buildings.forge import load_blueprint_catalog
 from gameplay.services.inventory.core import (
     add_items_to_inventory_locked,
@@ -56,6 +57,7 @@ class LuanwuShopProductConfig:
     reward_quantity: int = 1
     is_random_device_blueprint: bool = False
     shop_description: str | None = None
+    daily_limit: int | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -166,6 +168,15 @@ def _normalize_luanwu_shop_config(raw: Any) -> LuanwuShopConfig:
                 field_name=f"{field_prefix}.shop_description",
             )
         )
+        raw_daily_limit = raw_item.get("daily_limit")
+        daily_limit = (
+            None
+            if raw_daily_limit is None
+            else _normalize_luanwu_shop_positive_int(
+                raw_daily_limit,
+                field_name=f"{field_prefix}.daily_limit",
+            )
+        )
         products.append(
             LuanwuShopProductConfig(
                 key=product_key,
@@ -179,6 +190,7 @@ def _normalize_luanwu_shop_config(raw: Any) -> LuanwuShopConfig:
                 reward_quantity=reward_quantity,
                 is_random_device_blueprint=reward_type == "random_device_blueprint",
                 shop_description=shop_description,
+                daily_limit=daily_limit,
             )
         )
 
@@ -324,6 +336,20 @@ def _build_reward_summary(grants: dict[str, int], names: dict[str, str]) -> str:
     return "、".join(f"{names.get(item_key, item_key)}×{quantity}" for item_key, quantity in grants.items())
 
 
+def _resolve_product_display_name(product: LuanwuShopProductConfig) -> str:
+    if product.name:
+        return product.name
+    if product.item_key:
+        template_name = ItemTemplate.objects.filter(key=product.item_key).values_list("name", flat=True).first()
+        if template_name:
+            return str(template_name)
+    return product.key
+
+
+def _product_limit_unit(product: LuanwuShopProductConfig) -> str:
+    return "个" if (not product.is_random_device_blueprint and product.reward_quantity == 1) else "份"
+
+
 @transaction.atomic
 def purchase_luanwu_shop_item(
     manor: Manor,
@@ -344,6 +370,29 @@ def purchase_luanwu_shop_item(
     normalized_quantity = _normalize_purchase_quantity(quantity)
 
     locked_manor = Manor.objects.select_for_update().get(pk=manor.pk)
+    daily_limit = product.daily_limit
+    daily_record: LuanwuShopDailyPurchase | None = None
+    purchase_date = timezone.localdate() if daily_limit is not None else None
+    purchased_today = 0
+    if daily_limit is not None and purchase_date is not None:
+        daily_record = (
+            LuanwuShopDailyPurchase.objects.select_for_update()
+            .filter(
+                manor=locked_manor,
+                product_key=product.key,
+                purchase_date=purchase_date,
+            )
+            .first()
+        )
+        purchased_today = int(daily_record.purchased_quantity) if daily_record is not None else 0
+        remaining_today = max(0, daily_limit - purchased_today)
+        if normalized_quantity > remaining_today:
+            display_name = _resolve_product_display_name(product)
+            unit = _product_limit_unit(product)
+            if remaining_today <= 0:
+                raise GameError(f"{display_name}今日已达购买上限（每日限购 {daily_limit} {unit}），请明日再来")
+            raise GameError(f"{display_name}今日最多还可购买 {remaining_today} {unit}（每日限购 {daily_limit} {unit}）")
+
     total_cost = product.price * normalized_quantity
     # 先扣除并锁定货币，再执行随机奖励计算；随机配置异常时事务会整体回滚。
     # 这样余额不足或恶意超大请求都不会触发无意义的奖励池查询。
@@ -390,6 +439,22 @@ def purchase_luanwu_shop_item(
         bound_quantities=bound_grants,
     )
 
+    new_daily_purchased: int | None = None
+    new_daily_remaining: int | None = None
+    if daily_limit is not None and purchase_date is not None:
+        new_daily_purchased = purchased_today + normalized_quantity
+        if daily_record is None:
+            LuanwuShopDailyPurchase.objects.create(
+                manor=locked_manor,
+                product_key=product.key,
+                purchase_date=purchase_date,
+                purchased_quantity=new_daily_purchased,
+            )
+        else:
+            daily_record.purchased_quantity = new_daily_purchased
+            daily_record.save(update_fields=["purchased_quantity", "updated_at"])
+        new_daily_remaining = max(0, daily_limit - new_daily_purchased)
+
     names = dict(ItemTemplate.objects.filter(key__in=grants).values_list("key", "name"))
     product_name = product.name or names.get(product.item_key or "") or product.key
     return {
@@ -403,6 +468,9 @@ def purchase_luanwu_shop_item(
         "granted_item_names": names,
         "reward_summary": _build_reward_summary(grants, names),
         "currency_remaining": get_item_quantity(locked_manor, shop_config.currency_item_key),
+        "daily_limit": daily_limit,
+        "daily_purchased": new_daily_purchased,
+        "daily_remaining": new_daily_remaining,
     }
 
 
@@ -429,6 +497,19 @@ def build_luanwu_shop_context(manor: Manor) -> dict[str, object]:
             key__in=[product.item_key for product in shop_config.products if product.item_key]
         )
     }
+    limited_product_keys = [product.key for product in shop_config.products if product.daily_limit is not None]
+    purchased_today_by_key: dict[str, int] = (
+        {
+            key: int(purchased_qty or 0)
+            for key, purchased_qty in LuanwuShopDailyPurchase.objects.filter(
+                manor=manor,
+                product_key__in=limited_product_keys,
+                purchase_date=timezone.localdate(),
+            ).values_list("product_key", "purchased_quantity")
+        }
+        if limited_product_keys
+        else {}
+    )
 
     products: list[dict[str, object]] = []
     for product in shop_config.products:
@@ -441,13 +522,20 @@ def build_luanwu_shop_context(manor: Manor) -> dict[str, object]:
             or ""
         )
         is_configured = bool(template) if product.item_key else bool(device_blueprints)
+        daily_limit = product.daily_limit
+        daily_purchased = purchased_today_by_key.get(product.key, 0) if daily_limit is not None else None
+        daily_remaining = max(0, daily_limit - int(daily_purchased or 0)) if daily_limit is not None else None
         max_quantity = (
             min(currency_quantity // product.price, LUANWU_SHOP_MAX_PURCHASE_QUANTITY) if product.price > 0 else 0
         )
+        if daily_remaining is not None:
+            max_quantity = min(max_quantity, daily_remaining)
         if product.is_random_device_blueprint and not device_blueprints:
             unavailable_reason = "当前没有可兑换的器械图纸"
         elif not is_configured:
             unavailable_reason = "商品配置暂未就绪"
+        elif daily_limit is not None and (daily_remaining or 0) <= 0:
+            unavailable_reason = f"今日已达限购上限（{daily_limit}/{daily_limit}）"
         elif currency_quantity < product.price:
             unavailable_reason = "春秋币不足"
         else:
@@ -467,6 +555,9 @@ def build_luanwu_shop_context(manor: Manor) -> dict[str, object]:
                 "category": "随机图纸" if product.is_random_device_blueprint else "商城道具",
                 "preview_blueprints": device_blueprints if product.is_random_device_blueprint else (),
                 "preview_count": len(device_blueprints) if product.is_random_device_blueprint else 0,
+                "daily_limit": daily_limit,
+                "daily_purchased": daily_purchased,
+                "daily_remaining": daily_remaining,
                 "max_quantity": max_quantity,
                 "can_purchase": is_configured and not unavailable_reason,
                 "unavailable_reason": unavailable_reason,

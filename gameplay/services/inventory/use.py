@@ -377,6 +377,27 @@ def _apply_peace_shield(item: InventoryItem) -> Dict[str, Any]:
     }
 
 
+def _apply_march_order(item: InventoryItem) -> Dict[str, Any]:
+    """使用行军令，刷新 24 小时内所有个人出征时间减少 20%。"""
+    from gameplay.services.march_order import MARCH_ORDER_DEFAULT_REDUCTION_PERCENT, activate_march_order
+
+    payload = require_effect_payload_dict(item)
+    duration = normalize_positive_config_int(payload.get("duration"), field_name="duration")
+    reduction_percent = normalize_positive_config_int(
+        payload.get("reduction_percent", MARCH_ORDER_DEFAULT_REDUCTION_PERCENT),
+        field_name="reduction_percent",
+    )
+    expires_at = activate_march_order(item.manor, duration_seconds=duration)
+    hours = duration // 3600
+    return {
+        "duration_seconds": duration,
+        "duration_hours": hours,
+        "reduction_percent": reduction_percent,
+        "expires_at": expires_at.isoformat(),
+        "_message": f"行军令已生效：{hours}小时内个人出征时间 -{reduction_percent}%（再次使用将刷新持续时间）",
+    }
+
+
 def _apply_restore_action_points(item: InventoryItem) -> Dict[str, Any]:
     """Restore the manor's action points, capped at the configured maximum."""
     payload = require_effect_payload_dict(item)
@@ -512,8 +533,16 @@ def _apply_tool(item: InventoryItem, context: ItemUseContext) -> Dict[str, Any]:
         return _apply_item_synthesis(item, context)
     if normalized_action == "restore_action_points":
         return _apply_restore_action_points(item)
+    if normalized_action == "march_order_boost":
+        return _apply_march_order(item)
+    if normalized_action == "aladdin_wish_lamp":
+        from .aladdin_lamp import apply_aladdin_wish_lamp
+
+        return apply_aladdin_wish_lamp(item, context=context, rng=inventory_random)
     if normalized_action == "complete_recruitment":
         raise ItemNotUsableError(item.template.name, message="招募加速卡请在聚贤庄中使用")
+    if normalized_action == "speedup_upgrade":
+        raise ItemNotUsableError(item.template.name, message="建筑科技加速卡请在庄园首页、建筑或科技升级页面中使用")
     if normalized_action == "rebirth_guest":
         raise ItemNotUsableError(item.template.name, message="请选择要重生的门客")
     if normalized_action == "upgrade_guest_rarity":
@@ -564,6 +593,7 @@ def use_inventory_item(
     binding_mode: str | None = None,
     target_manor_id: int | None = None,
     guest_template_key: str | None = None,
+    wish_option: str | None = None,
     required_item_pool_consumption: dict[str, int] | None = None,
 ) -> Dict[str, Any]:
     """使用背包物品（仓库可用）。"""
@@ -634,6 +664,9 @@ def use_inventory_item(
             raise ItemNotFoundError("物品不存在或不属于您的庄园")
         raise InsufficientStockError(item.template.name, normalized_quantity, 0)
 
+    # 回填已持行锁的 Manor 实例，防止 RR 下 select_related 读取旧快照导致后续计数更新丢增。
+    locked_item.manor = locked_source_manor
+
     template = locked_item.template
     if not template.is_usable:
         raise ItemNotUsableError(template.name, "not_warehouse_usable")
@@ -656,6 +689,7 @@ def use_inventory_item(
         binding_mode=binding_mode,
         target_manor=locked_target_manor,
         selected_guest_template_key=guest_template_key,
+        selected_wish_option=wish_option,
         required_item_pool_consumption=required_item_pool_consumption,
     )
     if required_item_pool_consumption is not None:

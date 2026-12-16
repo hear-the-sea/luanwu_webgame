@@ -42,7 +42,7 @@ def create(member, guests, target_members):
 def test_sunday_late_rally_rejects_wait_that_crosses_closing_and_rolls_back(rally_world, monkeypatch):
     season, player, clock = rally_world
     sunday_at(clock, 23, 40)
-    monkeypatch.setattr("gameplay.services.season.expeditions.travel_time_seconds", lambda *args: 900)
+    monkeypatch.setattr("gameplay.services.season.expeditions.travel_time_seconds", lambda *args, **_kwargs: 900)
     member, guests = player()
     stock = deepcopy(season.faction_states.get(faction=member.faction).troops)
     with pytest.raises(GameError, match="古城开放时间内抵达.*减少集结出发人数"):
@@ -62,7 +62,7 @@ def test_sunday_late_rally_rejects_wait_that_crosses_closing_and_rolls_back(rall
 def test_city_arrival_immediately_before_or_at_monday_boundary(rally_world, monkeypatch, travel, accepted):
     season, player, clock = rally_world
     sunday_at(clock, 23, 50)
-    monkeypatch.setattr("gameplay.services.season.expeditions.travel_time_seconds", lambda *args: travel)
+    monkeypatch.setattr("gameplay.services.season.expeditions.travel_time_seconds", lambda *args, **_kwargs: travel)
     member, guests = player()
     if accepted:
         result = create(member, guests, target_members=1)
@@ -78,13 +78,13 @@ def test_city_arrival_immediately_before_or_at_monday_boundary(rally_world, monk
 def test_join_city_rally_uses_immediate_departure_only_if_join_fills_target(rally_world, monkeypatch, target_members):
     season, player, clock = rally_world
     sunday_at(clock, 23, 25)
-    monkeypatch.setattr("gameplay.services.season.expeditions.travel_time_seconds", lambda *args: 60)
+    monkeypatch.setattr("gameplay.services.season.expeditions.travel_time_seconds", lambda *args, **_kwargs: 60)
     leader, guests = player()
     result = create(leader, guests, target_members)
     rally = SeasonRally.objects.get(pk=result["rally_id"])
     original_deadline = rally.gathers_until
     clock[0] += timedelta(minutes=10)
-    monkeypatch.setattr("gameplay.services.season.expeditions.travel_time_seconds", lambda *args: 1200)
+    monkeypatch.setattr("gameplay.services.season.expeditions.travel_time_seconds", lambda *args, **_kwargs: 1200)
     teammate, own_guests = player()
     if target_members == 2:
         run = join_rally(teammate, own_guests, rally)
@@ -104,7 +104,7 @@ def test_join_city_rally_uses_immediate_departure_only_if_join_fills_target(rall
 def test_rejecting_new_late_request_does_not_modify_existing_city_march(rally_world, monkeypatch):
     season, player, clock = rally_world
     sunday_at(clock, 23, 20)
-    monkeypatch.setattr("gameplay.services.season.expeditions.travel_time_seconds", lambda *args: 600)
+    monkeypatch.setattr("gameplay.services.season.expeditions.travel_time_seconds", lambda *args, **_kwargs: 600)
     leader, guests = player()
     result = create(leader, guests, target_members=1)
     run = SeasonExpedition.objects.get(pk=result["run_id"])
@@ -125,7 +125,7 @@ def test_legal_sunday_arrival_is_not_cancelled_when_scan_runs_after_midnight(ral
 
     season, player, clock = rally_world
     sunday_at(clock, 23, 50)
-    monkeypatch.setattr("gameplay.services.season.expeditions.travel_time_seconds", lambda *args: 599)
+    monkeypatch.setattr("gameplay.services.season.expeditions.travel_time_seconds", lambda *args, **_kwargs: 599)
     member, guests = player(force=8000)
     result = create(member, guests, target_members=1)
     run = SeasonExpedition.objects.get(pk=result["run_id"])
@@ -147,7 +147,7 @@ def test_delayed_city_departure_keeps_real_time_and_qualifies_only_first_wave(ra
 
     season, player, clock = rally_world
     sunday_at(clock, 23, 20)
-    monkeypatch.setattr("gameplay.services.season.expeditions.travel_time_seconds", lambda *args: 60)
+    monkeypatch.setattr("gameplay.services.season.expeditions.travel_time_seconds", lambda *args, **_kwargs: 60)
     member, guests = player(force=8000)
     result = create(member, guests, target_members=5)
     run = SeasonExpedition.objects.get(pk=result["run_id"])
@@ -180,7 +180,7 @@ def test_old_gathering_plan_that_would_arrive_monday_is_not_grandfathered(rally_
 
     season, player, clock = rally_world
     sunday_at(clock, 23, 20)
-    monkeypatch.setattr("gameplay.services.season.expeditions.travel_time_seconds", lambda *args: 60)
+    monkeypatch.setattr("gameplay.services.season.expeditions.travel_time_seconds", lambda *args, **_kwargs: 60)
     member, guests = player()
     result = create(member, guests, target_members=5)
     run = SeasonExpedition.objects.get(pk=result["run_id"])
@@ -203,7 +203,7 @@ def test_old_marching_city_uses_frozen_due_time_when_no_qualification_snapshot(r
 
     season, player, clock = rally_world
     sunday_at(clock, 23, 50)
-    monkeypatch.setattr("gameplay.services.season.expeditions.travel_time_seconds", lambda *args: 599)
+    monkeypatch.setattr("gameplay.services.season.expeditions.travel_time_seconds", lambda *args, **_kwargs: 599)
     member, guests = player(force=8000)
     result = create(member, guests, target_members=1)
     rally = SeasonRally.objects.get(pk=result["rally_id"])
@@ -221,7 +221,7 @@ def test_expired_season_is_not_reopened_for_previously_legal_city_arrival(rally_
 
     season, player, clock = rally_world
     sunday_at(clock, 23, 50)
-    monkeypatch.setattr("gameplay.services.season.expeditions.travel_time_seconds", lambda *args: 300)
+    monkeypatch.setattr("gameplay.services.season.expeditions.travel_time_seconds", lambda *args, **_kwargs: 300)
     season.ends_at = clock[0] + timedelta(minutes=8)
     season.save(update_fields=["ends_at"])
     member, guests = player()
@@ -240,7 +240,7 @@ def test_legal_city_garrison_arrival_qualifies_by_eta_but_starts_service_at_real
 
     season, player, clock = rally_world
     sunday_at(clock, 23, 50)
-    monkeypatch.setattr("gameplay.services.season.expeditions.travel_time_seconds", lambda *args: 599)
+    monkeypatch.setattr("gameplay.services.season.expeditions.travel_time_seconds", lambda *args, **_kwargs: 599)
     member, guests = player()
     site = season.sites.get(key="river:town")
     site.owner = member.faction

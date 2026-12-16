@@ -487,9 +487,9 @@ heroes:
     - 9
     attribute_weights:
       force: 36
-      intellect: 16
-      defense: 28
-      agility: 20
+      intellect: 14
+      defense: 29
+      agility: 21
   - key: hist_sljnbc_0134
     name: 诸葛诞
     avatar: monkey/三国两晋与南北朝/诸葛诞.png
@@ -500,10 +500,10 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 34
-      intellect: 18
-      defense: 30
-      agility: 18
+      force: 36
+      intellect: 12
+      defense: 33
+      agility: 19
   purple:
   - key: hist_sljnbc_0106
     name: 夏侯渊
@@ -543,9 +543,9 @@ heroes:
     - 6
     - 11
     attribute_weights:
-      force: 34
-      intellect: 22
-      defense: 26
+      force: 33
+      intellect: 25
+      defense: 24
       agility: 18
   - key: hist_sljnbc_0120
     name: 尔朱荣

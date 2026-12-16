@@ -22,7 +22,11 @@ from ..utils.recruitment_variance import apply_recruitment_variance
 from . import recruitment_batch as _recruitment_batch
 from . import recruitment_finalize_helpers as _recruitment_finalize_helpers
 from .custom_guest import CUSTOM_GUEST_TEMPLATE_KEYS
-from .recruitment_shared import RETAINERS_PER_CANDIDATE, invalidate_recruitment_hall_cache
+from .recruitment_shared import (
+    RETAINERS_PER_CANDIDATE,
+    get_candidate_expiration_cutoff,
+    invalidate_recruitment_hall_cache,
+)
 from .training import ensure_auto_training, ensure_auto_training_batch
 from .world_unique import (
     claim_recruitable_world_unique_guest_locked,
@@ -250,6 +254,7 @@ def _claim_unique_candidate_locked(
     rng: random.Random,
     owned_template_ids: set[int],
     grant_skills: bool = True,
+    had_lock_contention_out: list[bool] | None = None,
 ) -> tuple[Guest, GuestTemplate] | None:
     """为唯一门客候补执行原子占坑；被抢先接走时静默改招另一位在野同品级名将，0 在野返回 None。"""
     template = candidate.template
@@ -274,6 +279,8 @@ def _claim_unique_candidate_locked(
         rng=rng,
         grant_skills=grant_skills,
         assign_fallback_avatar=True,
+        min_blocking_template_id=int(template.id),
+        had_lock_contention_out=had_lock_contention_out,
     )
 
 
@@ -292,20 +299,26 @@ def finalize_candidate(candidate: RecruitmentCandidate) -> Guest:
     )
     if locked_candidate is None:
         raise RecruitmentCandidateStateError()
+    if locked_candidate.created_at <= get_candidate_expiration_cutoff():
+        raise RecruitmentCandidateStateError(message="该候选门客已超过保留期限，已自动离开")
 
     _ensure_candidate_template_available(manor, locked_candidate)
     _ensure_guest_capacity_available(manor)
     rng = random.Random()
     if is_recruitable_world_unique_template(locked_candidate.template):
         owned_template_ids = _recruitment_finalize_helpers._get_owned_template_ids_for_finalization(manor)
+        contention_flags: list[bool] = []
         claimed = _claim_unique_candidate_locked(
             manor=manor,
             candidate=locked_candidate,
             rng=rng,
             owned_template_ids=owned_template_ids,
             grant_skills=True,
+            had_lock_contention_out=contention_flags,
         )
         if claimed is None:
+            if contention_flags:
+                raise WorldUniqueGuestError(message="唯一名将当前正被其他庄园争夺，请稍后重试")
             raise WorldUniqueGuestError(message="当前已无在野的同品级唯一名将，该候选已游历他处")
         guest, _actual_template = claimed
     else:
@@ -351,24 +364,49 @@ def bulk_finalize_candidates(
     locked_candidates = [
         locked_candidates_map[candidate_id] for candidate_id in requested_ids if candidate_id in locked_candidates_map
     ]
+    cutoff = get_candidate_expiration_cutoff()
     stale_candidates: list[RecruitmentCandidate] = []
     seen_stale_candidate_ids: set[int | None] = set()
     for candidate in candidates:
         candidate_id = getattr(candidate, "id", None)
         if candidate_id in locked_candidates_map or candidate_id in seen_stale_candidate_ids:
             continue
+        setattr(candidate, "_failure_reason", "stale")
         stale_candidates.append(candidate)
         seen_stale_candidate_ids.add(candidate_id)
     if not locked_candidates:
+        if not stale_candidates:
+            for candidate in candidates:
+                setattr(candidate, "_failure_reason", "stale")
         return [], stale_candidates or candidates
 
-    eligible_candidates, uniqueness_failed = _partition_non_repeatable_candidates(manor, locked_candidates)
+    expired_candidates: list[RecruitmentCandidate] = []
+    active_locked_candidates: list[RecruitmentCandidate] = []
+    for candidate in locked_candidates:
+        if candidate.created_at <= cutoff:
+            setattr(candidate, "_failure_reason", "expired")
+            expired_candidates.append(candidate)
+        else:
+            active_locked_candidates.append(candidate)
+    if expired_candidates:
+        _delete_processed_candidates(
+            recruitment_candidate_model=RecruitmentCandidate,
+            candidate_ids_to_delete=[candidate.id for candidate in expired_candidates],
+        )
+        invalidate_recruitment_hall_cache(getattr(manor, "id", None))
+    if not active_locked_candidates:
+        return [], stale_candidates + expired_candidates
+
+    eligible_candidates, uniqueness_failed = _partition_non_repeatable_candidates(manor, active_locked_candidates)
     for candidate in uniqueness_failed:
-        setattr(candidate, "_failure_reason", "already_owned")
+        if not getattr(candidate, "_failure_reason", None):
+            setattr(candidate, "_failure_reason", "already_owned")
 
     available_slots = _remaining_guest_capacity(manor)
     if available_slots <= 0:
-        return [], locked_candidates + stale_candidates
+        for candidate in eligible_candidates:
+            setattr(candidate, "_failure_reason", "capacity_full")
+        return [], stale_candidates + expired_candidates + uniqueness_failed + eligible_candidates
 
     rng = random.Random()
     unique_candidates = [
@@ -389,14 +427,19 @@ def bulk_finalize_candidates(
         owned_template_ids = _recruitment_finalize_helpers._get_owned_template_ids_for_finalization(manor)
         # 两阶段占坑避免 AB-BA 死锁：
         # 阶段 1 严格按 template_id 升序仅尝试主候选原子占坑；
-        # 阶段 2 再对撞车候选调用 skip_locked=True 的静默替补，防止高 ID 替补锁与后续低 ID 主锁交叉。
+        # 阶段 2 再对撞车候选调用替补占坑（仅对高于阶段 1 最大已锁 ID 的模板阻塞重探），
+        # 若因锁序约束跳过则保留候补不删除，避免高并发误删玩家橙色候补。
         ordered_unique_candidates = sorted(unique_candidates, key=lambda item: (int(item.template_id), int(item.id)))
-        primary_batch = ordered_unique_candidates[:remaining_slots]
-        unique_capacity_failed.extend(ordered_unique_candidates[remaining_slots:])
         collided_candidates: list[RecruitmentCandidate] = []
+        max_locked_template_id = 0
 
-        for candidate in primary_batch:
+        for candidate in ordered_unique_candidates:
+            if remaining_slots <= 0:
+                setattr(candidate, "_failure_reason", "capacity_full")
+                unique_capacity_failed.append(candidate)
+                continue
             template = candidate.template
+            max_locked_template_id = max(max_locked_template_id, int(template.id))
             use_custom_name = _recruitment_batch.should_use_candidate_custom_name(candidate, template)
             guest = claim_recruitable_world_unique_guest_locked(
                 manor,
@@ -418,6 +461,12 @@ def bulk_finalize_candidates(
             remaining_slots -= 1
 
         for candidate in collided_candidates:
+            if remaining_slots <= 0:
+                setattr(candidate, "_failure_reason", "capacity_full")
+                unique_capacity_failed.append(candidate)
+                continue
+            contention_flags: list[bool] = []
+            locked_ids: list[int] = []
             claimed = claim_replacement_recruitable_world_unique_guest_locked(
                 manor,
                 rarity=candidate.rarity,
@@ -425,14 +474,25 @@ def bulk_finalize_candidates(
                 rng=rng,
                 grant_skills=True,
                 assign_fallback_avatar=True,
+                min_blocking_template_id=max_locked_template_id or None,
+                had_lock_contention_out=contention_flags,
+                locked_template_ids_out=locked_ids,
             )
+            if locked_ids:
+                max_locked_template_id = max(max_locked_template_id, max(locked_ids))
             if claimed is None:
+                if contention_flags:
+                    # 存在并发锁竞争，未确认全服 0 在野；保留候补以便玩家稍后重试。
+                    setattr(candidate, "_failure_reason", "world_unique_busy")
+                    world_unique_failed.append(candidate)
+                    continue
                 # 全服 0 在野时直接清理已失效候补，不做额外补偿。
                 setattr(candidate, "_failure_reason", "world_unique_unavailable")
                 world_unique_failed.append(candidate)
                 candidate_ids_to_delete.append(candidate.id)
                 continue
             guest, actual_template = claimed
+            max_locked_template_id = max(max_locked_template_id, int(actual_template.id))
             created_unique_guests.append(guest)
             unique_record_pairs.append((candidate, guest))
             candidate_ids_to_delete.append(candidate.id)
@@ -443,8 +503,15 @@ def bulk_finalize_candidates(
         normal_candidates,
         available_slots=remaining_slots,
     )
+    for candidate in normal_capacity_failed:
+        setattr(candidate, "_failure_reason", "capacity_full")
     failed = (
-        stale_candidates + uniqueness_failed + world_unique_failed + unique_capacity_failed + normal_capacity_failed
+        stale_candidates
+        + expired_candidates
+        + uniqueness_failed
+        + world_unique_failed
+        + unique_capacity_failed
+        + normal_capacity_failed
     )
 
     created_normal_guests: list[Guest] = []
@@ -503,7 +570,11 @@ def discard_candidates(candidates: List[RecruitmentCandidate]) -> int:
     if not candidates:
         return 0
 
+    from gameplay.models import Manor
+
     manor_id, requested_ids = _resolve_bulk_finalize_request(candidates)
+    # 与招募结算/转正式门客/收为家丁保持统一的 Manor -> RecruitmentCandidate 锁序。
+    Manor.objects.select_for_update().get(pk=manor_id)
     locked_candidates = list(
         RecruitmentCandidate.objects.select_for_update().filter(manor_id=manor_id, id__in=requested_ids).order_by("id")
     )
@@ -517,17 +588,11 @@ def discard_candidates(candidates: List[RecruitmentCandidate]) -> int:
 
 
 def retain_candidates(candidates: List[RecruitmentCandidate]) -> tuple[int, str | None, int]:
-    """批量将候选门客转为家丁，遇到首个业务失败时停止，返回 (转化候选数, 错误提示, 实得家丁数)。"""
+    """批量将候选门客转为家丁，自动跳过并清理过期候补，返回 (转化候选数, 错误提示, 实得家丁数)。"""
     if not candidates:
         return 0, None, 0
 
-    if len(candidates) == 1:
-        try:
-            return 1, None, convert_candidate_to_retainer(candidates[0])
-        except GameError as exc:
-            return 0, str(exc), 0
-
-    # 先校验候选身份是否属于同一庄园；如跨庄园则退回逐条路径保持一致语义。
+    # 先校验候选身份是否属于同一庄园；如跨庄园或存在无效对象则退回逐条路径保持一致语义。
     validated_identities: list[tuple[int, int] | None] = []
     manor_ids: set[int] = set()
     for candidate in candidates:
@@ -548,20 +613,29 @@ def retain_candidates(candidates: List[RecruitmentCandidate]) -> tuple[int, str 
         gained_retainers = 0
         error_message: str | None = None
         converted_ids: list[int] = []
+        expired_ids: list[int] = []
+        seen_expired: set[int] = set()
 
         with transaction.atomic():
             manor = Manor.objects.select_for_update().get(pk=manor_id)
-            locked_ids = set(
-                RecruitmentCandidate.objects.select_for_update()
+            cutoff = get_candidate_expiration_cutoff()
+            locked_candidates_by_id = {
+                candidate.id: candidate
+                for candidate in RecruitmentCandidate.objects.select_for_update()
                 .filter(manor_id=manor_id, id__in=requested_ids)
                 .order_by("id")
-                .values_list("id", flat=True)
-            )
+            }
             seen_converted: set[int] = set()
             for candidate_id in requested_ids:
-                if candidate_id not in locked_ids or candidate_id in seen_converted:
+                locked_candidate = locked_candidates_by_id.get(candidate_id)
+                if locked_candidate is None or candidate_id in seen_converted:
                     error_message = str(RecruitmentCandidateStateError())
                     break
+                if locked_candidate.created_at <= cutoff:
+                    if candidate_id not in seen_expired:
+                        expired_ids.append(candidate_id)
+                        seen_expired.add(candidate_id)
+                    continue
                 try:
                     remaining = _ensure_retainer_capacity_available(manor)
                 except GameError as exc:
@@ -574,9 +648,19 @@ def retain_candidates(candidates: List[RecruitmentCandidate]) -> tuple[int, str 
                 converted_ids.append(candidate_id)
                 seen_converted.add(candidate_id)
 
+            if expired_ids:
+                expired_notice = (
+                    "部分候选门客已超过保留期限，已自动离开"
+                    if retained > 0
+                    else "所选候选门客已超过保留期限，已自动离开"
+                )
+                error_message = f"{error_message}；{expired_notice}" if error_message else expired_notice
+
             if converted_ids:
                 manor.save(update_fields=["retainer_count"])
-                RecruitmentCandidate.objects.filter(id__in=converted_ids).delete()
+            ids_to_delete = converted_ids + expired_ids
+            if ids_to_delete:
+                RecruitmentCandidate.objects.filter(id__in=ids_to_delete).delete()
                 invalidate_recruitment_hall_cache(manor_id)
 
         return retained, error_message, gained_retainers
@@ -609,6 +693,8 @@ def convert_candidate_to_retainer(candidate: RecruitmentCandidate) -> int:
     )
     if locked_candidate is None:
         raise RecruitmentCandidateStateError()
+    if locked_candidate.created_at <= get_candidate_expiration_cutoff():
+        raise RecruitmentCandidateStateError(message="该候选门客已超过保留期限，已自动离开")
 
     _ensure_retainer_capacity_available(manor)
     gained = _increment_retainer_count_locked(manor, retainers_to_add=RETAINERS_PER_CANDIDATE)

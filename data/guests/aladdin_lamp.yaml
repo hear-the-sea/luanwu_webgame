@@ -1,0 +1,40 @@
+# 阿拉丁神灯：隐藏门客（金童、玉女、灯神）
+heroes:
+  green:
+    - key: orig_aladdin_jintong
+      name: 金童
+      archetype: military
+      recruitable: false
+      default_gender: male
+      default_morality: 92
+      avatar: 金童.webp
+      flavor: 扎着双髻、怀里常抱一块沉甸甸招财金砖的小童，走起路来脚步稳得不像个孩子。据说他原是顺着香火气钻进铜灯里串门的，见庄园账房和各处工坊人手紧俏，索性卷起袖子留了下来。他不爱在战阵上争头功，唯独对算账、押镖、搬货这类实在活计格外上心，经他手办完的差事，东家总爱多塞上一半赏钱。
+      skills: [aladdin_jintong_work_silver]
+      growth_range: [5, 7]
+      attribute_weights: {force: 42, intellect: 6, defense: 34, agility: 18}
+
+    - key: orig_aladdin_yunv
+      name: 玉女
+      archetype: civil
+      recruitable: false
+      default_gender: female
+      default_morality: 95
+      avatar: 玉女.webp
+      flavor: 手持一枝翡翠摇钱枝，袖口总带着淡淡桂花香。她跟金童一同从青烟里走出来，脾气却温和得多，在聚贤庄待了没几天，便把酒楼掌柜、商行管事和国子监的夫子哄得眉开眼笑。派她外出打工时，旁人领完份例就走，她却常顺手多讨回一只扎着红绳的打工宝箱，笑说这叫和气生财。
+      skills: [aladdin_yunv_work_chest]
+      growth_range: [5, 7]
+      attribute_weights: {force: 6, intellect: 48, defense: 16, agility: 30}
+
+  purple:
+    - key: orig_aladdin_genie
+      name: 灯神
+      archetype: military
+      recruitable: false
+      default_gender: male
+      default_morality: 72
+      avatar: 灯神.png
+      flavor: 没人说得清这盏铜灯在西域黄沙里埋了多少年。随商队辗转进入中原后，灯中那位灵神本打算找个僻静庄园再睡上几百年，偏偏撞上了手劲奇大、隔三差五就来盘铜壶的庄园主。被吵得实在睡不着，他干脆将旧壶别回腰间，搬进了聚贤庄。平日里他总爱斜倚回廊打盹，话不多，真要披挂上阵却从不含糊——按他的老规矩，只要应承下来，前三回出手绝不敷衍。
+      skills: [aladdin_genie_three_wishes]
+      growth_range: [7, 12]
+      attribute_weights: {force: 35, intellect: 8, defense: 22, agility: 35}
+      custom_stats: {force: 60, intellect: 18, defense: 48, agility: 46, luck: 62, base_hp: 800}

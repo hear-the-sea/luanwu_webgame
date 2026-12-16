@@ -354,12 +354,13 @@ def _notify_outbid_vickrey(
     manor: Manor, slot: AuctionSlot, cutoff_price: int, new_bidder: Manor, winner_count: int
 ) -> None:
     """通知玩家被挤出中标范围（维克里拍卖）。"""
+    item_display_name = getattr(slot, "display_item_name", slot.item_template.name)
     _safe_create_message(
         manor=manor,
         kind="system",
         title="【拍卖行】您已被挤出中标范围",
         body=(
-            f"在 {slot.item_template.name} 的拍卖中，您已被挤出前 {winner_count} 名！\n\n"
+            f"在 {item_display_name} 的拍卖中，您已被挤出前 {winner_count} 名！\n\n"
             f"当前最低中标价：{cutoff_price} 金条\n\n"
             f"您冻结的金条已自动退还，如需继续竞拍请尽快加价。"
         ),
@@ -370,7 +371,7 @@ def _notify_outbid_vickrey(
         {
             "kind": "auction_outbid",
             "title": "【拍卖行】您已被挤出中标范围",
-            "item_name": slot.item_template.name,
+            "item_name": item_display_name,
             "item_key": slot.item_template.key,
             "new_price": cutoff_price,
             "winner_count": winner_count,

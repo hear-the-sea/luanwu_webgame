@@ -90,6 +90,10 @@ def reload_runtime_configs() -> dict[str, int]:
         clear_virtual_player_config_cache,
         load_virtual_player_config,
     )
+    from gameplay.services.virtual_player_raids.config import (
+        clear_virtual_player_raid_config_cache,
+        load_virtual_player_raid_config,
+    )
     from guests.growth_rules import clear_guest_growth_rules_cache, load_guest_growth_rules
     from guests.utils.recruitment_utils import refresh_recruitment_rarity_constants
     from guilds.constants import clear_guild_rules_cache, load_guild_rules, refresh_guild_constants
@@ -175,6 +179,9 @@ def reload_runtime_configs() -> dict[str, int]:
     clear_virtual_player_config_cache()
     virtual_players = load_virtual_player_config()
 
+    clear_virtual_player_raid_config_cache()
+    virtual_player_raids = load_virtual_player_raid_config()
+
     clear_jail_persuasion_profiles_cache()
     jail_persuasion = load_jail_persuasion_profiles()
 
@@ -200,6 +207,7 @@ def reload_runtime_configs() -> dict[str, int]:
         "trade_listing_durations": len((trade_market_rules.get("listing_fees") or {})),
         "guild_tech_rules": len((guild_rules.get("technology") or {}).get("upgrade_costs", {})),
         "virtual_players": len((virtual_players.get("prestige_bands") or {})),
+        "virtual_player_raid_tiers": len(virtual_player_raids.trigger_probabilities),
         "jail_persuasion_methods": len((jail_persuasion.get("methods") or {})),
     }
 
@@ -227,6 +235,7 @@ def format_runtime_config_summary(summary: dict[str, Any]) -> str:
         "trade_listing_durations",
         "guild_tech_rules",
         "virtual_players",
+        "virtual_player_raid_tiers",
         "jail_persuasion_methods",
     ]
     parts = [f"{key}={summary[key]}" for key in ordered_keys if key in summary]

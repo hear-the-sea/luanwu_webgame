@@ -17,6 +17,10 @@
                     <label class="font-bold min-w-[80px]">当前名称:</label>
                     <span class="text-lg">{{ manor.display_name }}</span>
                 </div>
+                <div class="flex items-center gap-4 mb-2">
+                    <label class="font-bold min-w-[80px]">当前位置:</label>
+                    <span>{{ manor.location_display }}</span>
+                </div>
                 <div class="flex items-center gap-4">
                     <label class="font-bold min-w-[80px]">账号:</label>
                     <span>{{ user.username }}</span>
@@ -63,6 +67,60 @@
                     <li>仅支持中文、英文、数字和下划线</li>
                     <li>名称具有唯一性，不可与他人重复</li>
                     <li>不得包含敏感词或违规内容</li>
+                </ul>
+            </div>
+
+            <hr class="border-t border-border-primary my-6">
+
+            <h3 class="mb-4 text-lg font-semibold">庄园迁移</h3>
+
+            {% if relocation_block_reason %}
+            <div class="mb-4 p-4 bg-bg-secondary rounded text-text-muted">
+                <p class="m-0 font-medium">当前不可迁移：{{ relocation_block_reason }}</p>
+                {% if relocation_cooldown_ends_at %}
+                <p class="mt-2 mb-0 text-sm">冷却结束时间：{{ relocation_cooldown_ends_at|date:"Y-m-d H:i" }}</p>
+                {% endif %}
+            </div>
+            {% endif %}
+
+            {% if relocation_order_count|default:0 > 0 %}
+            <form method="post" action="{% url 'gameplay:relocate_manor' %}" class="max-w-md">
+                {% csrf_token %}
+                <div class="mb-4">
+                    <label for="new_region" class="block mb-2 font-medium">目标地区:</label>
+                    <select id="new_region" name="new_region" class="tw-input" required {% if relocation_block_reason %}disabled{% endif %}>
+                        {% for region_key, region_name in relocation_regions %}
+                        <option value="{{ region_key }}" {% if region_key == manor.region %}selected{% endif %}>
+                            {{ region_name }}{% if region_key == manor.region %}（当前地区，重随坐标）{% endif %}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="flex items-center gap-4 flex-wrap">
+                    <button type="submit" class="tw-btn-primary" {% if relocation_block_reason %}disabled{% endif %}>
+                        确认迁移
+                    </button>
+                    <span class="text-text-muted">
+                        (消耗{{ relocation_cost|default:1 }}个迁城令，当前拥有: <strong class="text-accent-green">{{ relocation_order_count }}</strong> 个)
+                    </span>
+                </div>
+            </form>
+            {% else %}
+            <div class="p-4 bg-bg-secondary rounded text-text-muted">
+                <p class="m-0">您没有迁城令，无法迁移庄园。</p>
+                <p class="mt-2 mb-0">
+                    可前往 <a href="{% url 'gameplay:luanwu_shop' %}" class="underline font-medium">乱舞商城</a> 使用春秋币兑换迁城令。
+                </p>
+            </div>
+            {% endif %}
+
+            <div class="mt-6 p-4 bg-bg-secondary rounded">
+                <h4 class="m-0 mb-2 text-text-secondary font-semibold">迁移规则:</h4>
+                <ul class="m-0 pl-6 text-text-muted space-y-1">
+                    <li>每次迁移消耗 {{ relocation_cost|default:1 }} 个迁城令（乱舞商城兑换）</li>
+                    <li>迁移后将在目标地区随机分配空闲坐标（支持跨区或同区重随坐标）</li>
+                    <li>使用后进入 {{ relocation_cooldown_days|default:7 }} 天冷却时间，冷却期内不可再次迁移</li>
+                    <li>新手保护期内、有踢馆队伍或侦察探子在外、或有敌军来袭时不可迁移</li>
                 </ul>
             </div>
         </div>

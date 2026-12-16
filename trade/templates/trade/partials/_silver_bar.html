@@ -1,0 +1,18 @@
+{% if manor %}
+<div class="tw-trade-silver-bar" role="region" aria-label="银两状态">
+    <div class="tw-trade-silver-item">
+        <span class="tw-trade-silver-label">当前银两</span>
+        <strong class="tw-trade-silver-value tw-trade-silver-current{% if manor.silver and manor.silver_capacity and manor.silver >= manor.silver_capacity %} is-full{% endif %}" data-trade-silver-current>{{ manor.silver|default:0 }}</strong>
+        <span class="tw-trade-silver-unit">银两</span>
+    </div>
+    <span class="tw-trade-silver-divider" aria-hidden="true"></span>
+    <div class="tw-trade-silver-item">
+        <span class="tw-trade-silver-label">银两上限</span>
+        <strong class="tw-trade-silver-value" data-trade-silver-capacity>{{ manor.silver_capacity|default:0 }}</strong>
+        <span class="tw-trade-silver-unit">银两</span>
+    </div>
+    {% if manor.silver and manor.silver_capacity and manor.silver >= manor.silver_capacity %}
+    <span class="tw-trade-silver-status is-full" role="status">已达上限</span>
+    {% endif %}
+</div>
+{% endif %}

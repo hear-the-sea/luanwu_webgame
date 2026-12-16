@@ -111,3 +111,27 @@ def test_debugger_attack_override_allows_guest_attack_and_preserves_fractional_v
     assert event is not None
     assert baseline is not None
     assert event["damage"] == baseline["damage"]
+
+
+def test_debugger_patch_syncs_damage_application_validates_divisor_and_restores_on_error():
+    import battle.combat_math as combat_math
+    import battle.simulation.damage_application as damage_application
+
+    orig_cm = combat_math.effective_attack_value
+    orig_da = damage_application.effective_attack_value
+    orig_slaughter = combat_math.calculate_slaughter_multiplier
+
+    with patch_battle_params({"troop_attack_divisor_vs_troop": 2.0}):
+        assert damage_application.effective_attack_value is combat_math.effective_attack_value
+        actor, target = _combatants(100)
+        # 未指定 troop_attack_divisor_vs_guest 时默认沿用线上常量 1.0（非旧 4.0）
+        assert combat_math.effective_attack_value(actor, target) == 1000.0
+
+    assert combat_math.effective_attack_value is orig_cm
+    assert damage_application.effective_attack_value is orig_da
+
+    with pytest.raises(ValueError, match="positive"):
+        with patch_battle_params({"slaughter_multiplier": 99, "troop_attack_divisor_vs_guest": 0}):
+            pass
+    # 中途参数校验失败时，先前已 patch 的全局属性必须完整回滚
+    assert combat_math.calculate_slaughter_multiplier is orig_slaughter

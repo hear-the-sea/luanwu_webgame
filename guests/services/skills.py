@@ -37,6 +37,15 @@ UNFORGETTABLE_SKILL_KEYS = frozenset(
         "liang_shanbo_pavilion_escort",
         "zhu_yingtai_butterfly_transcendence",
         "wu_gang_axe_cleave",
+        "sun_aniu_bull_charge",
+        "xiaomei_weak_point_assault",
+        "pan_feng_kaishan_liejia",
+        "pan_feng_kaishan_liejia_purple",
+        "xing_daorong_shengqi_lingren",
+        "xing_daorong_shengqi_lingren_purple",
+        "aladdin_genie_three_wishes",
+        "aladdin_jintong_work_silver",
+        "aladdin_yunv_work_chest",
     }
 )
 NO_ACTIVE_SKILL_PASSIVE_KEYS = frozenset({"wu_gang_axe_cleave"})

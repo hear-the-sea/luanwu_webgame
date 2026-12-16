@@ -13,14 +13,14 @@ from typing import Final
 from django.conf import settings
 from django.utils import timezone
 
-from gameplay.models import BotSafetyMetricWindow
+from gameplay.models import BotSafetyDecisionAudit, BotSafetyMetricEvent, BotSafetyMetricWindow
 from gameplay.services import runtime_configs
 
 from . import safety_baselines
 from .config import MaintenanceMode
 from .database_clock import database_utc_now as _database_utc_now
 from .random_context import canonical_json_bytes
-from .safety_metrics import REQUIRED_HEARTBEAT_STREAMS
+from .safety_metrics import REQUIRED_HEARTBEAT_STREAMS, SAFETY_HEARTBEAT_METRIC
 from .safety_monitor_snapshot import (
     _DISTRIBUTION_BREACH_WINDOWS,
     _H01_DEGRADED_WINDOWS,
@@ -28,6 +28,7 @@ from .safety_monitor_snapshot import (
     _PERFORMANCE_BREACH_WINDOWS,
     ARENA_SHORTAGE_INCREASE_THRESHOLD,
     H01_DEGRADED_RATE_THRESHOLD,
+    HEARTBEAT_MAX_GAP,
     MAINTENANCE_FAILURE_RATE_THRESHOLD,
     SAFETY_MONITOR_LOGGER_NAME,
     SAFETY_SNAPSHOT_SCHEMA_VERSION_V1,
@@ -753,6 +754,123 @@ def _hourly_window_incident_reasons(window: BotSafetyMetricWindow) -> frozenset[
     return frozenset(reasons)
 
 
+_PLANNED_RESTART_PRE_GRACE: Final = timedelta(seconds=60)
+_PLANNED_RESTART_POST_GRACE: Final = timedelta(seconds=120)
+
+
+def _heartbeat_timestamps_by_stream(
+    *,
+    window_start_at: datetime,
+    window_end_at: datetime,
+) -> dict[str, tuple[datetime, ...]]:
+    rows = (
+        BotSafetyMetricEvent.objects.filter(
+            metric_name=SAFETY_HEARTBEAT_METRIC,
+            occurred_at__gte=window_start_at,
+            occurred_at__lt=window_end_at,
+        )
+        .order_by("occurred_at")
+        .values_list("dimensions", "occurred_at")
+    )
+    grouped: dict[str, set[datetime]] = defaultdict(set)
+    for dimensions, occurred_at in rows:
+        if not isinstance(dimensions, Mapping):
+            continue
+        stream = dimensions.get("stream")
+        if isinstance(stream, str) and stream in REQUIRED_HEARTBEAT_STREAMS:
+            grouped[stream].add(_aware_utc(occurred_at, field="occurred_at"))
+    return {stream: tuple(sorted(times)) for stream, times in grouped.items()}
+
+
+def _snapshot_heartbeat_stream_count(
+    window: BotSafetyMetricWindow | None,
+    stream: str,
+) -> int | None:
+    if window is None or not isinstance(window.snapshot, Mapping):
+        return None
+    raw_heartbeat = window.snapshot.get("heartbeat")
+    if not isinstance(raw_heartbeat, Mapping):
+        return None
+    raw_streams = raw_heartbeat.get("streams")
+    if not isinstance(raw_streams, Mapping):
+        return None
+    stream_payload = raw_streams.get(stream)
+    if not isinstance(stream_payload, Mapping):
+        return None
+    count = stream_payload.get("count")
+    if isinstance(count, bool) or not isinstance(count, int) or count < 0:
+        return None
+    return count
+
+
+def _gap_covered_by_fences(
+    gap_start: datetime,
+    gap_end: datetime,
+    *,
+    fences: Sequence[tuple[datetime, datetime]],
+    max_gap: timedelta = HEARTBEAT_MAX_GAP,
+) -> bool:
+    if gap_end < gap_start:
+        return False
+    if gap_end - gap_start <= max_gap:
+        return True
+    overlapping = sorted(
+        (max(gap_start, f_start), min(gap_end, f_end))
+        for f_start, f_end in fences
+        if f_end > f_start and f_end > gap_start and f_start < gap_end
+    )
+    if not overlapping:
+        return False
+    merged: list[tuple[datetime, datetime]] = []
+    for f_start, f_end in overlapping:
+        if merged and f_start <= merged[-1][1]:
+            merged[-1] = (merged[-1][0], max(merged[-1][1], f_end))
+        else:
+            merged.append((f_start, f_end))
+    cursor = gap_start
+    for f_start, f_end in merged:
+        if f_start > cursor and f_start - cursor > max_gap:
+            return False
+        cursor = max(cursor, f_end)
+    return gap_end - cursor <= max_gap
+
+
+def _heartbeat_stream_gaps_covered(
+    *,
+    stream: str,
+    window_start_at: datetime,
+    window_end_at: datetime,
+    fences: Sequence[tuple[datetime, datetime]],
+    timestamps_by_stream: Mapping[str, Sequence[datetime]],
+    expected_count: int | None,
+) -> bool:
+    timestamps = tuple(timestamps_by_stream.get(stream, ()))
+    if not timestamps:
+        if expected_count is None or expected_count > 0:
+            return False
+        return _gap_covered_by_fences(window_start_at, window_end_at, fences=fences)
+    gaps = [
+        (window_start_at, timestamps[0]),
+        *((previous, current) for previous, current in zip(timestamps, timestamps[1:])),
+        (timestamps[-1], window_end_at),
+    ]
+    return all(_gap_covered_by_fences(gap_start, gap_end, fences=fences) for gap_start, gap_end in gaps)
+
+
+def _planned_restart_fence_bounds(
+    routing: runtime_configs.RuntimeRoutingSnapshot,
+) -> tuple[datetime, datetime] | None:
+    started_at = routing.last_planned_restart_started_at
+    ended_at = routing.last_planned_restart_ended_at
+    if started_at is None or ended_at is None:
+        return None
+    started_utc = _aware_utc(started_at, field="last_planned_restart_started_at")
+    ended_utc = _aware_utc(ended_at, field="last_planned_restart_ended_at")
+    if ended_utc < started_utc:
+        return None
+    return (started_utc - _PLANNED_RESTART_PRE_GRACE, ended_utc + _PLANNED_RESTART_POST_GRACE)
+
+
 def _deduplicate_daily_hourly_covered_reasons(
     decision: SafetyWindowDecision,
     *,
@@ -760,13 +878,15 @@ def _deduplicate_daily_hourly_covered_reasons(
     routing: runtime_configs.RuntimeRoutingSnapshot,
     batch_window_ids: frozenset[str],
 ) -> SafetyWindowDecision:
-    """Suppress daily re-pauses for incident reasons already covered by all 24 hourly windows.
+    """Suppress daily re-pauses for incident reasons already covered by hourly windows.
 
     Hourly windows evaluate every UTC hour in real time and handle immediate
     incidents. Without deduplication, the daily rollup at UTC 00:05 re-triggers
     already-handled or operator-reviewed hourly incidents and pins recovery to
-    daily windows (72h+). Daily-only signals such as ``distribution_breach`` and
-    any uncovered/boundary-only incidents remain fail-closed.
+    daily windows (72h+). When an hour window is missing (e.g. across a planned
+    restart), only ``heartbeat_incomplete:*`` gaps proven to fall entirely within
+    already-handled/audited hourly slots are deduplicated; hard incidents and
+    uncovered gaps always remain fail-closed.
     """
     if (
         window.kind != BotSafetyMetricWindow.Kind.DAILY
@@ -785,36 +905,106 @@ def _deduplicate_daily_hourly_covered_reasons(
             window_end_at__lte=day_end,
         ).order_by("window_start_at")
     )
-    if len(hourly_windows) != 24:
-        return decision
-
     hourly_cursor = (
         routing.last_hourly_safety_window_end_at.astimezone(UTC)
         if routing.last_hourly_safety_window_end_at is not None
         else None
     )
-    covered_reasons: set[str] = set()
-    for index, hourly_window in enumerate(hourly_windows):
-        expected_start = day_start + timedelta(hours=index)
-        hourly_start = hourly_window.window_start_at.astimezone(UTC)
-        hourly_end = hourly_window.window_end_at.astimezone(UTC)
-        if hourly_start != expected_start or hourly_end != expected_start + timedelta(hours=1):
-            return decision
-        is_consumed_or_in_batch = hourly_window.window_id in batch_window_ids or (
-            hourly_cursor is not None and hourly_end <= hourly_cursor
+
+    if len(hourly_windows) == 24:
+        covered_reasons: set[str] = set()
+        for index, hourly_window in enumerate(hourly_windows):
+            expected_start = day_start + timedelta(hours=index)
+            hourly_start = hourly_window.window_start_at.astimezone(UTC)
+            hourly_end = hourly_window.window_end_at.astimezone(UTC)
+            if hourly_start != expected_start or hourly_end != expected_start + timedelta(hours=1):
+                return decision
+            is_consumed_or_in_batch = hourly_window.window_id in batch_window_ids or (
+                hourly_cursor is not None and hourly_end <= hourly_cursor
+            )
+            if not is_consumed_or_in_batch:
+                return decision
+            try:
+                covered_reasons.update(_hourly_window_incident_reasons(hourly_window))
+            except InvalidSafetySnapshotError:
+                return decision
+
+        remaining_reasons = tuple(
+            reason
+            for reason in decision.pause_reasons
+            if not (_is_hourly_covered_incident_reason(reason) and reason in covered_reasons)
         )
-        if not is_consumed_or_in_batch:
+    else:
+        heartbeat_reasons = tuple(
+            reason for reason in decision.pause_reasons if reason.startswith("heartbeat_incomplete:")
+        )
+        if not hourly_windows or not heartbeat_reasons:
             return decision
-        try:
-            covered_reasons.update(_hourly_window_incident_reasons(hourly_window))
-        except InvalidSafetySnapshotError:
+        hourly_by_start: dict[datetime, BotSafetyMetricWindow] = {}
+        for hourly_window in hourly_windows:
+            hourly_start = hourly_window.window_start_at.astimezone(UTC)
+            hourly_end = hourly_window.window_end_at.astimezone(UTC)
+            if hourly_end != hourly_start + timedelta(hours=1) or hourly_start in hourly_by_start:
+                return decision
+            hourly_by_start[hourly_start] = hourly_window
+
+        hourly_heartbeat_fences: dict[str, list[tuple[datetime, datetime]]] = defaultdict(list)
+        missing_slots: list[tuple[str, datetime, datetime]] = []
+        for index in range(24):
+            expected_start = day_start + timedelta(hours=index)
+            expected_end = expected_start + timedelta(hours=1)
+            slot_window = hourly_by_start.get(expected_start)
+            if slot_window is not None:
+                is_consumed_or_in_batch = slot_window.window_id in batch_window_ids or (
+                    hourly_cursor is not None and expected_end <= hourly_cursor
+                )
+                if not is_consumed_or_in_batch:
+                    return decision
+                try:
+                    facts = _parse_window_facts(slot_window)
+                except InvalidSafetySnapshotError:
+                    return decision
+                for stream in facts.incomplete_heartbeat_streams:
+                    hourly_heartbeat_fences[stream].append((expected_start, expected_end))
+            else:
+                if hourly_cursor is None or expected_end > hourly_cursor:
+                    return decision
+                expected_window_id = f"hourly:{expected_start.strftime('%Y%m%dT%H%M%SZ')}"
+                missing_slots.append((expected_window_id, expected_start, expected_end))
+
+        audited_window_ids = set(
+            BotSafetyDecisionAudit.objects.filter(
+                window_id__in=[slot_id for slot_id, _s, _e in missing_slots],
+            ).values_list("window_id", flat=True)
+        )
+        if any(slot_id not in audited_window_ids for slot_id, _s, _e in missing_slots):
             return decision
 
-    remaining_reasons = tuple(
-        reason
-        for reason in decision.pause_reasons
-        if not (_is_hourly_covered_incident_reason(reason) and reason in covered_reasons)
-    )
+        missing_fences = tuple((slot_start, slot_end) for _id, slot_start, slot_end in missing_slots)
+        daily_timestamps = _heartbeat_timestamps_by_stream(
+            window_start_at=day_start,
+            window_end_at=day_end,
+        )
+        covered_heartbeat_reasons: set[str] = set()
+        for reason in heartbeat_reasons:
+            stream = reason.partition(":")[2]
+            stream_fences = (*hourly_heartbeat_fences.get(stream, ()), *missing_fences)
+            if not stream_fences:
+                continue
+            if _heartbeat_stream_gaps_covered(
+                stream=stream,
+                window_start_at=day_start,
+                window_end_at=day_end,
+                fences=stream_fences,
+                timestamps_by_stream=daily_timestamps,
+                expected_count=_snapshot_heartbeat_stream_count(window, stream),
+            ):
+                covered_heartbeat_reasons.add(reason)
+
+        remaining_reasons = tuple(
+            reason for reason in decision.pause_reasons if reason not in covered_heartbeat_reasons
+        )
+
     if remaining_reasons == decision.pause_reasons:
         return decision
 
@@ -846,23 +1036,84 @@ def _allow_planned_restart_gap(
     decision: SafetyWindowDecision,
     *,
     routing: runtime_configs.RuntimeRoutingSnapshot,
+    window: BotSafetyMetricWindow | None = None,
 ) -> SafetyWindowDecision:
-    """Consume planned-restart evidence gaps while keeping writes fenced.
+    """Consume planned-restart evidence gaps while keeping writes fenced or bounded.
 
-    The explicit planned-restart marker proves that V2 writes were paused before
-    the outage. Only missing-window and heartbeat-gap reasons are therefore
-    recoverable here; hard constraints and malformed snapshots remain fail-closed.
+    While the explicit planned-restart fence is active, missing-window and
+    heartbeat-gap reasons are recoverable. After an operator resumes ``v2_active``
+    following a planned restart, hourly heartbeat gaps (or a missing hourly
+    window) are only allowed when every over-threshold gap is proven to fall
+    within the recorded planned-restart interval plus bounded grace. Hard
+    constraints, malformed snapshots, and out-of-window outages remain fail-closed.
     """
 
+    if not decision.should_pause or not decision.pause_reasons:
+        return decision
+
     if (
-        routing.maintenance_mode is not MaintenanceMode.V2_PAUSED
-        or not runtime_configs.is_planned_restart_pause_reason(routing.pause_reason)
-        or not decision.pause_reasons
-        or not all(
-            reason.startswith(("missing_finalized_", "heartbeat_incomplete:")) for reason in decision.pause_reasons
+        routing.maintenance_mode is MaintenanceMode.V2_PAUSED
+        and runtime_configs.is_planned_restart_pause_reason(routing.pause_reason)
+        and all(reason.startswith(("missing_finalized_", "heartbeat_incomplete:")) for reason in decision.pause_reasons)
+    ):
+        return SafetyWindowDecision(
+            window_id=decision.window_id,
+            window_kind=decision.window_kind,
+            window_start_at=decision.window_start_at,
+            window_end_at=decision.window_end_at,
+            should_pause=False,
+            pause_reasons=(),
+            warning_reasons=decision.warning_reasons,
         )
+
+    fence = _planned_restart_fence_bounds(routing)
+    if fence is None or not all(
+        reason == "missing_finalized_hourly_window" or reason.startswith("heartbeat_incomplete:")
+        for reason in decision.pause_reasons
     ):
         return decision
+
+    fence_start, fence_end = fence
+    has_heartbeat_reason = any(reason.startswith("heartbeat_incomplete:") for reason in decision.pause_reasons)
+    if has_heartbeat_reason and window is None:
+        return decision
+    timestamps_by_stream = (
+        _heartbeat_timestamps_by_stream(
+            window_start_at=decision.window_start_at,
+            window_end_at=decision.window_end_at,
+        )
+        if has_heartbeat_reason
+        else {}
+    )
+
+    for reason in decision.pause_reasons:
+        if reason == "missing_finalized_hourly_window":
+            if not (decision.window_start_at < fence_end and decision.window_end_at > fence_start):
+                return decision
+        else:
+            stream = reason.partition(":")[2]
+            if not _heartbeat_stream_gaps_covered(
+                stream=stream,
+                window_start_at=decision.window_start_at,
+                window_end_at=decision.window_end_at,
+                fences=(fence,),
+                timestamps_by_stream=timestamps_by_stream,
+                expected_count=_snapshot_heartbeat_stream_count(window, stream),
+            ):
+                return decision
+
+    logger.info(
+        "planned restart interval covered safety window gap: window_id=%s reasons=%s fence=%s..%s",
+        decision.window_id,
+        decision.pause_reasons,
+        fence_start.isoformat(),
+        fence_end.isoformat(),
+        extra={
+            "event": "planned_restart_interval_covered_gap",
+            "window_id": decision.window_id,
+            "suppressed_reasons": decision.pause_reasons,
+        },
+    )
     return SafetyWindowDecision(
         window_id=decision.window_id,
         window_kind=decision.window_kind,

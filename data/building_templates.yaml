@@ -233,7 +233,7 @@ buildings:
   - key: lianggongchang
     name: 练功场
     category: personnel
-    description: 台上一分钟，台下十年功。此处专司操练家丁招募护院，挥汗如雨只为沙场立功。升级提升护院招募速度（2级起每级约+3.33%，满级10级约+30%）。
+    description: 台上一分钟，台下十年功。此处专司操练家丁招募护院，挥汗如雨只为沙场立功。升级提升护院招募速度（2级起每级约+5.56%，满级10级+50%）。
     resource_type: grain
     base_upgrade_time: 300
     upgrade_time_budget: 3024000

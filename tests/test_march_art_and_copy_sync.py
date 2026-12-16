@@ -84,11 +84,18 @@ def test_march_art_speeds_up_raid_scout_mission_and_season_travel(django_user_mo
 @pytest.mark.django_db
 def test_migration_0345_syncs_and_reverts_building_descriptions():
     migration = importlib.import_module("gameplay.migrations.0345_sync_building_descriptions")
+    migration_0371 = importlib.import_module(
+        "gameplay.migrations.0371_accelerate_troop_recruitment_and_training_ground"
+    )
     yaml_data = yaml.safe_load(Path("data/building_templates.yaml").read_text(encoding="utf-8"))
     by_key = {row["key"]: row["description"] for row in yaml_data["buildings"]}
 
     for key, (_old_desc, new_desc) in migration.BUILDING_DESCRIPTION_UPDATES.items():
-        assert by_key[key] == new_desc
+        if key == migration_0371.TRAINING_GROUND_KEY:
+            assert migration_0371.OLD_DESCRIPTION == new_desc
+            assert by_key[key] == migration_0371.NEW_DESCRIPTION
+        else:
+            assert by_key[key] == new_desc
 
     bt, _ = BuildingType.objects.update_or_create(
         key="oath_grove",
@@ -112,6 +119,38 @@ def test_migration_0345_syncs_and_reverts_building_descriptions():
     migration.apply_building_descriptions(apps, schema_editor)
     bt.refresh_from_db()
     assert bt.description == by_key["oath_grove"]
+
+
+@pytest.mark.django_db
+def test_migration_0371_syncs_and_reverts_training_ground_description():
+    migration = importlib.import_module("gameplay.migrations.0371_accelerate_troop_recruitment_and_training_ground")
+    yaml_data = yaml.safe_load(Path("data/building_templates.yaml").read_text(encoding="utf-8"))
+    by_key = {row["key"]: row["description"] for row in yaml_data["buildings"]}
+
+    assert by_key[migration.TRAINING_GROUND_KEY] == migration.NEW_DESCRIPTION
+
+    bt, _ = BuildingType.objects.update_or_create(
+        key=migration.TRAINING_GROUND_KEY,
+        defaults={
+            "name": "练功场",
+            "description": migration.OLD_DESCRIPTION,
+            "category": "personnel",
+            "resource_type": "grain",
+        },
+    )
+
+    schema_editor = SimpleNamespace(connection=connection)
+    migration.apply_training_ground_description(apps, schema_editor)
+    bt.refresh_from_db()
+    assert bt.description == migration.NEW_DESCRIPTION
+
+    migration.revert_training_ground_description(apps, schema_editor)
+    bt.refresh_from_db()
+    assert bt.description == migration.OLD_DESCRIPTION
+
+    migration.apply_training_ground_description(apps, schema_editor)
+    bt.refresh_from_db()
+    assert bt.description == migration.NEW_DESCRIPTION
 
 
 def test_unified_naming_and_guild_public_tech_copy_accuracy():

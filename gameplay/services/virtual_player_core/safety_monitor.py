@@ -173,7 +173,74 @@ def monitor_finalized_safety_windows(
     conflict_count = 0
     current_routing = routing
     batch_window_ids = frozenset(window.window_id for window in windows)
+    latest_mature_hourly_end = _latest_mature_window_end(
+        resolved_now,
+        window_kind=BotSafetyMetricWindow.Kind.HOURLY,
+    )
+
+    def _consume_missing_slots(
+        *,
+        window_kind: str,
+        start_cursor: datetime | None,
+        target_end: datetime,
+    ) -> bool:
+        """按单个窗口槽位顺序校验并消费缺失窗口；遇未豁免缺口立即 fail-closed 返回 True。"""
+        nonlocal conflict_count, current_routing
+        duration = _window_duration(window_kind)
+        if start_cursor is None:
+            slot_ends = [target_end]
+        else:
+            slot_ends = []
+            slot_end = start_cursor.astimezone(UTC) + duration
+            while slot_end <= target_end:
+                slot_ends.append(slot_end)
+                slot_end += duration
+
+        for slot_end in slot_ends:
+            if len(decisions) >= resolved_limit:
+                return True
+            slot_decision = _missing_window_decision(
+                window_kind=window_kind,
+                window_end_at=slot_end,
+            )
+            slot_decision = _allow_planned_restart_gap(slot_decision, routing=current_routing)
+            routing_result, conflicts = _apply_with_cas_retry(
+                slot_decision,
+                max_cas_attempts=max_cas_retries,
+            )
+            decisions.append(slot_decision)
+            routing_results.append(routing_result)
+            conflict_count += conflicts
+            current_routing = routing_result.snapshot
+            if slot_decision.should_pause:
+                return True
+        return False
+
     for window in windows:
+        if len(decisions) >= resolved_limit:
+            break
+        if window.kind == BotSafetyMetricWindow.Kind.DAILY:
+            # 若当日最后 1 小时（或尾部若干小时）缺失而 daily 已定稿，先补齐/校验该日尾部缺失小时，
+            # 避免 daily 在小时游标推进与计划重启审计落盘之前被提前消费。
+            hourly_cursor = current_routing.last_hourly_safety_window_end_at
+            daily_hourly_target = min(window.window_end_at.astimezone(UTC), latest_mature_hourly_end)
+            if hourly_cursor is not None and hourly_cursor.astimezone(UTC) < daily_hourly_target:
+                unconsumed_hourly = BotSafetyMetricWindow.objects.filter(
+                    kind=BotSafetyMetricWindow.Kind.HOURLY,
+                    finalized_at__isnull=False,
+                    window_end_at__gt=hourly_cursor,
+                    window_end_at__lte=daily_hourly_target,
+                ).exists()
+                if not unconsumed_hourly:
+                    if _consume_missing_slots(
+                        window_kind=BotSafetyMetricWindow.Kind.HOURLY,
+                        start_cursor=hourly_cursor,
+                        target_end=daily_hourly_target,
+                    ):
+                        break
+                    if len(decisions) >= resolved_limit:
+                        break
+
         cursor = (
             current_routing.last_hourly_safety_window_end_at
             if window.kind == BotSafetyMetricWindow.Kind.HOURLY
@@ -183,10 +250,28 @@ def monitor_finalized_safety_windows(
         if cursor is not None and cursor.astimezone(UTC) >= window_end_at:
             continue
 
-        gap = False
+        duration = _window_duration(window.kind)
+        misaligned_gap = False
         if cursor is not None:
-            expected_end = cursor.astimezone(UTC) + _window_duration(window.kind)
-            gap = expected_end != window_end_at
+            cursor_utc = cursor.astimezone(UTC)
+            expected_end = cursor_utc + duration
+            if expected_end < window_end_at:
+                window_start_utc = window.window_start_at.astimezone(UTC)
+                gap_seconds = (window_start_utc - cursor_utc).total_seconds()
+                step_seconds = duration.total_seconds()
+                if window_start_utc > cursor_utc and gap_seconds % step_seconds == 0:
+                    halted = _consume_missing_slots(
+                        window_kind=window.kind,
+                        start_cursor=cursor_utc,
+                        target_end=window_start_utc,
+                    )
+                    if halted or len(decisions) >= resolved_limit:
+                        break
+                else:
+                    misaligned_gap = True
+            elif expected_end > window_end_at:
+                misaligned_gap = True
+
         history = tuple(
             BotSafetyMetricWindow.objects.filter(
                 kind=window.kind,
@@ -199,7 +284,7 @@ def monitor_finalized_safety_windows(
                 )
             ]
         )
-        if gap:
+        if misaligned_gap:
             decision = _fail_closed_decision(
                 window,
                 reason=f"missing_finalized_{window.kind}_window",
@@ -228,7 +313,8 @@ def monitor_finalized_safety_windows(
             routing=current_routing,
             batch_window_ids=batch_window_ids,
         )
-        decision = _allow_planned_restart_gap(decision, routing=current_routing)
+        if not misaligned_gap:
+            decision = _allow_planned_restart_gap(decision, routing=current_routing, window=window)
 
         routing_result, conflicts = _apply_with_cas_retry(
             decision,
@@ -265,19 +351,11 @@ def monitor_finalized_safety_windows(
             unconsumed = unconsumed.filter(window_end_at__gt=cursor)
         if unconsumed.exists():
             continue
-        decision = _missing_window_decision(
+        _consume_missing_slots(
             window_kind=window_kind,
-            window_end_at=latest_mature_end,
+            start_cursor=cursor,
+            target_end=latest_mature_end,
         )
-        decision = _allow_planned_restart_gap(decision, routing=current_routing)
-        routing_result, conflicts = _apply_with_cas_retry(
-            decision,
-            max_cas_attempts=max_cas_retries,
-        )
-        decisions.append(decision)
-        routing_results.append(routing_result)
-        conflict_count += conflicts
-        current_routing = routing_result.snapshot
 
     _notify_admins_on_non_recoverable_pause(
         current_routing,

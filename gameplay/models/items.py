@@ -370,6 +370,8 @@ def _tool_summary(template_key: str, payload: dict) -> str:
         return "指定卡池今日招募额度 +1"
     if template_key == "recruitment_speedup_card" or payload.get("action") == "complete_recruitment":
         return "聚贤庄立即完成当前进行中的门客招募"
+    if template_key == "upgrade_speedup_card" or payload.get("action") == "speedup_upgrade":
+        return "减少正在升级中的建筑或科技 1 小时升级时间（每日全庄园共用限用 8 张）"
     if template_key.startswith("peace_shield_"):
         duration = payload.get("duration")
         if not duration:
@@ -378,8 +380,17 @@ def _tool_summary(template_key: str, payload: dict) -> str:
         if hours % 24 == 0:
             return f"免战保护 {hours // 24} 天"
         return f"免战保护 {hours} 小时"
+    if template_key == "march_order" or payload.get("action") == "march_order_boost":
+        duration = payload.get("duration") or 86400
+        reduction = payload.get("reduction_percent") or 20
+        hours = duration // 3600
+        return f"{hours}小时内个人出征时间 -{reduction}%"
+    if template_key == "aladdin_magic_lamp" or payload.get("action") == "aladdin_wish_lamp":
+        return "擦亮铜灯许下心愿，获得随机奖励"
     if template_key == "manor_rename_card":
         return "更换庄园名称"
+    if template_key == "relocation_order":
+        return "在设置页面将庄园迁移至目标地区（冷却7天）"
     if template_key == "super_guest_disguise_card":
         return "门客形象替换为吕布猴；生命+800、武力+20、敏捷+20（重生/被俘虏/重新招募后失效）"
     if template_key == "super_guest_summon_card":
@@ -460,6 +471,14 @@ class InventoryItem(models.Model):
     def warehouse_use_hint(self) -> str:
         if self.can_use_in_warehouse:
             return ""
+        if self.template.key in {"manor_rename_card", "relocation_order"}:
+            return "请在设置页面使用"
+        if self.template.key == "upgrade_speedup_card":
+            return "请在首页或建筑/科技升级页面使用"
+        if self.template.key == "recruitment_speedup_card":
+            return "请在聚贤庄招募页面使用"
+        if self.template.key == "red_ruby":
+            return "请在帮会页面捐赠"
         return "此物品不可在仓库使用"
 
     @property
@@ -808,3 +827,61 @@ class GlobalMailDelivery(models.Model):
 
     def __str__(self) -> str:
         return f"{self.campaign.key} -> {self.manor.display_name}"
+
+
+class LuanwuShopDailyPurchase(models.Model):
+    """乱舞商城商品每日限购计数（按服务器自然日 00:00 重置）。"""
+
+    manor = models.ForeignKey(
+        "gameplay.Manor",
+        on_delete=models.CASCADE,
+        related_name="luanwu_shop_daily_purchases",
+        verbose_name="庄园",
+    )
+    product_key = models.CharField("商品标识", max_length=64)
+    purchase_date = models.DateField("购买日期")
+    purchased_quantity = models.PositiveIntegerField("当日已购份数", default=0)
+    updated_at = models.DateTimeField("更新时间", auto_now=True)
+
+    class Meta:
+        verbose_name = "乱舞商城每日限购记录"
+        verbose_name_plural = "乱舞商城每日限购记录"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["manor", "product_key", "purchase_date"],
+                name="luanwu_shop_daily_manor_product_date_uniq",
+            ),
+        ]
+        indexes = [
+            models.Index(fields=["manor", "purchase_date"], name="luanwu_daily_manor_date_idx"),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.manor_id}:{self.product_key}@{self.purchase_date}x{self.purchased_quantity}"
+
+
+class UpgradeSpeedupDailyUsage(models.Model):
+    """建筑与科技加速卡每日使用计数（全庄园共用，按服务器自然日 00:00 重置）。"""
+
+    manor = models.ForeignKey(
+        "gameplay.Manor",
+        on_delete=models.CASCADE,
+        related_name="upgrade_speedup_daily_usages",
+        verbose_name="庄园",
+    )
+    usage_date = models.DateField("使用日期")
+    used_quantity = models.PositiveIntegerField("当日已用张数", default=0)
+    updated_at = models.DateTimeField("更新时间", auto_now=True)
+
+    class Meta:
+        verbose_name = "建筑科技加速卡每日使用记录"
+        verbose_name_plural = "建筑科技加速卡每日使用记录"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["manor", "usage_date"],
+                name="upgrade_speedup_daily_manor_date_uniq",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.manor_id}@{self.usage_date}x{self.used_quantity}"

@@ -14,6 +14,18 @@
                 {% endif %}
             </span>
         </div>
+        {% if auction_stats.theme_name %}
+        <div class="tw-auction-info-item tw-auction-info-item--theme">
+            <span class="label">本轮专场</span>
+            <span class="value tw-auction-theme-value">{{ auction_stats.theme_name }}</span>
+        </div>
+        {% endif %}
+        {% if auction_stats.end_at %}
+        <div class="tw-auction-info-item">
+            <span class="label">落槌时间</span>
+            <span class="value">{{ auction_stats.end_at|date:"m-d H:i" }}</span>
+        </div>
+        {% endif %}
         <div class="tw-auction-info-item">
             <span class="label">剩余时间</span>
             <span class="value auction-countdown"
@@ -35,6 +47,14 @@
         </div>
     </div>
 
+    {% if auction_stats.theme_subtitle %}
+    <div class="tw-auction-theme-banner">
+        <strong>{{ auction_stats.theme_name|default:"本期专场" }}：</strong>
+        <span>{{ auction_stats.theme_subtitle }}</span>
+        <span class="tw-auction-theme-rule">多名额暗拍 · 统一按最低中标价结算并退差额</span>
+    </div>
+    {% endif %}
+
     <!-- 子导航 -->
     <div class="tw-mode-switch mb-4">
         <a href="?tab=auction&view=browse"
@@ -45,13 +65,18 @@
            class="tw-mode-btn {% if auction_view == 'my_bids' %}active{% endif %}">
             我的竞拍
         </a>
+        <a href="?tab=auction&view=history"
+           class="tw-mode-btn {% if auction_view == 'history' %}active{% endif %}">
+            往期成交
+        </a>
     </div>
 
     {% if auction_view == 'browse' or not auction_view %}
     <!-- 浏览竞拍区 -->
     <div id="auction-browse-section" class="tw-trade-card">
         {% if auction_stats.current_round %}
-        <!-- 筛选区域 -->
+        {% if show_auction_filters %}
+        <!-- 筛选区域（拍品较多或已启用筛选时显示） -->
         <div class="mb-4">
             <form method="get" class="tw-trade-filter-bar">
                 <input type="hidden" name="tab" value="auction">
@@ -120,122 +145,60 @@
                 </div>
             </form>
         </div>
-
-        <!-- 拍卖位列表（表格形式） -->
-        {% if auction_slots %}
-        <div class="tw-shop-table-wrapper">
-        <table class="tw-auction-table">
-            <thead>
-                <tr>
-                    <th>物品</th>
-                    <th>中标名额</th>
-                    <th>最低中标价</th>
-                    <th>出价人数</th>
-                    <th>我的出价</th>
-                    <th>状态</th>
-                    <th>操作</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for slot in auction_slots %}
-                <tr class="{% if slot.bid_info.is_safe %}row-safe{% endif %}">
-                    <td>
-                        <div class="tw-item-cell">
-                            <div class="tw-item-icon rarity-{{ slot.item_template.rarity }}">
-                                {% if slot.item_template.image %}
-                                <img src="{{ slot.item_template.image.url }}"
-                                     alt="{{ slot.item_template.name }}"
-                                     loading="lazy"
-                                     decoding="async">
-                                {% else %}
-                                <span class="tw-icon-placeholder">
-                                    {{ slot.item_template.name|slice:":1" }}
-                                </span>
-                                {% endif %}
-                            </div>
-                            <span class="tw-item-name rarity-{{ slot.item_template.rarity }}">
-                                {{ slot.item_template.name }}
-                            </span>
-                            <div class="tw-item-tooltip">
-                                <div class="tw-tooltip-header rarity-{{ slot.item_template.rarity }}">{{ slot.item_template.name }}</div>
-                                {% if slot.item_template.full_category_display or slot.item_template.category_display %}<div class="tw-tooltip-category">{{ slot.item_template.full_category_display|default:slot.item_template.category_display }}</div>{% endif %}
-                                {% if slot.item_template.description %}
-                                <div class="tw-tooltip-desc">{{ slot.item_template.description }}</div>
-                                {% endif %}
-                                <div class="tw-tooltip-attrs">
-                                    {% if slot.item_template.equipment_effect_summary %}<div class="tw-attr-row"><span class="tw-attr-label">装备属性</span><span class="tw-attr-value">{{ slot.item_template.equipment_effect_summary }}</span></div>{% endif %}
-                                    <div class="tw-attr-row"><span class="tw-attr-label">起拍价</span><span class="tw-attr-value">{{ slot.starting_price }} 金条</span></div>
-                                    <div class="tw-attr-row"><span class="tw-attr-label">中标名额</span><span class="tw-attr-value">{{ slot.bid_info.winner_count }} 人</span></div>
-                                </div>
-                            </div>
-                        </div>
-                    </td>
-                    <td data-label="中标名额">{{ slot.bid_info.winner_count }} 人</td>
-                    <td data-label="最低中标价" class="tw-price gold">{{ slot.bid_info.cutoff_price }} 金条</td>
-                    <td data-label="出价人数">
-                        <span class="{% if slot.bid_info.is_full %}text-accent-gold{% endif %}">
-                            {{ slot.bid_info.bidder_count }} / {{ slot.bid_info.winner_count }}
-                        </span>
-                        {% if slot.bid_info.is_full %}<span class="tw-full-badge">满</span>{% endif %}
-                    </td>
-                    <td data-label="我的出价">
-                        {% if slot.bid_info.my_bid_amount %}
-                        <span class="tw-price gold">{{ slot.bid_info.my_bid_amount }} 金条</span>
-                        {% else %}
-                        <span class="text-text-muted">-</span>
-                        {% endif %}
-                    </td>
-                    <td data-label="状态">
-                        {% if slot.bid_info.is_safe %}
-                        <span class="tw-status-safe">安全</span>
-                        {% elif slot.bid_info.my_bid_amount %}
-                        <span class="tw-status-danger">被挤出</span>
-                        {% else %}
-                        <span class="text-text-muted">-</span>
-                        {% endif %}
-                    </td>
-                    <td>
-                        <button type="button"
-                                class="tw-btn-trade tw-btn-bid js-open-bid-modal"
-                                data-slot-id="{{ slot.id }}"
-                                data-item-name="{{ slot.item_template.name }}"
-                                data-cutoff-price="{{ slot.bid_info.cutoff_price }}"
-                                data-winner-count="{{ slot.bid_info.winner_count }}"
-                                data-bidder-count="{{ slot.bid_info.bidder_count }}"
-                                data-my-bid-amount="{{ slot.bid_info.my_bid_amount|default_if_none:'' }}"
-                                data-starting-price="{{ slot.starting_price }}"
-                                data-min-increment="{{ slot.min_increment }}">
-                            {% if slot.bid_info.my_bid_amount %}加价{% else %}出价{% endif %}
-                        </button>
-                    </td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-        </div>
-
-        <!-- 分页 -->
-        {% if page_obj.has_other_pages %}
-        <nav class="tw-pagination">
-            {% if page_obj.has_previous %}
-            <a href="?{{ pagination_query|default:"tab=auction&view=browse" }}&page={{ page_obj.previous_page_number }}" class="tw-btn-secondary tw-btn-sm">上一页</a>
-            {% else %}
-            <button class="tw-btn-secondary tw-btn-sm" disabled>上一页</button>
-            {% endif %}
-
-            <span class="tw-page-info">第 {{ page_obj.number }} / {{ page_obj.paginator.num_pages }} 页</span>
-
-            {% if page_obj.has_next %}
-            <a href="?{{ pagination_query|default:"tab=auction&view=browse" }}&page={{ page_obj.next_page_number }}" class="tw-btn-secondary tw-btn-sm">下一页</a>
-            {% else %}
-            <button class="tw-btn-secondary tw-btn-sm" disabled>下一页</button>
-            {% endif %}
-        </nav>
         {% endif %}
 
+        {% if headline_slots or regular_slots or auction_slots %}
+            {% if headline_slots %}
+            <section class="tw-auction-section" aria-label="本轮焦点拍品">
+                <h3 class="tw-auction-section-title">本轮焦点 · 压轴与明牌鉴宝</h3>
+                <div class="tw-auction-grid tw-auction-grid--showcase">
+                    {% for slot in headline_slots %}
+                        {% include "trade/partials/_auction_slot_card.html" with slot=slot is_showcase=True %}
+                    {% endfor %}
+                </div>
+            </section>
+            {% endif %}
+
+            {% if regular_slots %}
+            <section class="tw-auction-section" aria-label="精选轮换拍品">
+                <h3 class="tw-auction-section-title">精选暗拍 · 整包与稀缺轮换</h3>
+                <div class="tw-auction-grid">
+                    {% for slot in regular_slots %}
+                        {% include "trade/partials/_auction_slot_card.html" with slot=slot is_showcase=False %}
+                    {% endfor %}
+                </div>
+            </section>
+            {% elif not headline_slots and auction_slots %}
+            <section class="tw-auction-section" aria-label="本轮拍品">
+                <div class="tw-auction-grid">
+                    {% for slot in auction_slots %}
+                        {% include "trade/partials/_auction_slot_card.html" with slot=slot is_showcase=False %}
+                    {% endfor %}
+                </div>
+            </section>
+            {% endif %}
+
+            <!-- 分页 -->
+            {% if page_obj.has_other_pages %}
+            <nav class="tw-pagination">
+                {% if page_obj.has_previous %}
+                <a href="?{{ pagination_query|default:"tab=auction&view=browse" }}&page={{ page_obj.previous_page_number }}" class="tw-btn-secondary tw-btn-sm">上一页</a>
+                {% else %}
+                <button class="tw-btn-secondary tw-btn-sm" disabled>上一页</button>
+                {% endif %}
+
+                <span class="tw-page-info">第 {{ page_obj.number }} / {{ page_obj.paginator.num_pages }} 页</span>
+
+                {% if page_obj.has_next %}
+                <a href="?{{ pagination_query|default:"tab=auction&view=browse" }}&page={{ page_obj.next_page_number }}" class="tw-btn-secondary tw-btn-sm">下一页</a>
+                {% else %}
+                <button class="tw-btn-secondary tw-btn-sm" disabled>下一页</button>
+                {% endif %}
+            </nav>
+            {% endif %}
         {% else %}
         <div class="tw-empty-hint">
-            <p>暂无拍卖物品</p>
+            <p>暂无符合条件的拍卖物品</p>
         </div>
         {% endif %}
 
@@ -243,7 +206,7 @@
         <div class="tw-empty-hint">
             <p>当前没有进行中的拍卖</p>
             <p class="text-sm text-text-muted">
-                拍卖行每3天开启一轮，请稍后再来
+                拍卖行每 {{ auction_stats.cycle_days|default:2 }} 天开启一轮{% if auction_stats.close_time_label %}，固定 {{ auction_stats.close_time_label }} 落槌{% endif %}，请稍后再来
             </p>
         </div>
         {% endif %}
@@ -256,7 +219,7 @@
 
         {% if my_leading_slots %}
         <div class="tw-my-bids-section">
-            <h4 class="tw-bids-section-title">在中标范围内 ({{ my_leading_slots|length }})</h4>
+            <h4 class="tw-bids-section-title">本轮中标范围内 ({{ my_leading_slots|length }})</h4>
             <div class="tw-shop-table-wrapper">
                 <table class="tw-shop-table">
                     <thead>
@@ -286,7 +249,7 @@
                                         {% endif %}
                                     </div>
                                     <span class="tw-item-name rarity-{{ slot.item_template.rarity }}">
-                                        {{ slot.item_template.name }}
+                                        {{ slot.display_item_name|default:slot.item_template.name }}
                                     </span>
                                 </div>
                             </td>
@@ -306,12 +269,13 @@
 
         {% if my_bids %}
         <div class="tw-my-bids-section">
-            <h4 class="tw-bids-section-title">出价记录</h4>
+            <h4 class="tw-bids-section-title">出价记录（含往期）</h4>
             <div class="tw-shop-table-wrapper">
                 <table class="tw-shop-table">
                     <thead>
                         <tr>
                             <th>物品</th>
+                            <th>轮次</th>
                             <th>出价金额</th>
                             <th>状态</th>
                             <th>出价时间</th>
@@ -335,9 +299,12 @@
                                         {% endif %}
                                     </div>
                                     <span class="tw-item-name rarity-{{ bid.slot.item_template.rarity }}">
-                                        {{ bid.slot.item_template.name }}
+                                        {{ bid.slot.display_item_name|default:bid.slot.item_template.name }}
                                     </span>
                                 </div>
+                            </td>
+                            <td data-label="轮次">
+                                {% if bid.slot.round.round_number %}第{{ bid.slot.round.round_number }}轮{% else %}-{% endif %}
                             </td>
                             <td data-label="出价金额" class="tw-price gold">{{ bid.amount }} 金条</td>
                             <td data-label="状态">
@@ -358,8 +325,92 @@
         <div class="tw-empty-hint">
             <p>暂无竞拍记录</p>
             <p class="text-sm text-text-muted">
-                去浏览竞拍区参与竞拍吧！
+                去浏览竞拍区参与暗拍捡漏吧！
             </p>
+        </div>
+        {% endif %}
+    </div>
+
+    {% elif auction_view == 'history' %}
+    <!-- 往期成交 -->
+    <div id="auction-history-section" class="tw-trade-card">
+        <h3>往期成交记录</h3>
+        {% if auction_history_rounds %}
+            {% for round_entry in auction_history_rounds %}
+            <section class="tw-auction-history-round">
+                <div class="tw-auction-history-head">
+                    <div class="tw-auction-history-title">
+                        <strong>第{{ round_entry.round_number }}轮 · {{ round_entry.theme_name }}</strong>
+                        {% if round_entry.settled_at %}
+                        <span class="text-xs text-text-muted">落槌：{{ round_entry.settled_at|date:"Y-m-d H:i" }}</span>
+                        {% endif %}
+                    </div>
+                    <div class="tw-auction-history-meta text-xs text-text-secondary">
+                        成交 {{ round_entry.sold_count }} / {{ round_entry.total_slots }} 项 · 合计 {{ round_entry.total_gold_bars }} 金条
+                    </div>
+                </div>
+                <div class="tw-shop-table-wrapper">
+                    <table class="tw-shop-table">
+                        <thead>
+                            <tr>
+                                <th>拍品</th>
+                                <th>档次</th>
+                                <th>中标人数</th>
+                                <th>统一结算价</th>
+                                <th>出价次数</th>
+                                <th>结果</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for row in round_entry.slots %}
+                            <tr>
+                                <td>
+                                    <div class="tw-item-cell">
+                                        <div class="tw-item-icon rarity-{{ row.item_template.rarity }}">
+                                            {% if row.item_template.image %}
+                                            <img src="{{ row.item_template.image.url }}"
+                                                 alt="{{ row.item_template.name }}"
+                                                 loading="lazy"
+                                                 decoding="async">
+                                            {% else %}
+                                            <span class="tw-icon-placeholder">
+                                                {{ row.item_template.name|slice:":1" }}
+                                            </span>
+                                            {% endif %}
+                                        </div>
+                                        <span class="tw-item-name rarity-{{ row.item_template.rarity }}">
+                                            {{ row.display_name }}
+                                        </span>
+                                    </div>
+                                </td>
+                                <td data-label="档次">{{ row.slot_label }}</td>
+                                <td data-label="中标人数">{{ row.winner_count_actual }} / {{ row.winner_quota }} 人</td>
+                                <td data-label="统一结算价">
+                                    {% if row.is_sold and row.settlement_price %}
+                                    <span class="tw-price gold">{{ row.settlement_price }} 金条</span>
+                                    {% else %}
+                                    <span class="text-text-muted">-</span>
+                                    {% endif %}
+                                </td>
+                                <td data-label="出价次数">{{ row.bid_count }}</td>
+                                <td data-label="结果">
+                                    {% if row.is_sold %}
+                                    <span class="tw-status-safe">{{ row.status_display }}</span>
+                                    {% else %}
+                                    <span class="text-text-muted text-xs">{{ row.status_display }}</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+            {% endfor %}
+        {% else %}
+        <div class="tw-empty-hint">
+            <p>暂无往期成交记录</p>
+            <p class="text-sm text-text-muted">每轮拍卖落槌结算后，全服成交价将在此展示供估价参考。</p>
         </div>
         {% endif %}
     </div>
@@ -382,7 +433,7 @@
 
             <div class="tw-modal-body">
                 <div class="tw-bid-item-card">
-                    <span class="tw-bid-item-label">竞拍物品</span>
+                    <span class="tw-bid-item-label">竞拍物品（单份整包）</span>
                     <p id="bid-modal-item-name" class="tw-bid-item-name"></p>
                 </div>
 
@@ -419,8 +470,8 @@
 
                 <div class="tw-market-form-summary tw-bid-rules-card">
                     <p class="tw-market-form-note">
-                        注意：出价后金条将被冻结。如果您被挤出中标范围，冻结的金条将立即退还。
-                        <br>所有中标者最终支付统一价格（最低中标价）。
+                        注意：出价后金条将被冻结，仅可使用非绑定金条；被挤出中标范围时冻结金条将立即退还。
+                        <br>所有中标者最终统一按最低中标价（末位中标者出价）结算，多冻结的差额自动退还，每人获得 1 份标示数量的整包物品。
                         <br>中标物品将通过“消息中心”附件发放，请在消息中点击“领取”后入仓。
                     </p>
                 </div>

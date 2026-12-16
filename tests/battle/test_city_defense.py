@@ -506,12 +506,15 @@ def test_serialize_city_defenses_for_report_keeps_level_and_stats():
 
 
 def test_v16_wall_defense_constant_reduces_wall_dr_while_isolating_tower_and_v15_replay():
-    assert CURRENT_BATTLE_ENGINE_VERSION == "16"
+    assert CURRENT_BATTLE_ENGINE_VERSION == "17"
     assert V16_WALL_DEFENSE_CONSTANT == 400.0
     assert "16" in WALL_DEFENSE_CONSTANT_V16_ENGINE_VERSIONS
+    assert "17" in WALL_DEFENSE_CONSTANT_V16_ENGINE_VERSIONS
     assert "15" not in WALL_DEFENSE_CONSTANT_V16_ENGINE_VERSIONS
     assert "16" in SUPPORT_ACTIVE_SKILLS_V15_ENGINE_VERSIONS
+    assert "17" in SUPPORT_ACTIVE_SKILLS_V15_ENGINE_VERSIONS
     assert "16" not in TROOP_GROUP_DAMAGE_BONUS_ENGINE_VERSIONS
+    assert "17" not in TROOP_GROUP_DAMAGE_BONUS_ENGINE_VERSIONS
 
     guest = _unit("进攻门客", side="attacker", kind="guest", attack=550)
     troop = _unit("进攻护院", side="attacker", kind="troop", attack=40_000, hp=60_000)

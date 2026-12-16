@@ -64,15 +64,17 @@ def _make_quan_troop(
 
 
 def test_v14_version_registry_preserves_prior_rules_and_isolates_v13():
-    assert CURRENT_BATTLE_ENGINE_VERSION == "16"
+    assert CURRENT_BATTLE_ENGINE_VERSION == "17"
     assert "14" in TROOP_BATTLE_HEAL_DECAY_V14_ENGINE_VERSIONS
     assert "15" in TROOP_BATTLE_HEAL_DECAY_V14_ENGINE_VERSIONS
     assert "16" in TROOP_BATTLE_HEAL_DECAY_V14_ENGINE_VERSIONS
+    assert "17" in TROOP_BATTLE_HEAL_DECAY_V14_ENGINE_VERSIONS
     assert "13" not in TROOP_BATTLE_HEAL_DECAY_V14_ENGINE_VERSIONS
     assert "12" not in TROOP_BATTLE_HEAL_DECAY_V14_ENGINE_VERSIONS
     assert "14" in GONG_MELEE_BASE_RATIO_V14_ENGINE_VERSIONS
     assert "15" in GONG_MELEE_BASE_RATIO_V14_ENGINE_VERSIONS
     assert "16" in GONG_MELEE_BASE_RATIO_V14_ENGINE_VERSIONS
+    assert "17" in GONG_MELEE_BASE_RATIO_V14_ENGINE_VERSIONS
     assert "13" not in GONG_MELEE_BASE_RATIO_V14_ENGINE_VERSIONS
     assert "10" not in GONG_MELEE_BASE_RATIO_V14_ENGINE_VERSIONS
 
@@ -92,9 +94,11 @@ def test_v14_version_registry_preserves_prior_rules_and_isolates_v13():
         assert "14" in inherited
         assert "15" in inherited
         assert "16" in inherited
+        assert "17" in inherited
     assert "14" not in TROOP_GROUP_DAMAGE_BONUS_ENGINE_VERSIONS
     assert "15" not in TROOP_GROUP_DAMAGE_BONUS_ENGINE_VERSIONS
     assert "16" not in TROOP_GROUP_DAMAGE_BONUS_ENGINE_VERSIONS
+    assert "17" not in TROOP_GROUP_DAMAGE_BONUS_ENGINE_VERSIONS
 
 
 def test_effective_battle_heal_strength_curve_is_continuous_monotonic_and_bounded():

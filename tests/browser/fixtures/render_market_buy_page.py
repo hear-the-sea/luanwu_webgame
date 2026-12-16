@@ -11,7 +11,7 @@ from django.template.loader import render_to_string
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings")
 django.setup()
 
-manor = Obj(silver=1234567890, prestige=999, display_name="买家")
+manor = Obj(silver=1234567890, silver_capacity=2000000000, prestige=999, display_name="买家")
 items = [
     Obj(
         name="《上将的自我修养》与英雄传奇的长名称测试卷轴",

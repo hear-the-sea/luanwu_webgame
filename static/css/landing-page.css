@@ -199,8 +199,8 @@
 }
 
 .landing-dashboard .events-col-action {
-  width: 80px;
-  padding: 0.5rem 1rem;
+  width: 132px;
+  padding: 0.5rem 0.75rem;
 }
 
 .landing-dashboard .events-table tbody {
@@ -258,11 +258,11 @@
 }
 
 .landing-dashboard .events-table tbody tr td:nth-child(3) {
-  width: 80px;
+  width: 132px;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 0.5rem 1rem;
+  padding: 0.5rem 0.75rem;
 }
 
 .landing-dashboard .events-table tbody tr td:nth-child(2) .muted-text,
@@ -506,6 +506,7 @@
     padding: 1rem 0.5rem;
   }
 
+  .landing-dashboard .events-table .btn-primary,
   .landing-dashboard .events-table .btn-secondary,
   .landing-dashboard .events-table .btn-sm {
     font-size: 0.75rem;

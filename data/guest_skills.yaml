@@ -1460,7 +1460,7 @@ skills:
   - key: ceyin_heji
     name: 策印合击
     rarity: purple
-    description: 识破敌阵破绽，对敌方攻势最盛的门客施加策印，令其2回合内更易成为己方集火目标；期间每次受到己方门客攻击时至多引爆1层策印（上限4层），额外造成基于施法者智力的策略伤害。重复施加保留更强印记并补满层数。
+    description: 识破敌阵破绽，施展后进入2回合冷却：对敌方攻势最盛的门客施加策印，令其2回合内更易成为己方集火目标；期间每次受到己方门客或护院攻击时至多引爆1层策印（上限4层），额外造成基于施法者智力的策略伤害。重复施加保留更强印记并补满层数。
     kind: active
     damage_formula:
       base: 300
@@ -1476,6 +1476,7 @@ skills:
     passive_config:
       active:
         support_effect: ceyin_heji
+        cooldown_rounds: 2
         support_params:
           weight_mult: 10.0
           duration_rounds: 2
@@ -1597,6 +1598,136 @@ skills:
     kind: passive
     passive_config: {}
 
+  # ---------- 孙阿牛 & 小美专属门客自带技能（不可遗忘）----------
+  - key: sun_aniu_bull_charge
+    name: 蛮牛冲撞
+    rarity: green
+    description: 沉肩发力如蛮牛般冲撞一名敌人，造成基于武力的物理伤害；若小美在阵且存活，孙阿牛运势提升80。
+    kind: active
+    damage_formula:
+      base: 1800
+      ally:
+        force: 4.5
+        defense: 0.5
+      enemy:
+        defense: 0.25
+    targets: 1
+
+  - key: xiaomei_weak_point_assault
+    name: 弱点攻势
+    rarity: blue
+    description: 洞悉敌阵破绽，标记敌方当前生命值最低的目标（优先敌方门客），使其受击权重提升至10倍并陷入10%易伤，持续1回合（至下一回合小美行动开始前），随即对其造成基于智力的策略伤害；若孙阿牛在阵且存活，易伤效果提升至20%。
+    kind: active
+    damage_formula:
+      base: 760
+      ally:
+        intellect: 5.8
+        luck: 0.4
+      enemy:
+        defense: 0.2
+        intellect: 0.2
+    targets: 1
+    passive_config:
+      active:
+        target_priority: lowest_hp_guest
+        support_effect: xiaomei_weak_point_assault
+        support_params:
+          duration_rounds: 1
+          weight_mult: 10.0
+          vuln_bonus: 0.1
+          bond_vuln_bonus: 0.2
+
+  # ---------- 潘凤 & 邢道荣专属门客自带技能（不可遗忘，升紫同步进阶）----------
+  - key: pan_feng_kaishan_liejia
+    name: 开山裂甲
+    rarity: blue
+    description: 抡起开山大斧锁定敌方当前有效防御最高的门客（无敌方门客时锁定防御最高敌方单位），造成基于武力与防御的物理伤害，必使其破甲2回合（有效防御降低25%）；但挥斧收势露怯，自身1回合内受到伤害提升12%（至下回合自身行动开始前）。
+    kind: active
+    damage_formula:
+      base: 1150
+      ally:
+        force: 7.2
+        defense: 1.2
+        luck: 0.45
+      enemy:
+        defense: 0.25
+    targets: 1
+    passive_config:
+      active:
+        target_priority: highest_defense_guest
+        support_effect: pan_feng_kaishan_liejia
+        support_params:
+          armor_break_rounds: 2
+          self_vuln_bonus: 0.12
+          self_vuln_rounds: 1
+
+  - key: pan_feng_kaishan_liejia_purple
+    name: 开山裂甲
+    rarity: purple
+    description: 进修后的无双斧势，锁定敌方当前有效防御最高的门客（无敌方门客时锁定防御最高敌方单位），造成更强的武力与防御物理伤害，必使其破甲3回合（有效防御降低25%）；挥斧收势仍存破绽，自身1回合内受到伤害提升10%（至下回合自身行动开始前）。
+    kind: active
+    damage_formula:
+      base: 1450
+      ally:
+        force: 8.8
+        defense: 1.6
+        luck: 0.55
+      enemy:
+        defense: 0.25
+    targets: 1
+    passive_config:
+      active:
+        target_priority: highest_defense_guest
+        support_effect: pan_feng_kaishan_liejia
+        support_params:
+          armor_break_rounds: 3
+          self_vuln_bonus: 0.1
+          self_vuln_rounds: 1
+
+  - key: xing_daorong_shengqi_lingren
+    name: 盛气凌人
+    rarity: blue
+    description: 智武兼施咆哮威吓，同时攻向两名敌人，造成基于武力与智力的混合伤害；若目标带有任意减益/控制状态或当前有效防御低于自身，趁势欺弱令本次技能对该目标伤害提升25%；若目标无减益状态且当前有效防御高于自身，则遇硬发怵令本次技能对该目标伤害降低15%。
+    kind: active
+    damage_formula:
+      base: 780
+      ally:
+        force: 3.4
+        intellect: 2.8
+        luck: 0.35
+      enemy:
+        defense: 0.22
+        intellect: 0.18
+    targets: 2
+    passive_config:
+      active:
+        support_effect: xing_daorong_shengqi_lingren
+        support_params:
+          bully_dmg_bonus: 0.25
+          timid_dmg_penalty: 0.15
+
+  - key: xing_daorong_shengqi_lingren_purple
+    name: 盛气凌人
+    rarity: purple
+    description: 进修后的声威更盛，智武兼施同时攻向两名敌人，造成更强的武力与智力混合伤害；若目标带有任意减益/控制状态或当前有效防御低于自身，趁势欺弱令本次技能对该目标伤害提升30%；若目标无减益状态且当前有效防御高于自身，则遇硬发怵令本次技能对该目标伤害降低15%。
+    kind: active
+    damage_formula:
+      base: 960
+      ally:
+        force: 4.2
+        intellect: 3.6
+        luck: 0.45
+      enemy:
+        defense: 0.22
+        intellect: 0.18
+    targets: 2
+    passive_config:
+      active:
+        support_effect: xing_daorong_shengqi_lingren
+        support_params:
+          bully_dmg_bonus: 0.3
+          timid_dmg_penalty: 0.15
+
   # ---------- 倩女幽魂 ----------
   - key: qn_haoran
     name: 浩然正气
@@ -1639,10 +1770,10 @@ skills:
               target_scope: self
 
   - key: qn_qiankun
-    name: 乾坤正法
+    name: 乾坤借法
     rarity: purple
     kind: active
-    description: 御剑催动乾坤正法横扫三名敌人，造成基于武力与智力的混合伤害；命中处于控制状态的目标时，对其伤害提升15%（掌握「天地无极」后提升至25%）。每当挺身替同袍承伤且气血受损后，凝聚1层「剑气护体」（最多3层，每层减伤5%）；施展本技时耗尽全部剑气，每层令本次技能伤害提升10%。
+    description: 御剑催动乾坤借法横扫三名敌人，造成基于武力与智力的混合伤害；命中处于控制状态的目标时，对其伤害提升15%（掌握「天地无极」后提升至25%）。每当挺身替同袍承伤且气血受损后，凝聚1层「剑气护体」（最多3层，每层减伤5%）；施展本技时耗尽全部剑气，每层令本次技能伤害提升10%。
     targets: 3
     damage_formula:
       base: 800
@@ -1700,4 +1831,26 @@ skills:
     rarity: orange
     kind: passive
     description: 开战时为黑山老妖施加持续至前两个主力回合结束的15%减伤。
+    passive_config: {triggers: []}
+
+  # ---------- 阿拉丁神灯：灯神、金童、玉女专属被动（不可遗忘）----------
+  - key: aladdin_genie_three_wishes
+    name: 三愿奇术
+    rarity: purple
+    kind: passive
+    description: 单场战斗中，灯神前3次实际出手（含先锋回合与普通回合）时，若拥有当前可释放的主动技能，则必定发动主动技能。被控制跳过行动、未习得主动技能或所有主动技能均不可释放时不消耗次数；3次用尽后恢复按运势正常判定。
+    passive_config: {triggers: []}
+
+  - key: aladdin_jintong_work_silver
+    name: 招财进宝
+    rarity: green
+    kind: passive
+    description: 金童完成打工并领取报酬时，获得的固定银两收益提高50%（仍受庄园银库上限约束）。
+    passive_config: {triggers: []}
+
+  - key: aladdin_yunv_work_chest
+    name: 福匣添喜
+    rarity: green
+    kind: passive
+    description: 玉女完成打工并领取报酬时，有50%概率额外获得1个与当前工作区档位对应的打工宝箱。
     passive_config: {triggers: []}

@@ -45,6 +45,8 @@
                                 <span>粮食</span>
                             {% elif log.resource_type == 'gold_bar' %}
                                 <span>金条</span>
+                            {% elif log.resource_type == 'red_ruby' %}
+                                <span>红宝石</span>
                             {% else %}
                                 {{ log.resource_type }}
                             {% endif %}

@@ -129,23 +129,22 @@ def test_whitelist_direct_claim_and_zero_stock_persistence(whitelist_world):
     assert remove_exchange_whitelist_item(guild, admin.user, "wl_item_a")["removed"] is False
 
 
-def test_whitelist_supports_projected_silver_and_bloodthirsty_cavalry(whitelist_world):
+def test_whitelist_supports_gold_bar_and_bloodthirsty_cavalry(whitelist_world):
     guild = whitelist_world["guild"]
     leader = whitelist_world["leader"]
     member = whitelist_world["member"]
     member_manor = whitelist_world["member_manor"]
 
-    # 1. 投影资源银两免审直领
-    add_exchange_whitelist_item(guild, leader.user, "silver")
-    silver_unit = int(guild_constants.CONTRIBUTION_UNITS["silver"])
-    before_manor_silver = member_manor.silver
-    silver_log = submit_exchange_request(member, "silver", silver_unit)
-    assert isinstance(silver_log, GuildExchangeLog)
-    assert silver_log.is_whitelist is True
-    member_manor.refresh_from_db()
-    guild.refresh_from_db()
-    assert member_manor.silver == before_manor_silver + silver_unit
-    assert guild.silver == 50_000 - silver_unit
+    # 1. 金条免审直领（银两/粮食已禁止兑换与加白）
+    ItemTemplate.objects.get_or_create(
+        key="gold_bar", defaults={"name": "金条", "effect_type": ItemTemplate.EffectType.RESOURCE}
+    )
+    GuildWarehouse.objects.create(guild=guild, item_key="gold_bar", quantity=3, contribution_cost=800)
+    add_exchange_whitelist_item(guild, leader.user, "gold_bar")
+    gold_log = submit_exchange_request(member, "gold_bar", 1)
+    assert isinstance(gold_log, GuildExchangeLog)
+    assert gold_log.is_whitelist is True
+    assert GuildWarehouse.objects.get(guild=guild, item_key="gold_bar").quantity == 2
 
     # 2. 嗜血铁骑免审直领
     TroopTemplate.objects.get_or_create(key=CAVALRY_ITEM_KEY, defaults={"name": "嗜血铁骑"})
@@ -264,8 +263,39 @@ def test_whitelist_permissions_validation_and_cross_guild_isolation(whitelist_wo
         defaults={"name": "不可用占位物", "effect_type": ItemTemplate.EffectType.TOOL, "is_usable": False},
     )
     GuildWarehouse.objects.create(guild=guild, item_key="wl_unusable_ghost", quantity=3, contribution_cost=100)
-    with pytest.raises(GuildWarehouseError, match="不可设为领用白名单"):
-        add_exchange_whitelist_item(guild, leader.user, "red_ruby")
+    for disallowed_key in ("red_ruby", "silver", "grain"):
+        with pytest.raises(GuildWarehouseError, match="不可设为领用白名单"):
+            add_exchange_whitelist_item(guild, leader.user, disallowed_key)
+
+    # 即使存在历史遗留的银两/粮食白名单与待审批申请，也不允许提交直领或审批通过，且管理员可手动移除
+    from importlib import import_module
+    from types import SimpleNamespace
+
+    from django.apps import apps
+    from django.db import connection
+
+    from guilds.services.exchange_requests import approve_exchange_request, load_exchange_requests_page_data
+
+    GuildExchangeWhitelist.objects.create(guild=guild, item_key="silver", added_by=leader.user)
+    with pytest.raises(GuildWarehouseError, match="帮会银两禁止兑换"):
+        submit_exchange_request(member, "silver", 1_000)
+    assert remove_exchange_whitelist_item(guild, leader.user, "silver")["removed"] is True
+
+    legacy_wl = GuildExchangeWhitelist.objects.create(guild=guild, item_key="grain", added_by=leader.user)
+    legacy_req = GuildExchangeRequest.objects.create(
+        guild=guild, member=member, item_key="grain", quantity=2_000, contribution_cost=1, status="pending"
+    )
+    page_data = load_exchange_requests_page_data(guild, leader)
+    matched = next(req for req in page_data["pending_requests"] if req.pk == legacy_req.pk)
+    assert matched.can_approve is False
+    with pytest.raises(GuildWarehouseError, match="帮会粮食禁止兑换"):
+        approve_exchange_request(legacy_req, leader.user)
+
+    migration_0056 = import_module("guilds.migrations.0056_disable_guild_silver_grain_exchange")
+    migration_0056.cleanup_disabled_resource_exchanges(apps, SimpleNamespace(connection=connection))
+    assert not GuildExchangeWhitelist.objects.filter(pk=legacy_wl.pk).exists()
+    legacy_req.refresh_from_db()
+    assert legacy_req.status == "cancelled"
     with pytest.raises(GuildWarehouseError, match="无效的物品标识"):
         add_exchange_whitelist_item(guild, leader.user, "../bad")
     with pytest.raises(GuildWarehouseError, match="不存在"):
@@ -348,7 +378,9 @@ def test_whitelist_views_templates_and_catalog_ui(whitelist_world):
     candidate_keys = {opt["item_key"] for group in panel_data["whitelist_candidate_groups"] for opt in group["options"]}
     assert "wl_item_a" not in candidate_keys
     assert "soul_container" not in candidate_keys
-    assert "silver" in candidate_keys
+    assert "silver" not in candidate_keys
+    assert "grain" not in candidate_keys
+    assert "gold_bar" in candidate_keys
     assert "bloodthirsty_cavalry" in candidate_keys
     # 已停产且零库存的旧版物品不应污染预配置下拉目录
     assert "resource_pack_silver" not in candidate_keys

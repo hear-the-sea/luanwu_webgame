@@ -47,7 +47,7 @@
         {% if protection_status.expires_at %}
             - 剩余时间：<span class="countdown" data-countdown="{{ protection_status.expires_at|date:'c' }}">{{ protection_status.remaining_display }}</span>
         {% endif %}
-        <p class="caption">保护期间无法发起攻击，但可以侦察其他庄园。</p>
+        <p class="caption">保护期间无法发起侦察和踢馆。</p>
     </div>
     {% endif %}
 

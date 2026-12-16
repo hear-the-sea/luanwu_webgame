@@ -23,6 +23,7 @@ class ItemUseContext:
     binding_mode: str | None = None
     target_manor: Manor | None = None
     selected_guest_template_key: str | None = None
+    selected_wish_option: str | None = None
     required_item_pool_consumption: dict[str, int] | None = None
 
 

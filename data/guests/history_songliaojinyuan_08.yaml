@@ -24,10 +24,10 @@ heroes:
     - 7
     - 11
     attribute_weights:
-      force: 42
-      intellect: 18
-      defense: 24
-      agility: 16
+      force: 44
+      intellect: 16
+      defense: 22
+      agility: 18
   - key: hist_songliaojinyuan_0395
     name: 拔都
     avatar: monkey_wu_male16.png
@@ -38,10 +38,10 @@ heroes:
     - 7
     - 11
     attribute_weights:
-      force: 42
-      intellect: 18
-      defense: 24
-      agility: 16
+      force: 44
+      intellect: 14
+      defense: 20
+      agility: 22
   - key: hist_songliaojinyuan_0388
     name: 哲别
     avatar: monkey_wu_male1.png
@@ -53,9 +53,9 @@ heroes:
     - 11
     attribute_weights:
       force: 42
-      intellect: 18
-      defense: 24
-      agility: 16
+      intellect: 14
+      defense: 16
+      agility: 28
   - key: hist_songliaojinyuan_0391
     name: 窝阔台
     avatar: pig_wu_male9.png
@@ -66,10 +66,10 @@ heroes:
     - 7
     - 11
     attribute_weights:
-      force: 42
-      intellect: 18
-      defense: 24
-      agility: 16
+      force: 38
+      intellect: 20
+      defense: 28
+      agility: 14
   - key: hist_songliaojinyuan_0396
     name: 黄道婆
     avatar: monkey/宋辽金元/黄道婆.png
@@ -80,10 +80,10 @@ heroes:
     - 6
     - 11
     attribute_weights:
-      force: 12
-      intellect: 58
+      force: 8
+      intellect: 56
       defense: 18
-      agility: 12
+      agility: 18
   blue:
   - key: hist_songliaojinyuan_0389
     name: 博尔术
@@ -95,10 +95,10 @@ heroes:
     - 6
     - 9
     attribute_weights:
-      force: 42
-      intellect: 18
-      defense: 24
-      agility: 16
+      force: 45
+      intellect: 13
+      defense: 25
+      agility: 17
   - key: hist_songliaojinyuan_0400
     name: 赤老温
     avatar: pig/武049.png
@@ -109,10 +109,10 @@ heroes:
     - 6
     - 9
     attribute_weights:
-      force: 42
-      intellect: 18
-      defense: 24
-      agility: 16
+      force: 45
+      intellect: 13
+      defense: 25
+      agility: 17
   - key: hist_songliaojinyuan_0401
     name: 者勒蔑
     avatar: pig/武061.png
@@ -123,10 +123,10 @@ heroes:
     - 6
     - 9
     attribute_weights:
-      force: 42
-      intellect: 18
-      defense: 24
-      agility: 16
+      force: 45
+      intellect: 13
+      defense: 25
+      agility: 17
   - key: hist_songliaojinyuan_0402
     name: 忽必来
     avatar: pig/武016.png
@@ -137,10 +137,10 @@ heroes:
     - 6
     - 9
     attribute_weights:
-      force: 42
-      intellect: 18
-      defense: 24
-      agility: 16
+      force: 45
+      intellect: 13
+      defense: 25
+      agility: 17
   green:
   - key: hist_songliaojinyuan_0359
     name: 挞懒
@@ -152,10 +152,10 @@ heroes:
     - 3
     - 7
     attribute_weights:
-      force: 42
-      intellect: 18
-      defense: 24
-      agility: 16
+      force: 45
+      intellect: 13
+      defense: 25
+      agility: 17
   - key: hist_songliaojinyuan_0360
     name: 撒离喝
     avatar: pig/武011.png
@@ -166,10 +166,10 @@ heroes:
     - 3
     - 7
     attribute_weights:
-      force: 42
-      intellect: 18
-      defense: 24
-      agility: 16
+      force: 45
+      intellect: 13
+      defense: 25
+      agility: 17
   - key: hist_songliaojinyuan_0362
     name: 张浩
     avatar: monkey/其他随机角色/文122_男.png
@@ -390,8 +390,8 @@ heroes:
     - 3
     - 7
     attribute_weights:
-      force: 42
-      intellect: 18
+      force: 45
+      intellect: 15
       defense: 24
       agility: 16
   - key: hist_songliaojinyuan_0378
@@ -404,10 +404,10 @@ heroes:
     - 3
     - 7
     attribute_weights:
-      force: 42
-      intellect: 18
-      defense: 24
-      agility: 16
+      force: 44
+      intellect: 13
+      defense: 28
+      agility: 15
   - key: hist_songliaojinyuan_0379
     name: 移剌蒲阿
     avatar: pig/武072.png
@@ -418,10 +418,10 @@ heroes:
     - 3
     - 7
     attribute_weights:
-      force: 42
-      intellect: 18
-      defense: 24
-      agility: 16
+      force: 44
+      intellect: 13
+      defense: 28
+      agility: 15
   - key: hist_songliaojinyuan_0380
     name: 温迪罕达
     avatar: pig/武069.png
@@ -432,10 +432,10 @@ heroes:
     - 3
     - 7
     attribute_weights:
-      force: 42
-      intellect: 18
-      defense: 24
-      agility: 16
+      force: 44
+      intellect: 14
+      defense: 27
+      agility: 15
   - key: hist_songliaojinyuan_0381
     name: 仆散揆
     avatar: monkey_wu_male7.png
@@ -446,10 +446,10 @@ heroes:
     - 3
     - 7
     attribute_weights:
-      force: 42
-      intellect: 18
-      defense: 24
-      agility: 16
+      force: 43
+      intellect: 13
+      defense: 26
+      agility: 18
   - key: hist_songliaojinyuan_0382
     name: 纥石烈志宁
     avatar: pig/武051.png
@@ -460,10 +460,10 @@ heroes:
     - 3
     - 7
     attribute_weights:
-      force: 42
-      intellect: 18
-      defense: 24
-      agility: 16
+      force: 44
+      intellect: 13
+      defense: 28
+      agility: 15
   - key: hist_songliaojinyuan_0383
     name: 仆散忠义
     avatar: monkey/其他随机角色/文男213.png
@@ -544,10 +544,10 @@ heroes:
     - 3
     - 7
     attribute_weights:
-      force: 42
-      intellect: 18
-      defense: 24
-      agility: 16
+      force: 45
+      intellect: 13
+      defense: 25
+      agility: 17
   - key: hist_songliaojinyuan_0393
     name: 术赤
     avatar: monkey/其他随机角色/武105_男.png
@@ -558,10 +558,10 @@ heroes:
     - 3
     - 7
     attribute_weights:
-      force: 42
-      intellect: 18
-      defense: 24
-      agility: 16
+      force: 44
+      intellect: 13
+      defense: 23
+      agility: 20
   - key: hist_songliaojinyuan_0397
     name: 阿里海牙
     avatar: monkey/其他随机角色/武123_男.png
@@ -572,10 +572,10 @@ heroes:
     - 3
     - 7
     attribute_weights:
-      force: 42
-      intellect: 18
-      defense: 24
-      agility: 16
+      force: 45
+      intellect: 13
+      defense: 25
+      agility: 17
   - key: hist_songliaojinyuan_0398
     name: 张弘范
     avatar: monkey/其他随机角色/武113_男.png
@@ -586,10 +586,10 @@ heroes:
     - 3
     - 7
     attribute_weights:
-      force: 42
-      intellect: 18
-      defense: 24
-      agility: 16
+      force: 44
+      intellect: 13
+      defense: 22
+      agility: 21
   - key: hist_songliaojinyuan_0399
     name: 王恂
     avatar: pig/文043.png
@@ -614,10 +614,10 @@ heroes:
     - 3
     - 7
     attribute_weights:
-      force: 42
-      intellect: 18
-      defense: 24
-      agility: 16
+      force: 45
+      intellect: 12
+      defense: 23
+      agility: 20
   - key: hist_songliaojinyuan_0405
     name: 别里古台
     avatar: monkey/其他随机角色/武120_男.png
@@ -628,10 +628,10 @@ heroes:
     - 3
     - 7
     attribute_weights:
-      force: 42
-      intellect: 18
-      defense: 24
-      agility: 16
+      force: 45
+      intellect: 13
+      defense: 25
+      agility: 17
   - key: hist_songliaojinyuan_0406
     name: 帖木格
     avatar: pig_wu_male3.png
@@ -642,10 +642,10 @@ heroes:
     - 3
     - 7
     attribute_weights:
-      force: 42
-      intellect: 18
-      defense: 24
-      agility: 16
+      force: 43
+      intellect: 13
+      defense: 26
+      agility: 18
   - key: hist_songliaojinyuan_0407
     name: 贵由
     avatar: monkey_wu_male9.png
@@ -656,10 +656,10 @@ heroes:
     - 3
     - 7
     attribute_weights:
-      force: 42
-      intellect: 18
-      defense: 24
-      agility: 16
+      force: 45
+      intellect: 13
+      defense: 25
+      agility: 17
   - key: hist_songliaojinyuan_0408
     name: 阿里不哥
     avatar: monkey/其他随机角色/武103_男.png
@@ -670,7 +670,7 @@ heroes:
     - 3
     - 7
     attribute_weights:
-      force: 42
-      intellect: 18
-      defense: 24
-      agility: 16
+      force: 44
+      intellect: 13
+      defense: 28
+      agility: 15

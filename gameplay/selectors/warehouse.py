@@ -23,11 +23,13 @@ from guests.avatar import get_guest_disguise_avatar_options
 from guests.models import GuestStatus, GuestTemplate
 from guests.services.world_unique import (
     SENGOKU_CARD_WORLD_UNIQUE_TEMPLATE_KEYS,
+    WORLD_UNIQUE_LUBU_SCROLL_ITEM_KEY,
     get_world_unique_guest_statuses,
     get_world_unique_scroll_target_key,
 )
 
 from ..models import InventoryItem, ItemTemplate
+from ..services.inventory.aladdin_lamp import ALADDIN_WISH_LAMP_ACTION, build_aladdin_lamp_modal_config
 from ..services.inventory.core import get_warehouse_grain_quantity
 from ..services.inventory.guest_item_selector import GUEST_MODAL_TOOL_ACTIONS, build_guest_item_selection_context
 from ..services.inventory.use import BATCH_USABLE_EFFECT_TYPES, MAX_LOOT_BOX_BATCH_OPEN
@@ -247,6 +249,11 @@ def _annotate_world_unique_scroll_use_status(items: list, *, manor=None) -> None
             item.world_unique_use_guest_name = status["guest_name"]
             item.world_unique_use_status_summary = status["summary"]
             item.world_unique_use_is_available = bool(status["is_available"])
+            if manor is not None and item.template.key == WORLD_UNIQUE_LUBU_SCROLL_ITEM_KEY:
+                if getattr(manor, "is_under_newbie_protection", False):
+                    item.world_unique_use_extra_notice = "提示：当前处于新手保护期，保护期结束后方可召唤吕布。"
+                elif getattr(manor, "is_under_peace_shield", False):
+                    item.world_unique_use_extra_notice = "注意：召唤吕布将立即解除您当前的免战牌保护状态！"
 
     if manor is not None and scroll_items_with_requirements:
         owned_by_key = dict(
@@ -258,10 +265,12 @@ def _annotate_world_unique_scroll_use_status(items: list, *, manor=None) -> None
         )
         name_by_key = dict(ItemTemplate.objects.filter(key__in=required_material_keys).values_list("key", "name"))
         for item, req_map in scroll_items_with_requirements:
-            parts = [
-                f"{name_by_key.get(req_key, req_key)}：{int(owned_by_key.get(req_key, 0) or 0)} / {req_qty} 张"
-                for req_key, req_qty in req_map.items()
-            ]
+            parts = []
+            for req_key, req_qty in req_map.items():
+                display_req_qty = req_qty + 1 if req_key == item.template.key else req_qty
+                parts.append(
+                    f"{name_by_key.get(req_key, req_key)}：{int(owned_by_key.get(req_key, 0) or 0)} / {display_req_qty} 张"
+                )
             item.summon_required_items_summary = "、".join(parts)
 
 
@@ -405,6 +414,22 @@ def _annotate_player_choice_guest_cards(items: list) -> None:
         item.player_choice_cost = 1 + own_cost
         item.player_choice_has_stock = item.quantity >= item.player_choice_cost
         item.player_choice_has_available_guest = any(option["is_available"] for option in options)
+
+
+def _annotate_aladdin_wish_lamps(items: list, *, manor) -> None:
+    """为阿拉丁神灯注入随使用次数演变的开场对话与四大愿望选项。"""
+    lamp_items = [
+        item
+        for item in items
+        if isinstance(item.template.effect_payload, dict)
+        and item.template.effect_payload.get("action") == ALADDIN_WISH_LAMP_ACTION
+    ]
+    if not lamp_items:
+        return
+    modal_config = build_aladdin_lamp_modal_config(manor)
+    for item in lamp_items:
+        item.aladdin_lamp_modal_config = modal_config
+        item.aladdin_lamp_has_stock = int(getattr(item, "display_quantity", item.quantity) or 0) >= 1
 
 
 def _split_inventory_display_rows(items: list, *, frozen_gold: int, binding_filter: str = "all") -> list:
@@ -748,7 +773,13 @@ def get_warehouse_context(
     if normalized_tab == "warehouse":
         _annotate_world_unique_scroll_use_status(items_list, manor=manor)
         _annotate_player_choice_guest_cards(items_list)
+        _annotate_aladdin_wish_lamps(items_list, manor=manor)
         _annotate_required_item_pool_scrolls(items_list, manor=manor)
+        from gameplay.services.inventory.guest_item_selector import _extract_rarity_upgrade_payload_source_keys
+
+        for item in items_list:
+            upgrade_source_keys = _extract_rarity_upgrade_payload_source_keys(item.template.effect_payload)
+            item.rarity_upgrade_source_keys_csv = ",".join(upgrade_source_keys)
     for item in items_list:
         deposit_block_reason = get_treasury_deposit_block_reason(item.template)
         item.treasury_deposit_blocked = deposit_block_reason is not None
@@ -773,7 +804,7 @@ def get_warehouse_context(
     )
     if page_guest_actions:
         all_guests = list(manor.guests.select_related("template").order_by("-level", "template__name", "id"))
-        eligible_guests = [guest for guest in all_guests if guest.status in {GuestStatus.IDLE, GuestStatus.INJURED}]
+        eligible_guests = [guest for guest in all_guests if guest.status == GuestStatus.IDLE]
         guest_item_selection = build_guest_item_selection_context(
             manor,
             eligible_guests=eligible_guests,

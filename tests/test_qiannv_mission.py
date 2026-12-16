@@ -157,31 +157,69 @@ def test_rescue_retreat_and_fallback(party, retreat, monkeypatch):
     assert bulk_mission_attempts_today(manor, [mission])[mission.key] == int(retreat)
 
 
-def test_story_prisoner_returns_instead_of_being_transferred(party, user_factory):
-    from core.exceptions import JailError
-    from gameplay.models import JailPrisoner
-    from gameplay.services.jail import execute_prisoner, recruit_prisoner, release_prisoner
-    from gameplay.services.manor.core import ensure_manor
+def test_story_prisoner_can_be_executed_or_recruited_and_reobtained(party, user_factory):
+    import random
 
-    manor, _, _, _, _ = party
+    from gameplay.models import InventoryItem, ItemTemplate, JailPrisoner
+    from gameplay.services.jail import execute_prisoner, recruit_prisoner
+    from gameplay.services.jail_persuasion.interactions import observe_prisoner
+    from gameplay.services.manor.core import ensure_manor
+    from gameplay.services.qiannv_rewards import grant_or_reserve
+
+    manor, _, _, _, progress = party
+    progress.xiaoqian_obtained = True
+    progress.yan_obtained = True
+    progress.save(update_fields=["xiaoqian_obtained", "yan_obtained"])
+
     captor = ensure_manor(user_factory())
-    template = GuestTemplate.objects.get(key="orig_nie_xiaoqian")
-    prisoner = JailPrisoner.objects.create(
+    gold_tpl, _ = ItemTemplate.objects.get_or_create(key="gold_bar", defaults={"name": "金条"})
+    InventoryItem.objects.create(manor=captor, template=gold_tpl, quantity=200)
+
+    xiaoqian_tpl = GuestTemplate.objects.get(key="orig_nie_xiaoqian")
+    xiaoqian_prisoner = JailPrisoner.objects.create(
         captor=captor,
         original_manor=manor,
-        guest_template=template,
+        guest_template=xiaoqian_tpl,
         original_level=33,
-        original_guest_name=template.name,
+        original_guest_name=xiaoqian_tpl.name,
         status=JailPrisoner.Status.HELD,
         loyalty=1,
         captured_loyalty=1,
+        affinity=80,
+        milestone_stage=2,
     )
-    for action in (execute_prisoner, recruit_prisoner):
-        with pytest.raises(JailError, match="剧情门客"):
-            action(captor, prisoner.pk)
-    release_prisoner(captor, prisoner.pk)
-    assert manor.guests.get(template=template).skills.filter(key="qn_bailing").exists()
-    assert not captor.guests.filter(template=template).exists()
+    # 剧情门客允许察言观色并正常招募，招募后原主可重获、新主标记已持有。
+    observed = observe_prisoner(captor, xiaoqian_prisoner.pk)
+    assert observed.prisoner.observed_at is not None
+
+    recruited = recruit_prisoner(captor, xiaoqian_prisoner.pk, rng=random.Random(1))
+    assert recruited.recruited is True
+    assert captor.guests.filter(template=xiaoqian_tpl).exists()
+    progress.refresh_from_db()
+    assert progress.xiaoqian_obtained is False
+    assert QiannvProgress.objects.get(manor=captor).xiaoqian_obtained is True
+    # 原主失去后可通过原途径再次获得聂小倩。
+    assert grant_or_reserve(manor, progress, "xiaoqian") is True
+    assert manor.guests.filter(template=xiaoqian_tpl).exists()
+
+    # 剧情门客允许直接处决，处决后释放原主持有标记并允许重获。
+    yan_tpl = GuestTemplate.objects.get(key="orig_yan_chixia")
+    yan_prisoner = JailPrisoner.objects.create(
+        captor=captor,
+        original_manor=manor,
+        guest_template=yan_tpl,
+        original_level=40,
+        original_guest_name=yan_tpl.name,
+        status=JailPrisoner.Status.HELD,
+        loyalty=50,
+        captured_loyalty=50,
+    )
+    executed = execute_prisoner(captor, yan_prisoner.pk)
+    assert executed.status == JailPrisoner.Status.EXECUTED
+    progress.refresh_from_db()
+    assert progress.yan_obtained is False
+    assert grant_or_reserve(manor, progress, "yan") is True
+    assert manor.guests.filter(template=yan_tpl).exists()
 
 
 @pytest.mark.parametrize("rescue", [False, True])
@@ -228,14 +266,18 @@ def test_task_page_hides_removed_story_section_and_rescue_before_obtaining_ning(
     assert "护身饰品" not in body
 
 
-def test_bot_captor_manual_release_returns_story_prisoner(party, user_factory):
+def test_bot_captor_release_destroys_story_prisoner_and_allows_reobtain(party, user_factory):
     from datetime import timedelta
 
     from gameplay.models import BotProfile, JailPrisoner
     from gameplay.services.jail import release_prisoner
     from gameplay.services.manor.core import ensure_manor
+    from gameplay.services.qiannv_rewards import grant_or_reserve
 
-    manor, _, _, _, _ = party
+    manor, _, _, _, progress = party
+    progress.yan_obtained = True
+    progress.save(update_fields=["yan_obtained"])
+
     bot_manor = ensure_manor(user_factory())
     now = timezone.now()
     BotProfile.objects.create(
@@ -258,8 +300,14 @@ def test_bot_captor_manual_release_returns_story_prisoner(party, user_factory):
         captured_loyalty=1,
     )
     release_prisoner(bot_manor, prisoner.pk)
-    assert manor.guests.filter(template=template).exists()
+    prisoner.refresh_from_db()
+    assert prisoner.status == JailPrisoner.Status.RELEASED
+    assert not manor.guests.filter(template=template).exists()
     assert not bot_manor.guests.filter(template=template).exists()
+    progress.refresh_from_db()
+    assert progress.yan_obtained is False
+    assert grant_or_reserve(manor, progress, "yan") is True
+    assert manor.guests.filter(template=template).exists()
 
 
 def test_converted_ning_template_counts_energy_not_magpie(party):

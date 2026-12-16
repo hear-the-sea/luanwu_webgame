@@ -3,6 +3,7 @@ from __future__ import annotations
 from typing import Any
 
 from gameplay.services.technology import get_categories, get_martial_technologies_grouped, get_technology_display_data
+from gameplay.services.upgrade_speedup import get_upgrade_speedup_state
 
 TECHNOLOGY_TABS = frozenset({"basic", "martial", "production"})
 MARTIAL_TROOP_CLASSES = (
@@ -41,6 +42,7 @@ def get_technology_page_context(
     context: dict[str, Any] = {
         "categories": get_categories(),
         "current_tab": normalized_tab,
+        "upgrade_speedup": get_upgrade_speedup_state(manor),
     }
 
     if normalized_tab == "martial":

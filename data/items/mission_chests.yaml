@@ -1349,6 +1349,13 @@ items:
           weight: 1
         - item_key: equip_juanmaochitu
           weight: 1
+      - label: 机关牛图纸
+        chance: 0.3
+        min_quantity: 1
+        max_quantity: 1
+        choices:
+        - item_key: blueprint_jiguanniu
+          weight: 1
 
   - key: mission_chest_v3_taozi_fenban
     name: 分桃宝箱

@@ -151,12 +151,12 @@ class TestAttributeGrowth(TestCase):
         """测试：文官期望值计算正确（基于区间均值）"""
         expected = get_expected_growth("purple", "civil", 1)
 
-        # 紫色6-11点，均值8.5点，文官权重：force 20%, intellect 40%, defense 20%, agility 20%
-        # 总权重 100，每点期望 = 8 * weight / 100
-        self.assertAlmostEqual(expected["force"], 8.5 * 0.20, places=2)  # 1.70
-        self.assertAlmostEqual(expected["intellect"], 8.5 * 0.40, places=1)  # 3.40
-        self.assertAlmostEqual(expected["defense"], 8.5 * 0.20, places=1)  # 1.70
-        self.assertAlmostEqual(expected["agility"], 8.5 * 0.20, places=2)  # 1.70
+        # 紫色6-11点，均值8.5点，文官默认权重：force 15%, intellect 43%, defense 21%, agility 21%
+        # 总权重 100，每点期望 = 8.5 * weight / 100
+        self.assertAlmostEqual(expected["force"], 8.5 * 0.15, places=2)  # 1.275
+        self.assertAlmostEqual(expected["intellect"], 8.5 * 0.43, places=2)  # 3.655
+        self.assertAlmostEqual(expected["defense"], 8.5 * 0.21, places=2)  # 1.785
+        self.assertAlmostEqual(expected["agility"], 8.5 * 0.21, places=2)  # 1.785
 
     def test_rarity_differences(self):
         """测试：不同稀有度属性点差异（区间成长）"""

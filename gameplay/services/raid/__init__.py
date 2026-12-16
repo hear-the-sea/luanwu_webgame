@@ -40,7 +40,13 @@ from .map_search import (
 from .protection import activate_peace_shield, get_protection_status
 
 # 庄园迁移
-from .relocation import get_relocation_cost, relocate_manor
+from .relocation import (
+    RELOCATION_ORDER_ITEM_KEY,
+    get_relocation_cost,
+    get_relocation_order_count,
+    get_relocation_status,
+    relocate_manor,
+)
 
 # 侦察系统
 from .scout import (
@@ -117,6 +123,9 @@ __all__ = [
     "activate_peace_shield",
     "get_protection_status",
     # 庄园迁移
+    "RELOCATION_ORDER_ITEM_KEY",
     "get_relocation_cost",
+    "get_relocation_order_count",
+    "get_relocation_status",
     "relocate_manor",
 ]

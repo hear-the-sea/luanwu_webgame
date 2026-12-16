@@ -19,9 +19,13 @@ from core.exceptions import InsufficientStockError, RecruitmentError, Recruitmen
 if TYPE_CHECKING:
     from gameplay.models import Manor
 
-from gameplay.services.action_points import consume_action_points_for_expedition
+from gameplay.services.action_points import (
+    ACTION_POINT_EXPEDITION_COST,
+    consume_action_points_for_expedition,
+    restore_action_points,
+)
 from gameplay.services.inventory import core as inventory_core
-from gameplay.services.resources import spend_resources
+from gameplay.services.resources import grant_resources_locked, spend_resources
 
 from ..models import GuestRecruitment, RecruitmentCandidate, RecruitmentPity, RecruitmentPool
 from ..utils.name_generator import generate_random_name
@@ -39,8 +43,9 @@ RECRUITMENT_SPEEDUP_CARD_KEY = "recruitment_speedup_card"
 
 
 def reveal_candidate_rarity(manor: Manor) -> int:
-    """使用放大镜显示所有候选门客的稀有度。"""
-    candidates = manor.candidates.filter(rarity_revealed=False)
+    """使用放大镜显示所有有效期内候选门客的稀有度。"""
+    cutoff = _recruitment_shared.get_candidate_expiration_cutoff()
+    candidates = manor.candidates.filter(rarity_revealed=False, created_at__gt=cutoff)
     count = candidates.update(rarity_revealed=True)
     if count > 0:
         _recruitment_shared.invalidate_recruitment_hall_cache(getattr(manor, "id", None))
@@ -79,7 +84,8 @@ def use_magnifying_glass_for_candidates(manor: Manor, item_id: int) -> int:
     if locked_item.quantity <= 0:
         raise InsufficientStockError(locked_item.template.name, 1, locked_item.quantity)
 
-    count = manor.candidates.filter(rarity_revealed=False).update(rarity_revealed=True)
+    cutoff = _recruitment_shared.get_candidate_expiration_cutoff()
+    count = manor.candidates.filter(rarity_revealed=False, created_at__gt=cutoff).update(rarity_revealed=True)
     if count <= 0:
         return 0
 
@@ -180,13 +186,107 @@ def _schedule_guest_recruitment_completion(recruitment: GuestRecruitment, eta_se
     _recruitment_followups.schedule_guest_recruitment_completion(recruitment, eta_seconds, logger=logger)
 
 
-def _mark_recruitment_failed_locked(recruitment: GuestRecruitment, *, current_time: datetime, reason: str) -> None:
+def _refund_failed_recruitment_locked(
+    locked_manor: Manor,
+    recruitment: GuestRecruitment,
+    *,
+    current_time: datetime,
+    reason: str,
+) -> None:
+    """真人门客招募结算失败时，在同一锁内原路退还银两与行动力并通知玩家。"""
+    if getattr(recruitment, "source", GuestRecruitment.Source.PLAYER) != GuestRecruitment.Source.PLAYER:
+        return
+
+    from gameplay.models import Message, ResourceEvent
+    from gameplay.services.utils.messages import create_message
+
+    pool_name = recruitment.pool.name if recruitment.pool else "门客招募"
+    raw_cost = recruitment.cost if isinstance(recruitment.cost, dict) else {}
+    refund_cost: dict[str, int] = {}
+    for resource_key, amount in raw_cost.items():
+        if isinstance(amount, bool):
+            continue
+        try:
+            normalized_amount = int(amount)
+        except (TypeError, ValueError):
+            continue
+        if normalized_amount > 0:
+            refund_cost[str(resource_key)] = normalized_amount
+
+    credited_resources: dict[str, int] = {}
+    overflow_resources: dict[str, int] = {}
+    if refund_cost:
+        credited_resources, overflow_resources = grant_resources_locked(
+            locked_manor,
+            refund_cost,
+            note=f"门客招募失败退还：{pool_name}",
+            reason=ResourceEvent.Reason.RECRUIT_COST,
+            sync_production=False,
+        )
+        if overflow_resources:
+            logger.warning(
+                "Recruitment failure refund overflowed manor storage capacity: "
+                "recruitment_id=%s manor_id=%s credited=%s overflow=%s",
+                recruitment.pk,
+                locked_manor.pk,
+                credited_resources,
+                overflow_resources,
+            )
+    restore_action_points(locked_manor, ACTION_POINT_EXPEDITION_COST, now=current_time)
+
+    manor_id = int(locked_manor.pk)
+    refund_parts = [f"行动力 {ACTION_POINT_EXPEDITION_COST}"]
+    credited_silver = int(credited_resources.get("silver", 0) or 0)
+    overflow_silver = int(overflow_resources.get("silver", 0) or 0)
+    if credited_silver > 0:
+        refund_parts.append(f"银两 {credited_silver}")
+    refund_summary = "、".join(refund_parts)
+    overflow_note = f"（另有 {overflow_silver} 银两因银库已满无法入账）" if overflow_silver > 0 else ""
+
+    def _send_failure_message() -> None:
+        from gameplay.models import Manor as ManorModel
+
+        try:
+            target_manor = ManorModel.objects.filter(pk=manor_id).first()
+            if target_manor is None:
+                return
+            create_message(
+                manor=target_manor,
+                kind=Message.Kind.SYSTEM,
+                title=f"{pool_name}招募失败退款通知",
+                body=f"本次「{pool_name}」结算失败（原因：{reason}），已为您退还 {refund_summary}{overflow_note}。",
+            )
+        except Exception:
+            logger.warning(
+                "Failed to send recruitment failure refund notice: recruitment_id=%s manor_id=%s",
+                recruitment.pk,
+                manor_id,
+                exc_info=True,
+            )
+
+    transaction.on_commit(_send_failure_message)
+
+
+def _mark_recruitment_failed_locked(
+    recruitment: GuestRecruitment,
+    *,
+    current_time: datetime,
+    reason: str,
+    locked_manor: Manor | None = None,
+) -> None:
     _recruitment_flow.mark_recruitment_failed_locked(
         recruitment,
         current_time=current_time,
         reason=reason,
         invalidate_cache=_recruitment_shared.invalidate_recruitment_hall_cache,
     )
+    if locked_manor is not None:
+        _refund_failed_recruitment_locked(
+            locked_manor,
+            recruitment,
+            current_time=current_time,
+            reason=reason,
+        )
 
 
 def _mark_recruitment_completed_locked(
@@ -235,7 +335,11 @@ def start_guest_recruitment(manor: Manor, pool: RecruitmentPool, seed: int | Non
         has_active_guest_recruitment=_recruitment_queries.has_active_guest_recruitment,
         daily_limit=(
             _recruitment_queries._get_pool_daily_draw_limit()
-            + _recruitment_quota.get_recruitment_extra_attempts(locked_manor, pool)
+            + _recruitment_quota.get_recruitment_extra_attempts(
+                locked_manor,
+                pool,
+                target_date=timezone.localdate(current_time),
+            )
         ),
         count_pool_draws_today=_recruitment_queries._count_pool_draws_today,
     )
@@ -308,7 +412,9 @@ def finalize_guest_recruitment(
         manor_id = GuestRecruitment.objects.filter(pk=recruitment_id).values_list("manor_id", flat=True).first()
         if manor_id is None:
             return False
-        ManorModel.objects.select_for_update().filter(pk=manor_id).exists()
+        locked_manor = ManorModel.objects.select_for_update().filter(pk=manor_id).first()
+        if locked_manor is None:
+            return False
         locked = (
             GuestRecruitment.objects.select_for_update(of=self_lock_targets())
             .select_related("manor", "manor__user", "pool")
@@ -320,16 +426,26 @@ def finalize_guest_recruitment(
         if locked.complete_at > current_time:
             return False
         if not locked.pool_id:
-            _mark_recruitment_failed_locked(locked, current_time=current_time, reason="招募卡池不存在")
+            _mark_recruitment_failed_locked(
+                locked,
+                current_time=current_time,
+                reason="招募卡池不存在",
+                locked_manor=locked_manor,
+            )
             return False
         locked_pool = locked.pool
         if locked_pool is None:
-            _mark_recruitment_failed_locked(locked, current_time=current_time, reason="招募卡池不存在")
+            _mark_recruitment_failed_locked(
+                locked,
+                current_time=current_time,
+                reason="招募卡池不存在",
+                locked_manor=locked_manor,
+            )
             return False
 
         try:
             candidates = _build_recruitment_candidates(
-                locked.manor,
+                locked_manor,
                 locked_pool,
                 seed=locked.seed,
                 total_draw_count=locked.draw_count,
@@ -342,7 +458,12 @@ def finalize_guest_recruitment(
                 locked.id,
                 exc,
             )
-            _mark_recruitment_failed_locked(locked, current_time=current_time, reason=str(exc))
+            _mark_recruitment_failed_locked(
+                locked,
+                current_time=current_time,
+                reason=str(exc),
+                locked_manor=locked_manor,
+            )
             return False
 
         _mark_recruitment_completed_locked(locked, current_time=current_time, result_count=len(candidates))
@@ -437,22 +558,49 @@ def complete_active_guest_recruitment_locked(
 
 @transaction.atomic
 def use_recruitment_speedup_card(manor: Manor, *, now: datetime | None = None) -> dict[str, object]:
-    """消耗 1 张仓库中的招募加速卡，仅在聚贤庄原子完成当前正在进行的门客招募。"""
+    """消耗 1 张仓库中的招募加速卡，仅在聚贤庄原子完成当前正在进行的门客招募。
+
+    若当前招募已经到达完成时间，则免费为其结算而不消耗招募加速卡，避免因定时任务延迟白扣道具。
+    """
+    from core.utils.db_locks import self_lock_targets
     from gameplay.models import Manor as ManorModel
 
+    current_time = now or timezone.now()
     locked_manor = ManorModel.objects.select_for_update().get(pk=manor.pk)
-    inventory_core.consume_inventory_item_for_manor_locked(locked_manor, RECRUITMENT_SPEEDUP_CARD_KEY, 1)
+    locked_recruitment = (
+        GuestRecruitment.objects.select_for_update(of=self_lock_targets())
+        .select_related("pool")
+        .filter(
+            manor=locked_manor,
+            status=GuestRecruitment.Status.PENDING,
+            source=GuestRecruitment.Source.PLAYER,
+        )
+        .order_by("complete_at", "id")
+        .first()
+    )
+    if locked_recruitment is None:
+        raise RecruitmentError("当前没有正在进行的门客招募")
+
+    already_due = bool(locked_recruitment.complete_at is not None and locked_recruitment.complete_at <= current_time)
+    if not already_due:
+        inventory_core.consume_inventory_item_for_manor_locked(locked_manor, RECRUITMENT_SPEEDUP_CARD_KEY, 1)
+
     recruitment, candidate_count = complete_active_guest_recruitment_locked(
         locked_manor,
-        now=now,
+        now=current_time,
         send_notification=True,
     )
     pool_name = recruitment.pool.name if recruitment.pool else "门客招募"
+    if already_due:
+        message = f"{pool_name} 已到完成时间，已免费为您结算（未消耗招募加速卡），共生成 {candidate_count} 名候选门客。"
+    else:
+        message = f"{pool_name} 已立即完成，共生成 {candidate_count} 名候选门客。"
     return {
         "recruitment_id": int(recruitment.pk),
         "pool_name": pool_name,
         "candidate_count": int(candidate_count),
-        "_message": f"{pool_name} 已立即完成，共生成 {candidate_count} 名候选门客。",
+        "card_consumed": not already_due,
+        "_message": message,
     }
 
 

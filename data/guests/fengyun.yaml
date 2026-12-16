@@ -109,9 +109,9 @@ heroes:
     - 4
     - 7
     attribute_weights:
-      force: 40
-      intellect: 16
-      defense: 32
+      force: 41
+      intellect: 14
+      defense: 33
       agility: 12
   - key: hero_fengyun_0125
     name: 傲天
@@ -139,10 +139,10 @@ heroes:
     - 4
     - 7
     attribute_weights:
-      force: 16
-      intellect: 46
-      defense: 20
-      agility: 18
+      force: 12
+      intellect: 47
+      defense: 22
+      agility: 19
   - key: hero_fengyun_0127
     name: 剑魔
     avatar: monkey/其他随机角色/武117_男.png
@@ -184,10 +184,10 @@ heroes:
     - 4
     - 7
     attribute_weights:
-      force: 36
-      intellect: 26
-      defense: 18
-      agility: 20
+      force: 42
+      intellect: 14
+      defense: 21
+      agility: 23
   - key: hero_fengyun_0130
     name: 明月
     avatar: monkey_wu_female5.png
@@ -199,10 +199,10 @@ heroes:
     - 4
     - 7
     attribute_weights:
-      force: 30
-      intellect: 22
-      defense: 16
-      agility: 32
+      force: 35
+      intellect: 14
+      defense: 17
+      agility: 34
   - key: hero_fengyun_0131
     name: 姥姥
     avatar: monkey_wen_female2.png
@@ -214,10 +214,10 @@ heroes:
     - 4
     - 7
     attribute_weights:
-      force: 20
-      intellect: 46
-      defense: 18
-      agility: 16
+      force: 13
+      intellect: 49
+      defense: 20
+      agility: 18
   - key: hero_fengyun_0132
     name: 独孤梦
     avatar: monkey_wu_female5.png
@@ -229,10 +229,10 @@ heroes:
     - 3
     - 6
     attribute_weights:
-      force: 28
-      intellect: 20
-      defense: 20
-      agility: 32
+      force: 31
+      intellect: 14
+      defense: 21
+      agility: 34
   - key: hero_fengyun_0133
     name: 童皇
     avatar: pig/武015.png
@@ -244,10 +244,10 @@ heroes:
     - 4
     - 7
     attribute_weights:
-      force: 38
-      intellect: 24
-      defense: 16
-      agility: 22
+      force: 42
+      intellect: 14
+      defense: 19
+      agility: 25
   - key: hero_fengyun_0134
     name: 戏宝
     avatar: monkey/其他随机角色/文138_男.png
@@ -259,10 +259,10 @@ heroes:
     - 3
     - 7
     attribute_weights:
-      force: 20
-      intellect: 38
-      defense: 14
-      agility: 28
+      force: 13
+      intellect: 40
+      defense: 15
+      agility: 32
   - key: hero_fengyun_0135
     name: 纸探花
     avatar: monkey/其他随机角色/文114_男.png
@@ -274,10 +274,10 @@ heroes:
     - 4
     - 7
     attribute_weights:
-      force: 22
-      intellect: 40
-      defense: 14
-      agility: 24
+      force: 11
+      intellect: 45
+      defense: 16
+      agility: 28
   - key: hero_fengyun_0136
     name: 食为仙
     avatar: pig/武079.png
@@ -319,10 +319,10 @@ heroes:
     - 4
     - 7
     attribute_weights:
-      force: 34
-      intellect: 16
+      force: 36
+      intellect: 13
       defense: 12
-      agility: 38
+      agility: 39
   - key: hero_fengyun_0139
     name: 凤舞
     avatar: monkey/其他随机角色/武130_女.png
@@ -334,10 +334,10 @@ heroes:
     - 4
     - 7
     attribute_weights:
-      force: 32
-      intellect: 18
+      force: 34
+      intellect: 13
       defense: 16
-      agility: 34
+      agility: 37
   - key: hero_fengyun_0141
     name: 铁神
     avatar: monkey/其他随机角色/文138_男.png
@@ -349,10 +349,10 @@ heroes:
     - 4
     - 7
     attribute_weights:
-      force: 22
-      intellect: 44
-      defense: 22
-      agility: 12
+      force: 13
+      intellect: 49
+      defense: 25
+      agility: 13
   - key: hero_fengyun_0142
     name: 白伶
     avatar: monkey_wen_female4.png
@@ -394,10 +394,10 @@ heroes:
     - 4
     - 7
     attribute_weights:
-      force: 40
-      intellect: 16
-      defense: 22
-      agility: 22
+      force: 41
+      intellect: 13
+      defense: 23
+      agility: 23
   - key: hero_fengyun_0145
     name: 赤雪
     avatar: monkey_wu_female3.png
@@ -409,10 +409,10 @@ heroes:
     - 4
     - 7
     attribute_weights:
-      force: 34
-      intellect: 18
-      defense: 18
-      agility: 30
+      force: 36
+      intellect: 13
+      defense: 19
+      agility: 32
   - key: hero_fengyun_0148
     name: 无悲
     avatar: pig/武076.png
@@ -424,9 +424,9 @@ heroes:
     - 4
     - 7
     attribute_weights:
-      force: 40
-      intellect: 16
-      defense: 26
+      force: 41
+      intellect: 13
+      defense: 28
       agility: 18
   - key: hero_fengyun_0149
     name: 雪缘
@@ -454,10 +454,10 @@ heroes:
     - 3
     - 7
     attribute_weights:
-      force: 22
-      intellect: 42
-      defense: 20
-      agility: 16
+      force: 13
+      intellect: 47
+      defense: 22
+      agility: 18
   - key: hero_fengyun_0112
     name: 绝天
     avatar: pig/武074.png
@@ -484,10 +484,10 @@ heroes:
     - 4
     - 7
     attribute_weights:
-      force: 40
-      intellect: 18
-      defense: 24
-      agility: 18
+      force: 42
+      intellect: 13
+      defense: 26
+      agility: 19
   - key: hero_fengyun_0117
     name: 蓝武
     avatar: monkey/其他随机角色/文149_男.png
@@ -499,10 +499,10 @@ heroes:
     - 4
     - 7
     attribute_weights:
-      force: 24
-      intellect: 44
-      defense: 14
-      agility: 18
+      force: 14
+      intellect: 48
+      defense: 17
+      agility: 21
   - key: hero_fengyun_0118
     name: 剑岳
     avatar: pig/武077.png
@@ -544,8 +544,8 @@ heroes:
     - 4
     - 7
     attribute_weights:
-      force: 44
-      intellect: 16
+      force: 47
+      intellect: 13
       defense: 22
       agility: 18
   blue:
@@ -801,10 +801,10 @@ heroes:
     - 6
     - 9
     attribute_weights:
-      force: 44
-      intellect: 22
-      defense: 22
-      agility: 12
+      force: 48
+      intellect: 14
+      defense: 23
+      agility: 15
   - key: hero_fengyun_0114
     name: 易风
     avatar: pig/武032.png
@@ -816,10 +816,10 @@ heroes:
     - 6
     - 9
     attribute_weights:
-      force: 38
-      intellect: 22
-      defense: 14
-      agility: 26
+      force: 41
+      intellect: 14
+      defense: 16
+      agility: 29
   - key: hero_fengyun_0115
     name: 神锋
     avatar: pig/武056.png
@@ -831,10 +831,10 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 42
-      intellect: 16
-      defense: 20
-      agility: 22
+      force: 43
+      intellect: 13
+      defense: 21
+      agility: 23
   - key: hero_fengyun_0116
     name: 圣王
     avatar: monkey/其他随机角色/文138_男.png
@@ -846,10 +846,10 @@ heroes:
     - 6
     - 9
     attribute_weights:
-      force: 30
-      intellect: 42
-      defense: 16
-      agility: 12
+      force: 15
+      intellect: 51
+      defense: 19
+      agility: 15
   - key: hero_fengyun_0120
     name: 骆仙
     avatar: monkey/其他随机角色/文150_女.png
@@ -861,10 +861,10 @@ heroes:
     - 5
     - 8
     attribute_weights:
-      force: 22
-      intellect: 44
-      defense: 14
-      agility: 20
+      force: 13
+      intellect: 49
+      defense: 16
+      agility: 22
   - key: hero_fengyun_0122
     name: 大当家
     avatar: monkey/其他随机角色/文138_男.png
@@ -876,10 +876,10 @@ heroes:
     - 6
     - 9
     attribute_weights:
-      force: 28
-      intellect: 46
-      defense: 14
-      agility: 12
+      force: 14
+      intellect: 52
+      defense: 18
+      agility: 16
   - key: hero_fengyun_0123
     name: 铁狂屠
     avatar: pig/武074.png
@@ -891,10 +891,10 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 42
-      intellect: 18
-      defense: 30
-      agility: 10
+      force: 44
+      intellect: 14
+      defense: 31
+      agility: 11
   - key: hero_fengyun_0140
     name: 剑皇
     avatar: pig/武077.png
@@ -906,10 +906,10 @@ heroes:
     - 6
     - 9
     attribute_weights:
-      force: 44
-      intellect: 16
-      defense: 18
-      agility: 22
+      force: 45
+      intellect: 13
+      defense: 19
+      agility: 23
   - key: hero_fengyun_0146
     name: 蓝月圣主
     avatar: monkey/其他随机角色/文161_男.png
@@ -921,10 +921,10 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 24
-      intellect: 44
-      defense: 18
-      agility: 14
+      force: 14
+      intellect: 48
+      defense: 20
+      agility: 18
   - key: hero_fengyun_0147
     name: 隼人天隐
     avatar: monkey/其他随机角色/武066_男_.png
@@ -936,10 +936,10 @@ heroes:
     - 6
     - 9
     attribute_weights:
-      force: 42
-      intellect: 20
-      defense: 20
-      agility: 18
+      force: 45
+      intellect: 14
+      defense: 22
+      agility: 19
   - key: hero_fengyun_0105
     name: 大魔神
     avatar: pig_wu_male2.png
@@ -951,10 +951,10 @@ heroes:
     - 6
     - 9
     attribute_weights:
-      force: 48
-      intellect: 20
-      defense: 22
-      agility: 10
+      force: 52
+      intellect: 14
+      defense: 23
+      agility: 11
   - key: hero_fengyun_0107
     name: 剑圣龙儿
     avatar: pig/武032.png
@@ -966,8 +966,8 @@ heroes:
     - 6
     - 9
     attribute_weights:
-      force: 44
-      intellect: 16
+      force: 46
+      intellect: 14
       defense: 16
       agility: 24
   purple:
@@ -1038,10 +1038,10 @@ heroes:
     - 8
     - 11
     attribute_weights:
-      force: 32
-      intellect: 38
-      defense: 18
-      agility: 12
+      force: 28
+      intellect: 34
+      defense: 22
+      agility: 16
   - key: hero_fengyun_0103
     name: 慕应雄
     avatar: monkey_wu_male3.png
@@ -1083,10 +1083,10 @@ heroes:
     - 7
     - 11
     attribute_weights:
-      force: 44
-      intellect: 22
+      force: 42
+      intellect: 20
       defense: 20
-      agility: 14
+      agility: 18
   - key: hero_ilrock_04578
     name: 断浪
     avatar: monkey/其他随机角色/武064_男_.png
@@ -1127,10 +1127,10 @@ heroes:
     - 8
     - 14
     attribute_weights:
-      force: 48
-      intellect: 25
-      defense: 12
-      agility: 15
+      force: 46
+      intellect: 16
+      defense: 18
+      agility: 20
   - key: hero_fengyun_0101
     name: 帝释天
     avatar: monkey/风云/帝释天.png
@@ -1143,7 +1143,7 @@ heroes:
     - 9
     - 14
     attribute_weights:
-      force: 42
-      intellect: 26
+      force: 36
+      intellect: 28
       defense: 18
-      agility: 14
+      agility: 18

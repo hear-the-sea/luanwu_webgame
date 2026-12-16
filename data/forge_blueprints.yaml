@@ -446,6 +446,23 @@ recipes:
       air_stone: 2
       experience_pineapple: 30
 
+  - blueprint_key: blueprint_jiguanniu
+    result_item_key: equip_jiguanniu
+    required_forging: 8
+    quantity_out: 1
+    costs:
+      tong: 40
+      xi: 26
+      tie: 20
+      copper_essence: 5
+      xuan_tie_essence: 2
+      tiemu: 7
+      heiyuanshi: 5
+      paozi: 6
+      zaozi: 6
+      earth_stone: 2
+      experience_pineapple: 30
+
   - blueprint_key: blueprint_taotieding
     result_item_key: equip_taotieding
     required_forging: 10

@@ -43,14 +43,45 @@ def _validate_and_normalize_raid_inputs(
         raise RaidStartError("请选择至少一名门客")
     if not isinstance(guest_ids, list):
         raise RaidStartError("门客参数无效")
-    try:
-        normalized_guest_ids = [int(gid) for gid in guest_ids]
-    except (TypeError, ValueError):
-        raise RaidStartError("门客参数无效")
+    normalized_guest_ids: List[int] = []
+    for gid in guest_ids:
+        if isinstance(gid, bool):
+            raise RaidStartError("门客参数无效")
+        try:
+            parsed_gid = int(gid)
+        except (TypeError, ValueError):
+            raise RaidStartError("门客参数无效")
+        if parsed_gid <= 0:
+            raise RaidStartError("门客参数无效")
+        normalized_guest_ids.append(parsed_gid)
 
-    normalized_troop_loadout = troop_loadout or {}
-    if not isinstance(normalized_troop_loadout, dict):
+    raw_troop_loadout = {} if troop_loadout is None else troop_loadout
+    if not isinstance(raw_troop_loadout, dict):
         raise RaidStartError("护院配置无效")
+    normalized_troop_loadout: Dict[str, int] = {}
+    for raw_key, raw_count in raw_troop_loadout.items():
+        if not isinstance(raw_key, str) or not raw_key.strip():
+            raise RaidStartError("护院配置无效")
+        if isinstance(raw_count, bool) or isinstance(raw_count, float):
+            raise RaidStartError("护院配置无效")
+        if raw_count is None or raw_count == "":
+            continue
+        if isinstance(raw_count, int):
+            parsed_count = raw_count
+        elif isinstance(raw_count, str):
+            stripped = raw_count.strip()
+            if not stripped:
+                continue
+            try:
+                parsed_count = int(stripped)
+            except ValueError:
+                raise RaidStartError("护院配置无效")
+        else:
+            raise RaidStartError("护院配置无效")
+        if parsed_count < 0:
+            raise RaidStartError("护院配置无效")
+        if parsed_count > 0:
+            normalized_troop_loadout[raw_key.strip()] = parsed_count
     return normalized_guest_ids, normalized_troop_loadout
 
 
@@ -62,6 +93,7 @@ def _load_and_validate_attacker_guests(attacker: Manor, guest_ids: List[int]) ->
         .filter(id__in=guest_ids)
         .select_related("template")
         .prefetch_related("skills")
+        .order_by("id")
     )
 
     if len(guests) != len(set(guest_ids)):

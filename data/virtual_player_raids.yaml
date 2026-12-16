@@ -1,0 +1,67 @@
+# 虚拟玩家主动反制踢馆配置（独立于 virtual_players.yaml，不影响 V2 policy checksum）
+enabled: true
+
+# 48 小时滚动挑衅窗口与概率曲线
+provocation_window_hours: 48
+min_provocation_score: 3.0
+capture_score_bonus: 0.5
+trigger_probabilities:
+  "3": 0.15
+  "4": 0.30
+  "5": 0.50
+  "6": 0.70
+  "7": 0.85
+
+# 反制触发后的随机反应延迟（分钟）与战后随机冷却（小时）
+delay_minutes_min: 40
+delay_minutes_max: 480
+cooldown_hours_min: 30
+cooldown_hours_max: 60
+no_candidate_cooldown_hours: 6
+scout_only_cooldown_hours_min: 15
+scout_only_cooldown_hours_max: 30
+
+# 三态自然行为权重：先侦察后进攻 / 直接进攻 / 仅试探侦察
+scout_behavior_weights:
+  scout_then_raid: 0.55
+  direct_raid: 0.30
+  scout_only: 0.15
+
+# 侦察完成后的拟人停顿时间（分钟）
+post_scout_delay_minutes_min: 10
+post_scout_delay_minutes_max: 40
+
+# 苦主/同区复仇倾向与优先类型
+victim_retaliation_chance: 0.40
+preferred_archetypes:
+  - dojo
+  - balanced
+  - guard
+
+# 城墙/箭塔沙盘校准参数
+matchmaking:
+  target_win_rate_min: 0.45
+  target_win_rate_max: 0.65
+  min_acceptable_win_rate: 0.35
+  max_acceptable_win_rate: 0.75
+  simulation_trials: 5
+  max_candidates_to_simulate: 6
+  troop_ratio_steps:
+    - 1.0
+    - 0.85
+    - 0.70
+    - 0.55
+    - 0.40
+    - 0.25
+  empty_garrison_troop_ratio: 0.55
+  empty_garrison_max_power_ratio: 1.35
+
+# 虚拟玩家监牢俘虏 48 小时 + 随机偏差自动处决
+prisoner_execution:
+  hold_hours: 48
+  jitter_minutes_min: 0
+  jitter_minutes_max: 120
+  batch_size: 50
+
+# 定时扫描批量上限
+execution_batch_size: 20

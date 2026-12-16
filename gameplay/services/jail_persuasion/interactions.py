@@ -15,7 +15,6 @@ from gameplay.models import JailInteractionLog, JailPrisoner, Manor, ResourceEve
 from gameplay.services.inventory.core import get_item_quantity
 from gameplay.services.jail_expiration import release_expired_prisoner_if_needed
 from gameplay.services.resources import spend_resources_locked
-from guests.constants import QIANNV_GUEST_KEYS
 from guests.models import Guest, GuestStatus
 from trade.services.auction.gold_bars import consume_available_gold_bars_locked
 
@@ -113,8 +112,6 @@ def _observe_prisoner(manor: Manor, prisoner_id: int) -> ObservationResult | Non
     prisoner = _get_locked_prisoner(locked_manor, prisoner_id)
     if release_expired_prisoner_if_needed(prisoner):
         return None
-    if prisoner.guest_template.key in QIANNV_GUEST_KEYS:
-        raise JailError("倩女幽魂剧情门客不可招降")
     if prisoner.observed_at is not None:
         raise JailError("已经察言观色，无需重复观察")
 
@@ -252,8 +249,6 @@ def _interact_prisoner(
     prisoner = _get_locked_prisoner(locked_manor, prisoner_id)
     if release_expired_prisoner_if_needed(prisoner):
         return None
-    if prisoner.guest_template.key in QIANNV_GUEST_KEYS:
-        raise JailError("倩女幽魂剧情门客不可招降")
     if prisoner.observed_at is None:
         if not lazy_observe:
             raise JailError("请先察言观色，再选择招降手段")

@@ -262,10 +262,10 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 40
-      intellect: 16
-      defense: 26
-      agility: 18
+      force: 41
+      intellect: 13
+      defense: 27
+      agility: 19
   - key: hist_xianqin_0117
     name: 华元
     avatar: pig/武016.png
@@ -276,10 +276,10 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 38
-      intellect: 18
-      defense: 26
-      agility: 18
+      force: 40
+      intellect: 13
+      defense: 28
+      agility: 19
   - key: hist_xianqin_0118
     name: 向戌
     avatar: monkey_wen_male1.png
@@ -318,10 +318,10 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 40
-      intellect: 16
-      defense: 26
-      agility: 18
+      force: 41
+      intellect: 13
+      defense: 27
+      agility: 19
   - key: hist_xianqin_0121
     name: 孔父嘉
     avatar: monkey/其他随机角色/武037_男.png
@@ -332,10 +332,10 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 40
-      intellect: 16
-      defense: 26
-      agility: 18
+      force: 41
+      intellect: 13
+      defense: 27
+      agility: 19
   - key: hist_xianqin_0122
     name: 子目夷
     avatar: monkey/其他随机角色/文052_男.png
@@ -444,10 +444,10 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 40
-      intellect: 18
-      defense: 26
-      agility: 16
+      force: 42
+      intellect: 14
+      defense: 27
+      agility: 17
   - key: hist_xianqin_0130
     name: 荀偃
     avatar: monkey/其他随机角色/武037_男.png
@@ -458,10 +458,10 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 40
-      intellect: 18
-      defense: 24
-      agility: 18
+      force: 43
+      intellect: 13
+      defense: 25
+      agility: 19
   - key: hist_xianqin_0131
     name: 魏颗
     avatar: pig/武017.png
@@ -472,10 +472,10 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 40
-      intellect: 16
-      defense: 26
-      agility: 18
+      force: 41
+      intellect: 13
+      defense: 27
+      agility: 19
   - key: hist_xianqin_0133
     name: 齐姜
     avatar: monkey/其他随机角色/文179_女.png

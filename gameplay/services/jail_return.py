@@ -16,8 +16,9 @@ from core.utils.db_locks import self_lock_targets
 from gameplay.constants import PVPConstants
 from gameplay.models import BotProfile, JailPrisoner, Manor, Message
 from gameplay.models.items import message_has_protected_attachments
+from gameplay.services.qiannv_rewards import release_qiannv_guest_obtained_for_manor_ids
 from gameplay.services.utils.messages import create_message
-from guests.constants import QIANNV_GUEST_KEYS
+from guests.constants import SUPER_GUEST_DISGUISE_HP_BONUS
 from guests.growth_engine import allocate_growth_for_profile
 from guests.growth_rules import RARITY_SKILL_POINT_GAINS
 from guests.guest_rules import compute_guest_level_hp_bonus
@@ -78,6 +79,7 @@ def build_prisoner_guest_snapshot(guest: Guest) -> dict[str, Any]:
         "avatar_override_key": str(guest.avatar_override_key or ""),
         "avatar_asset_key": str(guest.avatar_asset_key or ""),
         "super_disguise_applied": bool(guest.super_disguise_applied),
+        "hp_bonus": max(0, int(guest.hp_bonus or 0)),
         "original_avatar_asset_key": guest.original_avatar_asset_key,
         "use_original_avatar": bool(guest.use_original_avatar),
         "force": max(0, int(guest.force or 0)),
@@ -205,9 +207,16 @@ def _build_guest_kwargs_from_snapshot(
         agility = max(0, int(snapshot.get("agility", template.base_agility) or 0))
         luck = max(0, int(snapshot.get("luck", template.base_luck) or 0))
         loyalty = max(0, min(100, int(snapshot.get("loyalty", prisoner.captured_loyalty) or 0)))
+        super_disguise_applied = bool(snapshot.get("super_disguise_applied", False))
+        if "hp_bonus" in snapshot:
+            hp_bonus = max(0, int(snapshot.get("hp_bonus") or 0))
+        elif super_disguise_applied:
+            hp_bonus = int(SUPER_GUEST_DISGUISE_HP_BONUS)
+        else:
+            hp_bonus = 0
         initial_hp = max(
             int(GUEST.MIN_HP_FLOOR),
-            int(template.base_hp) + defense_stat * int(GUEST.DEFENSE_TO_HP_MULTIPLIER),
+            int(template.base_hp) + hp_bonus + defense_stat * int(GUEST.DEFENSE_TO_HP_MULTIPLIER),
         ) + compute_guest_level_hp_bonus(level, archetype=str(template.archetype))
         return (
             {
@@ -218,7 +227,8 @@ def _build_guest_kwargs_from_snapshot(
                 "custom_name": str(snapshot.get("custom_name") or ""),
                 "avatar_override_key": str(snapshot.get("avatar_override_key") or ""),
                 "avatar_asset_key": str(snapshot.get("avatar_asset_key") or ""),
-                "super_disguise_applied": bool(snapshot.get("super_disguise_applied", False)),
+                "super_disguise_applied": super_disguise_applied,
+                "hp_bonus": hp_bonus,
                 "original_avatar_asset_key": snapshot.get("original_avatar_asset_key"),
                 "use_original_avatar": bool(snapshot.get("use_original_avatar", False)),
                 "force": force,
@@ -490,9 +500,7 @@ def deliver_prisoner_back_to_original_manor_locked(
 
     original_manor = target_manor or prisoner.original_manor
     unique_state = lock_world_unique_prisoner(prisoner)
-    expires_at = None
-    if template.key not in QIANNV_GUEST_KEYS:
-        expires_at = current_time + timedelta(hours=int(PVPConstants.JAIL_RETURN_ATTACHMENT_HOLD_HOURS))
+    expires_at = current_time + timedelta(hours=int(PVPConstants.JAIL_RETURN_ATTACHMENT_HOLD_HOURS))
     snapshot = prisoner.guest_snapshot if isinstance(prisoner.guest_snapshot, dict) else {}
     level = max(1, int(snapshot.get("level", prisoner.original_level) or 1))
     guest_name = (
@@ -577,6 +585,7 @@ def expire_pending_return_prisoner_locked(
     prisoner.status = JailPrisoner.Status.RELEASED
     prisoner.save(update_fields=["status"])
     release_world_unique_prisoners([prisoner.pk])
+    release_qiannv_guest_obtained_for_manor_ids([(int(prisoner.original_manor_id), str(prisoner.guest_template.key))])
     if prisoner.return_message_id:
         if locked_message is not None and int(locked_message.pk) == int(prisoner.return_message_id):
             mark_return_message_expired_locked(locked_message)
@@ -606,7 +615,12 @@ def expire_pending_return_for_message_if_needed(message_id: int, *, now: datetim
         raw_prisoner_id = guest_return.get("prisoner_id")
         if isinstance(raw_prisoner_id, bool) or not isinstance(raw_prisoner_id, int) or raw_prisoner_id <= 0:
             return False
-        prisoner = JailPrisoner.objects.select_for_update().filter(pk=raw_prisoner_id).first()
+        prisoner = (
+            JailPrisoner.objects.select_for_update(of=self_lock_targets())
+            .select_related("guest_template")
+            .filter(pk=raw_prisoner_id)
+            .first()
+        )
         if prisoner is None:
             mark_return_message_expired_locked(locked_msg)
             return True
@@ -618,6 +632,9 @@ def expire_pending_return_for_message_if_needed(message_id: int, *, now: datetim
                 prisoner.status = JailPrisoner.Status.RELEASED
                 prisoner.save(update_fields=["status"])
                 release_world_unique_prisoners([prisoner.pk])
+                release_qiannv_guest_obtained_for_manor_ids(
+                    [(int(prisoner.original_manor_id), str(prisoner.guest_template.key))]
+                )
                 mark_return_message_expired_locked(locked_msg)
                 return True
         return False
@@ -727,26 +744,51 @@ def cleanup_expired_pending_return_prisoners(
                 if msg_id is None or int(msg_id) not in existing_message_ids or int(msg_id) in locked_messages_by_id
             )
             if eligible_prisoner_ids:
-                prisoner_qs = JailPrisoner.objects.filter(
-                    pk__in=eligible_prisoner_ids,
-                    status=JailPrisoner.Status.PENDING_RETURN,
-                    return_expires_at__lte=current_time,
-                ).order_by("pk")
                 prisoner_qs = (
-                    prisoner_qs.select_for_update(skip_locked=True)
+                    JailPrisoner.objects.filter(
+                        pk__in=eligible_prisoner_ids,
+                        status=JailPrisoner.Status.PENDING_RETURN,
+                        return_expires_at__lte=current_time,
+                    )
+                    .select_related("guest_template")
+                    .order_by("pk")
+                )
+                prisoner_qs = (
+                    prisoner_qs.select_for_update(of=self_lock_targets(), skip_locked=True)
                     if use_skip_locked
-                    else prisoner_qs.select_for_update()
+                    else prisoner_qs.select_for_update(of=self_lock_targets())
                 )
                 prisoners = list(prisoner_qs)
                 if prisoners:
                     released_ids = [int(prisoner.pk) for prisoner in prisoners]
+                    qiannv_by_id = {
+                        int(prisoner.pk): (int(prisoner.original_manor_id), str(prisoner.guest_template.key))
+                        for prisoner in prisoners
+                    }
                     released_count = int(
                         JailPrisoner.objects.filter(
                             pk__in=released_ids,
                             status=JailPrisoner.Status.PENDING_RETURN,
                         ).update(status=JailPrisoner.Status.RELEASED)
                     )
-                    release_world_unique_prisoners(released_ids)
+                    if released_count > 0:
+                        actual_released_ids = (
+                            released_ids
+                            if released_count == len(released_ids)
+                            else list(
+                                JailPrisoner.objects.filter(
+                                    pk__in=released_ids,
+                                    status=JailPrisoner.Status.RELEASED,
+                                ).values_list("pk", flat=True)
+                            )
+                        )
+                        actual_released_id_set = {int(prisoner_id) for prisoner_id in actual_released_ids}
+                        release_world_unique_prisoners(actual_released_ids)
+                        release_qiannv_guest_obtained_for_manor_ids(
+                            entry
+                            for prisoner_id, entry in qiannv_by_id.items()
+                            if prisoner_id in actual_released_id_set
+                        )
                     for msg_id in sorted(
                         {
                             int(prisoner.return_message_id)

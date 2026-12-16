@@ -56,14 +56,17 @@ def test_default_luanwu_shop_includes_requested_coin_products():
         "mission_card": 1,
         "action_point_potion": 2,
         "manor_rename_card": 1,
+        "relocation_order": 5,
         "peace_shield_small": 2,
         "peace_shield_medium": 8,
         "peace_shield_large": 30,
+        "march_order": 5,
         "xisuidan": 8,
         "edward_blue_guest_scroll": 10,
         "edward_purple_guest_scroll": 20,
         "guest_disguise_card": 1,
         "book_qizheng_xiangsheng": 50,
+        "aladdin_magic_lamp": 3,
     }
 
     assert config.currency_item_key == "chunqiu_coin"
@@ -75,6 +78,8 @@ def test_default_luanwu_shop_includes_requested_coin_products():
     assert products["recruitment_card"].reward_quantity == 2
     assert products["guest_disguise_card"].item_key == "guest_disguise_card"
     assert products["guest_disguise_card"].reward_quantity == 1
+    assert products["aladdin_magic_lamp"].daily_limit == 3
+    assert products["march_order"].daily_limit is None
 
 
 def test_load_luanwu_shop_config_rejects_invalid_reward_type(tmp_path, monkeypatch):
@@ -126,6 +131,35 @@ def test_load_luanwu_shop_config_rejects_non_integer_price(tmp_path, monkeypatch
     monkeypatch.setattr(luanwu_shop, "LUANWU_SHOP_CONFIG_PATH", config_path)
     try:
         with pytest.raises(AssertionError, match="price"):
+            luanwu_shop.clear_luanwu_shop_config_cache()
+            luanwu_shop.load_luanwu_shop_config()
+    finally:
+        monkeypatch.undo()
+        luanwu_shop.clear_luanwu_shop_config_cache()
+
+
+@pytest.mark.parametrize("bad_limit", ["0", "-2", "true", "1.5"])
+def test_load_luanwu_shop_config_rejects_invalid_daily_limit(tmp_path, monkeypatch, bad_limit):
+    config_path = tmp_path / "luanwu_shop.yaml"
+    config_path.write_text(
+        textwrap.dedent(
+            f"""
+            currency_item_key: chunqiu_coin
+            items:
+              - key: broken_limit
+                price: 3
+                item_key: fangdajing
+                reward_type: item
+                reward_quantity: 1
+                daily_limit: {bad_limit}
+            """
+        ),
+        encoding="utf-8",
+    )
+
+    monkeypatch.setattr(luanwu_shop, "LUANWU_SHOP_CONFIG_PATH", config_path)
+    try:
+        with pytest.raises(AssertionError, match="daily_limit"):
             luanwu_shop.clear_luanwu_shop_config_cache()
             luanwu_shop.load_luanwu_shop_config()
     finally:

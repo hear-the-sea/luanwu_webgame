@@ -13,6 +13,7 @@ from battle.random_context import (
     GUEST_TROOP_BALANCE_ENGINE_VERSIONS,
     TROOP_WEIGHTED_TARGETING_V12_ENGINE_VERSIONS,
 )
+from battle.support_effects import select_highest_defense_enemy_target, select_lowest_hp_enemy_target
 
 from .constants import (
     PRIORITY_TARGET_WEIGHT,
@@ -31,6 +32,17 @@ if TYPE_CHECKING:
 
 def _active_attack_skills(skills: list[AttackSkill]) -> list[AttackSkill]:
     return [skill for skill in skills if str(skill.get("kind", "active")) == "active"]
+
+
+def _resolve_target_priority(skill: AttackSkill) -> object:
+    if "target_priority" in skill:
+        return skill.get("target_priority")
+    passive_config = skill.get("passive_config")
+    if isinstance(passive_config, dict):
+        active = passive_config.get("active")
+        if isinstance(active, dict):
+            return active.get("target_priority")
+    return None
 
 
 def _target_weight(unit: "Combatant") -> float:
@@ -272,8 +284,17 @@ def select_attack_targets(
     # 关键：保持 RNG 消耗顺序——先选主目标，再触发技能（历史实现依赖此顺序保证可复现）
     primary_target = select_target_with_priority(actor, opponents, rng, battle_engine_version=battle_engine_version)
     skills = _active_attack_skills(trigger_attack_skills_fn(actor, rng))
-    if any(skill.get("target_priority") == "lowest_hp_ratio" for skill in skills):
+    target_priorities = {_resolve_target_priority(skill) for skill in skills}
+    if "lowest_hp_ratio" in target_priorities:
         primary_target = min(opponents, key=lambda unit: unit.hp / max(1, unit.max_hp))
+    elif "lowest_hp_guest" in target_priorities:
+        selected = select_lowest_hp_enemy_target(opponents)
+        if selected is not None:
+            primary_target = selected
+    elif "highest_defense_guest" in target_priorities:
+        selected = select_highest_defense_enemy_target(opponents)
+        if selected is not None:
+            primary_target = selected
     if len(opponents) == 1:
         # 按本次选目标时的存活敌人数判定，不修改原始技能或在命中途中切换倍率。
         skills = [

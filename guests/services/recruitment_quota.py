@@ -122,11 +122,16 @@ def add_recruitment_extra_attempt_with_item_cost(
     count: int = 1,
     target_date: date | None = None,
 ) -> int:
+    from gameplay.models import Manor as ManorModel
+
     increment = _resolve_positive_int(count, field_name="extra attempt count")
     with transaction.atomic():
-        inventory_core.consume_inventory_item_for_manor_locked(manor, RECRUITMENT_CARD_KEY, increment)
+        # 统一锁顺序为 Manor -> InventoryItem -> RecruitmentExtraAttempt，
+        # 避免与仓库/招募写操作交叉加锁，并串行化同庄园并发加额写入。
+        locked_manor = ManorModel.objects.select_for_update().get(pk=manor.pk)
+        inventory_core.consume_inventory_item_for_manor_locked(locked_manor, RECRUITMENT_CARD_KEY, increment)
         return add_recruitment_extra_attempt(
-            manor,
+            locked_manor,
             pool,
             count=increment,
             target_date=target_date,

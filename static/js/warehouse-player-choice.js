@@ -15,7 +15,7 @@
 
   const updateSelection = (modal) => {
     const form = modal.querySelector("form");
-    const selected = form.querySelector('input[name="guest_template_key"]:checked:not(:disabled)');
+    const selected = form.querySelector('input[type="radio"]:checked:not(:disabled)');
     form.querySelector('button[type="submit"]').disabled = form.dataset.hasStock !== "true" || !selected;
     form.querySelectorAll(".tw-player-choice-option").forEach((option) => {
       option.classList.toggle("selected", Boolean(option.querySelector("input:checked")));

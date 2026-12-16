@@ -35,7 +35,7 @@ from core.exceptions import (
     WorldUniqueGuestError,
 )
 from core.utils.db_locks import self_lock_targets
-from guests.constants import QIANNV_GUEST_KEYS, UPGRADE_TEMPLATE_FAMILIES
+from guests.constants import UPGRADE_TEMPLATE_FAMILIES
 from guests.growth_engine import allocate_growth_for_profile
 from guests.growth_rules import RARITY_SKILL_POINT_GAINS
 from guests.guest_rules import compute_guest_level_hp_bonus
@@ -60,12 +60,7 @@ from trade.services.auction.gold_bars import consume_available_gold_bars_locked
 
 from ..models import BotProfile, JailInteractionLog, JailPrisoner, Manor, Message, OathBond
 from .inventory.core import get_item_quantity
-from .jail_expiration import (
-    JAIL_MAX_HOLD_DURATION,
-    jail_expiration_cutoff,
-    release_expired_prisoner_if_needed,
-    return_story_prisoners_locked,
-)
+from .jail_expiration import JAIL_MAX_HOLD_DURATION, jail_expiration_cutoff, release_expired_prisoner_if_needed
 from .jail_persuasion.eligibility import (
     RECRUIT_NEGOTIATED,
     RECRUIT_STANDARD,
@@ -76,6 +71,7 @@ from .jail_persuasion.interactions import interact_prisoner
 from .jail_persuasion.milestones import pending_milestone_stage
 from .jail_persuasion.profiles import METHOD_BRIBE, load_jail_persuasion_profiles, render_copy, stable_seed
 from .jail_return import deliver_prisoner_back_to_original_manor_locked
+from .qiannv_rewards import mark_qiannv_guest_obtained_locked, release_qiannv_guest_obtained_for_manor_ids
 from .utils.messages import create_message
 
 GOLD_BAR_ITEM_KEY = "gold_bar"
@@ -253,13 +249,20 @@ def _normalize_jail_cleanup_limit(
     return value
 
 
-def _eligible_jail_prisoners(*, cutoff: datetime, captor_ids: Any = None) -> QuerySet[JailPrisoner]:
+def _eligible_jail_prisoners(
+    *,
+    cutoff: datetime,
+    captor_ids: Any = None,
+    exclude_scheduled_bot_executions: bool = False,
+) -> QuerySet[JailPrisoner]:
     filters: dict[str, Any] = {
         "status": JailPrisoner.Status.HELD,
         "captured_at__lte": cutoff,
     }
     if captor_ids is not None:
         filters["captor_id__in"] = captor_ids
+    if exclude_scheduled_bot_executions:
+        filters["bot_execute_at__isnull"] = True
     return JailPrisoner.objects.filter(**filters)
 
 
@@ -273,8 +276,13 @@ def _release_jail_prisoners_batch(
     cutoff: datetime,
     batch_size: int,
     captor_ids: Any = None,
+    exclude_scheduled_bot_executions: bool = False,
 ) -> _JailCleanupBatchResult:
-    candidates = _eligible_jail_prisoners(cutoff=cutoff, captor_ids=captor_ids)
+    candidates = _eligible_jail_prisoners(
+        cutoff=cutoff,
+        captor_ids=captor_ids,
+        exclude_scheduled_bot_executions=exclude_scheduled_bot_executions,
+    )
     if connection.features.has_select_for_update_skip_locked:
         candidates = candidates.select_for_update(skip_locked=True)
     else:
@@ -290,7 +298,6 @@ def _release_jail_prisoners_batch(
             skipped=0,
         )
 
-    returned = return_story_prisoners_locked(prisoner_ids)
     release_queryset = JailPrisoner.objects.filter(
         id__in=prisoner_ids,
         status=JailPrisoner.Status.HELD,
@@ -298,6 +305,14 @@ def _release_jail_prisoners_batch(
     )
     if captor_ids is not None:
         release_queryset = release_queryset.filter(captor_id__in=captor_ids)
+    if exclude_scheduled_bot_executions:
+        release_queryset = release_queryset.filter(bot_execute_at__isnull=True)
+    qiannv_by_id = {
+        int(prisoner_id): (int(original_manor_id), str(template_key))
+        for prisoner_id, original_manor_id, template_key in release_queryset.values_list(
+            "id", "original_manor_id", "guest_template__key"
+        )
+    }
     released = release_queryset.update(status=JailPrisoner.Status.RELEASED, return_expires_at=None)
     if released > 0:
         released_ids = (
@@ -311,11 +326,15 @@ def _release_jail_prisoners_batch(
             )
         )
         release_world_unique_prisoners(released_ids)
+        released_id_set = {int(prisoner_id) for prisoner_id in released_ids}
+        release_qiannv_guest_obtained_for_manor_ids(
+            entry for prisoner_id, entry in qiannv_by_id.items() if prisoner_id in released_id_set
+        )
     return _JailCleanupBatchResult(
         scanned=locked,
         locked=locked,
-        released=released + returned,
-        skipped=locked - released - returned,
+        released=released,
+        skipped=locked - released,
     )
 
 
@@ -325,6 +344,7 @@ def _cleanup_jail_prisoners(
     batch_size: int,
     max_batches: int,
     captor_ids: Any = None,
+    exclude_scheduled_bot_executions: bool = False,
 ) -> JailCleanupResult:
     normalized_cutoff = _normalize_jail_cleanup_cutoff(cutoff)
     normalized_batch_size = _normalize_jail_cleanup_limit(
@@ -349,6 +369,7 @@ def _cleanup_jail_prisoners(
             cutoff=normalized_cutoff,
             batch_size=normalized_batch_size,
             captor_ids=captor_ids,
+            exclude_scheduled_bot_executions=exclude_scheduled_bot_executions,
         )
         scanned += batch.scanned
         locked += batch.locked
@@ -360,7 +381,11 @@ def _cleanup_jail_prisoners(
         batch_count += 1
 
     oldest_remaining_at = (
-        _eligible_jail_prisoners(cutoff=normalized_cutoff, captor_ids=captor_ids)
+        _eligible_jail_prisoners(
+            cutoff=normalized_cutoff,
+            captor_ids=captor_ids,
+            exclude_scheduled_bot_executions=exclude_scheduled_bot_executions,
+        )
         .order_by("captured_at", "id")
         .values_list("captured_at", flat=True)
         .first()
@@ -402,6 +427,7 @@ def cleanup_virtual_player_jail(
         batch_size=batch_size,
         max_batches=max_batches,
         captor_ids=_virtual_player_manor_ids(),
+        exclude_scheduled_bot_executions=True,
     )
 
 
@@ -457,10 +483,13 @@ def add_oath_bond(manor: Manor, guest_id: int) -> OathBond:
 
 @transaction.atomic
 def remove_oath_bond(manor: Manor, guest_id: int) -> int:
-    guest = Guest.objects.select_for_update().filter(pk=guest_id, manor_id=getattr(manor, "pk", None)).first()
+    manor_pk = getattr(manor, "pk", None)
+    locked_manor = Manor.objects.select_for_update().filter(pk=manor_pk).first() if manor_pk is not None else None
+    target_manor = locked_manor or manor
+    guest = Guest.objects.select_for_update().filter(pk=guest_id, manor_id=getattr(target_manor, "pk", None)).first()
     if guest and guest.status != GuestStatus.IDLE:
         raise GuestNotIdleError(guest)
-    deleted, _ = OathBond.objects.filter(manor=manor, guest_id=guest_id).delete()
+    deleted, _ = OathBond.objects.filter(manor=target_manor, guest_id=guest_id).delete()
     return int(deleted)
 
 
@@ -507,12 +536,13 @@ def _release_prisoner(manor: Manor, prisoner_id: int) -> JailPrisoner | None:
     ):
         return None
 
-    if BotProfile.objects.filter(manor_id=locked_captor.pk).exists() and (
-        prisoner.guest_template.key not in QIANNV_GUEST_KEYS
-    ):
+    if BotProfile.objects.filter(manor_id=locked_captor.pk).exists():
         prisoner.status = JailPrisoner.Status.RELEASED
         prisoner.save(update_fields=["status"])
         release_world_unique_prisoners([prisoner.pk])
+        release_qiannv_guest_obtained_for_manor_ids(
+            [(int(prisoner.original_manor_id), str(prisoner.guest_template.key))]
+        )
         return prisoner
 
     deliver_prisoner_back_to_original_manor_locked(
@@ -565,12 +595,11 @@ def _execute_prisoner(manor: Manor, prisoner_id: int) -> JailPrisoner | None:
     if release_expired_prisoner_if_needed(prisoner):
         return None
 
-    if prisoner.guest_template.key in QIANNV_GUEST_KEYS:
-        raise JailError("倩女幽魂剧情门客不可处决")
     prisoner.status = JailPrisoner.Status.EXECUTED
     prisoner.return_expires_at = None
     prisoner.save(update_fields=["status", "return_expires_at"])
     release_world_unique_prisoners([prisoner.pk])
+    release_qiannv_guest_obtained_for_manor_ids([(int(prisoner.original_manor_id), str(prisoner.guest_template.key))])
     return prisoner
 
 
@@ -628,8 +657,6 @@ def _recruit_prisoner(
     if release_expired_prisoner_if_needed(prisoner):
         return None
 
-    if prisoner.guest_template.key in QIANNV_GUEST_KEYS:
-        raise JailError("倩女幽魂剧情门客不可收编")
     if pending_milestone_stage(prisoner):
         raise JailError("请先处理当前归心事件")
     offer = recruitment_offer(prisoner, mode)
@@ -767,6 +794,17 @@ def _recruit_prisoner(
         prisoner.status = JailPrisoner.Status.RECRUITED
         prisoner.save(update_fields=["status"])
         recruit_world_unique_prisoner(unique_state, guest)
+        original_manor_id = int(prisoner.original_manor_id)
+        recruiter_manor_id = int(locked_manor.pk)
+        template_key = str(template.key)
+        if original_manor_id == recruiter_manor_id:
+            mark_qiannv_guest_obtained_locked(locked_manor, template_key)
+        elif original_manor_id < recruiter_manor_id:
+            release_qiannv_guest_obtained_for_manor_ids([(original_manor_id, template_key)])
+            mark_qiannv_guest_obtained_locked(locked_manor, template_key)
+        else:
+            mark_qiannv_guest_obtained_locked(locked_manor, template_key)
+            release_qiannv_guest_obtained_for_manor_ids([(original_manor_id, template_key)])
 
     copy_pool_name = "recruitment_copy" if recruited else "recruitment_failure_copy"
     copy_pool = load_jail_persuasion_profiles()[copy_pool_name][offer.mode]

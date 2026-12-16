@@ -6,11 +6,20 @@ from common.constants.time import TimeConstants  # noqa: F401
 
 RARITY_CONVERSION_TEMPLATE_KEY_PREFIX = "guest_rarity_conversion_"
 
-# 每庄园只能通过剧情获得一次，离庄后不可重新招募。
+# 每庄园同角色同一时间仅可持有一次；辞退、处决、被收编或过期释放后会重置持有标记，允许按原途径重新获取。
 NING_KEY = "orig_ning_caichen"
 XIAOQIAN_KEY = "orig_nie_xiaoqian"
 YAN_KEY = "orig_yan_chixia"
 QIANNV_GUEST_KEYS = frozenset({NING_KEY, XIAOQIAN_KEY, YAN_KEY})
+
+# 阿拉丁神灯隐藏门客与专属被动
+GENIE_TEMPLATE_KEY = "orig_aladdin_genie"
+JINTONG_TEMPLATE_KEY = "orig_aladdin_jintong"
+YUNV_TEMPLATE_KEY = "orig_aladdin_yunv"
+ALADDIN_GUEST_KEYS = frozenset({GENIE_TEMPLATE_KEY, JINTONG_TEMPLATE_KEY, YUNV_TEMPLATE_KEY})
+GENIE_THREE_WISHES_SKILL_KEY = "aladdin_genie_three_wishes"
+JINTONG_WORK_SILVER_SKILL_KEY = "aladdin_jintong_work_silver"
+YUNV_WORK_CHEST_SKILL_KEY = "aladdin_yunv_work_chest"
 
 # 这些升阶模板代表同一名门客；招募和收编时应按人物判重。
 UPGRADE_TEMPLATE_FAMILIES = (

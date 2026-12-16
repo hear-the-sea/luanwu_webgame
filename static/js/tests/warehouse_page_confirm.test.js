@@ -12,6 +12,7 @@ function createWarehouseTestEnv({
   confirmText = "确认使用卷轴？",
   worldUniqueStatusSummary = "",
   worldUniqueGuestName = "",
+  worldUniqueExtraNotice = "",
   requiredItemsSummary = "",
   confirmResult = true,
   useGameConfirm = true,
@@ -25,6 +26,7 @@ function createWarehouseTestEnv({
     gameConfirm: [],
     dialogConfirm: [],
     success: [],
+    successDetails: [],
     error: [],
     reload: 0,
     preventDefault: 0,
@@ -57,6 +59,9 @@ function createWarehouseTestEnv({
   if (worldUniqueStatusSummary) {
     form.dataset.worldUniqueStatusSummary = worldUniqueStatusSummary;
     form.dataset.worldUniqueGuestName = worldUniqueGuestName || "吕布";
+  }
+  if (worldUniqueExtraNotice) {
+    form.dataset.worldUniqueExtraNotice = worldUniqueExtraNotice;
   }
   if (requiredItemsSummary) {
     form.dataset.requiredItemsSummary = requiredItemsSummary;
@@ -110,8 +115,9 @@ function createWarehouseTestEnv({
       },
     },
     gameDialog: {
-      success(message) {
+      success(message, options) {
         calls.success.push(message);
+        calls.successDetails.push({ message, options });
         return Promise.resolve();
       },
       error(message) {
@@ -241,6 +247,25 @@ test("warehouse page shows both world-unique service status and required card pr
   assert.equal(
     env.calls.gameConfirm[0].message,
     "德川家康当前状态：在野\n所需材料：德川家康人物卡：180 / 200 张\n\n确认消耗本卷轴与 200 张「德川家康人物卡」，召唤全服唯一紫色门客「德川家康」？",
+  );
+  assert.equal(env.calls.fetch.length, 1);
+});
+
+test("warehouse page shows world-unique extra protection notice in confirmation", async () => {
+  const env = createWarehouseTestEnv({
+    confirmText: "",
+    worldUniqueStatusSummary: "在野",
+    worldUniqueGuestName: "吕布",
+    worldUniqueExtraNotice: "注意：召唤吕布将立即解除您当前的免战牌保护状态！",
+  });
+
+  env.runWarehouseScript();
+  await env.dispatchSubmit();
+
+  assert.equal(env.calls.gameConfirm.length, 1);
+  assert.equal(
+    env.calls.gameConfirm[0].message,
+    "吕布当前状态：在野\n注意：召唤吕布将立即解除您当前的免战牌保护状态！\n\n确认使用吕布召唤卷轴？",
   );
   assert.equal(env.calls.fetch.length, 1);
 });
@@ -388,6 +413,7 @@ function createInPlaceWarehouseEnv({
   const calls = {
     fetch: [],
     success: [],
+    successDetails: [],
     error: [],
     reload: 0,
   };
@@ -527,8 +553,9 @@ function createInPlaceWarehouseEnv({
       shouldGuestMatchWarehouseFilter() { return true; },
     },
     gameDialog: {
-      success(message) {
+      success(message, options) {
         calls.success.push(message);
+        calls.successDetails.push({ message, options });
         return Promise.resolve();
       },
       error(message) {
@@ -711,4 +738,44 @@ test("warehouse action form shows friendly error on 429 HTML or network error wi
   assert.equal(env.calls.error[1], "网络请求失败，请稍后重试");
   assert.equal(env.submitButton.disabled, false);
   assert.equal(env.submitButton.textContent, "使用");
+});
+
+test("warehouse action form shows extra_messages sequentially after primary success dialog", async () => {
+  const env = createWarehouseTestEnv({
+    confirmText: "",
+    fetchPayloads: [
+      {
+        success: true,
+        message: "阿拉丁神灯 使用成功：\n烟雾缭绕。\n\n获得：洗髓丹 ×1",
+        extra_messages: [
+          {
+            title: "奇遇 · 灯神现身",
+            message: "哈哈！多谢你唤醒了我！\n\n额外获得：灯神门客卡 ×1",
+          },
+        ],
+      },
+    ],
+  });
+
+  env.runWarehouseScript();
+  await env.dispatchSubmit();
+
+  assert.equal(env.calls.successDetails.length, 2);
+  assert.equal(
+    env.calls.successDetails[0].message,
+    "阿拉丁神灯 使用成功：\n烟雾缭绕。\n\n获得：洗髓丹 ×1",
+  );
+  assert.equal(env.calls.successDetails[0].options, undefined);
+  assert.equal(
+    env.calls.successDetails[1].message,
+    "哈哈！多谢你唤醒了我！\n\n额外获得：灯神门客卡 ×1",
+  );
+  assert.equal(env.calls.successDetails[1].options.title, "奇遇 · 灯神现身");
+  assert.equal(env.calls.reload, 1);
+});
+
+test("global style preserves multiline spacing in game dialogs and flash messages", () => {
+  const css = fs.readFileSync(path.resolve(__dirname, "..", "..", "css", "style.css"), "utf8");
+  assert.match(css, /\.game-dialog-message\s*\{[^}]*white-space:\s*pre-line;/);
+  assert.match(css, /\.flash\s*\{[^}]*white-space:\s*pre-line;/);
 });

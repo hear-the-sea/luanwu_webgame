@@ -191,6 +191,8 @@ CELERY_TIMER_MAINTENANCE_TASKS = frozenset(
         "gameplay.scan_virtual_player_growth_control",
         "gameplay.cleanup_virtual_player_safety_metrics",
         "gameplay.probe_virtual_player_quarantines",
+        "gameplay.process_virtual_player_raids",
+        "gameplay.execute_due_virtual_player_prisoners",
         "gameplay.cleanup_virtual_player_jail",
         "gameplay.cleanup_expired_jail_prisoners",
         "gameplay.backfill_global_mail_campaign",
@@ -578,6 +580,16 @@ CELERY_BEAT_SCHEDULE = {
     "cleanup-virtual-player-jail": {
         "task": "gameplay.cleanup_virtual_player_jail",
         "schedule": crontab(hour=0, minute=20),
+    },
+    "process-virtual-player-raids": {
+        "task": "gameplay.process_virtual_player_raids",
+        "schedule": crontab(minute="*/5"),
+        "options": {"expires": 240},
+    },
+    "execute-due-virtual-player-prisoners": {
+        "task": "gameplay.execute_due_virtual_player_prisoners",
+        "schedule": crontab(minute="*/10"),
+        "options": {"expires": 540},
     },
     "cleanup-expired-jail-prisoners": {
         "task": "gameplay.cleanup_expired_jail_prisoners",

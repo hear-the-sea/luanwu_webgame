@@ -23,7 +23,7 @@ def test_get_warehouse_context_guest_lists_filter_and_order():
     tpl_delta = GuestTemplate.objects.create(key="ws_delta", name="Delta", rarity="gray", archetype="civil")
 
     g_idle_low = Guest.objects.create(manor=manor, template=tpl_zeta, status=GuestStatus.IDLE, level=50)
-    g_injured_100 = Guest.objects.create(
+    Guest.objects.create(
         manor=manor,
         template=tpl_alpha,
         status=GuestStatus.INJURED,
@@ -71,14 +71,12 @@ def test_get_warehouse_context_guest_lists_filter_and_order():
     context = get_warehouse_context(manor, current_tab="warehouse", selected_category="all", page=1)
 
     assert [guest.id for guest in context["guests_for_rebirth"]] == [
-        g_injured_100.id,
         g_idle_100_xisui_ok.id,
         g_idle_100_xisui_limit.id,
         g_idle_low.id,
     ]
     assert [guest.id for guest in context["guests_for_xisuidan"]] == [
         g_idle_100_xisui_ok.id,
-        g_injured_100.id,
     ]
     assert [guest.id for guest in context["guests_for_xidianka"]] == [
         g_idle_100_xisui_ok.id,

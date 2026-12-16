@@ -38,10 +38,10 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 42
-      intellect: 18
-      defense: 24
-      agility: 16
+      force: 44
+      intellect: 14
+      defense: 27
+      agility: 15
   - key: hist_mingqing_0164
     name: 刘墉
     avatar: monkey/明清/刘墉.png
@@ -66,10 +66,10 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 42
-      intellect: 18
-      defense: 24
-      agility: 16
+      force: 44
+      intellect: 14
+      defense: 25
+      agility: 17
   - key: hist_mingqing_0172
     name: 戴震
     avatar: pig/文050.png
@@ -529,10 +529,10 @@ heroes:
     - 4
     - 7
     attribute_weights:
-      force: 42
-      intellect: 18
-      defense: 24
-      agility: 16
+      force: 45
+      intellect: 13
+      defense: 25
+      agility: 17
   - key: hist_mingqing_0188
     name: 龚贤
     avatar: monkey/其他随机角色/文049_男.png

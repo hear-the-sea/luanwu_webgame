@@ -39,7 +39,7 @@ archetype_attribute_weights:
     defense: 23
     agility: 22
   civil:
-    force: 20
-    intellect: 40
-    defense: 20
-    agility: 20
+    force: 15
+    intellect: 43
+    defense: 21
+    agility: 21

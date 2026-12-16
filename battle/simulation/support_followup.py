@@ -8,7 +8,11 @@ from typing import TYPE_CHECKING, Any, cast
 
 from ..modifier_evaluation import adjust_arena_coop_damage
 from ..passives import run_passives_for_timing
-from ..random_context import CURRENT_BATTLE_ENGINE_VERSION, SUPPORT_ACTIVE_SKILLS_V15_ENGINE_VERSIONS
+from ..random_context import (
+    CEYIN_TROOP_DETONATION_V17_ENGINE_VERSIONS,
+    CURRENT_BATTLE_ENGINE_VERSION,
+    SUPPORT_ACTIVE_SKILLS_V15_ENGINE_VERSIONS,
+)
 from ..support_effects import (
     _CEYIN_MARK_KEY,
     check_liangzhu_butterfly_triggers,
@@ -36,11 +40,14 @@ def try_trigger_ceyin_detonation(
     round_priority: int = 0,
     battle_engine_version: str = CURRENT_BATTLE_ENGINE_VERSION,
 ) -> "AttackLogEntry | None":
-    """门客命中携带己方【策印】的敌方门客后，每次行动至多引爆 1 层额外智力附伤。"""
+    """门客或护院命中携带己方【策印】的敌方门客后，每次行动至多引爆 1 层额外智力附伤。"""
 
     if battle_engine_version not in SUPPORT_ACTIVE_SKILLS_V15_ENGINE_VERSIONS:
         return None
-    if attacker.kind != "guest":
+    if attacker.kind == "troop":
+        if battle_engine_version not in CEYIN_TROOP_DETONATION_V17_ENGINE_VERSIONS:
+            return None
+    elif attacker.kind != "guest":
         return None
 
     for target in hit_targets:
@@ -78,8 +85,8 @@ def try_trigger_ceyin_detonation(
         skill_dr = intellect_skill_damage_reduction(target, battle_engine_version)
         skill_mult = guest_skill_vs_guest_multiplier(battle_engine_version)
         raw_dmg = max(0.0, bonus) * skill_mult * (1.0 - skill_dr)
-        # 与 v13 先锋规则保持一致：先攻阶段由先锋触发的引爆同步承受先攻伤害衰减。
-        if round_priority == -1 and attacker.priority == -1:
+        # 与 v13 先锋规则保持一致：先攻阶段由先锋门客触发的引爆同步承受先攻伤害衰减。
+        if round_priority == -1 and attacker.priority == -1 and attacker.kind == "guest":
             raw_dmg *= PREEMPTIVE_DAMAGE_REDUCTION
         # 仅应用目标侧减伤与软上限，不叠加攻击者的出奇或被动增伤乘区。
         adjusted_dmg = adjust_arena_coop_damage(caster_proxy, target, raw_dmg)
@@ -180,7 +187,7 @@ def try_trigger_ceyin_detonation(
             "counter_effect": getattr(applied, "counter_effect", ""),
             "counter_kills": applied.counter_kills,
             "counter_defeated": applied.counter_defeated,
-            "actor_defeated": applied.actor_defeated,
+            "actor_defeated": bool(caster_unit.hp <= 0),
             "actor_guest_id": mark.get("source_guest_id"),
             "actor_owner_entry_id": mark.get("source_owner_entry_id"),
             "actor_combatant_slot": mark.get("source_slot"),

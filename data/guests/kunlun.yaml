@@ -123,10 +123,10 @@ heroes:
     - 6
     - 9
     attribute_weights:
-      force: 24
-      intellect: 50
-      defense: 14
-      agility: 12
+      force: 13
+      intellect: 57
+      defense: 16
+      agility: 14
   - key: hero_kunlun_0127
     name: 乐之扬
     avatar: pig/武073.png
@@ -138,10 +138,10 @@ heroes:
     - 6
     - 9
     attribute_weights:
-      force: 44
-      intellect: 20
-      defense: 14
-      agility: 22
+      force: 48
+      intellect: 14
+      defense: 15
+      agility: 23
   - key: hero_kunlun_0128
     name: 阿雪
     avatar: monkey/其他随机角色/武083_女_.png
@@ -183,10 +183,10 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 42
-      intellect: 18
-      defense: 14
-      agility: 26
+      force: 44
+      intellect: 13
+      defense: 15
+      agility: 28
   - key: hero_kunlun_0131
     name: 云万程
     avatar: monkey/其他随机角色/武115_男.png
@@ -213,10 +213,10 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 16
-      intellect: 60
-      defense: 16
-      agility: 8
+      force: 12
+      intellect: 62
+      defense: 17
+      agility: 9
   - key: hero_kunlun_0133
     name: 花镜圆
     avatar: pig/武076.png
@@ -228,10 +228,10 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 44
-      intellect: 22
-      defense: 16
-      agility: 18
+      force: 48
+      intellect: 14
+      defense: 19
+      agility: 19
   - key: hero_kunlun_0134
     name: 沈舟虚
     avatar: monkey/其他随机角色/文153_男.png
@@ -243,10 +243,10 @@ heroes:
     - 6
     - 9
     attribute_weights:
-      force: 16
-      intellect: 62
-      defense: 12
-      agility: 10
+      force: 12
+      intellect: 64
+      defense: 13
+      agility: 11
   - key: hero_kunlun_0135
     name: 鱼和尚
     avatar: pig/武072.png
@@ -288,8 +288,8 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 42
-      intellect: 16
+      force: 43
+      intellect: 15
       defense: 14
       agility: 28
   - key: hero_kunlun_0138
@@ -333,10 +333,10 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 42
-      intellect: 16
-      defense: 18
-      agility: 24
+      force: 43
+      intellect: 13
+      defense: 19
+      agility: 25
   - key: hero_kunlun_0141
     name: 宁凝
     avatar: monkey/其他随机角色/武128_女.png
@@ -348,10 +348,10 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 44
-      intellect: 16
-      defense: 20
-      agility: 20
+      force: 45
+      intellect: 13
+      defense: 21
+      agility: 21
   - key: hero_kunlun_0142
     name: 左飞卿
     avatar: monkey/其他随机角色/武119_男.png
@@ -378,10 +378,10 @@ heroes:
     - 6
     - 9
     attribute_weights:
-      force: 18
-      intellect: 60
-      defense: 12
-      agility: 10
+      force: 12
+      intellect: 64
+      defense: 13
+      agility: 11
   - key: hero_kunlun_0144
     name: 柳莺莺
     avatar: monkey/其他随机角色/武128_女.png
@@ -393,10 +393,10 @@ heroes:
     - 6
     - 9
     attribute_weights:
-      force: 44
-      intellect: 18
-      defense: 14
-      agility: 24
+      force: 46
+      intellect: 14
+      defense: 15
+      agility: 25
   - key: hero_kunlun_0145
     name: 楚仙流
     avatar: pig/武009.png
@@ -423,10 +423,10 @@ heroes:
     - 6
     - 9
     attribute_weights:
-      force: 48
-      intellect: 20
-      defense: 18
-      agility: 14
+      force: 51
+      intellect: 14
+      defense: 19
+      agility: 16
   purple:
   - key: hero_ilrock_04230
     name: 梁萧
@@ -438,10 +438,10 @@ heroes:
     - 7
     - 12
     attribute_weights:
-      force: 38
-      intellect: 30
-      defense: 18
-      agility: 14
+      force: 36
+      intellect: 28
+      defense: 20
+      agility: 16
   - key: hero_ilrock_04231
     name: 公羊羽
     avatar: monkey/昆仑/公羊羽.png
@@ -510,10 +510,10 @@ heroes:
     - 7
     - 11
     attribute_weights:
-      force: 40
-      intellect: 28
-      defense: 12
-      agility: 20
+      force: 35
+      intellect: 27
+      defense: 16
+      agility: 22
   - key: hero_kunlun_0149
     name: 谷神通
     avatar: pig/武058.png
@@ -540,10 +540,10 @@ heroes:
     - 7
     - 11
     attribute_weights:
-      force: 48
-      intellect: 24
-      defense: 18
-      agility: 10
+      force: 37
+      intellect: 27
+      defense: 22
+      agility: 14
   green:
   - key: hero_kunlun_0101
     name: 花慕容
@@ -556,10 +556,10 @@ heroes:
     - 3
     - 7
     attribute_weights:
-      force: 40
-      intellect: 16
+      force: 42
+      intellect: 13
       defense: 16
-      agility: 28
+      agility: 29
   - key: hero_kunlun_0102
     name: 凌霜君
     avatar: monkey/其他随机角色/文059_女.png
@@ -586,10 +586,10 @@ heroes:
     - 4
     - 7
     attribute_weights:
-      force: 18
-      intellect: 52
-      defense: 20
-      agility: 10
+      force: 12
+      intellect: 56
+      defense: 21
+      agility: 11
   - key: hero_kunlun_0104
     name: 萧冷
     avatar: pig/武032.png
@@ -706,8 +706,8 @@ heroes:
     - 4
     - 7
     attribute_weights:
-      force: 46
-      intellect: 16
+      force: 48
+      intellect: 14
       defense: 20
       agility: 18
   - key: hero_kunlun_0112
@@ -766,10 +766,10 @@ heroes:
     - 4
     - 7
     attribute_weights:
-      force: 44
-      intellect: 18
-      defense: 24
-      agility: 14
+      force: 45
+      intellect: 13
+      defense: 27
+      agility: 15
   - key: hero_kunlun_0116
     name: 白湘瑶
     avatar: monkey/其他随机角色/文173_女.png
@@ -841,10 +841,10 @@ heroes:
     - 4
     - 7
     attribute_weights:
-      force: 38
-      intellect: 18
-      defense: 14
-      agility: 30
+      force: 39
+      intellect: 13
+      defense: 15
+      agility: 33
   - key: hero_kunlun_0121
     name: 云虚
     avatar: pig/武028.png
@@ -856,10 +856,10 @@ heroes:
     - 4
     - 7
     attribute_weights:
-      force: 46
-      intellect: 16
-      defense: 22
-      agility: 16
+      force: 47
+      intellect: 13
+      defense: 23
+      agility: 17
   - key: hero_kunlun_0122
     name: 冲大师
     avatar: monkey/其他随机角色/武109_男.png
@@ -871,9 +871,9 @@ heroes:
     - 4
     - 7
     attribute_weights:
-      force: 44
-      intellect: 18
-      defense: 28
+      force: 46
+      intellect: 15
+      defense: 29
       agility: 10
   - key: hero_kunlun_0123
     name: 释王孙

@@ -12,6 +12,7 @@ import battle.simulation.qiannv as qiannv
 from ..passive_effects import consume_pending_extra_target_true_damage
 from ..passives import run_passives_for_timing
 from ..random_context import (
+    CEYIN_TROOP_DETONATION_V17_ENGINE_VERSIONS,
     CURRENT_BATTLE_ENGINE_VERSION,
     DEFERRED_QIANG_WANG_COUNTER_ENGINE_VERSIONS,
     GROUPED_ATTACK_ENGINE_VERSIONS,
@@ -21,6 +22,7 @@ from ..random_context import (
     TROOP_GROUP_DAMAGE_BONUS_ENGINE_VERSIONS,
 )
 from ..support_effects import (
+    build_xing_daorong_conditional_event,
     check_liangzhu_butterfly_triggers,
     clear_butterfly_skill_burst,
     collect_hit_targets_from_attack_event,
@@ -447,6 +449,16 @@ def _perform_single_attack(
             action_logs.append(dodge_entry)
             continue
 
+        if selection.skills:
+            xing_event = build_xing_daorong_conditional_event(
+                actor,
+                current_target,
+                selection.skills,
+                battle_engine_version=battle_engine_version,
+            )
+            if xing_event is not None:
+                passive_events_before.append(xing_event)
+
         damage_calc = calculate_attack_damage(
             actor,
             current_target,
@@ -742,6 +754,11 @@ def _perform_guest_attack(
         )
 
     before_events: list[dict[str, Any]] = []
+    from ..skills import consume_pending_genie_wish_event
+
+    genie_wish_event = consume_pending_genie_wish_event(actor)
+    if genie_wish_event is not None:
+        before_events.append(genie_wish_event)
     inline_support_events: list[dict[str, Any]] = []
     active_selection = selection
     is_burst_phase = bool(selection.skills)
@@ -751,6 +768,7 @@ def _perform_guest_attack(
             support_skill,
             attacker_team=attacker_team,
             defender_team=defender_team,
+            battle_engine_version=battle_engine_version,
         )
         inline_support_events.extend(support_events)
         # 辅助主动技能不执行敌方技能爆发段，重新按最新受击权重选敌执行普攻。
@@ -767,22 +785,27 @@ def _perform_guest_attack(
             return None
         active_selection = normal_after_support
         is_burst_phase = False
-    elif hybrid_support_skill is not None:
+
+    qn_action: dict[str, Any] = {}
+    opposing_team = defender_team if actor.side == "attacker" else attacker_team
+    # 先结算燕赤霞替身护卫重定向，确保混合辅助技能（如开山裂甲破甲、弱点标记）施加在实际承伤目标身上。
+    resolved_primary_target = qiannv.redirect_target(active_selection.engaged_targets[0], opposing_team, rng, qn_action)
+    if support_skill is None and hybrid_support_skill is not None:
         inline_support_events.extend(
             execute_support_active_skill(
                 actor,
                 hybrid_support_skill,
                 attacker_team=attacker_team,
                 defender_team=defender_team,
+                battle_engine_version=battle_engine_version,
+                primary_target=resolved_primary_target,
             )
         )
 
-    qn_action: dict[str, Any] = {}
-    opposing_team = defender_team if actor.side == "attacker" else attacker_team
     run_passives_for_timing(
         "attack_before",
         actor=actor,
-        target=qiannv.redirect_target(active_selection.engaged_targets[0], opposing_team, rng, qn_action),
+        target=resolved_primary_target,
         attacker_team=attacker_team,
         defender_team=defender_team,
         round_no=actor.current_round,
@@ -818,7 +841,7 @@ def _perform_guest_attack(
     if is_burst_phase and support_enabled:
         for active_skill in active_selection.skills:
             if str(active_skill.get("kind", "active")) == "active":
-                mark_active_skill_cooldown(actor, active_skill)
+                mark_active_skill_cooldown(actor, active_skill, battle_engine_version=battle_engine_version)
     if inline_support_events:
         primary["support_active_events_before"] = inline_support_events + list(
             primary.get("support_active_events_before") or []
@@ -857,23 +880,15 @@ def _perform_guest_attack(
                 last_segment = normal
                 last_target = normal_selection.engaged_targets[0]
 
-    if (
-        support_enabled
-        and actor.kind == "guest"
-        and has_active_ceyin_mark_on_team(opposing_team, source_side=actor.side)
-    ):
-        hit_targets = collect_hit_targets_from_attack_event(primary, opposing_team)
-        detonation = try_trigger_ceyin_detonation(
-            actor,
-            hit_targets,
-            rng,
-            attacker_team=attacker_team,
-            defender_team=defender_team,
-            round_priority=round_priority,
-            battle_engine_version=battle_engine_version,
-        )
-        if detonation is not None:
-            primary.setdefault("additional_attacks", []).append(detonation)
+    _maybe_append_ceyin_detonation(
+        primary,
+        actor,
+        attacker_team=attacker_team,
+        defender_team=defender_team,
+        rng=rng,
+        round_priority=round_priority,
+        battle_engine_version=battle_engine_version,
+    )
 
     after_events: list[dict[str, Any]] = []
     if not consistent_action or actor.hp > 0:
@@ -897,6 +912,41 @@ def _perform_guest_attack(
     )
     _mark_action_complete(actor)
     return primary
+
+
+def _maybe_append_ceyin_detonation(
+    primary: dict[str, Any] | None,
+    actor: "Combatant",
+    *,
+    attacker_team: list["Combatant"],
+    defender_team: list["Combatant"],
+    rng: random.Random,
+    round_priority: int,
+    battle_engine_version: str,
+) -> None:
+    """门客或护院完成一次行动后，若命中携带己方【策印】的目标，至多引爆 1 层。"""
+    if primary is None or battle_engine_version not in SUPPORT_ACTIVE_SKILLS_V15_ENGINE_VERSIONS:
+        return
+    if actor.kind == "troop":
+        if battle_engine_version not in CEYIN_TROOP_DETONATION_V17_ENGINE_VERSIONS:
+            return
+    elif actor.kind != "guest":
+        return
+    opposing_team = defender_team if actor.side == "attacker" else attacker_team
+    if not has_active_ceyin_mark_on_team(opposing_team, source_side=actor.side):
+        return
+    hit_targets = collect_hit_targets_from_attack_event(primary, opposing_team)
+    detonation = try_trigger_ceyin_detonation(
+        actor,
+        hit_targets,
+        rng,
+        attacker_team=attacker_team,
+        defender_team=defender_team,
+        round_priority=round_priority,
+        battle_engine_version=battle_engine_version,
+    )
+    if detonation is not None:
+        primary.setdefault("additional_attacks", []).append(detonation)
 
 
 def _perform_attack(
@@ -925,7 +975,7 @@ def _perform_attack(
         or actor.kind != "troop"
         or actor.troop_strength < TROOP_EXTRA_ATTACK_INTERVAL
     ):
-        return _perform_single_attack(
+        primary = _perform_single_attack(
             actor,
             attacker_team,
             defender_team,
@@ -933,6 +983,16 @@ def _perform_attack(
             round_priority,
             battle_engine_version=battle_engine_version,
         )
+        _maybe_append_ceyin_detonation(
+            primary,
+            actor,
+            attacker_team=attacker_team,
+            defender_team=defender_team,
+            rng=rng,
+            round_priority=round_priority,
+            battle_engine_version=battle_engine_version,
+        )
+        return primary
 
     strength_at_action_start = actor.troop_strength
     attack_count = 1 + strength_at_action_start // TROOP_EXTRA_ATTACK_INTERVAL
@@ -971,6 +1031,15 @@ def _perform_attack(
     primary["additional_attacks"] = attacks[1:]
     primary["actor_state"] = attacks[-1]["actor_state"]
     primary["actor_defeated"] = any(attack.get("actor_defeated", False) for attack in attacks)
+    _maybe_append_ceyin_detonation(
+        primary,
+        actor,
+        attacker_team=attacker_team,
+        defender_team=defender_team,
+        rng=rng,
+        round_priority=round_priority,
+        battle_engine_version=battle_engine_version,
+    )
     return primary
 
 

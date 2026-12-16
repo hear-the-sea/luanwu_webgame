@@ -22,7 +22,7 @@ from ..random_context import (
     WALL_DEFENSE_CONSTANT_V16_ENGINE_VERSIONS,
 )
 from ..skills import apply_skill_statuses, skill_damage_bonus
-from ..support_effects import get_wu_gang_normal_attack_multiplier
+from ..support_effects import get_wu_gang_normal_attack_multiplier, resolve_xing_daorong_damage_multiplier
 from ..utils.status_effects import get_damage_penalty, get_defense_multiplier
 from .constants import (
     ARROW_TOWER_VS_GUEST_DAMAGE_MULTIPLIER,
@@ -671,11 +671,17 @@ def calculate_attack_damage(
     else:
         damage = total_damage_value
 
+    effective_direct_multiplier = direct_multiplier * resolve_xing_daorong_damage_multiplier(
+        actor,
+        target,
+        skills,
+        battle_engine_version=battle_engine_version,
+    )
     include_passive_true_damage = damage_component != "burst"
     damage = _apply_final_damage_modifiers(
         actor,
         target,
-        damage * direct_multiplier,
+        damage * effective_direct_multiplier,
         round_priority=round_priority,
         troop_damage_multiplier=troop_damage_multiplier,
         enable_siege_damage_bonus=enable_siege_damage_bonus,
@@ -688,7 +694,7 @@ def calculate_attack_damage(
         noncrit_final = _apply_final_damage_modifiers(
             actor,
             target,
-            noncritical_burst_damage * direct_multiplier,
+            noncritical_burst_damage * effective_direct_multiplier,
             round_priority=round_priority,
             troop_damage_multiplier=troop_damage_multiplier,
             enable_siege_damage_bonus=enable_siege_damage_bonus,

@@ -12,11 +12,20 @@ if TYPE_CHECKING:
 def collect_due_raid_run_ids(
     manor: Manor, now: Any, raid_run_model: type[RaidRun]
 ) -> tuple[list[int], list[int], list[int]]:
-    marching_ids = list(
+    # 防守方刷新地图/首页状态时也应能推进到期来袭的战斗结算，避免 Celery 延迟时
+    # incoming_raids 永久挂起并阻塞免战牌与搬迁；返程/撤退仍仅由进攻方推进。
+    # 拆分为攻/守两条独立索引查询并保序去重，避免 OR + DISTINCT 临时表开销。
+    outgoing_marching_ids = list(
         raid_run_model.objects.filter(
             attacker=manor, status=raid_run_model.Status.MARCHING, battle_at__lte=now
         ).values_list("id", flat=True)
     )
+    incoming_marching_ids = list(
+        raid_run_model.objects.filter(
+            defender=manor, status=raid_run_model.Status.MARCHING, battle_at__lte=now
+        ).values_list("id", flat=True)
+    )
+    marching_ids = list(dict.fromkeys([*outgoing_marching_ids, *incoming_marching_ids]))
     returning_ids = list(
         raid_run_model.objects.filter(
             attacker=manor, status=raid_run_model.Status.RETURNING, return_at__lte=now

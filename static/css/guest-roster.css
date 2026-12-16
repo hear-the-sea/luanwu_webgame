@@ -19,6 +19,71 @@
     max-height: none;
 }
 
+.guest-roster-sort-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem 0.6rem;
+    padding-bottom: 0.75rem;
+    margin-bottom: 0.25rem;
+    border-bottom: 1px dashed var(--border-light);
+}
+
+.guest-roster-sort-label {
+    color: var(--text-muted);
+    font-size: 0.88rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.guest-roster-sort-chips {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.guest-roster-sort-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.3rem 0.7rem;
+    border: 1px solid var(--border-light);
+    border-radius: 999px;
+    background: var(--bg-secondary);
+    color: var(--text-primary);
+    font-size: 0.85rem;
+    font-weight: 500;
+    line-height: 1.25;
+    text-decoration: none;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.guest-roster-sort-chip:hover {
+    background: var(--bg-hover);
+    border-color: var(--border-primary);
+}
+
+.guest-roster-sort-chip.is-active {
+    background: linear-gradient(180deg, #8b4513, #6b3410);
+    border-color: var(--border-primary);
+    color: var(--text-light, #fff8e7);
+    font-weight: 600;
+}
+
+.guest-roster-sort-arrow {
+    font-size: 0.78rem;
+    line-height: 1;
+}
+
+.guest-sort-metric {
+    margin-top: 0.2rem;
+    color: var(--text-muted);
+    font-size: 0.78rem;
+    font-weight: 500;
+    line-height: 1.25;
+}
+
 .guest-table-wrapper {
     overflow: visible;
     min-height: 0;
@@ -209,6 +274,17 @@
 
     .guest-roster-card {
         max-height: none;
+    }
+
+    .guest-roster-sort-bar {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 0.45rem;
+    }
+
+    .guest-roster-sort-chip {
+        min-height: 36px;
+        padding: 0.35rem 0.75rem;
     }
 
     .guest-table-wrapper {

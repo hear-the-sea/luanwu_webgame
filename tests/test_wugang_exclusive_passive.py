@@ -684,12 +684,24 @@ def test_v2_bootstrap_wugang_grants_axe_cleave_and_blocks_active_skills():
         (passive_book_skill.key, GuestSkill.Source.BOOK),
     }
 
-    # 紧预算下：吴刚的不可裁剪基线战力（含「伐桂」）必须严格纳入预算计算，不超 target_arena_power
-    from gameplay.services.virtual_player_core.bootstrap_assets import _guest_arena_power, guest_seed_attributes
+    # 紧预算下：吴刚的不可裁剪基线战力（含 45 级升级成长与「伐桂」）必须严格纳入预算计算，不超 target_arena_power
+    from gameplay.services.virtual_player_core.bootstrap_assets import (
+        _simulate_leveled_bootstrap_guest,
+        _simulated_guest_arena_power,
+        guest_seed_attributes,
+    )
 
     wg_entry = catalog.guests[0]
-    seed_attr = guest_seed_attributes(RandomContext(1, 20261209, 1, 1, 2, 0), ordinal=1, template=wg_entry)
-    tight_budget = _guest_arena_power(wg_entry, seed_attr, level=45, skill_keys=(WU_GANG_SKILL_KEY,))
+    tight_ctx = RandomContext(1, 20261209, 1, 1, 2, 0)
+    seed_attr = guest_seed_attributes(tight_ctx, ordinal=1, template=wg_entry)
+    sim_wg = _simulate_leveled_bootstrap_guest(
+        context=tight_ctx,
+        ordinal=1,
+        template=wg_entry,
+        seed=seed_attr,
+        level=45,
+    )
+    tight_budget = _simulated_guest_arena_power(wg_entry, sim_wg, skill_keys=(WU_GANG_SKILL_KEY,))
     tight_targets = _guest_targets(
         context=RandomContext(1, 20261209, 1, 1, 2, 0),
         plan=plan,
@@ -704,7 +716,17 @@ def test_v2_bootstrap_wugang_grants_axe_cleave_and_blocks_active_skills():
     )
     assert tight_targets[0].skill_keys == (WU_GANG_SKILL_KEY,)
     assert (
-        _guest_arena_power(wg_entry, seed_attr, level=tight_targets[0].level, skill_keys=tight_targets[0].skill_keys)
+        _simulated_guest_arena_power(
+            wg_entry,
+            _simulate_leveled_bootstrap_guest(
+                context=tight_ctx,
+                ordinal=1,
+                template=wg_entry,
+                seed=seed_attr,
+                level=tight_targets[0].level,
+            ),
+            skill_keys=tight_targets[0].skill_keys,
+        )
         <= tight_budget
     )
     from gameplay.services.virtual_player_core.bootstrap_assets import BootstrapAssetPlanningError

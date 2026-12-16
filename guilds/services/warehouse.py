@@ -22,6 +22,7 @@ from .warehouse_display import (  # noqa: F401
     GUILD_ASSET_STATIC_IMAGE_PATHS,
     ITEM_TEMPLATES_PATH,
     MANOR_RESOURCE_ITEM_KEYS,
+    NON_EXCHANGEABLE_GUILD_RESOURCE_KEYS,
     PROJECTED_RESOURCE_KEYS,
     PROJECTED_RESOURCE_LABELS,
     REAL_GUILD_RESOURCE_ITEM_KEYS,
@@ -38,6 +39,7 @@ from .warehouse_display import (  # noqa: F401
     _load_item_display_catalog,
     _resolve_fallback_item_image_url,
     calculate_resource_exchange_cost,
+    ensure_guild_item_exchangeable_key,
     get_item_display_image_url,
     get_item_rarity_map,
     get_resource_exchange_unit,
@@ -407,6 +409,7 @@ def execute_exchange_locked(
             reviewed_by=reviewed_by,
             is_whitelist=is_whitelist,
         )
+    ensure_guild_item_exchangeable_key(item_key)
     _validate_positive_int_quantity(quantity, "兑换数量必须为正整数")
     if is_resource_exchange_item(item_key):
         calculate_resource_exchange_cost(item_key, quantity)
@@ -445,6 +448,7 @@ def exchange_item(
 
         exchange_guild_cavalry(member, quantity, reviewed_by=reviewed_by, is_whitelist=is_whitelist)
         return
+    ensure_guild_item_exchangeable_key(item_key)
     _validate_positive_int_quantity(quantity, "兑换数量必须为正整数")
 
     if is_resource_exchange_item(item_key):

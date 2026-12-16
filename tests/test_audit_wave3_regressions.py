@@ -361,11 +361,25 @@ def test_exchange_whitelist_enforces_max_entries_cap(django_user_model, monkeypa
     guild = Guild.objects.create(name="白名单上限帮", founder=leader, is_active=True)
     GuildMember.objects.create(guild=guild, user=leader, position="leader", is_active=True)
 
+    from gameplay.models import ItemTemplate
+    from guilds.models import GuildWarehouse
+
+    ItemTemplate.objects.get_or_create(
+        key="wl_cap_item_a",
+        defaults={"name": "白名单测试甲", "effect_type": ItemTemplate.EffectType.TOOL, "is_usable": True},
+    )
+    ItemTemplate.objects.get_or_create(
+        key="wl_cap_item_b",
+        defaults={"name": "白名单测试乙", "effect_type": ItemTemplate.EffectType.TOOL, "is_usable": True},
+    )
+    GuildWarehouse.objects.create(guild=guild, item_key="wl_cap_item_a", quantity=1, contribution_cost=100)
+    GuildWarehouse.objects.create(guild=guild, item_key="wl_cap_item_b", quantity=1, contribution_cost=100)
+
     monkeypatch.setattr(wl, "MAX_EXCHANGE_WHITELIST_ITEMS", 2)
-    wl.add_exchange_whitelist_item(guild, leader, "silver")
-    wl.add_exchange_whitelist_item(guild, leader, "grain")
+    wl.add_exchange_whitelist_item(guild, leader, "wl_cap_item_a")
+    wl.add_exchange_whitelist_item(guild, leader, "wl_cap_item_b")
     # Re-adding existing key remains idempotent at cap.
-    res = wl.add_exchange_whitelist_item(guild, leader, "silver")
+    res = wl.add_exchange_whitelist_item(guild, leader, "wl_cap_item_a")
     assert res["created"] is False
     # Adding a third distinct item fails cleanly.
     with pytest.raises(GuildWarehouseError, match="最多配置"):

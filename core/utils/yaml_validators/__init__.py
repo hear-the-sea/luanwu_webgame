@@ -40,7 +40,7 @@ from .templates import (
     validate_mission_templates,
     validate_troop_templates,
 )
-from .virtual_players import validate_virtual_player_names, validate_virtual_players
+from .virtual_players import validate_virtual_player_names, validate_virtual_player_raids, validate_virtual_players
 
 __all__ = [
     # base types
@@ -83,6 +83,7 @@ __all__ = [
     # virtual players
     "validate_virtual_players",
     "validate_virtual_player_names",
+    "validate_virtual_player_raids",
     # registry
     "validate_all_configs",
     "get_supported_yaml_configs",

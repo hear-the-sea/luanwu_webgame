@@ -22,6 +22,7 @@ class RecruitViewResolutionError:
     message: str
     message_level: str = "error"
     status: int = 400
+    refresh_state: bool = False
 
 
 @dataclass(frozen=True)
@@ -153,27 +154,51 @@ def recruitment_hall_resolution_error_response(
         resolution_error.message,
         is_ajax=is_ajax,
         status=resolution_error.status,
+        refresh_state=resolution_error.refresh_state,
         message_level=resolution_error.message_level,
     )
 
 
 def _format_failed_candidate_message(failed_candidates: list[Any]) -> str:
-    unique_unavailable_count = sum(
-        1
-        for candidate in failed_candidates
-        if getattr(candidate, "_failure_reason", None) == "world_unique_unavailable"
-    )
-    already_owned_count = sum(
-        1 for candidate in failed_candidates if getattr(candidate, "_failure_reason", None) == "already_owned"
-    )
-    other_failed_count = len(failed_candidates) - unique_unavailable_count - already_owned_count
+    unique_busy_count = 0
+    unique_unavailable_count = 0
+    already_owned_count = 0
+    not_recruitable_count = 0
+    expired_count = 0
+    stale_count = 0
+    capacity_failed_count = 0
+    for candidate in failed_candidates:
+        reason = getattr(candidate, "_failure_reason", None)
+        if reason == "world_unique_busy":
+            unique_busy_count += 1
+        elif reason == "world_unique_unavailable":
+            unique_unavailable_count += 1
+        elif reason == "already_owned":
+            already_owned_count += 1
+        elif reason == "not_recruitable":
+            not_recruitable_count += 1
+        elif reason == "expired":
+            expired_count += 1
+        elif reason == "stale":
+            stale_count += 1
+        else:
+            capacity_failed_count += 1
+
     parts: list[str] = []
+    if unique_busy_count > 0:
+        parts.append(f"{unique_busy_count} 名唯一名将正被其他庄园争夺，请稍后重试")
     if unique_unavailable_count > 0:
         parts.append(f"{unique_unavailable_count} 名唯一名将已投奔他处")
     if already_owned_count > 0:
         parts.append(f"{already_owned_count} 名候选已有同名门客")
-    if other_failed_count > 0:
-        parts.append(f"门客容量不足，{other_failed_count} 名候选未能招募")
+    if not_recruitable_count > 0:
+        parts.append(f"{not_recruitable_count} 名候选仅可通过专属途径获得")
+    if expired_count > 0:
+        parts.append(f"{expired_count} 名候选已超过保留期限自动离开")
+    if stale_count > 0:
+        parts.append(f"{stale_count} 名候选已失效或已被处理")
+    if capacity_failed_count > 0:
+        parts.append(f"门客容量不足，{capacity_failed_count} 名候选未能招募")
     return "；".join(parts)
 
 
@@ -226,6 +251,7 @@ def candidate_action_success_response(
                 manor,
                 outcome.error_message,
                 is_ajax=is_ajax,
+                refresh_state=True,
                 status=400,
             )
         return recruitment_hall_response(
@@ -233,6 +259,7 @@ def candidate_action_success_response(
             manor,
             "当前没有可操作的候选门客。",
             is_ajax=is_ajax,
+            refresh_state=True,
             status=400,
         )
 
@@ -269,5 +296,6 @@ def candidate_action_success_response(
         manor,
         "当前没有可操作的候选门客。",
         is_ajax=is_ajax,
+        refresh_state=True,
         status=400,
     )

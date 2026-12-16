@@ -6,17 +6,19 @@ def test_normalize_guild_rules_uses_defaults_for_invalid_root():
 
 
 def test_default_daily_donation_limits_match_guild_rules():
-    expected_rates = {"silver": 1, "grain": 1, "gold_bar": 800}
+    expected_rates = {"silver": 1, "grain": 1, "gold_bar": 800, "red_ruby": 400}
     expected_troop_rates = {"0": 1, "1": 1, "3": 2, "5": 4, "7": 6}
     assert DEFAULT_GUILD_RULES["contribution"]["daily_limits"] == {
         "silver": 1_000_000,
         "grain": 1_000_000,
         "gold_bar": 5,
+        "red_ruby": 10,
     }
     assert load_guild_rules()["contribution"]["daily_limits"] == {
         "silver": 1_000_000,
         "grain": 1_000_000,
         "gold_bar": 5,
+        "red_ruby": 10,
     }
     assert DEFAULT_GUILD_RULES["contribution"]["rates"] == expected_rates
     assert load_guild_rules()["contribution"]["rates"] == expected_rates
@@ -66,7 +68,7 @@ def test_normalize_guild_rules_merges_and_clamps_values():
     assert loaded["pagination"]["guild_list_page_size"] == 30
     assert loaded["creation"]["guild_creation_cost"]["gold_bar"] == 3
     assert loaded["creation"]["guild_upgrade_base_cost"] == 8
-    assert loaded["contribution"]["units"] == {"silver": 1000, "grain": 2000, "gold_bar": 1}
+    assert loaded["contribution"]["units"] == {"silver": 1000, "grain": 2000, "gold_bar": 1, "red_ruby": 1}
     assert loaded["contribution"]["rates"]["silver"] == 2
     assert loaded["contribution"]["rates"]["gold_bar"] == 50
     assert loaded["contribution"]["daily_limits"]["grain"] == 60000

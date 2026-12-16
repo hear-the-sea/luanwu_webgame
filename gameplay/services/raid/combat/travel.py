@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 from datetime import datetime
 from importlib import import_module
-from typing import Dict, List
+from typing import Any, Dict, List
 
 from django.db import transaction
 from django.utils import timezone
@@ -47,14 +47,47 @@ def resolve_complete_raid_task(*, logger: logging.Logger) -> object | None:
         return None
 
 
+_UNSET = object()
+
+
+def _is_defender_protection_active(defender: Any, *, until_attr: str, flag_attr: str, current_time: datetime) -> bool:
+    until = getattr(defender, until_attr, _UNSET)
+    if until is not _UNSET:
+        return isinstance(until, datetime) and until > current_time
+    return bool(getattr(defender, flag_attr, False))
+
+
+def get_defender_protection_block_reason(
+    defender: Any,
+    *,
+    now: datetime | None = None,
+    newbie_reason: str = "对方处于新手保护期",
+    peace_shield_reason: str = "对方处于免战牌保护期",
+) -> str | None:
+    """按指定结算时刻检查防守方是否处于新手保护或免战牌保护期。"""
+    if defender is None:
+        return None
+    current_time = now or timezone.now()
+    if _is_defender_protection_active(
+        defender,
+        until_attr="newbie_protection_until",
+        flag_attr="is_under_newbie_protection",
+        current_time=current_time,
+    ):
+        return newbie_reason
+    if _is_defender_protection_active(
+        defender,
+        until_attr="peace_shield_until",
+        flag_attr="is_under_peace_shield",
+        current_time=current_time,
+    ):
+        return peace_shield_reason
+    return None
+
+
 def _get_defender_battle_block_reason(defender: Manor, *, now: datetime | None = None) -> str | None:
     """Return the protection reason that should cancel an arriving raid, if any."""
-    del now
-    if defender.is_under_newbie_protection:
-        return "对方处于新手保护期"
-    if defender.is_under_peace_shield:
-        return "对方处于免战牌保护期"
-    return None
+    return get_defender_protection_block_reason(defender, now=now)
 
 
 def _retreat_raid_run_due_to_blocked_target(

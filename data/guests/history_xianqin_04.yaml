@@ -109,8 +109,8 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 40
-      intellect: 16
+      force: 42
+      intellect: 14
       defense: 24
       agility: 20
   - key: hist_xianqin_0176
@@ -263,10 +263,10 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 38
-      intellect: 18
-      defense: 26
-      agility: 18
+      force: 40
+      intellect: 13
+      defense: 28
+      agility: 19
   - key: hist_xianqin_0177
     name: 蒙骜
     avatar: pig/武059.png
@@ -417,10 +417,10 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 16
-      intellect: 50
-      defense: 20
-      agility: 14
+      force: 12
+      intellect: 52
+      defense: 21
+      agility: 15
   - key: hist_xianqin_0182
     name: 赵括
     avatar: monkey/其他随机角色/武123_男.png
@@ -431,10 +431,10 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 38
-      intellect: 18
-      defense: 24
-      agility: 20
+      force: 40
+      intellect: 14
+      defense: 25
+      agility: 21
   - key: hist_xianqin_0184
     name: 冯谖
     avatar: monkey/其他随机角色/文132_男.png
@@ -585,10 +585,10 @@ heroes:
     - 6
     - 9
     attribute_weights:
-      force: 42
-      intellect: 16
-      defense: 24
-      agility: 18
+      force: 43
+      intellect: 13
+      defense: 25
+      agility: 19
   green:
   - key: hist_xianqin_0155
     name: 太颠

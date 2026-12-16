@@ -2,8 +2,6 @@ from __future__ import annotations
 
 from typing import Dict
 
-from core.utils.time_scale import scale_duration
-
 
 def normalize_mission_loadout(raw: Dict[str, int] | None) -> Dict[str, int]:
     from battle.troops import load_troop_templates
@@ -23,6 +21,7 @@ def travel_time_seconds(
     troop_loadout: Dict[str, int],
     *,
     march_speed_bonus: float = 0.0,
+    march_time_multiplier: float = 1.0,
 ) -> int:
     from battle.troops import load_troop_templates
 
@@ -31,11 +30,12 @@ def travel_time_seconds(
     templates = load_troop_templates()
     if not templates and troop_loadout:
         raise AssertionError("mission troop templates must not be empty")
-    travel_seconds = calculate_travel_time(
+    # calculate_travel_time 内部已完成全局倍速换算，直接返回避免重复缩减。
+    return calculate_travel_time(
         base_time,
         guests,
         troop_loadout,
         templates,
         march_speed_bonus=march_speed_bonus,
+        march_time_multiplier=march_time_multiplier,
     )
-    return scale_duration(travel_seconds, minimum=1)

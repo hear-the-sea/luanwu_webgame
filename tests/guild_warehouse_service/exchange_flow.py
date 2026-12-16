@@ -136,33 +136,24 @@ def test_exchange_item_still_rejects_other_free_unusable_items(guild_member_with
 
 
 @pytest.mark.django_db
-def test_exchange_item_rejects_partial_projected_resource_bundle(guild_member_with_projected_resources):
-    guild, member, manor = guild_member_with_projected_resources
+def test_exchange_item_rejects_silver_and_grain_and_red_ruby(guild_member_with_real_warehouse_resources):
+    guild, member, manor = guild_member_with_real_warehouse_resources
+    guild.silver = 5_000
+    guild.save(update_fields=["silver"])
+    GuildWarehouse.objects.create(guild=guild, item_key="red_ruby", quantity=10, contribution_cost=0)
 
-    with pytest.raises(GuildWarehouseError, match="银两兑换数量必须是1000的整数倍"):
-        exchange_item(member, "silver", 999)
+    for item_key, qty in (("silver", 1_000), ("grain", 2_000), ("red_ruby", 1)):
+        with pytest.raises(GuildWarehouseError, match="禁止兑换"):
+            exchange_item(member, item_key, qty)
 
     guild.refresh_from_db()
     member.refresh_from_db()
     manor.refresh_from_db()
-    assert guild.silver == 2_000
+    assert guild.silver == 5_000
+    assert GuildWarehouse.objects.get(guild=guild, item_key="grain").quantity == 4_000
+    assert GuildWarehouse.objects.get(guild=guild, item_key="red_ruby").quantity == 10
     assert member.current_contribution == 5_000
     assert manor.silver == 0
-    assert not GuildExchangeLog.objects.filter(member=member).exists()
-
-
-@pytest.mark.django_db
-def test_exchange_item_rejects_partial_real_resource_bundle(guild_member_with_real_warehouse_resources):
-    guild, member, manor = guild_member_with_real_warehouse_resources
-
-    with pytest.raises(GuildWarehouseError, match="粮食兑换数量必须是2000的整数倍"):
-        exchange_item(member, "grain", 1_999)
-
-    member.refresh_from_db()
-    manor.refresh_from_db()
-    grain_row = GuildWarehouse.objects.get(guild=guild, item_key="grain")
-    assert grain_row.quantity == 4_000
-    assert member.current_contribution == 5_000
     assert manor.grain == 0
     assert not GuildExchangeLog.objects.filter(member=member).exists()
 
@@ -329,44 +320,41 @@ def test_exchange_item_locks_manor_before_member_for_non_projected_items(monkeyp
 
 
 @pytest.mark.django_db
-def test_exchange_item_grants_projected_silver_to_member_manor(guild_member_with_projected_resources):
+def test_exchange_item_rejects_projected_silver_and_legacy_grain(guild_member_with_projected_resources):
     guild, member, manor = guild_member_with_projected_resources
 
-    exchange_item(member, "silver", 1_000)
+    with pytest.raises(GuildWarehouseError, match="帮会银两禁止兑换"):
+        exchange_item(member, "silver", 1_000)
+    with pytest.raises(GuildWarehouseError, match="帮会粮食禁止兑换"):
+        exchange_item(member, "grain", 2_000)
 
     guild.refresh_from_db()
     member.refresh_from_db()
     manor.refresh_from_db()
-
-    assert guild.silver == 1_000
-    assert manor.silver == 1_000
-    assert member.current_contribution == 5_000 - CONTRIBUTION_RATES["silver"]
-    assert member.daily_exchange_count == 1
-    assert GuildExchangeLog.objects.filter(
-        member=member,
-        item_key="silver",
-        quantity=1_000,
-        contribution_cost=1,
-    ).exists()
+    assert guild.silver == 2_000
+    assert guild.grain == 4_000
+    assert manor.silver == 0
+    assert manor.grain == 0
+    assert member.current_contribution == 5_000
+    assert not GuildExchangeLog.objects.filter(member=member).exists()
 
 
 @pytest.mark.django_db
 def test_exchange_item_rejects_member_moved_to_another_guild(guild_member_with_projected_resources):
     old_guild, stale_member, manor = guild_member_with_projected_resources
-    new_guild = Guild.objects.create(name="新帮会", founder=stale_member.user, is_active=True, silver=999)
+    new_guild = Guild.objects.create(name="新帮会", founder=stale_member.user, is_active=True, gold_bar=9)
     GuildMember.objects.filter(pk=stale_member.pk).update(guild=new_guild, current_contribution=5_000)
 
     with pytest.raises(GuildWarehouseError, match="您不在帮会中"):
-        exchange_item(stale_member, "silver", 1_000)
+        exchange_item(stale_member, "gold_bar", 1)
 
     old_guild.refresh_from_db()
     new_guild.refresh_from_db()
     manor.refresh_from_db()
     current_member = GuildMember.objects.get(pk=stale_member.pk)
 
-    assert old_guild.silver == 2_000
-    assert new_guild.silver == 999
-    assert manor.silver == 0
+    assert old_guild.gold_bar == 3
+    assert new_guild.gold_bar == 9
     assert current_member.current_contribution == 5_000
     assert GuildExchangeLog.objects.filter(member=current_member).exists() is False
 
@@ -376,15 +364,19 @@ def test_exchange_item_uses_latest_runtime_projected_resource_cost(guild_member_
     guild, member, manor = guild_member_with_projected_resources
     monkeypatch.setattr("guilds.constants.CONTRIBUTION_RATES", {"silver": 11, "grain": 2, "gold_bar": 50})
 
-    exchange_item(member, "silver", 1_000)
+    exchange_item(member, "gold_bar", 2)
 
     guild.refresh_from_db()
     member.refresh_from_db()
-    manor.refresh_from_db()
+    gold_bar_item = InventoryItem.objects.get(
+        manor=manor,
+        template__key="gold_bar",
+        storage_location=InventoryItem.StorageLocation.WAREHOUSE,
+    )
 
-    assert guild.silver == 1_000
-    assert manor.silver == 1_000
-    assert member.current_contribution == 5_000 - 11
+    assert guild.gold_bar == 1
+    assert gold_bar_item.quantity == 2
+    assert member.current_contribution == 5_000 - 100
     assert member.daily_exchange_count == 1
 
 
@@ -394,7 +386,7 @@ def test_exchange_item_uses_latest_runtime_daily_exchange_limit(guild_member_wit
     monkeypatch.setattr("guilds.constants.DAILY_EXCHANGE_LIMIT", 0)
 
     with pytest.raises(GuildWarehouseError, match="今日兑换次数已达上限（0次）"):
-        exchange_item(member, "silver", 1_000)
+        exchange_item(member, "gold_bar", 1)
 
 
 @pytest.mark.django_db
@@ -444,29 +436,6 @@ def test_exchange_item_rejects_when_weekly_item_limit_is_exhausted(
 
 
 @pytest.mark.django_db
-def test_exchange_item_grants_projected_legacy_grain_to_member_manor(guild_member_with_projected_resources):
-    guild, member, manor = guild_member_with_projected_resources
-
-    exchange_item(member, "grain", 2_000)
-
-    guild.refresh_from_db()
-    member.refresh_from_db()
-    manor.refresh_from_db()
-
-    assert guild.grain == 2_000
-    assert manor.grain == 2_000
-    assert member.current_contribution == 5_000 - CONTRIBUTION_RATES["grain"]
-    assert member.daily_exchange_count == 1
-    assert GuildWarehouse.objects.filter(guild=guild, item_key="grain").exists() is False
-    assert GuildExchangeLog.objects.filter(
-        member=member,
-        item_key="grain",
-        quantity=2_000,
-        contribution_cost=1,
-    ).exists()
-
-
-@pytest.mark.django_db
 def test_exchange_item_grants_projected_legacy_gold_bar_to_member_inventory(guild_member_with_projected_resources):
     guild, member, manor = guild_member_with_projected_resources
 
@@ -486,31 +455,6 @@ def test_exchange_item_grants_projected_legacy_gold_bar_to_member_inventory(guil
     assert member.daily_exchange_count == 1
     assert GuildWarehouse.objects.filter(guild=guild, item_key="gold_bar").exists() is False
     assert GuildExchangeLog.objects.filter(member=member, item_key="gold_bar", quantity=2).exists()
-
-
-@pytest.mark.django_db
-def test_exchange_item_grants_real_warehouse_grain_to_member_manor(guild_member_with_real_warehouse_resources):
-    guild, member, manor = guild_member_with_real_warehouse_resources
-
-    exchange_item(member, "grain", 2_000)
-
-    guild.refresh_from_db()
-    member.refresh_from_db()
-    manor.refresh_from_db()
-    grain_row = GuildWarehouse.objects.get(guild=guild, item_key="grain")
-
-    assert guild.grain == 0
-    assert grain_row.quantity == 2_000
-    assert grain_row.total_exchanged == 2_000
-    assert manor.grain == 2_000
-    assert member.current_contribution == 4_999
-    assert member.daily_exchange_count == 1
-    assert GuildExchangeLog.objects.filter(
-        member=member,
-        item_key="grain",
-        quantity=2_000,
-        contribution_cost=1,
-    ).exists()
 
 
 @pytest.mark.django_db

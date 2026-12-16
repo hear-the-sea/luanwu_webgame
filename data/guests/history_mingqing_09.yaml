@@ -10,10 +10,10 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 17
-      intellect: 50
-      defense: 19
-      agility: 14
+      force: 11
+      intellect: 53
+      defense: 20
+      agility: 16
   green:
   - key: hist_mingqing_0412
     name: 乌思道

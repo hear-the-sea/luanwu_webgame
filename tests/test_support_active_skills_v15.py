@@ -120,9 +120,10 @@ def _make_guest(
 
 
 def test_v15_version_registry_and_legacy_v14_replay_isolation():
-    assert CURRENT_BATTLE_ENGINE_VERSION == "16"
+    assert CURRENT_BATTLE_ENGINE_VERSION == "17"
     assert "15" in SUPPORT_ACTIVE_SKILLS_V15_ENGINE_VERSIONS
     assert "16" in SUPPORT_ACTIVE_SKILLS_V15_ENGINE_VERSIONS
+    assert "17" in SUPPORT_ACTIVE_SKILLS_V15_ENGINE_VERSIONS
     assert "14" not in SUPPORT_ACTIVE_SKILLS_V15_ENGINE_VERSIONS
 
     ceyin = _yaml_skill("ceyin_heji")
@@ -353,10 +354,20 @@ def test_ceyin_and_qizheng_trigger_in_preemptive_round_and_ceyin_keeps_stronger_
     assert guard_hi.battle_state["_ceyin_mark"]["source_guest_id"] == 11
     assert guard_hi.battle_state["_ceyin_mark"]["charges"] == 4
 
-    # 持续 2 回合（R1 施放，R2 剩余 1 回合仍在，R3 归零并清除权重）。
-    prepare_combatants_for_round([strong_caster, weak_caster], [boss, guard_hi, guard_lo], round_no=2)
+    # v15 历史规则：持续 2 回合在回合初递减（R1 施放，R2 剩余 1 回合仍在，R3 回合初归零并清除权重）。
+    prepare_combatants_for_round(
+        [strong_caster, weak_caster],
+        [boss, guard_hi, guard_lo],
+        round_no=2,
+        battle_engine_version="15",
+    )
     assert guard_hi.battle_modifiers["target_weight_multiplier"] == pytest.approx(10.0)
-    prepare_combatants_for_round([strong_caster, weak_caster], [boss, guard_hi, guard_lo], round_no=3)
+    prepare_combatants_for_round(
+        [strong_caster, weak_caster],
+        [boss, guard_hi, guard_lo],
+        round_no=3,
+        battle_engine_version="15",
+    )
     assert "target_weight_multiplier" not in guard_hi.battle_modifiers
     assert "_ceyin_mark" not in guard_hi.battle_state
 
@@ -449,6 +460,204 @@ def test_ceyin_detonation_caps_charges_skips_reactions_and_attributes_coop_damag
         ally_dps, [caster, ally_dps], [enemy], _FixedRng(0.5), round_priority=0, battle_engine_version="15"
     )
     assert not any(a.get("support_followup") for a in (ev_fifth.get("additional_attacks") or []))
+
+
+def test_ceyin_has_2_round_cooldown_and_troop_attacks_trigger_detonation():
+    ceyin = _yaml_skill("ceyin_heji")
+    fire = _yaml_skill("brahma_true_fire")
+
+    # 1. 验证 2 回合冷却：R1 施放后，R2/R3 跳过策印自动让位给同门客携带的梵天真火，R4 再次就绪。
+    caster = _make_guest(
+        "策印军师", intellect=600, luck=300, skills=[ceyin, fire], guest_id=501, owner_entry_id=8, slot=1
+    )
+    enemy = _make_guest(
+        "敌方主将",
+        side="defender",
+        attack=800,
+        defense=400,
+        intellect=300,
+        hp=120000,
+        max_hp=120000,
+        guest_id=601,
+        slot=1,
+        template_key="enemy_boss_tpl",
+        is_boss=True,
+    )
+    caster.current_round = 1
+    execute_support_active_skill(caster, ceyin, attacker_team=[caster], defender_team=[enemy])
+    assert enemy.battle_state["_ceyin_mark"]["charges"] == 4
+
+    caster.current_round = 2
+    r2_skills = trigger_skills(
+        caster,
+        _FixedRng(0.0),
+        round_priority=0,
+        battle_engine_version="17",
+        attacker_team=[caster],
+        defender_team=[enemy],
+    )
+    assert [s["key"] for s in r2_skills] == ["brahma_true_fire"]
+    caster.current_round = 3
+    r3_skills = trigger_skills(
+        caster,
+        _FixedRng(0.0),
+        round_priority=0,
+        battle_engine_version="17",
+        attacker_team=[caster],
+        defender_team=[enemy],
+    )
+    assert [s["key"] for s in r3_skills] == ["brahma_true_fire"]
+    caster.current_round = 4
+    r4_skills = trigger_skills(
+        caster,
+        _FixedRng(0.0),
+        round_priority=0,
+        battle_engine_version="17",
+        attacker_team=[caster],
+        defender_team=[enemy],
+    )
+    assert any(s["key"] == "ceyin_heji" for s in r4_skills)
+
+    # 2. 单队护院（<1000）命中带策印敌人 -> 引爆 1 层，伤害归属施印军师且不触发反伤。
+    small_troop = Combatant(
+        name="精锐刀客",
+        attack=180,
+        defense=80,
+        hp=15000,
+        max_hp=15000,
+        initial_hp=15000,
+        side="attacker",
+        rarity="gray",
+        luck=10,
+        agility=150,
+        priority=0,
+        kind="troop",
+        troop_strength=300,
+        initial_troop_strength=300,
+        unit_attack=30,
+        unit_defense=15,
+        unit_hp=50,
+        skills=[],
+        template_key="dao_ke",
+    )
+    # 2.5 历史战报回放隔离：v15 / v16 下护院命中绝不引爆策印，不消耗层数。
+    for legacy_version in ("15", "16"):
+        ev_legacy_troop = perform_attack(
+            small_troop,
+            [caster, small_troop],
+            [enemy],
+            _FixedRng(0.5),
+            round_priority=0,
+            battle_engine_version=legacy_version,
+        )
+        assert ev_legacy_troop is not None
+        assert not any(a.get("support_followup") for a in (ev_legacy_troop.get("additional_attacks") or []))
+    assert enemy.battle_state["_ceyin_mark"]["charges"] == 4
+
+    small_troop.current_round = 1
+    ev_small = perform_attack(
+        small_troop, [caster, small_troop], [enemy], _FixedRng(0.5), round_priority=0, battle_engine_version="17"
+    )
+    assert ev_small is not None
+    small_followups = [a for a in (ev_small.get("additional_attacks") or []) if a.get("support_followup")]
+    assert len(small_followups) == 1
+    assert small_followups[0]["actor"] == "策印军师"
+    assert small_followups[0]["actor_guest_id"] == 501
+    assert small_followups[0]["actor_owner_entry_id"] == 8
+    assert small_followups[0]["damage"] == int(3195 * 1.6 * (1.0 - 300.0 / 1500.0))
+    assert enemy.battle_state["_ceyin_mark"]["charges"] == 3
+
+    # 3. 满千分队护院（>=1000，分 2 段出手命中同一目标）-> 每次行动仍严格至多引爆 1 层！
+    grouped_troop = Combatant(
+        name="大队刀圣",
+        attack=240,
+        defense=120,
+        hp=60000,
+        max_hp=60000,
+        initial_hp=60000,
+        side="attacker",
+        rarity="gray",
+        luck=10,
+        agility=150,
+        priority=0,
+        kind="troop",
+        troop_strength=1200,
+        initial_troop_strength=1200,
+        unit_attack=35,
+        unit_defense=18,
+        unit_hp=50,
+        skills=[],
+        template_key="dao_sheng",
+    )
+    grouped_troop.current_round = 1
+    ev_grouped = perform_attack(
+        grouped_troop, [caster, grouped_troop], [enemy], _FixedRng(0.5), round_priority=0, battle_engine_version="17"
+    )
+    assert ev_grouped is not None
+    grouped_followups = [a for a in (ev_grouped.get("additional_attacks") or []) if a.get("support_followup")]
+    assert len(grouped_followups) == 1
+    assert enemy.battle_state["_ceyin_mark"]["charges"] == 2
+
+    # 4. 城防箭塔（kind="city_defense"）命中带策印目标绝不引爆策印。
+    tower = Combatant(
+        name="箭塔",
+        attack=800,
+        defense=100,
+        hp=10000,
+        max_hp=10000,
+        initial_hp=10000,
+        side="attacker",
+        rarity="city_defense",
+        luck=0,
+        agility=0,
+        priority=0,
+        kind="city_defense",
+        troop_strength=1,
+        initial_troop_strength=1,
+        skills=[],
+        template_key="arrow_tower",
+    )
+    tower.current_round = 1
+    ev_tower = perform_attack(
+        tower, [caster, tower], [enemy], _FixedRng(0.5), round_priority=0, battle_engine_version="17"
+    )
+    assert ev_tower is not None
+    assert not any(a.get("support_followup") for a in (ev_tower.get("additional_attacks") or []))
+    assert enemy.battle_state["_ceyin_mark"]["charges"] == 2
+
+
+@pytest.mark.django_db
+def test_migration_0369_updates_and_reverts_ceyin_skill_cooldown():
+    from importlib import import_module
+    from types import SimpleNamespace
+
+    from django.apps import apps
+    from django.db import connection
+
+    from guests.models import Skill
+
+    Skill.objects.update_or_create(
+        key="ceyin_heji",
+        defaults={
+            "name": "策印合击",
+            "rarity": "purple",
+            "kind": "active",
+            "description": "旧文案",
+            "passive_config": {"active": {"support_effect": "ceyin_heji"}},
+        },
+    )
+    mig = import_module("gameplay.migrations.0369_ceyin_heji_cooldown_and_troop_trigger")
+    schema_editor = SimpleNamespace(connection=connection)
+    mig.apply_ceyin_update(apps, schema_editor)
+
+    updated = Skill.objects.get(key="ceyin_heji")
+    assert updated.passive_config["active"]["cooldown_rounds"] == 2
+    assert "2回合冷却" in updated.description
+    assert "门客或护院攻击" in updated.description
+
+    mig.revert_ceyin_update(apps, schema_editor)
+    reverted = Skill.objects.get(key="ceyin_heji")
+    assert "cooldown_rounds" not in reverted.passive_config["active"]
 
 
 # ============ 【奇正相生】核心机制测试 ============
@@ -908,3 +1117,45 @@ def test_support_active_skill_edge_cases_dr_floor_pending_zheng_luck_zero_and_no
     strict_res = validate_guest_skills(strict_bad_doc)
     assert not strict_res.is_valid
     assert len(strict_res.errors) >= 5
+
+
+def test_ceyin_detonation_actor_defeated_reflects_caster_state_not_triggering_attacker():
+    from battle.simulation.support_followup import try_trigger_ceyin_detonation
+
+    ceyin = _yaml_skill("ceyin_heji")
+    strategist = _make_guest("施印军师", intellect=600, hp=15000, max_hp=20000, skills=[ceyin], guest_id=401, slot=1)
+    dead_trigger = _make_guest("阵亡触发者", force=500, hp=0, max_hp=20000, guest_id=402, slot=2)
+    enemy = _make_guest("敌方武核", side="defender", hp=20000, max_hp=20000, guest_id=403, slot=1)
+    strategist.current_round = 1
+    dead_trigger.current_round = 1
+
+    execute_support_active_skill(
+        strategist,
+        ceyin,
+        attacker_team=[strategist, dead_trigger],
+        defender_team=[enemy],
+    )
+    detonation = try_trigger_ceyin_detonation(
+        dead_trigger,
+        [enemy],
+        _FixedRng(0.5),
+        attacker_team=[strategist, dead_trigger],
+        defender_team=[enemy],
+        battle_engine_version="17",
+    )
+    assert detonation is not None
+    assert detonation["actor"] == "施印军师"
+    assert detonation["actor_defeated"] is False
+
+    # 若施法军师已阵亡，则引爆战报如实标记 actor_defeated=True
+    strategist.hp = 0
+    detonation_dead_caster = try_trigger_ceyin_detonation(
+        dead_trigger,
+        [enemy],
+        _FixedRng(0.5),
+        attacker_team=[strategist, dead_trigger],
+        defender_team=[enemy],
+        battle_engine_version="17",
+    )
+    assert detonation_dead_caster is not None
+    assert detonation_dead_caster["actor_defeated"] is True

@@ -273,6 +273,7 @@ def dispatch_locked(
     opening = npc_opening_profile(season, snapshots, 1, run_result["npc_level"])
     if opening:
         run_result["npc_opening"] = opening
+    from ..march_order import get_march_order_time_multiplier
     from ..technology import get_march_speed_bonus
 
     minimum_travel = scale_duration(exp["minimum_travel_seconds"], minimum=1)
@@ -284,6 +285,8 @@ def dispatch_locked(
             guests,
             loadout,
             march_speed_bonus=get_march_speed_bonus(member.manor),
+            # 行军令仅加速个人出征，联军集结（rally）按集结协同节奏行军，不叠加个人行军令。
+            march_time_multiplier=1.0 if rally is not None else get_march_order_time_multiplier(manor, now=now),
         ),
     )
     if mode == "transport":

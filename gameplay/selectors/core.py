@@ -15,8 +15,10 @@ from gameplay.services.manor.core import (
     get_rename_card_count,
 )
 from gameplay.services.manor.prestige import get_prestige_progress
+from gameplay.services.raid.relocation import get_relocation_status
 from gameplay.services.ranking import get_ranking_with_player_context
 from gameplay.services.technology import get_tech_bonus_from_levels
+from gameplay.services.upgrade_speedup import get_upgrade_speedup_state
 from guests.models import GuestStatus
 
 
@@ -93,6 +95,7 @@ def get_dashboard_context(manor: Any, *, category: str) -> dict[str, Any]:
             building_cost_reduction=building_cost_reduction,
         ),
         "resource_labels": dict(ResourceType.choices),
+        "upgrade_speedup": get_upgrade_speedup_state(manor),
     }
     if normalized_category == BuildingCategory.SPECIAL:
         context["xiaoyao_occupied"] = manor.guests.filter(status=GuestStatus.VACATION).count()
@@ -102,6 +105,7 @@ def get_dashboard_context(manor: Any, *, category: str) -> dict[str, Any]:
 def get_settings_page_context(manor: Any) -> dict[str, Any]:
     return {
         "rename_card_count": get_rename_card_count(manor),
+        **get_relocation_status(manor),
     }
 
 

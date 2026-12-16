@@ -48,6 +48,17 @@
                 </form>
                 {% endfor %}
             </div>
+            {% if candidate_count > 0 and candidates_expire_at %}
+            <span class="text-xs text-text-muted">
+                候选保留剩余：
+                <span class="countdown"
+                      data-countdown="{{ candidates_expire_at|date:'c' }}"
+                      data-refresh="1"
+                      data-refresh-url="{% url 'gameplay:refresh_recruitment_hall_api' %}"
+                      data-refresh-method="post"
+                      data-complete-text="已过期，正在刷新">计算中</span>
+            </span>
+            {% endif %}
         </div>
         {% endif %}
 

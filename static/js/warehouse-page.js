@@ -40,7 +40,7 @@
     },
     rarity_upgrade: {
       title: "选择要升阶的门客",
-      hint: "升阶后门客将重置为1级，自动卸下装备，技能将被清空，并重置洗髓丹等计数；具体目标品质由当前道具决定。",
+      hint: "升阶后门客将重置为1级，自动卸下装备，非专属技能将被清空（专属技能保留或同步进阶），并重置洗髓丹等计数；具体目标品质由当前道具决定。",
       confirmText: "确认升阶",
       listId: "guest-list-rarity-upgrade",
     },
@@ -71,12 +71,31 @@
     return Promise.resolve();
   };
 
-  const showSuccessDialog = (message) => {
+  const showSuccessDialog = (message, title = "") => {
     if (window.gameDialog?.success) {
+      if (title) {
+        return window.gameDialog.success(message, { title });
+      }
       return window.gameDialog.success(message);
     }
-    window.alert(message);
+    window.alert(title ? `【${title}】\n${message}` : message);
     return Promise.resolve();
+  };
+
+  const showSuccessDialogs = async (data) => {
+    if (data.message) {
+      await showSuccessDialog(data.message);
+    }
+    if (!Array.isArray(data.extra_messages)) {
+      return;
+    }
+    for (const item of data.extra_messages) {
+      if (typeof item === "string" && item.trim()) {
+        await showSuccessDialog(item);
+      } else if (item && typeof item === "object" && typeof item.message === "string" && item.message.trim()) {
+        await showSuccessDialog(item.message, typeof item.title === "string" ? item.title.trim() : "");
+      }
+    }
   };
 
   const confirmWarehouseUseForm = async (form) => {
@@ -85,11 +104,15 @@
     }
     const statusSummary = form.dataset.worldUniqueStatusSummary;
     const guestName = form.dataset.worldUniqueGuestName || "该门客";
+    const extraNotice = form.dataset.worldUniqueExtraNotice;
     const requiredItemsSummary = form.dataset.requiredItemsSummary;
     const configuredConfirmText = form.dataset.confirmText;
     const headerLines = [];
     if (statusSummary) {
       headerLines.push(`${guestName}当前状态：${statusSummary}`);
+    }
+    if (extraNotice) {
+      headerLines.push(extraNotice);
     }
     if (requiredItemsSummary) {
       headerLines.push(`所需材料：${requiredItemsSummary}`);
@@ -231,10 +254,18 @@
     }
 
     const sourceRarity = triggerElement?.dataset?.rarityUpgradeSourceRarity || "";
+    const sourceKeys = String(triggerElement?.dataset?.rarityUpgradeSourceKeys || "")
+      .split(",")
+      .map((key) => key.trim())
+      .filter(Boolean);
+    const hasSourceKeys = sourceKeys.length > 0;
     let availableCount = 0;
     list.querySelectorAll(".tw-guest-option").forEach((option) => {
-      const isVisible = !sourceRarity || option.dataset.guestRarity === sourceRarity;
-      const blockReason = sourceRarity ? option.dataset.rarityUpgradeBlockReason || "" : "";
+      const guestTemplateKey = option.dataset.guestTemplateKey || "";
+      const isVisible = hasSourceKeys
+        ? sourceKeys.includes(guestTemplateKey)
+        : !sourceRarity || option.dataset.guestRarity === sourceRarity;
+      const blockReason = !hasSourceKeys && sourceRarity ? option.dataset.rarityUpgradeBlockReason || "" : "";
       option.style.display = isVisible ? "" : "none";
       option.disabled = Boolean(blockReason);
       option.classList.remove("selected");
@@ -611,15 +642,11 @@
         if (data.in_place_update === true) {
           applyInPlaceWarehouseUpdate(form, data);
           restoreButtons();
-          if (data.message) {
-            await showSuccessDialog(data.message);
-          }
+          await showSuccessDialogs(data);
           return;
         }
         saveScrollPosition();
-        if (data.message) {
-          await showSuccessDialog(data.message);
-        }
+        await showSuccessDialogs(data);
         window.location.reload();
         return;
       }

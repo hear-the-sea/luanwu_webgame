@@ -41,7 +41,8 @@
             <div id="tab-guild" class="mission-tab-content{% if active_tab == 'guild' %} active{% endif %}"{% if active_tab != 'guild' %} style="display: none;"{% endif %}>
                 <div class="p-4">
                     <p class="tw-muted mb-3">
-                        加入帮会后可参与，每周最多 10 次，初、中、高级共享次数。
+                        加入帮会后可参与，仅限派遣门客（不带护院），每周最多 10 次（初、中、高级共享）。
+                        胜利后资源归入帮会，个人获得帮会贡献。
                         {% if guild_personal_mission_status.has_guild %}
                             当前帮会：{{ guild_personal_mission_status.guild_name }}；本周已参与 {{ guild_personal_mission_status.used }} / {{ guild_personal_mission_status.limit }} 次。
                         {% else %}
@@ -76,7 +77,7 @@
                                 </td>
                                 <td class="tw-mission-meta-col text-center">
                                     <span class="tw-chip">
-                                        {% if mission.is_defense %}防守{% elif mission.guest_only %}门客{% else %}护院{% endif %}
+                                        {% if mission.difficulty == 'junior' %}初级 · {% elif mission.difficulty == 'intermediate' %}中级 · {% elif mission.difficulty == 'advanced' %}高级 · {% endif %}{% if mission.is_defense %}防守{% elif mission.guest_only %}门客{% else %}护院{% endif %}
                                     </span>
                                 </td>
                                 <td class="tw-mission-meta-col text-center">
@@ -119,7 +120,7 @@
                 <span class="tw-chip">今日剩余 {{ selected_remaining }} / {{ selected_daily_limit }}</span>
                 {% endif %}
                 <span class="tw-chip">
-                    {% if selected_is_guild_mission %}个人帮会任务{% elif selected_mission.is_defense %}防守任务{% elif selected_mission.guest_only %}门客任务{% else %}护院任务{% endif %}
+                    {% if selected_is_guild_mission %}{% if selected_mission.difficulty == 'junior' %}初级 · {% elif selected_mission.difficulty == 'intermediate' %}中级 · {% elif selected_mission.difficulty == 'advanced' %}高级 · {% endif %}个人帮会任务{% elif selected_mission.is_defense %}防守任务{% elif selected_mission.guest_only %}门客任务{% else %}护院任务{% endif %}
                 </span>
                 {% if not selected_is_guild_mission %}
                 {% if mission_card_daily_limit > 0 %}
@@ -156,12 +157,12 @@
                 <div class="task-info tw-task-detail-stack">
                     <section class="tw-task-detail-section">
                         <h5 class="text-text-primary text-lg font-bold mb-3">任务简介</h5>
-                        <p class="tw-muted mb-0">{% if qiannv %}{{ selected_mission.description|linebreaksbr }}{% else %}{{ selected_mission.description }}{% endif %}</p>
+                        <p class="tw-muted mb-0">{% if qiannv or selected_is_guild_mission %}{{ selected_mission.description|linebreaksbr }}{% else %}{{ selected_mission.description }}{% endif %}</p>
                     </section>
                     {% if selected_is_guild_mission %}
                     <section class="tw-task-detail-section">
                         <h5 class="text-text-primary text-lg font-bold mb-2">帮会结算</h5>
-                        <p class="tw-muted mb-0">胜利后银两、粮食与概率获得的红宝石直接进入发起时的帮会仓库；你获得对应帮会贡献。失败或撤退也会消耗本周参与次数。</p>
+                        <p class="tw-muted mb-0">胜利后银两计入发起时的帮会资金，粮食与概率获得的红宝石存入帮会仓库；你获得对应帮会贡献。失败或撤退也会消耗本周参与次数。</p>
                     </section>
                     {% endif %}
                     <section class="tw-task-detail-section">

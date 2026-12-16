@@ -688,10 +688,10 @@ heroes:
     - 3
     - 6
     attribute_weights:
-      force: 40
-      intellect: 18
-      defense: 22
-      agility: 20
+      force: 43
+      intellect: 13
+      defense: 23
+      agility: 21
   - key: hero_shuihu_0107
     name: 李忠
     avatar: pig_wu_male7.png
@@ -733,10 +733,10 @@ heroes:
     - 3
     - 7
     attribute_weights:
-      force: 22
-      intellect: 46
-      defense: 22
-      agility: 10
+      force: 13
+      intellect: 51
+      defense: 24
+      agility: 12
   - key: hero_shuihu_0110
     name: 杜兴
     avatar: monkey/其他随机角色/文138_男.png
@@ -748,10 +748,10 @@ heroes:
     - 3
     - 7
     attribute_weights:
-      force: 16
-      intellect: 52
-      defense: 18
-      agility: 14
+      force: 12
+      intellect: 54
+      defense: 19
+      agility: 15
   - key: hero_shuihu_0111
     name: 邹渊
     avatar: pig/武086.png
@@ -793,10 +793,10 @@ heroes:
     - 4
     - 7
     attribute_weights:
-      force: 16
-      intellect: 54
-      defense: 16
-      agility: 14
+      force: 12
+      intellect: 56
+      defense: 17
+      agility: 15
   - key: hero_shuihu_0114
     name: 朱富
     avatar: monkey_wen_male4.png
@@ -853,10 +853,10 @@ heroes:
     - 3
     - 6
     attribute_weights:
-      force: 18
-      intellect: 48
-      defense: 20
-      agility: 14
+      force: 12
+      intellect: 52
+      defense: 21
+      agility: 15
   - key: hero_shuihu_0118
     name: 李云
     avatar: pig/武049.png
@@ -1123,10 +1123,10 @@ heroes:
     - 4
     - 7
     attribute_weights:
-      force: 48
-      intellect: 16
-      defense: 22
-      agility: 14
+      force: 50
+      intellect: 12
+      defense: 23
+      agility: 15
   - key: hero_shuihu_0145
     name: 王庆
     avatar: pig/武007.png
@@ -1138,10 +1138,10 @@ heroes:
     - 4
     - 7
     attribute_weights:
-      force: 36
-      intellect: 28
-      defense: 20
-      agility: 16
+      force: 43
+      intellect: 12
+      defense: 23
+      agility: 22
   blue:
   - key: hero_ilrock_04838
     name: 穆弘
@@ -1491,8 +1491,8 @@ heroes:
     - 6
     - 9
     attribute_weights:
-      force: 50
-      intellect: 16
+      force: 52
+      intellect: 14
       defense: 20
       agility: 14
   - key: hero_shuihu_0133
@@ -1596,10 +1596,10 @@ heroes:
     - 6
     - 9
     attribute_weights:
-      force: 46
-      intellect: 22
-      defense: 22
-      agility: 10
+      force: 50
+      intellect: 14
+      defense: 24
+      agility: 12
   - key: hero_ilrock_04842
     name: 张横
     avatar: pig/武073.png
@@ -1840,10 +1840,10 @@ heroes:
     - 6
     - 11
     attribute_weights:
-      force: 22
-      intellect: 50
-      defense: 18
-      agility: 10
+      force: 26
+      intellect: 34
+      defense: 24
+      agility: 16
   - key: hero_ilrock_04836
     name: 李逵
     avatar: pig/武047.png

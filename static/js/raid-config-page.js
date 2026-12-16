@@ -72,7 +72,8 @@
     const summaryTroops = form.querySelector("[data-raid-summary-troops]");
     const troopCapacity = form.querySelector("[data-raid-troop-capacity]");
     const capacityStatus = form.querySelector("[data-raid-capacity-status]");
-    const intelTravel = form.querySelector("[data-raid-intel-travel]");
+    const intelTravel =
+      form.querySelector("[data-raid-intel-travel]") || currentDocument.querySelector("[data-raid-intel-travel]");
     const summaryArrival = form.querySelector("[data-raid-summary-arrival]");
     const summaryReturn = form.querySelector("[data-raid-summary-return]");
     const submitBtn = form.querySelector("[data-raid-submit]");

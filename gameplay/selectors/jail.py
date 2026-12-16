@@ -25,7 +25,6 @@ from gameplay.services.jail_persuasion.profiles import (
     load_jail_persuasion_profiles,
     render_copy,
 )
-from guests.constants import QIANNV_GUEST_KEYS
 from guests.models import Guest, GuestStatus
 from guests.query_utils import guest_template_rarity_rank_case
 
@@ -271,7 +270,7 @@ def build_prisoner_state(
         }
         for log in recent_logs
     ]
-    return_only = prisoner.guest_template.key in QIANNV_GUEST_KEYS
+    return_only = False
     offers: dict[str, dict[str, Any]] = {}
     for mode in RECRUITMENT_MODES:
         offer = recruitment_offer(prisoner, mode)

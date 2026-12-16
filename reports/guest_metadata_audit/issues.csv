@@ -47,16 +47,25 @@ warning,short_flavor,18,history_xianqin_10.yaml,green,hist_xianqin_0488,赇伯,"
 warning,short_flavor,18,history_xianqin_10.yaml,green,hist_xianqin_0500,孔婴齐,"Flavor too short (45 chars, requires >= 70)."
 warning,short_flavor,18,history_xianqin_10.yaml,green,hist_xianqin_0515,孟公期,"Flavor too short (36 chars, requires >= 70)."
 warning,short_flavor,18,huangyi.yaml,green,hero_susu,素素,"Flavor too short (87 chars, requires >= 100)."
-warning,short_flavor,19,huangyi.yaml,orange,hero_ling_donglai,令东来,"Flavor too short (99 chars, requires >= 100)."
 warning,short_flavor,19,huangyi.yaml,blue,hero_shen_luoyan,沈落雁,"Flavor too short (95 chars, requires >= 100)."
 warning,short_flavor,19,huangyi.yaml,blue,hero_teng_yi,滕翼,"Flavor too short (98 chars, requires >= 100)."
 warning,source_hint_mismatch,20,jinyong.yaml,blue,hero_jinyong_0289,袁士霄,"Source text '他的传授' does not match expected hints ('金庸',)."
 warning,source_hint_mismatch,20,jinyong.yaml,blue,hero_zhu_chuo,朱媺娖,"Source text '己的感情' does not match expected hints ('金庸',)."
 warning,short_flavor,21,jinyong.yaml,blue,hero_jinyong_0243,苗若兰,"Flavor too short (65 chars, requires >= 100)."
+warning,short_flavor,22,qiannv_youhun.yaml,orange,task_qn_black,黑山老妖,"Flavor too short (32 chars, requires >= 100)."
+warning,short_flavor,22,qiannv_youhun.yaml,purple,task_qn_green,小青,"Flavor too short (30 chars, requires >= 100)."
+warning,short_flavor,22,qiannv_youhun.yaml,purple,task_qn_guard,黑山鬼将,"Flavor too short (26 chars, requires >= 100)."
+warning,short_flavor,22,qiannv_youhun.yaml,orange,task_qn_judge,迎亲判官,"Flavor too short (24 chars, requires >= 100)."
+warning,short_flavor,22,qiannv_youhun.yaml,orange,task_qn_tree,树妖姥姥,"Flavor too short (33 chars, requires >= 100)."
 warning,short_flavor,22,sanguoyanyi.yaml,green,hero_sgyy_0137,韩瑛,"Flavor too short (99 chars, requires >= 100)."
 warning,short_flavor,22,sanguoyanyi.yaml,green,hero_sgyy_0142,崔谅,"Flavor too short (99 chars, requires >= 100)."
 warning,short_flavor,22,sanguoyanyi.yaml,green,hero_sgyy_0143,杨陵,"Flavor too short (98 chars, requires >= 100)."
 warning,short_flavor,22,sanguoyanyi.yaml,green,hero_sgyy_0147,管亥,"Flavor too short (99 chars, requires >= 100)."
+warning,short_flavor,22,sengoku.yaml,purple,task_sengoku_mori_motonari,毛利元就,"Flavor too short (38 chars, requires >= 100)."
+warning,short_flavor,22,sengoku.yaml,orange,task_sengoku_oda_nobunaga,织田信长,"Flavor too short (62 chars, requires >= 100)."
+warning,short_flavor,22,sengoku.yaml,purple,task_sengoku_sanada_yukimura,真田幸村,"Flavor too short (44 chars, requires >= 100)."
+warning,short_flavor,22,sengoku.yaml,purple,task_sengoku_takeda_shingen,武田信玄,"Flavor too short (46 chars, requires >= 100)."
+warning,short_flavor,22,sengoku.yaml,purple,task_sengoku_uesugi_kenshin,上杉谦信,"Flavor too short (47 chars, requires >= 100)."
 error,missing_flavor,23,special.yaml,purple,arena_gl_top_five_flags_elite_front,五行旗精锐,Flavor text is empty.
 warning,missing_source_text,23,special.yaml,purple,arena_gl_top_five_flags_elite_front,五行旗精锐,Flavor text misses explicit source clause (e.g. 出自...).
 error,missing_flavor,23,special.yaml,purple,arena_gl_top_five_flags_elite_rear,五行旗精锐,Flavor text is empty.
@@ -111,20 +120,10 @@ error,missing_flavor,23,special.yaml,blue,guild_wulinzhai_torch_archer,乌鳞火
 warning,missing_source_text,23,special.yaml,blue,guild_wulinzhai_torch_archer,乌鳞火把弓手,Flavor text misses explicit source clause (e.g. 出自...).
 error,missing_flavor,23,special.yaml,purple,guild_wulinzhai_zhai_zhu,乌鳞寨寨主,Flavor text is empty.
 warning,missing_source_text,23,special.yaml,purple,guild_wulinzhai_zhai_zhu,乌鳞寨寨主,Flavor text misses explicit source clause (e.g. 出自...).
-warning,missing_source_text,23,special.yaml,orange,task_baimenlou_chengong,陈宫,Flavor text misses explicit source clause (e.g. 出自...).
-warning,short_flavor,23,special.yaml,orange,task_baimenlou_chengong,陈宫,"Flavor too short (90 chars, requires >= 100)."
-warning,missing_source_text,23,special.yaml,orange,task_baimenlou_gaoshun,高顺,Flavor text misses explicit source clause (e.g. 出自...).
-warning,short_flavor,23,special.yaml,orange,task_baimenlou_gaoshun,高顺,"Flavor too short (92 chars, requires >= 100)."
 warning,missing_source_text,23,special.yaml,orange,task_baimenlou_lvbu,吕布,Flavor text misses explicit source clause (e.g. 出自...).
 warning,short_flavor,23,special.yaml,orange,task_baimenlou_lvbu,吕布,"Flavor too short (93 chars, requires >= 100)."
-warning,missing_source_text,23,special.yaml,orange,task_baimenlou_zangba,臧霸,Flavor text misses explicit source clause (e.g. 出自...).
-warning,short_flavor,23,special.yaml,orange,task_baimenlou_zangba,臧霸,"Flavor too short (89 chars, requires >= 100)."
-warning,missing_source_text,23,special.yaml,orange,task_baimenlou_zhangliao,张辽,Flavor text misses explicit source clause (e.g. 出自...).
-warning,short_flavor,23,special.yaml,orange,task_baimenlou_zhangliao,张辽,"Flavor too short (87 chars, requires >= 100)."
 warning,missing_source_text,23,special.yaml,orange,task_barbarian_chanyu,单于,Flavor text misses explicit source clause (e.g. 出自...).
 warning,short_flavor,23,special.yaml,orange,task_barbarian_chanyu,单于,"Flavor too short (91 chars, requires >= 100)."
-error,missing_flavor,23,special.yaml,red,task_barbarian_vanguard,蛮族先锋统领,Flavor text is empty.
-warning,missing_source_text,23,special.yaml,red,task_barbarian_vanguard,蛮族先锋统领,Flavor text misses explicit source clause (e.g. 出自...).
 error,missing_flavor,23,special.yaml,purple,task_cellar_guard,守卫,Flavor text is empty.
 warning,missing_source_text,23,special.yaml,purple,task_cellar_guard,守卫,Flavor text misses explicit source clause (e.g. 出自...).
 error,missing_flavor,23,special.yaml,purple,task_fox_spirit_keeper,小狐仙,Flavor text is empty.
@@ -137,8 +136,6 @@ error,missing_flavor,23,special.yaml,purple,task_heaven_cave_sentinel,金甲神�
 warning,missing_source_text,23,special.yaml,purple,task_heaven_cave_sentinel,金甲神兵,Flavor text misses explicit source clause (e.g. 出自...).
 error,missing_flavor,23,special.yaml,green,task_huashan_audience_a,观众甲,Flavor text is empty.
 warning,missing_source_text,23,special.yaml,green,task_huashan_audience_a,观众甲,Flavor text misses explicit source clause (e.g. 出自...).
-warning,missing_source_text,23,special.yaml,orange,task_huashan_huang_shang,黄裳,Flavor text misses explicit source clause (e.g. 出自...).
-warning,short_flavor,23,special.yaml,orange,task_huashan_huang_shang,黄裳,"Flavor too short (95 chars, requires >= 100)."
 error,missing_flavor,23,special.yaml,green,task_huashan_jianjing,顶级贱精,Flavor text is empty.
 warning,missing_source_text,23,special.yaml,green,task_huashan_jianjing,顶级贱精,Flavor text misses explicit source clause (e.g. 出自...).
 error,missing_flavor,23,special.yaml,green,task_huashan_jianwang,贱王之王,Flavor text is empty.
@@ -167,6 +164,12 @@ error,missing_flavor,23,special.yaml,blue,task_nine_peaks_bandit,土匪,Flavor t
 warning,missing_source_text,23,special.yaml,blue,task_nine_peaks_bandit,土匪,Flavor text misses explicit source clause (e.g. 出自...).
 error,missing_flavor,23,special.yaml,green,task_orchard_wraith,孤魂野鬼,Flavor text is empty.
 warning,missing_source_text,23,special.yaml,green,task_orchard_wraith,孤魂野鬼,Flavor text misses explicit source clause (e.g. 出自...).
+warning,missing_source_text,23,special.yaml,green,task_qiuxi_quque_sili,驱鹊司吏,Flavor text misses explicit source clause (e.g. 出自...).
+warning,short_flavor,23,special.yaml,green,task_qiuxi_quque_sili,驱鹊司吏,"Flavor too short (76 chars, requires >= 100)."
+warning,missing_source_text,23,special.yaml,green,task_qiuxi_tianhe_xunzu,天河巡卒,Flavor text misses explicit source clause (e.g. 出自...).
+warning,short_flavor,23,special.yaml,green,task_qiuxi_tianhe_xunzu,天河巡卒,"Flavor too short (81 chars, requires >= 100)."
+warning,missing_source_text,23,special.yaml,green,task_qiuxi_yuzan_xiaowei,玉簪校尉,Flavor text misses explicit source clause (e.g. 出自...).
+warning,short_flavor,23,special.yaml,green,task_qiuxi_yuzan_xiaowei,玉簪校尉,"Flavor too short (79 chars, requires >= 100)."
 error,missing_flavor,23,special.yaml,blue,task_shiren_luoshixiongdi,罗氏兄弟,Flavor text is empty.
 warning,missing_source_text,23,special.yaml,blue,task_shiren_luoshixiongdi,罗氏兄弟,Flavor text misses explicit source clause (e.g. 出自...).
 error,missing_flavor,23,special.yaml,blue,task_shiren_tiezhan,铁战,Flavor text is empty.
@@ -231,6 +234,9 @@ error,missing_flavor,23,special.yaml,blue,task_wulong_bandit_chief_zuanshanbao,�
 warning,missing_source_text,23,special.yaml,blue,task_wulong_bandit_chief_zuanshanbao,钻山豹,Flavor text misses explicit source clause (e.g. 出自...).
 error,missing_flavor,23,special.yaml,blue,task_wulong_bandit_chief_zuoshandiao,座山雕,Flavor text is empty.
 warning,missing_source_text,23,special.yaml,blue,task_wulong_bandit_chief_zuoshandiao,座山雕,Flavor text misses explicit source clause (e.g. 出自...).
+warning,missing_source_text,23,special.yaml,green,task_yingxiong_huadan,花旦,Flavor text misses explicit source clause (e.g. 出自...).
+warning,missing_source_text,23,special.yaml,green,task_yingxiong_laosheng,老生,Flavor text misses explicit source clause (e.g. 出自...).
+warning,missing_source_text,23,special.yaml,green,task_yingxiong_wuchou,武丑,Flavor text misses explicit source clause (e.g. 出自...).
 warning,missing_source_text,23,special.yaml,orange,task_zhuolu_chiyou,蚩尤,Flavor text misses explicit source clause (e.g. 出自...).
 warning,short_flavor,23,special.yaml,orange,task_zhuolu_chiyou,蚩尤,"Flavor too short (89 chars, requires >= 100)."
 warning,missing_source_text,23,special.yaml,orange,task_zhuolu_fengbo,风伯,Flavor text misses explicit source clause (e.g. 出自...).
@@ -239,7 +245,17 @@ warning,missing_source_text,23,special.yaml,orange,task_zhuolu_shitieshou,食铁
 warning,short_flavor,23,special.yaml,orange,task_zhuolu_shitieshou,食铁兽,"Flavor too short (87 chars, requires >= 100)."
 warning,missing_source_text,23,special.yaml,orange,task_zhuolu_yushi,雨师,Flavor text misses explicit source clause (e.g. 出自...).
 warning,short_flavor,23,special.yaml,orange,task_zhuolu_yushi,雨师,"Flavor too short (82 chars, requires >= 100)."
-warning,short_flavor,23,suitang.yaml,blue,hero_suitang_0106,秦用,"Flavor too short (95 chars, requires >= 100)."
+warning,missing_source_text,24,special.yaml,orange,task_baimenlou_chengong,陈宫,Flavor text misses explicit source clause (e.g. 出自...).
+warning,short_flavor,24,special.yaml,orange,task_baimenlou_chengong,陈宫,"Flavor too short (90 chars, requires >= 100)."
+warning,missing_source_text,24,special.yaml,orange,task_baimenlou_gaoshun,高顺,Flavor text misses explicit source clause (e.g. 出自...).
+warning,short_flavor,24,special.yaml,orange,task_baimenlou_gaoshun,高顺,"Flavor too short (92 chars, requires >= 100)."
+warning,missing_source_text,24,special.yaml,orange,task_baimenlou_zangba,臧霸,Flavor text misses explicit source clause (e.g. 出自...).
+warning,short_flavor,24,special.yaml,orange,task_baimenlou_zangba,臧霸,"Flavor too short (89 chars, requires >= 100)."
+warning,missing_source_text,24,special.yaml,orange,task_baimenlou_zhangliao,张辽,Flavor text misses explicit source clause (e.g. 出自...).
+warning,short_flavor,24,special.yaml,orange,task_baimenlou_zhangliao,张辽,"Flavor too short (87 chars, requires >= 100)."
+warning,missing_source_text,24,special.yaml,orange,task_huashan_huang_shang,黄裳,Flavor text misses explicit source clause (e.g. 出自...).
+warning,short_flavor,24,special.yaml,orange,task_huashan_huang_shang,黄裳,"Flavor too short (95 chars, requires >= 100)."
+warning,short_flavor,24,suitang.yaml,blue,hero_suitang_0106,秦用,"Flavor too short (95 chars, requires >= 100)."
 warning,short_flavor,24,surname_li.yaml,orange,task_surname_li_elai,恶来,"Flavor too short (45 chars, requires >= 100)."
 warning,short_flavor,24,wenruian.yaml,green,hero_wenruian_0118,高风亮,"Flavor too short (99 chars, requires >= 100)."
 warning,short_flavor,24,wenruian.yaml,green,hero_wenruian_0122,屈寒山,"Flavor too short (98 chars, requires >= 100)."

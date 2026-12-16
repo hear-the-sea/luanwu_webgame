@@ -28,6 +28,8 @@ def request_raid_retreat(
             raise RaidRetreatStateError("ended")
         if locked_run.is_retreating:
             raise RaidRetreatStateError("retreating")
+        if locked_run.battle_at is not None and locked_run.battle_at <= now:
+            raise RaidRetreatStateError("ended")
 
         retreat_schedule = TravelTimeline.from_activity(locked_run).retreat_schedule(now=now)
         locked_run.is_retreating = True
@@ -51,7 +53,7 @@ def finalize_raid_retreat(
 
     now = now or timezone.now()
 
-    guests = list(run.guests.select_for_update())
+    guests = list(run.guests.select_for_update().order_by("id"))
     persist_guest_status_transitions(
         guests_available_after_raid(guests, run_id=run.pk),
         GuestStatus.IDLE,
@@ -68,9 +70,11 @@ def finalize_raid_retreat(
 
 
 def can_raid_retreat(run: Any, *, marching_status: Any, now: Any = None) -> bool:
-    del now
     if run.status != marching_status:
         return False
     if run.is_retreating:
+        return False
+    battle_at = getattr(run, "battle_at", None)
+    if battle_at is not None and battle_at <= (now or timezone.now()):
         return False
     return True

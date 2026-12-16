@@ -9,7 +9,6 @@ from core.exceptions import JailError
 from core.utils.db_locks import self_lock_targets
 from gameplay.models import JailInteractionLog, JailPrisoner, Manor
 from gameplay.services.jail_expiration import release_expired_prisoner_if_needed
-from guests.constants import QIANNV_GUEST_KEYS
 
 from .profiles import METHOD_ORDER, clamp, load_jail_persuasion_profiles, render_copy
 
@@ -108,8 +107,6 @@ def _resolve_milestone(manor: Manor, prisoner_id: int, *, choice: str) -> Milest
         raise JailError("囚徒不存在或已处理")
     if release_expired_prisoner_if_needed(prisoner):
         return None
-    if prisoner.guest_template.key in QIANNV_GUEST_KEYS:
-        raise JailError("倩女幽魂剧情门客不可招降")
     event = pending_milestone(prisoner)
     if event is None:
         raise JailError("当前没有待处理的归心事件")

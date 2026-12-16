@@ -346,6 +346,8 @@ class BotRuntimeRoutingState(models.Model):
     revision = models.PositiveBigIntegerField("修订号", default=0)
     last_hourly_safety_window_end_at = models.DateTimeField("最近小时安全窗口", null=True, blank=True)
     last_daily_safety_window_end_at = models.DateTimeField("最近日安全窗口", null=True, blank=True)
+    last_planned_restart_started_at = models.DateTimeField("最近计划重启开始时间", null=True, blank=True)
+    last_planned_restart_ended_at = models.DateTimeField("最近计划重启结束时间", null=True, blank=True)
     last_pause_window_id = models.CharField("最近暂停窗口 ID", max_length=128, default="", blank=True)
     pause_reason = models.TextField("暂停原因", default="", blank=True)
     paused_from_maintenance_mode = models.CharField(
@@ -938,3 +940,90 @@ class BotBackfillDemand(models.Model):
 
     def __str__(self) -> str:
         return f"{self.region}:{self.prestige_band} needs {self.needed}"
+
+
+class BotRetaliationPlan(models.Model):
+    """虚拟玩家针对频繁打劫行为的反制踢馆计划与冷却记录。"""
+
+    class Status(models.TextChoices):
+        SCHEDULED = "scheduled", "已排期"
+        SCOUTING = "scouting", "侦察中"
+        MARCHING = "marching", "行军中"
+        COMPLETED = "completed", "已完成"
+        CANCELLED = "cancelled", "已取消"
+
+    class BehaviorMode(models.TextChoices):
+        SCOUT_THEN_RAID = "scout_then_raid", "侦察后踢馆"
+        DIRECT_RAID = "direct_raid", "直接踢馆"
+        SCOUT_ONLY = "scout_only", "仅试探侦察"
+
+    target_manor = models.ForeignKey(
+        "gameplay.Manor",
+        on_delete=models.CASCADE,
+        related_name="bot_retaliation_plans",
+        verbose_name="目标真实庄园",
+    )
+    attacker_manor = models.ForeignKey(
+        "gameplay.Manor",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="bot_outbound_retaliation_plans",
+        verbose_name="执行反制虚拟庄园",
+    )
+    trigger_raid_run = models.ForeignKey(
+        "gameplay.RaidRun",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="triggered_bot_retaliation_plans",
+        verbose_name="触发反制的踢馆记录",
+    )
+    status = models.CharField(
+        "状态",
+        max_length=16,
+        choices=Status.choices,
+        default=Status.SCHEDULED,
+    )
+    behavior_mode = models.CharField(
+        "行为模式",
+        max_length=24,
+        choices=BehaviorMode.choices,
+        default=BehaviorMode.SCOUT_THEN_RAID,
+    )
+    provocation_score = models.FloatField("触发时挑衅度", default=0.0)
+    scheduled_action_at = models.DateTimeField("计划执行时间")
+    cooldown_until = models.DateTimeField("反制冷却截止时间", null=True, blank=True)
+    scout_record = models.ForeignKey(
+        "gameplay.ScoutRecord",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="bot_retaliation_plans",
+        verbose_name="关联侦察记录",
+    )
+    raid_run = models.ForeignKey(
+        "gameplay.RaidRun",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="bot_retaliation_plans",
+        verbose_name="关联反制踢馆",
+    )
+    estimated_win_rate = models.FloatField("沙盘预估攻方胜率", null=True, blank=True)
+    cancel_reason = models.CharField("取消或结束原因", max_length=64, blank=True, default="")
+    created_at = models.DateTimeField("创建时间", auto_now_add=True)
+    updated_at = models.DateTimeField("更新时间", auto_now=True)
+
+    class Meta:
+        verbose_name = "虚拟玩家反制踢馆计划"
+        verbose_name_plural = "虚拟玩家反制踢馆计划"
+        ordering = ["-created_at"]
+        indexes = [
+            models.Index(fields=["status", "scheduled_action_at"], name="bot_retal_status_due_idx"),
+            models.Index(fields=["target_manor", "status"], name="bot_retal_target_status_idx"),
+            models.Index(fields=["target_manor", "cooldown_until"], name="bot_retal_target_cd_idx"),
+        ]
+
+    def __str__(self) -> str:
+        return f"BotRetaliationPlan#{self.pk}({self.target_manor_id}:{self.status})"

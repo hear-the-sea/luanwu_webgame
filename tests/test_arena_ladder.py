@@ -378,9 +378,9 @@ def test_daily_settlement_requires_3_wins_nonbound_and_season_soft_reset(django_
     assert next_season.status == ArenaLadderSeason.Status.ACTIVE
 
     p_win_next = ArenaLadderParticipant.objects.get(season=next_season, manor=m_win)
-    # 2200 软重置为 2200 * 0.5 = 1100（原门槛下为游侠）
+    # 2200 软重置为 2200 * 0.5 = 1100（现行校尉门槛 600~1199，落在校尉段）
     assert p_win_next.score == 1100
-    assert p_win_next.tier_key == "youxia"
+    assert p_win_next.tier_key == "xiaowei"
 
     # 赛季奖励邮件全部非绑定
     season_mail = Message.objects.filter(manor=m_win, kind=Message.Kind.REWARD).latest("id")
@@ -1068,15 +1068,15 @@ def test_ladder_promotion_shield_preserved_across_non_settlement_sync_and_0_scor
     season = get_or_create_active_ladder_season(now=now)
     with transaction.atomic():
         p = get_or_create_participant_locked(season, manor, now=now, rules=rules)
-        p.score = 1200
+        p.score = 600
         p.save(update_fields=["score"])
         sync_participant_tier_locked(season, p, allow_shield=True, rules=rules)
     p.refresh_from_db()
     assert p.tier_key == "xiaowei"
     assert p.promotion_shield_remaining == 2
 
-    # 跌破 1200 分：先模拟非结算只读/预检同步 allow_shield=False，护盾应保持 2 层且段位不变
-    p.score = 1180
+    # 跌破 600 分：先模拟非结算只读/预检同步 allow_shield=False，护盾应保持 2 层且段位不变
+    p.score = 580
     p.save(update_fields=["score"])
     with transaction.atomic():
         sync_participant_tier_locked(season, p, allow_shield=False, rules=rules)
@@ -1473,10 +1473,10 @@ def test_ladder_permanent_youxia_rookies_calibrated_and_isolated_from_auto_train
     # 初入茅庐档（q=0.08）若参与过对局，积分受分层软顶约束不会飙高
     from gameplay.services.arena.ladder_virtual import _rookie_score_ceiling_for_quantile
 
-    assert _rookie_score_ceiling_for_quantile(0.08, max_ceiling=3100) == 300
-    assert _rookie_score_ceiling_for_quantile(0.20, max_ceiling=3100) == 450
-    assert _rookie_score_ceiling_for_quantile(0.30, max_ceiling=3100) == 600
-    assert _rookie_score_ceiling_for_quantile(0.38, max_ceiling=3100) == 750
+    assert _rookie_score_ceiling_for_quantile(0.08, max_ceiling=3100) == 150
+    assert _rookie_score_ceiling_for_quantile(0.20, max_ceiling=3100) == 250
+    assert _rookie_score_ceiling_for_quantile(0.30, max_ceiling=3100) == 350
+    assert _rookie_score_ceiling_for_quantile(0.38, max_ceiling=3100) == 450
     assert _rookie_score_ceiling_for_quantile(0.46, max_ceiling=3100) == _ROOKIE_SCORE_SOFT_CEILING
 
     # 验证即使历史高段位宿敌主键更小且数量超限，按分位拉取仍能完整返回全部常驻新秀

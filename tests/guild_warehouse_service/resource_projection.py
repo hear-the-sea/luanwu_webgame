@@ -10,28 +10,24 @@ pytest_plugins = ("tests.guild_warehouse_service.support",)
 
 
 @pytest.mark.django_db
-def test_get_warehouse_items_only_projects_silver_after_resource_item_migration(guild_with_mixed_warehouse_resources):
+def test_get_warehouse_items_hides_silver_and_grain_and_keeps_gold_bar(guild_with_mixed_warehouse_resources):
     guild = guild_with_mixed_warehouse_resources
 
     payload = warehouse_service.get_warehouse_items(guild, page=1, per_page=20)
+    items_by_key = {item.item_key: item for item in payload["items"]}
 
-    projected_keys = {item.item_key for item in payload["items"] if getattr(item, "is_projected", False)}
-    assert projected_keys == {"silver"}
+    assert "silver" not in items_by_key
+    assert "grain" not in items_by_key
+    assert items_by_key["gold_bar"].display_quantity == 4
+    assert not getattr(items_by_key["gold_bar"], "is_projected", False)
 
-
-@pytest.mark.django_db
-def test_get_warehouse_items_reads_grain_and_gold_bar_from_real_rows(guild_with_mixed_warehouse_resources):
-    guild = guild_with_mixed_warehouse_resources
-
-    payload = warehouse_service.get_warehouse_items(guild, page=1, per_page=20)
-    quantities = {item.item_key: item.display_quantity for item in payload["items"]}
-
-    assert quantities["grain"] == 25
-    assert quantities["gold_bar"] == 4
+    balances = warehouse_service.get_guild_material_balances(guild)
+    assert balances["grain"] == 25
+    assert balances["gold_bar"] == 4
 
 
 @pytest.mark.django_db
-def test_get_warehouse_items_projects_legacy_grain_and_gold_bar_when_real_rows_missing(
+def test_get_warehouse_items_projects_only_legacy_gold_bar_when_real_rows_missing(
     guild_member_with_projected_resources,
 ):
     guild, _member, _manor = guild_member_with_projected_resources
@@ -39,28 +35,24 @@ def test_get_warehouse_items_projects_legacy_grain_and_gold_bar_when_real_rows_m
     payload = warehouse_service.get_warehouse_items(guild, page=1, per_page=20)
     projected_items = {item.item_key: item for item in payload["items"] if getattr(item, "is_projected", False)}
 
-    assert projected_items["silver"].display_quantity == 2_000
-    assert projected_items["grain"].display_quantity == 4_000
+    assert set(projected_items) == {"gold_bar"}
     assert projected_items["gold_bar"].display_quantity == 3
 
 
 @pytest.mark.django_db
-def test_get_warehouse_items_exposes_resource_bundle_exchange_rules(guild_member_with_projected_resources):
+def test_get_warehouse_items_exposes_gold_bar_exchange_rules_only(guild_member_with_projected_resources):
     guild, member, _manor = guild_member_with_projected_resources
 
     payload = warehouse_service.get_warehouse_items(guild, page=1, per_page=20, member=member)
     resources = {item.item_key: item for item in payload["items"] if item.item_key in {"silver", "grain", "gold_bar"}}
 
-    assert (resources["silver"].exchange_unit, resources["silver"].exchange_unit_cost) == (1_000, 1)
-    assert (resources["grain"].exchange_unit, resources["grain"].exchange_unit_cost) == (2_000, 1)
+    assert set(resources) == {"gold_bar"}
     assert (resources["gold_bar"].exchange_unit, resources["gold_bar"].exchange_unit_cost) == (
         1,
         CONTRIBUTION_RATES["gold_bar"],
     )
-    assert resources["silver"].exchange_max_quantity == 2_000
-    assert resources["grain"].exchange_max_quantity == 4_000
     assert resources["gold_bar"].exchange_max_quantity == 3
-    assert all(item.can_exchange for item in resources.values())
+    assert resources["gold_bar"].can_exchange is True
 
 
 @pytest.mark.django_db

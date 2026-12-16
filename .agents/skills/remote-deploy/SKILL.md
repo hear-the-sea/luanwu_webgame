@@ -136,9 +136,9 @@ description: >-
 remote_ssh 'set -euo pipefail; cd /root/code;
 docker compose --env-file .env.docker -f docker-compose.prod.yml -f docker-compose.redis-runtime.yml ps;
 docker inspect code-web-1 code-worker-1 code-worker_battle-1 code-worker_timer-1 code-worker_timer_scan-1 code-worker_timer_safety-1 code-worker_timer_maintenance-1 code-beat-1 --format "{{.Name}} image={{.Config.Image}} status={{.State.Status}} health={{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}} restarts={{.RestartCount}} oom={{.State.OOMKilled}}";
-docker compose --env-file .env.docker -f docker-compose.prod.yml -f docker-compose.redis-runtime.yml exec -T web python scripts/check_web_readiness.py && echo WEB_READY_OK;
+docker compose --env-file .env.docker -f docker-compose.prod.yml -f docker-compose.redis-runtime.yml exec -T web python -c "import urllib.request, scripts.check_web_readiness as r; print(urllib.request.build_opener(r.NoRedirectHandler()).open(r.build_readiness_request(), timeout=10).read().decode())" && echo WEB_READY_OK;
 curl -fsS https://luanwu.raywish.cn/health/live && echo;
-curl -fsS https://luanwu.raywish.cn/health/ready && echo;
+# 注意：生产环境启用 HEALTH_CHECK_REQUIRE_INTERNAL，公网访问 /health/ready 返回 404 属预期安全行为，就绪检查以上方容器内环回请求为准。
 docker compose --env-file .env.docker -f docker-compose.prod.yml -f docker-compose.redis-runtime.yml exec -T web python manage.py showmigrations | grep "\[ \]" || echo NO_UNAPPLIED_MIGRATIONS;
 docker compose --env-file .env.docker -f docker-compose.prod.yml -f docker-compose.redis-runtime.yml exec -T worker celery -A config inspect ping -t 10'
 ```

@@ -195,10 +195,11 @@ def _start_guild_raid_atomic(
         require_active=True,
     )
 
-    today = timezone.localdate()
+    now = timezone.now()
+    today = timezone.localdate(now)
     reset_guild_pvp_counters_if_needed(locked_guild, today=today)
     reset_guild_pvp_counters_if_needed(locked_defender, today=today)
-    can_attack, blocked_reason = can_attack_guild(attacker_guild=locked_guild, defender_guild=locked_defender)
+    can_attack, blocked_reason = can_attack_guild(attacker_guild=locked_guild, defender_guild=locked_defender, now=now)
     if not can_attack:
         raise GuildValidationError(blocked_reason or "当前不可发起帮会攻击")
 
@@ -233,7 +234,6 @@ def _start_guild_raid_atomic(
         raise GuildValidationError(str(exc)) from exc
     normalized_troops = guild_troops.deduct_guild_troops(guild=locked_guild, loadout=normalized_troops)
     travel_time = calculate_guild_raid_travel_time(locked_guild, guests, normalized_troops)
-    now = timezone.now()
     replay_metadata = current_replay_metadata()
     run = GuildRaidRun.objects.create(
         attacker_guild=locked_guild,
@@ -335,6 +335,18 @@ def _locked_raid_report_owner_user_id(run: GuildRaidRun) -> int | None:
     return run.attacker_guild.founder_id
 
 
+def _refund_defender_daily_defense_count_locked(defender_locked: Guild, *, started_at: Any) -> None:
+    """未发生实际战斗即撤退或折返时，若仍处同一统计日则返还防守方今日被攻次数。"""
+    started_date = timezone.localdate(started_at) if started_at else None
+    if (
+        started_date is not None
+        and defender_locked.pvp_defense_count_reset_at == started_date
+        and int(defender_locked.pvp_defense_count_today or 0) > 0
+    ):
+        defender_locked.pvp_defense_count_today = int(defender_locked.pvp_defense_count_today) - 1
+        defender_locked.save(update_fields=["pvp_defense_count_today"])
+
+
 def request_retreat(*, run: GuildRaidRun, operator) -> None:
     now = timezone.now()
     overdue_guild: Guild | None = None
@@ -343,7 +355,7 @@ def request_retreat(*, run: GuildRaidRun, operator) -> None:
         locked_guilds = _lock_guild_roots_for_raid_run(run.pk)
         if locked_guilds is None:
             raise GuildValidationError("帮会出征不存在")
-        attacker_locked, _defender_locked = locked_guilds
+        attacker_locked, defender_locked = locked_guilds
         lock_manage_member(guild=attacker_locked, operator=operator, permission_label="撤回帮会攻击")
         locked_run = (
             GuildRaidRun.objects.select_for_update(of=self_lock_targets())
@@ -365,6 +377,9 @@ def request_retreat(*, run: GuildRaidRun, operator) -> None:
             locked_run.blocked_reason = "主动撤回"
             locked_run.return_at = retreat_schedule.return_at
             locked_run.save(update_fields=["status", "blocked_reason", "return_at"])
+            # 主动撤回未发生实际战斗，若仍处于同一统计日则返还防守方今日被攻上限，
+            # 防止盟友小帮通过“秒出秒撤”低成本刷满目标每日 3 次被攻保护。
+            _refund_defender_daily_defense_count_locked(defender_locked, started_at=locked_run.started_at)
             schedule_guild_raid_completion(locked_run)
             return
 
@@ -484,6 +499,7 @@ def _process_guild_raid_battle_atomic(
         locked_run.blocked_reason = blocked_reason
         locked_run.return_at = retreat_schedule.return_at
         locked_run.save(update_fields=["status", "blocked_reason", "return_at"])
+        _refund_defender_daily_defense_count_locked(defender_locked, started_at=locked_run.started_at)
         schedule_guild_raid_completion(locked_run)
         return True
 

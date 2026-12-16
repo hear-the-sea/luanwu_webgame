@@ -18,7 +18,15 @@ from django.utils.decorators import method_decorator
 from django.views.decorators.http import require_POST
 from django.views.generic import TemplateView
 
-from core.exceptions import GameError, RecruitmentAlreadyInProgressError, RecruitmentDailyLimitExceededError
+from core.exceptions import (
+    GameError,
+    RecruitmentAlreadyInProgressError,
+    RecruitmentCandidateStateError,
+    RecruitmentDailyLimitExceededError,
+    RecruitmentError,
+    RecruitmentItemOwnershipError,
+    WorldUniqueGuestError,
+)
 from core.utils import is_json_request, json_error, safe_positive_int, sanitize_error_message
 from core.utils.locked_actions import (
     ActionLockSpec,
@@ -39,7 +47,7 @@ from ..services.recruitment import (
 )
 from ..services.recruitment_guests import bulk_finalize_candidates, discard_candidates, retain_candidates
 from ..services.recruitment_quota import add_recruitment_extra_attempt_with_item_cost
-from ..services.recruitment_shared import CORE_POOL_TIERS, RETAINERS_PER_CANDIDATE
+from ..services.recruitment_shared import CORE_POOL_TIERS, RETAINERS_PER_CANDIDATE, get_candidate_expiration_cutoff
 from .recruit_responses import CandidateActionOutcome, RecruitViewResolutionError
 from .recruit_responses import candidate_action_success_response as _candidate_action_success_response
 from .recruit_responses import format_duration as _format_duration
@@ -127,7 +135,17 @@ def _run_locked_recruit_action(
             manor,
             sanitize_error_message(exc),
             is_ajax=is_ajax,
-            refresh_state=isinstance(exc, (RecruitmentAlreadyInProgressError, RecruitmentDailyLimitExceededError)),
+            refresh_state=isinstance(
+                exc,
+                (
+                    RecruitmentAlreadyInProgressError,
+                    RecruitmentDailyLimitExceededError,
+                    RecruitmentError,
+                    RecruitmentItemOwnershipError,
+                    RecruitmentCandidateStateError,
+                    WorldUniqueGuestError,
+                ),
+            ),
             status=400,
             message_level="error",
         )
@@ -196,7 +214,7 @@ def _resolve_candidate_action_request(
             return None, RecruitViewResolutionError("候选门客选择有误")
         candidates = _load_selected_candidates(manor, candidate_ids)
         if not candidates:
-            return None, RecruitViewResolutionError("未找到选中的候选门客。")
+            return None, RecruitViewResolutionError("未找到选中的候选门客。", refresh_state=True)
         action = _normalize_candidate_action(raw_action)
         if action is None:
             return None, RecruitViewResolutionError("操作类型无效")
@@ -206,7 +224,7 @@ def _resolve_candidate_action_request(
             return None, RecruitViewResolutionError("操作类型无效")
         candidates = list(RecruitmentCandidate.objects.filter(manor=manor).order_by("id"))
         if not candidates:
-            return None, RecruitViewResolutionError("当前没有可操作的候选门客。")
+            return None, RecruitViewResolutionError("当前没有可操作的候选门客。", refresh_state=True)
 
     return (
         _CandidateActionRequest(
@@ -407,11 +425,16 @@ def use_magnifying_glass_view(request: HttpRequest) -> HttpResponse:
                 is_ajax=is_ajax,
                 use_cache=False,
             )
+        has_active_candidates = RecruitmentCandidate.objects.filter(
+            manor=manor,
+            created_at__gt=get_candidate_expiration_cutoff(),
+        ).exists()
         return _recruitment_hall_response(
             request,
             manor,
-            "当前候选门客的稀有度已全部显现",
+            "当前候选门客的稀有度已全部显现" if has_active_candidates else "当前没有可显现稀有度的候选门客",
             is_ajax=is_ajax,
+            refresh_state=True,
             status=400,
             message_level="info",
         )

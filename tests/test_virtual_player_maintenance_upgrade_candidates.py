@@ -12,7 +12,12 @@ from gameplay.services.manor.core import (
     quote_building_upgrade,
     start_building_upgrade_locked,
 )
-from gameplay.services.technology import apply_technology_upgrade_locked, quote_technology_upgrade
+from gameplay.services.technology import (
+    apply_technology_upgrade_locked,
+    finalize_technology_upgrade,
+    quote_technology_upgrade,
+    start_technology_upgrade_locked,
+)
 from gameplay.services.virtual_player_core.maintenance_action_specs import (
     BuildingUpgradeActionSpec,
     TechnologyUpgradeActionSpec,
@@ -275,5 +280,51 @@ def test_building_upgrade_candidate_defers_prestige_until_finalize_with_architec
     assert load_manor_strength_summary(manor_id=manor.id) == intent.strength_after
     building.refresh_from_db()
     assert finalize_building_upgrade(building, now=building.upgrade_complete_at, send_notification=False) is True
+    manor.refresh_from_db()
+    assert manor.prestige == spec.prestige_after
+
+
+@pytest.mark.django_db
+def test_technology_upgrade_candidate_defers_prestige_until_finalize(
+    manor_factory,
+    monkeypatch,
+) -> None:
+    from gameplay.services import technology as technology_service
+
+    monkeypatch.setattr(technology_service, "schedule_technology_completion", lambda *_args, **_kwargs: None)
+    manor, _user = manor_factory(username="maintenance_technology_candidate_defer")
+    _fund(manor)
+    quote = quote_technology_upgrade(manor, "march_art")
+    strength_before = load_manor_strength_summary(manor_id=manor.id)
+
+    candidates, specs = build_technology_upgrade_candidates(
+        manor=manor,
+        prestige_band="newbie",
+        strength_before=strength_before,
+        development_plan=_development_plan(),
+        quotes=(quote,),
+        prestige_band_for=lambda _prestige: "newbie",
+        defer_completion=True,
+    )
+
+    assert len(candidates) == 1
+    intent = candidates[0]
+    spec = specs[intent.business_key]
+    assert isinstance(spec, TechnologyUpgradeActionSpec)
+    assert spec.resource_costs == (("silver", quote.silver_cost),)
+    assert spec.prestige_after == (900 + quote.silver_cost) // 1000 + 3
+    assert intent.strength_after == strength_before
+
+    with transaction.atomic():
+        locked_manor = Manor.objects.select_for_update().get(pk=manor.pk)
+        started = start_technology_upgrade_locked(
+            locked_manor,
+            quote,
+            sync_production=False,
+        )
+
+    assert load_manor_strength_summary(manor_id=manor.id) == intent.strength_after
+    started.refresh_from_db()
+    assert finalize_technology_upgrade(started, now=started.upgrade_complete_at, send_notification=False) is True
     manor.refresh_from_db()
     assert manor.prestige == spec.prestige_after

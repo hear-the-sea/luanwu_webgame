@@ -8,10 +8,11 @@ from __future__ import annotations
 
 import logging
 import random
+from contextlib import nullcontext
 from datetime import datetime
 from typing import Any, Dict, List, Optional, Tuple
 
-from django.db import IntegrityError, models
+from django.db import IntegrityError, models, transaction
 from django.utils import timezone
 
 import gameplay.services.raid.scout_finalize as scout_finalize_command
@@ -73,11 +74,13 @@ def _restore_scout_troops(attacker: Manor, quantity: int, *, now: datetime | Non
         return
 
     try:
-        PlayerTroop.objects.create(
-            manor=locked_attacker,
-            troop_template=scout_template,
-            count=quantity,
-        )
+        use_savepoint = getattr(PlayerTroop, "_meta", None) is not None and transaction.get_connection().in_atomic_block
+        with transaction.atomic() if use_savepoint else nullcontext():
+            PlayerTroop.objects.create(
+                manor=locked_attacker,
+                troop_template=scout_template,
+                count=quantity,
+            )
     except IntegrityError:
         updated = PlayerTroop.objects.filter(manor=locked_attacker, troop_template=scout_template).update(
             count=models.F("count") + quantity,
@@ -116,14 +119,19 @@ def calculate_scout_travel_time(attacker: Manor, defender: Manor) -> int:
     """
     计算侦察所需时间（秒）。
 
-    公式：侦察时间 = (距离 × 1 + 30) / (1 + 行军术速度加成)
+    公式：侦察时间 = (距离 × 1 + 30) / (1 + 行军术速度加成) × 行军令时长倍率
     """
+    from ..march_order import get_march_order_time_multiplier
     from ..technology import get_march_speed_bonus
 
     distance = calculate_distance(attacker, defender)
     base_seconds = distance * PVPConstants.SCOUT_TRAVEL_TIME_PER_DISTANCE + PVPConstants.SCOUT_BASE_TRAVEL_TIME
     march_bonus = get_march_speed_bonus(attacker)
-    raw = max(1, int(base_seconds / (1.0 + march_bonus))) if march_bonus > 0 else int(base_seconds)
+    raw = int(base_seconds / (1.0 + march_bonus)) if march_bonus > 0 else int(base_seconds)
+    order_multiplier = get_march_order_time_multiplier(attacker)
+    if 0.0 < order_multiplier < 1.0:
+        raw = int(raw * order_multiplier)
+    raw = max(1, raw)
     return scale_duration(raw, minimum=1)
 
 
@@ -298,16 +306,21 @@ def get_scout_history(manor: Manor, limit: int = 20) -> List[ScoutRecord]:
     )
 
 
-def can_scout_retreat(record: ScoutRecord) -> bool:
-    """判断侦察是否可以撤退（仅在去程阶段可撤退）"""
-    return record.status == ScoutRecord.Status.SCOUTING
+def can_scout_retreat(record: ScoutRecord, *, now: Optional[datetime] = None) -> bool:
+    """判断侦察是否可以撤退（仅在去程且尚未到达阶段可撤退）"""
+    if record.status != ScoutRecord.Status.SCOUTING:
+        return False
+    complete_at = getattr(record, "complete_at", None)
+    if complete_at is not None and complete_at <= (now or timezone.now()):
+        return False
+    return True
 
 
 def request_scout_retreat(record: ScoutRecord) -> None:
     """
-    请求侦察撤退（仅在去程阶段可用）。
+    请求侦察撤退（仅在去程且尚未到达阶段可用）。
 
-    撤退后探子立即返程，不消耗探子（撤退时归还）。
+    撤退后探子开始返程，返程完成时归还探子。
 
     Args:
         record: 侦察记录

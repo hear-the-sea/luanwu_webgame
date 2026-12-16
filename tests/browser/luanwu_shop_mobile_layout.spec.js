@@ -107,8 +107,8 @@ for (const [width, height] of [[390, 844], [375, 667]]) {
       };
     });
 
-    expect(metrics.total).toBe(15);
-    expect(metrics.visible).toBe(15);
+    expect(metrics.total).toBe(19);
+    expect(metrics.visible).toBe(19);
     expect(metrics.overflowX).toBe(false);
     expect(metrics.scrollable).toBe(true);
     expect(metrics.firstCardRight).toBeLessThanOrEqual(width + 1);
@@ -122,7 +122,7 @@ for (const [width, height] of [[390, 844], [375, 667]]) {
 test("乱舞商城在 1280x800 桌面端每页展示 2 行 8 个商品", async ({ page }) => {
   await openShopPage(page, 1280, 800);
 
-  await expect(page.locator("[data-shop-page-info]")).toHaveText("1 / 2");
+  await expect(page.locator("[data-shop-page-info]")).toHaveText("1 / 3");
   const visibleCount = await page.evaluate(
     () => Array.from(document.querySelectorAll(".luanwu-product-card")).filter((card) => !card.hidden).length
   );

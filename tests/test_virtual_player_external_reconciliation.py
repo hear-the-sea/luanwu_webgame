@@ -492,7 +492,7 @@ def test_retryable_dependency_opens_health_circuit_without_consuming_more_attemp
         fail_profile_phase,
     )
 
-    attempt_at = start
+    attempt_at = max(start, intent.available_at)
     for _expected_attempt in range(1, 4):
         reconcile_external_reconciliation(intent.id, now=attempt_at)
         intent.refresh_from_db()
@@ -535,7 +535,7 @@ def test_database_failure_is_requeued_as_retryable_instead_of_reraised(
         fail_profile_phase,
     )
 
-    result = reconcile_external_reconciliation(intent.id, now=start)
+    result = reconcile_external_reconciliation(intent.id, now=max(start, intent.available_at))
 
     intent.refresh_from_db()
     assert result.status == BotExternalStrengthReconciliation.Status.PENDING_PROFILE
@@ -560,7 +560,8 @@ def test_repeated_expired_claims_reset_budget_without_quarantine(
         origin_committed_at=start,
     )
 
-    claim = claim_external_reconciliation(intent.id, now=start)
+    claim_at = max(start, intent.available_at)
+    claim = claim_external_reconciliation(intent.id, now=claim_at)
     assert claim is not None
     for _index in range(12):
         claim = claim_external_reconciliation(
@@ -622,7 +623,7 @@ def test_permanent_payload_error_is_quarantined_without_retry(
         available_at=start,
     )
 
-    result = reconcile_external_reconciliation(intent.id, now=start)
+    result = reconcile_external_reconciliation(intent.id, now=max(start, intent.available_at))
     intent.refresh_from_db()
 
     assert result.status == BotExternalStrengthReconciliation.Status.QUARANTINED
@@ -655,8 +656,9 @@ def test_unexpected_error_is_reraised_and_claim_recovers_only_after_lease_expiry
         raise_unexpected,
     )
 
+    reconcile_at = max(start, intent.available_at)
     with pytest.raises(RuntimeError, match="unexpected programmer error"):
-        reconcile_external_reconciliation(intent.id, now=start)
+        reconcile_external_reconciliation(intent.id, now=reconcile_at)
 
     intent.refresh_from_db()
     original_token = intent.claim_token
@@ -665,13 +667,13 @@ def test_unexpected_error_is_reraised_and_claim_recovers_only_after_lease_expiry
     assert (
         claim_external_reconciliation(
             intent.id,
-            now=start + timedelta(minutes=4),
+            now=reconcile_at + timedelta(minutes=4),
         )
         is None
     )
     reclaimed = claim_external_reconciliation(
         intent.id,
-        now=start + timedelta(minutes=5, seconds=1),
+        now=reconcile_at + timedelta(minutes=5, seconds=1),
     )
     assert reclaimed is not None
     assert reclaimed.claim_token != original_token

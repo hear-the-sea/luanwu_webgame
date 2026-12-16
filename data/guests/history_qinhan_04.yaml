@@ -10,10 +10,10 @@ heroes:
     - 6
     - 11
     attribute_weights:
-      force: 48
-      intellect: 14
-      defense: 26
-      agility: 12
+      force: 44
+      intellect: 16
+      defense: 24
+      agility: 16
   - key: hist_qinhan_0153
     name: 主父偃
     avatar: monkey/秦汉/主父偃.png
@@ -66,10 +66,10 @@ heroes:
     - 6
     - 11
     attribute_weights:
-      force: 48
-      intellect: 14
-      defense: 26
-      agility: 12
+      force: 44
+      intellect: 16
+      defense: 22
+      agility: 18
   - key: hist_qinhan_0185
     name: 范增
     avatar: monkey/秦汉/范增.png
@@ -94,10 +94,10 @@ heroes:
     - 6
     - 11
     attribute_weights:
-      force: 48
-      intellect: 14
-      defense: 26
-      agility: 12
+      force: 34
+      intellect: 26
+      defense: 24
+      agility: 16
   - key: hist_qinhan_0190
     name: 赵高
     avatar: duck_wen_male1.png
@@ -122,10 +122,10 @@ heroes:
     - 7
     - 11
     attribute_weights:
-      force: 48
+      force: 44
       intellect: 14
-      defense: 26
-      agility: 12
+      defense: 22
+      agility: 20
   - key: hist_qinhan_0195
     name: 刘庄
     avatar: monkey_wen_male3.png
@@ -165,10 +165,10 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 16
-      intellect: 46
-      defense: 22
-      agility: 16
+      force: 12
+      intellect: 48
+      defense: 23
+      agility: 17
   - key: hist_qinhan_0152
     name: 马融
     avatar: monkey/其他随机角色/文148_男.png
@@ -179,10 +179,10 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 16
-      intellect: 46
-      defense: 22
-      agility: 16
+      force: 10
+      intellect: 50
+      defense: 23
+      agility: 17
   - key: hist_qinhan_0158
     name: 刘奭
     avatar: pig/文032.png
@@ -193,10 +193,10 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 16
-      intellect: 46
+      force: 10
+      intellect: 48
       defense: 22
-      agility: 16
+      agility: 20
   - key: hist_qinhan_0160
     name: 司马谈
     avatar: pig/文043.png
@@ -207,10 +207,10 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 16
-      intellect: 46
-      defense: 22
-      agility: 16
+      force: 10
+      intellect: 50
+      defense: 23
+      agility: 17
   - key: hist_qinhan_0183
     name: 细君公主
     avatar: monkey/其他随机角色/文179_女.png
@@ -221,10 +221,10 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 16
-      intellect: 46
-      defense: 22
-      agility: 16
+      force: 12
+      intellect: 48
+      defense: 23
+      agility: 17
   - key: hist_qinhan_0184
     name: 缇萦
     avatar: monkey_wen_female6.png
@@ -235,10 +235,10 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 16
-      intellect: 46
-      defense: 22
-      agility: 16
+      force: 12
+      intellect: 48
+      defense: 23
+      agility: 17
   - key: hist_qinhan_0188
     name: 袁盎
     avatar: monkey/其他随机角色/文144_男.png
@@ -249,10 +249,10 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 16
-      intellect: 46
-      defense: 22
-      agility: 16
+      force: 12
+      intellect: 48
+      defense: 23
+      agility: 17
   - key: hist_qinhan_0155
     name: 公孙贺
     avatar: monkey/其他随机角色/文109_男.png
@@ -263,10 +263,10 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 16
-      intellect: 46
-      defense: 22
-      agility: 16
+      force: 12
+      intellect: 48
+      defense: 21
+      agility: 19
   - key: hist_qinhan_0156
     name: 冯劫
     avatar: pig/文044.png
@@ -277,10 +277,10 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 16
-      intellect: 46
-      defense: 22
-      agility: 16
+      force: 12
+      intellect: 48
+      defense: 23
+      agility: 17
   - key: hist_qinhan_0157
     name: 冯去疾
     avatar: monkey/其他随机角色/文男.png
@@ -291,10 +291,10 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 16
-      intellect: 46
-      defense: 22
-      agility: 16
+      force: 12
+      intellect: 48
+      defense: 23
+      agility: 17
   - key: hist_qinhan_0172
     name: 刘衎
     avatar: pig/文033.png
@@ -305,10 +305,10 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 16
-      intellect: 46
-      defense: 22
-      agility: 16
+      force: 12
+      intellect: 48
+      defense: 25
+      agility: 15
   - key: hist_qinhan_0173
     name: 刘骜
     avatar: pig/文028.png
@@ -319,10 +319,10 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 16
-      intellect: 46
-      defense: 22
-      agility: 16
+      force: 11
+      intellect: 49
+      defense: 23
+      agility: 17
   - key: hist_qinhan_0181
     name: 申屠嘉
     avatar: monkey/其他随机角色/文102_男.png
@@ -333,8 +333,8 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 16
-      intellect: 46
+      force: 14
+      intellect: 48
       defense: 22
       agility: 16
   - key: hist_qinhan_0186
@@ -375,10 +375,10 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 16
-      intellect: 46
-      defense: 22
-      agility: 16
+      force: 12
+      intellect: 48
+      defense: 25
+      agility: 15
   - key: hist_qinhan_0163
     name: 审食其
     avatar: monkey/其他随机角色/文133_男.png
@@ -389,10 +389,10 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 16
-      intellect: 46
-      defense: 22
-      agility: 16
+      force: 12
+      intellect: 48
+      defense: 23
+      agility: 17
   - key: hist_qinhan_0164
     name: 张耳
     avatar: monkey/其他随机角色/文118_男.png
@@ -403,10 +403,10 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 16
-      intellect: 46
-      defense: 22
-      agility: 16
+      force: 12
+      intellect: 48
+      defense: 23
+      agility: 17
   - key: hist_qinhan_0165
     name: 张苍
     avatar: monkey/其他随机角色/文148_男.png
@@ -417,8 +417,8 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 16
-      intellect: 46
+      force: 10
+      intellect: 52
       defense: 22
       agility: 16
   - key: hist_qinhan_0167
@@ -431,10 +431,10 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 16
-      intellect: 46
-      defense: 22
-      agility: 16
+      force: 11
+      intellect: 49
+      defense: 23
+      agility: 17
   - key: hist_qinhan_0168
     name: 李广利
     avatar: monkey/其他随机角色/武037_男.png
@@ -459,10 +459,10 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 44
-      intellect: 16
-      defense: 24
-      agility: 16
+      force: 45
+      intellect: 13
+      defense: 25
+      agility: 17
   - key: hist_qinhan_0170
     name: 段会宗
     avatar: monkey_wen_male10.png
@@ -473,10 +473,10 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 16
-      intellect: 46
-      defense: 22
-      agility: 16
+      force: 12
+      intellect: 48
+      defense: 25
+      agility: 15
   - key: hist_qinhan_0171
     name: 刘欣
     avatar: monkey_wen_male3.png
@@ -487,10 +487,10 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 16
-      intellect: 46
-      defense: 22
-      agility: 16
+      force: 12
+      intellect: 48
+      defense: 23
+      agility: 17
   - key: hist_qinhan_0175
     name: 王娡
     avatar: monkey_wen_female7.png
@@ -501,10 +501,10 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 16
-      intellect: 46
-      defense: 22
-      agility: 16
+      force: 11
+      intellect: 49
+      defense: 23
+      agility: 17
   - key: hist_qinhan_0176
     name: 王离
     avatar: monkey/其他随机角色/武047_男.png
@@ -529,10 +529,10 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 16
-      intellect: 46
-      defense: 22
-      agility: 16
+      force: 12
+      intellect: 48
+      defense: 23
+      agility: 17
   - key: hist_qinhan_0178
     name: 班彪
     avatar: monkey/其他随机角色/文157_男.png
@@ -543,10 +543,10 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 16
-      intellect: 46
-      defense: 22
-      agility: 16
+      force: 12
+      intellect: 48
+      defense: 23
+      agility: 17
   - key: hist_qinhan_0191
     name: 陈余
     avatar: pig_wu_male2.png
@@ -571,10 +571,10 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 16
-      intellect: 46
-      defense: 22
-      agility: 16
+      force: 11
+      intellect: 49
+      defense: 23
+      agility: 17
   - key: hist_qinhan_0194
     name: 项梁
     avatar: monkey/其他随机角色/武044_男_.png
@@ -599,10 +599,10 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 16
-      intellect: 46
-      defense: 22
-      agility: 16
+      force: 11
+      intellect: 48
+      defense: 26
+      agility: 15
   - key: hist_qinhan_0197
     name: 刘肇
     avatar: pig/文011.png
@@ -613,10 +613,10 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 16
-      intellect: 46
-      defense: 22
-      agility: 16
+      force: 11
+      intellect: 48
+      defense: 21
+      agility: 20
   - key: hist_qinhan_0198
     name: 刘保
     avatar: monkey/其他随机角色/文135_男.png
@@ -627,10 +627,10 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 16
-      intellect: 46
-      defense: 22
-      agility: 16
+      force: 10
+      intellect: 49
+      defense: 21
+      agility: 20
   - key: hist_qinhan_0199
     name: 刘志
     avatar: pig/文031.png
@@ -641,10 +641,10 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 16
-      intellect: 46
-      defense: 22
-      agility: 16
+      force: 11
+      intellect: 48
+      defense: 21
+      agility: 20
   - key: hist_qinhan_0159
     name: 刘盈
     avatar: monkey/秦汉/刘盈.png
@@ -655,10 +655,10 @@ heroes:
     - 5
     - 8
     attribute_weights:
-      force: 16
-      intellect: 46
-      defense: 22
-      agility: 16
+      force: 12
+      intellect: 48
+      defense: 25
+      agility: 15
   - key: hist_qinhan_0187
     name: 蒙毅
     avatar: monkey/秦汉/蒙毅.png
@@ -712,7 +712,7 @@ heroes:
     - 3
     - 7
     attribute_weights:
-      force: 16
-      intellect: 46
-      defense: 22
-      agility: 16
+      force: 11
+      intellect: 49
+      defense: 23
+      agility: 17

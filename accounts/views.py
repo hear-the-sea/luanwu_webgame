@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import logging
 from typing import cast
+from urllib.parse import urlsplit
 
 from django.conf import settings
 from django.contrib import messages
@@ -13,6 +14,8 @@ from django.db import DatabaseError, IntegrityError, transaction
 from django.shortcuts import redirect, render
 from django.urls import reverse_lazy
 from django.utils.decorators import method_decorator
+from django.views.decorators.cache import never_cache
+from django.views.decorators.debug import sensitive_post_parameters
 from django.views.generic import CreateView, TemplateView, View
 
 from core.config import SECURITY
@@ -88,9 +91,14 @@ def _get_client_ip(request) -> str:
 class LoginView(DjangoLoginView):
     form_class = LoginForm
     template_name = "registration/login.html"
+    redirect_authenticated_user = True
 
+    @method_decorator(sensitive_post_parameters())
+    @method_decorator(never_cache)
     def dispatch(self, request, *args, **kwargs):
-        """检查是否被锁定"""
+        """已登录用户直接跳回目标页，未登录用户检查限流锁定"""
+        if self.redirect_authenticated_user and request.user.is_authenticated:
+            return super().dispatch(request, *args, **kwargs)
         username_hint = None
         if request.method == "POST":
             username_hint = resolve_login_throttle_username(request.POST.get("username", ""))
@@ -100,6 +108,12 @@ class LoginView(DjangoLoginView):
             messages.error(request, "登录尝试次数过多，请稍后再试")
             return render(request, self.template_name, {"form": self.form_class()})
         return super().dispatch(request, *args, **kwargs)
+
+    def get_redirect_url(self):
+        redirect_to = super().get_redirect_url()
+        if redirect_to and urlsplit(redirect_to).path == self.request.path:
+            return ""
+        return redirect_to
 
     def form_valid(self, form):
         # 登录成功只清理用户名桶；IP 桶保留共享出口上的整体攻击信号。
@@ -576,6 +590,7 @@ class ResendEmailVerificationView(View):
         )
 
 
+@method_decorator(never_cache, name="dispatch")
 class VerifyEmailView(View):
     def get(self, request, token: str):
         user = get_user_from_email_verification_token(token)
@@ -660,7 +675,9 @@ class VerifyEmailView(View):
             )
 
         request.session.pop(EMAIL_VERIFICATION_RESEND_SESSION_KEY, None)
-        login(request, verified_user)
+        configured_backends = getattr(settings, "AUTHENTICATION_BACKENDS", ())
+        auth_backend = configured_backends[0] if configured_backends else "django.contrib.auth.backends.ModelBackend"
+        login(request, verified_user, backend=auth_backend)
         messages.success(request, "邮箱验证成功，欢迎进入庄园。")
         return redirect("home")
 

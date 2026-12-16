@@ -1,20 +1,20 @@
 production:
   tong:
     cost_type: silver
-    cost_amount: 1
-    base_duration: 60
+    cost_amount: 15
+    base_duration: 30
     required_smelting: 1
     category: metal
   xi:
     cost_type: tong
-    cost_amount: 5
-    base_duration: 180
+    cost_amount: 3
+    base_duration: 60
     required_smelting: 2
     category: metal
   tie:
     cost_type: xi
     cost_amount: 3
-    base_duration: 300
+    base_duration: 90
     required_smelting: 3
     category: metal
   zhixuesan:

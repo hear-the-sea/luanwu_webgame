@@ -18,7 +18,7 @@ _FAMILY = {NING: "qn_haoran", NIE: "qn_bailing", YAN: "qn_qiankun"}
 
 
 def _has(unit: Combatant, key: str) -> bool:
-    return any(skill.get("key") == key for skill in unit.skills)
+    return any(skill.get("key") == key for skill in (getattr(unit, "skills", None) or ()))
 
 
 def _is(unit: Combatant, key: str) -> bool:
@@ -102,7 +102,7 @@ def begin_segment(
         if stacks:
             action["sword_bonus"] = stacks * 0.10
             events.append(
-                _event(actor, "乾坤正法", f"消耗{stacks}层剑气，本次技能伤害提高{stacks * 10}%", skill_label="技能联动")
+                _event(actor, "乾坤借法", f"消耗{stacks}层剑气，本次技能伤害提高{stacks * 10}%", skill_label="技能联动")
             )
     elif key in ("qn_bailing", "qn_green"):
         if key == "qn_green":

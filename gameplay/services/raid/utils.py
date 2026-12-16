@@ -174,16 +174,23 @@ def can_attack_target(
     if attacker.id == defender.id:
         return False, "不能攻击自己的庄园"
 
-    # 检查进攻方保护状态
-    if attacker.is_under_newbie_protection:
-        return False, "新手保护期内无法发起攻击"
-    if attacker.is_under_peace_shield:
-        return False, "免战牌保护期内无法发起攻击"
+    # 检查进攻方保护状态（严格遵循传入的 now 时间口径）
+    from .combat.travel import get_defender_protection_block_reason
+
+    current_time = now or timezone.now()
+    attacker_block_reason = get_defender_protection_block_reason(
+        attacker,
+        now=current_time,
+        newbie_reason="新手保护期内无法发起攻击",
+        peace_shield_reason="免战牌保护期内无法发起攻击",
+    )
+    if attacker_block_reason:
+        return False, attacker_block_reason
 
     target_block_reason = get_target_attack_block_reason(
         defender,
         recent_attacks=recent_attacks,
-        now=now,
+        now=current_time,
         use_cached_recent_attacks=use_cached_recent_attacks,
         check_defeat_protection=check_defeat_protection,
         check_stale_bot=check_stale_bot,
@@ -213,7 +220,7 @@ def get_target_attack_block_reason(
     check_ladder_bot: bool = True,
 ) -> str:
     """Return a blocker shared by every potential attacker for this target."""
-    del recent_attacks, now, use_cached_recent_attacks, check_defeat_protection
+    del recent_attacks, use_cached_recent_attacks, check_defeat_protection
     if check_ladder_bot and BotProfile.objects.filter(manor_id=defender.id, is_ladder_dedicated=True).exists():
         return "该排位宿敌不可在大地图踢馆"
     if (
@@ -223,12 +230,9 @@ def get_target_attack_block_reason(
         .exists()
     ):
         return "该虚拟玩家暂不可用"
-    if defender.is_under_newbie_protection:
-        return "对方处于新手保护期"
-    if defender.is_under_peace_shield:
-        return "对方处于免战牌保护期"
+    from .combat.travel import get_defender_protection_block_reason
 
-    return ""
+    return get_defender_protection_block_reason(defender, now=now) or ""
 
 
 def is_target_globally_attackable(

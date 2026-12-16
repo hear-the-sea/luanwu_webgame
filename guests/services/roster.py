@@ -7,7 +7,7 @@ from django.db import transaction
 
 from core.exceptions import EquipmentError, GuestError, GuestNotFoundError, GuestNotIdleError, WorldUniqueGuestError
 from core.utils.db_locks import self_lock_targets
-from gameplay.models import Manor
+from gameplay.models import Manor, QiannvProgress
 
 from ..constants import QIANNV_GUEST_KEYS
 from ..models import Guest, GuestStatus, WorldUniqueGuest
@@ -24,7 +24,7 @@ class DismissGuestResult:
 
 
 def dismiss_guest(guest: Guest) -> DismissGuestResult:
-    """按 Manor -> WorldUniqueGuest -> Guest 锁序辞退门客并返还装备。"""
+    """按 Manor -> WorldUniqueGuest / QiannvProgress -> Guest 锁序辞退门客并返还装备。"""
     with transaction.atomic():
         locked_manor = Manor.objects.select_for_update().filter(pk=guest.manor_id).first()
         if locked_manor is None:
@@ -44,6 +44,11 @@ def dismiss_guest(guest: Guest) -> DismissGuestResult:
         )
         if is_unique_candidate:
             WorldUniqueGuest.objects.select_for_update(of=lock_targets).filter(template_id=meta["template_id"]).first()
+
+        # 提前在锁定 Guest 之前锁定本庄园 QiannvProgress，保证全站统一为
+        # Manor -> QiannvProgress -> Guest 锁序，避免与监牢释放倩女持有标记形成 AB-BA 死锁。
+        if meta["template__key"] in QIANNV_GUEST_KEYS:
+            QiannvProgress.objects.select_for_update().filter(manor_id=locked_manor.pk).first()
 
         locked_guest = (
             Guest.objects.select_for_update(of=lock_targets)

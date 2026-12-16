@@ -10,7 +10,7 @@ from core.config import RECRUITMENT
 from core.utils.time_scale import scale_duration
 
 from ..models import Guest, GuestRecruitment, GuestStatus, RecruitmentCandidate, RecruitmentPool
-from ..query_utils import guest_template_rarity_rank_case
+from ..query_utils import DEFAULT_GUEST_ROSTER_ORDER, DEFAULT_GUEST_ROSTER_SORT, apply_guest_roster_sort
 from .recruitment_shared import CORE_POOL_TIERS
 from .template_identity import get_owned_non_repeatable_template_ids
 from .world_unique import get_occupied_world_unique_template_ids
@@ -136,19 +136,27 @@ def get_active_guest_recruitment(manor: Manor) -> GuestRecruitment | None:
     )
 
 
-def available_guests(manor: Manor) -> QuerySet[Guest]:
-    """获取庄园所有可用门客。"""
+def available_guests(
+    manor: Manor,
+    *,
+    sort_by: str | None = DEFAULT_GUEST_ROSTER_SORT,
+    sort_order: str | None = DEFAULT_GUEST_ROSTER_ORDER,
+) -> QuerySet[Guest]:
+    """获取庄园所有可用门客（支持按稀有度/四维属性/获得时间排序）。"""
+    queryset = manor.guests.exclude(status=GuestStatus.VACATION).select_related("template")
+    return apply_guest_roster_sort(queryset, sort_by=sort_by, sort_order=sort_order)
+
+
+def list_candidates(manor: Manor, *, now: datetime | None = None) -> QuerySet[RecruitmentCandidate]:
+    """列出庄园当前处于有效期内的招募候选门客。"""
+    from .recruitment_shared import get_candidate_expiration_cutoff
+
+    cutoff = get_candidate_expiration_cutoff(now=now)
     return (
-        manor.guests.exclude(status=GuestStatus.VACATION)
-        .select_related("template")
-        .annotate(_template_rarity_rank=guest_template_rarity_rank_case("template__rarity"))
-        .order_by("-_template_rarity_rank", "-level")
+        manor.candidates.filter(created_at__gt=cutoff)
+        .only("id", "display_name", "rarity", "rarity_revealed", "created_at")
+        .order_by("created_at")
     )
-
-
-def list_candidates(manor: Manor) -> QuerySet[RecruitmentCandidate]:
-    """列出庄园的招募候选门客。"""
-    return manor.candidates.only("id", "display_name", "rarity", "rarity_revealed", "created_at").order_by("created_at")
 
 
 __all__ = [

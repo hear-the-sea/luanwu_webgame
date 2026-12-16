@@ -21,10 +21,11 @@ logger = logging.getLogger(__name__)
 # ============ 参数覆盖机制 ============
 
 
-def _patch_slaughter_multiplier(cm, params: Dict[str, Any], originals: Dict[str, Any]) -> None:
+def _patch_slaughter_multiplier(cm, dc, params: Dict[str, Any], originals: Dict[str, Any]) -> None:
     if "slaughter_multiplier" not in params:
         return
     originals["slaughter"] = cm.calculate_slaughter_multiplier
+    originals["dc_slaughter"] = dc.calculate_slaughter_multiplier
     multiplier = params["slaughter_multiplier"]
 
     def custom_slaughter(attacker, target, *, battle_engine_version=None):
@@ -35,15 +36,21 @@ def _patch_slaughter_multiplier(cm, params: Dict[str, Any], originals: Dict[str,
         return multiplier
 
     cm.calculate_slaughter_multiplier = custom_slaughter
+    dc.calculate_slaughter_multiplier = custom_slaughter
 
 
-def _patch_attack_value(cm, params: Dict[str, Any], originals: Dict[str, Any]) -> None:
+def _patch_attack_value(cm, dc, da, params: Dict[str, Any], originals: Dict[str, Any]) -> None:
     if "troop_attack_divisor_vs_guest" not in params and "troop_attack_divisor_vs_troop" not in params:
         return
 
+    div_guest = float(params.get("troop_attack_divisor_vs_guest", cm.TROOP_VS_GUEST_ATTACK_DIVISOR))
+    div_troop = float(params.get("troop_attack_divisor_vs_troop", cm.TROOP_VS_TROOP_ATTACK_DIVISOR))
+    if div_guest <= 0 or div_troop <= 0:
+        raise ValueError("troop attack divisor must be positive")
+
     originals["attack"] = cm.effective_attack_value
-    div_guest = params.get("troop_attack_divisor_vs_guest", 4.0)
-    div_troop = params.get("troop_attack_divisor_vs_troop", 1.0)
+    originals["dc_attack"] = dc.effective_attack_value
+    originals["da_attack"] = da.effective_attack_value
     orig_attack = cm.effective_attack_value
 
     def custom_attack(actor, target=None, *, troop_attack_strength=None):
@@ -63,14 +70,20 @@ def _patch_attack_value(cm, params: Dict[str, Any], originals: Dict[str, Any]) -
         return max(1.0, unit_attack * multiplier)
 
     cm.effective_attack_value = custom_attack
+    dc.effective_attack_value = custom_attack
+    da.effective_attack_value = custom_attack
 
 
-def _patch_defense_value(cm, params: Dict[str, Any], originals: Dict[str, Any]) -> None:
+def _patch_defense_value(cm, dc, params: Dict[str, Any], originals: Dict[str, Any]) -> None:
     if "troop_defense_divisor" not in params:
         return
 
+    divisor = float(params["troop_defense_divisor"])
+    if divisor <= 0:
+        raise ValueError("troop_defense_divisor must be positive")
+
     originals["defense"] = cm.effective_defense_value
-    divisor = params["troop_defense_divisor"]
+    originals["dc_defense"] = dc.effective_defense_value
     orig_defense = cm.effective_defense_value
 
     def custom_defense(target, attacker=None):
@@ -83,6 +96,7 @@ def _patch_defense_value(cm, params: Dict[str, Any], originals: Dict[str, Any]) 
         return max(1.0, unit_defense * multiplier)
 
     cm.effective_defense_value = custom_defense
+    dc.effective_defense_value = custom_defense
 
 
 def _patch_crit_chance(dc, params: Dict[str, Any], originals: Dict[str, Any]) -> None:
@@ -109,20 +123,24 @@ def _patch_counter_multiplier(dc, params: Dict[str, Any], originals: Dict[str, A
     dc.COUNTER_DAMAGE_MULTIPLIER = params["counter_multiplier"]
 
 
-def _apply_battle_param_patches(cm, dc, ts, params: Dict[str, Any], originals: Dict[str, Any]) -> None:
-    _patch_slaughter_multiplier(cm, params, originals)
-    _patch_attack_value(cm, params, originals)
-    _patch_defense_value(cm, params, originals)
+def _apply_battle_param_patches(cm, dc, da, ts, params: Dict[str, Any], originals: Dict[str, Any]) -> None:
+    _patch_slaughter_multiplier(cm, dc, params, originals)
+    _patch_attack_value(cm, dc, da, params, originals)
+    _patch_defense_value(cm, dc, params, originals)
     _patch_crit_chance(dc, params, originals)
     _patch_priority_target_weight(ts, params, originals)
     _patch_counter_multiplier(dc, params, originals)
 
 
-def _restore_battle_param_patches(cm, dc, ts, originals: Dict[str, Any]) -> None:
+def _restore_battle_param_patches(cm, dc, da, ts, originals: Dict[str, Any]) -> None:
     restore_handlers = {
         "slaughter": lambda value: setattr(cm, "calculate_slaughter_multiplier", value),
+        "dc_slaughter": lambda value: setattr(dc, "calculate_slaughter_multiplier", value),
         "attack": lambda value: setattr(cm, "effective_attack_value", value),
+        "dc_attack": lambda value: setattr(dc, "effective_attack_value", value),
+        "da_attack": lambda value: setattr(da, "effective_attack_value", value),
         "defense": lambda value: setattr(cm, "effective_defense_value", value),
+        "dc_defense": lambda value: setattr(dc, "effective_defense_value", value),
         "crit": lambda value: setattr(dc, "BASE_CRIT_CHANCE", value),
         "priority_weight": lambda value: setattr(ts, "PRIORITY_TARGET_WEIGHT", value),
         "counter_multiplier": lambda value: setattr(dc, "COUNTER_DAMAGE_MULTIPLIER", value),
@@ -156,18 +174,18 @@ def patch_battle_params(params: Dict[str, Any]):
     import threading
 
     import battle.combat_math as cm
+    import battle.simulation.damage_application as da
     import battle.simulation.damage_calculation as dc
     import battle.simulation.target_selection as ts
 
     lock = globals().setdefault("_PATCH_BATTLE_PARAMS_LOCK", threading.Lock())
     with lock:
         originals: Dict[str, Any] = {}
-        _apply_battle_param_patches(cm, dc, ts, params, originals)
-
         try:
+            _apply_battle_param_patches(cm, dc, da, ts, params, originals)
             yield
         finally:
-            _restore_battle_param_patches(cm, dc, ts, originals)
+            _restore_battle_param_patches(cm, dc, da, ts, originals)
 
 
 # ============ 战斗模拟器 ============
@@ -340,21 +358,15 @@ class BattleSimulator:
             # 设置HP
             combatant.hp = combatant.max_hp
 
-            # 设置技能
+            # 设置技能（复用战斗主链序列化，完整保留 passive_config 与主动扩展参数）
             if guest_cfg.skills:
+                from battle.combatants_pkg.guest_builder import _serialize_skill
+
                 skill_objs = list(Skill.objects.filter(key__in=guest_cfg.skills))
                 combatant.skills = [
                     {
-                        "name": s.name,
-                        "key": s.key,
-                        "power": s.base_power,
+                        **_serialize_skill(s),
                         "probability": s.base_probability,
-                        "kind": s.kind,
-                        "status_effect": s.status_effect,
-                        "status_probability": s.status_probability,
-                        "status_duration": s.status_duration,
-                        "damage_formula": s.damage_formula,
-                        "targets": s.targets,
                     }
                     for s in skill_objs
                 ]

@@ -37,7 +37,7 @@ logger = logging.getLogger(__name__)
 
 # 向后兼容导出：供测试与外部调用方使用
 GUEST_TASK_RETRY_EXCEPTIONS: InfrastructureExceptions = DATABASE_INFRASTRUCTURE_EXCEPTIONS
-CANDIDATE_CLEANUP_BATCH_SIZE = 200
+CANDIDATE_CLEANUP_BATCH_SIZE = 500
 CANDIDATE_CLEANUP_MAX_BATCH_SIZE = 1_000
 _should_defect = should_defect
 _build_defection_message_payload = build_defection_message_payload
@@ -123,7 +123,7 @@ def complete_guest_training(self, guest_id: int) -> str:
     try:
         guest = Guest.objects.select_related("manor").filter(pk=guest_id).first()
         if not guest:
-            logger.warning("Guest %d not found", guest_id)
+            logger.info("Guest %d not found during training completion; skipping", guest_id)
             return "not_found"
         now = timezone.now()
         if recovery_circuit_is_open(path="guest", now=now):
@@ -428,6 +428,7 @@ def scan_guest_recruitments(limit: int = 200) -> int:
         .order_by("complete_at")[:limit]
     )
     count = 0
+    first_unexpected_error: Exception | None = None
     for recruitment in qs:
         try:
             origin_completed_at = getattr(recruitment, "complete_at", None)
@@ -444,6 +445,15 @@ def scan_guest_recruitments(limit: int = 200) -> int:
             # Per-recruitment failure should not abort the scan; the next cycle
             # will retry any recruitments that were skipped.
             logger.exception("Failed to finalize guest recruitment %d", recruitment.id)
+        except Exception as exc:
+            # Isolate a poisoned recruitment row so remaining overdue recruitments
+            # in the batch still finalize, then re-raise the first programming error
+            # after the batch completes to preserve observability.
+            logger.exception("Unexpected error finalizing guest recruitment %d; isolating row", recruitment.id)
+            if first_unexpected_error is None:
+                first_unexpected_error = exc
+    if first_unexpected_error is not None:
+        raise first_unexpected_error
     return count
 
 

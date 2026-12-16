@@ -177,6 +177,7 @@ def test_each_real_chest_opens_atomically_and_cannot_be_used_twice(box, django_u
     [
         ("mission_chest_v3_jiguanshou_chuxian", "blueprint_jixiemao"),
         ("mission_chest_v3_jiguan_chuniao", "blueprint_jiguanchuniao"),
+        ("mission_chest_v3_jiufeng_feihuan", "blueprint_jiguanniu"),
         ("mission_chest_v3_dongtian_fudi", "blueprint_taotieding"),
     ],
 )

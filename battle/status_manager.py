@@ -39,6 +39,8 @@ def prepare_combatants_for_round(
     defender_team: Iterable,
     round_no: int,
     promote_pending: bool = True,
+    *,
+    battle_engine_version: str = CURRENT_BATTLE_ENGINE_VERSION,
 ) -> None:
     """
     Reset combatants' round flags and optionally promote pending status effects.
@@ -59,7 +61,13 @@ def prepare_combatants_for_round(
                 pending = 0
             unit.status_effects[status] = {"active": active, "pending": pending}
         cleanup_status_effects(unit)
-    advance_support_effects_for_round(attacker_list, defender_list, round_no, promote_pending=promote_pending)
+    advance_support_effects_for_round(
+        attacker_list,
+        defender_list,
+        round_no,
+        promote_pending=promote_pending,
+        battle_engine_version=battle_engine_version,
+    )
 
 
 def apply_battle_heal(

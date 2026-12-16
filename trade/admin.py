@@ -160,9 +160,13 @@ class AuctionSlotInline(admin.TabularInline):
     extra = 0
     readonly_fields = (
         "item_template",
+        "bundle_quantity",
         "quantity",
+        "tier",
         "starting_price",
         "current_price",
+        "settlement_price",
+        "winner_count_actual",
         "bid_count",
         "highest_bidder",
         "status",
@@ -189,6 +193,7 @@ class AuctionRoundAdmin(admin.ModelAdmin):
     form = AuctionRoundAdminForm
     list_display = (
         "round_number",
+        "theme_name",
         "status",
         "start_at",
         "end_at",
@@ -233,9 +238,13 @@ class AuctionSlotAdmin(admin.ModelAdmin):
         "id",
         "round",
         "item_template",
+        "bundle_quantity",
         "quantity",
+        "tier",
         "starting_price",
         "current_price",
+        "settlement_price",
+        "winner_count_actual",
         "bid_count",
         "highest_bidder",
         "status",

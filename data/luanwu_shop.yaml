@@ -4,6 +4,7 @@
 # items.item_key: 固定奖励对应的 ItemTemplate.key；固定物品的名称和描述读取 item_templates.yaml
 # items.reward_type: item 或 random_device_blueprint
 # items.reward_quantity: 固定奖励每份兑换产出的数量
+# items.daily_limit: 可选，每日每座庄园最多可兑换的份数（按服务器自然日重置）
 # random_device_blueprint 商品需要在本文件中填写 name 和 description
 
 currency_item_key: chunqiu_coin
@@ -53,6 +54,12 @@ items:
     reward_type: item
     reward_quantity: 1
 
+  - key: relocation_order
+    price: 5
+    item_key: relocation_order
+    reward_type: item
+    reward_quantity: 1
+
   - key: peace_shield_small
     price: 2
     item_key: peace_shield_small
@@ -68,6 +75,12 @@ items:
   - key: peace_shield_large
     price: 30
     item_key: peace_shield_large
+    reward_type: item
+    reward_quantity: 1
+
+  - key: march_order
+    price: 5
+    item_key: march_order
     reward_type: item
     reward_quantity: 1
 
@@ -106,3 +119,10 @@ items:
     description: 随机获得一张绿/蓝/紫品质器械图纸（绿50%、蓝35%、紫15%，不含橙色图纸），可在铁匠铺合成对应器械。
     price: 10
     reward_type: random_device_blueprint
+
+  - key: aladdin_magic_lamp
+    price: 3
+    item_key: aladdin_magic_lamp
+    reward_type: item
+    reward_quantity: 1
+    daily_limit: 3

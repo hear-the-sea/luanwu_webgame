@@ -54,8 +54,8 @@ def test_calculate_battle_salvage_counts_troop_losses_on_both_sides():
     report = SimpleNamespace(
         seed=42,
         losses={
-            "attacker": {"casualties": [{"key": "dao_jie", "lost": 200}]},
-            "defender": {"casualties": [{"key": "dao_jie", "lost": 200}]},
+            "attacker": {"casualties": [{"key": "dao_jie", "lost": 240}]},
+            "defender": {"casualties": [{"key": "dao_jie", "lost": 240}]},
         },
         attacker_team=[],
         defender_team=[],
@@ -63,7 +63,7 @@ def test_calculate_battle_salvage_counts_troop_losses_on_both_sides():
 
     exp, _equip = calculate_battle_salvage(report)
 
-    # Both sides: (200 + 200) * (90/3600) * 0.1 = 1
+    # Both sides: (240 + 240) * (75/3600) * 0.1 = 1
     assert exp == 1
 
 
@@ -120,8 +120,8 @@ def test_calculate_battle_salvage_can_limit_equipment_recovery_to_player_side():
     report = SimpleNamespace(
         seed=42,
         losses={
-            "attacker": {"casualties": [{"key": "dao_jie", "lost": 200}]},
-            "defender": {"casualties": [{"key": "qiang_hao", "lost": 200}]},
+            "attacker": {"casualties": [{"key": "dao_jie", "lost": 240}]},
+            "defender": {"casualties": [{"key": "qiang_hao", "lost": 240}]},
         },
         attacker_team=[],
         defender_team=[],

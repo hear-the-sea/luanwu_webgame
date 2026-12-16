@@ -38,6 +38,9 @@
                             {% if product.is_random_device_blueprint %}
                             <span class="luanwu-product-card__spark">随机</span>
                             {% endif %}
+                            {% if product.daily_limit %}
+                            <span class="luanwu-product-card__limit {% if product.daily_remaining == 0 %}luanwu-product-card__limit--exhausted{% endif %}">今日限购 {{ product.daily_purchased }}/{{ product.daily_limit }}</span>
+                            {% endif %}
                         </div>
 
                         <div class="luanwu-product-card__body">

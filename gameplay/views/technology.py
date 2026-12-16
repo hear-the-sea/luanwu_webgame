@@ -29,6 +29,7 @@ from gameplay.selectors.technology import (
 from gameplay.services.manor.core import get_manor
 from gameplay.services.resources import project_resource_production_for_read
 from gameplay.services.technology import cancel_technology_upgrade, refresh_technology_upgrades, upgrade_technology
+from gameplay.services.upgrade_speedup import speedup_technology_upgrade
 from gameplay.views.read_helpers import get_prepared_manor_for_read
 
 from .runtime_refresh_support import run_refresh_api
@@ -143,6 +144,39 @@ def cancel_technology_upgrade_view(request: HttpRequest, tech_key: str) -> HttpR
             ),
         )
     return redirect(safe_redirect_url(request, request.POST.get("next"), reverse("gameplay:dashboard")))
+
+
+@login_required
+@require_POST
+@rate_limit_redirect("technology_upgrade_speedup", limit=30, window_seconds=60)
+def speedup_technology_upgrade_view(request: HttpRequest, tech_key: str) -> HttpResponse:
+    """使用建筑科技加速卡缩短科技研究耗时"""
+    manor = get_manor(request.user)
+    tab = normalize_technology_tab(request.POST.get("tab"))
+    troop = normalize_martial_troop_class(request.POST.get("troop")) if tab == "martial" else ""
+    next_url = (request.POST.get("next") or "").strip()
+    raw_quantity = (request.POST.get("quantity") or "1").strip()
+    free_only = str(request.POST.get("free_only") or "").strip().lower() in {"1", "true", "yes"}
+
+    try:
+        result = speedup_technology_upgrade(manor, tech_key, quantity=raw_quantity, free_only=free_only)
+        messages.success(request, result["message"])
+    except GameError as exc:
+        _handle_known_technology_error(request, exc)
+    except DatabaseError as exc:
+        _handle_unexpected_technology_error(
+            request,
+            exc,
+            log_message="Unexpected technology upgrade speedup view error: manor_id=%s user_id=%s tech_key=%s",
+            log_args=(
+                getattr(manor, "id", None),
+                getattr(request.user, "id", None),
+                tech_key,
+            ),
+        )
+
+    fallback_url = _build_technology_redirect_url(tab, troop)
+    return redirect(safe_redirect_url(request, next_url, fallback_url))
 
 
 @login_required

@@ -464,8 +464,9 @@ def _apply_loot(
 
     from core.utils.db_locks import self_lock_targets
 
-    # 扣除物品（按当前库存裁剪）
-    for item_key, qty in loot_items.items():
+    # 扣除物品（按模板键排序锁定并按当前库存裁剪）
+    for item_key in sorted(loot_items):
+        qty = loot_items[item_key]
         if qty <= 0:
             continue
         try:

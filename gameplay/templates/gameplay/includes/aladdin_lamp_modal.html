@@ -1,0 +1,30 @@
+<div id="aladdin-lamp-modal-{{ entry.id }}-{{ entry.binding_mode }}" class="tw-modal-overlay js-player-choice-modal" style="display: none;" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="aladdin-lamp-title-{{ entry.id }}-{{ entry.binding_mode }}" tabindex="-1">
+    <div class="tw-modal-content">
+        <div class="tw-modal-header">
+            <h3 id="aladdin-lamp-title-{{ entry.id }}-{{ entry.binding_mode }}">{{ entry.template.name }}</h3>
+            <button type="button" class="tw-modal-close js-close-player-choice-modal" aria-label="关闭">&times;</button>
+        </div>
+        <form method="post" action="{% url 'gameplay:use_item' entry.id %}" class="tw-modal-form js-player-choice-use-form" data-has-stock="{{ entry.aladdin_lamp_has_stock|yesno:'true,false' }}">
+            {% csrf_token %}
+            <input type="hidden" name="binding_mode" value="{{ entry.binding_mode }}">
+            <div class="tw-modal-body">
+                <div class="tw-lamp-dialogue">{{ entry.aladdin_lamp_modal_config.dialogue }}</div>
+                <fieldset class="tw-player-choice-list">
+                    <legend class="tw-muted text-sm">请选择一个心愿</legend>
+                    {% for option in entry.aladdin_lamp_modal_config.options %}
+                    <label class="tw-player-choice-option tw-lamp-choice-option">
+                        <input type="radio" name="wish_option" value="{{ option.key }}" required>
+                        <span class="tw-player-choice-profile">
+                            <strong class="tw-lamp-option-title">{{ option.title }}</strong>
+                        </span>
+                    </label>
+                    {% endfor %}
+                </fieldset>
+            </div>
+            <div class="tw-modal-footer">
+                <button type="button" class="tw-btn-secondary js-close-player-choice-modal">取消</button>
+                <button type="submit" class="tw-btn-primary" disabled>许下心愿</button>
+            </div>
+        </form>
+    </div>
+</div>

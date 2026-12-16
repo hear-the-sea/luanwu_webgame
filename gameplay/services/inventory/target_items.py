@@ -29,7 +29,11 @@ from gameplay.services.inventory.core import (
 )
 from guests.models import Guest, GuestStatus
 from guests.services.loyalty import start_injury_loyalty_decay
-from guests.services.status import GUEST_STATUS_UPDATE_FIELDS, prepare_guest_status_transition
+from guests.services.status import (
+    GUEST_STATUS_UPDATE_FIELDS,
+    persist_guest_status_transition,
+    prepare_guest_status_transition,
+)
 
 TARGET_ITEM_ACTIONS = {
     "occupy_target_guest": ("slave", "奴隶卡"),
@@ -139,20 +143,40 @@ def release_expired_guest_occupations(*, now: datetime | None = None, limit: int
                 and guest.status == GuestStatus.WORKING
                 and guest.pk not in active_work_guest_ids
             ):
-                prepare_guest_status_transition(guest, GuestStatus.IDLE, now=current_time)
-                guest.save(update_fields=GUEST_STATUS_UPDATE_FIELDS)
+                persist_guest_status_transition(
+                    guest,
+                    GuestStatus.IDLE,
+                    now=current_time,
+                    source="temporary_occupation_release",
+                )
             occupation.delete()
         return len(occupations)
 
 
-def _release_expired_occupations_for_manor(target: Manor, *, now: datetime) -> None:
+def release_expired_guest_occupations_for_manor(
+    manor: Manor,
+    *,
+    now: datetime | None = None,
+) -> int:
+    """按 Manor -> TemporaryGuestOccupation -> Guest 锁序释放单个庄园的到期奴隶卡占用。"""
+    current_time = now or timezone.now()
+    if not TemporaryGuestOccupation.objects.filter(manor_id=manor.pk, expires_at__lte=current_time).exists():
+        return 0
+    with transaction.atomic():
+        locked_manor = Manor.objects.select_for_update().filter(pk=manor.pk).first()
+        if locked_manor is None:
+            return 0
+        return _release_expired_occupations_for_manor(locked_manor, now=current_time)
+
+
+def _release_expired_occupations_for_manor(target: Manor, *, now: datetime) -> int:
     occupations = list(
         TemporaryGuestOccupation.objects.select_for_update()
         .filter(manor=target, expires_at__lte=now)
         .order_by("expires_at", "pk")
     )
     if not occupations:
-        return
+        return 0
     guests = {
         guest.pk: guest
         for guest in Guest.objects.select_for_update()
@@ -174,9 +198,14 @@ def _release_expired_occupations_for_manor(target: Manor, *, now: datetime) -> N
             and guest.status == GuestStatus.WORKING
             and guest.pk not in active_work_guest_ids
         ):
-            prepare_guest_status_transition(guest, GuestStatus.IDLE, now=now)
-            guest.save(update_fields=GUEST_STATUS_UPDATE_FIELDS)
+            persist_guest_status_transition(
+                guest,
+                GuestStatus.IDLE,
+                now=now,
+                source="temporary_occupation_release",
+            )
         occupation.delete()
+    return len(occupations)
 
 
 def use_slave_card(item: InventoryItem, *, target_manor: Manor | None = None) -> dict[str, Any]:
@@ -194,10 +223,9 @@ def use_slave_card(item: InventoryItem, *, target_manor: Manor | None = None) ->
         .filter(
             manor=target,
             status=GuestStatus.IDLE,
-            training_complete_at__isnull=True,
-            training_remaining_seconds__isnull=True,
         )
         .exclude(pk__in=active_work_guest_ids)
+        .exclude(temporary_occupation__isnull=False)
         .order_by("pk")
     )
     if not idle_guests:

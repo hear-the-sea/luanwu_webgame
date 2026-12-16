@@ -46,7 +46,7 @@ from .templates import (
     validate_mission_templates,
     validate_troop_templates,
 )
-from .virtual_players import validate_virtual_player_names, validate_virtual_players
+from .virtual_players import validate_virtual_player_names, validate_virtual_player_raids, validate_virtual_players
 
 logger = logging.getLogger(__name__)
 
@@ -84,6 +84,7 @@ SUPPORTED_YAML_CONFIGS = (
     "guild_weekly_boss.yaml",
     "virtual_players.yaml",
     "virtual_player_names.yaml",
+    "virtual_player_raids.yaml",
     "jail_persuasion_profiles.yaml",
     "season_rules.yaml",
     "season_campaign.yaml",
@@ -197,6 +198,7 @@ def validate_all_configs(data_dir: str | Path) -> ValidationResult:
     guild_weekly_boss_data = _load("guild_weekly_boss.yaml")
     virtual_players_data = _load("virtual_players.yaml")
     virtual_player_names_data = _load("virtual_player_names.yaml")
+    virtual_player_raids_data = _load("virtual_player_raids.yaml")
     jail_persuasion_data = _load("jail_persuasion_profiles.yaml")
     season_rules_data = _load("season_rules.yaml")
     season_campaign_data = _load("season_campaign.yaml")
@@ -345,6 +347,9 @@ def validate_all_configs(data_dir: str | Path) -> ValidationResult:
 
     if virtual_player_names_data is not None:
         result.merge(validate_virtual_player_names(virtual_player_names_data))
+
+    if virtual_player_raids_data is not None:
+        result.merge(validate_virtual_player_raids(virtual_player_raids_data))
 
     if jail_persuasion_data is not None:
         result.merge(validate_jail_persuasion_profiles(jail_persuasion_data))

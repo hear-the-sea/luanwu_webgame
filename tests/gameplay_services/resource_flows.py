@@ -789,3 +789,79 @@ def test_sync_resource_production_batch_respects_explicit_min_interval_override(
         min_interval_seconds=300,
     )
     assert processed == 0
+
+
+@pytest.mark.django_db
+def test_retire_profiles_disables_resource_sync_and_invalidates_bot_v2_cache(django_capture_on_commit_callbacks):
+    from django.core.cache import cache
+
+    from gameplay.models import BotProfile
+    from gameplay.services.virtual_player_core.profile_store import retire_profiles
+
+    now = timezone.now()
+    retire_user = User.objects.create_user(username="retire_sync_bot_1", password="test123")
+    protected_user = User.objects.create_user(username="retire_sync_bot_2", password="test123")
+    retire_manor = ensure_manor(retire_user)
+    protected_manor = ensure_manor(protected_user)
+
+    v2_required = {
+        "engine_version": 2,
+        "rng_version": 1,
+        "plan_schema_version": 1,
+        "policy_version": 2,
+        "policy_checksum": "a" * 64,
+        "last_strength_increase_at": now,
+        "v2_enrolled_at": now,
+    }
+    retire_profile = BotProfile.objects.create(
+        manor=retire_manor,
+        state=BotProfile.State.ACTIVE,
+        prestige_band="newbie",
+        target_prestige_band="newbie",
+        current_prestige_band="newbie",
+        growth_seed=101,
+        next_growth_at=now,
+        abandon_at=now + timezone.timedelta(days=30),
+        retire_at=now + timezone.timedelta(days=60),
+        **v2_required,
+    )
+    protected_profile = BotProfile.objects.create(
+        manor=protected_manor,
+        state=BotProfile.State.ACTIVE,
+        prestige_band="newbie",
+        target_prestige_band="newbie",
+        current_prestige_band="newbie",
+        growth_seed=102,
+        next_growth_at=now,
+        abandon_at=now + timezone.timedelta(days=30),
+        retire_at=now + timezone.timedelta(days=60),
+        **v2_required,
+    )
+    retire_manor.refresh_from_db(fields=["resource_sync_enabled"])
+    protected_manor.refresh_from_db(fields=["resource_sync_enabled"])
+    assert retire_manor.resource_sync_enabled is True
+    assert protected_manor.resource_sync_enabled is True
+
+    retire_cache_key = f"manor:bot_v2:{retire_manor.pk}"
+    protected_cache_key = f"manor:bot_v2:{protected_manor.pk}"
+    cache.set(retire_cache_key, True, 300)
+    cache.set(protected_cache_key, True, 300)
+
+    with django_capture_on_commit_callbacks(execute=True):
+        retired_count = retire_profiles(
+            [retire_profile.pk, protected_profile.pk],
+            now=now,
+            protected_manor_ids={protected_manor.pk},
+        )
+    assert retired_count == 1
+
+    retire_profile.refresh_from_db(fields=["state"])
+    retire_manor.refresh_from_db(fields=["resource_sync_enabled"])
+    protected_profile.refresh_from_db(fields=["state"])
+    protected_manor.refresh_from_db(fields=["resource_sync_enabled"])
+    assert retire_profile.state == BotProfile.State.RETIRED
+    assert retire_manor.resource_sync_enabled is False
+    assert protected_profile.state == BotProfile.State.ACTIVE
+    assert protected_manor.resource_sync_enabled is True
+    assert cache.get(retire_cache_key) is None
+    assert cache.get(protected_cache_key) is True

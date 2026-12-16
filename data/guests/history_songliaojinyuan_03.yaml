@@ -417,10 +417,10 @@ heroes:
     - 3
     - 7
     attribute_weights:
-      force: 42
-      intellect: 18
-      defense: 24
-      agility: 16
+      force: 44
+      intellect: 14
+      defense: 25
+      agility: 17
   - key: hist_songliaojinyuan_0139
     name: 杜衍
     avatar: monkey/其他随机角色/文144_男.png

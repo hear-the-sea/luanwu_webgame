@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import logging
 import uuid
-from datetime import timedelta
 from typing import Any, Callable, Optional
 
 from django.db import IntegrityError, transaction
@@ -12,16 +11,25 @@ from django.db.models import Sum
 from django.utils import timezone
 
 from core.utils.cache_lock import release_cache_key_if_owner
+from core.utils.side_effects import schedule_best_effort_after_commit
 from gameplay.models import ItemTemplate
 from gameplay.services.equipment_affixes import roll_equipment_reward_items_locked
 from trade.models import AuctionDelivery, AuctionRound, AuctionSlot
+from trade.services.auction.broadcast import AUCTION_BROADCAST_EXCEPTIONS
 from trade.services.auction.constants import (
     AUCTION_CREATE_LOCK_KEY,
     AUCTION_CREATE_LOCK_TIMEOUT,
     AUCTION_SETTLE_LOCK_KEY,
     AUCTION_SETTLE_LOCK_TIMEOUT,
 )
-from trade.services.auction_config import AuctionItemConfig, AuctionSettings
+from trade.services.auction_config import (
+    AuctionItemConfig,
+    AuctionPoolConfig,
+    AuctionSettings,
+    AuctionThemeConfig,
+    compute_round_end_at,
+    select_round_lineup,
+)
 
 
 def _release_lock_preserving_active_exception(
@@ -62,6 +70,9 @@ def create_auction_round_impl(
     logger: logging.Logger,
     get_settings_func: Callable[[], AuctionSettings],
     get_enabled_items_func: Callable[[], list[AuctionItemConfig]],
+    get_pools_func: Callable[[], dict[str, AuctionPoolConfig]] | None = None,
+    get_themes_func: Callable[[], list[AuctionThemeConfig]] | None = None,
+    on_round_created_func: Callable[[int], Any] | None = None,
 ) -> Optional[AuctionRound]:
     lock_value = str(uuid.uuid4())
     lock_acquired = safe_cache_add_func(AUCTION_CREATE_LOCK_KEY, lock_value, AUCTION_CREATE_LOCK_TIMEOUT)
@@ -78,8 +89,10 @@ def create_auction_round_impl(
             logger.warning("没有启用的拍卖商品，跳过创建轮次")
             return None
 
+        pools = get_pools_func() if get_pools_func is not None else {}
+        themes = get_themes_func() if get_themes_func is not None else []
         now = timezone.now()
-        end_at = now + timedelta(days=settings.cycle_days)
+        end_at = compute_round_end_at(now, settings)
 
         with transaction.atomic():
             if (
@@ -92,14 +105,20 @@ def create_auction_round_impl(
 
             last_round = AuctionRound.objects.select_for_update().order_by("-round_number").first()
             round_number = (last_round.round_number + 1) if last_round else 1
+            theme, lineup_items = select_round_lineup(
+                enabled_items,
+                pools=pools,
+                themes=themes,
+                round_number=round_number,
+            )
 
-            item_keys = [item_config.item_key for item_config in enabled_items]
+            item_keys = [item_config.item_key for item_config in lineup_items]
             from core.utils.template_loader import load_templates_by_key
 
             templates_map = load_templates_by_key(ItemTemplate, keys=item_keys)
 
             slots_to_create: list[dict[str, object]] = []
-            for item_config in enabled_items:
+            for item_config in lineup_items:
                 item_template = templates_map.get(item_config.item_key)
                 if not item_template:
                     logger.warning("物品模板不存在: %s，跳过", item_config.item_key)
@@ -116,6 +135,11 @@ def create_auction_round_impl(
                         {
                             "item_template": actual_template,
                             "quantity": item_config.quantity_per_slot,
+                            "bundle_quantity": max(1, int(getattr(item_config, "bundle_quantity", 1) or 1)),
+                            "tier": str(
+                                getattr(item_config, "tier", AuctionSlot.Tier.STANDARD) or AuctionSlot.Tier.STANDARD
+                            ),
+                            "slot_label": str(getattr(item_config, "slot_label", "") or "")[:32],
                             "starting_price": item_config.starting_price,
                             "current_price": item_config.starting_price,
                             "min_increment": item_config.min_increment,
@@ -132,6 +156,9 @@ def create_auction_round_impl(
             try:
                 auction_round = AuctionRound.objects.create(
                     round_number=round_number,
+                    theme_key=theme.key if theme else "",
+                    theme_name=theme.name if theme else "",
+                    theme_subtitle=theme.subtitle if theme else "",
                     status=AuctionRound.Status.ACTIVE,
                     start_at=now,
                     end_at=end_at,
@@ -143,6 +170,16 @@ def create_auction_round_impl(
             AuctionSlot.objects.bulk_create(
                 [AuctionSlot(round=auction_round, **slot_data) for slot_data in slots_to_create]
             )
+
+            if on_round_created_func is not None:
+                created_round_id = auction_round.pk
+                schedule_best_effort_after_commit(
+                    lambda: on_round_created_func(created_round_id),
+                    logger=logger,
+                    log_message=f"auction round start broadcast failed: round_id={created_round_id}",
+                    expected_exceptions=AUCTION_BROADCAST_EXCEPTIONS,
+                    degraded_component="auction_broadcast",
+                )
 
             logger.info("创建拍卖轮次 #%d，共 %d 个拍卖位", round_number, len(slots_to_create))
 
@@ -168,6 +205,7 @@ def settle_auction_round_impl(
     safe_int_func: Callable[[object, int], int],
     logger: logging.Logger,
     database_exceptions: tuple[type[BaseException], ...],
+    on_round_settled_func: Callable[[int, int, int], Any] | None = None,
 ) -> dict[str, Any]:
     stats: dict[str, Any] = {"settled": 0, "sold": 0, "unsold": 0, "total_gold_bars": 0}
 
@@ -257,6 +295,17 @@ def settle_auction_round_impl(
                 ).aggregate(total=Sum("settlement_price"))["total"]
                 or 0
             )
+            if on_round_settled_func is not None and stats["sold"] > 0:
+                settled_round_id = locked_round.pk
+                sold_total = int(stats["sold"])
+                gold_total = int(stats["total_gold_bars"])
+                schedule_best_effort_after_commit(
+                    lambda: on_round_settled_func(settled_round_id, sold_total, gold_total),
+                    logger=logger,
+                    log_message=f"auction round settle broadcast failed: round_id={settled_round_id}",
+                    expected_exceptions=AUCTION_BROADCAST_EXCEPTIONS,
+                    degraded_component="auction_broadcast",
+                )
 
         stats["settled"] = 1
         logger.info(

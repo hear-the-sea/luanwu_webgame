@@ -83,6 +83,7 @@ def build_member_exit_reset_updates(today=None) -> dict:
         "daily_donation_silver": 0,
         "daily_donation_grain": 0,
         "daily_donation_gold_bar": 0,
+        "daily_donation_red_ruby": 0,
         "daily_donation_reset_at": reset_date,
     }
 

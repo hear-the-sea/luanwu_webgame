@@ -12,6 +12,9 @@ HYBRID_SUPPORT_ACTIVE_EFFECTS = frozenset(
         "niulang_star_magpie",
         "zhinv_cloud_brocade",
         "liang_shanbo_pavilion_escort",
+        "xiaomei_weak_point_assault",
+        "pan_feng_kaishan_liejia",
+        "xing_daorong_shengqi_lingren",
     }
 )
 
@@ -64,6 +67,27 @@ VALID_SUPPORT_PARAMS_BY_EFFECT: dict[str, frozenset[str]] = {
             "duration_rounds",
             "share_ratio",
             "min_protector_hp_ratio",
+        }
+    ),
+    "xiaomei_weak_point_assault": frozenset(
+        {
+            "duration_rounds",
+            "weight_mult",
+            "vuln_bonus",
+            "bond_vuln_bonus",
+        }
+    ),
+    "pan_feng_kaishan_liejia": frozenset(
+        {
+            "armor_break_rounds",
+            "self_vuln_bonus",
+            "self_vuln_rounds",
+        }
+    ),
+    "xing_daorong_shengqi_lingren": frozenset(
+        {
+            "bully_dmg_bonus",
+            "timid_dmg_penalty",
         }
     ),
 }

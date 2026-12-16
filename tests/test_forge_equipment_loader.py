@@ -95,13 +95,13 @@ def test_load_forge_equipment_config_includes_advanced_helmets():
 
     assert loaded["equip_yulindin"] == {
         "category": "helmet",
-        "materials": {"tie": 20},
-        "base_duration": 300,
-        "required_forging": 7,
+        "materials": {"tie": 1},
+        "base_duration": 105,
+        "required_forging": 5,
     }
     assert loaded["equip_baihongkui"] == {
         "category": "helmet",
-        "materials": {"tie": 30},
-        "base_duration": 360,
-        "required_forging": 9,
+        "materials": {"tie": 1, "xi": 1},
+        "base_duration": 150,
+        "required_forging": 7,
     }

@@ -32,7 +32,7 @@ def test_repair_reserve_counts_configured_cycles_once(request, cycles):
 def test_city_garrison_retry_preserves_legal_sunday_arrival(request, monkeypatch):
     season, player, clock = request.getfixturevalue("_rally_world_fixture")
     sunday_at(clock, 23, 50)
-    monkeypatch.setattr(expeditions, "travel_time_seconds", lambda *args: 599)
+    monkeypatch.setattr(expeditions, "travel_time_seconds", lambda *args, **_kwargs: 599)
     member, guests = player()
     site = season.sites.get(key="river:town")
     site.owner = member.faction

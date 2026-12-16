@@ -114,7 +114,7 @@ items:
     subcategory: equip_helmet
     rarity: black
     tradeable: true
-    price: 100
+    price: 70
     storage_space: 50
     image: equip_bumao.png
     effect_payload:
@@ -166,7 +166,7 @@ items:
     subcategory: equip_armor
     rarity: black
     tradeable: true
-    price: 100
+    price: 70
     storage_space: 50
     image: equip_bupao.png
     effect_payload:
@@ -183,7 +183,7 @@ items:
     subcategory: equip_armor
     rarity: black
     tradeable: true
-    price: 300
+    price: 210
     storage_space: 50
     image: equip_shengpijia.png
     effect_payload:
@@ -217,7 +217,7 @@ items:
     subcategory: equip_shoes
     rarity: black
     tradeable: true
-    price: 100
+    price: 70
     storage_space: 50
     image: equip_buxie.png
     effect_payload:
@@ -235,7 +235,7 @@ items:
     subcategory: equip_shoes
     rarity: black
     tradeable: true
-    price: 300
+    price: 210
     storage_space: 50
     image: equip_yangpixue.png
     effect_payload:
@@ -271,7 +271,7 @@ items:
     subcategory: equip_weapon
     rarity: black
     tradeable: true
-    price: 100
+    price: 70
     storage_space: 50
     image: duanjian.png
     effect_payload:
@@ -289,7 +289,7 @@ items:
     subcategory: equip_weapon
     rarity: black
     tradeable: true
-    price: 300
+    price: 210
     storage_space: 50
     image: changjian.png
     effect_payload:
@@ -307,7 +307,7 @@ items:
     subcategory: equip_weapon
     rarity: black
     tradeable: true
-    price: 100
+    price: 70
     storage_space: 50
     image: equip_duandao.png
     effect_payload:
@@ -325,7 +325,7 @@ items:
     subcategory: equip_weapon
     rarity: black
     tradeable: true
-    price: 300
+    price: 210
     storage_space: 50
     image: equip_dakandao.png
     effect_payload:
@@ -341,7 +341,7 @@ items:
     subcategory: equip_weapon
     rarity: black
     tradeable: true
-    price: 100
+    price: 70
     storage_space: 50
     image: changqiang.png
     effect_payload:
@@ -358,7 +358,7 @@ items:
     subcategory: equip_weapon
     rarity: black
     tradeable: true
-    price: 300
+    price: 210
     storage_space: 50
     image: equip_baoweiqiang.png
     effect_payload:
@@ -375,7 +375,7 @@ items:
     subcategory: equip_weapon
     rarity: black
     tradeable: true
-    price: 100
+    price: 70
     storage_space: 50
     image: changgong.png
     effect_payload:
@@ -391,7 +391,7 @@ items:
     subcategory: equip_weapon
     rarity: black
     tradeable: true
-    price: 300
+    price: 210
     storage_space: 50
     image: fanqugong.png
     effect_payload:
@@ -425,7 +425,7 @@ items:
     subcategory: equip_weapon
     rarity: black
     tradeable: true
-    price: 300
+    price: 70
     storage_space: 50
     image: niupibian.png
     effect_payload:

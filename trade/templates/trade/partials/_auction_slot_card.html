@@ -1,0 +1,128 @@
+{% load static %}
+<article class="tw-auction-card {% if is_showcase %}tw-auction-card--showcase{% endif %} {% if slot.tier == 'headline' %}tw-auction-card--headline{% elif slot.tier == 'featured' %}tw-auction-card--featured{% endif %} {% if slot.bid_info.is_safe %}is-safe{% endif %}">
+    <div class="tw-auction-card-head">
+        <div class="tw-item-cell tw-auction-card-item">
+            <div class="tw-item-icon {% if is_showcase %}tw-auction-icon-lg{% endif %} rarity-{{ slot.item_template.rarity }}">
+                {% if slot.item_template.image %}
+                <img src="{{ slot.item_template.image.url }}"
+                     alt="{{ slot.item_template.name }}"
+                     loading="lazy"
+                     decoding="async">
+                {% else %}
+                <span class="tw-icon-placeholder">
+                    {{ slot.item_template.name|slice:":1" }}
+                </span>
+                {% endif %}
+            </div>
+            <div class="tw-auction-card-title-wrap">
+                <div class="tw-auction-card-badges">
+                    {% if slot.slot_label %}
+                    <span class="tw-auction-tag {% if slot.tier == 'headline' %}tw-auction-tag--headline{% elif slot.tier == 'featured' %}tw-auction-tag--featured{% endif %}">
+                        {{ slot.slot_label }}
+                    </span>
+                    {% endif %}
+                    {% if slot.bid_info.winner_count > 1 %}
+                    <span class="tw-auction-tag tw-auction-tag--multi">多人均价</span>
+                    {% endif %}
+                    {% if slot.is_hot %}
+                    <span class="tw-auction-tag tw-auction-tag--hot">激战中</span>
+                    {% endif %}
+                </div>
+                <div class="tw-auction-card-name-row">
+                    <span class="tw-item-name rarity-{{ slot.item_template.rarity }}">
+                        {{ slot.item_template.name }}
+                    </span>
+                    {% if slot.bundle_quantity and slot.bundle_quantity > 1 %}
+                    <span class="tw-auction-bundle-pill">×{{ slot.bundle_quantity }}</span>
+                    {% endif %}
+                </div>
+                {% if slot.last_sold_price %}
+                <p class="tw-auction-ref-price">起拍 {{ slot.starting_price }} 金条（+{{ slot.min_increment }}）· 上轮成交 {{ slot.last_sold_price }} 金条</p>
+                {% elif slot.item_template.key == 'red_ruby' %}
+                <p class="tw-auction-ref-price">起拍 {{ slot.starting_price }} 金条 / {{ slot.bundle_quantity|default:1 }} 颗 · 可捐入帮会仓库</p>
+                {% else %}
+                <p class="tw-auction-ref-price">起拍价：{{ slot.starting_price }} 金条（步长 +{{ slot.min_increment }}）</p>
+                {% endif %}
+            </div>
+            <div class="tw-item-tooltip">
+                <div class="tw-tooltip-header rarity-{{ slot.item_template.rarity }}">{{ slot.display_item_name|default:slot.item_template.name }}</div>
+                {% if slot.item_template.full_category_display or slot.item_template.category_display %}<div class="tw-tooltip-category">{{ slot.item_template.full_category_display|default:slot.item_template.category_display }}</div>{% endif %}
+                {% if slot.item_template.description %}
+                <div class="tw-tooltip-desc">{{ slot.item_template.description }}</div>
+                {% endif %}
+                <div class="tw-tooltip-attrs">
+                    {% if slot.item_template.equipment_effect_summary %}<div class="tw-attr-row"><span class="tw-attr-label">装备属性</span><span class="tw-attr-value">{{ slot.item_template.equipment_effect_summary }}</span></div>{% endif %}
+                    {% if slot.bundle_quantity and slot.bundle_quantity > 1 %}<div class="tw-attr-row"><span class="tw-attr-label">单份数量</span><span class="tw-attr-value">{{ slot.bundle_quantity }} 个</span></div>{% endif %}
+                    <div class="tw-attr-row"><span class="tw-attr-label">起拍价</span><span class="tw-attr-value">{{ slot.starting_price }} 金条</span></div>
+                    <div class="tw-attr-row"><span class="tw-attr-label">中标名额</span><span class="tw-attr-value">{{ slot.bid_info.winner_count }} 人</span></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% if slot.item_template.equipment_effect_summary %}
+    <div class="tw-auction-affix-box">
+        <span class="tw-auction-affix-label">词条属性</span>
+        <span class="tw-auction-affix-value">{{ slot.item_template.equipment_effect_summary }}</span>
+    </div>
+    {% elif slot.item_template.key == 'red_ruby' and slot.last_sold_price %}
+    <p class="tw-auction-sub-note">每位中标者获 {{ slot.bundle_quantity|default:1 }} 颗非绑定红宝石，可在帮会页面捐赠入库。</p>
+    {% elif is_showcase and slot.item_template.description %}
+    <p class="tw-auction-sub-note">{{ slot.item_template.description }}</p>
+    {% endif %}
+
+    <dl class="tw-auction-card-kpis">
+        <div class="tw-auction-kpi-cell">
+            <dt>中标名额</dt>
+            <dd>{{ slot.bid_info.winner_count }} 人</dd>
+        </div>
+        <div class="tw-auction-kpi-cell">
+            <dt>最低中标价</dt>
+            <dd class="tw-price gold">{{ slot.bid_info.cutoff_price }} 金条</dd>
+        </div>
+        <div class="tw-auction-kpi-cell">
+            <dt>出价人数</dt>
+            <dd>
+                <span class="{% if slot.bid_info.is_full %}text-accent-gold{% endif %}">
+                    {{ slot.bid_info.bidder_count }} / {{ slot.bid_info.winner_count }}
+                </span>
+                {% if slot.bid_info.is_full %}<span class="tw-full-badge">满</span>{% endif %}
+            </dd>
+        </div>
+        <div class="tw-auction-kpi-cell">
+            <dt>我的出价</dt>
+            <dd>
+                {% if slot.bid_info.my_bid_amount %}
+                <span class="tw-price gold">{{ slot.bid_info.my_bid_amount }} 金条</span>
+                {% else %}
+                <span class="text-text-muted">-</span>
+                {% endif %}
+            </dd>
+        </div>
+    </dl>
+
+    <div class="tw-auction-card-foot">
+        <div class="tw-auction-card-status">
+            <span class="tw-auction-status-caption">状态</span>
+            {% if slot.bid_info.is_safe %}
+            <span class="tw-status-safe">安全</span>
+            {% elif slot.bid_info.my_bid_amount %}
+            <span class="tw-status-danger">被挤出</span>
+            {% else %}
+            <span class="text-text-muted text-xs">未参与</span>
+            {% endif %}
+        </div>
+        <button type="button"
+                class="tw-btn-trade tw-btn-bid js-open-bid-modal"
+                data-slot-id="{{ slot.id }}"
+                data-item-name="{{ slot.display_item_name|default:slot.item_template.name }}"
+                data-cutoff-price="{{ slot.bid_info.cutoff_price }}"
+                data-winner-count="{{ slot.bid_info.winner_count }}"
+                data-bidder-count="{{ slot.bid_info.bidder_count }}"
+                data-my-bid-amount="{{ slot.bid_info.my_bid_amount|default_if_none:'' }}"
+                data-starting-price="{{ slot.starting_price }}"
+                data-min-increment="{{ slot.min_increment }}">
+            {% if slot.bid_info.my_bid_amount %}加价{% else %}出价{% endif %}
+        </button>
+    </div>
+</article>

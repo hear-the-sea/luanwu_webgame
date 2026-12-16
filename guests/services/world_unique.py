@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import timedelta
 from typing import Any, Iterable
 
-from django.db import connections, transaction
+from django.db import DatabaseError, IntegrityError, connections, transaction
 from django.utils import timezone
 
 from core.exceptions import GuestAlreadyOwnedError, GuestCapacityFullError, WorldUniqueGuestError
@@ -231,18 +231,49 @@ def get_world_unique_guest_statuses(template_keys: Iterable[str]) -> dict[str, d
     return results
 
 
-def _get_locked_state(template: GuestTemplate) -> WorldUniqueGuest:
-    from core.utils.db_locks import self_lock_targets
+def _get_or_create_locked_state(
+    template: GuestTemplate,
+    *,
+    skip_locked: bool = False,
+) -> tuple[WorldUniqueGuest | None, bool]:
+    """在 MySQL REPEATABLE READ 下安全获取并锁定唯一门客状态行，避免 get_or_create 竞态 DoesNotExist。
 
-    state, _created = WorldUniqueGuest.objects.get_or_create(
-        template=template,
-        defaults={"status": WorldUniqueGuest.Status.WILD},
-    )
-    return (
-        WorldUniqueGuest.objects.select_for_update(of=self_lock_targets())
-        .select_related("template", "owner_manor__user")
-        .get(pk=state.pk)
-    )
+    Returns:
+        ``(locked_state, was_skipped_due_to_lock)``。
+    """
+    base_qs = WorldUniqueGuest.objects.filter(template=template).select_related("template", "owner_manor__user")
+    locked = _select_world_unique_for_update(base_qs, skip_locked=skip_locked).first()
+    if locked is not None:
+        return locked, False
+    if skip_locked and WorldUniqueGuest.objects.filter(template=template).exists():
+        return None, True
+
+    try:
+        with transaction.atomic():
+            created = WorldUniqueGuest.objects.create(
+                template=template,
+                status=WorldUniqueGuest.Status.WILD,
+            )
+    except IntegrityError:
+        locked = _select_world_unique_for_update(base_qs, skip_locked=skip_locked).first()
+        if locked is not None:
+            return locked, False
+        if skip_locked:
+            return None, True
+        raise
+
+    locked = _select_world_unique_for_update(
+        WorldUniqueGuest.objects.filter(pk=created.pk).select_related("template", "owner_manor__user"),
+        skip_locked=False,
+    ).first()
+    return locked, False
+
+
+def _get_locked_state(template: GuestTemplate) -> WorldUniqueGuest:
+    locked, _skipped = _get_or_create_locked_state(template, skip_locked=False)
+    if locked is None:
+        raise WorldUniqueGuestError(message=f"{template.name}的唯一状态异常，请联系管理员")
+    return locked
 
 
 def _validate_state_consistency(state: WorldUniqueGuest) -> None:
@@ -348,6 +379,12 @@ def claim_world_unique_guest_from_scroll(
         raise WorldUniqueGuestError(message=f"{template.name}模板未配置为全服唯一门客")
 
     locked_manor = Manor.objects.select_for_update().get(pk=manor.pk)
+    cleared_peace_shield = False
+    if template.key == WORLD_UNIQUE_LUBU_TEMPLATE_KEY:
+        if locked_manor.is_under_newbie_protection:
+            raise WorldUniqueGuestError(message="新手保护期内无法召唤吕布，请等待新手保护结束后再试")
+        cleared_peace_shield = bool(locked_manor.is_under_peace_shield)
+
     state = _get_locked_state(template)
     _validate_state_consistency(state)
     if state.status != WorldUniqueGuest.Status.WILD:
@@ -369,6 +406,10 @@ def claim_world_unique_guest_from_scroll(
         rng=rng,
         allow_world_unique=True,
     )
+    if cleared_peace_shield:
+        locked_manor.peace_shield_until = None
+        locked_manor.save(update_fields=["peace_shield_until"])
+        manor.peace_shield_until = None
     state.status = WorldUniqueGuest.Status.SERVING
     state.owner_manor_id = locked_manor.pk
     state.owner_guest_id = guest.pk
@@ -378,6 +419,8 @@ def claim_world_unique_guest_from_scroll(
     from .training import ensure_auto_training
 
     ensure_auto_training(guest)
+    if cleared_peace_shield:
+        setattr(guest, "_cleared_peace_shield", True)
     return guest
 
 
@@ -391,13 +434,44 @@ def _select_world_unique_for_update(queryset: Any, *, skip_locked: bool = False)
     return queryset.select_for_update(**lock_kwargs)
 
 
-def _is_template_free_of_live_copies(template: GuestTemplate) -> bool:
-    if Guest.objects.filter(template_id=template.pk).exists():
+def _are_snapshot_rows_deleted_in_current_read(queryset: Any) -> bool:
+    """按主键执行非阻塞当前读，确认快照命中的行是否已在已提交事务中被删除或流转。"""
+    db_alias = queryset.db
+    lock_kwargs: dict[str, Any] = {}
+    if connections[db_alias].features.has_select_for_update_nowait:
+        lock_kwargs["nowait"] = True
+    try:
+        with transaction.atomic(using=db_alias):
+            return not queryset.select_for_update(**lock_kwargs).order_by("pk").exists()
+    except DatabaseError:
+        # 目标行正被其他事务锁定（如并发辞退/俘虏流转），保守视作尚未释放，避免锁序反转死锁。
         return False
-    if JailPrisoner.objects.filter(
-        status__in=[JailPrisoner.Status.HELD, JailPrisoner.Status.PENDING_RETURN],
-        guest_template_id=template.pk,
-    ).exists():
+
+
+def _is_template_free_of_live_copies(template: GuestTemplate) -> bool:
+    # 先做普通快照查询：正常在野场景直接返回 True，避免对非唯一索引 template_id
+    # 施加 InnoDB Gap Lock 或反转既有锁序（Manor -> Guest/JailPrisoner -> WorldUniqueGuest）。
+    # 仅当快照命中疑似残留记录时，再按主键做非阻塞当前读，以区分真实脏数据与 RR 幽灵快照。
+    snapshot_guest_ids = list(Guest.objects.filter(template_id=template.pk).values_list("pk", flat=True))
+    if snapshot_guest_ids and not _are_snapshot_rows_deleted_in_current_read(
+        Guest.objects.filter(pk__in=snapshot_guest_ids, template_id=template.pk)
+    ):
+        return False
+
+    active_prisoner_statuses = [JailPrisoner.Status.HELD, JailPrisoner.Status.PENDING_RETURN]
+    snapshot_prisoner_ids = list(
+        JailPrisoner.objects.filter(
+            status__in=active_prisoner_statuses,
+            guest_template_id=template.pk,
+        ).values_list("pk", flat=True)
+    )
+    if snapshot_prisoner_ids and not _are_snapshot_rows_deleted_in_current_read(
+        JailPrisoner.objects.filter(
+            pk__in=snapshot_prisoner_ids,
+            status__in=active_prisoner_statuses,
+            guest_template_id=template.pk,
+        )
+    ):
         return False
     return True
 
@@ -413,21 +487,23 @@ def claim_recruitable_world_unique_guest_locked(
     grant_skills: bool = True,
     assign_fallback_avatar: bool = True,
     skip_locked: bool = False,
+    lock_contention_out: list[int] | None = None,
+    locked_template_ids_out: list[int] | None = None,
 ) -> Guest | None:
-    """在已持有 Manor 锁的事务内原子占坑一名可招募全服唯一门客；已被占用时返回 None。"""
+    """在已持有 Manor 锁的事务内原子占坑一名可招募全服唯一门客；已被占用或锁冲突时返回 None。"""
     if not is_recruitable_world_unique_template(template):
         raise WorldUniqueGuestError(message=f"{template.name}不可通过常规招募获取")
 
-    state, _created = WorldUniqueGuest.objects.get_or_create(
-        template=template,
-        defaults={"status": WorldUniqueGuest.Status.WILD},
-    )
-    locked_state = _select_world_unique_for_update(
-        WorldUniqueGuest.objects.filter(pk=state.pk).select_related("template", "owner_manor__user"),
+    locked_state, was_skipped_due_to_lock = _get_or_create_locked_state(
+        template,
         skip_locked=skip_locked,
-    ).first()
+    )
     if locked_state is None:
+        if was_skipped_due_to_lock and lock_contention_out is not None:
+            lock_contention_out.append(int(template.pk))
         return None
+    if locked_template_ids_out is not None:
+        locked_template_ids_out.append(int(template.pk))
     _validate_state_consistency(locked_state)
     if locked_state.status != WorldUniqueGuest.Status.WILD or not _is_template_free_of_live_copies(template):
         return None
@@ -462,8 +538,17 @@ def claim_replacement_recruitable_world_unique_guest_locked(
     rng: Any = None,
     grant_skills: bool = True,
     assign_fallback_avatar: bool = True,
+    min_blocking_template_id: int | None = None,
+    had_lock_contention_out: list[bool] | None = None,
+    locked_template_ids_out: list[int] | None = None,
 ) -> tuple[Guest, GuestTemplate] | None:
-    """当原候选唯一门客被他人抢先接走时，静默寻找并占坑另一名仍在野的同品级可招募唯一门客。"""
+    """当原候选唯一门客被他人抢先接走时，静默寻找并占坑另一名仍在野的同品级可招募唯一门客。
+
+    首轮以 ``skip_locked=True`` 探测避免乱序死锁；若首轮因并发锁跳过未命中，则仅对
+    ``template.id`` 严格大于当前事务已持有的全部唯一门客模板行锁（含首轮探测已锁定
+    但非在野的行）的候选按 ID 升序执行阻塞重探，其余受锁序约束的被跳过行通过
+    ``had_lock_contention_out`` 向上游报告，防止误判 0 在野并误删候补。
+    """
     excluded = set(excluded_template_ids or ())
     occupied_ids = get_occupied_world_unique_template_ids()
     candidate_templates = list(
@@ -471,6 +556,7 @@ def claim_replacement_recruitable_world_unique_guest_locked(
             rarity=rarity,
             recruitable=True,
             is_world_unique=True,
+            is_hermit=False,
         )
         .exclude(id__in=excluded | occupied_ids)
         .order_by("id")
@@ -480,7 +566,11 @@ def claim_replacement_recruitable_world_unique_guest_locked(
     if rng is not None:
         rng.shuffle(candidate_templates)
 
+    effective_min_blocking_id = int(min_blocking_template_id) if min_blocking_template_id is not None else None
+    skipped_templates: list[GuestTemplate] = []
     for replacement in candidate_templates:
+        contention: list[int] = []
+        acquired_ids: list[int] = []
         guest = claim_recruitable_world_unique_guest_locked(
             locked_manor,
             replacement,
@@ -491,9 +581,51 @@ def claim_replacement_recruitable_world_unique_guest_locked(
             grant_skills=grant_skills,
             assign_fallback_avatar=assign_fallback_avatar,
             skip_locked=True,
+            lock_contention_out=contention,
+            locked_template_ids_out=acquired_ids,
         )
+        if acquired_ids:
+            max_acquired = max(acquired_ids)
+            effective_min_blocking_id = (
+                max_acquired if effective_min_blocking_id is None else max(effective_min_blocking_id, max_acquired)
+            )
+            if locked_template_ids_out is not None:
+                locked_template_ids_out.extend(acquired_ids)
         if guest is not None:
             return guest, replacement
+        if contention:
+            skipped_templates.append(replacement)
+
+    if skipped_templates:
+        safe_blocking_templates = sorted(
+            (
+                tpl
+                for tpl in skipped_templates
+                if effective_min_blocking_id is None or int(tpl.id) > effective_min_blocking_id
+            ),
+            key=lambda tpl: int(tpl.id),
+        )
+        has_unprobed_contention = len(safe_blocking_templates) < len(skipped_templates)
+        for replacement in safe_blocking_templates:
+            acquired_ids = []
+            guest = claim_recruitable_world_unique_guest_locked(
+                locked_manor,
+                replacement,
+                rarity=replacement.rarity,
+                archetype=replacement.archetype,
+                custom_name="",
+                rng=rng,
+                grant_skills=grant_skills,
+                assign_fallback_avatar=assign_fallback_avatar,
+                skip_locked=False,
+                locked_template_ids_out=acquired_ids,
+            )
+            if acquired_ids and locked_template_ids_out is not None:
+                locked_template_ids_out.extend(acquired_ids)
+            if guest is not None:
+                return guest, replacement
+        if has_unprobed_contention and had_lock_contention_out is not None:
+            had_lock_contention_out.append(True)
     return None
 
 

@@ -10,10 +10,10 @@ heroes:
     - 6
     - 9
     attribute_weights:
-      force: 42
-      intellect: 18
-      defense: 24
-      agility: 16
+      force: 44
+      intellect: 14
+      defense: 25
+      agility: 17
   - key: hist_mingqing_0059
     name: 汤和
     avatar: pig/武051.png
@@ -24,10 +24,10 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 42
-      intellect: 18
-      defense: 24
-      agility: 16
+      force: 38
+      intellect: 15
+      defense: 33
+      agility: 14
   - key: hist_mingqing_0060
     name: 傅友德
     avatar: pig/武059.png
@@ -38,10 +38,10 @@ heroes:
     - 6
     - 9
     attribute_weights:
-      force: 42
-      intellect: 18
-      defense: 24
-      agility: 16
+      force: 46
+      intellect: 13
+      defense: 21
+      agility: 20
   - key: hist_mingqing_0061
     name: 冯胜
     avatar: pig/武059.png
@@ -52,10 +52,10 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 42
-      intellect: 18
-      defense: 24
-      agility: 16
+      force: 44
+      intellect: 13
+      defense: 23
+      agility: 20
   - key: hist_mingqing_0062
     name: 胡大海
     avatar: pig/武011.png
@@ -66,10 +66,10 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 42
-      intellect: 18
-      defense: 24
-      agility: 16
+      force: 43
+      intellect: 14
+      defense: 29
+      agility: 14
   - key: hist_mingqing_0063
     name: 廖永忠
     avatar: monkey_wu_male6.png
@@ -80,10 +80,10 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 42
-      intellect: 18
-      defense: 24
-      agility: 16
+      force: 43
+      intellect: 13
+      defense: 21
+      agility: 23
   - key: hist_mingqing_0064
     name: 李文忠
     avatar: monkey/其他随机角色/武118_男.png
@@ -94,10 +94,10 @@ heroes:
     - 6
     - 9
     attribute_weights:
-      force: 42
-      intellect: 18
-      defense: 24
-      agility: 16
+      force: 44
+      intellect: 13
+      defense: 28
+      agility: 15
   - key: hist_mingqing_0065
     name: 沐英
     avatar: monkey/其他随机角色/武124_男.png
@@ -108,10 +108,10 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 42
-      intellect: 18
-      defense: 24
-      agility: 16
+      force: 43
+      intellect: 13
+      defense: 31
+      agility: 13
   - key: hist_mingqing_0071
     name: 胡宗宪
     avatar: monkey/其他随机角色/文139_男.png
@@ -150,10 +150,10 @@ heroes:
     - 6
     - 9
     attribute_weights:
-      force: 42
-      intellect: 18
-      defense: 24
-      agility: 16
+      force: 45
+      intellect: 13
+      defense: 25
+      agility: 17
   - key: hist_mingqing_0087
     name: 宋濂
     avatar: monkey_wen_male11.png
@@ -332,10 +332,10 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 42
-      intellect: 18
-      defense: 24
-      agility: 16
+      force: 43
+      intellect: 14
+      defense: 29
+      agility: 14
   - key: hist_mingqing_0080
     name: 邓愈
     avatar: monkey/明清/邓愈.png
@@ -346,10 +346,10 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 42
-      intellect: 18
-      defense: 24
-      agility: 16
+      force: 45
+      intellect: 13
+      defense: 25
+      agility: 17
   - key: hist_mingqing_0099
     name: 高拱
     avatar: monkey/其他随机角色/文124_男.png
@@ -417,10 +417,10 @@ heroes:
     - 4
     - 7
     attribute_weights:
-      force: 42
-      intellect: 18
-      defense: 24
-      agility: 16
+      force: 44
+      intellect: 13
+      defense: 22
+      agility: 21
   - key: hist_mingqing_0067
     name: 赵德胜
     avatar: monkey/其他随机角色/武124_男.png
@@ -431,10 +431,10 @@ heroes:
     - 4
     - 7
     attribute_weights:
-      force: 42
-      intellect: 18
-      defense: 24
-      agility: 16
+      force: 46
+      intellect: 10
+      defense: 29
+      agility: 15
   - key: hist_mingqing_0068
     name: 华云龙
     avatar: pig_wu_male3.png
@@ -445,10 +445,10 @@ heroes:
     - 4
     - 7
     attribute_weights:
-      force: 42
-      intellect: 18
-      defense: 24
-      agility: 16
+      force: 44
+      intellect: 13
+      defense: 28
+      agility: 15
   - key: hist_mingqing_0069
     name: 俞通海
     avatar: monkey/其他随机角色/武037_男.png
@@ -459,10 +459,10 @@ heroes:
     - 4
     - 7
     attribute_weights:
-      force: 42
-      intellect: 18
-      defense: 24
-      agility: 16
+      force: 44
+      intellect: 13
+      defense: 22
+      agility: 21
   - key: hist_mingqing_0070
     name: 仇成
     avatar: monkey/其他随机角色/武103_男.png
@@ -473,10 +473,10 @@ heroes:
     - 4
     - 7
     attribute_weights:
-      force: 42
-      intellect: 18
-      defense: 24
-      agility: 16
+      force: 44
+      intellect: 13
+      defense: 22
+      agility: 21
   - key: hist_mingqing_0073
     name: 麻贵
     avatar: pig/武088.png
@@ -487,10 +487,10 @@ heroes:
     - 4
     - 7
     attribute_weights:
-      force: 42
-      intellect: 18
-      defense: 24
-      agility: 16
+      force: 44
+      intellect: 13
+      defense: 28
+      agility: 15
   - key: hist_mingqing_0074
     name: 曹文诏
     avatar: pig/武047.png
@@ -501,10 +501,10 @@ heroes:
     - 4
     - 7
     attribute_weights:
-      force: 42
-      intellect: 18
-      defense: 24
-      agility: 16
+      force: 46
+      intellect: 10
+      defense: 26
+      agility: 18
   - key: hist_mingqing_0075
     name: 满桂
     avatar: pig/武059.png
@@ -515,10 +515,10 @@ heroes:
     - 4
     - 7
     attribute_weights:
-      force: 42
-      intellect: 18
-      defense: 24
-      agility: 16
+      force: 45
+      intellect: 12
+      defense: 28
+      agility: 15
   - key: hist_mingqing_0078
     name: 郭英
     avatar: pig/武061.png
@@ -529,10 +529,10 @@ heroes:
     - 4
     - 7
     attribute_weights:
-      force: 42
-      intellect: 18
-      defense: 24
-      agility: 16
+      force: 44
+      intellect: 13
+      defense: 23
+      agility: 20
   - key: hist_mingqing_0079
     name: 郑遇春
     avatar: monkey/其他随机角色/武123_男.png
@@ -543,10 +543,10 @@ heroes:
     - 4
     - 7
     attribute_weights:
-      force: 42
-      intellect: 18
-      defense: 24
-      agility: 16
+      force: 45
+      intellect: 12
+      defense: 23
+      agility: 20
   - key: hist_mingqing_0081
     name: 吴良
     avatar: pig/武050.png
@@ -557,10 +557,10 @@ heroes:
     - 4
     - 7
     attribute_weights:
-      force: 42
-      intellect: 18
-      defense: 24
-      agility: 16
+      force: 44
+      intellect: 13
+      defense: 28
+      agility: 15
   - key: hist_mingqing_0082
     name: 吴祯
     avatar: pig_wu_male1.png
@@ -571,10 +571,10 @@ heroes:
     - 4
     - 7
     attribute_weights:
-      force: 42
-      intellect: 18
-      defense: 24
-      agility: 16
+      force: 44
+      intellect: 13
+      defense: 23
+      agility: 20
   - key: hist_mingqing_0083
     name: 薛显
     avatar: pig/武050.png
@@ -585,10 +585,10 @@ heroes:
     - 4
     - 7
     attribute_weights:
-      force: 42
-      intellect: 18
-      defense: 24
-      agility: 16
+      force: 44
+      intellect: 12
+      defense: 30
+      agility: 14
   - key: hist_mingqing_0084
     name: 郭兴
     avatar: monkey/其他随机角色/武123_男.png
@@ -599,10 +599,10 @@ heroes:
     - 4
     - 7
     attribute_weights:
-      force: 42
-      intellect: 18
-      defense: 24
-      agility: 16
+      force: 43
+      intellect: 13
+      defense: 26
+      agility: 18
   - key: hist_mingqing_0085
     name: 顾成
     avatar: pig/武011.png
@@ -613,10 +613,10 @@ heroes:
     - 4
     - 7
     attribute_weights:
-      force: 42
-      intellect: 18
-      defense: 24
-      agility: 16
+      force: 44
+      intellect: 13
+      defense: 28
+      agility: 15
   - key: hist_mingqing_0086
     name: 曹震
     avatar: monkey/其他随机角色/武103_男.png
@@ -627,10 +627,10 @@ heroes:
     - 4
     - 7
     attribute_weights:
-      force: 42
-      intellect: 18
-      defense: 24
-      agility: 16
+      force: 45
+      intellect: 13
+      defense: 25
+      agility: 17
   - key: hist_mingqing_0094
     name: 蹇义
     avatar: monkey/其他随机角色/文124_男.png
@@ -684,7 +684,7 @@ heroes:
     - 7
     - 11
     attribute_weights:
-      force: 12
-      intellect: 58
-      defense: 18
-      agility: 12
+      force: 14
+      intellect: 48
+      defense: 16
+      agility: 22

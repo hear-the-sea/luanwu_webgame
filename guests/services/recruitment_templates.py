@@ -251,22 +251,22 @@ def choose_template_from_entries(
     search_order = _build_rarity_search_order(rarity, allow_orange=allow_orange)
 
     for rarity_option in search_order:
-        options = filter_entries(filtered_entries, rarity_option)
-        if not options:
-            continue
-        chosen_entry = weighted_choice(options, rng)
-        template = _resolve_entry_template(
-            chosen_entry,
-            rarity_option,
-            excluded_ids,
-            explicit_template_ids,
-            loaded_templates_by_rarity,
-            category_cache,
-            rng,
-            soft_excluded_ids=soft_excluded_ids,
-        )
-        if template:
-            return template
+        remaining_options = filter_entries(filtered_entries, rarity_option)
+        while remaining_options:
+            chosen_entry = weighted_choice(remaining_options, rng)
+            template = _resolve_entry_template(
+                chosen_entry,
+                rarity_option,
+                excluded_ids,
+                explicit_template_ids,
+                loaded_templates_by_rarity,
+                category_cache,
+                rng,
+                soft_excluded_ids=soft_excluded_ids,
+            )
+            if template:
+                return template
+            remaining_options = [entry for entry in remaining_options if entry is not chosen_entry]
 
     return _choose_template_by_rarity_cached(
         rarity,

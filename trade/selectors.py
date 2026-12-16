@@ -18,7 +18,14 @@ from gameplay.services.manor.troop_capacity import (
 from trade.bank_context_builder import build_bank_trade_context
 from trade.selector_builders import build_auction_trade_context, build_market_trade_context, build_shop_trade_context
 from trade.services.auction.access import AUCTION_MIN_PRESTIGE, can_enter_auction
-from trade.services.auction_service import get_active_slots, get_auction_stats, get_my_bids, get_my_leading_bids
+from trade.services.auction_service import (
+    get_active_slots,
+    get_auction_stats,
+    get_last_sold_prices_map,
+    get_my_bids,
+    get_my_leading_bids,
+    get_recent_auction_history,
+)
 from trade.services.bank_service import get_bank_info
 from trade.services.market_service import get_active_listings, get_my_listings, get_tradeable_inventory
 from trade.services.shop_service import (
@@ -86,6 +93,8 @@ def _update_auction_context(params: Mapping[str, str], manor: Any, context: dict
         get_my_bids=get_my_bids,
         get_my_leading_bids=get_my_leading_bids,
         get_slots_bid_info_batch=get_slots_bid_info_batch,
+        get_last_sold_prices_map=get_last_sold_prices_map,
+        get_recent_auction_history=get_recent_auction_history,
     )
 
 

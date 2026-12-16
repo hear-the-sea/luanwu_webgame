@@ -221,8 +221,11 @@ def build_auction_trade_context(
     get_my_bids: Callable[..., Any],
     get_my_leading_bids: Callable[..., Any],
     get_slots_bid_info_batch: Callable[..., Any],
+    get_last_sold_prices_map: Callable[..., Any] | None = None,
+    get_recent_auction_history: Callable[..., Any] | None = None,
 ) -> None:
-    context["auction_stats"] = _safe_call(get_auction_stats, manor, default={}, log_message="load auction stats failed")
+    auction_stats = _safe_call(get_auction_stats, manor, default={}, log_message="load auction stats failed")
+    context["auction_stats"] = auction_stats
     auction_view = params.get("view") or "browse"
     context["auction_view"] = auction_view
 
@@ -238,6 +241,13 @@ def build_auction_trade_context(
             "-current_price",
             {"-current_price", "current_price", "-bid_count", "bid_count"},
         )
+        has_active_filters = (
+            selected_category != "all"
+            or selected_subcategory != "all"
+            or rarity != "all"
+            or bool(search_query)
+            or order_by != "-current_price"
+        )
         page = safe_int(params.get("page", 1), 1, min_val=1)
         slots = _safe_call(
             get_active_slots,
@@ -249,7 +259,7 @@ def build_auction_trade_context(
             default=[],
             log_message="load active auction slots failed",
         )
-        page_obj = Paginator(slots, 5).get_page(page)
+        page_obj = Paginator(slots, 12).get_page(page)
         slots_list = list(page_obj)
         bid_info_map = _safe_call(
             get_slots_bid_info_batch,
@@ -258,8 +268,42 @@ def build_auction_trade_context(
             default={},
             log_message="load auction bid info failed",
         )
+        bundle_quantities: dict[str, int] = {}
+        config_keys: list[str] = []
         for slot in slots_list:
-            slot.bid_info = bid_info_map.get(slot.id, {})
+            cfg_key = str(getattr(slot, "config_key", "") or "").strip()
+            if not cfg_key:
+                continue
+            config_keys.append(cfg_key)
+            bundle_quantities.setdefault(cfg_key, max(1, safe_int(getattr(slot, "bundle_quantity", 1), 1)))
+        last_sold_map = (
+            _safe_call(
+                get_last_sold_prices_map,
+                config_keys,
+                bundle_quantities=bundle_quantities,
+                default={},
+                log_message="load auction last sold prices failed",
+            )
+            if get_last_sold_prices_map is not None and config_keys
+            else {}
+        )
+        for slot in slots_list:
+            info = bid_info_map.get(slot.id, {})
+            slot.bid_info = info
+            cfg_key = str(getattr(slot, "config_key", "") or "").strip()
+            slot.last_sold_price = last_sold_map.get(cfg_key) if cfg_key else None
+            winner_count = max(1, safe_int(info.get("winner_count", 1), 1))
+            bid_count = safe_int(getattr(slot, "bid_count", 0), 0)
+            slot.is_hot = bid_count >= max(3, winner_count + 2)
+
+        tier_rank = {"headline": 0, "featured": 1}
+        headline_slots = sorted(
+            [slot for slot in slots_list if getattr(slot, "tier", "standard") in tier_rank],
+            key=lambda s: tier_rank.get(getattr(s, "tier", "standard"), 9),
+        )
+        regular_slots = [slot for slot in slots_list if getattr(slot, "tier", "standard") not in tier_rank]
+        total_round_slots = safe_int(auction_stats.get("total_slots", 0), 0) if isinstance(auction_stats, dict) else 0
+        show_auction_filters = has_active_filters or max(total_round_slots, len(slots_list)) > 10
 
         pagination_query = _build_query_string(
             {
@@ -275,6 +319,9 @@ def build_auction_trade_context(
         context.update(
             {
                 "auction_slots": slots_list,
+                "headline_slots": headline_slots,
+                "regular_slots": regular_slots,
+                "show_auction_filters": show_auction_filters,
                 "page_obj": page_obj,
                 "selected_category": selected_category,
                 "selected_subcategory": selected_subcategory,
@@ -291,8 +338,24 @@ def build_auction_trade_context(
         )
         return
 
+    if auction_view == "history":
+        history_rounds = (
+            _safe_call(
+                get_recent_auction_history,
+                limit_rounds=8,
+                default=[],
+                log_message="load auction history failed",
+            )
+            if get_recent_auction_history is not None
+            else []
+        )
+        context["auction_history_rounds"] = history_rounds
+        return
+
     if auction_view == "my_bids":
-        my_bids = _safe_call(get_my_bids, manor, default=[], log_message="load my auction bids failed")
+        my_bids = _safe_call(
+            get_my_bids, manor, include_history=True, default=[], log_message="load my auction bids failed"
+        )
         if isinstance(my_bids, QuerySet):
             my_bids = list(my_bids[:200])
         elif isinstance(my_bids, list) and len(my_bids) > 200:

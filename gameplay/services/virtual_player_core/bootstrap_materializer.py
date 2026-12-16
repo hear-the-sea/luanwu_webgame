@@ -456,8 +456,6 @@ def _materialize_guests(
         if row.guest_id is None:
             raise BootstrapMaterializationError("materialized gear is missing its guest identity")
         gear_by_guest_id.setdefault(int(row.guest_id), []).append(row)
-    if guests:
-        Guest.objects.bulk_update(guests, sorted(guest_update_fields))
     for guest in guests:
         apply_set_bonuses(
             guest,
@@ -465,10 +463,20 @@ def _materialize_guests(
             persist=False,
         )
         guest.current_hp = guest.max_hp
+    for target in assets.guests:
+        guest = guest_by_ordinal[target.ordinal]
+        guest.created_at = _history_time(
+            account_created_at,
+            int(target.created_day_offset),
+        )
+        guest.last_hp_recovery_at = now
     if guests:
         Guest.objects.bulk_update(
             guests,
-            sorted({*SET_STAT_FIELD_MAP.values(), "gear_set_bonus", "current_hp"}),
+            sorted(
+                guest_update_fields
+                | {*SET_STAT_FIELD_MAP.values(), "gear_set_bonus", "created_at", "last_hp_recovery_at"}
+            ),
         )
 
     skill_rows: list[GuestSkill] = []
@@ -527,18 +535,6 @@ def _materialize_guests(
         if tuple((int(row.guest_id), int(row.skill_id)) for row in skill_rows) != expected_skill_links:
             raise BootstrapMaterializationError("materialized skill order does not match the blueprint")
 
-    for target in assets.guests:
-        guest = guest_by_ordinal[target.ordinal]
-        guest.created_at = _history_time(
-            account_created_at,
-            int(target.created_day_offset),
-        )
-        guest.last_hp_recovery_at = now
-    if guests:
-        Guest.objects.bulk_update(
-            guests,
-            ["created_at", "last_hp_recovery_at", "current_hp"],
-        )
     for target in assets.guests:
         guest = guest_by_ordinal[target.ordinal]
         target_gears = gear_by_guest_id.get(int(guest.id), [])

@@ -34,6 +34,7 @@ from .bots import (
     BotPopulationControl,
     BotPopulationRecomputeDemand,
     BotProfile,
+    BotRetaliationPlan,
     BotRuntimeRoutingState,
     BotSafetyMetricEvent,
     BotSafetyMetricWindow,
@@ -44,7 +45,16 @@ from .bots import (
 )
 from .chat import WorldChatSendAttempt
 from .item_effects import ManorResourceProductionBuff, TargetItemEffectCooldown, TemporaryGuestOccupation
-from .items import GlobalMailCampaign, GlobalMailDelivery, InventoryItem, ItemTemplate, Message, ResourceEvent
+from .items import (
+    GlobalMailCampaign,
+    GlobalMailDelivery,
+    InventoryItem,
+    ItemTemplate,
+    LuanwuShopDailyPurchase,
+    Message,
+    ResourceEvent,
+    UpgradeSpeedupDailyUsage,
+)
 from .manor import (
     ACTION_POINTS_MAX,
     CITANG_BUILDING_TIME_REDUCTION_PER_LEVEL,
@@ -160,6 +170,8 @@ __all__ = [
     "Message",
     "GlobalMailCampaign",
     "GlobalMailDelivery",
+    "LuanwuShopDailyPurchase",
+    "UpgradeSpeedupDailyUsage",
     # arena
     "ArenaTournament",
     "ArenaEntry",
@@ -197,6 +209,7 @@ __all__ = [
     "BotPopulationControl",
     "BotPopulationRecomputeDemand",
     "BotProfile",
+    "BotRetaliationPlan",
     "BotRuntimeRoutingState",
     "BotSafetyMetricEvent",
     "BotSafetyMetricWindow",

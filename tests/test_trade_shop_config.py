@@ -87,7 +87,12 @@ def test_shop_config_is_limited_to_grain_trumpet_medicine_recruit_equipment_and_
         for equipment_key in (troop.get("recruit") or {}).get("equipment") or []
     }
 
-    expected_keys = {"grain", "small_trumpet"} | allowed_medicine_keys | allowed_scroll_keys | allowed_equipment_keys
+    expected_keys = (
+        {"grain", "small_trumpet", "upgrade_speedup_card"}
+        | allowed_medicine_keys
+        | allowed_scroll_keys
+        | allowed_equipment_keys
+    )
     actual_keys = {config.item_key for config in shop_config.load_shop_config()}
 
     assert actual_keys == expected_keys
@@ -119,12 +124,13 @@ def test_tracked_skill_books_are_not_sold_in_shop():
 @pytest.mark.django_db
 def test_recruit_equipment_shop_prices_match_recruitment_tiers():
     troop_data = yaml.safe_load(Path("data/troop_templates.yaml").read_text(encoding="utf-8"))
-    tier_prices = {1: 102, 3: 150, 5: 258, 7: 482}
-    tier_costs = {1: 408, 3: 1840, 5: 2984, 7: 4928}
+    tier_buy_prices = {1: 300, 3: 750, 5: 1800, 7: 2800}
+    tier_sell_prices = {1: 70, 3: 210, 5: 620, 7: 820}
+    tier_costs = {1: 1200, 3: 4240, 5: 9152, 7: 14200}
     mount_prices = {
-        "equip_zaohongma": 1240,
-        "equip_huangbiaoma": 1952,
-        "equip_dawanma": 3000,
+        "equip_zaohongma": (1240, 620),
+        "equip_huangbiaoma": (1952, 976),
+        "equip_dawanma": (3000, 1500),
     }
     shop_config_by_key = {config.item_key: config for config in shop_config.load_shop_config()}
     for troop in troop_data["troops"]:
@@ -135,12 +141,15 @@ def test_recruit_equipment_shop_prices_match_recruitment_tiers():
         total_cost = 0
         for equipment_key in equipment:
             config = shop_config_by_key[equipment_key]
-            expected_price = mount_prices.get(equipment_key)
-            if expected_price is None:
-                expected_price = tier_prices[recruit["tech_level"]]
+            mount_pair = mount_prices.get(equipment_key)
+            if mount_pair is not None:
+                expected_buy_price, expected_sell_price = mount_pair
+            else:
+                expected_buy_price = tier_buy_prices[recruit["tech_level"]]
+                expected_sell_price = tier_sell_prices[recruit["tech_level"]]
             assert config.stock == -1
-            assert config.buy_price == expected_price, equipment_key
-            assert config.price == expected_price // 2, equipment_key
+            assert config.buy_price == expected_buy_price, equipment_key
+            assert config.price == expected_sell_price, equipment_key
             total_cost += config.buy_price
         if len(equipment) > 1:
             assert total_cost == tier_costs[recruit["tech_level"]], troop["key"]

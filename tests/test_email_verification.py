@@ -5,6 +5,7 @@ from datetime import timedelta
 from unittest.mock import patch
 
 import pytest
+from django.conf import settings
 from django.core import mail
 from django.core.cache import cache
 from django.core.signing import SignatureExpired, TimestampSigner
@@ -216,6 +217,7 @@ def test_verification_link_requires_post_then_activates_user_and_logs_them_in(cl
     assert user.is_active is True
     assert user.email_verified is True
     assert client.session.get("_auth_user_id") == str(user.pk)
+    assert client.session.get("_auth_user_backend") == settings.AUTHENTICATION_BACKENDS[0]
 
     repeated = client.get(reverse("accounts:verify_email", kwargs={"token": token}))
     assert repeated.status_code == 200

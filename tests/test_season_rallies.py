@@ -191,12 +191,12 @@ def test_late_slow_teammate_can_arrive_only_when_join_completes_target(rally_wor
     season, player, clock = rally_world
     cutoff = season.starts_at + timedelta(days=season.rules["campaign"]["expeditions"]["combat_days"])
     clock[0] = cutoff - timedelta(minutes=35)
-    monkeypatch.setattr("gameplay.services.season.expeditions.travel_time_seconds", lambda *args: 60)
+    monkeypatch.setattr("gameplay.services.season.expeditions.travel_time_seconds", lambda *args, **_kwargs: 60)
     leader, lead_guests = player()
     response = command(leader, "rally_create", {**army_payload(lead_guests), "rally_target_members": target_members})
     rally = SeasonRally.objects.get(pk=response["rally_id"])
     clock[0] = cutoff - timedelta(minutes=25)
-    monkeypatch.setattr("gameplay.services.season.expeditions.travel_time_seconds", lambda *args: 1200)
+    monkeypatch.setattr("gameplay.services.season.expeditions.travel_time_seconds", lambda *args, **_kwargs: 1200)
     teammate, own_guests = player()
     assert clock[0] + timedelta(seconds=1200) < cutoff
     assert rally.gathers_until + timedelta(seconds=1200) >= cutoff

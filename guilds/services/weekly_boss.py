@@ -10,7 +10,7 @@ from datetime import timezone as dt_timezone
 from typing import Any
 
 from django.db import IntegrityError, transaction
-from django.db.models import F, Sum
+from django.db.models import F, Q, Sum
 from django.utils import timezone
 
 from battle.combatants_pkg import build_scaled_ai_guests
@@ -82,8 +82,8 @@ def _freeze_due_weekly_boss_cycle_rankings(
     cycle_id: int,
     *,
     settled_at: datetime,
-) -> tuple[str, dict[str, Any], list[tuple[int, int, int]]] | None:
-    """阶段 A：短事务内冻结到期周期的最终竞速排名，支持崩溃后按相同名次幂等续算。"""
+) -> tuple[str, dict[str, Any], list[tuple[int, int, int | None]]] | None:
+    """阶段 A：短事务内冻结到期周期的最终竞速排名（需至少击破 1 阶段方可上榜），并保留未上榜活跃帮会的保底分红队列。"""
     with transaction.atomic():
         cycle = GuildWeeklyBossCycle.objects.select_for_update().filter(pk=cycle_id).first()
         if cycle is None or cycle.status != GuildWeeklyBossCycle.Status.ACTIVE or cycle.ends_at > settled_at:
@@ -98,7 +98,7 @@ def _freeze_due_weekly_boss_cycle_rankings(
         if not frozen_rows:
             candidates = list(
                 GuildWeeklyBossInstance.objects.select_for_update(of=self_lock_targets())
-                .filter(cycle=cycle, total_damage_dealt__gt=0, guild__is_active=True)
+                .filter(cycle=cycle, cleared_stages__gte=1, total_damage_dealt__gt=0, guild__is_active=True)
                 .order_by("pk")
             )
             max_dt = datetime.max.replace(tzinfo=dt_timezone.utc)
@@ -117,7 +117,22 @@ def _freeze_due_weekly_boss_cycle_rankings(
                 GuildWeeklyBossInstance.objects.bulk_update(candidates, ["final_rank"])
             frozen_rows = [(inst.pk, inst.guild_id, inst.final_rank) for inst in candidates]
 
-        normalized_rows = [(int(pk), int(gid), int(rank)) for pk, gid, rank in frozen_rows if rank is not None]
+        normalized_rows: list[tuple[int, int, int | None]] = [
+            (int(pk), int(gid), int(rank)) for pk, gid, rank in frozen_rows if rank is not None
+        ]
+        # 未击破 1 阶段的出刀帮会不上全服竞速榜（rank=None），但仍需正常发放 0 阶段保底帮内分红。
+        unranked_rows = list(
+            GuildWeeklyBossInstance.objects.filter(
+                cycle=cycle,
+                final_rank__isnull=True,
+                total_damage_dealt__gt=0,
+                guild__is_active=True,
+                dividend_settled=False,
+            )
+            .order_by("-total_damage_dealt", "guild_id")
+            .values_list("pk", "guild_id")
+        )
+        normalized_rows.extend((int(pk), int(gid), None) for pk, gid in unranked_rows)
         return cycle.boss_name, rules, normalized_rows
 
 
@@ -165,7 +180,7 @@ WEEKLY_BOSS_RACE_CACHE_TTL = 20
 
 
 def weekly_boss_race_cache_key(cycle_id: int) -> str:
-    return f"guilds:weekly_boss:race_top20:v1:{int(cycle_id)}"
+    return f"guilds:weekly_boss:race_top20:v2:{int(cycle_id)}"
 
 
 def invalidate_weekly_boss_race_cache(cycle_id: int | None) -> None:
@@ -208,6 +223,7 @@ def get_weekly_boss_race_top20(cycle_id: int) -> list[dict[str, Any]]:
             GuildWeeklyBossInstance.objects.filter(
                 cycle_id=cycle_id,
                 guild__is_active=True,
+                cleared_stages__gte=1,
                 total_damage_dealt__gt=0,
             )
             .select_related("guild")
@@ -227,7 +243,7 @@ def _settle_weekly_boss_instance_atomic(
     boss_name: str,
     instance_id: int,
     guild_id: int,
-    rank_idx: int,
+    rank_idx: int | None,
     race_rewards: list[dict[str, Any]],
     by_stages: dict[str, Any],
     top_bonus_cfg: dict[str, Any],
@@ -267,13 +283,14 @@ def _settle_weekly_boss_instance_atomic(
                 continue
 
             if locked_guild is not None and locked_guild.is_active:
-                # 1. 帮会周竞速排名奖励进帮会仓库
-                _grant_weekly_boss_race_rewards_locked(
-                    locked_guild=locked_guild,
-                    cleared_stages=int(locked_instance.cleared_stages or 0),
-                    rank_idx=rank_idx,
-                    race_rewards=race_rewards,
-                )
+                # 1. 帮会周竞速排名奖励进帮会仓库（仅击破至少 1 阶段的上榜帮会参与竞速奖）
+                if rank_idx is not None:
+                    _grant_weekly_boss_race_rewards_locked(
+                        locked_guild=locked_guild,
+                        cleared_stages=int(locked_instance.cleared_stages or 0),
+                        rank_idx=rank_idx,
+                        race_rewards=race_rewards,
+                    )
 
                 # 2. 帮内参与成员按伤害占比分红（邮件发放银两/道具 + 角斗币直接入账；每人每周期仅领一份分红）
                 candidate_user_ids = [int(row["user_id"]) for row in raw_damage_rows]
@@ -332,13 +349,22 @@ def _settle_weekly_boss_instance_atomic(
                             attachments["resources"] = {"silver": silver}
                         if bonus_items:
                             attachments["bound_items"] = bonus_items
+                        rank_summary = (
+                            f"全服竞速第 {rank_idx} 名"
+                            if rank_idx is not None
+                            else (
+                                "未击破 1 阶段（未上全服竞速榜）"
+                                if locked_instance.cleared_stages < 1
+                                else "未上全服竞速榜"
+                            )
+                        )
                         messages_payload.append(
                             {
                                 "manor": manor_obj,
                                 "kind": Message.Kind.REWARD,
                                 "title": f"帮会周常讨伐周结分红（{boss_name}）",
                                 "body": (
-                                    f"本周帮会击破 {locked_instance.cleared_stages}/3 阶段，全服竞速第 {rank_idx} 名；"
+                                    f"本周帮会击破 {locked_instance.cleared_stages}/3 阶段，{rank_summary}；"
                                     f"你在帮内输出排第 {member_rank} 名（伤害 {int(row['dmg'] or 0):,}），"
                                     f"获角斗币×{coins}（已入账）及分红附件。"
                                 ),
@@ -403,11 +429,14 @@ def settle_due_weekly_boss_cycles(*, now: datetime | None = None) -> int:
             cycle = GuildWeeklyBossCycle.objects.select_for_update().filter(pk=cycle_id).first()
             if cycle is None or cycle.status != GuildWeeklyBossCycle.Status.ACTIVE:
                 continue
-            has_unsettled = GuildWeeklyBossInstance.objects.filter(
-                cycle=cycle,
-                final_rank__isnull=False,
-                dividend_settled=False,
-            ).exists()
+            has_unsettled = (
+                GuildWeeklyBossInstance.objects.filter(
+                    cycle=cycle,
+                    dividend_settled=False,
+                )
+                .filter(Q(final_rank__isnull=False) | Q(total_damage_dealt__gt=0, guild__is_active=True))
+                .exists()
+            )
             if has_unsettled:
                 continue
             cycle.status = GuildWeeklyBossCycle.Status.SETTLED

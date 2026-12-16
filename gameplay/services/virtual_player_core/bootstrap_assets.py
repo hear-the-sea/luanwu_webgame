@@ -10,8 +10,13 @@ from common.constants.virtual_players import VIRTUAL_PLAYER_EXCLUDED_TROOP_KEYS
 from core.config import GUEST
 from gameplay.constants import BuildingKeys
 from gameplay.services.manor.core import calculate_building_capacity
+from guests.growth_engine import RARITY_SKILL_POINT_GAINS, allocate_growth_for_profile
+from guests.guest_rules import compute_guest_level_hp_bonus
+from guests.services.equipment_payloads import GEAR_EXTRA_STAT_FIELDS
 from guests.services.equipment_stats import slot_capacity
 from guests.services.skills import NO_ACTIVE_SKILL_PASSIVE_KEYS, UNFORGETTABLE_SKILL_KEYS
+from guests.services.training import auto_allocate_guest_attribute_points
+from guests.utils.equipment_utils import SET_STAT_FIELD_MAP
 from guests.utils.recruitment_utils import HERMIT_RARITY
 from guests.utils.recruitment_variance import apply_recruitment_variance
 
@@ -21,7 +26,13 @@ from .asset_policy import (
     filter_virtual_building_focuses,
     useful_virtual_technology_keys,
 )
-from .bootstrap_catalog import BootstrapCatalog, GuestCatalogEntry, SkillCatalogEntry, TroopCatalogEntry
+from .bootstrap_catalog import (
+    BootstrapCatalog,
+    GearCatalogEntry,
+    GuestCatalogEntry,
+    SkillCatalogEntry,
+    TroopCatalogEntry,
+)
 from .contracts import BotProjectionConfig
 from .power_version import arena_power_formula_version
 from .projection import (
@@ -380,6 +391,107 @@ def _locked_initial_skills(template: GuestCatalogEntry) -> tuple[str, ...]:
     return locked[: int(GUEST.MAX_SKILL_SLOTS)]
 
 
+class _SimulatedBootstrapGuest:
+    """供规划器纯内存复用生产自动加点逻辑的轻量门客替身，不触碰数据库。"""
+
+    __slots__ = (
+        "archetype",
+        "base_hp",
+        "level",
+        "force",
+        "intellect",
+        "defense_stat",
+        "agility",
+        "luck",
+        "hp_bonus",
+        "attack_bonus",
+        "defense_bonus",
+        "troop_capacity_bonus",
+        "attribute_points",
+        "allocated_force",
+        "allocated_intellect",
+        "allocated_defense",
+        "allocated_agility",
+        "current_hp",
+        "gear_set_bonus",
+    )
+
+    def __init__(
+        self,
+        *,
+        template: GuestCatalogEntry,
+        seed: GuestSeedAttributes,
+        level: int,
+    ) -> None:
+        self.archetype = str(template.archetype)
+        self.base_hp = int(template.base_hp)
+        self.level = max(1, int(level))
+        self.force = int(seed.force)
+        self.intellect = int(seed.intellect)
+        self.defense_stat = int(seed.defense)
+        self.agility = int(seed.agility)
+        self.luck = int(seed.luck)
+        self.hp_bonus = 0
+        self.attack_bonus = 0
+        self.defense_bonus = 0
+        self.troop_capacity_bonus = 0
+        self.attribute_points = 0
+        self.allocated_force = 0
+        self.allocated_intellect = 0
+        self.allocated_defense = 0
+        self.allocated_agility = 0
+        self.gear_set_bonus: dict[str, int] = {}
+        self.current_hp = self.max_hp
+
+    @property
+    def max_hp(self) -> int:
+        base = max(
+            int(GUEST.MIN_HP_FLOOR),
+            max(0, self.base_hp)
+            + max(0, self.hp_bonus)
+            + max(0, self.defense_stat) * int(GUEST.DEFENSE_TO_HP_MULTIPLIER),
+        )
+        return base + compute_guest_level_hp_bonus(self.level, archetype=self.archetype)
+
+
+def _simulate_leveled_bootstrap_guest(
+    *,
+    context: RandomContext,
+    ordinal: int,
+    template: GuestCatalogEntry,
+    seed: GuestSeedAttributes,
+    level: int,
+) -> _SimulatedBootstrapGuest:
+    """精确镜像 bootstrap_materializer 的升级属性成长与自由点自动分配，确保规划与物化战力一致。"""
+    sim = _SimulatedBootstrapGuest(template=template, seed=seed, level=level)
+    effective_levels = max(0, min(sim.level, int(GUEST.MAX_LEVEL)) - 1)
+    if effective_levels > 0:
+        growth_rng = context.random(
+            domain="training",
+            discriminator={
+                "ordinal": int(ordinal),
+                "purpose": "bootstrap-level-growth",
+                "template_key": template.key,
+            },
+        )
+        allocation = allocate_growth_for_profile(
+            rarity=template.rarity,
+            archetype=template.archetype,
+            growth_range=list(template.growth_range) if len(template.growth_range) == 2 else None,
+            attribute_weights=dict(template.attribute_weights) if template.attribute_weights else None,
+            levels=effective_levels,
+            rng=growth_rng,
+        )
+        sim.force += int(allocation["force"])
+        sim.intellect += int(allocation["intellect"])
+        sim.defense_stat += int(allocation["defense"])
+        sim.agility += int(allocation["agility"])
+        sim.attribute_points += int(RARITY_SKILL_POINT_GAINS.get(template.rarity, 1)) * effective_levels
+        sim.current_hp = sim.max_hp
+        auto_allocate_guest_attribute_points(sim, gear_items=())  # type: ignore[arg-type]
+    return sim
+
+
 def _guest_arena_power(
     template: GuestCatalogEntry,
     attributes: GuestSeedAttributes,
@@ -401,6 +513,66 @@ def _guest_arena_power(
         level=level,
         luck=int(attributes.luck),
         attack_bonus=int(attack_bonus),
+        skill_keys=tuple(skill_keys),
+        formula_version=arena_power_formula_version(),
+    )
+
+
+def _simulated_guest_arena_power(
+    template: GuestCatalogEntry,
+    sim: _SimulatedBootstrapGuest,
+    *,
+    gear_entries: Sequence[GearCatalogEntry] = (),
+    skill_keys: Sequence[str] = (),
+) -> int:
+    """基于升级后门客快照叠加装备主/附加属性与套装加成，计算与物化校验一致的精确战力。"""
+    stats: dict[str, int] = {
+        "force": sim.force,
+        "intellect": sim.intellect,
+        "defense_stat": sim.defense_stat,
+        "agility": sim.agility,
+        "luck": sim.luck,
+        "hp_bonus": sim.hp_bonus,
+        "attack_bonus": sim.attack_bonus,
+        "defense_bonus": sim.defense_bonus,
+        "troop_capacity_bonus": sim.troop_capacity_bonus,
+    }
+    set_counts: dict[str, int] = {}
+    set_defs: dict[str, tuple[tuple[int | None, tuple[tuple[str, int], ...]], ...]] = {}
+    for entry in gear_entries:
+        stats["attack_bonus"] += int(entry.attack_bonus)
+        stats["defense_bonus"] += int(entry.defense_bonus)
+        for stat_key, stat_val in entry.extra_stats:
+            field = GEAR_EXTRA_STAT_FIELDS.get(stat_key)
+            if field and stat_val:
+                stats[field] = stats.get(field, 0) + int(stat_val)
+        if entry.set_key:
+            set_counts[entry.set_key] = set_counts.get(entry.set_key, 0) + 1
+            if entry.set_key not in set_defs and entry.set_bonus_payload:
+                set_defs[entry.set_key] = entry.set_bonus_payload
+
+    for set_key, count in set_counts.items():
+        for pieces, bonus_pairs in set_defs.get(set_key, ()):
+            required = int(pieces or count or 0)
+            if count < required:
+                continue
+            for stat_key, stat_val in bonus_pairs:
+                field = SET_STAT_FIELD_MAP.get(stat_key)
+                if field and stat_val:
+                    stats[field] = stats.get(field, 0) + int(stat_val)
+
+    return calculate_guest_arena_power(
+        force=stats["force"],
+        intellect=stats["intellect"],
+        defense=stats["defense_stat"] + stats["defense_bonus"],
+        defense_stat=stats["defense_stat"],
+        agility=stats["agility"],
+        hp_bonus=stats["hp_bonus"],
+        archetype=str(template.archetype),
+        base_hp=int(template.base_hp),
+        level=sim.level,
+        luck=stats["luck"],
+        attack_bonus=stats["attack_bonus"],
         skill_keys=tuple(skill_keys),
         formula_version=arena_power_formula_version(),
     )
@@ -523,10 +695,15 @@ def _rebalance_guests_within_arena_budget(
         )
         rem = target_arena_power - sum(bases)
         first_inc = (
-            _guest_arena_power(
+            _simulated_guest_arena_power(
                 entries[0],
-                attrs[0],
-                level=max_guest_level,
+                _simulate_leveled_bootstrap_guest(
+                    context=context,
+                    ordinal=1,
+                    template=entries[0],
+                    seed=attrs[0],
+                    level=max_guest_level,
+                ),
                 skill_keys=_locked_initial_skills(entries[0]),
             )
             - bases[0]
@@ -733,17 +910,29 @@ def _guest_targets(
             level = max_guest_level
         attributes = seed_attributes[index]
         locked_skills = _locked_initial_skills(template)
-        level_power = (
-            _guest_arena_power(template, attributes, level=level, skill_keys=locked_skills) - base_powers[index]
+        leveled_sim = _simulate_leveled_bootstrap_guest(
+            context=context,
+            ordinal=ordinal,
+            template=template,
+            seed=attributes,
+            level=level,
         )
+        level_power = _simulated_guest_arena_power(template, leveled_sim, skill_keys=locked_skills) - base_powers[index]
         # Reserve every guest's initial strength before allocating level HP,
         # keeping the first core guest at the requested maximum level.
         if ordinal == 1 and level_power > remaining_level_power:
             raise BootstrapAssetPlanningError("guest maximum level exceeds the bootstrap arena cap")
         while level_power > remaining_level_power and level > 1:
             level -= 1
+            leveled_sim = _simulate_leveled_bootstrap_guest(
+                context=context,
+                ordinal=ordinal,
+                template=template,
+                seed=attributes,
+                level=level,
+            )
             level_power = (
-                _guest_arena_power(template, attributes, level=level, skill_keys=locked_skills) - base_powers[index]
+                _simulated_guest_arena_power(template, leveled_sim, skill_keys=locked_skills) - base_powers[index]
             )
         remaining_level_power -= level_power
 
@@ -797,20 +986,13 @@ def _guest_targets(
         )
         naked_level_power = base_powers[index] + level_power
 
-        def _gear_bonuses(keys: Sequence[str]) -> tuple[int, int]:
-            atk = sum(int(gear_by_key[key].attack_bonus) for key in keys if key in gear_by_key)
-            dfn = sum(int(gear_by_key[key].defense_bonus) for key in keys if key in gear_by_key)
-            return atk, dfn
-
         def _extras_power(g_keys: Sequence[str], s_keys: Sequence[str]) -> int:
-            atk_bonus, def_bonus = _gear_bonuses(g_keys)
+            entries = [gear_by_key[key] for key in g_keys if key in gear_by_key]
             return (
-                _guest_arena_power(
+                _simulated_guest_arena_power(
                     template,
-                    attributes,
-                    level=level,
-                    attack_bonus=atk_bonus,
-                    defense_bonus=def_bonus,
+                    leveled_sim,
+                    gear_entries=entries,
                     skill_keys=s_keys,
                 )
                 - naked_level_power

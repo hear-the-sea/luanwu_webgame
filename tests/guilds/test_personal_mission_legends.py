@@ -33,6 +33,7 @@ def test_folk_legends_reference_existing_skills_and_match_importer_and_migration
     mission_rebalance_289 = import_module("gameplay.migrations.0289_high_difficulty_mission_rebalance")
     mission_rebalance_299 = import_module("gameplay.migrations.0299_rebalance_mission_difficulty_curve")
     mission_rebalance_314 = import_module("gameplay.migrations.0314_rebalance_endgame_mission_difficulty")
+    mission_rebalance_375 = import_module("gameplay.migrations.0375_rebalance_personal_guild_missions")
     skills = {row["key"] for row in yaml.safe_load((DATA / "guest_skills.yaml").read_text())["skills"]}
     heroes = yaml.safe_load((DATA / "guests/folk_legends.yaml").read_text())["heroes"]
     assert set(MISSIONS) == set(PERSONAL_GUILD_MISSION_KEYS) == set(rules.MISSION_DEFAULTS)
@@ -45,6 +46,8 @@ def test_folk_legends_reference_existing_skills_and_match_importer_and_migration
             }
             if entry["key"] in boss_hp_rebalance.BOSS_BASE_HP_UPDATES:
                 expected["base_hp"] = boss_hp_rebalance.BOSS_BASE_HP_UPDATES[entry["key"]][1]
+            if entry["key"] in mission_rebalance_375.BOSS_BASE_HP_UPDATES:
+                expected["base_hp"] = mission_rebalance_375.BOSS_BASE_HP_UPDATES[entry["key"]][1]
             assert {key: imported[key] for key in expected} == expected
             assert imported["recruitable"] is False
     for key, mission in MISSIONS.items():
@@ -55,6 +58,7 @@ def test_folk_legends_reference_existing_skills_and_match_importer_and_migration
             **mission_rebalance_289.MISSION_UPDATES.get(key, {}),
             **mission_rebalance_299.MISSION_UPDATES.get(key, {}),
             **mission_rebalance_314.MISSION_UPDATES.get(key, {}),
+            **mission_rebalance_375.MISSION_UPDATES.get(key, {}),
         }
         assert {field: value for field, value in mission.items() if field != "key"} == expected
         assert mission["guest_only"] and mission["mission_card_daily_limit"] == 0
@@ -122,7 +126,16 @@ def test_legend_board_keeps_original_table_and_detail_layout(manor_with_user):
     response = client.get(reverse("gameplay:tasks") + f"?tab=guild&mission={key}")
     assert response.status_code == 200
     body = response.content.decode()
-    for text in ("白蛇盗仙草", "本周剩余", "任务情报", "任务简介", "加入帮会后参加"):
+    for text in (
+        "白蛇盗仙草",
+        "本周剩余",
+        "任务情报",
+        "任务简介",
+        "加入帮会后参加",
+        "初级 · 门客",
+        "初级 · 个人帮会任务",
+        "<br>",
+    ):
         assert text in body
     assert body.count('class="tw-mission-name-col">任务名称</th>') == 5
     assert "personal-guild-legends.css" not in body
@@ -130,3 +143,36 @@ def test_legend_board_keeps_original_table_and_detail_layout(manor_with_user):
     assert "此行所为" not in body
     assert "天龙旧闻" not in body
     assert response.context["active_tab"] == "guild"
+
+
+@pytest.mark.django_db
+def test_0375_personal_guild_rebalance_is_idempotent_and_reversible():
+    migration_375 = import_module("gameplay.migrations.0375_rebalance_personal_guild_missions")
+    schema = SimpleNamespace(connection=connection)
+    for key, prev in migration_375.PREVIOUS_MISSION_UPDATES.items():
+        MissionTemplate.objects.update_or_create(
+            key=key,
+            defaults={"name": key, "description": prev["description"], "enemy_technology": prev["enemy_technology"]},
+        )
+    for guest_key, (old_hp, _new_hp) in migration_375.BOSS_BASE_HP_UPDATES.items():
+        GuestTemplate.objects.update_or_create(
+            key=guest_key,
+            defaults={"name": guest_key, "archetype": "military", "rarity": "purple", "base_hp": old_hp},
+        )
+
+    for _ in range(2):
+        migration_375.apply_personal_guild_mission_rebalance(apps, schema)
+    for key, updated in migration_375.MISSION_UPDATES.items():
+        row = MissionTemplate.objects.get(key=key)
+        assert row.description == updated["description"]
+        assert row.enemy_technology == updated["enemy_technology"]
+    for guest_key, (_old_hp, new_hp) in migration_375.BOSS_BASE_HP_UPDATES.items():
+        assert GuestTemplate.objects.get(key=guest_key).base_hp == new_hp
+
+    migration_375.revert_personal_guild_mission_rebalance(apps, schema)
+    for key, prev in migration_375.PREVIOUS_MISSION_UPDATES.items():
+        row = MissionTemplate.objects.get(key=key)
+        assert row.description == prev["description"]
+        assert row.enemy_technology == prev["enemy_technology"]
+    for guest_key, (old_hp, _new_hp) in migration_375.BOSS_BASE_HP_UPDATES.items():
+        assert GuestTemplate.objects.get(key=guest_key).base_hp == old_hp

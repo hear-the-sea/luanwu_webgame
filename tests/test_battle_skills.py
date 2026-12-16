@@ -522,7 +522,7 @@ def test_process_status_effects_damage_penalty_applies_penalty_without_rng(monke
             calls["random"] += 1
             return super().random()
 
-    monkeypatch.setattr("battle.utils.status_effects.get_damage_penalty", lambda _actor: 0.25)
+    monkeypatch.setattr("battle.simulation.damage_calculation.get_damage_penalty", lambda _actor: 0.25)
 
     damage = process_status_effects(actor, target, [], _CountingRng(), phase="damage_penalty", damage=100)
 
@@ -534,7 +534,7 @@ def test_process_status_effects_keeps_fractional_damage_until_finalization(monke
     actor = make_unit(status_effects={"morale_down": {"active": 2, "pending": 0}})
     target = make_unit(side="defender")
 
-    monkeypatch.setattr("battle.utils.status_effects.get_damage_penalty", lambda _actor: 0.25)
+    monkeypatch.setattr("battle.simulation.damage_calculation.get_damage_penalty", lambda _actor: 0.25)
 
     damage = process_status_effects(actor, target, [], FixedRng(), phase="damage_penalty", damage=101.5)
 

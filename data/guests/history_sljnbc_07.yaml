@@ -52,10 +52,10 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 20
-      intellect: 40
-      defense: 20
-      agility: 20
+      force: 15
+      intellect: 42
+      defense: 24
+      agility: 19
   - key: hist_sljnbc_0327
     name: 孙休
     avatar: monkey/其他随机角色/文107_男.png
@@ -66,10 +66,10 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 20
-      intellect: 40
-      defense: 20
-      agility: 20
+      force: 13
+      intellect: 43
+      defense: 22
+      agility: 22
   - key: hist_sljnbc_0334
     name: 陆机
     avatar: monkey/其他随机角色/文162_男.png
@@ -94,10 +94,10 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 20
-      intellect: 40
-      defense: 20
-      agility: 20
+      force: 13
+      intellect: 45
+      defense: 21
+      agility: 21
   - key: hist_sljnbc_0339
     name: 山涛
     avatar: pig/文042.png
@@ -122,10 +122,10 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 20
-      intellect: 40
-      defense: 20
-      agility: 20
+      force: 13
+      intellect: 43
+      defense: 22
+      agility: 22
   - key: hist_sljnbc_0341
     name: 向秀
     avatar: monkey/其他随机角色/文148_男.png
@@ -164,9 +164,9 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 20
-      intellect: 40
-      defense: 20
+      force: 11
+      intellect: 44
+      defense: 25
       agility: 20
   - key: hist_sljnbc_0344
     name: 王戎
@@ -178,10 +178,10 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 20
-      intellect: 40
-      defense: 20
-      agility: 20
+      force: 13
+      intellect: 45
+      defense: 21
+      agility: 21
   green:
   - key: hist_sljnbc_0301
     name: 全琮
@@ -263,10 +263,10 @@ heroes:
     - 3
     - 7
     attribute_weights:
-      force: 36
-      intellect: 22
-      defense: 24
-      agility: 18
+      force: 40
+      intellect: 14
+      defense: 26
+      agility: 20
   - key: hist_sljnbc_0310
     name: 孙静
     avatar: pig_wen_male1.png
@@ -347,10 +347,10 @@ heroes:
     - 4
     - 7
     attribute_weights:
-      force: 20
-      intellect: 40
+      force: 10
+      intellect: 44
       defense: 20
-      agility: 20
+      agility: 26
   - key: hist_sljnbc_0316
     name: 诸葛靓
     avatar: pig/武017.png
@@ -375,10 +375,10 @@ heroes:
     - 3
     - 7
     attribute_weights:
-      force: 20
-      intellect: 40
-      defense: 20
-      agility: 20
+      force: 13
+      intellect: 44
+      defense: 24
+      agility: 19
   - key: hist_sljnbc_0319
     name: 吕据
     avatar: pig_wu_male2.png
@@ -417,10 +417,10 @@ heroes:
     - 3
     - 7
     attribute_weights:
-      force: 20
-      intellect: 40
-      defense: 20
-      agility: 20
+      force: 13
+      intellect: 44
+      defense: 24
+      agility: 19
   - key: hist_sljnbc_0322
     name: 王僧虔
     avatar: pig/文033.png
@@ -445,9 +445,9 @@ heroes:
     - 3
     - 7
     attribute_weights:
-      force: 20
-      intellect: 40
-      defense: 20
+      force: 11
+      intellect: 44
+      defense: 25
       agility: 20
   - key: hist_sljnbc_0324
     name: 朱据
@@ -501,9 +501,9 @@ heroes:
     - 3
     - 7
     attribute_weights:
-      force: 20
-      intellect: 40
-      defense: 20
+      force: 11
+      intellect: 44
+      defense: 25
       agility: 20
   - key: hist_sljnbc_0329
     name: 孙和
@@ -515,10 +515,10 @@ heroes:
     - 3
     - 7
     attribute_weights:
-      force: 20
-      intellect: 40
-      defense: 20
-      agility: 20
+      force: 13
+      intellect: 43
+      defense: 22
+      agility: 22
   - key: hist_sljnbc_0330
     name: 孙霸
     avatar: monkey/其他随机角色/文119_男.png
@@ -529,10 +529,10 @@ heroes:
     - 3
     - 7
     attribute_weights:
-      force: 20
-      intellect: 40
-      defense: 20
-      agility: 20
+      force: 13
+      intellect: 43
+      defense: 22
+      agility: 22
   - key: hist_sljnbc_0331
     name: 全寄
     avatar: monkey/其他随机角色/文052_男.png
@@ -543,10 +543,10 @@ heroes:
     - 3
     - 7
     attribute_weights:
-      force: 20
-      intellect: 40
-      defense: 20
-      agility: 20
+      force: 13
+      intellect: 43
+      defense: 22
+      agility: 22
   - key: hist_sljnbc_0332
     name: 何植
     avatar: pig_wen_male1.png
@@ -557,10 +557,10 @@ heroes:
     - 3
     - 7
     attribute_weights:
-      force: 20
-      intellect: 40
-      defense: 20
-      agility: 20
+      force: 13
+      intellect: 43
+      defense: 22
+      agility: 22
   - key: hist_sljnbc_0333
     name: 孙异
     avatar: monkey_wu_male10.png
@@ -627,10 +627,10 @@ heroes:
     - 3
     - 7
     attribute_weights:
-      force: 20
-      intellect: 40
-      defense: 20
-      agility: 20
+      force: 13
+      intellect: 44
+      defense: 24
+      agility: 19
   - key: hist_sljnbc_0346
     name: 司马乂
     avatar: monkey_wu_male16.png
@@ -655,10 +655,10 @@ heroes:
     - 3
     - 7
     attribute_weights:
-      force: 20
-      intellect: 40
-      defense: 20
-      agility: 20
+      force: 13
+      intellect: 44
+      defense: 19
+      agility: 24
   - key: hist_sljnbc_0348
     name: 司马颙
     avatar: monkey_wen_male9.png
@@ -669,10 +669,10 @@ heroes:
     - 3
     - 7
     attribute_weights:
-      force: 20
-      intellect: 40
-      defense: 20
-      agility: 20
+      force: 14
+      intellect: 43
+      defense: 24
+      agility: 19
   - key: hist_sljnbc_0349
     name: 司马越
     avatar: monkey/其他随机角色/文157_男.png
@@ -683,10 +683,10 @@ heroes:
     - 3
     - 7
     attribute_weights:
-      force: 20
-      intellect: 40
-      defense: 20
-      agility: 20
+      force: 14
+      intellect: 44
+      defense: 21
+      agility: 21
   - key: hist_sljnbc_0350
     name: 苟晞
     avatar: monkey/其他随机角色/武120_男.png

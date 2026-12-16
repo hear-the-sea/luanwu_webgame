@@ -7,6 +7,8 @@ heroes:
     flavor: “南道荣，北潘凤”中的邢道荣，称号万人敌，手持六十斤开山大斧，胸怀一万个退堂大鼓。邢道荣是三国时期少有的“复合型人才”——武能硬刚张飞一回合，文能舌战诸葛亮不怯场。他的核心战术是“咆哮威吓法”配合“光速滑跪术”。只要敌军阵中没有拿丈八蛇矛和亮银枪的，他单凭一张嘴就能为你拿下一座城。
     avatar: pig_wu_male5.png
     recruitable: false
+    skills:
+    - xing_daorong_shengqi_lingren_purple
     attribute_weights:
       force: 40
       intellect: 30
@@ -19,6 +21,8 @@ heroes:
     flavor: “南道荣，北潘凤”中的潘凤，韩馥眼中的战神，十八路诸侯心中的流星。潘凤，一个把“出场即巅峰”演绎到极致的男人。他生平最大的爱好是保养他的大斧，最大的遗憾是没能告诉全世界他的大斧到底有多饥渴。为了表彰你的武勇，冀州方面特意送来了一把沉甸甸的开山大斧，以及它的主人——没错，就是那位让华雄连热身都没做完就火速下班的无双上将！好好待他，记得别让他碰酒，尤其是温热的。
     avatar: pig_wu_male5.png
     recruitable: false
+    skills:
+    - pan_feng_kaishan_liejia_purple
     attribute_weights:
       force: 40
       intellect: 15
@@ -47,6 +51,8 @@ heroes:
     flavor: “南道荣，北潘凤”中的邢道荣，称号万人敌，手持六十斤开山大斧，胸怀一万个退堂大鼓。邢道荣是三国时期少有的“复合型人才”——武能硬刚张飞一回合，文能舌战诸葛亮不怯场。他的核心战术是“咆哮威吓法”配合“光速滑跪术”。只要敌军阵中没有拿丈八蛇矛和亮银枪的，他单凭一张嘴就能为你拿下一座城。
     avatar: pig_wu_male4.png
     recruitable: false
+    skills:
+    - xing_daorong_shengqi_lingren
     attribute_weights:
       force: 40
       intellect: 30
@@ -59,6 +65,8 @@ heroes:
     flavor: “南道荣，北潘凤”中的潘凤，韩馥眼中的战神，十八路诸侯心中的流星。潘凤，一个把“出场即巅峰”演绎到极致的男人。他生平最大的爱好是保养他的大斧，最大的遗憾是没能告诉全世界他的大斧到底有多饥渴。为了表彰你的武勇，冀州方面特意送来了一把沉甸甸的开山大斧，以及它的主人——没错，就是那位让华雄连热身都没做完就火速下班的无双上将！好好待他，记得别让他碰酒，尤其是温热的。
     avatar: pig_wu_male4.png
     recruitable: false
+    skills:
+    - pan_feng_kaishan_liejia
     attribute_weights:
       force: 40
       intellect: 15
@@ -74,10 +82,10 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 38
-      intellect: 18
+      force: 40
+      intellect: 14
       defense: 18
-      agility: 26
+      agility: 28
     flavor: 鲍家庄鲍员外三女，自幼习武，容貌俊俏却剑法凌厉，素有侠名。因比武招亲折服于关索的英姿与武艺，结为伉俪，随夫效力蜀汉。南征北伐之际常与关索并肩守隘、协同作战，夫妻同心护卫蜀境，是三国演义传说中颇具人气的女将。出自《三国演义》。
   - key: hero_sgyy_0106
     name: 木鹿大王
@@ -89,9 +97,9 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 22
-      intellect: 40
-      defense: 18
+      force: 15
+      intellect: 45
+      defense: 20
       agility: 20
     flavor: 南蛮八纳洞洞主，骑白象、摇铜铃，精通道法异术，能呼风唤雾、驱使虎豹豺狼毒蛇猛兽冲阵。受孟获之请出战，一举以群兽大破蜀军前锋，令诸将惊骇不已。后被诸葛亮以喷火巨兽木雕破去妖术，大王亦战死乱军之中，奇诡莫测。出自《三国演义》。
   - key: hero_sgyy_0107
@@ -104,10 +112,10 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 18
-      intellect: 44
-      defense: 20
-      agility: 18
+      force: 12
+      intellect: 48
+      defense: 21
+      agility: 19
     flavor: 秃龙洞洞主，南蛮中最富心计的智囊型酋长，深谙瘴疠山川地利，凭借哑泉、灭泉、黑泉、柔泉四口毒泉阻挡蜀军去路，险些令诸葛亮大军寸步难行。后因万安隐者指点蜀军解毒破局，秃龙洞失守，朵思大王力战阵亡，其巧借天险之谋令人印象深刻。出自《三国演义》。
   - key: hero_sgyy_0112
     name: 乔国老
@@ -239,10 +247,10 @@ heroes:
     - 6
     - 9
     attribute_weights:
-      force: 40
-      intellect: 16
-      defense: 18
-      agility: 26
+      force: 41
+      intellect: 13
+      defense: 19
+      agility: 27
     flavor: 南蛮王孟获之妻，自称火神祝融氏后裔，恩怨分明、武艺高强，善使丈八长标与背插五口飞刀，百发百中。见孟获屡败，她亲自披挂上阵，阵前生擒张嶷、马忠两员蜀将，威震蜀营，堪称全书唯一真正上阵厮杀擒将的女中豪杰，后随孟获心悦诚服归降蜀汉。出自《三国演义》。
   - key: hero_sgyy_0104
     name: 关索
@@ -254,10 +262,10 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 42
-      intellect: 18
-      defense: 18
-      agility: 22
+      force: 45
+      intellect: 12
+      defense: 19
+      agility: 24
     flavor: 关羽第三子，人称花关索，少年英俊、武艺超群，继承关家刀法与枪术之精妙。荆州失守后流落民间习武，及至诸葛亮南征孟获时赶赴大营认祖归宗，奉命充当前部先锋，逢山开路、屡破蛮兵，深得诸葛亮赏识，延续了关氏一门的忠勇威名。出自《三国演义》。
   green:
   - key: hist_sljnbc_0589
@@ -270,6 +278,8 @@ heroes:
     growth_range:
     - 4
     - 8
+    skills:
+    - xing_daorong_shengqi_lingren
     attribute_weights:
       force: 40
       intellect: 30
@@ -285,6 +295,8 @@ heroes:
     growth_range:
     - 4
     - 8
+    skills:
+    - pan_feng_kaishan_liejia
     attribute_weights:
       force: 40
       intellect: 15
@@ -315,10 +327,10 @@ heroes:
     - 3
     - 7
     attribute_weights:
-      force: 16
-      intellect: 44
-      defense: 20
-      agility: 20
+      force: 12
+      intellect: 46
+      defense: 21
+      agility: 21
     flavor: 荥阳太守王植麾下从事，为人忠厚重义，其父胡华曾款待关羽并托付家书。王植密谋夜烧馆驿暗害关羽时，胡班见关羽天人姿容，又读父书大惊，遂冒死密报关羽并暗开城门放行，助关羽平安渡险。后入荆州投奔关羽，得保举入蜀为官。出自《三国演义》。
   - key: hero_sgyy_0123
     name: 普净
@@ -345,10 +357,10 @@ heroes:
     - 3
     - 6
     attribute_weights:
-      force: 38
-      intellect: 16
-      defense: 22
-      agility: 24
+      force: 40
+      intellect: 12
+      defense: 23
+      agility: 25
     flavor: 曹操贴身背剑之将，深得曹操信任，负责掌管削铁如泥的绝世名剑“青釭剑”。长坂坡之战时，他自恃勇力脱离中军抢掠百姓财物，偏巧撞上怀抱幼主突围的赵云，未及拔剑便被一枪挑落马下，连人带剑成全了赵子龙的神兵传奇。出自《三国演义》。
   - key: hero_sgyy_0125
     name: 带来洞主
@@ -360,10 +372,10 @@ heroes:
     - 3
     - 7
     attribute_weights:
-      force: 22
-      intellect: 40
-      defense: 18
-      agility: 20
+      force: 13
+      intellect: 45
+      defense: 20
+      agility: 22
     flavor: 祝融夫人之弟、孟获内弟，八番九十三甸的谋主，善于联络南蛮各洞豪强。孟获屡战屡败之际，正是他先后荐引木鹿大王、乌戈国兀突骨等强援，并策划诈降之计试图反袭蜀营，虽屡遭诸葛亮识破，仍是孟获身旁最卖力的智囊亲信。出自《三国演义》。
   - key: hero_sgyy_0126
     name: 孟优
@@ -405,10 +417,10 @@ heroes:
     - 3
     - 7
     attribute_weights:
-      force: 42
-      intellect: 16
-      defense: 24
-      agility: 18
+      force: 43
+      intellect: 13
+      defense: 25
+      agility: 19
     flavor: 孟获麾下第二洞元帅，手使铁骨朵，统领五万蛮兵镇守左路。初战被张嶷、魏延生擒，感念诸葛亮不杀之恩获释归洞。后因不愿再与恩人交兵，遭孟获重责一百大棍，遂在部众怂恿下缚孟获献降，最终反被脱逃的孟获杀害，命运曲折。出自《三国演义》。
   - key: hero_sgyy_0129
     name: 阿会喃
@@ -450,9 +462,9 @@ heroes:
     - 3
     - 6
     attribute_weights:
-      force: 40
-      intellect: 16
-      defense: 26
+      force: 42
+      intellect: 13
+      defense: 27
       agility: 18
     flavor: 东岭关守将，为人死守军令、一丝不苟。关羽护送二嫂辞曹寻兄行至东岭关，因无丞相通关文凭，孔秀坚持不放，并要求留下家眷为质。双方一言不合提枪交锋，一合便丧命于青龙偃月刀下，成为“过五关斩六将”的第一位守关将领。出自《三国演义》。
   - key: hero_sgyy_0132
@@ -465,10 +477,10 @@ heroes:
     - 3
     - 6
     attribute_weights:
-      force: 36
-      intellect: 24
-      defense: 22
-      agility: 18
+      force: 40
+      intellect: 14
+      defense: 25
+      agility: 21
     flavor: 洛阳太守，听闻关羽斩孔秀而来，自知力战难敌，遂与牙将孟坦定计：由孟坦诱敌，自己于关门暗放冷箭。虽然一箭射中关羽左臂，却反而激起关羽怒气，未及逃入关内便连头带肩被斩为两段，计毒而胆怯。出自《三国演义》。
   - key: hero_sgyy_0133
     name: 孟坦
@@ -480,10 +492,10 @@ heroes:
     - 3
     - 6
     attribute_weights:
-      force: 40
-      intellect: 16
-      defense: 22
-      agility: 22
+      force: 41
+      intellect: 13
+      defense: 23
+      agility: 23
     flavor: 洛阳太守韩福麾下牙将，手使双刀，略有机变。为拦截关羽，他主动献出诈败诱敌之计，出阵与关羽交手不到三合便拨马佯逃，企图将关羽引入暗箭射程，怎料赤兔马快如闪电，瞬息追及，一刀将其挥为两段。出自《三国演义》。
   - key: hero_sgyy_0134
     name: 卞喜
@@ -495,10 +507,10 @@ heroes:
     - 3
     - 7
     attribute_weights:
-      force: 42
-      intellect: 18
-      defense: 22
-      agility: 18
+      force: 44
+      intellect: 14
+      defense: 23
+      agility: 19
     flavor: 汜水关守将，原为黄巾军余党，归降曹操后镇守要隘，善使流星锤。闻关羽将至，他表面殷勤邀至镇国寺赴宴，暗中却埋伏二百刀斧手企图摔杯为号。阴谋被普净长老识破点醒后，卞喜挥锤偷袭不成，反被关羽一刀劈成两截。出自《三国演义》。
   - key: hero_sgyy_0135
     name: 王植
@@ -510,10 +522,10 @@ heroes:
     - 3
     - 6
     attribute_weights:
-      force: 18
-      intellect: 42
-      defense: 22
-      agility: 18
+      force: 12
+      intellect: 46
+      defense: 23
+      agility: 19
     flavor: 荥阳太守，洛阳太守韩福的亲家，为人阴险狡诈。得知关羽斩杀亲家后，他假意笑脸相迎，将关羽一行安顿在馆驿之中，暗令从事胡班夜半纵火焚杀。计谋走漏后，王植亲自领兵追杀，被关羽回马一刀拦腰斩断。出自《三国演义》。
   - key: hero_sgyy_0136
     name: 秦琪
@@ -570,10 +582,10 @@ heroes:
     - 3
     - 7
     attribute_weights:
-      force: 38
-      intellect: 16
-      defense: 18
-      agility: 28
+      force: 39
+      intellect: 13
+      defense: 19
+      agility: 29
     flavor: 西凉大将韩德三子，善使方天画戟，更兼一手连珠好箭。凤鸣山之战见二兄危急，与四弟韩琪齐出夹攻赵云；见近战难胜，他退后张弓连放三箭，却尽被赵云以枪拨落，反被赵云回身一箭射中面门落马而亡。出自《三国演义》。
   - key: hero_sgyy_0140
     name: 韩琪
@@ -615,10 +627,10 @@ heroes:
     - 3
     - 6
     attribute_weights:
-      force: 18
-      intellect: 42
-      defense: 22
-      agility: 18
+      force: 12
+      intellect: 45
+      defense: 23
+      agility: 20
     flavor: 曹魏安定太守，诸葛亮首次北伐连克南安之际，被蜀军设计骗出城池，势穷之下表面归降，实则暗藏反心，欲赴南安城中与杨陵里应外合反袭蜀军。怎料一切尽在诸葛亮算中，刚露破绽便被张苞一枪刺死。出自《三国演义》。
   - key: hero_sgyy_0143
     name: 杨陵
@@ -630,10 +642,10 @@ heroes:
     - 3
     - 6
     attribute_weights:
-      force: 38
-      intellect: 22
-      defense: 24
-      agility: 16
+      force: 41
+      intellect: 14
+      defense: 26
+      agility: 19
     flavor: 曹魏南安太守，与安定太守崔谅互为掎角镇守陇右。诸葛亮首次北伐时，假扮魏将裴绪诱骗其与崔谅合谋赚取蜀营，结果将计就计反被蜀军突袭城池，杨陵在乱军中为关兴所斩，南安随之归入蜀汉囊中。出自《三国演义》。
   - key: hero_sgyy_0144
     name: 雅丹
@@ -660,10 +672,10 @@ heroes:
     - 3
     - 6
     attribute_weights:
-      force: 38
-      intellect: 22
-      defense: 20
-      agility: 20
+      force: 42
+      intellect: 14
+      defense: 21
+      agility: 23
     flavor: 荆州水军都督蔡瑁族弟，赤壁大战前夕与兄长蔡和奉曹操密令，假借报仇之名渡江诈降东吴刺探军情。周瑜将计就计，当着二人之面演出“苦肉计”杖责黄盖，反借他们向曹操传递假情报，火烧赤壁之夜蔡中亦被甘宁斩于军中。出自《三国演义》。
   - key: hero_sgyy_0146
     name: 蔡和
@@ -675,10 +687,10 @@ heroes:
     - 3
     - 6
     attribute_weights:
-      force: 38
-      intellect: 22
-      defense: 20
-      agility: 20
+      force: 42
+      intellect: 14
+      defense: 22
+      agility: 22
     flavor: 蔡瑁族弟、蔡中之兄，与弟同受曹操派遣潜入江东诈降。二人自以为演得天衣无缝，实则早被周瑜一眼看穿，不仅成为周瑜向曹操传递黄盖诈降书的绝佳传声筒，出征祭旗之际更被周瑜当场拿下，斩首祭奠东吴大旗。出自《三国演义》。
   - key: hero_sgyy_0147
     name: 管亥
@@ -780,10 +792,10 @@ heroes:
     - 3
     - 7
     attribute_weights:
-      force: 40
-      intellect: 20
-      defense: 22
-      agility: 18
+      force: 43
+      intellect: 14
+      defense: 23
+      agility: 20
     flavor: 西羌国王，雄踞塞外，手握十五万精锐羌兵与铁车重阵。诸葛亮首次北伐时，曹真遣使重金求援，彻里吉遣丞相雅丹、元帅越吉率铁车兵犯境，一度大败关兴、张苞。后被诸葛亮雪夜设陷坑破阵，羌军溃败，彻里吉亦不敢再轻窥汉疆。出自《三国演义》。
   - key: hero_sgyy_0111
     name: 越吉
@@ -825,8 +837,8 @@ heroes:
     - 3
     - 7
     attribute_weights:
-      force: 36
-      intellect: 26
-      defense: 20
-      agility: 18
+      force: 42
+      intellect: 14
+      defense: 23
+      agility: 21
     flavor: 南蛮银冶洞洞主，性情豪爽且知恩图报，麾下有三万精兵。因旧日家族曾受诸葛亮大恩，当孟获前来借兵抗蜀时，他将计就计设宴款待，命女将舞刀助兴之际一举擒获孟获、孟优及带来洞主，亲自带兵押赴蜀营献功，成为平定南蛮的奇功功臣。出自《三国演义》。

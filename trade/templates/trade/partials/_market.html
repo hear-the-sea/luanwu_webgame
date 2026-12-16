@@ -2,6 +2,7 @@
 
 <!-- 交易行内容 -->
 <div class="tw-market-content flex flex-col">
+    {% include "trade/partials/_silver_bar.html" %}
     <!-- 子导航 -->
     <div class="tw-mode-switch mb-4">
         <a href="?tab=market&view=buy"
@@ -494,6 +495,12 @@
                     <span>合计</span>
                     <strong class="tw-listing-total-value"><span data-market-purchase-total>—</span> 银两</strong>
                 </div>
+                {% if manor %}
+                <div class="tw-trade-modal-silver">
+                    <span>当前银两 / 上限</span>
+                    <span><strong{% if manor.silver and manor.silver_capacity and manor.silver >= manor.silver_capacity %} class="is-full"{% endif %}>{{ manor.silver|default:0 }}</strong> / {{ manor.silver_capacity|default:0 }} 银两</span>
+                </div>
+                {% endif %}
             </div>
             <div class="tw-modal-footer">
                 <button type="button" class="tw-btn-secondary" data-trade-close-modal="purchase">取消</button>
@@ -594,6 +601,12 @@
                         <span>成交税费</span>
                         <span>成交价的 10%</span>
                     </div>
+                    {% if manor %}
+                    <div class="tw-listing-summary-row tw-listing-summary-note">
+                        <span>当前银两 / 上限</span>
+                        <span>{{ manor.silver|default:0 }} / {{ manor.silver_capacity|default:0 }} 银两</span>
+                    </div>
+                    {% endif %}
                     <p class="tw-listing-warning">超期未售出手续费不退还</p>
                 </div>
             </div>

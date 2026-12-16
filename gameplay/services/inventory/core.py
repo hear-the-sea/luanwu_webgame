@@ -352,9 +352,10 @@ def consume_inventory_item_locked(
             grain_template_resolved=True,
         )
         locked_item.quantity = max(0, current_quantity - consume_amount)
+        clamped_bound = min(max(0, new_bound), locked_item.quantity)
         if locked_item.quantity > 0:
-            InventoryItem.objects.filter(pk=locked_item.pk).update(bound_quantity=new_bound)
-        locked_item.bound_quantity = new_bound
+            InventoryItem.objects.filter(pk=locked_item.pk).update(bound_quantity=clamped_bound)
+        locked_item.bound_quantity = clamped_bound
         loaded_manor = getattr(locked_item, "manor", None)
         if loaded_manor is not None and int(getattr(loaded_manor, "pk", 0) or 0) == int(locked_manor.pk):
             loaded_manor.grain = locked_manor.grain

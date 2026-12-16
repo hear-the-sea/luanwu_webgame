@@ -354,9 +354,15 @@ def update_custom_guest_appearance(manor: Manor, guest_id: int, name: str, avata
     _, guest, _ = _lock_guest(manor, guest_id)
     guest.custom_name = name
     guest.avatar_asset_key = avatar
-    guest.avatar_override_key = ""
-    guest.original_avatar_asset_key = None
-    guest.use_original_avatar = False
+    if guest.super_disguise_applied:
+        # 已使用超级门客易容卡时保留易容外观键，并同步原形象为新选形象，
+        # 既立即展示新选形象，又支持玩家在原形象与易容形象之间正常来回切换。
+        guest.original_avatar_asset_key = avatar
+        guest.use_original_avatar = True
+    else:
+        guest.avatar_override_key = ""
+        guest.original_avatar_asset_key = None
+        guest.use_original_avatar = False
     guest.save(
         update_fields=[
             "custom_name",

@@ -1220,6 +1220,26 @@ items:
           attack_pct: 0.01
       required_level: 25
 
+  - key: equip_jiguanniu
+    name: 机关牛
+    description: 九峰村木匠赵牛将耕田拉磨的机关牛加装厚甲与利刃改造而成，铜筋铁骨，沉稳厚重，堪当守村破阵前锋。
+    effect_type: equip_device
+    category: equipment
+    subcategory: equip_device
+    rarity: blue
+    tradeable: true
+    price: 6000
+    storage_space: 100
+    image: equip_jiguanniu.png
+    effect_payload:
+      hp: 360
+      defense: 11
+      force: 16
+      troop_stat_bonus:
+        dao:
+          defense_pct: 0.01
+      required_level: 35
+
   - key: equip_baiyinzhijiaodoushi
     name: 白银之角斗士
     description: 白银甲胄与精钢关节制成的角斗士机关偶，盾矛并举。

@@ -140,7 +140,9 @@ def settle_slot_impl(
         refund_losing_bids_func(ranking[winner_count:])
 
         slot.status = AuctionSlot.Status.SOLD
-        slot.save(update_fields=["status"])
+        slot.settlement_price = settlement_price
+        slot.winner_count_actual = actual_winner_count
+        slot.save(update_fields=["status", "settlement_price", "winner_count_actual"])
 
     return result
 

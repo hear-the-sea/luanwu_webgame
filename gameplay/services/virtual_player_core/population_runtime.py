@@ -788,6 +788,12 @@ def _arena_protected_bot_manor_ids() -> set[int]:
     return arena_protected_bot_manor_ids()
 
 
+def _retirement_protected_bot_manor_ids() -> set[int]:
+    from .maintenance_lifecycle import raid_or_jail_protected_bot_manor_ids
+
+    return _arena_protected_bot_manor_ids() | raid_or_jail_protected_bot_manor_ids()
+
+
 def _build_population_plan(
     config: dict[str, Any],
     *,
@@ -2003,7 +2009,7 @@ def _retire_excess_virtual_players(
     with transaction.atomic():
         if _lock_population_mutation_bootstrap_mode(required_engine_version=required_engine_version, now=now) is None:
             return 0
-        protected_manor_ids = _arena_protected_bot_manor_ids()
+        protected_manor_ids = _retirement_protected_bot_manor_ids()
         stale_ids = list(
             _maintained_bot_queryset()
             .select_for_update(skip_locked=True)
@@ -2024,7 +2030,7 @@ def _retire_excess_virtual_players(
         retired_count = profile_store.retire_profiles(
             stale_ids,
             now=now,
-            protected_manor_ids=_arena_protected_bot_manor_ids(),
+            protected_manor_ids=_retirement_protected_bot_manor_ids(),
         )
     if retired_count > 0:
         logger.info(
@@ -2061,7 +2067,7 @@ def _retire_unsupported_v2_profiles(
             if _lock_population_mutation_bootstrap_mode(required_engine_version=2, now=now) is None:
                 return 0
             _lock_population_capacity(now=now)
-            protected_manor_ids = _arena_protected_bot_manor_ids()
+            protected_manor_ids = _retirement_protected_bot_manor_ids()
             profile_ids = list(
                 _maintained_bot_queryset()
                 .select_for_update(skip_locked=True)
@@ -2081,7 +2087,7 @@ def _retire_unsupported_v2_profiles(
             retired_count = profile_store.retire_profiles(
                 profile_ids,
                 now=now,
-                protected_manor_ids=_arena_protected_bot_manor_ids(),
+                protected_manor_ids=_retirement_protected_bot_manor_ids(),
             )
         if retired_count > 0:
             logger.warning(
@@ -2168,7 +2174,7 @@ def _retire_excess_population_cells(
                 is None
             ):
                 return retired_count
-            protected_manor_ids = _arena_protected_bot_manor_ids()
+            protected_manor_ids = _retirement_protected_bot_manor_ids()
             stale_ids = list(
                 _maintained_bot_queryset()
                 .select_for_update(skip_locked=True)
@@ -2193,7 +2199,7 @@ def _retire_excess_population_cells(
                 now=now,
                 region=cell.region,
                 membership_filter=membership_filter,
-                protected_manor_ids=_arena_protected_bot_manor_ids(),
+                protected_manor_ids=_retirement_protected_bot_manor_ids(),
             )
         retired_count += updated
         total_excess += excess

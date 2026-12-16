@@ -287,6 +287,24 @@ class TestLuanwuShopValidation:
         result = validate_luanwu_shop(data, item_keys={"chunqiu_coin", "fangdajing"})
         assert_has_error(result, substring="reward_type")
 
+    @pytest.mark.parametrize("bad_limit", [0, -1, True, "3", 1.5])
+    def test_daily_limit_must_be_positive_integer(self, bad_limit):
+        data = {
+            "currency_item_key": "chunqiu_coin",
+            "items": [
+                {
+                    "key": "aladdin_magic_lamp",
+                    "price": 3,
+                    "item_key": "aladdin_magic_lamp",
+                    "reward_type": "item",
+                    "reward_quantity": 1,
+                    "daily_limit": bad_limit,
+                }
+            ],
+        }
+        result = validate_luanwu_shop(data, item_keys={"chunqiu_coin", "aladdin_magic_lamp"})
+        assert_has_error(result, substring="daily_limit")
+
 
 class TestForgeBlueprintValidation:
     def test_blueprint_key_referential_integrity(self):

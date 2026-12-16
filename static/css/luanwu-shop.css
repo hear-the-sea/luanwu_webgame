@@ -255,7 +255,8 @@ body:has(.luanwu-shop) {
 }
 
 .luanwu-product-card__tag,
-.luanwu-product-card__spark {
+.luanwu-product-card__spark,
+.luanwu-product-card__limit {
   display: inline-flex;
   align-items: center;
   min-height: 1.3rem;
@@ -272,6 +273,18 @@ body:has(.luanwu-shop) {
   border-color: #d5ad3e;
   background: #fff2bd;
   color: #765116;
+}
+
+.luanwu-product-card__limit {
+  border-color: rgba(184, 134, 11, 0.42);
+  background: #fff7df;
+  color: var(--luanwu-gold-dark);
+}
+
+.luanwu-product-card__limit--exhausted {
+  border-color: rgba(185, 28, 28, 0.35);
+  background: #fdecec;
+  color: #991b1b;
 }
 
 .luanwu-product-card__body {

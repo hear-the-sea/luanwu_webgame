@@ -46,7 +46,7 @@ DEFAULT_GUEST_GROWTH_RULES: dict[str, Any] = {
     },
     "archetype_attribute_weights": {
         "military": {"force": 40, "intellect": 15, "defense": 23, "agility": 22},
-        "civil": {"force": 20, "intellect": 40, "defense": 20, "agility": 20},
+        "civil": {"force": 15, "intellect": 43, "defense": 21, "agility": 21},
     },
 }
 

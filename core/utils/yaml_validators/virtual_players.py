@@ -6,7 +6,7 @@ import json
 import math
 from hashlib import sha256
 from pathlib import PurePosixPath
-from typing import Any
+from typing import Any, TypeGuard
 
 from common.constants.virtual_players import (
     DEFAULT_VIRTUAL_PLAYER_PRESTIGE_BANDS,
@@ -2271,4 +2271,195 @@ def validate_virtual_player_names(data: Any) -> ValidationResult:
         for idx, entry in enumerate(values):
             if not isinstance(entry, str) or not entry.strip():
                 result.add(file, f"{key}[{idx}]", "expected a non-empty string")
+    return result
+
+
+def validate_virtual_player_raids(data: Any) -> ValidationResult:
+    """Validate data/virtual_player_raids.yaml active retaliatory raid config."""
+    file = "virtual_player_raids.yaml"
+    result = ValidationResult()
+    if not isinstance(data, dict):
+        result.add(file, "<root>", "expected a mapping")
+        return result
+
+    def _is_finite_number(value: Any) -> TypeGuard[int | float]:
+        return not isinstance(value, bool) and isinstance(value, (int, float)) and math.isfinite(float(value))
+
+    if not isinstance(data.get("enabled"), bool):
+        result.add(file, "enabled", "expected a boolean")
+
+    for int_field, min_val in (
+        ("provocation_window_hours", 1),
+        ("delay_minutes_min", 0),
+        ("delay_minutes_max", 0),
+        ("cooldown_hours_min", 1),
+        ("cooldown_hours_max", 1),
+        ("no_candidate_cooldown_hours", 1),
+        ("scout_only_cooldown_hours_min", 1),
+        ("scout_only_cooldown_hours_max", 1),
+        ("post_scout_delay_minutes_min", 0),
+        ("post_scout_delay_minutes_max", 0),
+        ("execution_batch_size", 1),
+    ):
+        val = data.get(int_field)
+        if isinstance(val, bool) or not isinstance(val, int) or val < min_val:
+            result.add(file, int_field, f"expected integer >= {min_val}")
+
+    min_score = data.get("min_provocation_score")
+    if not _is_finite_number(min_score) or float(min_score) < 1.0:
+        result.add(file, "min_provocation_score", "expected finite number >= 1.0")
+
+    capture_bonus = data.get("capture_score_bonus")
+    if not _is_finite_number(capture_bonus) or float(capture_bonus) < 0.0:
+        result.add(file, "capture_score_bonus", "expected finite number >= 0.0")
+
+    victim_chance = data.get("victim_retaliation_chance")
+    if not _is_finite_number(victim_chance) or not (0.0 <= float(victim_chance) <= 1.0):
+        result.add(file, "victim_retaliation_chance", "expected finite number in [0.0, 1.0]")
+
+    preferred_archetypes = data.get("preferred_archetypes")
+    if not isinstance(preferred_archetypes, list) or not preferred_archetypes:
+        result.add(file, "preferred_archetypes", "expected non-empty list of valid bot archetypes")
+    else:
+        for idx, arch in enumerate(preferred_archetypes):
+            if not isinstance(arch, str) or arch not in VIRTUAL_PLAYER_ARCHETYPES:
+                result.add(
+                    file,
+                    f"preferred_archetypes[{idx}]",
+                    f"unknown archetype {arch!r}; expected one of {sorted(VIRTUAL_PLAYER_ARCHETYPES)}",
+                )
+
+    for min_field, max_field in (
+        ("delay_minutes_min", "delay_minutes_max"),
+        ("cooldown_hours_min", "cooldown_hours_max"),
+        ("scout_only_cooldown_hours_min", "scout_only_cooldown_hours_max"),
+        ("post_scout_delay_minutes_min", "post_scout_delay_minutes_max"),
+    ):
+        lo, hi = data.get(min_field), data.get(max_field)
+        if isinstance(lo, int) and isinstance(hi, int) and not isinstance(lo, bool) and not isinstance(hi, bool):
+            if lo > hi:
+                result.add(file, max_field, f"must be >= {min_field}")
+
+    probs = data.get("trigger_probabilities")
+    if not isinstance(probs, dict) or not probs:
+        result.add(file, "trigger_probabilities", "expected a non-empty threshold->probability mapping")
+    else:
+        seen_thresholds: set[int] = set()
+        for key, val in probs.items():
+            try:
+                threshold = int(str(key).strip())
+            except (TypeError, ValueError):
+                result.add(file, f"trigger_probabilities.{key}", "key must be an integer threshold")
+                continue
+            if threshold < 1:
+                result.add(file, f"trigger_probabilities.{key}", "threshold must be >= 1")
+            if threshold in seen_thresholds:
+                result.add(file, f"trigger_probabilities.{key}", f"duplicate threshold {threshold}")
+            seen_thresholds.add(threshold)
+            if not _is_finite_number(val) or not (0.0 <= float(val) <= 1.0):
+                result.add(file, f"trigger_probabilities.{key}", "probability must be between 0.0 and 1.0")
+
+    weights = data.get("scout_behavior_weights")
+    if not isinstance(weights, dict) or not weights:
+        result.add(file, "scout_behavior_weights", "expected a non-empty behavior weight mapping")
+    else:
+        allowed_modes = {"scout_then_raid", "direct_raid", "scout_only"}
+        total_weight = 0.0
+        for mode, val in weights.items():
+            if mode not in allowed_modes:
+                result.add(file, f"scout_behavior_weights.{mode}", "unknown behavior mode")
+                continue
+            if not _is_finite_number(val) or float(val) < 0.0:
+                result.add(file, f"scout_behavior_weights.{mode}", "weight must be a finite number >= 0")
+            else:
+                total_weight += float(val)
+        if not math.isfinite(total_weight) or total_weight <= 0.0:
+            result.add(file, "scout_behavior_weights", "requires positive total weight")
+
+    mm = data.get("matchmaking")
+    if not isinstance(mm, dict):
+        result.add(file, "matchmaking", "expected a mapping")
+    else:
+        for rate_key in (
+            "target_win_rate_min",
+            "target_win_rate_max",
+            "min_acceptable_win_rate",
+            "max_acceptable_win_rate",
+        ):
+            val = mm.get(rate_key)
+            if not _is_finite_number(val) or not (0.0 <= float(val) <= 1.0):
+                result.add(file, f"matchmaking.{rate_key}", "expected finite number in [0.0, 1.0]")
+
+        rate_keys = (
+            "min_acceptable_win_rate",
+            "target_win_rate_min",
+            "target_win_rate_max",
+            "max_acceptable_win_rate",
+        )
+        if all(_is_finite_number(mm.get(k)) for k in rate_keys):
+            min_acc = float(mm["min_acceptable_win_rate"])
+            tgt_min = float(mm["target_win_rate_min"])
+            tgt_max = float(mm["target_win_rate_max"])
+            max_acc = float(mm["max_acceptable_win_rate"])
+            if not (min_acc <= tgt_min <= tgt_max <= max_acc):
+                result.add(
+                    file,
+                    "matchmaking",
+                    "requires min_acceptable_win_rate <= target_win_rate_min <= target_win_rate_max <= max_acceptable_win_rate",
+                )
+
+        empty_troop_ratio = mm.get("empty_garrison_troop_ratio")
+        if not _is_finite_number(empty_troop_ratio) or not (0.05 <= float(empty_troop_ratio) <= 1.0):
+            result.add(file, "matchmaking.empty_garrison_troop_ratio", "expected finite number in [0.05, 1.0]")
+
+        empty_power_ratio = mm.get("empty_garrison_max_power_ratio")
+        if not _is_finite_number(empty_power_ratio) or float(empty_power_ratio) < 0.5:
+            result.add(file, "matchmaking.empty_garrison_max_power_ratio", "expected finite number >= 0.5")
+
+        for mm_int_key in ("simulation_trials", "max_candidates_to_simulate"):
+            val = mm.get(mm_int_key)
+            if isinstance(val, bool) or not isinstance(val, int) or val < 1:
+                result.add(file, f"matchmaking.{mm_int_key}", "expected integer >= 1")
+
+        steps = mm.get("troop_ratio_steps")
+        if not isinstance(steps, list) or not steps:
+            result.add(file, "matchmaking.troop_ratio_steps", "expected non-empty list of ratios in (0, 1]")
+        else:
+            prev_ratio: float | None = None
+            for idx, ratio in enumerate(steps):
+                if not _is_finite_number(ratio) or not (0.0 < float(ratio) <= 1.0):
+                    result.add(file, f"matchmaking.troop_ratio_steps[{idx}]", "expected finite number in (0.0, 1.0]")
+                    continue
+                cur = float(ratio)
+                if prev_ratio is not None and cur >= prev_ratio:
+                    result.add(
+                        file,
+                        f"matchmaking.troop_ratio_steps[{idx}]",
+                        "troop_ratio_steps must be strictly descending",
+                    )
+                prev_ratio = cur
+
+    pe = data.get("prisoner_execution")
+    if not isinstance(pe, dict):
+        result.add(file, "prisoner_execution", "expected a mapping")
+    else:
+        for int_key, min_val in (
+            ("hold_hours", 1),
+            ("jitter_minutes_min", 0),
+            ("jitter_minutes_max", 0),
+            ("batch_size", 1),
+        ):
+            val = pe.get(int_key)
+            if isinstance(val, bool) or not isinstance(val, int) or val < min_val:
+                result.add(file, f"prisoner_execution.{int_key}", f"expected integer >= {min_val}")
+        jmin, jmax = pe.get("jitter_minutes_min"), pe.get("jitter_minutes_max")
+        if (
+            isinstance(jmin, int)
+            and isinstance(jmax, int)
+            and not isinstance(jmin, bool)
+            and not isinstance(jmax, bool)
+        ):
+            if jmin > jmax:
+                result.add(file, "prisoner_execution.jitter_minutes_max", "must be >= jitter_minutes_min")
+
     return result

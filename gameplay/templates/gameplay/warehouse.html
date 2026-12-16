@@ -236,7 +236,7 @@
                                     {% elif payload.action == 'reset_allocation' %}
                                     <button type="button" class="tw-btn-primary tw-btn-sm js-open-guest-select-modal" data-item-id="{{ entry.id }}" data-binding-mode="{{ entry.binding_mode }}" data-action-type="xidianka" data-action-url="{% url 'gameplay:use_xidianka' entry.id %}" {% if entry.quantity <= 0 %}disabled{% endif %}>使用</button>
                                     {% elif payload.action == 'upgrade_guest_rarity' %}
-                                    <button type="button" class="tw-btn-primary tw-btn-sm js-open-guest-select-modal" data-item-id="{{ entry.id }}" data-binding-mode="{{ entry.binding_mode }}" data-action-type="rarity_upgrade" data-rarity-upgrade-source-rarity="{{ payload.source_rarity|default:'' }}" data-action-url="{% url 'gameplay:use_guest_rarity_upgrade' entry.id %}" {% if entry.quantity <= 0 %}disabled{% endif %}>使用</button>
+                                    <button type="button" class="tw-btn-primary tw-btn-sm js-open-guest-select-modal" data-item-id="{{ entry.id }}" data-binding-mode="{{ entry.binding_mode }}" data-action-type="rarity_upgrade" data-rarity-upgrade-source-rarity="{{ payload.source_rarity|default:'' }}" data-rarity-upgrade-source-keys="{{ entry.rarity_upgrade_source_keys_csv|default:'' }}" data-action-url="{% url 'gameplay:use_guest_rarity_upgrade' entry.id %}" {% if entry.quantity <= 0 %}disabled{% endif %}>使用</button>
                                     {% elif payload.action == 'occupy_target_guest' or payload.action == 'steal_target_item' or payload.action == 'injure_target_guest' or payload.action == 'transfer_target_grain' or payload.action == 'transfer_target_silver' or payload.action == 'sheep_wrath_target' %}
                                     <button
                                         type="button"
@@ -248,6 +248,8 @@
                                     >使用</button>
                                     {% elif payload.player_choice %}
                                     <button type="button" class="tw-btn-primary tw-btn-sm js-open-player-choice-modal" data-player-choice-modal="guest-card-modal-{{ entry.id }}-{{ entry.binding_mode }}">使用</button>
+                                    {% elif entry.aladdin_lamp_modal_config %}
+                                    <button type="button" class="tw-btn-primary tw-btn-sm js-open-player-choice-modal" data-player-choice-modal="aladdin-lamp-modal-{{ entry.id }}-{{ entry.binding_mode }}" {% if entry.quantity <= 0 %}disabled{% endif %}>使用</button>
                                     {% elif entry.required_item_pool_config %}
                                     <button type="button" class="tw-btn-primary tw-btn-sm js-open-item-pool-modal" data-item-pool-modal="item-pool-modal-{{ entry.id }}-{{ entry.binding_mode }}" {% if entry.quantity <= 0 %}disabled{% endif %}>使用</button>
                                     {% else %}
@@ -258,6 +260,9 @@
                                         {% if entry.world_unique_use_status_summary %}
                                         data-world-unique-guest-name="{{ entry.world_unique_use_guest_name }}"
                                         data-world-unique-status-summary="{{ entry.world_unique_use_status_summary }}"
+                                        {% endif %}
+                                        {% if entry.world_unique_use_extra_notice %}
+                                        data-world-unique-extra-notice="{{ entry.world_unique_use_extra_notice }}"
                                         {% endif %}
                                         {% if entry.summon_required_items_summary %}
                                         data-required-items-summary="{{ entry.summon_required_items_summary }}"
@@ -367,6 +372,7 @@
 {% if current_tab == 'warehouse' %}
 {% for entry in inventory_items %}
 {% if entry.player_choice_options %}{% include "gameplay/includes/player_choice_guest_modal.html" with entry=entry csrf_token=csrf_token only %}{% endif %}
+{% if entry.aladdin_lamp_modal_config %}{% include "gameplay/includes/aladdin_lamp_modal.html" with entry=entry csrf_token=csrf_token only %}{% endif %}
 {% if entry.required_item_pool_config %}{% include "gameplay/includes/required_item_pool_modal.html" with entry=entry csrf_token=csrf_token only %}{% endif %}
 {% endfor %}
 {% endif %}
@@ -395,7 +401,7 @@
                     </span>
                 </button>
                 {% empty %}
-                <p class="tw-no-guests">没有可用的门客（门客需处于空闲或受伤状态）</p>
+                <p class="tw-no-guests">没有可用的门客（门客需处于空闲状态）</p>
                 {% endfor %}
             </div>
             <!-- 超级门客易容卡门客列表 -->
@@ -499,7 +505,7 @@
                     </span>
                 </button>
                 {% empty %}
-                <p class="tw-no-guests">没有可用的门客（需满级100级，普通门客使用次数未满10次，专属门客不限次数）</p>
+                <p class="tw-no-guests">没有可用的门客（需满级100级且处于空闲状态，普通门客使用次数未满10次，专属门客不限次数）</p>
                 {% endfor %}
             </div>
             <!-- 洗点卡门客列表 -->
@@ -515,13 +521,13 @@
                     </span>
                 </button>
                 {% empty %}
-                <p class="tw-no-guests">没有可用的门客（需有分配过属性点且处于空闲或受伤状态）</p>
+                <p class="tw-no-guests">没有可用的门客（需有分配过属性点且处于空闲状态）</p>
                 {% endfor %}
             </div>
             <!-- 升稀有度门客列表 -->
             <div id="guest-list-rarity-upgrade" class="tw-guest-list" style="display: none;">
                 {% for guest in guests_for_rarity_upgrade %}
-                <button type="button" class="tw-guest-option flex-col items-start gap-2 text-left" data-guest-id="{{ guest.id }}" data-guest-rarity="{{ guest.template.rarity }}" data-rarity-upgrade-block-reason="{{ guest.rarity_upgrade_block_reason|default:'' }}">
+                <button type="button" class="tw-guest-option flex-col items-start gap-2 text-left" data-guest-id="{{ guest.id }}" data-guest-rarity="{{ guest.template.rarity }}" data-guest-template-key="{{ guest.template.key }}" data-rarity-upgrade-block-reason="{{ guest.rarity_upgrade_block_reason|default:'' }}">
                     <span class="tw-guest-info">
                         <span class="tw-guest-name rarity-text-{{ guest.template.rarity }}">{{ guest.display_name }}</span>
                         <span class="tw-guest-level">等级 {{ guest.level }}</span>

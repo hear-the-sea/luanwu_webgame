@@ -11,6 +11,7 @@ from core.utils.db_locks import self_lock_targets
 from ...constants import PVPConstants
 from ...models import Manor, ScoutCooldown, ScoutRecord
 from ..scout_intel_rules import SCOUT_INTEL_SCHEMA_VERSION, normalize_scout_level
+from .combat.travel import get_defender_protection_block_reason
 
 
 def finalize_scout_command(
@@ -51,6 +52,29 @@ def finalize_scout_command(
             locked_record.attacker = locked_manors[locked_record.attacker_id]
         if locked_record.defender_id in locked_manors:
             locked_record.defender = locked_manors[locked_record.defender_id]
+
+        defender = locked_record.defender
+        blocked_reason = (
+            get_defender_protection_block_reason(
+                defender,
+                now=current_time,
+                peace_shield_reason="对方已开启免战牌保护",
+            )
+            or ""
+        )
+
+        if blocked_reason:
+            dispatch_intel = dict(locked_record.intel_data) if isinstance(locked_record.intel_data, dict) else {}
+            dispatch_intel["blocked_reason"] = blocked_reason
+            dispatch_intel["scout_troops_restored"] = False
+            locked_record.intel_data = dispatch_intel
+            locked_record.is_success = None
+            locked_record.was_retreated = True
+            locked_record.status = scout_record_model.Status.RETURNING
+            locked_record.return_at = current_time + timedelta(seconds=locked_record.travel_time)
+            locked_record.save(update_fields=["status", "is_success", "was_retreated", "intel_data", "return_at"])
+            schedule_return_completion_fn(locked_record, locked_record.travel_time)
+            return
 
         followup_action: str | None = None
         is_success = random_fn() < locked_record.success_rate

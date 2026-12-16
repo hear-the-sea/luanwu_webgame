@@ -57,22 +57,33 @@ def _load_gold_bar_inventory(manor: Manor) -> int:
     return get_available_gold_bars(manor)
 
 
-def _load_donatable_grain(manor: Manor) -> int:
-    # 单次查询同时读取仓库粮食总量与绑定量，避免对同一库存行查询两次。
+def _load_donatable_warehouse_item(manor: Manor, item_key: str) -> int | None:
     row = (
         InventoryItem.objects.filter(
             manor=manor,
-            template__key="grain",
+            template__key=item_key,
             storage_location=InventoryItem.StorageLocation.WAREHOUSE,
         )
         .values_list("quantity", "bound_quantity")
         .first()
     )
     if row is None:
-        return get_warehouse_grain_quantity(manor)
+        return None
     quantity = max(0, int(row[0] or 0))
     bound_quantity = max(0, int(row[1] or 0))
     return max(0, quantity - bound_quantity)
+
+
+def _load_donatable_grain(manor: Manor) -> int:
+    # 单次查询同时读取仓库粮食总量与绑定量，避免对同一库存行查询两次。
+    donatable = _load_donatable_warehouse_item(manor, "grain")
+    if donatable is None:
+        return get_warehouse_grain_quantity(manor)
+    return donatable
+
+
+def _load_donatable_red_ruby(manor: Manor) -> int:
+    return _load_donatable_warehouse_item(manor, "red_ruby") or 0
 
 
 def _build_resource_page_context(member: Any, *, manor: Manor, page_mode: str) -> dict[str, Any]:
@@ -88,10 +99,12 @@ def _build_resource_page_context(member: Any, *, manor: Manor, page_mode: str) -
     display_daily_donation_silver = int(member.daily_donation_silver)
     display_daily_donation_grain = int(member.daily_donation_grain)
     display_daily_donation_gold_bar = int(member.daily_donation_gold_bar)
+    display_daily_donation_red_ruby = int(member.daily_donation_red_ruby)
     if member.daily_donation_reset_at is None or member.daily_donation_reset_at < today:
         display_daily_donation_silver = 0
         display_daily_donation_grain = 0
         display_daily_donation_gold_bar = 0
+        display_daily_donation_red_ruby = 0
 
     donation_entries = {
         "silver": {
@@ -120,6 +133,15 @@ def _build_resource_page_context(member: Any, *, manor: Manor, page_mode: str) -
             "donated_today": display_daily_donation_gold_bar,
             "daily_limit": int(guild_constants.DAILY_DONATION_LIMITS.get("gold_bar", 0)),
             "resource_type": "gold_bar",
+        },
+        "red_ruby": {
+            "label": "红宝石",
+            "unit": int(guild_constants.CONTRIBUTION_UNITS.get("red_ruby", 1)),
+            "rate": guild_constants.CONTRIBUTION_RATES.get("red_ruby", 0),
+            "available": _load_donatable_red_ruby(manor),
+            "donated_today": display_daily_donation_red_ruby,
+            "daily_limit": int(guild_constants.DAILY_DONATION_LIMITS.get("red_ruby", 0)),
+            "resource_type": "red_ruby",
         },
     }
 

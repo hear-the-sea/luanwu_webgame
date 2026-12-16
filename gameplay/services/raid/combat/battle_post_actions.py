@@ -22,14 +22,15 @@ def fail_raid_run_due_missing_manor(
 ) -> None:
     now = now or timezone.now()
 
-    guests = list(locked_run.guests.select_for_update())
+    # 遵循全仓库 Manor -> Guest 锁序，并按 id 稳定加锁门客
+    attacker_locked = Manor.objects.select_for_update().filter(pk=locked_run.attacker_id).first()
+    guests = list(locked_run.guests.select_for_update().order_by("id"))
     persist_guest_status_transitions(
         guests_available_after_raid(guests, run_id=locked_run.pk),
         GuestStatus.IDLE,
         source="raid_battle_release",
     )
 
-    attacker_locked = Manor.objects.select_for_update().filter(pk=locked_run.attacker_id).first()
     if attacker_locked is not None:
         loadout = normalize_positive_int_mapping(getattr(locked_run, "troop_loadout", {}))
         if loadout:

@@ -42,6 +42,10 @@ from gameplay.services.virtual_player_core.recruitment import (
 from gameplay.services.virtual_player_core.safety_metrics import record_safety_heartbeat
 from gameplay.services.virtual_player_core.safety_monitor import finalize_due_safety_windows, run_safety_monitor
 from gameplay.services.virtual_player_core.safety_provider import cleanup_safety_metric_retention
+from gameplay.services.virtual_player_raids import (
+    execute_due_virtual_player_prisoners,
+    process_due_virtual_player_raids,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -365,4 +369,38 @@ def cleanup_virtual_player_jail_task(
         payload["failed"],
         payload["oldest_remaining_age_seconds"],
     )
+    return payload
+
+
+@shared_task(name="gameplay.process_virtual_player_raids")
+def process_virtual_player_raids_task(batch_size: int | None = None) -> dict[str, int]:
+    """推进到期的虚拟玩家主动反制踢馆与自然侦察排期。"""
+    payload = process_due_virtual_player_raids(batch_size=batch_size)
+    if payload["scanned"] or payload["synced"]:
+        logger.info(
+            "Processed virtual-player raids: synced=%d scanned=%d scouted=%d launched=%d completed=%d cancelled=%d deferred=%d failed=%d",
+            payload["synced"],
+            payload["scanned"],
+            payload["scouted"],
+            payload["launched"],
+            payload["completed"],
+            payload["cancelled"],
+            payload["deferred"],
+            payload["failed"],
+        )
+    return payload
+
+
+@shared_task(name="gameplay.execute_due_virtual_player_prisoners")
+def execute_due_virtual_player_prisoners_task(batch_size: int | None = None) -> dict[str, int]:
+    """处决已满 48 小时（含随机偏差）的虚拟玩家在押囚徒。"""
+    payload = execute_due_virtual_player_prisoners(batch_size=batch_size)
+    if payload["scanned"]:
+        logger.info(
+            "Executed due virtual-player prisoners: scanned=%d executed=%d skipped=%d failed=%d",
+            payload["scanned"],
+            payload["executed"],
+            payload["skipped"],
+            payload["failed"],
+        )
     return payload

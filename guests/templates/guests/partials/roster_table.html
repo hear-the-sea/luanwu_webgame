@@ -2,6 +2,26 @@
 
 <section class="tw-card guest-roster-card">
     {% if guests %}
+    {% if sort_options %}
+    <nav class="guest-roster-sort-bar" aria-label="门客排序">
+        <span class="guest-roster-sort-label">排序：</span>
+        <div class="guest-roster-sort-chips">
+            {% for opt in sort_options %}
+            <a
+                href="{{ opt.url }}"
+                class="guest-roster-sort-chip{% if opt.active %} is-active{% endif %}"
+                {% if opt.active %}aria-current="true"{% endif %}
+                title="按{{ opt.label }}{% if opt.active %}切换为{% if opt.next_order == 'asc' %}升序{% else %}降序{% endif %}{% else %}降序排列{% endif %}"
+            >
+                <span>{{ opt.label }}</span>
+                {% if opt.active %}
+                <span class="guest-roster-sort-arrow" aria-hidden="true">{% if sort_order == 'asc' %}↑{% else %}↓{% endif %}</span>
+                {% endif %}
+            </a>
+            {% endfor %}
+        </div>
+    </nav>
+    {% endif %}
     <div class="guest-table-wrapper">
         <table class="tw-table">
             <thead>
@@ -26,6 +46,9 @@
                             class="guest-name-link rarity-text {{ guest.rarity|rarity_class }}">
                             {{ guest.display_name }}
                         </a>
+                        {% if item.sort_metric %}
+                        <div class="guest-sort-metric">{{ item.sort_metric }}</div>
+                        {% endif %}
                         <a href="{{ detail_url }}"
                            class="guest-mobile-header-link"
                            aria-label="查看 {{ guest.display_name }} 详情"></a>

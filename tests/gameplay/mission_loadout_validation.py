@@ -57,6 +57,15 @@ def test_mission_travel_time_rejects_missing_troop_templates_for_non_empty_loado
         mission_loadout_service.travel_time_seconds(60, guests=[], troop_loadout={"archer": 1})
 
 
+def test_mission_travel_time_scales_global_time_multiplier_only_once(settings, monkeypatch):
+    monkeypatch.setattr("battle.troops.load_troop_templates", lambda: {})
+    settings.GAME_TIME_MULTIPLIER = 10.0
+
+    scaled = mission_loadout_service.travel_time_seconds(1200, guests=[], troop_loadout={})
+
+    assert scaled == 120
+
+
 def test_calculate_travel_time_uses_average_agility_with_fifty_percent_cap(monkeypatch):
     monkeypatch.setattr(
         "gameplay.utils.resource_calculator.scale_duration",

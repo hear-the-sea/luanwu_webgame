@@ -60,6 +60,8 @@ heroes:
     - 5
     - 7
     recruitable: false
+    skills:
+    - sun_aniu_bull_charge
     attribute_weights:
       force: 42
       intellect: 8
@@ -144,6 +146,8 @@ heroes:
     - 6
     - 9
     recruitable: false
+    skills:
+    - xiaomei_weak_point_assault
     attribute_weights:
       force: 10
       intellect: 45

@@ -10,10 +10,10 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 38
-      intellect: 20
-      defense: 24
-      agility: 18
+      force: 42
+      intellect: 14
+      defense: 25
+      agility: 19
   - key: hist_xianqin_0308
     name: 崔杼
     avatar: pig_wu_male9.png
@@ -24,10 +24,10 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 40
-      intellect: 18
-      defense: 24
-      agility: 18
+      force: 43
+      intellect: 13
+      defense: 25
+      agility: 19
   - key: hist_xianqin_0310
     name: 田乞
     avatar: pig/文040.png
@@ -52,10 +52,10 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 38
-      intellect: 20
-      defense: 24
-      agility: 18
+      force: 42
+      intellect: 14
+      defense: 25
+      agility: 19
   - key: hist_xianqin_0317
     name: 士会
     avatar: monkey_wen_male8.png
@@ -80,10 +80,10 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 38
-      intellect: 20
-      defense: 24
-      agility: 18
+      force: 42
+      intellect: 14
+      defense: 25
+      agility: 19
   - key: hist_xianqin_0326
     name: 魏驹
     avatar: monkey/其他随机角色/武124_男.png
@@ -94,10 +94,10 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 38
-      intellect: 20
-      defense: 24
-      agility: 18
+      force: 42
+      intellect: 14
+      defense: 25
+      agility: 19
   - key: hist_xianqin_0330
     name: 熊弃疾
     avatar: monkey_wu_male1.png
@@ -108,10 +108,10 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 34
-      intellect: 18
-      defense: 26
-      agility: 22
+      force: 37
+      intellect: 13
+      defense: 27
+      agility: 23
   - key: hist_xianqin_0336
     name: 沈诸梁
     avatar: pig_wen_male1.png
@@ -151,10 +151,10 @@ heroes:
     - 3
     - 7
     attribute_weights:
-      force: 36
-      intellect: 16
-      defense: 26
-      agility: 22
+      force: 37
+      intellect: 13
+      defense: 27
+      agility: 23
   - key: hist_xianqin_0302
     name: 吕甥
     avatar: duck_wen_male3.png
@@ -249,10 +249,10 @@ heroes:
     - 3
     - 7
     attribute_weights:
-      force: 40
-      intellect: 16
-      defense: 24
-      agility: 20
+      force: 41
+      intellect: 13
+      defense: 25
+      agility: 21
   - key: hist_xianqin_0312
     name: 鲍牧
     avatar: monkey/其他随机角色/文111_男.png
@@ -347,10 +347,10 @@ heroes:
     - 3
     - 7
     attribute_weights:
-      force: 38
-      intellect: 18
-      defense: 26
-      agility: 18
+      force: 40
+      intellect: 13
+      defense: 28
+      agility: 19
   - key: hist_xianqin_0320
     name: 荀吴
     avatar: pig/武017.png
@@ -361,10 +361,10 @@ heroes:
     - 3
     - 7
     attribute_weights:
-      force: 38
-      intellect: 16
-      defense: 26
-      agility: 20
+      force: 39
+      intellect: 13
+      defense: 27
+      agility: 21
   - key: hist_xianqin_0321
     name: 士吉射
     avatar: pig/武017.png
@@ -375,10 +375,10 @@ heroes:
     - 3
     - 7
     attribute_weights:
-      force: 38
-      intellect: 16
-      defense: 26
-      agility: 20
+      force: 39
+      intellect: 13
+      defense: 27
+      agility: 21
   - key: hist_xianqin_0322
     name: 荀首
     avatar: monkey_wen_male10.png
@@ -403,10 +403,10 @@ heroes:
     - 3
     - 7
     attribute_weights:
-      force: 40
-      intellect: 18
-      defense: 24
-      agility: 18
+      force: 43
+      intellect: 13
+      defense: 25
+      agility: 19
   - key: hist_xianqin_0324
     name: 荀跞
     avatar: monkey_wu_male16.png
@@ -417,10 +417,10 @@ heroes:
     - 3
     - 7
     attribute_weights:
-      force: 40
-      intellect: 18
-      defense: 24
-      agility: 18
+      force: 43
+      intellect: 13
+      defense: 25
+      agility: 19
   - key: hist_xianqin_0328
     name: 熊审
     avatar: monkey_wu_male7.png
@@ -431,10 +431,10 @@ heroes:
     - 3
     - 7
     attribute_weights:
-      force: 38
-      intellect: 18
-      defense: 26
-      agility: 18
+      force: 40
+      intellect: 13
+      defense: 28
+      agility: 19
   - key: hist_xianqin_0329
     name: 熊围
     avatar: monkey_wu_male7.png
@@ -445,10 +445,10 @@ heroes:
     - 3
     - 7
     attribute_weights:
-      force: 36
-      intellect: 18
-      defense: 26
-      agility: 20
+      force: 38
+      intellect: 13
+      defense: 28
+      agility: 21
   - key: hist_xianqin_0331
     name: 熊轸
     avatar: monkey/其他随机角色/武120_男.png
@@ -459,10 +459,10 @@ heroes:
     - 3
     - 7
     attribute_weights:
-      force: 38
-      intellect: 20
-      defense: 24
-      agility: 18
+      force: 42
+      intellect: 14
+      defense: 25
+      agility: 19
   - key: hist_xianqin_0332
     name: 熊章
     avatar: monkey/其他随机角色/武104_男.png
@@ -473,10 +473,10 @@ heroes:
     - 3
     - 7
     attribute_weights:
-      force: 36
-      intellect: 22
-      defense: 24
-      agility: 18
+      force: 40
+      intellect: 14
+      defense: 26
+      agility: 20
   - key: hist_xianqin_0333
     name: 子西
     avatar: duck_wen_male3.png
@@ -627,10 +627,10 @@ heroes:
     - 3
     - 7
     attribute_weights:
-      force: 36
-      intellect: 18
-      defense: 26
-      agility: 20
+      force: 38
+      intellect: 13
+      defense: 28
+      agility: 21
   - key: hist_xianqin_0348
     name: 囊瓦
     avatar: monkey/其他随机角色/武126_男.png
@@ -641,10 +641,10 @@ heroes:
     - 3
     - 7
     attribute_weights:
-      force: 34
-      intellect: 18
-      defense: 26
-      agility: 22
+      force: 37
+      intellect: 13
+      defense: 27
+      agility: 23
   - key: hist_xianqin_0349
     name: 斗辛
     avatar: pig/武061.png

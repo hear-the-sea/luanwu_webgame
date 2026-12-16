@@ -32,8 +32,9 @@ from .views.buildings import (
     UpgradeBuildingView,
     cancel_building_upgrade_view,
     refresh_building_upgrades_api,
+    speedup_building_upgrade_view,
 )
-from .views.core import DashboardView, GuideView, RankingView, SettingsView, rename_manor_view
+from .views.core import DashboardView, GuideView, RankingView, SettingsView, relocate_manor_view, rename_manor_view
 from .views.inventory import (
     RecruitmentHallView,
     WarehouseView,
@@ -131,6 +132,7 @@ from .views.technology import (
     TechnologyView,
     cancel_technology_upgrade_view,
     refresh_technology_upgrades_api,
+    speedup_technology_upgrade_view,
     upgrade_technology_view,
 )
 from .views.work import (
@@ -208,6 +210,7 @@ urlpatterns = [
     path("recruitment/", RecruitmentHallView.as_view(), name="recruitment_hall"),
     path("api/recruitment/refresh/", refresh_recruitment_hall_api, name="refresh_recruitment_hall_api"),
     path("building/<int:pk>/upgrade/", UpgradeBuildingView.as_view(), name="upgrade_building"),
+    path("building/<int:pk>/upgrade/speedup/", speedup_building_upgrade_view, name="speedup_building_upgrade"),
     path("building/<int:pk>/upgrade/cancel/", cancel_building_upgrade_view, name="cancel_building_upgrade"),
     path("building/<int:pk>/repair-city-defense/", RepairCityDefenseView.as_view(), name="repair_city_defense"),
     path("api/buildings/upgrades/refresh/", refresh_building_upgrades_api, name="refresh_building_upgrades_api"),
@@ -217,6 +220,11 @@ urlpatterns = [
     path("api/missions/refresh/", refresh_mission_runs_api, name="refresh_mission_runs_api"),
     path("technology/", TechnologyView.as_view(), name="technology"),
     path("technology/upgrade/<str:tech_key>/", upgrade_technology_view, name="upgrade_technology"),
+    path(
+        "technology/upgrade/<str:tech_key>/speedup/",
+        speedup_technology_upgrade_view,
+        name="speedup_technology_upgrade",
+    ),
     path(
         "technology/upgrade/<str:tech_key>/cancel/",
         cancel_technology_upgrade_view,
@@ -261,6 +269,7 @@ urlpatterns = [
     path("api/production/refresh/", refresh_production_runtime_api, name="refresh_production_runtime_api"),
     path("settings/", SettingsView.as_view(), name="settings"),
     path("settings/rename/", rename_manor_view, name="rename_manor"),
+    path("settings/relocate/", relocate_manor_view, name="relocate_manor"),
     path("guide/", GuideView.as_view(), name="guide"),
     path("jail/", JailView.as_view(), name="jail"),
     path("jail/prisoner/<int:prisoner_id>/recruit/", recruit_prisoner_view, name="recruit_prisoner_view"),

@@ -1,16 +1,16 @@
 {
-  "total_guests": 4709,
+  "total_guests": 4750,
   "total_batches": 24,
-  "total_issues": 256,
+  "total_issues": 272,
   "severity_counts": {
-    "warning": 194,
-    "error": 62
+    "warning": 211,
+    "error": 61
   },
   "issue_code_counts": {
-    "short_flavor": 101,
-    "missing_flavor": 62,
+    "short_flavor": 113,
+    "missing_flavor": 61,
     "source_hint_mismatch": 2,
-    "missing_source_text": 91
+    "missing_source_text": 96
   },
   "batch_stats": [
     {
@@ -106,7 +106,7 @@
     {
       "batch_id": 19,
       "guest_count": 200,
-      "issue_count": 3
+      "issue_count": 2
     },
     {
       "batch_id": 20,
@@ -121,20 +121,21 @@
     {
       "batch_id": 22,
       "guest_count": 200,
-      "issue_count": 4
+      "issue_count": 14
     },
     {
       "batch_id": 23,
       "guest_count": 200,
-      "issue_count": 183
+      "issue_count": 179
     },
     {
       "batch_id": 24,
-      "guest_count": 109,
-      "issue_count": 15
+      "guest_count": 150,
+      "issue_count": 26
     }
   ],
   "files_covered": [
+    "aladdin_lamp.yaml",
     "chiyou_exchange.yaml",
     "chongyang.yaml",
     "cultivation.yaml",
@@ -218,11 +219,15 @@
     "kunlun_fengtian.yaml",
     "liangyshen.yaml",
     "original.yaml",
+    "qiannv_youhun.yaml",
     "sanguoyanyi.yaml",
+    "sengoku.yaml",
     "shuihu.yaml",
     "special.yaml",
     "suitang.yaml",
     "surname_li.yaml",
+    "surname_zhang.yaml",
+    "tiangong_weicheng.yaml",
     "wenruian.yaml",
     "zhanlong.yaml"
   ]

@@ -364,7 +364,7 @@ def use_guest_rarity_upgrade_item(
     target_template = resolve_rarity_upgrade_target(guest, payload=payload)
     reset_prep = prepare_guest_for_reset(guest, action_label="升阶", manor=manor)
     varied_attrs = roll_guest_template_attributes(target_template, rng=inventory_random.Random())
-    apply_guest_template_reset(
+    replaced_exclusive_keys, granted_exclusive_skills = apply_guest_template_reset(
         guest,
         target_template=target_template,
         varied_attrs=varied_attrs,
@@ -380,10 +380,16 @@ def use_guest_rarity_upgrade_item(
 
     consume_inventory_item_locked(locked_item, 1, binding_mode=binding_mode)
 
+    base_parts = ["等级重置为1级", "洗髓丹计数已重置"]
+    for skill in granted_exclusive_skills:
+        if replaced_exclusive_keys:
+            base_parts.append(f"专属技能同步进阶为{skill.get_rarity_display()}色「{skill.name}」")
+        else:
+            base_parts.append(f"已获得专属技能「{skill.name}」")
     extras = build_reset_extra_parts(
         unequipped_count=reset_prep.unequipped_count,
         skills_cleared=reset_prep.skills_cleared,
-        base_parts=["等级重置为1级", "洗髓丹计数已重置"],
+        base_parts=base_parts,
     )
 
     return {

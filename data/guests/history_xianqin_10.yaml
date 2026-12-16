@@ -25,10 +25,10 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 17
-      intellect: 55
-      defense: 22
-      agility: 6
+      force: 12
+      intellect: 58
+      defense: 23
+      agility: 7
   - key: hist_xianqin_0513
     name: 吴王僚
     avatar: monkey/其他随机角色/文119_男.png
@@ -96,10 +96,10 @@ heroes:
     - 3
     - 7
     attribute_weights:
-      force: 16
-      intellect: 52
-      defense: 20
-      agility: 12
+      force: 12
+      intellect: 54
+      defense: 21
+      agility: 13
   - key: hist_xianqin_0458
     name: 鲍牵
     avatar: monkey/其他随机角色/文106_男.png
@@ -152,8 +152,8 @@ heroes:
     - 3
     - 7
     attribute_weights:
-      force: 16
-      intellect: 51
+      force: 14
+      intellect: 53
       defense: 18
       agility: 15
   - key: hist_xianqin_0462
@@ -166,10 +166,10 @@ heroes:
     - 3
     - 7
     attribute_weights:
-      force: 17
-      intellect: 58
-      defense: 17
-      agility: 8
+      force: 12
+      intellect: 61
+      defense: 18
+      agility: 9
   - key: hist_xianqin_0463
     name: 公之
     avatar: monkey/其他随机角色/文162_男.png
@@ -208,10 +208,10 @@ heroes:
     - 3
     - 7
     attribute_weights:
-      force: 17
-      intellect: 50
-      defense: 23
-      agility: 10
+      force: 12
+      intellect: 53
+      defense: 24
+      agility: 11
   - key: hist_xianqin_0466
     name: 公父穆伯
     avatar: monkey_wen_male9.png
@@ -236,10 +236,10 @@ heroes:
     - 3
     - 7
     attribute_weights:
-      force: 16
-      intellect: 57
-      defense: 20
-      agility: 7
+      force: 12
+      intellect: 59
+      defense: 21
+      agility: 8
   - key: hist_xianqin_0468
     name: 国佐
     avatar: monkey/其他随机角色/文101_男.png
@@ -292,10 +292,10 @@ heroes:
     - 3
     - 7
     attribute_weights:
-      force: 16
-      intellect: 55
-      defense: 21
-      agility: 8
+      force: 11
+      intellect: 58
+      defense: 22
+      agility: 9
   - key: hist_xianqin_0473
     name: 国弱
     avatar: monkey/其他随机角色/文139_男.png
@@ -348,10 +348,10 @@ heroes:
     - 3
     - 7
     attribute_weights:
-      force: 16
-      intellect: 50
-      defense: 18
-      agility: 16
+      force: 12
+      intellect: 52
+      defense: 19
+      agility: 17
   - key: hist_xianqin_0477
     name: 季冶
     avatar: monkey/其他随机角色/文157_男.png
@@ -376,10 +376,10 @@ heroes:
     - 3
     - 7
     attribute_weights:
-      force: 16
-      intellect: 53
-      defense: 20
-      agility: 11
+      force: 12
+      intellect: 55
+      defense: 21
+      agility: 12
   - key: hist_xianqin_0479
     name: 高倾子
     avatar: pig_wen_male3.png
@@ -474,10 +474,10 @@ heroes:
     - 3
     - 7
     attribute_weights:
-      force: 16
-      intellect: 54
-      defense: 19
-      agility: 11
+      force: 12
+      intellect: 56
+      defense: 20
+      agility: 12
   - key: hist_xianqin_0486
     name: 高竖
     avatar: monkey_wen_male5.png
@@ -488,10 +488,10 @@ heroes:
     - 3
     - 7
     attribute_weights:
-      force: 17
-      intellect: 56
-      defense: 23
-      agility: 4
+      force: 12
+      intellect: 59
+      defense: 24
+      agility: 5
   - key: hist_xianqin_0487
     name: 高齮
     avatar: monkey/其他随机角色/文049_男.png
@@ -502,10 +502,10 @@ heroes:
     - 3
     - 7
     attribute_weights:
-      force: 17
-      intellect: 50
-      defense: 19
-      agility: 14
+      force: 12
+      intellect: 53
+      defense: 20
+      agility: 15
   - key: hist_xianqin_0488
     name: 赇伯
     avatar: monkey/其他随机角色/文125_男.png
@@ -516,10 +516,10 @@ heroes:
     - 3
     - 7
     attribute_weights:
-      force: 16
-      intellect: 57
-      defense: 20
-      agility: 7
+      force: 12
+      intellect: 59
+      defense: 21
+      agility: 8
   - key: hist_xianqin_0489
     name: 韩不信
     avatar: pig/文038.png
@@ -530,10 +530,10 @@ heroes:
     - 3
     - 7
     attribute_weights:
-      force: 16
-      intellect: 52
-      defense: 20
-      agility: 12
+      force: 12
+      intellect: 54
+      defense: 21
+      agility: 13
   - key: hist_xianqin_0490
     name: 韩万
     avatar: pig/文042.png
@@ -572,10 +572,10 @@ heroes:
     - 3
     - 7
     attribute_weights:
-      force: 16
-      intellect: 52
-      defense: 19
-      agility: 13
+      force: 12
+      intellect: 54
+      defense: 20
+      agility: 14
   - key: hist_xianqin_0494
     name: 季寤
     avatar: monkey/其他随机角色/文153_男.png
@@ -698,10 +698,10 @@ heroes:
     - 3
     - 7
     attribute_weights:
-      force: 17
-      intellect: 52
-      defense: 23
-      agility: 8
+      force: 12
+      intellect: 55
+      defense: 24
+      agility: 9
   - key: hist_xianqin_0503
     name: 伶州鸠
     avatar: monkey_wen_male1.png
@@ -754,10 +754,10 @@ heroes:
     - 3
     - 7
     attribute_weights:
-      force: 16
-      intellect: 55
-      defense: 21
-      agility: 8
+      force: 12
+      intellect: 57
+      defense: 22
+      agility: 9
   - key: hist_xianqin_0508
     name: 卢蒲癸
     avatar: pig/文011.png
@@ -810,10 +810,10 @@ heroes:
     - 3
     - 7
     attribute_weights:
-      force: 17
-      intellect: 57
-      defense: 21
-      agility: 5
+      force: 12
+      intellect: 60
+      defense: 22
+      agility: 6
   - key: hist_xianqin_0514
     name: 孟之侧
     avatar: pig_wen_male1.png
@@ -824,10 +824,10 @@ heroes:
     - 3
     - 7
     attribute_weights:
-      force: 17
-      intellect: 56
-      defense: 23
-      agility: 4
+      force: 12
+      intellect: 59
+      defense: 24
+      agility: 5
   - key: hist_xianqin_0515
     name: 孟公期
     avatar: monkey/其他随机角色/文125_男.png
@@ -880,10 +880,10 @@ heroes:
     - 3
     - 7
     attribute_weights:
-      force: 17
-      intellect: 51
-      defense: 16
-      agility: 16
+      force: 12
+      intellect: 53
+      defense: 17
+      agility: 18
   - key: hist_xianqin_0519
     name: 庆佐
     avatar: monkey/其他随机角色/文125_男.png
@@ -894,10 +894,10 @@ heroes:
     - 3
     - 7
     attribute_weights:
-      force: 17
-      intellect: 51
-      defense: 23
-      agility: 9
+      force: 12
+      intellect: 54
+      defense: 24
+      agility: 10
   - key: hist_xianqin_0520
     name: 庆舍
     avatar: monkey/其他随机角色/文111_男.png

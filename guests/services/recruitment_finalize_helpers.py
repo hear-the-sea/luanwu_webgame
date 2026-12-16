@@ -88,10 +88,12 @@ def partition_non_repeatable_candidates(
     rejected: list[RecruitmentCandidate] = []
     for candidate in candidates:
         if not candidate.template.recruitable:
+            setattr(candidate, "_failure_reason", "not_recruitable")
             rejected.append(candidate)
             continue
         is_non_repeatable = _candidate_is_non_repeatable(candidate)
         if is_non_repeatable and candidate.template_id in owned_template_ids:
+            setattr(candidate, "_failure_reason", "already_owned")
             rejected.append(candidate)
             continue
         accepted.append(candidate)

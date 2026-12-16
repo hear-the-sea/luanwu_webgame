@@ -309,7 +309,7 @@ def test_reload_runtime_configs_updates_guild_module_constants(monkeypatch):
             assert guild_constants.GUILD_HALL_DISPLAY_LIMIT == 33
             assert guild_constants.GUILD_CREATION_COST == {"gold_bar": 9}
             assert guild_constants.GUILD_UPGRADE_BASE_COST == 12
-            assert guild_constants.CONTRIBUTION_UNITS == {"silver": 1000, "grain": 2000, "gold_bar": 1}
+            assert guild_constants.CONTRIBUTION_UNITS == {"silver": 1000, "grain": 2000, "gold_bar": 1, "red_ruby": 1}
             assert guild_constants.TROOP_CONTRIBUTION_RATES == {"0": 1, "1": 1, "3": 3, "5": 6, "7": 12}
             assert guild_constants.DAILY_TROOP_CONTRIBUTION_LIMIT == 321
             assert guild_constants.MIN_DONATION_AMOUNT == 500

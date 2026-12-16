@@ -151,6 +151,7 @@ def build_technology_upgrade_candidates(
     quotes: tuple[TechnologyUpgradeQuote, ...],
     prestige_band_for: Callable[[int], str | None],
     technology_focuses: tuple[str, ...] | None = None,
+    defer_completion: bool = False,
 ) -> tuple[
     tuple[DevelopmentIntent, ...],
     dict[str, MaintenanceActionSpec],
@@ -168,25 +169,27 @@ def build_technology_upgrade_candidates(
             raise MaintenanceUpgradeCandidateError("technology upgrade quote belongs to another Manor")
         if quote.technology_key not in focus_rank:
             continue
-        prestige_after = _project_prestige_after(
+        completion_prestige_after = _project_prestige_after(
             manor,
             silver_cost=quote.silver_cost,
         )
+        prestige_before = int(strength_before.components["prestige"])
+        projected_prestige_after = prestige_before if defer_completion else completion_prestige_after
         spec = TechnologyUpgradeActionSpec(
             technology_key=quote.technology_key,
             level_before=quote.current_level,
             level_after=quote.target_level,
             resource_costs=(("silver", quote.silver_cost),),
-            prestige_after=prestige_after,
+            prestige_after=completion_prestige_after,
         )
         strength_after = _project_strength(
             strength_before,
-            prestige_after=prestige_after,
+            prestige_after=projected_prestige_after,
         )
         focus_weight = 1.0 + (len(focus_rank) - focus_rank[quote.technology_key]) / max(1, len(focus_rank))
         prestige_gain = max(
             0,
-            prestige_after - int(strength_before.components["prestige"]),
+            completion_prestige_after - prestige_before,
         )
         utility_score = (focus_weight + float(prestige_gain)) / max(
             1,
@@ -196,12 +199,13 @@ def build_technology_upgrade_candidates(
             spec=spec,
             source_prestige_band=prestige_band,
             target_prestige_band=_resolved_target_band(
-                prestige_after,
+                completion_prestige_after,
                 prestige_band_for=prestige_band_for,
             ),
             strength_before=strength_before,
             strength_after=strength_after,
             utility_score=utility_score,
+            defer_completion=defer_completion,
         )
         candidates.append(intent)
         specs[intent.business_key] = spec

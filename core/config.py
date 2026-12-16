@@ -72,8 +72,8 @@ class ManorConfig:
     SQUAD_SIZE_PER_LEVEL: int = 1
     SQUAD_SIZE_MAX: int = 20
 
-    # 训练速度
-    TRAINING_SPEED_BONUS_PER_LEVEL: float = 0.03
+    # 训练速度（练功场2级起每级约+5.56%，满级10级+50%）
+    TRAINING_SPEED_BONUS_PER_LEVEL: float = 0.5 / 9
 
     # 初始资源
     INITIAL_GRAIN: int = 1200

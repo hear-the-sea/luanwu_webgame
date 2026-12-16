@@ -46,7 +46,7 @@ def parse_loot_box_config(item: InventoryItem) -> dict[str, Any]:
         configured_keys = {str(reward["item_key"]) for reward in item_rewards}
         for group in random_item_groups:
             configured_keys.update(str(choice["item_key"]) for choice in group["choices"])
-        if item.template.key == QIANNV_CHEST_KEY:
+        if getattr(item.template, "key", None) == QIANNV_CHEST_KEY:
             configured_keys.update(QIANNV_BONUS_CHANCES)
             configured_keys.add(WATERMELON)
         available_keys = set(ItemTemplate.objects.filter(key__in=configured_keys).values_list("key", flat=True))
@@ -148,7 +148,8 @@ def _roll_and_grant_single_loot_box(
                 total_resources[res_key] = total_resources.get(res_key, 0) + amount
         if single_rewards is not None:
             parts = format_resource_parts(result)
-            single_rewards.append("资源：" + "、".join(parts))
+            if parts:
+                single_rewards.append("资源：" + "、".join(parts))
 
     # 2. 普通物品掉落（随机数量，可选）
     for reward in config["item_rewards"]:
@@ -357,7 +358,7 @@ def apply_loot_box_batch(
             total_skill_books=total_skill_books,
         )
 
-    if item.template.key == QIANNV_CHEST_KEY:
+    if getattr(item.template, "key", None) == QIANNV_CHEST_KEY:
         bonuses = roll_chest_bonuses(item.manor, quantity, rng)
         if bonuses:
             templates = ItemTemplate.objects.in_bulk(bonuses, field_name="key")

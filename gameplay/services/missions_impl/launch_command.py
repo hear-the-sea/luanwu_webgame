@@ -157,6 +157,7 @@ def prepare_offense_launch_inputs(
         except TroopLoadoutError as exc:
             raise MissionTroopLoadoutError(str(exc)) from exc
 
+    from ..march_order import get_march_order_time_multiplier
     from ..technology import get_march_speed_bonus
 
     travel_seconds = travel_time_seconds(
@@ -164,6 +165,7 @@ def prepare_offense_launch_inputs(
         guests,
         loadout,
         march_speed_bonus=get_march_speed_bonus(manor),
+        march_time_multiplier=get_march_order_time_multiplier(manor),
     )
     return guests, loadout, travel_seconds
 

@@ -14,6 +14,7 @@ from gameplay.models import ItemTemplate
 from ..models import Guild, GuildExchangeLog, GuildExchangeRequest, GuildExchangeWhitelist, GuildMember, GuildWarehouse
 from .warehouse_config import get_warehouse_production_item_keys, get_weekly_personal_limit
 from .warehouse_display import (
+    NON_EXCHANGEABLE_GUILD_RESOURCE_KEYS,
     PROJECTED_RESOURCE_LABELS,
     REAL_GUILD_RESOURCE_ITEM_KEYS,
     WAREHOUSE_LIST_PROJECTED_RESOURCE_KEYS,
@@ -121,13 +122,13 @@ def get_warehouse_items(
 
     warehouse_items: list[Any] = list(
         GuildWarehouse.objects.filter(guild=guild, quantity__gt=0)
-        .exclude(item_key="red_ruby")
+        .exclude(item_key__in=NON_EXCHANGEABLE_GUILD_RESOURCE_KEYS)
         .order_by("-contribution_cost", "item_key")
     )
 
     existing_keys = {item.item_key for item in warehouse_items}
     for item_key in WAREHOUSE_LIST_PROJECTED_RESOURCE_KEYS:
-        if item_key in existing_keys:
+        if item_key in existing_keys or item_key in NON_EXCHANGEABLE_GUILD_RESOURCE_KEYS:
             continue
         projected_item = _build_projected_resource_item(guild, item_key, None)
         if projected_item is not None:

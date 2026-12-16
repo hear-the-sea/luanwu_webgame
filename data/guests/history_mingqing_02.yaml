@@ -66,10 +66,10 @@ heroes:
     - 6
     - 12
     attribute_weights:
-      force: 10
-      intellect: 52
-      defense: 28
-      agility: 10
+      force: 24
+      intellect: 32
+      defense: 30
+      agility: 14
   - key: hist_mingqing_0026
     name: 袁崇焕
     avatar: monkey/明清/袁崇焕.png
@@ -94,10 +94,10 @@ heroes:
     - 6
     - 12
     attribute_weights:
-      force: 12
-      intellect: 58
-      defense: 18
-      agility: 12
+      force: 10
+      intellect: 60
+      defense: 20
+      agility: 10
   - key: hist_mingqing_0029
     name: 徐渭
     avatar: monkey/明清/徐渭.png
@@ -108,10 +108,10 @@ heroes:
     - 6
     - 12
     attribute_weights:
-      force: 12
-      intellect: 58
-      defense: 18
-      agility: 12
+      force: 16
+      intellect: 52
+      defense: 12
+      agility: 20
   - key: hist_mingqing_0030
     name: 朱载堉
     avatar: monkey/明清/朱载堉.png
@@ -122,10 +122,10 @@ heroes:
     - 6
     - 12
     attribute_weights:
-      force: 12
-      intellect: 58
-      defense: 18
-      agility: 12
+      force: 6
+      intellect: 64
+      defense: 20
+      agility: 10
   - key: hist_mingqing_0032
     name: 唐寅
     avatar: monkey/明清/唐寅.png
@@ -136,10 +136,10 @@ heroes:
     - 6
     - 12
     attribute_weights:
-      force: 12
-      intellect: 58
-      defense: 18
-      agility: 12
+      force: 10
+      intellect: 54
+      defense: 12
+      agility: 24
   - key: hist_mingqing_0037
     name: 曹雪芹
     avatar: monkey/明清/曹雪芹.png
@@ -150,10 +150,10 @@ heroes:
     - 6
     - 11
     attribute_weights:
-      force: 12
-      intellect: 58
-      defense: 18
-      agility: 12
+      force: 6
+      intellect: 62
+      defense: 14
+      agility: 18
   - key: hist_mingqing_0038
     name: 纳兰性德
     avatar: monkey/明清/纳兰性德.png
@@ -164,10 +164,10 @@ heroes:
     - 6
     - 11
     attribute_weights:
-      force: 12
-      intellect: 58
-      defense: 18
-      agility: 12
+      force: 18
+      intellect: 50
+      defense: 14
+      agility: 18
   - key: hist_mingqing_0040
     name: 黄宗羲
     avatar: monkey/明清/黄宗羲.png
@@ -178,10 +178,10 @@ heroes:
     - 6
     - 11
     attribute_weights:
-      force: 12
+      force: 14
       intellect: 58
       defense: 18
-      agility: 12
+      agility: 10
   - key: hist_mingqing_0041
     name: 郑和
     avatar: monkey/明清/郑和.png
@@ -208,8 +208,8 @@ heroes:
     attribute_weights:
       force: 12
       intellect: 58
-      defense: 18
-      agility: 12
+      defense: 20
+      agility: 10
   - key: hist_mingqing_0039
     name: 蒲松龄
     avatar: monkey/明清/蒲松龄.png
@@ -220,10 +220,10 @@ heroes:
     - 6
     - 11
     attribute_weights:
-      force: 12
+      force: 8
       intellect: 58
-      defense: 18
-      agility: 12
+      defense: 14
+      agility: 20
   - key: hist_mingqing_0025
     name: 俞大猷
     avatar: monkey/明清/俞大猷.png
@@ -234,9 +234,9 @@ heroes:
     - 6
     - 11
     attribute_weights:
-      force: 42
-      intellect: 18
-      defense: 24
+      force: 36
+      intellect: 26
+      defense: 22
       agility: 16
   - key: hist_mingqing_0043
     name: 王夫之
@@ -249,9 +249,9 @@ heroes:
     - 11
     attribute_weights:
       force: 12
-      intellect: 58
-      defense: 18
-      agility: 12
+      intellect: 60
+      defense: 20
+      agility: 8
   - key: hist_mingqing_0044
     name: 汤显祖
     avatar: pig/文038.png
@@ -262,10 +262,10 @@ heroes:
     - 7
     - 11
     attribute_weights:
-      force: 12
+      force: 8
       intellect: 58
-      defense: 18
-      agility: 12
+      defense: 16
+      agility: 18
   - key: hist_mingqing_0045
     name: 宋应星
     avatar: monkey_wen_male6.png
@@ -276,8 +276,8 @@ heroes:
     - 7
     - 11
     attribute_weights:
-      force: 12
-      intellect: 58
+      force: 10
+      intellect: 60
       defense: 18
       agility: 12
   - key: hist_mingqing_0053
@@ -290,10 +290,10 @@ heroes:
     - 6
     - 11
     attribute_weights:
-      force: 12
-      intellect: 58
-      defense: 18
-      agility: 12
+      force: 10
+      intellect: 54
+      defense: 14
+      agility: 22
   - key: hist_mingqing_0054
     name: 吴三桂
     default_gender: male
@@ -474,8 +474,8 @@ heroes:
     - 9
     attribute_weights:
       force: 42
-      intellect: 18
-      defense: 24
+      intellect: 15
+      defense: 27
       agility: 16
   - key: hist_mingqing_0031
     name: 阎应元
@@ -487,10 +487,10 @@ heroes:
     - 6
     - 9
     attribute_weights:
-      force: 42
-      intellect: 18
-      defense: 24
-      agility: 16
+      force: 36
+      intellect: 15
+      defense: 37
+      agility: 12
   - key: hist_mingqing_0028
     name: 董其昌
     avatar: monkey/明清/董其昌.png
@@ -515,10 +515,10 @@ heroes:
     - 6
     - 9
     attribute_weights:
-      force: 42
-      intellect: 18
-      defense: 24
-      agility: 16
+      force: 45
+      intellect: 12
+      defense: 28
+      agility: 15
   - key: hist_mingqing_0036
     name: 张廷玉
     avatar: monkey/明清/张廷玉.png
@@ -543,7 +543,7 @@ heroes:
     - 6
     - 9
     attribute_weights:
-      force: 42
-      intellect: 18
-      defense: 24
-      agility: 16
+      force: 45
+      intellect: 13
+      defense: 25
+      agility: 17

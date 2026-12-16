@@ -58,7 +58,7 @@ def apply_guest_damage_from_report(
     if not target_ids:
         return
 
-    guests = list(guest_model.objects.select_for_update().filter(id__in=target_ids))
+    guests = list(guest_model.objects.select_for_update().filter(id__in=target_ids).order_by("id"))
     if not guests:
         return
 

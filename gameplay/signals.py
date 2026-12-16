@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+from collections.abc import Iterable
 
 from celery import current_app
 from django.conf import settings
@@ -186,12 +187,42 @@ def on_bot_profile_deleted(sender, instance, **kwargs) -> None:
     _invalidate_manor_bot_v2_cache(int(instance.manor_id))
 
 
+def _manor_bot_v2_cache_key(manor_id: int) -> str:
+    return f"manor:bot_v2:{manor_id}"
+
+
+def sync_manors_for_retired_bot_profiles(manor_ids: Iterable[int]) -> int:
+    """在批量退役 BotProfile（绕过 post_save 信号）后同步关闭定时资源结算并清理缓存。"""
+    normalized_ids = sorted(dict.fromkeys(int(manor_id) for manor_id in manor_ids if manor_id))
+    if not normalized_ids:
+        return 0
+    from django.core.cache import cache
+
+    from core.utils.cache_resilience import best_effort_cache_delete_many
+    from gameplay.models import Manor
+
+    target_pks = list(
+        Manor.objects.select_for_update()
+        .filter(pk__in=normalized_ids, resource_sync_enabled=True)
+        .order_by("pk")
+        .values_list("pk", flat=True)
+    )
+    updated = Manor.objects.filter(pk__in=target_pks).update(resource_sync_enabled=False) if target_pks else 0
+    cache_keys = [_manor_bot_v2_cache_key(manor_id) for manor_id in normalized_ids]
+
+    def _clear_many() -> None:
+        best_effort_cache_delete_many(cache, cache_keys, logger=logger, component="bot_v2_cache")
+
+    transaction.on_commit(_clear_many, robust=True)
+    return int(updated)
+
+
 def _invalidate_manor_bot_v2_cache(manor_id: int) -> None:
     from django.core.cache import cache
 
     from core.utils.cache_resilience import best_effort_cache_delete
 
-    cache_key = f"manor:bot_v2:{manor_id}"
+    cache_key = _manor_bot_v2_cache_key(manor_id)
 
     def _clear() -> None:
         best_effort_cache_delete(cache, cache_key, logger=logger, component="bot_v2_cache")

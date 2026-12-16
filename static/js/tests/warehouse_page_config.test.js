@@ -25,3 +25,16 @@ test("avatar disguise modal describes avatar choices without source filenames", 
   );
   assert.doesNotMatch(source, /文件名以 monkey、pig、duck 开头/);
 });
+
+test("rarity upgrade modal filters by source_template_keys before falling back to rarity", () => {
+  const source = readScript("warehouse-page.js");
+  const template = fs.readFileSync(
+    path.resolve(__dirname, "../../../gameplay/templates/gameplay/warehouse.html"),
+    "utf8"
+  );
+
+  assert.match(template, /data-rarity-upgrade-source-keys=/);
+  assert.match(template, /data-guest-template-key=/);
+  assert.match(source, /rarityUpgradeSourceKeys/);
+  assert.match(source, /guestTemplateKey/);
+});

@@ -347,3 +347,35 @@ test("mobile raid loadout keeps long lists bounded and troop actions clear", () 
     /\.tw-raid-troops-panel\s+\.tw-raid-panel-actions\s*\{\s*@apply\s+w-full\s+justify-start;\s*\}/
   );
 });
+
+test("intel travel indicator outside raid form updates dynamically when selecting guests", () => {
+  const harness = createRaidHarness();
+  const externalIntelTravel = createInteractiveElement();
+  const originalFormQuery = harness.root.querySelector;
+  harness.root.querySelector = (selector) => {
+    if (selector === "[data-raid-intel-travel]") {
+      return null;
+    }
+    return originalFormQuery(selector);
+  };
+  const documentObj = {
+    querySelector(selector) {
+      if (selector === "[data-raid-config-page]") {
+        return harness.root;
+      }
+      if (selector === "[data-raid-intel-travel]") {
+        return externalIntelTravel;
+      }
+      return null;
+    },
+  };
+
+  raidConfigPage.initRaidConfigPage(documentObj, { GameHttp: global.GameHttp });
+  assert.ok(externalIntelTravel.textContent.length > 0);
+  const initialText = externalIntelTravel.textContent;
+
+  harness.guestInputs[2].checked = true;
+  harness.guestInputs[2].on_change();
+  assert.notEqual(externalIntelTravel.textContent, initialText);
+  assert.equal(externalIntelTravel.textContent, harness.summaryArrival.textContent);
+});

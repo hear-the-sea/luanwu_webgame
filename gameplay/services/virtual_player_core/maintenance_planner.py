@@ -1080,6 +1080,7 @@ class _V2MaintenancePlanner:
             quotes=quotes,
             prestige_band_for=self._resolve_target_prestige_band,
             technology_focuses=self.resolved_technology_focuses,
+            defer_completion=self.virtual_asset_policy,
         )
         return quotes, candidates, specs
 

@@ -633,6 +633,114 @@ def validate_auction_items(
                 _check_positive(
                     cycle_days, result=result, file=file, path="settings", field_name="cycle_days", allow_zero=False
                 )
+            close_hour = settings_data.get("close_hour")
+            if close_hour is not None:
+                _check_type(close_hour, int, result=result, file=file, path="settings", field_name="close_hour")
+                if isinstance(close_hour, int) and not isinstance(close_hour, bool) and not (0 <= close_hour <= 23):
+                    result.add(file, "settings.close_hour", "must be between 0 and 23")
+            close_minute = settings_data.get("close_minute")
+            if close_minute is not None:
+                _check_type(close_minute, int, result=result, file=file, path="settings", field_name="close_minute")
+                if (
+                    isinstance(close_minute, int)
+                    and not isinstance(close_minute, bool)
+                    and not (0 <= close_minute <= 59)
+                ):
+                    result.add(file, "settings.close_minute", "must be between 0 and 59")
+
+    defined_pools: set[str] | None = None
+    pools_data = data.get("pools")
+    if pools_data is not None:
+        if not isinstance(pools_data, dict):
+            result.add(file, "pools", "expected a mapping")
+        else:
+            defined_pools = set()
+            for pool_key, pool_cfg in pools_data.items():
+                pool_path = f"pools.{pool_key}"
+                if not isinstance(pool_key, str) or not pool_key.strip():
+                    result.add(file, "pools", f"pool key {pool_key!r} must be a non-empty string")
+                    continue
+                normalized_pool_key = pool_key.strip()
+                if not isinstance(pool_cfg, dict):
+                    result.add(file, pool_path, "expected a mapping")
+                    continue
+                defined_pools.add(normalized_pool_key)
+                pick_count = pool_cfg.get("pick_count")
+                if pick_count is None:
+                    result.add(file, pool_path, "missing required key 'pick_count'")
+                else:
+                    _check_type(pick_count, int, result=result, file=file, path=pool_path, field_name="pick_count")
+                    _check_positive(
+                        pick_count,
+                        result=result,
+                        file=file,
+                        path=pool_path,
+                        field_name="pick_count",
+                        allow_zero=False,
+                    )
+
+    themes_data = data.get("themes")
+    if themes_data is not None:
+        if not isinstance(themes_data, list):
+            result.add(file, "themes", "expected a list")
+        else:
+            _check_unique_keys(themes_data, "key", result=result, file=file, context="themes")
+            for idx, theme in enumerate(themes_data):
+                theme_path = f"themes[{idx}]"
+                if not isinstance(theme, dict):
+                    result.add(file, theme_path, "expected a mapping")
+                    continue
+                _check_required_fields(theme, ["key", "name"], result=result, file=file, path=theme_path)
+                for req_str_field in ("key", "name"):
+                    val = theme.get(req_str_field)
+                    if val is not None:
+                        _check_type(val, str, result=result, file=file, path=theme_path, field_name=req_str_field)
+                        if isinstance(val, str) and not val.strip():
+                            result.add(file, f"{theme_path}.{req_str_field}", "must be a non-empty string")
+                subtitle = theme.get("subtitle")
+                if subtitle is not None:
+                    _check_type(subtitle, str, result=result, file=file, path=theme_path, field_name="subtitle")
+                preferred_item_keys = theme.get("preferred_item_keys")
+                if preferred_item_keys is not None:
+                    if not isinstance(preferred_item_keys, list):
+                        result.add(file, f"{theme_path}.preferred_item_keys", "expected a list")
+                    else:
+                        for key_idx, pref_key in enumerate(preferred_item_keys):
+                            if not isinstance(pref_key, str) or not pref_key.strip():
+                                result.add(
+                                    file,
+                                    f"{theme_path}.preferred_item_keys[{key_idx}]",
+                                    "must be a non-empty string",
+                                )
+                pool_picks = theme.get("pool_picks")
+                if pool_picks is not None:
+                    if not isinstance(pool_picks, dict):
+                        result.add(file, f"{theme_path}.pool_picks", "expected a mapping")
+                    else:
+                        for pick_pool_key, pick_count in pool_picks.items():
+                            pick_path = f"{theme_path}.pool_picks.{pick_pool_key}"
+                            if not isinstance(pick_pool_key, str) or not pick_pool_key.strip():
+                                result.add(file, f"{theme_path}.pool_picks", "pool key must be a non-empty string")
+                                continue
+                            normalized_pick_pool = pick_pool_key.strip()
+                            if defined_pools is not None and normalized_pick_pool not in defined_pools:
+                                result.add(file, pick_path, f"unknown pool '{normalized_pick_pool}'")
+                            _check_type(
+                                pick_count,
+                                int,
+                                result=result,
+                                file=file,
+                                path=f"{theme_path}.pool_picks",
+                                field_name=normalized_pick_pool,
+                            )
+                            _check_positive(
+                                pick_count,
+                                result=result,
+                                file=file,
+                                path=f"{theme_path}.pool_picks",
+                                field_name=normalized_pick_pool,
+                                allow_zero=True,
+                            )
 
     items = data.get("items")
     if items is None:
@@ -645,6 +753,7 @@ def validate_auction_items(
 
     _check_unique_keys(items, "item_key", result=result, file=file, context="items")
 
+    valid_tiers = {"headline", "featured", "standard"}
     for idx, entry in enumerate(items):
         path = f"items[{idx}]"
         if not isinstance(entry, dict):
@@ -660,11 +769,32 @@ def validate_auction_items(
             if item_key not in item_keys:
                 result.add(file, path, f"item_key '{item_key}' not found in item_templates.yaml")
 
-        for pos_int_field in ("slots", "quantity_per_slot", "starting_price", "min_increment"):
+        for pos_int_field in (
+            "slots",
+            "quantity_per_slot",
+            "starting_price",
+            "min_increment",
+            "bundle_quantity",
+            "weight",
+        ):
             val = entry.get(pos_int_field)
             if val is not None:
                 _check_type(val, int, result=result, file=file, path=path, field_name=pos_int_field)
                 _check_positive(val, result=result, file=file, path=path, field_name=pos_int_field, allow_zero=False)
+
+        tier = entry.get("tier")
+        if tier is not None and (not isinstance(tier, str) or tier not in valid_tiers):
+            result.add(file, f"{path}.tier", f"must be one of {sorted(valid_tiers)}")
+
+        pool = entry.get("pool")
+        if pool is not None:
+            _check_type(pool, str, result=result, file=file, path=path, field_name="pool")
+            if isinstance(pool, str) and pool and defined_pools is not None and pool not in defined_pools:
+                result.add(file, f"{path}.pool", f"unknown pool '{pool}'")
+
+        slot_label = entry.get("slot_label")
+        if slot_label is not None:
+            _check_type(slot_label, str, result=result, file=file, path=path, field_name="slot_label")
 
         enabled = entry.get("enabled")
         if enabled is not None:

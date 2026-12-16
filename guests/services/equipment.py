@@ -199,10 +199,15 @@ def return_guest_gear_to_inventory_locked(manor: Manor, guest: Guest) -> int:
         updates.add("gear_set_bonus")
 
     if gear_items or previous_set_bonus:
-        for bonus_field in ("attack_bonus", "defense_bonus", "hp_bonus", "troop_capacity_bonus"):
+        # 装备与套装提供的 hp 已在上方逐件/套装回滚中精确扣除；
+        # hp_bonus 还承载超级门客易容卡的永久生命加成，不可在此盲目清零。
+        for bonus_field in ("attack_bonus", "defense_bonus", "troop_capacity_bonus"):
             if int(getattr(guest, bonus_field, 0) or 0) != 0:
                 setattr(guest, bonus_field, 0)
                 updates.add(bonus_field)
+        if int(getattr(guest, "hp_bonus", 0) or 0) < 0:
+            guest.hp_bonus = 0
+            updates.add("hp_bonus")
         if guest.current_hp > guest.max_hp:
             guest.current_hp = guest.max_hp
             updates.add("current_hp")

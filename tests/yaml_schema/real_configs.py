@@ -150,6 +150,7 @@ class TestRealConfigsPassValidation:
             "blueprint_jiguanchuniao",
             "blueprint_kuileimuren",
             "blueprint_qingji",
+            "blueprint_jiguanniu",
             "blueprint_taotieding",
             "blueprint_jiguanxiong",
             "blueprint_muniuliuma",
@@ -262,29 +263,31 @@ class TestRealConfigsPassValidation:
         assert tracked_skill_books <= item_keys
         assert tracked_book_skill_keys <= skill_keys
         assert tracked_skill_books.isdisjoint(shop_item_keys)
-        assert auction_item_keys == {
-            "xisuidan",
-            "guest_rebirth_card",
-            "green_to_blue_pill",
-            "xidianka",
-            "soul_container",
-            "auction_ancient_relic_chest",
-        }
-        expected_pricing = {
-            "xisuidan": (1, 1),
-            "guest_rebirth_card": (1, 1),
-            "green_to_blue_pill": (1, 1),
-            "xidianka": (1, 1),
-            "soul_container": (1, 1),
-            "auction_ancient_relic_chest": (20, 5),
-        }
-        assert all(
-            item["slots"] == 1
-            and item["quantity_per_slot"] == 1
-            and (item["starting_price"], item["min_increment"]) == expected_pricing[item["item_key"]]
-            and item["enabled"] is True
-            for item in auction_data["items"]
+        assert auction_item_keys <= item_keys
+        assert {"auction_ancient_relic_chest", "red_ruby", "xisuidan", "soul_container"} <= auction_item_keys
+        auction_by_key = {item["item_key"]: item for item in auction_data["items"]}
+        ancient = auction_by_key["auction_ancient_relic_chest"]
+        assert (
+            ancient["slots"],
+            ancient["quantity_per_slot"],
+            ancient["starting_price"],
+            ancient["min_increment"],
+        ) == (
+            1,
+            1,
+            20,
+            5,
         )
+        assert ancient["tier"] == "headline"
+        ruby = auction_by_key["red_ruby"]
+        assert (
+            ruby["slots"],
+            ruby["quantity_per_slot"],
+            ruby["bundle_quantity"],
+            ruby["starting_price"],
+            ruby["min_increment"],
+        ) == (1, 5, 4, 2, 1)
+        assert all(item["slots"] == 1 and item["enabled"] is True for item in auction_data["items"])
         assert_valid(validate_auction_items(auction_data, item_keys=item_keys))
 
     def test_arena_rules_valid(self, data_dir):

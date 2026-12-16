@@ -201,7 +201,7 @@ class MarketTransaction(models.Model):
 
 
 class AuctionRound(models.Model):
-    """拍卖轮次 - 每3天为一个拍卖周期"""
+    """拍卖轮次"""
 
     class Status(models.TextChoices):
         ACTIVE = "active", "进行中"
@@ -209,6 +209,9 @@ class AuctionRound(models.Model):
         COMPLETED = "completed", "已完成"
 
     round_number = models.PositiveIntegerField("轮次编号", unique=True)
+    theme_key = models.CharField("专场主题标识", max_length=64, blank=True, default="")
+    theme_name = models.CharField("专场主题", max_length=64, blank=True, default="")
+    theme_subtitle = models.CharField("主题副标题", max_length=160, blank=True, default="")
     status = models.CharField(
         "状态",
         max_length=16,
@@ -275,6 +278,11 @@ class AuctionSlot(models.Model):
         SOLD = "sold", "已售出"
         UNSOLD = "unsold", "流拍"
 
+    class Tier(models.TextChoices):
+        HEADLINE = "headline", "压轴珍宝"
+        FEATURED = "featured", "明牌鉴宝"
+        STANDARD = "standard", "精选竞拍"
+
     round = models.ForeignKey(
         AuctionRound,
         on_delete=models.CASCADE,
@@ -287,10 +295,15 @@ class AuctionSlot(models.Model):
         related_name="auction_slots",
         verbose_name="物品模板",
     )
-    quantity = models.PositiveIntegerField("数量", default=1)
+    quantity = models.PositiveIntegerField("中标名额", default=1)
+    bundle_quantity = models.PositiveIntegerField("单份数量", default=1, help_text="每位中标者获得的物品数量")
+    tier = models.CharField("拍位档次", max_length=16, choices=Tier.choices, default=Tier.STANDARD)
+    slot_label = models.CharField("拍位标签", max_length=32, blank=True, default="")
     starting_price = models.PositiveIntegerField("起拍价（金条）")
     current_price = models.PositiveIntegerField("当前最高价（金条）")
     min_increment = models.PositiveIntegerField("最小加价幅度", default=1)
+    settlement_price = models.PositiveIntegerField("最终结算价（金条）", null=True, blank=True)
+    winner_count_actual = models.PositiveIntegerField("实际中标人数", default=0)
 
     # 当前最高出价者
     highest_bidder = models.ForeignKey(
@@ -325,10 +338,17 @@ class AuctionSlot(models.Model):
         indexes = [
             models.Index(fields=["round", "status"]),
             models.Index(fields=["item_template", "status"]),
+            models.Index(fields=["config_key", "status", "id"], name="auction_slot_cfg_stat_id_idx"),
         ]
 
+    @property
+    def display_item_name(self) -> str:
+        base_name = getattr(self.item_template, "name", "")
+        bundle = max(1, int(self.bundle_quantity or 1))
+        return f"{base_name} ×{bundle}" if bundle > 1 else base_name
+
     def __str__(self):
-        return f"{self.item_template.name} #{self.slot_index + 1} (当前价: {self.current_price}金条)"
+        return f"{self.display_item_name} #{self.slot_index + 1} (当前价: {self.current_price}金条)"
 
 
 class AuctionBid(models.Model):

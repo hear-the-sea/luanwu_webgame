@@ -51,6 +51,7 @@ from gameplay.services.virtual_player_core.safety_metrics import (
     record_h01_retirement_recommendation,
 )
 from gameplay.services.virtual_player_loot_limits import clamp_bot_loot_resources, resource_loot_amounts
+from gameplay.services.virtual_player_raids.provocation import schedule_retaliation_evaluation_after_commit
 from guests.guest_combat_stats import resolve_guest_combat_stats
 from guests.models import Guest, GuestStatus
 
@@ -153,6 +154,8 @@ def _prepare_run_for_battle(run_pk: int, now: datetime) -> Optional[RaidRun]:
         return None
 
     if locked_run.status != RaidRun.Status.MARCHING:
+        return None
+    if locked_run.battle_at is not None and locked_run.battle_at > now:
         return None
 
     validate_raid_run_battle_payload(locked_run)
@@ -411,7 +414,7 @@ def _fail_raid_run_due_missing_manor(locked_run: RaidRun, *, now: Optional[datet
         locked_run,
         now=now,
         normalize_positive_int_mapping=_normalize_positive_int_mapping,
-        add_troops_batch=combat_runs._add_troops_batch,
+        add_troops_batch=combat_runs._return_troops_to_storage,
     )
 
 
@@ -480,7 +483,11 @@ def process_raid_battle(run: RaidRun, now: Optional[datetime] = None) -> None:
                 reconciliation_anchors = capture_external_reconciliation_anchors(
                     [locked_run.attacker_id, locked_run.defender_id]
                 )
-                report = _execute_raid_battle(locked_run)
+                report = (
+                    _execute_raid_battle(locked_run, now=now)
+                    if _execute_raid_battle is _DEFAULT_EXECUTE_RAID_BATTLE
+                    else _execute_raid_battle(locked_run)
+                )
                 audit_battle_replay_metadata(
                     locked_run,
                     report,
@@ -582,6 +589,8 @@ def process_raid_battle(run: RaidRun, now: Optional[datetime] = None) -> None:
                     "run_id": locked_run.id,
                 },
             )
+        if isinstance(locked_run, RaidRun) and locked_run.is_attacker_victory:
+            schedule_retaliation_evaluation_after_commit(locked_run.pk, now=now)
     finally:
         try:
             _dismiss_marching_raids_if_protected(locked_run.defender)
@@ -614,6 +623,7 @@ def _apply_guest_damage_from_report(
     *,
     attacker_guest_ids: set[int],
     defender_guest_ids: set[int],
+    now: Optional[datetime] = None,
 ) -> None:
     _apply_guest_damage_from_report_impl(
         report,
@@ -621,11 +631,11 @@ def _apply_guest_damage_from_report(
         defender_guest_ids=defender_guest_ids,
         guest_model=Guest,
         guest_status=GuestStatus,
-        now=timezone.now(),
+        now=now or timezone.now(),
     )
 
 
-def _execute_raid_battle(run: RaidRun) -> Any:
+def _execute_raid_battle(run: RaidRun, *, now: Optional[datetime] = None) -> Any:
     """执行踢馆战斗"""
     from battle.services import simulate_report
     from core.utils.db_locks import self_lock_targets
@@ -677,10 +687,10 @@ def _execute_raid_battle(run: RaidRun) -> Any:
                 )
 
     defender_guests = select_player_defender_lineup(defender)
-    battle_now = timezone.now()
+    battle_now = now or timezone.now()
     if has_recent_defensive_battle(run, now=battle_now):
-        restore_defender_battle_hp(defender, defender_guests, now=battle_now)
-        run.battle_rewards = {**_normalize_mapping(run.battle_rewards), "defense_recovery": True}
+        if restore_defender_battle_hp(defender, defender_guests, now=battle_now):
+            run.battle_rewards = {**_normalize_mapping(run.battle_rewards), "defense_recovery": True}
 
     defender_troops: Dict[str, int] = {}
     for troop in (
@@ -715,11 +725,19 @@ def _execute_raid_battle(run: RaidRun) -> Any:
         apply_damage=False,
         use_lock=False,
     )
-    _apply_guest_damage_from_report(
-        report,
-        attacker_guest_ids=attacker_guest_ids,
-        defender_guest_ids=defender_guest_ids,
-    )
+    if _apply_guest_damage_from_report is _DEFAULT_APPLY_GUEST_DAMAGE_FROM_REPORT:
+        _apply_guest_damage_from_report(
+            report,
+            attacker_guest_ids=attacker_guest_ids,
+            defender_guest_ids=defender_guest_ids,
+            now=battle_now,
+        )
+    else:
+        _apply_guest_damage_from_report(
+            report,
+            attacker_guest_ids=attacker_guest_ids,
+            defender_guest_ids=defender_guest_ids,
+        )
     from gameplay.services.city_defense import apply_city_defense_battle_damage
 
     apply_city_defense_battle_damage(defender, getattr(report, "defender_city_defenses", []) or [])
@@ -733,6 +751,10 @@ def _execute_raid_battle(run: RaidRun) -> Any:
     )
 
     return report
+
+
+_DEFAULT_APPLY_GUEST_DAMAGE_FROM_REPORT = _apply_guest_damage_from_report
+_DEFAULT_EXECUTE_RAID_BATTLE = _execute_raid_battle
 
 
 def _apply_prestige_changes(run: RaidRun, is_attacker_victory: bool) -> None:

@@ -41,6 +41,7 @@ from gameplay.services.manor.core import get_manor
 from gameplay.services.manor.treasury import move_item_to_treasury, move_item_to_warehouse
 from gameplay.services.resources import project_resource_production_for_read
 from gameplay.views.inventory_action_support import (
+    build_inventory_use_extra_messages,
     build_inventory_use_success_message,
     inventory_error_response,
     known_inventory_error_response,
@@ -145,7 +146,7 @@ def _use_target_guest_item(
         return inventory_error_response(request, is_ajax, missing_guest_error)
 
     try:
-        binding_mode = request.POST.get("binding_mode")
+        binding_mode = (request.POST.get("binding_mode") or "").strip() or None
         kwargs = {"binding_mode": binding_mode} if binding_mode is not None else {}
         result = service_call(manor, item, guest_id, **kwargs)
         raw_message = result.get("_message")
@@ -348,7 +349,7 @@ def use_item_view(request: HttpRequest, pk: int) -> HttpResponse:
     item = _warehouse_item(manor, pk)
     is_ajax = is_ajax_request(request)
     try:
-        binding_mode = request.POST.get("binding_mode")
+        binding_mode = (request.POST.get("binding_mode") or "").strip() or None
         quantity = parse_positive_quantity(request.POST.get("quantity"), default=1)
         if quantity is None:
             return inventory_error_response(request, is_ajax, "使用数量必须为正整数")
@@ -365,7 +366,8 @@ def use_item_view(request: HttpRequest, pk: int) -> HttpResponse:
             "manor": manor,
             "binding_mode": binding_mode,
             "target_manor_id": target_manor_id,
-            "guest_template_key": request.POST.get("guest_template_key"),
+            "guest_template_key": (request.POST.get("guest_template_key") or "").strip() or None,
+            "wish_option": (request.POST.get("wish_option") or "").strip() or None,
             "resource_overflow_confirmation": _load_resource_overflow_confirmation(
                 request.POST.get("resource_overflow_confirmation", "")
             ),
@@ -390,6 +392,7 @@ def use_item_view(request: HttpRequest, pk: int) -> HttpResponse:
             is_ajax=is_ajax,
             message=build_inventory_use_success_message(payload, item_name=item.template.name),
             extra_data=extra_data,
+            extra_messages=build_inventory_use_extra_messages(payload),
         )
     except ItemResourceOverflowConfirmationRequired as exc:
         if is_ajax:

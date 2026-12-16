@@ -1127,21 +1127,54 @@ def retire_profiles(
     region: str | None = None,
     membership_filter: Q | None = None,
 ) -> int:
-    queryset = BotProfile.objects.filter(
-        id__in=profile_ids,
-        is_ladder_dedicated=False,
-        state__in=VIRTUAL_PROFILE_MAINTAINED_STATES,
-        arena_virtual_reserve__isnull=True,
-    )
-    if region is not None:
-        queryset = queryset.filter(manor__region=region)
-    if membership_filter is not None:
-        queryset = queryset.filter(membership_filter)
-    return queryset.exclude(manor_id__in=protected_manor_ids).update(
-        state=BotProfile.State.RETIRED,
-        next_growth_at=now,
-        maintenance_stopped_at=now,
-    )
+    from gameplay.signals import sync_manors_for_retired_bot_profiles
+
+    with transaction.atomic():
+        queryset = BotProfile.objects.filter(
+            id__in=profile_ids,
+            is_ladder_dedicated=False,
+            state__in=VIRTUAL_PROFILE_MAINTAINED_STATES,
+            arena_virtual_reserve__isnull=True,
+        )
+        if region is not None:
+            queryset = queryset.filter(manor__region=region)
+        if membership_filter is not None:
+            queryset = queryset.filter(membership_filter)
+        from core.utils.db_locks import self_lock_targets
+
+        targets = list(
+            queryset.exclude(manor_id__in=protected_manor_ids)
+            .select_for_update(of=self_lock_targets())
+            .order_by("id")
+            .values_list("id", "manor_id")
+        )
+        if not targets:
+            return 0
+        target_profile_ids = [int(profile_id) for profile_id, _manor_id in targets]
+        target_manor_ids = [int(manor_id) for _profile_id, manor_id in targets if manor_id]
+        updated = BotProfile.objects.filter(
+            id__in=target_profile_ids,
+            is_ladder_dedicated=False,
+            state__in=VIRTUAL_PROFILE_MAINTAINED_STATES,
+            arena_virtual_reserve__isnull=True,
+        ).update(
+            state=BotProfile.State.RETIRED,
+            next_growth_at=now,
+            maintenance_stopped_at=now,
+        )
+        if updated <= 0:
+            return 0
+        if updated < len(target_profile_ids):
+            target_manor_ids = [
+                int(manor_id)
+                for manor_id in BotProfile.objects.filter(
+                    id__in=target_profile_ids,
+                    state=BotProfile.State.RETIRED,
+                ).values_list("manor_id", flat=True)
+                if manor_id
+            ]
+        sync_manors_for_retired_bot_profiles(target_manor_ids)
+        return int(updated)
 
 
 def mark_profiles_stale(profile_ids: list[int] | tuple[int, ...], *, now: datetime) -> int:

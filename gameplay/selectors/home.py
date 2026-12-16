@@ -20,10 +20,12 @@ from guilds.services.guild_pvp_display import (
 
 from ..models import MissionRun, ResourceType
 from ..services.inventory.core import get_warehouse_grain_quantity
+from ..services.march_order import get_home_march_order_event
 from ..services.missions import can_retreat
 from ..services.resources import ResourceProductionBasis
 from ..services.season.availability import season_gameplay_enabled
 from ..services.technology import get_technology_template
+from ..services.upgrade_speedup import get_default_upgrade_speedup_state, get_upgrade_speedup_state
 from ..services.utils.cache import CacheKeys
 from ..services.utils.query_optimization import optimize_guest_queryset
 from .home_season import get_home_season_events
@@ -207,9 +209,15 @@ def get_home_context(manor, *, production_basis: ResourceProductionBasis | None 
         "guests": guests,
         "guest_count": len(guests),
         "active_runs": runs,
+        "active_march_order": get_home_march_order_event(manor, now=now),
         "active_season_events": get_home_season_events(manor, now=now) if show_season_events else [],
         "upgrading_buildings": upgrading_buildings,
         "upgrading_technologies": upgrading_techs,
+        "upgrade_speedup": (
+            get_upgrade_speedup_state(manor, now=now)
+            if (upgrading_buildings or upgrading_techs)
+            else get_default_upgrade_speedup_state()
+        ),
         "total_guest_salary": total_guest_salary,
         "bank_troop_silver_cost_per_day": bank_troop_silver_cost_per_day,
         "building_income": building_income,

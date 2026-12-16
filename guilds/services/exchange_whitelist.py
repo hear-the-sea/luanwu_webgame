@@ -17,6 +17,7 @@ from ..technology_tree import TECHNOLOGY_NODE_BY_KEY
 from .cavalry import CAVALRY_ITEM_KEY
 from .exchange_requests import approve_exchange_request, resolve_live_stock_map
 from .warehouse import (
+    NON_EXCHANGEABLE_GUILD_RESOURCE_KEYS,
     WAREHOUSE_LIST_PROJECTED_RESOURCE_KEYS,
     get_item_display_image_url,
     is_free_guild_battle_reward_item,
@@ -32,17 +33,21 @@ from .warehouse_config import (
 from .weekly_boss_rules import load_guild_weekly_boss_rules
 
 ITEM_KEY_PATTERN = re.compile(r"^[a-z0-9_]+$")
-DISALLOWED_WHITELIST_ITEM_KEYS = frozenset({"red_ruby"})
+DISALLOWED_WHITELIST_ITEM_KEYS = NON_EXCHANGEABLE_GUILD_RESOURCE_KEYS
 MAX_EXCHANGE_WHITELIST_ITEMS = 100
 WHITELIST_AUTO_APPROVE_NOTE = "加入免审批白名单自动发放"
-RESOURCE_AND_CAVALRY_ITEM_KEYS = (*WAREHOUSE_LIST_PROJECTED_RESOURCE_KEYS, CAVALRY_ITEM_KEY)
+RESOURCE_AND_CAVALRY_ITEM_KEYS = tuple(
+    key
+    for key in (*WAREHOUSE_LIST_PROJECTED_RESOURCE_KEYS, CAVALRY_ITEM_KEY)
+    if key not in DISALLOWED_WHITELIST_ITEM_KEYS
+)
 
 
-def _normalize_item_key(item_key: str) -> str:
+def _normalize_item_key(item_key: str, *, allow_disallowed: bool = False) -> str:
     normalized = str(item_key or "").strip()
     if not normalized or not ITEM_KEY_PATTERN.match(normalized):
         raise GuildWarehouseError("无效的物品标识")
-    if normalized in DISALLOWED_WHITELIST_ITEM_KEYS:
+    if not allow_disallowed and normalized in DISALLOWED_WHITELIST_ITEM_KEYS:
         raise GuildWarehouseError("该物品不可设为领用白名单")
     return normalized
 
@@ -244,8 +249,8 @@ def add_exchange_whitelist_item(guild: Guild, operator: Any, item_key: str) -> d
 
 
 def remove_exchange_whitelist_item(guild: Guild, operator: Any, item_key: str) -> dict[str, Any]:
-    """帮主或管理员移出领用白名单。"""
-    normalized_key = _normalize_item_key(item_key)
+    """帮主或管理员移出领用白名单（允许清理历史遗留的禁止项）。"""
+    normalized_key = _normalize_item_key(item_key, allow_disallowed=True)
 
     with transaction.atomic():
         guild_locked = Guild.objects.select_for_update().get(pk=guild.pk)

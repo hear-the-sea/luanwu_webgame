@@ -411,3 +411,58 @@ def test_market_and_auction_tooltips_render_device_troop_bonus_summary():
     assert equipment_summary in market_html
     assert equipment_summary in auction_html
     assert "我的安全" not in auction_html
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    ("tab", "view"),
+    [
+        ("shop", "buy"),
+        ("shop", "sell"),
+        ("market", "buy"),
+        ("market", "sell"),
+        ("market", "my_listings"),
+    ],
+)
+def test_shop_and_market_views_display_current_silver_and_capacity(client, django_user_model, tab, view):
+    user = django_user_model.objects.create_user(username=f"trade_silver_{tab}_{view}", password="pass12345")
+    manor = ensure_manor(user)
+    manor.prestige = MARKET_MIN_PRESTIGE
+    manor.silver = 12500
+    manor.silver_capacity = 20000
+    manor.save(update_fields=["prestige", "silver", "silver_capacity"])
+    client.force_login(user)
+
+    resp = client.get(reverse("trade:trade"), {"tab": tab, "view": view})
+
+    assert resp.status_code == 200
+    content = resp.content.decode("utf-8")
+    assert 'class="tw-trade-silver-bar"' in content
+    assert "当前银两" in content
+    assert "银两上限" in content
+    assert "data-trade-silver-current>12500</strong>" in content
+    assert "data-trade-silver-capacity>20000</strong>" in content
+    assert "已达上限" not in content
+    if tab == "market":
+        assert "当前银两 / 上限" in content
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("tab", ["shop", "market"])
+def test_shop_and_market_silver_bar_shows_full_status_at_capacity(client, django_user_model, tab):
+    user = django_user_model.objects.create_user(username=f"trade_silver_full_{tab}", password="pass12345")
+    manor = ensure_manor(user)
+    manor.prestige = MARKET_MIN_PRESTIGE
+    manor.silver = 20000
+    manor.silver_capacity = 20000
+    manor.save(update_fields=["prestige", "silver", "silver_capacity"])
+    client.force_login(user)
+
+    resp = client.get(reverse("trade:trade"), {"tab": tab})
+
+    assert resp.status_code == 200
+    content = resp.content.decode("utf-8")
+    assert "data-trade-silver-current>20000</strong>" in content
+    assert "data-trade-silver-capacity>20000</strong>" in content
+    assert "已达上限" in content
+    assert "tw-trade-silver-current is-full" in content

@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 from collections import Counter
+from collections.abc import Iterable
 from typing import Any
 
-from django.db import transaction
+from django.db import IntegrityError, transaction
+from django.db.models import Q
 
 from core.exceptions import GuestAlreadyOwnedError, GuestError, ItemNotConfiguredError
 from gameplay.models import InventoryItem, Manor, Message, QiannvProgress
@@ -45,18 +47,103 @@ _DISMISS_OBTAINED_FIELDS = {
     XIAOQIAN_KEY: "xiaoqian_obtained",
     YAN_KEY: "yan_obtained",
 }
+_PENDING_FIELDS = {
+    XIAOQIAN_KEY: "xiaoqian_pending",
+    YAN_KEY: "yan_pending",
+}
+
+
+def _get_or_create_locked_progress(manor_id: int) -> QiannvProgress:
+    """按安全并发模式获取并锁定庄园倩女进度行，避免 RR 下并发首次创建触发 IntegrityError。"""
+    progress = QiannvProgress.objects.select_for_update().filter(manor_id=manor_id).first()
+    if progress is not None:
+        return progress
+    try:
+        with transaction.atomic():
+            return QiannvProgress.objects.create(manor_id=manor_id)
+    except IntegrityError:
+        return QiannvProgress.objects.select_for_update().get(manor_id=manor_id)
+
+
+def release_qiannv_guest_obtained_for_manor_ids(entries: Iterable[tuple[int, str]]) -> int:
+    """在失去倩女幽魂剧情门客（辞退/处决/被收编/过期销毁）后释放原主持有标记，允许按原途径重获。"""
+    keys_by_manor: dict[int, set[str]] = {}
+    for manor_id, template_key in entries:
+        normalized_key = str(template_key or "")
+        if normalized_key not in _DISMISS_OBTAINED_FIELDS or not manor_id:
+            continue
+        keys_by_manor.setdefault(int(manor_id), set()).add(normalized_key)
+    if not keys_by_manor:
+        return 0
+
+    ordered_manor_ids = sorted(keys_by_manor)
+    progress_rows = list(
+        QiannvProgress.objects.select_for_update().filter(manor_id__in=ordered_manor_ids).order_by("manor_id")
+    )
+    if not progress_rows:
+        return 0
+
+    all_target_keys = sorted({key for keys in keys_by_manor.values() for key in keys})
+    template_key_by_id = dict(GuestTemplate.objects.filter(key__in=all_target_keys).values_list("id", "key"))
+    template_id_by_key = {key: tid for tid, key in template_key_by_id.items()}
+
+    guest_filter = Q()
+    for progress in progress_rows:
+        target_ids = sorted(
+            template_id_by_key[key]
+            for key in keys_by_manor.get(int(progress.manor_id), set())
+            if key in template_id_by_key
+        )
+        if target_ids:
+            guest_filter |= Q(manor_id=int(progress.manor_id), template_id__in=target_ids)
+
+    live_keys_by_manor: dict[int, set[str]] = {}
+    if guest_filter:
+        # 仅锁定单表 Guest 行，不经由 template__key JOIN，避免 MySQL 锁住共享 GuestTemplate 行。
+        for owned_manor_id, owned_template_id in (
+            Guest.objects.select_for_update()
+            .filter(guest_filter)
+            .order_by("manor_id", "id")
+            .values_list("manor_id", "template_id")
+        ):
+            owned_key = template_key_by_id.get(int(owned_template_id))
+            if owned_key:
+                live_keys_by_manor.setdefault(int(owned_manor_id), set()).add(str(owned_key))
+
+    reset_count = 0
+    for progress in progress_rows:
+        live_keys = live_keys_by_manor.get(int(progress.manor_id), set())
+        update_fields: list[str] = []
+        for template_key in sorted(keys_by_manor.get(int(progress.manor_id), set())):
+            if template_key in live_keys:
+                continue
+            pending_field = _PENDING_FIELDS.get(template_key)
+            if pending_field and getattr(progress, pending_field, False):
+                continue
+            obtained_field = _DISMISS_OBTAINED_FIELDS[template_key]
+            if getattr(progress, obtained_field, False):
+                setattr(progress, obtained_field, False)
+                update_fields.append(obtained_field)
+                reset_count += 1
+        if update_fields:
+            progress.save(update_fields=update_fields)
+    return reset_count
+
+
+def mark_qiannv_guest_obtained_locked(manor: Manor, template_key: str) -> None:
+    """在庄园通过监牢招募等方式获得倩女幽魂剧情门客时登记持有标记。"""
+    field = _DISMISS_OBTAINED_FIELDS.get(str(template_key or ""))
+    if not field:
+        return
+    progress = _get_or_create_locked_progress(int(manor.pk))
+    if not getattr(progress, field, False):
+        setattr(progress, field, True)
+        progress.save(update_fields=[field])
 
 
 def release_dismissed_qiannv_guest_locked(manor: Manor, template_key: str) -> None:
     """主动辞退倩女幽魂门客后释放该角色的持有标记，允许按原途径重新获取，同时保留已攒正气。"""
-    field = _DISMISS_OBTAINED_FIELDS.get(template_key)
-    if not field:
-        return
-    progress = QiannvProgress.objects.select_for_update().filter(manor=manor).first()
-    if progress is None or not getattr(progress, field):
-        return
-    setattr(progress, field, False)
-    progress.save(update_fields=[field])
+    release_qiannv_guest_obtained_for_manor_ids([(int(manor.pk), str(template_key or ""))])
 
 
 def roll_chest_bonuses(manor: Manor, quantity: int, rng: Any) -> Counter[str]:
@@ -78,7 +165,7 @@ def roll_chest_bonuses(manor: Manor, quantity: int, rng: Any) -> Counter[str]:
 
 def record_ning_summon(manor: Manor, template: GuestTemplate) -> None:
     """在使用门客卡的事务中登记唯一获取资格，后续任何失败均随开卡回滚。"""
-    progress, _ = QiannvProgress.objects.select_for_update().get_or_create(manor=manor)
+    progress = _get_or_create_locked_progress(int(manor.pk))
     if progress.ning_obtained:
         raise GuestAlreadyOwnedError(template, message="已经招募过宁采臣，不能重复招募")
     progress.ning_obtained = True

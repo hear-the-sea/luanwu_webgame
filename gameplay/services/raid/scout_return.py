@@ -53,8 +53,17 @@ def finalize_scout_return_command(
         if locked_record.defender_id in locked_manors:
             locked_record.defender = locked_manors[locked_record.defender_id]
 
+        update_fields = ["status", "completed_at"]
         if locked_record.was_retreated:
             locked_record.status = scout_record_model.Status.FAILED
+            intel = dict(locked_record.intel_data) if isinstance(locked_record.intel_data, dict) else {}
+            # 仅对新逻辑撤退/被保护阻断且尚未归还探子的记录在返程完成时归还；
+            # 历史已于撤退瞬间归还的存量记录不带 scout_troops_restored=False，避免双倍返还。
+            if intel.get("scout_troops_restored") is False:
+                restore_scout_troops_fn(locked_record.attacker, locked_record.scout_cost, now=current_time)
+                intel["scout_troops_restored"] = True
+                locked_record.intel_data = intel
+                update_fields.append("intel_data")
             followup_action = "retreat_result_message"
         elif locked_record.is_success:
             locked_record.status = scout_record_model.Status.SUCCESS
@@ -65,7 +74,7 @@ def finalize_scout_return_command(
             followup_action = "failure_result_message"
 
         locked_record.completed_at = current_time
-        locked_record.save(update_fields=["status", "completed_at"])
+        locked_record.save(update_fields=update_fields)
         schedule_followup_fn(
             followup_action,
             locked_record,
@@ -83,6 +92,7 @@ def request_scout_retreat_command(
     restore_scout_troops_fn: Callable[..., None],
     schedule_return_completion_fn: Callable[[Any, int], None] | None = None,
 ) -> tuple[Any, int]:
+    del restore_scout_troops_fn
     if record.status != scout_record_model.Status.SCOUTING:
         raise ScoutRetreatStateError()
 
@@ -101,17 +111,21 @@ def request_scout_retreat_command(
 
         if not locked_record or locked_record.status != scout_record_model.Status.SCOUTING:
             raise ScoutRetreatStateError()
+        if locked_record.complete_at is not None and locked_record.complete_at <= current_time:
+            raise ScoutRetreatStateError()
         if locked_record.attacker_id in locked_manors:
             locked_record.attacker = locked_manors[locked_record.attacker_id]
 
         retreat_schedule = TravelTimeline.from_activity(locked_record).retreat_schedule(now=current_time)
+        intel = dict(locked_record.intel_data) if isinstance(locked_record.intel_data, dict) else {}
+        intel["scout_troops_restored"] = False
         locked_record.status = scout_record_model.Status.RETURNING
         locked_record.is_success = None
         locked_record.was_retreated = True
         locked_record.return_at = retreat_schedule.return_at
-        locked_record.save(update_fields=["status", "is_success", "was_retreated", "return_at"])
+        locked_record.intel_data = intel
+        locked_record.save(update_fields=["status", "is_success", "was_retreated", "return_at", "intel_data"])
 
-        restore_scout_troops_fn(locked_record.attacker, locked_record.scout_cost, now=current_time)
         if schedule_return_completion_fn is not None:
             schedule_return_completion_fn(locked_record, retreat_schedule.elapsed_seconds)
 

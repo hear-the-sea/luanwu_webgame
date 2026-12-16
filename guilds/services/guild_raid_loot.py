@@ -103,7 +103,11 @@ def reserve_guild_raid_loot(
     silver_available = max(0, int(defender_locked.silver or 0) - silver_floor)
     loot_silver = silver_available * silver_percent // 100
     if loot_silver > 0:
-        Guild.objects.filter(pk=defender_locked.pk, silver__gte=loot_silver).update(silver=F("silver") - loot_silver)
+        silver_updated = Guild.objects.filter(pk=defender_locked.pk, silver__gte=loot_silver).update(
+            silver=F("silver") - loot_silver
+        )
+        if silver_updated != 1:
+            loot_silver = 0
 
     whitelist = list(rules["warehouse_loot_whitelist"] or [])
     warehouse_percent = int(rules["warehouse_loot_percent"] or 0)
@@ -130,6 +134,7 @@ def reserve_guild_raid_loot(
         rng=rng,
     )
 
+    actual_loot_items: dict[str, int] = {}
     for row in locked_rows:
         loot_quantity = int(loot_items.get(row.item_key, 0) or 0)
         if loot_quantity <= 0:
@@ -139,10 +144,11 @@ def reserve_guild_raid_loot(
         )
         if updated != 1:
             continue
+        actual_loot_items[row.item_key] = actual_loot_items.get(row.item_key, 0) + loot_quantity
         loot_item_contribution_costs[row.item_key] = max(0, int(row.contribution_cost or 0))
 
     GuildWarehouse.objects.filter(guild=defender_locked, quantity=0).delete()
-    return loot_silver, loot_items, loot_item_contribution_costs
+    return loot_silver, actual_loot_items, loot_item_contribution_costs
 
 
 def grant_reserved_guild_raid_loot(

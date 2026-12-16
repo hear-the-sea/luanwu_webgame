@@ -11,8 +11,20 @@ from typing import Any
 from django.db import transaction
 from django.utils import timezone
 
-from gameplay.models import BotMaintenanceCycle, BotProfile, ItemTemplate, Manor, ResourceEvent, ResourceType
+from gameplay.models import (
+    BotMaintenanceCycle,
+    BotProfile,
+    BotRetaliationPlan,
+    ItemTemplate,
+    JailPrisoner,
+    Manor,
+    RaidRun,
+    ResourceEvent,
+    ResourceType,
+    ScoutRecord,
+)
 from gameplay.services.arena.virtual_protection import is_virtual_profile_arena_protected
+from gameplay.services.expedition_limits import ACTIVE_RAID_STATUSES
 from gameplay.services.resources import (
     ResourceProductionBasis,
     grant_resources_locked,
@@ -154,10 +166,55 @@ def _apply_due_resource_production_settlement_locked(
     return replanned
 
 
+def is_virtual_profile_raid_or_jail_protected(*, manor_id: int) -> bool:
+    """在途踢馆/侦察、活跃反制计划或监牢关押着囚徒的虚拟玩家暂缓退役，确保玩家可正常交战与救人。"""
+    if JailPrisoner.objects.filter(captor_id=manor_id, status=JailPrisoner.Status.HELD).exists():
+        return True
+    if RaidRun.objects.filter(attacker_id=manor_id, status__in=ACTIVE_RAID_STATUSES).exists():
+        return True
+    if ScoutRecord.objects.filter(
+        attacker_id=manor_id,
+        status__in=(ScoutRecord.Status.SCOUTING, ScoutRecord.Status.RETURNING),
+    ).exists():
+        return True
+    return BotRetaliationPlan.objects.filter(
+        attacker_manor_id=manor_id,
+        status__in=(
+            BotRetaliationPlan.Status.SCHEDULED,
+            BotRetaliationPlan.Status.SCOUTING,
+            BotRetaliationPlan.Status.MARCHING,
+        ),
+    ).exists()
+
+
+def raid_or_jail_protected_bot_manor_ids() -> set[int]:
+    """批量返回当前因关押囚徒、在途踢馆/侦察或活跃反制计划而受退役保护的庄园 ID 集合。"""
+    protected: set[int] = set(
+        JailPrisoner.objects.filter(status=JailPrisoner.Status.HELD).values_list("captor_id", flat=True)
+    )
+    protected.update(RaidRun.objects.filter(status__in=ACTIVE_RAID_STATUSES).values_list("attacker_id", flat=True))
+    protected.update(
+        ScoutRecord.objects.filter(status__in=(ScoutRecord.Status.SCOUTING, ScoutRecord.Status.RETURNING)).values_list(
+            "attacker_id", flat=True
+        )
+    )
+    protected.update(
+        BotRetaliationPlan.objects.filter(
+            attacker_manor_id__isnull=False,
+            status__in=(
+                BotRetaliationPlan.Status.SCHEDULED,
+                BotRetaliationPlan.Status.SCOUTING,
+                BotRetaliationPlan.Status.MARCHING,
+            ),
+        ).values_list("attacker_manor_id", flat=True)
+    )
+    return {int(manor_id) for manor_id in protected if manor_id is not None}
+
+
 def retire_locked_virtual_player_if_unprotected(profile: BotProfile, *, now: Any) -> bool:
     if resolve_maintenance_hook("is_virtual_profile_arena_protected", is_virtual_profile_arena_protected)(
         profile_id=profile.id, manor_id=profile.manor_id
-    ):
+    ) or is_virtual_profile_raid_or_jail_protected(manor_id=profile.manor_id):
         profile_store.defer_profile_retirement(profile, now=now, retry_after=timedelta(hours=1))
         return False
     profile_store.mark_profile_retired(profile, now=now)

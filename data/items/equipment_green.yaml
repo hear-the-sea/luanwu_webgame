@@ -10,7 +10,7 @@ items:
     subcategory: equip_helmet
     rarity: green
     tradeable: true
-    price: 800
+    price: 210
     storage_space: 75
     image: equip_tieyekui.png
     effect_payload:
@@ -27,7 +27,7 @@ items:
     subcategory: equip_helmet
     rarity: green
     tradeable: true
-    price: 1500
+    price: 620
     storage_space: 75
     image: equip_yulindin.png
     effect_payload:
@@ -45,7 +45,7 @@ items:
     subcategory: equip_helmet
     rarity: green
     tradeable: true
-    price: 3000
+    price: 820
     storage_space: 75
     image: equip_baihongkui.png
     effect_payload:
@@ -156,7 +156,7 @@ items:
     subcategory: equip_armor
     rarity: green
     tradeable: true
-    price: 800
+    price: 620
     storage_space: 75
     image: equip_housipao.png
     effect_payload:
@@ -174,7 +174,7 @@ items:
     subcategory: equip_armor
     rarity: green
     tradeable: true
-    price: 1500
+    price: 820
     storage_space: 75
     image: equip_shapijia.png
     effect_payload:
@@ -305,7 +305,7 @@ items:
     subcategory: equip_shoes
     rarity: green
     tradeable: true
-    price: 800
+    price: 620
     storage_space: 75
     image: equip_gangpianxue.png
     effect_payload:
@@ -323,7 +323,7 @@ items:
     subcategory: equip_shoes
     rarity: green
     tradeable: true
-    price: 1500
+    price: 820
     storage_space: 75
     image: equip_yanyuxue.png
     effect_payload:
@@ -456,7 +456,7 @@ items:
     subcategory: equip_weapon
     rarity: green
     tradeable: true
-    price: 800
+    price: 620
     storage_space: 75
     image: equip_qingmangjian.png
     effect_payload:
@@ -474,7 +474,7 @@ items:
     subcategory: equip_weapon
     rarity: green
     tradeable: true
-    price: 1500
+    price: 820
     storage_space: 75
     image: equip_duanmajian.png
     effect_payload:
@@ -490,7 +490,7 @@ items:
     subcategory: equip_weapon
     rarity: green
     tradeable: true
-    price: 800
+    price: 620
     storage_space: 75
     image: equip_tongchangdao.png
     effect_payload:
@@ -508,7 +508,7 @@ items:
     subcategory: equip_weapon
     rarity: green
     tradeable: true
-    price: 1500
+    price: 820
     storage_space: 75
     image: jingtiedao.png
     effect_payload:
@@ -526,7 +526,7 @@ items:
     subcategory: equip_weapon
     rarity: green
     tradeable: true
-    price: 800
+    price: 620
     storage_space: 75
     image: equip_hutoumao.png
     effect_payload:
@@ -543,7 +543,7 @@ items:
     subcategory: equip_weapon
     rarity: green
     tradeable: true
-    price: 1500
+    price: 820
     storage_space: 75
     image: equip_pansheqiang.png
     effect_payload:
@@ -560,7 +560,7 @@ items:
     subcategory: equip_weapon
     rarity: green
     tradeable: true
-    price: 800
+    price: 620
     storage_space: 75
     image: equip_tietaigong.png
     effect_payload:
@@ -577,7 +577,7 @@ items:
     subcategory: equip_weapon
     rarity: green
     tradeable: true
-    price: 1500
+    price: 820
     storage_space: 75
     image: shenbigong.png
     effect_payload:
@@ -593,7 +593,7 @@ items:
     subcategory: equip_weapon
     rarity: green
     tradeable: true
-    price: 800
+    price: 210
     storage_space: 75
     image: jicibian.png
     effect_payload:
@@ -610,7 +610,7 @@ items:
     subcategory: equip_weapon
     rarity: green
     tradeable: true
-    price: 1500
+    price: 620
     storage_space: 75
     image: jiulonggangbian.png
     effect_payload:
@@ -628,7 +628,7 @@ items:
     subcategory: equip_weapon
     rarity: green
     tradeable: true
-    price: 3000
+    price: 820
     storage_space: 75
     image: equip_mingshejiebian.png
     effect_payload:

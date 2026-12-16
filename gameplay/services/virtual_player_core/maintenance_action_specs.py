@@ -622,7 +622,8 @@ def project_maintenance_action_intent(
             strength_after,
             allowed=frozenset({"prestige"}),
         )
-        if strength_after.components["prestige"] != spec.prestige_after:
+        expected_prestige = strength_before.components["prestige"] if defer_completion else spec.prestige_after
+        if strength_after.components["prestige"] != expected_prestige:
             raise MaintenanceActionSpecError("technology strength projection does not match its action spec")
     elif isinstance(spec, GuestRecruitmentActionSpec):
         _validate_component_changes(

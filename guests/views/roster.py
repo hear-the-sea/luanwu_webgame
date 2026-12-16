@@ -25,6 +25,7 @@ from core.utils.rate_limit import rate_limit_page_get, rate_limit_redirect
 
 from ..forms import AllocateSkillPointsForm
 from ..models import GearItem, GearSlot, GuestSkill, GuestStatus, Skill
+from ..query_utils import build_guest_roster_sort_options, format_guest_roster_sort_metric, normalize_guest_roster_sort
 from ..services.equipment_inventory import attach_troop_device_bonus_summaries
 from ..services.recruitment_queries import available_guests
 from ..services.roster import dismiss_guest, switch_guest_avatar
@@ -271,11 +272,19 @@ class RosterView(LoginRequiredMixin, TemplateView):
         from guests.services.salary import bulk_check_salary_paid, get_guest_salary
 
         context = super().get_context_data(**kwargs)
+        sort_by, sort_order = normalize_guest_roster_sort(
+            self.request.GET.get("sort"),
+            self.request.GET.get("order"),
+        )
         manor, guests = get_prepared_guest_roster_for_read(
             self.request,
             logger=logger,
             source="guest_roster_view",
-            available_guests_fn=available_guests,
+            available_guests_fn=lambda target_manor: available_guests(
+                target_manor,
+                sort_by=sort_by,
+                sort_order=sort_order,
+            ),
         )
         # 合并经验道具与药品为单次 template_id__in 精确索引点查，避免两次全仓扫描与大字段反序列化
         roster_item_template_ids = get_item_template_ids_by_effect_types(
@@ -323,6 +332,7 @@ class RosterView(LoginRequiredMixin, TemplateView):
                     "guest": guest,
                     "salary": guest_salary,
                     "paid_today": guest_paid,
+                    "sort_metric": format_guest_roster_sort_metric(guest, sort_by),
                 }
             )
 
@@ -340,6 +350,9 @@ class RosterView(LoginRequiredMixin, TemplateView):
         context["manor"] = manor
         context["guests"] = guests
         context["guests_with_salary"] = guests_with_salary
+        context["sort_by"] = sort_by
+        context["sort_order"] = sort_order
+        context["sort_options"] = build_guest_roster_sort_options(sort_by, sort_order)
         context["unpaid_count"] = unpaid_count
         context["total_unpaid_salary"] = total_unpaid_salary
         context["healable_count"] = healable_count

@@ -77,7 +77,7 @@ def fail_raid_run_and_release_resources(
     returned_guests = 0
     returned_troops: dict[str, int] = {}
     if not locked_run.resources_released:
-        guests = list(locked_run.guests.select_for_update())
+        guests = list(locked_run.guests.select_for_update().order_by("id"))
         guests_to_release = guests_available_after_raid(guests, run_id=locked_run.pk)
         returned_guests = persist_guest_status_transitions(
             guests_to_release,

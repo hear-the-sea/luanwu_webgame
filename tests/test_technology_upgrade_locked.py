@@ -18,7 +18,11 @@ from gameplay.services.manor.core import ensure_manor
 from gameplay.services.technology import (
     TechnologyUpgradeQuoteStaleError,
     apply_technology_upgrade_locked,
+    cancel_technology_upgrade,
+    finalize_technology_upgrade,
     quote_technology_upgrade,
+    start_technology_upgrade_locked,
+    upgrade_technology,
 )
 
 
@@ -380,3 +384,91 @@ def test_apply_technology_upgrade_locked_rolls_back_all_state_on_failure(
         manor=manor,
         reason=ResourceEvent.Reason.TECH_UPGRADE,
     ).exists()
+
+
+@pytest.mark.django_db
+def test_cancel_technology_upgrade_does_not_grant_prestige(
+    django_user_model,
+    monkeypatch,
+) -> None:
+    manor = _create_manor(
+        django_user_model,
+        username="technology_cancel_no_prestige_farm",
+    )
+    quote = quote_technology_upgrade(manor, "march_art")
+    starting_silver = quote.silver_cost * 3
+    _set_economy(
+        manor,
+        silver=starting_silver,
+        prestige=0,
+        prestige_silver_spent=0,
+    )
+    monkeypatch.setattr(technology_service, "schedule_technology_completion", lambda *_args, **_kwargs: None)
+
+    for cycle in range(1, 3):
+        upgrade_technology(manor, "march_art")
+        manor.refresh_from_db()
+        tech = PlayerTechnology.objects.get(manor=manor, tech_key="march_art")
+        assert tech.is_upgrading is True
+        assert tech.level == 0
+        assert manor.silver == starting_silver - quote.silver_cost * cycle
+        assert manor.prestige_silver_spent == 0
+        assert manor.prestige == 0
+
+        assert cancel_technology_upgrade(manor, "march_art") is True
+        manor.refresh_from_db()
+        tech.refresh_from_db()
+        assert tech.is_upgrading is False
+        assert tech.upgrade_complete_at is None
+        assert tech.level == 0
+        assert manor.prestige_silver_spent == 0
+        assert manor.prestige == 0
+
+
+@pytest.mark.django_db
+def test_start_and_finalize_technology_upgrade_grants_prestige_once_on_completion(
+    django_user_model,
+    monkeypatch,
+) -> None:
+    manor = _create_manor(
+        django_user_model,
+        username="technology_finalize_prestige_once",
+    )
+    quote = quote_technology_upgrade(manor, "march_art")
+    starting_silver = quote.silver_cost + 500
+    _set_economy(
+        manor,
+        silver=starting_silver,
+        prestige=2,
+        prestige_silver_spent=2_400,
+    )
+    monkeypatch.setattr(technology_service, "schedule_technology_completion", lambda *_args, **_kwargs: None)
+
+    with transaction.atomic():
+        locked_manor = Manor.objects.select_for_update().get(pk=manor.pk)
+        started = start_technology_upgrade_locked(
+            locked_manor,
+            quote,
+            sync_production=False,
+        )
+
+    manor.refresh_from_db()
+    assert started.level == 0
+    assert started.is_upgrading is True
+    assert started.upgrade_complete_at is not None
+    assert manor.silver == starting_silver - quote.silver_cost
+    assert manor.prestige_silver_spent == 2_400
+    assert manor.prestige == 2
+
+    stale_copy = PlayerTechnology.objects.get(pk=started.pk)
+    assert finalize_technology_upgrade(started, send_notification=False, now=started.upgrade_complete_at) is True
+    assert finalize_technology_upgrade(stale_copy, send_notification=False, now=started.upgrade_complete_at) is False
+
+    manor.refresh_from_db()
+    started.refresh_from_db()
+    assert started.level == 1
+    assert started.is_upgrading is False
+    assert started.upgrade_complete_at is None
+    expected_spent = 2_400 + quote.silver_cost
+    assert manor.prestige_silver_spent == expected_spent
+    assert manor.prestige == expected_spent // 1000

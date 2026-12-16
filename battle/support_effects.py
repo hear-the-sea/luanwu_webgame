@@ -14,9 +14,15 @@ from typing import TYPE_CHECKING, Any, Iterable
 
 from .active_config import HYBRID_SUPPORT_ACTIVE_EFFECTS, PURE_SUPPORT_ACTIVE_EFFECTS, VALID_ACTIVE_SUPPORT_EFFECTS
 from .modifier_lifecycle import refresh_modifier_projections
-from .random_context import CURRENT_BATTLE_ENGINE_VERSION, SUPPORT_ACTIVE_SKILLS_V15_ENGINE_VERSIONS
+from .random_context import (
+    CASTER_TURN_ROUND_DURATION_V17_ENGINE_VERSIONS,
+    CEYIN_TROOP_DETONATION_V17_ENGINE_VERSIONS,
+    CURRENT_BATTLE_ENGINE_VERSION,
+    SUPPORT_ACTIVE_SKILLS_V15_ENGINE_VERSIONS,
+)
 from .simulation.report_state import snapshot_unit_state
 from .simulation.utils import alive
+from .utils.status_effects import STATUS_DEFINITIONS, apply_status_effect, get_defense_multiplier
 
 if TYPE_CHECKING:
     from .combatants_pkg.core import Combatant
@@ -32,11 +38,21 @@ _ZHINV_BROCADE_DR_KEY = "_zhinv_brocade_dr"
 _NIULANG_BOND_DMG_KEY = "_niulang_bond_dmg"
 _ACTION_SUPPORT_KEYS = (_QIZHENG_QI_KEY, _QIZHENG_ZHENG_KEY, _NIULANG_BOND_DMG_KEY)
 _LIANG_ESCORT_KEY = "_liang_pavilion_escort"
+_XIAOMEI_WEAK_POINT_KEY = "_xiaomei_weak_point"
+_PAN_FENG_EXPOSED_KEY = "_pan_feng_exposed"
+_ROUND_SUPPORT_KEYS = (
+    _CEYIN_MARK_KEY,
+    _ZHINV_BROCADE_DR_KEY,
+    _LIANG_ESCORT_KEY,
+    _XIAOMEI_WEAK_POINT_KEY,
+    _PAN_FENG_EXPOSED_KEY,
+)
 _BUTTERFLY_STACKS_KEY = "_zhu_butterfly_stacks"
 _BUTTERFLY_SKILL_BURST_KEY = "_zhu_butterfly_skill_burst"
 _BUTTERFLY_TRANSCEND_AURA_KEY = "_liangzhu_butterfly_aura"
 _BUTTERFLY_PAIR_KEY = "_liangzhu_bond_pair"
 _CEYIN_WEIGHT_SOURCE_KEY = "ceyin_mark"
+_XIAOMEI_WEIGHT_SOURCE_KEY = "xiaomei_weak_point"
 
 NIULANG_TEMPLATE_KEY = "orig_niulang"
 ZHINV_TEMPLATE_KEY = "orig_zhinv"
@@ -46,6 +62,10 @@ LIANG_SHANBO_SKILL_KEY = "liang_shanbo_pavilion_escort"
 ZHU_YINGTAI_SKILL_KEY = "zhu_yingtai_butterfly_transcendence"
 WU_GANG_TEMPLATE_KEY = "myth_moon_wu_gang"
 WU_GANG_SKILL_KEY = "wu_gang_axe_cleave"
+SUN_ANIU_TEMPLATE_KEY = "orig_sun_aniu"
+XIAOMEI_TEMPLATE_KEY = "orig_xiaomei"
+SUN_ANIU_SKILL_KEY = "sun_aniu_bull_charge"
+XIAOMEI_SKILL_KEY = "xiaomei_weak_point_assault"
 
 DEFAULT_NIULANG_BOND_ALLY_DMG_BONUS = 0.12
 DEFAULT_NIULANG_BOND_ALLY_DURATION_ACTIONS = 1
@@ -70,6 +90,18 @@ DEFAULT_BUTTERFLY_DEATH_HEAL_RATIO = 0.30
 DEFAULT_BUTTERFLY_DEATH_DMG_BONUS = 0.15
 DEFAULT_BUTTERFLY_DEATH_LUCK_BONUS = 30.0
 DEFAULT_WU_GANG_NORMAL_ATTACK_MULT = 2.0
+DEFAULT_SUN_ANIU_BOND_LUCK_BONUS = 80.0
+DEFAULT_XIAOMEI_DURATION_ROUNDS = 1
+DEFAULT_XIAOMEI_WEIGHT_MULT = 10.0
+DEFAULT_XIAOMEI_VULN_BONUS = 0.10
+DEFAULT_XIAOMEI_BOND_VULN_BONUS = 0.20
+
+DEFAULT_PAN_FENG_ARMOR_BREAK_ROUNDS = 2
+DEFAULT_PAN_FENG_SELF_VULN_BONUS = 0.12
+DEFAULT_PAN_FENG_SELF_VULN_ROUNDS = 1
+
+DEFAULT_XING_DAORONG_BULLY_DMG_BONUS = 0.25
+DEFAULT_XING_DAORONG_TIMID_DMG_PENALTY = 0.15
 
 # ============ 默认数值常量 ============
 
@@ -141,6 +173,23 @@ def is_hybrid_support_active_skill(skill: dict[str, Any]) -> bool:
     )
 
 
+def _resolve_effective_cooldown_rounds(
+    skill: dict[str, Any],
+    *,
+    battle_engine_version: str = CURRENT_BATTLE_ENGINE_VERSION,
+) -> int:
+    cooldown_rounds = int(_resolve_active_option(skill, "cooldown_rounds", 0) or 0)
+    if cooldown_rounds <= 0:
+        return 0
+    # 策印合击的 2 回合冷却从 v17 引擎起生效；v15/v16 历史战报回放及在途 v16 战斗保持旧行为（无冷却）。
+    if (
+        get_support_effect_type(skill) == "ceyin_heji"
+        and battle_engine_version not in CEYIN_TROOP_DETONATION_V17_ENGINE_VERSIONS
+    ):
+        return 0
+    return cooldown_rounds
+
+
 def is_active_skill_eligible(
     actor: Any,
     skill: dict[str, Any],
@@ -173,7 +222,7 @@ def is_active_skill_eligible(
             if not any(unit.kind == "guest" and unit is not actor for unit in alive(ally_team)):
                 return False
 
-    cooldown_rounds = int(_resolve_active_option(skill, "cooldown_rounds", 0) or 0)
+    cooldown_rounds = _resolve_effective_cooldown_rounds(skill, battle_engine_version=battle_engine_version)
     if cooldown_rounds > 0:
         skill_key = str(skill.get("key") or "").strip()
         state = getattr(actor, "battle_state", None)
@@ -187,8 +236,13 @@ def is_active_skill_eligible(
     return True
 
 
-def mark_active_skill_cooldown(actor: Any, skill: dict[str, Any]) -> None:
-    cooldown_rounds = int(_resolve_active_option(skill, "cooldown_rounds", 0) or 0)
+def mark_active_skill_cooldown(
+    actor: Any,
+    skill: dict[str, Any],
+    *,
+    battle_engine_version: str = CURRENT_BATTLE_ENGINE_VERSION,
+) -> None:
+    cooldown_rounds = _resolve_effective_cooldown_rounds(skill, battle_engine_version=battle_engine_version)
     if cooldown_rounds <= 0:
         return
     skill_key = str(skill.get("key") or "").strip()
@@ -205,7 +259,7 @@ def mark_active_skill_cooldown(actor: Any, skill: dict[str, Any]) -> None:
 
 
 def get_effective_luck(unit: Any, *, allies: list[Any] | None = None) -> float:
-    """获取包含【出奇】【浩然正气】与【梁祝·化蝶】运势加成后的有效运势（上限 300）。"""
+    """获取包含【出奇】【浩然正气】【蛮牛冲撞】与【梁祝·化蝶】运势加成后的有效运势（上限 300）。"""
 
     raw_luck = getattr(unit, "luck", None)
     base_luck = max(1.0, float(50.0 if raw_luck is None else raw_luck))
@@ -216,6 +270,9 @@ def get_effective_luck(unit: Any, *, allies: list[Any] | None = None) -> float:
 
         if haoran_bond(unit, allies):
             total_bonus += 50
+    if allies and _unit_has_skill_key(unit, SUN_ANIU_SKILL_KEY) and _is_sun_aniu_unit(unit):
+        if any(getattr(ally, "hp", 0) > 0 and _is_xiaomei_unit(ally) for ally in allies):
+            total_bonus += DEFAULT_SUN_ANIU_BOND_LUCK_BONUS
     if isinstance(state, dict):
         qi = state.get(_QIZHENG_QI_KEY)
         if isinstance(qi, dict) and int(qi.get("active", 0) or 0) > 0:
@@ -293,37 +350,61 @@ def apply_support_outgoing_damage(actor: Any, target: Any, damage: float) -> flo
     return damage * (1.0 + total_bonus)
 
 
+def _combined_support_vulnerability_multiplier(unit: Any) -> float:
+    state = getattr(unit, "battle_state", None)
+    if not isinstance(state, dict):
+        return 1.0
+    total_bonus = 0.0
+    for key in (_XIAOMEI_WEAK_POINT_KEY, _PAN_FENG_EXPOSED_KEY):
+        payload = state.get(key)
+        if isinstance(payload, dict) and int(payload.get("rounds_left", 0) or 0) > 0:
+            vuln_bonus = float(payload.get("vuln_bonus", 0.0) or 0.0)
+            if vuln_bonus > 0:
+                total_bonus += vuln_bonus
+    return 1.0 + total_bonus
+
+
 def apply_support_incoming_damage(
     target: Any,
     damage: float,
     *,
     existing_incoming_multiplier: float = 1.0,
 ) -> float:
-    """应用【守正】与【云锦护佑】的减伤乘区，并对非首领门客维持全局承伤底线 0.45（永不反向增伤）。"""
+    """应用【守正】【云锦护佑】减伤乘区与【弱点攻势】易伤乘区；非首领门客减伤维持 0.45 全局底线。"""
 
     if damage <= 0:
         return 0.0
+    adjusted = damage
     dr_mult = _combined_support_dr_multiplier(target)
-    if dr_mult <= 0 or dr_mult >= 1.0:
-        return damage
-    if getattr(target, "kind", "") == "guest" and not getattr(target, "is_boss", False):
-        base_incoming = max(0.0, float(existing_incoming_multiplier))
-        if base_incoming <= GLOBAL_NON_BOSS_INCOMING_DR_FLOOR:
-            return damage
-        effective_total = max(GLOBAL_NON_BOSS_INCOMING_DR_FLOOR, base_incoming * dr_mult)
-        return damage * (effective_total / base_incoming)
-    return damage * dr_mult
+    if 0.0 < dr_mult < 1.0:
+        if getattr(target, "kind", "") == "guest" and not getattr(target, "is_boss", False):
+            base_incoming = max(0.0, float(existing_incoming_multiplier))
+            if base_incoming > GLOBAL_NON_BOSS_INCOMING_DR_FLOOR:
+                effective_total = max(GLOBAL_NON_BOSS_INCOMING_DR_FLOOR, base_incoming * dr_mult)
+                adjusted = adjusted * (effective_total / base_incoming)
+        else:
+            adjusted = adjusted * dr_mult
+    vuln_mult = _combined_support_vulnerability_multiplier(target)
+    if vuln_mult > 1.0:
+        adjusted = adjusted * vuln_mult
+    return adjusted
 
 
-def _sync_ceyin_target_weight(unit: Any) -> None:
+def _sync_support_target_weight(
+    unit: Any,
+    *,
+    state_key: str,
+    source_key: str,
+    default_weight_mult: float,
+) -> None:
     state = getattr(unit, "battle_state", None)
-    mark = state.get(_CEYIN_MARK_KEY) if isinstance(state, dict) else None
-    if not isinstance(mark, dict) or int(mark.get("rounds_left", 0) or 0) <= 0:
+    payload = state.get(state_key) if isinstance(state, dict) else None
+    if not isinstance(payload, dict) or int(payload.get("rounds_left", 0) or 0) <= 0:
         modifiers = getattr(unit, "battle_modifiers", None)
         if isinstance(modifiers, dict):
             sources = modifiers.get("target_weight_multiplier_sources")
-            if isinstance(sources, dict) and _CEYIN_WEIGHT_SOURCE_KEY in sources:
-                sources.pop(_CEYIN_WEIGHT_SOURCE_KEY, None)
+            if isinstance(sources, dict) and source_key in sources:
+                sources.pop(source_key, None)
                 refresh_modifier_projections(modifiers)
         return
 
@@ -332,8 +413,62 @@ def _sync_ceyin_target_weight(unit: Any) -> None:
     if not isinstance(sources, dict):
         sources = {}
         modifiers["target_weight_multiplier_sources"] = sources
-    sources[_CEYIN_WEIGHT_SOURCE_KEY] = float(mark.get("weight_mult", DEFAULT_CEYIN_WEIGHT_MULT))
+    sources[source_key] = float(payload.get("weight_mult", default_weight_mult))
     refresh_modifier_projections(modifiers)
+
+
+def _sync_ceyin_target_weight(unit: Any) -> None:
+    _sync_support_target_weight(
+        unit,
+        state_key=_CEYIN_MARK_KEY,
+        source_key=_CEYIN_WEIGHT_SOURCE_KEY,
+        default_weight_mult=DEFAULT_CEYIN_WEIGHT_MULT,
+    )
+
+
+def _sync_xiaomei_target_weight(unit: Any) -> None:
+    _sync_support_target_weight(
+        unit,
+        state_key=_XIAOMEI_WEAK_POINT_KEY,
+        source_key=_XIAOMEI_WEIGHT_SOURCE_KEY,
+        default_weight_mult=DEFAULT_XIAOMEI_WEIGHT_MULT,
+    )
+
+
+def _sync_all_support_target_weights(unit: Any) -> None:
+    _sync_ceyin_target_weight(unit)
+    _sync_xiaomei_target_weight(unit)
+
+
+def _round_support_owner(payload: dict[str, Any]) -> Any:
+    if "caster" in payload:
+        return payload.get("caster")
+    return payload.get("protector")
+
+
+def _cleanup_expired_round_support_effect(state: dict[str, Any], key: str) -> None:
+    payload = state.get(key)
+    if not isinstance(payload, dict):
+        return
+    expired = int(payload.get("rounds_left", 0) or 0) <= 0
+    if key == _LIANG_ESCORT_KEY:
+        protector = payload.get("protector")
+        if protector is None or int(getattr(protector, "hp", 0) or 0) <= 0:
+            expired = True
+    if expired:
+        state.pop(key, None)
+
+
+def _tick_round_support_payload(state: dict[str, Any], key: str, round_no: int) -> None:
+    payload = state.get(key)
+    if not isinstance(payload, dict):
+        return
+    applied_round = int(payload.get("applied_round", 0) or 0)
+    last_tick_round = int(payload.get("last_tick_round", applied_round) or 0)
+    if round_no > applied_round and last_tick_round < round_no:
+        payload["rounds_left"] = max(0, int(payload.get("rounds_left", 0) or 0) - 1)
+        payload["last_tick_round"] = round_no
+    _cleanup_expired_round_support_effect(state, key)
 
 
 def advance_support_effects_for_round(
@@ -342,43 +477,22 @@ def advance_support_effects_for_round(
     round_no: int,
     *,
     promote_pending: bool = True,
+    battle_engine_version: str = CURRENT_BATTLE_ENGINE_VERSION,
 ) -> None:
-    """回合初推进【策印】回合倒计时与【出奇/守正】延迟生效晋升。"""
+    """回合初推进辅助效果：v16 及更早版本在回合初扣减回合数；v17 改由施法者回合开始扣减，回合初仅清理失效态并晋升行动计数增益。"""
 
+    use_caster_turn_v17 = battle_engine_version in CASTER_TURN_ROUND_DURATION_V17_ENGINE_VERSIONS
     for unit in chain(attacker_team, defender_team):
         state = getattr(unit, "battle_state", None)
         if not isinstance(state, dict):
             continue
 
-        mark = state.get(_CEYIN_MARK_KEY)
-        if isinstance(mark, dict):
-            applied_round = int(mark.get("applied_round", 0) or 0)
-            if round_no > applied_round:
-                mark["rounds_left"] = max(0, int(mark.get("rounds_left", 0) or 0) - 1)
-            if int(mark.get("rounds_left", 0) or 0) <= 0:
-                state.pop(_CEYIN_MARK_KEY, None)
-        _sync_ceyin_target_weight(unit)
-
-        brocade = state.get(_ZHINV_BROCADE_DR_KEY)
-        if isinstance(brocade, dict):
-            applied_round = int(brocade.get("applied_round", 0) or 0)
-            if round_no > applied_round:
-                brocade["rounds_left"] = max(0, int(brocade.get("rounds_left", 0) or 0) - 1)
-            if int(brocade.get("rounds_left", 0) or 0) <= 0:
-                state.pop(_ZHINV_BROCADE_DR_KEY, None)
-
-        escort = state.get(_LIANG_ESCORT_KEY)
-        if isinstance(escort, dict):
-            applied_round = int(escort.get("applied_round", 0) or 0)
-            if round_no > applied_round:
-                escort["rounds_left"] = max(0, int(escort.get("rounds_left", 0) or 0) - 1)
-            protector = escort.get("protector")
-            if (
-                int(escort.get("rounds_left", 0) or 0) <= 0
-                or protector is None
-                or int(getattr(protector, "hp", 0) or 0) <= 0
-            ):
-                state.pop(_LIANG_ESCORT_KEY, None)
+        for key in _ROUND_SUPPORT_KEYS:
+            if use_caster_turn_v17:
+                _cleanup_expired_round_support_effect(state, key)
+            else:
+                _tick_round_support_payload(state, key, round_no)
+        _sync_all_support_target_weights(unit)
 
         for key in _ACTION_SUPPORT_KEYS:
             payload = state.get(key)
@@ -394,6 +508,62 @@ def advance_support_effects_for_round(
             else:
                 payload["active"] = active
                 payload["pending"] = pending
+
+
+def advance_caster_support_effects_on_turn_start(
+    actor: Any,
+    attacker_team: Iterable[Any],
+    defender_team: Iterable[Any],
+    *,
+    round_no: int,
+    battle_engine_version: str = CURRENT_BATTLE_ENGINE_VERSION,
+) -> None:
+    """v17 统一规则：在施法者下一回合行动开始时推进其施加的回合制辅助效果。"""
+
+    if battle_engine_version not in CASTER_TURN_ROUND_DURATION_V17_ENGINE_VERSIONS:
+        return
+    for unit in chain(attacker_team, defender_team):
+        state = getattr(unit, "battle_state", None)
+        if not isinstance(state, dict):
+            continue
+        touched = False
+        for key in _ROUND_SUPPORT_KEYS:
+            payload = state.get(key)
+            if not isinstance(payload, dict):
+                continue
+            if _round_support_owner(payload) is actor:
+                _tick_round_support_payload(state, key, round_no)
+                touched = True
+        if touched:
+            _sync_all_support_target_weights(unit)
+
+
+def advance_dead_caster_support_effects_on_round_end(
+    attacker_team: Iterable[Any],
+    defender_team: Iterable[Any],
+    *,
+    round_no: int,
+    battle_engine_version: str = CURRENT_BATTLE_ENGINE_VERSION,
+) -> None:
+    """v17 阵亡兜底：若施法者已阵亡无法再迎来行动开始，则在回合末推进一次回合计数，避免标记/增益永不过期。"""
+
+    if battle_engine_version not in CASTER_TURN_ROUND_DURATION_V17_ENGINE_VERSIONS:
+        return
+    for unit in chain(attacker_team, defender_team):
+        state = getattr(unit, "battle_state", None)
+        if not isinstance(state, dict):
+            continue
+        touched = False
+        for key in _ROUND_SUPPORT_KEYS:
+            payload = state.get(key)
+            if not isinstance(payload, dict):
+                continue
+            owner = _round_support_owner(payload)
+            if owner is None or int(getattr(owner, "hp", 0) or 0) <= 0:
+                _tick_round_support_payload(state, key, round_no)
+                touched = True
+        if touched:
+            _sync_all_support_target_weights(unit)
 
 
 def capture_active_support_effects(actor: Any) -> dict[str, int]:
@@ -456,6 +626,9 @@ def _unit_incoming_multiplier(unit: Any) -> float:
                 total = max(GLOBAL_NON_BOSS_INCOMING_DR_FLOOR, total * dr_mult)
         else:
             total *= dr_mult
+    vuln_mult = _combined_support_vulnerability_multiplier(unit)
+    if vuln_mult > 1.0:
+        total *= vuln_mult
     return total
 
 
@@ -484,6 +657,8 @@ def _apply_ceyin_heji(
     actor: "Combatant",
     opposing_team: list["Combatant"],
     skill: dict[str, Any],
+    *,
+    battle_engine_version: str = CURRENT_BATTLE_ENGINE_VERSION,
 ) -> list[dict[str, Any]]:
     params = _resolve_active_option(skill, "support_params", {}) or {}
     weight_mult = float(params.get("weight_mult", DEFAULT_CEYIN_WEIGHT_MULT))
@@ -510,6 +685,7 @@ def _apply_ceyin_heji(
         if caster_int >= float(existing.get("source_intellect", 0.0) or 0.0):
             existing.update(
                 {
+                    "caster": actor,
                     "source_intellect": caster_int,
                     "source_name": actor.name,
                     "source_side": actor.side,
@@ -519,6 +695,7 @@ def _apply_ceyin_heji(
                     "weight_mult": weight_mult,
                     "rounds_left": duration_rounds,
                     "applied_round": actor.current_round,
+                    "last_tick_round": actor.current_round,
                     "charges": max_charges,
                     "damage_formula": damage_formula,
                     "skill_name": str(skill.get("name") or "策印合击"),
@@ -526,12 +703,15 @@ def _apply_ceyin_heji(
             )
         else:
             # 留强补层：低智军师不覆盖高智军师的印记威力，仅刷新回合与补满层数。
+            existing["caster"] = actor
             existing["rounds_left"] = max(int(existing.get("rounds_left", 0) or 0), duration_rounds)
             existing["applied_round"] = actor.current_round
+            existing["last_tick_round"] = actor.current_round
             existing["charges"] = max(int(existing.get("charges", 0) or 0), max_charges)
             existing["weight_mult"] = max(float(existing.get("weight_mult", 1.0) or 1.0), weight_mult)
     else:
         target_state[_CEYIN_MARK_KEY] = {
+            "caster": actor,
             "source_intellect": caster_int,
             "source_name": actor.name,
             "source_side": actor.side,
@@ -541,13 +721,14 @@ def _apply_ceyin_heji(
             "weight_mult": weight_mult,
             "rounds_left": duration_rounds,
             "applied_round": actor.current_round,
+            "last_tick_round": actor.current_round,
             "charges": max_charges,
             "damage_formula": damage_formula,
             "skill_name": str(skill.get("name") or "策印合击"),
         }
 
     _sync_ceyin_target_weight(target)
-    mark_active_skill_cooldown(actor, skill)
+    mark_active_skill_cooldown(actor, skill, battle_engine_version=battle_engine_version)
     ceyin_detail = (
         f"刷新策印（集火 {duration_rounds} 回合，补满 {max_charges} 层）"
         if is_refresh
@@ -590,6 +771,8 @@ def _apply_qizheng_xiangsheng(
     actor: "Combatant",
     ally_team: list["Combatant"],
     skill: dict[str, Any],
+    *,
+    battle_engine_version: str = CURRENT_BATTLE_ENGINE_VERSION,
 ) -> list[dict[str, Any]]:
     living_guests = [unit for unit in alive(ally_team) if unit.kind == "guest"]
     others = [unit for unit in living_guests if unit is not actor]
@@ -741,7 +924,7 @@ def _apply_qizheng_xiangsheng(
         zheng_event["effective_healed"] = healed
     events.append(zheng_event)
 
-    mark_active_skill_cooldown(actor, skill)
+    mark_active_skill_cooldown(actor, skill, battle_engine_version=battle_engine_version)
     return events
 
 
@@ -762,6 +945,328 @@ def _is_zhinv_unit(unit: Any) -> bool:
     return getattr(unit, "kind", "") == "guest" and (
         getattr(unit, "template_key", "") == ZHINV_TEMPLATE_KEY or _unit_has_skill_key(unit, "zhinv_cloud_brocade")
     )
+
+
+def _is_sun_aniu_unit(unit: Any) -> bool:
+    return getattr(unit, "kind", "") == "guest" and (
+        getattr(unit, "template_key", "") == SUN_ANIU_TEMPLATE_KEY or _unit_has_skill_key(unit, SUN_ANIU_SKILL_KEY)
+    )
+
+
+def _is_xiaomei_unit(unit: Any) -> bool:
+    return getattr(unit, "kind", "") == "guest" and (
+        getattr(unit, "template_key", "") == XIAOMEI_TEMPLATE_KEY or _unit_has_skill_key(unit, XIAOMEI_SKILL_KEY)
+    )
+
+
+def select_lowest_hp_enemy_target(opponents: Iterable["Combatant"]) -> "Combatant | None":
+    """选择敌方当前生命值最低的存活目标（优先敌方门客，无存活门客时回退至敌方其余存活单位）。"""
+
+    living = alive(list(opponents))
+    if not living:
+        return None
+    guests = [unit for unit in living if getattr(unit, "kind", "") == "guest"]
+    pool = guests if guests else living
+    return min(
+        pool,
+        key=lambda unit: (
+            int(getattr(unit, "hp", 0) or 0),
+            int(getattr(unit, "max_hp", 0) or 0),
+            int(getattr(unit, "combatant_slot", 0) or 0),
+        ),
+    )
+
+
+def get_unit_effective_defense(unit: Any) -> float:
+    """获取单位当前有效防御值（护院按单兵防御计，已计入破甲等防御倍率）。"""
+
+    if getattr(unit, "kind", "") == "troop":
+        raw_defense = float(getattr(unit, "unit_defense", 0) or 0)
+    else:
+        raw_defense = float(getattr(unit, "defense", 0) or 0)
+    return max(0.0, raw_defense * get_defense_multiplier(unit))
+
+
+def select_highest_defense_enemy_target(opponents: Iterable["Combatant"]) -> "Combatant | None":
+    """选择敌方当前有效防御最高的存活目标（优先敌方门客，无存活门客时回退至敌方其余存活单位）。"""
+
+    living = alive(list(opponents))
+    if not living:
+        return None
+    guests = [unit for unit in living if getattr(unit, "kind", "") == "guest"]
+    pool = guests if guests else living
+    return max(
+        pool,
+        key=lambda unit: (
+            get_unit_effective_defense(unit),
+            float(getattr(unit, "defense", 0) or 0),
+            -int(getattr(unit, "combatant_slot", 0) or 0),
+        ),
+    )
+
+
+def has_active_negative_status(unit: Any) -> bool:
+    """判断单位当前是否带有任意减益或控制状态（含破甲、眩晕、束缚、士气低落及减益类主动标记）。"""
+
+    statuses = getattr(unit, "status_effects", None)
+    if isinstance(statuses, dict):
+        for status_key, payload in statuses.items():
+            if status_key not in STATUS_DEFINITIONS or not isinstance(payload, dict):
+                continue
+            if int(payload.get("active", 0) or 0) > 0 or int(payload.get("pending", 0) or 0) > 0:
+                return True
+
+    state = getattr(unit, "battle_state", None)
+    if isinstance(state, dict):
+        ceyin = state.get(_CEYIN_MARK_KEY)
+        if isinstance(ceyin, dict) and int(ceyin.get("rounds_left", 0) or 0) > 0:
+            return True
+        for debuff_key in (_XIAOMEI_WEAK_POINT_KEY, _PAN_FENG_EXPOSED_KEY):
+            payload = state.get(debuff_key)
+            if isinstance(payload, dict) and int(payload.get("rounds_left", 0) or 0) > 0:
+                return True
+    return False
+
+
+def _apply_pan_feng_kaishan_liejia(
+    actor: "Combatant",
+    opposing_team: list["Combatant"],
+    skill: dict[str, Any],
+    *,
+    primary_target: "Combatant | None" = None,
+) -> list[dict[str, Any]]:
+    """潘凤「开山裂甲」伴生效果：必使目标破甲，同时自身收势露怯承受1回合受击易伤。"""
+
+    target = primary_target if primary_target is not None else select_highest_defense_enemy_target(opposing_team)
+    if target is None:
+        return []
+
+    params = _resolve_active_option(skill, "support_params", {}) or {}
+    armor_break_rounds = max(1, int(params.get("armor_break_rounds", DEFAULT_PAN_FENG_ARMOR_BREAK_ROUNDS)))
+    self_vuln_bonus = max(0.0, float(params.get("self_vuln_bonus", DEFAULT_PAN_FENG_SELF_VULN_BONUS)))
+    self_vuln_rounds = max(1, int(params.get("self_vuln_rounds", DEFAULT_PAN_FENG_SELF_VULN_ROUNDS)))
+
+    # 立即施加破甲（defer=False），保证同回合后续普攻及低速队友立刻受益于有效防御-25%与减益判定。
+    apply_status_effect(target, "armor_broken", armor_break_rounds, defer=False)
+
+    current_round = int(getattr(actor, "current_round", 0) or 0)
+    actor_state = _state_payload(actor)
+    existing_exposed = actor_state.get(_PAN_FENG_EXPOSED_KEY)
+    if isinstance(existing_exposed, dict) and int(existing_exposed.get("rounds_left", 0) or 0) > 0:
+        existing_exposed["caster"] = actor
+        existing_exposed["source_side"] = actor.side
+        existing_exposed["vuln_bonus"] = max(float(existing_exposed.get("vuln_bonus", 0.0) or 0.0), self_vuln_bonus)
+        existing_exposed["rounds_left"] = max(int(existing_exposed.get("rounds_left", 0) or 0), self_vuln_rounds)
+        existing_exposed["applied_round"] = current_round
+        existing_exposed["last_tick_round"] = current_round
+        applied_vuln = float(existing_exposed["vuln_bonus"])
+    else:
+        actor_state[_PAN_FENG_EXPOSED_KEY] = {
+            "caster": actor,
+            "source_side": actor.side,
+            "vuln_bonus": self_vuln_bonus,
+            "rounds_left": self_vuln_rounds,
+            "applied_round": current_round,
+            "last_tick_round": current_round,
+        }
+        applied_vuln = self_vuln_bonus
+
+    vuln_pct = int(round(applied_vuln * 100))
+    detail = (
+        f"震裂护甲（破甲 {armor_break_rounds} 回合，防御-25%），"
+        f"自身收势露怯（受击伤害+{vuln_pct}%，持续 {self_vuln_rounds} 回合）"
+    )
+    skill_name = str(skill.get("name") or "开山裂甲")
+    return [
+        {
+            "type": "passive",
+            "skill_label": "主动技能",
+            "side": actor.side,
+            "unit": actor.name,
+            "target_name": target.name,
+            "effect": skill_name,
+            "detail_message": detail,
+            "message": f"由 {actor.name} 施展：{detail}",
+            "source_actor": actor.name,
+            "source_guest_id": actor.guest_id,
+            "target_guest_id": target.guest_id,
+            "unit_state": snapshot_unit_state(target),
+        }
+    ]
+
+
+def evaluate_xing_daorong_shengqi_lingren(
+    actor: Any,
+    target: Any,
+    skills: Iterable[dict[str, Any]],
+    *,
+    battle_engine_version: str = CURRENT_BATTLE_ENGINE_VERSION,
+) -> tuple[float, str | None, dict[str, Any] | None]:
+    """评估邢道荣「盛气凌人」对当前目标的条件倍率（趁势欺弱增伤 / 遇硬发怵减伤 / 中立不变）。"""
+
+    if battle_engine_version not in SUPPORT_ACTIVE_SKILLS_V15_ENGINE_VERSIONS:
+        return 1.0, None, None
+
+    matched_skill: dict[str, Any] | None = None
+    for skill in skills:
+        if (
+            str(skill.get("kind", "active")) == "active"
+            and get_support_effect_type(skill) == "xing_daorong_shengqi_lingren"
+        ):
+            matched_skill = skill
+            break
+    if matched_skill is None:
+        return 1.0, None, None
+
+    params = _resolve_active_option(matched_skill, "support_params", {}) or {}
+    bully_bonus = max(0.0, float(params.get("bully_dmg_bonus", DEFAULT_XING_DAORONG_BULLY_DMG_BONUS)))
+    timid_penalty = max(0.0, min(0.9, float(params.get("timid_dmg_penalty", DEFAULT_XING_DAORONG_TIMID_DMG_PENALTY))))
+
+    target_has_debuff = has_active_negative_status(target)
+    target_eff_def = get_unit_effective_defense(target)
+    actor_eff_def = get_unit_effective_defense(actor)
+    if target_has_debuff or target_eff_def < actor_eff_def:
+        return 1.0 + bully_bonus, "bully", matched_skill
+    if target_eff_def > actor_eff_def:
+        return max(0.1, 1.0 - timid_penalty), "timid", matched_skill
+    return 1.0, None, matched_skill
+
+
+def resolve_xing_daorong_damage_multiplier(
+    actor: Any,
+    target: Any,
+    skills: Iterable[dict[str, Any]],
+    *,
+    battle_engine_version: str = CURRENT_BATTLE_ENGINE_VERSION,
+) -> float:
+    multiplier, _mode, _skill = evaluate_xing_daorong_shengqi_lingren(
+        actor,
+        target,
+        skills,
+        battle_engine_version=battle_engine_version,
+    )
+    return multiplier
+
+
+def build_xing_daorong_conditional_event(
+    actor: "Combatant",
+    target: "Combatant",
+    skills: Iterable[dict[str, Any]],
+    *,
+    battle_engine_version: str = CURRENT_BATTLE_ENGINE_VERSION,
+) -> dict[str, Any] | None:
+    """构造邢道荣「盛气凌人」针对单个受击目标的战报增/减伤提示事件。"""
+
+    multiplier, mode, matched_skill = evaluate_xing_daorong_shengqi_lingren(
+        actor,
+        target,
+        skills,
+        battle_engine_version=battle_engine_version,
+    )
+    if mode is None or matched_skill is None:
+        return None
+    skill_name = str(matched_skill.get("name") or "盛气凌人")
+    if mode == "bully":
+        pct = int(round((multiplier - 1.0) * 100))
+        message = f"趁势欺弱，对{target.name}本次技能伤害+{pct}%"
+    else:
+        pct = int(round((1.0 - multiplier) * 100))
+        message = f"遇硬发怵，对{target.name}本次技能伤害-{pct}%"
+    return {
+        "type": "passive",
+        "skill_label": "技能效果",
+        "side": actor.side,
+        "unit": actor.name,
+        "target_name": target.name,
+        "effect": skill_name,
+        "message": message,
+        "source_actor": actor.name,
+        "source_guest_id": actor.guest_id,
+        "target_guest_id": target.guest_id,
+        "unit_state": snapshot_unit_state(actor),
+    }
+
+
+def _apply_xiaomei_weak_point_assault(
+    actor: "Combatant",
+    ally_team: list["Combatant"],
+    opposing_team: list["Combatant"],
+    skill: dict[str, Any],
+    *,
+    primary_target: "Combatant | None" = None,
+) -> list[dict[str, Any]]:
+    """小美「弱点攻势」伴生标记：标记生命最低敌方，受击权重×10并施加10%易伤（孙阿牛存活时提升至20%）。"""
+
+    target = primary_target if primary_target is not None else select_lowest_hp_enemy_target(opposing_team)
+    if target is None:
+        return []
+
+    params = _resolve_active_option(skill, "support_params", {}) or {}
+    duration_rounds = int(params.get("duration_rounds", DEFAULT_XIAOMEI_DURATION_ROUNDS))
+    weight_mult = float(params.get("weight_mult", DEFAULT_XIAOMEI_WEIGHT_MULT))
+    base_vuln_bonus = float(params.get("vuln_bonus", DEFAULT_XIAOMEI_VULN_BONUS))
+    bond_vuln_bonus = float(params.get("bond_vuln_bonus", DEFAULT_XIAOMEI_BOND_VULN_BONUS))
+
+    bond_active = any(_is_sun_aniu_unit(unit) for unit in alive(ally_team))
+    effective_vuln_bonus = bond_vuln_bonus if bond_active else base_vuln_bonus
+    current_round = int(getattr(actor, "current_round", 0) or 0)
+
+    target_state = _state_payload(target)
+    existing = target_state.get(_XIAOMEI_WEAK_POINT_KEY)
+    is_refresh = (
+        isinstance(existing, dict)
+        and int(existing.get("rounds_left", 0) or 0) > 0
+        and existing.get("source_side") == actor.side
+    )
+    if is_refresh and isinstance(existing, dict):
+        existing["caster"] = actor
+        existing["source_name"] = actor.name
+        existing["source_guest_id"] = actor.guest_id
+        existing["weight_mult"] = max(float(existing.get("weight_mult", 1.0) or 1.0), weight_mult)
+        existing["vuln_bonus"] = max(float(existing.get("vuln_bonus", 0.0) or 0.0), effective_vuln_bonus)
+        existing["rounds_left"] = max(int(existing.get("rounds_left", 0) or 0), duration_rounds)
+        existing["applied_round"] = current_round
+        existing["last_tick_round"] = current_round
+        applied_weight = float(existing["weight_mult"])
+        applied_vuln = float(existing["vuln_bonus"])
+    else:
+        target_state[_XIAOMEI_WEAK_POINT_KEY] = {
+            "caster": actor,
+            "source_side": actor.side,
+            "source_name": actor.name,
+            "source_guest_id": actor.guest_id,
+            "weight_mult": weight_mult,
+            "vuln_bonus": effective_vuln_bonus,
+            "rounds_left": duration_rounds,
+            "applied_round": current_round,
+            "last_tick_round": current_round,
+        }
+        applied_weight = weight_mult
+        applied_vuln = effective_vuln_bonus
+
+    _sync_xiaomei_target_weight(target)
+    vuln_pct = int(round(applied_vuln * 100))
+    weight_label = str(int(applied_weight)) if applied_weight.is_integer() else f"{applied_weight:g}"
+    action_verb = "刷新破绽" if is_refresh else "标记破绽"
+    bond_prefix = "孙阿牛同阵呼应，" if bond_active else ""
+    detail = f"{bond_prefix}{action_verb}（受击权重×{weight_label}，易伤+{vuln_pct}%，持续 {duration_rounds} 回合）"
+    skill_name = str(skill.get("name") or "弱点攻势")
+    return [
+        {
+            "type": "passive",
+            "skill_label": "主动技能",
+            "side": actor.side,
+            "unit": actor.name,
+            "target_name": target.name,
+            "effect": skill_name,
+            "detail_message": detail,
+            "message": f"由 {actor.name} 施展：{detail}",
+            "source_actor": actor.name,
+            "source_guest_id": actor.guest_id,
+            "target_guest_id": target.guest_id,
+            "unit_state": snapshot_unit_state(target),
+        }
+    ]
 
 
 def _apply_niulang_star_magpie(
@@ -866,14 +1371,18 @@ def _apply_zhinv_cloud_brocade(
     existing = target_state.get(_ZHINV_BROCADE_DR_KEY)
     already_in_brocade = isinstance(existing, dict) and int(existing.get("rounds_left", 0) or 0) > 0
     if already_in_brocade and isinstance(existing, dict):
+        existing["caster"] = actor
         existing["dr_mult"] = min(float(existing.get("dr_mult", 1.0) or 1.0), effective_dr_mult)
         existing["rounds_left"] = max(int(existing.get("rounds_left", 0) or 0), duration_rounds)
         existing["applied_round"] = current_round
+        existing["last_tick_round"] = current_round
     else:
         target_state[_ZHINV_BROCADE_DR_KEY] = {
+            "caster": actor,
             "dr_mult": effective_dr_mult,
             "rounds_left": duration_rounds,
             "applied_round": current_round,
+            "last_tick_round": current_round,
         }
 
     caster_int = float(getattr(actor, "intellect_attr", 0) or 0)
@@ -1046,6 +1555,7 @@ def _apply_liang_shanbo_pavilion_escort(
         and int(getattr(existing_protector, "hp", 0) or 0) > 0
     )
     target_state[_LIANG_ESCORT_KEY] = {
+        "caster": actor,
         "protector": actor,
         "protector_name": actor.name,
         "protector_guest_id": actor.guest_id,
@@ -1057,6 +1567,7 @@ def _apply_liang_shanbo_pavilion_escort(
             else duration_rounds
         ),
         "applied_round": current_round,
+        "last_tick_round": current_round,
     }
 
     share_pct = int(round(share_ratio * 100))
@@ -1467,21 +1978,40 @@ def execute_support_active_skill(
     *,
     attacker_team: list["Combatant"],
     defender_team: list["Combatant"],
+    battle_engine_version: str = CURRENT_BATTLE_ENGINE_VERSION,
+    primary_target: "Combatant | None" = None,
 ) -> list[dict[str, Any]]:
     effect_type = get_support_effect_type(skill)
     ally_team = attacker_team if actor.side == "attacker" else defender_team
     opposing_team = defender_team if actor.side == "attacker" else attacker_team
 
     if effect_type == "ceyin_heji":
-        return _apply_ceyin_heji(actor, opposing_team, skill)
+        return _apply_ceyin_heji(actor, opposing_team, skill, battle_engine_version=battle_engine_version)
     if effect_type == "qizheng_xiangsheng":
-        return _apply_qizheng_xiangsheng(actor, ally_team, skill)
+        return _apply_qizheng_xiangsheng(actor, ally_team, skill, battle_engine_version=battle_engine_version)
     if effect_type == "niulang_star_magpie":
         return _apply_niulang_star_magpie(actor, ally_team, skill)
     if effect_type == "zhinv_cloud_brocade":
         return _apply_zhinv_cloud_brocade(actor, ally_team, skill)
     if effect_type == "liang_shanbo_pavilion_escort":
         return _apply_liang_shanbo_pavilion_escort(actor, ally_team, skill)
+    if effect_type == "xiaomei_weak_point_assault":
+        return _apply_xiaomei_weak_point_assault(
+            actor,
+            ally_team,
+            opposing_team,
+            skill,
+            primary_target=primary_target,
+        )
+    if effect_type == "pan_feng_kaishan_liejia":
+        return _apply_pan_feng_kaishan_liejia(
+            actor,
+            opposing_team,
+            skill,
+            primary_target=primary_target,
+        )
+    if effect_type == "xing_daorong_shengqi_lingren":
+        return []
     return []
 
 

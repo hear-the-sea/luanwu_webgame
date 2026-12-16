@@ -5,7 +5,6 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Callable
 
 from django.db import transaction
-from django.db.models import F
 
 from core.utils.infrastructure import CACHE_INFRASTRUCTURE_EXCEPTIONS
 
@@ -254,7 +253,6 @@ def _consume_technology_upgrade_quote_locked(
     from core.exceptions import InsufficientResourceError
 
     from ..models import ResourceEvent
-    from .manor.prestige import add_prestige_silver_locked
     from .resources import spend_resources_locked
 
     try:
@@ -271,7 +269,6 @@ def _consume_technology_upgrade_quote_locked(
             quote.silver_cost,
             manor.silver,
         ) from exc
-    add_prestige_silver_locked(manor, quote.silver_cost)
 
 
 def _schedule_technology_cache_invalidation(
@@ -290,7 +287,35 @@ def _save_technology_state(technology: PlayerTechnology) -> None:
     if technology.pk is None:
         technology.save(force_insert=True)
         return
-    technology.save(update_fields=["level", "is_upgrading", "upgrade_complete_at"])
+    technology.save(update_fields=["level", "is_upgrading", "upgrade_complete_at", "updated_at"])
+
+
+def _apply_technology_upgrade_result_locked(
+    manor: Any,
+    technology: PlayerTechnology,
+    *,
+    silver_cost: int,
+    transaction_module: Any,
+    invalidate_home_stats_cache_func: Callable[[int], None],
+) -> int:
+    """落盘科技升级完成态并按银两消耗发放声望（调用方需已持有 Manor -> PlayerTechnology 锁）。"""
+    from .manor.prestige import add_prestige_silver_locked
+
+    technology.level = int(technology.level) + 1
+    technology.is_upgrading = False
+    technology.upgrade_complete_at = None
+    _save_technology_state(technology)
+
+    # 科技升级仅在完成落盘时发放声望，避免“开始→取消”循环刷声望。
+    prestige_gained = add_prestige_silver_locked(manor, silver_cost) if silver_cost > 0 else 0
+
+    technology.manor = manor
+    _schedule_technology_cache_invalidation(
+        int(manor.pk),
+        transaction_module=transaction_module,
+        invalidate_home_stats_cache_func=invalidate_home_stats_cache_func,
+    )
+    return prestige_gained
 
 
 def apply_technology_upgrade_locked(
@@ -342,13 +367,10 @@ def apply_technology_upgrade_locked(
         sync_production=sync_production,
         insufficient_resource_error_cls=insufficient_resource_error_cls,
     )
-    technology.level = current_quote.target_level
-    technology.is_upgrading = False
-    technology.upgrade_complete_at = None
-    _save_technology_state(technology)
-    technology.manor = manor
-    _schedule_technology_cache_invalidation(
-        int(manor.pk),
+    _apply_technology_upgrade_result_locked(
+        manor,
+        technology,
+        silver_cost=current_quote.silver_cost,
         transaction_module=transaction_module,
         invalidate_home_stats_cache_func=invalidate_home_stats_cache_func,
     )
@@ -550,6 +572,7 @@ def finalize_technology_upgrade(
     tech: Any,
     *,
     get_technology_template_func: Callable[[str], dict[str, Any] | None],
+    calculate_upgrade_cost_func: Callable[[str, int], int],
     resolve_technology_name_func: Callable[[dict[str, Any] | None, str], str],
     send_technology_completion_notification_func: Callable[..., None],
     notify_user_func: Callable[..., Any],
@@ -560,24 +583,39 @@ def finalize_technology_upgrade(
 ) -> bool:
     from django.utils import timezone
 
-    if not getattr(tech, "pk", None):
+    from ..models import Manor
+
+    tech_id = getattr(tech, "pk", None)
+    if isinstance(tech_id, bool) or not isinstance(tech_id, int):
         return False
     now = now or timezone.now()
-    updated = tech.__class__.objects.filter(
-        pk=tech.pk,
-        is_upgrading=True,
-        upgrade_complete_at__isnull=False,
-        upgrade_complete_at__lte=now,
-    ).update(
-        level=F("level") + 1,
-        is_upgrading=False,
-        upgrade_complete_at=None,
-        updated_at=now,
-    )
-    if updated != 1:
+    manor_id = tech.__class__.objects.filter(pk=tech_id).values_list("manor_id", flat=True).first()
+    if manor_id is None:
         return False
 
-    tech = tech.__class__.objects.select_related("manor").get(pk=tech.pk)
+    with transaction.atomic():
+        locked_manor = Manor.objects.select_for_update().filter(pk=manor_id).first()
+        if locked_manor is None:
+            return False
+        locked_tech = tech.__class__.objects.select_for_update().filter(pk=tech_id, manor_id=locked_manor.pk).first()
+        if (
+            locked_tech is None
+            or not locked_tech.is_upgrading
+            or locked_tech.upgrade_complete_at is None
+            or locked_tech.upgrade_complete_at > now
+        ):
+            return False
+
+        silver_cost = calculate_upgrade_cost_func(locked_tech.tech_key, int(locked_tech.level))
+        _apply_technology_upgrade_result_locked(
+            locked_manor,
+            locked_tech,
+            silver_cost=silver_cost,
+            transaction_module=transaction,
+            invalidate_home_stats_cache_func=invalidate_home_stats_cache_func,
+        )
+        tech = locked_tech
+
     template = get_technology_template_func(tech.tech_key)
     tech_name = resolve_technology_name_func(template, tech.tech_key)
 
@@ -592,7 +630,6 @@ def finalize_technology_upgrade(
                 notify_user_func=notify_user_func,
             )
 
-    invalidate_home_stats_cache_func(tech.manor_id)
     return True
 
 

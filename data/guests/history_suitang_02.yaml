@@ -10,10 +10,10 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 38
-      intellect: 20
-      defense: 28
-      agility: 14
+      force: 40
+      intellect: 14
+      defense: 30
+      agility: 16
   - key: hist_suitang_0062_chenziaang
     name: 陈子昂
     avatar: monkey/其他随机角色/文139_男.png
@@ -52,10 +52,10 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 18
-      intellect: 48
-      defense: 24
-      agility: 10
+      force: 11
+      intellect: 51
+      defense: 26
+      agility: 12
   - key: hist_suitang_0066_censhen
     name: 岑参
     avatar: monkey/隋唐与五代/岑参.png
@@ -122,10 +122,10 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 40
-      intellect: 18
-      defense: 30
-      agility: 12
+      force: 42
+      intellect: 13
+      defense: 31
+      agility: 14
   - key: hist_suitang_0079_fengdao
     name: 冯道
     avatar: monkey/其他随机角色/文134_男.png
@@ -150,10 +150,10 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 20
-      intellect: 46
-      defense: 26
-      agility: 8
+      force: 14
+      intellect: 49
+      defense: 28
+      agility: 9
   - key: hist_suitang_0081_luobinwang
     name: 骆宾王
     avatar: monkey/其他随机角色/文116_男.png
@@ -178,10 +178,10 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 16
-      intellect: 48
-      defense: 24
-      agility: 12
+      force: 10
+      intellect: 52
+      defense: 25
+      agility: 13
   - key: hist_suitang_0083_luzhaolin
     name: 卢照邻
     avatar: monkey/其他随机角色/文162_男.png
@@ -375,10 +375,10 @@ heroes:
     - 6
     - 12
     attribute_weights:
-      force: 36
-      intellect: 24
+      force: 38
+      intellect: 20
       defense: 28
-      agility: 12
+      agility: 14
   - key: hist_suitang_0059_lixiuming
     name: 李秀宁
     avatar: monkey/隋唐与五代/李秀宁.png
@@ -389,10 +389,10 @@ heroes:
     - 6
     - 11
     attribute_weights:
-      force: 36
-      intellect: 26
-      defense: 26
-      agility: 12
+      force: 38
+      intellect: 20
+      defense: 24
+      agility: 18
   - key: hist_suitang_0060_xurengui
     name: 薛仁贵
     avatar: monkey/隋唐与五代/薛仁贵.png
@@ -446,9 +446,9 @@ heroes:
     - 11
     attribute_weights:
       force: 40
-      intellect: 22
+      intellect: 18
       defense: 32
-      agility: 6
+      agility: 10
   - key: hist_suitang_0067_anlushan
     name: 安禄山
     avatar: monkey_wu_male7.png
@@ -473,10 +473,10 @@ heroes:
     - 7
     - 11
     attribute_weights:
-      force: 36
-      intellect: 20
+      force: 31
+      intellect: 23
       defense: 34
-      agility: 10
+      agility: 12
   - key: hist_suitang_0070_liuzongyuan
     name: 柳宗元
     avatar: pig/文011.png

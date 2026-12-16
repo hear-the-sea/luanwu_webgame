@@ -267,7 +267,8 @@ def test_dropped_post_commit_registration_leaves_committed_raid_and_active_profi
     assert run.is_attacker_victory is True
     assert run.battle_report_id == report.pk
     assert profile.state == BotProfile.State.ACTIVE
-    assert len(captured_callbacks) == 1
+    retirement_callbacks = [cb for cb in captured_callbacks if cb.__name__ == "_process_retirement_after_commit"]
+    assert len(retirement_callbacks) == 1
     assert (
         BotSafetyMetricEvent.objects.filter(
             metric_name=H01_RECOMMENDATION_METRIC,

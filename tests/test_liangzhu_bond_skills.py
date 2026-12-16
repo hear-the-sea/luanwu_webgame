@@ -26,6 +26,7 @@ from battle.support_effects import (
     LUCK_HARD_CAP,
     ZHU_YINGTAI_SKILL_KEY,
     ZHU_YINGTAI_TEMPLATE_KEY,
+    advance_caster_support_effects_on_turn_start,
     advance_support_effects_for_round,
     apply_support_outgoing_damage,
     check_liangzhu_butterfly_triggers,
@@ -211,8 +212,11 @@ def test_liang_pavilion_escort_target_selection_duration_and_hp_threshold():
     assert events[0]["target_name"] == "脆皮队友"
     assert events[0]["effect"] == "长亭相护"
 
-    # 第 2 回合仍有效（剩余 1 回合）
+    # v17 统一回合规则：第 2 回合梁山伯行动开始扣减 1 回合（剩余 1 回合仍有效）
     advance_support_effects_for_round([liang, ally_low_def, ally_high_def, ally_troop], [enemy], round_no=2)
+    advance_caster_support_effects_on_turn_start(
+        liang, [liang, ally_low_def, ally_high_def, ally_troop], [enemy], round_no=2
+    )
     remaining, share_events, protector, shared = resolve_pavilion_escort_damage_share(
         ally_low_def,
         1000,
@@ -224,7 +228,7 @@ def test_liang_pavilion_escort_target_selection_duration_and_hp_threshold():
     assert liang.hp == 700
     assert len(share_events) == 1
 
-    # 第 2 回合重放刷新持续回合：第 3 回合仍保持生效，第 4 回合消散
+    # 第 2 回合重放刷新持续回合：第 3 回合梁山伯行动后仍保持生效，第 4 回合梁山伯行动前仍在、行动开始时消散
     liang.current_round = 2
     refresh_events = execute_support_active_skill(
         liang,
@@ -234,6 +238,9 @@ def test_liang_pavilion_escort_target_selection_duration_and_hp_threshold():
     )
     assert "刷新护持，" in refresh_events[0]["detail_message"]
     advance_support_effects_for_round([liang, ally_low_def, ally_high_def, ally_troop], [enemy], round_no=3)
+    advance_caster_support_effects_on_turn_start(
+        liang, [liang, ally_low_def, ally_high_def, ally_troop], [enemy], round_no=3
+    )
     remaining_r3, _, _, shared_r3 = resolve_pavilion_escort_damage_share(
         ally_low_def,
         100,
@@ -242,6 +249,18 @@ def test_liang_pavilion_escort_target_selection_duration_and_hp_threshold():
     assert remaining_r3 == pytest.approx(70.0)
     assert shared_r3 == 30
     advance_support_effects_for_round([liang, ally_low_def, ally_high_def, ally_troop], [enemy], round_no=4)
+    # 第 4 回合梁山伯行动前：仍处于第 2 轮行动周期内，护持有效
+    remaining_r4_before, _, _, shared_r4_before = resolve_pavilion_escort_damage_share(
+        ally_low_def,
+        100,
+        target_team=[liang, ally_low_def, ally_high_def, ally_troop],
+    )
+    assert remaining_r4_before == pytest.approx(70.0)
+    assert shared_r4_before == 30
+    # 第 4 回合梁山伯行动开始：2 回合期满消散
+    advance_caster_support_effects_on_turn_start(
+        liang, [liang, ally_low_def, ally_high_def, ally_troop], [enemy], round_no=4
+    )
     remaining_r4, _, _, shared_r4 = resolve_pavilion_escort_damage_share(
         ally_low_def,
         100,

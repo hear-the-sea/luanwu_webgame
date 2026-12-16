@@ -42,12 +42,33 @@
                 <div><dt>研究耗时</dt><dd>{{ tech.upgrade_duration|duration_hours_minutes }}</dd></div>
                 {% endif %}
             </dl>
-            <form method="post" action="{% url 'gameplay:upgrade_technology' tech.key %}" class="research-actions">
+            <form method="post" action="{% url 'gameplay:upgrade_technology' tech.key %}" class="research-actions{% if tech.is_upgrading %} research-actions--upgrading{% endif %}">
                 {% csrf_token %}
                 <input type="hidden" name="tab" value="{{ current_tab }}">
                 {% if current_troop_class %}<input type="hidden" name="troop" value="{{ current_troop_class }}">{% endif %}
                 <input type="hidden" name="next" value="{{ request.get_full_path }}#tech-{{ tech.key }}">
-                {% if tech.is_upgrading %}<button type="button" class="tw-btn-secondary" disabled>研究进行中</button>
+                {% if tech.is_upgrading %}
+                    <button type="button" class="tw-btn-secondary" disabled>研究进行中</button>
+                    {% if tech.upgrade_complete_at %}
+                    <button type="button"
+                            class="tw-btn-primary"
+                            data-upgrade-speedup-trigger="1"
+                            data-speedup-url="{% url 'gameplay:speedup_technology_upgrade' tech.key %}"
+                            data-next-url="{{ request.get_full_path }}#tech-{{ tech.key }}"
+                            data-shop-url="{% url 'trade:trade' %}?tab=shop&amp;view=buy&amp;q=建筑科技加速卡"
+                            data-target-name="{{ tech.name }}"
+                            data-current-level="{{ tech.level }}"
+                            data-next-level="{{ tech.level|add:1 }}"
+                            data-complete-at="{{ tech.upgrade_complete_at|date:'c' }}"
+                            data-card-count="{{ upgrade_speedup.card_count|default_if_none:0 }}"
+                            data-daily-used="{{ upgrade_speedup.daily_used|default_if_none:0 }}"
+                            data-daily-remaining="{{ upgrade_speedup.daily_remaining|default_if_none:0 }}"
+                            data-daily-limit="{{ upgrade_speedup.daily_limit|default_if_none:8 }}"
+                            data-shop-price="{{ upgrade_speedup.shop_price|default_if_none:150000 }}"
+                            data-tab="{{ current_tab }}"
+                            {% if current_troop_class %}data-troop="{{ current_troop_class }}"{% endif %}
+                            title="使用建筑科技加速卡，每张减少1小时（持有 {{ upgrade_speedup.card_count|default_if_none:0 }} 张，今日剩余 {{ upgrade_speedup.daily_remaining|default_if_none:0 }}/{{ upgrade_speedup.daily_limit|default_if_none:8 }} 张）">加速</button>
+                    {% endif %}
                 {% elif tech.can_upgrade %}
                     {% if manor.silver >= tech.upgrade_cost %}<button type="submit" class="tw-btn-primary">研习升级 · {{ tech.level|add:'1' }} 级</button>
                     {% else %}<button type="button" class="tw-btn-secondary" disabled>银两不足</button>{% endif %}

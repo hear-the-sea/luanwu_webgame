@@ -29,6 +29,7 @@ PROJECTED_RESOURCE_KEYS = ("silver",)
 REAL_GUILD_RESOURCE_ITEM_KEYS = ("grain", "gold_bar")
 MANOR_RESOURCE_ITEM_KEYS = ("silver", "grain")
 WAREHOUSE_LIST_PROJECTED_RESOURCE_KEYS = PROJECTED_RESOURCE_KEYS + REAL_GUILD_RESOURCE_ITEM_KEYS
+NON_EXCHANGEABLE_GUILD_RESOURCE_KEYS = frozenset({"red_ruby", "silver", "grain"})
 PROJECTED_RESOURCE_LABELS = {
     "silver": "银两",
     "grain": "粮食",
@@ -227,8 +228,16 @@ def _get_projected_resource_exchange_cost(item_key: str) -> int:
     return max(0, int(guild_constants.CONTRIBUTION_RATES.get(item_key, 0) or 0))
 
 
+def ensure_guild_item_exchangeable_key(item_key: str) -> None:
+    """拒绝兑换/领用禁止流出的帮会核心资源（银两、粮食、红宝石）。"""
+    normalized_key = str(item_key or "").strip().lower()
+    if normalized_key in NON_EXCHANGEABLE_GUILD_RESOURCE_KEYS:
+        label = WAREHOUSE_ITEM_LABELS.get(normalized_key, "该资源")
+        raise GuildWarehouseError(f"帮会{label}禁止兑换")
+
+
 def is_resource_exchange_item(item_key: str) -> bool:
-    return item_key in WAREHOUSE_LIST_PROJECTED_RESOURCE_KEYS
+    return item_key in WAREHOUSE_LIST_PROJECTED_RESOURCE_KEYS and item_key not in NON_EXCHANGEABLE_GUILD_RESOURCE_KEYS
 
 
 def get_resource_exchange_unit(item_key: str) -> int:
@@ -274,6 +283,8 @@ def is_warehouse_item_exchangeable(
     require_display_meta_for_production: bool = False,
 ) -> bool:
     """Single source of truth for whether a guild warehouse item can be exchanged."""
+    if item_key in NON_EXCHANGEABLE_GUILD_RESOURCE_KEYS:
+        return False
     if is_projected or _is_real_guild_resource_item(item_key):
         return True
     prod_keys = production_item_keys if production_item_keys is not None else get_warehouse_production_item_keys()

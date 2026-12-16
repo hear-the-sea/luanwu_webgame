@@ -107,11 +107,20 @@ def test_roster_capacity_expansion_first_upgrades_storage_that_cannot_hold_its_c
     prestige_before = active_v2_profile.manor.prestige
     result = maintenance.execute_virtual_player_v2_maintenance_plan(plan)
 
+    from gameplay.services.manor.core import finalize_building_upgrade
+
     active_v2_profile.manor.refresh_from_db()
     upgraded = Building.objects.get(pk=plan.action_spec.building_id)
     assert result.outcome is MaintenanceOutcome.APPLIED
     assert upgraded.is_upgrading
     assert upgraded.level == 1
+    assert active_v2_profile.manor.prestige == prestige_before
+
+    finalize_building_upgrade(upgraded, now=upgraded.upgrade_complete_at, send_notification=False)
+    upgraded.refresh_from_db()
+    active_v2_profile.manor.refresh_from_db()
+    assert not upgraded.is_upgrading
+    assert upgraded.level == 2
     assert active_v2_profile.manor.prestige > prestige_before
 
 

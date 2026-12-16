@@ -10,6 +10,7 @@ def travel_time_seconds(
     troop_loadout: dict[str, int],
     *,
     march_speed_bonus: float = 0.0,
+    march_time_multiplier: float = 1.0,
 ) -> int:
     return calculate_travel_time(
         base_time,
@@ -17,4 +18,5 @@ def travel_time_seconds(
         troop_loadout,
         load_troop_templates(),
         march_speed_bonus=march_speed_bonus,
+        march_time_multiplier=march_time_multiplier,
     )

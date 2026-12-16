@@ -109,6 +109,8 @@ def rename_manor(manor: Manor, new_name: str, consume_item: bool = True) -> None
     valid, error_msg = validate_manor_name(new_name)
     if not valid:
         raise ManorRenameValidationError(error_msg)
+    # 死锁预防：严格遵守全仓库统一锁序 Manor -> InventoryItem
+    locked_manor = Manor.objects.select_for_update().get(pk=manor_id)
     if not is_manor_name_available(new_name, exclude_manor_id=manor_id):
         raise ManorNameConflictError("该名称已被使用")
 
@@ -121,7 +123,7 @@ def rename_manor(manor: Manor, new_name: str, consume_item: bool = True) -> None
         inventory_item = (
             InventoryItem.objects.select_for_update()
             .filter(
-                manor=manor,
+                manor=locked_manor,
                 template=rename_card,
                 storage_location=InventoryItem.StorageLocation.WAREHOUSE,
                 quantity__gt=0,
@@ -136,13 +138,15 @@ def rename_manor(manor: Manor, new_name: str, consume_item: bool = True) -> None
 
         consume_inventory_item_locked(inventory_item, 1)
 
-    old_name = manor.name or manor.display_name
-    manor.name = new_name
+    old_name = locked_manor.name or locked_manor.display_name
+    locked_manor.name = new_name
     try:
-        manor.save(update_fields=["name"])
+        with transaction.atomic():
+            locked_manor.save(update_fields=["name"])
     except IntegrityError:
-        logger.warning("Manor rename race condition detected for %s by user %s", new_name, manor.user_id)
+        logger.warning("Manor rename race condition detected for %s by user %s", new_name, locked_manor.user_id)
         raise ManorNameConflictError("该名称已被使用")
+    manor.name = new_name
 
     from gameplay.services.utils.messages import create_message
 

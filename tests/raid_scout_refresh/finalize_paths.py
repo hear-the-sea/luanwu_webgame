@@ -48,7 +48,7 @@ def test_finalize_scout_return_marks_retreated_records_without_failure_message(d
     assert record.status == ScoutRecord.Status.RETURNING
     assert record.was_retreated is True
     assert record.is_success is None
-    assert troop.count == 4
+    assert troop.count == 3
 
     sent = {"retreat": 0, "fail": 0}
     monkeypatch.setattr(

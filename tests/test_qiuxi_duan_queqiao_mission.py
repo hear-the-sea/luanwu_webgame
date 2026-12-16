@@ -19,6 +19,7 @@ from battle.random_context import CURRENT_BATTLE_ENGINE_VERSION
 from battle.report_compaction import compact_rounds_for_storage
 from battle.simulation.attack_execution import perform_attack
 from battle.support_effects import (
+    advance_caster_support_effects_on_turn_start,
     advance_support_effects_for_round,
     apply_support_incoming_damage,
     apply_support_outgoing_damage,
@@ -237,11 +238,14 @@ def test_zhinv_cloud_brocade_prioritizes_niulang_and_persists_two_rounds():
     assert "刷新所受伤害-10%" in refresh_events[0]["detail_message"]
     assert pytest.approx(apply_support_incoming_damage(ally_low, 1000.0), rel=1e-4) == 900.0
 
-    # 第 2 回合开始：剩余 1 回合，减伤仍生效
+    # v17 统一回合规则：第 2 回合织女行动开始后剩余 1 回合，减伤仍生效
     advance_support_effects_for_round([zhinv, ally_low], [enemy], round_no=2)
+    advance_caster_support_effects_on_turn_start(zhinv, [zhinv, ally_low], [enemy], round_no=2)
     assert pytest.approx(apply_support_incoming_damage(ally_low, 1000.0), rel=1e-4) == 900.0
-    # 第 3 回合开始：2 回合期满，减伤消散
+    # 第 3 回合织女行动前：仍处于第 2 轮周期内，减伤有效；织女行动开始时 2 回合期满消散
     advance_support_effects_for_round([zhinv, ally_low], [enemy], round_no=3)
+    assert pytest.approx(apply_support_incoming_damage(ally_low, 1000.0), rel=1e-4) == 900.0
+    advance_caster_support_effects_on_turn_start(zhinv, [zhinv, ally_low], [enemy], round_no=3)
     assert pytest.approx(apply_support_incoming_damage(ally_low, 1000.0), rel=1e-4) == 1000.0
 
     # 2. 残局仅织女自己存活：允许对自己释放减伤与回血

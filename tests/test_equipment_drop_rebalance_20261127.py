@@ -93,10 +93,15 @@ def test_all_orange_and_purple_equipment_have_active_obtainable_sources():
                     for choice in box_payload.get("gear_choices") or []:
                         obtainable.add(choice["item_key"])
 
+    from gameplay.services.inventory.aladdin_lamp import ORANGE_HEADLINER_EQUIPMENT_KEY, PURPLE_EQUIPMENT_POOL
+
+    obtainable.add(ORANGE_HEADLINER_EQUIPMENT_KEY)
+    obtainable.update(PURPLE_EQUIPMENT_POOL)
+
     orange_equips = {k for k, v in items.items() if v["effect_type"].startswith("equip_") and v["rarity"] == "orange"}
     purple_equips = {k for k, v in items.items() if v["effect_type"].startswith("equip_") and v["rarity"] == "purple"}
-    assert len(orange_equips) == 52
-    assert len(purple_equips) == 73
+    assert len(orange_equips) == 53
+    assert len(purple_equips) == 75
     assert orange_equips - obtainable == set()
     assert purple_equips - obtainable == set()
 
@@ -316,11 +321,14 @@ def test_migrations_0300_and_guilds_0046_sync_idempotently(django_user_model, se
 
     active_boss.refresh_from_db()
     race_rewards = active_boss.rules_snapshot["weekly_race_rewards"]
-    assert race_rewards[0]["warehouse_items"]["guild_boss_relic_chest"] == {"quantity": 2, "contribution_cost": 3500}
+    assert race_rewards[0]["warehouse_items"] == {"soul_container": {"quantity": 1, "contribution_cost": 5000}}
+    assert "guild_boss_relic_chest" not in race_rewards[0]["warehouse_items"]
     top_bonus = active_boss.rules_snapshot["member_dividend_pools"]["top_member_bonus_items"]
-    assert top_bonus["1"]["guild_boss_relic_chest"] == 1
-    assert top_bonus["2"]["guild_boss_relic_chest"] == 1
-    assert top_bonus["3"]["guild_boss_relic_chest"] == 1
+    assert top_bonus == {
+        "1": {"xisuidan": 1},
+        "2": {"experience_watermelon": 2},
+        "3": {"experience_watermelon": 2},
+    }
 
     wh_lightning.refresh_from_db()
     wh_white.refresh_from_db()

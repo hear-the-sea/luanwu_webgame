@@ -1397,3 +1397,360 @@ def test_maintenance_pre_commit_and_lock_rollback_database_errors_record_failed_
         event_id="maintenance:arena-deadlock-1213:1:terminal",
     )
     assert arena_deadlock.dimensions["result"] == MaintenanceAttemptResult.FAILED.value
+
+
+def _seed_heartbeats(
+    *,
+    start_at: datetime,
+    end_at: datetime,
+    skip_intervals: tuple[tuple[datetime, datetime], ...] = (),
+    step_minutes: int = 2,
+    streams: tuple[str, ...] = REQUIRED_HEARTBEAT_STREAMS,
+) -> None:
+    rows: list[BotSafetyMetricEvent] = []
+    cursor = start_at
+    while cursor < end_at:
+        if not any(skip_start <= cursor < skip_end for skip_start, skip_end in skip_intervals):
+            for stream in streams:
+                event_id = f"hb:{stream}:{cursor.strftime('%Y%m%dT%H%M%SZ')}"
+                rows.append(
+                    BotSafetyMetricEvent(
+                        event_id=event_id,
+                        metric_name=SAFETY_HEARTBEAT_METRIC,
+                        occurred_at=cursor,
+                        dimensions={"stream": stream},
+                        value=Decimal("1"),
+                        payload_digest=sha256(event_id.encode("ascii")).hexdigest(),
+                    )
+                )
+        cursor += timedelta(minutes=step_minutes)
+    BotSafetyMetricEvent.objects.bulk_create(rows)
+
+
+def _finalized_window_from_events(*, kind: str, start_at: datetime) -> BotSafetyMetricWindow:
+    end_at = start_at + (timedelta(hours=1) if kind == "hourly" else timedelta(days=1))
+    snapshot = build_safety_window_snapshot(window_kind=kind, window_start_at=start_at)
+    return BotSafetyMetricWindow.objects.create(
+        window_id=f"{kind}:{start_at.strftime('%Y%m%dT%H%M%SZ')}",
+        kind=kind,
+        window_start_at=start_at,
+        window_end_at=end_at,
+        snapshot=snapshot,
+        snapshot_digest=_snapshot_digest(snapshot),
+        finalized_at=end_at + timedelta(minutes=5),
+    )
+
+
+@pytest.mark.django_db
+def test_planned_restart_resumed_early_exempts_in_fence_hourly_heartbeat_gap(monkeypatch) -> None:
+    from types import SimpleNamespace
+
+    from gameplay.services.virtual_player_core import runtime_routing
+
+    hour_start = datetime(2026, 7, 27, 11, 0, tzinfo=UTC)
+    hour_end = hour_start + timedelta(hours=1)
+    restart_started = hour_start + timedelta(minutes=40)
+    restart_ended = hour_start + timedelta(minutes=46)
+    state = _routing_state(hourly_cursor=hour_start)
+
+    clock = iter((restart_started, restart_ended))
+    monkeypatch.setattr(runtime_routing, "database_utc_now", lambda: next(clock))
+    monkeypatch.setattr(
+        "gameplay.services.virtual_player_core.safety_preflight.check_v2_development_write_preflight",
+        lambda **_kw: SimpleNamespace(allowed=True, reason=""),
+    )
+
+    paused = runtime_configs.prepare_virtual_player_planned_restart_operation(
+        expected_revision=state.revision,
+        apply=True,
+    ).snapshot
+    assert paused.last_planned_restart_started_at == restart_started
+    assert paused.last_planned_restart_ended_at is None
+
+    resumed = runtime_configs.transition_virtual_player_routing(
+        expected_revision=paused.revision,
+        bootstrap_mode=paused.bootstrap_mode,
+        maintenance_mode=runtime_configs.MaintenanceMode.V2_ACTIVE,
+        calibration_routes=(),
+        expected_maintenance_mode=runtime_configs.MaintenanceMode.V2_PAUSED,
+        expected_pause_reason=runtime_configs.PLANNED_RESTART_PAUSE_REASON,
+        resume_paused=True,
+    )
+    assert resumed.last_planned_restart_started_at == restart_started
+    assert resumed.last_planned_restart_ended_at == restart_ended
+
+    _seed_heartbeats(
+        start_at=hour_start,
+        end_at=hour_end,
+        skip_intervals=((restart_started, restart_ended + timedelta(minutes=1)),),
+    )
+    _finalized_window_from_events(kind="hourly", start_at=hour_start)
+
+    result = monitor_finalized_safety_windows(now=hour_end + timedelta(minutes=5), limit=1)
+    assert result.paused is False
+    assert result.decisions[0].should_pause is False
+    assert result.decisions[0].pause_reasons == ()
+    state.refresh_from_db()
+    assert state.maintenance_mode == BotRuntimeRoutingState.MaintenanceMode.V2_ACTIVE
+    assert state.last_hourly_safety_window_end_at == hour_end
+
+
+@pytest.mark.django_db
+def test_planned_restart_resumed_early_fails_closed_on_out_of_fence_outage() -> None:
+    hour_start = datetime(2026, 7, 27, 11, 0, tzinfo=UTC)
+    hour_end = hour_start + timedelta(hours=1)
+    restart_started = hour_start + timedelta(minutes=40)
+    restart_ended = hour_start + timedelta(minutes=46)
+    state = _routing_state(hourly_cursor=hour_start)
+    state.last_planned_restart_started_at = restart_started
+    state.last_planned_restart_ended_at = restart_ended
+    state.save(update_fields=["last_planned_restart_started_at", "last_planned_restart_ended_at", "updated_at"])
+
+    # 11:10..11:25 存在围栏外无故断档，同时 11:40..11:46 是计划重启；必须 fail-closed。
+    _seed_heartbeats(
+        start_at=hour_start,
+        end_at=hour_end,
+        skip_intervals=(
+            (hour_start + timedelta(minutes=10), hour_start + timedelta(minutes=25)),
+            (restart_started, restart_ended),
+        ),
+    )
+    _finalized_window_from_events(kind="hourly", start_at=hour_start)
+
+    result = monitor_finalized_safety_windows(now=hour_end + timedelta(minutes=5), limit=1)
+    assert result.paused is True
+    assert all(reason.startswith("heartbeat_incomplete:") for reason in result.decisions[0].pause_reasons)
+    state.refresh_from_db()
+    assert state.maintenance_mode == BotRuntimeRoutingState.MaintenanceMode.V2_PAUSED
+
+
+@pytest.mark.django_db
+def test_planned_restart_resumed_early_fails_closed_on_hard_violation_even_in_fence() -> None:
+    hour_start = datetime(2026, 7, 27, 11, 0, tzinfo=UTC)
+    hour_end = hour_start + timedelta(hours=1)
+    restart_started = hour_start + timedelta(minutes=40)
+    restart_ended = hour_start + timedelta(minutes=46)
+    state = _routing_state(hourly_cursor=hour_start)
+    state.last_planned_restart_started_at = restart_started
+    state.last_planned_restart_ended_at = restart_ended
+    state.save(update_fields=["last_planned_restart_started_at", "last_planned_restart_ended_at", "updated_at"])
+
+    _seed_heartbeats(
+        start_at=hour_start,
+        end_at=hour_end,
+        skip_intervals=((restart_started, restart_ended),),
+    )
+    BotSafetyMetricEvent.objects.create(
+        event_id="hard-violation-in-restart-hour",
+        metric_name=HARD_CONSTRAINT_METRIC,
+        occurred_at=hour_start + timedelta(minutes=5),
+        dimensions={"reason": "test_hard"},
+        value=Decimal("1"),
+        payload_digest=sha256(b"hard-violation-in-restart-hour").hexdigest(),
+    )
+    _finalized_window_from_events(kind="hourly", start_at=hour_start)
+
+    result = monitor_finalized_safety_windows(now=hour_end + timedelta(minutes=5), limit=1)
+    assert result.paused is True
+    assert "hard_constraint_violation" in result.decisions[0].pause_reasons
+    state.refresh_from_db()
+    assert state.maintenance_mode == BotRuntimeRoutingState.MaintenanceMode.V2_PAUSED
+
+
+@pytest.mark.django_db
+def test_daily_window_deduplicates_heartbeat_gap_with_audited_missing_hourly_slot() -> None:
+    from gameplay.models import BotSafetyDecisionAudit
+
+    day_start = datetime(2026, 7, 27, 0, 0, tzinfo=UTC)
+    day_end = day_start + timedelta(days=1)
+    missing_hour_start = day_start + timedelta(hours=9)
+    missing_hour_end = missing_hour_start + timedelta(hours=1)
+
+    _seed_heartbeats(
+        start_at=day_start,
+        end_at=day_end,
+        skip_intervals=((missing_hour_start, missing_hour_end),),
+        step_minutes=4,
+    )
+    for hour in range(24):
+        if hour == 9:
+            continue
+        _finalized_window_from_events(kind="hourly", start_at=day_start + timedelta(hours=hour))
+    _finalized_window_from_events(kind="daily", start_at=day_start)
+
+    BotSafetyDecisionAudit.objects.create(
+        window_id=f"hourly:{missing_hour_start.strftime('%Y%m%dT%H%M%SZ')}",
+        policy_version="test",
+        policy_mode="scoped",
+        reasons=[],
+        effective_pause=False,
+        scoped_pause=False,
+        previous_mode=BotRuntimeRoutingState.MaintenanceMode.V2_PAUSED,
+        resulting_mode=BotRuntimeRoutingState.MaintenanceMode.V2_PAUSED,
+        previous_reason=runtime_configs.PLANNED_RESTART_PAUSE_REASON,
+        resulting_reason=runtime_configs.PLANNED_RESTART_PAUSE_REASON,
+        previous_revision=1,
+        resulting_revision=2,
+    )
+    state = _routing_state(hourly_cursor=day_end, daily_cursor=day_start)
+
+    result = monitor_finalized_safety_windows(now=day_end + timedelta(minutes=5))
+    assert result.paused is False
+    assert [decision.window_kind for decision in result.decisions] == ["daily"]
+    assert result.decisions[0].pause_reasons == ()
+    state.refresh_from_db()
+    assert state.maintenance_mode == BotRuntimeRoutingState.MaintenanceMode.V2_ACTIVE
+    assert state.last_daily_safety_window_end_at == day_end
+
+
+@pytest.mark.django_db
+def test_daily_window_with_missing_hourly_slot_fails_closed_on_uncovered_gap_or_unaudited_slot() -> None:
+    from gameplay.models import BotSafetyDecisionAudit
+
+    day_start = datetime(2026, 7, 27, 0, 0, tzinfo=UTC)
+    day_end = day_start + timedelta(days=1)
+    missing_hour_start = day_start + timedelta(hours=9)
+    missing_hour_end = missing_hour_start + timedelta(hours=1)
+    # 14:56..15:04 跨整点 8 分钟断档：14:00 和 15:00 两个小时各自边界 <= 4 分钟都不报错，但在 daily 合并超标。
+    uncovered_start = day_start + timedelta(hours=14, minutes=56, seconds=1)
+    uncovered_end = day_start + timedelta(hours=15, minutes=4)
+
+    _seed_heartbeats(
+        start_at=day_start,
+        end_at=day_end,
+        skip_intervals=((missing_hour_start, missing_hour_end), (uncovered_start, uncovered_end)),
+        step_minutes=4,
+    )
+    for hour in range(24):
+        if hour == 9:
+            continue
+        _finalized_window_from_events(kind="hourly", start_at=day_start + timedelta(hours=hour))
+    _finalized_window_from_events(kind="daily", start_at=day_start)
+
+    BotSafetyDecisionAudit.objects.create(
+        window_id=f"hourly:{missing_hour_start.strftime('%Y%m%dT%H%M%SZ')}",
+        policy_version="test",
+        policy_mode="scoped",
+        reasons=[],
+        effective_pause=False,
+        scoped_pause=False,
+        previous_mode=BotRuntimeRoutingState.MaintenanceMode.V2_PAUSED,
+        resulting_mode=BotRuntimeRoutingState.MaintenanceMode.V2_PAUSED,
+        previous_reason=runtime_configs.PLANNED_RESTART_PAUSE_REASON,
+        resulting_reason=runtime_configs.PLANNED_RESTART_PAUSE_REASON,
+        previous_revision=1,
+        resulting_revision=2,
+    )
+    state = _routing_state(hourly_cursor=day_end, daily_cursor=day_start)
+
+    result = monitor_finalized_safety_windows(now=day_end + timedelta(minutes=5))
+    assert result.paused is True
+    assert all(reason.startswith("heartbeat_incomplete:") for reason in result.decisions[0].pause_reasons)
+    state.refresh_from_db()
+    assert state.maintenance_mode == BotRuntimeRoutingState.MaintenanceMode.V2_PAUSED
+
+
+@pytest.mark.django_db
+def test_daily_window_with_unaudited_missing_hourly_slot_fails_closed() -> None:
+    day_start = datetime(2026, 7, 27, 0, 0, tzinfo=UTC)
+    day_end = day_start + timedelta(days=1)
+    missing_hour_start = day_start + timedelta(hours=9)
+    missing_hour_end = missing_hour_start + timedelta(hours=1)
+
+    _seed_heartbeats(
+        start_at=day_start,
+        end_at=day_end,
+        skip_intervals=((missing_hour_start, missing_hour_end),),
+        step_minutes=4,
+    )
+    for hour in range(24):
+        if hour == 9:
+            continue
+        _finalized_window_from_events(kind="hourly", start_at=day_start + timedelta(hours=hour))
+    _finalized_window_from_events(kind="daily", start_at=day_start)
+    # 未写入缺失小时的 BotSafetyDecisionAudit 记录：即使游标已越过，仍须 fail-closed。
+    state = _routing_state(hourly_cursor=day_end, daily_cursor=day_start)
+
+    result = monitor_finalized_safety_windows(now=day_end + timedelta(minutes=5))
+    assert result.paused is True
+    assert all(reason.startswith("heartbeat_incomplete:") for reason in result.decisions[0].pause_reasons)
+    state.refresh_from_db()
+    assert state.maintenance_mode == BotRuntimeRoutingState.MaintenanceMode.V2_PAUSED
+
+
+@pytest.mark.django_db
+def test_planned_restart_gap_never_skips_post_gap_hard_violation_or_exempts_unrelated_outage() -> None:
+    # 场景 1：10:00..11:00 因计划重启缺失，11:00..12:00 已定稿但含硬约束违规 -> 绝不可因重启围栏跳过违规窗口
+    hour_10 = datetime(2026, 7, 27, 10, 0, tzinfo=UTC)
+    hour_11 = hour_10 + timedelta(hours=1)
+    hour_12 = hour_11 + timedelta(hours=1)
+    state = _routing_state(hourly_cursor=hour_10)
+    state.last_planned_restart_started_at = hour_10 + timedelta(minutes=20)
+    state.last_planned_restart_ended_at = hour_10 + timedelta(minutes=40)
+    state.save(update_fields=["last_planned_restart_started_at", "last_planned_restart_ended_at", "updated_at"])
+
+    _window(start_at=hour_11, metrics={"hard_constraint_violation_count": 1})
+
+    result = monitor_finalized_safety_windows(now=hour_12 + timedelta(minutes=5), limit=4)
+    assert len(result.decisions) == 2
+    assert result.decisions[0].window_id == "hourly:20260727T100000Z"
+    assert result.decisions[0].should_pause is False
+    assert result.decisions[1].window_id == "hourly:20260727T110000Z"
+    assert result.decisions[1].should_pause is True
+    assert "hard_constraint_violation" in result.decisions[1].pause_reasons
+    assert result.paused is True
+
+    # 场景 2：08:00..13:00 缺失 5 小时，而 12:05..12:07 仅有 2 分钟计划重启 -> 必须在首段无关缺口 08:00..09:00 立刻 fail-closed
+    hour_08 = datetime(2026, 7, 28, 8, 0, tzinfo=UTC)
+    hour_12_b = datetime(2026, 7, 28, 12, 0, tzinfo=UTC)
+    hour_13_b = hour_12_b + timedelta(hours=1)
+    state.maintenance_mode = BotRuntimeRoutingState.MaintenanceMode.V2_ACTIVE
+    state.pause_reason = ""
+    state.last_hourly_safety_window_end_at = hour_08
+    state.last_planned_restart_started_at = hour_12_b + timedelta(minutes=5)
+    state.last_planned_restart_ended_at = hour_12_b + timedelta(minutes=7)
+    state.save(
+        update_fields=[
+            "maintenance_mode",
+            "pause_reason",
+            "last_hourly_safety_window_end_at",
+            "last_planned_restart_started_at",
+            "last_planned_restart_ended_at",
+            "updated_at",
+        ]
+    )
+
+    outage_res = monitor_finalized_safety_windows(now=hour_13_b + timedelta(minutes=5), limit=6)
+    assert outage_res.paused is True
+    assert outage_res.decisions[0].window_id == "hourly:20260728T080000Z"
+    assert outage_res.decisions[0].pause_reasons == ("missing_finalized_hourly_window",)
+
+
+@pytest.mark.django_db
+def test_hard_violation_during_planned_restart_closes_restart_window_end() -> None:
+    hour_start = datetime(2026, 7, 29, 10, 0, tzinfo=UTC)
+    restart_started = hour_start + timedelta(minutes=10)
+    state = _routing_state(hourly_cursor=hour_start)
+    state.maintenance_mode = BotRuntimeRoutingState.MaintenanceMode.V2_PAUSED
+    state.pause_reason = runtime_configs.PLANNED_RESTART_PAUSE_REASON
+    state.paused_from_maintenance_mode = BotRuntimeRoutingState.MaintenanceMode.V2_ACTIVE
+    state.last_planned_restart_started_at = restart_started
+    state.last_planned_restart_ended_at = None
+    state.save(
+        update_fields=[
+            "maintenance_mode",
+            "pause_reason",
+            "paused_from_maintenance_mode",
+            "last_planned_restart_started_at",
+            "last_planned_restart_ended_at",
+            "updated_at",
+        ]
+    )
+    window = _window(start_at=hour_start, metrics={"hard_constraint_violation_count": 1})
+
+    result = monitor_finalized_safety_windows(now=window.window_end_at + timedelta(minutes=5), limit=1)
+    assert result.paused is True
+    state.refresh_from_db()
+    assert state.pause_reason == "hard_constraint_violation"
+    assert state.last_planned_restart_ended_at is not None
+    assert state.last_planned_restart_ended_at >= restart_started

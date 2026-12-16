@@ -310,7 +310,7 @@ def test_prod_env_example_matches_8gb_memory_and_queue_baseline() -> None:
     assert values["DJANGO_DB_CONN_MAX_AGE"] == "60"
     assert values["DJANGO_DB_CONN_HEALTH_CHECKS"] == "1"
     assert values["DJANGO_ONLINE_PRESENCE_FAILURE_COOLDOWN_SECONDS"] == "30"
-    assert values["DJANGO_RESOURCE_SYNC_TASK_MIN_INTERVAL_SECONDS"] == "300"
+    assert values["DJANGO_RESOURCE_SYNC_TASK_MIN_INTERVAL_SECONDS"] == "900"
     assert values["DJANGO_CLEANUP_BATTLE_REPORT_BATCH_SIZE"] == "50"
     assert values["DJANGO_RESOURCE_EVENT_RETENTION_DAYS"] == "7"
     assert values["DJANGO_BATTLE_REPORT_RETENTION_DAYS"] == "7"

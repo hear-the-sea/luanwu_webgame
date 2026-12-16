@@ -1,0 +1,44 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="format-detection" content="telephone=no, email=no, address=no">
+    <title>页面状态已过期 - 春秋乱世庄园主</title>
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    <link rel="stylesheet" href="{% static 'css/tailwind.css' %}">
+</head>
+
+<body>
+    <div class="game-container">
+        <header class="game-header"></header>
+        <div id="page-shell" class="simple-layout">
+            <main class="content-area content-area--guest">
+                <section class="tw-auth-card" aria-labelledby="csrf-failure-title">
+                    <h2 id="csrf-failure-title">{% if is_login_page %}登录页面已过期{% else %}页面状态已过期{% endif %}</h2>
+                    {% if is_login_page %}
+                        <p class="!mt-0">当前登录表单的安全校验已失效，常见于停留时间过久、多窗口切换或重复点击登录。</p>
+                    {% else %}
+                        <p class="!mt-0">当前页面的安全校验已失效，常见于页面停留过久、切换账号或重复提交。</p>
+                    {% endif %}
+                    {% if no_cookie %}
+                        <p>检测到浏览器未携带安全会话凭证，请确认未禁用本站浏览器存储后重试。</p>
+                    {% endif %}
+                    {% if debug and reason %}
+                        <p class="text-sm">{{ reason }}</p>
+                    {% endif %}
+                    <div class="mt-6 flex flex-col gap-3">
+                        <a href="{{ retry_url }}" class="tw-btn-primary w-full">{% if is_login_page %}重新打开登录页{% else %}返回并刷新页面{% endif %}</a>
+                        {% if not is_login_page and retry_url != home_url %}
+                            <a href="{{ home_url }}" class="tw-btn-secondary w-full">返回首页</a>
+                        {% endif %}
+                    </div>
+                </section>
+            </main>
+        </div>
+    </div>
+</body>
+
+</html>

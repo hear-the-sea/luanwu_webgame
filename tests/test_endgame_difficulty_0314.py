@@ -32,10 +32,12 @@ def test_0314_yaml_matches_migration_updates_and_preserves_five_element_closure(
     assert set(migration_0314.MISSION_UPDATES) == set(migration_0314.PREVIOUS_MISSION_UPDATES)
     assert len(migration_0314.MISSION_UPDATES) == 7
 
+    migration_0375 = import_module("gameplay.migrations.0375_rebalance_personal_guild_missions")
     for key, updates in migration_0314.MISSION_UPDATES.items():
         mission = missions[key]
+        overrides = migration_0375.MISSION_UPDATES.get(key, {})
         for field, expected in updates.items():
-            assert mission[field] == expected
+            assert mission[field] == overrides.get(field, expected)
 
     assert "封榜天门之后" not in missions["zhuolu_zhongyuan"]["description"]
 
@@ -154,14 +156,18 @@ def test_realistic_rating_profiles_follow_green_blue_purple_and_max_three_orange
     p11_by_rarity = {rarity: cnt for rarity, cnt, _gear in specs[-1].roster}
     assert p11_by_rarity == {"orange": 3, "purple": 17}
 
-    # 终局 6 关难度严格递增，华山论剑低于封榜天门无倒挂
+    # 终局 5 关难度严格递增，华山论剑低于封榜天门无倒挂；帮会个人任务在 0375 回调至常规初/中/高级梯度
     ratings = json.loads((DATA / "mission_difficulty_ratings.json").read_text(encoding="utf-8"))["ratings"]
     assert (
         ratings["zhanlong_changban_duanqiao"]["value"]
         < ratings["huashan_lunjian_advanced"]["value"]
         < ratings["fengbang_tianmen"]["value"]
-        < ratings["guild_personal_yanziwu_secret_letter"]["value"]
         < ratings["baimenlou_mingyun_jueze"]["value"]
         < ratings["zhanlong_wuhu_shizhen"]["value"]
         < ratings["kunlun_fengtian_tan"]["value"]
+    )
+    assert (
+        ratings["guild_personal_zhenlong_qipu"]["value"]
+        < ratings["guild_personal_shaolin_night_shadow"]["value"]
+        < ratings["guild_personal_yanziwu_secret_letter"]["value"]
     )

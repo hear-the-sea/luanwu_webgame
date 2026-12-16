@@ -129,6 +129,7 @@
 .research-details .research-cost-insufficient { color: var(--text-highlight); }
 .research-remaining dd { color: var(--research-active); }
 .research-actions { margin-top: 1rem; }
+.research-actions--upgrading { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .55rem; }
 .research-actions button { width: 100%; min-height: 44px; }
 .research-actions button:disabled { opacity: .7; cursor: default; }
 .research-page :is(a, button):focus-visible { outline: 2px solid var(--border-primary); outline-offset: 3px; }

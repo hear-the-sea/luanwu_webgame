@@ -219,8 +219,18 @@ def claim_work_reward_view(request: HttpRequest, pk: int) -> HttpResponse:
     try:
         reward = claim_work_reward_with_refresh(manor=manor, assignment=assignment)
         chest_name = reward.get("item_name")
-        chest_text = f"，获得{chest_name} ×1" if chest_name else ""
-        messages.success(request, f"{assignment.guest.display_name} 完成打工，获得银两 {reward['silver']}{chest_text}")
+        chest_quantity = max(1, int(reward.get("item_quantity") or 1))
+        chest_text = f"，获得{chest_name} ×{chest_quantity}" if chest_name else ""
+        bonus_notes: list[str] = []
+        if reward.get("silver_bonus_applied"):
+            bonus_notes.append("招财进宝：银两 +50%")
+        if reward.get("extra_chest_triggered"):
+            bonus_notes.append("福匣添喜：额外获得 1 个打工宝箱")
+        bonus_suffix = f"（{'；'.join(bonus_notes)}）" if bonus_notes else ""
+        messages.success(
+            request,
+            f"{assignment.guest.display_name} 完成打工，获得银两 {reward['silver']}{chest_text}{bonus_suffix}",
+        )
     except GameError as exc:
         _handle_known_work_error(request, exc)
     except DatabaseError as exc:

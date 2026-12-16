@@ -26,10 +26,10 @@ heroes:
     - 4
     - 7
     attribute_weights:
-      force: 30
-      intellect: 20
-      defense: 25
-      agility: 25
+      force: 34
+      intellect: 14
+      defense: 26
+      agility: 26
   - key: hero_nalan_minghui
     name: 纳兰明慧
     avatar: monkey/其他随机角色/文164_女.png
@@ -71,10 +71,10 @@ heroes:
     - 4
     - 7
     attribute_weights:
-      force: 20
-      intellect: 40
-      defense: 20
-      agility: 20
+      force: 13
+      intellect: 44
+      defense: 24
+      agility: 19
   - key: hero_liu_yufang
     name: 刘郁芳
     avatar: monkey_wu_female3.png
@@ -116,10 +116,10 @@ heroes:
     - 4
     - 7
     attribute_weights:
-      force: 35
-      intellect: 20
-      defense: 25
-      agility: 20
+      force: 39
+      intellect: 14
+      defense: 26
+      agility: 21
   - key: hero_murong_xuanji
     name: 慕容璇玑
     avatar: monkey/其他随机角色/文165_女.png
@@ -146,10 +146,10 @@ heroes:
     - 4
     - 7
     attribute_weights:
-      force: 30
-      intellect: 20
-      defense: 20
-      agility: 30
+      force: 33
+      intellect: 14
+      defense: 21
+      agility: 32
   - key: hero_liangyshen_0122
     name: 江南
     avatar: monkey/其他随机角色/文149_男.png
@@ -161,10 +161,10 @@ heroes:
     - 4
     - 7
     attribute_weights:
-      force: 16
-      intellect: 44
-      defense: 16
-      agility: 24
+      force: 12
+      intellect: 46
+      defense: 17
+      agility: 25
   - key: hero_liangyshen_0123
     name: 邹绛霞
     avatar: monkey_wu_female3.png
@@ -176,10 +176,10 @@ heroes:
     - 4
     - 7
     attribute_weights:
-      force: 32
-      intellect: 20
-      defense: 22
-      agility: 26
+      force: 36
+      intellect: 14
+      defense: 23
+      agility: 27
   - key: hero_liangyshen_0124
     name: 李沁梅
     avatar: monkey/其他随机角色/武083_女_.png
@@ -191,10 +191,10 @@ heroes:
     - 4
     - 7
     attribute_weights:
-      force: 28
-      intellect: 20
-      defense: 18
-      agility: 34
+      force: 30
+      intellect: 14
+      defense: 19
+      agility: 37
   - key: hero_liangyshen_0125
     name: 钟展
     avatar: pig/武021.png
@@ -206,10 +206,10 @@ heroes:
     - 4
     - 7
     attribute_weights:
-      force: 34
-      intellect: 22
-      defense: 24
-      agility: 20
+      force: 40
+      intellect: 14
+      defense: 25
+      agility: 21
   - key: hero_liangyshen_0126
     name: 姬晓风
     avatar: monkey/其他随机角色/文142_男.png
@@ -221,10 +221,10 @@ heroes:
     - 4
     - 7
     attribute_weights:
-      force: 18
-      intellect: 36
+      force: 15
+      intellect: 37
       defense: 10
-      agility: 36
+      agility: 38
   - key: hero_liangyshen_0127
     name: 曹锦儿
     avatar: monkey_wu_female6.png
@@ -236,10 +236,10 @@ heroes:
     - 3
     - 6
     attribute_weights:
-      force: 28
-      intellect: 22
-      defense: 20
-      agility: 30
+      force: 32
+      intellect: 14
+      defense: 21
+      agility: 33
   - key: hero_liangyshen_0128
     name: 西门牧野
     avatar: pig/武055.png
@@ -251,10 +251,10 @@ heroes:
     - 4
     - 7
     attribute_weights:
-      force: 40
-      intellect: 18
-      defense: 26
-      agility: 16
+      force: 42
+      intellect: 14
+      defense: 27
+      agility: 17
   - key: hero_liangyshen_0129
     name: 唐努珠穆
     avatar: monkey_wen_male4.png
@@ -266,10 +266,10 @@ heroes:
     - 3
     - 7
     attribute_weights:
-      force: 22
-      intellect: 38
-      defense: 20
-      agility: 20
+      force: 14
+      intellect: 42
+      defense: 22
+      agility: 22
   - key: hero_liangyshen_0130
     name: 毒龙尊者
     avatar: monkey/其他随机角色/武114_男.png
@@ -281,10 +281,10 @@ heroes:
     - 4
     - 7
     attribute_weights:
-      force: 42
-      intellect: 24
-      defense: 18
-      agility: 16
+      force: 46
+      intellect: 14
+      defense: 21
+      agility: 19
   - key: hero_liangyshen_0131
     name: 铁珊瑚
     avatar: monkey/其他随机角色/武128_女.png
@@ -296,10 +296,10 @@ heroes:
     - 4
     - 7
     attribute_weights:
-      force: 32
-      intellect: 16
-      defense: 18
-      agility: 34
+      force: 33
+      intellect: 13
+      defense: 19
+      agility: 35
   - key: hero_liangyshen_0132
     name: 铁飞龙
     avatar: pig/武056.png
@@ -311,10 +311,10 @@ heroes:
     - 4
     - 7
     attribute_weights:
-      force: 38
-      intellect: 16
-      defense: 30
-      agility: 16
+      force: 40
+      intellect: 12
+      defense: 31
+      agility: 17
   - key: hero_liangyshen_0133
     name: 红花鬼母
     avatar: monkey_wu_female6.png
@@ -326,10 +326,10 @@ heroes:
     - 4
     - 7
     attribute_weights:
-      force: 36
-      intellect: 18
-      defense: 18
-      agility: 28
+      force: 38
+      intellect: 13
+      defense: 19
+      agility: 30
   - key: hero_liangyshen_0134
     name: 金独异
     avatar: pig/武065.png
@@ -341,10 +341,10 @@ heroes:
     - 4
     - 7
     attribute_weights:
-      force: 38
-      intellect: 20
-      defense: 22
-      agility: 20
+      force: 41
+      intellect: 14
+      defense: 23
+      agility: 22
   - key: hero_liangyshen_0135
     name: 耿绍南
     avatar: pig/武026.png
@@ -356,10 +356,10 @@ heroes:
     - 3
     - 6
     attribute_weights:
-      force: 32
-      intellect: 24
-      defense: 20
-      agility: 24
+      force: 37
+      intellect: 15
+      defense: 22
+      agility: 26
   - key: hero_liangyshen_0136
     name: 白敏
     avatar: monkey/其他随机角色/文126_男.png
@@ -371,10 +371,10 @@ heroes:
     - 3
     - 6
     attribute_weights:
-      force: 22
-      intellect: 36
-      defense: 24
-      agility: 18
+      force: 13
+      intellect: 40
+      defense: 27
+      agility: 20
   - key: hero_liangyshen_0137
     name: 多格多
     avatar: monkey/其他随机角色/文106_男.png
@@ -386,10 +386,10 @@ heroes:
     - 4
     - 7
     attribute_weights:
-      force: 18
-      intellect: 46
-      defense: 22
-      agility: 14
+      force: 12
+      intellect: 50
+      defense: 23
+      agility: 15
   - key: hero_liangyshen_0138
     name: 刘精一
     avatar: pig/武085.png
@@ -401,10 +401,10 @@ heroes:
     - 4
     - 7
     attribute_weights:
-      force: 36
-      intellect: 20
-      defense: 28
-      agility: 16
+      force: 39
+      intellect: 14
+      defense: 30
+      agility: 17
   - key: hero_liangyshen_0139
     name: 武元英
     avatar: monkey/其他随机角色/武117_男.png
@@ -416,10 +416,10 @@ heroes:
     - 4
     - 7
     attribute_weights:
-      force: 38
-      intellect: 16
-      defense: 26
-      agility: 20
+      force: 39
+      intellect: 12
+      defense: 28
+      agility: 21
   - key: hero_liangyshen_0140
     name: 张风府
     avatar: monkey/其他随机角色/文114_男.png
@@ -431,10 +431,10 @@ heroes:
     - 4
     - 7
     attribute_weights:
-      force: 20
-      intellect: 46
-      defense: 20
-      agility: 14
+      force: 10
+      intellect: 50
+      defense: 23
+      agility: 17
   - key: hero_liangyshen_0141
     name: 周山民
     avatar: pig/武049.png
@@ -461,10 +461,10 @@ heroes:
     - 4
     - 7
     attribute_weights:
-      force: 30
-      intellect: 20
-      defense: 18
-      agility: 32
+      force: 33
+      intellect: 14
+      defense: 19
+      agility: 34
   - key: hero_liangyshen_0143
     name: 毕道凡
     avatar: monkey/其他随机角色/文108_男.png
@@ -476,10 +476,10 @@ heroes:
     - 4
     - 7
     attribute_weights:
-      force: 26
-      intellect: 42
-      defense: 16
-      agility: 16
+      force: 15
+      intellect: 47
+      defense: 19
+      agility: 19
   - key: hero_liangyshen_0144
     name: 石英
     avatar: pig/武021.png
@@ -491,10 +491,10 @@ heroes:
     - 4
     - 7
     attribute_weights:
-      force: 38
-      intellect: 18
-      defense: 28
-      agility: 16
+      force: 40
+      intellect: 12
+      defense: 30
+      agility: 18
   - key: hero_liangyshen_0145
     name: 铁镜心
     avatar: monkey/其他随机角色/文114_男.png
@@ -506,10 +506,10 @@ heroes:
     - 4
     - 7
     attribute_weights:
-      force: 22
-      intellect: 44
-      defense: 18
-      agility: 16
+      force: 15
+      intellect: 49
+      defense: 19
+      agility: 17
   - key: hero_liangyshen_0146
     name: 叶成林
     avatar: pig/武023.png
@@ -521,10 +521,10 @@ heroes:
     - 4
     - 7
     attribute_weights:
-      force: 36
-      intellect: 20
-      defense: 22
-      agility: 22
+      force: 39
+      intellect: 14
+      defense: 24
+      agility: 23
   - key: hero_liangyshen_0147
     name: 王燕羽
     avatar: monkey_wu_female6.png
@@ -536,10 +536,10 @@ heroes:
     - 4
     - 7
     attribute_weights:
-      force: 30
-      intellect: 24
-      defense: 18
-      agility: 28
+      force: 34
+      intellect: 14
+      defense: 21
+      agility: 31
   - key: hero_liangyshen_0148
     name: 王龙客
     avatar: monkey/其他随机角色/文149_男.png
@@ -551,10 +551,10 @@ heroes:
     - 4
     - 7
     attribute_weights:
-      force: 24
-      intellect: 44
-      defense: 16
-      agility: 16
+      force: 15
+      intellect: 49
+      defense: 17
+      agility: 19
   - key: hero_liangyshen_0149
     name: 韩芷芬
     avatar: monkey_wen_female2.png
@@ -581,10 +581,10 @@ heroes:
     - 4
     - 7
     attribute_weights:
-      force: 42
-      intellect: 18
-      defense: 24
-      agility: 16
+      force: 44
+      intellect: 13
+      defense: 28
+      agility: 15
   blue:
   - key: hero_shangguan_tianye
     name: 上官天野
@@ -597,10 +597,10 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 35
-      intellect: 20
-      defense: 20
-      agility: 25
+      force: 39
+      intellect: 14
+      defense: 21
+      agility: 26
   - key: hero_qiuran_ke
     name: 虬髯客
     avatar: pig/武028.png
@@ -627,10 +627,10 @@ heroes:
     - 6
     - 9
     attribute_weights:
-      force: 30
-      intellect: 20
-      defense: 20
-      agility: 30
+      force: 33
+      intellect: 14
+      defense: 22
+      agility: 31
   - key: hero_yun_lei
     name: 云蕾
     avatar: monkey_wen_female9.png
@@ -642,10 +642,10 @@ heroes:
     - 6
     - 9
     attribute_weights:
-      force: 20
-      intellect: 30
-      defense: 20
-      agility: 30
+      force: 14
+      intellect: 33
+      defense: 21
+      agility: 32
   - key: hero_tang_xiaolan
     name: 唐晓澜
     avatar: pig/武085.png
@@ -657,10 +657,10 @@ heroes:
     - 6
     - 9
     attribute_weights:
-      force: 30
-      intellect: 25
-      defense: 25
-      agility: 20
+      force: 35
+      intellect: 15
+      defense: 29
+      agility: 21
   - key: hero_ling_weifeng
     name: 凌未风
     avatar: pig/武072.png
@@ -672,10 +672,10 @@ heroes:
     - 6
     - 9
     attribute_weights:
-      force: 30
-      intellect: 25
-      defense: 25
-      agility: 20
+      force: 35
+      intellect: 15
+      defense: 28
+      agility: 22
   - key: hero_gui_zhongming
     name: 桂仲明
     avatar: monkey/其他随机角色/武111_男.png
@@ -702,10 +702,10 @@ heroes:
     - 6
     - 9
     attribute_weights:
-      force: 30
-      intellect: 20
-      defense: 20
-      agility: 30
+      force: 33
+      intellect: 14
+      defense: 21
+      agility: 32
   - key: hero_yang_yuncong
     name: 杨云骢
     avatar: monkey/其他随机角色/武066_男_.png
@@ -717,10 +717,10 @@ heroes:
     - 6
     - 9
     attribute_weights:
-      force: 35
-      intellect: 20
-      defense: 20
-      agility: 25
+      force: 38
+      intellect: 14
+      defense: 22
+      agility: 26
   - key: hero_yue_mingke
     name: 岳鸣珂
     avatar: pig/武082.png
@@ -732,10 +732,10 @@ heroes:
     - 6
     - 9
     attribute_weights:
-      force: 35
-      intellect: 20
-      defense: 25
-      agility: 20
+      force: 39
+      intellect: 14
+      defense: 26
+      agility: 21
   - key: hero_yi_lanzhu
     name: 易兰珠
     avatar: monkey_wu_female2.png
@@ -747,10 +747,10 @@ heroes:
     - 6
     - 9
     attribute_weights:
-      force: 30
-      intellect: 20
-      defense: 20
-      agility: 30
+      force: 33
+      intellect: 14
+      defense: 21
+      agility: 32
   - key: hero_jin_zhuliu
     name: 金逐流
     avatar: monkey/其他随机角色/武064_男_.png
@@ -777,10 +777,10 @@ heroes:
     - 6
     - 9
     attribute_weights:
-      force: 30
-      intellect: 25
-      defense: 20
-      agility: 25
+      force: 35
+      intellect: 14
+      defense: 22
+      agility: 29
   - key: hero_tie_mole
     name: 铁摩勒
     avatar: pig/武091.png
@@ -807,10 +807,10 @@ heroes:
     - 6
     - 9
     attribute_weights:
-      force: 32
-      intellect: 26
-      defense: 20
-      agility: 22
+      force: 38
+      intellect: 14
+      defense: 24
+      agility: 24
   - key: hero_liangyshen_0107
     name: 冯琳
     avatar: monkey_wu_female.png
@@ -822,10 +822,10 @@ heroes:
     - 6
     - 9
     attribute_weights:
-      force: 34
-      intellect: 16
+      force: 36
+      intellect: 13
       defense: 18
-      agility: 32
+      agility: 33
   - key: hero_liangyshen_0108
     name: 于承珠
     avatar: monkey_wu_female6.png
@@ -837,10 +837,10 @@ heroes:
     - 6
     - 9
     attribute_weights:
-      force: 30
-      intellect: 24
-      defense: 16
-      agility: 30
+      force: 33
+      intellect: 15
+      defense: 19
+      agility: 33
   - key: hero_liangyshen_0109
     name: 桂华生
     avatar: pig/武077.png
@@ -852,10 +852,10 @@ heroes:
     - 6
     - 9
     attribute_weights:
-      force: 40
-      intellect: 22
-      defense: 20
-      agility: 18
+      force: 44
+      intellect: 14
+      defense: 22
+      agility: 20
   - key: hero_liangyshen_0110
     name: 江海天
     avatar: pig/武076.png
@@ -867,10 +867,10 @@ heroes:
     - 6
     - 9
     attribute_weights:
-      force: 38
-      intellect: 20
-      defense: 24
-      agility: 18
+      force: 42
+      intellect: 14
+      defense: 25
+      agility: 19
   - key: hero_liangyshen_0111
     name: 谷中莲
     avatar: monkey_wu_female.png
@@ -882,10 +882,10 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 30
-      intellect: 24
-      defense: 20
-      agility: 26
+      force: 35
+      intellect: 14
+      defense: 23
+      agility: 28
   - key: hero_liangyshen_0112
     name: 厉南星
     avatar: monkey_wu_male13.png
@@ -897,10 +897,10 @@ heroes:
     - 6
     - 9
     attribute_weights:
-      force: 38
-      intellect: 16
+      force: 40
+      intellect: 13
       defense: 16
-      agility: 30
+      agility: 31
   - key: hero_liangyshen_0113
     name: 史红英
     avatar: monkey_wu_female2.png
@@ -912,10 +912,10 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 32
-      intellect: 22
-      defense: 20
-      agility: 26
+      force: 37
+      intellect: 14
+      defense: 21
+      agility: 28
   - key: hero_liangyshen_0114
     name: 陈天宇
     avatar: monkey/其他随机角色/武066_男_.png
@@ -927,10 +927,10 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 34
-      intellect: 22
-      defense: 24
-      agility: 20
+      force: 38
+      intellect: 14
+      defense: 26
+      agility: 22
   - key: hero_liangyshen_0115
     name: 段珪璋
     avatar: monkey/其他随机角色/武066_男_.png
@@ -942,10 +942,10 @@ heroes:
     - 6
     - 9
     attribute_weights:
-      force: 40
-      intellect: 22
-      defense: 22
-      agility: 16
+      force: 44
+      intellect: 12
+      defense: 24
+      agility: 20
   - key: hero_liangyshen_0116
     name: 夏凌霜
     avatar: monkey_wu_female5.png
@@ -957,10 +957,10 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 28
-      intellect: 24
-      defense: 16
-      agility: 32
+      force: 33
+      intellect: 14
+      defense: 17
+      agility: 36
   - key: hero_liangyshen_0117
     name: 空空儿
     avatar: duck_wu_male1.png
@@ -972,10 +972,10 @@ heroes:
     - 6
     - 9
     attribute_weights:
-      force: 34
-      intellect: 20
-      defense: 12
-      agility: 34
+      force: 36
+      intellect: 14
+      defense: 13
+      agility: 37
   - key: hero_liangyshen_0118
     name: 精精儿
     avatar: pig/武015.png
@@ -987,10 +987,10 @@ heroes:
     - 6
     - 9
     attribute_weights:
-      force: 36
-      intellect: 16
+      force: 38
+      intellect: 13
       defense: 14
-      agility: 34
+      agility: 35
   - key: hero_liangyshen_0119
     name: 冒浣莲
     avatar: monkey/其他随机角色/文167_女.png
@@ -1017,10 +1017,10 @@ heroes:
     - 6
     - 9
     attribute_weights:
-      force: 38
-      intellect: 18
-      defense: 18
-      agility: 26
+      force: 40
+      intellect: 13
+      defense: 20
+      agility: 27
   - key: hero_liangyshen_0121
     name: 史若梅
     avatar: monkey_wu_female5.png
@@ -1032,10 +1032,10 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 30
-      intellect: 24
-      defense: 16
-      agility: 30
+      force: 35
+      intellect: 14
+      defense: 18
+      agility: 33
   - key: hero_fei_hongjin
     name: 飞红巾
     avatar: monkey_wu_female6.png
@@ -1047,10 +1047,10 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 25
-      intellect: 20
-      defense: 15
-      agility: 40
+      force: 28
+      intellect: 14
+      defense: 16
+      agility: 42
   - key: hero_hongxian_nv
     name: 红线女
     avatar: monkey/其他随机角色/文169_女.png
@@ -1077,10 +1077,10 @@ heroes:
     - 6
     - 9
     attribute_weights:
-      force: 25
-      intellect: 20
-      defense: 10
-      agility: 45
+      force: 28
+      intellect: 14
+      defense: 11
+      agility: 47
   - key: hero_liangyshen_0101
     name: 唐经天
     avatar: pig/武085.png
@@ -1092,10 +1092,10 @@ heroes:
     - 6
     - 9
     attribute_weights:
-      force: 36
-      intellect: 26
-      defense: 20
-      agility: 18
+      force: 40
+      intellect: 15
+      defense: 25
+      agility: 20
   - key: hero_liangyshen_0102
     name: 桂冰娥
     avatar: monkey_wu_female2.png
@@ -1107,10 +1107,10 @@ heroes:
     - 6
     - 9
     attribute_weights:
-      force: 32
-      intellect: 24
-      defense: 16
-      agility: 28
+      force: 36
+      intellect: 14
+      defense: 17
+      agility: 33
   - key: hero_liangyshen_0105
     name: 凌云凤
     avatar: monkey_wu_female3.png
@@ -1122,10 +1122,10 @@ heroes:
     - 6
     - 9
     attribute_weights:
-      force: 36
-      intellect: 18
-      defense: 18
-      agility: 28
+      force: 39
+      intellect: 13
+      defense: 19
+      agility: 29
   purple:
   - key: hero_jin_shiyi
     name: 金世遗
@@ -1183,9 +1183,9 @@ heroes:
     - 7
     - 11
     attribute_weights:
-      force: 30
-      intellect: 20
-      defense: 15
+      force: 35
+      intellect: 14
+      defense: 16
       agility: 35
   - key: hero_liangyshen_0103
     name: 乔北溟
@@ -1198,10 +1198,10 @@ heroes:
     - 7
     - 11
     attribute_weights:
-      force: 44
-      intellect: 22
-      defense: 18
-      agility: 16
+      force: 46
+      intellect: 16
+      defense: 20
+      agility: 18
   - key: hero_liangyshen_0104
     name: 孟神通
     avatar: pig/武047.png
@@ -1213,10 +1213,10 @@ heroes:
     - 7
     - 11
     attribute_weights:
-      force: 42
-      intellect: 24
-      defense: 20
-      agility: 14
+      force: 44
+      intellect: 18
+      defense: 22
+      agility: 16
   - key: hero_lv_siniang
     name: 吕四娘
     avatar: monkey_wu_female.png

@@ -51,3 +51,27 @@
 .tw-player-choice-biography {
   margin-top: 0.625rem;
 }
+
+.tw-lamp-dialogue {
+  margin-bottom: 0.875rem;
+  padding: 0.75rem 0.875rem;
+  border: 1px solid rgba(201, 155, 68, 0.35);
+  border-radius: 0.5rem;
+  background: rgba(218, 165, 32, 0.08);
+  font-size: 0.925rem;
+  line-height: 1.75;
+}
+
+.tw-lamp-choice-option {
+  align-items: center;
+}
+
+.tw-lamp-choice-option input {
+  margin-top: 0;
+}
+
+.tw-lamp-option-title {
+  display: block;
+  font-size: 0.95rem;
+  line-height: 1.5;
+}

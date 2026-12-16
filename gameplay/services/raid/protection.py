@@ -37,9 +37,15 @@ def activate_peace_shield(manor: Manor, duration_seconds: int) -> None:
         if manor.guests.filter(template__key=WORLD_UNIQUE_LUBU_TEMPLATE_KEY).exists():
             raise PeaceShieldUnavailableError("world_unique_lubu")
 
-        # 检查是否有出征中的队伍
+        # 检查是否有出征中的队伍或侦察探子
         active_raids = get_active_raid_count(manor)
         if active_raids > 0:
+            raise PeaceShieldUnavailableError("active_raids")
+
+        from ...models import ScoutRecord
+        from ..expedition_limits import ACTIVE_SCOUT_STATUSES
+
+        if ScoutRecord.objects.filter(attacker=manor, status__in=ACTIVE_SCOUT_STATUSES).exists():
             raise PeaceShieldUnavailableError("active_raids")
 
         # 检查是否有敌军来袭

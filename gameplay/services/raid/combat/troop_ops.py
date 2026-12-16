@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+from contextlib import nullcontext
 from datetime import datetime
 from typing import Any, Dict
 
@@ -51,11 +52,15 @@ def _bulk_create_troops_with_fallback(to_create: list[PlayerTroop], now: datetim
         if updated:
             continue
         try:
-            PlayerTroop.objects.create(
-                manor=pt.manor,
-                troop_template=pt.troop_template,
-                count=pt.count,
+            use_savepoint = (
+                getattr(PlayerTroop, "_meta", None) is not None and transaction.get_connection().in_atomic_block
             )
+            with transaction.atomic() if use_savepoint else nullcontext():
+                PlayerTroop.objects.create(
+                    manor=pt.manor,
+                    troop_template=pt.troop_template,
+                    count=pt.count,
+                )
         except IntegrityError:
             PlayerTroop.objects.filter(manor=pt.manor, troop_template=pt.troop_template).update(
                 count=F("count") + pt.count,
@@ -103,6 +108,7 @@ def _add_troops_batch(
         for pt in PlayerTroop.objects.select_for_update(of=self_lock_targets())
         .filter(manor=manor, troop_template__key__in=troops_to_add.keys())
         .select_related("troop_template")
+        .order_by("id")
     }
 
     now = timezone.now()

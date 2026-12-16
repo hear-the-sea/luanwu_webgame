@@ -40,6 +40,7 @@ class GuildMember(models.Model):
     daily_donation_silver = models.PositiveIntegerField(default=0, verbose_name="今日捐赠银两")
     daily_donation_grain = models.PositiveIntegerField(default=0, verbose_name="今日捐赠粮食")
     daily_donation_gold_bar = models.PositiveIntegerField(default=0, verbose_name="今日捐赠金条")
+    daily_donation_red_ruby = models.PositiveIntegerField(default=0, verbose_name="今日捐赠红宝石")
     daily_donation_reset_at = models.DateField(default=timezone.localdate, verbose_name="每日捐赠重置时间")
 
     # 兑换限制（每日）
@@ -82,12 +83,14 @@ class GuildMember(models.Model):
             self.daily_donation_silver = 0
             self.daily_donation_grain = 0
             self.daily_donation_gold_bar = 0
+            self.daily_donation_red_ruby = 0
             self.daily_donation_reset_at = today
             update_fields.extend(
                 [
                     "daily_donation_silver",
                     "daily_donation_grain",
                     "daily_donation_gold_bar",
+                    "daily_donation_red_ruby",
                     "daily_donation_reset_at",
                 ]
             )

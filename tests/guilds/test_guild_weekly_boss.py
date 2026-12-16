@@ -491,28 +491,28 @@ def test_guild_weekly_boss_race_rewards_top3_warehouse_only(django_user_model) -
     assert GuildWarehouse.objects.filter(
         guild=guilds_list[0], item_key="soul_container", quantity=1, contribution_cost=5000
     ).exists()
-    assert GuildWarehouse.objects.filter(
-        guild=guilds_list[0], item_key="guild_boss_relic_chest", quantity=2, contribution_cost=3500
-    ).exists()
+    assert not GuildWarehouse.objects.filter(guild=guilds_list[0], item_key="guild_boss_relic_chest").exists()
     assert not GuildWarehouse.objects.filter(guild=guilds_list[0], item_key="blue_to_purple_pill").exists()
     assert GuildWarehouse.objects.filter(guild=guilds_list[1], item_key="red_ruby", quantity=45).exists()
     assert GuildWarehouse.objects.filter(
         guild=guilds_list[1], item_key="xisuidan", quantity=2, contribution_cost=3000
     ).exists()
-    assert GuildWarehouse.objects.filter(
-        guild=guilds_list[1], item_key="guild_boss_relic_chest", quantity=1, contribution_cost=3500
-    ).exists()
+    assert not GuildWarehouse.objects.filter(guild=guilds_list[1], item_key="guild_boss_relic_chest").exists()
     assert not GuildWarehouse.objects.filter(guild=guilds_list[1], item_key="guild_mechanism_blueprint_box_5").exists()
     assert GuildWarehouse.objects.filter(guild=guilds_list[2], item_key="red_ruby", quantity=30).exists()
     assert GuildWarehouse.objects.filter(
         guild=guilds_list[2], item_key="xisuidan", quantity=1, contribution_cost=3000
     ).exists()
-    assert GuildWarehouse.objects.filter(
-        guild=guilds_list[2], item_key="guild_boss_relic_chest", quantity=1, contribution_cost=3500
-    ).exists()
+    assert not GuildWarehouse.objects.filter(guild=guilds_list[2], item_key="guild_boss_relic_chest").exists()
     assert not GuildWarehouse.objects.filter(guild=guilds_list[2], item_key="guild_mechanism_blueprint_box_4").exists()
     # 第 4 名不发放全服竞速仓库奖励
     assert not GuildWarehouse.objects.filter(guild=guilds_list[3]).exists()
+    # 帮内成员输出前三同样不再发放黑风秘藏匣，仅保留养成道具
+    rank1_mail = Message.objects.get(
+        manor=guilds_list[0].founder.manor, kind=Message.Kind.REWARD, title__contains="周结分红"
+    )
+    assert rank1_mail.attachments.get("bound_items") == {"xisuidan": 1}
+    assert "guild_boss_relic_chest" not in (rank1_mail.attachments.get("bound_items") or {})
 
 
 def test_guild_weekly_boss_yaml_fallback_for_missing_item_templates(django_user_model) -> None:
@@ -725,18 +725,9 @@ def test_0045_sync_weekly_boss_race_rewards_idempotently() -> None:
         settled_cycle.refresh_from_db()
         race_rewards = active_cycle.rules_snapshot["weekly_race_rewards"]
         assert [r["warehouse_items"] for r in race_rewards] == [
-            {
-                "soul_container": {"quantity": 1, "contribution_cost": 5000},
-                "guild_boss_relic_chest": {"quantity": 2, "contribution_cost": 3500},
-            },
-            {
-                "xisuidan": {"quantity": 2, "contribution_cost": 3000},
-                "guild_boss_relic_chest": {"quantity": 1, "contribution_cost": 3500},
-            },
-            {
-                "xisuidan": {"quantity": 1, "contribution_cost": 3000},
-                "guild_boss_relic_chest": {"quantity": 1, "contribution_cost": 3500},
-            },
+            {"soul_container": {"quantity": 1, "contribution_cost": 5000}},
+            {"xisuidan": {"quantity": 2, "contribution_cost": 3000}},
+            {"xisuidan": {"quantity": 1, "contribution_cost": 3000}},
         ]
         assert active_cycle.rules_snapshot["stage_clear_rewards"] == {"1": {"guild_red_ruby": 20}}
         assert settled_cycle.rules_snapshot["weekly_race_rewards"] == legacy_race_rewards
@@ -876,3 +867,210 @@ def test_weekly_boss_settlement_locks_manor_guild_instance_in_order(django_user_
     guild_idx = lock_events.index("guild")
     phase_b_inst_idx = lock_events.index("instance", manor_idx)
     assert manor_idx < guild_idx < phase_b_inst_idx
+
+
+def test_weekly_boss_requires_stage1_clear_to_rank_while_settling_stage0_dividends(django_user_model) -> None:
+    from guilds.models import GuildWeeklyBossInstance
+    from guilds.services.weekly_boss import get_weekly_boss_race_top20
+
+    _seed_weekly_boss_templates()
+    now = timezone.now()
+    u_ranked = django_user_model.objects.create_user(username="gwb_rank_ok", password="pass12345")
+    u_unranked = django_user_model.objects.create_user(username="gwb_rank_s0", password="pass12345")
+    m_ranked_manor = ensure_manor(u_ranked)
+    m_unranked_manor = ensure_manor(u_unranked)
+
+    g_ranked = Guild.objects.create(name="破一阶上榜帮", founder=u_ranked, is_active=True)
+    g_unranked = Guild.objects.create(name="未破阶打酱油帮", founder=u_unranked, is_active=True)
+    m_ranked = GuildMember.objects.create(guild=g_ranked, user=u_ranked, position="leader", is_active=True)
+    m_unranked = GuildMember.objects.create(guild=g_unranked, user=u_unranked, position="leader", is_active=True)
+
+    cycle = get_or_create_active_weekly_boss_cycle(now=now)
+    inst_ranked = GuildWeeklyBossInstance.objects.create(
+        cycle=cycle,
+        guild=g_ranked,
+        cleared_stages=1,
+        total_damage_dealt=8_000_000,
+        stage_max_hp=100,
+        stage_remaining_hp=50,
+    )
+    inst_unranked = GuildWeeklyBossInstance.objects.create(
+        cycle=cycle,
+        guild=g_unranked,
+        cleared_stages=0,
+        total_damage_dealt=9_500_000,
+        stage_max_hp=100,
+        stage_remaining_hp=50,
+    )
+    today = timezone.localdate(now)
+    GuildWeeklyBossAttack.objects.create(
+        instance=inst_ranked,
+        member=m_ranked,
+        user=u_ranked,
+        manor=m_ranked_manor,
+        attack_date=today,
+        stage_number=1,
+        damage_dealt=8_000_000,
+    )
+    GuildWeeklyBossAttack.objects.create(
+        instance=inst_unranked,
+        member=m_unranked,
+        user=u_unranked,
+        manor=m_unranked_manor,
+        attack_date=today,
+        stage_number=1,
+        damage_dealt=9_500_000,
+    )
+
+    cache.clear()
+    race_top20 = get_weekly_boss_race_top20(cycle.pk)
+    assert [row["guild_id"] for row in race_top20] == [g_ranked.pk]
+
+    client = Client()
+    client.force_login(u_unranked)
+    resp = client.get(reverse("guilds:weekly_boss"))
+    assert resp.status_code == 200
+    body = resp.content.decode("utf-8")
+    assert [row["guild_name"] for row in resp.context["guild_race_rows"]] == ["破一阶上榜帮"]
+    assert all(not row["is_current_rank"] for row in resp.context["weekly_race_reward_rows"])
+    assert "破一阶上榜帮" in body
+    assert "至少击破 1 阶段方可上榜" in body
+    assert "黑风秘藏匣" not in body
+
+    cycle.ends_at = now - timedelta(minutes=1)
+    cycle.save(update_fields=["ends_at"])
+
+    coins_before_unranked = int(m_unranked_manor.arena_coins)
+    assert settle_due_weekly_boss_cycles(now=now) == 1
+
+    cycle.refresh_from_db()
+    inst_ranked.refresh_from_db()
+    inst_unranked.refresh_from_db()
+    m_unranked_manor.refresh_from_db()
+
+    assert cycle.status == GuildWeeklyBossCycle.Status.SETTLED
+    assert (inst_ranked.final_rank, inst_ranked.dividend_settled) == (1, True)
+    assert (inst_unranked.final_rank, inst_unranked.dividend_settled) == (None, True)
+    assert GuildWarehouse.objects.filter(guild=g_ranked, item_key="red_ruby", quantity=60).exists()
+    assert GuildWarehouse.objects.filter(guild=g_ranked, item_key="soul_container", quantity=1).exists()
+    assert not GuildWarehouse.objects.filter(guild=g_ranked, item_key="guild_boss_relic_chest").exists()
+    assert not GuildWarehouse.objects.filter(guild=g_unranked).exists()
+    # 未破 1 阶段帮会成员仍获得 0 阶段保底分红，且邮件明示未上全服竞速榜
+    assert m_unranked_manor.arena_coins > coins_before_unranked
+    unranked_mail = Message.objects.get(manor=m_unranked_manor, kind=Message.Kind.REWARD, title__contains="周结分红")
+    assert "未击破 1 阶段" in unranked_mail.body
+    assert "bound_items" not in (unranked_mail.attachments or {})
+
+
+def test_weekly_boss_stage0_only_cycle_settles_without_race_rewards(django_user_model) -> None:
+    from guilds.models import GuildWeeklyBossInstance
+    from guilds.services.weekly_boss import get_weekly_boss_race_top20
+
+    _seed_weekly_boss_templates()
+    now = timezone.now()
+    u1 = django_user_model.objects.create_user(username="gwb_s0_only", password="pass12345")
+    manor1 = ensure_manor(u1)
+    guild = Guild.objects.create(name="全服零破阶帮", founder=u1, is_active=True)
+    member = GuildMember.objects.create(guild=guild, user=u1, position="leader", is_active=True)
+
+    cycle = get_or_create_active_weekly_boss_cycle(now=now)
+    inst = GuildWeeklyBossInstance.objects.create(
+        cycle=cycle,
+        guild=guild,
+        cleared_stages=0,
+        total_damage_dealt=120_000,
+        stage_max_hp=8_000_000,
+        stage_remaining_hp=7_880_000,
+    )
+    GuildWeeklyBossAttack.objects.create(
+        instance=inst,
+        member=member,
+        user=u1,
+        manor=manor1,
+        attack_date=timezone.localdate(now),
+        stage_number=1,
+        damage_dealt=120_000,
+    )
+
+    cache.clear()
+    assert get_weekly_boss_race_top20(cycle.pk) == []
+
+    cycle.ends_at = now - timedelta(minutes=1)
+    cycle.save(update_fields=["ends_at"])
+
+    assert settle_due_weekly_boss_cycles(now=now) == 1
+    cycle.refresh_from_db()
+    inst.refresh_from_db()
+    assert cycle.status == GuildWeeklyBossCycle.Status.SETTLED
+    assert (inst.final_rank, inst.dividend_settled) == (None, True)
+    assert not GuildWarehouse.objects.filter(guild=guild).exists()
+    assert Message.objects.filter(manor=manor1, kind=Message.Kind.REWARD, title__contains="周结分红").count() == 1
+    assert settle_due_weekly_boss_cycles(now=now) == 0
+
+
+def test_0054_sync_weekly_boss_remove_ranking_relic_chest_idempotently() -> None:
+    from importlib import import_module
+    from types import SimpleNamespace
+
+    from django.apps import apps
+    from django.db import connection
+
+    migration = import_module("guilds.migrations.0054_sync_weekly_boss_remove_ranking_relic_chest")
+    now = timezone.now()
+    legacy_snapshot = {
+        "weekly_race_rewards": [
+            {
+                "min_rank": 1,
+                "max_rank": 1,
+                "min_cleared_stages": 1,
+                "guild_red_ruby": 60,
+                "warehouse_items": {
+                    "soul_container": {"quantity": 1, "contribution_cost": 5000},
+                    "guild_boss_relic_chest": {"quantity": 2, "contribution_cost": 3500},
+                },
+            }
+        ],
+        "member_dividend_pools": {
+            "top_member_bonus_items": {
+                "1": {"xisuidan": 1, "guild_boss_relic_chest": 1},
+                "2": {"experience_watermelon": 2, "guild_boss_relic_chest": 1},
+                "3": {"experience_watermelon": 2, "guild_boss_relic_chest": 1},
+            }
+        },
+        "stage_clear_rewards": {"1": {"guild_red_ruby": 20}},
+    }
+    active_cycle = GuildWeeklyBossCycle.objects.create(
+        week_key="2099-W54",
+        boss_key="blackwind_trilogy",
+        boss_name="黑风铁壁·三关总攻",
+        starts_at=now,
+        ends_at=now + timedelta(days=7),
+        status=GuildWeeklyBossCycle.Status.ACTIVE,
+        rules_snapshot=legacy_snapshot,
+    )
+    settled_cycle = GuildWeeklyBossCycle.objects.create(
+        week_key="2099-W53-settled",
+        boss_key="blackwind_trilogy",
+        boss_name="黑风铁壁·三关总攻",
+        starts_at=now - timedelta(days=7),
+        ends_at=now,
+        status=GuildWeeklyBossCycle.Status.SETTLED,
+        rules_snapshot=legacy_snapshot,
+    )
+
+    for _ in range(2):
+        migration.sync_active_weekly_boss_remove_relic_chest(apps, SimpleNamespace(connection=connection))
+        active_cycle.refresh_from_db()
+        settled_cycle.refresh_from_db()
+        assert [r["warehouse_items"] for r in active_cycle.rules_snapshot["weekly_race_rewards"]] == [
+            {"soul_container": {"quantity": 1, "contribution_cost": 5000}},
+            {"xisuidan": {"quantity": 2, "contribution_cost": 3000}},
+            {"xisuidan": {"quantity": 1, "contribution_cost": 3000}},
+        ]
+        assert active_cycle.rules_snapshot["member_dividend_pools"]["top_member_bonus_items"] == {
+            "1": {"xisuidan": 1},
+            "2": {"experience_watermelon": 2},
+            "3": {"experience_watermelon": 2},
+        }
+        assert active_cycle.rules_snapshot["stage_clear_rewards"] == {"1": {"guild_red_ruby": 20}}
+        assert settled_cycle.rules_snapshot == legacy_snapshot

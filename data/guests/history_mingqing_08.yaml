@@ -38,10 +38,10 @@ heroes:
     - 6
     - 11
     attribute_weights:
-      force: 12
+      force: 8
       intellect: 58
-      defense: 18
-      agility: 12
+      defense: 14
+      agility: 20
   - key: hist_mingqing_0330
     name: 罗本
     avatar: monkey/明清/罗贯中.png
@@ -54,8 +54,8 @@ heroes:
     attribute_weights:
       force: 12
       intellect: 58
-      defense: 18
-      agility: 12
+      defense: 16
+      agility: 14
   - key: hist_mingqing_0347
     name: 史可法
     avatar: pig/武049.png
@@ -80,10 +80,10 @@ heroes:
     - 7
     - 11
     attribute_weights:
-      force: 12
-      intellect: 58
-      defense: 18
-      agility: 12
+      force: 14
+      intellect: 56
+      defense: 16
+      agility: 14
   blue:
   - key: hist_mingqing_0333
     name: 杨慎
@@ -137,10 +137,10 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 16
-      intellect: 54
-      defense: 18
-      agility: 12
+      force: 11
+      intellect: 57
+      defense: 19
+      agility: 13
   - key: hist_mingqing_0309
     name: 祝允明
     avatar: monkey/其他随机角色/文159_男.png
@@ -263,10 +263,10 @@ heroes:
     - 6
     - 9
     attribute_weights:
-      force: 20
-      intellect: 32
-      defense: 38
-      agility: 10
+      force: 13
+      intellect: 35
+      defense: 41
+      agility: 11
   green:
   - key: hist_mingqing_0308
     name: 吴嘉纪
@@ -544,10 +544,10 @@ heroes:
     - 4
     - 7
     attribute_weights:
-      force: 16
-      intellect: 54
-      defense: 18
-      agility: 12
+      force: 12
+      intellect: 56
+      defense: 19
+      agility: 13
   - key: hist_mingqing_0341
     name: 王廷相
     avatar: monkey/其他随机角色/文124_男.png
@@ -572,10 +572,10 @@ heroes:
     - 4
     - 8
     attribute_weights:
-      force: 16
-      intellect: 54
+      force: 14
+      intellect: 55
       defense: 18
-      agility: 12
+      agility: 13
   - key: hist_mingqing_0350
     name: 袁可立
     avatar: pig/武088.png
@@ -586,10 +586,10 @@ heroes:
     - 5
     - 8
     attribute_weights:
-      force: 48
-      intellect: 26
-      defense: 16
-      agility: 10
+      force: 52
+      intellect: 15
+      defense: 19
+      agility: 14
   - key: hist_mingqing_0351
     name: 茅元仪
     avatar: monkey/其他随机角色/武110_男.png
@@ -600,10 +600,10 @@ heroes:
     - 5
     - 8
     attribute_weights:
-      force: 48
-      intellect: 26
-      defense: 16
-      agility: 10
+      force: 53
+      intellect: 15
+      defense: 20
+      agility: 12
   - key: hist_mingqing_0352
     name: 毕懋康
     avatar: pig/武048.png
@@ -614,10 +614,10 @@ heroes:
     - 4
     - 8
     attribute_weights:
-      force: 46
-      intellect: 28
-      defense: 16
-      agility: 10
+      force: 53
+      intellect: 15
+      defense: 19
+      agility: 13
   - key: hist_mingqing_0353
     name: 唐甄
     avatar: monkey/其他随机角色/文103_男.png

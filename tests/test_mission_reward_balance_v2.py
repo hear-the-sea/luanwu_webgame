@@ -8,6 +8,7 @@ import yaml
 from core.exceptions import InsufficientStockError
 from core.game_data.item_catalog import load_item_templates_payload
 from gameplay.models import InventoryItem, ItemTemplate
+from gameplay.services.equipment_affixes import AFFIX_STAT_KEYS, equipment_affix_key
 from gameplay.services.inventory import use as inventory_use
 from gameplay.services.manor.core import ensure_manor
 
@@ -25,7 +26,7 @@ TOKENS = [
 
 
 def test_v3_has_daily_fengshen_progression_and_bounded_collection_goals():
-    assert len(BOXES) == 45 and len(TOKENS) == 6
+    assert len(BOXES) == 48 and len(TOKENS) == 7
     assert all(x["effect_payload"]["mission_reward_version"] == 1 for x in BOXES)
     for chest_key, token_key in (
         ("mission_chest_v3_biyou_candeng", "wanyin_flag_fragment"),
@@ -76,11 +77,21 @@ def test_collection_consumes_exact_threshold_and_can_repeat(token, django_user_m
     payload = token["effect_payload"]
     threshold = payload["required_items"][token["key"]] + 1
     target = ITEMS[payload["result_item_key"]]
-    result_template = ItemTemplate.objects.create(
-        key=target["key"], name=target["name"], effect_type=target["effect_type"]
+    result_template, _ = ItemTemplate.objects.update_or_create(
+        key=target["key"],
+        defaults={
+            "name": target["name"],
+            "effect_type": target["effect_type"],
+            "rarity": target.get("rarity", "orange"),
+        },
     )
-    template = ItemTemplate.objects.create(
-        key=token["key"], name=token["name"], effect_type="tool", is_usable=True, effect_payload=payload
+    valid_result_keys = {
+        result_template.key,
+        *(equipment_affix_key(result_template.key, affix) for affix in AFFIX_STAT_KEYS),
+    }
+    template, _ = ItemTemplate.objects.update_or_create(
+        key=token["key"],
+        defaults={"name": token["name"], "effect_type": "tool", "is_usable": True, "effect_payload": payload},
     )
     item = InventoryItem.objects.create(manor=manor, template=template, quantity=threshold - 1)
     with pytest.raises(InsufficientStockError):
@@ -92,10 +103,24 @@ def test_collection_consumes_exact_threshold_and_can_repeat(token, django_user_m
     inventory_use.use_inventory_item(item, manor)
     item.refresh_from_db()
     assert item.quantity == threshold
-    assert InventoryItem.objects.get(manor=manor, template=result_template).quantity == 1
+    assert (
+        sum(
+            InventoryItem.objects.filter(manor=manor, template__key__in=valid_result_keys).values_list(
+                "quantity", flat=True
+            )
+        )
+        == 1
+    )
     inventory_use.use_inventory_item(item, manor)
     assert not InventoryItem.objects.filter(pk=item.pk).exists()
-    assert InventoryItem.objects.get(manor=manor, template=result_template).quantity == 2
+    assert (
+        sum(
+            InventoryItem.objects.filter(manor=manor, template__key__in=valid_result_keys).values_list(
+                "quantity", flat=True
+            )
+        )
+        == 2
+    )
 
 
 @pytest.mark.django_db

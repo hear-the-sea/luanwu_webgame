@@ -24,6 +24,7 @@ from core.utils.view_error_mapping import flash_view_error
 from gameplay.models import Building
 from gameplay.services.city_defense import repair_city_defense
 from gameplay.services.manor.core import cancel_building_upgrade, finalize_upgrades, get_manor, start_upgrade
+from gameplay.services.upgrade_speedup import speedup_building_upgrade
 from gameplay.utils.datetime_format import format_local_eta
 
 from .runtime_refresh_support import run_refresh_api
@@ -111,6 +112,34 @@ def cancel_building_upgrade_view(request: HttpRequest, pk: int) -> HttpResponse:
             request,
             exc,
             log_message="Unexpected building upgrade cancel view error: manor_id=%s user_id=%s building_id=%s",
+            log_args=(
+                getattr(manor, "id", None),
+                getattr(request.user, "id", None),
+                pk,
+            ),
+        )
+    return redirect(redirect_url)
+
+
+@login_required
+@require_POST
+@rate_limit_redirect("building_upgrade_speedup", limit=30, window_seconds=60)
+def speedup_building_upgrade_view(request: HttpRequest, pk: int) -> HttpResponse:
+    """使用建筑科技加速卡缩短建筑升级耗时"""
+    redirect_url = safe_redirect_url(request, request.POST.get("next"), reverse("gameplay:dashboard"))
+    manor = get_manor(request.user)
+    raw_quantity = (request.POST.get("quantity") or "1").strip()
+    free_only = str(request.POST.get("free_only") or "").strip().lower() in {"1", "true", "yes"}
+    try:
+        result = speedup_building_upgrade(manor, pk, quantity=raw_quantity, free_only=free_only)
+        messages.success(request, result["message"])
+    except GameError as exc:
+        _handle_known_building_error(request, exc)
+    except DatabaseError as exc:
+        _handle_unexpected_building_error(
+            request,
+            exc,
+            log_message="Unexpected building upgrade speedup view error: manor_id=%s user_id=%s building_id=%s",
             log_args=(
                 getattr(manor, "id", None),
                 getattr(request.user, "id", None),

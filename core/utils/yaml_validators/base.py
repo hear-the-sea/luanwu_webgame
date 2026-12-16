@@ -158,14 +158,23 @@ def _check_unique_keys(
     context: str,
 ) -> None:
     """Ensure key_field values are unique across the list."""
-    seen: dict[str, int] = {}
+    seen: dict[Any, int] = {}
     for idx, item in enumerate(items):
         if not isinstance(item, dict):
             continue
         key = item.get(key_field)
         if key is None:
             continue
-        if key in seen:
+        try:
+            is_duplicate = key in seen
+        except TypeError:
+            result.add(
+                file,
+                f"{context}[{idx}]",
+                f"field '{key_field}' must be a hashable scalar, got {type(key).__name__}",
+            )
+            continue
+        if is_duplicate:
             result.add(
                 file,
                 f"{context}[{idx}]",

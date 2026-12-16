@@ -41,6 +41,7 @@
                         <form method="post" action="{% url 'guests:recruit' %}" class="recruit-form"
                               data-pool-name="{{ pool.name }}"
                               data-pool-cost="{% for key,val in pool.cost.items %}{{ resource_labels|get_label:key }} {{ val }}{% if not forloop.last %}，{% endif %}{% empty %}免费{% endfor %}"
+                              data-pool-action-points="{{ recruitment_action_point_cost|default:10 }}"
                               data-pool-base="{{ pool.draw_count }}"
                               data-pool-bonus="{{ manor.tavern_recruitment_bonus }}"
                               data-pool-duration="{{ pool.recruit_duration_seconds }}"

@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load static %}
 
 {% block title %}邮箱验证{% endblock %}
 
@@ -7,9 +8,9 @@
     {% if verification_pending %}
         <h1 id="email-verification-result-title">确认邮箱验证</h1>
         <p>请确认这是你本人发起的注册操作。确认后账号会被激活并自动登录游戏。</p>
-        <form method="post" action="{% url 'accounts:verify_email' token=verification_token %}" class="tw-resend-form">
+        <form method="post" action="{% url 'accounts:verify_email' token=verification_token %}" class="tw-resend-form" data-login-form>
             {% csrf_token %}
-            <button type="submit" class="tw-btn-primary tw-register-submit">确认并验证邮箱</button>
+            <button type="submit" class="tw-btn-primary tw-register-submit" data-login-submit data-submitting-text="验证中…">确认并验证邮箱</button>
         </form>
         <p class="tw-resend-help">如果这是邮件客户端的自动预览，请不要点击确认按钮。</p>
     {% elif already_verified %}
@@ -36,4 +37,8 @@
     {% endif %}
     <p class="tw-register-alt"><a href="{% url 'accounts:login' %}">返回登录</a></p>
 </section>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{% static 'js/login-page.js' %}"></script>
 {% endblock %}

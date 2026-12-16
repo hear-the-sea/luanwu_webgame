@@ -32,8 +32,8 @@ def _report(**overrides):
         "attacker_team": [],
         "defender_team": [],
         "losses": {
-            "attacker": {"casualties": [{"key": "dao_jie", "lost": 400}]},
-            "defender": {"casualties": [{"key": "dao_jie", "lost": 400}]},
+            "attacker": {"casualties": [{"key": "dao_jie", "lost": 480}]},
+            "defender": {"casualties": [{"key": "dao_jie", "lost": 480}]},
         },
     }
     payload.update(overrides)
@@ -59,9 +59,9 @@ def _build(run, report):
 
 
 @pytest.mark.parametrize("is_defense", [False, True])
-@pytest.mark.parametrize("lost,expected_fruit", [(200, 0), (400, 1), (600, 1), (800, 2)])
+@pytest.mark.parametrize("lost,expected_fruit", [(240, 0), (480, 1), (720, 1), (960, 2)])
 def test_v3_direct_fruit_halves_both_side_casualties_without_equipment(is_defense, lost, expected_fruit, monkeypatch):
-    # dao_jie 招募耗时 90 秒，双方回收经验果汇总后减半并向下取整。
+    # dao_jie 招募耗时 75 秒，双方回收经验果汇总后减半并向下取整。
     run = _run(is_defense=is_defense)
     report = _report(
         drops={} if is_defense else {"silver": 100, V3_BOX: 1},
@@ -100,7 +100,7 @@ def test_mission_halves_troop_and_guest_experience_without_changing_shared_salva
     equipment.assert_not_called()
 
 
-@pytest.mark.parametrize("lost", [0, 1, 400, 799])
+@pytest.mark.parametrize("lost", [0, 1, 480, 959])
 def test_no_loss_or_fractional_experience_does_not_grant_fruit(lost):
     report = _report(losses={"attacker": {"casualties": [{"key": "dao_jie", "lost": lost}]}, "defender": {}})
     assert _build(_run(), report) == {"silver": 100, V3_BOX: 1}

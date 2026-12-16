@@ -1,14 +1,41 @@
 from __future__ import annotations
 
 import random
-from typing import Dict, List
+from typing import Any, Dict, List
 
 from core.game_data.equipment_value import skill_trigger_chance
+from guests.constants import GENIE_THREE_WISHES_SKILL_KEY
 
-from .random_context import CURRENT_BATTLE_ENGINE_VERSION
+from .random_context import CURRENT_BATTLE_ENGINE_VERSION, SUPPORT_ACTIVE_SKILLS_V15_ENGINE_VERSIONS
+from .simulation.report_state import snapshot_unit_state
 from .support_effects import get_effective_luck, is_active_skill_eligible, unit_forbids_active_skills
 from .utils.battle_calculator import calculate_skill_bonus
 from .utils.status_effects import CONTROL_STATUS_EFFECTS, apply_status_effect, get_status_label
+
+GENIE_THREE_WISHES_MAX_USES = 3
+_GENIE_THREE_WISHES_USED_KEY = "_genie_three_wishes_used"
+_GENIE_THREE_WISHES_EVENT_KEY = "_pending_genie_three_wishes_event"
+
+
+def consume_pending_genie_wish_event(actor: Any) -> dict[str, Any] | None:
+    """弹出本次出手由「三愿奇术」产生的战报被动事件（如有）。"""
+    state = getattr(actor, "battle_state", None)
+    if not isinstance(state, dict):
+        return None
+    event = state.pop(_GENIE_THREE_WISHES_EVENT_KEY, None)
+    return event if isinstance(event, dict) else None
+
+
+def _ensure_attacker_battle_state(attacker: Any) -> dict[str, Any]:
+    state = getattr(attacker, "battle_state", None)
+    if isinstance(state, dict):
+        return state
+    state = {}
+    try:
+        setattr(attacker, "battle_state", state)
+    except Exception:
+        return state
+    return state
 
 
 def trigger_skills(
@@ -41,7 +68,8 @@ def trigger_skills(
     - 文官仍凭借高基础运势与前期高斜率保持明显触发率领先
     """
     triggered: List[Dict] = []
-    triggered_active: List[Dict] = []
+    eligible_actives: List[Dict] = []
+    has_three_wishes = False
 
     # 运势决定默认触发率；主动技能可通过 trigger_chance 单独覆盖
     forbid_active = unit_forbids_active_skills(attacker, battle_engine_version=battle_engine_version)
@@ -51,6 +79,8 @@ def trigger_skills(
 
     for skill in attacker.skills:
         if not _is_active_skill(skill):
+            if str(skill.get("key") or "").strip() == GENIE_THREE_WISHES_SKILL_KEY:
+                has_three_wishes = True
             triggered.append(skill)
             continue
         if forbid_active:
@@ -64,6 +94,29 @@ def trigger_skills(
             defender_team=defender_team,
         ):
             continue
+        eligible_actives.append(skill)
+
+    if has_three_wishes and eligible_actives and battle_engine_version in SUPPORT_ACTIVE_SKILLS_V15_ENGINE_VERSIONS:
+        state = _ensure_attacker_battle_state(attacker)
+        used = int(state.get(_GENIE_THREE_WISHES_USED_KEY, 0) or 0)
+        if used < GENIE_THREE_WISHES_MAX_USES:
+            chosen = eligible_actives[0] if len(eligible_actives) == 1 else rng.choice(eligible_actives)
+            triggered.append(chosen)
+            next_used = used + 1
+            state[_GENIE_THREE_WISHES_USED_KEY] = next_used
+            actor_name = str(getattr(attacker, "name", "") or "灯神")
+            state[_GENIE_THREE_WISHES_EVENT_KEY] = {
+                "type": "passive",
+                "side": getattr(attacker, "side", ""),
+                "unit": actor_name,
+                "effect": "三愿奇术",
+                "message": f"{actor_name}兑现第{next_used}愿，必定发动主动技能！",
+                "unit_state": snapshot_unit_state(attacker),
+            }
+            return triggered
+
+    triggered_active: List[Dict] = []
+    for skill in eligible_actives:
         skill_chance = float(skill.get("trigger_chance", chance))
         skill_chance = max(0.0, min(1.0, skill_chance))
         if rng.random() > skill_chance:

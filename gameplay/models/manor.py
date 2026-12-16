@@ -29,8 +29,8 @@ SQUAD_SIZE_BASE = MANOR.SQUAD_SIZE_BASE
 SQUAD_SIZE_PER_LEVEL = MANOR.SQUAD_SIZE_PER_LEVEL
 SQUAD_SIZE_MAX = MANOR.SQUAD_SIZE_MAX
 
-# 训练速度：10级满级提升30%，每级约3.33%
-TRAINING_SPEED_BONUS_PER_LEVEL = 0.0333
+# 训练速度：2级起每级约+5.56%，10级满级精确提升50%（1.50x）
+TRAINING_SPEED_BONUS_PER_LEVEL = MANOR.TRAINING_SPEED_BONUS_PER_LEVEL
 
 # 制造速度：10级满级提升50%，每级约5.56%
 PRODUCTION_SPEED_BONUS_PER_LEVEL = 0.0556
@@ -123,6 +123,17 @@ class Manor(models.Model):
         blank=True,
         help_text="使用免战牌后的保护时间",
     )
+    march_order_until = models.DateTimeField(
+        "行军令截止时间",
+        null=True,
+        blank=True,
+        help_text="使用行军令后24小时内所有个人出征时间减少20%",
+    )
+    aladdin_lamp_wish_count = models.PositiveIntegerField(
+        "阿拉丁神灯许愿次数",
+        default=0,
+        help_text="累计使用阿拉丁神灯的次数，用于驱动不同次数对话及累计满20次后的灯神奇遇判定",
+    )
     initial_peace_shield_granted_at = models.DateTimeField(
         "初始免战牌发放时间",
         null=True,
@@ -133,7 +144,7 @@ class Manor(models.Model):
         "上次迁移时间",
         null=True,
         blank=True,
-        help_text="庄园迁移30天冷却",
+        help_text="庄园迁移7天冷却",
     )
     resource_sync_enabled = models.BooleanField(
         "启用定时资源结算",
@@ -200,6 +211,13 @@ class Manor(models.Model):
         if not self.peace_shield_until:
             return False
         return self.peace_shield_until > timezone.now()
+
+    @property
+    def is_under_march_order(self) -> bool:
+        """是否处于行军令加速期内"""
+        if not self.march_order_until:
+            return False
+        return self.march_order_until > timezone.now()
 
     @property
     def is_protected(self) -> bool:

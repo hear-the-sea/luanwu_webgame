@@ -108,10 +108,10 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 40
-      intellect: 18
-      defense: 24
-      agility: 18
+      force: 43
+      intellect: 13
+      defense: 25
+      agility: 19
   - key: hist_xianqin_0053
     name: 田骈
     avatar: duck_wen_male1.png
@@ -206,10 +206,10 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 40
-      intellect: 18
-      defense: 26
-      agility: 16
+      force: 42
+      intellect: 13
+      defense: 28
+      agility: 17
   - key: hist_xianqin_0075
     name: 赵无恤
     avatar: monkey/其他随机角色/武124_男.png
@@ -220,10 +220,10 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 40
-      intellect: 18
-      defense: 24
-      agility: 18
+      force: 42
+      intellect: 14
+      defense: 25
+      agility: 19
   - key: hist_xianqin_0076
     name: 魏斯
     avatar: monkey_wu_male1.png
@@ -234,10 +234,10 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 36
-      intellect: 22
-      defense: 24
-      agility: 18
+      force: 40
+      intellect: 14
+      defense: 26
+      agility: 20
   - key: hist_xianqin_0077
     name: 魏击
     avatar: monkey/其他随机角色/武105_男.png
@@ -248,10 +248,10 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 40
-      intellect: 16
-      defense: 26
-      agility: 18
+      force: 41
+      intellect: 13
+      defense: 27
+      agility: 19
   - key: hist_xianqin_0079
     name: 西门豹
     avatar: pig/文042.png
@@ -346,10 +346,10 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 16
-      intellect: 50
-      defense: 22
-      agility: 12
+      force: 12
+      intellect: 52
+      defense: 23
+      agility: 13
   - key: hist_xianqin_0086
     name: 魏绛
     avatar: monkey_wen_male9.png
@@ -416,10 +416,10 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 18
-      intellect: 48
-      defense: 20
-      agility: 14
+      force: 12
+      intellect: 52
+      defense: 21
+      agility: 15
   - key: hist_xianqin_0091
     name: 宰予
     avatar: monkey/其他随机角色/文162_男.png
@@ -501,10 +501,10 @@ heroes:
     - 7
     - 11
     attribute_weights:
-      force: 18
-      intellect: 48
+      force: 14
+      intellect: 54
       defense: 16
-      agility: 18
+      agility: 16
   - key: hist_xianqin_0056
     name: 乐毅
     avatar: monkey/先秦与神话/乐毅.png

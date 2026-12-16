@@ -64,6 +64,21 @@ def test_guest_training_dispatch_false(monkeypatch, caplog):
 
 
 @pytest.mark.django_db
+def test_guest_training_missing_guest_logs_info_not_warning(monkeypatch, caplog):
+    import guests.tasks as guest_tasks
+
+    monkeypatch.setattr("guests.models.Guest", SimpleNamespace(objects=Chain(first_result=None)))
+
+    with caplog.at_level(logging.INFO, logger="guests.tasks"):
+        assert guest_tasks.complete_guest_training.run(999999) == "not_found"
+
+    assert any(
+        record.levelno == logging.INFO and "Guest 999999 not found" in record.getMessage() for record in caplog.records
+    )
+    assert not any(record.levelno >= logging.WARNING for record in caplog.records)
+
+
+@pytest.mark.django_db
 def test_guest_training_long_eta_is_left_to_scan(monkeypatch):
     import guests.services.training as guest_training_service
     import guests.tasks as guest_tasks

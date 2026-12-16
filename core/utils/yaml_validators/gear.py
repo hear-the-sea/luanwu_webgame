@@ -296,6 +296,16 @@ def validate_luanwu_shop(
             ):
                 result.add(file, path, "field 'shop_description' must not be empty")
 
+        daily_limit = entry.get("daily_limit")
+        if daily_limit is not None:
+            _check_luanwu_positive_int(
+                daily_limit,
+                result=result,
+                file=file,
+                path=path,
+                field_name="daily_limit",
+            )
+
     return result
 
 

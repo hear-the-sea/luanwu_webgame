@@ -10,9 +10,18 @@ from django.db.models import F
 from django.utils import timezone
 
 import guilds.constants as guild_constants
-from core.exceptions import GuildContributionError, GuildMembershipError, ItemInsufficientError, ItemNotFoundError
+from core.exceptions import (
+    GuildContributionError,
+    GuildMembershipError,
+    InsufficientStockError,
+    ItemInsufficientError,
+    ItemNotFoundError,
+)
 from gameplay.models import InventoryItem, Manor, ResourceEvent
-from gameplay.services.inventory.core import get_warehouse_grain_quantity_locked
+from gameplay.services.inventory.core import (
+    consume_inventory_item_for_manor_locked,
+    get_warehouse_grain_quantity_locked,
+)
 from gameplay.services.resources import settle_resource_production_locked, spend_resources_locked
 from trade.services.auction.gold_bars import consume_available_gold_bars_locked
 
@@ -23,10 +32,13 @@ from .warehouse import add_item_to_warehouse
 # 安全修复：贡献度累积上限，防止PositiveIntegerField溢出（最大2147483647）
 MAX_CONTRIBUTION = 2_000_000_000  # 20亿安全上限
 GOLD_BAR_ITEM_KEY = "gold_bar"
+RED_RUBY_ITEM_KEY = "red_ruby"
+ITEM_DONATION_KEYS = frozenset({GOLD_BAR_ITEM_KEY, RED_RUBY_ITEM_KEY})
 DONATION_RESOURCE_LABELS = {
     "silver": "银两",
     "grain": "粮食",
     "gold_bar": "金条",
+    "red_ruby": "红宝石",
 }
 
 
@@ -97,7 +109,7 @@ def donate_resource(member, resource_type, amount):
 
     Args:
         member: GuildMember对象
-        resource_type: 'silver'、'grain' 或 'gold_bar'
+        resource_type: 'silver'、'grain'、'gold_bar' 或 'red_ruby'
         amount: 捐赠数量
 
     Raises:
@@ -108,10 +120,11 @@ def donate_resource(member, resource_type, amount):
         raise GuildContributionError("不支持该捐赠资源", resource_type=resource_type)
 
     # 验证捐赠数量
-    if resource_type != GOLD_BAR_ITEM_KEY and amount < guild_constants.MIN_DONATION_AMOUNT:
+    if resource_type not in ITEM_DONATION_KEYS and amount < guild_constants.MIN_DONATION_AMOUNT:
         raise GuildContributionError(f"单次捐赠最少{guild_constants.MIN_DONATION_AMOUNT}单位")
-    if resource_type == GOLD_BAR_ITEM_KEY and amount < 1:
-        raise GuildContributionError("金条捐赠数量必须大于0")
+    if resource_type in ITEM_DONATION_KEYS and amount < 1:
+        label = DONATION_RESOURCE_LABELS.get(resource_type, resource_type)
+        raise GuildContributionError(f"{label}捐赠数量必须大于0")
 
     # 安全修复：添加单次捐赠上限，防止整数溢出和异常数据
     MAX_DONATION_AMOUNT = 100_000_000  # 1亿上限
@@ -138,41 +151,30 @@ def donate_resource(member, resource_type, amount):
             raise GuildContributionError(str(exc)) from exc
 
         # 在锁内重置每日统计，避免并发绕过上限
-        current_daily_silver = member_locked.daily_donation_silver
-        current_daily_grain = member_locked.daily_donation_grain
-        current_daily_gold_bar = member_locked.daily_donation_gold_bar
+        daily_totals = {
+            "silver": member_locked.daily_donation_silver,
+            "grain": member_locked.daily_donation_grain,
+            "gold_bar": member_locked.daily_donation_gold_bar,
+            "red_ruby": member_locked.daily_donation_red_ruby,
+        }
 
         # 如果日期已过，重置每日计数
         if member_locked.daily_donation_reset_at is None or member_locked.daily_donation_reset_at < today:
-            current_daily_silver = 0
-            current_daily_grain = 0
-            current_daily_gold_bar = 0
+            daily_totals = {key: 0 for key in daily_totals}
 
         daily_limit = guild_constants.DAILY_DONATION_LIMITS.get(resource_type)
-        if resource_type == "silver":
-            if daily_limit is not None and current_daily_silver + amount > daily_limit:
-                raise GuildContributionError(f"今日银两捐赠已达上限（{daily_limit}）")
-            new_daily_silver = current_daily_silver + amount
-            new_daily_grain = current_daily_grain
-            new_daily_gold_bar = current_daily_gold_bar
-        elif resource_type == "grain":
-            if daily_limit is not None and current_daily_grain + amount > daily_limit:
-                raise GuildContributionError(f"今日粮食捐赠已达上限（{daily_limit}）")
-            new_daily_silver = current_daily_silver
-            new_daily_grain = current_daily_grain + amount
-            new_daily_gold_bar = current_daily_gold_bar
-        else:
-            if daily_limit is not None and current_daily_gold_bar + amount > daily_limit:
-                raise GuildContributionError(f"今日金条捐赠已达上限（{daily_limit}）")
-            new_daily_silver = current_daily_silver
-            new_daily_grain = current_daily_grain
-            new_daily_gold_bar = current_daily_gold_bar + amount
+        if resource_type not in daily_totals:
+            raise GuildContributionError("不支持该捐赠资源", resource_type=resource_type)
+        if daily_limit is not None and daily_totals[resource_type] + amount > daily_limit:
+            label = DONATION_RESOURCE_LABELS.get(resource_type, resource_type)
+            raise GuildContributionError(f"今日{label}捐赠已达上限（{daily_limit}）")
+        daily_totals[resource_type] += amount
 
         # 安全修复：检查贡献度累积上限，防止整数溢出
         if member_locked.total_contribution + contribution > MAX_CONTRIBUTION:
             raise GuildContributionError(f"贡献度已达上限（{MAX_CONTRIBUTION:,}）")
 
-        # 步骤3：扣除玩家资源（银两/粮食走庄园资源，金条走仓库InventoryItem）
+        # 步骤3：扣除玩家资源（银两/粮食走庄园资源，金条/红宝石走仓库InventoryItem）
         if resource_type == GOLD_BAR_ITEM_KEY:
             try:
                 consume_available_gold_bars_locked(manor, amount, allow_bound=False)
@@ -180,6 +182,11 @@ def donate_resource(member, resource_type, amount):
                 raise GuildContributionError("金条不足")
             except ItemNotFoundError as exc:
                 raise GuildContributionError("金条物品不存在，请联系管理员") from exc
+        elif resource_type == RED_RUBY_ITEM_KEY:
+            try:
+                consume_inventory_item_for_manor_locked(manor, RED_RUBY_ITEM_KEY, amount, allow_bound=False)
+            except (ItemInsufficientError, InsufficientStockError):
+                raise GuildContributionError("红宝石不足（绑定红宝石不可捐赠）")
         else:
             if resource_type == "grain":
                 settle_resource_production_locked(manor)
@@ -211,9 +218,18 @@ def donate_resource(member, resource_type, amount):
                     storage_location=InventoryItem.StorageLocation.WAREHOUSE,
                 ).update(bound_quantity=grain_bound)
 
-        # 步骤4：银两继续写 Guild 字段；粮食/金条写入真实帮会仓库行
+        # 步骤4：银两继续写 Guild 字段；粮食/金条/红宝石写入真实帮会仓库行
         if resource_type == "silver":
             Guild.objects.filter(pk=guild_locked.pk).update(silver=F("silver") + amount)
+        elif resource_type == RED_RUBY_ITEM_KEY:
+            add_item_to_warehouse(
+                guild_locked,
+                RED_RUBY_ITEM_KEY,
+                amount,
+                0,
+                count_as_production=False,
+                preserve_existing_cost=True,
+            )
         else:
             add_item_to_warehouse(
                 guild_locked,
@@ -228,9 +244,10 @@ def donate_resource(member, resource_type, amount):
             contribution,
             today=today,
             extra_updates={
-                "daily_donation_silver": new_daily_silver,
-                "daily_donation_grain": new_daily_grain,
-                "daily_donation_gold_bar": new_daily_gold_bar,
+                "daily_donation_silver": daily_totals["silver"],
+                "daily_donation_grain": daily_totals["grain"],
+                "daily_donation_gold_bar": daily_totals["gold_bar"],
+                "daily_donation_red_ruby": daily_totals["red_ruby"],
                 "daily_donation_reset_at": today,
             },
         )

@@ -171,7 +171,10 @@ def test_reveal_candidate_rarity_updates_unrevealed():
     count = recruitment_command_service.reveal_candidate_rarity(manor)
 
     assert count == 3
-    manor.candidates.filter.assert_called_once_with(rarity_revealed=False)
+    manor.candidates.filter.assert_called_once()
+    call_kwargs = manor.candidates.filter.call_args.kwargs
+    assert call_kwargs["rarity_revealed"] is False
+    assert "created_at__gt" in call_kwargs
 
 
 def test_core_pool_tiers_has_expected_tiers():

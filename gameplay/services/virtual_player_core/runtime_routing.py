@@ -19,6 +19,7 @@ from gameplay.services.virtual_player_core.config import (
     load_virtual_player_v2_config,
     validate_routing_transition,
 )
+from gameplay.services.virtual_player_core.database_clock import database_utc_now
 from gameplay.services.virtual_player_core.safety_policy import (
     POLICY_VERSION,
     arena_warning_scope,
@@ -98,6 +99,8 @@ class RuntimeRoutingSnapshot:
     pause_reason: str
     paused_from_maintenance_mode: str
     persisted: bool
+    last_planned_restart_started_at: datetime | None = None
+    last_planned_restart_ended_at: datetime | None = None
 
 
 def runtime_routing_guard_expression(
@@ -378,6 +381,8 @@ def _snapshot(state: BotRuntimeRoutingState) -> RuntimeRoutingSnapshot:
         pause_reason=state.pause_reason,
         paused_from_maintenance_mode=state.paused_from_maintenance_mode,
         persisted=True,
+        last_planned_restart_started_at=state.last_planned_restart_started_at,
+        last_planned_restart_ended_at=state.last_planned_restart_ended_at,
     )
 
 
@@ -765,6 +770,27 @@ def _transition_virtual_player_routing(
     )
     proposed_payload = [route.to_payload() for route in proposed_routes]
     resuming_active = leaving_pause and proposed_maintenance is MaintenanceMode.V2_ACTIVE
+    entering_planned_restart = entering_pause and is_planned_restart_pause_reason(normalized_pause_reason)
+    leaving_planned_restart = leaving_pause and is_planned_restart_pause_reason(current.pause_reason)
+    proposed_restart_started_at = current.last_planned_restart_started_at
+    proposed_restart_ended_at = current.last_planned_restart_ended_at
+    if entering_planned_restart or leaving_planned_restart:
+        transition_now = database_utc_now()
+        if entering_planned_restart:
+            # 同一未定稿窗口/宽限期内连续二次计划重启时，保留更早的开始时间，避免抹除前一次重启围栏证据。
+            if (
+                current.last_planned_restart_started_at is not None
+                and current.last_planned_restart_ended_at is not None
+                and transition_now - current.last_planned_restart_ended_at <= timedelta(hours=1, minutes=10)
+            ):
+                proposed_restart_started_at = min(current.last_planned_restart_started_at, transition_now)
+            else:
+                proposed_restart_started_at = transition_now
+            proposed_restart_ended_at = None
+        else:
+            started_at = current.last_planned_restart_started_at or transition_now
+            proposed_restart_started_at = started_at
+            proposed_restart_ended_at = max(started_at, transition_now)
     if apply:
         if resuming_active:
             # Reserve replenishment locks demand rows before member rows.  Keep
@@ -783,6 +809,8 @@ def _transition_virtual_player_routing(
         state.policy_rollout_target_version = desired_rollout.target_version
         state.policy_rollout_enabled = desired_rollout.enabled
         state.policy_rollout_percent = desired_rollout.rollout_percent
+        state.last_planned_restart_started_at = proposed_restart_started_at
+        state.last_planned_restart_ended_at = proposed_restart_ended_at
         state.revision += 1
         state.save(
             update_fields=[
@@ -794,6 +822,8 @@ def _transition_virtual_player_routing(
                 "policy_rollout_target_version",
                 "policy_rollout_enabled",
                 "policy_rollout_percent",
+                "last_planned_restart_started_at",
+                "last_planned_restart_ended_at",
                 "revision",
                 "updated_at",
             ]
@@ -811,6 +841,8 @@ def _transition_virtual_player_routing(
             pause_reason=normalized_pause_reason,
             paused_from_maintenance_mode=proposed_pause_origin,
             persisted=True,
+            last_planned_restart_started_at=proposed_restart_started_at,
+            last_planned_restart_ended_at=proposed_restart_ended_at,
         )
     return RuntimeRoutingTransitionResult(
         snapshot=snapshot,
@@ -1104,6 +1136,15 @@ def apply_virtual_player_safety_decision(
             state.pause_reason = ",".join(dict.fromkeys((*previous_reason.split(","), *normalized_reason.split(","))))
         else:
             state.pause_reason = normalized_reason
+        if (
+            is_planned_restart_pause_reason(previous_reason)
+            and not is_planned_restart_pause_reason(state.pause_reason)
+            and state.last_planned_restart_started_at is not None
+            and state.last_planned_restart_ended_at is None
+        ):
+            closed_at = database_utc_now()
+            state.last_planned_restart_ended_at = max(state.last_planned_restart_started_at, closed_at)
+            update_fields.append("last_planned_restart_ended_at")
         update_fields.extend(
             [
                 "last_pause_window_id",
@@ -1144,6 +1185,13 @@ def apply_virtual_player_safety_decision(
                         "paused_from_maintenance_mode",
                     ]
                 )
+                if is_planned_restart_pause_reason(previous_reason) and state.last_planned_restart_ended_at is None:
+                    resumed_now = database_utc_now()
+                    if state.last_planned_restart_started_at is None:
+                        state.last_planned_restart_started_at = resumed_now
+                        update_fields.append("last_planned_restart_started_at")
+                    state.last_planned_restart_ended_at = max(state.last_planned_restart_started_at, resumed_now)
+                    update_fields.append("last_planned_restart_ended_at")
             update_fields.append("safety_clean_window_streak")
         else:
             state.safety_clean_window_streak = 0

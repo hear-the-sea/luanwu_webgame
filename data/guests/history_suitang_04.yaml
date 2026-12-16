@@ -123,10 +123,10 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 18
-      intellect: 44
-      defense: 24
-      agility: 14
+      force: 10
+      intellect: 48
+      defense: 25
+      agility: 17
   - key: hist_suitang_0143_tianlingzi
     name: 田令孜
     avatar: pig/文031.png
@@ -137,10 +137,10 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 18
-      intellect: 44
-      defense: 24
-      agility: 14
+      force: 10
+      intellect: 47
+      defense: 25
+      agility: 18
   - key: hist_suitang_0144_wangji
     name: 王绩
     avatar: pig/文016.png
@@ -193,10 +193,10 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 38
-      intellect: 22
-      defense: 32
-      agility: 8
+      force: 43
+      intellect: 14
+      defense: 34
+      agility: 9
   - key: hist_suitang_0177_liurengui
     name: 刘仁轨
     avatar: monkey/隋唐与五代/刘仁轨.png
@@ -207,10 +207,10 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 36
-      intellect: 22
-      defense: 32
-      agility: 10
+      force: 39
+      intellect: 14
+      defense: 35
+      agility: 12
   - key: hist_suitang_0179_lidaozong
     name: 李道宗
     avatar: monkey/其他随机角色/武108_男.png
@@ -221,10 +221,10 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 36
-      intellect: 20
-      defense: 32
-      agility: 12
+      force: 39
+      intellect: 14
+      defense: 34
+      agility: 13
   - key: hist_suitang_0151_zhangxutuo
     name: 张须陀
     avatar: pig/武011.png
@@ -235,10 +235,10 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 36
-      intellect: 18
-      defense: 32
-      agility: 14
+      force: 39
+      intellect: 12
+      defense: 34
+      agility: 15
   - key: hist_suitang_0154_peiju
     name: 裴矩
     avatar: duck_wen_male2.png
@@ -263,10 +263,10 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 34
-      intellect: 24
-      defense: 30
-      agility: 12
+      force: 39
+      intellect: 14
+      defense: 33
+      agility: 14
   - key: hist_suitang_0170_lijiancheng
     name: 李建成
     avatar: monkey/其他随机角色/武120_男.png
@@ -277,10 +277,10 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 34
-      intellect: 24
-      defense: 28
-      agility: 14
+      force: 38
+      intellect: 14
+      defense: 32
+      agility: 16
   - key: hist_suitang_0149_yuwenkai
     name: 宇文恺
     avatar: monkey/其他随机角色/文128_男.png
@@ -305,10 +305,10 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 36
-      intellect: 18
-      defense: 32
-      agility: 14
+      force: 38
+      intellect: 13
+      defense: 34
+      agility: 15
   - key: hist_suitang_0160_yuwenhuaji
     name: 宇文化及
     avatar: monkey_wu_male8.png
@@ -319,10 +319,10 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 32
-      intellect: 20
-      defense: 30
-      agility: 18
+      force: 35
+      intellect: 14
+      defense: 32
+      agility: 19
   - key: hist_suitang_0161_dufuwei
     name: 杜伏威
     avatar: monkey_wu_male10.png
@@ -333,10 +333,10 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 34
-      intellect: 22
-      defense: 30
-      agility: 14
+      force: 39
+      intellect: 14
+      defense: 32
+      agility: 15
   - key: hist_suitang_0162_zhairang
     name: 翟让
     avatar: monkey/任务/翟让.png
@@ -347,10 +347,10 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 36
-      intellect: 18
-      defense: 28
-      agility: 18
+      force: 38
+      intellect: 13
+      defense: 30
+      agility: 19
   - key: hist_suitang_0163_luoshixin
     name: 罗士信
     avatar: monkey_wu_male3.png
@@ -375,10 +375,10 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 38
-      intellect: 16
-      defense: 30
-      agility: 16
+      force: 40
+      intellect: 12
+      defense: 31
+      agility: 17
   - key: hist_suitang_0166_liheita
     name: 刘黑闼
     avatar: pig/武058.png
@@ -389,10 +389,10 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 36
-      intellect: 20
-      defense: 28
-      agility: 16
+      force: 39
+      intellect: 14
+      defense: 30
+      agility: 17
   - key: hist_suitang_0167_xiaoxian
     name: 萧铣
     avatar: pig_wu_male3.png
@@ -403,10 +403,10 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 30
-      intellect: 24
-      defense: 30
-      agility: 16
+      force: 35
+      intellect: 14
+      defense: 33
+      agility: 18
   - key: hist_suitang_0168_liuwuzhou
     name: 刘武周
     avatar: monkey/其他随机角色/武124_男.png
@@ -417,10 +417,10 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 34
-      intellect: 20
-      defense: 28
-      agility: 18
+      force: 37
+      intellect: 14
+      defense: 30
+      agility: 19
   - key: hist_suitang_0169_xueju
     name: 薛举
     avatar: pig_wu_male9.png
@@ -431,10 +431,10 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 36
-      intellect: 18
-      defense: 30
-      agility: 16
+      force: 38
+      intellect: 13
+      defense: 32
+      agility: 17
   - key: hist_suitang_0171_liyuanji
     name: 李元吉
     avatar: monkey/其他随机角色/武118_男.png
@@ -445,10 +445,10 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 38
-      intellect: 18
-      defense: 28
-      agility: 16
+      force: 40
+      intellect: 13
+      defense: 30
+      agility: 17
   - key: hist_suitang_0172_peiji
     name: 裴寂
     avatar: pig_wen_male1.png
@@ -487,10 +487,10 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 36
-      intellect: 20
-      defense: 30
-      agility: 14
+      force: 39
+      intellect: 14
+      defense: 32
+      agility: 15
   - key: hist_suitang_0180_zhanggongjin
     name: 张公谨
     avatar: pig/武048.png
@@ -501,10 +501,10 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 36
-      intellect: 20
-      defense: 30
-      agility: 14
+      force: 39
+      intellect: 14
+      defense: 32
+      agility: 15
   - key: hist_suitang_0148_yangyong
     name: 杨勇
     avatar: monkey_wen_male3.png
@@ -529,10 +529,10 @@ heroes:
     - 6
     - 10
     attribute_weights:
-      force: 34
-      intellect: 26
-      defense: 28
-      agility: 12
+      force: 41
+      intellect: 14
+      defense: 31
+      agility: 14
   - key: hist_suitang_0159_wangshichong
     name: 王世充
     avatar: monkey/隋唐与五代/王世充.png
@@ -543,10 +543,10 @@ heroes:
     - 6
     - 9
     attribute_weights:
-      force: 32
-      intellect: 28
-      defense: 28
-      agility: 12
+      force: 40
+      intellect: 15
+      defense: 31
+      agility: 14
   - key: hist_suitang_0141_wangxianzhi
     name: 王仙芝
     avatar: monkey/隋唐与五代/王仙芝.png
@@ -557,10 +557,10 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 36
-      intellect: 18
-      defense: 28
-      agility: 18
+      force: 38
+      intellect: 13
+      defense: 30
+      agility: 19
   green:
   - key: hist_suitang_0155_niuhong
     name: 牛弘
@@ -586,10 +586,10 @@ heroes:
     - 3
     - 7
     attribute_weights:
-      force: 36
-      intellect: 18
-      defense: 30
-      agility: 16
+      force: 38
+      intellect: 13
+      defense: 31
+      agility: 18
   - key: hist_suitang_0178_xuewanchhe
     name: 薛万彻
     avatar: pig/武047.png
@@ -600,7 +600,7 @@ heroes:
     - 3
     - 7
     attribute_weights:
-      force: 38
-      intellect: 16
-      defense: 30
-      agility: 16
+      force: 40
+      intellect: 12
+      defense: 31
+      agility: 17

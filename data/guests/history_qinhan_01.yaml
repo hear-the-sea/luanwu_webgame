@@ -26,10 +26,10 @@ heroes:
     - 8
     - 14
     attribute_weights:
-      force: 36
-      intellect: 22
+      force: 35
+      intellect: 25
       defense: 24
-      agility: 18
+      agility: 16
   - key: hist_qinhan_0003
     name: 刘秀
     avatar: monkey/orange/刘秀.png
@@ -41,9 +41,9 @@ heroes:
     - 8
     - 14
     attribute_weights:
-      force: 40
-      intellect: 18
-      defense: 26
+      force: 34
+      intellect: 26
+      defense: 24
       agility: 16
   - key: hist_qinhan_0023
     name: 项羽
@@ -71,10 +71,10 @@ heroes:
     - 9
     - 14
     attribute_weights:
-      force: 46
-      intellect: 16
-      defense: 22
-      agility: 16
+      force: 44
+      intellect: 18
+      defense: 18
+      agility: 20
   purple:
   - key: hist_qinhan_0005
     name: 吕雉
@@ -240,9 +240,9 @@ heroes:
     - 6
     - 12
     attribute_weights:
-      force: 42
-      intellect: 16
-      defense: 24
+      force: 35
+      intellect: 27
+      defense: 20
       agility: 18
   - key: hist_qinhan_0018
     name: 萧何
@@ -339,9 +339,9 @@ heroes:
     - 12
     attribute_weights:
       force: 14
-      intellect: 50
+      intellect: 48
       defense: 22
-      agility: 14
+      agility: 16
   - key: hist_qinhan_0037
     name: 曹参
     avatar: monkey/秦汉/曹参.png
@@ -352,10 +352,10 @@ heroes:
     - 6
     - 12
     attribute_weights:
-      force: 14
-      intellect: 52
-      defense: 22
-      agility: 12
+      force: 26
+      intellect: 34
+      defense: 24
+      agility: 16
   - key: hist_qinhan_0039
     name: 李广
     avatar: pig_wu_male1.png
@@ -689,7 +689,7 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 16
-      intellect: 48
-      defense: 24
-      agility: 12
+      force: 12
+      intellect: 50
+      defense: 25
+      agility: 13

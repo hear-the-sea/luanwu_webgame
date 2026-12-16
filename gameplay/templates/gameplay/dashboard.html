@@ -125,13 +125,31 @@
                                 {% csrf_token %}
                                 <input type="hidden" name="next" value="{{ request.get_full_path }}#building-{{ building.pk }}">
                                 {% if building.is_upgrading %}
-                                    <button type="button" class="tw-btn-primary" disabled>升级进行中</button>
+                                    <button type="button" class="tw-btn-secondary" disabled>升级进行中</button>
                                 {% elif building.is_max_level %}
                                     <button type="button" class="tw-btn-secondary" disabled>已满级</button>
                                 {% else %}
                                     <button type="submit" class="tw-btn-primary">升级</button>
                                 {% endif %}
                             </form>
+                            {% if building.is_upgrading and building.upgrade_complete_at %}
+                                <button type="button"
+                                        class="tw-btn-primary"
+                                        data-upgrade-speedup-trigger="1"
+                                        data-speedup-url="{% url 'gameplay:speedup_building_upgrade' building.pk %}"
+                                        data-next-url="{{ request.get_full_path }}#building-{{ building.pk }}"
+                                        data-shop-url="{% url 'trade:trade' %}?tab=shop&amp;view=buy&amp;q=建筑科技加速卡"
+                                        data-target-name="{{ building.building_type.name }}"
+                                        data-current-level="{{ building.level }}"
+                                        data-next-level="{{ building.level|add:1 }}"
+                                        data-complete-at="{{ building.upgrade_complete_at|date:'c' }}"
+                                        data-card-count="{{ upgrade_speedup.card_count|default_if_none:0 }}"
+                                        data-daily-used="{{ upgrade_speedup.daily_used|default_if_none:0 }}"
+                                        data-daily-remaining="{{ upgrade_speedup.daily_remaining|default_if_none:0 }}"
+                                        data-daily-limit="{{ upgrade_speedup.daily_limit|default_if_none:8 }}"
+                                        data-shop-price="{{ upgrade_speedup.shop_price|default_if_none:150000 }}"
+                                        title="使用建筑科技加速卡，每张减少1小时（持有 {{ upgrade_speedup.card_count|default_if_none:0 }} 张，今日剩余 {{ upgrade_speedup.daily_remaining|default_if_none:0 }}/{{ upgrade_speedup.daily_limit|default_if_none:8 }} 张）">加速</button>
+                            {% endif %}
                             {% if building.building_type.key == 'juxianzhuang' %}
                                 <a class="tw-btn-primary" href="{% url 'gameplay:recruitment_hall' %}">招募门客</a>
                             {% elif building.building_type.key == 'stable' %}
@@ -175,4 +193,5 @@
 
 {% block extra_scripts %}
 <script src="{% static 'js/dashboard.js' %}"></script>
+<script src="{% static 'js/upgrade-speedup.js' %}"></script>
 {% endblock %}

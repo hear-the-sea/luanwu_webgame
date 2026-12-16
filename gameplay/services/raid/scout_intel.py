@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Any
 
-from django.db.models import Avg, Count, Sum
+from django.db.models import Avg, Count, F, Sum
 from django.utils import timezone
 
 from guests.guest_combat_stats import resolve_guest_combat_stats
@@ -25,7 +25,10 @@ from .utils import get_asset_level, get_troop_description
 def _gather_warehouse_summary(defender: Manor) -> dict[str, Any]:
     items = _build_loot_item_queryset(defender, max_rarity=_virtual_defender_loot_rarity_cap(defender))
     equipment = items.filter(template__effect_type__startswith="equip_")
-    rarity_counts = list(equipment.order_by().values("template__rarity").annotate(count=Sum("quantity")))
+    # 仅统计非绑定可掠夺件数，避免混合堆叠中的绑定装备夸大侦察情报。
+    rarity_counts = list(
+        equipment.order_by().values("template__rarity").annotate(count=Sum(F("quantity") - F("bound_quantity")))
+    )
     rarity_rank = {rarity: rank for rank, rarity in enumerate(GUEST_RARITY_ORDER)}
     rarity_counts.sort(key=lambda row: rarity_rank.get(row["template__rarity"], -1), reverse=True)
     equipment_count = sum(row["count"] for row in rarity_counts)

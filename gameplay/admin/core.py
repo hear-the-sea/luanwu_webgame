@@ -107,6 +107,7 @@ class ManorAdmin(admin.ModelAdmin):
                 "fields": (
                     "newbie_protection_until",
                     "peace_shield_until",
+                    "march_order_until",
                     "last_relocation_at",
                 ),
                 "classes": ("collapse",),

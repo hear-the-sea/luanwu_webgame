@@ -67,6 +67,15 @@ class ScoutRecord(models.Model):
         return 0
 
     @property
+    def can_retreat(self) -> bool:
+        """是否可以撤退（仅在去程且尚未到达目标时可撤退）"""
+        if self.status != self.Status.SCOUTING:
+            return False
+        if self.complete_at is not None and self.complete_at <= timezone.now():
+            return False
+        return True
+
+    @property
     def next_state_at(self):
         """下一个状态的时间点（用于事件栏显示）"""
         if self.status == self.Status.SCOUTING:
@@ -202,8 +211,12 @@ class RaidRun(models.Model):
 
     @property
     def can_retreat(self) -> bool:
-        """是否可以撤退（仅在行军中且未开始撤退时可撤退）"""
-        return self.status == self.Status.MARCHING and not self.is_retreating
+        """是否可以撤退（仅在行军中、未开始撤退且尚未到达战斗时刻时可撤退）"""
+        if self.status != self.Status.MARCHING or self.is_retreating:
+            return False
+        if self.battle_at is not None and self.battle_at <= timezone.now():
+            return False
+        return True
 
     @property
     def next_state_at(self):
@@ -289,6 +302,7 @@ class JailPrisoner(models.Model):
     observed_at = models.DateTimeField("察言时间", null=True, blank=True)
     status = models.CharField("状态", max_length=16, choices=Status.choices, default=Status.HELD, db_index=True)
     captured_at = models.DateTimeField("俘获时间", auto_now_add=True, db_index=True)
+    bot_execute_at = models.DateTimeField("虚拟玩家自动处决时间", null=True, blank=True)
     return_expires_at = models.DateTimeField("归还附件截止时间", null=True, blank=True, db_index=True)
     return_message = models.ForeignKey(
         "gameplay.Message",
@@ -314,6 +328,7 @@ class JailPrisoner(models.Model):
         indexes = [
             models.Index(fields=["captor", "status", "-captured_at"], name="jail_captor_status_ca_idx"),
             models.Index(fields=["original_manor", "-captured_at"], name="jail_orig_ca_idx"),
+            models.Index(fields=["status", "bot_execute_at"], name="jail_status_bot_exec_idx"),
         ]
         constraints = [
             models.CheckConstraint(

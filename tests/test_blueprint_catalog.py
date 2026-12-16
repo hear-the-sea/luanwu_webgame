@@ -44,6 +44,7 @@ def test_load_blueprint_catalog_returns_immutable_blueprint_entries(monkeypatch)
             "recipes": [
                 _recipe(blueprint.key, result.key),
                 _recipe("blueprint_chiyoujia", "equip_chiyoujia"),
+                _recipe("blueprint_jiguanniu", "equip_jiguanniu"),
             ]
         },
     )

@@ -220,8 +220,8 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 16
-      intellect: 52
+      force: 15
+      intellect: 53
       defense: 20
       agility: 12
   - key: hist_sljnbc_0076
@@ -276,10 +276,10 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 38
-      intellect: 18
-      defense: 28
-      agility: 16
+      force: 39
+      intellect: 13
+      defense: 30
+      agility: 18
   - key: hist_sljnbc_0089
     name: 谢艾
     avatar: pig/武051.png
@@ -290,10 +290,10 @@ heroes:
     - 5
     - 9
     attribute_weights:
-      force: 36
-      intellect: 20
-      defense: 24
-      agility: 20
+      force: 38
+      intellect: 14
+      defense: 25
+      agility: 23
   - key: hist_sljnbc_0072
     name: 刘晔
     avatar: monkey/三国两晋与南北朝/刘晔.png
@@ -389,10 +389,10 @@ heroes:
     - 6
     - 11
     attribute_weights:
-      force: 34
-      intellect: 18
-      defense: 30
-      agility: 18
+      force: 31
+      intellect: 25
+      defense: 28
+      agility: 16
   - key: hist_sljnbc_0066
     name: 拓跋珪
     avatar: monkey/三国两晋与南北朝/拓跋珪.png
@@ -417,10 +417,10 @@ heroes:
     - 6
     - 12
     attribute_weights:
-      force: 12
-      intellect: 58
-      defense: 18
-      agility: 12
+      force: 10
+      intellect: 60
+      defense: 14
+      agility: 16
   - key: hist_sljnbc_0071
     name: 杜预
     avatar: monkey/三国两晋与南北朝/杜预.png
@@ -431,10 +431,10 @@ heroes:
     - 6
     - 11
     attribute_weights:
-      force: 34
-      intellect: 22
+      force: 32
+      intellect: 26
       defense: 26
-      agility: 18
+      agility: 16
   - key: hist_sljnbc_0078
     name: 冯太后
     avatar: monkey/三国两晋与南北朝/冯太后.png
@@ -599,9 +599,9 @@ heroes:
     - 6
     - 12
     attribute_weights:
-      force: 38
-      intellect: 20
-      defense: 22
+      force: 34
+      intellect: 26
+      defense: 20
       agility: 20
   - key: hist_sljnbc_0054
     name: 冉闵
@@ -655,10 +655,10 @@ heroes:
     - 7
     - 11
     attribute_weights:
-      force: 14
-      intellect: 54
-      defense: 22
-      agility: 10
+      force: 24
+      intellect: 34
+      defense: 26
+      agility: 16
   - key: hist_sljnbc_0058
     name: 陆抗
     avatar: monkey/三国两晋与南北朝/陆抗.png
@@ -669,9 +669,9 @@ heroes:
     - 7
     - 11
     attribute_weights:
-      force: 38
-      intellect: 18
-      defense: 26
+      force: 34
+      intellect: 24
+      defense: 24
       agility: 18
   - key: hist_sljnbc_0061
     name: 张郃

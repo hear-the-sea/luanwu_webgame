@@ -10,8 +10,8 @@ heroes:
     - 6
     - 11
     attribute_weights:
-      force: 44
-      intellect: 14
+      force: 34
+      intellect: 24
       defense: 28
       agility: 14
   - key: hist_qinhan_0052

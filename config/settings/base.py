@@ -340,7 +340,7 @@ RESOURCE_SYNC_TASK_MIN_INTERVAL_SECONDS = max(
     int(
         env(
             "DJANGO_RESOURCE_SYNC_TASK_MIN_INTERVAL_SECONDS",
-            "0" if (DEBUG or RUNNING_TESTS) else "300",
+            "0" if (DEBUG or RUNNING_TESTS) else "900",
         )
     ),
 )

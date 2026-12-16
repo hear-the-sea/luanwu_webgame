@@ -255,7 +255,14 @@ def _validate_support_params(
     allowed_keys = VALID_SUPPORT_PARAMS_BY_EFFECT.get(support_effect) if isinstance(support_effect, str) else None
     if support_effect is None:
         result.add(file, path, "support_params requires a valid support_effect")
-    int_keys = {"duration_rounds", "duration_actions", "bond_ally_duration_actions", "max_charges"}
+    int_keys = {
+        "duration_rounds",
+        "duration_actions",
+        "bond_ally_duration_actions",
+        "max_charges",
+        "armor_break_rounds",
+        "self_vuln_rounds",
+    }
     ratio_keys = {
         "heavy_dr_threshold",
         "qi_dmg_base",
@@ -269,6 +276,11 @@ def _validate_support_params(
         "bond_heal_hp_cap",
         "share_ratio",
         "min_protector_hp_ratio",
+        "vuln_bonus",
+        "bond_vuln_bonus",
+        "self_vuln_bonus",
+        "bully_dmg_bonus",
+        "timid_dmg_penalty",
     }
     strict_positive_keys = {"weight_mult", "qi_dmg_int_div", "bond_heal_mult"}
     for param_key, param_val in support_params.items():
@@ -283,7 +295,10 @@ def _validate_support_params(
             if not isinstance(param_val, int) or param_val <= 0:
                 result.add(file, param_path, "expected positive integer")
         elif param_key in ratio_keys:
-            if float(param_val) <= 0.0 or float(param_val) > 1.0:
+            if param_key == "timid_dmg_penalty":
+                if float(param_val) <= 0.0 or float(param_val) > 0.9:
+                    result.add(file, param_path, "expected number in (0, 0.9]")
+            elif float(param_val) <= 0.0 or float(param_val) > 1.0:
                 result.add(file, param_path, "expected number in (0, 1]")
         elif param_key in strict_positive_keys:
             if float(param_val) <= 0.0:
@@ -321,8 +336,16 @@ def _validate_passive_config(
                 if key not in ACTIVE_OPTION_KEYS:
                     result.add(file, option_path, "unsupported active option")
                 elif key == "target_priority":
-                    if value != "lowest_hp_ratio":
-                        result.add(file, option_path, "expected 'lowest_hp_ratio'")
+                    if not isinstance(value, str) or value not in {
+                        "lowest_hp_ratio",
+                        "lowest_hp_guest",
+                        "highest_defense_guest",
+                    }:
+                        result.add(
+                            file,
+                            option_path,
+                            "expected 'lowest_hp_ratio', 'lowest_hp_guest', or 'highest_defense_guest'",
+                        )
                 elif key == "support_effect":
                     if kind == "passive":
                         result.add(file, option_path, "support_effect is only allowed on active skills")

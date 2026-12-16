@@ -37,7 +37,10 @@ def test_luanwu_shop_page_shows_products_and_warehouse_coin_balance(django_user_
     _create_item_template("recruitment_card", "招募卡")
     _create_item_template("recruitment_speedup_card", "招募加速卡")
     _create_item_template("action_point_potion", "行动力药水", is_usable=True)
+    _create_item_template("relocation_order", "迁城令", is_usable=False)
+    _create_item_template("march_order", "行军令", is_usable=True)
     _create_item_template("guest_disguise_card", "门客易容卡", is_usable=True)
+    _create_item_template("aladdin_magic_lamp", "阿拉丁神灯", rarity="purple", is_usable=True)
     blueprint = _create_item_template("blueprint_shop_device", "机关猫图纸", rarity="purple")
     InventoryItem.objects.create(manor=manor, template=coin, quantity=12)
     monkeypatch.setattr(luanwu_shop, "get_device_blueprint_templates", lambda: [blueprint])
@@ -50,8 +53,8 @@ def test_luanwu_shop_page_shows_products_and_warehouse_coin_balance(django_user_
 
     assert response.status_code == second_page.status_code == 200
     assert response.context["chunqiu_coin_quantity"] == 12
-    assert len(response.context["luanwu_shop_products"]) == 16
-    assert len(second_page.context["luanwu_shop_products"]) == 16
+    assert len(response.context["luanwu_shop_products"]) == 19
+    assert len(second_page.context["luanwu_shop_products"]) == 19
     first_body = response.content.decode()
     second_body = second_page.content.decode()
     assert "乱舞商城" in first_body
@@ -61,6 +64,8 @@ def test_luanwu_shop_page_shows_products_and_warehouse_coin_balance(django_user_
     assert "招募卡" in first_body
     assert "招募加速卡" in first_body
     assert "行动力药水" in first_body
+    assert "迁城令" in first_body + second_body
+    assert "行军令" in first_body + second_body
     assert "门客易容卡" in second_body
     assert "×2" in first_body
     assert "×1" in first_body

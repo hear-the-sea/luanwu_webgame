@@ -22,6 +22,17 @@ def format_scout_cooldown_message(remaining_seconds: int | None) -> str:
     return f"侦察冷却中，剩余 {minutes}分{seconds}秒"
 
 
+def _normalize_scout_block_reason(reason: str) -> str:
+    if not reason:
+        return "当前无法发起侦察"
+    return (
+        reason.replace("新手保护期内无法发起攻击", "新手保护期内无法发起侦察")
+        .replace("免战牌保护期内无法发起攻击", "免战牌保护期内无法发起侦察")
+        .replace("不能攻击自己的庄园", "不能侦察自己的庄园")
+        .replace("无法攻击", "无法侦察")
+    )
+
+
 def start_scout_command(
     attacker: Any,
     defender: Any,
@@ -49,7 +60,7 @@ def start_scout_command(
         check_defeat_protection=False,
     )
     if not can_attack:
-        raise ScoutStartError(reason)
+        raise ScoutStartError(_normalize_scout_block_reason(reason))
 
     in_cooldown, remaining = check_scout_cooldown_fn(attacker, defender)
     if in_cooldown:
@@ -70,7 +81,7 @@ def start_scout_command(
             check_defeat_protection=False,
         )
         if not can_attack_locked:
-            raise ScoutStartError(reason_locked)
+            raise ScoutStartError(_normalize_scout_block_reason(reason_locked))
 
         cooldown_locked = (
             scout_cooldown_model.objects.select_for_update()
@@ -85,6 +96,14 @@ def start_scout_command(
             active_expeditions = get_active_expedition_count_fn(attacker_locked)
             if active_expeditions >= max_concurrent_expeditions:
                 raise ScoutStartError(format_personal_expedition_limit_message(max_concurrent_expeditions))
+
+        # 禁止对同一目标并发连发多支在途侦察，避免在首支到达写入冷却前堆叠成功率。
+        if scout_record_model.objects.filter(
+            attacker=attacker_locked,
+            defender=defender_locked,
+            status=scout_record_model.Status.SCOUTING,
+        ).exists():
+            raise ScoutStartError("已有探子正在前往该庄园侦察，请等待本次侦察完成")
 
         success_rate = calculate_success_rate_fn(attacker_locked, defender_locked)
         travel_time = calculate_travel_time_fn(attacker_locked, defender_locked)

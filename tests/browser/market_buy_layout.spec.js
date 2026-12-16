@@ -20,6 +20,14 @@ for (const width of [320, 375, 414, 768, 769, 1280]) {
     for (const css of ["style", "tailwind", "chat_widget"]) {
       await page.addStyleTag({ path: path.join(projectRoot, "static/css", `${css}.css`) });
     }
+    const silverBar = page.locator(".tw-trade-silver-bar");
+    await expect(silverBar).toBeVisible();
+    await expect(silverBar.locator("[data-trade-silver-current]")).toHaveText("1234567890");
+    await expect(silverBar.locator("[data-trade-silver-capacity]")).toHaveText("2000000000");
+    const silverBarBox = await silverBar.boundingBox();
+    expect(silverBarBox.x).toBeGreaterThanOrEqual(0);
+    expect(silverBarBox.x + silverBarBox.width).toBeLessThanOrEqual(width + 1);
+    expect(await silverBar.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
     const market = page.locator("#market-buy-section");
     const box = await market.boundingBox();
     expect(box.x).toBeGreaterThanOrEqual(0);
@@ -65,6 +73,8 @@ for (const width of [320, 375, 414, 768, 769, 1280]) {
     await purchase.click();
     const dialog = page.getByRole("dialog", { name: "购买物品" });
     await expect(dialog).toBeVisible();
+    await expect(dialog.locator(".tw-trade-modal-silver")).toContainText("1234567890");
+    await expect(dialog.locator(".tw-trade-modal-silver")).toContainText("2000000000");
     await expect(dialog.getByLabel("购买数量", { exact: true })).toBeFocused();
     const dialogBox = await dialog.boundingBox();
     expect(dialogBox.x).toBeGreaterThanOrEqual(0);

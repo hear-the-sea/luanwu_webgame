@@ -122,7 +122,7 @@ _RESERVE_EXTRA_GEAR_RATIO = 0.70
 _SKILL_PREFERENCE_QUANTILE_THRESHOLD = 0.80
 _VIRTUAL_SCORE_SOFT_CEILING_OFFSET = 600
 _ROOKIE_QUANTILE_THRESHOLD = 0.50
-_ROOKIE_SCORE_SOFT_CEILING = 900
+_ROOKIE_SCORE_SOFT_CEILING = 550
 _LADDER_VIRTUAL_SYNC_LOCK_KEY = "arena_ladder:virtual_pool_sync"
 _LADDER_VIRTUAL_SYNC_LOCK_TIMEOUT = 600
 
@@ -132,16 +132,16 @@ def _is_rookie_quantile(quantile: float) -> bool:
 
 
 def _rookie_score_ceiling_for_quantile(quantile: float, *, max_ceiling: int) -> int:
-    """按游侠常驻新秀实力分位分层设定积分软顶，避免低战新秀全部挤到 900 分导致 0 分萌新过快被吹进校尉。"""
+    """按游侠常驻新秀实力分位分层设定积分软顶（严格低于校尉门槛 600），避免低战新秀挤入校尉段。"""
     q = max(0.05, min(0.49, float(quantile)))
     if q < 0.14:
-        cap = 300
+        cap = 150
     elif q < 0.23:
-        cap = 450
+        cap = 250
     elif q < 0.32:
-        cap = 600
+        cap = 350
     elif q < 0.41:
-        cap = 750
+        cap = 450
     else:
         cap = _ROOKIE_SCORE_SOFT_CEILING
     return min(int(max_ceiling), cap)

@@ -250,47 +250,52 @@ def test_guild_warehouse_page_projects_guild_resources_without_writing_guild_war
     assert GuildWarehouse.objects.filter(guild=guild, item_key__in=["silver", "grain", "gold_bar"]).exists() is False
 
     projected_entries = {entry.item_key: entry for entry in response.context["warehouse_items"]}
-    assert projected_entries["silver"].display_quantity == guild.silver
-    assert projected_entries["silver"].is_projected is True
-    assert projected_entries["grain"].display_quantity == guild.grain
-    assert projected_entries["grain"].is_projected is True
+    assert "silver" not in projected_entries
+    assert "grain" not in projected_entries
     assert projected_entries["gold_bar"].display_quantity == guild.gold_bar
     assert projected_entries["gold_bar"].is_projected is True
 
     body = response.content.decode("utf-8")
-    assert "每份 1000 银两" in body
-    assert "每份 2000 粮食" in body
+    assert "每份 1000 银两" not in body
+    assert "每份 2000 粮食" not in body
     assert "每份 1 金条" in body
-    assert '<span class="tw-guild-exchange-cost">1 贡献</span>' in body
     assert '<span class="tw-guild-exchange-cost">800 贡献</span>' in body
 
 
 @pytest.mark.django_db
-def test_guild_resource_exchange_view_accepts_quantity_larger_than_ordinary_item_limit(
+def test_guild_resource_exchange_view_blocks_silver_and_grain_and_allows_gold_bar(
     guild_member_client, django_user_model
 ):
     client, guild, member, manor = guild_member_client
+    guild.silver = 10_000
+    guild.save(update_fields=["silver"])
     manor.grain = 0
     manor.save(update_fields=["grain"])
-    member.current_contribution = 10
+    member.current_contribution = 200_000
     member.save(update_fields=["current_contribution"])
     GuildWarehouse.objects.create(guild=guild, item_key="grain", quantity=4_000, contribution_cost=1)
+    GuildWarehouse.objects.create(guild=guild, item_key="gold_bar", quantity=150, contribution_cost=800)
 
     leader_user = django_user_model.objects.create_user(username="resource_view_leader", password="pass12345")
     ensure_manor(leader_user)
     GuildMember.objects.create(guild=guild, user=leader_user, position="leader", is_active=True)
 
+    for blocked_key, qty in (("silver", "1000"), ("grain", "2000")):
+        resp = client.post(reverse("guilds:exchange_item", args=[blocked_key]), {"quantity": qty}, follow=False)
+        assert resp.status_code == 302
+        assert not GuildExchangeRequest.objects.filter(guild=guild, member=member, item_key=blocked_key).exists()
+
+    # 金条（唯一可兑换帮会资源）仍支持超过普通物品 100 件上限的大额领用
     response = client.post(
-        reverse("guilds:exchange_item", args=["grain"]),
-        {"quantity": "2000"},
+        reverse("guilds:exchange_item", args=["gold_bar"]),
+        {"quantity": "120"},
         follow=False,
     )
 
     assert response.status_code == 302
-    req = GuildExchangeRequest.objects.get(guild=guild, member=member, item_key="grain")
-    assert req.quantity == 2_000
+    req = GuildExchangeRequest.objects.get(guild=guild, member=member, item_key="gold_bar")
+    assert req.quantity == 120
     assert req.status == "pending"
-    assert GuildWarehouse.objects.get(guild=guild, item_key="grain").quantity == 4_000
 
     leader_client = Client()
     assert leader_client.login(username="resource_view_leader", password="pass12345")
@@ -298,15 +303,11 @@ def test_guild_resource_exchange_view_accepts_quantity_larger_than_ordinary_item
     assert approve_response.status_code == 302
 
     member.refresh_from_db()
-    manor.refresh_from_db()
     req.refresh_from_db()
-    grain_row = GuildWarehouse.objects.get(guild=guild, item_key="grain")
     assert req.status == "approved"
-    assert grain_row.quantity == 2_000
-    assert manor.grain == 2_000
-    assert member.current_contribution == 9
+    assert GuildWarehouse.objects.get(guild=guild, item_key="gold_bar").quantity == 30
     assert GuildExchangeLog.objects.filter(
-        guild=guild, member=member, item_key="grain", reviewed_by=leader_user
+        guild=guild, member=member, item_key="gold_bar", quantity=120, reviewed_by=leader_user
     ).exists()
 
 

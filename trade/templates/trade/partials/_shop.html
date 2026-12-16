@@ -1,6 +1,7 @@
 {% load guest_extras %}
 {% comment %}Shop with category filter{% endcomment %}
 <div class="shop-section">
+    {% include "trade/partials/_silver_bar.html" %}
     <!-- 购买区域 -->
     <div id="shop-buy-section" class="tw-trade-card {% if shop_view == 'sell' %}tw-shop-section-hidden{% endif %}">
         {% include "trade/partials/_shop_category_filter.html" with filter_view="buy" filter_id="shop-category" other_page_name="sell_page" other_page_number=shop_sell_page_obj.number %}

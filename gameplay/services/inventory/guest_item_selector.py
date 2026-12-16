@@ -54,19 +54,38 @@ def _load_guest_tool_payloads(manor) -> list[object]:
     )
 
 
+def _extract_rarity_upgrade_payload_source_keys(payload: object) -> list[str]:
+    if not isinstance(payload, dict) or payload.get("action") != "upgrade_guest_rarity":
+        return []
+
+    keys: list[str] = []
+    raw_source_keys = payload.get("source_template_keys")
+    if isinstance(raw_source_keys, list):
+        for key in raw_source_keys:
+            normalized = str(key).strip()
+            if normalized and normalized not in keys:
+                keys.append(normalized)
+
+    target_template_map = payload.get("target_template_map")
+    if isinstance(target_template_map, dict):
+        for key in target_template_map.keys():
+            normalized = str(key).strip()
+            if normalized and normalized not in keys:
+                keys.append(normalized)
+
+    source_rarity = payload.get("source_rarity")
+    has_source_rarity = isinstance(source_rarity, str) and bool(source_rarity.strip())
+    if not keys and not has_source_rarity:
+        for key in WAREHOUSE.RARITY_UPGRADE_SOURCE_TEMPLATE_KEYS:
+            if key not in keys:
+                keys.append(key)
+    return keys
+
+
 def _collect_rarity_upgrade_source_keys(payloads: Iterable[object]) -> set[str]:
-    source_keys: set[str] = set(WAREHOUSE.RARITY_UPGRADE_SOURCE_TEMPLATE_KEYS)
+    source_keys: set[str] = set()
     for payload in payloads:
-        if not isinstance(payload, dict) or payload.get("action") != "upgrade_guest_rarity":
-            continue
-
-        raw_source_keys = payload.get("source_template_keys")
-        if isinstance(raw_source_keys, list):
-            source_keys.update(str(key).strip() for key in raw_source_keys if str(key).strip())
-
-        target_template_map = payload.get("target_template_map")
-        if isinstance(target_template_map, dict):
-            source_keys.update(str(key).strip() for key in target_template_map.keys() if str(key).strip())
+        source_keys.update(_extract_rarity_upgrade_payload_source_keys(payload))
     return source_keys
 
 
@@ -132,7 +151,8 @@ def build_guest_item_selection_context(
 
     from guests.services.custom_guest import is_custom_guest
 
-    guests_for_rebirth = eligible_guests if "rebirth_guest" in active_actions else []
+    idle_eligible_guests = [guest for guest in eligible_guests if guest.status == GuestStatus.IDLE]
+    guests_for_rebirth = idle_eligible_guests if "rebirth_guest" in active_actions else []
 
     guests_for_xisuidan: list[Guest] = []
     if "reroll_growth" in active_actions:
@@ -140,7 +160,7 @@ def build_guest_item_selection_context(
 
         guests_for_xisuidan = [
             guest
-            for guest in eligible_guests
+            for guest in idle_eligible_guests
             if guest.level == 100 and (guest.xisuidan_used < 10 or is_custom_guest(guest))
         ]
         guests_for_xisuidan.sort(key=lambda guest: (guest.xisuidan_used, guest.template.name, guest.id))
@@ -150,7 +170,7 @@ def build_guest_item_selection_context(
     if "reset_allocation" in active_actions:
         guests_for_xidianka = [
             guest
-            for guest in eligible_guests
+            for guest in idle_eligible_guests
             if (
                 guest.allocated_force != 0
                 or guest.allocated_intellect != 0

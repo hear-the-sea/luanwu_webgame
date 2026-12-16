@@ -43,7 +43,7 @@ BUILDING_MAX_LEVELS = {
     # 人员管理建筑
     BuildingKeys.JUXIAN_ZHUANG: 15,  # 聚贤庄：满级容量20位门客
     BuildingKeys.JIADING_FANG: 30,  # 家丁房：满级容量3050个位置
-    BuildingKeys.LIANGGONG_CHANG: 10,  # 练功场：满级护院训练速度提升30%
+    BuildingKeys.LIANGGONG_CHANG: 10,  # 练功场：满级护院训练速度提升50%
     # 生产加工建筑
     BuildingKeys.RANCH: 10,  # 畜牧场：满级家畜制造速度提升50%
     BuildingKeys.SMITHY: 10,  # 冶炼坊：满级物资制造速度提升50%
@@ -104,7 +104,7 @@ class PVPConstants:
 
     # 保护时间
     NEWBIE_PROTECTION_DAYS = 7  # 新手保护7天
-    RELOCATION_COOLDOWN_DAYS = 30  # 迁移冷却30天
+    RELOCATION_COOLDOWN_DAYS = 7  # 迁移冷却7天
 
     # 侦察系统
     SCOUT_BASE_SUCCESS_RATE = 0.5  # 基础成功率50%
