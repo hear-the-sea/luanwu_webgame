@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from datetime import date
 from typing import Any
 
@@ -327,6 +328,28 @@ def validate_guild_weekly_boss(
 
     dividends = data.get("member_dividend_pools")
     if isinstance(dividends, dict):
+        min_ratio = dividends.get("min_effective_damage_ratio")
+        if min_ratio is not None:
+            if (
+                isinstance(min_ratio, bool)
+                or not isinstance(min_ratio, (int, float))
+                or not math.isfinite(float(min_ratio))
+                or not (0.0 <= float(min_ratio) <= 1.0)
+            ):
+                result.add(
+                    file,
+                    "member_dividend_pools.min_effective_damage_ratio",
+                    f"expected a finite ratio in [0, 1], got {min_ratio!r}",
+                )
+        consolation_items = dividends.get("participation_consolation_bound_items")
+        if consolation_items is not None:
+            _check_item_quantity_map(
+                consolation_items,
+                item_keys=item_keys,
+                result=result,
+                file=file,
+                path="member_dividend_pools.participation_consolation_bound_items",
+            )
         top_bonus = dividends.get("top_member_bonus_items")
         if top_bonus is not None:
             if not isinstance(top_bonus, dict):

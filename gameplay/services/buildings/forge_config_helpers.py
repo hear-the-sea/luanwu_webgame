@@ -76,6 +76,28 @@ DEFAULT_FORGE_EQUIPMENT_CONFIG: Dict[str, Dict[str, Any]] = {}
 
 DEFAULT_FORGE_BLUEPRINT_CONFIG: Dict[str, Any] = {"recipes": []}
 
+DEFAULT_FORGE_REFORGE_CONFIG: Dict[str, Any] = {
+    "supported_rarities": ["green", "blue", "purple", "orange"],
+    "rarity_labels": {
+        "green": "绿色",
+        "blue": "蓝色",
+        "purple": "紫色",
+        "orange": "橙色",
+    },
+    "rarity_order": {
+        "orange": 4,
+        "purple": 3,
+        "blue": 2,
+        "green": 1,
+    },
+    "costs_by_rarity": {
+        "green": {"gold_bar": 1, "wood_essence": 2, "copper_essence": 2},
+        "blue": {"gold_bar": 1, "xuan_tie_essence": 1, "jingangmei": 2},
+        "purple": {"gold_bar": 1, "xuan_tie_essence": 2, "gaolu": 1},
+        "orange": {"gold_bar": 1, "xuan_tie_essence": 4, "gaolu": 2},
+    },
+}
+
 
 def _require_non_empty_string(raw: Any, *, field_name: str) -> str:
     if not isinstance(raw, str) or not raw.strip():
@@ -278,4 +300,58 @@ def _normalize_blueprint_config(raw: Any) -> Dict[str, Any]:
     for entry in recipes_raw:
         recipes.append(_normalize_blueprint_recipe(entry))
     config["recipes"] = recipes
+    return config
+
+
+def _normalize_reforge_config(raw: Any) -> Dict[str, Any]:
+    config: Dict[str, Any] = copy.deepcopy(DEFAULT_FORGE_REFORGE_CONFIG)
+    if not isinstance(raw, dict):
+        return config
+
+    supported_rarities = raw.get("supported_rarities")
+    if isinstance(supported_rarities, list):
+        normalized_supported = [str(rarity).strip() for rarity in supported_rarities if str(rarity).strip()]
+        if normalized_supported:
+            config["supported_rarities"] = normalized_supported
+
+    rarity_labels = raw.get("rarity_labels")
+    if isinstance(rarity_labels, dict):
+        for rarity, label in rarity_labels.items():
+            rarity_key = str(rarity).strip()
+            label_value = str(label).strip()
+            if rarity_key and label_value:
+                config["rarity_labels"][rarity_key] = label_value
+
+    rarity_order = raw.get("rarity_order")
+    if isinstance(rarity_order, dict):
+        for rarity, order in rarity_order.items():
+            rarity_key = str(rarity).strip()
+            if not rarity_key:
+                continue
+            config["rarity_order"][rarity_key] = max(
+                0, _coerce_int(order, default=config["rarity_order"].get(rarity_key, 0))
+            )
+
+    costs_by_rarity = raw.get("costs_by_rarity")
+    if isinstance(costs_by_rarity, dict):
+        for rarity, raw_costs in costs_by_rarity.items():
+            rarity_key = str(rarity).strip()
+            if not rarity_key or not isinstance(raw_costs, dict):
+                continue
+            normalized_costs: Dict[str, int] = {}
+            for mat_key, raw_amount in raw_costs.items():
+                mat_name = str(mat_key).strip()
+                if not mat_name or isinstance(raw_amount, bool):
+                    continue
+                amount = _coerce_int(raw_amount, default=0)
+                if amount > 0:
+                    normalized_costs[mat_name] = amount
+            if normalized_costs:
+                config["costs_by_rarity"][rarity_key] = normalized_costs
+
+    available_rarities = [rarity for rarity in config["supported_rarities"] if rarity in config["costs_by_rarity"]]
+    if available_rarities:
+        config["supported_rarities"] = available_rarities
+    else:
+        config["supported_rarities"] = list(DEFAULT_FORGE_REFORGE_CONFIG["supported_rarities"])
     return config

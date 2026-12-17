@@ -14,6 +14,7 @@ from .gear import (
     validate_forge_blueprints,
     validate_forge_decompose,
     validate_forge_equipment,
+    validate_forge_reforge,
     validate_luanwu_shop,
     validate_shop_items,
     validate_smithy_production,
@@ -33,6 +34,7 @@ from .rules import (
     validate_arena_rules,
     validate_auction_items,
     validate_guild_rules,
+    validate_map_resource_nodes,
     validate_recruitment_rarity_weights,
     validate_trade_market_rules,
     validate_warehouse_production,
@@ -70,6 +72,7 @@ SUPPORTED_YAML_CONFIGS = (
     "auction_items.yaml",
     "forge_blueprints.yaml",
     "forge_decompose.yaml",
+    "forge_reforge.yaml",
     "guest_skills.yaml",
     "arena_coop_special_skills.yaml",
     "recruitment_rarity_weights.yaml",
@@ -88,6 +91,7 @@ SUPPORTED_YAML_CONFIGS = (
     "jail_persuasion_profiles.yaml",
     "season_rules.yaml",
     "season_campaign.yaml",
+    "map_resource_nodes.yaml",
 )
 
 
@@ -125,6 +129,22 @@ def _derive_forge_blueprint_rarities(
             continue
         rarities.add(blueprint_rarity)
     return rarities
+
+
+def _iter_guest_rows_from_payload(payload: dict) -> list[dict]:
+    rows: list[dict] = []
+    heroes = payload.get("heroes")
+    if isinstance(heroes, dict):
+        for group in heroes.values():
+            if isinstance(group, list):
+                rows.extend(row for row in group if isinstance(row, dict))
+    elif isinstance(heroes, list):
+        rows.extend(row for row in heroes if isinstance(row, dict))
+    for fallback_key in ("guests", "templates"):
+        fallback = payload.get(fallback_key)
+        if isinstance(fallback, list):
+            rows.extend(row for row in fallback if isinstance(row, dict))
+    return rows
 
 
 def validate_all_configs(data_dir: str | Path) -> ValidationResult:
@@ -184,6 +204,7 @@ def validate_all_configs(data_dir: str | Path) -> ValidationResult:
     auction_data = _load("auction_items.yaml")
     blueprints_data = _load("forge_blueprints.yaml")
     decompose_data = _load("forge_decompose.yaml")
+    reforge_data = _load("forge_reforge.yaml")
     skills_data = _load("guest_skills.yaml")
     arena_coop_skills_data = _load("arena_coop_special_skills.yaml")
     rarity_weights_data = _load("recruitment_rarity_weights.yaml")
@@ -202,6 +223,7 @@ def validate_all_configs(data_dir: str | Path) -> ValidationResult:
     jail_persuasion_data = _load("jail_persuasion_profiles.yaml")
     season_rules_data = _load("season_rules.yaml")
     season_campaign_data = _load("season_campaign.yaml")
+    map_resource_nodes_data = _load("map_resource_nodes.yaml")
 
     # Build cross-reference key sets for referential integrity checks
     item_keys: set[str] | None = None
@@ -239,8 +261,37 @@ def validate_all_configs(data_dir: str | Path) -> ValidationResult:
     if building_data is not None:
         result.merge(validate_building_templates(building_data))
 
+    guest_keys: set[str] | None = None
+    hermit_guest_keys: set[str] | None = None
     if guest_data is not None:
         result.merge(validate_guest_templates(guest_data))
+        collected_guest_keys: set[str] = set()
+        collected_hermit_keys: set[str] = set()
+
+        def _collect_guest_payload(payload: dict, *, force_hermit: bool = False) -> None:
+            for g_row in _iter_guest_rows_from_payload(payload):
+                raw_key = g_row.get("key")
+                if not isinstance(raw_key, str) or not raw_key.strip():
+                    continue
+                g_key = raw_key.strip()
+                collected_guest_keys.add(g_key)
+                if force_hermit or bool(g_row.get("is_hermit", False)):
+                    collected_hermit_keys.add(g_key)
+
+        if isinstance(guest_data, dict):
+            _collect_guest_payload(guest_data, force_hermit=False)
+        guests_dir = data_path / "guests"
+        if guests_dir.is_dir():
+            for g_file in sorted(guests_dir.glob("*.yaml")):
+                g_payload = load_yaml_data(
+                    g_file, logger=logger, context=f"validate guests/{g_file.name}", default=None
+                )
+                if isinstance(g_payload, dict):
+                    _collect_guest_payload(g_payload, force_hermit=(g_file.name == "hermits.yaml"))
+        if collected_guest_keys:
+            guest_keys = collected_guest_keys
+        if collected_hermit_keys:
+            hermit_guest_keys = collected_hermit_keys
 
     if mission_data is not None:
         result.merge(
@@ -286,7 +337,7 @@ def validate_all_configs(data_dir: str | Path) -> ValidationResult:
         result.merge(validate_arena_trial(arena_trial_data, item_keys=item_keys, troop_keys=troop_keys))
 
     if trade_data is not None:
-        result.merge(validate_trade_market_rules(trade_data))
+        result.merge(validate_trade_market_rules(trade_data, item_keys=item_keys))
 
     if warehouse_data is not None:
         result.merge(validate_warehouse_production(warehouse_data))
@@ -299,6 +350,9 @@ def validate_all_configs(data_dir: str | Path) -> ValidationResult:
 
     if decompose_data is not None:
         result.merge(validate_forge_decompose(decompose_data))
+
+    if reforge_data is not None:
+        result.merge(validate_forge_reforge(reforge_data, item_keys=item_keys))
 
     if skills_data is not None:
         result.merge(validate_guest_skills(skills_data))
@@ -359,6 +413,17 @@ def validate_all_configs(data_dir: str | Path) -> ValidationResult:
 
     if season_campaign_data is not None:
         result.merge(validate_season_campaign(season_campaign_data))
+
+    if map_resource_nodes_data is not None:
+        result.merge(
+            validate_map_resource_nodes(
+                map_resource_nodes_data,
+                item_keys=item_keys,
+                troop_keys=troop_keys,
+                guest_keys=guest_keys,
+                hermit_guest_keys=hermit_guest_keys,
+            )
+        )
 
     return result
 

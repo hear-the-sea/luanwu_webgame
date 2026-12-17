@@ -176,7 +176,7 @@ items:
     subcategory: crafting_material
     rarity: green
     tradeable: true
-    price: 800
+    price: 1200
     storage_space: 5
     is_usable: false
     image: wood_essence.png

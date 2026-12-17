@@ -114,13 +114,29 @@ def _send_raid_battle_messages(run: RaidRun) -> None:
     loot_protection = _normalize_mapping(battle_rewards.get("loot_protection"))
     loot_protection_mode = str(loot_protection.get("mode") or "")
     if loot_protection_mode == "cooldown":
-        loot_protection_desc = "\n\n掠夺保护：目标处于战败免掠冷却中，本场未掠夺资源与物品，也未新增俘获庄园门客。"
+        loot_protection_desc = (
+            "\n\n掠夺保护：目标处于战败免掠冷却中，本场未掠夺资源与物品、不增减声望与战斗回收，也未新增俘获庄园门客。"
+        )
     elif loot_protection_mode == "daily_limit":
-        loot_protection_desc = "\n\n掠夺保护：目标24小时内已达被掠上限，本场未掠夺资源与物品，也未新增俘获庄园门客。"
+        loot_protection_desc = (
+            "\n\n掠夺保护：目标24小时内已达被掠上限，本场未掠夺资源与物品、不增减声望与战斗回收，也未新增俘获庄园门客。"
+        )
     elif loot_protection_mode == "decay":
         loot_protection_desc = "\n\n连续被掠递减：目标24小时内再次战败，本场资源与物品掠夺收益减半。"
     else:
         loot_protection_desc = ""
+
+    anti_farm = _normalize_mapping(battle_rewards.get("anti_farm"))
+    prestige_block_reason = str(anti_farm.get("prestige_block_reason") or "")
+    if prestige_block_reason == "pair_daily_limit":
+        if anti_farm.get("allow_loot") is True:
+            anti_farm_desc = "\n\n防互刷提示：双方24小时内交手已达声望上限，本场不计声望与战斗回收。"
+        else:
+            anti_farm_desc = "\n\n防互刷提示：双方24小时内交手已达收益上限，本场不计声望、掠夺与战斗回收。"
+    elif prestige_block_reason == "loser_zero_pvp_prestige":
+        anti_farm_desc = "\n\n声望提示：败方当前无PVP声望可供扣除，本场不增减声望。"
+    else:
+        anti_farm_desc = ""
 
     combined_capture_lines = [line for line in (capture_desc, third_party_capture_desc) if line]
     combined_capture_desc = "\n".join(combined_capture_lines)
@@ -129,7 +145,7 @@ def _send_raid_battle_messages(run: RaidRun) -> None:
     if is_victory:
         attacker_title = "踢馆战报 - 踢馆胜利"
         loot_desc = _format_loot_description(loot_resources, loot_items)
-        attacker_body = f"""对 {run.defender.display_name} 的踢馆行动取得胜利！{defense_recovery_desc}{loot_protection_desc}
+        attacker_body = f"""对 {run.defender.display_name} 的踢馆行动取得胜利！{defense_recovery_desc}{loot_protection_desc}{anti_farm_desc}
 
 战利品：
 {loot_desc}
@@ -206,7 +222,7 @@ def _send_raid_battle_messages(run: RaidRun) -> None:
 {unique_guest_loss_desc}"""
     else:
         defender_title = "踢馆战报 - 防守成功"
-        defender_body = f"""成功抵御了来自 {run.attacker.location_display} 的 {run.attacker.display_name} 的踢馆！{defense_recovery_desc}
+        defender_body = f"""成功抵御了来自 {run.attacker.location_display} 的 {run.attacker.display_name} 的踢馆！{defense_recovery_desc}{anti_farm_desc}
 
 声望变化：+{run.defender_prestige_change}"""
         if battle_rewards_desc:

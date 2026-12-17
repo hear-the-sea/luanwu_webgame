@@ -7,7 +7,7 @@ from __future__ import annotations
 import logging
 import time
 from dataclasses import dataclass
-from datetime import timedelta
+from datetime import datetime, timedelta
 from functools import partial
 from heapq import nsmallest
 from threading import Lock
@@ -43,9 +43,11 @@ from ...models.items import (
     _allow_prevalidated_message_deletions,
     _validate_attachment_bucket,
     message_has_protected_attachments,
+    message_hermit_guest_is_expired,
     normalize_bound_message_items,
     normalize_message_attachment_buckets,
     normalize_message_guest_return,
+    normalize_message_hermit_guest,
     normalize_message_qiannv_guest,
 )
 from ..inventory.core import add_item_to_inventory_locked
@@ -322,6 +324,66 @@ def delete_message_queryset(
     return MessageDeleteResult(deleted_count=deleted_count, protected_count=protected_count)
 
 
+def expire_stale_hermit_messages(
+    *,
+    now: datetime | None = None,
+    created_before: datetime | None = None,
+    limit: int = 200,
+) -> int:
+    """将已超领取时限的未领隐士邮件落盘标记过期并解除删除保护，避免长期滞留无法清理。"""
+    current_time = now or timezone.now()
+    safe_limit = max(1, int(limit))
+    batch_size = 200
+    qs = Message.objects.filter(
+        kind=Message.Kind.REWARD,
+        is_claimed=False,
+        is_deletion_protected=True,
+        attachments__has_key="hermit_guest",
+    )
+    if created_before is not None:
+        qs = qs.filter(created_at__lt=created_before)
+
+    updated = 0
+    last_id = 0
+    while updated < safe_limit:
+        candidates = list(qs.filter(id__gt=last_id).order_by("id").values_list("id", "attachments")[:batch_size])
+        if not candidates:
+            break
+
+        expired_ids: list[int] = []
+        remaining_quota = safe_limit - updated
+        exhausted_batch = True
+        for msg_id, raw_attachments in candidates:
+            last_id = int(msg_id)
+            entry = normalize_message_hermit_guest(raw_attachments)
+            if entry is None or bool(entry.get("expired")):
+                continue
+            if message_hermit_guest_is_expired(raw_attachments, now=current_time):
+                expired_ids.append(int(msg_id))
+                if len(expired_ids) >= remaining_quota:
+                    exhausted_batch = False
+                    break
+
+        if expired_ids:
+            with transaction.atomic():
+                locked_messages = list(
+                    Message.objects.select_for_update().filter(id__in=expired_ids, is_claimed=False).order_by("id")
+                )
+                for msg in locked_messages:
+                    entry = normalize_message_hermit_guest(msg.attachments)
+                    if entry is None or bool(entry.get("expired")):
+                        continue
+                    if not message_hermit_guest_is_expired(msg.attachments, now=current_time):
+                        continue
+                    _mark_hermit_message_expired_locked(msg)
+                    updated += 1
+
+        if exhausted_batch and len(candidates) < batch_size:
+            break
+
+    return updated
+
+
 def delete_expired_messages(
     cutoff,
     *,
@@ -331,6 +393,22 @@ def delete_expired_messages(
     dry_run: bool = False,
 ) -> MessageDeleteResult:
     """删除过期消息，同时保留未领取附件消息；跳过已知仍受保护的旧邮件避免每小时重复锁扫。"""
+    dry_run_expired_hermit_deletable = 0
+    if not dry_run:
+        expire_stale_hermit_messages(created_before=cutoff)
+    else:
+        for raw_attachments in (
+            Message.objects.filter(
+                created_at__lt=cutoff,
+                is_deletion_protected=True,
+                is_claimed=False,
+                attachments__has_key="hermit_guest",
+            )
+            .values_list("attachments", flat=True)
+            .iterator(chunk_size=200)
+        ):
+            if not message_has_protected_attachments(raw_attachments, is_claimed=False):
+                dry_run_expired_hermit_deletable += 1
     stale_protected_filter = Q(is_claimed=True) | Q(attachments={}) | Q(attachments__isnull=True)
     stale_protected_result = delete_message_queryset(
         Message.objects.filter(created_at__lt=cutoff, is_deletion_protected=True).filter(stale_protected_filter),
@@ -352,9 +430,15 @@ def delete_expired_messages(
         dry_run=dry_run,
     )
     return MessageDeleteResult(
-        deleted_count=stale_protected_result.deleted_count + unprotected_marker_result.deleted_count,
+        deleted_count=(
+            stale_protected_result.deleted_count
+            + unprotected_marker_result.deleted_count
+            + dry_run_expired_hermit_deletable
+        ),
         protected_count=(
-            skipped_protected_count + stale_protected_result.protected_count + unprotected_marker_result.protected_count
+            max(0, skipped_protected_count - dry_run_expired_hermit_deletable)
+            + stale_protected_result.protected_count
+            + unprotected_marker_result.protected_count
         ),
     )
 
@@ -551,6 +635,93 @@ def _find_missing_attachment_item_error(
 
 
 _EXPIRED_GUEST_RETURN_SENTINEL = object()
+_EXPIRED_HERMIT_GUEST_SENTINEL = object()
+
+
+def _mark_hermit_message_expired_locked(locked_message: Message) -> None:
+    attachments = dict(locked_message.attachments or {})
+    hermit_entry = dict(attachments.get("hermit_guest") or {})
+    if hermit_entry:
+        hermit_entry["expired"] = True
+        attachments["hermit_guest"] = hermit_entry
+        locked_message.attachments = attachments
+    locked_message.is_deletion_protected = message_has_protected_attachments(
+        locked_message.attachments,
+        is_claimed=locked_message.is_claimed,
+    )
+    locked_message.save(update_fields=["attachments", "is_deletion_protected"])
+
+
+def _claim_hermit_guest_attachment_locked(
+    locked_manor: Manor,
+    hermit_guest: dict[str, object],
+    *,
+    title: str,
+) -> tuple[dict[str, object], dict[str, int]]:
+    """在已锁庄园的事务内领取隐士门客附件；已拥有同隐士时自动折算为高士赠礼避免卡信。"""
+    from guests.models import GuestTemplate
+    from guests.services.recruitment_guests import create_guest_from_template
+    from guests.services.training import ensure_auto_training
+
+    template_key = str(hermit_guest.get("template_key") or "").strip()
+    template = GuestTemplate.objects.filter(key=template_key, is_hermit=True).first()
+    if template is None:
+        raise GameError("隐士模板配置不存在，请联系管理员")
+
+    if locked_manor.guests.filter(template=template).exists():
+        # 已拥有该隐士时自动折算为高士赠礼，避免邮件永远无法领取或产生重复隐士。
+        from ..resource_nodes.config import get_resource_node_config
+
+        fallback_gift = get_resource_node_config().hermit.fallback_gift
+        fallback_resources = {k: int(v) for k, v in (fallback_gift.get("resources") or {}).items() if int(v) > 0}
+        fallback_items = {k: int(v) for k, v in (fallback_gift.get("items") or {}).items() if int(v) > 0}
+        item_templates_map = (
+            {tpl.key: tpl for tpl in ItemTemplate.objects.filter(key__in=fallback_items.keys())}
+            if fallback_items
+            else {}
+        )
+        valid_fallback_items = {k: qty for k, qty in fallback_items.items() if k in item_templates_map}
+        granted_resources, granted_items, _ = _grant_message_assets_locked(
+            locked_manor,
+            title=f"{title}（已拥有折算高士赠礼）",
+            resources=fallback_resources,
+            items=valid_fallback_items,
+            bound_items={},
+            item_templates_map=item_templates_map,
+        )
+        summary: dict[str, int] = dict(granted_resources)
+        for item_key, qty in granted_items.items():
+            summary[f"item_{item_key}"] = summary.get(f"item_{item_key}", 0) + qty
+        claimed_payload: dict[str, object] = {
+            **hermit_guest,
+            "template_key": str(template.key),
+            "guest_name": str(template.name),
+            "rarity": str(template.rarity),
+            "rarity_label": "隐士",
+            "expired": False,
+            "converted_to_gift": True,
+        }
+        return claimed_payload, summary
+
+    if locked_manor.active_guest_count >= locked_manor.guest_capacity:
+        raise GameError("聚贤庄已满，请先腾出空位或送闲置门客前往逍遥山庄后再领取隐士")
+
+    recruited_guest = create_guest_from_template(
+        manor=locked_manor,
+        template=template,
+        assign_fallback_avatar=True,
+    )
+    ensure_auto_training(recruited_guest)
+    claimed_payload = {
+        **hermit_guest,
+        "template_key": str(template.key),
+        "guest_name": recruited_guest.display_name,
+        "rarity": str(template.rarity),
+        "rarity_label": "隐士",
+        "expired": False,
+        "converted_to_gift": False,
+    }
+    return claimed_payload, {f"hermit_guest_{recruited_guest.display_name}": 1}
 
 
 def _claim_qiannv_guest_attachment_locked(
@@ -583,6 +754,8 @@ def claim_message_attachments(message: Message) -> Dict:
     result = _claim_message_attachments_atomic(message)
     if result is _EXPIRED_GUEST_RETURN_SENTINEL:
         raise GameError("门客归还附件已超过24小时，门客已自动释放")
+    if result is _EXPIRED_HERMIT_GUEST_SENTINEL:
+        raise GameError("隐士结缘信物已超过领取时限，隐士已云游远去")
     return result  # type: ignore[return-value]
 
 
@@ -615,9 +788,11 @@ def _claim_message_attachments_atomic(message: Message) -> Dict | object:
     attachments = dict(locked_message.attachments or {})
     guest_return = normalize_message_guest_return(attachments)
     qiannv_guest = normalize_message_qiannv_guest(attachments)
+    hermit_guest = normalize_message_hermit_guest(attachments)
     claimed_summary: Dict[str, int] = {}
     claimed_guest_return: dict[str, object] | None = None
     claimed_qiannv_guest: dict[str, object] | None = None
+    claimed_hermit_guest: dict[str, object] | None = None
 
     if guest_return is not None:
         from ...models import JailPrisoner
@@ -672,6 +847,32 @@ def _claim_message_attachments_atomic(message: Message) -> Dict | object:
         claimed_qiannv_guest, summary_key = _claim_qiannv_guest_attachment_locked(manor, qiannv_guest)
         claimed_summary[summary_key] = 1
 
+    if hermit_guest is not None:
+        if message_hermit_guest_is_expired(attachments):
+            has_other_claimable_assets = bool(
+                resources
+                or items
+                or bound_items
+                or claimed_guest_return is not None
+                or claimed_qiannv_guest is not None
+            )
+            _mark_hermit_message_expired_locked(locked_message)
+            if not has_other_claimable_assets:
+                return _EXPIRED_HERMIT_GUEST_SENTINEL
+            attachments = dict(locked_message.attachments or {})
+            claimed_hermit_guest = {
+                **dict(normalize_message_hermit_guest(attachments) or hermit_guest),
+                "expired": True,
+            }
+        else:
+            claimed_hermit_guest, hermit_summary = _claim_hermit_guest_attachment_locked(
+                manor,
+                hermit_guest,
+                title=locked_message.title,
+            )
+            for s_key, s_val in hermit_summary.items():
+                claimed_summary[s_key] = claimed_summary.get(s_key, 0) + int(s_val)
+
     claimed_resources, claimed_items, claimed_bound_items = _grant_message_assets_locked(
         manor,
         title=locked_message.title,
@@ -681,11 +882,12 @@ def _claim_message_attachments_atomic(message: Message) -> Dict | object:
         item_templates_map=item_templates_map,
     )
     if claimed_resources:
-        claimed_summary.update(claimed_resources)
+        for res_key, res_val in claimed_resources.items():
+            claimed_summary[res_key] = claimed_summary.get(res_key, 0) + int(res_val)
     for item_key, quantity in claimed_items.items():
-        claimed_summary[f"item_{item_key}"] = quantity
+        claimed_summary[f"item_{item_key}"] = claimed_summary.get(f"item_{item_key}", 0) + quantity
     for item_key, quantity in claimed_bound_items.items():
-        claimed_summary[f"bound_item_{item_key}"] = quantity
+        claimed_summary[f"bound_item_{item_key}"] = claimed_summary.get(f"bound_item_{item_key}", 0) + quantity
 
     # 标记为已领取
     locked_message.is_claimed = True
@@ -701,6 +903,8 @@ def _claim_message_attachments_atomic(message: Message) -> Dict | object:
         claimed_block["guest_return"] = claimed_guest_return
     if claimed_qiannv_guest is not None:
         claimed_block["qiannv_guest"] = claimed_qiannv_guest
+    if claimed_hermit_guest is not None:
+        claimed_block["hermit_guest"] = claimed_hermit_guest
     attachments["claimed"] = claimed_block
     locked_message.attachments = attachments
     locked_message.save(update_fields=["is_claimed", "is_deletion_protected", "is_read", "attachments"])
@@ -744,6 +948,7 @@ def claim_all_message_attachments(manor: Manor) -> MessageBulkClaimResult:
             tuple[Message, dict, dict, dict | None, dict[str, int], dict[str, int], dict[str, int]]
         ] = []
         qiannv_guest_entries: list[tuple[Message, dict, dict, dict[str, int], dict[str, int], dict[str, int]]] = []
+        hermit_guest_entries: list[tuple[Message, dict, dict, dict[str, int], dict[str, int], dict[str, int]]] = []
         all_item_keys: set[str] = set()
         failed_count = 0
         first_error = ""
@@ -752,6 +957,7 @@ def claim_all_message_attachments(manor: Manor) -> MessageBulkClaimResult:
             attachments = dict(msg.attachments or {})
             guest_return = normalize_message_guest_return(attachments)
             qiannv_guest = normalize_message_qiannv_guest(attachments)
+            hermit_guest = normalize_message_hermit_guest(attachments)
             resources, items = normalize_message_attachment_buckets(attachments)
             try:
                 _validate_attachment_bucket(attachments.get("bound_items", {}), "bound_items")
@@ -786,6 +992,10 @@ def claim_all_message_attachments(manor: Manor) -> MessageBulkClaimResult:
                 )
             elif qiannv_guest is not None:
                 qiannv_guest_entries.append((msg, attachments, qiannv_guest, clean_resources, clean_items, bound_items))
+            elif hermit_guest is not None:
+                if hermit_guest.get("expired") and not clean_resources and not clean_items and not bound_items:
+                    continue
+                hermit_guest_entries.append((msg, attachments, hermit_guest, clean_resources, clean_items, bound_items))
             else:
                 parsed_entries.append((msg, attachments, clean_resources, clean_items, bound_items))
 
@@ -998,6 +1208,78 @@ def claim_all_message_attachments(manor: Manor) -> MessageBulkClaimResult:
                 except GameError as exc:
                     if q_resources:
                         locked_manor.refresh_from_db()
+                    failed_count += 1
+                    if not first_error:
+                        first_error = str(exc)
+
+        if hermit_guest_entries:
+            for h_msg, h_attachments, h_payload, h_resources, h_items, h_bound_items in hermit_guest_entries:
+                hermit_expired = message_hermit_guest_is_expired(h_attachments)
+                if hermit_expired and not h_resources and not h_items and not h_bound_items:
+                    _mark_hermit_message_expired_locked(h_msg)
+                    failed_count += 1
+                    if not first_error:
+                        first_error = "隐士结缘信物已超过领取时限，隐士已云游远去"
+                    continue
+                missing_err = _find_missing_attachment_item_error(h_items, h_bound_items, item_templates_map)
+                if missing_err is not None:
+                    failed_count += 1
+                    if not first_error:
+                        first_error = str(missing_err)
+                    logger.warning(
+                        "claim_all_message_attachments skipped invalid message: manor_id=%s message_id=%s error=%s",
+                        locked_manor.id,
+                        h_msg.id,
+                        missing_err,
+                    )
+                    continue
+                try:
+                    with transaction.atomic():
+                        if hermit_expired:
+                            h_claimed_payload = {**dict(h_payload), "expired": True}
+                            h_attachments["hermit_guest"] = dict(h_claimed_payload)
+                            h_summary: dict[str, int] = {}
+                        else:
+                            h_claimed_payload, h_summary = _claim_hermit_guest_attachment_locked(
+                                locked_manor,
+                                h_payload,
+                                title=h_msg.title,
+                            )
+                        h_claimed_resources, h_claimed_items, h_claimed_bound_items = _grant_message_assets_locked(
+                            locked_manor,
+                            title=h_msg.title,
+                            resources=h_resources,
+                            items=h_items,
+                            bound_items=h_bound_items,
+                            item_templates_map=item_templates_map,
+                        )
+                        h_msg.is_claimed = True
+                        h_msg.is_deletion_protected = False
+                        h_msg.is_read = True
+                        claimed_block = {
+                            "resources": h_claimed_resources,
+                            "items": h_claimed_items,
+                            "hermit_guest": h_claimed_payload,
+                        }
+                        if h_bound_items:
+                            claimed_block["bound_items"] = h_claimed_bound_items
+                        h_attachments["claimed"] = claimed_block
+                        h_msg.attachments = h_attachments
+                        h_msg.save(update_fields=["is_claimed", "is_deletion_protected", "is_read", "attachments"])
+                        for s_key, s_val in h_summary.items():
+                            guest_claimed_summary[s_key] = guest_claimed_summary.get(s_key, 0) + int(s_val)
+                        for res_key, amount in h_claimed_resources.items():
+                            if amount:
+                                guest_claimed_summary[res_key] = guest_claimed_summary.get(res_key, 0) + int(amount)
+                        for item_key, qty in h_claimed_items.items():
+                            summary_key = f"item_{item_key}"
+                            guest_claimed_summary[summary_key] = guest_claimed_summary.get(summary_key, 0) + qty
+                        for item_key, qty in h_claimed_bound_items.items():
+                            summary_key = f"bound_item_{item_key}"
+                            guest_claimed_summary[summary_key] = guest_claimed_summary.get(summary_key, 0) + qty
+                        guest_claimed_count += 1
+                except GameError as exc:
+                    locked_manor.refresh_from_db()
                     failed_count += 1
                     if not first_error:
                         first_error = str(exc)

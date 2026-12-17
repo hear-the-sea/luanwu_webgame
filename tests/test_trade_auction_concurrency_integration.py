@@ -27,9 +27,12 @@ def test_settle_auction_round_concurrent_requests_only_one_thread_completes(djan
         username=f"auction_settle_concurrent_{uuid.uuid4().hex[:8]}",
         password="pass123",
     )
+    bidder_user.date_joined = timezone.now() - timedelta(days=4)
+    bidder_user.save(update_fields=["date_joined"])
     bidder = ensure_manor(bidder_user)
     bidder.prestige = AUCTION_MIN_PRESTIGE
-    bidder.save(update_fields=["prestige"])
+    bidder.prestige_silver_spent = AUCTION_MIN_PRESTIGE * 1000
+    bidder.save(update_fields=["prestige", "prestige_silver_spent"])
 
     gold_bar_template = ensure_gold_bar_template()
     InventoryItem.objects.update_or_create(

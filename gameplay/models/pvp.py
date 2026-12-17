@@ -188,6 +188,7 @@ class RaidRun(models.Model):
             models.Index(fields=["defender", "status", "-started_at"]),
             # 性能：支持按 defender + started_at 统计 24h 被攻击次数（不按 status 过滤）
             models.Index(fields=["defender", "-started_at"], name="raidrun_def_start_idx"),
+            models.Index(fields=["attacker", "defender", "-started_at"], name="raidrun_pair_start_idx"),
             models.Index(fields=["status", "battle_at"]),
             models.Index(fields=["status", "return_at"]),
         ]
@@ -327,6 +328,7 @@ class JailPrisoner(models.Model):
         ordering = ["-captured_at"]
         indexes = [
             models.Index(fields=["captor", "status", "-captured_at"], name="jail_captor_status_ca_idx"),
+            models.Index(fields=["captor", "original_manor", "-captured_at"], name="jail_cap_orig_at_idx"),
             models.Index(fields=["original_manor", "-captured_at"], name="jail_orig_ca_idx"),
             models.Index(fields=["status", "bot_execute_at"], name="jail_status_bot_exec_idx"),
         ]

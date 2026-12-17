@@ -14,6 +14,14 @@ from PIL import Image, ImageSequence
 from core.utils.image_utils import prepare_webp_frame
 
 SOURCE_EXTENSIONS = frozenset({".png", ".jpg", ".jpeg", ".gif", ".bmp", ".tif", ".tiff"})
+EXCLUDED_WEBP_FILENAMES = frozenset({"apple-touch-icon.png", "favicon-64.png", "favicon.png"})
+EXCLUDED_WEBP_PREFIXES = ("apple-touch-icon", "favicon-", "favicon.")
+
+
+def should_skip_webp_source(source: Path) -> bool:
+    """跳过浏览器/PWA 图标 PNG，避免以 image/webp + nosniff 投递导致 iOS/标签页图标失效。"""
+    name = source.name.lower()
+    return name in EXCLUDED_WEBP_FILENAMES or name.startswith(EXCLUDED_WEBP_PREFIXES)
 
 
 def resolve_auto_max_size(root: Path, source: Path) -> tuple[int, int] | None:
@@ -150,7 +158,11 @@ def main() -> int:
             current_dir = Path(dirpath)
             for filename in filenames:
                 source = current_dir / filename
-                if not source.is_symlink() and source.suffix.lower() in SOURCE_EXTENSIONS:
+                if (
+                    not source.is_symlink()
+                    and source.suffix.lower() in SOURCE_EXTENSIONS
+                    and not should_skip_webp_source(source)
+                ):
                     max_size = resolve_auto_max_size(root, source) if args.auto_resize else None
                     row = prepare_image(source, apply=args.apply, max_size=max_size)
                     status = str(row.get("status") or "")

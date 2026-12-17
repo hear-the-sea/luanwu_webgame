@@ -46,12 +46,12 @@ def _resolve_capture_sides(run: RaidRun, is_attacker_victory: bool) -> tuple[Man
     return winner, loser
 
 
-def _can_attempt_capture(winner: Manor, *, losing_side: str, rng: random.Random) -> bool:
+def _can_attempt_capture(winner: Manor, *, losing_side: str, rng: random.Random, now: Any = None) -> bool:
     capacity = int(getattr(winner, "jail_capacity", 0) or 0)
     if capacity <= 0:
         return False
 
-    release_expired_prisoners_for_captor(winner, locked_manors_by_id={winner.pk: winner})
+    release_expired_prisoners_for_captor(winner, as_of=now, locked_manors_by_id={winner.pk: winner})
     held_count = JailPrisoner.objects.filter(captor=winner, status=JailPrisoner.Status.HELD).count()
     if held_count >= capacity:
         return False
@@ -78,7 +78,11 @@ def _reset_transferred_prisoner_state(
     now: Any,
     rng: random.Random | None = None,
 ) -> None:
-    """第三方俘虏易手给新关押方时重置关押计时与所有招降进度，避免串号或白嫖前任养成。"""
+    """第三方俘虏易手给新关押方时重置关押计时与所有招降进度，并留存前任关押记录防过户洗白。"""
+    from .anti_farm import append_prior_captor_to_snapshot
+
+    append_prior_captor_to_snapshot(prisoner, now=now, next_captor_id=winner.pk)
+
     prisoner.captor = winner
     prisoner.captured_at = now
     prisoner.bot_execute_at = _resolve_bot_execute_at(winner, now, rng=rng)
@@ -98,6 +102,7 @@ def _reset_transferred_prisoner_state(
             "captor",
             "captured_at",
             "bot_execute_at",
+            "guest_snapshot",
             "loyalty",
             "affinity",
             "stance_method",
@@ -118,9 +123,10 @@ def _try_rescue_own_prisoner(
     loser: Manor,
     *,
     locked_manors: dict[int, Manor],
+    now: Any = None,
 ) -> Dict[str, Any] | None:
     """进攻获胜时优先 100% 解救敌方监牢中属于进攻方原属的未过期门客（不占牢位）。"""
-    release_expired_prisoners_for_captor(loser, locked_manors_by_id=locked_manors)
+    release_expired_prisoners_for_captor(loser, as_of=now, locked_manors_by_id=locked_manors)
     prisoner = (
         JailPrisoner.objects.select_for_update(of=self_lock_targets())
         .select_related("guest_template", "captor", "original_manor")
@@ -174,22 +180,51 @@ def _try_steal_third_party_prisoner(
     *,
     rng: random.Random,
     locked_manors: dict[int, Manor],
+    now: Any = None,
+    exclude_raid_run_id: int | None = None,
 ) -> Dict[str, Any] | None:
     """进攻获胜时独立按概率夺取敌方监牢中的第三方未过期俘虏，并重置其招降与关押状态。"""
     if winner.jail_capacity <= 0:
         return None
-    release_expired_prisoners_for_captor(winner, locked_manors_by_id=locked_manors)
+    current_time = now or timezone.now()
+    release_expired_prisoners_for_captor(winner, as_of=current_time, locked_manors_by_id=locked_manors)
     if JailPrisoner.objects.filter(captor=winner, status=JailPrisoner.Status.HELD).count() >= winner.jail_capacity:
         return None
-    release_expired_prisoners_for_captor(loser, locked_manors_by_id=locked_manors)
-    prisoner = (
+    release_expired_prisoners_for_captor(loser, as_of=current_time, locked_manors_by_id=locked_manors)
+    candidates = list(
         JailPrisoner.objects.select_for_update(of=self_lock_targets())
-        .select_related("guest_template")
+        .select_related("guest_template", "original_manor")
         .filter(captor=loser, status=JailPrisoner.Status.HELD)
         .exclude(original_manor=winner)
         .exclude(guest_template__key=WORLD_UNIQUE_LUBU_TEMPLATE_KEY)
         .order_by("captured_at", "pk")
-        .first()
+    )
+    if not candidates:
+        return None
+
+    from .anti_farm import can_capture_prisoner_from_origin, can_steal_prisoner_from_captor
+
+    # 与单个候选原主无关的「当前关押方」反过户/同帮冷却在循环外一次性短路判定，避免持锁期间对每个候选重复扫描近 30 天记录。
+    if not can_steal_prisoner_from_captor(
+        winner,
+        loser,
+        now=current_time,
+        exclude_raid_run_id=exclude_raid_run_id,
+    ):
+        return None
+
+    prisoner = next(
+        (
+            cand
+            for cand in candidates
+            if can_capture_prisoner_from_origin(
+                winner,
+                cand.original_manor,
+                now=current_time,
+                exclude_raid_run_id=exclude_raid_run_id,
+            )
+        ),
+        None,
     )
     if prisoner is None:
         return None
@@ -199,7 +234,7 @@ def _try_steal_third_party_prisoner(
         return None
 
     unique_state = lock_world_unique_prisoner(prisoner)
-    _reset_transferred_prisoner_state(prisoner, winner, now=timezone.now(), rng=rng)
+    _reset_transferred_prisoner_state(prisoner, winner, now=current_time, rng=rng)
     transfer_world_unique_prisoner(unique_state, winner)
     return {
         **_capture_guest_payload(
@@ -461,9 +496,15 @@ def _try_capture_losing_guest(
     is_attacker_victory: bool,
     *,
     rng: random.Random,
+    now: Any = None,
 ) -> Optional[Dict[str, Any]]:
     losing_side = "defender" if is_attacker_victory else "attacker"
-    if not _can_attempt_capture(winner, losing_side=losing_side, rng=rng):
+    can_attempt = (
+        _can_attempt_capture(winner, losing_side=losing_side, rng=rng, now=now)
+        if now is not None
+        else _can_attempt_capture(winner, losing_side=losing_side, rng=rng)
+    )
+    if not can_attempt:
         return None
 
     losing_guest_ids = _collect_losing_guest_ids(report, is_attacker_victory)
@@ -492,7 +533,7 @@ def _try_capture_losing_guest(
         return None
     guest_snapshot = build_prisoner_guest_snapshot(target)
 
-    capture_now = timezone.now()
+    capture_now = now or timezone.now()
     bot_execute_at = _resolve_bot_execute_at(winner, capture_now, rng=rng)
     prisoner = JailPrisoner.objects.create(
         captor=winner,
@@ -558,6 +599,8 @@ def _resolve_raid_capture_outcomes(
     *,
     rng: random.Random,
     allow_new_guest_capture: bool = True,
+    allow_third_party_capture: bool = True,
+    now: Any = None,
 ) -> Dict[str, Dict[str, Any]]:
     """
     结算踢馆战后的俘虏相关事件：
@@ -567,10 +610,10 @@ def _resolve_raid_capture_outcomes(
        保留原等级与技能直接归还聚贤庄/逍遥山庄，满员则发 24 小时邮件附件。
     2. 常规俘获败方门客（单场最多 1 名，攻败/守败均为 10%）：
        - 失败方出战门客权重 2；防守方战败时逍遥山庄归闲门客权重 1。
-       - 结义门客、专属门客、吕布不可被俘；真人防守方处于连掠保护时跳过新增俘获。
+       - 结义门客、专属门客、吕布不可被俘；连掠保护、反互刷上限、同帮/近期前同帮或同原主30天限额触发时跳过新增俘获。
        - 被俘时穿戴装备完整退库并保存裸装完整快照。
     3. 进攻获胜时，独立按 10% 概率夺取敌方监牢中 1 名第三方未过期俘虏（不阻断常规抓人，需己方监牢有空位），
-       易手时重置关押时间与所有招降进度。
+       易手时重置关押时间与所有招降进度；受反互刷与同帮/近期前同帮约束。
     """
     winner, loser = _resolve_capture_sides(run, is_attacker_victory)
     winner_pk = getattr(winner, "pk", None)
@@ -597,12 +640,18 @@ def _resolve_raid_capture_outcomes(
 
     if confirmed_attacker_victory:
         rescue_payload = _settle_capture_event(
-            run, "rescue", _try_rescue_own_prisoner, winner_locked, loser_locked, locked_manors=locked_manors
+            run,
+            "rescue",
+            _try_rescue_own_prisoner,
+            winner_locked,
+            loser_locked,
+            locked_manors=locked_manors,
+            now=now,
         )
         if rescue_payload:
             outcomes["rescue"] = rescue_payload
 
-    if not (is_attacker_victory and not allow_new_guest_capture):
+    if allow_new_guest_capture:
         capture_payload = _settle_capture_event(
             run,
             "capture",
@@ -613,11 +662,12 @@ def _resolve_raid_capture_outcomes(
             loser_locked,
             is_attacker_victory,
             rng=rng,
+            now=now,
         )
         if capture_payload:
             outcomes["capture"] = capture_payload
 
-    if confirmed_attacker_victory:
+    if confirmed_attacker_victory and allow_third_party_capture:
         third_party_payload = _settle_capture_event(
             run,
             "third_party_capture",
@@ -626,6 +676,8 @@ def _resolve_raid_capture_outcomes(
             loser_locked,
             rng=rng,
             locked_manors=locked_manors,
+            now=now,
+            exclude_raid_run_id=getattr(run, "pk", None),
         )
         if third_party_payload:
             outcomes["third_party_capture"] = third_party_payload
@@ -641,6 +693,8 @@ def _try_capture_guest(
     *,
     rng: random.Random,
     allow_new_guest_capture: bool = True,
+    allow_third_party_capture: bool = True,
+    now: Any = None,
 ) -> Optional[Dict[str, Any]]:
     """兼容旧单返回入口：返回主俘虏事件（常规俘获 > 自家解救 > 第三方夺俘）。"""
     outcomes = _resolve_raid_capture_outcomes(
@@ -649,5 +703,7 @@ def _try_capture_guest(
         is_attacker_victory,
         rng=rng,
         allow_new_guest_capture=allow_new_guest_capture,
+        allow_third_party_capture=allow_third_party_capture,
+        now=now,
     )
     return outcomes.get("capture") or outcomes.get("rescue") or outcomes.get("third_party_capture")

@@ -6,6 +6,7 @@ from types import SimpleNamespace
 import pytest
 from django.utils import timezone
 
+from core.config import TRADE
 from core.exceptions import MessageError, TradeValidationError
 from gameplay.models import InventoryItem, Manor
 from gameplay.services.manor.core import ensure_manor
@@ -16,8 +17,11 @@ from trade.services.auction.access import AUCTION_MIN_PRESTIGE
 
 
 def _prepare_auction_bidder(manor, quantity: int) -> None:
+    manor.user.date_joined = timezone.now() - timedelta(days=TRADE.TRADE_MIN_ACCOUNT_AGE_DAYS + 1)
+    manor.user.save(update_fields=["date_joined"])
     manor.prestige = AUCTION_MIN_PRESTIGE
-    manor.save(update_fields=["prestige"])
+    manor.prestige_silver_spent = AUCTION_MIN_PRESTIGE * 1000
+    manor.save(update_fields=["prestige", "prestige_silver_spent"])
     template = ensure_gold_bar_template()
     InventoryItem.objects.update_or_create(
         manor=manor,
@@ -78,9 +82,12 @@ def test_second_bidder_cannot_lower_underfilled_auction_below_starting_price(dja
 @pytest.mark.django_db
 def test_place_bid_rejects_future_round_before_freezing_gold(django_user_model):
     user = django_user_model.objects.create_user(username="auction_future_round", password="pass12345")
+    user.date_joined = timezone.now() - timedelta(days=TRADE.TRADE_MIN_ACCOUNT_AGE_DAYS + 1)
+    user.save(update_fields=["date_joined"])
     manor = ensure_manor(user)
     manor.prestige = AUCTION_MIN_PRESTIGE
-    manor.save(update_fields=["prestige"])
+    manor.prestige_silver_spent = AUCTION_MIN_PRESTIGE * 1000
+    manor.save(update_fields=["prestige", "prestige_silver_spent"])
     slot = create_active_round_slot(item_key="auction_future_round_item")
     slot.round.start_at = timezone.now() + timedelta(minutes=5)
     slot.round.save(update_fields=["start_at"])
@@ -96,12 +103,18 @@ def test_place_bid_requires_auction_prestige(django_user_model):
     _prepare_auction_bidder(manor, 10)
     slot = create_active_round_slot(item_key="auction_prestige_gate_item")
 
-    Manor.objects.filter(pk=manor.pk).update(prestige=AUCTION_MIN_PRESTIGE - 1)
-    with pytest.raises(TradeValidationError, match="声望达到 2000"):
+    Manor.objects.filter(pk=manor.pk).update(
+        prestige=AUCTION_MIN_PRESTIGE - 1,
+        prestige_silver_spent=(AUCTION_MIN_PRESTIGE - 1) * 1000,
+    )
+    with pytest.raises(TradeValidationError, match="消费声望达到 2000"):
         auction_service.place_bid(manor, slot.id, 5)
     assert not AuctionBid.objects.filter(slot=slot, manor=manor).exists()
 
-    Manor.objects.filter(pk=manor.pk).update(prestige=AUCTION_MIN_PRESTIGE)
+    Manor.objects.filter(pk=manor.pk).update(
+        prestige=AUCTION_MIN_PRESTIGE,
+        prestige_silver_spent=AUCTION_MIN_PRESTIGE * 1000,
+    )
     bid, _ = auction_service.place_bid(manor, slot.id, 5)
     assert bid.amount == 5
 
@@ -424,3 +437,53 @@ def test_place_bid_and_validate_reject_overflow_and_bool_amounts(django_user_mod
         auction_service.place_bid(manor, slot.id, True)
 
     assert not AuctionBid.objects.filter(slot=slot, manor=manor).exists()
+
+
+@pytest.mark.django_db(transaction=True)
+def test_place_bid_prechecks_access_outside_atomic_and_rechecks_locked_manor(django_user_model, monkeypatch):
+    from django.db import transaction
+
+    from trade.services.auction import bidding
+
+    user = django_user_model.objects.create_user(username="auction_readview_bidder", password="pass12345")
+    manor = ensure_manor(user)
+    _prepare_auction_bidder(manor, 20)
+    slot = create_active_round_slot(item_key="auction_readview_item", starting_price=5)
+
+    # 1) 确认 require_auction_access 在 transaction.atomic() 之外、_load_locked_slot 之前执行
+    events: list[tuple[str, bool]] = []
+    orig_require_access = bidding.require_auction_access
+    orig_load_locked_slot = bidding._load_locked_slot
+
+    def _spy_require_access(target_manor, **kwargs):
+        events.append(("require_auction_access", transaction.get_connection().in_atomic_block))
+        return orig_require_access(target_manor, **kwargs)
+
+    def _spy_load_locked_slot(target_slot_id):
+        events.append(("_load_locked_slot", transaction.get_connection().in_atomic_block))
+        return orig_load_locked_slot(target_slot_id)
+
+    monkeypatch.setattr(bidding, "require_auction_access", _spy_require_access)
+    monkeypatch.setattr(bidding, "_load_locked_slot", _spy_load_locked_slot)
+
+    bid, is_first = auction_service.place_bid(manor, slot.id, 5)
+    assert is_first is True
+    assert bid.amount == 5
+    assert events[0] == ("require_auction_access", False)
+    assert events[1] == ("_load_locked_slot", True)
+
+    # 2) 还原默认 require_auction_access，模拟事务预检通过后、锁定 Manor 前消费声望并发下降，锁内复检须拦截
+    monkeypatch.setattr(bidding, "require_auction_access", orig_require_access)
+
+    def _drop_prestige_after_slot_lock(target_slot_id):
+        locked_slot = orig_load_locked_slot(target_slot_id)
+        Manor.objects.filter(pk=manor.pk).update(prestige=0, prestige_silver_spent=0)
+        return locked_slot
+
+    monkeypatch.setattr(bidding, "_load_locked_slot", _drop_prestige_after_slot_lock)
+
+    with pytest.raises(TradeValidationError, match="消费声望达到 2000"):
+        auction_service.place_bid(manor, slot.id, 6)
+
+    assert AuctionBid.objects.filter(slot=slot, manor=manor, status=AuctionBid.Status.ACTIVE).count() == 1
+    assert AuctionBid.objects.get(slot=slot, manor=manor, status=AuctionBid.Status.ACTIVE).amount == 5

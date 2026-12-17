@@ -21,7 +21,8 @@ class TestMarketCancel:
             duration=7200,
         )
         seller_manor.prestige = market_service.MARKET_MIN_PRESTIGE - 1
-        seller_manor.save(update_fields=["prestige"])
+        seller_manor.prestige_silver_spent = (market_service.MARKET_MIN_PRESTIGE - 1) * 1000
+        seller_manor.save(update_fields=["prestige", "prestige_silver_spent"])
 
         result = market_service.cancel_listing(seller_manor, listing.id)
 

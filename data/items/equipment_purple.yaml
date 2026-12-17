@@ -36,7 +36,7 @@ items:
     subcategory: equip_helmet
     rarity: purple
     tradeable: true
-    price: 14000
+    price: 15000
     storage_space: 150
     image: equip_fenglingguan.png
     effect_payload:
@@ -141,7 +141,7 @@ items:
     subcategory: equip_armor
     rarity: purple
     tradeable: true
-    price: 15000
+    price: 17000
     storage_space: 150
     image: equip_huxianpao.png
     effect_payload:
@@ -218,7 +218,7 @@ items:
     subcategory: equip_armor
     rarity: purple
     tradeable: true
-    price: 16000
+    price: 20000
     storage_space: 150
     image: equip_tiancanbaoyi.png
     effect_payload:
@@ -396,7 +396,7 @@ items:
     subcategory: equip_shoes
     rarity: purple
     tradeable: true
-    price: 14000
+    price: 16500
     storage_space: 150
     image: equip_huxianxie.png
     effect_payload:
@@ -422,7 +422,7 @@ items:
     subcategory: equip_shoes
     rarity: purple
     tradeable: true
-    price: 16000
+    price: 16500
     storage_space: 150
     image: equip_qilinxue.png
     effect_payload:
@@ -474,7 +474,7 @@ items:
     subcategory: equip_shoes
     rarity: purple
     tradeable: true
-    price: 15000
+    price: 18000
     storage_space: 150
     image: equip_zhurixue.png
     effect_payload:
@@ -491,7 +491,7 @@ items:
     subcategory: equip_shoes
     rarity: purple
     tradeable: true
-    price: 15500
+    price: 16500
     storage_space: 150
     image: equip_tianjilu.png
     effect_payload:
@@ -728,7 +728,7 @@ items:
     effect_payload:
       hp: 80
       defense: 7
-      force: 35
+      intellect: 37
       agility: 19
       required_level: 50
 
@@ -782,9 +782,9 @@ items:
     effect_payload:
       required_level: 55
       hp: 130
-      force: 37
-      intellect: 16
-      agility: 20
+      force: 6
+      intellect: 40
+      agility: 22
 
   - key: equip_yuxiao
     name: 玉箫
@@ -816,10 +816,9 @@ items:
     image: equip_jinlun.png
     effect_payload:
       hp: 230
-      defense: 10
-      force: 47
-      intellect: 21
-      agility: 7
+      defense: 21
+      force: 10
+      intellect: 46
       required_level: 60
 
   - key: equip_xuedao
@@ -852,9 +851,10 @@ items:
     image: equip_yuanyangdao.png
     effect_payload:
       hp: 270
-      force: 47
-      intellect: 31
+      force: 26
+      intellect: 45
       agility: 11
+      troop_capacity: 16
       required_level: 60
 
   - key: equip_jinshezui
@@ -871,9 +871,10 @@ items:
     effect_payload:
       required_level: 55
       hp: 150
-      force: 35
-      intellect: 33
-      agility: 19
+      force: 14
+      intellect: 41
+      agility: 18
+      luck: 8
 
   - key: equip_wuqiaojian
     name: 乌鞘剑
@@ -943,10 +944,11 @@ items:
     image: equip_duoqinghuan.png
     effect_payload:
       hp: 250
-      defense: 13
-      force: 38
-      intellect: 37
+      defense: 11
+      force: 14
+      intellect: 40
       agility: 6
+      luck: 8
       required_level: 45
 
   - key: equip_xiuhuazhen
@@ -1430,7 +1432,7 @@ items:
     effect_payload:
       hp: 300
       defense: 14
-      force: 11
+      intellect: 13
       agility: 26
       required_level: 45
 

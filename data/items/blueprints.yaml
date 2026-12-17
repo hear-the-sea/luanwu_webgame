@@ -491,7 +491,7 @@ items:
     subcategory: forge_blueprint
     rarity: orange
     tradeable: true
-    price: 6000
+    price: 20000
     storage_space: 200
     is_usable: false
     image: blueprint_chiyoujia.png

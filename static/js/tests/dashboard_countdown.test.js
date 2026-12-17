@@ -650,3 +650,37 @@ test("dashboard refreshes its countdown cache after partial navigation replaces 
 
   assert.match(nextCountdownElement.textContent, /分钟|秒/);
 });
+
+test("dashboard does not get stuck on 刷新中 when data-refresh is turned off synchronously before completion", async () => {
+  const environment = createDashboardEnvironment([]);
+  let now = Date.now();
+  let tickCallback = null;
+  environment.context.Date = class extends Date {
+    static now() { return now; }
+  };
+  environment.context.setInterval = (callback) => {
+    tickCallback = callback;
+    return 1;
+  };
+  environment.context.window.setInterval = environment.context.setInterval;
+  environment.context.clearInterval = () => {};
+  environment.context.window.clearInterval = () => {};
+  environment.attributes.set("data-countdown", new Date(now + 2000).toISOString());
+  environment.attributes.delete("data-check-url");
+  environment.attributes.set("data-refresh", "1");
+  environment.attributes.set("data-refresh-url", "/runtime/refresh/");
+  environment.attributes.set("data-complete-text", "已结束");
+
+  const scriptSource = fs.readFileSync(path.resolve(__dirname, "..", "dashboard.js"), "utf8");
+  vm.runInContext(scriptSource, environment.context, { filename: "dashboard.js" });
+
+  // 外部脚本在 MutationObserver 微任务执行前同步关闭 data-refresh，随后倒计时到点。
+  environment.attributes.set("data-refresh", "0");
+  now += 5000;
+  assert.equal(typeof tickCallback, "function");
+  tickCallback();
+  await flushAsyncWork();
+
+  assert.equal(environment.fetchCallCount(), 0);
+  assert.equal(environment.countdownElement.textContent, "已结束");
+});

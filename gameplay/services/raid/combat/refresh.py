@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from typing import Any, Callable
 
+from django.utils import timezone
+
 
 def refresh_raid_runs(
     manor: Any,
@@ -38,13 +40,18 @@ def refresh_raid_runs(
         if done_async:
             return refreshed
 
+    process_kwargs: dict[str, Any] = {
+        "raid_run_model": raid_run_model,
+        "process_raid_battle": process_raid_battle,
+        "finalize_raid": finalize_raid,
+    }
+    if now_func is timezone.now:
+        process_kwargs["now_is_realtime"] = True
     process_due_raid_run_ids(
         now,
         marching_ids,
         returning_ids,
         retreated_ids,
-        raid_run_model=raid_run_model,
-        process_raid_battle=process_raid_battle,
-        finalize_raid=finalize_raid,
+        **process_kwargs,
     )
     return refreshed

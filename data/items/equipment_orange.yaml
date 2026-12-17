@@ -29,7 +29,7 @@ items:
     subcategory: equip_helmet
     rarity: orange
     tradeable: true
-    price: 48000
+    price: 58000
     storage_space: 200
     image: equip_diwangkui.png
     effect_payload:
@@ -67,7 +67,7 @@ items:
     subcategory: equip_helmet
     rarity: orange
     tradeable: true
-    price: 48000
+    price: 55000
     storage_space: 200
     image: equip_shufazijinkuan.png
     effect_payload:
@@ -123,7 +123,7 @@ items:
     subcategory: equip_shoes
     rarity: orange
     tradeable: true
-    price: 50000
+    price: 52000
     storage_space: 200
     image: equip_chiyouzhanxue.png
     effect_payload:
@@ -142,7 +142,7 @@ items:
     subcategory: equip_armor
     rarity: orange
     tradeable: true
-    price: 60000
+    price: 65000
     storage_space: 200
     image: equip_shuduanbaijinpao.png
     effect_payload:
@@ -180,7 +180,7 @@ items:
     subcategory: equip_armor
     rarity: orange
     tradeable: true
-    price: 60000
+    price: 65000
     storage_space: 200
     image: equip_longlinzhanjia.png
     effect_payload:
@@ -217,7 +217,7 @@ items:
     subcategory: equip_armor
     rarity: orange
     tradeable: true
-    price: 55000
+    price: 65000
     storage_space: 200
     image: equip_jinsirujia.png
     effect_payload:
@@ -253,13 +253,13 @@ items:
     subcategory: equip_armor
     rarity: orange
     tradeable: true
-    price: 58000
+    price: 68000
     storage_space: 200
     image: equip_ruanweijia.png
     effect_payload:
       hp: 600
       defense: 43
-      force: 10
+      intellect: 20
       agility: 10
       required_level: 80
 
@@ -289,13 +289,13 @@ items:
     subcategory: equip_shoes
     rarity: orange
     tradeable: true
-    price: 48000
+    price: 56000
     storage_space: 200
     image: equip_shenxingxue.png
     effect_payload:
       hp: 320
       defense: 19
-      force: 15
+      intellect: 15
       agility: 42
       required_level: 80
 
@@ -326,7 +326,7 @@ items:
     subcategory: equip_shoes
     rarity: orange
     tradeable: true
-    price: 48000
+    price: 52000
     storage_space: 200
     image: equip_lvbuzhanxue.png
     effect_payload:
@@ -387,8 +387,8 @@ items:
     effect_payload:
       hp: 320
       defense: 14
-      force: 55
-      intellect: 30
+      force: 30
+      intellect: 55
       agility: 13
       troop_capacity: 11
       required_level: 65
@@ -591,7 +591,7 @@ items:
     image: equip_xiaolifeidao.png
     effect_payload:
       hp: 100
-      force: 33
+      intellect: 35
       agility: 32
       luck: 16
       required_level: 75
@@ -650,8 +650,8 @@ items:
       required_level: 80
       hp: 290
       defense: 7
-      force: 55
-      intellect: 21
+      force: 21
+      intellect: 55
       agility: 30
 
   - key: equip_changshengjian

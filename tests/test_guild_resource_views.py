@@ -39,6 +39,8 @@ def guild_member_client(django_user_model):
         gold_bar=8,
     )
     member = GuildMember.objects.create(guild=guild, user=user, position="member", is_active=True)
+    GuildMember.objects.filter(pk=member.pk).update(joined_at=timezone.now() - timedelta(hours=73))
+    member.refresh_from_db()
 
     client = Client()
     assert client.login(username="resource_view_user", password="pass12345")
@@ -252,18 +254,16 @@ def test_guild_warehouse_page_projects_guild_resources_without_writing_guild_war
     projected_entries = {entry.item_key: entry for entry in response.context["warehouse_items"]}
     assert "silver" not in projected_entries
     assert "grain" not in projected_entries
-    assert projected_entries["gold_bar"].display_quantity == guild.gold_bar
-    assert projected_entries["gold_bar"].is_projected is True
+    assert "gold_bar" not in projected_entries
 
     body = response.content.decode("utf-8")
     assert "每份 1000 银两" not in body
     assert "每份 2000 粮食" not in body
-    assert "每份 1 金条" in body
-    assert '<span class="tw-guild-exchange-cost">800 贡献</span>' in body
+    assert "每份 1 金条" not in body
 
 
 @pytest.mark.django_db
-def test_guild_resource_exchange_view_blocks_silver_and_grain_and_allows_gold_bar(
+def test_guild_resource_exchange_view_blocks_silver_grain_and_gold_bar_and_approves_regular_item(
     guild_member_client, django_user_model
 ):
     client, guild, member, manor = guild_member_client
@@ -275,26 +275,27 @@ def test_guild_resource_exchange_view_blocks_silver_and_grain_and_allows_gold_ba
     member.save(update_fields=["current_contribution"])
     GuildWarehouse.objects.create(guild=guild, item_key="grain", quantity=4_000, contribution_cost=1)
     GuildWarehouse.objects.create(guild=guild, item_key="gold_bar", quantity=150, contribution_cost=800)
+    GuildWarehouse.objects.create(guild=guild, item_key="guild_gear_box_master", quantity=3, contribution_cost=800)
 
     leader_user = django_user_model.objects.create_user(username="resource_view_leader", password="pass12345")
     ensure_manor(leader_user)
     GuildMember.objects.create(guild=guild, user=leader_user, position="leader", is_active=True)
 
-    for blocked_key, qty in (("silver", "1000"), ("grain", "2000")):
+    for blocked_key, qty in (("silver", "1000"), ("grain", "2000"), ("gold_bar", "10")):
         resp = client.post(reverse("guilds:exchange_item", args=[blocked_key]), {"quantity": qty}, follow=False)
         assert resp.status_code == 302
         assert not GuildExchangeRequest.objects.filter(guild=guild, member=member, item_key=blocked_key).exists()
 
-    # 金条（唯一可兑换帮会资源）仍支持超过普通物品 100 件上限的大额领用
+    # 普通帮会产出宝箱可正常提交申请、审批并绑定到账
     response = client.post(
-        reverse("guilds:exchange_item", args=["gold_bar"]),
-        {"quantity": "120"},
+        reverse("guilds:exchange_item", args=["guild_gear_box_master"]),
+        {"quantity": "1"},
         follow=False,
     )
 
     assert response.status_code == 302
-    req = GuildExchangeRequest.objects.get(guild=guild, member=member, item_key="gold_bar")
-    assert req.quantity == 120
+    req = GuildExchangeRequest.objects.get(guild=guild, member=member, item_key="guild_gear_box_master")
+    assert req.quantity == 1
     assert req.status == "pending"
 
     leader_client = Client()
@@ -305,10 +306,12 @@ def test_guild_resource_exchange_view_blocks_silver_and_grain_and_allows_gold_ba
     member.refresh_from_db()
     req.refresh_from_db()
     assert req.status == "approved"
-    assert GuildWarehouse.objects.get(guild=guild, item_key="gold_bar").quantity == 30
+    assert GuildWarehouse.objects.get(guild=guild, item_key="guild_gear_box_master").quantity == 2
     assert GuildExchangeLog.objects.filter(
-        guild=guild, member=member, item_key="gold_bar", quantity=120, reviewed_by=leader_user
+        guild=guild, member=member, item_key="guild_gear_box_master", quantity=1, reviewed_by=leader_user
     ).exists()
+    box_inv = InventoryItem.objects.get(manor=manor, template__key="guild_gear_box_master")
+    assert (box_inv.quantity, box_inv.bound_quantity) == (1, 1)
 
 
 @pytest.mark.django_db
@@ -323,10 +326,7 @@ def test_guild_warehouse_page_renders_production_items_without_item_templates(gu
     assert response.status_code == 200
     body = response.content.decode("utf-8")
     assert "帮会宗师秘匣" in body
-    assert (
-        "随机获得1件装备，非套装紫装概率85%、帮会橙装（金丝软甲/神行靴/盘龙棍）概率15%；不含套装成品、任务专属和收集兑换装备。"
-        in body
-    )
+    assert "帮会大匠毕生心血凝成的宗师秘匣，不仅保底紫阶名器，更藏着颇高机缘开出镇帮传说橙装。" in body
     assert "<h3>guild_gear_box_master</h3>" not in body
     assert 'class="tw-guild-exchange-grid"' in body
     assert 'class="tw-guild-exchange-card' in body
@@ -359,6 +359,7 @@ def test_guild_warehouse_exchange_creates_yaml_backed_loot_box_template(guild_me
         storage_location=InventoryItem.StorageLocation.WAREHOUSE,
     )
     assert inventory_item.quantity == 1
+    assert inventory_item.bound_quantity == 1
 
 
 @pytest.mark.django_db

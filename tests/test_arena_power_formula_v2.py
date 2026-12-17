@@ -114,11 +114,15 @@ def test_compare_power_formulas_returns_both_versions():
     }
 
 
-def test_snapshot_power_v2_current_hp_only_scales_the_hp_component():
+def test_snapshot_power_v2_current_hp_scales_proportionally_via_ehp():
     snapshot = _snapshot(max_hp=12000, current_hp=12000)
     full = snapshot_power(snapshot, formula_version=2, hp=12000)
     half = snapshot_power(snapshot, formula_version=2, hp=6000)
-    assert full - half == 600
+    one_hp = snapshot_power(snapshot, formula_version=2, hp=1)
+    dead = snapshot_power(snapshot, formula_version=2, hp=0)
+    assert full > half > one_hp > dead == 0
+    assert abs(half - round(full * (0.5**0.45))) <= 2
+    assert one_hp < full * 0.05
 
 
 def test_combat_power_points_matches_guest_power_at_full_health():
@@ -237,3 +241,78 @@ def test_snapshot_power_v2_evaluates_actual_skill_keys_and_zero_skill_luck():
         formula_version=2,
     )
     assert with_passive > strong_skill
+
+
+def test_evaluate_equipped_skills_respects_fixed_trigger_chance_aoe_targets_and_damage_multiplier(monkeypatch):
+    from core.game_data import equipment_value as ev
+
+    # 1. Fixed trigger_chance inside passive_config.active must NOT scale with luck
+    fixed_low_luck = snapshot_power(
+        _snapshot(level=80, force=500, defense=350, luck=50, skill_keys=["kunlun_xuanyuan_sword"]),
+        formula_version=2,
+    )
+    fixed_high_luck = snapshot_power(
+        _snapshot(level=80, force=500, defense=350, luck=260, skill_keys=["kunlun_xuanyuan_sword"]),
+        formula_version=2,
+    )
+    assert fixed_low_luck == fixed_high_luck
+
+    # 2. Multi-target T0 AOE skill (dragon_roar, targets=3) should outperform weak single-target
+    #    and T1 AOE (hell_instant_formation) and stay comparable to T0 single-target (city_felling_strike)
+    snap_kwargs = dict(level=80, force=500, attack=440, defense=300, agility=240, luck=150)
+    thunder_pw = snapshot_power(_snapshot(**snap_kwargs, skill_keys=["thunder_control"]), formula_version=2)
+    hell_pw = snapshot_power(_snapshot(**snap_kwargs, skill_keys=["hell_instant_formation"]), formula_version=2)
+    dragon_pw = snapshot_power(_snapshot(**snap_kwargs, skill_keys=["dragon_roar"]), formula_version=2)
+    city_pw = snapshot_power(_snapshot(**snap_kwargs, skill_keys=["city_felling_strike"]), formula_version=2)
+    assert dragon_pw > hell_pw > thunder_pw
+    assert 0.85 * city_pw <= dragon_pw <= 1.15 * city_pw
+
+    # 3. damage_multiplier inside passive_config.active must raise expected power
+    roar_normal = snapshot_power(
+        _snapshot(**snap_kwargs, skill_keys=["zhanlong_tiger_dragon_roar"]),
+        formula_version=2,
+    )
+    roar_bridge = snapshot_power(
+        _snapshot(**snap_kwargs, skill_keys=["zhanlong_bridge_tiger_dragon_roar"]),
+        formula_version=2,
+    )
+    assert roar_bridge > roar_normal
+
+    # 4. base_power fallback (without damage_formula) must produce non-zero skill DPR
+    monkeypatch.setattr(
+        ev,
+        "_load_skill_catalog",
+        lambda: {
+            "synthetic_base_power": {
+                "key": "synthetic_base_power",
+                "kind": "active",
+                "base_power": 500,
+                "targets": 2,
+                "passive_config": {"active": {"trigger_chance": 0.5}},
+            }
+        },
+    )
+    no_skill = snapshot_power(_snapshot(**snap_kwargs, skill_keys=[]), formula_version=2)
+    with_fallback = snapshot_power(
+        _snapshot(**snap_kwargs, skill_keys=["synthetic_base_power"]),
+        formula_version=2,
+    )
+    assert with_fallback > no_skill
+
+
+def test_recalibrated_speed_factor_avoids_extreme_agility_inflation():
+    base = _snapshot(
+        level=100, force=650, attack=580, defense=500, max_hp=35000, current_hp=35000, agility=300, luck=130
+    )
+    plus_agi = _snapshot(
+        level=100, force=650, attack=580, defense=500, max_hp=35000, current_hp=35000, agility=350, luck=130
+    )
+    plus_force = _snapshot(
+        level=100, force=700, attack=622, defense=500, max_hp=35000, current_hp=35000, agility=300, luck=130
+    )
+    p0 = snapshot_power(base, formula_version=2)
+    gain_agi = snapshot_power(plus_agi, formula_version=2) - p0
+    gain_force = snapshot_power(plus_force, formula_version=2) - p0
+    # 敏捷保持正向收益，但 50 敏不再虚高超过 50 武力的 2 倍以上。
+    assert gain_agi > 0
+    assert gain_agi < gain_force * 2.0

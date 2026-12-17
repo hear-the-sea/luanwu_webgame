@@ -217,8 +217,8 @@ def test_get_slots_bid_info_batch_does_not_join_manor(django_user_model):
 
 def test_caddyfile_sets_security_headers_on_static_media_and_service_worker():
     caddyfile = (Path(__file__).resolve().parents[1] / "docker" / "caddy" / "Caddyfile").read_text(encoding="utf-8")
-    assert caddyfile.count('header X-Content-Type-Options "nosniff"') == 4
-    assert caddyfile.count('header Referrer-Policy "same-origin"') == 4
+    assert caddyfile.count('header X-Content-Type-Options "nosniff"') == 5
+    assert caddyfile.count('header Referrer-Policy "same-origin"') == 5
 
 
 @pytest.mark.django_db
@@ -372,8 +372,13 @@ def test_exchange_whitelist_enforces_max_entries_cap(django_user_model, monkeypa
         key="wl_cap_item_b",
         defaults={"name": "白名单测试乙", "effect_type": ItemTemplate.EffectType.TOOL, "is_usable": True},
     )
+    ItemTemplate.objects.get_or_create(
+        key="wl_cap_item_c",
+        defaults={"name": "白名单测试丙", "effect_type": ItemTemplate.EffectType.TOOL, "is_usable": True},
+    )
     GuildWarehouse.objects.create(guild=guild, item_key="wl_cap_item_a", quantity=1, contribution_cost=100)
     GuildWarehouse.objects.create(guild=guild, item_key="wl_cap_item_b", quantity=1, contribution_cost=100)
+    GuildWarehouse.objects.create(guild=guild, item_key="wl_cap_item_c", quantity=1, contribution_cost=100)
 
     monkeypatch.setattr(wl, "MAX_EXCHANGE_WHITELIST_ITEMS", 2)
     wl.add_exchange_whitelist_item(guild, leader, "wl_cap_item_a")
@@ -383,7 +388,7 @@ def test_exchange_whitelist_enforces_max_entries_cap(django_user_model, monkeypa
     assert res["created"] is False
     # Adding a third distinct item fails cleanly.
     with pytest.raises(GuildWarehouseError, match="最多配置"):
-        wl.add_exchange_whitelist_item(guild, leader, "gold_bar")
+        wl.add_exchange_whitelist_item(guild, leader, "wl_cap_item_c")
 
 
 def test_warehouse_fallback_image_probe_is_cached(monkeypatch):

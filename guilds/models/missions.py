@@ -184,6 +184,7 @@ class GuildPersonalMissionParticipation(models.Model):
         ordering = ["-started_at", "-id"]
         indexes = [
             models.Index(fields=["user", "started_at"], name="gpm_user_started_idx"),
+            models.Index(fields=["guild", "started_at"], name="gpm_guild_started_idx"),
         ]
 
     def __str__(self) -> str:
@@ -248,6 +249,7 @@ class GuildTroopDonationLog(models.Model):
         ordering = ["-donated_at", "-id"]
         indexes = [
             models.Index(fields=["guild", "-donated_at"], name="gtdl_guild_donated_idx"),
+            models.Index(fields=["member", "donated_at"], name="gtdl_member_donated_idx"),
         ]
 
     def __str__(self) -> str:

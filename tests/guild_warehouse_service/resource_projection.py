@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import pytest
 
-from guilds.constants import CONTRIBUTION_RATES
 from guilds.models import GuildWarehouse
 from guilds.services import warehouse as warehouse_service
 
@@ -10,7 +9,7 @@ pytest_plugins = ("tests.guild_warehouse_service.support",)
 
 
 @pytest.mark.django_db
-def test_get_warehouse_items_hides_silver_and_grain_and_keeps_gold_bar(guild_with_mixed_warehouse_resources):
+def test_get_warehouse_items_hides_silver_grain_and_gold_bar(guild_with_mixed_warehouse_resources):
     guild = guild_with_mixed_warehouse_resources
 
     payload = warehouse_service.get_warehouse_items(guild, page=1, per_page=20)
@@ -18,8 +17,7 @@ def test_get_warehouse_items_hides_silver_and_grain_and_keeps_gold_bar(guild_wit
 
     assert "silver" not in items_by_key
     assert "grain" not in items_by_key
-    assert items_by_key["gold_bar"].display_quantity == 4
-    assert not getattr(items_by_key["gold_bar"], "is_projected", False)
+    assert "gold_bar" not in items_by_key
 
     balances = warehouse_service.get_guild_material_balances(guild)
     assert balances["grain"] == 25
@@ -27,7 +25,7 @@ def test_get_warehouse_items_hides_silver_and_grain_and_keeps_gold_bar(guild_wit
 
 
 @pytest.mark.django_db
-def test_get_warehouse_items_projects_only_legacy_gold_bar_when_real_rows_missing(
+def test_get_warehouse_items_does_not_project_disabled_resources(
     guild_member_with_projected_resources,
 ):
     guild, _member, _manor = guild_member_with_projected_resources
@@ -35,24 +33,19 @@ def test_get_warehouse_items_projects_only_legacy_gold_bar_when_real_rows_missin
     payload = warehouse_service.get_warehouse_items(guild, page=1, per_page=20)
     projected_items = {item.item_key: item for item in payload["items"] if getattr(item, "is_projected", False)}
 
-    assert set(projected_items) == {"gold_bar"}
-    assert projected_items["gold_bar"].display_quantity == 3
+    assert projected_items == {}
 
 
 @pytest.mark.django_db
-def test_get_warehouse_items_exposes_gold_bar_exchange_rules_only(guild_member_with_projected_resources):
+def test_get_warehouse_items_hides_all_core_guild_resources(guild_member_with_projected_resources):
     guild, member, _manor = guild_member_with_projected_resources
 
     payload = warehouse_service.get_warehouse_items(guild, page=1, per_page=20, member=member)
-    resources = {item.item_key: item for item in payload["items"] if item.item_key in {"silver", "grain", "gold_bar"}}
+    resources = {
+        item.item_key: item for item in payload["items"] if item.item_key in {"silver", "grain", "gold_bar", "red_ruby"}
+    }
 
-    assert set(resources) == {"gold_bar"}
-    assert (resources["gold_bar"].exchange_unit, resources["gold_bar"].exchange_unit_cost) == (
-        1,
-        CONTRIBUTION_RATES["gold_bar"],
-    )
-    assert resources["gold_bar"].exchange_max_quantity == 3
-    assert resources["gold_bar"].can_exchange is True
+    assert resources == {}
 
 
 @pytest.mark.django_db

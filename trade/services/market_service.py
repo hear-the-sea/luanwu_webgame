@@ -5,7 +5,9 @@
 from __future__ import annotations
 
 import logging
-from datetime import timedelta
+import math
+import random
+from datetime import datetime, timedelta
 from decimal import ROUND_CEILING, Decimal
 from functools import lru_cache
 from pathlib import Path
@@ -13,38 +15,164 @@ from typing import Any, Dict
 
 from django.conf import settings
 from django.db import DatabaseError, transaction
-from django.db.models import F, QuerySet
+from django.db.models import F, Q, QuerySet
+from django.db.models.functions import Coalesce
 from django.utils import timezone
 
 from core.config import TRADE
 from core.exceptions import InsufficientResourceError, InsufficientStockError, TradeValidationError
 from core.utils import safe_int
+from core.utils.db_locks import self_lock_targets
 from core.utils.yaml_loader import load_yaml_data
 from gameplay.item_categories import build_item_category_q, build_item_rarity_q
 from gameplay.models import InventoryItem, ItemTemplate, Manor, ResourceEvent
 from gameplay.services.inventory.core import add_item_to_inventory_locked, consume_inventory_item_locked
+from gameplay.services.manor.prestige import get_spending_prestige
 from gameplay.services.resources import grant_resources_locked, spend_resources_locked
 from gameplay.services.utils.cache import CACHE_TIMEOUT_SHORT, CacheKeys, get_or_set, invalidate_market_stats_cache
 from gameplay.services.utils.messages import create_message
 from gameplay.services.utils.notifications import notify_user
 from trade.models import MarketListing, MarketTransaction
 from trade.services import market_notification_helpers as _market_notification_helpers
+from trade.services.access import TradeAccessStatus, evaluate_trade_access, require_trade_access
 from trade.services.auction_service import get_frozen_gold_bars_locked
 from trade.services.market_expiration import expire_listings_queryset as _expire_listings_queryset_impl
+from trade.services.market_pricing import (
+    VALID_MARKET_PRICING_CATEGORIES,
+    VALID_MARKET_PRICING_RARITIES,
+    MarketPriceBounds,
+    clear_market_price_bounds_cache,
+    compute_market_price_bounds_batch,
+)
+from trade.services.market_pricing import get_item_static_market_price_bounds as _get_item_static_market_price_bounds
+from trade.services.market_pricing import get_market_price_bounds, invalidate_market_price_bounds_cache
 
 logger = logging.getLogger(__name__)
+_visibility_rng = random.SystemRandom()
 
 TRADE_MARKET_RULES_PATH = Path(settings.BASE_DIR) / "data" / "trade_market_rules.yaml"
-DEFAULT_TRADE_MARKET_RULES: dict[str, Any] = {"listing_fees": {7200: 5000, 28800: 10000, 86400: 20000}}
+DEFAULT_REFERENCE_PRICE_OVERRIDES: dict[str, int] = {
+    "yijinjing": 500_000,
+    "millennium_zhuguo": 1_000_000,
+    "dark_sword_force": 1_500_000,
+    "dark_sword_intellect": 1_500_000,
+    "dark_sword_defense": 1_500_000,
+    "dark_sword_agility": 1_500_000,
+    "guild_slave_card": 100_000,
+    "guild_theft_card": 150_000,
+    "guild_injury_card": 100_000,
+    "guild_grain_boost_card": 150_000,
+    "guild_silver_boost_card": 150_000,
+    "guild_sheep_wrath": 400_000,
+}
+DEFAULT_AFFIX_EQUIPMENT_MULTIPLIER: float = 1.5
+DEFAULT_CATEGORY_REFERENCE_RULES: dict[str, dict[str, dict[str, Any]]] = {
+    "equip_device": {
+        "green": {"fixed": 120_000},
+        "blue": {"fixed": 400_000},
+        "purple": {"fixed": 1_500_000},
+        "orange": {"fixed": 3_000_000},
+    },
+    "equipment": {
+        "blue": {"multiplier": 8.0},
+        "purple": {"multiplier": 25.0},
+        "orange": {"multiplier": 40.0},
+    },
+    "forge_blueprint": {
+        "green": {"fixed": 20_000},
+        "blue": {"fixed": 30_000},
+        "purple": {"fixed": 300_000},
+        "orange": {"fixed": 2_000_000},
+    },
+}
+DEFAULT_TRADE_MARKET_RULES: dict[str, Any] = {
+    "listing_fees": {7200: 5000, 28800: 10000, 86400: 20000},
+    "pricing": {
+        "min_multiplier": TRADE.MIN_PRICE_MULTIPLIER,
+        "max_multiplier": TRADE.MAX_PRICE_MULTIPLIER,
+        "median_window_days": 7,
+        "min_median_samples": 3,
+        "median_floor_ratio": 0.5,
+        "median_ceiling_ratio": 3.0,
+        "affix_equipment_multiplier": DEFAULT_AFFIX_EQUIPMENT_MULTIPLIER,
+        "category_reference_rules": DEFAULT_CATEGORY_REFERENCE_RULES,
+        "reference_price_overrides": dict(DEFAULT_REFERENCE_PRICE_OVERRIDES),
+    },
+    "visibility_delay": {
+        "enabled": True,
+        "min_seconds": 180,
+        "max_seconds": 900,
+    },
+}
 
 
-def _normalize_trade_market_rules(raw: Any) -> dict[str, dict[int, int]]:
-    listing_fees_raw = raw.get("listing_fees") if isinstance(raw, dict) else None
+def _to_positive_float(raw: Any, default: float) -> float:
+    if isinstance(raw, bool):
+        return default
+    try:
+        parsed = float(raw)
+    except (TypeError, ValueError):
+        return default
+    return parsed if math.isfinite(parsed) and parsed > 0 else default
+
+
+def _to_non_negative_int(raw: Any, default: int, *, minimum: int = 0) -> int:
+    if isinstance(raw, bool):
+        return default
+    try:
+        parsed = int(raw)
+    except (TypeError, ValueError):
+        return default
+    return parsed if parsed >= minimum else default
+
+
+def _copy_category_reference_rules(raw: Any) -> dict[str, dict[str, dict[str, Any]]]:
+    source = raw if isinstance(raw, dict) else DEFAULT_CATEGORY_REFERENCE_RULES
+    return {
+        str(cat): {str(rar): dict(spec) for rar, spec in rar_map.items() if isinstance(spec, dict)}
+        for cat, rar_map in source.items()
+        if isinstance(rar_map, dict)
+    }
+
+
+def _normalize_category_reference_rules(raw: Any) -> dict[str, dict[str, dict[str, Any]]]:
+    if not isinstance(raw, dict):
+        return _copy_category_reference_rules(DEFAULT_CATEGORY_REFERENCE_RULES)
+    normalized: dict[str, dict[str, dict[str, Any]]] = {}
+    for raw_cat, raw_rarities in raw.items():
+        cat = str(raw_cat or "").strip().lower()
+        if cat not in VALID_MARKET_PRICING_CATEGORIES or not isinstance(raw_rarities, dict):
+            continue
+        rarity_map: dict[str, dict[str, Any]] = {}
+        for raw_rarity, raw_spec in raw_rarities.items():
+            rarity = str(raw_rarity or "").strip().lower()
+            if rarity not in VALID_MARKET_PRICING_RARITIES or not isinstance(raw_spec, dict):
+                continue
+            fixed_val = _to_non_negative_int(raw_spec.get("fixed"), 0, minimum=1)
+            mult_val = _to_positive_float(raw_spec.get("multiplier"), 0.0)
+            min_price_val = _to_non_negative_int(raw_spec.get("min_price"), 0, minimum=1)
+            if fixed_val > 0:
+                rarity_map[rarity] = {"fixed": fixed_val}
+            elif mult_val > 0:
+                entry: dict[str, Any] = {"multiplier": mult_val}
+                if min_price_val > 0:
+                    entry["min_price"] = min_price_val
+                rarity_map[rarity] = entry
+        if rarity_map:
+            normalized[cat] = rarity_map
+    return normalized
+
+
+def _normalize_trade_market_rules(raw: Any) -> dict[str, Any]:
+    raw_dict = raw if isinstance(raw, dict) else {}
+    listing_fees_raw = raw_dict.get("listing_fees")
     if not isinstance(listing_fees_raw, dict):
         listing_fees_raw = DEFAULT_TRADE_MARKET_RULES["listing_fees"]
 
     listing_fees: dict[int, int] = {}
     for raw_duration, raw_fee in listing_fees_raw.items():
+        if isinstance(raw_duration, bool) or isinstance(raw_fee, bool):
+            continue
         try:
             duration = int(raw_duration)
             fee = int(raw_fee)
@@ -56,7 +184,76 @@ def _normalize_trade_market_rules(raw: Any) -> dict[str, dict[int, int]]:
 
     if not listing_fees:
         listing_fees = dict(DEFAULT_TRADE_MARKET_RULES["listing_fees"])
-    return {"listing_fees": listing_fees}
+
+    default_pricing = DEFAULT_TRADE_MARKET_RULES["pricing"]
+    pricing_raw_candidate = raw_dict.get("pricing")
+    pricing_raw: dict[str, Any] = pricing_raw_candidate if isinstance(pricing_raw_candidate, dict) else {}
+    min_mult = _to_positive_float(pricing_raw.get("min_multiplier"), float(default_pricing["min_multiplier"]))
+    max_mult = _to_positive_float(pricing_raw.get("max_multiplier"), float(default_pricing["max_multiplier"]))
+    if max_mult < min_mult:
+        max_mult = min_mult
+    median_floor = _to_positive_float(
+        pricing_raw.get("median_floor_ratio"), float(default_pricing["median_floor_ratio"])
+    )
+    median_ceiling = _to_positive_float(
+        pricing_raw.get("median_ceiling_ratio"), float(default_pricing["median_ceiling_ratio"])
+    )
+    if median_ceiling < median_floor:
+        median_ceiling = median_floor
+    overrides = dict(DEFAULT_REFERENCE_PRICE_OVERRIDES)
+    overrides_raw = pricing_raw.get("reference_price_overrides")
+    if isinstance(overrides_raw, dict):
+        for raw_key, raw_price in overrides_raw.items():
+            key = str(raw_key or "").strip()
+            price_val = _to_non_negative_int(raw_price, 0, minimum=1)
+            if key and price_val > 0:
+                overrides[key] = price_val
+
+    affix_mult = _to_positive_float(
+        pricing_raw.get("affix_equipment_multiplier"),
+        float(default_pricing["affix_equipment_multiplier"]),
+    )
+    if affix_mult < 1.0:
+        affix_mult = float(default_pricing["affix_equipment_multiplier"])
+    category_rules = _normalize_category_reference_rules(pricing_raw.get("category_reference_rules"))
+
+    pricing = {
+        "min_multiplier": min_mult,
+        "max_multiplier": max_mult,
+        "median_window_days": _to_non_negative_int(
+            pricing_raw.get("median_window_days"), int(default_pricing["median_window_days"]), minimum=1
+        ),
+        "min_median_samples": _to_non_negative_int(
+            pricing_raw.get("min_median_samples"), int(default_pricing["min_median_samples"]), minimum=1
+        ),
+        "median_floor_ratio": median_floor,
+        "median_ceiling_ratio": median_ceiling,
+        "affix_equipment_multiplier": affix_mult,
+        "category_reference_rules": category_rules,
+        "reference_price_overrides": overrides,
+    }
+
+    default_delay = DEFAULT_TRADE_MARKET_RULES["visibility_delay"]
+    delay_raw_candidate = raw_dict.get("visibility_delay")
+    delay_raw: dict[str, Any] = delay_raw_candidate if isinstance(delay_raw_candidate, dict) else {}
+    delay_enabled = (
+        delay_raw.get("enabled") if isinstance(delay_raw.get("enabled"), bool) else bool(default_delay["enabled"])
+    )
+    delay_min = _to_non_negative_int(delay_raw.get("min_seconds"), int(default_delay["min_seconds"]), minimum=0)
+    delay_max = _to_non_negative_int(delay_raw.get("max_seconds"), int(default_delay["max_seconds"]), minimum=0)
+    if delay_max < delay_min:
+        delay_max = delay_min
+    visibility_delay = {
+        "enabled": delay_enabled,
+        "min_seconds": delay_min,
+        "max_seconds": delay_max,
+    }
+
+    return {
+        "listing_fees": listing_fees,
+        "pricing": pricing,
+        "visibility_delay": visibility_delay,
+    }
 
 
 def _schedule_market_stats_cache_invalidation() -> None:
@@ -64,8 +261,16 @@ def _schedule_market_stats_cache_invalidation() -> None:
     transaction.on_commit(invalidate_market_stats_cache)
 
 
+def _schedule_market_price_bounds_cache_invalidation(item_template_id: int | None) -> None:
+    """Invalidate per-template dynamic price bounds only after the surrounding purchase commits."""
+    if item_template_id is None:
+        return
+    template_id = int(item_template_id)
+    transaction.on_commit(lambda: invalidate_market_price_bounds_cache(template_id))
+
+
 @lru_cache(maxsize=1)
-def load_trade_market_rules() -> dict[str, dict[int, int]]:
+def load_trade_market_rules() -> dict[str, Any]:
     raw = load_yaml_data(
         TRADE_MARKET_RULES_PATH,
         logger=logger,
@@ -78,6 +283,7 @@ def load_trade_market_rules() -> dict[str, dict[int, int]]:
 def clear_trade_market_rules_cache() -> None:
     global LISTING_FEES
     load_trade_market_rules.cache_clear()
+    clear_market_price_bounds_cache()
     LISTING_FEES = get_listing_fees()
 
 
@@ -92,12 +298,80 @@ def get_allowed_listing_durations() -> frozenset[int]:
     return frozenset(get_listing_fees())
 
 
+def get_pricing_rules() -> dict[str, Any]:
+    """Return the latest normalized market pricing rules."""
+    raw_rules = load_trade_market_rules()
+    rules = raw_rules.get("pricing") if isinstance(raw_rules, dict) else None
+    if not isinstance(rules, dict):
+        rules = DEFAULT_TRADE_MARKET_RULES["pricing"]
+    overrides = rules.get("reference_price_overrides")
+    category_rules = rules.get("category_reference_rules")
+    return {
+        **DEFAULT_TRADE_MARKET_RULES["pricing"],
+        **rules,
+        "category_reference_rules": _copy_category_reference_rules(category_rules),
+        "reference_price_overrides": dict(
+            overrides if isinstance(overrides, dict) else DEFAULT_REFERENCE_PRICE_OVERRIDES
+        ),
+    }
+
+
+def get_visibility_delay_rules() -> dict[str, Any]:
+    """Return the latest normalized listing visibility-delay rules."""
+    raw_rules = load_trade_market_rules()
+    rules = raw_rules.get("visibility_delay") if isinstance(raw_rules, dict) else None
+    if not isinstance(rules, dict):
+        rules = DEFAULT_TRADE_MARKET_RULES["visibility_delay"]
+    return {**DEFAULT_TRADE_MARKET_RULES["visibility_delay"], **rules}
+
+
+def roll_listing_visibility_delay_seconds() -> int:
+    """掷骰本次挂单的随机延迟公开秒数。"""
+    delay_rules = get_visibility_delay_rules()
+    if not delay_rules.get("enabled"):
+        return 0
+    min_seconds = max(0, int(delay_rules.get("min_seconds", 0)))
+    max_seconds = max(min_seconds, int(delay_rules.get("max_seconds", min_seconds)))
+    if max_seconds <= 0:
+        return 0
+    return _visibility_rng.randint(min_seconds, max_seconds)
+
+
+def get_item_static_market_price_bounds(item_template: Any) -> MarketPriceBounds:
+    """获取单件商品的静态定价参考与允许区间（不查成交表，供降级回退使用）。"""
+    return _get_item_static_market_price_bounds(
+        item_template,
+        pricing_rules=get_pricing_rules(),
+        max_price_cap=MAX_PRICE,
+    )
+
+
+def get_item_market_price_bounds(item_template: ItemTemplate) -> MarketPriceBounds:
+    """获取单件商品当前的动态定价参考与允许区间。"""
+    return get_market_price_bounds(
+        item_template,
+        pricing_rules=get_pricing_rules(),
+        max_price_cap=MAX_PRICE,
+    )
+
+
+def get_items_market_price_bounds(item_templates: Any) -> dict[int, MarketPriceBounds]:
+    """批量获取多个商品的动态定价参考与允许区间。"""
+    return compute_market_price_bounds_batch(
+        item_templates,
+        pricing_rules=get_pricing_rules(),
+        max_price_cap=MAX_PRICE,
+    )
+
+
 LISTING_FEES = get_listing_fees()
 
 # 从 core.config 导入配置
 MARKET_MIN_PRESTIGE = TRADE.MARKET_MIN_PRESTIGE
+MARKET_MIN_ACCOUNT_AGE_DAYS = TRADE.TRADE_MIN_ACCOUNT_AGE_DAYS
 TRANSACTION_TAX_RATE = TRADE.TRANSACTION_TAX_RATE
 MIN_PRICE_MULTIPLIER = TRADE.MIN_PRICE_MULTIPLIER
+MAX_PRICE_MULTIPLIER = TRADE.MAX_PRICE_MULTIPLIER
 MAX_PRICE = TRADE.MAX_PRICE
 MAX_TOTAL_PRICE = TRADE.MAX_TOTAL_PRICE
 
@@ -116,21 +390,34 @@ ALLOWED_LISTING_ORDER_BY = {
 
 
 def get_market_prestige(manor: Manor) -> int:
-    return safe_int(getattr(manor, "prestige", 0), 0, min_val=0)
+    return get_spending_prestige(manor)
+
+
+def get_market_access_status(manor: Any, *, now: datetime | None = None) -> TradeAccessStatus:
+    return evaluate_trade_access(
+        manor,
+        min_prestige=MARKET_MIN_PRESTIGE,
+        min_account_age_days=MARKET_MIN_ACCOUNT_AGE_DAYS,
+        scene_label="集市购买和上架",
+        now=now,
+    )
 
 
 def can_enter_market(manor: Manor) -> bool:
-    return get_market_prestige(manor) >= MARKET_MIN_PRESTIGE
+    return get_market_access_status(manor).allowed
 
 
 def can_buy_or_list_on_market(manor: Manor) -> bool:
-    return get_market_prestige(manor) >= MARKET_MIN_PRESTIGE
+    return get_market_access_status(manor).allowed
 
 
 def validate_market_buy_or_list_access(manor: Manor) -> None:
-    current_prestige = get_market_prestige(manor)
-    if current_prestige < MARKET_MIN_PRESTIGE:
-        raise TradeValidationError(f"集市购买和上架需要声望达到 {MARKET_MIN_PRESTIGE}，当前声望为 {current_prestige}")
+    require_trade_access(
+        manor,
+        min_prestige=MARKET_MIN_PRESTIGE,
+        min_account_age_days=MARKET_MIN_ACCOUNT_AGE_DAYS,
+        scene_label="集市购买和上架",
+    )
 
 
 def charge_listing_fee(locked_manor: Manor, silver_amount: int) -> None:
@@ -202,17 +489,34 @@ def _lock_listing_inventory_item(*, locked_manor: Manor, item_template: ItemTemp
     )
 
 
+def _precheck_market_access_from_db(manor: Any) -> None:
+    """在执行锁行或动态定价查询前按数据库最新状态预检集市准入资格。"""
+    manor_pk = getattr(manor, "pk", None)
+    if isinstance(manor, Manor) and isinstance(manor_pk, int) and not isinstance(manor_pk, bool):
+        fresh_manor = (
+            Manor.objects.select_related("user")
+            .only("id", "prestige", "prestige_silver_spent", "user__id", "user__date_joined")
+            .filter(pk=manor_pk)
+            .first()
+        )
+        if fresh_manor is None:
+            raise TradeValidationError("庄园不存在")
+        validate_market_buy_or_list_access(fresh_manor)
+
+
 def _lock_purchase_parties(buyer_pk: int, seller_pk: int | None) -> tuple[Manor, Manor | None]:
+    lock_targets = self_lock_targets()
+    manor_qs = Manor.objects.select_for_update(of=lock_targets).select_related("user")
     seller_locked: Manor | None
     if seller_pk and buyer_pk < seller_pk:
-        buyer_locked = Manor.objects.select_for_update().get(pk=buyer_pk)
-        seller_locked = Manor.objects.select_for_update().get(pk=seller_pk)
+        buyer_locked = manor_qs.get(pk=buyer_pk)
+        seller_locked = manor_qs.get(pk=seller_pk)
     elif seller_pk and buyer_pk > seller_pk:
-        seller_locked = Manor.objects.select_for_update().get(pk=seller_pk)
-        buyer_locked = Manor.objects.select_for_update().get(pk=buyer_pk)
+        seller_locked = manor_qs.get(pk=seller_pk)
+        buyer_locked = manor_qs.get(pk=buyer_pk)
     else:
-        buyer_locked = Manor.objects.select_for_update().get(pk=buyer_pk)
-        seller_locked = Manor.objects.select_for_update().get(pk=seller_pk) if seller_pk else None
+        buyer_locked = manor_qs.get(pk=buyer_pk)
+        seller_locked = manor_qs.get(pk=seller_pk) if seller_pk else None
     return buyer_locked, seller_locked
 
 
@@ -235,18 +539,24 @@ def get_listing_fee(duration: int) -> int:
     return get_listing_fees().get(duration, 5000)
 
 
-def validate_listing_price(item_template: ItemTemplate, unit_price: int) -> None:
-    """验证定价是否合法。"""
-    template_price = max(0, safe_int(getattr(item_template, "price", 0), 0))
+def validate_listing_price(item_template: ItemTemplate, unit_price: int) -> MarketPriceBounds:
+    """验证单价是否落在动态定价区间内（默认有效参考价的 0.7x ~ 3.0x，且不超过全局上限）。"""
     normalized_unit_price = safe_int(unit_price, -1)
-    min_price = int(template_price * MIN_PRICE_MULTIPLIER)
-    if normalized_unit_price < min_price:
-        raise TradeValidationError(f"单价不能低于 {min_price} 银两")
     if normalized_unit_price <= 0:
         raise TradeValidationError("单价必须大于 0 银两")
 
-    if normalized_unit_price > MAX_PRICE:
-        raise TradeValidationError(f"单价不能超过 {MAX_PRICE:,} 银两")
+    bounds = get_item_market_price_bounds(item_template)
+    if normalized_unit_price < bounds.min_unit_price:
+        raise TradeValidationError(
+            f"单价不能低于 {bounds.min_unit_price:,} 银两"
+            f"（当前允许区间：{bounds.min_unit_price:,} ~ {bounds.max_unit_price:,} 银两）"
+        )
+    if normalized_unit_price > bounds.max_unit_price:
+        raise TradeValidationError(
+            f"单价不能超过 {bounds.max_unit_price:,} 银两"
+            f"（当前允许区间：{bounds.min_unit_price:,} ~ {bounds.max_unit_price:,} 银两）"
+        )
+    return bounds
 
 
 def create_listing(
@@ -271,6 +581,8 @@ def create_listing(
     if duration not in listing_fees:
         raise TradeValidationError(f"无效的上架时长，请选择 {list(listing_fees.keys())}")
 
+    _precheck_market_access_from_db(manor)
+
     item_template = load_market_item_template(item_key)
     validate_listing_price(item_template, unit_price)
 
@@ -278,7 +590,7 @@ def create_listing(
         raise TradeValidationError("数量必须大于0")
 
     with transaction.atomic():
-        locked_manor = Manor.objects.select_for_update().get(pk=manor.pk)
+        locked_manor = Manor.objects.select_for_update(of=self_lock_targets()).select_related("user").get(pk=manor.pk)
         validate_market_buy_or_list_access(locked_manor)
         listing_fee = get_listing_fee(duration)
         charge_listing_fee(locked_manor, listing_fee)
@@ -307,7 +619,10 @@ def create_listing(
         if total_price > MAX_TOTAL_PRICE:
             raise TradeValidationError(f"总价不能超过 {MAX_TOTAL_PRICE:,} 银两")
 
-        expires_at = timezone.now() + timedelta(seconds=duration)
+        now = timezone.now()
+        delay_seconds = roll_listing_visibility_delay_seconds()
+        visible_at = now + timedelta(seconds=delay_seconds)
+        expires_at = visible_at + timedelta(seconds=duration)
         listing = MarketListing.objects.create(
             seller=locked_manor,
             item_template=item_template,
@@ -316,6 +631,7 @@ def create_listing(
             total_price=total_price,
             duration=duration,
             listing_fee=listing_fee,
+            visible_at=visible_at,
             expires_at=expires_at,
             status=MarketListing.Status.ACTIVE,
         )
@@ -331,11 +647,16 @@ def get_active_listings(
     rarity: str | None = None,
     search_query: str | None = None,
 ) -> QuerySet:
-    """获取在售挂单列表。"""
-    queryset = MarketListing.objects.filter(
-        status=MarketListing.Status.ACTIVE,
-        expires_at__gt=timezone.now(),
-    ).select_related("seller__user", "item_template")
+    """获取当前对买家可见的在售挂单列表（过滤仍在随机公示延迟期内的挂单）。"""
+    now = timezone.now()
+    queryset = (
+        MarketListing.objects.filter(
+            status=MarketListing.Status.ACTIVE,
+            expires_at__gt=now,
+        )
+        .filter(Q(visible_at__isnull=True) | Q(visible_at__lte=now))
+        .select_related("seller__user", "item_template")
+    )
 
     if item_template_id:
         queryset = queryset.filter(item_template_id=item_template_id)
@@ -353,6 +674,10 @@ def get_active_listings(
         queryset = queryset.filter(item_template__name__icontains=normalized_search)
 
     safe_order_by = order_by if order_by in ALLOWED_LISTING_ORDER_BY else "-listed_at"
+    if safe_order_by in {"-listed_at", "listed_at"}:
+        queryset = queryset.annotate(_public_at=Coalesce("visible_at", "listed_at"))
+        public_order = "-_public_at" if safe_order_by.startswith("-") else "_public_at"
+        return queryset.order_by(public_order, "-id")
     # Keep pagination deterministic when multiple listings share the same sort timestamp/value.
     return queryset.order_by(safe_order_by, "-id")
 
@@ -393,20 +718,51 @@ def _calculate_purchase_tax(purchase_total: int, tax_rate: float = TRANSACTION_T
     return int((Decimal(purchase_total) * Decimal(str(tax_rate))).to_integral_value(rounding=ROUND_CEILING))
 
 
-def purchase_listing(buyer: Manor, listing_id: int, *, quantity: int | None = None) -> MarketTransaction:
+_HEX_CHARS = frozenset("0123456789abcdef")
+
+
+def _normalize_public_purchase_token(raw_token: str) -> str:
+    token = str(raw_token or "").strip().lower()
+    if len(token) != 32 or any(ch not in _HEX_CHARS for ch in token):
+        raise TradeValidationError("挂单不存在或暂不可购买")
+    return token
+
+
+def _purchase_listing_impl(
+    buyer: Manor,
+    *,
+    listing_id: int | None = None,
+    listing_token: str | None = None,
+    quantity: int | None = None,
+) -> MarketTransaction:
     """
     购买挂单物品（并发安全版本）
 
     锁定顺序：MarketListing -> 买家/卖家 Manor（按主键升序防死锁）-> 买家 InventoryItem
     """
+    # 在锁定 MarketListing 前先按数据库最新状态预检买家集市准入资格，
+    # 防止无资格小号轮询挂单令牌/ID 探测 visible_at 到点时刻、枚举剩余库存或争抢行锁（锁内仍复检）。
+    _precheck_market_access_from_db(buyer)
+
+    normalized_token = _normalize_public_purchase_token(listing_token) if listing_token is not None else None
+
     with transaction.atomic():
-        listing = MarketListing.objects.select_for_update().filter(id=listing_id).first()
+        if normalized_token is not None:
+            listing = MarketListing.objects.select_for_update().filter(public_token=normalized_token).first()
+        elif listing_id is not None:
+            listing = MarketListing.objects.select_for_update().filter(id=listing_id).first()
+        else:
+            listing = None
         if not listing:
-            raise TradeValidationError("挂单不存在")
+            raise TradeValidationError("挂单不存在或暂不可购买")
+        now = timezone.now()
         if listing.status != MarketListing.Status.ACTIVE:
             raise TradeValidationError("该挂单已下架")
-        if listing.is_expired:
+        if listing.expires_at <= now:
             raise TradeValidationError("该挂单已过期")
+        visible_at = getattr(listing, "visible_at", None)
+        if visible_at is not None and visible_at > now:
+            raise TradeValidationError("挂单不存在或暂不可购买")
         if listing.seller_id == buyer.pk:
             raise TradeValidationError("不能购买自己的物品")
 
@@ -462,6 +818,7 @@ def purchase_listing(buyer: Manor, listing_id: int, *, quantity: int | None = No
             quantity=purchase_quantity,
         )
         _schedule_market_stats_cache_invalidation()
+        _schedule_market_price_bounds_cache_invalidation(listing.item_template_id)
 
     buyer_mail_sent, seller_mail_sent = _send_purchase_notifications(
         buyer=buyer,
@@ -482,6 +839,16 @@ def purchase_listing(buyer: Manor, listing_id: int, *, quantity: int | None = No
             exc_info=True,
         )
     return transaction_record
+
+
+def purchase_listing(buyer: Manor, listing_id: int, *, quantity: int | None = None) -> MarketTransaction:
+    """按内部挂单 ID 购买挂单物品（仅供服务端内部调用与既有单元测试兼容）。"""
+    return _purchase_listing_impl(buyer, listing_id=listing_id, quantity=quantity)
+
+
+def purchase_listing_by_token(buyer: Manor, listing_token: str, *, quantity: int | None = None) -> MarketTransaction:
+    """按公开不可预测令牌购买挂单物品（HTTP 购买接口专用，杜绝按自增 ID 盲扫探测延迟上架）。"""
+    return _purchase_listing_impl(buyer, listing_token=listing_token, quantity=quantity)
 
 
 def cancel_listing(manor: Manor, listing_id: int) -> Dict:
@@ -547,7 +914,14 @@ def get_my_listings(manor: Manor, status: str | None = None) -> QuerySet:
 
 def _build_market_stats_payload() -> dict[str, int]:
     now = timezone.now()
-    active_count = MarketListing.objects.filter(status=MarketListing.Status.ACTIVE).count()
+    active_count = (
+        MarketListing.objects.filter(
+            status=MarketListing.Status.ACTIVE,
+            expires_at__gt=now,
+        )
+        .filter(Q(visible_at__isnull=True) | Q(visible_at__lte=now))
+        .count()
+    )
     local_now = timezone.localtime(now) if timezone.is_aware(now) else now
     day_start = local_now.replace(hour=0, minute=0, second=0, microsecond=0)
     day_end = day_start + timedelta(days=1)

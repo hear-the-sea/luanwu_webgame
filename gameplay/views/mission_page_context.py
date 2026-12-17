@@ -6,6 +6,7 @@ from typing import Any
 from django.http import HttpRequest
 
 from gameplay.models import MissionTemplate, ResourceType
+from gameplay.services.action_points import ACTION_POINT_MISSION_COST
 from gameplay.services.expedition_limits import get_personal_expedition_usage
 from gameplay.services.inventory.core import get_item_quantity
 from gameplay.services.manor.core import project_manor_activity_for_read
@@ -98,12 +99,24 @@ def build_task_board_context(request: HttpRequest) -> dict[str, Any]:
 
     mission_data = mission_helpers.build_mission_data(regular_missions, attempts, extra_attempts)
     guild_personal_status = get_personal_guild_mission_status(request.user)
+    from guilds.services.membership_history import format_wait_duration
+
+    guild_membership_wait_seconds = int(guild_personal_status.get("membership_wait_seconds") or 0)
+    guild_membership_wait_text = (
+        format_wait_duration(guild_membership_wait_seconds) if guild_membership_wait_seconds > 0 else ""
+    )
+    raw_guild_remaining = guild_personal_status.get("guild_remaining")
+    guild_weekly_remaining: int | None = int(raw_guild_remaining) if raw_guild_remaining is not None else None
     guild_personal_mission_data = [
         {
             "mission": mission,
             "used": guild_personal_status["used"],
             "remaining": guild_personal_status["remaining"],
             "weekly_limit": guild_personal_status["limit"],
+            "guild_used": guild_personal_status.get("guild_used", 0),
+            "guild_limit": guild_personal_status.get("guild_limit", 0),
+            "guild_remaining": guild_weekly_remaining,
+            "membership_wait_seconds": guild_membership_wait_seconds,
             "has_guild": guild_personal_status["has_guild"],
         }
         for mission in guild_personal_missions
@@ -239,6 +252,9 @@ def build_task_board_context(request: HttpRequest) -> dict[str, Any]:
         ),
         "selected_is_guild_mission": selected_is_guild_mission,
         "selected_guild_weekly_remaining": guild_personal_status["remaining"],
+        "selected_guild_pool_remaining": guild_weekly_remaining,
+        "selected_guild_membership_wait_seconds": guild_membership_wait_seconds,
+        "selected_guild_membership_wait_text": guild_membership_wait_text,
         "selected_guild_has_membership": guild_personal_status["has_guild"],
         "selected_attempts": selected_attempts,
         "selected_remaining": selected_remaining,
@@ -248,6 +264,7 @@ def build_task_board_context(request: HttpRequest) -> dict[str, Any]:
         "mission_card_count": mission_card_count,
         "selected_mission_card_uses": selected_mission_card_uses,
         "mission_card_daily_limit": mission_card_daily_limit,
+        "mission_action_point_cost": ACTION_POINT_MISSION_COST,
         "selected_drop_items": [],
         "selected_probability_drop_items": [],
         "selected_chest_preview": None,

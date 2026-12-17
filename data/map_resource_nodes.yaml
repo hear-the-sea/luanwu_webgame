@@ -1,0 +1,498 @@
+# 大地图野外资源点配置文件
+# 驱动资源点动态生成、五级驻军强度、物资产出、采集加速与隐士奇遇规则
+
+rules:
+  # 单程标准行军时间（秒）：30分钟，受行军令(-20%)与全局 time_scale 影响
+  base_travel_time_seconds: 1800
+  # 单点固定总储量基准时长（小时）：按 1.0x 基础时产 × 9 小时固化矿池
+  # 常规中队(1.5x)约 6 小时采空，满编主力(2.5x)约 3.6 小时采空
+  pool_base_hours: 9.0
+  # 单次最长连续占领兜底上限（秒）：12小时，防极低速单将无限占坑
+  max_hold_seconds: 43200
+  # 资源点最长存在时长（秒）：24小时
+  node_lifetime_seconds: 86400
+  # 单庄园最多同时处于 marching + occupying 的资源点队伍数
+  max_concurrent_active: 1
+  # 出征消耗行动力
+  action_points_cost: 10
+  # 每日全额采集有效时长上限（秒）：12小时，超出后采速衰减至 30%
+  daily_full_rate_seconds: 43200
+  daily_overflow_efficiency: 0.30
+  # 抢夺成功后的易主短保护期（秒）：15分钟（不可发起新抢夺）
+  capture_protection_seconds: 900
+  # 抢夺成功后的立足锁定期（秒）：已由无敌情主动召回 80%（损20%）替代，设为 0
+  capture_recall_lock_seconds: 0
+  # 无敌军来袭时主动提前召回的保留比例（损耗 20%，不退回矿池）
+  early_recall_keep_ratio: 0.80
+  # 被击败或有敌情弃点时被抢夺/遗落的未归队收益比例（守方保留 30%）
+  robbery_ratio: 0.70
+  # 单庄园每日最多触发 70% 掠夺收益的次数（防小号养大号）
+  daily_robbery_limit: 3
+  # 新手保护期内允许占领的无主点最高等级（禁止抢夺他人点位；免战牌不影响资源点争夺）
+  protected_max_open_tier: 2
+  # 速率高精度定点放大倍数
+  rate_precision: 10000
+
+gathering_multiplier:
+  # multiplier = base + min(guests * per_guest, max_guest_bonus) + min(troops / 100 * per_100_troops, max_troop_bonus)
+  base: 0.60
+  per_guest: 0.045
+  max_guest_bonus: 0.90
+  per_100_troops: 0.025
+  max_troop_bonus: 1.00
+  max_multiplier: 2.50
+
+spawning:
+  # 统计最近 7 天活跃真人玩家（排除虚拟玩家）
+  active_days: 7
+  min_effective_humans: 5
+  # target_total = clamp(round(A_eff * ratio + offset), min_total, max_total)
+  ratio: 0.12
+  offset: 1
+  min_total: 4
+  max_total: 15
+  # 五级稀缺配比与上下限约束（满额 15 处时 1~5 级精确配比为 4 / 4 / 3 / 2 / 2）
+  tier_weights:
+    1: 0.25
+    2: 0.25
+    3: 0.21
+    4: 0.16
+    5: 0.13
+  tier_limits:
+    1: {min: 1, max: 5}
+    2: {min: 1, max: 5}
+    3: {min: 1, max: 4}
+    4: {min_when_total_gte: 5, min: 1, max: 3}
+    5: {min: 1, max: 2}
+
+hermit:
+  # 全服同时最多仅存在 1 处带隐士标记的活跃资源点
+  max_active_global: 1
+  # 隐士点消失后的全服刷新冷却（秒）：48小时
+  global_cooldown_seconds: 172800
+  # 冷却过后超过该时长仍未随出隐士点时，概率按倍率平滑抬升保底（72小时后 1.5x）
+  pity_boost_after_seconds: 259200
+  pity_boost_multiplier: 1.5
+  # 单庄园通过资源点成功获得隐士后的个人冷却（天）
+  personal_cooldown_days: 21
+  # 隐士附件邮件领取有效期（天）
+  mail_expire_days: 7
+  # 20位隐士全齐或处于个人冷却内命中时的替代高士赠礼
+  fallback_gift:
+    resources:
+      silver: 400000
+    items:
+      xuan_tie_essence: 10
+  # 20位隐士按成长区间划分子池（全部对应 data/guests/hermits.yaml）
+  pools:
+    junior:
+      - hero_chao_fu
+      - hero_yan_guang
+      - hero_zhang_zhihe
+      - hero_jie_yu
+      - hero_shu_qi
+      - hero_yan_zun
+      - hero_dong_feng
+      - hero_meng_haoran
+    middle:
+      - hero_bo_yi
+      - hero_huang_shigong
+      - hero_sun_simiao
+      - hero_yan_hui
+      - hero_tao_yuanming
+      - hero_sima_hui
+    martial_top:
+      - hero_tianji_laoren
+      - hero_shen_lang
+    apex:
+      - hero_wang_xu
+      - hero_fan_li
+      - hero_jiang_ziya
+      - hero_xiao_lou
+  # 1~5级新点位刷出「隐士现踪」标记的概率（仅全服无隐士且过冷却时生效）
+  spawn_chance_by_tier:
+    1: 0.003
+    2: 0.006
+    3: 0.015
+    4: 0.030
+    5: 0.050
+  # 采集期间隐士奇遇周期判定参数：每 10 分钟判定 1 次（单矿封顶 36 次=6 小时），采空时再做终极判定
+  tick_interval_seconds: 600
+  max_ticks_per_node: 36
+  # 每 10 分钟单次判定概率（与采空终极判定拆半校准，常规 6 小时累计期望锚定 2%/3.5%/5%/8%/12%）
+  tick_chance_by_tier:
+    1: 0.00028
+    2: 0.00050
+    3: 0.00072
+    4: 0.00115
+    5: 0.00180
+  # 将带隐士标记的资源点彻底采空时的终极判定概率
+  deplete_chance_by_tier:
+    1: 0.0100
+    2: 0.0175
+    3: 0.0250
+    4: 0.0410
+    5: 0.0610
+  # 命中隐士后各子池权重（低级点同样有机会出顶级天花板隐士，高阶适度倾斜但保持克制）
+  pool_weights_by_tier:
+    1: {junior: 78, middle: 15, martial_top: 4, apex: 3}
+    2: {junior: 65, middle: 23, martial_top: 7, apex: 5}
+    3: {junior: 48, middle: 32, martial_top: 12, apex: 8}
+    4: {junior: 25, middle: 45, martial_top: 15, apex: 15}
+    5: {junior: 15, middle: 35, martial_top: 25, apex: 25}
+
+# 五级 NPC 守军预设（严格对标 mission_difficulty_ratings.json 的 P2/P6/P7/P9/P10 梯度，多兵系混编防单系克制逃课）
+garrisons:
+  1:
+    label: "初阶山野守卫（1级驻军）"
+    first_clear_silver: 5000
+    enemy_guests:
+      - {key: task_yingxiong_huadan, label: "荒野游勇"}
+      - {key: task_yingxiong_laosheng, label: "山道哨长"}
+      - {key: task_yingxiong_wuchou, label: "巡田武夫"}
+    enemy_troops:
+      dao_ke: 110
+      qiang_ke: 110
+    enemy_technology:
+      level: 3
+      guest_level: 22
+      guest_bonus: 0.06
+  2:
+    label: "中初阶营寨护卫（2级驻军）"
+    first_clear_silver: 15000
+    enemy_guests:
+      - {key: task_nine_peaks_bandit, label: "寨口头目"}
+      - {key: task_nine_peaks_bandit, label: "护矿副将"}
+      - {key: task_nine_peaks_bandit, label: "巡山校尉"}
+    enemy_troops:
+      dao_jie: 350
+      qiang_hao: 350
+      divine_archer: 250
+    enemy_technology:
+      level: 6
+      guest_level: 62
+      guest_bonus: 0.22
+  3:
+    label: "精锐矿脉守军（3级驻军）"
+    first_clear_silver: 35000
+    enemy_guests:
+      - {key: task_sengoku_oda_nobunaga, label: "玄甲统领"}
+      - {key: task_sengoku_takeda_shingen, label: "镇矿猛将"}
+      - {key: task_sengoku_uesugi_kenshin, label: "虎贲校尉"}
+      - {key: task_sengoku_sanada_yukimura, label: "骁骑副将"}
+    enemy_troops:
+      dao_sheng: 450
+      qiang_wang: 450
+      arrow_god: 400
+    enemy_technology:
+      level: 8
+      guest_level: 80
+      guest_bonus: 0.32
+  4:
+    label: "秘境重甲精兵（4级驻军）"
+    first_clear_silver: 60000
+    enemy_guests:
+      - {key: task_wanxian_nangong_lie, label: "灵脉镇守"}
+      - {key: task_wanxian_lu_xuanqing, label: "秘境左使"}
+      - {key: task_wanxian_baihe_fushi, label: "秘境右使"}
+      - {key: task_wanxian_zhuxian_canfeng, label: "破阵先锋"}
+      - {key: task_wanxian_yuzhu, label: "铁壁军师"}
+    enemy_troops:
+      dao_sheng: 1000
+      qiang_wang: 1000
+      arrow_god: 900
+    enemy_technology:
+      level: 9
+      guest_level: 94
+      guest_bonus: 0.48
+  5:
+    label: "古墟绝世镇守（5级驻军）"
+    first_clear_silver: 100000
+    enemy_guests:
+      - {key: task_zhuolu_chiyou, label: "秘境大统领"}
+      - {key: task_zhuolu_fengbo, label: "疾风镇将"}
+      - {key: task_zhuolu_yushi, label: "玄雨军师"}
+      - {key: task_zhuolu_shitieshou, label: "铁甲巨卫"}
+      - {key: task_zhuolu_shitieshou, label: "镇岳巨卫"}
+    enemy_troops:
+      dao_sheng: 1200
+      qiang_wang: 1200
+      arrow_god: 1100
+      bloodthirsty_cavalry: 900
+    enemy_technology:
+      level: 10
+      guest_level: 100
+      guest_bonus: 0.62
+      levels:
+        wolf_force: 10
+        wolf_defense: 10
+        wolf_hp: 10
+        wolf_agility: 10
+        wolf_berserk: 5
+
+# 五级特色资源点模板（全部使用现役高频消耗材料，严禁退役料与通胀红线硬通货）
+templates:
+  # ==================== 1 级（前期开荒） ====================
+  - key: t1_wild_grain
+    name: 荒野麦田
+    tier: 1
+    node_kind: grain
+    weight: 28
+    description: 丰茂的野外古田，盛产军粮，适合新晋庄园补足家丁与前期口粮。
+    hourly_resources:
+      grain: 18000
+    hourly_items: {}
+    hourly_item_pools: []
+
+  - key: t1_creek_silver
+    name: 浅溪银沙
+    tier: 1
+    node_kind: silver
+    weight: 28
+    description: 溪畔暗藏细碎银沙，稳定产出银两以支撑前期建筑与科技起步。
+    hourly_resources:
+      silver: 14000
+    hourly_items: {}
+    hourly_item_pools: []
+
+  - key: t1_copper_workshop
+    name: 粗铜工坊
+    tier: 1
+    node_kind: material
+    weight: 24
+    description: 废弃的古铜矿坑与木作营地，出产粗铜、木石黑材与少量银两。
+    hourly_resources:
+      silver: 4000
+    hourly_items:
+      tong: 30
+    hourly_item_pools:
+      - key: black_craft
+        label: 黑阶木石工具
+        rate_per_hour: 6.0
+        items: [shuiqumu, paozi, zaozi]
+
+  - key: t1_sapling_orchard
+    name: 幼苗果林
+    tier: 1
+    node_kind: fruit
+    weight: 20
+    description: 山坳间的野果林，结满供初出茅庐门客成长的经验果与经验桃。
+    hourly_resources: {}
+    hourly_items:
+      experience_fruit: 12
+      experience_peach: 1.4
+    hourly_item_pools: []
+
+  # ==================== 2 级（成长期：蓝装换代） ====================
+  - key: t2_fertile_field
+    name: 肥沃良田
+    tier: 2
+    node_kind: grain
+    weight: 25
+    description: 沃野平畴，高产军粮，为扩编二三阶护院与驯马提供充足草料。
+    hourly_resources:
+      grain: 34000
+    hourly_items: {}
+    hourly_item_pools: []
+
+  - key: t2_road_silver
+    name: 官道银脉
+    tier: 2
+    node_kind: silver
+    weight: 25
+    description: 商旅必经的古矿银脉，成长期庄园急需的大额银两来源。
+    hourly_resources:
+      silver: 26000
+    hourly_items: {}
+    hourly_item_pools: []
+
+  - key: t2_essence_grove
+    name: 灵木铜菁林
+    tier: 2
+    node_kind: material
+    weight: 28
+    description: 灵木与赤铜共生的山谷，出产极为稀缺的木质精华、铜质精华与锡锭绿材。
+    hourly_resources: {}
+    hourly_items:
+      wood_essence: 1.6
+      copper_essence: 1.6
+      xi: 15
+    hourly_item_pools:
+      - key: green_craft
+        label: 绿阶锻造材料
+        rate_per_hour: 3.5
+        items: [tiemu, zitanmu, heiyuanshi, jingangmei]
+
+  - key: t2_peach_orchard
+    name: 翠桃果园
+    tier: 2
+    node_kind: fruit
+    weight: 22
+    description: 仙雾缭绕的古桃园，产出经验桃与经验菠萝，助主力门客突破五十级大关。
+    hourly_resources:
+      silver: 6000
+    hourly_items:
+      experience_peach: 2.5
+      experience_pineapple: 1.3
+    hourly_item_pools: []
+
+  # ==================== 3 级（中期：蓝→紫换血） ====================
+  - key: t3_bountiful_field
+    name: 丰年官田
+    tier: 3
+    node_kind: grain
+    weight: 22
+    description: 官府旧屯的连片丰田，粮食产量惊人，支撑大规模四阶护院与大宛马消耗。
+    hourly_resources:
+      grain: 55000
+    hourly_items: {}
+    hourly_item_pools: []
+
+  - key: t3_rich_silver_mine
+    name: 富银矿洞
+    tier: 3
+    node_kind: silver
+    weight: 26
+    description: 深山藏银之窟，产出大笔银两以供中期建筑升级与武艺科技冲刺。
+    hourly_resources:
+      silver: 44000
+    hourly_items: {}
+    hourly_item_pools: []
+
+  - key: t3_iron_furnace
+    name: 精铁古炉坊
+    tier: 3
+    node_kind: material
+    weight: 30
+    description: 昔年名匠留下的百炼炉窟，稳定产出精铁、稀缺高炉与绿阶锻材。
+    hourly_resources:
+      silver: 14000
+    hourly_items:
+      tie: 14
+      gaolu: 0.40
+    hourly_item_pools:
+      - key: green_craft
+        label: 绿阶锻造材料
+        rate_per_hour: 3.5
+        items: [tiemu, zitanmu, heiyuanshi, jingangmei]
+
+  - key: t3_spirit_orchard
+    name: 灵果丰园
+    tier: 3
+    node_kind: fruit
+    weight: 22
+    description: 结满经验菠萝与经验西瓜的秘林，助力门客直冲七十级解锁带兵质变。
+    hourly_resources:
+      silver: 12000
+    hourly_items:
+      experience_pineapple: 3.0
+      experience_watermelon: 1.0
+    hourly_item_pools: []
+
+  # ==================== 4 级（中后期：紫机关与毕业紫装） ====================
+  - key: t4_golden_estate
+    name: 聚宝金沙庄
+    tier: 4
+    node_kind: mixed
+    weight: 24
+    description: 银粮双丰的古商庄园遗址，为中后期高阶建设提供澎湃补给。
+    hourly_resources:
+      silver: 62000
+      grain: 55000
+    hourly_items: {}
+    hourly_item_pools: []
+
+  - key: t4_elemental_vein
+    name: 四元素灵脉
+    tier: 4
+    node_kind: material
+    weight: 30
+    description: 汇聚风火水土四象之气的稀世灵脉，出产四元素石与玄铁精华。
+    hourly_resources:
+      silver: 22000
+    hourly_items:
+      xuan_tie_essence: 0.30
+    hourly_item_pools:
+      - key: elemental_stones
+        label: 四元素石
+        rate_per_hour: 0.75
+        items: [fire_stone, water_stone, earth_stone, air_stone]
+
+  - key: t4_furnace_iron_mine
+    name: 重炉精铁矿
+    tier: 4
+    node_kind: material
+    weight: 24
+    description: 深层重铁矿与千年熔炉遗址，高产高炉、精铁与银两。
+    hourly_resources:
+      silver: 26000
+    hourly_items:
+      gaolu: 0.50
+      tie: 14
+    hourly_item_pools: []
+
+  - key: t4_melon_garden
+    name: 灵瓜秘园
+    tier: 4
+    node_kind: fruit
+    weight: 22
+    description: 盛产经验西瓜的秘境瓜园，既可助门客冲刺百级，亦可充作紫橙机关核心耗材。
+    hourly_resources:
+      silver: 22000
+    hourly_items:
+      experience_watermelon: 2.0
+    hourly_item_pools: []
+
+  # ==================== 5 级（大后期秘境：全服硬封顶 2 点） ====================
+  - key: t5_xuantie_sanctum
+    name: 玄铁神矿
+    tier: 5
+    node_kind: material
+    weight: 32
+    description: 深藏地心的太古玄铁主脉，全服必争之地，盛产顶级锻造核心玄铁精华。
+    hourly_resources:
+      silver: 40000
+    hourly_items:
+      xuan_tie_essence: 0.90
+    hourly_item_pools: []
+
+  - key: t5_primordial_ruins
+    name: 太古灵墟
+    tier: 5
+    node_kind: material
+    weight: 28
+    description: 上古神匠遗留的洞天福地，齐聚玄铁精华、四元素石与高炉三大稀缺秘材。
+    hourly_resources:
+      silver: 34000
+    hourly_items:
+      xuan_tie_essence: 0.50
+      gaolu: 0.45
+    hourly_item_pools:
+      - key: elemental_stones
+        label: 四元素石
+        rate_per_hour: 0.75
+        items: [fire_stone, water_stone, earth_stone, air_stone]
+
+  - key: t5_immortal_orchard
+    name: 蟠桃灵瓜福地
+    tier: 5
+    node_kind: fruit
+    weight: 20
+    description: 灵气充沛的仙家福地，海量产出经验西瓜与银两，是新晋隐士速冲满级与造橙机关的圣地。
+    hourly_resources:
+      silver: 36000
+    hourly_items:
+      experience_watermelon: 3.0
+    hourly_item_pools: []
+
+  - key: t5_imperial_silver_vein
+    name: 皇家巨富银脉
+    tier: 5
+    node_kind: silver
+    weight: 20
+    description: 传为古国秘藏的巨型银矿脉，巨额银两与精铁滚滚而来，令群雄趋之若鹜。
+    hourly_resources:
+      silver: 90000
+    hourly_items:
+      tie: 14
+    hourly_item_pools: []

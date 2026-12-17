@@ -49,6 +49,8 @@
                         <span class="msg-claimed-tag">已领取</span>
                     {% elif message.has_expired_guest_return %}
                         <span class="msg-expired-tag">已过期释放</span>
+                    {% elif message.has_expired_hermit_guest and not message.has_claimable_attachments %}
+                        <span class="msg-expired-tag">已过期失效</span>
                     {% endif %}
                 </div>
 
@@ -91,6 +93,28 @@
                 </div>
                 {% endif %}
 
+                <!-- 隐士门客附件 -->
+                {% if attachment_details.hermit_guest %}
+                <div class="msg-guest-return-card">
+                    <div class="msg-guest-return-head">
+                        <span class="msg-guest-return-name">{{ attachment_details.hermit_guest.guest_name }}</span>
+                        <span class="msg-guest-return-meta">{{ attachment_details.hermit_guest.rarity_label|default:"隐士" }}门客</span>
+                    </div>
+                    {% if message.is_claimed and attachment_details.hermit_guest.converted_to_gift %}
+                    <div class="msg-guest-return-row">庄园已拥有该隐士，已自动折算为高士赠礼发放。</div>
+                    {% elif attachment_details.hermit_guest.expired %}
+                    <div class="msg-guest-return-row msg-guest-return-row--expired">已超过领取时限，隐士已云游远去。</div>
+                    {% elif message.is_claimed %}
+                    <div class="msg-guest-return-row">已礼聘迎接入聚贤庄。</div>
+                    {% else %}
+                    <div class="msg-guest-return-row">领取后将直接加入聚贤庄（若聚贤庄已满，请先腾出空位再领取）。</div>
+                    {% if attachment_details.hermit_guest.expires_at_display %}
+                    <div class="msg-guest-return-row">领取截止：{{ attachment_details.hermit_guest.expires_at_display }}</div>
+                    {% endif %}
+                    {% endif %}
+                </div>
+                {% endif %}
+
                 <!-- 资源列表 -->
                 {% if attachment_details.resources %}
                 <div class="msg-resource-grid">
@@ -125,16 +149,20 @@
                 {% endif %}
 
                 <!-- 领取按钮 -->
-                {% if not message.is_claimed and not message.has_expired_guest_return %}
+                {% if message.has_expired_guest_return %}
+                <div class="msg-claim-area">
+                    <div class="msg-expired-notice">门客归还附件已超过 24 小时，已自动释放</div>
+                </div>
+                {% elif message.has_claimable_attachments %}
                 <div class="msg-claim-area">
                     <form method="post" action="{% url 'gameplay:claim_attachment' message.id %}">
                         {% csrf_token %}
                         <button type="submit" class="msg-btn msg-btn-claim">领取附件</button>
                     </form>
                 </div>
-                {% elif message.has_expired_guest_return %}
+                {% elif message.has_expired_hermit_guest %}
                 <div class="msg-claim-area">
-                    <div class="msg-expired-notice">门客归还附件已超过 24 小时，已自动释放</div>
+                    <div class="msg-expired-notice">隐士结缘信物已超过领取时限，隐士已云游远去</div>
                 </div>
                 {% else %}
                 <div class="msg-claim-area">

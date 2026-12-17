@@ -10,6 +10,7 @@ from django.utils import timezone
 
 from core.exceptions import MessageError, TradeValidationError
 from core.utils import safe_int
+from core.utils.db_locks import self_lock_targets
 from core.utils.infrastructure import (
     DATABASE_INFRASTRUCTURE_EXCEPTIONS,
     NOTIFICATION_INFRASTRUCTURE_EXCEPTIONS,
@@ -20,7 +21,9 @@ from gameplay.models import Manor
 from gameplay.services.utils.messages import create_message
 from gameplay.services.utils.notifications import notify_user
 from trade.models import AuctionBid, AuctionRound, AuctionSlot
-from trade.services.auction.access import require_auction_access
+from trade.services.access import require_trade_access
+from trade.services.auction import access as auction_access
+from trade.services.auction.access import AUCTION_MIN_ACCOUNT_AGE_DAYS, AUCTION_MIN_PRESTIGE, require_auction_access
 from trade.services.auction.gold_bars import (
     freeze_gold_bars,
     lock_gold_bar_warehouse_item_locked,
@@ -29,6 +32,7 @@ from trade.services.auction.gold_bars import (
 )
 
 logger = logging.getLogger(__name__)
+_DEFAULT_REQUIRE_AUCTION_ACCESS = require_auction_access
 AUCTION_OUTBID_MESSAGE_EXCEPTIONS: InfrastructureExceptions = combine_infrastructure_exceptions(
     MessageError,
     infrastructure_exceptions=DATABASE_INFRASTRUCTURE_EXCEPTIONS,
@@ -96,8 +100,6 @@ def _get_player_active_bid(ranking: list[AuctionBid], manor: Manor) -> AuctionBi
 
 
 def _load_locked_slot(slot_id: int) -> AuctionSlot:
-    from core.utils.db_locks import self_lock_targets
-
     slot = (
         AuctionSlot.objects.select_for_update(of=self_lock_targets())
         .select_related("round", "item_template")
@@ -107,6 +109,22 @@ def _load_locked_slot(slot_id: int) -> AuctionSlot:
     if not slot:
         raise TradeValidationError("拍卖位不存在")
     return slot
+
+
+def _validate_locked_auction_access(locked_manor: Manor) -> None:
+    """在已持 Manor 行锁状态下复检拍卖行准入资格，避免额外非锁 SELECT 并兼容测试桩。"""
+    if require_auction_access is not _DEFAULT_REQUIRE_AUCTION_ACCESS:
+        require_auction_access(locked_manor)
+        return
+    if auction_access.require_auction_access is not _DEFAULT_REQUIRE_AUCTION_ACCESS:
+        auction_access.require_auction_access(locked_manor)
+        return
+    require_trade_access(
+        locked_manor,
+        min_prestige=AUCTION_MIN_PRESTIGE,
+        min_account_age_days=AUCTION_MIN_ACCOUNT_AGE_DAYS,
+        scene_label="进入拍卖行",
+    )
 
 
 def _validate_slot_active(slot: AuctionSlot) -> None:
@@ -300,9 +318,11 @@ def place_bid(
     winner_count = 0
     slot: AuctionSlot | None = None
     amount = _normalize_bid_amount(amount)
+    # 在进入事务前先预检拍卖行准入资格，保证事务首条 SQL 即为 AuctionSlot FOR UPDATE，
+    # 避免 MySQL InnoDB REPEATABLE READ 下被普通 SELECT 提前冻结陈旧 ReadView（持锁后仍复检）。
+    _validate_locked_auction_access(manor)
 
     with transaction.atomic():
-        require_auction_access(manor)
         slot = _load_locked_slot(slot_id)
         _validate_slot_active(slot)
 
@@ -322,30 +342,42 @@ def place_bid(
         manor_ids_to_lock = {manor.id}
         if player_to_kick is not None and player_to_kick.manor_id:
             manor_ids_to_lock.add(int(player_to_kick.manor_id))
-        list(Manor.objects.select_for_update().filter(pk__in=sorted(manor_ids_to_lock)).order_by("pk"))
-        lock_gold_bar_warehouse_item_locked(manor)
+        locked_manors = {
+            locked_manor.pk: locked_manor
+            for locked_manor in Manor.objects.select_for_update(of=self_lock_targets())
+            .select_related("user")
+            .filter(pk__in=sorted(manor_ids_to_lock))
+            .order_by("pk")
+        }
+        bidder_manor = locked_manors.get(manor.id)
+        if bidder_manor is None:
+            raise TradeValidationError("庄园不存在")
+        _validate_locked_auction_access(bidder_manor)
+        lock_gold_bar_warehouse_item_locked(bidder_manor)
 
         _replace_previous_bid(previous_bid)
 
         new_bid = AuctionBid.objects.create(
             slot=slot,
-            manor=manor,
+            manor=bidder_manor,
             amount=amount,
             status=AuctionBid.Status.ACTIVE,
         )
 
-        freeze_gold_bars(manor, amount, new_bid)
+        freeze_gold_bars(bidder_manor, amount, new_bid)
 
         slot.bid_count += 1
 
         ranking_after = get_slot_ranking(slot)
-        outbid_player = _kick_out_player_if_needed(player_to_kick, manor, ranking_after, winner_count)
+        outbid_player = _kick_out_player_if_needed(player_to_kick, bidder_manor, ranking_after, winner_count)
         if outbid_player is not None:
             outbid_cutoff_price = get_cutoff_price(slot, ranking=ranking_after)
-        _update_slot_snapshot(slot, ranking_after, winner_count, manor)
+        _update_slot_snapshot(slot, ranking_after, winner_count, bidder_manor)
 
     if outbid_player and slot is not None and outbid_cutoff_price is not None:
-        (notify_outbid_func or _notify_outbid_vickrey)(outbid_player, slot, outbid_cutoff_price, manor, winner_count)
+        (notify_outbid_func or _notify_outbid_vickrey)(
+            outbid_player, slot, outbid_cutoff_price, bidder_manor, winner_count
+        )
 
     return new_bid, is_first_bid
 

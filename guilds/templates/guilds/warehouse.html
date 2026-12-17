@@ -31,7 +31,12 @@
 
     <section class="tw-guild-section tw-guild-collection">
         <h2>物品与道具</h2>
-        <p class="tw-muted mb-2">银两、粮食与红宝石仅用于帮会建设与维护，不可兑换（余额请在帮会首页查看）。</p>
+        <p class="tw-muted mb-2">银两、粮食、红宝石与金条仅用于帮会建设与维护，不可兑换（余额请在帮会首页查看）；帮会资产兑换所得物品均为绑定物品。</p>
+        {% if pagination.warehouse_exchange_wait_seconds > 0 %}
+            <div class="tw-warning-banner mb-3" role="status">
+                <strong>新入帮观察期：</strong>加入帮会满 {{ pagination.warehouse_exchange_tenure_label|default:"72小时" }} 后方可兑换帮会资产物资{% if pagination.warehouse_exchange_wait_label %}（还需等待 {{ pagination.warehouse_exchange_wait_label }}）{% endif %}，请稍后再试。
+            </div>
+        {% endif %}
         {% if pagination.total_count > 0 %}
             <p class="tw-muted mb-4">共 {{ pagination.total_count }} 种物品 · 第 {{ pagination.page }}/{{ pagination.total_pages }} 页</p>
         {% endif %}

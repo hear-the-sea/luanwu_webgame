@@ -19,6 +19,8 @@ def _make_member(django_user_model, suffix: str):
     manor = Manor.objects.get(user=user)
     guild = Guild.objects.create(name=f"疑案帮会{suffix}", founder=user, silver=0)
     member = GuildMember.objects.create(guild=guild, user=user)
+    GuildMember.objects.filter(pk=member.pk).update(joined_at=timezone.now() - timedelta(hours=25))
+    member.refresh_from_db()
     return user, manor, guild, member
 
 

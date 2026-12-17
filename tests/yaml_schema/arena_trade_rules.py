@@ -70,3 +70,40 @@ class TestTradeMarketRulesValidation:
         data = {"listing_fees": {3600: "free"}}
         result = validate_trade_market_rules(data)
         assert_has_error(result, substring="expected a number")
+
+    def test_valid_decoupled_pricing_rules(self):
+        data = {
+            "listing_fees": {7200: 5000},
+            "pricing": {
+                "affix_equipment_multiplier": 1.5,
+                "category_reference_rules": {
+                    "equip_device": {"orange": {"fixed": 3_000_000}},
+                    "equipment": {"purple": {"multiplier": 25.0, "min_price": 300_000}},
+                    "forge_blueprint": {"blue": {"fixed": 60_000}},
+                },
+            },
+        }
+        assert_valid(validate_trade_market_rules(data))
+
+    def test_invalid_affix_multiplier_and_category_reference_rules(self):
+        data = {
+            "listing_fees": {7200: 5000},
+            "pricing": {
+                "affix_equipment_multiplier": 0.8,
+                "category_reference_rules": {
+                    "invalid_cat": {"blue": {"fixed": 1000}},
+                    "equipment": {
+                        "mythic": {"fixed": 1000},
+                        "blue": {"fixed": 1000, "multiplier": 5.0},
+                        "purple": {"multiplier": 10.0, "min_price": 0, "extra": 1},
+                    },
+                },
+            },
+        }
+        result = validate_trade_market_rules(data)
+        assert_has_error(result, substring="affix_equipment_multiplier")
+        assert_has_error(result, substring="unknown category 'invalid_cat'")
+        assert_has_error(result, substring="unknown rarity 'mythic'")
+        assert_has_error(result, substring="must specify exactly one of 'fixed' or 'multiplier'")
+        assert_has_error(result, substring="unknown rule keys")
+        assert_has_error(result, substring="min_price")

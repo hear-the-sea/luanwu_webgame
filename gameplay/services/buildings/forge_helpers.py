@@ -19,6 +19,12 @@ DECOMPOSE_CATEGORIES: Dict[str, str] = {
     "ornament": "饰品",
     "device": "器械",
 }
+REFORGE_CATEGORIES: Dict[str, str] = {
+    "helmet": "头盔",
+    "armor": "衣服",
+    "shoes": "鞋子",
+    "weapon": "武器",
+}
 
 
 def infer_equipment_category(

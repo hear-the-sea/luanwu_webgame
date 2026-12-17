@@ -176,6 +176,104 @@
     });
   }
 
+  function initResourceNodeHomeActions() {
+    document.querySelectorAll("[data-rn-home-action]").forEach((button) => {
+      if (button.dataset.rnActionBound === "1") {
+        return;
+      }
+      button.dataset.rnActionBound = "1";
+      button.addEventListener("click", async () => {
+        if (button.dataset.confirming === "true" || button.dataset.actionPending === "1") {
+          return;
+        }
+        const actionType = button.dataset.rnHomeAction || "";
+        const actionUrl = button.dataset.actionUrl || "";
+        if (!actionUrl) {
+          return;
+        }
+        const idleText = button.textContent || "操作";
+        let promptText = "确定要中途撤退吗？部队将按已行军时间折返。";
+        let promptTitle = "确认撤退";
+        let payload = {};
+        if (actionType === "recall") {
+          const confirmFlee = button.dataset.confirmFlee === "1";
+          const parsedKeepPct = Number.parseInt(button.dataset.keepPercent ?? "80", 10);
+          const keepPct = Number.isFinite(parsedKeepPct) ? parsedKeepPct : 80;
+          const lossPct = 100 - keepPct;
+          const parsedRobberyPct = Number.parseInt(button.dataset.robberyPercent ?? "70", 10);
+          const robberyPct = Number.isFinite(parsedRobberyPct) ? parsedRobberyPct : 70;
+          const inFlightGuests = Number.parseInt(button.dataset.inFlightGuests || "0", 10) || 0;
+          const reinfNote = inFlightGuests > 0 ? "\n（同时在途的增援部队也将自动零损折返）" : "";
+          promptText = confirmFlee
+            ? `当前有敌军正在赶来抢夺！弃点撤军将遗落 ${robberyPct}% 未归队收益在点位上，确定弃点吗？${reinfNote}`
+            : `确定要提前召回驻守部队吗？无敌情主动召回将带回 ${keepPct}% 当前已采收益（损耗 ${lossPct}%），且不触发采空隐士终极判定。${reinfNote}`;
+          promptTitle = confirmFlee ? "确认弃点撤军" : "确认提前召回";
+          payload = { confirm_flee: confirmFlee };
+        }
+
+        button.dataset.confirming = "true";
+        let confirmed;
+        try {
+          confirmed = await confirmAction(promptText, { title: promptTitle });
+        } finally {
+          delete button.dataset.confirming;
+        }
+        if (!confirmed) {
+          return;
+        }
+
+        button.dataset.actionPending = "1";
+        button.disabled = true;
+        button.textContent = "处理中...";
+        try {
+          const csrfToken = getCSRFToken();
+          const response = await fetch(actionUrl, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              ...(csrfToken ? { "X-CSRFToken": csrfToken } : {}),
+            },
+            body: JSON.stringify(payload),
+          });
+          if (response.redirected && response.url) {
+            window.location.assign(response.url);
+            return;
+          }
+          const data = await response.json().catch(() => ({}));
+          if (response.ok && data.success) {
+            window.location.reload();
+            return;
+          }
+          const errMsg = data.error || "未知错误";
+          if (window.gameDialog?.error) {
+            await window.gameDialog.error(`操作失败: ${errMsg}`, { title: "操作失败" });
+          } else if (typeof window.gameAlert === "function") {
+            await window.gameAlert(`操作失败: ${errMsg}`, { title: "操作失败" });
+          } else {
+            window.alert(`操作失败: ${errMsg}`);
+          }
+          if (response.status === 400 || response.status === 409) {
+            window.location.reload();
+            return;
+          }
+        } catch (error) {
+          console.error("资源点操作请求失败:", error);
+          if (window.gameDialog?.error) {
+            await window.gameDialog.error("请求失败，请稍后重试", { title: "操作失败" });
+          } else if (typeof window.gameAlert === "function") {
+            await window.gameAlert("请求失败，请稍后重试", { title: "操作失败" });
+          } else {
+            window.alert("请求失败，请稍后重试");
+          }
+        }
+
+        button.disabled = false;
+        button.textContent = idleText;
+        delete button.dataset.actionPending;
+      });
+    });
+  }
+
   function initSeasonEventUpdates() {
     clearSeasonEventInterval();
     // 首次局部导航执行页面脚本时尚未 pushState，等待 partial-nav:loaded 后按新 URL 初始化。
@@ -255,6 +353,7 @@
     initMobileCollapses();
     initScoutRetreatForms();
     initRaidRetreatButtons();
+    initResourceNodeHomeActions();
     initSeasonEventUpdates();
   }
 

@@ -22,13 +22,17 @@
 		format json
 	}
 
-	# Browsers request this asset on every page. Serve the empty response at
-	# the edge so a missing icon never reaches Django's session middleware or
+	# Browsers request this asset on every page. Serve the compressed favicon
+	# directly at the edge so it never reaches Django's session middleware or
 	# consumes a database connection during a request burst.
 	@favicon path /favicon.ico
 	handle @favicon {
+		rewrite * /images/favicon.ico
+		root * /srv/staticfiles
 		header Cache-Control "public, max-age=86400"
-		respond 204
+		header X-Content-Type-Options "nosniff"
+		header Referrer-Policy "same-origin"
+		file_server
 	}
 
 	@service_worker path /sw.js
@@ -45,8 +49,12 @@
 	@accepts_webp {
 		header Accept *image/webp*
 		path *.png *.jpg *.jpeg *.gif *.bmp *.tif *.tiff
+		not path_regexp (?i)(^|/)(apple-touch-icon|favicon)[^/]*\.png$
 	}
-	@bitmap_image path *.png *.jpg *.jpeg *.gif *.bmp *.tif *.tiff
+	@bitmap_image {
+		path *.png *.jpg *.jpeg *.gif *.bmp *.tif *.tiff
+		not path_regexp (?i)(^|/)(apple-touch-icon|favicon)[^/]*\.png$
+	}
 
 	@hashed_static path_regexp hashed_static ^/static/.+\.[0-9a-f]{12}\..+$
 	handle @hashed_static {

@@ -1,11 +1,13 @@
 from __future__ import annotations
 
 import logging
+from datetime import datetime
 from typing import Any, cast
 
 from django.conf import settings
 from django.core.cache import cache
 from django.db.models import Q
+from django.urls import reverse
 from django.utils import timezone
 
 from core.utils import safe_int
@@ -18,10 +20,12 @@ from guilds.services.guild_pvp_display import (
     project_incoming_guild_pvp_run,
 )
 
-from ..models import MissionRun, ResourceType
+from ..models import Manor, MissionRun, ResourceType
+from ..services.expedition_limits import PersonalExpeditionUsage, get_personal_expedition_usage
 from ..services.inventory.core import get_warehouse_grain_quantity
 from ..services.march_order import get_home_march_order_event
 from ..services.missions import can_retreat
+from ..services.resource_nodes import get_manor_resource_node_summary
 from ..services.resources import ResourceProductionBasis
 from ..services.season.availability import season_gameplay_enabled
 from ..services.technology import get_technology_template
@@ -50,6 +54,66 @@ def _safe_cache_get(key: str):
 
 def _safe_cache_set(key: str, value, timeout: int) -> None:
     best_effort_cache_set(cache, key, value, timeout, logger=logger, component="home_selector")
+
+
+def _format_home_iso_display(raw_iso: str | None) -> str:
+    if not raw_iso:
+        return ""
+    try:
+        parsed = datetime.fromisoformat(str(raw_iso))
+    except ValueError:
+        return ""
+    if timezone.is_aware(parsed):
+        parsed = timezone.localtime(parsed)
+    return parsed.strftime("%Y-%m-%d %H:%M:%S")
+
+
+def get_home_resource_node_events(
+    manor: Any,
+    *,
+    now: datetime | None = None,
+    expedition_usage: PersonalExpeditionUsage | None = None,
+) -> list[dict[str, Any]]:
+    """纯只读构建首页野外资源点事件行（涵盖出征、增援、占领与返程/撤退）。"""
+    if not isinstance(manor, Manor):
+        return []
+    summary = get_manor_resource_node_summary(manor, now=now, expedition_usage=expedition_usage)
+    occupations = summary.get("occupations") or []
+    detail_url = f"{reverse('gameplay:map')}?region=resource_nodes"
+    events: list[dict[str, Any]] = []
+    for occ in occupations:
+        occ_id = int(occ["id"])
+        status = str(occ.get("status") or "")
+        is_reinforcement = bool(occ.get("is_reinforcement"))
+        tier = int(occ.get("node_tier") or 1)
+        node_name = str(occ.get("node_name") or "")
+        if status == "marching":
+            event_title = (
+                f"资源点增援：{tier}级 {node_name}" if is_reinforcement else f"资源点出征：{tier}级 {node_name}"
+            )
+            deadline_label = "预计抵达"
+        elif status == "occupying":
+            event_title = f"资源点占领：{tier}级 {node_name}"
+            deadline_label = "预计采空"
+        else:
+            event_title = (
+                f"资源点增援返程：{tier}级 {node_name}" if is_reinforcement else f"资源点返程：{tier}级 {node_name}"
+            )
+            deadline_label = "预计归队"
+        next_state_at = occ.get("next_state_at")
+        events.append(
+            {
+                **occ,
+                "event_title": event_title,
+                "deadline_label": deadline_label,
+                "next_state_at_display": _format_home_iso_display(next_state_at),
+                "earliest_incoming_at_display": _format_home_iso_display(occ.get("earliest_incoming_at")),
+                "detail_url": detail_url,
+                "retreat_url": reverse("gameplay:retreat_resource_node_api", kwargs={"occupation_id": occ_id}),
+                "recall_url": reverse("gameplay:recall_resource_node_api", kwargs={"occupation_id": occ_id}),
+            }
+        )
+    return events
 
 
 def get_home_context(manor, *, production_basis: ResourceProductionBasis | None = None) -> dict:
@@ -199,6 +263,8 @@ def get_home_context(manor, *, production_basis: ResourceProductionBasis | None 
         bank_troop_silver_cost_per_day = get_bank_troop_silver_cost_per_day(manor)
 
     show_season_events = season_gameplay_enabled() or bool(getattr(getattr(manor, "user", None), "is_staff", False))
+    expedition_usage = get_personal_expedition_usage(manor) if isinstance(manor, Manor) else None
+    active_resource_nodes = get_home_resource_node_events(manor, now=now, expedition_usage=expedition_usage)
 
     return {
         "manor": manor,
@@ -210,6 +276,10 @@ def get_home_context(manor, *, production_basis: ResourceProductionBasis | None 
         "active_runs": runs,
         "active_march_order": get_home_march_order_event(manor, now=now),
         "active_season_events": get_home_season_events(manor, now=now) if show_season_events else [],
+        "active_resource_nodes": active_resource_nodes,
+        "expedition_usage": expedition_usage,
+        "active_expedition_count": expedition_usage.total if expedition_usage is not None else 0,
+        "max_expeditions": expedition_usage.limit if expedition_usage is not None else 0,
         "upgrading_buildings": upgrading_buildings,
         "upgrading_technologies": upgrading_techs,
         "total_guest_salary": total_guest_salary,

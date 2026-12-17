@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import math
+
+from common.constants.resources import ResourceType
 from core.game_data.arena_ring_rules import DEFAULT_RULES as RING_DEFAULT_RULES
 
 from .base import ValidationResult, _check_positive, _check_required_fields, _check_type, _check_unique_keys
@@ -424,7 +427,16 @@ def validate_arena_rewards(
 # ---------------------------------------------------------------------------
 
 
-def validate_trade_market_rules(data: dict, *, file: str = "trade_market_rules.yaml") -> ValidationResult:
+def _is_finite_number(val: object) -> bool:
+    return not isinstance(val, bool) and isinstance(val, (int, float)) and math.isfinite(float(val))
+
+
+def validate_trade_market_rules(
+    data: dict,
+    *,
+    item_keys: set[str] | None = None,
+    file: str = "trade_market_rules.yaml",
+) -> ValidationResult:
     result = ValidationResult()
 
     if not isinstance(data, dict):
@@ -442,10 +454,150 @@ def validate_trade_market_rules(data: dict, *, file: str = "trade_market_rules.y
 
     for duration, fee in listing_fees.items():
         path = f"listing_fees.{duration}"
-        if not isinstance(fee, (int, float)):
+        if isinstance(fee, bool) or not isinstance(fee, (int, float)):
             result.add(file, path, f"expected a number, got {type(fee).__name__}")
-        elif fee < 0:
+        elif not math.isfinite(float(fee)):
+            result.add(file, path, f"expected a finite number, got {fee!r}")
+        elif float(fee) < 0:
             result.add(file, path, f"fee must be >= 0, got {fee}")
+
+    pricing = data.get("pricing")
+    if pricing is not None:
+        if not isinstance(pricing, dict):
+            result.add(file, "pricing", "expected a mapping")
+        else:
+            parsed_floats: dict[str, float] = {}
+            for float_field in ("min_multiplier", "max_multiplier", "median_floor_ratio", "median_ceiling_ratio"):
+                val = pricing.get(float_field)
+                if val is not None:
+                    if not _is_finite_number(val) or float(val) <= 0:
+                        result.add(file, f"pricing.{float_field}", f"expected a positive finite number, got {val!r}")
+                    else:
+                        parsed_floats[float_field] = float(val)
+            if (
+                "min_multiplier" in parsed_floats
+                and "max_multiplier" in parsed_floats
+                and parsed_floats["max_multiplier"] < parsed_floats["min_multiplier"]
+            ):
+                result.add(file, "pricing.max_multiplier", "max_multiplier must be >= min_multiplier")
+            if (
+                "median_floor_ratio" in parsed_floats
+                and "median_ceiling_ratio" in parsed_floats
+                and parsed_floats["median_ceiling_ratio"] < parsed_floats["median_floor_ratio"]
+            ):
+                result.add(
+                    file,
+                    "pricing.median_ceiling_ratio",
+                    "median_ceiling_ratio must be >= median_floor_ratio",
+                )
+            for int_field in ("median_window_days", "min_median_samples"):
+                val = pricing.get(int_field)
+                if val is not None and (isinstance(val, bool) or not isinstance(val, int) or val <= 0):
+                    result.add(file, f"pricing.{int_field}", f"expected a positive integer, got {val!r}")
+            affix_mult = pricing.get("affix_equipment_multiplier")
+            if affix_mult is not None and (not _is_finite_number(affix_mult) or float(affix_mult) < 1.0):
+                result.add(
+                    file,
+                    "pricing.affix_equipment_multiplier",
+                    f"expected a finite number >= 1.0, got {affix_mult!r}",
+                )
+            cat_rules = pricing.get("category_reference_rules")
+            if cat_rules is not None:
+                if not isinstance(cat_rules, dict):
+                    result.add(file, "pricing.category_reference_rules", "expected a mapping")
+                else:
+                    valid_cats = {"equip_device", "equipment", "forge_blueprint"}
+                    valid_rars = {"black", "gray", "green", "blue", "purple", "orange", "red"}
+                    for cat_key, rar_map in cat_rules.items():
+                        if cat_key not in valid_cats:
+                            result.add(
+                                file,
+                                f"pricing.category_reference_rules.{cat_key}",
+                                f"unknown category {cat_key!r}",
+                            )
+                            continue
+                        if not isinstance(rar_map, dict):
+                            result.add(file, f"pricing.category_reference_rules.{cat_key}", "expected a mapping")
+                            continue
+                        for rar_key, spec in rar_map.items():
+                            spec_path = f"pricing.category_reference_rules.{cat_key}.{rar_key}"
+                            if rar_key not in valid_rars:
+                                result.add(file, spec_path, f"unknown rarity {rar_key!r}")
+                                continue
+                            if not isinstance(spec, dict):
+                                result.add(file, spec_path, "expected a mapping")
+                                continue
+                            unknown_keys = set(spec) - {"fixed", "multiplier", "min_price"}
+                            if unknown_keys:
+                                result.add(file, spec_path, f"unknown rule keys {sorted(unknown_keys)!r}")
+                            has_fixed = "fixed" in spec
+                            has_mult = "multiplier" in spec
+                            if has_fixed == has_mult:
+                                result.add(file, spec_path, "must specify exactly one of 'fixed' or 'multiplier'")
+                            if has_fixed:
+                                fval = spec["fixed"]
+                                if isinstance(fval, bool) or not isinstance(fval, int) or fval <= 0:
+                                    result.add(file, f"{spec_path}.fixed", f"expected a positive integer, got {fval!r}")
+                            if has_mult:
+                                mval = spec["multiplier"]
+                                if not _is_finite_number(mval) or float(mval) <= 0:
+                                    result.add(
+                                        file,
+                                        f"{spec_path}.multiplier",
+                                        f"expected a positive finite number, got {mval!r}",
+                                    )
+                            if "min_price" in spec:
+                                mpval = spec["min_price"]
+                                if isinstance(mpval, bool) or not isinstance(mpval, int) or mpval <= 0:
+                                    result.add(
+                                        file,
+                                        f"{spec_path}.min_price",
+                                        f"expected a positive integer, got {mpval!r}",
+                                    )
+            overrides = pricing.get("reference_price_overrides")
+            if overrides is not None:
+                if not isinstance(overrides, dict):
+                    result.add(file, "pricing.reference_price_overrides", "expected a mapping")
+                else:
+                    for item_key, ref_price in overrides.items():
+                        if not isinstance(item_key, str) or not item_key.strip():
+                            result.add(file, "pricing.reference_price_overrides", f"invalid item key {item_key!r}")
+                            continue
+                        if item_keys is not None and item_key not in item_keys:
+                            result.add(
+                                file,
+                                f"pricing.reference_price_overrides.{item_key}",
+                                f"unknown item_key '{item_key}'",
+                            )
+                        if isinstance(ref_price, bool) or not isinstance(ref_price, int) or ref_price <= 0:
+                            result.add(
+                                file,
+                                f"pricing.reference_price_overrides.{item_key}",
+                                f"expected a positive integer, got {ref_price!r}",
+                            )
+
+    visibility_delay = data.get("visibility_delay")
+    if visibility_delay is not None:
+        if not isinstance(visibility_delay, dict):
+            result.add(file, "visibility_delay", "expected a mapping")
+        else:
+            enabled = visibility_delay.get("enabled")
+            if enabled is not None and not isinstance(enabled, bool):
+                result.add(file, "visibility_delay.enabled", f"expected a boolean, got {enabled!r}")
+            min_sec = visibility_delay.get("min_seconds")
+            max_sec = visibility_delay.get("max_seconds")
+            if min_sec is not None and (isinstance(min_sec, bool) or not isinstance(min_sec, int) or min_sec < 0):
+                result.add(file, "visibility_delay.min_seconds", f"expected a non-negative integer, got {min_sec!r}")
+            if max_sec is not None and (isinstance(max_sec, bool) or not isinstance(max_sec, int) or max_sec < 0):
+                result.add(file, "visibility_delay.max_seconds", f"expected a non-negative integer, got {max_sec!r}")
+            if (
+                isinstance(min_sec, int)
+                and not isinstance(min_sec, bool)
+                and isinstance(max_sec, int)
+                and not isinstance(max_sec, bool)
+                and max_sec < min_sec
+            ):
+                result.add(file, "visibility_delay.max_seconds", "max_seconds must be >= min_seconds")
 
     return result
 
@@ -1002,6 +1154,24 @@ def validate_guild_rules(data: dict, *, file: str = "guild_rules.yaml") -> Valid
                                         f"expected a non-negative integer, got {amount!r}",
                                     )
 
+    membership = data.get("membership")
+    if membership is not None:
+        if not isinstance(membership, dict):
+            result.add(file, "membership", "expected a mapping")
+        else:
+            for int_field in (
+                "rejoin_cooldown_seconds",
+                "warehouse_exchange_min_membership_seconds",
+                "personal_mission_min_membership_seconds",
+                "personal_mission_guild_weekly_limit",
+            ):
+                val = membership.get(int_field)
+                if val is not None:
+                    _check_type(val, int, result=result, file=file, path="membership", field_name=int_field)
+                    _check_positive(
+                        val, result=result, file=file, path="membership", field_name=int_field, allow_zero=True
+                    )
+
     hero_pool = data.get("hero_pool")
     if hero_pool is not None:
         if not isinstance(hero_pool, dict):
@@ -1163,5 +1333,459 @@ def validate_recruitment_rarity_weights(
                         f"weight {w_val} plus other weights exceeds total_weight ({total_weight})",
                     )
                 prev_weight = w_val
+
+    return result
+
+
+# ---------------------------------------------------------------------------
+# Schema: map_resource_nodes.yaml
+# ---------------------------------------------------------------------------
+
+
+def validate_map_resource_nodes(
+    data: dict,
+    *,
+    item_keys: set[str] | None = None,
+    troop_keys: set[str] | None = None,
+    guest_keys: set[str] | None = None,
+    hermit_guest_keys: set[str] | None = None,
+    file: str = "map_resource_nodes.yaml",
+) -> ValidationResult:
+    result = ValidationResult()
+    valid_tiers = {1, 2, 3, 4, 5}
+    valid_resources = set(ResourceType.values)
+    valid_node_kinds = {"grain", "silver", "material", "fruit", "mixed"}
+
+    if not isinstance(data, dict):
+        result.add(file, "<root>", "expected a mapping at root level")
+        return result
+
+    for section in ("rules", "gathering_multiplier", "spawning", "hermit", "garrisons", "templates"):
+        if section not in data or data.get(section) is None:
+            result.add(file, "<root>", f"missing required section '{section}'")
+
+    rules = data.get("rules")
+    if isinstance(rules, dict):
+        for int_key in (
+            "base_travel_time_seconds",
+            "max_hold_seconds",
+            "node_lifetime_seconds",
+            "max_concurrent_active",
+            "action_points_cost",
+            "daily_full_rate_seconds",
+            "rate_precision",
+        ):
+            val = rules.get(int_key)
+            if val is not None and (isinstance(val, bool) or not isinstance(val, int) or val <= 0):
+                result.add(file, f"rules.{int_key}", f"expected a positive integer, got {val!r}")
+        for non_neg_int_key in (
+            "capture_protection_seconds",
+            "capture_recall_lock_seconds",
+            "daily_robbery_limit",
+            "protected_max_open_tier",
+        ):
+            val = rules.get(non_neg_int_key)
+            if val is not None and (isinstance(val, bool) or not isinstance(val, int) or val < 0):
+                result.add(file, f"rules.{non_neg_int_key}", f"expected a non-negative integer, got {val!r}")
+            elif non_neg_int_key == "protected_max_open_tier" and isinstance(val, int) and val > 5:
+                result.add(file, "rules.protected_max_open_tier", f"expected an integer in 0..5, got {val!r}")
+        pool_hours = rules.get("pool_base_hours")
+        if pool_hours is not None and (not _is_finite_number(pool_hours) or float(pool_hours) <= 0):
+            result.add(file, "rules.pool_base_hours", f"expected a positive finite number, got {pool_hours!r}")
+        for ratio_key in ("daily_overflow_efficiency", "early_recall_keep_ratio", "robbery_ratio"):
+            val = rules.get(ratio_key)
+            if val is not None and (not _is_finite_number(val) or not (0.0 <= float(val) <= 1.0)):
+                result.add(file, f"rules.{ratio_key}", f"expected a finite ratio in [0, 1], got {val!r}")
+    elif rules is not None:
+        result.add(file, "rules", "expected a mapping")
+
+    mult = data.get("gathering_multiplier")
+    if isinstance(mult, dict):
+        for key in ("base", "per_guest", "max_guest_bonus", "per_100_troops", "max_troop_bonus", "max_multiplier"):
+            val = mult.get(key)
+            if val is not None and (not _is_finite_number(val) or float(val) < 0):
+                result.add(file, f"gathering_multiplier.{key}", f"expected a non-negative finite number, got {val!r}")
+    elif mult is not None:
+        result.add(file, "gathering_multiplier", "expected a mapping")
+
+    spawning = data.get("spawning")
+    if isinstance(spawning, dict):
+        for key in ("active_days", "min_effective_humans", "min_total", "max_total"):
+            val = spawning.get(key)
+            if val is not None and (isinstance(val, bool) or not isinstance(val, int) or val <= 0):
+                result.add(file, f"spawning.{key}", f"expected a positive integer, got {val!r}")
+        if (
+            isinstance(spawning.get("min_total"), int)
+            and isinstance(spawning.get("max_total"), int)
+            and not isinstance(spawning.get("min_total"), bool)
+            and not isinstance(spawning.get("max_total"), bool)
+            and spawning["max_total"] < spawning["min_total"]
+        ):
+            result.add(file, "spawning.max_total", "max_total must be >= min_total")
+        for key in ("ratio", "offset"):
+            val = spawning.get(key)
+            if val is not None and (not _is_finite_number(val) or float(val) < 0):
+                result.add(file, f"spawning.{key}", f"expected a non-negative finite number, got {val!r}")
+        tier_weights = spawning.get("tier_weights")
+        if isinstance(tier_weights, dict):
+            for raw_tier, weight in tier_weights.items():
+                if isinstance(raw_tier, bool):
+                    result.add(file, f"spawning.tier_weights.{raw_tier}", "invalid tier key")
+                    continue
+                try:
+                    tier = int(raw_tier)
+                except (TypeError, ValueError):
+                    result.add(file, f"spawning.tier_weights.{raw_tier}", "invalid tier key")
+                    continue
+                if tier not in valid_tiers:
+                    result.add(file, f"spawning.tier_weights.{raw_tier}", f"tier must be in 1..5, got {tier}")
+                if not _is_finite_number(weight) or float(weight) < 0:
+                    result.add(
+                        file, f"spawning.tier_weights.{raw_tier}", f"expected non-negative number, got {weight!r}"
+                    )
+        elif tier_weights is not None:
+            result.add(file, "spawning.tier_weights", "expected a mapping")
+
+        tier_limits = spawning.get("tier_limits")
+        if isinstance(tier_limits, dict):
+            seen_limit_tiers: set[int] = set()
+            for raw_tier, entry in tier_limits.items():
+                if isinstance(raw_tier, bool):
+                    result.add(file, f"spawning.tier_limits.{raw_tier}", "invalid tier key")
+                    continue
+                try:
+                    tier = int(raw_tier)
+                except (TypeError, ValueError):
+                    result.add(file, f"spawning.tier_limits.{raw_tier}", "invalid tier key")
+                    continue
+                if tier not in valid_tiers:
+                    result.add(file, f"spawning.tier_limits.{raw_tier}", f"tier must be in 1..5, got {tier}")
+                    continue
+                seen_limit_tiers.add(tier)
+                if not isinstance(entry, dict):
+                    result.add(file, f"spawning.tier_limits.{raw_tier}", "expected a mapping")
+                    continue
+                min_c = entry.get("min", 0)
+                max_c = entry.get("max", 0)
+                if isinstance(min_c, bool) or not isinstance(min_c, int) or min_c < 0:
+                    result.add(
+                        file, f"spawning.tier_limits.{raw_tier}.min", f"expected non-negative int, got {min_c!r}"
+                    )
+                if isinstance(max_c, bool) or not isinstance(max_c, int) or max_c < 0:
+                    result.add(
+                        file, f"spawning.tier_limits.{raw_tier}.max", f"expected non-negative int, got {max_c!r}"
+                    )
+                if (
+                    isinstance(min_c, int)
+                    and not isinstance(min_c, bool)
+                    and isinstance(max_c, int)
+                    and not isinstance(max_c, bool)
+                    and max_c < min_c
+                ):
+                    result.add(file, f"spawning.tier_limits.{raw_tier}.max", "max must be >= min")
+                min_when_gte = entry.get("min_when_total_gte")
+                if min_when_gte is not None and (
+                    isinstance(min_when_gte, bool) or not isinstance(min_when_gte, int) or min_when_gte < 0
+                ):
+                    result.add(
+                        file,
+                        f"spawning.tier_limits.{raw_tier}.min_when_total_gte",
+                        f"expected non-negative int, got {min_when_gte!r}",
+                    )
+            for missing_tier in sorted(valid_tiers - seen_limit_tiers):
+                result.add(file, "spawning.tier_limits", f"missing tier_limits spec for tier {missing_tier}")
+        else:
+            result.add(file, "spawning.tier_limits", "expected a mapping covering tiers 1..5")
+    elif spawning is not None:
+        result.add(file, "spawning", "expected a mapping")
+
+    hermit = data.get("hermit")
+    if isinstance(hermit, dict):
+        for pos_int_key in ("max_active_global", "mail_expire_days"):
+            val = hermit.get(pos_int_key)
+            if val is not None and (isinstance(val, bool) or not isinstance(val, int) or val <= 0):
+                result.add(file, f"hermit.{pos_int_key}", f"expected a positive integer, got {val!r}")
+        tick_interval = hermit.get("tick_interval_seconds")
+        if tick_interval is not None and (
+            isinstance(tick_interval, bool) or not isinstance(tick_interval, int) or tick_interval < 60
+        ):
+            result.add(file, "hermit.tick_interval_seconds", f"expected an integer >= 60, got {tick_interval!r}")
+        for non_neg_int_key in (
+            "global_cooldown_seconds",
+            "pity_boost_after_seconds",
+            "personal_cooldown_days",
+            "max_ticks_per_node",
+        ):
+            val = hermit.get(non_neg_int_key)
+            if val is not None and (isinstance(val, bool) or not isinstance(val, int) or val < 0):
+                result.add(file, f"hermit.{non_neg_int_key}", f"expected a non-negative integer, got {val!r}")
+        pity_mult = hermit.get("pity_boost_multiplier")
+        if pity_mult is not None and (not _is_finite_number(pity_mult) or float(pity_mult) < 1.0):
+            result.add(file, "hermit.pity_boost_multiplier", f"expected a finite number >= 1.0, got {pity_mult!r}")
+
+        fallback_gift = hermit.get("fallback_gift")
+        if isinstance(fallback_gift, dict):
+            fg_resources = fallback_gift.get("resources")
+            if isinstance(fg_resources, dict):
+                for res_key, amount in fg_resources.items():
+                    if res_key not in valid_resources:
+                        result.add(file, f"hermit.fallback_gift.resources.{res_key}", f"unknown resource '{res_key}'")
+                    if isinstance(amount, bool) or not isinstance(amount, int) or amount <= 0:
+                        result.add(
+                            file, f"hermit.fallback_gift.resources.{res_key}", f"expected positive int, got {amount!r}"
+                        )
+            elif fg_resources is not None:
+                result.add(file, "hermit.fallback_gift.resources", "expected a mapping")
+
+            fg_items = fallback_gift.get("items")
+            if isinstance(fg_items, dict):
+                for item_key, amount in fg_items.items():
+                    if item_keys is not None and item_key not in item_keys:
+                        result.add(file, f"hermit.fallback_gift.items.{item_key}", f"unknown item_key '{item_key}'")
+                    if isinstance(amount, bool) or not isinstance(amount, int) or amount <= 0:
+                        result.add(
+                            file, f"hermit.fallback_gift.items.{item_key}", f"expected positive int, got {amount!r}"
+                        )
+            elif fg_items is not None:
+                result.add(file, "hermit.fallback_gift.items", "expected a mapping")
+        elif fallback_gift is not None:
+            result.add(file, "hermit.fallback_gift", "expected a mapping")
+
+        pools = hermit.get("pools")
+        if isinstance(pools, dict):
+            for pool_name, pool_keys in pools.items():
+                if not isinstance(pool_keys, list) or not pool_keys:
+                    result.add(file, f"hermit.pools.{pool_name}", "expected a non-empty list")
+                    continue
+                for idx, g_key in enumerate(pool_keys):
+                    if not isinstance(g_key, str) or not g_key.strip():
+                        result.add(file, f"hermit.pools.{pool_name}[{idx}]", f"invalid guest key {g_key!r}")
+                    elif hermit_guest_keys is not None and g_key not in hermit_guest_keys:
+                        result.add(file, f"hermit.pools.{pool_name}[{idx}]", f"unknown hermit guest key '{g_key}'")
+        elif pools is not None:
+            result.add(file, "hermit.pools", "expected a mapping")
+
+        for chance_map_name in ("spawn_chance_by_tier", "tick_chance_by_tier", "deplete_chance_by_tier"):
+            cmap = hermit.get(chance_map_name)
+            if isinstance(cmap, dict):
+                for raw_tier, prob in cmap.items():
+                    if isinstance(raw_tier, bool):
+                        result.add(file, f"hermit.{chance_map_name}.{raw_tier}", "invalid tier key")
+                        continue
+                    try:
+                        tier = int(raw_tier)
+                    except (TypeError, ValueError):
+                        result.add(file, f"hermit.{chance_map_name}.{raw_tier}", "invalid tier key")
+                        continue
+                    if tier not in valid_tiers:
+                        result.add(
+                            file,
+                            f"hermit.{chance_map_name}.{raw_tier}",
+                            f"tier must be in 1..5, got {tier}",
+                        )
+                    if not _is_finite_number(prob) or not (0.0 <= float(prob) <= 1.0):
+                        result.add(
+                            file,
+                            f"hermit.{chance_map_name}.{raw_tier}",
+                            f"expected finite probability in [0, 1], got {prob!r}",
+                        )
+            elif cmap is not None:
+                result.add(file, f"hermit.{chance_map_name}", "expected a mapping")
+
+        pool_weights_by_tier = hermit.get("pool_weights_by_tier")
+        if isinstance(pool_weights_by_tier, dict):
+            defined_pools = set(pools.keys()) if isinstance(pools, dict) else None
+            for raw_tier, weight_map in pool_weights_by_tier.items():
+                if isinstance(raw_tier, bool):
+                    result.add(file, f"hermit.pool_weights_by_tier.{raw_tier}", "invalid tier key")
+                    continue
+                try:
+                    tier = int(raw_tier)
+                except (TypeError, ValueError):
+                    result.add(file, f"hermit.pool_weights_by_tier.{raw_tier}", "invalid tier key")
+                    continue
+                if tier not in valid_tiers:
+                    result.add(file, f"hermit.pool_weights_by_tier.{raw_tier}", f"tier must be in 1..5, got {tier}")
+                    continue
+                tpath = f"hermit.pool_weights_by_tier.{tier}"
+                if not isinstance(weight_map, dict) or not weight_map:
+                    result.add(file, tpath, "expected a non-empty mapping of pool weights")
+                    continue
+                total_weight = 0
+                for pool_name, weight in weight_map.items():
+                    if defined_pools is not None and pool_name not in defined_pools:
+                        result.add(file, f"{tpath}.{pool_name}", f"unknown hermit pool '{pool_name}'")
+                    if isinstance(weight, bool) or not isinstance(weight, int) or weight < 0:
+                        result.add(file, f"{tpath}.{pool_name}", f"expected non-negative int, got {weight!r}")
+                    else:
+                        total_weight += weight
+                if total_weight <= 0:
+                    result.add(file, tpath, "total pool weight must be > 0")
+        elif pool_weights_by_tier is not None:
+            result.add(file, "hermit.pool_weights_by_tier", "expected a mapping")
+    elif hermit is not None:
+        result.add(file, "hermit", "expected a mapping")
+
+    garrisons = data.get("garrisons")
+    if isinstance(garrisons, dict):
+        seen_garrison_tiers: set[int] = set()
+        for raw_tier, entry in garrisons.items():
+            if isinstance(raw_tier, bool):
+                result.add(file, f"garrisons.{raw_tier}", "invalid tier key")
+                continue
+            try:
+                tier = int(raw_tier)
+            except (TypeError, ValueError):
+                result.add(file, f"garrisons.{raw_tier}", "invalid tier key")
+                continue
+            if tier not in valid_tiers:
+                result.add(file, f"garrisons.{raw_tier}", f"tier must be in 1..5, got {tier}")
+                continue
+            seen_garrison_tiers.add(tier)
+            gpath = f"garrisons.{tier}"
+            if not isinstance(entry, dict):
+                result.add(file, gpath, "expected a mapping")
+                continue
+            first_clear_silver = entry.get("first_clear_silver")
+            if first_clear_silver is not None and (
+                isinstance(first_clear_silver, bool)
+                or not isinstance(first_clear_silver, int)
+                or first_clear_silver < 0
+            ):
+                result.add(
+                    file, f"{gpath}.first_clear_silver", f"expected non-negative int, got {first_clear_silver!r}"
+                )
+            guests_list = entry.get("enemy_guests")
+            if not isinstance(guests_list, list) or not guests_list:
+                result.add(file, f"{gpath}.enemy_guests", "expected a non-empty list")
+            else:
+                for idx, g_entry in enumerate(guests_list):
+                    g_key = (
+                        g_entry
+                        if isinstance(g_entry, str)
+                        else (g_entry.get("key") if isinstance(g_entry, dict) else None)
+                    )
+                    if not isinstance(g_key, str) or not g_key.strip():
+                        result.add(file, f"{gpath}.enemy_guests[{idx}]", "missing guest key")
+                    elif guest_keys is not None and g_key not in guest_keys:
+                        result.add(file, f"{gpath}.enemy_guests[{idx}]", f"unknown guest key '{g_key}'")
+            enemy_troops = entry.get("enemy_troops")
+            if isinstance(enemy_troops, dict):
+                for t_key, qty in enemy_troops.items():
+                    if troop_keys is not None and t_key not in troop_keys:
+                        result.add(file, f"{gpath}.enemy_troops.{t_key}", f"unknown troop key '{t_key}'")
+                    if isinstance(qty, bool) or not isinstance(qty, int) or qty <= 0:
+                        result.add(file, f"{gpath}.enemy_troops.{t_key}", f"expected positive int, got {qty!r}")
+            elif enemy_troops is not None:
+                result.add(file, f"{gpath}.enemy_troops", "expected a mapping")
+            enemy_tech = entry.get("enemy_technology")
+            if isinstance(enemy_tech, dict):
+                t_level = enemy_tech.get("level")
+                if t_level is not None and (isinstance(t_level, bool) or not isinstance(t_level, int) or t_level < 0):
+                    result.add(file, f"{gpath}.enemy_technology.level", f"expected non-negative int, got {t_level!r}")
+                g_level = enemy_tech.get("guest_level")
+                if g_level is not None and (isinstance(g_level, bool) or not isinstance(g_level, int) or g_level <= 0):
+                    result.add(file, f"{gpath}.enemy_technology.guest_level", f"expected positive int, got {g_level!r}")
+                g_bonus = enemy_tech.get("guest_bonus")
+                if g_bonus is not None and (not _is_finite_number(g_bonus) or float(g_bonus) < 0):
+                    result.add(
+                        file,
+                        f"{gpath}.enemy_technology.guest_bonus",
+                        f"expected non-negative finite number, got {g_bonus!r}",
+                    )
+                tech_levels = enemy_tech.get("levels")
+                if isinstance(tech_levels, dict):
+                    for tk, tv in tech_levels.items():
+                        if isinstance(tv, bool) or not isinstance(tv, int) or tv < 0:
+                            result.add(
+                                file,
+                                f"{gpath}.enemy_technology.levels.{tk}",
+                                f"expected non-negative int, got {tv!r}",
+                            )
+                elif tech_levels is not None:
+                    result.add(file, f"{gpath}.enemy_technology.levels", "expected a mapping")
+            elif enemy_tech is not None:
+                result.add(file, f"{gpath}.enemy_technology", "expected a mapping")
+        for missing_tier in sorted(valid_tiers - seen_garrison_tiers):
+            result.add(file, "garrisons", f"missing garrison spec for tier {missing_tier}")
+    elif garrisons is not None:
+        result.add(file, "garrisons", "expected a mapping")
+
+    templates = data.get("templates")
+    if isinstance(templates, list):
+        _check_unique_keys(templates, "key", result=result, file=file, context="templates")
+        covered_tiers: set[int] = set()
+        for idx, tpl in enumerate(templates):
+            tpath = f"templates[{idx}]"
+            if not isinstance(tpl, dict):
+                result.add(file, tpath, "expected a mapping")
+                continue
+            _check_required_fields(tpl, ["key", "name", "tier"], result=result, file=file, path=tpath)
+            raw_tier = tpl.get("tier")
+            if isinstance(raw_tier, bool) or not isinstance(raw_tier, int) or raw_tier not in valid_tiers:
+                result.add(file, f"{tpath}.tier", f"expected integer tier in 1..5, got {raw_tier!r}")
+            else:
+                covered_tiers.add(raw_tier)
+            node_kind = tpl.get("node_kind", "mixed")
+            if node_kind not in valid_node_kinds:
+                result.add(file, f"{tpath}.node_kind", f"invalid node_kind '{node_kind}'")
+            tpl_weight = tpl.get("weight")
+            if tpl_weight is not None and (
+                isinstance(tpl_weight, bool) or not isinstance(tpl_weight, int) or tpl_weight <= 0
+            ):
+                result.add(file, f"{tpath}.weight", f"expected a positive integer, got {tpl_weight!r}")
+
+            hourly_resources = tpl.get("hourly_resources")
+            if isinstance(hourly_resources, dict):
+                for res_key, rate in hourly_resources.items():
+                    if res_key not in valid_resources:
+                        result.add(file, f"{tpath}.hourly_resources.{res_key}", f"unknown resource '{res_key}'")
+                    if not _is_finite_number(rate) or float(rate) < 0:
+                        result.add(
+                            file, f"{tpath}.hourly_resources.{res_key}", f"expected non-negative number, got {rate!r}"
+                        )
+            elif hourly_resources is not None:
+                result.add(file, f"{tpath}.hourly_resources", "expected a mapping")
+
+            hourly_items = tpl.get("hourly_items")
+            if isinstance(hourly_items, dict):
+                for item_key, rate in hourly_items.items():
+                    if item_keys is not None and item_key not in item_keys:
+                        result.add(file, f"{tpath}.hourly_items.{item_key}", f"unknown item_key '{item_key}'")
+                    if not _is_finite_number(rate) or float(rate) < 0:
+                        result.add(
+                            file, f"{tpath}.hourly_items.{item_key}", f"expected non-negative number, got {rate!r}"
+                        )
+            elif hourly_items is not None:
+                result.add(file, f"{tpath}.hourly_items", "expected a mapping")
+
+            hourly_item_pools = tpl.get("hourly_item_pools")
+            if isinstance(hourly_item_pools, list):
+                for p_idx, pool in enumerate(hourly_item_pools):
+                    ppath = f"{tpath}.hourly_item_pools[{p_idx}]"
+                    if not isinstance(pool, dict):
+                        result.add(file, ppath, "expected a mapping")
+                        continue
+                    pool_key = pool.get("key")
+                    if not isinstance(pool_key, str) or not pool_key.strip():
+                        result.add(file, f"{ppath}.key", "expected a non-empty string")
+                    rate = pool.get("rate_per_hour")
+                    if rate is None or not _is_finite_number(rate) or float(rate) <= 0:
+                        result.add(file, f"{ppath}.rate_per_hour", f"expected positive number, got {rate!r}")
+                    p_items = pool.get("items")
+                    if not isinstance(p_items, list) or not p_items:
+                        result.add(file, f"{ppath}.items", "expected a non-empty list")
+                    else:
+                        for ik_idx, ik in enumerate(p_items):
+                            if not isinstance(ik, str) or not ik.strip():
+                                result.add(file, f"{ppath}.items[{ik_idx}]", f"invalid item_key {ik!r}")
+                            elif item_keys is not None and ik not in item_keys:
+                                result.add(file, f"{ppath}.items[{ik_idx}]", f"unknown item_key '{ik}'")
+            elif hourly_item_pools is not None:
+                result.add(file, f"{tpath}.hourly_item_pools", "expected a list")
+        for missing_tier in sorted(valid_tiers - covered_tiers):
+            result.add(file, "templates", f"missing templates for tier {missing_tier}")
+    elif templates is not None:
+        result.add(file, "templates", "expected a list")
 
     return result

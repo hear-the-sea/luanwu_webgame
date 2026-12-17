@@ -34,6 +34,9 @@ TRADE_ITEM_PAGE_SIZE = 20
 class MarketInventoryDisplayRow:
     inventory_item: Any
     quantity: int
+    reference_price: int = 0
+    min_unit_price: int = 1
+    max_unit_price: int = 10_000_000
 
     def __getattr__(self, name: str) -> Any:
         return getattr(self.inventory_item, name)
@@ -524,6 +527,35 @@ def build_market_trade_context(
         )
         page = safe_int(params.get("page", 1), 1, min_val=1)
         page_obj = Paginator(listings, TRADE_ITEM_PAGE_SIZE).get_page(page)
+        from trade.services.market_service import get_item_static_market_price_bounds, get_items_market_price_bounds
+
+        buy_templates = [
+            getattr(listing, "item_template", None)
+            for listing in page_obj.object_list
+            if getattr(listing, "item_template", None) is not None
+        ]
+        buy_bounds_by_template_id = (
+            _safe_call(
+                get_items_market_price_bounds,
+                buy_templates,
+                default={},
+                log_message="load market buy price bounds failed",
+            )
+            if buy_templates
+            else {}
+        )
+        for listing in page_obj.object_list:
+            template = getattr(listing, "item_template", None)
+            if template is None:
+                continue
+            template_id = getattr(template, "pk", None) or getattr(template, "id", None)
+            bounds = buy_bounds_by_template_id.get(int(template_id)) if template_id is not None else None
+            if bounds is None:
+                bounds = get_item_static_market_price_bounds(template)
+            try:
+                setattr(listing, "market_reference_price", bounds.reference_price)
+            except (AttributeError, TypeError):
+                pass
         pagination_query = _build_query_string(
             {
                 "tab": "market",
@@ -574,17 +606,54 @@ def build_market_trade_context(
             log_message="load market sell inventory failed",
         )
         page_obj = Paginator(tradeable_qs, TRADE_ITEM_PAGE_SIZE).get_page(page)
-        page_obj.object_list = [
-            (
-                MarketInventoryDisplayRow(
-                    inventory_item=item,
-                    quantity=max(0, int(item.quantity) - int(item.bound_quantity)),
-                )
-                if hasattr(item, "bound_quantity")
-                else item
+        from trade.services.market_service import get_item_static_market_price_bounds, get_items_market_price_bounds
+
+        page_templates = [item.template for item in page_obj.object_list if getattr(item, "template", None) is not None]
+        bounds_by_template_id = (
+            _safe_call(
+                get_items_market_price_bounds,
+                page_templates,
+                default={},
+                log_message="load market price bounds failed",
             )
-            for item in page_obj.object_list
-        ]
+            if page_templates
+            else {}
+        )
+        display_rows = []
+        for item in page_obj.object_list:
+            template = getattr(item, "template", None)
+            template_id = (
+                (getattr(template, "pk", None) or getattr(template, "id", None)) if template is not None else None
+            )
+            bounds = bounds_by_template_id.get(int(template_id)) if template_id is not None else None
+            if bounds is None and template is not None:
+                bounds = get_item_static_market_price_bounds(template)
+            ref_price = bounds.reference_price if bounds is not None else 0
+            min_price = bounds.min_unit_price if bounds is not None else 1
+            max_price = bounds.max_unit_price if bounds is not None else 10_000_000
+            if template is None and not hasattr(item, "bound_quantity"):
+                display_rows.append(item)
+            elif hasattr(item, "bound_quantity"):
+                display_rows.append(
+                    MarketInventoryDisplayRow(
+                        inventory_item=item,
+                        quantity=max(0, int(item.quantity) - int(item.bound_quantity)),
+                        reference_price=ref_price,
+                        min_unit_price=min_price,
+                        max_unit_price=max_price,
+                    )
+                )
+            else:
+                display_rows.append(
+                    MarketInventoryDisplayRow(
+                        inventory_item=item,
+                        quantity=max(0, safe_int(getattr(item, "quantity", 0), 0)),
+                        reference_price=ref_price,
+                        min_unit_price=min_price,
+                        max_unit_price=max_price,
+                    )
+                )
+        page_obj.object_list = display_rows
         pagination_query = _build_query_string(
             {
                 "tab": "market",

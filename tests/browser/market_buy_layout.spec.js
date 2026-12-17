@@ -51,7 +51,7 @@ for (const width of [320, 375, 414, 768, 769, 1280]) {
     await expect(rows.nth(2).getByRole("button", { name: "购买", exact: true })).toBeDisabled();
     await expect(rows.locator('input[name="quantity"]')).toHaveCount(0);
     if (width <= 768) {
-      for (const label of ["数量", "单价", "总价", "卖家", "剩余时间"]) {
+      for (const label of ["数量", "单价", "总价", "剩余时间"]) {
         const content = await rows.nth(0).locator(`[data-label="${label}"]`).evaluate(
           el => getComputedStyle(el, "::before").content
         );

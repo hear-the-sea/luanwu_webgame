@@ -9,6 +9,7 @@ from core.exceptions import ActionPointsInsufficientError
 
 ACTION_POINTS_MAX = 1000
 ACTION_POINT_EXPEDITION_COST = 10
+ACTION_POINT_MISSION_COST = 20
 ACTION_POINT_BUILDING_UPGRADE_COST = 20
 ACTION_POINT_RECOVERY_SECONDS = 60
 
@@ -80,6 +81,15 @@ def consume_action_points(
 
 def consume_action_points_for_expedition(manor: Any, *, now: datetime | None = None) -> int:
     return consume_action_points(manor, ACTION_POINT_EXPEDITION_COST, now=now)
+
+
+def consume_action_points_for_mission(manor: Any, *, now: datetime | None = None) -> int:
+    return consume_action_points(
+        manor,
+        ACTION_POINT_MISSION_COST,
+        now=now,
+        insufficient_message=f"行动力不足，发起任务需要 {ACTION_POINT_MISSION_COST} 点行动力",
+    )
 
 
 def restore_action_points(

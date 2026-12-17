@@ -250,6 +250,35 @@ class TestCoreViews:
                         can_retreat=True,
                     )
                 ],
+                "active_resource_nodes": [
+                    {
+                        "id": 61,
+                        "node_id": 601,
+                        "node_tier": 3,
+                        "node_name": "富银矿洞",
+                        "has_hermit": False,
+                        "status": "occupying",
+                        "status_display": "占领中",
+                        "is_reinforcement": False,
+                        "guest_count": 2,
+                        "troop_count": 200,
+                        "in_flight_guest_count": 1,
+                        "multiplier_percent": 115.0,
+                        "node_remaining_percent": 80.5,
+                        "incoming_count": 0,
+                        "can_retreat": False,
+                        "can_recall": True,
+                        "requires_flee_confirm": False,
+                        "early_recall_keep_percent": 80,
+                        "next_state_at": (now + timedelta(hours=2)).isoformat(),
+                        "next_state_at_display": "",
+                        "event_title": "资源点占领：3级 富银矿洞",
+                        "deadline_label": "预计采空",
+                        "detail_url": f"{reverse('gameplay:map')}?region=resource_nodes",
+                        "retreat_url": reverse("gameplay:retreat_resource_node_api", kwargs={"occupation_id": 61}),
+                        "recall_url": reverse("gameplay:recall_resource_node_api", kwargs={"occupation_id": 61}),
+                    }
+                ],
                 "upgrading_buildings": [
                     SimpleNamespace(
                         id=51,
@@ -279,6 +308,7 @@ class TestCoreViews:
         for tag in refreshing_countdowns:
             assert 'data-refresh-url="' in tag or 'data-check-url="' in tag
         assert reverse("gameplay:refresh_raid_activity_api") in body
+        assert reverse("gameplay:refresh_resource_node_activity_api") in body
         assert reverse("gameplay:refresh_mission_runs_api") in body
         assert reverse("gameplay:refresh_building_upgrades_api") in body
         assert reverse("gameplay:refresh_technology_upgrades_api") in body
@@ -534,12 +564,23 @@ class TestCoreViews:
         assert "基础阵亡概率高达" in body
         assert "中途召回既没奖励也不退行动力" in body
         assert "阵容快照" in body
-        assert "个人任务、踢馆、侦察共享 5 支部队上限" in body
+        assert "个人任务、踢馆、侦察与野外资源点共享 5 个行动位上限" in body
         assert "1.5 倍行军时间" in body
         assert "踢馆掠夺规则" in body
         assert "银两会留保底" in body
         assert "不会一次搬空" in body
         assert "连输有免抢保护" in body
+        assert "野外资源点占领玩法" in body
+        assert f'href="{reverse("gameplay:map")}?region=resource_nodes"' in body
+        assert "占领中可续派增援合流提速" in body
+        assert "全员零损失安全折返" in body
+        assert "无主之地" in body
+        assert "250%" in body
+        assert "隐士现踪" in body
+        assert "40 万银两 + 10 玄铁精华" in body
+        assert "帮会周本三关齐攻" in body
+        assert "消费声望达到 2000 且账号注册满 3 天" in body
+        assert "3～15 分钟" in body
         assert "真人" not in body
         assert "虚拟玩家" not in body
         assert "10% 交易税" in body
@@ -549,6 +590,127 @@ class TestCoreViews:
         assert "合成装备时" in body
         assert "guide-summary" not in body
         assert "guide-tile" not in body
+
+    def test_home_page_displays_resource_node_expedition_reinforcement_and_occupation(self, client, django_user_model):
+        from gameplay.models import MapResourceNode
+        from gameplay.services.resource_nodes import deploy_to_resource_node, process_resource_node_arrival
+        from guests.models import Guest, GuestStatus, GuestTemplate
+
+        user = django_user_model.objects.create_user(username="home_rn_owner", password="pass12345")
+        enemy_user = django_user_model.objects.create_user(username="home_rn_enemy", password="pass12345")
+        manor = ensure_manor(user)
+        enemy_manor = ensure_manor(enemy_user)
+        for m in (manor, enemy_manor):
+            m.newbie_protection_until = None
+            m.action_points = 500
+            m.save(update_fields=["newbie_protection_until", "action_points"])
+
+        def _mk_guest(target_manor, key: str, name: str) -> Guest:
+            tpl, _ = GuestTemplate.objects.get_or_create(
+                key=key,
+                defaults={
+                    "name": name,
+                    "archetype": "military",
+                    "rarity": "blue",
+                    "base_attack": 150,
+                    "base_intellect": 100,
+                    "base_defense": 120,
+                    "base_agility": 100,
+                    "base_luck": 60,
+                    "base_hp": 2500,
+                },
+            )
+            return Guest.objects.create(
+                manor=target_manor,
+                template=tpl,
+                level=95,
+                force=9000,
+                intellect=4000,
+                defense_stat=5000,
+                agility=4000,
+                current_hp=120_000,
+                status=GuestStatus.IDLE,
+            )
+
+        g1 = _mk_guest(manor, "home_rn_g1", "首页出征将")
+        g2 = _mk_guest(manor, "home_rn_g2", "首页增援将")
+        g_enemy = _mk_guest(enemy_manor, "home_rn_enemy_g", "来袭敌将")
+
+        now = timezone.now()
+        node = MapResourceNode.objects.create(
+            template_key="t1_shallow_silver",
+            name="青石银矿",
+            tier=1,
+            node_kind="silver",
+            region="east",
+            coordinate_x=150,
+            coordinate_y=150,
+            status=MapResourceNode.Status.OPEN,
+            npc_cleared=True,
+            base_hourly_yield={"resources": {"silver": 12_000}, "items": {}},
+            initial_pool={"resources": {"silver": 108_000}, "items": {}},
+            remaining_pool={"resources": {"silver": 108_000}, "items": {}},
+            pool_units_total=900_000,
+            pool_units_remaining=900_000,
+            expires_at=now + timedelta(hours=20),
+        )
+
+        client.force_login(user)
+
+        # 1) 出征行军中：首页显示“资源点出征”、撤退按钮与行动位 1 / 5
+        main_occ = deploy_to_resource_node(manor, node.pk, [g1.pk], {}, now=now)
+        resp_march = client.get(reverse("home"))
+        assert resp_march.status_code == 200
+        html_march = resp_march.content.decode("utf-8")
+        assert "行动位 1 / 5" in html_march
+        assert "资源点出征：1级 青石银矿" in html_march
+        assert "出征行军中" in html_march
+        assert 'data-rn-home-action="retreat"' in html_march
+        assert reverse("gameplay:refresh_resource_node_activity_api") in html_march
+
+        # 2) 抵达占领 + 派兵增援：首页同时显示“资源点占领”和“资源点增援”，行动位变为 2 / 5
+        arrive_t = main_occ.arrive_at
+        assert process_resource_node_arrival(main_occ.pk, now=arrive_t) is True
+        reinf_occ = deploy_to_resource_node(manor, node.pk, [g2.pk], {}, now=arrive_t + timedelta(minutes=1))
+        assert reinf_occ.is_reinforcement is True
+        resp_both = client.get(reverse("home"))
+        assert resp_both.status_code == 200
+        html_both = resp_both.content.decode("utf-8")
+        assert "行动位 2 / 5" in html_both
+        assert "资源点占领：1级 青石银矿" in html_both
+        assert "占领采集中" in html_both
+        assert "在途增援 +1将" in html_both
+        assert "资源点增援：1级 青石银矿" in html_both
+        assert "增援行军中" in html_both
+        assert 'data-rn-home-action="recall"' in html_both
+
+        # 3) 增援抵达合流后：增援行消失，合并回 1 个行动位（1 / 5）；敌军来袭时首页展示警报、倒计时与弃点撤军
+        assert process_resource_node_arrival(reinf_occ.pk, now=reinf_occ.arrive_at) is True
+        enemy_occ = deploy_to_resource_node(
+            enemy_manor, node.pk, [g_enemy.pk], {}, now=reinf_occ.arrive_at + timedelta(seconds=10)
+        )
+        resp_merged = client.get(reverse("home"))
+        assert resp_merged.status_code == 200
+        html_merged = resp_merged.content.decode("utf-8")
+        refresh_rn_url = reverse("gameplay:refresh_resource_node_activity_api")
+        assert "行动位 1 / 5" in html_merged
+        assert "资源点占领：1级 青石银矿" in html_merged
+        assert "资源点增援：1级 青石银矿" not in html_merged
+        assert "警报：1支敌军来袭" in html_merged
+        assert enemy_occ.arrive_at is not None
+        assert f'data-countdown="{enemy_occ.arrive_at.isoformat()}"' in html_merged
+        assert f'data-refresh-url="{refresh_rn_url}"' in html_merged
+        assert 'data-confirm-flee="1"' in html_merged
+        assert "弃点撤军" in html_merged
+
+        # 世界地图页不再展示顶部「当前战况」，且未满 5/5 时隐藏上限横幅
+        resp_map = client.get(reverse("gameplay:map"))
+        assert resp_map.status_code == 200
+        html_map = resp_map.content.decode("utf-8")
+        assert "当前战况" not in html_map
+        assert "data-active-battle-section" not in html_map
+        assert "data-expedition-limit-alert hidden" in html_map
+        assert "data-expedition-limit-alert-title" in html_map
 
     def test_authenticated_layout_loads_chat_widget_modules_in_order(self, manor_with_user):
         """聊天挂件脚本应按 core -> renderer -> layout -> connection -> main 的顺序加载。"""

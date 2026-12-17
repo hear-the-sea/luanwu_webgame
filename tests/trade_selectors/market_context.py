@@ -1,9 +1,13 @@
 from __future__ import annotations
 
+from datetime import timedelta
+
 import pytest
 from django.db import DatabaseError
 from django.test import RequestFactory
+from django.utils import timezone
 
+from core.config import TRADE
 from tests.trade_selectors.support import create_manor
 from trade.page_context import build_trade_request_params
 from trade.selectors import get_trade_context
@@ -12,8 +16,11 @@ from trade.services import market_service
 
 def _create_market_manor(django_user_model, *, username: str):
     manor = create_manor(django_user_model, username=username)
+    manor.user.date_joined = timezone.now() - timedelta(days=TRADE.TRADE_MIN_ACCOUNT_AGE_DAYS + 1)
+    manor.user.save(update_fields=["date_joined"])
     manor.prestige = market_service.MARKET_MIN_PRESTIGE
-    manor.save(update_fields=["prestige"])
+    manor.prestige_silver_spent = market_service.MARKET_MIN_PRESTIGE * 1000
+    manor.save(update_fields=["prestige", "prestige_silver_spent"])
     return manor
 
 
@@ -39,15 +46,19 @@ def test_get_trade_context_includes_market_duration_options(monkeypatch, django_
 @pytest.mark.django_db
 def test_get_trade_context_exposes_market_prestige_requirement(django_user_model):
     manor = create_manor(django_user_model, username="trade_ctx_market_prestige")
+    manor.user.date_joined = timezone.now() - timedelta(days=TRADE.TRADE_MIN_ACCOUNT_AGE_DAYS + 1)
+    manor.user.save(update_fields=["date_joined"])
     request = RequestFactory().get("/trade", {"tab": "market"})
 
     manor.prestige = market_service.MARKET_MIN_PRESTIGE - 1
+    manor.prestige_silver_spent = (market_service.MARKET_MIN_PRESTIGE - 1) * 1000
     context = get_trade_context(manor=manor, params=build_trade_request_params(request))
     assert context["market_min_prestige"] == market_service.MARKET_MIN_PRESTIGE
     assert context["market_can_enter"] is False
     assert context["market_can_buy_or_list"] is False
 
     manor.prestige = market_service.MARKET_MIN_PRESTIGE
+    manor.prestige_silver_spent = market_service.MARKET_MIN_PRESTIGE * 1000
     context = get_trade_context(manor=manor, params=build_trade_request_params(request))
     assert context["market_can_enter"] is True
     assert context["market_can_buy_or_list"] is True

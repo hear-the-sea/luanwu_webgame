@@ -15,7 +15,7 @@ urlpatterns = [
     path("bank/troop/withdraw-all/", views.withdraw_all_troops_from_bank_view, name="withdraw_all_troops_from_bank"),
     # 交易行路由
     path("market/create/", views.market_create_listing_view, name="market_create_listing"),
-    path("market/purchase/<int:listing_id>/", views.market_purchase_view, name="market_purchase"),
+    path("market/purchase/<str:listing_token>/", views.market_purchase_view, name="market_purchase"),
     path("market/cancel/<int:listing_id>/", views.market_cancel_view, name="market_cancel"),
     # 拍卖行路由
     path("auction/bid/<int:slot_id>/", views.auction_bid_view, name="auction_bid"),

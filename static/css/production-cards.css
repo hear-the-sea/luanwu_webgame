@@ -125,6 +125,14 @@
   padding-inline: 0.25rem;
 }
 
+.production-compact-page .production-compact-actions .forge-reforge-binding-select {
+  min-width: 0;
+  width: 100%;
+  min-height: 2rem;
+  padding: 0.2rem 0.35rem;
+  font-size: 0.72rem;
+}
+
 .production-compact-page .production-compact-actions .production-cost-preview {
   min-width: 0;
   margin-left: auto;

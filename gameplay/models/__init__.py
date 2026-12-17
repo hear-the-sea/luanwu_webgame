@@ -96,6 +96,7 @@ from .progression import (
     WorkTemplate,
 )
 from .pvp import JailInteractionLog, JailPrisoner, OathBond, RaidRun, ScoutCooldown, ScoutRecord
+from .resource_nodes import ManorResourceNodeState, MapResourceNode, ResourceNodeOccupation, ResourceNodeSpawnState
 from .safety_audit import BotSafetyDecisionAudit
 from .season import (
     Season,
@@ -243,4 +244,9 @@ __all__ = [
     "OathBond",
     "JailPrisoner",
     "JailInteractionLog",
+    # map resource nodes
+    "ResourceNodeSpawnState",
+    "MapResourceNode",
+    "ResourceNodeOccupation",
+    "ManorResourceNodeState",
 ]

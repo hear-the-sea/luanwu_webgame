@@ -25,7 +25,7 @@ pools:
 themes:
   - key: relic_treasure
     name: 上古珍宝夜
-    subtitle: 压轴神匣现世，明牌神兵与红宝石整包同步开拍
+    subtitle: 压轴珍宝现世，明牌神兵与红宝石整包同步开拍
     pool_picks:
       headline_relic: 1
       equipment_showcase: 1
@@ -48,7 +48,7 @@ themes:
       - xidianka
   - key: hero_cultivation
     name: 群英养成场
-    subtitle: 千年朱果、升阶珍丸与养成整包集中放送，助力门客战力跃升
+    subtitle: 千年朱果、洗髓丹与养成整包集中放送，助力门客战力跃升
     pool_picks:
       headline_relic: 0
       equipment_showcase: 0
@@ -56,7 +56,6 @@ themes:
       daily_bundle: 5
     preferred_item_keys:
       - millennium_zhuguo
-      - blue_to_purple_pill
       - xisuidan
 
 items:
@@ -71,7 +70,7 @@ items:
     slot_label: 帮会珍材
     enabled: true
 
-  # ---------- 压轴神匣池（仅上古珍宝夜出场，每 6 天 1 匣） ----------
+  # ---------- 压轴珍宝池（仅上古珍宝夜出场，神匣与蓝转紫丸子 1:1 轮换，每 6 天 1 格） ----------
   - item_key: auction_ancient_relic_chest
     slots: 1
     quantity_per_slot: 1
@@ -80,6 +79,18 @@ items:
     min_increment: 5
     tier: headline
     slot_label: 压轴神匣
+    pool: headline_relic
+    weight: 1
+    enabled: true
+
+  - item_key: blue_to_purple_pill
+    slots: 1
+    quantity_per_slot: 1
+    bundle_quantity: 1
+    starting_price: 35
+    min_increment: 2
+    tier: headline
+    slot_label: 压轴珍丸
     pool: headline_relic
     weight: 1
     enabled: true
@@ -93,18 +104,6 @@ items:
     min_increment: 1
     tier: standard
     slot_label: 专属灵果
-    pool: daily_bundle
-    weight: 2
-    enabled: true
-
-  - item_key: blue_to_purple_pill
-    slots: 1
-    quantity_per_slot: 3
-    bundle_quantity: 1
-    starting_price: 3
-    min_increment: 1
-    tier: standard
-    slot_label: 升阶珍丸
     pool: daily_bundle
     weight: 2
     enabled: true
@@ -270,7 +269,7 @@ items:
     enabled: true
 
   # ---------- 明牌词条装备池（仅上古珍宝夜抽 1 格，开拍预滚词条可验货） ----------
-  # 紫装（合计权重 12 / 15 = 80%）
+  # 紫装（合计权重 8 / 13 ≈ 62%）
   - item_key: equip_jinlun
     slots: 1
     quantity_per_slot: 1
@@ -280,7 +279,7 @@ items:
     tier: featured
     slot_label: 明牌验货
     pool: equipment_showcase
-    weight: 3
+    weight: 2
     enabled: true
 
   - item_key: equip_xuedao
@@ -292,7 +291,7 @@ items:
     tier: featured
     slot_label: 明牌验货
     pool: equipment_showcase
-    weight: 3
+    weight: 2
     enabled: true
 
   - item_key: equip_qilinzui
@@ -304,7 +303,7 @@ items:
     tier: featured
     slot_label: 明牌验货
     pool: equipment_showcase
-    weight: 3
+    weight: 2
     enabled: true
 
   - item_key: equip_shenghuoling
@@ -316,10 +315,10 @@ items:
     tier: featured
     slot_label: 明牌验货
     pool: equipment_showcase
-    weight: 3
+    weight: 2
     enabled: true
 
-  # 橙装（合计权重 3 / 15 = 20%）
+  # 橙装（合计权重 5 / 13 ≈ 38%）
   - item_key: equip_panlonggun
     slots: 1
     quantity_per_slot: 1
@@ -354,4 +353,16 @@ items:
     slot_label: 明牌验货
     pool: equipment_showcase
     weight: 1
+    enabled: true
+
+  - item_key: equip_hundunlongpao
+    slots: 1
+    quantity_per_slot: 1
+    bundle_quantity: 1
+    starting_price: 30
+    min_increment: 3
+    tier: featured
+    slot_label: 明牌验货
+    pool: equipment_showcase
+    weight: 2
     enabled: true

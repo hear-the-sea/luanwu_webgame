@@ -12,7 +12,7 @@ from .business import (
 from .cavalry import GuildCavalryTraining
 from .hero_pool import GuildBattleLineupEntry, GuildHeroPoolEntry
 from .logs import GuildDonationLog, GuildExchangeLog, GuildResourceLog
-from .member import GuildMember
+from .member import GuildMember, GuildMembershipHistory
 from .missions import (
     GuildMissionRun,
     GuildMissionTemplate,
@@ -29,6 +29,7 @@ __all__ = [
     "GuildManager",
     # Member
     "GuildMember",
+    "GuildMembershipHistory",
     "GuildBlueprintRewardClaim",
     # Business
     "GuildTechnology",

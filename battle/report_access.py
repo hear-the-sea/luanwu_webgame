@@ -339,6 +339,14 @@ def resolve_report_runtime_context(
     if battle_type in {"arena_trial", "guild_boss"}:
         return {"player_side": "attacker", "raid_run": None}
 
+    if battle_type == "wild_resource":
+        if report.manor_id == manor_id:
+            return {"player_side": "attacker", "raid_run": None}
+        if cache_map.get("report_messages") or report.messages.filter(manor_id=manor_id).exists():
+            return {"player_side": "defender", "raid_run": None}
+        inferred = infer_side_from_guest_ownership(report, manor_id)
+        return {"player_side": inferred or "attacker", "raid_run": None}
+
     if battle_type == "raid":
         raid_run = _load_raid_run_for_report(report)
         if raid_run:

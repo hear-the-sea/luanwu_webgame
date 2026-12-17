@@ -208,6 +208,7 @@ def _grant_inventory_item_to_manor_locked(manor: Manor, template: Any, quantity:
             template.key,
             quantity,
             template=template,
+            is_bound=True,
         )
     except InsufficientSpaceError as exc:
         raise GuildWarehouseError(str(exc)) from exc
@@ -398,6 +399,14 @@ def execute_exchange_locked(
     is_whitelist: bool = False,
 ) -> GuildExchangeLog:
     """在已持 Manor -> Guild -> GuildMember 锁的事务内原子发放任意帮会仓库物品或铁骑。"""
+    from guilds.services.membership_history import ensure_member_tenure_eligible
+
+    ensure_member_tenure_eligible(
+        member_locked,
+        min_seconds=guild_constants.GUILD_WAREHOUSE_EXCHANGE_MIN_MEMBERSHIP_SECONDS,
+        action_label="兑换帮会仓库物资",
+        error_cls=GuildWarehouseError,
+    )
     if item_key == "bloodthirsty_cavalry":
         from .cavalry import execute_cavalry_exchange_locked
 

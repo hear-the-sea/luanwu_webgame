@@ -253,7 +253,7 @@ def process_raid_battle_task(self, run_id: int):
                     raise PvpTaskRetryRequested(f"raid battle reschedule dispatch failed: run_id={run_id}")
                 return "rescheduled"
 
-        process_raid_battle(run, now=now)
+        process_raid_battle(run)
         return "completed"
     except PVP_TASK_RETRY_EXCEPTIONS as exc:
         logger.exception("Failed to process raid battle %d: %s", run_id, exc)
@@ -344,11 +344,11 @@ def scan_raid_runs(limit: int = 200):
     now = timezone.now()
 
     def _process_battle(run: RaidRun) -> bool:
-        process_raid_battle(run, now=now)
+        process_raid_battle(run)
         return True
 
     def _finalize_raid(run: RaidRun) -> bool:
-        finalize_raid(run, now=now)
+        finalize_raid(run)
         return True
 
     # A missing battle deadline is an invalid durable state; recover it immediately.

@@ -45,6 +45,16 @@ def approval_world(django_user_model):
 
     other_guild = Guild.objects.create(name="外帮测试", founder=outsider_leader_user, is_active=True)
     outsider = GuildMember.objects.create(guild=other_guild, user=outsider_leader_user, position="leader")
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    eligible_joined_at = timezone.now() - timedelta(hours=73)
+    GuildMember.objects.filter(pk__in=[leader.pk, admin.pk, member.pk, other_member.pk, outsider.pk]).update(
+        joined_at=eligible_joined_at
+    )
+    for row in (leader, admin, member, other_member, outsider):
+        row.refresh_from_db()
 
     ItemTemplate.objects.get_or_create(
         key="approval_item_a",

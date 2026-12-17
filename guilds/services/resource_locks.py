@@ -1,5 +1,6 @@
 """帮会资源倍率变化统一先锁庄园，再锁帮会与成员。"""
 
+from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import datetime
 
@@ -17,12 +18,23 @@ class GuildResourceLockScope:
     manors: tuple[Manor, ...]
 
 
-def lock_guild_resource_manors(guild_id: int) -> GuildResourceLockScope:
+def prefetch_guild_resource_manor_user_ids(guild_id: int) -> frozenset[int]:
+    """在进入事务前预取活跃成员 user_id，避免 MySQL REPEATABLE READ 在加锁前冻结陈旧 ReadView。"""
+    return frozenset(GuildMember.objects.filter(guild_id=guild_id, is_active=True).values_list("user_id", flat=True))
+
+
+def lock_guild_resource_manors(
+    guild_id: int,
+    *,
+    prefetched_user_ids: Iterable[int] | None = None,
+) -> GuildResourceLockScope:
     """在帮会锁之前按主键锁定成员庄园；成员集合稍后在帮会锁内复核。"""
     if not transaction.get_connection().in_atomic_block:
         raise RuntimeError("guild resource locks require an atomic block")
-    user_ids = frozenset(
-        GuildMember.objects.filter(guild_id=guild_id, is_active=True).values_list("user_id", flat=True)
+    user_ids = (
+        frozenset(int(uid) for uid in prefetched_user_ids)
+        if prefetched_user_ids is not None
+        else prefetch_guild_resource_manor_user_ids(guild_id)
     )
     manors = tuple(Manor.objects.select_for_update().filter(user_id__in=user_ids).order_by("pk"))
     return GuildResourceLockScope(user_ids, manors)

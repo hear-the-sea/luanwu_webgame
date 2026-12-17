@@ -21,19 +21,23 @@ from ..technology import get_player_technology_level
 from . import blueprint_catalog as _blueprint_catalog
 from . import forge_blueprints as _forge_blueprints
 from . import forge_decompose as _forge_decompose
+from . import forge_reforge as _forge_reforge
 from . import forge_runtime as _forge_runtime
 from .forge_config_helpers import (
     DEFAULT_FORGE_BLUEPRINT_CONFIG,
     DEFAULT_FORGE_DECOMPOSE_CONFIG,
     DEFAULT_FORGE_EQUIPMENT_CONFIG,
+    DEFAULT_FORGE_REFORGE_CONFIG,
     _normalize_blueprint_config,
     _normalize_decompose_config,
     _normalize_equipment_config,
+    _normalize_reforge_config,
 )
 from .forge_decompose_helpers import random, roll_decompose_rewards
 from .forge_flow_helpers import build_equipment_options, build_filtered_equipment_configs, load_material_quantity_map
 from .forge_helpers import (
     DECOMPOSE_CATEGORIES,
+    REFORGE_CATEGORIES,
     build_equipment_option,
     build_inventory_quantity_map,
     collect_material_keys,
@@ -122,6 +126,24 @@ def load_forge_decompose_config() -> Dict[str, Any]:
 def clear_forge_decompose_cache() -> None:
     """清理铁匠铺分解配置缓存。"""
     load_forge_decompose_config.cache_clear()
+
+
+@lru_cache(maxsize=1)
+def load_forge_reforge_config() -> Dict[str, Any]:
+    """加载铁匠铺装备前缀重铸配置。"""
+    path = os.path.join(settings.BASE_DIR, "data", "forge_reforge.yaml")
+    raw = load_yaml_data(
+        path,
+        logger=logger,
+        context="forge reforge config",
+        default=DEFAULT_FORGE_REFORGE_CONFIG,
+    )
+    return _normalize_reforge_config(raw)
+
+
+def clear_forge_reforge_cache() -> None:
+    """清理铁匠铺重铸配置缓存。"""
+    load_forge_reforge_config.cache_clear()
 
 
 @lru_cache(maxsize=1)
@@ -231,6 +253,40 @@ def decompose_equipment(manor: Manor, equipment_key: str, quantity: int = 1) -> 
         recruit_equipment_keys=get_recruitment_equipment_keys(),
         config=load_forge_decompose_config(),
         roll_decompose_rewards=_roll_decompose_rewards,
+    )
+
+
+def get_reforge_available_gold_bars(manor: Manor) -> int:
+    """获取可用于个人装备重铸的未冻结金条数量。"""
+    return _forge_reforge.get_reforge_available_gold_bars(manor)
+
+
+def get_reforge_equipment_options(manor: Manor, category: str | None = None) -> List[Dict[str, Any]]:
+    """获取仓库中支持前缀重铸的装备选项列表。"""
+    return _forge_reforge.get_reforge_equipment_options(
+        manor,
+        category=category,
+        config=load_forge_reforge_config(),
+        infer_equipment_category=infer_equipment_category,
+        to_decompose_category=to_decompose_category,
+        category_labels=REFORGE_CATEGORIES,
+    )
+
+
+def reforge_equipment_affix(
+    manor: Manor,
+    equipment_key: str,
+    *,
+    binding_mode: str | None = None,
+    rng: Any = None,
+) -> Dict[str, Any]:
+    """消耗金条与指定材料重铸一件装备的前缀。"""
+    return _forge_reforge.reforge_equipment_affix(
+        manor,
+        equipment_key,
+        binding_mode=binding_mode,
+        config=load_forge_reforge_config(),
+        rng=rng,
     )
 
 

@@ -37,13 +37,19 @@ def _run_was_blocked_by_repeat_protection(run: RaidRun) -> bool:
     return str(protection.get("mode") or "").strip() in _PROTECTED_BLOCK_MODES
 
 
-def _run_counts_toward_repeat_protection(run: RaidRun) -> bool:
-    """统计所有未被冷却/日上限拦截的真人防守战败场次。
+def _run_was_blocked_by_anti_farm_loot(run: RaidRun) -> bool:
+    rewards = run.battle_rewards if isinstance(run.battle_rewards, dict) else {}
+    anti_farm = rewards.get("anti_farm")
+    return isinstance(anti_farm, dict) and anti_farm.get("allow_loot") is False
 
-    即使防守方当时空仓（无有效资源/物品被掠），只要该场未被保护拦截，也计入冷却与 24h 次数，
-    防止进攻方针对空仓真人玩家无限连打刷抓门客；已受冷却/上限拦截的场次不再顺延冷却。
+
+def _run_counts_toward_repeat_protection(run: RaidRun) -> bool:
+    """统计所有未被冷却/日上限或反互刷免掠拦截的真人防守战败场次。
+
+    即使防守方当时空仓（无有效资源/物品被掠），只要该场未被保护或反互刷免掠拦截，也计入冷却与 24h 次数，
+    防止进攻方针对空仓真人玩家无限连打刷抓门客；已受冷却/上限/反互刷免掠拦截的场次不再顺延冷却或充数激活保护盾。
     """
-    if _run_was_blocked_by_repeat_protection(run):
+    if _run_was_blocked_by_repeat_protection(run) or _run_was_blocked_by_anti_farm_loot(run):
         return False
     return True
 
@@ -53,12 +59,13 @@ def evaluate_defender_repeat_loot_policy(
     *,
     exclude_run_id: int | None = None,
     now: datetime | None = None,
+    enforce_upper_bound: bool = True,
 ) -> RepeatLootPolicy:
     """评估真人防守方当前的被掠夺倍率与新增俘虏许可。
 
     - 虚拟玩家（Bot）沿用既有的每日资源预算与退役机制，不受此规则约束。
     - 真人防守方：
-      1) 若距上次未被保护拦截的防守战败不足 60 分钟：本场免掠且不新增抓人（仍可开战、算声望、解救自家门客与独立夺取第三方俘虏）。
+      1) 若距上次未被保护拦截的防守战败不足 60 分钟：本场免掠且不新增抓人，真人对真人场景同步阻断声望/回收/奇遇（仍可开战、解救自家门客与按规则夺取第三方俘虏）。
       2) 过去 24 小时内未被保护拦截的防守战败第 1 次 100%、第 2 次 50%、第 3 次起 0%（免掠且不新增抓人）。
     """
     if defender is None or not getattr(defender, "pk", None):
@@ -71,14 +78,17 @@ def evaluate_defender_repeat_loot_policy(
     window_start = current_time - timedelta(seconds=PVPConstants.RAID_REPEAT_LOOT_DECAY_WINDOW_SECONDS)
     cooldown_seconds = max(0, int(PVPConstants.RAID_REPEAT_LOOT_COOLDOWN_SECONDS))
 
+    filters: dict[str, object] = {
+        "defender_id": defender.pk,
+        "is_attacker_victory": True,
+        "battle_report__created_at__gte": window_start,
+    }
+    if enforce_upper_bound:
+        filters["battle_report__created_at__lte"] = current_time
+
     qs = (
         RaidRun.objects.select_related("battle_report")
-        .filter(
-            defender_id=defender.pk,
-            is_attacker_victory=True,
-            battle_report__created_at__gte=window_start,
-            battle_report__created_at__lte=current_time,
-        )
+        .filter(**filters)
         .only("id", "loot_resources", "loot_items", "battle_rewards", "battle_report__created_at")
         .order_by("-battle_report__created_at", "-id")
     )

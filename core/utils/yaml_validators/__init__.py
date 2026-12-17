@@ -8,6 +8,7 @@ from .gear import (
     validate_forge_blueprints,
     validate_forge_decompose,
     validate_forge_equipment,
+    validate_forge_reforge,
     validate_luanwu_shop,
     validate_shop_items,
     validate_smithy_production,
@@ -28,6 +29,7 @@ from .rules import (
     validate_arena_rules,
     validate_auction_items,
     validate_guild_rules,
+    validate_map_resource_nodes,
     validate_recruitment_rarity_weights,
     validate_trade_market_rules,
     validate_warehouse_production,
@@ -59,6 +61,7 @@ __all__ = [
     "validate_shop_items",
     "validate_forge_blueprints",
     "validate_forge_decompose",
+    "validate_forge_reforge",
     "validate_smithy_production",
     "validate_jail_persuasion_profiles",
     # rules
@@ -72,6 +75,7 @@ __all__ = [
     "validate_warehouse_production",
     "validate_auction_items",
     "validate_guild_rules",
+    "validate_map_resource_nodes",
     "validate_guild_weekly_boss",
     "validate_recruitment_rarity_weights",
     # production

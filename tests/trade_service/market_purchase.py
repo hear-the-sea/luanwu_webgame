@@ -23,7 +23,10 @@ class TestMarketPurchase:
             unit_price=2000,
             duration=7200,
         )
-        Manor.objects.filter(pk=buyer_manor.pk).update(prestige=market_service.MARKET_MIN_PRESTIGE - 1)
+        Manor.objects.filter(pk=buyer_manor.pk).update(
+            prestige=market_service.MARKET_MIN_PRESTIGE - 1,
+            prestige_silver_spent=(market_service.MARKET_MIN_PRESTIGE - 1) * 1000,
+        )
         assert buyer_manor.prestige == market_service.MARKET_MIN_PRESTIGE
         seller_manor.refresh_from_db()
         buyer_silver_before = buyer_manor.silver
@@ -134,7 +137,7 @@ class TestMarketPurchase:
             manor=seller_manor,
             item_key="test_tradeable_item",
             quantity=10,
-            unit_price=100000,
+            unit_price=2000,
             duration=7200,
         )
 

@@ -51,6 +51,11 @@ BATTLE_TYPES: Dict[str, dict] = {
         "loot_pool": {},
         "max_rounds": 24,
     },
+    "wild_resource": {
+        "name": "野外资源点争夺",
+        "description": "大地图野外资源点争夺战，门客与护院满状态参战且零折损，不产经验果与装备回收",
+        "loot_pool": {},
+    },
 }
 
 

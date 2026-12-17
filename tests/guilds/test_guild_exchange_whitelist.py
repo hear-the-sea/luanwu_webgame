@@ -56,6 +56,16 @@ def whitelist_world(django_user_model):
 
     other_guild = Guild.objects.create(name="外帮白名单", founder=outsider_user, silver=10_000, is_active=True)
     outsider = GuildMember.objects.create(guild=other_guild, user=outsider_user, position="leader")
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    eligible_joined_at = timezone.now() - timedelta(hours=73)
+    GuildMember.objects.filter(pk__in=[leader.pk, admin.pk, member.pk, other_member.pk, outsider.pk]).update(
+        joined_at=eligible_joined_at
+    )
+    for row in (leader, admin, member, other_member, outsider):
+        row.refresh_from_db()
 
     ItemTemplate.objects.get_or_create(
         key="wl_item_a",
@@ -129,22 +139,21 @@ def test_whitelist_direct_claim_and_zero_stock_persistence(whitelist_world):
     assert remove_exchange_whitelist_item(guild, admin.user, "wl_item_a")["removed"] is False
 
 
-def test_whitelist_supports_gold_bar_and_bloodthirsty_cavalry(whitelist_world):
+def test_whitelist_rejects_gold_bar_and_supports_bloodthirsty_cavalry(whitelist_world):
     guild = whitelist_world["guild"]
     leader = whitelist_world["leader"]
     member = whitelist_world["member"]
     member_manor = whitelist_world["member_manor"]
 
-    # 1. 金条免审直领（银两/粮食已禁止兑换与加白）
+    # 1. 金条已与银两/粮食一致，禁止兑换与加入免审批白名单
     ItemTemplate.objects.get_or_create(
         key="gold_bar", defaults={"name": "金条", "effect_type": ItemTemplate.EffectType.RESOURCE}
     )
     GuildWarehouse.objects.create(guild=guild, item_key="gold_bar", quantity=3, contribution_cost=800)
-    add_exchange_whitelist_item(guild, leader.user, "gold_bar")
-    gold_log = submit_exchange_request(member, "gold_bar", 1)
-    assert isinstance(gold_log, GuildExchangeLog)
-    assert gold_log.is_whitelist is True
-    assert GuildWarehouse.objects.get(guild=guild, item_key="gold_bar").quantity == 2
+    with pytest.raises(GuildWarehouseError, match="不可设为领用白名单"):
+        add_exchange_whitelist_item(guild, leader.user, "gold_bar")
+    with pytest.raises(GuildWarehouseError, match="帮会金条禁止兑换"):
+        submit_exchange_request(member, "gold_bar", 1)
 
     # 2. 嗜血铁骑免审直领
     TroopTemplate.objects.get_or_create(key=CAVALRY_ITEM_KEY, defaults={"name": "嗜血铁骑"})
@@ -380,7 +389,7 @@ def test_whitelist_views_templates_and_catalog_ui(whitelist_world):
     assert "soul_container" not in candidate_keys
     assert "silver" not in candidate_keys
     assert "grain" not in candidate_keys
-    assert "gold_bar" in candidate_keys
+    assert "gold_bar" not in candidate_keys
     assert "bloodthirsty_cavalry" in candidate_keys
     # 已停产且零库存的旧版物品不应污染预配置下拉目录
     assert "resource_pack_silver" not in candidate_keys

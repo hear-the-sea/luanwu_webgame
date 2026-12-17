@@ -29,9 +29,11 @@ from core.utils.view_error_mapping import flash_view_error, json_error_response_
 from gameplay.constants import UIConstants
 from gameplay.models import ResourceType
 from gameplay.models.items import (
+    message_hermit_guest_is_expired,
     normalize_bound_message_items,
     normalize_message_attachment_buckets,
     normalize_message_guest_return,
+    normalize_message_hermit_guest,
     normalize_message_qiannv_guest,
 )
 from gameplay.services.manor.core import get_manor
@@ -96,6 +98,7 @@ def _build_attachment_details(message: Any) -> dict[str, Any]:
         "items": [],
         "guest_return": None,
         "qiannv_guest": None,
+        "hermit_guest": None,
     }
     if not message.has_attachments:
         return attachment_details
@@ -103,12 +106,14 @@ def _build_attachment_details(message: Any) -> dict[str, Any]:
     attachments = message.attachments
     raw_guest_return = normalize_message_guest_return(attachments)
     raw_qiannv_guest = normalize_message_qiannv_guest(attachments)
+    raw_hermit_guest = normalize_message_hermit_guest(attachments)
     if message.is_claimed and isinstance(attachments, dict):
         claimed = attachments.get("claimed")
         if isinstance(claimed, dict):
             attachments = claimed
             raw_guest_return = normalize_message_guest_return(claimed) or raw_guest_return
             raw_qiannv_guest = normalize_message_qiannv_guest(claimed) or raw_qiannv_guest
+            raw_hermit_guest = normalize_message_hermit_guest(claimed) or raw_hermit_guest
 
     resources, items = normalize_message_attachment_buckets(attachments)
     bound_items = normalize_bound_message_items(attachments)
@@ -178,6 +183,29 @@ def _build_attachment_details(message: Any) -> dict[str, Any]:
             "guest_name": str(raw_qiannv_guest.get("guest_name") or "门客"),
             "rarity": str(raw_qiannv_guest.get("rarity") or ""),
             "rarity_label": str(raw_qiannv_guest.get("rarity_label") or ""),
+        }
+
+    if raw_hermit_guest is not None:
+        expires_at_raw = str(raw_hermit_guest.get("expires_at") or "").strip()
+        expires_at_dt = parse_datetime(expires_at_raw) if expires_at_raw else None
+        expires_at_display = (
+            timezone.localtime(expires_at_dt).strftime("%Y-%m-%d %H:%M")
+            if expires_at_dt is not None and not timezone.is_naive(expires_at_dt)
+            else ""
+        )
+        is_expired = (
+            bool(raw_hermit_guest.get("expired", False))
+            if message.is_claimed
+            else message_hermit_guest_is_expired({"hermit_guest": raw_hermit_guest})
+        )
+        attachment_details["hermit_guest"] = {
+            "template_key": str(raw_hermit_guest.get("template_key") or ""),
+            "guest_name": str(raw_hermit_guest.get("guest_name") or "隐士"),
+            "rarity": str(raw_hermit_guest.get("rarity") or "black"),
+            "rarity_label": str(raw_hermit_guest.get("rarity_label") or "隐士"),
+            "expires_at_display": expires_at_display,
+            "expired": is_expired,
+            "converted_to_gift": bool(raw_hermit_guest.get("converted_to_gift", False)),
         }
 
     return attachment_details
@@ -324,6 +352,10 @@ def _format_claimed_summary(claimed_summary: dict[str, int]) -> tuple[str, list[
             guest_label = key[13:] or "门客"
             parts.append(f"门客「{guest_label}」")
             claimed_payload.append({"kind": "qiannv_guest", "key": key, "name": guest_label, "amount": value})
+        elif key.startswith("hermit_guest_"):
+            guest_label = key[13:] or "隐士"
+            parts.append(f"隐士「{guest_label}」")
+            claimed_payload.append({"kind": "hermit_guest", "key": key, "name": guest_label, "amount": value})
         elif key.startswith(("item_", "bound_item_")):
             is_bound = key.startswith("bound_item_")
             item_key = key[11:] if is_bound else key[5:]

@@ -22,7 +22,7 @@
     {% if not market_can_buy_or_list %}
     <div class="tw-alert-warning mb-4" role="status">
         <strong>购买与上架未解锁</strong>
-        <span>当前声望 {{ manor.prestige }}，达到 {{ market_min_prestige }} 后可在集市购买或上架道具。</span>
+        <span>{{ market_access_reason|default:"需满足消费声望与账号注册时长要求后可在集市购买或上架道具。" }}</span>
     </div>
     {% endif %}
 
@@ -109,7 +109,6 @@
                         <th>数量</th>
                         <th>单价</th>
                         <th>总价</th>
-                        <th>卖家</th>
                         <th>剩余时间</th>
                         <th>操作</th>
                     </tr>
@@ -147,14 +146,13 @@
                                         <div class="tw-attr-row"><span class="tw-attr-label">装备属性</span><span class="tw-attr-value">{{ listing.item_template.equipment_effect_summary }}</span></div>
                                     </div>
                                     {% endif %}
-                                    <div class="text-accent-gold font-semibold mt-2">参考价：{{ listing.item_template.price }} 银两</div>
+                                    <div class="text-accent-gold font-semibold mt-2">参考价：{{ listing.market_reference_price|default:listing.item_template.price }} 银两</div>
                                 </div>
                             </div>
                         </td>
                         <td data-label="数量">{{ listing.quantity }}</td>
                         <td data-label="单价" class="tw-price">{{ listing.unit_price|floatformat:0 }}</td>
                         <td data-label="总价" class="tw-price">{{ listing.total_price|floatformat:0 }}</td>
-                        <td data-label="卖家">{{ listing.seller.display_name }}</td>
                         <td data-label="剩余时间">
                             <span class="tw-market-countdown"
                                   data-expires="{{ listing.expires_at.isoformat }}">
@@ -163,13 +161,13 @@
                         </td>
                         <td>
                             <button type="button" class="tw-btn-trade js-open-market-purchase"
-                                    data-purchase-url="{% url 'trade:market_purchase' listing.id %}"
+                                    data-purchase-url="{% url 'trade:market_purchase' listing.public_token|default:listing.id %}"
                                     data-item-name="{{ listing.item_template.name }}"
                                     data-rarity="{{ listing.item_template.rarity }}"
                                     data-available="{{ listing.quantity }}"
                                     data-unit-price="{{ listing.unit_price }}"
                                     aria-haspopup="dialog" aria-controls="marketPurchaseModal"
-                                    {% if not market_can_buy_or_list %}disabled title="声望达到 {{ market_min_prestige }} 后可购买"
+                                    {% if not market_can_buy_or_list %}disabled title="{{ market_access_reason|default:'暂未解锁集市购买资格' }}"
                                     {% elif listing.seller == manor %}disabled title="不能购买自己的商品"
                                     {% elif market_partial_purchase_enabled and manor.silver < listing.unit_price %}disabled title="银两不足"
                                     {% elif not market_partial_purchase_enabled and manor.silver < listing.total_price %}disabled title="银两不足"
@@ -302,18 +300,20 @@
                             </div>
                         </td>
                         <td data-label="拥有数量">{{ item.quantity }}</td>
-                        <td data-label="参考价" class="tw-price">{{ item.template.price|floatformat:0 }}</td>
+                        <td data-label="参考价" class="tw-price">{{ item.reference_price|default:item.template.price|floatformat:0 }}</td>
                         <td>
                             <button type="button"
                                     class="tw-btn-trade js-open-listing-modal"
                                     data-item-key="{{ item.template.key }}"
                                     data-item-name="{{ item.template.name }}"
                                     data-available="{{ item.quantity }}"
-                                    data-min-price="{{ item.template.price }}"
+                                    data-ref-price="{{ item.reference_price|default:item.template.price }}"
+                                    data-min-price="{{ item.min_unit_price|default:item.template.price }}"
+                                    data-max-price="{{ item.max_unit_price|default:10000000 }}"
                                     data-rarity="{{ item.template.rarity|default:'gray' }}"
                                     data-image-url="{% if item.template.image %}{{ item.template.image.url }}{% endif %}"
-                                    {% if not market_can_buy_or_list %}disabled title="声望达到 {{ market_min_prestige }} 后可上架"{% endif %}>
-                                {% if market_can_buy_or_list %}上架{% else %}声望不足{% endif %}
+                                    {% if not market_can_buy_or_list %}disabled title="{{ market_access_reason|default:'暂未解锁集市上架资格' }}"{% endif %}>
+                                {% if market_can_buy_or_list %}上架{% else %}未解锁{% endif %}
                             </button>
                         </td>
                     </tr>
@@ -403,13 +403,19 @@
                         <td data-label="单价" class="tw-price">{{ listing.unit_price|floatformat:0 }}</td>
                         <td data-label="总价" class="tw-price">{{ listing.total_price|floatformat:0 }}</td>
                         <td data-label="状态">
+                            {% if listing.is_pending_visibility %}
+                            <span class="tw-market-status-pending">审核公示中</span>
+                            {% else %}
                             <span class="tw-market-status-{{ listing.status }}">
                                 {{ listing.get_status_display }}
                             </span>
+                            {% endif %}
                         </td>
                         <td data-label="上架时间">{{ listing.listed_at|date:"m-d H:i" }}</td>
                         <td data-label="剩余时间">
-                            {% if listing.status == 'active' %}
+                            {% if listing.is_pending_visibility %}
+                            <span class="text-text-muted text-sm">即将随机公开</span>
+                            {% elif listing.status == 'active' %}
                             <span class="tw-market-countdown"
                                   data-expires="{{ listing.expires_at.isoformat }}">
                                 {{ listing.time_remaining|format_countdown }}
@@ -429,7 +435,7 @@
                             </form>
                             {% elif listing.status == 'sold' %}
                             <span class="text-text-muted text-sm">
-                                买家：{{ listing.buyer.display_name }}
+                                已匿名成交
                             </span>
                             {% else %}
                             -
@@ -541,6 +547,9 @@
                         <span class="tw-listing-ref-value" id="modal-min-price"></span>
                     </div>
                 </div>
+                <p id="modal-price-range"
+                   class="text-xs text-text-muted mt-1"
+                   data-visibility-delay-enabled="{% if market_visibility_delay_enabled %}1{% else %}0{% endif %}"></p>
 
                 <!-- 上架设置 -->
                 <div class="tw-listing-form-grid">
@@ -615,7 +624,7 @@
                 <button type="button" class="tw-btn-secondary" data-trade-close-modal="listing">取消</button>
                 <button type="submit"
                         class="tw-btn-primary"
-                        {% if not market_can_buy_or_list %}disabled title="声望达到 {{ market_min_prestige }} 后可上架"{% endif %}>
+                        {% if not market_can_buy_or_list %}disabled title="{{ market_access_reason|default:'暂未解锁集市上架资格' }}"{% endif %}>
                     确认上架
                 </button>
             </div>

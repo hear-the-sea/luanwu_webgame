@@ -249,12 +249,18 @@ def test_wolf_soul_container_produces_and_exchanges_one_soul_container_for_5000_
     leader = django_user_model.objects.create_user(username="guild_wolf_soul_leader", password="pass123")
     manor = ensure_manor(leader)
     guild = Guild.objects.create(name="聚魂帮", founder=leader, is_active=True)
+    from datetime import timedelta
+
+    from django.utils import timezone
+
     member = GuildMember.objects.create(
         guild=guild,
         user=leader,
         position="leader",
         current_contribution=5000,
     )
+    GuildMember.objects.filter(pk=member.pk).update(joined_at=timezone.now() - timedelta(hours=73))
+    member.refresh_from_db()
 
     produce_technology_items(guild, "wolf_soul_container", 1)
 

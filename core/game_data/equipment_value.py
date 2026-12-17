@@ -12,15 +12,15 @@ This module is the single source of truth for both:
 
    where:
    - ``EHP = max_hp / (1 - damage_reduction(defense))`` uses the exact PvP
-     (K=600) or PvE (K=200) mitigation curve with 50% softcap and 75% hardcap.
-   - ``DPR = 15 * attack + skill_mult * P(trigger_any) * avg_skill_bonus``
+     (K=900) or PvE (K=300) mitigation curve with 50% softcap and 75% hardcap.
+   - ``DPR = 13 * attack + skill_mult * P(trigger_any) * avg_skill_bonus``
      evaluates actual equipped ``skill_keys`` from ``data/guest_skills.yaml``
      when supplied (L3, ~91-94% out-of-sample 5v5 win-prediction accuracy), or
      a smooth level-continuous archetype expectation when ``skill_keys`` is
      omitted (L2, ~83% accuracy, 100% cross-level accuracy).
-   - ``speed_factor = ((agility + 30) / 180) ** 0.75`` captures same-round kill
+   - ``speed_factor = ((agility + 60) / 210) ** 0.45`` captures same-round kill
      order and fastest-20% vanguard advantage while staying strictly monotonic
-     across every level (no level-denominator dips).
+     across every level without over-inflating extreme agility stacking.
 
 Intentionally free of Django imports so tests, analysis scripts, and runtime
 services can share one canonical implementation.
@@ -65,12 +65,12 @@ _PVP_STATUS_RESIST_EHP_SHARE = 0.25
 _MIN_SKILL_TRIGGER_CHANCE = 0.05
 _MAX_SKILL_TRIGGER_CHANCE = 0.95
 
-# Calibrated physics model exponents & scale (validated on 12,000+ 5v5 battles).
+# Calibrated physics model exponents & scale (validated on V17 5v5 battles).
 _PHYSICS_EHP_EXPONENT = 0.45
 _PHYSICS_DPR_EXPONENT = 0.55
-_PHYSICS_AGILITY_OFFSET = 30.0
-_PHYSICS_AGILITY_REFERENCE = 180.0
-_PHYSICS_AGILITY_EXPONENT = 0.75
+_PHYSICS_AGILITY_OFFSET = 60.0
+_PHYSICS_AGILITY_REFERENCE = 210.0
+_PHYSICS_AGILITY_EXPONENT = 0.45
 _PHYSICS_POWER_SCALE = 4.5
 _PASSIVE_RARITY_BONUS: dict[str, float] = {
     "black": 0.02,
@@ -82,6 +82,9 @@ _PASSIVE_RARITY_BONUS: dict[str, float] = {
     "orange": 0.10,
 }
 _MAX_PASSIVE_MULTIPLIER_BONUS = 0.25
+# Sub-linear multi-target AOE scaling (targets^0.75: 1->1.00, 2->1.68, 3->2.28, 4->2.83)
+# accounts for shrinking late-fight enemy counts and spread vs focus-fire value.
+_AOE_TARGET_EXPONENT = 0.75
 
 
 @dataclass(frozen=True, slots=True)
@@ -108,11 +111,11 @@ class StatWeights:
 # Mid-game (lv45) PvP linear weights for single-item budgeting & AI gear scoring.
 MILITARY_WEIGHTS = StatWeights(
     hp=1.0,
-    force=30.0,
+    force=32.0,
     intellect=10.0,
     defense=DEFENSE_HP_PER_POINT + 8.0,
-    agility=42.0,
-    luck=44.0,
+    agility=40.0,
+    luck=42.0,
     troop_capacity=18.0,
     attack_bonus=24.0,
     defense_mitigation=8.0,
@@ -120,10 +123,10 @@ MILITARY_WEIGHTS = StatWeights(
 CIVIL_WEIGHTS = StatWeights(
     hp=1.0,
     force=10.0,
-    intellect=25.0,
+    intellect=28.0,
     defense=DEFENSE_HP_PER_POINT + 6.0,
-    agility=42.0,
-    luck=34.0,
+    agility=40.0,
+    luck=31.0,
     troop_capacity=18.0,
     attack_bonus=12.0,
     defense_mitigation=6.0,
@@ -140,7 +143,7 @@ NEUTRAL_WEIGHTS = StatWeights(
     defense_mitigation=(MILITARY_WEIGHTS.defense_mitigation + CIVIL_WEIGHTS.defense_mitigation) / 2,
 )
 
-# PvE pure mitigation weights (troop-vs-guest K=200), calibrated against
+# PvE pure mitigation weights (troop-vs-guest K=300), calibrated against
 # simulated guest-vs-troop battles (total defense = DEFENSE_HP_PER_POINT + mitigation).
 PVE_DEFENSE_MITIGATION_WEIGHTS = {
     "military": 22.0,
@@ -155,11 +158,11 @@ PVE_DEFENSE_WEIGHTS = {key: DEFENSE_HP_PER_POINT + value for key, value in PVE_D
 STAGE_MULTIPLIERS: dict[Stage, dict[str, float]] = {
     "early": {
         "hp": 1.0,
-        "force": 1.20,
-        "intellect": 1.00,
+        "force": 1.15,
+        "intellect": 0.95,
         "defense": 0.90,
-        "agility": 0.55,
-        "luck": 0.40,
+        "agility": 0.65,
+        "luck": 0.55,
         "troop_capacity": 0.85,
         "attack_bonus": 1.50,
     },
@@ -175,11 +178,11 @@ STAGE_MULTIPLIERS: dict[Stage, dict[str, float]] = {
     },
     "late": {
         "hp": 1.0,
-        "force": 0.95,
-        "intellect": 1.05,
+        "force": 1.00,
+        "intellect": 1.06,
         "defense": 0.70,
-        "agility": 1.55,
-        "luck": 1.10,
+        "agility": 1.48,
+        "luck": 1.00,
         "troop_capacity": 1.35,
         "attack_bonus": 0.55,
     },
@@ -387,6 +390,7 @@ def _evaluate_equipped_skills(
     }
 
     p_default = skill_trigger_chance(luck)
+    skill_mult = _PVE_SKILL_BONUS_MULTIPLIER if scenario == "pve" else _PVP_SKILL_BONUS_MULTIPLIER
     no_trigger_prod = 1.0
     weighted_bonus_sum = 0.0
     prob_sum = 0.0
@@ -417,7 +421,10 @@ def _evaluate_equipped_skills(
             passive_bonus += _PASSIVE_RARITY_BONUS.get(rarity, 0.07)
             continue
         if not formula:
-            bonus = float(skill.get("power", 0) or 0) * 0.2
+            raw_power = skill.get("base_power")
+            if raw_power is None:
+                raw_power = skill.get("power", 0)
+            bonus = float(raw_power or 0) * 0.2
         else:
             bonus = float(formula.get("base", 0) or 0)
             for stat, coeff in (formula.get("ally") or {}).items():
@@ -433,13 +440,27 @@ def _evaluate_equipped_skills(
                 bonus -= float(coeff) * ref_enemy.get(str(stat), 0.0)
 
         bonus = max(0.0, bonus)
+        raw_dmg_mult = skill.get("damage_multiplier")
+        if raw_dmg_mult is None and isinstance(active_opts, Mapping):
+            raw_dmg_mult = active_opts.get("damage_multiplier")
+        if raw_dmg_mult is not None:
+            dmg_mult = max(0.0, float(raw_dmg_mult))
+            bonus *= dmg_mult
+            if dmg_mult > 1.0 and skill_mult > 0:
+                bonus += (dmg_mult - 1.0) * (float(attack) * _PVP_NORMAL_ATTACK_MULTIPLIER / skill_mult)
+
+        targets = max(1, int(skill.get("targets", 1) or 1))
+        if targets > 1:
+            bonus *= float(targets) ** _AOE_TARGET_EXPONENT
+
         raw_trigger = skill.get("trigger_chance")
+        if raw_trigger is None and isinstance(active_opts, Mapping):
+            raw_trigger = active_opts.get("trigger_chance")
         p_skill = max(0.0, min(1.0, float(raw_trigger))) if raw_trigger is not None else p_default
         no_trigger_prod *= 1.0 - p_skill
         weighted_bonus_sum += p_skill * bonus
         prob_sum += p_skill
 
-    skill_mult = _PVE_SKILL_BONUS_MULTIPLIER if scenario == "pve" else _PVP_SKILL_BONUS_MULTIPLIER
     if prob_sum > 1e-9:
         p_any = 1.0 - no_trigger_prod
         expected_skill_dpr = skill_mult * p_any * (weighted_bonus_sum / prob_sum)
@@ -503,15 +524,17 @@ def _compute_guest_combat_power_hp(
 ) -> float:
     """Core strictly monotonic physics combat power formula (HP-equivalent units).
 
-    Computes full-health power via ``EHP^0.45 * DPR^0.55 * speed_factor * passive``,
-    then subtracts missing health ``(max_hp - resolved_hp)`` 1:1 when evaluating
-    a wounded guest so current-HP scaling remains exact and predictable.
+    Computes power via ``EHP_current^0.45 * DPR^0.55 * speed_factor * passive``
+    using ``resolved_hp`` directly in ``EHP_current`` so wounded guests scale
+    proportionally with their remaining effective survivability (0 at 0 HP).
     """
 
     full_hp = max(1, int(max_hp))
     current_hp = max(0, min(full_hp, int(resolved_hp)))
+    if current_hp <= 0:
+        return 0.0
     dr = defense_damage_reduction(defense, scenario=scenario)
-    ehp = float(full_hp) / max(1.0 - _DEFENSE_HARDCAP, 1.0 - dr)
+    ehp = float(current_hp) / max(1.0 - _DEFENSE_HARDCAP, 1.0 - dr)
     if scenario == "pvp" and intellect > 0:
         skill_dr = min(
             _INTELLECT_SKILL_DR_HARDCAP,
@@ -554,11 +577,9 @@ def _compute_guest_combat_power_hp(
     speed_factor = (
         (max(0.0, float(agility)) + _PHYSICS_AGILITY_OFFSET) / _PHYSICS_AGILITY_REFERENCE
     ) ** _PHYSICS_AGILITY_EXPONENT
-    full_power_hp = (
+    return (
         _PHYSICS_POWER_SCALE * (ehp**_PHYSICS_EHP_EXPONENT) * (dpr**_PHYSICS_DPR_EXPONENT) * speed_factor * passive_mult
     )
-    missing_hp = full_hp - current_hp
-    return max(0.0, full_power_hp - float(missing_hp))
 
 
 def guest_power(

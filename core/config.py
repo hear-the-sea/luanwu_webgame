@@ -224,13 +224,15 @@ class MessageConfig:
 class TradeConfig:
     """交易系统配置"""
 
-    AUCTION_MIN_PRESTIGE: int = 2000  # 进入拍卖行的最低声望
+    AUCTION_MIN_PRESTIGE: int = 2000  # 进入拍卖行的最低消费声望
 
     # 市场交易
-    MARKET_MIN_PRESTIGE: int = 2000  # 进入集市、购买和上架的最低声望（与拍卖行一致）
+    MARKET_MIN_PRESTIGE: int = 2000  # 进入集市、购买和上架的最低消费声望（与拍卖行一致）
+    TRADE_MIN_ACCOUNT_AGE_DAYS: int = 3  # 进入集市与拍卖行所需的最短账号注册天数
     TRANSACTION_TAX_RATE: float = 0.10  # 交易税率 10%
-    MIN_PRICE_MULTIPLIER: float = 1.0  # 最低价格为物品price的1倍
-    MAX_PRICE: int = 10000000  # 最高1000万银两
+    MIN_PRICE_MULTIPLIER: float = 0.7  # 最低单价为有效参考价的0.7倍
+    MAX_PRICE_MULTIPLIER: float = 3.0  # 最高单价为有效参考价的3.0倍
+    MAX_PRICE: int = 10000000  # 全局绝对单价上限1000万银两
     MAX_TOTAL_PRICE: int = 2000000000  # 最高总价20亿（防止整数溢出）
 
     # 商店

@@ -14,7 +14,10 @@ pytest_plugins = ("tests.trade_service.fixtures",)
 @pytest.mark.django_db
 class TestMarketListing:
     def test_create_listing_checks_latest_locked_prestige(self, seller_manor, tradeable_item_template):
-        Manor.objects.filter(pk=seller_manor.pk).update(prestige=market_service.MARKET_MIN_PRESTIGE - 1)
+        Manor.objects.filter(pk=seller_manor.pk).update(
+            prestige=market_service.MARKET_MIN_PRESTIGE - 1,
+            prestige_silver_spent=(market_service.MARKET_MIN_PRESTIGE - 1) * 1000,
+        )
         assert seller_manor.prestige == market_service.MARKET_MIN_PRESTIGE
         silver_before = seller_manor.silver
         inventory = InventoryItem.objects.get(

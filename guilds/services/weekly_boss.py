@@ -59,23 +59,68 @@ def _select_boss_for_week(week_start: datetime, *, rules: dict[str, Any]) -> dic
     return copy.deepcopy(bosses[index])
 
 
+DEFAULT_MIN_EFFECTIVE_DAMAGE_RATIO = 0.01
+DEFAULT_PARTICIPATION_CONSOLATION_BOUND_ITEMS: dict[str, int] = {"experience_fruit": 1}
+
+
+def _resolve_min_effective_damage_ratio(dividend_pools: dict[str, Any]) -> float:
+    raw = dividend_pools.get("min_effective_damage_ratio", DEFAULT_MIN_EFFECTIVE_DAMAGE_RATIO)
+    try:
+        value = float(raw)
+    except (TypeError, ValueError):
+        return DEFAULT_MIN_EFFECTIVE_DAMAGE_RATIO
+    return min(1.0, max(0.0, value))
+
+
 def _allocate_proportional_shares(
     totals_by_member: list[tuple[int, int]],
     *,
     pool_amount: int,
     min_amount: int,
+    min_damage_ratio: float = DEFAULT_MIN_EFFECTIVE_DAMAGE_RATIO,
 ) -> dict[int, int]:
-    """按伤害占比瓜分分红池并保留保底，尾差按最高伤害递补。"""
+    """按伤害占比严格在 pool_amount 内瓜分分红池（总和恒定 <= pool_amount，杜绝保底超发）。"""
     if not totals_by_member or pool_amount <= 0:
         return {}
-    grand_total = sum(max(0, dmg) for _uid, dmg in totals_by_member)
+
+    normalized = [(int(uid), max(0, int(dmg))) for uid, dmg in totals_by_member]
+    grand_total = sum(dmg for _uid, dmg in normalized)
+    if grand_total <= 0:
+        return {}
+
+    ratio_threshold = min(1.0, max(0.0, float(min_damage_ratio)))
+    positive_members = [(uid, dmg) for uid, dmg in normalized if dmg > 0]
+    if not positive_members:
+        return {}
+
+    if ratio_threshold > 0:
+        eligible = [(uid, dmg) for uid, dmg in positive_members if (dmg / grand_total) + 1e-12 >= ratio_threshold]
+        # 极端情况下（所有有效输出人均占比均低于阈值）退回全体有效输出成员，但仍严格封顶 pool_amount。
+        if not eligible:
+            eligible = positive_members
+    else:
+        eligible = positive_members
+
+    ordered = sorted(eligible, key=lambda pair: (-pair[1], pair[0]))
+    eligible_total = sum(dmg for _uid, dmg in ordered)
+    count = len(ordered)
+    safe_min = max(0, int(min_amount))
+
     allocations: dict[int, int] = {}
-    for uid, dmg in totals_by_member:
-        share = (
-            (pool_amount * max(0, dmg) // grand_total) if grand_total > 0 else (pool_amount // len(totals_by_member))
-        )
-        allocations[uid] = max(min_amount, share)
-    return allocations
+    if safe_min > 0 and safe_min * count <= pool_amount:
+        remaining_pool = pool_amount - safe_min * count
+        for uid, dmg in ordered:
+            allocations[uid] = safe_min + (remaining_pool * dmg // eligible_total)
+    else:
+        for uid, dmg in ordered:
+            allocations[uid] = pool_amount * dmg // eligible_total
+
+    leftover = pool_amount - sum(allocations.values())
+    for idx in range(leftover):
+        uid = ordered[idx % count][0]
+        allocations[uid] += 1
+
+    return {uid: amt for uid, amt in allocations.items() if amt > 0}
 
 
 def _freeze_due_weekly_boss_cycle_rankings(
@@ -247,6 +292,7 @@ def _settle_weekly_boss_instance_atomic(
     race_rewards: list[dict[str, Any]],
     by_stages: dict[str, Any],
     top_bonus_cfg: dict[str, Any],
+    dividend_pools: dict[str, Any] | None = None,
     known_settled_user_ids: set[int] | None = None,
 ) -> None:
     """阶段 B：按帮会拆分短事务，严格遵循 Manor(pk ASC) -> Guild -> GuildWeeklyBossInstance 锁序。"""
@@ -314,41 +360,74 @@ def _settle_weekly_boss_instance_atomic(
                         .exclude(instance_id=locked_instance.pk)
                         .values_list("user_id", flat=True)
                     )
+                raw_pairs = [(int(row["manor_id"]), int(row["dmg"] or 0)) for row in raw_damage_rows]
                 damage_rows = [row for row in raw_damage_rows if int(row["user_id"]) not in settled_user_ids]
                 if damage_rows:
+                    resolved_dividend_pools = dividend_pools or {}
                     stage_pool = by_stages.get(str(locked_instance.cleared_stages)) or by_stages.get("0") or {}
-                    pairs = [(int(row["manor_id"]), int(row["dmg"] or 0)) for row in damage_rows]
-                    coin_shares = _allocate_proportional_shares(
-                        pairs,
-                        pool_amount=int(stage_pool.get("pool_coins") or 200),
-                        min_amount=int(stage_pool.get("min_coins") or 30),
+                    min_damage_ratio = _resolve_min_effective_damage_ratio(resolved_dividend_pools)
+                    consolation_raw = resolved_dividend_pools.get(
+                        "participation_consolation_bound_items",
+                        DEFAULT_PARTICIPATION_CONSOLATION_BOUND_ITEMS,
                     )
-                    silver_shares = _allocate_proportional_shares(
-                        pairs,
-                        pool_amount=int(stage_pool.get("pool_silver") or 150000),
-                        min_amount=int(stage_pool.get("min_silver") or 20000),
+                    consolation_items = _filter_existing_bound_items(
+                        consolation_raw if isinstance(consolation_raw, dict) else {}
+                    )
+                    # 0 阶段未破阶帮会需累计打满一阶段血量 1% 以上才开放分红池，防止单人小号帮打 1 点伤害白嫖整池。
+                    stage0_min_guild_damage = max(1, int(int(locked_instance.stage_max_hp or 0) * min_damage_ratio))
+                    guild_meets_stage0_threshold = (
+                        int(locked_instance.cleared_stages or 0) >= 1
+                        or int(locked_instance.total_damage_dealt or 0) >= stage0_min_guild_damage
+                    )
+                    # 基于未剔除前的帮会真实全员伤害计算 1% 门槛、比例分母与帮内排名，
+                    # 防止已在他帮领奖的主力大号被剔除后导致分母坍缩、摸微伤的小号独吞 100% 奖池与第 1 名洗髓丹。
+                    coin_shares = (
+                        _allocate_proportional_shares(
+                            raw_pairs,
+                            pool_amount=int(stage_pool.get("pool_coins") or 200),
+                            min_amount=int(stage_pool.get("min_coins") or 30),
+                            min_damage_ratio=min_damage_ratio,
+                        )
+                        if guild_meets_stage0_threshold
+                        else {}
+                    )
+                    silver_shares = (
+                        _allocate_proportional_shares(
+                            raw_pairs,
+                            pool_amount=int(stage_pool.get("pool_silver") or 150000),
+                            min_amount=int(stage_pool.get("min_silver") or 20000),
+                            min_damage_ratio=min_damage_ratio,
+                        )
+                        if guild_meets_stage0_threshold
+                        else {}
                     )
                     messages_payload: list[dict[str, Any]] = []
                     coin_updated_manors: list[Manor] = []
-                    for member_rank, row in enumerate(damage_rows, start=1):
+                    for member_rank, row in enumerate(raw_damage_rows, start=1):
+                        if int(row["user_id"]) in settled_user_ids:
+                            continue
                         manor_obj = manors_map.get(int(row["manor_id"]))
                         if manor_obj is None:
                             continue
                         coins = coin_shares.get(manor_obj.pk, 0)
                         silver = silver_shares.get(manor_obj.pk, 0)
+                        is_dividend_eligible = coins > 0 or silver > 0
                         if coins > 0:
                             manor_obj.arena_coins = int(manor_obj.arena_coins or 0) + coins
                             coin_updated_manors.append(manor_obj)
                         bonus_items = (
                             _filter_existing_bound_items(top_bonus_cfg.get(str(member_rank)))
-                            if locked_instance.cleared_stages >= 1
+                            if is_dividend_eligible and locked_instance.cleared_stages >= 1
                             else {}
                         )
                         attachments: dict[str, Any] = {}
                         if silver > 0:
                             attachments["resources"] = {"silver": silver}
-                        if bonus_items:
-                            attachments["bound_items"] = bonus_items
+                        if is_dividend_eligible:
+                            if bonus_items:
+                                attachments["bound_items"] = bonus_items
+                        elif consolation_items:
+                            attachments["bound_items"] = dict(consolation_items)
                         rank_summary = (
                             f"全服竞速第 {rank_idx} 名"
                             if rank_idx is not None
@@ -358,16 +437,31 @@ def _settle_weekly_boss_instance_atomic(
                                 else "未上全服竞速榜"
                             )
                         )
+                        if is_dividend_eligible:
+                            body = (
+                                f"本周帮会击破 {locked_instance.cleared_stages}/3 阶段，{rank_summary}；"
+                                f"你在帮内输出排第 {member_rank} 名（伤害 {int(row['dmg'] or 0):,}），"
+                                f"获角斗币×{coins}（已入账）及分红附件。"
+                            )
+                        else:
+                            min_pct = f"{min_damage_ratio * 100:g}"
+                            consolation_suffix = "，特发绑定参与鼓励附件。" if consolation_items else "。"
+                            reason_phrase = (
+                                f"因本帮累计伤害未达一阶段血量 {min_pct}% 分红门槛"
+                                if not guild_meets_stage0_threshold
+                                else f"因有效输出占比未达 {min_pct}% 分红门槛"
+                            )
+                            body = (
+                                f"本周帮会击破 {locked_instance.cleared_stages}/3 阶段，{rank_summary}；"
+                                f"你在帮内输出排第 {member_rank} 名（伤害 {int(row['dmg'] or 0):,}），"
+                                f"{reason_phrase}，本次不参与角斗币与银两分红{consolation_suffix}"
+                            )
                         messages_payload.append(
                             {
                                 "manor": manor_obj,
                                 "kind": Message.Kind.REWARD,
                                 "title": f"帮会周常讨伐周结分红（{boss_name}）",
-                                "body": (
-                                    f"本周帮会击破 {locked_instance.cleared_stages}/3 阶段，{rank_summary}；"
-                                    f"你在帮内输出排第 {member_rank} 名（伤害 {int(row['dmg'] or 0):,}），"
-                                    f"获角斗币×{coins}（已入账）及分红附件。"
-                                ),
+                                "body": body,
                                 "attachments": attachments,
                             }
                         )
@@ -422,6 +516,7 @@ def settle_due_weekly_boss_cycles(*, now: datetime | None = None) -> int:
                 race_rewards=race_rewards,
                 by_stages=by_stages,
                 top_bonus_cfg=top_bonus_cfg,
+                dividend_pools=dividend_cfg,
                 known_settled_user_ids=known_settled_user_ids,
             )
 
@@ -743,6 +838,14 @@ def execute_weekly_boss_attack(
             .select_related("cycle")
             .get(pk=instance_obj.pk)
         )
+        attack_now = now if now is not None else timezone.now()
+        if (
+            locked_instance.dividend_settled
+            or locked_instance.final_rank is not None
+            or locked_instance.cycle.status != GuildWeeklyBossCycle.Status.ACTIVE
+            or attack_now >= locked_instance.cycle.ends_at
+        ):
+            raise GuildValidationError("本周帮会讨伐周期已结束结算，请刷新后挑战新周期")
         if locked_instance.cleared_stages >= 3 or locked_instance.stage_remaining_hp <= 0:
             raise GuildValidationError("本周帮会讨伐首领已被全数击破")
 
@@ -755,6 +858,16 @@ def execute_weekly_boss_attack(
         )
         if len(today_attacks) >= max_attempts:
             raise GuildValidationError(f"今日讨伐次数已达上限（{max_attempts} 次）")
+
+        if (
+            GuildWeeklyBossAttack.objects.filter(
+                instance__cycle=cycle,
+                user_id=locked_member.user_id,
+            )
+            .exclude(instance__guild_id=locked_guild.pk)
+            .exists()
+        ):
+            raise GuildValidationError("本周已在其他帮会参与过讨伐，同一周期仅限在一个帮会出战")
 
         locked_guest_ids_today = {int(gid) for row in today_attacks for gid in (row or [])}
         if locked_guest_ids_today.intersection(normalized_guest_ids):
@@ -845,18 +958,24 @@ def execute_weekly_boss_attack(
         atk_reward_cfg = rules.get("attack_rewards") or {}
         contrib_step = max(1, int(atk_reward_cfg.get("damage_contribution_step") or 20000))
         silver_step = max(1, int(atk_reward_cfg.get("damage_silver_step") or 15000))
-        contribution_reward = int(atk_reward_cfg.get("base_contribution") or 150) + min(
-            int(atk_reward_cfg.get("max_bonus_contribution") or 250),
-            effective_damage // contrib_step * 25,
-        )
-        silver_reward = int(atk_reward_cfg.get("base_silver") or 25000) + min(
-            int(atk_reward_cfg.get("max_bonus_silver") or 35000),
-            effective_damage // silver_step * 2500,
-        )
+        if effective_damage > 0:
+            contribution_reward = int(atk_reward_cfg.get("base_contribution") or 150) + min(
+                int(atk_reward_cfg.get("max_bonus_contribution") or 250),
+                effective_damage // contrib_step * 25,
+            )
+            silver_reward = int(atk_reward_cfg.get("base_silver") or 25000) + min(
+                int(atk_reward_cfg.get("max_bonus_silver") or 35000),
+                effective_damage // silver_step * 2500,
+            )
+        else:
+            contribution_reward = 0
+            silver_reward = 0
 
         # 个人即时帮贡与银两到账（统一跨周周一重置边界与上限保护）
-        grant_member_contribution_locked(locked_member, contribution_reward, today=week_start_date)
-        grant_resources_locked(locked_manor, {"silver": silver_reward}, note=f"帮会周常讨伐（{stage_name}）")
+        if contribution_reward > 0:
+            grant_member_contribution_locked(locked_member, contribution_reward, today=week_start_date)
+        if silver_reward > 0:
+            grant_resources_locked(locked_manor, {"silver": silver_reward}, note=f"帮会周常讨伐（{stage_name}）")
 
         # 扣减阶段共享血池并判断是否破阶
         new_remaining = max(0, int(locked_instance.stage_remaining_hp) - effective_damage)

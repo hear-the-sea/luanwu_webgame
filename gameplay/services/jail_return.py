@@ -538,11 +538,17 @@ def deliver_prisoner_back_to_original_manor_locked(
         body=body,
         attachments=attachment_payload,
     )
+    from gameplay.services.raid.combat.anti_farm import append_prior_captor_to_snapshot
+
+    snapshot_updated = append_prior_captor_to_snapshot(prisoner, now=current_time)
     prisoner.captor = original_manor
     prisoner.status = JailPrisoner.Status.PENDING_RETURN
     prisoner.return_expires_at = expires_at
     prisoner.return_message = mail_message
-    prisoner.save(update_fields=["captor", "status", "return_expires_at", "return_message"])
+    update_fields = ["captor", "status", "return_expires_at", "return_message"]
+    if snapshot_updated:
+        update_fields.append("guest_snapshot")
+    prisoner.save(update_fields=update_fields)
     transfer_world_unique_prisoner(unique_state, original_manor)
     return PrisonerReturnResult(
         prisoner=prisoner,

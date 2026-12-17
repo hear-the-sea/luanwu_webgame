@@ -143,3 +143,146 @@ def test_manor_delete_allows_plain_and_claimed_attachment_messages(django_user_m
 
     assert type(manor).objects.filter(pk=manor.pk).exists() is False
     assert Message.objects.filter(pk__in=[plain.pk, claimed.pk]).exists() is False
+
+
+@pytest.mark.django_db
+def test_expire_stale_hermit_messages_ignores_unrelated_reward_mails_and_already_expired_mixed(django_user_model):
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    from gameplay.services.utils.messages import expire_stale_hermit_messages
+
+    user = django_user_model.objects.create_user(username="hermit_expiry_batch", password="pass123")
+    manor = ensure_manor(user)
+    now = timezone.now()
+
+    # 制造超过 200 封无关奖励邮件，验证不会饿死排在其后的隐士邮件过期清理。
+    Message.objects.bulk_create(
+        [
+            Message(
+                manor=manor,
+                kind=Message.Kind.REWARD,
+                title=f"普通奖励邮件 {idx}",
+                attachments={"resources": {"silver": 10}},
+                is_claimed=False,
+                is_deletion_protected=True,
+            )
+            for idx in range(215)
+        ]
+    )
+
+    already_expired_mixed = Message.objects.create(
+        manor=manor,
+        kind=Message.Kind.REWARD,
+        title="已标记过期混合邮件",
+        attachments={
+            "resources": {"silver": 500},
+            "hermit_guest": {
+                "template_key": "hero_jiang_ziya",
+                "guest_name": "姜尚",
+                "expires_at": (now - timedelta(days=2)).isoformat(),
+                "expired": True,
+            },
+        },
+    )
+    newly_expired_pure = Message.objects.create(
+        manor=manor,
+        kind=Message.Kind.REWARD,
+        title="新过期纯隐士邮件",
+        attachments={
+            "hermit_guest": {
+                "template_key": "hero_jiang_ziya",
+                "guest_name": "姜尚",
+                "expires_at": (now - timedelta(hours=1)).isoformat(),
+            }
+        },
+    )
+    # 模拟此前以未过期状态落库、随后自然过期的删除保护标记。
+    Message.objects.filter(pk=newly_expired_pure.pk).update(is_deletion_protected=True)
+
+    newly_expired_mixed = Message.objects.create(
+        manor=manor,
+        kind=Message.Kind.REWARD,
+        title="新过期混合隐士邮件",
+        attachments={
+            "resources": {"silver": 300},
+            "hermit_guest": {
+                "template_key": "hero_wang_xu",
+                "guest_name": "王诩",
+                "expires_at": (now - timedelta(minutes=30)).isoformat(),
+            },
+        },
+    )
+    assert already_expired_mixed.is_deletion_protected is True
+    assert newly_expired_mixed.is_deletion_protected is True
+
+    first_run = expire_stale_hermit_messages(now=now, limit=200)
+    assert first_run == 2
+
+    newly_expired_pure.refresh_from_db()
+    newly_expired_mixed.refresh_from_db()
+    assert newly_expired_pure.attachments["hermit_guest"]["expired"] is True
+    assert newly_expired_pure.is_deletion_protected is False
+    assert newly_expired_mixed.attachments["hermit_guest"]["expired"] is True
+    assert newly_expired_mixed.is_deletion_protected is True
+
+    # 再次调用不得重复重写已标记 expired=True 的混合附件邮件。
+    second_run = expire_stale_hermit_messages(now=now, limit=200)
+    assert second_run == 0
+
+
+@pytest.mark.django_db
+def test_delete_expired_messages_dry_run_counts_naturally_expired_pure_hermit_mail(django_user_model):
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    from gameplay.services.utils.messages import delete_expired_messages
+
+    user = django_user_model.objects.create_user(username="hermit_dry_run_user", password="pass123")
+    manor = ensure_manor(user)
+    now = timezone.now()
+    old_created_at = now - timedelta(days=40)
+    cutoff = now - timedelta(days=30)
+
+    expired_pure = Message.objects.create(
+        manor=manor,
+        kind=Message.Kind.REWARD,
+        title="自然过期纯隐士邮件",
+        attachments={
+            "hermit_guest": {
+                "template_key": "hero_jiang_ziya",
+                "guest_name": "姜尚",
+                "expires_at": (now - timedelta(days=5)).isoformat(),
+            }
+        },
+    )
+    active_pure = Message.objects.create(
+        manor=manor,
+        kind=Message.Kind.REWARD,
+        title="未过期纯隐士邮件",
+        attachments={
+            "hermit_guest": {
+                "template_key": "hero_wang_xu",
+                "guest_name": "王诩",
+                "expires_at": (now + timedelta(days=5)).isoformat(),
+            }
+        },
+    )
+    Message.objects.filter(pk__in=[expired_pure.pk, active_pure.pk]).update(
+        created_at=old_created_at,
+        is_deletion_protected=True,
+    )
+
+    dry_res = delete_expired_messages(cutoff, dry_run=True)
+    assert dry_res.deleted_count == 1
+    assert dry_res.protected_count == 1
+    # dry_run 不得修改数据库状态
+    expired_pure.refresh_from_db()
+    assert expired_pure.is_deletion_protected is True
+
+    real_res = delete_expired_messages(cutoff, dry_run=False)
+    assert real_res == dry_res
+    assert Message.objects.filter(pk=expired_pure.pk).exists() is False
+    assert Message.objects.filter(pk=active_pure.pk).exists() is True

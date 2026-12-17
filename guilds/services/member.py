@@ -73,32 +73,40 @@ def _schedule_followup_after_commit(callback: Callable[[], None]) -> None:
 
 
 def build_member_exit_reset_updates(today=None) -> dict:
-    """退帮/被踢/解散/重入时统一清零帮会贡献与今日捐献，保留今日兑换次数。"""
+    """退帮/被踢/解散/重入时统一清零帮会贡献，保留今日捐献与今日兑换次数防跨帮刷限额。"""
     reset_date = today if today is not None else timezone.localdate()
     return {
         "current_contribution": 0,
         "total_contribution": 0,
         "weekly_contribution": 0,
         "weekly_reset_at": reset_date,
-        "daily_donation_silver": 0,
-        "daily_donation_grain": 0,
-        "daily_donation_gold_bar": 0,
-        "daily_donation_red_ruby": 0,
-        "daily_donation_reset_at": reset_date,
     }
 
 
 def apply_member_exit_reset(member_record: GuildMember, *, today=None) -> list[str]:
-    """清零成员帮会贡献与今日捐献字段（保留今日兑换次数），返回变更字段名列表。"""
+    """清零成员帮会贡献字段（保留今日捐献与今日兑换次数），返回变更字段名列表。"""
     updates = build_member_exit_reset_updates(today=today)
     for field_name, value in updates.items():
         setattr(member_record, field_name, value)
     return list(updates.keys())
 
 
+def lock_existing_guild_member_by_user(user_id: int) -> GuildMember | None:
+    """在已持有 Manor 排他锁的事务内，仅当成员行已存在时按主键加记录锁。
+
+    避免新玩家无历史 GuildMember 记录时在唯一索引 user_id 上触发 InnoDB 间隙锁（LOCK_GAP）导致跨玩家并发死锁。
+    """
+    member_pk = GuildMember.objects.filter(user_id=user_id).values_list("pk", flat=True).first()
+    if member_pk is None:
+        return None
+    return GuildMember.objects.select_for_update().filter(pk=member_pk).first()
+
+
 def _approve_application_state(application, reviewer, auto=False):
+    # 在开启事务前预取 applicant_id 与 guild_id，确保事务首句直接对 Manor/Guild 加排他锁，
+    # 避免 MySQL InnoDB REPEATABLE READ 因前置普通 SELECT 冻结旧 MVCC ReadView 而绕过 24h 重入冷却或满员上限。
+    applicant_id, guild_id = GuildApplication.objects.values_list("applicant_id", "guild_id").get(pk=application.pk)
     with transaction.atomic():
-        applicant_id, guild_id = GuildApplication.objects.values_list("applicant_id", "guild_id").get(pk=application.pk)
         list(Manor.objects.select_for_update().filter(user_id=applicant_id).order_by("pk"))
         guild_locked = Guild.objects.select_for_update().get(pk=guild_id)
         if not guild_locked.is_active:
@@ -123,14 +131,22 @@ def _approve_application_state(application, reviewer, auto=False):
         if current_count >= guild_locked.member_capacity:
             raise GuildMembershipError("帮会已满员")
 
-        # 验证申请人是否已加入其他帮会
-        existing_membership = (
-            GuildMember.objects.select_for_update().filter(user=application_locked.applicant, is_active=True).first()
-        )
-        if existing_membership:
+        # 验证申请人是否已加入其他帮会（仅对已有成员行按主键加记录锁，避免新玩家间隙锁死锁）
+        member_record = lock_existing_guild_member_by_user(application_locked.applicant_id)
+        if member_record is not None and member_record.is_active:
             raise GuildMembershipError("申请人已加入其他帮会")
 
         joined_at = timezone.now()
+        from guilds.services.membership_history import (
+            ensure_guild_rejoin_cooldown_elapsed,
+            record_guild_join_history_locked,
+        )
+
+        ensure_guild_rejoin_cooldown_elapsed(
+            application_locked.applicant_id,
+            action_label="加入帮会",
+            now=joined_at,
+        )
         from gameplay.services.resources import settle_resource_production_for_users_locked
 
         settle_resource_production_for_users_locked((application_locked.applicant_id,), now=joined_at)
@@ -141,28 +157,34 @@ def _approve_application_state(application, reviewer, auto=False):
         application_locked.reviewed_at = joined_at
         application_locked.save(update_fields=["status", "reviewed_by", "reviewed_at"])
 
-        # 创建或更新成员记录
-        # 由于GuildMember.user是OneToOneField，需要处理已存在的记录
-        member_record = GuildMember.objects.select_for_update().filter(user=application_locked.applicant).first()
+        # 创建或更新成员记录（复用上方已锁定的 member_record，避免重复查锁）
         if member_record:
+            from guilds.services.membership_history import archive_legacy_member_row_before_overwrite_locked
+
+            archive_legacy_member_row_before_overwrite_locked(member_record)
             member_record.guild = guild_locked
             member_record.position = "member"
             member_record.is_active = True
             member_record.joined_at = joined_at
             member_record.left_at = None
             update_fields = ["guild", "position", "is_active", "joined_at", "left_at"]
-            # 退帮/换帮重入统一清零贡献与今日捐献，保留今日兑换次数防跨帮刷限额。
+            # 退帮/换帮重入统一清零贡献，保留今日捐献与今日兑换次数防跨帮刷限额。
             update_fields.extend(apply_member_exit_reset(member_record, today=timezone.localdate(joined_at)))
             member_record.save(update_fields=update_fields)
         else:
             try:
-                GuildMember.objects.create(
+                member_record = GuildMember.objects.create(
                     guild=guild_locked,
                     user=application_locked.applicant,
                     position="member",
                 )
             except IntegrityError:
                 raise GuildMembershipError("申请人已加入其他帮会")
+        record_guild_join_history_locked(
+            application_locked.applicant_id,
+            guild_locked.pk,
+            joined_at=member_record.joined_at or joined_at,
+        )
 
         return guild_locked, application_locked.applicant_id, guild_locked.name
 
@@ -191,9 +213,11 @@ def _reject_application_state(application, reviewer, note=""):
     if len(clean_note) > GUILD_APPLICATION_TEXT_MAX_LENGTH:
         raise GuildValidationError(f"审批备注最多{GUILD_APPLICATION_TEXT_MAX_LENGTH}个字符")
 
+    guild_id = GuildApplication.objects.values_list("guild_id", flat=True).get(pk=application.pk)
     with transaction.atomic():
-        guild_id = GuildApplication.objects.values_list("guild_id", flat=True).get(pk=application.pk)
-        guild_locked = Guild.objects.select_for_update().get(pk=guild_id)
+        guild_locked = Guild.objects.select_for_update().filter(pk=guild_id, is_active=True).first()
+        if guild_locked is None:
+            raise GuildMembershipError("帮会已解散")
         application_locked = GuildApplication.objects.select_for_update().get(pk=application.pk)
         if application_locked.guild_id != guild_id:
             raise GuildMembershipError("申请已变化，请刷新后重试")
@@ -236,12 +260,16 @@ def _leave_guild_state(member):
     guild = member.guild
     with transaction.atomic():
         list(Manor.objects.select_for_update().filter(user_id=member.user_id).order_by("pk"))
-        guild_locked = Guild.objects.select_for_update().get(pk=guild.pk, is_active=True)
+        guild_locked = Guild.objects.select_for_update().filter(pk=guild.pk, is_active=True).first()
+        if guild_locked is None:
+            raise GuildMembershipError("帮会已解散")
         member_locked = lock_active_member_for_guild(member, error_msg="您不在帮会中")
         if member_locked.is_leader:
             raise GuildPermissionError("帮主无法直接退出，请先转让帮主或解散帮会")
         left_at = timezone.now()
+        prev_joined_at = member_locked.joined_at
         from gameplay.services.resources import settle_resource_production_for_users_locked
+        from guilds.services.membership_history import record_guild_leave_history_locked
 
         settle_resource_production_for_users_locked((member_locked.user_id,), now=left_at)
 
@@ -250,6 +278,13 @@ def _leave_guild_state(member):
         leave_update_fields = ["is_active", "left_at"]
         leave_update_fields.extend(apply_member_exit_reset(member_locked, today=timezone.localdate(left_at)))
         member_locked.save(update_fields=leave_update_fields)
+        record_guild_leave_history_locked(
+            member_locked.user_id,
+            guild_locked.pk,
+            joined_at=prev_joined_at,
+            left_at=left_at,
+            reason="left",
+        )
         invalidate_member_hero_pool(member_locked)
         from .exchange_requests import cancel_pending_exchange_requests_for_member_locked
 
@@ -285,7 +320,9 @@ def _kick_member_state(target_member, operator):
     guild = target_member.guild
     with transaction.atomic():
         list(Manor.objects.select_for_update().filter(user_id=target_member.user_id).order_by("pk"))
-        guild_locked = Guild.objects.select_for_update().get(pk=guild.pk, is_active=True)
+        guild_locked = Guild.objects.select_for_update().filter(pk=guild.pk, is_active=True).first()
+        if guild_locked is None:
+            raise GuildMembershipError("帮会已解散")
         operator_member = lock_active_member_for_guild(operator_member, error_msg="您没有辞退权限")
         if not operator_member.can_manage:
             raise GuildPermissionError("您没有辞退权限")
@@ -297,7 +334,9 @@ def _kick_member_state(target_member, operator):
             raise GuildPermissionError("无法辞退自己")
 
         left_at = timezone.now()
+        prev_joined_at = target_locked.joined_at
         from gameplay.services.resources import settle_resource_production_for_users_locked
+        from guilds.services.membership_history import record_guild_leave_history_locked
 
         settle_resource_production_for_users_locked((target_locked.user_id,), now=left_at)
 
@@ -306,6 +345,13 @@ def _kick_member_state(target_member, operator):
         kick_update_fields = ["is_active", "left_at"]
         kick_update_fields.extend(apply_member_exit_reset(target_locked, today=timezone.localdate(left_at)))
         target_locked.save(update_fields=kick_update_fields)
+        record_guild_leave_history_locked(
+            target_locked.user_id,
+            guild_locked.pk,
+            joined_at=prev_joined_at,
+            left_at=left_at,
+            reason="kicked",
+        )
         invalidate_member_hero_pool(target_locked)
         from .exchange_requests import cancel_pending_exchange_requests_for_member_locked
 
@@ -346,7 +392,9 @@ def _appoint_admin_state(target_member, operator):
 
     guild = target_member.guild
     with transaction.atomic():
-        guild_locked = Guild.objects.select_for_update().get(pk=target_member.guild_id)
+        guild_locked = Guild.objects.select_for_update().filter(pk=target_member.guild_id, is_active=True).first()
+        if guild_locked is None:
+            raise GuildMembershipError("帮会已解散")
         operator_member = lock_active_member_for_guild(operator_member, error_msg="只有帮主可以任命管理员")
         if not operator_member.is_leader:
             raise GuildPermissionError("只有帮主可以任命管理员")
@@ -394,7 +442,9 @@ def _demote_admin_state(target_member, operator):
 
     guild = target_member.guild
     with transaction.atomic():
-        Guild.objects.select_for_update().get(pk=guild.pk, is_active=True)
+        guild_locked = Guild.objects.select_for_update().filter(pk=guild.pk, is_active=True).first()
+        if guild_locked is None:
+            raise GuildMembershipError("帮会已解散")
         operator_member = lock_active_member_for_guild(operator_member, error_msg="只有帮主可以罢免管理员")
         if not operator_member.is_leader:
             raise GuildPermissionError("只有帮主可以罢免管理员")
@@ -438,7 +488,9 @@ def _transfer_leadership_state(current_leader_member, new_leader_member):
 
     guild = current_leader_member.guild
     with transaction.atomic():
-        Guild.objects.select_for_update().get(pk=guild.pk, is_active=True)
+        guild_locked = Guild.objects.select_for_update().filter(pk=guild.pk, is_active=True).first()
+        if guild_locked is None:
+            raise GuildMembershipError("帮会已解散")
         # 按主键升序加锁，避免并发成员操作引发 AB-BA 死锁
         first_id, second_id = sorted((current_leader_member.pk, new_leader_member.pk))
         locked_members = {
@@ -511,8 +563,13 @@ def apply_to_guild(user, guild, message=""):
         if guild_locked is None or not guild_locked.is_active:
             raise GuildMembershipError("帮会不存在或已解散")
 
-        if GuildMember.objects.select_for_update().filter(user=user, is_active=True).exists():
+        existing_member = lock_existing_guild_member_by_user(user.id)
+        if existing_member is not None and existing_member.is_active:
             raise GuildMembershipError("您已加入帮会")
+
+        from guilds.services.membership_history import ensure_guild_rejoin_cooldown_elapsed
+
+        ensure_guild_rejoin_cooldown_elapsed(user.id, action_label="申请加入帮会")
 
         current_count = GuildMember.objects.filter(guild=guild_locked, is_active=True).count()
         if current_count >= guild_locked.member_capacity:

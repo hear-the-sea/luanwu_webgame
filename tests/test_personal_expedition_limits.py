@@ -369,3 +369,170 @@ def test_concurrent_mission_and_scout_respect_shared_expedition_limit(django_use
     assert isinstance(errors[0], (MissionConcurrentLimitError, ScoutStartError))
     assert "同时最多进行 5 次出征" in str(errors[0])
     assert get_active_personal_expedition_count(attacker) == 5
+
+
+@pytest.mark.django_db
+def test_resource_node_deploy_occupy_and_reinforce_share_action_slots_and_merge_on_arrival(
+    django_user_model, client, monkeypatch
+):
+    from core.exceptions import GameError
+    from gameplay.models import MapResourceNode, ResourceNodeOccupation
+    from gameplay.services.resource_nodes import (
+        deploy_to_resource_node,
+        finalize_resource_node_return,
+        list_resource_nodes,
+        process_resource_node_arrival,
+        recall_resource_node_occupation,
+    )
+
+    user = django_user_model.objects.create_user(username="shared_rn_player", password="pass123")
+    attacker = ensure_manor(user)
+    defender = ensure_manor(django_user_model.objects.create_user(username="shared_rn_defender", password="pass123"))
+    attacker.newbie_protection_until = None
+    attacker.action_points = 500
+    attacker.save(update_fields=["newbie_protection_until", "action_points"])
+    defender.newbie_protection_until = None
+    defender.save(update_fields=["newbie_protection_until"])
+
+    _patch_mission_async(monkeypatch)
+    monkeypatch.setattr(scout_service, "can_attack_target", lambda *_args, **_kwargs: (True, ""))
+    monkeypatch.setattr(scout_service, "check_scout_cooldown", lambda *_args, **_kwargs: (False, None))
+    monkeypatch.setattr(scout_service, "calculate_scout_success_rate", lambda *_args, **_kwargs: 0.5)
+    monkeypatch.setattr(scout_service, "calculate_scout_travel_time", lambda *_args, **_kwargs: 30)
+    monkeypatch.setattr(scout_service.scout_followups, "schedule_scout_completion", lambda *_args, **_kwargs: None)
+    monkeypatch.setattr(combat_runs, "_send_raid_incoming_message", lambda *_args, **_kwargs: None)
+    monkeypatch.setattr(combat_runs, "_dispatch_raid_battle_task", lambda *_args, **_kwargs: None)
+
+    now = timezone.now()
+    offense_mission = _make_mission("rn_shared_off")
+    _give_scouts(attacker, 5)
+
+    # 先占用 3 个其他行动位：1 个人任务 + 1 踢馆 + 1 侦察 = 3/5
+    MissionRun.objects.create(manor=attacker, mission=offense_mission, status=MissionRun.Status.ACTIVE)
+    RaidRun.objects.create(attacker=attacker, defender=defender, status=RaidRun.Status.MARCHING)
+    ScoutRecord.objects.create(
+        attacker=attacker,
+        defender=defender,
+        status=ScoutRecord.Status.SCOUTING,
+        complete_at=now + timedelta(minutes=5),
+    )
+
+    g1 = _make_guest(attacker, "rn_g1")
+    g2 = _make_guest(attacker, "rn_g2")
+    g3 = _make_guest(attacker, "rn_g3")
+    g4 = _make_guest(attacker, "rn_g4")
+    for g in (g1, g2, g3, g4):
+        g.level = 90
+        g.force = 4000
+        g.defense_stat = 2000
+        g.current_hp = 50_000
+        g.save(update_fields=["level", "force", "defense_stat", "current_hp"])
+
+    node = MapResourceNode.objects.create(
+        template_key="t1_shallow_silver",
+        name="共享行动位银矿",
+        tier=1,
+        node_kind="silver",
+        region="east",
+        coordinate_x=120,
+        coordinate_y=120,
+        status=MapResourceNode.Status.OPEN,
+        npc_cleared=True,
+        base_hourly_yield={"resources": {"silver": 10_000}, "items": {}},
+        initial_pool={"resources": {"silver": 90_000}, "items": {}},
+        remaining_pool={"resources": {"silver": 90_000}, "items": {}},
+        pool_units_total=900_000,
+        pool_units_remaining=900_000,
+        expires_at=now + timedelta(hours=20),
+    )
+
+    # 1) 出征野外资源点 -> 占用第 4 个行动位（4/5）
+    main_occ = deploy_to_resource_node(attacker, node.pk, [g1.pk], {}, now=now)
+    usage_marching = get_personal_expedition_usage(attacker)
+    assert usage_marching.resource_nodes == 1
+    assert usage_marching.total == 4
+    assert usage_marching.is_full is False
+
+    # 2) 抵达占领后 -> 仍占用 1 个行动位（4/5）
+    arrive_t = main_occ.arrive_at
+    assert process_resource_node_arrival(main_occ.pk, now=arrive_t) is True
+    main_occ.refresh_from_db()
+    assert main_occ.status == ResourceNodeOccupation.Status.OCCUPYING
+    usage_occupying = get_personal_expedition_usage(attacker)
+    assert usage_occupying.resource_nodes == 1
+    assert usage_occupying.total == 4
+
+    # 3) 派出增援 -> 额外占用第 5 个行动位（5/5）
+    reinf_t = arrive_t + timedelta(minutes=1)
+    reinf_occ = deploy_to_resource_node(attacker, node.pk, [g2.pk], {}, now=reinf_t)
+    assert reinf_occ.is_reinforcement is True
+    usage_reinf = get_personal_expedition_usage(attacker)
+    assert usage_reinf.resource_nodes == 2
+    assert usage_reinf.total == 5
+    assert usage_reinf.is_full is True
+
+    # 4) 5/5 满额时：个人任务、踢馆、侦察与再次增援均被统一拦截
+    with pytest.raises(MissionConcurrentLimitError, match="同时最多进行 5 次出征"):
+        launch_mission(attacker, offense_mission, [g3.pk], {})
+    with pytest.raises(RaidStartError, match="同时最多进行 5 次出征"):
+        combat_runs.start_raid(attacker, defender, [g3.pk], {})
+    with pytest.raises(ScoutStartError, match="同时最多进行 5 次出征"):
+        scout_service.start_scout(attacker, defender)
+    attacker.refresh_from_db()
+    ap_before_blocked_reinf = attacker.action_points
+    with pytest.raises(GameError, match="同时最多进行 5 次出征"):
+        deploy_to_resource_node(attacker, node.pk, [g3.pk], {}, now=reinf_t + timedelta(seconds=10))
+    attacker.refresh_from_db()
+    assert attacker.action_points == ap_before_blocked_reinf
+
+    # 列表与弹窗读接口同步反映行动位已满
+    listed = list_resource_nodes(attacker, now=reinf_t + timedelta(seconds=10))
+    node_row = next(r for r in listed["results"] if r["id"] == node.pk)
+    assert node_row["can_deploy"] is False
+    assert node_row["action_label"] == "出征已满"
+    assert listed["summary"]["active_expedition_count"] == 5
+    assert listed["summary"]["max_expeditions"] == 5
+    assert listed["summary"]["expedition_limit_reached"] is True
+    occ_main_row = next(r for r in listed["summary"]["occupations"] if r["id"] == main_occ.pk)
+    assert occ_main_row["can_reinforce"] is False
+
+    client.force_login(user)
+    blocked_modal = client.get(
+        reverse("gameplay:resource_node_deploy", kwargs={"node_id": node.pk}),
+        {"modal": "1"},
+    )
+    assert blocked_modal.status_code == 400
+    assert "同时最多进行 5 次出征" in blocked_modal.json()["error"]
+
+    # 5) 增援抵达己方资源点后合并为 1 个行动位 -> 总占用从 5/5 释放回 4/5，可继续发起其他出征
+    reinf_arrive_t = reinf_occ.arrive_at
+    assert process_resource_node_arrival(reinf_occ.pk, now=reinf_arrive_t) is True
+    reinf_occ.refresh_from_db()
+    assert reinf_occ.status == ResourceNodeOccupation.Status.COMPLETED
+    usage_merged = get_personal_expedition_usage(attacker)
+    assert usage_merged.resource_nodes == 1
+    assert usage_merged.total == 4
+    assert usage_merged.is_full is False
+
+    # 6) 召回返程途中仍占用 1 个行动位，直至归队完成才释放为 0
+    recall_t = reinf_arrive_t + timedelta(minutes=1)
+    recall_resource_node_occupation(attacker, main_occ.pk, now=recall_t)
+    main_occ.refresh_from_db()
+    assert main_occ.status == ResourceNodeOccupation.Status.RETURNING
+    assert get_personal_expedition_usage(attacker).resource_nodes == 1
+    assert get_active_personal_expedition_count(attacker) == 4
+
+    assert finalize_resource_node_return(main_occ.pk, now=main_occ.return_at + timedelta(seconds=1)) is True
+    assert get_personal_expedition_usage(attacker).resource_nodes == 0
+    assert get_active_personal_expedition_count(attacker) == 3
+
+    # 7) 当 5/5 行动位被其他行动占满时，出征无主野外资源点被拦截且不扣行动力
+    MissionRun.objects.create(manor=attacker, mission=offense_mission, status=MissionRun.Status.ACTIVE)
+    MissionRun.objects.create(manor=attacker, mission=offense_mission, status=MissionRun.Status.ACTIVE)
+    assert get_active_personal_expedition_count(attacker) == 5
+    attacker.refresh_from_db()
+    ap_before_blocked_open = attacker.action_points
+    with pytest.raises(GameError, match="同时最多进行 5 次出征"):
+        deploy_to_resource_node(attacker, node.pk, [g4.pk], {}, now=main_occ.return_at + timedelta(seconds=5))
+    attacker.refresh_from_db()
+    assert attacker.action_points == ap_before_blocked_open

@@ -176,12 +176,21 @@ def collect_active_deployment_guest_ids(
     candidate_ids: list[int],
     *,
     exclude_raid_run_id: int | None = None,
+    exclude_resource_node_occ_id: int | None = None,
     grace_seconds: int = ORPHAN_DEPLOYED_GUEST_GRACE_SECONDS,
 ) -> set[int]:
     if not candidate_ids:
         return set()
 
-    from gameplay.models import ArenaEntry, ArenaEntryGuest, ArenaTournament, MissionRun, RaidRun, SeasonExpedition
+    from gameplay.models import (
+        ArenaEntry,
+        ArenaEntryGuest,
+        ArenaTournament,
+        MissionRun,
+        RaidRun,
+        ResourceNodeOccupation,
+        SeasonExpedition,
+    )
 
     active_ids = set(
         MissionRun.objects.filter(status=MissionRun.Status.ACTIVE, guests__id__in=candidate_ids).values_list(
@@ -216,6 +225,19 @@ def collect_active_deployment_guest_ids(
         .filter(guests__id__in=candidate_ids)
         .values_list("guests__id", flat=True)
     )
+    # 野外资源点行军、占领驻守与返程阶段仍占用真实门客，不能按孤儿恢复。
+    resource_occs = ResourceNodeOccupation.objects.filter(
+        status__in=[
+            ResourceNodeOccupation.Status.MARCHING,
+            ResourceNodeOccupation.Status.OCCUPYING,
+            ResourceNodeOccupation.Status.RETURNING,
+            ResourceNodeOccupation.Status.RETREATED,
+        ],
+        guests__id__in=candidate_ids,
+    )
+    if exclude_resource_node_occ_id is not None:
+        resource_occs = resource_occs.exclude(pk=exclude_resource_node_occ_id)
+    active_ids.update(resource_occs.values_list("guests__id", flat=True))
     remaining_ids = [guest_id for guest_id in candidate_ids if guest_id not in active_ids]
     if remaining_ids:
         active_ids.update(collect_active_battle_lease_guest_ids(remaining_ids, grace_seconds=grace_seconds))

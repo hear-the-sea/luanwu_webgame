@@ -40,6 +40,9 @@ weekly_race_rewards:
       quantity: 1
       contribution_cost: 3000
 member_dividend_pools:
+  min_effective_damage_ratio: 0.01
+  participation_consolation_bound_items:
+    experience_fruit: 1
   by_cleared_stages:
     '0':
       min_coins: 30

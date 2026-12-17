@@ -3,6 +3,7 @@ from __future__ import annotations
 from collections.abc import Iterable, Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
+from datetime import datetime
 from typing import Any
 
 from django.core.exceptions import ValidationError
@@ -10,6 +11,8 @@ from django.db import models, router, transaction
 from django.db.models.deletion import ProtectedError
 from django.db.models.signals import pre_delete
 from django.dispatch import receiver
+from django.utils import timezone
+from django.utils.dateparse import parse_datetime
 
 from core.fields import WebPImageField
 from core.game_data.troop_device_bonus_display import format_raw_troop_device_bonus
@@ -544,13 +547,42 @@ def normalize_message_qiannv_guest(attachments: object) -> dict[str, Any] | None
     return entry
 
 
+def normalize_message_hermit_guest(attachments: object) -> dict[str, Any] | None:
+    """提取野外资源点奇遇隐士门客待领取附件数据。"""
+    if not isinstance(attachments, dict):
+        return None
+    entry = attachments.get("hermit_guest")
+    if not isinstance(entry, dict):
+        return None
+    template_key = entry.get("template_key")
+    if not isinstance(template_key, str) or not template_key.strip():
+        return None
+    return entry
+
+
+def message_hermit_guest_is_expired(attachments: object, *, now: datetime | None = None) -> bool:
+    hermit_guest = normalize_message_hermit_guest(attachments)
+    if not hermit_guest:
+        return False
+    if bool(hermit_guest.get("expired")):
+        return True
+    expires_at_raw = str(hermit_guest.get("expires_at") or "").strip()
+    if not expires_at_raw:
+        return False
+    expires_at_dt = parse_datetime(expires_at_raw)
+    if expires_at_dt is None or timezone.is_naive(expires_at_dt):
+        return False
+    current_time = now or timezone.now()
+    return expires_at_dt <= current_time
+
+
 def message_guest_return_is_expired(attachments: object) -> bool:
     guest_return = normalize_message_guest_return(attachments)
     return bool(guest_return and guest_return.get("expired"))
 
 
 def message_has_attachments(attachments: object) -> bool:
-    """仅将非空资源、道具、门客归还或剧情门客附件视为真实附件。"""
+    """仅将非空资源、道具、门客归还、剧情门客或隐士门客附件视为真实附件。"""
     resources, items = normalize_message_attachment_buckets(attachments)
     return bool(
         resources
@@ -558,6 +590,7 @@ def message_has_attachments(attachments: object) -> bool:
         or normalize_bound_message_items(attachments)
         or normalize_message_guest_return(attachments)
         or normalize_message_qiannv_guest(attachments)
+        or normalize_message_hermit_guest(attachments)
     )
 
 
@@ -569,7 +602,10 @@ def message_has_protected_attachments(attachments: object, *, is_claimed: bool) 
     if resources or items or normalize_bound_message_items(attachments) or normalize_message_qiannv_guest(attachments):
         return True
     guest_return = normalize_message_guest_return(attachments)
-    return bool(guest_return and not guest_return.get("expired"))
+    if guest_return and not guest_return.get("expired"):
+        return True
+    hermit_guest = normalize_message_hermit_guest(attachments)
+    return bool(hermit_guest and not message_hermit_guest_is_expired(attachments))
 
 
 class Message(models.Model):
@@ -657,9 +693,19 @@ class Message(models.Model):
         return message_has_protected_attachments(self.attachments, is_claimed=self.is_claimed)
 
     @property
+    def has_claimable_attachments(self) -> bool:
+        """检查是否含有当前仍可领取的未过期附件资产。"""
+        return not self.is_claimed and self.has_protected_attachments
+
+    @property
     def has_expired_guest_return(self) -> bool:
         """检查是否为已超 24 小时自动释放的过期门客归还附件。"""
         return not self.is_claimed and message_guest_return_is_expired(self.attachments)
+
+    @property
+    def has_expired_hermit_guest(self) -> bool:
+        """检查是否为已超领取时限的过期隐士门客附件。"""
+        return not self.is_claimed and message_hermit_guest_is_expired(self.attachments)
 
     def get_attachment_summary(self) -> str:
         """获取附件摘要，用于列表显示"""
@@ -672,6 +718,7 @@ class Message(models.Model):
         bound_items = normalize_bound_message_items(attachments)
         guest_return = normalize_message_guest_return(attachments)
         qiannv_guest = normalize_message_qiannv_guest(attachments)
+        hermit_guest = normalize_message_hermit_guest(attachments)
 
         if self.is_claimed and isinstance(attachments, dict):
             claimed = attachments.get("claimed")
@@ -680,6 +727,7 @@ class Message(models.Model):
                 bound_items = normalize_bound_message_items(claimed)
                 guest_return = normalize_message_guest_return(claimed) or guest_return
                 qiannv_guest = normalize_message_qiannv_guest(claimed) or qiannv_guest
+                hermit_guest = normalize_message_hermit_guest(claimed) or hermit_guest
 
         resource_labels = dict(ResourceType.choices)
         for key, amount in resources.items():
@@ -699,6 +747,13 @@ class Message(models.Model):
         if qiannv_guest:
             guest_name = str(qiannv_guest.get("guest_name") or "门客")
             parts.append(f"门客「{guest_name}」")
+        if hermit_guest:
+            guest_name = str(hermit_guest.get("guest_name") or "隐士")
+            if hermit_guest.get("converted_to_gift"):
+                parts.append(f"高士赠礼（已拥有「{guest_name}」）")
+            else:
+                suffix = "（已过期）" if (bool(hermit_guest.get("expired")) or self.has_expired_hermit_guest) else ""
+                parts.append(f"隐士「{guest_name}」{suffix}")
 
         return "、".join(parts) if parts else "附件"
 

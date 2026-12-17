@@ -100,11 +100,20 @@ def create_guild(user, name, description="", emblem="default"):
     with transaction.atomic():
         # 庄园是玩家写操作的共同锁锚点，必须先于成员和帮会获取。
         manor = Manor.objects.select_for_update().get(user=user)
-        # 并发安全：锁定并校验当前用户的帮会成员记录（OneToOneField 防止重复入帮）
+        # 并发安全：在已锁 Manor 后仅对已有成员行按主键加记录锁，避免新玩家无行时产生 InnoDB 间隙锁死锁。
         # 复用历史非活跃成员行而非硬删除，避免级联清空 GuildBlueprintRewardClaim 等周期领取记录。
-        membership = GuildMember.objects.select_for_update().filter(user=user).first()
+        from guilds.services.member import lock_existing_guild_member_by_user
+
+        membership = lock_existing_guild_member_by_user(user.id)
         if membership and membership.is_active:
             raise GuildMembershipError("您已加入帮会，无法创建新帮会")
+
+        from guilds.services.membership_history import (
+            ensure_guild_rejoin_cooldown_elapsed,
+            record_guild_join_history_locked,
+        )
+
+        ensure_guild_rejoin_cooldown_elapsed(user.id, action_label="创建帮会")
 
         # 锁定并扣减未被冻结的金条库存（仓库）
         try:
@@ -132,8 +141,10 @@ def create_guild(user, name, description="", emblem="default"):
 
         # 创建者自动成为帮主
         if membership is not None:
-            from .member import apply_member_exit_reset
+            from guilds.services.member import apply_member_exit_reset
+            from guilds.services.membership_history import archive_legacy_member_row_before_overwrite_locked
 
+            archive_legacy_member_row_before_overwrite_locked(membership)
             today = timezone.localdate(now)
             membership.guild = guild
             membership.position = "leader"
@@ -141,18 +152,21 @@ def create_guild(user, name, description="", emblem="default"):
             membership.joined_at = now
             membership.left_at = None
             create_update_fields = ["guild", "position", "is_active", "joined_at", "left_at"]
-            # 复用历史非活跃成员行：清零贡献与今日捐献，保留今日兑换次数。
+            # 复用历史非活跃成员行：清零贡献，保留今日捐献与今日兑换次数。
             create_update_fields.extend(apply_member_exit_reset(membership, today=today))
             membership.save(update_fields=create_update_fields)
+            member_joined_at = membership.joined_at
         else:
             try:
-                GuildMember.objects.create(
+                created_member = GuildMember.objects.create(
                     guild=guild,
                     user=user,
                     position="leader",
                 )
             except IntegrityError:
                 raise GuildMembershipError("您已加入帮会，无法创建新帮会")
+            member_joined_at = created_member.joined_at
+        record_guild_join_history_locked(user.id, guild.pk, joined_at=member_joined_at or now)
 
         # 初始化帮会科技（等级0）
         initialize_guild_technologies(guild)
@@ -310,8 +324,14 @@ def disband_guild(guild, operator):
     if not membership.is_leader:
         raise GuildPermissionError("只有帮主可以解散帮会")
 
+    from guilds.services.membership_history import ensure_member_tenure_eligible, record_guild_disband_history_locked
+    from guilds.services.resource_locks import prefetch_guild_resource_manor_user_ids
+
+    # 事务前预取成员集合，保证进入 atomic() 首条 SQL 即为 Manor FOR UPDATE，避免 InnoDB 陈旧 ReadView。
+    prefetched_member_user_ids = prefetch_guild_resource_manor_user_ids(guild.pk)
+
     with transaction.atomic():
-        resource_scope = lock_guild_resource_manors(guild.pk)
+        resource_scope = lock_guild_resource_manors(guild.pk, prefetched_user_ids=prefetched_member_user_ids)
         try:
             guild_locked = Guild.objects.select_for_update().get(pk=guild.pk, is_active=True)
         except Guild.DoesNotExist as exc:
@@ -320,6 +340,17 @@ def disband_guild(guild, operator):
             membership = lock_active_member_for_guild(membership, error_msg="只有帮主可以解散帮会")
         if not membership.is_leader:
             raise GuildPermissionError("只有帮主可以解散帮会")
+
+        disbanded_at = timezone.now()
+        if guild_locked.founder_id is None or int(operator.id) != int(guild_locked.founder_id):
+            # 防止原帮主拉小号 1 秒入帮并转让帮主后秒解散以逃避 24 小时冷却。
+            ensure_member_tenure_eligible(
+                membership,
+                min_seconds=guild_constants.GUILD_REJOIN_COOLDOWN_SECONDS,
+                action_label="解散帮会",
+                error_cls=GuildMembershipError,
+                now=disbanded_at,
+            )
 
         in_flight_statuses = [
             GuildRaidRun.Status.MARCHING,
@@ -340,20 +371,28 @@ def disband_guild(guild, operator):
 
         # 预加载成员 user_id，确保通知对象来自锁内的当前活跃成员集合。
         guild_name = guild_locked.name
-        disbanded_at = timezone.now()
         member_user_ids = settle_guild_resource_manors(guild_locked, resource_scope, now=disbanded_at)
 
         # 标记帮会为不活跃
         guild_locked.is_active = False
         guild_locked.save(update_fields=["is_active"])
 
-        # 标记所有成员为离开，并清零贡献与今日捐献（保留今日兑换次数）
-        from .member import build_member_exit_reset_updates
+        # 标记所有成员为离开，并清零贡献（保留今日捐献与今日兑换次数）
+        from guilds.services.member import build_member_exit_reset_updates
 
+        active_members_snapshot = list(
+            guild_locked.members.select_for_update().filter(is_active=True).values_list("user_id", "joined_at")
+        )
         guild_locked.members.filter(is_active=True).update(
             is_active=False,
             left_at=disbanded_at,
             **build_member_exit_reset_updates(today=timezone.localdate(disbanded_at)),
+        )
+        record_guild_disband_history_locked(
+            guild_locked,
+            active_members_snapshot=active_members_snapshot,
+            disbanded_at=disbanded_at,
+            operator_user_id=operator.id,
         )
         from .exchange_requests import cancel_pending_exchange_requests_for_guild_locked
 

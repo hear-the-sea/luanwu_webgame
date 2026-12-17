@@ -86,6 +86,17 @@ warehouse:
   # 单个成员每天可执行的仓库兑换次数上限。
   daily_exchange_limit: 10
 
+# 帮会成员冷却、观察期与防小号周上限规则。
+membership:
+  # 主动退帮、被踢出或帮主主动解散后的重新入帮/建帮冷却时间，单位为秒（86400 秒 = 24 小时）。
+  rejoin_cooldown_seconds: 86400
+  # 新入帮成员可兑换帮会仓库物资前的最短在帮时长，单位为秒（259200 秒 = 72 小时）。
+  warehouse_exchange_min_membership_seconds: 259200
+  # 新入帮成员可参与个人帮会任务前的最短在帮时长，单位为秒（86400 秒 = 24 小时）。
+  personal_mission_min_membership_seconds: 86400
+  # 单个帮会每周可承接的个人帮会任务总次数上限。
+  personal_mission_guild_weekly_limit: 60
+
 # 帮会蓝图奖励按品质提供的可选蓝图物品键。
 blueprint_rewards:
   choices:

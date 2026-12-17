@@ -95,7 +95,7 @@ class TestMapViews:
         assert '<option value="north" selected>' in body
         assert "北俱芦洲" in body
 
-    def test_map_page_raid_scout_countdowns_use_explicit_refresh_api(self, manor_with_user, monkeypatch):
+    def test_map_page_does_not_render_active_battle_status_section(self, manor_with_user, monkeypatch):
         manor, client = manor_with_user
         now = timezone.now()
 
@@ -144,13 +144,12 @@ class TestMapViews:
 
         assert response.status_code == 200
         body = response.content.decode("utf-8")
-        refresh_url = reverse("gameplay:refresh_raid_activity_api")
-        assert body.count(f'data-refresh-url="{refresh_url}"') == 3
-        assert body.count('data-refresh-method="post"') == 3
-        assert "当前战况" in body
-        assert "踢馆：目标庄园" in body
-        assert "侦察：侦察目标" in body
-        assert "来袭：来袭者" in body
+        assert "当前战况" not in body
+        assert "data-active-battle-section" not in body
+        assert "踢馆：目标庄园" not in body
+        assert "侦察：侦察目标" not in body
+        assert "来袭：来袭者" not in body
+        assert "resource_node_summary" not in response.context
 
     def test_raid_config_page_loads_external_page_script_without_inline_logic(
         self,

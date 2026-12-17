@@ -185,8 +185,10 @@ def _build_raid_status_response(manor: Any, *, refreshed: int | None = None) -> 
     )
 
 
-def _resolve_region_key(region: str | None, *, fallback: str) -> str:
+def _resolve_region_key(region: str | None, *, fallback: str, allow_resource_nodes: bool = False) -> str:
     normalized_region = (region or "").strip()
+    if allow_resource_nodes and normalized_region == "resource_nodes":
+        return normalized_region
     if normalized_region in dict(REGION_CHOICES):
         return normalized_region
     return fallback
@@ -205,15 +207,21 @@ class MapView(LoginRequiredMixin, TemplateView):
             logger=logger,
             source="gameplay.views.map",
         )
-        # 获取当前选中的地区（默认显示玩家所在地区）
-        selected_region = _resolve_region_key(self.request.GET.get("region"), fallback=manor.region)
+        # 获取当前选中的地区（默认显示玩家所在地区，额外支持「野外资源点」视图项）
+        selected_region = _resolve_region_key(
+            self.request.GET.get("region"),
+            fallback=manor.region,
+            allow_resource_nodes=True,
+        )
 
         # 获取搜索查询
         search_query = self.request.GET.get("q", "").strip()
 
         context.update(get_map_context(manor, selected_region, search_query))
-        context["regions"] = REGION_CHOICES
-        context["selected_region_display"] = dict(REGION_CHOICES).get(selected_region, selected_region)
+        region_options = [*REGION_CHOICES, ("resource_nodes", "野外资源点")]
+        context["regions"] = list(REGION_CHOICES)
+        context["map_region_options"] = region_options
+        context["selected_region_display"] = dict(region_options).get(selected_region, selected_region)
 
         return context
 

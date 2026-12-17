@@ -25,18 +25,31 @@ pytestmark = pytest.mark.django_db
 def test_price_limits():
     """Test that price limits are correctly defined."""
     assert market_service.MARKET_MIN_PRESTIGE == 2000
-    assert market_service.MIN_PRICE_MULTIPLIER == 1.0
+    assert market_service.MARKET_MIN_ACCOUNT_AGE_DAYS == 3
+    assert market_service.MIN_PRICE_MULTIPLIER == 0.7
+    assert market_service.MAX_PRICE_MULTIPLIER == 3.0
     assert market_service.MAX_PRICE == 10000000
     assert market_service.MAX_TOTAL_PRICE == 2000000000
 
 
 def test_market_prestige_requirement_includes_exact_threshold():
-    below_threshold = SimpleNamespace(prestige=market_service.MARKET_MIN_PRESTIGE - 1)
-    at_threshold = SimpleNamespace(prestige=market_service.MARKET_MIN_PRESTIGE)
+    eligible_user = SimpleNamespace(
+        date_joined=timezone.now() - timedelta(days=market_service.MARKET_MIN_ACCOUNT_AGE_DAYS + 1)
+    )
+    below_threshold = SimpleNamespace(
+        prestige=market_service.MARKET_MIN_PRESTIGE - 1,
+        prestige_silver_spent=(market_service.MARKET_MIN_PRESTIGE - 1) * 1000,
+        user=eligible_user,
+    )
+    at_threshold = SimpleNamespace(
+        prestige=market_service.MARKET_MIN_PRESTIGE,
+        prestige_silver_spent=market_service.MARKET_MIN_PRESTIGE * 1000,
+        user=eligible_user,
+    )
 
     assert market_service.can_enter_market(below_threshold) is False
     assert market_service.can_buy_or_list_on_market(below_threshold) is False
-    with pytest.raises(TradeValidationError, match=f"声望达到 {market_service.MARKET_MIN_PRESTIGE}"):
+    with pytest.raises(TradeValidationError, match=f"消费声望达到 {market_service.MARKET_MIN_PRESTIGE}"):
         market_service.validate_market_buy_or_list_access(below_threshold)
 
     assert market_service.can_enter_market(at_threshold) is True
@@ -111,27 +124,30 @@ def test_validate_listing_price_accepts_valid_price():
 
 
 def test_validate_listing_price_accepts_exact_minimum():
-    """Test that exact minimum price is accepted."""
+    """Test that exact minimum price is accepted (0.7x reference)."""
     item_template = SimpleNamespace(price=1000)
 
-    # Should not raise (1000 * 1.0 = 1000)
-    market_service.validate_listing_price(item_template, 1000)
+    # Should not raise (1000 * 0.7 = 700)
+    market_service.validate_listing_price(item_template, 700)
 
 
 def test_validate_listing_price_accepts_exact_maximum():
-    """Test that exact maximum price is accepted."""
+    """Test that exact maximum price is accepted (3.0x reference, capped at MAX_PRICE)."""
     item_template = SimpleNamespace(price=100)
+    market_service.validate_listing_price(item_template, 300)
 
-    # Should not raise
-    market_service.validate_listing_price(item_template, 10000000)
+    expensive_template = SimpleNamespace(price=5000000)
+    market_service.validate_listing_price(expensive_template, 10000000)
 
 
 def test_validate_listing_price_handles_non_integer_template_price():
-    """Test that malformed template price does not crash validation."""
+    """Test that malformed template price falls back cleanly without crashing validation."""
     item_template = SimpleNamespace(price="bad")
 
-    # min price should be treated as 0
-    market_service.validate_listing_price(item_template, 10)
+    # Malformed price falls back to default rarity reference (10,000 -> [7,000, 30,000])
+    bounds = market_service.validate_listing_price(item_template, 10000)
+    assert bounds.min_unit_price == 7000
+    assert bounds.max_unit_price == 30000
 
 
 # ============ create_listing validation tests ============
@@ -166,7 +182,7 @@ def test_create_listing_rejects_non_tradeable_item():
 def test_create_listing_rejects_zero_quantity():
     """Test that zero quantity is rejected."""
     manor = MagicMock()
-    item_template = SimpleNamespace(key="item", tradeable=True, price=100)
+    item_template = SimpleNamespace(key="item", tradeable=True, price=1000)
 
     with patch.object(market_service, "load_market_item_template", return_value=item_template):
         with pytest.raises(TradeValidationError, match="数量必须大于0"):
@@ -176,7 +192,7 @@ def test_create_listing_rejects_zero_quantity():
 def test_create_listing_rejects_negative_quantity():
     """Test that negative quantity is rejected."""
     manor = MagicMock()
-    item_template = SimpleNamespace(key="item", tradeable=True, price=100)
+    item_template = SimpleNamespace(key="item", tradeable=True, price=1000)
 
     with patch.object(market_service, "load_market_item_template", return_value=item_template):
         with pytest.raises(TradeValidationError, match="数量必须大于0"):
@@ -186,7 +202,7 @@ def test_create_listing_rejects_negative_quantity():
 def test_create_listing_rejects_non_integer_quantity():
     """Test that non-integer quantity is rejected safely."""
     manor = MagicMock()
-    item_template = SimpleNamespace(key="item", tradeable=True, price=100)
+    item_template = SimpleNamespace(key="item", tradeable=True, price=1000)
 
     with patch.object(market_service, "load_market_item_template", return_value=item_template):
         with pytest.raises(TradeValidationError, match="数量必须大于0"):
@@ -196,10 +212,10 @@ def test_create_listing_rejects_non_integer_quantity():
 def test_create_listing_rejects_non_integer_unit_price():
     """Test that non-integer price input is rejected safely."""
     manor = MagicMock()
-    item_template = SimpleNamespace(key="item", tradeable=True, price=100)
+    item_template = SimpleNamespace(key="item", tradeable=True, price=1000)
 
     with patch.object(market_service, "load_market_item_template", return_value=item_template):
-        with pytest.raises(TradeValidationError, match="单价不能低于"):
+        with pytest.raises(TradeValidationError, match="单价必须大于 0 银两"):
             market_service.create_listing(manor, "item", 1, cast(int, "abc"), 7200)
 
 
@@ -218,26 +234,28 @@ def test_get_active_listings_uses_safe_order_by():
     """Test that get_active_listings uses safe order by field."""
     with patch.object(market_service.MarketListing, "objects") as mock_qs:
         mock_filter = MagicMock()
-        mock_qs.filter.return_value.select_related.return_value = mock_filter
+        mock_qs.filter.return_value.filter.return_value.select_related.return_value = mock_filter
         mock_filter.filter.return_value = mock_filter
+        mock_filter.annotate.return_value = mock_filter
         mock_filter.order_by.return_value = mock_filter
 
         # Valid order by
         market_service.get_active_listings(order_by="-listed_at")
-        mock_filter.order_by.assert_called_with("-listed_at", "-id")
+        mock_filter.order_by.assert_called_with("-_public_at", "-id")
 
 
 def test_get_active_listings_rejects_unsafe_order_by():
     """Test that get_active_listings falls back for unsafe order by."""
     with patch.object(market_service.MarketListing, "objects") as mock_qs:
         mock_filter = MagicMock()
-        mock_qs.filter.return_value.select_related.return_value = mock_filter
+        mock_qs.filter.return_value.filter.return_value.select_related.return_value = mock_filter
         mock_filter.filter.return_value = mock_filter
+        mock_filter.annotate.return_value = mock_filter
         mock_filter.order_by.return_value = mock_filter
 
         # Invalid order by should fall back to default
         market_service.get_active_listings(order_by="sql_injection_attempt")
-        mock_filter.order_by.assert_called_with("-listed_at", "-id")
+        mock_filter.order_by.assert_called_with("-_public_at", "-id")
 
 
 @pytest.mark.django_db
@@ -275,8 +293,9 @@ def test_get_active_listings_filters_by_canonical_category_and_subcategory():
 
     with patch.object(market_service.MarketListing, "objects") as mock_qs:
         mock_filter = MagicMock()
-        mock_qs.filter.return_value.select_related.return_value = mock_filter
+        mock_qs.filter.return_value.filter.return_value.select_related.return_value = mock_filter
         mock_filter.filter.return_value = mock_filter
+        mock_filter.annotate.return_value = mock_filter
         mock_filter.order_by.return_value = mock_filter
 
         market_service.get_active_listings(category="chest_supply", subcategory="mission_chest")
@@ -381,7 +400,7 @@ def test_get_market_stats_returns_expected_keys(monkeypatch):
     )
     with patch.object(market_service.MarketListing, "objects") as mock_listing_qs:
         with patch.object(market_service.MarketTransaction, "objects") as mock_tx_qs:
-            mock_listing_qs.filter.return_value.count.return_value = 10
+            mock_listing_qs.filter.return_value.filter.return_value.count.return_value = 10
             mock_tx_qs.filter.return_value.count.return_value = 5
 
             stats = market_service.get_market_stats()
@@ -503,14 +522,23 @@ def test_purchase_market_listing_logs_warning_when_post_commit_mail_flag_save_fa
     from gameplay.models import InventoryItem
     from trade.models import MarketTransaction
 
-    seller = ensure_manor(django_user_model.objects.create_user(username="mkt_mail_flag_seller", password="pass12345"))
-    buyer = ensure_manor(django_user_model.objects.create_user(username="mkt_mail_flag_buyer", password="pass12345"))
+    seller_user = django_user_model.objects.create_user(username="mkt_mail_flag_seller", password="pass12345")
+    buyer_user = django_user_model.objects.create_user(username="mkt_mail_flag_buyer", password="pass12345")
+    eligible_joined = timezone.now() - timedelta(days=market_service.MARKET_MIN_ACCOUNT_AGE_DAYS + 1)
+    seller_user.date_joined = eligible_joined
+    buyer_user.date_joined = eligible_joined
+    seller_user.save(update_fields=["date_joined"])
+    buyer_user.save(update_fields=["date_joined"])
+    seller = ensure_manor(seller_user)
+    buyer = ensure_manor(buyer_user)
     seller.prestige = market_service.MARKET_MIN_PRESTIGE
-    seller.save(update_fields=["prestige"])
+    seller.prestige_silver_spent = market_service.MARKET_MIN_PRESTIGE * 1000
+    seller.save(update_fields=["prestige", "prestige_silver_spent"])
     buyer.prestige = market_service.MARKET_MIN_PRESTIGE
+    buyer.prestige_silver_spent = market_service.MARKET_MIN_PRESTIGE * 1000
     buyer.silver = 100_000
     buyer.silver_capacity = 100_000
-    buyer.save(update_fields=["prestige", "silver", "silver_capacity"])
+    buyer.save(update_fields=["prestige", "prestige_silver_spent", "silver", "silver_capacity"])
 
     tpl = ItemTemplate.objects.create(key="mkt_mail_flag_item", name="邮标测试物", tradeable=True, price=100)
     listing = MarketListing.objects.create(

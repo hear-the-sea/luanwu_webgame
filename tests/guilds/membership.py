@@ -1,14 +1,17 @@
 from __future__ import annotations
 
 import logging
+from datetime import timedelta
 
 import pytest
 from django.db import transaction
 from django.db.utils import DatabaseError, IntegrityError
 from django.test import TestCase
+from django.utils import timezone
 
+import guilds.constants as guild_constants
 from core.exceptions import GuildMembershipError, GuildPermissionError, MessageError
-from guilds.models import Guild, GuildApplication, GuildMember
+from guilds.models import Guild, GuildApplication, GuildMember, GuildMembershipHistory
 from guilds.services import guild as guild_service
 from guilds.services import member as member_service
 from guilds.services import member_notifications
@@ -32,7 +35,7 @@ class TestGuildMembership:
         assert membership.is_active is True
         assert membership.position == "member"
 
-    def test_approve_application_resets_contribution_and_donations_but_keeps_exchange_count_across_guilds(
+    def test_approve_application_resets_contribution_and_keeps_donations_and_exchange_count_across_guilds(
         self, user_with_gold_bars, second_user
     ):
         old_guild = Guild.objects.create(name="旧贡献帮会", founder=user_with_gold_bars, is_active=True)
@@ -60,14 +63,20 @@ class TestGuildMembership:
         assert membership.current_contribution == 0
         assert membership.total_contribution == 0
         assert membership.weekly_contribution == 0
-        assert membership.daily_donation_silver == 0
-        assert membership.daily_donation_grain == 0
-        assert membership.daily_donation_gold_bar == 0
+        assert membership.daily_donation_silver == 500
+        assert membership.daily_donation_grain == 400
+        assert membership.daily_donation_gold_bar == 3
         assert membership.daily_exchange_count == 2
 
-    def test_leave_guild_clears_contribution_and_donations_but_keeps_exchange_count_even_on_same_guild_rejoin(
+    def test_leave_guild_clears_contribution_keeps_donations_and_enforces_rejoin_cooldown(
         self, user_with_gold_bars, second_user
     ):
+        from datetime import timedelta
+
+        from django.utils import timezone
+
+        from guilds.models import GuildMembershipHistory
+
         guild = guild_service.create_guild(user=user_with_gold_bars, name="原帮重回帮会", description="")
         membership = GuildMember.objects.create(
             guild=guild,
@@ -89,10 +98,18 @@ class TestGuildMembership:
         assert membership.current_contribution == 0
         assert membership.total_contribution == 0
         assert membership.weekly_contribution == 0
-        assert membership.daily_donation_silver == 0
-        assert membership.daily_donation_grain == 0
-        assert membership.daily_donation_gold_bar == 0
+        assert membership.daily_donation_silver == 500
+        assert membership.daily_donation_grain == 300
+        assert membership.daily_donation_gold_bar == 2
         assert membership.daily_exchange_count == 2
+
+        with pytest.raises(GuildMembershipError, match="离开帮会冷却期内"):
+            member_service.apply_to_guild(second_user, guild, "申请回归")
+
+        # 冷却结束后允许重入，但当日捐献与兑换计数仍跨帮保留
+        expired_left_at = timezone.now() - timedelta(hours=25)
+        GuildMembershipHistory.objects.filter(user=second_user).update(left_at=expired_left_at)
+        GuildMember.objects.filter(pk=membership.pk).update(left_at=expired_left_at)
 
         application = member_service.apply_to_guild(second_user, guild, "申请回归")
         member_service.approve_application(application, user_with_gold_bars)
@@ -102,9 +119,9 @@ class TestGuildMembership:
         assert membership.current_contribution == 0
         assert membership.total_contribution == 0
         assert membership.weekly_contribution == 0
-        assert membership.daily_donation_silver == 0
-        assert membership.daily_donation_grain == 0
-        assert membership.daily_donation_gold_bar == 0
+        assert membership.daily_donation_silver == 500
+        assert membership.daily_donation_grain == 300
+        assert membership.daily_donation_gold_bar == 2
         assert membership.daily_exchange_count == 2
 
     def test_direct_orm_rejects_second_pending_application_for_same_guild_and_user(
@@ -488,6 +505,9 @@ def test_apply_and_reject_enforce_max_length_inactive_guild_and_atomic_auto_acce
 
     # 退帮后校验 reject note 长度限制与解散帮会拒申
     member_service.leave_guild(GuildMember.objects.get(guild=guild, user=second_user))
+    GuildMembershipHistory.objects.filter(user=second_user).update(
+        left_at=timezone.now() - timedelta(seconds=guild_constants.GUILD_REJOIN_COOLDOWN_SECONDS + 60)
+    )
     guild.auto_accept = False
     guild.save(update_fields=["auto_accept"])
     app = member_service.apply_to_guild(second_user, guild, "再次申请")

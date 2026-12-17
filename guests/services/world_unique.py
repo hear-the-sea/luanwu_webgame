@@ -694,6 +694,16 @@ def _release_world_unique_guest(
         if sync_result["recalled"]:
             recalled_raid_count += 1
 
+    from gameplay.services.resource_nodes.commands import reconcile_resource_node_occupations_after_guest_removal_locked
+
+    rn_sync = reconcile_resource_node_occupations_after_guest_removal_locked(
+        locked_loser,
+        removed_guest_id=guest.pk,
+    )
+    if rn_sync["changed"]:
+        returned_troop_count += int(rn_sync["returned_troop_count"])
+        recalled_raid_count += int(rn_sync["recalled_count"])
+
     state.status = WorldUniqueGuest.Status.WILD
     state.owner_manor_id = None
     state.owner_guest_id = None

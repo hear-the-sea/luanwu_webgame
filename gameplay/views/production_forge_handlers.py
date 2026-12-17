@@ -56,7 +56,7 @@ def _normalize_forge_rewards_mapping(raw_value: object, *, contract_name: str) -
 
 def _normalize_forge_mode(raw_mode: str | None, *, default: str = "synthesize") -> str:
     mode = (raw_mode or default).strip()
-    if mode not in {"synthesize", "decompose"}:
+    if mode not in {"synthesize", "decompose", "reforge"}:
         return default
     return mode
 
@@ -139,6 +139,24 @@ def _build_blueprint_synthesize_success_message(raw_result: object) -> str:
             raise AssertionError(f"invalid forge blueprint bound quantity: {bound_quantity!r}")
         binding_text = f"（绑定×{bound_quantity}，非绑定×{quantity - bound_quantity}）"
     return f"{result_name}{quantity_text} 合成完成{binding_text}"
+
+
+def _build_reforge_success_message(raw_result: object) -> str:
+    if not isinstance(raw_result, dict):
+        raise AssertionError(f"invalid forge reforge result payload: {raw_result!r}")
+    source_name = _normalize_forge_result_non_empty_string(
+        raw_result.get("source_name"),
+        contract_name="forge reforge result source_name",
+    )
+    result_name = _normalize_forge_result_non_empty_string(
+        raw_result.get("result_name"),
+        contract_name="forge reforge result result_name",
+    )
+    is_bound = bool(raw_result.get("is_bound", False))
+    binding_label = "绑定" if is_bound else "非绑定"
+    effect_summary = str(raw_result.get("result_effect_summary") or "").strip()
+    detail = f"{binding_label}，{effect_summary}" if effect_summary else binding_label
+    return f"前缀重铸完成：{source_name} → {result_name}（{detail}）"
 
 
 def run_forge_post_action(
@@ -234,3 +252,30 @@ def handle_synthesize_blueprint_equipment(
         success_message=_build_blueprint_synthesize_success_message,
         on_database_error=on_database_error,
     )
+
+
+def handle_reforge_equipment(
+    request,
+    *,
+    manor: Manor,
+    category: str,
+    on_database_error: Callable[[Exception], None],
+):
+    equipment_key = (request.POST.get("equipment_key") or "").strip()
+    binding_mode = (request.POST.get("binding_mode") or "").strip() or None
+    mode = _normalize_forge_mode(request.POST.get("mode"), default="reforge")
+    redirect_url = _forge_redirect_url(category, mode, request)
+
+    if not equipment_key:
+        messages.error(request, "请选择要重铸的装备")
+        return redirect(redirect_url)
+
+    try:
+        result = forge_service.reforge_equipment_affix(manor, equipment_key, binding_mode=binding_mode)
+        messages.success(request, _build_reforge_success_message(result))
+    except GameError as exc:
+        messages.error(request, sanitize_error_message(exc))
+    except DatabaseError as exc:
+        on_database_error(exc)
+
+    return redirect(redirect_url)

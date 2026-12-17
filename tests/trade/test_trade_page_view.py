@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from datetime import timedelta
 from types import SimpleNamespace
 
 import pytest
@@ -9,7 +10,9 @@ from django.db import DatabaseError
 from django.template.loader import render_to_string
 from django.test import RequestFactory
 from django.urls import reverse
+from django.utils import timezone
 
+from core.config import TRADE
 from gameplay.models import Manor
 from gameplay.services.manor.core import ensure_manor
 from gameplay.services.manor.troop_capacity import TROOP_BANK_CAPACITY
@@ -34,9 +37,12 @@ def test_trade_view_renders(monkeypatch, client, django_user_model):
 @pytest.mark.parametrize("prestige, unlocked", [(1999, False), (2000, True)])
 def test_market_page_requires_2000_prestige(client, django_user_model, prestige, unlocked):
     user = django_user_model.objects.create_user(username=f"trade_market_prestige_{prestige}", password="pass12345")
+    user.date_joined = timezone.now() - timedelta(days=TRADE.TRADE_MIN_ACCOUNT_AGE_DAYS + 1)
+    user.save(update_fields=["date_joined"])
     manor = ensure_manor(user)
     manor.prestige = prestige
-    manor.save(update_fields=["prestige"])
+    manor.prestige_silver_spent = prestige * 1000
+    manor.save(update_fields=["prestige", "prestige_silver_spent"])
     client.force_login(user)
 
     resp = client.get(reverse("trade:trade"), {"tab": "market", "view": "buy"})
@@ -48,7 +54,7 @@ def test_market_page_requires_2000_prestige(client, django_user_model, prestige,
         assert "浏览购买" in content
     else:
         assert "集市未解锁" in content
-        assert f"当前声望 {prestige}，达到 {MARKET_MIN_PRESTIGE}" in content
+        assert f"消费声望达到 {MARKET_MIN_PRESTIGE}（当前消费声望为 {prestige}）" in content
         assert "浏览购买" not in content
 
 
@@ -56,9 +62,12 @@ def test_market_page_requires_2000_prestige(client, django_user_model, prestige,
 @pytest.mark.parametrize("prestige, unlocked", [(1999, False), (2000, True)])
 def test_auction_page_requires_2000_prestige(client, django_user_model, prestige, unlocked):
     user = django_user_model.objects.create_user(username=f"trade_auction_prestige_{prestige}", password="pass12345")
+    user.date_joined = timezone.now() - timedelta(days=TRADE.TRADE_MIN_ACCOUNT_AGE_DAYS + 1)
+    user.save(update_fields=["date_joined"])
     manor = ensure_manor(user)
     manor.prestige = prestige
-    manor.save(update_fields=["prestige"])
+    manor.prestige_silver_spent = prestige * 1000
+    manor.save(update_fields=["prestige", "prestige_silver_spent"])
     client.force_login(user)
 
     response = client.get(reverse("trade:trade"), {"tab": "auction"})
@@ -71,7 +80,7 @@ def test_auction_page_requires_2000_prestige(client, django_user_model, prestige
     else:
         assert "拍卖行未解锁" in content
         assert "tw-auction-info-bar" not in content
-        assert f"当前声望 {prestige}，达到 {AUCTION_MIN_PRESTIGE}" in content
+        assert f"消费声望达到 {AUCTION_MIN_PRESTIGE}（当前消费声望为 {prestige}）" in content
 
 
 @pytest.mark.django_db
@@ -426,11 +435,14 @@ def test_market_and_auction_tooltips_render_device_troop_bonus_summary():
 )
 def test_shop_and_market_views_display_current_silver_and_capacity(client, django_user_model, tab, view):
     user = django_user_model.objects.create_user(username=f"trade_silver_{tab}_{view}", password="pass12345")
+    user.date_joined = timezone.now() - timedelta(days=TRADE.TRADE_MIN_ACCOUNT_AGE_DAYS + 1)
+    user.save(update_fields=["date_joined"])
     manor = ensure_manor(user)
     manor.prestige = MARKET_MIN_PRESTIGE
+    manor.prestige_silver_spent = MARKET_MIN_PRESTIGE * 1000
     manor.silver = 12500
     manor.silver_capacity = 20000
-    manor.save(update_fields=["prestige", "silver", "silver_capacity"])
+    manor.save(update_fields=["prestige", "prestige_silver_spent", "silver", "silver_capacity"])
     client.force_login(user)
 
     resp = client.get(reverse("trade:trade"), {"tab": tab, "view": view})
@@ -451,11 +463,14 @@ def test_shop_and_market_views_display_current_silver_and_capacity(client, djang
 @pytest.mark.parametrize("tab", ["shop", "market"])
 def test_shop_and_market_silver_bar_shows_full_status_at_capacity(client, django_user_model, tab):
     user = django_user_model.objects.create_user(username=f"trade_silver_full_{tab}", password="pass12345")
+    user.date_joined = timezone.now() - timedelta(days=TRADE.TRADE_MIN_ACCOUNT_AGE_DAYS + 1)
+    user.save(update_fields=["date_joined"])
     manor = ensure_manor(user)
     manor.prestige = MARKET_MIN_PRESTIGE
+    manor.prestige_silver_spent = MARKET_MIN_PRESTIGE * 1000
     manor.silver = 20000
     manor.silver_capacity = 20000
-    manor.save(update_fields=["prestige", "silver", "silver_capacity"])
+    manor.save(update_fields=["prestige", "prestige_silver_spent", "silver", "silver_capacity"])
     client.force_login(user)
 
     resp = client.get(reverse("trade:trade"), {"tab": tab})

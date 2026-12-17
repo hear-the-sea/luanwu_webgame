@@ -16,18 +16,21 @@ from guests.guest_health_rules import INJURED_RECOVERY_RATE_FACTOR, compute_reco
 from guests.models import Guest, GuestStatus
 
 
-def has_recent_defensive_battle(run: RaidRun, *, now: datetime) -> bool:
+def has_recent_defensive_battle(
+    run: RaidRun,
+    *,
+    now: datetime,
+    enforce_upper_bound: bool = True,
+) -> bool:
     """只统计已生成战报的实际战斗，当前这一场是窗口内的第二场时返回真。"""
     window_start = now - timedelta(seconds=PVPConstants.RAID_REPEAT_DEFENSE_WINDOW_SECONDS)
-    return (
-        RaidRun.objects.filter(
-            defender_id=run.defender_id,
-            battle_report__created_at__gte=window_start,
-            battle_report__created_at__lte=now,
-        )
-        .exclude(pk=run.pk)
-        .exists()
-    )
+    filters: dict[str, object] = {
+        "defender_id": run.defender_id,
+        "battle_report__created_at__gte": window_start,
+    }
+    if enforce_upper_bound:
+        filters["battle_report__created_at__lte"] = now
+    return RaidRun.objects.filter(**filters).exclude(pk=run.pk).exists()
 
 
 def _project_guest_current_hp(guest: Guest, *, now: datetime, hp_multiplier: float) -> int:

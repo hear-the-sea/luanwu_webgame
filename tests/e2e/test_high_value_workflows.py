@@ -67,8 +67,11 @@ def _grant_item(manor, template: ItemTemplate, quantity: int) -> InventoryItem:
 
 def test_e2e_auction_bid_settlement_message_claims_reward(client, django_user_model, monkeypatch):
     user, manor = _create_user_manor(django_user_model, "e2e_auction_winner")
+    user.date_joined = timezone.now() - timedelta(days=4)
+    user.save(update_fields=["date_joined"])
     manor.prestige = AUCTION_MIN_PRESTIGE
-    manor.save(update_fields=["prestige"])
+    manor.prestige_silver_spent = AUCTION_MIN_PRESTIGE * 1000
+    manor.save(update_fields=["prestige", "prestige_silver_spent"])
     _force_login(client, user)
     gold_template = ensure_gold_bar_template()
     _grant_item(manor, gold_template, 20)

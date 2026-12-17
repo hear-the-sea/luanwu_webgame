@@ -6,15 +6,7 @@ from core.utils.time_scale import get_time_scale
 from guests.models import GuestStatus
 
 from ..services.expedition_limits import get_personal_expedition_usage
-from ..services.raid import (
-    can_attack_target,
-    get_active_raids,
-    get_active_scouts,
-    get_incoming_raids,
-    get_manor_public_info,
-    get_protection_status,
-    get_scout_count,
-)
+from ..services.raid import can_attack_target, get_manor_public_info, get_protection_status, get_scout_count
 from ..services.recruitment.queries import get_player_troops
 
 
@@ -33,9 +25,6 @@ def get_map_context(manor, selected_region: str, search_query: str) -> dict:
         "selected_region": selected_region,
         "search_query": search_query,
         "protection_status": get_protection_status(manor),
-        "active_raids": get_active_raids(manor),
-        "active_scouts": get_active_scouts(manor),
-        "incoming_raids": get_incoming_raids(manor),
         "scout_count": get_scout_count(manor),
         "player_troops": get_player_troops(manor, include_bank=True),
         "expedition_usage": expedition_usage,

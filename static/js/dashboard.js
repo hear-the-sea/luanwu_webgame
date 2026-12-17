@@ -45,7 +45,7 @@
 
   function hasBlockingInteraction() {
     return Boolean(document.querySelector(
-      ".game-dialog-overlay.visible, [data-confirming='true'], [data-action-pending='1']",
+      ".game-dialog-overlay.visible, [data-confirming='true'], [data-action-pending='1'], #resource-node-deploy-modal[aria-hidden='false']",
     ));
   }
 
@@ -346,7 +346,7 @@
       childList: true,
       subtree: true,
       attributes: true,
-      attributeFilter: ["data-countdown"]
+      attributeFilter: ["data-countdown", "data-refresh"]
     });
     observedMutationRoot = nextRoot;
   }
@@ -388,8 +388,11 @@
             }
           }
         }
-        // Handle attribute changes on data-countdown
-        if (mutation.type === "attributes" && mutation.attributeName === "data-countdown") {
+        // Handle attribute changes on data-countdown or data-refresh
+        if (
+          mutation.type === "attributes" &&
+          (mutation.attributeName === "data-countdown" || mutation.attributeName === "data-refresh")
+        ) {
           const el = mutation.target;
           if (el.hasAttribute("data-countdown")) {
             registerCountdownElement(el);
@@ -605,7 +608,6 @@
       const {
         target,
         style,
-        shouldRefresh,
         refreshUrl,
         refreshMethod,
         checkUrl,
@@ -613,15 +615,17 @@
         removeSelector,
         initialRemainingMs,
       } = cached;
+      // 每次 tick 实时读取 DOM 的 data-refresh 属性，避免外部脚本同步关闭自动刷新后仍停在「刷新中...」。
+      const refreshEnabled = el.getAttribute("data-refresh") === "1";
       const diff = target - now;
       const completionGraceMs =
-        shouldRefresh && initialRemainingMs <= SHORT_COUNTDOWN_WINDOW_MS
+        refreshEnabled && initialRemainingMs <= SHORT_COUNTDOWN_WINDOW_MS
           ? SHORT_COUNTDOWN_GRACE_MS
           : AUTO_REFRESH_GRACE_MS;
-      const readyToComplete = shouldRefresh ? diff <= -completionGraceMs : diff <= 0;
+      const readyToComplete = refreshEnabled ? diff <= -completionGraceMs : diff <= 0;
 
       if (readyToComplete) {
-        if (shouldRefresh || checkUrl) {
+        if (refreshEnabled || checkUrl) {
           setCountdownText(el, cached, "刷新中...");
         } else if (completeText) {
           setCountdownText(el, cached, completeText);
@@ -642,10 +646,10 @@
         // 优先使用 AJAX 检查（如果配置了 data-check-url）
         if (checkUrl) {
           checkTrainingAndUpdate(el);
-        } else if (shouldRefresh) {
+        } else if (refreshEnabled) {
           requestRefreshThenReload(refreshUrl, refreshMethod, el, target);
         }
-      } else if (shouldRefresh && diff <= 0) {
+      } else if (refreshEnabled && diff <= 0) {
         // 倒计时到点后留出短暂缓冲，减少短计时建筑因节流/时钟偏差导致的重复刷新。
         setCountdownText(el, cached, "结算中...");
       } else {

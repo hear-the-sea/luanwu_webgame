@@ -29,7 +29,7 @@ PROJECTED_RESOURCE_KEYS = ("silver",)
 REAL_GUILD_RESOURCE_ITEM_KEYS = ("grain", "gold_bar")
 MANOR_RESOURCE_ITEM_KEYS = ("silver", "grain")
 WAREHOUSE_LIST_PROJECTED_RESOURCE_KEYS = PROJECTED_RESOURCE_KEYS + REAL_GUILD_RESOURCE_ITEM_KEYS
-NON_EXCHANGEABLE_GUILD_RESOURCE_KEYS = frozenset({"red_ruby", "silver", "grain"})
+NON_EXCHANGEABLE_GUILD_RESOURCE_KEYS = frozenset({"red_ruby", "silver", "grain", "gold_bar"})
 PROJECTED_RESOURCE_LABELS = {
     "silver": "银两",
     "grain": "粮食",
@@ -229,7 +229,7 @@ def _get_projected_resource_exchange_cost(item_key: str) -> int:
 
 
 def ensure_guild_item_exchangeable_key(item_key: str) -> None:
-    """拒绝兑换/领用禁止流出的帮会核心资源（银两、粮食、红宝石）。"""
+    """拒绝兑换/领用禁止流出的帮会核心资源（银两、粮食、金条、红宝石）。"""
     normalized_key = str(item_key or "").strip().lower()
     if normalized_key in NON_EXCHANGEABLE_GUILD_RESOURCE_KEYS:
         label = WAREHOUSE_ITEM_LABELS.get(normalized_key, "该资源")

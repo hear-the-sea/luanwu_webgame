@@ -44,7 +44,10 @@
                         加入帮会后可参与，仅限派遣门客（不带护院），每周最多 10 次（初、中、高级共享）。
                         胜利后资源归入帮会，个人获得帮会贡献。
                         {% if guild_personal_mission_status.has_guild %}
-                            当前帮会：{{ guild_personal_mission_status.guild_name }}；本周已参与 {{ guild_personal_mission_status.used }} / {{ guild_personal_mission_status.limit }} 次。
+                            当前帮会：{{ guild_personal_mission_status.guild_name }}；个人本周已参与 {{ guild_personal_mission_status.used }} / {{ guild_personal_mission_status.limit }} 次{% if guild_personal_mission_status.guild_limit > 0 %}，本帮本周总计 {{ guild_personal_mission_status.guild_used }} / {{ guild_personal_mission_status.guild_limit }} 次{% endif %}。
+                            {% if selected_guild_membership_wait_seconds > 0 %}
+                                （新入帮观察期：还需等待 {{ selected_guild_membership_wait_text }} 后可接取）
+                            {% endif %}
                         {% else %}
                             需要先加入帮会；本周已参与 {{ guild_personal_mission_status.used }} / {{ guild_personal_mission_status.limit }} 次。
                         {% endif %}
@@ -84,7 +87,7 @@
                                     <span class="tw-chip">{{ item.remaining }} / {{ item.weekly_limit }}</span>
                                 </td>
                                 <td class="tw-mission-action-col text-center">
-                                    <a class="{% if item.has_guild and item.remaining > 0 %}tw-btn-primary{% else %}tw-btn-secondary{% endif %} tw-btn-sm" href="?mission={{ mission.key }}">详情</a>
+                                    <a class="{% if item.has_guild and item.remaining > 0 and item.membership_wait_seconds <= 0 %}{% if item.guild_remaining is None or item.guild_remaining > 0 %}tw-btn-primary{% else %}tw-btn-secondary{% endif %}{% else %}tw-btn-secondary{% endif %} tw-btn-sm" href="?mission={{ mission.key }}">详情</a>
                                 </td>
                             </tr>
                             {% endwith %}
@@ -114,8 +117,13 @@
         <div class="tw-modal-body">
             <div class="flex items-center gap-2 flex-wrap mb-6">
                 {% if selected_is_guild_mission %}
-                <span class="tw-chip">本周已参与 {{ guild_personal_mission_status.used }} / {{ guild_personal_mission_status.limit }}</span>
-                <span class="tw-chip">本周剩余 {{ selected_guild_weekly_remaining }} 次</span>
+                <span class="tw-chip">个人本周 {{ guild_personal_mission_status.used }} / {{ guild_personal_mission_status.limit }}</span>
+                {% if guild_personal_mission_status.guild_limit > 0 %}
+                <span class="tw-chip">本帮本周 {{ guild_personal_mission_status.guild_used }} / {{ guild_personal_mission_status.guild_limit }}</span>
+                {% endif %}
+                {% if selected_guild_membership_wait_seconds > 0 %}
+                <span class="tw-chip">入帮观察期剩余 {{ selected_guild_membership_wait_text }}</span>
+                {% endif %}
                 {% else %}
                 <span class="tw-chip">今日剩余 {{ selected_remaining }} / {{ selected_daily_limit }}</span>
                 {% endif %}
@@ -152,6 +160,7 @@
                 {% else %}
                     <span class="tw-chip">队伍上限 {{ max_squad }}</span>
                 {% endif %}
+                <span class="tw-chip">消耗 {{ mission_action_point_cost }} 行动力</span>
             </div>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
                 <div class="task-info tw-task-detail-stack">
@@ -371,8 +380,12 @@
                             <div class="flex flex-wrap gap-4 mt-8">
                                 {% if selected_is_guild_mission and not selected_guild_has_membership %}
                                     <button type="submit" class="tw-btn-secondary" disabled>加入帮会后参加</button>
+                                {% elif selected_is_guild_mission and selected_guild_membership_wait_seconds > 0 %}
+                                    <button type="submit" class="tw-btn-secondary" disabled>入帮满24小时后可参加（剩 {{ selected_guild_membership_wait_text }}）</button>
                                 {% elif selected_is_guild_mission and selected_guild_weekly_remaining <= 0 %}
                                     <button type="submit" class="tw-btn-secondary" disabled>本周次数已用完</button>
+                                {% elif selected_is_guild_mission and selected_guild_pool_remaining is not None and selected_guild_pool_remaining <= 0 %}
+                                    <button type="submit" class="tw-btn-secondary" disabled>本帮本周总次数已满</button>
                                 {% elif not selected_is_guild_mission and selected_attempts >= selected_daily_limit %}
                                     <button type="submit" class="tw-btn-secondary" disabled>
                                         {% if selected_mission.is_defense %}无法接受{% else %}无法出征{% endif %}

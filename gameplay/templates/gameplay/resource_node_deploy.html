@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}资源点出征 - {{ node.tier }}级{{ node.name }}{% endblock %}
+
+{% block content %}
+<section class="dashboard tw-raid-page">
+    <div class="tw-section-header tw-raid-page-header">
+        <div>
+            <h1>{% if is_reinforcement %}野外资源点增援配置{% else %}野外资源点出征配置{% endif %}</h1>
+            <p class="caption">
+                目标：<strong>{{ node.tier }}级 {{ node.name }}</strong>
+                {% if node_is_active_hermit %}<span class="tw-rn-hermit-badge">隐士现踪</span>{% endif %}
+            </p>
+        </div>
+        <a href="{% url 'gameplay:map' %}?region=resource_nodes" class="tw-btn-secondary">返回资源点</a>
+    </div>
+
+    {% include "gameplay/partials/_resource_node_deploy_content.html" with is_modal=False %}
+</section>
+{% endblock %}
+
+{% block extra_scripts %}
+{{ block.super }}
+<script src="{% static 'js/resource-node-deploy-page.js' %}"></script>
+{% endblock %}

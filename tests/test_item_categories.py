@@ -374,9 +374,14 @@ def test_warehouse_page_view_renders_tabs_and_preserves_filters(client, django_u
 @pytest.mark.django_db
 def test_market_and_auction_unified_category_subcategory_and_search_filtering(django_user_model):
     seller = ensure_manor(django_user_model.objects.create_user(username="trade_tax_seller", password="pass123"))
-    buyer = ensure_manor(django_user_model.objects.create_user(username="trade_tax_buyer", password="pass123"))
-    buyer.prestige = max(MARKET_MIN_PRESTIGE, AUCTION_MIN_PRESTIGE)
-    buyer.save(update_fields=["prestige"])
+    buyer_user = django_user_model.objects.create_user(username="trade_tax_buyer", password="pass123")
+    buyer_user.date_joined = timezone.now() - timedelta(days=4)
+    buyer_user.save(update_fields=["date_joined"])
+    buyer = ensure_manor(buyer_user)
+    min_prestige = max(MARKET_MIN_PRESTIGE, AUCTION_MIN_PRESTIGE)
+    buyer.prestige = min_prestige
+    buyer.prestige_silver_spent = min_prestige * 1000
+    buyer.save(update_fields=["prestige", "prestige_silver_spent"])
 
     mission_chest = ItemTemplate.objects.create(
         key="huashan_wulin_chest",

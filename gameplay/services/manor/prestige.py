@@ -16,6 +16,27 @@ from ...models import Manor
 # 每增加1点声望需要花费的银两
 PRESTIGE_SILVER_THRESHOLD = 1000
 
+
+def get_spending_prestige(manor: object) -> int:
+    """计算由累计银两消费（建筑/科技升级）换算的消费声望。"""
+    raw_spent = getattr(manor, "prestige_silver_spent", 0)
+    try:
+        silver_spent = max(0, int(raw_spent or 0))
+    except (TypeError, ValueError):
+        silver_spent = 0
+    return silver_spent // PRESTIGE_SILVER_THRESHOLD
+
+
+def get_pvp_prestige(manor: object) -> int:
+    """计算排除消费声望后的 PVP 附加声望（下限为 0）。"""
+    raw_prestige = getattr(manor, "prestige", 0)
+    try:
+        total_prestige = max(0, int(raw_prestige or 0))
+    except (TypeError, ValueError):
+        total_prestige = 0
+    return max(0, total_prestige - get_spending_prestige(manor))
+
+
 # 领域写入只发布提交后的声望事实；虚拟人口接线由 gameplay.signals 消费。
 prestige_change_committed = Signal()
 

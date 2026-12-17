@@ -2,3 +2,141 @@ listing_fees:
   7200: 5000
   28800: 10000
   86400: 20000
+
+pricing:
+  # 动态定价区间：以物品集市基准参考价或近7日去重成交中位数（按挂单与对手方去重且满3位独立买家）为准，
+  # 允许挂单在参考价[0.7x, 3.0x]之间，且最终上下限硬钳制在基础基准价[0.5x, 3.0x]内。
+  # 集市基准参考价与 NPC 商铺回收价（ItemTemplate.price）彻底解耦，防止抬高回收价导致印银通胀。
+  min_multiplier: 0.7
+  max_multiplier: 3.0
+  median_window_days: 7
+  min_median_samples: 3
+  median_floor_ratio: 0.5
+  median_ceiling_ratio: 3.0
+  # 带随机词条的装备在基础集市参考价上给予 1.5x 估值溢价（仅影响集市，不影响商铺回收价）。
+  affix_equipment_multiplier: 1.5
+
+  # 按品类与稀有度解耦集市参考价（不改变 NPC 商铺回收价 ItemTemplate.price）：
+  # - equip_device：合成材料成本远高于常规装备，按品阶独立定锚
+  # - equipment：蓝/紫/橙常规装备按回收价倍增，贴合套装/拍卖真实流通价位；黑/绿装保持原回收价
+  # - forge_blueprint：锻造与机关图纸按品阶独立定锚
+  category_reference_rules:
+    equip_device:
+      green:
+        fixed: 120000
+      blue:
+        fixed: 400000
+      purple:
+        fixed: 1500000
+      orange:
+        fixed: 3000000
+    equipment:
+      blue:
+        multiplier: 8.0
+      purple:
+        multiplier: 25.0
+      orange:
+        multiplier: 40.0
+    forge_blueprint:
+      green:
+        fixed: 20000
+      blue:
+        fixed: 30000
+      purple:
+        fixed: 300000
+      orange:
+        fixed: 2000000
+
+  # 单品独立集市参考估值（优先级高于 ItemTemplate.price，不影响商铺回收价）：
+  reference_price_overrides:
+    # 原零价高价值道具（12 件）
+    yijinjing: 500000
+    millennium_zhuguo: 1000000
+    dark_sword_force: 1500000
+    dark_sword_intellect: 1500000
+    dark_sword_defense: 1500000
+    dark_sword_agility: 1500000
+    guild_slave_card: 100000
+    guild_theft_card: 150000
+    guild_injury_card: 100000
+    guild_grain_boost_card: 150000
+    guild_silver_boost_card: 150000
+    guild_sheep_wrath: 400000
+
+    # 稀缺锻造材料与四元素石（商店低价防刷银，集市按资源点银两平价与稀缺度定价）
+    wood_essence: 5000
+    copper_essence: 6000
+    iron_essence: 15000
+    fire_stone: 40000
+    water_stone: 40000
+    earth_stone: 40000
+    air_stone: 40000
+    xuan_tie_essence: 60000
+    gaolu: 50000
+
+    # 经验果实系列（1h / 8h / 16h / 24h，锚定野外果林与银矿产出平价，避免与机关兽合成成本倒挂）
+    experience_fruit: 500
+    experience_peach: 4000
+    experience_pineapple: 10000
+    experience_watermelon: 25000
+
+    # 高价值可交易装备箱与技能书宝箱（按开箱必得保底期望估值对齐）
+    passive_skill_book_box: 350000
+    fengshen_equipment_box: 400000
+    civil_skill_book_box: 500000
+    saiwai_equipment_box: 500000
+    huashan_wulin_chest: 1000000
+
+    # 乱舞商城与拍卖行稀缺功能卡 / 珍宝
+    fangdajing: 15000
+    recruitment_card: 50000
+    mission_card: 80000
+    biwu_zhaoqin_ticket: 80000
+    recruitment_speedup_card: 80000
+    manor_rename_card: 100000
+    guest_disguise_card: 100000
+    action_point_potion: 150000
+    xidianka: 150000
+    peace_shield_small: 150000
+    aladdin_magic_lamp: 250000
+    march_order: 250000
+    relocation_order: 300000
+    green_to_blue_pill: 300000
+    peerless_general_upgrade_token: 300000
+    guest_rebirth_card: 400000
+    peace_shield_medium: 500000
+    xisuidan: 500000
+    soul_container: 1000000
+    peace_shield_large: 1500000
+    peerless_general_upgrade_token_2: 1500000
+    super_guest_disguise_card: 1500000
+    blue_to_purple_pill: 3000000
+    auction_ancient_relic_chest: 3000000
+
+    # 顶级拍卖/乱舞稀缺紫阶秘术
+    book_five_thunder_descent: 1500000
+    book_hell_instant_formation: 1500000
+    book_qizheng_xiangsheng: 1500000
+    book_brahma_true_fire: 2000000
+    book_dragon_roar: 2500000
+
+    # 战国人物卡与中秋活动召唤卷轴
+    sengoku_card_ishida_mitsunari: 50000
+    sengoku_card_mori_motonari: 50000
+    sengoku_card_otani_yoshitsugu: 50000
+    sengoku_card_sanada_masayuki: 50000
+    sengoku_card_sanada_yukimura: 50000
+    sengoku_card_takeda_shingen: 50000
+    sengoku_card_tokugawa_ieyasu: 50000
+    sengoku_card_toyotomi_hideyoshi: 50000
+    sengoku_card_uesugi_kenshin: 50000
+    sengoku_card_oda_nobunaga: 100000
+    jade_rabbit_summon_scroll: 300000
+    wu_gang_summon_scroll: 800000
+    chang_e_summon_scroll: 1500000
+
+visibility_delay:
+  # 挂单提交后随机延迟 3~15 分钟进入公开可见队列，防止大小号一秒精准对接。
+  enabled: true
+  min_seconds: 180
+  max_seconds: 900

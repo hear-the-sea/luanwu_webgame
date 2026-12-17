@@ -18,9 +18,13 @@ from battle.city_defense import build_city_defense_combatants
 from battle.execution import BattleOptions, execute_prepared_snapshot_battle, prepare_snapshot_battle_teams
 from battle.random_context import BattleRandomContext
 from gameplay.constants import PVPConstants
-from gameplay.models import BotProfile, Manor, MissionRun, PlayerTroop, RaidRun, ScoutRecord
+from gameplay.models import BotProfile, Manor, MissionRun, PlayerTroop, RaidRun, ResourceNodeOccupation, ScoutRecord
 from gameplay.services.battle_snapshots import build_guest_battle_snapshots, build_guest_snapshot_proxies
-from gameplay.services.expedition_limits import ACTIVE_RAID_STATUSES, ACTIVE_SCOUT_STATUSES
+from gameplay.services.expedition_limits import (
+    ACTIVE_RAID_STATUSES,
+    ACTIVE_RESOURCE_NODE_STATUSES,
+    ACTIVE_SCOUT_STATUSES,
+)
 from gameplay.services.raid.utils import can_attack_target, get_prestige_protection_range
 from gameplay.services.technology import build_player_battle_technology_payload, get_player_technologies
 from guests.guest_combat_stats import resolve_guest_combat_stats
@@ -278,6 +282,10 @@ def _active_expedition_counts_by_manor(manor_ids: list[int]) -> dict[int, int]:
     for manor_id in ScoutRecord.objects.filter(attacker_id__in=manor_ids, status__in=ACTIVE_SCOUT_STATUSES).values_list(
         "attacker_id", flat=True
     ):
+        counts[int(manor_id)] = counts.get(int(manor_id), 0) + 1
+    for manor_id in ResourceNodeOccupation.objects.filter(
+        manor_id__in=manor_ids, status__in=ACTIVE_RESOURCE_NODE_STATUSES
+    ).values_list("manor_id", flat=True):
         counts[int(manor_id)] = counts.get(int(manor_id), 0) + 1
     return counts
 

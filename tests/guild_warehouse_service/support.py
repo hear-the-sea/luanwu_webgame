@@ -1,10 +1,19 @@
 from __future__ import annotations
 
+from datetime import timedelta
+
 import pytest
+from django.utils import timezone
 
 from gameplay.models import InventoryItem, ItemTemplate
 from gameplay.services.manor.core import ensure_manor
 from guilds.models import Guild, GuildMember, GuildWarehouse
+
+
+def _make_exchange_eligible(member: GuildMember) -> GuildMember:
+    GuildMember.objects.filter(pk=member.pk).update(joined_at=timezone.now() - timedelta(hours=73))
+    member.refresh_from_db()
+    return member
 
 
 @pytest.fixture
@@ -12,7 +21,9 @@ def guild_member_with_warehouse_item(django_user_model):
     leader = django_user_model.objects.create_user(username="guild_wh_leader", password="pass123")
     ensure_manor(leader)
     guild = Guild.objects.create(name="仓库帮", founder=leader, is_active=True)
-    member = GuildMember.objects.create(guild=guild, user=leader, position="leader", current_contribution=100)
+    member = _make_exchange_eligible(
+        GuildMember.objects.create(guild=guild, user=leader, position="leader", current_contribution=100)
+    )
     ItemTemplate.objects.create(
         key="guild_wh_item",
         name="帮会仓库道具",
@@ -38,7 +49,9 @@ def guild_member_with_projected_resources(django_user_model):
         grain=4_000,
         gold_bar=3,
     )
-    member = GuildMember.objects.create(guild=guild, user=user, position="member", current_contribution=5_000)
+    member = _make_exchange_eligible(
+        GuildMember.objects.create(guild=guild, user=user, position="member", current_contribution=5_000)
+    )
     ItemTemplate.objects.update_or_create(
         key="gold_bar",
         defaults={
@@ -93,7 +106,9 @@ def guild_member_with_real_warehouse_resources(django_user_model):
         grain=0,
         gold_bar=0,
     )
-    member = GuildMember.objects.create(guild=guild, user=user, position="member", current_contribution=5_000)
+    member = _make_exchange_eligible(
+        GuildMember.objects.create(guild=guild, user=user, position="member", current_contribution=5_000)
+    )
     gold_bar_template, _created = ItemTemplate.objects.get_or_create(
         key="gold_bar",
         defaults={

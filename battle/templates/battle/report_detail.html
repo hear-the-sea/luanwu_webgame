@@ -249,6 +249,8 @@
                             <span>本场无额外掉落记录。</span>
                         {% elif season_guard_wave_cleared %}
                             <span>本波守军已被击退；贡献与损失按本场记录结算。</span>
+                        {% elif report.battle_type == 'wild_resource' %}
+                            <span>野外资源点争夺：双方门客与护院满状态开战且战后零折损，不产出经验果与装备回收；占领收益随驻守时长结算。</span>
                         {% elif report.winner == 'draw' or not report.winner %}
                             <span>本次交手不分胜负，无额外掉落记录。</span>
                         {% elif player_won %}

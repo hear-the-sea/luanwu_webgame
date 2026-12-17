@@ -20,7 +20,7 @@
 
     <!-- 事件 -->
     <section class="panel">
-        <div class="panel-header">=事件=</div>
+        <div class="panel-header">=事件={% if max_expeditions %} <span class="events-slot-usage" data-personal-expedition-usage>行动位 {{ active_expedition_count }} / {{ max_expeditions }}</span>{% endif %}</div>
         <table class="events-table events-table-flat">
             <thead>
                 <tr>
@@ -30,7 +30,7 @@
                 </tr>
             </thead>
             <tbody>
-                {% if active_march_order or active_runs or active_season_events or upgrading_buildings or upgrading_technologies or active_scouts or active_raids or incoming_raids or active_guild_mission or active_guild_pvp_run or incoming_guild_pvp_runs %}
+                {% if active_march_order or active_runs or active_season_events or active_resource_nodes or upgrading_buildings or upgrading_technologies or active_scouts or active_raids or incoming_raids or active_guild_mission or active_guild_pvp_run or incoming_guild_pvp_runs %}
 
                 {# 行军令限时加速 #}
                 {% if active_march_order %}
@@ -140,6 +140,60 @@
                         {% else %}
                         <span class="muted-text">返程中</span>
                         {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+
+                {# 野外资源点出征、增援、占领与返程 #}
+                {% for occ in active_resource_nodes %}
+                <tr data-resource-node-home-event="{{ occ.id }}" data-rn-status="{{ occ.status }}" data-rn-reinforcement="{% if occ.is_reinforcement %}1{% else %}0{% endif %}">
+                    <td>
+                        <strong>
+                            {{ occ.event_title }}{% if occ.has_hermit %} <span class="rn-home-badge">隐士现踪</span>{% endif %}
+                        </strong>
+                        <div class="muted-text">
+                            {% if occ.status == 'marching' and occ.is_reinforcement %}
+                            增援行军中 · {{ occ.guest_count }}将 / {{ occ.troop_count }}护院 · 抵达后并入主驻军
+                            {% elif occ.status == 'marching' %}
+                            出征行军中 · 矿池剩余 {{ occ.node_remaining_percent }}% · {{ occ.guest_count }}将 / {{ occ.troop_count }}护院
+                            {% elif occ.status == 'occupying' %}
+                            占领采集中 · 矿池剩余 {{ occ.node_remaining_percent }}% · 效率 {{ occ.multiplier_percent }}%（{{ occ.guest_count }}将 / {{ occ.troop_count }}护院）{% if occ.in_flight_guest_count %} · 在途增援 +{{ occ.in_flight_guest_count }}将{% endif %}{% if occ.incoming_count %} · <strong class="rn-home-alert">警报：{{ occ.incoming_count }}支敌军来袭{% if occ.earliest_incoming_at %}（<span class="countdown" data-countdown="{{ occ.earliest_incoming_at }}" data-format="zh" data-refresh="1" data-refresh-url="{% url 'gameplay:refresh_resource_node_activity_api' %}" data-refresh-method="post" title="预计敌军抵达{% if occ.earliest_incoming_at_display %} {{ occ.earliest_incoming_at_display }}{% endif %}">计算中</span>）{% endif %}！</strong>{% endif %}
+                            {% else %}
+                            {{ occ.status_display }} · {{ occ.guest_count }}将 / {{ occ.troop_count }}护院
+                            {% endif %}
+                        </div>
+                    </td>
+                    <td>
+                        {% if occ.next_state_at %}
+                        <small class="muted-text">{{ occ.deadline_label }}</small>
+                        <span class="countdown"
+                              data-countdown="{{ occ.next_state_at }}"
+                              data-format="zh"
+                              data-refresh="1"
+                              data-refresh-url="{% url 'gameplay:refresh_resource_node_activity_api' %}"
+                              data-refresh-method="post"
+                              title="{{ occ.deadline_label }}{% if occ.next_state_at_display %} {{ occ.next_state_at_display }}{% endif %}">计算中</span>
+                        {% else %}
+                        <span class="muted-text">{{ occ.status_display }}</span>
+                        {% endif %}
+                    </td>
+                    <td class="season-home-actions">
+                        {% if occ.can_retreat %}
+                        <button type="button"
+                                class="btn-secondary btn-sm"
+                                data-rn-home-action="retreat"
+                                data-action-url="{{ occ.retreat_url }}">撤退</button>
+                        {% elif occ.can_recall %}
+                        <button type="button"
+                                class="btn-secondary btn-sm"
+                                data-rn-home-action="recall"
+                                data-action-url="{{ occ.recall_url }}"
+                                data-confirm-flee="{% if occ.requires_flee_confirm %}1{% else %}0{% endif %}"
+                                data-keep-percent="{{ occ.early_recall_keep_percent|default_if_none:80 }}"
+                                data-robbery-percent="{{ occ.robbery_percent|default_if_none:70 }}"
+                                data-in-flight-guests="{{ occ.in_flight_guest_count|default:0 }}">{% if occ.requires_flee_confirm %}弃点撤军{% else %}召回{% endif %}</button>
+                        {% endif %}
+                        <a href="{{ occ.detail_url }}" class="btn-secondary btn-sm">查看</a>
                     </td>
                 </tr>
                 {% endfor %}

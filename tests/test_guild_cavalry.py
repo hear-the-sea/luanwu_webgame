@@ -38,6 +38,8 @@ def cavalry_world(django_user_model):
     manor = ensure_manor(user)
     guild = Guild.objects.create(name="铁骑帮", founder=user, silver=500000, grain=999999, is_active=True)
     member = GuildMember.objects.create(guild=guild, user=user, position="leader", current_contribution=10000)
+    GuildMember.objects.filter(pk=member.pk).update(joined_at=timezone.now() - timedelta(hours=73))
+    member.refresh_from_db()
     GuildTechnology.objects.create(guild=guild, tech_key="wolf_bloodthirsty_cavalry", level=1, max_level=1)
     GuildWarehouse.objects.create(guild=guild, item_key="grain", quantity=1000000, contribution_cost=1)
     template, _ = TroopTemplate.objects.get_or_create(key=CAVALRY_ITEM_KEY, defaults={"name": "嗜血铁骑"})
@@ -212,7 +214,8 @@ def test_technology_popup_training_and_warehouse_exchange_flow(cavalry_world, cl
     guild, member, manor, template = cavalry_world
     admin_user = django_user_model.objects.create_user(username="cavalry_admin")
     ensure_manor(admin_user)
-    GuildMember.objects.create(guild=guild, user=admin_user, position="admin", is_active=True)
+    admin_member = GuildMember.objects.create(guild=guild, user=admin_user, position="admin", is_active=True)
+    GuildMember.objects.filter(pk=admin_member.pk).update(joined_at=timezone.now() - timedelta(hours=73))
 
     client.force_login(member.user)
     response = client.get(reverse("guilds:warehouse"))

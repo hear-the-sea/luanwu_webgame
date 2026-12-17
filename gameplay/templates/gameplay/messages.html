@@ -390,7 +390,9 @@
                                             <span class="msg-badge msg-badge-claimed">已领</span>
                                         {% elif message.has_expired_guest_return %}
                                             <span class="msg-badge msg-badge-attach">已过期</span>
-                                        {% else %}
+                                        {% elif message.has_expired_hermit_guest and not message.has_claimable_attachments %}
+                                            <span class="msg-badge msg-badge-attach">已过期</span>
+                                        {% elif message.has_claimable_attachments %}
                                             <button type="button" class="msg-claim-btn js-claim-attachment" data-claim-url="{% url 'gameplay:claim_attachment' message.id %}">领取</button>
                                         {% endif %}
                                     {% endif %}

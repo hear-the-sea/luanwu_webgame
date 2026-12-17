@@ -271,6 +271,12 @@ def test_create_guild_preserves_blueprint_claims_across_recreation(django_user_m
     claim = GuildBlueprintRewardClaim.objects.create(member=member_a, blueprint_key="bp_test", rarity="blue")
 
     guild_service.disband_guild(guild_a, user)
+    from guilds import constants as guild_constants
+    from guilds.models import GuildMembershipHistory
+
+    GuildMembershipHistory.objects.filter(user=user).update(
+        left_at=timezone.now() - timedelta(seconds=guild_constants.GUILD_REJOIN_COOLDOWN_SECONDS + 60)
+    )
     guild_b = guild_service.create_guild(user, "留存测试帮B")
     assert guild_b.is_active is True
     assert GuildBlueprintRewardClaim.objects.filter(pk=claim.pk).exists()
@@ -319,6 +325,12 @@ def test_weekly_boss_daily_limit_cannot_be_bypassed_by_switching_guilds(django_u
         )
 
     member_service.leave_guild(member_a)
+    from guilds import constants as guild_constants
+    from guilds.models import GuildMembershipHistory
+
+    GuildMembershipHistory.objects.filter(user=hopper).update(
+        left_at=timezone.now() - timedelta(seconds=guild_constants.GUILD_REJOIN_COOLDOWN_SECONDS + 60)
+    )
     app_b = member_service.apply_to_guild(hopper, guild_b, "")
     member_service.approve_application(app_b, leader_b)
     member_b = GuildMember.objects.get(user=hopper)
@@ -388,6 +400,7 @@ def test_market_purchase_tax_uses_ceiling_to_prevent_micro_purchase_evasion(monk
             quantity=10,
             unit_price=unit_price,
             total_price=unit_price * 10,
+            item_template_id=10,
             item_template=SimpleNamespace(key="copper_ore", name="铜矿"),
             save=MagicMock(),
         )
@@ -414,6 +427,9 @@ def test_market_purchase_tax_uses_ceiling_to_prevent_micro_purchase_evasion(monk
         monkeypatch.setattr("trade.services.market_service.grant_market_item_locked", lambda *_a, **_k: None)
         monkeypatch.setattr("trade.services.market_service._send_purchase_notifications", lambda **_k: (True, True))
         monkeypatch.setattr("trade.services.market_service._schedule_market_stats_cache_invalidation", lambda: None)
+        monkeypatch.setattr(
+            "trade.services.market_service._schedule_market_price_bounds_cache_invalidation", lambda _tpl_id: None
+        )
 
         market_service.purchase_listing(buyer, 1, quantity=1)
 
@@ -527,23 +543,30 @@ def test_guild_exit_kick_disband_and_recreate_clear_contribution_and_donations_b
     assert kicked_member.current_contribution == 0
     assert kicked_member.total_contribution == 0
     assert kicked_member.weekly_contribution == 0
-    assert kicked_member.daily_donation_silver == 0
-    assert kicked_member.daily_donation_grain == 0
-    assert kicked_member.daily_donation_gold_bar == 0
+    assert kicked_member.daily_donation_silver == 800
+    assert kicked_member.daily_donation_grain == 900
+    assert kicked_member.daily_donation_gold_bar == 2
     assert kicked_member.daily_exchange_count == 4
 
     guild_service.disband_guild(guild, leader)
     leader_member.refresh_from_db()
     assert leader_member.is_active is False
     assert leader_member.current_contribution == 0
-    assert leader_member.daily_donation_silver == 0
+    assert leader_member.daily_donation_silver == 1000
     assert leader_member.daily_exchange_count == 3
 
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    from guilds.models import GuildMembershipHistory
+
+    GuildMembershipHistory.objects.filter(user=leader).update(left_at=timezone.now() - timedelta(hours=25))
     guild_service.create_guild(leader, "清零规则帮B")
     leader_member.refresh_from_db()
     assert leader_member.is_active is True
     assert leader_member.current_contribution == 0
-    assert leader_member.daily_donation_gold_bar == 0
+    assert leader_member.daily_donation_gold_bar == 5
     assert leader_member.daily_exchange_count == 3
 
 
@@ -854,7 +877,7 @@ def test_second_pass_audit_fixes_battle_retreat_guild_admin_images_and_cursor(dj
     )
     assert _attach_report_to_mission_run(run.pk, late_report.pk) is None
 
-    # 3) 退帮重置包含 weekly_reset_at，且护院今日捐献在重入后归零
+    # 3) 退帮重置包含 weekly_reset_at，且护院今日捐献跨帮保留不重置
     reset_updates = member_service.build_member_exit_reset_updates(today=timezone.localdate())
     assert reset_updates["weekly_reset_at"] == timezone.localdate()
     gold_tpl, _ = ItemTemplate.objects.get_or_create(
@@ -872,9 +895,12 @@ def test_second_pass_audit_fixes_battle_retreat_guild_admin_images_and_cursor(dj
         donated_at=timezone.now() - timedelta(minutes=5),
     )
     guild_service.disband_guild(guild_1, user)
+    from guilds.models import GuildMembershipHistory
+
+    GuildMembershipHistory.objects.filter(user=user).update(left_at=timezone.now() - timedelta(hours=25))
     guild_service.create_guild(user, "护院清零帮B")
     member_row.refresh_from_db()
-    assert get_today_troop_contribution(member_row) == 0
+    assert get_today_troop_contribution(member_row) > 0
 
     # 4) Admin 写入校验：重复 RECRUITING 赛事触发 ValidationError 而非未捕获 500
     ArenaTournament.objects.create(status=ArenaTournament.Status.RECRUITING)

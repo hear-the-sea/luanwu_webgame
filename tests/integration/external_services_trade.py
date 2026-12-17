@@ -29,17 +29,24 @@ def test_integration_market_purchase_flow(require_env_services, django_user_mode
     buyer_user = django_user_model.objects.create_user(
         username=f"intg_buyer_{uuid.uuid4().hex[:8]}", password="pass123"
     )
+    eligible_joined = timezone.now() - timedelta(days=4)
+    seller_user.date_joined = eligible_joined
+    buyer_user.date_joined = eligible_joined
+    seller_user.save(update_fields=["date_joined"])
+    buyer_user.save(update_fields=["date_joined"])
     seller = ensure_manor(seller_user)
     buyer = ensure_manor(buyer_user)
 
     seller.silver = 100000
     seller.silver_capacity = 300000
     seller.prestige = MARKET_MIN_PRESTIGE
+    seller.prestige_silver_spent = MARKET_MIN_PRESTIGE * 1000
     buyer.silver = 200000
     buyer.silver_capacity = 300000
     buyer.prestige = MARKET_MIN_PRESTIGE
-    seller.save(update_fields=["silver", "silver_capacity", "prestige"])
-    buyer.save(update_fields=["silver", "silver_capacity", "prestige"])
+    buyer.prestige_silver_spent = MARKET_MIN_PRESTIGE * 1000
+    seller.save(update_fields=["silver", "silver_capacity", "prestige", "prestige_silver_spent"])
+    buyer.save(update_fields=["silver", "silver_capacity", "prestige", "prestige_silver_spent"])
 
     item_key = f"intg_market_item_{uuid.uuid4().hex[:8]}"
     template = ItemTemplate.objects.create(
@@ -58,6 +65,7 @@ def test_integration_market_purchase_flow(require_env_services, django_user_mode
     )
 
     listing = create_listing(seller, item_key, quantity=2, unit_price=3000, duration=7200)
+    MarketListing.objects.filter(pk=listing.pk).update(visible_at=timezone.now() - timedelta(seconds=1))
     transaction_record = purchase_listing(buyer, listing.id)
 
     listing.refresh_from_db()
@@ -78,13 +86,18 @@ def test_integration_grain_cancel_and_shop_sale_keep_lock_order_and_balances(req
         username=f"intg_grain_lock_{uuid.uuid4().hex[:8]}",
         password="pass123",
     )
+    user.date_joined = timezone.now() - timedelta(days=4)
+    user.save(update_fields=["date_joined"])
     manor = ensure_manor(user)
     manor.grain = 20
     manor.silver = 100000
     manor.silver_capacity = 300000
     manor.prestige = MARKET_MIN_PRESTIGE
+    manor.prestige_silver_spent = MARKET_MIN_PRESTIGE * 1000
     manor.resource_updated_at = timezone.now()
-    manor.save(update_fields=["grain", "silver", "silver_capacity", "prestige", "resource_updated_at"])
+    manor.save(
+        update_fields=["grain", "silver", "silver_capacity", "prestige", "prestige_silver_spent", "resource_updated_at"]
+    )
     grain_template, _ = ItemTemplate.objects.get_or_create(
         key="grain",
         defaults={
@@ -103,7 +116,7 @@ def test_integration_grain_cancel_and_shop_sale_keep_lock_order_and_balances(req
         storage_location=InventoryItem.StorageLocation.WAREHOUSE,
         defaults={"quantity": 20},
     )
-    listing = create_listing(manor, "grain", quantity=5, unit_price=1000, duration=7200)
+    listing = create_listing(manor, "grain", quantity=5, unit_price=2, duration=7200)
     start = Barrier(2)
 
     def _cancel() -> None:
@@ -147,9 +160,12 @@ def test_integration_auction_bid_and_settlement_flow(require_env_services, djang
         username=f"intg_bidder_{uuid.uuid4().hex[:8]}",
         password="pass123",
     )
+    bidder_user.date_joined = timezone.now() - timedelta(days=4)
+    bidder_user.save(update_fields=["date_joined"])
     bidder = ensure_manor(bidder_user)
     bidder.prestige = AUCTION_MIN_PRESTIGE
-    bidder.save(update_fields=["prestige"])
+    bidder.prestige_silver_spent = AUCTION_MIN_PRESTIGE * 1000
+    bidder.save(update_fields=["prestige", "prestige_silver_spent"])
 
     gold_bar_tpl, _ = ItemTemplate.objects.get_or_create(
         key="gold_bar",

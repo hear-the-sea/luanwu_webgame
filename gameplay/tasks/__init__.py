@@ -73,6 +73,16 @@ from gameplay.tasks.pvp import (
 # Recruitment
 from gameplay.tasks.recruitment import complete_troop_recruitment, scan_troop_recruitments
 
+# Map resource nodes
+from gameplay.tasks.resource_nodes import (
+    complete_resource_node_occupation_task,
+    finalize_resource_node_return_task,
+    process_resource_node_arrival_task,
+    recalculate_resource_node_occupation_task,
+    scan_resource_node_activities_task,
+    sync_map_resource_nodes_task,
+)
+
 # Resources
 from gameplay.tasks.resources import sync_resource_production_task
 from gameplay.tasks.season import advance_season_expedition_task, settle_seasons_task
@@ -161,6 +171,13 @@ __all__ = [
     "process_raid_battle_task",
     "complete_raid_task",
     "scan_raid_runs",
+    # Map resource nodes
+    "process_resource_node_arrival_task",
+    "complete_resource_node_occupation_task",
+    "recalculate_resource_node_occupation_task",
+    "finalize_resource_node_return_task",
+    "scan_resource_node_activities_task",
+    "sync_map_resource_nodes_task",
     # Maintenance
     "cleanup_old_data_task",
     "decay_prisoner_loyalty_task",

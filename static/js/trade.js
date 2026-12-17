@@ -441,16 +441,29 @@
     const itemKey = trigger.dataset.itemKey || "";
     const itemName = trigger.dataset.itemName || "";
     const available = tradeCore.parseInteger(trigger.dataset.available, 0);
-    const referencePrice = Math.max(0, tradeCore.parseInteger(trigger.dataset.minPrice, 0));
-    const minPrice = Math.max(1, referencePrice);
+    const minPriceRaw = Math.max(0, tradeCore.parseInteger(trigger.dataset.minPrice, 0));
+    const hasExplicitRef = trigger.dataset.refPrice !== undefined && trigger.dataset.refPrice !== "";
+    const referencePrice = hasExplicitRef
+      ? Math.max(0, tradeCore.parseInteger(trigger.dataset.refPrice, minPriceRaw))
+      : minPriceRaw;
+    const minPrice = Math.max(1, minPriceRaw);
+    const maxPriceRaw = tradeCore.parseInteger(trigger.dataset.maxPrice, 10000000);
+    const maxPrice = Math.max(minPrice, Math.min(10000000, maxPriceRaw > 0 ? maxPriceRaw : 10000000));
+    const defaultUnitPrice = Math.min(maxPrice, Math.max(minPrice, referencePrice > 0 ? referencePrice : minPrice));
     const rarity = trigger.dataset.rarity || "gray";
     const imageUrl = trigger.dataset.imageUrl || "";
+    const priceRangeElement = root.querySelector("#modal-price-range");
 
     itemKeyElement.value = itemKey;
     itemNameElement.textContent = itemName;
     itemNameElement.className = `tw-item-name rarity-text-${rarity}`;
     availableElement.textContent = String(available);
     minPriceElement.textContent = referencePrice.toLocaleString();
+    if (priceRangeElement) {
+      const delayEnabled = priceRangeElement.dataset?.visibilityDelayEnabled !== "0";
+      const delaySuffix = delayEnabled ? "（上架后将随机延迟公开）" : "";
+      priceRangeElement.textContent = `允许定价区间：${minPrice.toLocaleString()} ~ ${maxPrice.toLocaleString()} 银两${delaySuffix}`;
+    }
 
     itemIconElement.className = `tw-item-icon rarity-${rarity}`;
     itemIconElement.replaceChildren();
@@ -473,8 +486,9 @@
 
     quantityInput.value = "1";
     quantityInput.max = String(available);
-    unitPriceInput.value = String(minPrice);
+    unitPriceInput.value = String(defaultUnitPrice);
     unitPriceInput.min = String(minPrice);
+    unitPriceInput.max = String(maxPrice);
 
     const defaultDuration = root.dataset.defaultMarketDuration || DEFAULT_MARKET_DURATION;
     const durationRadios = Array.from(root.querySelectorAll('input[name="duration"]'));

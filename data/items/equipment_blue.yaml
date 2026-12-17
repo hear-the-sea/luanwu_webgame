@@ -158,7 +158,7 @@ items:
     subcategory: equip_helmet
     rarity: blue
     tradeable: true
-    price: 5000
+    price: 6000
     storage_space: 100
     image: equip_xiaoweitoukui.png
     effect_payload:
@@ -211,7 +211,7 @@ items:
     subcategory: equip_helmet
     rarity: blue
     tradeable: true
-    price: 6000
+    price: 6500
     storage_space: 100
     image: equip_xuantiekui.png
     effect_payload:
@@ -228,7 +228,7 @@ items:
     subcategory: equip_helmet
     rarity: blue
     tradeable: true
-    price: 5500
+    price: 6200
     storage_space: 100
     image: equip_qinglongkui.png
     effect_payload:
@@ -271,7 +271,7 @@ items:
     subcategory: equip_helmet
     rarity: blue
     tradeable: true
-    price: 5800
+    price: 6500
     storage_space: 100
     image: equip_langyakui.png
     effect_payload:
@@ -289,7 +289,7 @@ items:
     subcategory: equip_helmet
     rarity: blue
     tradeable: true
-    price: 5600
+    price: 6200
     storage_space: 100
     image: equip_feiyukui.png
     effect_payload:
@@ -323,7 +323,7 @@ items:
     subcategory: equip_armor
     rarity: blue
     tradeable: true
-    price: 6000
+    price: 6500
     storage_space: 100
     image: equip_xiaoweikaijia.png
     effect_payload:
@@ -376,7 +376,7 @@ items:
     subcategory: equip_armor
     rarity: blue
     tradeable: true
-    price: 6500
+    price: 7200
     storage_space: 100
     image: equip_qinglongjia.png
     effect_payload:
@@ -472,7 +472,7 @@ items:
     subcategory: equip_shoes
     rarity: blue
     tradeable: true
-    price: 5000
+    price: 5800
     storage_space: 100
     image: equip_xiaoweichangxue.png
     effect_payload:
@@ -527,7 +527,7 @@ items:
     subcategory: equip_shoes
     rarity: blue
     tradeable: true
-    price: 5500
+    price: 6000
     storage_space: 100
     image: equip_qinglongxue.png
     effect_payload:
@@ -578,7 +578,7 @@ items:
     effect_payload:
       hp: 140
       defense: 5
-      force: 6
+      intellect: 6
       agility: 22
       required_level: 25
 
@@ -809,7 +809,7 @@ items:
     image: hanyuejian.png
     effect_payload:
       defense: 7
-      force: 30
+      intellect: 30
       agility: 14
       required_level: 35
 
@@ -841,7 +841,7 @@ items:
     storage_space: 100
     image: equip_duanhunbian.png
     effect_payload:
-      force: 29
+      intellect: 29
       agility: 15
       luck: 10
       required_level: 35
@@ -910,8 +910,9 @@ items:
     effect_payload:
       hp: 160
       defense: 4
-      force: 34
-      intellect: 17
+      force: 8
+      intellect: 34
+      luck: 6
       required_level: 40
 
   - key: equip_longwenyupei
@@ -1152,9 +1153,9 @@ items:
     image: equip_jixiemao.png
     effect_payload:
       hp: 340
-      intellect: 9
+      intellect: 15
       agility: 9
-      force: 15
+      force: 9
       troop_stat_bonus:
         gong:
           hp_pct: 0.01
@@ -1173,7 +1174,7 @@ items:
     image: equip_jiguanchuniao.png
     effect_payload:
       hp: 340
-      force: 13
+      intellect: 13
       agility: 14
       troop_stat_bonus:
         gong:
@@ -1349,7 +1350,7 @@ items:
     effect_payload:
       hp: 210
       defense: 5
-      force: 8
+      intellect: 8
       agility: 24
       required_level: 40
 

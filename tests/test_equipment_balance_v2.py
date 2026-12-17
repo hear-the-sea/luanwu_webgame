@@ -38,6 +38,7 @@ def test_static_config_matches_immutable_approved_snapshot():
     jiguanxiong_351 = importlib.import_module("gameplay.migrations.0351_jiguanxiong_purple_and_biwu_ticket")
     qiannv_361 = importlib.import_module("gameplay.migrations.0361_qiannv_chixiajian_archetype_tuning")
     jiguanniu_370 = importlib.import_module("gameplay.migrations.0370_jiufeng_jiguanniu_device_and_blueprint")
+    literary_rebalance_382 = importlib.import_module("gameplay.migrations.0382_rebalance_literary_equipment")
     feature_equipment = {
         key: item["effect_payload"]
         for migration in (chiyou, zhaoyun)
@@ -74,6 +75,8 @@ def test_static_config_matches_immutable_approved_snapshot():
     expected.update(jiguanxiong_351.EQUIPMENT_PAYLOADS)
     expected.update(qiannv_361.EQUIPMENT_PAYLOADS)
     expected.update(jiguanniu_370.EQUIPMENT_PAYLOADS)
+    for key, new_stats in literary_rebalance_382.EQUIPMENT_STAT_UPDATES.items():
+        expected[key] = literary_rebalance_382.merge_stat_payload(expected[key], new_stats)
     assert len(equipment) == 285
     assert equipment == expected
 
@@ -1660,3 +1663,128 @@ def test_0338_shop_equipment_tier_downgrade_reconciles_worn_items_and_enforces_t
     downgrade_338.apply_shop_equipment_tier_downgrade(apps, SimpleNamespace(connection=connection))
     guest.refresh_from_db()
     assert guest.current_hp == 10
+
+
+@pytest.mark.django_db
+def test_literary_equipment_rebalance_0382_updates_base_affix_and_worn_guests(django_user_model):
+    from django.apps import apps
+    from django.db import connection
+
+    from gameplay.models import ItemTemplate
+    from gameplay.services.equipment_affixes import build_equipment_affix_payload, equipment_affix_key
+    from guests.guest_rules import compute_guest_max_hp
+    from guests.models import GearItem, GearTemplate
+    from guests.services.equipment_stats import apply_template_stats_to_guest
+    from tests.test_equipment_template_sync import _create_guest
+
+    rebalance_382 = importlib.import_module("gameplay.migrations.0382_rebalance_literary_equipment")
+    assert len(rebalance_382.EQUIPMENT_STAT_UPDATES) == 28
+
+    manor, guest = _create_guest(django_user_model, "literary_rebalance_0382")
+    guest.level = 80
+    guest.save(update_fields=["level"])
+    naked = {field: getattr(guest, field) for field in set(rebalance_382.STAT_FIELDS.values())}
+
+    old_ruanweijia = {"hp": 600, "defense": 43, "force": 10, "agility": 10, "required_level": 80}
+    old_jixiemao = {
+        "hp": 340,
+        "force": 15,
+        "intellect": 9,
+        "agility": 9,
+        "troop_stat_bonus": {"gong": {"hp_pct": 0.01}},
+        "required_level": 30,
+    }
+    ruan_base, _ = ItemTemplate.objects.update_or_create(
+        key="equip_ruanweijia",
+        defaults={
+            "name": "软猬甲",
+            "effect_type": "equip_armor",
+            "rarity": "orange",
+            "effect_payload": dict(old_ruanweijia),
+        },
+    )
+    jixie_base, _ = ItemTemplate.objects.update_or_create(
+        key="equip_jixiemao",
+        defaults={
+            "name": "机械猫",
+            "effect_type": "equip_device",
+            "rarity": "blue",
+            "effect_payload": dict(old_jixiemao),
+        },
+    )
+    affix_key = equipment_affix_key("equip_ruanweijia", "intellect")
+    old_affix_payload = build_equipment_affix_payload(ruan_base, "intellect")
+    assert old_affix_payload is not None
+    ruan_affix, _ = ItemTemplate.objects.update_or_create(
+        key=affix_key,
+        defaults={
+            "name": "智力之软猬甲",
+            "effect_type": "equip_armor",
+            "rarity": "orange",
+            "effect_payload": dict(old_affix_payload),
+        },
+    )
+    ruan_affix_gear, _ = GearTemplate.objects.update_or_create(
+        key=affix_key,
+        defaults={
+            "name": "智力之软猬甲",
+            "slot": "armor",
+            "rarity": "orange",
+            "base_key": "equip_ruanweijia",
+            "base_name": "软猬甲",
+            "extra_stats": {s: old_affix_payload[s] for s in rebalance_382.STAT_FIELDS if s in old_affix_payload},
+        },
+    )
+    jixie_gear, _ = GearTemplate.objects.update_or_create(
+        key="equip_jixiemao",
+        defaults={
+            "name": "机械猫",
+            "slot": "device",
+            "rarity": "blue",
+            "base_key": "equip_jixiemao",
+            "base_name": "机械猫",
+            "extra_stats": {s: old_jixiemao[s] for s in rebalance_382.STAT_FIELDS if s in old_jixiemao},
+        },
+    )
+    for tpl in (ruan_affix_gear, jixie_gear):
+        GearItem.objects.create(manor=manor, guest=guest, template=tpl)
+        updates: set[str] = set()
+        apply_template_stats_to_guest(guest, tpl, 1, updates)
+        guest.current_hp = compute_guest_max_hp(guest)
+        updates.add("current_hp")
+        guest.save(update_fields=list(updates))
+
+    # 连续执行两次验证幂等性。
+    rebalance_382.apply_literary_equipment_rebalance(apps, SimpleNamespace(connection=connection))
+    rebalance_382.apply_literary_equipment_rebalance(apps, SimpleNamespace(connection=connection))
+
+    ruan_base.refresh_from_db()
+    ruan_affix.refresh_from_db()
+    ruan_affix_gear.refresh_from_db()
+    jixie_base.refresh_from_db()
+    jixie_gear.refresh_from_db()
+    guest.refresh_from_db()
+
+    assert ruan_base.effect_payload == {
+        "hp": 600,
+        "defense": 43,
+        "intellect": 20,
+        "agility": 10,
+        "required_level": 80,
+    }
+    expected_affix = build_equipment_affix_payload(ruan_base, "intellect")
+    assert expected_affix is not None
+    assert ruan_affix.effect_payload == expected_affix
+    assert ruan_affix_gear.extra_stats == {
+        s: expected_affix[s] for s in rebalance_382.STAT_FIELDS if s in expected_affix
+    }
+    assert jixie_base.effect_payload["troop_stat_bonus"] == {"gong": {"hp_pct": 0.01}}
+    assert jixie_gear.extra_stats == {"hp": 340, "force": 9, "intellect": 15, "agility": 9}
+
+    for field, bare in naked.items():
+        expected = bare
+        for tpl in (ruan_affix_gear, jixie_gear):
+            for stat, target in rebalance_382.STAT_FIELDS.items():
+                if target == field:
+                    expected += tpl.extra_stats.get(stat, 0)
+        assert getattr(guest, field) == expected, field

@@ -175,6 +175,22 @@ def get_warehouse_items(
         else 0
     )
     pending_by_item = {req.item_key: req for req in pending_requests}
+    import guilds.constants as guild_constants
+    from guilds.services.membership_history import format_wait_duration, get_member_tenure_remaining_seconds
+
+    tenure_wait_seconds = (
+        get_member_tenure_remaining_seconds(
+            member,
+            min_seconds=guild_constants.GUILD_WAREHOUSE_EXCHANGE_MIN_MEMBERSHIP_SECONDS,
+        )
+        if member is not None
+        else 0
+    )
+    tenure_min_label = format_wait_duration(guild_constants.GUILD_WAREHOUSE_EXCHANGE_MIN_MEMBERSHIP_SECONDS)
+    tenure_wait_label = format_wait_duration(tenure_wait_seconds) if tenure_wait_seconds > 0 else ""
+    tenure_disabled_reason = (
+        f"加入帮会满{tenure_min_label}后才可兑换（还需等待{tenure_wait_label}）" if tenure_wait_seconds > 0 else ""
+    )
     if member is not None and limited_item_keys:
         week_start_at = _get_current_week_start_at()
         limited_set = set(limited_item_keys)
@@ -295,6 +311,9 @@ def get_warehouse_items(
         if pending_req is not None:
             item.can_exchange = False
             item.exchange_disabled_reason = "已提交领用申请，等待审批"
+        elif item.is_usable and tenure_wait_seconds > 0:
+            item.can_exchange = False
+            item.exchange_disabled_reason = tenure_disabled_reason
 
     return {
         "items": page_items,
@@ -307,6 +326,9 @@ def get_warehouse_items(
         "next_page": page_obj.next_page_number() if page_obj.has_next() else None,
         "reserved_contribution": reserved_contribution,
         "available_contribution": available_contribution,
+        "warehouse_exchange_wait_seconds": tenure_wait_seconds,
+        "warehouse_exchange_tenure_label": tenure_min_label,
+        "warehouse_exchange_wait_label": tenure_wait_label,
     }
 
 

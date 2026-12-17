@@ -99,6 +99,12 @@ DEFAULT_GUILD_RULES: dict[str, Any] = {
     "warehouse": {
         "daily_exchange_limit": 10,
     },
+    "membership": {
+        "rejoin_cooldown_seconds": 24 * 3600,
+        "warehouse_exchange_min_membership_seconds": 72 * 3600,
+        "personal_mission_min_membership_seconds": 24 * 3600,
+        "personal_mission_guild_weekly_limit": 60,
+    },
     "cavalry_recruitment": {
         "silver_per_unit": 2000,
         "grain_per_unit": 8000,
@@ -218,6 +224,7 @@ def normalize_guild_rules(raw: Any) -> dict[str, Any]:
         "contribution": ensure_mapping(root.get("contribution"), logger=logger, context="guild rules.contribution"),
         "technology": ensure_mapping(root.get("technology"), logger=logger, context="guild rules.technology"),
         "warehouse": ensure_mapping(root.get("warehouse"), logger=logger, context="guild rules.warehouse"),
+        "membership": ensure_mapping(root.get("membership"), logger=logger, context="guild rules.membership"),
         "cavalry_recruitment": ensure_mapping(
             root.get("cavalry_recruitment"), logger=logger, context="guild rules.cavalry_recruitment"
         ),
@@ -321,6 +328,28 @@ def normalize_guild_rules(raw: Any) -> dict[str, Any]:
             "daily_exchange_limit": _to_positive_int(
                 config["warehouse"].get("daily_exchange_limit"),
                 DEFAULT_GUILD_RULES["warehouse"]["daily_exchange_limit"],
+                minimum=0,
+            ),
+        },
+        "membership": {
+            "rejoin_cooldown_seconds": _to_positive_int(
+                config["membership"].get("rejoin_cooldown_seconds"),
+                DEFAULT_GUILD_RULES["membership"]["rejoin_cooldown_seconds"],
+                minimum=0,
+            ),
+            "warehouse_exchange_min_membership_seconds": _to_positive_int(
+                config["membership"].get("warehouse_exchange_min_membership_seconds"),
+                DEFAULT_GUILD_RULES["membership"]["warehouse_exchange_min_membership_seconds"],
+                minimum=0,
+            ),
+            "personal_mission_min_membership_seconds": _to_positive_int(
+                config["membership"].get("personal_mission_min_membership_seconds"),
+                DEFAULT_GUILD_RULES["membership"]["personal_mission_min_membership_seconds"],
+                minimum=0,
+            ),
+            "personal_mission_guild_weekly_limit": _to_positive_int(
+                config["membership"].get("personal_mission_guild_weekly_limit"),
+                DEFAULT_GUILD_RULES["membership"]["personal_mission_guild_weekly_limit"],
                 minimum=0,
             ),
         },
@@ -457,6 +486,8 @@ def refresh_guild_constants() -> None:
     global TECH_UPGRADE_COSTS, TECH_UPGRADE_COST_CURVES, TECH_UPGRADE_COST_CURVE_BY_TECH
     global TECH_UPGRADE_COST_OVERRIDES, TECH_PRODUCTION_UPKEEP, TECH_NAMES, TECH_DESCRIPTIONS
     global DAILY_EXCHANGE_LIMIT
+    global GUILD_REJOIN_COOLDOWN_SECONDS, GUILD_WAREHOUSE_EXCHANGE_MIN_MEMBERSHIP_SECONDS
+    global GUILD_PERSONAL_MISSION_MIN_MEMBERSHIP_SECONDS, GUILD_PERSONAL_MISSION_GUILD_WEEKLY_LIMIT
     global GUILD_HERO_POOL_SLOT_LIMIT, GUILD_BATTLE_LINEUP_LIMIT, GUILD_DISPATCH_GUEST_BASE_LIMIT
     global GUILD_HERO_POOL_REPLACE_COOLDOWN_SECONDS
     global GUILD_PVP_RULES
@@ -491,6 +522,14 @@ def refresh_guild_constants() -> None:
     TECH_DESCRIPTIONS = _GUILD_RULES["technology"]["descriptions"]
 
     DAILY_EXCHANGE_LIMIT = _GUILD_RULES["warehouse"]["daily_exchange_limit"]
+    GUILD_REJOIN_COOLDOWN_SECONDS = _GUILD_RULES["membership"]["rejoin_cooldown_seconds"]
+    GUILD_WAREHOUSE_EXCHANGE_MIN_MEMBERSHIP_SECONDS = _GUILD_RULES["membership"][
+        "warehouse_exchange_min_membership_seconds"
+    ]
+    GUILD_PERSONAL_MISSION_MIN_MEMBERSHIP_SECONDS = _GUILD_RULES["membership"][
+        "personal_mission_min_membership_seconds"
+    ]
+    GUILD_PERSONAL_MISSION_GUILD_WEEKLY_LIMIT = _GUILD_RULES["membership"]["personal_mission_guild_weekly_limit"]
 
     GUILD_HERO_POOL_SLOT_LIMIT = _GUILD_RULES["hero_pool"]["slot_limit"]
     GUILD_BATTLE_LINEUP_LIMIT = _GUILD_RULES["hero_pool"]["battle_lineup_limit"]
@@ -544,6 +583,14 @@ TECH_DESCRIPTIONS = _GUILD_RULES["technology"]["descriptions"]
 
 # ============ 帮会仓库 ============
 DAILY_EXCHANGE_LIMIT = _GUILD_RULES["warehouse"]["daily_exchange_limit"]
+
+# ============ 帮会成员冷却与观察期 ============
+GUILD_REJOIN_COOLDOWN_SECONDS = _GUILD_RULES["membership"]["rejoin_cooldown_seconds"]
+GUILD_WAREHOUSE_EXCHANGE_MIN_MEMBERSHIP_SECONDS = _GUILD_RULES["membership"][
+    "warehouse_exchange_min_membership_seconds"
+]
+GUILD_PERSONAL_MISSION_MIN_MEMBERSHIP_SECONDS = _GUILD_RULES["membership"]["personal_mission_min_membership_seconds"]
+GUILD_PERSONAL_MISSION_GUILD_WEEKLY_LIMIT = _GUILD_RULES["membership"]["personal_mission_guild_weekly_limit"]
 
 # ============ 帮会门客池 ============
 GUILD_HERO_POOL_SLOT_LIMIT = _GUILD_RULES["hero_pool"]["slot_limit"]

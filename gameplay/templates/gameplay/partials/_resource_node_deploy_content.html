@@ -1,0 +1,272 @@
+<div class="tw-rn-deploy-shell{% if is_modal %} is-modal{% endif %}" data-rn-deploy-root>
+    <section class="tw-panel tw-rn-deploy-intel" aria-labelledby="resource-target-heading">
+        <div class="tw-rn-deploy-intel-top">
+            <div class="tw-rn-deploy-title-block">
+                <div class="tw-rn-deploy-title-row">
+                    <span class="tw-rn-tier-badge tw-rn-tier-{{ node.tier }}">{{ node.tier }}级</span>
+                    <strong class="tw-rn-deploy-target-name" id="resource-target-heading">{{ node.name }}</strong>
+                    {% if is_reinforcement %}
+                    <span class="tw-rn-status-badge is-self">增援己方</span>
+                    {% elif is_robbery_target %}
+                    <span class="tw-rn-status-badge is-occupied">抢夺目标</span>
+                    {% else %}
+                    <span class="tw-rn-status-badge is-open">无主点位</span>
+                    {% endif %}
+                    {% if node_is_active_hermit %}
+                    <span class="tw-rn-hermit-badge">隐士现踪</span>
+                    {% endif %}
+                </div>
+                <p class="tw-rn-deploy-subline">
+                    {{ node_region_display }} ({{ node.coordinate_x }}, {{ node.coordinate_y }})
+                    {% if node.description %} · {{ node.description }}{% endif %}
+                </p>
+            </div>
+            <div class="tw-rn-deploy-quick-meta">
+                <span class="tw-rn-meta-pill">行军 {{ travel_minutes }} 分钟</span>
+                <span class="tw-rn-meta-pill">消耗 {{ action_points_cost }} 行动力</span>
+                {% if max_expeditions %}
+                <span class="tw-rn-meta-pill">行动位 {{ active_expedition_count }} / {{ max_expeditions }}</span>
+                {% endif %}
+                <span class="tw-rn-meta-pill is-highlight">矿池剩余 {{ remaining_percent }}%</span>
+            </div>
+        </div>
+
+        <div class="tw-rn-deploy-status-grid">
+            <div class="tw-rn-deploy-info-box">
+                <span class="tw-rn-deploy-info-label">{% if is_reinforcement %}当前驻守与增援编额{% elif is_robbery_target %}当前占领者{% else %}驻守守军{% endif %}</span>
+                <div class="tw-rn-deploy-info-value">
+                    {% if is_reinforcement %}
+                    <strong>已驻守 {{ occupied_guest_count }}将 / {{ occupied_troop_count }}护院</strong>{% if in_flight_guest_count %} · 在途增援 {{ in_flight_guest_count }}将{% endif %} · 悠嘻宝塔上限 {{ tower_max_squad_size }}人（可增援 {{ max_squad_size }}人）
+                    {% elif is_robbery_target %}
+                    <strong>{{ current_owner_name }}</strong>{% if current_owner_guild %} <span class="tw-rn-guild-tag">[{{ current_owner_guild }}]</span>{% endif %}
+                    {% else %}
+                    <strong>{{ garrison_label }}</strong>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="tw-rn-deploy-info-box">
+                <span class="tw-rn-deploy-info-label">点位产出类型（具体储量待探索）</span>
+                <div class="tw-rn-asset-list">
+                    {% for entry in remaining_pool_labels %}
+                    <span class="tw-rn-asset-chip">{{ entry.label }}</span>
+                    {% empty %}
+                    <span class="tw-rn-asset-chip is-muted">即将采空</span>
+                    {% endfor %}
+                    {% if has_first_clear_reward and not is_robbery_target and not is_reinforcement %}
+                    <span class="tw-rn-asset-chip is-bonus">含首破赏金</span>
+                    {% endif %}
+                    {% if dropped_loot_labels %}
+                    {% for entry in dropped_loot_labels %}
+                    <span class="tw-rn-asset-chip is-loot">遗留 {{ entry.label }}</span>
+                    {% endfor %}
+                    {% endif %}
+                    {% if is_robbery_target and owner_robbable_labels %}
+                    {% for entry in owner_robbable_labels %}
+                    <span class="tw-rn-asset-chip is-rob">对方已采 {{ entry.label }}（胜抢70%）</span>
+                    {% endfor %}
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <div class="tw-rn-deploy-rule-strip">
+            {% if is_reinforcement %}
+            <span>抵达后并入主驻军，实时提升采速与守点战力</span>
+            <span>增援行军额外占用 1 个共享行动位，抵达合流后合并为 1 个</span>
+            <span>若途中易主、召回或采空，增援部队零损失安全折返</span>
+            <span>总门客上限受悠嘻宝塔（{{ tower_max_squad_size }}人）约束</span>
+            {% else %}
+            <span>占用 1 个共享行动位（与个人任务/踢馆/侦察共用）</span>
+            <span>采空 100% 满载归队</span>
+            <span>满血零兵损 · 无经验果/装备回收</span>
+            <span>无敌情提前召回留 {{ early_recall_keep_percent|default_if_none:80 }}%</span>
+            <span>战败/弃点损 {{ robbery_percent|default_if_none:70 }}%</span>
+            {% endif %}
+            {% if node_is_active_hermit %}
+            <span class="is-hermit">隐士点：每 10 分钟及采空均可能结缘</span>
+            {% endif %}
+        </div>
+
+        {% if not can_deploy %}
+        <div class="tw-alert-danger tw-raid-intel-alert">
+            <strong>无法出征：</strong>{{ deploy_reason }}
+        </div>
+        {% endif %}
+    </section>
+
+    {{ deploy_config_json|json_script:"resource-node-deploy-config" }}
+
+    {% if can_deploy %}
+    <form id="resource-node-deploy-form"
+          class="tw-rn-deploy-form"
+          data-resource-node-deploy-page
+          data-deploy-api-url="{% url 'gameplay:deploy_resource_node_api' %}"
+          data-node-id="{{ node.id }}"
+          data-max-squad-size="{{ max_squad_size }}"
+          data-map-url="{% url 'gameplay:map' %}?region=resource_nodes">
+        <div class="tw-raid-loadout-grid tw-rn-loadout-grid">
+            <section class="tw-panel tw-raid-guests-panel" aria-labelledby="resource-guests-heading">
+                <header class="tw-raid-panel-heading">
+                    <div>
+                        <h2 id="resource-guests-heading">{% if is_reinforcement %}增援门客{% else %}出征门客{% endif %}</h2>
+                        <p>已选 <strong data-rn-selected-count>0</strong> / {{ max_squad_size }} 人{% if is_reinforcement %}（总编额 {{ existing_guest_count }}/{{ tower_max_squad_size }}）{% endif %}</p>
+                    </div>
+                    {% if available_guests %}
+                    <div class="tw-raid-panel-actions">
+                        <button type="button" class="tw-btn-secondary tw-btn-sm" data-rn-select-max>选满</button>
+                        <button type="button" class="tw-btn-secondary tw-btn-sm" data-rn-clear-guests>清空</button>
+                    </div>
+                    {% endif %}
+                </header>
+
+                <div class="tw-panel-content tw-raid-panel-body tw-raid-scroll-region tw-rn-modal-scroll">
+                    {% if available_guests %}
+                    <div class="tw-raid-guest-grid">
+                        {% for guest in available_guests %}
+                        <label class="tw-raid-guest-option">
+                            <input type="checkbox"
+                                   name="guest_ids"
+                                   value="{{ guest.id }}"
+                                   data-rn-guest
+                                   data-troop-capacity="{{ guest.troop_capacity }}">
+                            <span class="tw-raid-guest-card">
+                                <span class="tw-guest-avatar">
+                                    {% if guest.avatar_url %}
+                                    <img src="{{ guest.avatar_url }}" width="44" height="44" alt="{{ guest.display_name }}" loading="lazy" decoding="async">
+                                    {% else %}
+                                    <span class="tw-avatar-placeholder">{{ guest.display_name|slice:":1" }}</span>
+                                    {% endif %}
+                                </span>
+                                <span class="tw-guest-details">
+                                    <span class="tw-guest-info-row">
+                                        <span class="tw-guest-name-sm{% if guest.template.rarity %} rarity-text-{{ guest.template.rarity|lower }}{% elif guest.rarity %} rarity-text-{{ guest.rarity|lower }}{% endif %}">{{ guest.display_name }}</span>
+                                        <span class="tw-guest-level-sm">等级 {{ guest.level }}</span>
+                                    </span>
+                                    <span class="tw-raid-guest-stats">
+                                        <span>生命 {{ guest.max_hp }}</span>
+                                        <span>带兵 {{ guest.troop_capacity }}</span>
+                                    </span>
+                                </span>
+                                <span class="tw-raid-guest-check" aria-hidden="true">✓</span>
+                            </span>
+                        </label>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <div class="tw-empty-hint tw-raid-empty-state">
+                        <p>暂无可出征的空闲门客</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </section>
+
+            <section class="tw-panel tw-raid-troops-panel" aria-labelledby="resource-troops-heading">
+                <header class="tw-raid-panel-heading">
+                    <div>
+                        <h2 id="resource-troops-heading">携带护院（零折损）</h2>
+                        <p>当前阵容上限 <strong data-rn-troop-capacity>0</strong> 人</p>
+                    </div>
+                    {% if player_troops %}
+                    <div class="tw-raid-panel-actions">
+                        <button type="button" class="tw-btn-secondary tw-btn-sm" data-rn-auto-troops>一键配满</button>
+                        <button type="button" class="tw-btn-secondary tw-btn-sm" data-rn-clear-troops>清零</button>
+                    </div>
+                    {% endif %}
+                </header>
+
+                <div class="tw-panel-content tw-raid-panel-body tw-raid-scroll-region tw-rn-modal-scroll">
+                    <p class="tw-raid-capacity-status" data-rn-capacity-status aria-live="polite">
+                        选择门客后计算带兵上限与采集速度
+                    </p>
+
+                    {% if player_troops %}
+                    <div class="tw-raid-troop-list">
+                        {% for troop in player_troops %}
+                        <div class="tw-raid-troop-row">
+                            <div class="tw-troop-info">
+                                <div class="tw-troop-avatar">
+                                    {% if troop.avatar %}
+                                    <img src="{{ troop.avatar }}" width="40" height="40" alt="{{ troop.name }}" loading="lazy" decoding="async">
+                                    {% else %}
+                                    <div class="tw-avatar-placeholder">{{ troop.name|slice:":1" }}</div>
+                                    {% endif %}
+                                </div>
+                                <div class="tw-troop-details">
+                                    <span class="tw-troop-name">{{ troop.name }}</span>
+                                    <span class="tw-troop-count">可用 {{ troop.count }}（庄园 {{ troop.manor_count }} / 钱庄 {{ troop.bank_count }}）</span>
+                                </div>
+                            </div>
+                            <div class="tw-raid-troop-controls" aria-label="{{ troop.name }}数量">
+                                <button type="button" class="tw-raid-step-btn" data-rn-adjust="-100" data-troop-key="{{ troop.key }}">-100</button>
+                                <button type="button" class="tw-raid-step-btn" data-rn-adjust="-10" data-troop-key="{{ troop.key }}">-10</button>
+                                <input type="number"
+                                       name="troop_{{ troop.key }}"
+                                       class="tw-raid-troop-input"
+                                       value="0"
+                                       min="0"
+                                       max="{{ troop.count }}"
+                                       inputmode="numeric"
+                                       autocomplete="off"
+                                       aria-label="{{ troop.name }}携带数量"
+                                       data-rn-troop
+                                       data-troop-key="{{ troop.key }}"
+                                       data-max="{{ troop.count }}">
+                                <button type="button" class="tw-raid-step-btn" data-rn-adjust="10" data-troop-key="{{ troop.key }}">+10</button>
+                                <button type="button" class="tw-raid-step-btn" data-rn-adjust="100" data-troop-key="{{ troop.key }}">+100</button>
+                                <button type="button" class="tw-raid-step-btn tw-raid-fill-btn" data-rn-fill="{{ troop.key }}">全部</button>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <div class="tw-empty-hint tw-raid-empty-state">
+                        <p>暂无可用护院（也可仅派门客出征）</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </section>
+        </div>
+
+        <section class="tw-panel tw-raid-summary-bar tw-rn-deploy-summary" aria-label="出征汇总">
+            <div class="tw-raid-summary-content">
+                <div class="tw-raid-summary-stats" aria-live="polite">
+                    <span class="tw-raid-summary-stat">
+                        <small>出征门客</small>
+                        <strong data-rn-summary-guests>0 人</strong>
+                    </span>
+                    <span class="tw-raid-summary-stat">
+                        <small>携带护院</small>
+                        <strong data-rn-summary-troops>0</strong>
+                    </span>
+                    <span class="tw-raid-summary-stat">
+                        <small>{% if is_reinforcement %}合流后采速倍率{% else %}采集速度倍率{% endif %}</small>
+                        <strong data-rn-summary-multiplier>60.0%</strong>
+                    </span>
+                    <span class="tw-raid-summary-stat">
+                        <small>{% if is_reinforcement %}合流后预计采空{% else %}预计采空耗时{% endif %}</small>
+                        <strong data-rn-summary-yield>请选择门客</strong>
+                    </span>
+                </div>
+                <div class="tw-raid-summary-actions">
+                    {% if is_modal %}
+                    <button type="button" class="tw-btn-secondary" data-rn-cancel>取消</button>
+                    {% else %}
+                    <a href="{% url 'gameplay:map' %}?region=resource_nodes" class="tw-btn-secondary">取消</a>
+                    {% endif %}
+                    <button type="submit" class="tw-btn-primary tw-raid-submit-btn" data-rn-submit disabled>
+                        {% if is_reinforcement %}出兵增援{% elif is_robbery_target %}出兵抢夺{% else %}出兵占领{% endif %}
+                    </button>
+                </div>
+            </div>
+        </section>
+    </form>
+    {% else %}
+    <div class="tw-raid-blocked-actions">
+        {% if is_modal %}
+        <button type="button" class="tw-btn-primary" data-rn-cancel>关闭</button>
+        {% else %}
+        <a href="{% url 'gameplay:map' %}?region=resource_nodes" class="tw-btn-primary">返回资源点</a>
+        {% endif %}
+    </div>
+    {% endif %}
+</div>

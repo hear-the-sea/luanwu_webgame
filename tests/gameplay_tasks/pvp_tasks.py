@@ -253,7 +253,7 @@ def test_scan_raid_runs_continues_after_invalid_durable_run(monkeypatch, django_
             return real_process(run, now=now)
         RaidRun.objects.filter(pk=run.pk).update(
             status=RaidRun.Status.RETURNING,
-            return_at=now + timedelta(minutes=1),
+            return_at=(now or timezone.now()) + timedelta(minutes=1),
         )
         return None
 

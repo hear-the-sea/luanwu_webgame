@@ -1,9 +1,13 @@
 from __future__ import annotations
 
+from datetime import timedelta
+
 import pytest
 from django.db import DatabaseError
 from django.test import RequestFactory
+from django.utils import timezone
 
+from core.config import TRADE
 from tests.trade_selectors.support import create_manor
 from trade.page_context import build_trade_request_params
 from trade.selectors import get_trade_context
@@ -12,8 +16,11 @@ from trade.services.auction.access import AUCTION_MIN_PRESTIGE
 
 def _auction_manor(django_user_model, *, username: str):
     manor = create_manor(django_user_model, username=username)
+    manor.user.date_joined = timezone.now() - timedelta(days=TRADE.TRADE_MIN_ACCOUNT_AGE_DAYS + 1)
+    manor.user.save(update_fields=["date_joined"])
     manor.prestige = AUCTION_MIN_PRESTIGE
-    manor.save(update_fields=["prestige"])
+    manor.prestige_silver_spent = AUCTION_MIN_PRESTIGE * 1000
+    manor.save(update_fields=["prestige", "prestige_silver_spent"])
     return manor
 
 

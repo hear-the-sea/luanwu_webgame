@@ -13,7 +13,11 @@ from gameplay.selectors.production_helpers import (
     resolve_decompose_category,
 )
 from gameplay.services.buildings import forge as forge_service
-from gameplay.services.buildings.forge_helpers import DECOMPOSE_CATEGORIES, DECOMPOSE_WEAPON_CATEGORIES
+from gameplay.services.buildings.forge_helpers import (
+    DECOMPOSE_CATEGORIES,
+    DECOMPOSE_WEAPON_CATEGORIES,
+    REFORGE_CATEGORIES,
+)
 from gameplay.services.buildings.ranch import (
     get_active_livestock_productions,
     get_livestock_options,
@@ -145,7 +149,7 @@ def get_smithy_page_context(manor: Any, *, current_category: str | None = None) 
 
 def _normalize_forge_mode(raw_mode: str | None, *, default: str = "synthesize") -> str:
     mode = (raw_mode or default).strip()
-    if mode not in {"synthesize", "decompose"}:
+    if mode not in {"synthesize", "decompose", "reforge"}:
         return default
     return mode
 
@@ -158,6 +162,7 @@ def get_forge_page_context(
     page: str | int,
     items_per_page: int = UIConstants.FORGE_ITEMS_PER_PAGE,
     decompose_items_per_page: int = UIConstants.FORGE_DECOMPOSE_ITEMS_PER_PAGE,
+    reforge_items_per_page: int = UIConstants.FORGE_REFORGE_ITEMS_PER_PAGE,
     blueprint_items_per_page: int = UIConstants.FORGE_BLUEPRINTS_PER_PAGE,
     blueprint_page: str | int = 1,
 ) -> dict[str, Any]:
@@ -165,12 +170,13 @@ def get_forge_page_context(
     max_quantity = forge_service.get_max_forging_quantity(manor)
     normalized_mode = _normalize_forge_mode(current_mode, default="synthesize")
 
-    active_categories = DECOMPOSE_CATEGORIES
+    active_categories = REFORGE_CATEGORIES if normalized_mode == "reforge" else DECOMPOSE_CATEGORIES
     normalized_category = normalize_forge_category(
         current_category or "all",
         active_categories=active_categories,
         weapon_categories=DECOMPOSE_WEAPON_CATEGORIES,
     )
+    reforge_available_gold_bars = 0
     if normalized_mode == "synthesize":
         equipment_list = get_filtered_equipment_options(
             manor=manor,
@@ -190,15 +196,31 @@ def get_forge_page_context(
         blueprint_page_obj = Paginator(blueprint_synthesis_options, blueprint_items_per_page).get_page(blueprint_page)
         empty_decompose_items: list[dict[str, Any]] = []
         decompose_page_obj = Paginator(empty_decompose_items, decompose_items_per_page).get_page(1)
-    else:
+        empty_reforge_items: list[dict[str, Any]] = []
+        reforge_page_obj = Paginator(empty_reforge_items, reforge_items_per_page).get_page(1)
+    elif normalized_mode == "reforge":
         empty_forge_items: list[dict[str, Any]] = []
         page_obj = Paginator(empty_forge_items, items_per_page).get_page(1)
         blueprint_synthesis_options = []
         empty_blueprint_items: list[dict[str, Any]] = []
         blueprint_page_obj = Paginator(empty_blueprint_items, blueprint_items_per_page).get_page(1)
+        empty_decompose_items = []
+        decompose_page_obj = Paginator(empty_decompose_items, decompose_items_per_page).get_page(1)
+        reforge_category = resolve_decompose_category(normalized_category)
+        reforgeable_equipment = forge_service.get_reforge_equipment_options(manor, category=reforge_category)
+        reforge_page_obj = Paginator(reforgeable_equipment, reforge_items_per_page).get_page(page)
+        reforge_available_gold_bars = forge_service.get_reforge_available_gold_bars(manor)
+    else:
+        empty_forge_items = []
+        page_obj = Paginator(empty_forge_items, items_per_page).get_page(1)
+        blueprint_synthesis_options = []
+        empty_blueprint_items = []
+        blueprint_page_obj = Paginator(empty_blueprint_items, blueprint_items_per_page).get_page(1)
         decompose_category = resolve_decompose_category(normalized_category)
         decomposable_equipment = forge_service.get_decomposable_equipment_options(manor, category=decompose_category)
         decompose_page_obj = Paginator(decomposable_equipment, decompose_items_per_page).get_page(page)
+        empty_reforge_items = []
+        reforge_page_obj = Paginator(empty_reforge_items, reforge_items_per_page).get_page(1)
 
     speed_bonus = forge_service.get_forge_speed_bonus(manor)
     active_forgings = forge_service.get_active_forgings(manor)
@@ -212,10 +234,13 @@ def get_forge_page_context(
         "equipment_list": page_obj,
         "page_obj": page_obj,
         "decompose_page_obj": decompose_page_obj,
+        "reforge_page_obj": reforge_page_obj,
         "active_forgings": active_forgings,
         "blueprint_synthesis_options": blueprint_synthesis_options,
         "blueprint_page_obj": blueprint_page_obj,
         "decomposable_equipment": decompose_page_obj,
+        "reforgeable_equipment": reforge_page_obj,
+        "reforge_available_gold_bars": reforge_available_gold_bars,
         "speed_bonus": speed_bonus,
         "speed_bonus_percent": int(speed_bonus * 100),
         "forging_level": forging_level,

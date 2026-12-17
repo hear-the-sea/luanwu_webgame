@@ -295,7 +295,40 @@
   white-space: nowrap;
 }
 
-.landing-dashboard .events-table tbody tr[data-season-home-event] td:first-child {
+.landing-dashboard .events-slot-usage {
+  display: inline-block;
+  margin-left: 0.5rem;
+  padding: 0.1rem 0.5rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  border-radius: 999px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border-primary);
+  color: var(--text-secondary);
+  vertical-align: middle;
+}
+
+.landing-dashboard .rn-home-badge {
+  display: inline-block;
+  margin-left: 0.3rem;
+  padding: 0.05rem 0.35rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  border-radius: 0.25rem;
+  background: #fef3c7;
+  border: 1px solid #f59e0b;
+  color: #92400e;
+  vertical-align: middle;
+}
+
+.landing-dashboard .rn-home-alert,
+.landing-dashboard .events-table tbody tr[data-resource-node-home-event] td:first-child .rn-home-alert {
+  color: #b91c1c;
+  font-size: inherit;
+}
+
+.landing-dashboard .events-table tbody tr[data-season-home-event] td:first-child,
+.landing-dashboard .events-table tbody tr[data-resource-node-home-event] td:first-child {
   min-width: 0;
   flex-direction: column;
   align-items: flex-start;
@@ -303,24 +336,29 @@
 }
 
 .landing-dashboard .events-table tbody tr[data-season-home-event] td:first-child strong,
-.landing-dashboard .events-table tbody tr[data-season-home-event] td:first-child .muted-text {
+.landing-dashboard .events-table tbody tr[data-season-home-event] td:first-child .muted-text,
+.landing-dashboard .events-table tbody tr[data-resource-node-home-event] td:first-child strong,
+.landing-dashboard .events-table tbody tr[data-resource-node-home-event] td:first-child .muted-text {
   max-width: 100%;
   white-space: normal;
   overflow-wrap: anywhere;
 }
 
-.landing-dashboard .events-table tbody tr[data-season-home-event] td:nth-child(2) {
+.landing-dashboard .events-table tbody tr[data-season-home-event] td:nth-child(2),
+.landing-dashboard .events-table tbody tr[data-resource-node-home-event] td:nth-child(2) {
   flex-direction: column;
   align-items: flex-start;
   gap: 0.15rem;
   flex-shrink: 0;
 }
 
-.landing-dashboard .events-table tbody tr[data-season-home-event] .countdown {
+.landing-dashboard .events-table tbody tr[data-season-home-event] .countdown,
+.landing-dashboard .events-table tbody tr[data-resource-node-home-event] .countdown {
   white-space: nowrap;
 }
 
-.landing-dashboard .events-table tbody tr[data-season-home-event] .season-home-actions {
+.landing-dashboard .events-table tbody tr[data-season-home-event] .season-home-actions,
+.landing-dashboard .events-table tbody tr[data-resource-node-home-event] .season-home-actions {
   flex-direction: column;
   gap: 0.3rem;
   flex-shrink: 0;

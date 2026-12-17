@@ -89,13 +89,23 @@ def process_due_raid_run_ids(
     raid_run_model: type[RaidRun],
     process_raid_battle: Callable[..., None],
     finalize_raid: Callable[..., Any],
+    now_is_realtime: bool = False,
 ) -> None:
     if marching_ids:
         for run in raid_run_model.objects.filter(id__in=marching_ids).order_by("battle_at"):
-            process_raid_battle(run, now=now)
+            if now_is_realtime:
+                process_raid_battle(run)
+            else:
+                process_raid_battle(run, now=now)
     if returning_ids:
         for run in raid_run_model.objects.filter(id__in=returning_ids).order_by("return_at"):
-            finalize_raid(run, now=now)
+            if now_is_realtime:
+                finalize_raid(run)
+            else:
+                finalize_raid(run, now=now)
     if retreated_ids:
         for run in raid_run_model.objects.filter(id__in=retreated_ids).order_by("return_at"):
-            finalize_raid(run, now=now)
+            if now_is_realtime:
+                finalize_raid(run)
+            else:
+                finalize_raid(run, now=now)

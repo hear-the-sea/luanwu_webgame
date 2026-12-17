@@ -99,6 +99,34 @@ def test_real_auction_config_has_themes_pools_and_red_ruby_ratio():
         5,
     )
 
+    headline_pill = by_key["blue_to_purple_pill"]
+    assert headline_pill.tier == "headline"
+    assert headline_pill.pool == "headline_relic"
+    assert (
+        headline_pill.slots,
+        headline_pill.quantity_per_slot,
+        headline_pill.bundle_quantity,
+        headline_pill.starting_price,
+        headline_pill.min_increment,
+        headline_pill.weight,
+    ) == (1, 1, 1, 35, 2, 1)
+
+    headline_picks = {
+        next(
+            item.item_key
+            for item in select_round_lineup(
+                [item for item in config.items if item.enabled],
+                pools=config.pools,
+                themes=config.themes,
+                round_number=1,
+                rng=random.Random(seed),
+            )[1]
+            if item.pool == "headline_relic"
+        )
+        for seed in range(20)
+    }
+    assert headline_picks == {"auction_ancient_relic_chest", "blue_to_purple_pill"}
+
     # 毕业秘术与装备全部严格限流为单名额，且价格呈清晰阶梯
     for item in config.items:
         if item.pool in {"headline_relic", "rare_rotation", "equipment_showcase"}:
@@ -108,6 +136,33 @@ def test_real_auction_config_has_themes_pools_and_red_ruby_ratio():
     assert by_key["equip_panlonggun"].starting_price == 20
     assert by_key["equip_shenxingxue"].starting_price == 20
     assert by_key["equip_jinsirujia"].starting_price == 20
+    hundun = by_key["equip_hundunlongpao"]
+    assert hundun.pool == "equipment_showcase"
+    assert hundun.tier == "featured"
+    assert hundun.slot_label == "明牌验货"
+    assert (
+        hundun.slots,
+        hundun.quantity_per_slot,
+        hundun.bundle_quantity,
+        hundun.starting_price,
+        hundun.min_increment,
+        hundun.weight,
+    ) == (1, 1, 1, 30, 3, 2)
+    showcase_picks = {
+        next(
+            item.item_key
+            for item in select_round_lineup(
+                [item for item in config.items if item.enabled],
+                pools=config.pools,
+                themes=config.themes,
+                round_number=1,
+                rng=random.Random(seed),
+            )[1]
+            if item.pool == "equipment_showcase"
+        )
+        for seed in range(60)
+    }
+    assert "equip_hundunlongpao" in showcase_picks
     assert by_key["equip_jinlun"].starting_price == 10
     assert by_key["book_brahma_true_fire"].starting_price == 18
     assert by_key["book_dragon_roar"].starting_price == 18
@@ -251,9 +306,12 @@ def test_auction_bundle_settlement_records_history_and_fires_broadcasts(django_u
     manors = []
     for idx, bars in enumerate((10, 10, 10)):
         user = django_user_model.objects.create_user(username=f"auc_bundle_u{idx}", password="pass12345")
+        user.date_joined = timezone.now() - timedelta(days=4)
+        user.save(update_fields=["date_joined"])
         manor = ensure_manor(user)
         manor.prestige = AUCTION_MIN_PRESTIGE
-        manor.save(update_fields=["prestige"])
+        manor.prestige_silver_spent = AUCTION_MIN_PRESTIGE * 1000
+        manor.save(update_fields=["prestige", "prestige_silver_spent"])
         _grant_warehouse_item(manor, "gold_bar", bars)
         manors.append(manor)
 
@@ -342,9 +400,12 @@ def test_auction_broadcast_degrades_gracefully_and_publishes_world_chat(monkeypa
 @pytest.mark.django_db
 def test_auction_trade_context_splits_showcase_and_includes_history(django_user_model):
     user = django_user_model.objects.create_user(username="auc_ctx_mvp", password="pass12345")
+    user.date_joined = timezone.now() - timedelta(days=4)
+    user.save(update_fields=["date_joined"])
     manor = ensure_manor(user)
     manor.prestige = AUCTION_MIN_PRESTIGE
-    manor.save(update_fields=["prestige"])
+    manor.prestige_silver_spent = AUCTION_MIN_PRESTIGE * 1000
+    manor.save(update_fields=["prestige", "prestige_silver_spent"])
 
     tpl_head = ensure_auction_item_template("auc_ctx_head")
     tpl_reg = ensure_auction_item_template("auc_ctx_reg")
@@ -453,8 +514,8 @@ def test_guild_red_ruby_donation_flow_limits_and_binding(django_user_model, clie
     with pytest.raises(GuildContributionError, match="红宝石不足"):
         donate_resource(member, "red_ruby", 9)
 
-    # 退帮清零包含 daily_donation_red_ruby
-    assert build_member_exit_reset_updates()["daily_donation_red_ruby"] == 0
+    # 退帮/换帮不重置每日红宝石捐献上限，防止跨帮刷限额
+    assert "daily_donation_red_ruby" not in build_member_exit_reset_updates()
 
     # 帮会详情页渲染红宝石捐献选项
     client.force_login(member.user)
@@ -554,9 +615,12 @@ def test_validate_auction_items_rejects_blank_and_unhashable_theme_or_pool():
 @pytest.mark.django_db
 def test_auction_history_view_and_selector_default_to_latest_five_rounds(django_user_model):
     user = django_user_model.objects.create_user(username="auc_hist_5_u", password="pass12345")
+    user.date_joined = timezone.now() - timedelta(days=4)
+    user.save(update_fields=["date_joined"])
     manor = ensure_manor(user)
     manor.prestige = AUCTION_MIN_PRESTIGE
-    manor.save(update_fields=["prestige"])
+    manor.prestige_silver_spent = AUCTION_MIN_PRESTIGE * 1000
+    manor.save(update_fields=["prestige", "prestige_silver_spent"])
 
     tpl = ensure_auction_item_template("auc_hist_5_item")
     now = timezone.now()

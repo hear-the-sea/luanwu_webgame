@@ -483,6 +483,84 @@ def validate_forge_decompose(data: dict, *, file: str = "forge_decompose.yaml") 
 
 
 # ---------------------------------------------------------------------------
+# Schema: forge_reforge.yaml
+# ---------------------------------------------------------------------------
+
+VALID_REFORGE_RARITIES = {"green", "blue", "purple", "orange"}
+
+
+def validate_forge_reforge(
+    data: dict,
+    *,
+    item_keys: set[str] | None = None,
+    file: str = "forge_reforge.yaml",
+) -> ValidationResult:
+    result = ValidationResult()
+
+    if not isinstance(data, dict):
+        result.add(file, "<root>", "expected a mapping at root level")
+        return result
+
+    supported_rarities = data.get("supported_rarities")
+    if supported_rarities is None:
+        result.add(file, "<root>", "missing required key 'supported_rarities'")
+    elif not isinstance(supported_rarities, list) or not supported_rarities:
+        result.add(file, "supported_rarities", "expected a non-empty list")
+    else:
+        for rarity in supported_rarities:
+            if rarity not in VALID_REFORGE_RARITIES:
+                result.add(file, "supported_rarities", f"unknown rarity '{rarity}'")
+
+    costs_by_rarity = data.get("costs_by_rarity")
+    if costs_by_rarity is None:
+        result.add(file, "<root>", "missing required key 'costs_by_rarity'")
+    elif not isinstance(costs_by_rarity, dict):
+        result.add(file, "costs_by_rarity", "expected a mapping")
+    else:
+        for rarity, costs in costs_by_rarity.items():
+            rarity_path = f"costs_by_rarity.{rarity}"
+            if rarity not in VALID_REFORGE_RARITIES:
+                result.add(file, rarity_path, f"unknown rarity '{rarity}'")
+            if not isinstance(costs, dict) or not costs:
+                result.add(file, rarity_path, "expected a non-empty mapping of material costs")
+                continue
+            for mat_key, amount in costs.items():
+                mat_path = f"{rarity_path}.{mat_key}"
+                if isinstance(amount, bool) or not isinstance(amount, int) or amount <= 0:
+                    result.add(file, mat_path, f"expected a positive integer, got {amount!r}")
+                if item_keys is not None and mat_key not in item_keys:
+                    result.add(file, mat_path, f"unknown item key '{mat_key}'")
+        if isinstance(supported_rarities, list):
+            for rarity in supported_rarities:
+                if rarity in VALID_REFORGE_RARITIES and rarity not in costs_by_rarity:
+                    result.add(file, f"costs_by_rarity.{rarity}", f"missing reforge costs for rarity '{rarity}'")
+
+    rarity_labels = data.get("rarity_labels")
+    if rarity_labels is not None:
+        if not isinstance(rarity_labels, dict):
+            result.add(file, "rarity_labels", "expected a mapping")
+        else:
+            for rarity, label in rarity_labels.items():
+                if rarity not in VALID_REFORGE_RARITIES:
+                    result.add(file, f"rarity_labels.{rarity}", f"unknown rarity '{rarity}'")
+                elif not isinstance(label, str) or not label.strip():
+                    result.add(file, f"rarity_labels.{rarity}", f"expected a non-empty string, got {label!r}")
+
+    rarity_order = data.get("rarity_order")
+    if rarity_order is not None:
+        if not isinstance(rarity_order, dict):
+            result.add(file, "rarity_order", "expected a mapping")
+        else:
+            for rarity, order in rarity_order.items():
+                if rarity not in VALID_REFORGE_RARITIES:
+                    result.add(file, f"rarity_order.{rarity}", f"unknown rarity '{rarity}'")
+                elif isinstance(order, bool) or not isinstance(order, int):
+                    result.add(file, f"rarity_order.{rarity}", f"expected an integer, got {order!r}")
+
+    return result
+
+
+# ---------------------------------------------------------------------------
 # Schema: smithy_production.yaml
 # ---------------------------------------------------------------------------
 

@@ -226,7 +226,15 @@ def execute_cavalry_exchange_locked(
     is_whitelist: bool = False,
 ) -> GuildExchangeLog:
     """在已持 Manor -> Guild -> GuildMember 锁的事务内发放嗜血铁骑。"""
-    from .warehouse import _validate_weekly_personal_limit
+    from guilds.services.membership_history import ensure_member_tenure_eligible
+    from guilds.services.warehouse import _validate_weekly_personal_limit
+
+    ensure_member_tenure_eligible(
+        member_locked,
+        min_seconds=guild_constants.GUILD_WAREHOUSE_EXCHANGE_MIN_MEMBERSHIP_SECONDS,
+        action_label="兑换帮会仓库物资",
+        error_cls=GuildWarehouseError,
+    )
 
     _validate_quantity(quantity, operation_label="兑换")
     unit_cost = get_cavalry_recruitment_config()["contribution_per_unit"]

@@ -1,0 +1,45 @@
+# 铁匠铺装备前缀重铸配置
+#
+# supported_rarities: 允许重铸前缀的装备稀有度
+# rarity_labels: 稀有度展示文案
+# rarity_order: 列表展示排序权重，值越大越靠前
+# costs_by_rarity: 各品质装备单次前缀重铸消耗（统一含 1 根金条 + 对应品质锻造材料）
+# 说明：
+# - 重铸沿用首次产出前缀概率（70% 随机获得有效前缀 / 30% 恢复无前缀基础装备）
+# - 产物仅继承被重铸装备自身的绑定状态，材料与金条的绑定状态不影响产物
+
+supported_rarities:
+  - green
+  - blue
+  - purple
+  - orange
+
+rarity_labels:
+  green: 绿色
+  blue: 蓝色
+  purple: 紫色
+  orange: 橙色
+
+rarity_order:
+  orange: 4
+  purple: 3
+  blue: 2
+  green: 1
+
+costs_by_rarity:
+  green:
+    gold_bar: 1
+    wood_essence: 2
+    copper_essence: 2
+  blue:
+    gold_bar: 1
+    xuan_tie_essence: 1
+    jingangmei: 2
+  purple:
+    gold_bar: 1
+    xuan_tie_essence: 2
+    gaolu: 1
+  orange:
+    gold_bar: 1
+    xuan_tie_essence: 4
+    gaolu: 2

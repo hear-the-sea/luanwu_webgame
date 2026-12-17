@@ -461,7 +461,7 @@ items:
     subcategory: equip_mount
     rarity: black
     tradeable: true
-    price: 975
+    price: 976
     storage_space: 75
     image: equip_huangbiaoma.png
     effect_payload:

@@ -125,7 +125,7 @@ class PVPConstants:
     )
     RAID_PRESTIGE_PROTECTION_CUTOFF = 20000  # 双方声望均达到该值后，不再受声望差保护
     RAID_MAX_CONCURRENT = (
-        MAX_CONCURRENT_PERSONAL_EXPEDITIONS  # 个人任务、踢馆、侦察共享同时最多5支部队（防守任务不占名额）
+        MAX_CONCURRENT_PERSONAL_EXPEDITIONS  # 个人任务、踢馆、侦察与野外资源点共享同时最多5支部队（防守任务不占名额）
     )
     RAID_BASE_TRAVEL_TIME = 30 * 60  # 基础单程行军时间30分钟
     RAID_TRAVEL_TIME_PER_DISTANCE = 15  # 每单位距离增加15秒
@@ -211,6 +211,12 @@ class PVPConstants:
     RAID_DEFENDER_WIN_PRESTIGE = 30  # 防守胜利+30
     RAID_DEFENDER_LOSE_PRESTIGE = -20  # 防守失败-20
 
+    # 真人踢馆反互刷与门客防过户规则
+    RAID_PAIR_REWARD_WINDOW_SECONDS = 24 * 3600  # 同一对真人庄园收益统计窗口（24小时）
+    RAID_PAIR_DAILY_REWARD_LIMIT = 2  # 同一对真人庄园24小时内最多触发2场PVP声望/回收/奇遇/俘虏收益
+    RAID_CAPTURE_SAME_ORIGIN_COOLDOWN_DAYS = 30  # 同一原主门客30天内最多被同一真人玩家俘虏1次
+    RAID_CAPTURE_SHARED_GUILD_COOLDOWN_DAYS = 7  # 当前同帮或7天内曾同帮的真人之间禁止触发俘虏
+
     # 资产等级划分（用于侦察报告和迁移费用）
     ASSET_LEVEL_POOR = 10000  # 匮乏 < 10,000
     ASSET_LEVEL_NORMAL = 50000  # 一般 10,000 ~ 50,000
@@ -289,6 +295,7 @@ class UIConstants:
     FORGE_ITEMS_PER_PAGE = 6  # 锻造页面每页显示数量，适配3列网格
     FORGE_BLUEPRINTS_PER_PAGE = 6  # 图纸合成每页显示数量，适配3列网格
     FORGE_DECOMPOSE_ITEMS_PER_PAGE = 6  # 装备分解每页显示数量，适配3列网格
+    FORGE_REFORGE_ITEMS_PER_PAGE = 6  # 装备前缀重铸每页显示数量，适配3列网格
     PRODUCTION_ITEMS_PER_PAGE = 6  # 生产页面每页显示数量，适配3列网格
     SMITHY_MEDICINE_ITEMS_PER_PAGE = 8  # 冶炼坊药品每页显示数量
     RECRUITMENT_ITEMS_PER_PAGE = 6  # 护院招募页面每页显示数量

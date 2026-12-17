@@ -11,7 +11,11 @@
          data-map-backfill-api-url="{% url 'gameplay:map_backfill_request_api' %}"
          data-scout-api-url="{% url 'gameplay:start_scout_api' %}"
          data-current-manor-id="{{ manor.id }}"
-         data-raid-config-url-prefix="{% url 'gameplay:map' %}raid/">
+         data-raid-config-url-prefix="{% url 'gameplay:map' %}raid/"
+         data-resource-nodes-api-url="{% url 'gameplay:resource_nodes_list_api' %}"
+         data-resource-node-deploy-url-prefix="{% url 'gameplay:map' %}resource-nodes/"
+         data-resource-node-occupation-url-prefix="{% url 'gameplay:resource_nodes_list_api' %}occupations/"
+         data-resource-node-refresh-url="{% url 'gameplay:refresh_resource_node_activity_api' %}">
     <div class="tw-section-header">
         <div>
             <h1>世界地图</h1>
@@ -34,9 +38,9 @@
     </div>
     {% endif %}
 
-    {% if expedition_limit_reached %}
-    <div class="tw-alert-warning" data-expedition-limit-alert>
-        <strong>出征部队已达上限（{{ active_expedition_count }} / {{ max_expeditions }}）</strong> - 个人任务、踢馆与侦察共享同时出征上限，请等待现有部队归队后再发起新行动。
+    {% if max_expeditions %}
+    <div class="tw-alert-warning" data-expedition-limit-alert{% if not expedition_limit_reached %} hidden{% endif %}>
+        <strong data-expedition-limit-alert-title>出征部队已达上限（{{ active_expedition_count }} / {{ max_expeditions }}）</strong> - 个人任务、踢馆、侦察与野外资源点共享同时出征上限，请等待现有部队归队后再发起新行动。
     </div>
     {% endif %}
 
@@ -51,78 +55,6 @@
     </div>
     {% endif %}
 
-    {% if active_raids or active_scouts or incoming_raids %}
-    <section class="tw-card">
-        <div class="tw-manor-list-header">
-            <h2>当前战况</h2>
-            <span class="tw-manor-count">自动刷新</span>
-        </div>
-        <div class="flex flex-col gap-3">
-            {% for raid in active_raids %}
-            <div class="tw-manor-card">
-                <div class="tw-manor-card-info">
-                    <div class="tw-manor-name">踢馆：{{ raid.defender.display_name }}</div>
-                    <div class="tw-manor-location">{{ raid.get_status_display }}</div>
-                </div>
-                <div class="tw-manor-card-stats">
-                    <span class="countdown"
-                          data-countdown="{{ raid.next_state_at|date:'c' }}"
-                          data-format="zh"
-                          data-refresh="1"
-                          data-refresh-url="{% url 'gameplay:refresh_raid_activity_api' %}"
-                          data-refresh-method="post"
-                          title="预计 {{ raid.next_state_at|date:'Y-m-d H:i:s' }}">计算中</span>
-                </div>
-            </div>
-            {% endfor %}
-
-            {% for scout in active_scouts %}
-            <div class="tw-manor-card">
-                <div class="tw-manor-card-info">
-                    <div class="tw-manor-name">侦察：{{ scout.defender.display_name }}</div>
-                    <div class="tw-manor-location">
-                        {% if scout.status == 'scouting' %}
-                        探子正在前往目标
-                        {% elif scout.status == 'returning' %}
-                        探子正在返程
-                        {% else %}
-                        {{ scout.get_status_display }}
-                        {% endif %}
-                    </div>
-                </div>
-                <div class="tw-manor-card-stats">
-                    <span class="countdown"
-                          data-countdown="{{ scout.next_state_at|date:'c' }}"
-                          data-format="zh"
-                          data-refresh="1"
-                          data-refresh-url="{% url 'gameplay:refresh_raid_activity_api' %}"
-                          data-refresh-method="post"
-                          title="预计{% if scout.status == 'scouting' %}到达{% else %}返回{% endif %} {{ scout.next_state_at|date:'Y-m-d H:i:s' }}">计算中</span>
-                </div>
-            </div>
-            {% endfor %}
-
-            {% for raid in incoming_raids %}
-            <div class="tw-manor-card">
-                <div class="tw-manor-card-info">
-                    <div class="tw-manor-name">来袭：{{ raid.attacker.display_name }}</div>
-                    <div class="tw-manor-location">敌方正在向你的庄园进军</div>
-                </div>
-                <div class="tw-manor-card-stats">
-                    <span class="countdown"
-                          data-countdown="{{ raid.arrive_at|date:'c' }}"
-                          data-format="zh"
-                          data-refresh="1"
-                          data-refresh-url="{% url 'gameplay:refresh_raid_activity_api' %}"
-                          data-refresh-method="post"
-                          title="预计到达 {{ raid.arrive_at|date:'Y-m-d H:i:s' }}">计算中</span>
-                </div>
-            </div>
-            {% endfor %}
-        </div>
-    </section>
-    {% endif %}
-
     <!-- 搜索和筛选 -->
     <section class="tw-card tw-map-controls">
         <div class="tw-control-row">
@@ -130,7 +62,7 @@
             <div class="tw-control-group">
                 <label for="region-select">选择地区</label>
                 <select id="region-select" class="tw-form-select">
-                    {% for region_key, region_name in regions %}
+                    {% for region_key, region_name in map_region_options %}
                     <option value="{{ region_key }}" {% if region_key == selected_region %}selected{% endif %}>
                         {{ region_name }}{% if region_key == manor.region %} (当前){% endif %}
                     </option>
@@ -139,7 +71,7 @@
             </div>
 
             <!-- 庄园搜索 -->
-            <div class="tw-control-group tw-search-group">
+            <div class="tw-control-group tw-search-group" id="manor-search-group">
                 <label for="manor-search">搜索庄园</label>
                 <div class="tw-search-wrapper">
                     <input type="text" id="manor-search" class="tw-form-input"
@@ -147,7 +79,51 @@
                     <button type="button" class="tw-btn-primary tw-btn-search" id="search-btn">搜索</button>
                 </div>
             </div>
+
+            <!-- 野外资源点筛选 -->
+            <div class="tw-control-group" id="resource-tier-group" hidden>
+                <label for="resource-tier-select">资源点等级</label>
+                <select id="resource-tier-select" class="tw-form-select">
+                    <option value="">全部等级</option>
+                    <option value="5">5级秘境</option>
+                    <option value="4">4级富饶</option>
+                    <option value="3">3级精良</option>
+                    <option value="2">2级普通</option>
+                    <option value="1">1级初级</option>
+                </select>
+            </div>
+
+            <div class="tw-control-group" id="resource-status-group" hidden>
+                <label for="resource-status-select">点位状态</label>
+                <select id="resource-status-select" class="tw-form-select">
+                    <option value="all">全部状态</option>
+                    <option value="open">仅看无主</option>
+                    <option value="occupied">已被占领</option>
+                    <option value="hermit">隐士现踪</option>
+                </select>
+            </div>
         </div>
+    </section>
+
+    <!-- 野外资源点个人摘要栏 -->
+    <section class="tw-card tw-rn-summary-card" id="resource-node-summary-section" hidden>
+        <div class="tw-rn-summary-header">
+            <div class="tw-rn-summary-title-group">
+                <h2>我的资源点驻守</h2>
+                <div class="tw-rn-summary-pills">
+                    <span class="tw-rn-summary-pill" id="resource-node-slot-badge">占用 0 / 1</span>
+                    <span class="tw-rn-summary-pill" id="resource-node-daily-badge">全额 0.0 / 12h</span>
+                    <span class="tw-rn-summary-pill" id="resource-node-robbery-badge">掠夺 0 / 3 次</span>
+                </div>
+            </div>
+            <details class="tw-rn-rules-details">
+                <summary>规则说明</summary>
+                <div class="tw-rn-rules-body" id="resource-node-rules-caption">
+                    标准行军 30 分钟；与个人任务、踢馆、侦察共享 {{ max_expeditions }} 个行动位（出征、占领与返程占 1 个行动位，在途增援额外占 1 个行动位，抵达己方资源点合流后自动合并为 1 个）；每个资源点拥有固定矿池，采空自动带回 100% 收益并消失（门客与护院越多采得越快，封顶 250%）；无敌情主动召回带回 80%（损 20%），遭敌抢夺或弃点撤军损失 70% 已采收益并由新占领者接力采集；所有野战均为满血零兵损、无经验果与装备回收；免战牌不影响资源点争夺；隐士点采集期间每 10 分钟及采空均可能通过邮件结缘隐士。
+                </div>
+            </details>
+        </div>
+        <div id="resource-node-summary-body" class="tw-rn-summary-body"></div>
     </section>
 
     <!-- 庄园列表 -->
@@ -172,11 +148,30 @@
             </div>
         </div>
     </section>
+    <!-- 野外资源点独立占领/抢夺派兵弹窗 -->
+    <div id="resource-node-deploy-modal"
+         class="tw-modal-overlay tw-rn-deploy-overlay"
+         style="display: none;"
+         role="dialog"
+         aria-modal="true"
+         aria-hidden="true"
+         aria-labelledby="resource-node-deploy-modal-title">
+        <div class="tw-modal-content tw-rn-deploy-modal">
+            <div class="tw-modal-header tw-rn-deploy-modal-header">
+                <h3 id="resource-node-deploy-modal-title">野外资源点出征配置</h3>
+                <button type="button" class="tw-modal-close" id="resource-node-deploy-modal-close" aria-label="关闭">&times;</button>
+            </div>
+            <div class="tw-modal-body tw-rn-deploy-modal-body" id="resource-node-deploy-modal-body" aria-live="polite">
+                <p class="tw-loading-hint">正在加载出征阵容与目标情报...</p>
+            </div>
+        </div>
+    </div>
 </section>
 {% endblock %}
 
 {% block extra_scripts %}
 {{ block.super }}
 <script src="{% static 'js/dashboard.js' %}"></script>
+<script src="{% static 'js/resource-node-deploy-page.js' %}"></script>
 <script src="{% static 'js/map-page.js' %}"></script>
 {% endblock %}

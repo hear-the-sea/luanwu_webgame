@@ -32,6 +32,8 @@
                    class="tw-tab-item {% if current_mode == 'synthesize' %}active{% endif %}">合成</a>
                 <a href="{% url 'gameplay:forge' %}?mode=decompose&category={{ current_category }}"
                    class="tw-tab-item {% if current_mode == 'decompose' %}active{% endif %}">分解</a>
+                <a href="{% url 'gameplay:forge' %}?mode=reforge&category={{ current_category }}"
+                   class="tw-tab-item {% if current_mode == 'reforge' %}active{% endif %}">重铸</a>
             </nav>
             <nav class="production-tabs production-tabs--secondary" aria-label="装备类别">
                 {% for cat_key, cat_name in equipment_categories.items %}
@@ -269,6 +271,101 @@
                     <span class="production-page-info">{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
                     {% if page_obj.has_next %}
                     <a href="{% url 'gameplay:forge' %}?mode={{ current_mode }}&category={{ current_category }}&page={{ page_obj.next_page_number }}" class="tw-btn-secondary tw-btn-sm">下一页</a>
+                    {% else %}
+                    <span class="tw-btn-secondary tw-btn-sm disabled">下一页</span>
+                    {% endif %}
+                </nav>
+                {% endif %}
+            </div>
+        </section>
+    {% elif current_mode == 'reforge' %}
+        <p class="production-option-detail">消耗 1 根金条及对应品质锻造材料，按首次产出概率重新随机装备前缀（70% 获得随机前缀，30% 恢复无前缀基础装备）；仅继承被重铸装备自身的绑定状态，材料与金条的绑定状态不影响产物。当前可用金条：<strong>{{ reforge_available_gold_bars|default:0 }}</strong> 根。</p>
+        <section class="production-panel">
+            <div class="production-panel-heading">
+                <h2>装备前缀重铸</h2>
+            </div>
+            <div class="production-panel-body">
+                <div class="production-option-grid production-compact-grid">
+                    {% for equip in reforgeable_equipment %}
+                    <article class="production-option-card production-compact-card forge-reforge-card {% if not equip.can_afford %}is-disabled{% endif %}">
+                        <header class="production-option-card__header production-compact-card__header">
+                            <div class="production-compact-identity">
+                                <div class="forge-product-cell tw-item-cell">
+                                    <button type="button" class="production-compact-art forge-product-image" aria-label="查看{{ equip.name }}装备属性和重铸消耗" aria-haspopup="true" aria-controls="forge-tooltip-reforge-{{ equip.key }}">
+                                        {% if equip.image_url %}
+                                        <img src="{{ equip.image_url }}" alt="" width="64" height="64" loading="lazy" decoding="async">
+                                        {% else %}
+                                        <span aria-hidden="true">{{ equip.name|slice:":1" }}</span>
+                                        {% endif %}
+                                    </button>
+                                    <span class="tw-item-tooltip forge-item-tooltip" id="forge-tooltip-reforge-{{ equip.key }}" role="tooltip">
+                                        <span class="tw-tooltip-header">{{ equip.name }}</span>
+                                        <span class="tw-tooltip-category">{{ equip.rarity_label }}装备属性</span>
+                                        <span class="tw-tooltip-desc">{{ equip.effect_summary|default:"暂无属性说明" }}</span>
+                                        <span class="tw-tooltip-category">重铸消耗</span>
+                                        <span class="forge-tooltip-costs">
+                                            {% for cost in equip.costs %}
+                                            <span class="tw-attr-row {% if cost.current < cost.required %}is-insufficient{% endif %}"><span class="tw-attr-label">{{ cost.name }}</span><span class="tw-attr-value">{{ cost.current }}/{{ cost.required }}</span></span>
+                                            {% endfor %}
+                                        </span>
+                                    </span>
+                                </div>
+                                <div class="production-compact-copy">
+                                    <h3>{{ equip.name }}</h3>
+                                    <p class="production-option-detail">{{ equip.rarity_label }} · {{ equip.current_affix_label }} · 持有 {{ equip.quantity }}</p>
+                                    <p class="production-option-detail">绑定 {{ equip.bound_quantity }} · 非绑定 {{ equip.unbound_quantity }}</p>
+                                    <p class="production-option-detail">消耗 {{ equip.cost_summary }}</p>
+                                </div>
+                            </div>
+                            {% if current_category == 'all' and equip.category_name %}
+                            <span class="production-option-tag production-compact-tag">{{ equip.category_name }}</span>
+                            {% endif %}
+                        </header>
+
+                        <form method="post"
+                              action="{% url 'gameplay:reforge_equipment' %}"
+                              class="tw-card-actions production-option-card__actions production-compact-actions{% if not equip.can_afford or not equip.has_mixed_binding %} production-compact-actions--button-only{% endif %} js-reforge-form"
+                              data-item-name="{{ equip.name }}"
+                              data-cost-summary="{{ equip.cost_summary }}">
+                            {% csrf_token %}
+                            {% include "gameplay/partials/_forge_return_state.html" %}
+                            <input type="hidden" name="equipment_key" value="{{ equip.key }}">
+                            <input type="hidden" name="category" value="{{ current_category }}">
+                            <input type="hidden" name="mode" value="{{ current_mode }}">
+                            {% if equip.can_afford %}
+                                {% if equip.has_mixed_binding %}
+                                <div class="production-quantity-row">
+                                    <label for="reforge-binding-{{ equip.key }}">类型</label>
+                                    <select name="binding_mode" id="reforge-binding-{{ equip.key }}" class="tw-filter-select forge-reforge-binding-select">
+                                        <option value="bound" selected>绑定({{ equip.bound_quantity }})</option>
+                                        <option value="unbound">非绑定({{ equip.unbound_quantity }})</option>
+                                    </select>
+                                </div>
+                                <button type="submit" class="tw-btn-primary w-full">重铸</button>
+                                {% else %}
+                                <input type="hidden" name="binding_mode" value="{{ equip.default_binding_mode }}">
+                                <button type="submit" class="tw-btn-primary w-full">重铸前缀</button>
+                                {% endif %}
+                            {% else %}
+                            <button type="button" class="tw-btn-secondary w-full" disabled>材料不足</button>
+                            {% endif %}
+                        </form>
+                    </article>
+                    {% empty %}
+                    <div class="production-empty">该类别暂无可重铸前缀的装备</div>
+                    {% endfor %}
+                </div>
+
+                {% if reforge_page_obj.has_other_pages %}
+                <nav class="production-pagination" aria-label="装备重铸分页">
+                    {% if reforge_page_obj.has_previous %}
+                    <a href="{% url 'gameplay:forge' %}?mode={{ current_mode }}&category={{ current_category }}&page={{ reforge_page_obj.previous_page_number }}" class="tw-btn-secondary tw-btn-sm">上一页</a>
+                    {% else %}
+                    <span class="tw-btn-secondary tw-btn-sm disabled">上一页</span>
+                    {% endif %}
+                    <span class="production-page-info">{{ reforge_page_obj.number }} / {{ reforge_page_obj.paginator.num_pages }}</span>
+                    {% if reforge_page_obj.has_next %}
+                    <a href="{% url 'gameplay:forge' %}?mode={{ current_mode }}&category={{ current_category }}&page={{ reforge_page_obj.next_page_number }}" class="tw-btn-secondary tw-btn-sm">下一页</a>
                     {% else %}
                     <span class="tw-btn-secondary tw-btn-sm disabled">下一页</span>
                     {% endif %}

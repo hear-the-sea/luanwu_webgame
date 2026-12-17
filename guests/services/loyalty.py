@@ -192,7 +192,7 @@ def process_defection_batch(
     create_message: Callable[..., Any],
     retry_exceptions: InfrastructureExceptions = DATABASE_INFRASTRUCTURE_EXCEPTIONS,
 ) -> int:
-    from gameplay.models import Manor, SeasonExpedition
+    from gameplay.models import Manor, ResourceNodeOccupation, SeasonExpedition
     from guests.models import GearItem, GuestDefection, WorldUniqueGuest
     from guests.services.status import collect_injury_recovery_occupied_guest_ids
 
@@ -238,6 +238,16 @@ def process_defection_batch(
                 if collect_injury_recovery_occupied_guest_ids(locked_manor.pk, [guest.pk]):
                     continue
                 if SeasonExpedition.objects.filter(guests=guest).exclude(status="completed").exists():
+                    continue
+                if ResourceNodeOccupation.objects.filter(
+                    guests=guest,
+                    status__in=(
+                        ResourceNodeOccupation.Status.MARCHING,
+                        ResourceNodeOccupation.Status.OCCUPYING,
+                        ResourceNodeOccupation.Status.RETURNING,
+                        ResourceNodeOccupation.Status.RETREATED,
+                    ),
+                ).exists():
                     continue
                 guest.manor = locked_manor
                 unique_defection = is_world_unique_guest(guest) or is_unique_candidate

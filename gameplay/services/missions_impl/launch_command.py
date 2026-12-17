@@ -17,7 +17,7 @@ from core.exceptions import (
 )
 
 from ...models import Manor, MissionRun, MissionTemplate
-from ..action_points import consume_action_points_for_expedition
+from ..action_points import consume_action_points_for_mission
 from ..battle_snapshots import build_guest_battle_snapshots
 from ..expedition_limits import (
     format_personal_expedition_limit_message,
@@ -241,31 +241,70 @@ def launch_mission(
         mission = rescue_mission(mission)
     validate_mission_attempts(manor, mission)
 
-    with transaction.atomic():
-        locked_manor = Manor.objects.select_for_update().get(pk=manor.pk)
-        validate_mission_attempts(locked_manor, mission)
-        validate_personal_expedition_capacity(locked_manor, mission)
-        consume_action_points_for_expedition(locked_manor)
-        consume_entry_cost_if_needed(locked_manor, mission)
+    from guilds.services.personal_missions import (
+        GuildLockMismatchRetry,
+        is_personal_guild_mission,
+        lock_personal_guild_mission_context_locked,
+        prefetch_personal_guild_mission_guild_id,
+        register_personal_guild_mission_run,
+    )
 
-        guests, loadout, travel_seconds = prepare_launch_inputs(
-            locked_manor,
-            mission,
-            guest_ids,
-            troop_loadout,
-            scale_duration=scale_duration,
-        )
-        prevalidate_launch_report(mission, loadout)
-        mark_guests_deployed_if_needed(mission, guests)
-        guest_snapshots = build_guest_battle_snapshots(guests, include_identity=True)
-        run = create_mission_run_record(locked_manor, mission, guests, guest_snapshots, loadout, travel_seconds)
-        if rescue:
-            from ..qiannv import start_rescue
+    is_guild_personal = is_personal_guild_mission(mission)
+    run: MissionRun | None = None
+    guests: Any = None
+    loadout: Any = None
+    travel_seconds: Any = None
 
-            start_rescue(run)
-        from guilds.services.personal_missions import register_personal_guild_mission_run
+    for attempt in range(2):
+        # 在进入事务前预取帮会 ID，使事务首段严格按 Manor -> Guild -> GuildMember -> Guest 锁序加锁，
+        # 既保证在首个普通 SELECT 建立 MVCC ReadView 前完成帮会串行化，又彻底避免 Guest<->Guild AB-BA 死锁。
+        prefetched_guild_id = prefetch_personal_guild_mission_guild_id(manor.user_id) if is_guild_personal else None
+        try:
+            with transaction.atomic():
+                locked_manor = Manor.objects.select_for_update().get(pk=manor.pk)
+                locked_guild = None
+                locked_member = None
+                if is_guild_personal:
+                    locked_guild, locked_member = lock_personal_guild_mission_context_locked(
+                        locked_manor,
+                        prefetched_guild_id=prefetched_guild_id,
+                    )
+                validate_mission_attempts(locked_manor, mission)
+                validate_personal_expedition_capacity(locked_manor, mission)
+                consume_action_points_for_mission(locked_manor)
+                consume_entry_cost_if_needed(locked_manor, mission)
 
-        register_personal_guild_mission_run(mission, locked_manor, run)
+                guests, loadout, travel_seconds = prepare_launch_inputs(
+                    locked_manor,
+                    mission,
+                    guest_ids,
+                    troop_loadout,
+                    scale_duration=scale_duration,
+                )
+                prevalidate_launch_report(mission, loadout)
+                mark_guests_deployed_if_needed(mission, guests)
+                guest_snapshots = build_guest_battle_snapshots(guests, include_identity=True)
+                run = create_mission_run_record(locked_manor, mission, guests, guest_snapshots, loadout, travel_seconds)
+                if rescue:
+                    from ..qiannv import start_rescue
+
+                    start_rescue(run)
+                if is_guild_personal:
+                    register_personal_guild_mission_run(
+                        mission,
+                        locked_manor,
+                        run,
+                        locked_guild=locked_guild,
+                        locked_member=locked_member,
+                    )
+            break
+        except GuildLockMismatchRetry:
+            if attempt >= 1:
+                from core.exceptions import GuildMembershipError
+
+                raise GuildMembershipError("帮会成员状态已变更，请重试")
+
+    assert run is not None
 
     generate_report_task, complete_mission_task = import_launch_post_action_tasks()
     try_prepare_launch_report(

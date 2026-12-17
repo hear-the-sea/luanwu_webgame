@@ -1,5 +1,12 @@
+import secrets
+
 from django.db import models
 from django.utils import timezone
+
+
+def _generate_market_listing_public_token() -> str:
+    """生成用于公开购买路由的不可预测 32 位十六进制令牌。"""
+    return secrets.token_hex(16)
 
 
 class ShopStock(models.Model):
@@ -106,6 +113,19 @@ class MarketListing(models.Model):
     duration = models.IntegerField(choices=Duration.choices, verbose_name="上架时长（秒）")
     listing_fee = models.PositiveIntegerField(verbose_name="手续费")
     listed_at = models.DateTimeField(auto_now_add=True, verbose_name="上架时间")
+    visible_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        verbose_name="公开可见时间",
+        help_text="随机延迟上架时间，未到此时间前仅卖家本人可见且不可购买",
+    )
+    public_token = models.CharField(
+        max_length=32,
+        unique=True,
+        default=_generate_market_listing_public_token,
+        editable=False,
+        verbose_name="公开购买令牌",
+    )
     expires_at = models.DateTimeField(verbose_name="过期时间")
 
     # 交易状态
@@ -135,6 +155,7 @@ class MarketListing(models.Model):
             models.Index(fields=["item_template", "status"]),
             models.Index(fields=["seller", "status"]),
             models.Index(fields=["status", "expires_at"], name="mkt_list_status_exp_idx"),
+            models.Index(fields=["status", "visible_at", "expires_at"], name="mkt_list_vis_exp_idx"),
         ]
 
     def __str__(self):
@@ -152,6 +173,18 @@ class MarketListing(models.Model):
     def is_expired(self) -> bool:
         """是否已过期"""
         return self.expires_at <= timezone.now()
+
+    @property
+    def is_visible_to_buyers(self) -> bool:
+        """是否已过随机延迟公示期并对买家可见。"""
+        if self.visible_at is None:
+            return True
+        return self.visible_at <= timezone.now()
+
+    @property
+    def is_pending_visibility(self) -> bool:
+        """是否处于上架审核公示延迟期（仅卖家本人可见）。"""
+        return self.status == self.Status.ACTIVE and self.visible_at is not None and self.visible_at > timezone.now()
 
 
 class MarketTransaction(models.Model):

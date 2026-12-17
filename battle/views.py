@@ -206,7 +206,16 @@ class BattleReportDetailView(LoginRequiredMixin, DetailView):
         }
         battle_type = str(battle_type_raw or "").strip()
         # 封闭私密战报类型不存在跨玩法旁观权限，无需对未授权请求探测 7 张竞技/赛季/帮会 BOSS 表。
-        if battle_type in {"raid", "task", "task1", "skirmish", "arena_trial", "guild_raid", "guild_mission"}:
+        if battle_type in {
+            "raid",
+            "task",
+            "task1",
+            "skirmish",
+            "arena_trial",
+            "guild_raid",
+            "guild_mission",
+            "wild_resource",
+        }:
             return False
         priority_map = {
             "season": ("season",),
@@ -253,15 +262,18 @@ class BattleReportDetailView(LoginRequiredMixin, DetailView):
             fallback_url = reverse("gameplay:arena_wheel_detail", kwargs={"event_id": arena_wheel_bout.event_id})
         else:
             battle_type = str(getattr(report, "battle_type", "") or "").strip()
-            fallback_map = {
-                "arena_ladder": "gameplay:arena_ladder",
-                "arena_trial": "gameplay:arena_trial",
-                "arena": "gameplay:arena_events",
-                "arena_coop": "gameplay:arena_events",
-                "guild_boss": "guilds:hall",
-                "season": "gameplay:season",
-            }
-            fallback_url = reverse(fallback_map.get(battle_type, "gameplay:messages"))
+            if battle_type == "wild_resource":
+                fallback_url = f"{reverse('gameplay:map')}?region=resource_nodes"
+            else:
+                fallback_map = {
+                    "arena_ladder": "gameplay:arena_ladder",
+                    "arena_trial": "gameplay:arena_trial",
+                    "arena": "gameplay:arena_events",
+                    "arena_coop": "gameplay:arena_events",
+                    "guild_boss": "guilds:hall",
+                    "season": "gameplay:season",
+                }
+                fallback_url = reverse(fallback_map.get(battle_type, "gameplay:messages"))
         return resolve_safe_return_url(self.request, fallback_url=fallback_url)
 
     def get_context_data(self, **kwargs: Any) -> dict[str, Any]:

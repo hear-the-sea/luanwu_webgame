@@ -341,13 +341,13 @@ def test_market_purchase_view_success(monkeypatch, client, django_user_model):
         total_price = 100
         listing = _DummyListing()
 
-    monkeypatch.setattr("trade.views.purchase_listing", lambda *_args, **_kwargs: _DummyTransaction())
+    monkeypatch.setattr("trade.views.purchase_listing_by_token", lambda *_args, **_kwargs: _DummyTransaction())
 
     user = django_user_model.objects.create_user(username="market_buy", password="pass12345")
     _ = ensure_manor(user)
     client.force_login(user)
 
-    resp = client.post(reverse("trade:market_purchase", args=[1]))
+    resp = client.post(reverse("trade:market_purchase", args=["a" * 32]))
     assert resp.status_code == 302
     assert "tab=market" in resp["Location"]
     assert "view=buy" in resp["Location"]
@@ -356,7 +356,7 @@ def test_market_purchase_view_success(monkeypatch, client, django_user_model):
 @pytest.mark.django_db
 def test_market_purchase_view_database_error_uses_generic_message(monkeypatch, client, django_user_model):
     monkeypatch.setattr(
-        "trade.views.purchase_listing",
+        "trade.views.purchase_listing_by_token",
         lambda *_args, **_kwargs: (_ for _ in ()).throw(DatabaseError("db down")),
     )
 
@@ -364,7 +364,7 @@ def test_market_purchase_view_database_error_uses_generic_message(monkeypatch, c
     _ = ensure_manor(user)
     client.force_login(user)
 
-    resp = client.post(reverse("trade:market_purchase", args=[1]))
+    resp = client.post(reverse("trade:market_purchase", args=["b" * 32]))
     assert resp.status_code == 302
     msgs = [m.message for m in get_messages(resp.wsgi_request)]
     assert any("操作失败，请稍后重试" in m for m in msgs)
@@ -373,7 +373,7 @@ def test_market_purchase_view_database_error_uses_generic_message(monkeypatch, c
 @pytest.mark.django_db
 def test_market_purchase_view_programming_error_bubbles_up(monkeypatch, client, django_user_model):
     monkeypatch.setattr(
-        "trade.views.purchase_listing",
+        "trade.views.purchase_listing_by_token",
         lambda *_args, **_kwargs: (_ for _ in ()).throw(RuntimeError("boom")),
     )
 
@@ -382,7 +382,7 @@ def test_market_purchase_view_programming_error_bubbles_up(monkeypatch, client, 
     client.force_login(user)
 
     with pytest.raises(RuntimeError, match="boom"):
-        client.post(reverse("trade:market_purchase", args=[1]))
+        client.post(reverse("trade:market_purchase", args=["c" * 32]))
 
 
 @pytest.mark.django_db
@@ -400,14 +400,14 @@ def test_market_purchase_view_tolerates_missing_threshold_setting(monkeypatch, c
         total_price = 100
         listing = _DummyListing()
 
-    monkeypatch.setattr("trade.views.purchase_listing", lambda *_args, **_kwargs: _DummyTransaction())
+    monkeypatch.setattr("trade.views.purchase_listing_by_token", lambda *_args, **_kwargs: _DummyTransaction())
     monkeypatch.setattr("trade.view_helpers.settings.TRADE_HIGH_VALUE_SILVER_THRESHOLD", None, raising=False)
 
     user = django_user_model.objects.create_user(username="market_buy_missing_threshold", password="pass12345")
     _ = ensure_manor(user)
     client.force_login(user)
 
-    resp = client.post(reverse("trade:market_purchase", args=[1]))
+    resp = client.post(reverse("trade:market_purchase", args=["d" * 32]))
     assert resp.status_code == 302
     msgs = [m.message for m in get_messages(resp.wsgi_request)]
     assert any("成功购买" in m for m in msgs)
@@ -428,14 +428,14 @@ def test_market_purchase_view_tolerates_invalid_threshold_setting(monkeypatch, c
         total_price = 100
         listing = _DummyListing()
 
-    monkeypatch.setattr("trade.views.purchase_listing", lambda *_args, **_kwargs: _DummyTransaction())
+    monkeypatch.setattr("trade.views.purchase_listing_by_token", lambda *_args, **_kwargs: _DummyTransaction())
     monkeypatch.setattr("trade.view_helpers.settings.TRADE_HIGH_VALUE_SILVER_THRESHOLD", "invalid", raising=False)
 
     user = django_user_model.objects.create_user(username="market_buy_invalid_threshold", password="pass12345")
     _ = ensure_manor(user)
     client.force_login(user)
 
-    resp = client.post(reverse("trade:market_purchase", args=[1]))
+    resp = client.post(reverse("trade:market_purchase", args=["e" * 32]))
     assert resp.status_code == 302
     msgs = [m.message for m in get_messages(resp.wsgi_request)]
     assert any("成功购买" in m for m in msgs)
@@ -444,6 +444,7 @@ def test_market_purchase_view_tolerates_invalid_threshold_setting(monkeypatch, c
 @pytest.mark.django_db
 def test_market_purchase_view_uses_shared_threshold_warning_helper(monkeypatch, client, django_user_model):
     class _DummyListing:
+        id = 7
         quantity = 2
 
         class _Template:
@@ -452,13 +453,14 @@ def test_market_purchase_view_uses_shared_threshold_warning_helper(monkeypatch, 
         item_template = _Template()
 
     class _DummyTransaction:
+        listing_id = 7
         quantity = 2
         total_price = 123
         listing = _DummyListing()
 
     calls: list[dict[str, object]] = []
 
-    monkeypatch.setattr("trade.views.purchase_listing", lambda *_args, **_kwargs: _DummyTransaction())
+    monkeypatch.setattr("trade.views.purchase_listing_by_token", lambda *_args, **_kwargs: _DummyTransaction())
     monkeypatch.setattr(
         "trade.view_helpers.warn_if_threshold_exceeded",
         lambda **kwargs: calls.append(kwargs),
@@ -468,7 +470,7 @@ def test_market_purchase_view_uses_shared_threshold_warning_helper(monkeypatch, 
     _ = ensure_manor(user)
     client.force_login(user)
 
-    resp = client.post(reverse("trade:market_purchase", args=[7]))
+    resp = client.post(reverse("trade:market_purchase", args=["f" * 32]))
     assert resp.status_code == 302
     assert calls == [
         {
@@ -506,20 +508,21 @@ def test_market_purchase_view_selects_purchase_mode_and_preserves_filters(
 
     calls = []
 
-    def purchase(manor, listing_id, *, quantity):
-        calls.append((listing_id, quantity))
+    def purchase(manor, listing_token, *, quantity):
+        calls.append((listing_token, quantity))
         return SimpleNamespace(
             quantity=3,
             total_price=6000,
-            listing=SimpleNamespace(quantity=7, item_template=SimpleNamespace(name="测试物品")),
+            listing=SimpleNamespace(id=1, quantity=7, item_template=SimpleNamespace(name="测试物品")),
         )
 
-    monkeypatch.setattr("trade.views.purchase_listing", purchase)
+    monkeypatch.setattr("trade.views.purchase_listing_by_token", purchase)
     user = django_user_model.objects.create_user(username="market_purchase_mode", password="pass12345")
     ensure_manor(user)
     client.force_login(user)
+    token = "0123456789abcdef0123456789abcdef"
     response = client.post(
-        reverse("trade:market_purchase", args=[1]),
+        reverse("trade:market_purchase", args=[token]),
         {
             "purchase_mode": mode,
             "quantity": quantity,
@@ -529,7 +532,7 @@ def test_market_purchase_view_selects_purchase_mode_and_preserves_filters(
             "order_by": "unit_price",
         },
     )
-    assert calls == [(1, expected)]
+    assert calls == [(token, expected)]
     assert "page=2" in response["Location"] and "category=tool" in response["Location"]
     messages = [message.message for message in get_messages(response.wsgi_request)]
     assert any("×3" in message and "6,000" in message for message in messages)
@@ -550,10 +553,10 @@ def test_market_purchase_view_selects_purchase_mode_and_preserves_filters(
 )
 def test_market_purchase_view_rejects_invalid_input_without_buying(monkeypatch, client, django_user_model, payload):
     calls = []
-    monkeypatch.setattr("trade.views.purchase_listing", lambda *args, **kwargs: calls.append(args))
+    monkeypatch.setattr("trade.views.purchase_listing_by_token", lambda *args, **kwargs: calls.append(args))
     user = django_user_model.objects.create_user(username="market_purchase_bad_quantity", password="pass12345")
     ensure_manor(user)
     client.force_login(user)
-    response = client.post(reverse("trade:market_purchase", args=[1]), payload)
+    response = client.post(reverse("trade:market_purchase", args=["a" * 32]), payload)
     assert response.status_code == 302 and calls == []
     assert list(get_messages(response.wsgi_request))

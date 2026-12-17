@@ -113,6 +113,7 @@ from .views.production import (
     cancel_livestock_production_view,
     cancel_smelting_production_view,
     decompose_equipment_view,
+    reforge_equipment_view,
     refresh_production_runtime_api,
     start_equipment_forging_view,
     start_horse_production_view,
@@ -126,6 +127,14 @@ from .views.recruitment import (
     refresh_troop_recruitments_api,
     start_troop_recruitment_view,
     withdraw_troop_from_bank_view,
+)
+from .views.resource_nodes import (
+    ResourceNodeDeployView,
+    deploy_resource_node_api,
+    recall_resource_node_api,
+    refresh_resource_node_activity_api,
+    resource_nodes_list_api,
+    retreat_resource_node_api,
 )
 from .views.season import season_action_view, season_view
 from .views.technology import (
@@ -266,6 +275,7 @@ urlpatterns = [
     ),
     path("forge/synthesize/", synthesize_blueprint_equipment_view, name="synthesize_blueprint_equipment"),
     path("forge/decompose/", decompose_equipment_view, name="decompose_equipment"),
+    path("forge/reforge/", reforge_equipment_view, name="reforge_equipment"),
     path("api/production/refresh/", refresh_production_runtime_api, name="refresh_production_runtime_api"),
     path("settings/", SettingsView.as_view(), name="settings"),
     path("settings/rename/", rename_manor_view, name="rename_manor"),
@@ -298,6 +308,25 @@ urlpatterns = [
     path("api/map/status/", raid_status_api, name="raid_status_api"),
     path("api/map/status/refresh/", refresh_raid_activity_api, name="refresh_raid_activity_api"),
     path("api/map/protection/", protection_status_api, name="protection_status_api"),
+    # 野外资源点系统
+    path("map/resource-nodes/<int:node_id>/deploy/", ResourceNodeDeployView.as_view(), name="resource_node_deploy"),
+    path("api/map/resource-nodes/", resource_nodes_list_api, name="resource_nodes_list_api"),
+    path("api/map/resource-nodes/deploy/", deploy_resource_node_api, name="deploy_resource_node_api"),
+    path(
+        "api/map/resource-nodes/occupations/<int:occupation_id>/retreat/",
+        retreat_resource_node_api,
+        name="retreat_resource_node_api",
+    ),
+    path(
+        "api/map/resource-nodes/occupations/<int:occupation_id>/recall/",
+        recall_resource_node_api,
+        name="recall_resource_node_api",
+    ),
+    path(
+        "api/map/resource-nodes/refresh/",
+        refresh_resource_node_activity_api,
+        name="refresh_resource_node_activity_api",
+    ),
     # 监牢 / 结义林
     path("api/jail/status/", jail_status_api, name="jail_status_api"),
     path("api/jail/prisoner/<int:prisoner_id>/observe/", observe_prisoner_api, name="observe_prisoner_api"),

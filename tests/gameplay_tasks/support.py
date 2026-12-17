@@ -21,6 +21,9 @@ class Chain:
     def only(self, *args, **kwargs):
         return self
 
+    def defer(self, *args, **kwargs):
+        return self
+
     def order_by(self, *args, **kwargs):
         return self
 

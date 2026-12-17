@@ -33,7 +33,7 @@ items:
     effect_payload:
       hp: 150
       defense: 7
-      force: 1
+      intellect: 1
       agility: 2
       required_level: 10
 
@@ -51,7 +51,7 @@ items:
     effect_payload:
       hp: 90
       defense: 7
-      force: 2
+      intellect: 2
       troop_capacity: 6
       required_level: 10
 
@@ -88,7 +88,7 @@ items:
     subcategory: equip_helmet
     rarity: green
     tradeable: true
-    price: 2500
+    price: 2600
     storage_space: 75
     image: equip_huwenkui.png
     effect_payload:
@@ -122,7 +122,7 @@ items:
     subcategory: equip_helmet
     rarity: green
     tradeable: true
-    price: 2200
+    price: 2600
     storage_space: 75
     image: equip_yanlingmao.png
     effect_payload:
@@ -192,7 +192,7 @@ items:
     subcategory: equip_armor
     rarity: green
     tradeable: true
-    price: 2000
+    price: 3000
     storage_space: 75
     image: equip_suozijia.png
     effect_payload:
@@ -209,7 +209,7 @@ items:
     subcategory: equip_armor
     rarity: green
     tradeable: true
-    price: 2500
+    price: 3000
     storage_space: 75
     image: equip_xuantiejia.png
     effect_payload:
@@ -248,7 +248,7 @@ items:
     effect_payload:
       hp: 170
       defense: 17
-      force: 4
+      intellect: 4
       agility: 8
       required_level: 15
 
@@ -329,7 +329,7 @@ items:
     effect_payload:
       hp: 80
       defense: 4
-      force: 2
+      intellect: 2
       agility: 9
       required_level: 10
 
@@ -394,7 +394,7 @@ items:
     subcategory: equip_shoes
     rarity: green
     tradeable: true
-    price: 2300
+    price: 2500
     storage_space: 75
     image: equip_youxiaxue.png
     effect_payload:
@@ -463,7 +463,7 @@ items:
       required_level: 15
       hp: 70
       defense: 3
-      force: 9
+      intellect: 11
       agility: 3
 
   - key: equip_duanmajian
@@ -615,7 +615,7 @@ items:
     image: jiulonggangbian.png
     effect_payload:
       defense: 2
-      force: 8
+      intellect: 9
       agility: 6
       luck: 3
       required_level: 10
@@ -633,7 +633,7 @@ items:
     image: equip_mingshejiebian.png
     effect_payload:
       hp: 40
-      force: 5
+      intellect: 8
       agility: 3
       luck: 9
       required_level: 15
@@ -1012,8 +1012,8 @@ items:
     effect_payload:
       hp: 170
       agility: 10
-      force: 10
-      intellect: 4
+      force: 4
+      intellect: 12
       troop_stat_bonus:
         dao:
           attack_pct: 0.005
@@ -1117,7 +1117,8 @@ items:
     image: equip_taxuema.png
     effect_payload:
       defense: 4
-      agility: 20
+      intellect: 6
+      agility: 18
       luck: 12
       required_level: 10
 

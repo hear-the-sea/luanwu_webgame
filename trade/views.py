@@ -17,7 +17,7 @@ from gameplay.services.manor import troop_bank as troop_bank_service
 from trade.page_context import build_trade_page_context
 from trade.services.auction_service import place_bid
 from trade.services.bank_service import exchange_gold_bar
-from trade.services.market_service import cancel_listing, create_listing, purchase_listing
+from trade.services.market_service import cancel_listing, create_listing, purchase_listing_by_token
 from trade.services.shop_service import buy_item, sell_item
 from trade.view_helpers import execute_manor_trade_action_and_redirect as _execute_manor_trade_action_and_redirect
 from trade.view_helpers import handle_troop_bank_transfer as _handle_troop_bank_transfer
@@ -211,6 +211,11 @@ def market_create_listing_view(request: HttpRequest) -> HttpResponse:
         success_message=lambda listing: (
             f"成功上架 {listing.item_template.name} ×{parsed.quantity}，单价 {parsed.unit_price} 银两，"
             f"总价 {listing.total_price:,} 银两。上架时长 {listing.get_duration_display()}。"
+            + (
+                "商品将在数分钟内随机公开展示（上架时长自公开起算）。"
+                if getattr(listing, "is_pending_visibility", False)
+                else ""
+            )
         ),
         tab="market",
         view="sell",
@@ -220,7 +225,7 @@ def market_create_listing_view(request: HttpRequest) -> HttpResponse:
 @login_required
 @require_POST
 @rate_limit_redirect("market_purchase", limit=10, window_seconds=60)
-def market_purchase_view(request: HttpRequest, listing_id: int) -> HttpResponse:
+def market_purchase_view(request: HttpRequest, listing_token: str) -> HttpResponse:
     """购买交易行物品"""
     purchase_mode = request.POST.get("purchase_mode", "all")
     if purchase_mode not in {"partial", "all"}:
@@ -235,13 +240,16 @@ def market_purchase_view(request: HttpRequest, listing_id: int) -> HttpResponse:
         quantity = parsed_quantity
 
     def _purchase(manor: Manor) -> Any:
-        transaction = purchase_listing(manor, listing_id, quantity=quantity)
+        transaction = purchase_listing_by_token(manor, listing_token, quantity=quantity)
+        resolved_listing_id = getattr(transaction, "listing_id", None) or getattr(
+            getattr(transaction, "listing", None), "id", listing_token
+        )
         trade_view_helpers.warn_if_threshold_exceeded(
             setting_name="TRADE_HIGH_VALUE_SILVER_THRESHOLD",
             default=1_000_000,
             value=transaction.total_price,
             log_message="High-value market purchase: user_id=%s listing_id=%s total_price=%s",
-            log_args=(request.user.id, listing_id, transaction.total_price),
+            log_args=(request.user.id, resolved_listing_id, transaction.total_price),
         )
         return transaction
 

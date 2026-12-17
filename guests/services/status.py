@@ -61,7 +61,7 @@ def collect_injury_recovery_occupied_guest_ids(
     ids = list(dict.fromkeys(int(guest_id) for guest_id in guest_ids if guest_id))
     if not ids:
         return set()
-    from gameplay.models import MissionRun, RaidRun, SeasonExpedition
+    from gameplay.models import MissionRun, RaidRun, ResourceNodeOccupation, SeasonExpedition
 
     raids = RaidRun.objects.filter(
         attacker_id=manor_id,
@@ -77,10 +77,25 @@ def collect_injury_recovery_occupied_guest_ids(
     expeditions = SeasonExpedition.objects.exclude(status="completed").filter(
         member__manor_id=manor_id, guests__pk=OuterRef("pk")
     )
+    resource_occupations = ResourceNodeOccupation.objects.filter(
+        manor_id=manor_id,
+        guests__pk=OuterRef("pk"),
+        status__in=(
+            ResourceNodeOccupation.Status.MARCHING,
+            ResourceNodeOccupation.Status.OCCUPYING,
+            ResourceNodeOccupation.Status.RETURNING,
+            ResourceNodeOccupation.Status.RETREATED,
+        ),
+    )
     return set(
         Guest.objects.filter(pk__in=ids, manor_id=manor_id)
-        .alias(_active_raid=Exists(raids), _active_mission=Exists(missions), _active_season=Exists(expeditions))
-        .filter(Q(_active_raid=True) | Q(_active_mission=True) | Q(_active_season=True))
+        .alias(
+            _active_raid=Exists(raids),
+            _active_mission=Exists(missions),
+            _active_season=Exists(expeditions),
+            _active_resource_node=Exists(resource_occupations),
+        )
+        .filter(Q(_active_raid=True) | Q(_active_mission=True) | Q(_active_season=True) | Q(_active_resource_node=True))
         .values_list("pk", flat=True)
     )
 

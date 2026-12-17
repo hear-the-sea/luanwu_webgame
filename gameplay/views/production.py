@@ -41,6 +41,7 @@ from gameplay.services.manor.core import get_manor
 from gameplay.services.resources import project_resource_production_for_read
 from gameplay.views.production_forge_handlers import (
     handle_decompose_equipment,
+    handle_reforge_equipment,
     handle_start_equipment_forging,
     handle_synthesize_blueprint_equipment,
 )
@@ -417,6 +418,7 @@ class ForgeView(LoginRequiredMixin, TemplateView):
     template_name = "gameplay/forge.html"
     ITEMS_PER_PAGE = UIConstants.FORGE_ITEMS_PER_PAGE
     DECOMPOSE_ITEMS_PER_PAGE = UIConstants.FORGE_DECOMPOSE_ITEMS_PER_PAGE
+    REFORGE_ITEMS_PER_PAGE = UIConstants.FORGE_REFORGE_ITEMS_PER_PAGE
     BLUEPRINT_ITEMS_PER_PAGE = UIConstants.FORGE_BLUEPRINTS_PER_PAGE
 
     def get_context_data(self, **kwargs: Any) -> dict[str, Any]:
@@ -431,6 +433,7 @@ class ForgeView(LoginRequiredMixin, TemplateView):
                 page=self.request.GET.get("page", 1),
                 items_per_page=self.ITEMS_PER_PAGE,
                 decompose_items_per_page=self.DECOMPOSE_ITEMS_PER_PAGE,
+                reforge_items_per_page=self.REFORGE_ITEMS_PER_PAGE,
                 blueprint_page=self.request.GET.get("blueprint_page", 1),
                 blueprint_items_per_page=self.BLUEPRINT_ITEMS_PER_PAGE,
             )
@@ -525,6 +528,31 @@ def synthesize_blueprint_equipment_view(request: HttpRequest) -> HttpResponse:
                 getattr(request.user, "id", None),
                 (request.POST.get("blueprint_key") or "").strip(),
                 request.POST.get("quantity"),
+            ),
+        ),
+    )
+
+
+@login_required
+@require_POST
+@rate_limit_redirect("equipment_reforge", limit=15, window_seconds=60)
+def reforge_equipment_view(request: HttpRequest) -> HttpResponse:
+    """重置装备随机前缀"""
+    category = request.POST.get("category", "all")
+    manor = get_manor(request.user)
+    return handle_reforge_equipment(
+        request,
+        manor=manor,
+        category=category,
+        on_database_error=lambda exc: _handle_unexpected_production_error(
+            request,
+            exc,
+            log_message="Unexpected equipment reforge error: manor_id=%s user_id=%s equipment_key=%s binding_mode=%s",
+            log_args=(
+                getattr(manor, "id", None),
+                getattr(request.user, "id", None),
+                (request.POST.get("equipment_key") or "").strip(),
+                (request.POST.get("binding_mode") or "").strip(),
             ),
         ),
     )

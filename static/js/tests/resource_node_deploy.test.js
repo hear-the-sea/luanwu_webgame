@@ -1,0 +1,287 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+
+const {
+  calculateGatheringMultiplier,
+  formatEstimatedDepleteSummary,
+} = require("../resource-node-deploy-page.js");
+
+test("calculateGatheringMultiplier scales smoothly with guests and troops and caps at 2.5x", () => {
+  const cfg = {
+    base: 0.6,
+    per_guest: 0.045,
+    max_guest_bonus: 0.9,
+    per_100_troops: 0.025,
+    max_troop_bonus: 1.0,
+    max_multiplier: 2.5,
+  };
+
+  assert.ok(Math.abs(calculateGatheringMultiplier(1, 0, cfg) - 0.645) < 1e-6);
+  assert.ok(Math.abs(calculateGatheringMultiplier(9, 1800, cfg) - 1.455) < 1e-6);
+  assert.ok(Math.abs(calculateGatheringMultiplier(20, 4000, cfg) - 2.5) < 1e-6);
+  assert.ok(Math.abs(calculateGatheringMultiplier(30, 9999, cfg) - 2.5) < 1e-6);
+});
+
+test("formatEstimatedDepleteSummary estimates depletion duration for full and partial mineral pools", () => {
+  // 9h pool at 2.5x => 3.6h = 3 小时 36 分钟
+  assert.equal(
+    formatEstimatedDepleteSummary({ pool_base_hours: 9.0, remaining_ratio: 1.0, max_hold_hours: 12.0 }, 2.5),
+    "约 3 小时 36 分钟采空",
+  );
+  // 50% remaining at 1.5x => 3 小时采空
+  assert.equal(
+    formatEstimatedDepleteSummary({ pool_base_hours: 9.0, remaining_ratio: 0.5, max_hold_hours: 12.0 }, 1.5),
+    "约 3 小时采空",
+  );
+  // Very weak solo squad (0.645x on full 9h pool => 13.95h > 12h cap)
+  assert.equal(
+    formatEstimatedDepleteSummary({ pool_base_hours: 9.0, remaining_ratio: 1.0, max_hold_hours: 12.0 }, 0.645),
+    "驻守 12 小时达上限（采不完）",
+  );
+});
+
+test("initResourceNodeDeployPage supports standalone modal auto-troops, cancel, and onSuccess callbacks", async () => {
+  const { initResourceNodeDeployPage } = require("../resource-node-deploy-page.js");
+
+  function makeEl({ value = "", checked = false, dataset = {}, textContent = "" } = {}) {
+    const listeners = new Map();
+    return {
+      value,
+      checked,
+      dataset,
+      textContent,
+      disabled: false,
+      addEventListener(type, fn) {
+        listeners.set(type, fn);
+      },
+      dispatch(type, evt = {}) {
+        const fn = listeners.get(type);
+        if (fn) return fn({ preventDefault() {}, ...evt });
+        return undefined;
+      },
+    };
+  }
+
+  const guest1 = makeEl({ value: "101", dataset: { troopCapacity: "150" } });
+  const troop1 = makeEl({ value: "0", dataset: { troopKey: "dao_ke", max: "100" } });
+  const troop2 = makeEl({ value: "0", dataset: { troopKey: "dao_sheng", max: "200" } });
+  const autoTroopsBtn = makeEl({ textContent: "一键配满" });
+  const cancelBtn = makeEl({ textContent: "取消" });
+  const submitBtn = makeEl({ textContent: "出兵占领" });
+  const selectedCount = makeEl();
+  const troopCapacityEl = makeEl();
+  const capacityStatus = makeEl();
+  const summaryGuests = makeEl();
+  const summaryTroops = makeEl();
+  const summaryMultiplier = makeEl();
+  const summaryYield = makeEl();
+  const configEl = {
+    textContent: JSON.stringify({
+      pool_base_hours: 9.0,
+      remaining_ratio: 1.0,
+      max_hold_hours: 12.0,
+      multiplier_config: { base: 0.6, per_guest: 0.045, max_guest_bonus: 0.9, per_100_troops: 0.025, max_troop_bonus: 1.0, max_multiplier: 2.5 },
+    }),
+  };
+
+  const form = makeEl({
+    dataset: {
+      deployApiUrl: "/manor/api/map/resource-nodes/deploy/",
+      nodeId: "7",
+      maxSquadSize: "5",
+      mapUrl: "/manor/map/?region=resource_nodes",
+    },
+  });
+  form.querySelectorAll = (sel) => {
+    if (sel === "[data-rn-guest]") return [guest1];
+    if (sel === "[data-rn-troop]") return [troop1, troop2];
+    return [];
+  };
+  form.querySelector = (sel) => ({
+    "[data-rn-selected-count]": selectedCount,
+    "[data-rn-troop-capacity]": troopCapacityEl,
+    "[data-rn-capacity-status]": capacityStatus,
+    "[data-rn-summary-guests]": summaryGuests,
+    "[data-rn-summary-troops]": summaryTroops,
+    "[data-rn-summary-multiplier]": summaryMultiplier,
+    "[data-rn-summary-yield]": summaryYield,
+    "[data-rn-submit]": submitBtn,
+    "[data-rn-auto-troops]": autoTroopsBtn,
+  }[sel] || null);
+
+  const modalContainer = {
+    querySelector(sel) {
+      if (sel === "[data-resource-node-deploy-page]") return form;
+      if (sel === "#resource-node-deploy-config") return configEl;
+      return null;
+    },
+    querySelectorAll(sel) {
+      if (sel === "[data-rn-cancel]") return [cancelBtn];
+      return [];
+    },
+  };
+
+  let cancelled = 0;
+  let succeededPayload = null;
+  let postedBody = null;
+  const runtime = {
+    showGameToast() {},
+    async fetch(_url, opts) {
+      postedBody = JSON.parse(opts.body);
+      return {
+        ok: true,
+        async json() {
+          return { success: true, message: "部队已出发", occupation_id: 99 };
+        },
+      };
+    },
+  };
+
+  initResourceNodeDeployPage(modalContainer, runtime, {
+    onCancel() {
+      cancelled += 1;
+    },
+    onSuccess(payload) {
+      succeededPayload = payload;
+    },
+  });
+
+  cancelBtn.dispatch("click");
+  assert.equal(cancelled, 1);
+
+  guest1.checked = true;
+  guest1.dispatch("change");
+  autoTroopsBtn.dispatch("click");
+  assert.equal(troop1.value, "100");
+  assert.equal(troop2.value, "50");
+  assert.equal(submitBtn.disabled, false);
+
+  await form.dispatch("submit");
+  assert.deepEqual(postedBody, {
+    node_id: 7,
+    guest_ids: [101],
+    troop_loadout: { dao_ke: 100, dao_sheng: 50 },
+  });
+  assert.equal(succeededPayload.occupation_id, 99);
+  assert.equal(submitBtn.disabled, true);
+});
+
+test("initResourceNodeDeployPage previews merged multiplier and ETA in reinforcement mode", () => {
+  const { initResourceNodeDeployPage } = require("../resource-node-deploy-page.js");
+
+  function makeEl({ value = "", checked = false, dataset = {}, textContent = "" } = {}) {
+    const listeners = new Map();
+    return {
+      value,
+      checked,
+      dataset,
+      textContent,
+      disabled: false,
+      addEventListener(type, fn) {
+        listeners.set(type, fn);
+      },
+      dispatch(type, evt = {}) {
+        const fn = listeners.get(type);
+        if (fn) return fn({ preventDefault() {}, ...evt });
+        return undefined;
+      },
+    };
+  }
+
+  const guest1 = makeEl({ value: "201", dataset: { troopCapacity: "200" } });
+  const troop1 = makeEl({ value: "0", dataset: { troopKey: "dao_ke", max: "200" } });
+  const submitBtn = makeEl({ textContent: "出兵增援" });
+  const selectedCount = makeEl();
+  const troopCapacityEl = makeEl();
+  const capacityStatus = makeEl();
+  const summaryMultiplier = makeEl();
+  const summaryYield = makeEl();
+  const configEl = {
+    textContent: JSON.stringify({
+      pool_base_hours: 9.0,
+      remaining_ratio: 0.5,
+      max_hold_hours: 12.0,
+      is_reinforcement: true,
+      existing_guest_count: 2,
+      existing_troop_count: 200,
+      multiplier_config: { base: 0.6, per_guest: 0.045, max_guest_bonus: 0.9, per_100_troops: 0.025, max_troop_bonus: 1.0, max_multiplier: 2.5 },
+    }),
+  };
+
+  const form = makeEl({
+    dataset: {
+      deployApiUrl: "/manor/api/map/resource-nodes/deploy/",
+      nodeId: "9",
+      maxSquadSize: "3",
+      mapUrl: "/manor/map/?region=resource_nodes",
+    },
+  });
+  form.querySelectorAll = (sel) => {
+    if (sel === "[data-rn-guest]") return [guest1];
+    if (sel === "[data-rn-troop]") return [troop1];
+    return [];
+  };
+  form.querySelector = (sel) => ({
+    "[data-rn-selected-count]": selectedCount,
+    "[data-rn-troop-capacity]": troopCapacityEl,
+    "[data-rn-capacity-status]": capacityStatus,
+    "[data-rn-summary-multiplier]": summaryMultiplier,
+    "[data-rn-summary-yield]": summaryYield,
+    "[data-rn-submit]": submitBtn,
+  }[sel] || null);
+
+  const container = {
+    querySelector(sel) {
+      if (sel === "[data-resource-node-deploy-page]") return form;
+      if (sel === "#resource-node-deploy-config") return configEl;
+      return null;
+    },
+    querySelectorAll() {
+      return [];
+    },
+  };
+
+  initResourceNodeDeployPage(container, { showGameToast() {} });
+  guest1.checked = true;
+  guest1.dispatch("change");
+  troop1.value = "200";
+  troop1.dispatch("input");
+
+  // Merged: (2+1)=3 guests => +0.135, (200+200)=400 troops => +0.10 => 0.6 + 0.135 + 0.10 = 0.835 => 83.5%
+  assert.equal(summaryMultiplier.textContent, "83.5%");
+  assert.match(capacityStatus.textContent, /合流后总计 3将 \/ 400护院/);
+  assert.equal(submitBtn.disabled, false);
+});
+
+test("formatEstimatedDepleteSummary accounts for remaining hold cap, daily 12h overflow, and time_scale", () => {
+  // Reinforcement with only 2h remaining hold cap on 40% pool at 1.0x (needs 3.6h > 2h)
+  assert.equal(
+    formatEstimatedDepleteSummary(
+      { pool_base_hours: 9.0, remaining_ratio: 0.4, max_hold_hours: 12.0, remaining_max_hold_hours: 2.0 },
+      1.0,
+    ),
+    "驻守 2 小时达上限（采不完）",
+  );
+  // Daily 12h quota exhausted (0s left, 0.30x efficiency): 2.5x on full 9h pool => 3.6h / 0.3 = 12h
+  assert.equal(
+    formatEstimatedDepleteSummary(
+      {
+        pool_base_hours: 9.0,
+        remaining_ratio: 1.0,
+        max_hold_hours: 12.0,
+        daily_full_remaining_seconds: 0,
+        daily_overflow_efficiency: 0.3,
+      },
+      2.5,
+    ),
+    "约 12 小时采空",
+  );
+  // Accelerated server (time_scale_multiplier = 2.0): 3.6h game time => 1h48m real time
+  assert.equal(
+    formatEstimatedDepleteSummary(
+      { pool_base_hours: 9.0, remaining_ratio: 1.0, max_hold_hours: 12.0, time_scale_multiplier: 2.0 },
+      2.5,
+    ),
+    "约 1 小时 48 分钟采空",
+  );
+});

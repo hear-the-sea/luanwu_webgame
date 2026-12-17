@@ -111,8 +111,16 @@ def _has_raid_replay_metadata(run: Any) -> bool:
     )
 
 
-def _load_locked_raid_run(run_pk: int) -> Optional[RaidRun]:
-    manor_ids = RaidRun.objects.filter(pk=run_pk).values_list("attacker_id", "defender_id").first()
+def _load_locked_raid_run(
+    run_pk: int,
+    *,
+    prefetched_manor_ids: tuple[int, int] | None = None,
+) -> Optional[RaidRun]:
+    manor_ids = (
+        prefetched_manor_ids
+        if prefetched_manor_ids is not None
+        else RaidRun.objects.filter(pk=run_pk).values_list("attacker_id", "defender_id").first()
+    )
     if manor_ids is None:
         return None
     ordered_manor_ids = sorted(set(manor_ids))
@@ -142,8 +150,17 @@ def _ensure_raid_replay_metadata(run_pk: int) -> None:
         locked_run.save(update_fields=["base_seed", "rng_version", "battle_engine_version"])
 
 
-def _prepare_run_for_battle(run_pk: int, now: datetime) -> Optional[RaidRun]:
-    locked_run = _load_locked_raid_run(run_pk)
+def _prepare_run_for_battle(
+    run_pk: int,
+    now: datetime,
+    *,
+    prefetched_manor_ids: tuple[int, int] | None = None,
+) -> Optional[RaidRun]:
+    locked_run = (
+        _load_locked_raid_run(run_pk, prefetched_manor_ids=prefetched_manor_ids)
+        if prefetched_manor_ids is not None and _load_locked_raid_run is _DEFAULT_LOAD_LOCKED_RAID_RUN
+        else _load_locked_raid_run(run_pk)
+    )
     if not locked_run:
         return None
 
@@ -163,6 +180,10 @@ def _prepare_run_for_battle(run_pk: int, now: datetime) -> Optional[RaidRun]:
     locked_run.status = RaidRun.Status.BATTLING
     locked_run.save(update_fields=["status"])
     return locked_run
+
+
+_DEFAULT_LOAD_LOCKED_RAID_RUN = _load_locked_raid_run
+_DEFAULT_PREPARE_RUN_FOR_BATTLE = _prepare_run_for_battle
 
 
 def _lock_battle_manors(attacker_id: int, defender_id: int) -> tuple[Manor, Manor]:
@@ -326,6 +347,8 @@ def _apply_capture_reward(
     is_attacker_victory: bool,
     *,
     allow_new_guest_capture: bool = True,
+    allow_third_party_capture: bool = True,
+    now: datetime | None = None,
 ) -> None:
     unique_guest_loss = _release_losing_world_unique_guest(
         locked_run,
@@ -344,6 +367,10 @@ def _apply_capture_reward(
         capture_kwargs: dict[str, Any] = {"rng": random_context.rng(RNG_STREAM_CAPTURE)}
         if not allow_new_guest_capture:
             capture_kwargs["allow_new_guest_capture"] = False
+        if not allow_third_party_capture:
+            capture_kwargs["allow_third_party_capture"] = False
+        if now is not None:
+            capture_kwargs["now"] = now
         capture_outcomes = _resolve_raid_capture_outcomes(
             locked_run,
             report,
@@ -367,6 +394,9 @@ def _apply_capture_reward(
                 "run_id": locked_run.id,
             },
         )
+
+
+_DEFAULT_APPLY_CAPTURE_REWARD = _apply_capture_reward
 
 
 def _apply_salvage_reward(locked_run: RaidRun, report: Any, is_attacker_victory: bool) -> None:
@@ -451,17 +481,40 @@ def process_raid_battle(run: RaidRun, now: Optional[datetime] = None) -> None:
         run: 踢馆记录
         now: 当前时间（可选）
     """
+    caller_now = now
     now = now or timezone.now()
     blocked_reason: str | None = None
     loot_decision = BotLootClampDecision(resources={})
     if not _has_raid_replay_metadata(run):
         _ensure_raid_replay_metadata(run.pk)
 
+    # 在开启事务前预取双方 Manor ID，确保事务首句直接执行 Manor SELECT FOR UPDATE，
+    # 避免 MySQL InnoDB REPEATABLE READ 因前置普通 SELECT 冻结旧 MVCC ReadView 而漏读前场战报/俘虏。
+    prefetched_manor_ids: tuple[int, int] | None = None
+    if _prepare_run_for_battle is _DEFAULT_PREPARE_RUN_FOR_BATTLE and isinstance(run, RaidRun):
+        att_id = getattr(run, "attacker_id", None)
+        def_id = getattr(run, "defender_id", None)
+        if isinstance(att_id, int) and isinstance(def_id, int):
+            prefetched_manor_ids = (att_id, def_id)
+        elif getattr(run, "pk", None) is not None:
+            fetched = RaidRun.objects.filter(pk=run.pk).values_list("attacker_id", "defender_id").first()
+            if fetched is not None:
+                prefetched_manor_ids = (int(fetched[0]), int(fetched[1]))
+
     try:
         with transaction.atomic():
-            locked_run = _prepare_run_for_battle(run.pk, now)
+            if prefetched_manor_ids is not None:
+                locked_run = _prepare_run_for_battle(
+                    run.pk,
+                    timezone.now() if caller_now is None else now,
+                    prefetched_manor_ids=prefetched_manor_ids,
+                )
+            else:
+                locked_run = _prepare_run_for_battle(run.pk, now)
             if locked_run is None:
                 return
+            if caller_now is None:
+                now = timezone.now()
 
             try:
                 attacker_locked, defender_locked = _lock_battle_manors(locked_run.attacker_id, locked_run.defender_id)
@@ -483,8 +536,9 @@ def process_raid_battle(run: RaidRun, now: Optional[datetime] = None) -> None:
                 reconciliation_anchors = capture_external_reconciliation_anchors(
                     [locked_run.attacker_id, locked_run.defender_id]
                 )
+                enforce_upper_bound = caller_now is not None
                 report = (
-                    _execute_raid_battle(locked_run, now=now)
+                    _execute_raid_battle(locked_run, now=now, enforce_upper_bound=enforce_upper_bound)
                     if _execute_raid_battle is _DEFAULT_EXECUTE_RAID_BATTLE
                     else _execute_raid_battle(locked_run)
                 )
@@ -500,11 +554,23 @@ def process_raid_battle(run: RaidRun, now: Optional[datetime] = None) -> None:
                 locked_run.is_attacker_victory = is_attacker_victory
                 locked_run.battle_report = report
 
+                # 实时结算时将策略评估时刻向上对齐至刚生成的 report.created_at；显式历史 caller_now 保持原样不漂移。
+                report_created_at = getattr(report, "created_at", None)
+                if (
+                    caller_now is None
+                    and isinstance(report_created_at, datetime)
+                    and timezone.is_aware(report_created_at) == timezone.is_aware(now)
+                ):
+                    policy_now = max(now, report_created_at)
+                else:
+                    policy_now = now
+
                 repeat_policy = (
                     evaluate_defender_repeat_loot_policy(
                         locked_run.defender,
                         exclude_run_id=locked_run.pk,
-                        now=now,
+                        now=policy_now,
+                        enforce_upper_bound=enforce_upper_bound,
                     )
                     if is_attacker_victory
                     else RepeatLootPolicy()
@@ -520,16 +586,68 @@ def process_raid_battle(run: RaidRun, now: Optional[datetime] = None) -> None:
                         },
                     }
 
+                from gameplay.services.raid.combat.anti_farm import evaluate_raid_anti_farm_policy
+
+                anti_farm_policy = evaluate_raid_anti_farm_policy(
+                    locked_run.attacker,
+                    locked_run.defender,
+                    is_attacker_victory=is_attacker_victory,
+                    repeat_policy=repeat_policy,
+                    exclude_run_id=locked_run.pk,
+                    now=policy_now,
+                    enforce_upper_bound=enforce_upper_bound,
+                )
+                anti_farm_metadata = anti_farm_policy.to_reward_metadata()
+                if anti_farm_metadata:
+                    battle_rewards = _normalize_mapping(locked_run.battle_rewards)
+                    locked_run.battle_rewards = {
+                        **battle_rewards,
+                        "anti_farm": anti_farm_metadata,
+                    }
+
+                if anti_farm_policy.allow_victory_loyalty and _execute_raid_battle is _DEFAULT_EXECUTE_RAID_BATTLE:
+                    winning_side = "attacker" if is_attacker_victory else "defender"
+                    winning_hp_by_id, _winning_defeated = _extract_side_guest_state(report, winning_side)
+                    if winning_hp_by_id:
+                        from guests.services.loyalty import increase_guest_loyalty_by_ids
+
+                        increase_guest_loyalty_by_ids(winning_hp_by_id.keys(), amount=1)
+
+                if anti_farm_policy.allow_story_progress and getattr(report, "rounds", None):
+                    from gameplay.services.qixi_magpie import record_qixi_magpie_progress_from_report
+
+                    record_qixi_magpie_progress_from_report(
+                        report,
+                        source_key=(
+                            f"battle_report:{report.pk}" if getattr(report, "pk", None) else f"raid_run:{locked_run.pk}"
+                        ),
+                        attacker_manor_id=locked_run.attacker_id,
+                        defender_manor_id=locked_run.defender_id,
+                    )
+
                 loot_call_kwargs: dict[str, Any] = {"now": now}
-                if repeat_policy.loot_multiplier < 1.0:
-                    loot_call_kwargs["loot_multiplier"] = repeat_policy.loot_multiplier
+                effective_loot_multiplier = 0.0 if not anti_farm_policy.allow_loot else repeat_policy.loot_multiplier
+                if effective_loot_multiplier < 1.0:
+                    loot_call_kwargs["loot_multiplier"] = effective_loot_multiplier
                 loot_decision = _apply_raid_loot_if_needed(locked_run, is_attacker_victory, **loot_call_kwargs)
-                _apply_prestige_changes(locked_run, is_attacker_victory)
+                prestige_kwargs: dict[str, Any] = {}
+                if not anti_farm_policy.allow_winner_prestige_gain:
+                    prestige_kwargs["allow_winner_gain"] = False
+                if not anti_farm_policy.allow_loser_prestige_loss:
+                    prestige_kwargs["allow_loser_loss"] = False
+                if anti_farm_policy.cap_winner_prestige_to_loser_loss and anti_farm_policy.allow_winner_prestige_gain:
+                    prestige_kwargs["cap_winner_gain_to_loser_loss"] = True
+                _apply_prestige_changes(locked_run, is_attacker_victory, **prestige_kwargs)
                 capture_reward_kwargs: dict[str, Any] = {}
-                if not repeat_policy.allow_new_guest_capture:
+                if not (repeat_policy.allow_new_guest_capture and anti_farm_policy.allow_new_guest_capture):
                     capture_reward_kwargs["allow_new_guest_capture"] = False
+                if not anti_farm_policy.allow_third_party_capture:
+                    capture_reward_kwargs["allow_third_party_capture"] = False
+                if _apply_capture_reward is _DEFAULT_APPLY_CAPTURE_REWARD:
+                    capture_reward_kwargs["now"] = policy_now
                 _apply_capture_reward(locked_run, report, is_attacker_victory, **capture_reward_kwargs)
-                _apply_salvage_reward(locked_run, report, is_attacker_victory)
+                if anti_farm_policy.allow_salvage_reward:
+                    _apply_salvage_reward(locked_run, report, is_attacker_victory)
                 _persist_raid_external_reconciliation_intents(
                     locked_run,
                     anchors=reconciliation_anchors,
@@ -635,7 +753,12 @@ def _apply_guest_damage_from_report(
     )
 
 
-def _execute_raid_battle(run: RaidRun, *, now: Optional[datetime] = None) -> Any:
+def _execute_raid_battle(
+    run: RaidRun,
+    *,
+    now: Optional[datetime] = None,
+    enforce_upper_bound: bool = True,
+) -> Any:
     """执行踢馆战斗"""
     from battle.services import simulate_report
     from core.utils.db_locks import self_lock_targets
@@ -688,7 +811,7 @@ def _execute_raid_battle(run: RaidRun, *, now: Optional[datetime] = None) -> Any
 
     defender_guests = select_player_defender_lineup(defender)
     battle_now = now or timezone.now()
-    if has_recent_defensive_battle(run, now=battle_now):
+    if has_recent_defensive_battle(run, now=battle_now, enforce_upper_bound=enforce_upper_bound):
         if restore_defender_battle_hp(defender, defender_guests, now=battle_now):
             run.battle_rewards = {**_normalize_mapping(run.battle_rewards), "defense_recovery": True}
 
@@ -723,6 +846,7 @@ def _execute_raid_battle(run: RaidRun, *, now: Optional[datetime] = None) -> Any
         send_message=False,
         auto_reward=False,
         apply_damage=False,
+        apply_victory_loyalty=False,
         use_lock=False,
     )
     if _apply_guest_damage_from_report is _DEFAULT_APPLY_GUEST_DAMAGE_FROM_REPORT:
@@ -741,14 +865,6 @@ def _execute_raid_battle(run: RaidRun, *, now: Optional[datetime] = None) -> Any
     from gameplay.services.city_defense import apply_city_defense_battle_damage
 
     apply_city_defense_battle_damage(defender, getattr(report, "defender_city_defenses", []) or [])
-    from gameplay.services.qixi_magpie import record_qixi_magpie_progress_from_report
-
-    record_qixi_magpie_progress_from_report(
-        report,
-        source_key=f"battle_report:{report.pk}" if getattr(report, "pk", None) else f"raid_run:{run.pk}",
-        attacker_manor_id=attacker.pk,
-        defender_manor_id=defender.pk,
-    )
 
     return report
 
@@ -757,25 +873,35 @@ _DEFAULT_APPLY_GUEST_DAMAGE_FROM_REPORT = _apply_guest_damage_from_report
 _DEFAULT_EXECUTE_RAID_BATTLE = _execute_raid_battle
 
 
-def _apply_prestige_changes(run: RaidRun, is_attacker_victory: bool) -> None:
-    """应用声望变化"""
+def _apply_prestige_changes(
+    run: RaidRun,
+    is_attacker_victory: bool,
+    *,
+    allow_winner_gain: bool = True,
+    allow_loser_loss: bool = True,
+    cap_winner_gain_to_loser_loss: bool = False,
+) -> None:
+    """应用声望变化（真人对真人时胜方所得受败方实扣 PVP 声望封顶，杜绝残余余额放大与双人互刷净通胀）。"""
     from gameplay.models import Manor as ManorModel
-
-    from ...manor.prestige import PRESTIGE_SILVER_THRESHOLD, schedule_prestige_change_on_commit
+    from gameplay.services.manor.prestige import get_spending_prestige, schedule_prestige_change_on_commit
 
     if is_attacker_victory:
-        attacker_change = PVPConstants.RAID_ATTACKER_WIN_PRESTIGE
-        defender_change = PVPConstants.RAID_DEFENDER_LOSE_PRESTIGE
+        attacker_change = PVPConstants.RAID_ATTACKER_WIN_PRESTIGE if allow_winner_gain else 0
+        defender_change = PVPConstants.RAID_DEFENDER_LOSE_PRESTIGE if allow_loser_loss else 0
     else:
-        attacker_change = PVPConstants.RAID_ATTACKER_LOSE_PRESTIGE
-        defender_change = PVPConstants.RAID_DEFENDER_WIN_PRESTIGE
+        attacker_change = PVPConstants.RAID_ATTACKER_LOSE_PRESTIGE if allow_loser_loss else 0
+        defender_change = PVPConstants.RAID_DEFENDER_WIN_PRESTIGE if allow_winner_gain else 0
 
     def _apply_pvp_delta(manor: Manor, delta: int) -> int:
+        if delta == 0:
+            return 0
         before_total = manor.prestige
-        spending_prestige = manor.prestige_silver_spent // PRESTIGE_SILVER_THRESHOLD
+        spending_prestige = get_spending_prestige(manor)
         before_pvp = max(0, before_total - spending_prestige)
         after_pvp = max(0, before_pvp + delta)
         after_total = spending_prestige + after_pvp
+        if after_total == before_total or (delta < 0 and after_total > before_total):
+            return 0
         manor.prestige = after_total
         manor.save(update_fields=["prestige"])
         schedule_prestige_change_on_commit(
@@ -792,5 +918,16 @@ def _apply_prestige_changes(run: RaidRun, is_attacker_victory: bool) -> None:
     if attacker is None or defender is None:
         return
 
-    run.attacker_prestige_change = _apply_pvp_delta(attacker, attacker_change)
-    run.defender_prestige_change = _apply_pvp_delta(defender, defender_change)
+    if is_attacker_victory:
+        defender_actual = _apply_pvp_delta(defender, defender_change)
+        if cap_winner_gain_to_loser_loss and attacker_change > 0:
+            attacker_change = min(attacker_change, abs(defender_actual))
+        attacker_actual = _apply_pvp_delta(attacker, attacker_change)
+    else:
+        attacker_actual = _apply_pvp_delta(attacker, attacker_change)
+        if cap_winner_gain_to_loser_loss and defender_change > 0:
+            defender_change = min(defender_change, abs(attacker_actual))
+        defender_actual = _apply_pvp_delta(defender, defender_change)
+
+    run.attacker_prestige_change = attacker_actual
+    run.defender_prestige_change = defender_actual

@@ -1,17 +1,24 @@
 from __future__ import annotations
 
+from datetime import timedelta
+
 import pytest
 from django.contrib.messages import get_messages
 from django.urls import reverse
+from django.utils import timezone
 
+from core.config import TRADE
 from gameplay.services.manor.core import ensure_manor
 from trade.services.auction.access import AUCTION_MIN_PRESTIGE
 
 
 def _eligible_auction_manor(user):
+    user.date_joined = timezone.now() - timedelta(days=TRADE.TRADE_MIN_ACCOUNT_AGE_DAYS + 1)
+    user.save(update_fields=["date_joined"])
     manor = ensure_manor(user)
     manor.prestige = AUCTION_MIN_PRESTIGE
-    manor.save(update_fields=["prestige"])
+    manor.prestige_silver_spent = AUCTION_MIN_PRESTIGE * 1000
+    manor.save(update_fields=["prestige", "prestige_silver_spent"])
     return manor
 
 
@@ -113,13 +120,16 @@ def test_auction_bid_view_uses_shared_threshold_warning_helper(monkeypatch, clie
 @pytest.mark.django_db
 def test_auction_bid_view_rejects_low_prestige(client, django_user_model):
     user = django_user_model.objects.create_user(username="auction_bid_low_prestige", password="pass12345")
+    user.date_joined = timezone.now() - timedelta(days=TRADE.TRADE_MIN_ACCOUNT_AGE_DAYS + 1)
+    user.save(update_fields=["date_joined"])
     manor = ensure_manor(user)
     manor.prestige = AUCTION_MIN_PRESTIGE - 1
-    manor.save(update_fields=["prestige"])
+    manor.prestige_silver_spent = (AUCTION_MIN_PRESTIGE - 1) * 1000
+    manor.save(update_fields=["prestige", "prestige_silver_spent"])
     client.force_login(user)
 
     response = client.post(reverse("trade:auction_bid", args=[1]), {"amount": "5"})
 
     assert response.status_code == 302
     assert response["Location"].endswith("?tab=auction")
-    assert any("声望达到 2000" in message.message for message in get_messages(response.wsgi_request))
+    assert any("消费声望达到 2000" in message.message for message in get_messages(response.wsgi_request))

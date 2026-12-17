@@ -231,3 +231,45 @@ def test_caddyfile_serves_service_worker_at_edge():
     assert "@service_worker path /sw.js" in caddyfile
     assert 'header Service-Worker-Allowed "/"' in caddyfile
     assert 'header Cache-Control "no-cache"' in caddyfile
+
+
+def test_diaochan_web_favicons_are_compressed_and_wired(client):
+    static_images = PROJECT_ROOT / "static" / "images"
+    fav64 = static_images / "favicon-64.png"
+    fav_ico = static_images / "favicon.ico"
+    apple = static_images / "apple-touch-icon.png"
+
+    assert fav64.is_file() and fav64.stat().st_size <= 12_000
+    assert fav_ico.is_file() and fav_ico.stat().st_size <= 20_000
+    assert apple.is_file() and apple.stat().st_size <= 40_000
+
+    with Image.open(fav64) as img:
+        assert img.size == (64, 64)
+    with Image.open(apple) as img:
+        assert img.size == (180, 180)
+
+    for tpl_rel in ("templates/base.html", "templates/403_csrf.html"):
+        html = (PROJECT_ROOT / tpl_rel).read_text(encoding="utf-8")
+        assert "{% static 'images/favicon-64.png' %}" in html
+        assert "{% static 'images/favicon.ico' %}" in html
+        assert "{% static 'images/apple-touch-icon.png' %}" in html
+
+    caddyfile = (PROJECT_ROOT / "docker" / "caddy" / "Caddyfile").read_text(encoding="utf-8")
+    assert "@favicon path /favicon.ico" in caddyfile
+    assert "rewrite * /images/favicon.ico" in caddyfile
+    assert r"not path_regexp (?i)(^|/)(apple-touch-icon|favicon)[^/]*\.png$" in caddyfile
+
+    from scripts.prepare_webp_images import should_skip_webp_source
+
+    assert should_skip_webp_source(apple) is True
+    assert should_skip_webp_source(fav64) is True
+    assert should_skip_webp_source(static_images / "favicon.png") is True
+    assert should_skip_webp_source(static_images / "banner.png") is False
+
+    resp = client.get("/favicon.ico")
+    assert resp.status_code == 200
+    assert resp["Content-Type"] == "image/x-icon"
+    assert resp.content == fav_ico.read_bytes()
+    assert resp["ETag"]
+    not_modified = client.get("/favicon.ico", HTTP_IF_NONE_MATCH=resp["ETag"])
+    assert not_modified.status_code == 304

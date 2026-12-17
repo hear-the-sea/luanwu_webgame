@@ -102,3 +102,49 @@ class GuildMember(models.Model):
 
         if update_fields:
             self.save(update_fields=update_fields)
+
+
+class GuildMembershipHistory(models.Model):
+    """帮会成员进出历史记录（用于退帮冷却与近期前同帮关系判定）。"""
+
+    LEAVE_REASON_CHOICES = [
+        ("left", "主动退出"),
+        ("kicked", "被踢出"),
+        ("disbanded", "帮会解散"),
+    ]
+
+    user = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name="guild_membership_histories",
+        verbose_name="玩家",
+    )
+    guild = models.ForeignKey(
+        Guild,
+        on_delete=models.CASCADE,
+        related_name="membership_histories",
+        verbose_name="所属帮会",
+    )
+    joined_at = models.DateTimeField(verbose_name="加入时间")
+    left_at = models.DateTimeField(null=True, blank=True, verbose_name="离开时间")
+    leave_reason = models.CharField(
+        max_length=16,
+        choices=LEAVE_REASON_CHOICES,
+        blank=True,
+        default="",
+        verbose_name="离开原因",
+    )
+
+    class Meta:
+        db_table = "guild_membership_histories"
+        verbose_name = "帮会成员进出历史"
+        verbose_name_plural = "帮会成员进出历史"
+        ordering = ["-joined_at", "-id"]
+        indexes = [
+            models.Index(fields=["user", "left_at"], name="gmh_user_left_idx"),
+            models.Index(fields=["guild", "left_at"], name="gmh_guild_left_idx"),
+            models.Index(fields=["user", "guild", "left_at"], name="gmh_user_guild_left_idx"),
+        ]
+
+    def __str__(self):
+        return f"User#{self.user_id} @ Guild#{self.guild_id} ({self.leave_reason or 'active'})"

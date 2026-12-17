@@ -75,6 +75,15 @@ def _validate_exchange_request_submission_locked(
     if not guild_locked.is_active:
         raise GuildWarehouseError("帮会已解散")
 
+    from guilds.services.membership_history import ensure_member_tenure_eligible
+
+    ensure_member_tenure_eligible(
+        member_locked,
+        min_seconds=guild_constants.GUILD_WAREHOUSE_EXCHANGE_MIN_MEMBERSHIP_SECONDS,
+        action_label="兑换帮会仓库物资",
+        error_cls=GuildWarehouseError,
+    )
+
     ensure_guild_item_exchangeable_key(item_key)
 
     if item_key == CAVALRY_ITEM_KEY:
@@ -585,22 +594,37 @@ def load_exchange_requests_page_data(
         current_stock = live_stock_by_key.get(key, 0)
         stock_sufficient = current_stock >= int(req.quantity or 0)
         is_non_exchangeable = key in NON_EXCHANGEABLE_GUILD_RESOURCE_KEYS
+        applicant_tenure_wait = 0
+        if req.status == "pending" and getattr(req, "member", None) is not None:
+            from guilds.services.membership_history import format_wait_duration, get_member_tenure_remaining_seconds
+
+            applicant_tenure_wait = get_member_tenure_remaining_seconds(
+                req.member,
+                min_seconds=guild_constants.GUILD_WAREHOUSE_EXCHANGE_MIN_MEMBERSHIP_SECONDS,
+            )
         setattr(req, "current_stock", current_stock)
         setattr(req, "stock_sufficient", stock_sufficient)
         setattr(
             req,
             "can_approve",
-            bool(member.can_manage and req.status == "pending" and stock_sufficient and not is_non_exchangeable),
-        )
-        setattr(
-            req,
-            "approve_disabled_reason",
-            (
-                "该资源已禁止领用兑换，请拒绝此申请"
-                if is_non_exchangeable
-                else ("库存不足，暂时无法通过" if not stock_sufficient else "")
+            bool(
+                member.can_manage
+                and req.status == "pending"
+                and stock_sufficient
+                and not is_non_exchangeable
+                and applicant_tenure_wait <= 0
             ),
         )
+        if is_non_exchangeable:
+            approve_reason = "该资源已禁止领用兑换，请拒绝此申请"
+        elif applicant_tenure_wait > 0:
+            tenure_label = format_wait_duration(guild_constants.GUILD_WAREHOUSE_EXCHANGE_MIN_MEMBERSHIP_SECONDS)
+            approve_reason = f"申请人入帮未满{tenure_label}，还需等待{format_wait_duration(applicant_tenure_wait)}"
+        elif not stock_sufficient:
+            approve_reason = "库存不足，暂时无法通过"
+        else:
+            approve_reason = ""
+        setattr(req, "approve_disabled_reason", approve_reason)
         setattr(req, "can_cancel", bool(req.member_id == member.id and req.status == "pending"))
 
     return {

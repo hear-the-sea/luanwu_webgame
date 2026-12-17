@@ -46,8 +46,38 @@
         {% else %}
         <div class="tw-alert-warning mb-4" role="status">
             <strong>拍卖行未解锁</strong>
-            <span>当前声望 {{ manor.prestige }}，达到 {{ auction_min_prestige }} 后可进入拍卖行。</span>
+            <span>{{ auction_access_reason|default:"进入拍卖行需要满足消费声望与账号注册时长要求。" }}</span>
         </div>
+        {% if locked_my_bids or locked_frozen_gold_bars %}
+        <div class="tw-trade-card">
+            <h3>当前拍卖出价与冻结金条</h3>
+            <p class="text-sm text-text-muted mb-3">
+                当前冻结金条：<strong>{{ locked_frozen_gold_bars|default:0 }}</strong> 根（本轮拍卖结束后自动结算或退还）。
+            </p>
+            {% if locked_my_bids %}
+            <div class="tw-shop-table-wrapper">
+                <table class="tw-shop-table">
+                    <thead>
+                        <tr>
+                            <th>拍品</th>
+                            <th>出价（金条）</th>
+                            <th>状态</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for bid in locked_my_bids %}
+                        <tr>
+                            <td>{{ bid.slot.display_item_name|default:bid.slot.item_template.name }}</td>
+                            <td data-label="出价（金条）">{{ bid.amount }}</td>
+                            <td data-label="状态">{{ bid.get_status_display }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% endif %}
+        </div>
+        {% endif %}
         {% endif %}
         {% elif current_tab == "shop" %}
         {% include "trade/partials/_shop.html" %}
@@ -59,8 +89,44 @@
         {% else %}
         <div class="tw-alert-warning mb-4" role="status">
             <strong>集市未解锁</strong>
-            <span>当前声望 {{ manor.prestige }}，达到 {{ market_min_prestige }} 后可进入集市。</span>
+            <span>{{ market_access_reason|default:"进入集市需要满足消费声望与账号注册时长要求。" }}</span>
         </div>
+        {% if locked_my_listings %}
+        <div class="tw-trade-card">
+            <h3>当前在售挂单（可撤回）</h3>
+            <p class="text-sm text-text-muted mb-3">您仍可随时取消此前上架的挂单，物品将立即退回庄园仓库。</p>
+            <div class="tw-shop-table-wrapper">
+                <table class="tw-shop-table">
+                    <thead>
+                        <tr>
+                            <th>物品</th>
+                            <th>数量</th>
+                            <th>单价</th>
+                            <th>状态</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for listing in locked_my_listings %}
+                        <tr>
+                            <td>{{ listing.item_template.name }}</td>
+                            <td data-label="数量">{{ listing.quantity }}</td>
+                            <td data-label="单价" class="tw-price">{{ listing.unit_price|floatformat:0 }}</td>
+                            <td data-label="状态">{% if listing.is_pending_visibility %}审核公示中{% else %}{{ listing.get_status_display }}{% endif %}</td>
+                            <td>
+                                <form method="post" action="{% url 'trade:market_cancel' listing.id %}" class="market-cancel-form">
+                                    {% csrf_token %}
+                                    {% include "trade/partials/_action_return_state.html" with current_tab="market" %}
+                                    <button type="submit" class="tw-btn-secondary tw-btn-sm">取消</button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% endif %}
         {% endif %}
         {% endif %}
     </div>

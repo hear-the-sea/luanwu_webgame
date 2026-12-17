@@ -72,9 +72,11 @@ def reload_runtime_configs() -> dict[str, int]:
         clear_forge_blueprint_cache,
         clear_forge_decompose_cache,
         clear_forge_equipment_cache,
+        clear_forge_reforge_cache,
         load_forge_blueprint_config,
         load_forge_decompose_config,
         load_forge_equipment_config,
+        load_forge_reforge_config,
     )
     from gameplay.services.buildings.ranch import clear_ranch_production_cache, load_ranch_production_config
     from gameplay.services.buildings.smithy import clear_smithy_production_cache, load_smithy_production_config
@@ -85,6 +87,7 @@ def reload_runtime_configs() -> dict[str, int]:
     )
     from gameplay.services.luanwu_shop import clear_luanwu_shop_config_cache, load_luanwu_shop_config
     from gameplay.services.recruitment.templates import clear_troop_cache
+    from gameplay.services.resource_nodes.config import clear_resource_node_config_cache, get_resource_node_config
     from gameplay.services.technology_catalog import clear_technology_cache as clear_service_technology_cache
     from gameplay.services.virtual_player_core.config import (
         clear_virtual_player_config_cache,
@@ -127,6 +130,9 @@ def reload_runtime_configs() -> dict[str, int]:
 
     clear_forge_decompose_cache()
     decompose_cfg = load_forge_decompose_config()
+
+    clear_forge_reforge_cache()
+    reforge_cfg = load_forge_reforge_config()
 
     clear_stable_production_cache()
     stable_cfg = load_stable_production_config()
@@ -185,6 +191,9 @@ def reload_runtime_configs() -> dict[str, int]:
     clear_jail_persuasion_profiles_cache()
     jail_persuasion = load_jail_persuasion_profiles()
 
+    clear_resource_node_config_cache()
+    resource_node_cfg = get_resource_node_config()
+
     return {
         "shop_items": len(shop_items),
         "luanwu_shop_items": len(luanwu_shop.products),
@@ -193,6 +202,7 @@ def reload_runtime_configs() -> dict[str, int]:
         "forge_equipment": len(forge_equipment_cfg),
         "forge_blueprints": len(blueprint_cfg.get("recipes", []) or []),
         "forge_decompose_rarities": len(decompose_cfg.get("supported_rarities", []) or []),
+        "forge_reforge_rarities": len(reforge_cfg.get("supported_rarities", []) or []),
         "stable_entries": len(stable_cfg),
         "ranch_entries": len(ranch_cfg),
         "smithy_entries": len(smithy_cfg),
@@ -209,6 +219,7 @@ def reload_runtime_configs() -> dict[str, int]:
         "virtual_players": len((virtual_players.get("prestige_bands") or {})),
         "virtual_player_raid_tiers": len(virtual_player_raids.trigger_probabilities),
         "jail_persuasion_methods": len((jail_persuasion.get("methods") or {})),
+        "map_resource_node_templates": len(resource_node_cfg.templates),
     }
 
 
@@ -221,6 +232,7 @@ def format_runtime_config_summary(summary: dict[str, Any]) -> str:
         "forge_equipment",
         "forge_blueprints",
         "forge_decompose_rarities",
+        "forge_reforge_rarities",
         "stable_entries",
         "ranch_entries",
         "smithy_entries",
@@ -237,6 +249,7 @@ def format_runtime_config_summary(summary: dict[str, Any]) -> str:
         "virtual_players",
         "virtual_player_raid_tiers",
         "jail_persuasion_methods",
+        "map_resource_node_templates",
     ]
     parts = [f"{key}={summary[key]}" for key in ordered_keys if key in summary]
     return ", ".join(parts)
