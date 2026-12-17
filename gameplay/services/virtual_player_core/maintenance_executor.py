@@ -1707,6 +1707,7 @@ def execute_virtual_player_v2_maintenance_plan(
     )
     outcome = MaintenanceOutcome.NO_ACTION
     inventory_grants: dict[str, int] = {}
+    committed_buildings = revalidation_buildings
     action_kind = plan.action_kind if plan.intent is not None else ""
     reason = planning_rejection_reason or (
         "arena_action_unavailable"
@@ -1807,6 +1808,7 @@ def execute_virtual_player_v2_maintenance_plan(
                     reason = MaintenanceNoActionReason.DOMAIN_CONSTRAINT.value
                 else:
                     outcome = MaintenanceOutcome.APPLIED
+                    committed_buildings = final_state.buildings
                     action_kind = plan.action_kind
                     reason = ""
                     if (
@@ -1861,6 +1863,7 @@ def execute_virtual_player_v2_maintenance_plan(
         shadow_cost=committed_shadow_cost,
         target_id=plan.target_id,
         scheduled_cycle_slot_due=plan.scheduled_cycle_slot_due,
+        completed_building_level=max((int(building.level or 0) for building in committed_buildings), default=0),
     )
 
     def _log_committed_maintenance() -> None:

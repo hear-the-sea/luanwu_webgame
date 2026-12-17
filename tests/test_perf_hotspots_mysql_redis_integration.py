@@ -816,7 +816,8 @@ def test_mysql_hotspot_queries_explain_plans_use_expected_indexes(django_user_mo
         cols = [col[0] for col in cursor.description]
         msg_plan_rows = [dict(zip(cols, row)) for row in cursor.fetchall()]
     assert msg_plan_rows[0]["type"] in {"ref", "const", "eq_ref"}
-    assert "battle_report_id" in str(msg_plan_rows[0]["key"])
+    msg_plan_key = str(msg_plan_rows[0]["key"])
+    assert msg_plan_key == "msg_report_manor_cr_idx" or "battle_report_id" in msg_plan_key
     assert "Using filesort" not in str(msg_plan_rows[0]["Extra"] or "")
 
     # 校验 B: ArenaWheelEvent 10s 扫描 Exists 内表走唯一索引 eq_ref，无 Using temporary

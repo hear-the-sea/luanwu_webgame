@@ -992,6 +992,7 @@ def commit_maintenance_cycle(
     shadow_cost: Mapping[str, int] | None = None,
     target_id: int | None = None,
     scheduled_cycle_slot_due: bool = False,
+    completed_building_level: int | None = None,
 ) -> MaintenanceResult:
     """提交一个已锁 V2 Profile 的完整维护周期元数据。"""
     if not transaction.get_connection().in_atomic_block:
@@ -1049,10 +1050,11 @@ def commit_maintenance_cycle(
         raise ProfileStoreError("committed maintenance requires a non-null next_growth_at")
     # 与出生投影保持一致，只使用已完成的建筑等级修复旧档案的成长阶段。
     # 升级中的 Building.level 仍是完成前等级，不能提前解锁下一阶段品质。
-    building_model: Any = apps.get_model("gameplay", "Building")
-    completed_building_level = building_model.objects.filter(manor_id=profile.manor_id).aggregate(level=Max("level"))[
-        "level"
-    ]
+    if completed_building_level is None:
+        building_model: Any = apps.get_model("gameplay", "Building")
+        completed_building_level = building_model.objects.filter(manor_id=profile.manor_id).aggregate(
+            level=Max("level")
+        )["level"]
     profile.growth_stage = max(1, int(completed_building_level or 0))
     profile.maintenance_sequence = sequence_after
     profile.strength_budget_entries = serialize_strength_budget_entries(normalized_budget_after)

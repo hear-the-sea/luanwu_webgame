@@ -22,9 +22,10 @@ def test_start_scout_concurrent_requests_allow_only_one_dispatch(monkeypatch, dj
         pytest.skip("SQLite does not provide row-level select_for_update semantics for this concurrency scenario")
 
     attacker_user = django_user_model.objects.create_user(username="scout_concurrent_attacker", password="pass123")
-    defender_user = django_user_model.objects.create_user(username="scout_concurrent_defender", password="pass123")
+    defender_a_user = django_user_model.objects.create_user(username="scout_concurrent_defender_a", password="pass123")
+    defender_b_user = django_user_model.objects.create_user(username="scout_concurrent_defender_b", password="pass123")
     attacker = ensure_manor(attacker_user)
-    defender = ensure_manor(defender_user)
+    defenders = [ensure_manor(defender_a_user), ensure_manor(defender_b_user)]
 
     scout_template, _ = TroopTemplate.objects.get_or_create(key=PVPConstants.SCOUT_TROOP_KEY, defaults={"name": "探子"})
     PlayerTroop.objects.update_or_create(
@@ -43,17 +44,17 @@ def test_start_scout_concurrent_requests_allow_only_one_dispatch(monkeypatch, dj
     results: list[int] = []
     errors: list[Exception] = []
 
-    def _worker() -> None:
+    def _worker(target_defender_id: int) -> None:
         try:
             local_attacker = type(attacker).objects.get(pk=attacker.pk)
-            local_defender = type(defender).objects.get(pk=defender.pk)
+            local_defender = type(attacker).objects.get(pk=target_defender_id)
             barrier.wait(timeout=5)
             record = scout_service.start_scout(local_attacker, local_defender)
             results.append(record.pk)
         except Exception as exc:  # pragma: no cover - validated by assertions below
             errors.append(exc)
 
-    threads = [threading.Thread(target=_worker) for _ in range(2)]
+    threads = [threading.Thread(target=_worker, args=(target.pk,)) for target in defenders]
     for thread in threads:
         thread.start()
     for thread in threads:
@@ -104,6 +105,11 @@ def test_request_scout_retreat_concurrent_requests_allow_only_one_transition(mon
         "schedule_scout_return_completion_after_retreat",
         lambda *_args, **_kwargs: None,
     )
+    monkeypatch.setattr(
+        scout_service.scout_followups,
+        "schedule_scout_followup",
+        lambda *_args, **_kwargs: None,
+    )
 
     barrier = threading.Barrier(2)
     results: list[int] = []
@@ -133,6 +139,14 @@ def test_request_scout_retreat_concurrent_requests_allow_only_one_transition(mon
     assert record.status == ScoutRecord.Status.RETURNING
     assert record.was_retreated is True
     assert record.return_at is not None
+    assert record.intel_data.get("scout_troops_restored") is False
+    assert troop.count == 0
+
+    scout_service.finalize_scout_return(record, now=record.return_at)
+    record.refresh_from_db()
+    troop.refresh_from_db()
+    assert record.status == ScoutRecord.Status.FAILED
+    assert record.intel_data.get("scout_troops_restored") is True
     assert troop.count == 1
 
 

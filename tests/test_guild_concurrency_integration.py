@@ -2,11 +2,13 @@ from __future__ import annotations
 
 import threading
 import uuid
+from datetime import timedelta
 
 import pytest
 from django.db import connection
 from django.utils import timezone
 
+import guilds.constants as guild_constants
 from core.exceptions import GuildContributionError, GuildValidationError, GuildWarehouseError
 from gameplay.models import InventoryItem, ItemTemplate
 from gameplay.services.manor.core import ensure_manor
@@ -108,6 +110,11 @@ def test_exchange_item_concurrent_requests_allow_only_one_stock_consumer(django_
         is_active=True,
         current_contribution=100,
     )
+    GuildMember.objects.filter(pk=member.pk).update(
+        joined_at=timezone.now()
+        - timedelta(seconds=guild_constants.GUILD_WAREHOUSE_EXCHANGE_MIN_MEMBERSHIP_SECONDS + 3600)
+    )
+    member.refresh_from_db()
     item_key = f"guild_concurrency_item_{uuid.uuid4().hex[:8]}"
     template = ItemTemplate.objects.create(
         key=item_key,

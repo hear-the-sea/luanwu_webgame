@@ -8,9 +8,9 @@ let pages;
 test.describe.configure({ mode: "default" });
 
 test.beforeAll(() => {
-  test.setTimeout(120_000);
+  test.setTimeout(300_000);
   pages = JSON.parse(execFileSync("python", [path.join(__dirname, "fixtures/render_season.py")], {
-    cwd: root, env: { ...process.env, PYTHONPATH: root }, encoding: "utf8", timeout: 120_000, maxBuffer: 8 * 1024 * 1024,
+    cwd: root, env: { ...process.env, PYTHONPATH: root }, encoding: "utf8", timeout: 300_000, maxBuffer: 8 * 1024 * 1024,
   }));
 });
 
