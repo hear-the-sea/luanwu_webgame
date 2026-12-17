@@ -108,6 +108,7 @@ BOT_PROFILE_RELATION_READERS = {
     "gameplay/services/manor/activity.py": "exclude virtual manors when touching real-player manor activity timestamps",
     "gameplay/services/raid/map_search.py": "apply virtual-profile map visibility states",
     "gameplay/services/ranking.py": "exclude virtual profiles from real-player rankings",
+    "gameplay/services/resource_nodes/spawning.py": "exclude virtual profiles when counting active real-player manors for resource node spawning",
     "gameplay/services/virtual_player_core/growth_control.py": "scope growth-control aggregation to real-player relations",
     "gameplay/services/virtual_player_core/population_runtime.py": "separate real activity from virtual population",
     "gameplay/services/virtual_player_core/reference_snapshots.py": "exclude virtual profiles from real reference cohorts",

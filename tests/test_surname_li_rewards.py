@@ -29,6 +29,7 @@ rules = import_module("gameplay.migrations.0237_surname_li_mission")
 name_rules = import_module("gameplay.migrations.0238_surname_li_simplified_name")
 balance_rules = import_module("gameplay.migrations.0241_current_mission_balance")
 surname_drop_rules = import_module("gameplay.migrations.0305_rebalance_surname_mission_drops")
+polish_376 = import_module("gameplay.migrations.0376_polish_item_descriptions")
 DATA = Path(__file__).resolve().parents[1] / "data"
 EXCHANGES = [("li_clan_card", 50, "hero_li_lizhen"), ("villain_card", 300, "hero_heishan_laoyao")]
 
@@ -78,7 +79,10 @@ def test_surname_li_content_matches_snapshot_and_current_balance_overrides():
             assert_random_group_contract(payload, {"li_clan_card": 1}, quantity=1)
             assert_random_group_contract(payload, {"equip_qingshuanglu": 1, "equip_longjingzhu": 1}, quantity=1)
         else:
-            assert {field: current[field] for field in snapshot} == snapshot
+            expected_snapshot = dict(snapshot)
+            if key in polish_376.ITEM_DESCRIPTION_UPDATES:
+                expected_snapshot["description"] = polish_376.ITEM_DESCRIPTION_UPDATES[key][1]
+            assert {field: current[field] for field in expected_snapshot} == expected_snapshot
     for key, snapshot in rules.SKILL_DEFAULTS.items():
         assert {field: skills[key][field] for field in snapshot} == snapshot
     for rarity, entries in _yaml("guests/surname_li.yaml")["heroes"].items():

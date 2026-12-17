@@ -1,10 +1,13 @@
+from datetime import timedelta
 from io import StringIO
 from pathlib import Path
 
 import pytest
 from django.core.management import call_command
+from django.utils import timezone
 from PIL import Image
 
+from core.config import TRADE
 from core.exceptions import TradeValidationError
 from core.game_data.item_catalog import load_item_templates_payload
 from gameplay.models import InventoryItem, ItemTemplate
@@ -46,7 +49,13 @@ def test_fire_seed_exchange_charges_per_item_and_binds_rewards(django_user_model
 @pytest.mark.parametrize("item_key", ["mingjiao_holy_fire_token", "mingjiao_fire_seed"])
 def test_mingjiao_materials_cannot_be_listed_even_if_inventory_is_unbound(django_user_model, item_key):
     _create_items()
-    manor = ensure_manor(django_user_model.objects.create_user(username="mingjiao_market"))
+    user = django_user_model.objects.create_user(username="mingjiao_market")
+    user.date_joined = timezone.now() - timedelta(days=TRADE.TRADE_MIN_ACCOUNT_AGE_DAYS + 1)
+    user.save(update_fields=["date_joined"])
+    manor = ensure_manor(user)
+    manor.prestige = TRADE.MARKET_MIN_PRESTIGE
+    manor.prestige_silver_spent = TRADE.MARKET_MIN_PRESTIGE * 1000
+    manor.save(update_fields=["prestige", "prestige_silver_spent"])
     item = add_item_to_inventory(manor, item_key, 10, is_bound=False)
 
     assert not get_tradeable_inventory(manor).filter(pk=item.pk).exists()

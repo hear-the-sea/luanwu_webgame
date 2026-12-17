@@ -830,7 +830,7 @@ def test_guild_raid_retreat_refunds_defender_daily_defense_count(monkeypatch):
     user_b = User.objects.create_user(username="audit_guild_b", password="pass123")
     ensure_manor(user_a)
     ensure_manor(user_b)
-    now = timezone.now()
+    now = timezone.localtime(timezone.now()).replace(hour=12, minute=0, second=0, microsecond=0)
     today = timezone.localdate(now)
     guild_a = Guild.objects.create(name="攻方帮", founder=user_a, silver=100_000)
     guild_b = Guild.objects.create(
@@ -1224,7 +1224,7 @@ def test_guild_raid_blocked_by_protection_refunds_defender_daily_defense_count(m
     user_b = User.objects.create_user(username="audit_guild_blk_b", password="pass123")
     ensure_manor(user_a)
     ensure_manor(user_b)
-    now = timezone.now()
+    now = timezone.localtime(timezone.now()).replace(hour=12, minute=0, second=0, microsecond=0)
     today = timezone.localdate(now)
     guild_a = Guild.objects.create(name="阻断攻方帮", founder=user_a, silver=100_000)
     guild_b = Guild.objects.create(

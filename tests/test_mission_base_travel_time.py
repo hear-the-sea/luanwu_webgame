@@ -34,7 +34,7 @@ def test_mission_templates_yaml_uses_40m_roundtrip_offense_and_30m_defense():
         else:
             effective_travel = DEFAULT_OFFENSE_MISSION_BASE_TRAVEL_TIME if raw_travel is None else raw_travel
             assert effective_travel == DEFAULT_OFFENSE_MISSION_BASE_TRAVEL_TIME == 1200
-    assert set(defense_keys) == {"wagangzhai_nixi", "manzu_ruqin"}
+    assert set(defense_keys) == {"wagangzhai_nixi", "manzu_ruqin", "tiangong_weicheng"}
 
 
 @pytest.mark.django_db

@@ -257,6 +257,9 @@ def test_load_locked_mission_run_locks_manor_before_run(monkeypatch):
         def select_related(self, *_args):
             return self
 
+        def defer(self, *_args):
+            return self
+
         def prefetch_related(self, *_args):
             return self
 
@@ -303,6 +306,9 @@ def test_load_locked_raid_run_locks_manors_before_run(monkeypatch):
 
     class _LockedRunQuery:
         def select_related(self, *_args):
+            return self
+
+        def defer(self, *_args):
             return self
 
         def prefetch_related(self, *_args):
@@ -501,6 +507,9 @@ def test_prepare_raid_battle_locks_manors_before_run(monkeypatch):
 
     class _LockedRunQuery:
         def select_related(self, *_args):
+            return self
+
+        def defer(self, *_args):
             return self
 
         def prefetch_related(self, *_args):

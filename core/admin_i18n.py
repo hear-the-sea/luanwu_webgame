@@ -293,6 +293,7 @@ COMMON_ADMIN_FIELD_LABELS: dict[str, str] = {
     "reward_snapshot": "奖励快照",
     "round_interval_seconds": "轮次间隔（秒）",
     "rounds": "战斗回合",
+    "rounds_compressed": "压缩战报回合",
     "sampled_gap_seconds": "采样间隔（秒）",
     "scoped_pause": "作用域策略暂停决定",
     "set_bonus": "套装加成",

@@ -8,9 +8,9 @@ from gameplay.models import InventoryItem, ItemTemplate
 from trade.services import market_service
 
 
-@pytest.fixture(autouse=True)
+@pytest.fixture
 def disable_market_visibility_delay(monkeypatch):
-    """现有集市基础流程用例默认跳过随机延迟公开，专项防小号测试单独覆盖延迟期行为。"""
+    """现有集市基础流程用例按需跳过随机延迟公开，避免插件级 autouse 污染防小号专项测试。"""
     monkeypatch.setattr(market_service, "roll_listing_visibility_delay_seconds", lambda: 0)
 
 

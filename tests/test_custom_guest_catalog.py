@@ -12,6 +12,7 @@ rules = import_module("gameplay.migrations.0202_custom_guest_items_and_templates
 base_rules = import_module("gameplay.migrations.0203_custom_guest_orange_civil_base")
 copy_rules = import_module("gameplay.migrations.0242_player_facing_mission_item_copy")
 dark_sword_rules = import_module("gameplay.migrations.0293_custom_guest_dark_swords")
+polish_376 = import_module("gameplay.migrations.0376_polish_item_descriptions")
 
 
 def test_custom_guest_catalog_matches_migration_and_generated_images():
@@ -27,6 +28,8 @@ def test_custom_guest_catalog_matches_migration_and_generated_images():
             "is_usable": key == "custom_guest_card",
             **copy_rules.ITEM_UPDATES.get(key, {}),
         }
+        if key in polish_376.ITEM_DESCRIPTION_UPDATES:
+            merged["description"] = polish_376.ITEM_DESCRIPTION_UPDATES[key][1]
         category, subcategory = resolve_item_taxonomy(
             key=key,
             effect_type=merged["effect_type"],
@@ -110,6 +113,8 @@ def test_dark_sword_devour_items_match_migration():
             "storage_space": 1,
             "is_usable": False,
         }
+        if key in polish_376.ITEM_DESCRIPTION_UPDATES:
+            merged["description"] = polish_376.ITEM_DESCRIPTION_UPDATES[key][1]
         category, subcategory = resolve_item_taxonomy(
             key=key,
             effect_type=merged["effect_type"],

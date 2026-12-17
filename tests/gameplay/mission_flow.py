@@ -251,7 +251,7 @@ def test_mission_launch_consumes_action_points(game_data, django_user_model, mon
     launch_mission(manor, mission, [guest.id], {})
 
     manor.refresh_from_db()
-    assert manor.action_points == 990
+    assert manor.action_points == 980
 
 
 @pytest.mark.django_db(transaction=True)
@@ -277,7 +277,7 @@ def test_defense_mission_launch_consumes_action_points(game_data, django_user_mo
     launch_mission(manor, mission, [], {})
 
     manor.refresh_from_db()
-    assert manor.action_points == 990
+    assert manor.action_points == 980
 
 
 @pytest.mark.django_db(transaction=True)

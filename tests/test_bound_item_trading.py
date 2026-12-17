@@ -14,7 +14,7 @@ from trade.services.auction import gold_bars
 from trade.services.shop_service import get_sellable_inventory, sell_item
 
 pytest_plugins = ("tests.trade_service.fixtures",)
-pytestmark = pytest.mark.django_db
+pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("disable_market_visibility_delay")]
 
 
 def _set_mixed_stock(manor, template, *, quantity=100, bound_quantity=90):

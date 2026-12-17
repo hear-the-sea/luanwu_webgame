@@ -27,6 +27,7 @@ repos:
     rev: v4.6.0
     hooks:
       - id: end-of-file-fixer
+        exclude: ^static/css/tailwind\.css$
       - id: trailing-whitespace
       - id: check-yaml
         exclude: ^docker-compose\.prod\.double-caddy\.yml$

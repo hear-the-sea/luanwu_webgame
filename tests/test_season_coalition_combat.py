@@ -63,7 +63,7 @@ def test_coalition_front_line_casualties_and_each_players_guests_are_applied_wit
     coalition, monkeypatch
 ):
     make, now = coalition
-    a, ag = make("fiction", [1000, 900], {"dao_ke": 100})
+    a, ag = make("fiction", [5000, 900], {"dao_ke": 100})
     support, sg = make("fiction", [20], {"dao_ke": 200})
     rear, rg = make("fiction", [10], {"dao_ke": 100})
     hero_only, hg = make("fiction", [10], {})

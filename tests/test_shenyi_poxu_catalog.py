@@ -33,11 +33,15 @@ def test_shenyi_poxu_config_has_balanced_single_target_formula_and_learning_gate
 
 
 def test_shenyi_poxu_book_matches_snapshot_and_has_only_requested_sources():
+    polish_376 = importlib.import_module("gameplay.migrations.0376_polish_item_descriptions")
     rows = load_item_templates_payload((ROOT / "data/item_templates.yaml"))["items"]
     matches = [row for row in rows if row["key"] == migration.BOOK_KEY]
     assert len(matches) == 1
     row = matches[0]
-    for field, expected in {"key": migration.BOOK_KEY, "image": "skill3.png", **migration.BOOK_DEFAULTS}.items():
+    expected_book = {"key": migration.BOOK_KEY, "image": "skill3.png", **migration.BOOK_DEFAULTS}
+    if migration.BOOK_KEY in polish_376.ITEM_DESCRIPTION_UPDATES:
+        expected_book["description"] = polish_376.ITEM_DESCRIPTION_UPDATES[migration.BOOK_KEY][1]
+    for field, expected in expected_book.items():
         assert row[field] == expected
     sources = {
         other["key"]

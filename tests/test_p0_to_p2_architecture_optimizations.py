@@ -86,7 +86,7 @@ def test_p2a_warehouse_production_separates_active_techs_from_legacy_exchange_wh
         assert retired_key not in active_production
 
     legacy_map = {item.item_key: item.weekly_personal_limit for item in legacy_whitelist}
-    assert len(legacy_whitelist) == 14
+    assert len(legacy_whitelist) == 18
     assert legacy_map["guild_guard_box_master"] == 1
     assert legacy_map["guild_guard_box_basic"] == 4
     assert legacy_map["resource_pack_silver"] == 0

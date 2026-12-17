@@ -802,7 +802,7 @@
       resourceSlotBadge.textContent = `占用 ${safeSummary.slot_used || 0} / ${safeSummary.slot_limit || 1}`;
     }
     if (resourceDailyBadge) {
-      resourceDailyBadge.textContent = `全额 ${usedHours} / ${limitHours}h`;
+      resourceDailyBadge.textContent = `全额 ${usedHours} / ${limitHours}小时`;
     }
     if (resourceRobberyBadge) {
       resourceRobberyBadge.textContent = `掠夺 ${safeSummary.daily_robbery_count ?? 0} / ${safeSummary.daily_robbery_limit ?? 3} 次`;

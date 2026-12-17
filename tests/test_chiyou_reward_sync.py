@@ -99,6 +99,9 @@ def test_reward_migration_freezes_current_equipment_and_recipe():
         polish_376 = import_module("gameplay.migrations.0376_polish_item_descriptions")
         if key in polish_376.ITEM_DESCRIPTION_UPDATES:
             final_defaults["description"] = polish_376.ITEM_DESCRIPTION_UPDATES[key][1]
+        price_fixes_383 = import_module("gameplay.migrations.0383_sync_item_sell_price_fixes")
+        if key in price_fixes_383.ITEM_PRICE_UPDATES:
+            final_defaults["price"] = price_fixes_383.ITEM_PRICE_UPDATES[key][1]
         if key.startswith("mission_chest_v3_"):
             for field in ("name", "effect_type", "rarity", "tradeable", "is_usable", "storage_space", "image"):
                 assert final_defaults[field] == expected[field]

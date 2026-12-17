@@ -250,13 +250,22 @@ def add_lineup_entry(
         raise GuildValidationError("该门客池条目不存在")
     _assert_entry_valid_or_cleanup(entry=pool_entry, guild_id=locked_guild.id)
 
-    # 仅校验当前出战名单（最多十余条）对应的门客池条目是否失效，避免在 Guild 写锁内对全帮门客池执行 4 路跨表 OR 扫描。
+    # 仅校验当前出战名单（最多十余条）对应的门客池条目是否失效，避免在 Guild 写锁内对全帮门客池执行 4 路跨表 OR 扫描；
+    # 同时不在 FOR UPDATE 查询中 join gameplay_manor，严格遵守 Manor -> Guild 锁序契约。
     raw_lineup_rows = list(
         GuildBattleLineupEntry.objects.select_for_update(of=("self",))
-        .select_related("pool_entry__owner_member", "pool_entry__source_guest__manor")
+        .select_related("pool_entry__owner_member", "pool_entry__source_guest")
         .filter(guild=locked_guild)
         .order_by("slot_index")
     )
+    manor_ids = {
+        row.pool_entry.source_guest.manor_id for row in raw_lineup_rows if row.pool_entry.source_guest is not None
+    }
+    manor_user_ids: dict[int, int] = {}
+    if manor_ids:
+        from gameplay.models import Manor
+
+        manor_user_ids = dict(Manor.objects.filter(pk__in=manor_ids).values_list("id", "user_id"))
     stale_pool_entry_ids: list[int] = []
     lineup_rows: list[GuildBattleLineupEntry] = []
     for row in raw_lineup_rows:
@@ -267,7 +276,7 @@ def add_lineup_entry(
             guest_obj is None
             or not member_obj.is_active
             or member_obj.guild_id != locked_guild.id
-            or guest_obj.manor.user_id != member_obj.user_id
+            or manor_user_ids.get(guest_obj.manor_id) != member_obj.user_id
         ):
             stale_pool_entry_ids.append(entry_obj.id)
         else:

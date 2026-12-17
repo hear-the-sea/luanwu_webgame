@@ -13,7 +13,7 @@ from trade.models import MarketListing, MarketTransaction
 from trade.services import market_service
 
 pytest_plugins = ("tests.trade_service.fixtures",)
-pytestmark = pytest.mark.django_db
+pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("disable_market_visibility_delay")]
 
 
 @pytest.fixture
