@@ -15,7 +15,9 @@ from ..random_context import (
 )
 from ..support_effects import (
     _CEYIN_MARK_KEY,
+    check_diaochan_biyue_alone_invalidation,
     check_liangzhu_butterfly_triggers,
+    get_effective_agility,
     record_pavilion_escort_after_hit,
     resolve_pavilion_escort_damage_share,
 )
@@ -89,7 +91,12 @@ def try_trigger_ceyin_detonation(
         if round_priority == -1 and attacker.priority == -1 and attacker.kind == "guest":
             raw_dmg *= PREEMPTIVE_DAMAGE_REDUCTION
         # 仅应用目标侧减伤与软上限，不叠加攻击者的出奇或被动增伤乘区。
-        adjusted_dmg = adjust_arena_coop_damage(caster_proxy, target, raw_dmg)
+        adjusted_dmg = adjust_arena_coop_damage(
+            caster_proxy,
+            target,
+            raw_dmg,
+            battle_engine_version=battle_engine_version,
+        )
         final_dmg = max(1, int(adjusted_dmg))
         ally_team = attacker_team if attacker.side == "attacker" else defender_team
         caster_unit = next(
@@ -125,6 +132,7 @@ def try_trigger_ceyin_detonation(
             effective_dmg,
             rng,
             trigger_reactions=False,
+            target_team=target_team,
             battle_engine_version=battle_engine_version,
         )
         target_state_snapshot = snapshot_unit_state(target)
@@ -137,6 +145,7 @@ def try_trigger_ceyin_detonation(
                 battle_engine_version=battle_engine_version,
             )
         )
+        after_events.extend(getattr(applied, "reaction_passive_events", ()))
         run_passives_for_timing(
             "hit_taken",
             actor=target,
@@ -147,6 +156,13 @@ def try_trigger_ceyin_detonation(
             event_sink=after_events,
             rng=rng,
             battle_engine_version=battle_engine_version,
+        )
+        after_events.extend(
+            check_diaochan_biyue_alone_invalidation(
+                attacker_team,
+                defender_team,
+                battle_engine_version=battle_engine_version,
+            )
         )
         after_events.extend(
             check_liangzhu_butterfly_triggers(
@@ -165,7 +181,7 @@ def try_trigger_ceyin_detonation(
             "is_dodge": False,
             "side": str(mark.get("source_side") or attacker.side),
             "skills": [str(mark.get("skill_name") or "策印合击")],
-            "agility": int(attacker.agility),
+            "agility": int(get_effective_agility(attacker, battle_engine_version=battle_engine_version)),
             "kind": "guest",
             "priority": attacker.priority,
             "status_inflicted": [],

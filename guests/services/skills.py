@@ -46,6 +46,7 @@ UNFORGETTABLE_SKILL_KEYS = frozenset(
         "aladdin_genie_three_wishes",
         "aladdin_jintong_work_silver",
         "aladdin_yunv_work_chest",
+        "diaochan_biyue",
     }
 )
 NO_ACTIVE_SKILL_PASSIVE_KEYS = frozenset({"wu_gang_axe_cleave"})

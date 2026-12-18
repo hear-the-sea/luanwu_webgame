@@ -67,7 +67,7 @@ def cleanup_status_effects(combatant: "Combatant") -> None:
             combatant.status_effects[status] = {"active": active, "pending": pending}
 
 
-def apply_status_effect(target: "Combatant", status: str, duration: int, defer: bool) -> None:
+def apply_status_effect(target: "Combatant", status: str, duration: int, defer: bool) -> bool:
     """
     对目标施加状态效果。
 
@@ -78,13 +78,18 @@ def apply_status_effect(target: "Combatant", status: str, duration: int, defer: 
         defer: 是否延迟生效（如果目标本回合已行动，则存入pending）
     """
     if not status or duration <= 0:
-        return
+        return False
+    from ..support_effects import is_unit_immune_to_debuffs
+
+    if is_unit_immune_to_debuffs(target):
+        return False
     payload = target.status_effects.setdefault(status, {"active": 0, "pending": 0})
     if defer:
         payload["pending"] = max(payload.get("pending", 0), duration)
     else:
         payload["active"] = max(payload.get("active", 0), duration)
     cleanup_status_effects(target)
+    return True
 
 
 def get_status_label(status: str) -> str:

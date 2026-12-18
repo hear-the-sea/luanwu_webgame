@@ -43,6 +43,7 @@ themes:
       rare_rotation: 1
       daily_bundle: 4
     preferred_item_keys:
+      - book_yiyi_dailao
       - soul_container
       - guest_rebirth_card
       - xidianka
@@ -55,6 +56,7 @@ themes:
       rare_rotation: 0
       daily_bundle: 5
     preferred_item_keys:
+      - book_yiyi_dailao
       - millennium_zhuguo
       - xisuidan
 
@@ -96,6 +98,18 @@ items:
     enabled: true
 
   # ---------- 大众养成整包池（按专场抽 3~5 格，多人均价） ----------
+  - item_key: book_yiyi_dailao
+    slots: 1
+    quantity_per_slot: 6
+    bundle_quantity: 1
+    starting_price: 6
+    min_increment: 1
+    tier: standard
+    slot_label: 兵法秘术
+    pool: daily_bundle
+    weight: 3
+    enabled: true
+
   - item_key: millennium_zhuguo
     slots: 1
     quantity_per_slot: 2

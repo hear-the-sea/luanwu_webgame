@@ -17,9 +17,11 @@ from ..passives import run_passives_for_timing
 from ..random_context import CASTER_TURN_ROUND_DURATION_V17_ENGINE_VERSIONS, CURRENT_BATTLE_ENGINE_VERSION
 from ..status_manager import try_trigger_battle_heal_on_action
 from ..support_effects import (
+    _UNIT_IN_ACTIVE_TURN_KEY,
     advance_caster_support_effects_on_turn_start,
     advance_dead_caster_support_effects_on_round_end,
     capture_active_support_effects,
+    check_diaochan_biyue_alone_invalidation,
     check_liangzhu_butterfly_triggers,
     consume_active_support_effects,
 )
@@ -250,6 +252,14 @@ def _run_round_start_phase(
             rng=rng,
         )
         _append_passive_events(events, passive_events)
+    _append_passive_events(
+        events,
+        check_diaochan_biyue_alone_invalidation(
+            attacker_team,
+            defender_team,
+            battle_engine_version=battle_engine_version,
+        ),
+    )
 
 
 def _execute_actor_turn(
@@ -266,76 +276,94 @@ def _execute_actor_turn(
 ) -> None:
     if actor.hp <= 0:
         return
-    # v17 起，按回合持续的辅助效果在施法者下一回合行动开始时结算并到期（即使受控亦照常推进）。
-    advance_caster_support_effects_on_turn_start(
-        actor,
-        attacker_team,
-        defender_team,
-        round_no=round_no,
-        battle_engine_version=battle_engine_version,
-    )
-    active_statuses = capture_active_status_effects(actor)
-    active_support = capture_active_support_effects(actor)
-    # 先判定控制状态（眩晕/冻结等）
-    if handle_pre_action_status(actor, events):
+    actor_state = actor.battle_state if isinstance(getattr(actor, "battle_state", None), dict) else None
+    previous_in_turn = actor_state.get(_UNIT_IN_ACTIVE_TURN_KEY) if actor_state is not None else None
+    if actor_state is not None:
+        actor_state[_UNIT_IN_ACTIVE_TURN_KEY] = True
+    try:
+        # v17 起，按回合持续的辅助效果在施法者下一回合行动开始时结算并到期（即使受控亦照常推进）。
+        advance_caster_support_effects_on_turn_start(
+            actor,
+            attacker_team,
+            defender_team,
+            round_no=round_no,
+            battle_engine_version=battle_engine_version,
+        )
+        active_statuses = capture_active_status_effects(actor)
+        active_support = capture_active_support_effects(actor)
+        # 先判定控制状态（眩晕/冻结等）
+        if handle_pre_action_status(actor, events):
+            consume_active_status_effects(actor, active_statuses)
+            consume_active_support_effects(actor, active_support)
+            clear_action_modifiers(attacker_team)
+            clear_action_modifiers(defender_team)
+            return
+        passive_events: List[Dict[str, Any]] = []
+        run_passives_for_timing(
+            "action_before",
+            actor=actor,
+            target=None,
+            attacker_team=attacker_team,
+            defender_team=defender_team,
+            round_no=round_no,
+            event_sink=passive_events,
+            rng=rng,
+        )
+        _append_passive_events(events, passive_events)
+        # 未被控制的单位，在行动前尝试触发五气朝元（拳类武艺科技）
+        _append_heal_event(events, try_trigger_arena_coop_pre_action_heal(actor))
+        _append_heal_event(
+            events,
+            try_trigger_battle_heal_on_action(actor, rng, battle_engine_version=battle_engine_version),
+        )
+        _append_attack_event(
+            events,
+            _perform_versioned_attack(
+                actor,
+                attacker_team,
+                defender_team,
+                rng,
+                round_priority=round_priority,
+                battle_engine_version=battle_engine_version,
+            ),
+            priority_tag,
+        )
+        passive_events = []
+        run_passives_for_timing(
+            "action_end",
+            actor=actor,
+            target=None,
+            attacker_team=attacker_team,
+            defender_team=defender_team,
+            round_no=round_no,
+            event_sink=passive_events,
+            rng=rng,
+        )
+        passive_events.extend(
+            check_diaochan_biyue_alone_invalidation(
+                attacker_team,
+                defender_team,
+                battle_engine_version=battle_engine_version,
+            )
+        )
+        passive_events.extend(
+            check_liangzhu_butterfly_triggers(
+                attacker_team,
+                defender_team,
+                battle_engine_version=battle_engine_version,
+            )
+        )
+        _append_passive_events(events, passive_events)
         consume_active_status_effects(actor, active_statuses)
         consume_active_support_effects(actor, active_support)
         clear_action_modifiers(attacker_team)
         clear_action_modifiers(defender_team)
-        return
-    passive_events: List[Dict[str, Any]] = []
-    run_passives_for_timing(
-        "action_before",
-        actor=actor,
-        target=None,
-        attacker_team=attacker_team,
-        defender_team=defender_team,
-        round_no=round_no,
-        event_sink=passive_events,
-        rng=rng,
-    )
-    _append_passive_events(events, passive_events)
-    # 未被控制的单位，在行动前尝试触发五气朝元（拳类武艺科技）
-    _append_heal_event(events, try_trigger_arena_coop_pre_action_heal(actor))
-    _append_heal_event(
-        events,
-        try_trigger_battle_heal_on_action(actor, rng, battle_engine_version=battle_engine_version),
-    )
-    _append_attack_event(
-        events,
-        _perform_versioned_attack(
-            actor,
-            attacker_team,
-            defender_team,
-            rng,
-            round_priority=round_priority,
-            battle_engine_version=battle_engine_version,
-        ),
-        priority_tag,
-    )
-    passive_events = []
-    run_passives_for_timing(
-        "action_end",
-        actor=actor,
-        target=None,
-        attacker_team=attacker_team,
-        defender_team=defender_team,
-        round_no=round_no,
-        event_sink=passive_events,
-        rng=rng,
-    )
-    passive_events.extend(
-        check_liangzhu_butterfly_triggers(
-            attacker_team,
-            defender_team,
-            battle_engine_version=battle_engine_version,
-        )
-    )
-    _append_passive_events(events, passive_events)
-    consume_active_status_effects(actor, active_statuses)
-    consume_active_support_effects(actor, active_support)
-    clear_action_modifiers(attacker_team)
-    clear_action_modifiers(defender_team)
+    finally:
+        if actor_state is not None:
+            if previous_in_turn is None:
+                actor_state.pop(_UNIT_IN_ACTIVE_TURN_KEY, None)
+            else:
+                actor_state[_UNIT_IN_ACTIVE_TURN_KEY] = previous_in_turn
 
 
 def _advance_skip_turn_unit_statuses(

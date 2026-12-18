@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from .combatants_pkg.core import BattleModifiers
+from .random_context import CURRENT_BATTLE_ENGINE_VERSION
 from .support_effects import apply_support_incoming_damage, apply_support_outgoing_damage
 
 
@@ -49,7 +50,13 @@ def _apply_softcaps(damage: float, modifiers: BattleModifiers) -> float:
     return damage
 
 
-def adjust_arena_coop_damage(actor: Any, target: Any, damage: float) -> float:
+def adjust_arena_coop_damage(
+    actor: Any,
+    target: Any,
+    damage: float,
+    *,
+    battle_engine_version: str = CURRENT_BATTLE_ENGINE_VERSION,
+) -> float:
     if damage <= 0:
         return 0.0
 
@@ -70,7 +77,13 @@ def adjust_arena_coop_damage(actor: Any, target: Any, damage: float) -> float:
         sources_key="incoming_damage_multiplier_sources",
     )
     adjusted = adjusted * incoming_mult
-    adjusted = apply_support_incoming_damage(target, adjusted, existing_incoming_multiplier=incoming_mult)
+    adjusted = apply_support_incoming_damage(
+        target,
+        adjusted,
+        existing_incoming_multiplier=incoming_mult,
+        actor=actor,
+        battle_engine_version=battle_engine_version,
+    )
     return adjusted
 
 

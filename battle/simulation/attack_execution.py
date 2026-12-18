@@ -23,14 +23,17 @@ from ..random_context import (
 )
 from ..support_effects import (
     build_xing_daorong_conditional_event,
+    check_diaochan_biyue_alone_invalidation,
     check_liangzhu_butterfly_triggers,
     clear_butterfly_skill_burst,
     collect_hit_targets_from_attack_event,
     consume_butterfly_stacks_for_skill,
     execute_support_active_skill,
+    get_effective_agility,
     has_active_ceyin_mark_on_team,
     is_hybrid_support_active_skill,
     is_support_active_skill,
+    is_unit_untargetable,
     mark_active_skill_cooldown,
     record_pavilion_escort_after_hit,
     resolve_pavilion_escort_damage_share,
@@ -211,6 +214,7 @@ def _apply_extra_target_true_damage(
         rng,
         ranged_attack=ranged_attack and battle_engine_version in GROUPED_ATTACK_ENGINE_VERSIONS,
         actor_team=actor_team,
+        target_team=target_team,
         battle_engine_version=battle_engine_version,
     )
     damage_contract = _read_damage_contract(application, target)
@@ -251,6 +255,13 @@ def _apply_extra_target_true_damage(
             battle_engine_version=battle_engine_version,
         )
     passive_events_after.extend(
+        check_diaochan_biyue_alone_invalidation(
+            attacker_team,
+            defender_team,
+            battle_engine_version=battle_engine_version,
+        )
+    )
+    passive_events_after.extend(
         check_liangzhu_butterfly_triggers(
             attacker_team,
             defender_team,
@@ -266,7 +277,7 @@ def _apply_extra_target_true_damage(
         "is_dodge": False,
         "side": actor.side,
         "skills": [],
-        "agility": int(actor.agility),
+        "agility": int(get_effective_agility(actor, battle_engine_version=battle_engine_version)),
         "kind": actor.kind,
         "priority": actor.priority,
         "status_inflicted": [],
@@ -374,7 +385,14 @@ def _perform_single_attack(
     if extra_target_effects:
         selected_target_ids = {id(target) for target in selection.engaged_targets}
         has_unselected_alive_target = any(
-            int(getattr(target, "hp", 0) or 0) > 0 and id(target) not in selected_target_ids for target in opposing_team
+            int(getattr(target, "hp", 0) or 0) > 0
+            and id(target) not in selected_target_ids
+            and not is_unit_untargetable(
+                target,
+                ally_team=opposing_team,
+                battle_engine_version=battle_engine_version,
+            )
+            for target in opposing_team
         )
         if not has_unselected_alive_target:
             current_target_bonus_effects = extra_target_effects
@@ -416,7 +434,7 @@ def _perform_single_attack(
                 "is_crit": False,
                 "side": actor.side,
                 "skills": [skill["name"] for skill in selection.skills],
-                "agility": int(actor.agility),
+                "agility": int(get_effective_agility(actor, battle_engine_version=battle_engine_version)),
                 "kind": actor.kind,
                 "priority": actor.priority,
                 "status_inflicted": [],
@@ -510,6 +528,7 @@ def _perform_single_attack(
                 rng,
                 trigger_reactions=False,
                 actor_team=actor_team,
+                target_team=opposing_team,
                 battle_engine_version=battle_engine_version,
             )
         else:
@@ -527,6 +546,7 @@ def _perform_single_attack(
                 rng,
                 ranged_attack=ranged_attack and battle_engine_version in GROUPED_ATTACK_ENGINE_VERSIONS,
                 actor_team=actor_team,
+                target_team=opposing_team,
                 battle_engine_version=battle_engine_version,
             )
         damage_contract = _read_damage_contract(applied, current_target)
@@ -569,7 +589,7 @@ def _perform_single_attack(
             "is_dodge": False,
             "side": actor.side,
             "skills": [skill["name"] for skill in selection.skills],
-            "agility": int(actor.agility),
+            "agility": int(get_effective_agility(actor, battle_engine_version=battle_engine_version)),
             "kind": actor.kind,
             "priority": actor.priority,
             "status_inflicted": [],
@@ -637,6 +657,13 @@ def _perform_single_attack(
                 rng=rng,
                 battle_engine_version=battle_engine_version,
             )
+        passive_events_after.extend(
+            check_diaochan_biyue_alone_invalidation(
+                attacker_team,
+                defender_team,
+                battle_engine_version=battle_engine_version,
+            )
+        )
         if passive_events_after:
             entry["passive_events_after"] = passive_events_after
         action_logs.append(entry)
@@ -667,13 +694,24 @@ def _perform_single_attack(
                     if int(getattr(target, "hp", 0) or 0) > 0
                     and id(target) not in selected_target_ids
                     and id(target) not in additional_target_ids
+                    and not is_unit_untargetable(
+                        target,
+                        ally_team=opposing_team,
+                        battle_engine_version=battle_engine_version,
+                    )
                 ]
                 fallback_to_selected_target = not candidates
                 if not candidates:
                     candidates = [
                         target
                         for target in selection.engaged_targets
-                        if int(getattr(target, "hp", 0) or 0) > 0 and id(target) not in additional_target_ids
+                        if int(getattr(target, "hp", 0) or 0) > 0
+                        and id(target) not in additional_target_ids
+                        and not is_unit_untargetable(
+                            target,
+                            ally_team=opposing_team,
+                            battle_engine_version=battle_engine_version,
+                        )
                     ]
                     if not candidates:
                         break
@@ -1093,7 +1131,7 @@ def perform_attack(
             "is_dodge": False,
             "side": source.side,
             "skills": [],
-            "agility": int(source.agility),
+            "agility": int(get_effective_agility(source, battle_engine_version=battle_engine_version)),
             "kind": source.kind,
             "priority": source.priority,
             "status_inflicted": [],
@@ -1121,6 +1159,13 @@ def perform_attack(
             "reaction_type": "counter",
         }
         counter_passive_events: list[dict[str, Any]] = list(application.reaction_passive_events)
+        counter_passive_events.extend(
+            check_diaochan_biyue_alone_invalidation(
+                attacker_team,
+                defender_team,
+                battle_engine_version=battle_engine_version,
+            )
+        )
         counter_passive_events.extend(
             check_liangzhu_butterfly_triggers(
                 attacker_team,

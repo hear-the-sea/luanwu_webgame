@@ -57,7 +57,7 @@ def test_passive_skill_book_box_contains_every_nonexclusive_passive_skill_book()
     # 天地无极为兰若寺限定，不能通过通用被动技能宝箱获取。
     assert "qn_tiandi_book" not in choice_keys
     assert choice_keys | {"qn_tiandi_book"} == _current_passive_skill_book_keys(items)
-    assert len(choice_keys) == 7
+    assert len(choice_keys) == 8
     assert {choice["weight"] for choice in choices} == {1}
     assert all(items[key]["effect_type"] == "skill_book" for key in choice_keys)
 

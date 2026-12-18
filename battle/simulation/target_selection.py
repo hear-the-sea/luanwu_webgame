@@ -13,7 +13,11 @@ from battle.random_context import (
     GUEST_TROOP_BALANCE_ENGINE_VERSIONS,
     TROOP_WEIGHTED_TARGETING_V12_ENGINE_VERSIONS,
 )
-from battle.support_effects import select_highest_defense_enemy_target, select_lowest_hp_enemy_target
+from battle.support_effects import (
+    is_unit_untargetable,
+    select_highest_defense_enemy_target,
+    select_lowest_hp_enemy_target,
+)
 
 from .constants import (
     PRIORITY_TARGET_WEIGHT,
@@ -227,6 +231,13 @@ def select_target_with_priority(
     battle_engine_version: str = CURRENT_BATTLE_ENGINE_VERSION,
 ) -> "Combatant":
     """先按原规则选敌；版本 5 起存活护院有 75% 概率掩护己方门客，版本 12 起按护院体量温和加权。"""
+    selectable = [
+        unit
+        for unit in opponents
+        if not is_unit_untargetable(unit, ally_team=opponents, battle_engine_version=battle_engine_version)
+    ]
+    if selectable:
+        opponents = selectable
     troop_ref_strength = (
         _troop_strength_reference(opponents)
         if battle_engine_version in TROOP_WEIGHTED_TARGETING_V12_ENGINE_VERSIONS
@@ -274,7 +285,12 @@ def select_attack_targets(
     - 若无可攻击目标，返回 None（调用方需负责设置 `has_acted_this_round` 等结算字段）。
     - 否则返回 (engaged_targets, skills) 元组。
     """
-    opponents = alive(defender_team) if actor.side == "attacker" else alive(attacker_team)
+    opposing_team = defender_team if actor.side == "attacker" else attacker_team
+    opponents = [
+        unit
+        for unit in alive(opposing_team)
+        if not is_unit_untargetable(unit, ally_team=opposing_team, battle_engine_version=battle_engine_version)
+    ]
     if not opponents:
         return None
 
@@ -288,11 +304,11 @@ def select_attack_targets(
     if "lowest_hp_ratio" in target_priorities:
         primary_target = min(opponents, key=lambda unit: unit.hp / max(1, unit.max_hp))
     elif "lowest_hp_guest" in target_priorities:
-        selected = select_lowest_hp_enemy_target(opponents)
+        selected = select_lowest_hp_enemy_target(opponents, battle_engine_version=battle_engine_version)
         if selected is not None:
             primary_target = selected
     elif "highest_defense_guest" in target_priorities:
-        selected = select_highest_defense_enemy_target(opponents)
+        selected = select_highest_defense_enemy_target(opponents, battle_engine_version=battle_engine_version)
         if selected is not None:
             primary_target = selected
     if len(opponents) == 1:

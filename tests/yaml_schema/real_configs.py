@@ -234,6 +234,7 @@ class TestRealConfigsPassValidation:
             "book_comrade_command",
             "book_ceyin_heji",
             "book_qizheng_xiangsheng",
+            "book_yiyi_dailao",
         }
 
         item_data = load_item_templates_payload(data_dir / "item_templates.yaml")

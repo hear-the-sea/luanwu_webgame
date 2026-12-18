@@ -9,6 +9,8 @@ heroes:
     growth_range:
     - 6
     - 12
+    skills:
+    - diaochan_biyue
     attribute_weights:
       force: 10
       intellect: 48

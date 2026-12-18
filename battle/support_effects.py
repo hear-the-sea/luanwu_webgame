@@ -36,7 +36,17 @@ _QIZHENG_ZHENG_KEY = "_qizheng_zheng"
 _QIZHENG_HEAL_ROUND_KEY = "_qizheng_heal_round"
 _ZHINV_BROCADE_DR_KEY = "_zhinv_brocade_dr"
 _NIULANG_BOND_DMG_KEY = "_niulang_bond_dmg"
-_ACTION_SUPPORT_KEYS = (_QIZHENG_QI_KEY, _QIZHENG_ZHENG_KEY, _NIULANG_BOND_DMG_KEY)
+_DIAOCHAN_BIYUE_USED_KEY = "_diaochan_biyue_used"
+_DIAOCHAN_BIYUE_SHIELD_KEY = "_diaochan_biyue_shield"
+_DIAOCHAN_BIYUE_AGILITY_KEY = "_diaochan_biyue_agility"
+_DIAOCHAN_BIYUE_NEXT_DMG_KEY = "_diaochan_biyue_next_dmg"
+_UNIT_IN_ACTIVE_TURN_KEY = "_unit_in_active_turn"
+_ACTION_SUPPORT_KEYS = (
+    _QIZHENG_QI_KEY,
+    _QIZHENG_ZHENG_KEY,
+    _NIULANG_BOND_DMG_KEY,
+    _DIAOCHAN_BIYUE_NEXT_DMG_KEY,
+)
 _LIANG_ESCORT_KEY = "_liang_pavilion_escort"
 _XIAOMEI_WEAK_POINT_KEY = "_xiaomei_weak_point"
 _PAN_FENG_EXPOSED_KEY = "_pan_feng_exposed"
@@ -66,6 +76,14 @@ SUN_ANIU_TEMPLATE_KEY = "orig_sun_aniu"
 XIAOMEI_TEMPLATE_KEY = "orig_xiaomei"
 SUN_ANIU_SKILL_KEY = "sun_aniu_bull_charge"
 XIAOMEI_SKILL_KEY = "xiaomei_weak_point_assault"
+DIAOCHAN_TEMPLATE_KEY = "hist_sljnbc_0425"
+DIAOCHAN_BIYUE_SKILL_KEY = "diaochan_biyue"
+YIYI_DAILAO_SKILL_KEY = "yiyi_dailao"
+
+DEFAULT_BIYUE_AGILITY_BONUS_RATIO = 1.0
+DEFAULT_BIYUE_NEXT_ACTION_DMG_BONUS = 0.20
+DEFAULT_YIYI_DAILAO_SCALE = 0.55
+DEFAULT_YIYI_DAILAO_MAX_REDUCTION = 0.36
 
 DEFAULT_NIULANG_BOND_ALLY_DMG_BONUS = 0.12
 DEFAULT_NIULANG_BOND_ALLY_DURATION_ACTIONS = 1
@@ -216,7 +234,15 @@ def is_active_skill_eligible(
         ally_team = attacker_team if actor_side == "attacker" else defender_team
         opposing_team = defender_team if actor_side == "attacker" else attacker_team
         if support_effect == "ceyin_heji":
-            if not any(unit.kind == "guest" for unit in alive(opposing_team)):
+            if not any(
+                unit.kind == "guest"
+                and not is_unit_untargetable(
+                    unit,
+                    ally_team=opposing_team,
+                    battle_engine_version=battle_engine_version,
+                )
+                for unit in alive(opposing_team)
+            ):
                 return False
         elif support_effect == "qizheng_xiangsheng":
             if not any(unit.kind == "guest" and unit is not actor for unit in alive(ally_team)):
@@ -343,6 +369,11 @@ def apply_support_outgoing_damage(actor: Any, target: Any, damage: float) -> flo
         aura_dmg = float(aura.get("dmg_bonus", 0.0) or 0.0)
         if aura_dmg > 0:
             full_bonus += aura_dmg
+    biyue_dmg = state.get(_DIAOCHAN_BIYUE_NEXT_DMG_KEY)
+    if isinstance(biyue_dmg, dict) and int(biyue_dmg.get("active", 0) or 0) > 0:
+        biyue_bonus = float(biyue_dmg.get("dmg_bonus", 0.0) or 0.0)
+        if biyue_bonus > 0:
+            full_bonus += biyue_bonus
 
     total_bonus = troop_halved_bonus + full_bonus
     if total_bonus <= 0:
@@ -364,18 +395,71 @@ def _combined_support_vulnerability_multiplier(unit: Any) -> float:
     return 1.0 + total_bonus
 
 
+def get_yiyi_dailao_damage_multiplier(
+    actor: Any,
+    target: Any,
+    *,
+    battle_engine_version: str = CURRENT_BATTLE_ENGINE_VERSION,
+) -> float:
+    """计算通用被动「以逸待劳」的速度差压制减伤倍率（攻方有效敏捷高于自身时生效）。"""
+
+    if battle_engine_version not in SUPPORT_ACTIVE_SKILLS_V15_ENGINE_VERSIONS:
+        return 1.0
+    if actor is None or target is None or actor is target:
+        return 1.0
+
+    matched_skill: dict[str, Any] | None = None
+    for skill in getattr(target, "skills", None) or ():
+        if isinstance(skill, dict) and str(skill.get("key") or "") == YIYI_DAILAO_SKILL_KEY:
+            matched_skill = skill
+            break
+    if matched_skill is None:
+        return 1.0
+
+    actor_agility = get_effective_agility(actor, battle_engine_version=battle_engine_version)
+    target_agility = get_effective_agility(target, battle_engine_version=battle_engine_version)
+    if actor_agility <= 0.0 or actor_agility <= target_agility:
+        return 1.0
+
+    passive_config = matched_skill.get("passive_config")
+    speed_cfg = passive_config.get("speed_suppression") if isinstance(passive_config, dict) else None
+    if isinstance(speed_cfg, dict):
+        scale = max(0.0, float(speed_cfg.get("scale", DEFAULT_YIYI_DAILAO_SCALE) or 0.0))
+        max_reduction = max(
+            0.0,
+            min(0.95, float(speed_cfg.get("max_reduction", DEFAULT_YIYI_DAILAO_MAX_REDUCTION) or 0.0)),
+        )
+    else:
+        scale = DEFAULT_YIYI_DAILAO_SCALE
+        max_reduction = DEFAULT_YIYI_DAILAO_MAX_REDUCTION
+
+    diff_ratio = (actor_agility - max(0.0, target_agility)) / actor_agility
+    reduction = min(max_reduction, max(0.0, diff_ratio * scale))
+    if reduction <= 0.0:
+        return 1.0
+    return max(0.0, 1.0 - reduction)
+
+
 def apply_support_incoming_damage(
     target: Any,
     damage: float,
     *,
     existing_incoming_multiplier: float = 1.0,
+    actor: Any | None = None,
+    battle_engine_version: str = CURRENT_BATTLE_ENGINE_VERSION,
 ) -> float:
-    """应用【守正】【云锦护佑】减伤乘区与【弱点攻势】易伤乘区；非首领门客减伤维持 0.45 全局底线。"""
+    """应用【守正】【云锦护佑】【以逸待劳】减伤乘区与【弱点攻势】易伤乘区；非首领门客减伤维持 0.45 全局底线。"""
 
     if damage <= 0:
         return 0.0
     adjusted = damage
     dr_mult = _combined_support_dr_multiplier(target)
+    if actor is not None:
+        dr_mult *= get_yiyi_dailao_damage_multiplier(
+            actor,
+            target,
+            battle_engine_version=battle_engine_version,
+        )
     if 0.0 < dr_mult < 1.0:
         if getattr(target, "kind", "") == "guest" and not getattr(target, "is_boss", False):
             base_incoming = max(0.0, float(existing_incoming_multiplier))
@@ -493,6 +577,13 @@ def advance_support_effects_for_round(
             else:
                 _tick_round_support_payload(state, key, round_no)
         _sync_all_support_target_weights(unit)
+
+        biyue_shield = state.get(_DIAOCHAN_BIYUE_SHIELD_KEY)
+        if isinstance(biyue_shield, dict) and int(biyue_shield.get("round", -1)) < round_no:
+            state.pop(_DIAOCHAN_BIYUE_SHIELD_KEY, None)
+        biyue_agility = state.get(_DIAOCHAN_BIYUE_AGILITY_KEY)
+        if isinstance(biyue_agility, dict) and int(biyue_agility.get("round", -1)) < round_no:
+            state.pop(_DIAOCHAN_BIYUE_AGILITY_KEY, None)
 
         for key in _ACTION_SUPPORT_KEYS:
             payload = state.get(key)
@@ -636,8 +727,18 @@ def _select_ceyin_target(
     opposing_team: list["Combatant"],
     *,
     heavy_dr_threshold: float,
+    battle_engine_version: str = CURRENT_BATTLE_ENGINE_VERSION,
 ) -> "Combatant | None":
-    guests = [unit for unit in alive(opposing_team) if unit.kind == "guest"]
+    guests = [
+        unit
+        for unit in alive(opposing_team)
+        if unit.kind == "guest"
+        and not is_unit_untargetable(
+            unit,
+            ally_team=opposing_team,
+            battle_engine_version=battle_engine_version,
+        )
+    ]
     if not guests:
         return None
     vulnerable = [unit for unit in guests if _unit_incoming_multiplier(unit) >= heavy_dr_threshold]
@@ -646,7 +747,7 @@ def _select_ceyin_target(
         pool,
         key=lambda unit: (
             float(unit.attack),
-            float(unit.agility),
+            get_effective_agility(unit, battle_engine_version=battle_engine_version),
             int(unit.max_hp),
             -int(unit.combatant_slot or 0),
         ),
@@ -666,8 +767,12 @@ def _apply_ceyin_heji(
     max_charges = int(params.get("max_charges", DEFAULT_CEYIN_MAX_CHARGES))
     heavy_dr_threshold = float(params.get("heavy_dr_threshold", DEFAULT_CEYIN_HEAVY_DR_THRESHOLD))
 
-    target = _select_ceyin_target(opposing_team, heavy_dr_threshold=heavy_dr_threshold)
-    if target is None:
+    target = _select_ceyin_target(
+        opposing_team,
+        heavy_dr_threshold=heavy_dr_threshold,
+        battle_engine_version=battle_engine_version,
+    )
+    if target is None or is_unit_immune_to_debuffs(target, battle_engine_version=battle_engine_version):
         return []
 
     caster_int = float(getattr(actor, "intellect_attr", 0) or 0)
@@ -800,7 +905,7 @@ def _apply_qizheng_xiangsheng(
         others,
         key=lambda unit: (
             max(int(unit.force_attr), int(unit.intellect_attr)),
-            float(unit.agility),
+            get_effective_agility(unit, battle_engine_version=battle_engine_version),
             int(unit.max_hp),
             -int(unit.combatant_slot or 0),
         ),
@@ -959,10 +1064,23 @@ def _is_xiaomei_unit(unit: Any) -> bool:
     )
 
 
-def select_lowest_hp_enemy_target(opponents: Iterable["Combatant"]) -> "Combatant | None":
-    """选择敌方当前生命值最低的存活目标（优先敌方门客，无存活门客时回退至敌方其余存活单位）。"""
+def select_lowest_hp_enemy_target(
+    opponents: Iterable["Combatant"],
+    *,
+    battle_engine_version: str = CURRENT_BATTLE_ENGINE_VERSION,
+) -> "Combatant | None":
+    """选择敌方当前生命值最低的存活且可选中目标（优先敌方门客，无存活门客时回退至敌方其余存活单位）。"""
 
-    living = alive(list(opponents))
+    opponent_list = list(opponents)
+    living = [
+        unit
+        for unit in alive(opponent_list)
+        if not is_unit_untargetable(
+            unit,
+            ally_team=opponent_list,
+            battle_engine_version=battle_engine_version,
+        )
+    ]
     if not living:
         return None
     guests = [unit for unit in living if getattr(unit, "kind", "") == "guest"]
@@ -987,10 +1105,23 @@ def get_unit_effective_defense(unit: Any) -> float:
     return max(0.0, raw_defense * get_defense_multiplier(unit))
 
 
-def select_highest_defense_enemy_target(opponents: Iterable["Combatant"]) -> "Combatant | None":
-    """选择敌方当前有效防御最高的存活目标（优先敌方门客，无存活门客时回退至敌方其余存活单位）。"""
+def select_highest_defense_enemy_target(
+    opponents: Iterable["Combatant"],
+    *,
+    battle_engine_version: str = CURRENT_BATTLE_ENGINE_VERSION,
+) -> "Combatant | None":
+    """选择敌方当前有效防御最高的存活且可选中目标（优先敌方门客，无存活门客时回退至敌方其余存活单位）。"""
 
-    living = alive(list(opponents))
+    opponent_list = list(opponents)
+    living = [
+        unit
+        for unit in alive(opponent_list)
+        if not is_unit_untargetable(
+            unit,
+            ally_team=opponent_list,
+            battle_engine_version=battle_engine_version,
+        )
+    ]
     if not living:
         return None
     guests = [unit for unit in living if getattr(unit, "kind", "") == "guest"]
@@ -1046,8 +1177,10 @@ def _apply_pan_feng_kaishan_liejia(
     self_vuln_bonus = max(0.0, float(params.get("self_vuln_bonus", DEFAULT_PAN_FENG_SELF_VULN_BONUS)))
     self_vuln_rounds = max(1, int(params.get("self_vuln_rounds", DEFAULT_PAN_FENG_SELF_VULN_ROUNDS)))
 
-    # 立即施加破甲（defer=False），保证同回合后续普攻及低速队友立刻受益于有效防御-25%与减益判定。
-    apply_status_effect(target, "armor_broken", armor_break_rounds, defer=False)
+    # 立即施加破甲（defer=False），保证同回合后续普攻及低速队友立刻受益于有效防御-25%与减益判定；若目标免疫异常则自动跳过。
+    armor_broken_applied = not is_unit_immune_to_debuffs(target)
+    if armor_broken_applied:
+        apply_status_effect(target, "armor_broken", armor_break_rounds, defer=False)
 
     current_round = int(getattr(actor, "current_round", 0) or 0)
     actor_state = _state_payload(actor)
@@ -1072,10 +1205,12 @@ def _apply_pan_feng_kaishan_liejia(
         applied_vuln = self_vuln_bonus
 
     vuln_pct = int(round(applied_vuln * 100))
-    detail = (
+    armor_part = (
         f"震裂护甲（破甲 {armor_break_rounds} 回合，防御-25%），"
-        f"自身收势露怯（受击伤害+{vuln_pct}%，持续 {self_vuln_rounds} 回合）"
+        if armor_broken_applied
+        else "目标免疫异常状态（破甲未生效），"
     )
+    detail = f"{armor_part}自身收势露怯（受击伤害+{vuln_pct}%，持续 {self_vuln_rounds} 回合）"
     skill_name = str(skill.get("name") or "开山裂甲")
     return [
         {
@@ -1198,7 +1333,7 @@ def _apply_xiaomei_weak_point_assault(
     """小美「弱点攻势」伴生标记：标记生命最低敌方，受击权重×10并施加10%易伤（孙阿牛存活时提升至20%）。"""
 
     target = primary_target if primary_target is not None else select_lowest_hp_enemy_target(opposing_team)
-    if target is None:
+    if target is None or is_unit_immune_to_debuffs(target):
         return []
 
     params = _resolve_active_option(skill, "support_params", {}) or {}
@@ -1738,6 +1873,8 @@ def resolve_pavilion_escort_damage_share(
         return damage, [], None, 0
     if damage <= 0 or target.hp <= 0:
         return damage, [], None, 0
+    if is_unit_immune_to_damage(target, battle_engine_version=battle_engine_version):
+        return damage, [], None, 0
     state = getattr(target, "battle_state", None)
     if not isinstance(state, dict):
         return damage, [], None, 0
@@ -1761,7 +1898,13 @@ def resolve_pavilion_escort_damage_share(
     from .combat_math import troop_unit_hp
     from .simulation.damage_application import _apply_unit_damage
 
-    shared_app = _apply_unit_damage(protector, shared_raw, troop_unit_hp)
+    shared_app = _apply_unit_damage(
+        protector,
+        shared_raw,
+        troop_unit_hp,
+        unit_team=target_team,
+        battle_engine_version=battle_engine_version,
+    )
     remaining_damage = max(0.0, float(damage) - float(shared_raw))
     if protector.hp <= 0:
         state.pop(_LIANG_ESCORT_KEY, None)
@@ -1969,6 +2112,264 @@ def check_liangzhu_butterfly_triggers(
                 event["healed"] = healed
                 event["effective_healed"] = healed
             events.append(event)
+    return events
+
+
+def _has_other_living_ally(unit: Any, ally_team: Iterable[Any] | None) -> bool:
+    if not ally_team:
+        return False
+    return any(ally is not unit for ally in alive(list(ally_team)))
+
+
+def is_diaochan_biyue_shield_active(
+    unit: Any,
+    *,
+    ally_team: Iterable[Any] | None = None,
+    battle_engine_version: str = CURRENT_BATTLE_ENGINE_VERSION,
+) -> bool:
+    """判断单位本回合是否正处于貂蝉「闭月」的无法被选中与免疫状态。"""
+
+    if battle_engine_version not in SUPPORT_ACTIVE_SKILLS_V15_ENGINE_VERSIONS:
+        return False
+    if int(getattr(unit, "hp", 0) or 0) <= 0:
+        return False
+    state = getattr(unit, "battle_state", None)
+    if not isinstance(state, dict):
+        return False
+    shield = state.get(_DIAOCHAN_BIYUE_SHIELD_KEY)
+    if not isinstance(shield, dict):
+        return False
+    if int(shield.get("round", -1)) != int(getattr(unit, "current_round", 0) or 0):
+        return False
+    if ally_team is not None and not _has_other_living_ally(unit, ally_team):
+        state.pop(_DIAOCHAN_BIYUE_SHIELD_KEY, None)
+        return False
+    return True
+
+
+def is_unit_untargetable(
+    unit: Any,
+    *,
+    ally_team: Iterable[Any] | None = None,
+    battle_engine_version: str = CURRENT_BATTLE_ENGINE_VERSION,
+) -> bool:
+    """判断单位当前是否处于无法被敌方选中的状态。"""
+
+    return is_diaochan_biyue_shield_active(
+        unit,
+        ally_team=ally_team,
+        battle_engine_version=battle_engine_version,
+    )
+
+
+def is_unit_immune_to_damage(
+    unit: Any,
+    *,
+    ally_team: Iterable[Any] | None = None,
+    battle_engine_version: str = CURRENT_BATTLE_ENGINE_VERSION,
+) -> bool:
+    """判断单位当前是否免疫所有伤害。"""
+
+    return is_diaochan_biyue_shield_active(
+        unit,
+        ally_team=ally_team,
+        battle_engine_version=battle_engine_version,
+    )
+
+
+def is_unit_immune_to_debuffs(
+    unit: Any,
+    *,
+    ally_team: Iterable[Any] | None = None,
+    battle_engine_version: str = CURRENT_BATTLE_ENGINE_VERSION,
+) -> bool:
+    """判断单位当前是否免疫所有异常状态。"""
+
+    return is_diaochan_biyue_shield_active(
+        unit,
+        ally_team=ally_team,
+        battle_engine_version=battle_engine_version,
+    )
+
+
+def get_effective_agility(
+    unit: Any,
+    *,
+    battle_engine_version: str = CURRENT_BATTLE_ENGINE_VERSION,
+) -> float:
+    """获取包含貂蝉「闭月」下回合敏捷翻倍后的有效敏捷，不修改单位原始属性。"""
+
+    base = float(getattr(unit, "agility", 0) or 0)
+    if battle_engine_version not in SUPPORT_ACTIVE_SKILLS_V15_ENGINE_VERSIONS:
+        return base
+    state = getattr(unit, "battle_state", None)
+    if not isinstance(state, dict):
+        return base
+    boost = state.get(_DIAOCHAN_BIYUE_AGILITY_KEY)
+    if not isinstance(boost, dict):
+        return base
+    if int(boost.get("round", -1)) != int(getattr(unit, "current_round", 0) or 0):
+        return base
+    multiplier = float(boost.get("multiplier", 1.0 + DEFAULT_BIYUE_AGILITY_BONUS_RATIO) or 1.0)
+    return base * multiplier
+
+
+def cleanse_unit_negative_statuses(unit: Any) -> list[str]:
+    """立即净化单位身上全部异常状态与敌方减益标记，并返回被净化的状态名称列表。"""
+
+    from .utils.status_effects import get_status_label
+
+    cleansed: list[str] = []
+    statuses = getattr(unit, "status_effects", None)
+    if isinstance(statuses, dict):
+        for status_key, payload in list(statuses.items()):
+            if isinstance(payload, dict) and (
+                int(payload.get("active", 0) or 0) > 0 or int(payload.get("pending", 0) or 0) > 0
+            ):
+                label = get_status_label(status_key)
+                if label not in cleansed:
+                    cleansed.append(label)
+        statuses.clear()
+
+    state = getattr(unit, "battle_state", None)
+    if isinstance(state, dict):
+        removed_weight_debuff = False
+        for state_key, label in (
+            (_CEYIN_MARK_KEY, "策印"),
+            (_XIAOMEI_WEAK_POINT_KEY, "弱点破绽"),
+            (_PAN_FENG_EXPOSED_KEY, "收势露怯"),
+        ):
+            payload = state.pop(state_key, None)
+            if isinstance(payload, dict) and int(payload.get("rounds_left", 0) or 0) > 0:
+                if label not in cleansed:
+                    cleansed.append(label)
+                if state_key in (_CEYIN_MARK_KEY, _XIAOMEI_WEAK_POINT_KEY):
+                    removed_weight_debuff = True
+        if removed_weight_debuff:
+            _sync_all_support_target_weights(unit)
+
+    return cleansed
+
+
+def build_diaochan_biyue_damage_immune_event(unit: Any) -> dict[str, Any]:
+    """构造貂蝉「闭月」免疫本次伤害的战报被动事件。"""
+
+    detail = "处于闭月隐匿中，免疫本次伤害"
+    return {
+        "type": "passive",
+        "side": getattr(unit, "side", ""),
+        "unit": getattr(unit, "name", ""),
+        "target_name": getattr(unit, "name", ""),
+        "effect": "闭月",
+        "source_actor": getattr(unit, "name", ""),
+        "source_guest_id": getattr(unit, "guest_id", None),
+        "detail_message": detail,
+        "message": detail,
+        "unit_state": snapshot_unit_state(unit),
+    }
+
+
+def try_trigger_diaochan_biyue_on_lethal_damage(
+    unit: Any,
+    *,
+    unit_team: Iterable[Any] | None,
+    battle_engine_version: str = CURRENT_BATTLE_ENGINE_VERSION,
+) -> list[dict[str, Any]]:
+    """貂蝉首次受到致命伤害且己方仍有其他存活单位时，触发「闭月」保命与后续增益。"""
+
+    if battle_engine_version not in SUPPORT_ACTIVE_SKILLS_V15_ENGINE_VERSIONS:
+        return []
+    if not _unit_has_skill_key(unit, DIAOCHAN_BIYUE_SKILL_KEY):
+        return []
+    state = _state_payload(unit)
+    if state.get(_DIAOCHAN_BIYUE_USED_KEY):
+        return []
+    if not _has_other_living_ally(unit, unit_team):
+        return []
+
+    state[_DIAOCHAN_BIYUE_USED_KEY] = True
+    unit.hp = 1
+    cleansed = cleanse_unit_negative_statuses(unit)
+    current_round = int(getattr(unit, "current_round", 0) or 0)
+    state[_DIAOCHAN_BIYUE_SHIELD_KEY] = {"round": current_round}
+    state[_DIAOCHAN_BIYUE_AGILITY_KEY] = {
+        "round": current_round + 1,
+        "multiplier": 1.0 + DEFAULT_BIYUE_AGILITY_BONUS_RATIO,
+    }
+    # 若本回合已行动或正处于自身行动中（如被反伤/反击打进致命伤），增伤延至下一次行动生效。
+    defer_dmg = bool(getattr(unit, "has_acted_this_round", False)) or bool(state.get(_UNIT_IN_ACTIVE_TURN_KEY))
+    state[_DIAOCHAN_BIYUE_NEXT_DMG_KEY] = {
+        "dmg_bonus": DEFAULT_BIYUE_NEXT_ACTION_DMG_BONUS,
+        "active": 0 if defer_dmg else 1,
+        "pending": 1 if defer_dmg else 0,
+    }
+
+    cleanse_part = f"净化{'、'.join(cleansed)}" if cleansed else "净化所有异常状态"
+    agility_pct = int(round(DEFAULT_BIYUE_AGILITY_BONUS_RATIO * 100))
+    dmg_pct = int(round(DEFAULT_BIYUE_NEXT_ACTION_DMG_BONUS * 100))
+    detail = (
+        f"抵御致命伤害并保留1点生命，{cleanse_part}，"
+        f"本回合无法被选中且免疫所有伤害与异常状态；下回合敏捷+{agility_pct}%，下一次行动伤害+{dmg_pct}%"
+    )
+    return [
+        {
+            "type": "passive",
+            "side": getattr(unit, "side", ""),
+            "unit": getattr(unit, "name", ""),
+            "target_name": getattr(unit, "name", ""),
+            "effect": "闭月",
+            "source_actor": getattr(unit, "name", ""),
+            "source_guest_id": getattr(unit, "guest_id", None),
+            "detail_message": detail,
+            "message": detail,
+            "unit_state": snapshot_unit_state(unit),
+        }
+    ]
+
+
+def check_diaochan_biyue_alone_invalidation(
+    attacker_team: list["Combatant"],
+    defender_team: list["Combatant"],
+    *,
+    battle_engine_version: str = CURRENT_BATTLE_ENGINE_VERSION,
+) -> list[dict[str, Any]]:
+    """当己方场上仅剩貂蝉存活时，立刻清除其已生效的闭月无法选中与免疫状态。"""
+
+    if battle_engine_version not in SUPPORT_ACTIVE_SKILLS_V15_ENGINE_VERSIONS:
+        return []
+
+    events: list[dict[str, Any]] = []
+    for team in (attacker_team, defender_team):
+        for unit in team:
+            state = getattr(unit, "battle_state", None)
+            if not isinstance(state, dict):
+                continue
+            shield = state.get(_DIAOCHAN_BIYUE_SHIELD_KEY)
+            if not isinstance(shield, dict):
+                continue
+            if int(getattr(unit, "hp", 0) or 0) <= 0:
+                state.pop(_DIAOCHAN_BIYUE_SHIELD_KEY, None)
+                continue
+            if _has_other_living_ally(unit, team):
+                continue
+            was_active_this_round = int(shield.get("round", -1)) == int(getattr(unit, "current_round", 0) or 0)
+            state.pop(_DIAOCHAN_BIYUE_SHIELD_KEY, None)
+            if was_active_this_round:
+                detail = "己方仅剩自身存活，无法选中与免疫状态立即失效"
+                events.append(
+                    {
+                        "type": "passive",
+                        "side": unit.side,
+                        "unit": unit.name,
+                        "target_name": unit.name,
+                        "effect": "闭月",
+                        "source_actor": unit.name,
+                        "source_guest_id": unit.guest_id,
+                        "detail_message": detail,
+                        "message": detail,
+                        "unit_state": snapshot_unit_state(unit),
+                    }
+                )
     return events
 
 

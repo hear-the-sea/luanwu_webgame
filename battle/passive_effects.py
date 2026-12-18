@@ -239,6 +239,15 @@ def apply_effect(effect: dict[str, Any], context: dict[str, Any]) -> None:
         return
 
     if effect_type == "lose_hp_ratio":
+        from .random_context import CURRENT_BATTLE_ENGINE_VERSION
+        from .support_effects import (
+            build_diaochan_biyue_damage_immune_event,
+            check_diaochan_biyue_alone_invalidation,
+            is_unit_immune_to_damage,
+            try_trigger_diaochan_biyue_on_lethal_damage,
+        )
+
+        battle_engine_version = str(context.get("battle_engine_version") or CURRENT_BATTLE_ENGINE_VERSION)
         for target_unit in targets:
             base_hp = (
                 int(getattr(target_unit, "hp", 0) or 0)
@@ -246,12 +255,33 @@ def apply_effect(effect: dict[str, Any], context: dict[str, Any]) -> None:
                 else int(getattr(target_unit, "max_hp", 0) or 0)
             )
             current_hp = int(getattr(target_unit, "hp", 0) or 0)
+            if current_hp <= 0:
+                continue
             lost = max(1, int(base_hp * float(effect.get("value") or 0)))
+            if is_unit_immune_to_damage(target_unit, battle_engine_version=battle_engine_version):
+                event_sink.append(build_diaochan_biyue_damage_immune_event(target_unit))
+                continue
             if effect.get("nonlethal"):
                 lost = min(lost, max(0, current_hp - 1))
+                biyue_events: list[dict[str, Any]] = []
             else:
                 lost = min(lost, max(0, current_hp))
-            target_unit.hp = current_hp - lost
+                if lost >= current_hp:
+                    unit_team = (
+                        context.get("defender_team")
+                        if getattr(target_unit, "side", "") == "defender"
+                        else context.get("attacker_team")
+                    )
+                    biyue_events = try_trigger_diaochan_biyue_on_lethal_damage(
+                        target_unit,
+                        unit_team=unit_team,
+                        battle_engine_version=battle_engine_version,
+                    )
+                    if biyue_events:
+                        lost = max(0, current_hp - 1)
+                else:
+                    biyue_events = []
+            target_unit.hp = 1 if biyue_events else current_hp - lost
             if lost > 0 and effect.get("log"):
                 _append_passive_event(
                     event_sink,
@@ -263,6 +293,18 @@ def apply_effect(effect: dict[str, Any], context: dict[str, Any]) -> None:
                         "unit_state": snapshot_unit_state(target_unit),
                     },
                 )
+            if biyue_events:
+                event_sink.extend(biyue_events)
+        attacker_team = context.get("attacker_team")
+        defender_team = context.get("defender_team")
+        if isinstance(attacker_team, list) and isinstance(defender_team, list):
+            event_sink.extend(
+                check_diaochan_biyue_alone_invalidation(
+                    attacker_team,
+                    defender_team,
+                    battle_engine_version=battle_engine_version,
+                )
+            )
         return
 
     if effect_type == "modify_outgoing_damage":

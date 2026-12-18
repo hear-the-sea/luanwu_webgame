@@ -1456,6 +1456,19 @@ skills:
               target_scope: allies
               target_kind_is: guest
 
+  - key: yiyi_dailao
+    name: 以逸待劳
+    rarity: purple
+    description: 以静制动，化解敌军急攻之势：受到有效敏捷高于自身的敌人攻击时，按双方敏捷差占攻击者敏捷的比例降低所受伤害（减伤比例 = 差值占比×55%，最高36%）。
+    kind: passive
+    required_level: 50
+    required_defense: 220
+    passive_config:
+      triggers: []
+      speed_suppression:
+        scale: 0.55
+        max_reduction: 0.36
+
   # ---------- 辅助类主动技能（紫色品质）----------
   - key: ceyin_heji
     name: 策印合击
@@ -1854,3 +1867,11 @@ skills:
     kind: passive
     description: 玉女完成打工并领取报酬时，有50%概率额外获得1个与当前工作区档位对应的打工宝箱。
     passive_config: {triggers: []}
+
+  # ---------- 貂蝉专属门客自带技能（不可遗忘）----------
+  - key: diaochan_biyue
+    name: 闭月
+    rarity: purple
+    kind: passive
+    description: 每场战斗首次受到致命伤害时，保留1点生命，立即净化自身所有异常状态，且本回合内无法被选中并免疫所有伤害与异常状态；下回合自身敏捷提高100%，且下一次行动造成的伤害提升20%。当己方场上仅剩貂蝉存活时，该效果无法触发，且已生效的无法选中与免疫状态立即失效。
+    passive_config: {}

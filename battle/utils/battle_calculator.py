@@ -81,6 +81,10 @@ def resolve_stat(combatant: "Combatant", stat: str) -> float:
         if stat in ("force", "intellect", "luck", "agility"):
             return 0.0
 
+    if stat == "agility":
+        from ..support_effects import get_effective_agility
+
+        return get_effective_agility(combatant)
     attr = STAT_LOOKUP.get(stat)
     if not attr:
         return 0.0

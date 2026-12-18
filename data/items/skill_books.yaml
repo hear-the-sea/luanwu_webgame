@@ -455,3 +455,19 @@ items:
     default_bound: false
     price: 660000
     storage_space: 125
+
+  - key: book_yiyi_dailao
+    name: 《以逸待劳》秘术
+    description: 记载守势御敌、以静制动的兵家心法，专克急攻突进之敌，敌方身法越快，所化劲力越深。
+    effect_type: skill_book
+    category: guest_growth
+    subcategory: skill_book
+    image: skill3.png
+    rarity: purple
+    effect_payload:
+      skill_key: yiyi_dailao
+      skill_name: 以逸待劳
+    tradeable: true
+    price: 680000
+    storage_space: 125
+    is_usable: false

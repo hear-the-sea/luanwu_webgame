@@ -486,6 +486,7 @@ def _apply_final_damage_modifiers(
     enable_siege_damage_bonus: bool,
     enable_ranged_damage_reduction: bool,
     include_passive_true_damage: bool,
+    battle_engine_version: str = CURRENT_BATTLE_ENGINE_VERSION,
 ) -> float:
     """共用同一末端数值链，暴击标记比较也计入减伤、软上限及最终取整。"""
     city_defense_multiplier = _city_defense_damage_multiplier(
@@ -495,7 +496,7 @@ def _apply_final_damage_modifiers(
         damage = damage * city_defense_multiplier
     if actor.kind == "troop":
         damage *= troop_damage_multiplier
-    damage = adjust_arena_coop_damage(actor, target, damage)
+    damage = adjust_arena_coop_damage(actor, target, damage, battle_engine_version=battle_engine_version)
     if enable_ranged_damage_reduction:
         damage = _apply_ranged_damage_reduction(actor, target, round_priority, damage)
     if include_passive_true_damage:
@@ -687,6 +688,7 @@ def calculate_attack_damage(
         enable_siege_damage_bonus=enable_siege_damage_bonus,
         enable_ranged_damage_reduction=enable_ranged_damage_reduction,
         include_passive_true_damage=include_passive_true_damage,
+        battle_engine_version=battle_engine_version,
     )
     # 辅助技能允许零伤害；普攻和历史混合攻击保留原有伤害下限。
     damage = max(0, int(damage)) if damage_component == "burst" else _finalize_damage(damage)
@@ -700,6 +702,7 @@ def calculate_attack_damage(
             enable_siege_damage_bonus=enable_siege_damage_bonus,
             enable_ranged_damage_reduction=enable_ranged_damage_reduction,
             include_passive_true_damage=include_passive_true_damage,
+            battle_engine_version=battle_engine_version,
         )
         is_crit = damage > max(0, int(noncrit_final))
 

@@ -40,7 +40,7 @@ def test_all_green_blue_purple_skill_books_match_skill_rarity_and_icons():
     items = _load_yaml("item_templates.yaml")["items"]
     skill_books = [entry for entry in items if entry.get("effect_type") == "skill_book"]
 
-    assert len(skill_books) == 30
+    assert len(skill_books) == 31
     rarity_counts = {"green": 0, "blue": 0, "purple": 0}
     for book in skill_books:
         rarity = book["rarity"]
@@ -55,7 +55,7 @@ def test_all_green_blue_purple_skill_books_match_skill_rarity_and_icons():
         assert book.get("image") == expected_icon, f"{book['key']} expected {expected_icon}, got {book.get('image')}"
         assert (DATA / "images" / "items" / expected_icon).is_file()
 
-    assert rarity_counts == {"green": 7, "blue": 8, "purple": 15}
+    assert rarity_counts == {"green": 7, "blue": 8, "purple": 16}
     meteor_book = next(book for book in skill_books if book["key"] == "book_meteor_pierce_moon")
     assert meteor_book["rarity"] == "purple"
     assert meteor_book["image"] == "skill3.png"

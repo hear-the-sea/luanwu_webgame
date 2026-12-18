@@ -147,7 +147,7 @@ def _is_liangzhu_hit_reaction_event(event: Mapping[str, Any]) -> bool:
     if event.get("skill_label") == "主动技能":
         return False
     effect = str(event.get("effect") or "")
-    if effect == "梁祝·化蝶":
+    if effect in {"梁祝·化蝶", "闭月"}:
         return True
     if effect == "长亭相护":
         return event.get("skill_label") == "护持效果" or bool(event.get("lost"))
@@ -165,6 +165,32 @@ def _find_preceding_attack_for_reaction(result: list[dict[str, Any]]) -> dict[st
             return candidate
         return None
     return None
+
+
+def _resolve_biyue_reaction_attach_target(previous: dict[str, Any], row: Mapping[str, Any]) -> dict[str, Any]:
+    """为「闭月」受击反应精确匹配触发它的命中项，避免多目标 AOE 错挂到其他目标下方。"""
+    unit_name = str(row.get("unit") or "")
+    is_alone_invalidation = "立即失效" in str(row.get("message") or row.get("detail_message") or "")
+    additional_attacks = previous.get("additional_attacks")
+    additional_targets = previous.get("additional_targets")
+
+    if not is_alone_invalidation and unit_name:
+        if isinstance(additional_attacks, list):
+            for sub in reversed(additional_attacks):
+                if isinstance(sub, dict) and unit_name in (sub.get("target"), sub.get("actor")):
+                    return sub
+        if unit_name in (previous.get("target"), previous.get("actor")):
+            return previous
+        if isinstance(additional_targets, list):
+            for sub in reversed(additional_targets):
+                if isinstance(sub, dict) and unit_name in (sub.get("target"), sub.get("actor")):
+                    return sub
+
+    if isinstance(additional_attacks, list) and additional_attacks and isinstance(additional_attacks[-1], dict):
+        return additional_attacks[-1]
+    if isinstance(additional_targets, list) and additional_targets and isinstance(additional_targets[-1], dict):
+        return additional_targets[-1]
+    return previous
 
 
 def prepare_passive_display_events(
@@ -201,23 +227,26 @@ def prepare_passive_display_events(
         if _is_liangzhu_hit_reaction_event(row):
             previous = _find_preceding_attack_for_reaction(result)
             if previous is not None:
-                additional_attacks = previous.get("additional_attacks")
-                additional_targets = previous.get("additional_targets")
-                if (
-                    isinstance(additional_attacks, list)
-                    and additional_attacks
-                    and isinstance(additional_attacks[-1], dict)
-                ):
-                    attach_target = additional_attacks[-1]
-                elif (
-                    row.get("effect") == "梁祝·化蝶"
-                    and isinstance(additional_targets, list)
-                    and additional_targets
-                    and isinstance(additional_targets[-1], dict)
-                ):
-                    attach_target = additional_targets[-1]
+                if row.get("effect") == "闭月":
+                    attach_target = _resolve_biyue_reaction_attach_target(previous, row)
                 else:
-                    attach_target = previous
+                    additional_attacks = previous.get("additional_attacks")
+                    additional_targets = previous.get("additional_targets")
+                    if (
+                        isinstance(additional_attacks, list)
+                        and additional_attacks
+                        and isinstance(additional_attacks[-1], dict)
+                    ):
+                        attach_target = additional_attacks[-1]
+                    elif (
+                        row.get("effect") == "梁祝·化蝶"
+                        and isinstance(additional_targets, list)
+                        and additional_targets
+                        and isinstance(additional_targets[-1], dict)
+                    ):
+                        attach_target = additional_targets[-1]
+                    else:
+                        attach_target = previous
                 attach_target["passive_events_after"] = [*attach_target.get("passive_events_after", []), row]
                 merged_any = True
                 continue

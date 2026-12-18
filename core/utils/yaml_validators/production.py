@@ -380,6 +380,24 @@ def _validate_passive_config(
                 result.add(
                     file, f"{path}.active", "execute HP threshold and execute_multiplier must be provided together"
                 )
+    if "speed_suppression" in passive_config:
+        speed_cfg = passive_config.get("speed_suppression")
+        if not isinstance(speed_cfg, dict):
+            result.add(file, f"{path}.speed_suppression", "expected a mapping")
+        else:
+            allowed_keys = {"scale", "max_reduction"}
+            for key, value in speed_cfg.items():
+                opt_path = f"{path}.speed_suppression.{key}"
+                if key not in allowed_keys:
+                    result.add(file, opt_path, f"unsupported speed_suppression key: {key!r}")
+                    continue
+                if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+                    result.add(file, opt_path, "expected finite number")
+                    continue
+                if key == "scale" and value < 0:
+                    result.add(file, opt_path, "expected non-negative number")
+                elif key == "max_reduction" and not (0.0 <= float(value) <= 1.0):
+                    result.add(file, opt_path, "expected number between 0 and 1")
     triggers = passive_config.get("triggers")
     if triggers is None:
         return

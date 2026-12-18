@@ -8,7 +8,12 @@ from guests.constants import GENIE_THREE_WISHES_SKILL_KEY
 
 from .random_context import CURRENT_BATTLE_ENGINE_VERSION, SUPPORT_ACTIVE_SKILLS_V15_ENGINE_VERSIONS
 from .simulation.report_state import snapshot_unit_state
-from .support_effects import get_effective_luck, is_active_skill_eligible, unit_forbids_active_skills
+from .support_effects import (
+    get_effective_luck,
+    is_active_skill_eligible,
+    is_unit_immune_to_debuffs,
+    unit_forbids_active_skills,
+)
 from .utils.battle_calculator import calculate_skill_bonus
 from .utils.status_effects import CONTROL_STATUS_EFFECTS, apply_status_effect, get_status_label
 
@@ -143,6 +148,8 @@ def apply_skill_statuses(
     """
     is_troop = getattr(target, "kind", "") == "troop"
     chance_mult = max(0.0, float(status_chance_multiplier))
+    if is_unit_immune_to_debuffs(target):
+        return []
 
     inflicted: List[str] = []
     for skill in skills:

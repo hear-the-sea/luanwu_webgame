@@ -290,6 +290,8 @@ items:
         weight: 1
       - item_key: book_comrade_command
         weight: 1
+      - item_key: book_yiyi_dailao
+        weight: 1
 
   - key: saiwai_equipment_box
     name: 塞外装备箱

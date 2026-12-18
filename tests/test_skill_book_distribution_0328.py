@@ -84,7 +84,7 @@ def test_skill_book_prices_schema_and_tier_separation():
 
     # 2. 技能书定价严格按品质单调递增（无跨档倒挂）
     books = [entry for entry in items.values() if entry.get("effect_type") == "skill_book"]
-    assert len(books) == 30
+    assert len(books) == 31
     green_prices = [b["price"] for b in books if b["rarity"] == "green"]
     blue_prices = [b["price"] for b in books if b["rarity"] == "blue"]
     purple_prices = [b["price"] for b in books if b["rarity"] == "purple"]

@@ -479,11 +479,17 @@ def delete_messages(manor: Manor, message_ids) -> MessageDeleteResult:
     """
     批量删除玩家选中的消息。
 
+    先非锁过滤归属主键，再按主键精确加锁删除，避免 MySQL 在
+    (manor_id, ...) 二级索引上产生范围/间隙锁而与并发领取或标记已读死锁。
+
     Args:
         manor: 庄园对象
         message_ids: 消息ID列表
     """
-    return delete_message_queryset(manor.messages.filter(id__in=message_ids))
+    owned_ids = list(manor.messages.filter(id__in=message_ids).order_by("id").values_list("id", flat=True))
+    if not owned_ids:
+        return MessageDeleteResult(deleted_count=0, protected_count=0)
+    return delete_message_queryset(Message.objects.filter(id__in=owned_ids))
 
 
 def delete_all_messages(manor: Manor) -> MessageDeleteResult:
@@ -526,11 +532,16 @@ def mark_messages_read(manor: Manor, message_ids):
     """
     将指定的消息标记为已读（不删除）。
 
+    先非锁校验归属主键，再仅按主键过滤执行 UPDATE，强制命中 PRIMARY
+    避免 MySQL 选走 (manor_id, is_read, -created_at) 二级索引导致逆序范围锁死锁。
+
     Args:
         manor: 庄园对象
         message_ids: 消息ID列表
     """
-    manor.messages.filter(id__in=message_ids, is_read=False).update(is_read=True)
+    owned_ids = list(manor.messages.filter(id__in=message_ids).order_by("id").values_list("id", flat=True))
+    if owned_ids:
+        Message.objects.filter(id__in=owned_ids, is_read=False).update(is_read=True)
 
     # 清除未读消息数缓存
     _invalidate_unread_count_cache(manor.id)
