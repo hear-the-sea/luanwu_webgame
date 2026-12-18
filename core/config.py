@@ -239,6 +239,28 @@ class TradeConfig:
     BUY_PRICE_MULTIPLIER: float = 1.5  # 购买价 = 基准价 * 1.5
 
 
+# ============ 防小号配置 ============
+
+
+@dataclass(frozen=True)
+class AntiAltConfig:
+    """防小号多维监控与自动阶梯处罚默认配置"""
+
+    MAX_ALLOWED_ACCOUNTS: int = 2  # 每人最多允许 2 个活跃账号（1 大号 + 1 合规小号）
+    ACTIVE_WINDOW_DAYS: int = 30  # 活跃账号判定窗口（天）
+    EVENT_RETENTION_DAYS: int = 35  # 原始访问事件保留天数
+    MAIN_BAN_DURATION_DAYS: int = 3  # 再犯时大号临时封禁天数
+    REPEAT_OFFENSE_GRACE_HOURS: int = 24  # 首次警告后老号停用宽限期（小时）
+    DEVICE_COOKIE_NAME: str = "wg_did"
+    DEVICE_COOKIE_MAX_AGE_SECONDS: int = 365 * 86400
+    ACTIVE_SLICE_THROTTLE_SECONDS: int = 300  # 同用户同设备同 IP 活跃切片最小写库间隔
+    SHARED_IP_MAX_DISTINCT_DEVICES: int = 6  # 同 IP 独立设备数达此阈值视为公共出口并降权
+    SHARED_IP_MAX_DISTINCT_USERS: int = 8  # 同 IP 活跃用户数达此阈值视为公共出口并降权
+    COMMON_FINGERPRINT_MAX_USERS: int = 8  # 全服指纹撞车人数达此阈值自动降权（防 iPhone 等误杀）
+    CLUSTER_EDGE_MIN_SCORE: int = 70  # 进入团伙图的最低边分
+    AUTO_ENFORCE_MIN_CONFIDENCE: int = 90  # 触发自动处罚所需的最低置信度门槛
+
+
 # ============ 单例实例 ============
 
 # 提供全局访问的配置实例
@@ -252,3 +274,4 @@ GUEST_LOYALTY = GuestLoyaltyConfig()
 SECURITY = SecurityConfig()
 MESSAGE = MessageConfig()
 TRADE = TradeConfig()
+ANTI_ALT = AntiAltConfig()

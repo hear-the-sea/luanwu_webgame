@@ -1,0 +1,159 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="format-detection" content="telephone=no, email=no, address=no">
+    <meta name="robots" content="noindex, nofollow">
+    <title>停服维护公告 - 春秋乱世庄园主</title>
+    <link rel="icon" type="image/png" sizes="64x64" href="{% static 'images/favicon-64.png' %}">
+    <link rel="icon" href="{% static 'images/favicon.ico' %}" sizes="any">
+    <link rel="apple-touch-icon" sizes="180x180" href="{% static 'images/apple-touch-icon.png' %}">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    <link rel="stylesheet" href="{% static 'css/tailwind.css' %}">
+    <style>
+        .maintenance-card {
+            max-width: 34rem;
+            width: 100%;
+            margin: 0 auto;
+        }
+        .maintenance-badge {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            margin-bottom: 0.75rem;
+            border-radius: 9999px;
+            font-size: 0.875rem;
+            font-weight: 600;
+            color: #7A2E1D;
+            background: rgba(185, 68, 43, 0.12);
+            border: 1px solid rgba(185, 68, 43, 0.35);
+        }
+        .maintenance-lead {
+            margin-top: 0;
+            text-align: left !important;
+            line-height: 1.7;
+        }
+        .maintenance-highlight {
+            margin-top: 1.25rem;
+            padding: 1rem 1.25rem;
+            border-radius: 0.65rem;
+            background: rgba(139, 69, 19, 0.08);
+            border: 1.5px solid rgba(139, 69, 19, 0.35);
+            text-align: center;
+        }
+        .maintenance-highlight__label {
+            font-size: 0.875rem;
+            color: #6B4423;
+            margin-bottom: 0.35rem;
+        }
+        .maintenance-highlight__value {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #5A2A0D;
+            letter-spacing: 0.02em;
+        }
+        .maintenance-domain-box {
+            margin-top: 1.25rem;
+            padding: 1rem 1.25rem;
+            border-radius: 0.65rem;
+            background: #FFF9EE;
+            border: 1.5px solid #D4A359;
+            text-align: left;
+            line-height: 1.7;
+        }
+        .maintenance-domain-box__title {
+            font-weight: 700;
+            color: #5A2A0D;
+            margin-bottom: 0.4rem;
+        }
+        .maintenance-domain-url {
+            display: inline-block;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 1.05rem;
+            font-weight: 700;
+            color: #8B4513;
+            background: rgba(212, 163, 89, 0.22);
+            padding: 0.12rem 0.5rem;
+            border-radius: 0.35rem;
+            word-break: break-all;
+        }
+        .maintenance-warning {
+            margin-top: 0.65rem;
+            padding: 0.6rem 0.8rem;
+            border-radius: 0.45rem;
+            background: rgba(185, 68, 43, 0.1);
+            border-left: 3px solid #B9442B;
+            color: #7A2E1D;
+            font-size: 0.92rem;
+            font-weight: 600;
+        }
+        .maintenance-actions {
+            margin-top: 1.5rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+        .maintenance-actions .tw-btn-primary {
+            width: 100%;
+            box-sizing: border-box;
+        }
+        .maintenance-footnote {
+            margin-top: 1rem !important;
+            font-size: 0.875rem;
+            line-height: 1.6;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="game-container">
+        <header class="game-header"></header>
+        <div id="page-shell" class="simple-layout">
+            <main class="content-area content-area--guest">
+                <section class="tw-auth-card maintenance-card" aria-labelledby="maintenance-title">
+                    <div class="maintenance-badge">停服维护公告</div>
+                    <h1 id="maintenance-title">服务器停服维护中</h1>
+                    <p class="maintenance-lead">
+                        各位领主大人，本服现已暂停玩家访问并进行开服筹备与系统维护，感谢大家一直以来的支持与陪伴！
+                    </p>
+                    {% if custom_message %}
+                    <p class="maintenance-lead">{{ custom_message }}</p>
+                    {% endif %}
+
+                    <div class="maintenance-highlight">
+                        <div class="maintenance-highlight__label">预计正式开服时间</div>
+                        <div class="maintenance-highlight__value">{{ reopen_display }}</div>
+                    </div>
+
+                    <div class="maintenance-domain-box">
+                        <div class="maintenance-domain-box__title">重要通知：请收藏新网址</div>
+                        <div>
+                            游戏最新官方网址：<span class="maintenance-domain-url">{{ new_domain }}</span>
+                        </div>
+                        <div class="maintenance-warning">
+                            {% if is_legacy_host %}
+                            您当前正在访问旧网址（{{ request_hostname }}），旧网址即将作废！请立即收藏并切换至新网址 {{ new_domain }}。
+                            {% elif legacy_domain %}
+                            旧网址（{{ legacy_domain }}）即将作废，请各位领主及时更新浏览器书签，统一使用新网址 {{ new_domain }} 访问。
+                            {% else %}
+                            旧网址即将作废，请各位领主及时更新浏览器书签，统一使用新网址 {{ new_domain }} 访问。
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="maintenance-actions">
+                        <a href="{{ new_url }}" class="tw-btn-primary" rel="noopener noreferrer">前往并收藏新网址：{{ new_domain }}</a>
+                    </div>
+
+                    <p class="maintenance-footnote">
+                        敬请期待 <strong>{{ reopen_display }}</strong> 重启春秋乱世，我们在新网址不见不散！
+                    </p>
+                </section>
+            </main>
+        </div>
+    </div>
+</body>
+
+</html>

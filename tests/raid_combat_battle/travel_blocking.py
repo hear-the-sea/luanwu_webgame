@@ -35,16 +35,16 @@ def test_raid_travel_time_counts_all_troop_types_equally_without_speed_bonus(dja
     guest = type("_Guest", (), {"agility": 100})()
 
     baseline = combat_travel.calculate_raid_travel_time(attacker, defender, [guest], {})
-    with_scout = combat_travel.calculate_raid_travel_time(attacker, defender, [guest], {"scout": 200})
+    with_scout = combat_travel.calculate_raid_travel_time(attacker, defender, [guest], {"scout": 400})
     with_fast_troop = combat_travel.calculate_raid_travel_time(
         attacker,
         defender,
         [guest],
-        {"fast_horse": 200},
+        {"fast_horse": 400},
     )
 
-    assert baseline == 2100
-    assert with_scout == 2160
+    assert baseline == 1800
+    assert with_scout == 1860
     assert with_fast_troop == with_scout
 
 
@@ -76,8 +76,8 @@ def test_raid_travel_time_has_no_final_cap_and_bounds_agility_factor(django_user
     ) * PVPConstants.RAID_CROSS_REGION_MULTIPLIER
 
     assert neutral == math.ceil(cross_region_route / 60) * 60
-    assert high_agility == math.ceil(cross_region_route * 0.45 / 60) * 60
-    assert low_agility == math.ceil(cross_region_route * 1.2 / 60) * 60
+    assert high_agility == math.ceil(cross_region_route * 0.40 / 60) * 60
+    assert low_agility == neutral
     assert neutral > 8 * 60 * 60
 
 
@@ -106,7 +106,7 @@ def test_raid_travel_time_uses_continuous_distance_and_cross_region_penalty(
     defender.region = "south" if cross_region else "north"
     defender.coordinate_x = 1 + distance
     defender.coordinate_y = 1
-    guest = type("_Guest", (), {"agility": 160})()
+    guest = type("_Guest", (), {"agility": 0})()
 
     assert combat_travel.calculate_raid_travel_time(attacker, defender, [guest], {}) == expected_seconds
 

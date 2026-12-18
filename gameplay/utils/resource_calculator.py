@@ -14,6 +14,13 @@ from core.exceptions import TroopLoadoutError
 from core.utils import safe_int
 from core.utils.time_scale import scale_duration
 
+from .travel import (
+    AGILITY_TRAVEL_MAX_AGILITY,
+    AGILITY_TRAVEL_REDUCTION_CAP,
+    calculate_agility_travel_factor,
+    calculate_average_agility,
+)
+
 if TYPE_CHECKING:
     from ..models import Manor
 
@@ -292,9 +299,9 @@ def normalize_mission_loadout(raw: Dict[str, int] | None, troop_templates: Dict[
     return loadout
 
 
-# 旅行时间计算常量
-MISSION_AGILITY_REDUCTION_CAP = 0.65  # 门客平均敏捷最多减少65%任务行军时间
-MISSION_MAX_AGILITY_FOR_REDUCTION = 600.0  # 满缩减所需平均敏捷
+# 旅行时间计算常量（与全玩法统一敏捷减免口径保持一致）
+MISSION_AGILITY_REDUCTION_CAP = AGILITY_TRAVEL_REDUCTION_CAP  # 门客平均敏捷最多减少60%行军时间
+MISSION_MAX_AGILITY_FOR_REDUCTION = AGILITY_TRAVEL_MAX_AGILITY  # 满缩减所需平均敏捷
 MIN_TRAVEL_TIME = 10  # 最小旅行时间（秒）
 
 
@@ -323,8 +330,8 @@ def calculate_travel_time(
     计算任务旅行时间，考虑门客平均敏捷加成、行军术速度加成与行军令加速倍率。
 
     计算规则：
-    - 平均敏捷在 0 至 600 区间内按比例缩减时间
-    - 敏捷最多减少65%时间
+    - 平均敏捷在 0 至 600 区间内按每 10 点减免 1% 比例缩减时间（与 PVP 统一口径）
+    - 敏捷最多减少 60% 时间（600 敏捷封顶，0 敏捷无惩罚）
     - 行军术按 实际时间 / (1 + 行军术速度加成) 进一步缩减
     - 行军令按 实际时间 × march_time_multiplier（生效期 0.80）进一步缩减
     - 兵种配置仅参与载荷校验，不影响任务时长
@@ -353,14 +360,11 @@ def calculate_travel_time(
         normalized_loadout[key] = count
 
     final_time = int(base_time)
-    guest_count = len(guests)
-    if guest_count > 0:
-        avg_agility = sum(getattr(guest, "agility", 0) for guest in guests) / guest_count
-        agility_reduction = min(
-            MISSION_AGILITY_REDUCTION_CAP,
-            max(0.0, avg_agility) * MISSION_AGILITY_REDUCTION_CAP / MISSION_MAX_AGILITY_FOR_REDUCTION,
-        )
-        final_time = int(base_time * (1 - agility_reduction))
+    guest_list = list(guests or ())
+    if guest_list:
+        avg_agility = calculate_average_agility(guest_list)
+        agility_factor = calculate_agility_travel_factor(avg_agility)
+        final_time = int(base_time * agility_factor + 1e-9)
     resolved_march_bonus = max(0.0, float(march_speed_bonus or 0.0))
     if resolved_march_bonus > 0:
         final_time = int(final_time / (1.0 + resolved_march_bonus))

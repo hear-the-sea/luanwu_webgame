@@ -27,6 +27,17 @@ def sync_manor_activity_on_login(sender, request, user, **kwargs):
     touch_real_manor_activity(user, throttled=False)
 
 
+@receiver(user_logged_in)
+def record_anti_alt_login_telemetry(sender, request, user, **kwargs):
+    del sender, kwargs
+    if request is None:
+        return
+    from accounts.anti_alt.telemetry import record_access_event
+    from accounts.models import UserAccessEvent
+
+    record_access_event(request, user, event_type=UserAccessEvent.EventType.LOGIN)
+
+
 def _record_session_sync_failure(user_id: int, detail: str) -> None:
     record_degradation(
         SESSION_SYNC_FAILURE,

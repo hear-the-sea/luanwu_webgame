@@ -66,22 +66,28 @@ def test_mission_travel_time_scales_global_time_multiplier_only_once(settings, m
     assert scaled == 120
 
 
-def test_calculate_travel_time_uses_average_agility_with_fifty_percent_cap(monkeypatch):
+def test_calculate_travel_time_uses_unified_agility_curve_with_sixty_percent_cap(monkeypatch):
     monkeypatch.setattr(
         "gameplay.utils.resource_calculator.scale_duration",
         lambda seconds, minimum=1: max(minimum, int(seconds)),
     )
+    zero_guest = type("_Guest", (), {"agility": 0})()
     slow_guest = type("_Guest", (), {"agility": 100})()
+    mid_guest = type("_Guest", (), {"agility": 330})()
     max_guest = type("_Guest", (), {"agility": 600})()
     fast_guest = type("_Guest", (), {"agility": 9999})()
 
+    neutral = calculate_travel_time(1800, guests=[zero_guest], troop_loadout={}, troop_templates={})
     moderate = calculate_travel_time(1800, guests=[slow_guest], troop_loadout={}, troop_templates={})
+    mid = calculate_travel_time(1800, guests=[mid_guest], troop_loadout={}, troop_templates={})
     at_six_hundred = calculate_travel_time(1800, guests=[max_guest], troop_loadout={}, troop_templates={})
     capped = calculate_travel_time(1800, guests=[fast_guest], troop_loadout={}, troop_templates={})
 
-    assert moderate == 1605
-    assert at_six_hundred == 630
-    assert capped == 630
+    assert neutral == 1800
+    assert moderate == 1620
+    assert mid == 1206
+    assert at_six_hundred == 720
+    assert capped == 720
 
 
 def test_calculate_travel_time_ignores_troop_speed_bonus(monkeypatch):

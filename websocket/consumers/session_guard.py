@@ -16,6 +16,7 @@ from django.contrib.auth import BACKEND_SESSION_KEY, HASH_SESSION_KEY, SESSION_K
 from django.utils.crypto import constant_time_compare
 from django_redis import get_redis_connection
 
+from core.maintenance import is_maintenance_bypass_user, is_site_maintenance_active, seconds_until_maintenance_start
 from core.middleware.single_session import (
     EXPECTED_SESSION_VALIDATION_ERRORS,
     SessionValidationUnavailable,
@@ -33,6 +34,7 @@ from websocket.backends.connection_limiter import (
 from websocket.backends.worker_lease import get_websocket_worker_lease_manager
 from websocket.capacity_state import WebSocketIPCapacityState, get_websocket_ip_capacity_state
 from websocket.close_codes import CONNECTION_LIMIT_REACHED_CLOSE_CODE as CAPACITY_LIMIT_CLOSE_CODE
+from websocket.close_codes import INVALID_SESSION_CLOSE_CODE as MAINTENANCE_CLOSE_CODE
 from websocket.close_codes import SERVICE_UNAVAILABLE_CLOSE_CODE
 from websocket.exceptions import WebSocketConnectionLimitUnavailable
 from websocket.runtime import CLOSED_WEBSOCKET_EXCEPTIONS
@@ -66,6 +68,8 @@ def is_websocket_session_valid(scope: dict) -> bool:
     user = scope.get("user")
     if not user or not getattr(user, "is_authenticated", False):
         return False
+    if is_site_maintenance_active() and not is_maintenance_bypass_user(user):
+        return False
 
     session = scope.get("session")
     if session is None:
@@ -89,6 +93,9 @@ def is_websocket_session_valid(scope: dict) -> bool:
         current_user = load_backend(backend_path).get_user(user.id)
         if current_user is None or not current_user.is_active:
             return False
+        if not current_user.is_staff and not current_user.is_superuser:
+            if hasattr(current_user, "is_currently_banned") and current_user.is_currently_banned():
+                return False
         session_hash = session_data.get(HASH_SESSION_KEY)
         if not session_hash or not (
             constant_time_compare(session_hash, current_user.get_session_auth_hash())
@@ -388,8 +395,32 @@ class SingleSessionWebSocketMixin:
         capacity_state = self._connection_capacity_state
         try:
             while True:
-                await asyncio.sleep(interval)
+                sleep_seconds: float = float(interval)
+                user = getattr(self, "scope", {}).get("user")
+                if not is_maintenance_bypass_user(user):
+                    if is_site_maintenance_active():
+                        logger.info(
+                            "Closing WebSocket due to site maintenance: consumer=%s user_id=%s path=%s",
+                            self.__class__.__name__,
+                            user_id,
+                            getattr(self, "scope", {}).get("path"),
+                        )
+                        await self.close(code=self._maintenance_close_code())  # type: ignore[attr-defined]
+                        return
+                    remaining = seconds_until_maintenance_start()
+                    if remaining is not None and 0.0 < remaining < sleep_seconds:
+                        sleep_seconds = max(0.1, remaining + 0.05)
+                await asyncio.sleep(sleep_seconds)
                 if self._websocket_closing:
+                    return
+                if is_site_maintenance_active() and not is_maintenance_bypass_user(user):
+                    logger.info(
+                        "Closing WebSocket due to site maintenance: consumer=%s user_id=%s path=%s",
+                        self.__class__.__name__,
+                        user_id,
+                        getattr(self, "scope", {}).get("path"),
+                    )
+                    await self.close(code=self._maintenance_close_code())  # type: ignore[attr-defined]
                     return
                 refresh_now = self._session_validation_now()
                 refreshed = True
@@ -469,6 +500,20 @@ class SingleSessionWebSocketMixin:
         if message_type == "websocket.disconnect":
             return True
 
+        if is_site_maintenance_active() and not is_maintenance_bypass_user(self.scope.get("user")):  # type: ignore[attr-defined]
+            logger.info(
+                "Closing WebSocket during site maintenance: consumer=%s user_id=%s path=%s message_type=%s",
+                self.__class__.__name__,
+                getattr(self.scope.get("user"), "id", None),  # type: ignore[attr-defined]
+                self.scope.get("path"),  # type: ignore[attr-defined]
+                message_type,
+            )
+            await self._reject_websocket_session(
+                message_type=message_type,
+                close_code=self._maintenance_close_code(),
+            )
+            return False
+
         validation_result = await self._ensure_valid_session(force=(message_type == "websocket.connect"))
         if validation_result is WebSocketSessionValidationResult.UNAVAILABLE:
             logger.info(
@@ -500,6 +545,9 @@ class SingleSessionWebSocketMixin:
             return False
 
         raise RuntimeError(f"Unexpected websocket session validation result: {validation_result!r}")
+
+    def _maintenance_close_code(self) -> int:
+        return self._session_rejection_close_code() or MAINTENANCE_CLOSE_CODE
 
     def _session_rejection_close_code(self) -> int | None:
         user = self.scope.get("user")  # type: ignore[attr-defined]

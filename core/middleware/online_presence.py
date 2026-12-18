@@ -16,6 +16,13 @@ class OnlinePresenceMiddleware:
 
     def __call__(self, request: HttpRequest) -> HttpResponse:
         user = getattr(request, "user", None)
-        refresh_online_presence_from_request(user)
-        touch_real_manor_activity(user, throttled=True)
+        if not (
+            user is not None
+            and not getattr(user, "is_staff", False)
+            and not getattr(user, "is_superuser", False)
+            and hasattr(user, "is_currently_banned")
+            and user.is_currently_banned()
+        ):
+            refresh_online_presence_from_request(user)
+            touch_real_manor_activity(user, throttled=True)
         return self.get_response(request)

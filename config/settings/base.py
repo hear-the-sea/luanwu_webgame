@@ -104,8 +104,10 @@ MIDDLEWARE = [
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "core.middleware.single_session.SingleSessionMiddleware",
+    "core.middleware.site_maintenance.SiteMaintenanceMiddleware",
     "core.middleware.online_presence.OnlinePresenceMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
+    "accounts.anti_alt.middleware.AntiAltGuardMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 
@@ -555,3 +557,55 @@ WEBSOCKET_IP_CONNECTION_SLOT_TTL_SECONDS = max(
     30,
     int(env("DJANGO_WEBSOCKET_IP_CONNECTION_SLOT_TTL_SECONDS", "120")),
 )
+
+# Multi-account (anti-alt) monitoring, registration guardrails, and automated tiered enforcement.
+ANTI_ALT_MONITORING_ENABLED = env("DJANGO_ANTI_ALT_MONITORING_ENABLED", "1").strip().lower() in {
+    "1",
+    "true",
+    "yes",
+    "on",
+}
+ANTI_ALT_AUTO_ENFORCE = env("DJANGO_ANTI_ALT_AUTO_ENFORCE", "1").strip().lower() in {
+    "1",
+    "true",
+    "yes",
+    "on",
+}
+ANTI_ALT_DEVICE_REG_LIMIT_ENABLED = env("DJANGO_ANTI_ALT_DEVICE_REG_LIMIT_ENABLED", "1").strip().lower() in {
+    "1",
+    "true",
+    "yes",
+    "on",
+}
+ANTI_ALT_MAX_ALLOWED_ACCOUNTS = max(1, int(env("DJANGO_ANTI_ALT_MAX_ALLOWED_ACCOUNTS", "2")))
+ANTI_ALT_ACTIVE_WINDOW_DAYS = max(1, int(env("DJANGO_ANTI_ALT_ACTIVE_WINDOW_DAYS", "30")))
+ANTI_ALT_EVENT_RETENTION_DAYS = max(7, int(env("DJANGO_ANTI_ALT_EVENT_RETENTION_DAYS", "35")))
+ANTI_ALT_MAIN_BAN_DURATION_DAYS = max(1, int(env("DJANGO_ANTI_ALT_MAIN_BAN_DURATION_DAYS", "3")))
+ANTI_ALT_REPEAT_OFFENSE_GRACE_HOURS = max(1, int(env("DJANGO_ANTI_ALT_REPEAT_OFFENSE_GRACE_HOURS", "24")))
+ANTI_ALT_AUTO_ENFORCE_MIN_CONFIDENCE = max(
+    50,
+    min(100, int(env("DJANGO_ANTI_ALT_AUTO_ENFORCE_MIN_CONFIDENCE", "90"))),
+)
+ANTI_ALT_EXTRA_DISPOSABLE_EMAIL_DOMAINS = [
+    domain.strip().lower()
+    for domain in env("DJANGO_ANTI_ALT_EXTRA_DISPOSABLE_EMAIL_DOMAINS", "").split(",")
+    if domain.strip()
+]
+
+# Site maintenance / scheduled player access cutoff (admin bypass).
+# Disabled by default during pytest runs; dedicated tests use override_settings.
+SITE_MAINTENANCE_ENABLED = (not RUNNING_TESTS) and (
+    env("DJANGO_SITE_MAINTENANCE_ENABLED", "0").strip().lower() in {"1", "true", "yes", "on"}
+)
+SITE_MAINTENANCE_START_AT = "" if RUNNING_TESTS else env("DJANGO_SITE_MAINTENANCE_START_AT", "").strip()
+SITE_MAINTENANCE_END_AT = "" if RUNNING_TESTS else env("DJANGO_SITE_MAINTENANCE_END_AT", "").strip()
+SITE_MAINTENANCE_ALLOWED_USERNAMES = tuple(
+    item.strip().lower()
+    for item in env("DJANGO_SITE_MAINTENANCE_ALLOWED_USERNAMES", "admin").split(",")
+    if item.strip()
+) or ("admin",)
+SITE_MAINTENANCE_REOPEN_DISPLAY = env("DJANGO_SITE_MAINTENANCE_REOPEN_DISPLAY", "12月24日 晚上 9:00").strip()
+SITE_MAINTENANCE_NEW_URL = env("DJANGO_SITE_MAINTENANCE_NEW_URL", "https://luanwu.raywish.cn").strip()
+SITE_MAINTENANCE_NEW_DOMAIN = env("DJANGO_SITE_MAINTENANCE_NEW_DOMAIN", "luanwu.raywish.cn").strip()
+SITE_MAINTENANCE_LEGACY_DOMAIN = env("DJANGO_SITE_MAINTENANCE_LEGACY_DOMAIN", "luanwu.top").strip()
+SITE_MAINTENANCE_MESSAGE = env("DJANGO_SITE_MAINTENANCE_MESSAGE", "").strip()

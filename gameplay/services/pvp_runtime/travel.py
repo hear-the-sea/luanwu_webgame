@@ -7,14 +7,32 @@ from dataclasses import dataclass
 from typing import Any, Iterable, Mapping
 
 from core.utils.time_scale import scale_duration
+from gameplay.utils.travel import AGILITY_TRAVEL_BASELINE as AGILITY_BASELINE
+from gameplay.utils.travel import AGILITY_TRAVEL_DIVISOR as AGILITY_FACTOR_DIVISOR
+from gameplay.utils.travel import AGILITY_TRAVEL_FACTOR_MAX as AGILITY_FACTOR_MAX
+from gameplay.utils.travel import AGILITY_TRAVEL_FACTOR_MIN as AGILITY_FACTOR_MIN
+from gameplay.utils.travel import calculate_agility_travel_factor as calculate_agility_factor
+from gameplay.utils.travel import calculate_average_agility
 
-AGILITY_BASELINE = 160.0
-AGILITY_FACTOR_DIVISOR = 800.0
-AGILITY_FACTOR_MIN = 0.45
-AGILITY_FACTOR_MAX = 1.20
 TROOPS_PER_SIZE_POINT = 200.0
 SIZE_FACTOR_BONUS = 0.50
 SIZE_FACTOR_SATURATION = 20.0
+_MINUTE_ROUNDING_EPSILON = 1e-9
+
+__all__ = [
+    "AGILITY_BASELINE",
+    "AGILITY_FACTOR_DIVISOR",
+    "AGILITY_FACTOR_MAX",
+    "AGILITY_FACTOR_MIN",
+    "PvpTravelEstimate",
+    "SIZE_FACTOR_BONUS",
+    "SIZE_FACTOR_SATURATION",
+    "TROOPS_PER_SIZE_POINT",
+    "calculate_agility_factor",
+    "calculate_pvp_travel_time",
+    "calculate_size_factor",
+    "round_game_seconds_up_to_minute",
+]
 
 
 @dataclass(frozen=True)
@@ -33,12 +51,6 @@ class PvpTravelEstimate:
     scaled_seconds: int
 
 
-def calculate_agility_factor(average_agility: float) -> float:
-    """Return the bounded agility modifier using 160 as the neutral value."""
-    factor = 1.0 - (float(average_agility) - AGILITY_BASELINE) / AGILITY_FACTOR_DIVISOR
-    return min(AGILITY_FACTOR_MAX, max(AGILITY_FACTOR_MIN, factor))
-
-
 def calculate_size_factor(*, guest_count: int, troop_count: int) -> tuple[float, float]:
     """Return the continuous force-size score and its travel-time modifier."""
     size_score = max(0, int(guest_count) - 1) + max(0, int(troop_count)) / TROOPS_PER_SIZE_POINT
@@ -48,24 +60,14 @@ def calculate_size_factor(*, guest_count: int, troop_count: int) -> tuple[float,
 
 def round_game_seconds_up_to_minute(seconds: float) -> int:
     """Round positive game time upward to a complete game minute."""
-    if seconds <= 0:
+    resolved = float(seconds)
+    if not math.isfinite(resolved) or resolved <= 0:
         return 0
-    return int(math.ceil(float(seconds) / 60.0) * 60)
+    return max(1, int(math.ceil((resolved - _MINUTE_ROUNDING_EPSILON) / 60.0))) * 60
 
 
 def _average_agility(guests: list[Any]) -> float:
-    if not guests:
-        return AGILITY_BASELINE
-
-    values: list[float] = []
-    for guest in guests:
-        try:
-            value = float(getattr(guest, "agility"))
-        except (AttributeError, TypeError, ValueError):
-            continue
-        if math.isfinite(value):
-            values.append(value)
-    return sum(values) / len(values) if values else AGILITY_BASELINE
+    return calculate_average_agility(guests)
 
 
 def _troop_total(troop_loadout: Mapping[str, Any] | None) -> int:

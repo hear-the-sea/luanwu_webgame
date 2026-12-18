@@ -8,14 +8,21 @@
     <h2>登录游戏账号</h2>
     <p class="!mt-0 !mb-4">使用用户名或已验证邮箱登录，开启你的春秋乱世之旅。</p>
 
-    {% if form.errors %}
-        <div class="tw-form-errors">
+    {% if form.non_field_errors %}
+        <div class="tw-form-errors" role="alert">
+            {% for err in form.non_field_errors %}
+                <p class="m-0">{{ err }}</p>
+            {% endfor %}
+        </div>
+    {% elif form.errors %}
+        <div class="tw-form-errors" role="alert">
             请检查输入是否正确。
         </div>
     {% endif %}
 
     <form method="post" data-login-form>
         {% csrf_token %}
+        <input type="hidden" name="_client_fp" value="">
         <div class="tw-form-field">
             {{ form.username.label_tag }}
             {{ form.username }}

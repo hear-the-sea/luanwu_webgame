@@ -11,6 +11,7 @@ from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.auth.views import LoginView as DjangoLoginView
 from django.core.cache import cache
 from django.db import DatabaseError, IntegrityError, transaction
+from django.http import JsonResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse_lazy
 from django.utils.decorators import method_decorator
@@ -23,6 +24,16 @@ from core.utils.rate_limit import rate_limit_redirect
 from gameplay.models import Manor
 from gameplay.services.manor.core import ManorNameConflictError
 
+from .anti_alt.email_policy import canonicalize_email
+from .anti_alt.sanctions import format_ban_message
+from .anti_alt.telemetry import (
+    device_has_reached_registration_limit,
+    extract_user_agent,
+    get_request_device_context,
+    is_monitored_real_user,
+    parse_client_fp_payload,
+    record_access_event,
+)
 from .backends import resolve_login_throttle_username
 from .email_delivery import create_email_verification_delivery
 from .email_providers import EMAIL_PROVIDER_RESEND, alternate_email_provider
@@ -49,7 +60,7 @@ from .login_throttle import (
     get_login_client_ip,
     record_failed_attempt,
 )
-from .models import User
+from .models import User, UserAccessEvent
 from .register_runtime import apply_registration_integrity_errors, prepare_signup_user, save_signup_user
 from .tasks import schedule_email_verification_delivery_after_commit
 
@@ -125,6 +136,13 @@ class LoginView(DjangoLoginView):
         return super().form_valid(form)
 
     def form_invalid(self, form):
+        non_field_errors = form.errors.get("__all__")
+        if non_field_errors is not None:
+            for error in non_field_errors.as_data():
+                if getattr(error, "code", None) == "account_banned":
+                    messages.error(self.request, str(error.message))
+                    return super().form_invalid(form)
+
         # 登录失败，记录尝试次数（基于 IP + 用户名双重限制）
         raw_identifier = form.cleaned_data.get("username") or self.request.POST.get("username", "")
         throttle_username = resolve_login_throttle_username(raw_identifier)
@@ -139,7 +157,7 @@ class LoginView(DjangoLoginView):
 
 
 def _registration_email_identifier(request) -> str:
-    email = (request.POST.get("email", "") or "").strip().lower()
+    email = canonicalize_email(request.POST.get("email", ""))
     if email:
         return f"email:{email}"
     username = (request.POST.get("username", "") or "").strip().lower()
@@ -320,6 +338,24 @@ class RegisterView(CreateView):
             form.add_error(None, quota_message)
             return self.form_invalid(form)
 
+        device_token_hash, has_device_cookie = get_request_device_context(self.request)
+        fp_payload = parse_client_fp_payload(
+            self.request.POST.get("_client_fp"),
+            user_agent=extract_user_agent(self.request),
+        )
+        if getattr(settings, "ANTI_ALT_DEVICE_REG_LIMIT_ENABLED", True):
+            check_device_hash = device_token_hash if has_device_cookie else ""
+            if device_has_reached_registration_limit(
+                check_device_hash,
+                local_token_hash=fp_payload.local_token_hash,
+            ):
+                max_allowed = int(getattr(settings, "ANTI_ALT_MAX_ALLOWED_ACCOUNTS", 2))
+                form.add_error(
+                    None,
+                    f"当前设备已达每人最多 {max_allowed} 个账号的限制，无法继续注册新账号。",
+                )
+                return self.form_invalid(form)
+
         user = prepare_signup_user(form=form)
         user.is_active = False
         user.email_verified = False
@@ -360,6 +396,12 @@ class RegisterView(CreateView):
             return self.form_invalid(form)
         self.object = user
         self.request.session[EMAIL_VERIFICATION_RESEND_SESSION_KEY] = self.object.pk
+        record_access_event(
+            self.request,
+            self.object,
+            event_type=UserAccessEvent.EventType.REGISTER,
+            fp_payload=fp_payload,
+        )
 
         return render(
             self.request,
@@ -675,6 +717,14 @@ class VerifyEmailView(View):
             )
 
         request.session.pop(EMAIL_VERIFICATION_RESEND_SESSION_KEY, None)
+        record_access_event(
+            request,
+            verified_user,
+            event_type=UserAccessEvent.EventType.VERIFY_EMAIL,
+        )
+        if not verified_user.is_staff and not verified_user.is_superuser and verified_user.is_currently_banned():
+            messages.error(request, format_ban_message(verified_user))
+            return redirect("accounts:login")
         configured_backends = getattr(settings, "AUTHENTICATION_BACKENDS", ())
         auth_backend = configured_backends[0] if configured_backends else "django.contrib.auth.backends.ModelBackend"
         login(request, verified_user, backend=auth_backend)
@@ -684,3 +734,53 @@ class VerifyEmailView(View):
 
 class ProfileView(LoginRequiredMixin, TemplateView):
     template_name = "accounts/profile.html"
+
+
+@method_decorator(never_cache, name="dispatch")
+class ClientTelemetryReportView(View):
+    """Receive throttled client layered fingerprint / focus beacons for anti-alt monitoring."""
+
+    HOURLY_REPORT_LIMIT = 30
+
+    def post(self, request):
+        user = getattr(request, "user", None)
+        if user is None or not getattr(user, "is_authenticated", False):
+            return JsonResponse({"ok": False, "error": "authentication_required"}, status=401)
+        if not getattr(settings, "ANTI_ALT_MONITORING_ENABLED", True) or not is_monitored_real_user(user):
+            return JsonResponse({"ok": True})
+
+        raw_body = request.body[:4096].decode("utf-8", errors="ignore") if request.body else ""
+        fp_payload = parse_client_fp_payload(raw_body, user_agent=extract_user_agent(request))
+        if not (fp_payload.exact_fp_hash or fp_payload.stable_fp_hash or fp_payload.local_token_hash):
+            return JsonResponse({"ok": True})
+
+        event_type = (
+            UserAccessEvent.EventType.FOCUS_SWITCH if fp_payload.focus_event else UserAccessEvent.EventType.FP_REPORT
+        )
+        throttle_ttl = 25 if fp_payload.focus_event else 300
+        # Key strictly by (user_id, event_type) — never include attacker-controlled hashes in rate keys.
+        throttle_key = f"anti_alt:client_report:{user.pk}:{event_type}"
+        hourly_key = f"anti_alt:client_report_hour:{user.pk}"
+        try:
+            claimed = bool(cache.add(throttle_key, "1", timeout=throttle_ttl))
+            if claimed:
+                if not cache.add(hourly_key, 1, timeout=3600):
+                    try:
+                        hourly_count = int(cache.incr(hourly_key))
+                    except ValueError:
+                        cache.set(hourly_key, 1, timeout=3600)
+                        hourly_count = 1
+                    if hourly_count > self.HOURLY_REPORT_LIMIT:
+                        claimed = False
+        except LOGIN_CACHE_INFRASTRUCTURE_EXCEPTIONS:
+            claimed = False
+        if not claimed:
+            return JsonResponse({"ok": True})
+
+        record_access_event(
+            request,
+            user,
+            event_type=event_type,
+            fp_payload=fp_payload,
+        )
+        return JsonResponse({"ok": True})

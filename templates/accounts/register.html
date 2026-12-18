@@ -30,8 +30,9 @@
                 {{ registration_email_quota_message }}
             </div>
         {% else %}
-            <form method="post" class="tw-register-form">
+            <form method="post" class="tw-register-form" data-register-form>
                 {% csrf_token %}
+                <input type="hidden" name="_client_fp" value="">
                 <div class="tw-register-grid">
                     <div class="tw-form-field">
                         {{ form.username.label_tag }}

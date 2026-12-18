@@ -1,0 +1,47 @@
+{% extends "admin/base_site.html" %}
+{% load i18n static %}
+
+{% block extrastyle %}
+{{ block.super }}
+<link rel="stylesheet" href="{% static 'admin/css/forms.css' %}">
+{% endblock %}
+
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+    <a href="{% url 'admin:index' %}">{% translate 'Home' %}</a>
+    &rsaquo; <a href="{% url 'admin:accounts_user_changelist' %}">{{ opts.verbose_name_plural|capfirst }}</a>
+    &rsaquo; {{ title }}
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="module aligned" style="margin-bottom: 16px; padding: 12px 16px;">
+    <h2 style="margin-top: 0;">目标账号信息</h2>
+    <p><strong>用户名：</strong>{{ target_user.username }}（ID: {{ target_user.pk }}）</p>
+    <p><strong>当前封禁状态：</strong>{{ target_user.get_ban_status_display }}{% if target_user.banned_until %}（截止：{{ target_user.banned_until|date:"Y-m-d H:i" }}）{% endif %}</p>
+    {% if target_user.ban_reason %}
+    <p><strong>封禁原因：</strong>{{ target_user.ban_reason }}</p>
+    {% endif %}
+    <p><strong>历史防小号警告次数：</strong>{{ target_user.anti_alt_warning_count }}</p>
+</div>
+
+<form method="post">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    <fieldset class="module aligned">
+        {% for field in form %}
+        <div class="form-row{% if field.errors %} errors{% endif %}">
+            {{ field.errors }}
+            <div class="flex-container">{{ field.label_tag }} {{ field }}</div>
+            {% if field.help_text %}
+            <div class="help">{{ field.help_text }}</div>
+            {% endif %}
+        </div>
+        {% endfor %}
+    </fieldset>
+    <div class="submit-row">
+        <input type="submit" value="确认恢复账号" class="default">
+        <a href="{% url 'admin:accounts_user_changelist' %}" class="closelink">取消</a>
+    </div>
+</form>
+{% endblock %}

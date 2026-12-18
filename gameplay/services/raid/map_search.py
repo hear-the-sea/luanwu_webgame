@@ -244,7 +244,7 @@ def get_manor_public_info(manor: Manor, viewer: Optional[Manor] = None) -> Dict[
         else:
             info["prestige_comparison"] = "equal"
 
-        # 基础估算采用160敏捷、1名门客、0护院；配置页会按实际阵容实时修正。
+        # 基础估算采用 0 敏捷（无敏捷减免）、1名门客、0护院；配置页会按实际阵容实时修正。
         from ..technology import get_march_time_factor
 
         route_seconds = PVPConstants.RAID_BASE_TRAVEL_TIME + distance * PVPConstants.RAID_TRAVEL_TIME_PER_DISTANCE

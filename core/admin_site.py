@@ -28,7 +28,7 @@ class GameAdminSite(AdminSite):
         for app in self.get_app_list(request):
             for model in app["models"]:
                 name = model["object_name"]
-                if name in {"User", "Manor", "ResourceEvent"}:
+                if name in {"User", "Manor", "ResourceEvent", "AltDetectionCluster", "AccountSanction"}:
                     group = "玩家与庄园"
                 elif name in {"Message", "GlobalMailCampaign", "GlobalMailDelivery", "LogEntry"}:
                     group = "消息与运营"

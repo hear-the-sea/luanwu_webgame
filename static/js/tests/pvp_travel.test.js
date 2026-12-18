@@ -3,12 +3,13 @@ const assert = require("node:assert/strict");
 
 const pvpTravel = require("../pvp-travel.js");
 
-test("agility uses 160 baseline with 600 max cap and bounded factors", () => {
-  assert.equal(pvpTravel.calculateAgilityFactor(0), 1.2);
-  assert.equal(pvpTravel.calculateAgilityFactor(160), 1);
-  assert.equal(pvpTravel.calculateAgilityFactor(600), 0.45);
-  assert.equal(pvpTravel.calculateAgilityFactor(-9999), 1.2);
-  assert.equal(pvpTravel.calculateAgilityFactor(9999), 0.45);
+test("agility uses unified 1% per 10 points with 60% cap at 600 agility and no low-agility penalty", () => {
+  assert.equal(pvpTravel.calculateAgilityFactor(0), 1);
+  assert.equal(pvpTravel.calculateAgilityFactor(100), 0.9);
+  assert.equal(pvpTravel.calculateAgilityFactor(160), 0.84);
+  assert.equal(pvpTravel.calculateAgilityFactor(600), 0.4);
+  assert.equal(pvpTravel.calculateAgilityFactor(-9999), 1);
+  assert.equal(pvpTravel.calculateAgilityFactor(9999), 0.4);
 });
 
 test("size modifier is continuous and treats every troop as one person", () => {
@@ -25,16 +26,24 @@ test("size modifier is continuous and treats every troop as one person", () => {
 test("travel rounds game time up to a minute before scaling and has no final cap", () => {
   const rounded = pvpTravel.calculatePvpTravelTime({
     routeSeconds: 61,
-    guestAgilities: [160],
+    guestAgilities: [0],
     troopCounts: [],
     timeScale: 10,
   });
   assert.equal(rounded.gameSeconds, 120);
   assert.equal(rounded.scaledSeconds, 12);
 
+  const exactMinute = pvpTravel.calculatePvpTravelTime({
+    routeSeconds: 28800,
+    guestAgilities: [450],
+    troopCounts: [],
+    timeScale: 1,
+  });
+  assert.equal(exactMinute.gameSeconds, 15840);
+
   const uncapped = pvpTravel.calculatePvpTravelTime({
     routeSeconds: 100000,
-    guestAgilities: [60],
+    guestAgilities: [0],
     troopCounts: [2000000],
   });
   assert.ok(uncapped.scaledSeconds > 8 * 60 * 60);

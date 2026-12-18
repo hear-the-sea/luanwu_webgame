@@ -185,6 +185,7 @@ CELERY_TIMER_SCAN_TASKS = frozenset(
 # consume the small timer-scan worker pool needed for user-facing state scans.
 CELERY_TIMER_MAINTENANCE_TASKS = frozenset(
     {
+        "accounts.scan_anti_alt_clusters",
         "gameplay.plan_virtual_players",
         "gameplay.roll_virtual_players",
         "gameplay.scan_virtual_player_maintenance",
@@ -517,6 +518,11 @@ CELERY_BEAT_SCHEDULE = {
         "task": "accounts.scan_email_verification_deliveries",
         "schedule": crontab(minute="*"),
         "options": {"expires": 50},
+    },
+    "scan-anti-alt-clusters": {
+        "task": "accounts.scan_anti_alt_clusters",
+        "schedule": crontab(minute="12,42"),
+        "options": {"expires": 1200},
     },
     "settle-auction-round": {
         "task": "trade.settle_auction_round",

@@ -187,9 +187,9 @@ def test_start_guild_raid_accepts_troops_at_exact_guest_capacity(django_user_mod
     storage.refresh_from_db()
     assert guest.troop_capacity == 200
     assert run.troop_loadout == {troop_template.key: 200}
-    assert run.travel_time == 29520
-    assert int((run.battle_at - run.started_at).total_seconds()) == 29520
-    assert int((run.return_at - run.started_at).total_seconds()) == 59040
+    assert run.travel_time == 24780
+    assert int((run.battle_at - run.started_at).total_seconds()) == 24780
+    assert int((run.return_at - run.started_at).total_seconds()) == 49560
     assert storage.count == 0
 
 

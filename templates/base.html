@@ -75,7 +75,7 @@
         {% endif %}
 
         {% with url_name=request.resolver_match.url_name %}
-        <div id="page-shell" data-authenticated="{% if user.is_authenticated %}1{% else %}0{% endif %}" class="{% if user.is_authenticated and url_name == 'home' %}main-layout{% elif user.is_authenticated %}full-layout{% else %}simple-layout{% endif %}">
+        <div id="page-shell" data-authenticated="{% if user.is_authenticated %}1{% else %}0{% endif %}" data-user-id="{% if user.is_authenticated %}{{ user.id }}{% endif %}" class="{% if user.is_authenticated and url_name == 'home' %}main-layout{% elif user.is_authenticated %}full-layout{% else %}simple-layout{% endif %}">
             {% if user.is_authenticated and url_name == 'home' %}
             <aside class="sidebar">
                 <!-- 庄园状态面板 -->
@@ -181,6 +181,7 @@
 
     <div id="toast-container" class="toast-container"></div>
     <script src="{% static 'js/game_http.js' %}"></script>
+    <script src="{% static 'js/anti-alt-telemetry.js' %}"></script>
     <script src="{% static 'js/image_experience.js' %}"></script>
     <script src="{% static 'js/player_facing_copy.js' %}"></script>
     <script src="{% static 'js/dialog.js' %}"></script>

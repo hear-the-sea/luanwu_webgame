@@ -217,10 +217,10 @@ test("raid configuration previews the actual one-way and return time", () => {
   harness.selectMaxButton.on_click();
   harness.fillTroopButton.on_click();
 
-  assert.equal(page.readTravelEstimate().scaledSeconds, 1920);
-  assert.equal(harness.intelTravel.textContent, "32分钟");
-  assert.equal(harness.summaryArrival.textContent, "32分钟");
-  assert.equal(harness.summaryReturn.textContent, "1小时4分钟");
+  assert.equal(page.readTravelEstimate().scaledSeconds, 1620);
+  assert.equal(harness.intelTravel.textContent, "27分钟");
+  assert.equal(harness.summaryArrival.textContent, "27分钟");
+  assert.equal(harness.summaryReturn.textContent, "54分钟");
 });
 
 test("raid config submission exposes a typographic loading state", async () => {
@@ -300,9 +300,9 @@ test("raid config page applies march speed factor to travel preview", () => {
   harness.guestInputs[0].checked = true;
   harness.guestInputs[0].on_change();
 
-  assert.equal(harness.intelTravel.textContent, "20分钟");
-  assert.equal(harness.summaryArrival.textContent, "20分钟");
-  assert.equal(harness.summaryReturn.textContent, "40分钟");
+  assert.equal(harness.intelTravel.textContent, "17分钟");
+  assert.equal(harness.summaryArrival.textContent, "17分钟");
+  assert.equal(harness.summaryReturn.textContent, "34分钟");
 });
 
 test("raid config motion scopes transitions and honors reduced-motion preferences", () => {

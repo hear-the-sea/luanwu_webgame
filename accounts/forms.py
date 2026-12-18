@@ -3,9 +3,12 @@ from __future__ import annotations
 from django import forms
 from django.contrib.auth.forms import AuthenticationForm, SetPasswordForm, UserCreationForm
 from django.core.validators import MaxLengthValidator
+from django.db.models import Q
 
 from gameplay.constants import REGION_CHOICES, ManorNameConstants
 
+from .anti_alt.email_policy import canonicalize_email, is_disposable_email_domain
+from .anti_alt.sanctions import expire_due_temporary_ban, format_ban_message
 from .models import User
 
 
@@ -59,7 +62,13 @@ class SignUpForm(UserCreationForm):
 
     def clean_email(self):
         email = self.cleaned_data["email"].strip().lower()
-        if User.objects.filter(email__iexact=email).exists():
+        if is_disposable_email_domain(email):
+            raise forms.ValidationError("暂不支持使用一次性临时邮箱注册，请使用常用邮箱")
+        canonical = canonicalize_email(email)
+        query = Q(email__iexact=email)
+        if canonical:
+            query |= Q(canonical_email=canonical)
+        if User.objects.filter(query).exists():
             raise forms.ValidationError("该邮箱已注册")
         return email
 
@@ -121,6 +130,15 @@ class LoginForm(AuthenticationForm):
             )
             if name == "username":
                 field.widget.attrs["spellcheck"] = "false"
+
+    def confirm_login_allowed(self, user):
+        super().confirm_login_allowed(user)
+        if getattr(user, "is_staff", False) or getattr(user, "is_superuser", False):
+            return
+        if hasattr(user, "has_expired_temporary_ban") and user.has_expired_temporary_ban():
+            expire_due_temporary_ban(user)
+        if hasattr(user, "is_currently_banned") and user.is_currently_banned():
+            raise forms.ValidationError(format_ban_message(user), code="account_banned")
 
 
 class PasswordResetRequestForm(forms.Form):

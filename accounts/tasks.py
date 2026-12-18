@@ -96,3 +96,47 @@ def scan_email_verification_deliveries_task(limit: int = 100) -> int:
     """Recover outbox rows whose broker dispatch or worker lease was interrupted."""
 
     return schedule_due_email_verification_deliveries(limit=int(limit))
+
+
+@shared_task(
+    name="accounts.scan_anti_alt_clusters",
+    autoretry_for=DATABASE_INFRASTRUCTURE_EXCEPTIONS,
+    retry_backoff=True,
+    retry_kwargs={"max_retries": 3},
+)
+def scan_anti_alt_clusters_task(dry_run: bool = False) -> dict[str, int | bool]:
+    """Run periodic multi-signal anti-alt detection, auto-enforcement, and ban expiration."""
+    import uuid
+    from dataclasses import asdict
+
+    from django.core.cache import cache
+
+    from accounts.anti_alt.enforcer import run_anti_alt_monitor_scan
+    from core.utils.cache_lock import release_cache_key_if_owner
+    from core.utils.infrastructure import CACHE_INFRASTRUCTURE_EXCEPTIONS
+
+    lock_key = "anti_alt:scan_lock"
+    lock_token = uuid.uuid4().hex
+    lock_acquired = False
+    try:
+        lock_acquired = bool(cache.add(lock_key, lock_token, timeout=600))
+    except CACHE_INFRASTRUCTURE_EXCEPTIONS:
+        logger.warning("Anti-alt scan lock cache unavailable; skipping overlapping run", exc_info=True)
+        return {"skipped_lock_unavailable": True}
+
+    if not lock_acquired:
+        return {"skipped_locked": True}
+
+    try:
+        summary = run_anti_alt_monitor_scan(dry_run=bool(dry_run))
+        result: dict[str, int | bool] = asdict(summary)
+        if summary.alts_banned or summary.mains_temp_banned or summary.clusters_detected:
+            logger.info("Anti-alt monitor scan finished: %s", result)
+        return result
+    finally:
+        release_cache_key_if_owner(
+            lock_key,
+            lock_token=lock_token,
+            logger=logger,
+            log_context="anti-alt scan lock release",
+        )

@@ -29,11 +29,17 @@ def apply_registration_integrity_errors(
     user_model: Any,
     manor_model: Any,
 ) -> None:
+    from accounts.anti_alt.email_policy import canonicalize_email
+
     normalized_email = (form.cleaned_data.get("email") or "").strip().lower()
+    canonical_email = canonicalize_email(normalized_email)
     username = (form.cleaned_data.get("username") or "").strip()
     manor_name = (form.cleaned_data.get("manor_name") or "").strip()
 
-    if normalized_email and user_model.objects.filter(email__iexact=normalized_email).exists():
+    if normalized_email and (
+        user_model.objects.filter(email__iexact=normalized_email).exists()
+        or (canonical_email and user_model.objects.filter(canonical_email=canonical_email).exists())
+    ):
         form.add_error("email", "该邮箱已注册")
         return
     if username and user_model.objects.filter(username=username).exists():
