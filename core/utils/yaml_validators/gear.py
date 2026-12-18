@@ -125,6 +125,18 @@ def validate_shop_items(
         if daily_refresh is not None:
             _check_type(daily_refresh, bool, result=result, file=file, path=path, field_name="daily_refresh")
 
+        daily_limit = entry.get("daily_limit")
+        if daily_limit is not None:
+            if _check_type(daily_limit, int, result=result, file=file, path=path, field_name="daily_limit"):
+                _check_positive(
+                    daily_limit,
+                    result=result,
+                    file=file,
+                    path=path,
+                    field_name="daily_limit",
+                    allow_zero=False,
+                )
+
     return result
 
 

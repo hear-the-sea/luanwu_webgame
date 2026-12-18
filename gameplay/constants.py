@@ -205,11 +205,11 @@ class PVPConstants:
     # 装备回收
     EQUIPMENT_RECOVERY_CHANCE = 0.20  # 装备回收概率20%
 
-    # 声望变化
+    # 声望变化（踢馆仅胜方加声望，败方不扣声望）
     RAID_ATTACKER_WIN_PRESTIGE = 50  # 进攻胜利+50
-    RAID_ATTACKER_LOSE_PRESTIGE = -30  # 进攻失败-30
+    RAID_ATTACKER_LOSE_PRESTIGE = 0  # 进攻失败不扣声望
     RAID_DEFENDER_WIN_PRESTIGE = 30  # 防守胜利+30
-    RAID_DEFENDER_LOSE_PRESTIGE = -20  # 防守失败-20
+    RAID_DEFENDER_LOSE_PRESTIGE = 0  # 防守失败不扣声望
 
     # 真人踢馆反互刷与门客防过户规则
     RAID_PAIR_REWARD_WINDOW_SECONDS = 24 * 3600  # 同一对真人庄园收益统计窗口（24小时）

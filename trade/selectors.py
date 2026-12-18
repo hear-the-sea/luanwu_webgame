@@ -91,12 +91,13 @@ def _base_trade_context(tab: str, manor: Any) -> dict[str, Any]:
         "market_min_prestige": market_service.MARKET_MIN_PRESTIGE,
         "market_min_account_age_days": market_service.MARKET_MIN_ACCOUNT_AGE_DAYS,
         "market_access_reason": market_access.reason,
-        "market_spending_prestige": market_access.spending_prestige,
+        "market_prestige": market_access.prestige,
         "market_duration_options": _build_market_duration_options(),
     }
 
 
 _ORIGINAL_GET_SELLABLE_INVENTORY = get_sellable_inventory
+_ORIGINAL_GET_SHOP_ITEMS_FOR_DISPLAY = get_shop_items_for_display
 
 
 def _update_auction_context(params: Mapping[str, str], manor: Any, context: dict[str, Any]) -> None:
@@ -126,6 +127,7 @@ def _update_shop_context(params: Mapping[str, str], manor: Any, context: dict[st
         get_sellable_inventory_queryset=get_sellable_inventory_queryset,
         build_sellable_inventory_display_rows=build_sellable_inventory_display_rows,
         original_get_sellable_inventory=_ORIGINAL_GET_SELLABLE_INVENTORY,
+        original_get_shop_items_for_display=_ORIGINAL_GET_SHOP_ITEMS_FOR_DISPLAY,
     )
 
 

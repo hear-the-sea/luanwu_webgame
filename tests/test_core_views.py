@@ -579,7 +579,8 @@ class TestCoreViews:
         assert "隐士现踪" in body
         assert "40 万银两 + 10 玄铁精华" in body
         assert "帮会周本三关齐攻" in body
-        assert "消费声望达到 2000 且账号注册满 3 天" in body
+        assert "声望达到 2000 且账号注册满 3 天" in body
+        assert "消费声望" not in body
         assert "3～15 分钟" in body
         assert "真人" not in body
         assert "虚拟玩家" not in body

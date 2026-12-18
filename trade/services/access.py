@@ -1,4 +1,4 @@
-"""集市与拍卖行统一的复合准入门槛（消费声望 + 账号注册时长）。"""
+"""集市与拍卖行统一的复合准入门槛（庄园声望 + 账号注册时长）。"""
 
 from __future__ import annotations
 
@@ -11,9 +11,17 @@ from django.utils import timezone
 
 from core.config import TRADE
 from core.exceptions import TradeValidationError
-from gameplay.services.manor.prestige import get_spending_prestige
 
 TRADE_MIN_ACCOUNT_AGE_DAYS = TRADE.TRADE_MIN_ACCOUNT_AGE_DAYS
+
+
+def get_trade_prestige(manor: Any) -> int:
+    """获取用于集市与拍卖行准入判定的庄园总声望。"""
+    raw_prestige = getattr(manor, "prestige", 0)
+    try:
+        return max(0, int(raw_prestige or 0))
+    except (TypeError, ValueError):
+        return 0
 
 
 @dataclass(frozen=True)
@@ -21,7 +29,7 @@ class TradeAccessStatus:
     """玩家交易准入状态。"""
 
     allowed: bool
-    spending_prestige: int
+    prestige: int
     min_prestige: int
     account_age_seconds: int
     min_account_age_seconds: int
@@ -71,14 +79,14 @@ def evaluate_trade_access(
     min_account_age_days: int | None = None,
     now: datetime | None = None,
 ) -> TradeAccessStatus:
-    """统一评估消费声望与账号注册时长门槛。"""
+    """统一评估庄园声望与账号注册时长门槛。"""
     required_prestige = max(0, int(min_prestige))
     required_days = (
         max(0, int(TRADE_MIN_ACCOUNT_AGE_DAYS)) if min_account_age_days is None else max(0, int(min_account_age_days))
     )
     required_age_seconds = required_days * 86400
 
-    spending_prestige = get_spending_prestige(manor)
+    prestige = get_trade_prestige(manor)
     current_time = now or timezone.now()
     date_joined = _resolve_user_date_joined(manor)
 
@@ -95,15 +103,15 @@ def evaluate_trade_access(
         age_remaining = math.ceil(remaining_raw) if remaining_raw > 0 else 0
 
     missing_parts: list[str] = []
-    if spending_prestige < required_prestige:
-        missing_parts.append(f"消费声望达到 {required_prestige}（当前消费声望为 {spending_prestige}）")
+    if prestige < required_prestige:
+        missing_parts.append(f"声望达到 {required_prestige}（当前声望为 {prestige}）")
     if age_remaining > 0:
         missing_parts.append(f"账号注册满 {required_days} 天（还需等待 {format_account_age_remaining(age_remaining)}）")
 
     if missing_parts:
         return TradeAccessStatus(
             allowed=False,
-            spending_prestige=spending_prestige,
+            prestige=prestige,
             min_prestige=required_prestige,
             account_age_seconds=age_seconds,
             min_account_age_seconds=required_age_seconds,
@@ -113,7 +121,7 @@ def evaluate_trade_access(
 
     return TradeAccessStatus(
         allowed=True,
-        spending_prestige=spending_prestige,
+        prestige=prestige,
         min_prestige=required_prestige,
         account_age_seconds=age_seconds,
         min_account_age_seconds=required_age_seconds,

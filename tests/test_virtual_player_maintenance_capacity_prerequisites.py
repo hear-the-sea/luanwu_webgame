@@ -151,7 +151,13 @@ def test_building_resource_shortage_does_not_report_a_technology_failure(
     active_v2_profile,
     permissive_reference,
     candidate_exclusions,
+    monkeypatch,
 ) -> None:
+    monkeypatch.setattr(
+        maintenance,
+        "build_virtual_inventory_batch_candidate",
+        lambda **_kwargs: (None, None),
+    )
     _set_capacity_scenario(
         active_v2_profile,
         silver=0,

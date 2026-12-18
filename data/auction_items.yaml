@@ -183,7 +183,7 @@ items:
     enabled: true
 
   # ---------- 稀缺轮换池（仅机关秘术场抽 1 格，全员单名额） ----------
-  # 橙色图纸（合计权重 8 / 14 ≈ 57%）
+  # 橙色图纸（8张等权，合计权重 8 / 14 ≈ 57%）
   - item_key: blueprint_feiyuan
     slots: 1
     quantity_per_slot: 1
@@ -193,7 +193,7 @@ items:
     tier: featured
     slot_label: 橙色图纸
     pool: rare_rotation
-    weight: 2
+    weight: 1
     enabled: true
 
   - item_key: blueprint_chixiaojifeng
@@ -205,7 +205,7 @@ items:
     tier: featured
     slot_label: 橙色图纸
     pool: rare_rotation
-    weight: 2
+    weight: 1
     enabled: true
 
   - item_key: blueprint_mojiajiguanren
@@ -217,7 +217,55 @@ items:
     tier: featured
     slot_label: 橙色图纸
     pool: rare_rotation
-    weight: 2
+    weight: 1
+    enabled: true
+
+  - item_key: blueprint_qiongqi
+    slots: 1
+    quantity_per_slot: 1
+    bundle_quantity: 1
+    starting_price: 14
+    min_increment: 2
+    tier: featured
+    slot_label: 橙色图纸
+    pool: rare_rotation
+    weight: 1
+    enabled: true
+
+  - item_key: blueprint_baxia
+    slots: 1
+    quantity_per_slot: 1
+    bundle_quantity: 1
+    starting_price: 14
+    min_increment: 2
+    tier: featured
+    slot_label: 橙色图纸
+    pool: rare_rotation
+    weight: 1
+    enabled: true
+
+  - item_key: blueprint_baize
+    slots: 1
+    quantity_per_slot: 1
+    bundle_quantity: 1
+    starting_price: 14
+    min_increment: 2
+    tier: featured
+    slot_label: 橙色图纸
+    pool: rare_rotation
+    weight: 1
+    enabled: true
+
+  - item_key: blueprint_zhuyan
+    slots: 1
+    quantity_per_slot: 1
+    bundle_quantity: 1
+    starting_price: 14
+    min_increment: 2
+    tier: featured
+    slot_label: 橙色图纸
+    pool: rare_rotation
+    weight: 1
     enabled: true
 
   - item_key: blueprint_chiyoujia
@@ -229,7 +277,7 @@ items:
     tier: featured
     slot_label: 橙色图纸
     pool: rare_rotation
-    weight: 2
+    weight: 1
     enabled: true
 
   # T0 顶级毕业秘术（合计权重 2 / 14 ≈ 14%）

@@ -30,6 +30,7 @@ class ShopItemConfig:
     stock: int  # -1 表示无限
     daily_refresh: bool
     buy_price: int | None = None  # None 表示使用 price 或 ItemTemplate.price
+    daily_limit: int | None = None  # None 表示无单庄园每日限购
 
     @property
     def is_unlimited(self) -> bool:
@@ -37,10 +38,19 @@ class ShopItemConfig:
 
 
 def _coerce_optional_non_negative_int(raw: Any) -> int | None:
-    if raw is None:
+    if raw is None or isinstance(raw, bool):
         return None
     parsed = safe_int(raw, default=-1)
     if parsed < 0:
+        return None
+    return parsed
+
+
+def _coerce_optional_positive_int(raw: Any) -> int | None:
+    if raw is None or isinstance(raw, bool):
+        return None
+    parsed = safe_int(raw, default=0)
+    if parsed <= 0:
         return None
     return parsed
 
@@ -91,6 +101,7 @@ def load_shop_config() -> List[ShopItemConfig]:
             buy_price=_coerce_optional_non_negative_int(item.get("buy_price")),
             stock=_coerce_stock(item.get("stock", -1)),
             daily_refresh=_coerce_bool(item.get("daily_refresh", False)),
+            daily_limit=_coerce_optional_positive_int(item.get("daily_limit")),
         )
         result.append(config)
 

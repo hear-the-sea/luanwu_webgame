@@ -48,6 +48,14 @@ rare_drop:
       weight: 1
     - item_key: blueprint_mojiajiguanren
       weight: 1
+    - item_key: blueprint_qiongqi
+      weight: 1
+    - item_key: blueprint_baxia
+      weight: 1
+    - item_key: blueprint_baize
+      weight: 1
+    - item_key: blueprint_zhuyan
+      weight: 1
   chance_bps: 400
   requires_clear: true
   requires_minimum_contribution: true

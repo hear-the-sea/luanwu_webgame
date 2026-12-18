@@ -633,10 +633,6 @@ def process_raid_battle(run: RaidRun, now: Optional[datetime] = None) -> None:
                 prestige_kwargs: dict[str, Any] = {}
                 if not anti_farm_policy.allow_winner_prestige_gain:
                     prestige_kwargs["allow_winner_gain"] = False
-                if not anti_farm_policy.allow_loser_prestige_loss:
-                    prestige_kwargs["allow_loser_loss"] = False
-                if anti_farm_policy.cap_winner_prestige_to_loser_loss and anti_farm_policy.allow_winner_prestige_gain:
-                    prestige_kwargs["cap_winner_gain_to_loser_loss"] = True
                 _apply_prestige_changes(locked_run, is_attacker_victory, **prestige_kwargs)
                 capture_reward_kwargs: dict[str, Any] = {}
                 if not (repeat_policy.allow_new_guest_capture and anti_farm_policy.allow_new_guest_capture):
@@ -878,56 +874,41 @@ def _apply_prestige_changes(
     is_attacker_victory: bool,
     *,
     allow_winner_gain: bool = True,
-    allow_loser_loss: bool = True,
-    cap_winner_gain_to_loser_loss: bool = False,
 ) -> None:
-    """应用声望变化（真人对真人时胜方所得受败方实扣 PVP 声望封顶，杜绝残余余额放大与双人互刷净通胀）。"""
+    """应用踢馆声望变化（仅胜方增加声望，败方不扣声望）。"""
     from gameplay.models import Manor as ManorModel
-    from gameplay.services.manor.prestige import get_spending_prestige, schedule_prestige_change_on_commit
+    from gameplay.services.manor.prestige import schedule_prestige_change_on_commit
 
-    if is_attacker_victory:
-        attacker_change = PVPConstants.RAID_ATTACKER_WIN_PRESTIGE if allow_winner_gain else 0
-        defender_change = PVPConstants.RAID_DEFENDER_LOSE_PRESTIGE if allow_loser_loss else 0
-    else:
-        attacker_change = PVPConstants.RAID_ATTACKER_LOSE_PRESTIGE if allow_loser_loss else 0
-        defender_change = PVPConstants.RAID_DEFENDER_WIN_PRESTIGE if allow_winner_gain else 0
-
-    def _apply_pvp_delta(manor: Manor, delta: int) -> int:
-        if delta == 0:
-            return 0
-        before_total = manor.prestige
-        spending_prestige = get_spending_prestige(manor)
-        before_pvp = max(0, before_total - spending_prestige)
-        after_pvp = max(0, before_pvp + delta)
-        after_total = spending_prestige + after_pvp
-        if after_total == before_total or (delta < 0 and after_total > before_total):
-            return 0
-        manor.prestige = after_total
-        manor.save(update_fields=["prestige"])
-        schedule_prestige_change_on_commit(
-            manor=manor,
-            before_prestige=before_total,
-            after_prestige=after_total,
-        )
-        return after_total - before_total
-
-    ids = [run.attacker_id] if run.attacker_id == run.defender_id else sorted([run.attacker_id, run.defender_id])
-    manor_map = {m.pk: m for m in ManorModel.objects.select_for_update().filter(pk__in=ids).order_by("pk")}
-    attacker = manor_map.get(run.attacker_id)
-    defender = manor_map.get(run.defender_id)
-    if attacker is None or defender is None:
+    winner_gain = (
+        max(0, int(PVPConstants.RAID_ATTACKER_WIN_PRESTIGE))
+        if is_attacker_victory
+        else max(0, int(PVPConstants.RAID_DEFENDER_WIN_PRESTIGE))
+    )
+    if not allow_winner_gain or winner_gain <= 0:
+        run.attacker_prestige_change = 0
+        run.defender_prestige_change = 0
         return
 
-    if is_attacker_victory:
-        defender_actual = _apply_pvp_delta(defender, defender_change)
-        if cap_winner_gain_to_loser_loss and attacker_change > 0:
-            attacker_change = min(attacker_change, abs(defender_actual))
-        attacker_actual = _apply_pvp_delta(attacker, attacker_change)
-    else:
-        attacker_actual = _apply_pvp_delta(attacker, attacker_change)
-        if cap_winner_gain_to_loser_loss and defender_change > 0:
-            defender_change = min(defender_change, abs(attacker_actual))
-        defender_actual = _apply_pvp_delta(defender, defender_change)
+    winner_id = run.attacker_id if is_attacker_victory else run.defender_id
+    winner = ManorModel.objects.select_for_update().filter(pk=winner_id).first()
+    if winner is None:
+        run.attacker_prestige_change = 0
+        run.defender_prestige_change = 0
+        return
 
-    run.attacker_prestige_change = attacker_actual
-    run.defender_prestige_change = defender_actual
+    before_total = int(winner.prestige)
+    after_total = before_total + winner_gain
+    winner.prestige = after_total
+    winner.save(update_fields=["prestige"])
+    schedule_prestige_change_on_commit(
+        manor=winner,
+        before_prestige=before_total,
+        after_prestige=after_total,
+    )
+
+    if is_attacker_victory:
+        run.attacker_prestige_change = winner_gain
+        run.defender_prestige_change = 0
+    else:
+        run.attacker_prestige_change = 0
+        run.defender_prestige_change = winner_gain

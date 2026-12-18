@@ -617,6 +617,189 @@ recipes:
       water_stone: 3
       experience_watermelon: 60
 
+  - blueprint_key: blueprint_jiguanquan
+    result_item_key: equip_jiguanquan
+    required_forging: 6
+    quantity_out: 1
+    costs:
+      tong: 18
+      xi: 10
+      tie: 6
+      wood_essence: 3
+      tiemu: 4
+      shuiqumu: 6
+      zaozi: 5
+      earth_stone: 1
+      experience_peach: 20
+
+  - blueprint_key: blueprint_mujiaxi
+    result_item_key: equip_mujiaxi
+    required_forging: 6
+    quantity_out: 1
+    costs:
+      tong: 22
+      xi: 12
+      tie: 8
+      copper_essence: 3
+      tiemu: 5
+      heiyuanshi: 4
+      paozi: 6
+      earth_stone: 1
+      experience_peach: 20
+
+  - blueprint_key: blueprint_zhinanche
+    result_item_key: equip_zhinanche
+    required_forging: 8
+    quantity_out: 1
+    costs:
+      tong: 38
+      xi: 24
+      tie: 18
+      wood_essence: 4
+      xuan_tie_essence: 2
+      zitanmu: 6
+      shuiqumu: 9
+      paozi: 7
+      water_stone: 1
+      earth_stone: 1
+      experience_pineapple: 30
+
+  - blueprint_key: blueprint_tiebitanglang
+    result_item_key: equip_tiebitanglang
+    required_forging: 8
+    quantity_out: 1
+    costs:
+      tong: 36
+      xi: 24
+      tie: 18
+      copper_essence: 4
+      xuan_tie_essence: 2
+      tiemu: 6
+      shuiqumu: 8
+      zaozi: 8
+      air_stone: 2
+      experience_pineapple: 30
+
+  - blueprint_key: blueprint_yazi
+    result_item_key: equip_yazi
+    required_forging: 10
+    quantity_out: 1
+    costs:
+      tong: 60
+      xi: 40
+      tie: 32
+      xuan_tie_essence: 7
+      tiemu: 9
+      heiyuanshi: 9
+      jingangmei: 6
+      zaozi: 11
+      gaolu: 3
+      fire_stone: 3
+      air_stone: 2
+      experience_watermelon: 50
+
+  - blueprint_key: blueprint_bifang
+    result_item_key: equip_bifang
+    required_forging: 10
+    quantity_out: 1
+    costs:
+      tong: 62
+      xi: 40
+      tie: 32
+      xuan_tie_essence: 7
+      zitanmu: 8
+      shuiqumu: 12
+      paozi: 10
+      zaozi: 6
+      gaolu: 3
+      air_stone: 3
+      water_stone: 2
+      experience_watermelon: 50
+
+  - blueprint_key: blueprint_qiongqi
+    result_item_key: equip_qiongqi
+    required_forging: 10
+    quantity_out: 1
+    costs:
+      tong: 96
+      xi: 64
+      tie: 52
+      xuan_tie_essence: 11
+      zitanmu: 12
+      shuiqumu: 12
+      tiemu: 14
+      heiyuanshi: 16
+      jingangmei: 12
+      paozi: 10
+      zaozi: 16
+      gaolu: 8
+      fire_stone: 4
+      air_stone: 4
+      experience_watermelon: 60
+
+  - blueprint_key: blueprint_baxia
+    result_item_key: equip_baxia
+    required_forging: 10
+    quantity_out: 1
+    costs:
+      tong: 96
+      xi: 64
+      tie: 52
+      xuan_tie_essence: 11
+      zitanmu: 14
+      shuiqumu: 16
+      tiemu: 14
+      heiyuanshi: 14
+      jingangmei: 10
+      paozi: 12
+      zaozi: 12
+      gaolu: 8
+      water_stone: 4
+      earth_stone: 4
+      experience_watermelon: 60
+
+  - blueprint_key: blueprint_baize
+    result_item_key: equip_baize
+    required_forging: 10
+    quantity_out: 1
+    costs:
+      tong: 94
+      xi: 62
+      tie: 50
+      xuan_tie_essence: 11
+      zitanmu: 16
+      shuiqumu: 22
+      tiemu: 10
+      heiyuanshi: 10
+      jingangmei: 8
+      paozi: 16
+      zaozi: 12
+      gaolu: 8
+      air_stone: 5
+      water_stone: 3
+      experience_watermelon: 60
+
+  - blueprint_key: blueprint_zhuyan
+    result_item_key: equip_zhuyan
+    required_forging: 10
+    quantity_out: 1
+    costs:
+      tong: 104
+      xi: 68
+      tie: 56
+      xuan_tie_essence: 12
+      zitanmu: 12
+      shuiqumu: 14
+      tiemu: 16
+      heiyuanshi: 16
+      jingangmei: 14
+      paozi: 12
+      zaozi: 16
+      gaolu: 9
+      earth_stone: 5
+      fire_stone: 4
+      experience_watermelon: 60
+
   - blueprint_key: blueprint_chiyoujia
     result_item_key: equip_chiyoujia
     required_forging: 10

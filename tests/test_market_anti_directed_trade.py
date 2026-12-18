@@ -47,23 +47,38 @@ def _create_manor(
     return user, manor
 
 
-def test_composite_trade_access_requires_spending_prestige_and_account_age(django_user_model):
-    # 1) 纯靠 PVP 刷出 5000 声望但消费声望为 0 -> 集市与拍卖行均拦截
+def test_composite_trade_access_requires_prestige_and_account_age(django_user_model):
+    # 1) 总声望不足 2000 但注册满 10 天 -> 集市与拍卖行均拦截
+    _, low_prestige_manor = _create_manor(
+        django_user_model,
+        username="trade_gate_low_prestige",
+        spending_prestige=1000,
+        pvp_prestige=999,
+        account_age_days=10,
+    )
+    assert market_service.can_enter_market(low_prestige_manor) is False
+    assert auction_access.can_enter_auction(low_prestige_manor) is False
+    with pytest.raises(TradeValidationError, match="声望达到 2000（当前声望为 1999）") as market_exc:
+        market_service.validate_market_buy_or_list_access(low_prestige_manor)
+    assert "消费声望" not in str(market_exc.value)
+    with pytest.raises(TradeValidationError, match="声望达到 2000（当前声望为 1999）") as auction_exc:
+        auction_access.require_auction_access(low_prestige_manor)
+    assert "消费声望" not in str(auction_exc.value)
+
+    # 2) 纯靠 PVP 声望达到 2000 且注册满 10 天 -> 按庄园总声望放行
     _, pvp_only_manor = _create_manor(
         django_user_model,
         username="trade_gate_pvp_only",
         spending_prestige=0,
-        pvp_prestige=5000,
+        pvp_prestige=2000,
         account_age_days=10,
     )
-    assert market_service.can_enter_market(pvp_only_manor) is False
-    assert auction_access.can_enter_auction(pvp_only_manor) is False
-    with pytest.raises(TradeValidationError, match="消费声望达到 2000"):
-        market_service.validate_market_buy_or_list_access(pvp_only_manor)
-    with pytest.raises(TradeValidationError, match="消费声望达到 2000"):
-        auction_access.require_auction_access(pvp_only_manor)
+    assert market_service.can_enter_market(pvp_only_manor) is True
+    assert auction_access.can_enter_auction(pvp_only_manor) is True
+    market_service.validate_market_buy_or_list_access(pvp_only_manor)
+    auction_access.require_auction_access(pvp_only_manor)
 
-    # 2) 消费声望达标但注册不足 3 天 -> 集市与拍卖行均拦截
+    # 3) 声望达标但注册不足 3 天 -> 集市与拍卖行均拦截
     _, fresh_account_manor = _create_manor(
         django_user_model,
         username="trade_gate_fresh",
@@ -77,7 +92,7 @@ def test_composite_trade_access_requires_spending_prestige_and_account_age(djang
     with pytest.raises(TradeValidationError, match="账号注册满 3 天"):
         auction_access.require_auction_access(fresh_account_manor)
 
-    # 3) 双条件均满足 -> 集市上架与拍卖出价均放行，且后续失去资格时仍允许卖家取消自己挂单
+    # 4) 双条件均满足 -> 集市上架与拍卖出价均放行，且后续失去资格时仍允许卖家取消自己挂单
     _, eligible_manor = _create_manor(
         django_user_model,
         username="trade_gate_ok",
@@ -106,8 +121,10 @@ def test_composite_trade_access_requires_spending_prestige_and_account_age(djang
         quantity=5,
     )
     listing = market_service.create_listing(eligible_manor, item_tpl.key, 2, 1000, 7200)
+    eligible_manor.prestige = 0
     eligible_manor.prestige_silver_spent = 0
-    eligible_manor.save(update_fields=["prestige_silver_spent"])
+    eligible_manor.save(update_fields=["prestige", "prestige_silver_spent"])
+    assert market_service.can_enter_market(eligible_manor) is False
     cancelled = market_service.cancel_listing(eligible_manor, listing.id)
     assert cancelled["quantity"] == 2
 
@@ -277,7 +294,7 @@ def test_random_visibility_delay_hides_and_blocks_early_purchase_and_keeps_item_
         spending_prestige=0,
         account_age_days=10,
     )
-    with pytest.raises(TradeValidationError, match="消费声望达到 2000"):
+    with pytest.raises(TradeValidationError, match="声望达到 2000"):
         market_service.purchase_listing(ineligible_alt, listing.id)
 
     assert not market_service.get_active_listings().filter(pk=listing.pk).exists()
@@ -538,7 +555,7 @@ def test_locked_out_player_retains_cancel_escape_hatch_and_degraded_pricing_and_
         "get_item_market_price_bounds",
         lambda *_a, **_k: called_bounds.__setitem__("count", called_bounds["count"] + 1),
     )
-    with pytest.raises(TradeValidationError, match="消费声望达到 2000"):
+    with pytest.raises(TradeValidationError, match="声望达到 2000"):
         market_service.create_listing(seller, tpl.key, 1, 1000, 7200)
     assert called_bounds["count"] == 0
 

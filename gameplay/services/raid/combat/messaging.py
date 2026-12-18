@@ -115,11 +115,11 @@ def _send_raid_battle_messages(run: RaidRun) -> None:
     loot_protection_mode = str(loot_protection.get("mode") or "")
     if loot_protection_mode == "cooldown":
         loot_protection_desc = (
-            "\n\n掠夺保护：目标处于战败免掠冷却中，本场未掠夺资源与物品、不增减声望与战斗回收，也未新增俘获庄园门客。"
+            "\n\n掠夺保护：目标处于战败免掠冷却中，本场未掠夺资源与物品、不计声望与战斗回收，也未新增俘获庄园门客。"
         )
     elif loot_protection_mode == "daily_limit":
         loot_protection_desc = (
-            "\n\n掠夺保护：目标24小时内已达被掠上限，本场未掠夺资源与物品、不增减声望与战斗回收，也未新增俘获庄园门客。"
+            "\n\n掠夺保护：目标24小时内已达被掠上限，本场未掠夺资源与物品、不计声望与战斗回收，也未新增俘获庄园门客。"
         )
     elif loot_protection_mode == "decay":
         loot_protection_desc = "\n\n连续被掠递减：目标24小时内再次战败，本场资源与物品掠夺收益减半。"
@@ -133,8 +133,6 @@ def _send_raid_battle_messages(run: RaidRun) -> None:
             anti_farm_desc = "\n\n防互刷提示：双方24小时内交手已达声望上限，本场不计声望与战斗回收。"
         else:
             anti_farm_desc = "\n\n防互刷提示：双方24小时内交手已达收益上限，本场不计声望、掠夺与战斗回收。"
-    elif prestige_block_reason == "loser_zero_pvp_prestige":
-        anti_farm_desc = "\n\n声望提示：败方当前无PVP声望可供扣除，本场不增减声望。"
     else:
         anti_farm_desc = ""
 

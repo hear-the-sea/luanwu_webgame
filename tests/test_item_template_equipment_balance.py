@@ -95,6 +95,16 @@ DEVICE_TROOP_BONUS_DESIGN = {
     "equip_qingtongzhijiaodoushi": {"quan": {"attack_pct": 0.005}},
     "equip_baiyinzhijiaodoushi": {"quan": {"attack_pct": 0.01}},
     "equip_huangjinzhijiaodoushi": {"quan": {"attack_pct": 0.01, "defense_pct": 0.005}},
+    "equip_jiguanquan": {"dao": {"attack_pct": 0.005}},
+    "equip_mujiaxi": {"qiang": {"defense_pct": 0.005}},
+    "equip_zhinanche": {troop_class: {"defense_pct": 0.005} for troop_class in ALL_DEVICE_TROOP_CLASSES},
+    "equip_tiebitanglang": {"jian": {"hp_pct": 0.01}},
+    "equip_yazi": {"dao": {"attack_pct": 0.005, "defense_pct": 0.005, "hp_pct": 0.005}},
+    "equip_bifang": {"gong": {"attack_pct": 0.005, "defense_pct": 0.005, "hp_pct": 0.005}},
+    "equip_qiongqi": {"dao": {"attack_pct": 0.015}},
+    "equip_baxia": {"qiang": {"attack_pct": 0.005, "defense_pct": 0.01}},
+    "equip_baize": {"jian": {"attack_pct": 0.01, "defense_pct": 0.005}},
+    "equip_zhuyan": {"quan": {"defense_pct": 0.01}},
 }
 
 EQUIPMENT_STORAGE_BY_RARITY = {"black": 50, "green": 75, "blue": 100, "purple": 150, "orange": 200}
@@ -446,12 +456,16 @@ def test_work_chests_include_starter_equipment_rewards():
 def test_blueprint_material_costs_enforce_collection_gates():
     items = _load_item_templates()
     recipes = _load_forge_blueprints()
-    assert len(recipes) == 38
+    assert len(recipes) == 48
 
     orange_gaolu_costs = {
         "blueprint_feiyuan": 7,
         "blueprint_chixiaojifeng": 8,
         "blueprint_mojiajiguanren": 10,
+        "blueprint_qiongqi": 8,
+        "blueprint_baxia": 8,
+        "blueprint_baize": 8,
+        "blueprint_zhuyan": 9,
     }
     for recipe in recipes:
         blueprint_key = str(recipe["blueprint_key"])

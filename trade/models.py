@@ -43,6 +43,38 @@ class ShopPurchaseLog(models.Model):
         return f"{self.manor} 购买 {self.item_key} x{self.quantity}"
 
 
+class ShopDailyPurchase(models.Model):
+    """商铺单庄园每日限购记录（按服务器自然日重置）"""
+
+    manor = models.ForeignKey(
+        "gameplay.Manor",
+        on_delete=models.CASCADE,
+        related_name="shop_daily_purchases",
+        verbose_name="庄园",
+    )
+    item_key = models.CharField("商品标识", max_length=64)
+    purchase_date = models.DateField("购买日期")
+    purchased_quantity = models.PositiveIntegerField("当日已购数量", default=0)
+    updated_at = models.DateTimeField("更新时间", auto_now=True)
+
+    class Meta:
+        db_table = "trade_shop_daily_purchase"
+        verbose_name = "商铺每日限购记录"
+        verbose_name_plural = "商铺每日限购记录"
+        constraints = [
+            models.UniqueConstraint(
+                fields=("manor", "item_key", "purchase_date"),
+                name="trade_shop_daily_manor_item_date_uniq",
+            )
+        ]
+        indexes = [
+            models.Index(fields=["manor", "purchase_date"], name="shop_daily_manor_date_idx"),
+        ]
+
+    def __str__(self):
+        return f"{self.manor} {self.item_key} {self.purchase_date} x{self.purchased_quantity}"
+
+
 class ShopSellLog(models.Model):
     """商铺出售记录"""
 

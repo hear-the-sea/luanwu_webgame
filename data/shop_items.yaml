@@ -4,8 +4,9 @@
 # buy_price: 玩家在商店的购买价（可选，不填则按回收价乘默认倍率）
 # stock: 库存数量，-1 表示无限
 # daily_refresh: 是否每日刷新库存（可选，默认 false）
+# daily_limit: 单庄园每日限购数量（可选，按服务器自然日重置）
 #
-# 当前商店只售卖：粮食、小喇叭、建筑科技加速卡、药品、护院招募装备、门客合成卷轴。
+# 当前商店只售卖：粮食、小喇叭、建筑科技加速卡、招募加速卡、药品、护院招募装备、门客合成卷轴。
 
 items:
   - item_key: grain
@@ -15,6 +16,10 @@ items:
   - item_key: upgrade_speedup_card
     buy_price: 150000
     price: 0
+
+  - item_key: recruitment_speedup_card
+    buy_price: 100000
+    daily_limit: 3
 
   # 药品
   - item_key: zhixuesan

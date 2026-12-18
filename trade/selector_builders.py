@@ -144,6 +144,23 @@ def _build_shop_taxonomy_options(
     return categories, subcategories
 
 
+def _load_shop_items_for_display(
+    manor: Any,
+    *,
+    get_shop_items_for_display: Callable[..., Any],
+    original_get_shop_items_for_display: Callable[..., Any] | None = None,
+) -> Any:
+    if (
+        original_get_shop_items_for_display is not None
+        and get_shop_items_for_display is original_get_shop_items_for_display
+    ):
+        return get_shop_items_for_display(manor=manor)
+    try:
+        return get_shop_items_for_display(manor=manor)
+    except TypeError:
+        return get_shop_items_for_display()
+
+
 def _load_sellable_inventory_source(
     manor: Any,
     *,
@@ -394,6 +411,7 @@ def build_shop_trade_context(
     get_sellable_inventory_queryset: Callable[..., Any],
     build_sellable_inventory_display_rows: Callable[..., Any],
     original_get_sellable_inventory: Callable[..., Any],
+    original_get_shop_items_for_display: Callable[..., Any] | None = None,
 ) -> None:
     shop_view = params.get("view", "buy")
     if shop_view not in {"buy", "sell"}:
@@ -406,7 +424,14 @@ def build_shop_trade_context(
     buy_page = safe_int(params.get("buy_page", 1), 1, min_val=1)
     sell_page = safe_int(params.get("sell_page", 1), 1, min_val=1)
 
-    shop_items = _safe_call(get_shop_items_for_display, default=[], log_message="load shop items failed")
+    shop_items = _safe_call(
+        _load_shop_items_for_display,
+        manor,
+        get_shop_items_for_display=get_shop_items_for_display,
+        original_get_shop_items_for_display=original_get_shop_items_for_display,
+        default=[],
+        log_message="load shop items failed",
+    )
     sellable_inventory_source = _safe_call(
         _load_sellable_inventory_source,
         manor,

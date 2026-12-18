@@ -9,6 +9,7 @@ from typing import Any, Dict, Iterable, List
 
 from django.db import transaction
 from django.db.models import Case, F, IntegerField, Q, When
+from django.utils import timezone
 
 from core.exceptions import (
     InsufficientResourceError,
@@ -27,7 +28,7 @@ from gameplay.models.items import get_item_effect_type_label, normalize_item_eff
 from gameplay.services.inventory.core import add_item_to_inventory_locked, consume_inventory_item_locked
 from gameplay.services.resources import grant_resources_locked, spend_resources_locked
 from gameplay.utils.template_loader import get_item_templates_by_keys
-from trade.models import ShopPurchaseLog, ShopSellLog, ShopStock
+from trade.models import ShopDailyPurchase, ShopPurchaseLog, ShopSellLog, ShopStock
 from trade.services.auction.constants import GOLD_BAR_ITEM_KEY
 from trade.services.auction.gold_bars import consume_available_gold_bars_locked
 from trade.services.shop_config import (
@@ -59,6 +60,11 @@ class ShopItemDisplay:
     category_key: str = ""  # 一级展示分类键
     subcategory_key: str = ""  # 二级展示分类键
     full_category: str = ""  # 完整分类名称（一级 · 二级）
+    daily_limit: int | None = None  # 单庄园每日限购数量（None 表示不限购）
+    daily_purchased: int | None = None  # 当日已购数量
+    daily_remaining: int | None = None  # 当日剩余可购数量
+    max_purchase_quantity: int | None = None  # 本次最多可购数量（结合全服库存与每日限购）
+    unavailable_label: str = "售罄"  # 不可购买时的状态文案
 
     @property
     def troop_stat_bonus_summary(self) -> str:
@@ -111,7 +117,15 @@ def _get_buy_price_from_config(config: Any, template: ItemTemplate) -> int | Non
     return calculate_buy_price(base_price)
 
 
-def get_shop_items_for_display() -> List[ShopItemDisplay]:
+def _resolve_daily_limit(config: Any) -> int | None:
+    raw = getattr(config, "daily_limit", None)
+    if raw is None or isinstance(raw, bool):
+        return None
+    parsed = safe_int(raw, default=0)
+    return parsed if parsed > 0 else None
+
+
+def get_shop_items_for_display(manor: Manor | None = None) -> List[ShopItemDisplay]:
     """
     获取商铺商品列表（用于页面展示）
     """
@@ -126,6 +140,22 @@ def get_shop_items_for_display() -> List[ShopItemDisplay]:
     # 批量获取库存
     stocks = {s.item_key: s.current_stock for s in ShopStock.objects.filter(item_key__in=item_keys)}
 
+    # 批量获取单庄园今日限购已购数量
+    limited_keys = [c.item_key for c in config_list if _resolve_daily_limit(c) is not None]
+    manor_pk = getattr(manor, "pk", None) if manor is not None else None
+    daily_purchased_map: dict[str, int] = (
+        {
+            item_key: safe_non_negative_int(purchased_qty, 0)
+            for item_key, purchased_qty in ShopDailyPurchase.objects.filter(
+                manor_id=manor_pk,
+                item_key__in=limited_keys,
+                purchase_date=timezone.localdate(),
+            ).values_list("item_key", "purchased_quantity")
+        }
+        if manor_pk is not None and limited_keys
+        else {}
+    )
+
     result = []
     for config in config_list:
         template = templates.get(config.item_key)
@@ -133,19 +163,44 @@ def get_shop_items_for_display() -> List[ShopItemDisplay]:
             continue
 
         price = safe_non_negative_int(_get_buy_price_from_config(config, template), 0)
+        daily_limit = _resolve_daily_limit(config)
+        daily_purchased = daily_purchased_map.get(config.item_key, 0) if daily_limit is not None else None
+        daily_remaining = max(0, daily_limit - int(daily_purchased or 0)) if daily_limit is not None else None
 
-        # 确定库存
+        # 确定库存与限购展示
         if config.is_unlimited:
             stock = -1
-            stock_display = "无限"
-            available = True
+            stock_available = True
+            stock_cap: int | None = None
         else:
             # 有限库存：从数据库获取当前库存，如果不存在则使用配置的初始值
             current_stock = stocks.get(config.item_key, config.stock)
             current_stock = safe_non_negative_int(current_stock, 0)
             stock = current_stock
-            stock_display = str(current_stock)
-            available = current_stock > 0
+            stock_available = current_stock > 0
+            stock_cap = current_stock
+
+        if daily_limit is not None and daily_remaining is not None:
+            if config.is_unlimited:
+                stock_display = f"今日剩余 {daily_remaining}/{daily_limit}"
+                max_purchase_quantity: int | None = daily_remaining
+            else:
+                stock_display = f"{stock}（今日剩余 {daily_remaining}/{daily_limit}）"
+                max_purchase_quantity = min(stock_cap if stock_cap is not None else daily_remaining, daily_remaining)
+            if not stock_available:
+                available = False
+                unavailable_label = "售罄"
+            elif daily_remaining <= 0:
+                available = False
+                unavailable_label = "今日已限购"
+            else:
+                available = True
+                unavailable_label = "售罄"
+        else:
+            stock_display = "无限" if config.is_unlimited else str(stock)
+            max_purchase_quantity = stock_cap
+            available = stock_available
+            unavailable_label = "售罄"
 
         result.append(
             ShopItemDisplay(
@@ -165,6 +220,11 @@ def get_shop_items_for_display() -> List[ShopItemDisplay]:
                 category_key=template.resolved_category,
                 subcategory_key=template.resolved_subcategory,
                 full_category=template.full_category_display,
+                daily_limit=daily_limit,
+                daily_purchased=daily_purchased,
+                daily_remaining=daily_remaining,
+                max_purchase_quantity=max_purchase_quantity,
+                unavailable_label=unavailable_label,
             )
         )
 
@@ -273,7 +333,7 @@ def buy_item(manor: Manor, item_key: str, quantity: int) -> Dict:
     """
     购买商品
 
-    Lock order: ShopStock -> Manor (via spend_resources) -> InventoryItem
+    Lock order: ShopStock -> Manor (via spend_resources) -> ShopDailyPurchase -> InventoryItem
     All code paths must acquire locks in this order to prevent deadlocks.
 
     Args:
@@ -316,8 +376,35 @@ def buy_item(manor: Manor, item_key: str, quantity: int) -> Dict:
         if stock.current_stock < quantity:
             raise InsufficientStockError(template.name, quantity, int(stock.current_stock), message="库存不足")
 
-    # 锁定庄园并检查扣除银两（并发安全）
+    # 锁定庄园并校验每日限购与扣除银两（并发安全）
     locked_manor = Manor.objects.select_for_update().get(pk=manor.pk)
+    daily_limit = _resolve_daily_limit(config)
+    daily_record: ShopDailyPurchase | None = None
+    purchase_date = timezone.localdate() if daily_limit is not None else None
+    purchased_today = 0
+    if daily_limit is not None and purchase_date is not None:
+        daily_record = (
+            ShopDailyPurchase.objects.select_for_update()
+            .filter(
+                manor=locked_manor,
+                item_key=item_key,
+                purchase_date=purchase_date,
+            )
+            .first()
+        )
+        purchased_today = int(daily_record.purchased_quantity) if daily_record is not None else 0
+        remaining_today = max(0, daily_limit - purchased_today)
+        if quantity > remaining_today:
+            if remaining_today <= 0:
+                raise ShopValidationError(
+                    action="buy",
+                    message=f"{template.name}今日已达购买上限（每日限购 {daily_limit} 个），请明日再来",
+                )
+            raise ShopValidationError(
+                action="buy",
+                message=f"{template.name}今日最多还可购买 {remaining_today} 个（每日限购 {daily_limit} 个）",
+            )
+
     try:
         spend_resources_locked(
             locked_manor,
@@ -339,6 +426,19 @@ def buy_item(manor: Manor, item_key: str, quantity: int) -> Dict:
             raise InsufficientStockError(template.name, quantity, int(refreshed_stock), message="库存不足")
 
     add_item_to_inventory_locked(locked_manor, template.key, quantity)
+
+    if daily_limit is not None and purchase_date is not None:
+        new_purchased = purchased_today + quantity
+        if daily_record is None:
+            ShopDailyPurchase.objects.create(
+                manor=locked_manor,
+                item_key=item_key,
+                purchase_date=purchase_date,
+                purchased_quantity=new_purchased,
+            )
+        else:
+            daily_record.purchased_quantity = new_purchased
+            daily_record.save(update_fields=["purchased_quantity", "updated_at"])
 
     # 记录购买日志
     ShopPurchaseLog.objects.create(

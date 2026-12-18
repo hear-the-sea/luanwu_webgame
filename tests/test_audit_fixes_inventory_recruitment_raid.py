@@ -850,6 +850,7 @@ def test_guild_raid_retreat_refunds_defender_daily_defense_count(monkeypatch):
         battle_at=now + timedelta(seconds=600),
         return_at=now + timedelta(seconds=1200),
     )
+    monkeypatch.setattr(guild_raids.timezone, "now", lambda: now + timedelta(seconds=60))
     monkeypatch.setattr(guild_raids, "schedule_guild_raid_completion", lambda *_args, **_kwargs: None)
 
     guild_raids.request_retreat(run=run, operator=user_a)

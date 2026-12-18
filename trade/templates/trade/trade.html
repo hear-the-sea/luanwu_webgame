@@ -46,7 +46,7 @@
         {% else %}
         <div class="tw-alert-warning mb-4" role="status">
             <strong>拍卖行未解锁</strong>
-            <span>{{ auction_access_reason|default:"进入拍卖行需要满足消费声望与账号注册时长要求。" }}</span>
+            <span>{{ auction_access_reason|default:"进入拍卖行需要满足声望与账号注册时长要求。" }}</span>
         </div>
         {% if locked_my_bids or locked_frozen_gold_bars %}
         <div class="tw-trade-card">
@@ -89,7 +89,7 @@
         {% else %}
         <div class="tw-alert-warning mb-4" role="status">
             <strong>集市未解锁</strong>
-            <span>{{ market_access_reason|default:"进入集市需要满足消费声望与账号注册时长要求。" }}</span>
+            <span>{{ market_access_reason|default:"进入集市需要满足声望与账号注册时长要求。" }}</span>
         </div>
         {% if locked_my_listings %}
         <div class="tw-trade-card">

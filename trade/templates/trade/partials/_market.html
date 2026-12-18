@@ -22,7 +22,7 @@
     {% if not market_can_buy_or_list %}
     <div class="tw-alert-warning mb-4" role="status">
         <strong>购买与上架未解锁</strong>
-        <span>{{ market_access_reason|default:"需满足消费声望与账号注册时长要求后可在集市购买或上架道具。" }}</span>
+        <span>{{ market_access_reason|default:"需满足声望与账号注册时长要求后可在集市购买或上架道具。" }}</span>
     </div>
     {% endif %}
 

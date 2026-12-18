@@ -1,4 +1,4 @@
-"""拍卖行复合准入规则（消费声望 + 账号注册时长）。"""
+"""拍卖行复合准入规则（庄园声望 + 账号注册时长）。"""
 
 from __future__ import annotations
 
@@ -8,15 +8,14 @@ from typing import Any
 from core.config import TRADE
 from core.exceptions import TradeValidationError
 from gameplay.models import Manor
-from gameplay.services.manor.prestige import get_spending_prestige
-from trade.services.access import TradeAccessStatus, evaluate_trade_access, require_trade_access
+from trade.services.access import TradeAccessStatus, evaluate_trade_access, get_trade_prestige, require_trade_access
 
 AUCTION_MIN_PRESTIGE = TRADE.AUCTION_MIN_PRESTIGE
 AUCTION_MIN_ACCOUNT_AGE_DAYS = TRADE.TRADE_MIN_ACCOUNT_AGE_DAYS
 
 
 def get_auction_prestige(manor: Any) -> int:
-    return get_spending_prestige(manor)
+    return get_trade_prestige(manor)
 
 
 def get_auction_access_status(manor: Any, *, now: datetime | None = None) -> TradeAccessStatus:
@@ -38,7 +37,7 @@ def require_auction_access(manor: Manor, *, now: datetime | None = None) -> None
     if isinstance(manor, Manor) and isinstance(manor_pk, int) and not isinstance(manor_pk, bool):
         fresh_manor = (
             Manor.objects.select_related("user")
-            .only("id", "prestige", "prestige_silver_spent", "user__id", "user__date_joined")
+            .only("id", "prestige", "user__id", "user__date_joined")
             .filter(pk=manor_pk)
             .first()
         )

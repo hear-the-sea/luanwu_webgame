@@ -71,6 +71,7 @@ def test_shop_items_match_expected_public_sale_catalog():
         "grain",
         "small_trumpet",
         "upgrade_speedup_card",
+        "recruitment_speedup_card",
         "zhixuesan",
         "jinchuangyao",
         "baijiwan",

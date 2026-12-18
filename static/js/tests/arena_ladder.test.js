@@ -240,7 +240,7 @@ function bootLadderScript(editors) {
 test("arena ladder editor enforces per-team and total tier caps and allows cross-team swap", () => {
   const atk = createEditor({
     side: "attack",
-    tierName: "游侠",
+    tierName: "亭侯",
     tierMaxGuests: 5,
     tierMaxPerTeam: 3,
     guestIds: ["1", "2", "3", "4", "5", "6"],
@@ -284,7 +284,7 @@ test("arena ladder editor enforces per-team and total tier caps and allows cross
 test("arena ladder auto-fill, copy-attack clamping, and submit validation respect tier limits", () => {
   const atk = createEditor({
     side: "attack",
-    tierName: "游侠",
+    tierName: "亭侯",
     tierMaxGuests: 5,
     tierMaxPerTeam: 3,
     guestIds: ["1", "2", "3", "4", "5", "6", "7"],
@@ -293,7 +293,7 @@ test("arena ladder auto-fill, copy-attack clamping, and submit validation respec
   });
   const def = createEditor({
     side: "defense",
-    tierName: "游侠",
+    tierName: "亭侯",
     tierMaxGuests: 5,
     tierMaxPerTeam: 3,
     guestIds: ["1", "2", "3", "4", "5", "6", "7"],

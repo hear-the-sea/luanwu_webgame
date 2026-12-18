@@ -71,6 +71,9 @@
                                 {% endif %}
                                 {% endif %}
                                 <div class="text-accent-gold font-semibold mt-2">售价：{{ item.price }} 银两</div>
+                                {% if item.daily_limit %}
+                                <div class="text-xs text-text-muted mt-1">每日限购：{{ item.daily_limit }} 个（今日剩余 {{ item.daily_remaining }} 个）</div>
+                                {% endif %}
                             </div>
                         </div>
                     </td>
@@ -85,11 +88,11 @@
                             {% csrf_token %}
                             {% include "trade/partials/_action_return_state.html" with current_tab="shop" %}
                             <input type="hidden" name="item_key" value="{{ item.key }}">
-                            <input type="number" name="quantity" value="1" min="1" class="tw-quantity-input">
+                            <input type="number" name="quantity" value="1" min="1"{% if item.max_purchase_quantity %} max="{{ item.max_purchase_quantity }}"{% endif %} class="tw-quantity-input">
                             <button type="submit" class="tw-btn-trade" {% if manor.silver < item.price %}disabled title="银两不足"{% endif %}>购买</button>
                         </form>
                         {% else %}
-                        <span class="tw-out-of-stock">售罄</span>
+                        <span class="tw-out-of-stock">{{ item.unavailable_label|default:"售罄" }}</span>
                         {% endif %}
                     </td>
                 </tr>

@@ -54,7 +54,8 @@ def test_market_page_requires_2000_prestige(client, django_user_model, prestige,
         assert "浏览购买" in content
     else:
         assert "集市未解锁" in content
-        assert f"消费声望达到 {MARKET_MIN_PRESTIGE}（当前消费声望为 {prestige}）" in content
+        assert f"声望达到 {MARKET_MIN_PRESTIGE}（当前声望为 {prestige}）" in content
+        assert "消费声望" not in content
         assert "浏览购买" not in content
 
 
@@ -80,7 +81,8 @@ def test_auction_page_requires_2000_prestige(client, django_user_model, prestige
     else:
         assert "拍卖行未解锁" in content
         assert "tw-auction-info-bar" not in content
-        assert f"消费声望达到 {AUCTION_MIN_PRESTIGE}（当前消费声望为 {prestige}）" in content
+        assert f"声望达到 {AUCTION_MIN_PRESTIGE}（当前声望为 {prestige}）" in content
+        assert "消费声望" not in content
 
 
 @pytest.mark.django_db
@@ -481,3 +483,67 @@ def test_shop_and_market_silver_bar_shows_full_status_at_capacity(client, django
     assert "data-trade-silver-capacity>20000</strong>" in content
     assert "已达上限" in content
     assert "tw-trade-silver-current is-full" in content
+
+
+@pytest.mark.django_db
+def test_shop_buy_renders_daily_limit_remaining_and_exhausted_states():
+    available_item = SimpleNamespace(
+        key="recruitment_speedup_card",
+        name="招募加速卡",
+        description="立即完成当前招募",
+        price=100_000,
+        stock=-1,
+        stock_display="今日剩余 2/3",
+        available=True,
+        image_url="",
+        category="道具",
+        rarity="blue",
+        effect_payload={},
+        troop_stat_bonus_summary="",
+        daily_limit=3,
+        daily_purchased=1,
+        daily_remaining=2,
+        max_purchase_quantity=2,
+        unavailable_label="售罄",
+    )
+    exhausted_item = SimpleNamespace(
+        key="limited_done",
+        name="限购已满道具",
+        description="已达今日上限",
+        price=100_000,
+        stock=-1,
+        stock_display="今日剩余 0/3",
+        available=False,
+        image_url="",
+        category="道具",
+        rarity="blue",
+        effect_payload={},
+        troop_stat_bonus_summary="",
+        daily_limit=3,
+        daily_purchased=3,
+        daily_remaining=0,
+        max_purchase_quantity=0,
+        unavailable_label="今日已限购",
+    )
+    request = RequestFactory().get("/trade", {"tab": "shop", "view": "buy"})
+    request.user = AnonymousUser()
+    html = render_to_string(
+        "trade/partials/_shop.html",
+        {
+            "shop_view": "buy",
+            "shop_items": [available_item, exhausted_item],
+            "inventory": [],
+            "categories": [],
+            "selected_category": "all",
+            "shop_buy_page_obj": Paginator([available_item, exhausted_item], 20).page(1),
+            "shop_sell_page_obj": Paginator([], 20).page(1),
+            "manor": SimpleNamespace(silver=500_000),
+        },
+        request=request,
+    )
+
+    assert "今日剩余 2/3" in html
+    assert "每日限购：3 个（今日剩余 2 个）" in html
+    assert 'max="2"' in html
+    assert "今日剩余 0/3" in html
+    assert "今日已限购" in html

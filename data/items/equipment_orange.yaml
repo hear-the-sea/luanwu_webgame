@@ -960,6 +960,96 @@ items:
           hp_pct: 0.005
       required_level: 80
 
+  - key: equip_qiongqi
+    name: 穷奇
+    description: 仿上古生翼凶虎所铸的玄金巨械，双翼如刃、机括雷鸣，一出则煞气贯阵，令刀兵锋芒暴涨。
+    effect_type: equip_device
+    category: equipment
+    subcategory: equip_device
+    rarity: orange
+    tradeable: true
+    price: 52000
+    storage_space: 200
+    image: equip_qiongqi.png
+    effect_payload:
+      hp: 360
+      defense: 10
+      force: 35
+      agility: 13
+      troop_stat_bonus:
+        dao:
+          attack_pct: 0.015
+      required_level: 70
+
+  - key: equip_baxia
+    name: 霸下
+    description: 仿负山龙子所铸的重甲巨龟机关，背壳铭刻山河云纹与层叠铜轮，不动如山，专镇枪阵铜墙铁壁。
+    effect_type: equip_device
+    category: equipment
+    subcategory: equip_device
+    rarity: orange
+    tradeable: true
+    price: 52000
+    storage_space: 200
+    image: equip_baxia.png
+    effect_payload:
+      hp: 310
+      defense: 12
+      force: 16
+      intellect: 16
+      agility: 9
+      luck: 14
+      troop_stat_bonus:
+        qiang:
+          attack_pct: 0.005
+          defense_pct: 0.01
+      required_level: 70
+
+  - key: equip_baize
+    name: 白泽
+    description: 依上古至智瑞兽白泽之形铸成的玉铜机兽，背旋金环推演战机，灵捷绝伦，最宜助剑阵抢占先手。
+    effect_type: equip_device
+    category: equipment
+    subcategory: equip_device
+    rarity: orange
+    tradeable: true
+    price: 52000
+    storage_space: 200
+    image: equip_baize.png
+    effect_payload:
+      hp: 320
+      defense: 9
+      intellect: 32
+      agility: 16
+      luck: 10
+      troop_stat_bonus:
+        jian:
+          attack_pct: 0.01
+          defense_pct: 0.005
+      required_level: 75
+
+  - key: equip_zhuyan
+    name: 朱厌
+    description: 仿山海经白首赤足神猿锻造的玄铁巨械，见则大兵，双臂机枢巨力如岳，坐镇拳阵如铸铁壁。
+    effect_type: equip_device
+    category: equipment
+    subcategory: equip_device
+    rarity: orange
+    tradeable: true
+    price: 52000
+    storage_space: 200
+    image: equip_zhuyan.png
+    effect_payload:
+      hp: 400
+      defense: 10
+      force: 30
+      agility: 10
+      luck: 14
+      troop_stat_bonus:
+        quan:
+          defense_pct: 0.01
+      required_level: 80
+
   - key: equip_shandianqiulongju
     name: 闪电虬龙驹
     description: 通体电纹隐现、鬃毛飞扬如虬龙的绝世神驹，蹄落生惊雷，纵横沙场时快得只剩一道残影。

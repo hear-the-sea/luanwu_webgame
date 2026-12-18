@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from datetime import date
 from types import SimpleNamespace
 
 import pytest
@@ -8,7 +9,7 @@ from django.utils import timezone
 from core.exceptions import InsufficientSilverError, ItemInsufficientError, ItemNotConfiguredError, ShopValidationError
 from gameplay.models import InventoryItem, ItemTemplate
 from gameplay.services.manor.core import ensure_manor
-from trade.models import AuctionBid, FrozenGoldBar, ShopPurchaseLog, ShopSellLog, ShopStock
+from trade.models import AuctionBid, FrozenGoldBar, ShopDailyPurchase, ShopPurchaseLog, ShopSellLog, ShopStock
 from trade.services.shop_config import ShopItemConfig
 from trade.services.shop_service import (
     _get_category,
@@ -526,3 +527,117 @@ def test_get_sellable_inventory_loads_shop_config_once(monkeypatch, django_user_
     assert calls["count"] == 1
     assert prices[override_template.key] == 15
     assert prices[default_template.key] == 9
+
+
+@pytest.mark.django_db
+def test_buy_recruitment_speedup_card_enforces_daily_limit_per_manor_and_resets_next_day(
+    monkeypatch, django_user_model
+):
+    ItemTemplate.objects.update_or_create(
+        key="recruitment_speedup_card",
+        defaults={
+            "name": "招募加速卡",
+            "description": "立即完成当前招募",
+            "effect_type": ItemTemplate.EffectType.TOOL,
+            "category": "utility_item",
+            "subcategory": "manor_utility",
+            "rarity": "blue",
+            "tradeable": True,
+            "default_bound": False,
+            "price": 2000,
+            "storage_space": 25,
+            "is_usable": False,
+        },
+    )
+
+    user_a = django_user_model.objects.create_user(username="shop_limit_a", password="pass12345")
+    manor_a = ensure_manor(user_a)
+    _set_manor_silver(manor_a, 1_000_000)
+
+    user_b = django_user_model.objects.create_user(username="shop_limit_b", password="pass12345")
+    manor_b = ensure_manor(user_b)
+    _set_manor_silver(manor_b, 1_000_000)
+
+    day_one = date(2026, 12, 18)
+    day_two = date(2026, 12, 19)
+    monkeypatch.setattr("trade.services.shop_service.timezone.localdate", lambda: day_one)
+
+    # 购买前展示今日剩余 3/3
+    before_entry = next(
+        item for item in get_shop_items_for_display(manor=manor_a) if item.key == "recruitment_speedup_card"
+    )
+    assert before_entry.price == 100_000
+    assert before_entry.daily_limit == 3
+    assert before_entry.daily_purchased == 0
+    assert before_entry.daily_remaining == 3
+    assert before_entry.max_purchase_quantity == 3
+    assert before_entry.stock_display == "今日剩余 3/3"
+    assert before_entry.available is True
+
+    # 第一次买 2 张
+    first = buy_item(manor_a, "recruitment_speedup_card", 2)
+    assert first == {"item_name": "招募加速卡", "quantity": 2, "total_cost": 200_000}
+
+    # 尝试再买 2 张应提示最多还可购买 1 个，且不扣银两不改记录
+    with pytest.raises(ShopValidationError, match="今日最多还可购买 1 个（每日限购 3 个）"):
+        buy_item(manor_a, "recruitment_speedup_card", 2)
+    manor_a.refresh_from_db()
+    assert manor_a.silver == 800_000
+
+    # 买最后 1 张达到当日上限
+    second = buy_item(manor_a, "recruitment_speedup_card", 1)
+    assert second == {"item_name": "招募加速卡", "quantity": 1, "total_cost": 100_000}
+
+    # 当日第 4 张被拒绝
+    with pytest.raises(ShopValidationError, match="今日已达购买上限（每日限购 3 个），请明日再来"):
+        buy_item(manor_a, "recruitment_speedup_card", 1)
+
+    manor_a.refresh_from_db()
+    assert manor_a.silver == 700_000
+    inv_a = InventoryItem.objects.get(
+        manor=manor_a,
+        template__key="recruitment_speedup_card",
+        storage_location=InventoryItem.StorageLocation.WAREHOUSE,
+    )
+    assert inv_a.quantity == 3
+    assert inv_a.unbound_quantity == 3
+    assert inv_a.bound_quantity == 0
+    assert (
+        ShopDailyPurchase.objects.get(
+            manor=manor_a,
+            item_key="recruitment_speedup_card",
+            purchase_date=day_one,
+        ).purchased_quantity
+        == 3
+    )
+
+    # 买满后的展示态
+    exhausted_entry = next(
+        item for item in get_shop_items_for_display(manor=manor_a) if item.key == "recruitment_speedup_card"
+    )
+    assert exhausted_entry.daily_purchased == 3
+    assert exhausted_entry.daily_remaining == 0
+    assert exhausted_entry.max_purchase_quantity == 0
+    assert exhausted_entry.stock_display == "今日剩余 0/3"
+    assert exhausted_entry.available is False
+    assert exhausted_entry.unavailable_label == "今日已限购"
+
+    # 其他庄园拥有独立额度
+    other_entry = next(
+        item for item in get_shop_items_for_display(manor=manor_b) if item.key == "recruitment_speedup_card"
+    )
+    assert other_entry.daily_remaining == 3
+    assert other_entry.available is True
+    other_result = buy_item(manor_b, "recruitment_speedup_card", 3)
+    assert other_result == {"item_name": "招募加速卡", "quantity": 3, "total_cost": 300_000}
+
+    # 跨日自动重置额度
+    monkeypatch.setattr("trade.services.shop_service.timezone.localdate", lambda: day_two)
+    next_day_entry = next(
+        item for item in get_shop_items_for_display(manor=manor_a) if item.key == "recruitment_speedup_card"
+    )
+    assert next_day_entry.daily_purchased == 0
+    assert next_day_entry.daily_remaining == 3
+    assert next_day_entry.available is True
+    next_day_result = buy_item(manor_a, "recruitment_speedup_card", 1)
+    assert next_day_result == {"item_name": "招募加速卡", "quantity": 1, "total_cost": 100_000}

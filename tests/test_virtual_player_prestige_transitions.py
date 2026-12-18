@@ -179,7 +179,7 @@ def test_raid_pvp_transition_uses_post_commit_population_transport(
         with transaction.atomic():
             raid_battle._apply_prestige_changes(run, True)
 
-    assert len(callbacks) == 2
+    assert len(callbacks) == 1
     assert not BotPopulationRecomputeDemand.objects.exists()
 
     for callback in callbacks:
@@ -188,9 +188,9 @@ def test_raid_pvp_transition_uses_post_commit_population_transport(
     attacker.refresh_from_db()
     defender.refresh_from_db()
     assert attacker.prestige == 500
-    assert defender.prestige == 500
+    assert defender.prestige == 520
     assert run.attacker_prestige_change == 50
-    assert run.defender_prestige_change == -20
+    assert run.defender_prestige_change == 0
     assert list(
         BotPopulationRecomputeDemand.objects.order_by("prestige_band").values_list(
             "region",

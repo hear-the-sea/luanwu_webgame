@@ -1263,6 +1263,59 @@ items:
           attack_pct: 0.01
       required_level: 40
 
+  - key: equip_zhinanche
+    name: 指南车
+    description: 相传上古破雾定阵的差速齿轮神车，车舆虽转而车顶木仙恒指正南，令三军守阵临危不乱。
+    effect_type: equip_device
+    category: equipment
+    subcategory: equip_device
+    rarity: blue
+    tradeable: true
+    price: 6000
+    storage_space: 100
+    image: equip_zhinanche.png
+    effect_payload:
+      hp: 240
+      defense: 7
+      intellect: 13
+      agility: 6
+      luck: 8
+      troop_stat_bonus:
+        dao:
+          defense_pct: 0.005
+        qiang:
+          defense_pct: 0.005
+        jian:
+          defense_pct: 0.005
+        quan:
+          defense_pct: 0.005
+        gong:
+          defense_pct: 0.005
+        scout:
+          defense_pct: 0.005
+      required_level: 35
+
+  - key: equip_tiebitanglang
+    name: 铁臂螳螂
+    description: 巧匠观螳螂捕蝉所制的双镰战械，铜甲轻捷、铁臂挥斩如风，能为剑阵挡下不少险招。
+    effect_type: equip_device
+    category: equipment
+    subcategory: equip_device
+    rarity: blue
+    tradeable: true
+    price: 6000
+    storage_space: 100
+    image: equip_tiebitanglang.png
+    effect_payload:
+      hp: 240
+      defense: 6
+      force: 14
+      agility: 12
+      troop_stat_bonus:
+        jian:
+          hp_pct: 0.01
+      required_level: 35
+
   - key: equip_feiyunzui
     name: 飞云锥
     description: 奔跑时如云飞逝的骏马，是镖局押运的首选坐骑。

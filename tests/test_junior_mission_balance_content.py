@@ -124,9 +124,11 @@ EQUIPMENT_POOLS = {
         "机关入门",
         0.30,
         {
-            "blueprint_tongchanjiguan": 4,
-            "blueprint_xiaoxingjiguanshu": 4,
-            "blueprint_jixiemao": 2,
+            "blueprint_tongchanjiguan": 5,
+            "blueprint_xiaoxingjiguanshu": 5,
+            "blueprint_jiguanquan": 5,
+            "blueprint_mujiaxi": 5,
+            "blueprint_jixiemao": 4,
         },
     ),
 }

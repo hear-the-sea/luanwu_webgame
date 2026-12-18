@@ -11,7 +11,6 @@ from django.utils import timezone
 
 from gameplay.constants import PVPConstants
 from gameplay.models import JailPrisoner, Manor, RaidRun
-from gameplay.services.manor.prestige import get_pvp_prestige
 from gameplay.services.raid.combat.loot_protection import RepeatLootPolicy
 from gameplay.services.virtual_player_core.selectors import is_bot_manor_id
 from guilds.services.membership_history import have_recent_shared_guild
@@ -26,12 +25,9 @@ class RaidAntiFarmPolicy:
     is_human_pair: bool = False
     recent_pair_battle_count_24h: int = 0
     pair_daily_limit_reached: bool = False
-    loser_has_zero_pvp_prestige: bool = False
     repeat_loot_blocked: bool = False
     allow_loot: bool = True
     allow_winner_prestige_gain: bool = True
-    allow_loser_prestige_loss: bool = True
-    cap_winner_prestige_to_loser_loss: bool = False
     allow_salvage_reward: bool = True
     allow_story_progress: bool = True
     allow_victory_loyalty: bool = True
@@ -46,7 +42,6 @@ class RaidAntiFarmPolicy:
         if (
             self.allow_loot
             and self.allow_winner_prestige_gain
-            and self.allow_loser_prestige_loss
             and self.allow_salvage_reward
             and self.allow_story_progress
             and self.allow_victory_loyalty
@@ -508,12 +503,11 @@ def evaluate_raid_anti_farm_policy(
     - 任一方为虚拟玩家（Bot）时全额豁免，维持既有 Bot 经济与玩法体验。
     - 真人对真人：
       1) 24 小时内同一对庄园（双向合计）已结算场次 >= 2，或防守方处于连掠冷却/日上限：
-         胜方不加声望（败方亦不扣声望）、不发战斗回收、不推进七夕/倩女奇遇进度、不加胜利忠诚度；
+         胜方不加声望、不发战斗回收、不推进七夕/倩女奇遇进度、不加胜利忠诚度；
          除对手先送单向自杀局引发的反击场景外，达 24h 双人上限时同步封禁掠夺、新增俘虏与第三方夺俘
          （既防自杀局撑满上限后零风险满额掠夺，又防对手送死白嫖 24h 免掠夺/免抓将护盾）。
-      2) 真人对真人声望实行零和封顶（胜方所得不超过败方实扣 PVP 声望），败方 PVP 声望为 0 时不增不减。
-      3) 当前同帮或 7 天内曾在同一帮会共事过的真人玩家之间：禁止新增俘虏与第三方夺俘。
-      4) 同一原主庄园的门客 30 天内最多被同一真人玩家俘虏 1 次（不影响自家门客解救）。
+      2) 当前同帮或 7 天内曾在同一帮会共事过的真人玩家之间：禁止新增俘虏与第三方夺俘。
+      3) 同一原主庄园的门客 30 天内最多被同一真人玩家俘虏 1 次（不影响自家门客解救）。
     """
     if (
         attacker is None
@@ -545,27 +539,19 @@ def evaluate_raid_anti_farm_policy(
 
     winner = attacker if is_attacker_victory else defender
     loser = defender if is_attacker_victory else attacker
-    loser_has_zero_pvp_prestige = get_pvp_prestige(loser) <= 0
 
     pair_blocks_loot = pair_daily_limit_reached and (
         not is_attacker_victory or non_defender_suicide_count >= pair_limit
     )
     allow_loot = not pair_blocks_loot and not repeat_loot_blocked
     allow_winner_prestige_gain = True
-    allow_loser_prestige_loss = True
     prestige_block_reason = ""
     if pair_daily_limit_reached:
         allow_winner_prestige_gain = False
-        allow_loser_prestige_loss = False
         prestige_block_reason = "pair_daily_limit"
     elif repeat_loot_blocked:
         allow_winner_prestige_gain = False
-        allow_loser_prestige_loss = False
         prestige_block_reason = f"repeat_loot_{repeat_policy.mode}"
-    elif loser_has_zero_pvp_prestige:
-        allow_winner_prestige_gain = False
-        allow_loser_prestige_loss = False
-        prestige_block_reason = "loser_zero_pvp_prestige"
 
     allow_salvage_reward = True
     allow_story_progress = True
@@ -616,12 +602,9 @@ def evaluate_raid_anti_farm_policy(
         is_human_pair=True,
         recent_pair_battle_count_24h=recent_pair_count,
         pair_daily_limit_reached=pair_daily_limit_reached,
-        loser_has_zero_pvp_prestige=loser_has_zero_pvp_prestige,
         repeat_loot_blocked=repeat_loot_blocked,
         allow_loot=allow_loot,
         allow_winner_prestige_gain=allow_winner_prestige_gain,
-        allow_loser_prestige_loss=allow_loser_prestige_loss,
-        cap_winner_prestige_to_loser_loss=True,
         allow_salvage_reward=allow_salvage_reward,
         allow_story_progress=allow_story_progress,
         allow_victory_loyalty=allow_victory_loyalty,

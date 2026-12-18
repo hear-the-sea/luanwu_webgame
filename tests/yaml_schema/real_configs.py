@@ -159,6 +159,16 @@ class TestRealConfigsPassValidation:
             "blueprint_feiyuan",
             "blueprint_chixiaojifeng",
             "blueprint_mojiajiguanren",
+            "blueprint_jiguanquan",
+            "blueprint_mujiaxi",
+            "blueprint_zhinanche",
+            "blueprint_tiebitanglang",
+            "blueprint_yazi",
+            "blueprint_bifang",
+            "blueprint_qiongqi",
+            "blueprint_baxia",
+            "blueprint_baize",
+            "blueprint_zhuyan",
         }
 
         with (data_dir / "forge_blueprints.yaml").open("r", encoding="utf-8") as handle:

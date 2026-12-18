@@ -15,7 +15,7 @@
         <div class="tw-panel-header">群雄逐鹿 · 排位赛准入提示</div>
         <div class="tw-panel-content space-y-3 text-sm">
             <p>参与「群雄逐鹿」排位赛需要庄园声望达到 <strong>{{ min_prestige }}</strong>（当前声望：<strong>{{ manor.prestige }}</strong>）。</p>
-            <p class="text-text-muted">提升庄园建筑、研习科技或参与地图切磋即可累积声望；参与排位赛获得积分后，首页官职将由平民晋升为对应段位（游侠 → 校尉 → 诸侯 → 方伯 → 问鼎）。</p>
+            <p class="text-text-muted">提升庄园建筑、研习科技或参与地图切磋即可累积声望；参与排位赛获得积分后，首页官职将由平民晋升为对应段位（亭侯 → 县侯 → 郡侯 → 国公 → 藩王）。</p>
             <a href="{% url 'gameplay:dashboard' %}" class="tw-btn-primary tw-btn-sm inline-block">前往庄园发展</a>
         </div>
     </section>
@@ -26,7 +26,7 @@
             <div class="ladder-header-title-group">
                 <span>全服群雄榜</span>
                 <span class="ladder-header-badge ladder-header-badge--highlight">前 10 名</span>
-                <span class="ladder-header-badge">问鼎需 ≥2500 分且前 50 名</span>
+                <span class="ladder-header-badge">藩王需 ≥2500 分且前 50 名</span>
             </div>
         </div>
         <div class="tw-panel-content ladder-panel-table-body">
@@ -188,7 +188,7 @@
                         </div>
                         {% if opp.hide_lineup %}
                         <div class="p-2 rounded bg-bg-hover text-xs text-text-muted">
-                            高段位（方伯/问鼎）防守阵容已彻底隐藏，双队配置未知。
+                            高段位（国公/藩王）防守阵容已彻底隐藏，双队配置未知。
                         </div>
                         {% else %}
                         <div class="p-2 rounded bg-bg-hover text-xs space-y-2">

@@ -500,6 +500,13 @@ items:
           weight: 1
         - item_key: equip_qingcongma
           weight: 1
+      - label: 木甲犀图纸
+        chance: 0.25
+        min_quantity: 1
+        max_quantity: 1
+        choices:
+        - item_key: blueprint_mujiaxi
+          weight: 1
 
   - key: mission_chest_v3_wulongshan
     name: 乌龙山宝箱
@@ -556,6 +563,13 @@ items:
         - item_key: equip_tayunxue
           weight: 1
         - item_key: equip_mengguma
+          weight: 1
+      - label: 机关犬图纸
+        chance: 0.25
+        min_quantity: 1
+        max_quantity: 1
+        choices:
+        - item_key: blueprint_jiguanquan
           weight: 1
 
   - key: mission_chest_v3_wagangzhai
@@ -893,6 +907,13 @@ items:
           weight: 1
         - item_key: equip_zhuidian
           weight: 1
+      - label: 指南车图纸
+        chance: 0.3
+        min_quantity: 1
+        max_quantity: 1
+        choices:
+        - item_key: blueprint_zhinanche
+          weight: 1
 
   - key: mission_chest_v3_shiren_daochang
     name: 十人道场宝箱
@@ -955,6 +976,13 @@ items:
           weight: 1
         - item_key: equip_nichangjian
           weight: 1
+      - label: 铁臂螳螂图纸
+        chance: 0.3
+        min_quantity: 1
+        max_quantity: 1
+        choices:
+        - item_key: blueprint_tiebitanglang
+          weight: 1
 
   - key: mission_chest_v3_jiguanshou_chuxian
     name: 机关兽初现宝箱
@@ -1000,8 +1028,12 @@ items:
           weight: 5
         - item_key: blueprint_xiaoxingjiguanshu
           weight: 5
+        - item_key: blueprint_jiguanquan
+          weight: 5
+        - item_key: blueprint_mujiaxi
+          weight: 5
         - item_key: blueprint_jixiemao
-          weight: 2
+          weight: 4
 
   - key: mission_chest_v3_biwu_zhaoqin
     name: 比武招亲宝箱
@@ -1599,6 +1631,13 @@ items:
         choices:
         - item_key: pubayi_guest_card
           weight: 1
+      - label: 睚眦图纸
+        chance: 0.2
+        min_quantity: 1
+        max_quantity: 1
+        choices:
+        - item_key: blueprint_yazi
+          weight: 1
 
   - key: mission_chest_v3_liangshanbo_zhuyingtai
     name: 梁山伯与祝英台宝箱
@@ -1816,6 +1855,15 @@ items:
         - item_key: equip_businiaoyu
           weight: 1
         - item_key: equip_qiankunzhu
+          weight: 1
+      - label: 仙印橙械图纸
+        chance: 0.15
+        min_quantity: 1
+        max_quantity: 1
+        choices:
+        - item_key: blueprint_baize
+          weight: 1
+        - item_key: blueprint_zhuyan
           weight: 1
 
   - key: mission_chest_v3_fengbang_tianmen
@@ -2076,6 +2124,13 @@ items:
         - item_key: equip_xuanjiazhanju
           weight: 1
         - item_key: equip_pojunkui
+          weight: 1
+      - label: 毕方图纸
+        chance: 0.2
+        min_quantity: 1
+        max_quantity: 1
+        choices:
+        - item_key: blueprint_bifang
           weight: 1
 
   - key: mission_chest_v3_huashan_lunjian_advanced
@@ -3195,6 +3250,15 @@ items:
         - item_key: equip_jinsirujia
           weight: 1
         - item_key: equip_zhoutianxingpan
+          weight: 1
+      - label: 天工橙械图纸
+        chance: 0.15
+        min_quantity: 1
+        max_quantity: 1
+        choices:
+        - item_key: blueprint_qiongqi
+          weight: 1
+        - item_key: blueprint_baxia
           weight: 1
 
   - key: mission_chest_v3_qiannv_youhun

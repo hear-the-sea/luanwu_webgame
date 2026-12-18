@@ -483,6 +483,136 @@ items:
     is_usable: false
     image: blueprint_mojiajiguanren.png
 
+  - key: blueprint_jiguanquan
+    name: 机关犬图纸
+    description: 乡间巧匠随手画下的看院木犬机关图，铁簧牙口标得一清二楚。带去铁匠铺可照图打造机关犬（每次消耗1张）。
+    effect_type: tool
+    category: blueprint_fragment
+    subcategory: forge_blueprint
+    rarity: green
+    tradeable: true
+    price: 1000
+    storage_space: 50
+    is_usable: false
+    image: blueprint_jiguanquan.png
+
+  - key: blueprint_mujiaxi
+    name: 木甲犀图纸
+    description: 标注着硬木榫卯与铆铁护甲的厚重战犀构图，一看便知结实耐撞。带去铁匠铺可照图打造木甲犀（每次消耗1张）。
+    effect_type: tool
+    category: blueprint_fragment
+    subcategory: forge_blueprint
+    rarity: green
+    tradeable: true
+    price: 1000
+    storage_space: 50
+    is_usable: false
+    image: blueprint_mujiaxi.png
+
+  - key: blueprint_zhinanche
+    name: 指南车图纸
+    description: 绘满差速齿轮与恒南木仙结构的古法军械图谱，行军破雾堪称一绝。带去铁匠铺可照图打造指南车（每次消耗1张）。
+    effect_type: tool
+    category: blueprint_fragment
+    subcategory: forge_blueprint
+    rarity: blue
+    tradeable: true
+    price: 2000
+    storage_space: 75
+    is_usable: false
+    image: blueprint_zhinanche.png
+
+  - key: blueprint_tiebitanglang
+    name: 铁臂螳螂图纸
+    description: 详录螳螂双镰连杆与精钢刃臂的机巧图谱，挥斩收放极尽灵动。带去铁匠铺可照图打造铁臂螳螂（每次消耗1张）。
+    effect_type: tool
+    category: blueprint_fragment
+    subcategory: forge_blueprint
+    rarity: blue
+    tradeable: true
+    price: 2000
+    storage_space: 75
+    is_usable: false
+    image: blueprint_tiebitanglang.png
+
+  - key: blueprint_yazi
+    name: 睚眦图纸
+    description: 仿龙子睚眦怒目嗜战之姿绘就的青铜战兽秘图，刃爪机簧杀气凛然。带去铁匠铺可照图铸造睚眦（每次消耗1张）。
+    effect_type: tool
+    category: blueprint_fragment
+    subcategory: forge_blueprint
+    rarity: purple
+    tradeable: true
+    price: 6000
+    storage_space: 125
+    is_usable: false
+    image: blueprint_yazi.png
+
+  - key: blueprint_bifang
+    name: 毕方图纸
+    description: 载有独足火禽赤铜羽片与腹中炎枢构图的古卷，展卷恍若火星欲溅。带去铁匠铺可照图打造毕方（每次消耗1张）。
+    effect_type: tool
+    category: blueprint_fragment
+    subcategory: forge_blueprint
+    rarity: purple
+    tradeable: true
+    price: 6000
+    storage_space: 125
+    is_usable: false
+    image: blueprint_bifang.png
+
+  - key: blueprint_qiongqi
+    name: 穷奇图纸
+    description: 录自上古神工残篇的生翼凶虎铸图，玄金羽翼与雷鸣机括煞气冲天。带去铁匠铺可照图铸造穷奇（每次消耗1张）。
+    effect_type: tool
+    category: blueprint_fragment
+    subcategory: forge_blueprint
+    rarity: orange
+    tradeable: true
+    price: 20000
+    storage_space: 200
+    is_usable: false
+    image: blueprint_qiongqi.png
+
+  - key: blueprint_baxia
+    name: 霸下图纸
+    description: 铭刻山河云纹与重甲龟轮的传世巨械秘谱，单看构件便觉厚重如岳。带去铁匠铺可照图铸造霸下（每次消耗1张）。
+    effect_type: tool
+    category: blueprint_fragment
+    subcategory: forge_blueprint
+    rarity: orange
+    tradeable: true
+    price: 20000
+    storage_space: 200
+    is_usable: false
+    image: blueprint_baxia.png
+
+  - key: blueprint_baize
+    name: 白泽图纸
+    description: 融合玉铜瑞兽与浑天星环的绝世机枢图卷，推演万象精妙绝伦。带去铁匠铺可照图打造白泽（每次消耗1张）。
+    effect_type: tool
+    category: blueprint_fragment
+    subcategory: forge_blueprint
+    rarity: orange
+    tradeable: true
+    price: 20000
+    storage_space: 200
+    is_usable: false
+    image: blueprint_baize.png
+
+  - key: blueprint_zhuyan
+    name: 朱厌图纸
+    description: 仿白首赤足神猿所绘的玄铁巨械秘图，双臂重型机枢力可撼山。带去铁匠铺可照图铸造朱厌（每次消耗1张）。
+    effect_type: tool
+    category: blueprint_fragment
+    subcategory: forge_blueprint
+    rarity: orange
+    tradeable: true
+    price: 20000
+    storage_space: 200
+    is_usable: false
+    image: blueprint_zhuyan.png
+
   - key: blueprint_chiyoujia
     name: 蚩尤甲图纸
     description: 以朱砂绘在兽皮上的兵主重甲秘图，煞气逼人。锻造技达10级后，可在铁匠铺齐聚北斗七星甲各一件与本图，熔铸神甲「蚩尤甲」。

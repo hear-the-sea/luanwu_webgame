@@ -54,7 +54,7 @@ scoring:
 
 tiers:
   - key: youxia
-    name: 游侠
+    name: 亭侯
     min_score: 0
     max_guests: 20
     max_per_team: 14
@@ -62,7 +62,7 @@ tiers:
     loss_protected: true
     badge_tone: bronze
   - key: xiaowei
-    name: 校尉
+    name: 县侯
     min_score: 600
     max_guests: 20
     max_per_team: 14
@@ -70,7 +70,7 @@ tiers:
     loss_protected: false
     badge_tone: silver
   - key: zhuhou
-    name: 诸侯
+    name: 郡侯
     min_score: 1200
     max_guests: 20
     max_per_team: 14
@@ -78,7 +78,7 @@ tiers:
     loss_protected: false
     badge_tone: gold
   - key: fangbo
-    name: 方伯
+    name: 国公
     min_score: 1800
     max_guests: 20
     max_per_team: 14
@@ -86,7 +86,7 @@ tiers:
     loss_protected: false
     badge_tone: diamond
   - key: wending
-    name: 问鼎
+    name: 藩王
     min_score: 2500
     max_rank: 50
     max_guests: 20

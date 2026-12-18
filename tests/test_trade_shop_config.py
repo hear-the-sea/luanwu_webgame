@@ -22,11 +22,15 @@ def test_load_shop_config_normalizes_invalid_entries(tmp_path, monkeypatch):
                 buy_price: 30
                 stock: -3
                 daily_refresh: "true"
+                daily_limit: 3
               - item_key: item_b
                 price: foo
                 buy_price: -10
                 stock: bar
                 daily_refresh: "false"
+                daily_limit: 0
+              - item_key: item_c
+                daily_limit: true
               - item_key: ""
                 stock: 1
               - bad_entry
@@ -38,17 +42,21 @@ def test_load_shop_config_normalizes_invalid_entries(tmp_path, monkeypatch):
     monkeypatch.setattr(shop_config, "SHOP_CONFIG_PATH", cfg_path)
 
     configs = shop_config.load_shop_config()
-    assert [c.item_key for c in configs] == ["item_a", "item_b"]
+    assert [c.item_key for c in configs] == ["item_a", "item_b", "item_c"]
 
     assert configs[0].price is None
     assert configs[0].buy_price == 30
     assert configs[0].stock == 0
     assert configs[0].daily_refresh is True
+    assert configs[0].daily_limit == 3
 
     assert configs[1].price is None
     assert configs[1].buy_price is None
     assert configs[1].stock == 0
     assert configs[1].daily_refresh is False
+    assert configs[1].daily_limit is None
+
+    assert configs[2].daily_limit is None
 
 
 @pytest.mark.django_db
@@ -88,7 +96,7 @@ def test_shop_config_is_limited_to_grain_trumpet_medicine_recruit_equipment_and_
     }
 
     expected_keys = (
-        {"grain", "small_trumpet", "upgrade_speedup_card"}
+        {"grain", "small_trumpet", "upgrade_speedup_card", "recruitment_speedup_card"}
         | allowed_medicine_keys
         | allowed_scroll_keys
         | allowed_equipment_keys
@@ -96,6 +104,16 @@ def test_shop_config_is_limited_to_grain_trumpet_medicine_recruit_equipment_and_
     actual_keys = {config.item_key for config in shop_config.load_shop_config()}
 
     assert actual_keys == expected_keys
+
+
+@pytest.mark.django_db
+def test_recruitment_speedup_card_shop_config_price_and_daily_limit():
+    config = shop_config.get_shop_item_config("recruitment_speedup_card")
+    assert config is not None
+    assert config.buy_price == 100_000
+    assert config.price is None
+    assert config.stock == -1
+    assert config.daily_limit == 3
 
 
 @pytest.mark.django_db

@@ -27,14 +27,13 @@ from core.utils.yaml_loader import load_yaml_data
 from gameplay.item_categories import build_item_category_q, build_item_rarity_q
 from gameplay.models import InventoryItem, ItemTemplate, Manor, ResourceEvent
 from gameplay.services.inventory.core import add_item_to_inventory_locked, consume_inventory_item_locked
-from gameplay.services.manor.prestige import get_spending_prestige
 from gameplay.services.resources import grant_resources_locked, spend_resources_locked
 from gameplay.services.utils.cache import CACHE_TIMEOUT_SHORT, CacheKeys, get_or_set, invalidate_market_stats_cache
 from gameplay.services.utils.messages import create_message
 from gameplay.services.utils.notifications import notify_user
 from trade.models import MarketListing, MarketTransaction
 from trade.services import market_notification_helpers as _market_notification_helpers
-from trade.services.access import TradeAccessStatus, evaluate_trade_access, require_trade_access
+from trade.services.access import TradeAccessStatus, evaluate_trade_access, get_trade_prestige, require_trade_access
 from trade.services.auction_service import get_frozen_gold_bars_locked
 from trade.services.market_expiration import expire_listings_queryset as _expire_listings_queryset_impl
 from trade.services.market_pricing import (
@@ -390,7 +389,7 @@ ALLOWED_LISTING_ORDER_BY = {
 
 
 def get_market_prestige(manor: Manor) -> int:
-    return get_spending_prestige(manor)
+    return get_trade_prestige(manor)
 
 
 def get_market_access_status(manor: Any, *, now: datetime | None = None) -> TradeAccessStatus:
@@ -495,7 +494,7 @@ def _precheck_market_access_from_db(manor: Any) -> None:
     if isinstance(manor, Manor) and isinstance(manor_pk, int) and not isinstance(manor_pk, bool):
         fresh_manor = (
             Manor.objects.select_related("user")
-            .only("id", "prestige", "prestige_silver_spent", "user__id", "user__date_joined")
+            .only("id", "prestige", "user__id", "user__date_joined")
             .filter(pk=manor_pk)
             .first()
         )

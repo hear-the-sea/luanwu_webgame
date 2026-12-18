@@ -1400,6 +1400,53 @@ items:
           defense_pct: 0.005
       required_level: 60
 
+  - key: equip_yazi
+    name: 睚眦
+    description: 仿龙子睚眦所铸的青铜战兽，豹首豺身、怒目眦裂，古人常将其刻于刀环吞口，最助刀阵悍战破敌。
+    effect_type: equip_device
+    category: equipment
+    subcategory: equip_device
+    rarity: purple
+    tradeable: true
+    price: 16000
+    storage_space: 150
+    image: equip_yazi.png
+    effect_payload:
+      hp: 340
+      defense: 10
+      force: 24
+      agility: 13
+      troop_stat_bonus:
+        dao:
+          attack_pct: 0.005
+          defense_pct: 0.005
+          hp_pct: 0.005
+      required_level: 50
+
+  - key: equip_bifang
+    name: 毕方
+    description: 依山海经独足火鸟形制打造的赤铜机禽，青羽赤纹、腹藏炎枢，腾空盘旋之际能引箭阵齐射如火雨。
+    effect_type: equip_device
+    category: equipment
+    subcategory: equip_device
+    rarity: purple
+    tradeable: true
+    price: 16000
+    storage_space: 150
+    image: equip_bifang.png
+    effect_payload:
+      hp: 300
+      defense: 8
+      intellect: 22
+      agility: 14
+      luck: 12
+      troop_stat_bonus:
+        gong:
+          attack_pct: 0.005
+          defense_pct: 0.005
+          hp_pct: 0.005
+      required_level: 55
+
   - key: equip_wuzhuima
     name: 乌骓马
     description: 西楚霸王项羽的坐骑遗种，通体乌黑，性烈难驯。

@@ -49,7 +49,7 @@ def test_market_prestige_requirement_includes_exact_threshold():
 
     assert market_service.can_enter_market(below_threshold) is False
     assert market_service.can_buy_or_list_on_market(below_threshold) is False
-    with pytest.raises(TradeValidationError, match=f"消费声望达到 {market_service.MARKET_MIN_PRESTIGE}"):
+    with pytest.raises(TradeValidationError, match=f"声望达到 {market_service.MARKET_MIN_PRESTIGE}"):
         market_service.validate_market_buy_or_list_access(below_threshold)
 
     assert market_service.can_enter_market(at_threshold) is True

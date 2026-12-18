@@ -105,7 +105,7 @@ blueprint_rewards:
     # 紫色品质蓝图候选列表。
     purple: [blueprint_huxianpao, blueprint_huxianxie, blueprint_qilinkui, blueprint_qilinjia]
     # 橙色品质蓝图候选列表。
-    orange: [blueprint_feiyuan, blueprint_chixiaojifeng, blueprint_mojiajiguanren]
+    orange: [blueprint_feiyuan, blueprint_chixiaojifeng, blueprint_mojiajiguanren, blueprint_qiongqi, blueprint_baxia, blueprint_baize, blueprint_zhuyan]
 
 # 帮会门客池、上阵名单和任务派遣的基础容量。
 hero_pool:

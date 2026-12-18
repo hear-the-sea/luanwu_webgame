@@ -190,6 +190,8 @@ def tiangong_content(db, tmp_path, monkeypatch):
         "equip_longhuangguan",
         "equip_jinsirujia",
         "equip_zhoutianxingpan",
+        "blueprint_qiongqi",
+        "blueprint_baxia",
     )
     for key in reward_deps:
         entry = items[key]

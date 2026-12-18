@@ -1179,6 +1179,10 @@ items:
           weight: 1
         - item_key: blueprint_tongchanjiguan
           weight: 1
+        - item_key: blueprint_jiguanquan
+          weight: 1
+        - item_key: blueprint_mujiaxi
+          weight: 1
 
   - key: guild_mechanism_blueprint_box_2
     name: 帮会机关兽图纸宝箱·进阶
@@ -1199,19 +1203,27 @@ items:
         max_quantity: 1
         choices:
         - item_key: blueprint_xiaoxingjiguanshu
-          weight: 45
+          weight: 63
         - item_key: blueprint_tongchanjiguan
-          weight: 45
+          weight: 63
+        - item_key: blueprint_jiguanquan
+          weight: 63
+        - item_key: blueprint_mujiaxi
+          weight: 63
         - item_key: blueprint_jixiemao
-          weight: 2
+          weight: 4
         - item_key: blueprint_jiguanchuniao
-          weight: 2
+          weight: 4
         - item_key: blueprint_kuileimuren
-          weight: 2
+          weight: 4
         - item_key: blueprint_qingji
-          weight: 2
+          weight: 4
         - item_key: blueprint_jiguanniu
-          weight: 2
+          weight: 4
+        - item_key: blueprint_zhinanche
+          weight: 4
+        - item_key: blueprint_tiebitanglang
+          weight: 4
 
   - key: guild_mechanism_blueprint_box_3
     name: 帮会机关兽图纸宝箱·精锐
@@ -1241,6 +1253,10 @@ items:
           weight: 9
         - item_key: blueprint_jiguanniu
           weight: 9
+        - item_key: blueprint_zhinanche
+          weight: 9
+        - item_key: blueprint_tiebitanglang
+          weight: 9
         - item_key: blueprint_taotieding
           weight: 1
         - item_key: blueprint_jiguanxiong
@@ -1250,6 +1266,10 @@ items:
         - item_key: blueprint_kuileiren
           weight: 1
         - item_key: blueprint_xuanwujigui
+          weight: 1
+        - item_key: blueprint_yazi
+          weight: 1
+        - item_key: blueprint_bifang
           weight: 1
 
   - key: guild_mechanism_blueprint_box_4
@@ -1280,6 +1300,10 @@ items:
           weight: 1
         - item_key: blueprint_xuanwujigui
           weight: 1
+        - item_key: blueprint_yazi
+          weight: 1
+        - item_key: blueprint_bifang
+          weight: 1
 
   - key: guild_mechanism_blueprint_box_5
     name: 帮会机关兽图纸宝箱·宗师
@@ -1300,21 +1324,33 @@ items:
         max_quantity: 1
         choices:
         - item_key: blueprint_taotieding
-          weight: 27
+          weight: 9
         - item_key: blueprint_jiguanxiong
-          weight: 27
+          weight: 9
         - item_key: blueprint_muniuliuma
-          weight: 27
+          weight: 9
         - item_key: blueprint_kuileiren
-          weight: 27
+          weight: 9
         - item_key: blueprint_xuanwujigui
-          weight: 27
+          weight: 9
+        - item_key: blueprint_yazi
+          weight: 9
+        - item_key: blueprint_bifang
+          weight: 9
         - item_key: blueprint_feiyuan
-          weight: 5
+          weight: 1
         - item_key: blueprint_chixiaojifeng
-          weight: 5
+          weight: 1
         - item_key: blueprint_mojiajiguanren
-          weight: 5
+          weight: 1
+        - item_key: blueprint_qiongqi
+          weight: 1
+        - item_key: blueprint_baxia
+          weight: 1
+        - item_key: blueprint_baize
+          weight: 1
+        - item_key: blueprint_zhuyan
+          weight: 1
 
   - key: arena_trial_relic_chest
     name: 演武玄境秘匣

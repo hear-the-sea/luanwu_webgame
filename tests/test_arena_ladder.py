@@ -130,14 +130,17 @@ def test_prestige_gate_and_homepage_official_title(django_user_model, django_cap
 
     with django_capture_on_commit_callbacks(execute=True):
         invalidate_manor_ladder_tier_cache(m1.id)
-    assert get_manor_ladder_official_title(m1)["label"] == "游侠"
+    assert get_manor_ladder_official_title(m1)["label"] == "亭侯"
 
-    # 问鼎需要 >= 2500 且 Top 50；初始 0 分，赛季末按 旧分 * 0.5 软重置
+    # 藩王需要 >= 2500 且 Top 50；初始 0 分，赛季末按 旧分 * 0.5 软重置
     rules = load_arena_ladder_rules()
+    assert [t["name"] for t in rules["tiers"]] == ["亭侯", "县侯", "郡侯", "国公", "藩王"]
     assert rules["season"]["initial_score"] == 0
     assert rules["entry"]["daily_free_challenges"] == 6
     assert resolve_tier_for_score(2600, rank=50, rules=rules)["key"] == "wending"
+    assert resolve_tier_for_score(2600, rank=50, rules=rules)["name"] == "藩王"
     assert resolve_tier_for_score(2600, rank=51, rules=rules)["key"] == "fangbo"
+    assert resolve_tier_for_score(2600, rank=51, rules=rules)["name"] == "国公"
     assert compute_soft_reset_score(2800, rules=rules) == 1400
     assert compute_soft_reset_score(800, rules=rules) == 400
     assert compute_soft_reset_score(0, rules=rules) == 0
@@ -522,7 +525,8 @@ def test_arena_ladder_page_and_home_sidebar_render(client, django_user_model, dj
     ladder_resp2 = client.get(reverse("gameplay:arena_ladder"))
     assert ladder_resp2.status_code == 200
     html = ladder_resp2.content.decode("utf-8")
-    assert "游侠" in html
+    assert "亭侯" in html
+    assert "藩王需 ≥2500 分且前 50 名" in html
     assert "群雄逐鹿" in html
     assert "剩余 6 / 6 次" in html
     assert "全服群雄榜" in html
@@ -565,7 +569,7 @@ def test_arena_ladder_page_and_home_sidebar_render(client, django_user_model, dj
     home_html2 = home_resp2.content.decode("utf-8")
     assert "<label>您的官职:</label> <span>平民</span>" in home_html2
 
-    # 赢得积分后主页侧栏晋升纯文字「游侠」（不带徽章样式）
+    # 赢得积分后主页侧栏晋升纯文字「亭侯」（不带徽章样式）
     participant.score = 20
     participant.save(update_fields=["score"])
     from gameplay.services.arena.ladder_core import invalidate_manor_ladder_tier_cache
@@ -575,7 +579,7 @@ def test_arena_ladder_page_and_home_sidebar_render(client, django_user_model, dj
     home_resp3 = client.get(reverse("home"))
     assert home_resp3.status_code == 200
     home_html3 = home_resp3.content.decode("utf-8")
-    assert "<label>您的官职:</label> <span>游侠</span>" in home_html3
+    assert "<label>您的官职:</label> <span>亭侯</span>" in home_html3
 
 
 @pytest.mark.django_db
@@ -927,10 +931,13 @@ def test_dedicated_rival_compliant_gears_skills_xisuidan_and_power_cap(django_us
         rng=random.Random(99),
     )
     guest.refresh_from_db()
-    worn_keys_after = set(GearItem.objects.filter(guest=guest).values_list("template__key", flat=True))
+    worn_items_after = list(GearItem.objects.filter(guest=guest).select_related("template"))
+    worn_keys_after = {item.template.key for item in worn_items_after}
     assert high_weapon.key in worn_keys_after
     assert "test_orn_lv10" in worn_keys_after
-    assert "test_dev_lv10" in worn_keys_after
+    worn_devices_after = [item.template for item in worn_items_after if item.template.slot == GearSlot.DEVICE]
+    assert worn_devices_after
+    assert all(int(tpl.required_level) <= guest.level for tpl in worn_devices_after)
     assert guest.xisuidan_used >= 1
 
 

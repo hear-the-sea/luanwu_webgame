@@ -62,13 +62,13 @@ def _create_guest_template(key: str) -> GuestTemplate:
     return template
 
 
-def test_human_raid_loser_zero_pvp_prestige_prevents_winner_prestige_inflation(django_user_model, monkeypatch):
+def test_human_raid_grants_winner_prestige_without_deducting_loser_prestige(django_user_model):
     attacker, defender = build_attacker_defender(
         django_user_model,
-        attacker_username="raid_af_zero_pvp_att",
-        defender_username="raid_af_zero_pvp_def",
+        attacker_username="raid_af_no_loss_att",
+        defender_username="raid_af_no_loss_def",
     )
-    # 守方拥有 1000 消费声望，但 PVP 声望为 0（prestige == spending_prestige）
+    # 守方仅有建筑/科技声望（PVP 声望为 0），真人踢馆依然允许胜方加声望且不扣败方声望
     attacker.prestige = 500
     attacker.prestige_silver_spent = 500_000
     attacker.save(update_fields=["prestige", "prestige_silver_spent"])
@@ -83,13 +83,9 @@ def test_human_raid_loser_zero_pvp_prestige_prevents_winner_prestige_inflation(d
         repeat_policy=RepeatLootPolicy(mode="normal"),
     )
     assert policy.is_human_pair is True
-    assert policy.loser_has_zero_pvp_prestige is True
-    assert policy.allow_winner_prestige_gain is False
-    assert policy.prestige_block_reason == "loser_zero_pvp_prestige"
+    assert policy.allow_winner_prestige_gain is True
+    assert policy.prestige_block_reason == ""
 
-    # 验证结算执行器确实不给胜方凭空增加声望
-    attacker_before = attacker.prestige
-    defender_before = defender.prestige
     dummy_run = SimpleNamespace(
         attacker=attacker,
         defender=defender,
@@ -100,12 +96,22 @@ def test_human_raid_loser_zero_pvp_prestige_prevents_winner_prestige_inflation(d
         dummy_run,
         True,
         allow_winner_gain=policy.allow_winner_prestige_gain,
-        allow_loser_loss=policy.allow_loser_prestige_loss,
     )
     attacker.refresh_from_db()
     defender.refresh_from_db()
-    assert attacker.prestige == attacker_before
-    assert defender.prestige == defender_before
+    assert attacker.prestige == 500 + PVPConstants.RAID_ATTACKER_WIN_PRESTIGE
+    assert defender.prestige == 1000
+    assert dummy_run.attacker_prestige_change == PVPConstants.RAID_ATTACKER_WIN_PRESTIGE
+    assert dummy_run.defender_prestige_change == 0
+
+    # 进攻失败时防守方加声望，进攻方不扣声望
+    combat_battle._apply_prestige_changes(dummy_run, False, allow_winner_gain=True)
+    attacker.refresh_from_db()
+    defender.refresh_from_db()
+    assert attacker.prestige == 500 + PVPConstants.RAID_ATTACKER_WIN_PRESTIGE
+    assert defender.prestige == 1000 + PVPConstants.RAID_DEFENDER_WIN_PRESTIGE
+    assert dummy_run.attacker_prestige_change == 0
+    assert dummy_run.defender_prestige_change == PVPConstants.RAID_DEFENDER_WIN_PRESTIGE
 
 
 def test_human_raid_pair_daily_limit_blocks_prestige_salvage_story_and_capture(django_user_model, monkeypatch):
@@ -136,7 +142,6 @@ def test_human_raid_pair_daily_limit_blocks_prestige_salvage_story_and_capture(d
     assert policy.recent_pair_battle_count_24h == PVPConstants.RAID_PAIR_DAILY_REWARD_LIMIT
     assert policy.pair_daily_limit_reached is True
     assert policy.allow_winner_prestige_gain is False
-    assert policy.allow_loser_prestige_loss is False
     assert policy.allow_salvage_reward is False
     assert policy.allow_story_progress is False
     assert policy.allow_new_guest_capture is False
@@ -183,7 +188,7 @@ def test_human_raid_pair_daily_limit_blocks_prestige_salvage_story_and_capture(d
 
     assert calls["salvage"] == 0
     assert calls["qixi"] == 0
-    assert calls["prestige"] == [{"allow_winner_gain": False, "allow_loser_loss": False}]
+    assert calls["prestige"] == [{"allow_winner_gain": False}]
     assert calls["capture"] == [{"allow_new_guest_capture": False, "allow_third_party_capture": False}]
     assert run.battle_rewards["anti_farm"]["prestige_block_reason"] == "pair_daily_limit"
 
@@ -206,7 +211,6 @@ def test_human_raid_repeat_loot_protection_blocks_prestige_salvage_and_story(dja
     )
     assert policy.repeat_loot_blocked is True
     assert policy.allow_winner_prestige_gain is False
-    assert policy.allow_loser_prestige_loss is False
     assert policy.allow_salvage_reward is False
     assert policy.allow_story_progress is False
     assert policy.prestige_block_reason == "repeat_loot_cooldown"
@@ -373,7 +377,6 @@ def test_bot_raids_exempt_from_human_anti_farm_rules(django_user_model, monkeypa
     )
     assert policy.is_human_pair is False
     assert policy.allow_winner_prestige_gain is True
-    assert policy.allow_loser_prestige_loss is True
     assert policy.allow_salvage_reward is True
     assert policy.allow_story_progress is True
     assert policy.allow_new_guest_capture is True
@@ -696,18 +699,18 @@ def test_alt_laundering_bot_origin_prisoner_blocked_by_captor_cooldown(django_us
     assert second_steal is None
 
 
-def test_residual_pvp_prestige_caps_winner_gain_to_actual_loser_loss(django_user_model):
+def test_raid_prestige_never_deducts_loser_and_respects_allow_winner_gain(django_user_model):
     winner, loser = build_attacker_defender(
         django_user_model,
-        attacker_username="zero_sum_winner",
-        defender_username="zero_sum_loser",
+        attacker_username="no_loss_winner",
+        defender_username="no_loss_loser",
     )
     winner.prestige = 500
     winner.prestige_silver_spent = 500 * 1000
     winner.save(update_fields=["prestige", "prestige_silver_spent"])
 
-    # 败方仅剩 5 点 PVP 声望，常规胜利加 20 点时胜方最多只能拿 5 点（零和封顶）
-    loser.prestige = 105
+    # 败方即使有额外 PVP 声望，战败也不再扣除声望；胜方正常满额获得声望
+    loser.prestige = 150
     loser.prestige_silver_spent = 100 * 1000
     loser.save(update_fields=["prestige", "prestige_silver_spent"])
 
@@ -716,13 +719,26 @@ def test_residual_pvp_prestige_caps_winner_gain_to_actual_loser_loss(django_user
         run,
         is_attacker_victory=True,
         allow_winner_gain=True,
-        allow_loser_loss=True,
-        cap_winner_gain_to_loser_loss=True,
     )
     winner.refresh_from_db()
     loser.refresh_from_db()
-    assert winner.prestige == 505
-    assert loser.prestige == 100
+    assert winner.prestige == 500 + PVPConstants.RAID_ATTACKER_WIN_PRESTIGE
+    assert loser.prestige == 150
+    assert run.attacker_prestige_change == PVPConstants.RAID_ATTACKER_WIN_PRESTIGE
+    assert run.defender_prestige_change == 0
+
+    # 被反互刷上限拦截时（allow_winner_gain=False），双方声望均无变化
+    combat_battle._apply_prestige_changes(
+        run,
+        is_attacker_victory=True,
+        allow_winner_gain=False,
+    )
+    winner.refresh_from_db()
+    loser.refresh_from_db()
+    assert winner.prestige == 500 + PVPConstants.RAID_ATTACKER_WIN_PRESTIGE
+    assert loser.prestige == 150
+    assert run.attacker_prestige_change == 0
+    assert run.defender_prestige_change == 0
 
 
 def test_refresh_raid_runs_preserves_custom_now_func(django_user_model):

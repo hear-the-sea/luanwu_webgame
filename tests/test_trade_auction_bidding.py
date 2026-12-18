@@ -107,7 +107,7 @@ def test_place_bid_requires_auction_prestige(django_user_model):
         prestige=AUCTION_MIN_PRESTIGE - 1,
         prestige_silver_spent=(AUCTION_MIN_PRESTIGE - 1) * 1000,
     )
-    with pytest.raises(TradeValidationError, match="消费声望达到 2000"):
+    with pytest.raises(TradeValidationError, match="声望达到 2000"):
         auction_service.place_bid(manor, slot.id, 5)
     assert not AuctionBid.objects.filter(slot=slot, manor=manor).exists()
 
@@ -472,7 +472,7 @@ def test_place_bid_prechecks_access_outside_atomic_and_rechecks_locked_manor(dja
     assert events[0] == ("require_auction_access", False)
     assert events[1] == ("_load_locked_slot", True)
 
-    # 2) 还原默认 require_auction_access，模拟事务预检通过后、锁定 Manor 前消费声望并发下降，锁内复检须拦截
+    # 2) 还原默认 require_auction_access，模拟事务预检通过后、锁定 Manor 前声望并发下降，锁内复检须拦截
     monkeypatch.setattr(bidding, "require_auction_access", orig_require_access)
 
     def _drop_prestige_after_slot_lock(target_slot_id):
@@ -482,7 +482,7 @@ def test_place_bid_prechecks_access_outside_atomic_and_rechecks_locked_manor(dja
 
     monkeypatch.setattr(bidding, "_load_locked_slot", _drop_prestige_after_slot_lock)
 
-    with pytest.raises(TradeValidationError, match="消费声望达到 2000"):
+    with pytest.raises(TradeValidationError, match="声望达到 2000"):
         auction_service.place_bid(manor, slot.id, 6)
 
     assert AuctionBid.objects.filter(slot=slot, manor=manor, status=AuctionBid.Status.ACTIVE).count() == 1

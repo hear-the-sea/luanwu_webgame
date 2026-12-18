@@ -39,6 +39,7 @@ def test_static_config_matches_immutable_approved_snapshot():
     qiannv_361 = importlib.import_module("gameplay.migrations.0361_qiannv_chixiajian_archetype_tuning")
     jiguanniu_370 = importlib.import_module("gameplay.migrations.0370_jiufeng_jiguanniu_device_and_blueprint")
     literary_rebalance_382 = importlib.import_module("gameplay.migrations.0382_rebalance_literary_equipment")
+    mythic_devices_385 = importlib.import_module("gameplay.migrations.0385_mythic_devices_and_blueprints")
     feature_equipment = {
         key: item["effect_payload"]
         for migration in (chiyou, zhaoyun)
@@ -77,7 +78,8 @@ def test_static_config_matches_immutable_approved_snapshot():
     expected.update(jiguanniu_370.EQUIPMENT_PAYLOADS)
     for key, new_stats in literary_rebalance_382.EQUIPMENT_STAT_UPDATES.items():
         expected[key] = literary_rebalance_382.merge_stat_payload(expected[key], new_stats)
-    assert len(equipment) == 285
+    expected.update(mythic_devices_385.EQUIPMENT_PAYLOADS)
+    assert len(equipment) == 295
     assert equipment == expected
 
 

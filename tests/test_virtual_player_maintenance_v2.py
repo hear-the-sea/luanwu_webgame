@@ -1479,6 +1479,16 @@ def _isolate_training_candidates(monkeypatch) -> None:
     )
     monkeypatch.setattr(
         maintenance,
+        "build_inventory_acquisition_candidates",
+        lambda **_kwargs: ((), {}),
+    )
+    monkeypatch.setattr(
+        maintenance,
+        "build_virtual_inventory_batch_candidate",
+        lambda **_kwargs: (None, None),
+    )
+    monkeypatch.setattr(
+        maintenance,
         "_building_upgrade_quotes",
         lambda **_kwargs: (),
     )
@@ -1510,6 +1520,12 @@ def _isolate_upgrade_candidates(monkeypatch, *, keep: str) -> None:
         "build_inventory_acquisition_candidates",
         lambda **_kwargs: ((), {}),
     )
+    if keep != "inventory":
+        monkeypatch.setattr(
+            maintenance,
+            "build_virtual_inventory_batch_candidate",
+            lambda **_kwargs: (None, None),
+        )
     monkeypatch.setattr(
         maintenance,
         "build_equipment_equip_candidates",
@@ -1554,6 +1570,11 @@ def _isolate_equipment_candidates(monkeypatch) -> None:
         maintenance,
         "build_inventory_acquisition_candidates",
         lambda **_kwargs: ((), {}),
+    )
+    monkeypatch.setattr(
+        maintenance,
+        "build_virtual_inventory_batch_candidate",
+        lambda **_kwargs: (None, None),
     )
     monkeypatch.setattr(
         maintenance,
@@ -4383,14 +4404,10 @@ def test_v2_domain_failure_rolls_back_training_and_cycle_metadata(
         next_recruitment_at=FIXED_NOW + timedelta(days=1),
     )
     _set_large_resource_capacity(active_v2_profile)
-    # This scenario exercises the training rollback path.  Keep equipment
-    # candidates out of the deterministic plan so a higher-utility gear swap
+    # This scenario exercises the training rollback path.  Isolate unrelated
+    # candidates so equipment, building, tech, or virtual inventory grants
     # cannot change which action is under test.
-    monkeypatch.setattr(
-        maintenance,
-        "build_virtual_equipment_candidates",
-        lambda **kwargs: ((), {}),
-    )
+    _isolate_training_candidates(monkeypatch)
     plan = _scheduled_plan(active_v2_profile)
     assert plan.action_kind == "training"
     assert plan.target_id is not None

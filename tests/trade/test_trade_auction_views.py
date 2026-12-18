@@ -132,4 +132,4 @@ def test_auction_bid_view_rejects_low_prestige(client, django_user_model):
 
     assert response.status_code == 302
     assert response["Location"].endswith("?tab=auction")
-    assert any("消费声望达到 2000" in message.message for message in get_messages(response.wsgi_request))
+    assert any("声望达到 2000" in message.message for message in get_messages(response.wsgi_request))

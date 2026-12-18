@@ -194,6 +194,16 @@ class TestShopItemsValidation:
         result = validate_shop_items(data)
         assert_has_error(result, substring="expected bool")
 
+    def test_valid_daily_limit(self):
+        data = {"items": [{"item_key": "recruitment_speedup_card", "buy_price": 100000, "daily_limit": 3}]}
+        assert_valid(validate_shop_items(data, item_keys={"recruitment_speedup_card"}))
+
+    @pytest.mark.parametrize("bad_limit", [0, -1, True, "3", 1.5])
+    def test_invalid_daily_limit(self, bad_limit):
+        data = {"items": [{"item_key": "recruitment_speedup_card", "daily_limit": bad_limit}]}
+        result = validate_shop_items(data, item_keys={"recruitment_speedup_card"})
+        assert_has_error(result, substring="daily_limit")
+
 
 class TestLuanwuShopValidation:
     def test_valid_entries(self):

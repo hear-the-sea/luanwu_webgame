@@ -12,6 +12,7 @@ from trade.models import (
     GoldBarExchangeLog,
     MarketListing,
     MarketTransaction,
+    ShopDailyPurchase,
     ShopPurchaseLog,
     ShopSellLog,
     ShopStock,
@@ -19,6 +20,7 @@ from trade.models import (
 
 apply_common_field_labels(
     ShopStock,
+    ShopDailyPurchase,
     ShopPurchaseLog,
     ShopSellLog,
     GoldBarExchangeLog,
@@ -36,6 +38,17 @@ apply_common_field_labels(
 class ShopStockAdmin(admin.ModelAdmin):
     list_display = ("item_key", "current_stock", "last_refresh")
     search_fields = ("item_key",)
+
+
+@admin.register(ShopDailyPurchase)
+class ShopDailyPurchaseAdmin(admin.ModelAdmin):
+    list_display = ("manor", "item_key", "purchase_date", "purchased_quantity", "updated_at")
+    list_filter = ("purchase_date",)
+    list_select_related = ("manor__user",)
+    raw_id_fields = ("manor",)
+    search_fields = ("manor__user__username", "item_key")
+    date_hierarchy = "purchase_date"
+    show_full_result_count = False
 
 
 @admin.register(ShopPurchaseLog)

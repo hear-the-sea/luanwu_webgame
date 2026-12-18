@@ -48,7 +48,7 @@ from .ladder_rules import (
 
 logger = logging.getLogger(__name__)
 
-LADDER_TIER_CACHE_KEY_TEMPLATE = "arena_ladder:manor_tier:v2:{manor_id}"
+LADDER_TIER_CACHE_KEY_TEMPLATE = "arena_ladder:manor_tier:v3:{manor_id}"
 LADDER_TIER_CACHE_TTL = 300
 
 

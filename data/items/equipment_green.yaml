@@ -1050,6 +1050,48 @@ items:
           attack_pct: 0.005
       required_level: 20
 
+  - key: equip_jiguanquan
+    name: 机关犬
+    description: 乡间巧匠仿猎犬所制的守院机关，以松木为骨、铁簧为颚，扑咬撕扯间已有悍将之气。
+    effect_type: equip_device
+    category: equipment
+    subcategory: equip_device
+    rarity: green
+    tradeable: true
+    price: 2000
+    storage_space: 75
+    image: equip_jiguanquan.png
+    effect_payload:
+      hp: 210
+      defense: 4
+      force: 9
+      agility: 6
+      troop_stat_bonus:
+        dao:
+          attack_pct: 0.005
+      required_level: 12
+
+  - key: equip_mujiaxi
+    name: 木甲犀
+    description: 以厚实硬木与铆铁片拼装的战犀机关，步履虽缓却坚不可摧，最擅顶住冲阵锋芒。
+    effect_type: equip_device
+    category: equipment
+    subcategory: equip_device
+    rarity: green
+    tradeable: true
+    price: 2000
+    storage_space: 75
+    image: equip_mujiaxi.png
+    effect_payload:
+      hp: 280
+      defense: 7
+      intellect: 9
+      agility: 4
+      troop_stat_bonus:
+        qiang:
+          defense_pct: 0.005
+      required_level: 18
+
   - key: equip_dawanma
     name: 大宛马
     description: 西域大宛进贡的名种骏马，腿长颈秀、耐力惊人，虽还没到日行千里的汗血之境，跑起长途已罕有敌手。
