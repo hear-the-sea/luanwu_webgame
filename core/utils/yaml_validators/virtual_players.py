@@ -2462,4 +2462,73 @@ def validate_virtual_player_raids(data: Any) -> ValidationResult:
             if jmin > jmax:
                 result.add(file, "prisoner_execution.jitter_minutes_max", "must be >= jitter_minutes_min")
 
+    if "personalities" in data:
+        personalities = data.get("personalities")
+        allowed_personalities = {"dojo", "rich", "guard"}
+        allowed_modes = {"scout_then_raid", "direct_raid", "scout_only"}
+        if not isinstance(personalities, dict) or not personalities:
+            result.add(file, "personalities", "expected a non-empty personality mapping")
+        else:
+            total_p_weight = 0.0
+            missing = sorted(allowed_personalities - set(personalities))
+            if missing:
+                result.add(file, "personalities", f"missing personalities: {missing}")
+            for p_key, p_cfg in personalities.items():
+                p_path = f"personalities.{p_key}"
+                if p_key not in allowed_personalities:
+                    result.add(file, p_path, f"unknown personality; expected one of {sorted(allowed_personalities)}")
+                    continue
+                if not isinstance(p_cfg, dict):
+                    result.add(file, p_path, "expected a mapping")
+                    continue
+                label = p_cfg.get("label")
+                if label is not None and (not isinstance(label, str) or not label.strip()):
+                    result.add(file, f"{p_path}.label", "expected a non-empty string")
+                p_weight = p_cfg.get("weight")
+                if not _is_finite_number(p_weight) or not (0.0 <= float(p_weight) <= 100.0):
+                    result.add(file, f"{p_path}.weight", "expected finite number in [0.0, 100.0]")
+                else:
+                    total_p_weight += float(p_weight)
+                for field_name, lo_bound, hi_bound in (
+                    ("trigger_probability_multiplier", 0.0, 3.0),
+                    ("delay_multiplier", 0.25, 3.0),
+                    ("cooldown_multiplier", 0.5, 3.0),
+                    ("target_power_ratio", 0.5, 2.5),
+                    ("attack_willingness", 0.1, 3.0),
+                    ("win_rate_target_bias", -0.25, 0.25),
+                    ("target_wealth_affinity", 0.0, 2.0),
+                    ("min_resource_reserve_ratio", 0.0, 1.0),
+                ):
+                    raw_num = p_cfg.get(field_name)
+                    if not _is_finite_number(raw_num) or not (lo_bound <= float(raw_num) <= hi_bound):
+                        result.add(
+                            file,
+                            f"{p_path}.{field_name}",
+                            f"expected finite number in [{lo_bound}, {hi_bound}]",
+                        )
+                max_troop = p_cfg.get("max_troop_ratio")
+                if not _is_finite_number(max_troop) or not (0.05 <= float(max_troop) <= 1.0):
+                    result.add(file, f"{p_path}.max_troop_ratio", "expected finite number in [0.05, 1.0]")
+                b_mult = p_cfg.get("scout_behavior_multipliers")
+                if not isinstance(b_mult, dict) or not b_mult:
+                    result.add(file, f"{p_path}.scout_behavior_multipliers", "expected a non-empty mapping")
+                else:
+                    b_total = 0.0
+                    for mode, val in b_mult.items():
+                        if mode not in allowed_modes:
+                            result.add(file, f"{p_path}.scout_behavior_multipliers.{mode}", "unknown behavior mode")
+                            continue
+                        if not _is_finite_number(val) or not (0.0 <= float(val) <= 5.0):
+                            result.add(
+                                file,
+                                f"{p_path}.scout_behavior_multipliers.{mode}",
+                                "expected finite number in [0.0, 5.0]",
+                            )
+                        else:
+                            b_total += float(val)
+                    if not math.isfinite(b_total) or b_total <= 0.0:
+                        result.add(file, f"{p_path}.scout_behavior_multipliers", "requires positive total multiplier")
+            if not math.isfinite(total_p_weight) or total_p_weight <= 0.0:
+                result.add(file, "personalities", "requires positive total weight")
+
     return result

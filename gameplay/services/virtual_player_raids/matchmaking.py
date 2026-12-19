@@ -33,6 +33,15 @@ from guests.query_utils import guest_template_rarity_rank_case
 from guests.services.status import active_raid_guest_ids
 
 from .config import VirtualPlayerRaidConfig, load_virtual_player_raid_config
+from .personalities import (
+    NEUTRAL_PERSONALITY,
+    VirtualPlayerPersonalityConfig,
+    compute_manor_resource_fill_ratio,
+    effective_target_win_rate,
+    effective_troop_ratio_steps,
+    personality_matchmaking_distance_adjustment,
+    resolve_bot_personality,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -48,6 +57,7 @@ class BotRaidMatch:
     troop_loadout: dict[str, int]
     estimated_win_rate: float | None
     is_empty_garrison_fallback: bool = False
+    personality: str = ""
 
 
 @dataclass(slots=True)
@@ -425,27 +435,31 @@ def _evaluate_candidate_configurations(
     config: VirtualPlayerRaidConfig,
     rng: random.Random,
     is_empty_garrison_fallback: bool,
+    personality: VirtualPlayerPersonalityConfig = NEUTRAL_PERSONALITY,
 ) -> tuple[BotRaidMatch | None, bool]:
     """为单个候选虚拟玩家试算兵力档位（必要时小幅缩编门客人数），寻找 45%~65% 挑战区间。"""
     mm = config.matchmaking
-    target_mid = (mm.target_win_rate_min + mm.target_win_rate_max) / 2.0
+    desired_win_rate = effective_target_win_rate(mm.target_win_rate_min, mm.target_win_rate_max, personality)
     best_match: BotRaidMatch | None = None
     best_distance = float("inf")
+    hit_sweet_spot = False
+    sweet_spot_tolerance = 0.05
 
+    fallback_steps: tuple[float, ...] = ()
     if cand.combat_troops:
-        steps = list(mm.troop_ratio_steps)
         if is_empty_garrison_fallback and not defender_city_defenses:
-            cap = float(mm.empty_garrison_troop_ratio)
-            capped_steps = [ratio for ratio in steps if ratio <= cap]
-            if not capped_steps or abs(capped_steps[0] - cap) > 1e-9:
-                capped_steps.insert(0, cap)
-            steps = capped_steps
+            cap = min(float(mm.empty_garrison_troop_ratio), float(personality.max_troop_ratio))
+            steps_tuple, _ = effective_troop_ratio_steps(mm.troop_ratio_steps, cap)
+            steps = list(steps_tuple)
+        else:
+            steps_tuple, fallback_steps = effective_troop_ratio_steps(mm.troop_ratio_steps, personality.max_troop_ratio)
+            steps = list(steps_tuple)
     else:
         steps = [1.0]
     seen_configs: set[tuple[tuple[int, ...], tuple[tuple[str, int], ...]]] = set()
 
     def _probe(squad: list[Guest], ratio: float, tag: int) -> float | None:
-        nonlocal best_match, best_distance
+        nonlocal best_match, best_distance, hit_sweet_spot
         loadout = _scale_loadout_for_squad(
             cand.combat_troops,
             squad,
@@ -470,20 +484,25 @@ def _evaluate_candidate_configurations(
             seed_base=seed_base,
         )
         if mm.min_acceptable_win_rate <= win_rate <= mm.max_acceptable_win_rate:
+            in_sweet_spot = mm.target_win_rate_min <= win_rate <= mm.target_win_rate_max
             match = BotRaidMatch(
                 attacker_manor=cand.manor,
                 guest_ids=tuple(guest.pk for guest in squad),
                 troop_loadout=loadout,
                 estimated_win_rate=round(win_rate, 4),
                 is_empty_garrison_fallback=is_empty_garrison_fallback,
+                personality=personality.key,
             )
-            dist = abs(win_rate - target_mid)
-            if dist < best_distance:
+            dist = abs(win_rate - desired_win_rate)
+            if (in_sweet_spot and not hit_sweet_spot) or (in_sweet_spot == hit_sweet_spot and dist < best_distance):
                 best_distance = dist
                 best_match = match
+                if in_sweet_spot:
+                    hit_sweet_spot = True
         return win_rate
 
     lowest_win_rate: float | None = None
+    first_win_rate: float | None = None
     for step_idx, ratio in enumerate(steps):
         try:
             win_rate = _probe(cand.guests, ratio, step_idx)
@@ -494,19 +513,43 @@ def _evaluate_candidate_configurations(
                 target_manor.pk,
                 exc_info=True,
             )
-            return best_match, False
+            return best_match, hit_sweet_spot
         if win_rate is None:
             continue
+        if first_win_rate is None:
+            first_win_rate = win_rate
         lowest_win_rate = win_rate
         if mm.target_win_rate_min <= win_rate <= mm.target_win_rate_max:
-            return best_match, True
-        # 满兵力档位下已经低于底线，降兵力只会更弱，直接跳过该候选人。
+            if abs(win_rate - desired_win_rate) <= sweet_spot_tolerance or win_rate <= desired_win_rate:
+                return best_match, True
+        # 满兵力档位下已经低于底线，降兵力只会更弱，直接结束主档位试算。
         if step_idx == 0 and win_rate < mm.min_acceptable_win_rate:
-            return best_match, False
+            break
+
+    if hit_sweet_spot:
+        return best_match, True
+
+    # 守备留兵上限导致连底线都达不到时，才回退尝试更高兵力档位（空城无城防场景绝不突破上限）。
+    if (
+        best_match is None
+        and fallback_steps
+        and first_win_rate is not None
+        and first_win_rate < mm.min_acceptable_win_rate
+    ):
+        for fb_idx, fb_ratio in enumerate(fallback_steps, start=len(steps) + 1):
+            try:
+                win_rate = _probe(cand.guests, fb_ratio, fb_idx)
+            except Exception:
+                return best_match, False
+            if win_rate is None:
+                continue
+            lowest_win_rate = min(lowest_win_rate, win_rate) if lowest_win_rate is not None else win_rate
+            if mm.target_win_rate_min <= win_rate <= mm.target_win_rate_max:
+                return best_match, True
 
     # 若降到常规最低兵力仍过强（例如玩家把护院都存在钱庄），继续下探极低兵力/纯门客档位。
     if lowest_win_rate is not None and lowest_win_rate > mm.max_acceptable_win_rate and cand.combat_troops:
-        for extra_idx, extra_ratio in enumerate((0.10, 0.0), start=len(steps) + 1):
+        for extra_idx, extra_ratio in enumerate((0.10, 0.0), start=len(steps) + len(fallback_steps) + 2):
             try:
                 win_rate = _probe(cand.guests, extra_ratio, extra_idx)
             except Exception:
@@ -521,7 +564,7 @@ def _evaluate_candidate_configurations(
     if lowest_win_rate is not None and lowest_win_rate > mm.max_acceptable_win_rate and len(cand.guests) > 1:
         sub_sizes = [size for size in (len(cand.guests) - 1, max(1, len(cand.guests) - 2)) if size < len(cand.guests)]
         seen_sizes: set[int] = set()
-        tag_offset = len(steps) + 5
+        tag_offset = len(steps) + len(fallback_steps) + 6
         for size in sub_sizes:
             if size in seen_sizes:
                 continue
@@ -536,7 +579,7 @@ def _evaluate_candidate_configurations(
                 if win_rate is not None and mm.target_win_rate_min <= win_rate <= mm.target_win_rate_max:
                     return best_match, True
 
-    return best_match, False
+    return best_match, hit_sweet_spot
 
 
 def select_bot_raid_match(
@@ -598,6 +641,10 @@ def select_bot_raid_match(
     prefer_victim = bool(preferred_bot_manor_id) and (
         strict_preferred_only or resolved_rng.random() < resolved_config.victim_retaliation_chance
     )
+    target_fill_ratio = compute_manor_resource_fill_ratio(target_manor)
+    personality_by_id = {
+        cand.manor.pk: resolve_bot_personality(cand.manor.pk, resolved_config.personalities) for cand in candidates
+    }
     # 轻微随机扰动候选排序，避免长期反复挑中同一个虚拟玩家穿帮。
     jitter_by_id = {
         cand.manor.pk: 1.0 + resolved_rng.uniform(-_CANDIDATE_SORT_JITTER_SPAN, _CANDIDATE_SORT_JITTER_SPAN)
@@ -608,18 +655,26 @@ def select_bot_raid_match(
         victim_rank = 0 if (prefer_victim and cand.manor.pk == preferred_bot_manor_id) else 1
         archetype_rank = 0 if cand.profile.archetype in preferred_archetypes else 1
         region_rank = 0 if cand.manor.region == target_manor.region else 1
-        ratio = max(1.0, cand.deployable_power * jitter_by_id[cand.manor.pk]) / (defender_effective_power * 1.15)
+        personality = personality_by_id[cand.manor.pk]
+        ratio = max(1.0, cand.deployable_power * jitter_by_id[cand.manor.pk]) / (
+            defender_effective_power * personality.target_power_ratio
+        )
         distance = abs(math.log(max(0.05, ratio)))
+        distance += personality_matchmaking_distance_adjustment(
+            personality,
+            target_fill_ratio=target_fill_ratio,
+            bot_fill_ratio=compute_manor_resource_fill_ratio(cand.manor),
+        )
         return (victim_rank, archetype_rank, region_rank, distance, cand.manor.pk)
 
     candidates.sort(key=_candidate_sort_key)
     shortlist = candidates[: mm.max_candidates_to_simulate]
 
-    target_mid = (mm.target_win_rate_min + mm.target_win_rate_max) / 2.0
     best_match: BotRaidMatch | None = None
     best_distance = float("inf")
 
     for cand_idx, cand in enumerate(shortlist):
+        personality = personality_by_id[cand.manor.pk]
         cand_match, hit_sweet_spot = _evaluate_candidate_configurations(
             cand,
             cand_idx=cand_idx,
@@ -631,13 +686,15 @@ def select_bot_raid_match(
             config=resolved_config,
             rng=resolved_rng,
             is_empty_garrison_fallback=is_empty_garrison_fallback,
+            personality=personality,
         )
         if cand_match is None:
             continue
         if hit_sweet_spot:
             return cand_match
         if cand_match.estimated_win_rate is not None:
-            dist = abs(cand_match.estimated_win_rate - target_mid)
+            desired_win_rate = effective_target_win_rate(mm.target_win_rate_min, mm.target_win_rate_max, personality)
+            dist = abs(cand_match.estimated_win_rate - desired_win_rate)
             if dist < best_distance:
                 best_distance = dist
                 best_match = cand_match

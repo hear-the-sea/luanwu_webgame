@@ -12,6 +12,8 @@ from django.conf import settings
 
 from core.utils.yaml_loader import load_yaml_data
 
+from .personalities import DEFAULT_PERSONALITIES, PERSONALITY_KEYS, VirtualPlayerPersonalityConfig
+
 logger = logging.getLogger(__name__)
 
 DEFAULT_CONFIG_PATH = Path(settings.BASE_DIR) / "data" / "virtual_player_raids.yaml"
@@ -71,6 +73,7 @@ class VirtualPlayerRaidConfig:
     preferred_archetypes: tuple[str, ...] = ("dojo", "balanced", "guard")
     matchmaking: VirtualPlayerRaidMatchmakingConfig = VirtualPlayerRaidMatchmakingConfig()
     prisoner_execution: VirtualPlayerPrisonerExecutionConfig = VirtualPlayerPrisonerExecutionConfig()
+    personalities: tuple[VirtualPlayerPersonalityConfig, ...] = DEFAULT_PERSONALITIES
     execution_batch_size: int = 20
 
     def trigger_probability_for_score(self, score: float) -> float:
@@ -157,6 +160,83 @@ def _parse_preferred_archetypes(raw: Any, default: tuple[str, ...]) -> tuple[str
         return default
     parsed = tuple(str(item).strip() for item in raw if str(item).strip() in VALID_ARCHETYPES)
     return parsed or default
+
+
+def _parse_behavior_multipliers(raw: Any, default: tuple[tuple[str, float], ...]) -> tuple[tuple[str, float], ...]:
+    if not isinstance(raw, dict) or not raw:
+        return default
+    defaults_map = dict(default)
+    parsed: list[tuple[str, float]] = []
+    for mode in VALID_BEHAVIOR_MODES:
+        raw_val = raw.get(mode, defaults_map.get(mode, 1.0))
+        parsed.append((mode, _coerce_float(raw_val, defaults_map.get(mode, 1.0), minimum=0.0, maximum=5.0)))
+    if sum(weight for _mode, weight in parsed) <= 0.0:
+        return default
+    return tuple(parsed)
+
+
+def _parse_personalities(
+    raw: Any,
+    default: tuple[VirtualPlayerPersonalityConfig, ...],
+) -> tuple[VirtualPlayerPersonalityConfig, ...]:
+    if not isinstance(raw, dict) or not raw:
+        return default
+    defaults_by_key = {item.key: item for item in default}
+    parsed: list[VirtualPlayerPersonalityConfig] = []
+    for key in PERSONALITY_KEYS:
+        entry = raw.get(key)
+        base = defaults_by_key[key]
+        if not isinstance(entry, dict):
+            parsed.append(base)
+            continue
+        raw_label = entry.get("label")
+        label = str(raw_label).strip() if isinstance(raw_label, str) and str(raw_label).strip() else base.label
+        parsed.append(
+            VirtualPlayerPersonalityConfig(
+                key=key,
+                label=label,
+                weight=_coerce_float(entry.get("weight"), base.weight, minimum=0.0, maximum=100.0),
+                trigger_probability_multiplier=_coerce_float(
+                    entry.get("trigger_probability_multiplier"),
+                    base.trigger_probability_multiplier,
+                    minimum=0.0,
+                    maximum=3.0,
+                ),
+                delay_multiplier=_coerce_float(
+                    entry.get("delay_multiplier"), base.delay_multiplier, minimum=0.25, maximum=3.0
+                ),
+                cooldown_multiplier=_coerce_float(
+                    entry.get("cooldown_multiplier"), base.cooldown_multiplier, minimum=0.5, maximum=3.0
+                ),
+                scout_behavior_multipliers=_parse_behavior_multipliers(
+                    entry.get("scout_behavior_multipliers"), base.scout_behavior_multipliers
+                ),
+                target_power_ratio=_coerce_float(
+                    entry.get("target_power_ratio"), base.target_power_ratio, minimum=0.5, maximum=2.5
+                ),
+                attack_willingness=_coerce_float(
+                    entry.get("attack_willingness"), base.attack_willingness, minimum=0.1, maximum=3.0
+                ),
+                win_rate_target_bias=_coerce_float(
+                    entry.get("win_rate_target_bias"), base.win_rate_target_bias, minimum=-0.25, maximum=0.25
+                ),
+                max_troop_ratio=_coerce_float(
+                    entry.get("max_troop_ratio"), base.max_troop_ratio, minimum=0.05, maximum=1.0
+                ),
+                target_wealth_affinity=_coerce_float(
+                    entry.get("target_wealth_affinity"), base.target_wealth_affinity, minimum=0.0, maximum=2.0
+                ),
+                min_resource_reserve_ratio=_coerce_float(
+                    entry.get("min_resource_reserve_ratio"),
+                    base.min_resource_reserve_ratio,
+                    minimum=0.0,
+                    maximum=1.0,
+                ),
+            )
+        )
+    if sum(item.weight for item in parsed) <= 0.0:
+        return default
+    return tuple(parsed)
 
 
 def parse_virtual_player_raid_config(raw: Any) -> VirtualPlayerRaidConfig:
@@ -273,6 +353,7 @@ def parse_virtual_player_raid_config(raw: Any) -> VirtualPlayerRaidConfig:
         ),
         matchmaking=matchmaking,
         prisoner_execution=prisoner_execution,
+        personalities=_parse_personalities(raw.get("personalities"), defaults.personalities),
         execution_batch_size=_coerce_int(raw.get("execution_batch_size"), defaults.execution_batch_size, minimum=1),
     )
 

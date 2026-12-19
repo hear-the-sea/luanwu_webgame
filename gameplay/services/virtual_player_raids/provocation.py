@@ -19,6 +19,12 @@ from gameplay.services.expedition_limits import ACTIVE_RAID_STATUSES
 from gameplay.services.virtual_player_core.selectors import is_bot_manor_id
 
 from .config import VirtualPlayerRaidConfig, load_virtual_player_raid_config
+from .personalities import (
+    effective_behavior_weights,
+    effective_trigger_probability,
+    resolve_bot_personality,
+    scaled_delay_bounds,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -155,17 +161,22 @@ def evaluate_virtual_player_retaliation_for_raid(
             return None
 
         score = calculate_provocation_score(target_manor, now=current_time, config=resolved_config)
-        probability = resolved_config.trigger_probability_for_score(score)
+        base_probability = resolved_config.trigger_probability_for_score(score)
+        personality = resolve_bot_personality(run.defender_id, resolved_config.personalities)
+        probability = effective_trigger_probability(base_probability, personality)
         if probability <= 0.0:
             return None
         if resolved_rng.random() >= probability:
             return None
 
-        delay_minutes = resolved_rng.randint(
+        delay_min, delay_max = scaled_delay_bounds(
             resolved_config.delay_minutes_min,
             resolved_config.delay_minutes_max,
+            personality,
         )
-        behavior_mode = _choose_weighted_mode(resolved_config.scout_behavior_weights, resolved_rng)
+        delay_minutes = resolved_rng.randint(delay_min, delay_max)
+        behavior_weights = effective_behavior_weights(resolved_config.scout_behavior_weights, personality)
+        behavior_mode = _choose_weighted_mode(behavior_weights, resolved_rng)
         plan = BotRetaliationPlan.objects.create(
             target_manor=target_manor,
             trigger_raid_run=run,
@@ -175,9 +186,10 @@ def evaluate_virtual_player_retaliation_for_raid(
             scheduled_action_at=current_time + timedelta(minutes=delay_minutes),
         )
         logger.info(
-            "Scheduled virtual player retaliation plan: plan_id=%s target=%s mode=%s score=%.2f delay_min=%d",
+            "Scheduled virtual player retaliation plan: plan_id=%s target=%s victim_personality=%s mode=%s score=%.2f delay_min=%d",
             plan.pk,
             target_manor.pk,
+            personality.key,
             behavior_mode,
             score,
             delay_minutes,

@@ -28,6 +28,7 @@ from gameplay.services.virtual_player_core.selectors import is_bot_manor_id
 
 from .config import VirtualPlayerRaidConfig, load_virtual_player_raid_config
 from .matchmaking import BotRaidMatch, select_bot_raid_match
+from .personalities import resolve_bot_personality, scaled_cooldown_bounds, scaled_delay_bounds
 
 logger = logging.getLogger(__name__)
 
@@ -41,13 +42,37 @@ MAX_PLAN_EXECUTION_RETRIES = 3
 SYNC_COMPLETED_BATCH_LIMIT = 200
 
 
-def _roll_full_cooldown(now: datetime, config: VirtualPlayerRaidConfig, rng: random.Random) -> datetime:
-    hours = rng.randint(config.cooldown_hours_min, config.cooldown_hours_max)
+def _roll_full_cooldown(
+    now: datetime,
+    config: VirtualPlayerRaidConfig,
+    rng: random.Random,
+    *,
+    attacker_manor_id: int | None = None,
+) -> datetime:
+    personality = resolve_bot_personality(attacker_manor_id, config.personalities)
+    min_hours, max_hours = scaled_cooldown_bounds(
+        config.cooldown_hours_min,
+        config.cooldown_hours_max,
+        personality,
+    )
+    hours = rng.randint(min_hours, max_hours)
     return now + timedelta(hours=hours)
 
 
-def _roll_short_cooldown(now: datetime, config: VirtualPlayerRaidConfig, rng: random.Random) -> datetime:
-    hours = rng.randint(config.scout_only_cooldown_hours_min, config.scout_only_cooldown_hours_max)
+def _roll_short_cooldown(
+    now: datetime,
+    config: VirtualPlayerRaidConfig,
+    rng: random.Random,
+    *,
+    attacker_manor_id: int | None = None,
+) -> datetime:
+    personality = resolve_bot_personality(attacker_manor_id, config.personalities)
+    min_hours, max_hours = scaled_cooldown_bounds(
+        config.scout_only_cooldown_hours_min,
+        config.scout_only_cooldown_hours_max,
+        personality,
+    )
+    hours = rng.randint(min_hours, max_hours)
     return now + timedelta(hours=hours)
 
 
@@ -127,7 +152,7 @@ def _bind_dispatched_raid_to_plan(
     plan.raid_run = run
     if estimated_win_rate is not None:
         plan.estimated_win_rate = estimated_win_rate
-    plan.cooldown_until = _roll_full_cooldown(now, config, rng)
+    plan.cooldown_until = _roll_full_cooldown(now, config, rng, attacker_manor_id=attacker_manor.pk)
     plan.cancel_reason = ""
     plan.save(
         update_fields=[
@@ -152,10 +177,13 @@ def _bind_dispatched_scout_to_plan(
     config: VirtualPlayerRaidConfig,
     rng: random.Random,
 ) -> None:
-    post_delay_minutes = rng.randint(
+    personality = resolve_bot_personality(attacker_manor.pk, config.personalities)
+    post_min, post_max = scaled_delay_bounds(
         config.post_scout_delay_minutes_min,
         config.post_scout_delay_minutes_max,
+        personality,
     )
+    post_delay_minutes = rng.randint(post_min, post_max)
     if scout_record.return_at is not None:
         scout_ready_at = scout_record.return_at
     elif scout_record.complete_at is not None:
@@ -296,9 +324,10 @@ def _launch_bot_raid_for_plan(
         rng=rng,
     )
     logger.info(
-        "Launched virtual player retaliation raid: plan_id=%s attacker=%s defender=%s run_id=%s win_rate=%s",
+        "Launched virtual player retaliation raid: plan_id=%s attacker=%s personality=%s defender=%s run_id=%s win_rate=%s",
         plan.pk,
         match.attacker_manor.pk,
+        match.personality or resolve_bot_personality(match.attacker_manor.pk, config.personalities).key,
         plan.target_manor_id,
         run.pk,
         match.estimated_win_rate,
@@ -385,9 +414,10 @@ def _process_scheduled_plan(
         rng=rng,
     )
     logger.info(
-        "Started virtual player retaliation scout: plan_id=%s attacker=%s defender=%s scout_id=%s mode=%s",
+        "Started virtual player retaliation scout: plan_id=%s attacker=%s personality=%s defender=%s scout_id=%s mode=%s",
         plan.pk,
         match.attacker_manor.pk,
+        match.personality or resolve_bot_personality(match.attacker_manor.pk, config.personalities).key,
         target_manor.pk,
         scout_record.pk,
         plan.behavior_mode,
@@ -423,7 +453,7 @@ def _process_scouting_plan(
     if plan.behavior_mode == BotRetaliationPlan.BehaviorMode.SCOUT_ONLY:
         plan.status = BotRetaliationPlan.Status.COMPLETED
         plan.cancel_reason = "scout_only_retreat"
-        plan.cooldown_until = _roll_short_cooldown(now, config, rng)
+        plan.cooldown_until = _roll_short_cooldown(now, config, rng, attacker_manor_id=plan.attacker_manor_id)
         plan.save(update_fields=["status", "cancel_reason", "cooldown_until", "updated_at"])
         return "completed"
 
@@ -445,7 +475,7 @@ def _process_scouting_plan(
     if action == "cancel":
         plan.status = BotRetaliationPlan.Status.CANCELLED
         plan.cancel_reason = f"{reason}_after_scout"
-        plan.cooldown_until = _roll_full_cooldown(now, config, rng)
+        plan.cooldown_until = _roll_full_cooldown(now, config, rng, attacker_manor_id=plan.attacker_manor_id)
         plan.save(update_fields=["status", "cancel_reason", "cooldown_until", "updated_at"])
         return "cancelled"
 
@@ -461,7 +491,7 @@ def _process_scouting_plan(
     if match is None:
         plan.status = BotRetaliationPlan.Status.COMPLETED
         plan.cancel_reason = "defender_too_strong_after_scout"
-        plan.cooldown_until = _roll_short_cooldown(now, config, rng)
+        plan.cooldown_until = _roll_short_cooldown(now, config, rng, attacker_manor_id=plan.attacker_manor_id)
         plan.save(update_fields=["status", "cancel_reason", "cooldown_until", "updated_at"])
         return "completed"
 

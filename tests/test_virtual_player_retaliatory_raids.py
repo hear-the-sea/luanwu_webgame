@@ -471,6 +471,11 @@ def test_scout_only_and_post_scout_peace_shield_abort(django_user_model, monkeyp
     monkeypatch.setattr("gameplay.services.raid.scout_followups.schedule_scout_completion", lambda *a, **k: None)
     monkeypatch.setattr("gameplay.services.raid.scout_followups.schedule_scout_return_completion", lambda *a, **k: None)
     monkeypatch.setattr("gameplay.services.raid.combat.runs._dispatch_raid_battle_task", lambda *a, **k: None)
+    # 固定沙盘胜率，避免移除死闪避 RNG 后 5 场镜像试算波动干扰状态机验证。
+    monkeypatch.setattr(
+        "gameplay.services.virtual_player_raids.matchmaking.simulate_matchup_win_rate",
+        lambda **_kwargs: 0.55,
+    )
 
     # 1. SCOUT_ONLY：侦察完后直接退却，不发兵。
     scout_only_plan = BotRetaliationPlan.objects.create(
@@ -757,7 +762,7 @@ def test_virtual_player_raid_celery_tasks_registered():
     assert "execute-due-virtual-player-prisoners" in settings.CELERY_BEAT_SCHEDULE
 
 
-def test_matchmaking_excludes_retired_abandoned_arena_reserve_and_injured_guests(django_user_model):
+def test_matchmaking_excludes_retired_abandoned_arena_reserve_and_injured_guests(django_user_model, monkeypatch):
     now = timezone.now()
     _scout_tpl, combat_tpl = _ensure_troop_templates()
     tpl = GuestTemplate.objects.create(
@@ -828,6 +833,11 @@ def test_matchmaking_excludes_retired_abandoned_arena_reserve_and_injured_guests
             empty_garrison_troop_ratio=0.50,
             empty_garrison_max_power_ratio=1.50,
         )
+    )
+    # 固定沙盘胜率，避免移除死闪避 RNG 后 5 场镜像试算波动干扰空城兵力上限验证。
+    monkeypatch.setattr(
+        "gameplay.services.virtual_player_raids.matchmaking.simulate_matchup_win_rate",
+        lambda **_kwargs: 0.55,
     )
     match = select_bot_raid_match(target, now=now, config=cfg, rng=random.Random(13))
     assert match is not None
