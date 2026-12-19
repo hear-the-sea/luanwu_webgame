@@ -5572,6 +5572,12 @@
 .tw-rn-occ-card.is-tier-4 { border-left-color: #9333ea; }
 .tw-rn-node-card.is-tier-5,
 .tw-rn-occ-card.is-tier-5 { border-left-color: #d97706; }
+.tw-rn-node-card.is-tier-6,
+.tw-rn-occ-card.is-tier-6 { border-left-color: #dc2626; }
+.tw-rn-node-card.is-tier-7,
+.tw-rn-occ-card.is-tier-7 { border-left-color: #be185d; }
+.tw-rn-node-card.is-tier-8,
+.tw-rn-occ-card.is-tier-8 { border-left-color: #991b1b; }
 
 .tw-rn-node-card.is-hermit {
   background: linear-gradient(135deg, rgba(254, 243, 199, 0.42) 0%, var(--bg-card) 55%);
@@ -5634,6 +5640,9 @@
 .tw-rn-tier-3 { background: #2563eb; }
 .tw-rn-tier-4 { background: #7c3aed; }
 .tw-rn-tier-5 { background: linear-gradient(135deg, #d97706 0%, #b45309 100%); }
+.tw-rn-tier-6 { background: linear-gradient(135deg, #ef4444 0%, #b91c1c 100%); }
+.tw-rn-tier-7 { background: linear-gradient(135deg, #db2777 0%, #9d174d 100%); }
+.tw-rn-tier-8 { background: linear-gradient(135deg, #b91c1c 0%, #d97706 100%); }
 
 .tw-rn-status-badge {
   display: inline-flex;

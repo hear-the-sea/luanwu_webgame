@@ -22,7 +22,7 @@ from gameplay.services.expedition_limits import (
 from gameplay.services.recruitment.queries import get_player_troops
 from guests.models import GuestStatus
 
-from .config import ResourceNodeConfig, get_resource_node_config
+from .config import VALID_TIERS, ResourceNodeConfig, get_resource_node_config
 from .yield_math import (
     build_initial_pool_from_hourly_yield,
     compute_resource_node_hold_seconds,
@@ -598,7 +598,7 @@ def list_resource_nodes(
     # 过滤掉已过期且无主的点（纯读过滤，绝不写库）
     qs = qs.exclude(status=MapResourceNode.Status.OPEN, expires_at__lte=current_time)
 
-    if tier in (1, 2, 3, 4, 5):
+    if tier in VALID_TIERS:
         qs = qs.filter(tier=tier)
     if status_filter == "open":
         qs = qs.filter(status=MapResourceNode.Status.OPEN)

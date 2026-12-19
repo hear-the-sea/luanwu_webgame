@@ -172,9 +172,9 @@ def test_validate_map_resource_nodes_and_forge_reforge_strict_field_checks():
     from core.utils.yaml_validators.rules import validate_map_resource_nodes
 
     bad_rn = {
-        "rules": {"protected_max_open_tier": 6},
+        "rules": {"protected_max_open_tier": 9},
         "spawning": {
-            "tier_limits": {t: {"min": 0, "max": 2} for t in range(1, 6)},
+            "tier_limits": {t: {"min": 0, "max": 2} for t in range(1, 9)},
         },
         "hermit": {
             "max_active_global": 0,
@@ -200,7 +200,7 @@ def test_validate_map_resource_nodes_and_forge_reforge_strict_field_checks():
                     {"level": -1, "guest_level": 0, "guest_bonus": -0.2, "levels": {"wolf": -1}} if t == 1 else {}
                 ),
             }
-            for t in range(1, 6)
+            for t in range(1, 9)
         },
         "templates": [
             {
@@ -212,7 +212,7 @@ def test_validate_map_resource_nodes_and_forge_reforge_strict_field_checks():
                     [{"key": "p1", "rate_per_hour": 1.0, "items": ["missing_item"]}] if t == 1 else []
                 ),
             }
-            for t in range(1, 6)
+            for t in range(1, 9)
         ],
     }
 

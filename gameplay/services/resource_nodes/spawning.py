@@ -24,6 +24,24 @@ ACTIVE_OCCUPATION_PROTECTED_STATUSES = (
     ResourceNodeOccupation.Status.OCCUPYING,
 )
 REGION_KEYS = tuple(key for key, _label in REGION_CHOICES)
+# 与 config/settings/celery_conf.py 中 sync-map-resource-nodes 的 crontab(hour=12, minute=0) 保持一致
+RESOURCE_NODE_DAILY_REFRESH_HOUR = 12
+RESOURCE_NODE_DAILY_REFRESH_MINUTE = 0
+_MIN_MANUAL_REFRESH_LIFETIME = timedelta(hours=1)
+
+
+def _compute_node_expires_at(
+    current_time: datetime,
+    *,
+    refresh_hour: int = RESOURCE_NODE_DAILY_REFRESH_HOUR,
+    refresh_minute: int = RESOURCE_NODE_DAILY_REFRESH_MINUTE,
+) -> datetime:
+    """对齐到下一个业务时区每日 12:00:00（距当前不足 1 小时则顺延至次日，消除跨天秒级漂移与短命点位）。"""
+    local_now = timezone.localtime(current_time)
+    candidate = local_now.replace(hour=refresh_hour, minute=refresh_minute, second=0, microsecond=0)
+    if candidate <= local_now or (candidate - local_now) < _MIN_MANUAL_REFRESH_LIFETIME:
+        candidate += timedelta(days=1)
+    return candidate
 
 
 def count_active_human_manors(*, now: datetime | None = None, active_days: int = 7) -> int:
@@ -39,7 +57,7 @@ def count_active_human_manors(*, now: datetime | None = None, active_days: int =
 
 
 def compute_target_tier_counts(active_humans: int, spawning_cfg: SpawningConfig) -> dict[int, int]:
-    """按强稀缺公式与最大余数法计算 1~5 级各自的目标点位数。"""
+    """按强稀缺公式与最大余数法计算 1~8 级各自的目标点位数。"""
     effective_humans = max(int(spawning_cfg.min_effective_humans), int(active_humans))
     raw_total = int(round(effective_humans * spawning_cfg.ratio + spawning_cfg.offset))
     target_total = max(int(spawning_cfg.min_total), min(int(spawning_cfg.max_total), raw_total))
@@ -246,7 +264,7 @@ def sync_map_resource_nodes(
 
         # 3) 从高等级向低等级补刷缺口（优先让高阶点获得隐士抽签机会，同时保持全局 <= 1 隐士点）
         created_nodes: list[MapResourceNode] = []
-        expires_at = current_time + timedelta(seconds=resolved_config.rules.node_lifetime_seconds)
+        expires_at = _compute_node_expires_at(current_time)
         for tier in reversed(VALID_TIERS):
             deficit = max(0, target_by_tier[tier] - current_by_tier[tier])
             if deficit <= 0:

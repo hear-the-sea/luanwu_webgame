@@ -1352,7 +1352,8 @@ def validate_map_resource_nodes(
     file: str = "map_resource_nodes.yaml",
 ) -> ValidationResult:
     result = ValidationResult()
-    valid_tiers = {1, 2, 3, 4, 5}
+    valid_tiers = {1, 2, 3, 4, 5, 6, 7, 8}
+    max_tier = max(valid_tiers)
     valid_resources = set(ResourceType.values)
     valid_node_kinds = {"grain", "silver", "material", "fruit", "mixed"}
 
@@ -1387,8 +1388,12 @@ def validate_map_resource_nodes(
             val = rules.get(non_neg_int_key)
             if val is not None and (isinstance(val, bool) or not isinstance(val, int) or val < 0):
                 result.add(file, f"rules.{non_neg_int_key}", f"expected a non-negative integer, got {val!r}")
-            elif non_neg_int_key == "protected_max_open_tier" and isinstance(val, int) and val > 5:
-                result.add(file, "rules.protected_max_open_tier", f"expected an integer in 0..5, got {val!r}")
+            elif non_neg_int_key == "protected_max_open_tier" and isinstance(val, int) and val > max_tier:
+                result.add(
+                    file,
+                    "rules.protected_max_open_tier",
+                    f"expected an integer in 0..{max_tier}, got {val!r}",
+                )
         pool_hours = rules.get("pool_base_hours")
         if pool_hours is not None and (not _is_finite_number(pool_hours) or float(pool_hours) <= 0):
             result.add(file, "rules.pool_base_hours", f"expected a positive finite number, got {pool_hours!r}")
@@ -1438,7 +1443,7 @@ def validate_map_resource_nodes(
                     result.add(file, f"spawning.tier_weights.{raw_tier}", "invalid tier key")
                     continue
                 if tier not in valid_tiers:
-                    result.add(file, f"spawning.tier_weights.{raw_tier}", f"tier must be in 1..5, got {tier}")
+                    result.add(file, f"spawning.tier_weights.{raw_tier}", f"tier must be in 1..{max_tier}, got {tier}")
                 if not _is_finite_number(weight) or float(weight) < 0:
                     result.add(
                         file, f"spawning.tier_weights.{raw_tier}", f"expected non-negative number, got {weight!r}"
@@ -1459,7 +1464,7 @@ def validate_map_resource_nodes(
                     result.add(file, f"spawning.tier_limits.{raw_tier}", "invalid tier key")
                     continue
                 if tier not in valid_tiers:
-                    result.add(file, f"spawning.tier_limits.{raw_tier}", f"tier must be in 1..5, got {tier}")
+                    result.add(file, f"spawning.tier_limits.{raw_tier}", f"tier must be in 1..{max_tier}, got {tier}")
                     continue
                 seen_limit_tiers.add(tier)
                 if not isinstance(entry, dict):
@@ -1495,7 +1500,7 @@ def validate_map_resource_nodes(
             for missing_tier in sorted(valid_tiers - seen_limit_tiers):
                 result.add(file, "spawning.tier_limits", f"missing tier_limits spec for tier {missing_tier}")
         else:
-            result.add(file, "spawning.tier_limits", "expected a mapping covering tiers 1..5")
+            result.add(file, "spawning.tier_limits", f"expected a mapping covering tiers 1..{max_tier}")
     elif spawning is not None:
         result.add(file, "spawning", "expected a mapping")
 
@@ -1581,7 +1586,7 @@ def validate_map_resource_nodes(
                         result.add(
                             file,
                             f"hermit.{chance_map_name}.{raw_tier}",
-                            f"tier must be in 1..5, got {tier}",
+                            f"tier must be in 1..{max_tier}, got {tier}",
                         )
                     if not _is_finite_number(prob) or not (0.0 <= float(prob) <= 1.0):
                         result.add(
@@ -1605,7 +1610,11 @@ def validate_map_resource_nodes(
                     result.add(file, f"hermit.pool_weights_by_tier.{raw_tier}", "invalid tier key")
                     continue
                 if tier not in valid_tiers:
-                    result.add(file, f"hermit.pool_weights_by_tier.{raw_tier}", f"tier must be in 1..5, got {tier}")
+                    result.add(
+                        file,
+                        f"hermit.pool_weights_by_tier.{raw_tier}",
+                        f"tier must be in 1..{max_tier}, got {tier}",
+                    )
                     continue
                 tpath = f"hermit.pool_weights_by_tier.{tier}"
                 if not isinstance(weight_map, dict) or not weight_map:
@@ -1639,7 +1648,7 @@ def validate_map_resource_nodes(
                 result.add(file, f"garrisons.{raw_tier}", "invalid tier key")
                 continue
             if tier not in valid_tiers:
-                result.add(file, f"garrisons.{raw_tier}", f"tier must be in 1..5, got {tier}")
+                result.add(file, f"garrisons.{raw_tier}", f"tier must be in 1..{max_tier}, got {tier}")
                 continue
             seen_garrison_tiers.add(tier)
             gpath = f"garrisons.{tier}"
@@ -1723,7 +1732,7 @@ def validate_map_resource_nodes(
             _check_required_fields(tpl, ["key", "name", "tier"], result=result, file=file, path=tpath)
             raw_tier = tpl.get("tier")
             if isinstance(raw_tier, bool) or not isinstance(raw_tier, int) or raw_tier not in valid_tiers:
-                result.add(file, f"{tpath}.tier", f"expected integer tier in 1..5, got {raw_tier!r}")
+                result.add(file, f"{tpath}.tier", f"expected integer tier in 1..{max_tier}, got {raw_tier!r}")
             else:
                 covered_tiers.add(raw_tier)
             node_kind = tpl.get("node_kind", "mixed")

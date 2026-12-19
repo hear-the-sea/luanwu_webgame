@@ -42,7 +42,7 @@ def _draw_hermit_template(
     hermit_cfg: HermitConfig,
     rng: random.Random,
 ) -> GuestTemplate | None:
-    """按点位等级权重从 4 个隐士子池中抽取 1 名尚未拥有的隐士（全 1~5 级均有机会出顶级天花板）。"""
+    """按点位等级权重从 4 个隐士子池中抽取 1 名尚未拥有的隐士（全 1~8 级均有机会出顶级天花板）。"""
     tier_weights = hermit_cfg.pool_weights_by_tier.get(tier) or {}
     all_configured_keys = [key for keys in hermit_cfg.pools.values() for key in keys if key not in excluded_keys]
     if not all_configured_keys:

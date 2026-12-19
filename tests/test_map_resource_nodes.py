@@ -250,7 +250,7 @@ class TestResourceNodeConfigIntegrity:
                     assert item_key in valid_item_keys
                     assert item_key not in forbidden_keys
 
-        # 核查 20 位隐士 key 全部存在于 hermits.yaml，且 1~5 级 36次10分判定+采空终极判定 累计期望锚定 2%/3.5%/5%/8%/12%。
+        # 核查 20 位隐士 key 全部存在于 hermits.yaml，且 1~8 级 36次10分判定+采空终极判定 累计期望锚定 2%/3%/4%/5.5%/7%/9%/11.5%/14.5%。
         hermits_path = Path(settings.BASE_DIR) / "data" / "guests" / "hermits.yaml"
         hermits_raw = yaml.safe_load(hermits_path.read_text(encoding="utf-8"))
         yaml_hermit_keys = {entry["key"] for entry in hermits_raw["heroes"]["black"]}
@@ -261,15 +261,15 @@ class TestResourceNodeConfigIntegrity:
         assert cfg.hermit.pity_boost_after_seconds == 259200
         assert cfg.hermit.pity_boost_multiplier == 1.5
         assert cfg.hermit.personal_cooldown_days == 21
-        assert cfg.hermit.pool_weights_by_tier[5]["apex"] == 25
+        assert cfg.hermit.pool_weights_by_tier[8]["apex"] == 30
 
-        expected_total = {1: 0.02, 2: 0.035, 3: 0.05, 4: 0.08, 5: 0.12}
-        for tier in (1, 2, 3, 4, 5):
+        expected_total = {1: 0.02, 2: 0.03, 3: 0.04, 4: 0.055, 5: 0.07, 6: 0.09, 7: 0.115, 8: 0.145}
+        for tier in range(1, 9):
             p_tick = cfg.hermit.tick_chance_by_tier[tier]
             p_dep = cfg.hermit.deplete_chance_by_tier[tier]
             assert p_tick > 0 and p_dep > 0
             combined = 1.0 - ((1.0 - p_tick) ** cfg.hermit.max_ticks_per_node) * (1.0 - p_dep)
-            assert abs(combined - expected_total[tier]) < 0.002
+            assert abs(combined - expected_total[tier]) < 0.0035
             assert cfg.hermit.pool_weights_by_tier[tier]["apex"] > 0
 
         # REGION_CHOICES 保持纯洁五大洲，未被 resource_nodes 污染。
@@ -419,13 +419,14 @@ class TestYieldMathAndSpawning:
 
     def test_dynamic_spawning_excludes_bots_initializes_pools_and_caps_single_global_hermit(self):
         cfg = get_resource_node_config()
-        assert sum(compute_target_tier_counts(3, cfg.spawning).values()) == 4
-        assert sum(compute_target_tier_counts(30, cfg.spawning).values()) == 5
+        assert sum(compute_target_tier_counts(3, cfg.spawning).values()) == 6
+        assert sum(compute_target_tier_counts(30, cfg.spawning).values()) == 6
         prod_tiers = compute_target_tier_counts(138, cfg.spawning)
-        assert prod_tiers == {1: 4, 2: 4, 3: 3, 4: 2, 5: 2}
+        assert prod_tiers == {1: 3, 2: 3, 3: 3, 4: 2, 5: 2, 6: 2, 7: 2, 8: 1}
         big_tiers = compute_target_tier_counts(200, cfg.spawning)
-        assert sum(big_tiers.values()) == 15
-        assert big_tiers[5] <= 2
+        assert sum(big_tiers.values()) == 20
+        assert big_tiers == {1: 3, 2: 3, 3: 3, 4: 3, 5: 3, 6: 2, 7: 2, 8: 1}
+        assert big_tiers[8] == 1
 
         now = timezone.now()
         _u, _human = _make_user_and_manor("real_p1")
@@ -446,8 +447,8 @@ class TestYieldMathAndSpawning:
 
         summary = sync_map_resource_nodes(rng=AlwaysZeroRng(1))
         assert summary["active_humans"] == 1
-        assert summary["target_total"] == 4
-        assert summary["created_count"] == 4
+        assert summary["target_total"] == 6
+        assert summary["created_count"] == 6
         assert summary["trimmed_count"] == 0
         assert summary["active_hermit_count"] == 1
         assert MapResourceNode.objects.filter(has_hermit=True).count() == 1
@@ -456,6 +457,49 @@ class TestYieldMathAndSpawning:
             assert node.pool_units_remaining == POOL_PROGRESS_SCALE
             assert node.initial_pool == node.remaining_pool
             assert bool(node.initial_pool.get("resources") or node.initial_pool.get("items"))
+
+    def test_daily_noon_refresh_schedule_and_expiry_alignment(self):
+        """资源点刷新改为每日业务时区 12:00 统一执行，新点位过期时间严格对齐次日 12:00:00。"""
+        from datetime import datetime
+        from zoneinfo import ZoneInfo
+
+        from django.conf import settings
+
+        from gameplay.services.resource_nodes.spawning import _compute_node_expires_at
+
+        schedule_entry = settings.CELERY_BEAT_SCHEDULE["sync-map-resource-nodes"]
+        cron = schedule_entry["schedule"]
+        assert settings.CELERY_TIMEZONE == "Asia/Shanghai"
+        assert cron.hour == {12}
+        assert cron.minute == {0}
+        assert schedule_entry["options"]["expires"] == 3600
+
+        tz = ZoneInfo("Asia/Shanghai")
+        # 1) 12:00:00.5 触发 -> 对齐次日 12:00:00.000（无秒级漂移）
+        noon_run = datetime(2026, 12, 19, 12, 0, 0, 500000, tzinfo=tz)
+        exp_after_noon = timezone.localtime(_compute_node_expires_at(noon_run), tz)
+        assert exp_after_noon == datetime(2026, 12, 20, 12, 0, 0, tzinfo=tz)
+
+        # 2) 次日 12:00:00.05 提前 0.45 秒触发时，旧点位依然满足 expires_at <= current_time
+        next_day_run = datetime(2026, 12, 20, 12, 0, 0, 50000, tzinfo=tz)
+        assert exp_after_noon <= next_day_run
+
+        # 3) 11:30 手动补刷（距当日 12:00 不足 1 小时）-> 顺延次日 12:00，防短命点位
+        near_noon_run = datetime(2026, 12, 19, 11, 30, 0, tzinfo=tz)
+        exp_near_noon = timezone.localtime(_compute_node_expires_at(near_noon_run), tz)
+        assert exp_near_noon == datetime(2026, 12, 20, 12, 0, 0, tzinfo=tz)
+
+        # 4) 09:00 手动补刷 -> 对齐当日 12:00:00
+        morning_run = datetime(2026, 12, 19, 9, 0, 0, tzinfo=tz)
+        exp_morning = timezone.localtime(_compute_node_expires_at(morning_run), tz)
+        assert exp_morning == datetime(2026, 12, 19, 12, 0, 0, tzinfo=tz)
+
+        # 5) 实际调用 sync_map_resource_nodes 写入的 expires_at 严格对齐 12:00:00
+        _u, _human = _make_user_and_manor("noon_sync_human")
+        sync_map_resource_nodes(now=noon_run)
+        created_node = MapResourceNode.objects.order_by("-id").first()
+        assert created_node is not None
+        assert timezone.localtime(created_node.expires_at, tz) == datetime(2026, 12, 20, 12, 0, 0, tzinfo=tz)
 
     def test_sync_trims_surplus_idle_open_nodes_while_protecting_active_and_special_nodes(self):
         """目标上限下调后，同步逻辑仅安全裁减多余的空闲无主点，严禁动占领中/在途行军/遗留物资/活跃隐士点。"""

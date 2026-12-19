@@ -14,7 +14,7 @@ from common.constants.resources import ResourceType
 
 DEFAULT_CONFIG_PATH = Path(settings.BASE_DIR) / "data" / "map_resource_nodes.yaml"
 VALID_RESOURCE_KEYS = frozenset(ResourceType.values)
-VALID_TIERS = (1, 2, 3, 4, 5)
+VALID_TIERS = (1, 2, 3, 4, 5, 6, 7, 8)
 
 
 @dataclass(frozen=True, slots=True)

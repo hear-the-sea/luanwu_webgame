@@ -169,7 +169,6 @@ CELERY_TIMER_SCAN_TASKS = frozenset(
         "gameplay.scan_arena_coop_events",
         "gameplay.scan_arena_wheel_events",
         "gameplay.scan_arena_rings",
-        "gameplay.settle_seasons",
         "gameplay.scan_raid_runs",
         "gameplay.scan_resource_node_activities",
         "gameplay.sync_map_resource_nodes",
@@ -222,7 +221,6 @@ CELERY_TIMER_DEFAULT_TASKS = frozenset(
     {
         "accounts.send_email_verification_delivery",
         "gameplay.complete_mission",
-        "gameplay.advance_season_expedition",
         "gameplay.complete_building_upgrade",
         "gameplay.complete_technology_upgrade",
         "gameplay.complete_troop_recruitment",
@@ -419,8 +417,8 @@ CELERY_BEAT_SCHEDULE = {
     },
     "sync-map-resource-nodes": {
         "task": "gameplay.sync_map_resource_nodes",
-        "schedule": crontab(minute="*/30"),
-        "options": {"expires": 1200},
+        "schedule": crontab(hour=12, minute=0),
+        "options": {"expires": 3600},
     },
     "scan-arena-tournaments": {
         "task": "gameplay.scan_arena_tournaments",
@@ -470,11 +468,6 @@ CELERY_BEAT_SCHEDULE = {
         "task": "guilds.settle_weekly_boss_cycles",
         "schedule": crontab(minute="*/5"),
         "options": {"expires": 240},
-    },
-    "settle-seasons": {
-        "task": "gameplay.settle_seasons",
-        "schedule": crontab(minute="*/1"),
-        "options": {"expires": 50},
     },
     "scan-arena-virtual-reserves": {
         "task": "gameplay.scan_arena_virtual_reserves",

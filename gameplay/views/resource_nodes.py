@@ -29,6 +29,7 @@ from gameplay.services.resource_nodes import (
     refresh_resource_node_activities,
     retreat_resource_node_march,
 )
+from gameplay.services.resource_nodes.config import VALID_TIERS
 from gameplay.views.map import _request_json_object_or_error, _run_locked_map_json_action
 from gameplay.views.read_helpers import get_prepared_manor_for_read
 
@@ -92,7 +93,7 @@ def resource_nodes_list_api(request: HttpRequest) -> JsonResponse:
     """获取大地图野外资源点分页列表与个人当前状态摘要（纯只读）。"""
     manor = get_manor(request.user)
     raw_tier = request.GET.get("tier", "").strip()
-    tier = safe_int(raw_tier, None, min_val=1, max_val=5) if raw_tier else None
+    tier = safe_int(raw_tier, None, min_val=min(VALID_TIERS), max_val=max(VALID_TIERS)) if raw_tier else None
     status_filter = request.GET.get("status", "all").strip()
     if status_filter not in {"all", "open", "occupied", "hermit"}:
         status_filter = "all"
