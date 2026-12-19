@@ -246,12 +246,19 @@ def status_chance_multiplier(
     battle_engine_version: str,
     *,
     include_preemptive_penalty: bool = True,
+    round_priority: int | None = None,
 ) -> float:
     if battle_engine_version not in STAT_BALANCE_V11_ENGINE_VERSIONS:
         return 1.0
     multiplier = 1.0
     if include_preemptive_penalty and actor.kind == "guest" and actor.priority == -1:
-        multiplier *= PREEMPTIVE_STATUS_CHANCE_MULTIPLIER
+        # 版本 13+ 与伤害折减保持一致：仅先攻阶段（round_priority == -1）折减控制概率；
+        # 显式传入 None 时保留旧调用兼容口径。
+        if battle_engine_version in PREEMPTIVE_PHASE_ONLY_DAMAGE_V13_ENGINE_VERSIONS:
+            if round_priority is None or round_priority == -1:
+                multiplier *= PREEMPTIVE_STATUS_CHANCE_MULTIPLIER
+        else:
+            multiplier *= PREEMPTIVE_STATUS_CHANCE_MULTIPLIER
     if target.kind == "guest":
         intellect = _target_intellect(target)
         if intellect > 0:
@@ -441,6 +448,7 @@ def process_status_effects(
     phase: Literal["inflict"],
     damage: None = None,
     battle_engine_version: str = CURRENT_BATTLE_ENGINE_VERSION,
+    round_priority: int | None = None,
 ) -> List[str]: ...
 
 
@@ -453,6 +461,7 @@ def process_status_effects(
     phase: Literal["damage_penalty", "inflict"],
     damage: float | None = None,
     battle_engine_version: str = CURRENT_BATTLE_ENGINE_VERSION,
+    round_priority: int | None = None,
 ) -> float | List[str]:
     """
     状态效果处理（保持战斗日志与 RNG 调用顺序向后兼容）。
@@ -472,7 +481,12 @@ def process_status_effects(
             damage = damage * (1 - damage_penalty)
         return damage
 
-    status_mult = status_chance_multiplier(actor, target, battle_engine_version)
+    status_mult = status_chance_multiplier(
+        actor,
+        target,
+        battle_engine_version,
+        round_priority=round_priority,
+    )
     return apply_skill_statuses(skills, target, rng, status_chance_multiplier=status_mult)
 
 

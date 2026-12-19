@@ -28,13 +28,6 @@ def calculate_crit_chance(actor: "Combatant") -> float:
     return BASE_CRIT_CHANCE
 
 
-def calculate_dodge_chance(target: "Combatant") -> float:
-    """
-    闪避率已移除（敏捷不再影响闪避）
-    """
-    return 0.0
-
-
 def alive(team: List["Combatant"]) -> List["Combatant"]:
     """
     判断战斗单位是否存活

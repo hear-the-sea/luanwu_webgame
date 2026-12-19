@@ -150,7 +150,6 @@ def test_perform_attack_runs_hit_taken_passives(monkeypatch):
         "battle.simulation.attack_execution.select_attack_targets",
         lambda *_args, **_kwargs: SimpleNamespace(engaged_targets=[target], skills=[]),
     )
-    monkeypatch.setattr("battle.simulation.attack_execution.calculate_dodge_chance", lambda *_args, **_kwargs: 0.0)
     monkeypatch.setattr(
         "battle.simulation.attack_execution.calculate_attack_damage",
         lambda *_args, **_kwargs: SimpleNamespace(damage=10, is_crit=False, is_double_strike=False),
@@ -259,7 +258,6 @@ def test_perform_attack_exposes_attack_timing_passive_events(monkeypatch):
         "battle.simulation.attack_execution.select_attack_targets",
         lambda *_args, **_kwargs: SimpleNamespace(engaged_targets=[target], skills=[]),
     )
-    monkeypatch.setattr("battle.simulation.attack_execution.calculate_dodge_chance", lambda *_args, **_kwargs: 0.0)
     monkeypatch.setattr(
         "battle.simulation.attack_execution.calculate_attack_damage",
         lambda *_args, **_kwargs: SimpleNamespace(damage=10, is_crit=False, is_double_strike=False),
@@ -342,7 +340,6 @@ def test_perform_attack_only_exposes_active_skills_in_attack_log(monkeypatch):
             {"name": "九阳护体", "kind": "passive", "targets": 1},
         ],
     )
-    monkeypatch.setattr("battle.simulation.attack_execution.calculate_dodge_chance", lambda *_args, **_kwargs: 0.0)
     monkeypatch.setattr(
         "battle.simulation.attack_execution.calculate_attack_damage",
         lambda *_args, **_kwargs: SimpleNamespace(damage=10, is_crit=False, is_double_strike=False),
@@ -425,7 +422,6 @@ def test_perform_attack_keeps_independent_state_snapshots_for_multiple_targets(m
         "battle.simulation.attack_execution.select_attack_targets",
         lambda *_args, **_kwargs: SimpleNamespace(engaged_targets=[first_target, second_target], skills=[]),
     )
-    monkeypatch.setattr("battle.simulation.attack_execution.calculate_dodge_chance", lambda *_args: 0.0)
     monkeypatch.setattr(
         "battle.simulation.attack_execution.calculate_attack_damage",
         lambda *_args, **_kwargs: SimpleNamespace(damage=10, is_crit=False, is_double_strike=False),
@@ -458,13 +454,12 @@ def test_perform_attack_keeps_independent_state_snapshots_for_multiple_targets(m
 
 
 @pytest.mark.parametrize(
-    ("has_unselected_target", "target_kind", "expected_damage", "main_target_dodges"),
+    ("has_unselected_target", "target_kind", "expected_damage"),
     [
-        (True, "guest", 200, False),
-        (True, "troop", 50, False),
-        (False, "guest", 200, False),
-        (False, "troop", 50, False),
-        (False, "guest", 200, True),
+        (True, "guest", 200),
+        (True, "troop", 50),
+        (False, "guest", 200),
+        (False, "troop", 50),
     ],
 )
 def test_bloodthirsty_fury_hits_an_extra_or_current_target_with_troop_scaling(
@@ -472,7 +467,6 @@ def test_bloodthirsty_fury_hits_an_extra_or_current_target_with_troop_scaling(
     has_unselected_target,
     target_kind,
     expected_damage,
-    main_target_dodges,
 ):
     actor = make_unit(
         name="狂士",
@@ -580,10 +574,6 @@ def test_bloodthirsty_fury_hits_an_extra_or_current_target_with_troop_scaling(
         lambda *_args, **_kwargs: SimpleNamespace(engaged_targets=[primary_target], skills=[]),
     )
     monkeypatch.setattr(
-        "battle.simulation.attack_execution.calculate_dodge_chance",
-        lambda *_args, **_kwargs: 1.0 if main_target_dodges else 0.0,
-    )
-    monkeypatch.setattr(
         "battle.simulation.attack_execution.calculate_attack_damage",
         lambda *_args, **_kwargs: SimpleNamespace(damage=1, is_crit=False, is_double_strike=False),
     )
@@ -594,24 +584,21 @@ def test_bloodthirsty_fury_hits_an_extra_or_current_target_with_troop_scaling(
     assert entry is not None
     assert actor.hp == 900
     if has_unselected_target:
-        if main_target_dodges:
-            assert primary_target.hp == 1000
-        else:
-            assert primary_target.hp == 999
+        assert primary_target.hp == 999
     else:
         assert primary_target.hp == 0
     if has_unselected_target:
         assert extra_target.hp == 1000 - expected_damage
     else:
         assert extra_target.hp == 1000
-    if has_unselected_target or main_target_dodges:
+    if has_unselected_target:
         assert len(entry["additional_targets"]) == 1
         extra_attack = entry["additional_targets"][0]
-        assert extra_attack["target"] == ("追加目标" if has_unselected_target else "主目标")
+        assert extra_attack["target"] == "追加目标"
         assert extra_attack["damage"] == expected_damage
-        assert extra_attack.get("current_target_bonus", False) is main_target_dodges
+        assert extra_attack.get("current_target_bonus", False) is False
         passive_event = extra_attack["passive_events_before"][0]
-        assert passive_event["message"] == ("随机追加目标" if has_unselected_target else "当前目标追加伤害")
+        assert passive_event["message"] == "随机追加目标"
     else:
         assert entry["damage"] == 1 + expected_damage
         assert entry.get("additional_targets", []) == []

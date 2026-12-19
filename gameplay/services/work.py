@@ -338,7 +338,7 @@ def claim_work_reward(assignment: WorkAssignment) -> Dict[str, Any]:
         base_reward_silver = locked_assignment.work_template.reward_silver
         work_skill_keys = set(guest.guest_skills.values_list("skill__key", flat=True))
         silver_bonus_applied = JINTONG_WORK_SILVER_SKILL_KEY in work_skill_keys
-        reward_silver = (base_reward_silver * 3) // 2 if silver_bonus_applied else base_reward_silver
+        reward_silver = base_reward_silver * 2 if silver_bonus_applied else base_reward_silver
         chest_key = WORK_TIER_CHEST_KEYS[locked_assignment.work_template.tier]
         extra_chest_triggered = (
             YUNV_WORK_CHEST_SKILL_KEY in work_skill_keys and work_random.random() < YUNV_EXTRA_CHEST_CHANCE

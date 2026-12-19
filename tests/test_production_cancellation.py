@@ -116,9 +116,15 @@ def test_cancel_production_keeps_consumed_resources(
     assert cancelled.pk == production.pk
     assert production.status == model.Status.CANCELLED
     assert production.finished_at is not None
-    assert manor.grain == 925
+    expected_grain_refund = (int(fields.get("grain_cost", 0)) * 8) // 10
+    expected_material_refund = 0
+    if fields.get("cost_type") == "cancel_material":
+        expected_material_refund = (int(fields.get("cost_amount", 0)) * 8) // 10
+    elif isinstance(fields.get("material_costs"), dict):
+        expected_material_refund = (int(fields["material_costs"].get("cancel_material", 0)) * 8) // 10
+    assert manor.grain == 925 + expected_grain_refund
     assert manor.silver == 880
-    assert inventory.quantity == 17
+    assert inventory.quantity == 17 + expected_material_refund
 
 
 @pytest.mark.parametrize(

@@ -44,6 +44,10 @@ TARGET_ITEM_ACTIONS = {
     "sheep_wrath_target": ("sheep_wrath", "羊的愤怒"),
 }
 TARGET_ITEM_COOLDOWN = timedelta(hours=1)
+SHEEP_WRATH_COOLDOWN = timedelta(days=7)
+TARGET_ITEM_COOLDOWN_OVERRIDES: dict[str, tuple[timedelta, str]] = {
+    "sheep_wrath_target": (SHEEP_WRATH_COOLDOWN, "7天"),
+}
 TEMPORARY_GUEST_OCCUPATION = timedelta(hours=1)
 STEALABLE_ITEM_RARITIES = ("blue", "purple", "orange")
 SHEEP_WRATH_GOLD_BAR_COST = 1
@@ -67,12 +71,37 @@ def validate_target_manor(attacker: Manor, target: Manor, *, now: datetime | Non
         raise ItemNotUsableError(message=reason or "当前无法对该庄园使用目标卡")
 
 
+def _resolve_target_cooldown(action: str) -> tuple[timedelta, str]:
+    return TARGET_ITEM_COOLDOWN_OVERRIDES.get(action, (TARGET_ITEM_COOLDOWN, "1小时"))
+
+
+def _format_cooldown_remaining(remaining_seconds: int) -> str:
+    if remaining_seconds >= 86400:
+        days, rem = divmod(remaining_seconds, 86400)
+        hours = (rem + 3599) // 3600
+        if hours == 24:
+            days += 1
+            hours = 0
+        return f"{days}天{hours}小时" if hours else f"{days}天"
+    if remaining_seconds >= 3600:
+        hours, rem = divmod(remaining_seconds, 3600)
+        minutes = (rem + 59) // 60
+        if minutes == 60:
+            hours += 1
+            minutes = 0
+        if hours == 24:
+            return "1天"
+        return f"{hours}小时{minutes}分钟" if minutes else f"{hours}小时"
+    return f"{max(1, (remaining_seconds + 59) // 60)}分钟"
+
+
 def _get_locked_target(item: InventoryItem, *, action: str, target_manor: Manor | None = None) -> Manor:
     target = target_manor if target_manor is not None else getattr(item, "_use_target_manor", None)
     if not isinstance(target, Manor):
         raise ItemNotUsableError(item.template.name, message="请选择目标庄园")
     validate_target_manor(item.manor, target)
     effect_key, _label = TARGET_ITEM_ACTIONS[action]
+    _cooldown_duration, cooldown_label = _resolve_target_cooldown(action)
     now = timezone.now()
     cooldown = (
         TargetItemEffectCooldown.objects.select_for_update()
@@ -84,23 +113,24 @@ def _get_locked_target(item: InventoryItem, *, action: str, target_manor: Manor 
     )
     if cooldown and cooldown.expires_at > now:
         remaining_seconds = max(1, int((cooldown.expires_at - now).total_seconds()))
-        remaining_minutes = max(1, (remaining_seconds + 59) // 60)
+        remaining_text = _format_cooldown_remaining(remaining_seconds)
         raise ItemNotUsableError(
             item.template.name,
-            message=f"该庄园近1小时内已受到{_label}影响，请{remaining_minutes}分钟后再试",
+            message=f"该庄园近{cooldown_label}内已受到{_label}影响，请{remaining_text}后再试",
         )
     return target
 
 
 def _record_target_cooldown(target: Manor, *, action: str, now: datetime) -> None:
     effect_key, _label = TARGET_ITEM_ACTIONS[action]
+    cooldown_duration, _cooldown_label = _resolve_target_cooldown(action)
     cooldown, _created = TargetItemEffectCooldown.objects.select_for_update().get_or_create(
         manor=target,
         effect_key=effect_key,
-        defaults={"expires_at": now + TARGET_ITEM_COOLDOWN},
+        defaults={"expires_at": now + cooldown_duration},
     )
     if cooldown.expires_at <= now:
-        cooldown.expires_at = now + TARGET_ITEM_COOLDOWN
+        cooldown.expires_at = now + cooldown_duration
         cooldown.save(update_fields=["expires_at", "updated_at"])
 
 

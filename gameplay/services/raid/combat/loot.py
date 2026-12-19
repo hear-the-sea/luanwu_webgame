@@ -458,7 +458,7 @@ def _apply_loot(
         log_resource_gain(
             manor,
             {key: -val for key, val in resource_deductions.items()},
-            ResourceEvent.Reason.ADMIN_ADJUST,
+            ResourceEvent.Reason.RAID_LOOT_LOSS,
             note="踢馆被掠夺",
         )
 

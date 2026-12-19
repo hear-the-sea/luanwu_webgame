@@ -344,13 +344,19 @@ def test_recruitable_world_unique_orange_lifecycle_dismiss_defect_capture_and_sh
     guest3 = Guest.objects.get(manor=owner, template=orange)
     guest3.loyalty = 5
     guest3.save(update_fields=["loyalty"])
+    from gameplay.models import InventoryItem, ItemTemplate
+
+    ItemTemplate.objects.create(key="wu_life_blade", name="青龙测试刀", effect_type="equip_weapon", rarity="orange")
     gear_tpl = GearTemplate.objects.create(key="wu_life_blade", name="青龙测试刀", slot=GearSlot.WEAPON)
     gear = GearItem.objects.create(manor=owner, template=gear_tpl, guest=guest3)
 
     defected = guest_tasks._process_defection_batch([guest3.pk], create_message=lambda **_kwargs: None)
     assert defected == 1
     assert not Guest.objects.filter(pk=guest3.pk).exists()
-    assert not GearItem.objects.filter(pk=gear.pk).exists()
+    gear.refresh_from_db()
+    assert gear.guest_id is None
+    assert gear.inventory_backed is True
+    assert InventoryItem.objects.get(manor=owner, template__key="wu_life_blade").quantity == 1
     assert GuestDefection.objects.filter(guest_id=guest3.pk).exists()
     assert get_world_unique_guest_status(template_key=orange.key)["is_available"] is True
 

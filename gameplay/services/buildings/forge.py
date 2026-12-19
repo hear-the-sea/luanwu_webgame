@@ -280,7 +280,7 @@ def reforge_equipment_affix(
     binding_mode: str | None = None,
     rng: Any = None,
 ) -> Dict[str, Any]:
-    """消耗金条与指定材料重铸一件装备的前缀。"""
+    """按品质消耗对应锻造材料（紫/橙额外消耗 1 根金条）重铸一件装备的前缀。"""
     return _forge_reforge.reforge_equipment_affix(
         manor,
         equipment_key,

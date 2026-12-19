@@ -91,6 +91,27 @@ def apply_member_exit_reset(member_record: GuildMember, *, today=None) -> list[s
     return list(updates.keys())
 
 
+def retain_passive_exit_contribution(member_record: GuildMember) -> int:
+    """被踢或解散时按剩余 current_contribution 的 50%（向下取整）写入待继承池，取较大值防叠加刷贡献。"""
+    retained = max(0, int(member_record.current_contribution or 0)) // 2
+    member_record.pending_inherited_contribution = max(
+        int(member_record.pending_inherited_contribution or 0),
+        retained,
+    )
+    return retained
+
+
+def consume_pending_inherited_contribution(member_record: GuildMember) -> tuple[int, list[str]]:
+    """入新帮/建新帮时将待继承贡献并入 current/total_contribution（不计入本周贡献）并清零待继承池。"""
+    inherited = max(0, int(member_record.pending_inherited_contribution or 0))
+    if inherited <= 0:
+        return 0, []
+    member_record.current_contribution = int(member_record.current_contribution or 0) + inherited
+    member_record.total_contribution = int(member_record.total_contribution or 0) + inherited
+    member_record.pending_inherited_contribution = 0
+    return inherited, ["current_contribution", "total_contribution", "pending_inherited_contribution"]
+
+
 def lock_existing_guild_member_by_user(user_id: int) -> GuildMember | None:
     """在已持有 Manor 排他锁的事务内，仅当成员行已存在时按主键加记录锁。
 
@@ -158,6 +179,7 @@ def _approve_application_state(application, reviewer, auto=False):
         application_locked.save(update_fields=["status", "reviewed_by", "reviewed_at"])
 
         # 创建或更新成员记录（复用上方已锁定的 member_record，避免重复查锁）
+        inherited_contribution = 0
         if member_record:
             from guilds.services.membership_history import archive_legacy_member_row_before_overwrite_locked
 
@@ -168,9 +190,12 @@ def _approve_application_state(application, reviewer, auto=False):
             member_record.joined_at = joined_at
             member_record.left_at = None
             update_fields = ["guild", "position", "is_active", "joined_at", "left_at"]
-            # 退帮/换帮重入统一清零贡献，保留今日捐献与今日兑换次数防跨帮刷限额。
+            # 退帮/换帮重入统一清零旧贡献（保留今日捐献与今日兑换次数防跨帮刷限额），
+            # 再自动继承被动离帮时保留的 50% 待继承贡献并清零待继承池。
             update_fields.extend(apply_member_exit_reset(member_record, today=timezone.localdate(joined_at)))
-            member_record.save(update_fields=update_fields)
+            inherited_contribution, inherited_fields = consume_pending_inherited_contribution(member_record)
+            update_fields.extend(inherited_fields)
+            member_record.save(update_fields=list(dict.fromkeys(update_fields)))
         else:
             try:
                 member_record = GuildMember.objects.create(
@@ -186,16 +211,22 @@ def _approve_application_state(application, reviewer, auto=False):
             joined_at=member_record.joined_at or joined_at,
         )
 
-        return guild_locked, application_locked.applicant_id, guild_locked.name
+        return guild_locked, application_locked.applicant_id, guild_locked.name, inherited_contribution
 
 
-def _send_approve_application_followups(guild, applicant_user_id: int, guild_name: str):
+def _send_approve_application_followups(
+    guild,
+    applicant_user_id: int,
+    guild_name: str,
+    inherited_contribution: int = 0,
+):
     display_name = resolve_display_name(applicant_user_id)
+    inherit_note = f"\n已自动继承此前保留的帮会贡献 {inherited_contribution} 点。" if inherited_contribution > 0 else ""
     _run_message_followup(
         "approve",
         user_id=applicant_user_id,
         title="入帮申请通过",
-        body=f"您的入帮申请已通过，欢迎加入【{guild_name}】！",
+        body=f"您的入帮申请已通过，欢迎加入【{guild_name}】！{inherit_note}",
         guild_name=guild_name,
         applicant_user_id=applicant_user_id,
     )
@@ -275,7 +306,9 @@ def _leave_guild_state(member):
 
         member_locked.is_active = False
         member_locked.left_at = left_at
-        leave_update_fields = ["is_active", "left_at"]
+        # 主动退帮仍严格清零全部贡献（含待继承池兜底清零）。
+        member_locked.pending_inherited_contribution = 0
+        leave_update_fields = ["is_active", "left_at", "pending_inherited_contribution"]
         leave_update_fields.extend(apply_member_exit_reset(member_locked, today=timezone.localdate(left_at)))
         member_locked.save(update_fields=leave_update_fields)
         record_guild_leave_history_locked(
@@ -340,9 +373,10 @@ def _kick_member_state(target_member, operator):
 
         settle_resource_production_for_users_locked((target_locked.user_id,), now=left_at)
 
+        retained_contribution = retain_passive_exit_contribution(target_locked)
         target_locked.is_active = False
         target_locked.left_at = left_at
-        kick_update_fields = ["is_active", "left_at"]
+        kick_update_fields = ["is_active", "left_at", "pending_inherited_contribution"]
         kick_update_fields.extend(apply_member_exit_reset(target_locked, today=timezone.localdate(left_at)))
         target_locked.save(update_fields=kick_update_fields)
         record_guild_leave_history_locked(
@@ -361,16 +395,21 @@ def _kick_member_state(target_member, operator):
             reason="成员已被移出帮会",
         )
 
-        return guild_locked, target_locked.user_id, guild_locked.name
+        return guild_locked, target_locked.user_id, guild_locked.name, retained_contribution
 
 
-def _send_kick_member_followups(guild, target_user_id: int, guild_name: str):
+def _send_kick_member_followups(guild, target_user_id: int, guild_name: str, retained_contribution: int = 0):
     display_name = resolve_display_name(target_user_id)
+    retain_note = (
+        f"\n您的剩余当前贡献已按 50% 保留 {retained_contribution} 点，下次加入或创建帮会时将自动继承。"
+        if retained_contribution > 0
+        else ""
+    )
     _run_message_followup(
         "kick",
         user_id=target_user_id,
         title="被移出帮会",
-        body=f"您已被移出帮会【{guild_name}】。",
+        body=f"您已被移出帮会【{guild_name}】。{retain_note}",
         guild_name=guild_name,
         target_user_id=target_user_id,
     )
@@ -611,8 +650,17 @@ def approve_application(application, reviewer, auto=False):
     Raises:
         GuildMembershipError | GuildPermissionError: 验证失败
     """
-    guild, applicant_user_id, guild_name = _approve_application_state(application, reviewer, auto=auto)
-    _schedule_followup_after_commit(lambda: _send_approve_application_followups(guild, applicant_user_id, guild_name))
+    guild, applicant_user_id, guild_name, inherited_contribution = _approve_application_state(
+        application, reviewer, auto=auto
+    )
+    _schedule_followup_after_commit(
+        lambda: _send_approve_application_followups(
+            guild,
+            applicant_user_id,
+            guild_name,
+            inherited_contribution=inherited_contribution,
+        )
+    )
 
 
 def reject_application(application, reviewer, note=""):
@@ -658,8 +706,15 @@ def kick_member(target_member, operator):
     Raises:
         GuildMembershipError | GuildPermissionError: 验证失败
     """
-    guild, target_user_id, guild_name = _kick_member_state(target_member, operator)
-    _schedule_followup_after_commit(lambda: _send_kick_member_followups(guild, target_user_id, guild_name))
+    guild, target_user_id, guild_name, retained_contribution = _kick_member_state(target_member, operator)
+    _schedule_followup_after_commit(
+        lambda: _send_kick_member_followups(
+            guild,
+            target_user_id,
+            guild_name,
+            retained_contribution=retained_contribution,
+        )
+    )
 
 
 def appoint_admin(target_member, operator):

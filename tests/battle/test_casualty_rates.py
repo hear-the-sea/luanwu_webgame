@@ -32,8 +32,8 @@ def test_defeated_troop_loss_rate_is_80_percent_for_both_sides(monkeypatch):
     assert observed_rates == [0.8, 0.8]
 
 
-def test_reclassifying_season_guard_win_does_not_change_actual_troop_losses():
-    """同一战斗状态及随机种子，守军被清空后的胜负修正不影响护院战损。"""
+def test_reclassifying_guard_win_does_not_change_actual_troop_losses():
+    """同一战斗状态及随机种子，胜负参数差异不影响双方护院战损计算。"""
     attacker = SimpleNamespace(
         name="进攻护院",
         template_key="attack_troop",

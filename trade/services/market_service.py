@@ -444,14 +444,23 @@ def pay_market_purchase(locked_manor: Manor, *, item_name: str, total_price: int
 
 
 def settle_market_sale_proceeds(locked_manor: Manor, *, item_name: str, silver_amount: int) -> int:
-    """按银库容量入账，超出的成交收入直接丢弃，不阻止买家购买。"""
-    credited, _overflow = grant_resources_locked(
+    """按银库容量入账，超出的成交收入维持丢弃，不阻止买家购买。"""
+    credited, overflow = grant_resources_locked(
         locked_manor,
         {"silver": silver_amount},
         note=f"出售{item_name}",
         reason=ResourceEvent.Reason.ITEM_SOLD,
         sync_production=False,
     )
+    overflow_silver = max(0, int(overflow.get("silver", 0) or 0))
+    if overflow_silver > 0:
+        logger.warning(
+            "market_sale_silver_overflow_discarded: seller_manor_id=%s item_name=%s discarded_silver=%s silver_capacity=%s",
+            locked_manor.pk,
+            item_name,
+            overflow_silver,
+            getattr(locked_manor, "silver_capacity", None),
+        )
     return credited.get("silver", 0)
 
 
@@ -826,6 +835,23 @@ def _purchase_listing_impl(
         seller_received=seller_received,
         transaction_record=transaction_record,
     )
+    discarded_silver = max(0, (purchase_total - tax_amount) - seller_received)
+    if discarded_silver > 0 and listing.seller_id:
+        _market_notification_helpers.safe_send_market_message(
+            create_message_func=send_market_message,
+            logger=logger,
+            log_message="market overflow alert message failed",
+            manor=listing.seller,
+            kind="system",
+            title="【银库已满】交易收入溢出提示",
+            body=(
+                f"您上架的 {listing.item_template.name} ×{purchase_quantity} 已成交，"
+                f"税后应收 {purchase_total - tax_amount:,} 银两。\n"
+                f"因银库已达容量上限，实际入账 {seller_received:,} 银两，"
+                f"超出容量的 {discarded_silver:,} 银两已按规则丢弃。\n"
+                f"提示：建议及时升级银库或预留空间后再上架高价物品。"
+            ),
+        )
     transaction_record.buyer_mail_sent = buyer_mail_sent
     transaction_record.seller_mail_sent = seller_mail_sent
     try:

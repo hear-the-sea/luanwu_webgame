@@ -302,10 +302,17 @@ def reconcile_wending_tier_boundary(
             effective_rank = idx if int(p.score) >= min_score else max_rank + 1
             expected = resolve_tier_for_score(int(p.score), rank=effective_rank, rules=resolved)
             expected_key = str(expected["key"])
-            # 若玩家持有晋级护盾且仅跌落 1 阶、原本就是 wending，护盾仍只由对战消耗，边界被挤出直接按实时门槛同步
+            old_tier_key = str(p.tier_key or "youxia")
+            if str(p.tier_key) == "wending" and expected_key != "wending" and int(p.promotion_shield_remaining) > 0:
+                # 晋级护盾仅在主动进攻战败时消耗；排名/边界校准持有护盾时仅保留藩王段位而不扣盾。
+                continue
             changed_row = False
             if str(p.tier_key) != expected_key:
                 p.tier_key = expected_key
+                if expected_key == "wending" and tier_order(expected_key, rules=resolved) > tier_order(
+                    old_tier_key, rules=resolved
+                ):
+                    p.promotion_shield_remaining = int(resolved["scoring"]["promotion_shield_matches"])
                 changed_row = True
             if tier_order(expected_key, rules=resolved) > tier_order(str(p.peak_tier_key or "youxia"), rules=resolved):
                 p.peak_tier_key = expected_key
@@ -316,7 +323,7 @@ def reconcile_wending_tier_boundary(
         if dirty_participants:
             ArenaLadderParticipant.objects.bulk_update(
                 dirty_participants,
-                ["tier_key", "peak_tier_key", "updated_at"],
+                ["tier_key", "peak_tier_key", "promotion_shield_remaining", "updated_at"],
                 batch_size=100,
             )
             for p in dirty_participants:
@@ -1061,6 +1068,30 @@ def compute_ladder_score_deltas(
     return -atk_loss, def_score_gain, def_coins_gain
 
 
+def _resolve_early_second_tier_soft_landing_bounds(
+    rules: dict[str, Any],
+) -> tuple[str, str, int | None, int]:
+    """按 arena_ladder.yaml 动态计算首段位 key、第二段位 key、第二段位前半程上限与软着陆最低对手分。"""
+    tiers = sorted(rules.get("tiers") or [], key=lambda item: int(item.get("order", 0)))
+    if not tiers:
+        return "youxia", "xiaowei", None, 0
+    first_tier = tiers[0]
+    first_key = str(first_tier.get("key") or "youxia")
+    first_min = int(first_tier.get("min_score") or 0)
+    if len(tiers) < 2:
+        return first_key, "", None, first_min
+    second_tier = tiers[1]
+    second_key = str(second_tier.get("key") or "")
+    second_min = int(second_tier.get("min_score") or 0)
+    third_min = int(tiers[2].get("min_score") or 0) if len(tiers) >= 3 else second_min * 2
+    if third_min > second_min:
+        early_upper: int | None = second_min + (third_min - second_min) // 2
+    else:
+        early_upper = None
+    candidate_min_score = first_min + max(0, (second_min - first_min) // 2)
+    return first_key, second_key, early_upper, candidate_min_score
+
+
 def draw_ladder_candidates(
     season: ArenaLadderSeason,
     participant: ArenaLadderParticipant,
@@ -1122,9 +1153,17 @@ def draw_ladder_candidates(
     picked: list[int] = []
     picked_set: set[int] = set(excluded_strict)
 
-    my_tier_key = str(participant.tier_key or "youxia")
-    is_youxia = my_tier_key == "youxia"
-    is_early_xiaowei = my_tier_key == "xiaowei" and int(participant.score) < 1450
+    first_tier_key, second_tier_key, early_second_tier_upper, soft_landing_min_score = (
+        _resolve_early_second_tier_soft_landing_bounds(resolved)
+    )
+    my_tier_key = str(participant.tier_key or first_tier_key)
+    is_youxia = my_tier_key == first_tier_key
+    is_early_xiaowei = (
+        bool(second_tier_key)
+        and my_tier_key == second_tier_key
+        and early_second_tier_upper is not None
+        and int(participant.score) < early_second_tier_upper
+    )
     need_power_matching = (is_youxia and count >= 2) or (is_early_xiaowei and count >= 4)
 
     eligible_cand_ids = [mid for mid in manor_ids_all if mid not in picked_set]
@@ -1293,13 +1332,12 @@ def draw_ladder_candidates(
                     desired_power=max(420, int(round(my_effective_power * 1.15))),
                 )
         elif is_early_xiaowei:
-            # 校尉初期软着陆（1200~1449 分）：保留 1 个贴合实力的可赢博弈席位（0.78x~1.05x，锚点 0.90x），
-            # 其余 3 席全按名次段正常竞争，避免刚晋级瞬间 4 槽全撞高战墙
+            # 第二段位（县侯）初期软着陆：阈值动态取 arena_ladder.yaml 当前段位区间前半段，避免与配置脱节。
             _pick_power_band_candidate(
                 min_power=max(1, int(round(my_effective_power * 0.78))),
                 max_power=max(500, int(round(my_effective_power * 1.05))),
                 desired_power=max(400, int(round(my_effective_power * 0.90))),
-                min_score=700,
+                min_score=soft_landing_min_score,
                 window_size=4,
             )
     elif eligible_cand_ids:
@@ -1872,8 +1910,9 @@ def challenge_ladder_opponent(
                 ]
             )
 
-            sync_participant_tier_locked(season, atk_p, allow_shield=True, rules=rules)
-            sync_participant_tier_locked(season, def_p, allow_shield=True, rules=rules)
+            # 晋级护盾仅在主动进攻战败时消耗；离线防守战败或进攻获胜均不扣护盾。
+            sync_participant_tier_locked(season, atk_p, allow_shield=(not sim_result.attacker_won), rules=rules)
+            sync_participant_tier_locked(season, def_p, allow_shield=False, rules=rules)
             # 无论段位是否变化，只要发生积分结算均刷新首页官职缓存（覆盖 0 分 <-> 正分边界）
             invalidate_manor_ladder_tier_cache(atk_manor.pk)
             invalidate_manor_ladder_tier_cache(def_manor.pk)

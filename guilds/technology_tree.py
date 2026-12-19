@@ -314,7 +314,7 @@ TECHNOLOGY_ROUTES: tuple[dict[str, Any], ...] = (
             _node(
                 "sheep_wrath",
                 "羊的愤怒",
-                "每5天产出1个羊的愤怒；使用时消耗1根金条（同一目标1小时冷却），清空目标庄园的银两、粮食及庄园内全部护院（不含钱庄）。",
+                "每5天产出1个羊的愤怒；使用时消耗1根金条（同一目标7天冷却），清空目标庄园的银两、粮食及庄园内全部护院（不含钱庄）。",
                 1,
                 24,
                 requires=("sheep_grain_card", "sheep_silver_card"),

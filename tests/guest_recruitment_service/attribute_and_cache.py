@@ -97,6 +97,7 @@ def test_allocate_attribute_points_rejects_non_idle_guest(django_user_model):
 @pytest.mark.django_db
 def test_allocate_attribute_points_success(django_user_model):
     guest = create_guest_for_allocation_tests(django_user_model, "success")
+    hp_before = guest.current_hp
 
     result = recruitment_guest_service.allocate_attribute_points(guest, "force", 5)
     result.refresh_from_db()
@@ -104,6 +105,43 @@ def test_allocate_attribute_points_success(django_user_model):
     assert result.attribute_points == 5
     assert result.force == 55
     assert result.allocated_force == 5
+    assert result.current_hp == hp_before
+
+
+@pytest.mark.django_db
+def test_allocate_defense_points_raises_current_hp_in_sync(django_user_model):
+    from core.config import GUEST
+
+    hp_per_def = int(GUEST.DEFENSE_TO_HP_MULTIPLIER)
+
+    # 1. 满血门客加体魄后维持满血
+    full_guest = create_guest_for_allocation_tests(django_user_model, "def_full")
+    full_guest.current_hp = full_guest.max_hp
+    full_guest.save(update_fields=["current_hp"])
+    old_max_hp = full_guest.max_hp
+
+    recruitment_guest_service.allocate_attribute_points(full_guest, "defense", 4)
+    full_guest.refresh_from_db()
+    assert full_guest.max_hp == old_max_hp + 4 * hp_per_def
+    assert full_guest.current_hp == full_guest.max_hp
+
+    # 2. 非满血但存活门客同步抬升同等增量且不超过 max_hp
+    wounded_guest = create_guest_for_allocation_tests(django_user_model, "def_wounded")
+    wounded_guest.current_hp = 500
+    wounded_guest.save(update_fields=["current_hp"])
+
+    recruitment_guest_service.allocate_attribute_points(wounded_guest, "defense", 3)
+    wounded_guest.refresh_from_db()
+    assert wounded_guest.current_hp == min(wounded_guest.max_hp, 500 + 3 * hp_per_def)
+
+    # 3. 0 血门客不被加体魄凭空拉活
+    zero_hp_guest = create_guest_for_allocation_tests(django_user_model, "def_zero")
+    zero_hp_guest.current_hp = 0
+    zero_hp_guest.save(update_fields=["current_hp"])
+
+    recruitment_guest_service.allocate_attribute_points(zero_hp_guest, "defense", 2)
+    zero_hp_guest.refresh_from_db()
+    assert zero_hp_guest.current_hp == 0
 
 
 def test_clear_template_cache_clears_both_caches():

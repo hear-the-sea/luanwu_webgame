@@ -578,19 +578,27 @@ def test_v17_unified_caster_turn_round_duration_and_v16_replay_isolation():
                 caster, atk_t, dfd_t, round_no=2, battle_engine_version=version
             )
         assert "_ceyin_mark" in foe.battle_state
-        assert apply_support_incoming_damage(ally, 1000.0) == pytest.approx(900.0)
-        assert resolve_pavilion_escort_damage_share(ally, 100, target_team=atk_t)[3] == 30
+        assert apply_support_incoming_damage(ally, 1000.0, battle_engine_version=version) == pytest.approx(900.0)
+        assert (
+            resolve_pavilion_escort_damage_share(ally, 100, target_team=atk_t, battle_engine_version=version)[3] == 25
+        )
 
         # R3 回合初（施法者尚未行动）：v16 已在回合初到期；v17 仍有效，直至 R3 施法者行动开始时到期！
         advance_support_effects_for_round(atk_t, dfd_t, round_no=3, battle_engine_version=version)
         if version == "16":
             assert "_ceyin_mark" not in foe.battle_state
-            assert apply_support_incoming_damage(ally, 1000.0) == pytest.approx(1000.0)
-            assert resolve_pavilion_escort_damage_share(ally, 100, target_team=atk_t)[3] == 0
+            assert apply_support_incoming_damage(ally, 1000.0, battle_engine_version=version) == pytest.approx(1000.0)
+            assert (
+                resolve_pavilion_escort_damage_share(ally, 100, target_team=atk_t, battle_engine_version=version)[3]
+                == 0
+            )
         else:
             assert "_ceyin_mark" in foe.battle_state
-            assert apply_support_incoming_damage(ally, 1000.0) == pytest.approx(900.0)
-            assert resolve_pavilion_escort_damage_share(ally, 100, target_team=atk_t)[3] == 30
+            assert apply_support_incoming_damage(ally, 1000.0, battle_engine_version=version) == pytest.approx(900.0)
+            assert (
+                resolve_pavilion_escort_damage_share(ally, 100, target_team=atk_t, battle_engine_version=version)[3]
+                == 25
+            )
 
             for caster in (strat, zhinv, liang):
                 advance_caster_support_effects_on_turn_start(
@@ -598,8 +606,11 @@ def test_v17_unified_caster_turn_round_duration_and_v16_replay_isolation():
                 )
             assert "_ceyin_mark" not in foe.battle_state
             assert "target_weight_multiplier" not in foe.battle_modifiers
-            assert apply_support_incoming_damage(ally, 1000.0) == pytest.approx(1000.0)
-            assert resolve_pavilion_escort_damage_share(ally, 100, target_team=atk_t)[3] == 0
+            assert apply_support_incoming_damage(ally, 1000.0, battle_engine_version=version) == pytest.approx(1000.0)
+            assert (
+                resolve_pavilion_escort_damage_share(ally, 100, target_team=atk_t, battle_engine_version=version)[3]
+                == 0
+            )
 
 
 @pytest.mark.django_db

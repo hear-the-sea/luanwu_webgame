@@ -11,10 +11,6 @@ from core.config import GUEST
 from gameplay.services.arena.snapshots import ArenaGuestSnapshotProxy, build_entry_guest_snapshot
 from gameplay.services.arena.virtual_lineups import snapshot_power
 from gameplay.services.battle_snapshots import BattleGuestSnapshotProxy, build_guest_battle_snapshot
-from gameplay.services.season.coalition_combat import choose_commander
-from gameplay.services.season.combat import snapshot_guest_strength
-from gameplay.services.season.fatigue import fatigue_snapshot
-from gameplay.services.season.rallies import alive_guests
 from guests.guest_rules import compute_guest_attack_attribute_component
 from guests.models import Guest, GuestTemplate
 from guests.tasks import process_daily_loyalty
@@ -120,59 +116,16 @@ def test_daily_loyalty_keeps_custom_guest_when_ordinary_guests_defect(guest, mon
     assert not Guest.objects.filter(pk=ordinary.pk).exists()
 
 
-def test_frozen_high_loyalty_and_season_fatigue_keep_their_own_rules(guest):
+def test_frozen_high_loyalty_keeps_base_attributes(guest):
     guest.loyalty = 60
     snapshot = build_guest_battle_snapshot(guest)
     guest.loyalty = 0
     assert combatant(BattleGuestSnapshotProxy(snapshot)).force_attr == 101
 
-    snapshot = build_guest_battle_snapshot(guest)
-    snapshot["attack_attribute_component"] = compute_guest_attack_attribute_component(guest)
-    run = SimpleNamespace(
-        member=SimpleNamespace(
-            season=SimpleNamespace(
-                rules={
-                    "campaign": {
-                        "fortifications": {
-                            "enabled": True,
-                            "fatigue": {"max_stacks": 3, "per_stack_percent": 10},
-                        }
-                    }
-                }
-            )
-        ),
-        result={"fatigue_stacks": 1},
-    )
-    fatigued = fatigue_snapshot(run, snapshot)
-    unit = combatant(BattleGuestSnapshotProxy(fatigued))
-    assert unit.force_attr == (101 * 90 // 100) * 7 // 10
-    fatigued_def = 103 * 90 // 100
-    final_def = fatigued_def * 7 // 10
-    assert unit.defense_attr == final_def
-    expected_combined_max_hp = max(
-        GUEST.MIN_HP_FLOOR,
-        snapshot["max_hp"] - (103 - final_def) * GUEST.DEFENSE_TO_HP_MULTIPLIER,
-    )
-    assert fatigued["max_hp"] == max(
-        GUEST.MIN_HP_FLOOR,
-        snapshot["max_hp"] - (103 - fatigued_def) * GUEST.DEFENSE_TO_HP_MULTIPLIER,
-    )
-    assert unit.max_hp == expected_combined_max_hp
 
-
-def test_matchmaking_and_coalition_selection_use_effective_stats(guest):
+def test_matchmaking_uses_effective_stats(guest):
     snapshot = build_guest_battle_snapshot(guest)
     unit = combatant(guest)
     assert snapshot_power(snapshot) == (
         unit.attack + unit.defense + unit.max_hp // 10 + int(unit.agility * GUEST.AGILITY_TO_ARENA_POWER_WEIGHT)
-    )
-    assert snapshot_guest_strength(snapshot) == snapshot_power(snapshot, formula_version=2, hp=snapshot["current_hp"])
-
-    normal = {**snapshot, "guest_id": guest.pk + 1}
-    normal.pop("low_loyalty_penalty")
-    run = SimpleNamespace(pk=1, result={}, lineup={"guests": [snapshot, normal]})
-    other_run = SimpleNamespace(pk=2, result={}, lineup={"guests": [normal]})
-    assert alive_guests(run, limit=1) == [normal]
-    assert (
-        choose_commander([SimpleNamespace(pk=1, result={}, lineup={"guests": [snapshot]}), other_run], 1) is other_run
     )

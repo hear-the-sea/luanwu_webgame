@@ -50,7 +50,7 @@ from .report_state import snapshot_unit_state
 from .support_followup import try_trigger_ceyin_detonation
 from .target_selection import is_ranged_attack, select_attack_targets
 from .types import AttackLogEntry, AttackSkill, AttackType, _SelectedAttackTargets
-from .utils import alive, calculate_dodge_chance
+from .utils import alive
 
 if TYPE_CHECKING:
     from ..combatants_pkg.core import Combatant
@@ -424,49 +424,6 @@ def _perform_single_attack(
                 event_sink=passive_events_before,
                 rng=rng,
             )
-        dodge_chance = calculate_dodge_chance(current_target)
-        if rng.random() < dodge_chance:
-            dodge_entry: AttackLogEntry = {
-                "actor": actor.name,
-                "target": current_target.name,
-                "damage": 0,
-                "is_dodge": True,
-                "is_crit": False,
-                "side": actor.side,
-                "skills": [skill["name"] for skill in selection.skills],
-                "agility": int(get_effective_agility(actor, battle_engine_version=battle_engine_version)),
-                "kind": actor.kind,
-                "priority": actor.priority,
-                "status_inflicted": [],
-                "index": idx,
-                "kills": 0,
-                "target_defeated": False,
-                "raw_damage": 0,
-                "applied_damage": 0,
-                "overkill_damage": 0,
-                "target_hp_before": max(0, int(current_target.hp)),
-                "target_hp_after": max(0, int(current_target.hp)),
-                "target_strength_before": max(0, int(current_target.troop_strength)),
-                "target_strength_after": max(0, int(current_target.troop_strength)),
-                "actor_guest_id": actor.guest_id,
-                "actor_template_key": actor.template_key,
-                "actor_owner_entry_id": actor.owner_entry_id,
-                "actor_combatant_slot": actor.combatant_slot,
-                "target_guest_id": current_target.guest_id,
-                "target_owner_entry_id": current_target.owner_entry_id,
-                "target_combatant_slot": current_target.combatant_slot,
-                "target_template_key": current_target.template_key,
-                "target_is_boss": current_target.is_boss,
-                "actor_state": snapshot_unit_state(actor),
-                "target_state": snapshot_unit_state(current_target),
-            }
-            if passive_events_before:
-                dodge_entry["passive_events_before"] = passive_events_before
-            if attack_phase:
-                dodge_entry["attack_phase"] = attack_phase
-            action_logs.append(dodge_entry)
-            continue
-
         if selection.skills:
             xing_event = build_xing_daorong_conditional_event(
                 actor,
@@ -644,6 +601,7 @@ def _perform_single_attack(
             rng,
             phase="inflict",
             battle_engine_version=battle_engine_version,
+            round_priority=round_priority,
         )
         if run_actor_attack_passives:
             run_passives_for_timing(

@@ -2,14 +2,10 @@
 
 from __future__ import annotations
 
-from datetime import timedelta
-from pathlib import Path
-
 import pytest
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
-from django.utils import timezone
 
 from gameplay.models import (
     ArenaCoopEntry,
@@ -23,12 +19,9 @@ from gameplay.models import (
     ArenaWheelEvent,
 )
 from gameplay.selectors.arena.registration import get_arena_registration_context
-from gameplay.selectors.season_visuals import expedition_portraits
 from gameplay.services.arena.snapshots import build_entry_guest_snapshot
 from gameplay.services.manor.core import ensure_manor
 from guests.models import Guest, GuestRarity, GuestTemplate
-from tests.test_season_rallies import army_payload, command
-from tests.test_season_rallies import rally_world as _rally_world  # noqa: F401
 
 pytestmark = pytest.mark.django_db
 
@@ -148,68 +141,3 @@ def test_arena_registration_active_entries_render_rarity_classes_without_templat
     assert '<span class="font-semibold rarity-text-purple">已报紫将</span> 等级 65' in body
     assert '<span class="font-semibold rarity-text-green">已报绿将</span> 等级 35' in body
     assert '<span class="font-semibold rarity-text-red">旧快照红将</span> 等级 42' in body
-
-
-def test_season_dispatch_reservation_and_team_details_render_guest_rarity_colors(
-    _rally_world, client, monkeypatch  # noqa: F811
-):
-    season, player, _clock = _rally_world
-    monkeypatch.setattr("gameplay.views.season.season_gameplay_enabled", lambda: True)
-    season.rules["campaign"]["playability"] = {
-        "enabled": True,
-        "reservation": {"maximum_hours": 24, "guest_limit": 3},
-    }
-    season.save(update_fields=["rules"])
-
-    member, _initial_guests = player(count=1)
-    # 准备不同稀有度的空闲门客（用于出征表单、预约参战、以及派出一支队伍验证我的队伍卡片）
-    _create_guest(member.manor, key="season_rarity_orange", name="赛季橙侠", rarity=GuestRarity.ORANGE)
-    _create_guest(member.manor, key="season_rarity_green", name="赛季绿侠", rarity=GuestRarity.GREEN)
-    g_march_purple = _create_guest(member.manor, key="season_rarity_purple", name="远征紫将", rarity=GuestRarity.PURPLE)
-    g_march_green = _create_guest(member.manor, key="season_rarity_green2", name="远征绿将", rarity=GuestRarity.GREEN)
-
-    client.force_login(member.manor.user)
-
-    # 1) 出征前页面：验证赛季出征表单（dispatch_form.html）与预约参战表单（reservation.html）
-    before_resp = client.get(reverse("gameplay:season"), {"season_id": season.id})
-    assert before_resp.status_code == 200
-    before_body = before_resp.content.decode("utf-8")
-
-    assert '<span class="season-guest-title"><strong class="rarity-text-orange">赛季橙侠</strong>' in before_body
-    assert '<span class="season-guest-title"><strong class="rarity-text-green">赛季绿侠</strong>' in before_body
-    assert '<span><strong class="rarity-text-orange">赛季橙侠</strong><small>血量' in before_body
-    assert '<span><strong class="rarity-text-green">赛季绿侠</strong><small>血量' in before_body
-
-    # 2) 派出一支队伍后页面：验证赛季“我的队伍”卡片（team_details.html）头像边框 + 门客名双着色
-    command(member, "dispatch", army_payload([g_march_purple, g_march_green]))
-    after_resp = client.get(reverse("gameplay:season"), {"season_id": season.id})
-    assert after_resp.status_code == 200
-    after_body = after_resp.content.decode("utf-8")
-
-    assert "season-portrait--purple" in after_body
-    assert "season-portrait--green" in after_body
-    assert (
-        '<span class="rarity-text-purple">远征紫将</span>、<span class="rarity-text-green">远征绿将</span>'
-        in after_body
-    )
-
-    # 3) season-visual.css 包含绿色头像边框样式
-    css_text = (Path(__file__).resolve().parents[1] / "static" / "css" / "season-visual.css").read_text(
-        encoding="utf-8"
-    )
-    assert ".season-portrait--green" in css_text
-
-
-def test_expedition_portraits_falls_back_to_snapshot_rarity():
-    class DummyRun:
-        lineup = {
-            "guests": [
-                {"guest_id": 999999, "display_name": "已离队紫将", "rarity": "purple", "avatar_url": ""},
-                {"guest_id": 999998, "display_name": "无稀有度门客", "avatar_url": ""},
-            ]
-        }
-        due_at = timezone.now() + timedelta(minutes=5)
-
-    portraits = expedition_portraits(DummyRun(), {})
-    assert portraits[0]["rarity_key"] == "purple"
-    assert portraits[1]["rarity_key"] == "black"

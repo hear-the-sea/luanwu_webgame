@@ -288,7 +288,7 @@ def cancel_horse_production_view(request: HttpRequest, production_id: int) -> Ht
         production_id=production_id,
         redirect_target="gameplay:stable",
         cancel_operation=stable_service.cancel_horse_production,
-        success_message="马匹生产已取消，已消耗的粮食不予返还",
+        success_message="马匹生产已取消，已退还 80% 已消耗的粮食（不产生声望）",
         log_message="Unexpected horse production cancel error: manor_id=%s user_id=%s production_id=%s",
     )
 
@@ -345,7 +345,7 @@ def cancel_livestock_production_view(request: HttpRequest, production_id: int) -
         production_id=production_id,
         redirect_target="gameplay:ranch",
         cancel_operation=ranch_service.cancel_livestock_production,
-        success_message="家畜养殖已取消，已消耗的粮食不予返还",
+        success_message="家畜养殖已取消，已退还 80% 已消耗的粮食（不产生声望）",
         log_message="Unexpected livestock production cancel error: manor_id=%s user_id=%s production_id=%s",
     )
 
@@ -407,7 +407,7 @@ def cancel_smelting_production_view(request: HttpRequest, production_id: int) ->
         production_id=production_id,
         redirect_target="gameplay:smithy",
         cancel_operation=smithy_service.cancel_smelting_production,
-        success_message="物品制作已取消，已消耗的材料不予返还",
+        success_message="物品制作已取消，已退还 80% 已消耗的材料（不产生声望）",
         log_message="Unexpected smelting production cancel error: manor_id=%s user_id=%s production_id=%s",
     )
 
@@ -478,7 +478,7 @@ def cancel_equipment_forging_view(request: HttpRequest, production_id: int) -> H
         production_id=production_id,
         redirect_target=redirect_target,
         cancel_operation=forge_service.cancel_equipment_forging,
-        success_message="装备锻造已取消，已消耗的材料不予返还",
+        success_message="装备锻造已取消，已退还 80% 已消耗的材料（不产生声望）",
         log_message="Unexpected equipment forging cancel error: manor_id=%s user_id=%s production_id=%s",
     )
 

@@ -95,7 +95,7 @@ def test_production_page_shows_cancel_action_and_irreversible_warning(
     body = response.content.decode("utf-8")
     assert reverse(f"gameplay:{cancel_name}", args=[production.pk]) in body
     assert button_text in body
-    assert "已消耗的材料不会返还" in body
+    assert "将退还 80% 已消耗的材料" in body
     assert "js/production-cancel.js" in body
 
 
@@ -130,9 +130,11 @@ def test_cancel_production_view_marks_own_record_cancelled(
     else:
         assert response.url == reverse(f"gameplay:{page_name}")
     assert production.status == model.Status.CANCELLED
-    assert manor.grain == 345
-    assert manor.silver == 678
-    assert any("不予返还" in str(message) for message in get_messages(response.wsgi_request))
+    expected_grain_refund = (int(fields.get("grain_cost", 0)) * 8) // 10
+    expected_silver_refund = (int(fields.get("cost_amount", 0)) * 8) // 10 if fields.get("cost_type") == "silver" else 0
+    assert manor.grain == 345 + expected_grain_refund
+    assert manor.silver == 678 + expected_silver_refund
+    assert any("已退还 80%" in str(message) for message in get_messages(response.wsgi_request))
 
 
 @pytest.mark.parametrize(

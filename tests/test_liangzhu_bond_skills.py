@@ -28,6 +28,7 @@ from battle.support_effects import (
     ZHU_YINGTAI_TEMPLATE_KEY,
     advance_caster_support_effects_on_turn_start,
     advance_support_effects_for_round,
+    apply_support_incoming_damage,
     apply_support_outgoing_damage,
     check_liangzhu_butterfly_triggers,
     consume_butterfly_stacks_for_skill,
@@ -223,9 +224,10 @@ def test_liang_pavilion_escort_target_selection_duration_and_hp_threshold():
         target_team=[liang, ally_low_def, ally_high_def, ally_troop],
     )
     assert remaining == pytest.approx(700.0)
-    assert shared == 300
+    # 梁山伯常驻 15% 减伤（含分担伤害）：300 * 0.85 = 255
+    assert shared == 255
     assert protector is liang
-    assert liang.hp == 700
+    assert liang.hp == 745
     assert len(share_events) == 1
 
     # 第 2 回合重放刷新持续回合：第 3 回合梁山伯行动后仍保持生效，第 4 回合梁山伯行动前仍在、行动开始时消散
@@ -247,7 +249,8 @@ def test_liang_pavilion_escort_target_selection_duration_and_hp_threshold():
         target_team=[liang, ally_low_def, ally_high_def, ally_troop],
     )
     assert remaining_r3 == pytest.approx(70.0)
-    assert shared_r3 == 30
+    # 30 * 0.85 = 25.5 -> 取整 25
+    assert shared_r3 == 25
     advance_support_effects_for_round([liang, ally_low_def, ally_high_def, ally_troop], [enemy], round_no=4)
     # 第 4 回合梁山伯行动前：仍处于第 2 轮行动周期内，护持有效
     remaining_r4_before, _, _, shared_r4_before = resolve_pavilion_escort_damage_share(
@@ -256,7 +259,7 @@ def test_liang_pavilion_escort_target_selection_duration_and_hp_threshold():
         target_team=[liang, ally_low_def, ally_high_def, ally_troop],
     )
     assert remaining_r4_before == pytest.approx(70.0)
-    assert shared_r4_before == 30
+    assert shared_r4_before == 25
     # 第 4 回合梁山伯行动开始：2 回合期满消散
     advance_caster_support_effects_on_turn_start(
         liang, [liang, ally_low_def, ally_high_def, ally_troop], [enemy], round_no=4
@@ -844,12 +847,19 @@ def test_liangzhu_full_simulate_battle_and_report_compaction():
     from battle.report_presentation import build_rounds_display
 
     display_rounds = build_rounds_display(compacted, {}, left_side="attacker")
-    first_round = display_rounds[0]
-    attacker_top_effects = {ev.get("effect") for ev in first_round["left_events"] if ev.get("type") == "passive"}
+    attacker_top_effects = {
+        ev.get("effect")
+        for display_round in display_rounds
+        for ev in display_round["left_events"]
+        if ev.get("type") == "passive" and ev.get("skill_label") != "主动技能"
+    }
     assert "长亭相护" not in attacker_top_effects
     assert "梁祝·化蝶" not in attacker_top_effects
     defender_after_effects = [
-        passive for ev in first_round["right_events"] for passive in (ev.get("passive_events_after") or [])
+        passive
+        for display_round in display_rounds
+        for ev in display_round["right_events"]
+        for passive in (ev.get("passive_events_after") or [])
     ]
     escort_display = next(item for item in defender_after_effects if item.get("effect") == "长亭相护")
     assert escort_display["lost"] > 0
@@ -1217,10 +1227,9 @@ def test_pavilion_escort_shares_immediate_reflect_and_counter_damage():
     assert zhu.battle_state["_zhu_butterfly_stacks"]["stacks"] == 2
 
 
-def test_pavilion_escort_shared_damage_counted_in_merit_arena_tiebreak_and_coop(monkeypatch):
+def test_pavilion_escort_shared_damage_counted_in_arena_tiebreak_and_coop():
     from gameplay.services.arena.coop_damage import aggregate_event_damage
     from gameplay.services.arena.match_helpers import _side_combat_metrics
-    from gameplay.services.season import merit as season_merit
 
     rounds = [
         {
@@ -1275,32 +1284,7 @@ def test_pavilion_escort_shared_damage_counted_in_merit_arena_tiebreak_and_coop(
     coop_rows = aggregate_event_damage(rounds, boss_template_key="hero_boss_target")
     assert coop_rows[501] == {"total_damage": 1000, "boss_damage": 1000, "guard_damage": 0}
 
-    # 3. 赛季功勋统计：攻方 output=1000，守方祝英台 tank=700，守方梁山伯 tank=300
-    monkeypatch.setattr(
-        season_merit,
-        "feature_rules",
-        lambda *_args, **_kwargs: {
-            "minimum_battle_value": 100,
-            "battle_pool_per_player": 100,
-            "npc_pool_per_player": 100,
-            "loss_percent": 50,
-            "participation_percent": 20,
-            "damage_weight": 50,
-            "tank_weight": 30,
-            "support_weight": 20,
-        },
-    )
-    atk_run = SimpleNamespace(pk=1, member=SimpleNamespace(season=object()), guest_ids=[11], troops={}, result={})
-    zhu_run = SimpleNamespace(pk=2, member=SimpleNamespace(season=object()), guest_ids=[22], troops={}, result={})
-    liang_run = SimpleNamespace(pk=3, member=SimpleNamespace(season=object()), guest_ids=[33], troops={}, result={})
-
-    atk_shares = season_merit.battle_merit_shares([atk_run], report, "attacker", True)
-    def_shares = season_merit.battle_merit_shares([zhu_run, liang_run], report, "defender", False)
-    assert atk_shares[1]["metrics"]["damage"] == 1000
-    assert def_shares[2]["metrics"]["tank"] == 700
-    assert def_shares[3]["metrics"]["tank"] == 300
-
-    # 4. 真实单段攻击经 _append_attack_event 弹出到顶层 round["events"] 时，三端统计均不得漏计且计入分担致死击杀
+    # 3. 真实单段攻击经 _append_attack_event 弹出到顶层 round["events"] 时，双端统计均不得漏计且计入分担致死击杀
     top_level_rounds = [
         {
             "round": 1,
@@ -1352,8 +1336,101 @@ def test_pavilion_escort_shared_damage_counted_in_merit_arena_tiebreak_and_coop(
         "boss_damage": 1000,
         "guard_damage": 0,
     }
-    top_atk_shares = season_merit.battle_merit_shares([atk_run], top_report, "attacker", True)
-    top_def_shares = season_merit.battle_merit_shares([zhu_run, liang_run], top_report, "defender", False)
-    assert top_atk_shares[1]["metrics"]["damage"] == 1000
-    assert top_def_shares[2]["metrics"]["tank"] == 700
-    assert top_def_shares[3]["metrics"]["tank"] == 300
+
+
+def test_liang_shanbo_permanent_dr_direct_shared_and_floor():
+    liang_skill = _skill_payload_from_yaml(LIANG_SHANBO_SKILL_KEY)
+    liang = _make_combatant(
+        name="梁山伯",
+        side="attacker",
+        template_key=LIANG_SHANBO_TEMPLATE_KEY,
+        hp=1000,
+        max_hp=1000,
+        defense=100,
+        skills=[liang_skill],
+        combatant_slot=1,
+    )
+    ally = _make_combatant(
+        name="祝英台",
+        side="attacker",
+        template_key=ZHU_YINGTAI_TEMPLATE_KEY,
+        hp=1000,
+        max_hp=1000,
+        defense=80,
+        combatant_slot=2,
+    )
+    enemy = _make_combatant(name="山贼", side="defender", template_key="enemy_1", combatant_slot=1)
+
+    # 1. 常驻直击 15% 减伤（含 battle_state 非字典兜底），v14 历史回放不受影响
+    assert apply_support_incoming_damage(liang, 1000.0, battle_engine_version="17") == pytest.approx(850.0)
+    assert apply_support_incoming_damage(liang, 1000.0, battle_engine_version="14") == pytest.approx(1000.0)
+    liang_no_state = _make_combatant(
+        name="梁山伯",
+        side="attacker",
+        template_key=LIANG_SHANBO_TEMPLATE_KEY,
+        skills=[liang_skill],
+        combatant_slot=3,
+    )
+    liang_no_state.battle_state = None
+    assert apply_support_incoming_damage(liang_no_state, 1000.0, battle_engine_version="17") == pytest.approx(850.0)
+
+    # 2. 分担伤害同样享受 15% 减伤，且被护者仍减免完整 30%（1000 -> 700，梁山伯 300*0.85=255）
+    liang.current_round = 1
+    execute_support_active_skill(liang, liang_skill, attacker_team=[liang, ally], defender_team=[enemy])
+    rem, _evs, prot, shared = resolve_pavilion_escort_damage_share(
+        ally,
+        1000,
+        target_team=[liang, ally],
+        battle_engine_version="17",
+    )
+    assert rem == pytest.approx(700.0)
+    assert prot is liang
+    assert shared == 255
+    assert liang.hp == 745
+
+    # 3. 与外部减伤叠加时受非首领门客全局底线 0.45 约束（0.48 * 0.85 = 0.408 -> 0.45）
+    liang.hp = 1000
+    liang.battle_modifiers = {"incoming_damage_multiplier": 0.48}
+    assert apply_support_incoming_damage(
+        liang, 1000.0, existing_incoming_multiplier=0.48, battle_engine_version="17"
+    ) == pytest.approx(1000.0 * (0.45 / 0.48))
+    _rem2, _evs2, _prot2, shared_clamped = resolve_pavilion_escort_damage_share(
+        ally,
+        1000,
+        target_team=[liang, ally],
+        battle_engine_version="17",
+    )
+    assert shared_clamped == int(300.0 * (0.45 / 0.48))
+
+    # 4. 外部减伤已触底 0.45 时不再突破底线（保留全额分担 300）
+    liang.hp = 1000
+    liang.battle_modifiers = {"incoming_damage_multiplier": 0.45}
+    _rem3, _evs3, _prot3, shared_floor = resolve_pavilion_escort_damage_share(
+        ally,
+        1000,
+        target_team=[liang, ally],
+        battle_engine_version="17",
+    )
+    assert shared_floor == 300
+
+
+@pytest.mark.django_db
+def test_migration_0124_syncs_jintong_and_liang_shanbo_descriptions():
+    migration_module = import_module("guests.migrations.0124_update_jintong_and_liang_shanbo_skill_descriptions")
+    jintong_skill, _ = Skill.objects.update_or_create(
+        key="aladdin_jintong_work_silver",
+        defaults={"name": "招财进宝", "rarity": "green", "kind": "passive", "description": "旧描述50%"},
+    )
+    liang_skill, _ = Skill.objects.update_or_create(
+        key=LIANG_SHANBO_SKILL_KEY,
+        defaults={"name": "十八相送", "rarity": "blue", "kind": "active", "description": "旧描述"},
+    )
+
+    schema_editor = SimpleNamespace(connection=connection)
+    migration_module.sync_skill_descriptions(apps, schema_editor)
+
+    jintong_skill.refresh_from_db()
+    liang_skill.refresh_from_db()
+    assert "100%" in jintong_skill.description
+    assert "15%" in liang_skill.description
+    assert "含分担伤害" in liang_skill.description

@@ -322,13 +322,13 @@ def test_lvbu_set_melee_force_counter_mechanics_ranged_block_defense_and_single_
         defense_attr=420,
     )
     # 概率 40%：0.55 未触发 -> 无反击；0.20 触发 -> 走武力与对方防御减伤，且显式标记无双反击。
-    # attack_execution 调用 rng 顺序：crit(>=0.05) + dodge + crit + counter_roll
-    missed_event = perform_attack(attacker, [attacker], [warrior], _SequenceRng([0.99, 0.99, 0.99, 0.55]))
+    # attack_execution 调用 rng 顺序：target_weight + crit(>=0.05) + counter_roll（闪避判定已移除）
+    missed_event = perform_attack(attacker, [attacker], [warrior], _SequenceRng([0.99, 0.99, 0.55]))
     assert missed_event["counter_damage"] == 0
 
     hp_before = attacker.hp
-    # rng: dodge=0.99, variance=0.9, crit=0.99, counter_roll=0.20
-    hit_event = perform_attack(attacker, [attacker], [warrior], _SequenceRng([0.99, 0.99, 0.99, 0.20]))
+    # rng: target_weight=0.99, crit=0.99, counter_roll=0.20
+    hit_event = perform_attack(attacker, [attacker], [warrior], _SequenceRng([0.99, 0.99, 0.20]))
     warrior_counter = hit_event["counter_damage"]
     assert warrior_counter > 0
     assert hit_event["counter_effect"] == "无双反击"
@@ -350,10 +350,10 @@ def test_lvbu_set_melee_force_counter_mechanics_ranged_block_defense_and_single_
         troop_strength=0,
         template_key="enemy_tank",
     )
-    tank_event = perform_attack(tank_attacker, [tank_attacker], [warrior], _SequenceRng([0.99, 0.99, 0.99, 0.20]))
+    tank_event = perform_attack(tank_attacker, [tank_attacker], [warrior], _SequenceRng([0.99, 0.99, 0.20]))
     assert 0 < tank_event["counter_damage"] < warrior_counter
 
-    scholar_event = perform_attack(attacker, [attacker], [scholar], _SequenceRng([0.99, 0.99, 0.99, 0.20]))
+    scholar_event = perform_attack(attacker, [attacker], [scholar], _SequenceRng([0.99, 0.99, 0.20]))
     assert warrior_counter > scholar_event["counter_damage"] * 2
 
     # 远程攻击（弓兵在 -1 / -2 回合）即使 rng=0.0 也不得触发反击。
@@ -377,7 +377,7 @@ def test_lvbu_set_melee_force_counter_mechanics_ranged_block_defense_and_single_
         unit_hp=100,
         template_key="arrow_god",
     )
-    ranged_event = perform_attack(archer, [archer], [warrior], _SequenceRng([0.99, 0.99, 0.99, 0.0]), round_priority=-1)
+    ranged_event = perform_attack(archer, [archer], [warrior], _SequenceRng([0.99, 0.99, 0.0]), round_priority=-1)
     assert ranged_event["attack_type"] == "ranged"
     assert ranged_event.get("counter_damage", 0) == 0
 
@@ -403,12 +403,12 @@ def test_lvbu_set_melee_force_counter_mechanics_ranged_block_defense_and_single_
         template_key="dao_sheng",
     )
     warrior.hp = warrior.max_hp = 500000
-    # dao 对门客无克制目标筛选（0 次 random），每段消耗 dodge, crit, counter 共 3 次 random。
+    # dao 对门客无克制目标筛选（0 次 random），每段消耗 crit, counter 共 2 次 random（闪避判定已移除）。
     grouped_event = perform_attack(
         grouped_dao,
         [grouped_dao],
         [warrior],
-        _SequenceRng([0.99, 0.99, 0.20, 0.99, 0.99, 0.20, 0.99, 0.99, 0.20]),
+        _SequenceRng([0.99, 0.20, 0.99, 0.20, 0.99, 0.20]),
     )
     all_segments = [grouped_event, *grouped_event.get("additional_attacks", [])]
     assert len(all_segments) == 3
@@ -420,7 +420,7 @@ def test_lvbu_set_melee_force_counter_mechanics_ranged_block_defense_and_single_
         grouped_dao,
         [grouped_dao],
         [warrior],
-        _SequenceRng([0.99, 0.99, 0.85, 0.99, 0.99, 0.05, 0.99, 0.99, 0.05]),
+        _SequenceRng([0.99, 0.85, 0.99, 0.05, 0.99, 0.05]),
     )
     assert (
         sum(
@@ -463,13 +463,13 @@ def test_lvbu_set_melee_force_counter_mechanics_ranged_block_defense_and_single_
         ],
     )
     warrior.hp = warrior.max_hp = 500000
-    # 门客 burst: target_weight(0.99), burst_trigger(0.15), dodge(0.99), crit(0.99), counter(0.20)
-    # 随后 normal: target_weight(0.99), dodge(0.99), crit(0.99), counter(0.20)
+    # 门客 burst: target_weight(0.99), burst_trigger(0.15), crit(0.99), counter(0.20)
+    # 随后 normal: target_weight(0.99), crit(0.99), counter(0.20)（闪避判定已移除）
     burst_event = perform_attack(
         skill_attacker,
         [skill_attacker],
         [warrior],
-        _SequenceRng([0.99, 0.15, 0.99, 0.99, 0.20, 0.99, 0.99, 0.99, 0.20]),
+        _SequenceRng([0.99, 0.15, 0.99, 0.20, 0.99, 0.99, 0.20]),
     )
     burst_segments = [burst_event, *burst_event.get("additional_attacks", [])]
     assert len(burst_segments) == 2
@@ -762,7 +762,7 @@ def test_lvbu_set_counter_weaken_triggers_on_counter_hit_and_reduces_next_round_
 
     # 1) 未触发反击：不施加虚弱。
     attacker_miss = _make_attacker()
-    ev_no_counter = perform_attack(attacker_miss, [attacker_miss], [defender], _SequenceRng([0.99, 0.99, 0.99, 0.55]))
+    ev_no_counter = perform_attack(attacker_miss, [attacker_miss], [defender], _SequenceRng([0.99, 0.99, 0.55]))
     assert ev_no_counter["counter_damage"] == 0
     assert "weakened" not in attacker_miss.status_effects
     assert "counter_status_inflicted" not in ev_no_counter
@@ -770,7 +770,7 @@ def test_lvbu_set_counter_weaken_triggers_on_counter_hit_and_reduces_next_round_
     # 2) 触发反击但 30% 状态掷骰未中（0.90）：有反击伤害但无虚弱。
     attacker_resist = _make_attacker()
     ev_no_weaken = perform_attack(
-        attacker_resist, [attacker_resist], [defender], _SequenceRng([0.99, 0.99, 0.99, 0.20, 0.90])
+        attacker_resist, [attacker_resist], [defender], _SequenceRng([0.99, 0.99, 0.20, 0.90])
     )
     assert ev_no_weaken["counter_damage"] > 0
     assert "weakened" not in attacker_resist.status_effects
@@ -779,7 +779,7 @@ def test_lvbu_set_counter_weaken_triggers_on_counter_hit_and_reduces_next_round_
     # 3) 触发反击且 30% 状态掷骰命中（0.10）：挂 pending=1 的 weakened，并输出战报提示。
     attacker = _make_attacker()
     defender.hp = defender.max_hp
-    ev_weaken = perform_attack(attacker, [attacker], [defender], _SequenceRng([0.99, 0.99, 0.99, 0.20, 0.10]))
+    ev_weaken = perform_attack(attacker, [attacker], [defender], _SequenceRng([0.99, 0.99, 0.20, 0.10]))
     assert ev_weaken["counter_damage"] > 0
     assert ev_weaken["counter_effect"] == "无双反击"
     assert ev_weaken["counter_status_inflicted"] == ["士气低落"]
@@ -797,15 +797,13 @@ def test_lvbu_set_counter_weaken_triggers_on_counter_hit_and_reduces_next_round_
     # 4) 下一回合提升为 active=1，攻击伤害降低 30%，行动结束后消耗归零。
     baseline_attacker = _make_attacker()
     defender.hp = defender.max_hp
-    baseline_ev = perform_attack(
-        baseline_attacker, [baseline_attacker], [defender], _SequenceRng([0.99, 0.99, 0.99, 0.99])
-    )
+    baseline_ev = perform_attack(baseline_attacker, [baseline_attacker], [defender], _SequenceRng([0.99, 0.99, 0.99]))
 
     prepare_combatants_for_round([attacker], [defender], round_no=2, promote_pending=True)
     assert attacker.status_effects["weakened"] == {"active": 1, "pending": 0}
     active_at_start = capture_active_status_effects(attacker)
     defender.hp = defender.max_hp
-    weakened_ev = perform_attack(attacker, [attacker], [defender], _SequenceRng([0.99, 0.99, 0.99, 0.99]))
+    weakened_ev = perform_attack(attacker, [attacker], [defender], _SequenceRng([0.99, 0.99, 0.99]))
     consume_active_status_effects(attacker, active_at_start)
 
     assert weakened_ev["damage"] == pytest.approx(baseline_ev["damage"] * 0.7, abs=2)
@@ -813,9 +811,7 @@ def test_lvbu_set_counter_weaken_triggers_on_counter_hit_and_reduces_next_round_
 
     # 5) 反击直接击杀攻击者时不挂虚弱状态。
     fragile_attacker = _make_attacker(hp=100)
-    ev_kill = perform_attack(
-        fragile_attacker, [fragile_attacker], [defender], _SequenceRng([0.99, 0.99, 0.99, 0.20, 0.01])
-    )
+    ev_kill = perform_attack(fragile_attacker, [fragile_attacker], [defender], _SequenceRng([0.99, 0.99, 0.20, 0.01]))
     assert ev_kill["counter_defeated"] is True
     assert "weakened" not in fragile_attacker.status_effects
     assert "counter_status_inflicted" not in ev_kill
@@ -826,7 +822,7 @@ def test_lvbu_set_counter_weaken_triggers_on_counter_hit_and_reduces_next_round_
     defender.hp = defender.max_hp
     vanguard_victim = _make_attacker()
     ev_vanguard_counter = perform_attack(
-        vanguard_victim, [vanguard_victim], [defender], _SequenceRng([0.99, 0.99, 0.99, 0.20, 0.25])
+        vanguard_victim, [vanguard_victim], [defender], _SequenceRng([0.99, 0.99, 0.20, 0.25])
     )
     assert ev_vanguard_counter["counter_damage"] > 0
     assert ev_vanguard_counter["counter_status_inflicted"] == ["士气低落"]
@@ -835,7 +831,7 @@ def test_lvbu_set_counter_weaken_triggers_on_counter_hit_and_reduces_next_round_
     high_int_attacker = _make_attacker()
     high_int_attacker.intellect_attr = 700  # 约 30% 智力抗控 -> 0.30 * 0.70 = 0.21
     ev_int_resist = perform_attack(
-        high_int_attacker, [high_int_attacker], [defender], _SequenceRng([0.99, 0.99, 0.99, 0.20, 0.25])
+        high_int_attacker, [high_int_attacker], [defender], _SequenceRng([0.99, 0.99, 0.20, 0.25])
     )
     assert ev_int_resist["counter_damage"] > 0
     assert "weakened" not in high_int_attacker.status_effects

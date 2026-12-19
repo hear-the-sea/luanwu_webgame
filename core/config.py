@@ -49,7 +49,7 @@ class GuestConfig:
     AGILITY_TO_ARENA_POWER_WEIGHT: float = 1.0  # 敏捷对竞技场阵容战力的 1:1 权重
 
     # 重伤恢复阈值
-    INJURY_RECOVERY_HP_PERCENT: float = 0.3  # 30% HP 解除重伤
+    INJURY_RECOVERY_HP_PERCENT: float = 0.2  # 20% HP 解除重伤
 
 
 # ============ 庄园配置 ============

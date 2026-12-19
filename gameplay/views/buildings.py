@@ -104,7 +104,7 @@ def cancel_building_upgrade_view(request: HttpRequest, pk: int) -> HttpResponse:
     try:
         cancelled = cancel_building_upgrade(manor, pk)
         if cancelled:
-            messages.success(request, "建筑升级已取消，已消耗的资源和行动力不会返还")
+            messages.success(request, "建筑升级已取消，已退还 80% 已消耗资源（不退行动力、不产生声望）")
         else:
             messages.info(request, "该建筑升级已完成或已不在进行中，无法取消")
     except DatabaseError as exc:

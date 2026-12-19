@@ -758,20 +758,47 @@ def start_upgrade(building: Building) -> None:
 
 
 def cancel_building_upgrade(manor: Manor, building_id: int) -> bool:
-    """Cancel an active building upgrade without refunding its consumed costs."""
+    """取消进行中的建筑升级，按 80% 退还银两/粮食（受银库/粮仓上限封顶），不退行动力且不产声望。"""
+    from ..resources import grant_resources_locked
+    from ..technology import get_building_cost_reduction
 
     with transaction.atomic():
         locked_manor = Manor.objects.select_for_update().get(pk=manor.pk)
-        building = Building.objects.select_for_update().filter(pk=building_id, manor_id=locked_manor.pk).first()
+        building = (
+            Building.objects.select_for_update(of=self_lock_targets())
+            .select_related("building_type")
+            .filter(pk=building_id, manor_id=locked_manor.pk)
+            .first()
+        )
         if building is None or not building.is_upgrading:
             return False
 
         if building.upgrade_complete_at is not None and building.upgrade_complete_at <= timezone.now():
             return False
 
+        # 使用当前等级折后成本计算 80% 退款（向下取整，绝不超过实际实付），不返还行动力也不产生声望。
+        base_cost = {str(resource): int(amount) for resource, amount in building.next_level_cost().items()}
+        cost_reduction = float(get_building_cost_reduction(locked_manor))
+        effective_cost = calculate_building_upgrade_resource_cost(base_cost, cost_reduction) if base_cost else {}
+        refund_resources = {
+            resource: (max(0, int(amount)) * 8) // 10
+            for resource, amount in effective_cost.items()
+            if (max(0, int(amount)) * 8) // 10 > 0
+        }
+
         building.is_upgrading = False
         building.upgrade_complete_at = None
         building.save(update_fields=["is_upgrading", "upgrade_complete_at"])
+
+        if refund_resources:
+            grant_resources_locked(
+                locked_manor,
+                refund_resources,
+                note=f"取消升级{building.building_type.name}退还80%",
+                reason=ResourceEvent.Reason.UPGRADE_COST,
+                sync_production=True,
+            )
+
         _schedule_building_cache_invalidation(locked_manor)
 
     return True

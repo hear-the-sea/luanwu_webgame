@@ -2599,9 +2599,9 @@ def test_youxia_gradient_matchmaking_early_xiaowei_soft_landing_and_zero_defense
     assert 0.88 * my_power <= even_pwr <= 1.05 * my_power
     assert 1.19 * my_power <= stretch_pwr <= 1.32 * my_power
 
-    # 36 个高战校尉/诸侯大佬（32 名分布在 1155~1465，4 名在 1520~1580），使 1500 分名次桶（含身后 +30）完全落在校尉群体内
+    # 36 个高战校尉大佬（32 名分布在 605~915，4 名在 970~1030），对齐当前县侯 600~1199 区间，使 950 分名次桶（含身后 +30）完全落在校尉群体内
     whale_ids: set[int] = set()
-    whale_scores = [1155 + i * 10 for i in range(32)] + [1520, 1540, 1560, 1580]
+    whale_scores = [605 + i * 10 for i in range(32)] + [970, 990, 1010, 1030]
     for idx, sc in enumerate(whale_scores):
         wid, _ = _add_opp(
             f"whale_{idx}",
@@ -2623,8 +2623,8 @@ def test_youxia_gradient_matchmaking_early_xiaowei_soft_landing_and_zero_defense
     assert even_id in yx_cands
     assert stretch_id in yx_cands
 
-    # 2. 刚晋级校尉初期（score=1250 < 1450）：软着陆保留 1 个贴合实力席位（0.78x~1.05x 优先高分 even_id），其余为正常校尉竞争对手
-    p_me.score = 1250
+    # 2. 刚晋级第二段位（县侯 600~1199 分）初期（score=650 < 900）：软着陆保留 1 个贴合实力席位（0.78x~1.05x 优先高分 even_id），其余为正常竞争对手
+    p_me.score = 650
     p_me.tier_key = "xiaowei"
     p_me.save(update_fields=["score", "tier_key"])
     xw_early_cands = draw_ladder_candidates(season, p_me, now=now, rules=rules, rng=random.Random(23))
@@ -2633,8 +2633,8 @@ def test_youxia_gradient_matchmaking_early_xiaowei_soft_landing_and_zero_defense
     assert even_id in xw_early_cands
     assert sum(1 for cid in xw_early_cands if cid in whale_ids) == 3
 
-    # 3. 校尉高分（score=1500 >= 1450）：恢复纯名次段匹配，不再触发初期战力软着陆
-    p_me.score = 1500
+    # 3. 县侯后半程（score=950 >= 900）：恢复纯名次段匹配，不再触发初期战力软着陆
+    p_me.score = 950
     p_me.save(update_fields=["score"])
     xw_late_cands = draw_ladder_candidates(season, p_me, now=now, rules=rules, rng=random.Random(29))
     assert len(xw_late_cands) == 4

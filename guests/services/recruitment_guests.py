@@ -709,7 +709,12 @@ def allocate_attribute_points(guest: Guest, attribute: str, points: int) -> Gues
         raise GuestNotFoundError()
 
     with transaction.atomic():
-        locked_guest = Guest.objects.select_for_update().filter(pk=guest.pk).first()
+        locked_guest = (
+            Guest.objects.select_for_update(of=self_lock_targets())
+            .select_related("template")
+            .filter(pk=guest.pk)
+            .first()
+        )
         if not locked_guest:
             raise GuestNotFoundError()
         if locked_guest.status != GuestStatus.IDLE:
@@ -750,6 +755,12 @@ def allocate_attribute_points(guest: Guest, attribute: str, points: int) -> Gues
 
         setattr(locked_guest, allocated_field, getattr(locked_guest, allocated_field) + points)
         updated_fields.append(allocated_field)
+
+        if attribute == "defense" and int(locked_guest.current_hp) > 0:
+            # 与自动加点口径一致：按体魄血量增量同步抬升 current_hp，避免满血门客加体魄后变残血
+            hp_gain = points * int(GUEST.DEFENSE_TO_HP_MULTIPLIER)
+            locked_guest.current_hp = min(int(locked_guest.max_hp), int(locked_guest.current_hp) + hp_gain)
+            updated_fields.append("current_hp")
 
         locked_guest.save(update_fields=list(dict.fromkeys(updated_fields)))
     return locked_guest

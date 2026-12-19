@@ -100,6 +100,7 @@ DEFAULT_ZHINV_BOND_HEAL_HP_CAP = 0.08
 DEFAULT_LIANG_ESCORT_DURATION_ROUNDS = 2
 DEFAULT_LIANG_ESCORT_SHARE_RATIO = 0.30
 DEFAULT_LIANG_ESCORT_MIN_HP_RATIO = 0.25
+DEFAULT_LIANG_SHANBO_DR_MULT = 0.85
 
 DEFAULT_BUTTERFLY_INITIAL_STACKS = 3
 DEFAULT_BUTTERFLY_MAX_STACKS = 3
@@ -315,11 +316,19 @@ def get_effective_luck(unit: Any, *, allies: list[Any] | None = None) -> float:
     return base_luck
 
 
-def _combined_support_dr_multiplier(unit: Any) -> float:
+def _combined_support_dr_multiplier(
+    unit: Any,
+    *,
+    battle_engine_version: str = CURRENT_BATTLE_ENGINE_VERSION,
+) -> float:
+    combined = 1.0
+    if battle_engine_version in SUPPORT_ACTIVE_SKILLS_V15_ENGINE_VERSIONS and _unit_has_skill_key(
+        unit, LIANG_SHANBO_SKILL_KEY
+    ):
+        combined *= DEFAULT_LIANG_SHANBO_DR_MULT
     state = getattr(unit, "battle_state", None)
     if not isinstance(state, dict):
-        return 1.0
-    combined = 1.0
+        return combined
     if _unit_has_skill_key(unit, "qn_tiandi"):
         combined *= 0.92
     if stacks := state.get("qn_sword_qi"):
@@ -453,7 +462,7 @@ def apply_support_incoming_damage(
     if damage <= 0:
         return 0.0
     adjusted = damage
-    dr_mult = _combined_support_dr_multiplier(target)
+    dr_mult = _combined_support_dr_multiplier(target, battle_engine_version=battle_engine_version)
     if actor is not None:
         dr_mult *= get_yiyi_dailao_damage_multiplier(
             actor,
@@ -696,7 +705,7 @@ def consume_active_support_effects(actor: Any, active_at_start: dict[str, int]) 
     active_at_start.clear()
 
 
-def _unit_incoming_multiplier(unit: Any) -> float:
+def _modifier_incoming_multiplier(unit: Any) -> float:
     modifiers = getattr(unit, "battle_modifiers", None)
     if isinstance(modifiers, dict):
         sources = modifiers.get("incoming_damage_multiplier_sources")
@@ -704,13 +713,42 @@ def _unit_incoming_multiplier(unit: Any) -> float:
             total = 1.0
             for val in sources.values():
                 total *= 1.0 if val is None else float(val)
-        else:
-            raw = modifiers.get("incoming_damage_multiplier", 1.0)
-            total = 1.0 if raw is None else float(raw)
-    else:
-        total = 1.0
+            return total
+        raw = modifiers.get("incoming_damage_multiplier", 1.0)
+        return 1.0 if raw is None else float(raw)
+    return 1.0
 
-    dr_mult = _combined_support_dr_multiplier(unit)
+
+def _apply_liang_shanbo_shared_damage_reduction(
+    protector: Any,
+    shared_raw: int,
+    *,
+    battle_engine_version: str = CURRENT_BATTLE_ENGINE_VERSION,
+) -> int:
+    if shared_raw <= 0:
+        return 0
+    if battle_engine_version not in SUPPORT_ACTIVE_SKILLS_V15_ENGINE_VERSIONS:
+        return shared_raw
+    if not _unit_has_skill_key(protector, LIANG_SHANBO_SKILL_KEY):
+        return shared_raw
+    dr_mult = DEFAULT_LIANG_SHANBO_DR_MULT
+    if getattr(protector, "kind", "") == "guest" and not getattr(protector, "is_boss", False):
+        base_incoming = _modifier_incoming_multiplier(protector)
+        if base_incoming <= GLOBAL_NON_BOSS_INCOMING_DR_FLOOR:
+            return shared_raw
+        effective_total = max(GLOBAL_NON_BOSS_INCOMING_DR_FLOOR, base_incoming * dr_mult)
+        dr_mult = effective_total / base_incoming
+    return max(1, int(float(shared_raw) * dr_mult))
+
+
+def _unit_incoming_multiplier(
+    unit: Any,
+    *,
+    battle_engine_version: str = CURRENT_BATTLE_ENGINE_VERSION,
+) -> float:
+    total = _modifier_incoming_multiplier(unit)
+
+    dr_mult = _combined_support_dr_multiplier(unit, battle_engine_version=battle_engine_version)
     if 0.0 < dr_mult < 1.0:
         if getattr(unit, "kind", "") == "guest" and not getattr(unit, "is_boss", False):
             if total > GLOBAL_NON_BOSS_INCOMING_DR_FLOOR:
@@ -741,7 +779,11 @@ def _select_ceyin_target(
     ]
     if not guests:
         return None
-    vulnerable = [unit for unit in guests if _unit_incoming_multiplier(unit) >= heavy_dr_threshold]
+    vulnerable = [
+        unit
+        for unit in guests
+        if _unit_incoming_multiplier(unit, battle_engine_version=battle_engine_version) >= heavy_dr_threshold
+    ]
     pool = vulnerable if vulnerable else guests
     return max(
         pool,
@@ -1026,7 +1068,6 @@ def _apply_qizheng_xiangsheng(
     }
     if healed > 0:
         zheng_event["healed"] = healed
-        zheng_event["effective_healed"] = healed
     events.append(zheng_event)
 
     mark_active_skill_cooldown(actor, skill, battle_engine_version=battle_engine_version)
@@ -1558,7 +1599,6 @@ def _apply_zhinv_cloud_brocade(
     }
     if healed > 0:
         event["healed"] = healed
-        event["effective_healed"] = healed
     return [event]
 
 
@@ -1894,13 +1934,18 @@ def resolve_pavilion_escort_damage_share(
     shared_raw = int(float(damage) * share_ratio)
     if shared_raw <= 0:
         return damage, [], None, 0
+    protector_shared_damage = _apply_liang_shanbo_shared_damage_reduction(
+        protector,
+        shared_raw,
+        battle_engine_version=battle_engine_version,
+    )
 
     from .combat_math import troop_unit_hp
     from .simulation.damage_application import _apply_unit_damage
 
     shared_app = _apply_unit_damage(
         protector,
-        shared_raw,
+        protector_shared_damage,
         troop_unit_hp,
         unit_team=target_team,
         battle_engine_version=battle_engine_version,
@@ -2110,7 +2155,6 @@ def check_liangzhu_butterfly_triggers(
             }
             if healed > 0:
                 event["healed"] = healed
-                event["effective_healed"] = healed
             events.append(event)
     return events
 

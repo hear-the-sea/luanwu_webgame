@@ -380,9 +380,11 @@ def test_sheep_wrath_consumes_one_gold_bar_and_clears_target_resources_and_manor
     assert gold_bars.quantity == 2
     wrath.refresh_from_db()
     assert wrath.quantity == 1
-    assert TargetItemEffectCooldown.objects.filter(manor=target, effect_key="sheep_wrath").count() == 1
+    cooldown = TargetItemEffectCooldown.objects.get(manor=target, effect_key="sheep_wrath")
+    remaining = cooldown.expires_at - timezone.now()
+    assert timedelta(days=6, hours=23) < remaining <= timedelta(days=7)
 
-    with pytest.raises(ItemNotUsableError, match="近1小时"):
+    with pytest.raises(ItemNotUsableError, match="近7天.*天"):
         use_inventory_item(wrath, source, target_manor_id=target.pk)
     wrath.refresh_from_db()
     gold_bars.refresh_from_db()
@@ -439,6 +441,7 @@ def test_sheep_wrath_description_matches_yaml_and_migration():
 
     migration = import_module("gameplay.migrations.0315_update_sheep_wrath_description")
     polish_376 = import_module("gameplay.migrations.0376_polish_item_descriptions")
+    cooldown_388 = import_module("gameplay.migrations.0388_update_sheep_wrath_cooldown_description")
     items = {
         entry["key"]: entry
         for entry in load_item_templates_payload((Path(__file__).resolve().parents[1] / "data/item_templates.yaml"))[
@@ -446,7 +449,8 @@ def test_sheep_wrath_description_matches_yaml_and_migration():
         ]
     }
     yaml_description = items["guild_sheep_wrath"]["description"]
-    assert yaml_description == polish_376.ITEM_DESCRIPTION_UPDATES["guild_sheep_wrath"][1]
+    assert yaml_description == cooldown_388.UPDATED_DESCRIPTION
+    assert cooldown_388.PREVIOUS_DESCRIPTION == polish_376.ITEM_DESCRIPTION_UPDATES["guild_sheep_wrath"][1]
     assert polish_376.ITEM_DESCRIPTION_UPDATES["guild_sheep_wrath"][0] == migration.UPDATED_DESCRIPTION
 
     template = ItemTemplate.objects.get(key="guild_sheep_wrath")
@@ -462,6 +466,14 @@ def test_sheep_wrath_description_matches_yaml_and_migration():
     assert template.description == migration.UPDATED_DESCRIPTION
 
     polish_376.apply_polished_item_descriptions(apps, schema_editor)
+    template.refresh_from_db()
+    assert template.description == cooldown_388.PREVIOUS_DESCRIPTION
+
+    cooldown_388.update_sheep_wrath_cooldown_description_reverse(apps, schema_editor)
+    template.refresh_from_db()
+    assert template.description == cooldown_388.PREVIOUS_DESCRIPTION
+
+    cooldown_388.update_sheep_wrath_cooldown_description_forward(apps, schema_editor)
     template.refresh_from_db()
     assert template.description == yaml_description
 
@@ -804,3 +816,29 @@ def test_steal_card_excludes_fully_frozen_gold_bars_and_uses_self_lock_targets(d
     assert gold_row.quantity == 5
     assert not InventoryItem.objects.filter(pk=fallback_row.pk).exists()
     assert InventoryItem.objects.filter(manor=source, template=fallback, quantity=1).exists()
+
+
+@pytest.mark.parametrize(
+    "remaining_seconds,expected",
+    [
+        (60, "1分钟"),
+        (61, "2分钟"),
+        (3600, "1小时"),
+        (7199, "2小时"),
+        (86340, "23小时59分钟"),
+        (86341, "1天"),
+        (86399, "1天"),
+        (86400, "1天"),
+        (86401, "1天1小时"),
+        (86400 + 3599, "1天1小时"),
+        (86400 + 3600, "1天1小时"),
+        (86400 + 3601, "1天2小时"),
+        (2 * 86400 - 1, "2天"),
+        (7 * 86400 - 1, "7天"),
+        (7 * 86400, "7天"),
+    ],
+)
+def test_format_cooldown_remaining_boundaries(remaining_seconds, expected):
+    from gameplay.services.inventory.target_items import _format_cooldown_remaining
+
+    assert _format_cooldown_remaining(remaining_seconds) == expected

@@ -128,8 +128,8 @@ def test_forge_reforge_yaml_and_validator_contracts():
 @pytest.mark.parametrize(
     ("rarity", "expected_materials"),
     [
-        ("green", {"gold_bar": 1, "wood_essence": 2, "copper_essence": 2}),
-        ("blue", {"gold_bar": 1, "xuan_tie_essence": 1, "jingangmei": 2}),
+        ("green", {"wood_essence": 2, "copper_essence": 2}),
+        ("blue", {"xuan_tie_essence": 1, "jingangmei": 2}),
         ("purple", {"gold_bar": 1, "xuan_tie_essence": 2, "gaolu": 1}),
         ("orange", {"gold_bar": 1, "xuan_tie_essence": 4, "gaolu": 2}),
     ],
@@ -148,6 +148,17 @@ def test_reforge_consumes_tiered_materials_per_rarity_and_rolls_affix(django_use
         rarity=rarity,
     )
     _grant_item(manor, base_eq, 1, bound_quantity=0)
+
+    options = forge_service.get_reforge_equipment_options(manor)
+    assert len(options) == 1
+    assert options[0]["can_afford"] is True
+    assert {cost["key"] for cost in options[0]["costs"]} == set(expected_materials.keys())
+    if rarity in {"green", "blue"}:
+        assert "gold_bar" not in expected_materials
+        assert "金条" not in options[0]["cost_summary"]
+    else:
+        assert expected_materials["gold_bar"] == 1
+        assert "金条×1" in options[0]["cost_summary"]
 
     # 首个随机数 0.1 < 0.7 必出前缀，次随机数 0.0 命中第一个候选前缀（agility）
     result = forge_service.reforge_equipment_affix(manor, base_eq.key, rng=_SequenceRng([0.1, 0.0]))
@@ -257,6 +268,49 @@ def test_reforge_inherits_only_source_equipment_binding_and_supports_mixed_bindi
     assert InventoryItem.objects.get(manor=manor, template=materials["gold_bar"]).quantity == gold_before
 
 
+def test_reforge_zero_gold_bar_allows_green_and_blue_but_blocks_purple_and_orange(django_user_model):
+    user = django_user_model.objects.create_user(username="reforge_zero_gold", password="pass12345")
+    manor = ensure_manor(user)
+    materials = _ensure_reforge_materials()
+
+    _grant_item(manor, materials["wood_essence"], 2)
+    _grant_item(manor, materials["copper_essence"], 2)
+    _grant_item(manor, materials["xuan_tie_essence"], 7)
+    _grant_item(manor, materials["jingangmei"], 2)
+    _grant_item(manor, materials["gaolu"], 3)
+
+    green_eq = _create_base_equipment(key="equip_reforge_zero_green", name="青铜刀", rarity="green")
+    blue_eq = _create_base_equipment(key="equip_reforge_zero_blue", name="寒铁刀", rarity="blue")
+    purple_eq = _create_base_equipment(key="equip_reforge_zero_purple", name="紫电刀", rarity="purple")
+    orange_eq = _create_base_equipment(key="equip_reforge_zero_orange", name="赤霄刀", rarity="orange")
+    for tpl in (green_eq, blue_eq, purple_eq, orange_eq):
+        _grant_item(manor, tpl, 1)
+
+    options_by_key = {row["key"]: row for row in forge_service.get_reforge_equipment_options(manor)}
+    assert options_by_key[green_eq.key]["can_afford"] is True
+    assert "金条" not in options_by_key[green_eq.key]["cost_summary"]
+    assert options_by_key[blue_eq.key]["can_afford"] is True
+    assert "金条" not in options_by_key[blue_eq.key]["cost_summary"]
+    assert options_by_key[purple_eq.key]["can_afford"] is False
+    assert options_by_key[orange_eq.key]["can_afford"] is False
+
+    # 0 根金条时绿装、蓝装仍可正常重铸
+    assert forge_service.reforge_equipment_affix(manor, green_eq.key, rng=_SequenceRng([0.1, 0.0]))["costs"] == {
+        "wood_essence": 2,
+        "copper_essence": 2,
+    }
+    assert forge_service.reforge_equipment_affix(manor, blue_eq.key, rng=_SequenceRng([0.1, 0.0]))["costs"] == {
+        "xuan_tie_essence": 1,
+        "jingangmei": 2,
+    }
+
+    # 紫装、橙装仍需 1 根金条，0 金条时报错且不扣装备
+    for high_eq in (purple_eq, orange_eq):
+        with pytest.raises(ForgeOperationError, match="金条不足"):
+            forge_service.reforge_equipment_affix(manor, high_eq.key, rng=_SequenceRng([0.1, 0.0]))
+        assert InventoryItem.objects.get(manor=manor, template=high_eq).quantity == 1
+
+
 def test_reforge_respects_frozen_auction_gold_bars_and_atomic_rollback(django_user_model):
     user = django_user_model.objects.create_user(username="reforge_frozen_gold", password="pass12345")
     manor = ensure_manor(user)
@@ -266,6 +320,8 @@ def test_reforge_respects_frozen_auction_gold_bars_and_atomic_rollback(django_us
     _grant_item(manor, materials["gold_bar"], 1, bound_quantity=0)
     _grant_item(manor, materials["wood_essence"], 2)
     _grant_item(manor, materials["copper_essence"], 2)
+    _grant_item(manor, materials["xuan_tie_essence"], 2)
+    _grant_item(manor, materials["gaolu"], 1)
     FrozenGoldBar.objects.create(
         manor=manor,
         amount=1,
@@ -273,26 +329,36 @@ def test_reforge_respects_frozen_auction_gold_bars_and_atomic_rollback(django_us
         is_frozen=True,
     )
 
-    green_eq = _create_base_equipment(key="equip_reforge_frozen_helm", name="青铜盔", rarity="green")
+    green_eq = _create_base_equipment(key="equip_reforge_frozen_green", name="青铜盔", rarity="green")
+    purple_eq = _create_base_equipment(key="equip_reforge_frozen_helm", name="玄铁盔", rarity="purple")
     _grant_item(manor, green_eq, 1)
+    _grant_item(manor, purple_eq, 1)
 
-    options = forge_service.get_reforge_equipment_options(manor)
-    assert len(options) == 1
-    assert options[0]["can_afford"] is False
-    gold_cost = next(cost for cost in options[0]["costs"] if cost["key"] == "gold_bar")
+    options_by_key = {row["key"]: row for row in forge_service.get_reforge_equipment_options(manor)}
+    assert set(options_by_key.keys()) == {green_eq.key, purple_eq.key}
+    assert options_by_key[green_eq.key]["can_afford"] is True
+    assert all(cost["key"] != "gold_bar" for cost in options_by_key[green_eq.key]["costs"])
+    assert options_by_key[purple_eq.key]["can_afford"] is False
+    gold_cost = next(cost for cost in options_by_key[purple_eq.key]["costs"] if cost["key"] == "gold_bar")
     assert (gold_cost["current"], gold_cost["required"]) == (0, 1)
 
     with pytest.raises(ForgeOperationError, match="正被拍卖冻结"):
-        forge_service.reforge_equipment_affix(manor, green_eq.key, rng=_SequenceRng([0.1, 0.0]))
+        forge_service.reforge_equipment_affix(manor, purple_eq.key, rng=_SequenceRng([0.1, 0.0]))
 
-    # 装备与材料未被误扣
-    assert InventoryItem.objects.get(manor=manor, template=green_eq).quantity == 1
-    assert InventoryItem.objects.get(manor=manor, template=materials["wood_essence"]).quantity == 2
+    # 紫装与材料未被误扣
+    assert InventoryItem.objects.get(manor=manor, template=purple_eq).quantity == 1
+    assert InventoryItem.objects.get(manor=manor, template=materials["xuan_tie_essence"]).quantity == 2
+    assert InventoryItem.objects.get(manor=manor, template=materials["gaolu"]).quantity == 1
 
-    # 再加 1 根绑定金条（总计 2 根：1 绑定 + 1 冻结非绑定）-> 可用金条为 1，可重铸且保留冻结的非绑定金条
+    # 绿装不受拍卖冻结金条影响，可直接重铸且不触碰冻结金条
+    green_res = forge_service.reforge_equipment_affix(manor, green_eq.key, rng=_SequenceRng([0.1, 0.0]))
+    assert green_res["result_affix"] == "agility"
+    assert InventoryItem.objects.get(manor=manor, template=materials["gold_bar"]).quantity == 1
+
+    # 再加 1 根绑定金条（总计 2 根：1 绑定 + 1 冻结非绑定）-> 可用金条为 1，紫装可重铸且保留冻结的非绑定金条
     _grant_item(manor, materials["gold_bar"], 2, bound_quantity=1)
     assert forge_service.get_reforge_available_gold_bars(manor) == 1
-    res = forge_service.reforge_equipment_affix(manor, green_eq.key, rng=_SequenceRng([0.1, 0.0]))
+    res = forge_service.reforge_equipment_affix(manor, purple_eq.key, rng=_SequenceRng([0.1, 0.0]))
     assert res["result_affix"] == "agility"
     gold_after = InventoryItem.objects.get(manor=manor, template=materials["gold_bar"])
     assert (gold_after.quantity, gold_after.bound_quantity) == (1, 0)

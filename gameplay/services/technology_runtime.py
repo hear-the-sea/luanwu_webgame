@@ -447,11 +447,13 @@ def start_technology_upgrade_locked(
 
 
 def cancel_technology_upgrade(manor: Any, tech_key: str) -> bool:
-    """Cancel an active technology upgrade without refunding its silver cost."""
+    """取消进行中的科技升级，按 80% 退还银两（受银库上限封顶），绝不产生声望。"""
 
     from django.utils import timezone
 
-    from ..models import Manor, PlayerTechnology
+    from ..models import Manor, PlayerTechnology, ResourceEvent
+    from .resources import grant_resources_locked
+    from .technology import calculate_upgrade_cost, get_technology_template
 
     with transaction.atomic():
         locked_manor = Manor.objects.select_for_update().get(pk=manor.pk)
@@ -464,9 +466,23 @@ def cancel_technology_upgrade(manor: Any, tech_key: str) -> bool:
         if technology.upgrade_complete_at is not None and technology.upgrade_complete_at <= timezone.now():
             return False
 
+        template = get_technology_template(tech_key)
+        tech_name = str(template["name"]) if template and template.get("name") else str(tech_key)
+        silver_cost = int(calculate_upgrade_cost(tech_key, int(technology.level))) if template else 0
+        refund_silver = (max(0, silver_cost) * 8) // 10
+
         technology.is_upgrading = False
         technology.upgrade_complete_at = None
         technology.save(update_fields=["is_upgrading", "upgrade_complete_at", "updated_at"])
+
+        if refund_silver > 0:
+            grant_resources_locked(
+                locked_manor,
+                {"silver": refund_silver},
+                note=f"取消升级{tech_name}退还80%",
+                reason=ResourceEvent.Reason.TECH_UPGRADE,
+                sync_production=True,
+            )
 
     return True
 

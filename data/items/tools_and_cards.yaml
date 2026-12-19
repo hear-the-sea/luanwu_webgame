@@ -41,7 +41,7 @@ items:
     price: 4000000
     storage_space: 150
     is_usable: true
-    image: zhuyingtai_guest_scroll.png
+    image: xiaozhao_recruit_scroll.png
     effect_payload:
       action: summon_guest
       required_items:
@@ -1259,7 +1259,7 @@ items:
 
   - key: march_order
     name: 行军令
-    description: 刻着飞马纹的急行军符，令箭一出全军脚底生风！24小时内所有个人出征（踢馆、侦察、个人进攻任务与赛季出征）耗时减少20%，重复使用将刷新时长。
+    description: 刻着飞马纹的急行军符，令箭一出全军脚底生风！24小时内所有个人出征（踢馆、侦察与个人进攻任务）耗时减少20%，重复使用将刷新时长。
     effect_type: tool
     category: utility_item
     subcategory: manor_utility
@@ -1325,7 +1325,7 @@ items:
     price: 0
     storage_space: 25
     is_usable: false
-    image: recruitment_speedup_card.png
+    image: upgrade_speedup_card.png
     effect_payload:
       action: speedup_upgrade
       seconds: 3600
@@ -1650,7 +1650,7 @@ items:
 
   - key: guild_sheep_wrath
     name: 羊的愤怒
-    description: 别惹老实人，更别惹发飙的羊！消耗1根金条对可攻击目标使用，瞬间席卷清空对方庄园的银两、粮食与全部护院（同一庄园1小时内至多中招1次）。
+    description: 别惹老实人，更别惹发飙的羊！消耗1根金条对可攻击目标使用，瞬间席卷清空对方庄园的银两、粮食与全部护院（同一庄园7天内至多中招1次）。
     effect_type: tool
     category: utility_item
     subcategory: pvp_strategy

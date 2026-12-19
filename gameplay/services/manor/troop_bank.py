@@ -131,6 +131,52 @@ def _store_returning_troops_in_bank_locked(manor: Manor, troops: dict[str, int])
             bank_troop.save(update_fields=["count", "updated_at"])
 
 
+def _notify_discarded_returning_troops(manor: Manor, discarded: dict[str, int]) -> None:
+    """返程护院因庄园与钱庄均满而丢弃时，在事务提交后发送系统提示邮件。"""
+    from battle.models import TroopTemplate
+    from core.exceptions import MessageError
+    from core.utils.infrastructure import DATABASE_INFRASTRUCTURE_EXCEPTIONS, combine_infrastructure_exceptions
+    from gameplay.services.utils.messages import create_message
+
+    troop_names = dict(TroopTemplate.objects.filter(key__in=discarded).values_list("key", "name"))
+    total_discarded = sum(int(count) for count in discarded.values())
+    detail_lines = "\n".join(
+        f"- {troop_names.get(key, key)} ×{int(count):,} 名" for key, count in sorted(discarded.items())
+    )
+    manor_id = int(manor.pk)
+    title = "【护院爆仓】返程护院溢出丢弃提示"
+    body = (
+        f"您的出征护院已返程，但因庄园与钱庄护院容量均已满，"
+        f"本次返程中共有 {total_discarded:,} 名护院溢出并按规则丢弃（优先丢弃低阶护院）：\n"
+        f"{detail_lines}\n\n"
+        f"提示：建议提前清理或留足庄园/钱庄护院空位，避免返程护院损毁。"
+    )
+    delivery_exceptions = combine_infrastructure_exceptions(
+        MessageError,
+        infrastructure_exceptions=DATABASE_INFRASTRUCTURE_EXCEPTIONS,
+    )
+
+    def _send() -> None:
+        try:
+            target_manor = Manor.objects.filter(pk=manor_id).first()
+            if target_manor is None:
+                return
+            create_message(
+                manor=target_manor,
+                kind="system",
+                title=title,
+                body=body,
+            )
+        except delivery_exceptions:
+            logger.exception(
+                "failed to send returning troop overflow message: manor_id=%s troops=%s",
+                manor_id,
+                discarded,
+            )
+
+    transaction.on_commit(_send, robust=True)
+
+
 def return_troops_to_manor_or_bank_locked(
     manor: Manor,
     troops: dict[str, int],
@@ -141,7 +187,7 @@ def return_troops_to_manor_or_bank_locked(
 
     调用方需处于 ``transaction.atomic()`` 并已锁定庄园。存活护院已属于玩家；
     若庄园和钱庄均满，优先丢弃本次返程中的低阶护院，同阶随机丢弃，
-    不影响已存放库存，也不阻断结算。
+    不影响已存放库存，也不阻断结算，并在提交后发送系统邮件提醒。
     """
 
     normalized = _normalize_returning_troops(troops)
@@ -173,6 +219,7 @@ def return_troops_to_manor_or_bank_locked(
             discarded,
             extra={"manor_id": manor.pk, "troops": discarded},
         )
+        _notify_discarded_returning_troops(manor, discarded)
 
     return {"manor": manor_troops, "bank": bank_troops, "discarded": discarded}
 

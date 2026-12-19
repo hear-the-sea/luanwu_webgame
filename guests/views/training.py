@@ -270,7 +270,9 @@ def allocate_points_view(request, pk: int):
 
     try:
         allocate_attribute_points(guest, attribute, points)
-        guest.refresh_from_db(fields=["force", "intellect", "defense_stat", "agility", "luck", "attribute_points"])
+        guest.refresh_from_db(
+            fields=["force", "intellect", "defense_stat", "agility", "luck", "attribute_points", "current_hp"]
+        )
 
         if is_ajax:
             from .roster import _build_skill_books_context

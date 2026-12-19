@@ -245,7 +245,7 @@ def reforge_equipment_affix(
     config: dict[str, Any],
     rng: random.Random | Any | None = None,
 ) -> dict[str, Any]:
-    """消耗 1 根金条及对应品质材料，按首次产出概率重新随机一件装备的前缀。
+    """按品质消耗对应锻造材料（紫/橙额外消耗 1 根金条），按首次产出概率重新随机一件装备的前缀。
 
     锁定顺序：Manor -> InventoryItem(id ASC) -> FrozenGoldBar(pk ASC)，避免与拍卖并发形成死锁。
     """

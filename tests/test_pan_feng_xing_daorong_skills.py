@@ -623,7 +623,6 @@ def test_simulate_battle_end_to_end_pan_feng_exposure_cycle_and_xing_daorong_syn
     monkeypatch.setattr("battle.simulation.damage_calculation.BASE_CRIT_CHANCE", 0.0)
     monkeypatch.setattr("battle.simulation.damage_calculation.DAMAGE_VARIANCE_MIN", 1.0)
     monkeypatch.setattr("battle.simulation.damage_calculation.DAMAGE_VARIANCE_MAX", 1.0)
-    monkeypatch.setattr("battle.simulation.attack_execution.calculate_dodge_chance", lambda _unit: 0.0)
 
     pf_once_skill = _yaml_skill("pan_feng_kaishan_liejia", trigger_chance=1.0)
     pf_once_skill["cooldown_rounds"] = 5

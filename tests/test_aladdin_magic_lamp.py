@@ -503,7 +503,7 @@ def test_jintong_and_yunv_work_passives_and_view_message(django_user_model, monk
     jintong = create_guest_from_template(manor=manor, template=jintong_tpl)
     yunv = create_guest_from_template(manor=manor, template=yunv_tpl)
 
-    # 金童：9000 * 1.5 = 13500 银两 + 1 个对应大箱
+    # 金童：9000 * 2 = 18000 银两（额外 +100%）+ 1 个对应大箱
     a_jintong = WorkAssignment.objects.create(
         manor=manor,
         guest=jintong,
@@ -513,10 +513,25 @@ def test_jintong_and_yunv_work_passives_and_view_message(django_user_model, monk
         finished_at=timezone.now() - timedelta(minutes=1),
     )
     res_jt = work_service.claim_work_reward(a_jintong)
-    assert res_jt["silver"] == 13500
+    assert res_jt["silver"] == 18000
     assert res_jt["item_quantity"] == 1
     assert res_jt["silver_bonus_applied"] is True
     assert res_jt["extra_chest_triggered"] is False
+
+    # 校验页面提示文案同步为 +100%
+    a_jintong_view = WorkAssignment.objects.create(
+        manor=manor,
+        guest=jintong,
+        work_template=work_tpl,
+        status=WorkAssignment.Status.COMPLETED,
+        complete_at=timezone.now() - timedelta(minutes=1),
+        finished_at=timezone.now() - timedelta(minutes=1),
+    )
+    browser = Client()
+    assert browser.login(username="lamp_workers", password="pass123")
+    jt_resp = browser.post(reverse("gameplay:claim_work_reward", args=[a_jintong_view.pk]), follow=True)
+    assert "招财进宝：银两 +100%" in jt_resp.content.decode()
+    InventoryItem.objects.filter(manor=manor, template__key="work_chest_large").update(quantity=1)
 
     # 玉女：命中 50% 额外箱子 -> 9000 银两 + 2 个对应大箱
     a_yunv_hit = WorkAssignment.objects.create(

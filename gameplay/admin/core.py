@@ -207,5 +207,6 @@ class ResourceEventAdmin(admin.ModelAdmin):
             "market_sold": "💰 交易行出售",
             "item_sold": "📦 物品出售",
             "tech_upgrade": "📚 科技升级",
+            "raid_loot_loss": "🏴 踢馆被掠夺",
         }
         return reason_map.get(obj.reason, obj.reason)

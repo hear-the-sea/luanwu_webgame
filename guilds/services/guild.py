@@ -140,8 +140,9 @@ def create_guild(user, name, description="", emblem="default"):
             raise GuildValidationError("帮会名称已存在")
 
         # 创建者自动成为帮主
+        inherited_contribution = 0
         if membership is not None:
-            from guilds.services.member import apply_member_exit_reset
+            from guilds.services.member import apply_member_exit_reset, consume_pending_inherited_contribution
             from guilds.services.membership_history import archive_legacy_member_row_before_overwrite_locked
 
             archive_legacy_member_row_before_overwrite_locked(membership)
@@ -152,9 +153,12 @@ def create_guild(user, name, description="", emblem="default"):
             membership.joined_at = now
             membership.left_at = None
             create_update_fields = ["guild", "position", "is_active", "joined_at", "left_at"]
-            # 复用历史非活跃成员行：清零贡献，保留今日捐献与今日兑换次数。
+            # 复用历史非活跃成员行：清零旧贡献（保留今日捐献与今日兑换次数），
+            # 再自动继承被动离帮时保留的 50% 待继承贡献并清零待继承池。
             create_update_fields.extend(apply_member_exit_reset(membership, today=today))
-            membership.save(update_fields=create_update_fields)
+            inherited_contribution, inherited_fields = consume_pending_inherited_contribution(membership)
+            create_update_fields.extend(inherited_fields)
+            membership.save(update_fields=list(dict.fromkeys(create_update_fields)))
             member_joined_at = membership.joined_at
         else:
             try:
@@ -177,6 +181,26 @@ def create_guild(user, name, description="", emblem="default"):
             "system",
             f"帮会成立！帮主{manor.display_name}创建了{name}！",
         )
+        if inherited_contribution > 0:
+            from .member_notifications import send_system_message_to_user
+
+            creator_user_id = int(user.id)
+            guild_name_snapshot = str(name)
+            inherited_snapshot = int(inherited_contribution)
+            transaction.on_commit(
+                lambda: send_system_message_to_user(
+                    creator_user_id,
+                    title="帮会贡献已自动继承",
+                    body=(
+                        f"您已创建新帮会【{guild_name_snapshot}】，"
+                        f"已自动继承此前保留的帮会贡献 {inherited_snapshot} 点。"
+                    ),
+                    action="create-inherit-contribution",
+                    guild_name=guild_name_snapshot,
+                    logger=logger,
+                ),
+                robust=True,
+            )
 
     return guild
 
@@ -377,17 +401,26 @@ def disband_guild(guild, operator):
         guild_locked.is_active = False
         guild_locked.save(update_fields=["is_active"])
 
-        # 标记所有成员为离开，并清零贡献（保留今日捐献与今日兑换次数）
-        from guilds.services.member import build_member_exit_reset_updates
+        # 标记所有成员为离开：按剩余 current_contribution 的 50% 保留至待继承池，其余贡献清零（保留今日捐献与兑换次数）。
+        from guilds.services.member import build_member_exit_reset_updates, retain_passive_exit_contribution
 
-        active_members_snapshot = list(
-            guild_locked.members.select_for_update().filter(is_active=True).values_list("user_id", "joined_at")
-        )
-        guild_locked.members.filter(is_active=True).update(
-            is_active=False,
-            left_at=disbanded_at,
-            **build_member_exit_reset_updates(today=timezone.localdate(disbanded_at)),
-        )
+        active_members = list(guild_locked.members.select_for_update().filter(is_active=True).order_by("id"))
+        active_members_snapshot = [(m.user_id, m.joined_at) for m in active_members]
+        retained_by_user_id: dict[int, int] = {}
+        reset_updates = build_member_exit_reset_updates(today=timezone.localdate(disbanded_at))
+        for member_row in active_members:
+            retained = retain_passive_exit_contribution(member_row)
+            if retained > 0:
+                retained_by_user_id[int(member_row.user_id)] = retained
+            member_row.is_active = False
+            member_row.left_at = disbanded_at
+            for field_name, value in reset_updates.items():
+                setattr(member_row, field_name, value)
+        if active_members:
+            GuildMember.objects.bulk_update(
+                active_members,
+                ["is_active", "left_at", "pending_inherited_contribution", *reset_updates.keys()],
+            )
         record_guild_disband_history_locked(
             guild_locked,
             active_members_snapshot=active_members_snapshot,
@@ -405,12 +438,18 @@ def disband_guild(guild, operator):
     for user_id in member_user_ids:
         manor = user_to_manor.get(user_id)
         if manor:
+            retained = retained_by_user_id.get(int(user_id), 0)
+            retain_note = (
+                f"\n您的剩余当前贡献已按 50% 保留 {retained} 点，下次加入或创建帮会时将自动继承。"
+                if retained > 0
+                else ""
+            )
             messages_data.append(
                 {
                     "manor": manor,
                     "kind": "system",
                     "title": "帮会解散通知",
-                    "body": f"您所在的帮会【{guild_name}】已被帮主解散。",
+                    "body": f"您所在的帮会【{guild_name}】已被帮主解散。{retain_note}",
                 }
             )
 

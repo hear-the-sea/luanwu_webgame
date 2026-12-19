@@ -412,7 +412,7 @@ def test_apply_loot_clamps_to_available_resources():
         event.resource_type: event.delta
         for event in ResourceEvent.objects.filter(
             manor=defender,
-            reason=ResourceEvent.Reason.ADMIN_ADJUST,
+            reason=ResourceEvent.Reason.RAID_LOOT_LOSS,
             note="踢馆被掠夺",
         )
     }
@@ -478,7 +478,7 @@ def test_apply_loot_deducts_item_pool_grain_from_resource_ledger():
         event.resource_type: event.delta
         for event in ResourceEvent.objects.filter(
             manor=defender,
-            reason=ResourceEvent.Reason.ADMIN_ADJUST,
+            reason=ResourceEvent.Reason.RAID_LOOT_LOSS,
             note="踢馆被掠夺",
         )
     }

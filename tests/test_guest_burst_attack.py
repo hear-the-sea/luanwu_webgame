@@ -174,22 +174,6 @@ def test_reflected_burst_killing_actor_cancels_normal_attack():
     assert not event.get("additional_attacks")
 
 
-def test_missed_burst_still_performs_reselected_normal_attack(monkeypatch):
-    # 正式规则已取消闪避；此处只恢复闪避概率以验证未命中分支。
-    monkeypatch.setattr("battle.simulation.attack_execution.calculate_dodge_chance", lambda _target: 0.5)
-    actor = unit("门客", "attacker", skills=[burst_skill()])
-    first, second = unit(), unit("乙")
-    rng = DirectedRng(targets=["甲", "乙"], rolls=[0.99, 0.99, 0.0])
-
-    event = attack(actor, [first, second], rng=rng)
-
-    assert event["is_dodge"]
-    assert event["damage"] == 0
-    assert first.hp == 10000
-    assert normal_segment(event)["target"] == "乙"
-    assert second.hp == 8700
-
-
 def test_zero_damage_control_applies_status_without_counter_or_hit_taken():
     skill = burst_skill(damage_formula={"base": 0}, status_effect="stunned", status_probability=1.0, status_duration=1)
     actor = unit("门客", "attacker", skills=[skill])

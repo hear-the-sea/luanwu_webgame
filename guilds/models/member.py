@@ -25,6 +25,11 @@ class GuildMember(models.Model):
         default=0, verbose_name="总贡献", help_text="历史累计贡献（包括已消费的）"
     )
     current_contribution = models.PositiveIntegerField(default=0, verbose_name="当前贡献", help_text="可用于兑换的贡献")
+    pending_inherited_contribution = models.PositiveIntegerField(
+        default=0,
+        verbose_name="待继承贡献",
+        help_text="被踢出或帮会解散时保留的50%剩余贡献，下次加入或创建帮会时自动继承并清零",
+    )
     weekly_contribution = models.PositiveIntegerField(default=0, verbose_name="本周贡献", help_text="每周一0点重置")
     weekly_reset_at = models.DateField(default=timezone.localdate, verbose_name="本周重置时间")
 

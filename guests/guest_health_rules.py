@@ -1,6 +1,8 @@
 from __future__ import annotations
 
-INJURY_RECOVERY_THRESHOLD = 0.20
+from core.config import GUEST
+
+INJURY_RECOVERY_THRESHOLD = float(GUEST.INJURY_RECOVERY_HP_PERCENT)
 INJURED_RECOVERY_RATE_FACTOR = 0.1
 
 

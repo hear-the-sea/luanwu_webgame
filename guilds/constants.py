@@ -127,7 +127,7 @@ DEFAULT_GUILD_RULES: dict[str, Any] = {
         "max_daily_defense_count": 3,
         "max_target_level_gap": 3,
         "silver_floor": 20000,
-        "silver_loot_percent": 10,
+        "silver_loot_percent": 20,
         "warehouse_loot_percent": 20,
         "fixed_attack_cost_silver": 10000,
         "warehouse_loot_whitelist": ["grain", "gold_bar", "red_ruby"],

@@ -91,8 +91,8 @@ DEFAULT_FORGE_REFORGE_CONFIG: Dict[str, Any] = {
         "green": 1,
     },
     "costs_by_rarity": {
-        "green": {"gold_bar": 1, "wood_essence": 2, "copper_essence": 2},
-        "blue": {"gold_bar": 1, "xuan_tie_essence": 1, "jingangmei": 2},
+        "green": {"wood_essence": 2, "copper_essence": 2},
+        "blue": {"xuan_tie_essence": 1, "jingangmei": 2},
         "purple": {"gold_bar": 1, "xuan_tie_essence": 2, "gaolu": 1},
         "orange": {"gold_bar": 1, "xuan_tie_essence": 4, "gaolu": 2},
     },

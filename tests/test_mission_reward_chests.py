@@ -63,7 +63,10 @@ def test_all_personal_missions_award_one_named_chest_and_only_progression_tokens
         assert box["effect_type"] == "loot_box" and box["is_usable"]
         assert box["tradeable"] is False and box["storage_space"] == 5
         assert not mission.get("probability_drop_table")
-        assert box["image"] in {"mission_chest_v1.png", "mission_chest_v1.webp"}
+        if box_key == "mission_chest_v3_surname_legend_li":
+            assert box["image"] == "surname_li/li_chest.webp"
+        else:
+            assert box["image"] in {"mission_chest_v1.png", "mission_chest_v1.webp"}
         assert (DATA / "images/items" / box["image"]).is_file()
 
 
