@@ -15,6 +15,8 @@ from core.exceptions import InsufficientStockError
 from core.utils.cache_resilience import best_effort_cache_get, best_effort_cache_set
 from core.utils.celery import safe_apply_async
 from core.utils.infrastructure import CACHE_INFRASTRUCTURE_EXCEPTIONS, DATABASE_INFRASTRUCTURE_EXCEPTIONS
+from gameplay.services.chat import TRUMPET_ITEM_KEY
+from gameplay.services.inventory.core import get_item_quantity
 from gameplay.services.manor.bootstrap import ManorNotFoundError
 from gameplay.services.world_chat_delivery import (
     WORLD_CHAT_HISTORY_TTL_SECONDS,
@@ -220,14 +222,15 @@ class WorldChatConsumer(SingleSessionWebSocketMixin, AsyncJsonWebsocketConsumer)
             )
             return
 
-        await self.send_json(
-            {
-                "type": "send_ack",
-                "operation_id": operation_id,
-                "status": ack["status"],
-                "created": ack["created"],
-            }
-        )
+        ack_payload = {
+            "type": "send_ack",
+            "operation_id": operation_id,
+            "status": ack["status"],
+            "created": ack["created"],
+        }
+        if "trumpet_count" in ack:
+            ack_payload["trumpet_count"] = ack["trumpet_count"]
+        await self.send_json(ack_payload)
 
     async def receive_json(self, content, **kwargs):
         if not isinstance(content, dict):
@@ -327,10 +330,12 @@ class WorldChatConsumer(SingleSessionWebSocketMixin, AsyncJsonWebsocketConsumer)
                 "refund_pending",
             }:
                 transaction.on_commit(partial(self._dispatch_world_chat_attempt, attempt.pk, status))
+            trumpet_count = int(get_item_quantity(attempt.manor, TRUMPET_ITEM_KEY))
             return {
                 "operation_id": str(attempt.operation_id),
                 "status": "queued" if status == "pending" else status,
                 "created": created,
+                "trumpet_count": max(0, trumpet_count),
             }
 
     def _get_history_sync(self) -> list[dict]:

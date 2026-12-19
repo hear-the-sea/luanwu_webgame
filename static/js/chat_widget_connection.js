@@ -21,6 +21,8 @@
     const WebSocketCtor = config.WebSocketCtor;
     const renderer = config.renderer;
     const setStatus = config.setStatus;
+    const onSendAck = typeof config.onSendAck === "function" ? config.onSendAck : null;
+    const onNoTrumpet = typeof config.onNoTrumpet === "function" ? config.onNoTrumpet : null;
     const setTimeoutFn = config.setTimeoutFn || setTimeout;
     const clearTimeoutFn = config.clearTimeoutFn || clearTimeout;
     const setIntervalFn = config.setIntervalFn || setInterval;
@@ -232,6 +234,11 @@
         try {
           const payload = JSON.parse(event.data);
           clearMatchingPending(payload);
+          if (payload && payload.type === "send_ack" && onSendAck) {
+            onSendAck(payload);
+          } else if (payload && payload.type === "error" && payload.code === "no_trumpet" && onNoTrumpet) {
+            onNoTrumpet(payload);
+          }
           renderer.handlePayload(payload, setStatus);
         } catch (_error) {
           // ignore malformed messages

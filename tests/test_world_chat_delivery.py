@@ -163,7 +163,7 @@ def test_create_world_chat_attempt_consumes_one_trumpet_and_persists_pending_att
     assert attempt.manor_id == manor.id
     assert attempt.operation_id == operation_id
     assert isinstance(attempt.message_id, uuid.UUID)
-    assert attempt.text == "&lt;b&gt;hello&lt;/b&gt;\n\n\nworld"
+    assert attempt.text == "<b>hello</b>\n\n\nworld"
     assert attempt.status == WorldChatSendAttempt.Status.PENDING
     assert attempt.trumpet_consumed is True
     assert attempt.attempts == 0
@@ -479,7 +479,7 @@ def test_world_chat_normalization_has_one_source_and_truncates_to_200_characters
     raw = f"  <b>{'x' * 205}</b>\x01\r\n\r\n\r\n\r\nend  "
     normalized = normalize_world_chat_text(raw)
 
-    assert normalized.startswith("&lt;b&gt;")
+    assert normalized.startswith("<b>")
     assert "\x01" not in normalized
     assert len(normalized) == 200
 

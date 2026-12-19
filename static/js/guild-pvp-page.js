@@ -28,7 +28,8 @@
     if (!currentDocument) return null;
 
     const root = currentDocument.querySelector("[data-guild-pvp-page]");
-    if (!root) return null;
+    if (!root || root.dataset.initialized === "1") return null;
+    root.dataset.initialized = "1";
 
     const dispatchLimit = Number(root.dataset.dispatchLimit || 0);
     const baseTravelSeconds = Number(root.dataset.pvpBaseSeconds || 0);
@@ -231,6 +232,15 @@
 
     troopInputs.forEach((input) => {
       input.addEventListener("input", () => {
+        const raw = String(input.value ?? "").trim();
+        if (raw === "") {
+          updateConfigurationSummary();
+          return;
+        }
+        clampTroopValue(input, raw);
+        updateConfigurationSummary();
+      });
+      input.addEventListener("change", () => {
         clampTroopValue(input, input.value);
         updateConfigurationSummary();
       });
@@ -241,17 +251,50 @@
         const key = button.dataset.troopKey || "";
         const input = troopInputs.find((node) => node.dataset.troopKey === key);
         if (!input) return;
-        clampTroopValue(input, Number(input.value || 0) + Number(button.dataset.adjustTroop || 0));
+        clampTroopValue(input, parseNonNegativeInt(input.value) + Number(button.dataset.adjustTroop || 0));
         updateConfigurationSummary();
       });
     });
+
+    function showAlert(message, options) {
+      if (typeof globalScope.gameAlert === "function") {
+        return globalScope.gameAlert(message, options);
+      }
+      if (typeof globalScope.alert === "function") {
+        globalScope.alert(message);
+      }
+      return Promise.resolve();
+    }
 
     root.querySelectorAll("[data-fill-troop]").forEach((button) => {
       button.addEventListener("click", () => {
         const key = button.dataset.fillTroop || "";
         const input = troopInputs.find((node) => node.dataset.troopKey === key);
         if (!input) return;
-        clampTroopValue(input, Number(input.max || 0));
+        const state = readConfigurationState();
+        if (state.selectedGuests === 0) {
+          input.value = "0";
+          updateConfigurationSummary();
+          void showAlert("请先选择门客", { title: "提示" });
+          return;
+        }
+        const otherTroops = troopInputs.reduce(
+          (total, node) => total + (node === input ? 0 : parseNonNegativeInt(node.value)),
+          0
+        );
+        const remainingCap = Math.max(0, state.troopCapacity - otherTroops);
+        const target = Math.min(Number(input.max || 0), remainingCap);
+        clampTroopValue(input, target);
+        updateConfigurationSummary();
+      });
+    });
+
+    root.querySelectorAll("[data-zero-troop]").forEach((button) => {
+      button.addEventListener("click", () => {
+        const key = button.dataset.zeroTroop || "";
+        const input = troopInputs.find((node) => node.dataset.troopKey === key);
+        if (!input) return;
+        input.value = "0";
         updateConfigurationSummary();
       });
     });

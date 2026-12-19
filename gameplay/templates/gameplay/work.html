@@ -3,12 +3,27 @@
 
 {% block title %}打工{% endblock %}
 
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'css/ux-equip-dispatch.css' %}">
+{% endblock %}
+
 {% block content %}
 <section class="dashboard work-page" data-work-page>
     <div class="tw-section-header tw-work-section-header">
         <div>
             <h1>打工</h1>
             <p class="caption">派遣门客前往各处打工赚取银两，当前银两：<strong>{{ manor.silver }}</strong></p>
+            <div class="ux-work-summary-bar">
+                <span class="tw-chip">打工名额 {{ active_working_count|default:0 }}/{{ max_concurrent_workers|default:3 }}</span>
+                <span class="tw-chip">当前行动力 {{ manor.action_points }}/1000</span>
+                {% if claimable_work_count > 0 %}
+                <form method="post" action="{% url 'gameplay:claim_all_work_rewards' %}" class="ux-work-claim-all-form">
+                    {% csrf_token %}
+                    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                    <button type="submit" class="tw-btn-primary tw-btn-sm">一键领取全部（{{ claimable_work_count }}）</button>
+                </form>
+                {% endif %}
+            </div>
         </div>
     </div>
 
@@ -68,7 +83,7 @@
                             </div>
                             <div class="text-center">
                                 <dt class="text-xs text-text-muted mb-1">工作时长</dt>
-                                <dd class="m-0 text-sm font-semibold text-text-primary">{{ work.work_duration|floatformat:0 }} 秒</dd>
+                                <dd class="m-0 text-sm font-semibold text-text-primary">{{ work.work_duration|work_duration_hours }}</dd>
                             </div>
                         </div>
                     </dl>

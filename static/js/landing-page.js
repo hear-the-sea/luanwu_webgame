@@ -29,24 +29,6 @@
     return window.confirm(message);
   }
 
-  let seasonEventIntervalId = null;
-  let seasonEventController = null;
-  let seasonEventRunSeq = 0;
-
-  function clearSeasonEventInterval() {
-    seasonEventRunSeq += 1;
-    if (seasonEventController) {
-      seasonEventController.abort();
-      seasonEventController = null;
-    }
-    if (seasonEventIntervalId !== null) {
-      if (typeof window.clearInterval === "function") {
-        window.clearInterval(seasonEventIntervalId);
-      }
-      seasonEventIntervalId = null;
-    }
-  }
-
   function initMobileCollapses() {
     const isMobile = () => window.innerWidth <= 768;
     const states = getCollapseStates();
@@ -274,79 +256,79 @@
     });
   }
 
-  function initSeasonEventUpdates() {
-    clearSeasonEventInterval();
-    // 首次局部导航执行页面脚本时尚未 pushState，等待 partial-nav:loaded 后按新 URL 初始化。
-    if (document.documentElement && document.documentElement.dataset && document.documentElement.dataset.partialNavPending === "1") {
+  const EVENTS_VISIBLE_ROWS = 3;
+  let eventsResizeBound = false;
+
+  function syncEventsScrollHeight() {
+    const tbody =
+      typeof document.querySelector === "function"
+        ? document.querySelector(".landing-dashboard .events-table tbody")
+        : null;
+    if (!tbody || !tbody.style) {
       return;
     }
-    if (!document.querySelectorAll("[data-season-home-event]").length) {
-      return;
-    }
-    const runSeq = seasonEventRunSeq;
-    let inFlight = false;
-    async function updateDueEvents() {
-      if (runSeq !== seasonEventRunSeq || inFlight || document.visibilityState === "hidden") return;
-      const allRows = Array.from(document.querySelectorAll("[data-season-home-event]"));
-      if (!allRows.length) {
-        clearSeasonEventInterval();
-        return;
+    const rows =
+      typeof tbody.querySelectorAll === "function"
+        ? Array.from(tbody.querySelectorAll("tr")).filter((row) => !row.parentElement || row.parentElement === tbody)
+        : [];
+    if (rows.length <= EVENTS_VISIBLE_ROWS) {
+      tbody.style.maxHeight = "none";
+      tbody.style.overflowY = "visible";
+      if (tbody.classList && typeof tbody.classList.remove === "function") {
+        tbody.classList.remove("is-scrollable");
       }
-      const dueRows = allRows.filter((row) => {
-        const deadline = Date.parse(row.dataset.seasonDeadline || "");
-        return Number.isFinite(deadline) && deadline <= Date.now();
+      const thead =
+        typeof document.querySelector === "function"
+          ? document.querySelector(".landing-dashboard .events-table thead")
+          : null;
+      if (thead && thead.style) {
+        thead.style.paddingRight = "";
+      }
+      return;
+    }
+    const visibleHeight = rows.slice(0, EVENTS_VISIBLE_ROWS).reduce((total, row) => {
+      if (typeof row.getBoundingClientRect === "function") {
+        const rect = row.getBoundingClientRect();
+        if (rect && Number.isFinite(rect.height) && rect.height > 0) {
+          return total + rect.height;
+        }
+      }
+      return total + (Number(row.offsetHeight) || 0);
+    }, 0);
+    if (visibleHeight > 0) {
+      tbody.style.maxHeight = `${Math.ceil(visibleHeight)}px`;
+    }
+    if (tbody.classList && typeof tbody.classList.add === "function") {
+      tbody.classList.add("is-scrollable");
+    }
+    tbody.style.overflowY = "scroll";
+    const thead =
+      typeof document.querySelector === "function"
+        ? document.querySelector(".landing-dashboard .events-table thead")
+        : null;
+    if (thead && thead.style) {
+      const scrollbarWidth = Math.max(0, (Number(tbody.offsetWidth) || 0) - (Number(tbody.clientWidth) || 0));
+      thead.style.paddingRight = scrollbarWidth > 0 ? `${scrollbarWidth}px` : "";
+    }
+  }
+
+  function initEventsScrollHeight() {
+    syncEventsScrollHeight();
+    if (!eventsResizeBound && typeof window.addEventListener === "function") {
+      eventsResizeBound = true;
+      let rafId = null;
+      window.addEventListener("resize", () => {
+        if (typeof window.requestAnimationFrame === "function") {
+          if (rafId !== null) return;
+          rafId = window.requestAnimationFrame(() => {
+            rafId = null;
+            syncEventsScrollHeight();
+          });
+        } else {
+          syncEventsScrollHeight();
+        }
       });
-      if (!dueRows.length) return;
-      inFlight = true;
-      const controller = new AbortController();
-      seasonEventController = controller;
-      const timeout = window.setTimeout(() => controller.abort(), 10000);
-      try {
-        const response = await fetch(window.location.href, {
-          credentials: "same-origin", cache: "no-store", signal: controller.signal,
-        });
-        if (runSeq !== seasonEventRunSeq || !response.ok || response.redirected) return;
-        const html = await response.text();
-        if (runSeq !== seasonEventRunSeq) return;
-        const page = new DOMParser().parseFromString(html, "text/html");
-        for (const row of dueRows) {
-          if (!row.isConnected || row.contains(document.activeElement) || row.querySelector("[data-action-pending='1']")) continue;
-          const id = row.dataset.seasonHomeEvent;
-          if (!/^\d+$/.test(id)) continue;
-          const updated = page.querySelector(`[data-season-home-event="${id}"]`);
-          if (!updated) {
-            const body = row.parentElement;
-            row.remove();
-            if (body && !body.querySelector("tr")) {
-              const empty = document.createElement("tr");
-              const cell = document.createElement("td");
-              cell.colSpan = 3;
-              cell.className = "muted-text events-empty-cell";
-              cell.textContent = "暂无进行中的事件";
-              empty.appendChild(cell);
-              body.appendChild(empty);
-            }
-          } else if (updated.dataset.seasonRevision !== row.dataset.seasonRevision) {
-            row.replaceWith(updated);
-          }
-        }
-      } catch (error) {
-        if (runSeq === seasonEventRunSeq && (!error || error.name !== "AbortError")) {
-          console.warn("更新赛季队伍状态失败:", error);
-        }
-      } finally {
-        window.clearTimeout(timeout);
-        if (seasonEventController === controller) {
-          seasonEventController = null;
-        }
-        inFlight = false;
-        if (runSeq === seasonEventRunSeq && !document.querySelectorAll("[data-season-home-event]").length) {
-          clearSeasonEventInterval();
-        }
-      }
     }
-    seasonEventIntervalId = window.setInterval(updateDueEvents, 5000);
-    updateDueEvents();
   }
 
   function initLandingPage() {
@@ -354,12 +336,11 @@
     initScoutRetreatForms();
     initRaidRetreatButtons();
     initResourceNodeHomeActions();
-    initSeasonEventUpdates();
+    initEventsScrollHeight();
   }
 
   initLandingPage();
   if (typeof document.addEventListener === "function") {
-    document.addEventListener("partial-nav:started", clearSeasonEventInterval);
     document.addEventListener("partial-nav:loaded", initLandingPage);
   }
 })();

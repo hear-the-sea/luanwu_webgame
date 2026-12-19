@@ -23,9 +23,8 @@
 }
 
 .xiaoyao-hero > div { flex: 1; }
-.xiaoyao-hero h1 { margin: .2rem 0 .5rem; font-size: 1.75rem; font-weight: 700; }
+.xiaoyao-hero h1 { margin: 0 0 .5rem; font-size: 1.75rem; font-weight: 700; }
 .xiaoyao-hero p { margin: 0; }
-.xiaoyao-eyebrow { color: #87613d; letter-spacing: .12em; font-size: .8rem; }
 .xiaoyao-occupancy { margin-top: 1rem !important; color: #6f4b2c; }
 .xiaoyao-upgrade-body {
     display: flex;

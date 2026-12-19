@@ -20,18 +20,26 @@ from guilds.services.guild_pvp_display import (
     project_incoming_guild_pvp_run,
 )
 
-from ..models import Manor, MissionRun, ResourceType
+from ..models import (
+    EquipmentProduction,
+    HorseProduction,
+    LivestockProduction,
+    Manor,
+    MissionRun,
+    ResourceType,
+    SmeltingProduction,
+    TroopRecruitment,
+    WorkAssignment,
+)
 from ..services.expedition_limits import PersonalExpeditionUsage, get_personal_expedition_usage
 from ..services.inventory.core import get_warehouse_grain_quantity
 from ..services.march_order import get_home_march_order_event
 from ..services.missions import can_retreat
 from ..services.resource_nodes import get_manor_resource_node_summary
 from ..services.resources import ResourceProductionBasis
-from ..services.season.availability import season_gameplay_enabled
 from ..services.technology import get_technology_template
 from ..services.utils.cache import CacheKeys
 from ..services.utils.query_optimization import optimize_guest_queryset
-from .home_season import get_home_season_events
 
 logger = logging.getLogger(__name__)
 
@@ -114,6 +122,62 @@ def get_home_resource_node_events(
             }
         )
     return events
+
+
+def _get_home_active_productions(manor: Manor) -> list[dict[str, Any]]:
+    """纯只读汇聚四坊（马房/畜牧/冶炼/铁匠铺）进行中生产队列。"""
+    productions: list[dict[str, Any]] = []
+    specs = (
+        (
+            HorseProduction.objects.filter(manor=manor, status=HorseProduction.Status.PRODUCING),
+            "horse",
+            "马匹生产",
+            "horse_name",
+            "gameplay:stable",
+            "gameplay:cancel_horse_production",
+        ),
+        (
+            LivestockProduction.objects.filter(manor=manor, status=LivestockProduction.Status.PRODUCING),
+            "livestock",
+            "家畜养殖",
+            "livestock_name",
+            "gameplay:ranch",
+            "gameplay:cancel_livestock_production",
+        ),
+        (
+            SmeltingProduction.objects.filter(manor=manor, status=SmeltingProduction.Status.PRODUCING),
+            "smelting",
+            "金属冶炼",
+            "metal_name",
+            "gameplay:smithy",
+            "gameplay:cancel_smelting_production",
+        ),
+        (
+            EquipmentProduction.objects.filter(manor=manor, status=EquipmentProduction.Status.FORGING),
+            "equipment",
+            "装备锻造",
+            "equipment_name",
+            "gameplay:forge",
+            "gameplay:cancel_equipment_forging",
+        ),
+    )
+    for queryset, category, label, name_attr, detail_url_name, cancel_url_name in specs:
+        detail_url = reverse(detail_url_name)
+        for prod in queryset:
+            productions.append(
+                {
+                    "id": prod.pk,
+                    "category": category,
+                    "label": label,
+                    "item_name": str(getattr(prod, name_attr, "") or ""),
+                    "quantity": max(1, int(getattr(prod, "quantity", 1) or 1)),
+                    "complete_at": prod.complete_at,
+                    "detail_url": detail_url,
+                    "cancel_url": reverse(cancel_url_name, kwargs={"production_id": prod.pk}),
+                }
+            )
+    productions.sort(key=lambda item: item["complete_at"])
+    return productions
 
 
 def get_home_context(manor, *, production_basis: ResourceProductionBasis | None = None) -> dict:
@@ -262,9 +326,24 @@ def get_home_context(manor, *, production_basis: ResourceProductionBasis | None 
         )
         bank_troop_silver_cost_per_day = get_bank_troop_silver_cost_per_day(manor)
 
-    show_season_events = season_gameplay_enabled() or bool(getattr(getattr(manor, "user", None), "is_staff", False))
     expedition_usage = get_personal_expedition_usage(manor) if isinstance(manor, Manor) else None
     active_resource_nodes = get_home_resource_node_events(manor, now=now, expedition_usage=expedition_usage)
+
+    active_work_assignments: list[WorkAssignment] = []
+    active_troop_recruitments: list[TroopRecruitment] = []
+    active_productions: list[dict[str, Any]] = []
+    if isinstance(manor, Manor):
+        active_work_assignments = list(
+            WorkAssignment.objects.filter(manor=manor, status=WorkAssignment.Status.WORKING)
+            .select_related("guest__template", "work_template")
+            .order_by("complete_at")
+        )
+        active_troop_recruitments = list(
+            TroopRecruitment.objects.filter(manor=manor, status=TroopRecruitment.Status.RECRUITING).order_by(
+                "complete_at"
+            )
+        )
+        active_productions = _get_home_active_productions(manor)
 
     return {
         "manor": manor,
@@ -275,13 +354,15 @@ def get_home_context(manor, *, production_basis: ResourceProductionBasis | None 
         "guest_count": len(guests),
         "active_runs": runs,
         "active_march_order": get_home_march_order_event(manor, now=now),
-        "active_season_events": get_home_season_events(manor, now=now) if show_season_events else [],
         "active_resource_nodes": active_resource_nodes,
         "expedition_usage": expedition_usage,
         "active_expedition_count": expedition_usage.total if expedition_usage is not None else 0,
         "max_expeditions": expedition_usage.limit if expedition_usage is not None else 0,
         "upgrading_buildings": upgrading_buildings,
         "upgrading_technologies": upgrading_techs,
+        "active_work_assignments": active_work_assignments,
+        "active_troop_recruitments": active_troop_recruitments,
+        "active_productions": active_productions,
         "total_guest_salary": total_guest_salary,
         "bank_troop_silver_cost_per_day": bank_troop_silver_cost_per_day,
         "building_income": building_income,

@@ -5,11 +5,13 @@ from typing import Any
 
 from django.http import HttpRequest
 
+from core.utils.time_scale import get_time_scale
 from gameplay.models import MissionTemplate, ResourceType
 from gameplay.services.action_points import ACTION_POINT_MISSION_COST
 from gameplay.services.expedition_limits import get_personal_expedition_usage
 from gameplay.services.inventory.core import get_item_quantity
 from gameplay.services.manor.core import project_manor_activity_for_read
+from gameplay.services.march_order import get_march_order_time_multiplier
 from gameplay.services.mission_difficulty import load_mission_difficulty_ratings
 from gameplay.services.missions_impl.attempts import (
     MISSION_CARD_DAILY_LIMIT_PER_MISSION,
@@ -19,6 +21,7 @@ from gameplay.services.missions_impl.attempts import (
 )
 from gameplay.services.qiannv_rewards import QIANNV_BONUS_CHANCES, QIANNV_CHEST_KEY
 from gameplay.services.recruitment.recruitment import get_player_troops
+from gameplay.services.technology import get_march_speed_bonus
 from gameplay.utils.template_loader import get_item_templates_by_keys, get_troop_templates_by_keys
 from gameplay.views.read_helpers import get_prepared_manor_for_read
 from guests.models import GuestStatus, GuestTemplate, SkillBook
@@ -172,6 +175,10 @@ def build_task_board_context(request: HttpRequest) -> dict[str, Any]:
     expedition_limit_reached = False
     player_troops: list[Any] = []
     available_guests: Any = []
+    mission_base_travel_time = 0
+    mission_march_speed_bonus = 0.0
+    mission_march_time_multiplier = 1.0
+    mission_time_scale = float(get_time_scale().multiplier)
 
     max_squad = 5
     if selected_mission is not None:
@@ -209,6 +216,7 @@ def build_task_board_context(request: HttpRequest) -> dict[str, Any]:
                 "use_original_avatar",
                 "hp_bonus",
                 "defense_stat",
+                "agility",
                 "troop_capacity_bonus",
                 "template__id",
                 "template__key",
@@ -230,6 +238,9 @@ def build_task_board_context(request: HttpRequest) -> dict[str, Any]:
         expedition_limit_reached = expedition_usage.is_full
         if not selected_mission.is_defense and not selected_mission.guest_only:
             player_troops = get_player_troops(manor, include_bank=True)
+        mission_base_travel_time = int(getattr(selected_mission, "base_travel_time", 0) or 0)
+        mission_march_speed_bonus = float(get_march_speed_bonus(manor) or 0.0)
+        mission_march_time_multiplier = float(get_march_order_time_multiplier(manor) or 1.0)
 
     context: dict[str, Any] = {
         "manor": manor,
@@ -265,6 +276,10 @@ def build_task_board_context(request: HttpRequest) -> dict[str, Any]:
         "selected_mission_card_uses": selected_mission_card_uses,
         "mission_card_daily_limit": mission_card_daily_limit,
         "mission_action_point_cost": ACTION_POINT_MISSION_COST,
+        "mission_base_travel_time": mission_base_travel_time,
+        "mission_march_speed_bonus": mission_march_speed_bonus,
+        "mission_march_time_multiplier": mission_march_time_multiplier,
+        "mission_time_scale": mission_time_scale,
         "selected_drop_items": [],
         "selected_probability_drop_items": [],
         "selected_chest_preview": None,

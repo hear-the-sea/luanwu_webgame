@@ -93,12 +93,12 @@ class WorldChatConsumerTests(SimpleTestCase):
         self.assertEqual(payload["text"], "legacy")
         self.assertEqual(payload["ts"], 1700000000001)
 
-    def test_normalize_text_escapes_and_removes_controls(self):
+    def test_normalize_text_preserves_plain_text_and_removes_controls(self):
         from gameplay.services.chat import normalize_world_chat_text
 
         raw = "<b>hi</b>\x01\n\n\n\nworld  "
         normalized = normalize_world_chat_text(raw)
-        self.assertEqual(normalized, "&lt;b&gt;hi&lt;/b&gt;\n\n\nworld")
+        self.assertEqual(normalized, "<b>hi</b>\n\n\nworld")
 
     def test_receive_json_ping_returns_pong(self):
         consumer = self._build_consumer()
@@ -408,10 +408,10 @@ def test_broker_dispatch_failure_still_acks_queued_and_leaves_durable_pending(
     asyncio.run(consumer.receive_json({"type": "send", "text": raw_text, "operation_id": operation_id}))
 
     consumer.send_json.assert_awaited_once_with(
-        {"type": "send_ack", "operation_id": operation_id, "status": "queued", "created": True}
+        {"type": "send_ack", "operation_id": operation_id, "status": "queued", "created": True, "trumpet_count": 1}
     )
     attempt = WorldChatSendAttempt.objects.get(user=user, operation_id=operation_id)
     assert attempt.status == WorldChatSendAttempt.Status.PENDING
-    assert attempt.text == "&lt;b&gt;durable&lt;/b&gt;"
+    assert attempt.text == "<b>durable</b>"
     assert attempt.trumpet_consumed is True
     assert len(dispatched) == 1

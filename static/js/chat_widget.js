@@ -29,6 +29,9 @@
   const sendBtn = document.getElementById("chat-send");
   const closeBtn = document.getElementById("chat-close");
   const clearBtn = document.getElementById("chat-clear");
+  const pinBtn = document.getElementById("chat-pin");
+  const trumpetBarEl = document.getElementById("chat-trumpet-bar");
+  const trumpetCountEl = document.getElementById("chat-trumpet-count");
   const headerEl = panel ? panel.querySelector(".chat-header") : null;
 
   if (!fab || !panel || !messagesEl || !inputEl || !sendBtn || !closeBtn || !clearBtn || !headerEl) return;
@@ -36,19 +39,115 @@
   const STORAGE_OPEN_KEY = "chat:world:open";
   const STORAGE_POS_KEY = "chat:world:pos";
   const STORAGE_UNREAD_KEY = "chat:world:unread";
+  const STORAGE_PINNED_KEY = "chat:world:pinned";
   const MAX_DOM_MESSAGES = 260;
   const MESSAGE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
   let pruneTimer = null;
 
+  const RESTORE_DRAFT_ERROR_CODES = new Set(["no_trumpet", "rate_limited", "chat_unavailable"]);
+  const SEND_ACK_TIMEOUT_MS = 15000;
   let isOpen = false;
+  let isPinned = false;
   let hasUnread = false;
-  const renderer = rendererApi.createRenderer({
+  let awaitingSendAck = false;
+  let inFlightDraft = "";
+  let sendAckTimer = null;
+  let trumpetCount = parseTrumpetCount(widget.dataset.trumpetCount);
+
+  function parseTrumpetCount(rawValue) {
+    const parsed = parseInt(String(rawValue ?? "0"), 10);
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
+  }
+
+  function renderTrumpetCount(nextCount) {
+    trumpetCount = Math.max(0, parseTrumpetCount(nextCount));
+    widget.dataset.trumpetCount = String(trumpetCount);
+    if (trumpetCountEl) {
+      trumpetCountEl.textContent = String(trumpetCount);
+    }
+    if (trumpetBarEl && trumpetBarEl.classList && typeof trumpetBarEl.classList.toggle === "function") {
+      trumpetBarEl.classList.toggle("is-empty", trumpetCount <= 0);
+    }
+  }
+
+  function setPinned(pinned) {
+    isPinned = !!pinned;
+    if (panel && panel.classList && typeof panel.classList.toggle === "function") {
+      panel.classList.toggle("is-pinned", isPinned);
+    }
+    if (pinBtn) {
+      if (pinBtn.classList && typeof pinBtn.classList.toggle === "function") {
+        pinBtn.classList.toggle("is-pinned", isPinned);
+      }
+      pinBtn.setAttribute("aria-pressed", isPinned ? "true" : "false");
+      pinBtn.setAttribute("aria-label", isPinned ? "取消钉住窗口" : "钉住窗口");
+      if (typeof pinBtn.title === "string" || pinBtn.title === undefined) {
+        pinBtn.title = isPinned ? "已钉住（点击外部不关闭）" : "钉住窗口（点击外部不关闭）";
+      }
+    }
+    try {
+      localStorage.setItem(STORAGE_PINNED_KEY, isPinned ? "1" : "0");
+    } catch (e) {
+      // ignore storage failures
+    }
+  }
+
+  function loadPinnedState() {
+    try {
+      setPinned(localStorage.getItem(STORAGE_PINNED_KEY) === "1");
+    } catch (e) {
+      setPinned(false);
+    }
+  }
+  const baseRenderer = rendererApi.createRenderer({
     getIsOpen: () => isOpen,
     maxDomMessages: MAX_DOM_MESSAGES,
     messageTtlMs: MESSAGE_TTL_MS,
     messagesEl,
     setUnreadDot,
     userId,
+  });
+  function clearSendAckTimer() {
+    if (sendAckTimer === null) return;
+    if (typeof clearTimeout === "function") {
+      clearTimeout(sendAckTimer);
+    }
+    sendAckTimer = null;
+  }
+  function startSendAckTimer() {
+    clearSendAckTimer();
+    if (typeof setTimeout !== "function") return;
+    sendAckTimer = setTimeout(() => {
+      sendAckTimer = null;
+      if (!awaitingSendAck) return;
+      awaitingSendAck = false;
+      inFlightDraft = "";
+      renderer.appendSystem("发送超时未收到确认，请检查网络后重试", { kind: "error" });
+      updateSendState();
+    }, SEND_ACK_TIMEOUT_MS);
+  }
+  function handleSendError(payload) {
+    if (!awaitingSendAck) return;
+    clearSendAckTimer();
+    const code = payload && typeof payload.code === "string" ? payload.code : "";
+    const failedDraft = inFlightDraft;
+    awaitingSendAck = false;
+    inFlightDraft = "";
+    if (failedDraft && RESTORE_DRAFT_ERROR_CODES.has(code) && !(inputEl.value || "").trim()) {
+      inputEl.value = failedDraft;
+    }
+    updateSendState();
+  }
+  const renderer = Object.assign({}, baseRenderer, {
+    handlePayload(payload, statusFn) {
+      if (payload && payload.type === "error") {
+        handleSendError(payload);
+      }
+      if (typeof baseRenderer.handlePayload === "function") {
+        return baseRenderer.handlePayload(payload, statusFn);
+      }
+      return undefined;
+    },
   });
   const layoutController = layoutApi.createLayoutController({
     core,
@@ -62,6 +161,29 @@
     WebSocketCtor: window.WebSocket,
     connectTimeoutMs: 10000,
     pongTimeoutMs: 8000,
+    onNoTrumpet() {
+      renderTrumpetCount(0);
+      if (awaitingSendAck) {
+        handleSendError({ code: "no_trumpet" });
+      }
+    },
+    onSendAck(payload) {
+      if (payload && typeof payload.trumpet_count === "number" && Number.isFinite(payload.trumpet_count)) {
+        renderTrumpetCount(payload.trumpet_count);
+      } else if (payload && payload.created === true) {
+        renderTrumpetCount(trumpetCount - 1);
+      }
+      if (awaitingSendAck) {
+        clearSendAckTimer();
+        const sentDraft = inFlightDraft;
+        awaitingSendAck = false;
+        inFlightDraft = "";
+        if (sentDraft && core.normalizeOutgoingText(inputEl.value || "") === sentDraft) {
+          inputEl.value = "";
+        }
+        updateSendState();
+      }
+    },
     renderer,
     setStatus,
     userId,
@@ -100,7 +222,8 @@
     }
   }
 
-  function setOpen(open) {
+  function setOpen(open, options) {
+    const shouldFocusInput = Boolean(options && options.focusInput);
     isOpen = !!open;
     panel.classList.toggle("is-open", isOpen);
     panel.setAttribute("aria-hidden", isOpen ? "false" : "true");
@@ -121,26 +244,45 @@
         renderer.pruneOldMessages();
         layoutController.layoutPanel();
         messagesEl.scrollTop = messagesEl.scrollHeight;
-        inputEl.focus();
+        // 仅用户主动点击打开时聚焦输入框，避免切页或整页刷新恢复打开态时弹出移动端软键盘
+        if (shouldFocusInput && typeof inputEl.focus === "function") {
+          inputEl.focus();
+        }
       });
     }
   }
 
   function sendCurrent() {
+    if (awaitingSendAck) return;
     const text = core.normalizeOutgoingText(inputEl.value || "");
     if (!text) return;
 
-    if (!connectionController.sendText(text)) {
+    if (trumpetCount <= 0) {
+      renderer.appendSystem("小喇叭不足，无法发送世界消息", { kind: "error" });
+      updateSendState();
       return;
     }
 
-    inputEl.value = "";
+    inFlightDraft = text;
+    awaitingSendAck = true;
     sendBtn.disabled = true;
-    inputEl.focus();
+
+    if (!connectionController.sendText(text)) {
+      clearSendAckTimer();
+      inFlightDraft = "";
+      awaitingSendAck = false;
+      updateSendState();
+      return;
+    }
+    startSendAckTimer();
+
+    if (typeof inputEl.focus === "function") {
+      inputEl.focus();
+    }
   }
 
   function updateSendState() {
-    sendBtn.disabled = !(inputEl.value || "").trim();
+    sendBtn.disabled = awaitingSendAck || !(inputEl.value || "").trim();
   }
 
   fab.addEventListener("pointerdown", (e) => {
@@ -155,9 +297,12 @@
 
   fab.addEventListener("click", () => {
     if (layoutController.shouldSuppressClick(Date.now())) return;
-    setOpen(!isOpen);
+    setOpen(!isOpen, { focusInput: !isOpen });
   });
   closeBtn.addEventListener("click", () => setOpen(false));
+  if (pinBtn) {
+    pinBtn.addEventListener("click", () => setPinned(!isPinned));
+  }
   clearBtn.addEventListener("click", () => {
     renderer.clearMessages();
     renderer.appendSystem("已清屏");
@@ -179,22 +324,29 @@
   });
 
   document.addEventListener("mousedown", (e) => {
-    if (!isOpen) return;
+    if (!isOpen || isPinned) return;
     if (e.target && widget.contains(e.target)) return;
     setOpen(false);
   });
+  document.addEventListener("chat:trumpet-count-sync", (e) => {
+    if (e && e.detail && e.detail.count !== undefined) {
+      renderTrumpetCount(e.detail.count);
+    }
+  });
   layoutController.loadWidgetPos();
   loadUnreadDot();
+  loadPinnedState();
+  renderTrumpetCount(trumpetCount);
 
   try {
     const saved = localStorage.getItem(STORAGE_OPEN_KEY);
     if (saved === "1") {
-      setOpen(true);
+      setOpen(true, { focusInput: false });
     } else {
-      setOpen(false);
+      setOpen(false, { focusInput: false });
     }
   } catch (e) {
-    setOpen(false);
+    setOpen(false, { focusInput: false });
   }
 
   updateSendState();

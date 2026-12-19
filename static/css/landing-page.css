@@ -4,38 +4,6 @@
   max-width: 100%;
 }
 
-.landing-dashboard .season-home-event-title {
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
-}
-
-.landing-dashboard .season-home-event-title svg {
-  flex: 0 0 22px;
-}
-
-.landing-dashboard .season-home-archive {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.55rem 0.8rem;
-  margin-bottom: 0.65rem;
-  border: 1px solid var(--border-primary);
-  background: var(--bg-panel);
-  color: var(--text-primary);
-  text-decoration: none;
-}
-
-.landing-dashboard .season-home-archive svg {
-  flex: 0 0 26px;
-}
-
-.landing-dashboard .season-home-archive span {
-  flex: 1;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
 .landing-dashboard .manor-status-table {
   width: 100%;
   border-collapse: collapse;
@@ -200,18 +168,52 @@
 }
 
 .landing-dashboard .events-table th.events-col-action {
-  width: 96px;
+  width: 140px;
   flex-shrink: 0;
-  padding: 0.5rem 0.75rem;
+  padding: 0.5rem 0.6rem;
   text-align: center;
 }
 
 .landing-dashboard .events-table tbody {
   display: flex;
   flex-direction: column;
+  max-height: 165px;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+}
+
+.landing-dashboard .events-table tbody.is-scrollable {
+  overflow-y: scroll;
+}
+
+.landing-dashboard .events-table tbody::-webkit-scrollbar {
+  width: 8px;
+}
+
+.landing-dashboard .events-table tbody::-webkit-scrollbar-track {
+  background: #F5EAD8;
+  border-left: 1px solid rgba(139, 69, 19, 0.25);
+}
+
+.landing-dashboard .events-table tbody::-webkit-scrollbar-thumb {
+  background: var(--border-primary);
+  border-radius: 4px;
+  border: 1px solid #F5EAD8;
+}
+
+.landing-dashboard .events-table tbody::-webkit-scrollbar-thumb:hover {
+  background: var(--nav-active);
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  .landing-dashboard .events-table tbody {
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-primary) #F5EAD8;
+  }
 }
 
 .landing-dashboard .events-table tbody tr {
+  flex-shrink: 0;
   min-height: 55px;
   display: flex;
   align-items: center;
@@ -263,20 +265,30 @@
 }
 
 .landing-dashboard .events-table tbody tr td:nth-child(3) {
-  width: 96px;
+  width: 140px;
   flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 0.5rem 0.75rem;
+  gap: 4px;
+  padding: 0.5rem 0.6rem;
 }
 
 .landing-dashboard .events-table tbody tr td:nth-child(3) form {
   margin: 0;
+  display: inline-flex;
 }
 
+.landing-dashboard .events-table tbody tr td:nth-child(3) .btn-primary,
+.landing-dashboard .events-table tbody tr td:nth-child(3) .btn-secondary,
 .landing-dashboard .events-table tbody tr td:nth-child(3) .btn-sm {
+  box-sizing: border-box;
   white-space: nowrap;
+  font-size: 0.78rem;
+  line-height: 1.2;
+  padding: 0.3rem 0.6rem;
+  min-height: 28px;
+  border-width: 1.5px;
 }
 
 .landing-dashboard .events-table tbody tr td:nth-child(2) .muted-text,
@@ -322,56 +334,51 @@
 }
 
 .landing-dashboard .rn-home-alert,
-.landing-dashboard .events-table tbody tr[data-resource-node-home-event] td:first-child .rn-home-alert {
+.landing-dashboard .events-table tbody tr[data-resource-node-home-event] td:first-child .rn-home-alert,
+.landing-dashboard .events-table tbody tr[data-resource-node-incoming-event] td:first-child .rn-home-alert {
   color: #b91c1c;
   font-size: inherit;
 }
 
-.landing-dashboard .events-table tbody tr[data-season-home-event] td:first-child,
-.landing-dashboard .events-table tbody tr[data-resource-node-home-event] td:first-child {
+.landing-dashboard .events-table tbody tr[data-resource-node-home-event] td:first-child,
+.landing-dashboard .events-table tbody tr[data-resource-node-incoming-event] td:first-child {
   min-width: 0;
   flex-direction: column;
   align-items: flex-start;
   gap: 0.2rem;
 }
 
-.landing-dashboard .events-table tbody tr[data-season-home-event] td:first-child strong,
-.landing-dashboard .events-table tbody tr[data-season-home-event] td:first-child .muted-text,
 .landing-dashboard .events-table tbody tr[data-resource-node-home-event] td:first-child strong,
-.landing-dashboard .events-table tbody tr[data-resource-node-home-event] td:first-child .muted-text {
+.landing-dashboard .events-table tbody tr[data-resource-node-home-event] td:first-child .muted-text,
+.landing-dashboard .events-table tbody tr[data-resource-node-incoming-event] td:first-child strong,
+.landing-dashboard .events-table tbody tr[data-resource-node-incoming-event] td:first-child .muted-text {
   max-width: 100%;
   white-space: normal;
   overflow-wrap: anywhere;
 }
 
-.landing-dashboard .events-table tbody tr[data-season-home-event] td:nth-child(2),
-.landing-dashboard .events-table tbody tr[data-resource-node-home-event] td:nth-child(2) {
+.landing-dashboard .events-table tbody tr[data-resource-node-home-event] td:nth-child(2),
+.landing-dashboard .events-table tbody tr[data-resource-node-incoming-event] td:nth-child(2) {
   flex-direction: column;
   align-items: flex-start;
   gap: 0.15rem;
   flex-shrink: 0;
 }
 
-.landing-dashboard .events-table tbody tr[data-season-home-event] .countdown,
-.landing-dashboard .events-table tbody tr[data-resource-node-home-event] .countdown {
+.landing-dashboard .events-table tbody tr[data-resource-node-home-event] .countdown,
+.landing-dashboard .events-table tbody tr[data-resource-node-incoming-event] .countdown {
   white-space: nowrap;
 }
 
-.landing-dashboard .events-table tbody tr[data-season-home-event] .season-home-actions,
-.landing-dashboard .events-table tbody tr[data-resource-node-home-event] .season-home-actions {
+.landing-dashboard .events-table tbody tr[data-resource-node-home-event] .home-event-actions,
+.landing-dashboard .events-table tbody tr[data-resource-node-incoming-event] .home-event-actions {
   flex-direction: column;
   gap: 0.3rem;
   flex-shrink: 0;
 }
 
-.landing-dashboard .season-home-actions form {
+.landing-dashboard .home-event-actions form {
   margin: 0;
-}
-
-.landing-dashboard .season-home-actions .btn-sm {
-  white-space: nowrap;
-  font-size: 0.75rem;
-  padding: 0.25rem 0.5rem;
 }
 
 @media (max-width: 768px) {
@@ -522,6 +529,7 @@
   .landing-dashboard .events-table tbody {
     display: flex;
     flex-direction: column;
+    max-height: 270px;
   }
 
   .landing-dashboard .events-table tbody tr {
@@ -561,8 +569,11 @@
   .landing-dashboard .events-table .btn-primary,
   .landing-dashboard .events-table .btn-secondary,
   .landing-dashboard .events-table .btn-sm {
+    box-sizing: border-box;
     font-size: 0.75rem;
+    line-height: 1.2;
     padding: 0.25rem 0.5rem;
+    min-height: 26px;
     min-width: auto;
   }
 }

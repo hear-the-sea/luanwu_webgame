@@ -108,11 +108,15 @@ def get_work_page_context(manor: Any, *, current_tier: str, page: int) -> dict[s
 
     claimable_assignment_by_work_template_id: dict[int, WorkAssignment] = {}
     working_assignment_by_work_template_id: dict[int, WorkAssignment] = {}
+    active_working_count = 0
+    claimable_count = 0
     for assignment in pending_assignments:
         if assignment.status == WorkAssignment.Status.COMPLETED:
+            claimable_count += 1
             claimable_assignment_by_work_template_id.setdefault(assignment.work_template_id, assignment)
             continue
         if assignment.status == WorkAssignment.Status.WORKING:
+            active_working_count += 1
             working_assignment_by_work_template_id.setdefault(assignment.work_template_id, assignment)
 
     for work in works:
@@ -135,6 +139,8 @@ def get_work_page_context(manor: Any, *, current_tier: str, page: int) -> dict[s
         work.closest_ineligible_guests = work.ineligible_guest_options[:3]
         work.eligible_idle_guests = [option.guest for option in work.eligible_guest_options]
 
+    from gameplay.services.work import MAX_CONCURRENT_WORKERS
+
     return {
         "work_tiers": list(WORK_TIERS),
         "current_tier": normalized_tier,
@@ -142,4 +148,7 @@ def get_work_page_context(manor: Any, *, current_tier: str, page: int) -> dict[s
         "works": works,
         "page_obj": page_obj,
         "is_paginated": page_obj.has_other_pages(),
+        "active_working_count": active_working_count,
+        "max_concurrent_workers": MAX_CONCURRENT_WORKERS,
+        "claimable_work_count": claimable_count,
     }

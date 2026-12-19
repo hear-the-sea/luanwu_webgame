@@ -10,6 +10,27 @@
   "use strict";
 
   const DEFAULT_MAX_MESSAGE_IDS = 400;
+  const LEGACY_HTML_ENTITY_MAP = {
+    "&lt;": "<",
+    "&gt;": ">",
+    "&quot;": '"',
+    "&#x27;": "'",
+    "&#39;": "'",
+    "&amp;": "&",
+  };
+  const LEGACY_HTML_ENTITY_RE = /&(?:lt|gt|quot|#x27|#39|amp);/g;
+
+  function unescapeLegacyHtmlEntities(rawValue) {
+    if (rawValue == null) {
+      return "";
+    }
+    const text = String(rawValue);
+    if (!text.includes("&")) {
+      return text;
+    }
+    // Single-pass map decode avoids innerHTML completely so textContent stays XSS-safe.
+    return text.replace(LEGACY_HTML_ENTITY_RE, (entity) => LEGACY_HTML_ENTITY_MAP[entity] || entity);
+  }
 
   function clamp(value, min, max) {
     return Math.min(max, Math.max(min, value));
@@ -151,7 +172,7 @@
       operationId,
       senderId,
       senderName: sender.name ? String(sender.name) : "玩家",
-      text: msg.text != null ? String(msg.text) : "",
+      text: unescapeLegacyHtmlEntities(msg.text),
       timestamp: typeof msg.ts === "number" ? msg.ts : Date.now(),
       isSelf: Boolean(safeUserId && senderId && safeUserId === senderId),
     };
@@ -180,5 +201,6 @@
     serializeStoredPosition,
     shouldMarkUnread,
     shouldResetMessageIds,
+    unescapeLegacyHtmlEntities,
   };
 });

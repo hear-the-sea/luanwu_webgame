@@ -5,6 +5,7 @@
 
 {% block guild_extra_head %}
 <link rel="stylesheet" href="{% static 'css/guild-pvp.css' %}">
+<link rel="stylesheet" href="{% static 'css/ux-equip-dispatch.css' %}">
 {% endblock %}
 
 {% block guild_content %}
@@ -276,6 +277,7 @@
                                     </div>
                                 </div>
                                 <div class="gpvp-troop-controls">
+                                    <button type="button" class="tw-btn-secondary tw-btn-sm" data-adjust-troop="-10" data-troop-key="{{ storage.troop_template.key }}" aria-label="减少十名{{ storage.troop_template.name }}">-10</button>
                                     <button type="button" class="tw-btn-secondary tw-btn-sm" data-adjust-troop="-1" data-troop-key="{{ storage.troop_template.key }}" aria-label="减少{{ storage.troop_template.name }}数量">−</button>
                                     <input
                                         class="tw-input gpvp-troop-input"
@@ -291,7 +293,9 @@
                                         data-troop-avatar-url="{% if storage.troop_template.avatar %}{{ storage.troop_template.avatar.url }}{% endif %}"
                                     >
                                     <button type="button" class="tw-btn-secondary tw-btn-sm" data-adjust-troop="1" data-troop-key="{{ storage.troop_template.key }}" aria-label="增加{{ storage.troop_template.name }}数量">+</button>
-                                    <button type="button" class="tw-btn-secondary tw-btn-sm gpvp-fill-button" data-fill-troop="{{ storage.troop_template.key }}">全部</button>
+                                    <button type="button" class="tw-btn-secondary tw-btn-sm" data-adjust-troop="10" data-troop-key="{{ storage.troop_template.key }}" aria-label="增加十名{{ storage.troop_template.name }}">+10</button>
+                                    <button type="button" class="tw-btn-secondary tw-btn-sm gpvp-fill-button" data-fill-troop="{{ storage.troop_template.key }}">选满</button>
+                                    <button type="button" class="tw-btn-secondary tw-btn-sm" data-zero-troop="{{ storage.troop_template.key }}">清零</button>
                                 </div>
                             </div>
                             {% endfor %}

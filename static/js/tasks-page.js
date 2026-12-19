@@ -113,8 +113,15 @@
       const troopTotal = loadoutForm.querySelector("[data-task-troop-total]");
       const troopCapacity = loadoutForm.querySelector("[data-task-troop-capacity]");
       const capacityStatus = loadoutForm.querySelector("[data-task-capacity-status]");
+      const travelOneway = loadoutForm.querySelector("[data-task-travel-oneway]");
+      const travelRoundtrip = loadoutForm.querySelector("[data-task-travel-roundtrip]");
+      const avgAgilityNode = loadoutForm.querySelector("[data-task-avg-agility]");
       const submitButton = loadoutForm.querySelector("[data-task-submit]");
       const rescueButton = loadoutForm.querySelector("[data-rescue-button]");
+      const baseTravelTime = Number(loadoutForm.dataset.missionBaseTime || 0);
+      const marchSpeedBonus = Number(loadoutForm.dataset.missionMarchBonus || 0);
+      const marchTimeMultiplier = Number(loadoutForm.dataset.missionMarchMult || 1);
+      const timeScale = Number(loadoutForm.dataset.missionTimeScale || 1);
       const parseCount = (value) => Math.max(0, Number.parseInt(value, 10) || 0);
       const checkedGuests = () => guestInputs.filter((input) => input.checked);
       const currentCapacity = () => checkedGuests().reduce(
@@ -170,6 +177,25 @@
         }
         if (rescueButton) {
           rescueButton.disabled = rescueButton.dataset.ready !== "200" || submitButton.disabled;
+        }
+        const pvpTravel = window.PvpTravel;
+        if (pvpTravel?.calculateMissionTravelTime && baseTravelTime > 0) {
+          const estimate = pvpTravel.calculateMissionTravelTime({
+            baseTime: baseTravelTime,
+            guestAgilities: checkedGuests().map((input) => input.dataset.agility),
+            marchSpeedBonus,
+            marchTimeMultiplier,
+            timeScale,
+          });
+          if (avgAgilityNode) {
+            avgAgilityNode.textContent = String(Math.round(estimate.averageAgility));
+          }
+          if (travelOneway) {
+            travelOneway.textContent = pvpTravel.formatDuration(estimate.scaledSeconds);
+          }
+          if (travelRoundtrip) {
+            travelRoundtrip.textContent = pvpTravel.formatDuration(estimate.scaledSeconds * 2);
+          }
         }
       };
 
@@ -227,8 +253,16 @@
           if (remaining > 0) remaining -= 1;
           else input.checked = false;
         });
-        guestInputs.forEach((input) => {
-          if (!input.checked && remaining > 0) {
+        const candidates = guestInputs
+          .filter((input) => !input.checked)
+          .map((input, index) => ({ input, index }))
+          .sort((a, b) => {
+            const aHealthy = a.input.dataset?.healthy === "1" ? 1 : 0;
+            const bHealthy = b.input.dataset?.healthy === "1" ? 1 : 0;
+            return bHealthy - aHealthy || a.index - b.index;
+          });
+        candidates.forEach(({ input }) => {
+          if (remaining > 0) {
             input.checked = true;
             remaining -= 1;
           }

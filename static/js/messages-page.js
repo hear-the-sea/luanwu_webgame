@@ -42,24 +42,57 @@
       });
     }
 
-    const csrfToken = document.querySelector("input[name='csrfmiddlewaretoken']")?.value || "";
-    document.querySelectorAll(".js-claim-attachment").forEach((button) => {
-      if (button.dataset.clickBound === "1") {
-        return;
-      }
-      button.dataset.clickBound = "1";
-      button.addEventListener("click", () => {
-        createAndSubmitPostForm(button.dataset.claimUrl || "", csrfToken);
+    const deleteReadForm = document.getElementById("delete-read-form");
+    if (deleteReadForm && deleteReadForm.dataset.confirmBound !== "1") {
+      deleteReadForm.dataset.confirmBound = "1";
+      deleteReadForm.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        try {
+          const dialog = window.gameDialog;
+          const confirmed = dialog?.danger
+            ? await dialog.danger("确认删除所有已读消息？未领取附件的消息会自动保留。", { title: "删除已读消息" })
+            : window.confirm("确认删除所有已读消息？未领取附件的消息会自动保留。");
+          if (confirmed) {
+            deleteReadForm.submit();
+          }
+        } catch (error) {
+          console.error("删除已读消息确认失败:", error);
+        }
       });
-    });
-
-    const unreadCountElement = document.getElementById("unread-count");
-    const messageForm = document.getElementById("message-form");
-    const messageLinks = document.querySelectorAll(".js-message-link");
-    if (!messageLinks.length) {
-      return;
     }
 
+    const selectAllCheckbox = document.getElementById("msg-select-all");
+    const rowCheckboxes = Array.from(document.querySelectorAll(".msg-select-checkbox"));
+    const syncSelectAllState = () => {
+      if (!selectAllCheckbox) return;
+      const total = rowCheckboxes.length;
+      if (total === 0) {
+        selectAllCheckbox.checked = false;
+        selectAllCheckbox.indeterminate = false;
+        return;
+      }
+      const checkedCount = rowCheckboxes.filter((checkbox) => checkbox.checked).length;
+      selectAllCheckbox.checked = checkedCount === total;
+      selectAllCheckbox.indeterminate = checkedCount > 0 && checkedCount < total;
+    };
+    if (selectAllCheckbox && selectAllCheckbox.dataset.bound !== "1") {
+      selectAllCheckbox.dataset.bound = "1";
+      selectAllCheckbox.addEventListener("change", () => {
+        const nextChecked = Boolean(selectAllCheckbox.checked);
+        rowCheckboxes.forEach((checkbox) => {
+          checkbox.checked = nextChecked;
+        });
+        selectAllCheckbox.indeterminate = false;
+      });
+    }
+    rowCheckboxes.forEach((checkbox) => {
+      if (checkbox.dataset.selectAllBound === "1") return;
+      checkbox.dataset.selectAllBound = "1";
+      checkbox.addEventListener("change", syncSelectAllState);
+    });
+    syncSelectAllState();
+
+    const unreadCountElement = document.getElementById("unread-count");
     const getCurrentUnreadCount = () => {
       if (!unreadCountElement) {
         return 0;
@@ -72,13 +105,181 @@
     };
 
     const updateUnreadCount = (newCount) => {
-      if (!unreadCountElement) {
+      const safeCount = Math.max(0, Number.parseInt(newCount, 10) || 0);
+      if (unreadCountElement) {
+        unreadCountElement.dataset.unread = String(safeCount);
+        unreadCountElement.textContent = String(safeCount);
+      }
+
+      const sidebarLink = document.getElementById("nav-messages-link");
+      if (sidebarLink) {
+        sidebarLink.dataset.unread = String(safeCount);
+        sidebarLink.textContent = safeCount > 0 ? `消息 (${safeCount})` : "消息";
+      }
+
+      const topLink = document.getElementById("nav-messages-link-top");
+      if (topLink) {
+        topLink.dataset.unread = String(safeCount);
+        let badge = topLink.querySelector?.(".nav-badge") || null;
+        if (safeCount > 0) {
+          if (!badge && typeof document.createElement === "function" && typeof topLink.appendChild === "function") {
+            badge = document.createElement("span");
+            badge.className = "nav-badge";
+            topLink.appendChild(badge);
+          }
+          if (badge) {
+            badge.textContent = String(safeCount);
+            if (badge.style) badge.style.display = "";
+          }
+        } else if (badge && badge.style) {
+          badge.style.display = "none";
+        }
+      }
+
+      if (typeof document.dispatchEvent === "function" && typeof CustomEvent === "function") {
+        document.dispatchEvent(new CustomEvent("messages:unread-count-sync", { detail: { count: safeCount } }));
+      }
+    };
+
+    const showClaimFeedback = (container, text, isError) => {
+      if (!container || typeof document.createElement !== "function") return;
+      let feedbackEl = container.querySelector?.(".msg-claim-feedback");
+      if (!feedbackEl) {
+        feedbackEl = document.createElement("span");
+        feedbackEl.className = "msg-claim-feedback";
+        if (typeof container.appendChild === "function") {
+          container.appendChild(feedbackEl);
+        }
+      }
+      feedbackEl.className = isError ? "msg-claim-feedback is-error" : "msg-claim-feedback";
+      feedbackEl.textContent = text;
+    };
+
+    const getCsrfToken = () => (
+      window.GameHttp && typeof window.GameHttp.getCSRFToken === "function"
+        ? window.GameHttp.getCSRFToken(document)
+        : (document.querySelector("input[name='csrfmiddlewaretoken']")?.value || "")
+    );
+    document.querySelectorAll(".js-claim-attachment").forEach((button) => {
+      if (button.dataset.clickBound === "1") {
         return;
       }
-      const safeCount = Math.max(0, Number.parseInt(newCount, 10) || 0);
-      unreadCountElement.dataset.unread = String(safeCount);
-      unreadCountElement.textContent = String(safeCount);
-    };
+      button.dataset.clickBound = "1";
+      button.addEventListener("click", async () => {
+        const claimUrl = button.dataset.claimUrl || "";
+        if (!claimUrl) {
+          return;
+        }
+        const csrfToken = getCsrfToken();
+        if (typeof fetch !== "function") {
+          createAndSubmitPostForm(claimUrl, csrfToken);
+          return;
+        }
+        if (button.dataset.claiming === "1") {
+          return;
+        }
+        button.dataset.claiming = "1";
+        button.disabled = true;
+        const originalText = button.textContent;
+        button.textContent = "领取中…";
+        const restoreButton = () => {
+          button.disabled = false;
+          button.textContent = originalText;
+          delete button.dataset.claiming;
+        };
+        let response;
+        try {
+          response = await fetch(claimUrl, {
+            method: "POST",
+            credentials: "same-origin",
+            headers: {
+              Accept: "application/json",
+              "X-Requested-With": "XMLHttpRequest",
+              "X-CSRFToken": csrfToken,
+            },
+          });
+        } catch (error) {
+          console.error("AJAX 领取附件失败，回退表单提交:", error);
+          restoreButton();
+          createAndSubmitPostForm(claimUrl, csrfToken);
+          return;
+        }
+        try {
+          if (response.redirected) {
+            let safeRedirectUrl = "";
+            const currentOrigin =
+              window.location?.origin ||
+              (window.location?.protocol && window.location?.host
+                ? `${window.location.protocol}//${window.location.host}`
+                : "");
+            if (response.url && currentOrigin) {
+              try {
+                const parsed = new URL(response.url, currentOrigin);
+                if (
+                  (parsed.protocol === "http:" || parsed.protocol === "https:") &&
+                  parsed.origin === currentOrigin
+                ) {
+                  safeRedirectUrl = parsed.href;
+                }
+              } catch (_error) {
+                safeRedirectUrl = "";
+              }
+            }
+            if (safeRedirectUrl) {
+              if (typeof window.location.assign === "function") {
+                window.location.assign(safeRedirectUrl);
+              } else {
+                window.location.href = safeRedirectUrl;
+              }
+              return;
+            }
+            showClaimFeedback(button.parentElement, "登录状态已失效，请刷新页面重试", true);
+            restoreButton();
+            return;
+          }
+          const contentType = response.headers?.get?.("content-type") || "";
+          if (contentType && !contentType.toLowerCase().includes("json")) {
+            showClaimFeedback(button.parentElement, "响应格式异常，请刷新页面重试", true);
+            restoreButton();
+            return;
+          }
+          let payload = null;
+          if (typeof response.json === "function") {
+            payload = await response.json();
+          }
+          if (!response.ok || !payload || payload.success === false) {
+            const errMsg = (payload && (payload.error || payload.message)) || "领取失败，请稍后重试";
+            showClaimFeedback(button.parentElement, errMsg, true);
+            restoreButton();
+            return;
+          }
+          if (typeof payload.unread_count === "number") {
+            updateUnreadCount(payload.unread_count);
+          }
+          const claimedBadge = document.createElement("span");
+          claimedBadge.className = "msg-badge msg-badge-claimed";
+          claimedBadge.textContent = "已领";
+          if (typeof button.replaceWith === "function") {
+            button.replaceWith(claimedBadge);
+          } else if (button.parentElement && typeof button.parentElement.replaceChild === "function") {
+            button.parentElement.replaceChild(claimedBadge, button);
+          }
+          if (payload.summary) {
+            showClaimFeedback(claimedBadge.parentElement, `已领：${payload.summary}`, false);
+          }
+        } catch (error) {
+          console.error("解析领取附件响应失败:", error);
+          showClaimFeedback(button.parentElement, "领取响应异常，请刷新页面确认", true);
+          restoreButton();
+        }
+      });
+    });
+
+    const messageForm = document.getElementById("message-form");
+    const messageLinks = document.querySelectorAll(".js-message-link");
+    if (!messageLinks.length) {
+      return;
+    }
 
     const markMessageCardAsRead = (link) => {
       link.dataset.isRead = "true";
@@ -108,7 +309,7 @@
         headers: {
           Accept: "application/json",
           "X-Requested-With": "XMLHttpRequest",
-          "X-CSRFToken": csrfToken,
+          "X-CSRFToken": getCsrfToken(),
         },
         body: formData,
         credentials: "same-origin",

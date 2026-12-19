@@ -91,6 +91,7 @@ from .views.messages import (
     claim_attachment_view,
     delete_all_messages_view,
     delete_messages_view,
+    delete_read_messages_view,
     mark_all_messages_read_view,
     mark_messages_read_view,
     view_message,
@@ -136,7 +137,6 @@ from .views.resource_nodes import (
     resource_nodes_list_api,
     retreat_resource_node_api,
 )
-from .views.season import season_action_view, season_view
 from .views.technology import (
     TechnologyView,
     cancel_technology_upgrade_view,
@@ -147,6 +147,7 @@ from .views.technology import (
 from .views.work import (
     WorkView,
     assign_work_view,
+    claim_all_work_rewards_view,
     claim_work_reward_view,
     recall_work_view,
     refresh_work_assignments_api,
@@ -161,8 +162,6 @@ from .views.xiaoyao import (
 app_name = "gameplay"
 
 urlpatterns = [
-    path("season/", season_view, name="season"),
-    path("season/action/", season_action_view, name="season_action"),
     path("", DashboardView.as_view(), name="dashboard"),
     path("xiaoyao-shanzhuang/", XiaoyaoShanzhuangView.as_view(), name="xiaoyao_shanzhuang"),
     path("xiaoyao-shanzhuang/upgrade/", upgrade_xiaoyao_shanzhuang_view, name="upgrade_xiaoyao_shanzhuang"),
@@ -204,6 +203,7 @@ urlpatterns = [
     path("messages/<int:pk>/claim/", claim_attachment_view, name="claim_attachment"),
     path("messages/claim-all/", claim_all_attachments_view, name="claim_all_attachments"),
     path("messages/delete/", delete_messages_view, name="delete_messages"),
+    path("messages/delete-read/", delete_read_messages_view, name="delete_read_messages"),
     path("messages/delete-all/", delete_all_messages_view, name="delete_all_messages"),
     path("messages/mark/", mark_messages_read_view, name="mark_messages_read"),
     path("messages/mark-all/", mark_all_messages_read_view, name="mark_all_messages_read"),
@@ -250,6 +250,7 @@ urlpatterns = [
     path("work/assign/", assign_work_view, name="assign_work"),
     path("work/recall/<int:pk>/", recall_work_view, name="recall_work"),
     path("work/claim/<int:pk>/", claim_work_reward_view, name="claim_work_reward"),
+    path("work/claim-all/", claim_all_work_rewards_view, name="claim_all_work_rewards"),
     path("api/work/refresh/", refresh_work_assignments_api, name="refresh_work_assignments_api"),
     path("stable/", StableView.as_view(), name="stable"),
     path("stable/produce/", start_horse_production_view, name="start_horse_production"),

@@ -11,12 +11,14 @@
   }
 
   const toastContainerId = "toast-container";
+  const MAX_VISIBLE_TOASTS = 3;
   const wsPath = "/ws/notifications/";
   const STABLE_CONNECTION_DELAY = 30000;
-  const TOP_LEVEL_NOTIFICATION_FIELDS = new Set(["type", "kind", "title", "body", "timestamp", "message"]);
+  const TOP_LEVEL_NOTIFICATION_FIELDS = new Set(["type", "kind", "title", "body", "timestamp", "message", "url", "href"]);
   const scheme = window.location.protocol === "https:" ? "wss" : "ws";
   const wsUrl = `${scheme}://${window.location.host}${wsPath}`;
   const reconnectPolicy = window.WebSocketReconnectPolicy.createReconnectPolicy();
+  const activeToasts = [];
 
   let currentUnreadCount = readCurrentUnreadCount();
 
@@ -71,9 +73,81 @@
     renderUnreadCount();
   }
 
+  function removeActiveToast(toast) {
+    const idx = activeToasts.indexOf(toast);
+    if (idx >= 0) {
+      activeToasts.splice(idx, 1);
+    }
+  }
+
   function dismissToast(toast) {
+    removeActiveToast(toast);
     toast.classList.add("toast-leaving");
     setTimeout(() => toast.remove(), 300);
+  }
+
+  function sanitizeToastUrl(rawUrl) {
+    if (typeof rawUrl !== "string") return "";
+    const trimmed = rawUrl.trim();
+    if (!trimmed) return "";
+    for (let i = 0; i < trimmed.length; i += 1) {
+      const code = trimmed.charCodeAt(i);
+      if (code <= 0x1f || code === 0x7f) return "";
+    }
+    if (trimmed.startsWith("//") || trimmed.startsWith("/\\") || trimmed.startsWith("\\")) {
+      return "";
+    }
+    try {
+      const origin = `${window.location.protocol}//${window.location.host}`;
+      const parsed = new URL(trimmed, origin);
+      if ((parsed.protocol === "http:" || parsed.protocol === "https:") && parsed.origin === origin) {
+        return `${parsed.pathname}${parsed.search}${parsed.hash}`;
+      }
+    } catch (_error) {
+      return "";
+    }
+    return "";
+  }
+
+  function resolveToastTargetUrl({ url, href, kind, buildingKey, techKey, battleReportId }) {
+    const explicitUrl = sanitizeToastUrl(url || href || "");
+    if (explicitUrl) return explicitUrl;
+    if (battleReportId != null && /^\d+$/.test(String(battleReportId))) {
+      return `/battle/report/${String(battleReportId)}/`;
+    }
+    if (buildingKey) return "/manor/";
+    if (techKey) return "/manor/technology/";
+    if (kind === "battle" || kind === "mission") return "/manor/messages/?category=battle";
+    if (kind === "auction_won" || kind === "auction_outbid" || kind === "trade") return "/trade/";
+    if (kind === "guild") return "/guilds/";
+    return "";
+  }
+
+  function navigateFromToast(targetUrl) {
+    const safeUrl = sanitizeToastUrl(targetUrl);
+    if (!safeUrl) return;
+    if (typeof window.location.assign === "function") {
+      window.location.assign(safeUrl);
+    } else {
+      window.location.href = safeUrl;
+    }
+  }
+
+  function enforceToastLimit(container) {
+    while (activeToasts.length >= MAX_VISIBLE_TOASTS) {
+      const oldest = activeToasts.shift();
+      if (!oldest) break;
+      oldest.classList.add("toast-leaving");
+      if (container && Array.isArray(container.children)) {
+        const childIdx = container.children.indexOf(oldest);
+        if (childIdx >= 0) {
+          container.children.splice(childIdx, 1);
+        }
+      }
+      if (typeof oldest.remove === "function") {
+        oldest.remove();
+      }
+    }
   }
 
   function getToastIcon(kind) {
@@ -86,14 +160,35 @@
     return icons[kind] || null;
   }
 
-  function showToast({ title, body, kind }) {
+  function showToast({ title, body, kind, url }) {
     const container = document.getElementById(toastContainerId);
     if (!container) return;
+    enforceToastLimit(container);
     const toastKind = kind || "system";
     const toast = document.createElement("div");
-    toast.className = `toast toast-${toastKind}`;
+    const safeUrl = sanitizeToastUrl(url || "");
+    toast.className = safeUrl ? `toast toast-${toastKind} is-clickable` : `toast toast-${toastKind}`;
     toast.setAttribute("role", "status");
     toast.setAttribute("aria-live", "polite");
+
+    if (safeUrl) {
+      toast.setAttribute("data-toast-url", safeUrl);
+      toast.setAttribute("tabindex", "0");
+      toast.addEventListener("click", (event) => {
+        if (event && event.target && typeof event.target.closest === "function" && event.target.closest(".toast-close")) {
+          return;
+        }
+        dismissToast(toast);
+        navigateFromToast(safeUrl);
+      });
+      toast.addEventListener("keydown", (event) => {
+        if (event && (event.key === "Enter" || event.key === " ")) {
+          if (typeof event.preventDefault === "function") event.preventDefault();
+          dismissToast(toast);
+          navigateFromToast(safeUrl);
+        }
+      });
+    }
 
     const toastIcon = getToastIcon(toastKind);
 
@@ -113,7 +208,12 @@
     closeBtn.className = "toast-close";
     closeBtn.setAttribute("aria-label", "关闭通知");
     closeBtn.textContent = "×";
-    closeBtn.addEventListener("click", () => dismissToast(toast));
+    closeBtn.addEventListener("click", (event) => {
+      if (event && typeof event.stopPropagation === "function") {
+        event.stopPropagation();
+      }
+      dismissToast(toast);
+    });
 
     contentEl.appendChild(titleEl);
     if (bodyEl.textContent) {
@@ -128,6 +228,7 @@
     }
     toast.appendChild(contentEl);
     toast.appendChild(closeBtn);
+    activeToasts.push(toast);
     container.appendChild(toast);
     setTimeout(() => dismissToast(toast), 5000);
   }
@@ -150,12 +251,22 @@
       return;
     }
 
+    const targetUrl = resolveToastTargetUrl({
+      url: field("url"),
+      href: field("href"),
+      kind,
+      buildingKey: field("building_key"),
+      techKey: field("tech_key"),
+      battleReportId: field("battle_report_id") ?? field("report_id"),
+    });
+
     if (kind === "system" && field("building_key")) {
       updateUnreadCount(1);
       showToast({
         title: field("title") || "建筑升级完成",
         body: `当前等级 ${field("level") ?? "?"}`,
         kind: "system",
+        url: targetUrl,
       });
       return;
     }
@@ -165,6 +276,7 @@
         title: field("title") || "技术研究完成",
         body: `当前等级 ${field("level") ?? "?"}`,
         kind: "system",
+        url: targetUrl,
       });
       return;
     }
@@ -175,6 +287,7 @@
         title: field("title") || "战报更新",
         body: missionLabel ? `${missionLabel} 已完成` : "战斗结果已生成",
         kind: "battle",
+        url: targetUrl,
       });
       return;
     }
@@ -196,6 +309,7 @@
         title: field("title") || "拍卖动态",
         body: auctionBody,
         kind: "trade",
+        url: targetUrl,
       });
       return;
     }
@@ -204,6 +318,7 @@
       title: field("title") || "新消息",
       body: field("body") || field("message") || "",
       kind,
+      url: targetUrl,
     });
   }
 
@@ -231,6 +346,12 @@
     connection.connect();
   });
   document.addEventListener("partial-nav:loaded", renderUnreadCount);
+  document.addEventListener("messages:unread-count-sync", (event) => {
+    const nextCount = Number.parseInt(event?.detail?.count, 10);
+    if (Number.isNaN(nextCount)) return;
+    currentUnreadCount = Math.max(0, nextCount);
+    renderUnreadCount();
+  });
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible" && typeof connection.wake === "function") {
       connection.wake();

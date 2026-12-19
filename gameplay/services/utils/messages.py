@@ -492,6 +492,11 @@ def delete_messages(manor: Manor, message_ids) -> MessageDeleteResult:
     return delete_message_queryset(Message.objects.filter(id__in=owned_ids))
 
 
+def delete_read_messages(manor: Manor) -> MessageDeleteResult:
+    """删除所有已读消息（自动保留受保护的未领取附件消息）。"""
+    return delete_message_queryset(manor.messages.filter(is_read=True))
+
+
 def delete_all_messages(manor: Manor) -> MessageDeleteResult:
     """
     一键清空所有消息。

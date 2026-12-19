@@ -10,9 +10,6 @@
 {% block content %}
 <section class="dashboard guest-interface-page" aria-label="门客列表，可滚动浏览" tabindex="0">
     <div class="tw-section-header">
-        <div>
-            <p>当前门客数量：{{ guests|length }}</p>
-        </div>
         <div class="guest-roster-actions">
             {% if unpaid_count > 0 %}
             <form method="post" action="{% url 'guests:pay_all_salaries' %}" style="display: inline;" id="pay-all-salary-form"

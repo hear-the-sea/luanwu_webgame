@@ -343,6 +343,23 @@
     </div>
 
     <div class="msg-card">
+        <div class="msg-filter-bar" role="region" aria-label="消息筛选">
+            <nav class="msg-filter-tabs" aria-label="消息分类">
+                {% for tab in category_tabs %}
+                <a href="{% url 'gameplay:messages' %}{% if tab.query_string %}?{{ tab.query_string }}{% endif %}"
+                   class="msg-filter-tab{% if tab.is_active %} is-active{% endif %}"
+                   {% if tab.is_active %}aria-current="page"{% endif %}>{{ tab.label }}</a>
+                {% endfor %}
+            </nav>
+            <div class="msg-quick-filters">
+                <a href="{% url 'gameplay:messages' %}{% if unread_toggle_query %}?{{ unread_toggle_query }}{% endif %}"
+                   class="msg-quick-chip{% if only_unread %} is-active{% endif %}"
+                   aria-pressed="{% if only_unread %}true{% else %}false{% endif %}">仅未读</a>
+                <a href="{% url 'gameplay:messages' %}{% if unclaimed_toggle_query %}?{{ unclaimed_toggle_query }}{% endif %}"
+                   class="msg-quick-chip{% if only_unclaimed %} is-active{% endif %}"
+                   aria-pressed="{% if only_unclaimed %}true{% else %}false{% endif %}">仅未领附件</a>
+            </div>
+        </div>
         <form
             method="post"
             action="{% url 'gameplay:mark_messages_read' %}"
@@ -356,7 +373,12 @@
                 <table class="msg-table">
                     <thead>
                         <tr>
-                            <th scope="col" class="msg-selection-column">选择</th>
+                            <th scope="col" class="msg-selection-column">
+                                <label class="msg-select-all-label" for="msg-select-all">
+                                    <input type="checkbox" id="msg-select-all" class="msg-checkbox" aria-label="全选当前页消息">
+                                    <span>选择</span>
+                                </label>
+                            </th>
                             <th>消息内容</th>
                             <th>时间</th>
                         </tr>
@@ -380,7 +402,7 @@
                                     <a class="msg-title js-message-link"
                                        data-message-id="{{ message.id }}"
                                        data-is-read="{% if message.is_read %}true{% else %}false{% endif %}"
-                                       href="{% url 'gameplay:view_message' message.id %}">{{ message.title }}</a>
+                                       href="{% url 'gameplay:view_message' message.id %}{% if list_query_string %}?{{ list_query_string }}{% endif %}">{{ message.title }}</a>
                                     {% if not message.is_read %}
                                         <span class="msg-badge msg-badge-new">新</span>
                                     {% endif %}
@@ -410,6 +432,10 @@
                 <div class="msg-footer-actions">
                     <button type="submit" form="message-form" formaction="{% url 'gameplay:mark_messages_read' %}" class="btn-secondary btn-small">标记已读</button>
                     <button type="submit" form="message-form" formaction="{% url 'gameplay:delete_messages' %}" class="btn-danger btn-small">删除所选</button>
+                    <form method="post" action="{% url 'gameplay:delete_read_messages' %}" id="delete-read-form" style="margin:0;">
+                        {% csrf_token %}
+                        <button type="submit" class="btn-danger btn-small">删除已读（跳过未领附件）</button>
+                    </form>
                 </div>
             </div>
         {% else %}
@@ -421,16 +447,16 @@
         {% if page_obj.paginator.num_pages > 1 %}
         <nav class="msg-pagination">
             {% if page_obj.has_previous %}
-                <a href="?page=1" class="btn-secondary btn-small">&laquo;</a>
-                <a href="?page={{ page_obj.previous_page_number }}" class="btn-secondary btn-small">上一页</a>
+                <a href="?page=1{% if filter_query_string %}&amp;{{ filter_query_string }}{% endif %}" class="btn-secondary btn-small">&laquo;</a>
+                <a href="?page={{ page_obj.previous_page_number }}{% if filter_query_string %}&amp;{{ filter_query_string }}{% endif %}" class="btn-secondary btn-small">上一页</a>
             {% else %}
                 <span class="btn-secondary btn-small" style="opacity: 0.4; pointer-events: none;">&laquo;</span>
                 <span class="btn-secondary btn-small" style="opacity: 0.4; pointer-events: none;">上一页</span>
             {% endif %}
             <span class="msg-page-info">{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
             {% if page_obj.has_next %}
-                <a href="?page={{ page_obj.next_page_number }}" class="btn-secondary btn-small">下一页</a>
-                <a href="?page={{ page_obj.paginator.num_pages }}" class="btn-secondary btn-small">&raquo;</a>
+                <a href="?page={{ page_obj.next_page_number }}{% if filter_query_string %}&amp;{{ filter_query_string }}{% endif %}" class="btn-secondary btn-small">下一页</a>
+                <a href="?page={{ page_obj.paginator.num_pages }}{% if filter_query_string %}&amp;{{ filter_query_string }}{% endif %}" class="btn-secondary btn-small">&raquo;</a>
             {% else %}
                 <span class="btn-secondary btn-small" style="opacity: 0.4; pointer-events: none;">下一页</span>
                 <span class="btn-secondary btn-small" style="opacity: 0.4; pointer-events: none;">&raquo;</span>

@@ -55,7 +55,7 @@
                               action="{% url 'gameplay:cancel_livestock_production' production.id %}"
                               class="m-0 js-production-cancel-form"
                               data-confirm-title="取消养殖"
-                              data-confirm-message="取消后不会获得产物，已消耗的材料不会返还。确定取消吗？"
+                              data-confirm-message="取消后不会获得产物，将退还 80% 已消耗的材料（不产生声望）。确定取消吗？"
                               data-confirm-ok-text="确认取消">
                             {% csrf_token %}
                             <input type="hidden" name="next" value="{{ request.get_full_path }}">

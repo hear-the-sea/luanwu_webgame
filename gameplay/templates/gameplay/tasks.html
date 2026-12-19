@@ -1,10 +1,11 @@
 {% extends "base.html" %}
-{% load gameplay_extras guest_extras static %}
+{% load gameplay_extras guest_extras static l10n %}
 
 {% block title %}任务{% endblock %}
 
 {% block extra_head %}
 <link rel="stylesheet" href="{% static 'css/tasks-difficulty.css' %}">
+<link rel="stylesheet" href="{% static 'css/ux-equip-dispatch.css' %}">
 {% endblock %}
 
 {% block content %}
@@ -251,7 +252,7 @@
                 <div class="tw-task-detail-stack">
                     <section class="tw-task-detail-section">
                         <form method="post" action="{% url 'gameplay:accept_mission' %}"
-                              {% if not selected_mission.is_defense %}data-task-loadout data-max-squad-size="{{ max_squad }}"{% endif %}>
+                              {% if not selected_mission.is_defense %}data-task-loadout data-max-squad-size="{{ max_squad }}" data-mission-base-time="{{ mission_base_travel_time|unlocalize }}" data-mission-march-bonus="{{ mission_march_speed_bonus|unlocalize }}" data-mission-march-mult="{{ mission_march_time_multiplier|unlocalize }}" data-mission-time-scale="{{ mission_time_scale|unlocalize }}"{% endif %}>
                             <h4 class="mb-4 font-bold">
                                 {% if selected_is_guild_mission %}帮会任务出征{% elif selected_mission.is_defense %}防守配置{% elif selected_mission.guest_only %}门客出征{% else %}出征配置{% endif %}
                             </h4>
@@ -287,7 +288,7 @@
                                         {% for guest in available_guests %}
                                             <label class="tw-raid-guest-option">
                                                 <input type="checkbox" name="guest_ids" value="{{ guest.id }}"
-                                                       data-task-guest data-troop-capacity="{{ guest.troop_capacity }}"{% if qiannv and guest.template.key == 'orig_ning_caichen' %} data-ning{% endif %}>
+                                                       data-task-guest data-agility="{{ guest.agility }}" data-troop-capacity="{{ guest.troop_capacity }}" data-current-hp="{{ guest.current_hp }}" data-max-hp="{{ guest.max_hp }}" data-healthy="{% if guest.current_hp >= guest.max_hp %}1{% else %}0{% endif %}"{% if qiannv and guest.template.key == 'orig_ning_caichen' %} data-ning{% endif %}>
                                                 <span class="tw-raid-guest-card">
                                                     <span class="tw-guest-avatar">
                                                         {% with guest_avatar=guest.avatar_url %}
@@ -304,8 +305,9 @@
                                                             <span class="tw-guest-level-sm">等级 {{ guest.level }}</span>
                                                         </span>
                                                         <span class="tw-raid-guest-stats">
-                                                            <span>生命 {{ guest.current_hp }}/{{ guest.max_hp }}</span>
+                                                            <span>敏捷 {{ guest.agility }}</span>
                                                             <span>带兵 {{ guest.troop_capacity }}</span>
+                                                            <span>生命 {{ guest.current_hp }}/{{ guest.max_hp }}</span>
                                                         </span>
                                                     </span>
                                                     <span class="tw-raid-guest-check" aria-hidden="true">✓</span>
@@ -377,6 +379,13 @@
                                 </div>
                                 {% endif %}
                             {% endif %}
+                            {% if not selected_mission.is_defense and mission_base_travel_time %}
+                            <div class="ux-travel-preview" data-task-travel-preview aria-live="polite">
+                                <span>平均敏捷：<strong data-task-avg-agility>0</strong></span>
+                                <span>单程预计：<strong data-task-travel-oneway>--</strong></span>
+                                <span>往返预计：<strong data-task-travel-roundtrip>--</strong></span>
+                            </div>
+                            {% endif %}
                             <div class="flex flex-wrap gap-4 mt-8">
                                 {% if selected_is_guild_mission and not selected_guild_has_membership %}
                                     <button type="submit" class="tw-btn-secondary" disabled>加入帮会后参加</button>
@@ -426,6 +435,7 @@
 {% block extra_scripts %}
 <script src="{% static 'js/dashboard.js' %}"></script>
 <script src="{% static 'js/tooltip.js' %}"></script>
+<script src="{% static 'js/pvp-travel.js' %}"></script>
 <script src="{% static 'js/tasks_page_core.js' %}"></script>
-<script src="{% static 'js/tasks-page.js' %}?v=20261213-2"></script>
+<script src="{% static 'js/tasks-page.js' %}?v=20261219-1"></script>
 {% endblock %}

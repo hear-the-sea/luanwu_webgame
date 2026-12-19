@@ -1,7 +1,11 @@
 {% extends "base.html" %}
-{% load static %}
+{% load static gameplay_extras %}
 
 {% block title %}护院招募{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'css/ux-equip-dispatch.css' %}">
+{% endblock %}
 
 {% block content %}
 <section class="dashboard production-page">
@@ -107,11 +111,11 @@
                     <dl class="production-stats production-stats--two">
                         <div>
                             <dt>基础时间</dt>
-                            <dd>{{ troop.base_duration }} 秒</dd>
+                            <dd>{{ troop.base_duration|duration_hours_minutes }}</dd>
                         </div>
                         <div>
                             <dt>实际时间</dt>
-                            <dd id="duration-{{ troop.key }}">{{ troop.actual_duration }} 秒</dd>
+                            <dd id="duration-{{ troop.key }}">{{ troop.actual_duration|duration_hours_minutes }}</dd>
                         </div>
                     </dl>
 
@@ -132,7 +136,12 @@
                             <input type="number" name="quantity" id="quantity-{{ troop.key }}"
                                    value="1" min="1" max="{{ troop.max_quantity }}" inputmode="numeric" autocomplete="off" class="tw-quantity-input"
                                    data-unit-duration="{{ troop.actual_duration }}"
-                                   data-duration-target="duration-{{ troop.key }}">
+                                   data-duration-target="duration-{{ troop.key }}"
+                                   data-duration-format="hm">
+                            <button type="button" class="tw-btn-secondary tw-btn-sm ux-recruit-max-btn"
+                                    data-quantity-max-target="quantity-{{ troop.key }}"
+                                    data-max-quantity="{{ troop.max_quantity }}"
+                                    {% if troop.max_quantity <= 0 %}disabled{% endif %}>最大</button>
                         </div>
                         {% if troop.can_afford %}
                         <button type="submit" class="tw-btn-primary w-full">招募</button>

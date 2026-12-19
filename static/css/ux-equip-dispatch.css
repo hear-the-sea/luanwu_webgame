@@ -1,0 +1,47 @@
+/* 出征行军预览、打工头部摘要与募兵快捷控件局部样式 */
+
+.ux-travel-preview {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.85rem;
+  padding: 0.48rem 0.72rem;
+  margin-top: 0.7rem;
+  border: 1px solid var(--border-primary, #d1d5db);
+  border-radius: 0.4rem;
+  background: var(--bg-secondary, rgba(148, 163, 184, 0.08));
+  font-size: 0.8rem;
+}
+
+.ux-region-multiplier-badge {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 0.35rem;
+  padding: 0.06rem 0.42rem;
+  border-radius: 999px;
+  border: 1px solid rgba(217, 119, 6, 0.55);
+  background: rgba(245, 158, 11, 0.16);
+  color: #b45309;
+  font-size: 0.72rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.ux-work-summary-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.85rem;
+  margin-top: 0.35rem;
+  font-size: 0.85rem;
+}
+
+.ux-work-claim-all-form {
+  display: inline-flex;
+  align-items: center;
+}
+
+.ux-recruit-max-btn {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}

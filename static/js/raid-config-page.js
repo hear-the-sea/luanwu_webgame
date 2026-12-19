@@ -264,6 +264,15 @@
 
     troopInputs.forEach((input) => {
       input.dataset.previousValue = String(parseNonNegativeInt(input.value));
+      input.addEventListener("input", () => {
+        const raw = String(input.value ?? "").trim();
+        if (raw === "") {
+          updateSummary();
+          return;
+        }
+        const previous = parseNonNegativeInt(input.dataset.previousValue);
+        setTroopValue(input, raw, previous);
+      });
       input.addEventListener("change", () => {
         const previous = parseNonNegativeInt(input.dataset.previousValue);
         setTroopValue(input, input.value, previous);

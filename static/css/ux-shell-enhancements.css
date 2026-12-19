@@ -1,0 +1,179 @@
+/* UX 壳层增强样式：聊天钉住与小喇叭条、首页事件操作按钮组、消息筛选与 Toast 可点击态 */
+
+/* ===== 世界聊天钉住按钮与小喇叭提示条 ===== */
+.chat-icon-btn.is-pinned {
+  background: var(--nav-active);
+  border-color: #3A1F0A;
+  color: var(--text-light);
+}
+
+.chat-icon-btn.is-pinned:hover {
+  background: #6B3410;
+}
+
+.chat-trumpet-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 10px;
+  background: #F5EAD8;
+  border-top: 1px solid rgba(139, 69, 19, 0.35);
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.chat-trumpet-bar.is-empty {
+  background: #FEF2F2;
+  color: #991B1B;
+}
+
+.chat-trumpet-text {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.chat-trumpet-shop-link {
+  color: var(--border-primary);
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.chat-trumpet-shop-link:hover,
+.chat-trumpet-shop-link:focus-visible {
+  text-decoration: underline;
+  color: var(--text-highlight);
+}
+
+/* ===== 首页事件操作按钮组 ===== */
+.landing-dashboard .events-action-group {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+
+.landing-dashboard .events-action-group form {
+  margin: 0;
+  display: inline-flex;
+}
+
+/* ===== 消息中心筛选栏与表头全选 ===== */
+.msg-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 10px 12px;
+  background: #FAF2E4;
+  border-bottom: 1px solid var(--border-light);
+}
+
+.msg-filter-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.msg-filter-tab {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border-light);
+  background: var(--bg-panel);
+  color: var(--text-secondary);
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.msg-filter-tab:hover,
+.msg-filter-tab:focus-visible {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.msg-filter-tab.is-active {
+  background: var(--nav-active);
+  border-color: #5A2D0C;
+  color: var(--text-light);
+}
+
+.msg-quick-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.msg-quick-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 6px;
+  border: 1px dashed var(--border-primary);
+  background: var(--bg-panel);
+  color: var(--text-secondary);
+  text-decoration: none;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.msg-quick-chip.is-active {
+  border-style: solid;
+  background: #FDE68A;
+  border-color: #B45309;
+  color: #3A1F0A;
+}
+
+.msg-select-all-label {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.msg-claim-feedback {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent-green);
+}
+
+.msg-claim-feedback.is-error {
+  color: var(--accent-red);
+}
+
+/* ===== Toast 可点击跳转态 ===== */
+.toast.is-clickable {
+  cursor: pointer;
+}
+
+.toast.is-clickable:hover,
+.toast.is-clickable:focus-visible {
+  box-shadow: 0 6px 18px rgba(58, 31, 10, 0.28);
+  outline: 2px solid rgba(218, 165, 32, 0.7);
+  outline-offset: 1px;
+}
+
+/* ===== 移动端适配 ===== */
+@media (max-width: 640px) {
+  .landing-dashboard .events-action-group {
+    justify-content: flex-start;
+  }
+
+  .msg-filter-bar {
+    padding: 8px 10px;
+  }
+}

@@ -44,9 +44,22 @@
   }
 
   function hasBlockingInteraction() {
-    return Boolean(document.querySelector(
-      ".game-dialog-overlay.visible, [data-confirming='true'], [data-action-pending='1'], #resource-node-deploy-modal[aria-hidden='false']",
-    ));
+    if (document.querySelector(
+      ".game-dialog-overlay.visible, [data-confirming='true'], [data-action-pending='1'], #resource-node-deploy-modal[aria-hidden='false'], .task-detail-overlay:not([hidden]):not([aria-hidden='true']), dialog[open], #guest-select-modal[aria-hidden='false']",
+    )) {
+      return true;
+    }
+    const activeEl = document.activeElement;
+    if (activeEl && typeof activeEl.tagName === "string") {
+      const tag = activeEl.tagName.toUpperCase();
+      if ((tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") && !activeEl.disabled) {
+        return true;
+      }
+      if (activeEl.isContentEditable) {
+        return true;
+      }
+    }
+    return false;
   }
 
   function attemptPageReload() {

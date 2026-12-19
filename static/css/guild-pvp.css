@@ -749,7 +749,9 @@
 
 .gpvp-page .gpvp-troop-controls {
   display: flex;
-  flex: 0 0 auto;
+  min-width: 0;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
   gap: 0.18rem;
@@ -1032,6 +1034,7 @@
   .gpvp-page .gpvp-troop-controls {
     width: 100%;
     justify-content: flex-start;
+    gap: 0.25rem;
   }
 
   .gpvp-page .gpvp-troop-controls .tw-btn-sm {

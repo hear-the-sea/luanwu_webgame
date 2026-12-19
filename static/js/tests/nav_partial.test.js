@@ -415,7 +415,7 @@ function assertNoPartialMutation(harness) {
   );
 }
 
-test("partial navigation keeps the browser title fixed to the game name", async () => {
+test("partial navigation syncs browser title to the target document title and falls back when empty", async () => {
   const harness = createPartialNavHarness();
   const nextDocument = createDocument({ titleText: "门客列表", csrfContent: "new-token" });
   harness.queueResponse(harness.makeResponse(nextDocument));
@@ -425,8 +425,16 @@ test("partial navigation keeps the browser title fixed to the game name", async 
 
   assert.deepEqual(harness.fetchCalls, ["https://example.com/manor/guests/"]);
   assert.deepEqual(harness.historyCalls, ["https://example.com/manor/guests/"]);
-  assert.equal(harness.currentDocument.title, "春秋乱世庄园主");
+  assert.equal(harness.currentDocument.title, "门客列表");
   assert.equal(harness.currentDocument._csrfMeta.getAttribute("content"), "new-token");
+
+  const emptyTitleDoc = createDocument({ title: "", titleText: "   ", csrfContent: "fallback-token" });
+  harness.queueResponse(harness.makeResponse(emptyTitleDoc));
+  harness.navigate("https://example.com/manor/warehouse/");
+  await flushAsyncWork();
+
+  assert.equal(harness.currentDocument.title, "春秋乱世庄园主");
+  assert.equal(harness.currentDocument._csrfMeta.getAttribute("content"), "fallback-token");
 });
 
 test("redirected login response hard navigates before partial mutation", async () => {

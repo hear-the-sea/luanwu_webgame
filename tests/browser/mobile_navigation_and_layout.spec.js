@@ -44,7 +44,6 @@ base_ctx = {
     "manor": manor,
     "online_user_count": 128,
     "total_user_count": 4632,
-    "season_gameplay_enabled": True,
     "message_unread_count": 12,
     "header_protection_status": {
         "is_protected": True,
@@ -67,21 +66,8 @@ def make_request(url_name, path_str, view_name=""):
     )
 
 output = {}
-output["home_13"] = render_to_string("landing.html", {
-    **base_ctx,
-    "request": make_request("home", "/"),
-    "warehouse_grain_quantity": 842500,
-    "guest_count": 24,
-    "total_guest_salary": 98765,
-    "bank_troop_silver_cost_per_day": 12340,
-    "personnel_grain_cost": 4560,
-    "building_income": [{"resource": "grain", "label": "粮食", "rate": 42600}],
-    "guests": [],
-    "player_troops": [],
-})
 output["home_12"] = render_to_string("landing.html", {
     **base_ctx,
-    "season_gameplay_enabled": False,
     "header_protection_status": {"is_protected": False},
     "request": make_request("home", "/"),
     "warehouse_grain_quantity": 842500,
@@ -223,7 +209,6 @@ async function openFixture(page, html, width, height = 844) {
 }
 
 for (const [variant, expectedCount, expectedRowCounts] of [
-  ["home_13", 13, [7, 6]],
   ["home_12", 12, [6, 6]],
 ]) {
   for (const width of [320, 375, 390, 768]) {
@@ -290,7 +275,7 @@ for (const [variant, expectedCount, expectedRowCounts] of [
 }
 
 test("桌面端 1280px 顶部导航保持单排，未登录移动端保持单排", async ({ page }) => {
-  await openFixture(page, pages.home_13, 1280, 900);
+  await openFixture(page, pages.home_12, 1280, 900);
   const desktopRows = await page.evaluate(() => {
     const tabs = Array.from(document.querySelectorAll("#main-nav .nav-tab"));
     const tops = [];
@@ -405,7 +390,7 @@ test("移动端 390px 建筑、打工、消息与技术研究布局齐整不折�
 });
 
 test("PC 端 1080p 笔记本短屏自动压缩顶栏且窄桌面不挤断侧边栏标签", async ({ page }) => {
-  await openFixture(page, pages.home_13, 1536, 740);
+  await openFixture(page, pages.home_12, 1536, 740);
   const shortDesktop = await page.evaluate(() => {
     const header = document.querySelector(".game-header");
     const logoutBtn = document.querySelector(".btn-menu--logout");
@@ -419,7 +404,7 @@ test("PC 端 1080p 笔记本短屏自动压缩顶栏且窄桌面不挤断侧边�
   expect(shortDesktop.headerHeight).toBeLessThanOrEqual(90);
   expect(shortDesktop.logoutVisibleInFold).toBe(true);
 
-  await openFixture(page, pages.home_13, 1220, 700);
+  await openFixture(page, pages.home_12, 1220, 700);
   const narrowDesktop = await page.evaluate(() => {
     const labels = Array.from(document.querySelectorAll(".user-info-list label"));
     return {

@@ -4,7 +4,7 @@
     {% if guests %}
     {% if sort_options %}
     <nav class="guest-roster-sort-bar" aria-label="门客排序">
-        <span class="guest-roster-sort-label">排序：</span>
+        <span class="guest-roster-sort-label">排序（共{{ guests|length }}人）：</span>
         <div class="guest-roster-sort-chips">
             {% for opt in sort_options %}
             <a

@@ -80,6 +80,47 @@
     };
   }
 
+  function calculateMissionTravelTime({
+    baseTime,
+    guestAgilities,
+    marchSpeedBonus = 0,
+    marchTimeMultiplier = 1,
+    timeScale = 1,
+    minTravelTime = 10,
+  }) {
+    const agilities = Array.from(guestAgilities || [])
+      .map((value) => parseFiniteNumber(value, Number.NaN))
+      .filter(Number.isFinite);
+    const averageAgility = agilities.length
+      ? agilities.reduce((total, value) => total + value, 0) / agilities.length
+      : AGILITY_BASELINE;
+    const agilityFactor = calculateAgilityFactor(averageAgility);
+    let finalTime = Math.max(0, Math.trunc(parseFiniteNumber(baseTime, 0)));
+    if (agilities.length) {
+      finalTime = Math.trunc(finalTime * agilityFactor + MINUTE_ROUNDING_EPSILON);
+    }
+    const resolvedMarchBonus = Math.max(0, parseFiniteNumber(marchSpeedBonus, 0));
+    if (resolvedMarchBonus > 0) {
+      finalTime = Math.trunc(finalTime / (1 + resolvedMarchBonus));
+    }
+    const resolvedTimeMult = Math.max(0, parseFiniteNumber(marchTimeMultiplier, 1));
+    if (resolvedTimeMult > 0 && resolvedTimeMult < 1) {
+      finalTime = Math.trunc(finalTime * resolvedTimeMult);
+    }
+    const floorSeconds = Math.max(1, Math.trunc(parseFiniteNumber(minTravelTime, 10)));
+    finalTime = Math.max(floorSeconds, finalTime);
+    const resolvedTimeScale = Math.max(0.000001, parseFiniteNumber(timeScale, 1));
+    const scaledSeconds = Math.max(floorSeconds, Math.trunc(finalTime / resolvedTimeScale));
+
+    return {
+      averageAgility,
+      agilityFactor,
+      guestCount: agilities.length,
+      gameSeconds: finalTime,
+      scaledSeconds,
+    };
+  }
+
   function formatDuration(seconds) {
     const total = Math.max(0, Math.trunc(parseFiniteNumber(seconds, 0)));
     const hours = Math.floor(total / 3600);
@@ -95,6 +136,7 @@
   const api = {
     AGILITY_BASELINE,
     calculateAgilityFactor,
+    calculateMissionTravelTime,
     calculatePvpTravelTime,
     calculateSizeFactor,
     formatDuration,

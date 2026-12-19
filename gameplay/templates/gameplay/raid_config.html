@@ -3,6 +3,10 @@
 
 {% block title %}出征配置 - {{ target_manor.display_name }}{% endblock %}
 
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'css/ux-equip-dispatch.css' %}">
+{% endblock %}
+
 {% block content %}
 <section class="dashboard tw-raid-page">
     <div class="tw-section-header tw-raid-page-header">
@@ -29,7 +33,7 @@
             </div>
             <div class="tw-raid-intel-item">
                 <dt>预计行军</dt>
-                <dd data-raid-intel-travel>{{ target_info.travel_time }} 秒</dd>
+                <dd><span data-raid-intel-travel>{{ target_info.travel_time }} 秒</span>{% if target_info.travel_region_factor > 1 %}<span class="ux-region-multiplier-badge">跨洲 ×{{ target_info.travel_region_factor|floatformat:1 }}</span>{% endif %}</dd>
             </div>
             {% if max_expeditions %}
             <div class="tw-raid-intel-item">
@@ -110,6 +114,7 @@
                                         <span class="tw-guest-level-sm">等级 {{ guest.level }}</span>
                                     </span>
                                     <span class="tw-raid-guest-stats">
+                                        <span>敏捷 {{ guest.agility }}</span>
                                         <span>生命 {{ guest.current_hp }}/{{ guest.max_hp }}</span>
                                         <span>带兵 {{ guest.troop_capacity }}</span>
                                     </span>

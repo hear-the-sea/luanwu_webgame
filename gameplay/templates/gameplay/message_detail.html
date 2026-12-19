@@ -174,7 +174,7 @@
 
             <!-- 操作按钮 -->
             <div class="msg-actions">
-                <a href="{% url 'gameplay:messages' %}" class="msg-btn msg-btn-primary">← 返回列表</a>
+                <a href="{{ back_to_list_url|default:'/manor/messages/' }}" class="msg-btn msg-btn-primary">← 返回列表</a>
                 {% if message.has_protected_attachments %}
                 <span class="msg-claimed-notice">领取附件后可删除</span>
                 {% else %}

@@ -10,14 +10,6 @@
 {% block content %}
 {% if user.is_authenticated %}
 <section class="dashboard landing-dashboard">
-
-    {% if previous_season_reward %}
-    <a class="season-home-archive" href="{{ previous_season_reward.url }}">
-        <svg width="26" height="26" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="{% static 'images/season-icons.svg' %}#scroll"></use></svg>
-        <span>{{ previous_season_reward.season_name }} · {{ previous_season_reward.kind }}{% if previous_season_reward.kind == '人物卷轴' %}待使用{% else %}待领取{% endif %}</span><strong>查看 ›</strong>
-    </a>
-    {% endif %}
-
     <!-- 事件 -->
     <section class="panel">
         <div class="panel-header">=事件={% if max_expeditions %} <span class="events-slot-usage" data-personal-expedition-usage>行动位 {{ active_expedition_count }} / {{ max_expeditions }}</span>{% endif %}</div>
@@ -30,7 +22,7 @@
                 </tr>
             </thead>
             <tbody>
-                {% if active_march_order or active_runs or active_season_events or active_resource_nodes or upgrading_buildings or upgrading_technologies or active_scouts or active_raids or incoming_raids or active_guild_mission or active_guild_pvp_run or incoming_guild_pvp_runs %}
+                {% if active_march_order or active_runs or active_resource_nodes or upgrading_buildings or upgrading_technologies or active_work_assignments or active_troop_recruitments or active_productions or active_scouts or active_raids or incoming_raids or active_guild_mission or active_guild_pvp_run or incoming_guild_pvp_runs %}
 
                 {# 行军令限时加速 #}
                 {% if active_march_order %}
@@ -146,6 +138,30 @@
 
                 {# 野外资源点出征、增援、占领与返程 #}
                 {% for occ in active_resource_nodes %}
+                {% if occ.status == 'occupying' and occ.incoming_count %}
+                <tr data-resource-node-incoming-event="{{ occ.id }}">
+                    <td>
+                        <strong><span class="rn-home-alert">敌袭</span>：{{ occ.node_tier }}级 {{ occ.node_name }}</strong>
+                        <div class="muted-text">{{ occ.incoming_count }}支敌军正在来袭</div>
+                    </td>
+                    <td>
+                        {% if occ.earliest_incoming_at %}
+                        <span class="countdown"
+                              data-countdown="{{ occ.earliest_incoming_at }}"
+                              data-format="zh"
+                              data-refresh="1"
+                              data-refresh-url="{% url 'gameplay:refresh_resource_node_activity_api' %}"
+                              data-refresh-method="post"
+                              title="预计敌军抵达{% if occ.earliest_incoming_at_display %} {{ occ.earliest_incoming_at_display }}{% endif %}">计算中</span>
+                        {% else %}
+                        <span class="muted-text">即将抵达</span>
+                        {% endif %}
+                    </td>
+                    <td class="home-event-actions">
+                        <a href="{{ occ.detail_url }}" class="btn-secondary btn-sm">查看</a>
+                    </td>
+                </tr>
+                {% endif %}
                 <tr data-resource-node-home-event="{{ occ.id }}" data-rn-status="{{ occ.status }}" data-rn-reinforcement="{% if occ.is_reinforcement %}1{% else %}0{% endif %}">
                     <td>
                         <strong>
@@ -157,7 +173,7 @@
                             {% elif occ.status == 'marching' %}
                             出征行军中 · 矿池剩余 {{ occ.node_remaining_percent }}% · {{ occ.guest_count }}将 / {{ occ.troop_count }}护院
                             {% elif occ.status == 'occupying' %}
-                            占领采集中 · 矿池剩余 {{ occ.node_remaining_percent }}% · 效率 {{ occ.multiplier_percent }}%（{{ occ.guest_count }}将 / {{ occ.troop_count }}护院）{% if occ.in_flight_guest_count %} · 在途增援 +{{ occ.in_flight_guest_count }}将{% endif %}{% if occ.incoming_count %} · <strong class="rn-home-alert">警报：{{ occ.incoming_count }}支敌军来袭{% if occ.earliest_incoming_at %}（<span class="countdown" data-countdown="{{ occ.earliest_incoming_at }}" data-format="zh" data-refresh="1" data-refresh-url="{% url 'gameplay:refresh_resource_node_activity_api' %}" data-refresh-method="post" title="预计敌军抵达{% if occ.earliest_incoming_at_display %} {{ occ.earliest_incoming_at_display }}{% endif %}">计算中</span>）{% endif %}！</strong>{% endif %}
+                            占领采集中 · 矿池剩余 {{ occ.node_remaining_percent }}% · 效率 {{ occ.multiplier_percent }}%（{{ occ.guest_count }}将 / {{ occ.troop_count }}护院）{% if occ.in_flight_guest_count %} · 在途增援 +{{ occ.in_flight_guest_count }}将{% endif %}
                             {% else %}
                             {{ occ.status_display }} · {{ occ.guest_count }}将 / {{ occ.troop_count }}护院
                             {% endif %}
@@ -177,7 +193,7 @@
                         <span class="muted-text">{{ occ.status_display }}</span>
                         {% endif %}
                     </td>
-                    <td class="season-home-actions">
+                    <td class="home-event-actions">
                         {% if occ.can_retreat %}
                         <button type="button"
                                 class="btn-secondary btn-sm"
@@ -191,9 +207,10 @@
                                 data-confirm-flee="{% if occ.requires_flee_confirm %}1{% else %}0{% endif %}"
                                 data-keep-percent="{{ occ.early_recall_keep_percent|default_if_none:80 }}"
                                 data-robbery-percent="{{ occ.robbery_percent|default_if_none:70 }}"
-                                data-in-flight-guests="{{ occ.in_flight_guest_count|default:0 }}">{% if occ.requires_flee_confirm %}弃点撤军{% else %}召回{% endif %}</button>
+                                data-in-flight-guests="{{ occ.in_flight_guest_count|default:0 }}">召回</button>
+                        {% else %}
+                        <span class="muted-text">{{ occ.status_display }}</span>
                         {% endif %}
-                        <a href="{{ occ.detail_url }}" class="btn-secondary btn-sm">查看</a>
                     </td>
                 </tr>
                 {% endfor %}
@@ -286,46 +303,6 @@
                 </tr>
                 {% endif %}
 
-                {# 赛季队伍与驻军；首页只读展示，结算由后台推进。 #}
-                {% for event in active_season_events %}
-                <tr data-season-home-event="{{ event.id }}" data-season-deadline="{{ event.deadline|date:'c' }}" data-season-revision="{{ event.status_label }}|{{ event.deadline|date:'c' }}|{{ event.collection.wins }}|{{ event.collection.next_wave }}">
-                    <td>
-                        <strong class="season-home-event-title"><svg width="22" height="22" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="{% static 'images/season-icons.svg' %}#{{ event.icon }}"></use></svg>{{ event.title }}：{{ event.node_name }}</strong>
-                        <div class="muted-text">{{ event.status_label }}{% if event.guest_names %} · {{ event.guest_names }}{% endif %}{% if event.troop_count %} · 护院 {{ event.troop_count }}{% endif %}{% if event.is_stationed_garrison %} · <span title="最终按实际补给与每日上限结算">预计驻守贡献 {{ event.garrison_merit_preview }}</span>{% endif %}{% if event.collection %} · 采集已胜 {{ event.collection.wins }} / {{ event.collection.maximum }} 场{% if event.status_label == '采集中' %} · 等待第 {{ event.collection.next_wave }} 场{% endif %}{% endif %}</div>
-                    </td>
-                    <td>
-                        {% if event.deadline %}
-                        <small class="muted-text">{{ event.deadline_label }}</small>
-                        {% if event.awaiting_settlement %}
-                        <span class="muted-text">等待结算</span>
-                        {% else %}
-                        <span class="countdown"
-                              data-countdown="{{ event.deadline|date:'c' }}"
-                              data-format="clock"
-                              data-complete-text="等待结算"
-                              title="{{ event.deadline_label }} {{ event.deadline|date:'Y-m-d H:i:s' }}">计算中</span>
-                        {% endif %}
-                        {% else %}
-                        <span class="muted-text">等待处理</span>
-                        {% endif %}
-                    </td>
-                    <td class="season-home-actions">
-                        {% if event.can_recall %}
-                        <form method="post" action="{% url 'gameplay:season_action' %}">
-                            {% csrf_token %}
-                            <input type="hidden" name="season_id" value="{{ event.season_id }}">
-                            <input type="hidden" name="action" value="recall">
-                            <input type="hidden" name="action_token" value="{{ event.action_token }}">
-                            <input type="hidden" name="run_id" value="{{ event.id }}">
-                            <input type="hidden" name="next" value="{% url 'home' %}">
-                            <button type="submit" class="btn-secondary btn-sm">{{ event.recall_label }}</button>
-                        </form>
-                        {% endif %}
-                        <a href="{{ event.details_url }}" class="btn-secondary btn-sm" aria-label="查看赛季队伍">查看</a>
-                    </td>
-                </tr>
-                {% endfor %}
-
                 {# 门客出征事件 #}
                 {% for run in active_runs %}
                 <tr>
@@ -393,17 +370,19 @@
                               data-complete-text="完成"
                               title="预计完成 {{ building.upgrade_complete_at|date:'Y-m-d H:i:s' }}">计算中</span>
                     </td>
-                    <td>
-                        <form method="post"
-                              action="{% url 'gameplay:cancel_building_upgrade' building.id %}"
-                              class="js-production-cancel-form"
-                              data-confirm-title="取消建筑升级"
-                              data-confirm-message="取消后建筑等级不会提升，已消耗的资源和行动力不会返还。确定取消吗？"
-                              data-confirm-ok-text="确认取消">
-                            {% csrf_token %}
-                            <input type="hidden" name="next" value="{% url 'home' %}">
-                            <button type="submit" class="btn-secondary btn-sm">取消</button>
-                        </form>
+                    <td class="home-event-actions">
+                        <div class="events-action-group">
+                            <form method="post"
+                                  action="{% url 'gameplay:cancel_building_upgrade' building.id %}"
+                                  class="js-production-cancel-form"
+                                  data-confirm-title="取消建筑升级"
+                                  data-confirm-message="取消后建筑等级不会提升，将退还 80% 已消耗资源（不退行动力、不产生声望）。确定取消吗？"
+                                  data-confirm-ok-text="确认取消">
+                                {% csrf_token %}
+                                <input type="hidden" name="next" value="{% url 'home' %}">
+                                <button type="submit" class="btn-secondary btn-sm">取消</button>
+                            </form>
+                        </div>
                     </td>
                 </tr>
                 {% endfor %}
@@ -425,17 +404,104 @@
                               data-complete-text="完成"
                               title="预计完成 {{ tech.upgrade_complete_at|date:'Y-m-d H:i:s' }}">计算中</span>
                     </td>
+                    <td class="home-event-actions">
+                        <div class="events-action-group">
+                            <form method="post"
+                                  action="{% url 'gameplay:cancel_technology_upgrade' tech.tech_key %}"
+                                  class="js-production-cancel-form"
+                                  data-confirm-title="取消科技升级"
+                                  data-confirm-message="取消后科技等级不会提升，将退还 80% 已消耗资源且不产生声望。确定取消吗？"
+                                  data-confirm-ok-text="确认取消">
+                                {% csrf_token %}
+                                <input type="hidden" name="next" value="{% url 'home' %}">
+                                <button type="submit" class="btn-secondary btn-sm">取消</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+
+                {# 打工队列事件 #}
+                {% for assignment in active_work_assignments %}
+                <tr data-home-work-event="{{ assignment.id }}">
                     <td>
-                        <form method="post"
-                              action="{% url 'gameplay:cancel_technology_upgrade' tech.tech_key %}"
-                              class="js-production-cancel-form"
-                              data-confirm-title="取消科技升级"
-                              data-confirm-message="取消后科技等级不会提升，已消耗的银两不会返还。确定取消吗？"
-                              data-confirm-ok-text="确认取消">
-                            {% csrf_token %}
-                            <input type="hidden" name="next" value="{% url 'home' %}">
-                            <button type="submit" class="btn-secondary btn-sm">取消</button>
-                        </form>
+                        <strong>打工：{{ assignment.work_template.name }}</strong>
+                        <div class="muted-text">{{ assignment.guest.display_name }} 打工中</div>
+                    </td>
+                    <td>
+                        <span class="countdown"
+                              data-countdown="{{ assignment.complete_at|date:'c' }}"
+                              data-format="zh"
+                              data-refresh="1"
+                              data-refresh-url="{% url 'gameplay:refresh_work_assignments_api' %}"
+                              data-refresh-method="post"
+                              data-complete-text="已完成"
+                              title="预计完成 {{ assignment.complete_at|date:'Y-m-d H:i:s' }}">计算中</span>
+                    </td>
+                    <td class="home-event-actions">
+                        <div class="events-action-group">
+                            <a href="{% url 'gameplay:work' %}" class="btn-secondary btn-sm">查看</a>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+
+                {# 练功场募兵队列事件 #}
+                {% for recruit in active_troop_recruitments %}
+                <tr data-home-recruit-event="{{ recruit.id }}">
+                    <td>
+                        <strong>募兵：{{ recruit.troop_name }} ×{{ recruit.quantity }}</strong>
+                        <div class="muted-text">练功场招募中</div>
+                    </td>
+                    <td>
+                        <span class="countdown"
+                              data-countdown="{{ recruit.complete_at|date:'c' }}"
+                              data-format="zh"
+                              data-refresh="1"
+                              data-refresh-url="{% url 'gameplay:refresh_troop_recruitments_api' %}"
+                              data-refresh-method="post"
+                              data-complete-text="完成"
+                              title="预计完成 {{ recruit.complete_at|date:'Y-m-d H:i:s' }}">计算中</span>
+                    </td>
+                    <td class="home-event-actions">
+                        <div class="events-action-group">
+                            <a href="{% url 'gameplay:troop_recruitment' %}" class="btn-secondary btn-sm">查看</a>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+
+                {# 四坊生产队列事件（马房/畜牧/冶炼/铁匠铺） #}
+                {% for prod in active_productions %}
+                <tr data-home-production-event="{{ prod.category }}-{{ prod.id }}">
+                    <td>
+                        <strong>{{ prod.label }}：{{ prod.item_name }} ×{{ prod.quantity }}</strong>
+                        <div class="muted-text">生产队列进行中</div>
+                    </td>
+                    <td>
+                        <span class="countdown"
+                              data-countdown="{{ prod.complete_at|date:'c' }}"
+                              data-format="zh"
+                              data-refresh="1"
+                              data-refresh-url="{% url 'gameplay:refresh_production_runtime_api' %}"
+                              data-refresh-method="post"
+                              data-complete-text="完成"
+                              title="预计完成 {{ prod.complete_at|date:'Y-m-d H:i:s' }}">计算中</span>
+                    </td>
+                    <td class="home-event-actions">
+                        <div class="events-action-group">
+                            <a href="{{ prod.detail_url }}" class="btn-secondary btn-sm">查看</a>
+                            <form method="post"
+                                  action="{{ prod.cancel_url }}"
+                                  class="js-production-cancel-form"
+                                  data-confirm-title="取消{{ prod.label }}"
+                                  data-confirm-message="取消后将中止当前生产并退还 80% 已消耗资源（不产生声望）。确定取消吗？"
+                                  data-confirm-ok-text="确认取消">
+                                {% csrf_token %}
+                                <input type="hidden" name="next" value="{% url 'home' %}">
+                                <button type="submit" class="btn-secondary btn-sm">取消</button>
+                            </form>
+                        </div>
                     </td>
                 </tr>
                 {% endfor %}

@@ -100,6 +100,22 @@ const initGuestDetailPage = () => {
     });
   };
 
+  const bindForgetSkillForms = (root = document) => {
+    root.querySelectorAll(".forget-skill-form").forEach((form) => {
+      if (form.dataset.confirmBound === "1") return;
+      form.dataset.confirmBound = "1";
+      form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const skillName = form.getAttribute("data-skill-name") || "该技能";
+        const message = `确定遗忘「${skillName}」吗？将永久遗忘该技能且不返还技能书。`;
+        const confirmed = window.gameDialog?.danger
+          ? await window.gameDialog.danger(message, { title: "遗忘技能", okText: "确认遗忘" })
+          : window.confirm(message);
+        if (confirmed) form.submit();
+      });
+    });
+  };
+
   const replaceAttributePanel = (html) => {
     const currentPanel = document.getElementById("guest-attribute-panel");
     if (!currentPanel || !html) return;
@@ -214,6 +230,7 @@ const initGuestDetailPage = () => {
   bindAllocateForms();
   bindDismissForms();
   bindRetreatForms();
+  bindForgetSkillForms();
 
   if (typeof window.initItemTooltip === "function") {
     window.initItemTooltip({

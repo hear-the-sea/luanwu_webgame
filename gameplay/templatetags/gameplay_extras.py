@@ -78,9 +78,31 @@ def item_icon(item_key, image="", label="", icon=""):
 @register.filter
 def duration_hours_minutes(seconds):
     """按小时和分钟显示耗时，不足一分钟向上取整。"""
-    total_minutes = math.ceil(max(0, seconds) / 60)
+    if seconds in (None, ""):
+        return ""
+    try:
+        numeric = float(seconds)
+    except (TypeError, ValueError):
+        return str(seconds)
+    total_minutes = math.ceil(max(0.0, numeric) / 60)
     hours, minutes = divmod(total_minutes, 60)
     return f"{hours}小时{minutes}分钟"
+
+
+@register.filter
+def work_duration_hours(seconds):
+    """将打工秒数格式化为可读小时（整小时省去小数，非整小时保留最多 1 位小数，不足 1 小时显示分钟）。"""
+    try:
+        total_seconds = max(0, float(seconds or 0))
+    except (TypeError, ValueError):
+        return f"{seconds} 秒"
+    if total_seconds < 3600:
+        minutes = max(1, math.ceil(total_seconds / 60)) if total_seconds > 0 else 0
+        return f"{minutes} 分钟"
+    hours = total_seconds / 3600.0
+    if hours.is_integer():
+        return f"{int(hours)} 小时"
+    return f"{hours:.1f} 小时"
 
 
 @register.filter

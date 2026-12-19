@@ -148,7 +148,7 @@
                     <div class="skill-slot-actions">
                         {% if slot.record %}
                             {% if slot.can_forget %}
-                                <form method="post" action="{% url 'guests:forget_skill' guest.id %}">
+                                <form method="post" action="{% url 'guests:forget_skill' guest.id %}" class="forget-skill-form" data-skill-name="{{ slot.skill.name }}">
                                     {% csrf_token %}
                                     <input type="hidden" name="guest_skill_id" value="{{ slot.record.id }}">
                                     <input type="hidden" name="next" value="{% url 'guests:detail' guest.id %}">

@@ -26,6 +26,7 @@ from gameplay.selectors.work import get_work_page_context
 from gameplay.services.manor.core import get_manor, project_manor_activity_for_read
 from gameplay.services.work import (
     assign_guest_to_work_with_refresh,
+    claim_work_reward,
     claim_work_reward_with_refresh,
     get_work_action_point_cost,
     recall_guest_from_work_with_refresh,
@@ -223,7 +224,7 @@ def claim_work_reward_view(request: HttpRequest, pk: int) -> HttpResponse:
         chest_text = f"，获得{chest_name} ×{chest_quantity}" if chest_name else ""
         bonus_notes: list[str] = []
         if reward.get("silver_bonus_applied"):
-            bonus_notes.append("招财进宝：银两 +50%")
+            bonus_notes.append("招财进宝：银两 +100%")
         if reward.get("extra_chest_triggered"):
             bonus_notes.append("福匣添喜：额外获得 1 个打工宝箱")
         bonus_suffix = f"（{'；'.join(bonus_notes)}）" if bonus_notes else ""
@@ -245,4 +246,68 @@ def claim_work_reward_view(request: HttpRequest, pk: int) -> HttpResponse:
             ),
         )
 
+    return redirect(redirect_url)
+
+
+@login_required
+@require_POST
+@rate_limit_redirect("work_claim_all", limit=15, window_seconds=60)
+def claim_all_work_rewards_view(request: HttpRequest) -> HttpResponse:
+    """一键领取全部已完成且未领奖的打工报酬。"""
+    redirect_url = _resolve_work_redirect_url(request)
+    manor = get_manor(request.user)
+    try:
+        refresh_work_assignments(manor)
+        assignments = list(
+            WorkAssignment.objects.select_related("guest", "work_template")
+            .filter(
+                manor=manor,
+                status=WorkAssignment.Status.COMPLETED,
+                reward_claimed=False,
+            )
+            .order_by("id")
+        )
+        if not assignments:
+            messages.info(request, "当前没有可领取的已完成打工")
+            return redirect(redirect_url)
+
+        claimed_count = 0
+        total_silver = 0
+        chest_totals: dict[str, int] = {}
+        error_count = 0
+        for assignment in assignments:
+            try:
+                reward = claim_work_reward(assignment)
+            except GameError:
+                error_count += 1
+                continue
+            claimed_count += 1
+            total_silver += int(reward.get("silver") or 0)
+            chest_name = str(reward.get("item_name") or "").strip()
+            chest_qty = max(1, int(reward.get("item_quantity") or 1))
+            if chest_name:
+                chest_totals[chest_name] = chest_totals.get(chest_name, 0) + chest_qty
+
+        if claimed_count:
+            chest_text = "、".join(f"{name} ×{qty}" for name, qty in chest_totals.items())
+            suffix = f"，获得 {chest_text}" if chest_text else ""
+            error_suffix = f"（另有 {error_count} 项未能领取）" if error_count else ""
+            messages.success(
+                request,
+                f"已一键领取 {claimed_count} 项打工报酬：银两 +{total_silver}{suffix}{error_suffix}",
+            )
+        else:
+            messages.info(request, "当前没有可领取的已完成打工")
+    except GameError as exc:
+        _handle_known_work_error(request, exc)
+    except DatabaseError as exc:
+        _handle_unexpected_work_error(
+            request,
+            exc,
+            log_message="Unexpected work claim-all error: manor_id=%s user_id=%s",
+            log_args=(
+                getattr(manor, "id", None),
+                getattr(request.user, "id", None),
+            ),
+        )
     return redirect(redirect_url)

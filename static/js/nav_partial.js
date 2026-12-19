@@ -16,6 +16,7 @@
   const PAGE_SHELL_ID = "page-shell";
   const AUTHENTICATED_SHELL_ATTRIBUTE = "data-authenticated";
   const SECTION_IDS = ["main-nav", "info-bar", PAGE_SHELL_ID];
+  const DEFAULT_PAGE_TITLE = "春秋乱世庄园主";
   const EXTRA_HEAD_START_MARKER = "PAGE_EXTRA_HEAD_START";
   const EXTRA_HEAD_END_MARKER = "PAGE_EXTRA_HEAD_END";
   const STYLESHEET_LOAD_TIMEOUT_MS = 400;
@@ -508,12 +509,28 @@
   }
 
   function updatePageMeta(nextDocument) {
-    document.title = "春秋乱世庄园主";
+    const nextTitleEl = nextDocument && typeof nextDocument.querySelector === "function"
+      ? nextDocument.querySelector("title")
+      : null;
+    const rawTitle = (
+      (nextTitleEl && typeof nextTitleEl.textContent === "string" && nextTitleEl.textContent.trim())
+      || (nextDocument && typeof nextDocument.title === "string" && nextDocument.title.trim())
+      || ""
+    );
+    document.title = rawTitle || DEFAULT_PAGE_TITLE;
 
     const nextCsrfMeta = nextDocument.querySelector('meta[name="csrf-token"]');
     const currentCsrfMeta = document.querySelector('meta[name="csrf-token"]');
     if (nextCsrfMeta && currentCsrfMeta) {
       currentCsrfMeta.setAttribute("content", nextCsrfMeta.getAttribute("content") || "");
+    }
+
+    const nextChatWidget = nextDocument.getElementById("chat-widget");
+    if (nextChatWidget && typeof nextChatWidget.getAttribute === "function") {
+      const rawTrumpet = nextChatWidget.getAttribute("data-trumpet-count");
+      if (rawTrumpet !== null && rawTrumpet !== "" && typeof CustomEvent === "function") {
+        document.dispatchEvent(new CustomEvent("chat:trumpet-count-sync", { detail: { count: rawTrumpet } }));
+      }
     }
   }
 
