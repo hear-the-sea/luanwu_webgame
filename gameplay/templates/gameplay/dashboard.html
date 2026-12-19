@@ -43,7 +43,11 @@
                         <div class="tw-building-headline">
                             <h3>{{ building.building_type.name }}</h3>
                             <span class="tw-level-badge {% if building.is_max_level %}tw-badge-maxed{% endif %}">
-                                等级 {{ building.level }}{% if building.max_level %} / {{ building.max_level }}{% endif %}{% if building.is_max_level %} 满级{% endif %}
+                                {% if building.building_type.key == 'xiaoyao_shanzhuang' and building.max_level and building.level > building.max_level %}
+                                    等级 {{ building.level }} · 逍遥突破
+                                {% else %}
+                                    等级 {{ building.level }}{% if building.max_level %} / {{ building.max_level }}{% endif %}{% if building.is_max_level %} 满级{% endif %}
+                                {% endif %}
                             </span>
                         </div>
                         <p class="tw-building-desc">{{ building.building_type.key|building_desc }}</p>
@@ -91,7 +95,12 @@
                                 <dt>下级所需</dt>
                                 <dd class="tw-next-cost-list">
                                     {% if building.is_max_level %}
-                                        <span>/</span>
+                                        {% if building.building_type.key == 'xiaoyao_shanzhuang' and xiaoyao_upgrade and xiaoyao_upgrade.is_unlocked %}
+                                            <span>逍遥卡 {{ xiaoyao_upgrade.required_cards }} 张（仓库持有 {{ xiaoyao_upgrade.owned_cards }} 张）</span>
+                                            <span class="text-xs text-text-muted">立即升至 {{ xiaoyao_upgrade.next_level }} 级（归闲位 +1），下次需 {{ xiaoyao_upgrade.next_required_cards }} 张</span>
+                                        {% else %}
+                                            <span>/</span>
+                                        {% endif %}
                                     {% else %}
                                         {% for key,val in building.next_level_cost_display.items %}
                                             <span>{{ resource_labels|get_label:key }} {{ val }}</span>
@@ -121,6 +130,25 @@
                             <p>门客容量：{{ manor.active_guest_count }} / {{ manor.guest_capacity }}</p>
                         {% endif %}
                         <div class="tw-btn-row">
+                            {% if building.building_type.key == 'xiaoyao_shanzhuang' and building.is_max_level and xiaoyao_upgrade and xiaoyao_upgrade.is_unlocked %}
+                            <form method="post"
+                                  action="{% url 'gameplay:upgrade_xiaoyao_shanzhuang' %}"
+                                  class="js-xiaoyao-card-upgrade-form"
+                                  data-confirm-title="逍遥卡升级"
+                                  data-confirm-message="确认消耗 {{ xiaoyao_upgrade.required_cards }} 张逍遥卡，立即将逍遥山庄从 {{ xiaoyao_upgrade.current_level }} 级升至 {{ xiaoyao_upgrade.next_level }} 级（归闲位置 +1，下次升级需 {{ xiaoyao_upgrade.next_required_cards }} 张）吗？"
+                                  data-confirm-ok-text="确认升级">
+                                {% csrf_token %}
+                                <input type="hidden" name="next" value="{{ request.get_full_path }}#building-{{ building.pk }}">
+                                {% if xiaoyao_upgrade.can_upgrade %}
+                                    <button type="submit" class="tw-btn-primary">逍遥卡升级（{{ xiaoyao_upgrade.required_cards }}张）</button>
+                                {% else %}
+                                    <button type="button"
+                                            class="tw-btn-secondary"
+                                            disabled
+                                            title="需消耗 {{ xiaoyao_upgrade.required_cards }} 张逍遥卡，当前仓库持有 {{ xiaoyao_upgrade.owned_cards }} 张（拍卖行每轮10金条起拍）">逍遥卡升级（{{ xiaoyao_upgrade.owned_cards }}/{{ xiaoyao_upgrade.required_cards }}）</button>
+                                {% endif %}
+                            </form>
+                            {% else %}
                             <form method="post" action="{% url 'gameplay:upgrade_building' building.pk %}">
                                 {% csrf_token %}
                                 <input type="hidden" name="next" value="{{ request.get_full_path }}#building-{{ building.pk }}">
@@ -132,6 +160,7 @@
                                     <button type="submit" class="tw-btn-primary">升级</button>
                                 {% endif %}
                             </form>
+                            {% endif %}
                             {% if building.is_upgrading and building.upgrade_complete_at %}
                                 <button type="button"
                                         class="tw-btn-primary"
@@ -194,4 +223,5 @@
 {% block extra_scripts %}
 <script src="{% static 'js/dashboard.js' %}"></script>
 <script src="{% static 'js/upgrade-speedup.js' %}"></script>
+<script src="{% static 'js/xiaoyao-upgrade.js' %}"></script>
 {% endblock %}

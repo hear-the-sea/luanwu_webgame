@@ -303,8 +303,8 @@ class Manor(models.Model):
 
     @property
     def xiaoyao_capacity(self) -> int:
-        """逍遥山庄每级提供一个归闲位置。"""
-        return max(0, min(10, self.get_building_level(BuildingKeys.XIAOYAO_SHANZHUANG)))
+        """逍遥山庄每级提供一个归闲位置（满10级后可凭逍遥卡继续提升）。"""
+        return max(0, int(self.get_building_level(BuildingKeys.XIAOYAO_SHANZHUANG)))
 
     @property
     def guest_capacity(self) -> int:

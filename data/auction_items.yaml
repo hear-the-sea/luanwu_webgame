@@ -72,6 +72,17 @@ items:
     slot_label: 帮会珍材
     enabled: true
 
+  # ---------- 常驻山庄扩建牌（每轮常驻 2 名额，10 金条起拍） ----------
+  - item_key: xiaoyao_card
+    slots: 1
+    quantity_per_slot: 2
+    bundle_quantity: 1
+    starting_price: 10
+    min_increment: 1
+    tier: standard
+    slot_label: 山庄扩建
+    enabled: true
+
   # ---------- 压轴珍宝池（仅上古珍宝夜出场，神匣与蓝转紫丸子 1:1 轮换，每 6 天 1 格） ----------
   - item_key: auction_ancient_relic_chest
     slots: 1

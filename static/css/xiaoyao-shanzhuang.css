@@ -27,6 +27,21 @@
 .xiaoyao-hero p { margin: 0; }
 .xiaoyao-eyebrow { color: #87613d; letter-spacing: .12em; font-size: .8rem; }
 .xiaoyao-occupancy { margin-top: 1rem !important; color: #6f4b2c; }
+.xiaoyao-upgrade-body {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+}
+.xiaoyao-upgrade-info p { margin: 0; }
+.xiaoyao-upgrade-meta { margin-top: .35rem !important; color: var(--text-muted); font-size: .92rem; }
+.xiaoyao-upgrade-actions {
+    display: flex;
+    align-items: center;
+    gap: .65rem;
+    flex-wrap: wrap;
+}
 .xiaoyao-roster .tw-table-wrapper { overflow-x: auto; }
 .xiaoyao-note { margin-top: .8rem; color: var(--text-muted); }
 
@@ -34,4 +49,8 @@
     .xiaoyao-hero { flex-wrap: wrap; gap: 1rem; }
     .xiaoyao-hero img { width: 5rem; height: 5rem; }
     .xiaoyao-hero > a { width: 100%; text-align: center; }
+    .xiaoyao-upgrade-actions { width: 100%; }
+    .xiaoyao-upgrade-actions form,
+    .xiaoyao-upgrade-actions button,
+    .xiaoyao-upgrade-actions a { width: 100%; text-align: center; }
 }

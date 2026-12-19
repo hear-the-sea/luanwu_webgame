@@ -1,5 +1,5 @@
 # 功能道具、门客召唤卡、战魂合成碎片、加速/免战/改名/变装道具
-# 条目数：101（由 data/item_templates.yaml 索引自动聚合加载）
+# 条目数：102（由 data/item_templates.yaml 索引自动聚合加载）
 
 items:
   - key: mingjiao_holy_fire_token
@@ -278,6 +278,21 @@ items:
     storage_space: 25
     is_usable: false
     image: relocation_order.png
+
+  - key: xiaoyao_card
+    name: 逍遥卡
+    description: 雕有竹影亭台的紫金地契牌。待逍遥山庄修至满级10级后，可在建筑列表或逍遥山庄页面使用，直接提升1级并增加1处归闲居所（首次10→11级需1张，之后每次使用所需数量+1）。
+    effect_type: tool
+    category: utility_item
+    subcategory: manor_utility
+    rarity: purple
+    tradeable: true
+    price: 50000
+    storage_space: 50
+    is_usable: false
+    image: xiaoyao_card.png
+    effect_payload:
+      action: upgrade_xiaoyao_shanzhuang
 
   - key: jade_rabbit_summon_scroll
     name: 玉兔召唤卷轴

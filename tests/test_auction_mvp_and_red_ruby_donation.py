@@ -89,6 +89,18 @@ def test_real_auction_config_has_themes_pools_and_red_ruby_ratio():
     assert ruby.bundle_quantity == ruby.starting_price * 2
     assert ruby.quantity_per_slot == 5
 
+    xiaoyao = by_key["xiaoyao_card"]
+    assert xiaoyao.pool == ""
+    assert (
+        xiaoyao.slots,
+        xiaoyao.quantity_per_slot,
+        xiaoyao.bundle_quantity,
+        xiaoyao.starting_price,
+        xiaoyao.min_increment,
+        xiaoyao.tier,
+        xiaoyao.slot_label,
+    ) == (1, 2, 1, 10, 1, "standard", "山庄扩建")
+
     headline = by_key["auction_ancient_relic_chest"]
     assert headline.tier == "headline"
     assert headline.pool == "headline_relic"
@@ -172,7 +184,7 @@ def test_real_auction_config_has_themes_pools_and_red_ruby_ratio():
     assert by_key["blueprint_feiyuan"].starting_price == 14
     assert by_key["millennium_zhuguo"].starting_price == 5
 
-    # 三大专场错峰控量，每轮固定 6 格
+    # 三大专场错峰控量，每轮固定 7 格（2 常驻：红宝石 + 逍遥卡，加 5 轮换格）
     for round_number, expected_theme_key, expected_pools in (
         (1, "relic_treasure", {"", "headline_relic", "equipment_showcase", "daily_bundle"}),
         (2, "craft_arsenal", {"", "rare_rotation", "daily_bundle"}),
@@ -186,8 +198,9 @@ def test_real_auction_config_has_themes_pools_and_red_ruby_ratio():
             rng=random.Random(20261216 + round_number),
         )
         assert theme is not None and theme.key == expected_theme_key
-        assert len(lineup) == 6
+        assert len(lineup) == 7
         assert {item.pool for item in lineup} == expected_pools
+        assert {"red_ruby", "xiaoyao_card"} <= {item.item_key for item in lineup}
 
 
 def test_compute_round_end_at_aligns_to_fixed_close_hour(settings):

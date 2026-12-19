@@ -394,6 +394,8 @@ def _tool_summary(template_key: str, payload: dict) -> str:
         return "更换庄园名称"
     if template_key == "relocation_order":
         return "在设置页面将庄园迁移至目标地区（冷却7天）"
+    if template_key == "xiaoyao_card" or payload.get("action") == "upgrade_xiaoyao_shanzhuang":
+        return "逍遥山庄满10级后在建筑列表或逍遥山庄页面使用，直接提升1级并增加1处归闲居所（每次使用后下次所需数量+1）"
     if template_key == "super_guest_disguise_card":
         return "门客形象替换为吕布猴；生命+800、武力+20、敏捷+20（重生/被俘虏/重新招募后失效）"
     if template_key == "super_guest_summon_card":
@@ -478,6 +480,8 @@ class InventoryItem(models.Model):
             return "请在设置页面使用"
         if self.template.key == "upgrade_speedup_card":
             return "请在建筑或科技升级页面使用"
+        if self.template.key == "xiaoyao_card":
+            return "请在建筑列表或逍遥山庄页面使用"
         if self.template.key == "recruitment_speedup_card":
             return "请在聚贤庄招募页面使用"
         if self.template.key == "red_ruby":

@@ -15,10 +15,49 @@
             <p class="xiaoyao-eyebrow">江湖稍歇 · 随时召回</p>
             <h1>逍遥山庄</h1>
             <p>门客在此休息，暂不参与战斗或出征；庄园防守战败时仍有较低概率被俘。归闲期间工资照常结算。</p>
-            <p class="xiaoyao-occupancy">已入住 <strong>{{ guests|length }}</strong> / <strong>{{ capacity }}</strong> 位</p>
+            <p class="xiaoyao-occupancy">当前等级 <strong>{{ xiaoyao_upgrade.current_level }}</strong> 级 · 已入住 <strong>{{ guests|length }}</strong> / <strong>{{ capacity }}</strong> 位</p>
         </div>
         <a class="tw-btn-secondary" href="{% url 'guests:roster' %}">返回门客列表</a>
     </header>
+
+    <section class="tw-panel xiaoyao-upgrade-panel">
+        <div class="tw-panel-header">逍遥卡突破升级</div>
+        <div class="tw-panel-content xiaoyao-upgrade-body">
+            {% if xiaoyao_upgrade.is_unlocked %}
+                <div class="xiaoyao-upgrade-info">
+                    <p>当前 <strong>{{ xiaoyao_upgrade.current_level }} 级</strong> → 下一级 <strong>{{ xiaoyao_upgrade.next_level }} 级</strong>（归闲位置 {{ capacity }} → {{ xiaoyao_upgrade.next_level }} 位，立即生效）。</p>
+                    <p class="xiaoyao-upgrade-meta">本次需消耗 <strong>{{ xiaoyao_upgrade.required_cards }} 张逍遥卡</strong> · 仓库持有 <strong>{{ xiaoyao_upgrade.owned_cards }} 张</strong> · 升级后下次需 <strong>{{ xiaoyao_upgrade.next_required_cards }} 张</strong></p>
+                </div>
+                <div class="xiaoyao-upgrade-actions">
+                    <form method="post"
+                          action="{% url 'gameplay:upgrade_xiaoyao_shanzhuang' %}"
+                          class="js-xiaoyao-card-upgrade-form"
+                          data-confirm-title="逍遥卡升级"
+                          data-confirm-message="确认消耗 {{ xiaoyao_upgrade.required_cards }} 张逍遥卡，立即将逍遥山庄从 {{ xiaoyao_upgrade.current_level }} 级升至 {{ xiaoyao_upgrade.next_level }} 级（归闲位置 +1，下次升级需 {{ xiaoyao_upgrade.next_required_cards }} 张）吗？"
+                          data-confirm-ok-text="确认升级">
+                        {% csrf_token %}
+                        <input type="hidden" name="next" value="{% url 'gameplay:xiaoyao_shanzhuang' %}">
+                        {% if xiaoyao_upgrade.can_upgrade %}
+                            <button type="submit" class="tw-btn-primary">使用逍遥卡升级（消耗 {{ xiaoyao_upgrade.required_cards }} 张）</button>
+                        {% else %}
+                            <button type="button" class="tw-btn-secondary" disabled title="仓库逍遥卡数量不足">逍遥卡不足（{{ xiaoyao_upgrade.owned_cards }}/{{ xiaoyao_upgrade.required_cards }}）</button>
+                        {% endif %}
+                    </form>
+                    {% if not xiaoyao_upgrade.can_upgrade %}
+                        <a class="tw-btn-secondary" href="{% url 'trade:trade' %}?tab=auction">前往拍卖行</a>
+                    {% endif %}
+                </div>
+            {% else %}
+                <div class="xiaoyao-upgrade-info">
+                    <p>逍遥山庄常规升级至满级 <strong>{{ xiaoyao_upgrade.min_level }} 级</strong> 后，可使用「逍遥卡」立即继续提升等级（10→11 级需 1 张，每次使用后下次所需数量 +1）。</p>
+                    <p class="xiaoyao-upgrade-meta">当前进度：<strong>{{ xiaoyao_upgrade.current_level }} / {{ xiaoyao_upgrade.min_level }} 级</strong> · 仓库持有逍遥卡 <strong>{{ xiaoyao_upgrade.owned_cards }} 张</strong></p>
+                </div>
+                <div class="xiaoyao-upgrade-actions">
+                    <a class="tw-btn-secondary" href="{% url 'gameplay:buildings_category' 'special' %}">前往特殊建筑升级</a>
+                </div>
+            {% endif %}
+        </div>
+    </section>
 
     <section class="tw-panel xiaoyao-roster">
         <div class="tw-panel-header">山庄门客</div>
@@ -60,4 +99,8 @@
         </div>
     </section>
 </section>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{% static 'js/xiaoyao-upgrade.js' %}"></script>
 {% endblock %}

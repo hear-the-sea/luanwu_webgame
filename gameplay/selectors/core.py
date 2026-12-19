@@ -5,7 +5,7 @@ from typing import Any
 from django.utils import timezone
 
 from common.constants.resources import ResourceType
-from gameplay.constants import BUILDING_MAX_LEVELS
+from gameplay.constants import BUILDING_MAX_LEVELS, BuildingKeys
 from gameplay.models import BuildingCategory, PlayerTechnology
 from gameplay.services.action_points import ACTION_POINT_BUILDING_UPGRADE_COST
 from gameplay.services.city_defense import is_city_defense_key, prepare_city_defense_display
@@ -19,6 +19,7 @@ from gameplay.services.raid.relocation import get_relocation_status
 from gameplay.services.ranking import get_ranking_with_player_context
 from gameplay.services.technology import get_tech_bonus_from_levels
 from gameplay.services.upgrade_speedup import get_upgrade_speedup_state
+from gameplay.services.xiaoyao_upgrade import get_xiaoyao_card_upgrade_state
 from guests.models import GuestStatus
 
 
@@ -84,21 +85,27 @@ def get_dashboard_context(manor: Any, *, category: str) -> dict[str, Any]:
         for tech_key, level in PlayerTechnology.objects.filter(manor_id=manor.pk).values_list("tech_key", "level")
     }
     building_cost_reduction = get_tech_bonus_from_levels(technology_levels, "building_cost_reduction")
-    context = {
+    prepared_buildings = _prepare_building_display(
+        buildings,
+        time_reduction=float(manor.citang_building_time_reduction),
+        building_cost_reduction=building_cost_reduction,
+    )
+    context: dict[str, Any] = {
         "current_category": normalized_category,
         "category_label": dict(BuildingCategory.choices).get(normalized_category, "资源生产"),
         "categories": BuildingCategory.choices,
         "building_upgrade_action_point_cost": ACTION_POINT_BUILDING_UPGRADE_COST,
-        "buildings": _prepare_building_display(
-            buildings,
-            time_reduction=float(manor.citang_building_time_reduction),
-            building_cost_reduction=building_cost_reduction,
-        ),
+        "buildings": prepared_buildings,
         "resource_labels": dict(ResourceType.choices),
         "upgrade_speedup": get_upgrade_speedup_state(manor),
     }
     if normalized_category == BuildingCategory.SPECIAL:
         context["xiaoyao_occupied"] = manor.guests.filter(status=GuestStatus.VACATION).count()
+        xiaoyao_building = next(
+            (b for b in prepared_buildings if b.building_type.key == BuildingKeys.XIAOYAO_SHANZHUANG),
+            None,
+        )
+        context["xiaoyao_upgrade"] = get_xiaoyao_card_upgrade_state(manor, building=xiaoyao_building)
     return context
 
 
