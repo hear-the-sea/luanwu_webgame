@@ -165,9 +165,17 @@ def should_defect(
     return value < float(probability)
 
 
-def build_defection_message_payload(guest: Any, *, returned_to_wild: bool = False) -> dict[str, Any]:
+def build_defection_message_payload(
+    guest: Any,
+    *,
+    returned_to_wild: bool = False,
+    returned_gear_count: int = 0,
+) -> dict[str, Any]:
     rarity_display = guest.template.get_rarity_display()
     unique_note = "\n- 去向：全服唯一门客已重归在野" if returned_to_wild else ""
+    gear_note = (
+        f"\n- 装备去向：已将 {int(returned_gear_count)} 件穿戴装备退回仓库" if int(returned_gear_count or 0) > 0 else ""
+    )
     return {
         "manor": guest.manor,
         "kind": "system",
@@ -180,7 +188,8 @@ def build_defection_message_payload(guest: Any, *, returned_to_wild: bool = Fals
             f"- 等级：{guest.level}\n"
             f"- 稀有度：{rarity_display}\n"
             f"- 叛逃时忠诚度：{guest.loyalty}"
-            f"{unique_note}\n\n"
+            f"{unique_note}"
+            f"{gear_note}\n\n"
             f"提示：请及时支付门客工资以保持他们的忠诚。"
         ),
     }
@@ -192,8 +201,10 @@ def process_defection_batch(
     create_message: Callable[..., Any],
     retry_exceptions: InfrastructureExceptions = DATABASE_INFRASTRUCTURE_EXCEPTIONS,
 ) -> int:
-    from gameplay.models import Manor, ResourceNodeOccupation, SeasonExpedition
-    from guests.models import GearItem, GuestDefection, WorldUniqueGuest
+    from core.exceptions import EquipmentError, ItemNotFoundError
+    from gameplay.models import Manor, ResourceNodeOccupation
+    from guests.models import GuestDefection, WorldUniqueGuest
+    from guests.services import equipment as equipment_service
     from guests.services.status import collect_injury_recovery_occupied_guest_ids
 
     lock_targets = self_lock_targets()
@@ -221,7 +232,7 @@ def process_defection_batch(
                 )
                 if is_unique_candidate:
                     WorldUniqueGuest.objects.select_for_update(of=lock_targets).filter(
-                        template_id=meta["template_id"]
+                        Q(template_id=meta["template_id"]) | Q(owner_guest_id=guest_id)
                     ).first()
 
                 guest = (
@@ -232,12 +243,10 @@ def process_defection_batch(
                 )
                 if guest is None or is_custom_guest(guest) or guest.template.key in QIANNV_GUEST_KEYS:
                     continue
-                # 处于出征/打工/竞技或活跃任务/踢馆/赛季占用中的门客延迟叛逃至归队后处理。
+                # 处于出征/打工/竞技或活跃任务/踢馆占用中的门客延迟叛逃至归队后处理。
                 if guest.status not in {GuestStatus.IDLE, GuestStatus.INJURED, GuestStatus.VACATION}:
                     continue
                 if collect_injury_recovery_occupied_guest_ids(locked_manor.pk, [guest.pk]):
-                    continue
-                if SeasonExpedition.objects.filter(guests=guest).exclude(status="completed").exists():
                     continue
                 if ResourceNodeOccupation.objects.filter(
                     guests=guest,
@@ -271,6 +280,7 @@ def process_defection_batch(
                     )
 
                 returned_to_wild = False
+                returned_gear_count = 0
                 if unique_defection:
                     released = release_world_unique_guest_after_defection(
                         locked_manor,
@@ -279,19 +289,25 @@ def process_defection_batch(
                     )
                     if released is not None:
                         returned_to_wild = True
+                        returned_gear_count = int(released.get("returned_gear_count", 0) or 0)
                     else:
-                        # 兜底清理没有对应 SERVING 唯一状态行的孤立记录，避免阻塞叛逃。
-                        GearItem.objects.filter(guest_id=guest.pk).delete()
+                        # 兜底清理没有对应 SERVING 唯一状态行的孤立记录，统一退回装备后再删除门客。
+                        returned_gear_count = int(
+                            equipment_service.return_guest_gear_to_inventory_locked(locked_manor, guest)
+                        )
                         guest.delete()
                 else:
-                    # 门客叛逃时销毁其身上穿戴的装备，避免触发 SET_NULL 留下仓库不可见的孤儿装备。
-                    GearItem.objects.filter(guest_id=guest.pk).delete()
+                    # 所有门客叛逃时均将穿戴装备退回仓库（绝不销毁），并剥离装备/套装属性加成。
+                    returned_gear_count = int(
+                        equipment_service.return_guest_gear_to_inventory_locked(locked_manor, guest)
+                    )
                     guest.delete()
 
                 if created:
                     message_payload = build_defection_message_payload(
                         guest,
                         returned_to_wild=returned_to_wild,
+                        returned_gear_count=returned_gear_count,
                     )
                 processed = True
 
@@ -303,6 +319,9 @@ def process_defection_batch(
 
             if processed:
                 defection_count += 1
+        except (ItemNotFoundError, EquipmentError):
+            # 装备模板缺失或存在跨庄园异常装备时事务已回滚，绝不销毁装备或阻断后续批次。
+            logger.exception("Skipped defection because equipped gear state is invalid for guest %d", guest_id)
         except retry_exceptions:
             # Per-guest defection failure should not abort the batch; the guest
             # will remain with low loyalty and be retried on the next daily run.

@@ -4,7 +4,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
 
-function createFakeElement(attrs = {}, { complete = false, frame = null, skip = false, closedDetails = false } = {}) {
+function createFakeElement(attrs = {}, { complete = false, frame = null, closedDetails = false } = {}) {
   const map = new Map(Object.entries(attrs));
   const listeners = new Map();
   return {
@@ -19,9 +19,6 @@ function createFakeElement(attrs = {}, { complete = false, frame = null, skip = 
       map.delete(name);
     },
     closest(selector) {
-      if (selector === ".season-building") {
-        return skip ? {} : null;
-      }
       if (selector === "details:not([open])") {
         return closedDetails ? { tagName: "DETAILS", open: false } : null;
       }
@@ -134,19 +131,6 @@ test("pending images show warm skeleton and fade to ready on load", () => {
   pendingImg.trigger("load");
 
   assert.equal(pendingImg.getAttribute("data-img-state"), "ready");
-  assert.equal(frame.getAttribute("data-img-skeleton"), null);
-});
-
-test("transparent season building overlays are skipped", () => {
-  const imgs = [];
-  const frame = createFakeFrame(() => imgs);
-  const overlayImg = createFakeElement({ src: "/static/season-assets/river/town.webp" }, { complete: false, frame, skip: true });
-  imgs.push(overlayImg);
-
-  loadImageExperience({ images: imgs });
-
-  assert.equal(overlayImg.getAttribute("data-img-enhanced"), null);
-  assert.equal(overlayImg.getAttribute("data-img-state"), null);
   assert.equal(frame.getAttribute("data-img-skeleton"), null);
 });
 

@@ -13,7 +13,7 @@ python -m scripts.prepare_webp_images --root staticfiles --root media --auto-res
 python -m scripts.prepare_webp_images --root staticfiles --root media --apply --auto-resize
 ```
 
-第一条只查看计划，第二条生成副本。默认转换保持像素尺寸和动画帧；附加 `--auto-resize` 时按目录显示尺寸约束媒体/静态副本上限（如 `media/items` 200px、`media/guests` 400px、`media/troops` 300px，保留需要像素轮廓检测的 `season-assets/` 与 `season-troops/` 原尺寸），默认质量 85。
+第一条只查看计划，第二条生成副本。默认转换保持像素尺寸和动画帧；附加 `--auto-resize` 时按目录显示尺寸约束媒体/静态副本上限（如 `media/items` 200px、`media/guests` 400px、`media/troops` 300px），默认质量 85。
 副本嵌入源文件 SHA-256、尺寸上限和质量标识，重复执行跳过未变化的原图。
 写入使用临时文件及原子替换，避免浏览器读到不完整内容。
 门客、物品和兵种的 `WebPImageField` 会在表单上传或 `FieldFile.save()` 时自动转码，尺寸上限分别为 400、200、300 像素；读取历史 `.png`/`.jpg` 路径的 `.url` 时若同存储已存在对应 `.webp` 也会自动优先返回。YAML 配置导入统一通过 `resolve_image_source_path` 解析，源目录在 `.png` 与 `.webp` 之间替换无需批量修改 YAML。

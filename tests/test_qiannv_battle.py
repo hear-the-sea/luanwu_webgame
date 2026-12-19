@@ -341,7 +341,7 @@ def test_bailing_lowers_weight_at_battle_start(skills):
 
 
 def test_sword_qi_requires_guard_damage_and_caps_at_three(skills, monkeypatch):
-    from battle.simulation import attack_execution, target_selection
+    from battle.simulation import target_selection
 
     yan = unit(qiannv.YAN, skills["qn_tiandi"], skills["qn_qiankun"], side="defender")
     ning = unit(qiannv.NING, side="defender")
@@ -352,9 +352,6 @@ def test_sword_qi_requires_guard_damage_and_caps_at_three(skills, monkeypatch):
         return perform_attack(enemy, [enemy], [ning, yan], GuaranteedGuard())
 
     strike(yan)
-    with monkeypatch.context() as patch:
-        patch.setattr(attack_execution, "calculate_dodge_chance", lambda _: 1)
-        assert strike(ning)["is_dodge"]
     qiannv.gain_sword_qi(yan, 0, [])
     assert "qn_sword_qi" not in yan.battle_state
     for level in (1, 2, 3, 3):

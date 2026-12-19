@@ -146,9 +146,9 @@ def return_guest_gear_to_inventory_locked(manor: Manor, guest: Guest) -> int:
         raise GuestOwnershipError(message="门客不存在或不属于该庄园")
 
     is_virtual_manor = is_bot_manor_id(int(manor.pk))
-    gear_items = list(
-        _lock_gear_items(GearItem.objects.select_related("template").filter(manor_id=manor.pk, guest_id=guest.pk))
-    )
+    gear_items = list(_lock_gear_items(GearItem.objects.select_related("template").filter(guest_id=guest.pk)))
+    if any(gear.manor_id != manor.pk for gear in gear_items):
+        raise EquipmentError("无法卸下其他庄园的装备")
     slots: set[str] = set()
     updates: set[str] = set()
     returned_count = 0

@@ -11,7 +11,7 @@ from django.utils import timezone
 from core.exceptions import GuestAlreadyOwnedError, GuestCapacityFullError, WorldUniqueGuestError
 from gameplay.models import ItemTemplate, JailPrisoner, Manor, OathBond, RaidRun
 
-from ..models import GearItem, Guest, GuestTemplate, RecruitmentCandidate, WorldUniqueGuest
+from ..models import Guest, GuestTemplate, RecruitmentCandidate, WorldUniqueGuest
 from . import equipment as equipment_service
 
 WORLD_UNIQUE_LUBU_TEMPLATE_KEY = "hist_sljnbc_0013"
@@ -636,9 +636,8 @@ def _release_world_unique_guest(
     guest_id: int,
     template_key: str | None = WORLD_UNIQUE_LUBU_TEMPLATE_KEY,
     source: str,
-    return_gear: bool = True,
 ) -> dict[str, Any] | None:
-    """释放唯一门客并按场景返还或销毁装备；调用方需先确认触发场景。"""
+    """释放唯一门客并统一归还装备；调用方需先确认触发场景。"""
     from core.utils.db_locks import self_lock_targets
 
     lock_targets = self_lock_targets()
@@ -663,12 +662,7 @@ def _release_world_unique_guest(
 
     guest_name = guest.display_name
     resolved_template_key = state.template.key
-    returned_gear_count = 0
-    if return_gear:
-        returned_gear_count = equipment_service.return_guest_gear_to_inventory_locked(locked_loser, guest)
-    else:
-        # 叛逃时销毁门客身上穿戴的装备，与普通门客叛逃保持一致，避免触发 SET_NULL 留下孤儿装备。
-        GearItem.objects.filter(guest_id=guest.pk).delete()
+    returned_gear_count = equipment_service.return_guest_gear_to_inventory_locked(locked_loser, guest)
     # 清理可能残留的结义关系，避免删除时遗留无效业务记录。
     OathBond.objects.filter(guest_id=guest.pk).delete()
 
@@ -738,7 +732,6 @@ def release_world_unique_guest_after_raid(
         guest_id=guest_id,
         template_key=template_key,
         source=losing_side,
-        return_gear=True,
     )
 
 
@@ -754,7 +747,6 @@ def release_world_unique_guest_after_dismissal(
         guest_id=guest_id,
         template_key=template_key,
         source="dismissal",
-        return_gear=True,
     )
 
 
@@ -764,11 +756,10 @@ def release_world_unique_guest_after_defection(
     guest_id: int,
     template_key: str | None = None,
 ) -> dict[str, Any] | None:
-    """全服唯一门客因低忠诚叛逃时，销毁身上装备并将其状态恢复为在野。"""
+    """全服唯一门客因低忠诚叛逃时，将穿戴装备退回仓库并将其状态恢复为在野。"""
     return _release_world_unique_guest(
         manor,
         guest_id=guest_id,
         template_key=template_key,
         source="defection",
-        return_gear=False,
     )

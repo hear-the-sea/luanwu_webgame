@@ -189,7 +189,6 @@ def collect_active_deployment_guest_ids(
         MissionRun,
         RaidRun,
         ResourceNodeOccupation,
-        SeasonExpedition,
     )
 
     active_ids = set(
@@ -218,12 +217,6 @@ def collect_active_deployment_guest_ids(
                 ArenaTournament.Status.RUNNING,
             ],
         ).values_list("guest_id", flat=True)
-    )
-    # 赛季队伍的返程和异常待处理阶段仍占用真实门客，不能按孤儿恢复。
-    active_ids.update(
-        SeasonExpedition.objects.exclude(status="completed")
-        .filter(guests__id__in=candidate_ids)
-        .values_list("guests__id", flat=True)
     )
     # 野外资源点行军、占领驻守与返程阶段仍占用真实门客，不能按孤儿恢复。
     resource_occs = ResourceNodeOccupation.objects.filter(

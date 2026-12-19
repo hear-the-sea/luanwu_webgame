@@ -62,8 +62,8 @@ class TestCoreViews:
             form = re.search(r'<form[^>]*action="' + re.escape(cancel_url) + r'"[^>]*>(.*?)</form>', body, re.S)
             assert form is not None
             assert f'name="next" value="{reverse("home")}"' in form.group(1)
-        assert "已消耗的资源和行动力不会返还" in body
-        assert "已消耗的银两不会返还" in body
+        assert "将退还 80% 已消耗资源（不退行动力、不产生声望）" in body
+        assert "将退还 80% 已消耗资源且不产生声望" in body
         assert "/static/js/production-cancel.js" in body
 
     def test_home_page_syncs_resources_before_loading_context(self, authenticated_client, monkeypatch):
@@ -469,15 +469,17 @@ class TestCoreViews:
         assert f'href="{reverse("gameplay:warehouse")}" data-partial-nav="1"' in body
         assert f'href="{reverse("trade:trade")}" data-partial-nav="1"' in body
 
-    def test_authenticated_pages_use_a_fixed_browser_title(self, manor_with_user):
-        """认证页面的浏览器标题应固定为游戏名。"""
+    def test_authenticated_pages_use_dynamic_browser_title(self, manor_with_user):
+        """认证页面应渲染各自的真实标题块。"""
         _manor, client = manor_with_user
 
-        response = client.get(reverse("gameplay:dashboard"))
+        dashboard_response = client.get(reverse("gameplay:dashboard"))
+        assert dashboard_response.status_code == 200
+        assert " - 庄园建筑</title>" in dashboard_response.content.decode("utf-8")
 
-        assert response.status_code == 200
-        body = response.content.decode("utf-8")
-        assert "<title>春秋乱世庄园主</title>" in body
+        home_response = client.get(reverse("home"))
+        assert home_response.status_code == 200
+        assert "<title>指挥中心</title>" in home_response.content.decode("utf-8")
 
     def test_guest_layout_uses_shared_class_instead_of_inline_style(self, client):
         response = client.get(reverse("accounts:login"))
@@ -668,6 +670,9 @@ class TestCoreViews:
         assert "出征行军中" in html_march
         assert 'data-rn-home-action="retreat"' in html_march
         assert reverse("gameplay:refresh_resource_node_activity_api") in html_march
+        assert main_occ.node.name in html_march
+        rn_row_march = html_march.split('data-resource-node-home-event="', 1)[1].split("</tr>", 1)[0]
+        assert ">查看</a>" not in rn_row_march
 
         # 2) 抵达占领 + 派兵增援：首页同时显示“资源点占领”和“资源点增援”，行动位变为 2 / 5
         arrive_t = main_occ.arrive_at
@@ -685,7 +690,7 @@ class TestCoreViews:
         assert "增援行军中" in html_both
         assert 'data-rn-home-action="recall"' in html_both
 
-        # 3) 增援抵达合流后：增援行消失，合并回 1 个行动位（1 / 5）；敌军来袭时首页展示警报、倒计时与弃点撤军
+        # 3) 增援抵达合流后：增援行消失，合并回 1 个行动位（1 / 5）；敌军来袭时拆分为独立「敌袭」事件，占领行保留「召回」而非「弃点撤军」
         assert process_resource_node_arrival(reinf_occ.pk, now=reinf_occ.arrive_at) is True
         enemy_occ = deploy_to_resource_node(
             enemy_manor, node.pk, [g_enemy.pk], {}, now=reinf_occ.arrive_at + timedelta(seconds=10)
@@ -697,12 +702,21 @@ class TestCoreViews:
         assert "行动位 1 / 5" in html_merged
         assert "资源点占领：1级 青石银矿" in html_merged
         assert "资源点增援：1级 青石银矿" not in html_merged
-        assert "警报：1支敌军来袭" in html_merged
         assert enemy_occ.arrive_at is not None
-        assert f'data-countdown="{enemy_occ.arrive_at.isoformat()}"' in html_merged
-        assert f'data-refresh-url="{refresh_rn_url}"' in html_merged
+        assert "data-resource-node-incoming-event=" in html_merged
+        rn_incoming_row = html_merged.split('data-resource-node-incoming-event="', 1)[1].split("</tr>", 1)[0]
+        assert "敌袭" in rn_incoming_row
+        assert "1级 青石银矿" in rn_incoming_row
+        assert "1支敌军正在来袭" in rn_incoming_row
+        assert f'data-countdown="{enemy_occ.arrive_at.isoformat()}"' in rn_incoming_row
+        assert f'data-refresh-url="{refresh_rn_url}"' in rn_incoming_row
+        assert ">查看</a>" in rn_incoming_row
         assert 'data-confirm-flee="1"' in html_merged
-        assert "弃点撤军" in html_merged
+        assert "弃点撤军" not in html_merged
+        rn_row_merged = html_merged.split('data-resource-node-home-event="', 1)[1].split("</tr>", 1)[0]
+        assert "警报：" not in rn_row_merged
+        assert ">召回</button>" in rn_row_merged
+        assert ">查看</a>" not in rn_row_merged
 
         # 世界地图页不再展示顶部「当前战况」，且未满 5/5 时隐藏上限横幅
         resp_map = client.get(reverse("gameplay:map"))

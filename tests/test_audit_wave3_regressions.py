@@ -622,18 +622,3 @@ def test_filter_releasable_battle_lease_guest_ids_decodes_bytes_tokens(monkeypat
     key = build_battle_guest_deploy_lease_key(42)
     monkeypatch.setattr("battle.deployment.cache.get_many", lambda _keys: {key: b"lease-token-1"})
     assert filter_releasable_battle_lease_guest_ids({42: "lease-token-1"}) == [42]
-
-
-@pytest.mark.django_db
-def test_advance_due_expeditions_logs_warning_when_rally_errors_nonzero(monkeypatch, caplog):
-    import logging
-
-    from gameplay.services.season import expeditions as exp_mod
-    from gameplay.services.season import rallies as rallies_mod
-
-    monkeypatch.setattr(rallies_mod, "advance_due_rallies", lambda _now, _limit: {"rallies": 1, "rally_errors": 2})
-
-    with caplog.at_level(logging.WARNING, logger="gameplay.services.season.expeditions"):
-        exp_mod.advance_due_expeditions(now=timezone.now(), limit=5)
-
-    assert any("rallies=1 errors=2" in rec.getMessage() for rec in caplog.records)

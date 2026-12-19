@@ -77,7 +77,6 @@ class BattleReportDetailView(LoginRequiredMixin, DetailView):
             ArenaRingMatch,
             ArenaWheelBout,
             Message,
-            SeasonAction,
         )
         from guilds.models import GuildWeeklyBossAttack
 
@@ -182,9 +181,6 @@ class BattleReportDetailView(LoginRequiredMixin, DetailView):
                 return True
             return False
 
-        def _check_season() -> bool:
-            return SeasonAction.objects.filter(report_id=report_id, member__manor_id=manor.pk).exists()
-
         def _check_guild_boss() -> bool:
             user_id = getattr(self.request.user, "pk", None)
             if user_id is None:
@@ -201,11 +197,10 @@ class BattleReportDetailView(LoginRequiredMixin, DetailView):
             "arena_ring": _check_arena_ring,
             "arena_ladder": _check_arena_ladder,
             "arena_wheel": _check_arena_wheel,
-            "season": _check_season,
             "guild_boss": _check_guild_boss,
         }
         battle_type = str(battle_type_raw or "").strip()
-        # 封闭私密战报类型不存在跨玩法旁观权限，无需对未授权请求探测 7 张竞技/赛季/帮会 BOSS 表。
+        # 封闭私密战报类型不存在跨玩法旁观权限，无需对未授权请求探测 6 张竞技/帮会 BOSS 表。
         if battle_type in {
             "raid",
             "task",
@@ -218,7 +213,6 @@ class BattleReportDetailView(LoginRequiredMixin, DetailView):
         }:
             return False
         priority_map = {
-            "season": ("season",),
             "guild_boss": ("guild_boss",),
             "arena_coop": ("arena_coop",),
             "arena_ladder": ("arena_ladder",),
@@ -271,7 +265,6 @@ class BattleReportDetailView(LoginRequiredMixin, DetailView):
                     "arena": "gameplay:arena_events",
                     "arena_coop": "gameplay:arena_events",
                     "guild_boss": "guilds:hall",
-                    "season": "gameplay:season",
                 }
                 fallback_url = reverse(fallback_map.get(battle_type, "gameplay:messages"))
         return resolve_safe_return_url(self.request, fallback_url=fallback_url)
@@ -332,9 +325,6 @@ class BattleReportDetailView(LoginRequiredMixin, DetailView):
         context["loss_left_casualties"] = serialize_casualty_rows(my_loss)
         context["loss_right_casualties"] = serialize_casualty_rows(enemy_loss)
 
-        from .season_outcome import season_guard_wave_cleared
-
-        context["season_guard_wave_cleared"] = season_guard_wave_cleared(report)
         is_spectator = bool(side_context["is_spectator"])
         player_won = bool(side_context["player_won"])
         context["report_title"] = build_report_title(report, player_side=player_side, viewer_manor_id=viewer_manor_id)

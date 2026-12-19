@@ -15,14 +15,13 @@ from gameplay.services.missions_impl.launch_command import prepare_launch_inputs
 from gameplay.services.raid.combat.travel import calculate_raid_travel_time
 from gameplay.services.raid.map_search import get_manor_public_info
 from gameplay.services.raid.scout import calculate_scout_travel_time
-from gameplay.services.season.march import travel_time_seconds as season_travel_time_seconds
 from gameplay.services.technology import get_march_speed_bonus, get_march_time_factor, get_technology_template
 from gameplay.utils.resource_calculator import calculate_travel_time
 from guilds.technology_tree import TECHNOLOGY_NODE_BY_KEY
 
 
 @pytest.mark.django_db
-def test_march_art_speeds_up_raid_scout_mission_and_season_travel(django_user_model):
+def test_march_art_speeds_up_raid_scout_and_mission_travel(django_user_model):
     attacker_user = django_user_model.objects.create_user(username="march_attacker", password="pass123")
     defender_user = django_user_model.objects.create_user(username="march_defender", password="pass123")
     attacker = ensure_manor(attacker_user)
@@ -50,7 +49,6 @@ def test_march_art_speeds_up_raid_scout_mission_and_season_travel(django_user_mo
     public_lv0 = get_manor_public_info(defender, viewer=attacker)
     scout_lv0 = calculate_scout_travel_time(attacker, defender)
     mission_lv0 = calculate_travel_time(1200, [guest], {}, {})
-    season_lv0 = season_travel_time_seconds(1200, [guest], {})
 
     PlayerTechnology.objects.create(manor=attacker, tech_key="march_art", level=10)
     assert get_march_speed_bonus(attacker) == pytest.approx(0.50)
@@ -60,14 +58,12 @@ def test_march_art_speeds_up_raid_scout_mission_and_season_travel(django_user_mo
     public_lv10 = get_manor_public_info(defender, viewer=attacker)
     scout_lv10 = calculate_scout_travel_time(attacker, defender)
     mission_lv10 = calculate_travel_time(1200, [guest], {}, {}, march_speed_bonus=get_march_speed_bonus(attacker))
-    season_lv10 = season_travel_time_seconds(1200, [guest], {}, march_speed_bonus=get_march_speed_bonus(attacker))
 
     assert raid_lv10 < raid_lv0
     assert public_lv10["travel_march_factor"] == pytest.approx(1.0 / 1.5)
     assert public_lv10["travel_time"] < public_lv0["travel_time"]
     assert scout_lv10 < scout_lv0
     assert mission_lv10 == int(mission_lv0 / 1.5)
-    assert season_lv10 == int(season_lv0 / 1.5)
 
     # 防守任务为敌军来袭，不受己方行军术影响。
     defense_mission = SimpleNamespace(is_defense=True, base_travel_time=1800)
@@ -87,6 +83,7 @@ def test_migration_0345_syncs_and_reverts_building_descriptions():
     migration_0371 = importlib.import_module(
         "gameplay.migrations.0371_accelerate_troop_recruitment_and_training_ground"
     )
+    migration_0386 = importlib.import_module("gameplay.migrations.0386_xiaoyao_card_item_and_description")
     yaml_data = yaml.safe_load(Path("data/building_templates.yaml").read_text(encoding="utf-8"))
     by_key = {row["key"]: row["description"] for row in yaml_data["buildings"]}
 
@@ -94,6 +91,9 @@ def test_migration_0345_syncs_and_reverts_building_descriptions():
         if key == migration_0371.TRAINING_GROUND_KEY:
             assert migration_0371.OLD_DESCRIPTION == new_desc
             assert by_key[key] == migration_0371.NEW_DESCRIPTION
+        elif key == migration_0386.XIAOYAO_BUILDING_KEY:
+            assert by_key[key] == migration_0386._load_xiaoyao_building_description()
+            assert "逍遥卡" in by_key[key]
         else:
             assert by_key[key] == new_desc
 

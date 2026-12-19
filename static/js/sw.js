@@ -14,8 +14,6 @@ const IMAGE_PATH_PREFIXES = [
   "/static/images/",
   "/static/items/",
   "/static/buildings/",
-  "/static/season-assets/",
-  "/static/season-troops/",
   "/media/",
 ];
 const IMAGE_EXTENSION_RE = /\.(webp|png|jpe?g|gif|svg|avif)$/i;

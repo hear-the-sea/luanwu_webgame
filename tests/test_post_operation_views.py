@@ -195,9 +195,13 @@ class TestPostOperations:
         assert building.level == 1
         assert building.is_upgrading is False
         assert building.upgrade_complete_at is None
-        assert (manor.silver, manor.grain, manor.action_points) == (1234, 5678, 4)
-        assert manor.resource_events.count() == resource_event_count
-        assert any("不会返还" in str(message) for message in get_messages(response.wsgi_request))
+        base_cost = building.next_level_cost()
+        expected_silver = min(manor.silver_capacity, 1234 + (int(base_cost.get("silver", 0)) * 8) // 10)
+        expected_grain = min(manor.grain_capacity, 5678 + (int(base_cost.get("grain", 0)) * 8) // 10)
+        expected_events = resource_event_count + int(expected_silver > 1234 or expected_grain > 5678)
+        assert (manor.silver, manor.grain, manor.action_points) == (expected_silver, expected_grain, 4)
+        assert manor.resource_events.count() == expected_events
+        assert any("已退还 80%" in str(message) for message in get_messages(response.wsgi_request))
 
     def test_cancel_technology_upgrade_clears_timer_without_refunding_silver(self, manor_with_user):
         manor, client = manor_with_user
@@ -221,9 +225,13 @@ class TestPostOperations:
         assert technology.level == 1
         assert technology.is_upgrading is False
         assert technology.upgrade_complete_at is None
-        assert manor.silver == 2468
-        assert manor.resource_events.count() == resource_event_count
-        assert any("不会返还" in str(message) for message in get_messages(response.wsgi_request))
+        from gameplay.services.technology import calculate_upgrade_cost
+
+        refund_silver = (int(calculate_upgrade_cost(technology.tech_key, technology.level)) * 8) // 10
+        expected_silver = min(manor.silver_capacity, 2468 + refund_silver)
+        assert manor.silver == expected_silver
+        assert manor.resource_events.count() == resource_event_count + int(expected_silver > 2468)
+        assert any("已退还 80%" in str(message) for message in get_messages(response.wsgi_request))
 
     def test_cancel_building_upgrade_cannot_change_another_manor(self, manor_with_user, user_factory):
         _manor, client = manor_with_user

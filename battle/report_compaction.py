@@ -37,7 +37,7 @@ _STORAGE_DROPPED_EVENT_KEYS = frozenset(
 )
 
 # 缺省值等价于 0 / False / "" / [] / None 的事件字段（注意：applied_damage > 0 必须保留，
-# 供赛季功勋与帮会周常/合战等即时统计读取）
+# 供帮会周常/合战等即时统计读取）
 _STORAGE_OMIT_IF_ZERO_KEYS = frozenset(
     {
         "applied_damage",

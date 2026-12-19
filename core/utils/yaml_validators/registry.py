@@ -39,7 +39,6 @@ from .rules import (
     validate_trade_market_rules,
     validate_warehouse_production,
 )
-from .season import validate_season_campaign, validate_season_rules
 from .templates import (
     validate_building_templates,
     validate_guest_templates,
@@ -89,8 +88,6 @@ SUPPORTED_YAML_CONFIGS = (
     "virtual_player_names.yaml",
     "virtual_player_raids.yaml",
     "jail_persuasion_profiles.yaml",
-    "season_rules.yaml",
-    "season_campaign.yaml",
     "map_resource_nodes.yaml",
 )
 
@@ -221,8 +218,6 @@ def validate_all_configs(data_dir: str | Path) -> ValidationResult:
     virtual_player_names_data = _load("virtual_player_names.yaml")
     virtual_player_raids_data = _load("virtual_player_raids.yaml")
     jail_persuasion_data = _load("jail_persuasion_profiles.yaml")
-    season_rules_data = _load("season_rules.yaml")
-    season_campaign_data = _load("season_campaign.yaml")
     map_resource_nodes_data = _load("map_resource_nodes.yaml")
 
     # Build cross-reference key sets for referential integrity checks
@@ -407,12 +402,6 @@ def validate_all_configs(data_dir: str | Path) -> ValidationResult:
 
     if jail_persuasion_data is not None:
         result.merge(validate_jail_persuasion_profiles(jail_persuasion_data))
-
-    if season_rules_data is not None:
-        result.merge(validate_season_rules(season_rules_data))
-
-    if season_campaign_data is not None:
-        result.merge(validate_season_campaign(season_campaign_data))
 
     if map_resource_nodes_data is not None:
         result.merge(

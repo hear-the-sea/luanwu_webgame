@@ -9,10 +9,8 @@
     ".tw-item-icon",
     ".research-icon-frame",
     ".tw-tech-node-icon-wrap",
-    ".season-map-stage",
   ].join(", ");
 
-  const SKIP_CONTAINER_SELECTOR = ".season-building";
   const FALLBACK_REVEAL_MS = 10000;
   const activeFallbackTimers = new Set();
 
@@ -45,9 +43,6 @@
       return false;
     }
     if (!img.getAttribute("src")) {
-      return false;
-    }
-    if (typeof img.closest === "function" && img.closest(SKIP_CONTAINER_SELECTOR)) {
       return false;
     }
     return true;

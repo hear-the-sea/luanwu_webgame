@@ -34,7 +34,6 @@ class MainNavigationParser(HTMLParser):
         ("gameplay:warehouse", "gameplay:warehouse"),
         ("gameplay:technology", "gameplay:technology"),
         ("guests:roster", "guests:roster"),
-        ("gameplay:season", "gameplay:season"),
     ],
 )
 def test_main_navigation_highlights_only_the_current_application(page, active_navigation):
@@ -46,7 +45,6 @@ def test_main_navigation_highlights_only_the_current_application(page, active_na
             "request": request,
             "user": SimpleNamespace(is_authenticated=True, id=1),
             "csrf_token": "test-token",
-            "season_gameplay_enabled": True,
         },
     )
     parser = MainNavigationParser()

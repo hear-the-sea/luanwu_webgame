@@ -100,19 +100,15 @@ def test_guild_march_factor_never_falls_below_seventy_five_percent(monkeypatch):
 
 
 @pytest.mark.parametrize("agility", [0, 80, 160, 330, 450, 600, 999])
-def test_mission_season_and_pvp_share_identical_agility_factor(agility, monkeypatch):
-    from gameplay.services.season import march as season_march
+def test_mission_and_pvp_share_identical_agility_factor(agility):
     from gameplay.utils.resource_calculator import calculate_travel_time
 
-    monkeypatch.setattr(season_march, "load_troop_templates", lambda: {})
     guest = SimpleNamespace(agility=agility)
     with override_settings(GAME_TIME_MULTIPLIER=1):
         mission_seconds = calculate_travel_time(6000, [guest], {}, {})
-        season_seconds = season_march.travel_time_seconds(6000, [guest], {})
         pvp_estimate = calculate_pvp_travel_time(route_seconds=6000, guests=[guest], troop_loadout={})
 
     expected_seconds = int(6000 * calculate_agility_factor(agility) + 1e-9)
     assert mission_seconds == expected_seconds
-    assert season_seconds == expected_seconds
     assert pvp_estimate.game_seconds == expected_seconds
     assert pvp_estimate.scaled_seconds == expected_seconds

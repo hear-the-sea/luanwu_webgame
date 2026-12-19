@@ -25,7 +25,7 @@ def should_skip_webp_source(source: Path) -> bool:
 
 
 def resolve_auto_max_size(root: Path, source: Path) -> tuple[int, int] | None:
-    """按目录约定返回副本像素上限；保留赛季图层等需逐像素轮廓检测的原尺寸资源。"""
+    """按目录约定返回副本像素上限。"""
     try:
         relative = PurePosixPath(source.relative_to(root).as_posix())
     except ValueError:
@@ -46,10 +46,7 @@ def resolve_auto_max_size(root: Path, source: Path) -> tuple[int, int] | None:
             return (300, 300)
         return None
 
-    # 静态目录：跳过需要像素级透明遮罩检测的赛季素材
     top = parts[0].lower()
-    if top in {"season-assets", "season-troops"}:
-        return None
     if top == "items":
         return (200, 200)
     if len(parts) >= 2 and top == "images":

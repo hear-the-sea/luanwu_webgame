@@ -41,7 +41,7 @@ technologies:
     name: 行军术
     icon_key: march_boots_v2
     category: basic
-    description: 腿脚利索点，别让敌人跑了，也别让自己跑不掉。升级提升踢馆、侦察、个人进攻任务与赛季个人出征的行军速度（每级+5%，满级10级+50%）。
+    description: 腿脚利索点，别让敌人跑了，也别让自己跑不掉。升级提升踢馆、侦察与个人进攻任务的行军速度（每级+5%，满级10级+50%）。
     effect_type: march_speed
     effect_per_level: 0.05
     max_level: 10
@@ -230,7 +230,7 @@ technologies:
     name: 攻坚破城
     category: martial
     troop_class: qiang
-    description: 专业拆迁队，城墙箭塔见了都发抖。升级提升枪系护院对城墙、箭塔及赛季城防的攻城伤害（每级+10%，满级+100%）。
+    description: 专业拆迁队，城墙箭塔见了都发抖。升级提升枪系护院对城墙与箭塔的攻城伤害（每级+10%，满级+100%）。
     effect_type: siege_damage
     effect_per_level: 0.10
     max_level: 10

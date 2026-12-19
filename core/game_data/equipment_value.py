@@ -696,8 +696,8 @@ def combat_power_points(
 ) -> int:
     """Return canonical lineup power in runtime points (1 point = 10 HP).
 
-    This is the single shared formula behind arena power v2 and season
-    strength.  ``hp`` defaults to ``max_hp``; pass the current HP when the
+    This is the canonical lineup power formula for arena power v2.  ``hp``
+    defaults to ``max_hp``; pass the current HP when the
     caller needs a damaged lineup's strength.  When ``skill_keys`` is provided
     (e.g. from persisted arena snapshots), exact equipped skill formulas are
     used; otherwise a smooth level-continuous estimate is applied.

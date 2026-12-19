@@ -32,10 +32,8 @@ from gameplay.services.missions_impl.launch_command import prepare_launch_inputs
 from gameplay.services.raid.combat.travel import calculate_raid_travel_time
 from gameplay.services.raid.map_search import get_manor_public_info
 from gameplay.services.raid.scout import calculate_scout_travel_time
-from gameplay.services.season.march import travel_time_seconds as season_travel_time_seconds
 from gameplay.services.technology import get_march_speed_bonus, get_march_time_factor
 from gameplay.utils.resource_calculator import calculate_travel_time
-from tests.test_season_rallies import rally_world as _rally_world_fixture  # noqa: F401
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data"
@@ -147,7 +145,6 @@ def test_march_order_reduces_all_personal_expeditions_by_20_percent(django_user_
     public_before = get_manor_public_info(defender, viewer=attacker)
     scout_before = calculate_scout_travel_time(attacker, defender)
     mission_before = calculate_travel_time(1200, [guest], {}, {}, march_speed_bonus=get_march_speed_bonus(attacker))
-    season_before = season_travel_time_seconds(1200, [guest], {}, march_speed_bonus=get_march_speed_bonus(attacker))
 
     activate_march_order(attacker)
     assert get_march_order_time_multiplier(attacker) == pytest.approx(MARCH_ORDER_TIME_MULTIPLIER)
@@ -164,20 +161,12 @@ def test_march_order_reduces_all_personal_expeditions_by_20_percent(django_user_
         march_speed_bonus=get_march_speed_bonus(attacker),
         march_time_multiplier=get_march_order_time_multiplier(attacker),
     )
-    season_after = season_travel_time_seconds(
-        1200,
-        [guest],
-        {},
-        march_speed_bonus=get_march_speed_bonus(attacker),
-        march_time_multiplier=get_march_order_time_multiplier(attacker),
-    )
 
     assert raid_after < raid_before
     assert public_after["travel_march_factor"] == pytest.approx((1.0 / 1.5) * 0.8)
     assert public_after["travel_time"] < public_before["travel_time"]
     assert scout_after == int(scout_before * 0.8)
     assert mission_after == int(mission_before * 0.8)
-    assert season_after == int(season_before * 0.8)
 
     # 防守任务为敌军来袭，不受己方行军令影响
     defense_mission = SimpleNamespace(is_defense=True, base_travel_time=1800)
@@ -237,40 +226,3 @@ def test_home_events_panel_shows_march_order_countdown_only_while_active(django_
     body_expired = resp_expired.content.decode()
     assert "个人出征时间 -20%" not in body_expired
     assert "暂无进行中的事件" in body_expired
-
-
-@pytest.mark.django_db
-def test_season_march_order_applies_to_personal_dispatch_but_excludes_rally(request, monkeypatch):
-    from gameplay.services.season import expeditions
-    from tests.test_season_rallies import army_payload, command
-
-    season, player, clock = request.getfixturevalue("_rally_world_fixture")
-    captured: list[float] = []
-    real_travel = expeditions.travel_time_seconds
-
-    def _spy_travel(*args, **kwargs):
-        captured.append(float(kwargs.get("march_time_multiplier", 1.0)))
-        return real_travel(*args, **kwargs)
-
-    monkeypatch.setattr(expeditions, "travel_time_seconds", _spy_travel)
-
-    # 1) 个人驻守/出征（rally=None）：行军令生效，乘数应为 0.8（选用全时段开放的 mountain:gate 避免受周末古城窗口影响）
-    member_personal, guests_personal = player()
-    activate_march_order(member_personal.manor, now=clock[0])
-    site = season.sites.get(key="mountain:gate")
-    site.owner = member_personal.faction
-    site.save(update_fields=["owner"])
-    command(member_personal, "dispatch", army_payload(guests_personal, key=site.key, mode="garrison"))
-    assert captured[-1] == pytest.approx(MARCH_ORDER_TIME_MULTIPLIER)
-
-    # 2) 联军集结（rally is not None）：排除个人行军令，乘数保持 1.0
-    member_rally, guests_rally = player()
-    activate_march_order(member_rally.manor, now=clock[0])
-    site.owner = ""
-    site.save(update_fields=["owner"])
-    command(
-        member_rally,
-        "rally_create",
-        {**army_payload(guests_rally, key=site.key), "rally_target_members": 2},
-    )
-    assert captured[-1] == pytest.approx(1.0)

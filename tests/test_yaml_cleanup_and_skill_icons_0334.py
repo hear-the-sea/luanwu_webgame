@@ -232,7 +232,7 @@ def test_cleaned_yaml_invariants_across_repo():
     assert "min_increment_ratio" not in auction.get("settings", {})
     assert "default_min_increment" not in auction.get("settings", {})
 
-    # 竞技场、帮会与赛季
+    # 竞技场与帮会
     assert "anchor_date" not in (_load_yaml("arena_ladder.yaml").get("season") or {})
     assert "auto_start_scan_seconds" not in (_load_yaml("arena_coop_rules.yaml").get("runtime") or {})
     assert "exchange_costs" not in (_load_yaml("guild_rules.yaml").get("warehouse") or {})
@@ -245,11 +245,3 @@ def test_cleaned_yaml_invariants_across_repo():
         assert boss.get("hp_scale") != 1.0, boss["key"]
         assert boss.get("troops") != {}, boss["key"]
         assert boss.get("technology") != {}, boss["key"]
-
-    season_rules = _load_yaml("season_rules.yaml")
-    for legacy_key in ("max_guests", "daily_actions", "weekly_pve_cap", "weekly_pvp_cap", "pvp_daily_same_opponent"):
-        assert legacy_key not in season_rules
-
-    coalition = _load_yaml("season_campaign.yaml")["coalition"]
-    assert "reinforcement_interval_seconds" not in coalition
-    assert "reinforcement_per_tick" not in coalition

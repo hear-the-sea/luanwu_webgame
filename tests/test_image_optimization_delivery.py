@@ -112,7 +112,7 @@ def test_webp_image_field_url_automatically_serves_existing_webp_for_legacy_png(
     assert item.image.url.endswith("/items/old_relic.webp")
 
 
-def test_prepare_webp_images_resizes_when_max_size_given_and_preserves_season_assets(tmp_path: Path):
+def test_prepare_webp_images_resizes_when_max_size_given(tmp_path: Path):
     media_root = tmp_path / "media"
     (media_root / "items").mkdir(parents=True)
     oversized = media_root / "items" / "huge.png"
@@ -121,8 +121,6 @@ def test_prepare_webp_images_resizes_when_max_size_given_and_preserves_season_as
     assert resolve_auto_max_size(media_root, oversized) == (200, 200)
 
     static_root = tmp_path / "staticfiles"
-    assert resolve_auto_max_size(static_root, static_root / "season-assets/river/town.png") is None
-    assert resolve_auto_max_size(static_root, static_root / "season-troops/shixuetieqi.png") is None
     assert resolve_auto_max_size(static_root, static_root / "images/buildings/test.png") == (960, 960)
     assert resolve_auto_max_size(static_root, static_root / "images/works/test.png") == (440, 440)
 

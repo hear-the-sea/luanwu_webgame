@@ -320,22 +320,6 @@ def resolve_report_runtime_context(
     cache_map = preloaded or {}
     battle_type = str(getattr(report, "battle_type", "") or "").strip()
 
-    if battle_type == "season":
-        # 赛季流水保留参战身份，门客叛逃、归队或队伍后续换战报不改变历史视角。
-        if report.manor_id == manor_id:
-            return {"player_side": "attacker", "raid_run": None}
-        from gameplay.models import SeasonAction
-
-        action_results = list(
-            SeasonAction.objects.filter(report=report, member__manor_id=manor_id).values_list("result", flat=True)
-        )
-        for result in action_results:
-            combat_side = result.get("combat_side") if isinstance(result, dict) else None
-            if combat_side in ("attacker", "defender"):
-                return {"player_side": combat_side, "raid_run": None}
-        if action_results:
-            return {"player_side": "defender", "raid_run": None}
-
     if battle_type in {"arena_trial", "guild_boss"}:
         return {"player_side": "attacker", "raid_run": None}
 

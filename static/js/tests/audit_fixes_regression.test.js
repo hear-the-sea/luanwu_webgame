@@ -295,71 +295,6 @@ test("dialog.js resolves pending close promise and clears drag class when replac
   assert.equal(await thirdPromise, true);
 });
 
-test("landing-page.js does not start season polling interval when no season rows exist", () => {
-  const scriptPath = path.resolve(__dirname, "..", "landing-page.js");
-  const scriptSource = fs.readFileSync(scriptPath, "utf8");
-  const listeners = new Map();
-  let intervalStarts = 0;
-  let intervalClears = 0;
-  let hasSeasonRows = false;
-
-  const context = {
-    document: {
-      visibilityState: "visible",
-      cookie: "",
-      activeElement: null,
-      querySelector: () => null,
-      querySelectorAll: (selector) => {
-        if (selector === "[data-season-home-event]" && hasSeasonRows) {
-          return [{ dataset: { seasonDeadline: "2999-01-01T00:00:00Z", seasonHomeEvent: "1" } }];
-        }
-        return [];
-      },
-      addEventListener(type, fn) {
-        listeners.set(type, fn);
-      },
-    },
-    window: {
-      innerWidth: 1200,
-      localStorage: { getItem: () => null },
-      location: { href: "https://luanwu.top/trade/" },
-      setInterval: () => {
-        intervalStarts += 1;
-        return intervalStarts;
-      },
-      clearInterval: () => {
-        intervalClears += 1;
-      },
-      setTimeout: () => 1,
-      clearTimeout: () => {},
-    },
-    console,
-    AbortController,
-    Date,
-    DOMParser: class {
-      parseFromString() {
-        return { querySelector: () => null };
-      }
-    },
-    fetch: async () => ({ ok: true, redirected: false, text: async () => "" }),
-  };
-  vm.createContext(context);
-  vm.runInContext(scriptSource, context, { filename: scriptPath });
-  assert.equal(intervalStarts, 0);
-
-  // Partial nav to a page with season rows starts one interval; navigating away clears it and does not restart
-  hasSeasonRows = true;
-  listeners.get("partial-nav:loaded")();
-  assert.equal(intervalStarts, 1);
-
-  listeners.get("partial-nav:started")();
-  assert.equal(intervalClears, 1);
-
-  hasSeasonRows = false;
-  listeners.get("partial-nav:loaded")();
-  assert.equal(intervalStarts, 1);
-});
-
 test("dialog.js preempted confirm resolves null and ignores drag during closing fadeout", async () => {
   const scriptPath = path.resolve(__dirname, "..", "dialog.js");
   const scriptSource = fs.readFileSync(scriptPath, "utf8");
@@ -572,7 +507,7 @@ test("nav_partial.js does not dispatch partial-nav:started on HTTP 429", async (
       AbortController,
       fetch: true,
       DOMParser: true,
-      location: { href: "https://luanwu.top/manor/season/", origin: "https://luanwu.top" },
+      location: { href: "https://luanwu.top/manor/map/", origin: "https://luanwu.top" },
       history: { pushState() {} },
       addEventListener() {},
       gameDialog: { alert(msg) { alerts.push(msg); } },
