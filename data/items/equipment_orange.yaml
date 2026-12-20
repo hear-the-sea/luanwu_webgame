@@ -876,17 +876,23 @@ items:
     effect_payload:
       troop_stat_bonus:
         dao:
-          attack_pct: 0.005
+          attack_pct: 0.015
+          hp_pct: 0.005
         qiang:
-          attack_pct: 0.005
+          attack_pct: 0.015
+          hp_pct: 0.005
         jian:
-          attack_pct: 0.005
+          attack_pct: 0.015
+          hp_pct: 0.005
         quan:
-          attack_pct: 0.005
+          attack_pct: 0.015
+          hp_pct: 0.005
         gong:
-          attack_pct: 0.005
+          attack_pct: 0.015
+          hp_pct: 0.005
         scout:
-          attack_pct: 0.005
+          attack_pct: 0.015
+          hp_pct: 0.005
       required_level: 65
       hp: 400
       defense: 10
@@ -908,7 +914,8 @@ items:
     effect_payload:
       troop_stat_bonus:
         gong:
-          attack_pct: 0.015
+          attack_pct: 0.04
+          hp_pct: 0.005
       required_level: 75
       hp: 400
       defense: 10
@@ -935,29 +942,29 @@ items:
       luck: 18
       troop_stat_bonus:
         dao:
-          attack_pct: 0.005
-          defense_pct: 0.005
-          hp_pct: 0.005
+          attack_pct: 0.015
+          defense_pct: 0.02
+          hp_pct: 0.015
         qiang:
-          attack_pct: 0.005
-          defense_pct: 0.005
-          hp_pct: 0.005
+          attack_pct: 0.015
+          defense_pct: 0.02
+          hp_pct: 0.015
         jian:
-          attack_pct: 0.005
-          defense_pct: 0.005
-          hp_pct: 0.005
+          attack_pct: 0.015
+          defense_pct: 0.02
+          hp_pct: 0.015
         quan:
-          attack_pct: 0.005
-          defense_pct: 0.005
-          hp_pct: 0.005
+          attack_pct: 0.015
+          defense_pct: 0.02
+          hp_pct: 0.015
         gong:
-          attack_pct: 0.005
-          defense_pct: 0.005
-          hp_pct: 0.005
+          attack_pct: 0.015
+          defense_pct: 0.02
+          hp_pct: 0.015
         scout:
-          attack_pct: 0.005
-          defense_pct: 0.005
-          hp_pct: 0.005
+          attack_pct: 0.015
+          defense_pct: 0.02
+          hp_pct: 0.015
       required_level: 80
 
   - key: equip_qiongqi
@@ -978,7 +985,7 @@ items:
       agility: 13
       troop_stat_bonus:
         dao:
-          attack_pct: 0.015
+          attack_pct: 0.045
       required_level: 70
 
   - key: equip_baxia
@@ -1001,8 +1008,9 @@ items:
       luck: 14
       troop_stat_bonus:
         qiang:
-          attack_pct: 0.005
-          defense_pct: 0.01
+          attack_pct: 0.015
+          defense_pct: 0.04
+          hp_pct: 0.02
       required_level: 70
 
   - key: equip_baize
@@ -1024,8 +1032,9 @@ items:
       luck: 10
       troop_stat_bonus:
         jian:
-          attack_pct: 0.01
-          defense_pct: 0.005
+          attack_pct: 0.03
+          defense_pct: 0.02
+          hp_pct: 0.01
       required_level: 75
 
   - key: equip_zhuyan
@@ -1047,7 +1056,9 @@ items:
       luck: 14
       troop_stat_bonus:
         quan:
-          defense_pct: 0.01
+          attack_pct: 0.01
+          defense_pct: 0.04
+          hp_pct: 0.02
       required_level: 80
 
   - key: equip_shandianqiulongju

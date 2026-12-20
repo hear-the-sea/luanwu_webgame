@@ -84,7 +84,24 @@ def test_new_mythic_devices_yaml_assets_budgets_and_troop_balance_contracts() ->
         assert equip["price"] == price
         assert equip["storage_space"] == space
         assert equip["image"] == f"{equip_key}.png"
-        assert equip["effect_payload"] == migration_0385.EQUIPMENT_PAYLOADS[equip_key]
+        # 基础四维/等级沿用 0385 基准，troop_stat_bonus 已在 0393 按兵种特点与防御折价补偿逐件调优。
+        expected_bonuses_0393 = {
+            "equip_jiguanquan": {"dao": {"attack_pct": 0.008}},
+            "equip_mujiaxi": {"qiang": {"hp_pct": 0.005, "defense_pct": 0.015}},
+            "equip_zhinanche": {tc: {"defense_pct": 0.015, "hp_pct": 0.005} for tc in migration_0385.ALL_TROOP_CLASSES},
+            "equip_tiebitanglang": {"jian": {"hp_pct": 0.015}},
+            "equip_yazi": {"dao": {"attack_pct": 0.02, "defense_pct": 0.01, "hp_pct": 0.008}},
+            "equip_bifang": {"gong": {"attack_pct": 0.02, "hp_pct": 0.01}},
+            "equip_qiongqi": {"dao": {"attack_pct": 0.045}},
+            "equip_baxia": {"qiang": {"attack_pct": 0.015, "defense_pct": 0.04, "hp_pct": 0.02}},
+            "equip_baize": {"jian": {"attack_pct": 0.03, "defense_pct": 0.02, "hp_pct": 0.01}},
+            "equip_zhuyan": {"quan": {"attack_pct": 0.01, "defense_pct": 0.04, "hp_pct": 0.02}},
+        }
+        expected_payload = {
+            **migration_0385.EQUIPMENT_PAYLOADS[equip_key],
+            "troop_stat_bonus": expected_bonuses_0393[equip_key],
+        }
+        assert equip["effect_payload"] == expected_payload
         assert equip["effect_payload"]["required_level"] == req_lv
 
         score = item_power(equip["effect_payload"], archetype="neutral", stage=None)
@@ -125,20 +142,49 @@ def test_new_mythic_devices_yaml_assets_budgets_and_troop_balance_contracts() ->
         assert ehp <= 910, (orange_key, ehp)
         assert int(payload.get("luck", 0)) <= 16, orange_key
 
-    # 3. 扩充后 28 件器械在五大战斗兵种上的理论满配光环拉平（三项总和 46.25% ~ 48.75%，极差 <= 2.5%）
+    # 3. 28 件器械在五大战斗兵种上的理论满配光环均衡校验（按真实满科技 1000 兵力 TvT 减伤公式评估，极差 <= 5%）
+    import math
+
+    from battle.combat_math import TROOP_DEFENSE_SQRT_DIVISOR
+    from battle.simulation.constants import DEFAULT_DEFENSE_CONSTANT, HARDCAP
+    from battle.simulation.damage_calculation import _apply_softcap
+
+    troops_by_key = {row["key"]: row for row in _load_yaml("troop_templates.yaml")["troops"]}
+    top_troop_specs = {
+        "dao": ("dao_sheng", 1.0, 1.0, 1.0),
+        "qiang": ("qiang_wang", 1.0, 1.0, 1.0),
+        "jian": ("jian_sheng", 1.0, 1.0, 1.0),
+        "quan": ("quan_sheng", 1.5, 1.0, 1.5),
+        "gong": ("arrow_god", 1.0, 1.0, 1.0),
+    }
     all_devices = [row for row in items.values() if row.get("effect_type") == "equip_device"]
     assert len(all_devices) == 28
-    totals_by_class: dict[str, float] = {}
-    for tc in ("dao", "qiang", "jian", "quan", "gong"):
+    eff_totals_by_class: dict[str, float] = {}
+    for tc, (troop_key, atk_tech, def_tech, hp_tech) in top_troop_specs.items():
         stat_totals: dict[str, float] = defaultdict(float)
         for dev in all_devices:
             tsb = (dev["effect_payload"].get("troop_stat_bonus") or {}).get(tc) or {}
             for st in ("attack_pct", "defense_pct", "hp_pct"):
                 stat_totals[st] += float(tsb.get(st, 0.0)) * MAX_EFFECTIVE_COPIES_PER_TEMPLATE
-        totals_by_class[tc] = round(sum(stat_totals.values()), 6)
-        assert stat_totals["attack_pct"] <= 0.2625 + 1e-9, (tc, stat_totals)
-    assert max(totals_by_class.values()) - min(totals_by_class.values()) <= 0.025 + 1e-9, totals_by_class
-    assert all(0.4625 - 1e-9 <= val <= 0.4875 + 1e-9 for val in totals_by_class.values()), totals_by_class
+        troop = troops_by_key[troop_key]
+        base_def = troop["base_defense"] * (1.0 + def_tech)
+
+        def _tvt_power(atk_pct: float, def_pct: float, hp_pct: float, _troop=troop, _base_def=base_def) -> float:
+            atk = _troop["base_attack"] * (1.0 + atk_tech) * (1.0 + atk_pct)
+            hp = _troop["base_hp"] * (1.0 + hp_tech) * (1.0 + hp_pct)
+            eff_def = _base_def * (1.0 + def_pct) * max(1.0, math.sqrt(1000) / TROOP_DEFENSE_SQRT_DIVISOR)
+            dr = min(HARDCAP, _apply_softcap(eff_def / (eff_def + DEFAULT_DEFENSE_CONSTANT)))
+            return atk * hp / (1.0 - dr)
+
+        eff_totals_by_class[tc] = round(
+            _tvt_power(stat_totals["attack_pct"], stat_totals["defense_pct"], stat_totals["hp_pct"])
+            / _tvt_power(0.0, 0.0, 0.0),
+            6,
+        )
+        assert stat_totals["attack_pct"] <= 0.60 + 1e-9, (tc, stat_totals)
+    assert (
+        max(eff_totals_by_class.values()) / min(eff_totals_by_class.values()) - 1.0 <= 0.05 + 1e-9
+    ), eff_totals_by_class
 
     # 4. 个人任务宝箱投放契约
     assert_random_group_contract(
@@ -275,12 +321,29 @@ def test_migration_0385_idempotent_forge_luanwu_and_battle_aura_integration(
             assert img.format == "WEBP"
             img.verify()
 
+    expected_bonuses_0393 = {
+        "equip_jiguanquan": {"dao": {"attack_pct": 0.008}},
+        "equip_mujiaxi": {"qiang": {"hp_pct": 0.005, "defense_pct": 0.015}},
+        "equip_zhinanche": {tc: {"defense_pct": 0.015, "hp_pct": 0.005} for tc in migration_0385.ALL_TROOP_CLASSES},
+        "equip_tiebitanglang": {"jian": {"hp_pct": 0.015}},
+        "equip_yazi": {"dao": {"attack_pct": 0.02, "defense_pct": 0.01, "hp_pct": 0.008}},
+        "equip_bifang": {"gong": {"attack_pct": 0.02, "hp_pct": 0.01}},
+        "equip_qiongqi": {"dao": {"attack_pct": 0.045}},
+        "equip_baxia": {"qiang": {"attack_pct": 0.015, "defense_pct": 0.04, "hp_pct": 0.02}},
+        "equip_baize": {"jian": {"attack_pct": 0.03, "defense_pct": 0.02, "hp_pct": 0.01}},
+        "equip_zhuyan": {"quan": {"attack_pct": 0.01, "defense_pct": 0.04, "hp_pct": 0.02}},
+    }
     for equip_key in migration_0385.NEW_EQUIPMENT_KEYS:
         item_tpl = ItemTemplate.objects.get(key=equip_key)
-        assert item_tpl.effect_payload == migration_0385.EQUIPMENT_PAYLOADS[equip_key]
+        expected_base = migration_0385.EQUIPMENT_PAYLOADS[equip_key]
+        expected_payload = {
+            **expected_base,
+            "troop_stat_bonus": expected_bonuses_0393[equip_key],
+        }
+        assert item_tpl.effect_payload == expected_payload
         gear_tpl = GearTemplate.objects.get(key=equip_key)
         assert gear_tpl.slot == GearSlot.DEVICE
-        assert gear_tpl.required_level == migration_0385.EQUIPMENT_PAYLOADS[equip_key]["required_level"]
+        assert gear_tpl.required_level == expected_base["required_level"]
 
     for chest_key in migration_0385.UPDATED_CHEST_KEYS:
         chest = ItemTemplate.objects.get(key=chest_key)
@@ -370,11 +433,15 @@ def test_migration_0385_idempotent_forge_luanwu_and_battle_aura_integration(
         GearItem.objects.create(manor=manor, guest=g, template=qiongqi_gear)
 
     summary = build_troop_device_bonus_summary(guests)
-    # 6 名门客穿戴同款，严格封顶 5 份：指南车全军防 +2.5%，穷奇刀攻 +7.5%
-    assert summary.all_troop_bonuses == {"defense": {"flat": 0, "pct": 0.025}}
-    assert summary.bonuses["dao"]["attack"]["pct"] == pytest.approx(0.075)
+    # 6 名门客穿戴同款，严格封顶 5 份：指南车全军防 +7.5% / 全军血 +2.5%，穷奇刀攻 +22.5%
+    assert summary.all_troop_bonuses == {
+        "defense": {"flat": 0, "pct": 0.075},
+        "hp": {"flat": 0, "pct": 0.025},
+    }
+    assert summary.bonuses["dao"]["attack"]["pct"] == pytest.approx(0.225)
     for tc in ALLOWED_TROOP_CLASSES:
-        assert summary.bonuses[tc]["defense"]["pct"] == pytest.approx(0.025)
+        assert summary.bonuses[tc]["defense"]["pct"] == pytest.approx(0.075)
+        assert summary.bonuses[tc]["hp"]["pct"] == pytest.approx(0.025)
     by_key = {row["template_key"]: row for row in summary.devices}
     assert by_key["equip_zhinanche"]["equipped_count"] == 6
     assert by_key["equip_zhinanche"]["effective_count"] == 5

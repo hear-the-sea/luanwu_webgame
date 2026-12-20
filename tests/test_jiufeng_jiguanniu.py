@@ -52,7 +52,7 @@ def test_jiguanniu_equipment_blueprint_recipe_chest_and_guild_boxes_contracts() 
         "hp": 360,
         "defense": 11,
         "force": 16,
-        "troop_stat_bonus": {"dao": {"defense_pct": 0.01}},
+        "troop_stat_bonus": {"dao": {"attack_pct": 0.005, "defense_pct": 0.025, "hp_pct": 0.005}},
         "required_level": 35,
     }
     score = item_power(equip["effect_payload"], archetype="neutral", stage=None)
@@ -150,7 +150,10 @@ def test_migration_0370_syncs_jiguanniu_items_gear_chests_and_forge_idempotently
     assert equip_tpl.price == 6000
     assert equip_tpl.storage_space == 100
     assert equip_tpl.image.name.startswith("items/")
-    assert equip_tpl.effect_payload == migration.EQUIPMENT_PAYLOADS["equip_jiguanniu"]
+    assert equip_tpl.effect_payload == {
+        **migration.EQUIPMENT_PAYLOADS["equip_jiguanniu"],
+        "troop_stat_bonus": {"dao": {"attack_pct": 0.005, "defense_pct": 0.025, "hp_pct": 0.005}},
+    }
 
     bp_tpl = ItemTemplate.objects.get(key="blueprint_jiguanniu")
     assert bp_tpl.name == "机关牛图纸"

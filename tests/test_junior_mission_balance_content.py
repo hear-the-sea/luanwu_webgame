@@ -234,7 +234,7 @@ def test_jiguanxiong_is_purple_device_with_aligned_blueprint_recipe_guild_boxes_
     assert equip["price"] == 16000
     assert equip["storage_space"] == 150
     assert equip["effect_payload"] == {
-        "troop_stat_bonus": {"quan": {"attack_pct": 0.01}},
+        "troop_stat_bonus": {"quan": {"attack_pct": 0.015, "hp_pct": 0.01}},
         "required_level": 50,
         "hp": 390,
         "force": 26,
@@ -429,7 +429,7 @@ def test_migration_0351_syncs_jiguanxiong_purple_worn_guest_boxes_and_biwu_ticke
     equip_item = ItemTemplate.objects.get(key="equip_jiguanxiong")
     assert (equip_item.rarity, equip_item.price, equip_item.storage_space) == ("purple", 16000, 150)
     assert equip_item.effect_payload["required_level"] == 50
-    assert equip_item.effect_payload["troop_stat_bonus"] == {"quan": {"attack_pct": 0.01}}
+    assert equip_item.effect_payload["troop_stat_bonus"] == {"quan": {"attack_pct": 0.015, "hp_pct": 0.01}}
     assert equip_item.image.name == "items/keep_equip_jiguanxiong.webp"
 
     bp_item = ItemTemplate.objects.get(key="blueprint_jiguanxiong")

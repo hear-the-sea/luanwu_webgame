@@ -36,31 +36,31 @@ rewards:
           weight: 15
 
   - key: arena_bronze_gladiator_device
-    name: 青铜之角斗士
-    description: 兑换后获得1件绿色器械「青铜之角斗士」。
+    name: 青铜之角斗士图纸
+    description: 兑换后获得1张绿色器械图纸「青铜之角斗士图纸」（锻造技6级可合成）。
     cost_coins: 800
     weekly_limit: 2
     rewards:
       items:
-        equip_qingtongzhijiaodoushi: 1
+        blueprint_qingtongzhijiaodoushi: 1
 
   - key: arena_silver_gladiator_device
-    name: 白银之角斗士
-    description: 兑换后获得1件蓝色器械「白银之角斗士」。
+    name: 白银之角斗士图纸
+    description: 兑换后获得1张蓝色器械图纸「白银之角斗士图纸」（锻造技8级可合成）。
     cost_coins: 1200
     weekly_limit: 1
     rewards:
       items:
-        equip_baiyinzhijiaodoushi: 1
+        blueprint_baiyinzhijiaodoushi: 1
 
   - key: arena_gold_gladiator_device
-    name: 黄金之角斗士
-    description: 兑换后获得1件紫色器械「黄金之角斗士」。
+    name: 黄金之角斗士图纸
+    description: 兑换后获得1张紫色器械图纸「黄金之角斗士图纸」（锻造技10级可合成）。
     cost_coins: 2000
     weekly_limit: 1
     rewards:
       items:
-        equip_huangjinzhijiaodoushi: 1
+        blueprint_huangjinzhijiaodoushi: 1
 
   - key: blueprint_blue_exchange
     name: 随机蓝色装备图纸

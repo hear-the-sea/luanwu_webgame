@@ -480,6 +480,7 @@ recipes:
       fire_stone: 3
       earth_stone: 3
       experience_watermelon: 50
+      gold_bar: 2
 
   - blueprint_key: blueprint_jiguanxiong
     result_item_key: equip_jiguanxiong
@@ -499,6 +500,7 @@ recipes:
       earth_stone: 3
       fire_stone: 2
       experience_watermelon: 50
+      gold_bar: 2
 
   - blueprint_key: blueprint_muniuliuma
     result_item_key: equip_muniuliuma
@@ -517,6 +519,7 @@ recipes:
       earth_stone: 2
       water_stone: 2
       experience_watermelon: 50
+      gold_bar: 2
 
   - blueprint_key: blueprint_kuileiren
     result_item_key: equip_kuileiren
@@ -536,6 +539,7 @@ recipes:
       earth_stone: 2
       air_stone: 2
       experience_watermelon: 50
+      gold_bar: 2
 
   - blueprint_key: blueprint_xuanwujigui
     result_item_key: equip_xuanwujigui
@@ -554,6 +558,7 @@ recipes:
       water_stone: 3
       earth_stone: 3
       experience_watermelon: 50
+      gold_bar: 2
 
   - blueprint_key: blueprint_feiyuan
     result_item_key: equip_feiyuan
@@ -573,6 +578,7 @@ recipes:
       air_stone: 4
       water_stone: 3
       experience_watermelon: 60
+      gold_bar: 4
 
   - blueprint_key: blueprint_chixiaojifeng
     result_item_key: equip_chixiaojifeng
@@ -594,6 +600,7 @@ recipes:
       fire_stone: 5
       air_stone: 3
       experience_watermelon: 60
+      gold_bar: 4
 
   - blueprint_key: blueprint_mojiajiguanren
     result_item_key: equip_mojiajiguanren
@@ -616,6 +623,7 @@ recipes:
       fire_stone: 3
       water_stone: 3
       experience_watermelon: 60
+      gold_bar: 4
 
   - blueprint_key: blueprint_jiguanquan
     result_item_key: equip_jiguanquan
@@ -697,6 +705,7 @@ recipes:
       fire_stone: 3
       air_stone: 2
       experience_watermelon: 50
+      gold_bar: 2
 
   - blueprint_key: blueprint_bifang
     result_item_key: equip_bifang
@@ -715,6 +724,7 @@ recipes:
       air_stone: 3
       water_stone: 2
       experience_watermelon: 50
+      gold_bar: 2
 
   - blueprint_key: blueprint_qiongqi
     result_item_key: equip_qiongqi
@@ -736,6 +746,7 @@ recipes:
       fire_stone: 4
       air_stone: 4
       experience_watermelon: 60
+      gold_bar: 4
 
   - blueprint_key: blueprint_baxia
     result_item_key: equip_baxia
@@ -757,6 +768,7 @@ recipes:
       water_stone: 4
       earth_stone: 4
       experience_watermelon: 60
+      gold_bar: 4
 
   - blueprint_key: blueprint_baize
     result_item_key: equip_baize
@@ -778,6 +790,7 @@ recipes:
       air_stone: 5
       water_stone: 3
       experience_watermelon: 60
+      gold_bar: 4
 
   - blueprint_key: blueprint_zhuyan
     result_item_key: equip_zhuyan
@@ -799,6 +812,58 @@ recipes:
       earth_stone: 5
       fire_stone: 4
       experience_watermelon: 60
+      gold_bar: 4
+
+  - blueprint_key: blueprint_qingtongzhijiaodoushi
+    result_item_key: equip_qingtongzhijiaodoushi
+    required_forging: 6
+    quantity_out: 1
+    costs:
+      tong: 22
+      xi: 12
+      tie: 8
+      copper_essence: 4
+      tiemu: 5
+      heiyuanshi: 4
+      zaozi: 5
+      fire_stone: 1
+      experience_peach: 20
+
+  - blueprint_key: blueprint_baiyinzhijiaodoushi
+    result_item_key: equip_baiyinzhijiaodoushi
+    required_forging: 8
+    quantity_out: 1
+    costs:
+      tong: 42
+      xi: 28
+      tie: 22
+      copper_essence: 5
+      xuan_tie_essence: 3
+      tiemu: 7
+      heiyuanshi: 7
+      zaozi: 7
+      earth_stone: 1
+      air_stone: 1
+      experience_pineapple: 30
+
+  - blueprint_key: blueprint_huangjinzhijiaodoushi
+    result_item_key: equip_huangjinzhijiaodoushi
+    required_forging: 10
+    quantity_out: 1
+    costs:
+      tong: 64
+      xi: 42
+      tie: 34
+      xuan_tie_essence: 7
+      tiemu: 9
+      heiyuanshi: 10
+      jingangmei: 6
+      zaozi: 11
+      gaolu: 4
+      fire_stone: 3
+      earth_stone: 2
+      experience_watermelon: 50
+      gold_bar: 2
 
   - blueprint_key: blueprint_chiyoujia
     result_item_key: equip_chiyoujia

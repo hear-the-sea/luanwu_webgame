@@ -1,5 +1,5 @@
 # 装备锻造与机关图纸（锻造配方见 data/forge_blueprints.yaml）
-# 条目数：37（由 data/item_templates.yaml 索引自动聚合加载）
+# 条目数：51（由 data/item_templates.yaml 索引自动聚合加载）
 
 items:
   - key: blueprint_xiaoweitoukie
@@ -625,3 +625,42 @@ items:
     storage_space: 200
     is_usable: false
     image: blueprint_chiyoujia.png
+
+  - key: blueprint_qingtongzhijiaodoushi
+    name: 青铜之角斗士图纸
+    description: 竞技场秘传的青铜角斗士机关偶图谱，细标甲片咬合与护腕机簧。带去铁匠铺可照图拼装青铜之角斗士（每次消耗1张）。
+    effect_type: tool
+    category: blueprint_fragment
+    subcategory: forge_blueprint
+    rarity: green
+    tradeable: true
+    price: 1000
+    storage_space: 50
+    is_usable: false
+    image: blueprint_qingtongzhijiaodoushi.png
+
+  - key: blueprint_baiyinzhijiaodoushi
+    name: 白银之角斗士图纸
+    description: 竞技场名匠绘就的白银角斗士构造图，详载盾矛联动与精钢关节要诀。带去铁匠铺可照图铸造白银之角斗士（每次消耗1张）。
+    effect_type: tool
+    category: blueprint_fragment
+    subcategory: forge_blueprint
+    rarity: blue
+    tradeable: true
+    price: 2000
+    storage_space: 75
+    is_usable: false
+    image: blueprint_baiyinzhijiaodoushi.png
+
+  - key: blueprint_huangjinzhijiaodoushi
+    name: 黄金之角斗士图纸
+    description: 竞技场宗师封存的鎏金角斗士机枢秘卷，绘有耀日战盾与破敌短剑机括。带去铁匠铺可照图铸造黄金之角斗士（每次消耗1张）。
+    effect_type: tool
+    category: blueprint_fragment
+    subcategory: forge_blueprint
+    rarity: purple
+    tradeable: true
+    price: 6000
+    storage_space: 125
+    is_usable: false
+    image: blueprint_huangjinzhijiaodoushi.png

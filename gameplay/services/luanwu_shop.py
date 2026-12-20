@@ -22,6 +22,7 @@ from common.utils.random_utils import weighted_random_choice
 from core.exceptions import GameError, ItemNotFoundError
 from core.utils.yaml_loader import load_yaml_data
 from gameplay.models import InventoryItem, ItemTemplate, LuanwuShopDailyPurchase, Manor
+from gameplay.services.buildings.blueprint_catalog import ARENA_EXCLUSIVE_BLUEPRINT_KEYS
 from gameplay.services.buildings.forge import load_blueprint_catalog
 from gameplay.services.inventory.core import (
     add_items_to_inventory_locked,
@@ -246,7 +247,10 @@ def _get_device_blueprint_buckets() -> dict[str, list[str]]:
         keys = sorted(
             blueprint_key
             for blueprint_key, entry in catalog.items()
-            if blueprint_key in blueprint_keys and entry.result_key in device_result_keys and entry.rarity == rarity
+            if blueprint_key in blueprint_keys
+            and blueprint_key not in ARENA_EXCLUSIVE_BLUEPRINT_KEYS
+            and entry.result_key in device_result_keys
+            and entry.rarity == rarity
         )
         if keys:
             buckets[rarity] = keys

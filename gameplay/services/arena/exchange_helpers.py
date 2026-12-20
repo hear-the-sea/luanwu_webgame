@@ -15,6 +15,7 @@ from core.utils.infrastructure import (
     combine_infrastructure_exceptions,
 )
 from gameplay.models import ArenaExchangeRecord, Manor, Message
+from gameplay.services.buildings.blueprint_catalog import ARENA_EXCLUSIVE_BLUEPRINT_KEYS
 from gameplay.services.buildings.forge import load_blueprint_catalog
 from gameplay.services.equipment_affixes import roll_equipment_reward_items_locked
 from gameplay.services.inventory.core import add_item_to_inventory_locked
@@ -90,7 +91,11 @@ def resolve_random_blueprint_grants(
     if pool is None:
         return {}
 
-    blueprint_keys = sorted(entry.key for entry in load_blueprint_catalog().values() if entry.rarity == pool.rarity)
+    blueprint_keys = sorted(
+        entry.key
+        for entry in load_blueprint_catalog().values()
+        if entry.rarity == pool.rarity and entry.key not in ARENA_EXCLUSIVE_BLUEPRINT_KEYS
+    )
     if not blueprint_keys:
         raise ArenaExchangeError("图纸兑换配置无效")
     options = tuple(ArenaRandomItemOption(item_key=key, weight=1, amount=1) for key in blueprint_keys)

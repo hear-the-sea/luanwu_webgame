@@ -7,6 +7,8 @@ from django.db import transaction
 from core.exceptions import ForgeOperationError
 from gameplay.models import InventoryItem, ItemTemplate
 from gameplay.models import Manor as ManorModel
+from trade.services.auction.constants import GOLD_BAR_ITEM_KEY
+from trade.services.auction.gold_bars import get_frozen_gold_bars, get_frozen_gold_bars_locked
 
 from .. import technology as technology_service
 from ..equipment_affixes import (
@@ -188,6 +190,10 @@ def get_blueprint_synthesis_options(
     material_inventory = _group_blueprint_material_inventory(inventory_items, template_map, aliases)
     for key in material_keys:
         quantities[key] = sum(item.quantity for item in material_inventory.get(key, []))
+    if GOLD_BAR_ITEM_KEY in material_keys:
+        total_gold_bars = quantities.get(GOLD_BAR_ITEM_KEY, 0)
+        if total_gold_bars > 0:
+            quantities[GOLD_BAR_ITEM_KEY] = max(0, total_gold_bars - get_frozen_gold_bars(manor))
     bound_quantities = {item.template.key: item.bound_quantity for item in inventory_items}
     forging_level = technology_service.get_player_technology_level(manor, "forging")
 
@@ -264,9 +270,20 @@ def synthesize_equipment_with_blueprint(
         consumption_plan: dict[str, list[tuple[InventoryItem, int]]] = {}
 
         # 精确指定的材料先预留，避免同一词缀库存被两个材料要求重复计算。
+        frozen_gold_bars = get_frozen_gold_bars_locked(locked_manor) if GOLD_BAR_ITEM_KEY in consume_requirements else 0
         base_material_keys = {base for base, _ in aliases.values()}
         for need_key in sorted(consume_requirements, key=lambda key: key in base_material_keys):
             needed = consume_requirements[need_key]
+            if need_key == GOLD_BAR_ITEM_KEY:
+                have_total = sum(remaining[item.pk] for item in material_inventory.get(need_key, []))
+                available_gold = max(0, have_total - frozen_gold_bars)
+                if available_gold < needed:
+                    if frozen_gold_bars > 0:
+                        raise ForgeOperationError(
+                            f"可用金条不足，需要 {needed} 根"
+                            f"（当前可用 {available_gold} 根，{frozen_gold_bars} 根正被拍卖冻结）"
+                        )
+                    raise ForgeOperationError(f"金条不足，需要 {needed} 根（当前 {available_gold} 根）")
             plan = []
             for item in material_inventory.get(need_key, []):
                 used = min(needed, remaining[item.pk])
@@ -285,7 +302,14 @@ def synthesize_equipment_with_blueprint(
         # 再按每次合成的图纸用量分配绑定产物，避免绑定图纸被重复分配。
         bound_craft_count = 0
         for need_key, need_amount in consume_requirements.items():
-            bound_used = sum(consume_inventory_item_locked(item, amount) for item, amount in consumption_plan[need_key])
+            bound_used = sum(
+                consume_inventory_item_locked(
+                    item,
+                    amount,
+                    allow_frozen_gold_bars=(need_key == GOLD_BAR_ITEM_KEY),
+                )
+                for item, amount in consumption_plan[need_key]
+            )
             need_template = template_map.get(need_key)
             is_equipment = need_template and str(need_template.effect_type or "").startswith("equip_")
             if (need_key == blueprint_key) or (need_key.startswith("blueprint_")) or is_equipment:

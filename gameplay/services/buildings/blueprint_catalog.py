@@ -7,6 +7,15 @@ from gameplay.models import ItemTemplate
 
 from .forge_blueprints import build_blueprint_recipe_index
 
+# 竞技场每周定点兑换专属图纸，不进入乱舞商城机关图纸宝箱与竞技场随机图纸池。
+ARENA_EXCLUSIVE_BLUEPRINT_KEYS: frozenset[str] = frozenset(
+    {
+        "blueprint_qingtongzhijiaodoushi",
+        "blueprint_baiyinzhijiaodoushi",
+        "blueprint_huangjinzhijiaodoushi",
+    }
+)
+
 
 @dataclass(frozen=True)
 class BlueprintCatalogEntry:

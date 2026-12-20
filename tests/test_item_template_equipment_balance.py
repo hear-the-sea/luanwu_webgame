@@ -72,39 +72,41 @@ MAX_ORANGE_NON_HP_ATTRIBUTE_SUM = 130
 ALL_DEVICE_TROOP_CLASSES = ("dao", "qiang", "jian", "quan", "gong", "scout")
 DEVICE_TROOP_BONUS_DESIGN = {
     "equip_taotieding": {
-        troop_class: {"attack_pct": 0.0025, "defense_pct": 0.0025, "hp_pct": 0.0025}
+        troop_class: {"attack_pct": 0.005, "defense_pct": 0.01, "hp_pct": 0.005}
         for troop_class in ALL_DEVICE_TROOP_CLASSES
     },
     "equip_xiaoxingjiguanshu": {troop_class: {"hp_pct": 0.005} for troop_class in ALL_DEVICE_TROOP_CLASSES},
     "equip_tongchanjiguan": {troop_class: {"attack_pct": 0.005} for troop_class in ALL_DEVICE_TROOP_CLASSES},
-    "equip_jixiemao": {"gong": {"hp_pct": 0.01}},
-    "equip_jiguanchuniao": {"gong": {"attack_pct": 0.01}},
-    "equip_kuileimuren": {"qiang": {"hp_pct": 0.01}},
-    "equip_qingji": {"jian": {"attack_pct": 0.01}},
-    "equip_jiguanniu": {"dao": {"defense_pct": 0.01}},
-    "equip_jiguanxiong": {"quan": {"attack_pct": 0.01}},
-    "equip_muniuliuma": {troop_class: {"hp_pct": 0.005} for troop_class in ALL_DEVICE_TROOP_CLASSES},
-    "equip_kuileiren": {"jian": {"attack_pct": 0.005, "defense_pct": 0.005, "hp_pct": 0.005}},
-    "equip_xuanwujigui": {"qiang": {"attack_pct": 0.005, "defense_pct": 0.005, "hp_pct": 0.005}},
-    "equip_feiyuan": {troop_class: {"attack_pct": 0.005} for troop_class in ALL_DEVICE_TROOP_CLASSES},
-    "equip_chixiaojifeng": {"gong": {"attack_pct": 0.015}},
+    "equip_jixiemao": {"gong": {"hp_pct": 0.015}},
+    "equip_jiguanchuniao": {"gong": {"attack_pct": 0.015}},
+    "equip_kuileimuren": {"qiang": {"hp_pct": 0.015, "defense_pct": 0.01}},
+    "equip_qingji": {"jian": {"attack_pct": 0.015}},
+    "equip_jiguanniu": {"dao": {"attack_pct": 0.005, "defense_pct": 0.025, "hp_pct": 0.005}},
+    "equip_jiguanxiong": {"quan": {"attack_pct": 0.015, "hp_pct": 0.01}},
+    "equip_muniuliuma": {troop_class: {"hp_pct": 0.01} for troop_class in ALL_DEVICE_TROOP_CLASSES},
+    "equip_kuileiren": {"jian": {"attack_pct": 0.015, "defense_pct": 0.01, "hp_pct": 0.012}},
+    "equip_xuanwujigui": {"qiang": {"attack_pct": 0.005, "defense_pct": 0.025, "hp_pct": 0.018}},
+    "equip_feiyuan": {troop_class: {"attack_pct": 0.015, "hp_pct": 0.005} for troop_class in ALL_DEVICE_TROOP_CLASSES},
+    "equip_chixiaojifeng": {"gong": {"attack_pct": 0.04, "hp_pct": 0.005}},
     "equip_mojiajiguanren": {
-        troop_class: {"attack_pct": 0.005, "defense_pct": 0.005, "hp_pct": 0.005}
+        troop_class: {"attack_pct": 0.015, "defense_pct": 0.02, "hp_pct": 0.015}
         for troop_class in ALL_DEVICE_TROOP_CLASSES
     },
-    "equip_qingtongzhijiaodoushi": {"quan": {"attack_pct": 0.005}},
-    "equip_baiyinzhijiaodoushi": {"quan": {"attack_pct": 0.01}},
-    "equip_huangjinzhijiaodoushi": {"quan": {"attack_pct": 0.01, "defense_pct": 0.005}},
-    "equip_jiguanquan": {"dao": {"attack_pct": 0.005}},
-    "equip_mujiaxi": {"qiang": {"defense_pct": 0.005}},
-    "equip_zhinanche": {troop_class: {"defense_pct": 0.005} for troop_class in ALL_DEVICE_TROOP_CLASSES},
-    "equip_tiebitanglang": {"jian": {"hp_pct": 0.01}},
-    "equip_yazi": {"dao": {"attack_pct": 0.005, "defense_pct": 0.005, "hp_pct": 0.005}},
-    "equip_bifang": {"gong": {"attack_pct": 0.005, "defense_pct": 0.005, "hp_pct": 0.005}},
-    "equip_qiongqi": {"dao": {"attack_pct": 0.015}},
-    "equip_baxia": {"qiang": {"attack_pct": 0.005, "defense_pct": 0.01}},
-    "equip_baize": {"jian": {"attack_pct": 0.01, "defense_pct": 0.005}},
-    "equip_zhuyan": {"quan": {"defense_pct": 0.01}},
+    "equip_qingtongzhijiaodoushi": {"quan": {"attack_pct": 0.005, "defense_pct": 0.005}},
+    "equip_baiyinzhijiaodoushi": {"quan": {"attack_pct": 0.01, "defense_pct": 0.01}},
+    "equip_huangjinzhijiaodoushi": {"quan": {"attack_pct": 0.015, "defense_pct": 0.02, "hp_pct": 0.005}},
+    "equip_jiguanquan": {"dao": {"attack_pct": 0.008}},
+    "equip_mujiaxi": {"qiang": {"hp_pct": 0.005, "defense_pct": 0.015}},
+    "equip_zhinanche": {
+        troop_class: {"defense_pct": 0.015, "hp_pct": 0.005} for troop_class in ALL_DEVICE_TROOP_CLASSES
+    },
+    "equip_tiebitanglang": {"jian": {"hp_pct": 0.015}},
+    "equip_yazi": {"dao": {"attack_pct": 0.02, "defense_pct": 0.01, "hp_pct": 0.008}},
+    "equip_bifang": {"gong": {"attack_pct": 0.02, "hp_pct": 0.01}},
+    "equip_qiongqi": {"dao": {"attack_pct": 0.045}},
+    "equip_baxia": {"qiang": {"attack_pct": 0.015, "defense_pct": 0.04, "hp_pct": 0.02}},
+    "equip_baize": {"jian": {"attack_pct": 0.03, "defense_pct": 0.02, "hp_pct": 0.01}},
+    "equip_zhuyan": {"quan": {"attack_pct": 0.01, "defense_pct": 0.04, "hp_pct": 0.02}},
 }
 
 EQUIPMENT_STORAGE_BY_RARITY = {"black": 50, "green": 75, "blue": 100, "purple": 150, "orange": 200}
@@ -290,13 +292,7 @@ def test_device_troop_bonuses_match_approved_design_and_never_grant_agility():
         assert bonus_by_class is not None
         for stat_bonus in bonus_by_class.values():
             affected_stats = {key.removesuffix("_pct").removesuffix("_flat") for key in stat_bonus}
-            assert affected_stats in (
-                {"attack"},
-                {"defense"},
-                {"hp"},
-                {"attack", "defense"},
-                {"attack", "defense", "hp"},
-            )
+            assert affected_stats and affected_stats <= {"attack", "defense", "hp"}
             assert "agility" not in affected_stats
 
 
@@ -456,7 +452,7 @@ def test_work_chests_include_starter_equipment_rewards():
 def test_blueprint_material_costs_enforce_collection_gates():
     items = _load_item_templates()
     recipes = _load_forge_blueprints()
-    assert len(recipes) == 48
+    assert len(recipes) == 51
 
     orange_gaolu_costs = {
         "blueprint_feiyuan": 7,
@@ -489,7 +485,10 @@ def test_blueprint_material_costs_enforce_collection_gates():
         stone_costs = {key: int(costs[key]) for key in ELEMENT_STONE_KEYS if key in costs}
 
         assert len(material_costs) >= 2, blueprint_key
-        assert len(costs) <= MAX_RECIPE_COST_KINDS[rarity], blueprint_key
+        max_cost_kinds = MAX_RECIPE_COST_KINDS[rarity] + (
+            1 if kind == "device" and rarity in {"purple", "orange"} else 0
+        )
+        assert len(costs) <= max_cost_kinds, blueprint_key
         assert sum(material_costs.values()) >= MIN_FORGE_MATERIAL_TOTAL[(rarity, kind)], blueprint_key
         assert sum(stone_costs.values()) >= MIN_ELEMENT_STONE_TOTAL[rarity], blueprint_key
         assert "chunqiu_coin" not in costs, blueprint_key
@@ -508,9 +507,12 @@ def test_blueprint_material_costs_enforce_collection_gates():
         if kind == "device" and rarity in DEVICE_EXP_FRUIT_REQUIREMENTS:
             fruit_key, expected_fruit_qty = DEVICE_EXP_FRUIT_REQUIREMENTS[rarity]
             assert int(costs.get(fruit_key, 0)) == expected_fruit_qty, blueprint_key
+            expected_gold_bars = {"green": 0, "blue": 0, "purple": 2, "orange": 4}[rarity]
+            assert int(costs.get("gold_bar", 0)) == expected_gold_bars, blueprint_key
         else:
             for fruit_key, _qty in DEVICE_EXP_FRUIT_REQUIREMENTS.values():
                 assert fruit_key not in costs, blueprint_key
+            assert "gold_bar" not in costs, blueprint_key
 
     for bp_key in ("blueprint_xiaoxingjiguanshu", "blueprint_tongchanjiguan"):
         assert int(items[bp_key]["price"]) == 1000, bp_key

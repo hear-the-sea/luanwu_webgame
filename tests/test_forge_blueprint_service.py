@@ -341,3 +341,59 @@ def test_blueprint_missing_input_or_output_keeps_chinese_error_and_stock(
     stock.refresh_from_db()
     assert (stock.quantity, stock.bound_quantity) == (1, 1)
     assert not InventoryItem.objects.filter(manor=manor, template__key="internal_missing_result").exists()
+
+
+@pytest.mark.django_db
+def test_blueprint_synthesis_excludes_auction_frozen_gold_bars_and_keeps_bound_gold_unbound(
+    django_user_model, monkeypatch
+):
+    manor = ensure_manor(django_user_model.objects.create_user(username="forge_gold_bar_guard"))
+    PlayerTechnology.objects.create(manor=manor, tech_key="forging", level=10)
+    blueprint = _create_item_template("blueprint_gold_device", "金条机关图纸", "tool", "orange")
+    result = _create_item_template("equip_gold_device", "金条机关", "equip_device", "orange")
+    gold_bar = _create_item_template("gold_bar", "金条", "resource", "green")
+    InventoryItem.objects.create(manor=manor, template=blueprint, quantity=1, bound_quantity=0)
+    InventoryItem.objects.create(manor=manor, template=gold_bar, quantity=5, bound_quantity=4)
+
+    recipe_config = {
+        "recipes": [
+            {
+                "blueprint_key": blueprint.key,
+                "result_item_key": result.key,
+                "required_forging": 10,
+                "quantity_out": 1,
+                "costs": {"gold_bar": 4},
+            }
+        ]
+    }
+    monkeypatch.setattr(forge_service, "load_forge_blueprint_config", lambda: recipe_config)
+    monkeypatch.setattr(
+        forge_service, "_build_blueprint_recipe_index", lambda: {blueprint.key: recipe_config["recipes"][0]}
+    )
+
+    # 5 根金条中有 2 根被拍卖冻结，可用仅 3 根 < 所需 4 根：选项与合成都必须拦截。
+    monkeypatch.setattr("gameplay.services.buildings.forge_blueprints.get_frozen_gold_bars", lambda _manor: 2)
+    monkeypatch.setattr("gameplay.services.buildings.forge_blueprints.get_frozen_gold_bars_locked", lambda _manor: 2)
+
+    options = forge_service.get_blueprint_synthesis_options(manor)
+    assert len(options) == 1
+    assert options[0]["can_synthesize"] is False
+    assert options[0]["costs"][0]["current"] == 3
+    assert options[0]["costs"][0]["required"] == 4
+
+    with pytest.raises(ForgeOperationError, match="可用金条不足，需要 4 根（当前可用 3 根，2 根正被拍卖冻结）"):
+        forge_service.synthesize_equipment_with_blueprint(manor, blueprint.key, quantity=1)
+    assert get_item_quantity(manor, "gold_bar") == 5
+    assert get_item_quantity(manor, blueprint.key) == 1
+
+    # 解冻后可正常合成，且消耗绑定金条不会使非绑定图纸产物变绑定。
+    monkeypatch.setattr("gameplay.services.buildings.forge_blueprints.get_frozen_gold_bars", lambda _manor: 1)
+    monkeypatch.setattr("gameplay.services.buildings.forge_blueprints.get_frozen_gold_bars_locked", lambda _manor: 1)
+
+    crafted = forge_service.synthesize_equipment_with_blueprint(manor, blueprint.key, quantity=1)
+    assert crafted["quantity"] == 1
+    assert crafted["bound_quantity"] == 0
+    assert crafted["unbound_quantity"] == 1
+    assert get_item_quantity(manor, "gold_bar") == 1
+    crafted_row = InventoryItem.objects.get(manor=manor, template__key=result.key)
+    assert (crafted_row.quantity, crafted_row.bound_quantity) == (1, 0)

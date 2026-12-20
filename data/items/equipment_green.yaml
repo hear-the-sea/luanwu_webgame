@@ -1048,6 +1048,7 @@ items:
       troop_stat_bonus:
         quan:
           attack_pct: 0.005
+          defense_pct: 0.005
       required_level: 20
 
   - key: equip_jiguanquan
@@ -1068,7 +1069,7 @@ items:
       agility: 6
       troop_stat_bonus:
         dao:
-          attack_pct: 0.005
+          attack_pct: 0.008
       required_level: 12
 
   - key: equip_mujiaxi
@@ -1089,7 +1090,8 @@ items:
       agility: 4
       troop_stat_bonus:
         qiang:
-          defense_pct: 0.005
+          hp_pct: 0.005
+          defense_pct: 0.015
       required_level: 18
 
   - key: equip_dawanma

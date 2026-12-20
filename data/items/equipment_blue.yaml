@@ -1158,7 +1158,7 @@ items:
       force: 9
       troop_stat_bonus:
         gong:
-          hp_pct: 0.01
+          hp_pct: 0.015
       required_level: 30
 
   - key: equip_jiguanchuniao
@@ -1178,7 +1178,7 @@ items:
       agility: 14
       troop_stat_bonus:
         gong:
-          attack_pct: 0.01
+          attack_pct: 0.015
       required_level: 30
 
   - key: equip_kuileimuren
@@ -1199,7 +1199,8 @@ items:
       intellect: 17
       troop_stat_bonus:
         qiang:
-          hp_pct: 0.01
+          hp_pct: 0.015
+          defense_pct: 0.01
       required_level: 40
 
   - key: equip_qingji
@@ -1218,7 +1219,7 @@ items:
       luck: 12
       troop_stat_bonus:
         jian:
-          attack_pct: 0.01
+          attack_pct: 0.015
       required_level: 25
 
   - key: equip_jiguanniu
@@ -1238,7 +1239,9 @@ items:
       force: 16
       troop_stat_bonus:
         dao:
-          defense_pct: 0.01
+          attack_pct: 0.005
+          defense_pct: 0.025
+          hp_pct: 0.005
       required_level: 35
 
   - key: equip_baiyinzhijiaodoushi
@@ -1261,6 +1264,7 @@ items:
       troop_stat_bonus:
         quan:
           attack_pct: 0.01
+          defense_pct: 0.01
       required_level: 40
 
   - key: equip_zhinanche
@@ -1282,17 +1286,23 @@ items:
       luck: 8
       troop_stat_bonus:
         dao:
-          defense_pct: 0.005
+          defense_pct: 0.015
+          hp_pct: 0.005
         qiang:
-          defense_pct: 0.005
+          defense_pct: 0.015
+          hp_pct: 0.005
         jian:
-          defense_pct: 0.005
+          defense_pct: 0.015
+          hp_pct: 0.005
         quan:
-          defense_pct: 0.005
+          defense_pct: 0.015
+          hp_pct: 0.005
         gong:
-          defense_pct: 0.005
+          defense_pct: 0.015
+          hp_pct: 0.005
         scout:
-          defense_pct: 0.005
+          defense_pct: 0.015
+          hp_pct: 0.005
       required_level: 35
 
   - key: equip_tiebitanglang
@@ -1313,7 +1323,7 @@ items:
       agility: 12
       troop_stat_bonus:
         jian:
-          hp_pct: 0.01
+          hp_pct: 0.015
       required_level: 35
 
   - key: equip_feiyunzui
