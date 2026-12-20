@@ -78,9 +78,21 @@
                         {{ form.password2 }}
                         {{ form.password2.errors }}
                     </div>
+
+                    {% if risk_challenge %}
+                    <div class="tw-form-field tw-register-field-full">
+                        <label for="id_risk_challenge_answer">安全验证（{{ risk_challenge.prompt }}）</label>
+                        <input type="hidden" name="_risk_challenge_id" value="{{ risk_challenge.challenge_id }}">
+                        <input id="id_risk_challenge_answer" type="text" name="_risk_challenge_answer" class="input" inputmode="numeric" autocomplete="off" placeholder="请输入计算结果…" required>
+                    </div>
+                    {% elif risk_challenge_unavailable %}
+                    <div class="tw-form-errors tw-register-field-full" role="alert">
+                        安全验证服务暂时不可用，请稍后再试。
+                    </div>
+                    {% endif %}
                 </div>
 
-                <button type="submit" class="tw-btn-primary tw-register-submit">注册并验证邮箱</button>
+                <button type="submit" class="tw-btn-primary tw-register-submit"{% if risk_challenge_unavailable %} disabled aria-disabled="true"{% endif %}>{% if risk_challenge_unavailable %}安全验证暂不可用{% else %}注册并验证邮箱{% endif %}</button>
             </form>
         {% endif %}
         <p class="tw-register-alt">未收到验证邮件？<a href="{% url 'accounts:email_verification_recovery' %}">重新发送验证邮件</a></p>

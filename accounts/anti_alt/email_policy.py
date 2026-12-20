@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+import unicodedata
 
 from django.conf import settings
 
@@ -40,16 +41,24 @@ DEFAULT_DISPOSABLE_EMAIL_DOMAINS: frozenset[str] = frozenset(
         "10minutemail.com",
         "10minutemail.net",
         "10minutemail.org",
+        "1secmail.com",
+        "1secmail.net",
+        "1secmail.org",
         "20minutemail.com",
         "bccto.me",
         "burnermail.io",
         "chacuo.net",
+        "crazymailing.com",
+        "disposablemail.com",
         "dispostable.com",
+        "dropmail.email",
         "dropmail.me",
         "emailondeck.com",
+        "emlpro.com",
         "fakeinbox.com",
         "getairmail.com",
         "getnada.com",
+        "grr.la",
         "guerrillamail.biz",
         "guerrillamail.com",
         "guerrillamail.de",
@@ -58,12 +67,18 @@ DEFAULT_DISPOSABLE_EMAIL_DOMAINS: frozenset[str] = frozenset(
         "guerrillamail.org",
         "guerrillamailblock.com",
         "harakirimail.com",
+        "inboxbear.com",
         "inboxkitten.com",
         "linshiyouxiang.net",
+        "mail.gw",
+        "mail.tm",
         "mailcatch.com",
         "maildrop.cc",
         "mailinator.com",
+        "mailinator.net",
+        "mailinator.org",
         "mailnesia.com",
+        "mailpoof.com",
         "mailsac.com",
         "mailtemp.info",
         "mintemail.com",
@@ -71,15 +86,22 @@ DEFAULT_DISPOSABLE_EMAIL_DOMAINS: frozenset[str] = frozenset(
         "mohmal.com",
         "mytemp.email",
         "nada.email",
+        "pokemail.net",
         "sharklasers.com",
+        "snapmail.cc",
         "spam4.me",
         "spamgourmet.com",
+        "spamhereplease.com",
         "temp-mail.io",
         "temp-mail.org",
+        "temp-mail.ru",
         "tempail.com",
+        "tempail.net",
         "tempmail.com",
         "tempmail.dev",
+        "tempmail.id",
         "tempmail.net",
+        "tempmail.plus",
         "tempmailo.com",
         "tempr.email",
         "throwawaymail.com",
@@ -87,8 +109,10 @@ DEFAULT_DISPOSABLE_EMAIL_DOMAINS: frozenset[str] = frozenset(
         "tmpmail.org",
         "trashmail.com",
         "trashmail.de",
+        "trashmail.io",
         "trashmail.me",
         "trashmail.net",
+        "trashmail.org",
         "yopmail.com",
         "yopmail.fr",
         "yopmail.net",
@@ -96,22 +120,34 @@ DEFAULT_DISPOSABLE_EMAIL_DOMAINS: frozenset[str] = frozenset(
 )
 
 _TRAILING_SEQUENCE_RE = re.compile(r"[._\-]*\d+$")
+_MAX_CANONICAL_EMAIL_LENGTH = 254
+
+
+def _normalize_domain(domain: str) -> str:
+    cleaned = unicodedata.normalize("NFKC", domain or "").strip().lower().strip(".")
+    if not cleaned:
+        return ""
+    try:
+        return cleaned.encode("idna").decode("ascii").lower()
+    except UnicodeError:
+        return cleaned
 
 
 def canonicalize_email(email: str | None) -> str:
     """Normalize an email address to collapse provider-level alias tricks.
 
-    - Lowercases and trims whitespace.
+    - Applies NFKC normalization, lowercases, and IDNA-encodes international domains.
     - For Gmail / Googlemail, drops '+tag' suffixes and removes dots in the local part.
     - For other major providers supporting '+tag' subaddressing, drops '+tag'.
     """
-    normalized = str(email or "").strip().lower()
+    normalized = unicodedata.normalize("NFKC", str(email or "")).strip().lower()
     if not normalized or "@" not in normalized:
-        return normalized
+        return normalized if len(normalized) <= _MAX_CANONICAL_EMAIL_LENGTH else ""
 
-    local, _, domain = normalized.rpartition("@")
+    local, _, raw_domain = normalized.rpartition("@")
+    domain = _normalize_domain(raw_domain)
     if not local or not domain:
-        return normalized
+        return normalized if len(normalized) <= _MAX_CANONICAL_EMAIL_LENGTH else ""
 
     if domain in _GMAIL_DOMAINS:
         if "+" in local:
@@ -123,15 +159,18 @@ def canonicalize_email(email: str | None) -> str:
             local = local.split("+", 1)[0]
 
     if not local:
-        return normalized
-    return f"{local}@{domain}"
+        return normalized if len(normalized) <= _MAX_CANONICAL_EMAIL_LENGTH else ""
+    result = f"{local}@{domain}"
+    # Avoid silent truncation collisions or MySQL strict-mode DataError after IDNA punycode expansion.
+    return result if len(result) <= _MAX_CANONICAL_EMAIL_LENGTH else ""
 
 
 def _configured_disposable_domains() -> frozenset[str]:
     extra = getattr(settings, "ANTI_ALT_EXTRA_DISPOSABLE_EMAIL_DOMAINS", ())
     if not extra:
         return DEFAULT_DISPOSABLE_EMAIL_DOMAINS
-    extra_clean = {str(item).strip().lower().lstrip(".") for item in extra if str(item).strip()}
+    extra_clean = {_normalize_domain(str(item).lstrip(".")) for item in extra if str(item).strip()}
+    extra_clean.discard("")
     if not extra_clean:
         return DEFAULT_DISPOSABLE_EMAIL_DOMAINS
     return DEFAULT_DISPOSABLE_EMAIL_DOMAINS | extra_clean
@@ -139,11 +178,11 @@ def _configured_disposable_domains() -> frozenset[str]:
 
 def is_disposable_email_domain(email: str | None) -> bool:
     """Return True if the email's domain (or an ancestor domain) is a known throwaway provider."""
-    normalized = str(email or "").strip().lower()
+    normalized = unicodedata.normalize("NFKC", str(email or "")).strip().lower()
     if not normalized or "@" not in normalized:
         return False
 
-    domain = normalized.rpartition("@")[2].strip(".")
+    domain = _normalize_domain(normalized.rpartition("@")[2])
     if not domain:
         return False
 

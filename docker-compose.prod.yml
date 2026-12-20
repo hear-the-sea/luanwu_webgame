@@ -128,9 +128,15 @@ services:
         "${UVICORN_TIMEOUT_KEEP_ALIVE:-60}",
         "--timeout-graceful-shutdown",
         "${UVICORN_TIMEOUT_GRACEFUL_SHUTDOWN:-60}",
+        "--ws-max-size",
+        "65536",
         "--no-access-log",
       ]
     stop_grace_period: 70s
+    ulimits:
+      nofile:
+        soft: 65536
+        hard: 65536
     volumes:
       - ./runtime/media:/app/media
       - ./runtime/staticfiles:/app/staticfiles
@@ -323,7 +329,6 @@ services:
     ports:
       - "80:80"
       - "443:443"
-      - "443:443/udp"
     volumes:
       - ./docker/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
       - ./runtime/staticfiles:/srv/staticfiles:ro

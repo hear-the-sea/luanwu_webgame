@@ -10,6 +10,7 @@
         <p>请确认这是你本人发起的注册操作。确认后账号会被激活并自动登录游戏。</p>
         <form method="post" action="{% url 'accounts:verify_email' token=verification_token %}" class="tw-resend-form" data-login-form>
             {% csrf_token %}
+            <input type="hidden" name="_client_fp" value="">
             <button type="submit" class="tw-btn-primary tw-register-submit" data-login-submit data-submitting-text="验证中…">确认并验证邮箱</button>
         </form>
         <p class="tw-resend-help">如果这是邮件客户端的自动预览，请不要点击确认按钮。</p>

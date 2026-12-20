@@ -148,3 +148,11 @@ pvp:
     - gold_bar
     # 红宝石。
     - red_ruby
+  # 双帮滚动窗口内双向互打总次数上限；达到后禁止继续发起帮战（0 表示不限制）。
+  pair_window_seconds: 86400
+  pair_max_battles: 2
+  # 双方活跃成员近 N 天同源重合占比的较小值阈值（min(ratio_attacker, ratio_defender)，降低单人正常转会误伤）。
+  shared_member_lookback_days: 7
+  shared_member_overlap_ratio: 0.5
+  # 判定为高度同源重合或超配对上限时，银两与仓库物资掠夺保留倍率（0.0=禁止掠夺）。
+  shared_member_loot_multiplier: 0.0

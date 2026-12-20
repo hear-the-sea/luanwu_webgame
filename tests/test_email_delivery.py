@@ -10,7 +10,7 @@ from django.utils import timezone
 from accounts import email_delivery
 from accounts import tasks as account_tasks
 from accounts.email_delivery import create_email_verification_delivery, process_email_verification_delivery
-from accounts.email_providers import EMAIL_PROVIDER_BREVO, EMAIL_PROVIDER_RESEND
+from accounts.email_providers import EMAIL_PROVIDER_BREVO, EMAIL_PROVIDER_RESEND, is_email_provider_configured
 from accounts.email_quota import quota_month, reserve_email_send_slot
 from accounts.email_verification import EmailVerificationDeliveryError, send_email_verification_message
 from accounts.models import EmailVerificationDelivery
@@ -237,3 +237,40 @@ def test_stale_worker_cannot_overwrite_reclaimed_delivery(django_user_model):
     delivery.refresh_from_db()
     assert delivery.status == EmailVerificationDelivery.Status.SENT
     assert delivery.attempts == 2
+
+
+@pytest.mark.parametrize(
+    ("provider", "field", "value"),
+    [
+        (EMAIL_PROVIDER_RESEND, "EMAIL_RESEND_HOST", "replace-with-resend-host"),
+        (EMAIL_PROVIDER_RESEND, "EMAIL_RESEND_HOST_PASSWORD", "replace-with-resend-api-key"),
+        (EMAIL_PROVIDER_RESEND, "EMAIL_RESEND_HOST_USER", "your-login@example.com"),
+        (EMAIL_PROVIDER_RESEND, "EMAIL_RESEND_HOST_PASSWORD", "please-change-me"),
+        (EMAIL_PROVIDER_RESEND, "EMAIL_RESEND_HOST_PASSWORD", "change-me-smtp-key"),
+        (EMAIL_PROVIDER_BREVO, "EMAIL_BREVO_HOST_USER", "your-brevo-login@example.com"),
+        (EMAIL_PROVIDER_BREVO, "EMAIL_BREVO_HOST_PASSWORD", "replace-with-brevo-smtp-key"),
+    ],
+)
+def test_is_email_provider_configured_rejects_placeholders(provider: str, field: str, value: str):
+    settings_override = {
+        "EMAIL_BACKEND": "django.core.mail.backends.smtp.EmailBackend",
+        "EMAIL_RESEND_HOST": "smtp.resend.com",
+        "EMAIL_RESEND_HOST_USER": "resend",
+        "EMAIL_RESEND_HOST_PASSWORD": "real-smtp-password",
+        "EMAIL_BREVO_HOST": "smtp-relay.brevo.com",
+        "EMAIL_BREVO_HOST_USER": "sender@mail.luanwu.top",
+        "EMAIL_BREVO_HOST_PASSWORD": "real-brevo-password",
+    }
+    settings_override[field] = value
+    with override_settings(**settings_override):
+        assert is_email_provider_configured(provider) is False
+
+
+@override_settings(
+    EMAIL_BACKEND="django.core.mail.backends.smtp.EmailBackend",
+    EMAIL_RESEND_HOST="smtp.resend.com",
+    EMAIL_RESEND_HOST_USER="your-real-brand-sender",
+    EMAIL_RESEND_HOST_PASSWORD="Ab9!change-me77RandomChars!",
+)
+def test_is_email_provider_configured_accepts_valid_smtp_credentials():
+    assert is_email_provider_configured(EMAIL_PROVIDER_RESEND) is True

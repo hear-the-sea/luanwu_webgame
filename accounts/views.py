@@ -1,6 +1,10 @@
 from __future__ import annotations
 
+import hashlib
+import json
 import logging
+import uuid
+from datetime import timedelta
 from typing import cast
 from urllib.parse import urlsplit
 
@@ -11,19 +15,27 @@ from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.auth.views import LoginView as DjangoLoginView
 from django.core.cache import cache
 from django.db import DatabaseError, IntegrityError, transaction
-from django.http import JsonResponse
+from django.db.models import Q
+from django.http import HttpResponse, JsonResponse
+from django.middleware.csrf import get_token
 from django.shortcuts import redirect, render
-from django.urls import reverse_lazy
+from django.template.loader import render_to_string
+from django.urls import reverse, reverse_lazy
+from django.utils import timezone
 from django.utils.decorators import method_decorator
+from django.utils.html import format_html
 from django.views.decorators.cache import never_cache
 from django.views.decorators.debug import sensitive_post_parameters
 from django.views.generic import CreateView, TemplateView, View
 
 from core.config import SECURITY
+from core.utils.cache_lock import release_cache_key_if_owner
 from core.utils.rate_limit import rate_limit_redirect
 from gameplay.models import Manor
 from gameplay.services.manor.core import ManorNameConflictError
 
+from .anti_alt.appeals import submit_ban_appeal, verify_appeal_token
+from .anti_alt.challenge import ChallengeUnavailableError, issue_risk_challenge, verify_risk_challenge
 from .anti_alt.email_policy import canonicalize_email
 from .anti_alt.sanctions import format_ban_message
 from .anti_alt.telemetry import (
@@ -60,7 +72,7 @@ from .login_throttle import (
     get_login_client_ip,
     record_failed_attempt,
 )
-from .models import User, UserAccessEvent
+from .models import AccountBanAppeal, AccountSanction, User, UserAccessEvent, UserAccessSignal
 from .register_runtime import apply_registration_integrity_errors, prepare_signup_user, save_signup_user
 from .tasks import schedule_email_verification_delivery_after_commit
 
@@ -140,7 +152,31 @@ class LoginView(DjangoLoginView):
         if non_field_errors is not None:
             for error in non_field_errors.as_data():
                 if getattr(error, "code", None) == "account_banned":
-                    messages.error(self.request, str(error.message))
+                    appeal_token = getattr(form, "banned_appeal_token", "")
+                    sanction_id = getattr(form, "banned_sanction_id", None)
+                    if appeal_token:
+                        appeal_url = f"{reverse('accounts:appeal')}?token={appeal_token}"
+                        if sanction_id is not None:
+                            messages.error(
+                                self.request,
+                                format_html(
+                                    '{}（处罚单号 #{}）<a href="{}" class="underline">提交自助申诉</a>',
+                                    str(error.message),
+                                    int(sanction_id),
+                                    appeal_url,
+                                ),
+                            )
+                        else:
+                            messages.error(
+                                self.request,
+                                format_html(
+                                    '{} <a href="{}" class="underline">提交自助申诉</a>',
+                                    str(error.message),
+                                    appeal_url,
+                                ),
+                            )
+                    else:
+                        messages.error(self.request, str(error.message))
                     return super().form_invalid(form)
 
         # 登录失败，记录尝试次数（基于 IP + 用户名双重限制）
@@ -325,18 +361,139 @@ class RegisterView(CreateView):
     def _rate_limited_dispatch(self, request, *args, **kwargs):
         return super().dispatch(request, *args, **kwargs)
 
+    RISK_CHALLENGE_SESSION_KEY = "anti_alt_reg_challenge_required"
+    RISK_CHALLENGE_DID_CACHE_PREFIX = "anti_alt:reg_chal_did:"
+    RISK_CHALLENGE_DID_TTL_SECONDS = 600
+
+    def _risk_challenge_did_cache_key(self, device_token_hash: str) -> str:
+        return f"{self.RISK_CHALLENGE_DID_CACHE_PREFIX}{device_token_hash[:24]}" if device_token_hash else ""
+
+    def _ip_is_near_registration_limit(self, request) -> bool:
+        ip = _get_client_ip(request)
+        if not ip or ip == "unknown":
+            return False
+        ip_limit = max(1, int(getattr(settings, "REGISTRATION_IP_LIMIT", REGISTRATION_IP_LIMIT)))
+        threshold = max(1, ip_limit - 2)
+        cutoff = timezone.now() - timedelta(seconds=REGISTRATION_RATE_WINDOW)
+        try:
+            recent_count = UserAccessEvent.objects.filter(
+                event_type=UserAccessEvent.EventType.REGISTER,
+                ip_address=ip,
+                created_at__gte=cutoff,
+            ).count()
+            return recent_count >= threshold
+        except DatabaseError:
+            logger.warning("Failed to check recent registration count by IP", exc_info=True)
+            return False
+
+    def _should_require_risk_challenge(self, request) -> bool:
+        if not getattr(settings, "ANTI_ALT_RISK_CHALLENGE_ENABLED", False):
+            return False
+        device_token_hash, has_device_cookie = get_request_device_context(request)
+        if not has_device_cookie:
+            return True
+        if request.session.get(self.RISK_CHALLENGE_SESSION_KEY):
+            return True
+        did_key = self._risk_challenge_did_cache_key(device_token_hash)
+        if did_key:
+            try:
+                if cache.get(did_key):
+                    return True
+            except LOGIN_CACHE_INFRASTRUCTURE_EXCEPTIONS:
+                logger.warning("Failed to check pending risk challenge cache key; failing closed", exc_info=True)
+                return True
+        if device_has_reached_registration_limit(device_token_hash):
+            return True
+        if self._ip_is_near_registration_limit(request):
+            return True
+        # Seal GET / -> POST /accounts/register/ bypass using a fresh cookied wg_did with no signal history.
+        try:
+            if not UserAccessSignal.objects.filter(device_token_hash=device_token_hash).exists():
+                return True
+        except DatabaseError:
+            logger.warning("Failed to check device signal history for risk challenge", exc_info=True)
+            return True
+        return False
+
+    def _mark_risk_challenge_pending(self, request) -> None:
+        request.session[self.RISK_CHALLENGE_SESSION_KEY] = True
+        device_token_hash, has_device_cookie = get_request_device_context(request)
+        if not has_device_cookie:
+            did_key = self._risk_challenge_did_cache_key(device_token_hash)
+            if did_key:
+                try:
+                    cache.set(did_key, "1", timeout=self.RISK_CHALLENGE_DID_TTL_SECONDS)
+                except LOGIN_CACHE_INFRASTRUCTURE_EXCEPTIONS:
+                    pass
+
+    def _clear_risk_challenge_pending(self, request) -> None:
+        request.session.pop(self.RISK_CHALLENGE_SESSION_KEY, None)
+        device_token_hash, _has_device_cookie = get_request_device_context(request)
+        did_key = self._risk_challenge_did_cache_key(device_token_hash)
+        if did_key:
+            try:
+                cache.delete(did_key)
+            except LOGIN_CACHE_INFRASTRUCTURE_EXCEPTIONS:
+                pass
+
+    def _build_risk_challenge(self, request):
+        if not self._should_require_risk_challenge(request):
+            return None, False
+        try:
+            challenge = issue_risk_challenge("register")
+        except ChallengeUnavailableError:
+            logger.warning("Risk challenge issuance unavailable for register view", exc_info=True)
+            return None, True
+        self._mark_risk_challenge_pending(request)
+        return challenge, False
+
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         exhausted, quota_message = _resolve_email_quota_state(registration=True)
         context["registration_email_quota_exhausted"] = exhausted
         context["registration_email_quota_message"] = quota_message
+        if "risk_challenge" not in context and "risk_challenge_unavailable" not in context and not exhausted:
+            challenge, unavailable = self._build_risk_challenge(self.request)
+            if challenge is not None:
+                context["risk_challenge"] = challenge
+            if unavailable:
+                context["risk_challenge_unavailable"] = True
         return context
+
+    def get(self, request, *args, **kwargs):
+        response = super().get(request, *args, **kwargs)
+        context_data = getattr(response, "context_data", None)
+        if isinstance(context_data, dict) and context_data.get("risk_challenge_unavailable"):
+            response.status_code = 503
+        return response
+
+    def form_invalid(self, form, *, risk_challenge=None, risk_challenge_unavailable: bool = False):
+        extra = {}
+        if risk_challenge is not None:
+            extra["risk_challenge"] = risk_challenge
+        if risk_challenge_unavailable:
+            extra["risk_challenge_unavailable"] = True
+        context = self.get_context_data(form=form, **extra)
+        status = 503 if context.get("risk_challenge_unavailable") else 200
+        return self.render_to_response(context, status=status)
 
     def form_valid(self, form):
         exhausted, quota_message = _resolve_email_quota_state(registration=True)
         if exhausted:
             form.add_error(None, quota_message)
             return self.form_invalid(form)
+
+        if self._should_require_risk_challenge(self.request):
+            challenge_id = (self.request.POST.get("_risk_challenge_id") or "").strip()
+            challenge_answer = (self.request.POST.get("_risk_challenge_answer") or "").strip()
+            challenge_res = verify_risk_challenge(challenge_id, challenge_answer, "register")
+            if not challenge_res.ok:
+                probe_challenge, probe_unavailable = self._build_risk_challenge(self.request)
+                if probe_unavailable or challenge_res.reason == "cache_unavailable":
+                    return self.form_invalid(form, risk_challenge_unavailable=True)
+                form.add_error(None, "请先完成安全验证后再提交注册。")
+                return self.form_invalid(form, risk_challenge=probe_challenge)
+            self._clear_risk_challenge_pending(self.request)
 
         device_token_hash, has_device_cookie = get_request_device_context(self.request)
         fp_payload = parse_client_fp_payload(
@@ -359,9 +516,34 @@ class RegisterView(CreateView):
         user = prepare_signup_user(form=form)
         user.is_active = False
         user.email_verified = False
+        canonical_lock_key = ""
+        canonical_lock_token: str | None = None
+        canonical_lock_claimed = False
+        canonical_email_value = canonicalize_email(user.email)
+        if canonical_email_value:
+            canonical_digest = hashlib.sha256(canonical_email_value.encode("utf-8")).hexdigest()[:32]
+            canonical_lock_key = f"anti_alt:reg_canon_email:{canonical_digest}"
+            candidate_token = uuid.uuid4().hex
+            try:
+                canonical_lock_claimed = bool(cache.add(canonical_lock_key, candidate_token, timeout=15))
+                if not canonical_lock_claimed:
+                    form.add_error("email", "该邮箱正在处理中，请稍后重试")
+                    return self.form_invalid(form)
+                canonical_lock_token = candidate_token
+            except LOGIN_CACHE_INFRASTRUCTURE_EXCEPTIONS:
+                logger.warning("Failed to acquire canonical email lock; continuing with DB check", exc_info=True)
+                canonical_lock_claimed = False
+
         reservation: EmailSendReservation | None = None
         try:
             with transaction.atomic():
+                # Re-check canonical_email inside the signup transaction because MySQL 8
+                # cannot express a partial unique constraint excluding empty canonical_email values.
+                if canonical_email_value and (
+                    User.objects.filter(Q(email__iexact=user.email) | Q(canonical_email=canonical_email_value)).exists()
+                ):
+                    form.add_error("email", "该邮箱已注册")
+                    return self.form_invalid(form)
                 # The quota reservation, pending user, and durable outbox row
                 # commit together. No external network call occurs here.
                 reservation = reserve_email_send_slot(preferred_provider=EMAIL_PROVIDER_RESEND)
@@ -394,6 +576,14 @@ class RegisterView(CreateView):
             logger.error("Failed to create pending email-verified user", exc_info=True)
             form.add_error(None, "注册失败，请稍后重试。")
             return self.form_invalid(form)
+        finally:
+            if canonical_lock_claimed and canonical_lock_key:
+                release_cache_key_if_owner(
+                    canonical_lock_key,
+                    lock_token=canonical_lock_token,
+                    logger=logger,
+                    log_context="RegisterView canonical email lock",
+                )
         self.object = user
         self.request.session[EMAIL_VERIFICATION_RESEND_SESSION_KEY] = self.object.pk
         record_access_event(
@@ -736,11 +926,218 @@ class ProfileView(LoginRequiredMixin, TemplateView):
     template_name = "accounts/profile.html"
 
 
+APPEAL_IP_LIMIT = max(1, int(getattr(settings, "ANTI_ALT_APPEAL_IP_LIMIT", 10)))
+APPEAL_IP_WINDOW_SECONDS = max(60, int(getattr(settings, "ANTI_ALT_APPEAL_IP_WINDOW_SECONDS", 3600)))
+
+
+@method_decorator(never_cache, name="dispatch")
+class AppealView(View):
+    """Self-service ban appeal page authenticated solely by a short-lived signed token."""
+
+    template_name = "accounts/appeal.html"
+
+    def dispatch(self, request, *args, **kwargs):
+        response = super().dispatch(request, *args, **kwargs)
+        response["Referrer-Policy"] = "same-origin"
+        return response
+
+    def _resolve_token_context(self, token: str):
+        parsed = verify_appeal_token(token)
+        if parsed is None:
+            return None, None, "申诉链接无效或已过期，请重新尝试登录以获取最新申诉链接。"
+        user_id = parsed["user_id"]
+        if not isinstance(user_id, int):
+            return None, None, "申诉链接无效或已过期，请重新尝试登录以获取最新申诉链接。"
+        sanction_id = parsed["sanction_id"]
+        user = User.objects.filter(pk=user_id).first()
+        if user is None:
+            return None, None, "申诉链接无效或已过期，请重新尝试登录以获取最新申诉链接。"
+        active_ban_types = (
+            AccountSanction.ActionType.ALT_BAN,
+            AccountSanction.ActionType.MAIN_TEMP_BAN,
+            AccountSanction.ActionType.MANUAL_BAN,
+        )
+        sanction = None
+        if sanction_id is not None:
+            # Restrict to currently active ban sanctions so stale 7-day links cannot bind to a prior restored cluster.
+            sanction = (
+                AccountSanction.objects.select_related("cluster")
+                .filter(
+                    pk=sanction_id,
+                    user_id=user.pk,
+                    status=AccountSanction.Status.ACTIVE,
+                    action_type__in=active_ban_types,
+                )
+                .first()
+            )
+        if sanction is None:
+            sanction = (
+                AccountSanction.objects.select_related("cluster")
+                .filter(
+                    user_id=user.pk,
+                    status=AccountSanction.Status.ACTIVE,
+                    action_type__in=active_ban_types,
+                )
+                .order_by("-starts_at", "-id")
+                .first()
+            )
+        return user, sanction, ""
+
+    def _build_context(
+        self,
+        *,
+        token: str,
+        user: User,
+        sanction: AccountSanction | None,
+        error_message: str = "",
+        success_message: str = "",
+        selected_category: str = "",
+        player_note: str = "",
+    ) -> dict[str, object]:
+        pending_appeal = (
+            AccountBanAppeal.objects.filter(user_id=user.pk, status=AccountBanAppeal.Status.PENDING)
+            .order_by("-created_at", "-id")
+            .first()
+        )
+        rule_version = ""
+        if sanction is not None and isinstance(sanction.evidence_snapshot, dict):
+            rule_version = str(sanction.evidence_snapshot.get("rule_version") or "")
+        if not rule_version and sanction is not None and sanction.cluster_id and sanction.cluster is not None:
+            summary = sanction.cluster.evidence_summary
+            if isinstance(summary, dict):
+                rule_version = str(summary.get("rule_version") or "")
+        return {
+            "token_valid": True,
+            "appeal_token": token,
+            "is_currently_banned": user.is_currently_banned(),
+            "ban_status_display": user.get_ban_status_display(),
+            "ban_reason": user.ban_reason or "违反游戏多账号管理规则",
+            "banned_until": user.banned_until,
+            "sanction": sanction,
+            "rule_version": rule_version,
+            "pending_appeal": pending_appeal,
+            "reason_choices": AccountBanAppeal.ReasonCategory.choices,
+            "selected_category": selected_category or AccountBanAppeal.ReasonCategory.FAMILY_WIFI,
+            "player_note": player_note,
+            "error_message": error_message,
+            "success_message": success_message,
+        }
+
+    def _increment_rate_counter(self, key: str, *, timeout: int) -> int | None:
+        for _ in range(3):
+            if cache.add(key, 1, timeout=timeout):
+                return 1
+            try:
+                return int(cache.incr(key))
+            except ValueError:
+                continue
+        return None
+
+    def _check_post_rate_limit(self, request) -> str:
+        ip = _get_client_ip(request)
+        key = f"anti_alt:appeal_ip:{ip}"
+        ip_limit = max(1, int(getattr(settings, "ANTI_ALT_APPEAL_IP_LIMIT", APPEAL_IP_LIMIT)))
+        window_seconds = max(60, int(getattr(settings, "ANTI_ALT_APPEAL_IP_WINDOW_SECONDS", APPEAL_IP_WINDOW_SECONDS)))
+        try:
+            count = self._increment_rate_counter(key, timeout=window_seconds)
+            if count is None:
+                return "unavailable"
+            return "ok" if count <= ip_limit else "limited"
+        except LOGIN_CACHE_INFRASTRUCTURE_EXCEPTIONS:
+            logger.warning("Appeal rate-limit cache unavailable; failing closed", exc_info=True)
+            return "unavailable"
+
+    def _render_page(self, request, context: dict[str, object], *, status: int = 200) -> HttpResponse:
+        # Render standalone without request context processors (skips gameplay notifications DB queries).
+        rendered = render_to_string(
+            self.template_name,
+            context={**context, "csrf_token": get_token(request)},
+        )
+        return HttpResponse(rendered, status=status, content_type="text/html; charset=utf-8")
+
+    def get(self, request):
+        token = (request.GET.get("token") or "").strip()
+        user, sanction, err = self._resolve_token_context(token)
+        if user is None:
+            return self._render_page(
+                request,
+                {"token_valid": False, "error_message": err},
+                status=400,
+            )
+        return self._render_page(
+            request,
+            self._build_context(token=token, user=user, sanction=sanction),
+        )
+
+    def post(self, request):
+        token = (request.POST.get("token") or request.GET.get("token") or "").strip()
+        user, sanction, err = self._resolve_token_context(token)
+        if user is None:
+            return self._render_page(
+                request,
+                {"token_valid": False, "error_message": err},
+                status=400,
+            )
+        # Verify signed token before consuming the shared NAT IP quota so forged spam cannot lock out real players.
+        rl_status = self._check_post_rate_limit(request)
+        if rl_status == "unavailable":
+            return self._render_page(
+                request,
+                {"token_valid": False, "error_message": "申诉服务暂时不可用，请稍后再试。"},
+                status=503,
+            )
+        if rl_status != "ok":
+            return self._render_page(
+                request,
+                {"token_valid": False, "error_message": "申诉提交过于频繁，请稍后再试。"},
+                status=429,
+            )
+
+        reason_category = (request.POST.get("reason_category") or "").strip()
+        player_note = (request.POST.get("player_note") or "").strip()
+        try:
+            appeal, created = submit_ban_appeal(
+                user,
+                reason_category=reason_category,
+                player_note=player_note,
+                sanction=sanction,
+            )
+        except ValueError as exc:
+            return self._render_page(
+                request,
+                self._build_context(
+                    token=token,
+                    user=user,
+                    sanction=sanction,
+                    error_message=str(exc),
+                    selected_category=reason_category,
+                    player_note=player_note,
+                ),
+                status=400,
+            )
+
+        success_message = (
+            f"申诉已提交（申诉单号 #{appeal.pk}），管理员将结合检测证据尽快复核。"
+            if created
+            else f"您已有待处理的申诉（申诉单号 #{appeal.pk}），请耐心等待复核。"
+        )
+        return self._render_page(
+            request,
+            self._build_context(
+                token=token,
+                user=user,
+                sanction=sanction,
+                success_message=success_message,
+            ),
+        )
+
+
 @method_decorator(never_cache, name="dispatch")
 class ClientTelemetryReportView(View):
     """Receive throttled client layered fingerprint / focus beacons for anti-alt monitoring."""
 
     HOURLY_REPORT_LIMIT = 30
+    MAX_BODY_BYTES = 4096
 
     def post(self, request):
         user = getattr(request, "user", None)
@@ -749,8 +1146,30 @@ class ClientTelemetryReportView(View):
         if not getattr(settings, "ANTI_ALT_MONITORING_ENABLED", True) or not is_monitored_real_user(user):
             return JsonResponse({"ok": True})
 
-        raw_body = request.body[:4096].decode("utf-8", errors="ignore") if request.body else ""
-        fp_payload = parse_client_fp_payload(raw_body, user_agent=extract_user_agent(request))
+        content_type = str(getattr(request, "content_type", "") or "").split(";", 1)[0].strip().lower()
+        if content_type != "application/json":
+            return JsonResponse({"ok": False, "error": "invalid_content_type"}, status=415)
+
+        raw_bytes = request.body or b""
+        if len(raw_bytes) > self.MAX_BODY_BYTES:
+            return JsonResponse({"ok": False, "error": "payload_too_large"}, status=400)
+
+        raw_body = raw_bytes.decode("utf-8", errors="ignore").strip()
+        if not raw_body:
+            return JsonResponse({"ok": False, "error": "invalid_json"}, status=400)
+        try:
+            parsed_body = json.loads(raw_body)
+        except (TypeError, ValueError, RecursionError):
+            return JsonResponse({"ok": False, "error": "invalid_json"}, status=400)
+        if not isinstance(parsed_body, dict):
+            return JsonResponse({"ok": False, "error": "invalid_json"}, status=400)
+
+        raw_exact = str(parsed_body.get("exact_hash") or "").strip().lower()
+        raw_stable = str(parsed_body.get("stable_hash") or "").strip().lower()
+        if raw_exact and raw_stable and raw_exact == raw_stable:
+            return JsonResponse({"ok": False, "error": "invalid_fingerprint"}, status=400)
+
+        fp_payload = parse_client_fp_payload(parsed_body, user_agent=extract_user_agent(request))
         if not (fp_payload.exact_fp_hash or fp_payload.stable_fp_hash or fp_payload.local_token_hash):
             return JsonResponse({"ok": True})
 
@@ -762,16 +1181,26 @@ class ClientTelemetryReportView(View):
         throttle_key = f"anti_alt:client_report:{user.pk}:{event_type}"
         hourly_key = f"anti_alt:client_report_hour:{user.pk}"
         try:
+            # Check hourly cap before reserving throttle_key so hitting the cap never locks out
+            # other event types, and increment hourly_key only for the winner of cache.add(throttle_key)
+            # so concurrent bursts do not burn multiple hourly slots.
+            current_hourly = int(cache.get(hourly_key) or 0)
+            if current_hourly >= self.HOURLY_REPORT_LIMIT:
+                return JsonResponse({"ok": True})
             claimed = bool(cache.add(throttle_key, "1", timeout=throttle_ttl))
             if claimed:
-                if not cache.add(hourly_key, 1, timeout=3600):
+                hourly_count: int | None = None
+                for _ in range(3):
+                    if cache.add(hourly_key, 1, timeout=3600):
+                        hourly_count = 1
+                        break
                     try:
                         hourly_count = int(cache.incr(hourly_key))
+                        break
                     except ValueError:
-                        cache.set(hourly_key, 1, timeout=3600)
-                        hourly_count = 1
-                    if hourly_count > self.HOURLY_REPORT_LIMIT:
-                        claimed = False
+                        continue
+                if hourly_count is None or hourly_count > self.HOURLY_REPORT_LIMIT:
+                    return JsonResponse({"ok": True})
         except LOGIN_CACHE_INFRASTRUCTURE_EXCEPTIONS:
             claimed = False
         if not claimed:

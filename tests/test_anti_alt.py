@@ -266,6 +266,7 @@ def test_two_accounts_on_same_device_are_compliant_and_not_flagged():
 
 
 @pytest.mark.django_db
+@override_settings(ANTI_ALT_AUTO_ENFORCE=True)
 def test_incognito_third_account_detected_with_high_confidence_and_auto_banned():
     now = timezone.now()
     main = _create_human_user("incog-main", "imain@example.com", days_ago=20, prestige_spent=20000)
@@ -313,7 +314,8 @@ def test_incognito_third_account_detected_with_high_confidence_and_auto_banned()
     alt1.refresh_from_db()
     alt2_incog.refresh_from_db()
 
-    assert alt2_incog.ban_status == User.BanStatus.PERMANENT
+    assert alt2_incog.ban_status == User.BanStatus.TEMPORARY
+    assert alt2_incog.banned_until == now + timedelta(hours=48)
     assert main.ban_status == User.BanStatus.NONE
     assert alt1.ban_status == User.BanStatus.NONE
     assert main.anti_alt_warning_count == 1
@@ -352,8 +354,10 @@ def test_cross_browser_pc_alts_detected_via_stable_fp_and_serial_switching():
 
     clusters = detect_alt_clusters(now=now)
     assert len(clusters) == 1
-    assert clusters[0].auto_enforceable is True
-    assert clusters[0].confidence_score >= 90
+    assert clusters[0].evidence_level == AltDetectionCluster.EvidenceLevel.L3_WATCH
+    assert clusters[0].auto_enforceable is False
+    assert clusters[0].confidence_score >= 85
+    assert clusters[0].evidence_summary["downgraded_reason"] == "low_edge_density_chain"
     assert set(clusters[0].member_user_ids) == {u1.pk, u2.pk, u3.pk}
 
 
@@ -396,8 +400,11 @@ def test_home_wifi_multi_device_ip_comovement_with_serial_and_asymmetry_detected
 
     clusters = detect_alt_clusters(now=now)
     assert len(clusters) == 1
-    assert clusters[0].auto_enforceable is True
-    assert clusters[0].confidence_score >= 90
+    assert clusters[0].evidence_level == AltDetectionCluster.EvidenceLevel.L3_WATCH
+    assert clusters[0].auto_enforceable is False
+    assert clusters[0].confidence_score >= 85
+    assert clusters[0].evidence_summary["downgraded_reason"] in {"low_edge_density_chain", "both_mobile_only"}
+    assert set(clusters[0].member_user_ids) == {pc_main.pk, phone1.pk, phone2.pk}
 
 
 @pytest.mark.django_db
@@ -478,6 +485,7 @@ def test_virtual_player_bots_are_strictly_excluded_from_anti_alt_detection():
 
 
 @pytest.mark.django_db
+@override_settings(ANTI_ALT_AUTO_ENFORCE=True)
 def test_primary_protection_lock_protects_newly_registered_high_prestige_main():
     now = timezone.now()
     old_abandoned = _create_human_user("old-low", "oldlow@example.com", days_ago=60, prestige_spent=100)
@@ -495,13 +503,14 @@ def test_primary_protection_lock_protects_newly_registered_high_prestige_main():
     mid_alt.refresh_from_db()
     newest_true_main.refresh_from_db()
 
-    # True main is protected; oldest other (old_abandoned) kept; mid_alt (newest non-main) banned!
+    # True main is protected; oldest other (old_abandoned) kept; mid_alt (newest non-main) frozen 48h on first offense!
     assert newest_true_main.ban_status == User.BanStatus.NONE
     assert old_abandoned.ban_status == User.BanStatus.NONE
-    assert mid_alt.ban_status == User.BanStatus.PERMANENT
+    assert mid_alt.ban_status == User.BanStatus.TEMPORARY
 
 
 @pytest.mark.django_db
+@override_settings(ANTI_ALT_AUTO_ENFORCE=True)
 def test_repeat_offense_bans_new_alt_and_temp_bans_main_for_3_days_then_auto_expires(client):
     cache.clear()
     now = timezone.now()
@@ -521,7 +530,8 @@ def test_repeat_offense_bans_new_alt_and_temp_bans_main_for_3_days_then_auto_exp
 
     main.refresh_from_db()
     alt2.refresh_from_db()
-    assert alt2.ban_status == User.BanStatus.PERMANENT
+    assert alt2.ban_status == User.BanStatus.TEMPORARY
+    assert alt2.banned_until == t0 + timedelta(minutes=5) + timedelta(hours=48)
     assert main.ban_status == User.BanStatus.NONE
     assert main.anti_alt_warning_count == 1
 
@@ -575,6 +585,7 @@ def test_repeat_offense_bans_new_alt_and_temp_bans_main_for_3_days_then_auto_exp
 
 
 @pytest.mark.django_db
+@override_settings(ANTI_ALT_AUTO_ENFORCE=True)
 def test_first_offense_with_five_accounts_bans_all_three_excess_and_respects_24h_grace():
     now = timezone.now()
     t0 = now - timedelta(hours=10)
@@ -596,9 +607,9 @@ def test_first_offense_with_five_accounts_bans_all_three_excess_and_respects_24h
         u.refresh_from_db()
     assert main.ban_status == User.BanStatus.NONE
     assert alt1.ban_status == User.BanStatus.NONE
-    assert alt2.ban_status == User.BanStatus.PERMANENT
-    assert alt3.ban_status == User.BanStatus.PERMANENT
-    assert alt4.ban_status == User.BanStatus.PERMANENT
+    assert alt2.ban_status == User.BanStatus.TEMPORARY
+    assert alt3.ban_status == User.BanStatus.TEMPORARY
+    assert alt4.ban_status == User.BanStatus.TEMPORARY
 
     # A pre-warning lagging alt active within the 24h grace window gets cleaned up WITHOUT banning main.
     lag_alt = _create_human_user("five-lag", "flag@example.com", days_ago=8, prestige_spent=50)
@@ -608,7 +619,7 @@ def test_first_offense_with_five_accounts_bans_all_three_excess_and_respects_24h
     assert grace_summary.mains_temp_banned == 0
     main.refresh_from_db()
     lag_alt.refresh_from_db()
-    assert lag_alt.ban_status == User.BanStatus.PERMANENT
+    assert lag_alt.ban_status == User.BanStatus.TEMPORARY
     assert main.ban_status == User.BanStatus.NONE
 
 
@@ -641,6 +652,7 @@ def test_banned_user_kicked_by_middleware_and_websocket_session_guard(client):
 
 
 @pytest.mark.django_db
+@override_settings(ANTI_ALT_AUTO_ENFORCE=True)
 def test_admin_restore_account_view_and_cluster_restore_prevent_reban(client):
     now = timezone.now()
     admin_user = User.objects.create_superuser("superadmin", "admin@example.com", "AdminPass123!")
@@ -653,7 +665,7 @@ def test_admin_restore_account_view_and_cluster_restore_prevent_reban(client):
 
     run_anti_alt_monitor_scan(now=now)
     u3.refresh_from_db()
-    assert u3.ban_status == User.BanStatus.PERMANENT
+    assert u3.ban_status == User.BanStatus.TEMPORARY
 
     # Admin restores u3 via dedicated restore view.
     client.force_login(admin_user)
@@ -685,11 +697,13 @@ def test_admin_restore_account_view_and_cluster_restore_prevent_reban(client):
     assert rescan_before_login.alts_banned == 0
     assert rescan_before_login.clusters_detected == 0
 
-    # Even after u3 logs back in on the same device, anti_alt_exempt=True prevents re-banning!
+    # Even after u3 logs back in on the same device, anti_alt_exempt=True excludes u3 from detection
+    # so no new active cluster or sanction is created for u3.
     _record_synthetic_access(u3, ip="198.51.100.121", device_raw="f" * 32, created_at=now + timedelta(minutes=30))
     rescan = run_anti_alt_monitor_scan(now=now + timedelta(hours=1))
     assert rescan.alts_banned == 0
-    assert rescan.skipped_exempt_clusters >= 1
+    assert rescan.clusters_detected == 0
+    assert AccountSanction.objects.filter(user=u3, status=AccountSanction.Status.ACTIVE).count() == 0
     u3.refresh_from_db()
     assert u3.ban_status == User.BanStatus.NONE
 
@@ -702,6 +716,7 @@ def test_admin_restore_account_view_and_cluster_restore_prevent_reban(client):
 
 
 @pytest.mark.django_db
+@override_settings(ANTI_ALT_AUTO_ENFORCE=True)
 def test_management_command_dry_run_and_celery_task_routing():
     now = timezone.now()
     u1 = _create_human_user("cli-u1", "cli1@example.com", days_ago=10, prestige_spent=5000)
@@ -836,6 +851,7 @@ def test_family_of_three_on_rotating_home_wifi_without_feeding_is_never_auto_ban
 
 
 @pytest.mark.django_db
+@override_settings(ANTI_ALT_AUTO_ENFORCE=True)
 def test_exempt_user_does_not_consume_quota_slot_and_alt_overtaking_main_preserves_repeat_warning():
     now = timezone.now()
     t0 = now - timedelta(days=3)
@@ -859,7 +875,7 @@ def test_exempt_user_does_not_consume_quota_slot_and_alt_overtaking_main_preserv
     assert exempt_u.ban_status == User.BanStatus.NONE
     assert u1.ban_status == User.BanStatus.NONE
     assert u2.ban_status == User.BanStatus.NONE
-    assert u3.ban_status == User.BanStatus.PERMANENT
+    assert u3.ban_status == User.BanStatus.TEMPORARY
 
     # Part 2: u2 overtakes u1 in prestige, then player registers u4 -> repeat offense STILL triggers!
     Manor.objects.filter(user=u2).update(prestige_silver_spent=50000)
@@ -948,6 +964,7 @@ def test_admin_direct_user_edit_ban_and_unban_syncs_sanctions(client):
 
 
 @pytest.mark.django_db
+@override_settings(ANTI_ALT_AUTO_ENFORCE=True)
 def test_studio_farm_with_ten_incognito_accounts_on_one_pc_cannot_evade_shared_ip_or_common_fp_shields():
     """Opening >= 8 incognito accounts on ONE PC at ONE home IP must NOT poison its IP/FP as 'shared/common'."""
     now = timezone.now()
@@ -982,13 +999,14 @@ def test_studio_farm_with_ten_incognito_accounts_on_one_pc_cannot_evade_shared_i
 
     for u in studio_users:
         u.refresh_from_db()
-    # Keep primary (#0) and oldest compliant alt (#1); permanently ban #2..#9!
+    # Keep primary (#0) and oldest compliant alt (#1); 48h temp-freeze #2..#9 on first offense!
     assert studio_users[0].ban_status == User.BanStatus.NONE
     assert studio_users[1].ban_status == User.BanStatus.NONE
-    assert all(u.ban_status == User.BanStatus.PERMANENT for u in studio_users[2:])
+    assert all(u.ban_status == User.BanStatus.TEMPORARY for u in studio_users[2:])
 
 
 @pytest.mark.django_db
+@override_settings(ANTI_ALT_AUTO_ENFORCE=True)
 def test_restore_without_exempt_pardons_stale_evidence_until_new_post_restore_violation():
     """Restoring an alt with grant_exempt=False must NOT immediately re-ban it on pre-restore stale signals,
     but WILL catch it again if the player logs it back in on the same device after restoration."""
@@ -1005,7 +1023,7 @@ def test_restore_without_exempt_pardons_stale_evidence_until_new_post_restore_vi
     first = run_anti_alt_monitor_scan(now=t0 + timedelta(minutes=5))
     assert first.alts_banned == 1
     u3.refresh_from_db()
-    assert u3.ban_status == User.BanStatus.PERMANENT
+    assert u3.ban_status == User.BanStatus.TEMPORARY
 
     # Admin restores u3 WITHOUT permanent whitelist exemption ("second chance").
     t_restore = t0 + timedelta(days=1)

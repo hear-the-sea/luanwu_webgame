@@ -377,6 +377,9 @@ def test_prod_compose_waits_for_dependency_and_application_readiness() -> None:
     assert "${UVICORN_TIMEOUT_KEEP_ALIVE:-60}" in web_command
     assert "--timeout-graceful-shutdown" in web_command
     assert "${UVICORN_TIMEOUT_GRACEFUL_SHUTDOWN:-60}" in web_command
+    assert "--ws-max-size" in web_command
+    assert "65536" in web_command
+    assert services["web"]["ulimits"]["nofile"] == {"soft": 65536, "hard": 65536}
 
 
 def test_prod_env_declares_explicit_healthcheck_host() -> None:
@@ -388,7 +391,7 @@ def test_prod_env_declares_explicit_healthcheck_host() -> None:
         key, value = stripped.split("=", 1)
         values[key] = value
 
-    assert values["DJANGO_HEALTHCHECK_HOST"] == "luanwu.top"
+    assert values["DJANGO_HEALTHCHECK_HOST"] == "luanwu.raywish.cn"
 
 
 def test_prod_env_declares_caddy_and_websocket_capacity_defaults() -> None:
@@ -400,7 +403,7 @@ def test_prod_env_declares_caddy_and_websocket_capacity_defaults() -> None:
         key, value = stripped.split("=", 1)
         values[key] = value
 
-    assert values["CADDY_SITE_ADDRESS"] == "luanwu.top"
+    assert values["CADDY_SITE_ADDRESS"] == "luanwu.raywish.cn"
     assert values["DJANGO_WEBSOCKET_MAX_CONNECTIONS_PER_IP"] == "20"
     assert values["DJANGO_WEBSOCKET_HANDSHAKE_RATE_PER_SECOND"] == "10"
     assert values["DJANGO_WEBSOCKET_HANDSHAKE_BURST"] == "20"
@@ -508,7 +511,7 @@ def test_prod_compose_uses_caddy_as_the_only_public_ingress() -> None:
 
     caddy = services["caddy"]
     assert caddy["image"] == "caddy:2.10-alpine"
-    assert caddy["ports"] == ["80:80", "443:443", "443:443/udp"]
+    assert caddy["ports"] == ["80:80", "443:443"]
     assert caddy["environment"]["CADDY_SITE_ADDRESS"] == (
         "${CADDY_SITE_ADDRESS:?set CADDY_SITE_ADDRESS in .env.docker}"
     )
@@ -553,6 +556,37 @@ def test_caddyfile_preserves_static_media_and_proxy_behavior() -> None:
     assert "trusted_proxies_strict" in caddyfile
     assert "client_ip_headers X-Forwarded-For" in caddyfile
     assert "private_ranges" not in caddyfile
+
+    handle_blocks = []
+    pos = 0
+    while True:
+        start = caddyfile.find("handle {", pos)
+        if start == -1:
+            break
+        depth = 0
+        end = -1
+        for idx in range(start + len("handle "), len(caddyfile)):
+            if caddyfile[idx] == "{":
+                depth += 1
+            elif caddyfile[idx] == "}":
+                depth -= 1
+                if depth == 0:
+                    end = idx + 1
+                    break
+        assert end != -1, "unbalanced braces in Caddyfile handle block"
+        handle_blocks.append(caddyfile[start:end])
+        pos = end
+
+    proxy_blocks = [block for block in handle_blocks if "reverse_proxy web:8000" in block]
+    assert len(proxy_blocks) == 1
+    proxy_block = proxy_blocks[0]
+    header_start = proxy_block.index("header {")
+    header_end = proxy_block.index("}", header_start)
+    header_lines = [line.strip() for line in proxy_block[header_start:header_end].splitlines()]
+    assert '?X-Content-Type-Options "nosniff"' in header_lines
+    assert '?Referrer-Policy "same-origin"' in header_lines
+    assert any(line.startswith("?Content-Security-Policy-Report-Only ") for line in header_lines)
+    assert "defer" in header_lines
 
 
 def test_caddy_upstream_proxy_trust_is_opt_in() -> None:
@@ -689,6 +723,10 @@ def test_entrypoint_skips_migrations_for_celery_and_times_out_on_cache_ping_mism
     entrypoint = (PROJECT_ROOT / "docker" / "entrypoint.sh").read_text(encoding="utf-8")
 
     assert 'if [[ "${DJANGO_RUN_MIGRATIONS:-0}" == "1" && "${1:-}" != "celery" ]]; then' in entrypoint
+    assert 'if [[ "${DJANGO_COLLECTSTATIC:-0}" == "1" ]]; then' in entrypoint
+    assert "uvicorn | daphne | true)" in entrypoint
+    assert "python)" in entrypoint
+    assert '[[ "${2:-}" == "manage.py" && "${3:-}" == "runserver" ]]' in entrypoint
 
     blocks = entrypoint.split("python - <<'PY'\n")
     redis_wait_script = blocks[2].split("\nPY\n", 1)[0]
@@ -737,3 +775,73 @@ def test_entrypoint_skips_migrations_for_celery_and_times_out_on_cache_ping_mism
                 sys.modules[name] = module
 
     assert sleeps == [1, 1, 1]
+
+
+def test_ignore_files_block_frontend_tests_backups_and_aws_dir() -> None:
+    dockerignore_lines = {
+        line.strip()
+        for line in (PROJECT_ROOT / ".dockerignore").read_text(encoding="utf-8").splitlines()
+        if line.strip() and not line.strip().startswith("#")
+    }
+    for pattern in (
+        "static/js/tests/",
+        "*.sql",
+        "*.dump",
+        "*.zst",
+        "*.bak",
+        "*.pem",
+        "*.key",
+        "*.p12",
+        "*.pfx",
+        "backups/",
+    ):
+        assert pattern in dockerignore_lines, pattern
+
+    gitignore_lines = {
+        line.strip()
+        for line in (PROJECT_ROOT / ".gitignore").read_text(encoding="utf-8").splitlines()
+        if line.strip() and not line.strip().startswith("#")
+    }
+    assert ".aws/" in gitignore_lines
+
+
+def test_prepare_runtime_dirs_avoids_world_writable_permissions() -> None:
+    script_path = PROJECT_ROOT / "scripts" / "prepare_runtime_dirs.sh"
+    script = script_path.read_text(encoding="utf-8")
+
+    assert "a+rwX" not in script
+    assert 'if [[ "${CURRENT_UID}" != "0" && "${CURRENT_UID}" != "10001" ]]; then' in script
+    assert "chown -R 10001:10001" in script
+    assert "chmod 0755" in script
+    assert "chmod 0644" in script
+    assert "chmod 0700" in script
+    assert "chmod 0600" in script
+
+    if os.geteuid() not in (0, 10001):
+        result = subprocess.run(["bash", str(script_path)], capture_output=True, text=True, check=False)
+        assert result.returncode == 1
+        assert "as root (sudo) or UID 10001" in result.stderr
+
+
+def test_runbook_does_not_recommend_throwaway_reload_or_missing_gate_e_workflow() -> None:
+    runbook = (PROJECT_ROOT / "docs" / "runbook_deploy_docker.md").read_text(encoding="utf-8")
+    config_doc = (PROJECT_ROOT / "docs" / "config_data.md").read_text(encoding="utf-8")
+
+    assert 'run --rm "web" \\\n  python manage.py reload_runtime_configs' not in runbook
+    assert "仅刷新" in runbook
+    assert "未挂载 `./data` 卷" in runbook
+    assert "WEBGAME_IMAGE" in runbook
+    assert "sudo bash scripts/prepare_runtime_dirs.sh" in runbook
+    assert "仅刷新当前进程" in config_doc
+    assert "未挂载 `./data` 卷" in config_doc
+    assert not (PROJECT_ROOT / ".github" / "workflows" / "virtual_player_readiness.yml").exists()
+    assert "暂未存在独立的 `virtual_player_readiness.yml`" in runbook
+    assert "7488 MiB" in runbook
+    assert "3552 MiB" in runbook
+    assert "UVICORN_TIMEOUT_KEEP_ALIVE=60" in runbook
+    assert "DAPHNE_HTTP_TIMEOUT" not in runbook
+    assert "每用户上限为 `12`" in runbook
+    assert "chmod 0700" in runbook
+    prod_env = (PROJECT_ROOT / ".env.docker.prod.example").read_text(encoding="utf-8")
+    assert "DJANGO_ANTI_ALT_AUTO_ENFORCE=0" in prod_env
+    assert "`release` profile" in prod_env

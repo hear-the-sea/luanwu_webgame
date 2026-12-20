@@ -90,7 +90,8 @@ DEFAULT_TRADE_MARKET_RULES: dict[str, Any] = {
         "min_multiplier": TRADE.MIN_PRICE_MULTIPLIER,
         "max_multiplier": TRADE.MAX_PRICE_MULTIPLIER,
         "median_window_days": 7,
-        "min_median_samples": 3,
+        "min_median_samples": 5,
+        "median_min_account_age_days": 7,
         "median_floor_ratio": 0.5,
         "median_ceiling_ratio": 3.0,
         "affix_equipment_multiplier": DEFAULT_AFFIX_EQUIPMENT_MULTIPLIER,
@@ -101,6 +102,26 @@ DEFAULT_TRADE_MARKET_RULES: dict[str, Any] = {
         "enabled": True,
         "min_seconds": 180,
         "max_seconds": 900,
+    },
+    "anti_directed_trade": {
+        "high_deviation_ratio": 1.5,
+        "low_deviation_ratio": 0.85,
+        "extreme_low_ratio": 0.7,
+        "max_active_listings_per_seller": 20,
+        "mentor_min_account_age_days": 14,
+        "mentor_min_prestige": 5000,
+        "mentee_max_account_age_days": 14,
+        "mentee_max_prestige_ratio": 0.5,
+        "mentor_max_trades_window": 5,
+        "mentor_max_net_surplus_silver": 5_000_000,
+        "mentor_max_distinct_senders": 2,
+        "alt_feeding_min_trades": 2,
+        "alt_feeding_fan_in_senders": 2,
+        "soft_lock_high_ratio": 1.5,
+        "soft_lock_low_ratio": 0.85,
+        "bank_low_tier_min_prestige": 2000,
+        "bank_low_tier_min_account_age_days": 3,
+        "bank_low_tier_daily_limit": 2,
     },
 }
 
@@ -225,6 +246,11 @@ def _normalize_trade_market_rules(raw: Any) -> dict[str, Any]:
         "min_median_samples": _to_non_negative_int(
             pricing_raw.get("min_median_samples"), int(default_pricing["min_median_samples"]), minimum=1
         ),
+        "median_min_account_age_days": _to_non_negative_int(
+            pricing_raw.get("median_min_account_age_days"),
+            int(default_pricing["median_min_account_age_days"]),
+            minimum=0,
+        ),
         "median_floor_ratio": median_floor,
         "median_ceiling_ratio": median_ceiling,
         "affix_equipment_multiplier": affix_mult,
@@ -248,10 +274,105 @@ def _normalize_trade_market_rules(raw: Any) -> dict[str, Any]:
         "max_seconds": delay_max,
     }
 
+    default_anti = DEFAULT_TRADE_MARKET_RULES["anti_directed_trade"]
+    anti_raw_candidate = raw_dict.get("anti_directed_trade")
+    anti_raw: dict[str, Any] = anti_raw_candidate if isinstance(anti_raw_candidate, dict) else {}
+    low_dev_ratio = min(
+        1.0,
+        _to_positive_float(anti_raw.get("low_deviation_ratio"), float(default_anti["low_deviation_ratio"])),
+    )
+    anti_directed_trade = {
+        "high_deviation_ratio": max(
+            1.0,
+            _to_positive_float(anti_raw.get("high_deviation_ratio"), float(default_anti["high_deviation_ratio"])),
+        ),
+        "low_deviation_ratio": low_dev_ratio,
+        "extreme_low_ratio": min(
+            low_dev_ratio,
+            _to_positive_float(anti_raw.get("extreme_low_ratio"), float(default_anti["extreme_low_ratio"])),
+        ),
+        "max_active_listings_per_seller": _to_non_negative_int(
+            anti_raw.get("max_active_listings_per_seller"),
+            int(default_anti["max_active_listings_per_seller"]),
+            minimum=0,
+        ),
+        "mentor_min_account_age_days": _to_non_negative_int(
+            anti_raw.get("mentor_min_account_age_days"),
+            int(default_anti["mentor_min_account_age_days"]),
+            minimum=0,
+        ),
+        "mentor_min_prestige": _to_non_negative_int(
+            anti_raw.get("mentor_min_prestige"),
+            int(default_anti["mentor_min_prestige"]),
+            minimum=0,
+        ),
+        "mentee_max_account_age_days": _to_non_negative_int(
+            anti_raw.get("mentee_max_account_age_days"),
+            int(default_anti["mentee_max_account_age_days"]),
+            minimum=0,
+        ),
+        "mentee_max_prestige_ratio": min(
+            1.0,
+            _to_positive_float(
+                anti_raw.get("mentee_max_prestige_ratio"),
+                float(default_anti["mentee_max_prestige_ratio"]),
+            ),
+        ),
+        "mentor_max_trades_window": _to_non_negative_int(
+            anti_raw.get("mentor_max_trades_window"),
+            int(default_anti["mentor_max_trades_window"]),
+            minimum=0,
+        ),
+        "mentor_max_net_surplus_silver": _to_non_negative_int(
+            anti_raw.get("mentor_max_net_surplus_silver"),
+            int(default_anti["mentor_max_net_surplus_silver"]),
+            minimum=0,
+        ),
+        "mentor_max_distinct_senders": _to_non_negative_int(
+            anti_raw.get("mentor_max_distinct_senders"),
+            int(default_anti["mentor_max_distinct_senders"]),
+            minimum=0,
+        ),
+        "alt_feeding_min_trades": _to_non_negative_int(
+            anti_raw.get("alt_feeding_min_trades"),
+            int(default_anti["alt_feeding_min_trades"]),
+            minimum=1,
+        ),
+        "alt_feeding_fan_in_senders": _to_non_negative_int(
+            anti_raw.get("alt_feeding_fan_in_senders"),
+            int(default_anti["alt_feeding_fan_in_senders"]),
+            minimum=2,
+        ),
+        "soft_lock_high_ratio": max(
+            1.0,
+            _to_positive_float(anti_raw.get("soft_lock_high_ratio"), float(default_anti["soft_lock_high_ratio"])),
+        ),
+        "soft_lock_low_ratio": min(
+            1.0,
+            _to_positive_float(anti_raw.get("soft_lock_low_ratio"), float(default_anti["soft_lock_low_ratio"])),
+        ),
+        "bank_low_tier_min_prestige": _to_non_negative_int(
+            anti_raw.get("bank_low_tier_min_prestige"),
+            int(default_anti["bank_low_tier_min_prestige"]),
+            minimum=0,
+        ),
+        "bank_low_tier_min_account_age_days": _to_non_negative_int(
+            anti_raw.get("bank_low_tier_min_account_age_days"),
+            int(default_anti["bank_low_tier_min_account_age_days"]),
+            minimum=0,
+        ),
+        "bank_low_tier_daily_limit": _to_non_negative_int(
+            anti_raw.get("bank_low_tier_daily_limit"),
+            int(default_anti["bank_low_tier_daily_limit"]),
+            minimum=0,
+        ),
+    }
+
     return {
         "listing_fees": listing_fees,
         "pricing": pricing,
         "visibility_delay": visibility_delay,
+        "anti_directed_trade": anti_directed_trade,
     }
 
 
@@ -287,6 +408,28 @@ def clear_trade_market_rules_cache() -> None:
 
 
 # 手续费配置
+def get_anti_directed_trade_rules() -> dict[str, Any]:
+    """Return normalized anti-directed-trade and mentor-vs-alt thresholds."""
+    raw_rules = load_trade_market_rules()
+    rules = raw_rules.get("anti_directed_trade") if isinstance(raw_rules, dict) else None
+    if not isinstance(rules, dict):
+        rules = DEFAULT_TRADE_MARKET_RULES["anti_directed_trade"]
+    return {
+        **DEFAULT_TRADE_MARKET_RULES["anti_directed_trade"],
+        **rules,
+    }
+
+
+def get_bank_low_tier_rules() -> dict[str, int]:
+    """Return bank low-tier gold-bar exchange guard thresholds."""
+    rules = get_anti_directed_trade_rules()
+    return {
+        "min_prestige": int(rules["bank_low_tier_min_prestige"]),
+        "min_account_age_days": int(rules["bank_low_tier_min_account_age_days"]),
+        "daily_limit": int(rules["bank_low_tier_daily_limit"]),
+    }
+
+
 def get_listing_fees() -> dict[int, int]:
     """Return the latest normalized listing-fee rules."""
     return dict(load_trade_market_rules()["listing_fees"])
@@ -600,6 +743,16 @@ def create_listing(
     with transaction.atomic():
         locked_manor = Manor.objects.select_for_update(of=self_lock_targets()).select_related("user").get(pk=manor.pk)
         validate_market_buy_or_list_access(locked_manor)
+        now = timezone.now()
+        max_active = int(get_anti_directed_trade_rules()["max_active_listings_per_seller"])
+        if max_active > 0:
+            active_count = MarketListing.objects.filter(
+                seller=locked_manor,
+                status=MarketListing.Status.ACTIVE,
+                expires_at__gt=now,
+            ).count()
+            if active_count >= max_active:
+                raise TradeValidationError(f"同时在售挂单数量已达上限（最多 {max_active} 笔），请先等待成交或撤回")
         listing_fee = get_listing_fee(duration)
         charge_listing_fee(locked_manor, listing_fee)
 
@@ -736,6 +889,43 @@ def _normalize_public_purchase_token(raw_token: str) -> str:
     return token
 
 
+def _validate_seller_not_banned(seller: Manor | None, *, now=None) -> None:
+    """成交前复检卖家是否处于封禁态，防止被封账号在途挂单继续结算变现。"""
+    seller_user = getattr(seller, "user", None)
+    is_banned_fn = getattr(seller_user, "is_currently_banned", None)
+    if callable(is_banned_fn) and is_banned_fn(now=now):
+        raise TradeValidationError("该挂单卖家账号当前处于封禁状态，暂不可成交")
+
+
+def _validate_market_band_soft_lock(
+    buyer: Manor,
+    seller: Manor | None,
+    listing: MarketListing,
+    *,
+    now: datetime | None = None,
+) -> None:
+    """若双方存在有效 MARKET_BAND_LOCK 软隔离限制，则拦截高偏离价格挂单（不影响公平市价成交）。"""
+    buyer_uid = getattr(buyer, "user_id", None)
+    seller_uid = getattr(seller, "user_id", None) if seller is not None else None
+    if not buyer_uid or not seller_uid:
+        return
+    from accounts.anti_alt.restrictions import has_active_soft_restriction
+
+    if not has_active_soft_restriction(int(buyer_uid), int(seller_uid), restriction_type="MARKET_BAND_LOCK", now=now):
+        return
+
+    pricing_rules = get_pricing_rules()
+    static_bounds = _get_item_static_market_price_bounds(listing.item_template, pricing_rules=pricing_rules)
+    base_ref = max(1, int(static_bounds.base_reference_price))
+    unit_price = Decimal(int(listing.unit_price))
+    base_ref_dec = Decimal(base_ref)
+    anti_rules = get_anti_directed_trade_rules()
+    high_limit = base_ref_dec * Decimal(str(anti_rules["soft_lock_high_ratio"]))
+    low_limit = base_ref_dec * Decimal(str(anti_rules["soft_lock_low_ratio"]))
+    if unit_price >= high_limit or unit_price <= low_limit:
+        raise TradeValidationError("双方账号处于集市异常交易保护期，偏离参考价过大的挂单暂不可成交")
+
+
 def _purchase_listing_impl(
     buyer: Manor,
     *,
@@ -783,6 +973,8 @@ def _purchase_listing_impl(
         purchase_total = listing.unit_price * purchase_quantity
         buyer_locked, seller_locked = _lock_purchase_parties(buyer.pk, listing.seller_id)
         validate_market_buy_or_list_access(buyer_locked)
+        _validate_seller_not_banned(seller_locked, now=now)
+        _validate_market_band_soft_lock(buyer_locked, seller_locked, listing, now=now)
 
         pay_market_purchase(
             buyer_locked,

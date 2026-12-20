@@ -100,6 +100,14 @@
 
 	handle {
 		# Preserve forwarded client IPs only from the trusted upstream proxies above.
+		# Keep CSP in Report-Only mode until live reports confirm zero false positives.
+		# Intentionally omit report-uri/report-to until a central collector endpoint exists.
+		header {
+			?X-Content-Type-Options "nosniff"
+			?Referrer-Policy "same-origin"
+			?Content-Security-Policy-Report-Only "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self' wss:; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'"
+			defer
+		}
 		reverse_proxy web:8000
 	}
 }

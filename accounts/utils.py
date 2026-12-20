@@ -105,9 +105,13 @@ def _safe_delete_cached_session_keys(*cache_keys: str) -> None:
             logger.debug("Failed to delete active session cache for key=%s", cache_key, exc_info=True)
 
 
-def invalidate_user_sessions(user_id: int) -> bool:
+def invalidate_user_sessions(user_id: int, *, deep_scan: bool = False) -> bool:
     """
     Invalidate the authoritative active session for a user (e.g., after password change).
+
+    Full-table residual ``django_session`` scanning runs outside row locks and only
+    when neither cache nor ``UserActiveSession`` yielded a session key, or when
+    ``deep_scan=True`` is explicitly requested.
 
     Returns True on success, False when a transient DB/cache error occurred.
     """
@@ -141,9 +145,20 @@ def invalidate_user_sessions(user_id: int) -> bool:
             if evicted_keys:
                 Session.objects.filter(session_key__in=evicted_keys).delete()
 
+        # Evict known cached session keys immediately after commit before any residual table scan.
         for session_key in evicted_keys:
             _safe_evict_session_cache(session_key)
         _safe_delete_cached_session_keys(cache_key, verify_cache_key)
+
+        # Run residual table scan outside User/UserActiveSession row locks.
+        if deep_scan or not evicted_keys:
+            residual_keys = _collect_user_session_keys(user_id, exclude_keys=evicted_keys)
+            if residual_keys:
+                Session.objects.filter(session_key__in=residual_keys).delete()
+                for session_key in residual_keys:
+                    _safe_evict_session_cache(session_key)
+                _safe_delete_cached_session_keys(cache_key, verify_cache_key)
+                evicted_keys.update(residual_keys)
         return True
     except DATABASE_CACHE_INFRASTRUCTURE_EXCEPTIONS as exc:
         logger.warning(
@@ -157,6 +172,23 @@ def invalidate_user_sessions(user_id: int) -> bool:
     finally:
         if lock_acquired:
             _release_login_lock(lock_key, lock_token)
+
+
+def _collect_user_session_keys(user_id: int, *, exclude_keys: set[str]) -> set[str]:
+    """Find any residual active Session rows belonging to user_id beyond cache/UserActiveSession."""
+    matched_keys: set[str] = set()
+    now = timezone.now()
+    qs = Session.objects.filter(expire_date__gt=now).only("session_key", "session_data")
+    if exclude_keys:
+        qs = qs.exclude(session_key__in=exclude_keys)
+    for session in qs.iterator(chunk_size=1000):
+        try:
+            data = session.get_decoded()
+        except (ValueError, KeyError, TypeError):
+            continue
+        if str(data.get("_auth_user_id")) == str(user_id):
+            matched_keys.add(str(session.session_key))
+    return matched_keys
 
 
 def _safe_evict_session_cache(session_key: str | None) -> None:

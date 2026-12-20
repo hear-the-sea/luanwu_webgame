@@ -39,7 +39,7 @@ def test_world_chat_plain_text_normalization_and_legacy_unescape():
     assert unescape_legacy_world_chat_text("纯文本无实体") == "纯文本无实体"
 
 
-def test_chat_trumpet_count_pin_and_dynamic_titles_without_core_resource_bar(django_user_model, client):
+def test_chat_trumpet_count_pin_and_unified_title_without_core_resource_bar(django_user_model, client):
     user = django_user_model.objects.create_user(username="ux_topbar_user", password="pass12345")
     manor = ensure_manor(user)
     trumpet_tpl, _ = ItemTemplate.objects.get_or_create(key="small_trumpet", defaults={"name": "小喇叭"})
@@ -61,12 +61,12 @@ def test_chat_trumpet_count_pin_and_dynamic_titles_without_core_resource_bar(dja
     assert soup.select_one("#chat-widget")["data-trumpet-count"] == "7"
     assert soup.select_one("#chat-trumpet-count").get_text(strip=True) == "7"
     assert soup.find(id="chat-pin") is not None
-    assert soup.find("title").get_text(strip=True) == "消息"
+    assert soup.find("title").get_text(strip=True) == "春秋乱世庄园主"
 
     home_resp = client.get(reverse("home"))
     home_soup = BeautifulSoup(home_resp.content.decode("utf-8"), "html.parser")
     assert home_soup.find(id="core-resource-bar") is None
-    assert home_soup.find("title").get_text(strip=True) == "指挥中心"
+    assert home_soup.find("title").get_text(strip=True) == "春秋乱世庄园主"
 
 
 def test_home_alerts_queues_and_upgrade_speedup_triggers(django_user_model, client):

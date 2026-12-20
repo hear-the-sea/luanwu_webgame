@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import random
+from decimal import ROUND_FLOOR, Decimal
 from typing import Any, Sequence
 
 from django.db.models import F
@@ -89,8 +90,13 @@ def reserve_guild_raid_loot(
     troop_loadout: dict[str, int],
     battle_report: Any,
     rng: random.Random,
+    loot_multiplier: float = 1.0,
 ) -> tuple[int, dict[str, int], dict[str, int]]:
     from .guild_raid_support import lock_guild_pair
+
+    effective_multiplier = min(1.0, max(0.0, float(loot_multiplier)))
+    if effective_multiplier <= 0.0:
+        return 0, {}, {}
 
     rules = get_guild_raid_rules()
     _attacker_locked, defender_locked = lock_guild_pair(
@@ -101,7 +107,11 @@ def reserve_guild_raid_loot(
     silver_floor = int(rules["silver_floor"] or 0)
     silver_percent = int(rules["silver_loot_percent"] or 0)
     silver_available = max(0, int(defender_locked.silver or 0) - silver_floor)
-    loot_silver = silver_available * silver_percent // 100
+    loot_silver = int(
+        (
+            Decimal(silver_available) * Decimal(silver_percent) * Decimal(str(effective_multiplier)) / Decimal(100)
+        ).to_integral_value(rounding=ROUND_FLOOR)
+    )
     if loot_silver > 0:
         silver_updated = Guild.objects.filter(pk=defender_locked.pk, silver__gte=loot_silver).update(
             silver=F("silver") - loot_silver
@@ -110,7 +120,7 @@ def reserve_guild_raid_loot(
             loot_silver = 0
 
     whitelist = list(rules["warehouse_loot_whitelist"] or [])
-    warehouse_percent = int(rules["warehouse_loot_percent"] or 0)
+    warehouse_percent = int(rules["warehouse_loot_percent"] or 0) * effective_multiplier
     loot_items: dict[str, int] = {}
     loot_item_contribution_costs: dict[str, int] = {}
     if warehouse_percent <= 0 or not whitelist:

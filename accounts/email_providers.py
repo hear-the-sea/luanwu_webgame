@@ -7,6 +7,8 @@ from django.conf import settings
 from django.core.mail import get_connection
 from django.core.mail.backends.base import BaseEmailBackend
 
+from common.utils.config_validation import is_placeholder_value
+
 EMAIL_PROVIDER_RESEND: Final = "resend"
 EMAIL_PROVIDER_BREVO: Final = "brevo"
 EMAIL_PROVIDER_ORDER: Final[tuple[str, ...]] = (
@@ -70,7 +72,9 @@ def is_email_provider_configured(provider: str) -> bool:
     if getattr(settings, "EMAIL_BACKEND", "") != SMTP_EMAIL_BACKEND:
         return True
 
-    return bool(config.host and config.username and config.password)
+    if not (config.host and config.username and config.password):
+        return False
+    return not any(is_placeholder_value(value) for value in (config.host, config.username, config.password))
 
 
 def ordered_email_providers(*, preferred_provider: str | None = None) -> tuple[str, ...]:

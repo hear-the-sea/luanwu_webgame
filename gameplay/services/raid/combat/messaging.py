@@ -18,6 +18,7 @@ from .loot import (
     _format_unique_guest_loss_description,
     _format_unique_guest_march_impact_notice,
 )
+from .loot_protection import format_repeat_loot_protection_notice
 from .troops import _normalize_mapping, _normalize_positive_int_mapping
 
 
@@ -111,30 +112,56 @@ def _send_raid_battle_messages(run: RaidRun) -> None:
     defense_recovery_desc = (
         "\n\n连续受攻：本场开战前防守门客与城防耐久已回满。" if battle_rewards.get("defense_recovery") else ""
     )
-    loot_protection = _normalize_mapping(battle_rewards.get("loot_protection"))
-    loot_protection_mode = str(loot_protection.get("mode") or "")
-    if loot_protection_mode == "cooldown":
-        loot_protection_desc = (
-            "\n\n掠夺保护：目标处于战败免掠冷却中，本场未掠夺资源与物品、不计声望与战斗回收，也未新增俘获庄园门客。"
-        )
-    elif loot_protection_mode == "daily_limit":
-        loot_protection_desc = (
-            "\n\n掠夺保护：目标24小时内已达被掠上限，本场未掠夺资源与物品、不计声望与战斗回收，也未新增俘获庄园门客。"
-        )
-    elif loot_protection_mode == "decay":
-        loot_protection_desc = "\n\n连续被掠递减：目标24小时内再次战败，本场资源与物品掠夺收益减半。"
-    else:
-        loot_protection_desc = ""
-
     anti_farm = _normalize_mapping(battle_rewards.get("anti_farm"))
     prestige_block_reason = str(anti_farm.get("prestige_block_reason") or "")
+    capture_block_reason = str(anti_farm.get("capture_block_reason") or "")
+
+    loot_protection = _normalize_mapping(battle_rewards.get("loot_protection"))
+    loot_protection_mode = str(loot_protection.get("mode") or "")
+    cooldown_remaining = safe_positive_int(loot_protection.get("cooldown_remaining_seconds", 0), 0)
+    # 若反小号/软隔离已将本场掠夺清零，不得同时透出“收益减半”的矛盾提示。
+    if loot_protection_mode == "decay" and anti_farm.get("allow_loot") is False:
+        loot_protection_desc = ""
+    else:
+        loot_protection_desc = format_repeat_loot_protection_notice(
+            loot_protection_mode,
+            cooldown_remaining_seconds=cooldown_remaining,
+        )
+
+    anti_farm_lines: list[str] = []
+    emitted_repeat_loot_notice = bool(loot_protection_desc)
+    emitted_soft_lock_notice = False
     if prestige_block_reason == "pair_daily_limit":
         if anti_farm.get("allow_loot") is True:
-            anti_farm_desc = "\n\n防互刷提示：双方24小时内交手已达声望上限，本场不计声望与战斗回收。"
+            anti_farm_lines.append("防互刷提示：双方24小时内交手已达声望上限，本场不计声望与战斗回收。")
         else:
-            anti_farm_desc = "\n\n防互刷提示：双方24小时内交手已达收益上限，本场不计声望、掠夺与战斗回收。"
-    else:
-        anti_farm_desc = ""
+            anti_farm_lines.append("防互刷提示：双方24小时内交手已达收益上限，本场不计声望、掠夺与战斗回收。")
+    elif prestige_block_reason == "repeat_loot_cooldown" and not emitted_repeat_loot_notice:
+        anti_farm_lines.append(
+            "掠夺保护提示：目标处于战败免掠冷却中，本场未掠夺资源与物品、不计声望与战斗回收，也未新增俘获门客。"
+        )
+        emitted_repeat_loot_notice = True
+    elif prestige_block_reason == "repeat_loot_daily_limit" and not emitted_repeat_loot_notice:
+        anti_farm_lines.append(
+            "掠夺保护提示：目标24小时内已达被掠上限，本场未掠夺资源与物品、不计声望与战斗回收，也未新增俘获门客。"
+        )
+        emitted_repeat_loot_notice = True
+    elif prestige_block_reason == "soft_restriction_raid_loot_lock":
+        anti_farm_lines.append("防小号保护提示：双方账号处于踢馆收益保护期，本场不计掠夺、声望、战斗回收与门客俘获。")
+        emitted_soft_lock_notice = True
+
+    if capture_block_reason == "shared_guild_cooldown":
+        anti_farm_lines.append("防过户提示：双方近7日内曾同处一个帮会，本场未新增俘获门客或夺取敌牢俘虏。")
+    elif capture_block_reason == "same_origin_cooldown":
+        anti_farm_lines.append("防过户提示：30日内已从该庄园俘获过门客，本场未新增俘获门客。")
+    elif capture_block_reason == "repeat_loot_cooldown" and not emitted_repeat_loot_notice:
+        anti_farm_lines.append("防过户提示：目标处于战败免掠冷却中，本场未新增俘获门客。")
+    elif capture_block_reason == "repeat_loot_daily_limit" and not emitted_repeat_loot_notice:
+        anti_farm_lines.append("防过户提示：目标24小时内已达被掠上限，本场未新增俘获门客。")
+    elif capture_block_reason == "soft_restriction_raid_loot_lock" and not emitted_soft_lock_notice:
+        anti_farm_lines.append("防小号保护提示：双方账号处于踢馆收益保护期，本场未新增俘获门客或夺取敌牢俘虏。")
+
+    anti_farm_desc = ("\n\n" + "\n".join(anti_farm_lines)) if anti_farm_lines else ""
 
     combined_capture_lines = [line for line in (capture_desc, third_party_capture_desc) if line]
     combined_capture_desc = "\n".join(combined_capture_lines)
@@ -171,7 +198,7 @@ def _send_raid_battle_messages(run: RaidRun) -> None:
 {unique_guest_loss_desc}"""
     else:
         attacker_title = "踢馆战报 - 踢馆失败"
-        attacker_body = f"""对 {run.defender.display_name} 的踢馆行动失败了。{defense_recovery_desc}
+        attacker_body = f"""对 {run.defender.display_name} 的踢馆行动失败了。{defense_recovery_desc}{anti_farm_desc}
 
 声望变化：{run.attacker_prestige_change}"""
         if combined_capture_desc:
@@ -197,7 +224,7 @@ def _send_raid_battle_messages(run: RaidRun) -> None:
     if is_victory:
         defender_title = "踢馆战报 - 防守失败"
         loot_desc = _format_loot_description(loot_resources, loot_items)
-        defender_body = f"""来自 {run.attacker.location_display} 的 {run.attacker.display_name} 踢馆成功！{defense_recovery_desc}{loot_protection_desc}
+        defender_body = f"""来自 {run.attacker.location_display} 的 {run.attacker.display_name} 踢馆成功！{defense_recovery_desc}{loot_protection_desc}{anti_farm_desc}
 
 损失：
 {loot_desc}

@@ -166,13 +166,24 @@ def test_dynamic_pricing_bounds_zero_price_overrides_and_median_clamping(django_
     with pytest.raises(TradeValidationError, match="单价不能低于"):
         market_service.validate_listing_price(yijinjing_tpl, 1)
 
-    # 3) 近 7 日成交中位数校准（需同时满 3 位独立买家与 3 位独立卖家且按挂单/对手方去重）+ 硬钳制在基础价 [0.5x, 3.0x] 内
-    _, seller_1 = _create_manor(django_user_model, username="dyn_price_seller_1")
-    _, seller_2 = _create_manor(django_user_model, username="dyn_price_seller_2")
-    _, seller_3 = _create_manor(django_user_model, username="dyn_price_seller_3")
-    _, buyer_1 = _create_manor(django_user_model, username="dyn_price_buyer_1")
-    _, buyer_2 = _create_manor(django_user_model, username="dyn_price_buyer_2")
-    _, buyer_3 = _create_manor(django_user_model, username="dyn_price_buyer_3")
+    # 3) 近 7 日成交中位数校准（需同时满 5 位独立买家与 5 位独立卖家，且账龄达标、按挂单/对手方去重）+ 硬钳制在基础价 [0.5x, 3.0x] 内
+    _, seller_1 = _create_manor(django_user_model, username="dyn_price_seller_1", account_age_days=10)
+    _, seller_2 = _create_manor(django_user_model, username="dyn_price_seller_2", account_age_days=10)
+    _, seller_3 = _create_manor(django_user_model, username="dyn_price_seller_3", account_age_days=10)
+    _, seller_4 = _create_manor(django_user_model, username="dyn_price_seller_4", account_age_days=10)
+    _, seller_5 = _create_manor(django_user_model, username="dyn_price_seller_5", account_age_days=10)
+    _, buyer_1 = _create_manor(django_user_model, username="dyn_price_buyer_1", account_age_days=10)
+    _, buyer_2 = _create_manor(django_user_model, username="dyn_price_buyer_2", account_age_days=10)
+    _, buyer_3 = _create_manor(django_user_model, username="dyn_price_buyer_3", account_age_days=10)
+    _, buyer_4 = _create_manor(django_user_model, username="dyn_price_buyer_4", account_age_days=10)
+    _, buyer_5 = _create_manor(django_user_model, username="dyn_price_buyer_5", account_age_days=10)
+    all_pairs_5 = (
+        (seller_1, buyer_1),
+        (seller_2, buyer_2),
+        (seller_3, buyer_3),
+        (seller_4, buyer_4),
+        (seller_5, buyer_5),
+    )
     now = timezone.now()
 
     def _record_sale(
@@ -228,25 +239,25 @@ def test_dynamic_pricing_bounds_zero_price_overrides_and_median_clamping(django_
     assert single_seller_bounds.used_market_median is False
     assert (single_seller_bounds.min_unit_price, single_seller_bounds.max_unit_price) == (700, 3000)
 
-    # 仅 2 位独立买家/卖家样本不触发中位数漂移
-    _record_sale(regular_tpl, 2000, seller_manor=seller_1, buyer_manor=buyer_1)
-    _record_sale(regular_tpl, 2000, seller_manor=seller_2, buyer_manor=buyer_2)
-    bounds_2 = market_service.get_item_market_price_bounds(regular_tpl)
-    assert bounds_2.used_market_median is False
-    assert (bounds_2.min_unit_price, bounds_2.max_unit_price) == (700, 3000)
+    # 4v4 独立样本仍不足 5 对门槛 -> 不触发中位数漂移（防 4v4 小号控价）
+    for s_manor, b_manor in all_pairs_5[:4]:
+        _record_sale(regular_tpl, 2000, seller_manor=s_manor, buyer_manor=b_manor)
+    bounds_4 = market_service.get_item_market_price_bounds(regular_tpl)
+    assert bounds_4.used_market_median is False
+    assert (bounds_4.min_unit_price, bounds_4.max_unit_price) == (700, 3000)
 
-    # 满 3 位独立买家且满 3 位独立卖家（中位数 2000）-> 下限跟涨至 1400，上限严格硬封顶在基础价 3.0x（3000）
-    _record_sale(regular_tpl, 2000, seller_manor=seller_3, buyer_manor=buyer_3)
-    bounds_3 = market_service.get_item_market_price_bounds(regular_tpl)
-    assert bounds_3.used_market_median is True
-    assert bounds_3.reference_price == 2000
-    assert (bounds_3.min_unit_price, bounds_3.max_unit_price) == (1400, 3000)
+    # 满 5 位独立买家且满 5 位独立卖家（中位数 2000）-> 下限跟涨至 1400，上限严格硬封顶在基础价 3.0x（3000）
+    _record_sale(regular_tpl, 2000, seller_manor=seller_5, buyer_manor=buyer_5)
+    bounds_5 = market_service.get_item_market_price_bounds(regular_tpl)
+    assert bounds_5.used_market_median is True
+    assert bounds_5.reference_price == 2000
+    assert (bounds_5.min_unit_price, bounds_5.max_unit_price) == (1400, 3000)
 
     # 极端抬价对倒（中位数 999,999）被钳制到基础价 3.0x（3000），最终上限仍封死在 3000（绝不叠乘到 9000）
     high_wash_tpl = ItemTemplate.objects.create(
         key="dyn_price_high_wash", name="高价对倒测试", tradeable=True, price=1000
     )
-    for s_manor, b_manor in ((seller_1, buyer_1), (seller_2, buyer_2), (seller_3, buyer_3)):
+    for s_manor, b_manor in all_pairs_5:
         _record_sale(high_wash_tpl, 999_999, seller_manor=s_manor, buyer_manor=b_manor)
     high_bounds = market_service.get_item_market_price_bounds(high_wash_tpl)
     assert high_bounds.reference_price == 3000
@@ -256,7 +267,7 @@ def test_dynamic_pricing_bounds_zero_price_overrides_and_median_clamping(django_
     low_wash_tpl = ItemTemplate.objects.create(
         key="dyn_price_low_wash", name="低价对倒测试", tradeable=True, price=1000
     )
-    for s_manor, b_manor in ((seller_1, buyer_1), (seller_2, buyer_2), (seller_3, buyer_3)):
+    for s_manor, b_manor in all_pairs_5:
         _record_sale(low_wash_tpl, 1, seller_manor=s_manor, buyer_manor=b_manor)
     low_bounds = market_service.get_item_market_price_bounds(low_wash_tpl)
     assert low_bounds.reference_price == 500
@@ -624,12 +635,16 @@ def test_market_pricing_per_template_cache_atomic_guard_on_commit_invalidation_a
     cache.clear()
     market_service.clear_trade_market_rules_cache()
 
-    _, seller_1 = _create_manor(django_user_model, username="pricing_cache_s1")
-    _, seller_2 = _create_manor(django_user_model, username="pricing_cache_s2")
-    _, seller_3 = _create_manor(django_user_model, username="pricing_cache_s3")
-    _, buyer_1 = _create_manor(django_user_model, username="pricing_cache_b1")
-    _, buyer_2 = _create_manor(django_user_model, username="pricing_cache_b2")
-    _, buyer_3 = _create_manor(django_user_model, username="pricing_cache_b3")
+    _, seller_1 = _create_manor(django_user_model, username="pricing_cache_s1", account_age_days=10)
+    _, seller_2 = _create_manor(django_user_model, username="pricing_cache_s2", account_age_days=10)
+    _, seller_3 = _create_manor(django_user_model, username="pricing_cache_s3", account_age_days=10)
+    _, seller_4 = _create_manor(django_user_model, username="pricing_cache_s4", account_age_days=10)
+    _, seller_5 = _create_manor(django_user_model, username="pricing_cache_s5", account_age_days=10)
+    _, buyer_1 = _create_manor(django_user_model, username="pricing_cache_b1", account_age_days=10)
+    _, buyer_2 = _create_manor(django_user_model, username="pricing_cache_b2", account_age_days=10)
+    _, buyer_3 = _create_manor(django_user_model, username="pricing_cache_b3", account_age_days=10)
+    _, buyer_4 = _create_manor(django_user_model, username="pricing_cache_b4", account_age_days=10)
+    _, buyer_5 = _create_manor(django_user_model, username="pricing_cache_b5", account_age_days=10)
 
     tpl_a = ItemTemplate.objects.create(key="pricing_cache_tpl_a", name="缓存测试剑A", tradeable=True, price=1000)
     tpl_b = ItemTemplate.objects.create(key="pricing_cache_tpl_b", name="缓存测试剑B", tradeable=True, price=2000)
@@ -653,8 +668,14 @@ def test_market_pricing_per_template_cache_atomic_guard_on_commit_invalidation_a
     assert len(hit_queries) == 0
     assert bounds_hit[tpl_a.pk] == bounds_first[tpl_a.pk]
 
-    # 3) 通过真实成交购买 3 笔 tpl_a（3 位独立卖家 + 3 位独立买家）触发 on_commit 仅失效 tpl_a；tpl_b 仍保持缓存命中
-    for seller_manor, buyer_manor in ((seller_1, buyer_1), (seller_2, buyer_2), (seller_3, buyer_3)):
+    # 3) 通过真实成交购买 5 笔 tpl_a（5 位独立卖家 + 5 位独立买家）触发 on_commit 仅失效 tpl_a；tpl_b 仍保持缓存命中
+    for seller_manor, buyer_manor in (
+        (seller_1, buyer_1),
+        (seller_2, buyer_2),
+        (seller_3, buyer_3),
+        (seller_4, buyer_4),
+        (seller_5, buyer_5),
+    ):
         InventoryItem.objects.create(
             manor=seller_manor,
             template=tpl_a,
@@ -940,3 +961,80 @@ def test_migration_0383_syncs_and_reverts_item_sell_prices_and_matches_yaml():
     ):
         obj.refresh_from_db()
         assert obj.price == expected
+
+
+def test_purchase_listing_blocks_banned_seller_without_charging_buyer(django_user_model):
+    seller_user, seller = _create_manor(django_user_model, username="banned_seller_mkt")
+    _, buyer = _create_manor(django_user_model, username="banned_seller_buyer", silver=500_000)
+    tpl = ItemTemplate.objects.create(key="banned_seller_jade", name="封禁卖家玉", tradeable=True, price=1000)
+    InventoryItem.objects.create(
+        manor=seller,
+        template=tpl,
+        storage_location=InventoryItem.StorageLocation.WAREHOUSE,
+        quantity=3,
+    )
+
+    listing = market_service.create_listing(seller, tpl.key, 2, 1500, 7200)
+    MarketListing.objects.filter(pk=listing.pk).update(visible_at=timezone.now() - timedelta(seconds=1))
+
+    # 卖家挂单后被封禁（临时或永久）-> 在途挂单禁止成交且不得扣买家银两或发放物品
+    seller_user.ban_status = seller_user.BanStatus.PERMANENT
+    seller_user.save(update_fields=["ban_status"])
+    buyer_silver_before = buyer.silver
+
+    with pytest.raises(TradeValidationError, match="封禁状态"):
+        market_service.purchase_listing(buyer, listing.id)
+
+    buyer.refresh_from_db()
+    listing.refresh_from_db()
+    assert buyer.silver == buyer_silver_before
+    assert listing.status == MarketListing.Status.ACTIVE
+    assert listing.quantity == 2
+    assert not MarketTransaction.objects.filter(listing=listing).exists()
+    assert not InventoryItem.objects.filter(manor=buyer, template=tpl).exists()
+
+    # 临时封禁同理拦截
+    seller_user.ban_status = seller_user.BanStatus.TEMPORARY
+    seller_user.banned_until = timezone.now() + timedelta(days=2)
+    seller_user.save(update_fields=["ban_status", "banned_until"])
+    with pytest.raises(TradeValidationError, match="封禁状态"):
+        market_service.purchase_listing(buyer, listing.id)
+    buyer.refresh_from_db()
+    assert buyer.silver == buyer_silver_before
+
+
+def test_dynamic_pricing_excludes_underage_accounts_from_median_samples(django_user_model):
+    from django.core.cache import cache
+
+    cache.clear()
+    market_service.clear_trade_market_rules_cache()
+    tpl = ItemTemplate.objects.create(key="dyn_age_gate_tpl", name="账龄校准测试剑", tradeable=True, price=1000)
+    now = timezone.now()
+    for i in range(5):
+        _, young_seller = _create_manor(django_user_model, username=f"dyn_young_s_{i}", account_age_days=2)
+        _, young_buyer = _create_manor(django_user_model, username=f"dyn_young_b_{i}", account_age_days=2)
+        listing = MarketListing.objects.create(
+            seller=young_seller,
+            buyer=young_buyer,
+            item_template=tpl,
+            quantity=1,
+            unit_price=2000,
+            total_price=2000,
+            duration=7200,
+            listing_fee=5000,
+            expires_at=now + timedelta(hours=2),
+            status=MarketListing.Status.SOLD,
+        )
+        tx = MarketTransaction.objects.create(
+            listing=listing,
+            buyer=young_buyer,
+            quantity=1,
+            total_price=2000,
+            tax_amount=200,
+            seller_received=1800,
+        )
+        MarketTransaction.objects.filter(pk=tx.pk).update(transaction_at=now - timedelta(hours=1))
+
+    bounds = market_service.get_item_market_price_bounds(tpl)
+    assert bounds.used_market_median is False
+    assert (bounds.min_unit_price, bounds.max_unit_price) == (700, 3000)

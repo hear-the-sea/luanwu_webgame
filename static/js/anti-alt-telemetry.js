@@ -97,7 +97,7 @@
   }
 
   function collectWebGLSignals(documentObj) {
-    const empty = { vendor: "", renderer: "", exactExtra: "" };
+    const empty = { vendor: "", renderer: "", exactExtra: "", webgl2: false };
     try {
       if (!documentObj || typeof documentObj.createElement !== "function") {
         return empty;
@@ -106,7 +106,8 @@
       if (!canvas || typeof canvas.getContext !== "function") {
         return empty;
       }
-      const gl = canvas.getContext("webgl") || canvas.getContext("experimental-webgl");
+      const gl2 = canvas.getContext("webgl2");
+      const gl = gl2 || canvas.getContext("webgl") || canvas.getContext("experimental-webgl");
       if (!gl) {
         return empty;
       }
@@ -117,9 +118,16 @@
         vendor = String(gl.getParameter(debugExt.UNMASKED_VENDOR_WEBGL) || "");
         renderer = String(gl.getParameter(debugExt.UNMASKED_RENDERER_WEBGL) || "");
       }
-      const params = [];
+      const params = [`gl2:${gl2 ? 1 : 0}`];
       if (typeof gl.getParameter === "function") {
-        const keys = [gl.MAX_TEXTURE_SIZE, gl.MAX_VERTEX_ATTRIBS, gl.MAX_RENDERBUFFER_SIZE, gl.VERSION];
+        const keys = [
+          gl.MAX_TEXTURE_SIZE,
+          gl.MAX_VERTEX_ATTRIBS,
+          gl.MAX_RENDERBUFFER_SIZE,
+          gl.VERSION,
+          gl.SHADING_LANGUAGE_VERSION,
+          gl.MAX_CUBE_MAP_TEXTURE_SIZE,
+        ];
         for (let i = 0; i < keys.length; i += 1) {
           if (keys[i] !== undefined) {
             params.push(String(gl.getParameter(keys[i]) || ""));
@@ -127,13 +135,77 @@
         }
       }
       const extensions = typeof gl.getSupportedExtensions === "function" ? gl.getSupportedExtensions() || [] : [];
+      const extHash = extensions.length ? hash128Hex(extensions.slice().sort().join(",")).slice(0, 16) : "";
       return {
         vendor,
         renderer,
-        exactExtra: `${params.join("|")}|ext:${extensions.length}:${extensions.slice(0, 12).join(",")}`,
+        webgl2: Boolean(gl2),
+        exactExtra: `${params.join("|")}|ext:${extensions.length}:${extensions.slice(0, 12).join(",")}|eh:${extHash}`,
       };
     } catch (_err) {
       return empty;
+    }
+  }
+
+  function truncateText(value, maxLen) {
+    const str = String(value || "");
+    return str.length > maxLen ? str.slice(0, maxLen) : str;
+  }
+
+  function collectLowEntropyClientHints(windowObj) {
+    try {
+      const nav = (windowObj && windowObj.navigator) || {};
+      const uaData = nav.userAgentData;
+      if (!uaData || typeof uaData !== "object") {
+        return null;
+      }
+      const brands = Array.isArray(uaData.brands)
+        ? truncateText(
+            uaData.brands
+              .slice(0, 6)
+              .map((item) =>
+                item && item.brand ? `${truncateText(item.brand, 32)}:${truncateText(item.version, 16)}` : ""
+              )
+              .filter(Boolean)
+              .join(","),
+            128
+          )
+        : "";
+      return {
+        platform: truncateText(uaData.platform, 64),
+        mobile: Boolean(uaData.mobile),
+        brands,
+      };
+    } catch (_err) {
+      return null;
+    }
+  }
+
+  function collectHighEntropyClientHints(windowObj) {
+    try {
+      const nav = (windowObj && windowObj.navigator) || {};
+      const uaData = nav.userAgentData;
+      if (!uaData || typeof uaData.getHighEntropyValues !== "function") {
+        return Promise.resolve(null);
+      }
+      const result = uaData.getHighEntropyValues(["model", "platformVersion", "architecture"]);
+      if (!result || typeof result.then !== "function") {
+        return Promise.resolve(null);
+      }
+      return result
+        .then((values) => {
+          if (!values || typeof values !== "object") {
+            return null;
+          }
+          return {
+            model: truncateText(values.model, 64),
+            platformVersion: truncateText(values.platformVersion, 64),
+            architecture: truncateText(values.architecture, 64),
+          };
+        })
+        .catch(() => null);
+    } catch (_err) {
+      return Promise.resolve(null);
     }
   }
 
@@ -193,7 +265,7 @@
   function detectIsMobile(windowObj) {
     const nav = (windowObj && windowObj.navigator) || {};
     const ua = String(nav.userAgent || "").toLowerCase();
-    if (/mobile|android|iphone|ipad|ipod|harmonyos/.test(ua)) {
+    if (/mobile|android|iphone|ipad|ipod|harmonyos|openharmony/.test(ua)) {
       return true;
     }
     const maxTouchPoints = Number(nav.maxTouchPoints || 0);
@@ -222,14 +294,15 @@
     const canvas = collectCanvasSignals(documentObj);
     const sw = Number(scr.width || 0);
     const sh = Number(scr.height || 0);
-    const availW = Number(scr.availWidth || sw);
-    const availH = Number(scr.availHeight || sh);
-    const dpr = Number((windowObj && windowObj.devicePixelRatio) || 1);
+    // Normalize orientation so portrait/landscape rotation does not split stable_hash,
+    // and exclude volatile taskbar offsets and browser-zoom DPR from the stable layer.
+    const minDim = Math.min(sw, sh);
+    const maxDim = Math.max(sw, sh);
 
     const stableParts = [
       `v:${webgl.vendor}`,
       `r:${webgl.renderer}`,
-      `scr:${sw}x${sh}:${sw - availW}x${sh - availH}:${Number(scr.colorDepth || 0)}:${dpr.toFixed(2)}`,
+      `scr:${minDim}x${maxDim}:${Number(scr.colorDepth || 0)}`,
       `hw:${Number(nav.hardwareConcurrency || 0)}:${Number(nav.deviceMemory || 0)}:${Number(nav.maxTouchPoints || 0)}`,
       `tz:${tz}`,
       `lang:${String(nav.language || "")}`,
@@ -239,21 +312,31 @@
     const stableHash = hash128Hex(stableParts.join("|"));
 
     const langs = Array.isArray(nav.languages) ? nav.languages.join(",") : String(nav.language || "");
+    const lowHints = collectLowEntropyClientHints(windowObj);
+    const chExtra = lowHints ? `${lowHints.platform}|${lowHints.brands}` : "";
     const exactParts = [
       stableHash,
       `c2d:${canvas.renderHash}`,
       `gl:${webgl.exactExtra}`,
       `langs:${langs}`,
       `ua:${String(nav.userAgent || "")}`,
+      ...(chExtra ? [`ch:${chExtra}`] : []),
     ];
     const exactHash = hash128Hex(exactParts.join("|"));
 
-    return {
+    // webdriver/webgl2/ch_low/ch_high are forward-compatible signals; ch_low is also folded into exact_hash.
+    const payload = {
       exact_hash: exactHash,
       stable_hash: stableHash,
       ls_did: getOrCreateLocalToken(windowObj),
       is_mobile: detectIsMobile(windowObj),
+      webdriver: Boolean(nav.webdriver),
+      webgl2: Boolean(webgl.webgl2),
     };
+    if (lowHints) {
+      payload.ch_low = lowHints;
+    }
+    return payload;
   }
 
   function readCsrfToken(documentObj) {
@@ -274,11 +357,18 @@
     for (let i = 0; i < parts.length; i += 1) {
       const part = parts[i].trim();
       if (part.startsWith("csrftoken=")) {
-        return decodeURIComponent(part.slice("csrftoken=".length));
+        const raw = part.slice("csrftoken=".length);
+        try {
+          return decodeURIComponent(raw);
+        } catch (_err) {
+          return raw;
+        }
       }
     }
     return "";
   }
+
+  const formSerializedPayloads = typeof WeakMap === "function" ? new WeakMap() : null;
 
   function populateFormHiddenInputs(documentObj, payload) {
     if (!documentObj || typeof documentObj.querySelectorAll !== "function") {
@@ -300,6 +390,11 @@
       if (input) {
         input.value = serialized;
       }
+      if (formSerializedPayloads) {
+        formSerializedPayloads.set(form, serialized);
+      } else {
+        form._antiAltSerialized = serialized;
+      }
       if (!form.dataset) {
         form.dataset = {};
       }
@@ -307,8 +402,9 @@
         form.dataset.antiAltBound = "1";
         form.addEventListener("submit", () => {
           const targetInput = form.querySelector('input[name="_client_fp"]');
+          const latest = formSerializedPayloads ? formSerializedPayloads.get(form) : form._antiAltSerialized;
           if (targetInput && !targetInput.value) {
-            targetInput.value = serialized;
+            targetInput.value = latest || serialized;
           }
         });
       }
@@ -357,6 +453,17 @@
     const payload = collectFingerprint({ documentObj, windowObj });
     populateFormHiddenInputs(documentObj, payload);
 
+    // Best-effort async high-entropy Client Hints; never blocks form submission or initial report.
+    collectHighEntropyClientHints(windowObj)
+      .then((highHints) => {
+        if (!highHints) {
+          return;
+        }
+        payload.ch_high = highHints;
+        populateFormHiddenInputs(documentObj, payload);
+      })
+      .catch(() => {});
+
     const pageShell =
       typeof documentObj.getElementById === "function" ? documentObj.getElementById("page-shell") : null;
     const isAuthenticated = Boolean(pageShell && pageShell.dataset && pageShell.dataset.authenticated === "1");
@@ -391,7 +498,7 @@
     let lastFocusSentAt = 0;
     let focusSentCount = 0;
     const nowFn = opts.nowFn || (() => Date.now());
-    function handleVisibilityChange() {
+    function sendFocusBeacon() {
       if (documentObj.visibilityState !== "visible") {
         return;
       }
@@ -418,17 +525,32 @@
       );
     }
 
+    function handleVisibilityChange() {
+      sendFocusBeacon();
+    }
+
+    function handleWindowFocus() {
+      sendFocusBeacon();
+    }
+
     if (typeof documentObj.addEventListener === "function") {
       documentObj.addEventListener("visibilitychange", handleVisibilityChange);
+    }
+    if (typeof windowObj.addEventListener === "function") {
+      windowObj.addEventListener("focus", handleWindowFocus);
     }
 
     return {
       payload,
       reported,
       handleVisibilityChange,
+      handleWindowFocus,
       destroy() {
         if (typeof documentObj.removeEventListener === "function") {
           documentObj.removeEventListener("visibilitychange", handleVisibilityChange);
+        }
+        if (typeof windowObj.removeEventListener === "function") {
+          windowObj.removeEventListener("focus", handleWindowFocus);
         }
       },
     };
@@ -437,6 +559,7 @@
   return {
     hash128Hex,
     collectFingerprint,
+    collectHighEntropyClientHints,
     populateFormHiddenInputs,
     initAntiAltTelemetry,
   };

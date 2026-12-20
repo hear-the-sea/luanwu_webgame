@@ -24,6 +24,7 @@ def test_format_runtime_config_summary_orders_known_keys():
 
 def test_reload_runtime_configs_command_renders_summary(monkeypatch):
     out = StringIO()
+    err = StringIO()
     monkeypatch.setattr(
         "gameplay.management.commands.reload_runtime_configs.reload_runtime_configs",
         lambda: {
@@ -35,14 +36,19 @@ def test_reload_runtime_configs_command_renders_summary(monkeypatch):
         },
     )
 
-    call_command("reload_runtime_configs", stdout=out, verbosity=0)
+    call_command("reload_runtime_configs", stdout=out, stderr=err, verbosity=0)
     rendered = out.getvalue()
+    warning = err.getvalue()
 
     assert "[OK] 运行期配置已刷新:" in rendered
     assert "shop_items=3" in rendered
     assert "forge_equipment=4" in rendered
     assert "guest_growth_rarities=7" in rendered
+    assert "仅刷新当前进程内存缓存" not in rendered
+    assert "仅刷新当前进程内存缓存" in warning
+    assert "virtual_player_names.yaml" in warning
     assert "will not reflect the new values until the process is restarted" not in rendered
+    assert "will not reflect the new values until the process is restarted" not in warning
 
 
 def test_reload_runtime_configs_refreshes_jail_persuasion_profiles(monkeypatch):
@@ -421,3 +427,147 @@ def test_reload_runtime_configs_refreshes_recruitment_rarity_cache(monkeypatch):
     finally:
         recruitment_utils.clear_recruitment_rarity_cache()
         reload_runtime_configs()
+
+
+def test_reload_runtime_configs_clears_additional_caches_in_order(monkeypatch):
+    import battle.troops as battle_troops
+    import core.game_data.equipment_value as equipment_value
+    import gameplay.services.buildings.forge as forge_module
+    import gameplay.services.qiannv as qiannv_module
+    import gameplay.services.recruitment.templates as recruitment_templates
+
+    calls: list[str] = []
+    monkeypatch.setattr(recruitment_templates, "clear_troop_cache", lambda: calls.append("clear_troop_cache"))
+    monkeypatch.setattr(
+        battle_troops,
+        "invalidate_troop_templates_cache",
+        lambda: calls.append("invalidate_troop_templates_cache"),
+    )
+    monkeypatch.setattr(
+        forge_module,
+        "clear_recruitment_equipment_keys_cache",
+        lambda: calls.append("clear_recruitment_equipment_keys_cache"),
+    )
+    monkeypatch.setattr(qiannv_module, "clear_qiannv_rescue_cache", lambda: calls.append("clear_qiannv_rescue_cache"))
+    monkeypatch.setattr(equipment_value, "clear_skill_catalog_cache", lambda: calls.append("clear_skill_catalog_cache"))
+
+    reload_runtime_configs()
+
+    assert calls.index("clear_troop_cache") < calls.index("clear_recruitment_equipment_keys_cache")
+    assert calls.index("clear_recruitment_equipment_keys_cache") < calls.index("invalidate_troop_templates_cache")
+    assert "clear_qiannv_rescue_cache" in calls
+    assert "clear_skill_catalog_cache" in calls
+
+
+def test_reload_runtime_configs_clears_local_caches_when_redis_delete_fails(monkeypatch):
+    import battle.troops as battle_troops
+    import core.game_data.equipment_value as equipment_value
+    import gameplay.services.buildings.forge as forge_module
+    import gameplay.services.qiannv as qiannv_module
+    import gameplay.services.recruitment.templates as recruitment_templates
+
+    calls: list[str] = []
+    monkeypatch.setattr(
+        battle_troops.cache,
+        "delete",
+        lambda _key: (_ for _ in ()).throw(RuntimeError("redis down")),
+    )
+    monkeypatch.setattr(
+        battle_troops.load_troop_templates_from_yaml,
+        "cache_clear",
+        lambda: calls.append("battle_troops_yaml_cleared"),
+    )
+    monkeypatch.setattr(recruitment_templates, "clear_troop_cache", lambda: calls.append("clear_troop_cache"))
+    monkeypatch.setattr(
+        forge_module,
+        "clear_recruitment_equipment_keys_cache",
+        lambda: calls.append("clear_recruitment_equipment_keys_cache"),
+    )
+    monkeypatch.setattr(qiannv_module, "clear_qiannv_rescue_cache", lambda: calls.append("clear_qiannv_rescue_cache"))
+    monkeypatch.setattr(equipment_value, "clear_skill_catalog_cache", lambda: calls.append("clear_skill_catalog_cache"))
+
+    with pytest.raises(RuntimeError, match="redis down"):
+        reload_runtime_configs()
+
+    assert "clear_troop_cache" in calls
+    assert "clear_recruitment_equipment_keys_cache" in calls
+    assert "clear_qiannv_rescue_cache" in calls
+    assert "clear_skill_catalog_cache" in calls
+    assert "battle_troops_yaml_cleared" in calls
+
+
+def test_reload_runtime_configs_invalidates_recruitment_equipment_keys_cache(monkeypatch):
+    import gameplay.services.buildings.forge as forge_module
+    import gameplay.services.recruitment.templates as recruitment_templates
+
+    state = {"equipment": ["equip_old_spear"]}
+
+    try:
+        recruitment_templates.clear_troop_cache()
+        forge_module.clear_recruitment_equipment_keys_cache()
+        with monkeypatch.context() as patcher:
+            patcher.setattr(
+                recruitment_templates,
+                "load_yaml_data",
+                lambda *args, **kwargs: {
+                    "troops": [{"key": "spearman", "recruit": {"equipment": list(state["equipment"])}}]
+                },
+            )
+            assert forge_module.get_recruitment_equipment_keys() == {"equip_old_spear"}
+
+            state["equipment"] = ["equip_new_blade"]
+            assert forge_module.get_recruitment_equipment_keys() == {"equip_old_spear"}
+
+            reload_runtime_configs()
+            assert forge_module.get_recruitment_equipment_keys() == {"equip_new_blade"}
+    finally:
+        recruitment_templates.clear_troop_cache()
+        forge_module.clear_recruitment_equipment_keys_cache()
+
+
+def test_reload_runtime_configs_invalidates_qiannv_and_skill_catalog_caches(tmp_path, monkeypatch):
+    from pathlib import Path
+
+    import core.game_data.equipment_value as equipment_value
+    import gameplay.services.qiannv as qiannv_module
+
+    data_dir = tmp_path / "data"
+    data_dir.mkdir()
+    rescue_path = data_dir / "qiannv_rescue.yaml"
+    rescue_path.write_text("enemy_guests: []\nenemy_troops: {dao_ke: 10}\nenemy_technology: {}\n", encoding="utf-8")
+
+    # equipment_value._load_skill_catalog resolves Path(__file__).resolve().parent.parent.parent / "data"
+    skill_path = Path(equipment_value.__file__).resolve().parent.parent.parent / "data" / "guest_skills.yaml"
+    original_read_text = Path.read_text
+    skill_state = {"name": "旧技能名"}
+
+    def _fake_read_text(self: Path, *args, **kwargs):
+        if self == skill_path:
+            return f"skills:\n  - key: test_skill\n    name: {skill_state['name']}\n"
+        return original_read_text(self, *args, **kwargs)
+
+    # Only redirect qiannv's BASE_DIR lookup without affecting runtime_configs' other YAML loads.
+    fake_settings = type("FakeSettings", (), {"BASE_DIR": tmp_path})()
+    try:
+        qiannv_module.clear_qiannv_rescue_cache()
+        equipment_value.clear_skill_catalog_cache()
+        with monkeypatch.context() as patcher:
+            patcher.setattr(qiannv_module, "settings", fake_settings)
+            patcher.setattr(Path, "read_text", _fake_read_text)
+
+            assert qiannv_module._rescue_enemy()["enemy_troops"] == {"dao_ke": 10}
+            assert equipment_value._load_skill_catalog()["test_skill"]["name"] == "旧技能名"
+
+            rescue_path.write_text(
+                "enemy_guests: []\nenemy_troops: {dao_ke: 99}\nenemy_technology: {}\n", encoding="utf-8"
+            )
+            skill_state["name"] = "新技能名"
+            assert qiannv_module._rescue_enemy()["enemy_troops"] == {"dao_ke": 10}
+            assert equipment_value._load_skill_catalog()["test_skill"]["name"] == "旧技能名"
+
+            reload_runtime_configs()
+            assert qiannv_module._rescue_enemy()["enemy_troops"] == {"dao_ke": 99}
+            assert equipment_value._load_skill_catalog()["test_skill"]["name"] == "新技能名"
+    finally:
+        qiannv_module.clear_qiannv_rescue_cache()
+        equipment_value.clear_skill_catalog_cache()

@@ -198,6 +198,11 @@ def get_recruitment_equipment_keys() -> set[str]:
     return _forge_decompose.collect_recruitment_equipment_keys(load_troop_templates=load_troop_templates)
 
 
+def clear_recruitment_equipment_keys_cache() -> None:
+    """清理募兵不可分解装备 key 缓存。"""
+    get_recruitment_equipment_keys.cache_clear()
+
+
 def get_decomposable_equipment_options(manor: Manor, category: str | None = None) -> List[Dict[str, Any]]:
     """
     获取可分解装备列表。

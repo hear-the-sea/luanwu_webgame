@@ -583,6 +583,7 @@ def process_raid_battle(run: RaidRun, now: Optional[datetime] = None) -> None:
                             "mode": repeat_policy.mode,
                             "multiplier": repeat_policy.loot_multiplier,
                             "recent_looted_count_24h": repeat_policy.recent_looted_count_24h,
+                            "cooldown_remaining_seconds": repeat_policy.cooldown_remaining_seconds,
                         },
                     }
 

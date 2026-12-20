@@ -160,3 +160,253 @@ def test_existing_notification_connection_closes_after_account_deactivation(djan
 
     consumer.close.assert_awaited_once_with(code=consumer.INVALID_SESSION_CLOSE_CODE)
     consumer.send_json.assert_not_awaited()
+
+
+def test_receive_rejects_oversized_text_and_multibyte_payloads_before_decode():
+    from channels.generic.websocket import AsyncJsonWebsocketConsumer
+
+    from websocket.consumers.session_guard import SingleSessionWebSocketMixin
+
+    class _DummyConsumer(SingleSessionWebSocketMixin, AsyncJsonWebsocketConsumer):
+        def __init__(self):
+            self.scope = {"user": type("U", (), {"id": 9})(), "path": "/ws/test/"}
+            self.send_json = AsyncMock()
+            self.close = AsyncMock()
+            self.decode_json = AsyncMock(side_effect=AssertionError("decode_json must not run"))
+            self.receive_json = AsyncMock(side_effect=AssertionError("receive_json must not run"))
+            self._websocket_closing = False
+
+    # ASCII frame exceeding MAX_MESSAGE_BYTES
+    ascii_consumer = _DummyConsumer()
+    async_to_sync(ascii_consumer.receive)(text_data="a" * (ascii_consumer.MAX_MESSAGE_BYTES + 1))
+    ascii_consumer.send_json.assert_awaited_once_with(
+        {"type": "error", "code": "payload_too_large", "message": "消息过长"}
+    )
+    ascii_consumer.close.assert_awaited_once_with(code=ascii_consumer.PAYLOAD_TOO_LARGE_CLOSE_CODE)
+    ascii_consumer.decode_json.assert_not_awaited()
+
+    # Multi-byte UTF-8 frame under char limit but over byte limit
+    cjk_consumer = _DummyConsumer()
+    cjk_text = "汉" * (cjk_consumer.MAX_MESSAGE_BYTES // 3 + 1)
+    assert len(cjk_text) < cjk_consumer.MAX_MESSAGE_BYTES
+    assert len(cjk_text.encode("utf-8")) > cjk_consumer.MAX_MESSAGE_BYTES
+    async_to_sync(cjk_consumer.receive)(text_data=cjk_text)
+    cjk_consumer.send_json.assert_awaited_once_with(
+        {"type": "error", "code": "payload_too_large", "message": "消息过长"}
+    )
+    cjk_consumer.close.assert_awaited_once_with(code=cjk_consumer.PAYLOAD_TOO_LARGE_CLOSE_CODE)
+    cjk_consumer.decode_json.assert_not_awaited()
+
+    # Oversized binary frame
+    bin_consumer = _DummyConsumer()
+    async_to_sync(bin_consumer.receive)(bytes_data=b"x" * (bin_consumer.MAX_MESSAGE_BYTES + 1))
+    bin_consumer.send_json.assert_awaited_once_with(
+        {"type": "error", "code": "payload_too_large", "message": "消息过长"}
+    )
+    bin_consumer.close.assert_awaited_once_with(code=bin_consumer.PAYLOAD_TOO_LARGE_CLOSE_CODE)
+
+
+def test_receive_rate_limits_invalid_payload_responses_and_warnings(caplog):
+    import logging
+
+    from channels.generic.websocket import AsyncJsonWebsocketConsumer
+
+    from websocket.consumers.session_guard import SingleSessionWebSocketMixin
+
+    now = [100.0]
+
+    class _DummyConsumer(SingleSessionWebSocketMixin, AsyncJsonWebsocketConsumer):
+        def __init__(self):
+            self.scope = {"user": type("U", (), {"id": 11})(), "path": "/ws/test/"}
+            self.send_json = AsyncMock()
+            self.close = AsyncMock()
+            self._websocket_closing = False
+
+        def _session_validation_now(self) -> float:
+            return now[0]
+
+    consumer = _DummyConsumer()
+    with caplog.at_level(logging.WARNING, logger="websocket.consumers.session_guard"):
+        for _ in range(consumer.INVALID_PAYLOAD_MAX_PER_WINDOW + 5):
+            async_to_sync(consumer.receive)(text_data="{bad")
+
+    assert consumer.send_json.await_count == consumer.INVALID_PAYLOAD_MAX_PER_WINDOW
+    malformed_logs = [rec for rec in caplog.records if "Malformed WebSocket payload ignored" in rec.getMessage()]
+    assert len(malformed_logs) == 1
+
+    # After response window elapses (but before log window elapses), error response resumes while log stays throttled.
+    now[0] += consumer.INVALID_PAYLOAD_WINDOW_SECONDS
+    with caplog.at_level(logging.WARNING, logger="websocket.consumers.session_guard"):
+        async_to_sync(consumer.receive)(text_data="{bad")
+    assert consumer.send_json.await_count == consumer.INVALID_PAYLOAD_MAX_PER_WINDOW + 1
+    malformed_logs = [rec for rec in caplog.records if "Malformed WebSocket payload ignored" in rec.getMessage()]
+    assert len(malformed_logs) == 1
+
+    # After log window elapses, warning log resumes.
+    now[0] += consumer.INVALID_PAYLOAD_LOG_INTERVAL_SECONDS
+    with caplog.at_level(logging.WARNING, logger="websocket.consumers.session_guard"):
+        async_to_sync(consumer.receive)(text_data="{bad")
+    malformed_logs = [rec for rec in caplog.records if "Malformed WebSocket payload ignored" in rec.getMessage()]
+    assert len(malformed_logs) == 2
+
+
+def test_receive_allows_exact_max_message_bytes_and_handles_empty_frames():
+    import json
+
+    from channels.generic.websocket import AsyncJsonWebsocketConsumer
+
+    from websocket.consumers.session_guard import SingleSessionWebSocketMixin
+
+    class _DummyConsumer(SingleSessionWebSocketMixin, AsyncJsonWebsocketConsumer):
+        def __init__(self):
+            self.scope = {"user": type("U", (), {"id": 12})(), "path": "/ws/test/"}
+            self.send_json = AsyncMock()
+            self.close = AsyncMock()
+            self.receive_json = AsyncMock()
+            self._websocket_closing = False
+
+    # Exactly MAX_MESSAGE_BYTES UTF-8 JSON frame must pass through to receive_json.
+    exact_consumer = _DummyConsumer()
+    prefix = '{"v":"'
+    suffix = '"}'
+    payload = prefix + ("a" * (exact_consumer.MAX_MESSAGE_BYTES - len(prefix) - len(suffix))) + suffix
+    assert len(payload.encode("utf-8")) == exact_consumer.MAX_MESSAGE_BYTES
+    async_to_sync(exact_consumer.receive)(text_data=payload)
+    exact_consumer.receive_json.assert_awaited_once_with(json.loads(payload))
+    exact_consumer.close.assert_not_awaited()
+
+    # Empty / None frames return invalid_payload without closing.
+    for text_data, bytes_data in ((None, None), ("", None), (None, b"")):
+        empty_consumer = _DummyConsumer()
+        async_to_sync(empty_consumer.receive)(text_data=text_data, bytes_data=bytes_data)
+        empty_consumer.send_json.assert_awaited_once_with(
+            {"type": "error", "code": "invalid_payload", "message": "消息格式错误"}
+        )
+        empty_consumer.close.assert_not_awaited()
+        empty_consumer.receive_json.assert_not_awaited()
+
+
+def test_receive_handles_lone_surrogate_and_short_circuits_when_closing(caplog):
+    import logging
+
+    from channels.generic.websocket import AsyncJsonWebsocketConsumer
+
+    from websocket.consumers.session_guard import SingleSessionWebSocketMixin
+
+    class _DummyConsumer(SingleSessionWebSocketMixin, AsyncJsonWebsocketConsumer):
+        def __init__(self):
+            self.scope = {"user": type("U", (), {"id": 13})(), "path": "/ws/test/"}
+            self.send_json = AsyncMock()
+            self.close = AsyncMock()
+            self.receive_json = AsyncMock()
+            self._websocket_closing = False
+
+    # Lone surrogate triggers UnicodeEncodeError path instead of crashing.
+    surrogate_consumer = _DummyConsumer()
+    with caplog.at_level(logging.WARNING, logger="websocket.consumers.session_guard"):
+        async_to_sync(surrogate_consumer.receive)(text_data="\ud800")
+    surrogate_consumer.send_json.assert_awaited_once_with(
+        {"type": "error", "code": "invalid_payload", "message": "消息格式错误"}
+    )
+    surrogate_consumer.close.assert_not_awaited()
+    surrogate_consumer.receive_json.assert_not_awaited()
+    assert any("Malformed WebSocket payload ignored" in rec.getMessage() for rec in caplog.records)
+
+    # Closing consumer ignores residual oversized frames without logging or sending.
+    caplog.clear()
+    closing_consumer = _DummyConsumer()
+    closing_consumer._websocket_closing = True
+    with caplog.at_level(logging.WARNING, logger="websocket.consumers.session_guard"):
+        async_to_sync(closing_consumer.receive)(text_data="a" * (closing_consumer.MAX_MESSAGE_BYTES + 1))
+    closing_consumer.send_json.assert_not_awaited()
+    closing_consumer.close.assert_not_awaited()
+    closing_consumer.receive_json.assert_not_awaited()
+    assert caplog.records == []
+
+
+def test_receive_warning_log_buckets_are_isolated(caplog):
+    import logging
+
+    from channels.generic.websocket import AsyncJsonWebsocketConsumer
+
+    from websocket.consumers.session_guard import SingleSessionWebSocketMixin
+
+    class _DummyConsumer(SingleSessionWebSocketMixin, AsyncJsonWebsocketConsumer):
+        def __init__(self):
+            self.scope = {"user": type("U", (), {"id": 14})(), "path": "/ws/test/"}
+            self.send_json = AsyncMock()
+            self.close = AsyncMock()
+            self.receive_json = AsyncMock()
+            self._websocket_closing = False
+
+    consumer = _DummyConsumer()
+    with caplog.at_level(logging.WARNING, logger="websocket.consumers.session_guard"):
+        async_to_sync(consumer.receive)(text_data="{bad")
+        async_to_sync(consumer.receive)(text_data="null")
+        async_to_sync(consumer.receive)(text_data="a" * (consumer.MAX_MESSAGE_BYTES + 1))
+
+    messages = [rec.getMessage() for rec in caplog.records]
+    assert sum("Malformed WebSocket payload ignored" in msg for msg in messages) == 1
+    assert sum("Non-object WebSocket payload ignored" in msg for msg in messages) == 1
+    assert sum("Oversized WebSocket payload rejected" in msg for msg in messages) == 1
+
+
+def test_receive_handles_deeply_nested_json_without_recursion_error(caplog):
+    import logging
+
+    from channels.generic.websocket import AsyncJsonWebsocketConsumer
+
+    from websocket.close_codes import APPLICATION_CLOSE_CODES, PAYLOAD_TOO_LARGE_CLOSE_CODE
+    from websocket.consumers.session_guard import SingleSessionWebSocketMixin
+
+    assert PAYLOAD_TOO_LARGE_CLOSE_CODE == 4413
+    assert PAYLOAD_TOO_LARGE_CLOSE_CODE in APPLICATION_CLOSE_CODES
+
+    class _DummyConsumer(SingleSessionWebSocketMixin, AsyncJsonWebsocketConsumer):
+        def __init__(self):
+            self.scope = {"user": type("U", (), {"id": 15})(), "path": "/ws/test/"}
+            self.send_json = AsyncMock()
+            self.close = AsyncMock()
+            self.receive_json = AsyncMock()
+            self._websocket_closing = False
+
+    nested = "[" * 32000 + "]" * 32000
+    assert len(nested.encode("utf-8")) < SingleSessionWebSocketMixin.MAX_MESSAGE_BYTES
+    consumer = _DummyConsumer()
+    with caplog.at_level(logging.WARNING, logger="websocket.consumers.session_guard"):
+        async_to_sync(consumer.receive)(text_data=nested)
+
+    consumer.send_json.assert_awaited_once_with({"type": "error", "code": "invalid_payload", "message": "消息格式错误"})
+    consumer.close.assert_not_awaited()
+    consumer.receive_json.assert_not_awaited()
+    assert any("Malformed WebSocket payload ignored" in rec.getMessage() for rec in caplog.records)
+
+
+def test_online_stats_heartbeat_revalidates_staff_without_touching_online_presence(monkeypatch):
+    import asyncio
+
+    from websocket.consumers.online_stats import OnlineStatsConsumer
+    from websocket.consumers.session_guard import WebSocketSessionValidationResult
+
+    consumer = OnlineStatsConsumer()
+    consumer.user_id = 99
+    consumer.is_real_user = False
+    consumer._ensure_valid_session = AsyncMock(return_value=WebSocketSessionValidationResult.INVALID)
+    consumer.touch_online_user = AsyncMock()
+    consumer._refresh_and_broadcast_stats_best_effort = AsyncMock()
+    consumer.close = AsyncMock()
+
+    sleep_calls = 0
+
+    async def _fast_sleep(_seconds):
+        nonlocal sleep_calls
+        sleep_calls += 1
+
+    monkeypatch.setattr(asyncio, "sleep", _fast_sleep)
+    async_to_sync(consumer._heartbeat_loop)()
+
+    assert sleep_calls == 1
+    consumer._ensure_valid_session.assert_awaited_once_with(force=True)
+    consumer.touch_online_user.assert_not_awaited()
+    consumer._refresh_and_broadcast_stats_best_effort.assert_not_awaited()
+    consumer.close.assert_awaited_once_with(code=consumer.INVALID_SESSION_CLOSE_CODE)

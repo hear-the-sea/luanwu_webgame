@@ -53,6 +53,8 @@ class WorldChatConsumer(SingleSessionWebSocketMixin, AsyncJsonWebsocketConsumer)
     HISTORY_MESSAGE_TTL_SECONDS = WORLD_CHAT_HISTORY_TTL_SECONDS
     RATE_LIMIT_WINDOW_SECONDS = 8
     RATE_LIMIT_MAX_MESSAGES = 6
+    PING_RATE_LIMIT_WINDOW_SECONDS = 10.0
+    PING_RATE_LIMIT_MAX_MESSAGES = 10
     DISPLAY_NAME_CACHE_TTL = 300
     user_id: int | None = None
     display_name: str = ""
@@ -234,12 +236,18 @@ class WorldChatConsumer(SingleSessionWebSocketMixin, AsyncJsonWebsocketConsumer)
 
     async def receive_json(self, content, **kwargs):
         if not isinstance(content, dict):
-            await self.send_json({"type": "error", "code": "invalid_payload", "message": "消息格式错误"})
+            await self._send_invalid_payload_error()
             return
 
         msg_type = content.get("type")
 
         if msg_type == "ping":
+            if not self._consume_control_budget(
+                "ping",
+                limit=self.PING_RATE_LIMIT_MAX_MESSAGES,
+                window_seconds=self.PING_RATE_LIMIT_WINDOW_SECONDS,
+            ):
+                return
             await self.send_json({"type": "pong"})
             return
 

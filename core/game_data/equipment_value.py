@@ -206,6 +206,11 @@ def _load_skill_catalog() -> dict[str, dict[str, Any]]:
     return catalog
 
 
+def clear_skill_catalog_cache() -> None:
+    """Clear cached YAML skill definitions used for equipment value calculations."""
+    _load_skill_catalog.cache_clear()
+
+
 def _lerp(start: float, end: float, t: float) -> float:
     clamped = max(0.0, min(1.0, float(t)))
     return start + (end - start) * clamped

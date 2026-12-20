@@ -68,7 +68,7 @@ class RaidAntiFarmPolicy:
         return payload
 
 
-def _count_recent_pair_battles_split(
+def _count_recent_pair_battles_breakdown(
     attacker_id: int,
     defender_id: int,
     *,
@@ -76,8 +76,8 @@ def _count_recent_pair_battles_split(
     window_start: datetime,
     now: datetime,
     enforce_upper_bound: bool = True,
-) -> tuple[int, int]:
-    """分别统计 24h 内双向总场次与排除「当前守方单向送死局」后的有效对局数。
+) -> tuple[int, int, int]:
+    """分别统计 24h 内双向总场次、正向场次(attacker->defender)与反向攻方胜场(defender赢attacker)。
 
     拆为两条单向索引查询，避免跨列 OR 在 MySQL 下回表全扫。
     """
@@ -98,6 +98,27 @@ def _count_recent_pair_battles_split(
     reverse_total = reverse_qs.count()
     reverse_wins = reverse_qs.filter(Q(is_attacker_victory=True) | Q(battle_report__winner="attacker")).count()
     total_count = forward_count + reverse_total
+    return total_count, forward_count, reverse_wins
+
+
+def _count_recent_pair_battles_split(
+    attacker_id: int,
+    defender_id: int,
+    *,
+    exclude_run_id: int | None,
+    window_start: datetime,
+    now: datetime,
+    enforce_upper_bound: bool = True,
+) -> tuple[int, int]:
+    """分别统计 24h 内双向总场次与排除「当前守方单向送死局」后的有效对局数。"""
+    total_count, forward_count, reverse_wins = _count_recent_pair_battles_breakdown(
+        attacker_id,
+        defender_id,
+        exclude_run_id=exclude_run_id,
+        window_start=window_start,
+        now=now,
+        enforce_upper_bound=enforce_upper_bound,
+    )
     non_defender_suicide_count = forward_count + reverse_wins
     return total_count, non_defender_suicide_count
 
@@ -526,7 +547,7 @@ def evaluate_raid_anti_farm_policy(
     window_start = current_time - timedelta(seconds=window_seconds)
     pair_limit = max(1, int(PVPConstants.RAID_PAIR_DAILY_REWARD_LIMIT))
 
-    recent_pair_count, non_defender_suicide_count = _count_recent_pair_battles_split(
+    recent_pair_count, forward_count, reverse_wins = _count_recent_pair_battles_breakdown(
         int(attacker.pk),
         int(defender.pk),
         exclude_run_id=exclude_run_id,
@@ -540,10 +561,24 @@ def evaluate_raid_anti_farm_policy(
     winner = attacker if is_attacker_victory else defender
     loser = defender if is_attacker_victory else attacker
 
-    pair_blocks_loot = pair_daily_limit_reached and (
-        not is_attacker_victory or non_defender_suicide_count >= pair_limit
-    )
-    allow_loot = not pair_blocks_loot and not repeat_loot_blocked
+    attacker_uid = getattr(attacker, "user_id", None)
+    defender_uid = getattr(defender, "user_id", None)
+    raid_loot_soft_locked = False
+    if attacker_uid and defender_uid and int(attacker_uid) != int(defender_uid):
+        from accounts.anti_alt.restrictions import has_active_soft_restriction
+
+        raid_loot_soft_locked = has_active_soft_restriction(
+            int(attacker_uid),
+            int(defender_uid),
+            restriction_type="RAID_LOOT_LOCK",
+            now=current_time,
+        )
+
+    # 仅在「当前攻方 24h 内尚未主动进攻过守方、且守方反向胜场未达上限」的受害者反击胜局中豁免一次掠夺与抓将/夺俘：
+    # 既防止「连送 2 场自杀局换取 24h 免反击」，也堵死「小号先自杀 1 局→大号连踢 2 局（第 3 局仍拿 50% 掠夺与抓将）」。
+    allow_counter_after_defender_suicide = is_attacker_victory and forward_count == 0 and reverse_wins < pair_limit
+    pair_blocks_loot = pair_daily_limit_reached and not allow_counter_after_defender_suicide
+    allow_loot = not pair_blocks_loot and not repeat_loot_blocked and not raid_loot_soft_locked
     allow_winner_prestige_gain = True
     prestige_block_reason = ""
     if pair_daily_limit_reached:
@@ -552,6 +587,9 @@ def evaluate_raid_anti_farm_policy(
     elif repeat_loot_blocked:
         allow_winner_prestige_gain = False
         prestige_block_reason = f"repeat_loot_{repeat_policy.mode}"
+    elif raid_loot_soft_locked:
+        allow_winner_prestige_gain = False
+        prestige_block_reason = "soft_restriction_raid_loot_lock"
 
     allow_salvage_reward = True
     allow_story_progress = True
@@ -567,19 +605,24 @@ def evaluate_raid_anti_farm_policy(
         allow_story_progress = False
         allow_victory_loyalty = False
         reward_block_reason = f"repeat_loot_{repeat_policy.mode}"
+    elif raid_loot_soft_locked:
+        allow_salvage_reward = False
+        allow_story_progress = False
+        allow_victory_loyalty = False
+        reward_block_reason = "soft_restriction_raid_loot_lock"
 
     allow_new_guest_capture = True
     allow_third_party_capture = True
     capture_block_reason = ""
-    # 若 24h 双人上限仅由「当前守方主动送自杀局撞当前攻方输掉」撑满，则受害者反击获胜时仍允许按 30 天/同帮规则抓将与夺俘，
-    # 彻底消除「派 2 支结义门客自杀撞对手以换取 24h 免反击抓将与护俘」漏洞。
-    pair_blocks_capture = pair_daily_limit_reached and (
-        not is_attacker_victory or non_defender_suicide_count >= pair_limit
-    )
+    pair_blocks_capture = pair_daily_limit_reached and not allow_counter_after_defender_suicide
     if pair_blocks_capture:
         allow_new_guest_capture = False
         allow_third_party_capture = False
         capture_block_reason = "pair_daily_limit"
+    elif raid_loot_soft_locked:
+        allow_new_guest_capture = False
+        allow_third_party_capture = False
+        capture_block_reason = "soft_restriction_raid_loot_lock"
     else:
         shared_guild_days = max(1, int(PVPConstants.RAID_CAPTURE_SHARED_GUILD_COOLDOWN_DAYS))
         if have_recent_shared_guild(

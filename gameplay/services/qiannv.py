@@ -24,6 +24,11 @@ def _rescue_enemy():
         return yaml.safe_load(stream)
 
 
+def clear_qiannv_rescue_cache() -> None:
+    """清理倩女幽魂抢亲敌阵配置缓存。"""
+    _rescue_enemy.cache_clear()
+
+
 def rescue_mission(mission):
     """只替换本次出征的敌阵，模板主键、次数、宝箱和行军时间不变。"""
     if mission.key != MISSION_KEY:

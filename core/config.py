@@ -259,6 +259,24 @@ class AntiAltConfig:
     COMMON_FINGERPRINT_MAX_USERS: int = 8  # 全服指纹撞车人数达此阈值自动降权（防 iPhone 等误杀）
     CLUSTER_EDGE_MIN_SCORE: int = 70  # 进入团伙图的最低边分
     AUTO_ENFORCE_MIN_CONFIDENCE: int = 90  # 触发自动处罚所需的最低置信度门槛
+    PUBLIC_IP_CONCURRENT_MIN_PAIRS: int = 2  # 公共出口并发证据最少配对数
+    PUBLIC_IP_CONCURRENT_MIN_USERS: int = 4  # 公共出口并发证据最少人数
+    PUBLIC_IP_CONCURRENT_MIN_BUCKETS: int = 3  # 公共出口并发证据最少时间桶数
+    CLUSTER_TRIO_MIN_EDGE_DENSITY: float = 1.0  # 三人团伙最低边密度
+    CLUSTER_MULTI_MIN_EDGE_DENSITY: float = 0.67  # 多人团伙最低边密度
+    CLUSTER_MIN_NODE_DEGREE: int = 2  # 多人团伙节点最小度
+    MAX_ENFORCED_CLUSTERS_PER_SCAN: int = 20  # 单轮自动处置团伙上限（熔断阈值）
+    MAX_BANS_PER_SCAN: int = 40  # 单轮自动封禁账号上限（熔断阈值）
+    MAX_ENFORCED_USER_RATIO: float = 0.05  # 单轮自动封禁占活跃真人的最高比例（熔断阈值）
+    CIRCUIT_BREAKER_MIN_POPULATION: int = 40  # 启用比例熔断所需的最低活跃真人数
+    ALT_FIRST_FREEZE_HOURS: int = 48  # Tier 3 首犯超额小号冷静冻结小时数
+    SOFT_ISOLATE_DAYS: int = 7  # Tier 2 经济软隔离默认天数
+    WARNING_DECAY_DAYS: int = 90  # 警告有效滚动窗口天数
+    MAIN_REPEAT_BAN_LADDER_DAYS: tuple[int, ...] = (3, 7, 30)  # Tier 4 再犯主号临封阶梯（天）
+    APPEAL_IP_LIMIT: int = 10  # 申诉提交单 IP 限流次数
+    APPEAL_IP_WINDOW_SECONDS: int = 3600  # 申诉提交单 IP 限流窗口秒数
+    TIERED_ENFORCEMENT_ENABLED: bool = True  # 启用分级自动处置状态机
+    RISK_CHALLENGE_ENABLED: bool = False  # 风险验证挑战开关（供 Phase 3 启用）
 
 
 # ============ 单例实例 ============

@@ -60,6 +60,8 @@ from gameplay.services.virtual_player_core.runtime_routing import (  # noqa: F40
 
 
 def reload_runtime_configs() -> dict[str, int]:
+    from battle.troops import invalidate_troop_templates_cache
+    from core.game_data.equipment_value import clear_skill_catalog_cache
     from core.game_data.technology import clear_technology_cache as clear_core_technology_cache
     from gameplay.services.arena.coop_core import refresh_arena_coop_constants
     from gameplay.services.arena.coop_rules import clear_arena_coop_rules_cache, load_arena_coop_rules
@@ -73,6 +75,7 @@ def reload_runtime_configs() -> dict[str, int]:
         clear_forge_decompose_cache,
         clear_forge_equipment_cache,
         clear_forge_reforge_cache,
+        clear_recruitment_equipment_keys_cache,
         load_forge_blueprint_config,
         load_forge_decompose_config,
         load_forge_equipment_config,
@@ -86,6 +89,7 @@ def reload_runtime_configs() -> dict[str, int]:
         load_jail_persuasion_profiles,
     )
     from gameplay.services.luanwu_shop import clear_luanwu_shop_config_cache, load_luanwu_shop_config
+    from gameplay.services.qiannv import clear_qiannv_rescue_cache
     from gameplay.services.recruitment.templates import clear_troop_cache
     from gameplay.services.resource_nodes.config import clear_resource_node_config_cache, get_resource_node_config
     from gameplay.services.technology_catalog import clear_technology_cache as clear_service_technology_cache
@@ -107,8 +111,11 @@ def reload_runtime_configs() -> dict[str, int]:
 
     clear_core_technology_cache()
     clear_service_technology_cache()
+    clear_skill_catalog_cache()
     clear_building_cache()
     clear_troop_cache()
+    clear_recruitment_equipment_keys_cache()
+    clear_qiannv_rescue_cache()
 
     reload_shop_config()
     shop_items = load_shop_config()
@@ -193,6 +200,10 @@ def reload_runtime_configs() -> dict[str, int]:
 
     clear_resource_node_config_cache()
     resource_node_cfg = get_resource_node_config()
+
+    # Invalidate external shared cache last so a transient Redis error cannot
+    # leave in-process YAML caches partially refreshed.
+    invalidate_troop_templates_cache()
 
     return {
         "shop_items": len(shop_items),

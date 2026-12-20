@@ -314,11 +314,12 @@ def test_start_guild_raid_refreshes_due_runs_before_locking_guild_pair(django_us
 
 
 @pytest.mark.django_db(transaction=True)
-def test_start_guild_raid_clears_attacker_defeat_protection_on_success(django_user_model, monkeypatch):
-    attacker_guild, leader, _attacker_manor = create_guild_with_leader(django_user_model, "清保护")
+def test_start_guild_raid_preserves_attacker_defeat_protection_on_success(django_user_model, monkeypatch):
+    attacker_guild, leader, _attacker_manor = create_guild_with_leader(django_user_model, "保保护")
     defender_guild, _defender_member, _defender_manor = create_guild_with_leader(django_user_model, "目标帮")
+    expected_protection_until = timezone.now() + timedelta(hours=2)
     attacker_guild.silver = 50000
-    attacker_guild.defeat_protection_until = timezone.now() + timedelta(hours=2)
+    attacker_guild.defeat_protection_until = expected_protection_until
     attacker_guild.save(update_fields=["silver", "defeat_protection_until"])
     guest = create_guest(
         manor=leader.user.manor,
@@ -351,7 +352,8 @@ def test_start_guild_raid_clears_attacker_defeat_protection_on_success(django_us
     )
 
     attacker_guild.refresh_from_db()
-    assert attacker_guild.defeat_protection_until is None
+    assert attacker_guild.defeat_protection_until is not None
+    assert abs((attacker_guild.defeat_protection_until - expected_protection_until).total_seconds()) < 1
 
 
 @pytest.mark.django_db

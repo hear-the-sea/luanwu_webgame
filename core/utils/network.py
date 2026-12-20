@@ -7,29 +7,55 @@ from django.conf import settings
 from django.http import HttpRequest
 
 
-def _is_trusted_proxy(remote_addr: str, trusted_proxy_ips: Iterable[str]) -> bool:
-    if not remote_addr:
-        return False
+def _unwrap_ip(ip_obj: ipaddress.IPv4Address | ipaddress.IPv6Address) -> ipaddress.IPv4Address | ipaddress.IPv6Address:
+    if isinstance(ip_obj, ipaddress.IPv6Address) and ip_obj.ipv4_mapped is not None:
+        return ip_obj.ipv4_mapped
+    return ip_obj
 
+
+def parse_ip_address(raw_ip: str | None) -> ipaddress.IPv4Address | ipaddress.IPv6Address | None:
+    candidate = (raw_ip or "").strip()
+    if not candidate:
+        return None
     try:
-        remote_ip = ipaddress.ip_address(remote_addr)
+        return _unwrap_ip(ipaddress.ip_address(candidate))
     except ValueError:
+        return None
+
+
+def parse_ip_network(raw_network: str | None) -> ipaddress.IPv4Network | ipaddress.IPv6Network | None:
+    """Parse an IP or CIDR and unwrap IPv4-mapped IPv6 prefixes (>= /96) to IPv4 networks."""
+    candidate = (raw_network or "").strip()
+    if not candidate:
+        return None
+    try:
+        network = ipaddress.ip_network(candidate, strict=False)
+    except ValueError:
+        return None
+    if isinstance(network, ipaddress.IPv6Network) and network.prefixlen >= 96:
+        mapped = network.network_address.ipv4_mapped
+        if mapped is not None:
+            return ipaddress.IPv4Network((mapped, network.prefixlen - 96), strict=False)
+    return network
+
+
+def _is_trusted_proxy(remote_addr: str, trusted_proxy_ips: Iterable[str]) -> bool:
+    remote_ip = parse_ip_address(remote_addr)
+    if remote_ip is None:
         return False
 
     for raw in trusted_proxy_ips:
         item = (raw or "").strip()
         if not item:
             continue
-        try:
-            if "/" in item:
-                network = ipaddress.ip_network(item, strict=False)
-                if remote_ip in network:
-                    return True
-            else:
-                if remote_ip == ipaddress.ip_address(item):
-                    return True
-        except ValueError:
-            continue
+        if "/" in item:
+            network = parse_ip_network(item)
+            if network is not None and remote_ip in network:
+                return True
+        else:
+            target_ip = parse_ip_address(item)
+            if target_ip is not None and remote_ip == target_ip:
+                return True
 
     return False
 
@@ -42,28 +68,27 @@ def is_trusted_proxy_ip(remote_addr: str) -> bool:
 def _extract_client_ip_from_forwarded_chain(
     remote_addr: str, x_forwarded_for: str, trusted_proxy_ips: Iterable[str]
 ) -> str:
-    chain: list[str] = []
-    for part in (x_forwarded_for or "").split(","):
-        candidate = part.strip()
-        if not candidate:
-            continue
-        try:
-            ipaddress.ip_address(candidate)
-        except ValueError:
-            continue
-        chain.append(candidate)
-
-    if not chain:
-        return remote_addr
+    parsed_remote = parse_ip_address(remote_addr)
+    current = str(parsed_remote) if parsed_remote is not None else remote_addr
+    if not x_forwarded_for:
+        return current
 
     # Evaluate the hop chain from the server side backwards:
     # X-Forwarded-For entries ..., immediate client/proxy, REMOTE_ADDR.
-    # Strip trusted proxies from the right; the first remaining hop is the client.
-    chain.append(remote_addr)
-    while len(chain) > 1 and _is_trusted_proxy(chain[-1], trusted_proxy_ips):
-        chain.pop()
+    # Strip trusted proxies from the right and stop at the first untrusted or malformed hop
+    # so invalid entries cannot be skipped to expose spoofed leftmost addresses.
+    for part in reversed(x_forwarded_for.split(",")):
+        candidate = part.strip()
+        if not candidate:
+            continue
+        if not _is_trusted_proxy(current, trusted_proxy_ips):
+            break
+        parsed_hop = parse_ip_address(candidate)
+        if parsed_hop is None:
+            break
+        current = str(parsed_hop)
 
-    return chain[-1] if chain else remote_addr
+    return current
 
 
 def get_client_ip(request: HttpRequest, *, trust_proxy: bool = False) -> str:

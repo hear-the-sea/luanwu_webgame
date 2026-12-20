@@ -1,0 +1,84 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="format-detection" content="telephone=no, email=no, address=no">
+    <title>账号封禁申诉 - 春秋乱世庄园主</title>
+    <link rel="icon" type="image/png" sizes="64x64" href="{% static 'images/favicon-64.png' %}">
+    <link rel="icon" href="{% static 'images/favicon.ico' %}" sizes="any">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    <link rel="stylesheet" href="{% static 'css/tailwind.css' %}">
+    <link rel="stylesheet" href="{% static 'css/ux-shell-enhancements.css' %}">
+</head>
+
+<body>
+    <div class="game-container">
+        <div id="page-shell" data-authenticated="0" class="simple-layout">
+            <main class="content-area content-area--guest">
+                <section class="tw-auth-card">
+                    <h2>账号封禁申诉</h2>
+
+                    {% if error_message %}
+                        <div class="tw-form-errors" role="alert">
+                            <p class="m-0">{{ error_message }}</p>
+                        </div>
+                    {% endif %}
+
+                    {% if success_message %}
+                        <div class="flash success" role="status">
+                            <p class="m-0">{{ success_message }}</p>
+                        </div>
+                    {% endif %}
+
+                    {% if token_valid %}
+                        <div class="tw-form-field">
+                            <p class="m-0"><strong>处罚单号：</strong>{% if sanction %}#{{ sanction.pk }}{% else %}暂无记录{% endif %}</p>
+                            <p class="m-0"><strong>封禁类型：</strong>{% if is_currently_banned %}{{ ban_status_display }}{% else %}当前未处于封禁状态{% endif %}</p>
+                            {% if is_currently_banned %}
+                            <p class="m-0"><strong>封禁原因：</strong>{{ ban_reason }}</p>
+                            <p class="m-0"><strong>解封时间：</strong>{% if banned_until %}{{ banned_until|date:"Y-m-d H:i" }}{% else %}永久（申诉通过可解除）{% endif %}</p>
+                            {% endif %}
+                            {% if rule_version %}
+                            <p class="m-0"><strong>规则版本：</strong>{{ rule_version }}</p>
+                            {% endif %}
+                        </div>
+
+                        {% if pending_appeal %}
+                            <div class="tw-form-field">
+                                <p class="m-0">当前已有待处理申诉（申诉单号 #{{ pending_appeal.pk }}），分类：{{ pending_appeal.get_reason_category_display }}。</p>
+                                {% if pending_appeal.player_note %}
+                                <p class="m-0">说明：{{ pending_appeal.player_note }}</p>
+                                {% endif %}
+                            </div>
+                        {% elif is_currently_banned %}
+                            <form method="post">
+                                <input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}">
+                                <input type="hidden" name="token" value="{{ appeal_token }}">
+                                <div class="tw-form-field">
+                                    <label for="id_reason_category">申诉原因分类</label>
+                                    <select id="id_reason_category" name="reason_category" class="input" required>
+                                        {% for value, label in reason_choices %}
+                                        <option value="{{ value }}"{% if value == selected_category %} selected{% endif %}>{{ label }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                                <div class="tw-form-field">
+                                    <label for="id_player_note">补充说明（可选，最多 1000 字）</label>
+                                    <textarea id="id_player_note" name="player_note" class="input" rows="4" maxlength="1000" placeholder="请简述共享网络、设备情况或误封原因…">{{ player_note }}</textarea>
+                                </div>
+                                <button type="submit" class="tw-btn-primary">提交申诉</button>
+                            </form>
+                        {% endif %}
+                    {% endif %}
+
+                    <p><a href="{% url 'accounts:login' %}">返回登录</a></p>
+                </section>
+            </main>
+        </div>
+    </div>
+</body>
+
+</html>

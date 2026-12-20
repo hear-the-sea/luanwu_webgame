@@ -45,14 +45,14 @@ runtime 目录后，都必须把 runtime 目录归属修正给 `10001:10001`。
 
 这意味着发布时通常只需要传输业务镜像；数据库和 Redis 由服务器上的 Compose 编排直接启动。
 
-Caddy 是唯一公网入口，直接监听 TCP `80/443`，并额外暴露 UDP `443` 供 HTTP/3 使用。
+Caddy 是唯一公网入口，直接监听 TCP `80/443`（当前 `Caddyfile` 显式禁用 HTTP/3，不映射 UDP `443`）。
 它会自动申请和续期公开证书，并把 HTTPS 状态通过 `X-Forwarded-Proto` 传给 Django。
 生产保持 `DJANGO_SECURE_SSL_REDIRECT=1`；不再需要外层 TLS 代理或手动运行 Certbot。
 
 首次签发证书前必须满足：
 
 - `CADDY_SITE_ADDRESS` 是真实域名，且域名 A/AAAA 记录已经指向服务器；没有可达 IPv6 时不要保留错误的 AAAA 记录。
-- 公网入站 TCP `80/443` 已放行并转发到该服务器；UDP `443` 可选放行以启用 HTTP/3。
+- 公网入站 TCP `80/443` 已放行并转发到该服务器（无需放行 UDP `443`）。
 - 服务器上没有其他进程占用 `80/443`。
 - `caddy_data` 和 `caddy_config` 命名卷必须保留；执行 `docker compose down -v` 会删除证书和 ACME 账户状态。
 
@@ -71,7 +71,7 @@ docker info >/dev/null
 
 1. 服务器已经安装 Docker Engine 和 Docker Compose V2，当前用户有权访问 Docker daemon。
 2. 生产域名的 A/AAAA 记录已经指向服务器；没有可达 IPv6 时不要配置错误的 AAAA 记录。
-3. 防火墙或云安全组已放行 TCP `80`、`443`；UDP `443` 用于可选的 HTTP/3。
+3. 防火墙或云安全组已放行 TCP `80`、`443`（当前已禁用 HTTP/3，无需放行 UDP `443`）。
 4. 服务器上的 `80/443` 没有被其他 Web 服务占用。
 5. 应用镜像已经传到服务器，或者准备在服务器上完成镜像加载。
 6. `.env.docker` 中的 `CADDY_SITE_ADDRESS`、`DJANGO_ALLOWED_HOSTS` 和
@@ -166,7 +166,13 @@ Loaded image: webgame:v1
 ```bash
 mkdir -p "runtime/media" "runtime/staticfiles" "runtime/celerybeat"
 chown -R "10001:10001" "runtime/staticfiles" "runtime/media" "runtime/celerybeat"
+find "runtime/media" "runtime/staticfiles" -type d -exec chmod 0755 {} +
+find "runtime/media" "runtime/staticfiles" -type f -exec chmod 0644 {} +
+find "runtime/celerybeat" -type d -exec chmod 0700 {} +
+find "runtime/celerybeat" -type f -exec chmod 0600 {} +
 ```
+
+（也可直接以 `root`/`sudo` 执行 `sudo bash scripts/prepare_runtime_dirs.sh` 完成建目录、归属与收紧权限；该脚本在非 `root` 且非 UID `10001` 下会拒绝执行，避免把 `runtime/celerybeat` 锁死给错误属主。）
 
 ### 2. 创建并填写生产环境变量
 
@@ -211,15 +217,15 @@ worker 的 cgroup OOM，因此当前初始预算提高到 1 GiB。旧的 4 GiB �
 | 安全 worker | 512 MiB | 256 MiB |
 | Caddy | 256 MiB | 128 MiB |
 | Timer worker | 1024 MiB | 512 MiB |
-| 其他三个普通 worker，每个 | 256 MiB | 160 MiB |
-| Web | 384 MiB | 256 MiB |
+| 其他三个普通 worker，每个 | 384 MiB | 160 MiB |
+| Web | 1024 MiB | 512 MiB |
 | Beat | 192 MiB | 128 MiB |
 | Redis | 512 MiB | 128 MiB |
-| 合计 | **6464 MiB（约 6.31 GiB）** | **3296 MiB（约 3.22 GiB）** |
+| 合计 | **7488 MiB（约 7.31 GiB）** | **3552 MiB（约 3.47 GiB）** |
 
 这是一组针对已观察到的 OOM 调整的初始预算，不是压测得出的峰值，也不能保证不再 OOM。
 上限不是预分配内存，软保留值也不是额外叠加的硬上限；宿主机、Docker、其他项目和发布时的临时
-容器都需要额外空间。7.8 GiB 主机与上述硬上限总和的差额约 1.5 GiB，但不等于实时可用内存。
+容器都需要额外空间。7.8 GiB 主机与上述硬上限总和的差额约 500 MiB，但不等于实时可用内存。
 4 GiB 主机不能直接套用这组预算，应扩容、拆分服务或重新进行容量评估；增加服务副本或并发也要重算。
 
 Timer、维护和安全 worker 分别使用独立的内存变量；原 `CELERY_WORKER_MEMORY_*` 继续控制
@@ -307,8 +313,8 @@ timeout 一致设置为更大的值；不要凭估计写死。根治方案是把
 
 `web` 显示 `unhealthy` 不会触发 Compose 自动重建；`restart: unless-stopped` 只在容器进程退出时生效。
 在线人数 HTTP touch 是 best-effort 写入，Redis 基础设施异常后会由进程内单飞锁和 30 秒熔断窗口快速跳过，
-不会让每个 Daphne 请求都建立新的 Redis 阻塞调用。该保护只减少故障扩散，不替代磁盘、Redis 和 MySQL 的根因修复。
-若 Daphne 仍为 `running` 但本机 `/health/live` 也无法建立 TCP 连接，记录监听队列和进程状态后再恢复：
+不会让每个 Uvicorn 请求都建立新的 Redis 阻塞调用。该保护只减少故障扩散，不替代磁盘、Redis 和 MySQL 的根因修复。
+若 Uvicorn 仍为 `running` 但本机 `/health/live` 也无法建立 TCP 连接，记录监听队列和进程状态后再恢复：
 
 ```bash
 docker inspect "code-web-1" --format 'status={{.State.Status}} health={{.State.Health.Status}} oom={{.State.OOMKilled}} pid={{.State.Pid}} restarts={{.RestartCount}} memory={{.HostConfig.Memory}}'
@@ -319,14 +325,14 @@ web_pid="$(docker inspect "code-web-1" --format '{{.State.Pid}}')"
 ps -o pid,ppid,stat,wchan:32,etime,pcpu,pmem,cmd -p "$web_pid"
 sudo cat "/proc/$web_pid/stack" 2>/dev/null || true
 sudo nsenter -t "$web_pid" -n ss -lntp
-sudo nsenter -t "$web_pid" -n curl -sv --max-time 5 -H "Host: luanwu.top" "http://127.0.0.1:8000/health/live"
+sudo nsenter -t "$web_pid" -n curl -sv --max-time 5 -H "Host: luanwu.raywish.cn" "http://127.0.0.1:8000/health/live"
 docker logs --since "30m" "code-web-1"
 sudo journalctl -k --since "30m" --no-pager | rg -i 'oom|out of memory|killed process|segfault|i/o error'
 sudo journalctl -u docker --since "30m" --no-pager
 docker events --since "30m" --until "0s" --filter type=container
 ```
 
-监听 socket 的 `Recv-Q` 接近 `Send-Q` 且本机 curl 超时，表示 Daphne 没有及时 accept 新连接，网站的
+监听 socket 的 `Recv-Q` 接近 `Send-Q` 且本机 curl 超时，表示 Uvicorn 没有及时 accept 新连接，网站的
 502/504 是反向代理看到的后果。先保存上述输出，再只重建卡住的服务：
 
 ```bash
@@ -370,7 +376,7 @@ MYSQL_MEMORY_RESERVATION=1024m
 DJANGO_DB_CONNECT_TIMEOUT=5
 DJANGO_DB_READ_TIMEOUT=60
 DJANGO_DB_WRITE_TIMEOUT=60
-CELERY_WORKER_MEMORY_LIMIT=256m
+CELERY_WORKER_MEMORY_LIMIT=384m
 CELERY_WORKER_MEMORY_RESERVATION=160m
 CELERY_TIMER_WORKER_MEMORY_LIMIT=1024m
 CELERY_TIMER_WORKER_MEMORY_RESERVATION=512m
@@ -394,7 +400,8 @@ DJANGO_ONLINE_PRESENCE_FAILURE_COOLDOWN_SECONDS=30
 REDIS_SOCKET_CONNECT_TIMEOUT=2
 REDIS_SOCKET_TIMEOUT=2
 REDIS_CHANNEL_SOCKET_TIMEOUT=10
-DAPHNE_HTTP_TIMEOUT=60
+UVICORN_TIMEOUT_KEEP_ALIVE=60
+UVICORN_TIMEOUT_GRACEFUL_SHUTDOWN=60
 CADDY_MEMORY_LIMIT=256m
 CADDY_MEMORY_RESERVATION=128m
 REDIS_MEMORY_LIMIT=512m
@@ -404,7 +411,7 @@ REDIS_MAXMEMORY=256mb
 
 不要用示例文件覆盖整个生产 `.env.docker`，不要修改其中的密码、域名、镜像标签或其他业务参数。
 检查当前 shell 中是否有同名导出变量；它们也可能覆盖环境文件。若之前为 Timer 临时修改过
-`CELERY_WORKER_MEMORY_LIMIT`，要把它恢复为普通 worker 的 256 MiB，并新增
+`CELERY_WORKER_MEMORY_LIMIT`，要把它恢复为普通 worker 的 384 MiB，并新增
 `CELERY_TIMER_WORKER_MEMORY_LIMIT=1024m`；否则三个普通 worker 也会同时获得过大的上限。先检查重复键并
 仅校验展开后的配置：
 
@@ -654,13 +661,9 @@ make verify-gate-d1-evidence \
 
 ## Gate E 就绪证据自动化
 
-完整 Gate E 不是每次普通 push 都执行的快速检查，而是发布前的 MySQL/Redis 真实服务门禁。`.github/workflows/virtual_player_readiness.yml` 会在以下时机自动执行：
+> 说明：本仓库 `.github/workflows/` 当前仅包含 `ci.yml`（暂未存在独立的 `virtual_player_readiness.yml` workflow 文件）。若需执行 Gate E 真实服务验证，请使用下方本地命令，或在 CI 侧另行补建对应 workflow 后再配置仓库保护规则。
 
-- 推送 `v*` 发布标签时
-- 每天 UTC `02:17` 定时检查默认分支
-- 通过 GitHub Actions `workflow_dispatch` 手动重跑
-
-该流程使用隔离的 MySQL/Redis 服务，先执行静态门禁，再依次执行 Gate A、Gate D1 和 Gate E；只有全部通过才会上传绑定当前提交的 manifest、D1 和 E 三份 YAML 证据，失败时不会上传半成品。任务使用并发锁避免同一 ref 上的两次昂贵验证重叠运行。
+预期自动化流程应使用隔离的 MySQL/Redis 服务，先执行静态门禁，再依次执行 Gate A、Gate D1 和 Gate E；只有全部通过才会上传绑定当前提交的 manifest、D1 和 E 三份 YAML 证据，失败时不会上传半成品。任务使用并发锁避免同一 ref 上的两次昂贵验证重叠运行。
 
 Gate E 证据只证明测试环境的 readiness，不会执行 Gate exit、切换 Bootstrap routing、启用 Maintenance 或连接生产业务库。生产发布仓库设置应将 `gate-e-readiness` 配置为发布所需检查；工作流文件本身不能替代 GitHub 仓库的保护规则配置。
 
@@ -682,11 +685,11 @@ make verify-gate-e-readiness-evidence
 
 ## WebSocket 重启恢复
 
-认证页面每页会建立通知、在线统计和世界聊天三条 WebSocket。生产默认每用户上限为 `9`，支持同一账号三个标签页。Daphne Worker 租约 TTL 为 `8` 秒、每 `2` 秒续期；实例异常退出或滚动替换后，新连接会清理死亡 Worker 的用户级和 IP 级槽位，目标恢复时间不超过 `10` 秒。
+认证页面每页会建立通知、在线统计和世界聊天三条 WebSocket。生产默认每用户上限为 `12`，支持同一账号三个打开标签页加一次页面切换（每页三条连接）。Uvicorn Worker 租约 TTL 为 `8` 秒、每 `2` 秒续期；实例异常退出或滚动替换后，新连接会清理死亡 Worker 的用户级和 IP 级槽位，目标恢复时间不超过 `10` 秒。
 
 首次从旧连接成员格式发布到 Worker 所有权格式时，旧成员没有 Worker ID，只能按原分数过期，因此可能出现一次最长约 `120` 秒的兼容窗口。所有新连接均使用版本化成员，后续发布不再受该旧窗口影响。
 
-容量拒绝日志包含 `active_slots`、`expired_pruned`、`dead_worker_pruned`、`malformed_members` 和 `worker_id`。`4429` 表示容量暂满；预握手拒绝在浏览器中也可能表现为 `1006`，两者都会在 1～2 秒内重试，以覆盖 8 秒 Worker 租约失效窗口。`1013` 表示 Redis 或租约基础设施暂不可用，使用指数退避。正常恢复流程不应删除 `websocket:*` Redis 键，也不应在 Daphne 启动时做全量清理，因为这会误删其他存活实例的连接所有权。
+容量拒绝日志包含 `active_slots`、`expired_pruned`、`dead_worker_pruned`、`malformed_members` 和 `worker_id`。`4429` 表示容量暂满；预握手拒绝在浏览器中也可能表现为 `1006`，两者都会在 1～2 秒内重试，以覆盖 8 秒 Worker 租约失效窗口。`1013` 表示 Redis 或租约基础设施暂不可用，使用指数退避。正常恢复流程不应删除 `websocket:*` Redis 键，也不应在 Uvicorn 启动时做全量清理，因为这会误删其他存活实例的连接所有权。
 
 ## 迁移和导库的经验约束
 
@@ -705,12 +708,14 @@ DJANGO_RUN_MIGRATIONS=1
 - 平时保持 `DJANGO_RUN_MIGRATIONS=0`
 - 发布时手动运行一次 `python manage.py migrate --noinput`
 
-如果只是运行期 YAML 规则调整，可以只执行：
+如果只是运行期 YAML 规则调整，**不要**使用一次性容器 `docker compose ... run --rm "web" python manage.py reload_runtime_configs`（该命令**仅刷新其所在当前进程的内存缓存**，容器销毁后对运行中的 `web`、`worker*`、`beat` 完全无效）。且生产 `docker-compose.prod.yml` **未挂载 `./data` 卷**，`data/*.yaml` 随镜像打包：修改 YAML 后必须先**构建/加载含新 YAML 的镜像并更新 `WEBGAME_IMAGE`**，再重建受影响的应用容器（仅在已挂载 `./data` 或确实只需重置进程内存时，才可单独执行 `up -d --force-recreate`）：
 
 ```bash
-docker compose --env-file ".env.docker" -f "docker-compose.prod.yml" run --rm "web" \
-  python manage.py reload_runtime_configs
+docker compose --env-file ".env.docker" -f "docker-compose.prod.yml" up -d --force-recreate --no-deps \
+  "web" "worker" "worker_battle" "worker_timer" "worker_timer_scan" "worker_timer_safety" "worker_timer_maintenance" "beat"
 ```
+
+（若与 `docker-compose.redis-runtime.yml` 叠加部署，请保持 `-f "docker-compose.redis-runtime.yml"` 一并传入。）仅在单进程本地调试或验证配置解析时直接运行 `python manage.py reload_runtime_configs`；部分导入期固化的配置（如 `virtual_player_names.yaml`）在任意环境下都必须重启进程生效。
 
 如果需要给缺失形象的门客模板补图，执行：
 

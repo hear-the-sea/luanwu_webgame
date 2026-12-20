@@ -7,9 +7,12 @@ from __future__ import annotations
 import json
 import math
 import os
+import re
 import sys
+import warnings
 from pathlib import Path
 
+from django.core.exceptions import ImproperlyConfigured
 from dotenv import load_dotenv
 
 from common.constants.retention import MAX_RECORD_RETENTION_DAYS
@@ -58,14 +61,138 @@ def _production_default_flag(*, debug: bool, running_tests: bool) -> str:
     return "0" if debug or running_tests else "1"
 
 
-# Game time multiplier
-# Tests must not inherit the accelerated local development clock from `.env`.
-GAME_TIME_MULTIPLIER = 1.0 if RUNNING_TESTS else env_float("GAME_TIME_MULTIPLIER", 1.0)
-if not math.isfinite(GAME_TIME_MULTIPLIER) or GAME_TIME_MULTIPLIER <= 0:
-    GAME_TIME_MULTIPLIER = 1.0
+def _bounded_retention_days(key: str, default: int, *, min_days: int = 1) -> int:
+    requested = int(env(key, str(default)))
+    if requested > MAX_RECORD_RETENTION_DAYS:
+        warnings.warn(
+            f"{key}={requested} exceeds MAX_RECORD_RETENTION_DAYS={MAX_RECORD_RETENTION_DAYS}; "
+            f"clamping to {MAX_RECORD_RETENTION_DAYS}.",
+            RuntimeWarning,
+            stacklevel=2,
+        )
+    elif requested < min_days:
+        warnings.warn(
+            f"{key}={requested} is below minimum {min_days}; clamping to {min_days}.",
+            RuntimeWarning,
+            stacklevel=2,
+        )
+    return min(MAX_RECORD_RETENTION_DAYS, max(min_days, requested))
+
+
+def _parse_game_time_multiplier(
+    *,
+    raw_value: str,
+    strict_mode: bool,
+    running_tests: bool,
+    allow_non_default: bool,
+) -> float:
+    if running_tests:
+        return 1.0
+    normalized = raw_value.strip()
+    if not normalized:
+        return 1.0
+    try:
+        parsed = float(normalized)
+    except ValueError as exc:
+        if strict_mode:
+            raise ImproperlyConfigured(f"GAME_TIME_MULTIPLIER={raw_value!r} must be a positive finite number.") from exc
+        return 1.0
+    if not math.isfinite(parsed) or parsed <= 0:
+        if strict_mode:
+            raise ImproperlyConfigured(f"GAME_TIME_MULTIPLIER={raw_value!r} must be a positive finite number.")
+        return 1.0
+    if strict_mode and parsed != 1.0 and not allow_non_default:
+        raise RuntimeError(
+            f"GAME_TIME_MULTIPLIER={parsed} is not allowed in production. "
+            "Keep GAME_TIME_MULTIPLIER=1 or explicitly set "
+            "DJANGO_ALLOW_NON_DEFAULT_GAME_TIME_MULTIPLIER=1."
+        )
+    return parsed
+
+
+def _validate_websocket_slot_ttls(*, user_slot_ttl: int, ip_slot_ttl: int) -> None:
+    if user_slot_ttl // 3 >= ip_slot_ttl:
+        raise RuntimeError("WebSocket IP connection slot TTL must exceed one third of the user connection slot TTL")
+
+
+def _parse_bounded_float(
+    key: str,
+    default: float,
+    *,
+    min_value: float,
+    max_value: float,
+    exclusive_min: bool = False,
+) -> float:
+    raw_value = env(key, str(default))
+    normalized = raw_value.strip()
+    if not normalized:
+        return float(default)
+    lower = f"({min_value}" if exclusive_min else f"[{min_value}"
+    try:
+        parsed = float(normalized)
+    except ValueError as exc:
+        raise ImproperlyConfigured(f"{key}={raw_value!r} must be a finite number in {lower}, {max_value}].") from exc
+    below_min = parsed <= min_value if exclusive_min else parsed < min_value
+    if not math.isfinite(parsed) or below_min or parsed > max_value:
+        raise ImproperlyConfigured(f"{key}={raw_value!r} must be a finite number in {lower}, {max_value}].")
+    return parsed
+
+
+_PLAIN_NON_NEGATIVE_INT_RE = re.compile(r"^[0-9]+$")
+
+
+def _parse_positive_int_tuple(
+    key: str,
+    default: tuple[int, ...],
+    *,
+    max_value: int = 3650,
+) -> tuple[int, ...]:
+    raw_value = env(key, "")
+    normalized = raw_value.strip()
+    if not normalized:
+        return default
+    parts = [item.strip() for item in normalized.split(",") if item.strip()]
+    if not parts:
+        return default
+    values: list[int] = []
+    for part in parts:
+        if not _PLAIN_NON_NEGATIVE_INT_RE.fullmatch(part):
+            raise ImproperlyConfigured(
+                f"{key}={raw_value!r} must contain non-decreasing integers in 1..{max_value} separated by commas."
+            )
+        try:
+            parsed = int(part)
+        except ValueError as exc:
+            raise ImproperlyConfigured(
+                f"{key}={raw_value!r} must contain non-decreasing integers in 1..{max_value} separated by commas."
+            ) from exc
+        if parsed < 1 or parsed > max_value:
+            raise ImproperlyConfigured(
+                f"{key}={raw_value!r} must contain non-decreasing integers in 1..{max_value} separated by commas."
+            )
+        if values and parsed < values[-1]:
+            raise ImproperlyConfigured(
+                f"{key}={raw_value!r} must contain non-decreasing integers in 1..{max_value} separated by commas."
+            )
+        values.append(parsed)
+    return tuple(values)
+
 
 # DEBUG should default to False for security
 DEBUG = env("DJANGO_DEBUG", "0") == "1"
+
+_STRICT_INFRA_CONFIG = (
+    env("DJANGO_STRICT_INFRA_CONFIG", _production_default_flag(debug=DEBUG, running_tests=RUNNING_TESTS)) == "1"
+)
+
+# Game time multiplier
+# Tests must not inherit the accelerated local development clock from `.env`.
+GAME_TIME_MULTIPLIER = _parse_game_time_multiplier(
+    raw_value=env("GAME_TIME_MULTIPLIER", "1.0"),
+    strict_mode=_STRICT_INFRA_CONFIG,
+    running_tests=RUNNING_TESTS,
+    allow_non_default=env("DJANGO_ALLOW_NON_DEFAULT_GAME_TIME_MULTIPLIER", "0") == "1",
+)
 
 # Battle debugger is a development-only tool and should be explicitly enabled.
 ENABLE_BATTLE_DEBUGGER = DEBUG and env("DJANGO_ENABLE_DEBUGGER", "0") == "1"
@@ -196,7 +323,11 @@ EMAIL_TIMEOUT = max(1, int(env("EMAIL_TIMEOUT", "10")))
 DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", "webgame@example.com")
 EMAIL_BACKEND = env(
     "EMAIL_BACKEND",
-    "django.core.mail.backends.smtp.EmailBackend" if EMAIL_HOST else "django.core.mail.backends.console.EmailBackend",
+    (
+        "django.core.mail.backends.smtp.EmailBackend"
+        if EMAIL_HOST or env("EMAIL_RESEND_HOST")
+        else "django.core.mail.backends.console.EmailBackend"
+    ),
 )
 
 # Registration verification emails are routed through Resend first and Brevo
@@ -351,37 +482,25 @@ CLEANUP_TASK_MAX_BATCHES = int(env("DJANGO_CLEANUP_TASK_MAX_BATCHES", "240"))
 CLEANUP_TASK_BUDGET_SECONDS = env_float("DJANGO_CLEANUP_TASK_BUDGET_SECONDS", 5.0)
 CLEANUP_HISTORY_BATCH_SIZE = int(env("DJANGO_CLEANUP_HISTORY_BATCH_SIZE", "1000"))
 CLEANUP_BATTLE_REPORT_BATCH_SIZE = max(1, int(env("DJANGO_CLEANUP_BATTLE_REPORT_BATCH_SIZE", "50")))
-RESOURCE_EVENT_RETENTION_DAYS = min(
-    MAX_RECORD_RETENTION_DAYS,
-    max(1, int(env("DJANGO_RESOURCE_EVENT_RETENTION_DAYS", str(MAX_RECORD_RETENTION_DAYS)))),
+RESOURCE_EVENT_RETENTION_DAYS = _bounded_retention_days(
+    "DJANGO_RESOURCE_EVENT_RETENTION_DAYS", MAX_RECORD_RETENTION_DAYS
 )
-BATTLE_REPORT_RETENTION_DAYS = min(
-    MAX_RECORD_RETENTION_DAYS,
-    max(1, int(env("DJANGO_BATTLE_REPORT_RETENTION_DAYS", str(MAX_RECORD_RETENTION_DAYS)))),
+BATTLE_REPORT_RETENTION_DAYS = _bounded_retention_days("DJANGO_BATTLE_REPORT_RETENTION_DAYS", MAX_RECORD_RETENTION_DAYS)
+MISSION_RUN_RETENTION_DAYS = _bounded_retention_days("DJANGO_MISSION_RUN_RETENTION_DAYS", MAX_RECORD_RETENTION_DAYS)
+GUEST_RECRUITMENT_RETENTION_DAYS = _bounded_retention_days(
+    "DJANGO_GUEST_RECRUITMENT_RETENTION_DAYS", MAX_RECORD_RETENTION_DAYS
 )
-MISSION_RUN_RETENTION_DAYS = min(
-    MAX_RECORD_RETENTION_DAYS,
-    max(1, int(env("DJANGO_MISSION_RUN_RETENTION_DAYS", str(MAX_RECORD_RETENTION_DAYS)))),
+BOT_COMPLETION_EVENT_RETENTION_DAYS = _bounded_retention_days(
+    "DJANGO_BOT_COMPLETION_EVENT_RETENTION_DAYS", MAX_RECORD_RETENTION_DAYS
 )
-GUEST_RECRUITMENT_RETENTION_DAYS = min(
-    MAX_RECORD_RETENTION_DAYS,
-    max(1, int(env("DJANGO_GUEST_RECRUITMENT_RETENTION_DAYS", str(MAX_RECORD_RETENTION_DAYS)))),
+BOT_MAINTENANCE_CYCLE_RETENTION_DAYS = _bounded_retention_days(
+    "DJANGO_BOT_MAINTENANCE_CYCLE_RETENTION_DAYS", MAX_RECORD_RETENTION_DAYS
 )
-BOT_COMPLETION_EVENT_RETENTION_DAYS = min(
-    MAX_RECORD_RETENTION_DAYS,
-    max(1, int(env("DJANGO_BOT_COMPLETION_EVENT_RETENTION_DAYS", str(MAX_RECORD_RETENTION_DAYS)))),
+BOT_MAINTENANCE_ATTEMPT_RETENTION_DAYS = _bounded_retention_days(
+    "DJANGO_BOT_MAINTENANCE_ATTEMPT_RETENTION_DAYS", MAX_RECORD_RETENTION_DAYS
 )
-BOT_MAINTENANCE_CYCLE_RETENTION_DAYS = min(
-    MAX_RECORD_RETENTION_DAYS,
-    max(1, int(env("DJANGO_BOT_MAINTENANCE_CYCLE_RETENTION_DAYS", str(MAX_RECORD_RETENTION_DAYS)))),
-)
-BOT_MAINTENANCE_ATTEMPT_RETENTION_DAYS = min(
-    MAX_RECORD_RETENTION_DAYS,
-    max(1, int(env("DJANGO_BOT_MAINTENANCE_ATTEMPT_RETENTION_DAYS", str(MAX_RECORD_RETENTION_DAYS)))),
-)
-BOT_SAFETY_METRIC_EVENT_RETENTION_DAYS = min(
-    MAX_RECORD_RETENTION_DAYS,
-    max(3, int(env("DJANGO_BOT_SAFETY_METRIC_EVENT_RETENTION_DAYS", str(MAX_RECORD_RETENTION_DAYS)))),
+BOT_SAFETY_METRIC_EVENT_RETENTION_DAYS = _bounded_retention_days(
+    "DJANGO_BOT_SAFETY_METRIC_EVENT_RETENTION_DAYS", MAX_RECORD_RETENTION_DAYS, min_days=3
 )
 WORK_COMPLETION_BATCH_SIZE = int(env("DJANGO_WORK_COMPLETION_BATCH_SIZE", "250"))
 WORK_COMPLETION_SCAN_LIMIT = int(env("DJANGO_WORK_COMPLETION_SCAN_LIMIT", "1000"))
@@ -424,13 +543,11 @@ ARENA_SHORTAGE_BASELINE_BOOTSTRAP_TTL_HOURS = max(
 # Fill-service evidence is operational history, not a forever-growing event
 # log. Keep enough history for rollout comparison while allowing the scheduled
 # maintenance task to bound database growth.
-ARENA_FILL_SERVICE_RETENTION_DAYS = min(
-    MAX_RECORD_RETENTION_DAYS,
-    max(1, int(env("ARENA_FILL_SERVICE_RETENTION_DAYS", str(MAX_RECORD_RETENTION_DAYS)))),
+ARENA_FILL_SERVICE_RETENTION_DAYS = _bounded_retention_days(
+    "ARENA_FILL_SERVICE_RETENTION_DAYS", MAX_RECORD_RETENTION_DAYS
 )
-VIRTUAL_PLAYER_SAFETY_AUDIT_RETENTION_DAYS = min(
-    MAX_RECORD_RETENTION_DAYS,
-    max(1, int(env("VIRTUAL_PLAYER_SAFETY_AUDIT_RETENTION_DAYS", str(MAX_RECORD_RETENTION_DAYS)))),
+VIRTUAL_PLAYER_SAFETY_AUDIT_RETENTION_DAYS = _bounded_retention_days(
+    "VIRTUAL_PLAYER_SAFETY_AUDIT_RETENTION_DAYS", MAX_RECORD_RETENTION_DAYS
 )
 VIRTUAL_PLAYER_SAFETY_AUTO_RESUME_CLEAN_WINDOWS = max(
     1,
@@ -550,6 +667,10 @@ WEBSOCKET_IP_CONNECTION_SLOT_TTL_SECONDS = max(
     30,
     int(env("DJANGO_WEBSOCKET_IP_CONNECTION_SLOT_TTL_SECONDS", "120")),
 )
+_validate_websocket_slot_ttls(
+    user_slot_ttl=WEBSOCKET_CONNECTION_SLOT_TTL_SECONDS,
+    ip_slot_ttl=WEBSOCKET_IP_CONNECTION_SLOT_TTL_SECONDS,
+)
 
 # Multi-account (anti-alt) monitoring, registration guardrails, and automated tiered enforcement.
 ANTI_ALT_MONITORING_ENABLED = env("DJANGO_ANTI_ALT_MONITORING_ENABLED", "1").strip().lower() in {
@@ -558,7 +679,7 @@ ANTI_ALT_MONITORING_ENABLED = env("DJANGO_ANTI_ALT_MONITORING_ENABLED", "1").str
     "yes",
     "on",
 }
-ANTI_ALT_AUTO_ENFORCE = env("DJANGO_ANTI_ALT_AUTO_ENFORCE", "1").strip().lower() in {
+ANTI_ALT_AUTO_ENFORCE = env("DJANGO_ANTI_ALT_AUTO_ENFORCE", "0").strip().lower() in {
     "1",
     "true",
     "yes",
@@ -572,13 +693,72 @@ ANTI_ALT_DEVICE_REG_LIMIT_ENABLED = env("DJANGO_ANTI_ALT_DEVICE_REG_LIMIT_ENABLE
 }
 ANTI_ALT_MAX_ALLOWED_ACCOUNTS = max(1, int(env("DJANGO_ANTI_ALT_MAX_ALLOWED_ACCOUNTS", "2")))
 ANTI_ALT_ACTIVE_WINDOW_DAYS = max(1, int(env("DJANGO_ANTI_ALT_ACTIVE_WINDOW_DAYS", "30")))
-ANTI_ALT_EVENT_RETENTION_DAYS = max(7, int(env("DJANGO_ANTI_ALT_EVENT_RETENTION_DAYS", "35")))
+ANTI_ALT_EVENT_RETENTION_DAYS = max(
+    ANTI_ALT_ACTIVE_WINDOW_DAYS,
+    7,
+    int(env("DJANGO_ANTI_ALT_EVENT_RETENTION_DAYS", "35")),
+)
 ANTI_ALT_MAIN_BAN_DURATION_DAYS = max(1, int(env("DJANGO_ANTI_ALT_MAIN_BAN_DURATION_DAYS", "3")))
 ANTI_ALT_REPEAT_OFFENSE_GRACE_HOURS = max(1, int(env("DJANGO_ANTI_ALT_REPEAT_OFFENSE_GRACE_HOURS", "24")))
+ANTI_ALT_SHARED_IP_MAX_DISTINCT_DEVICES = max(2, int(env("DJANGO_ANTI_ALT_SHARED_IP_MAX_DISTINCT_DEVICES", "6")))
+ANTI_ALT_SHARED_IP_MAX_DISTINCT_USERS = max(2, int(env("DJANGO_ANTI_ALT_SHARED_IP_MAX_DISTINCT_USERS", "8")))
+ANTI_ALT_COMMON_FINGERPRINT_MAX_USERS = max(2, int(env("DJANGO_ANTI_ALT_COMMON_FINGERPRINT_MAX_USERS", "8")))
+ANTI_ALT_CLUSTER_EDGE_MIN_SCORE = max(
+    1,
+    min(100, int(env("DJANGO_ANTI_ALT_CLUSTER_EDGE_MIN_SCORE", "70"))),
+)
 ANTI_ALT_AUTO_ENFORCE_MIN_CONFIDENCE = max(
     50,
     min(100, int(env("DJANGO_ANTI_ALT_AUTO_ENFORCE_MIN_CONFIDENCE", "90"))),
 )
+ANTI_ALT_PUBLIC_IP_CONCURRENT_MIN_PAIRS = max(1, int(env("DJANGO_ANTI_ALT_PUBLIC_IP_CONCURRENT_MIN_PAIRS", "2")))
+ANTI_ALT_PUBLIC_IP_CONCURRENT_MIN_USERS = max(2, int(env("DJANGO_ANTI_ALT_PUBLIC_IP_CONCURRENT_MIN_USERS", "4")))
+ANTI_ALT_PUBLIC_IP_CONCURRENT_MIN_BUCKETS = max(1, int(env("DJANGO_ANTI_ALT_PUBLIC_IP_CONCURRENT_MIN_BUCKETS", "3")))
+ANTI_ALT_CLUSTER_TRIO_MIN_EDGE_DENSITY = _parse_bounded_float(
+    "DJANGO_ANTI_ALT_CLUSTER_TRIO_MIN_EDGE_DENSITY",
+    1.0,
+    min_value=0.0,
+    max_value=1.0,
+    exclusive_min=True,
+)
+ANTI_ALT_CLUSTER_MULTI_MIN_EDGE_DENSITY = _parse_bounded_float(
+    "DJANGO_ANTI_ALT_CLUSTER_MULTI_MIN_EDGE_DENSITY",
+    0.67,
+    min_value=0.0,
+    max_value=1.0,
+    exclusive_min=True,
+)
+ANTI_ALT_CLUSTER_MIN_NODE_DEGREE = max(1, int(env("DJANGO_ANTI_ALT_CLUSTER_MIN_NODE_DEGREE", "2")))
+ANTI_ALT_MAX_ENFORCED_CLUSTERS_PER_SCAN = max(1, int(env("DJANGO_ANTI_ALT_MAX_ENFORCED_CLUSTERS_PER_SCAN", "20")))
+ANTI_ALT_MAX_BANS_PER_SCAN = max(1, int(env("DJANGO_ANTI_ALT_MAX_BANS_PER_SCAN", "40")))
+ANTI_ALT_MAX_ENFORCED_USER_RATIO = _parse_bounded_float(
+    "DJANGO_ANTI_ALT_MAX_ENFORCED_USER_RATIO",
+    0.05,
+    min_value=0.0,
+    max_value=1.0,
+)
+ANTI_ALT_CIRCUIT_BREAKER_MIN_POPULATION = max(1, int(env("DJANGO_ANTI_ALT_CIRCUIT_BREAKER_MIN_POPULATION", "40")))
+ANTI_ALT_ALT_FIRST_FREEZE_HOURS = max(1, int(env("DJANGO_ANTI_ALT_ALT_FIRST_FREEZE_HOURS", "48")))
+ANTI_ALT_SOFT_ISOLATE_DAYS = max(1, int(env("DJANGO_ANTI_ALT_SOFT_ISOLATE_DAYS", "7")))
+ANTI_ALT_WARNING_DECAY_DAYS = max(1, int(env("DJANGO_ANTI_ALT_WARNING_DECAY_DAYS", "90")))
+ANTI_ALT_MAIN_REPEAT_BAN_LADDER_DAYS = _parse_positive_int_tuple(
+    "DJANGO_ANTI_ALT_MAIN_REPEAT_BAN_LADDER_DAYS",
+    (3, 7, 30),
+)
+ANTI_ALT_APPEAL_IP_LIMIT = max(1, int(env("DJANGO_ANTI_ALT_APPEAL_IP_LIMIT", "10")))
+ANTI_ALT_APPEAL_IP_WINDOW_SECONDS = max(1, int(env("DJANGO_ANTI_ALT_APPEAL_IP_WINDOW_SECONDS", "3600")))
+ANTI_ALT_TIERED_ENFORCEMENT_ENABLED = env("DJANGO_ANTI_ALT_TIERED_ENFORCEMENT_ENABLED", "1").strip().lower() in {
+    "1",
+    "true",
+    "yes",
+    "on",
+}
+ANTI_ALT_RISK_CHALLENGE_ENABLED = env("DJANGO_ANTI_ALT_RISK_CHALLENGE_ENABLED", "0").strip().lower() in {
+    "1",
+    "true",
+    "yes",
+    "on",
+}
 ANTI_ALT_EXTRA_DISPOSABLE_EMAIL_DOMAINS = [
     domain.strip().lower()
     for domain in env("DJANGO_ANTI_ALT_EXTRA_DISPOSABLE_EMAIL_DOMAINS", "").split(",")

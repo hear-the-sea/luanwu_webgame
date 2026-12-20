@@ -23,6 +23,26 @@ class RepeatLootPolicy:
     cooldown_remaining_seconds: int = 0
 
 
+def format_repeat_loot_protection_notice(mode: str, *, cooldown_remaining_seconds: int = 0) -> str:
+    """格式化重复被掠保护与冷却的清晰中文提示（供战报统一复用）。"""
+    normalized_mode = str(mode or "").strip()
+    if normalized_mode == "cooldown":
+        if cooldown_remaining_seconds > 0:
+            minutes = max(1, (int(cooldown_remaining_seconds) + 59) // 60)
+            return (
+                f"\n\n掠夺保护：目标处于战败免掠冷却中（约剩{minutes}分钟），"
+                "本场未掠夺资源与物品、不计声望与战斗回收，也未新增俘获庄园门客。"
+            )
+        return "\n\n掠夺保护：目标处于战败免掠冷却中，本场未掠夺资源与物品、不计声望与战斗回收，也未新增俘获庄园门客。"
+    if normalized_mode == "daily_limit":
+        return (
+            "\n\n掠夺保护：目标24小时内已达被掠上限，本场未掠夺资源与物品、不计声望与战斗回收，也未新增俘获庄园门客。"
+        )
+    if normalized_mode == "decay":
+        return "\n\n连续被掠递减：目标24小时内再次战败，本场资源与物品掠夺收益减半。"
+    return ""
+
+
 def _run_had_effective_loot(run: RaidRun) -> bool:
     return bool(normalize_positive_int_mapping(run.loot_resources)) or bool(
         normalize_positive_int_mapping(run.loot_items)

@@ -469,17 +469,17 @@ class TestCoreViews:
         assert f'href="{reverse("gameplay:warehouse")}" data-partial-nav="1"' in body
         assert f'href="{reverse("trade:trade")}" data-partial-nav="1"' in body
 
-    def test_authenticated_pages_use_dynamic_browser_title(self, manor_with_user):
-        """认证页面应渲染各自的真实标题块。"""
+    def test_authenticated_pages_use_unified_browser_title(self, manor_with_user):
+        """认证页面应统一渲染游戏主标题。"""
         _manor, client = manor_with_user
 
         dashboard_response = client.get(reverse("gameplay:dashboard"))
         assert dashboard_response.status_code == 200
-        assert " - 庄园建筑</title>" in dashboard_response.content.decode("utf-8")
+        assert "<title>春秋乱世庄园主</title>" in dashboard_response.content.decode("utf-8")
 
         home_response = client.get(reverse("home"))
         assert home_response.status_code == 200
-        assert "<title>指挥中心</title>" in home_response.content.decode("utf-8")
+        assert "<title>春秋乱世庄园主</title>" in home_response.content.decode("utf-8")
 
     def test_guest_layout_uses_shared_class_instead_of_inline_style(self, client):
         response = client.get(reverse("accounts:login"))

@@ -47,6 +47,9 @@ def is_user_eligible_for_password_reset(user: User | None) -> bool:
         return False
     if not user.is_active or not user.email_verified:
         return False
+    if not user.is_staff and not user.is_superuser:
+        if hasattr(user, "is_currently_banned") and user.is_currently_banned():
+            return False
     if not user.email:
         return False
     return bool(user.has_usable_password())

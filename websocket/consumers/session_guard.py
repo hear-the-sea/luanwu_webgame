@@ -35,6 +35,7 @@ from websocket.backends.worker_lease import get_websocket_worker_lease_manager
 from websocket.capacity_state import WebSocketIPCapacityState, get_websocket_ip_capacity_state
 from websocket.close_codes import CONNECTION_LIMIT_REACHED_CLOSE_CODE as CAPACITY_LIMIT_CLOSE_CODE
 from websocket.close_codes import INVALID_SESSION_CLOSE_CODE as MAINTENANCE_CLOSE_CODE
+from websocket.close_codes import PAYLOAD_TOO_LARGE_CLOSE_CODE as OVERSIZED_PAYLOAD_CLOSE_CODE
 from websocket.close_codes import SERVICE_UNAVAILABLE_CLOSE_CODE
 from websocket.exceptions import WebSocketConnectionLimitUnavailable
 from websocket.runtime import CLOSED_WEBSOCKET_EXCEPTIONS
@@ -117,6 +118,11 @@ class SingleSessionWebSocketMixin:
     SESSION_VALIDATION_JITTER_RATIO = 0.2
     SESSION_VALIDATION_UNAVAILABLE_CLOSE_CODE = SERVICE_UNAVAILABLE_CLOSE_CODE
     CONNECTION_LIMIT_REACHED_CLOSE_CODE = CAPACITY_LIMIT_CLOSE_CODE
+    MAX_MESSAGE_BYTES = 65536
+    PAYLOAD_TOO_LARGE_CLOSE_CODE = OVERSIZED_PAYLOAD_CLOSE_CODE
+    INVALID_PAYLOAD_MAX_PER_WINDOW = 10
+    INVALID_PAYLOAD_WINDOW_SECONDS = 10.0
+    INVALID_PAYLOAD_LOG_INTERVAL_SECONDS = 30.0
     _single_session_valid_until: float = 0.0
     _single_session_checked_by_dispatch: bool = False
     _connection_slot_acquired: bool = False
@@ -124,6 +130,7 @@ class SingleSessionWebSocketMixin:
     _connection_slot_worker_id: str | None = None
     _connection_capacity_state: WebSocketIPCapacityState | None = None
     _websocket_closing: bool = False
+    _control_rate_windows: dict[str, tuple[float, int]] | None = None
 
     async def close(self, code: int | None = None, reason: str | None = None) -> None:
         if self._websocket_closing:
@@ -175,30 +182,98 @@ class SingleSessionWebSocketMixin:
             effective_seconds = max(0.0, base_seconds)
         self._single_session_valid_until = self._session_validation_now() + effective_seconds
 
+    def _consume_control_budget(self, bucket: str, *, limit: int, window_seconds: float) -> bool:
+        """Apply a lightweight per-connection fixed-window limit for control and error frames."""
+        if limit <= 0 or window_seconds <= 0:
+            return True
+        now = self._session_validation_now()
+        windows = getattr(self, "_control_rate_windows", None)
+        if windows is None:
+            windows = {}
+            self._control_rate_windows = windows
+        window_start, count = windows.get(bucket, (0.0, 0))
+        if count <= 0 or (now - window_start) >= window_seconds:
+            windows[bucket] = (now, 1)
+            return True
+        if count >= limit:
+            return False
+        windows[bucket] = (window_start, count + 1)
+        return True
+
+    def _log_invalid_payload_warning(self, bucket: str, message: str, *extra_args: Any) -> None:
+        if not self._consume_control_budget(
+            bucket,
+            limit=1,
+            window_seconds=self.INVALID_PAYLOAD_LOG_INTERVAL_SECONDS,
+        ):
+            return
+        logger.warning(
+            message,
+            self.__class__.__name__,
+            getattr(self.scope.get("user"), "id", None),  # type: ignore[attr-defined]
+            self.scope.get("path"),  # type: ignore[attr-defined]
+            *extra_args,
+        )
+
+    async def _send_invalid_payload_error(self) -> None:
+        if not self._consume_control_budget(
+            "invalid_payload",
+            limit=self.INVALID_PAYLOAD_MAX_PER_WINDOW,
+            window_seconds=self.INVALID_PAYLOAD_WINDOW_SECONDS,
+        ):
+            return
+        await self.send_json({"type": "error", "code": "invalid_payload", "message": "消息格式错误"})
+
+    async def _reject_oversized_payload(self, *, size: int) -> None:
+        self._log_invalid_payload_warning(
+            "log:oversized",
+            "Oversized WebSocket payload rejected: consumer=%s user_id=%s path=%s size=%s",
+            size,
+        )
+        await self.send_json({"type": "error", "code": "payload_too_large", "message": "消息过长"})
+        await self.close(code=self.PAYLOAD_TOO_LARGE_CLOSE_CODE)
+
     async def receive(self, text_data: str | None = None, bytes_data: bytes | None = None, **kwargs: Any) -> None:
+        if self._websocket_closing:
+            return
+        max_bytes = max(1, int(self.MAX_MESSAGE_BYTES))
+        if bytes_data is not None and len(bytes_data) > max_bytes:
+            await self._reject_oversized_payload(size=len(bytes_data))
+            return
         if bytes_data is not None or not text_data:
-            await self.send_json({"type": "error", "code": "invalid_payload", "message": "消息格式错误"})
+            await self._send_invalid_payload_error()
+            return
+        if len(text_data) > max_bytes:
+            await self._reject_oversized_payload(size=len(text_data))
+            return
+        try:
+            encoded_size = len(text_data.encode("utf-8"))
+        except UnicodeEncodeError:
+            self._log_invalid_payload_warning(
+                "log:malformed",
+                "Malformed WebSocket payload ignored: consumer=%s user_id=%s path=%s",
+            )
+            await self._send_invalid_payload_error()
+            return
+        if encoded_size > max_bytes:
+            await self._reject_oversized_payload(size=encoded_size)
             return
         try:
             content = await self.decode_json(text_data)  # type: ignore[attr-defined]
-        except (json.JSONDecodeError, ValueError, TypeError):
-            logger.warning(
+        except (json.JSONDecodeError, ValueError, TypeError, RecursionError):
+            self._log_invalid_payload_warning(
+                "log:malformed",
                 "Malformed WebSocket payload ignored: consumer=%s user_id=%s path=%s",
-                self.__class__.__name__,
-                getattr(self.scope.get("user"), "id", None),  # type: ignore[attr-defined]
-                self.scope.get("path"),  # type: ignore[attr-defined]
             )
-            await self.send_json({"type": "error", "code": "invalid_payload", "message": "消息格式错误"})
+            await self._send_invalid_payload_error()
             return
         if not isinstance(content, dict):
-            logger.warning(
+            self._log_invalid_payload_warning(
+                "log:non_object",
                 "Non-object WebSocket payload ignored: consumer=%s user_id=%s path=%s payload_type=%s",
-                self.__class__.__name__,
-                getattr(self.scope.get("user"), "id", None),  # type: ignore[attr-defined]
-                self.scope.get("path"),  # type: ignore[attr-defined]
                 type(content).__name__,
             )
-            await self.send_json({"type": "error", "code": "invalid_payload", "message": "消息格式错误"})
+            await self._send_invalid_payload_error()
             return
         await self.receive_json(content, **kwargs)  # type: ignore[attr-defined]
 

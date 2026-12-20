@@ -82,15 +82,17 @@ def _build_message_payloads(run: GuildRaidRun, report: Any) -> list[dict[str, An
     }
     attacker_title = "帮会掠夺战报 - 进攻胜利" if run.is_attacker_victory else "帮会掠夺战报 - 进攻失利"
     defender_title = "帮会掠夺战报 - 防守失利" if run.is_attacker_victory else "帮会掠夺战报 - 防守成功"
+    blocked_reason = str(getattr(run, "blocked_reason", "") or "").strip()
+    blocked_notice = f"\n提示：{blocked_reason}" if blocked_reason else ""
     attacker_body = (
         f"目标：{run.defender_guild.name}\n"
         f"银两：{run.loot_silver}\n"
-        f"物资：{_format_item_summary(dict(run.loot_items or {}))}"
+        f"物资：{_format_item_summary(dict(run.loot_items or {}))}{blocked_notice}"
     )
     defender_body = (
         f"来犯：{run.attacker_guild.name}\n"
         f"损失银两：{run.loot_silver}\n"
-        f"损失物资：{_format_item_summary(dict(run.loot_items or {}))}"
+        f"损失物资：{_format_item_summary(dict(run.loot_items or {}))}{blocked_notice}"
     )
 
     payloads: list[dict[str, Any]] = []

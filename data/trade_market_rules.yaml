@@ -4,13 +4,14 @@ listing_fees:
   86400: 20000
 
 pricing:
-  # 动态定价区间：以物品集市基准参考价或近7日去重成交中位数（按挂单与对手方去重且满3位独立买家）为准，
+  # 动态定价区间：以物品集市基准参考价或近7日去重成交中位数（按挂单与对手方去重且满5位独立买家与卖家）为准，
   # 允许挂单在参考价[0.7x, 3.0x]之间，且最终上下限硬钳制在基础基准价[0.5x, 3.0x]内。
   # 集市基准参考价与 NPC 商铺回收价（ItemTemplate.price）彻底解耦，防止抬高回收价导致印银通胀。
   min_multiplier: 0.7
   max_multiplier: 3.0
   median_window_days: 7
-  min_median_samples: 3
+  min_median_samples: 5
+  median_min_account_age_days: 7
   median_floor_ratio: 0.5
   median_ceiling_ratio: 3.0
   # 带随机词条的装备在基础集市参考价上给予 1.5x 估值溢价（仅影响集市，不影响商铺回收价）。
@@ -141,3 +142,30 @@ visibility_delay:
   enabled: true
   min_seconds: 180
   max_seconds: 900
+
+anti_directed_trade:
+  # 偏离基础参考价阈值：>=1.5x 视为高价接盘（净益流向卖家），<=0.85x 视为低价甩卖（净折价流向买家）。
+  high_deviation_ratio: 1.5
+  low_deviation_ratio: 0.85
+  # 极低价甩卖阈值（<=0.7x 即使单笔也计入可疑汇聚与反向输血；0.71x~0.85x 多小号累计达阈值亦会触发）。
+  extreme_low_ratio: 0.7
+  # 单卖家同时在售挂单数量上限（0 表示不限制）。
+  max_active_listings_per_seller: 20
+  # 老玩家单向低频帮新玩家（mentor_gift）白名单阈值。
+  mentor_min_account_age_days: 14
+  mentor_min_prestige: 5000
+  mentee_max_account_age_days: 14
+  mentee_max_prestige_ratio: 0.5
+  mentor_max_trades_window: 5
+  mentor_max_net_surplus_silver: 5000000
+  # 同一受赠方最多允许几名独立资深账号走老带新白名单（超出后取消豁免并判可疑汇聚，0 表示不限制）。
+  mentor_max_distinct_senders: 2
+  # 小号喂养 / 多源汇聚判定阈值与软隔离（MARKET_BAND_LOCK）高偏离拦截区间。
+  alt_feeding_min_trades: 2
+  alt_feeding_fan_in_senders: 2
+  soft_lock_high_ratio: 1.5
+  soft_lock_low_ratio: 0.85
+  # 钱庄低价金条低档保护（低声望/新号每日限购 2 根，老玩家不受限制；0 表示不限制）。
+  bank_low_tier_min_prestige: 2000
+  bank_low_tier_min_account_age_days: 3
+  bank_low_tier_daily_limit: 2

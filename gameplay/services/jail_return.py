@@ -698,6 +698,54 @@ def claim_pending_return_prisoner_locked(
     raise GameError("聚贤庄与逍遥山庄均已满员，请先腾出空位后再领取")
 
 
+PERMANENT_BAN_APPEAL_HOLD_DAYS = 14
+
+
+def _load_currently_banned_manor_ids(manor_ids: set[int], *, now: datetime) -> set[int]:
+    """返回临时封禁中或处于申诉窗（默认 14 天）内永久封禁的收件庄园 ID。
+
+    超过申诉窗的永久封禁账号照常释放待归还门客，避免全服唯一门客被永久锁死。
+    """
+    if not manor_ids:
+        return set()
+    banned_ids: set[int] = set()
+    permanent_manor_by_user_id: dict[int, int] = {}
+    for manor in (
+        Manor.objects.filter(pk__in=manor_ids)
+        .select_related("user")
+        .only("pk", "user_id", "user__is_staff", "user__is_superuser", "user__ban_status", "user__banned_until")
+    ):
+        owner = manor.user
+        if owner is None or owner.is_staff or owner.is_superuser:
+            continue
+        if not (hasattr(owner, "is_currently_banned") and owner.is_currently_banned(now=now)):
+            continue
+        if owner.ban_status == owner.BanStatus.TEMPORARY:
+            banned_ids.add(int(manor.pk))
+        elif owner.ban_status == owner.BanStatus.PERMANENT and owner.pk:
+            permanent_manor_by_user_id[int(owner.pk)] = int(manor.pk)
+
+    if permanent_manor_by_user_id:
+        from accounts.models import AccountSanction
+
+        appeal_cutoff = now - timedelta(days=PERMANENT_BAN_APPEAL_HOLD_DAYS)
+        recent_perm_user_ids = set(
+            AccountSanction.objects.filter(
+                user_id__in=permanent_manor_by_user_id.keys(),
+                status=AccountSanction.Status.ACTIVE,
+                action_type__in=(
+                    AccountSanction.ActionType.ALT_BAN,
+                    AccountSanction.ActionType.MANUAL_BAN,
+                ),
+                expires_at__isnull=True,
+                starts_at__gt=appeal_cutoff,
+            ).values_list("user_id", flat=True)
+        )
+        for user_id in recent_perm_user_ids:
+            banned_ids.add(permanent_manor_by_user_id[int(user_id)])
+    return banned_ids
+
+
 def cleanup_expired_pending_return_prisoners(
     *,
     as_of: datetime | None = None,
@@ -723,12 +771,25 @@ def cleanup_expired_pending_return_prisoners(
                 pk__gt=last_prisoner_id,
             )
             .order_by("pk")
-            .values_list("pk", "return_message_id")[:normalized_batch_size]
+            .values_list("pk", "return_message_id", "original_manor_id")[:normalized_batch_size]
         )
         if not candidate_rows:
             break
         last_prisoner_id = int(candidate_rows[-1][0])
-        candidate_message_ids = sorted({int(msg_id) for _pid, msg_id in candidate_rows if msg_id is not None})
+        banned_manor_ids = _load_currently_banned_manor_ids(
+            {int(manor_id) for _pid, _msg_id, manor_id in candidate_rows if manor_id is not None},
+            now=current_time,
+        )
+        active_candidate_rows = [
+            (pid, msg_id)
+            for pid, msg_id, manor_id in candidate_rows
+            if manor_id is None or int(manor_id) not in banned_manor_ids
+        ]
+        if not active_candidate_rows:
+            if len(candidate_rows) < normalized_batch_size:
+                break
+            continue
+        candidate_message_ids = sorted({int(msg_id) for _pid, msg_id in active_candidate_rows if msg_id is not None})
 
         with transaction.atomic():
             existing_message_ids: set[int] = set()
@@ -746,7 +807,7 @@ def cleanup_expired_pending_return_prisoners(
 
             eligible_prisoner_ids = sorted(
                 int(prisoner_id)
-                for prisoner_id, msg_id in candidate_rows
+                for prisoner_id, msg_id in active_candidate_rows
                 if msg_id is None or int(msg_id) not in existing_message_ids or int(msg_id) in locked_messages_by_id
             )
             if eligible_prisoner_ids:

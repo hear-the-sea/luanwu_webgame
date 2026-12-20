@@ -759,3 +759,337 @@ def test_tasks_page_keeps_guild_mission_launch_enabled_when_guild_weekly_limit_i
     assert "data-task-submit" in html
     assert "派遣出征" in html
     assert 'class="tw-btn-primary tw-btn-sm" href="?mission=guild_personal_zhenlong_qipu"' in html
+
+
+def test_disband_excludes_operator_and_founder_from_50_percent_contribution_inheritance(django_user_model):
+    founder, _ = _create_user_with_gold_bars(django_user_model, "inh_disband_founder")
+    successor, _ = _create_user_with_gold_bars(django_user_model, "inh_disband_successor")
+    innocent, _ = _create_user_with_gold_bars(django_user_model, "inh_disband_innocent")
+    guild = guild_service.create_guild(user=founder, name="继承排除测试帮", description="")
+    guild.auto_accept = True
+    guild.save(update_fields=["auto_accept"])
+
+    member_service.apply_to_guild(successor, guild, "继任者")
+    member_service.apply_to_guild(innocent, guild, "普通成员")
+    founder_m = GuildMember.objects.get(guild=guild, user=founder, is_active=True)
+    successor_m = GuildMember.objects.get(guild=guild, user=successor, is_active=True)
+    innocent_m = GuildMember.objects.get(guild=guild, user=innocent, is_active=True)
+
+    # 给三人均写入当前贡献，并给 founder 预置一笔旧被动继承池验证不被篡改清零
+    GuildMember.objects.filter(pk=founder_m.pk).update(current_contribution=4000, pending_inherited_contribution=100)
+    GuildMember.objects.filter(pk=successor_m.pk).update(current_contribution=6000, pending_inherited_contribution=0)
+    GuildMember.objects.filter(pk=innocent_m.pk).update(current_contribution=5001, pending_inherited_contribution=0)
+    founder_m.refresh_from_db()
+    successor_m.refresh_from_db()
+    member_service.transfer_leadership(founder_m, successor_m)
+    _age_member(successor_m, hours=25)
+
+    guild_service.disband_guild(guild, successor)
+
+    founder_m.refresh_from_db()
+    successor_m.refresh_from_db()
+    innocent_m.refresh_from_db()
+    # 创始人与主动解散操作者均不得新增 50% 继承；普通成员正常保留 5001 // 2 = 2500
+    assert founder_m.pending_inherited_contribution == 100
+    assert founder_m.current_contribution == 0
+    assert successor_m.pending_inherited_contribution == 0
+    assert successor_m.current_contribution == 0
+    assert innocent_m.pending_inherited_contribution == 2500
+    assert innocent_m.current_contribution == 0
+
+
+def test_guild_raid_anti_alt_pair_limit_member_overlap_and_shield_preservation(django_user_model, monkeypatch):
+    import random
+
+    from guilds.models import GuildRaidRun
+    from guilds.services import guild_raid_loot, guild_raid_rules, guild_raids
+
+    now = timezone.now()
+    main_u, _ = _create_user_with_gold_bars(django_user_model, "gpvp_af_main")
+    alt_u, _ = _create_user_with_gold_bars(django_user_model, "gpvp_af_alt")
+    g_main = Guild.objects.create(
+        name="帮战主帮",
+        founder=main_u,
+        is_active=True,
+        silver=200_000,
+        newbie_protection_until=now - timedelta(hours=1),
+    )
+    g_alt = Guild.objects.create(
+        name="帮战小号帮",
+        founder=alt_u,
+        is_active=True,
+        silver=200_000,
+        newbie_protection_until=now - timedelta(hours=1),
+    )
+    GuildMember.objects.create(guild=g_main, user=main_u, position="leader", is_active=True)
+    GuildMember.objects.create(guild=g_alt, user=alt_u, position="leader", is_active=True)
+    GuildWarehouse.objects.create(guild=g_alt, item_key="gold_bar", quantity=20, contribution_cost=800)
+
+    # 1) 双帮 24h 配对上限（2 次有效互战含反向），已撤退/失败不计数
+    GuildRaidRun.objects.create(
+        attacker_guild=g_main,
+        defender_guild=g_alt,
+        status=GuildRaidRun.Status.COMPLETED,
+        started_at=now - timedelta(hours=3),
+        battle_at=now - timedelta(hours=2),
+    )
+    GuildRaidRun.objects.create(
+        attacker_guild=g_alt,
+        defender_guild=g_main,
+        status=GuildRaidRun.Status.RETREATED,
+        started_at=now - timedelta(hours=2),
+    )
+    ok_second, _ = guild_raid_rules.can_attack_guild(attacker_guild=g_main, defender_guild=g_alt, now=now)
+    assert ok_second is True
+
+    GuildRaidRun.objects.create(
+        attacker_guild=g_alt,
+        defender_guild=g_main,
+        status=GuildRaidRun.Status.COMPLETED,
+        started_at=now - timedelta(hours=1),
+        battle_at=now - timedelta(minutes=30),
+    )
+    blocked_third, reason_third = guild_raid_rules.can_attack_guild(
+        attacker_guild=g_main, defender_guild=g_alt, now=now
+    )
+    assert blocked_third is False
+    assert "互战已达上限" in reason_third
+
+    # 2) 近 7 天同源成员高度重合 -> 禁止掠夺银两/金条、禁止回收与剧情进度；且单人正常转会不误伤大帮
+    GuildMembershipHistory.objects.create(
+        user=main_u,
+        guild=g_main,
+        joined_at=now - timedelta(days=10),
+        left_at=None,
+    )
+    GuildMembershipHistory.objects.create(
+        user=alt_u,
+        guild=g_main,
+        joined_at=now - timedelta(days=10),
+        left_at=now - timedelta(days=2),
+        leave_reason="left",
+    )
+    GuildMembershipHistory.objects.create(
+        user=alt_u,
+        guild=g_alt,
+        joined_at=now - timedelta(days=1),
+        left_at=None,
+    )
+    overlap_policy = guild_raid_rules.evaluate_guild_raid_anti_farm_policy(
+        attacker_guild=g_main,
+        defender_guild=g_alt,
+        now=now,
+    )
+    assert overlap_policy["shared_member_blocked"] is True
+    assert overlap_policy["loot_multiplier"] == 0.0
+    assert overlap_policy["allow_salvage_reward"] is False
+    assert overlap_policy["allow_story_progress"] is False
+
+    loot_silver, loot_items, loot_costs = guild_raid_loot.reserve_guild_raid_loot(
+        attacker_guild=g_main,
+        defender_guild=g_alt,
+        guests=[],
+        troop_loadout={},
+        battle_report=SimpleNamespace(winner="attacker"),
+        rng=random.Random(1),
+        loot_multiplier=overlap_policy["loot_multiplier"],
+    )
+    assert (loot_silver, loot_items, loot_costs) == (0, {}, {})
+    g_alt.refresh_from_db()
+    assert g_alt.silver == 200_000
+    assert GuildWarehouse.objects.get(guild=g_alt, item_key="gold_bar").quantity == 20
+
+    # 两个各 4 人的正常帮派之间仅有 1 名成员近期转会 -> 占比 0.25 < 0.5，不误杀
+    legit_a_users = [django_user_model.objects.create_user(username=f"lg_a_{i}", password="p") for i in range(4)]
+    legit_b_users = [django_user_model.objects.create_user(username=f"lg_b_{i}", password="p") for i in range(4)]
+    g_legit_a = Guild.objects.create(name="正常甲帮", founder=legit_a_users[0], is_active=True)
+    g_legit_b = Guild.objects.create(name="正常乙帮", founder=legit_b_users[0], is_active=True)
+    for idx, u in enumerate(legit_a_users):
+        GuildMember.objects.create(guild=g_legit_a, user=u, position="leader" if idx == 0 else "member", is_active=True)
+        GuildMembershipHistory.objects.create(user=u, guild=g_legit_a, joined_at=now - timedelta(days=10), left_at=None)
+    for idx, u in enumerate(legit_b_users):
+        GuildMember.objects.create(guild=g_legit_b, user=u, position="leader" if idx == 0 else "member", is_active=True)
+        GuildMembershipHistory.objects.create(user=u, guild=g_legit_b, joined_at=now - timedelta(days=10), left_at=None)
+    GuildMembershipHistory.objects.create(
+        user=legit_a_users[3],
+        guild=g_legit_b,
+        joined_at=now - timedelta(days=10),
+        left_at=now - timedelta(days=3),
+        leave_reason="left",
+    )
+    legit_policy = guild_raid_rules.evaluate_guild_raid_anti_farm_policy(
+        attacker_guild=g_legit_a,
+        defender_guild=g_legit_b,
+        now=now,
+    )
+    assert legit_policy["shared_member_blocked"] is False
+    assert legit_policy["loot_multiplier"] == 1.0
+    assert legit_policy["allow_story_progress"] is True
+
+    # 3) 处于 12h 战败保护期内的帮派主动出击后，不得清空自身 defeat_protection_until
+    from guests.models import Guest, GuestStatus, GuestTemplate
+
+    shield_until = now + timedelta(hours=6)
+    g_shielded = Guild.objects.create(
+        name="战败护盾帮",
+        founder=main_u,
+        is_active=True,
+        silver=50_000,
+        newbie_protection_until=now - timedelta(hours=1),
+        defeat_protection_until=shield_until,
+    )
+    g_target = Guild.objects.create(
+        name="护盾测试目标",
+        founder=alt_u,
+        is_active=True,
+        silver=50_000,
+        newbie_protection_until=now - timedelta(hours=1),
+    )
+    GuildMember.objects.filter(user=main_u).update(guild=g_shielded)
+    shield_member = GuildMember.objects.get(guild=g_shielded, user=main_u)
+    tpl, _ = GuestTemplate.objects.get_or_create(
+        key="gpvp_shield_guest_tpl", defaults={"name": "盾测试将", "rarity": "green"}
+    )
+    guest = Guest.objects.create(manor=main_u.manor, template=tpl, status=GuestStatus.IDLE, current_hp=500)
+    from guilds.models import GuildBattleLineupEntry, GuildHeroPoolEntry
+
+    pool = GuildHeroPoolEntry.objects.create(
+        guild=g_shielded, owner_member=shield_member, slot_index=1, source_guest=guest
+    )
+    GuildBattleLineupEntry.objects.create(guild=g_shielded, pool_entry=pool, slot_index=1)
+    monkeypatch.setattr(guild_raids, "calculate_guild_raid_travel_time", lambda *_a, **_k: 120)
+    monkeypatch.setattr(guild_raids, "schedule_guild_raid_completion", lambda *_a, **_k: None)
+    monkeypatch.setattr(guild_raids, "send_guild_raid_warning_messages", lambda *_a, **_k: None)
+    guild_raids.start_guild_raid(
+        guild=g_shielded,
+        defender_guild=g_target,
+        operator=main_u,
+        pool_entry_ids=[pool.pk],
+        troop_loadout={},
+    )
+    g_shielded.refresh_from_db()
+    assert g_shielded.defeat_protection_until is not None
+    assert g_shielded.defeat_protection_until > now
+
+
+def test_guild_raid_anti_farm_skips_free_defeat_shield_and_reports_blocked_reason(django_user_model, monkeypatch):
+    from guilds.models import GuildRaidRun
+    from guilds.services import guild_raid_messages, guild_raids
+
+    now = timezone.now()
+    u_atk, m_atk = _create_user_with_gold_bars(django_user_model, "gpvp_blk_atk")
+    u_def, _ = _create_user_with_gold_bars(django_user_model, "gpvp_blk_def")
+    g_atk = Guild.objects.create(
+        name="防刷战报攻帮",
+        founder=u_atk,
+        is_active=True,
+        silver=100_000,
+        newbie_protection_until=now - timedelta(hours=1),
+    )
+    g_def = Guild.objects.create(
+        name="防刷战报守帮",
+        founder=u_def,
+        is_active=True,
+        silver=100_000,
+        newbie_protection_until=now - timedelta(hours=1),
+        defeat_protection_until=None,
+    )
+    m_atk_member = GuildMember.objects.create(guild=g_atk, user=u_atk, position="leader", is_active=True)
+    GuildMember.objects.create(guild=g_def, user=u_def, position="leader", is_active=True)
+    # 制造近 7 天成员重合（u_def 刚从 g_atk 转去 g_def）
+    GuildMembershipHistory.objects.create(user=u_atk, guild=g_atk, joined_at=now - timedelta(days=10), left_at=None)
+    GuildMembershipHistory.objects.create(
+        user=u_def,
+        guild=g_atk,
+        joined_at=now - timedelta(days=10),
+        left_at=now - timedelta(days=2),
+        leave_reason="left",
+    )
+    GuildMembershipHistory.objects.create(user=u_def, guild=g_def, joined_at=now - timedelta(days=1), left_at=None)
+
+    run = GuildRaidRun.objects.create(
+        attacker_guild=g_atk,
+        defender_guild=g_def,
+        started_by=m_atk_member,
+        status=GuildRaidRun.Status.MARCHING,
+        selected_guest_count=1,
+        guest_snapshots=[{"guest_id": 1, "name": "占位将", "level": 1}],
+        troop_loadout={},
+        battle_at=now - timedelta(seconds=1),
+        return_at=now + timedelta(minutes=10),
+        base_seed=1,
+        rng_version=1,
+        battle_engine_version="v1",
+    )
+    from battle.models import BattleReport
+
+    fake_report = BattleReport.objects.create(
+        manor=m_atk,
+        opponent_name=g_def.name,
+        winner="attacker",
+        battle_type="guild_raid",
+        starts_at=now,
+        completed_at=now,
+    )
+    monkeypatch.setattr(guild_raids, "build_guest_snapshot_proxies", lambda *_a, **_k: [SimpleNamespace(id=1)])
+    monkeypatch.setattr(guild_raids, "execute_battle", lambda *_a, **_k: fake_report)
+    monkeypatch.setattr(guild_raids, "audit_battle_replay_metadata", lambda *_a, **_k: None)
+    monkeypatch.setattr(guild_raids, "schedule_guild_raid_completion", lambda *_a, **_k: None)
+    monkeypatch.setattr(guild_raids, "_schedule_guild_raid_report_messages", lambda *_a, **_k: None)
+    monkeypatch.setattr(guild_raids, "reserve_guild_raid_loot", lambda **_k: (0, {}, {}))
+
+    assert (
+        guild_raids._process_guild_raid_battle_atomic(
+            run,
+            now=now,
+            expected_report_owner_user_id=u_atk.id,
+        )
+        is True
+    )
+    g_def.refresh_from_db()
+    run.refresh_from_db()
+    # 命中反互刷拦截：守方不获赠免费 12h 战败护盾，且战报透出 blocked_reason
+    assert g_def.defeat_protection_until is None
+    assert "成员重合度过高" in run.blocked_reason
+    payloads = guild_raid_messages._build_message_payloads(run, fake_report)
+    assert len(payloads) == 2
+    assert all(run.blocked_reason in p["body"] for p in payloads)
+
+
+def test_guild_raid_loot_multiplier_rounding_and_constants_refresh(django_user_model, monkeypatch):
+    import random
+
+    from guilds.services import guild_raid_loot, guild_raid_rules
+
+    u_atk, _ = _create_user_with_gold_bars(django_user_model, "gpvp_round_atk")
+    u_def, _ = _create_user_with_gold_bars(django_user_model, "gpvp_round_def")
+    g_atk = Guild.objects.create(name="精度攻帮", founder=u_atk, is_active=True, silver=50_000)
+    g_def = Guild.objects.create(name="精度守帮", founder=u_def, is_active=True, silver=120_000)
+    monkeypatch.setattr(guild_constants, "GUILD_PVP_SILVER_FLOOR", 20_000)
+    monkeypatch.setattr(guild_constants, "GUILD_PVP_SILVER_LOOT_PERCENT", 20)
+    monkeypatch.setattr(guild_constants, "GUILD_PVP_WAREHOUSE_LOOT_PERCENT", 0)
+    monkeypatch.setattr(guild_constants, "GUILD_PVP_PAIR_WINDOW_SECONDS", 5400)
+    monkeypatch.setattr(guild_constants, "GUILD_PVP_PAIR_MAX_BATTLES", 5)
+
+    # 100_000 * 20 * 0.04 / 100 = 800（旧 int(20 * 0.04) 会被截断为 0）
+    loot_silver, _, _ = guild_raid_loot.reserve_guild_raid_loot(
+        attacker_guild=g_atk,
+        defender_guild=g_def,
+        guests=[],
+        troop_loadout={},
+        battle_report=SimpleNamespace(winner="attacker"),
+        rng=random.Random(1),
+        loot_multiplier=0.04,
+    )
+    assert loot_silver == 800
+
+    # get_guild_pvp_anti_alt_rules 直接读取 guild_constants，无独立陈旧缓存
+    rules = guild_raid_rules.get_guild_pvp_anti_alt_rules()
+    assert rules["pair_window_seconds"] == 5400
+    assert rules["pair_max_battles"] == 5
+
+    # pair_window_seconds=0 回退默认 86400 而非静默钳制为 60s
+    normalized = guild_constants.normalize_guild_rules({"pvp": {"pair_window_seconds": 0}})
+    assert normalized["pvp"]["pair_window_seconds"] == 86400
+    assert guild_raid_rules._format_pair_window_label(5400) == "近90分钟内"
+    assert guild_raid_rules._format_pair_window_label(86400) == "近24小时内"

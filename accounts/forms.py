@@ -7,9 +7,10 @@ from django.db.models import Q
 
 from gameplay.constants import REGION_CHOICES, ManorNameConstants
 
+from .anti_alt.appeals import issue_appeal_token
 from .anti_alt.email_policy import canonicalize_email, is_disposable_email_domain
 from .anti_alt.sanctions import expire_due_temporary_ban, format_ban_message
-from .models import User
+from .models import AccountSanction, User
 
 
 class SignUpForm(UserCreationForm):
@@ -111,6 +112,9 @@ class LoginForm(AuthenticationForm):
 
     def __init__(self, *args, **kwargs) -> None:
         super().__init__(*args, **kwargs)
+        self.banned_user: User | None = None
+        self.banned_sanction_id: int | None = None
+        self.banned_appeal_token: str = ""
         username_field = self.fields["username"]
         username_field.label = "用户名或邮箱"
         username_field.max_length = 254  # type: ignore[attr-defined]
@@ -138,6 +142,23 @@ class LoginForm(AuthenticationForm):
         if hasattr(user, "has_expired_temporary_ban") and user.has_expired_temporary_ban():
             expire_due_temporary_ban(user)
         if hasattr(user, "is_currently_banned") and user.is_currently_banned():
+            sanction_id = (
+                AccountSanction.objects.filter(
+                    user_id=user.pk,
+                    status=AccountSanction.Status.ACTIVE,
+                    action_type__in=(
+                        AccountSanction.ActionType.ALT_BAN,
+                        AccountSanction.ActionType.MAIN_TEMP_BAN,
+                        AccountSanction.ActionType.MANUAL_BAN,
+                    ),
+                )
+                .order_by("-starts_at", "-id")
+                .values_list("pk", flat=True)
+                .first()
+            )
+            self.banned_user = user
+            self.banned_sanction_id = int(sanction_id) if sanction_id is not None else None
+            self.banned_appeal_token = issue_appeal_token(int(user.pk), sanction_id=self.banned_sanction_id)
             raise forms.ValidationError(format_ban_message(user), code="account_banned")
 
 

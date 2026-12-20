@@ -6,6 +6,8 @@ import argparse
 import hashlib
 import json
 import os
+import stat
+import tempfile
 from pathlib import Path, PurePosixPath
 from typing import Any
 
@@ -90,12 +92,20 @@ def prepare_image(
     if destination.exists():
         with Image.open(destination) as previous:
             if previous.format == "WEBP" and previous.getexif().get(270) == fingerprint:
+                if apply and not destination.is_symlink() and stat.S_IMODE(destination.stat().st_mode) != 0o644:
+                    os.chmod(destination, 0o644)
                 result.update(status="current", webp_bytes=destination.stat().st_size)
                 return result
     if not apply:
         return {**result, "status": "planned"}
 
-    temporary = destination.with_name(destination.name + f".{os.getpid()}.tmp")
+    with tempfile.NamedTemporaryFile(
+        dir=destination.parent,
+        prefix=f".{destination.name}.",
+        suffix=".tmp",
+        delete=False,
+    ) as temp_file:
+        temporary = Path(temp_file.name)
     try:
         with Image.open(source) as image:
             frames = []
@@ -120,6 +130,7 @@ def prepare_image(
                 assert check.format == "WEBP" and check.size == expected_size
                 assert getattr(check, "n_frames", 1) == len(frames)
                 check.load()
+        os.chmod(temporary, 0o644)
         temporary.replace(destination)
     finally:
         temporary.unlink(missing_ok=True)

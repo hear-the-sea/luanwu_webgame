@@ -262,6 +262,7 @@ class UserAccessSignal(models.Model):
             models.Index(fields=("exact_fp_hash", "last_seen_at"), name="acct_sig_efp_seen_idx"),
             models.Index(fields=("stable_fp_hash", "last_seen_at"), name="acct_sig_sfp_seen_idx"),
             models.Index(fields=("user", "last_seen_at"), name="acct_sig_usr_seen_idx"),
+            models.Index(fields=("last_seen_at", "user"), name="acct_sig_seen_usr_idx"),
         )
 
     def __str__(self) -> str:
@@ -364,7 +365,10 @@ class AltDetectionCluster(models.Model):
         verbose_name = "防小号检出团伙"
         verbose_name_plural = "防小号检出团伙"
         ordering = ("-detected_at", "-id")
-        indexes = (models.Index(fields=("status", "detected_at"), name="acct_alt_stat_det_idx"),)
+        indexes = (
+            models.Index(fields=("status", "detected_at"), name="acct_alt_stat_det_idx"),
+            models.Index(fields=("status", "updated_at"), name="acct_alt_stat_upd_idx"),
+        )
 
     def __str__(self) -> str:
         return f"Cluster#{self.pk}({self.evidence_level}/{self.confidence_score}分/{self.get_status_display()})"
@@ -442,3 +446,231 @@ class AccountSanction(models.Model):
 
     def __str__(self) -> str:
         return f"User#{self.user_id}:{self.get_action_type_display()}({self.get_status_display()})"
+
+
+class AntiAltSoftRestriction(models.Model):
+    """Temporary pairwise economic soft-isolation restriction (no account ban)."""
+
+    class RestrictionType(models.TextChoices):
+        MARKET_BAND_LOCK = "MARKET_BAND_LOCK", "集市异常偏离交易锁定"
+        RAID_LOOT_LOCK = "RAID_LOOT_LOCK", "踢馆战利品收益锁定"
+        GUILD_TRANSFER_LOCK = "GUILD_TRANSFER_LOCK", "帮会资源转移锁定"
+
+    class Status(models.TextChoices):
+        ACTIVE = "active", "生效中"
+        EXPIRED = "expired", "已到期"
+        REVOKED = "revoked", "已撤销"
+
+    cluster_key = models.CharField("团伙指纹键", max_length=64, blank=True, default="", db_default="", db_index=True)
+    user_a = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name="anti_alt_restrictions_as_a",
+        verbose_name="关联用户A",
+    )
+    user_b = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name="anti_alt_restrictions_as_b",
+        verbose_name="关联用户B",
+    )
+    restriction_type = models.CharField(
+        "限制类型",
+        max_length=32,
+        choices=RestrictionType.choices,
+        db_index=True,
+    )
+    rule_version = models.CharField("规则版本", max_length=32, blank=True, default="", db_default="")
+    reason = models.CharField("限制原因", max_length=255, blank=True, default="", db_default="")
+    status = models.CharField(
+        "状态",
+        max_length=16,
+        choices=Status.choices,
+        default=Status.ACTIVE,
+        db_default=Status.ACTIVE,
+        db_index=True,
+    )
+    expires_at = models.DateTimeField("到期时间", db_index=True)
+    created_at = models.DateTimeField("创建时间", auto_now_add=True)
+    updated_at = models.DateTimeField("更新时间", auto_now=True)
+
+    class Meta:
+        verbose_name = "防小号软隔离限制"
+        verbose_name_plural = "防小号软隔离限制"
+        ordering = ("-created_at", "-id")
+        indexes = (
+            models.Index(
+                fields=("user_a", "user_b", "restriction_type", "status"),
+                name="acct_soft_pair_type_stat_idx",
+            ),
+            models.Index(fields=("status", "expires_at"), name="acct_soft_stat_exp_idx"),
+        )
+
+    def save(self, *args, **kwargs) -> None:
+        if self.user_a_id and self.user_b_id:
+            if int(self.user_a_id) == int(self.user_b_id):
+                raise ValueError("AntiAltSoftRestriction requires two distinct users")
+            if int(self.user_a_id) > int(self.user_b_id):
+                self.user_a_id, self.user_b_id = self.user_b_id, self.user_a_id
+                update_fields = kwargs.get("update_fields")
+                if update_fields is not None:
+                    uf = set(update_fields)
+                    if uf & {"user_a", "user_a_id", "user_b", "user_b_id"}:
+                        if uf & {"user_a", "user_b"}:
+                            uf.update(("user_a", "user_b"))
+                        if uf & {"user_a_id", "user_b_id"}:
+                            uf.update(("user_a_id", "user_b_id"))
+                        kwargs["update_fields"] = list(uf)
+        super().save(*args, **kwargs)
+
+    def __str__(self) -> str:
+        return f"Pair({self.user_a_id},{self.user_b_id}):" f"{self.restriction_type}({self.get_status_display()})"
+
+
+class AntiAltExemptGroup(models.Model):
+    """Pairwise relationship-scoped exemption group (exempts links within group only)."""
+
+    label = models.CharField("豁免组名称", max_length=128, blank=True, default="", db_default="")
+    source_cluster_key = models.CharField(
+        "来源团伙键",
+        max_length=64,
+        blank=True,
+        default="",
+        db_default="",
+        db_index=True,
+    )
+    is_active = models.BooleanField("生效中", default=True, db_default=True, db_index=True)
+    note = models.CharField("备注", max_length=500, blank=True, default="", db_default="")
+    created_by = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="created_alt_exempt_groups",
+        verbose_name="创建管理员",
+    )
+    expires_at = models.DateTimeField("过期时间（留空长期有效）", null=True, blank=True, db_index=True)
+    created_at = models.DateTimeField("创建时间", auto_now_add=True)
+    updated_at = models.DateTimeField("更新时间", auto_now=True)
+
+    class Meta:
+        verbose_name = "防小号关系豁免组"
+        verbose_name_plural = "防小号关系豁免组"
+        ordering = ("-created_at", "-id")
+        indexes = (models.Index(fields=("is_active", "expires_at"), name="acct_exgrp_act_exp_idx"),)
+
+    def __str__(self) -> str:
+        return f"ExemptGroup#{self.pk}({self.label or self.source_cluster_key or 'unnamed'})"
+
+
+class AntiAltExemptGroupMember(models.Model):
+    """Member row belonging to a relationship-scoped anti-alt exemption group."""
+
+    group = models.ForeignKey(
+        AntiAltExemptGroup,
+        on_delete=models.CASCADE,
+        related_name="members",
+        verbose_name="豁免组",
+    )
+    user = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name="alt_exempt_group_memberships",
+        verbose_name="成员用户",
+        db_index=True,
+    )
+    created_at = models.DateTimeField("加入时间", auto_now_add=True)
+
+    class Meta:
+        verbose_name = "防小号关系豁免组成员"
+        verbose_name_plural = "防小号关系豁免组成员"
+        constraints = (
+            models.UniqueConstraint(
+                fields=("group", "user"),
+                name="uniq_alt_exempt_group_member",
+            ),
+        )
+        indexes = (models.Index(fields=("user", "group"), name="acct_exgrp_usr_grp_idx"),)
+
+    def __str__(self) -> str:
+        return f"ExemptGroup#{self.group_id}:User#{self.user_id}"
+
+
+class AccountBanAppeal(models.Model):
+    """Player self-service appeal ticket for active account bans."""
+
+    class ReasonCategory(models.TextChoices):
+        FAMILY_WIFI = "FAMILY_WIFI", "家人/室友共享 WiFi"
+        SAME_PHONE_MODEL = "SAME_PHONE_MODEL", "同款手机型号碰撞"
+        SHARED_PC = "SHARED_PC", "网吧/学校/公司共用电脑"
+        LEGACY_MENTOR = "LEGACY_MENTOR", "老玩家带新正常赠礼"
+        ACCOUNT_HIJACKED = "ACCOUNT_HIJACKED", "账号疑似被盗"
+        OTHER = "OTHER", "其他说明"
+
+    class Status(models.TextChoices):
+        PENDING = "PENDING", "待处理"
+        APPROVED = "APPROVED", "已通过"
+        REJECTED = "REJECTED", "已驳回"
+
+    user = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name="ban_appeals",
+        verbose_name="申诉用户",
+    )
+    sanction = models.ForeignKey(
+        AccountSanction,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="appeals",
+        verbose_name="关联处罚记录",
+    )
+    cluster_key = models.CharField(
+        "关联团伙键",
+        max_length=64,
+        blank=True,
+        default="",
+        db_default="",
+        db_index=True,
+    )
+    reason_category = models.CharField(
+        "申诉原因分类",
+        max_length=32,
+        choices=ReasonCategory.choices,
+        default=ReasonCategory.OTHER,
+        db_default=ReasonCategory.OTHER,
+    )
+    player_note = models.TextField("玩家申诉说明", blank=True, default="")
+    status = models.CharField(
+        "处理状态",
+        max_length=16,
+        choices=Status.choices,
+        default=Status.PENDING,
+        db_default=Status.PENDING,
+        db_index=True,
+    )
+    resolution_note = models.CharField("处理备注", max_length=500, blank=True, default="", db_default="")
+    reviewed_by = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="reviewed_ban_appeals",
+        verbose_name="审核管理员",
+    )
+    reviewed_at = models.DateTimeField("审核时间", null=True, blank=True)
+    created_at = models.DateTimeField("提交时间", auto_now_add=True)
+    updated_at = models.DateTimeField("更新时间", auto_now=True)
+
+    class Meta:
+        verbose_name = "账号封禁申诉"
+        verbose_name_plural = "账号封禁申诉"
+        ordering = ("-created_at", "-id")
+        indexes = (
+            models.Index(fields=("status", "created_at"), name="acct_app_stat_cr_idx"),
+            models.Index(fields=("user", "status"), name="acct_app_usr_stat_idx"),
+        )
+
+    def __str__(self) -> str:
+        return f"Appeal#{self.pk}:User#{self.user_id}({self.get_status_display()})"

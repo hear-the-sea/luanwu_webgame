@@ -88,7 +88,22 @@ if [[ "${DJANGO_SYNC_GUEST_TEMPLATES:-0}" == "1" && "${1:-}" != "celery" ]]; the
   "${load_args[@]}"
 fi
 
+# Run collectstatic for ASGI server startup, release_init's `true`, and dev `manage.py runserver`,
+# skipping celery workers and one-off python management commands.
+should_collectstatic=0
 if [[ "${DJANGO_COLLECTSTATIC:-0}" == "1" ]]; then
+  case "${1:-}" in
+    uvicorn | daphne | true)
+      should_collectstatic=1
+      ;;
+    python)
+      if [[ "${2:-}" == "manage.py" && "${3:-}" == "runserver" ]]; then
+        should_collectstatic=1
+      fi
+      ;;
+  esac
+fi
+if [[ "${should_collectstatic}" == "1" ]]; then
   python manage.py collectstatic --noinput
   python -m scripts.prepare_webp_images --root staticfiles --apply --auto-resize
   if [[ -d media && -w media ]]; then

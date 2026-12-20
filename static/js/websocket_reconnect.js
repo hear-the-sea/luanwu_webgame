@@ -17,9 +17,14 @@
     // Browser-observed only; servers must never send reserved code 1006.
     ABNORMAL_CLOSURE: 1006,
   });
+  // Keep CLOSE_CODES keys stable for existing callers/tests; treat oversized-frame closes as terminal.
+  const PAYLOAD_TOO_LARGE_CLOSE_CODE = 4413;
+  const MESSAGE_TOO_BIG_CLOSE_CODE = 1009;
   const TERMINAL_CLOSE_CODES = new Set([
     CLOSE_CODES.AUTHENTICATION_REQUIRED,
     CLOSE_CODES.INVALID_SESSION,
+    PAYLOAD_TOO_LARGE_CLOSE_CODE,
+    MESSAGE_TOO_BIG_CLOSE_CODE,
   ]);
   const FAST_RETRY_LIMIT = 5;
   const DEFAULT_TRANSIENT_BASE_MS = 2000;

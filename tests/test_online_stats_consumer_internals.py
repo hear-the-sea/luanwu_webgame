@@ -13,6 +13,7 @@ from redis.exceptions import RedisError
 
 from core.utils import cache_lock as cache_lock_module
 from websocket.consumers import OnlineStatsConsumer
+from websocket.consumers.session_guard import WebSocketSessionValidationResult
 
 
 class _FakePipeline:
@@ -260,6 +261,7 @@ class OnlineStatsConsumerInternalTests(SimpleTestCase):
         consumer = self._build_consumer()
         consumer.is_real_user = True
         consumer.user_id = 9
+        consumer._ensure_valid_session = AsyncMock(return_value=WebSocketSessionValidationResult.VALID)
         consumer.touch_online_user = AsyncMock()
         consumer._refresh_and_broadcast_stats_best_effort = AsyncMock()
 
@@ -278,6 +280,7 @@ class OnlineStatsConsumerInternalTests(SimpleTestCase):
         finally:
             asyncio.sleep = original_sleep
 
+        consumer._ensure_valid_session.assert_awaited_once_with(force=True)
         consumer.touch_online_user.assert_awaited_once_with(9)
         consumer._refresh_and_broadcast_stats_best_effort.assert_awaited_once_with()
 

@@ -117,7 +117,7 @@ class OnlineStatsConsumer(SingleSessionWebSocketMixin, AsyncJsonWebsocketConsume
                 await self.add_online_connection(self.user_id)
                 self._online_connection_registered = True
                 self._online_connection_cleaned = False
-                self.heartbeat_task = asyncio.create_task(self._heartbeat_loop())
+            self.heartbeat_task = asyncio.create_task(self._heartbeat_loop())
 
             stats = await self.get_stats()
             await self.send_json(stats)
@@ -319,10 +319,18 @@ class OnlineStatsConsumer(SingleSessionWebSocketMixin, AsyncJsonWebsocketConsume
         while True:
             try:
                 await asyncio.sleep(interval)
-                if not self.is_real_user or not self.user_id:
+                if not self.user_id:
                     return
-                await self.touch_online_user(self.user_id)
-                await self._refresh_and_broadcast_stats_best_effort()
+                validation_result = await self._ensure_valid_session(force=True)
+                if validation_result is WebSocketSessionValidationResult.UNAVAILABLE:
+                    await self.close(code=self.SESSION_VALIDATION_UNAVAILABLE_CLOSE_CODE)
+                    return
+                if validation_result is WebSocketSessionValidationResult.INVALID:
+                    await self.close(code=self.INVALID_SESSION_CLOSE_CODE)
+                    return
+                if self.is_real_user:
+                    await self.touch_online_user(self.user_id)
+                    await self._refresh_and_broadcast_stats_best_effort()
             except asyncio.CancelledError:
                 return
             except CACHE_INFRASTRUCTURE_EXCEPTIONS as exc:

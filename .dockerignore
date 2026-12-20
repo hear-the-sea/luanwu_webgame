@@ -18,6 +18,7 @@ __pycache__/
 .mypy_cache/
 .coverage
 htmlcov/
+static/js/tests/
 
 .env
 .env.*
@@ -59,6 +60,15 @@ data/images/buildings/*
 *.tgz
 *.zip
 *.7z
+*.sql
+*.dump
+*.zst
+*.bak
+*.pem
+*.key
+*.p12
+*.pfx
+backups/
 
 media/
 staticfiles/

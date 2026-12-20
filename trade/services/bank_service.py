@@ -13,7 +13,7 @@ from __future__ import annotations
 import logging
 import time
 import uuid
-from datetime import timedelta
+from datetime import datetime, timedelta
 from typing import Any, Callable
 
 from django.core.cache import cache
@@ -497,6 +497,68 @@ def _build_exchange_result(manor: Manor, quantity: int, cost_info: dict[str, Any
     }
 
 
+def _resolve_bank_low_tier_status(
+    manor: Manor,
+    *,
+    today_count: int | None = None,
+    now: datetime | None = None,
+) -> dict[str, Any]:
+    """计算庄园在钱庄低档金条兑换保护下的限制状态与剩余额度。"""
+    from trade.services.market_service import get_bank_low_tier_rules
+
+    rules = get_bank_low_tier_rules()
+    daily_limit = max(0, int(rules.get("daily_limit", 0) or 0))
+    min_prestige = max(0, int(rules.get("min_prestige", 0) or 0))
+    min_age_days = max(0, int(rules.get("min_account_age_days", 0) or 0))
+    used_today = get_today_exchange_count(manor) if today_count is None else max(0, int(today_count))
+    if daily_limit <= 0:
+        return {
+            "is_restricted": False,
+            "daily_limit": 0,
+            "remaining_limit": None,
+            "min_prestige": min_prestige,
+            "min_account_age_days": min_age_days,
+        }
+
+    current_time = now or timezone.now()
+    manor_prestige = max(0, int(getattr(manor, "prestige", 0) or 0))
+    user_obj = getattr(manor, "user", None)
+    joined_at = getattr(user_obj, "date_joined", None) if user_obj is not None else None
+    meets_age = min_age_days <= 0
+    if not meets_age and joined_at is not None:
+        if timezone.is_naive(joined_at):
+            joined_at = timezone.make_aware(joined_at, timezone.get_current_timezone())
+        meets_age = (current_time - joined_at).total_seconds() >= min_age_days * 86400
+
+    is_restricted = not (manor_prestige >= min_prestige and meets_age)
+    return {
+        "is_restricted": is_restricted,
+        "daily_limit": daily_limit,
+        "remaining_limit": max(0, daily_limit - used_today) if is_restricted else None,
+        "min_prestige": min_prestige,
+        "min_account_age_days": min_age_days,
+    }
+
+
+def _validate_bank_low_tier_daily_limit_locked(
+    manor_locked: Manor,
+    quantity: int,
+    *,
+    now: datetime | None = None,
+) -> None:
+    """对未达到进阶声望或账龄门槛的庄园限制每日低价金条兑换数量，防止小号套利 1.0x 起始价。"""
+    today_count = get_today_exchange_count(manor_locked)
+    status = _resolve_bank_low_tier_status(manor_locked, today_count=today_count, now=now)
+    if not status["is_restricted"]:
+        return
+    daily_limit = int(status["daily_limit"])
+    if today_count + quantity > daily_limit:
+        raise TradeValidationError(
+            f"当前账号需声望达到 {status['min_prestige']} 且注册满 {status['min_account_age_days']} 天"
+            f"方可无限兑换金条（今日低档限额 {daily_limit} 根，已兑 {today_count} 根）"
+        )
+
+
 def exchange_gold_bar(manor: Manor, quantity: int) -> dict[str, Any]:
     """
     兑换金条（动态汇率版本）
@@ -512,7 +574,8 @@ def exchange_gold_bar(manor: Manor, quantity: int) -> dict[str, Any]:
         prefetched_supply_factor = calculate_supply_factor(fail_closed=True)
 
     with transaction.atomic():
-        manor_locked = Manor.objects.select_for_update().get(pk=manor.pk)
+        manor_locked = Manor.objects.select_for_update().select_related("user").get(pk=manor.pk)
+        _validate_bank_low_tier_daily_limit_locked(manor_locked, quantity)
         if prefetched_supply_factor is not None:
             cost_info = calculate_gold_bar_cost(
                 manor_locked,
@@ -554,6 +617,7 @@ def get_bank_info(manor: Manor) -> dict[str, Any]:
         else calculate_gold_bar_cost(manor, 1, supply_factor=supply_factor)
     )
 
+    low_tier_limit = _resolve_bank_low_tier_status(manor, today_count=today_count)
     return {
         "gold_bar_base_price": GOLD_BAR_BASE_PRICE,
         "gold_bar_fee_rate": float(GOLD_BAR_FEE_RATE) * 100,
@@ -571,4 +635,5 @@ def get_bank_info(manor: Manor) -> dict[str, Any]:
         "exchange_available": not pricing_degraded,
         "today_count": today_count,
         "manor_silver": manor.silver,
+        "low_tier_limit": low_tier_limit,
     }

@@ -3,6 +3,7 @@ from django.urls import path
 
 from .password_reset_views import PasswordResetConfirmView, PasswordResetRequestView
 from .views import (
+    AppealView,
     ClientTelemetryReportView,
     EmailVerificationRecoveryView,
     LoginView,
@@ -32,5 +33,6 @@ urlpatterns = [
     path("resend-email-verification/", ResendEmailVerificationView.as_view(), name="resend_email_verification"),
     path("verify-email/<str:token>/", VerifyEmailView.as_view(), name="verify_email"),
     path("profile/", ProfileView.as_view(), name="profile"),
+    path("appeal/", AppealView.as_view(), name="appeal"),
     path("telemetry/client/", ClientTelemetryReportView.as_view(), name="client_telemetry_report"),
 ]

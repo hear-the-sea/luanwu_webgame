@@ -141,7 +141,7 @@ def load_arena_trial_rules() -> dict[str, Any]:
         normalized_ranking_rewards.append(tier)
     return {
         "cycle": {
-            "anchor_date": str(cycle.get("anchor_date") or "2026-11-16"),
+            "anchor_date": str(cycle.get("anchor_date") or "2026-12-24"),
             "duration_days": max(1, int(cycle.get("duration_days") or 14)),
             "max_guests_per_team": max(1, int(cycle.get("max_guests_per_team") or 5)),
             "ranking_min_floor": ranking_min_floor,

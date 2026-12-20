@@ -35,7 +35,7 @@
 python manage.py reload_runtime_configs
 ```
 
-这条命令会刷新对应 loader 的缓存，并输出一份汇总统计。
+这条命令**仅刷新当前进程的内存缓存**，并输出一份汇总统计。在多进程或 Docker 部署中，切勿用 `docker compose run --rm` 一次性容器代替刷新——这不会影响已在运行的 `web`、`worker*`、`beat` 进程。由于生产 Compose **未挂载 `./data` 卷**（`data/*.yaml` 随镜像打包），修改 YAML 后须先构建/加载含新 YAML 的镜像并更新 `WEBGAME_IMAGE`，再重建受影响的应用容器（仅在已挂载 `./data` 或需重清内存时才可单独执行 `up -d --force-recreate`；导入期固化的配置如 `virtual_player_names.yaml` 亦须重启进程）。
 
 ### 2. 需要导入数据库的模板文件
 
@@ -71,7 +71,7 @@ python manage.py bootstrap_game_data --skip-images
 - 交易行挂单规则
 - 门客成长规则
 
-命令：
+命令（仅限单进程本地验证；多进程 / Docker 环境请重启受影响应用容器）：
 
 ```bash
 python manage.py reload_runtime_configs
@@ -103,7 +103,7 @@ python manage.py validate_yaml_configs --strict-coverage
 ## 部署建议
 
 - 代码部署与 `data/*.yaml` 更新应视为同一版本发布单元。
-- 仅涉及运行期规则且在统一刷新范围内时，发布后可执行一次 `reload_runtime_configs`。
+- 仅涉及运行期规则且在统一刷新范围内时，单进程环境可执行 `reload_runtime_configs`；多进程 / Docker 生产部署因未挂载 `./data` 卷，须先构建/加载含新 YAML 的镜像并更新 `WEBGAME_IMAGE`，再重建受影响的应用容器以刷新全部进程内存缓存（仅在已挂载 `./data` 或需重清内存时才可单独执行 `up -d --force-recreate`）。
 - 涉及数据库模板数据时，发布后执行 `bootstrap_game_data --skip-images` 或对应单项导入命令。
 - 当前已列出的运行期规则文件都纳入统一刷新入口；如果新增运行期 loader，必须同时补充
   `reload_runtime_configs()`、汇总统计和回归测试，不能依赖文档约定自动刷新。

@@ -95,8 +95,10 @@ def invalidate_troop_templates_cache() -> None:
     """
     清除兵种模板缓存（在 TroopTemplate 变更或 YAML 更新时调用）
     """
-    cache.delete(TROOP_TEMPLATES_CACHE_KEY)
-    load_troop_templates_from_yaml.cache_clear()
+    try:
+        cache.delete(TROOP_TEMPLATES_CACHE_KEY)
+    finally:
+        load_troop_templates_from_yaml.cache_clear()
 
 
 @lru_cache()

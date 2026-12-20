@@ -1180,3 +1180,179 @@ def test_same_run_capture_does_not_block_third_party_steal_and_hoists_captor_che
     assert attacker_mail is not None
     assert "本场不计声望与战斗回收" in attacker_mail.body
     assert "不计声望、掠夺与战斗回收" not in attacker_mail.body
+
+
+def test_single_defender_suicide_cannot_unlock_second_attacker_loot_and_capture(django_user_model):
+    """堵死「小号先自杀 1 局→大号连踢 2 局（第 3 局仍拿掠夺与抓将/夺俘）」漏洞，同时保留正常 2 局互踢与单次反击。"""
+    main_manor, alt_manor = build_attacker_defender(
+        django_user_model,
+        attacker_username="af_one_sui_main",
+        defender_username="af_one_sui_alt",
+    )
+    now = timezone.now()
+
+    # 1) 小号先主动自杀撞大号 1 次（总场次 1）
+    t1 = now - timedelta(hours=3)
+    rep1 = BattleReport.objects.create(
+        manor=alt_manor,
+        opponent_name=main_manor.display_name,
+        winner="defender",
+        battle_type="raid",
+        starts_at=t1,
+        completed_at=t1,
+    )
+    BattleReport.objects.filter(pk=rep1.pk).update(created_at=t1)
+    RaidRun.objects.create(
+        attacker=alt_manor,
+        defender=main_manor,
+        status=RaidRun.Status.COMPLETED,
+        is_attacker_victory=False,
+        battle_report=rep1,
+        battle_at=t1,
+        return_at=t1,
+        completed_at=t1,
+    )
+    # 大号第 1 次正向踢小号（总场次=1 < 2）-> 正常放行
+    second_policy = evaluate_raid_anti_farm_policy(
+        main_manor,
+        alt_manor,
+        is_attacker_victory=True,
+        repeat_policy=RepeatLootPolicy(mode="normal"),
+        now=now - timedelta(hours=2),
+    )
+    assert second_policy.pair_daily_limit_reached is False
+    assert second_policy.allow_loot is True
+    assert second_policy.allow_new_guest_capture is True
+
+    # 记录大号第 1 次正向胜场（总场次=2，forward=1，reverse_wins=0）
+    _create_settled_raid(main_manor, alt_manor, created_at=now - timedelta(hours=2))
+
+    # 大号第 2 次正向踢小号（第 3 场）-> 必须封锁掠夺、抓将与夺俘
+    third_policy = evaluate_raid_anti_farm_policy(
+        main_manor,
+        alt_manor,
+        is_attacker_victory=True,
+        repeat_policy=RepeatLootPolicy(mode="normal"),
+        now=now,
+    )
+    assert third_policy.pair_daily_limit_reached is True
+    assert third_policy.allow_loot is False
+    assert third_policy.allow_new_guest_capture is False
+    assert third_policy.allow_third_party_capture is False
+    assert third_policy.allow_winner_prestige_gain is False
+
+    # 2) 正常「你踢我 1 次(赢) + 我反击踢你 1 次(赢)」双方合法各 1 局；第 3 局被拦截
+    p_a, p_b = build_attacker_defender(
+        django_user_model,
+        attacker_username="af_sym_a",
+        defender_username="af_sym_b",
+    )
+    _create_settled_raid(p_a, p_b, created_at=now - timedelta(hours=3))
+    sym_second = evaluate_raid_anti_farm_policy(
+        p_b,
+        p_a,
+        is_attacker_victory=True,
+        repeat_policy=RepeatLootPolicy(mode="normal"),
+        now=now - timedelta(hours=1),
+    )
+    assert sym_second.pair_daily_limit_reached is False
+    assert sym_second.allow_loot is True
+    assert sym_second.allow_winner_prestige_gain is True
+    _create_settled_raid(p_b, p_a, created_at=now - timedelta(hours=1))
+    sym_third = evaluate_raid_anti_farm_policy(
+        p_a,
+        p_b,
+        is_attacker_victory=True,
+        repeat_policy=RepeatLootPolicy(mode="normal"),
+        now=now,
+    )
+    assert sym_third.pair_daily_limit_reached is True
+    assert sym_third.allow_loot is False
+    assert sym_third.allow_new_guest_capture is False
+
+
+def test_raid_loot_soft_restriction_blocks_loot_prestige_capture_and_notifies(django_user_model):
+    from accounts.anti_alt.restrictions import create_or_renew_soft_restriction
+    from accounts.models import AntiAltSoftRestriction
+    from gameplay.services.raid.combat.messaging import _send_raid_battle_messages
+
+    attacker, defender = build_attacker_defender(
+        django_user_model,
+        attacker_username="af_soft_lock_atk",
+        defender_username="af_soft_lock_def",
+    )
+    now = timezone.now()
+    create_or_renew_soft_restriction(
+        user_id_1=attacker.user_id,
+        user_id_2=defender.user_id,
+        restriction_type=AntiAltSoftRestriction.RestrictionType.RAID_LOOT_LOCK,
+        now=now,
+    )
+    policy = evaluate_raid_anti_farm_policy(
+        attacker,
+        defender,
+        is_attacker_victory=True,
+        repeat_policy=RepeatLootPolicy(mode="normal"),
+        now=now,
+    )
+    assert policy.allow_loot is False
+    assert policy.allow_winner_prestige_gain is False
+    assert policy.allow_salvage_reward is False
+    assert policy.allow_new_guest_capture is False
+    assert policy.allow_third_party_capture is False
+    assert policy.prestige_block_reason == "soft_restriction_raid_loot_lock"
+
+    run = RaidRun.objects.create(
+        attacker=attacker,
+        defender=defender,
+        status=RaidRun.Status.RETURNING,
+        is_attacker_victory=True,
+        battle_rewards={"anti_farm": policy.to_reward_metadata()},
+        loot_resources={},
+        loot_items={},
+        attacker_prestige_change=0,
+        defender_prestige_change=0,
+        battle_at=now,
+        return_at=now,
+    )
+    _send_raid_battle_messages(run)
+    att_mail = attacker.messages.order_by("-id").first()
+    assert att_mail is not None
+    assert "踢馆收益保护期" in att_mail.body
+    assert att_mail.body.count("踢馆收益保护期") == 1
+
+    # 反向 B -> A 同样拦截（对称性）
+    reverse_policy = evaluate_raid_anti_farm_policy(
+        defender,
+        attacker,
+        is_attacker_victory=True,
+        repeat_policy=RepeatLootPolicy(mode="decay", loot_multiplier=0.5),
+        now=now,
+    )
+    assert reverse_policy.allow_loot is False
+    assert reverse_policy.allow_winner_prestige_gain is False
+    assert reverse_policy.allow_new_guest_capture is False
+    assert reverse_policy.prestige_block_reason == "soft_restriction_raid_loot_lock"
+
+    # RAID_LOOT_LOCK 与 repeat_policy.mode == "decay" 并存时不得出现矛盾的“收益减半”提示
+    decay_run = RaidRun.objects.create(
+        attacker=defender,
+        defender=attacker,
+        status=RaidRun.Status.RETURNING,
+        is_attacker_victory=True,
+        battle_rewards={
+            "loot_protection": {"mode": "decay", "multiplier": 0.5, "recent_looted_count_24h": 1},
+            "anti_farm": reverse_policy.to_reward_metadata(),
+        },
+        loot_resources={},
+        loot_items={},
+        attacker_prestige_change=0,
+        defender_prestige_change=0,
+        battle_at=now,
+        return_at=now,
+    )
+    _send_raid_battle_messages(decay_run)
+    rev_mail = defender.messages.order_by("-id").first()
+    assert rev_mail is not None
+    assert "踢馆收益保护期" in rev_mail.body
+    assert "连续被掠递减" not in rev_mail.body

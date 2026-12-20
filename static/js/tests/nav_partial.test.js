@@ -415,7 +415,7 @@ function assertNoPartialMutation(harness) {
   );
 }
 
-test("partial navigation syncs browser title to the target document title and falls back when empty", async () => {
+test("partial navigation keeps unified browser title regardless of target document title", async () => {
   const harness = createPartialNavHarness();
   const nextDocument = createDocument({ titleText: "门客列表", csrfContent: "new-token" });
   harness.queueResponse(harness.makeResponse(nextDocument));
@@ -425,7 +425,7 @@ test("partial navigation syncs browser title to the target document title and fa
 
   assert.deepEqual(harness.fetchCalls, ["https://example.com/manor/guests/"]);
   assert.deepEqual(harness.historyCalls, ["https://example.com/manor/guests/"]);
-  assert.equal(harness.currentDocument.title, "门客列表");
+  assert.equal(harness.currentDocument.title, "春秋乱世庄园主");
   assert.equal(harness.currentDocument._csrfMeta.getAttribute("content"), "new-token");
 
   const emptyTitleDoc = createDocument({ title: "", titleText: "   ", csrfContent: "fallback-token" });

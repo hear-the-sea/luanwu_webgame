@@ -1,5 +1,7 @@
 """WebP 副本保留尺寸、动画、透明通道及原图。"""
 
+import stat
+
 from PIL import Image
 
 from core.utils.image_utils import DEFAULT_TRANSPARENT_BACKGROUND_COLOR, flatten_transparent_image
@@ -53,3 +55,59 @@ def test_animated_png_preserves_frames(tmp_path):
     with Image.open(source.with_name("animation.png.webp")) as result:
         assert result.n_frames == 2
         assert result.info["loop"] == 0
+
+
+def test_conversion_uses_readable_mode_and_leaves_no_temp_files(tmp_path):
+    source = tmp_path / "asset.png"
+    Image.new("RGBA", (8, 8), (10, 20, 30, 255)).save(source)
+    assert prepare_image(source, apply=True)["status"] == "converted"
+    target = source.with_name("asset.png.webp")
+    assert stat.S_IMODE(target.stat().st_mode) == 0o644
+    assert list(tmp_path.glob("*.tmp")) == []
+
+
+def test_conversion_cleans_up_unique_temp_file_on_failure(tmp_path, monkeypatch):
+    source = tmp_path / "asset.png"
+    Image.new("RGBA", (8, 8), (10, 20, 30, 255)).save(source)
+    import scripts.prepare_webp_images as module
+
+    def _boom(_frame):
+        raise RuntimeError("forced failure")
+
+    monkeypatch.setattr(module, "prepare_webp_frame", _boom)
+    try:
+        prepare_image(source, apply=True)
+    except RuntimeError as exc:
+        assert str(exc) == "forced failure"
+    else:
+        raise AssertionError("expected RuntimeError")
+    assert not source.with_name("asset.png.webp").exists()
+    assert list(tmp_path.glob("*.tmp")) == []
+
+
+def test_current_companion_normalizes_restrictive_mode_only_when_applying(tmp_path):
+    source = tmp_path / "asset.png"
+    Image.new("RGBA", (8, 8), (10, 20, 30, 255)).save(source)
+    assert prepare_image(source, apply=True)["status"] == "converted"
+    target = source.with_name("asset.png.webp")
+    target.chmod(0o600)
+
+    assert prepare_image(source, apply=False)["status"] == "current"
+    assert stat.S_IMODE(target.stat().st_mode) == 0o600
+
+    assert prepare_image(source, apply=True)["status"] == "current"
+    assert stat.S_IMODE(target.stat().st_mode) == 0o644
+
+
+def test_current_companion_symlink_is_not_chmodded(tmp_path):
+    source = tmp_path / "asset.png"
+    Image.new("RGBA", (8, 8), (10, 20, 30, 255)).save(source)
+    assert prepare_image(source, apply=True)["status"] == "converted"
+    target = source.with_name("asset.png.webp")
+    real_target = tmp_path / "real.webp"
+    target.rename(real_target)
+    real_target.chmod(0o600)
+    target.symlink_to(real_target)
+
+    assert prepare_image(source, apply=True)["status"] == "current"
+    assert stat.S_IMODE(real_target.stat().st_mode) == 0o600

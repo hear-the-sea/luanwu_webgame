@@ -47,6 +47,7 @@ webgame
 # Environment
 .env
 .env.docker
+.aws/
 .local/
 .venv
 env/

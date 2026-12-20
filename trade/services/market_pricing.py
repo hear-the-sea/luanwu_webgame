@@ -244,6 +244,7 @@ def _build_rules_hash(*, pricing_rules: dict[str, Any], max_price_cap: int) -> s
     rules_sig = (
         f"{pricing_rules['min_multiplier']}:{pricing_rules['max_multiplier']}:"
         f"{pricing_rules['median_window_days']}:{pricing_rules['min_median_samples']}:"
+        f"{pricing_rules.get('median_min_account_age_days', 0)}:"
         f"{pricing_rules['median_floor_ratio']}:{pricing_rules['median_ceiling_ratio']}:{max_price_cap}"
     )
     return hashlib.sha256(rules_sig.encode("utf-8")).hexdigest()[:16]
@@ -335,6 +336,9 @@ def compute_market_price_bounds_batch(
     distinct_buyers_by_template: dict[int, set[int]] = defaultdict(set)
     distinct_sellers_by_template: dict[int, set[int]] = defaultdict(set)
 
+    min_account_age_days = max(0, safe_int(pricing_rules.get("median_min_account_age_days", 0), 0))
+    age_cutoff = current_time - timedelta(days=min_account_age_days) if min_account_age_days > 0 else None
+
     rows = (
         MarketTransaction.objects.filter(
             listing__item_template_id__in=missing_template_ids,
@@ -350,11 +354,31 @@ def compute_market_price_bounds_batch(
             "buyer_id",
             "total_price",
             "quantity",
+            "listing__seller__user__date_joined",
+            "buyer__user__date_joined",
         )
     )
-    for listing_id, template_id, seller_id, buyer_id, total_price, quantity in rows:
+    for listing_id, template_id, seller_id, buyer_id, total_price, quantity, seller_joined, buyer_joined in rows:
         if not quantity or total_price <= 0:
             continue
+        # 仅允许达到最低账龄的非新号样本参与 7 日中位数校准，防止批量新号联合控价；缺失注册时间按 fail-closed 排除。
+        if age_cutoff is not None:
+            if seller_joined is None or buyer_joined is None:
+                continue
+            s_joined = (
+                timezone.make_aware(seller_joined, timezone.get_current_timezone())
+                if timezone.is_naive(seller_joined)
+                else seller_joined
+            )
+            if s_joined > age_cutoff:
+                continue
+            b_joined = (
+                timezone.make_aware(buyer_joined, timezone.get_current_timezone())
+                if timezone.is_naive(buyer_joined)
+                else buyer_joined
+            )
+            if b_joined > age_cutoff:
+                continue
         tpl_id = int(template_id)
         lid = int(listing_id)
         # 同一挂单分批拆买只计 1 个样本，防止单笔挂单拆买 N 次淹没全服中位数。

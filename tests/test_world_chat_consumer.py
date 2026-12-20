@@ -115,6 +115,22 @@ class WorldChatConsumerTests(SimpleTestCase):
 
         consumer.send_json.assert_awaited_once_with({"type": "pong"})
 
+    def test_receive_json_ping_rate_limits_burst_and_recovers(self):
+        consumer = self._build_consumer()
+        now = [50.0]
+        object.__setattr__(consumer, "_session_validation_now", lambda: now[0])
+
+        async def _send_pings(count: int):
+            for _ in range(count):
+                await consumer.receive_json({"type": "ping"})
+
+        asyncio.run(_send_pings(consumer.PING_RATE_LIMIT_MAX_MESSAGES + 5))
+        self.assertEqual(consumer.send_json.await_count, consumer.PING_RATE_LIMIT_MAX_MESSAGES)
+
+        now[0] += consumer.PING_RATE_LIMIT_WINDOW_SECONDS
+        asyncio.run(_send_pings(1))
+        self.assertEqual(consumer.send_json.await_count, consumer.PING_RATE_LIMIT_MAX_MESSAGES + 1)
+
     def test_receive_json_rejects_non_string_text(self):
         consumer = self._build_consumer()
         operation_id = str(uuid.uuid4())

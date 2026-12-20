@@ -401,17 +401,21 @@ def disband_guild(guild, operator):
         guild_locked.is_active = False
         guild_locked.save(update_fields=["is_active"])
 
-        # 标记所有成员为离开：按剩余 current_contribution 的 50% 保留至待继承池，其余贡献清零（保留今日捐献与兑换次数）。
+        # 标记所有成员为离开：普通被动解散成员按剩余 current_contribution 的 50% 保留至待继承池；
+        # 主动解散帮会的帮主以及创始人视同主动退帮（与 membership_history.py 的 leave_reason='left' 一致），不享继承。
         from guilds.services.member import build_member_exit_reset_updates, retain_passive_exit_contribution
 
         active_members = list(guild_locked.members.select_for_update().filter(is_active=True).order_by("id"))
         active_members_snapshot = [(m.user_id, m.joined_at) for m in active_members]
+        founder_user_id = getattr(guild_locked, "founder_id", None)
+        excluded_inheritance_user_ids = {int(uid) for uid in (operator.id, founder_user_id) if uid is not None}
         retained_by_user_id: dict[int, int] = {}
         reset_updates = build_member_exit_reset_updates(today=timezone.localdate(disbanded_at))
         for member_row in active_members:
-            retained = retain_passive_exit_contribution(member_row)
-            if retained > 0:
-                retained_by_user_id[int(member_row.user_id)] = retained
+            if int(member_row.user_id) not in excluded_inheritance_user_ids:
+                retained = retain_passive_exit_contribution(member_row)
+                if retained > 0:
+                    retained_by_user_id[int(member_row.user_id)] = retained
             member_row.is_active = False
             member_row.left_at = disbanded_at
             for field_name, value in reset_updates.items():

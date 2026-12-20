@@ -41,6 +41,7 @@ from .guild_raid_messages import send_guild_raid_report_messages, send_guild_rai
 from .guild_raid_rules import (
     calculate_guild_raid_travel_time,
     can_attack_guild,
+    evaluate_guild_raid_anti_farm_policy,
     get_guild_battle_block_reason,
     reset_guild_pvp_counters_if_needed,
 )
@@ -253,11 +254,8 @@ def _start_guild_raid_atomic(
     )
     locked_guild.silver = max(0, int(locked_guild.silver or 0) - guild_constants.GUILD_PVP_FIXED_ATTACK_COST_SILVER)
     locked_guild.pvp_attack_count_today = int(locked_guild.pvp_attack_count_today or 0) + 1
-    guild_update_fields = ["silver", "pvp_attack_count_today"]
-    if locked_guild.defeat_protection_until and locked_guild.defeat_protection_until > now:
-        locked_guild.defeat_protection_until = None
-        guild_update_fields.append("defeat_protection_until")
-    locked_guild.save(update_fields=guild_update_fields)
+    # 禁止战败保护期内的帮会通过主动出击 1 次立刻清空自身 12h 战败护盾（防小号帮配合秒清护盾反复被洗）。
+    locked_guild.save(update_fields=["silver", "pvp_attack_count_today"])
     locked_defender.pvp_defense_count_today = int(locked_defender.pvp_defense_count_today or 0) + 1
     locked_defender.save(update_fields=["pvp_defense_count_today"])
     schedule_guild_raid_completion(run)
@@ -566,12 +564,19 @@ def _process_guild_raid_battle_atomic(
         logger=logger,
         activity_kind="guild_raid_run",
     )
-    from gameplay.services.qixi_magpie import record_qixi_magpie_progress_from_report
-
-    record_qixi_magpie_progress_from_report(
-        report,
-        source_key=f"battle_report:{report.pk}" if getattr(report, "pk", None) else f"guild_raid:{locked_run.pk}",
+    guild_anti_farm = evaluate_guild_raid_anti_farm_policy(
+        attacker_guild=attacker_locked,
+        defender_guild=defender_locked,
+        exclude_run_id=locked_run.pk,
+        now=processed_at,
     )
+    if guild_anti_farm["allow_story_progress"]:
+        from gameplay.services.qixi_magpie import record_qixi_magpie_progress_from_report
+
+        record_qixi_magpie_progress_from_report(
+            report,
+            source_key=f"battle_report:{report.pk}" if getattr(report, "pk", None) else f"guild_raid:{locked_run.pk}",
+        )
     if defender_setup:
         guild_troops.apply_guild_troop_losses(
             guild=defender_locked,
@@ -596,15 +601,20 @@ def _process_guild_raid_battle_atomic(
             troop_loadout=locked_run.troop_loadout,
             battle_report=report,
             rng=random_context.rng(RNG_STREAM_LOOT),
+            loot_multiplier=guild_anti_farm["loot_multiplier"],
         )
-        _apply_guild_defeat_protection(defender_locked, now=processed_at)
+        if not guild_anti_farm["block_reason"] or loot_silver > 0 or loot_items:
+            _apply_guild_defeat_protection(defender_locked, now=processed_at)
 
-    exp_fruit_count, equipment_recovery = calculate_battle_salvage(report)
-    reward_items = dict(equipment_recovery or {})
-    if int(exp_fruit_count or 0) > 0:
-        reward_items["experience_fruit"] = int(exp_fruit_count)
-    winner_guild = attacker_locked if is_attacker_victory else defender_locked
-    battle_rewards = grant_guild_raid_battle_rewards(guild=winner_guild, rewards=reward_items)
+    if guild_anti_farm["allow_salvage_reward"]:
+        exp_fruit_count, equipment_recovery = calculate_battle_salvage(report)
+        reward_items = dict(equipment_recovery or {})
+        if int(exp_fruit_count or 0) > 0:
+            reward_items["experience_fruit"] = int(exp_fruit_count)
+        winner_guild = attacker_locked if is_attacker_victory else defender_locked
+        battle_rewards = grant_guild_raid_battle_rewards(guild=winner_guild, rewards=reward_items)
+    else:
+        battle_rewards = {}
 
     locked_run.status = GuildRaidRun.Status.RETURNING
     locked_run.battle_report = report
@@ -614,7 +624,7 @@ def _process_guild_raid_battle_atomic(
     locked_run.loot_item_contribution_costs = loot_item_contribution_costs
     locked_run.loot_settled = not is_attacker_victory
     locked_run.is_attacker_victory = is_attacker_victory
-    locked_run.blocked_reason = ""
+    locked_run.blocked_reason = guild_anti_farm["block_reason"]
     locked_run.battle_at = locked_run.battle_at or processed_at
     locked_run.save(
         update_fields=[

@@ -221,3 +221,193 @@ test("initAntiAltTelemetry populates hidden auth form field and deduplicates ses
   controller.destroy();
   switched.destroy();
 });
+
+test("collectFingerprint degrades gracefully when storage, canvas, and WebGL fail or throw", () => {
+  const brokenStorage = {
+    getItem() {
+      throw new Error("SecurityError");
+    },
+    setItem() {
+      throw new Error("SecurityError");
+    },
+  };
+  const documentObj = {
+    visibilityState: "visible",
+    cookie: "",
+    createElement() {
+      return {
+        getContext() {
+          throw new Error("blocked");
+        },
+      };
+    },
+    getElementById() {
+      return null;
+    },
+    querySelector() {
+      return null;
+    },
+    querySelectorAll() {
+      return [];
+    },
+  };
+  const windowObj = {
+    localStorage: brokenStorage,
+    sessionStorage: brokenStorage,
+    screen: { width: 390, height: 844, colorDepth: 24 },
+    navigator: {
+      userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0) Safari/604.1",
+      language: "zh-CN",
+      platform: "iPhone",
+      maxTouchPoints: 5,
+      webdriver: true,
+    },
+  };
+
+  const fp = AntiAltTelemetry.collectFingerprint({ documentObj, windowObj });
+  assert.match(fp.stable_hash, /^[0-9a-f]{32}$/);
+  assert.match(fp.exact_hash, /^[0-9a-f]{32}$/);
+  assert.notEqual(fp.exact_hash, fp.stable_hash);
+  assert.equal(fp.ls_did, "");
+  assert.equal(fp.is_mobile, true);
+  assert.equal(fp.webdriver, true);
+  assert.equal(fp.webgl2, false);
+});
+
+test("collectFingerprint normalizes screen rotation/DPR and captures webgl2 + Client Hints", async () => {
+  const portrait = createHarness({ userAgent: "Mozilla/5.0 (Linux; Android 10; K) Chrome/131.0.0.0 Mobile" });
+  portrait.windowObj.screen = { width: 390, height: 844, availWidth: 390, availHeight: 800, colorDepth: 24 };
+  portrait.windowObj.devicePixelRatio = 3;
+
+  const landscape = createHarness({ userAgent: "Mozilla/5.0 (Linux; Android 10; K) Chrome/131.0.0.0 Mobile" });
+  landscape.windowObj.screen = { width: 844, height: 390, availWidth: 800, availHeight: 390, colorDepth: 24 };
+  landscape.windowObj.devicePixelRatio = 1.5;
+
+  const fpPortrait = AntiAltTelemetry.collectFingerprint(portrait);
+  const fpLandscape = AntiAltTelemetry.collectFingerprint(landscape);
+  assert.equal(fpPortrait.stable_hash, fpLandscape.stable_hash);
+
+  // WebGL2 context should be preferred and reflected in exact_hash.
+  const webgl2Harness = createHarness();
+  const origCreateElement = webgl2Harness.documentObj.createElement.bind(webgl2Harness.documentObj);
+  webgl2Harness.documentObj.createElement = (tag) => {
+    const el = origCreateElement(tag);
+    if (tag === "canvas") {
+      const origGetContext = el.getContext.bind(el);
+      el.getContext = (kind) => (kind === "webgl2" ? origGetContext("webgl") : origGetContext(kind));
+    }
+    return el;
+  };
+  webgl2Harness.windowObj.navigator.userAgentData = {
+    platform: "Windows",
+    mobile: false,
+    brands: [{ brand: "Chromium", version: "131" }],
+    async getHighEntropyValues() {
+      return { model: "", platformVersion: "15.0.0", architecture: "x86" };
+    },
+  };
+  const fpBase = AntiAltTelemetry.collectFingerprint(createHarness());
+  const fpGl2 = AntiAltTelemetry.collectFingerprint(webgl2Harness);
+  assert.equal(fpGl2.webgl2, true);
+  assert.equal(fpGl2.ch_low.platform, "Windows");
+  assert.notEqual(fpGl2.exact_hash, fpBase.exact_hash);
+
+  const controller = AntiAltTelemetry.initAntiAltTelemetry({
+    documentObj: webgl2Harness.documentObj,
+    windowObj: webgl2Harness.windowObj,
+    fetchFn: webgl2Harness.fetchFn,
+  });
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(controller.payload.ch_high.architecture, "x86");
+  const updatedHidden = JSON.parse(webgl2Harness.hiddenInputs[0].value);
+  assert.equal(updatedHidden.ch_high.platformVersion, "15.0.0");
+
+  // Failed high-entropy Client Hints resolve silently to null.
+  const failingHintsWindow = {
+    navigator: {
+      userAgentData: {
+        getHighEntropyValues() {
+          return Promise.reject(new Error("NotAllowedError"));
+        },
+      },
+    },
+  };
+  assert.equal(await AntiAltTelemetry.collectHighEntropyClientHints(failingHintsWindow), null);
+});
+
+test("initAntiAltTelemetry listens to window.focus with shared throttle and cleans up on destroy", () => {
+  const harness = createHarness({ authenticated: true });
+  const winListeners = {};
+  harness.windowObj.addEventListener = (type, fn) => {
+    winListeners[type] = fn;
+  };
+  harness.windowObj.removeEventListener = (type, fn) => {
+    if (winListeners[type] === fn) {
+      delete winListeners[type];
+    }
+  };
+  let clock = 200000;
+  const controller = AntiAltTelemetry.initAntiAltTelemetry({
+    documentObj: harness.documentObj,
+    windowObj: harness.windowObj,
+    fetchFn: harness.fetchFn,
+    nowFn: () => clock,
+  });
+  assert.equal(typeof winListeners.focus, "function");
+  assert.equal(harness.fetchCalls.length, 1);
+
+  winListeners.focus();
+  assert.equal(harness.fetchCalls.length, 2);
+  assert.equal(JSON.parse(harness.fetchCalls[1].init.body).focus_event, true);
+
+  // Within 30s throttle window, repeated focus events are suppressed.
+  clock += 10000;
+  winListeners.focus();
+  assert.equal(harness.fetchCalls.length, 2);
+
+  clock += 25000;
+  winListeners.focus();
+  assert.equal(harness.fetchCalls.length, 3);
+
+  controller.destroy();
+  assert.equal(winListeners.focus, undefined);
+});
+
+test("Client Hints are truncated safely and submit fallback uses latest ch_high snapshot", async () => {
+  const harness = createHarness();
+  const submitListeners = [];
+  const form = harness.documentObj.querySelectorAll("form[data-login-form]")[0];
+  form.addEventListener = (type, fn) => {
+    if (type === "submit") {
+      submitListeners.push(fn);
+    }
+  };
+  harness.windowObj.navigator.userAgentData = {
+    platform: "P".repeat(200),
+    mobile: false,
+    brands: Array.from({ length: 8 }, (_, idx) => ({ brand: `B${idx}_${"x".repeat(60)}`, version: "9".repeat(30) })),
+    async getHighEntropyValues() {
+      return { model: "M".repeat(200), platformVersion: "V".repeat(200), architecture: "A".repeat(200) };
+    },
+  };
+
+  const controller = AntiAltTelemetry.initAntiAltTelemetry({
+    documentObj: harness.documentObj,
+    windowObj: harness.windowObj,
+    fetchFn: harness.fetchFn,
+  });
+  await new Promise((resolve) => setImmediate(resolve));
+
+  assert.equal(controller.payload.ch_low.platform.length, 64);
+  assert.ok(controller.payload.ch_low.brands.length <= 128);
+  assert.equal(controller.payload.ch_high.model.length, 64);
+  assert.equal(controller.payload.ch_high.platformVersion.length, 64);
+  assert.equal(controller.payload.ch_high.architecture.length, 64);
+
+  // If the hidden input is cleared before submit, the bound listener must restore the latest payload (with ch_high).
+  harness.hiddenInputs[0].value = "";
+  assert.equal(submitListeners.length, 1);
+  submitListeners[0]();
+  const restored = JSON.parse(harness.hiddenInputs[0].value);
+  assert.equal(restored.ch_high.architecture.length, 64);
+});

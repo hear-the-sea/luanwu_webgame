@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import logging
+import math
 import re
 from functools import lru_cache
 from pathlib import Path
@@ -131,8 +132,35 @@ DEFAULT_GUILD_RULES: dict[str, Any] = {
         "warehouse_loot_percent": 20,
         "fixed_attack_cost_silver": 10000,
         "warehouse_loot_whitelist": ["grain", "gold_bar", "red_ruby"],
+        "pair_window_seconds": 86400,
+        "pair_max_battles": 2,
+        "shared_member_lookback_days": 7,
+        "shared_member_overlap_ratio": 0.5,
+        "shared_member_loot_multiplier": 0.0,
     },
 }
+
+
+def _to_unit_float(raw: Any, default: float) -> float:
+    if isinstance(raw, bool):
+        return float(default)
+    try:
+        value = float(raw)
+    except (TypeError, ValueError):
+        return float(default)
+    if not math.isfinite(value):
+        return float(default)
+    return min(1.0, max(0.0, value))
+
+
+def _to_min_int_or_default(raw: Any, default: int, *, minimum: int = 0) -> int:
+    if isinstance(raw, bool):
+        return int(default)
+    try:
+        value = int(raw)
+    except (TypeError, ValueError):
+        return int(default)
+    return value if value >= minimum else int(default)
 
 
 def _to_positive_int(raw: Any, default: int, *, minimum: int = 1, maximum: int | None = None) -> int:
@@ -448,6 +476,29 @@ def normalize_guild_rules(raw: Any) -> dict[str, Any]:
                 if str(item_key).strip()
             ]
             or list(DEFAULT_GUILD_RULES["pvp"]["warehouse_loot_whitelist"]),
+            "pair_window_seconds": _to_min_int_or_default(
+                config["pvp"].get("pair_window_seconds"),
+                DEFAULT_GUILD_RULES["pvp"]["pair_window_seconds"],
+                minimum=60,
+            ),
+            "pair_max_battles": _to_min_int_or_default(
+                config["pvp"].get("pair_max_battles"),
+                DEFAULT_GUILD_RULES["pvp"]["pair_max_battles"],
+                minimum=0,
+            ),
+            "shared_member_lookback_days": _to_min_int_or_default(
+                config["pvp"].get("shared_member_lookback_days"),
+                DEFAULT_GUILD_RULES["pvp"]["shared_member_lookback_days"],
+                minimum=0,
+            ),
+            "shared_member_overlap_ratio": _to_unit_float(
+                config["pvp"].get("shared_member_overlap_ratio"),
+                DEFAULT_GUILD_RULES["pvp"]["shared_member_overlap_ratio"],
+            ),
+            "shared_member_loot_multiplier": _to_unit_float(
+                config["pvp"].get("shared_member_loot_multiplier"),
+                DEFAULT_GUILD_RULES["pvp"]["shared_member_loot_multiplier"],
+            ),
         },
     }
 
@@ -497,6 +548,9 @@ def refresh_guild_constants() -> None:
     global GUILD_PVP_MAX_TARGET_LEVEL_GAP, GUILD_PVP_SILVER_FLOOR
     global GUILD_PVP_SILVER_LOOT_PERCENT, GUILD_PVP_WAREHOUSE_LOOT_PERCENT
     global GUILD_PVP_FIXED_ATTACK_COST_SILVER, GUILD_PVP_WAREHOUSE_LOOT_WHITELIST
+    global GUILD_PVP_PAIR_WINDOW_SECONDS, GUILD_PVP_PAIR_MAX_BATTLES
+    global GUILD_PVP_SHARED_MEMBER_LOOKBACK_DAYS, GUILD_PVP_SHARED_MEMBER_OVERLAP_RATIO
+    global GUILD_PVP_SHARED_MEMBER_LOOT_MULTIPLIER
 
     _GUILD_RULES = load_guild_rules()
 
@@ -547,6 +601,11 @@ def refresh_guild_constants() -> None:
     GUILD_PVP_WAREHOUSE_LOOT_PERCENT = GUILD_PVP_RULES["warehouse_loot_percent"]
     GUILD_PVP_FIXED_ATTACK_COST_SILVER = GUILD_PVP_RULES["fixed_attack_cost_silver"]
     GUILD_PVP_WAREHOUSE_LOOT_WHITELIST = GUILD_PVP_RULES["warehouse_loot_whitelist"]
+    GUILD_PVP_PAIR_WINDOW_SECONDS = GUILD_PVP_RULES["pair_window_seconds"]
+    GUILD_PVP_PAIR_MAX_BATTLES = GUILD_PVP_RULES["pair_max_battles"]
+    GUILD_PVP_SHARED_MEMBER_LOOKBACK_DAYS = GUILD_PVP_RULES["shared_member_lookback_days"]
+    GUILD_PVP_SHARED_MEMBER_OVERLAP_RATIO = GUILD_PVP_RULES["shared_member_overlap_ratio"]
+    GUILD_PVP_SHARED_MEMBER_LOOT_MULTIPLIER = GUILD_PVP_RULES["shared_member_loot_multiplier"]
 
 
 _GUILD_RULES = load_guild_rules()
@@ -611,3 +670,8 @@ GUILD_PVP_SILVER_LOOT_PERCENT = GUILD_PVP_RULES["silver_loot_percent"]
 GUILD_PVP_WAREHOUSE_LOOT_PERCENT = GUILD_PVP_RULES["warehouse_loot_percent"]
 GUILD_PVP_FIXED_ATTACK_COST_SILVER = GUILD_PVP_RULES["fixed_attack_cost_silver"]
 GUILD_PVP_WAREHOUSE_LOOT_WHITELIST = GUILD_PVP_RULES["warehouse_loot_whitelist"]
+GUILD_PVP_PAIR_WINDOW_SECONDS = GUILD_PVP_RULES["pair_window_seconds"]
+GUILD_PVP_PAIR_MAX_BATTLES = GUILD_PVP_RULES["pair_max_battles"]
+GUILD_PVP_SHARED_MEMBER_LOOKBACK_DAYS = GUILD_PVP_RULES["shared_member_lookback_days"]
+GUILD_PVP_SHARED_MEMBER_OVERLAP_RATIO = GUILD_PVP_RULES["shared_member_overlap_ratio"]
+GUILD_PVP_SHARED_MEMBER_LOOT_MULTIPLIER = GUILD_PVP_RULES["shared_member_loot_multiplier"]
