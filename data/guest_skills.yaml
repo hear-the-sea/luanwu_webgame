@@ -543,21 +543,21 @@ skills:
   - key: stratagem_burst
     name: 奇策突袭
     rarity: purple
-    description: 随机对敌人造成高额伤害并可能眩晕。
+    description: 兵行诡道，趁敌阵隙间骤起奇谋。随机袭向一名敌人造成基于智力的策略伤害，并有较高概率使其眩晕（1回合）。
     base_power: 220
     kind: active
     status_effect: stunned
-    status_probability: 0.3
+    status_probability: 0.45
     status_duration: 1
     damage_formula:
-      base: 490
+      base: 700
       ally:
         force: 0.77
-        intellect: 7.2
+        intellect: 8.0
         agility: 0.24
       enemy:
-        defense: 0.35
-        intellect: 0.5
+        defense: 0.3
+        intellect: 0.35
     required_level: 50
     required_intellect: 255
     required_agility: 125
@@ -609,16 +609,19 @@ skills:
   - key: dragon_break_curse
     name: 破龙咒
     rarity: green
-    description: 以咒力震慑龙气，专破护甲坚固之敌，忽视大部分防御。
+    description: 以咒力震慑龙气，无视目标防御扣减造成策略伤害，并有40%概率使其破甲（2回合，有效防御降低25%）。
     kind: active
+    status_effect: armor_broken
+    status_probability: 0.4
+    status_duration: 2
     damage_formula:
-      base: 575
+      base: 700
       ally:
         force: 0.2
-        intellect: 2.9
+        intellect: 3.0
         luck: 0.24
       enemy:
-        defense: 0.05
+        defense: 0.0
         intellect: 0.05
     required_level: 20
     required_intellect: 125
@@ -630,10 +633,10 @@ skills:
     description: 滔滔不绝地絮叨，言辞如刀，令敌人心烦意乱。
     kind: active
     damage_formula:
-      base: 985
+      base: 680
       ally:
         force: 0.2
-        intellect: 3.6
+        intellect: 3.2
         luck: 0.48
       enemy:
         defense: 0.15
@@ -648,13 +651,13 @@ skills:
     description: 运转太乙真气，化为狂风席卷战场，摧枯拉朽。
     kind: active
     damage_formula:
-      base: 600
+      base: 740
       ally:
         force: 0.53
         intellect: 5.05
         agility: 0.6
       enemy:
-        defense: 0.3
+        defense: 0.25
         intellect: 0.15
     required_level: 24
     required_intellect: 145
@@ -668,13 +671,13 @@ skills:
     description: 口吐莲花，舌灿生辉，言辞如天花飘落，杀人于无形。
     kind: active
     damage_formula:
-      base: 505
+      base: 740
       ally:
         force: 0.34
         intellect: 5.75
         luck: 0.72
       enemy:
-        defense: 0.25
+        defense: 0.2
         intellect: 0.15
     required_level: 28
     required_intellect: 170
@@ -979,21 +982,25 @@ skills:
   - key: hell_instant_formation
     name: 瞬狱杀阵
     rarity: purple
-    description: 身法化影布下杀阵，刹那间连袭多名敌人，招招夺命。
+    description: 身法化影布下杀阵，刹那间连袭三名敌人；对生命低于35%的目标伤害提高25%。
     kind: active
     damage_formula:
-      base: 830
+      base: 900
       ally:
         force: 1.7
-        agility: 3.55
+        agility: 3.8
         luck: 0.72
       enemy:
-        defense: 0.5
+        defense: 0.38
         agility: 0.2
     required_level: 65
     required_force: 170
     required_agility: 260
     targets: 3
+    passive_config:
+      active:
+        execute_hp_ratio_lt: 0.35
+        execute_multiplier: 1.25
 
   - key: meteor_pierce_moon
     name: 流星贯月
@@ -1343,25 +1350,35 @@ skills:
   - key: desperate_beast
     name: 困兽犹斗
     rarity: purple
-    description: 陷入绝境时强行压榨战意，攻势更狠，但防线也会露出破绽。
+    description: 陷入绝境时越战越勇：行动前生命不高于50%时本回合伤害提升18%，不高于25%时改为提升32%。
     kind: passive
     required_level: 45
     required_force: 255
     required_defense: 145
     passive_config:
       triggers:
-        - timing: round_start
+        - timing: action_before
           conditions:
-            hp_ratio_lte: 0.35
+            hp_ratio_lte: 0.5
+            hp_ratio_gt: 0.25
           effects:
             - type: emit_log
               log_name: 困兽犹斗
-              message: 进入狂暴
+              message: 陷入苦战，伤害提升18%
             - type: modify_outgoing_damage
-              value: 1.16
+              value: 1.18
+              scope: round
               target_scope: self
-            - type: modify_incoming_damage
-              value: 1.05
+        - timing: action_before
+          conditions:
+            hp_ratio_lte: 0.25
+          effects:
+            - type: emit_log
+              log_name: 困兽犹斗
+              message: 困兽反扑，伤害提升32%
+            - type: modify_outgoing_damage
+              value: 1.32
+              scope: round
               target_scope: self
 
   - key: last_chance_revival
@@ -1436,7 +1453,7 @@ skills:
   - key: comrade_command
     name: 同袍号令
     rarity: purple
-    description: 借队伍完整之势统一号令，让同袍门客的输出更像一个整体（仅提升门客伤害，不影响护院）。
+    description: 借队伍完整之势统一号令：己方至少2个单位存活时，每回合开始有35%概率令全体存活门客伤害提升10%（不影响护院，同名号令不叠加）。
     kind: passive
     required_level: 55
     required_intellect: 285
@@ -1468,6 +1485,36 @@ skills:
       speed_suppression:
         scale: 0.55
         max_reduction: 0.36
+
+  - key: ningfeng_zhiying
+    name: 凝锋滞影
+    rarity: purple
+    description: 沉心凝锋，专破敌军疾势。对一名敌人造成基于智力与防御的策略伤害（50%概率优先锁定敌方存活有效敏捷最高的门客）。若目标当前有效敏捷高于自身，按双方敏捷差占目标敏捷的比例提升本次伤害（目标敏捷按700封顶计算，最高+60%），且施加「迟缓」的概率由20%提升至50%：令目标有效敏捷降低30%，持续2回合（仅对门客生效，不可叠加，仅刷新持续回合；先手阶段与智力抗性照常修正）。
+    kind: active
+    targets: 1
+    damage_formula:
+      base: 950
+      ally:
+        intellect: 8.6
+        defense: 2.2
+        luck: 0.4
+      enemy:
+        defense: 0.2
+        intellect: 0.25
+    required_level: 48
+    required_intellect: 200
+    required_defense: 65
+    passive_config:
+      active:
+        target_priority: highest_agility
+        target_priority_chance: 0.5
+      agility_suppression:
+        enemy_agility_cap: 700
+        scale: 1.0
+        max_bonus: 0.60
+        base_slow_chance: 0.20
+        fast_slow_chance: 0.50
+        slow_duration: 2
 
   # ---------- 辅助类主动技能（紫色品质）----------
   - key: ceyin_heji
@@ -1768,8 +1815,8 @@ skills:
     description: 袖卷三尺白绫横扫两名敌人，造成基于智力与敏捷的策略伤害，并各有25%概率将其束缚1回合（无法行动）；若宁采臣在阵且存活，束缚概率提升至35%。开战时「幽魂隐踪」，整场降低自身被敌方选为攻击目标的概率。
     targets: 2
     damage_formula:
-      base: 1250
-      ally: {intellect: 6.2, agility: 3.5, luck: 0.5}
+      base: 1000
+      ally: {intellect: 5.0, agility: 2.8, luck: 0.4}
       enemy: {defense: 0.2, intellect: 0.2}
     passive_config:
       triggers:

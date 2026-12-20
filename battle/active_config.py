@@ -96,6 +96,7 @@ ACTIVE_OPTION_KEYS = {
     "trigger_chance",
     "damage_multiplier",
     "target_priority",
+    "target_priority_chance",
     "execute_hp_ratio",
     "execute_hp_ratio_lt",
     "execute_multiplier",

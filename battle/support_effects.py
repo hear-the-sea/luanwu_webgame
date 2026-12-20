@@ -1177,6 +1177,37 @@ def select_highest_defense_enemy_target(
     )
 
 
+def select_highest_agility_enemy_target(
+    opponents: Iterable["Combatant"],
+    *,
+    battle_engine_version: str = CURRENT_BATTLE_ENGINE_VERSION,
+) -> "Combatant | None":
+    """选择敌方当前有效敏捷最高的存活且可选中目标（优先敌方门客，无存活门客时回退至敌方其余存活单位）。"""
+
+    opponent_list = list(opponents)
+    living = [
+        unit
+        for unit in alive(opponent_list)
+        if not is_unit_untargetable(
+            unit,
+            ally_team=opponent_list,
+            battle_engine_version=battle_engine_version,
+        )
+    ]
+    if not living:
+        return None
+    guests = [unit for unit in living if getattr(unit, "kind", "") == "guest"]
+    pool = guests if guests else living
+    return max(
+        pool,
+        key=lambda unit: (
+            get_effective_agility(unit, battle_engine_version=battle_engine_version),
+            float(getattr(unit, "agility", 0) or 0),
+            -int(getattr(unit, "combatant_slot", 0) or 0),
+        ),
+    )
+
+
 def has_active_negative_status(unit: Any) -> bool:
     """判断单位当前是否带有任意减益或控制状态（含破甲、眩晕、束缚、士气低落及减益类主动标记）。"""
 
@@ -2241,21 +2272,24 @@ def get_effective_agility(
     *,
     battle_engine_version: str = CURRENT_BATTLE_ENGINE_VERSION,
 ) -> float:
-    """获取包含貂蝉「闭月」下回合敏捷翻倍后的有效敏捷，不修改单位原始属性。"""
+    """获取包含貂蝉「闭月」加速与「迟缓」等状态修正后的有效敏捷，不修改单位原始属性。"""
+
+    from .utils.status_effects import get_agility_multiplier
 
     base = float(getattr(unit, "agility", 0) or 0)
+    status_mult = get_agility_multiplier(unit)
     if battle_engine_version not in SUPPORT_ACTIVE_SKILLS_V15_ENGINE_VERSIONS:
-        return base
+        return max(0.0, base * status_mult)
     state = getattr(unit, "battle_state", None)
     if not isinstance(state, dict):
-        return base
+        return max(0.0, base * status_mult)
     boost = state.get(_DIAOCHAN_BIYUE_AGILITY_KEY)
     if not isinstance(boost, dict):
-        return base
+        return max(0.0, base * status_mult)
     if int(boost.get("round", -1)) != int(getattr(unit, "current_round", 0) or 0):
-        return base
+        return max(0.0, base * status_mult)
     multiplier = float(boost.get("multiplier", 1.0 + DEFAULT_BIYUE_AGILITY_BONUS_RATIO) or 1.0)
-    return base * multiplier
+    return max(0.0, base * multiplier * status_mult)
 
 
 def cleanse_unit_negative_statuses(unit: Any) -> list[str]:

@@ -340,11 +340,13 @@ def _validate_passive_config(
                         "lowest_hp_ratio",
                         "lowest_hp_guest",
                         "highest_defense_guest",
+                        "highest_agility",
                     }:
                         result.add(
                             file,
                             option_path,
-                            "expected 'lowest_hp_ratio', 'lowest_hp_guest', or 'highest_defense_guest'",
+                            "expected 'lowest_hp_ratio', 'lowest_hp_guest', 'highest_defense_guest', "
+                            "or 'highest_agility'",
                         )
                 elif key == "support_effect":
                     if kind == "passive":
@@ -370,7 +372,10 @@ def _validate_passive_config(
                     or not isinstance(value, (int, float))
                     or not math.isfinite(value)
                     or value < 0
-                    or (key in {"trigger_chance", "execute_hp_ratio", "execute_hp_ratio_lt"} and value > 1)
+                    or (
+                        key in {"trigger_chance", "target_priority_chance", "execute_hp_ratio", "execute_hp_ratio_lt"}
+                        and value > 1
+                    )
                 ):
                     result.add(file, option_path, "expected finite non-negative number within the option range")
             execute_thresholds = {"execute_hp_ratio", "execute_hp_ratio_lt"}.intersection(active)
@@ -397,6 +402,39 @@ def _validate_passive_config(
                 if key == "scale" and value < 0:
                     result.add(file, opt_path, "expected non-negative number")
                 elif key == "max_reduction" and not (0.0 <= float(value) <= 1.0):
+                    result.add(file, opt_path, "expected number between 0 and 1")
+    if "agility_suppression" in passive_config:
+        agi_cfg = passive_config.get("agility_suppression")
+        if not isinstance(agi_cfg, dict):
+            result.add(file, f"{path}.agility_suppression", "expected a mapping")
+        else:
+            allowed_keys = {
+                "enemy_agility_cap",
+                "scale",
+                "max_bonus",
+                "base_slow_chance",
+                "fast_slow_chance",
+                "slow_duration",
+            }
+            for key, value in agi_cfg.items():
+                opt_path = f"{path}.agility_suppression.{key}"
+                if key not in allowed_keys:
+                    result.add(file, opt_path, f"unsupported agility_suppression key: {key!r}")
+                    continue
+                if key == "slow_duration":
+                    if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
+                        result.add(file, opt_path, "expected positive integer")
+                    continue
+                if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+                    result.add(file, opt_path, "expected finite number")
+                    continue
+                if key == "enemy_agility_cap" and value <= 0:
+                    result.add(file, opt_path, "expected positive number")
+                elif key == "scale" and value < 0:
+                    result.add(file, opt_path, "expected non-negative number")
+                elif key == "max_bonus" and not (0.0 <= float(value) <= 2.0):
+                    result.add(file, opt_path, "expected number between 0 and 2")
+                elif key in {"base_slow_chance", "fast_slow_chance"} and not (0.0 <= float(value) <= 1.0):
                     result.add(file, opt_path, "expected number between 0 and 1")
     triggers = passive_config.get("triggers")
     if triggers is None:

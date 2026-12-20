@@ -44,6 +44,7 @@ themes:
       daily_bundle: 4
     preferred_item_keys:
       - book_yiyi_dailao
+      - book_ningfeng_zhiying
       - soul_container
       - guest_rebirth_card
       - xidianka
@@ -57,6 +58,7 @@ themes:
       daily_bundle: 5
     preferred_item_keys:
       - book_yiyi_dailao
+      - book_ningfeng_zhiying
       - millennium_zhuguo
       - xisuidan
 
@@ -119,6 +121,18 @@ items:
     slot_label: 兵法秘术
     pool: daily_bundle
     weight: 3
+    enabled: true
+
+  - item_key: book_ningfeng_zhiying
+    slots: 1
+    quantity_per_slot: 4
+    bundle_quantity: 1
+    starting_price: 8
+    min_increment: 1
+    tier: standard
+    slot_label: 兵法秘术
+    pool: daily_bundle
+    weight: 2
     enabled: true
 
   - item_key: millennium_zhuguo

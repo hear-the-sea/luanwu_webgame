@@ -32,6 +32,12 @@ STATUS_DEFINITIONS: Dict[str, Dict[str, Any]] = {
         "skip_action": False,
         "damage_reduction": 0.3,  # 伤害降低30%
     },
+    "slowed": {
+        "label": "迟缓",
+        "message": "身法迟滞，敏捷↓30%",
+        "skip_action": False,
+        "agility_multiplier": 0.70,
+    },
 }
 
 
@@ -45,6 +51,18 @@ def get_defense_multiplier(unit: "Combatant") -> float:
     for status, payload in unit.status_effects.items():
         if payload.get("active", 0) > 0:
             multiplier *= float(STATUS_DEFINITIONS.get(status, {}).get("defense_multiplier", 1.0))
+    return multiplier
+
+
+def get_agility_multiplier(unit: "Combatant") -> float:
+    """迟缓等状态只调整有效敏捷，不改写角色的原始属性。"""
+    statuses = getattr(unit, "status_effects", None)
+    if not isinstance(statuses, dict):
+        return 1.0
+    multiplier = 1.0
+    for status, payload in statuses.items():
+        if isinstance(payload, dict) and payload.get("active", 0) > 0:
+            multiplier *= float(STATUS_DEFINITIONS.get(status, {}).get("agility_multiplier", 1.0))
     return multiplier
 
 

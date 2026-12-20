@@ -76,7 +76,7 @@ def test_qiannv_content_sync_and_skill_book(tmp_path, settings, manor_with_user)
     exclusive_sync(apps, SimpleNamespace(connection=connection))
     bailing = Skill.objects.get(key="qn_bailing")
     qiankun = Skill.objects.get(key="qn_qiankun")
-    assert bailing.damage_formula == formulas["qn_bailing"] and bailing.damage_formula["base"] == 1250
+    assert bailing.damage_formula == formulas["qn_bailing"] and bailing.damage_formula["base"] == 1000
     assert bailing.passive_config["triggers"][0]["timing"] == "battle_start"
     assert qiankun.damage_formula == formulas["qn_qiankun"] and qiankun.damage_formula["base"] == 800
     assert "剑气" in qiankun.description

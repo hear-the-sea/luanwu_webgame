@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 import random
-from typing import TYPE_CHECKING, Callable, List, Literal, overload
+from typing import TYPE_CHECKING, Any, Callable, List, Literal, overload
 
 from core.config import BUILDING_KEYS
 
@@ -22,7 +22,11 @@ from ..random_context import (
     WALL_DEFENSE_CONSTANT_V16_ENGINE_VERSIONS,
 )
 from ..skills import apply_skill_statuses, skill_damage_bonus
-from ..support_effects import get_wu_gang_normal_attack_multiplier, resolve_xing_daorong_damage_multiplier
+from ..support_effects import (
+    get_effective_agility,
+    get_wu_gang_normal_attack_multiplier,
+    resolve_xing_daorong_damage_multiplier,
+)
 from ..utils.status_effects import get_damage_penalty, get_defense_multiplier
 from .constants import (
     ARROW_TOWER_VS_GUEST_DAMAGE_MULTIPLIER,
@@ -426,6 +430,97 @@ def _apply_passive_true_damage(actor: "Combatant", target: "Combatant", damage: 
     return damage + extra_damage
 
 
+def _resolve_agility_suppression_config(skill: AttackSkill) -> dict[str, Any] | None:
+    passive_config = skill.get("passive_config")
+    if not isinstance(passive_config, dict):
+        return None
+    cfg = passive_config.get("agility_suppression")
+    return cfg if isinstance(cfg, dict) else None
+
+
+def get_agility_suppression_damage_multiplier(
+    skill: AttackSkill,
+    actor: "Combatant",
+    target: "Combatant",
+    *,
+    battle_engine_version: str = CURRENT_BATTLE_ENGINE_VERSION,
+) -> float:
+    """按目标封顶有效敏捷与自身有效敏捷的差值占比计算反敏技能增伤倍率。"""
+    cfg = _resolve_agility_suppression_config(skill)
+    if cfg is None:
+        return 1.0
+    actor_agi = get_effective_agility(actor, battle_engine_version=battle_engine_version)
+    target_agi = get_effective_agility(target, battle_engine_version=battle_engine_version)
+    raw_cap = cfg.get("enemy_agility_cap")
+    if raw_cap is not None and float(raw_cap) > 0:
+        target_agi = min(target_agi, float(raw_cap))
+    if target_agi <= actor_agi or target_agi <= 0:
+        return 1.0
+    scale = max(0.0, float(cfg.get("scale", 0.0) or 0.0))
+    max_bonus = max(0.0, float(cfg.get("max_bonus", 0.0) or 0.0))
+    ratio = (target_agi - actor_agi) / target_agi
+    return 1.0 + min(max_bonus, max(0.0, ratio * scale))
+
+
+def _skill_damage_bonus_with_suppression(
+    skills: List[AttackSkill],
+    actor: "Combatant",
+    target: "Combatant",
+    *,
+    battle_engine_version: str = CURRENT_BATTLE_ENGINE_VERSION,
+) -> float:
+    total = 0.0
+    for skill in skills:
+        part = skill_damage_bonus([skill], actor, target)
+        if part > 0:
+            mult = get_agility_suppression_damage_multiplier(
+                skill,
+                actor,
+                target,
+                battle_engine_version=battle_engine_version,
+            )
+            if mult != 1.0:
+                part *= mult
+        total += part
+    return total
+
+
+def with_agility_suppression_status(
+    skills: List[AttackSkill],
+    actor: "Combatant",
+    target: "Combatant",
+    *,
+    battle_engine_version: str = CURRENT_BATTLE_ENGINE_VERSION,
+) -> List[AttackSkill]:
+    """为反敏技能按目标相对敏捷动态注入「迟缓」状态判定（仅对门客生效）。"""
+    if getattr(target, "kind", "") != "guest":
+        return skills
+    updated: List[AttackSkill] | None = None
+    for idx, skill in enumerate(skills):
+        cfg = _resolve_agility_suppression_config(skill)
+        if cfg is None:
+            continue
+        duration = int(cfg.get("slow_duration", 0) or 0)
+        if duration <= 0:
+            continue
+        actor_agi = get_effective_agility(actor, battle_engine_version=battle_engine_version)
+        target_agi = get_effective_agility(target, battle_engine_version=battle_engine_version)
+        chance = float((cfg.get("fast_slow_chance") if target_agi > actor_agi else cfg.get("base_slow_chance")) or 0.0)
+        chance = max(0.0, min(1.0, chance))
+        if chance <= 0:
+            continue
+        if updated is None:
+            updated = list(skills)
+        # 仅复制本次结算的技能字典，不污染共享技能模板，概率继续复用智力抗性与先手折减。
+        updated[idx] = {
+            **skill,
+            "status_effect": "slowed",
+            "status_probability": chance,
+            "status_duration": duration,
+        }
+    return updated if updated is not None else skills
+
+
 @overload
 def process_status_effects(
     actor: "Combatant",
@@ -487,7 +582,13 @@ def process_status_effects(
         battle_engine_version,
         round_priority=round_priority,
     )
-    return apply_skill_statuses(skills, target, rng, status_chance_multiplier=status_mult)
+    effective_skills = with_agility_suppression_status(
+        skills,
+        actor,
+        target,
+        battle_engine_version=battle_engine_version,
+    )
+    return apply_skill_statuses(effective_skills, target, rng, status_chance_multiplier=status_mult)
 
 
 def _apply_final_damage_modifiers(
@@ -595,7 +696,12 @@ def calculate_attack_damage(
             base_damage *= normal_attack_mult
             base_damage_without_crit *= normal_attack_mult
 
-    bonus = skill_damage_bonus(skills, actor, target)
+    bonus = _skill_damage_bonus_with_suppression(
+        skills,
+        actor,
+        target,
+        battle_engine_version=battle_engine_version,
+    )
     base_damage_value = base_damage
     total_damage_value = base_damage + bonus
     skill_base_multiplier = 1.0

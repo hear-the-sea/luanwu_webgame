@@ -209,7 +209,7 @@ items:
       skill_key: flower_rain
       skill_name: 天花乱坠
     tradeable: true
-    price: 180000
+    price: 140000
     storage_space: 75
 
   - key: book_soul_erode
@@ -314,7 +314,7 @@ items:
       skill_key: thunder_nine_heavens
       skill_name: 雷动九天
     tradeable: true
-    price: 320000
+    price: 280000
     storage_space: 75
 
   - key: book_tangseng_sermon
@@ -470,4 +470,21 @@ items:
     tradeable: true
     price: 680000
     storage_space: 125
+    is_usable: false
+
+  - key: book_ningfeng_zhiying
+    name: 《凝锋滞影》秘术
+    description: 记载凝锋破疾、滞影制敌之法的谋略秘卷，可供门客研习「凝锋滞影」。
+    effect_type: skill_book
+    category: guest_growth
+    subcategory: skill_book
+    image: skill3.png
+    rarity: purple
+    effect_payload:
+      skill_key: ningfeng_zhiying
+      skill_name: 凝锋滞影
+    tradeable: true
+    default_bound: false
+    price: 550000
+    storage_space: 100
     is_usable: false

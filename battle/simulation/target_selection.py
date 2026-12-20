@@ -15,6 +15,7 @@ from battle.random_context import (
 )
 from battle.support_effects import (
     is_unit_untargetable,
+    select_highest_agility_enemy_target,
     select_highest_defense_enemy_target,
     select_lowest_hp_enemy_target,
 )
@@ -47,6 +48,22 @@ def _resolve_target_priority(skill: AttackSkill) -> object:
         if isinstance(active, dict):
             return active.get("target_priority")
     return None
+
+
+def _resolve_target_priority_chance(skill: AttackSkill) -> float:
+    raw = skill.get("target_priority_chance")
+    if raw is None:
+        passive_config = skill.get("passive_config")
+        if isinstance(passive_config, dict):
+            active = passive_config.get("active")
+            if isinstance(active, dict):
+                raw = active.get("target_priority_chance")
+    if raw is None:
+        return 1.0
+    try:
+        return max(0.0, min(1.0, float(raw)))
+    except (TypeError, ValueError):
+        return 1.0
 
 
 def _target_weight(unit: "Combatant") -> float:
@@ -311,6 +328,19 @@ def select_attack_targets(
         selected = select_highest_defense_enemy_target(opponents, battle_engine_version=battle_engine_version)
         if selected is not None:
             primary_target = selected
+    elif "highest_agility" in target_priorities:
+        agility_chance = max(
+            (
+                _resolve_target_priority_chance(skill)
+                for skill in skills
+                if _resolve_target_priority(skill) == "highest_agility"
+            ),
+            default=1.0,
+        )
+        if agility_chance >= 1.0 or rng.random() < agility_chance:
+            selected = select_highest_agility_enemy_target(opponents, battle_engine_version=battle_engine_version)
+            if selected is not None:
+                primary_target = selected
     if len(opponents) == 1:
         # 按本次选目标时的存活敌人数判定，不修改原始技能或在命中途中切换倍率。
         skills = [

@@ -84,12 +84,12 @@ def test_skill_book_prices_schema_and_tier_separation():
 
     # 2. 技能书定价严格按品质单调递增（无跨档倒挂）
     books = [entry for entry in items.values() if entry.get("effect_type") == "skill_book"]
-    assert len(books) == 31
+    assert len(books) == 32
     green_prices = [b["price"] for b in books if b["rarity"] == "green"]
     blue_prices = [b["price"] for b in books if b["rarity"] == "blue"]
     purple_prices = [b["price"] for b in books if b["rarity"] == "purple"]
     assert max(green_prices) == 80000 < min(blue_prices)
-    assert max(blue_prices) == 320000 < min(purple_prices)
+    assert max(blue_prices) == 300000 < min(purple_prices)
     assert items["book_meteor_pierce_moon"]["price"] == 660000
 
     # 3. 帮会书箱严格按新 3 级体系分层（1级蓝85%+常规紫15%，2级常规紫90%+毕业紫10%，3级常规紫75%+毕业紫25%）
@@ -241,6 +241,7 @@ def test_migration_0328_is_idempotent_reversible_and_opens_updated_boxes(django_
         return copied
 
     polish_376 = import_module("gameplay.migrations.0376_polish_item_descriptions")
+    rebalance_392 = import_module("gameplay.migrations.0392_rebalance_blue_skill_book_prices")
     superseded_by_0052 = {
         "guild_skill_book_box_blue",
         "guild_skill_book_box_refined",
@@ -250,7 +251,12 @@ def test_migration_0328_is_idempotent_reversible_and_opens_updated_boxes(django_
         tpl = ItemTemplate.objects.get(key=key)
         assert tpl.effect_payload == first_applied_payloads[key], key
         assert str(tpl.image) == preserved_images[key]
-        assert tpl.price == int(items[key].get("price") or 0), key
+        if key in rebalance_392.NEW_PRICES:
+            # 历史迁移 0328 的两本蓝书定价已由 gameplay/0392 校准，这里核对 0328 自身快照与当前 YAML。
+            assert tpl.price == rebalance_392.PREVIOUS_PRICES[key], key
+            assert int(items[key].get("price") or 0) == rebalance_392.NEW_PRICES[key], key
+        else:
+            assert tpl.price == int(items[key].get("price") or 0), key
         if key in superseded_by_0052:
             # 历史迁移 0328 的三档帮会书箱已由 guilds/0052 演进至新 3 级体系，这里验证 0328 自身目标快照一致。
             expected_0328 = migration_0328.GUILD_BOX_UPDATES[key]

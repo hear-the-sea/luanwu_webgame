@@ -134,6 +134,7 @@ def test_tracked_skill_books_are_not_sold_in_shop():
         "book_ceyin_heji",
         "book_qizheng_xiangsheng",
         "book_yiyi_dailao",
+        "book_ningfeng_zhiying",
     }
     shop_item_keys = {config.item_key for config in shop_config.load_shop_config()}
 
