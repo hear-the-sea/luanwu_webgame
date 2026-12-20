@@ -1019,3 +1019,88 @@ def test_parse_bounded_density_rejects_invalid_and_non_finite_values():
     for bad in (float("nan"), float("inf"), float("-inf"), 0.0, -0.5, 1.5, True, "bad"):
         assert _parse_bounded_density(bad, default=0.67, setting_name="TEST_DENSITY") == 0.67
     assert _parse_bounded_density(0.75, default=0.67, setting_name="TEST_DENSITY") == 0.75
+
+
+@pytest.mark.django_db
+def test_custom_domain_advisory_and_oneway_vs_mutual_raid_scoring(monkeypatch):
+    from accounts.anti_alt import detector
+    from accounts.anti_alt.email_policy import extract_custom_email_domain, mask_email_domain
+
+    assert extract_custom_email_domain("a@qq.com") == ""
+    assert extract_custom_email_domain("a@corp-example.cn") == "corp-example.cn"
+    assert mask_email_domain("secret@corp-example.cn") == "***@corp-example.cn"
+    assert mask_email_domain("") == "-"
+
+    now = timezone.now()
+    local_names = ("alice", "bob", "carol", "dave")
+    users = [_create_user(f"cd_{i}", email=f"{local_names[i]}@corp-example.cn", days_ago=20 + i * 3) for i in range(4)]
+    # Shared home Wi-Fi across 3 dynamic IPs with serial switches (distinct hardware -> S4+S4b=80, family-guarded).
+    for idx, user in enumerate(users):
+        for ip_idx, ip in enumerate(("198.51.100.71", "198.51.100.72", "198.51.100.73")):
+            _record_access(
+                user,
+                ip=ip,
+                device_raw=f"cd-dev-{idx}",
+                exact_raw=f"cd-efp-{idx}",
+                stable_raw=f"cd-sfp-{idx}",
+                created_at=now - timedelta(minutes=180 - ip_idx * 40 - idx * 3),
+            )
+
+    # 1) Unidirectional raid (no market feeding) -> advisory only, no +20 behavior points.
+    monkeypatch.setattr(
+        detector,
+        "_load_behavioral_signals",
+        lambda pairs, *args, **kwargs: {
+            p: {
+                "market_trades": 0,
+                "market_classification": "neutral",
+                "high_deviation_trades": 0,
+                "suspicious_feeding_trades": 0,
+                "mentor_gift_trades": 0,
+                "has_round_trip_or_cycle": False,
+                "fan_in_sender_count": 0,
+                "net_surplus_to_first": 0,
+                "raid_battles": 5,
+                "raid_battles_mutual": False,
+                "same_guild": 0,
+            }
+            for p in pairs
+        },
+    )
+    oneway_candidates = detect_alt_clusters(now=now)
+    assert oneway_candidates
+    oneway_ev = oneway_candidates[0].pair_evidences[0]
+    assert any("S_CUSTOM_DOMAIN:" in r for r in oneway_ev.reasons)
+    assert any("S5_RAID_ONEWAY:" in r for r in oneway_ev.reasons)
+    assert oneway_ev.behavior_score == 0
+    assert oneway_ev.metrics["custom_domain"] == "corp-example.cn"
+    assert oneway_ev.metrics["custom_domain_cluster_size"] == 4
+    assert oneway_ev.family_guarded is True
+    assert oneway_candidates[0].auto_enforceable is False
+
+    # 2) Mutual raid -> grants +20 behavior points.
+    monkeypatch.setattr(
+        detector,
+        "_load_behavioral_signals",
+        lambda pairs, *args, **kwargs: {
+            p: {
+                "market_trades": 0,
+                "market_classification": "neutral",
+                "high_deviation_trades": 0,
+                "suspicious_feeding_trades": 0,
+                "mentor_gift_trades": 0,
+                "has_round_trip_or_cycle": False,
+                "fan_in_sender_count": 0,
+                "net_surplus_to_first": 0,
+                "raid_battles": 5,
+                "raid_battles_mutual": True,
+                "same_guild": 0,
+            }
+            for p in pairs
+        },
+    )
+    mutual_candidates = detect_alt_clusters(now=now)
+    assert mutual_candidates
+    mutual_ev = mutual_candidates[0].pair_evidences[0]
+    assert any("双向互刷" in r for r in mutual_ev.reasons)
+    assert mutual_ev.behavior_score == 20

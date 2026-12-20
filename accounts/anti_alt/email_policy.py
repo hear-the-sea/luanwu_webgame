@@ -121,6 +121,61 @@ DEFAULT_DISPOSABLE_EMAIL_DOMAINS: frozenset[str] = frozenset(
 
 _TRAILING_SEQUENCE_RE = re.compile(r"[._\-]*\d+$")
 _MAX_CANONICAL_EMAIL_LENGTH = 254
+COMMON_PUBLIC_EMAIL_DOMAINS: frozenset[str] = frozenset(
+    {
+        "126.com",
+        "139.com",
+        "163.com",
+        "189.cn",
+        "aol.com",
+        "foxmail.com",
+        "gmail.com",
+        "gmx.com",
+        "googlemail.com",
+        "hotmail.com",
+        "icloud.com",
+        "live.com",
+        "mail.ru",
+        "me.com",
+        "msn.com",
+        "outlook.com",
+        "proton.me",
+        "protonmail.com",
+        "qq.com",
+        "sina.cn",
+        "sina.com",
+        "sohu.com",
+        "vip.qq.com",
+        "wo.cn",
+        "yahoo.com",
+        "yandex.com",
+        "yeah.net",
+    }
+)
+
+
+def extract_email_domain(email: str | None) -> str:
+    """Return normalized email domain (or empty string if absent/invalid)."""
+    normalized = unicodedata.normalize("NFKC", str(email or "")).strip().lower()
+    if not normalized or "@" not in normalized:
+        return ""
+    return _normalize_domain(normalized.rpartition("@")[2])
+
+
+def extract_custom_email_domain(email: str | None) -> str:
+    """Return non-public, non-disposable custom email domain for advisory clustering."""
+    domain = extract_email_domain(email)
+    if not domain or domain in COMMON_PUBLIC_EMAIL_DOMAINS:
+        return ""
+    if is_disposable_email_domain(email):
+        return ""
+    return domain
+
+
+def mask_email_domain(email: str | None) -> str:
+    """Return privacy-safe masked email domain representation (e.g. '***@example.com')."""
+    domain = extract_email_domain(email)
+    return f"***@{domain}" if domain else "-"
 
 
 def _normalize_domain(domain: str) -> str:

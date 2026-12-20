@@ -599,3 +599,46 @@ def test_soft_restriction_admin_changelist_search_and_revoke_action(client):
     assert LogEntry.objects.filter(object_id=str(revoked_row.pk)).count() == 0
     msg_texts = [str(m) for m in ok_req._messages]
     assert any("已撤销 1 条" in m and "跳过 1 条" in m for m in msg_texts)
+
+
+@pytest.mark.django_db
+def test_cluster_and_appeal_evidence_cards_include_masked_member_profiles():
+    from django.contrib import admin
+
+    from accounts.admin import AccountBanAppealAdmin, AltDetectionClusterAdmin
+    from accounts.models import AccountBanAppeal, AccountSanction
+
+    user = _make_player("card_user")
+    user.email = "private_name@corp-domain.cn"
+    user.save(update_fields=["email"])
+    cluster = AltDetectionCluster.objects.create(
+        cluster_key="card-key-001",
+        status=AltDetectionCluster.Status.DETECTED,
+        evidence_level=AltDetectionCluster.EvidenceLevel.L2_HIGH,
+        confidence_score=80,
+        primary_user=user,
+        member_user_ids=[user.pk],
+        evidence_summary={"edges": []},
+    )
+    sanction = AccountSanction.objects.create(
+        user=user,
+        cluster=cluster,
+        action_type=AccountSanction.ActionType.ALT_BAN,
+        status=AccountSanction.Status.ACTIVE,
+        reason="test",
+    )
+    appeal = AccountBanAppeal.objects.create(
+        user=user,
+        sanction=sanction,
+        cluster_key=cluster.cluster_key,
+        reason_category=AccountBanAppeal.ReasonCategory.OTHER,
+        player_note="help",
+    )
+
+    cluster_html = str(AltDetectionClusterAdmin(AltDetectionCluster, admin.site).formatted_evidence(cluster))
+    appeal_html = str(AccountBanAppealAdmin(AccountBanAppeal, admin.site).cluster_evidence_card(appeal))
+    for html in (cluster_html, appeal_html):
+        assert "member_profiles" in html
+        assert "***@corp-domain.cn" in html
+        assert "private_name@corp-domain.cn" not in html
+        assert "date_joined" in html

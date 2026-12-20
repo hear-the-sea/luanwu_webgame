@@ -28,6 +28,7 @@ from core.utils.infrastructure import CACHE_INFRASTRUCTURE_EXCEPTIONS
 
 from .admin_login import ClearLoginRestrictionsForm, LoginRestrictionsClearError, clear_login_restrictions
 from .anti_alt.appeals import approve_ban_appeal_detailed, reject_ban_appeal
+from .anti_alt.email_policy import mask_email_domain
 from .anti_alt.restrictions import revoke_restrictions_for_users
 from .anti_alt.sanctions import restore_cluster_accounts_detailed, restore_user_account
 from .models import (
@@ -558,6 +559,26 @@ class EmailVerificationDeliveryAdmin(admin.ModelAdmin):
         return urlunsplit((parsed.scheme, parsed.netloc, masked_path, "", ""))
 
 
+def _build_cluster_member_profiles(member_user_ids: Any) -> list[dict[str, Any]]:
+    ids = [
+        int(uid)
+        for uid in (member_user_ids or [])[:100]
+        if not isinstance(uid, bool) and re.fullmatch(r"[0-9]{1,18}", str(uid))
+    ]
+    if not ids:
+        return []
+    users = User.objects.filter(id__in=ids).order_by("date_joined", "id").only("id", "username", "date_joined", "email")
+    return [
+        {
+            "user_id": u.pk,
+            "username": u.username,
+            "date_joined": u.date_joined.isoformat() if u.date_joined else None,
+            "email_domain": mask_email_domain(u.email),
+        }
+        for u in users
+    ]
+
+
 @admin.register(AltDetectionCluster)
 class AltDetectionClusterAdmin(admin.ModelAdmin):
     list_display = (
@@ -624,7 +645,9 @@ class AltDetectionClusterAdmin(admin.ModelAdmin):
 
     @admin.display(description="完整证据链")
     def formatted_evidence(self, obj: AltDetectionCluster) -> str:
-        pretty = json.dumps(obj.evidence_summary or {}, ensure_ascii=False, indent=2)
+        payload = dict(obj.evidence_summary or {})
+        payload["member_profiles"] = _build_cluster_member_profiles(obj.member_user_ids)
+        pretty = json.dumps(payload, ensure_ascii=False, indent=2)
         return format_html('<pre style="white-space: pre-wrap; max-width: 900px;">{}</pre>', pretty)
 
     @admin.action(description="一键恢复选中团伙全部已封账号并标记误报豁免")
@@ -861,6 +884,7 @@ class AccountBanAppealAdmin(admin.ModelAdmin):
             "edge_density": summary.get("edge_density"),
             "downgraded_reason": summary.get("downgraded_reason"),
             "member_user_ids": cluster.member_user_ids,
+            "member_profiles": _build_cluster_member_profiles(cluster.member_user_ids),
             "banned_alt_user_ids": cluster.banned_alt_user_ids,
             "edges": summary.get("edges", []),
         }

@@ -11,6 +11,8 @@ from datetime import datetime
 from types import SimpleNamespace
 from typing import Any
 
+from django.contrib.auth import get_user_model
+from django.db.models import Q
 from django.utils import timezone
 
 from gameplay.models import Manor
@@ -303,6 +305,7 @@ def analyze_pair_market_risk(
         if mentor_max_surplus > 0
         else _LOW_RATIO_FAN_IN_SURPLUS_CAP
     )
+    min_fan_in_edge_surplus = max(1, low_ratio_surplus_threshold // 2)
 
     tx_rows, truncated_user_ids = _fetch_market_risk_tx_rows(all_user_ids, since, current_time)
     if not tx_rows:
@@ -322,6 +325,12 @@ def analyze_pair_market_risk(
             involved_user_ids.add(int(buyer_uid))
 
     profiles = _load_user_profiles(involved_user_ids, user_profiles, now=current_time)
+    UserModel = get_user_model()
+    exempt_fan_in_uids = set(
+        UserModel.objects.filter(id__in=involved_user_ids)
+        .filter(Q(is_staff=True) | Q(anti_alt_exempt=True))
+        .values_list("id", flat=True)
+    )
     base_ref_cache: dict[int, int] = {}
 
     pair_total_trades: dict[tuple[int, int], int] = defaultdict(int)
@@ -386,14 +395,16 @@ def analyze_pair_market_risk(
         else:
             continue
 
-        directed_graph[giver_uid].add(receiver_uid)
+        if giver_uid not in exempt_fan_in_uids and receiver_uid not in exempt_fan_in_uids:
+            directed_graph[giver_uid].add(receiver_uid)
         event = _DirectedEdgeEvent(
             giver_uid=giver_uid,
             receiver_uid=receiver_uid,
             surplus=surplus,
             ratio=ratio,
         )
-        all_directed_events_by_pair[pair].append(event)
+        if giver_uid not in exempt_fan_in_uids and receiver_uid not in exempt_fan_in_uids:
+            all_directed_events_by_pair[pair].append(event)
         if pair in normalized_pairs:
             pair_events[pair].append(event)
 
@@ -467,6 +478,10 @@ def analyze_pair_market_risk(
             results[pair] = PairMarketRiskSummary(total_trades=total_trades, truncated=pair_truncated)
             continue
 
+        if u in exempt_fan_in_uids or v in exempt_fan_in_uids:
+            results[pair] = PairMarketRiskSummary(total_trades=total_trades, truncated=pair_truncated)
+            continue
+
         surplus_to_u = sum(e.surplus for e in events if e.receiver_uid == u)
         surplus_to_v = sum(e.surplus for e in events if e.receiver_uid == v)
         count_to_u = sum(1 for e in events if e.receiver_uid == u)
@@ -506,12 +521,15 @@ def analyze_pair_market_risk(
                 and (mentor_max_distinct_senders <= 0 or receiver_mentor_count <= mentor_max_distinct_senders)
             )
             has_severe_edge = any(e.ratio >= high_ratio or e.ratio <= extreme_low_ratio for e in events)
+            fan_in_hit = fan_in_sender_count >= fan_in_threshold and (
+                high_dev_count >= alt_min_trades or total_surplus >= min_fan_in_edge_surplus
+            )
             if is_mentor:
                 classification = CLASSIFICATION_MENTOR_GIFT
                 suspicious_count = 0
                 mentor_count = high_dev_count
             elif (
-                fan_in_sender_count >= fan_in_threshold
+                fan_in_hit
                 or high_dev_count >= alt_min_trades
                 or (_is_reverse_junior_to_senior(giver_profile, receiver_profile, anti_rules) and has_severe_edge)
             ):

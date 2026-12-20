@@ -17,7 +17,7 @@ from django.utils import timezone
 from accounts.models import AccountSanction, AltDetectionCluster, User, UserAccessEvent, UserAccessSignal
 from core.config import ANTI_ALT
 
-from .email_policy import extract_email_prefix_stem
+from .email_policy import extract_custom_email_domain, extract_email_prefix_stem
 
 logger = logging.getLogger(__name__)
 
@@ -41,6 +41,7 @@ _MAX_CROSS_IP_WINDOW_USERS = 64
 _MAX_SYNC_BUCKET_USERS = 48
 _MAX_CROSS_IP_PARTNERS_PER_USER = 6
 _MAX_BUCKET_PAIR_USERS = 100
+_CUSTOM_DOMAIN_CLUSTER_MIN_USERS = 4
 _CROSS_IP_EVENT_TYPES = frozenset(
     {
         UserAccessEvent.EventType.LOGIN,
@@ -467,6 +468,7 @@ def _load_behavioral_signals(
             "fan_in_sender_count": 0,
             "net_surplus_to_first": 0,
             "raid_battles": 0,
+            "raid_battles_mutual": False,
             "same_guild": 0,
         }
     )
@@ -524,6 +526,7 @@ def _load_behavioral_signals(
                 attacker_id__in=manor_ids,
                 defender_id__in=manor_ids,
             ).values_list("attacker_id", "defender_id", "started_at")
+            raid_dirs: dict[tuple[int, int], list[int]] = defaultdict(lambda: [0, 0])
             for atk_manor_id, def_manor_id, started_at in raid_rows:
                 u = manor_to_user.get(int(atk_manor_id))
                 v = manor_to_user.get(int(def_manor_id))
@@ -539,6 +542,10 @@ def _load_behavioral_signals(
                 pair = (u, v) if u < v else (v, u)
                 if pair in candidate_pairs:
                     result[pair]["raid_battles"] += 1
+                    raid_dirs[pair][0 if u < v else 1] += 1
+            for pair, (ab_cnt, ba_cnt) in raid_dirs.items():
+                if ab_cnt >= 1 and ba_cnt >= 1:
+                    result[pair]["raid_battles_mutual"] = True
         except Exception as exc:
             logger.warning(
                 "Raid behavioral signal enrichment failed (%s)",
@@ -1181,6 +1188,11 @@ def detect_alt_clusters(*, now: datetime | None = None) -> list[DetectedClusterC
         now=current,
         restored_after_by_user=restored_after_by_user,
     )
+    users_by_custom_domain: dict[str, set[int]] = defaultdict(set)
+    for uid, snap in snapshots.items():
+        custom_dom = extract_custom_email_domain(snap.email)
+        if custom_dom:
+            users_by_custom_domain[custom_dom].add(uid)
 
     def _shared_latest_overlap(
         u_id: int,
@@ -1428,9 +1440,30 @@ def detect_alt_clusters(*, now: datetime | None = None) -> list[DetectedClusterC
             raw_behavior_score += market_pts
             reasons.append(f"S5:集市异常输血/对倒({market_cls},偏离{beh['high_deviation_trades']}笔,+{market_pts})")
 
-        if beh["raid_battles"] >= 3:
+        custom_domain_u = extract_custom_email_domain(snap_u.email)
+        custom_domain_v = extract_custom_email_domain(snap_v.email)
+        shared_custom_domain = ""
+        custom_domain_cluster_size = 0
+        if (
+            custom_domain_u
+            and custom_domain_u == custom_domain_v
+            and len(users_by_custom_domain[custom_domain_u]) >= _CUSTOM_DOMAIN_CLUSTER_MIN_USERS
+        ):
+            shared_custom_domain = custom_domain_u
+            custom_domain_cluster_size = len(users_by_custom_domain[custom_domain_u])
+            reasons.append(
+                f"S_CUSTOM_DOMAIN:同小众自定义邮箱域名({shared_custom_domain},{custom_domain_cluster_size}号,仅观察)"
+            )
+
+        raid_is_alt_signal = beh["raid_battles"] >= 3 and (
+            bool(beh.get("raid_battles_mutual")) or has_suspicious_market_feeding
+        )
+        if raid_is_alt_signal:
             raw_behavior_score += 20
-            reasons.append(f"S5:踢馆高频交手({beh['raid_battles']}场)")
+            raid_mode = "双向互刷" if beh.get("raid_battles_mutual") else "单向高频+集市输血"
+            reasons.append(f"S5:踢馆高频交手({beh['raid_battles']}场,{raid_mode})")
+        elif beh["raid_battles"] >= 3:
+            reasons.append(f"S5_RAID_ONEWAY:单向高频踢馆({beh['raid_battles']}场,仅观察)")
 
         prestige_u = max(snap_u.prestige_silver_spent // _PRESTIGE_SILVER_THRESHOLD, snap_u.prestige)
         prestige_v = max(snap_v.prestige_silver_spent // _PRESTIGE_SILVER_THRESHOLD, snap_v.prestige)
@@ -1473,7 +1506,7 @@ def detect_alt_clusters(*, now: datetime | None = None) -> list[DetectedClusterC
         # mentor_gift and neutral trades never bypass S6_FAMILY_GUARD.
         has_hard_feeding_or_batch = bool(
             has_suspicious_market_feeding
-            or beh["raid_battles"] >= 3
+            or raid_is_alt_signal
             or matching_email_stem
             or (reg_gap_hours <= 24.0 and bool(shared_non_public_ips))
         )
@@ -1488,7 +1521,7 @@ def detect_alt_clusters(*, now: datetime | None = None) -> list[DetectedClusterC
             concurrent_count >= 2
             and not (shared_devices or shared_locals)
             and not has_suspicious_market_feeding
-            and beh["raid_battles"] < 3
+            and not raid_is_alt_signal
         ):
             identity_score = max(0, identity_score - 45)
             total_score = max(0, total_score - 45)
@@ -1524,6 +1557,9 @@ def detect_alt_clusters(*, now: datetime | None = None) -> list[DetectedClusterC
                     "has_round_trip_or_cycle": beh["has_round_trip_or_cycle"],
                     "fan_in_sender_count": beh["fan_in_sender_count"],
                     "raid_battles": beh["raid_battles"],
+                    "raid_battles_mutual": bool(beh.get("raid_battles_mutual")),
+                    "custom_domain": shared_custom_domain,
+                    "custom_domain_cluster_size": custom_domain_cluster_size,
                     "same_guild": beh["same_guild"],
                     "both_mobile": both_mobile,
                 },

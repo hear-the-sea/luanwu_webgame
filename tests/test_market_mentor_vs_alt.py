@@ -453,3 +453,39 @@ def test_combined_surplus_catches_290k_plus_600k_without_flagging_tiny_5k_bargai
     assert neg_res[_norm(neg_main_u.id, bargain_u.id)].classification == CLASSIFICATION_NEUTRAL
     assert neg_res[_norm(neg_main_u.id, severe_u.id)].classification == CLASSIFICATION_NEUTRAL
     assert neg_res[_norm(neg_main_u.id, bargain_u.id)].fan_in_sender_count == 1
+
+
+@pytest.mark.django_db
+def test_fan_in_edge_floor_and_staff_exempt_exclusion(django_user_model):
+    now = timezone.now()
+    since = now - timedelta(days=7)
+    tpl_100k = ItemTemplate.objects.create(key="fan_floor_100k", name="十万材料", tradeable=True, price=100_000)
+    tpl_1m = ItemTemplate.objects.create(key="fan_floor_1m", name="百万宝玉", tradeable=True, price=1_000_000)
+
+    recv_u, recv_m = _make_player(django_user_model, "ff_recv", age_days=60, prestige=20_000)
+    alt1_u, alt1_m = _make_player(django_user_model, "ff_alt1", age_days=30, prestige=15_000)
+    alt2_u, alt2_m = _make_player(django_user_model, "ff_alt2", age_days=30, prestige=15_000)
+    passer_u, passer_m = _make_player(django_user_model, "ff_passer", age_days=30, prestige=15_000)
+    staff_u, staff_m = _make_player(django_user_model, "ff_staff", age_days=90, prestige=50_000)
+    staff_u.is_staff = True
+    staff_u.save(update_fields=["is_staff"])
+
+    # Two severe 1M 1.6x edges establish fan_in == 2 on recv_u.
+    _record_tx(recv_m, alt1_m, tpl_1m, unit_price=1_600_000, when=now - timedelta(hours=5))
+    _record_tx(recv_m, alt2_m, tpl_1m, unit_price=1_600_000, when=now - timedelta(hours=4))
+    # Passer sends a single 100k item at 1.6x (60k surplus < 250k floor) -> must stay neutral.
+    _record_tx(recv_m, passer_m, tpl_100k, unit_price=160_000, when=now - timedelta(hours=3))
+    # Staff sends a 1M item at 1.6x -> must stay neutral and NOT count toward fan_in.
+    _record_tx(recv_m, staff_m, tpl_1m, unit_price=1_600_000, when=now - timedelta(hours=2))
+
+    res = analyze_pair_market_risk(
+        [(recv_u.id, alt1_u.id), (recv_u.id, alt2_u.id), (recv_u.id, passer_u.id), (recv_u.id, staff_u.id)],
+        since,
+        now=now,
+    )
+    assert res[_norm(recv_u.id, alt1_u.id)].classification == CLASSIFICATION_ALT_FEEDING
+    # alt1 + alt2 + passer == 3 (staff_u is excluded from fan_in; otherwise it would be 4).
+    assert res[_norm(recv_u.id, alt1_u.id)].fan_in_sender_count == 3
+    assert res[_norm(recv_u.id, passer_u.id)].classification == CLASSIFICATION_NEUTRAL
+    assert res[_norm(recv_u.id, staff_u.id)].classification == CLASSIFICATION_NEUTRAL
+    assert res[_norm(recv_u.id, staff_u.id)].fan_in_sender_count == 0
